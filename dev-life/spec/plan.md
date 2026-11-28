@@ -19,7 +19,7 @@ Part of [SPEC.md](../SPEC.md). How the game is built over the next sessions: wha
 6. **One headless Chrome at a time** (`docs/testing.md`): session 1 adds a lock to `tools/cdp.js` so a second run waits for the first instead of starting a second Chrome. Sim and content tracks test in Node only.
 7. **Merge order is fixed:** sim → content → render → UI; after each merge the checks run (below). A failing check is fixed by the integrator or sent back to its track with the error before the next merge.
 8. **Look before mass production.** Anything there will be many of — drawings, cards, texts — gets one approved sample first (the look frame in session 1, the first event cards in session 2), so a style is never changed after fifty items are made in it.
-9. **The open questions are answered before the data is written** ([SPEC.md › Open questions](../SPEC.md#open-questions)): the currency, the parts' names and the university's length shape `data/` — they are settled at the start of session 1 (the spec's defaults if the user has no preference).
+9. **The open questions are answered before the data is written** — done at the start of session 1 ([SPEC.md › Settled questions](../SPEC.md#open-questions)): money in Swedish-kronor magnitudes written as plain numbers, real part names of the top brands, a four-year bachelor's with an optional two-year master's.
 
 ### The checks after every merge
 

@@ -66,10 +66,12 @@ A monthly choice (the Home tab), mixing allowed by sliders of shares:
 
 | Food | Money/month (2010, alone) | Time | Effect |
 |---|---|---|---|
-| 🍜 Instant & fast food | 120 | 0.5 h/day | Fitness −, Health −, weight + |
-| 🍳 Cooking at home | 180 | 1.5 h/day | Fitness +, Health +, Mood + if *cooking* is liked, Love + if together |
-| 🥗 Healthy delivery | 450 | 0.2 h/day | Fitness +, Health + |
+| 🍜 Instant & fast food | 2 600 | 0.5 h/day | Fitness −, Health −, weight + |
+| 🍳 Cooking at home | 2 000 | 1.5 h/day | Fitness +, Health +, Mood + if *cooking* is liked, Love + if together |
+| 🥗 Healthy delivery | 5 500 | 0.2 h/day | Fitness +, Health + |
 | 🍽️ The job's canteen | — (perk) | — | Health + on workdays |
+
+Cooking is the cheapest and the healthiest but costs time; fast food buys an hour a day with money and health. A household of two pays about 1.7× the amount, a child adds about a third. The student years have their own cheaper choices (the canteen, [university.md › Money](university.md#money)).
 
 Coffee is its own small line: none, instant, a coffee machine (bought once, Energy + in the mornings, Rest − if after 16:00 in the routine).
 
@@ -93,10 +95,12 @@ Illness is never deadly and never long; it costs days and money, and it teaches.
 
 ## Money
 
-One currency in the whole game (see SPEC "Open questions"); salaries and prices follow the year (inflation at the difficulty's rate), so a 2040 coffee costs more than a 2010 one and the reports show both the nominal number and "in 2010 money".
+One currency in the whole game, with no name and no sign: amounts are plain numbers grouped by thousands (`12 500`) with a small coin 🪙 where it helps, and their sizes are those of **Swedish kronor** in the game's year (SPEC "Settings › Money"). Salaries and prices follow the year (inflation at the difficulty's rate), so a 2040 coffee costs more than a 2010 one (≈ 25 in 2010, ≈ 45 in 2040 at 2 % a year) and the reports show both the nominal number and "in 2010 money".
+
+Typical sizes (2010 money unless a year is given): a coffee in a café 25, a month's food for one 2 000, a phone plan 150–250, a gym 300 a month, a streaming service 80–100 a month, an online course 200–400 a month, a week's trip with friends 4 000–6 000, a small wedding 30 000 and a big one 150 000, kindergarten 1 600 a month per child (2020s), a used car 60 000 (2018), a dishwasher 4 500, a robot vacuum 2 500 (2016), a home robot 60 000 (2033, *forecast*). Salaries are in [career.md › Salaries](career.md#salaries), the homes below, the computer's parts in [computer.md](computer.md#examples-by-year-the-shops-typical-choices).
 
 - **Student income** (chapter 1): the stipend by the last session's grades, the parents' monthly help, a student job's pay — see [university.md › Money](university.md#money).
-- **Income:** salary (monthly, after taxes — the game shows net only, one rate per country of residence), overtime pay where the job pays it, bonuses after a good review, freelance and side-project income, the partner's salary (shared household money once living together, a setting *Shared / Separate*), interest and dividends, a one-time gift from parents in a hard month.
+- **Income:** salary (monthly; an offer and the job card show it **before tax**, as job ads say it, with *you get ≈ … after tax* beside it; the account and the Money tab count only the amount **after tax**, by one simple tax curve per country of residence in `constants.js`, see [career.md › Salaries](career.md#salaries)), overtime pay where the job pays it, bonuses after a good review, freelance and side-project income, the partner's salary (shared household money once living together, a setting *Shared / Separate*), interest and dividends, a one-time gift from parents in a hard month.
 - **Expenses:** home (rent or mortgage, utilities), food, transport, subscriptions (gym, courses, streaming, the internet line), kids (kindergarten, school, hobbies, clothes), insurance (later), and the purchases.
 - **Savings:** a *savings account* (safe, small interest), an *index fund* (average 7 %/year with the real dips of 2011, 2018, 2020, 2022 and invented ones after 2026; the game explains "time in the market"), an *emergency fund* goal (*3 months of expenses* is marked on the chart). No speculation, no crypto trading — crypto exists as a news event and a mining choice (see [computer.md › Mining](computer.md#mining-20172018)).
 - **Debt:** only a **mortgage** (for a home) and a small **0 % installment** for a big purchase; no credit cards, no payday loans. If the account would go below zero, the purchase is refused and the cheapest life switches in ("Money is tight": food → cooking, subscriptions paused) until it is positive again; parents help once per chapter.
@@ -107,17 +111,19 @@ The 💰 Money tab: the month's line (in, out, saved), a 12-month chart, the net
 
 ## Home
 
-| Home | Years open | Cost (2010 money/month) | Space for the workplace | Notes |
+| Home | Years open | Cost a month (2010 money, with utilities) | Space for the workplace | Notes |
 |---|---|---|---|---|
-| Dorm room (shared with Max) | start, while studying | 80 | A corner of a small desk | Noise (Max), Friends +, Calm −; the canteen next door |
-| Shared flat with friends | 3rd year+ | 160 | A small desk | More comfort, chores shared |
+| Dorm room (shared with Max) | start, while studying | 3 000 | A corner of a small desk | Noise (Max), Friends +, Calm −; the canteen next door |
+| Shared flat with friends | 3rd year+ | 3 800 (a room each) | A small desk | More comfort, chores shared |
 | Parents' place | any time (a fallback) | 0 | A kitchen table | Calm ±, Mood −, Love − (a partner far away), Friends − |
-| Rented room in a flat | 2010+ | 250 | A small desk | Flatmates |
-| Rented studio | 2011+ | 450 | A desk by the window | Alone: Calm +, chores all yours |
-| Rented 2-room flat | 2013+ | 700 | A real desk in the bedroom | |
-| Own flat (mortgage) | 2016+ | mortgage ≈ rent, a down payment of 15 % | A study if 3 rooms | Home + in the wheel, renovation choices |
-| House with a garden | 2022+ | bigger | A home office with a door | Kids' Mood +, chores +, commute + |
+| Rented room in a flat | 2010+ | 4 500 | A small desk | Flatmates |
+| Rented studio | 2011+ | 6 000 | A desk by the window | Alone: Calm +, chores all yours |
+| Rented 2-room flat | 2013+ | 8 000 | A real desk in the bedroom | |
+| Own flat (mortgage) | 2016+ | about the rent of the same flat: the loan's interest, paying it back, the building's fee | A study if 3 rooms | Price ≈ 1 800 000 for 2 rooms and ≈ 2 600 000 for 3 rooms (2016 money), a down payment of 15 % (≈ 270 000–390 000); Home + in the wheel, renovation choices |
+| House with a garden | 2022+ | ≈ 20 000 (2022 money: the mortgage, heating, upkeep) | A home office with a door | Price ≈ 4 500 000 (2022 money), a down payment of 15 %; Kids' Mood +, chores +, commute + |
 | Abroad (a relocation offer) | 2017+ | as the city | as the home there | Salary +, Friends reset low, Spark ++, a language to learn |
+
+The mortgage's interest follows the history: low through the 2010s, rising in 2022–2023 (the monthly cost of an own home ▲, a card), invented after 2026.
 
 - **The commute** comes from the home's distance to the job: centre, inner city, suburb, out of town; and the means: walk, bike, transit, car.
 - **Space matters:** a 1-room home with a baby gives Focus −− to work from home; a door to a study removes it. A home office is the big upgrade of chapter 4.

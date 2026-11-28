@@ -14,7 +14,7 @@ Part of [SPEC.md](../SPEC.md). The look, the main scene, the HUD, the tabs, the 
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│ Mon 14 Mar 2016 · 21:40   ⏸ ▶ ▶▶ ▶▶▶ ⏭   Alex, 23 · Junior dev   💰 3 420 ▲ │
+│ Mon 14 Mar 2016 · 21:40   ⏸ ▶ ▶▶ ▶▶▶ ⏭   Alex, 23 · Junior dev  🪙 48 200 ▲ │
 ├──────┬───────────────────────────────────────────────────────────────┤
 │ ⚡ ███ │                                                               │
 │ 😴 ██░ │            THE HOME (cut-away, side view)                     │
@@ -25,13 +25,13 @@ Part of [SPEC.md](../SPEC.md). The look, the main scene, the HUD, the tabs, the 
 │ 🧘 ██░ │                                                               │
 │ ✨ ██░ │   now: 📚 Learning · Backend (course) · until 22:30            │
 │ 🤝 █░░ │                                                               │
-│ 💞 ███ │   [ Life feed: Salary +2 950 · Backend 5 → 6 · Max's birthday… ] │
+│ 💞 ███ │   [ Life feed: Salary +26 400 · Backend 5 → 6 · Max's birthday… ]│
 ├──────┴───────────────────────────────────────────────────────────────┤
 │  🗓️ Day   💼 Career   📚 Learn   🖥️ PC & Desk   🏠 Life   💰 Money   🎯 Goals │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-- **The top bar:** the date and the clock, the speeds, the hero's name, age and title, the money with the month's trend (▲ saving / ▼ spending more than earning), the **📖** Dictionary. Tapping the money opens 💰.
+- **The top bar:** the date and the clock, the speeds, the hero's name, age and title, the money with the coin 🪙 as a plain number with no currency sign (SPEC "Settings › Money") and the month's trend (▲ saving / ▼ spending more than earning), the **📖** Dictionary. Tapping the money opens 💰.
 - **The meters' column:** icon, bar, arrow; the flame of burnout risk when it is high; tapping a meter opens its "why" sheet (the causes listed, the biggest first, with a quick fix button where one exists).
 - **The scene:** the home's rooms in a cut-away (one room in the dorm, up to a two-storey house), the hero in the room of the current activity, the partner, the kids and the cat doing their own things. When the hero is out, a **vignette** replaces the home: the lecture hall, the exam room, the campus café and the IT club in the student years, the office (open space, a meeting room, the hero's desk there), the gym, the park run, a café with friends, the conference hall, the kindergarten gate, a train for the commute — small looping scenes.
 - **Tapping the desk** zooms into the **desk close-up**: the PC with its side panel (RGB if bought), the monitors showing scrolling code in the language of the era and the skill being used, the items on the desk; buttons into 🖥️.

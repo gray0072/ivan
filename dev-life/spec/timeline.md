@@ -14,7 +14,7 @@ Age 18–22. The dorm with Max → maybe a rented room with friends. The old lap
 
 - **Goals:** career *Graduate with a job offer in hand* · health *Keep Rest above 50 through every exam session* · life *Build your first PC*.
 - **Scripted:** the welcome week and the clubs (Sep 2010), the first exam session (Jan 2011) and the first stipend decision, the first summer, the course projects, the 3rd year's electives and the exchange semester's chance, the internship (summer 2013), the part-time junior job's chance, the thesis, the defence and the graduation (June 2014), the master's card.
-- **History:** 2010 smartphones everywhere, app stores boom (Mobile demand ▲; the Mobile elective popular); 2011 SSDs become affordable (the first-SSD lesson on the old laptop), the famous unlockable 4-core CPU generation — the first PC's heart; 2012 the cloud grows (DevOps & Cloud ▲), single-page web apps; 2013 containers appear (Docker), React is open-sourced — the IT club's talks; 2014 a new language for iOS, ML starts its rise (Data & AI ▲).
+- **History:** 2010 smartphones everywhere, app stores boom (Mobile demand ▲; the Mobile elective popular); 2011 SSDs become affordable (the first-SSD lesson on the old laptop), the famous unlockable 4-core CPU generation (Intel's *Core i5-2500K*) — the first PC's heart; 2012 the cloud grows (DevOps & Cloud ▲), single-page web apps; 2013 containers appear (Docker), React is open-sourced — the IT club's talks; 2014 a new language for iOS, ML starts its rise (Data & AI ▲).
 
 ## Chapter 2 — Stack Overflow (2014-07 → 2016)
 
@@ -30,7 +30,7 @@ Age 25–27. A better flat; maybe abroad.
 
 - **Goals:** career *Become Senior* · health *No burnout through the chapter* · life *Move in together* (or, without a partner, *A home of your own*).
 - **Scripted:** Max's startup offer (or in chapter 5), a relocation offer abroad, rent or buy.
-- **History:** 2017 the many-core CPU war (cheap 8 cores), crypto mining makes GPUs expensive (the mining card, [computer.md › Mining](computer.md#mining-20172018)); 2018 data-privacy rules come to Europe (Security ▲, a work card), the crypto crash; 2019 Kubernetes everywhere (DevOps ▲▲).
+- **History:** 2017 the many-core CPU war (AMD's *Ryzen*: cheap 8 cores), crypto mining makes GPUs expensive (the mining card, [computer.md › Mining](computer.md#mining-20172018)); 2018 data-privacy rules come to Europe (Security ▲, a work card), the crypto crash; 2019 Kubernetes everywhere (DevOps ▲▲).
 
 ## Chapter 4 — Work From Home (2020 → 2022)
 

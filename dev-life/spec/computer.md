@@ -22,7 +22,7 @@ And **reliability**: every part ages; an old HDD can fail (the mishap card in [l
 
 ## Kinds of computer
 
-- **The old laptop** (start, 2006): 2 cores, 2 GB DDR2, 160 GB HDD, built-in screen. Upgradable: RAM (to 4 GB), the HDD to an SSD (2011+, the first lesson — a huge felt jump).
+- **The old laptop** (start, 2006): an Intel Core 2 Duo T5500 (2 cores), 2 GB DDR2, 160 GB HDD, built-in screen. Upgradable: RAM (to 4 GB, ≈ 400 for the second stick in 2011), the HDD to an SSD (2011+, a Crucial m4 64 GB for ≈ 1 000 — the first lesson, a huge felt jump).
 - **A desktop PC** — the main path: bought ready (a shop's build: one price, a little more expensive, no assembly, less Hardware XP) or **assembled from parts** (cheaper, Hardware ++, the Codex fills, the hero is proud: Mood +).
 - **A laptop** — portable (works at a café, on a trip, at the office on BYOD jobs), little upgradable (RAM and SSD in some models, nothing in later thin ones — the Codex explains "soldered RAM").
 - **A Mac** — needed for iOS (Mobile) jobs and learning; a laptop or a desktop, not assembled; Apple Silicon from 2020 (a Codex card on ARM vs x86).
@@ -31,7 +31,7 @@ And **reliability**: every part ages; an old HDD can fail (the mishap card in [l
 
 ## The parts
 
-Each part in `data/parts.js` has a name (see SPEC "Open questions" on real model names), a year from and a year to in the shop, a price curve (falls with age; spikes for GPUs in 2017–2018 and 2020–2021, for RAM in 2017 and in the AI era), the compatibility fields and the performance fields.
+Each part in `data/parts.js` has a name and a brand ("Names" below), a year from and a year to in the shop, a price curve in the money of its year (the sizes of Swedish kronor, SPEC "Settings › Money"; falls with age; spikes for GPUs in 2017–2018 and 2020–2021, for RAM in 2017 and in the AI era, 2025–2026), the compatibility fields and the performance fields.
 
 | Part | Compatibility fields | Teaches |
 |---|---|---|
@@ -51,17 +51,29 @@ Each part in `data/parts.js` has a name (see SPEC "Open questions" on real model
 | **External drive / NAS / cloud backup** | Size | Backups, the 3-2-1 rule |
 | **Router / internet line** | Speed by year | Remote work, downloads; Wi-Fi vs a cable |
 
+### Names
+
+Settled with the user ([SPEC.md › Settled questions](../SPEC.md#settled-questions)):
+
+- **Up to 2026, real parts by their real model names and the top brands**, so the player learns what a real shop shows: CPUs by Intel and AMD (*Intel Core i5-2500K*, *AMD Ryzen 7 1700*), graphics cards by NVIDIA and AMD (*NVIDIA GeForce GTX 1060*, *AMD Radeon RX 580*), motherboards by ASUS, MSI, Gigabyte and ASRock, memory by Corsair, Kingston, G.Skill and Crucial, drives by Samsung (*Samsung 850 EVO*), Crucial, Western Digital and Seagate, power supplies by Corsair, Seasonic and be quiet!, coolers by Noctua and Cooler Master, cases by Fractal Design, NZXT and Corsair, monitors by Dell, LG, Samsung and ASUS, keyboards and mice by Logitech and Cherry. A real part comes into the shop in its real year, with its real numbers and a price of the size it had then.
+- **From 2027, invented models in the brands' real naming style** (*AMD Ryzen 9 13950X*, *Intel Core Ultra 9 790K*, *NVIDIA GeForce RTX 8080*, *Samsung 9500 PRO*), each with the *forecast* tag in the shop, the Codex and the Memoir: the invented future, never presented as a real product. Their numbers continue the real trends plausibly.
+- **Names are text only:** the parts are drawn in the game's own flat style with no brand logos, and no brand is used as the game's branding (the same rule as the history events, [timeline.md](timeline.md)). Generic class words stay beside the name where they teach (*a graphics card (GPU): NVIDIA GeForce GTX 1060, 6 GB*).
+
 ### Examples by year (the shop's typical choices)
 
-| Year | A sensible developer's build | The big upgrade of the time |
-|---|---|---|
-| 2011 | 4-core CPU (2nd gen, the famous unlockable one), 8 GB DDR3, a 120 GB SATA SSD + 1 TB HDD, a mid GPU, 500 W | The first SSD |
-| 2014 | 4-core, 16 GB DDR3, 256 GB SSD | 16 GB for VMs and containers |
-| 2017 | 8-core (the new competitor's first gen), 16 GB DDR4, NVMe 500 GB | Many cores cheap; GPUs expensive (mining) |
-| 2020 | 8–12 cores, 32 GB DDR4, NVMe 1 TB PCIe 4 | Shortage: GPUs out of stock, a waiting list card |
-| 2023 | 12–16 cores, 32–64 GB DDR5, NVMe 2 TB, GPU with 12–16 GB VRAM | VRAM for local AI |
-| 2026 | 64 GB, a GPU with 24 GB for AI work | Memory prices in the AI era |
-| 2030+ | *forecast*: many-core CPUs with AI units, 128 GB+, compact AI boxes | Invented and labelled so |
+The price is the whole build from parts (case, PSU and cooler included, no monitor) in the money of its year; a shop's ready build of the same parts costs about 15 % more.
+
+| Year | A sensible developer's build | Price | The big upgrade of the time |
+|---|---|---|---|
+| 2011 | Intel Core i5-2500K (4 cores, the famous unlockable one) on an ASUS P8Z68-V, 8 GB DDR3 (2 × 4 GB Corsair Vengeance), a Crucial m4 128 GB SSD + a WD Blue 1 TB HDD, an AMD Radeon HD 6870, a Corsair CX500 (500 W), a Fractal Design Define R3 | ≈ 9 000 | The first SSD |
+| 2014 | Intel Core i5-4690K, ASUS Z97-A, 16 GB DDR3 (Kingston HyperX), Samsung 850 EVO 250 GB, NVIDIA GeForce GTX 970, Noctua NH-U12S, Corsair RM650 | ≈ 12 000 | 16 GB for VMs and containers |
+| 2017 | AMD Ryzen 7 1700 (8 cores, the new competitor's first generation), ASUS PRIME B350-PLUS, 16 GB DDR4 (Corsair Vengeance LPX, dear that year), Samsung 960 EVO 500 GB NVMe, NVIDIA GeForce GTX 1060 6 GB (≈ 3 500, more in the mining months), Seasonic Focus 550 W | ≈ 15 000 | Many cores cheap; GPUs expensive (mining) |
+| 2020 | AMD Ryzen 7 3700X (or a Ryzen 9 3900X, 12 cores), MSI B550 Tomahawk, 32 GB DDR4 (G.Skill), Samsung 980 PRO 1 TB (PCIe 4), NVIDIA GeForce RTX 3070 (on a waiting list), Corsair RM750x | ≈ 19 000 | Shortage: GPUs out of stock, a waiting list card |
+| 2023 | AMD Ryzen 9 7900X (12 cores) or Intel Core i7-13700K, an ASUS TUF B650 board, 64 GB DDR5 (Kingston Fury), Samsung 990 PRO 2 TB, NVIDIA GeForce RTX 4060 Ti 16 GB, Noctua NH-D15, be quiet! Pure Power 850 W | ≈ 22 000 | VRAM for local AI |
+| 2026 | AMD Ryzen 9 9950X (16 cores), 64 GB DDR5 (twice the 2023 price), Samsung 9100 PRO 2 TB (PCIe 5), NVIDIA GeForce RTX 5070 Ti 16 GB — or an RTX 5090 with 32 GB for AI work at ≈ 28 000 alone | ≈ 36 000 | Memory prices in the AI era |
+| 2030+ | *forecast*: invented models in the brands' style — an AMD Ryzen 9 13950X with an AI unit, 128 GB DDR6, an NVIDIA GeForce RTX 8080, a compact AI box | ≈ 40 000 (2032) | Invented and labelled so |
+
+Single parts for scale: a mid-range graphics card ≈ 2 000 in 2011, ≈ 3 500 in 2016 (GeForce GTX 1060), ≈ 6 000 in 2023; 8 GB of RAM ≈ 500 in 2011, ≈ 900 in 2017; a 1 TB NVMe drive ≈ 1 000 in 2023; a 24″ monitor ≈ 1 500 in 2012; a mechanical keyboard ≈ 1 000; a UPS ≈ 1 200.
 
 ## The shop
 
@@ -109,7 +121,7 @@ Topic cards beyond the parts: *Backups: the 3-2-1 rule*, *Passwords and two-fact
 
 ## Mining (2017–2018)
 
-A history card in 2017: *"Your GPU could mine crypto while you sleep."* Choices: *Try it* — a small income for months, the GPU's life −, the electricity bill +, noise at night (Rest −), then the 2018 crash ends the income (a Codex card on the cost of electricity and what happened to GPU prices); *No thanks*. Nothing more speculative than that.
+A history card in 2017: *"Your GPU could mine crypto while you sleep."* Choices: *Try it* — a small income for months (≈ 300–600 a month after the electricity on a GTX 1060-class card), the GPU's life −, the electricity bill +, noise at night (Rest −), then the 2018 crash ends the income (a Codex card on the cost of electricity and what happened to GPU prices); *No thanks*. Nothing more speculative than that.
 
 ## The desk and the workplace
 
@@ -118,7 +130,7 @@ The workplace is drawn in the scene and in the **desk close-up**; it is the hero
 | Item | Levels (by price and year) | Effect |
 |---|---|---|
 | **Desk** | Kitchen table → small desk → large desk → standing desk (2015+) | Back & Eyes; space for monitors; standing desk: Fitness + if used (the routine has *Stand* time) |
-| **Chair** | Stool → cheap office chair → ergonomic chair → top ergonomic chair | Back & Eyes ++ — the best value item in the game, and the game lets the player find that out |
+| **Chair** | Stool (200) → cheap office chair (900) → ergonomic chair (2 900) → top ergonomic chair (12 000), 2010s prices | Back & Eyes ++ — the best value item in the game, and the game lets the player find that out |
 | **Monitor** | The laptop's screen → 22″ → 27″ → two monitors → ultrawide → AR glasses (*forecast*) | Focus, Back & Eyes (height, arm) |
 | **Monitor arm / stand** | — | Back & Eyes + |
 | **Keyboard & mouse** | Membrane → mechanical → ergonomic / split, vertical mouse | Back & Eyes (wrists), Mood (a mechanical keyboard's sound) |
@@ -132,6 +144,6 @@ The workplace is drawn in the scene and in the **desk close-up**; it is the hero
 | **A door** | Only in a home with a study | Focus with kids at home |
 | **Decor** | Posters, figures, RGB strips, a photo of the family, the cat's bed | Mood +; the family photo updates every year |
 
-- **The workplace score** (a small number in the 🖥️ tab, *Comfort* and *Focus* stars) sums them; the bars say what would help most for the money ("A chair would help your back most: ▲▲ Back & Eyes for 250").
+- **The workplace score** (a small number in the 🖥️ tab, *Comfort* and *Focus* stars) sums them; the bars say what would help most for the money ("A chair would help your back most: ▲▲ Back & Eyes for 2 900").
 - **At the office** the company's desk is used during work hours (its quality is a field of the job); at home, the hero's own.
 - **The look:** every item is drawn and placed on the desk in the scene, so the room visibly changes from a dorm corner with a laptop on books to a full home office with two monitors, a plant and a cat on the warm PC.

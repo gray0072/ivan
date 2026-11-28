@@ -31,11 +31,11 @@ The routine's 📚 hours go to **one skill at a time** (the Learning plan in the
 | Method | Cost | Speed | Notes |
 |---|---|---|---|
 | Free tutorials & docs | 0 | ×1 | ×1.3 with English ≥ 5 |
-| Books | small, once per level | ×1.2 | Fundamentals ×1.5 |
-| Online course | monthly | ×1.6 | A certificate counts as portfolio for a junior |
+| Books | small (≈ 400 a book in 2014), once per level | ×1.2 | Fundamentals ×1.5 |
+| Online course | monthly (≈ 300 in 2014) | ×1.6 | A certificate counts as portfolio for a junior |
 | Mentor (Dana, later others) | time of theirs: a favour or money | ×1.8 | Needs a card first; Leadership + for the mentor's side when the hero mentors others later |
-| Bootcamp | big, 3 months full time | ×3 | Replaces work: unpaid leave or between jobs |
-| Master's degree (after the bachelor's) / evening university (to finish a dropped degree) | full time with a stipend, or part time with fees; 2 years | ×1.4 on four skills at once, Fundamentals ×2 | Opens research and AI-lab jobs; the evening study gives the missing diploma |
+| Bootcamp | big (≈ 50 000 in 2015), 3 months full time | ×3 | Replaces work: unpaid leave or between jobs |
+| Master's degree (the optional two years after the four-year bachelor's) / evening university (to finish a dropped degree) | full time with a stipend, or part time with fees (≈ 2 000 a semester); 2 years | ×1.4 on four skills at once, Fundamentals ×2 | Opens research and AI-lab jobs; the evening study gives the missing diploma |
 | Conference / meetup | an event | burst of XP | Plus Spark and contacts |
 
 **Learning speed** = hours × method × Focus × Spark × (1 + Fundamentals/20) × the PC's fit (Data & AI wants a GPU from 2016, Mobile iOS wants a Mac, DevOps wants RAM for containers; a weak PC halves the speed and the tooltip says which part is missing).
@@ -62,7 +62,7 @@ A job (`data/jobs.js` holds the company kinds and the offer templates) has:
 |---|---|
 | **Company kind** | Outsourcing agency, product company, startup, bank / enterprise, big tech, game studio, government / university, AI lab (2023+), own business |
 | **Title** | Intern → Junior → Middle → Senior → then a branch: **Lead** → **Architect** / **Staff**, or **Lead** → **Manager** → **Head** → **CTO**; outside the ladder: freelancer, founder, teacher |
-| **Salary** | Net per month: base by title × the stack's demand × the company kind × the city × the difficulty |
+| **Salary** | Per month: base by title and year ("Salaries" below) × the stack's demand × the company kind × the city × the difficulty; the offer shows it before tax as job ads do, the account receives it after tax |
 | **Hours** | Core hours (6–9 h) and the **overtime culture** (none / sometimes / often / crunch), paid or not |
 | **Where** | Office, hybrid (2 or 3 days), remote (mostly from 2020; a few before); office's place for the commute |
 | **Stack** | 1–3 skills required with minimum levels; ✨ "nice to have" skills |
@@ -74,6 +74,30 @@ A job (`data/jobs.js` holds the company kinds and the offer templates) has:
 | **Stability** | Chance of the company closing or laying off in a year (startups high, government low) |
 | **Perks** | Gym (Fitness + without money), canteen, health insurance, parental leave top-up, a four-day week (2030+), equity (startups: a lottery ticket that pays big in a few cases) |
 | **Team** | A short line about the people: friendly, tense, distributed; Friends + for a friendly team |
+
+### Salaries
+
+The base salary by title and year, a month **before tax**, in the sizes of Swedish kronor (SPEC "Settings › Money"), on Medium, for a product company in the hero's medium-sized city with the stack's demand at 1.0. The tax curve of the home country leaves **≈ 76 %** of it up to about 50 000 and less above (a junior's 32 000 is ≈ 24 500 after tax, a senior's 65 000 ≈ 46 000); the account receives the amount after tax.
+
+| Title | 2014 | 2020 | 2026 | Notes |
+|---|---|---|---|---|
+| Intern (summer) | 20 000 (2013) | 24 000 | 26 000 | A startup's ≈ 12 000; research unpaid |
+| Part-time junior (16–20 h/week, while studying) | 15 000 (2013) | 18 000 | 20 000 | The 4th year's job |
+| Junior | 32 000 | 36 000 | 40 000 | Few offers in 2023–2025 |
+| Middle | 40 000 | 46 000 | 52 000 | |
+| Senior | 48 000 | 57 000 | 65 000 | |
+| Lead · Architect · Staff | 55 000 | 65 000 | 75 000 | |
+| Manager | 58 000 | 68 000 | 80 000 | |
+| Head | 65 000 | 78 000 | 95 000 | |
+| CTO | 70 000 | 88 000 | 110 000 | A startup's CTO less, with equity |
+| Teacher (a university lecturer) | 34 000 | 39 000 | 44 000 | Calm +, Spark + |
+| Freelancer | 500 an hour | 650 | 800 | Billed hours only; no paid holidays |
+| Founder | 0–30 000 | 0–35 000 | 0–40 000 | Paid from the investors' money, if any |
+
+- **Between the columns** the base grows smoothly; **after 2026** (*forecast*) it grows with the difficulty's inflation and a little more, times the market's demand.
+- **The multipliers:** the stack's demand 0.5–2.0 ([The market](#the-market)); the company kind (outsourcing agency ×0.9, startup ×0.9 with equity, bank / enterprise ×1.05, big tech ×1.3, game studio ×0.85, government / university ×0.85, AI lab ×1.4); the city (the home city ×1.0, a capital ×1.15, abroad by the country, e.g. ×1.6 for a US big-tech relocation); the difficulty (Easy +15 %, Hard −10 %).
+- **Raises** at a review are 0–15 %; a new job usually pays 5–20 % more than the old one — the reason to look at offers.
+- **Unemployment money** is half of the last salary after tax for six months; **severance** two months of salary.
 
 ### The current job
 

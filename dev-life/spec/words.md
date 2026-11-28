@@ -19,7 +19,7 @@ The game is about a real trade, so it uses real words — *stipend*, *junior*, *
  │ 🎓 Stipend                                  │
  │ Money the university pays you every month   │
  │ for studying well.                          │
- │ Example: all exams "Good" → 60 a month;     │
+ │ Example: all exams "Good" → 1 500 a month;  │
  │ a retake → nothing next semester.           │
  │                                   More ›    │
  └────────────────────────────────────────────┘
@@ -44,8 +44,8 @@ Opened from the top bar's **📖** button, from **More ›** in a bubble and fro
 Every number with an arrow is a tap target that explains itself:
 
 - **A meter** → its causes, biggest first, in plain words with their weekly size: *"Back & Eyes ▼: sitting 10 h a day (−6 a week), a stool instead of a chair (−4), no sport (−2). A chair would fix most of it."*
-- **Money** → *"Spent more than earned this month: −120. Rent 450, food 180, the new keyboard 90…"*; big sums are compared with something known: *"≈ 2 months of rent"*, *"≈ 4 months of your stipend"*.
-- **Percents** become amounts: *"+15 % salary = +450 a month"*.
+- **Money** → *"Spent more than earned this month: −1 400. Rent 6 000, food 2 000, the new keyboard 900…"*; big sums are compared with something known: *"≈ 2 months of rent"*, *"≈ 4 months of your stipend"*.
+- **Percents** become amounts: *"+15 % salary = +3 700 a month after tax"*.
 - **Chances** are words with a bar: *likely* (≥ 70 %), *maybe* (35–69 %), *a long shot* (< 35 %); the exact number only in the tooltip on Medium and Hard.
 - **A part's number** gets a "what it means for you" line: *"8 GB of memory (RAM): the code editor, a browser and a chat at once — tight once you start containers."*; *"An SSD: the computer starts in 15 seconds instead of 2 minutes."*
 - **A skill level** gets its name and what it opens: *"Backend 5 — middle: you can build a shop's server by yourself; most junior jobs want 3."*
@@ -59,6 +59,7 @@ For every text the player sees, in all three languages (`docs/languages.md` stil
 - **No abbreviation alone.** The first time on a card: *"graphics card (**GPU**)"*, *"a pay rise after a good **review**"*; later on the same card the short form is fine. The UI's tight places (a part's row in the shop) may use the abbreviation, always as a term.
 - **Verbs on buttons**, the effects under them in icons and ▲▼; never *OK* where a real choice is made.
 - **Concrete, not abstract.** *"You will get home at 19:30 instead of 18:00"* rather than *"The commute increases"*.
+- **Money is a plain number.** Amounts have no currency name or sign in any language — no *kr*, *€*, *$*, *руб.*: `12 500`, grouped by thousands with a space, with the coin 🪙 where it helps (SPEC "Settings › Money"). Their size is taught by comparisons (*"≈ 2 months of rent"*), not by a currency.
 - **Kind and calm.** No sarcasm a child can take literally, no shaming (weight, grades, money), no fear words; bad news comes with what helps (*"Not passed this time. The retake is on 4 February — 6 more hours of study make it likely."*).
 - **Adult topics simply.** A mortgage is *"a big loan from a bank to buy a home; you pay it back every month for many years, a little more than you borrowed"*; layoffs are *"the company lets many people go to save money; it is not about you"*.
 - **Translations keep the plain style** and do not swap a plain word for jargon. In RU: *«предложение о работе»*, not *«оффер»*; *«младший разработчик»* with the term *«джуниор (junior)»*; *«стипендия»*, *«пересдача»*, *«сессия»* are plain Russian. In SV: *«studiebidrag»*-like everyday words, the English term in brackets only where Swedish developers use it.

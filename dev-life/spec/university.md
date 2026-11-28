@@ -1,6 +1,6 @@
 # Dev Life — the university
 
-Part of [SPEC.md](../SPEC.md). Chapter 1, *Hello, World*: four years of a bachelor's degree in computer science, September 2010 → June 2014, age 18–22 — classes, exams, the stipend, student jobs, the dorm, the internship, the thesis. The data lives in `data/university.js` (the subjects, the timetable, the stipend's rules, the student jobs), the rules in `sim/university.js`; the numbers in `constants.js`.
+Part of [SPEC.md](../SPEC.md). Chapter 1, *Hello, World*: four years of a bachelor's degree in computer science, September 2010 → June 2014, age 18–22 — classes, exams, the stipend, student jobs, the dorm, the internship, the thesis. The degree is a **four-year bachelor's with an optional two-year master's** after it (settled with the user, [SPEC.md › Settled questions](../SPEC.md#settled-questions)); see "After the diploma". The data lives in `data/university.js` (the subjects, the timetable, the stipend's rules, the student jobs), the rules in `sim/university.js`; the numbers in `constants.js`.
 
 The university is the tutorial of the whole game: the routine with a fixed part (classes instead of a job's core hours), money that depends on how well the hero does (the stipend instead of a salary), the first trade-offs (study, a part-time job, friends, sleep), the first PC — at a gentler pace than the career, and with a clear rhythm of semesters and exam sessions.
 
@@ -46,15 +46,15 @@ The course projects and the thesis go into the hero's **portfolio** — what the
 
 ## Money
 
-The student's money has three sources and the game shows them as separate lines in 💰:
+The student's money has three sources and the game shows them as separate lines in 💰. The amounts have the size of Swedish kronor in 2010 and grow with the difficulty's inflation (SPEC "Settings › Money"); the hero starts with **6 000** saved from a summer job after school.
 
 | Source | 2010 money / month | Rule |
 |---|---|---|
-| 🎓 **The stipend** | 60 base, 90 increased, 180 named | Paid every month of the semester that follows a session. **No stipend** after a session with a retake. **Base** after a session with Good and Pass. **Increased** (×1.5) after a session with all Excellent. **A named stipend** (×3) for a year, for an average of 4.8+ with a contest win, a published student paper or the department's research work |
-| 🏠 **Parents' help** | 150 in the 1st year, −25 each year, none after graduation | Chosen at the start with the family's background (*Generous*: 250, *Modest*: 150 by default, *None*: 0, with the **social stipend** 60 regardless of grades and a dorm discount) |
+| 🎓 **The stipend** | 1 500 base, 2 250 increased, 4 500 named | Paid every month of the semester that follows a session. **No stipend** after a session with a retake. **Base** after a session with Good and Pass. **Increased** (×1.5) after a session with all Excellent. **A named stipend** (×3) for a year, for an average of 4.8+ with a contest win, a published student paper or the department's research work |
+| 🏠 **Parents' help** | 4 500 in the 1st year, −500 each year, none after graduation | Chosen at the start with the family's background (*Generous*: 7 000, *Modest*: 4 500 by default, *None*: 0, with the **social stipend** 1 500 regardless of grades and a dorm discount of 1 000) |
 | 💼 **A student job** | by the job (below) | Paid by the hours worked |
 
-Expenses: the dorm (80), food (canteen 100 / cooking 80 / fast food 120), the phone, the student transport pass (half price), textbooks once a semester, going out. The first PC (about 600 for a sensible build in 2011–2012) is a big goal: about a year of saving from a student job — or less with a named stipend.
+Expenses a month: the dorm (3 000), food (canteen 1 800 / cooking 1 500 / fast food 2 400), the phone (150), the student transport pass (300, half price), textbooks once a semester (≈ 1 200), going out (≈ 150 an evening). The *Modest* help and the base stipend just cover a careful month; the first semester, before the first stipend, eats into the savings — the first small lesson. The first PC (about **9 000** for a sensible build from parts in 2011–2012, [computer.md › Examples by year](computer.md#examples-by-year-the-shops-typical-choices)) is a big goal: a few months of a student job's pay put aside, or one summer job — or a long year of saving with a named stipend.
 
 **Student discounts** are a small lesson: half-price transport, cheaper software (the free student licences of developer tools, a Codex card), a discount at the computer shop with the student card.
 
@@ -62,16 +62,18 @@ Expenses: the dorm (80), food (canteen 100 / cooking 80 / fast food 120), the ph
 
 A student job is a part-time job with its own hours in the routine (weekdays, evenings, weekends or summer only). Hours taken from study show at once as the grades' chances falling.
 
-| Job | From | Pay (2010) | Hours | Gives |
+The pay is a month's pay after tax (about 80–125 an hour in 2010).
+
+| Job | From | Pay (2010, a month) | Hours | Gives |
 |---|---|---|---|---|
-| ☕ Café / waiter | 1st year | 300 for 15 h/week | Evenings, weekends | Communication +, Friends +, Energy − |
-| 🚲 Courier on a bike | 1st year | 250 for 12 h/week, flexible | Any | Fitness ++, Rest − in winter |
-| 📖 Tutoring school kids in maths | 1st year | 200 for 6 h/week | Evenings | Fundamentals +, Communication + |
-| 🛠️ The university's IT help desk | 2nd year | 220 for 10 h/week | Between classes | Hardware ++ (fixing PCs; the Codex fills), a reference |
-| 🌐 Small websites for local shops | 2nd year, Web 2+ | per gig, 100–400 | Side-project hours | Web frontend ++, portfolio, the first freelance cards |
-| 🎮 Game tester | 2nd year | 180 for 10 h/week | Evenings | Spark ++, little else |
-| 🔬 Lab assistant at the department | 3rd year, average 4.3+ | 150 + the named stipend's chance | 8 h/week | Data & AI or the elective's skill +, a published student paper *maybe* |
-| ☀️ Summer job (any of the above full time) | summers | ×3 of the part-time pay | July–August | Money for the PC |
+| ☕ Café / waiter | 1st year | 6 000 for 15 h/week | Evenings, weekends | Communication +, Friends +, Energy − |
+| 🚲 Courier on a bike | 1st year | 4 800 for 12 h/week, flexible | Any | Fitness ++, Rest − in winter |
+| 📖 Tutoring school kids in maths | 1st year | 3 200 for 6 h/week | Evenings | Fundamentals +, Communication + |
+| 🛠️ The university's IT help desk | 2nd year | 4 200 for 10 h/week | Between classes | Hardware ++ (fixing PCs; the Codex fills), a reference |
+| 🌐 Small websites for local shops | 2nd year, Web 2+ | per gig, 2 000–8 000 | Side-project hours | Web frontend ++, portfolio, the first freelance cards |
+| 🎮 Game tester | 2nd year | 3 600 for 10 h/week | Evenings | Spark ++, little else |
+| 🔬 Lab assistant at the department | 3rd year, average 4.3+ | 2 800 for 8 h/week + the named stipend's chance | 8 h/week | Data & AI or the elective's skill +, a published student paper *maybe* |
+| ☀️ Summer job (any of the above full time) | summers | ≈ 16 000–18 000 (full-time hours at the same rate) | July–August | Money for the PC |
 
 ## Student life
 
@@ -91,8 +93,8 @@ Cards and choices of the four years (`data/events.js`, tagged *student*):
 
 ## The internship
 
-- In the **3rd year's spring** (2013), internship offers arrive as cards (two or three by the grades, the portfolio, the contests and the IT help desk's reference) — the first comparison card of the game: a big company's internship (paid well, strict, a good name in the profile), a startup's (paid less, more to learn, Spark +), the department's research project (unpaid but the named stipend and a paper).
-- **The internship** runs over the **summer** (July–August, full time) with its own small *Intern* performance; a good one brings a card in September: **a part-time junior job** for the 4th year (16–20 h a week, a real salary, a company laptop) — and, at graduation, a **full-time offer**. A weak one ends with a kind reference.
+- In the **3rd year's spring** (2013), internship offers arrive as cards (two or three by the grades, the portfolio, the contests and the IT help desk's reference) — the first comparison card of the game: a big company's internship (paid well, ≈ 20 000 a month before tax; strict; a good name in the profile), a startup's (paid less, ≈ 12 000; more to learn, Spark +), the department's research project (unpaid but the named stipend and a paper).
+- **The internship** runs over the **summer** (July–August, full time) with its own small *Intern* performance; a good one brings a card in September: **a part-time junior job** for the 4th year (16–20 h a week, a real salary of ≈ 15 000 before tax, a company laptop) — and, at graduation, a **full-time offer**. A weak one ends with a kind reference.
 
 ## The thesis and the graduation
 
@@ -100,7 +102,7 @@ Cards and choices of the four years (`data/events.js`, tagged *student*):
 - The thesis takes study hours from October to May; its **progress** sets the defence's chance.
 - **The defence** (June 2014) is a card with a short presentation: the result by the progress and Communication; *Excellent*, *Good* or *Pass*.
 - **The diploma:** an average of 4.75+ with an Excellent defence gives the **diploma with honours** (a line in the profile, a little more interest from some employers). The graduation party card (Friends, the photo of the year with the cap), the parents' visit.
-- **After the diploma:** the career begins — the internship's full-time offer, or the job search with *Open to offers* switched on automatically. A **master's degree** (two years, 2014–2016, full time with a stipend or part time with a job) is a card at graduation: it opens research, the AI labs and some jobs abroad, and gives Fundamentals and the chosen skill a big push.
+- **After the diploma:** the career begins — the internship's full-time offer, or the job search with *Open to offers* switched on automatically. A **master's degree** (the optional two years after the bachelor's, 2014–2016, full time with the stipend's rules of this chapter, or part time in the evenings alongside a job) is a card at graduation: it opens research, the AI labs and some jobs abroad, and gives Fundamentals and the chosen skill a big push.
 
 ## Goals of the chapter
 

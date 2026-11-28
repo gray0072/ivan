@@ -2,7 +2,7 @@
 
 Developer/agent spec for the `dev-life` project. Repo-wide conventions live in the root `SPEC.md` and `AGENTS.md`; this file only describes this game. Keep it in sync with the code.
 
-> **Status: design — the spec is written and waits for the user's agreement; no code yet.** Settled with the user: the name *Dev Life* (folder `dev-life`); the life starts on the **first day of university** (September 2010, age 18) with the stipend and the student life; **every word is understandable to a schoolkid** — plain words first, the real terms marked with bubbles and a Dictionary; **the phone can be switched off at any moment** and the life continues exactly there; **finished lives are kept in the Life Gallery**. The other open questions are listed at the end ("Open questions") — the defaults written in this spec apply until the user decides otherwise.
+> **Status: design — the spec is written and waits for the user's agreement; no code yet.** Settled with the user: the name *Dev Life* (folder `dev-life`); the life starts on the **first day of university** (September 2010, age 18) with the stipend and the student life; **every word is understandable to a schoolkid** — plain words first, the real terms marked with bubbles and a Dictionary; **the phone can be switched off at any moment** and the life continues exactly there; **finished lives are kept in the Life Gallery**. The six open questions of the first draft are settled with the user too and listed at the end ("Settled questions"): **money in Swedish kronor magnitudes** shown as plain numbers with no currency sign, **real names of PC parts** (invented ones in the brands' style after 2026), **a four-year bachelor's with an optional two-year master's**, and the defaults for the hero, romance and *while away*.
 
 ## The spec's files
 
@@ -42,7 +42,7 @@ What makes it pull in a schoolkid **and** an adult:
 
 ## The story
 
-The hero (default name **Alex**, any look — chosen on the start screen) is **18 on the 1st of September 2010, the first day of a computer science bachelor's** at a university in a medium-sized city. They move into a shared dorm room with **Max**, have an old 2006 laptop from their parents (2 cores, 2 GB of RAM, a slow hard disk), €200 of savings, the parents' monthly help and — if the first session goes well — a **stipend**. Four student years ([spec/university.md](spec/university.md)) teach the game's rhythm: classes and exam sessions, the stipend that depends on the grades, a part-time job that eats study time, clubs, contests, the first love, the summer internship, the thesis.
+The hero (default name **Alex**, any look — chosen on the start screen) is **18 on the 1st of September 2010, the first day of a computer science bachelor's** at a university in a medium-sized city. They move into a shared dorm room with **Max**, have an old 2006 laptop from their parents (2 cores, 2 GB of RAM, a slow hard disk), 6 000 of savings from a summer job after school, the parents' monthly help and — if the first session goes well — a **stipend**. Four student years ([spec/university.md](spec/university.md)) teach the game's rhythm: classes and exam sessions, the stipend that depends on the grades, a part-time job that eats study time, clubs, contests, the first love, the summer internship, the thesis.
 
 Seven chapters follow the real eras of the trade ([spec/timeline.md](spec/timeline.md)):
 
@@ -129,7 +129,7 @@ All three levels can never be lost; they change how hard the balance is.
 | | **Easy** (*Cozy*) | **Medium** | **Hard** (*Realistic*) |
 |---|---|---|---|
 | Meters' drift | ×0.7 | ×1 | ×1.3 |
-| Salaries | +15 % | as table | −10 % |
+| Salaries | +15 % | as the table ([career.md › Salaries](spec/career.md#salaries)) | −10 % |
 | Market swings, layoffs | gentle | as history | stronger, more often |
 | Inflation | none shown | 2 %/yr | as history (incl. 2022) |
 | Exams | chances +15, retakes in the holidays don't shorten them | as written | chances −10, two debts = repeat the year |
@@ -145,7 +145,8 @@ The choice is on the start screen and in the pause menu (it can be changed in a 
 - **Sound** On / Off on the start screen and in the pause menu (`devLife.sound`): soft effects (keys, notifications, coins, coffee, the cat), an optional generated lo-fi loop (*Music* On / Off under Sound), all through one master gain.
 - **New-word bubbles** On / Off and **Simple mode** (numbers shown as words) — see [spec/words.md › Settings](spec/words.md#settings).
 - **Export life** / **Import life** (a JSON file) — see [spec/saves.md](spec/saves.md#coming-back).
-- **Speed** default, **Auto-pause** (*All* / *Important only* / *None*), **While away** (Off / On), **Units** (kg/cm or lb/ft for weight and height; money is always one currency, see "Open questions").
+- **Speed** default, **Auto-pause** (*All* / *Important only* / *None*), **While away** (Off / On), **Units** (kg/cm or lb/ft for weight and height; money has no unit to choose — see "Money" below).
+- **Money** is one currency for the whole world of the game with no name and no sign: amounts are **plain numbers grouped by thousands with a space** (`12 500`, `1 250 000`; the same in EN, RU and SV), with a small coin 🪙 where it helps (the top bar, a card's money effect, a price in the shop) and never *kr*, *€*, *$* or *¤*. Their sizes are those of **Swedish kronor in the game's year** (a student room ≈ 3 000 a month in 2010, a junior's salary ≈ 32 000 before tax in 2014, a mid-range graphics card ≈ 3 500 in 2016), growing with the difficulty's inflation; the city stays a neutral medium-sized European one. The money tables are in [university.md › Money](spec/university.md#money), [life.md › Money](spec/life.md#money) and [Home](spec/life.md#home), [career.md › Salaries](spec/career.md#salaries) and [computer.md › The parts](spec/computer.md#the-parts).
 
 ## Controls
 
@@ -161,7 +162,7 @@ Keyboard only, each with a banner; a life with any cheat is marked *cheated* in 
 | `Shift+Y` | +1 game year |
 | `Shift+1`…`Shift+7` | Jump to the start of chapter 1–7 (a generated typical life up to there) |
 | `Shift+X` | Pass the current exam with Excellent / defend the thesis |
-| `Shift+M` | +10 000 money |
+| `Shift+M` | +100 000 money |
 | `Shift+F` | All meters to 80 |
 | `Shift+O` | A job offer now |
 | `Shift+E` | A random event now |
@@ -229,13 +230,15 @@ Seven sessions, each with up to four tracks in parallel (a sim track and a conte
 6. **Balance and polish** — the length and the trade-offs tuned, the texts audited, phones and tablets.
 7. **Release** — PWA, READMEs, the showcase GIF, the gallery card.
 
-## Open questions
+<a id="open-questions"></a>
 
-The defaults below are written into this spec; the user may change them.
+## Settled questions
 
-1. **Money.** One neutral currency for the whole world of the game, written as **€** with prices and salaries of a typical European city (default), or **$** with US-like numbers, or a fictional **credit** ¤.
-2. **Real names of PC parts.** Real model names of iconic parts (*Core i5-2500K*, *GeForce GTX 1060*, *Ryzen 7 1700*) teach what the player will see in a real shop (default), or generic names by class (*6-core CPU, 2017*).
-3. **The hero.** Any look and a name of the player's choice (default), or a fixed hero.
-4. **The university's length.** A four-year bachelor's with an optional two-year master's (default, the international pattern), or a five-year degree in one piece.
-5. **Romance and children** stay family-friendly and gentle (no breakups after moving in, no divorce, no loss), as written; the player decides whether to have a partner and kids at all.
-6. **While away** off by default (as written), or on with the one-month cap.
+The first draft's open questions, answered by the user; the spec is written to these decisions.
+
+1. **Money — Swedish kronor magnitudes, no currency sign.** One currency for the whole world of the game; every price, salary, rent, stipend, part and cheat has the size of **Swedish kronor (SEK) in the game's year**, growing with inflation from 2010 to 2042. Amounts are shown as plain numbers grouped by thousands (`12 500`) with a small coin 🪙 where it helps — no *kr*, *€*, *$* or *¤*. The world stays a neutral medium-sized European city; only the numbers follow SEK. See "Settings › Money".
+2. **Real names of PC parts.** Real model names and the top brands up to 2026 (*Intel Core i5-2500K*, *AMD Ryzen 7 1700*, *NVIDIA GeForce GTX 1060*, *Samsung 850 EVO*, *Corsair*, *ASUS*, *Noctua*…), so the player learns what a real shop shows; from 2027 invented models in the brands' real naming style, labelled *forecast* as the invented future. See [computer.md › Names](spec/computer.md#names).
+3. **The hero.** Any look and a name of the player's choice (default name *Alex*).
+4. **The university's length.** A **four-year bachelor's** (2010–2014) with an **optional two-year master's** (2014–2016, full time or alongside a job), as in [spec/university.md](spec/university.md).
+5. **Romance and children** stay family-friendly and gentle (no breakups after moving in, no divorce, no loss); the player decides whether to have a partner and kids at all.
+6. **While away** is off by default; the setting *Life goes on while I'm away* runs the life for the time away, capped at one game month.
