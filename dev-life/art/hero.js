@@ -23,9 +23,27 @@
 //   HeroArt.bounds(x, y, scale, p) → { x, y, w, h }   a rough box in px (Scene.pick)
 //   HeroArt.POSES                        the pose names
 //
-// For the seated and lying poses (x, y) is the support point named above (a chair's or a bed's spot is where the hero
-// sits or lies, not where the feet end). HeroArt.clothesFor(S, pose) and HeroArt.measures serve the scene and the
-// vignettes; the poses write, talk, cook and board are the places' (render/vignettes.js, the shared flat's kitchen).
+//
+// Aging and clothes by era (session 4 · track D): the hair greys at the temples from about 36 and all over from
+// about 42 (look.grey: 'early' six years sooner, 'late' seven years later, 'none'), and may thin (look.thin: true —
+// the hairline recedes from about 33; 'crown' — the crown too, from about 40); the beard is a style (look.beard:
+// true | 'full', 'stubble', 'goatee', 'moustache'); lines come into the face (the eyes' corners from about 36, the
+// cheeks from 42, under the eyes from 45, the forehead from 47), the face fills a little with the weight and the
+// years, the shoulders and the head come forward a little after 35. Clothes have two more kinds, 'tee' (short
+// sleeves) and 'knit' (a sweater with a ribbed hem), and their colours follow the era when p.year is given and
+// p.colors is not: a 2010s blue hoodie and a white shirt, 2016+ darker denim and a teal-grey hoodie, the 2020s'
+// sage, oat and mustard with white sneakers, the 2030s' sand, off-white and a teal knit. HeroArt.params passes the
+// year; HeroArt.clothesFor picks the kind by the activity, the place, the season, the year, the job and the age
+// (a student keeps the hoodie; the pandemic's sweats; summer tees from 2018; a knit at home in the 2030s or past
+// 40 in winter; the office's shirt until 2018, then a hoodie or a knit, a shirt for a lead; a suit at a wedding).
+//   HeroArt.eraColors(kind, year) → { top, top2, bottom, shoes }   the era's colours of a kind (PeopleArt uses it)
+//
+// CONTRACT: § 13 says "a pose's feet stand at (x, y)"; for the seated and lying poses (x, y) is the support point
+// named above (a chair's or a bed's spot is where the hero sits or lies, not where the feet end). The extra fields
+// of p (from, blend, colors, seed, shadow, tired, hold, year) and HeroArt.bounds / clothesFor / measures / eraColors
+// are additions, and so are the poses write, talk, cook and board (render/vignettes.js, the shared flat's kitchen),
+// the clothes 'tee' and 'knit', and look.grey / look.thin / the beard's styles (S.hero.look has `beard` only: the
+// start screen may offer the others).
 
 const HeroArt = (() => {
   const PI = Math.PI;
@@ -68,7 +86,9 @@ const HeroArt = (() => {
     const grown = clamp(age / 17, 0, 1);
     const bmi = clamp((p.weightKg || 70) / (H * H), 12, 45);
     const wk = clamp(1 + (bmi - 22) * 0.045, 0.82, 1.55);              // the body's depth
-    const headR = 0.152 * Math.pow(H / 1.8, 0.5) * (1 + (bmi - 22) * 0.004);
+    // the face fills a little with the years when the weight is up, and thins a little when it is low
+    const years = clamp((age - 25) / 25, 0, 1) * (bmi > 23 ? 0.03 : bmi < 20.5 ? -0.015 : 0.01);
+    const headR = 0.152 * Math.pow(H / 1.8, 0.5) * (1 + (bmi - 22) * 0.004 + years);
     const neck = 0.03 * H * (0.5 + 0.5 * grown);
     const L = H * lerp(0.38, 0.45, grown);                                 // hip to the sole
     const torso = Math.max(0.15, H - L - 2 * headR - neck);
@@ -157,14 +177,49 @@ const HeroArt = (() => {
   }
 
   // ---------- colours ----------
+  // the clothes' colours by era (kind → [from year, colours] in order; a kind or a year not here keeps the palette's)
+  const ERA = {
+    hoodie: [[2016, { top: '#4f6f80', top2: '#3f5c6c', bottom: '#33405a' }], [2022, { top: '#7f9a84', top2: '#6b8670', bottom: '#4a4f5e', shoes: '#f3f0ea' }],
+      [2030, { top: '#c9b49c', top2: '#b39d84', bottom: '#55606a', shoes: '#e9e6df' }]],
+    shirt: [[2016, { top: '#dfe8ee', top2: '#7f98ae', bottom: '#3a4458' }], [2022, { top: '#e9e3d6', top2: '#a8977e', bottom: '#4a4f5e', shoes: '#f3f0ea' }],
+      [2030, { top: '#d9e3e6', top2: '#8aa0a8', bottom: '#55606a', shoes: '#6e4a31' }]],
+    tee: [[2010, { top: '#c9785a', top2: '#b5674f', bottom: '#3d4a63', shoes: '#e9e4da' }], [2016, { top: '#5f8a8a', top2: '#4f7a7a', bottom: '#33405a', shoes: '#e9e4da' }],
+      [2022, { top: '#d8a45a', top2: '#c4904a', bottom: '#4a4f5e', shoes: '#f3f0ea' }], [2030, { top: '#e9e6df', top2: '#cfcac0', bottom: '#55606a', shoes: '#e9e6df' }]],
+    knit: [[2010, { top: '#8a6a5a', top2: '#76584a', bottom: '#3d4a63', shoes: '#4a3a30' }], [2022, { top: '#9a7a6a', top2: '#86685a', bottom: '#4a4f5e', shoes: '#f3f0ea' }],
+      [2030, { top: '#6f8a8c', top2: '#5d7678', bottom: '#55606a', shoes: '#e9e6df' }]],
+    sweats: [[2022, { top: '#d6cfc2', top2: '#bfb7a9', bottom: '#8a8f98' }]],
+    coat: [[2022, { top: '#5f6b5a', top2: '#c9a46a', bottom: '#4a4f5e' }], [2030, { top: '#3f4a5a', top2: '#d9b25a', bottom: '#55606a' }]]
+  };
+  const BASE_KIND = { tee: Palette.CLOTHES.hoodie, knit: Palette.CLOTHES.hoodie };
+  function eraColors(kind, year) {
+    const base = Palette.CLOTHES[kind] || BASE_KIND[kind] || Palette.CLOTHES.hoodie;
+    const out = Object.assign({}, base);
+    const list = ERA[kind];
+    if (list && year) for (const [from, c] of list) if (year >= from) Object.assign(out, c);
+    return out;
+  }
+  // grey hair: at the temples first, then all over (look.grey shifts it: 'early', 'late', 'none')
+  function greyOf(look, age) {
+    if (look.grey === 'none') return { all: 0, temples: 0 };
+    const a = age + (look.grey === 'early' ? 6 : look.grey === 'late' ? -7 : 0);
+    return { all: clamp((a - 42) / 18, 0, 0.85), temples: clamp((a - 36) / 10, 0, 0.9) };
+  }
+  // thinning hair (look.thin: true — the hairline recedes from 33; 'crown' — the crown too, from 40): 0..1 each
+  function thinOf(look, age) {
+    if (!look.thin) return { front: 0, crown: 0 };
+    return { front: clamp((age - 33) / 17, 0, 1), crown: look.thin === 'crown' ? clamp((age - 40) / 12, 0, 1) : 0 };
+  }
   function colours(p) {
     const look = p.look || {};
     const skin = Palette.SKIN[clamp(look.skin | 0, 0, 4)] || Palette.SKIN[2];
     const age = p.age === undefined ? 25 : p.age;
-    let hair = Palette.HAIR[clamp(look.hairColor | 0, 0, 5)];
-    hair = Palette.mix(hair, Palette.GREY_HAIR, clamp((age - 38) / 20, 0, 0.8));
-    const c = Object.assign({}, Palette.CLOTHES[p.clothes] || Palette.CLOTHES.hoodie, p.colors || {});
-    return { skin, hair, c };
+    const base = Palette.HAIR[clamp(look.hairColor | 0, 0, 5)];
+    const grey = greyOf(look, age);
+    const hair = Palette.mix(base, Palette.GREY_HAIR, grey.all);
+    const temple = Palette.mix(base, Palette.GREY_HAIR, Math.max(grey.all, grey.temples));
+    const kind = p.clothes;
+    const c = Object.assign({}, p.year && !p.colors ? eraColors(kind, p.year) : (Palette.CLOTHES[kind] || BASE_KIND[kind] || Palette.CLOTHES.hoodie), p.colors || {});
+    return { skin, hair, temple, c, age };
   }
 
   // ---------- drawing ----------
@@ -216,7 +271,7 @@ const HeroArt = (() => {
     const elbow = pt(sh, a[0], M.upper);
     const hand = pt(elbow, a[1], M.fore);
     const dark = (c) => (far ? Palette.shade(c, -0.18) : c);
-    const short = p.clothes === 'sport' || p.clothes === 'sweats';
+    const short = p.clothes === 'sport' || p.clothes === 'sweats' || p.clothes === 'tee';
     if (short) {
       const mid = pt(sh, a[0], M.upper * 0.55);
       limb(ctx, [mid, elbow, hand], M.armW * 0.78, dark(col.skin.base), dark(col.skin.shade));
@@ -284,6 +339,15 @@ const HeroArt = (() => {
       ctx.beginPath(); ctx.moveTo(front - 0.02, top + 0.05); ctx.lineTo(front - 0.02, bottom); ctx.stroke();
       ctx.fillStyle = Palette.shade(col.c.top, -0.25);
       ctx.fillRect(back, -0.02, d, 0.04);
+    } else if (kind === 'knit') {
+      // the ribbed hem and cuff band, a few rib lines
+      ctx.fillStyle = col.c.top2;
+      ctx.fillRect(back - 0.02, bottom - 0.06, d + 0.1, 0.06);
+      ctx.strokeStyle = Palette.rgba(Palette.shade(col.c.top, -0.3), 0.35); ctx.lineWidth = 0.006;
+      for (let i = 0; i < 6; i++) { const x = back + d * (0.15 + i * 0.15); ctx.beginPath(); ctx.moveTo(x, bottom - 0.055); ctx.lineTo(x, bottom); ctx.stroke(); }
+    } else if (kind === 'tee') {
+      ctx.fillStyle = Palette.rgba(Palette.shade(col.c.top, -0.3), 0.25);
+      ctx.fillRect(back - 0.02, bottom - 0.025, d + 0.1, 0.012);
     }
     ctx.restore();
     // the hood lies on the back of the shoulders; a scarf with the coat
@@ -301,6 +365,10 @@ const HeroArt = (() => {
     } else if (kind === 'shirt' || kind === 'suit') {
       ctx.beginPath(); ctx.moveTo(front - 0.01, top - 0.02); ctx.lineTo(front - d * 0.35, top + 0.005); ctx.lineTo(front - 0.02, top + 0.05); ctx.closePath();
       ctx.fillStyle = kind === 'suit' ? Palette.CLOTHES.shirt.top : col.c.top2; ctx.fill();
+    } else if (kind === 'knit' || kind === 'tee') {
+      // a round neckline
+      ctx.beginPath(); ctx.ellipse(front - d * 0.22, top + 0.012, d * 0.26, 0.022, -0.15, 0, 2 * PI);
+      ctx.fillStyle = kind === 'knit' ? col.c.top2 : Palette.shade(col.c.top, -0.12); ctx.fill();
     }
     ctx.restore();
     return [hip[0] + Math.sin(ang) * len, hip[1] - Math.cos(ang) * len];   // the shoulders
@@ -344,6 +412,16 @@ const HeroArt = (() => {
       ctx.beginPath(); ctx.ellipse(ex, ey, R * 0.07, R * 0.1, 0, 0, 2 * PI); ctx.fillStyle = '#2a2224'; ctx.fill();
       circle(ctx, ex + R * 0.025, ey - R * 0.035, R * 0.025, '#ffffff');
     }
+    // the years in the face: the eyes' corners, the cheeks' folds, under the eyes, the forehead (under the hair)
+    const age = col.age;
+    if (age >= 36) {
+      ctx.strokeStyle = Palette.rgba(Palette.shade(col.skin.shade, -0.3), 0.5); ctx.lineWidth = R * 0.032;
+      const k = clamp((age - 36) / 12, 0, 1);
+      for (let i = -1; i <= 1; i += 2) { ctx.beginPath(); ctx.moveTo(ex - R * 0.17, ey + i * R * 0.03); ctx.lineTo(ex - R * (0.21 + 0.07 * k), ey + i * R * (0.05 + 0.03 * k)); ctx.stroke(); }
+      if (age >= 42) { ctx.beginPath(); ctx.moveTo(R * 0.85, R * 0.24); ctx.quadraticCurveTo(R * 0.68, R * 0.3, R * 0.6, R * 0.5); ctx.stroke(); }
+      if (age >= 45) { ctx.beginPath(); ctx.arc(ex - R * 0.01, ey + R * 0.06, R * 0.1, 0.2 * PI, 0.8 * PI); ctx.stroke(); }
+      if (age >= 47) { ctx.beginPath(); ctx.moveTo(R * 0.42, -R * 0.5); ctx.quadraticCurveTo(R * 0.6, -R * 0.54, R * 0.78, -R * 0.48); ctx.stroke(); }
+    }
     // the brow follows the mood a little
     const mood = clamp(p.mood || 0, -1, 1);
     ctx.strokeStyle = Palette.shade(hair, -0.1);
@@ -357,8 +435,9 @@ const HeroArt = (() => {
     ctx.moveTo(mx - R * 0.15, my - mood * R * 0.06);
     ctx.quadraticCurveTo(mx - R * 0.02, my + mood * R * 0.12, mx + R * 0.1, my - mood * R * 0.04);
     ctx.stroke();
-    // a beard
-    if (look.beard) {
+    // a beard: full (true), stubble, a goatee, a moustache
+    const beard = look.beard === true ? 'full' : look.beard;
+    if (beard === 'full' || beard === 'stubble') {
       ctx.beginPath();
       ctx.moveTo(-R * 0.05, R * 0.25);
       ctx.quadraticCurveTo(R * 0.05, R * 1.05, R * 0.6, R * 0.98);
@@ -366,11 +445,30 @@ const HeroArt = (() => {
       ctx.quadraticCurveTo(R * 0.7, R * 0.72, R * 0.62, R * 0.58);
       ctx.quadraticCurveTo(R * 0.35, R * 0.6, R * 0.2, R * 0.3);
       ctx.closePath();
+      ctx.fillStyle = beard === 'stubble' ? Palette.rgba(hair, 0.3) : hair; ctx.fill();
+    } else if (beard === 'goatee') {
+      ctx.beginPath(); ctx.ellipse(R * 0.66, R * 0.8, R * 0.17, R * 0.16, 0.2, 0, 2 * PI); ctx.fillStyle = hair; ctx.fill();
+    }
+    if (beard === 'full' || beard === 'goatee' || beard === 'moustache') {
+      ctx.beginPath(); ctx.moveTo(R * 0.54, R * 0.4); ctx.quadraticCurveTo(R * 0.72, R * 0.3, R * 0.9, R * 0.35);
+      ctx.lineTo(R * 0.88, R * 0.42); ctx.quadraticCurveTo(R * 0.7, R * 0.38, R * 0.56, R * 0.46); ctx.closePath();
       ctx.fillStyle = hair; ctx.fill();
     }
-    // the hair on top
+    // the hair on top (a thinning hairline and crown are left out of it: the scalp shows)
     ctx.fillStyle = hair;
     if (style !== 'bald') {
+      const thin = thinOf(look, age);
+      ctx.save();
+      if (thin.front > 0.04) {
+        ctx.beginPath(); ctx.rect(-R * 3, -R * 3, R * 6, R * 6);
+        ctx.ellipse(R * 0.78, -R * 0.82, R * (0.3 + 0.36 * thin.front), R * (0.22 + 0.36 * thin.front), -0.6, 0, 2 * PI);
+        ctx.clip('evenodd');
+      }
+      if (thin.crown > 0.04) {
+        ctx.beginPath(); ctx.rect(-R * 3, -R * 3, R * 6, R * 6);
+        ctx.ellipse(-R * 0.1, -R * 1.02, R * 0.55 * thin.crown, R * 0.32 * thin.crown, 0.15, 0, 2 * PI);
+        ctx.clip('evenodd');
+      }
       ctx.beginPath();
       const front = style === 'buzz' ? -0.95 : -1.05;
       ctx.arc(0, 0, R * (style === 'buzz' ? 1.02 : 1.08), PI * 0.95, PI * 2 + front * 0.62 + 0.15);
@@ -382,6 +480,13 @@ const HeroArt = (() => {
       ctx.closePath();
       if (style === 'buzz') ctx.globalAlpha = 0.75;
       ctx.fill();
+      // grey comes in at the temples first (over the sideburn, inside the hair's shape)
+      if (col.temple !== hair) {
+        ctx.save(); ctx.clip();
+        ctx.beginPath(); ctx.ellipse(-R * 0.2, -R * 0.12, R * 0.3, R * 0.24, -0.5, 0, 2 * PI);
+        ctx.fillStyle = Palette.rgba(col.temple, 0.85); ctx.fill();
+        ctx.restore();
+      }
       ctx.globalAlpha = 1;
       if (style === 'curly') {
         for (let i = 0; i < 7; i++) {
@@ -398,6 +503,12 @@ const HeroArt = (() => {
       ctx.strokeStyle = Palette.rgba('#ffffff', 0.18);
       ctx.lineWidth = R * 0.09;
       ctx.beginPath(); ctx.arc(0, 0, R * 0.9, PI * 1.25, PI * 1.55); ctx.stroke();
+      ctx.restore();
+      // the bare scalp's shine
+      if (thin.front > 0.5 || thin.crown > 0.5) {
+        ctx.strokeStyle = Palette.rgba('#ffffff', 0.22); ctx.lineWidth = R * 0.07;
+        ctx.beginPath(); ctx.arc(0, 0, R * 0.86, PI * (thin.crown > 0.5 ? 1.4 : 1.62), PI * 1.74); ctx.stroke();
+      }
     }
     // glasses: a round lens over the eye and the arm to the ear
     if (p.glasses) {
@@ -507,6 +618,9 @@ const HeroArt = (() => {
     if (p.from && POSE[p.from] && p.from !== name && p.blend !== undefined && p.blend < 1) {
       j = blendJ(joints(p.from, t, seed, p.mood || 0, p.tired), j, clamp(p.blend, 0, 1));
     }
+    // the years bring the shoulders and the head a little forward
+    const yrs = clamp(((p.age === undefined ? 25 : p.age) - 35) / 20, 0, 1);
+    if (yrs > 0 && !POSE[name].lie) { j.torso += 0.035 * yrs; j.head += 0.05 * yrs; }
     // a mug held before the chest, sipped now and then
     if (p.hold === 'mug' && !POSE[name].seat && !POSE[name].lie && !POSE[name].cycle) j.arms[1] = [0.3, 2.15 + 0.25 * Math.max(0, Math.sin(t * 0.5 + seed) - 0.7)];
     // … or on a café's table, lifted to the mouth now and then (seated)
@@ -563,22 +677,38 @@ const HeroArt = (() => {
     return { x: x - 0.35 * scale, y: y + top * scale, w: 0.8 * scale, h: -top * scale };
   }
 
-  // the clothes for what the hero does, where, when (session 4 · track D refines them by era and occasion)
+  // the clothes for what the hero does, where, when: by the activity, the place, the season, the year, the job and
+  // the age (session 4 · track D: the eras and the occasions)
+  const LEADS = ['lead', 'architect', 'staff', 'manager', 'head', 'cto', 'founder'];
+  function office(S, y) {
+    const title = S.job && S.job.title;
+    if (y < 2018) return 'shirt';
+    if (LEADS.indexOf(title) >= 0) return y >= 2026 ? 'knit' : 'shirt';
+    return y >= 2026 ? 'knit' : 'hoodie';
+  }
+  function atHome(y, age, season) {
+    if (y >= 2018 && season === 'summer') return 'tee';
+    if (y >= 2030) return 'knit';
+    if (age >= 40 && season === 'winter') return 'knit';
+    return 'hoodie';
+  }
   function clothesFor(S, pose) {
     const now = S.now || {};
     if (pose === 'sleep') return 'pyjamas';
     if (now.act === 'sport') return 'sport';
-    const season = Cal.season(Cal.at(S.hour).m);
-    const y = Cal.at(S.hour).y;
+    const at = Cal.at(S.hour), season = Cal.season(at.m), y = at.y;
+    const age = S.hero && S.hero.born ? Cal.age(S.hero.born, S.hour) : 25;
+    if (/wedding|funeral|gala|ceremony/.test(String(now.detail || ''))) return 'suit';
     if (now.place === 'out') {
       if (season === 'winter') return 'coat';
-      if (now.act === 'work' && S.job && S.job.where !== 'remote') return 'shirt';
+      if (now.act === 'work' && S.job && S.job.where !== 'remote') return office(S, y);
+      if (season === 'summer' && y >= 2018) return 'tee';
       return 'hoodie';
     }
     if (S.uni && S.uni.status === 'studying') return 'hoodie';
     if (y >= 2020 && y <= 2021) return 'sweats';
-    if (now.act === 'work' && S.job) return S.job.where === 'remote' ? 'hoodie' : 'shirt';
-    return 'hoodie';
+    if (now.act === 'work' && S.job && S.job.where !== 'remote') return office(S, y);
+    return atHome(y, age, season);
   }
 
   function params(S, pose) {
@@ -586,7 +716,7 @@ const HeroArt = (() => {
     const m = S.meters || {};
     const mood = clamp(((m.mood === undefined ? 60 : m.mood) - 55) / 40, -1, 1);
     return {
-      pose: pose || 'stand', t: 0, facing: 1,
+      pose: pose || 'stand', t: 0, facing: 1, year: Cal.at(S.hour).y,
       age: Cal.age(h.born, S.hour), heightCm: h.heightCm, weightKg: h.weightKg,
       look: Object.assign({}, h.look), glasses: !!h.glasses,
       clothes: clothesFor(S, pose), mood, tired: (m.energy !== undefined && m.energy < 25),
@@ -594,5 +724,5 @@ const HeroArt = (() => {
     };
   }
 
-  return { draw, params, bounds, clothesFor, measures, POSES };
+  return { draw, params, bounds, clothesFor, measures, eraColors, POSES };
 })();
