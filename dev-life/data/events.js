@@ -5,7 +5,8 @@
 // (`when`), what it says and its choices with their effects (`fx`) and uncertain outcomes (`odds`). sim/events.js
 // rolls and applies them; ui/card.js shows them. The format is spec/contracts.md › Event cards (conditions, fx).
 // Texts go through tr() (the `events` sections of the language tables) and may mark terms [[id]]; button labels never
-// do. Owner: session 2 · track B (the student cards), session 4 · track B (the others) — one section per owner below.
+// do. Owner: session 2 · track B (the student cards), session 4 · track B (the others), session 4 · track A (the life
+// sim's cards, offered by sim/) — one section per owner below.
 //
 // { id, kind: 'history' | 'market' | 'invite' | 'chance' | 'mishap' | 'health' | 'family' | 'student' | 'story',
 //   tags: ['student'], art: a picture id (render/vignettes.js or a card drawing), pause: 'always' | 'important' | 'never',
@@ -2016,5 +2017,111 @@ const EVENT_CARDS = [
     choices: [
       { id: 'join', label: 'Join the trial', fx: { mood: 6, calm: 6, flag: { fourDayTrial: true } }, auto: true },
       { id: 'five', label: 'Keep five days for now', fx: { perf: 1 } }] },
+
+
+  // ── life sim cards · owner: session 4 · track A ──
+  // Offered by the life sim (sim/people.js, sim/home.js, sim/body.js) with Events.offer, never rolled: `when.on: 'life'`
+  // is a hook nobody fires (tools/terms-check.js knows it). Their texts are in the "life" sections of the language
+  // tables. Flags they set for the sim: doHome (sim/home.js › act), doLove ('part' | 'try'), doCare (sim/body.js:
+  // 'rest' | 'push' | 'doctor' | 'advice'), parentalLeave (for the career). Their params are filled by the sim.
+
+  { id: 'leave-dorm', kind: 'story', tags: ['home'], art: 'dorm', pause: 'always',
+    title: 'Time to leave the dorm', text: 'The [[dorm|dorm]] is for students only. Where will you live now?',
+    when: { on: 'life', chance: 1, cooldownDays: 60, if: [['home.id', '==', 'dorm']] },
+    choices: [
+      { id: 'room', label: 'Rent a room in a flat', fx: { calm: 2, flag: { doHome: 'rented-room' } }, auto: true },
+      { id: 'studio', label: 'Rent your own studio', fx: { mood: 4, flag: { doHome: 'rented-studio' } } },
+      { id: 'parents', label: 'Move back to your parents', fx: { mood: -3, calm: 3, flag: { doHome: 'parents' } } }] },
+
+  { id: 'flat-with-friends', kind: 'invite', tags: ['home', 'friends', 'max'], art: 'dorm', pause: 'important',
+    title: 'A flat with friends', text: 'Max and two friends found a flat near the campus. There is one room left for you.',
+    when: { on: 'life', chance: 1, once: true, if: [['home.id', '==', 'dorm']] },
+    choices: [
+      { id: 'move', label: 'Move in with them', fx: { friends: 6, mood: 4, flag: { doHome: 'shared-flat' } } },
+      { id: 'stay', label: 'Stay in the dorm', fx: { calm: 1 }, auto: true }] },
+
+  { id: 'own-place', kind: 'chance', tags: ['home'], art: 'dorm', pause: 'important',
+    title: 'A place of your own?', text: 'You have a [[salary|salary]] now, and your old room at your parents feels small. Time to move out?',
+    when: { on: 'life', chance: 1, cooldownDays: 180, if: [['home.id', '==', 'parents']] },
+    choices: [
+      { id: 'move', label: 'Find a place of your own', fx: { mood: 5, calm: 2, flag: { doHome: 'leave' } }, auto: true },
+      { id: 'stay', label: 'Stay and save money', fx: { calm: 2, mood: -2 } }] },
+
+  { id: 'cheaper-home', kind: 'chance', tags: ['home', 'money'], art: 'dorm', pause: 'important',
+    title: 'A cheaper home?', text: 'The home eats most of your money. A cheaper one would let you breathe again.',
+    when: { on: 'life', chance: 1, cooldownDays: 120 },
+    choices: [
+      { id: 'move', label: 'Move somewhere cheaper', fx: { calm: 4, flag: { doHome: 'cheaper' } }, auto: true },
+      { id: 'stay', label: 'Stay and cut costs', fx: { calm: -3 } }] },
+
+  { id: 'bigger-home', kind: 'family', tags: ['home', 'family'], art: 'dorm', pause: 'always',
+    title: 'The home feels small', text: 'With everyone at home, there is no corner left even for a desk.',
+    when: { on: 'life', chance: 1, cooldownDays: 180 },
+    choices: [
+      { id: 'rent', label: 'Rent a bigger home', fx: { mood: 3, flag: { doHome: 'bigger' } }, auto: true },
+      { id: 'buy', label: 'Buy a home of your own', fx: { mood: 5, calm: -2, flag: { doHome: 'buy' } } },
+      { id: 'stay', label: 'Stay and squeeze in', fx: { calm: -3 } }] },
+
+  { id: 'rates-rise', kind: 'chance', tags: ['home', 'money'], art: 'dorm', pause: 'important',
+    title: 'The interest goes up', text: 'The bank raises the [[interest|interest]] on your [[mortgage|mortgage]]. Your home costs more each month now.',
+    when: { on: 'life', chance: 1, cooldownDays: 730, if: [['money.mortgage', '!=', null]] },
+    choices: [
+      { id: 'budget', label: 'Make a new budget', fx: { calm: 3, term: 'budget', open: 'tab:money' }, auto: true },
+      { id: 'carry', label: 'Sigh and carry on', fx: { calm: -3 } }] },
+
+  { id: 'kid-born', kind: 'family', tags: ['family', 'kids'], art: 'dorm', pause: 'important',
+    params: { kid: ['pick', ['Mia']], name: ['pick', ['Sam']] },   // filled by sim/people.js when offered
+    title: 'Welcome, {kid}!', text: '{kid} is here: tiny, loud and perfect. The nights will be short for a while.',
+    when: { on: 'life', chance: 1, cooldownDays: 300, if: [['$kids', '>=', 1]] },
+    choices: [
+      { id: 'leave', label: 'Take parental leave', fx: { kids: 10, love: 6, mood: 8, flag: { parentalLeave: true } }, auto: true },
+      { id: 'work', label: 'Go back to work soon', fx: { kids: 3, calm: -3, perf: 3 } }] },
+
+  { id: 'love-pause', kind: 'family', tags: ['love'], art: 'cafe', pause: 'always',
+    params: { name: ['pick', ['Sam']] },   // the partner's name, filled by sim/people.js
+    title: 'We want different things', text: 'You and {name} argue more than you laugh these days. Maybe it is time for a pause.',
+    when: { on: 'life', chance: 1, cooldownDays: 60, if: [['$partnerStage', 'in', ['dating', 'together']]] },
+    choices: [
+      { id: 'part', label: 'End it kindly', fx: { mood: -6, calm: 4, flag: { doLove: 'part' } }, auto: true },
+      { id: 'try', label: 'Try once more', fx: { love: 15, calm: -2, flag: { doLove: 'try' } },
+        needs: [['people.partner.tried', '==', false]], why: 'You already tried once.' }] },
+
+  { id: 'uni-goodbye', kind: 'family', tags: ['love', 'student'], art: 'train', pause: 'always',
+    params: { name: ['pick', ['Sam']] },   // the partner's name, filled by sim/people.js
+    title: 'After graduation', text: 'Graduation is over, and {name} got a job in another city. What now?',
+    when: { on: 'life', chance: 1, once: true, if: [['$partnerStage', 'in', ['dating', 'together']]] },
+    choices: [
+      { id: 'stay', label: 'Try it at a distance', fx: { love: -8, calm: -2 }, auto: true },
+      { id: 'part', label: 'Say goodbye kindly', fx: { mood: -5, calm: 2, flag: { doLove: 'part' } } }] },
+
+  { id: 'help-doctor', kind: 'health', tags: ['health', 'help'], art: 'park', pause: 'important',
+    title: "A doctor's advice", text: 'The doctor looks at your tests and smiles: "More sleep, more walks, less fast food."',
+    when: { on: 'life', chance: 1, cooldownDays: 45 },
+    choices: [
+      { id: 'follow', label: 'Follow the advice', fx: { health: 6, fitness: 3, back: 4, calm: 2, money: -300, flag: { doCare: 'advice' } }, auto: true },
+      { id: 'later', label: 'Maybe later', fx: { calm: -1 } }] },
+
+  { id: 'help-vacation', kind: 'health', tags: ['health', 'help'], art: 'park', pause: 'important',
+    title: 'You need a break', text: 'You are running on empty. A few days off would help a lot.',
+    when: { on: 'life', chance: 1, cooldownDays: 45 },
+    choices: [
+      { id: 'week', label: 'Take a week off', fx: { mood: 6, money: -3000, burnout: -10, special: { kind: 'vacation', days: 7 } }, auto: true },
+      { id: 'weekend', label: 'Sleep all weekend', fx: { rest: 10, calm: 4, hours: 6 } }] },
+
+  { id: 'help-kid-time', kind: 'family', tags: ['family', 'kids', 'help'], art: 'park', pause: 'important',
+    params: { kid: ['pick', ['Mia']] },   // the child's name, filled by sim/people.js
+    title: 'Time with {kid}', text: '{kid} asks why you are always busy. "Can we do something, just us two?"',
+    when: { on: 'life', chance: 1, cooldownDays: 45, if: [['$kids', '>=', 1]] },
+    choices: [
+      { id: 'day', label: 'A day out together', fx: { kids: 12, mood: 6, money: -500, hours: 6 }, auto: true },
+      { id: 'evening', label: 'A board game tonight', fx: { kids: 6, mood: 3, hours: 2 } }] },
+
+  { id: 'adult-cold', kind: 'health', tags: ['health'], art: 'dorm', pause: 'important',
+    title: 'A cold', text: 'Your nose runs and your head feels heavy. It is a [[cold|cold]].',
+    when: { on: 'life', chance: 1, cooldownDays: 20, if: [['$student', '==', false]] },
+    choices: [
+      { id: 'rest', label: 'Take sick days', fx: { illness: 'cold', flag: { doCare: 'rest' }, special: { kind: 'sick', days: 3 }, calm: 2 }, auto: true },
+      { id: 'push', label: 'Carry on as usual', fx: { illness: 'cold', flag: { doCare: 'push' }, calm: -3, energy: -10 } },
+      { id: 'doctor', label: 'See a doctor', fx: { illness: 'cold', flag: { doCare: 'doctor' }, money: -300, special: { kind: 'sick', days: 2 } } }] },
 
 ];

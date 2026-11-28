@@ -134,10 +134,17 @@ const Money = (() => {
     const sh = Body.foodShares();
     let kr = 0;
     for (const k of Object.keys(FOOD)) kr += (sh[k] || 0) * FOOD[k].kr;
-    const p = S.people.partner;
     let x = 1;
-    if (p && ['living', 'engaged', 'married'].indexOf(p.stage) >= 0) x += FOOD_HOUSEHOLD.partner;
-    x += FOOD_HOUSEHOLD.kid * S.people.kids.length;
+    if (has(People, 'household')) {
+      // the people living at home (a child who moved out eats elsewhere)
+      const h = People.household();
+      if (h.partner) x += FOOD_HOUSEHOLD.partner;
+      x += FOOD_HOUSEHOLD.kid * h.kids.length;
+    } else {
+      const p = S.people.partner;
+      if (p && ['living', 'engaged', 'married'].indexOf(p.stage) >= 0) x += FOOD_HOUSEHOLD.partner;
+      x += FOOD_HOUSEHOLD.kid * S.people.kids.length;
+    }
     return price(kr * x);
   }
 

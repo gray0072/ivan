@@ -15,7 +15,8 @@
 //   · every [[id]] / [[words|id]] mark in the cards' texts, in the glossary's texts and in the literal tr texts of the
 //     code exists in the glossary; a translation marks the same term ids and the same {params} as its English; no mark
 //     in a button label; a glossary term's English name unmarked on a card that never marks it (a warning);
-//   · the event cards (data/events.js): ids, kinds, pause, `when` (dates, hooks, hours, days, chance, weight), params,
+//   · the event cards (data/events.js): ids, kinds, pause, `when` (dates, hooks — `on: 'life'` with `chance: 1` is an
+//     offered-only card — hours, days, chance, weight), params,
 //     2–3 choices with unique ids, `ignore` and `auto`, every fx key and value (meter ids, skill ids, subject ids,
 //     queued cards, terms, open targets), every condition (the ops, the $names, the paths existing in
 //     State.newLife()), the texts' lengths (≤ 3 sentences of ≤ ~15 words, short titles and labels), no currency sign,
@@ -47,6 +48,9 @@ const LANGS = ['en', 'ru', 'sv'];
 const KINDS = ['history', 'market', 'invite', 'chance', 'mishap', 'health', 'family', 'student', 'story'];
 const PAUSES = ['always', 'important', 'never'];
 const HOOKS = ['day', 'week', 'month', 'birthday', 'examEve', 'session', 'graduation', 'jobStart', 'review', 'move'];
+// an offered-only card (the life sim's: Events.offer from sim/): `when.on: 'life'` is a hook nobody fires, with
+// `chance: 1` — never rolled by the engine, so it needs no chance of its own
+const OFFERED_HOOK = 'life';
 const DERIVED = ['$age', '$year', '$month', '$dow', '$hourOfDay', '$chapter', '$student', '$employed', '$title', '$focus',
   '$worth', '$monthIncome', '$kids', '$partnerStage', '$homeKind'];
 const HAS = ['partner', 'kids', 'pet', 'car', 'backup', 'ups', 'diploma', 'master', 'desktop', 'mac'];
@@ -289,7 +293,9 @@ for (const c of CARDS) {
   if (!c.when) err(w, 'no `when`');
   for (const f of ['from', 'to', 'at']) if (wh[f] !== undefined && !DATE_RE.test(wh[f])) err(w, 'when.' + f + ' "' + wh[f] + '" is not a date');
   if (wh.from && wh.to && wh.from > wh.to) err(w, 'when.from is after when.to');
-  if (wh.on !== undefined && !HOOKS.includes(wh.on)) warn(w, 'when.on "' + wh.on + '" is not a known hook (' + HOOKS.join(' ') + ')');
+  const offered = wh.on === OFFERED_HOOK;
+  if (offered && wh.chance !== 1) err(w, 'an offered card (when.on "' + OFFERED_HOOK + '") takes chance: 1');
+  if (wh.on !== undefined && !offered && !HOOKS.includes(wh.on)) warn(w, 'when.on "' + wh.on + '" is not a known hook (' + HOOKS.join(' ') + ')');
   if (wh.hours !== undefined && (!Array.isArray(wh.hours) || wh.hours.length !== 2 || wh.hours.some((h) => h < 0 || h > 24) || wh.hours[0] > wh.hours[1])) err(w, 'when.hours is not [from, to] in 0..24');
   if (wh.dow !== undefined && (!Array.isArray(wh.dow) || wh.dow.some((d) => !Number.isInteger(d) || d < 0 || d > 6))) err(w, 'when.dow is not a list of 0..6');
   if (wh.if !== undefined) checkConds(wh.if, w + ' when.if');

@@ -481,6 +481,169 @@ const DESK_STARS = [20, 40, 60, 75, 90];   // comfort / focus for 1…5 stars
 
 // ── life: people, home, illness, autopilot · owner: session 4 · track A ──────────────────────────────────────
 
+// home: the commute there and back a day (hours, before the means), by the home's district — to the campus, and to a
+// job as the home's part + the office's part; the means' factor; the means picked on a move by the district
+const HOME_CAMPUS_H = { campus: 0.5, centre: 0.5, inner: 1, suburb: 1.5, out: 2 };
+const HOME_JOB_H = { campus: 0.6, centre: 0.3, inner: 0.6, suburb: 1, out: 1.5 };   // the home's side of the way to work
+const JOB_PLACE_H = { campus: 0.4, centre: 0.2, inner: 0.4, suburb: 0.6, out: 0.8 };   // the office's side (offer.dist)
+const COMMUTE_MEANS_X = { walk: 1, bike: 0.9, transit: 1, car: 0.75 };
+const COMMUTE_MEANS_BY_DIST = { campus: 'walk', centre: 'walk', inner: 'bike', suburb: 'transit', out: 'transit' };
+const COMMUTE_ACTIVE_FITNESS = 0.25;       // Fitness a day per daily hour of walking or cycling to work or classes
+// chores & meals a day (hours): the household's base, the extras, what the food takes, the floor
+const LIFE_CHORES_H = { alone: 1.5, partner: 2.5, baby: 4 };
+const LIFE_CHORES_WEEKEND_H = 0.5;         // the week's shopping and cleaning
+const LIFE_CHORES_KID_H = 0.5;             // each child 1–12 (a baby is the household's 'baby')
+const LIFE_CHORES_TEEN_H = 0.25;           // each child 13–18
+const LIFE_CHORES_PET_H = 0.2;
+const LIFE_CHORES_FOOD_H = { fast: 0.5, cook: 1.5, canteen: 0.3, delivery: 0.2 };   // the meals' own time by the food's shares…
+const LIFE_CHORES_FOOD_BASE_H = 0.8;       // …above (or below) what the household's base already holds
+const LIFE_CHORES_MIN_H = 0.5;
+const KID_LEAVES_AGE = 19;                 // a child moves out at this age (visits; no more chores or kid lines)
+// homes' comfort 0..100: the home's own (HOMES.comfort) + furniture; a day: Calm and Mood × (comfort − 50) × these
+const HOME_COMFORT_CALM = 0.004;
+const HOME_COMFORT_MOOD = 0.003;
+const HOME_NOISE_REST = -0.15;             // a noisy home (the dorm's Max) a day, × mods.noise; earplugs (flag) stop it
+const HOME_BABY_FOCUS = -0.12;             // Focus with a child under 3 and no door to a study, × the share of work at home
+const COFFEE_MACHINE_KR = 2000;            // a coffee machine, 2010 money
+const COFFEE_MACHINE_MOOD = 0.05;          // a day
+// lifestyle creep (spec/life.md › Money): a new comfort's Mood a day, full for CREEP_MONTHS, then CREEP_KEEP of it;
+// cutting a helper back costs Mood a day for CUTBACK_MONTHS
+const CREEP_MOOD = 0.25;
+const CREEP_MONTHS = 4;
+const CREEP_KEEP = 0.25;
+const CUTBACK_MOOD = -0.3;
+const CUTBACK_MONTHS = 3;
+// furniture (S.home.furniture ids, art/furniture.js draws them): price in 2010 money, comfort points, a day's mods;
+// `own`: only in an own home, `kids`: only with a child, `garden`: only with a garden, `partner`: only living together
+const HOME_FURNITURE = {
+  'good-mattress': { kr: 3000, comfort: 3, day: { rest: 0.15 } },
+  'double-bed':    { kr: 5000, comfort: 4, day: { rest: 0.1 }, partner: true },
+  sofa:            { kr: 4500, comfort: 6 },
+  'big-sofa':      { kr: 9000, comfort: 8 },
+  'dining-table':  { kr: 2500, comfort: 3 },
+  'kids-cot':      { kr: 1500, comfort: 1, kids: true },
+  'kids-beds':     { kr: 4000, comfort: 2, kids: true },
+  'garden-swing':  { kr: 2000, comfort: 3, garden: true, day: { kids: 0.1 } },
+  renovation:      { kr: 60000, comfort: 12, own: true }
+};
+// helpers that buy time (spec/life.md › Money buys time): from the year, price once and a month (2010 money), chores
+// hours a day, the commute × (a car), a day's mods; the monthly part is a fixed line of S.money.fixed (`line`)
+const HOME_HELPERS = {
+  dishwasher:     { from: 2010, kr: 4500, monthly: 0, choresH: -0.3 },
+  'robot-vacuum': { from: 2014, kr: 2500, monthly: 0, choresH: -0.2 },
+  cleaner:        { from: 2010, kr: 0, monthly: 1200, choresH: -0.5, line: 'cleaner' },
+  'home-robot':   { from: 2033, kr: 38000, monthly: 500, choresH: -1, line: 'robot' },
+  car:            { from: 2010, kr: 51000, monthly: 1500, commuteX: 0.75, line: 'car', day: { fitness: -0.03 } }
+};
+const HOME_MOVE_KR = 3000;                 // a move: a van and boxes, 2010 money (and a weekend: HOME_MOVE_FX)
+const HOME_MOVE_FX = { energy: -10, rest: -4, mood: 4, calm: -3 };
+const HOME_RENT_SHARE_MAX = 0.4;           // a rented home is "affordable" when its rent is at most this share of the income
+// buying (spec/life.md › Home): the price = HOMES.buy (2010 money) × the price index × HOUSING_X (homes' prices above
+// inflation, keyframes by year, linear between); a down payment of DOWN_SHARE, the deed's fee, a selling cost
+const HOUSING_X = [[2010, 1], [2016, 1.25], [2021, 1.42], [2022, 1.38], [2023, 1.3], [2026, 1.33], [2034, 1.42], [2042, 1.5]];
+const DOWN_SHARE = 0.15;
+const BUY_FEE_SHARE = 0.015;
+const SELL_COST_SHARE = 0.03;
+const BUY_BUFFER_MONTHS = 3;               // after the down payment keep this many months of the home's costs (Home.quote's `ok`)
+// the mortgage's interest a year by the history (keyframes, linear between; invented after 2026) and its paying back
+const MORTGAGE_RATE = [[2010, 0.028], [2012, 0.03], [2015, 0.017], [2019, 0.015], [2021, 0.014], [2022, 0.028], [2023, 0.045],
+  [2024, 0.042], [2026, 0.035], [2032, 0.032], [2042, 0.035]];
+const MORTGAGE_AMORT_YEAR = 0.02;          // paid back a year: this share of the first loan
+const RATE_CARD_RISE = 0.01;               // the "rates rise" card when the rate is this much above the one at buying
+// "never lost" for the home: money tight this many of the last HOME_TIGHT_WINDOW days → the cheaper-home card
+const HOME_TIGHT_DAYS = 45;
+const HOME_TIGHT_WINDOW = 60;
+const HOME_CHEAPER_COOLDOWN = 120;
+const HOME_MUST_MOVE_DAYS = 45;            // a home that must be left (the dorm after studying, a landlord who sells): days to choose
+
+// people: the partner (spec/life.md › Partner; the meetings and the steps are cards of data/events.js) — the stages'
+// Love and months (dating → together is the sim's; the others are the cards' thresholds, shown by People.next()), the
+// pause before moving in, the student love at graduation
+const MEET_PAUSE_DAYS = 180;               // after a relationship ended kindly, or "not now", no meeting for this long
+const LOVE_START = 62;                     // Love when dating begins
+const PARTNER_LOVE_DAY = { dating: 0.4, together: 0.4, living: 0.45, engaged: 0.5, married: 0.45 };   // Love a day by the stage (time together)
+const LOVE_STAGES = {                      // the next stage: [Love at least, months in the stage]
+  dating: [50, 3], together: [55, 9], living: [60, 12], engaged: [55, 7]
+};
+const LOVE_PAUSE_BELOW = 25;               // before moving in: Love below this for LOVE_PAUSE_DAYS → the "a pause" card
+const LOVE_PAUSE_DAYS = 45;
+const LOVE_UNI_GOODBYE = 0.5;              // a student relationship not living together: the chance of the goodbye card at graduation
+const PARTNER_NAMES = ['Sam', 'Robin', 'Kim', 'Noa', 'Charlie', 'Jo', 'Eli', 'Nik'];
+const PARTNER_JOBS = {                     // field → [a month before tax in 2010 money, hours a day]
+  design: [26000, 8], teaching: [24500, 8], health: [27000, 8], finance: [31000, 8], marketing: [28000, 8],
+  engineering: [33000, 8], science: [29000, 7], law: [32000, 8] };
+const PARTNER_RAISE_YEAR = 0.02;           // the partner's salary grows by this a year above inflation
+const PARTNER_SHARED_SHARE = 0.55;         // 'shared' money: this share of the partner's net pay goes into the household
+                                           // (the rest is their own: transport, clothes, fun); 'separate': half the home
+// kids (spec/life.md › Kids)
+const KIDS_MAX = 3;
+const PREGNANCY_DAYS = 270;
+const NEWBORN_DAYS = 120;                  // the newborn routine (broken nights) after a birth
+const KID_BOND_START = 60;
+const KID_NAMES = ['Mia', 'Leo', 'Ella', 'Noah', 'Alma', 'Liam', 'Elsa', 'Hugo', 'Vera', 'Oskar'];
+// a child's monthly lines (2010 money): the allowance in, clothes and things out, kindergarten, hobbies (ages [from, to))
+const KID_ALLOWANCE = 1050;
+const KID_ALLOWANCE_UNTIL = 16;
+const KID_COSTS = 900;
+const KINDERGARTEN_KR = 1300;
+const KINDERGARTEN_AGES = [1, 6];
+const KID_HOBBIES_KR = 400;
+const KID_HOBBIES_AGES = [7, 19];
+const KID_SCHOOL_AGE = 7;
+const KID_TEEN_AGE = 13;
+// friends (spec/life.md › Friends): a named friend's bond a week + hours with friends a week × FRIEND_BOND_H − decay
+const FRIEND_BOND_H = 0.25;
+const FRIEND_BOND_DECAY = 1.2;
+const FRIEND_NAMES = ['Dana', 'Omar', 'Lina', 'Jonas', 'Sara', 'Erik', 'Maja', 'Ali'];
+const FRIEND_NEW_BOND = 30;
+const MAX_BIRTHDAY = { m: 3, d: 12 };      // Max's birthday
+// the pet: adopting from the 🏠 tab (2010 money; the card's adoption has its own price), the vet a month, a day's mods
+const PET_ADOPT_KR = 1500;
+const PET_VET_KR = 250;
+const PET_DAY = { mood: 0.15, calm: 0.1 };
+// "never lost" (spec/life.md › Never lost): a meter below NEVER_LOST_BELOW brings its help card, each at most every
+// NEVER_LOST_COOLDOWN days
+const NEVER_LOST_BELOW = 20;
+const NEVER_LOST_COOLDOWN = 45;
+
+// illness and burnout (spec/life.md › Illness and burnout)
+// the illnesses (fx.illness ids): days [min, max], Energy an awake hour, Mood a day; an adult's cold is rolled by the
+// sim with its chance a day by the season (× the factors below); the flu and COVID come as the content's cards
+const ILLNESS = {
+  cold:  { days: [3, 7], energyH: -0.6, moodDay: -1, chance: { winter: 0.007, spring: 0.004, summer: 0.0015, autumn: 0.005 } },
+  flu:   { days: [6, 9], energyH: -1.2, moodDay: -2 },
+  covid: { days: [7, 14], energyH: -1, moodDay: -2 }
+};
+const ILLNESS_CARE_X = { doctor: 0.6, rest: 0.8, push: 1.3 };   // the illness' days × this by how it is treated
+const ILLNESS_HEALTH = [60, 40];           // the chance × (1 + (60 − Health) / 40) below Health 60
+const ILLNESS_REST_LOW = 50;               // and × (1 + (50 − Rest) / 50) below Rest 50
+const ILLNESS_KIDS_X = 0.6;                // + this × each child at kindergarten
+const ILLNESS_PARTNER_X = 0.85;            // a partner living with you helps: the days × this
+const ILLNESS_FOCUS = -0.15;               // Focus while ill
+const BACK_PAIN_FOCUS = -0.08;             // Focus while the back hurts; physio ends it in PHYSIO_DAYS, ignoring in BACK_PAIN_IGNORE_DAYS
+const PHYSIO_DAYS = 21;
+const BACK_PAIN_IGNORE_DAYS = 45;
+const EYES_AGE = 42;                       // tired eyes pass by themselves (Back & Eyes ≥ 60) only before this age
+const EYES_FOCUS = -0.06;                  // Focus with tired eyes (evenings) until glasses or the breaks
+const EYES_BREAKS_DAY = { back: 0.2 };     // the 20-20-20 breaks a day
+// burnout risk 0..100 a day: + RISE_ALL when Calm, Rest and Mood are all below BURNOUT_LOW, + RISE_TWO with two,
+// + OVERTIME × the day's hours of overtime; − FALL otherwise; × LESSON_X while the lesson lasts; at 100 the card
+const BURNOUT_LOW = 35;
+const BURNOUT_RISE_ALL = 3;
+const BURNOUT_RISE_TWO = 1;
+const BURNOUT_OVERTIME = 0.6;
+const BURNOUT_FALL = 1;
+const BURNOUT_LESSON_X = 0.5;
+const BURNOUT_LESSON_DAYS = 365;
+const BURNOUT_PHASES = [[25, 'fine'], [50, 'warning'], [80, 'hot'], [100, 'edge']];   // below → the phase; 100: 'burnout'
+const BURNOUT_AFTER = 30;                  // the risk right after the burnout card
+const BURNOUT_SPARK = -15;                 // Spark falls after a burnout
+
+// the autopilot's gentle nudges: a meter falling at least NUDGE_FALL a week for NUDGE_WEEKS weeks in a row
+const NUDGE_FALL = 1;
+const NUDGE_WEEKS = 3;
+const NUDGE_STEP_H = 0.5;
+
 
 
 // ── goals and the Gallery · owner: session 5 · track A ───────────────────────────────────────────────────────

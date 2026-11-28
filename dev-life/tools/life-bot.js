@@ -126,6 +126,135 @@ const POLICIES = {
   }
 };
 
+// ── life: people, home, illness · session 4 · track A ────────────────────────────────────────────────────────────
+// The life's policies and columns (SPEC.md › Testing). Policies: homebody — "Homebody": little time with friends, no
+// learning after the university, hobby, sport and family, the dating app, a cat, one child, a cosy home (furniture, a
+// dishwasher, an ergonomic chair), rests when ill; saver — "Saver": the cheapest answers, home cooking, the money
+// above two months of costs into the savings and the fund, buys a flat as soon as the down payment is there, one
+// child, keeps the old stool; spender — "Spender": treats itself, friends every evening, delivery food, a big wedding,
+// every helper that buys time, furniture, the top chair, a 2-room flat as soon as there is a salary, no savings, no
+// children. Balanced gets its life moves here too: the shared flat in the 3rd year, the Balanced preset again after
+// graduation (then an hour of friends a day at least, from the hobby), furniture and an ergonomic chair, a
+// dishwasher, a robot vacuum and a cleaner with kids (money buys time), three months of costs on the account and the
+// rest into the fund, a home bought when living together, two children, a cat. Do nothing has no rules.
+// A "life" line per policy: the partner's stage and how they met, the kids, the home (and the homes lived in), the
+// pet, the friends, the helpers, illnesses, aches (back, eyes), sick days and burnouts, the meters' averages after
+// the university and their balance (mean − spread). With every policy run for 32 years on Medium: Balanced has the
+// most balanced meters, Homebody the best Mood + Calm and the lowest skills.
+// LIFE_TRACE=1 in the environment prints the moves, the home cards, "Money is tight" and each January's weekday plan.
+
+const LIFE_WATCH = `Object.assign(BOT, { life: { ills: 0, aches: 0, burnouts: 0, moves: [], sum: {}, days: 0, sick: 0, end: null } });
+globalThis.BOTLIFE = { ym: null,
+  costs() { let kr = Money.foodMonth(); for (const f of S.money.fixed) if (f.kind !== 'food') kr += f.amount; return kr; },
+  // the money above \`months\` of costs moves to the savings and the fund (share to the fund)
+  invest(months, fund) {
+    const extra = S.money.cash - Math.round(months * this.costs());
+    if (extra < 1000) return;
+    const f = Math.round(extra * fund);
+    if (f > 0) Money.move('cash', 'fund', f);
+    if (extra - f > 0) Money.move('cash', 'savings', extra - f);
+  },
+  living() { const p = S.people.partner; return !!p && ['living', 'engaged', 'married'].indexOf(p.stage) >= 0; },
+  monthly() { const ym = Cal.ym(S.hour); if (ym === this.ym) return false; this.ym = ym; return true; },
+  grad() { return S.uni.status !== 'studying' && S.uni.status !== 'leave'; }
+};
+Bus.on('illness', (d) => { if (d.id === 'back-pain' || d.id === 'eye-strain') BOT.life.aches++; else BOT.life.ills++; });
+Bus.on('burnout', () => { BOT.life.burnouts++; });
+Bus.on('move', (d) => { BOT.life.moves.push(d.home); });
+Bus.on('day', () => {
+  if (S.body.illness || (S.routine.special && S.routine.special.kind === 'sick')) BOT.life.sick++;
+  if (S.uni.status === 'studying') return;
+  for (const id of METER_IDS) { const v = S.meters[id]; if (typeof v === 'number') BOT.life.sum[id] = (BOT.life.sum[id] || 0) + v; }
+  BOT.life.love = (BOT.life.love || 0) + (S.meters.love === null ? 0 : 1);
+  BOT.life.days++;
+});
+Bus.on('birthday', () => {
+  const p = S.people.partner;
+  let skills = 0;
+  for (const k of Object.keys(S.skills)) skills += S.skills[k].lvl;
+  BOT.life.end = { partner: p ? p.stage + ' (' + p.name + ', ' + p.met + ' ' + Cal.at(p.since).y + ')' : 'none', kids: S.people.kids.length,
+    home: S.home.id, pet: S.people.pet ? S.people.pet.kind : 'none', friends: S.people.friends.length, skills, worth: Money.worth(),
+    helpers: S.home.helpers.slice(), job: S.job ? S.job.title + ' ' + S.job.salary : 'no job' };
+});`;
+
+const LIFE_TRACE = process.env.LIFE_TRACE ? "Bus.on('move', (d) => console.log('    ' + Cal.ym(S.hour) + ' move ' + d.home + ' · cash ' + S.money.cash + ' · tight days ' + S.home.tightDays));" +
+  " Bus.on('cardDone', (d) => { if (['leave-dorm', 'cheaper-home', 'bigger-home', 'own-place', 'landlord-sells', 'flat-with-friends', 'rates-rise'].indexOf(d.id) >= 0) console.log('    ' + Cal.ym(S.hour) + ' card ' + d.id + ': ' + d.choice); });" +
+  " Bus.on('tight', (d) => console.log('    ' + Cal.ym(S.hour) + ' tight ' + d.on + ' · cash ' + S.money.cash));" +
+  " Bus.on('month', () => { if (Cal.at(S.hour).m === 1) console.log('    ' + Cal.ym(S.hour) + ' weekday ' + JSON.stringify(S.routine.plans.weekday) + ' · back ' + Math.round(S.meters.back)); });" : '';
+
+const LIFE_POLICIES = {
+  homebody: {
+    name: 'Homebody',
+    setup: "S.autopilot.on = true; ['rest-first', 'doctor', 'pet-yes', 'love-yes', 'kids-yes', 'no-abroad'].forEach((r) => Autopilot.setRule(r, true));" +
+      " People.setLooking(true); Routine.set('weekday', 'study', 1); Routine.set('weekend', 'study', 1); Routine.set('weekday', 'friends', 0.5);" +
+      " Routine.set('weekend', 'friends', 1); Routine.set('weekday', 'sport', 1.5); Routine.set('weekend', 'sport', 2); Routine.set('weekend', 'family', 2);",
+    life: "if (BOTLIFE.monthly()) { if (S.people.kids.length >= 1) Autopilot.setRule('kids-yes', false);" +
+      " if (BOTLIFE.grad() && S.routine.plans.weekday.study > 0) { Routine.set('weekday', 'study', 0); Routine.set('weekend', 'study', 0); Routine.set('weekday', 'family', 1.5); }" +
+      " if (BOTLIFE.grad() && S.job) { BOTLIFE.invest(4, 0); ['good-mattress', 'sofa', 'big-sofa', 'dining-table'].forEach((x) => Home.buyFurniture(x));" +
+      " ['dishwasher', 'robot-vacuum'].forEach((x) => Home.buyHelper(x)); if (S.desk.items.chair !== 'ergonomic-chair') Computer.buyDesk('ergonomic-chair'); } }"
+  },
+  saver: {
+    name: 'Saver',
+    setup: "S.autopilot.on = true; ['cheapest', 'doctor', 'love-yes', 'kids-yes'].forEach((r) => Autopilot.setRule(r, true));" +
+      " Home.setFood({ cook: 0.6, canteen: 0.4 });",
+    life: "if (BOTLIFE.monthly()) { if (S.people.kids.length >= 1) Autopilot.setRule('kids-yes', false);" +
+      " if (BOTLIFE.grad()) { if (S.home.food.cook < 1) Home.setFood({ cook: 1 }); if (S.job) BOTLIFE.invest(2, 0.6);" +
+      " const want = S.people.kids.length ? 'own-flat-3' : 'own-flat-2'; const h = Home.def();" +
+      " if (S.job && !(h && h.buy && (h.fits >= Home.size()))) { const q = Home.quote(want); if (q && q.comfy && Home.available().indexOf(want) >= 0) Home.move(want); } } }"
+  },
+  spender: {
+    name: 'Spender',
+    setup: "S.autopilot.on = true; ['treat', 'big-wedding', 'love-yes', 'no-kids'].forEach((r) => Autopilot.setRule(r, true));" +
+      " Routine.set('weekday', 'friends', 3); Routine.set('weekend', 'friends', 6);",
+    life: "if (BOTLIFE.monthly() && BOTLIFE.grad() && S.job) {" +
+      " if (S.home.food.delivery < 0.5) Home.setFood({ delivery: 0.5, fast: 0.3, cook: 0.2 });" +
+      " ['dishwasher', 'cleaner', 'robot-vacuum', 'car', 'home-robot'].forEach((x) => Home.buyHelper(x));" +
+      " ['sofa', 'big-sofa', 'good-mattress', 'dining-table'].forEach((x) => Home.buyFurniture(x)); if (S.desk.items.chair !== 'top-ergonomic-chair') Computer.buyDesk('top-ergonomic-chair');" +
+      " if (S.home.id !== 'rented-flat-2' && !S.money.tight && S.hour - S.home.since > 24 * 365 && Home.available().indexOf('rented-flat-2') >= 0 && Home.quote('rented-flat-2').monthly <= Home.income() * 0.4) Home.move('rented-flat-2'); }"
+  }
+};
+Object.assign(POLICIES, LIFE_POLICIES);
+POLICIES.balanced.setup += " ['doctor', 'birthdays', 'love-yes', 'kids-yes', 'parents', 'pet-yes'].forEach((r) => Autopilot.setRule(r, true));";
+POLICIES.balanced.life = "if (BOTLIFE.monthly()) { if (S.people.kids.length >= 2) Autopilot.setRule('kids-yes', false);" +
+  " if (S.home.id === 'dorm' && S.uni.year >= 3 && S.uni.status === 'studying') Home.move('shared-flat');" +
+  " if (BOTLIFE.grad()) { if (!BOTLIFE.preset) { BOTLIFE.preset = true; Routine.preset('balanced'); } for (const k of ['weekday', 'weekend']) if (S.routine.plans[k].friends < 1 && S.routine.plans[k].hobby >= 1) Routine.set(k, 'friends', 1); if (S.job) { ['good-mattress', 'sofa', 'dining-table'].forEach((x) => Home.buyFurniture(x)); if (S.desk.items.chair !== 'ergonomic-chair') Computer.buyDesk('ergonomic-chair'); } if (S.job) { BOTLIFE.invest(3, 1); Home.buyHelper('dishwasher'); Home.buyHelper('robot-vacuum'); if (S.people.kids.length) Home.buyHelper('cleaner'); }" +
+  " const h = Home.def(); if (S.job && BOTLIFE.living() && (!h.buy || h.fits < Home.size() + (S.people.kids.length ? 1 : 0))) {" +
+  " const id = Home.pick('buy'); if (id && (!h.buy || Home.def(id).fits > h.fits)) Home.move(id); } } }";
+
+function lifeLine(id, a, o) {
+  const L = a.bot.life;
+  if (!L || !L.end) return null;
+  const e = L.end;
+  const avg = {};
+  for (const k of ['energy', 'rest', 'fitness', 'health', 'back', 'mood', 'calm', 'spark', 'friends']) avg[k] = L.days ? L.sum[k] / L.days : 0;
+  const vals = Object.values(avg);
+  const mean = vals.reduce((x, y) => x + y, 0) / vals.length;
+  const sd = Math.sqrt(vals.reduce((x, y) => x + (y - mean) * (y - mean), 0) / vals.length);
+  const r = { balance: mean - sd, moodCalm: avg.mood + avg.calm, skills: e.skills, avg };
+  console.log('  life: partner ' + e.partner + ' · kids ' + e.kids + ' · home ' + e.home + ' (homes ' + (L.moves.join(' → ') || '-') + ')' +
+    ' · pet ' + e.pet + ' · friends ' + e.friends + ' · helpers ' + (e.helpers.join(', ') || '-') + ' · ills ' + L.ills + ', aches ' + L.aches + ', sick days ' + L.sick +
+    ' · burnouts ' + L.burnouts + ' · job ' + e.job);
+  console.log('  after the university: ' + Object.keys(avg).map((k) => k[0].toUpperCase() + k.slice(1, 3) + ' ' + Math.round(avg[k])).join(' ') +
+    (L.love ? ' · Love ' + Math.round(L.sum.love / L.love) : '') + ' · balance ' + r.balance.toFixed(1) + ' · mood+calm ' + Math.round(r.moodCalm) +
+    ' · skills ' + e.skills + ' · worth ' + n(e.worth));
+  return r;
+}
+
+// the trade-offs between the policies (SPEC.md › Testing), on a whole life on Medium
+function lifeCompare(res, o, fail) {
+  const ids = ['nothing', 'balanced', 'homebody', 'saver', 'spender'];
+  if (o.years < 32 || o.difficulty !== 'medium' || ids.some((i) => !res[i])) return;
+  const best = (key, sign) => ids.reduce((b, i) => (sign * res[i][key] > sign * res[b][key] ? i : b), ids[0]);
+  const bal = best('balance', 1), mc = best('moodCalm', 1), low = best('skills', -1);
+  console.log('Life trade-offs: the most balanced ' + POLICIES[bal].name + ' · the best Mood + Calm ' + POLICIES[mc].name +
+    ' · the lowest skills ' + POLICIES[low].name);
+  if (bal !== 'balanced') fail('Balanced is not the most balanced life (' + POLICIES[bal].name + ' is)');
+  if (mc !== 'homebody') fail('Homebody has not the best Mood + Calm (' + POLICIES[mc].name + ' has)');
+  if (low !== 'homebody') fail('Homebody has not the lowest skills (' + POLICIES[low].name + ' has)');
+}
+const LIFE_RESULTS = {};
+// ── end of the life block ──
+
 function args() {
   const a = process.argv.slice(2);
   const get = (k, d) => { const i = a.indexOf('--' + k); return i >= 0 && a[i + 1] !== undefined ? a[i + 1] : d; };
@@ -223,6 +352,7 @@ function life(pid, o, deadline, watch) {
   ctx.run(STUDENT_WATCH);
   ctx.run(CAREER_WATCH);
   if (watch) ctx.run(watch);
+  ctx.run(LIFE_WATCH + LIFE_TRACE);
   ctx.run("Bus.emit('lifeStart', { hour: S.hour }); Clock.ensure();");
   ctx.run(pol.setup);
   const lines = [];
@@ -239,6 +369,7 @@ function life(pid, o, deadline, watch) {
       } else if (!done) { failed = 'the clock does not move'; break; }
       if (pol.student) ctx.run(pol.student);
       if (pol.career) ctx.run(pol.career);
+      if (pol.life) ctx.run(pol.life);
     }
     lines.push(yearLine(ctx, ctx.run('BOT.yin'), ctx.run('BOT.yout'), ctx.run('BOT.tightDays') - tight0));
     ctx.run('BOT.yin = 0; BOT.yout = 0; BOT.sum = {}; BOT.days = 0;');
@@ -328,6 +459,7 @@ function main() {
     studentChecks(id, a, o, fail);
     careerChecks(id, a, o, fail);
     results[id] = a;
+    LIFE_RESULTS[id] = lifeLine(id, a, o);
     console.log('  lowest: ' + Object.keys(SHORT).filter((k) => a.bot.min[k] !== undefined).map((k) => SHORT[k] + Math.round(a.bot.min[k])).join(' ') +
       ' · days tight ' + a.bot.tightDays + ' · cards ' + a.bot.cards);
     if (o.twice) {
@@ -338,6 +470,7 @@ function main() {
     }
   }
   tradeOffs(results, o, fail);
+  lifeCompare(LIFE_RESULTS, o, fail);
   console.log(failures ? failures + ' failures' : 'all checks passed');
   process.exit(failures ? 1 : 0);
 }
