@@ -15,8 +15,9 @@
 //       weightKg, look: { body: 'a'|'b', skin: 0..4, hair, hairColor: 0..5, eyes, beard }, glasses, clothes:
 //       'hoodie'|'shirt'|'sweats'|'suit'|'pyjamas'|'sport'|'coat', mood: -1..1, from, blend: 0..1 (tween from the
 //       pose `from`), colors: { top, top2, bottom, shoes } (optional), seed (a number: desyncs the blinks),
-//       shadow: false (no floor shadow), tired: bool, hold: 'mug' (standing) }
-//       sleep: facing 1 = the head to the right. The hair styles: short long curly bun ponytail buzz bald.
+//       shadow: false (no floor shadow), tired: bool, hold: 'mug' (standing, or `sit` at a table) | 'guitar' (`sit`) }
+//       sleep: facing 1 = the head to the right. Session 2 · track C added the places' poses write (notes on
+//       paper, seated), talk (standing, gesturing), cook (stirring at a counter), board (chalk on a board). The hair styles: short long curly bun ponytail buzz bald.
 //   HeroArt.params(S, pose) → p          from the state: age (Cal.age), height, weight, look, glasses, the clothes
 //                                        by the activity, the place, the season and the year, the mood by the meters
 //   HeroArt.bounds(x, y, scale, p) → { x, y, w, h }   a rough box in px (Scene.pick)
@@ -24,13 +25,16 @@
 //
 // CONTRACT: § 13 says "a pose's feet stand at (x, y)"; for the seated and lying poses (x, y) is the support point
 // named above (a chair's or a bed's spot is where the hero sits or lies, not where the feet end). The extra fields
-// of p (from, blend, colors, seed, shadow, tired, hold) and HeroArt.bounds / clothesFor / measures are additions.
+// of p (from, blend, colors, seed, shadow, tired, hold) and HeroArt.bounds / clothesFor / measures are additions, and
+// so are the poses write, talk, cook and board (render/vignettes.js, the shared flat's kitchen).
 
 const HeroArt = (() => {
   const PI = Math.PI;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lerp = (a, b, k) => a + (b - a) * k;
-  const T = (name, dflt) => (typeof globalThis[name] === 'number' ? globalThis[name] : dflt);
+  // constants.js › scene timing (a top-level const is not a property of globalThis: read each by name)
+  const BREATH_S = typeof HERO_BREATH_S === 'number' ? HERO_BREATH_S : 3.8;
+  const BLINK_S = typeof HERO_BLINK_S === 'number' ? HERO_BLINK_S : 4.3;
 
   // ---------- the poses ----------
   // Angles in radians, absolute, measured from straight down; positive turns forward (towards the face).
@@ -48,7 +52,13 @@ const HeroArt = (() => {
     read:  { hip: [0.0, -0.06], torso: -0.3, head: 0.36, legs: [[PI / 2, PI / 2], [2.05, 0.95]], arms: [[0.95, 2.35], [0.85, 2.3]], seat: true, book: true },
     sleep: { hip: [0, -1], torso: 0, head: -0.05, legs: [[0.02, 0], [-0.02, 0]], arms: [[0.05, 0.1], [0.4, 0.25]], lie: true },
     cheer: { hip: [0, -1], torso: -0.04, head: -0.12, legs: [[0.06, 0], [-0.08, 0]], arms: [[2.7, 3.0], [2.55, 2.95]], cycle: 'cheer' },
-    phone: { hip: [0, -1], torso: 0.04, head: 0.32, legs: [[0.03, 0], [-0.05, -0.02]], arms: [[0.05, 0.14], [0.35, 2.3]], phone: true }
+    phone: { hip: [0, -1], torso: 0.04, head: 0.32, legs: [[0.03, 0], [-0.05, -0.02]], arms: [[0.05, 0.14], [0.35, 2.3]], phone: true },
+    // session 2 · track C: the places' poses — notes on paper (a lecture, an exam), a talk (a lecturer, a friend),
+    // stirring a pot (the shared kitchen), chalk on the board
+    write: { hip: [0, -0.53], torso: 0.3, head: 0.3, legs: [[1.48, 0.12], [1.38, -0.02]], arms: [[0.82, 1.5], [0.7, 1.62]], seat: true, writing: true },
+    talk:  { hip: [0, -1], torso: 0.02, head: -0.04, legs: [[0.04, 0], [-0.05, -0.02]], arms: [[0.1, 0.3], [0.75, 1.65]], talking: true },
+    cook:  { hip: [0, -1], torso: 0.1, head: 0.36, legs: [[0.04, 0], [-0.04, -0.02]], arms: [[0.4, 1.05], [0.32, 0.92]], stir: true },
+    board: { hip: [0, -1], torso: -0.02, head: -0.22, legs: [[0.04, 0], [-0.04, -0.02]], arms: [[0.1, 0.25], [2.3, 2.55]], chalk: true }
   };
   const POSES = Object.keys(POSE);
 
@@ -79,7 +89,7 @@ const HeroArt = (() => {
   function joints(name, t, seed, mood, tired) {
     const P = POSE[name] || POSE.stand;
     const j = { hip: P.hip.slice(), torso: P.torso, head: P.head, legs: P.legs.map((l) => l.slice()), arms: P.arms.map((a) => a.slice()), breath: 0 };
-    const breathS = T('HERO_BREATH_S', 3.8);
+    const breathS = BREATH_S;
     j.breath = Math.sin((t + seed * 0.37) / breathS * 2 * PI);
     if (P.cycle === 'walk' || P.cycle === 'run') {
       const run = P.cycle === 'run';
@@ -114,6 +124,23 @@ const HeroArt = (() => {
       if (P.gamepad) { j.arms[1][1] += 0.05 * Math.sin(t * 11); j.torso += 0.04 * Math.sin(t * 0.9); }
       if (P.book) { j.head += 0.02 * Math.sin(t * 0.3); }
       if (P.food) { j.arms[1][1] -= 0.5 * Math.max(0, Math.sin(t * 1.1 + seed)) ; }
+      if (P.writing) {
+        // writing in bursts; between them the pen stops and the hand goes to the chin
+        if (Math.sin(t * 0.5 + seed * 1.3) > -0.45) {
+          j.arms[1][1] += 0.07 * Math.sin(t * 9 + seed);
+          j.arms[1][0] += 0.04 * Math.sin(t * 2.2 + seed);
+        } else {
+          j.head -= 0.2; j.arms[1] = [0.5, 2.25];
+        }
+      }
+      if (P.talking) {
+        j.arms[1][0] += 0.32 * Math.sin(t * 1.3 + seed);
+        j.arms[1][1] += 0.3 * Math.sin(t * 2.1 + seed);
+        j.arms[0][0] += 0.1 * Math.sin(t * 0.9 + seed);
+        j.head += 0.06 * Math.sin(t * 1.7);
+      }
+      if (P.stir) { j.arms[1][0] += 0.07 * Math.cos(t * 4 + seed); j.arms[1][1] += 0.16 * Math.sin(t * 4 + seed); }
+      if (P.chalk) { j.arms[1][0] += 0.1 * Math.sin(t * 1.1 + seed); j.arms[1][1] += 0.14 * Math.sin(t * 6.5 + seed); }
     }
     // a low mood hunches the shoulders and drops the head; tiredness too
     const down = Math.max(0, -mood) * 0.08 + (tired ? 0.06 : 0);
@@ -306,7 +333,7 @@ const HeroArt = (() => {
     ctx.beginPath(); ctx.ellipse(-R * 0.08, R * 0.08, R * 0.13, R * 0.19, 0, 0, 2 * PI);
     ctx.fillStyle = col.skin.shade; ctx.fill();
     // the eye: a dot, a line when closed (a blink, asleep)
-    const blinkEvery = T('HERO_BLINK_S', 4.3);
+    const blinkEvery = BLINK_S;
     const blink = closed || ((t + seed * 1.7) % blinkEvery) < 0.13;
     const ex = R * 0.5, ey = -R * 0.04;
     ctx.strokeStyle = '#2a2224';
@@ -414,6 +441,7 @@ const HeroArt = (() => {
     head(ctx, M, col, p, t, seed, lie);
     ctx.restore();
     if (info.blanket) info.blanket(hip, sh0);
+    if (p.hold === 'guitar') guitar(ctx, M, hip, j, col, t);
     const near = arm(ctx, M, shoulder, j.arms[1], false, col, p);
     // what the hands hold
     const hand = near.hand;
@@ -443,7 +471,29 @@ const HeroArt = (() => {
       ctx.quadraticCurveTo(hand[0] + 0.05 + 0.02 * Math.sin(t * 2), hand[1] - 0.13, hand[0] + 0.02, hand[1] - 0.17); ctx.stroke();
     } else if (P.food) {
       ctx.fillStyle = '#e8c48a'; rrect(ctx, hand[0] - 0.02, hand[1] - 0.045, 0.06, 0.05, 0.015); ctx.fill();
+    } else if (P.writing || P.chalk) {
+      // a pen (a stick of chalk at the board)
+      ctx.strokeStyle = P.chalk ? '#f4f1e8' : '#2c3a5a'; ctx.lineWidth = P.chalk ? 0.018 : 0.012; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(hand[0] - 0.01, hand[1] - 0.04); ctx.lineTo(hand[0] + 0.035, hand[1] + 0.03); ctx.stroke();
+    } else if (P.stir) {
+      ctx.strokeStyle = '#b48555'; ctx.lineWidth = 0.016; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(hand[0], hand[1]); ctx.lineTo(hand[0] + 0.08, hand[1] + 0.14); ctx.stroke();
     }
+  }
+  // a guitar across the lap (Max's evenings): the body on the thighs, the neck forward and up, strummed
+  function guitar(ctx, M, hip, j, col, t) {
+    ctx.save();
+    ctx.translate(hip[0] + M.thigh * 0.55, hip[1] - 0.05);
+    ctx.rotate(-0.42);
+    ctx.fillStyle = '#c98a4a';
+    ctx.beginPath(); ctx.ellipse(0, 0, 0.17, 0.12, 0, 0, 2 * PI); ctx.ellipse(0.16, 0, 0.12, 0.1, 0, 0, 2 * PI); ctx.fill();
+    ctx.fillStyle = '#3b2a20'; ctx.beginPath(); ctx.arc(0.08, 0, 0.035, 0, 2 * PI); ctx.fill();
+    ctx.fillStyle = '#6e4a31'; ctx.fillRect(0.22, -0.018, 0.42, 0.036);
+    ctx.fillRect(0.62, -0.03, 0.08, 0.06);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)'; ctx.lineWidth = 0.004;
+    ctx.beginPath(); ctx.moveTo(-0.08, -0.008 + 0.002 * Math.sin(t * 40)); ctx.lineTo(0.66, -0.008); ctx.moveTo(-0.08, 0.008); ctx.lineTo(0.66, 0.008); ctx.stroke();
+    ctx.restore();
+    void col; void j;
   }
 
   // ---------- the API ----------
@@ -460,6 +510,10 @@ const HeroArt = (() => {
     }
     // a mug held before the chest, sipped now and then
     if (p.hold === 'mug' && !POSE[name].seat && !POSE[name].lie && !POSE[name].cycle) j.arms[1] = [0.3, 2.15 + 0.25 * Math.max(0, Math.sin(t * 0.5 + seed) - 0.7)];
+    // … or on a café's table, lifted to the mouth now and then (seated)
+    else if (p.hold === 'mug' && name === 'sit') j.arms[1] = Math.sin(t * 0.45 + seed) > 0.55 ? [0.25, 2.7] : [0.62, 1.5];
+    // a guitar: the far hand on the neck, the near one strumming
+    if (p.hold === 'guitar' && name === 'sit') { j.arms[0] = [1.15, 1.95]; j.arms[1] = [0.42, 1.05 + 0.22 * Math.sin(t * 6 + seed)]; j.head = 0.3; }
     const facing = p.facing === -1 ? -1 : 1;
     ctx.save();
     ctx.translate(x, y);

@@ -322,6 +322,12 @@ const SCENE_POPS_MAX = 4;                  // pop-ups shown at once (the oldest 
 const SCENE_PAN_RETURN_S = 8;              // portrait: after a swipe the room drifts back to the hero after this still time
 const HERO_BREATH_S = 3.8;                 // one breath of the idle puppet, seconds
 const HERO_BLINK_S = 4.3;                  // seconds between blinks
+const SCENE_WALK_SPEEDUP = [1, 1, 2, 4];    // the walk's pace × by the game speed (⏸ ▶ ▶▶ ▶▶▶); at ▶▶▶ the hero is simply there
+const SCENE_DOOR_FADE_S = 0.35;            // real seconds the hero takes to fade out at the door (and in when back)
+const SCENE_VIGNETTE_FADE_S = 0.35;        // real seconds the picture of the place takes to appear over the home
+const SCENE_LIGHT_STEP_H = 1 / 30;         // the light map is rebuilt when the game clock moves this many hours (2 min)
+const SCENE_MIN_SCALE = 92;                // landscape: a wide home is not drawn smaller than this (px per metre); it pans
+const SCENE_MIN_SCALE_PORTRAIT = 100;      // … and in portrait (a phone): the dorm fits about this, the flat pans after the hero
 
 
 
