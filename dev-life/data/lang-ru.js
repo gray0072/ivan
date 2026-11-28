@@ -99,10 +99,8 @@ const TEXT_RU = {
 
 
 
-  // ── start (the session-1 placeholder) · owner: the integrator, then session 2 · track D ──
-  "{name}, {age} · {date} · {home}": "{name}, {age} · {date} · {home}",
+  // ── start · owner: session 2 · track D ──
   "A programmer's life, from the first day of university in 2010 to the 50th birthday.": "Жизнь программиста — от первого дня в университете в 2010 году до 50-летия.",
-  "The game is being built. This is its skeleton.": "Игра ещё строится. Это её каркас.",
   "New life": "Новая жизнь",
   "Welcome back, {name}!": "С возвращением, {name}!",
   "age {age}, year {n} at the university": "{age} лет, {n}-й курс",
@@ -682,5 +680,23 @@ const TEXT_RU = {
 
 
   // ── cheats · owner: the integrator ──
+  // game.js and sim/cheats.js (texts passed to tr() through a variable: i18n-check does not see them)
+  "We couldn't read the last save, so we went back to your birthday, {date}.": "Последнее сохранение не прочиталось, поэтому мы вернулись к твоему дню рождения, {date}.",
+  "Cheat: a new life from chapter 1, {date}.": "Чит: новая жизнь с главы 1, {date}.",
+  "Cheat: chapter {n} has already begun.": "Чит: глава {n} уже началась.",
+  "Cheat: a typical life up to chapter {n}, {date}.": "Чит: обычная жизнь до главы {n}, {date}.",
+  "Cheat: moved to chapter {n}, {date}. The years before it are not simulated yet.": "Чит: переход в главу {n}, {date}. Годы до неё пока не просчитываются.",
+  "Cheat: {subject} passed with Excellent.": "Чит: {subject} — сдано на «отлично».",
+  "Cheat: no exam to pass now.": "Чит: сейчас нечего сдавать.",
+  "Cheat: the thesis defended with Excellent.": "Чит: диплом защищён на «отлично».",
+  "Cheat: every meter to {n}.": "Чит: все шкалы на {n}.",
+  "Cheat: no card can come now.": "Чит: сейчас не может прийти ни одна карточка.",
+  "Cheat: a card now — {card}.": "Чит: карточка сейчас — {card}.",
+  "Cheat: one year later, {date}.": "Чит: год спустя, {date}.",
+  "Cheat: +{n} money.": "Чит: +{n} денег.",
+  "Cheat: a job offer now.": "Чит: предложение работы сейчас.",
+  "Cheat: job offers are not in the game yet.": "Чит: предложений работы в игре пока нет.",
+  "Cheat: the birthday now ({n}). The report comes later.": "Чит: день рождения сейчас ({n}). Отчёт появится позже.",
+  "Cheat: the shop and the Codex are not in the game yet.": "Чит: магазина и Кодекса в игре пока нет.",
 
 };

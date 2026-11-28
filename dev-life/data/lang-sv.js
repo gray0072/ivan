@@ -99,10 +99,8 @@ const TEXT_SV = {
 
 
 
-  // ── start (the session-1 placeholder) · owner: the integrator, then session 2 · track D ──
-  "{name}, {age} · {date} · {home}": "{name}, {age} · {date} · {home}",
+  // ── start · owner: session 2 · track D ──
   "A programmer's life, from the first day of university in 2010 to the 50th birthday.": "En programmerares liv, från första dagen på universitetet 2010 till 50-årsdagen.",
-  "The game is being built. This is its skeleton.": "Spelet byggs fortfarande. Det här är dess skelett.",
   "New life": "Nytt liv",
   "Welcome back, {name}!": "Välkommen tillbaka, {name}!",
   "age {age}, year {n} at the university": "{age} år, år {n} på universitetet",
@@ -682,5 +680,23 @@ const TEXT_SV = {
 
 
   // ── cheats · owner: the integrator ──
+  // game.js and sim/cheats.js (texts passed to tr() through a variable: i18n-check does not see them)
+  "We couldn't read the last save, so we went back to your birthday, {date}.": "Vi kunde inte läsa den senaste sparningen, så vi gick tillbaka till din födelsedag, {date}.",
+  "Cheat: a new life from chapter 1, {date}.": "Fusk: ett nytt liv från kapitel 1, {date}.",
+  "Cheat: chapter {n} has already begun.": "Fusk: kapitel {n} har redan börjat.",
+  "Cheat: a typical life up to chapter {n}, {date}.": "Fusk: ett vanligt liv fram till kapitel {n}, {date}.",
+  "Cheat: moved to chapter {n}, {date}. The years before it are not simulated yet.": "Fusk: flyttad till kapitel {n}, {date}. Åren före det simuleras inte än.",
+  "Cheat: {subject} passed with Excellent.": "Fusk: {subject} klar med Utmärkt.",
+  "Cheat: no exam to pass now.": "Fusk: ingen tenta att klara nu.",
+  "Cheat: the thesis defended with Excellent.": "Fusk: examensarbetet försvarat med Utmärkt.",
+  "Cheat: every meter to {n}.": "Fusk: alla mätare till {n}.",
+  "Cheat: no card can come now.": "Fusk: inget kort kan komma nu.",
+  "Cheat: a card now — {card}.": "Fusk: ett kort nu — {card}.",
+  "Cheat: one year later, {date}.": "Fusk: ett år senare, {date}.",
+  "Cheat: +{n} money.": "Fusk: +{n} pengar.",
+  "Cheat: a job offer now.": "Fusk: ett jobberbjudande nu.",
+  "Cheat: job offers are not in the game yet.": "Fusk: jobberbjudanden finns inte i spelet än.",
+  "Cheat: the birthday now ({n}). The report comes later.": "Fusk: födelsedagen nu ({n}). Rapporten kommer senare.",
+  "Cheat: the shop and the Codex are not in the game yet.": "Fusk: butiken och Kodexen finns inte i spelet än.",
 
 };

@@ -53,7 +53,7 @@ const HUD = {
     el.addEventListener('click', (e) => this.click(e));
     I18N.onChange(() => { this.cache = {}; this.titles(); });
     document.addEventListener('keydown', (e) => this.key(e));
-    Bus.on('cheat', (d) => this.banner(d.text || 'Cheat used'));
+    Bus.on('cheat', (d) => this.banner(d.text || 'Cheat used', Why.params(d.params)));
     Bus.on('saveFailed', (d) => this.banner(d.why === 'quota' ? "The device's storage is full. Export your life from the menu to keep it safe." : 'The game could not save. It keeps trying.', null, BANNER_MS * 2));
     Bus.on('skillUp', (d) => { const s = SKILLS.find((x) => x.id === d.skill); if (s) this.banner('{icon} {skill}: level {n}', { icon: s.icon, skill: tr(s.name), n: d.level }); });
     Bus.on('meterLow', (d) => { const m = METERS.find((x) => x.id === d.meter); if (m) this.banner('{icon} {meter} is low. Tap it to see why.', { icon: m.icon, meter: tr(m.name) }); });

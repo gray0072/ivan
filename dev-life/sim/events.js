@@ -287,7 +287,9 @@ const Events = (() => {
     if (Array.isArray(v)) return v.map((x) => resolve(x, params));
     if (v && typeof v === 'object') {
       const o = {};
-      for (const k of Object.keys(v)) o[k] = resolve(v[k], params);
+      // a key may be a param too: subject: { '{subject}': 10 } (the subject the hook passed); it stays a string
+      const key = (k) => (k.indexOf('{') < 0 ? k : k.replace(/\{(\w+)\}/g, (a, p) => (params && params[p] !== undefined ? String(params[p]) : a)));
+      for (const k of Object.keys(v)) o[key(k)] = resolve(v[k], params);
       return o;
     }
     return v;

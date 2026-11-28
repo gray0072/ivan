@@ -169,6 +169,8 @@ Keyboard only, each with a banner; a life with any cheat is marked *cheated* in 
 | `Shift+B` | The birthday report now |
 | `Shift+H` | Every part of the current year in the shop, the Codex fully open |
 
+As built (`sim/cheats.js`, session 2): `Shift+Y` and `Shift+2`…`7` run the clock with every card answered as the autopilot would (its `auto` choice, else its `ignore` one); a chapter more than `CHEAT_FORWARD_MAX_YEARS` (5) ahead only moves the date until the career and the later chapters' sims exist; `Shift+1` starts the same hero's life again. `Shift+X` passes the first subject without a grade; `Shift+B` fires the birthday's cards (the report comes in session 5); `Shift+O` and `Shift+H` only say they are not in the game yet.
+
 ## Storage
 
 `localStorage` keys start with `devLife.`: `devLife.life.v1.a` / `.b` (the running life, two rotating slots), `devLife.life.v1.bday` (the last birthday's state), `devLife.life.v1.log` (the past years, compact), `devLife.lock` (the open tab's heartbeat), `devLife.gallery` (the Life Gallery), `devLife.codex` and `devLife.dictionary` (kept across lives), `devLife.settings`, `devLife.difficulty`, `devLife.sound`. All of it under about 1 MB, as the origin is shared ([spec/saves.md › Size](spec/saves.md#size)). A cloud save may come later through `docs/cloud-save.md`; the game never waits for it.
@@ -209,7 +211,8 @@ dev-life/
 ├── tools/     # life-bot.js (headless lives by policy), save-check.js, terms-check.js, saves/ (old
 │              # versions' saves for the migrations), sim-files.js, balance-report.js, make-fixtures.js,
 │              # parts-check.js, fixtures/ (sample states: dorm-2010, flat-2016, family-2025, house-2038),
-│              # fixtures-check.js (the fixtures against the state's shape)
+│              # fixtures-check.js (the fixtures against the state's shape), play-check.js (a life played in
+│              # the browser through tools/cdp.js)
 ├── docs/      # showcase.gif (the chapters), generated balance charts
 └── icon.svg, icon-maskable.svg, PNG icons, manifest.webmanifest, sw.js, screenshot.png
 ```
@@ -225,7 +228,7 @@ dev-life/
 - Determinism: the same seed and the same inputs give the same life (the bot runs twice and compares).
 - **`tools/save-check.js`** — saves and reloads at random moments and expects the same life, survives a half-written slot, migrates old saves, keeps the size budget ([spec/saves.md › Testing the saves](spec/saves.md#testing-the-saves)).
 - **`tools/terms-check.js`** — every term mark exists in the glossary in three languages, the same terms in every translation, the texts' lengths ([spec/words.md › Term markup](spec/words.md#term-markup)); run it with `tools/i18n-check.js` before committing.
-- Browser checks with `tools/cdp.js`, short, one at a time (`docs/testing.md`); recipes that put the game into a state go into this spec as they appear.
+- Browser checks with `tools/cdp.js`, short, one at a time (`docs/testing.md`); recipes that put the game into a state go into this spec as they appear. **`tools/play-check.js`** plays a life in the page after every merge: New life, three weeks at ▶▶▶ with the cards answered, the 🗓️ Day tab's sliders, ⏭, the page hidden, a reload into Welcome back on the same minute, card and tab, a phone, the cheat keys and a language switch; it fails on any page error (`node --experimental-websocket tools/cdp.js dev-life/tools/play-check.js <out-dir> --limit 240`). Recipes from the console: `Events.offer('max-snoring')` opens a card now; `Cheats.run('year')` runs a year.
 
 ## Build order
 

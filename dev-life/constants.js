@@ -11,6 +11,9 @@
 const SPEEDS = [0, 1, 2, 3];               // the speed buttons: ⏸ ▶ ▶▶ ▶▶▶ (index = S speed level, game.js)
 const DAY_SECONDS = [0, 2, 1, 0.4];        // real seconds a game day takes at each speed (SPEC.md › Time and length)
 const SKIP_HOURS_PER_FRAME = 24 * 7;       // ⏭: game hours stepped per frame until the next card
+const SKIP_FRAME_MS = 12;                  // ⏭: at most this much real time a frame (ms), so the page never freezes
+const SKIP_MAX_HOURS = 24 * 366;           // ⏭ stops by itself after a game year with no card
+const INSETS_POLL_MS = 300;                // how often game.js measures the HUD for the scene's free part (real ms)
 const START_DATE = { y: 2010, m: 9, d: 1, h: 8 };   // the first day of university, 08:00
 const STORY_END_AGE = 50;                  // the 50th birthday ends the story
 const KEEP_LIVING_UNTIL_YEAR = 2050;       // Keep living runs to here
@@ -19,6 +22,10 @@ const LOCK_HEARTBEAT_MS = 2000;            // the open tab's heartbeat (devLife.
 const LOCK_STALE_MS = 8000;                // a heartbeat older than this is a closed tab
 const WHILE_AWAY_MAX_DAYS = 31;            // "Life goes on while I'm away" runs at most a game month
 const CURSOR_HIDE_MS = 2000;               // the mouse cursor hides in fullscreen after this still time (docs/mobile.md)
+// the cheats (SPEC.md › Cheats, sim/cheats.js)
+const CHEAT_MONEY = 100000;                // Shift+M: kronor into the account
+const CHEAT_METERS_TO = 80;                // Shift+F: every meter to this
+const CHEAT_FORWARD_MAX_YEARS = 5;         // Shift+2…7 run a typical life up to the chapter at most this far; beyond, only the date moves
 
 
 

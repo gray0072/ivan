@@ -49,6 +49,8 @@ const Cards = {
     const out = Object.assign({ name: S ? S.hero.name : '' }, Why.params(p || {}));
     return out;
   },
+  // a key that is a param ({ subject: { '{subject}': 10 } }, as sim/events.js resolves it): the id it names
+  resolveKey(k, p) { return k.indexOf('{') < 0 ? k : k.replace(/\{(\w+)\}/g, (a, x) => (p[x] !== undefined ? String(p[x]) : a)); },
   // fx values written as '-{gift}' take the rolled number
   resolve(fx, params) {
     if (!fx) return fx;
@@ -58,7 +60,7 @@ const Cards = {
     for (const k of Object.keys(fx)) {
       const v = fx[k];
       out[k] = v && typeof v === 'object' && !Array.isArray(v) && k !== 'flag' && k !== 'special'
-        ? Object.fromEntries(Object.entries(v).map(([a, b]) => [a, val(b)])) : val(v);
+        ? Object.fromEntries(Object.entries(v).map(([a, b]) => [this.resolveKey(a, p), val(b)])) : val(v);
     }
     return out;
   },

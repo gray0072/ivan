@@ -11,6 +11,8 @@
 //                                 the others (ROUTINE_TAKE_ORDER / ROUTINE_GIVE_TO); 'classes' below the timetable is
 //                                 skipping, 'work' above the core hours is overtime; commute and chores are not set
 //   Routine.preset(id)            ROUTINE_PRESETS: balanced | crunch | sprint | family | recovery | session
+//   Routine.choose(key, value) → bool   a choice inside the activities (S.routine.choices): learn (a skill id), method,
+//                                 uniShare (0..1, the learning hours that go to the university), sport, hobby, side
 //   Routine.special(kind, days)   a special day: sick | vacation | recovery | session | newborn (ROUTINE_SPECIAL)
 //   Routine.planFor(day) → plan   the plan a day follows (its weekday / weekend plan, or the special day's)
 //   Routine.blocks(day) → [{ act, from, to }]   the day as blocks in hours of the day (0.5 steps), from 00:00
@@ -211,6 +213,24 @@ const Routine = (() => {
     return true;
   }
 
+  // CONTRACT: the setter of S.routine.choices asked by ui/routine.js (added by the integrator, session 2)
+  const CHOICE_KEYS = ['learn', 'method', 'uniShare', 'sport', 'hobby', 'side'];
+  function choose(key, value) {
+    if (CHOICE_KEYS.indexOf(key) < 0) return false;
+    ensure();
+    let v = value;
+    if (key === 'uniShare') {
+      v = Number(value);
+      if (!isFinite(v)) return false;
+      v = Math.round(clamp(v, 0, 1) * 10) / 10;
+    } else {
+      if (typeof v !== 'string' || !v) return false;
+      if (key === 'learn' && SKILL_IDS.indexOf(v) < 0) return false;
+    }
+    S.routine.choices[key] = v;
+    return true;
+  }
+
   function special(kind, days) {
     if (!ROUTINE_SPECIAL[kind]) return false;
     S.routine.special = { kind, from: S.hour, until: S.hour + Math.max(1, Math.round((days || 1) * 24)) };
@@ -344,6 +364,6 @@ const Routine = (() => {
     return { meters: Meters.weekFx(p), money: Money.previewMonth(p), xp: Skills.previewWeek(p) };
   }
 
-  return { ensure, timetable, workCore, fixedFor, freeHours, fix, set, preset, special, day, planFor, layout, blocks,
+  return { ensure, timetable, workCore, fixedFor, freeHours, fix, set, preset, choose, special, day, planFor, layout, blocks,
     hourComp, place, vignette, detail, preview, kindOf, FREE, FIXED };
 })();

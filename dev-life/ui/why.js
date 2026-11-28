@@ -151,7 +151,8 @@ Why.register('money', () => {
   if (!S) return null;
   let rows;
   if (typeof Money.monthLines === 'function') {
-    rows = (Money.monthLines() || []).map((r) => r.text ? r : { text: MoneyTab.lineKey(r.line), value: r.kr, unit: 'money' });
+    // Money.monthLines() → [{ line, dir: 'in' | 'out', kr }], kr always positive: what went out is shown as a minus
+    rows = (Money.monthLines() || []).map((r) => r.text ? r : { text: MoneyTab.lineKey(r.line), value: r.dir === 'out' ? -r.kr : r.kr, unit: 'money' });
   } else {
     const mo = S.money.month;
     rows = MoneyTab.sorted(mo.in).map(([k, v]) => ({ text: MoneyTab.lineKey(k), value: v, unit: 'money' }))
