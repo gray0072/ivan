@@ -23,9 +23,9 @@
 // of each meter over the life.
 //
 // Policies so far: nothing — "Do nothing": the default routine, the autopilot on, a card gets its `auto` choice (else
-// its first allowed one); balanced — the Balanced preset, 60 % of the study hours to the university, the rest to a
-// web → backend → databases learning plan, cards as Do nothing; as a student it takes a summer job each May and the
-// best internship offered.
+// its first allowed one); balanced — the Balanced preset, 60 % of the study hours to the university (all of them in an
+// exam session), the rest to a web → backend → databases learning plan, cards as Do nothing; as a student it takes a
+// summer job each May and the best internship offered. tools/card-stats.js reuses the policies and life() (exported).
 //
 // The student years (session 2 · track A): party — "Party student": skips most classes (2 h of the timetable), no
 // study, friends every evening, a café job; jobonly — "Student job, no study": attends the classes, no study, a café
@@ -46,6 +46,11 @@ const STUDENT_SUMMER = "if (S.uni.status === 'studying') { const it = University
   " if (it && !it.taken && !it.result && it.offers.length) University.takeInternship(it.offers[0].id);" +
   " if (Cal.at(S.hour).m === 5 && !S.uni.job && !(it && it.taken && !it.result)) University.takeJob('cafe', 'summer'); }";
 
+// the Balanced student in an exam session (or with an exam still to sit): every study hour to the university, as the
+// University tab's chances suggest; back to 60 % for the learning plan when the exams are over
+const BALANCED_SESSION = " Bus.on('day', () => { if (S.uni.status !== 'studying') return;" +
+  " const u = S.uni.phase === 'session' || S.uni.exams.length ? 1 : 0.6; if (S.routine.choices.uniShare !== u) Routine.choose('uniShare', u); });";
+
 const POLICIES = {
   nothing: {
     name: 'Do nothing',
@@ -54,7 +59,8 @@ const POLICIES = {
   balanced: {
     name: 'Balanced',
     setup: "S.autopilot.on = true; Routine.preset('balanced'); S.routine.choices.uniShare = 0.6; S.routine.choices.learn = 'web';" +
-      " S.learn.queue = [{ skill: 'web', target: 4, method: 'free' }, { skill: 'backend', target: 4, method: 'free' }, { skill: 'db', target: 3, method: 'free' }];",
+      " S.learn.queue = [{ skill: 'web', target: 4, method: 'free' }, { skill: 'backend', target: 4, method: 'free' }, { skill: 'db', target: 3, method: 'free' }];" +
+      BALANCED_SESSION,
     student: STUDENT_SUMMER
   },
   party: {
@@ -133,12 +139,14 @@ function yearLine(ctx, yearIn, yearOut, tight) {
     ' · ' + meters + ' · ' + skills + ' · cards ' + ctx.run('BOT.cards');
 }
 
-function life(pid, o, deadline) {
+// watch: extra code run in the life's context after the bot's own watch (tools/card-stats.js adds its counters)
+function life(pid, o, deadline, watch) {
   const pol = POLICIES[pid];
   const ctx = load({ storage: true });
   ctx.run('Bus.clear(); S = State.newLife(' + JSON.stringify({ seed: isNaN(+o.seed) ? o.seed : +o.seed, difficulty: o.difficulty }) + ');');
   ctx.run(WATCH);
   ctx.run(STUDENT_WATCH);
+  if (watch) ctx.run(watch);
   ctx.run("Bus.emit('lifeStart', { hour: S.hour }); Clock.ensure();");
   ctx.run(pol.setup);
   const lines = [];
@@ -159,7 +167,7 @@ function life(pid, o, deadline) {
     ctx.run('BOT.yin = 0; BOT.yout = 0; BOT.sum = {}; BOT.days = 0;');
   }
   return { lines, bot: ctx.run('BOT'), uni: ctx.run('S.uni'), avg: ctx.run('University.average()'), hash: ctx.run('Rng.hash(JSON.stringify(S)).toString(16)'), ms: Date.now() - t0, failed,
-    size: ctx.run('JSON.stringify(S).length') };
+    size: ctx.run('JSON.stringify(S).length'), ctx };
 }
 
 // the student years (SPEC.md › Testing): a line, and the promises once the run reaches September 2014
@@ -221,4 +229,5 @@ function main() {
   process.exit(failures ? 1 : 0);
 }
 
-main();
+if (require.main === module) main();
+module.exports = { POLICIES, life };

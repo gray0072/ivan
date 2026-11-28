@@ -658,6 +658,7 @@ const University = (() => {
     const classDay = tt > 0 && !awayDay;
     const share = classDay ? clamp(t.classes / tt, 0, 1) : 0;
     const focus = S.calc.focus;
+    const focusAway = Meters.focus('away');   // the classes: a slow PC and the desk cost Focus at home only
     const spark = UNI_SPARK[0] + UNI_SPARK[1] * S.meters.spark / 100;
     const decayPhase = U.phase === 'term';
     const T = U.thesis && !U.thesis.grade && Cal.at(day * 24).m !== 9 ? U.thesis : null;   // from October
@@ -670,7 +671,7 @@ const University = (() => {
     for (const s of open) {
       const runs = runsNow(s) && U.status === 'studying';
       const study = prep ? (s === prep ? studyX / dil * UNI_PREP_FOCUS : 0) : studyX;
-      const g = study * UNI_PROGRESS_STUDY_H + (classDay && runs ? UNI_PROGRESS_CLASS_DAY * share * focus : 0);
+      const g = study * UNI_PROGRESS_STUDY_H + (classDay && runs ? UNI_PROGRESS_CLASS_DAY * share * focusAway : 0);
       const dec = decayPhase && runsNow(s) ? s.progress * UNI_PROGRESS_DECAY : 0;
       s.progress = r2(clamp(s.progress + g - dec, 0, 100));
       if (g > 0) xpFor(s.id, g);
@@ -678,7 +679,7 @@ const University = (() => {
     }
     if (T) {
       const sup = UNI_THESIS.supervisor[T.supervisor] || UNI_THESIS.supervisor.relaxed;
-      const g = (studyX * UNI_THESIS.studyH + (classDay ? UNI_THESIS.classDay * share * focus : 0)) * sup.x;
+      const g = (studyX * UNI_THESIS.studyH + (classDay ? UNI_THESIS.classDay * share * focusAway : 0)) * sup.x;
       T.progress = r2(clamp(T.progress + g, 0, 100));
       const topic = TOPIC[T.topic];
       if (topic && g > 0) Skills.addXp(topic.skill, g * UNI_THESIS.xpPerPoint);

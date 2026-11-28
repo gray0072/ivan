@@ -25,7 +25,7 @@ The 1st of September 2010 opens the game: the welcome card at the university's g
 
 ## Subjects
 
-Each semester has 4–6 subjects from `data/university.js`; each has a **progress** 0–100 that grows with attendance and study hours × Focus × Spark, and gives **skill XP** as it grows. The subjects are fixed by the year, the electives are chosen at the start of the 3rd and 4th years.
+Each semester has 4–6 subjects from `data/university.js`; each has a **progress** 0–100 that grows with attendance and study hours × Focus × Spark (the classes take the Focus of the meters only: the PC, the desk and the home cost Focus at home, [computer.md](computer.md)), and gives **skill XP** as it grows. The subjects are fixed by the year, the electives are chosen at the start of the 3rd and 4th years.
 
 | Year | Subjects | Skills they feed |
 |---|---|---|

@@ -65,7 +65,7 @@ const EVENT_CARDS = [
   // from the 2nd year (spec/university.md › Student life); the portfolio item is the career sim's to add if wanted
   { id: 'hackathon-weekend', kind: 'invite', tags: ['student', 'it'], art: 'it-club', pause: 'always',
     title: 'A weekend hackathon',
-    text: 'Teams build an app in 48 hours at a [[hackathon|hackathon]]. Pizza, little sleep and a prize for the best idea.',
+    text: 'Teams build an [[app|app]] in 48 hours at a [[hackathon|hackathon]]. Pizza, little sleep and a prize for the best idea.',
     when: { from: '2011-09', to: '2016-06', dow: [3, 4], hours: [12, 18], if: [['$student', '==', true], ['uni.year', '>=', 2], ['uni.phase', '!=', 'session']],
       chance: 0.01, cooldownDays: 120, weight: 1 },
     choices: [
@@ -122,7 +122,7 @@ const EVENT_CARDS = [
 
   { id: 'laptop-scam', kind: 'chance', tags: ['student', 'money'], art: 'dorm', pause: 'always',
     title: 'A laptop too cheap',
-    text: 'An ad online: a brand-new laptop for 1 500. The seller wants the money first. A deal this good can be a [[scam|scam]].',
+    text: 'An ad online: a brand-new [[laptop|laptop]] for 1 500. The seller wants the money first. A deal this good can be a [[scam|scam]].',
     when: { from: '2010-10', to: '2016-06', hours: [19, 23], if: [['$student', '==', true], ['money.cash', '>=', 1500]], chance: 0.004, once: true, weight: 1 },
     choices: [
       { id: 'pay', label: 'Send the money', fx: { money: -1500 },
@@ -276,7 +276,7 @@ const EVENT_CARDS = [
   // `maxStartup` (flag) — Max's startup offer of a later chapter (spec/university.md › Student life) may read it
   { id: 'max-startup-idea', kind: 'story', tags: ['student', 'max'], art: 'dorm', pause: 'always',
     title: "Max's big idea",
-    text: 'Max wants to build an app to book the [[dorm|dorm]] washing machines. "This could be big. Are you in?"',
+    text: 'Max wants to build an [[app|app]] to book the [[dorm|dorm]] washing machines. "This could be big. Are you in?"',
     when: { from: '2014-03', to: '2014-05', hours: [20, 23], if: [['$student', '==', true], ['uni.year', '==', 4]], chance: 0.03, once: true, weight: 1 },
     choices: [
       { id: 'help', label: 'Help on weekends', fx: { spark: 10, friends: 5, xp: { web: 40, backend: 40, product: 20 }, hours: 6, flag: { maxStartup: true } } },
@@ -306,7 +306,7 @@ const EVENT_CARDS = [
 
   { id: 'stool-back', kind: 'health', tags: ['student', 'health'], art: 'dorm', pause: 'important',
     title: 'A sore back',
-    text: 'Long evenings on a stool, bent over the laptop: now your back aches. Sitting straight ([[posture|posture]]) helps, and a real chair helps more.',
+    text: 'Long evenings on a stool, bent over the [[laptop|laptop]]: now your back aches. Sitting straight ([[posture|posture]]) helps, and a real chair helps more.',
     when: { from: '2010-09', to: '2016-06', hours: [20, 23], if: [['$student', '==', true], ['desk.items.chair', '==', 'stool'], ['meters.back', '<', 50]],
       chance: 0.02, cooldownDays: 120, weight: 1 },
     choices: [

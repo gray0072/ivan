@@ -196,7 +196,7 @@ fx: {
 
 ```js
 mods: { day: { back: 0.3, mood: 0.1 },   // meter points a day (desk items: a day at the desk)
-        focus: 0.05,                     // + to the Focus multiplier
+        focus: 0.05,                     // + to the Focus multiplier at home (not the classes: Meters.focus('away'))
         learn: 0.05, side: 0.1,          // + to learning / side-project speed
         choresH: -0.3, commuteH: -0.2,   // hours a day
         noise: -1, comfort: 5, fitnessAtWork: 0.1 }

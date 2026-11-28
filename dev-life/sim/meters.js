@@ -12,7 +12,9 @@
 //   Meters.hour(act, frac, hoursBefore)   the effects of `frac` of an hour of an activity (the clock, per activity)
 //   Meters.day() / Meters.week()  the slow effects (the clock at midnight; the week's are folded into the day's)
 //   Meters.calc()                 S.calc.focus and burnoutHot, each hour
-//   Meters.focus() → number       Focus now (0.3..1.3): multiplies work, learning and side projects
+//   Meters.focus(where?) → number Focus now (0.3..1.3): multiplies work, learning and side projects; with 'away' the
+//                                 meters' part only — the home's, the desk's and the computer's mods stay at home
+//                                 (the classes at the university: a slow PC costs Focus at home only, spec/computer.md)
 //   Meters.dayFx(plan, kind, by?) → { meter: per day }   an activity plan's effects (pure; `by` collects per activity)
 //   Meters.dailyFx(by?) → { meter: per day }   the slow daily effects at the current values (pure)
 //   Meters.weekFx(plans) → { meter: per week }   both together for a week (pure; S.calc.weekly, the routine's arrows)
@@ -161,10 +163,10 @@ const Meters = (() => {
 
   function week() { /* the week's slow effects are folded into the day's (METER_PULL); kept for the contract */ }
 
-  function focus() {
+  function focus(where) {
     const m = S.meters;
     let f = FOCUS_W.base + (FOCUS_W.energy * m.energy + FOCUS_W.rest * m.rest + FOCUS_W.calm * m.calm) / 100;
-    for (const x of mods()) if (typeof x.focus === 'number') f += x.focus;
+    if (where !== 'away') for (const x of mods()) if (typeof x.focus === 'number') f += x.focus;
     return f < FOCUS_MIN ? FOCUS_MIN : f > FOCUS_MAX ? FOCUS_MAX : f;
   }
 
