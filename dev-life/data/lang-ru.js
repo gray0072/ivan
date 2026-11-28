@@ -469,7 +469,6 @@ const TEXT_RU = {
   "Web": "Веб",
   "Mobile apps": "Мобильные приложения",
   "Data": "Данные",
-  "Games": "Игры",
   "Systems": "Системы",
   "Hardware & embedded": "Железо и встраиваемые системы",
   "Strict and helpful": "Строгий, но помогает",

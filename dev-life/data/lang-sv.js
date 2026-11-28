@@ -469,7 +469,6 @@ const TEXT_SV = {
   "Web": "Webb",
   "Mobile apps": "Mobilappar",
   "Data": "Data",
-  "Games": "Spel",
   "Systems": "System",
   "Hardware & embedded": "Hårdvara och inbyggda system",
   "Strict and helpful": "Sträng och hjälpsam",
