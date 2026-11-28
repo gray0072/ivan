@@ -1,10 +1,274 @@
 'use strict';
 
-// Dev Life — ui/routine.js: the 🗓️ Day tab: the routine as a 24-hour ring (desktop) or sliders (phone), Weekday /
-// Weekend, presets, the activities' choices, the live weekly arrows. Owner: session 2 · track D (UI kit). Contract:
-// spec/contracts.md › UI › Tabs.
+// Dev Life — ui/routine.js: the 🗓️ Day tab (spec/life.md › The routine): the two plans, Weekday and Weekend, as a
+// 24-hour ring (a clock face with coloured arcs) and a slider per activity (± half an hour); the hours fixed by the
+// situation (classes, work, commute, chores) are grey and explained; the weekly arrows of every meter, the month's
+// money and the skills' speed update live while a slider moves (Routine.preview, pure); the presets and the choices
+// inside the activities (which skill to learn, the sport, the hobby, the side project). Owner: session 2 · track D (UI
+// kit). Contract: spec/contracts.md › UI › Tabs, The state › routine.
 //
-// STUB (session 1): the API it will offer —
-//   registers the tab "day"
+// The sliders move a draft copy of the plans (ui/ never writes S); releasing one calls Routine.set(kind, act, hours)
+// and the draft follows S again. Until the sim's Routine exists, the draft balances itself (a growing activity takes
+// its hours from ROUTINE_TAKE_ORDER) and the arrows show S.calc.weekly.
+//   registers the tab "day" (order 10) · RoutineUI.kind ('weekday' | 'weekend')
 
-const RoutineUI = {};
+const RoutineUI = {
+  kind: null,
+  draft: null,
+  synced: '',
+  dragging: false,
+
+  // the activities' choices (S.routine.choices): ids → their names (literal tr() calls, so the checker sees them)
+  sportNames() { return { running: tr('Running'), gym: tr('Gym'), cycling: tr('Cycling'), swimming: tr('Swimming'), yoga: tr('Yoga'), football: tr('Football with friends') }; },
+  hobbyNames() { return { games: tr('Games'), series: tr('Series'), reading: tr('Reading'), music: tr('Music'), drawing: tr('Drawing'), board: tr('Board games') }; },
+  sideNames() { return { opensource: tr('Open source'), app: tr('Own app'), freelance: tr('Freelance gig'), blog: tr('Blog and videos') }; },
+  presetNames() {
+    return { balanced: tr('Balanced'), crunch: tr('Crunch'), sprint: tr('Study sprint'), family: tr('Family first'), recovery: tr('Recovery'), session: tr('Exam session') };
+  },
+  presetIds() {
+    const ids = ['balanced', 'crunch', 'sprint', 'family', 'recovery'];
+    if (S.uni && S.uni.phase === 'session' && S.uni.status === 'studying') ids.unshift('session');
+    return ids;
+  },
+
+  sync() {
+    this.draft = JSON.parse(JSON.stringify(S.routine.plans));
+    this.synced = JSON.stringify(S.routine.plans);
+  },
+  // the timetable's hours of classes on a weekday (skipping is setting fewer)
+  timetable() {
+    const y = S.uni && UNI.years[S.uni.year];
+    return S.uni && S.uni.status === 'studying' && S.uni.phase === 'term' && y ? y.classesH : 0;
+  },
+  // can the player move it? the free activities always; classes downwards on a weekday
+  movable(act, kind) {
+    const a = ACTIVITIES.find((x) => x.id === act);
+    if (!a) return false;
+    if (act === 'classes') return kind === 'weekday' && this.timetable() > 0;
+    return !a.fixed;
+  },
+
+  // ---------- the draft ----------
+
+  setDraft(kind, act, hours) {
+    const plan = this.draft[kind];
+    let v = Math.round(Math.max(0, Math.min(ROUTINE_MAX_H, hours)) / ROUTINE_STEP_H) * ROUTINE_STEP_H;
+    if (act === 'classes') v = Math.min(v, this.timetable());
+    let d = v - (plan[act] || 0);
+    if (d > 0) {
+      let left = d;
+      for (const a of ROUTINE_TAKE_ORDER) {
+        if (a === act || left <= 0) continue;
+        const t = Math.min(plan[a] || 0, left);
+        plan[a] = (plan[a] || 0) - t;
+        left -= t;
+      }
+      plan[act] = (plan[act] || 0) + d - left;
+    } else if (d < 0) {
+      const to = act === 'hobby' ? 'sleep' : 'hobby';
+      plan[to] = (plan[to] || 0) - d;
+      plan[act] = v;
+    }
+  },
+  commit(kind, act) {
+    if (typeof Routine.set === 'function') {
+      Routine.set(kind, act, this.draft[kind][act]);
+      this.sync();
+    }
+    this.update();
+  },
+  preview() {
+    if (typeof Routine.preview === 'function') {
+      try { return Object.assign({ live: true }, Routine.preview(this.draft)); } catch (e) { console.error('Routine.preview failed', e); }
+    }
+    return { live: false, meters: (S.calc && S.calc.weekly) || {}, money: null, xp: null };
+  },
+
+  // ---------- the ring: the day from waking up, sleep around 03:00 ----------
+
+  blocks(plan) {
+    const out = [];
+    const sleep = plan.sleep || 0;
+    let t = (27 - sleep / 2) % 24;
+    out.push({ act: 'sleep', from: t, h: sleep });
+    t += sleep;
+    for (const a of ['classes', 'work', 'commute', 'study', 'side', 'sport', 'family', 'friends', 'hobby', 'chores']) {
+      const h = plan[a] || 0;
+      if (h > 0) { out.push({ act: a, from: t % 24, h }); t += h; }
+    }
+    return out;
+  },
+  ringSvg(plan) {
+    const cx = 100, cy = 100, R = 94, r = 64;
+    const pt = (hour, rad) => {
+      const a = (hour / 24) * Math.PI * 2 - Math.PI / 2;
+      return (cx + Math.cos(a) * rad).toFixed(2) + ' ' + (cy + Math.sin(a) * rad).toFixed(2);
+    };
+    const arcs = this.blocks(plan).map((b) => {
+      const color = (ACTIVITIES.find((x) => x.id === b.act) || {}).color || '#888';
+      if (b.h >= 24) return '<circle cx="100" cy="100" r="79" fill="none" stroke="' + color + '" stroke-width="30"/>';
+      const large = b.h > 12 ? 1 : 0, a0 = b.from, a1 = b.from + b.h;
+      return '<path class="arc" data-act="' + b.act + '" fill="' + color + '" d="M ' + pt(a0, R) + ' A ' + R + ' ' + R + ' 0 ' + large + ' 1 ' + pt(a1, R) +
+        ' L ' + pt(a1, r) + ' A ' + r + ' ' + r + ' 0 ' + large + ' 0 ' + pt(a0, r) + ' Z"/>';
+    }).join('');
+    const ticks = [0, 6, 12, 18].map((h) => {
+      const p = pt(h, 56).split(' ');
+      return '<text x="' + p[0] + '" y="' + p[1] + '" class="tick">' + (h < 10 ? '0' : '') + h + '</text>';
+    }).join('');
+    return '<svg class="ring" viewBox="0 0 200 200" aria-hidden="true">' + arcs + ticks + '</svg>';
+  },
+
+  // ---------- the tab ----------
+
+  render(el) {
+    if (!this.kind) this.kind = Cal.isWeekend(Cal.dayOfHour(S.hour)) ? 'weekend' : 'weekday';
+    if (!this.dragging) this.sync();
+    const esc = Glossary.esc;
+    const seg = (k, label) => '<button type="button" data-kind="' + k + '" aria-pressed="' + (this.kind === k) + '">' + label + '</button>';
+    el.innerHTML =
+      '<p class="hint">' + trh('Plan an ordinary day. Move a slider and watch the arrows.') + '</p>' +
+      '<div class="seg wide" role="group">' + seg('weekday', trh('Weekday')) + seg('weekend', trh('Weekend')) + '</div>' +
+      '<div class="rtMain"><div class="rtRing"></div><div class="rtRows"></div></div>' +
+      '<h3>' + trh('Each week this plan gives') + '</h3><div class="rtFx"></div>' +
+      '<h3>' + trh('Ready plans') + '</h3><div class="presets">' + this.presetIds().map((id) =>
+        '<button type="button" class="chip" data-preset="' + id + '" aria-pressed="' + (S.routine.preset === id) + '">' + esc(this.presetNames()[id]) + '</button>').join('') + '</div>' +
+      '<h3>' + trh('What you do in the hours') + '</h3><div class="rtChoices">' + this.choicesHtml() + '</div>';
+    el.querySelector('.seg').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-kind]');
+      if (b) { this.kind = b.dataset.kind; this.render(el); }
+    });
+    el.querySelector('.presets').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-preset]');
+      if (!b) return;
+      if (typeof Routine.preset === 'function') { Routine.preset(b.dataset.preset); this.sync(); this.render(el); }
+      else HUD.banner('The ready plans arrive with the simulation.');
+    });
+    el.querySelector('.rtChoices').addEventListener('change', (e) => this.choose(e.target));
+    el.querySelector('.rtChoices').addEventListener('input', (e) => { if (e.target.dataset.choice === 'uniShare') this.shareLabel(e.target); });
+    this.el = el;
+    this.buildRows();
+    this.update();
+  },
+  buildRows() {
+    const box = this.el.querySelector('.rtRows');
+    const plan = this.draft[this.kind];
+    const esc = Glossary.esc;
+    box.innerHTML = ACTIVITIES.filter((a) => this.movable(a.id, this.kind) || (plan[a.id] || 0) > 0).map((a) => {
+      const move = this.movable(a.id, this.kind);
+      const max = a.id === 'classes' ? this.timetable() : ROUTINE_MAX_H;
+      return '<div class="rtRow' + (move ? '' : ' fixed') + '" data-act="' + a.id + '" style="--c:' + a.color + '">' +
+        '<span class="raName"><span class="raIcon">' + a.icon + '</span> ' + esc(tr(a.name)) + '</span>' +
+        (move
+          ? '<button type="button" class="step" data-step="-1" aria-label="' + esc(tr('Less')) + '">−</button>' +
+            '<input type="range" min="0" max="' + max + '" step="' + ROUTINE_STEP_H + '" aria-label="' + esc(tr(a.name)) + '">' +
+            '<button type="button" class="step" data-step="1" aria-label="' + esc(tr('More')) + '">+</button>'
+          : '<span class="raFixed">' + esc(this.fixedWhy(a.id)) + '</span>') +
+        '<b class="raVal"></b><span class="raNote"></span></div>';
+    }).join('');
+    box.querySelectorAll('input[type=range]').forEach((inp) => {
+      const act = inp.closest('.rtRow').dataset.act;
+      inp.addEventListener('input', () => { this.dragging = true; this.setDraft(this.kind, act, +inp.value); this.update(); });
+      inp.addEventListener('change', () => { this.dragging = false; this.commit(this.kind, act); });
+    });
+    box.addEventListener('click', (e) => {
+      const b = e.target.closest('button.step');
+      if (!b) return;
+      const act = b.closest('.rtRow').dataset.act;
+      this.setDraft(this.kind, act, (this.draft[this.kind][act] || 0) + (+b.dataset.step) * ROUTINE_STEP_H);
+      this.commit(this.kind, act);
+    });
+  },
+  fixedWhy(act) {
+    if (act === 'work') return tr('your job');
+    if (act === 'commute') return tr('the way there and back');
+    if (act === 'chores') return tr('meals and the home');
+    if (act === 'classes') return tr('the timetable');
+    return tr('fixed');
+  },
+  // the numbers of the rows, the ring and the arrows: no rebuild, so a slider keeps moving under the finger
+  update() {
+    if (!this.el || !this.el.isConnected) return;
+    const plan = this.draft[this.kind];
+    this.el.querySelectorAll('.rtRow').forEach((row) => {
+      const act = row.dataset.act, v = plan[act] || 0;
+      const inp = row.querySelector('input');
+      if (inp && document.activeElement !== inp) inp.value = v;
+      else if (inp && !this.dragging) inp.value = v;
+      row.querySelector('.raVal').textContent = tr('{n} h', { n: fmtNum(v, v % 1 ? 1 : 0) });
+      const note = row.querySelector('.raNote');
+      note.textContent = act === 'classes' && v < this.timetable() ? tr('skipping classes') : '';
+    });
+    this.el.querySelector('.rtRing').innerHTML = this.ringSvg(plan) +
+      '<div class="ringMid"><b>' + Glossary.esc(this.kind === 'weekday' ? tr('Weekday') : tr('Weekend')) + '</b></div>';
+    this.fx();
+  },
+  fx() {
+    const p = this.preview();
+    const esc = Glossary.esc;
+    const simple = PauseMenu.setting('simple');
+    const meters = HUD.meterIds(S).map((id) => {
+      const m = METERS.find((x) => x.id === id), w = p.meters ? p.meters[id] : undefined;
+      const a = Cards.weekArrow(w);
+      const cls = a === '–' ? 'flat' : a[0] === '▲' ? 'up' : 'down';
+      return '<button type="button" class="fxw ' + cls + '" data-meter="' + id + '" title="' + esc(tr(m.name)) + '">' +
+        '<span class="mIcon">' + m.icon + '</span><b>' + a + '</b>' +
+        (!simple && typeof w === 'number' ? '<small>' + esc(fmtDelta(w, Math.abs(w) < 10 && w % 1 ? 1 : 0)) + '</small>' : '') + '</button>';
+    }).join('');
+    let extra = '';
+    if (typeof p.money === 'number') extra += '<span class="fxi money ' + (p.money >= 0 ? 'up' : 'down') + '">🪙 ' + esc(tr('{n} a month', { n: fmtDelta(Math.round(p.money)) })) + '</span>';
+    if (p.xp) for (const id of Object.keys(p.xp)) {
+      const sk = SKILLS.find((x) => x.id === id);
+      if (sk && p.xp[id] > 0) extra += '<span class="fxi xp" title="' + esc(tr(sk.name)) + '">' + sk.icon + ' ' + esc(tr('+{n} XP a week', { n: fmtNum(Math.round(p.xp[id])) })) + '</span>';
+    }
+    const html = '<div class="fxRow">' + meters + '</div>' + (extra ? '<div class="fxRow">' + extra + '</div>' : '') +
+      (p.live ? '' : '<p class="hint small">' + trh("These are this week's arrows; the live preview comes with the simulation.") + '</p>');
+    const box = this.el.querySelector('.rtFx');
+    if (box.dataset.html !== html) {
+      box.dataset.html = html;
+      box.innerHTML = html;
+      box.onclick = (e) => { const b = e.target.closest('[data-meter]'); if (b) Why.open('meter', b.dataset.meter); };
+    }
+  },
+
+  // ---------- the choices inside the activities ----------
+
+  choicesHtml() {
+    const c = S.routine.choices || {};
+    const esc = Glossary.esc;
+    const ym = Cal.ym(S.hour);
+    const sel = (key, label, icon, opts) => '<label class="rtChoice"><span>' + icon + ' ' + esc(label) + '</span><select data-choice="' + key + '">' +
+      Object.keys(opts).map((v) => '<option value="' + v + '"' + (c[key] === v ? ' selected' : '') + '>' + esc(opts[v]) + '</option>').join('') + '</select></label>';
+    const skills = {};
+    for (const s of SKILLS) if (!s.opens || String(s.opens) <= ym) skills[s.id] = tr(s.name);
+    let html = sel('learn', tr('Learning: which skill'), '📚', skills) +
+      sel('sport', tr('Sport'), '🏃', this.sportNames()) +
+      sel('hobby', tr('Hobby & rest'), '🎮', this.hobbyNames()) +
+      sel('side', tr('Side project'), '🛠️', this.sideNames());
+    if (S.uni && S.uni.status === 'studying') {
+      const share = Math.round((c.uniShare === undefined ? 1 : c.uniShare) * 100);
+      html += '<label class="rtChoice share"><span>🎓 ' + esc(tr('Learning hours for the university')) + ' <b class="shareVal">' + share + ' %</b></span>' +
+        '<input type="range" data-choice="uniShare" min="0" max="100" step="10" value="' + share + '"></label>';
+    }
+    return html;
+  },
+  shareLabel(inp) { const b = inp.closest('label').querySelector('.shareVal'); if (b) b.textContent = inp.value + ' %'; },
+  // CONTRACT: the contract names no setter for S.routine.choices; Routine.choose(key, value) is asked of the sim (S1·A)
+  choose(t) {
+    const key = t.dataset.choice;
+    if (!key) return;
+    const v = key === 'uniShare' ? +t.value / 100 : t.value;
+    if (typeof Routine.choose === 'function') { Routine.choose(key, v); this.sync(); this.update(); }
+    else HUD.banner('This choice arrives with the simulation.');
+  }
+};
+
+Tabs.register({
+  id: 'day', icon: '🗓️', title: 'Day', order: 10,
+  visible: () => !!S,
+  render: (el) => RoutineUI.render(el),
+  refresh: () => {
+    if (RoutineUI.dragging) return;
+    if (JSON.stringify(S.routine.plans) !== RoutineUI.synced) { RoutineUI.sync(); RoutineUI.update(); }
+    else RoutineUI.fx();
+  }
+});

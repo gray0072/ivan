@@ -265,6 +265,26 @@ const HERO_BLINK_S = 4.3;                  // seconds between blinks
 
 // ── ui · owner: session 2 · track D ──────────────────────────────────────────────────────────────────────────
 
+const FX_BIG = 8;                          // a card's meter effect this big or bigger (points) shows ▲▲ / ▼▼, smaller ▲ / ▼
+const ARROW_WEEK_MIN = 0.5;                // a meter's weekly change below this (points a week) shows "–"
+const ARROW_WEEK_BIG = 5;                  // … this big or bigger shows ▲▲ / ▼▼ (the HUD, the routine's preview)
+const METER_BANDS = [70, 40, 20];          // the meters' colour bands: ≥ 70 / 40–69 / 20–39 / below 20
+const CHANCE_LIKELY = 0.7;                 // a chance ≥ this is "likely"
+const CHANCE_MAYBE = 0.35;                 // … ≥ this "maybe", below it "a long shot"
+const FEED_LINES = 3;                      // the Life feed's lines under the scene
+const BANNER_MS = 3500;                    // how long a banner stays (real ms)
+const BUBBLE_HOVER_MS = 400;               // a mouse resting on a term this long opens its bubble
+const AUTO_BUBBLE_DELAY_MS = 350;          // a new word's bubble opens by itself this long after its card or tab
+const HUD_REFRESH_MS = 120;                // the HUD's numbers are rebuilt at most this often (real ms)
+const TAB_REFRESH_MS = 250;                // an open tab's refresh() runs this often
+const ROUTINE_STEP_H = 0.5;                // a routine slider's step (hours)
+const ROUTINE_MAX_H = 16;                  // the most hours one activity can take in a day
+const ROUTINE_TAKE_ORDER = ['hobby', 'friends', 'sport', 'side', 'study', 'family', 'sleep'];   // a growing activity takes
+                                           // its hours from these first (the preview while the sim's Routine.set is missing)
+const MOVE_MONEY_STEP = 1000;              // 💰 Move money: one tap moves this much
+const MONEY_CHART_MONTHS = 12;             // 💰 the chart's months
+const NAME_MAX = 16;                       // the hero's name on the start screen: at most this many characters
+
 
 
 // ── sound · owner: session 5 · track D ───────────────────────────────────────────────────────────────────────
