@@ -98,6 +98,9 @@ button.primary:hover { filter: brightness(1.06); }
 
 /* ── scene · owner: session 1 · track B, session 2 · track C ──────────────────────────────────────────────────── */
 
+/* the scene's canvas (render/scene.js): its backdrop colour shows before the first frame; a swipe pans it on a phone */
+#scene { background: #262b3d; cursor: default; -webkit-touch-callout: none; }
+
 
 
 /* ── career-ui · owner: session 3 · track C ───────────────────────────────────────────────────────────────────── */

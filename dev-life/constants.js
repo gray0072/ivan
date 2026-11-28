@@ -98,6 +98,16 @@ const FEED_MAX = 200;                       // Life feed entries kept in the sta
 
 // ── scene timing · owner: session 1 · track B, session 2 · track C ───────────────────────────────────────────
 
+const SCENE_FPS_ACTIVE = 30;               // scene redraws a second while something moves (a walk, rain, snow, a pop-up, a swipe)
+const SCENE_FPS_IDLE = 10;                 // … when only the idle animation runs (breathing, blinks, typing): the phone's battery
+const SCENE_POSE_TWEEN_S = 0.45;           // real seconds a pose takes to blend into the next
+const SCENE_WALK_MPS = 1.2;                // the hero walks between spots at this many metres a real second
+const SCENE_POP_S = 1.8;                   // real seconds an effect's icon floats over the hero
+const SCENE_POPS_MAX = 4;                  // pop-ups shown at once (the oldest goes first)
+const SCENE_PAN_RETURN_S = 8;              // portrait: after a swipe the room drifts back to the hero after this still time
+const HERO_BREATH_S = 3.8;                 // one breath of the idle puppet, seconds
+const HERO_BLINK_S = 4.3;                  // seconds between blinks
+
 
 
 // ── ui · owner: session 2 · track D ──────────────────────────────────────────────────────────────────────────

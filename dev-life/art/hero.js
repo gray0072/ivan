@@ -1,12 +1,545 @@
 'use strict';
 
-// Dev Life — art/hero.js: the hero puppet drawn in Canvas 2D: head, hair, body, arms, legs; poses with tweening; age,
-// weight, glasses, clothes by era and occasion. Owner: session 1 · track B (look frame); aging and clothes: session 4
-// · track D (art: homes and family). Contract: spec/contracts.md › Drawing.
+// Dev Life — art/hero.js: the hero puppet, drawn in Canvas 2D in profile: a round head with hair, a face that shows
+// the mood, a capsule body that follows the weight, two arms and two legs on a little skeleton, clothes by kind,
+// glasses and a beard. A pose is a set of joint angles (a table below); a pose can be tweened into another
+// (p.from + p.blend) and is gently animated by the time p.t (breathing, blinking, typing, the walk's steps, a
+// sleeper's breath). Kids get a bigger head and shorter legs, grey comes into the hair from about 40. The same
+// puppet draws Max and, until art/people.js exists, anyone else (PeopleArt params work as p). Used by
+// render/scene.js (and later render/photo.js, the start screen). Owner: session 1 · track B (look frame); aging and
+// clothes: session 4 · track D. Contract: spec/contracts.md › Drawing.
 //
-// STUB (session 1): the API it will offer —
-//   HeroArt.draw(ctx, x, y, scale, p)   feet at (x, y), scale = px per metre (the hero ≈ heightCm / 100 m tall)
-//   p = { pose, t, facing: 1 | -1, age, heightCm, weightKg, look: { body, skin, hair, hairColor, eyes, beard }, glasses, clothes, mood }
-//   HeroArt.params(S, pose) → p          from the state; poses: sleep, desk, read, walk, stand, sit, run, eat, play, cheer, phone
+//   HeroArt.draw(ctx, x, y, scale, p)   scale = px per metre; (x, y) = the support point on the floor: the feet
+//       when standing or walking, the floor under the seat when sitting (desk, sit, eat, play), the mattress under
+//       the hips when lying or reading in bed (sleep, read). p = { pose, t (s), facing: 1 | -1, age, heightCm,
+//       weightKg, look: { body: 'a'|'b', skin: 0..4, hair, hairColor: 0..5, eyes, beard }, glasses, clothes:
+//       'hoodie'|'shirt'|'sweats'|'suit'|'pyjamas'|'sport'|'coat', mood: -1..1, from, blend: 0..1 (tween from the
+//       pose `from`), colors: { top, top2, bottom, shoes } (optional), seed (a number: desyncs the blinks),
+//       shadow: false (no floor shadow), tired: bool, hold: 'mug' (standing) }
+//       sleep: facing 1 = the head to the right. The hair styles: short long curly bun ponytail buzz bald.
+//   HeroArt.params(S, pose) → p          from the state: age (Cal.age), height, weight, look, glasses, the clothes
+//                                        by the activity, the place, the season and the year, the mood by the meters
+//   HeroArt.bounds(x, y, scale, p) → { x, y, w, h }   a rough box in px (Scene.pick)
+//   HeroArt.POSES                        the pose names
+//
+// CONTRACT: § 13 says "a pose's feet stand at (x, y)"; for the seated and lying poses (x, y) is the support point
+// named above (a chair's or a bed's spot is where the hero sits or lies, not where the feet end). The extra fields
+// of p (from, blend, colors, seed, shadow, tired, hold) and HeroArt.bounds / clothesFor / measures are additions.
 
-const HeroArt = {};
+const HeroArt = (() => {
+  const PI = Math.PI;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const T = (name, dflt) => (typeof globalThis[name] === 'number' ? globalThis[name] : dflt);
+
+  // ---------- the poses ----------
+  // Angles in radians, absolute, measured from straight down; positive turns forward (towards the face).
+  // hip: [x, y] of the hips from the support point, in leg lengths (y < 0 is up). torso: lean (+ forward).
+  // head: nod (+ down). legs / arms: [[thigh, shin] / [upper, forearm]] for the far limb, then the near one.
+  // seat: the body sits on something (no floor shadow); lie: drawn lying down.
+  const POSE = {
+    stand: { hip: [0, -1], torso: 0.02, head: 0.02, legs: [[0.03, 0], [-0.04, -0.02]], arms: [[0.06, 0.16], [-0.04, 0.1]] },
+    walk:  { hip: [0, -0.985], torso: 0.07, head: 0.02, legs: [[0, 0], [0, 0]], arms: [[0, 0.2], [0, 0.2]], cycle: 'walk' },
+    run:   { hip: [0, -0.95], torso: 0.26, head: -0.05, legs: [[0, 0], [0, 0]], arms: [[0, 1.3], [0, 1.3]], cycle: 'run' },
+    sit:   { hip: [0, -0.53], torso: 0.02, head: 0.06, legs: [[1.5, 0.08], [1.42, 0.02]], arms: [[0.42, 1.25], [0.32, 1.15]], seat: true },
+    desk:  { hip: [0, -0.53], torso: 0.2, head: 0.1, legs: [[1.48, 0.12], [1.38, -0.02]], arms: [[0.72, 1.55], [0.6, 1.5]], seat: true, typing: true },
+    play:  { hip: [0, -0.53], torso: -0.04, head: 0.08, legs: [[1.5, 0.1], [1.42, 0.0]], arms: [[0.55, 1.75], [0.45, 1.7]], seat: true, gamepad: true },
+    eat:   { hip: [0, -0.53], torso: 0.12, head: 0.04, legs: [[1.48, 0.1], [1.4, 0.02]], arms: [[0.62, 1.5], [0.3, 2.75]], seat: true, food: true },
+    read:  { hip: [0.0, -0.06], torso: -0.3, head: 0.36, legs: [[PI / 2, PI / 2], [2.05, 0.95]], arms: [[0.95, 2.35], [0.85, 2.3]], seat: true, book: true },
+    sleep: { hip: [0, -1], torso: 0, head: -0.05, legs: [[0.02, 0], [-0.02, 0]], arms: [[0.05, 0.1], [0.4, 0.25]], lie: true },
+    cheer: { hip: [0, -1], torso: -0.04, head: -0.12, legs: [[0.06, 0], [-0.08, 0]], arms: [[2.7, 3.0], [2.55, 2.95]], cycle: 'cheer' },
+    phone: { hip: [0, -1], torso: 0.04, head: 0.32, legs: [[0.03, 0], [-0.05, -0.02]], arms: [[0.05, 0.14], [0.35, 2.3]], phone: true }
+  };
+  const POSES = Object.keys(POSE);
+
+  // ---------- body measures (metres) ----------
+  function measures(p) {
+    const H = clamp((p.heightCm || 178) / 100, 0.5, 2.2);
+    const age = p.age === undefined ? 25 : p.age;
+    const grown = clamp(age / 17, 0, 1);
+    const bmi = clamp((p.weightKg || 70) / (H * H), 12, 45);
+    const wk = clamp(1 + (bmi - 22) * 0.045, 0.82, 1.55);              // the body's depth
+    const headR = 0.152 * Math.pow(H / 1.8, 0.5) * (1 + (bmi - 22) * 0.004);
+    const neck = 0.03 * H * (0.5 + 0.5 * grown);
+    const L = H * lerp(0.38, 0.45, grown);                                 // hip to the sole
+    const torso = Math.max(0.15, H - L - 2 * headR - neck);
+    const b = p.look && p.look.body === 'b';
+    return {
+      H, L, torso, neck, headR, bmi, wk, b,
+      thigh: L * 0.5, shin: L * 0.46, foot: 0.05 * H / 1.8 + 0.025,
+      upper: 0.155 * H, fore: 0.145 * H,
+      legW: 0.118 * H / 1.8 * Math.sqrt(wk) * (b ? 1.03 : 1),
+      armW: 0.086 * H / 1.8 * Math.sqrt(wk) * (b ? 0.92 : 1),
+      depth: 0.27 * H / 1.8 * wk * (b ? 0.95 : 1),
+      belly: Math.max(0, bmi - 24.5) * 0.011 * H / 1.8
+    };
+  }
+
+  // the pose's numbers at time t, with its animation, tweened from p.from
+  function joints(name, t, seed, mood, tired) {
+    const P = POSE[name] || POSE.stand;
+    const j = { hip: P.hip.slice(), torso: P.torso, head: P.head, legs: P.legs.map((l) => l.slice()), arms: P.arms.map((a) => a.slice()), breath: 0 };
+    const breathS = T('HERO_BREATH_S', 3.8);
+    j.breath = Math.sin((t + seed * 0.37) / breathS * 2 * PI);
+    if (P.cycle === 'walk' || P.cycle === 'run') {
+      const run = P.cycle === 'run';
+      const f = (run ? 2.6 : 1.7) * 2 * PI * t;
+      const amp = run ? 0.72 : 0.42;
+      for (let i = 0; i < 2; i++) {
+        const ph = f + (i ? PI : 0);
+        const a = amp * Math.sin(ph);
+        j.legs[i] = [a, a - (run ? 1.3 : 0.75) * Math.max(0, Math.cos(ph))];
+        const u = -amp * 0.85 * Math.sin(ph);
+        j.arms[i] = [u, u + (run ? 1.5 : 0.28)];
+      }
+      j.hip[1] += (run ? 0.05 : 0.025) * Math.abs(Math.cos(f));
+    } else if (P.cycle === 'cheer') {
+      const k = Math.max(0, Math.sin(t * 2 * PI * 1.4));
+      j.hip[1] -= 0.06 * k;
+      j.arms[0][1] += 0.2 * Math.sin(t * 9); j.arms[1][1] -= 0.2 * Math.sin(t * 9 + 1);
+    } else {
+      // calm idle: breathing lifts the chest and the arms a little; the head drifts
+      j.torso += 0.012 * j.breath;
+      j.head += 0.03 * Math.sin(t * 0.43 + seed);
+      if (P.typing) {
+        // typing in bursts, with a pause to think (the head tilts up)
+        const burst = Math.sin(t * 0.55 + seed) > -0.35;
+        if (burst) {
+          j.arms[0][1] += 0.06 * Math.sin(t * 17 + seed);
+          j.arms[1][1] += 0.06 * Math.sin(t * 15 + 2 + seed);
+        } else {
+          j.head -= 0.12; j.arms[1] = [0.5, 2.2];   // the hand to the chin
+        }
+      }
+      if (P.gamepad) { j.arms[1][1] += 0.05 * Math.sin(t * 11); j.torso += 0.04 * Math.sin(t * 0.9); }
+      if (P.book) { j.head += 0.02 * Math.sin(t * 0.3); }
+      if (P.food) { j.arms[1][1] -= 0.5 * Math.max(0, Math.sin(t * 1.1 + seed)) ; }
+    }
+    // a low mood hunches the shoulders and drops the head; tiredness too
+    const down = Math.max(0, -mood) * 0.08 + (tired ? 0.06 : 0);
+    if (!P.lie) { j.torso += down * 0.6; j.head += down; }
+    return j;
+  }
+  function blendJ(a, b, k) {
+    const m = (x, y) => lerp(x, y, k);
+    return {
+      hip: [m(a.hip[0], b.hip[0]), m(a.hip[1], b.hip[1])], torso: m(a.torso, b.torso), head: m(a.head, b.head),
+      legs: a.legs.map((l, i) => [m(l[0], b.legs[i][0]), m(l[1], b.legs[i][1])]),
+      arms: a.arms.map((l, i) => [m(l[0], b.arms[i][0]), m(l[1], b.arms[i][1])]),
+      breath: b.breath
+    };
+  }
+
+  // ---------- colours ----------
+  function colours(p) {
+    const look = p.look || {};
+    const skin = Palette.SKIN[clamp(look.skin | 0, 0, 4)] || Palette.SKIN[2];
+    const age = p.age === undefined ? 25 : p.age;
+    let hair = Palette.HAIR[clamp(look.hairColor | 0, 0, 5)];
+    hair = Palette.mix(hair, Palette.GREY_HAIR, clamp((age - 38) / 20, 0, 0.8));
+    const c = Object.assign({}, Palette.CLOTHES[p.clothes] || Palette.CLOTHES.hoodie, p.colors || {});
+    return { skin, hair, c };
+  }
+
+  // ---------- drawing ----------
+  const pt = (o, a, len) => [o[0] + Math.sin(a) * len, o[1] + Math.cos(a) * len];
+  function limb(ctx, pts, w, col, rim) {
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    if (rim) { ctx.strokeStyle = rim; ctx.lineWidth = w + 0.014; ctx.stroke(); }
+    ctx.strokeStyle = col;
+    ctx.lineWidth = w;
+    ctx.stroke();
+  }
+  function circle(ctx, x, y, r, col) { ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * PI); ctx.fillStyle = col; ctx.fill(); }
+  function rrect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+  }
+
+  // a leg: the trousers (or shorts), the shoe. far: drawn darker, behind the body
+  function leg(ctx, M, hip, a, far, col, p) {
+    const knee = pt(hip, a[0], M.thigh);
+    const ankle = pt(knee, a[1], M.shin);
+    const dark = (c) => (far ? Palette.shade(c, -0.18) : c);
+    const bare = p.clothes === 'sport';
+    const pyj = p.clothes === 'pyjamas';
+    if (bare) {
+      limb(ctx, [knee, ankle], M.legW * 0.72, dark(col.skin.base), dark(col.skin.shade));
+      const mid = pt(hip, a[0], M.thigh * 0.72);
+      limb(ctx, [hip, mid], M.legW * 1.12, dark(col.c.bottom), null);
+      limb(ctx, [mid, knee], M.legW * 0.76, dark(col.skin.base), null);
+    } else {
+      limb(ctx, [hip, knee, ankle], M.legW, dark(col.c.bottom), Palette.shade(dark(col.c.bottom), -0.2));
+    }
+    // the foot: forward along the ground (or along the shin's normal when the leg is up)
+    const fa = a[1] + PI / 2 - (Math.abs(a[1]) > 0.6 ? a[1] * 0.6 : a[1]);
+    const toe = pt(ankle, fa, M.foot * 1.35);
+    const heel = pt(ankle, fa + PI, M.foot * 0.25);
+    limb(ctx, [heel, toe], M.legW * 0.62, dark(pyj ? col.skin.base : col.c.shoes), pyj ? null : Palette.shade(dark(col.c.shoes), -0.25));
+    return { knee, ankle };
+  }
+  // an arm: the sleeve (short for a tee), the hand; returns the hand
+  function arm(ctx, M, sh, a, far, col, p) {
+    const elbow = pt(sh, a[0], M.upper);
+    const hand = pt(elbow, a[1], M.fore);
+    const dark = (c) => (far ? Palette.shade(c, -0.18) : c);
+    const short = p.clothes === 'sport' || p.clothes === 'sweats';
+    if (short) {
+      const mid = pt(sh, a[0], M.upper * 0.55);
+      limb(ctx, [mid, elbow, hand], M.armW * 0.78, dark(col.skin.base), dark(col.skin.shade));
+      limb(ctx, [sh, mid], M.armW * 1.08, dark(col.c.top), Palette.shade(dark(col.c.top), -0.15));
+    } else {
+      limb(ctx, [sh, elbow, hand], M.armW, dark(col.c.top), Palette.shade(dark(col.c.top), -0.18));
+    }
+    circle(ctx, hand[0], hand[1], M.armW * 0.55, dark(col.skin.base));
+    return { elbow, hand };
+  }
+
+  // the torso: a capsule from the hips to the shoulders, with the belly and the clothes' details
+  function torso(ctx, M, hip, ang, breath, col, p) {
+    const len = M.torso * (1 + 0.006 * breath);
+    const d = M.depth * (1 + 0.012 * breath);
+    ctx.save();
+    ctx.translate(hip[0], hip[1]);
+    ctx.rotate(ang);
+    const top = -len - M.armW * 0.25;
+    const coat = p.clothes === 'coat';
+    const bottom = coat ? M.thigh * 0.85 : M.legW * 0.25;
+    ctx.beginPath();
+    // back edge, shoulders, chest, belly
+    const back = -d * 0.5, front = d * 0.5;
+    ctx.moveTo(back, bottom);
+    ctx.lineTo(back - 0.005, top + d * 0.4);
+    ctx.quadraticCurveTo(back, top, back + d * 0.45, top);
+    ctx.quadraticCurveTo(front + 0.01, top + 0.01, front, top + d * 0.5);
+    if (M.b) ctx.quadraticCurveTo(front + 0.035, top + len * 0.3, front, top + len * 0.45);
+    const belly = M.belly;
+    ctx.quadraticCurveTo(front + belly * 1.6, -len * 0.25, front - 0.01 + belly * 0.3, bottom);
+    ctx.closePath();
+    ctx.fillStyle = col.c.top;
+    ctx.fill();
+    ctx.strokeStyle = Palette.shade(col.c.top, -0.18);
+    ctx.lineWidth = 0.012;
+    ctx.stroke();
+    // soft shading on the back
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = Palette.rgba(Palette.shade(col.c.top, -0.4), 0.18);
+    ctx.fillRect(back - 0.02, top, d * 0.28, len + bottom + 0.1);
+    // the clothes' details
+    const kind = p.clothes;
+    ctx.strokeStyle = col.c.top2;
+    ctx.fillStyle = col.c.top2;
+    ctx.lineWidth = 0.012;
+    if (kind === 'hoodie') {
+      // the pocket and the drawstrings
+      ctx.beginPath(); ctx.moveTo(front - 0.005, -len * 0.32); ctx.lineTo(front - d * 0.45, -len * 0.3); ctx.lineTo(front - d * 0.45, -len * 0.06); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(front - 0.02, top + 0.05); ctx.lineTo(front - 0.015, top + 0.15); ctx.stroke();
+    } else if (kind === 'shirt') {
+      for (let i = 1; i < 5; i++) circle(ctx, front - 0.018, top + len * i / 5, 0.007, col.c.top2);
+    } else if (kind === 'suit') {
+      ctx.fillStyle = Palette.CLOTHES.shirt.top;
+      ctx.beginPath(); ctx.moveTo(front, top + 0.02); ctx.lineTo(front - d * 0.35, top + 0.02); ctx.lineTo(front - 0.005, top + len * 0.45); ctx.fill();
+      ctx.strokeStyle = col.c.top2; ctx.lineWidth = 0.02;
+      ctx.beginPath(); ctx.moveTo(front - 0.012, top + 0.04); ctx.lineTo(front - 0.008, top + len * 0.42); ctx.stroke();
+    } else if (kind === 'pyjamas') {
+      for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.moveTo(back - 0.05, top + i * len / 5.5 + 0.03); ctx.lineTo(front + 0.08, top + i * len / 5.5 + 0.06); ctx.stroke(); }
+    } else if (kind === 'sport') {
+      ctx.fillRect(back, top + len * 0.32, d * 1.2, 0.025);
+    } else if (kind === 'coat') {
+      ctx.strokeStyle = Palette.shade(col.c.top, -0.25);
+      ctx.beginPath(); ctx.moveTo(front - 0.02, top + 0.05); ctx.lineTo(front - 0.02, bottom); ctx.stroke();
+      ctx.fillStyle = Palette.shade(col.c.top, -0.25);
+      ctx.fillRect(back, -0.02, d, 0.04);
+    }
+    ctx.restore();
+    // the hood lies on the back of the shoulders; a scarf with the coat
+    if (kind === 'hoodie') {
+      ctx.beginPath();
+      ctx.ellipse(back + d * 0.25, top + 0.025, d * 0.42, 0.06, -0.2, 0, 2 * PI);
+      ctx.fillStyle = Palette.shade(col.c.top, -0.08);
+      ctx.fill();
+      ctx.strokeStyle = Palette.shade(col.c.top, -0.22);
+      ctx.stroke();
+    } else if (kind === 'coat') {
+      rrect(ctx, back + 0.005, top - 0.035, d * 0.95, 0.075, 0.03);
+      ctx.fillStyle = col.c.top2; ctx.fill();
+      rrect(ctx, front - 0.05, top + 0.01, 0.035, 0.2, 0.015); ctx.fill();
+    } else if (kind === 'shirt' || kind === 'suit') {
+      ctx.beginPath(); ctx.moveTo(front - 0.01, top - 0.02); ctx.lineTo(front - d * 0.35, top + 0.005); ctx.lineTo(front - 0.02, top + 0.05); ctx.closePath();
+      ctx.fillStyle = kind === 'suit' ? Palette.CLOTHES.shirt.top : col.c.top2; ctx.fill();
+    }
+    ctx.restore();
+    return [hip[0] + Math.sin(ang) * len, hip[1] - Math.cos(ang) * len];   // the shoulders
+  }
+
+  // the head: face, ear, nose, eyes, mouth by the mood, hair, beard, glasses. (0, 0) = the head's centre, looking +x
+  function head(ctx, M, col, p, t, seed, closed) {
+    const R = M.headR;
+    const look = p.look || {};
+    const style = look.hair || 'short';
+    const hair = col.hair;
+    // long hair and a ponytail fall behind the head first
+    if (style === 'long') {
+      rrect(ctx, -R * 1.02, -R * 0.55, R * 1.25, R * 2.05, R * 0.45);
+      ctx.fillStyle = Palette.shade(hair, -0.08); ctx.fill();
+    } else if (style === 'ponytail') {
+      ctx.beginPath(); ctx.ellipse(-R * 1.08, R * 0.25, R * 0.28, R * 0.62, 0.25, 0, 2 * PI);
+      ctx.fillStyle = Palette.shade(hair, -0.08); ctx.fill();
+    }
+    // the neck and the face
+    circle(ctx, 0, 0, R, col.skin.base);
+    ctx.beginPath(); ctx.arc(0, 0, R, 0.5 * PI, 1.3 * PI); ctx.lineTo(-R * 0.2, -R * 0.2); ctx.closePath();
+    ctx.fillStyle = Palette.rgba(col.skin.shade, 0.35); ctx.fill();
+    // the nose
+    circle(ctx, R * 0.97, R * 0.12, R * 0.15, col.skin.base);
+    // the cheek
+    circle(ctx, R * 0.5, R * 0.36, R * 0.16, Palette.rgba(col.skin.blush, 0.45));
+    // the ear
+    ctx.beginPath(); ctx.ellipse(-R * 0.08, R * 0.08, R * 0.13, R * 0.19, 0, 0, 2 * PI);
+    ctx.fillStyle = col.skin.shade; ctx.fill();
+    // the eye: a dot, a line when closed (a blink, asleep)
+    const blinkEvery = T('HERO_BLINK_S', 4.3);
+    const blink = closed || ((t + seed * 1.7) % blinkEvery) < 0.13;
+    const ex = R * 0.5, ey = -R * 0.04;
+    ctx.strokeStyle = '#2a2224';
+    ctx.lineCap = 'round';
+    if (blink) {
+      ctx.lineWidth = R * 0.07;
+      ctx.beginPath(); ctx.moveTo(ex - R * 0.1, ey + R * 0.02); ctx.quadraticCurveTo(ex, ey + R * 0.08, ex + R * 0.1, ey + R * 0.02); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.ellipse(ex, ey, R * 0.07, R * 0.1, 0, 0, 2 * PI); ctx.fillStyle = '#2a2224'; ctx.fill();
+      circle(ctx, ex + R * 0.025, ey - R * 0.035, R * 0.025, '#ffffff');
+    }
+    // the brow follows the mood a little
+    const mood = clamp(p.mood || 0, -1, 1);
+    ctx.strokeStyle = Palette.shade(hair, -0.1);
+    ctx.lineWidth = R * 0.07;
+    ctx.beginPath(); ctx.moveTo(ex - R * 0.14, ey - R * 0.2 - mood * R * 0.03); ctx.lineTo(ex + R * 0.12, ey - R * 0.22 + mood * R * 0.02); ctx.stroke();
+    // the mouth: a smile, a line, a small frown
+    ctx.strokeStyle = '#7a3f3a';
+    ctx.lineWidth = R * 0.065;
+    ctx.beginPath();
+    const mx = R * 0.68, my = R * 0.47;
+    ctx.moveTo(mx - R * 0.15, my - mood * R * 0.06);
+    ctx.quadraticCurveTo(mx - R * 0.02, my + mood * R * 0.12, mx + R * 0.1, my - mood * R * 0.04);
+    ctx.stroke();
+    // a beard
+    if (look.beard) {
+      ctx.beginPath();
+      ctx.moveTo(-R * 0.05, R * 0.25);
+      ctx.quadraticCurveTo(R * 0.05, R * 1.05, R * 0.6, R * 0.98);
+      ctx.quadraticCurveTo(R * 0.95, R * 0.92, R * 0.92, R * 0.6);
+      ctx.quadraticCurveTo(R * 0.7, R * 0.72, R * 0.62, R * 0.58);
+      ctx.quadraticCurveTo(R * 0.35, R * 0.6, R * 0.2, R * 0.3);
+      ctx.closePath();
+      ctx.fillStyle = hair; ctx.fill();
+    }
+    // the hair on top
+    ctx.fillStyle = hair;
+    if (style !== 'bald') {
+      ctx.beginPath();
+      const front = style === 'buzz' ? -0.95 : -1.05;
+      ctx.arc(0, 0, R * (style === 'buzz' ? 1.02 : 1.08), PI * 0.95, PI * 2 + front * 0.62 + 0.15);
+      // the fringe
+      if (style === 'buzz') ctx.lineTo(R * 0.55, -R * 0.62);
+      else { ctx.quadraticCurveTo(R * 0.85, -R * 0.35, R * 0.45, -R * 0.42); ctx.quadraticCurveTo(R * 0.15, -R * 0.4, -R * 0.05, -R * 0.2); }
+      ctx.lineTo(-R * 0.25, R * 0.1);
+      ctx.quadraticCurveTo(-R * 0.7, R * 0.3, -R * 0.98, R * 0.18);
+      ctx.closePath();
+      if (style === 'buzz') ctx.globalAlpha = 0.75;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      if (style === 'curly') {
+        for (let i = 0; i < 7; i++) {
+          const a = PI * 0.9 + i * 0.27;
+          circle(ctx, Math.cos(a) * R * 0.98, Math.sin(a) * R * 0.98, R * 0.25, hair);
+        }
+      } else if (style === 'bun') {
+        circle(ctx, -R * 0.62, -R * 0.82, R * 0.34, hair);
+      } else if (style === 'long') {
+        ctx.beginPath(); ctx.moveTo(-R * 0.95, R * 0.1); ctx.quadraticCurveTo(-R * 0.6, R * 1.2, -R * 0.15, R * 1.35);
+        ctx.lineTo(-R * 0.3, R * 0.3); ctx.closePath(); ctx.fill();
+      }
+      // a soft highlight
+      ctx.strokeStyle = Palette.rgba('#ffffff', 0.18);
+      ctx.lineWidth = R * 0.09;
+      ctx.beginPath(); ctx.arc(0, 0, R * 0.9, PI * 1.25, PI * 1.55); ctx.stroke();
+    }
+    // glasses: a round lens over the eye and the arm to the ear
+    if (p.glasses) {
+      ctx.strokeStyle = '#2d2a2e';
+      ctx.lineWidth = R * 0.06;
+      ctx.beginPath(); ctx.ellipse(ex + R * 0.06, ey + R * 0.02, R * 0.21, R * 0.18, 0, 0, 2 * PI); ctx.stroke();
+      ctx.fillStyle = Palette.rgba('#cfe6ff', 0.18); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(ex - R * 0.15, ey); ctx.lineTo(-R * 0.05, ey + R * 0.03); ctx.stroke();
+    }
+  }
+
+  function shadow(ctx, M, w) {
+    ctx.beginPath();
+    ctx.ellipse(0.02, 0, w, 0.035, 0, 0, 2 * PI);
+    ctx.fillStyle = 'rgba(30, 24, 30, 0.18)';
+    ctx.fill();
+  }
+
+  // the whole puppet in its own frame: the support point at (0, 0), +x is forward, metres
+  function body(ctx, M, j, col, p, t, seed, info) {
+    const hip = [j.hip[0] * M.L, j.hip[1] * M.L];
+    const lie = info.lie;
+    // the far limbs first, then the torso, the near leg, the head, the near arm
+    const shAt = (ang) => [hip[0] + Math.sin(ang) * M.torso, hip[1] - Math.cos(ang) * M.torso];
+    const sh0 = shAt(j.torso);
+    const shoulder = [sh0[0] - M.depth * 0.08, sh0[1] + M.armW * 0.4];
+    if (!info.blanket) arm(ctx, M, shoulder, j.arms[0], true, col, p);
+    leg(ctx, M, hip, j.legs[0], true, col, p);
+    torso(ctx, M, hip, j.torso, j.breath, col, p);
+    leg(ctx, M, hip, j.legs[1], false, col, p);
+    // the neck and the head
+    const dir = [Math.sin(j.torso), -Math.cos(j.torso)];
+    const neckTop = [sh0[0] + dir[0] * M.neck, sh0[1] + dir[1] * M.neck];
+    limb(ctx, [[sh0[0] + dir[0] * -0.02, sh0[1] - dir[1] * 0.02], neckTop], M.headR * 0.62, col.skin.shade, null);
+    const ha = j.torso + j.head * 0.6;
+    const hc = [neckTop[0] + Math.sin(ha) * M.headR * 0.82 + M.headR * (lie ? 0.35 : 0.08), neckTop[1] - Math.cos(ha) * M.headR * 0.82];
+    ctx.save();
+    ctx.translate(hc[0], hc[1]);
+    ctx.rotate(j.head);
+    head(ctx, M, col, p, t, seed, lie);
+    ctx.restore();
+    if (info.blanket) info.blanket(hip, sh0);
+    const near = arm(ctx, M, shoulder, j.arms[1], false, col, p);
+    // what the hands hold
+    const hand = near.hand;
+    const P = POSE[p.pose] || {};
+    if (P.book) {
+      ctx.save();
+      ctx.translate(hand[0] + 0.02, hand[1] - 0.05);
+      ctx.rotate(-0.5);
+      ctx.fillStyle = '#b8574a'; rrect(ctx, -0.02, -0.09, 0.05, 0.18, 0.01); ctx.fill();
+      ctx.fillStyle = '#f4eee2'; rrect(ctx, -0.005, -0.085, 0.04, 0.17, 0.008); ctx.fill();
+      ctx.restore();
+    } else if (P.phone) {
+      ctx.save();
+      ctx.translate(hand[0] + 0.01, hand[1] - 0.03);
+      ctx.rotate(-0.35);
+      ctx.fillStyle = '#26282e'; rrect(ctx, -0.012, -0.06, 0.03, 0.11, 0.006); ctx.fill();
+      ctx.fillStyle = '#9fd0ff'; ctx.fillRect(-0.007, -0.052, 0.02, 0.09);
+      ctx.restore();
+    } else if (P.gamepad) {
+      ctx.fillStyle = '#3a3d46'; rrect(ctx, hand[0] - 0.05, hand[1] - 0.03, 0.11, 0.05, 0.02); ctx.fill();
+    } else if (p.hold === 'mug') {
+      ctx.fillStyle = '#f2c28a'; rrect(ctx, hand[0] - 0.01, hand[1] - 0.075, 0.065, 0.08, 0.012); ctx.fill();
+      ctx.strokeStyle = '#f2c28a'; ctx.lineWidth = 0.012; ctx.beginPath(); ctx.arc(hand[0] + 0.06, hand[1] - 0.035, 0.018, -PI / 2, PI / 2); ctx.stroke();
+      // a curl of steam
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)'; ctx.lineWidth = 0.008;
+      ctx.beginPath(); ctx.moveTo(hand[0] + 0.02, hand[1] - 0.09);
+      ctx.quadraticCurveTo(hand[0] + 0.05 + 0.02 * Math.sin(t * 2), hand[1] - 0.13, hand[0] + 0.02, hand[1] - 0.17); ctx.stroke();
+    } else if (P.food) {
+      ctx.fillStyle = '#e8c48a'; rrect(ctx, hand[0] - 0.02, hand[1] - 0.045, 0.06, 0.05, 0.015); ctx.fill();
+    }
+  }
+
+  // ---------- the API ----------
+  function draw(ctx, x, y, scale, p) {
+    if (!p || !(scale > 0)) return;
+    const t = p.t || 0;
+    const seed = p.seed === undefined ? 0 : p.seed;
+    const name = POSE[p.pose] ? p.pose : 'stand';
+    const M = measures(p);
+    const col = colours(p);
+    let j = joints(name, t, seed, p.mood || 0, p.tired);
+    if (p.from && POSE[p.from] && p.from !== name && p.blend !== undefined && p.blend < 1) {
+      j = blendJ(joints(p.from, t, seed, p.mood || 0, p.tired), j, clamp(p.blend, 0, 1));
+    }
+    // a mug held before the chest, sipped now and then
+    if (p.hold === 'mug' && !POSE[name].seat && !POSE[name].lie && !POSE[name].cycle) j.arms[1] = [0.3, 2.15 + 0.25 * Math.max(0, Math.sin(t * 0.5 + seed) - 0.7)];
+    const facing = p.facing === -1 ? -1 : 1;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    if (name === 'sleep') {
+      // lying on the back: the standing puppet turned a quarter, the face up, the head towards `facing`
+      ctx.scale(facing, 1);
+      ctx.translate(0, -M.depth * 0.5 - 0.01);
+      ctx.rotate(PI / 2);
+      ctx.scale(-1, 1);
+      ctx.translate(0, M.L);
+      const breathe = 0.012 * j.breath;
+      const blanket = (hip, sh) => {
+        // the blanket from the feet to the chest, rising with the breath
+        // (the body's back lies at x = -depth / 2, its front, which faces up, at +depth / 2)
+        const top = sh[1] + M.headR * 0.5;
+        const back = -M.depth * 0.5 - 0.01, front = M.depth * 0.5 + 0.05 + M.belly * 0.6;
+        ctx.beginPath();
+        ctx.moveTo(back, top);
+        ctx.lineTo(back, 0.08);
+        ctx.quadraticCurveTo(front + 0.03, 0.1, front + 0.02, -0.06);
+        ctx.quadraticCurveTo(front - 0.01, -M.L * 0.45, front + breathe, hip[1] - M.torso * 0.2);
+        ctx.quadraticCurveTo(front + 0.02 + breathe * 2, top + M.torso * 0.3, front + breathe, top);
+        ctx.closePath();
+        const bc = (p.colors && p.colors.blanket) || Palette.FABRIC.blanket;
+        ctx.fillStyle = bc; ctx.fill();
+        ctx.fillStyle = Palette.FABRIC.sheet;
+        rrect(ctx, back, top - 0.01, front - back + 0.015 + breathe, 0.06, 0.02); ctx.fill();
+        ctx.strokeStyle = Palette.shade(bc, -0.15); ctx.lineWidth = 0.012;
+        for (let i = 1; i < 4; i++) { const y = top + i * (0.06 - top) / 4; ctx.beginPath(); ctx.moveTo(front - 0.01, y); ctx.lineTo(front - 0.09, y + 0.07); ctx.stroke(); }
+      };
+      body(ctx, M, j, col, p, t, seed, { lie: true, blanket });
+    } else {
+      ctx.scale(facing, 1);
+      const P = POSE[name];
+      if (p.shadow !== false && !P.seat) shadow(ctx, M, M.depth * 0.9 + 0.06);
+      body(ctx, M, j, col, p, t, seed, {});
+    }
+    ctx.restore();
+  }
+
+  function bounds(x, y, scale, p) {
+    const M = measures(p || {});
+    const name = POSE[p && p.pose] ? p.pose : 'stand';
+    if (name === 'sleep') return { x: x - (M.H * 0.6) * scale, y: y - 0.35 * scale, w: M.H * 1.2 * scale, h: 0.4 * scale };
+    const P = POSE[name];
+    const top = -(Math.abs(P.hip[1]) * M.L + M.torso + M.neck + M.headR * 2);
+    return { x: x - 0.35 * scale, y: y + top * scale, w: 0.8 * scale, h: -top * scale };
+  }
+
+  // the clothes for what the hero does, where, when (session 4 · track D refines them by era and occasion)
+  function clothesFor(S, pose) {
+    const now = S.now || {};
+    if (pose === 'sleep') return 'pyjamas';
+    if (now.act === 'sport') return 'sport';
+    const season = Cal.season(Cal.at(S.hour).m);
+    const y = Cal.at(S.hour).y;
+    if (now.place === 'out') {
+      if (season === 'winter') return 'coat';
+      if (now.act === 'work' && S.job && S.job.where !== 'remote') return 'shirt';
+      return 'hoodie';
+    }
+    if (S.uni && S.uni.status === 'studying') return 'hoodie';
+    if (y >= 2020 && y <= 2021) return 'sweats';
+    if (now.act === 'work' && S.job) return S.job.where === 'remote' ? 'hoodie' : 'shirt';
+    return 'hoodie';
+  }
+
+  function params(S, pose) {
+    const h = S.hero;
+    const m = S.meters || {};
+    const mood = clamp(((m.mood === undefined ? 60 : m.mood) - 55) / 40, -1, 1);
+    return {
+      pose: pose || 'stand', t: 0, facing: 1,
+      age: Cal.age(h.born, S.hour), heightCm: h.heightCm, weightKg: h.weightKg,
+      look: Object.assign({}, h.look), glasses: !!h.glasses,
+      clothes: clothesFor(S, pose), mood, tired: (m.energy !== undefined && m.energy < 25),
+      seed: Rng.hash(h.name || 'hero') % 97
+    };
+  }
+
+  return { draw, params, bounds, clothesFor, measures, POSES };
+})();
