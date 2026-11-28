@@ -23,10 +23,9 @@
 //   HeroArt.bounds(x, y, scale, p) → { x, y, w, h }   a rough box in px (Scene.pick)
 //   HeroArt.POSES                        the pose names
 //
-// CONTRACT: § 13 says "a pose's feet stand at (x, y)"; for the seated and lying poses (x, y) is the support point
-// named above (a chair's or a bed's spot is where the hero sits or lies, not where the feet end). The extra fields
-// of p (from, blend, colors, seed, shadow, tired, hold) and HeroArt.bounds / clothesFor / measures are additions, and
-// so are the poses write, talk, cook and board (render/vignettes.js, the shared flat's kitchen).
+// For the seated and lying poses (x, y) is the support point named above (a chair's or a bed's spot is where the hero
+// sits or lies, not where the feet end). HeroArt.clothesFor(S, pose) and HeroArt.measures serve the scene and the
+// vignettes; the poses write, talk, cook and board are the places' (render/vignettes.js, the shared flat's kitchen).
 
 const HeroArt = (() => {
   const PI = Math.PI;

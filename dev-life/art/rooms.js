@@ -24,14 +24,12 @@
 //     per metre); light = Palette.at(…) (only its wall tints are used: the light itself is the scene's);
 //     opts = { desk: S.desk.items, seed }
 //
-// CONTRACT: § 13 does not say which way y runs or what a spot's point is: here y runs down and a spot is HeroArt's
-// support point. The layout's id, others, lights, anchors, shared, a spot's facing and draw's `opts` are additions;
-// session 2 adds `windows` (every window; `window` stays the first), `walls` (the partitions, seen cut), a light's
+// Also in a layout: `windows` (every window; `window` is the first), `walls` (the partitions, seen cut), a light's
 // `room`, an others' spot's `room` and `hold`, anchors.door ({ x, front }: where the hero leaves and comes back;
-// front = through the front wall, the one taken away) and anchors.maxPc.user. The shared flat's id is
-// 'shared-flat': data/homes.js does not define it yet (session 4 · track A, spec/life.md › Home: { id:
-// 'shared-flat', name: 'Shared flat with friends', from: '2010', rent: 3800, rooms: ['bed', 'kitchen', 'bed'],
-// space: 'small-desk', dist: 'inner', shared: true, art: 'shared-flat' }).
+// front = through the front wall, the one taken away) and anchors.maxPc.user.
+// CONTRACT: the shared flat's id is 'shared-flat': data/homes.js does not define it yet (session 4 · track A,
+// spec/life.md › Home: { id: 'shared-flat', name: 'Shared flat with friends', from: '2010', rent: 3800, rooms:
+// ['bed', 'kitchen', 'bed'], space: 'small-desk', dist: 'inner', shared: true, art: 'shared-flat' }).
 
 const RoomsArt = (() => {
   const PI = Math.PI;

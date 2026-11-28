@@ -45,8 +45,8 @@ const PauseMenu = {
     this.set('music', on);
     if (typeof AudioEngine.setMusic === 'function') AudioEngine.setMusic(on);
   },
-  // CONTRACT: a difficulty changed in a running life is the sim's (S.difficulty, S.difficultyLog): Game.setDifficulty
-  // is asked of game.js; the next life's is devLife.difficulty
+  // a difficulty changed in a running life is the sim's (S.difficulty, S.difficultyLog), through Game.setDifficulty;
+  // the next life's is devLife.difficulty
   setDifficulty(level) {
     Store.set(KEYS.difficulty, level);
     if (S && typeof Game !== 'undefined' && typeof Game.setDifficulty === 'function') Game.setDifficulty(level);

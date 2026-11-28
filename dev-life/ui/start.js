@@ -13,8 +13,7 @@
 // It never writes S: the life goes to game.js —
 //   Game.newLife(opts)       opts = { name, look, born: { y, m, d }, background, dreams, difficulty } (State.newLife's)
 //   Game.continueLife(state) a saved or imported life, paused on the minute it was saved
-// CONTRACT: Game.continueLife and Game.newLife(opts) are asked of game.js (the integrator); Save.load / Save.import,
-// Gallery.add / Gallery.entry and GalleryUI.open are called only when they exist.
+// CONTRACT: Gallery.add / Gallery.entry and GalleryUI.open (S5·A, S5·C) are called only when they exist.
 
 const StartScreen = {
   view: null,

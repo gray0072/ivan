@@ -19,11 +19,10 @@
 //   Vignettes.has(id) → bool     the place is drawn (not the neutral stand-in)
 //   Vignettes.IDS                the ids of § 13
 //
-// CONTRACT: the return value, Vignettes.has / IDS and the card pictures 'dorm' and 'party' (data/events.js uses
-// them as `art`) are additions to § 13. A place: { w, h (metres; the floor's front edge at y = h), minW (the
-// narrowest width shown, a phone), focus (x kept in the middle), top (the colour above the drawing when a narrow
-// frame shows more height), windows: [{ x, y, w, h }] (the sky drawn there), bg(g, view, R), live(g, view, t),
-// tint(pal) }; session 3 · track D adds its places to PLACES in the same shape.
+// The card pictures 'dorm' and 'party' are cards' `art` (data/events.js). A place: { w, h (metres; the floor's front
+// edge at y = h), minW (the narrowest width shown, a phone), focus (x kept in the middle), top (the colour above the
+// drawing when a narrow frame shows more height), windows: [{ x, y, w, h }] (the sky drawn there), bg(g, view, R),
+// live(g, view, t), tint(pal) }; session 3 · track D adds its places to PLACES in the same shape.
 
 const Vignettes = (() => {
   const PI = Math.PI;

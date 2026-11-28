@@ -9,7 +9,9 @@
 // session 2 · track D (UI kit). Contract: spec/contracts.md › UI.
 //
 //   HUD.init()             builds the HUD into #hud and the tab bar (ui/tabs.js); HUD.update calls it the first time
-//   HUD.update(S)          every frame (game.js): redraws only what changed, at most every HUD_REFRESH_MS
+//   HUD.update(S)          every frame (game.js): redraws only what changed — the clock, the speeds and the "now" line
+//                          every frame (in step with the scene, which is drawn from S.now in the same frame), the
+//                          rest at most every HUD_REFRESH_MS
 //   HUD.show(on)           #hud and #tabbar shown or hidden (the start screen hides them)
 //   HUD.banner(text, params, ms)   a short line at the top (an English key)
 //   HUD.feedText(entry) → HTML     a Life feed line (S.events.feed) in the player's language
@@ -106,9 +108,8 @@ const HUD = {
     if (!s) return;
     if (!this.inited) this.init();
     if (this.el.hidden) this.show(true);
-    const now = performance.now();
-    if (now - this.lastDraw < HUD_REFRESH_MS) return;
-    this.lastDraw = now;
+    // the clock and the "now" line every frame: at ▶▶▶ an hour is one frame, and the scene beside them is drawn from
+    // the same S.now in the same frame — a throttled line would name an activity the scene has already left
     this.set('date', fmtDate(s.hour), () => { this.q('.tbDate').textContent = fmtDate(s.hour); });
     const time = fmtTime(s.hour, s.frac);
     this.set('time', time, () => { this.q('.tbTime').textContent = time; });
@@ -116,6 +117,10 @@ const HUD = {
     this.set('speed', speed, () => this.q('.speeds').querySelectorAll('button').forEach((b) => {
       b.setAttribute('aria-pressed', String(b.dataset.speed !== undefined ? +b.dataset.speed === Game.speed && !Game.skipping : !!Game.skipping));
     }));
+    this.nowLine(s);
+    const now = performance.now();
+    if (now - this.lastDraw < HUD_REFRESH_MS) return;
+    this.lastDraw = now;
     const who = s.hero.name + '|' + State.age() + '|' + this.title(s);
     this.set('who', who, () => {
       this.q('.tbName').textContent = tr('{name}, {age}', { name: s.hero.name, age: State.age() });
@@ -127,7 +132,6 @@ const HUD = {
       this.q('.tbMoney').innerHTML = '<span class="coin">🪙</span> <b>' + fmtMoney(s.money.cash) + '</b> <span class="trend ' + (net >= 0 ? 'up' : 'down') + '">' + (net >= 0 ? '▲' : '▼') + '</span>';
     });
     this.meters(s);
-    this.nowLine(s);
     const feed = s.events.feed;
     const fk = feed.length + '|' + (feed.length ? feed[feed.length - 1].h : 0);
     this.set('feed', fk, () => {

@@ -125,7 +125,8 @@ const Game = {
   setSpeed(i) {
     if (this.skipping) this.stopSkip();
     const n = Math.max(0, Math.min(SPEEDS.length - 1, i | 0));
-    if (n > 0) this.resumeTo = 0;
+    // a speed the player picks while a card is open (⏸ too) wins over the one the card paused (afterSteps)
+    this.resumeTo = 0;
     if (n === this.speed) return;
     if (n === 0 && this.speed > 0) this.lastSpeed = this.speed;
     this.speed = n;

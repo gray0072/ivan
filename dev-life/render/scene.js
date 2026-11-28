@@ -29,14 +29,11 @@
 //                                 covers, so the home is fitted into the rest (defaults below, by the screen's shape)
 //   Scene.debug                   { weather, season } overrides for the tools' screenshots (null = from the state)
 //
-// CONTRACT: Scene.setInsets and Scene.debug are additions to § 13 (the HUD of session 2 · track D should call
-// setInsets with its real sizes); the view also carries hero.spot, hero.hold, pc.model, lights.item, lights.on (one
-// flag per layout light), out, vignette, day, snow and cast (the looks of the recurring cast, for the vignettes).
-// The weather is not in the state: it comes from Rng.stream(Rng.hash('weather', day)) by the season (weatherOf
-// below). When S.now.vignette is null for an 'out' activity, the scene picks the place by the activity
-// (vignetteFor below: a session's classes are the exam room, a student's friends the campus café …) — the sim may
-// set it instead. When S.now is stale (its `until` passed) and sim/routine.js offers Routine.blocks(day), the block
-// of this hour is drawn. The flatmates' days (Max's, the third flatmate's) are cosmetic: no sim behind them.
+// game.js gives Scene.setInsets the HUD's measured sizes (Game.insets). The weather is not in the state: it comes
+// from Rng.stream(Rng.hash('weather', day)) by the season (weatherOf below). What the hero does and where is S.now exactly as the sim set it for the hour on the clock (sim/clock.js ›
+// now: the activity, its detail, the place and an 'out' activity's vignette) — the scene never guesses a place, so
+// it always agrees with the HUD's "now" line; an 'out' activity without a vignette (an old fixture) gets the neutral
+// stand-in. The flatmates' days (Max's, the third flatmate's) are cosmetic: no sim behind them.
 
 const Scene = (() => {
   const PI = Math.PI;
@@ -153,44 +150,10 @@ const Scene = (() => {
   // snow lies on the roofs and the ground most winter days (and every day it snows)
   function snowLying(day, season, weather) { return season === 'winter' && (weather === 'snow' || h01(day, 77) < 0.7); }
 
-  // what the hero does now: S.now, or the routine's block when S.now is stale and the routine offers its blocks
+  // what the hero does now: S.now as the sim set it for this hour (asleep at home when there is none)
   function nowOf(S) {
     const n = S.now;
-    const stale = !n || !n.act || (typeof n.until === 'number' && S.hour >= n.until);
-    if (stale && typeof Routine !== 'undefined' && typeof Routine.blocks === 'function') {
-      try {
-        const day = Cal.dayOfHour(S.hour), hd = Cal.hourOfDay(S.hour) + (S.frac || 0);
-        const bl = Routine.blocks(day) || [];
-        for (const b of bl) {
-          if (hd >= b.from && hd < b.to) {
-            const a = ACT[b.act];
-            return { act: b.act, until: S.hour - Math.floor(hd) + Math.ceil(b.to), place: a ? a.place : 'home', vignette: null, detail: null };
-          }
-        }
-      } catch (e) { /* the sim's routine is not ready: S.now as it is */ }
-    }
     return n && n.act ? n : { act: 'sleep', until: S.hour + 1, place: 'home', vignette: null, detail: null };
-  }
-  // the place of an 'out' activity when the sim did not name one (the CONTRACT note in the header)
-  function vignetteFor(now, S) {
-    if (now.vignette) return now.vignette;
-    const student = !!(S.uni && (S.uni.status === 'studying' || S.uni.status === 'master'));
-    const d = String(now.detail || '');
-    if (d === 'it-club' || d === 'lecture' || d === 'exam' || d === 'campus-cafe') return d;
-    switch (now.act) {
-      case 'classes': return S.uni && S.uni.phase === 'session' ? 'exam' : 'lecture';
-      case 'work': {
-        const j = S.uni && S.uni.job && String(S.uni.job.id || '');
-        if (!S.job && j && /cafe|waiter|barista/.test(j)) return 'campus-cafe';
-        if (!S.job && j && /help|desk/.test(j)) return 'it-club';
-        return 'office';
-      }
-      case 'sport': return /gym|yoga|swim/.test(d || (S.routine && S.routine.choices && S.routine.choices.sport) || '') ? 'gym' : 'park';
-      case 'friends': return student ? 'campus-cafe' : 'cafe';
-      case 'commute': return 'train';
-      case 'study': return student ? 'lecture' : 'cafe';
-      default: return student ? 'campus-cafe' : 'park';
-    }
   }
 
   // Max's day (cosmetic, by the hour and the weekday, a little different every day): a key of the layout's
@@ -307,7 +270,7 @@ const Scene = (() => {
     const v = {
       hourF, date: { y: at.y, m: at.m, d: at.d, dow: at.dow }, day: at.day, season, weather, year: at.y,
       snow: snowLying(at.day, season, weather),
-      homeId, now, out, vignette: out ? vignetteFor(now, S) : null, hero, others, cast: CAST,
+      homeId, now, out, vignette: out ? now.vignette || null : null, hero, others, cast: CAST,
       desk: (S.desk && S.desk.items) || {},
       pc: { kind: (mach && mach.kind) || 'laptop', glow: atPc ? 1 : 0, model: mach && mach.model },
       lights: { lamp: 0, monitor: atPc ? 1 : 0, item: lampItem, on: [] },

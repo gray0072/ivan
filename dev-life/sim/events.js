@@ -26,7 +26,7 @@
 // answers a card that is not pause: 'always'. A card that does not pause waits in S.events.queue; after its `wait` days
 // the autopilot answers it, else its `ignore` choice (or its last one).
 //
-// CONTRACT: S.events.later entries carry `from` ('roll' | 'script' | 'fx') so the instance keeps where it came from;
+// S.events.later entries carry `from` ('roll' | 'script' | 'fx') so the instance keeps where it came from;
 // fx `codex` / `term` / `achieve` emit `unlock` { kind, id } (a new Bus event: the UI keeps the collections across
 // lives); fx `subject` calls University.addProgress(subjectId, points) and fx `illness` Body.illness(id) when they
 // exist (S2·A, S4·A); S.log.cards gets 'cardId:choiceId' strings.
@@ -371,7 +371,11 @@ const Events = (() => {
     E.seen[inst.id] = (E.seen[inst.id] || 0) + 1;
     S.log.cards.push(inst.id + ':' + choiceId);
     const p = Object.assign({}, inst.params, { card: inst.id, choice: choiceId });
-    feed(auto ? 'auto' : 'card', c.title, p, auto ? { card: inst.id, choice: choiceId } : null);
+    const undo = auto ? { card: inst.id, choice: choiceId } : null;
+    // a card that does not pause got its line when it came (offer): that line takes the answer, no second one
+    const arrived = pauseOf(c) === 'never' ? arrivalLine(inst) : null;
+    if (arrived) Object.assign(arrived, { k: auto ? 'auto' : 'card', p, undo });
+    else feed(auto ? 'auto' : 'card', c.title, p, undo);
     Bus.emit('cardDone', { iid: inst.iid, id: inst.id, choice: choiceId, auto: !!auto });
   }
 
@@ -420,6 +424,15 @@ const Events = (() => {
     while (f.length > FEED_MAX) f.shift();
     Bus.emit('feed', { entry });
     return entry;
+  }
+  // the line a waiting card got when it came: the 'card' line of its id and hour, not answered yet
+  function arrivalLine(inst) {
+    const f = S.events.feed;
+    for (let i = f.length - 1; i >= 0 && f[i].h >= inst.at; i--) {
+      const e = f[i];
+      if (e.h === inst.at && e.k === 'card' && e.p && e.p.card === inst.id && e.p.choice === undefined) return e;
+    }
+    return null;
   }
 
   return { ensure, test, apply, hook, offer, choose, hour, feed, card, pending, resolve };

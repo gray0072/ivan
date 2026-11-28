@@ -43,7 +43,7 @@ const UniTab = {
         '<div class="subjSub">' + trh('Ready: {p} %', { p: Math.round(s.progress) }) + ' · ' + trh('Attendance: {a} %', { a: Math.round(s.attendance) }) +
         (s.tries > 0 && s.grade === null ? ' · ' + trh('[[retake|retake]] {n}', { n: s.tries }) : '') + '</div></div>';
     }).join('');
-    // CONTRACT: University.stipendNext() → a stipend level (what the session would give at this pace) is asked of S2·A
+    // University.stipendNext() → the stipend level the session would give at this pace
     const next = typeof University.stipendNext === 'function' ? University.stipendNext() : null;
     const job = u.job && UNI.jobs.find((j) => j.id === u.job.id);
     const clubs = (u.clubs || []).map((id) => UNI.clubs.find((c) => c.id === id)).filter(Boolean);

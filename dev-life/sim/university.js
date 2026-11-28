@@ -30,12 +30,14 @@
 //   University.clubs() → [{ id, ok, joined }] · University.electives() → { open, need, picked, list }
 //   University.internship() → { offers: [{ id, company, pay }], taken, perf, result, partTime } | null · University.average()
 //   → avg | null · University.phaseAt(hour) → the calendar's phase · University.ensure() (the module's fields)
+//   University.nowAt(hour) → { act: 'classes', vignette: 'exam', detail: subject | null } | null   an exam or the
+//                                  thesis' defence in that hour (sim/clock.js puts it into S.now: the exam room)
 // The actions (each returns true when done, false when not allowed now):
 //   sit(id) · postpone(id) · takeJob(id, mode: 'term' | 'summer') · quitJob() · joinClub(id) · leaveClub(id) ·
 //   chooseElectives([ids]) · chooseThesis(topic, supervisor) · joinContest() · goExchange() · takeInternship(id) ·
 //   takePartTime() · leave() (academic leave) · dropOut() · comeBack('full' | 'evening') · startMaster('full' | 'part')
 //
-// CONTRACT: new fields under S.uni, added by ensure(): exams [{ subject, at, try, kind: 'exam' | 'retake' | 'debt',
+// New fields under S.uni, added by ensure() (spec/contracts.md › The state): exams [{ subject, at, try, kind: 'exam' | 'retake' | 'debt',
 // eve }], session (the running session: { id, exams, failed, postponed, restMin, lost }), sessions (past ones, ≤
 // UNI_SESSIONS_KEPT), today (the day's accumulators { classes, study, work }), master ({ mode, pending, from }), leave
 // ({ until }), paper (the hour of a published student paper), eve ({ subject, hour }), repeat ({ year, until }),
@@ -146,7 +148,7 @@ const University = (() => {
     const U = S.uni;
     let s = find(id);
     if (!s && typeof id === 'string' && id.charAt(0) === '{') {
-      // CONTRACT: Events.resolve does not resolve fx.subject's keys ('{subject}'): the eve's subject, else the weakest
+      // a '{subject}' left unresolved (a card offered without the param): the eve's subject, else the weakest
       if (U.eve && S.hour - U.eve.hour <= 24) s = find(U.eve.subject);
       if (!s) for (const x of U.subjects) if (x.grade === null && (!s || x.progress < s.progress)) s = x;
     }
@@ -780,6 +782,16 @@ const University = (() => {
     if (U.thesis && U.thesis.at && U.thesis.at <= S.hour && !U.thesis.grade) defend();
   }
 
+  // the hero sits an exam (or defends the thesis) in this hour: what S.now shows (sim/clock.js)
+  function nowAt(hour) {
+    const U = S.uni;
+    if (!U || !enrolled() || !Array.isArray(U.exams)) return null;
+    const e = U.exams.find((x) => x.at === hour);
+    if (e && find(e.subject) && find(e.subject).grade === null) return { act: 'classes', vignette: 'exam', detail: e.subject };
+    if (U.thesis && U.thesis.at === hour && !U.thesis.grade) return { act: 'classes', vignette: 'exam', detail: null };
+    return null;
+  }
+
   function examEve(e) {
     Bus.emit('examNext', { subject: e.subject, at: e.at, try: e.try });
     const s = find(e.subject);
@@ -1072,5 +1084,5 @@ const University = (() => {
 
   return { ensure, hour, day, month, classesH, addProgress, subjects, exams, examChance, stipendNext, jobs, clubs, electives,
     internship, average, sit, postpone, takeJob, quitJob, joinClub, leaveClub, chooseElectives, chooseThesis, joinContest,
-    goExchange, takeInternship, takePartTime, leave, dropOut, comeBack, startMaster, phaseAt };
+    goExchange, takeInternship, takePartTime, leave, dropOut, comeBack, startMaster, phaseAt, nowAt };
 })();

@@ -12,6 +12,9 @@
 //   Clock.nextEvent(maxHours)     ⏭: steps until a card opens or maxHours pass; returns the hours done
 //   Clock.ensure()                the modules' own fields and the first month of a new life (run by step; call it
 //                                 after S = … to read derived values before the first step)
+//   Clock.now()                   S.now for the hour the clock is in (S.hour, the one the screen's time shows — the
+//                                 next to be stepped): run after every step, by ensure, and by the routine when a plan
+//                                 or a choice changes; an exam or a defence that hour (University.nowAt) comes first
 //
 // Other modules join the step by having the function (a stub `{}` is skipped): each hour, once per activity in the
 // hour, `X.hour(act, frac)` (frac = the share of the hour, 0.25..1) for University and Career; at midnight after the
@@ -33,6 +36,7 @@ const Clock = (() => {
     Money.ensure();
     Events.ensure();
     Routine.fix();
+    now();
     // the weekly arrows are refreshed at midnight; here only filled when missing (so a reload changes nothing)
     if (!S.calc.weekly || !Object.keys(S.calc.weekly).length) Meters.refreshWeekly();
   }
@@ -87,16 +91,20 @@ const Clock = (() => {
     if (n !== S.chapter) { S.chapter = n; Bus.emit('chapter', { n }); }
   }
 
-  // S.now from the hour's activities: the one that fills most of the hour (the first on a tie)
-  function setNow(comp) {
+  // S.now for the hour the clock is in: the activity that fills most of it (the first on a tie), its place, the
+  // vignette of an 'out' one and the detail — or the exam the hero sits that hour
+  function now() {
+    if (!S || !S.now) return;
+    const comp = Routine.hourComp(S.hour);
     let best = comp[0];
     for (const c of comp) if (c[1] > best[1]) best = c;
-    const act = best[0];
+    const sit = has(University, 'nowAt') ? University.nowAt(S.hour) : null;
+    const act = sit ? sit.act : best[0];
     const prev = S.now.act;
-    const place = Routine.place(act);
-    const vignette = place === 'out' ? Routine.vignette(act) : null;
-    const until = best[3];
-    const detail = Routine.detail(act);
+    const place = sit ? 'out' : Routine.place(act);
+    const vignette = sit ? sit.vignette : place === 'out' ? Routine.vignette(act) : null;
+    const until = sit ? S.hour + 1 : best[3];
+    const detail = sit ? sit.detail : Routine.detail(act);
     if (act === prev && S.now.until === until && S.now.vignette === vignette && S.now.place === place && S.now.detail === detail) return;
     S.now = { act, until, place, vignette, detail };
     if (act !== prev) Bus.emit('activity', { act, prev, until, place, vignette });
@@ -107,7 +115,6 @@ const Clock = (() => {
     const h = S.hour;
     if (h % 24 === 0) dayStart(h);
     const comp = Routine.hourComp(h);
-    setNow(comp);
     Meters.hourStart();
     Money.hourStart();
     Skills.hourStart();
@@ -127,6 +134,7 @@ const Clock = (() => {
     if (has(Goals, 'hour')) Goals.hour();
     for (const c of comp) YearLog.hour(c[0], c[1]);
     S.hour = h + 1;
+    now();
     pops();
     Bus.emit('hour', { hour: h });
   }
@@ -149,5 +157,5 @@ const Clock = (() => {
 
   function nextEvent(maxHours) { return advance(maxHours === undefined ? 24 * 366 : maxHours); }
 
-  return { step, advance, nextEvent, ensure };
+  return { step, advance, nextEvent, ensure, now };
 })();

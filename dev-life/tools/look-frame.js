@@ -33,11 +33,10 @@ const MOMENTS = {
   '3-night': { date: [2010, 10, 13, 21, 30], now: HOME('study', 'prog-basics'), weather: null },
   '4-late': { date: [2010, 10, 14, 0, 40], now: HOME('study', 'prog-basics'), weather: 'clear' },
   '5-asleep': { date: [2010, 10, 14, 3, 0], now: HOME('sleep'), weather: 'rain' },
-  // out of home: the scene picks the place when the sim leaves S.now.vignette null (classes → lecture or exam, a
-  // student's friends → the campus café)
-  'lecture': { date: [2010, 10, 13, 10, 15], now: OUT('classes'), weather: 'cloudy' },
-  'exam': { date: [2011, 1, 18, 10, 40], now: OUT('classes'), weather: 'snow', more: "S.uni.phase = 'session'" },
-  'cafe': { date: [2010, 10, 15, 16, 30], now: OUT('friends'), weather: 'clear' },
+  // out of home: the place is S.now.vignette, as the sim sets it (sim/routine.js › vignette, University.nowAt)
+  'lecture': { date: [2010, 10, 13, 10, 15], now: OUT('classes', 'lecture'), weather: 'cloudy' },
+  'exam': { date: [2011, 1, 18, 10, 40], now: OUT('classes', 'exam', 'calculus'), weather: 'snow', more: "S.uni.phase = 'session'" },
+  'cafe': { date: [2010, 10, 15, 16, 30], now: OUT('friends', 'campus-cafe'), weather: 'clear' },
   'club': { date: [2010, 10, 14, 19, 10], now: OUT('hobby', 'it-club', 'it-club'), weather: 'rain' },
   'winter': { date: [2011, 1, 22, 11, 0], now: HOME('hobby', 'reading'), weather: 'snow' },
   'spring': { date: [2011, 4, 27, 17, 40], now: HOME('study', 'web'), weather: 'clear' },

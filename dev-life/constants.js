@@ -105,7 +105,10 @@ const ROUTINE_SPECIAL = {
   newborn:  { preset: null,       off: [] }  // the plan stays; Rest's need is met at NEWBORN_REST_X (sim/meters.js)
 };
 // where an 'out' activity is drawn (S.now.vignette, render/vignettes.js ids); sport by its kind
-const ACT_VIGNETTE = { classes: 'lecture', work: 'office', commute: 'train', friends: 'cafe', friendsStudent: 'campus-cafe' };
+// (classesSession: classes during an exam session; other: any other 'out' activity)
+const ACT_VIGNETTE = { classes: 'lecture', classesSession: 'exam', work: 'office', commute: 'train', friends: 'cafe', friendsStudent: 'campus-cafe', other: 'park' };
+// a student job's place (data/university.js › jobs ids); a job not listed is drawn in the office
+const UNI_JOB_VIGNETTE = { cafe: 'campus-cafe', helpdesk: 'it-club', lab: 'it-club', courier: 'park' };
 const SPORT_VIGNETTE = { running: 'park', cycling: 'park', football: 'park', gym: 'gym', swimming: 'gym', yoga: 'gym' };
 
 
@@ -391,6 +394,8 @@ const BUBBLE_HOVER_MS = 400;               // a mouse resting on a term this lon
 const AUTO_BUBBLE_DELAY_MS = 350;          // a new word's bubble opens by itself this long after its card or tab
 const HUD_REFRESH_MS = 120;                // the HUD's numbers are rebuilt at most this often (real ms)
 const TAB_REFRESH_MS = 250;                // an open tab's refresh() runs this often
+const CARD_ARM_MS = 350;                   // a card that just came ignores taps this long: a tap meant for what was
+                                           // under the finger (the tab bar on a phone) never answers it unseen
 const ROUTINE_MAX_H = 16;                  // the most hours one activity can take in a day (the slider's step and the
                                            // order hours are taken in are the sim's ROUTINE_STEP_H, ROUTINE_TAKE_ORDER)
 const MOVE_MONEY_STEP = 1000;              // 💰 Move money: one tap moves this much

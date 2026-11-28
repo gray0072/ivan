@@ -19,8 +19,11 @@
 //   Routine.hourComp(hour) → [[act, frac, hoursBefore, until]]   the activities of one hour (the clock's step)
 //   Routine.preview(plans) → { meters: { id: per week }, money: per month, xp: { skill: per week } }  pure, no S.rng
 //   Routine.timetable() · Routine.fixedFor(kind) · Routine.freeHours(kind)
+//   Routine.place(act) · Routine.vignette(act) · Routine.detail(act)   S.now's fields (sim/clock.js › now): 'home' |
+//                                 'out', the place of an 'out' activity (never null), the subject / skill / kind
+// A change of a plan or a choice (set, preset, choose, special) puts S.now right at once (Clock.now).
 //
-// CONTRACT: S.routine.choices gets `skip` (hours of classes skipped a weekday) and `overtime` ({ weekday, weekend }:
+// S.routine.choices has `skip` (hours of classes skipped a weekday) and `overtime` ({ weekday, weekend }:
 // hours of work above the core) — the plan's classes / work are derived from them, so the timetable and the job can
 // change without losing the player's choice (added by Routine.ensure()).
 
@@ -37,8 +40,8 @@ const Routine = (() => {
 
   function ensure() {
     const c = S.routine.choices;
-    if (typeof c.skip !== 'number') c.skip = 0;                            // CONTRACT: new field
-    if (!c.overtime || typeof c.overtime !== 'object') c.overtime = { weekday: 0, weekend: 0 };   // CONTRACT: new field
+    if (typeof c.skip !== 'number') c.skip = 0;                            // session 2 (spec/contracts.md › The state)
+    if (!c.overtime || typeof c.overtime !== 'object') c.overtime = { weekday: 0, weekend: 0 };   // session 2
   }
 
   const studying = () => S.uni.status === 'studying';
@@ -126,6 +129,11 @@ const Routine = (() => {
   }
 
   function set(kind, act, hours) {
+    const ok = setPlan(kind, act, hours);
+    if (ok) nowChanged();
+    return ok;
+  }
+  function setPlan(kind, act, hours) {
     ensure();
     const plan = S.routine.plans[kind];
     if (!plan || typeof hours !== 'number' || !isFinite(hours)) return false;
@@ -210,10 +218,11 @@ const Routine = (() => {
       Object.assign(plan, distribute(q, freeHours(kind)));
     }
     S.routine.preset = id;
+    nowChanged();
     return true;
   }
 
-  // CONTRACT: the setter of S.routine.choices asked by ui/routine.js (added by the integrator, session 2)
+  // the setter of S.routine.choices (ui/routine.js)
   const CHOICE_KEYS = ['learn', 'method', 'uniShare', 'sport', 'hobby', 'side'];
   function choose(key, value) {
     if (CHOICE_KEYS.indexOf(key) < 0) return false;
@@ -228,14 +237,18 @@ const Routine = (() => {
       if (key === 'learn' && SKILL_IDS.indexOf(v) < 0) return false;
     }
     S.routine.choices[key] = v;
+    nowChanged();
     return true;
   }
 
   function special(kind, days) {
     if (!ROUTINE_SPECIAL[kind]) return false;
     S.routine.special = { kind, from: S.hour, until: S.hour + Math.max(1, Math.round((days || 1) * 24)) };
+    nowChanged();
     return true;
   }
+  // S.now follows a plan or a choice changed between two steps at once (the scene, the "now" line)
+  function nowChanged() { if (has(Clock, 'now')) Clock.now(); }
 
   // the end of a special day; the fixed hours for the new day (sim/clock.js at midnight)
   function day() {
@@ -334,10 +347,14 @@ const Routine = (() => {
     return a ? a.place : 'home';
   }
 
+  // the place of an 'out' activity (S.now.vignette, a render/vignettes.js id): the sport by its kind, a student's
+  // friends at the campus café, classes in the exam room during a session, a student job at its own place
   function vignette(act) {
     if (act === 'sport') return SPORT_VIGNETTE[S.routine.choices.sport] || 'park';
     if (act === 'friends') return studying() ? ACT_VIGNETTE.friendsStudent : ACT_VIGNETTE.friends;
-    return ACT_VIGNETTE[act] || null;
+    if (act === 'classes' && S.uni.phase === 'session') return ACT_VIGNETTE.classesSession;
+    if (act === 'work' && !S.job && S.uni.job) return UNI_JOB_VIGNETTE[S.uni.job.id] || ACT_VIGNETTE.work;
+    return ACT_VIGNETTE[act] || ACT_VIGNETTE.other;
   }
 
   // what exactly the hero does: the subject or the skill being learnt, the sport, the hobby, the side project

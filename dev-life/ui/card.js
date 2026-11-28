@@ -13,7 +13,8 @@
 //   Cards.fxHtml(fx, odds, params)  the effects line, the same everywhere
 //   Cards.close() (the top card) · Cards.isOpen() · Cards.clickPrimary() · Cards.escape() (the keys, ui/hud.js)
 //   Cards.arrow(d) / Cards.weekArrow(perWeek) → '▲▲' | '▲' | '–' | '▼' | '▼▼'
-// Space / Enter press only a harmless choice marked primary (OK, Later); real choices need a click or a tap.
+// Space / Enter press only a harmless choice marked primary (OK, Later); real choices need a click or a tap. A card
+// takes no tap for CARD_ARM_MS after it shows (a card can come at ▶▶▶ under a finger already on its way).
 
 const Cards = {
   stack: [],          // [{ el, spec, instance }] the top is last
@@ -91,22 +92,27 @@ const Cards = {
       (spec.text ? '<div class="cardText">' + trh(spec.text, spec.params).split('\n').map((l) => '<p>' + l + '</p>').join('') + '</div>' : '') +
       (spec.html || '') + '</div>' +
       '<div class="choices">' + choices + '</div></div>';
-    const entry = { el: wrap, spec, instance };
+    const entry = { el: wrap, spec, instance, armAt: 0 };
     wrap.querySelector('.choices').addEventListener('click', (e) => {
       const b = e.target.closest('button.choice');
-      if (!b || b.disabled) return;
+      if (!b || b.disabled || !this.armed(entry)) return;
       const c = spec.choices[+b.dataset.i];
       this.remove(entry);
       if (c && c.onPick) c.onPick();
     });
-    wrap.querySelector('.cardShade').addEventListener('click', () => { if (spec.dismiss) this.remove(entry); });
+    wrap.querySelector('.cardShade').addEventListener('click', () => { if (spec.dismiss && this.armed(entry)) this.remove(entry); });
     for (const c of this.stack) c.el.classList.add('under');
     root.appendChild(wrap);
     root.hidden = false;
     this.stack.push(entry);
+    this.arm(entry);
     this.drawArt(wrap.querySelector('.cardArt'), spec.art);
     return entry;
   },
+  // a card that just came (or came back on top) takes no tap for CARD_ARM_MS: a tap already on its way to what was
+  // under the finger — the tab bar under a phone's bottom sheet, the next card's place — never answers it unseen
+  arm(entry) { entry.armAt = (typeof performance !== 'undefined' ? performance.now() : Date.now()) + CARD_ARM_MS; },
+  armed(entry) { return (typeof performance !== 'undefined' ? performance.now() : Date.now()) >= entry.armAt; },
   // the card's drawing: the scene's vignette of the place when render/vignettes.js has it, else the kind's icon
   drawArt(box, art) {
     const cv = box.querySelector('canvas');
@@ -128,7 +134,7 @@ const Cards = {
     this.stack.splice(i, 1);
     entry.el.remove();
     const top = this.top();
-    if (top) top.el.classList.remove('under');
+    if (top) { top.el.classList.remove('under'); this.arm(top); }
     else this.root().hidden = true;
     if (typeof Glossary !== 'undefined') Glossary.closeBubble();
   },

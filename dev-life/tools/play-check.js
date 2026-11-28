@@ -5,7 +5,8 @@
 // weeks, every card that comes answered by a click (one is offered if none came) → the 🗓️ Day tab, a slider moved
 // (the + step and a dragged range, a choice) → ⏭ to the next card → the page hidden (the game pauses itself) → a card
 // left open, the page reloaded → Welcome back → Continue (Enter) lands on the same minute, the same card and tab,
-// paused → the same on a phone held upright (390×844) → the cheat keys Shift+M and Shift+Y with their banners → the
+// paused → the same on a phone held upright (390×844), its Day tab opened while the time runs and its "now" line, scene
+// and clock agreeing → the cheat keys Shift+M and Shift+Y with their banners → the
 // language switched with a card open (the card drawn again). Screenshots at 1440×900 (desk-*) and 390×844
 // (phone-*) into the out-dir. It fails (exit 1) on any page exception or console error, and on a broken promise.
 //
@@ -52,6 +53,21 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep
     await sleep(250);
     return true;
   };
+  // the top card's first choice, once the card takes taps (ui/card.js: none in its first CARD_ARM_MS)
+  const CHOICE = '#cards .cardWrap:last-child button.choice:not([disabled])';
+  const answer = async () => { await sleep((await ev('CARD_ARM_MS')) + 50); return press(CHOICE); };
+  // a tab tapped in the bar while the time runs: a card that comes at that moment covers the bar (a phone's bottom
+  // sheet) and takes no tap yet, so the tap is lost — the card is answered and the tab tapped again
+  const openTab = async (id, what) => {
+    const open = `Tabs.current === '${id}' && !document.getElementById('sheet').hidden`;
+    for (let i = 0; i < 4 && !(await ev(open)); i++) {
+      while (await ev('Cards.isOpen()')) { log('  a card came: ' + await ev('S.events.open && S.events.open.id')); await answer(); }
+      await press('#tabbar [data-tab="' + id + '"]');
+      if (!(await ev('Cards.isOpen()'))) break;
+    }
+    check(await ev(open), what);
+  };
+  const S_OUT = ['classes', 'work', 'commute', 'sport', 'friends'];   // the 'out' activities (data/meters.js): a vignette each
   const minute = () => ev('JSON.stringify({ hour: S.hour, frac: Math.round(S.frac * 1000), card: S.events.open && S.events.open.iid, tab: S.ui.tab })');
 
   // ---------- a clean start, on a desktop ----------
@@ -85,7 +101,7 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep
       await sleep(400);
       if (!shotCard) { await shot('desk-3-card'); shotCard = true; }
       check(st.sp === 0, 'the card ' + st.card + ' paused the time');
-      await press('#cards .cardWrap:last-child button.choice:not([disabled])');
+      await press(CHOICE);
       answered++;
       await sleep(300);
       continue;
@@ -103,8 +119,7 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep
   await errors('after the weeks');
 
   // ---------- the Day tab: a slider ----------
-  await press('#tabbar [data-tab="day"]');
-  check(await ev(`Tabs.current === 'day' && !document.getElementById('sheet').hidden`), 'the 🗓️ Day tab opens');
+  await openTab('day', 'the 🗓️ Day tab opens');
   await press('#hud [data-speed="0"]');
   const kind = await ev('RoutineUI.kind');
   const before = await ev(`S.routine.plans[RoutineUI.kind].sport`);
@@ -125,7 +140,7 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep
   const skipped = await waitFor('!Game.skipping', 20000);
   const skipTo = await ev('JSON.stringify({ days: Math.round((S.hour - ' + skipFrom + ') / 24), card: S.events.open && S.events.open.id, shown: Cards.isOpen() })');
   check(skipped && JSON.parse(skipTo).shown, '⏭ stops on a card, shown: ' + skipTo);
-  if (await ev('Cards.isOpen()')) await press('#cards .cardWrap:last-child button.choice:not([disabled])');
+  if (await ev('Cards.isOpen()')) await answer();
 
   // ---------- hidden: paused and saved ----------
   await press('#hud [data-speed="2"]');
@@ -150,7 +165,7 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep
   check(back === saved, 'Continue lands on the same minute, card and tab: ' + back + (back === saved ? '' : ' (saved ' + saved + ')'));
   check(await ev(`Game.speed === 0 && Cards.isOpen() && Tabs.current === S.ui.tab`), 'paused, the card on screen, the tab open');
   await shot('desk-7-continued');
-  await press('#cards .cardWrap:last-child button.choice:not([disabled])');
+  await answer();
   check(await ev('!S.events.open && !Cards.isOpen()'), 'the card answered after Continue');
   await errors('after the reload');
 
@@ -167,13 +182,24 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep
   if (await ev('Tabs.current')) { await press('#sheet [data-close]'); }
   await press('#hud [data-speed="3"]');
   await sleep(4000);
-  if (await ev('Cards.isOpen()')) { await shot('phone-2-card'); await press('#cards .cardWrap:last-child button.choice:not([disabled])'); }
+  if (await ev('Cards.isOpen()')) { await shot('phone-2-card'); await answer(); }
   log('  insets ' + await ev('JSON.stringify(Game.insets)'));
   await shot('phone-3-play');
-  await press('#tabbar [data-tab="day"]');
+  await openTab('day', 'the phone: the 🗓️ Day tab opens while the time runs');
   await shot('phone-4-day');
   await press('#sheet [data-close]');
   await press('#hud [data-speed="0"]');
+  // the HUD's "now" line, the scene and the clock agree: S.now is the hour on the clock (sim/clock.js › now), the
+  // scene draws exactly S.now with the sim's vignette, the line names its activity
+  await sleep(300);
+  const agree = JSON.parse(await ev(`(() => { const c = Routine.hourComp(S.hour).reduce((a, b) => (b[1] > a[1] ? b : a));
+    const x = University.nowAt(S.hour), v = Scene.view(S), a = ACTIVITIES.find((y) => y.id === S.now.act);
+    const line = document.querySelector('#hud .nowLine b');
+    return JSON.stringify({ act: S.now.act, hour: x ? x.act : c[0], vignette: S.now.vignette, sceneAct: v.now.act, sceneVig: v.vignette,
+      line: line && line.textContent, name: a && tr(a.name), time: fmtTime(S.hour, S.frac) }); })()`));
+  check(agree.act === agree.hour && agree.sceneAct === agree.act && agree.sceneVig === agree.vignette && agree.line === agree.name &&
+    (S_OUT.indexOf(agree.act) < 0 || !!agree.vignette), 'the phone: the "now" line, the scene and the clock agree: ' + JSON.stringify(agree));
+  await shot('phone-4b-paused');
 
   // ---------- a cheat: Shift+M ----------
   const cash = await ev('S.money.cash');

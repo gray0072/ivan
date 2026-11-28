@@ -82,11 +82,13 @@ Every stub already holds its header (what it does, its owner, its contract part)
 Implemented in `core/calendar.js` (`Cal`), `sim/state.js`, `game.js`.
 
 - **`S.hour`** — whole game hours since **2010-01-01 00:00** (an integer; 1 Sep 2010 08:00 = 5840). No time zones, no daylight saving, no JS `Date`. **`S.frac`** 0..1 is the screen's minute inside the hour (written by game.js, saved, never read by the sim).
-- **The step is one hour.** `Clock.step()` runs the hour `[S.hour, S.hour + 1)` and then increments `S.hour`. The order inside a step is fixed: routine (the activity of this hour → `S.now`) → meters → body → money → skills → university / career → people → events → goals → year log. At `S.hour % 24 === 0` the day's work runs before the hour (daily effects, then `day`); on Monday 00:00 the week's; on the 1st 00:00 the month's (the old month closes first); on the hero's birthday 00:00 the birthday's.
+- **The step is one hour.** `Clock.step()` runs the hour `[S.hour, S.hour + 1)` and then increments `S.hour`. The order inside a step is fixed: routine (the hour's activities, `Routine.hourComp(hour)` → `[[act, frac, hoursBefore, until]]`) → meters → body → money → skills → university / career → people → events → goals → year log. At `S.hour % 24 === 0` the day's work runs before the hour (daily effects, then `day`); on Monday 00:00 the week's; on the 1st 00:00 the month's (the old month closes first); on the hero's birthday 00:00 the birthday's.
+- **The modules' hooks:** each hour, once per activity of the hour, `X.hour(act, frac)` (frac = the activity's share of the hour, 0.25..1) of University and Career; at midnight after the core's daily effects `X.day()` of University, Career, People, Home, Computer, Market; on Monday `X.week()` of People and Career; on the 1st after the core's month `X.month()` of Market, University, Career, People, Home, Computer, Goals; on the birthday `Goals.birthday()`; each hour after the activities `People.hour()`, then the cards, then `Goals.hour()`. A module joins by having the function (a stub `{}` is skipped) — sim/clock.js's header.
+- **`S.now` is the hour on the clock.** After the step `S.hour` moves on and `Clock.now()` sets `S.now` for **the hour the clock is in** (`S.hour`: the hour the screen's time shows, the next to be stepped) — the activity that fills most of it, `Routine.place(act)`, `Routine.vignette(act)` for an `'out'` one (never null), `Routine.detail(act)` and `until` (the hour its block ends). An exam or the thesis' defence that hour comes first (`University.nowAt(hour)` → `{ act: 'classes', vignette: 'exam', detail: subject | null }`). `Clock.ensure()` (a new or loaded life) and the routine's setters (`set`, `preset`, `choose`, `special`) run `Clock.now()` too, so the HUD's *now* line and the scene always show what the clock shows; `activity` is emitted when `S.now.act` changes.
 - **Days:** `Cal.dayOfHour(h)`, `Cal.date(day)` → `{ y, m, d, dow, doy }`, weeks start on **Monday (dow 0)**, `Cal.isWeekend(day)` (dow 5, 6). `Cal.at(hour)` adds `h` and `day`. `Cal.hourOf(y, m, d, h)`, `Cal.parse('2014-06' | '2022-11-30')`, `Cal.ym(hour)` → `'2016-03'`, `Cal.monthIndex(hour)` (0 = Jan 2010), `Cal.yearF(hour)` (2016.2, for curves), `Cal.season(m)`, `Cal.age(born, hour)`, `Cal.birthday(born, n)`.
 - **Dates in data/** are strings: `'YYYY'`, `'YYYY-MM'`, `'YYYY-MM-DD'`; `from` is inclusive from its first day, `to` inclusive to its last day.
 - **The start:** `START_DATE` = 1 Sep 2010 08:00, the hero 18 (`DEFAULT_BIRTH` **30 August 1992**: 18 two days before the first day; the start screen accepts any birth date 1991-09-02 … 1992-09-01, which keeps 18 on the first day). The story ends on the **50th birthday** (`STORY_END_AGE`): 30 August 2042 by default, from September 2041 to 1 September 2042 for another birth date.
-- **Speeds** (`constants.js › time`): `DAY_SECONDS = [0, 2, 1, 0.4]` real seconds per game day for ⏸ ▶ ▶▶ ▶▶▶. game.js turns real seconds into `S.frac` and calls `Clock.advance(whole hours)`; `Clock.advance` stops early when a card that pauses opens and returns the hours done. ⏭ calls `Clock.nextEvent(maxHours)`.
+- **Speeds** (`constants.js › time`): `DAY_SECONDS = [0, 2, 1, 0.4]` real seconds per game day for ⏸ ▶ ▶▶ ▶▶▶. game.js turns real seconds into `S.frac` and calls `Clock.advance(whole hours)`; `Clock.advance` stops early when a card that pauses opens and returns the hours done. ⏭ (`Game.skip()`) steps whole days a frame (`SKIP_HOURS_PER_FRAME`, at most `SKIP_FRAME_MS` of real time) until a card opens or `SKIP_MAX_HOURS` pass. **A card pauses the time and, once answered, the time runs on at the speed it had** (SPEC.md › Time and length); a speed the player picks while the card is open (⏸ too) wins.
 - **Chapters:** `S.chapter` 1..7 by `CHAPTERS[n].from/to` (data/eras.js); the clock emits `chapter` when it changes.
 
 ## 4. The state `S`
@@ -102,8 +104,8 @@ The one source: `sim/state.js` → `State.newLife(opts)`; read it — the commen
   meters:  { energy, rest, fitness, health, back, mood, calm, spark, friends, love },   // 0..100; love null without a partner
   body:    { sleepDebt, burnout, lessonUntil, illness: null | { id, from, until, treated }, sickDaysYear, sports: { kind: { since, hoursYear } }, checkup },
   calc:    { focus, weightBand, burnoutHot, weekly: { meterId: per week } },   // derived each hour, for the screens
-  now:     { act, until: hour, place: 'home' | 'out', vignette: id | null, detail: subject / skill / sport kind | null },
-  routine: { plans: { weekday: { activityId: hours }, weekend: {…} }, choices: { learn, method, uniShare, sport, hobby, side },
+  now:     { act, until: hour, place: 'home' | 'out', vignette: id | null, detail: subject / skill / sport kind | null },   // the hour on the clock (§ 3)
+  routine: { plans: { weekday: { activityId: hours }, weekend: {…} }, choices: { learn, method, uniShare, sport, hobby, side, skip, overtime: { weekday, weekend } },
              preset, own: [null, null], special: null | { kind, from, until } },
   money:   { cash, savings, fund, priceIndex, fixed: [{ id, kind, amount, ref }], month: { ym, in: { line: kr }, out: {…} },
              history: [{ ym, in, out, cash, worth }] (≤ 24), installments, mortgage, tight, shared, gifts },
@@ -111,7 +113,8 @@ The one source: `sim/state.js` → `State.newLife(opts)`; read it — the commen
   learn:   { queue: [{ skill, target, method }], owned: {}, certificates: [] },
   uni:     { status, degree, year, term, phase, subjects: [{ id, progress, attendance, grade, tries }], debts, grades, avg,
              stipend: { level: 'none'|'social'|'base'|'increased'|'named', until }, background, parentsHelp, job, clubs,
-             electives, projects, thesis, internship, exchange, contest, diploma },
+             electives, projects, thesis, internship, exchange, contest, diploma,
+             exams, session, sessions, today, master, leave, paper, eve, repeat, dropped },   // the last row: session 2 (below)
   job:     null | offer (§ 9) + { performance: 0..100, since, nextReview },
   career:  { history: [{ title, kind, company, from, to, why }], reputation: 0..100, portfolio: [{ kind, id, hour }], talks,
              openToOffers, offers: [offer], interview, raiseAsked, side, unemployed },
@@ -123,7 +126,7 @@ The one source: `sim/state.js` → `State.newLife(opts)`; read it — the commen
   desk:    { items: { desk, chair, monitor, arm, keyboard, mouse, lamp, headphones, webcam }, extras: [ids] },
   people:  { partner: null | { name, look, stage, since, met, job: { field, salary, hours } }, kids: [{ id, name, born, look, bond }],
              friends: [{ id, name, bond, since }], parents: { helped, needs }, pet, looking, mentor },
-  events:  { open: instance | null, queue: [instance], later: [{ card, at }], seen: { cardId: n }, last: { cardId: hour }, feed: [entry] },
+  events:  { open: instance | null, queue: [instance], later: [{ card, at, from }], seen: { cardId: n }, last: { cardId: hour }, feed: [entry] },
   autopilot: { on, rules: [] },
   goals:   { dreams: [ids] (3), dreamsSetChapter, chapter: { n, career, health, life }, stars, dreamsDone, achievements, album, wheel: { wheelId: 0..10 }, records },
   log:     { from, hours: { activityId: h }, money: { in, out }, sick, cards, months },   // this year only (§ 11)
@@ -132,6 +135,7 @@ The one source: `sim/state.js` → `State.newLife(opts)`; read it — the commen
 ```
 
 - **Machine parts** use slots `cpu, board, ram: [ids], storage: [ids], gpu, psu, case, cooler, fans: [ids], screen` (a laptop's own screen). `perf = { build, multi, load, gfx, quiet }` is cached by `Computer` against the year's need, **1 = enough**; until S3·B, the numbers written by `State` / the fixtures stand.
+- **Added in session 2** (each by its module's `ensure()`; `State.newLife` takes them in with the next state version): `S.routine.choices.skip` (hours of classes skipped a weekday) and `.overtime` (`{ weekday, weekend }`: hours of work above the core) — the plans' `classes` / `work` are derived from them, so the timetable and the job can change without losing the player's choice (`Routine.ensure`). `S.uni` (`University.ensure`): `exams [{ subject, at, try, kind: 'exam'|'retake'|'debt', eve }]`, `session` (the running one: `{ id, exams, failed, postponed, restMin, lost }`), `sessions` (past ones, ≤ `UNI_SESSIONS_KEPT`), `today` (the day's `{ classes, study, work }`), `master` (`{ mode, pending, from }`), `leave` (`{ until }`), `paper` (the hour of a published student paper), `eve` (`{ subject, hour }`), `repeat` (`{ year, until }`), `dropped` (`{ year, hour }`); every subject gets `run` and `session`; `S.uni.job` is `{ id, mode: 'term'|'summer'|'intern'|'parttime', hours, since, worked }`. `S.events.later[]` carry `from` (`'roll'|'script'|'fx'`, kept by the instance); `S.log.cards` holds `'cardId:choiceId'`. Flags: `contestFinal`, `internshipOffer`, `helpdeskRef`, `companyLaptop`, `abroadSemester` (University); `earplugs`, `crush`, `contestTeam`, `internshipLead`, `maxStartup`, `thermos` (the student cards; their readers are the owners named in § 17).
 - **New fields:** a track that needs one adds it in its own module (an `ensure()` run by its first function: `S.uni.exchange = S.uni.exchange || null`) under the key its area owns, marks it `// CONTRACT:` and reports it; the integrator moves it into `newLife` between sessions. Never rename or remove a field.
 - `State.id(prefix)` → `'c12'` (instances, offers, machines); `State.age()`; `State.clone()`.
 
@@ -140,7 +144,7 @@ The one source: `sim/state.js` → `State.newLife(opts)`; read it — the commen
 Ids are frozen (`data/meters.js`, `data/skills.js`, `data/goals.js`):
 
 - **Meters:** `energy rest fitness health back mood calm spark friends love kids` — `kids` is not in `S.meters`: it is each child's `bond`, the HUD shows the lowest. Colour bands ≥ 70 / 40–69 / 20–39 / < 20.
-- **Activities** (the routine's keys, hours a day, 0.5 steps, **each plan sums to 24**): `sleep classes work commute study side sport family friends hobby chores`. `classes`, `work`, `commute`, `chores` are fixed by the situation (grey); `classes` set below the timetable is skipping. `work` is any job, the student job included. `place: 'home'` activities happen in the room `room` of the home's layout; `'out'` ones in a vignette (`S.now.vignette`).
+- **Activities** (the routine's keys, hours a day, 0.5 steps, **each plan sums to 24**): `sleep classes work commute study side sport family friends hobby chores`. `classes`, `work`, `commute`, `chores` are fixed by the situation (grey); `classes` set below the timetable is skipping. `work` is any job, the student job included. `place: 'home'` activities happen in the room `room` of the home's layout; `'out'` ones in a vignette (`S.now.vignette`), **always named by the sim**: `Routine.vignette(act)` — `ACT_VIGNETTE` by the activity (classes in a session: `exam`; a student's friends: `campus-cafe`), the sport by `SPORT_VIGNETTE`, a student job by `UNI_JOB_VIGNETTE` (constants.js › sim · clock and routine); the scene never picks a place itself.
 - **Skills:** `fund web backend mobile db devops data gamedev security hardware ai english comm lead product`; level 0..10 with `xp` inside the level, `SKILL_LEVEL_NAMES[lvl]` the plain name. `ai` opens on 2022-11-30.
 - **The wheel:** `career money health mind love friends growth home`, each 0..10.
 
@@ -230,10 +234,12 @@ Each `data/*.js` file's header gives its entry format; the formats there **are t
     { id: 'skip', label: 'Stay home', fx: { friends: -2 } } ] }
 ```
 
-- `pause`: `'always'` (a real decision), `'important'` (pauses on the *Important only* setting), `'never'` (waits in the feed `wait` days, then the autopilot or `ignore` answers). `on` is a hook the sim fires: `day` (default) `week` `month` `birthday` `examEve` `session` `graduation` `jobStart` `review` `move` …; a scripted card uses `at: 'YYYY-MM-DD'`.
+- `pause`: `'always'` (a real decision), `'important'` (pauses on the *Important only* setting), `'never'` (waits in the feed `wait` days, then the autopilot or `ignore` answers; its one Life feed line comes when it comes and takes the answer — § 10). A card with neither `chance` nor `at` is never rolled: it only comes queued (`fx.queue`) or offered (`Events.offer(id, params)` — a hook may pass params: `examEve` gives `{ subject }`). `on` is a hook the sim fires: `day` (default) `week` `month` `birthday` `examEve` `session` `graduation` `jobStart` `review` `move` …; a scripted card uses `at: 'YYYY-MM-DD'`.
 - `params` are rolled when the card comes (`['int', a, b]`, `['range', a, b]`, `['pick', [..]]`) and kept in the instance; texts use them as `{gift}`, fx values as the string `'-{gift}'`.
 - **An instance** (in `S.events.open / queue`): `{ iid: 'c12', id, at: hour, params: {…}, from: 'roll' | 'script' | 'fx' | 'cheat' }` — what a save keeps; the card looks the same after a reload.
 - `title`, `text`, `label`, `odds[].text` go through `tr()` and live in the `events` sections of the language tables; `[[term]]` marks are allowed in `title`/`text`, never in `label` (spec/words.md).
+- `art` — the picture at the card's top: a vignette id (§ 13) or a card picture `dorm`, `party`; an id not drawn yet (`cafe`, `park`, `train` until S3·D) gets the neutral stand-in, no `art` the kind's icon.
+- An fx key may be a param: `subject: { '{subject}': 10 }` — `Events.resolve` fills keys as well as values; `University.addProgress` takes a `'{subject}'` left unresolved (a card offered without it) as the exam's eve subject, else the open subject with the least progress.
 - A UI-made card (an exam, the comparison, a review) uses the same look through `Cards.open(spec)` (§ 12).
 
 ### Offers
@@ -261,7 +267,7 @@ Company names are proper names (not translated), from a list in `data/jobs.js`.
 |---|---|---|
 | `lifeStart` | `{ hour }` | game.js, the bot |
 | `hour` | `{ hour }` | Clock |
-| `activity` | `{ act, prev, until, place, vignette }` | Clock (when `S.now.act` changes) |
+| `activity` | `{ act, prev, until, place, vignette }` | Clock (when `S.now.act` changes: after a step, a load, a plan's change — § 3) |
 | `day` · `week` · `month` | `{ day, dow }` · `{ day }` · `{ ym }` (the month that began) | Clock |
 | `birthday` | `{ age }` | Clock |
 | `chapter` | `{ n }` | Clock |
@@ -276,18 +282,20 @@ Company names are proper names (not translated), from a list in `data/jobs.js`.
 | `feed` | `{ entry }` | Events |
 | `open` | `{ what: 'shop'|'tab'|'codex'|'dict', arg }` | Events (fx.open) |
 | `exam` · `stipend` · `graduation` | `{ subject, grade, try }` · `{ level }` · `{ honours }` | University |
+| `examNext` | `{ subject, at, try }` | University (the eve of an exam: the exam card's sit / postpone) |
+| `unlock` | `{ kind: 'term'|'codex'|'achieve', id }` | Events (fx `term`, `codex`, `achieve`; the UI keeps the collections across lives — game.js: `Glossary.met`) |
 | `offer` · `jobStart` · `review` · `promotion` · `jobLost` | `{ offer }` · `{ offer }` · `{ result, raise }` · `{ title }` · `{ why }` | Offers, Career |
 | `illness` · `recovered` · `burnout` | `{ id }` · `{ id }` · `{}` | Body |
 | `purchase` · `delivery` · `boot` | `{ kind, id, kr }` · `{ box }` · `{ ok, post }` | Computer, Money |
 | `move` · `partner` · `kid` · `pet` | `{ home }` · `{ stage }` · `{ id }` · `{ kind }` | Home, People |
 | `goal` · `dream` · `achievement` | `{ id, kind }` · `{ id }` · `{ id }` | Goals |
 | `save` · `saveFailed` | `{ slot }` · `{ why: 'quota'|'blocked' }` | Save |
-| `speed` | `{ speed }` | game.js |
-| `cheat` | `{ text }` (an English key) | Cheats |
+| `speed` | `{ speed, skip }` (`skip: true` while ⏭ runs) | game.js |
+| `cheat` | `{ text, params }` (an English key and its params: the banner's numbers and ids) | Cheats |
 
 A new event: emit it, mark `// CONTRACT:` and report it.
 
-**The Life feed** — `S.events.feed`, newest last, at most `FEED_MAX`: `{ h: hour, k: 'money'|'skill'|'card'|'uni'|'job'|'life'|'family'|'market'|'auto'|'health', t: 'Salary +{n}', p: { n: 26400 }, undo: null | { card, choice } }`. `t` is an **English key** translated on display (`tr(t, p)`); params named `skill`, `meter`, `home`, `card`, `subject`, `part`, `title` hold **ids** the UI turns into names, numbers are formatted by the UI. The sim writes feed keys only through `Events.feed(k, t, p)`, so the keys sit in the sim's source (the owner adds them to its `sim`/area section of the language tables).
+**The Life feed** — `S.events.feed`, newest last, at most `FEED_MAX`: `{ h: hour, k: 'money'|'skill'|'card'|'uni'|'job'|'life'|'family'|'market'|'auto'|'health', t: 'Salary +{n}', p: { n: 26400 }, undo: null | { card, choice } }`. `t` is an **English key** translated on display (`tr(t, p)`); params named `skill`, `meter`, `home`, `card`, `subject`, `part`, `title` hold **ids** the UI turns into names, numbers are formatted by the UI. The sim writes feed keys only through `Events.feed(k, t, p)`, so the keys sit in the sim's source (the owner adds them to its `sim`/area section of the language tables). **One line a card:** a card that pauses gets its line when it is answered; one that does not pause (`'never'`) gets its line when it comes (`k: 'card'`, `p.card`), and its answer after `wait` days fills that same line (`k` `'auto'`|`'card'`, `p.choice`, `undo`) instead of adding a second one.
 
 ## 11. Saves and storage
 
@@ -336,7 +344,22 @@ A new event: emit it, mark `// CONTRACT:` and report it.
 | `#pop` | `Why` sheets, `Glossary` bubbles and the Dictionary |
 | `#overlay > #start` · `#pause` | `StartScreen` · `PauseMenu` |
 
-**The flow** (game.js, integrator): `Game.setSpeed(0..3)`, `Game.pause()`, `Game.resume()`, `Game.speed`; the screens call these, never change the speed themselves. A card that pauses: game.js sees `cardOpen`, pauses by the setting and calls `Cards.show(S.events.open)`. Space / Enter click the visible `#overlay` `button.primary`; on a card only a harmless one (*OK*, *Later*) is `primary`.
+**The flow** (game.js, integrator) — the screens call these, never change the speed or the life themselves:
+
+```js
+Game.newLife(opts)           // opts = State.newLife's (name, look, born, background, dreams, difficulty); the seed from
+                             // the clock; the old saves cleared; the time starts at the setting's speed
+Game.continueLife(state)     // a saved or imported life, paused on the same minute, card and tab (S.ui.tab, S.ui.dict)
+Game.setSpeed(0..3) · Game.pause() · Game.resume() · Game.speed
+Game.skip() · Game.skipping  // ⏭ (again: stop) · true while it runs
+Game.setDifficulty(level)    // in a running life: S.difficulty and S.difficultyLog (the next life's is devLife.difficulty)
+Game.save() → bool           // the life into its slot now
+Game.insets                  // { top, right, bottom, left } CSS px the HUD covers, measured every INSETS_POLL_MS → Scene.setInsets
+```
+
+A card that pauses: after the hours' step game.js finds it in `S.events.open`; on *Auto-pause: None* its `auto` choice (else its `ignore` one) answers it unless it is `pause: 'always'`; else game.js pauses and calls `Cards.show(S.events.open)`, and **after the answer the time runs on at the speed it had** (the next waiting card first). `fx.open` (`open` on the Bus) opens a tab, the Dictionary, the shop or the Codex after the card. The sim saves nothing: game.js saves every `AUTOSAVE_SECONDS` while the time runs, ≈ 30 ms after a decision (`cardDone`, any `change`, a `pointerup`), synchronously when the page is hidden (and pauses), the birthday slot after the birthday's step. Space / Enter click the visible `#overlay` `button.primary`; on a card only a harmless one (*OK*, *Later*) is `primary`.
+
+**The sim's setters the screens call:** `Routine.set(kind, act, hours)`, `Routine.preset(id)`, `Routine.choose(key, value) → bool` (`learn` a skill id, `method`, `uniShare` 0..1 in 0.1 steps, `sport`, `hobby`, `side`), `Routine.preview(plans)`; `Events.choose(iid, choiceId)`; `University`'s actions and `University.stipendNext()` (the 🎓 tab); `Money.move` (the 💰 tab).
 
 **Tabs** (`ui/tabs.js`):
 
@@ -359,9 +382,11 @@ const close = Cards.open({ title, text, params, art,
 Cards.fxHtml(fx, odds) → html                   // the effects line, the same everywhere
 ```
 
-**Why?** (`ui/why.js`): `Why.register(kind, (arg) => ({ title, rows: [{ text, params, value }], fix: { label, run } }))`, `Why.open(kind, arg)`. Kinds: `meter` (arg a meter id; rows from `Meters.causes(id)`), `money` (`Money.monthLines()`), `chance`, `part`, `skill`. The sim provides the numbers as English keys + params; the sheet translates.
+A card takes **no tap for `CARD_ARM_MS`** after it shows (and again when it comes back on top of the stack): at ▶▶▶ a card can come under a finger already on its way to the tab bar — on a phone its bottom sheet covers the bar — and is never answered unseen.
 
-**HUD:** `HUD.init()`, `HUD.update(S)` (called every frame by game.js; redraws only what changed), `HUD.banner(text, params)`.
+**Why?** (`ui/why.js`): `Why.register(kind, (arg) => ({ title, rows: [{ text, params, value }], fix: { label, run } }))`, `Why.open(kind, arg)`. Kinds: `meter` (arg a meter id; rows from `Meters.causes(id)` → `[{ text, params, perWeek }]`), `money` (`Money.monthLines()` → `[{ line, dir: 'in'|'out', kr }]`, kr positive, biggest first; the sheet names a line by `MoneyTab.lineKey(line)`), `burnout`, `chance`, `part`, `skill`. The sim provides the numbers as English keys + params; the sheet translates.
+
+**HUD:** `HUD.init()`, `HUD.update(S)` (called every frame by game.js; redraws only what changed — the clock, the speeds and the *now* line every frame, in step with the scene drawn from the same `S.now`; the rest at most every `HUD_REFRESH_MS`), `HUD.show(on)` (the start screen hides it), `HUD.banner(text, params, ms)`.
 
 ## 13. Drawing
 
@@ -369,18 +394,24 @@ The scene draws **from a view**, not from the sim: `Scene.view(S)` is the only r
 
 ```js
 Scene.attach(canvas)               // sizes it to the window × devicePixelRatio, keeps it sized; draws in CSS px
-Scene.view(S) → { hourF: 21.67, date: { y, m, d, dow }, season, weather: 'clear'|'rain'|'snow'|'cloudy', year,
-                  homeId, now: S.now, hero: HeroArt.params(S, pose), others: [PeopleArt params], desk: S.desk.items,
-                  pc: { kind, glow: 0..1 }, lights: { lamp: 0..1, monitor: 0..1 }, pops: [{ icon, sign, t }] }
-Scene.frame(S, dtReal)             // one frame (game.js each frame; a steps file once)
-Scene.pick(x, y) → 'desk' | 'window' | 'hero' | null
+Scene.view(S) → { hourF: 21.67, date: { y, m, d, dow }, day, season, weather: 'clear'|'rain'|'snow'|'cloudy', snow, year,
+                  homeId, now: S.now, out, vignette (S.now.vignette when out), hero: HeroArt.params(S, pose) + { spot, hold },
+                  others: [PeopleArt params + { x, y, facing, heightCm, weightKg, clothes, colors, room, hold }], cast,
+                  desk: S.desk.items, pc: { kind, glow: 0..1, model }, lights: { lamp: 0..1, monitor: 0..1, item, on: [bool per
+                  layout light] }, pops: [{ icon, sign, t }] }      // cast: the recurring people's looks (for the vignettes)
+Scene.frame(S, dtReal)             // one frame (game.js each frame; a steps file once; 0 draws at once, every walk settled)
+Scene.pick(x, y) → 'desk' | 'window' | 'hero' | null    // the vignette's panel is 'hero'
+Scene.setInsets(fn)                // fn(w, h) → { top, right, bottom, left } CSS px the HUD covers (game.js: Game.insets);
+                                   // the home is fitted into the rest
+Scene.debug                        // { weather, season } overrides for the tools' screenshots (null = from the state)
 ```
 
-- **Units: metres.** A home layout and the hero are in metres; a `scale` is **px per metre**. A pose's feet stand at (x, y).
-- `Palette.at(hourF, season)` → `{ sky, skyLow, wall, wallShade, floor, ink, light, lamp, glow, night }` (colours, `night` 0..1), `Palette.mix(a, b, t)`.
-- `HeroArt.draw(ctx, x, y, scale, p)`, `p = { pose, t (s), facing: 1|-1, age, heightCm, weightKg, look, glasses, clothes: 'hoodie'|'shirt'|'sweats'|'suit'|'pyjamas'|'sport'|'coat', mood }`; poses `sleep desk read walk stand sit run eat play cheer phone`; `HeroArt.params(S, pose)` from the state (age from `Cal.age`, clothes from the year, the activity and the season).
-- `RoomsArt.layout(homeId) → { w, h, rooms: [{ id, kind, x, y, w, h }], window: { room, x, y, w, h }, spots: { act: { room, x, y, pose } } }` (every activity with `place: 'home'` has a spot), `RoomsArt.draw(ctx, layout, cam, light)` with `cam = { x, y, scale }`.
-- `Vignettes.draw(ctx, rect, id, view, t)` (ids `lecture exam campus-cafe it-club office meeting gym park cafe conference kindergarten train`), `CityArt.draw(ctx, rect, { year, hourF, season, weather, seed })`, `FurnitureArt.draw(ctx, id, x, y, scale, opts)`, `PartsArt.draw(ctx, partOrId, x, y, w, h, { view: 'shop'|'desk'|'assembly'|'codex' })`, `PeopleArt.draw(ctx, x, y, scale, { who, age, look, pose, t })`, `DeskView.draw(ctx, rect, S, t)`, `AssemblyView.draw(ctx, rect, asm, t)` / `hit(x, y)`, `Photo.draw(ctx, rect, photo)`.
+- **Units: metres.** A home layout and the hero are in metres; a `scale` is **px per metre**; in a layout **y runs down** from the top-left corner of the home's inside (a room's floor at `y + h`). A pose is drawn at its **support point** (x, y): the feet standing or walking, the floor under the seat sitting (desk, sit, eat, play), the mattress under the hips lying or reading in bed (sleep, read) — a spot's (x, y) is that point.
+- The scene draws `S.now` as the sim set it (§ 3): the hero at the spot of a `'home'` activity, or out through the door with the vignette `S.now.vignette` laid over the home; it never guesses a place (an `'out'` activity without one gets the neutral stand-in).
+- `Palette.at(hourF, season)` → `{ sky, skyLow, wall, wallShade, floor, ink, light, lamp, glow, night, sun, sunUp, golden, morning }` (colours; `night` 0..1, `sun` the daylight 0..1, `sunUp` along the sun's arc, `golden` near sunrise / sunset, `morning` before noon), `Palette.mix(a, b, t)`, `Palette.shade(c, k)`, `Palette.rgba(c, alpha)`, `Palette.daylight(season)` → `{ rise, set }`, `Palette.phase`, `Palette.rgb`; the swatches `SKIN HAIR GREY_HAIR CLOTHES TOPS WOOD FABRIC METAL`.
+- `HeroArt.draw(ctx, x, y, scale, p)`, `p = { pose, t (s), facing: 1|-1, age, heightCm, weightKg, look, glasses, clothes: 'hoodie'|'shirt'|'sweats'|'suit'|'pyjamas'|'sport'|'coat', mood, from, blend: 0..1 (a tween from the pose `from`), colors: { top, top2, bottom, shoes }, seed, shadow: false, tired, hold: 'mug'|'guitar' }`; poses `sleep desk read walk stand sit run eat play cheer phone write talk cook board` (`HeroArt.POSES`); `HeroArt.params(S, pose)` from the state (age from `Cal.age`, clothes by `HeroArt.clothesFor(S, pose)`: the activity, the place, the season and the year); `HeroArt.bounds(x, y, scale, p)` → a box in px (`Scene.pick`), `HeroArt.measures`.
+- `RoomsArt.layout(homeId) → { id, w, h, rooms: [{ id, kind, x, y, w, h }], window: { room, x, y, w, h } (the first of) windows, walls (the partitions, seen cut), spots: { act: { room, x, y, pose, facing } }, others: { who: { key: { x, y, pose, facing, room, hold } } }, lights: [{ id, kind: 'ceiling'|'desk', x, y, owner, room }], anchors: { pc, desk, bed, door: { x, front }, maxPc: { user } … }, shared }` (every activity with `place: 'home'` has a spot; `door` is where the hero leaves and comes back, `front` = through the front wall), `RoomsArt.draw(ctx, layout, cam, light, opts)` with `cam = { x, y, scale }`, `opts = { desk: S.desk.items, seed }`, `RoomsArt.FLOOR`. Drawn: `dorm`, `shared-flat`; any other id a neutral one-room home.
+- `Vignettes.draw(ctx, rect, id, view, t) → { x, y, scale } | null` (ids `lecture exam campus-cafe it-club office meeting gym park cafe conference kindergarten train` = `Vignettes.IDS`, and the card pictures `dorm`, `party`; returns where the hero's head is — the scene floats the pop-ups there — and px per metre, one object reused, or null when the hero is not in the picture; `Vignettes.has(id)` → the place is drawn, not the neutral stand-in; a place in `PLACES` is `{ w, h, minW, focus, top, windows: [{ x, y, w, h }], bg(g, view, R), live(g, view, t), tint(pal) }`, S3·D adds its places in that shape), `CityArt.draw(ctx, rect, { year, hourF, season, weather, seed })`, `FurnitureArt.draw(ctx, id, x, y, scale, opts)`, `PartsArt.draw(ctx, partOrId, x, y, w, h, { view: 'shop'|'desk'|'assembly'|'codex' })`, `PeopleArt.draw(ctx, x, y, scale, { who, age, look, pose, t })`, `DeskView.draw(ctx, rect, S, t)`, `AssemblyView.draw(ctx, rect, asm, t)` / `hit(x, y)`, `Photo.draw(ctx, rect, photo)`.
 - **Unknown ids draw something neutral** (a part by its kind, an item by its slot, a home as one room) — the fixtures use ids data/ does not define yet.
 - Cache sprites (an offscreen canvas per drawing and size); redraw at a capped rate when nothing moves (spec/screens.md › Performance). Weather and cosmetic variety come from `Rng.stream` (§ 2).
 
@@ -443,6 +474,18 @@ console.log(ctx.run('S.money.cash'));
 `data/events.js` and `data/glossary.js` have two marked sections each (S2·B / S4·B) in the same way.
 
 ## 17. Known gaps and decisions to make
+
+**Still open after session 2** (each marked `// CONTRACT:` where it lives):
+
+- **`shared-flat`** (art/rooms.js draws it) has no entry in `data/homes.js` yet — S4·A: `{ id: 'shared-flat', name: 'Shared flat with friends', from: '2010', rent: 3800, rooms: ['bed', 'kitchen', 'bed'], space: 'small-desk', dist: 'inner', shared: true, art: 'shared-flat' }` (spec/life.md › Home).
+- **The cheats** (sim/cheats.js): Shift+2…7 to a chapter more than `CHEAT_FORWARD_MAX_YEARS` ahead only move the date until the career and the later chapters' sims exist (S3·A on); Shift+X passes the first subject without a grade itself until `University.cheatPass()` → `{ subject }` exists; Shift+O (an offer) and Shift+H (the shop) only say they are not in the game yet (S3·A, S4·C); Shift+B fires the birthday's cards, the report comes with S5·C.
+- **The Life Gallery** (ui/start.js): `Gallery.add` / `Gallery.entry` / `GalleryUI.open` are called only when they exist (S5·A, S5·C).
+- **The new fields of § 4** are added by the modules' `ensure()`, not yet by `State.newLife` (sim/state.js): the next state version takes them in.
+- **The student cards' flags** are read by their owners: `crush` (S4·A, the partner), `contestTeam`, `internshipLead` (S2·A's contest and internship), `earplugs`, `maxStartup`, `thermos` (S4·A, S3·A).
+- **While away** and the two-tab lock: S5·B.
+
+**Earlier notes:**
+
 
 - **Not in SPEC.md › Files, added by the skeleton:** `data/meters.js` (the shared ids), `core/calendar.js`, `core/cursor.js` (docs/mobile.md), `core/update.js` (docs/pwa.md puts it in `core/`, SPEC.md in the root), `sim/cheats.js`, `ui/tabs.js` (the tab host), `ui/tabs/life.js`, `tools/fixtures-check.js`, `devLife.lang` (the remembered language) — now in SPEC.md › Files. SPEC.md's "art/ … icons" is the Icons engine in `data/icons.js` + `core/icons.js`.
 - **The Life feed's keys** are English texts in the sim's source but not inside a literal `tr()`, so `tools/i18n-check.js` does not see them; `terms-check.js` (S2·B) should also list feed keys missing from the tables (they are the string literals passed to `Events.feed`).

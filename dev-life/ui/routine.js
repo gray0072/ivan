@@ -252,7 +252,7 @@ const RoutineUI = {
     return html;
   },
   shareLabel(inp) { const b = inp.closest('label').querySelector('.shareVal'); if (b) b.textContent = inp.value + ' %'; },
-  // CONTRACT: the contract names no setter for S.routine.choices; Routine.choose(key, value) is asked of the sim (S1·A)
+  // a choice inside the hours: Routine.choose(key, value)
   choose(t) {
     const key = t.dataset.choice;
     if (!key) return;

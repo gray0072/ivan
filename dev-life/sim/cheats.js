@@ -14,11 +14,11 @@
 //                                 card's `auto` choice, else its `ignore`, else the last one that can be taken), the
 //                                 Bus muted (no banners or sounds for a year of hours)
 //
-// CONTRACT: the `cheat` event carries `params` too (the banner's numbers and ids); Shift+2…7 run a typical life up to
-// the chapter's first day when it is at most CHEAT_FORWARD_MAX_YEARS ahead, and beyond that only move the date (the
-// career and the later chapters' sims do not exist yet), saying so in the banner; Shift+1 starts the same hero's
-// life again (a new S: game.js sees it and clears the old saves); University.cheatPass() → { subject } is used for
-// Shift+X when S2·A offers it, else the first subject without a grade gets Excellent here.
+// CONTRACT: Shift+2…7 run a typical life up to the chapter's first day when it is at most CHEAT_FORWARD_MAX_YEARS
+// ahead, and beyond that only move the date (the career and the later chapters' sims do not exist yet), saying so in
+// the banner; University.cheatPass() → { subject } is used for Shift+X when the university sim offers it, else the
+// first subject without a grade gets Excellent here. Shift+1 starts the same hero's life again (a new S: game.js
+// sees it and clears the old saves).
 
 const Cheats = (() => {
   const KEYS = {
