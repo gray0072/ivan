@@ -9,7 +9,9 @@
 // data/goals.js has them), the difficulty and the sound; with a life running it first asks, offering to keep that
 // life in the Gallery as unfinished. Owner: session 2 · track D (UI kit). Contract: spec/contracts.md › UI.
 //
-//   StartScreen.show(view?) · StartScreen.hide() · StartScreen.isOpen()     view: 'welcome' | 'title' | 'new' | 'confirm'
+//   StartScreen.show(view?) · StartScreen.hide() · StartScreen.isOpen()     view: 'welcome' | 'title' | 'new' | 'confirm' |
+//                            'elsewhere' (saves · S5·B: "Dev Life is open in another tab" with Use here → Game.takeOver;
+//                            StartScreen.lost: this tab had the life and stopped saving)
 // It never writes S: the life goes to game.js —
 //   Game.newLife(opts)       opts = { name, look, born: { y, m, d }, background, dreams, difficulty } (State.newLife's)
 //   Game.continueLife(state) a saved or imported life, paused on the minute it was saved
@@ -65,7 +67,8 @@ const StartScreen = {
 
   render() {
     const el = this.el();
-    const html = { welcome: () => this.welcomeHtml(), title: () => this.titleHtml(), new: () => this.newHtml(), confirm: () => this.confirmHtml() }[this.view]();
+    const html = { welcome: () => this.welcomeHtml(), title: () => this.titleHtml(), new: () => this.newHtml(), confirm: () => this.confirmHtml(),
+      elsewhere: () => this.elsewhereHtml() }[this.view]();
     el.innerHTML = '<div class="langPick"></div>' + html;
     el.className = 'panel start-' + this.view;
     I18N.buildPickers(el);
@@ -101,6 +104,12 @@ const StartScreen = {
     const tab = s.ui && s.ui.tab && Tabs.def(s.ui.tab);
     if (tab) return trh('You stopped in the {tab} tab.', { tab: tab.icon + ' ' + tr(tab.title) });
     return '';
+  },
+  // saves · S5·B: the life is open in another tab (the two-tab lock, game.js)
+  elsewhereHtml() {
+    return '<h2>' + trh('Dev Life is open in another tab') + '</h2>' +
+      '<p>' + trh(this.lost ? 'This tab stopped saving: the life went on in another tab.' : 'Only one tab can live the life at a time, so two tabs never write over each other.') + '</p>' +
+      '<button type="button" class="primary big" data-go="usehere">' + trh('Use here') + '</button>';
   },
   titleHtml() {
     return '<h1 class="gameName">Dev Life</h1>' +
@@ -240,6 +249,8 @@ const StartScreen = {
       PauseMenu.open({ from: 'start' });
     } else if (what === 'gallery') {
       if (typeof GalleryUI.open === 'function') GalleryUI.open();
+    } else if (what === 'usehere') {
+      if (typeof Game !== 'undefined' && typeof Game.takeOver === 'function') Game.takeOver();
     } else if (what === 'import') {
       this.el().querySelector('.importFile').click();
     }

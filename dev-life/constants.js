@@ -763,3 +763,16 @@ const SOUND_MAX_PER_S = 6;                 // at most this many effects in any s
 const SOUND_COFFEE_HOURS = [6, 10];        // a morning start at the desk or at work (hour of day, from..to) pours a coffee
 const SOUND_PURR_CHANCE = 0.35;            // resting at home with the cat: the chance it purrs
 const SOUND_MEOW_DAY_CHANCE = 0.04;        // a day with a cat: the chance of a meow
+
+// ── saves · owner: session 5 · track B (saves hardened; LOCK_* and WHILE_AWAY_MAX_DAYS are in `time`) ────────────
+
+const SAVE_SQUEEZE_STEPS = 6;              // a full device: at most this many steps of making room before a write gives up
+const SAVE_LOG_KEEP_YEARS = 3;             // making room: the newest years of the log keep every month, older ones fewer
+const SAVE_BUDGET_STATE = 150 * 1024;      // the running life's state, characters (spec/saves.md › Size)
+const SAVE_BUDGET_LOG = 200 * 1024;        // the past years' log, characters
+const SAVE_BUDGET_ALL = 1024 * 1024;       // every devLife.* key together, characters
+const WHILE_AWAY_MIN_SECONDS = 120;        // real seconds away before "Life goes on while I'm away" runs (a reload never does)
+const WHILE_AWAY_SPEED = 1;                // the time away runs as at this speed (DAY_SECONDS), up to WHILE_AWAY_MAX_DAYS
+const WHILE_AWAY_HOURS_A_CALL = 24;        // game hours one Save.awayStep runs (game.js calls it for SKIP_FRAME_MS a frame)
+const WHILE_AWAY_METER_MIN = 2;            // the summary card shows a meter that moved at least this much
+const WHILE_AWAY_FEED_LINES = 6;           // the summary card shows this many of the Life feed's newest lines

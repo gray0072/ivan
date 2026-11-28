@@ -2741,4 +2741,18 @@ const TEXT_SV = {
   "Cheat: the birthday now ({n}). The report comes later.": "Fusk: födelsedagen nu ({n}). Rapporten kommer senare.",
   "Cheat: the shop and the Codex are not in the game yet.": "Fusk: butiken och Kodexen finns inte i spelet än.",
 
+  // ── saves · owner: session 5 · track B ──
+  // game.js (the two-tab lock, While away, a full device) and ui/start.js (texts passed to tr() through a variable:
+  // i18n-check does not see them all)
+  "Dev Life is open in another tab": "Dev Life är öppet i en annan flik",
+  "Only one tab can live the life at a time, so two tabs never write over each other.": "Bara en flik i taget kan leva livet, så att två flikar aldrig skriver över varandra.",
+  "This tab stopped saving: the life went on in another tab.": "Den här fliken sparar inte längre: livet fortsatte i en annan flik.",
+  "Use here": "Spela här",
+  "Life goes on while you were away…": "Livet gick vidare medan du var borta…",
+  "While you were away": "Medan du var borta",
+  "Life went on from {from} to {to}.": "Livet gick vidare från {from} till {to}.",
+  "Cards the autopilot answered: {n}": "Kort som autopiloten svarade på: {n}",
+  "A decision is waiting for you.": "Ett beslut väntar på dig.",
+  "The device's storage is almost full, so older details were made smaller. Export your life from the menu to keep it safe.": "Enhetens lagring är nästan full, så äldre detaljer har gjorts mindre. Exportera ditt liv från menyn för att hålla det säkert.",
+
 };

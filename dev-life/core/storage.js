@@ -1,11 +1,14 @@
 'use strict';
 
 // Dev Life — core/storage.js: what the browser remembers, through one small helper that never throws on the
-// storage's own errors (a private window or blocked storage just forgets; a key without the prefix is a bug and throws). Every key starts with "devLife." — the origin is shared with every other
-// app of gray0072.github.io, so the game never reads, writes or clears anything else (never localStorage.clear()).
-// A failed write says why in Store.lastError ('quota' when the device is full, 'blocked' otherwise), so
-// sim/save.js can drop the birthday slot and try again (spec/saves.md › Slots and safety). In Node there is no
-// localStorage: Store.use(Store.memory()) gives an in-memory one (tools/save-check.js).
+// storage's own errors (a private window or blocked storage just forgets; a key without the prefix is a bug and
+// throws). Every key starts with "devLife." — the origin is shared with every other app of gray0072.github.io, so the
+// game never reads, writes or clears anything else (never localStorage.clear(); Store.clearOwn() removes only its
+// own keys). A failed write says why in Store.lastError ('quota' when the device is full, 'blocked' otherwise) and
+// leaves the old value in place, so sim/save.js can make room in its own keys and try again (Save.squeeze: the
+// birthday slot, the year log's older years, the oldest Gallery photos — spec/saves.md › Slots and safety). In Node
+// there is no localStorage: Store.use(Store.memory(quota)) gives an in-memory one that throws QuotaExceededError
+// past `quota` characters, as a full device does (tools/save-check.js).
 // Owner: the integrator in session 1, session 5 track B after (spec/contracts.md › Storage keys).
 
 const KEYS = {

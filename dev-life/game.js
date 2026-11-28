@@ -18,6 +18,16 @@
 //   Game.skipping                true while ⏭ runs
 //   Game.setDifficulty(level)    in a running life: S.difficulty and S.difficultyLog
 //   Game.save() → bool           the life into its slot now (the tools call it too)
+//
+// The saves' parts (session 5 · track B, marked "saves · S5·B"): the two-tab lock — a heartbeat in devLife.lock every
+// LOCK_HEARTBEAT_MS; a tab that opens while another one lives shows "Dev Life is open in another tab" with **Use
+// here** (Game.takeOver: the life read again from the slots), and the tab that lost the lock stops, stops saving and
+// says so; *While away* — on Continue (and on coming back to a hidden page) with the setting on and at least
+// WHILE_AWAY_MIN_SECONDS away, the life runs on for the time away (Save.awayStep, a chunk a frame) and a "While you
+// were away" card sums it up; an imported file's log and collections are taken in (Save.adopt); a banner when a full
+// device made the game shrink older details (saveSqueezed).
+//   Game.takeOver()              "Use here": this tab takes the life over from another one
+//   Game.away                    the While-away run in progress (Save.awayBegin's job) or null
 
 const Game = {
   screen: 'start',          // start | play
@@ -32,6 +42,10 @@ const Game = {
   birthdayDue: false,       // the birthday slot is written after the hour's step, never in the middle of one
   insets: null,             // the HUD's sizes for the scene: { top, right, bottom, left } (CSS px)
   insetsAt: -1e9,
+  tab: null,                // saves · S5·B: this tab's id in devLife.lock
+  lockedOut: false,         // another tab holds the life: this one neither runs nor saves
+  away: null,               // the While-away run in progress (Save.awayBegin's job)
+  hiddenAt: 0,              // when the page was hidden (ms): the time away on coming back
 
   boot() {
     I18N.load();
@@ -42,8 +56,8 @@ const Game = {
     window.addEventListener('resize', () => { this.insetsAt = -1e9; });
     document.addEventListener('keydown', (e) => this.key(e));
     // the page hidden: the game pauses itself and saves synchronously (spec/saves.md › When it is saved)
-    document.addEventListener('visibilitychange', () => { if (document.hidden) this.hidden(); });
-    window.addEventListener('pagehide', () => this.hidden());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.hidden(); else this.shown(); });
+    window.addEventListener('pagehide', () => { this.hidden(); Save.lockRelease(); });   // saves · S5·B: the lock let go
     document.addEventListener('freeze', () => this.hidden());
     // a decision is saved at once: a card answered, a slider released, a setting or a purchase (any tap or change)
     Bus.on('cardDone', () => this.requestSave());
@@ -54,7 +68,18 @@ const Game = {
     Bus.on('unlock', (d) => { if (d.kind === 'term' && typeof Glossary.met === 'function') Glossary.met(d.id); });
     Sounds.init();                       // the Bus events → sounds; AudioEngine set itself up when its file loaded
     HUD.show(false);
-    StartScreen.show();
+    // ── saves · S5·B: the two-tab lock — this tab's heartbeat, or the message when another tab lives ──
+    this.tab = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    Save.tab = this.tab;
+    setInterval(() => this.lockBeat(), LOCK_HEARTBEAT_MS);
+    window.addEventListener('storage', (e) => { if (e.key === KEYS.lock || e.key === null) this.lockBeat(); });
+    window.addEventListener('pageshow', (e) => { if (e.persisted) this.lockBeat(); });
+    Bus.on('saveSqueezed', () => {
+      if (this.squeezeTold) return;
+      this.squeezeTold = true;
+      HUD.banner("The device's storage is almost full, so older details were made smaller. Export your life from the menu to keep it safe.", null, BANNER_MS * 2);
+    });
+    if (Save.lockOther(Date.now())) { this.lockedOut = true; StartScreen.show('elsewhere'); } else { Save.lockTake(Date.now()); StartScreen.show(); }
     AppUpdate.watch(() => this.screen === 'start');
     requestAnimationFrame((t) => this.frame(t));
   },
@@ -80,8 +105,14 @@ const Game = {
     this.leave();
     // another life than the one in the slots (an imported file): its saves and past years start again
     const saved = Save.load();
-    if (!saved || saved.seed !== state.seed || saved.hero.name !== state.hero.name) { Save.clear(); YearLog.clear(); }
+    const same = !!saved && saved.seed === state.seed && saved.hero.name === state.hero.name;
+    if (!same) { Save.clear(); YearLog.clear(); }
     const fallback = Save.lastLoad && Save.lastLoad.fallback && saved && saved.seed === state.seed;
+    // ── saves · S5·B: an imported file's past years, Codex and Dictionary taken in; else the time away since the save ──
+    const adopted = Save.adopt(state);
+    if (adopted && typeof Glossary !== 'undefined') Glossary._rec = null;   // its cache of devLife.dictionary, read again
+    const savedAt = !adopted && same && saved.hour === state.hour && Save.lastLoad && !Save.lastLoad.fallback ? Save.lastLoad.savedAt : null;
+    this.away = null;
     S = state;
     Clock.ensure();
     this.enter();
@@ -92,6 +123,7 @@ const Game = {
     if (dict) Glossary.open(dict);
     if (fallback) HUD.banner("We couldn't read the last save, so we went back to your birthday, {date}.", { date: fmtDateLong(S.hour) }, BANNER_MS * 2);
     this.save();
+    if (savedAt) this.startAway((Date.now() - savedAt) / 1000);
   },
 
   // the screens of the life that was (a new or a loaded life starts clean)
@@ -184,6 +216,7 @@ const Game = {
 
   // real seconds → game hours at the speed; the clock never runs while a card is open (sim/clock.js)
   tick(dt) {
+    if (this.away) { this.awayFrame(); return; }   // saves · S5·B: While away runs first, a chunk a frame
     if (this.skipping) this.skipFrame();
     else if (this.speed > 0 && !S.events.open) {
       S.frac += dt / DAY_SECONDS[this.speed] * 24;
@@ -266,7 +299,9 @@ const Game = {
 
   save() {
     this.saveT = 0;
-    if (!S || this.screen !== 'play') return false;
+    if (!S || this.screen !== 'play' || this.lockedOut) return false;
+    // saves · S5·B: another tab took the life over — this one stops before it writes
+    if (Save.lockOther(Date.now())) { this.lostLock(); return false; }
     try { return Save.write(); } catch (e) { console.error('Save.write failed', e); return false; }
   },
   // a decision: saved right after the handlers that made it have run
@@ -277,9 +312,91 @@ const Game = {
   // the page hidden, the tab closed, the phone locked: paused and saved now (localStorage is synchronous)
   hidden() {
     if (!S || this.screen !== 'play') return;
+    if (!this.hiddenAt) this.hiddenAt = Date.now();
     if (this.skipping) this.stopSkip();
     if (this.speed > 0) { this.resumeTo = 0; this.pause(); }
     this.save();
+  },
+
+  // ---------- saves · S5·B: the two-tab lock and While away ----------
+
+  // the page seen again: the lock checked at once, and the time it was hidden lived (While away)
+  shown() {
+    const at = this.hiddenAt;
+    this.hiddenAt = 0;
+    this.lockBeat();
+    if (at && S && this.screen === 'play' && !this.lockedOut && !this.away) this.startAway((Date.now() - at) / 1000);
+  },
+  // the heartbeat: still this tab's life, or another tab has taken it
+  lockBeat() {
+    // a tab that opened while another lived takes the life by itself once that one is gone (closed, or a page that
+    // died without letting go); a tab that lost the life waits for Use here
+    if (this.lockedOut) { if (!StartScreen.lost && !Save.lockOther(Date.now())) this.takeOver(); return; }
+    if (!Save.lockBeat(Date.now())) this.lostLock();
+  },
+  // another tab took the life over: this one stops, saves nothing more and says so
+  lostLock() {
+    if (this.lockedOut) return;
+    this.lockedOut = true;
+    this.away = null;
+    this.leave();
+    if (this.speed > 0) { this.speed = 0; Bus.emit('speed', { speed: 0 }); }
+    this.screen = 'start';
+    HUD.show(false);
+    StartScreen.lost = true;
+    StartScreen.show('elsewhere');
+  },
+  // "Use here": this tab takes the life over; it is read again from the slots (the other tab's last save)
+  takeOver() {
+    Save.lockTake(Date.now());
+    this.lockedOut = false;
+    StartScreen.lost = false;
+    this.leave();
+    S = null;
+    StartScreen.show();
+  },
+
+  // While away (SPEC.md › Never lost): with the setting on, the time away is lived, at most a game month
+  startAway(seconds) {
+    if (!S || !PauseMenu.setting('whileAway') || !(seconds >= WHILE_AWAY_MIN_SECONDS)) return;
+    const hours = Save.awayHours(seconds);
+    if (!hours) return;
+    if (this.skipping) this.stopSkip();
+    if (this.speed > 0) this.pause();
+    Cards.clear();
+    this.cardIid = null;
+    this.away = Save.awayBegin(hours);
+    HUD.banner('Life goes on while you were away…', null, BANNER_MS);
+  },
+  awayFrame() {
+    const t0 = performance.now();
+    let done = false;
+    while (!done && performance.now() - t0 < SKIP_FRAME_MS) done = Save.awayStep(this.away, WHILE_AWAY_HOURS_A_CALL);
+    if (!done) return;
+    const sum = Save.awaySummary(this.away);
+    this.away = null;
+    this.birthdayDue = false;
+    if (this.speed > 0) this.pause();
+    this.save();
+    this.afterSteps();                 // a decision that stopped the run comes up (under the summary)
+    if (sum.hours > 0) this.awayCard(sum);
+  },
+  // the "While you were away" card: the dates, the meters that moved, the money, the Life feed's newest lines
+  awayCard(sum) {
+    const esc = Glossary.esc;
+    const meters = Object.keys(sum.meters).map((id) => {
+      const m = METERS.find((x) => x.id === id);
+      const d = sum.meters[id];
+      return m ? '<span class="awayMeter">' + m.icon + ' ' + esc(tr(m.name)) + ' <b>' + Cards.arrow(d) + '</b></span>' : '';
+    }).join(' ');
+    const feed = sum.feed.slice(-WHILE_AWAY_FEED_LINES).reverse().map((f) => '<li>' + HUD.feedText(f) + '</li>').join('');
+    const html = '<div class="cardText awayText">' +
+      (meters ? '<p>' + meters + '</p>' : '') +
+      '<p>🪙 ' + esc(fmtDelta(sum.worth)) + (sum.cards ? ' · ' + trh('Cards the autopilot answered: {n}', { n: sum.cards }) : '') + '</p>' +
+      (feed ? '<ul class="awayFeed">' + feed + '</ul>' : '') +
+      (sum.stopped ? '<p>' + trh('A decision is waiting for you.') + '</p>' : '') + '</div>';
+    Cards.open({ title: 'While you were away', icon: '🌙', text: 'Life went on from {from} to {to}.',
+      params: { from: fmtDate(sum.from), to: fmtDate(sum.to) }, html, choices: [{ label: 'OK', primary: true }] });
   },
 
   // ---------- the scene's free part: what the HUD covers, measured (ui/hud.js lays it out in CSS) ----------
