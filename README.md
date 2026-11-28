@@ -25,12 +25,21 @@
 <table>
   <tr>
     <td width="50%" valign="top">
+      <a href="https://gray0072.github.io/ivan/dev-life/"><img src="dev-life/screenshot.png" alt="Dev Life screenshot"></a>
+      <h3><img src="dev-life/icon.svg" alt="" width="28" height="28" align="center"> Dev Life</h3>
+      <p>A calm idle life strategy: live a programmer's life from the first day of university in 2010 to the 50th birthday in 2042. Set the day's routine, learn, change jobs, build your own PC from real parts, start a family — and find the balance. It cannot be lost.</p>
+      <p><code>Simulator</code> <code>Strategy</code></p>
+      <p><a href="https://gray0072.github.io/ivan/dev-life/"><b>▶ Play</b></a> · <a href="dev-life/">Source</a> · <sub>2026-11-27</sub></p>
+    </td>
+    <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/arlanda-rising/"><img src="arlanda-rising/docs/showcase.gif" alt="Arlanda Rising screenshot"></a>
       <h3><img src="arlanda-rising/icon.svg" alt="" width="28" height="28" align="center"> Arlanda Rising</h3>
       <p>Run Stockholm Arlanda through its real history, from clearing the pine forest in 1958 through the jets, Schengen, the ash cloud and the pandemic to your own airport of 2040. An isometric airport that lives in front of you, short missions with stars, Free Play and a cloud save.</p>
       <p><code>Strategy</code> <code>Building</code> <code>Aviation</code></p>
       <p><a href="https://gray0072.github.io/ivan/arlanda-rising/"><b>▶ Play</b></a> · <a href="arlanda-rising/">Source</a> · <sub>2026-11-20</sub></p>
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/lift-logic/"><img src="lift-logic/docs/showcase.gif" alt="Lift Logic screenshot"></a>
       <h3><img src="lift-logic/icon.svg" alt="" width="28" height="28" align="center"> Lift Logic</h3>
@@ -38,8 +47,6 @@
       <p><code>Puzzle</code> <code>Learning</code> <code>For kids</code></p>
       <p><a href="https://gray0072.github.io/ivan/lift-logic/"><b>▶ Play</b></a> · <a href="lift-logic/">Source</a> · <sub>2026-11-19</sub></p>
     </td>
-  </tr>
-  <tr>
     <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/wiggle-wars/"><img src="wiggle-wars/screenshot.png" alt="Wiggle Wars screenshot"></a>
       <h3><img src="wiggle-wars/icon.svg" alt="" width="28" height="28" align="center"> Wiggle Wars</h3>
@@ -47,6 +54,8 @@
       <p><code>Turn-based</code> <code>Multiplayer</code> <code>Shooter</code></p>
       <p><a href="https://gray0072.github.io/ivan/wiggle-wars/"><b>▶ Play</b></a> · <a href="wiggle-wars/">Source</a> · <sub>2026-11-10</sub></p>
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/yacht/"><img src="yacht/screenshot.png" alt="Yacht screenshot"></a>
       <h3><img src="yacht/icon.svg" alt="" width="28" height="28" align="center"> Yacht</h3>
@@ -54,8 +63,6 @@
       <p><code>Tabletop</code> <code>Multiplayer</code> <code>Turn-based</code></p>
       <p><a href="https://gray0072.github.io/ivan/yacht/"><b>▶ Play</b></a> · <a href="yacht/">Source</a> · <sub>2026-11-03</sub></p>
     </td>
-  </tr>
-  <tr>
     <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/city-builder/"><img src="city-builder/screenshot.png" alt="City Builder screenshot"></a>
       <h3><img src="city-builder/icon.svg" alt="" width="28" height="28" align="center"> City Builder</h3>
@@ -63,6 +70,8 @@
       <p><code>Strategy</code> <code>Building</code></p>
       <p><a href="https://gray0072.github.io/ivan/city-builder/"><b>▶ Play</b></a> · <a href="city-builder/">Source</a> · <sub>2026-10-24</sub></p>
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/world-aviation/"><img src="world-aviation/docs/showcase.gif" alt="World Aviation screenshot"></a>
       <h3><img src="world-aviation/icon.svg" alt="" width="28" height="28" align="center"> World Aviation</h3>
@@ -70,8 +79,6 @@
       <p><code>Aviation</code> <code>Simulator</code> <code>Strategy</code></p>
       <p><a href="https://gray0072.github.io/ivan/world-aviation/"><b>▶ Play</b></a> · <a href="world-aviation/">Source</a> · <sub>2026-10-04</sub></p>
     </td>
-  </tr>
-  <tr>
     <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/fun-training/"><img src="fun-training/docs/showcase.gif" alt="Fun Training screenshot"></a>
       <h3><img src="fun-training/icon.svg" alt="" width="28" height="28" align="center"> Fun Training</h3>
@@ -79,6 +86,8 @@
       <p><code>Learning</code> <code>For kids</code></p>
       <p><a href="https://gray0072.github.io/ivan/fun-training/"><b>▶ Play</b></a> · <a href="fun-training/">Source</a> · <sub>2026-09-28</sub></p>
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/fish-frenzy/"><img src="fish-frenzy/docs/showcase.gif" alt="Fish Frenzy screenshot"></a>
       <h3><img src="fish-frenzy/icon.svg" alt="" width="28" height="28" align="center"> Fish Frenzy</h3>
@@ -86,8 +95,6 @@
       <p><code>Arcade</code> <code>For kids</code></p>
       <p><a href="https://gray0072.github.io/ivan/fish-frenzy/"><b>▶ Play</b></a> · <a href="fish-frenzy/">Source</a> · <sub>2026-09-17</sub></p>
     </td>
-  </tr>
-  <tr>
     <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/flight-simulator/"><img src="flight-simulator/screenshot.png" alt="Flight Simulator screenshot"></a>
       <h3><img src="flight-simulator/icon.svg" alt="" width="28" height="28" align="center"> Flight Simulator</h3>
@@ -95,7 +102,6 @@
       <p><code>Aviation</code> <code>Arcade</code> <code>Shooter</code></p>
       <p><a href="https://gray0072.github.io/ivan/flight-simulator/"><b>▶ Play</b></a> · <a href="flight-simulator/">Source</a> · <sub>2026-09-05</sub></p>
     </td>
-    <td width="50%" valign="top"></td>
   </tr>
 </table>
 
@@ -139,7 +145,7 @@ There is no build step. GitHub Pages serves the `main` branch root directly
 ├── SPEC.md                  # repo-wide spec and conventions
 ├── AGENTS.md                # instructions for AI coding agents (CLAUDE.md points here)
 ├── docs/                    # the agents' rules by area: languages, mobile, PWA and offline, icons, code layout, new project, cloud save, testing
-└── <game>/                  # one folder per game: world-aviation, fish-frenzy, fun-training, flight-simulator, city-builder, yacht, wiggle-wars, lift-logic, arlanda-rising
+└── <game>/                  # one folder per game: world-aviation, fish-frenzy, fun-training, flight-simulator, city-builder, yacht, wiggle-wars, lift-logic, arlanda-rising, dev-life
     ├── SPEC.md              # spec of this game
     ├── index.html, styles.css, constants.js, game.js
     ├── core/, data/, sim/, render/, ui/, …   # the code, by role

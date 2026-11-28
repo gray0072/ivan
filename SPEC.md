@@ -55,6 +55,10 @@ Programming puzzle game: the player is the brain of a lift and builds its progra
 
 Management and strategy game about running Stockholm Arlanda through its real history, from the pine forest of 1958 to an Arlanda of 2040: an isometric Canvas 2D airport on the real runway geometry (seasons, the sun at 59.65° N, night lights, snow), real airlines in their liveries (simplified drawings), a deterministic headless simulation (flights, stands, turnarounds, check-in queues, snow and ploughs, money, five meters, plan-time construction by the historical master plan, decisions) with a task tray the player works by hand and a duty manager for what is missed; short missions in stages, autosaved every few seconds and resumed exactly, three stars each, balanced by a headless checker with reference strategies; the Office between missions; the automation ladder (teams, managers in pairs, unions and strikes, absence, systems with failures, fallback readiness, IT) with the People screen and the Ops Center; the terminals' shop units with real brands, security lanes, the airlines' tempers, route incentives, rivals and the Offers board, Finance with payback and net present value, Arlanda Express; the border and Schengen, security rules and lanes as a domain, two parallel runways, de-icing, real estate, random events, the green rating and the environmental permit; the storm years (mothballed terminals, furlough or lay-offs and rehiring through the security clearance, freighters, cyber attacks and outages that take every system down) and the future (electric aircraft and charging stands, apron robots, self-driving ploughs, hydrogen, the player's own pier, a final blackout); all eight chapters (1958–2040, 88 missions) playable, Free Play, three Challenge Days, a cloud save through Google; playable in English, Russian or Swedish. Full spec: [`arlanda-rising/SPEC.md`](arlanda-rising/SPEC.md).
 
+### dev-life
+
+Calm idle life strategy about a programmer's life from the first day of university in September 2010 to the 50th birthday in 2042: a deterministic hour-by-hour headless simulation (the 24-hour Weekday / Weekend routine with sliders and presets, meters, body, money, skills and the market by year, the university with exams and the stipend, jobs, offers compared side by side, interviews and reviews, homes with rent and mortgages, the partner, kids, friends, the parents and Byte the cat, illness and burnout with a way back, random event cards and the autopilot's standing answers) under a 2D cut-away home and its places drawn in Canvas 2D by the time of day, the season and the era; speeds ▶ to ▶▶▶ and ⏭; real PC parts up to 2026 bought in a shop and assembled by drag and drop with the Hardware Codex; the real history of the trade (invented after 2026); the yearly birthday report with the wheel of life, the Memoir at 50 and the Life Gallery of finished lives; plain words with term bubbles and a Dictionary; cannot be lost; saved every few seconds and on hide, resumed on the same minute, export / import; playable in English, Russian or Swedish. Full spec: [`dev-life/SPEC.md`](dev-life/SPEC.md).
+
 ## Project structure
 
 ```
@@ -239,6 +243,17 @@ Management and strategy game about running Stockholm Arlanda through its real hi
 │   ├── ui/                   # text, screens, hud, tray, toolbar, plan (projects, decisions), cards (the flight card), timeline, missioncard, results, office, hints (Kaj, the guiding finger), sounds
 │   ├── tools/                # missions-check (plays every mission with its reference strategy, balances the chapter), showcase-slides (the slides of docs/showcase.gif, taken by tools/showcase.js)
 │   ├── docs/                 # showcase.gif (the eras from 1958 to 2040, English UI) used by the READMEs
+│   ├── README.md, README_RU.md, README_SV.md
+│   ├── icon.svg, icon-maskable.svg, icon-192.png, icon-512.png, icon-maskable-512.png, apple-touch-icon.png
+│   ├── manifest.webmanifest  # PWA manifest
+│   ├── sw.js                # offline service worker (tools/sw-build.js)
+│   └── screenshot.png
+├── dev-life/
+│   ├── SPEC.md, spec/*.md    # the game's own spec, split by area (index in SPEC.md › The spec's files)
+│   ├── index.html, styles.css, constants.js, game.js # markup with versioned links, styles, tuning, the thin loop
+│   ├── data/, core/, sim/, art/, render/, ui/ # the code by role, as listed in dev-life/SPEC.md › Files
+│   ├── tools/                # life-bot (headless lives by policy), save-check, terms-check, play-check, sound-check, balance and art sheets
+│   ├── docs/                 # look frames and art sheets; showcase.gif (the chapters) for the READMEs
 │   ├── README.md, README_RU.md, README_SV.md
 │   ├── icon.svg, icon-maskable.svg, icon-192.png, icon-512.png, icon-maskable-512.png, apple-touch-icon.png
 │   ├── manifest.webmanifest  # PWA manifest

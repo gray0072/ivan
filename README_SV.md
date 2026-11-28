@@ -25,12 +25,21 @@
 <table>
   <tr>
     <td width="50%" valign="top">
+      <a href="https://gray0072.github.io/ivan/dev-life/"><img src="dev-life/screenshot.png" alt="Skärmbild från Dev Life"></a>
+      <h3><img src="dev-life/icon.svg" alt="" width="28" height="28" align="center"> Dev Life</h3>
+      <p>En lugn idle-strategi om ett liv: lev en programmerares liv från första dagen på universitetet 2010 till 50-årsdagen 2042. Ställ in dagens schema, lär dig, byt jobb, bygg din egen dator av riktiga delar, bilda familj — och hitta balansen. Det går inte att förlora.</p>
+      <p><code>Simulator</code> <code>Strategi</code></p>
+      <p><a href="https://gray0072.github.io/ivan/dev-life/"><b>▶ Spela</b></a> · <a href="dev-life/">Källkod</a> · <sub>2026-11-27</sub></p>
+    </td>
+    <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/arlanda-rising/"><img src="arlanda-rising/docs/showcase.gif" alt="Skärmbild från Arlanda Rising"></a>
       <h3><img src="arlanda-rising/icon.svg" alt="" width="28" height="28" align="center"> Arlanda Rising</h3>
       <p>Driv Stockholm Arlanda genom dess riktiga historia: från tallskogen som röjs 1958 via jetplanen, Schengen, askmolnet och pandemin till ditt eget Arlanda 2040. En isometrisk flygplats som lever framför dig, korta uppdrag med stjärnor, fritt spel och molnsparning.</p>
       <p><code>Strategi</code> <code>Bygga</code> <code>Flyg</code></p>
       <p><a href="https://gray0072.github.io/ivan/arlanda-rising/"><b>▶ Spela</b></a> · <a href="arlanda-rising/">Källkod</a> · <sub>2026-11-20</sub></p>
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/lift-logic/"><img src="lift-logic/docs/showcase.gif" alt="Skärmbild från Lift Logic"></a>
       <h3><img src="lift-logic/icon.svg" alt="" width="28" height="28" align="center"> Lift Logic</h3>
@@ -38,8 +47,6 @@
       <p><code>Pussel</code> <code>Lärande</code> <code>För barn</code></p>
       <p><a href="https://gray0072.github.io/ivan/lift-logic/"><b>▶ Spela</b></a> · <a href="lift-logic/">Källkod</a> · <sub>2026-11-19</sub></p>
     </td>
-  </tr>
-  <tr>
     <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/wiggle-wars/"><img src="wiggle-wars/screenshot.png" alt="Skärmbild från Wiggle Wars"></a>
       <h3><img src="wiggle-wars/icon.svg" alt="" width="28" height="28" align="center"> Wiggle Wars</h3>
@@ -47,6 +54,8 @@
       <p><code>Turbaserat</code> <code>Flera spelare</code> <code>Skjutspel</code></p>
       <p><a href="https://gray0072.github.io/ivan/wiggle-wars/"><b>▶ Spela</b></a> · <a href="wiggle-wars/">Källkod</a> · <sub>2026-11-10</sub></p>
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/yacht/"><img src="yacht/screenshot.png" alt="Skärmbild från Yacht"></a>
       <h3><img src="yacht/icon.svg" alt="" width="28" height="28" align="center"> Yacht</h3>
@@ -54,8 +63,6 @@
       <p><code>Sällskapsspel</code> <code>Flera spelare</code> <code>Turbaserat</code></p>
       <p><a href="https://gray0072.github.io/ivan/yacht/"><b>▶ Spela</b></a> · <a href="yacht/">Källkod</a> · <sub>2026-11-03</sub></p>
     </td>
-  </tr>
-  <tr>
     <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/city-builder/"><img src="city-builder/screenshot.png" alt="Skärmbild från City Builder"></a>
       <h3><img src="city-builder/icon.svg" alt="" width="28" height="28" align="center"> City Builder</h3>
@@ -63,6 +70,8 @@
       <p><code>Strategi</code> <code>Bygga</code></p>
       <p><a href="https://gray0072.github.io/ivan/city-builder/"><b>▶ Spela</b></a> · <a href="city-builder/">Källkod</a> · <sub>2026-10-24</sub></p>
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/world-aviation/"><img src="world-aviation/docs/showcase.gif" alt="Skärmbild från World Aviation"></a>
       <h3><img src="world-aviation/icon.svg" alt="" width="28" height="28" align="center"> World Aviation</h3>
@@ -70,8 +79,6 @@
       <p><code>Flyg</code> <code>Simulator</code> <code>Strategi</code></p>
       <p><a href="https://gray0072.github.io/ivan/world-aviation/"><b>▶ Spela</b></a> · <a href="world-aviation/">Källkod</a> · <sub>2026-10-04</sub></p>
     </td>
-  </tr>
-  <tr>
     <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/fun-training/"><img src="fun-training/docs/showcase.gif" alt="Skärmbild från Fun Training"></a>
       <h3><img src="fun-training/icon.svg" alt="" width="28" height="28" align="center"> Fun Training</h3>
@@ -79,6 +86,8 @@
       <p><code>Lärande</code> <code>För barn</code></p>
       <p><a href="https://gray0072.github.io/ivan/fun-training/"><b>▶ Spela</b></a> · <a href="fun-training/">Källkod</a> · <sub>2026-09-28</sub></p>
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/fish-frenzy/"><img src="fish-frenzy/docs/showcase.gif" alt="Skärmbild från Fish Frenzy"></a>
       <h3><img src="fish-frenzy/icon.svg" alt="" width="28" height="28" align="center"> Fish Frenzy</h3>
@@ -86,8 +95,6 @@
       <p><code>Arkad</code> <code>För barn</code></p>
       <p><a href="https://gray0072.github.io/ivan/fish-frenzy/"><b>▶ Spela</b></a> · <a href="fish-frenzy/">Källkod</a> · <sub>2026-09-17</sub></p>
     </td>
-  </tr>
-  <tr>
     <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/flight-simulator/"><img src="flight-simulator/screenshot.png" alt="Skärmbild från Flight Simulator"></a>
       <h3><img src="flight-simulator/icon.svg" alt="" width="28" height="28" align="center"> Flight Simulator</h3>
@@ -95,7 +102,6 @@
       <p><code>Flyg</code> <code>Arkad</code> <code>Skjutspel</code></p>
       <p><a href="https://gray0072.github.io/ivan/flight-simulator/"><b>▶ Spela</b></a> · <a href="flight-simulator/">Källkod</a> · <sub>2026-09-05</sub></p>
     </td>
-    <td width="50%" valign="top"></td>
   </tr>
 </table>
 
@@ -139,7 +145,7 @@ Det finns inget byggsteg. GitHub Pages serverar roten av grenen `main` direkt
 ├── SPEC.md                  # specifikation och regler för hela repot
 ├── AGENTS.md                # instruktioner för AI-agenter (CLAUDE.md pekar hit)
 ├── docs/                    # agenternas regler per område: språk, mobil, PWA och offline, ikoner, kodstruktur, nytt projekt, molnsparning, tester
-└── <spel>/                  # en mapp per spel: world-aviation, fish-frenzy, fun-training, flight-simulator, city-builder, yacht, wiggle-wars, lift-logic, arlanda-rising
+└── <spel>/                  # en mapp per spel: world-aviation, fish-frenzy, fun-training, flight-simulator, city-builder, yacht, wiggle-wars, lift-logic, arlanda-rising, dev-life
     ├── SPEC.md              # spelets specifikation
     ├── index.html, styles.css, constants.js, game.js
     ├── core/, data/, sim/, render/, ui/, …   # koden, ordnad efter roll

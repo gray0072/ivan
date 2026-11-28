@@ -46,7 +46,9 @@ const GALLERY_LANG = {
     llAlt: 'Lift Logic screenshot',
     llDesc: 'A programming puzzle: be the brain of a lift. Build its program from colourful blocks, Scratch-style, and watch a building live by it — from Grandma\'s house to a hotel, a hospital, the Eiffel Tower and the Empire State Building. 72 missions with stars, hints and jokes.',
     arAlt: 'Arlanda Rising screenshot',
-    arDesc: 'Run Stockholm Arlanda through its real history, from clearing the pine forest in 1958 through the jets, Schengen, the ash cloud and the pandemic to your own airport of 2040. An isometric airport that lives in front of you, short missions with stars, Free Play and a cloud save.'
+    arDesc: 'Run Stockholm Arlanda through its real history, from clearing the pine forest in 1958 through the jets, Schengen, the ash cloud and the pandemic to your own airport of 2040. An isometric airport that lives in front of you, short missions with stars, Free Play and a cloud save.',
+    dlAlt: 'Dev Life screenshot',
+    dlDesc: 'A calm idle life strategy: live a programmer\'s life from the first day of university in 2010 to the 50th birthday in 2042. Set the day\'s routine, learn, change jobs, build your own PC from real parts, start a family — and find the balance. It cannot be lost.'
   },
   ru: {
     name: 'Русский',
@@ -86,7 +88,9 @@ const GALLERY_LANG = {
     llAlt: 'Скриншот Lift Logic',
     llDesc: 'Головоломка о программировании: стань мозгом лифта. Собирай его программу из цветных блоков, как в Scratch, и смотри, как по ней живёт дом, — от бабушкиного дома до отеля, больницы, Эйфелевой башни и Эмпайр-стейт-билдинг. 72 задания со звёздами, подсказками и шутками.',
     arAlt: 'Скриншот Arlanda Rising',
-    arDesc: 'Управляй стокгольмской Арландой по её настоящей истории: от вырубки соснового леса в 1958 году через реактивную эру, Шенген, облако пепла и пандемию до своего аэропорта 2040 года. Изометрический аэропорт, который живёт у тебя на глазах, короткие миссии со звёздами, свободная игра и облачное сохранение.'
+    arDesc: 'Управляй стокгольмской Арландой по её настоящей истории: от вырубки соснового леса в 1958 году через реактивную эру, Шенген, облако пепла и пандемию до своего аэропорта 2040 года. Изометрический аэропорт, который живёт у тебя на глазах, короткие миссии со звёздами, свободная игра и облачное сохранение.',
+    dlAlt: 'Скриншот Dev Life',
+    dlDesc: 'Спокойная idle-стратегия о жизни: проживите жизнь программиста от первого дня в университете в 2010 году до 50-летия в 2042-м. Настраивайте распорядок дня, учитесь, меняйте работу, собирайте свой ПК из настоящих деталей, заводите семью — и ищите баланс. Проиграть нельзя.'
   },
   sv: {
     name: 'Svenska',
@@ -126,6 +130,8 @@ const GALLERY_LANG = {
     llAlt: 'Skärmbild från Lift Logic',
     llDesc: 'Ett programmeringspussel: var hissens hjärna. Bygg dess program av färgglada block, som i Scratch, och se ett hus leva efter det — från mormors hus till ett hotell, ett sjukhus, Eiffeltornet och Empire State Building. 72 uppdrag med stjärnor, tips och skämt.',
     arAlt: 'Skärmbild från Arlanda Rising',
-    arDesc: 'Driv Stockholm Arlanda genom dess riktiga historia: från tallskogen som röjs 1958 via jetplanen, Schengen, askmolnet och pandemin till ditt eget Arlanda 2040. En isometrisk flygplats som lever framför dig, korta uppdrag med stjärnor, fritt spel och molnsparning.'
+    arDesc: 'Driv Stockholm Arlanda genom dess riktiga historia: från tallskogen som röjs 1958 via jetplanen, Schengen, askmolnet och pandemin till ditt eget Arlanda 2040. En isometrisk flygplats som lever framför dig, korta uppdrag med stjärnor, fritt spel och molnsparning.',
+    dlAlt: 'Skärmbild från Dev Life',
+    dlDesc: 'En lugn idle-strategi om ett liv: lev en programmerares liv från första dagen på universitetet 2010 till 50-årsdagen 2042. Ställ in dagens schema, lär dig, byt jobb, bygg din egen dator av riktiga delar, bilda familj — och hitta balansen. Det går inte att förlora.'
   }
 };
