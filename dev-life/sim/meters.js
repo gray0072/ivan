@@ -115,11 +115,13 @@ const Meters = (() => {
     }
   }
 
-  // the home's and the desk's daily mods (S4·A Home.mods(), S3·B Computer.deskMods(): spec/contracts.md › mods)
+  // the home's, the desk's and the computer's daily mods (S4·A Home.mods(), S3·B Computer.deskMods() and
+  // Computer.pcMods(): spec/contracts.md › mods)
   function mods() {
     const out = [];
     if (has(Home, 'mods')) out.push(Home.mods() || {});
     if (has(Computer, 'deskMods')) out.push(Computer.deskMods() || {});
+    if (has(Computer, 'pcMods')) out.push(Computer.pcMods() || {});
     return out;
   }
 

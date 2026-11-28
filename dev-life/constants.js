@@ -301,6 +301,52 @@ const UNI_SESSIONS_KEPT = 16;              // past sessions kept in S.uni.sessio
 
 // ── computer and desk · owner: session 3 · track B ───────────────────────────────────────────────────────────
 
+const PC_PERF_CAP = 3;                     // a performance number is capped here (1 = the year's need)
+const PC_LOAD_EXP = 0.6;                   // load = (drive speed / need) ^ this: a fast drive feels fast, not linearly
+const PC_BUILD_DISK = 0.15;                // the share of build speed that waits for the drive
+const PC_SINGLE_CHANNEL = 0.88;            // multitasking with one memory stick (no dual channel)
+const PC_RAM_SPEED_EXP = 0.2;              // multitasking × (mhz / the year's mhz) ^ this
+const PC_IGPU_VRAM_GB = 2;                 // the memory built-in graphics borrow (unified memory: PC_UNIFIED_VRAM of it)
+const PC_UNIFIED_VRAM = 0.75;              // the share of unified memory (Apple silicon, AI boxes) the graphics can use
+const PC_HOT_THROTTLE = 0.9;               // build speed with a cooler too weak for the CPU (it slows itself down)
+const PC_DRAW_BASE_W = 60;                 // watts of the board, the memory, the drives and the fans under load
+const PC_CPU_LOAD = 1.3;                   // a CPU under load draws this × its TDP
+const PC_PSU_HEADROOM = 1.2;               // a power supply this × the draw is the safe size (less: a ⚠ in the shop)
+const PC_SLOT_SPEED = { 0: 1, 1: 0.6, 2: 1.5, 3: 3.5, 4: 7, 5: 14, 6: 28, 7: 56 };   // the fastest drive an M.2 slot of a PCIe gen carries
+const PC_SATA_SPEED = { 0: 1, 1: 0.45, 2: 0.7, 3: 1.1 };   // the fastest SATA drive a port of each generation carries
+const PC_SATA_PORTS = 6;                   // SATA ports on a desktop board
+const PC_FANS_MAX = 6;                     // extra case fans that fit
+const PC_PSU_EFFICIENCY = { '80plus': 0.8, bronze: 0.85, silver: 0.87, gold: 0.9, platinum: 0.92, titanium: 0.94 };
+const PC_QUIET = { base: 0.3, cooler: 0.35, box: 0.6, case: 0.25, air: 0.2, psu: 0.15, gpuW: 1000, gpuMax: 0.4, fansFull: 3 };
+                                           // quiet = (base + cooler × headroom + case × damping + air × fans + psu × load) × (1 − GPU watts / gpuW, at most gpuMax)
+const PC_READY_MARKUP = 1.15;              // a shop's ready build costs this × its parts (spec/computer.md › Examples)
+const PC_USED_FROM = 2013;                 // used parts sold from this year
+const PC_RESALE = { first: 0.6, perYear: 0.8, min: 0.05, wear: 0.5, used: 1.3 };   // resale = new price × first × perYear^(years−1), ≥ min, × (1 − wear × wear-share); a used part in the shop costs resale × used
+const PC_DELIVERY_DAYS = [1, 5];           // days a parcel takes
+const PC_DELIVERY_SHORTAGE_DAYS = [7, 30]; // … in a shortage (PRICE_SPIKES with shortage: true)
+const PC_WEAR_YEAR = { cpu: 0.02, board: 0.04, ram: 0.02, hdd: 0.12, ssd: 0.05, gpu: 0.06, psu: 0.06, case: 0, cooler: 0.07, fans: 0.08, screen: 0.04, ups: 0.08, backup: 0.06 };
+                                           // wear a year of daily use, by kind (a drive by hdd / ssd)
+const PC_WEAR_SPARE = 0.25;                // a machine that is not the main one wears this × as fast
+const PC_WEAR_HOT = 1.3;                   // … and this × faster when its quiet & cool number is below PC_HOT_BELOW
+const PC_HOT_BELOW = 0.6;
+const PC_FAIL_WEAR = 4;                    // a part's failure chance a day = afr / 365 × (1 + this × wear²)
+const PC_OVERLOAD_SHUTDOWN = 0.04;         // a day's chance an overloaded PSU shuts the PC down under load
+const PC_CHEAP_PSU_TAKES_PART = 0.3;       // a budget PSU that dies takes another part with it this often (none with a UPS)
+const PC_REPAIR_WORK = 400;                // a repair shop's work on a broken part (kr), on top of the part's used value
+const PC_REPAIR_WEAR = 0.3;                // a repaired part's wear
+const PC_MISHAP_CARDS = { hdd: 'disk-clicks', ssd: 'disk-dies', psu: 'psu-dies', gpu: 'gpu-dies' };   // the mishap card a breakdown offers (data/events.js, when it exists)
+const PC_MINING = { from: '2017-06', crash: '2018-04', perScore: 45, gpuWear: 3, rest: -0.15 };
+                                           // mining: kr a month per GPU score after electricity, × GPU wear, Rest a day (noise at night)
+const PC_FOCUS = { build: 0.08, multi: 0.08, load: 0.05, min: -0.25, max: 0.06 };   // + to the Focus multiplier per (number − 1), clamped
+const PC_DAY = { calm: 0.25, mood: 0.15, gamesMood: 0.2 };   // meter points a day at home: calm × (quiet − 1), mood × (load − 1), games × (gfx − 1)
+const PC_LEARN_SLOW = { devops: 0.5, data: 0.8, ai: 0.7, gamedev: 0.8 };   // learning speed × this when the number below is under 1:
+const PC_LEARN_NEEDS = { devops: 'multi', data: 'gfx', ai: 'gfx', gamedev: 'gfx' };
+const PC_DATA_GPU_FROM = 2016;             // Data & AI learning needs the GPU from this year
+const DESK_EXTRAS_MAX = 8;                 // plants and decor on and around the desk
+const DESK_WINTER_MONTHS = [11, 12, 1, 2]; // a lamp's `winter` mods apply in these months
+const DESK_COMFORT = { back: 120, focus: 400, base: 40 };   // the workplace's comfort = base + back × day.back (sum); focus = base + focus × focus (sum), 0..100
+const DESK_STARS = [20, 40, 60, 75, 90];   // comfort / focus for 1…5 stars
+
 
 
 // ── life: people, home, illness, autopilot · owner: session 4 · track A ──────────────────────────────────────

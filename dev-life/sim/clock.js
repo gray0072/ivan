@@ -17,8 +17,8 @@
 // hour, `X.hour(act, frac)` (frac = the share of the hour, 0.25..1) for University and Career; at midnight after the
 // core's daily effects `X.day()` for University, Career, People, Home, Computer, Market; on Monday `X.week()` for
 // People and Career; on the 1st after the core's month `X.month()` for Market, University, Career, People, Home,
-// Computer, Goals; on the birthday `Goals.birthday()`; each hour after the activities `People.hour()`, then the cards,
-// then `Goals.hour()`.
+// Computer, Goals; on the birthday `Goals.birthday()`; each hour after the activities `People.hour()` and
+// `Computer.hour()` (the parcels), then the cards, then `Goals.hour()`.
 
 const Clock = (() => {
   let ready = null;            // the S the modules' ensure() ran for (a new life, a load, a fixture)
@@ -122,6 +122,7 @@ const Clock = (() => {
     }
     Meters.calc();
     if (has(People, 'hour')) People.hour();
+    if (has(Computer, 'hour')) Computer.hour();
     Events.hour();
     if (has(Goals, 'hour')) Goals.hour();
     for (const c of comp) YearLog.hour(c[0], c[1]);
