@@ -6,9 +6,15 @@
 // prints what the steps log and every uncaught error of the page, then stops Chrome and all its
 // child processes. Used by an agent to see a change working on a phone or a desktop.
 //
-// Usage: node --experimental-websocket tools/cdp.js <steps.js> [out-dir] [--port N] [--limit S]
+// Usage: node --experimental-websocket tools/cdp.js <steps.js> [out-dir] [--port N] [--limit S] [--wait S]
 //   out-dir  where the screenshots go (default: cdp-out in the system temp folder)
 //   --limit  wall-clock limit in seconds (default 120): WebGL runs in software here, keep it short
+//   --wait   how long to wait for another run to finish (default 600 s), see "One Chrome at a time"
+//
+// One Chrome at a time (docs/testing.md): a run holds a lock file, ivan-cdp.lock in the system temp folder, with its
+// pid, start and limit. A second run (another agent, a parallel track) waits for it — "waiting for another
+// tools/cdp.js run" — and starts when the lock is gone; the waiting does not count against --limit. A lock whose
+// process is gone, or older than its own limit plus a minute, is stale and taken over.
 //
 // A steps file exports one async function, given the helpers below:
 //
@@ -37,7 +43,8 @@ const args = process.argv.slice(2);
 const opt = (name, def) => { const i = args.indexOf(name); if (i < 0) return def; const v = args[i + 1]; args.splice(i, 2); return v; };
 const port = +opt('--port', 9333);
 const limitS = +opt('--limit', 120);
-if (!args[0]) { console.error('usage: node --experimental-websocket tools/cdp.js <steps.js> [out-dir] [--port N] [--limit S]'); process.exit(2); }
+const waitS = +opt('--wait', 600);
+if (!args[0]) { console.error('usage: node --experimental-websocket tools/cdp.js <steps.js> [out-dir] [--port N] [--limit S] [--wait S]'); process.exit(2); }
 if (typeof WebSocket === 'undefined') { console.error('needs a global WebSocket: run node with --experimental-websocket (Node 20)'); process.exit(2); }
 const steps = require(path.resolve(args[0]));
 const out = path.resolve(args[1] || path.join(os.tmpdir(), 'cdp-out'));
@@ -47,24 +54,69 @@ const repo = path.resolve(__dirname, '..');
 const CHROME = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
   '/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find((p) => fs.existsSync(p));
 if (!CHROME) { console.error('Chrome not found'); process.exit(2); }
-const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'cdp-profile-'));
-const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=' + port, '--user-data-dir=' + profile,
-  '--enable-unsafe-swiftshader', '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ---------- one Chrome at a time: the lock ----------
+const LOCK = path.join(os.tmpdir(), 'ivan-cdp.lock');
+const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+// null when taken; 'again' after removing a stale lock; else the holder's { pid, started, limit, steps }
+function tryLock() {
+  try {
+    const fd = fs.openSync(LOCK, 'wx');
+    fs.writeSync(fd, JSON.stringify({ pid: process.pid, started: Date.now(), limit: limitS, steps: args[0] }));
+    fs.closeSync(fd);
+    return null;
+  } catch (e) {
+    if (e.code !== 'EEXIST') throw e;
+  }
+  let text = null, info = null, age = 0;
+  try { text = fs.readFileSync(LOCK, 'utf8'); age = Date.now() - fs.statSync(LOCK).mtimeMs; } catch (e) { return 'again'; }
+  try { info = JSON.parse(text); } catch (e) { /* being written, or broken */ }
+  const stale = info ? !alive(info.pid) || Date.now() - info.started > (info.limit + 60) * 1000 : age > 5000;
+  if (!stale) return info || { pid: '?', steps: '?' };
+  // take a stale lock over only if it is still the same file (another waiter may have taken it meanwhile)
+  try { if (fs.readFileSync(LOCK, 'utf8') === text) fs.unlinkSync(LOCK); } catch (e) { /* gone already */ }
+  return 'again';
+}
+function releaseLock() {
+  try { if (JSON.parse(fs.readFileSync(LOCK, 'utf8')).pid === process.pid) fs.unlinkSync(LOCK); } catch (e) { /* not ours, or gone */ }
+}
+async function acquireLock() {
+  const t0 = Date.now();
+  let told = false;
+  for (;;) {
+    const r = tryLock();
+    if (r === null) return;
+    if (r === 'again') continue;
+    if (!told) { console.log('waiting for another tools/cdp.js run (pid ' + r.pid + ', ' + r.steps + ')'); told = true; }
+    if (Date.now() - t0 > waitS * 1000) { console.error('gave up after waiting ' + waitS + ' s for the other run (lock ' + LOCK + ')'); process.exit(1); }
+    await sleep(500);
+  }
+}
+process.on('exit', releaseLock);
 
 // Chrome and its GPU / renderer children: on Windows only taskkill /T takes them all
+let chrome = null, profile = null;
 let stopped = false;
 function stop(code) {
   if (stopped) return;
   stopped = true;
+  if (!chrome) process.exit(code);
   if (process.platform === 'win32') spawn('taskkill', ['/PID', String(chrome.pid), '/T', '/F'], { stdio: 'ignore' });
   else chrome.kill('SIGKILL');
   setTimeout(() => { try { fs.rmSync(profile, { recursive: true, force: true }); } catch (e) { /* still locked */ } process.exit(code); }, 1500);
 }
-setTimeout(() => { console.error('time limit of ' + limitS + ' s reached'); stop(1); }, limitS * 1000).unref();
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+process.on('SIGINT', () => stop(130));
+process.on('SIGTERM', () => stop(143));
 
 (async () => {
+  await acquireLock();
+  profile = fs.mkdtempSync(path.join(os.tmpdir(), 'cdp-profile-'));
+  chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=' + port, '--user-data-dir=' + profile,
+    '--enable-unsafe-swiftshader', '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+  setTimeout(() => { console.error('time limit of ' + limitS + ' s reached'); stop(1); }, limitS * 1000).unref();
+
   let tabs = null;
   for (let i = 0; i < 150 && !tabs; i++) {
     try { tabs = await (await fetch('http://127.0.0.1:' + port + '/json')).json(); } catch (e) { await sleep(200); }

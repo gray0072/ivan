@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Dev Life: a calm idle life strategy about a programmer from the first year of university in 2010 to the 50th birthday in 2042.">
+<title>Dev Life</title>
+<meta name="theme-color" content="#1d2233">
+<link rel="stylesheet" href="styles.css?v=1">
+</head>
+<body>
+<!-- the roots every screen draws into (spec/contracts.md › UI › Roots): owned by the module named beside each -->
+<canvas id="scene"></canvas>                  <!-- render/scene.js -->
+<div id="hud" hidden></div>                   <!-- ui/hud.js: the top bar, the meters, the now line, the feed -->
+<div id="tabbar" hidden></div>                <!-- ui/tabs.js: the tab bar -->
+<div id="sheet" hidden></div>                 <!-- ui/tabs.js: the open tab (side panel / full sheet) -->
+<div id="screen" hidden></div>                <!-- full screens: ui/shop.js, assembly.js, codex.js, birthday.js, memoir.js, gallery.js -->
+<div id="cards" hidden></div>                 <!-- ui/card.js (and offer-compare.js, interview.js through it) -->
+<div id="pop"></div>                          <!-- ui/why.js sheets, ui/glossary.js bubbles and the Dictionary -->
+<div id="overlay">
+  <div id="start" class="panel"></div>        <!-- ui/start.js (a placeholder from game.js until session 2) -->
+  <div id="pause" class="panel" hidden></div> <!-- ui/pause.js -->
+</div>
+<div id="banner" hidden></div>                <!-- ui/hud.js banners, the cheats' banner -->
+
+<script src="data/icons.js?v=1"></script>
+<script src="core/icons.js?v=1"></script>
+<script src="constants.js?v=1"></script>
+<script src="data/meters.js?v=1"></script>
+<script src="data/eras.js?v=1"></script>
+<script src="data/market.js?v=1"></script>
+<script src="data/university.js?v=1"></script>
+<script src="data/skills.js?v=1"></script>
+<script src="data/jobs.js?v=1"></script>
+<script src="data/parts.js?v=1"></script>
+<script src="data/desk.js?v=1"></script>
+<script src="data/homes.js?v=1"></script>
+<script src="data/events.js?v=1"></script>
+<script src="data/questions.js?v=1"></script>
+<script src="data/codex.js?v=1"></script>
+<script src="data/glossary.js?v=1"></script>
+<script src="data/goals.js?v=1"></script>
+<script src="data/lang-ru.js?v=1"></script>
+<script src="data/lang-sv.js?v=1"></script>
+<script src="core/bus.js?v=1"></script>
+<script src="core/rng.js?v=1"></script>
+<script src="core/calendar.js?v=1"></script>
+<script src="core/storage.js?v=1"></script>
+<script src="core/i18n.js?v=1"></script>
+<script src="core/audio.js?v=1"></script>
+<script src="core/cursor.js?v=1"></script>
+<script src="core/update.js?v=1"></script>
+<script src="sim/state.js?v=1"></script>
+<script src="sim/clock.js?v=1"></script>
+<script src="sim/routine.js?v=1"></script>
+<script src="sim/meters.js?v=1"></script>
+<script src="sim/body.js?v=1"></script>
+<script src="sim/money.js?v=1"></script>
+<script src="sim/skills.js?v=1"></script>
+<script src="sim/market.js?v=1"></script>
+<script src="sim/university.js?v=1"></script>
+<script src="sim/career.js?v=1"></script>
+<script src="sim/offers.js?v=1"></script>
+<script src="sim/people.js?v=1"></script>
+<script src="sim/home.js?v=1"></script>
+<script src="sim/events.js?v=1"></script>
+<script src="sim/autopilot.js?v=1"></script>
+<script src="sim/computer.js?v=1"></script>
+<script src="sim/goals.js?v=1"></script>
+<script src="sim/yearlog.js?v=1"></script>
+<script src="sim/save.js?v=1"></script>
+<script src="sim/gallery.js?v=1"></script>
+<script src="sim/cheats.js?v=1"></script>
+<script src="art/palette.js?v=1"></script>
+<script src="art/hero.js?v=1"></script>
+<script src="art/rooms.js?v=1"></script>
+<script src="art/furniture.js?v=1"></script>
+<script src="art/pc-parts.js?v=1"></script>
+<script src="art/city.js?v=1"></script>
+<script src="art/people.js?v=1"></script>
+<script src="render/scene.js?v=1"></script>
+<script src="render/desk.js?v=1"></script>
+<script src="render/assembly.js?v=1"></script>
+<script src="render/vignettes.js?v=1"></script>
+<script src="render/photo.js?v=1"></script>
+<script src="ui/glossary.js?v=1"></script>
+<script src="ui/why.js?v=1"></script>
+<script src="ui/card.js?v=1"></script>
+<script src="ui/tabs.js?v=1"></script>
+<script src="ui/hud.js?v=1"></script>
+<script src="ui/routine.js?v=1"></script>
+<script src="ui/tabs/uni.js?v=1"></script>
+<script src="ui/tabs/career.js?v=1"></script>
+<script src="ui/tabs/learn.js?v=1"></script>
+<script src="ui/tabs/pc.js?v=1"></script>
+<script src="ui/tabs/life.js?v=1"></script>
+<script src="ui/tabs/money.js?v=1"></script>
+<script src="ui/tabs/goals.js?v=1"></script>
+<script src="ui/offer-compare.js?v=1"></script>
+<script src="ui/interview.js?v=1"></script>
+<script src="ui/profile.js?v=1"></script>
+<script src="ui/market-chart.js?v=1"></script>
+<script src="ui/shop.js?v=1"></script>
+<script src="ui/assembly.js?v=1"></script>
+<script src="ui/codex.js?v=1"></script>
+<script src="ui/birthday.js?v=1"></script>
+<script src="ui/memoir.js?v=1"></script>
+<script src="ui/gallery.js?v=1"></script>
+<script src="ui/start.js?v=1"></script>
+<script src="ui/pause.js?v=1"></script>
+<script src="ui/sounds.js?v=1"></script>
+<script src="game.js?v=1"></script>
+</body>
+</html>

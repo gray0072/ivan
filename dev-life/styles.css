@@ -1,0 +1,116 @@
+/* Dev Life — every style of the game (AGENTS.md: no inline styles). SHARED FILE IN SECTIONS (spec/plan.md › Rules,
+   spec/contracts.md › Shared files): a track writes only inside the section its header names as the owner, so the
+   branches merge without conflicts. The colours are tokens on :root (base); a section may add its own tokens at its
+   top. The roots (#scene, #hud, #tabbar, #sheet, #screen, #cards, #pop, #overlay, #banner) are in index.html. */
+
+
+/* ── base · owner: the integrator ─────────────────────────────────────────────────────────────────────────────── */
+
+:root {
+  --bg: #1d2233;            /* the page behind everything (the theme colour) */
+  --ink: #eef1f7;           /* text on dark */
+  --ink-dim: #a7b0c4;
+  --panel: rgba(24, 29, 44, 0.94);
+  --panel-line: rgba(255, 255, 255, 0.08);
+  --accent: #f2b15a;        /* the lamp's warm light: the primary button */
+  --accent-ink: #2a1d08;
+  --good: #5fc48d;          /* ▲ */
+  --bad: #e7876f;           /* ▼, soft, never alarming */
+  --radius: 14px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --font: 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font: 15px/1.4 var(--font); }
+body { -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; }
+html.cursor-hidden, html.cursor-hidden * { cursor: none !important; }
+
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+#overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+  padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left)); }
+#overlay:not(:has(.panel:not([hidden]))) { display: none; }
+.panel { width: min(520px, 100%); max-height: 100%; overflow: auto; padding: 24px; border-radius: var(--radius);
+  background: var(--panel); border: 1px solid var(--panel-line); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45); }
+
+button.primary { min-height: 48px; padding: 0 28px; border: 0; border-radius: 24px; background: var(--accent); color: var(--accent-ink);
+  font-weight: 700; font-size: 17px; }
+button.primary:hover { filter: brightness(1.06); }
+
+/* the language switcher (docs/languages.md: the gallery's pill) */
+.langPick { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 4px; border-radius: 22px;
+  background: rgba(13, 27, 42, 0.85); border: 1px solid rgba(255, 255, 255, 0.08); }
+.langPick button { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border: 0; border-radius: 16px;
+  background: none; color: #9fb0c3; font: 600 12px var(--font); letter-spacing: 0.04em; }
+.langPick button:hover { background: rgba(255, 255, 255, 0.08); color: #e8eef5; }
+.langPick button[aria-pressed="true"] { background: rgba(255, 255, 255, 0.16); color: #e8eef5; }
+.langPick img { width: 21px; height: 14px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15); opacity: 0.6; }
+.langPick button:hover img, .langPick button[aria-pressed="true"] img { opacity: 1; }
+
+/* a term of the trade in a text (ui/glossary.js) */
+.term { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
+
+
+
+/* ── start · owner: the integrator (placeholder), session 2 · track D (ui/start.js) ─────────────────────────────── */
+
+#start { text-align: center; }
+#start h1 { margin: 12px 0 6px; font-size: 40px; letter-spacing: 0.02em; }
+#start .tagline { margin: 0 0 14px; color: var(--ink-dim); }
+#start .note { margin: 0 0 16px; font-size: 13px; color: var(--ink-dim); }
+#start .lifeLine { margin: 0 0 16px; font-weight: 600; }
+
+
+
+/* ── common · owner: session 2 · track D ──────────────────────────────────────────────────────────────────────── */
+
+
+
+/* ── hud · owner: session 2 · track D ─────────────────────────────────────────────────────────────────────────── */
+
+
+
+/* ── card · owner: session 2 · track D ────────────────────────────────────────────────────────────────────────── */
+
+
+
+/* ── routine · owner: session 2 · track D ─────────────────────────────────────────────────────────────────────── */
+
+
+
+/* ── tabs · owner: session 2 · track D (the host, 🎓, 💰); later tabs in their owners' sections ─────────────────── */
+
+
+
+/* ── why and glossary · owner: session 2 · track D ────────────────────────────────────────────────────────────── */
+
+
+
+/* ── pause · owner: session 2 · track D ───────────────────────────────────────────────────────────────────────── */
+
+
+
+/* ── scene · owner: session 1 · track B, session 2 · track C ──────────────────────────────────────────────────── */
+
+
+
+/* ── career-ui · owner: session 3 · track C ───────────────────────────────────────────────────────────────────── */
+
+
+
+/* ── pc · owner: session 4 · track C (shop, assembly, desk close-up, 🖥️ tab, Codex) ────────────────────────────── */
+
+
+
+/* ── life-tab · owner: assigned in the session 4 brief ────────────────────────────────────────────────────────── */
+
+
+
+/* ── reports · owner: session 5 · track C (birthday, Memoir, Gallery, 🎯 tab, photos) ──────────────────────────── */
+
