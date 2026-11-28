@@ -2024,7 +2024,6 @@ const TEXT_SV = {
   "up to {n} W": "upp till {n} W",
   "{n} mm": "{n} mm",
   "{n} min": "{n} min",
-  "Your own PC": "Din egen dator",
   "Focus": "Fokus",
   "Mood in winter": "Humör på vintern",
   "Built by you": "Byggd av dig",

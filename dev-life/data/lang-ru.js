@@ -2024,7 +2024,6 @@ const TEXT_RU = {
   "up to {n} W": "до {n} Вт",
   "{n} mm": "{n} мм",
   "{n} min": "{n} мин",
-  "Your own PC": "Твой собственный ПК",
   "Focus": "Сосредоточенность",
   "Mood in winter": "Настроение зимой",
   "Built by you": "Собран тобой",
