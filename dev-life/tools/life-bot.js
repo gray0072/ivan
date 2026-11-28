@@ -9,7 +9,7 @@
 // A (core sim); more policies and checks: session 2 · track A (Party student, the student's checks), session 4 ·
 // track A (the rest).
 //
-// Usage: node dev-life/tools/life-bot.js [--policy nothing|balanced|all] [--seed 1] [--years 4] [--twice]
+// Usage: node dev-life/tools/life-bot.js [--policy nothing|balanced|party|jobonly|all] [--seed 1] [--years 4] [--twice]
 //                                        [--difficulty medium] [--limit 120] [--quiet]
 //   --policy     a policy below (default: all of them, one after the other)
 //   --years      game years from the start (1 September 2010); a line at each 1 September
@@ -24,12 +24,27 @@
 //
 // Policies so far: nothing — "Do nothing": the default routine, the autopilot on, a card gets its `auto` choice (else
 // its first allowed one); balanced — the Balanced preset, 60 % of the study hours to the university, the rest to a
-// web → backend → databases learning plan, cards as Do nothing.
+// web → backend → databases learning plan, cards as Do nothing; as a student it takes a summer job each May and the
+// best internship offered.
+//
+// The student years (session 2 · track A): party — "Party student": skips most classes (2 h of the timetable), no
+// study, friends every evening, a café job; jobonly — "Student job, no study": attends the classes, no study, a café
+// job. A `student` line per policy (the average grade, the exams and retakes, the sessions without a stipend, the
+// months by stipend level, graduation, the first month 9 000 was put aside) and the checks of SPEC.md › Testing for
+// the student years, once the run reaches September 2014: Do nothing graduates (retakes allowed); Balanced keeps
+// at least the base stipend after the first session and can afford the first PC (9 000) before the 3rd year;
+// Student job, no study loses the stipend at least once and still graduates; Party student ends with retakes, not
+// expelled (on Medium); no policy ever leaves the university (on every level).
 
 const os = require('os');
 const { load } = require('./sim-files');
 
 const LIMIT_ZERO_DAYS = 30;
+
+// a policy's student moves, run after every step of the bot (at most a week): a summer job each May, the best internship
+const STUDENT_SUMMER = "if (S.uni.status === 'studying') { const it = University.internship();" +
+  " if (it && !it.taken && !it.result && it.offers.length) University.takeInternship(it.offers[0].id);" +
+  " if (Cal.at(S.hour).m === 5 && !S.uni.job && !(it && it.taken && !it.result)) University.takeJob('cafe', 'summer'); }";
 
 const POLICIES = {
   nothing: {
@@ -39,7 +54,17 @@ const POLICIES = {
   balanced: {
     name: 'Balanced',
     setup: "S.autopilot.on = true; Routine.preset('balanced'); S.routine.choices.uniShare = 0.6; S.routine.choices.learn = 'web';" +
-      " S.learn.queue = [{ skill: 'web', target: 4, method: 'free' }, { skill: 'backend', target: 4, method: 'free' }, { skill: 'db', target: 3, method: 'free' }];"
+      " S.learn.queue = [{ skill: 'web', target: 4, method: 'free' }, { skill: 'backend', target: 4, method: 'free' }, { skill: 'db', target: 3, method: 'free' }];",
+    student: STUDENT_SUMMER
+  },
+  party: {
+    name: 'Party student',
+    setup: "S.autopilot.on = true; Routine.set('weekday', 'classes', 2); Routine.set('weekday', 'study', 0); Routine.set('weekend', 'study', 0);" +
+      " Routine.set('weekday', 'friends', 5); Routine.set('weekend', 'friends', 8); University.takeJob('cafe');"
+  },
+  jobonly: {
+    name: 'Student job, no study',
+    setup: "S.autopilot.on = true; Routine.set('weekday', 'study', 0); Routine.set('weekend', 'study', 0); University.takeJob('cafe');"
   }
 };
 
@@ -82,6 +107,16 @@ Bus.on('day', () => {
   BOT.days++;
 });`;
 
+// the student years' watch: exams and retakes, the stipend by month, graduation, the first month 9 000 was put aside
+const STUDENT_WATCH = `Object.assign(BOT, { exams: 0, retakes: 0, notPassed: 0, levels: {}, statuses: {}, grad: null, honours: false, rich: null });
+Bus.on('exam', (d) => { BOT.exams++; if (d.try > 1) BOT.retakes++; if (!d.grade) BOT.notPassed++; });
+Bus.on('graduation', (d) => { if (!BOT.grad) { BOT.grad = Cal.ym(S.hour); BOT.honours = !!d.honours; } });
+Bus.on('month', () => {
+  BOT.statuses[S.uni.status] = (BOT.statuses[S.uni.status] || 0) + 1;
+  if (S.uni.status === 'studying' && S.money.month.ym >= '2011-02') { const l = Money.stipendLevel(); BOT.levels[l] = (BOT.levels[l] || 0) + 1; }
+});
+Bus.on('day', () => { if (BOT.rich === null && S.money.cash + S.money.savings >= 9000) BOT.rich = Cal.ym(S.hour); });`;
+
 const SHORT = { energy: 'E', rest: 'R', fitness: 'F', health: 'H', back: 'B', mood: 'M', calm: 'C', spark: 'S', friends: 'Fr', love: 'L' };
 const n = (x) => String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
@@ -103,6 +138,7 @@ function life(pid, o, deadline) {
   const ctx = load({ storage: true });
   ctx.run('Bus.clear(); S = State.newLife(' + JSON.stringify({ seed: isNaN(+o.seed) ? o.seed : +o.seed, difficulty: o.difficulty }) + ');');
   ctx.run(WATCH);
+  ctx.run(STUDENT_WATCH);
   ctx.run("Bus.emit('lifeStart', { hour: S.hour }); Clock.ensure();");
   ctx.run(pol.setup);
   const lines = [];
@@ -117,12 +153,40 @@ function life(pid, o, deadline) {
       if (ctx.run('S.events.open')) {
         if (!ctx.run(ANSWER)) { failed = 'a card the policy cannot answer: ' + ctx.run('S.events.open.id'); break; }
       } else if (!done) { failed = 'the clock does not move'; break; }
+      if (pol.student) ctx.run(pol.student);
     }
     lines.push(yearLine(ctx, ctx.run('BOT.yin'), ctx.run('BOT.yout'), ctx.run('BOT.tightDays') - tight0));
     ctx.run('BOT.yin = 0; BOT.yout = 0; BOT.sum = {}; BOT.days = 0;');
   }
-  return { lines, bot: ctx.run('BOT'), hash: ctx.run('Rng.hash(JSON.stringify(S)).toString(16)'), ms: Date.now() - t0, failed,
+  return { lines, bot: ctx.run('BOT'), uni: ctx.run('S.uni'), avg: ctx.run('University.average()'), hash: ctx.run('Rng.hash(JSON.stringify(S)).toString(16)'), ms: Date.now() - t0, failed,
     size: ctx.run('JSON.stringify(S).length') };
+}
+
+// the student years (SPEC.md › Testing): a line, and the promises once the run reaches September 2014
+function studentChecks(id, a, o, fail) {
+  const b = a.bot, u = a.uni;
+  const lost = u.sessions.filter((x) => x.lost).length;
+  const lv = Object.keys(b.levels).map((k) => k + ' ' + b.levels[k]).join(', ') || '-';
+  const debts = u.debts.length + u.subjects.filter((s) => s.grade === null && s.tries > 0 && s.run !== 'debt').length;
+  console.log('  student: ' + u.status + (b.grad ? ' ' + b.grad + (b.honours ? ' with honours' : '') + (u.diploma && u.diploma.offer ? ', offer ' + u.diploma.offer : '') : ', year ' + u.year) +
+    ' · avg ' + (a.avg === null ? '-' : a.avg.toFixed(2)) + ' · exams ' + b.exams + ' (retakes ' + b.retakes + ', not passed ' + b.notPassed + ')' +
+    (debts ? ' · open debts ' + debts : '') + ' · sessions without a stipend ' + lost + '/' + u.sessions.length + ' · stipend months: ' + lv +
+    ' · 9 000 put aside ' + (b.rich || 'never'));
+  if (o.years < 4) return;
+  const left = Object.keys(b.statuses).filter((s) => ['studying', 'graduated'].indexOf(s) < 0);
+  if (left.length) fail('the student left the university: ' + left.join(', '));
+  if (o.difficulty !== 'medium') return;            // the promises are the default level's; Easy and Hard only must not lose the student
+  if (id === 'nothing' && !b.grad) fail('Do nothing did not graduate');
+  if (id === 'balanced') {
+    const none = (b.levels.none || 0) + (b.levels.social || 0);
+    if (none) fail('Balanced lost the stipend for ' + none + ' months');
+    if (!b.rich || b.rich >= '2012-09') fail('Balanced could not afford the first PC (9 000) before the 3rd year');
+  }
+  if (id === 'jobonly') {
+    if (!lost) fail('a student job without study kept the stipend');
+    if (!b.grad) fail('a student job without study did not graduate');
+  }
+  if (id === 'party' && !b.retakes) fail('Party student had no retakes');
 }
 
 function main() {
@@ -143,6 +207,7 @@ function main() {
     if (a.failed) fail(a.failed);
     for (const b of a.bot.bad.slice(0, 5)) fail('out of range: ' + b);
     for (const k of Object.keys(a.bot.maxZero)) if (a.bot.maxZero[k] > LIMIT_ZERO_DAYS) fail(k + ' stuck at 0 for ' + a.bot.maxZero[k] + ' days');
+    studentChecks(id, a, o, fail);
     console.log('  lowest: ' + Object.keys(SHORT).filter((k) => a.bot.min[k] !== undefined).map((k) => SHORT[k] + Math.round(a.bot.min[k])).join(' ') +
       ' · days tight ' + a.bot.tightDays + ' · cards ' + a.bot.cards);
     if (o.twice) {

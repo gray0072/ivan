@@ -238,6 +238,61 @@ const YEARLOG_MAX_YEARS = 60;              // past years kept under devLife.life
 
 // ── university · owner: session 2 · track A ──────────────────────────────────────────────────────────────────
 
+// a subject's progress 0..100 (spec/university.md › Subjects) moves toward what the weeks' effort holds: each day
+// it gains from the classes attended and the university's study hours, and a subject in its run loses a share of
+// what it has (preparation fades) — so full attendance alone holds about 45 and each weekly study hour adds ≈ 2;
+// outside the term nothing fades, and once the session's exams are set the study hours prepare the next one only
+const UNI_PROGRESS_CLASS_DAY = 1.35;       // points a weekday of full attendance × Focus (to every subject in its run)
+const UNI_PROGRESS_STUDY_H = 0.27;         // points an hour of university study × Focus × Spark factor (to every open subject)
+const UNI_PROGRESS_DECAY = 0.02;           // a term day: a subject in its run loses this share of its progress
+const UNI_PREP_DAYS = 4;                   // in the term, an exam this close (a retake, a debt) also takes the study hours…
+const UNI_PREP_FOCUS = 1.5;                // …and the next exam's subject gets this many times an hour's points (exam preparation)
+const UNI_SPARK = [0.6, 0.8];              // the Spark factor: a + b × Spark / 100
+const UNI_SUBJECTS_STD = 5;                // study hours spread over more open subjects (and the thesis) than this are diluted
+const UNI_PARTTIME_X = 2.5;                // evening study and a part-time master's: study hours count this much (the evening lectures)
+const UNI_ATTENDANCE_RATE = 0.1;           // attendance follows each weekday's share of classes attended by this rate
+const UNI_ADMIT = { hardness: 0.5, attendance: 50 };   // a strict teacher (hardness ≥) admits to the first try only above this attendance
+const UNI_XP_PER_POINT = 1;                // skill XP per point of a subject's progress gained (shared by its skills)
+// exams (spec/university.md › Exams and grades): score = progress − hardness × hard + (Rest − base) × rest + (Calm −
+// base) × calm − sleep debt × debt + the difficulty's examBonus + retake × tries before (≤ retakeMax) + a normal
+// wobble of sd; the grade is the first of `grades` the score reaches, else Not passed
+const UNI_EXAM = { sd: 8, hard: 15, base: 60, rest: 0.12, calm: 0.12, debt: 0.5, retake: 12, retakeMax: 48, grades: [[80, 5], [62, 4], [38, 3]] };
+const UNI_EXAM_HOUR = 10;                  // an exam starts at this hour of its day
+const UNI_EXAM_FIRST_DAY = 1;              // the first exam: days after the session begins
+const UNI_EXAM_GAP_DAYS = 4;               // days between two exams of a session (fewer when they do not fit)
+const UNI_EXAM_EVE_H = 14;                 // the eve: this many hours before the exam (20:00) the examEve cards may come
+const UNI_RETAKE_DAYS = 14;                // a failed first try: the retake this many days later
+const UNI_POSTPONE_DAYS = 7;               // a postponed exam: sat this many days later (the stipend is lost)
+const UNI_ALLNIGHTER_BELOW = 60;           // the all-nighter card comes only for a subject below this progress
+const UNI_DEBT_MONTH_DAY = 20;             // after the last year's June: open debts are retried each month on this day
+const UNI_HARD_REPEAT_DEBTS = 2;           // Hard: this many debts on 1 September = repeat the year
+const UNI_NAMED = { avg: 4.8, months: 12 };   // the named stipend: an average of 4.8+ with a contest win, a paper or research, for a year
+const UNI_DORM_DISCOUNT = 1000;            // background None: the dorm's discount a month (income line `benefit`), 2010 money
+const UNI_BOOKS_FALLBACK = 450;            // used books on 1 Oct / 1 Mar when the textbooks card did not come that term, 2010 money
+const UNI_BOOKS_CARD_DAYS = 60;            // …"did not come": not in this many days
+const UNI_JOB_WEEKS = 4.33;                // weeks in a month: a student job's hourly rate = pay / (hoursWeek × this)
+const UNI_SUMMER_HOURS = 8;                // a summer job and the internship: weekday hours (July–August)
+const UNI_FULLTIME_MONTH_H = 173;          // full-time hours a month (8 h × 21.7 days): the internship's pay per hour
+const UNI_PAPER_CHANCE = 0.06;             // a month in the lab job: the chance of a published student paper
+// the autumn's regional programming contest: on the `sat`-th Saturday of `month`; score = fund × fundW + year × yearW +
+// normal(0, sd); a win at ≥ win, a good result at ≥ good; the effects of each result
+const UNI_CONTEST = { month: 11, sat: 2, fundW: 10, yearW: 6, sd: 15, win: 75, good: 50,
+  fx: { win: { spark: 10, rep: 6, xp: { fund: 250, comm: 30 } }, good: { spark: 5, rep: 3, xp: { fund: 150 } }, weak: { spark: 2, xp: { fund: 60 } } } };
+// the internship (the 3rd year): offers on 1 March by merit (avg + bonuses); startup from `startup`, big company from
+// `bigtech`; it runs in July–August; performance grows by perfH an hour × Focus × (0.6 + (fund + web + backend + db) /
+// 20); a good one (≥ good) offers the part-time junior job for the 4th year and a full-time offer at graduation
+const UNI_INTERN = { month: 3, startup: 3.5, bigtech: 4.2, lead: 0.5, contest: 0.5, reference: 0.3, project: 0.2,
+  perfH: 0.22, good: 60, xpH: { fund: 1, web: 1.5, backend: 1.5, comm: 0.5 } };
+const UNI_PARTTIME_JOB = { hours: { weekday: 3.5, weekend: 0 }, salary: 15000, xpH: { web: 1.5, backend: 1.5, comm: 0.5 } };   // salary a month before tax, 2010 money
+// the thesis (the last year): chosen in September, picked for the player on 1 October; progress a weekday of full
+// attendance (the seminars) and an hour of study (shared like a subject); the supervisor's pace; the defence on
+// `defence` at UNI_EXAM_HOUR: score = progress + Communication × comm + normal(0, sd) + retry × tries before
+const UNI_THESIS = { from: 10, classDay: 0.28, studyH: 0.1, comm: 2, sd: 6, retry: 15, retryDays: 70, defence: '06-15',
+  grades: [[75, 5], [55, 4], [35, 3]], supervisor: { strict: { x: 1.25, calm: -0.3 }, relaxed: { x: 0.85, calm: 0 } }, xpPerPoint: 3 };
+const UNI_HONOURS_AVG = 4.75;              // the diploma with honours: this average and an Excellent defence
+const UNI_EXCHANGE = { english: 4, avg: 4, stipend: 3000, day: { spark: 0.4, friends: -0.15 }, xpDay: { english: 12 } };   // the 3rd year's spring abroad
+const UNI_SESSIONS_KEPT = 16;              // past sessions kept in S.uni.sessions (the 🎓 tab, the chapter's goal)
+
 
 
 // ── career, offers and market · owner: session 3 · track A ───────────────────────────────────────────────────
