@@ -351,10 +351,12 @@ function life(pid, o, deadline, watch) {
   ctx.run(WATCH);
   ctx.run(STUDENT_WATCH);
   ctx.run(CAREER_WATCH);
+  ctx.run(GOALS_WATCH);
   if (watch) ctx.run(watch);
   ctx.run(LIFE_WATCH + LIFE_TRACE);
   ctx.run("Bus.emit('lifeStart', { hour: S.hour }); Clock.ensure();");
   ctx.run(pol.setup);
+  ctx.run(goalsSetup(pid));
   const lines = [];
   const t0 = Date.now();
   let failed = null;
@@ -370,6 +372,7 @@ function life(pid, o, deadline, watch) {
       if (pol.student) ctx.run(pol.student);
       if (pol.career) ctx.run(pol.career);
       if (pol.life) ctx.run(pol.life);
+      if (GOAL_PURSUIT[pid]) ctx.run(GOAL_PURSUIT[pid]);
     }
     lines.push(yearLine(ctx, ctx.run('BOT.yin'), ctx.run('BOT.yout'), ctx.run('BOT.tightDays') - tight0));
     ctx.run('BOT.yin = 0; BOT.yout = 0; BOT.sum = {}; BOT.days = 0;');
@@ -437,6 +440,103 @@ function tradeOffs(results, o, fail) {
   }
 }
 
+// ── goals and the Gallery · session 5 · track A ──────────────────────────────────────────────────────────────────
+// Each policy picks three Life Dreams at the start (GOAL_DREAMS) and works towards them as a player who picked them
+// would (GOAL_PURSUIT: run after the policy's own moves). All twelve dreams are measured every month and birthday
+// (Goals.dreamState), chosen or not, so the matrix shows which policy can reach which dream. A `goals` line per
+// policy: the chosen dreams, the dreams reached, the chapter stars, the achievements, the wheel at the end, the Life
+// Balance (at the end and the mean of the years' scores), the life's title, the Gallery entry's and the year log's
+// sizes. Once a run reaches the 50th birthday (--years 32): every policy reaches at least one Life Dream, the
+// Gallery entry fits GALLERY_ENTRY_MAX, the year log stays under GOALS_LOG_BUDGET; on Medium with several policies
+// Balanced has the highest mean Life Balance; with all of them, no dream is out of reach for every policy (the
+// dreams × policies matrix, the year each was reached).
+
+const GOALS_LOG_BUDGET = 200 * 1024;      // spec/saves.md › Size: the year log
+const GOALS_END_YEARS = 32;               // the 50th birthday is inside a run of this many years
+const GOAL_DREAMS = {
+  nothing: ['cushion', 'no-burnout', 'family'],
+  balanced: ['family', 'home', 'app'],
+  party: ['talk', 'marathon', 'no-burnout'],
+  jobonly: ['cushion', 'marathon', 'home'],
+  workaholic: ['lead35', 'freedom', 'dream-pc'],
+  learner: ['teach', 'abroad', 'dream-pc'],
+  homebody: ['family', 'no-burnout', 'cushion'],
+  saver: ['home', 'cushion', 'freedom'],
+  spender: ['talk', 'marathon', 'no-burnout']
+};
+// what a player does for a dream once the university is over; a home and a family come from the policies' own life
+// moves (the life block above: Balanced and Saver buy a home, the dating app, the kids' rule)
+const PURSUE = {
+  // the side project becomes an own app
+  app: "if (S.routine.choices.side !== 'app') Routine.choose('side', 'app');",
+  // a high build in a year it is twice the need, with 1.5 × its price in the account; the parts go together at once
+  'dream-pc': "{ const c = S.computer; for (const b of c.boxes.slice()) if (!b.machine) Computer.install(b.id, 'new');" +
+    " if (!BOT.pcOrdered && !c.orders.length && Cal.at(S.hour).d <= 7) { const r = Computer.recommend(Cal.yearF(S.hour), 'high');" +
+    " const lo = Math.min(r.perf.build, r.perf.multi, r.perf.load, r.perf.gfx); const ids = [].concat(...Object.values(r.parts).map((v) => [].concat(v || [])));" +
+    " if (r.ok !== 'no' && lo >= 2 && S.money.cash >= r.price * 1.5 && Computer.order(ids).ok) BOT.pcOrdered = true; } }",
+  // a relocation: an office job abroad when one is offered
+  abroad: "if (S.skills.english.lvl < 7 && !S.learn.queue.some((q) => q.skill === 'english')) Career.queueAdd('english', 7, S.routine.choices.method || 'free');" +
+    " if (S.job && !(S.job.abroad && S.job.where !== 'remote')) { if (!S.career.openToOffers) Career.setOpen(true);" +
+    " const o = S.career.offers.find((x) => x.abroad && x.where !== 'remote' && !S.career.interview); if (o) Offers.autoInterview(o.id); }",
+};
+const GOAL_PURSUIT = {};
+for (const pid of Object.keys(GOAL_DREAMS)) {
+  const code = GOAL_DREAMS[pid].filter((d) => PURSUE[d]).map((d) => PURSUE[d]).join(' ');
+  if (code) GOAL_PURSUIT[pid] = "if (S.flags.careerStarted) { " + code + " }";
+}
+// the dreams a sim of the life (session 4 · track A) makes reachable: out of reach without it is no failure here
+const DREAM_NEEDS = { home: 'Home.move', family: 'People.day' };
+
+const GOALS_WATCH = `Object.assign(BOT, { dreamsMet: {} });
+BOT.dreamsCheck = () => { for (const d of DREAMS) { if (BOT.dreamsMet[d.id]) continue; const s = Goals.dreamState(d.id); if (s && s.done) BOT.dreamsMet[d.id] = Cal.ym(S.hour); } };
+Bus.on('month', () => BOT.dreamsCheck()); Bus.on('birthday', () => BOT.dreamsCheck());`;
+
+function goalsSetup(pid) { return 'Goals.setDreams(' + JSON.stringify(GOAL_DREAMS[pid] || ['cushion', 'no-burnout', 'family']) + ');'; }
+
+function goalsLine(id, a, o, fail) {
+  const c = a.ctx;
+  const G = c.run('S.goals');
+  const past = c.run('YearLog.past()');
+  const bals = past.filter((y) => typeof y.bal === 'number').map((y) => y.bal);
+  const meanF = bals.length ? bals.reduce((x, y) => x + y, 0) / bals.length : G.balance;
+  const mean = Math.round(meanF * 10) / 10;
+  const title = c.run('Goals.title()');
+  const entry = JSON.stringify(c.run('Gallery.entry()')).length;
+  const log = (c.run('Store.get(KEYS.log)') || '').length;
+  const met = a.bot.dreamsMet;
+  const stars = G.history.reduce((t, h) => t + ['career', 'health', 'life'].filter((k) => h.res[k] === 'done').length, 0);
+  const chosen = G.dreams.map((d) => d + (G.dreamsDone.includes(d) ? ' done' : G.dreamsMissed.includes(d) ? ' missed' : ' ' + Math.round(c.run('Goals.dreamState(' + JSON.stringify(d) + ').p') * 100) + '%')).join(', ');
+  const W = { career: 'C', money: 'Mo', health: 'H', mind: 'Mi', love: 'L', friends: 'Fr', growth: 'G', home: 'Ho' };
+  a.goals = { met, mean, end: G.balance, title: title.t };
+  console.log('  goals: dreams ' + chosen + ' · reached any ' + (Object.keys(met).join(', ') || '-') + ' · stars ' + stars + '/' + G.history.length * 3 +
+    ' · achievements ' + G.achievements.length + ' · wheel ' + Object.keys(W).map((k) => W[k] + G.wheel[k]).join(' ') + ' (adult mean ' + Object.keys(W).map((k, i) => W[k] + title.wheel[i]).join(' ') + ')' +
+    ' · Life Balance ' + G.balance + ' (mean ' + mean + ') · "' + title.t + '" (work ' + n(title.workH) + ' h a year) · entry ' + n(entry) + ' · log ' + n(log));
+  if (o.years < GOALS_END_YEARS) return;
+  if (!Object.keys(met).length) fail(POLICIES[id].name + ' reached no Life Dream');
+  if (entry > c.run('GALLERY_ENTRY_MAX')) fail('the Gallery entry is ' + entry + ' characters (budget ' + c.run('GALLERY_ENTRY_MAX') + ')');
+  if (log > GOALS_LOG_BUDGET) fail('the year log is ' + log + ' characters (budget ' + GOALS_LOG_BUDGET + ')');
+}
+
+function goalsChecks(results, o, fail) {
+  const ids = Object.keys(results);
+  if (o.years < GOALS_END_YEARS || !ids.length) return;
+  const dreams = results[ids[0]].ctx.run('DREAMS.map((d) => d.id)');
+  const w = Math.max(...ids.map((id) => id.length), 8);
+  console.log('dreams × policies (the year reached):');
+  console.log('  ' + ''.padEnd(11) + ids.map((id) => id.padEnd(w)).join(' '));
+  const ctx = results[ids[0]].ctx;
+  for (const d of dreams) {
+    const need = DREAM_NEEDS[d] && ctx.run('typeof ' + DREAM_NEEDS[d] + " !== 'function'") ? DREAM_NEEDS[d] : null;
+    console.log('  ' + d.padEnd(11) + ids.map((id) => (results[id].goals.met[d] ? results[id].goals.met[d].slice(0, 4) : '-').padEnd(w)).join(' ') +
+      (need ? ' (waits for ' + need + ')' : ''));
+    if (!need && ids.length === Object.keys(POLICIES).length && !ids.some((id) => results[id].goals.met[d])) fail('the dream ' + d + ' is out of reach for every policy');
+  }
+  console.log('Life Balance (mean) · title at 50: ' + ids.map((id) => POLICIES[id].name + ' ' + results[id].goals.mean + ' "' + results[id].goals.title + '"').join(' · '));
+  if (o.difficulty !== 'medium' || !results.balanced || ids.length < 2) return;
+  const top = ids.reduce((m, id) => (results[id].goals.mean > results[m].goals.mean ? id : m), ids[0]);
+  if (top !== 'balanced' && results[top].goals.mean > results.balanced.goals.mean) fail('Balanced does not have the highest Life Balance (' + POLICIES[top].name + ' has)');
+}
+
 function main() {
   const o = args();
   try { os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL); } catch (e) { /* not allowed here */ }
@@ -458,6 +558,7 @@ function main() {
     for (const k of Object.keys(a.bot.maxZero)) if (a.bot.maxZero[k] > LIMIT_ZERO_DAYS) fail(k + ' stuck at 0 for ' + a.bot.maxZero[k] + ' days');
     studentChecks(id, a, o, fail);
     careerChecks(id, a, o, fail);
+    goalsLine(id, a, o, fail);
     results[id] = a;
     LIFE_RESULTS[id] = lifeLine(id, a, o);
     console.log('  lowest: ' + Object.keys(SHORT).filter((k) => a.bot.min[k] !== undefined).map((k) => SHORT[k] + Math.round(a.bot.min[k])).join(' ') +
@@ -471,6 +572,7 @@ function main() {
   }
   tradeOffs(results, o, fail);
   lifeCompare(LIFE_RESULTS, o, fail);
+  goalsChecks(results, o, fail);
   console.log(failures ? failures + ' failures' : 'all checks passed');
   process.exit(failures ? 1 : 0);
 }

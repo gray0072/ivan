@@ -87,6 +87,9 @@ const Why = {
         else if (k === 'home') { const x = find(HOMES, v); r = x ? tr(x.name) : v; }
         else if (k === 'card') { const x = find(EVENT_CARDS, v); r = x ? Glossary.plain(tr(x.title)) : v; }
         else if (k === 'part') { const x = typeof PARTS !== 'undefined' && find(PARTS, v); r = x ? x.name : v; }
+        else if (k === 'dream') { const x = find(DREAMS, v); r = x ? tr(x.name) : v; }
+        else if (k === 'goal') { const x = find(CHAPTER_GOALS, v); r = x ? tr(x.name) : v; }
+        else if (k === 'achieve') { const x = find(ACHIEVEMENTS, v); r = x ? tr(x.name) : v; }
         else if (k === 'title') {
           const x = typeof TITLES !== 'undefined' && (Array.isArray(TITLES) ? find(TITLES, v) : TITLES[v]);
           r = x && x.name ? tr(x.name) : v;

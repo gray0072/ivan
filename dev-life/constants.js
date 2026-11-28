@@ -663,6 +663,59 @@ const PC_PASTE_FULL_S = 1.0;                         // seconds of holding the t
 
 // ── goals and the Gallery · owner: session 5 · track A ───────────────────────────────────────────────────────
 
+// the wheel of life (sim/goals.js wheelOf): eight sectors 0..10 from the state
+const WHEEL_STAGE = { dating: 0.75, together: 0.85, living: 0.9, engaged: 0.95, married: 1 };   // Love & Family × the partner's stage
+const WHEEL_SINGLE = 2.5;                  // Love & Family without a partner or kids (the parents, the old friends)
+const WHEEL_PET = 1;                       // + a pet at home
+const WHEEL_KIDS_SHARE = 0.4;              // with a partner and kids: the kids' bonds' share of Love & Family
+const WHEEL_MONEY_MONTHS = 9;              // Money: 10 × (1 − e^(−months of spending saved ÷ this))
+const WHEEL_TIGHT = 0.6;                   // Money × this while "Money is tight"
+const WHEEL_CLOSE_BOND = 60;               // a friend this close adds to Friends
+const WHEEL_CLOSE_EACH = 0.5;              // … this much each, at most WHEEL_CLOSE_MAX
+const WHEEL_CLOSE_MAX = 2;
+const WHEEL_STUDY_WEEK = 10;               // Growth: hours of learning and side projects a week that count as 10
+const BALANCE_SPIKE_K = 0.5;               // Life Balance = 100 × √(area share) × (1 − this × the sectors' spread); round beats spiky
+// the job title's step for the metric `title-rank` (data/goals.js: Lead by 35 = 5)
+const TITLE_RANK = { intern: 1, junior: 2, middle: 3, senior: 4, lead: 5, architect: 5, staff: 5, manager: 5, head: 6, cto: 7,
+  freelancer: 3, teacher: 4, founder: 5 };
+// the hero's own path from 2028 (metric `path-step` 1..3): the title's step on its ladder
+const PATH_STEP = { senior: 1, lead: 1, teacher: 1, freelancer: 1, founder: 1, architect: 2, manager: 2, head: 2, staff: 3, cto: 3 };
+const PATH_TEACHER_YEARS = [3, 6];         // a teacher's step 2 and 3 after these years of teaching
+const PATH_FREELANCE_REP = [50, 80];       // a freelancer's step 2 and 3 at this reputation
+const PATH_FOUNDER_USERS = [1000, 20000];  // a founder's step 2 and 3 at these app users
+// dreams' and goals' metrics
+const DREAM_DOWN_SHARE = 0.15;             // home-owned without sim/home.js's quote: the down payment's share of the price
+const MARATHON_KMH = 9;                    // marathon-km: km an hour of running at Fitness MARATHON_FIT
+const MARATHON_FIT = 60;
+const MARATHON_LONG_SHARE = 0.6;           // the longest run ≈ this share of a week's running km
+const SPORT_MONTH_H = 8.5;                 // a month counts for sport-months with this many hours of one sport (≈ 2 h a week)
+const KEEP_70 = 70;                        // kids-70-months / friends-70-months
+const GREEN_MIN = 70;                      // green-weeks: every meter at least this …
+const GREEN_DAYS = 7;                      // … this many days in a row
+const NIGHT_GOOD_H = 8;                    // nights-8h: a night of at least this many hours
+const FREEDOM_RATE = 0.04;                 // freedom: the savings × this a year against a year's spending
+const CUSHION_AVG_MONTHS = 3;              // cushion-months: the spending averaged over this many closed months
+const LOCKDOWN = ['2020-03', '2021-06'];   // fitness-lockdown's window (inclusive months)
+const MENTEE_CARDS = { 'junior-asks-mentor:yes': 1, 'teach-course:teach': 2, 'teach-course:guest': 1 };   // answers that teach people
+const FRIEND_BDAY_SKIP = ['skip'];         // a friend's birthday card (its id has "birthday") answered so breaks friend-birthdays
+const OWN_BDAY_CARDS = ['dorm-birthday', 'fiftieth-party'];   // birthday cards that are the hero's own
+// the year's facts (sim/yearlog.js closeYear): weights choose the three highlights and the year's photo
+const FACT_WEIGHT = { start: 8, stipend: 3, graduation: 9, job: 7, firstJob: 9, promotion: 7, jobLost: 5, move: 6, partner: 6,
+  married: 9, kid: 10, pet: 6, pc: 6, burnout: 5, talk: 6, conference: 4, marathon: 7, app: 6, abroad: 7, dream: 10, goal: 4,
+  chapter: 5, achieve: 3, mortgage: 6, fifty: 10, skill: 2, saved: 2, hours: 1 };
+const YEAR_FACTS_MAX = 16;                 // facts kept a year (the lightest dropped first)
+const YEAR_HIGHLIGHTS = 3;                 // the birthday report's highlights
+// the life's title at 50 (Goals.lifeTitle): the style from the wheel, the noun from the career
+const TITLE_BALANCED = { cv: 0.22, min: 4.5 };   // "Balanced": the sectors' spread at most cv and the lowest at least min
+const TITLE_WORKAHOLIC_H = 2600;           // "Workaholic": hours of work a year (the adult years' mean) …
+const TITLE_WORKAHOLIC_GAP = 3;            // … or 90 % of them and Career above the mean of Love & Family, Friends and Mind by this
+const TITLE_REF = { money: 9.5, health: 6.5, mind: 6.5, love: 5, friends: 5, growth: 7, home: 5 };   // a typical life's wheel: the style is the sector most above it
+const TITLE_ADULT_AGE = 23;                // the wheels averaged for the title: from this age on
+// the Life Gallery (sim/gallery.js; spec/saves.md › The Life Gallery)
+const GALLERY_MAX_LIVES = 30;              // lives kept; the 31st asks which one to remove
+const GALLERY_ENTRY_MAX = 10240;           // an entry's budget in characters of JSON (≈ 10 KB)
+const GALLERY_SAVE_AGE = 30;               // Save to Gallery (unfinished) from this age
+
 
 
 // ── scene timing · owner: session 1 · track B, session 2 · track C ───────────────────────────────────────────

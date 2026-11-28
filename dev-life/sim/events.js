@@ -28,7 +28,7 @@
 //
 // S.events.later entries carry `from` ('roll' | 'script' | 'fx') so the instance keeps where it came from;
 // fx `codex` / `term` / `achieve` emit `unlock` { kind, id } (a new Bus event: the UI keeps the collections across
-// lives); fx `subject` calls University.addProgress(subjectId, points) and fx `illness` Body.illness(id) when they
+// lives; an achievement only when Goals.achieve takes it as new, by its own id after the aliases); fx `subject` calls University.addProgress(subjectId, points) and fx `illness` Body.illness(id) when they
 // exist (S2·A, S4·A); S.log.cards gets 'cardId:choiceId' strings.
 
 const Events = (() => {
@@ -338,10 +338,12 @@ const Events = (() => {
           }
           break;
         case 'codex': case 'term': Bus.emit('unlock', { kind: k, id: v }); break;
-        case 'achieve':
-          if (has(Goals, 'achieve')) Goals.achieve(v);
-          Bus.emit('unlock', { kind: 'achieve', id: v });
+        case 'achieve': {
+          // only a new one unlocks: Goals.achieve is false when it is held already, unknown or the life is cheated
+          const id = has(Goals, 'achieve') && Goals.ALIAS ? Goals.ALIAS[v] || v : v;
+          if (!has(Goals, 'achieve') || Goals.achieve(v)) Bus.emit('unlock', { kind: 'achieve', id });
           break;
+        }
         case 'illness': if (has(Body, 'illness')) Body.illness(v); break;
         case 'special': if (v && v.kind) Routine.special(v.kind, num(v.days) || 1); break;
         case 'feed': if (Array.isArray(v)) feed('life', v[0], v[1] || {}); else if (v) feed('life', String(v), {}); break;
