@@ -22,7 +22,13 @@
 //     State.newLife()), the texts' lengths (≤ 3 sentences of ≤ ~15 words, short titles and labels), no currency sign,
 //     every title, text, label, odds text, `why` and fx feed key in both language tables;
 //   · the language tables: a key written twice in data/lang-ru.js or data/lang-sv.js (only the last one counts);
-//   · the Life feed's keys passed to Events.feed(k, 'key') in sim/ are in both language tables (warnings).
+//   · the Life feed's keys passed to Events.feed(k, 'key') in sim/ are in both language tables (warnings);
+//   · every translation (the tables, the glossary, the Codex), as warnings: a term named by one RU / SV word everywhere
+//     (a mark whose English words name the term must use the glossary's RU / SV name in some form, its `real` word or
+//     a synonym words.md allows — SYNONYMS below), RU quotes «…» and SV ”…”, no Swedish comma before och / eller in a
+//     list, no RU "(а)" forms giving the hero a gender, no RU noun right after a number param (no plural support).
+//   node dev-life/tools/terms-check.js --terms  — also prints the consistency table: each term's RU and SV name and
+//     every word the texts mark it with (dev-life/docs/texts-audit.md sums it up).
 // Loads the data the way the game does, through tools/sim-files.js (load({ texts: true })).
 
 const fs = require('fs'), path = require('path');
@@ -433,6 +439,92 @@ for (const t of texts) {
     for (const id of marks(tl)) if (!has(G, id)) err(t.where, l.toUpperCase() + ' marks [[' + id + ']], not in the glossary');
     if (MONEY_SIGN.test(plain(tl, l))) err(t.where, l.toUpperCase() + ': a currency name or sign');
     if (t.kind === 'text' && sentences(tl, l).length > LIMITS.sentences + 1) warn(t.where, l.toUpperCase() + ' has ' + sentences(tl, l).length + ' sentences');
+  }
+}
+
+// ---------- every translation: one word per term, typography, the hero's gender, plurals ----------
+
+// The same English term is the same RU / SV word everywhere: a mark whose English words name the term (share a stem
+// with its English name) must, in RU and SV, name it by the glossary's RU / SV name in some grammatical form, or by
+// its `real` English word, or by one of the plain synonyms words.md allows (a plain phrase for a work title).
+const SYNONYMS = {
+  ru: { junior: ['младш'], middle: ['средн'], senior: ['старш'], lead: ['руковод'], bug: ['ошибк'], deadline: ['срок'],
+    'exam-session': ['экзамен'], 'net-salary': ['зарплат'], 'job-offer': ['предложен'], stack: ['технолог'], psu: ['бп'] },
+  sv: { junior: ['nybörj'], 'exam-session': ['tent'], 'net-salary': ['lön'], monitor: ['bildskärm'], gpu: ['grafikkort'] }
+};
+const norm = (s) => String(s).toLowerCase().replace(/ё/g, 'е');
+const tokens = (s) => norm(s).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 2);
+// two words share a stem: a prefix of one (5 letters, or all but the last of a short word) is inside the other
+function stemHit(a, b) {
+  const k = (w) => (w.length <= 3 ? w.length : Math.min(5, w.length - 1));
+  return b.includes(a.slice(0, k(a))) || a.includes(b.slice(0, k(b)));
+}
+function names(phrase, id, lang) {
+  const g = G[id] && G[id][lang];
+  if (!g) return true;
+  const ws = tokens(phrase);
+  const refs = tokens(g.name).concat(g.real ? tokens(g.real) : []);
+  if (ws.some((w) => refs.some((r) => stemHit(w, r)))) return true;
+  return ((SYNONYMS[lang] || {})[id] || []).some((s) => norm(phrase).includes(s));
+}
+// [[words|id]] / [[id]] → [{ id, words }] (a bare [[id]] shows the name itself)
+function markWords(text) {
+  return [...String(text).matchAll(MARK)].map((m) => ({ id: (m[2] === undefined ? m[1] : m[2]).trim(), words: m[2] === undefined ? null : m[1] }));
+}
+const termUse = {}; // id → { ru: Map(words → n), sv: … } for --terms
+function checkTermWords(en, tl, l, where) {
+  const ens = markWords(en), ls = markWords(tl);
+  for (const id of new Set(ens.map((m) => m.id))) {
+    const e = ens.filter((m) => m.id === id), t = ls.filter((m) => m.id === id);
+    t.forEach((m, i) => {
+      if (m.words === null) return;
+      const u = ((termUse[id] = termUse[id] || { ru: new Map(), sv: new Map() })[l]);
+      u.set(m.words, (u.get(m.words) || 0) + 1);
+      const em = e[Math.min(i, e.length - 1)];
+      // the English paraphrases the term ("two months of pay" for severance): the translation may too
+      if (em && em.words !== null && !names(em.words, id, 'en')) return;
+      if (!names(m.words, id, l)) warn(where, l.toUpperCase() + ' names the term ' + id + ' "' + m.words + '", the Dictionary says "' + G[id][l].name + '"');
+    });
+  }
+}
+// what words.md and docs/languages.md ask of each language's typography and grammar
+const RU_GENDER = /\p{L}\((?:а|ла|ась|лась|-лась|-ла)\)|\(-?ла?\)/u;
+const RU_PLURAL = /\{(?!y\}|year\})\w+\}\s+(?:лет|года?|дн(?:ей|я)|недел[ьиь]|месяц(?:ев|а)|час(?:ов|а)|минут[ыу]?|пользовател(?:ей|я)|человек|раз|детал(?:ей|и)|слов)(?![\p{L}])/u;
+function checkTypography(tl, l, where) {
+  const bare = String(tl).replace(MARK, (all, a) => a);
+  if (l === 'ru') {
+    if (/["“”„]/.test(bare)) warn(where, 'RU quotes are «…», not "…"');
+    if (RU_GENDER.test(bare)) warn(where, 'RU gives the hero a gender ("(а)" forms): say it in the present tense or with a noun');
+    if (RU_PLURAL.test(bare)) warn(where, 'RU puts a noun after a number param (1 / 2 / 5 need other forms): "дней: {n}"');
+  }
+  if (l === 'sv') {
+    if (/["“„«»]/.test(bare)) warn(where, 'SV quotes are ”…”');
+    if (/(?:^|[\s(])\p{L}+, \p{L}+, (?:och|eller) \p{L}/u.test(bare)) warn(where, 'SV has no comma before "och" / "eller" in a list');
+  }
+}
+for (const key of Object.keys(RU)) {
+  for (const l of Object.keys(TABLES)) {
+    if (!has(TABLES[l], key)) continue;
+    const where = 'table ' + JSON.stringify(key.length > 60 ? key.slice(0, 57) + '…' : key);
+    checkTermWords(key, TABLES[l][key], l, where);
+    checkTypography(TABLES[l][key], l, where);
+  }
+}
+for (const id of Object.keys(G)) for (const l of Object.keys(TABLES)) for (const f of ['short', 'long', 'example']) {
+  if (!G[id][l] || !G[id].en) continue;
+  checkTermWords(G[id].en[f] || '', G[id][l][f] || '', l, 'glossary ' + id + ' ' + l + '.' + f);
+  checkTypography(G[id][l][f] || '', l, 'glossary ' + id + ' ' + l + '.' + f);
+}
+for (const id of Object.keys(CODEX)) for (const l of Object.keys(TABLES)) {
+  const c = CODEX[id][l] || {};
+  for (const f of Object.keys(c)) for (const s of [].concat(c[f])) if (typeof s === 'string') checkTypography(s, l, 'codex ' + id + ' ' + l + '.' + f);
+}
+// --terms: the consistency table — for each term its RU and SV name and every word the texts mark it with
+if (process.argv.includes('--terms')) {
+  for (const id of Object.keys(G).sort()) {
+    const u = termUse[id];
+    const list = (l) => (u ? [...u[l]].map(([w, n]) => w + (n > 1 ? ' ×' + n : '')).join(', ') : '');
+    console.log(id + ' | ' + G[id].en.name + ' | ' + G[id].ru.name + ': ' + list('ru') + ' | ' + G[id].sv.name + ': ' + list('sv'));
   }
 }
 

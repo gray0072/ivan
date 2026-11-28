@@ -29,7 +29,7 @@ const CHAPTERS = [
     intro: 'The first day at university. A small room, a roommate called Max and an old laptop.',
     goals: { career: 'c1-offer', health: 'c1-rest', life: 'c1-first-pc' } },
   { n: 2, id: 'stack-overflow', name: 'Stack Overflow',  from: '2014-07', to: '2016-12', ages: '22–24',
-    intro: 'The diploma is done, and real work begins. The first salary, the first own flat and many new words.',
+    intro: 'The diploma is done, and real work begins. The first salary, the first flat of your own and many new words.',
     goals: { career: 'c2-middle', health: 'c2-sport', life: 'c2-conference' } },
   { n: 3, id: 'merge-request',  name: 'Merge Request',   from: '2017-01', to: '2019-12', ages: '25–27',
     intro: 'You know your trade now. Bigger tasks, bigger choices: a better home, maybe a life together.',

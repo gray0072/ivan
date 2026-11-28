@@ -67,7 +67,7 @@ const DREAMS = [
   { id: 'lead35', name: 'Lead by 35', icon: '🧭', kind: 'career',
     text: 'Lead a team before your 35th birthday.',
     progress: 'title-rank', target: 5, until: 35 },
-  { id: 'home', name: 'An own home', icon: '🏠', kind: 'life',
+  { id: 'home', name: 'Your own home', icon: '🏠', kind: 'life',
     text: 'Save the first part and buy a flat or a house of your own.',
     progress: 'home-owned', target: 1 },
   { id: 'family', name: 'A family with kids', icon: '👪', kind: 'life',
@@ -85,7 +85,7 @@ const DREAMS = [
   { id: 'talk', name: 'Speak at a conference', icon: '🎤', kind: 'career',
     text: 'Stand on a stage and share what you know.',
     progress: 'talks', target: 1 },
-  { id: 'app', name: 'Launch an own app', icon: '📱', kind: 'career',
+  { id: 'app', name: 'Launch your own app', icon: '📱', kind: 'career',
     text: 'Build your own app and get your first thousand users.',
     progress: 'app-users', target: 1000 },
   { id: 'abroad', name: 'Live abroad', icon: '✈️', kind: 'life',
@@ -142,7 +142,7 @@ const CHAPTER_GOALS = [
     helps: 'A studio or a flat just for you is enough.' },
 
   // chapter 4 · Work From Home
-  { id: 'c4-remote', chapter: 4, kind: 'career', name: 'Thrive remote: two good reviews',
+  { id: 'c4-remote', chapter: 4, kind: 'career', name: 'Work well from home: two good reviews',
     test: 'good-reviews-remote', target: 2,
     helps: 'A good desk, a headset and a quiet room make work from home go well.' },
   { id: 'c4-fitness', chapter: 4, kind: 'health', name: 'Keep Fitness above 50 in the lockdowns',
@@ -169,7 +169,7 @@ const CHAPTER_GOALS = [
     helps: 'A child is a decision you make together, when you both feel ready.' },
   { id: 'c5-life-dream', chapter: 5, kind: 'life', name: 'A life dream come true', isAlt: true,
     test: 'life-dream', target: 1,
-    helps: 'Pick a life dream in 🎯 Goals, like an own home or living abroad.' },
+    helps: 'Pick a life dream in 🎯 Goals, like your own home or living abroad.' },
 
   // chapter 6 · The Long Game
   { id: 'c6-path', chapter: 6, kind: 'career', name: 'Your own path: reach its middle',

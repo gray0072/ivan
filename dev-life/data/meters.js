@@ -15,7 +15,7 @@ const METERS = [
   { id: 'health',  icon: '❤️', group: 'body',   name: 'Health',      desc: 'The base of the body: how often you get ill and how fast you get well.' },
   { id: 'back',    icon: '🪑', group: 'body',   name: 'Back & Eyes', desc: 'Your back, eyes and wrists. The chair, the screen and breaks decide it.' },
   { id: 'mood',    icon: '😊', group: 'mind',   name: 'Mood',        desc: 'How cheerful you are.' },
-  { id: 'calm',    icon: '🧘', group: 'mind',   name: 'Calm',        desc: 'The opposite of stress. Deadlines and money worries lower it.' },
+  { id: 'calm',    icon: '🧘', group: 'mind',   name: 'Calm',        desc: 'The opposite of [[stress|stress]]. Deadlines and money worries lower it.' },
   { id: 'spark',   icon: '✨', group: 'mind',   name: 'Spark',       desc: 'Inspiration and curiosity. New things raise it; it speeds up learning.' },
   { id: 'friends', icon: '🤝', group: 'people', name: 'Friends',     desc: 'Your circle of friends. Time together keeps it.' },
   { id: 'love',    icon: '💞', group: 'people', name: 'Love',        desc: 'You and your partner. Time together keeps it.' },

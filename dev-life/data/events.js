@@ -615,7 +615,7 @@ const EVENT_CARDS = [
     when: { at: '2017-06-15' },
     choices: [
       { id: 'mine', label: 'Let it work at night', fx: { flag: { mining: true }, rest: -3, xp: { hardware: 15 }, codex: 'electricity' },
-        needs: [['$has', 'desktop']], why: 'Mining needs a desktop PC with a graphics card.' },
+        needs: [['$has', 'desktop']], why: 'Making coins needs a desktop PC with a graphics card.' },
       { id: 'no', label: 'No, thanks', fx: { calm: 2 }, auto: true }] },
 
   { id: 'news-bitcoin-peak', kind: 'history', tags: ['history', 'money'], art: 'news', pause: 'never',
@@ -638,7 +638,7 @@ const EVENT_CARDS = [
 
   { id: 'news-privacy-rules', kind: 'history', tags: ['history', 'security'], art: 'news', pause: 'never',
     title: 'New rules for your data',
-    text: 'New European rules say people own their data. Every website asks about cookies, and [[security|security]] experts are wanted.',
+    text: 'New European rules say people own their data. Every website now asks before it remembers you, and [[security|security]] experts are wanted.',
     when: { at: '2018-05-25' },
     wait: 3, ignore: 'later',
     choices: [
@@ -904,7 +904,7 @@ const EVENT_CARDS = [
 
   { id: 'news-tiny-machines', kind: 'history', tags: ['history', 'pc', 'forecast'], art: 'pc', pause: 'never',
     title: 'Small, silent and fast',
-    text: 'A home computer the size of a book beats a big 2025 tower. It makes no sound at all.',
+    text: 'A home computer the size of a book beats a big desktop PC from 2025. It makes no sound at all.',
     when: { at: '2039-06-10' },
     wait: 3, ignore: 'later',
     choices: [
@@ -1217,7 +1217,7 @@ const EVENT_CARDS = [
     when: { from: '2014-09', hours: [10, 16], if: [['$student', '==', false]], chance: 0.003, cooldownDays: 300, weight: 1 },
     choices: [
       { id: 'job', label: 'Go on the company budget', fx: { spark: 12, rep: 3, xp: { web: 30, backend: 30, comm: 20 }, rest: -4, hours: 10, flag: { conference: true }, achieve: 'first-conference' },
-        needs: [['$employed', '==', true]], why: 'Only a company pays for the trip.',
+        needs: [['$employed', '==', true]], why: 'It needs a job: the company pays for the trip.',
         odds: [{ p: 0.7, fx: { rep: 3 }, text: 'Two new contacts give you their cards.' }], auto: true },
       { id: 'own', label: 'Go on your own money', fx: { spark: 12, rep: 3, xp: { web: 30, backend: 30, comm: 20 }, rest: -4, money: -3500, hours: 10, flag: { conference: true }, achieve: 'first-conference' },
         odds: [{ p: 0.7, fx: { rep: 3 }, text: 'Two new contacts give you their cards.' }] },
@@ -1557,7 +1557,7 @@ const EVENT_CARDS = [
 
   { id: 'parents-hospital', kind: 'family', tags: ['family', 'health'], art: 'hospital', pause: 'always',
     title: "Dad's new knee",
-    text: 'Dad gets a new knee joint in a routine operation. It went well, and he wants visitors.',
+    text: 'Dad got a new knee joint in a routine operation. It went well, and he wants visitors.',
     when: { from: '2028-01', hours: [10, 18], if: [['$chapter', '>=', 6]], chance: 0.002, once: true, weight: 1 },
     choices: [
       { id: 'visit', label: 'Visit with his favourite cake', fx: { mood: 5, calm: 4, money: -150, hours: 4, flag: { parentsHelped: true }, achieve: 'parents-helper' }, auto: true },
@@ -2041,7 +2041,7 @@ const EVENT_CARDS = [
       { id: 'stay', label: 'Stay in the dorm', fx: { calm: 1 }, auto: true }] },
 
   { id: 'own-place', kind: 'chance', tags: ['home'], art: 'dorm', pause: 'important',
-    title: 'A place of your own?', text: 'You have a [[salary|salary]] now, and your old room at your parents feels small. Time to move out?',
+    title: 'A place of your own?', text: 'You have a [[salary|salary]] now, and your old room at your parents\' feels small. Time to move out?',
     when: { on: 'life', chance: 1, cooldownDays: 180, if: [['home.id', '==', 'parents']] },
     choices: [
       { id: 'move', label: 'Find a place of your own', fx: { mood: 5, calm: 2, flag: { doHome: 'leave' } }, auto: true },
