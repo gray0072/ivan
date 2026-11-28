@@ -617,6 +617,208 @@ button.primary.big { min-height: 54px; margin: 8px 0; padding: 0 40px; font-size
 
 
 /* ── career-ui · owner: session 3 · track C ───────────────────────────────────────────────────────────────────── */
+/* The Career tab (ck*: the job card, the gauges, the offers' list), the Learn tab (ln*), the offer comparison card (oc*),
+   the interview cards (iv*), the profile (pf*, a sheet of paper in the tab) and the Market chart (mc*). The chart's
+   series colours are the validated dark slots of ui/market-chart.js (COLORS); the swatches here repeat them. */
+
+:root { --mc0: #338ced; --mc1: #e76624; --mc2: #00a888; }
+
+.ckViews { margin: 4px 0 6px; }
+.ckViews button { padding: 0 8px; font-size: 13.5px; }
+.ckBody > h3:first-child { margin-top: 12px; }
+.ckNone { margin: 4px 0; font-weight: 600; }
+.ckAlert { margin: 10px 0 4px; border-color: rgba(242, 177, 90, 0.45); background: rgba(242, 177, 90, 0.1); }
+.ckAlert > b { display: block; margin-bottom: 2px; }
+button.ckGo { min-height: var(--tap); font-weight: 700; color: #ffd9a3; }
+.ckNote { margin: 10px 0 0; }
+.ckNote button { margin-left: 6px; }
+
+.ckJobHead { display: flex; align-items: center; gap: 12px; padding: 2px 0 8px; margin-bottom: 4px; border-bottom: 1px solid var(--sheet-line); }
+.ckKind { flex: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07); font-size: 24px; }
+.ckJobTitle { font-size: 18px; font-weight: 700; }
+.ckJobCo { font-size: 13.5px; }
+.ckJobSince { font-size: 12px; color: var(--ink-dim); }
+.ckJob .tRow > span { color: var(--ink-dim); font-size: 13.5px; }
+.ckJob .tRow > b { font-weight: 600; }
+.ckStackRow { align-items: flex-start; }
+.ckStack { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+.ckSkill { padding: 2px 8px; border-radius: 10px; background: rgba(255, 255, 255, 0.07); font-size: 12.5px; white-space: nowrap; }
+.ckSkill.ok { color: var(--good); }
+.ckSkill.no { color: var(--bad); }
+.ckSkill b { color: var(--ink); }
+.ckGauges { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; margin: 8px 0 4px; }
+.ckGauge { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "n w" "b b"; gap: 2px 6px; font-size: 12.5px; }
+.ckGauge > span:first-child { grid-area: n; color: var(--ink-dim); }
+.ckGauge .bar { grid-area: b; height: 6px; }
+.ckGauge em { grid-area: w; font-style: normal; font-weight: 600; }
+.ckGauge.hi .bar i { background: var(--good); }
+.ckGauge.mid .bar i { background: var(--maybe); }
+.ckGauge.lo .bar i { background: var(--bad); }
+.ckGauge.hi em { color: var(--good); }
+.ckGauge.lo em { color: var(--bad); }
+.ckPerks { align-items: flex-start; }
+.ckPerks b { font-weight: 500; font-size: 12.5px; }
+.ckPerk { display: inline-block; margin: 1px 0 1px 6px; white-space: nowrap; }
+
+.ckWord.great, .ckWord.good { color: var(--good); }
+.ckWord.improve { color: var(--bad); }
+.ckPerfBar { margin: 4px 0 8px; height: 10px; }
+.ckPerfBar.great i, .ckPerfBar.good i { background: var(--good); }
+.ckPerfBar.ok i { background: var(--maybe); }
+.ckPerfBar.improve i { background: var(--bad); }
+.ckRevs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 4px 0; }
+.ckRevs .hint { margin: 0 4px 0 0; }
+.ckRev { padding: 2px 8px; border-radius: 10px; background: rgba(255, 255, 255, 0.07); font-size: 12px; font-weight: 600; }
+.ckRev.great, .ckRev.good { color: var(--good); }
+.ckRev.improve { color: var(--bad); }
+.ckRev small { font-weight: 400; color: var(--ink-dim); }
+
+.ckChoices, .ckActions { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+button.ckPick { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; min-height: 48px; padding: 6px 14px;
+  border-radius: 14px; text-align: left; }
+button.ckPick small { font-weight: 400; font-size: 12px; color: var(--ink-dim); }
+.ckOpen .seg button { min-height: 32px; padding: 0 14px; }
+
+.ckOffers { display: flex; flex-direction: column; gap: 8px; }
+button.ckOffer { display: flex; align-items: center; gap: 10px; }
+.ckOfMain { flex: 1; min-width: 0; }
+.ckOfSub { display: block; font-size: 12px; color: var(--ink-dim); }
+.ckOfRight { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; white-space: nowrap; }
+.ckOfRight small { font-size: 12px; }
+.ckOfRight .chance { min-height: 24px; padding: 0 10px; line-height: 24px; font-size: 12px; }
+
+/* the Learn tab */
+.lnNowHead { display: flex; align-items: center; gap: 10px; }
+.lnNowHead > div { flex: 1; }
+.lnNowHead .hint { margin: 0; }
+.lnIcon { flex: none; width: 34px; text-align: center; font-size: 22px; }
+.lnXp { margin: 8px 0 4px; height: 10px; }
+.lnLimit { margin: 6px 0 0; }
+.lnMethods, .lnBig { display: flex; flex-direction: column; gap: 6px; }
+button.lnMethod, button.lnStep { display: flex; align-items: center; gap: 10px; }
+button.lnMethod[aria-pressed="true"] { border-color: var(--accent); background: rgba(242, 177, 90, 0.12); }
+.lnMain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.lnMain .hint { margin: 0; }
+.lnWhy { font-size: 12px; color: var(--bad); }
+.lnRight { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; white-space: nowrap; font-size: 12px; color: var(--ink-dim); }
+.lnRight b { color: var(--ink); font-size: 13px; }
+.lnQ { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 0; font-size: 13.5px; }
+.lnQ button.x { width: 32px; height: 32px; font-size: 18px; }
+.lnAdd { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.lnAdd select { flex: 1 1 30%; min-width: 0; font-size: 13px; }
+.lnGroup { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.lnGroupName { font-size: 12px; color: var(--ink-dim); }
+.lnSkill { display: flex; align-items: stretch; gap: 4px; }
+.lnSkBtn { flex: 1; display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 6px 10px; border: 1px solid var(--sheet-line); border-radius: 12px;
+  background: var(--sheet-2); text-align: left; }
+.lnSkBtn:hover { border-color: rgba(242, 177, 90, 0.4); }
+.lnSkill.now .lnSkBtn { border-color: var(--accent); }
+.lnSkTop { display: flex; justify-content: space-between; gap: 6px; font-size: 13.5px; }
+.lnLv { color: var(--ink-dim); font-size: 12px; white-space: nowrap; }
+.lnSkBtn .bar { height: 6px; margin: 4px 0 2px; }
+.lnChips { display: flex; flex-wrap: wrap; gap: 3px; }
+.lnChip { padding: 0 6px; border-radius: 8px; background: rgba(255, 255, 255, 0.07); font-size: 11px; line-height: 18px; color: var(--ink-dim); }
+.lnChip.now { color: var(--accent); }
+.lnChip.hot { color: var(--good); }
+.lnChip.cooling, .lnChip.rust { color: var(--bad); }
+.lnWhyBtn { flex: none; width: var(--tap); border: 1px solid var(--sheet-line); border-radius: 12px; background: rgba(255, 255, 255, 0.04); color: var(--ink-dim); font-weight: 700; }
+.lnStep .fx { margin-top: 3px; }
+
+/* the offer comparison (a wide card) */
+.offerCmp .card { width: min(820px, 100%); }
+.ocNews { margin: 6px 0; color: #7a4a10; background: rgba(242, 177, 90, 0.2); }
+.ocWrap { margin: 8px 0 4px; overflow-x: auto; }
+.ocTable { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.ocTable th, .ocTable td { padding: 5px 6px; border-bottom: 1px solid var(--paper-line); text-align: left; vertical-align: top; }
+.ocTable thead th { font-size: 12px; color: var(--paper-dim); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.ocTable tbody th { width: 26%; font-weight: 600; color: var(--paper-dim); }
+.ocTable td { width: 37%; }
+.ocNew { background: rgba(242, 177, 90, 0.08); }
+.ocNew.better { color: var(--paper-up); }
+.ocNew.worse { color: var(--paper-down); }
+.ocMark { font-style: normal; margin-right: 4px; font-size: 11px; }
+.ocTable .ckSkill { background: rgba(80, 50, 20, 0.07); }
+.ocTable .ckSkill.ok { color: var(--paper-up); }
+.ocTable .ckSkill.no { color: var(--paper-down); }
+.ocTable .ckSkill b { color: var(--paper-ink); }
+.ocTable .ckStack { justify-content: flex-start; }
+.ocTable .ckPerk { margin: 0 6px 0 0; white-space: normal; }
+.ocMiss { margin: 8px 0; padding: 8px 12px; border-radius: 12px; background: rgba(191, 86, 61, 0.08); }
+.ocMiss ul { margin: 4px 0 0; padding: 0; list-style: none; font-size: 13.5px; color: var(--paper-down); }
+.ocChance { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0; font-weight: 600; }
+.paper .chance.likely { color: var(--paper-up); background: rgba(46, 134, 85, 0.12); }
+.paper .chance.maybe { color: #9a6a12; background: rgba(227, 182, 90, 0.2); }
+.paper .chance.longshot { color: var(--paper-down); background: rgba(191, 86, 61, 0.12); }
+.ocWeek { margin: 6px 0 4px; }
+.ocWeek > b { display: block; margin-bottom: 4px; font-size: 13.5px; }
+@media (min-width: 700px) {
+  .offerCmp .choices { display: grid; grid-template-columns: 1fr 1fr; }
+}
+
+/* the interview */
+.ivChance { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-weight: 600; }
+.ivChance .chance { min-height: 28px; }
+.ivMeter { margin: 8px 0 4px; }
+.ivMeter > span { font-size: 13px; color: var(--paper-dim); }
+.ivBar { height: 12px; margin-top: 4px; background: rgba(80, 50, 20, 0.1); }
+.ivBar.hi i { background: var(--paper-up); }
+.ivBar.mid i { background: #d59c2c; }
+.ivBar.lo i { background: var(--paper-down); }
+.ivSkill { margin: 0; }
+.ivRight { margin: 6px 0; font-weight: 700; color: var(--paper-up); }
+.choice.hinted { border-color: #c9a04a; }
+.ivHint { font-size: 12px; font-weight: 600; color: #9a6a12; }
+
+/* the profile: a CV on paper */
+.cv { margin-top: 10px; padding: 14px 16px 16px; border-radius: 16px; }
+.cv h4 { margin: 14px 0 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--paper-dim); }
+.pfHead { padding-bottom: 10px; border-bottom: 2px solid var(--paper-line); }
+.pfName { font-size: 22px; font-weight: 700; }
+.pfSub { font-size: 14px; }
+.pfRep { margin-top: 4px; font-size: 12.5px; color: var(--paper-dim); }
+.pfOpen { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 13.5px; font-weight: 600; }
+.cv .seg { background: rgba(80, 50, 20, 0.1); }
+.cv .seg button { min-height: 30px; color: var(--paper-dim); }
+.cv .seg button[aria-pressed="true"] { color: var(--accent-ink); }
+.pfJobs, .pfSkills, .pfList { margin: 0; padding: 0; list-style: none; }
+.pfJobs li { display: flex; gap: 10px; padding: 4px 0; }
+.pfYears { flex: none; width: 82px; font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--paper-dim); }
+.pfWhat small { display: block; font-size: 12px; color: var(--paper-dim); }
+.pfEdu { margin: 0; font-size: 13.5px; }
+.pfSkills li { display: grid; grid-template-columns: 1fr auto 64px; align-items: center; gap: 8px; padding: 2px 0; font-size: 13.5px; }
+.pfSkills small { font-size: 11.5px; color: var(--paper-dim); text-align: right; }
+.pfDots { display: flex; gap: 2px; }
+.pfDots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(80, 50, 20, 0.15); }
+.pfDots i.on { background: #c98a2e; }
+.pfChips { display: flex; flex-wrap: wrap; gap: 5px; }
+.pfChip { padding: 2px 9px; border-radius: 10px; background: rgba(80, 50, 20, 0.07); font-size: 12.5px; }
+.pfList li { padding: 2px 0; font-size: 13px; }
+
+/* the Market chart */
+.mcBox { border-radius: 14px; background: var(--sheet-2); padding: 6px 4px 0; }
+.mcCanvas { display: block; width: 100%; touch-action: pan-y; cursor: crosshair; }
+.mcRead { min-height: 44px; margin: 6px 2px; font-size: 13px; }
+.mcRead em { font-style: normal; font-size: 11px; color: var(--accent); }
+.mcVals, .mcMoves { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 2px; }
+.mcVal { white-space: nowrap; }
+.mcSw { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 3px; background: rgba(167, 176, 196, 0.35); vertical-align: -1px; }
+.mcChip.s0 .mcSw, .mcVal.s0 .mcSw { background: var(--mc0); }
+.mcChip.s1 .mcSw, .mcVal.s1 .mcSw { background: var(--mc1); }
+.mcChip.s2 .mcSw, .mcVal.s2 .mcSw { background: var(--mc2); }
+.mcMove { font-weight: 600; }
+.mcLegend { display: flex; flex-wrap: wrap; gap: 5px; }
+.mcChip { min-height: 32px; padding: 0 10px; border-radius: 16px; border: 1px solid var(--sheet-line); background: rgba(255, 255, 255, 0.04);
+  color: var(--ink-dim); font-size: 12.5px; }
+.mcChip.on { color: var(--ink); border-color: rgba(255, 255, 255, 0.22); background: rgba(255, 255, 255, 0.09); }
+.mcChip em { font-style: normal; font-weight: 600; }
+.mcChip em.hot { color: var(--good); }
+.mcChip em.cooling { color: var(--bad); }
+.mcChip small { color: var(--ink-dim); }
+@media (pointer: coarse) { .mcChip { min-height: 38px; } }
+.mcNews { margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.mcNews li { display: flex; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--sheet-line); }
+.mcNews li span { flex: none; width: 92px; color: var(--ink-dim); font-size: 12px; }
 
 
 
