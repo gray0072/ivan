@@ -425,7 +425,1596 @@ const EVENT_CARDS = [
 
 
   // ── history, market, life, mishap cards · owner: session 4 · track B ──
+  // The rest of the life (spec/timeline.md, spec/life.md › Events). History cards ('news-…') come on their own day
+  // (`when.at`, the date of their data/eras.js HISTORY entry, which carries the change of the market and the prices:
+  // the sim that reads HISTORY must not offer the card again); in the student years they are light news that does not
+  // pause. Invented years (from 2027) carry the tag 'forecast'. Flags these cards set or read for the other sims
+  // (people, home, career, computer) are named in the comment above the card.
 
+  // ── history ──
 
+  // chapter 1: light news in the student years — Max reads it aloud, or an IT club talk; it does not pause
+  { id: 'news-smartphones', kind: 'history', tags: ['history', 'student'], art: 'phone', pause: 'never',
+    title: 'Phones in every pocket',
+    text: 'Max reads the news aloud: phones with touch screens ([[smartphones|smartphone]]) sell by the million. Everyone wants apps for them.',
+    when: { at: '2010-09-20' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'read', label: 'Read more about it', fx: { spark: 4, xp: { mobile: 20 }, hours: 1, term: 'smartphone' }, auto: true },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 } }] },
+
+  { id: 'news-photo-app', kind: 'history', tags: ['history', 'student'], art: 'phone', pause: 'never',
+    title: 'A photo app for phones',
+    text: 'A new photo [[app|app]] with pretty filters gets a million users in weeks. It works only on phones. Max already posts his breakfast.',
+    when: { at: '2010-10-06' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'try', label: 'Try it out', fx: { mood: 3, friends: 1, xp: { mobile: 10 } }, auto: true },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 } }] },
+
+  { id: 'news-four-cores', kind: 'history', tags: ['history', 'student', 'pc'], art: 'chip', pause: 'never',
+    title: 'A famous new processor',
+    text: 'The IT club talks about a new [[processor|cpu]] from Intel, the i5-2500K. It has four [[cores|core]], is fast and not too dear.',
+    when: { at: '2011-01-09' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'read', label: 'Read more about it', fx: { spark: 4, xp: { hardware: 20 }, hours: 1, codex: 'cpu' }, auto: true },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 } }] },
+
+  { id: 'news-ssd-cheap', kind: 'history', tags: ['history', 'student', 'pc'], art: 'chip', pause: 'never',
+    title: 'Fast disks get cheaper',
+    text: 'Disks made of memory chips ([[SSD|ssd]]) now cost less. With one, an old computer starts in seconds, not minutes.',
+    when: { at: '2011-04-12' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'shop', label: 'Look at the prices', fx: { spark: 3, codex: 'ssd', open: 'shop:storage' } },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 }, auto: true }] },
+
+  { id: 'news-tiny-computer', kind: 'history', tags: ['history', 'student', 'pc'], art: 'chip', pause: 'never',
+    title: 'A card-sized computer',
+    text: 'A tiny computer for a few hundred goes on sale. It is made for children to learn on. The IT club orders three.',
+    when: { at: '2012-02-29' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'tinker', label: 'Tinker with one at the club', fx: { spark: 6, xp: { hardware: 30, fund: 10 }, hours: 2 }, auto: true },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 } }] },
+
+  { id: 'news-cloud', kind: 'history', tags: ['history', 'student'], art: 'cloud', pause: 'never',
+    title: 'Servers by the hour',
+    text: 'Companies stop buying servers and pay for the [[cloud|cloud]] by the hour. Max says it is like a wall plug for computing.',
+    when: { at: '2012-06-12' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'read', label: 'Read more about it', fx: { spark: 4, xp: { devops: 20 }, hours: 1 }, auto: true },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 } }] },
+
+  { id: 'news-web-apps', kind: 'history', tags: ['history', 'student'], art: 'news', pause: 'never',
+    title: 'Websites that feel like apps',
+    text: 'New websites never reload the page. Mail, maps and chats work like real programs in the browser. Web skills are wanted.',
+    when: { at: '2012-10-15' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'read', label: 'Read more about it', fx: { spark: 4, xp: { web: 20 }, hours: 1 }, auto: true },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 } }] },
+
+  { id: 'news-containers', kind: 'history', tags: ['history', 'student'], art: 'cloud', pause: 'never',
+    title: 'Programs in boxes',
+    text: 'A tool called Docker packs a [[program|program]] with everything it needs into one box ([[container|container]]). It runs the same on every computer.',
+    when: { at: '2013-03-20' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'read', label: 'Read more about it', fx: { spark: 5, xp: { devops: 25 }, hours: 1, term: 'container' }, auto: true },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 } }] },
+
+  { id: 'news-react', kind: 'history', tags: ['history', 'student'], art: 'news', pause: 'never',
+    title: 'A new way to build pages',
+    text: 'A big company shares React, its tool for building web pages from small blocks. It is free for all ([[open source|open-source]]). The IT club tries it the same week.',
+    when: { at: '2013-05-29' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'read', label: 'Read more about it', fx: { spark: 4, xp: { web: 25 }, hours: 1 }, auto: true },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 } }] },
+
+  { id: 'news-bitcoin', kind: 'history', tags: ['history', 'student', 'money'], art: 'news', pause: 'never',
+    title: 'Money made of code',
+    text: 'Max reads about Bitcoin, money that lives only on computers ([[cryptocurrency|cryptocurrency]]). One coin now costs more than a new computer.',
+    when: { at: '2013-11-28' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'read', label: 'Read how it works', fx: { spark: 3, xp: { security: 10, fund: 10 }, hours: 1 }, auto: true },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 } }] },
+
+  { id: 'news-machine-learning', kind: 'history', tags: ['history', 'student'], art: 'news', pause: 'never',
+    title: 'Computers that learn',
+    text: 'Programs now learn from examples instead of rules ([[machine learning|machine-learning]]). They can already tell a cat from a dog in a photo.',
+    when: { at: '2014-02-10' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'read', label: 'Read more about it', fx: { spark: 5, xp: { data: 25 }, hours: 1 }, auto: true },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 } }] },
+
+  { id: 'news-heartbleed', kind: 'history', tags: ['history', 'student', 'security'], art: 'news', pause: 'never',
+    title: 'A hole in the locks',
+    text: 'A tiny mistake ([[bug|bug]]) is found in code that protects half the websites. Everyone is asked to change their passwords.',
+    when: { at: '2014-04-08' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'change', label: 'Change your passwords', fx: { calm: 2, xp: { security: 15 }, hours: 1, codex: 'passwords' }, auto: true },
+      { id: 'later', label: 'Back to your day', fx: { calm: -1 } }] },
+
+  { id: 'news-swift', kind: 'history', tags: ['history', 'student'], art: 'phone', pause: 'never',
+    title: 'A new language for phones',
+    text: 'Apple shows Swift, a new [[programming language|programming-language]] for iPhone apps. It is easier to read than the old one.',
+    when: { at: '2014-06-02' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'read', label: 'Read more about it', fx: { spark: 3, xp: { mobile: 20 }, hours: 1 }, auto: true },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 } }] },
+
+  // chapter 2
+  { id: 'news-ram-16', kind: 'history', tags: ['history', 'pc'], art: 'chip', pause: 'never',
+    title: 'Sixteen is the new eight',
+    text: 'Developers now run many programs and boxes at once. 16 [[GB|gb]] of memory ([[RAM|ram]]) becomes the normal amount for work.',
+    when: { at: '2014-09-15' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'pc', label: 'Check your computer', fx: { xp: { hardware: 10 }, codex: 'ram', open: 'tab:pc' } },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 }, auto: true }] },
+
+  { id: 'news-kubernetes-one', kind: 'history', tags: ['history'], art: 'cloud', pause: 'never',
+    title: 'A captain for the boxes',
+    text: 'A free tool called Kubernetes starts and watches thousands of [[containers|container]] at once. [[DevOps|devops]] jobs grow fast.',
+    when: { at: '2015-07-21' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'read', label: 'Read more about it', fx: { spark: 4, xp: { devops: 25 }, hours: 1 }, auto: true },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 } }] },
+
+  { id: 'news-nvme', kind: 'history', tags: ['history', 'pc'], art: 'chip', pause: 'never',
+    title: 'A disk the size of gum',
+    text: 'A new kind of fast disk ([[NVMe|nvme]]) plugs right into the board. It is about six times faster than a normal [[SSD|ssd]].',
+    when: { at: '2015-10-15' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'read', label: 'Read more about it', fx: { spark: 3, xp: { hardware: 15 }, codex: 'nvme' }, auto: true },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 } }] },
+
+  // a choice: chasing every new tool costs Spark (spec/timeline.md, chapter 2)
+  { id: 'news-framework-fatigue', kind: 'history', tags: ['history'], art: 'desk', pause: 'important',
+    title: 'Too many new tools',
+    text: 'Every month a new web tool ([[framework|framework]]) is "the future". Some developers try to learn them all.',
+    when: { at: '2015-11-10' },
+    choices: [
+      { id: 'all', label: 'Try every new one', fx: { spark: -6, calm: -4, xp: { web: 30 }, hours: 4 } },
+      { id: 'deep', label: 'Pick one and go deep', fx: { calm: 4, spark: 2, xp: { web: 20, fund: 10 } }, auto: true }] },
+
+  { id: 'news-go-champion', kind: 'history', tags: ['history', 'ai'], art: 'news', pause: 'important',
+    title: 'A computer wins at Go',
+    text: 'A [[program|program]] beats a world champion at Go, a game harder than chess. It taught itself with a [[neural network|neural-network]] and many [[graphics cards|gpu]].',
+    when: { at: '2016-03-15' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'read', label: 'Read more about it', fx: { spark: 6, xp: { data: 25 }, hours: 1 }, auto: true },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 } }] },
+
+  // chapter 3
+  { id: 'news-many-cores', kind: 'history', tags: ['history', 'pc'], art: 'chip', pause: 'never',
+    title: 'Eight cores for everyone',
+    text: 'AMD brings back a strong rival: Ryzen processors with eight [[cores|core]] for a fair price. Building big programs gets faster at home.',
+    when: { at: '2017-03-02' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'read', label: 'Read more about it', fx: { spark: 3, xp: { hardware: 15 }, codex: 'cores' }, auto: true },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 } }] },
+
+  // `mining` (flag) — the computer sim runs the mining (spec/computer.md › Mining): a small income, more power, noise
+  { id: 'news-mining', kind: 'history', tags: ['history', 'pc', 'money'], art: 'gpu', pause: 'always',
+    title: 'Your graphics card could earn',
+    text: 'People use [[graphics cards|gpu]] to make digital coins ([[cryptocurrency|cryptocurrency]]) at night. Cards are sold out, and prices jump.',
+    when: { at: '2017-06-15' },
+    choices: [
+      { id: 'mine', label: 'Let it work at night', fx: { flag: { mining: true }, rest: -3, xp: { hardware: 15 }, codex: 'electricity' },
+        needs: [['$has', 'desktop']], why: 'Mining needs a desktop PC with a graphics card.' },
+      { id: 'no', label: 'No, thanks', fx: { calm: 2 }, auto: true }] },
+
+  { id: 'news-bitcoin-peak', kind: 'history', tags: ['history', 'money'], art: 'news', pause: 'never',
+    title: 'Everyone talks about coins',
+    text: 'One Bitcoin now costs more than a small car. Even your parents ask what [[cryptocurrency|cryptocurrency]] is.',
+    when: { at: '2017-12-15' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'explain', label: 'Explain it to your parents', fx: { calm: 2, xp: { comm: 15 } }, auto: true },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 } }] },
+
+  { id: 'news-meltdown', kind: 'history', tags: ['history', 'security', 'pc'], art: 'chip', pause: 'important',
+    title: 'A flaw inside processors',
+    text: 'Researchers find a deep flaw in almost every processor ([[CPU|cpu]]). The fix is a [[security update|security-update]] that slows them a little.',
+    when: { at: '2018-01-04' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'update', label: 'Install the updates now', fx: { calm: 3, xp: { security: 20 }, hours: 1 }, auto: true },
+      { id: 'later', label: 'Update next week', fx: { calm: -2 } }] },
+
+  { id: 'news-privacy-rules', kind: 'history', tags: ['history', 'security'], art: 'news', pause: 'never',
+    title: 'New rules for your data',
+    text: 'New European rules say people own their data. Every website asks about cookies, and [[security|security]] experts are wanted.',
+    when: { at: '2018-05-25' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'read', label: 'Read the new rules', fx: { xp: { security: 20, product: 10 }, hours: 1 }, auto: true },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 } }] },
+
+  // ends the income of `mining` (flag); the computer sim sets it back to false
+  { id: 'news-crypto-crash', kind: 'history', tags: ['history', 'money', 'pc'], art: 'gpu', pause: 'never',
+    title: 'The coin rush is over',
+    text: 'Digital coins lose most of their price. Miners sell their used [[graphics cards|gpu]], and the shop prices fall again.',
+    when: { at: '2018-06-20' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'shop', label: 'Look at the prices', fx: { open: 'shop:gpu' } },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 }, auto: true }] },
+
+  { id: 'news-kubernetes', kind: 'history', tags: ['history'], art: 'cloud', pause: 'never',
+    title: 'Boxes everywhere',
+    text: 'Almost every big company now runs its programs in [[containers|container]] in the [[cloud|cloud]]. [[DevOps|devops]] people are among the best paid.',
+    when: { at: '2019-05-20' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'learn', label: 'Plan to learn it', fx: { spark: 2, open: 'tab:learn' } },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 }, auto: true }] },
+
+  // chapter 4: the pandemic (remote work for all; People and the routine read the date: friends decay faster, gyms closed)
+  { id: 'news-pandemic', kind: 'history', tags: ['history', 'health'], art: 'home-office', pause: 'always',
+    title: 'Everyone stays home',
+    text: 'A new illness spreads around the world ([[pandemic|pandemic]]). Offices and gyms close, and work moves home for months.',
+    when: { at: '2020-03-16' },
+    choices: [
+      { id: 'desk', label: 'Set up a good desk', fx: { calm: 4, open: 'tab:pc' }, auto: true },
+      { id: 'run', label: 'Plan runs and home workouts', fx: { calm: 3, fitness: 2, open: 'tab:day' } },
+      { id: 'call', label: 'Call friends and family', fx: { friends: 5, calm: 2, mood: 3 } }] },
+
+  { id: 'news-remote-boom', kind: 'history', tags: ['history'], art: 'home-office', pause: 'important',
+    title: 'Work from anywhere',
+    text: 'Companies learned to work from home and hire again. Many job offers are now fully [[remote|remote]], even from other cities.',
+    when: { at: '2020-10-01' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'offers', label: 'Look at the job offers', fx: { spark: 2, open: 'tab:career' } },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 }, auto: true }] },
+
+  { id: 'news-arm-laptops', kind: 'history', tags: ['history', 'pc'], art: 'laptop', pause: 'never',
+    title: 'Laptops with a phone chip',
+    text: 'New Mac laptops use a chip built like a phone\'s. They are fast, cool and quiet, and the battery lasts all day.',
+    when: { at: '2020-11-17' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'read', label: 'Read more about it', fx: { spark: 3, xp: { hardware: 15 }, codex: 'arm' }, auto: true },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 } }] },
+
+  { id: 'news-chip-shortage', kind: 'history', tags: ['history', 'pc'], art: 'gpu', pause: 'important',
+    title: 'The shops run out of chips',
+    text: 'Factories cannot make chips fast enough. [[Graphics cards|gpu]] and game consoles are sold out, and prices nearly double.',
+    when: { at: '2021-02-15' },
+    wait: 3, ignore: 'wait',
+    choices: [
+      { id: 'list', label: 'Join a waiting list', fx: { calm: -1, open: 'shop:gpu' } },
+      { id: 'wait', label: 'Wait for better times', fx: { calm: 2 }, auto: true }] },
+
+  { id: 'news-log4shell', kind: 'history', tags: ['history', 'security'], art: 'news', pause: 'important',
+    title: 'A busy December',
+    text: 'A hole is found in a small [[code library|library]] used almost everywhere. Developers all over the world fix it before the holidays.',
+    when: { at: '2021-12-10' },
+    wait: 2, ignore: 'help',
+    choices: [
+      { id: 'help', label: 'Help fix it at work', fx: { calm: -4, rest: -3, xp: { security: 30, backend: 15 }, perf: 3 }, auto: true },
+      { id: 'read', label: 'Read how it happened', fx: { xp: { security: 15 }, hours: 1 } }] },
+
+  { id: 'news-hybrid', kind: 'history', tags: ['history'], art: 'office', pause: 'never',
+    title: 'Back to the office, sometimes',
+    text: 'Offices open again, but many companies keep a mix ([[hybrid|hybrid]]). Two or three days there, the rest at home.',
+    when: { at: '2022-04-01' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'cake', label: 'Bring a cake on day one', fx: { friends: 3, mood: 3, money: -100 }, auto: true },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 } }] },
+
+  { id: 'news-prices-rise', kind: 'history', tags: ['history', 'money'], art: 'news', pause: 'important',
+    title: 'Everything costs more',
+    text: 'Food, power and homes get dearer fast ([[inflation|inflation]]). Money in a drawer now buys less each month.',
+    when: { at: '2022-06-15' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'budget', label: 'Look at your budget', fx: { calm: 3, open: 'tab:money' }, auto: true },
+      { id: 'later', label: 'Back to your day', fx: { calm: -1 } }] },
+
+  { id: 'news-layoffs-start', kind: 'history', tags: ['history', 'work'], art: 'office', pause: 'important',
+    title: 'Big companies slow down',
+    text: 'Some big tech companies let many people go ([[layoffs|layoff]]) and stop hiring. It is about their money, not about the people.',
+    when: { at: '2022-11-10' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'fund', label: 'Check your emergency fund', fx: { calm: 3, term: 'emergency-fund', open: 'tab:money' } },
+      { id: 'later', label: 'Back to your day', fx: { calm: -1 }, auto: true }] },
+
+  // chapter 5
+  { id: 'news-layoffs-2023', kind: 'history', tags: ['history', 'work'], art: 'office', pause: 'important',
+    title: 'A hard year for beginners',
+    text: 'Many companies hire fewer people this year, and beginners ([[juniors|junior]]) find it hardest. The work goes on, only slower.',
+    when: { at: '2023-01-20' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'learn', label: 'Learn something new', fx: { spark: 3, open: 'tab:learn' } },
+      { id: 'later', label: 'Back to your day', fx: { calm: -1 }, auto: true }] },
+
+  { id: 'news-ai-editors', kind: 'history', tags: ['history', 'ai'], art: 'desk', pause: 'important',
+    title: 'A helper in every editor',
+    text: 'Code editors now have a built-in [[AI assistant|ai-assistant]]. It suggests the next lines while you type.',
+    when: { at: '2023-03-14' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'try', label: 'Try it at work', fx: { spark: 5, xp: { ai: 40 }, hours: 1 }, auto: true },
+      { id: 'later', label: 'Keep typing by hand', fx: { calm: 1, xp: { fund: 10 } } }] },
+
+  { id: 'news-ai-gpus', kind: 'history', tags: ['history', 'ai', 'pc'], art: 'gpu', pause: 'never',
+    title: 'Graphics cards for AI',
+    text: 'Big AI programs learn on thousands of [[graphics cards|gpu]]. Companies buy so many that home cards get dear again.',
+    when: { at: '2024-02-21' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'read', label: 'Read more about it', fx: { spark: 3, xp: { data: 15, hardware: 10 }, codex: 'ai-gpu' }, auto: true },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 } }] },
+
+  { id: 'news-local-ai', kind: 'history', tags: ['history', 'ai', 'pc'], art: 'pc', pause: 'never',
+    title: 'AI at home',
+    text: 'Small AI models now run on a home PC, without the internet. What matters is the graphics card\'s own memory ([[VRAM|vram]]).',
+    when: { at: '2024-06-12' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'try', label: 'Try one on your PC', fx: { spark: 5, xp: { ai: 20, hardware: 10 }, hours: 2, codex: 'vram' },
+        needs: [['$has', 'desktop']], why: 'It needs a desktop PC with a graphics card.' },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 }, auto: true }] },
+
+  { id: 'news-bad-update', kind: 'history', tags: ['history', 'security'], art: 'news', pause: 'never',
+    title: 'One update, many blue screens',
+    text: 'One bad [[security update|security-update]] stops millions of computers in airports and banks. Careful [[testing|test]] suddenly makes the news.',
+    when: { at: '2024-07-19' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'read', label: 'Read how it happened', fx: { xp: { security: 15, devops: 10 }, hours: 1 }, auto: true },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 } }] },
+
+  { id: 'news-vibe-coding', kind: 'history', tags: ['history', 'ai'], art: 'desk', pause: 'important',
+    title: 'Coding by talking',
+    text: 'People build whole apps by just describing them to an AI. It works for small things; checking the result still needs real knowledge.',
+    when: { at: '2025-02-06' },
+    wait: 3, ignore: 'check',
+    choices: [
+      { id: 'vibe', label: 'Build a small app this way', fx: { spark: 6, xp: { ai: 40 }, hours: 3 } },
+      { id: 'check', label: 'Learn to check its work', fx: { calm: 2, xp: { ai: 20, fund: 20 }, hours: 2 }, auto: true }] },
+
+  { id: 'news-ai-agents', kind: 'history', tags: ['history', 'ai'], art: 'desk', pause: 'important',
+    title: 'AI that does the task',
+    text: 'An [[AI agent|ai-agent]] now writes code, runs it and fixes its own mistakes. Developers give it tasks and check what it did.',
+    when: { at: '2025-05-22' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'try', label: 'Give it a small task', fx: { spark: 6, xp: { ai: 40 }, hours: 1, term: 'ai-agent' }, auto: true },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 } }] },
+
+  { id: 'news-memory-prices', kind: 'history', tags: ['history', 'pc'], art: 'chip', pause: 'never',
+    title: 'Memory gets dear',
+    text: 'AI data centres buy most of the world\'s memory chips. [[RAM|ram]] for home PCs costs about twice as much as last year.',
+    when: { at: '2025-11-15' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'shop', label: 'Look at the prices', fx: { open: 'shop:ram' } },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 }, auto: true }] },
+
+  { id: 'news-four-day-debate', kind: 'history', tags: ['history', 'work'], art: 'office', pause: 'never',
+    title: 'Four days of work?',
+    text: 'With AI doing more of the work, people ask a new question. Could a [[four-day week|four-day-week]] be enough?',
+    when: { at: '2026-04-15' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'talk', label: 'Talk about it at lunch', fx: { friends: 2, spark: 2 }, auto: true },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 } }] },
+
+  // from 2027 the future is invented (`forecast`)
+  { id: 'news-agent-teams', kind: 'history', tags: ['history', 'ai', 'forecast'], art: 'office', pause: 'important',
+    title: 'A team of helpers',
+    text: 'Companies now run small teams of [[AI agents|ai-agent]] for each project. People plan the work, design the systems and check the results.',
+    when: { at: '2027-03-10' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'lead', label: 'Learn to lead and plan', fx: { spark: 3, xp: { lead: 30, fund: 10 }, open: 'tab:learn' } },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 }, auto: true }] },
+
+  { id: 'news-four-day-week', kind: 'history', tags: ['history', 'work', 'forecast'], art: 'park', pause: 'never',
+    title: 'Long weekends',
+    text: 'Many tech companies switch to a [[four-day week|four-day-week]]. New job offers start to show it as a perk.',
+    when: { at: '2028-04-03' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'offers', label: 'Look at the job offers', fx: { open: 'tab:career' } },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1, mood: 1 }, auto: true }] },
+
+  { id: 'news-home-robots', kind: 'history', tags: ['history', 'home', 'forecast'], art: 'robot', pause: 'never',
+    title: 'A robot for the dishes',
+    text: 'The first home robots go on sale. They fold laundry and load the dishwasher, slowly but without a word.',
+    when: { at: '2029-09-14' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'look', label: 'Look at the price', fx: { open: 'tab:life' } },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 }, auto: true }] },
+
+  { id: 'news-ar-glasses', kind: 'history', tags: ['history', 'pc', 'forecast'], art: 'desk', pause: 'never',
+    title: 'Screens in your glasses',
+    text: 'Light glasses now show three big screens in the air. Some developers work without a [[monitor|monitor]] at all.',
+    when: { at: '2030-10-07' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'shop', label: 'Try them in the shop', fx: { spark: 3, open: 'shop:monitor' } },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 }, auto: true }] },
+
+  { id: 'news-plain-language', kind: 'history', tags: ['history', 'ai', 'forecast'], art: 'desk', pause: 'important',
+    title: 'Programs from plain words',
+    text: 'Writing a [[program|program]] in plain language is normal now. The craft moves to good design, reliable systems and taste.',
+    when: { at: '2031-05-12' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'deep', label: 'Go deeper into the basics', fx: { spark: 3, xp: { fund: 40 }, hours: 2 }, auto: true },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 } }] },
+
+  { id: 'news-sunny-cloud', kind: 'history', tags: ['history', 'forecast'], art: 'cloud', pause: 'never',
+    title: 'A cloud that runs on sunshine',
+    text: 'Most big data centres now run on sun and wind power. The [[cloud|cloud]] is getting greener every year.',
+    when: { at: '2032-08-20' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'read', label: 'Read more about it', fx: { spark: 3, mood: 2 }, auto: true },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 } }] },
+
+  { id: 'news-ai-rules', kind: 'history', tags: ['history', 'security', 'forecast'], art: 'news', pause: 'never',
+    title: 'Safety rules for AI',
+    text: 'Countries agree on safety rules for AI, like the rules for cars and planes. Every company needs people who know [[security|security]].',
+    when: { at: '2033-02-01' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'read', label: 'Read the new rules', fx: { xp: { security: 25 }, hours: 1 }, auto: true },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 } }] },
+
+  { id: 'news-ai-tutors', kind: 'history', tags: ['history', 'ai', 'forecast'], art: 'kids', pause: 'important',
+    title: 'A patient teacher for everyone',
+    text: 'Personal AI tutors explain anything, as slowly as you need. Children and adults learn faster than ever.',
+    when: { at: '2034-09-01' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'try', label: 'Learn something new with one', fx: { spark: 6, open: 'tab:learn' }, auto: true },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 } }] },
+
+  { id: 'news-green-computing', kind: 'history', tags: ['history', 'pc', 'forecast'], art: 'chip', pause: 'never',
+    title: 'Computers that save power',
+    text: 'New rules ask every computer to waste less power. A good power supply ([[PSU|psu]]) and fewer [[watts|watt]] now save real money.',
+    when: { at: '2037-04-22' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'read', label: 'Read more about it', fx: { xp: { hardware: 15 }, codex: 'electricity' }, auto: true },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 } }] },
+
+  { id: 'news-tiny-machines', kind: 'history', tags: ['history', 'pc', 'forecast'], art: 'pc', pause: 'never',
+    title: 'Small, silent and fast',
+    text: 'A home computer the size of a book beats a big 2025 tower. It makes no sound at all.',
+    when: { at: '2039-06-10' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'shop', label: 'Look in the shop', fx: { spark: 2, open: 'tab:pc' } },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 }, auto: true }] },
+
+  { id: 'news-self-driving', kind: 'history', tags: ['history', 'forecast'], art: 'city', pause: 'never',
+    title: 'Cars that drive themselves',
+    text: 'In your city most taxis and buses now drive themselves. People read, rest or call home on the way.',
+    when: { at: '2040-09-01' },
+    wait: 3, ignore: 'later',
+    choices: [
+      { id: 'ride', label: 'Take a ride to see', fx: { spark: 3, mood: 3, money: -50 }, auto: true },
+      { id: 'later', label: 'Back to your day', fx: { calm: 1 } }] },
+
+  { id: 'news-moon-base', kind: 'history', tags: ['history', 'forecast'], art: 'news', pause: 'important',
+    title: 'Lights on the Moon',
+    text: 'A small research base opens on the Moon. Its computers were tested by people like you.',
+    when: { at: '2041-07-20' },
+    wait: 3, ignore: 'watch',
+    choices: [
+      { id: 'watch', label: 'Watch it live with family', fx: { spark: 8, mood: 6, kids: 3, love: 2 }, auto: true },
+      { id: 'later', label: 'Read the news tomorrow', fx: { spark: 3 } }] },
+
+  // the closing card of chapter 4; the AI tools skill opens the same day (data/skills.js)
+  { id: 'news-chatgpt', kind: 'history', tags: ['history', 'ai'], art: 'news', pause: 'always',
+    title: 'Something new arrived',
+    text: 'A [[chatbot|chatbot]] called ChatGPT answers any question and even writes code. Something new arrived. Everyone is talking about it.',
+    when: { at: '2022-11-30' },
+    choices: [
+      { id: 'try', label: 'Try it this evening', fx: { spark: 10, xp: { ai: 40 }, hours: 1, term: 'chatbot' }, auto: true },
+      { id: 'later', label: 'Read about it later', fx: { calm: 1 } }] },
+
+  // ── market ──
+
+  { id: 'market-cloud-hot', kind: 'market', tags: ['market', 'devops'], art: 'news', pause: 'important',
+    title: 'Companies want cloud skills',
+    text: 'More and more companies move their servers into the [[cloud|cloud]]. Jobs that need [[DevOps|devops]] skills pay more this year.',
+    when: { from: '2014-07', to: '2021-12', on: 'month', if: [['$student', '==', false], ['$skill.devops', '<', 4]], chance: 0.05, cooldownDays: 900, weight: 1 },
+    wait: 3, ignore: 'keep',
+    choices: [
+      { id: 'learn', label: 'Plan to learn it', fx: { spark: 3, open: 'tab:learn' } },
+      { id: 'keep', label: 'Stay with your skills', fx: { calm: 2 }, auto: true }] },
+
+  // the market's moods by year (spec/career.md › The market): news about the demand for a skill, with a way to act
+  { id: 'market-mobile-hot', kind: 'market', tags: ['market', 'mobile'], art: 'phone', pause: 'never',
+    title: 'Phone apps pay well',
+    text: 'Every shop and bank wants its own phone [[app|app]] now. People who can build them are hard to find.',
+    when: { from: '2011-01', to: '2015-12', on: 'month', if: [['$skill.mobile', '<', 4]], chance: 0.04, cooldownDays: 700, weight: 1 },
+    wait: 3, ignore: 'keep',
+    choices: [
+      { id: 'learn', label: 'Plan to learn it', fx: { spark: 3, open: 'tab:learn' } },
+      { id: 'keep', label: 'Stay with your skills', fx: { calm: 2 }, auto: true }] },
+
+  { id: 'market-data-hot', kind: 'market', tags: ['market', 'data'], art: 'news', pause: 'never',
+    title: 'Data people wanted',
+    text: 'Companies collect more data than they can read. Jobs in [[machine learning|machine-learning]] pay a lot this year.',
+    when: { from: '2016-06', to: '2022-10', on: 'month', if: [['$student', '==', false], ['$skill.data', '<', 4]], chance: 0.04, cooldownDays: 700, weight: 1 },
+    wait: 3, ignore: 'keep',
+    choices: [
+      { id: 'learn', label: 'Plan to learn it', fx: { spark: 3, open: 'tab:learn' } },
+      { id: 'keep', label: 'Stay with your skills', fx: { calm: 2 }, auto: true }] },
+
+  { id: 'market-security-hot', kind: 'market', tags: ['market', 'security'], art: 'news', pause: 'never',
+    title: 'Guards for the data',
+    text: 'After many leaks, every company looks for people who know [[security|security]]. The demand grows every year.',
+    when: { from: '2018-06', on: 'month', if: [['$student', '==', false], ['$skill.security', '<', 4]], chance: 0.03, cooldownDays: 1000, weight: 1 },
+    wait: 3, ignore: 'keep',
+    choices: [
+      { id: 'learn', label: 'Plan to learn it', fx: { spark: 3, open: 'tab:learn' } },
+      { id: 'keep', label: 'Stay with your skills', fx: { calm: 2 }, auto: true }] },
+
+  { id: 'market-games-boom', kind: 'market', tags: ['market', 'gamedev'], art: 'home', pause: 'never',
+    title: 'Everyone plays at home',
+    text: 'With everyone at home, people play more games than ever. Game studios hire again.',
+    when: { from: '2020-04', to: '2021-06', on: 'month', if: [['$student', '==', false]], chance: 0.05, once: true, weight: 1 },
+    wait: 3, ignore: 'play',
+    choices: [
+      { id: 'offers', label: 'Look at the job offers', fx: { spark: 2, open: 'tab:career' } },
+      { id: 'play', label: 'Play a game tonight', fx: { mood: 4, hours: 2 }, auto: true }] },
+
+  { id: 'market-legacy', kind: 'market', tags: ['market', 'work'], art: 'office', pause: 'never',
+    title: 'Old code, good pay',
+    text: 'Banks still run programs written 30 years ago ([[legacy code|legacy-code]]). Few people want that work, so it pays well and is calm.',
+    when: { from: '2015-01', on: 'month', if: [['$employed', '==', true], ['$skill.backend', '>=', 4]], chance: 0.02, cooldownDays: 1500, weight: 1 },
+    wait: 3, ignore: 'pass',
+    choices: [
+      { id: 'offers', label: 'Look at the job offers', fx: { open: 'tab:career' } },
+      { id: 'pass', label: 'Keep your current work', fx: { calm: 1 }, auto: true }] },
+
+  { id: 'market-remote-abroad', kind: 'market', tags: ['market', 'work'], art: 'home-office', pause: 'never',
+    title: 'A job from another country',
+    text: 'Your English is good enough now. Companies abroad hire [[remote|remote]] people, and some pay more than at home.',
+    when: { from: '2021-01', on: 'month', if: [['$student', '==', false], ['$skill.english', '>=', 5]], chance: 0.02, cooldownDays: 1000, weight: 1 },
+    wait: 3, ignore: 'pass',
+    choices: [
+      { id: 'offers', label: 'Look at the job offers', fx: { spark: 2, open: 'tab:career' } },
+      { id: 'pass', label: 'Keep your current work', fx: { calm: 1 }, auto: true }] },
+
+  { id: 'market-hiring-freeze', kind: 'market', tags: ['market', 'work'], art: 'news', pause: 'important',
+    title: 'Few offers this season',
+    text: 'Many companies stopped hiring for a while ([[hiring freeze|hiring-freeze]]). Offers come slowly now, and that is not about you.',
+    when: { from: '2022-11', to: '2023-12', on: 'month', if: [['$student', '==', false], ['$employed', '==', false]], chance: 0.3, cooldownDays: 240, weight: 1 },
+    wait: 3, ignore: 'learn',
+    choices: [
+      { id: 'learn', label: 'Use the time to learn', fx: { calm: 3, spark: 2, open: 'tab:learn' }, auto: true },
+      { id: 'project', label: 'Build a project to show', fx: { spark: 6, rep: 2, xp: { web: 30, backend: 20 }, hours: 6, term: 'portfolio' } }] },
+
+  { id: 'market-juniors-hard', kind: 'market', tags: ['market', 'work'], art: 'cafe', pause: 'important',
+    title: 'The first job is harder now',
+    text: 'This year companies want few beginners ([[juniors|junior]]). A [[portfolio|portfolio]] of real projects helps you stand out.',
+    when: { from: '2023-01', to: '2025-12', on: 'month', if: [['$student', '==', false], ['$employed', '==', false], ['$title', '==', null]],
+      chance: 0.3, cooldownDays: 300, weight: 1 },
+    wait: 3, ignore: 'project',
+    choices: [
+      { id: 'project', label: 'Build a project to show', fx: { spark: 6, rep: 2, xp: { web: 30, backend: 20 }, hours: 6 }, auto: true },
+      { id: 'max', label: 'Ask Max for advice', fx: { calm: 4, friends: 3 },
+        odds: [{ p: 0.4, fx: { rep: 3 }, text: 'Max sends your CV to a friend who is hiring.' }] }] },
+
+  // "Will AI take my job?" (spec/timeline.md, chapter 5): Calm − unless the hero knows the AI tools
+  { id: 'market-ai-fear', kind: 'market', tags: ['market', 'ai'], art: 'desk', pause: 'important',
+    title: 'Will AI take my job?',
+    text: 'Everyone asks if AI will do the programmers\' work. Those who use an [[AI assistant|ai-assistant]] well say it does the boring part.',
+    when: { from: '2023-04', to: '2026-12', on: 'month', if: [['$student', '==', false], ['$skill.ai', '<', 3]], chance: 0.1, cooldownDays: 365, weight: 1 },
+    wait: 3, ignore: 'worry',
+    choices: [
+      { id: 'learn', label: 'Learn to work with AI', fx: { calm: 4, spark: 3, xp: { ai: 30 }, open: 'tab:learn' }, auto: true },
+      { id: 'talk', label: 'Talk it over with a friend', fx: { calm: 3, friends: 2 } },
+      { id: 'worry', label: 'Try not to think about it', fx: { calm: -5 } }] },
+
+  { id: 'market-ai-required', kind: 'market', tags: ['market', 'ai'], art: 'news', pause: 'never',
+    title: 'Job ads ask for AI',
+    text: 'More and more job offers say "AI tools" in their list. Teams that use them well get more done.',
+    when: { from: '2024-01', on: 'month', if: [['$student', '==', false], ['$skill.ai', '<', 4]], chance: 0.04, cooldownDays: 600, weight: 1 },
+    wait: 3, ignore: 'keep',
+    choices: [
+      { id: 'learn', label: 'Plan to learn it', fx: { spark: 3, open: 'tab:learn' }, auto: true },
+      { id: 'keep', label: 'Stay with your skills', fx: { calm: 1 } }] },
+
+  { id: 'market-web-cooling', kind: 'market', tags: ['market', 'web'], art: 'news', pause: 'never',
+    title: 'Plain web pages cool down',
+    text: 'AI now builds simple web pages fast. [[Frontend|frontend]] jobs ask for more: design, speed or AI skills.',
+    when: { from: '2023-06', to: '2026-12', on: 'month', if: [['$skill.web', '>=', 4], ['$skill.ai', '<', 3]], chance: 0.04, once: true, weight: 1 },
+    wait: 3, ignore: 'keep',
+    choices: [
+      { id: 'learn', label: 'Add a second skill', fx: { spark: 3, open: 'tab:learn' }, auto: true },
+      { id: 'keep', label: 'Stay with your skills', fx: { calm: -1 } }] },
+
+  // money: the index fund's real dips (spec/life.md › Money): "time in the market"
+  { id: 'market-dip-2020', kind: 'market', tags: ['market', 'money'], art: 'news', pause: 'important',
+    title: 'The fund falls fast',
+    text: 'Your [[index fund|index-fund]] lost a third in a month ([[market dip|market-dip]]). Funds have always climbed back after a dip, though it can take a while.',
+    when: { from: '2020-03', to: '2020-04', on: 'month', if: [['money.fund', '>', 0]], chance: 1, once: true, weight: 1 },
+    wait: 3, ignore: 'wait',
+    choices: [
+      { id: 'wait', label: 'Keep it and wait', fx: { calm: 3, term: 'market-dip' }, auto: true },
+      { id: 'watch', label: 'Check it every day', fx: { calm: -6, hours: 1 } }] },
+
+  { id: 'market-dip-2022', kind: 'market', tags: ['market', 'money'], art: 'news', pause: 'never',
+    title: 'A slow year for funds',
+    text: 'The [[index fund|index-fund]] slides down month after month. Money you will not need for years can wait it out.',
+    when: { from: '2022-05', to: '2022-10', on: 'month', if: [['money.fund', '>', 0]], chance: 0.3, once: true, weight: 1 },
+    wait: 3, ignore: 'wait',
+    choices: [
+      { id: 'wait', label: 'Keep it and wait', fx: { calm: 2 }, auto: true },
+      { id: 'watch', label: 'Check it every day', fx: { calm: -4, hours: 1 } }] },
+
+  { id: 'market-rates-rise', kind: 'market', tags: ['market', 'money', 'home'], art: 'home', pause: 'important',
+    title: 'The home loan costs more',
+    text: 'Banks raised the price of borrowing ([[interest|interest]]). Your [[mortgage|mortgage]] now costs more each month.',
+    when: { from: '2022-09', to: '2023-09', on: 'month', if: [['money.mortgage', '!=', null]], chance: 0.5, once: true, weight: 1 },
+    wait: 3, ignore: 'budget',
+    choices: [
+      { id: 'budget', label: 'Look at your budget', fx: { calm: 3, open: 'tab:money' }, auto: true },
+      { id: 'cut', label: 'Cook at home more', fx: { calm: 2, money: 300, hours: 3 } }] },
+
+  // ── life ──
+
+  { id: 'max-birthday-bbq', kind: 'invite', tags: ['friends', 'max'], art: 'party', pause: 'important',
+    title: "Max's birthday",
+    text: 'Max invites you to a birthday barbecue on Saturday. Half of your old university group will be there.',
+    when: { from: '2014-07', dow: [3, 4], hours: [12, 20], if: [['$student', '==', false]], chance: 0.004, cooldownDays: 330, weight: 1 },
+    wait: 3, ignore: 'skip',
+    choices: [
+      { id: 'go', label: 'Go to the barbecue', fx: { friends: 8, mood: 5, rest: -3, money: -300, hours: 5 },
+        odds: [{ p: 0.25, fx: { rep: 2 }, text: 'An old classmate tells you about a job at her company.' }], auto: true },
+      { id: 'gift', label: 'Send a gift', fx: { friends: 3, money: -250 } },
+      { id: 'skip', label: 'Stay home', fx: { friends: -3, rest: 2 } }] },
+
+  // ── mishaps ──
+
+  { id: 'coffee-keyboard', kind: 'mishap', tags: ['mishap', 'desk'], art: 'desk', pause: 'important',
+    title: 'Coffee on the keyboard',
+    text: 'A full cup tips over onto the keyboard. Some keys stick now, and the space bar is silent.',
+    when: { from: '2010-09', hours: [8, 22], chance: 0.002, cooldownDays: 400, weight: 1 },
+    wait: 2, ignore: 'dry',
+    choices: [
+      { id: 'buy', label: 'Buy a new keyboard', fx: { calm: 2, open: 'shop:keyboard' } },
+      { id: 'dry', label: 'Dry it for a day', fx: { calm: -2, hours: 0.5 },
+        odds: [{ p: 0.5, fx: { mood: 4 }, text: 'It works again! Only one key squeaks a little.' }], auto: true },
+      { id: 'laptop', label: "Use the laptop's own keys", fx: { back: -3 } }] },
+
+  // no copy of the files: the card teaches backups (disk-dies-backup is the lucky twin); the disk's wear is the
+  // computer sim's (S.computer.machines[].wear), which may offer this card itself when a worn disk fails
+  { id: 'disk-dies', kind: 'mishap', tags: ['mishap', 'pc'], art: 'pc', pause: 'always',
+    title: 'The disk clicks',
+    text: 'The old hard disk ([[HDD|hdd]]) clicks and stops. A copy of your files ([[backup|backup]]) would save them now.',
+    when: { from: '2010-10', hours: [9, 23], if: [['computer.backup', '==', 'none']], chance: 0.0015, cooldownDays: 700, weight: 1 },
+    choices: [
+      { id: 'rescue', label: 'Pay to rescue the files', fx: { money: -2500, calm: -3, codex: 'backups', open: 'shop:backup' },
+        odds: [{ p: 0.7, fx: { calm: 5 }, text: 'Most of your files come back.' }], auto: true },
+      { id: 'let-go', label: 'Let the files go', fx: { mood: -6, spark: -4, xp: { hardware: 20 }, codex: 'backups', open: 'shop:backup' } }] },
+
+  // ── life: friends ──
+
+  { id: 'uni-friend-birthday', kind: 'invite', tags: ['friends'], art: 'party', pause: 'important',
+    title: "Lena's birthday",
+    text: 'Lena from your university group turns a year older on Saturday. She rents a small hall with music and cake.',
+    when: { from: '2014-07', dow: [2, 3, 4], hours: [12, 20], if: [['$student', '==', false]], chance: 0.003, cooldownDays: 330, weight: 1 },
+    wait: 3, ignore: 'card',
+    choices: [
+      { id: 'party', label: 'Go to the party', fx: { friends: 7, mood: 5, rest: -3, money: -250, hours: 4 }, auto: true },
+      { id: 'card', label: 'Send a card and call her', fx: { friends: 3, mood: 1 } },
+      { id: 'skip', label: 'Skip it this year', fx: { friends: -3, rest: 2 } }] },
+
+  { id: 'colleague-cake', kind: 'invite', tags: ['friends', 'work'], art: 'office', pause: 'never',
+    title: 'Cake at the office',
+    text: 'A colleague turns 30 and brings a huge chocolate cake. The team collects money for a gift.',
+    when: { from: '2014-07', dow: [0, 1, 2, 3, 4], hours: [10, 15], if: [['$employed', '==', true]], chance: 0.004, cooldownDays: 120, weight: 1 },
+    wait: 2, ignore: 'join',
+    choices: [
+      { id: 'join', label: 'Chip in 100 and sing', fx: { friends: 3, mood: 3, money: -100 }, auto: true },
+      { id: 'slice', label: 'Just take a slice', fx: { mood: 2, weightKg: 0.1 } }] },
+
+  { id: 'friends-cabin-weekend', kind: 'invite', tags: ['friends'], art: 'park', pause: 'important',
+    title: 'A weekend away with friends',
+    text: 'Friends book a cabin in the forest for the weekend. A sauna, a lake and no laptops allowed.',
+    when: { from: '2014-07', dow: [0, 1, 2], hours: [12, 20], if: [['$student', '==', false], ['$month', 'in', [5, 6, 7, 8, 9]]], chance: 0.004, cooldownDays: 200, weight: 1 },
+    wait: 3, ignore: 'home',
+    choices: [
+      { id: 'go', label: 'Pack a bag and go', fx: { friends: 10, mood: 8, calm: 8, money: -1200, hours: 8 }, auto: true },
+      { id: 'day', label: 'Come for Saturday only', fx: { friends: 5, mood: 4, money: -400, hours: 4 } },
+      { id: 'home', label: 'Rest at home this time', fx: { rest: 4, friends: -2 } }] },
+
+  { id: 'board-game-night', kind: 'invite', tags: ['friends'], art: 'home', pause: 'never',
+    title: 'Board games on Friday',
+    text: 'Max hosts a board game night: snacks, laughter and a game that lasts three hours.',
+    when: { from: '2014-07', dow: [3, 4], hours: [12, 18], if: [['$student', '==', false]], chance: 0.006, cooldownDays: 45, weight: 1 },
+    wait: 2, ignore: 'pass',
+    choices: [
+      { id: 'play', label: 'Bring chips and play', fx: { friends: 5, mood: 5, money: -60, hours: 3 }, auto: true },
+      { id: 'pass', label: 'Have a quiet evening', fx: { rest: 2, friends: -1 } }] },
+
+  { id: 'football-friends', kind: 'invite', tags: ['friends', 'sport'], art: 'park', pause: 'important',
+    title: 'Football on Sundays',
+    text: 'Old friends play football in the park every Sunday morning. They are one player short.',
+    when: { from: '2014-07', hours: [10, 20], if: [['$student', '==', false], ['routine.choices.sport', '!=', 'football']], chance: 0.003, cooldownDays: 365, weight: 1 },
+    choices: [
+      { id: 'join', label: 'Join the team', fx: { friends: 6, fitness: 3, mood: 4, open: 'tab:day' }, auto: true },
+      { id: 'once', label: 'Play once for fun', fx: { friends: 3, fitness: 1, energy: -5, hours: 2 } },
+      { id: 'no', label: 'Say you are busy', fx: { friends: -1 } }] },
+
+  // ── life: Max and Dana ──
+
+  { id: 'max-wedding', kind: 'invite', tags: ['friends', 'max'], art: 'wedding', pause: 'important',
+    title: 'Max is getting married',
+    text: 'Max found his person, and the wedding is in June. He asks you to say a few words at the dinner.',
+    when: { from: '2018-01', to: '2022-12', hours: [18, 22], if: [['$student', '==', false]], chance: 0.002, once: true, weight: 1 },
+    choices: [
+      { id: 'speech', label: 'Write a funny speech', fx: { friends: 12, mood: 8, calm: -3, money: -1500, xp: { comm: 30 }, hours: 6 }, auto: true },
+      { id: 'guest', label: 'Come as a guest', fx: { friends: 8, mood: 6, money: -1500, hours: 6 } },
+      { id: 'gift', label: 'Send a big gift', fx: { friends: 3, money: -1000 } }] },
+
+  // `startupJoin` (flag): true — the career sim (S3·A) starts the startup path (S.career.side) or a job at Max's
+  // company; false — said no, so max-startup-again may come in chapter 5
+  { id: 'max-startup-offer', kind: 'story', tags: ['max', 'work'], art: 'cafe', pause: 'always',
+    title: "Max's company",
+    text: 'Max quit his job to build his own company: a [[startup|startup]]. He wants you as the first programmer, for a smaller [[salary|salary]] and a share ([[equity|equity]]).',
+    when: { from: '2017-01', to: '2019-12', hours: [18, 22], if: [['$employed', '==', true]], chance: 0.003, once: true, weight: 1 },
+    choices: [
+      { id: 'join', label: 'Join Max', fx: { spark: 15, calm: -6, friends: 6, flag: { startupJoin: true }, open: 'tab:career' } },
+      { id: 'evenings', label: 'Help on some evenings', fx: { spark: 6, friends: 4, xp: { product: 30, backend: 20 }, hours: 4, flag: { startupJoin: false } }, auto: true },
+      { id: 'no', label: 'Wish him luck', fx: { calm: 2, friends: 1, flag: { startupJoin: false } } }] },
+
+  // the second chance in chapter 5, only after a "no" in chapter 3 (startupJoin === false)
+  { id: 'max-startup-again', kind: 'story', tags: ['max', 'work'], art: 'cafe', pause: 'always',
+    title: 'Max tries again',
+    text: 'Max is starting a new [[startup|startup]], this time with AI helpers. "Last chance to build it together!"',
+    when: { from: '2023-01', to: '2027-12', hours: [18, 22], if: [['$employed', '==', true], ['flags.startupJoin', '==', false]], chance: 0.003, once: true, weight: 1 },
+    choices: [
+      { id: 'join', label: 'Join him this time', fx: { spark: 15, calm: -6, friends: 6, flag: { startupJoin: true }, open: 'tab:career' } },
+      { id: 'advise', label: 'Be his adviser', fx: { spark: 5, friends: 4, xp: { product: 30, lead: 15 }, hours: 3 }, auto: true },
+      { id: 'no', label: 'Stay where you are', fx: { calm: 3 } }] },
+
+  // `mentorDana` (flag) — the career sim's mentor method (S.people.mentor = 'dana') may read it
+  { id: 'dana-mentor', kind: 'chance', tags: ['work', 'dana'], art: 'office', pause: 'important',
+    title: 'Dana offers to help',
+    text: 'Dana, the calm [[senior|senior]] from your team, sees you stuck on a task. "Want to go through it together on Fridays?" A [[mentor|mentor]] helps you grow faster.',
+    when: { from: '2014-07', to: '2017-12', dow: [0, 1, 2, 3, 4], hours: [10, 16], if: [['$employed', '==', true], ['career.history.length', '==', 0]], chance: 0.01, once: true, weight: 2 },
+    choices: [
+      { id: 'yes', label: 'Say yes, gladly', fx: { calm: 4, spark: 5, xp: { fund: 40, comm: 20 }, flag: { mentorDana: true } }, auto: true },
+      { id: 'alone', label: 'Try to manage alone', fx: { calm: -2, xp: { fund: 15 } } }] },
+
+  // ── life: conferences and talks ──
+
+  // `conference` (flag) — chapter 2's life goal; also opens the partner's meeting at a conference
+  { id: 'conference-trip', kind: 'invite', tags: ['work', 'conference'], art: 'conference', pause: 'important',
+    title: 'A conference in another city',
+    text: 'Two days of talks about new tools, in a big hall full of programmers. A [[conference|conference]] is a place to learn and to meet people.',
+    when: { from: '2014-09', hours: [10, 16], if: [['$student', '==', false]], chance: 0.003, cooldownDays: 300, weight: 1 },
+    choices: [
+      { id: 'job', label: 'Go on the company budget', fx: { spark: 12, rep: 3, xp: { web: 30, backend: 30, comm: 20 }, rest: -4, hours: 10, flag: { conference: true }, achieve: 'first-conference' },
+        needs: [['$employed', '==', true]], why: 'Only a company pays for the trip.',
+        odds: [{ p: 0.7, fx: { rep: 3 }, text: 'Two new contacts give you their cards.' }], auto: true },
+      { id: 'own', label: 'Go on your own money', fx: { spark: 12, rep: 3, xp: { web: 30, backend: 30, comm: 20 }, rest: -4, money: -3500, hours: 10, flag: { conference: true }, achieve: 'first-conference' },
+        odds: [{ p: 0.7, fx: { rep: 3 }, text: 'Two new contacts give you their cards.' }] },
+      { id: 'videos', label: 'Watch the videos later', fx: { spark: 3, xp: { web: 10 }, hours: 2 } }] },
+
+  // `talk` (flag) — the dream "Speak at a conference"
+  { id: 'talk-invite', kind: 'chance', tags: ['work', 'conference'], art: 'conference', pause: 'always',
+    title: 'Will you give a talk?',
+    text: 'The organisers of a [[conference|conference]] read about your work. They invite you to speak for 30 minutes on stage.',
+    when: { from: '2016-01', hours: [10, 18], if: [['$student', '==', false], ['career.reputation', '>=', 30]], chance: 0.004, cooldownDays: 400, weight: 1 },
+    choices: [
+      { id: 'speak', label: 'Say yes and prepare', fx: { calm: -5, spark: 10, rep: 8, xp: { comm: 60, lead: 20 }, hours: 12, flag: { talk: true }, achieve: 'speaker' },
+        odds: [{ p: 0.5, fx: { mood: 8 }, text: 'The hall claps, and people ask questions for ages.' }], auto: true },
+      { id: 'decline', label: 'Thank them, maybe next year', fx: { calm: 2 } }] },
+
+  { id: 'meetup-talk', kind: 'chance', tags: ['work'], art: 'cafe', pause: 'important',
+    title: 'Ten minutes at a meetup',
+    text: 'A small evening [[meetup|meetup]] of local programmers needs one more speaker. Ten minutes about anything you know well.',
+    when: { from: '2014-09', dow: [0, 1, 2, 3], hours: [10, 17], if: [['$student', '==', false], ['career.reputation', '>=', 12]], chance: 0.004, cooldownDays: 200, weight: 1 },
+    choices: [
+      { id: 'talk', label: 'Show what you built', fx: { calm: -3, spark: 6, rep: 4, xp: { comm: 30 }, hours: 5 },
+        odds: [{ p: 0.4, fx: { friends: 3 }, text: 'You leave with three new friends from the trade.' }], auto: true },
+      { id: 'listen', label: 'Go and just listen', fx: { spark: 3, friends: 2, hours: 3 } },
+      { id: 'no', label: 'Not this time', fx: { rest: 2 } }] },
+
+  { id: 'hackathon-city', kind: 'invite', tags: ['friends', 'work'], art: 'office', pause: 'important',
+    title: 'The city hackathon',
+    text: 'The city holds a weekend [[hackathon|hackathon]]: build something useful for the town in 48 hours.',
+    when: { from: '2014-09', dow: [2, 3], hours: [10, 18], if: [['$student', '==', false]], chance: 0.003, cooldownDays: 365, weight: 1 },
+    choices: [
+      { id: 'join', label: 'Build with a team', fx: { rest: -10, sleepDebt: 5, spark: 14, friends: 4, xp: { web: 40, backend: 40, product: 20 }, rep: 3, hours: 12 },
+        odds: [{ p: 0.15, fx: { money: 5000, rep: 5, mood: 8, achieve: 'hackathon-win' }, text: 'Your team wins first prize!' }] },
+      { id: 'demo', label: 'Come to the final demos', fx: { spark: 5, friends: 2, hours: 3 }, auto: true },
+      { id: 'rest', label: 'Keep the weekend calm', fx: { rest: 5, calm: 3 } }] },
+
+  // ── life: holidays and sport ──
+
+  { id: 'summer-vacation', kind: 'invite', tags: ['vacation'], art: 'beach', pause: 'important',
+    title: 'Time for a holiday',
+    text: 'Summer is coming. You have not had a real week off for ages. Where to?',
+    when: { from: '2015-04', hours: [18, 22], if: [['$student', '==', false], ['$month', 'in', [4, 5, 6]]], chance: 0.01, cooldownDays: 300, weight: 1 },
+    choices: [
+      { id: 'sea', label: 'A week by the sea', fx: { money: -6000, mood: 12, calm: 15, rest: 10, burnout: -20, special: { kind: 'vacation', days: 7 }, achieve: 'real-vacation' } },
+      { id: 'cabin', label: 'A cheap cabin nearby', fx: { money: -1500, mood: 6, calm: 8, rest: 6, burnout: -8, special: { kind: 'vacation', days: 4 } }, auto: true },
+      { id: 'home', label: 'Stay home and save', fx: { calm: -2 } }] },
+
+  { id: 'marathon-signup', kind: 'chance', tags: ['sport'], art: 'park', pause: 'important',
+    title: 'The city marathon',
+    text: 'The city marathon is in four months: 42 kilometres through the streets. Training would take four runs a week.',
+    when: { from: '2015-01', hours: [7, 20], if: [['$student', '==', false], ['meters.fitness', '>=', 55]], chance: 0.003, cooldownDays: 365, weight: 1 },
+    choices: [
+      { id: 'sign', label: 'Sign up and train', fx: { money: -600, spark: 6, fitness: 2, open: 'tab:day', queue: [{ card: 'marathon-day', days: 120 }] }, auto: true },
+      { id: 'cheer', label: 'Cheer from the side', fx: { mood: 2 } }] },
+
+  // only from marathon-signup (fx.queue); `marathon` (flag) — the dream "Run a marathon"
+  { id: 'marathon-day', kind: 'story', tags: ['sport'], art: 'park', pause: 'always',
+    title: 'Marathon morning',
+    text: 'Thousands of runners at the start line, music and drums. Your legs remember every training run.',
+    when: { from: '2015-01' },
+    choices: [
+      { id: 'run', label: 'Run all the way', fx: { fitness: 4, mood: 12, energy: -25, rest: -6, flag: { marathon: true }, achieve: 'marathon' },
+        odds: [{ p: 0.3, fx: { back: -4 }, text: 'Sore knees for a week, but you made it.' }], auto: true },
+      { id: 'walk', label: 'Run, then walk the end', fx: { fitness: 2, mood: 8, energy: -15, flag: { marathon: true }, achieve: 'marathon' } }] },
+
+  // ── life: opportunities ──
+
+  { id: 'freelance-gig', kind: 'chance', tags: ['work', 'money'], art: 'desk', pause: 'important',
+    title: 'A small website order',
+    text: 'A bakery wants a simple website with its menu. It is a [[freelance|freelance]] job: about 20 hours of evenings, for {fee}.',
+    when: { from: '2014-07', hours: [10, 20], if: [['$student', '==', false], ['$skill.web', '>=', 3]], chance: 0.004, cooldownDays: 150, weight: 1 },
+    params: { fee: ['int', 4000, 9000] },
+    choices: [
+      { id: 'take', label: 'Take the order', fx: { money: '{fee}', calm: -3, rest: -3, xp: { web: 50, product: 15 }, hours: 6 },
+        odds: [{ p: 0.3, fx: { rep: 2 }, text: 'The bakery tells everyone about you.' }] },
+      { id: 'no', label: 'Keep your evenings free', fx: { calm: 2 }, auto: true }] },
+
+  // `openSourceStar` (flag) — the career sim may make offers more likely for a year
+  { id: 'open-source-noticed', kind: 'chance', tags: ['work'], art: 'desk', pause: 'important',
+    title: 'Your project gets noticed',
+    text: 'A small tool you shared for free ([[open source|open-source]]) suddenly has a thousand stars. People ask for new features.',
+    when: { from: '2014-07', hours: [9, 22], if: [['routine.choices.side', '==', 'opensource'], ['$skill.fund', '>=', 3]], chance: 0.002, cooldownDays: 500, weight: 1 },
+    choices: [
+      { id: 'grow', label: 'Answer and keep improving it', fx: { spark: 10, rep: 8, calm: -3, xp: { comm: 20, fund: 20 }, hours: 4, flag: { openSourceStar: true }, achieve: 'open-source-star' }, auto: true },
+      { id: 'helpers', label: 'Ask others to help', fx: { spark: 6, rep: 5, xp: { lead: 30 }, flag: { openSourceStar: true }, achieve: 'open-source-star' } }] },
+
+  { id: 'recruiter-call', kind: 'chance', tags: ['work'], art: 'phone', pause: 'important',
+    title: 'A call from a recruiter',
+    text: 'A [[recruiter|recruiter]] calls: a company is looking for someone like you. "May I send you the details?"',
+    when: { from: '2014-09', dow: [0, 1, 2, 3, 4], hours: [10, 16], if: [['$employed', '==', true], ['career.reputation', '>=', 15]], chance: 0.004, cooldownDays: 120, weight: 1 },
+    wait: 3, ignore: 'no',
+    choices: [
+      { id: 'listen', label: 'Hear the details', fx: { spark: 2, open: 'tab:career' } },
+      { id: 'no', label: 'Say you are happy now', fx: { calm: 2 }, auto: true }] },
+
+  { id: 'article-shared', kind: 'chance', tags: ['work'], art: 'desk', pause: 'never',
+    title: 'Many people read your article',
+    text: 'You wrote down how you fixed a tricky problem. Thousands of programmers read it this week.',
+    when: { from: '2014-09', hours: [9, 22], if: [['routine.choices.side', '==', 'blog']], chance: 0.004, cooldownDays: 200, weight: 1 },
+    wait: 3, ignore: 'thanks',
+    choices: [
+      { id: 'next', label: 'Start the next article', fx: { spark: 8, rep: 5, xp: { comm: 30 }, hours: 3 }, auto: true },
+      { id: 'thanks', label: 'Enjoy the kind words', fx: { mood: 6, rep: 3 } }] },
+
+  { id: 'junior-asks-mentor', kind: 'chance', tags: ['work'], art: 'office', pause: 'important',
+    title: 'Can you teach me?',
+    text: 'A new [[junior|junior]] on the team asks you for help every day. "Could you be my [[mentor|mentor]]?"',
+    when: { from: '2016-01', dow: [0, 1, 2, 3, 4], hours: [10, 16], if: [['$title', 'in', ['senior', 'lead', 'architect', 'staff', 'manager', 'head', 'cto']]], chance: 0.004, cooldownDays: 500, weight: 1 },
+    choices: [
+      { id: 'yes', label: 'Meet every week', fx: { spark: 6, mood: 5, xp: { lead: 50, comm: 30 }, hours: 2, achieve: 'mentor' }, auto: true },
+      { id: 'busy', label: 'Point to good guides', fx: { calm: 2, xp: { comm: 5 } } }] },
+
+  // `taughtCourse` (flag) — the dream "Teach others" (spec/timeline.md, 2036)
+  { id: 'teach-course', kind: 'story', tags: ['work', 'forecast'], art: 'lecture', pause: 'always',
+    title: 'Your university calls',
+    text: 'Your old university asks you to teach one evening course this spring. Students would learn from your real work.',
+    when: { from: '2036-01', hours: [10, 18], if: [['$student', '==', false]], chance: 0.004, once: true, weight: 2 },
+    choices: [
+      { id: 'teach', label: 'Teach the course', fx: { spark: 12, mood: 8, rep: 6, xp: { lead: 50, comm: 50 }, hours: 6, flag: { taughtCourse: true }, achieve: 'teacher' }, auto: true },
+      { id: 'guest', label: 'Give one guest lesson', fx: { spark: 5, xp: { comm: 20 }, hours: 3 } },
+      { id: 'no', label: 'Say there is no time', fx: { calm: 2 } }] },
+
+  // ── life: the partner ──
+  // The meeting cards set `partnerMet` (flag: how they met); the people sim (S4·A) creates S.people.partner
+  // (stage 'dating') from it and asks the player for the name and the look.
+
+  { id: 'meet-at-party', kind: 'chance', tags: ['love', 'friends'], art: 'party', pause: 'always',
+    title: 'Someone new at the party',
+    text: "At a friend's party you talk for an hour with someone you just met. The time flies.",
+    when: { from: '2014-07', dow: [4, 5], hours: [19, 23], if: [['$not', 'partner'], ['$student', '==', false], ['meters.friends', '>=', 40]], chance: 0.004, cooldownDays: 200, weight: 1 },
+    choices: [
+      { id: 'number', label: 'Ask for their number', fx: { mood: 6, calm: -2, flag: { partnerMet: 'party' } } },
+      { id: 'chat', label: 'Just enjoy the talk', fx: { mood: 4, friends: 2 }, auto: true }] },
+
+  { id: 'meet-at-hobby', kind: 'chance', tags: ['love', 'sport'], art: 'park', pause: 'always',
+    title: 'A friendly face at training',
+    text: 'Someone from your sport group always waits for you after training. Today they ask if you want a coffee.',
+    when: { from: '2014-07', hours: [17, 21], if: [['$not', 'partner'], ['$student', '==', false], ['routine.plans.weekday.sport', '>=', 1]], chance: 0.003, cooldownDays: 200, weight: 1 },
+    choices: [
+      { id: 'coffee', label: 'Go for that coffee', fx: { mood: 6, money: -60, flag: { partnerMet: 'hobby' } } },
+      { id: 'later', label: 'Say maybe next time', fx: { mood: 1 }, auto: true }] },
+
+  { id: 'meet-at-conference', kind: 'chance', tags: ['love', 'conference'], art: 'conference', pause: 'always',
+    title: 'The same talks',
+    text: 'At the [[conference|conference]] you keep choosing the same talks as one person. At lunch you finally sit together.',
+    when: { from: '2014-09', hours: [11, 16], if: [['$not', 'partner'], ['flags.conference', '==', true]], chance: 0.002, cooldownDays: 300, weight: 1 },
+    choices: [
+      { id: 'dinner', label: 'Ask them to dinner', fx: { mood: 6, money: -300, flag: { partnerMet: 'conference' } } },
+      { id: 'contact', label: 'Swap contacts for work', fx: { rep: 2 }, auto: true }] },
+
+  // reads people.looking (the dating setting in the 🏠 Life tab)
+  { id: 'meet-on-app', kind: 'chance', tags: ['love'], art: 'phone', pause: 'always',
+    title: 'A match on the dating app',
+    text: 'A dating [[app|app]] on your phone shows a match. They also love old games and long walks.',
+    when: { from: '2014-07', hours: [19, 23], if: [['$not', 'partner'], ['people.looking', '==', true]], chance: 0.008, cooldownDays: 60, weight: 2 },
+    choices: [
+      { id: 'meet', label: 'Meet in a café', fx: { mood: 5, calm: -2, money: -100, flag: { partnerMet: 'app' } }, auto: true },
+      { id: 'chat', label: 'Chat a little longer', fx: { mood: 2 } }] },
+
+  { id: 'meet-colleague', kind: 'chance', tags: ['love', 'work'], art: 'office', pause: 'always',
+    title: 'Lunch with the other team',
+    text: 'Someone from the design team keeps laughing at your jokes in the kitchen. Today they ask you to lunch.',
+    when: { from: '2014-07', dow: [0, 1, 2, 3, 4], hours: [11, 13], if: [['$not', 'partner'], ['$employed', '==', true]], chance: 0.002, cooldownDays: 300, weight: 1 },
+    choices: [
+      { id: 'lunch', label: 'Say yes to lunch', fx: { mood: 6, flag: { partnerMet: 'colleague' } } },
+      { id: 'friends', label: 'Stay good work friends', fx: { friends: 3 }, auto: true }] },
+
+  { id: 'first-date', kind: 'family', tags: ['love'], art: 'cafe', pause: 'important',
+    title: 'A date idea',
+    text: 'You have been seeing each other for a few weeks. What could make this weekend special?',
+    when: { from: '2010-09', hours: [12, 20], if: [['$partnerStage', '==', 'dating']], chance: 0.02, cooldownDays: 60, weight: 1 },
+    choices: [
+      { id: 'picnic', label: 'A picnic in the park', fx: { love: 8, mood: 5, money: -150, hours: 3 }, auto: true },
+      { id: 'cinema', label: 'Cinema and pizza', fx: { love: 6, mood: 4, money: -350, hours: 3 } },
+      { id: 'cook', label: 'Cook dinner together', fx: { love: 7, mood: 4, money: -200, hours: 2 } }] },
+
+  // `moveInWish` (flag) — the people and home sims (S4·A) offer the homes for two (partner stage → 'living')
+  { id: 'move-in-together', kind: 'family', tags: ['love', 'home'], art: 'home', pause: 'always',
+    title: 'One home for two?',
+    text: 'You spend almost every evening together anyway. "What if we lived together?"',
+    when: { from: '2014-07', hours: [18, 22], if: [['$partnerStage', '==', 'together'], ['$student', '==', false], ['meters.love', '>=', 55]], chance: 0.01, cooldownDays: 180, weight: 1 },
+    choices: [
+      { id: 'yes', label: 'Look for a home together', fx: { love: 10, mood: 8, flag: { moveInWish: true }, open: 'tab:life' }, auto: true },
+      { id: 'wait', label: 'Wait a little longer', fx: { love: -2, calm: 2 } }] },
+
+  // `engaged` (flag) — the people sim moves the stage to 'engaged'
+  { id: 'proposal', kind: 'family', tags: ['love'], art: 'park', pause: 'always',
+    title: 'A ring in your pocket',
+    text: 'Life together feels right. You have been carrying a ring for a week, waiting for the moment.',
+    when: { from: '2016-01', hours: [18, 22], if: [['$partnerStage', '==', 'living'], ['meters.love', '>=', 60]], chance: 0.006, cooldownDays: 240, weight: 1 },
+    choices: [
+      { id: 'ask', label: 'Ask by the river at sunset', fx: { love: 15, mood: 12, money: -4000, flag: { engaged: true } }, auto: true },
+      { id: 'later', label: 'Wait for a better day', fx: { calm: -1 } }] },
+
+  // `wedding` (flag: 'small' | 'big') — the people sim moves the stage to 'married'
+  { id: 'wedding-plans', kind: 'family', tags: ['love', 'money'], art: 'wedding', pause: 'always',
+    title: 'Planning the wedding',
+    text: 'The date is set. A small wedding with the closest people, or a big party for everyone you know?',
+    when: { from: '2016-01', hours: [18, 22], if: [['$partnerStage', '==', 'engaged']], chance: 0.02, once: true, weight: 1 },
+    choices: [
+      { id: 'small', label: 'A small, cosy wedding', fx: { money: -30000, love: 12, mood: 10, friends: 4, flag: { wedding: 'small' }, achieve: 'wedding' },
+        needs: [['money.cash', '>=', 30000]], why: 'A small wedding costs about 30 000.', auto: true },
+      { id: 'big', label: 'A big party for all', fx: { money: -150000, love: 15, mood: 14, friends: 12, flag: { wedding: 'big' }, achieve: 'wedding' },
+        needs: [['money.cash', '>=', 150000]], why: 'A big wedding costs about 150 000.' },
+      { id: 'office', label: 'Just sign the papers', fx: { money: -2000, love: 8, mood: 6, flag: { wedding: 'small' }, achieve: 'wedding' } }] },
+
+  { id: 'partner-promotion', kind: 'family', tags: ['love'], art: 'home', pause: 'important',
+    title: 'Good news at dinner',
+    text: 'Your partner got a [[promotion|promotion]] at work today and cannot stop smiling.',
+    when: { from: '2014-07', hours: [18, 21], if: [['$partnerStage', 'in', ['living', 'engaged', 'married']]], chance: 0.002, cooldownDays: 500, weight: 1 },
+    choices: [
+      { id: 'dinner', label: 'Take them out to dinner', fx: { love: 8, mood: 6, money: -600, hours: 3 }, auto: true },
+      { id: 'cake', label: 'Bake a cake at home', fx: { love: 7, mood: 5, money: -100, hours: 2 } }] },
+
+  // after moving in nobody leaves: a low Love brings this card, and Love always comes back with time together
+  { id: 'rough-patch', kind: 'family', tags: ['love'], art: 'home', pause: 'always',
+    title: 'A quiet week at home',
+    text: 'Lately you two talk less and argue about small things. Every couple has weeks like this.',
+    when: { from: '2014-07', hours: [19, 22], if: [['$partnerStage', 'in', ['living', 'engaged', 'married']], ['meters.love', '<', 35]], chance: 0.03, cooldownDays: 90, weight: 2 },
+    choices: [
+      { id: 'talk', label: 'Talk it through tonight', fx: { love: 10, calm: 4, hours: 2 }, auto: true },
+      { id: 'away', label: 'Plan a weekend away', fx: { love: 14, mood: 6, calm: 5, money: -2500, hours: 8 } },
+      { id: 'help', label: 'See a couples counsellor', fx: { love: 12, calm: 6, money: -1200, hours: 2 } }] },
+
+  // `kidWish` (flag) — the joint decision; the people sim (S4·A) brings the child (spec/life.md › Kids)
+  { id: 'ready-for-child', kind: 'family', tags: ['love', 'kids'], art: 'home', pause: 'always',
+    title: 'Are we ready?',
+    text: 'Your partner holds a friend\'s baby and looks at you. A child means less sleep, less money and a lot of love.',
+    when: { from: '2016-01', hours: [18, 22], if: [['$partnerStage', 'in', ['living', 'married']], ['$kids', '<', 3], ['$age', '>=', 26], ['meters.love', '>=', 55]], chance: 0.005, cooldownDays: 365, weight: 1 },
+    choices: [
+      { id: 'yes', label: 'Yes, we are ready', fx: { love: 10, mood: 8, calm: -3, flag: { kidWish: true } } },
+      { id: 'later', label: 'In a year or two', fx: { calm: 2 }, auto: true }] },
+
+  // ── life: kids ──
+  // `kidBaby`, `kidSchool`, `kidTeen` (flags) are kept by the people sim: a child of 0–2, 7–15, 13–18 at home
+
+  { id: 'first-word', kind: 'family', tags: ['kids'], art: 'kids', pause: 'important',
+    title: 'The first word',
+    text: 'Breakfast, a spoon on the floor, and then a clear little voice: "Again!" The very first word.',
+    when: { from: '2016-01', hours: [7, 20], if: [['$kids', '>=', 1], ['flags.kidBaby', '==', true]], chance: 0.01, once: true, weight: 2 },
+    choices: [
+      { id: 'film', label: 'Film it for the grandparents', fx: { kids: 8, mood: 12, achieve: 'first-word' }, auto: true },
+      { id: 'play', label: 'Drop the spoon again', fx: { kids: 10, mood: 10, achieve: 'first-word' } }] },
+
+  { id: 'first-steps', kind: 'family', tags: ['kids'], art: 'kids', pause: 'never',
+    title: 'The first steps',
+    text: 'Three wobbly steps from the sofa to your arms. Then a proud fall onto a soft nappy.',
+    when: { from: '2016-01', hours: [8, 20], if: [['$kids', '>=', 1], ['flags.kidBaby', '==', true]], chance: 0.008, cooldownDays: 400, weight: 1 },
+    wait: 2, ignore: 'cheer',
+    choices: [
+      { id: 'cheer', label: 'Cheer and clap', fx: { kids: 6, mood: 10 }, auto: true },
+      { id: 'walk', label: 'Practise in the park', fx: { kids: 8, mood: 8, fitness: 1, hours: 1 } }] },
+
+  { id: 'kindergarten-cold', kind: 'family', tags: ['kids', 'health'], art: 'kindergarten', pause: 'important',
+    title: 'A runny nose again',
+    text: 'The little one brought another [[cold|cold]] home from [[kindergarten|kindergarten]]. Someone has to stay home for two days.',
+    when: { from: '2016-01', hours: [7, 9], if: [['$kids', '>=', 1], ['flags.kidBaby', '==', true], ['$month', 'in', [10, 11, 12, 1, 2, 3]]], chance: 0.01, cooldownDays: 45, weight: 1 },
+    choices: [
+      { id: 'you', label: 'Stay home with them', fx: { kids: 6, perf: -2, energy: -5 },
+        odds: [{ p: 0.4, fx: { illness: 'cold' }, text: 'You catch it too, two days later.' }], auto: true },
+      { id: 'share', label: 'Take one day each', fx: { kids: 3, love: 2, perf: -1 },
+        needs: [['$has', 'partner']], why: 'Needs a partner at home.' },
+      { id: 'grandma', label: 'Ask the grandparents', fx: { kids: 1, calm: 2 } }] },
+
+  { id: 'school-play', kind: 'family', tags: ['kids'], art: 'kids', pause: 'important',
+    title: 'The school play',
+    text: 'Your child plays a tree in the school play on Thursday at 14:00. "Will you come?"',
+    when: { from: '2017-01', dow: [0, 1, 2], hours: [17, 21], if: [['$kids', '>=', 1], ['flags.kidSchool', '==', true]], chance: 0.006, cooldownDays: 200, weight: 1 },
+    choices: [
+      { id: 'go', label: 'Leave work early and go', fx: { kids: 12, mood: 8, perf: -1, hours: 2 }, auto: true },
+      { id: 'video', label: 'Ask for a video', fx: { kids: -3, calm: -2 } }] },
+
+  { id: 'homework-help', kind: 'family', tags: ['kids'], art: 'home', pause: 'never',
+    title: 'Fractions at the kitchen table',
+    text: '"I don\'t get fractions!" A notebook, a pencil and a tired face wait at the kitchen table.',
+    when: { from: '2017-01', dow: [0, 1, 2, 3], hours: [17, 20], if: [['$kids', '>=', 1], ['flags.kidSchool', '==', true]], chance: 0.008, cooldownDays: 60, weight: 1 },
+    wait: 1, ignore: 'pizza',
+    choices: [
+      { id: 'pizza', label: 'Explain it with a pizza', fx: { kids: 6, mood: 3, money: -100, hours: 1 }, auto: true },
+      { id: 'video', label: 'Find a good video', fx: { kids: 2, hours: 0.5 } }] },
+
+  { id: 'teen-wants-code', kind: 'family', tags: ['kids'], art: 'desk', pause: 'important',
+    title: '"Can you teach me to code?"',
+    text: 'Your teenager wants to make a game for friends. "You know how. Can you show me?"',
+    when: { from: '2025-01', hours: [17, 21], if: [['$kids', '>=', 1], ['flags.kidTeen', '==', true]], chance: 0.006, once: true, weight: 1 },
+    choices: [
+      { id: 'weekly', label: 'Code together on Sundays', fx: { kids: 12, spark: 8, xp: { gamedev: 30, lead: 20 }, hours: 3 }, auto: true },
+      { id: 'course', label: 'Find them a good course', fx: { kids: 4, money: -400 } }] },
+
+  // `youngPcAsked` (flag) — the PC tab (S4·C) offers the build with the young one; the assembly gives 'young-pc'
+  { id: 'young-one-pc', kind: 'family', tags: ['kids', 'pc'], art: 'pc', pause: 'always',
+    title: 'Their first PC',
+    text: 'Your child has saved money for months. "Will you help me build my own computer? Part by part, like you did."',
+    when: { from: '2035-01', hours: [17, 21], if: [['$kids', '>=', 1], ['flags.kidTeen', '==', true]], chance: 0.01, once: true, weight: 2 },
+    choices: [
+      { id: 'build', label: 'Plan the build together', fx: { kids: 12, spark: 10, mood: 8, flag: { youngPcAsked: true }, open: 'tab:pc' }, auto: true },
+      { id: 'later', label: 'Promise it for the summer', fx: { kids: -2, queue: [{ card: 'young-one-pc', days: 120 }] } }] },
+
+  // the same bookend without kids: a neighbour's kid; `youngPcAsked` as above
+  { id: 'neighbour-kid-pc', kind: 'family', tags: ['pc'], art: 'pc', pause: 'always',
+    title: 'The neighbour asks',
+    text: 'The 13-year-old next door has seen your desk. "Could you help me build a computer? I have saved up."',
+    when: { from: '2035-01', hours: [16, 20], if: [['$kids', '==', 0], ['$student', '==', false]], chance: 0.004, once: true, weight: 2 },
+    choices: [
+      { id: 'build', label: 'Build it together', fx: { spark: 10, mood: 8, friends: 4, xp: { lead: 20 }, flag: { youngPcAsked: true }, open: 'tab:pc' }, auto: true },
+      { id: 'list', label: 'Write them a parts list', fx: { mood: 3, xp: { hardware: 10 } } }] },
+
+  // the end of the story (spec/timeline.md › Chapter 7): the guests are the result of 32 years of Friends and Family;
+  // the Memoir follows (S5)
+  { id: 'fiftieth-party', kind: 'story', tags: ['friends', 'family'], art: 'party', pause: 'always',
+    title: 'Fifty!',
+    text: 'The garden is full of lights and familiar faces. Everyone you kept close came to say happy birthday.',
+    when: { on: 'birthday', if: [['$age', '==', 50]], chance: 1, once: true, weight: 1 },
+    choices: [
+      { id: 'speech', label: 'Raise a glass and thank them', fx: { mood: 15, friends: 8, kids: 8, love: 8 }, auto: true },
+      { id: 'dance', label: 'Dance until midnight', fx: { mood: 15, friends: 10, energy: -15 } }] },
+
+  // ── life: parents ──
+
+  { id: 'parents-anniversary', kind: 'family', tags: ['family'], art: 'home', pause: 'important',
+    title: "Your parents' anniversary",
+    text: 'Your parents have been married for many years, and they plan a small dinner. Mum hopes you can come.',
+    when: { from: '2014-07', hours: [10, 20], if: [['$student', '==', false]], chance: 0.002, cooldownDays: 365, weight: 1 },
+    choices: [
+      { id: 'go', label: 'Come with flowers', fx: { mood: 6, calm: 4, money: -300, hours: 5 }, auto: true },
+      { id: 'gift', label: 'Send a photo book', fx: { mood: 3, money: -500 } },
+      { id: 'call', label: 'Call and promise to visit', fx: { mood: 1, calm: -1 } }] },
+
+  // `parentsHelped` (flag) — the people sim's S.people.parents.helped may count it
+  { id: 'parents-garden', kind: 'family', tags: ['family'], art: 'home', pause: 'important',
+    title: 'Help with the old house',
+    text: 'Dad cannot climb ladders any more, and the gutters are full of leaves. Could you come for a weekend?',
+    when: { from: '2028-01', dow: [0, 1, 2, 3], hours: [17, 21], if: [['$chapter', '>=', 6]], chance: 0.004, cooldownDays: 240, weight: 1 },
+    choices: [
+      { id: 'go', label: 'Spend the weekend there', fx: { mood: 5, calm: 3, energy: -8, fitness: 1, hours: 10, flag: { parentsHelped: true }, achieve: 'parents-helper' }, auto: true },
+      { id: 'pay', label: 'Pay a handyman for them', fx: { money: -2000, calm: 2, flag: { parentsHelped: true }, achieve: 'parents-helper' } },
+      { id: 'later', label: 'Promise next month', fx: { calm: -3 } }] },
+
+  { id: 'parents-hospital', kind: 'family', tags: ['family', 'health'], art: 'hospital', pause: 'always',
+    title: "Dad's new knee",
+    text: 'Dad gets a new knee joint in a routine operation. It went well, and he wants visitors.',
+    when: { from: '2028-01', hours: [10, 18], if: [['$chapter', '>=', 6]], chance: 0.002, once: true, weight: 1 },
+    choices: [
+      { id: 'visit', label: 'Visit with his favourite cake', fx: { mood: 5, calm: 4, money: -150, hours: 4, flag: { parentsHelped: true }, achieve: 'parents-helper' }, auto: true },
+      { id: 'stay', label: 'Help Mum for a week', fx: { mood: 4, calm: 2, perf: -2, energy: -6, hours: 12, flag: { parentsHelped: true }, achieve: 'parents-helper' } },
+      { id: 'call', label: 'Call him every evening', fx: { mood: 2 } }] },
+
+  { id: 'family-dinner', kind: 'family', tags: ['family'], art: 'home', pause: 'never',
+    title: 'Sunday dinner',
+    text: 'Mum cooks her famous soup on Sunday and asks everyone to come home.',
+    when: { from: '2014-07', dow: [3, 4], hours: [10, 18], if: [['$student', '==', false]], chance: 0.004, cooldownDays: 90, weight: 1 },
+    wait: 2, ignore: 'go',
+    choices: [
+      { id: 'go', label: 'Go home for dinner', fx: { mood: 5, calm: 4, kids: 3, hours: 4 }, auto: true },
+      { id: 'video', label: 'Join by video call', fx: { mood: 2 } }] },
+
+  // ── life: the pet ──
+
+  // `pet` (flag: 'cat') — the people sim (S4·A) creates S.people.pet = { kind: 'cat', name: 'Byte' }
+  { id: 'adopt-cat', kind: 'family', tags: ['pet'], art: 'cat', pause: 'always',
+    title: 'A kitten needs a home',
+    text: 'A friend found a grey kitten by the bus stop. It purrs like a tiny computer fan.',
+    when: { from: '2014-07', hours: [12, 20], if: [['$not', 'pet'], ['$student', '==', false]], chance: 0.002, cooldownDays: 500, weight: 1 },
+    choices: [
+      { id: 'adopt', label: 'Adopt it and call it Byte', fx: { mood: 10, calm: 5, money: -800, flag: { pet: 'cat' }, achieve: 'cat-person' } },
+      { id: 'help', label: 'Help find another home', fx: { mood: 2, friends: 2 }, auto: true }] },
+
+  { id: 'cat-warm-pc', kind: 'family', tags: ['pet'], art: 'cat', pause: 'never',
+    title: 'Byte found a warm spot',
+    text: 'Byte sleeps on top of the warm computer, right over the fan. The air cannot get out.',
+    when: { from: '2014-07', hours: [9, 22], if: [['$has', 'pet']], chance: 0.006, cooldownDays: 90, weight: 1 },
+    wait: 2, ignore: 'bed',
+    choices: [
+      { id: 'bed', label: 'Buy Byte a warm bed', fx: { mood: 4, money: -250 }, auto: true },
+      { id: 'move', label: 'Gently move Byte away', fx: { mood: 1, calm: -1 } }] },
+
+  { id: 'cat-glass', kind: 'mishap', tags: ['pet'], art: 'cat', pause: 'never',
+    title: 'Byte and the glass',
+    text: 'Byte looks you in the eye. Then a paw slowly pushes a glass off the desk.',
+    when: { from: '2014-07', hours: [8, 23], if: [['$has', 'pet']], chance: 0.005, cooldownDays: 90, weight: 1 },
+    wait: 1, ignore: 'laugh',
+    choices: [
+      { id: 'laugh', label: 'Laugh and get a towel', fx: { mood: 4, hours: 0.5 }, auto: true },
+      { id: 'lid', label: 'Buy a cup with a lid', fx: { calm: 2, money: -80 } }] },
+
+  { id: 'vet-visit', kind: 'family', tags: ['pet', 'money'], art: 'cat', pause: 'important',
+    title: 'Byte is not eating',
+    text: 'Byte has not touched the food bowl since yesterday and sleeps all day.',
+    when: { from: '2014-07', hours: [8, 18], if: [['$has', 'pet']], chance: 0.002, cooldownDays: 300, weight: 1 },
+    choices: [
+      { id: 'vet', label: 'Take Byte to the vet', fx: { money: -1200, calm: 4, hours: 3 },
+        odds: [{ p: 0.8, fx: { mood: 6 }, text: 'Only a sore tooth. Byte eats again the next day.' }], auto: true },
+      { id: 'wait', label: 'Wait one more day', fx: { calm: -5 },
+        odds: [{ p: 0.6, fx: { mood: 4 }, text: 'Byte is hungry again in the morning.' }] }] },
+
+  // ── mishaps ──
+
+  // the lucky twin of disk-dies: a copy exists
+  { id: 'disk-dies-backup', kind: 'mishap', tags: ['mishap', 'pc'], art: 'pc', pause: 'important',
+    title: 'Saved by the copy',
+    text: 'The old disk clicks and stops. But last week you made a copy of all your files ([[backup|backup]]).',
+    when: { from: '2010-10', hours: [9, 23], if: [['$has', 'backup']], chance: 0.0015, cooldownDays: 700, weight: 1 },
+    choices: [
+      { id: 'restore', label: 'Restore the files', fx: { calm: 4, mood: 4, hours: 3, xp: { hardware: 15 }, achieve: 'backup-saved', open: 'shop:storage' }, auto: true },
+      { id: 'disk', label: 'Order a new disk first', fx: { calm: 2, achieve: 'backup-saved', open: 'shop:storage' } }] },
+
+  // reads the pet (S.people.pet, sim/people.js); the cat's bed is a desk extra (data/desk.js)
+  { id: 'cat-on-call', kind: 'mishap', tags: ['mishap', 'pet', 'work'], art: 'cat', pause: 'important',
+    title: 'A cat in the meeting',
+    text: 'In the middle of a video call the cat walks across the keyboard. Your camera goes dark, and the chat fills with "jjjjjjj".',
+    when: { from: '2020-03', dow: [0, 1, 2, 3, 4], hours: [9, 17],
+      if: [['$has', 'pet'], ['people.pet.kind', '==', 'cat'], ['$employed', '==', true], ['job.where', 'in', ['remote', 'hybrid']]],
+      chance: 0.004, cooldownDays: 200, weight: 1 },
+    choices: [
+      { id: 'laugh', label: 'Laugh and show the cat', fx: { mood: 6, friends: 2, calm: 2 },
+        odds: [{ p: 0.5, fx: { perf: 1 }, text: 'The whole team asks to see the cat again tomorrow.' }], auto: true },
+      { id: 'sorry', label: 'Say sorry and carry on', fx: { calm: -2 } },
+      { id: 'bed', label: 'Buy the cat its own bed', fx: { mood: 3, open: 'shop:extras' } }] },
+
+  { id: 'power-cut', kind: 'mishap', tags: ['mishap', 'pc'], art: 'desk', pause: 'important',
+    title: 'The lights go out',
+    text: 'The power goes out in the middle of your work. The PC goes dark, and the last hour was not saved. A battery box ([[UPS|ups]]) keeps a PC running for minutes.',
+    when: { from: '2010-09', hours: [9, 22], if: [['$not', 'ups']], chance: 0.0015, cooldownDays: 365, weight: 1 },
+    choices: [
+      { id: 'redo', label: 'Redo the lost work tonight', fx: { energy: -6, calm: -3, hours: 1 }, auto: true },
+      { id: 'ups', label: 'Look at battery boxes', fx: { calm: 1, codex: 'ups', open: 'shop:ups' } },
+      { id: 'walk', label: 'Walk until the power is back', fx: { calm: 2, mood: 2, perf: -1 } }] },
+
+  { id: 'power-cut-ups', kind: 'mishap', tags: ['mishap', 'pc'], art: 'desk', pause: 'important',
+    title: 'Saved by the battery',
+    text: 'The power goes out, but the PC keeps running on its [[UPS|ups]]. You have time to save everything and switch off calmly.',
+    when: { from: '2010-09', hours: [9, 22], if: [['$has', 'ups']], chance: 0.0015, cooldownDays: 365, weight: 1 },
+    choices: [
+      { id: 'save', label: 'Save and switch off', fx: { calm: 4, mood: 3, achieve: 'ups-saved' }, auto: true },
+      { id: 'read', label: 'Read a book meanwhile', fx: { calm: 6, hours: 1, achieve: 'ups-saved' } }] },
+
+  { id: 'phishing-mail', kind: 'mishap', tags: ['mishap', 'security'], art: 'phone', pause: 'important',
+    title: '"Your account is locked"',
+    text: 'An e-mail says your bank account is locked. It asks you to log in through its link today. Such fake letters are called [[phishing|phishing]].',
+    when: { from: '2010-09', hours: [8, 22], chance: 0.003, cooldownDays: 300, weight: 1 },
+    choices: [
+      { id: 'report', label: 'Check the sender and report it', fx: { calm: 2, rep: 1, xp: { security: 20 }, codex: 'phishing', achieve: 'phishing-spotted' }, auto: true },
+      { id: 'click', label: 'Click the link', fx: { calm: -8, hours: 4, xp: { security: 10 }, codex: 'passwords' } },
+      { id: 'delete', label: 'Delete it unread', fx: { calm: 1 } }] },
+
+  { id: 'bike-stolen', kind: 'mishap', tags: ['mishap', 'home'], art: 'city', pause: 'important',
+    title: 'The bike is gone',
+    text: 'Only the cut lock is left where your bike stood this morning. Today you go by bus.',
+    when: { from: '2010-09', hours: [7, 18], if: [['home.commute.means', '==', 'bike']], chance: 0.002, cooldownDays: 500, weight: 1 },
+    choices: [
+      { id: 'used', label: 'Buy a used bike', fx: { money: -1500, calm: 2 }, auto: true },
+      { id: 'good', label: 'Buy a good bike and lock', fx: { money: -4000, mood: 3 } },
+      { id: 'bus', label: 'Take the bus for now', fx: { calm: -2, fitness: -1 } }] },
+
+  // `landlordSells` (flag) — sim/home.js must offer a move within about two months (spec/life.md › Home)
+  { id: 'landlord-sells', kind: 'mishap', tags: ['mishap', 'home'], art: 'home', pause: 'always',
+    title: 'The flat is for sale',
+    text: 'The owner of your flat ([[landlord|landlord]]) wants to sell it. You have two months to find a new home.',
+    when: { from: '2014-07', hours: [10, 20], if: [['$student', '==', false], ['home.id', '!in', ['dorm', 'parents']], ['money.mortgage', '==', null]],
+      chance: 0.0008, cooldownDays: 1500, weight: 1 },
+    choices: [
+      { id: 'search', label: 'Start looking for a new home', fx: { calm: -4, flag: { landlordSells: true }, open: 'tab:life' }, auto: true },
+      { id: 'friends', label: 'Ask friends about free flats', fx: { calm: -2, friends: 2, flag: { landlordSells: true } },
+        odds: [{ p: 0.4, fx: { calm: 5 }, text: 'A friend knows a flat that is free next month.' }] }] },
+
+  { id: 'washing-machine', kind: 'mishap', tags: ['mishap', 'home'], art: 'home', pause: 'never',
+    title: 'The washing machine stops',
+    text: 'The washing machine stops in the middle of a wash, full of water and socks.',
+    when: { from: '2011-01', hours: [8, 21], if: [['home.id', '!=', 'dorm']], chance: 0.0015, cooldownDays: 700, weight: 1 },
+    wait: 2, ignore: 'repair',
+    choices: [
+      { id: 'repair', label: 'Call a repair person', fx: { money: -900, calm: 2 }, auto: true },
+      { id: 'new', label: 'Buy a new washing machine', fx: { money: -4000, mood: 2 } },
+      { id: 'hands', label: 'Wash by hand this week', fx: { mood: -3, hours: 2 } }] },
+
+  { id: 'phone-cracked', kind: 'mishap', tags: ['mishap'], art: 'phone', pause: 'never',
+    title: 'A crack across the phone',
+    text: 'Your phone slips out of your pocket onto the street. A long crack now runs across the screen.',
+    when: { from: '2010-09', hours: [8, 21], chance: 0.002, cooldownDays: 500, weight: 1 },
+    wait: 3, ignore: 'fix',
+    choices: [
+      { id: 'fix', label: 'Replace the glass', fx: { money: -900, calm: 2 }, auto: true },
+      { id: 'live', label: 'Live with the crack', fx: { mood: -2 } },
+      { id: 'phone', label: 'Buy a new phone', fx: { money: -3500, mood: 4 } }] },
+
+  { id: 'laptop-on-train', kind: 'mishap', tags: ['mishap', 'pc'], art: 'train', pause: 'important',
+    title: 'Left on the train',
+    text: 'You step off the train and your bag feels too light. Your [[laptop|laptop]] is still on the seat!',
+    when: { from: '2010-09', hours: [7, 19],
+      if: [['home.commute.means', '==', 'transit'], ['$any', ['computer.machines.0.kind', '==', 'laptop'], ['job.equipment.kind', '==', 'laptop']]],
+      chance: 0.001, cooldownDays: 700, weight: 1 },
+    choices: [
+      { id: 'call', label: 'Call the lost and found', fx: { calm: -3, hours: 2 },
+        odds: [{ p: 0.75, fx: { calm: 6, mood: 3 }, text: 'Someone handed it in. It waits for you at the station.' }], auto: true },
+      { id: 'run', label: 'Run after the train', fx: { energy: -6, fitness: 1 },
+        odds: [{ p: 0.3, fx: { calm: 6, mood: 5 }, text: 'A kind conductor holds it out of the window!' }] }] },
+
+  { id: 'internet-down', kind: 'mishap', tags: ['mishap', 'work'], art: 'home', pause: 'important',
+    title: 'No internet tonight',
+    text: 'The internet at home stops working. Tomorrow morning is the [[deadline|deadline]] for your task.',
+    when: { from: '2014-07', dow: [0, 1, 2, 3], hours: [17, 22], if: [['$employed', '==', true]], chance: 0.002, cooldownDays: 300, weight: 1 },
+    choices: [
+      { id: 'cafe', label: 'Finish it at a café', fx: { money: -80, calm: -1, hours: 1 }, auto: true },
+      { id: 'phone', label: 'Share the internet from the phone', fx: { money: -50, calm: -3 } },
+      { id: 'ask', label: 'Ask the team for a day', fx: { calm: 2, perf: -2 } }] },
+
+  { id: 'night-update', kind: 'mishap', tags: ['mishap', 'pc'], art: 'desk', pause: 'never',
+    title: 'The night update',
+    text: 'At night the computer installed a [[security update|security-update]] and restarted itself. Your open, unsaved work is gone.',
+    when: { from: '2010-09', hours: [7, 9], chance: 0.002, cooldownDays: 400, weight: 1 },
+    wait: 2, ignore: 'redo',
+    choices: [
+      { id: 'redo', label: 'Do the work again', fx: { energy: -5, calm: -3, hours: 1 }, auto: true },
+      { id: 'autosave', label: 'Turn on saving every minute', fx: { calm: 3, xp: { fund: 10 }, hours: 0.5 } }] },
+
+  { id: 'lost-keys', kind: 'mishap', tags: ['mishap', 'home'], art: 'home', pause: 'never',
+    title: 'Where are the keys?',
+    text: 'You are late, and the keys are not on their hook. Not in the coat, not in the bag either.',
+    when: { from: '2010-09', hours: [7, 9], chance: 0.002, cooldownDays: 300, weight: 1 },
+    wait: 1, ignore: 'search',
+    choices: [
+      { id: 'search', label: 'Search every pocket again', fx: { calm: -2, hours: 0.5 },
+        odds: [{ p: 0.8, fx: { mood: 3 }, text: 'They were in the fridge, next to the milk.' }], auto: true },
+      { id: 'locksmith', label: 'Call a locksmith', fx: { money: -800, calm: 1 } }] },
+
+  { id: 'neighbour-leak', kind: 'mishap', tags: ['mishap', 'home'], art: 'home', pause: 'important',
+    title: 'Water from above',
+    text: 'A brown spot grows on your ceiling. The neighbour upstairs has a leaking pipe.',
+    when: { from: '2011-01', hours: [8, 21], if: [['home.id', '!=', 'dorm']], chance: 0.001, cooldownDays: 900, weight: 1 },
+    choices: [
+      { id: 'knock', label: "Knock on the neighbour's door", fx: { calm: 2, friends: 1, hours: 1 },
+        odds: [{ p: 0.6, fx: { mood: 4 }, text: 'The neighbour fixes the pipe and brings you a cake.' }], auto: true },
+      { id: 'company', label: 'Call the insurance company', fx: { calm: 1, hours: 1 } }] },
+
+  // work mishaps: the job's sim keeps its own reviews; these only nudge performance (fx.perf)
+  { id: 'friday-release', kind: 'mishap', tags: ['mishap', 'work'], art: 'office', pause: 'important',
+    title: 'A Friday evening',
+    text: 'The team puts out a new version ([[release|release]]) at 17:00 on Friday. At 17:20 the shop stops taking orders.',
+    when: { from: '2014-07', dow: [4], hours: [16, 18], if: [['$employed', '==', true]], chance: 0.01, cooldownDays: 180, weight: 1 },
+    choices: [
+      { id: 'fix', label: 'Stay and fix it', fx: { energy: -8, calm: -4, perf: 3, rep: 1, hours: 3, xp: { backend: 20, devops: 10 } }, auto: true },
+      { id: 'back', label: 'Undo it, fix on Monday', fx: { calm: 2, xp: { devops: 15 } } },
+      { id: 'rule', label: 'Suggest no Friday changes', fx: { calm: 3, perf: 1, xp: { lead: 10 } } }] },
+
+  { id: 'night-bug', kind: 'mishap', tags: ['mishap', 'work'], art: 'desk', pause: 'always',
+    title: 'A call in the night',
+    text: 'Your phone rings at three in the night: the site is down. A [[bug|bug]] in the new code stops every user.',
+    when: { from: '2014-07', hours: [2, 4], if: [['$employed', '==', true]], chance: 0.002, cooldownDays: 300, weight: 1 },
+    choices: [
+      { id: 'fix', label: 'Get up and fix it', fx: { rest: -10, sleepDebt: 3, calm: -3, perf: 4, xp: { backend: 25 } }, auto: true },
+      { id: 'wake', label: 'Wake a more senior colleague', fx: { rest: -4, perf: 1, xp: { comm: 10 } },
+        odds: [{ p: 0.5, fx: { xp: { backend: 15 } }, text: 'She shows you how to find it. You learn a lot.' }] }] },
+
+  { id: 'noisy-neighbour', kind: 'mishap', tags: ['mishap', 'home'], art: 'home', pause: 'important',
+    title: 'Music through the wall',
+    text: 'The new neighbour plays loud music every evening until midnight.',
+    when: { from: '2011-01', hours: [21, 23], if: [['home.id', '!=', 'dorm']], chance: 0.0015, cooldownDays: 500, weight: 1 },
+    choices: [
+      { id: 'talk', label: 'Knock and talk kindly', fx: { calm: 2, hours: 0.5 },
+        odds: [{ p: 0.7, fx: { rest: 5, calm: 3 }, text: 'They did not know the walls are so thin. Quiet now.' }], auto: true },
+      { id: 'headphones', label: 'Buy noise-cancelling headphones', fx: { calm: 1, open: 'shop:headphones' } },
+      { id: 'live', label: 'Live with it', fx: { rest: -5, calm: -3 } }] },
+
+  { id: 'pc-overheat', kind: 'mishap', tags: ['mishap', 'pc'], art: 'pc', pause: 'important',
+    title: 'The PC is too hot',
+    text: 'On a hot summer day the PC gets loud and switches off by itself. Inside, thick dust covers the fans.',
+    when: { from: '2011-06', hours: [12, 20], if: [['$has', 'desktop'], ['$month', 'in', [6, 7, 8]]], chance: 0.003, cooldownDays: 600, weight: 1 },
+    choices: [
+      { id: 'clean', label: 'Clean out the dust', fx: { calm: 2, hours: 1, xp: { hardware: 25 }, codex: 'airflow' }, auto: true },
+      { id: 'paste', label: 'Clean it and renew the paste', fx: { money: -100, hours: 2, xp: { hardware: 40 }, codex: 'thermal-paste' } },
+      { id: 'evening', label: 'Wait for the evening', fx: { calm: -2 } }] },
+
+  { id: 'pc-slow', kind: 'mishap', tags: ['mishap', 'pc'], art: 'pc', pause: 'never',
+    title: 'Everything is slow',
+    text: 'Everything opens slowly now, and the fan never stops. Years of old programs pile up inside.',
+    when: { from: '2013-01', hours: [18, 22], chance: 0.0015, cooldownDays: 700, weight: 1 },
+    wait: 3, ignore: 'clean',
+    choices: [
+      { id: 'clean', label: 'Clean up the old programs', fx: { calm: 3, hours: 2, xp: { hardware: 15 }, codex: 'slowdown' }, auto: true },
+      { id: 'upgrade', label: 'Look at upgrades', fx: { codex: 'slowdown', open: 'tab:pc' } }] },
+
+  // ── health ──
+  // fx.illness ids (cold, flu, covid, back-pain, eye-strain) are sim/body.js's (S4·A)
+
+  { id: 'back-pain', kind: 'health', tags: ['health'], art: 'desk', pause: 'important',
+    title: 'The back hurts',
+    text: 'Your lower back hurts when you stand up from the desk, for weeks now. Sitting straight ([[posture|posture]]) and a good chair help.',
+    when: { from: '2012-01', hours: [18, 22], if: [['meters.back', '<', 30]], chance: 0.02, cooldownDays: 120, weight: 1 },
+    choices: [
+      { id: 'physio', label: 'See a physiotherapist', fx: { illness: 'back-pain', money: -1200, back: 10, calm: 2, hours: 3 }, auto: true },
+      { id: 'chair', label: 'Look at better chairs', fx: { illness: 'back-pain', open: 'shop:chair' } },
+      { id: 'wait', label: 'Hope it passes', fx: { illness: 'back-pain', back: -3 } }] },
+
+  // `glasses` (flag) — the hero wears glasses from now on (S.hero.glasses, sim/body.js / art/hero.js)
+  { id: 'tired-eyes', kind: 'health', tags: ['health'], art: 'desk', pause: 'important',
+    title: 'Tired eyes',
+    text: 'In the evenings the letters on the screen blur, and your eyes sting. That is [[eye strain|eye-strain]].',
+    when: { from: '2014-07', hours: [19, 23], if: [['meters.back', '<', 40], ['$age', '>=', 30], ['hero.glasses', '==', false]], chance: 0.01, cooldownDays: 200, weight: 1 },
+    choices: [
+      { id: 'glasses', label: 'Get glasses', fx: { illness: 'eye-strain', money: -2000, back: 6, flag: { glasses: true } }, auto: true },
+      { id: 'breaks', label: 'Look away every 20 minutes', fx: { illness: 'eye-strain', back: 4, perf: -1 } },
+      { id: 'later', label: 'Deal with it later', fx: { illness: 'eye-strain', back: -2 } }] },
+
+  // every two years, every year after 40 (checkup-yearly); sim/body.js may write S.body.checkup on `cardDone` (choice go)
+  { id: 'checkup', kind: 'health', tags: ['health'], art: 'hospital', pause: 'important',
+    title: 'Time for a check-up',
+    text: 'A letter from the clinic: it is time for a health [[check-up|check-up]]. It takes half a day.',
+    when: { from: '2012-01', on: 'month', if: [['$age', '<', 40]], chance: 0.08, cooldownDays: 700, weight: 1 },
+    choices: [
+      { id: 'go', label: 'Go to the clinic', fx: { money: -400, health: 6, calm: 3, hours: 4 }, auto: true },
+      { id: 'skip', label: 'Skip it this time', fx: { calm: -1 } }] },
+
+  { id: 'checkup-yearly', kind: 'health', tags: ['health'], art: 'hospital', pause: 'important',
+    title: 'Time for a check-up',
+    text: 'A letter from the clinic: it is time for a health [[check-up|check-up]]. It takes half a day.',
+    when: { from: '2030-01', on: 'month', if: [['$age', '>=', 40]], chance: 0.15, cooldownDays: 330, weight: 1 },
+    choices: [
+      { id: 'go', label: 'Go to the clinic', fx: { money: -400, health: 6, calm: 3, hours: 4 }, auto: true },
+      { id: 'skip', label: 'Skip it this time', fx: { calm: -1 } }] },
+
+  { id: 'flu', kind: 'health', tags: ['health'], art: 'home', pause: 'important',
+    title: 'A week in bed',
+    text: 'A high fever, aching arms and legs, no strength at all. This is the [[flu|flu]], and it needs a week in bed.',
+    when: { from: '2010-11', hours: [7, 10], if: [['$month', 'in', [12, 1, 2, 3]], ['meters.health', '<', 50], ['body.illness', '==', null]],
+      chance: 0.004, cooldownDays: 200, weight: 1 },
+    choices: [
+      { id: 'bed', label: 'Rest and drink a lot', fx: { illness: 'flu', special: { kind: 'sick', days: 5 }, health: 3 }, auto: true },
+      { id: 'doctor', label: 'See a doctor', fx: { illness: 'flu', special: { kind: 'sick', days: 4 }, money: -300, health: 5, hours: 2 } }] },
+
+  { id: 'covid', kind: 'health', tags: ['health', 'pandemic'], art: 'home', pause: 'important',
+    title: 'Ill with COVID',
+    text: 'A fever, a cough and two lines on a quick home check. It is COVID, the illness of the [[pandemic|pandemic]].',
+    when: { from: '2020-03', to: '2022-12', hours: [7, 10], if: [['body.illness', '==', null]], chance: 0.002, cooldownDays: 250, weight: 1 },
+    choices: [
+      { id: 'home', label: 'Stay home and rest', fx: { illness: 'covid', special: { kind: 'sick', days: 7 }, calm: 2 }, auto: true },
+      { id: 'doctor', label: 'Call a doctor for advice', fx: { illness: 'covid', special: { kind: 'sick', days: 7 }, calm: 4, hours: 1 } }] },
+
+  // the burnout risk is full (spec/life.md › Illness and burnout); `quitToRest` (flag) — sim/career.js ends the job
+  // calmly with a notice period and starts the rest; the "lesson learned" after it is sim/body.js's (S.body.lessonUntil)
+  { id: 'burnout', kind: 'health', tags: ['health'], art: 'home', pause: 'always',
+    title: 'Running on empty',
+    text: 'You wake up tired, and work feels like a wall. This is [[burnout|burnout]]: your body asks for a real break.',
+    when: { from: '2014-07', hours: [8, 11], if: [['$student', '==', false], ['body.burnout', '>=', 95]], chance: 0.3, cooldownDays: 60, weight: 3 },
+    choices: [
+      { id: 'doctor', label: 'Talk to a doctor', fx: { special: { kind: 'recovery', days: 21 }, burnout: -40, calm: 8 }, auto: true },
+      { id: 'vacation', label: 'Take a long vacation', fx: { special: { kind: 'vacation', days: 14 }, money: -4000, burnout: -30, mood: 8 } },
+      { id: 'quit', label: 'Leave the job and rest', fx: { special: { kind: 'recovery', days: 30 }, burnout: -50, calm: 10, flag: { quitToRest: true } },
+        needs: [['$employed', '==', true]], why: 'You have no job to leave.' }] },
+
+  // ── help when a meter stays low (spec/life.md › Never lost) ──
+
+  { id: 'friend-calls', kind: 'invite', tags: ['friends', 'max', 'help'], art: 'phone', pause: 'important',
+    title: 'Max calls',
+    text: 'Max calls out of the blue. "We have not talked for ages. Pizza on Friday?"',
+    when: { from: '2014-07', hours: [17, 21], if: [['meters.friends', '<', 20]], chance: 0.03, cooldownDays: 60, weight: 2 },
+    choices: [
+      { id: 'pizza', label: 'Say yes to pizza', fx: { friends: 10, mood: 6, money: -150, hours: 3 }, auto: true },
+      { id: 'talk', label: 'Chat on the phone instead', fx: { friends: 5, mood: 3, hours: 1 } }] },
+
+  { id: 'partner-weekend', kind: 'family', tags: ['partner', 'help'], art: 'home', pause: 'important',
+    title: 'A weekend for two',
+    text: '"You look so tired," says your partner. "Let us go away for the weekend, just the two of us."',
+    when: { from: '2012-01', dow: [3], hours: [18, 21], if: [['$has', 'partner'], ['meters.calm', '<', 25], ['meters.rest', '<', 40]],
+      chance: 0.1, cooldownDays: 90, weight: 2 },
+    choices: [
+      { id: 'go', label: 'Pack a bag and go', fx: { money: -1500, love: 8, calm: 10, rest: 6, hours: 8 }, auto: true },
+      { id: 'home', label: 'Stay home and sleep in', fx: { rest: 8, love: 3, calm: 4 } }] },
+
+  { id: 'parents-invite', kind: 'family', tags: ['parents', 'help'], art: 'home', pause: 'important',
+    title: 'Come home for a weekend',
+    text: 'Your mum calls. "Come home for the weekend. Dad is making his famous soup."',
+    when: { from: '2010-10', dow: [3, 4], hours: [17, 21], if: [['meters.mood', '<', 20]], chance: 0.05, cooldownDays: 60, weight: 2 },
+    choices: [
+      { id: 'go', label: 'Visit your parents', fx: { mood: 10, calm: 8, money: -300, hours: 10 }, auto: true },
+      { id: 'call', label: 'Talk for a long while instead', fx: { mood: 5, calm: 4, hours: 1 } }] },
+
+  // ── home ──
+
+  // the `move` hook is sim/home.js's (after a move); every choice brings the housewarming two weeks later
+  { id: 'moving-day', kind: 'family', tags: ['home'], art: 'home', pause: 'important',
+    title: 'Moving day',
+    text: 'Boxes everywhere, and the new home is waiting. The sofa will not fit through the door without a fight.',
+    when: { on: 'move', chance: 1, cooldownDays: 30, weight: 1 },
+    choices: [
+      { id: 'movers', label: 'Hire movers', fx: { money: -2500, calm: 3, hours: 3, queue: [{ card: 'housewarming', days: 14 }] } },
+      { id: 'friends', label: 'Ask friends to help', fx: { friends: 6, mood: 4, money: -400, energy: -10, hours: 8, queue: [{ card: 'housewarming', days: 14 }] }, auto: true },
+      { id: 'alone', label: 'Carry it all yourself', fx: { energy: -15, back: -5, fitness: 2, hours: 10, queue: [{ card: 'housewarming', days: 14 }] } }] },
+
+  // only from moving-day (fx.queue)
+  { id: 'housewarming', kind: 'invite', tags: ['home', 'friends'], art: 'party', pause: 'important',
+    title: 'A housewarming',
+    text: 'The boxes are unpacked at last. Your friends ask when the party in the new home is.',
+    when: { from: '2010-09' },
+    choices: [
+      { id: 'party', label: 'Throw a party', fx: { friends: 8, mood: 6, money: -800, rest: -3, hours: 5 }, auto: true },
+      { id: 'dinner', label: 'Cook dinner for two friends', fx: { friends: 4, mood: 4, money: -300, hours: 3 } },
+      { id: 'later', label: 'Maybe some other time', fx: { calm: 1 } }] },
+
+  // the new comfort's Mood fades later: lifestyle creep (spec/life.md › Money)
+  { id: 'new-sofa', kind: 'chance', tags: ['home', 'money'], art: 'home', pause: 'important',
+    title: 'A sofa in the window',
+    text: 'A big soft sofa smiles at you from a shop window. New things feel special for a while, then they become normal ([[lifestyle creep|lifestyle-creep]]).',
+    when: { from: '2014-07', hours: [11, 19], if: [['$employed', '==', true], ['home.id', '!=', 'dorm']], chance: 0.002, cooldownDays: 900, weight: 1 },
+    choices: [
+      { id: 'buy', label: 'Buy the sofa', fx: { money: -9000, mood: 8, calm: 2 } },
+      { id: 'used', label: 'Find a used one', fx: { money: -2500, mood: 4, hours: 3 }, auto: true },
+      { id: 'keep', label: 'Keep the old one', fx: { calm: 2 } }] },
+
+  // `robotVacuum` / `dishwasher` (flags) — sim/home.js adds the helper to S.home.helpers (money buys time)
+  { id: 'robot-vacuum', kind: 'chance', tags: ['home', 'money'], art: 'home', pause: 'never',
+    title: 'A robot that cleans',
+    text: 'A small round robot cleans the floors by itself. It would save you about ten minutes of cleaning a day.',
+    when: { from: '2016-01', hours: [11, 20], if: [['home.id', '!=', 'dorm'], ['$student', '==', false]], chance: 0.002, once: true, weight: 1 },
+    wait: 3, ignore: 'no',
+    choices: [
+      { id: 'buy', label: 'Buy the robot', fx: { money: -2500, mood: 3, flag: { robotVacuum: true } } },
+      { id: 'no', label: 'Keep cleaning by hand', fx: { calm: 1 }, auto: true }] },
+
+  { id: 'dishwasher', kind: 'chance', tags: ['home', 'money'], art: 'home', pause: 'never',
+    title: 'A full sink again',
+    text: 'The sink is full again after dinner. A dishwasher would give you back about 20 minutes a day.',
+    when: { from: '2012-01', hours: [19, 22], if: [['home.id', '!=', 'dorm'], ['$student', '==', false]], chance: 0.002, once: true, weight: 1 },
+    wait: 3, ignore: 'hand',
+    choices: [
+      { id: 'buy', label: 'Buy a dishwasher', fx: { money: -4500, mood: 3, flag: { dishwasher: true } } },
+      { id: 'hand', label: 'Keep washing by hand', fx: { calm: 1 }, auto: true }] },
+
+  // ── work life ──
+  // the job's own cards (reviews, offers, promotions) are sim/career.js's; these are the days around them
+
+  { id: 'release-crunch', kind: 'chance', tags: ['work'], art: 'office', pause: 'important',
+    title: 'Two weeks of long days',
+    text: 'The big [[release|release]] is in two weeks, and the team works late every day. Such a rush is called [[crunch|crunch]].',
+    when: { from: '2014-07', dow: [0, 1, 2], hours: [10, 16], if: [['$employed', '==', true]], chance: 0.003, cooldownDays: 180, weight: 1 },
+    choices: [
+      { id: 'all-in', label: 'Stay late every day', fx: { perf: 6, calm: -8, rest: -6, burnout: 10 } },
+      { id: 'some', label: 'Stay late twice a week', fx: { perf: 3, calm: -3 }, auto: true },
+      { id: 'normal', label: 'Keep your normal hours', fx: { calm: 3, perf: -2 } }] },
+
+  { id: 'leaving-party', kind: 'invite', tags: ['work', 'friends'], art: 'cafe', pause: 'never',
+    title: "A colleague's goodbye",
+    text: 'Your colleague moves to a new job. The team takes her out for dinner on Thursday.',
+    when: { from: '2014-07', dow: [0, 1, 2], hours: [10, 16], if: [['$employed', '==', true]], chance: 0.003, cooldownDays: 200, weight: 1 },
+    wait: 3, ignore: 'card',
+    choices: [
+      { id: 'go', label: 'Go to the dinner', fx: { friends: 5, mood: 4, money: -300, hours: 3 },
+        odds: [{ p: 0.3, fx: { rep: 2 }, text: 'She promises to call you if her new team needs people.' }], auto: true },
+      { id: 'card', label: 'Sign the card and wave goodbye', fx: { friends: 2 } }] },
+
+  { id: 'office-coffee', kind: 'mishap', tags: ['work'], art: 'office', pause: 'never',
+    title: 'No coffee at the office',
+    text: 'The office coffee machine is broken, and a sad queue stands in front of it.',
+    when: { from: '2014-07', dow: [0, 1, 2, 3, 4], hours: [8, 10], if: [['$employed', '==', true], ['job.where', 'in', ['office', 'hybrid']]],
+      chance: 0.003, cooldownDays: 250, weight: 1 },
+    wait: 1, ignore: 'tea',
+    choices: [
+      { id: 'fix', label: 'Try to fix it yourself', fx: { hours: 1, xp: { hardware: 15 } },
+        odds: [{ p: 0.5, fx: { rep: 2, mood: 5 }, text: 'It works! The whole floor cheers for you.' }], auto: true },
+      { id: 'tea', label: 'Switch to tea today', fx: { calm: 2, energy: -2 } }] },
+
+  { id: 'cafe-work', kind: 'chance', tags: ['work'], art: 'cafe', pause: 'never',
+    title: 'Work from a café',
+    text: 'The flat feels quiet and grey today. The café around the corner has good coffee and free Wi-Fi.',
+    when: { from: '2014-07', dow: [0, 1, 2, 3, 4], hours: [9, 12], if: [['$employed', '==', true], ['job.where', 'in', ['remote', 'hybrid']]],
+      chance: 0.004, cooldownDays: 60, weight: 1 },
+    wait: 1, ignore: 'home',
+    choices: [
+      { id: 'cafe', label: 'Work at the café today', fx: { money: -80, mood: 5, spark: 3, calm: -1 }, auto: true },
+      { id: 'home', label: 'Stay at the home desk', fx: { calm: 1 } }] },
+
+  // the 2023 layoffs at the hero's company (spec/timeline.md › Chapter 5); `layoffPackage` (flag) — sim/career.js ends
+  // the job with severance (two months' salary) and opens the job search; `wait` — sim/career.js may decide by
+  // S.job.performance instead of the odds
+  { id: 'layoffs-at-work', kind: 'market', tags: ['work', 'market'], art: 'meeting', pause: 'always',
+    title: 'Hard news at work',
+    text: 'The company must save money and lets many people go ([[layoff|layoff]]). It is not about you. Anyone may leave now with [[two months of pay|severance]].',
+    when: { from: '2023-01', to: '2024-12', on: 'month', if: [['$employed', '==', true], ['job.kind', '!in', ['gov', 'own']]], chance: 0.25, once: true, weight: 1 },
+    choices: [
+      { id: 'stay', label: 'Stay and take on more work', fx: { calm: -6, perf: 4, burnout: 8 } },
+      { id: 'package', label: 'Take the money and leave', fx: { calm: 2, flag: { layoffPackage: true }, open: 'tab:career' } },
+      { id: 'wait', label: 'Wait and see', fx: { calm: -3 },
+        odds: [{ p: 0.7, fx: { calm: 6 }, text: 'The company keeps you. Your good work was noticed.' }], auto: true }] },
+
+  { id: 'salary-news', kind: 'market', tags: ['work', 'money'], art: 'news', pause: 'never',
+    title: 'What others earn',
+    text: 'A news site shows what developers earn this year. People with your skills get a little more than you.',
+    when: { from: '2015-01', on: 'month', if: [['$employed', '==', true]], chance: 0.03, cooldownDays: 700, weight: 1 },
+    wait: 3, ignore: 'fine',
+    choices: [
+      { id: 'ask', label: 'Plan a talk about pay', fx: { calm: -1, open: 'tab:career' } },
+      { id: 'fine', label: 'Stay happy as it is', fx: { calm: 2 }, auto: true }] },
+
+  // `fourDayTrial` (flag) — sim/career.js may shorten the job's week (S.job.hours) for half a year
+  { id: 'four-day-trial', kind: 'chance', tags: ['work', 'forecast'], art: 'office', pause: 'important',
+    title: 'Fridays off?',
+    text: 'Your company tries a [[four-day week|four-day-week]] for half a year. Fridays off, the same pay.',
+    when: { from: '2028-01', on: 'month', if: [['$employed', '==', true]], chance: 0.05, once: true, weight: 1 },
+    choices: [
+      { id: 'join', label: 'Join the trial', fx: { mood: 6, calm: 6, flag: { fourDayTrial: true } }, auto: true },
+      { id: 'five', label: 'Keep five days for now', fx: { perf: 1 } }] },
 
 ];
