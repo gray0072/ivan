@@ -533,3 +533,70 @@ const NAME_MAX = 16;                       // the hero's name on the start scree
 
 // ── sound · owner: session 5 · track D ───────────────────────────────────────────────────────────────────────
 
+// Every sound goes through one master gain (core/audio.js, AGENTS.md › Sound); the numbers below are the mix, the
+// effects' loudness, the lo-fi loop's moods and how often ui/sounds.js lets a sound repeat.
+const SOUND_SFX_VOL = 0.8;                 // the effects' bus under the master (0..1)
+const SOUND_MUSIC_VOL = 0.32;              // the music's bus under the master while Music is on (0..1)
+const SOUND_MUSIC_FADE_S = 0.4;            // Music On / Off fades this long (Sound On / Off is instant)
+// each effect's own loudness (its recipe peaks near 1 before this): soft, the music must stay audible under it
+const SOUND_VOL = {
+  key: 0.22, typing: 0.2, ping: 0.32, coinsIn: 0.3, coinsOut: 0.26, coffee: 0.34, purr: 0.4, meow: 0.26,
+  levelUp: 0.3, chime: 0.26, birthday: 0.3, door: 0.34, steps: 0.24, post: 0.16, fan: 0.3, boot: 0.3,
+  snap: 0.3, shutter: 0.3, bonk: 0.34, cork: 0.3, tick: 0.18
+};
+// the POST beeps, exactly the codes the assembly's text names (ui/assembly.js › beeps): s = short, l = long;
+// BOOT is one short beep and then "No boot device"; a light not listed is silence
+const SOUND_POST_CODES = { ok: 's', CPU: 'sssss', DRAM: 'sss', VGA: 'lsss', BOOT: 's' };
+const SOUND_POST_BEEP_S = { s: 0.13, l: 0.55, gap: 0.16, hz: 880 };   // a beep's length, the pause, the pitch
+const SOUND_POST_AFTER_FAN_S = 0.9;        // the boot: the fans spin up, then the board beeps
+
+// the lo-fi loop: 4/4 in eighths with swing, a phrase of bars on one progression, the key by the chapter
+const SOUND_MUSIC_AHEAD_S = 0.3;           // notes are scheduled this far ahead of the audio clock
+const SOUND_MUSIC_TICK_MS = 100;           // the scheduler's timer (the lookahead loop)
+const SOUND_MUSIC_SWING = 0.6;             // the off-beat eighth falls at this share of the beat (0.5 straight)
+const SOUND_MUSIC_PHRASE_BARS = 4;         // a progression runs this many bars; a new one may come after it
+const SOUND_MUSIC_ROOT_MIDI = 48;          // C3: the key offsets below are semitones from it
+const SOUND_MUSIC_CHAPTER_KEYS = [0, 5, 3, 0, -2, 2, -4, 1];   // by S.chapter (1..7): F, Eb, C, Bb, D, Ab, Db
+const SOUND_MUSIC_START_HOUR = 22;         // the start screen's loop: a desk at night
+// the moods by the hour of the day: tempo, the drums' level, the hats' density, the chords' low-pass (Hz), how
+// often a melody note comes (per eighth), how often a bar drops the drums
+const SOUND_MUSIC_MOODS = {
+  night:   { from: 22, to: 6,  bpm: 66, drums: 0.45, hats: 0.45, cutoff: 1100, melody: 0.06, drop: 0.2 },
+  morning: { from: 6,  to: 11, bpm: 76, drums: 0.8,  hats: 0.8,  cutoff: 1900, melody: 0.14, drop: 0.08 },
+  day:     { from: 11, to: 18, bpm: 84, drums: 1,    hats: 1,    cutoff: 2600, melody: 0.18, drop: 0.06 },
+  evening: { from: 18, to: 22, bpm: 74, drums: 0.7,  hats: 0.7,  cutoff: 1600, melody: 0.12, drop: 0.12 }
+};
+const SOUND_MUSIC_TEMPO_DRIFT = 3;         // ± bpm a phrase may drift, seeded
+// the progressions: [chord root in semitones from the key, quality]; `calm` ones are preferred at night
+const SOUND_MUSIC_CHORDS = {
+  M9: [4, 7, 11, 14], m9: [3, 7, 10, 14], d13: [4, 10, 14, 21], m7: [3, 7, 10], M7: [4, 7, 11], m11: [3, 10, 14, 17], s69: [4, 9, 14]
+};
+const SOUND_MUSIC_PROGRESSIONS = [
+  { chords: [[2, 'm9'], [7, 'd13'], [0, 'M9'], [9, 'm9']] },
+  { chords: [[0, 'M9'], [9, 'm9'], [5, 'M9'], [4, 'm7']] },
+  { chords: [[5, 'M9'], [4, 'm7'], [2, 'm9'], [0, 'M9']] },
+  { chords: [[9, 'm9'], [5, 'M9'], [0, 's69'], [7, 'd13']] },
+  { chords: [[0, 'M9'], [0, 'M9'], [5, 'M9'], [5, 'M9']], calm: true },
+  { chords: [[9, 'm11'], [9, 'm11'], [2, 'm9'], [2, 'm9']], calm: true }
+];
+const SOUND_MUSIC_KICKS = ['x....x..', 'x..x..x.', 'x....xx.', 'x.....x.'];   // the kick's eighths in a bar
+const SOUND_MUSIC_HAT_VEL = [1, 0.45, 0.8, 0.45, 1, 0.45, 0.8, 0.55];         // the hats' accents in a bar
+const SOUND_MUSIC_RESTRIKE = 0.35;         // the chance a chord is struck again, softly, on the bar's 7th eighth
+const SOUND_MUSIC_PENTA = [0, 2, 4, 7, 9]; // the melody's scale (major pentatonic of the key), octave 5
+const SOUND_CRACKLE_VOL = 0.5;             // the vinyl crackle under the music (in the music's bus)
+const SOUND_CRACKLE_S = 3;                 // the crackle's loop length (s)
+
+// ui/sounds.js: a sound comes again only after its gap (real ms); at ▶▶▶ and ⏭ the gaps grow and the ambient sounds
+// (keys, steps, the door, coffee, the cat) stop, so a fast run never spams
+const SOUND_GAP_MS = {
+  typing: 2500, ping: 350, coinsIn: 900, coinsOut: 600, coffee: 20000, purr: 25000, meow: 30000, levelUp: 700,
+  chime: 3000, birthday: 6000, door: 2500, steps: 2500, boot: 1500, post: 1500, fan: 1500, snap: 80, shutter: 400,
+  bonk: 800, cork: 3000, tick: 60
+};
+const SOUND_GAP_DEFAULT_MS = 300;          // an effect not listed above
+const SOUND_FAST_GAP_X = 4;                // at ▶▶▶ / ⏭ every gap is this many times longer
+const SOUND_FAST_DROP = ['typing', 'steps', 'door', 'coffee', 'purr', 'meow', 'coinsOut', 'tick'];
+const SOUND_MAX_PER_S = 6;                 // at most this many effects in any second (real time)
+const SOUND_COFFEE_HOURS = [6, 10];        // a morning start at the desk or at work (hour of day, from..to) pours a coffee
+const SOUND_PURR_CHANCE = 0.35;            // resting at home with the cat: the chance it purrs
+const SOUND_MEOW_DAY_CHANCE = 0.04;        // a day with a cat: the chance of a meow
