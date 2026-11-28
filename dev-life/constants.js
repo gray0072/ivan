@@ -277,10 +277,8 @@ const BUBBLE_HOVER_MS = 400;               // a mouse resting on a term this lon
 const AUTO_BUBBLE_DELAY_MS = 350;          // a new word's bubble opens by itself this long after its card or tab
 const HUD_REFRESH_MS = 120;                // the HUD's numbers are rebuilt at most this often (real ms)
 const TAB_REFRESH_MS = 250;                // an open tab's refresh() runs this often
-const ROUTINE_STEP_H = 0.5;                // a routine slider's step (hours)
-const ROUTINE_MAX_H = 16;                  // the most hours one activity can take in a day
-const ROUTINE_TAKE_ORDER = ['hobby', 'friends', 'sport', 'side', 'study', 'family', 'sleep'];   // a growing activity takes
-                                           // its hours from these first (the preview while the sim's Routine.set is missing)
+const ROUTINE_MAX_H = 16;                  // the most hours one activity can take in a day (the slider's step and the
+                                           // order hours are taken in are the sim's ROUTINE_STEP_H, ROUTINE_TAKE_ORDER)
 const MOVE_MONEY_STEP = 1000;              // 💰 Move money: one tap moves this much
 const MONEY_CHART_MONTHS = 12;             // 💰 the chart's months
 const NAME_MAX = 16;                       // the hero's name on the start screen: at most this many characters
