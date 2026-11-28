@@ -32,7 +32,26 @@ const SKILL_LEVEL_NAMES = ['none', 'beginner', 'beginner', 'junior', 'junior', '
 
 
 // ── tuning fields · owner: session 3 · track A ──
-// SKILL_FIELDS[id] = { … } — per-skill fields the career and learning need (the PC's fit for learning, on-the-job
-// speed, the market group …), read beside SKILLS.
+// SKILL_FIELDS[id] = { main: can head a job's stack (a tech skill the hero's level is read from), chart: shown in the
+// 📈 Market chart, pc: what the PC needs for learning it — 'gpu' | 'ram' | 'mac' | null, pcFrom: the year that need
+// starts (spec/career.md › Learning), questions: interview questions exist for it (data/questions.js), side: the side
+// project kind that trains it (sim/skills.js SIDE_SKILL) | null }. Read by sim/career.js, sim/offers.js,
+// sim/market.js and the 📚 tab (Computer.learnFit, S3·B, may read `pc` too).
 
-const SKILL_FIELDS = {};
+const SKILL_FIELDS = {
+  fund:     { main: false, chart: false, pc: null,  pcFrom: null, questions: true, side: null },
+  web:      { main: true,  chart: true,  pc: null,  pcFrom: null, questions: true, side: 'freelance' },
+  backend:  { main: true,  chart: true,  pc: null,  pcFrom: null, questions: true, side: 'opensource' },
+  mobile:   { main: true,  chart: true,  pc: 'mac', pcFrom: 2010, questions: true, side: 'app' },
+  db:       { main: true,  chart: true,  pc: null,  pcFrom: null, questions: true, side: null },
+  devops:   { main: true,  chart: true,  pc: 'ram', pcFrom: 2014, questions: true, side: null },
+  data:     { main: true,  chart: true,  pc: 'gpu', pcFrom: 2016, questions: true, side: null },
+  gamedev:  { main: true,  chart: true,  pc: 'gpu', pcFrom: 2010, questions: true, side: null },
+  security: { main: true,  chart: true,  pc: null,  pcFrom: null, questions: true, side: null },
+  hardware: { main: true,  chart: true,  pc: null,  pcFrom: null, questions: true, side: null },
+  ai:       { main: true,  chart: true,  pc: 'gpu', pcFrom: 2024, questions: true, side: null },
+  english:  { main: false, chart: false, pc: null,  pcFrom: null, questions: true, side: null },
+  comm:     { main: false, chart: false, pc: null,  pcFrom: null, questions: true, side: 'blog' },
+  lead:     { main: false, chart: true,  pc: null,  pcFrom: null, questions: true, side: null },
+  product:  { main: false, chart: true,  pc: null,  pcFrom: null, questions: true, side: null }
+};

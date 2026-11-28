@@ -1,11 +1,622 @@
 'use strict';
 
-// Dev Life — sim/offers.js: job offers rolled from data/jobs.js by the market, the reputation and the year; the
-// comparison rows; interviews. Owner: session 3 · track A (career sim). Contract: spec/contracts.md › Offers.
+// Dev Life — sim/offers.js: job offers rolled from data/jobs.js by the market, the hero's skills and reputation and the
+// year; their timing while the hero is open to them (or a recruiter's rare call); the comparison data the offer card
+// shows; Ask for more, Keep for a week, Decline; interviews (a chat, questions from data/questions.js, the result).
+// Used by sim/career.js (day: the offers' timing; take), sim/cheats.js (Shift+O: roll), sim/university.js may call
+// roll() for its own offers, ui/offer-compare.js and ui/interview.js (S3·C), the bot. Owner: session 3 · track A
+// (career sim). Contract: spec/contracts.md › Offers.
 //
-// STUB (session 1): the API it will offer —
-//   Offers.roll() → offer          an offer object (spec/contracts.md › Offers)
-//   Offers.compare(offer) → rows   [{ id, cur, new, better: -1 | 0 | 1, missing }] for ui/offer-compare.js
-//   Offers.interviewStart(offer) / Offers.answer(i) / Offers.result()
+// Offers and salaries:
+//   Offers.roll(opts?) → offer    a new offer object (spec/contracts.md › Offers), not yet in the list. opts (all
+//                                 optional): { title, kind, tpl, company, source } — source: 'roll' | 'recruiter' |
+//                                 'cheat' | 'internship' | 'max'
+//   Offers.receive(offer) → offer into S.career.offers (the oldest goes past OFFERS_MAX), a feed line, Bus `offer`
+//   Offers.find(id) · Offers.list() → S.career.offers
+//   Offers.salaryFor(titleId, kindId, stack, opts?) → kr before tax this year (the market's number, no jitter);
+//                                 opts { abroad, where, year }
+//   Offers.base(titleId, year?) → the title's base salary (TITLES[].base, before tax, that year's money)
+//   Offers.bandTop(titleId) → the most the title pays now (a raise or a promotion stops there)
+//   Offers.heroTitle() → the title the hero's skills and years fit now · Offers.experience() → years of work
+//   Offers.pause(offer) → 'important' | 'never'   whether its card pauses on Important only (spec/career.md › Offers)
+//   Offers.score(offer) → a number to rank offers by (money first, the title, growth): the autopilot and the bot
+// The comparison card (ui/offer-compare.js):
+//   Offers.compare(offer) → rows [{ id, cur, new, better: -1 | 0 | 1, missing: null | { text, params } }]; ids: salary,
+//                                 net, nextYear, title, kind, hours, overtime, commute (h a week), where, stack ([{ skill,
+//                                 min, have }]), equipment, stress, growth, novelty, stability, perks, team, needs
+//   Offers.missing(offer) → [{ text, params }]   what the hero lacks ("{skill} {need} — you have {have}" …)
+//   Offers.chance(offer) → { p, word: 'likely' | 'maybe' | 'a long shot' }   the interview's chance before it starts
+//   Offers.week(offer) → { meters: { id: per week }, money: per month, xp }   the routine's week with this job
+// The actions (each returns false when not possible now):
+//   Offers.decline(id) · Offers.keep(id) (once: a week more) · Offers.counter(id, 'salary' | 'remote') → 'ok' | 'no' |
+//   'lost' (once an offer) · Offers.prepare(id) (an evening's study: + INTERVIEW_PREP to the chance, once)
+//   Offers.accept(id) → bool      an offer that needs no interview (the internship's): taken at once
+// Interviews (S.career.interview = { offer: id, round, rounds, impression, answers: [{ q, pick, right }], questions:
+// [ids], at }):
+//   Offers.interviewStart(id) → the interview (Offers.apply is the same) · Offers.chat() → the impression 0..1
+//   Offers.question() → { id, skill, q, a, hint: index | null } | null   the question now (hint: the hero "knows")
+//   Offers.answer(i) → { right, rightIndex, why } · Offers.result() → { hired, p, want: skill | null }
+//   Offers.autoInterview(id) → the result of an interview the hero goes through alone (the autopilot, the bot)
+//   Offers.day()                  sim/career.js at midnight: the offers that expire, the next one when it is due
+//
+// CONTRACT: an offer gets `source`, `kept`, `countered`, `prep` (new fields, copied into S.job when taken); the
+// founder's and the internship's offers have `direct: true` (taken without an interview). S.career.nextOffer (the
+// hour the next offer comes) is a new field (Career.ensure). New Bus event `interview` { offer, hired }.
 
-const Offers = {};
+const Offers = (() => {
+  const TITLE = {};
+  for (const t of TITLES) TITLE[t.id] = t;
+  const has = (mod, fn) => !!mod && typeof mod[fn] === 'function';
+  const clamp01 = (x) => Math.max(0, Math.min(1, x));
+  const r2 = (x) => Math.round(x * 100) / 100;
+  const lvl = (id) => (S.skills[id] ? S.skills[id].lvl : 0);
+  const yearNow = () => Cal.yearF(S.hour);
+  const yearInt = () => Cal.at(S.hour).y;
+  const MONTH_H = 730;
+
+  // ── salaries ──
+
+  function inflation() {
+    const r = (DIFFICULTY[S.difficulty] || DIFFICULTY.medium).inflation;
+    return r === null || r === undefined ? Money.inflation() : r;
+  }
+
+  function base(titleId, year) {
+    const t = TITLE[titleId];
+    if (!t) return 0;
+    const y = year === undefined ? yearNow() : year;
+    const k = t.base;
+    if (y < k[0][0]) return Math.max(0, k[0][1] - (k[1][1] - k[0][1]) * (k[0][0] - y) / (k[1][0] - k[0][0]));
+    const last = k[k.length - 1];
+    if (y > last[0]) return last[1] * Math.pow(1 + inflation() + SALARY_FORECAST_REAL, y - last[0]);
+    return Market.lerp(k, y);
+  }
+
+  function salaryFor(titleId, kindId, stack, opts) {
+    const o = opts || {};
+    const kind = COMPANY_KINDS[kindId] || COMPANY_KINDS.product;
+    const d = Market.stackDemand(stack);
+    let m = kind.salary * (1 + SALARY_DEMAND_X * (d - 1));
+    if (o.abroad) m *= o.where === 'remote' ? SALARY_ABROAD.remote : SALARY_ABROAD.office;
+    m = Math.max(SALARY_RANGE[0], Math.min(SALARY_RANGE[1], 1 + SALARY_SPREAD * (m - 1)));
+    return base(titleId, o.year) * m * (DIFFICULTY[S.difficulty] || DIFFICULTY.medium).salary;
+  }
+
+  // the most a title pays this year (a raise and a promotion stop here)
+  function bandTop(titleId) {
+    return base(titleId) * SALARY_BAND_TOP * (DIFFICULTY[S.difficulty] || DIFFICULTY.medium).salary;
+  }
+
+  const roundKr = (kr) => Math.round(kr / SALARY_ROUND) * SALARY_ROUND;
+
+  // ── the hero's level ──
+
+  function bestTech() {
+    let best = 0, id = null;
+    for (const s of SKILL_IDS) if (SKILL_FIELDS[s] && SKILL_FIELDS[s].main && lvl(s) > best) { best = lvl(s); id = s; }
+    return { lvl: best, skill: id };
+  }
+
+  function needsMet(t) {
+    for (const k of Object.keys(t.needs || {})) if (lvl(k) < t.needs[k]) return false;
+    return true;
+  }
+
+  // years of work since the first job (an intern's months do not count); great reviews count a little more
+  function experience() {
+    let h = 0;
+    for (const x of S.career.history) if (x.title !== 'intern' && x.to > x.from) h += x.to - x.from;
+    if (S.job && S.job.title !== 'intern') h += S.hour - (S.job.titleSince || S.job.since);
+    const great = (S.career.reviews || []).slice(-4).filter((r) => r.result === 'great').length;
+    return Math.round((h / 8766 + great * PROMO_GREAT_YEARS) * 10) / 10;
+  }
+
+  function heroTitle() {
+    const b = bestTech().lvl;
+    const exp = experience();
+    let best = TITLE.junior;
+    for (const t of TITLES) {
+      if (t.ladder === 'out') continue;
+      if (t.level <= b && (t.years || 0) <= exp && needsMet(t) && t.rank > best.rank) best = t;
+    }
+    if (S.uni.status === 'studying' && best.rank > 1) return TITLE.junior;
+    return best;
+  }
+
+  // the title of the next offer: the hero's (or the job's, if higher), sometimes a step up
+  function pickTitle() {
+    let t = heroTitle();
+    if (S.job && TITLE[S.job.title] && TITLE[S.job.title].ladder !== 'out' && TITLE[S.job.title].rank > t.rank) t = TITLE[S.job.title];
+    if (t.next.length && Rng.chance(OFFER_STEP_UP)) {
+      // a step up only for a hero almost there: the main skill at most a level short, the soft needs met
+      const b = bestTech().lvl;
+      const exp = experience();
+      const near = (x) => b >= x.level - 1 && (x.years || 0) <= exp + 1 && Object.keys(x.needs || {}).every((k) => lvl(k) >= x.needs[k]);
+      const up = t.next.map((id) => TITLE[id]).filter((x) => x && near(x));
+      if (up.length) t = Rng.pick(up);
+    }
+    return t.id;
+  }
+
+  // ── rolling ──
+
+  const kindOpen = (k) => COMPANY_KINDS[k] && Cal.parse(COMPANY_KINDS[k].from) <= S.hour;
+  const tplOpen = (t) => Cal.parse(t.from) <= S.hour && (!t.to || Cal.at(S.hour).y <= +t.to) && kindOpen(t.kind) && Skills.isOpen(t.stack[0].skill);
+
+  function tplWeight(t, title) {
+    const main = t.stack[0];
+    const need = Math.max(1, title.level + main.min);
+    const fit = Math.max(0.15, Math.min(2, 1 + 0.35 * (lvl(main.skill) - need)));
+    return t.weight * fit * Market.stackDemand(t.stack.map((s) => s.skill));
+  }
+
+  function pickTemplate(titleId) {
+    let tid = titleId;
+    for (let guard = 0; guard < 6; guard++) {
+      const title = TITLE[tid];
+      const list = OFFER_TEMPLATES.filter((t) => !t.special && t.titles.indexOf(tid) >= 0 && tplOpen(t));
+      if (list.length) return { tpl: Rng.weighted(list, (t) => tplWeight(t, title)), title };
+      // no template for this title now: a step down the ladder
+      const down = TITLES.find((x) => x.next.indexOf(tid) >= 0);
+      if (!down) break;
+      tid = down.id;
+    }
+    return { tpl: OFFER_TEMPLATES.find((t) => t.id === 'product-backend'), title: TITLE.junior };
+  }
+
+  function lerpShare(keys) { return Market.lerp(keys, yearNow()); }
+
+  function rollWhere(t) {
+    if (t.where !== 'any') return t.where;
+    const r = Rng.float();
+    const hs = Market.remoteShare();     // the history's share of remote offers, else the curve
+    const remote = hs === null ? lerpShare(OFFER_REMOTE) : hs, hybrid = Math.min(1 - remote, lerpShare(OFFER_HYBRID));
+    return r < remote ? 'remote' : r < remote + hybrid ? 'hybrid' : 'office';
+  }
+
+  function rollEquipment(t, kind) {
+    let e = t.equipment;
+    if (!e) e = Rng.weighted(kind.equipment, (x) => x.weight);
+    const out = { kind: e.kind, tier: e.kind === 'byod' ? null : e.tier, minRamGB: null, model: null };
+    if (e.kind === 'byod') out.minRamGB = Math.round(Market.lerp(OFFER_BYOD_RAM_GB, yearNow()));
+    return out;
+  }
+
+  function buildStack(t, title) {
+    const stack = t.stack.map((s) => ({ skill: s.skill, min: Math.max(1, title.level + s.min) }));
+    const needs = Object.keys(title.needs || {}).map((k) => ({ skill: k, min: title.needs[k] }));
+    let out = stack.slice(0, Math.max(1, 3 - needs.length)).concat(needs);
+    if (out.length < 3 && yearInt() >= 2025 && Skills.isOpen('ai') && !out.some((s) => s.skill === 'ai') && Rng.chance(0.4)) {
+      out.push({ skill: 'ai', min: Math.max(1, Math.min(4, title.level - 2)) });
+    }
+    const seen = {};
+    out = out.filter((s) => (seen[s.skill] ? false : (seen[s.skill] = true)));
+    return out.slice(0, 3);
+  }
+
+  const vary = (x) => r2(clamp01(x + Rng.range(-0.05, 0.05)));
+
+  function roll(opts) {
+    const o = opts || {};
+    let tpl, title;
+    if (o.tpl) {
+      tpl = OFFER_TEMPLATES.find((t) => t.id === o.tpl);
+      title = TITLE[o.title || (tpl && tpl.titles[0])];
+    }
+    if (!tpl || !title) {
+      const p = pickTemplate(o.title && TITLE[o.title] ? o.title : pickTitle());
+      tpl = p.tpl;
+      title = p.title;
+      if (o.kind && o.title) {
+        const k = OFFER_TEMPLATES.filter((t) => !t.special && t.kind === o.kind && t.titles.indexOf(o.title) >= 0 && tplOpen(t));
+        if (k.length) tpl = Rng.pick(k);
+      }
+    }
+    const kindId = o.kind && COMPANY_KINDS[o.kind] ? o.kind : tpl.kind;
+    const kind = COMPANY_KINDS[kindId];
+    const stack = buildStack(tpl, title);
+    const where = rollWhere(tpl);
+    const perks = tpl.perks.slice();
+    for (const p of kind.perks) if (perks.indexOf(p) < 0 && Rng.chance(kind.perkChance) && Cal.parse(PERKS[p].from) <= S.hour) perks.push(p);
+    let hours = tpl.hours;
+    const fourday = HISTORY.some((e) => (e.opens || []).indexOf('fourday') >= 0) ? Market.opened('fourday') : yearInt() >= OFFER_FOURDAY_FROM;
+    if (fourday && Rng.chance(0.3) && perks.indexOf('fourday') < 0) { perks.push('fourday'); hours = OFFER_FOURDAY_HOURS; }
+    const company = o.company || (kind.names.length ? Rng.pick(kind.names) : S.hero.name);
+    let salary = salaryFor(title.id, kindId, stack, { abroad: tpl.abroad, where });
+    if (title.id === 'founder') salary = o.source === 'max' ? 0 : salary * STARTUP.pay;
+    salary = roundKr(salary * Rng.range(SALARY_JITTER[0], SALARY_JITTER[1]));
+    const nice = tpl.nice.filter((s) => Skills.isOpen(s) && !stack.some((x) => x.skill === s));
+    if (yearInt() >= 2023 && Skills.isOpen('ai') && nice.indexOf('ai') < 0 && !stack.some((x) => x.skill === 'ai')) nice.push('ai');
+    const team = Rng.chance(0.75) ? tpl.team : Rng.pick(['friendly', 'tense', 'distributed']);
+    const adj = tpl.adj || {};
+    const offer = {
+      id: State.id('o'), tpl: tpl.id, kind: kindId, company, title: title.id, salary,
+      hours, overtime: tpl.overtime, overtimePaid: tpl.overtimePaid,
+      where, officeDays: where === 'remote' ? 0 : where === 'hybrid' ? Rng.int(2, 3) : 5,
+      dist: tpl.abroad && where !== 'remote' ? 'centre' : Rng.pick(['centre', 'inner', 'inner', 'suburb']), abroad: tpl.abroad,
+      stack, nice,
+      equipment: rollEquipment(tpl, kind),
+      stress: vary(kind.stress + (adj.stress || 0) + (tpl.overtime === 'crunch' ? 0.1 : 0)),
+      growth: vary(kind.growth + (adj.growth || 0)),
+      novelty: vary(kind.novelty + (adj.novelty || 0)),
+      stability: vary(kind.stability + (adj.stability || 0)),
+      perks, team,
+      needs: { diploma: tpl.needs.diploma === null ? Rng.chance(kind.diploma) : !!tpl.needs.diploma, master: !!tpl.needs.master, english: tpl.needs.english },
+      expires: S.hour + OFFER_KEEP_DAYS * 24,
+      source: o.source || 'roll', kept: false, countered: false, prep: false
+    };
+    if (o.source === 'internship' || title.id === 'founder') offer.direct = true;
+    return offer;
+  }
+
+  function list() { return S.career.offers; }
+  function find(id) { return S.career.offers.find((o) => o.id === id) || null; }
+
+  function receive(offer) {
+    const L = S.career.offers;
+    L.push(offer);
+    const busy = S.career.interview ? S.career.interview.offer : null;
+    while (L.length > OFFERS_MAX) {
+      const i = L.findIndex((o) => o.id !== busy);
+      if (i < 0) break;
+      L.splice(i, 1);
+    }
+    Events.feed('job', 'A job offer: {title} at {company}', { title: offer.title, company: offer.company });
+    Bus.emit('offer', { offer });
+    return offer;
+  }
+
+  function remove(id) {
+    const L = S.career.offers;
+    const i = L.findIndex((o) => o.id === id);
+    if (i >= 0) L.splice(i, 1);
+    return i >= 0;
+  }
+
+  // ── what the offer means for the hero ──
+
+  function ramGB() {
+    const m = S.computer.machines.find((x) => x.id === S.computer.main);
+    if (!m) return null;
+    if (has(Computer, 'ramGB')) return Computer.ramGB(m);
+    let gb = 0;
+    for (const id of [].concat(m.parts.ram || [])) { const p = PARTS.find((x) => x.id === id); if (p && p.gb) gb += p.gb; }
+    return gb || null;
+  }
+
+  function missing(arg) {
+    const offer = typeof arg === 'string' ? find(arg) : arg;
+    if (!offer) return [];
+    const out = [];
+    for (const s of offer.stack) if (lvl(s.skill) < s.min) out.push({ text: '{skill} {need} — you have {have}', params: { skill: s.skill, need: s.min, have: lvl(s.skill) } });
+    const n = offer.needs || {};
+    if (n.diploma && !S.uni.diploma) out.push({ text: 'A diploma', params: {} });
+    if (n.master && !(S.uni.diploma && S.uni.diploma.degree === 'master') && S.uni.degree !== 'master') out.push({ text: "A master's degree", params: {} });
+    if (n.english && lvl('english') < n.english) out.push({ text: '{skill} {need} — you have {have}', params: { skill: 'english', need: n.english, have: lvl('english') } });
+    const e = offer.equipment || {};
+    if (e.kind === 'byod' && e.minRamGB) {
+      const gb = ramGB();
+      if (gb !== null && gb < e.minRamGB) out.push({ text: 'Own PC with {need} GB of memory — you have {have}', params: { need: e.minRamGB, have: gb } });
+    }
+    return out;
+  }
+
+  function fit(offer) {
+    let t = 0;
+    for (const s of offer.stack) { const h = lvl(s.skill); t += h >= s.min ? 1 : Math.max(0, 1 - INTERVIEW_FIT.below * (s.min - h)); }
+    return offer.stack.length ? t / offer.stack.length : 1;
+  }
+
+  function impressionBase() {
+    const I = INTERVIEW_IMPRESSION;
+    return clamp01(I.base + I.comm * lvl('comm') + I.calm * S.meters.calm + I.rep * S.career.reputation);
+  }
+
+  const questionsOn = () => !!(DIFFICULTY[S.difficulty] || DIFFICULTY.medium).questions;
+
+  function penalty(offer) {
+    let p = 0;
+    const n = offer.needs || {};
+    if (n.diploma && !S.uni.diploma) p += INTERVIEW_MISSING.diploma;
+    if (n.master && S.uni.degree !== 'master') p += INTERVIEW_MISSING.master;
+    if (n.english && lvl('english') < n.english) p += INTERVIEW_MISSING.english * (n.english - lvl('english'));
+    return p;
+  }
+
+  function pOf(offer, impression, answers) {
+    const P = INTERVIEW_P;
+    const f = fit(offer);
+    const a = answers === null ? f : answers;
+    let p = P.base + P.fit * f + P.impression * impression + P.answers * a + P.rep * S.career.reputation - penalty(offer) + (offer.prep ? INTERVIEW_PREP : 0);
+    if (S.career.history.some((h) => h.title === 'founder') && (offer.kind === 'startup' || offer.title === 'cto')) p += 0.05;
+    p *= 1 - INTERVIEW_FIT.weight + INTERVIEW_FIT.weight * f;
+    return Math.max(P.min, Math.min(P.max, p));
+  }
+
+  function word(p) { return p >= CHANCE_LIKELY ? 'likely' : p >= CHANCE_MAYBE ? 'maybe' : 'a long shot'; }
+
+  function chance(offer) {
+    const o = typeof offer === 'string' ? find(offer) : offer;
+    if (!o) return null;
+    if (o.direct) return { p: 1, word: 'likely' };
+    const p = r2(pOf(o, impressionBase(), questionsOn() ? Math.min(1, fit(o) * 0.8 + 0.1) : null));
+    return { p, word: word(p) };
+  }
+
+  // the job's commute a week (hours), as sim/routine.js counts it
+  function commuteWeek(job) {
+    if (!job || job.where === 'remote') return 0;
+    const days = job.where === 'hybrid' ? (job.officeDays || 3) : 5;
+    return r2((COMMUTE_H[job.dist] || COMMUTE_H.inner) * days);
+  }
+
+  function week(arg) {
+    const offer = typeof arg === 'string' ? find(arg) : arg;
+    if (!offer) return null;
+    const job = S.job, routine = S.routine;
+    S.routine = JSON.parse(JSON.stringify(routine));
+    S.job = Object.assign({}, offer, { performance: PERF_START, since: S.hour, nextReview: S.hour });
+    try {
+      Routine.fix();
+      return Routine.preview();
+    } finally {
+      S.job = job;
+      S.routine = routine;
+    }
+  }
+
+  function expectRaise(job) {
+    if (!job || !TITLE[job.title]) return 0;
+    const perf = typeof job.performance === 'number' ? job.performance : PERF_START;
+    let band = 'improve';
+    for (const b of REVIEW_BANDS) if (perf >= b[0]) { band = b[1]; break; }
+    const r = REVIEW_RAISE[band];
+    return (r[0] + r[1]) / 2 * 2;            // two reviews a year
+  }
+
+  function compare(offer) {
+    const o = typeof offer === 'string' ? find(offer) : offer;
+    if (!o) return [];
+    const c = S.job;
+    const sign = (a, b, up) => (a === null || a === undefined || b === null || b === undefined || a === b ? 0 : (b > a) === up ? 1 : -1);
+    const rows = [];
+    const row = (id, cur, nw, better, miss) => rows.push({ id, cur: cur === undefined ? null : cur, new: nw, better: better || 0, missing: miss || null });
+    const OT = ['none', 'sometimes', 'often', 'crunch'];
+    const curNext = c ? Math.round(c.salary * (1 + expectRaise(c))) : null;
+    const newNext = Math.round(o.salary * (1 + expectRaise(Object.assign({}, o, { performance: PERF_START + 10 }))));
+    row('salary', c ? c.salary : null, o.salary, sign(c ? c.salary : 0, o.salary, true));
+    row('net', c ? Money.net(c.salary) : null, Money.net(o.salary), sign(c ? Money.net(c.salary) : 0, Money.net(o.salary), true));
+    row('nextYear', curNext, newNext, sign(curNext || 0, newNext, true));
+    row('title', c ? c.title : null, o.title, c && TITLE[c.title] && TITLE[o.title] ? sign(TITLE[c.title].rank, TITLE[o.title].rank, true) : 0);
+    row('kind', c ? c.kind : null, o.kind, 0);
+    row('hours', c ? c.hours : null, o.hours, c ? sign(c.hours, o.hours, false) : 0);
+    row('overtime', c ? c.overtime : null, o.overtime, c ? sign(OT.indexOf(c.overtime), OT.indexOf(o.overtime), false) : 0);
+    row('commute', c ? commuteWeek(c) : null, commuteWeek(o), c ? sign(commuteWeek(c), commuteWeek(o), false) : 0);
+    row('where', c ? c.where : null, o.where, 0);
+    const stack = o.stack.map((s) => ({ skill: s.skill, min: s.min, have: lvl(s.skill) }));
+    const short = stack.find((s) => s.have < s.min);
+    row('stack', c ? c.stack.map((s) => ({ skill: s.skill, min: s.min, have: lvl(s.skill) })) : null, stack, short ? -1 : 0,
+      short ? { text: '{skill} {need} — you have {have}', params: { skill: short.skill, need: short.min, have: short.have } } : null);
+    const ram = ramGB();
+    const eq = Object.assign({}, o.equipment, { haveRamGB: ram });
+    const eqShort = o.equipment.kind === 'byod' && o.equipment.minRamGB && ram !== null && ram < o.equipment.minRamGB;
+    const TIER = { weak: 1, good: 2, top: 3 };
+    const tierOf = (e) => (e && e.kind !== 'byod' ? TIER[e.tier] || 1 : 0);
+    row('equipment', c ? c.equipment : null, eq, eqShort ? -1 : c ? sign(tierOf(c.equipment), tierOf(o.equipment), true) : 0,
+      eqShort ? { text: 'Own PC with {need} GB of memory — you have {have}', params: { need: o.equipment.minRamGB, have: ram } } : null);
+    row('stress', c ? c.stress : null, o.stress, c ? sign(c.stress, o.stress, false) : 0);
+    row('growth', c ? c.growth : null, o.growth, c ? sign(c.growth, o.growth, true) : 0);
+    row('novelty', c ? c.novelty : null, o.novelty, c ? sign(c.novelty, o.novelty, true) : 0);
+    row('stability', c ? c.stability : null, o.stability, c ? sign(c.stability, o.stability, true) : 0);
+    row('perks', c ? c.perks : null, o.perks, c ? sign(c.perks.length, o.perks.length, true) : 0);
+    row('team', c ? c.team : null, o.team, 0);
+    const miss = missing(o).filter((m) => m.text === 'A diploma' || m.text === "A master's degree" || (m.params.skill === 'english'));
+    row('needs', c ? c.needs : null, o.needs, miss.length ? -1 : 0, miss[0] || null);
+    return rows;
+  }
+
+  function pause(offer) {
+    const o = typeof offer === 'string' ? find(offer) : offer;
+    if (!o) return 'never';
+    if (!S.job || o.source === 'internship' || o.source === 'max') return 'important';
+    if (o.salary > S.job.salary * (1 + OFFER_PAUSE_BETTER)) return 'important';
+    const dreams = S.goals.dreams || [];
+    if (dreams.indexOf('abroad') >= 0 && o.abroad) return 'important';
+    if (dreams.indexOf('lead35') >= 0 && TITLE[o.title] && TITLE[o.title].rank >= TITLE.lead.rank && State.age() < 35) return 'important';
+    return 'never';
+  }
+
+  function score(offer) {
+    const t = TITLE[offer.title];
+    return offer.salary * (1 + 0.1 * (offer.growth - 0.5)) * (1 - 0.05 * (offer.stress - 0.5)) + (t ? t.rank * 500 : 0);
+  }
+
+  // ── the actions ──
+
+  function decline(id) { return remove(id); }
+
+  function keep(id) {
+    const o = find(id);
+    if (!o || o.kept) return false;
+    o.kept = true;
+    o.expires = (o.expires || S.hour) + OFFER_KEEP_DAYS * 24;
+    return true;
+  }
+
+  function counter(id, what) {
+    const o = find(id);
+    if (!o || o.countered || o.direct) return false;
+    o.countered = true;
+    if (Rng.chance(OFFER_COUNTER.lose)) {
+      remove(id);
+      Events.feed('job', '{company} took the offer back', { company: o.company });
+      return 'lost';
+    }
+    if (!Rng.chance(OFFER_COUNTER.ok + OFFER_COUNTER.repX * S.career.reputation)) return 'no';
+    if (what === 'remote' && o.where !== 'remote') {
+      if (o.where === 'office') { o.where = 'hybrid'; o.officeDays = 2; } else { o.where = 'remote'; o.officeDays = 0; }
+    } else o.salary = roundKr(o.salary * (1 + Rng.range(OFFER_COUNTER.salary[0], OFFER_COUNTER.salary[1])));
+    return 'ok';
+  }
+
+  function prepare(id) {
+    const o = find(id);
+    if (!o || o.prep || o.direct) return false;
+    o.prep = true;
+    Events.apply(INTERVIEW_PREP_FX, { text: 'Getting ready for an interview' });
+    return true;
+  }
+
+  function accept(id) {
+    const o = find(id);
+    if (!o || !o.direct) return false;
+    remove(id);
+    Career.take(o);
+    return true;
+  }
+
+  // ── interviews ──
+
+  function pickQuestions(offer, n) {
+    if (!n) return [];
+    const skills = offer.stack.map((s) => s.skill).concat('fund');
+    const needOf = (sk) => { const s = offer.stack.find((x) => x.skill === sk); return s ? s.min : (TITLE[offer.title] ? TITLE[offer.title].level : 2); };
+    const y = yearInt();
+    const inYear = (q) => +q.from <= y && (!q.to || +q.to >= y);
+    let pool = QUESTIONS.filter((q) => inYear(q) && skills.indexOf(q.skill) >= 0 && q.levels[0] <= needOf(q.skill) && needOf(q.skill) <= q.levels[1]);
+    if (pool.length < n) pool = pool.concat(QUESTIONS.filter((q) => inYear(q) && skills.indexOf(q.skill) >= 0 && pool.indexOf(q) < 0));
+    if (pool.length < n) pool = pool.concat(QUESTIONS.filter((q) => inYear(q) && pool.indexOf(q) < 0));
+    return Rng.shuffle(pool.slice()).slice(0, n).map((q) => q.id);
+  }
+
+  function interviewStart(id) {
+    const o = find(id);
+    if (!o || o.direct || S.career.interview) return null;
+    const D = DIFFICULTY[S.difficulty] || DIFFICULTY.medium;
+    const rounds = Math.max(1, D.interviewRounds || 1);
+    const per = D.questions ? (INTERVIEW_QUESTIONS[S.difficulty] || INTERVIEW_QUESTIONS.medium) : 0;
+    Events.apply(INTERVIEW_FX, { text: 'A job interview' });
+    S.career.interview = { offer: id, round: 0, rounds, impression: null, answers: [], questions: pickQuestions(o, per * (rounds - 1)), at: S.hour };
+    return S.career.interview;
+  }
+
+  function chat() {
+    const I = S.career.interview;
+    if (!I || I.impression !== null) return I ? I.impression : null;
+    I.impression = r2(clamp01(impressionBase() + Rng.normal(0, INTERVIEW_IMPRESSION.sd)));
+    I.round = 1;
+    return I.impression;
+  }
+
+  const QBY = {};
+  for (const q of QUESTIONS) QBY[q.id] = q;
+
+  function hint(q) {
+    const l = lvl(q.skill);
+    return l >= Math.min(q.levels[1], q.levels[0] + INTERVIEW_HINT) ? q.right : null;
+  }
+
+  function question() {
+    const I = S.career.interview;
+    if (!I || I.impression === null) return null;
+    const qid = I.questions[I.answers.length];
+    const q = qid && QBY[qid];
+    if (!q) return null;
+    return { id: q.id, skill: q.skill, q: q.q, a: q.a.slice(), hint: hint(q), n: I.answers.length + 1, of: I.questions.length };
+  }
+
+  function answer(i) {
+    const I = S.career.interview;
+    const cur = question();
+    if (!I || !cur) return null;
+    const q = QBY[cur.id];
+    const right = i === q.right;
+    I.answers.push({ q: q.id, pick: i, right });
+    const per = I.questions.length / Math.max(1, I.rounds - 1);
+    I.round = 1 + Math.floor(I.answers.length / Math.max(1, per));
+    return { right, rightIndex: q.right, why: q.why };
+  }
+
+  function result() {
+    const I = S.career.interview;
+    if (!I) return null;
+    if (I.impression === null) chat();
+    const o = find(I.offer);
+    S.career.interview = null;
+    if (!o) return { hired: false, p: 0, want: null };
+    const ans = I.questions.length ? I.answers.filter((a) => a.right).length / I.questions.length : null;
+    const p = r2(pOf(o, I.impression, ans));
+    const hired = Rng.chance(p);
+    remove(o.id);
+    let want = null;
+    if (hired) {
+      Events.feed('job', 'Interview at {company}: you got the job!', { company: o.company });
+      Bus.emit('interview', { offer: o.id, hired: true });
+      Career.take(o);
+    } else {
+      let gap = 0;
+      for (const s of o.stack) if (s.min - lvl(s.skill) > gap) { gap = s.min - lvl(s.skill); want = s.skill; }
+      if (want) Events.feed('job', 'Interview at {company}: not this time. They wanted more {skill}', { company: o.company, skill: want });
+      else Events.feed('job', 'Interview at {company}: not this time', { company: o.company });
+      Bus.emit('interview', { offer: o.id, hired: false });
+    }
+    return { hired, p, want };
+  }
+
+  // the hero answers alone: the hint when there is one, else by the skill's level
+  function autoInterview(id) {
+    const o = find(id);
+    if (!o) return null;
+    if (o.direct) { accept(id); return { hired: true, p: 1, want: null }; }
+    if (!interviewStart(id)) return null;
+    chat();
+    for (let q = question(); q; q = question()) {
+      const d = QBY[q.id];
+      const R = INTERVIEW_RIGHT;
+      const pr = Math.max(R.min, Math.min(R.max, R.base + R.perLevel * (lvl(d.skill) - d.levels[0])));
+      let pick = q.hint;
+      if (pick === null) pick = Rng.chance(pr) ? d.right : (d.right + 1 + Rng.int(0, d.a.length - 2)) % d.a.length;
+      answer(pick);
+    }
+    return result();
+  }
+
+  // ── the timing ──
+
+  const studying = () => ['studying', 'leave'].indexOf(S.uni.status) >= 0;
+
+  function gapDays() {
+    const C = S.career;
+    const open = C.openToOffers || !S.job;
+    const r = open ? OFFER_EVERY_DAYS : OFFER_RECRUITER_DAYS;
+    let d = Rng.range(r[0], r[1]) / (1 + C.reputation / 100 * OFFER_REP_X);
+    if (!S.job) d *= OFFER_UNEMPLOYED_X;
+    if (C.contacts && C.contacts > S.hour) d *= CONTACTS_X;
+    const b = bestTech();
+    if (b.skill) d /= Math.max(0.6, Market.demand(b.skill));
+    if (heroTitle().rank <= 1) d /= Math.max(0.3, Market.juniors());
+    return d;
+  }
+
+  function schedule() { S.career.nextOffer = S.hour + Math.round(gapDays() * 24); }
+
+  function day() {
+    const C = S.career;
+    const busy = C.interview ? C.interview.offer : null;
+    for (const o of C.offers.slice()) {
+      if (o.id === busy || o.expires === null || o.expires === undefined || o.expires > S.hour) continue;
+      remove(o.id);
+      Events.feed('job', 'The offer from {company} has expired', { company: o.company });
+    }
+    if (studying()) return;
+    if (C.nextOffer === null || C.nextOffer === undefined) { schedule(); return; }
+    if (S.hour < C.nextOffer) return;
+    const open = C.openToOffers || !S.job;
+    if (open || C.reputation >= OFFER_RECRUITER_REP) receive(roll({ source: open ? 'roll' : 'recruiter' }));
+    schedule();
+  }
+
+  return { roll, receive, find, list, salaryFor, base, bandTop, heroTitle, bestTech, experience, pause, score, compare, missing, chance, week,
+    decline, keep, counter, prepare, accept, interviewStart, apply: interviewStart, chat, question, answer, result,
+    autoInterview, day, schedule, commuteWeek, ramGB, fit };
+})();

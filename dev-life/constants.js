@@ -300,6 +300,133 @@ const UNI_SESSIONS_KEPT = 16;              // past sessions kept in S.uni.sessio
 
 // ── career, offers and market · owner: session 3 · track A ───────────────────────────────────────────────────
 
+// the market (sim/market.js, data/market.js)
+const MARKET_MIN = 0.5;                    // a skill's demand never below…
+const MARKET_MAX = 2;                      // …or above this
+const MARKET_NEWS_STEP = 0.12;             // a skill's demand moving this far since its last news line makes a new one
+const MARKET_NEWS_MAX = 24;                // news lines kept in S.market.news
+const MARKET_TREND = 0.06;                 // demand up (down) this much over the last 12 months: the chart's Hot (Cooling) tag
+const MARKET_STEP_MONTHS = 12;             // a history event's market / juniors step fades to 0 over this many months (the
+                                           // curves carry the trend; the event is the day the news arrives)
+const AGENTS_AI_X = 1.25;                  // from the history's `agents` (2025): the AI tools' work multiplier × this
+const MARKET_HARD_SHOCK = { chance: 0.02, size: [0.06, 0.15], months: [3, 6], skills: 2 };   // Hard: a random small dip a
+                                           // month by this chance, on this many skills, by this much, for these months
+// salaries (spec/career.md › Salaries; the base by title and year is TITLES[].base in data/jobs.js)
+const SALARY_DEMAND_X = 0.3;               // salary × (1 + X × (the stack's demand − 1)): the market's pull, softened
+const SALARY_FORECAST_REAL = 0.01;         // after the last base year (2026) the base grows by the inflation + this a year
+const SALARY_JITTER = [0.96, 1.04];        // an offer's salary around the market's number
+const SALARY_SPREAD = 0.6;                 // the multipliers (company kind × stack demand × abroad) count this much…
+const SALARY_RANGE = [0.85, 1.15];         // …and stay within this × the title's base: a title pays within its band
+                                           // (big tech at the top), the difficulty's factor on top
+const SALARY_ROUND = 100;                  // salaries are whole hundreds
+const SALARY_ABROAD = { remote: 1.15, office: 1.25 };  // a job abroad: remote from home, or a relocation (with big tech's ×1.3: ≈ ×1.6)
+const SALARY_BAND_TOP = 1.2;               // a raise never lifts a salary above the title's base × this (× the difficulty)
+const HOURLY_MONTH_H = 168;                // hours a month that make a salary's hourly rate (overtime pay)
+const OVERTIME_PAY_X = 1.5;                // paid overtime: the hourly rate × this
+// offers (sim/offers.js)
+const OFFER_EVERY_DAYS = [14, 42];         // open to offers: the next one in this many days (spec: every 2–6 weeks)…
+const OFFER_RECRUITER_DAYS = [90, 240];    // …not open: a recruiter calls this rarely…
+const OFFER_RECRUITER_REP = 40;            // …and only with a reputation above this
+const OFFER_REP_X = 0.8;                   // the gap ÷ (1 + reputation / 100 × this)
+const OFFER_UNEMPLOYED_X = 0.5;            // the gap × this while looking for a job without one
+const OFFER_KEEP_DAYS = 7;                 // an offer waits this long (Keep for a week: once more)
+const OFFERS_MAX = 4;                      // offers waiting at most (the oldest goes)
+const OFFER_STEP_UP = 0.3;                 // the chance an offer is one title above the hero's
+const OFFER_AUTO_DAYS = 2;                 // the autopilot answers an offer to a hero without a job after this
+const OFFER_PAUSE_BETTER = 0.2;            // an offer that pays this much more than the job pauses on Important only
+const OFFER_COUNTER = { ok: 0.45, lose: 0.15, salary: [0.04, 0.1], repX: 0.004 };   // Ask for more: the chance it works
+                                           // (+ reputation × repX), the chance the offer is lost, the salary's step
+const OFFER_REMOTE = [[2010, 0.03], [2019, 0.06], [2020.2, 0.6], [2021.5, 0.45], [2023, 0.25], [2030, 0.3]];   // share of
+                                           // remote offers by year (linear, the last held)
+const OFFER_HYBRID = [[2010, 0.02], [2019, 0.08], [2020.2, 0.3], [2022, 0.55], [2030, 0.55]];   // share of hybrid offers
+const OFFER_BYOD_RAM_GB = [[2010, 4], [2014, 8], [2018, 16], [2024, 32], [2034, 64]];   // a BYOD job's minimum RAM by year
+const OFFER_FOURDAY_FROM = 2028;           // the four-day-week perk exists from this year (forecast)
+const OFFER_FOURDAY_HOURS = 6.5;           // a four-day week as hours a weekday
+// interviews (sim/offers.js; the rounds and whether there are questions: DIFFICULTY)
+const INTERVIEW_FX = { energy: -8, calm: -3, hours: 3 };   // an interview's evening (fx)
+const INTERVIEW_P = { base: 0.1, fit: 0.45, impression: 0.2, answers: 0.15, rep: 0.0015, min: 0.05, max: 0.95 };   // the
+                                           // chance = base + fit × skills' fit + impression + answers' share + reputation
+const INTERVIEW_MISSING = { diploma: 0.25, master: 0.2, english: 0.08 };   // the chance falls this much for each missing need
+const INTERVIEW_FIT = { below: 0.35, weight: 0.6 };   // a stack skill below its minimum: its fit falls this much a level; the whole
+                                           // chance × (1 − weight + weight × fit), so a far-off job stays a long shot
+const INTERVIEW_IMPRESSION = { base: 0.3, comm: 0.045, calm: 0.003, rep: 0.002, sd: 0.08 };   // the chat (0..1)
+const INTERVIEW_QUESTIONS = { medium: 2, hard: 3 };   // questions in a questions round
+const INTERVIEW_HINT = 2;                  // the hero's level this far above a question's top shows the likely answer
+const INTERVIEW_RIGHT = { base: 0.4, perLevel: 0.12, min: 0.2, max: 0.95 };   // a question answered right without the hint
+const INTERVIEW_PREP = 0.1;                // preparing for an interview (a weekend's evening) adds this to the chance
+const INTERVIEW_PREP_FX = { hours: 4, energy: -4 };
+// the job (sim/career.js)
+const PERF_START = 55;                     // performance on the first day of a job
+const PERF_EMA = 0.004;                    // each work hour performance moves this share toward the hour's score
+const PERF_SCORE = [12, 58];               // the hour's score = a + b × output (output = Focus × fit × AI tools × equipment)
+const PERF_TENURE = [2, 6];                // + points a year in the title (knowing the job), at most this many
+const PERF_FIT = [0.4, 1.1];               // a stack skill's fit = (level + 1) / (min + 1), within these
+const PERF_OVERTIME_PT = 5;                // score points per overtime hour a day above what the job's culture expects…
+const PERF_OVERTIME_MAX = 15;              // …at most
+const PERF_UNDER_PT = 6;                   // score points lost per hour a day below the culture's expected overtime
+const OVERTIME_EXPECTED = { none: 0, sometimes: 0.5, often: 1.5, crunch: 3 };   // hours a day the culture expects
+const AI_OUTPUT_X = 0.06;                  // work's output × (1 + this × AI tools level): ×1.6 at level 10
+const EQUIP_OUTPUT = { weak: 0.88, good: 1, top: 1.05, byodWeak: 0.85 };   // the company's machine (BYOD: the hero's PC)
+const JOB_XP_H = 2.2;                      // skill XP an hour of work at Focus 1 and growth 0.5 (≈ a quarter of study)
+const JOB_XP_GROWTH = [0.6, 0.8];          // × (a + b × the job's growth)
+const JOB_XP_SPLIT = { main: 0.5, other: 0.3, comm: 0.1, ai: 0.1, english: 0.05 };   // the stack's first skill, the others, Communication,
+                                           // AI tools (from 2023), English (×2 abroad); Leadership and Product by the title (TITLES[].soft)
+const JOB_DAY_FX = { novelty: 1.2, friendly: 0.15, tense: -0.25, distributed: -0.05 };   // a workday: Spark ±(novelty −
+                                           // 0.5) × novelty, Friends by a friendly team, Calm by a tense one
+const REVIEW_MONTHS = 6;                   // a review every six months
+const REVIEW_BANDS = [[85, 'great'], [70, 'good'], [50, 'ok'], [0, 'improve']];   // performance → the review's word
+const REVIEW_RAISE = { great: [0.06, 0.1], good: [0.03, 0.06], ok: [0, 0.02], improve: [0, 0] };   // the raise's range
+const REVIEW_BONUS = { great: 1, good: 0.25 };   // a bonus in months of salary (before tax)
+const REVIEW_REP = { great: 2, good: 1 };  // reputation a review adds
+const REVIEW_HARD_WARNINGS = 2;            // Hard: this many 'improve' reviews in a row bring a warning, one more the end
+const PROMO_PERF = 70;                     // performance at a review that allows a promotion…
+const PROMO_PERF_LEAD = 78;                // …to a lead title or above (TITLES rank ≥ 4)
+const PROMO_MIN_MONTHS = { intern: 3, junior: 18, middle: 24, senior: 30, lead: 30, architect: 36, manager: 30, head: 36 };
+const PROMO_GREAT_YEARS = 0.5;            // each 'great' review among the last four counts as this many years of experience
+const PROMO_RAISE = 0.08;                  // a promotion pays at least this much more (or the new title's market)
+const PROMO_WAIT_DAYS = 14;                // a promotion nobody answered is taken after this (the first branch)
+const RAISE_ASK = { base: 0.2, perf: 0.008, demand: 0.3, offer: 0.35, pct: [0.03, 0.08] };   // asking for a raise: the
+                                           // chance = base + perf × (performance − 50) + demand × (demand − 1) + an offer in
+                                           // hand that pays more; the raise's range (an offer in hand: matched up to it)
+const NOTICE_DAYS = 30;                    // quitting: the notice period
+const SEVERANCE_MONTHS = 2;                // severance: months of salary (before tax)
+const BENEFIT_SHARE = 0.5;                 // unemployment money: this share of the last salary after tax…
+const BENEFIT_MONTHS = 6;                  // …a month, for this many months
+const LAYOFF_BASE = 0.25;                  // the chance of layoffs a year × (1 − the company's stability)…
+const LAYOFF_SAFE_PERF = 75;               // …a hero with this performance is kept
+const LAYOFF_CHOICE = 0.5;                 // the share of layoffs that offer "stay with more work, or take the package"
+const LAYOFF_PACKAGE_MONTHS = 3;           // the package: months of salary
+const LAYOFF_WAIT_DAYS = 7;                // the choice unanswered: the package if Calm is below LAYOFF_CALM, else stay
+const LAYOFF_CALM = 40;
+const LAYOFF_STAY_STRESS = 0.15;           // staying adds this to the job's stress
+const CAREER_GRAD_FALLBACK = '2014-06-20'; // without sim/university.js: the bachelor's ends on this day
+// learning (spec/career.md › Learning; the speeds are LEARN_METHOD_X): costs in 2010 money
+const LEARN_COST = { books: 370, course: 280, bootcamp: 47000 };   // a book (once per level), a course (a month), a bootcamp
+const BOOTCAMP_DAYS = 90;                  // a bootcamp: three months full time, between jobs
+const BOOTCAMP_STUDY_H = 8;                // …its study hours a day
+const CERT_MIN_LEVEL = 3;                  // a course gives a certificate for each level from this one
+const CONF_KR = 3500;                      // a conference with the trip (2010 money); the conference perk pays it
+const CONF_XP = 0.3;                       // its burst of XP: this share of the skill's level
+const CONF_FX = { spark: 8, mood: 4, energy: -6, rep: 2, hours: 8 };
+const CONTACTS_DAYS = 180;                 // contacts from a conference make offers come sooner for this long…
+const CONTACTS_X = 0.7;                    // …the gap × this
+// side projects, freelance and a startup (sim/career.js)
+const SIDE_OSS = { repH: 0.006, milestoneH: 150 };   // open source: reputation an hour, a portfolio entry every
+                                           // milestone (its star moment is a card: open-source-noticed)
+const SIDE_APP = { launchH: 200, users: [50, 400], growth: [0.02, 0.12], krPerUser: 2, sellX: 18 };   // an own app: hours to
+                                           // the launch, the first users × quality, monthly growth, kr a user a month, sold
+                                           // for this many months of income
+const SIDE_BLOG = { repH: 0.01, from: 2017, krPerRep: 12 };   // a blog: reputation an hour, money from this year by reputation
+const GIG = { hours: [15, 50], rate: [[2012, 250], [2020, 450], [2026, 600]], days: [10, 30], late: { calm: -6, rep: -2, pay: 0.7 } };
+                                           // a freelance gig: its hours, kr an hour before tax by year, days to the deadline
+const FREELANCE_HOURS = 6;                 // a full-time freelancer's work hours a weekday at the start (the rate: TITLES)
+const FREELANCE_BILLED = [0.45, 0.85];     // the share of the work hours a client pays for (× demand, reputation)
+const FREELANCE_FROM = '2014-07';          // full-time freelance is a choice from chapter 2
+const STARTUP = { years: 3, equity: 0.25, payout: [300000, 2500000], pay: 0.6, odds: { grow: 0.35, pivot: 0.25, sold: 0.15, closed: 0.25 },
+  skillX: 0.04 };                          // three yearly turns; the founder's equity, a sale's value (2010 money), the pay
+                                           // after a funding round (× the founder's base), the odds (+ skillX × Product and
+                                           // Leadership levels to grow and sold)
+
 
 
 // ── computer and desk · owner: session 3 · track B ───────────────────────────────────────────────────────────

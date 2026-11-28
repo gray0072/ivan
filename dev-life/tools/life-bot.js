@@ -9,8 +9,8 @@
 // A (core sim); more policies and checks: session 2 · track A (Party student, the student's checks), session 4 ·
 // track A (the rest).
 //
-// Usage: node dev-life/tools/life-bot.js [--policy nothing|balanced|party|jobonly|all] [--seed 1] [--years 4] [--twice]
-//                                        [--difficulty medium] [--limit 120] [--quiet]
+// Usage: node dev-life/tools/life-bot.js [--policy nothing|balanced|party|jobonly|workaholic|learner|homebody|all] [--seed 1]
+//                                        [--years 16] [--twice] [--difficulty medium] [--limit 120] [--quiet]
 //   --policy     a policy below (default: all of them, one after the other)
 //   --years      game years from the start (1 September 2010); a line at each 1 September
 //   --twice      run each life twice and compare (determinism)
@@ -35,11 +35,28 @@
 // at least the base stipend after the first session and can afford the first PC (9 000) before the 3rd year;
 // Student job, no study loses the stipend at least once and still graduates; Party student ends with retakes, not
 // expelled (on Medium); no policy ever leaves the university (on every level).
+//
+// The career (session 3 · track A): workaholic — "Workaholic": a balanced student; at work the Crunch preset (3 h of
+// overtime a weekday), always open to offers and takes one that pays 5 % more (paid overtime counted) at the same title or higher, asks for a
+// raise each year; learner — "Learner": the Study sprint preset, a long learning plan by an online course (web →
+// backend → databases, then the lowest of a list, refilled), a conference a year, open to offers only while the job
+// grows little and takes the one that grows more; homebody — "Homebody": the Family first preset, never open to
+// offers after the first job, says no to the lead and manager promotions. Do nothing and Balanced find a job through
+// the autopilot. Each line gets the career column (title @ company kind, salary before tax, performance, reputation;
+// `student` / `no job`), a `career` line per policy (the title and salary at 1 September 2016, 2020 and 2026, the
+// share of days with a job since the job search began, the reviews, the salary earned after tax, the skill levels'
+// sum, the worst salary against its band) and the checks: each month with a job, the salary within CAREER_BAND × its
+// title's base of the year (spec/career.md › Salaries, × the difficulty's factor; not a freelancer's or a founder's);
+// from 8 years on, a job at
+// least 70 % of the days since graduation; Workaholic earns the most and Learner has the highest skills of the
+// policies run (Medium).
 
 const os = require('os');
 const { load } = require('./sim-files');
 
 const LIMIT_ZERO_DAYS = 30;
+const CAREER_BAND = [0.75, 1.25];        // a salary before tax within this × its title's base of the year (× the difficulty)
+const CAREER_YEARS = [2016, 2020, 2026];  // the career line's moments (1 September)
 
 // a policy's student moves, run after every step of the bot (at most a week): a summer job each May, the best internship
 const STUDENT_SUMMER = "if (S.uni.status === 'studying') { const it = University.internship();" +
@@ -71,6 +88,41 @@ const POLICIES = {
   jobonly: {
     name: 'Student job, no study',
     setup: "S.autopilot.on = true; Routine.set('weekday', 'study', 0); Routine.set('weekend', 'study', 0); University.takeJob('cafe');"
+  },
+  workaholic: {
+    name: 'Workaholic',
+    setup: "S.autopilot.on = true; Routine.preset('balanced'); S.routine.choices.uniShare = 0.7; S.routine.choices.learn = 'backend';" +
+      " S.learn.queue = [{ skill: 'backend', target: 4, method: 'free' }, { skill: 'web', target: 3, method: 'free' }];",
+    student: STUDENT_SUMMER,
+    career: "if (S.job) { if (S.routine.preset !== 'crunch') Routine.preset('crunch'); if (!S.career.openToOffers) Career.setOpen(true);" +
+      " if (Career.canAskRaise() && Cal.at(S.hour).m === 3) Career.askRaise();" +
+      " const rank = (t) => (TITLES.find((x) => x.id === t) || { rank: 0 }).rank;" +
+      " const v = (o) => o.salary * (o.overtimePaid ? 1.4 : 1);" +
+      " const best = S.career.offers.filter((o) => !S.career.interview && o.title !== 'founder' && rank(o.title) >= rank(S.job.title) && v(o) > v(S.job) * 1.05)" +
+      ".sort((a, b) => v(b) - v(a))[0]; if (best) Offers.autoInterview(best.id); }"
+  },
+  learner: {
+    name: 'Learner',
+    setup: "S.autopilot.on = true; Routine.preset('sprint'); S.routine.choices.uniShare = 0.5; S.routine.choices.learn = 'web';" +
+      " S.learn.queue = [{ skill: 'web', target: 4, method: 'free' }, { skill: 'backend', target: 4, method: 'free' }, { skill: 'db', target: 3, method: 'free' }];",
+    student: STUDENT_SUMMER,
+    career: "if (S.flags.careerStarted) { const q = S.learn.queue; if (q.length < 2) { const order = ['backend', 'web', 'db', 'devops', 'data', 'ai', 'security', 'fund', 'comm', 'lead', 'english'];" +
+      " const pick = order.filter((k) => Skills.isOpen(k) && S.skills[k].lvl < 10 && !q.some((x) => x.skill === k)).sort((a, b) => S.skills[a].lvl - S.skills[b].lvl)[0];" +
+      " if (pick) Career.queueAdd(pick, S.skills[pick].lvl + 2, 'course'); }" +
+      " if (S.routine.choices.method !== 'course') Career.setLearning(null, 'course');" +
+      " if (S.job) { if (S.routine.preset !== 'sprint') Routine.preset('sprint'); const y = Cal.at(S.hour).y;" +
+      " if (Cal.at(S.hour).m === 4 && S.flags.learnerConf !== y && S.money.cash > 20000) { S.flags.learnerConf = y; Career.conference(Skills.target().skill); }" +
+      " const rank = (t) => (TITLES.find((x) => x.id === t) || { rank: 0 }).rank; Career.setOpen(S.job.growth < 0.6 || Offers.heroTitle().rank > rank(S.job.title));" +
+      " const o = S.career.offers.filter((x) => !S.career.interview && x.title !== 'founder' && (x.growth > S.job.growth + 0.05 || rank(x.title) > rank(S.job.title))" +
+      " && rank(x.title) >= rank(S.job.title) && x.salary >= S.job.salary * 0.95)[0];" +
+      " if (o) Offers.autoInterview(o.id); } }"
+  },
+  homebody: {
+    name: 'Homebody',
+    setup: "S.autopilot.on = true; Routine.preset('balanced'); S.routine.choices.uniShare = 0.8;",
+    student: STUDENT_SUMMER,
+    career: "if (S.job) { if (S.routine.preset !== 'family') Routine.preset('family'); if (S.career.openToOffers) Career.setOpen(false);" +
+      " const p = S.career.promotion; if (p && ['lead', 'manager', 'architect', 'head', 'cto', 'staff'].indexOf(p.options[0]) >= 0) Career.declinePromotion(); }"
   }
 };
 
@@ -78,7 +130,7 @@ function args() {
   const a = process.argv.slice(2);
   const get = (k, d) => { const i = a.indexOf('--' + k); return i >= 0 && a[i + 1] !== undefined ? a[i + 1] : d; };
   return {
-    policy: get('policy', 'all'), seed: get('seed', '1'), years: +get('years', 4), twice: a.includes('--twice'),
+    policy: get('policy', 'all'), seed: get('seed', '1'), years: +get('years', 16), twice: a.includes('--twice'),
     difficulty: get('difficulty', 'medium'), limit: +get('limit', 120), quiet: a.includes('--quiet')
   };
 }
@@ -123,6 +175,24 @@ Bus.on('month', () => {
 });
 Bus.on('day', () => { if (BOT.rich === null && S.money.cash + S.money.savings >= 9000) BOT.rich = Cal.ym(S.hour); });`;
 
+// the career's watch: the days with a job since the job search began, the salary earned (after tax), the reviews
+const CAREER_WATCH = `Object.assign(BOT, { gradDays: 0, jobDays: 0, earned: 0, career: [], reviews: {}, jobs: 0, lost: 0 });
+Bus.on('day', () => { if (S.flags.careerStarted) { BOT.gradDays++; if (S.job) BOT.jobDays++; } });
+Bus.on('money', (d) => { if (['salary', 'bonus', 'overtime', 'freelance'].indexOf(d.line) >= 0 && d.kr > 0) BOT.earned += d.kr; });
+Bus.on('review', (d) => { BOT.reviews[d.result] = (BOT.reviews[d.result] || 0) + 1; });
+Bus.on('jobStart', () => { BOT.jobs++; });
+Bus.on('jobLost', () => { BOT.lost++; });
+Object.assign(BOT, { worst: null, outside: 0, samples: 0 });
+Bus.on('month', () => {
+  const J = S.job;
+  if (!J || !J.salary || ['freelancer', 'founder'].indexOf(J.title) >= 0) return;
+  const band = Offers.base(J.title) * (DIFFICULTY[S.difficulty] || DIFFICULTY.medium).salary;
+  const r = J.salary / band;
+  BOT.samples++;
+  if (r < ${CAREER_BAND[0]} || r > ${CAREER_BAND[1]}) BOT.outside++;
+  if (!BOT.worst || Math.abs(r - 1) > Math.abs(BOT.worst.r - 1)) BOT.worst = { r: Math.round(r * 100) / 100, title: J.title, ym: Cal.ym(S.hour), salary: J.salary, band: Math.round(band) };
+});`;
+
 const SHORT = { energy: 'E', rest: 'R', fitness: 'F', health: 'H', back: 'B', mood: 'M', calm: 'C', spark: 'S', friends: 'Fr', love: 'L' };
 const n = (x) => String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
@@ -133,7 +203,12 @@ function yearLine(ctx, yearIn, yearOut, tight) {
   const meters = Object.keys(SHORT).filter((k) => bot.sum[k] !== undefined).map((k) => SHORT[k] + Math.round(bot.sum[k] / Math.max(1, bot.days))).join(' ');
   const skills = Object.entries(s.skills).filter(([, v]) => v.lvl > 0).sort((x, y) => y[1].lvl - x[1].lvl)
     .map(([k, v]) => k + ' ' + v.lvl).join(', ');
-  return a.y + '-' + String(a.m).padStart(2, '0') + '-' + String(a.d).padStart(2, '0') + ' · ' + ctx.run('State.age()') +
+  const j = s.job;
+  const base = j ? ctx.run('Offers.salaryFor(S.job.title, S.job.kind, S.job.stack, { abroad: S.job.abroad, where: S.job.where })') : 0;
+  const title = j ? j.title : (s.uni.status === 'studying' ? 'student' : 'no job');
+  ctx.run('BOT.career.push(' + JSON.stringify({ y: a.y, title, salary: j ? j.salary : 0, base: Math.round(base) }) + ')');
+  const job = j ? j.title + '@' + j.kind + ' ' + n(j.salary) + ' p' + Math.round(j.performance) + ' r' + Math.round(s.career.reputation) : title;
+  return a.y + '-' + String(a.m).padStart(2, '0') + '-' + String(a.d).padStart(2, '0') + ' · ' + ctx.run('State.age()') + ' · ' + job +
     ' · cash ' + n(s.money.cash) + ' sav ' + n(s.money.savings) + ' worth ' + n(ctx.run('Money.worth()')) +
     ' · year in ' + n(yearIn) + ' out ' + n(yearOut) + ' · tight ' + tight + 'd · ' + s.hero.weightKg.toFixed(1) + ' kg ' + s.calc.weightBand +
     ' · ' + meters + ' · ' + skills + ' · cards ' + ctx.run('BOT.cards');
@@ -146,6 +221,7 @@ function life(pid, o, deadline, watch) {
   ctx.run('Bus.clear(); S = State.newLife(' + JSON.stringify({ seed: isNaN(+o.seed) ? o.seed : +o.seed, difficulty: o.difficulty }) + ');');
   ctx.run(WATCH);
   ctx.run(STUDENT_WATCH);
+  ctx.run(CAREER_WATCH);
   if (watch) ctx.run(watch);
   ctx.run("Bus.emit('lifeStart', { hour: S.hour }); Clock.ensure();");
   ctx.run(pol.setup);
@@ -162,11 +238,13 @@ function life(pid, o, deadline, watch) {
         if (!ctx.run(ANSWER)) { failed = 'a card the policy cannot answer: ' + ctx.run('S.events.open.id'); break; }
       } else if (!done) { failed = 'the clock does not move'; break; }
       if (pol.student) ctx.run(pol.student);
+      if (pol.career) ctx.run(pol.career);
     }
     lines.push(yearLine(ctx, ctx.run('BOT.yin'), ctx.run('BOT.yout'), ctx.run('BOT.tightDays') - tight0));
     ctx.run('BOT.yin = 0; BOT.yout = 0; BOT.sum = {}; BOT.days = 0;');
   }
-  return { lines, bot: ctx.run('BOT'), uni: ctx.run('S.uni'), avg: ctx.run('University.average()'), hash: ctx.run('Rng.hash(JSON.stringify(S)).toString(16)'), ms: Date.now() - t0, failed,
+  const skillSum = ctx.run('SKILL_IDS.reduce((t, k) => t + S.skills[k].lvl, 0)');
+  return { lines, skillSum, bot: ctx.run('BOT'), uni: ctx.run('S.uni'), avg: ctx.run('University.average()'), hash: ctx.run('Rng.hash(JSON.stringify(S)).toString(16)'), ms: Date.now() - t0, failed,
     size: ctx.run('JSON.stringify(S).length'), ctx };
 }
 
@@ -197,6 +275,37 @@ function studentChecks(id, a, o, fail) {
   if (id === 'party' && !b.retakes) fail('Party student had no retakes');
 }
 
+// the career (SPEC.md › Testing): a line, a job most of the time, salaries in the bands
+function careerChecks(id, a, o, fail) {
+  const b = a.bot;
+  const at = (y) => { const c = b.career.find((x) => x.y === y); return c ? c.title + (c.salary ? ' ' + n(c.salary) : '') : '-'; };
+  const share = b.gradDays ? b.jobDays / b.gradDays : 0;
+  const rv = Object.keys(b.reviews).map((k) => k + ' ' + b.reviews[k]).join(', ') || '-';
+  console.log('  career: ' + CAREER_YEARS.map((y) => y + ' ' + at(y)).join(' · ') + ' · a job ' + Math.round(share * 100) + ' % of ' + b.gradDays +
+    ' days · jobs ' + b.jobs + ', lost ' + b.lost + ' · reviews ' + rv + ' · earned ' + n(b.earned) + ' · skills ' + a.skillSum);
+  const w = b.worst;
+  console.log('  band: ' + b.samples + ' months with a job, ' + b.outside + ' outside ' + CAREER_BAND.join('–') + ' × the band' +
+    (w ? '; the worst ' + w.title + ' ' + n(w.salary) + ' in ' + w.ym + ' (band ' + n(w.band) + ', × ' + w.r + ')' : ''));
+  if (b.outside) fail(POLICIES[id].name + ': ' + b.outside + ' months with a salary outside its band');
+  if (o.years >= 8 && b.gradDays > 365 && share < 0.7) fail(POLICIES[id].name + ' had a job only ' + Math.round(share * 100) + ' % of the days since graduation');
+}
+
+// the trade-offs across the policies run (SPEC.md › Testing): Workaholic earns the most, Learner has the highest skills
+function tradeOffs(results, o, fail) {
+  if (o.years < 8 || o.difficulty !== 'medium') return;
+  const ids = Object.keys(results).filter((id) => ['nothing', 'balanced', 'workaholic', 'learner', 'homebody'].indexOf(id) >= 0);
+  if (ids.length < 2) return;
+  const top = (f) => ids.reduce((m, id) => (f(results[id]) > f(results[m]) ? id : m), ids[0]);
+  if (results.workaholic) {
+    const e = top((r) => r.bot.earned);
+    if (e !== 'workaholic') fail('Workaholic did not earn the most (' + POLICIES[e].name + ' did)');
+  }
+  if (results.learner) {
+    const k = top((r) => r.skillSum);
+    if (k !== 'learner') fail('Learner does not have the highest skills (' + POLICIES[k].name + ' has)');
+  }
+}
+
 function main() {
   const o = args();
   try { os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL); } catch (e) { /* not allowed here */ }
@@ -205,6 +314,7 @@ function main() {
   const deadline = Date.now() + o.limit * 1000;
   let failures = 0;
   const fail = (msg) => { failures++; console.log('  FAIL ' + msg); };
+  const results = {};
   for (const id of ids) {
     const runs = [];
     for (let r = 0; r < (o.twice ? 2 : 1); r++) runs.push(life(id, o, deadline));
@@ -216,6 +326,8 @@ function main() {
     for (const b of a.bot.bad.slice(0, 5)) fail('out of range: ' + b);
     for (const k of Object.keys(a.bot.maxZero)) if (a.bot.maxZero[k] > LIMIT_ZERO_DAYS) fail(k + ' stuck at 0 for ' + a.bot.maxZero[k] + ' days');
     studentChecks(id, a, o, fail);
+    careerChecks(id, a, o, fail);
+    results[id] = a;
     console.log('  lowest: ' + Object.keys(SHORT).filter((k) => a.bot.min[k] !== undefined).map((k) => SHORT[k] + Math.round(a.bot.min[k])).join(' ') +
       ' · days tight ' + a.bot.tightDays + ' · cards ' + a.bot.cards);
     if (o.twice) {
@@ -225,6 +337,7 @@ function main() {
       if (!same) fail('not deterministic');
     }
   }
+  tradeOffs(results, o, fail);
   console.log(failures ? failures + ' failures' : 'all checks passed');
   process.exit(failures ? 1 : 0);
 }
