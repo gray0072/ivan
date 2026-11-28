@@ -91,7 +91,36 @@ const TEXT_SV = {
 
 
   // ── sim: the Life feed's lines of the core sim · owner: session 1 · track A ──
-
+  // the feed (sim/money.js, sim/skills.js)
+  "Money is tight: the cheapest food and no going out for now": "Pengarna är knappa: den billigaste maten och inga utekvällar just nu",
+  "Money is fine again": "Pengarna räcker igen",
+  "Your parents helped with {n}": "Dina föräldrar hjälpte till med {n}",
+  "Parents' help +{n}": "Föräldrarnas hjälp +{n}",
+  "Stipend +{n}": "Stipendium +{n}",
+  "Salary +{n}": "Lön +{n}",
+  "{skill} {from} → {to}": "{skill} {from} → {to}",
+  "{skill}: the learning goal is reached": "{skill}: målet för lärandet är nått",
+  "{skill} is getting rusty: level {to}": "{skill} börjar rosta: nivå {to}",
+  // a meter's causes (sim/meters.js → the Why? sheet)
+  "Sleep, {h} h a week": "Sömn, {h} h i veckan",
+  "Classes, {h} h a week": "Föreläsningar, {h} h i veckan",
+  "Work, {h} h a week": "Jobb, {h} h i veckan",
+  "Commute, {h} h a week": "Pendling, {h} h i veckan",
+  "Learning, {h} h a week": "Lärande, {h} h i veckan",
+  "Side project, {h} h a week": "Sidoprojekt, {h} h i veckan",
+  "Sport, {h} h a week": "Träning, {h} h i veckan",
+  "Family, {h} h a week": "Familj, {h} h i veckan",
+  "Friends, {h} h a week": "Vänner, {h} h i veckan",
+  "Hobby & rest, {h} h a week": "Hobby & vila, {h} h i veckan",
+  "Chores & meals, {h} h a week": "Hushåll & mat, {h} h i veckan",
+  "It drifts back to normal": "Det går tillbaka till det vanliga av sig självt",
+  "Money worries": "Pengaoro",
+  "Food: fast food": "Mat: snabbmat",
+  "Food: home cooking": "Mat: lagar hemma",
+  "Food: the canteen": "Mat: mensan",
+  "Food: healthy delivery": "Mat: nyttig hemleverans",
+  "Your desk and your home": "Ditt skrivbord och ditt hem",
+  "{card}": "{card}",
 
 
   // ── skills (data/skills.js) · owner: the integrator, then session 3 · track A ──

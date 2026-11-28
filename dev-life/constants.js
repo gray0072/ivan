@@ -54,25 +54,178 @@ const FEED_MAX = 200;                       // Life feed entries kept in the sta
 
 // ── sim · clock and routine · owner: session 1 · track A ─────────────────────────────────────────────────────
 
+const ROUTINE_STEP_H = 0.5;                // the sliders' step, hours
+const WAKE_HOUR = { weekday: 7, weekend: 9 };   // the hour of day the hero gets up: the night's sleep ends here
+const SLEEP_MIN_H = 5;                     // a growing fixed part never takes sleep below this
+const ROUTINE_TAKE_ORDER = ['hobby', 'friends', 'side', 'study', 'family', 'sport', 'sleep'];   // free hours given up in this
+                                           // order when the fixed part grows (sleep last, down to SLEEP_MIN_H)
+const ROUTINE_GIVE_TO = 'hobby';           // free hours freed by a smaller fixed part go here
+// the day's order from waking (the night's sleep closes it); 'commute' is split around the classes and the work
+const ROUTINE_DAY_ORDER = ['chores:am', 'commute:to', 'classes', 'work', 'commute:back', 'sport', 'chores:pm', 'study', 'side', 'family', 'friends', 'hobby'];
+const CHORES_MORNING_H = 0.5;              // breakfast: the part of chores before leaving
+const CLASS_MONTHS_FALLBACK = [2, 3, 4, 5, 9, 10, 11, 12];   // months with classes while sim/university.js has no timetable (S2·A)
+const COMMUTE_H = { campus: 0.5, centre: 0.5, inner: 1, suburb: 1.5, out: 2 };   // there and back a day by the distance (until Home.commuteHours, S4·A)
+const CHORES_H = { alone: 1.5, partner: 2.5, baby: 4 };   // the household's minimum a day (until Home.choresHours, S4·A)
+const CHORES_WEEKEND_EXTRA_H = 0.5;        // weekends: the week's shopping and cleaning
+const OVERTIME_MAX_H = 6;                  // the most work above the core hours a day
+// presets: sleep in hours, the other free activities as weights for the free hours left; overtime in hours (with a job);
+// a hidden one (sick, vacation, recovery, session) also serves the special days
+const ROUTINE_PRESETS = {
+  balanced: { weekday: { sleep: 8, study: 1.5, side: 0.5, sport: 1, family: 0.5, friends: 1.5, hobby: 1.5 },
+              weekend: { sleep: 8.5, study: 1.5, side: 1, sport: 1.5, family: 2, friends: 3.5, hobby: 2 } },
+  crunch:   { weekday: { sleep: 6, overtime: 3, study: 1, side: 0, sport: 0, family: 0.5, friends: 0.5, hobby: 1 },
+              weekend: { sleep: 7, overtime: 4, study: 2, side: 0, sport: 0.5, family: 1, friends: 1, hobby: 1.5 } },
+  sprint:   { weekday: { sleep: 7.5, study: 5, side: 0, sport: 0.5, family: 0, friends: 0.5, hobby: 1 },
+              weekend: { sleep: 8, study: 6, side: 0, sport: 1, family: 0.5, friends: 1.5, hobby: 1.5 } },
+  family:   { weekday: { sleep: 7.5, study: 0.5, side: 0, sport: 0.5, family: 4, friends: 0.5, hobby: 1 },
+              weekend: { sleep: 8.5, study: 0.5, side: 0, sport: 1, family: 8, friends: 1.5, hobby: 1.5 } },
+  recovery: { weekday: { sleep: 9, study: 0, side: 0, sport: 1.5, family: 1, friends: 1, hobby: 3 },
+              weekend: { sleep: 9.5, study: 0, side: 0, sport: 2, family: 2, friends: 2, hobby: 4 } },
+  session:  { weekday: { sleep: 8, study: 8, side: 0, sport: 0.5, family: 0, friends: 0.5, hobby: 1 },
+              weekend: { sleep: 8, study: 8, side: 0, sport: 0.5, family: 0.5, friends: 1, hobby: 1 } },
+  sick:     { weekday: { sleep: 11, study: 0, side: 0, sport: 0, family: 0.5, friends: 0, hobby: 5 },
+              weekend: { sleep: 11, study: 0, side: 0, sport: 0, family: 0.5, friends: 0, hobby: 5 } },
+  vacation: { weekday: { sleep: 9, study: 0, side: 0, sport: 1.5, family: 3, friends: 4, hobby: 5 },
+              weekend: { sleep: 9, study: 0, side: 0, sport: 1.5, family: 3, friends: 4, hobby: 5 } }
+};
+const ROUTINE_PRESET_IDS = ['balanced', 'crunch', 'sprint', 'family', 'recovery', 'session'];   // the ones the routine screen offers
+// special days (S.routine.special.kind): the preset that replaces the plan and the fixed parts switched off
+const ROUTINE_SPECIAL = {
+  sick:     { preset: 'sick',     off: ['classes', 'work', 'commute'] },
+  vacation: { preset: 'vacation', off: ['classes', 'work', 'commute'] },
+  recovery: { preset: 'recovery', off: ['classes', 'work', 'commute'] },
+  session:  { preset: 'session',  off: ['classes'] },
+  newborn:  { preset: null,       off: [] }  // the plan stays; Rest's need is met at NEWBORN_REST_X (sim/meters.js)
+};
+// where an 'out' activity is drawn (S.now.vignette, render/vignettes.js ids); sport by its kind
+const ACT_VIGNETTE = { classes: 'lecture', work: 'office', commute: 'train', friends: 'cafe', friendsStudent: 'campus-cafe' };
+const SPORT_VIGNETTE = { running: 'park', cycling: 'park', football: 'park', gym: 'gym', swimming: 'gym', yoga: 'gym' };
+
 
 
 // ── sim · meters and body · owner: session 1 · track A (illness and burnout: session 4 · track A) ────────────
+
+// meter points per hour of an activity on Medium, before diminishing returns, the soft caps and the drift (which
+// scales the losses only: DIFFICULTY.drift); `kids` is every child's bond, `love` only with a partner
+const ACT_FX = {
+  sleep:   { rest: 0.41, health: 0.01, back: 0.12, calm: 0.05 },              // Energy: SLEEP_ENERGY_REFILL
+  classes: { energy: -2.2, back: -0.15, mood: -0.05, calm: -0.15, spark: 0.02, friends: 0.05, fitness: -0.02 },
+  work:    { energy: -2.8, back: -0.2, mood: -0.03, calm: -0.25, fitness: -0.03, friends: 0.03, spark: -0.03 },
+  commute: { energy: -1.5, mood: -0.15, calm: -0.15 },
+  study:   { energy: -2.5, back: -0.25, mood: 0.05, calm: -0.03, spark: 0.15, fitness: -0.03 },
+  side:    { energy: -2.2, back: -0.2, mood: 0.3, spark: 0.5, fitness: -0.03 },
+  sport:   { energy: -3, rest: 0.1, fitness: 0.6, health: 0.1, back: 0.6, mood: 0.2, calm: 0.3 },
+  family:  { energy: -0.8, mood: 0.3, calm: 0.2, love: 0.25, kids: 0.25, fitness: 0.03 },
+  friends: { energy: -1.2, rest: -0.05, mood: 0.25, calm: 0.15, spark: 0.05, friends: 0.35 },
+  hobby:   { energy: 0.5, mood: 0.15, calm: 0.15, spark: 0.02, back: -0.05 },
+  chores:  { energy: -0.8, mood: -0.05, fitness: 0.02 }
+};
+const AWAKE_FX = { rest: -0.19 };          // every awake hour on top of its activity (a night of SLEEP_NEED_H balances a day)
+const SLEEP_ENERGY_REFILL = 0.2;           // an hour of sleep refills this share of what Energy lacks to 100 (× the Rest factor)
+const ACT_EASY_H = { sleep: 7.5, classes: 6, work: 8, commute: 1, study: 3, side: 3, sport: 1.5, family: 4, friends: 3, hobby: 3.5, chores: 2 };
+                                           // hours of an activity in a day before its gains fade and its losses grow
+const DIMINISH_K = 0.5;                    // a gain past ACT_EASY_H: × 1 / (1 + K × hours past)
+const OVERLOAD_K = 0.25;                   // a loss past ACT_EASY_H: × (1 + K × hours past)
+const SOFT_TOP = 90;                       // above this a meter's gains are × SOFT_TOP_X ("it needs effort to stay there")
+const SOFT_TOP_X = 0.5;
+const SOFT_LOW = 20;                       // below this gains are × SOFT_LOW_UP ("the body wants to heal"), losses × SOFT_LOW_DOWN
+const SOFT_LOW_UP = 1.5;
+const SOFT_LOW_DOWN = 0.6;
+const ENERGY_REST_FLOOR = 0.3;             // sleep refills Energy × (floor + (1 − floor) × Rest / 100): tired nights refill less
+const NEWBORN_REST_X = 0.6;                // a newborn's months: sleep gives this share of its Rest
+const WORK_STRESS_BASE = 0.5;              // work's Calm loss × (base + the job's stress 0..1)
+// a day: each meter moves toward its natural level by (level − value) × rate — the slow pull of the weeks
+const METER_PULL = { rest: [70, 0.03], fitness: [45, 0.02], health: [70, 0.01], back: [65, 0.012], mood: [55, 0.07],
+  calm: [55, 0.05], spark: [45, 0.03], friends: [20, 0.03], love: [40, 0.03] };
+const KIDS_PULL = [40, 0.03];              // each child's bond: [level, rate a day]
+const TIGHT_DAY_FX = { calm: -1, mood: -0.5 };   // a day while money is tight (money worries)
+const FOCUS_W = { base: 0.3, energy: 0.3, rest: 0.25, calm: 0.25 };   // Focus = base + Σ w × meter / 100 (+ mods.focus)
+const FOCUS_MIN = 0.3;
+const FOCUS_MAX = 1.3;
+const POP_MIN = 0.6;                       // a meter's change in an hour that shows a pop over the hero
+const CAUSE_RECENT_DAYS = 7;               // card and event effects listed among a meter's causes for this long
+const SLEEP_NEED_H = 7.5;                  // a night's need; less adds sleep debt (S.body.sleepDebt, hours)
+const SLEEP_DEBT_MAX = 30;
+const SLEEP_DEBT_PAYBACK = 0.5;            // an hour slept above the need pays back this much debt
+// food (spec/life.md › Food, spec/university.md › Money): kr a month alone in 2010 money, the meters a day, kcal 0..1
+const FOOD = {
+  fast:     { kr: 2400, fitness: -0.12, health: -0.03, mood: 0.05, kcal: 1 },
+  cook:     { kr: 1500, fitness: 0.06, health: 0.03, mood: 0.05, kcal: 0.35 },
+  canteen:  { kr: 1800, fitness: 0, health: 0.01, mood: 0, kcal: 0.55 },
+  delivery: { kr: 5500, fitness: 0.06, health: 0.03, mood: 0.1, kcal: 0.3 }
+};
+const FOOD_CHEAPEST = 'cook';              // "Money is tight" switches the food to this
+const FOOD_HOUSEHOLD = { partner: 0.7, kid: 0.33 };   // the food bill × (1 + 0.7 with a partner living in + 0.33 a child)
+const WEIGHT_K = 0.05;                     // kg a day per unit of the day's surplus = food's kcal − neutral − sport
+const WEIGHT_STEP_MAX = 0.1;               // kg a day at most, either way
+const WEIGHT_KCAL_NEUTRAL = 0.4;           // the food's kcal that neither adds nor takes weight on a day without sport
+const WEIGHT_SPORT_H = 0.25;               // an hour of sport burns this much of the surplus
+const WEIGHT_SETPOINT_BMI = 22;            // the body drifts back toward this BMI…
+const WEIGHT_PULL = 0.002;                 // …by (setpoint − kg) × this a day
+const WEIGHT_AGE_DECADE = 0.01;            // the surplus grows by this each decade above 20 (a slower base)
+const WEIGHT_BANDS = [[23, 'fit'], [25.5, 'ok'], [29, 'heavy-ish'], [999, 'heavy']];   // BMI below → band ('fit' also needs Fitness ≥ 55)
+const WEIGHT_FIT_MIN_FITNESS = 55;
 
 
 
 // ── sim · money · owner: session 1 · track A ─────────────────────────────────────────────────────────────────
 
+const TAX_KEEP_LOW = 0.765;                // the share of a salary kept up to TAX_BREAK (a junior's 32 000 → ≈ 24 500)
+const TAX_BREAK = 50000;                   // kr a month before tax, nominal
+const TAX_KEEP_HIGH = 0.52;                // the share kept of what is above TAX_BREAK (a senior's 65 000 → ≈ 46 000)
+const SALARY_DAY = 25;                     // the salary comes on this day of the month
+const PHONE_KR = 150;                      // a month, 2010 money
+const TRANSPORT_KR = { student: 300, transit: 700, walk: 0, bike: 40, car: 0 };   // a month, 2010 money (the car's costs: S4·A)
+const FUN_KR_PER_FRIENDS_H = 9;            // going out: kr an hour with friends, 2010 money (0 while money is tight)
+const STIPEND_KR = { none: 0, social: 1500, base: 1500, increased: 2250, named: 4500 };   // a month, 2010 money, while
+                                           // data/university.js UNI.stipend has no amount for the level
+const STIPEND_FALLBACK_FROM_MONTH = 5;     // without sim/university.js: the base stipend from the 5th month of study
+const BOOKS_KR = 1200;                     // textbooks a semester, 2010 money — paid here only without sim/university.js
+const BOOKS_MONTHS = [9, 2];
+const INFLATION_FALLBACK = 0.02;           // a year, for Hard while data/eras.js INFLATION has no rate
+const SAVINGS_RATE = 0.012;                // the savings account, a year
+const FUND_RETURN = 0.07;                  // the index fund on average, a year
+const FUND_YEARS = { 2011: -0.12, 2018: -0.06, 2020: 0.1, 2022: -0.14 };   // the real years' returns (the dips)
+const FUND_MONTH_SD = 0.03;                // a month's random wobble around the year's return
+const TIGHT_OFF_KR = 3000;                 // "Money is tight" ends when the account holds this (2010 money)
+const PARENTS_GIFT_KR = 4000;              // the parents' help in a tight month, once a chapter, 2010 money
+const MONEY_HISTORY_MAX = 24;              // closed months kept in S.money.history
+
 
 
 // ── sim · skills and learning · owner: session 1 · track A ───────────────────────────────────────────────────
+
+const SKILL_MAX = 10;
+const SKILL_XP_BASE = 120;                 // XP from level L to L + 1 = BASE × (L + 1) ^ EXP
+const SKILL_XP_EXP = 1.8;
+const LEARN_XP_H = 8;                     // XP an hour of own learning at Focus 1, Spark 50, Fundamentals 0, method ×1
+const LEARN_METHOD_X = { free: 1, books: 1.2, course: 1.6, mentor: 1.8, bootcamp: 3, master: 1.4 };   // spec/career.md › Learning
+const LEARN_FREE_ENGLISH = [5, 1.3];       // free tutorials × 1.3 with English ≥ 5
+const LEARN_BOOKS_FUND = 1.5;              // books for Fundamentals × 1.5 instead of × 1.2
+const LEARN_FUND_DIV = 20;                 // × (1 + Fundamentals / 20)
+const LEARN_SPARK = [0.6, 0.8];            // × (a + b × Spark / 100)
+const SIDE_XP_SHARE = 0.5;                 // a side-project hour gives this share of a learning hour's XP…
+const SIDE_SKILL = { opensource: 'backend', app: 'mobile', freelance: 'web', blog: 'comm' };   // …to this skill by its kind
+const UNI_XP_FALLBACK = { classes: 0.6, study: 2.5 };   // XP an hour to the year's subjects' skills while sim/university.js
+                                           // does not run the university (S2·A replaces it)
+const RUST_AFTER_DAYS = 365;               // a skill unused this long starts to rust…
+const RUST_XP_DAY = 0.002;                // …losing this share of its level's XP a day, never below half its best level
 
 
 
 // ── sim · events engine · owner: session 1 · track A ─────────────────────────────────────────────────────────
 
+const EVENT_HOURS = [9, 20];               // a card rolled at midnight comes at an hour in this range (unless `when.hours`)
+const EVENT_WAIT_DAYS = 3;                 // a card that does not pause waits this long unanswered (unless `wait`)
+const EVENTS_ROLLED_A_HOOK = 1;            // at most this many random cards from one hook (scripted ones always come)
+const EVENT_COOLDOWN_DAYS = 14;            // the default gap before the same card comes again
+
 
 
 // ── sim · save and year log · owner: session 1 · track A (hardened by session 5 · track B) ───────────────────
+
+const SAVE_GAME = 'dev-life';              // the envelope's `game`
+const YEARLOG_MAX_YEARS = 60;              // past years kept under devLife.life.v1.log
 
 
 

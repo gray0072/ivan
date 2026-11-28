@@ -91,7 +91,36 @@ const TEXT_RU = {
 
 
   // ── sim: the Life feed's lines of the core sim · owner: session 1 · track A ──
-
+  // the feed (sim/money.js, sim/skills.js)
+  "Money is tight: the cheapest food and no going out for now": "Денег в обрез: пока самая дешёвая еда и никаких походов в кафе",
+  "Money is fine again": "С деньгами снова всё в порядке",
+  "Your parents helped with {n}": "Родители помогли: {n}",
+  "Parents' help +{n}": "Помощь родителей +{n}",
+  "Stipend +{n}": "Стипендия +{n}",
+  "Salary +{n}": "Зарплата +{n}",
+  "{skill} {from} → {to}": "{skill} {from} → {to}",
+  "{skill}: the learning goal is reached": "{skill}: цель учёбы достигнута",
+  "{skill} is getting rusty: level {to}": "{skill} забывается: уровень {to}",
+  // a meter's causes (sim/meters.js → the Why? sheet)
+  "Sleep, {h} h a week": "Сон, {h} ч в неделю",
+  "Classes, {h} h a week": "Занятия, {h} ч в неделю",
+  "Work, {h} h a week": "Работа, {h} ч в неделю",
+  "Commute, {h} h a week": "Дорога, {h} ч в неделю",
+  "Learning, {h} h a week": "Учёба, {h} ч в неделю",
+  "Side project, {h} h a week": "Свой проект, {h} ч в неделю",
+  "Sport, {h} h a week": "Спорт, {h} ч в неделю",
+  "Family, {h} h a week": "Семья, {h} ч в неделю",
+  "Friends, {h} h a week": "Друзья, {h} ч в неделю",
+  "Hobby & rest, {h} h a week": "Хобби и отдых, {h} ч в неделю",
+  "Chores & meals, {h} h a week": "Быт и еда, {h} ч в неделю",
+  "It drifts back to normal": "Само возвращается к обычному",
+  "Money worries": "Заботы о деньгах",
+  "Food: fast food": "Еда: фастфуд",
+  "Food: home cooking": "Еда: готовишь дома",
+  "Food: the canteen": "Еда: столовая",
+  "Food: healthy delivery": "Еда: здоровая доставка",
+  "Your desk and your home": "Твой стол и твой дом",
+  "{card}": "{card}",
 
 
   // ── skills (data/skills.js) · owner: the integrator, then session 3 · track A ──
