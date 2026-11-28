@@ -138,8 +138,8 @@ const TEXT_SV = {
 
   // ── computer (data/parts.js, data/desk.js, sim/computer.js) · owner: session 3 · track B ──
   "Old 2006 laptop": "Gammal laptop från 2006",
-  "Small dorm desk": "Litet skrivbord på studentrummet",
-  "Wooden chair": "Trästol",
+  "Small desk": "Litet skrivbord",
+  "Stool": "Pall",
   "Ceiling light": "Taklampa",
   "Earbuds": "Små hörlurar",
 
@@ -179,7 +179,7 @@ const TEXT_SV = {
 
 
 
-  // ── life-tab · owner: assigned in the session 4 brief ──
+  // ── life-tab (ui/tabs/life.js) · owner: session 4 · track D ──
 
 
 

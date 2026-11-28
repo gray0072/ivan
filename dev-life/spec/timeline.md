@@ -56,7 +56,7 @@ Age 36–42. The invented future begins; the hero's own path.
 - **Scripted:** a second child (optional), a house with a garden, parents start to need help, the kids' school years begin.
 - **History, all *forecast*:** 2028 the four-day week spreads in tech (a choice in new offers); 2029 home robots for chores (money buys time); 2030 AR glasses replace monitors for some (a desk option); 2031 programming in plain language is normal, the craft moves to systems, reliability and taste (Fundamentals and Architecture ▲); 2033 a big AI-safety rule set (Security ▲▲); 2034 personal AI tutors (learning ×1.5 for the hero and the kids).
 
-## Chapter 7 — Legacy (2035 → the 50th birthday, autumn 2042)
+## Chapter 7 — Legacy (2035 → the 50th birthday, 30 August 2042)
 
 Age 43–50.
 

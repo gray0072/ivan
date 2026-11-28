@@ -26,7 +26,7 @@ const PARTS = [
     socket: 'mpga478', gen: 1, cores: 2, threads: 2, ghz: 1.66, tdp: 34, igpu: false, unlocked: false },
   { id: 'intel-945gm', kind: 'board', name: 'Intel 945GM', brand: 'Intel', from: 2006, to: 2008, price: [[2006, 0]], tier: 'mid', codex: 'board',
     socket: 'mpga478', chipset: '945GM', ram: 'ddr2', ramSlots: 2, maxRamGB: 4, m2: [], pcie16: 0, form: 'laptop', bios: 1 },
-  { id: 'ddr2-667-so-1g', kind: 'ram', name: 'Kingston 1 GB DDR2-667 SO-DIMM', brand: 'Kingston', from: 2006, to: 2011, price: [[2006, 600], [2010, 250]], tier: 'mid', codex: 'ram',
+  { id: 'ddr2-667-so-1g', kind: 'ram', name: 'Kingston 1 GB DDR2-667 SO-DIMM', brand: 'Kingston', from: 2006, to: 2011, price: [[2006, 700], [2011, 300]], tier: 'mid', codex: 'ram',
     ram: 'ddr2', gb: 1, mhz: 667, form: 'sodimm' },
   { id: 'hdd-travelstar-160', kind: 'storage', name: 'Hitachi Travelstar 5K160 160 GB', brand: 'Hitachi', from: 2006, to: 2010, price: [[2006, 1100]], tier: 'mid', codex: 'hdd',
     type: 'hdd', gb: 160, pcie: 0, form: '2.5' },

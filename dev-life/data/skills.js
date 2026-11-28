@@ -4,7 +4,8 @@
 // `xp`, the subjects, the jobs' stacks and the market are keyed by them), groups, icons, names, when they open and
 // whether they rust, and the names of the levels. The stack's name by year (jQuery → React …) is in `stack`, a
 // list of [year, name] from which the latest not after the game year applies. Names go through tr() (the `skills`
-// sections of the language tables). Owner: the integrator in session 1; tuning fields added by session 3 · track A.
+// sections of the language tables). Owner: the integrator (the list above, frozen ids); session 3 · track A owns
+// SKILL_FIELDS, its own section below, where it adds what the career needs per skill.
 
 const SKILLS = [
   { id: 'fund',     group: 'base', icon: '🧮', name: 'Fundamentals',       opens: '2010', rusts: false },
@@ -27,3 +28,11 @@ const SKILL_IDS = SKILLS.map((s) => s.id);
 
 // level 0..10 → its name
 const SKILL_LEVEL_NAMES = ['none', 'beginner', 'beginner', 'junior', 'junior', 'middle', 'middle', 'senior', 'senior', 'expert', 'guru'];
+
+
+
+// ── tuning fields · owner: session 3 · track A ──
+// SKILL_FIELDS[id] = { … } — per-skill fields the career and learning need (the PC's fit for learning, on-the-job
+// speed, the market group …), read beside SKILLS.
+
+const SKILL_FIELDS = {};

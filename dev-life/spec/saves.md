@@ -33,7 +33,7 @@ It never holds translated text: names of things are ids, the Memoir and the Life
 ## Slots and safety
 
 - **Two rotating slots**, `devLife.life.v1.a` and `.b`: each save writes the older one, with a **sequence number** and a **checksum**; loading takes the newest slot whose checksum is right. A write cut in half (the battery died during it) leaves the other slot whole.
-- **The birthday slot**, `devLife.life.v1.bday`: the state at the last birthday. If both rotating slots are broken, the game loads it and says so kindly: *"We couldn't read the last save, so we went back to your birthday, 12 October 2013."*
+- **The birthday slot**, `devLife.life.v1.bday`: the state at the last birthday. If both rotating slots are broken, the game loads it and says so kindly: *"We couldn't read the last save, so we went back to your birthday, 30 August 2013."*
 - **The log**, `devLife.life.v1.log`: the past years' compact series, written once a year (on the birthday) — not every 5 seconds.
 - **Versions:** every save has a `version`; a newer game reads every older save through `sim/save.js`'s migrations, step by step; a field the code does not know (a save from a newer version on an older cached copy) is kept as it is and written back, never dropped.
 - **Two tabs:** a second tab or window with the game sees the life open elsewhere (a heartbeat key `devLife.lock` with a timestamp, and the `storage` event) and shows *"Dev Life is open in another tab"* with **Continue here** — taking over pauses the other one, which then shows the same message. Two tabs never write the same life.

@@ -33,21 +33,21 @@
   s.money.cash = 162000;
   s.money.savings = 400000;
   s.money.fund = 2900000;
-  s.money.mortgage = { principal: 1450000, rate: 0.028, monthly: 16200, left: 150, home: 'house-garden' };
+  s.money.mortgage = { principal: 3600000, rate: 0.03, monthly: 21000, left: 250, home: 'house-garden' };   // bought 2029, ≈ 5 200 000, 15 % down
   s.money.fixed = [
-    { id: 'mortgage', kind: 'home', amount: 16200, ref: 'house-garden' },
-    { id: 'utilities', kind: 'home', amount: 4800, ref: null },
-    { id: 'food', kind: 'food', amount: 16500, ref: null },
+    { id: 'mortgage', kind: 'home', amount: 21000, ref: 'house-garden' },
+    { id: 'utilities', kind: 'home', amount: 7000, ref: null },
+    { id: 'food', kind: 'food', amount: 11000, ref: 'cooking' },
     { id: 'school', kind: 'kids', amount: 2600, ref: 'mia,leo' },
     { id: 'hobbies', kind: 'kids', amount: 1900, ref: 'mia,leo' },
     { id: 'robot', kind: 'sub', amount: 900, ref: 'home-robot' },
     { id: 'internet', kind: 'sub', amount: 600, ref: 'fiber-10g' },
     { id: 'insurance', kind: 'insurance', amount: 1300, ref: null }
   ];
-  s.money.month = { ym: '2038-10', in: { salary: 98000, partner: 41000 }, out: { mortgage: 16200, utilities: 4800, food: 1200, school: 2600, hobbies: 1900, robot: 900, internet: 600, insurance: 1300 } };
+  s.money.month = { ym: '2038-10', in: {}, out: { mortgage: 21000, utilities: 7000, food: 800, school: 2600, hobbies: 1900, robot: 900, internet: 600, insurance: 1300 } };   // the salaries come on the 25th
   s.money.history = [
-    { ym: '2038-08', in: { salary: 98000, partner: 41000 }, out: { mortgage: 16200, utilities: 3900, food: 17200, hobbies: 1900, robot: 900, internet: 600, insurance: 1300, vacation: 38000 }, cash: 131000, worth: 4380000 },
-    { ym: '2038-09', in: { salary: 98000, partner: 41000 }, out: { mortgage: 16200, utilities: 4500, food: 16400, school: 2600, hobbies: 1900, robot: 900, internet: 600, insurance: 1300, fun: 7800 }, cash: 158000, worth: 4450000 }
+    { ym: '2038-08', in: { salary: 75000, partner: 44000 }, out: { mortgage: 21000, utilities: 6200, food: 11800, hobbies: 1900, robot: 900, internet: 600, insurance: 1300, vacation: 38000 }, cash: 140000, worth: 3440000 },
+    { ym: '2038-09', in: { salary: 75000, partner: 44000 }, out: { mortgage: 21000, utilities: 6800, food: 11000, school: 2600, hobbies: 1900, robot: 900, internet: 600, insurance: 1300, fun: 7800 }, cash: 198100, worth: 3498100 }
   ];
 
   const lv = (lvl, xp, best, used) => ({ lvl, xp, best: best || lvl, used: used === undefined ? at(2038, 10, 1, 15) : used });
@@ -64,7 +64,7 @@
 
   s.job = {
     id: 'o142', tpl: 'bigtech-architect', kind: 'bigtech', company: 'Polar Cloud', title: 'architect',
-    salary: 98000, hours: 7, overtime: 'none', overtimePaid: false, where: 'remote', officeDays: 0, dist: 'out',
+    salary: 124000, hours: 7,            // before tax; ≈ 75 000 reaches the account overtime: 'none', overtimePaid: false, where: 'remote', officeDays: 0, dist: 'out',
     stack: [{ skill: 'backend', min: 7 }, { skill: 'ai', min: 6 }, { skill: 'lead', min: 6 }], nice: ['security'],
     equipment: { kind: 'laptop', tier: 'top', model: null }, stress: 0.35, growth: 0.5, novelty: 0.55, stability: 0.85,
     perks: ['insurance', 'fourday', 'learning', 'conference'], team: 'distributed', needs: { diploma: true, master: false, english: 6 }, expires: null,
@@ -90,8 +90,8 @@
 
   s.computer.machines = [{
     id: 'm7', model: null, kind: 'desktop', origin: 'built', since: at(2036, 4, 12), built: true,
-    parts: { cpu: 'forecast-cpu-2036', board: 'forecast-board-2036', ram: ['forecast-ram-2036-64g', 'forecast-ram-2036-64g'], storage: ['forecast-nvme-2036-8t'],
-      gpu: 'forecast-gpu-2036', psu: 'forecast-psu-2036', case: 'forecast-case-2036', cooler: 'forecast-cooler-2036', fans: [] },
+    parts: { cpu: 'ryzen9-13950x', board: 'asus-proart-x1070', ram: ['kingston-ddr6-64g', 'kingston-ddr6-64g'], storage: ['samsung-1290-pro-8t'],
+      gpu: 'rtx-8080', psu: 'seasonic-prime-1000', case: 'fractal-north-xl', cooler: 'noctua-nh-d17', fans: [] },   // invented models (forecast)
     wear: {},
     perf: { build: 1.1, multi: 1.2, load: 1.1, gfx: 1.0, quiet: 1.0 }
   }];
@@ -104,7 +104,7 @@
     extras: ['plant-big', 'plant-big', 'family-photo', 'cat-bed', 'shelf-books', 'whiteboard', 'acoustic-panels']
   };
 
-  s.people.partner = { name: 'Sam', look: { body: 'b', skin: 3, hair: 'long', hairColor: 3, eyes: 1, beard: false }, stage: 'married', since: at(2015, 10, 3), met: 'party', job: { field: 'design', salary: 41000, hours: 7 } };
+  s.people.partner = { name: 'Sam', look: { body: 'b', skin: 3, hair: 'long', hairColor: 3, eyes: 1, beard: false }, stage: 'married', since: at(2015, 10, 3), met: 'party', job: { field: 'design', salary: 60000, hours: 7 } };
   s.people.kids = [
     { id: 'mia', name: 'Mia', born: { y: 2024, m: 2, d: 10 }, look: { body: 'b', skin: 3, hair: 'long', hairColor: 3, eyes: 1, beard: false }, bond: 74 },
     { id: 'leo', name: 'Leo', born: { y: 2027, m: 4, d: 3 }, look: { body: 'a', skin: 3, hair: 'short', hairColor: 1, eyes: 0, beard: false }, bond: 80 }
@@ -115,7 +115,7 @@
   s.flags = { firstPc: true, firstSalary: true, chatgpt: true, wedding: 'small', house: true, taughtCourse: true };
 
   s.events.feed = [
-    { h: at(2038, 9, 25, 9), k: 'money', t: 'Salary +{n}', p: { n: 98000 } },
+    { h: at(2038, 9, 25, 9), k: 'money', t: 'Salary +{n}', p: { n: 75000 } },
     { h: at(2038, 9, 28, 19), k: 'family', t: "Leo's school play", p: {} },
     { h: at(2038, 10, 1, 20), k: 'card', t: 'Mia asks to build her first PC', p: {} }
   ];
@@ -124,6 +124,6 @@
   s.goals.stars = 24;
   s.goals.achievements = ['first-salary', 'first-pc', 'backup-saved', 'first-talk', 'ten-years-sport'];
   s.goals.wheel = { career: 8, money: 8, health: 6, mind: 7, love: 9, friends: 6, growth: 7, home: 9 };
-  s.log = { from: at(2038, 5, 14), hours: { sleep: 1100, work: 690, study: 140, sport: 160, family: 720, friends: 130, hobby: 160, chores: 300, side: 70 }, money: { in: 610000, out: 520000 }, sick: 2, cards: [], months: [] };
+  s.log = { from: at(2038, 8, 30), hours: { sleep: 270, work: 160, study: 30, sport: 45, family: 150, friends: 30, hobby: 40, chores: 66, side: 20 }, money: { in: 119000, out: 90000 }, sick: 0, cards: [], months: [] };
   return s;
 };

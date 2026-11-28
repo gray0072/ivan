@@ -12,8 +12,8 @@
 //   rug, decor (S.desk.items holds one id per slot, S.desk.extras the plants and the decor)
 
 const DESK_ITEMS = [
-  { id: 'dorm-desk',    slot: 'desk',       name: 'Small dorm desk',  from: 2010, to: null, price: [[2010, 0]],  tier: 0, mods: {} },
-  { id: 'wooden-chair', slot: 'chair',      name: 'Wooden chair',     from: 2010, to: null, price: [[2010, 300]], tier: 0, mods: {} },
-  { id: 'ceiling-light', slot: 'lamp',      name: 'Ceiling light',    from: 2010, to: null, price: [[2010, 0]],  tier: 0, mods: {} },
-  { id: 'earbuds',      slot: 'headphones', name: 'Earbuds',          from: 2010, to: null, price: [[2010, 100]], tier: 0, mods: {} }
+  { id: 'small-desk',    slot: 'desk',       name: 'Small desk',    from: 2010, to: null, price: [[2010, 800]], tier: 1, mods: {} },
+  { id: 'stool',         slot: 'chair',      name: 'Stool',         from: 2010, to: null, price: [[2010, 200]], tier: 0, mods: {} },
+  { id: 'ceiling-light', slot: 'lamp',       name: 'Ceiling light', from: 2010, to: null, price: [[2010, 0]],   tier: 0, mods: {} },
+  { id: 'earbuds',       slot: 'headphones', name: 'Earbuds',       from: 2010, to: null, price: [[2010, 100]], tier: 0, mods: {} }
 ];

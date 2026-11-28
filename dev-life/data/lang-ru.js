@@ -138,8 +138,8 @@ const TEXT_RU = {
 
   // ── computer (data/parts.js, data/desk.js, sim/computer.js) · owner: session 3 · track B ──
   "Old 2006 laptop": "Старый ноутбук 2006 года",
-  "Small dorm desk": "Маленький стол в общежитии",
-  "Wooden chair": "Деревянный стул",
+  "Small desk": "Маленький стол",
+  "Stool": "Табурет",
   "Ceiling light": "Потолочная лампа",
   "Earbuds": "Наушники-вкладыши",
 
@@ -179,7 +179,7 @@ const TEXT_RU = {
 
 
 
-  // ── life-tab · owner: assigned in the session 4 brief ──
+  // ── life-tab (ui/tabs/life.js) · owner: session 4 · track D ──
 
 
 

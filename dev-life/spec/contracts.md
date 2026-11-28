@@ -16,7 +16,7 @@ Plain scripts, not modules (docs/code-layout.md). **Each file declares exactly o
 | `data/eras.js` | `CHAPTERS`, `HISTORY`, `INFLATION` | integrator (chapters) → S4·B |
 | `data/market.js` | `MARKET` | S3·A |
 | `data/university.js` | `UNI` | S2·A |
-| `data/skills.js` | `SKILLS`, `SKILL_IDS`, `SKILL_LEVEL_NAMES` | integrator → S3·A (tuning fields) |
+| `data/skills.js` | `SKILLS`, `SKILL_IDS`, `SKILL_LEVEL_NAMES` · `SKILL_FIELDS` | integrator (the list, frozen ids) · S3·A (`SKILL_FIELDS`, its own section) |
 | `data/jobs.js` | `COMPANY_KINDS`, `TITLES`, `OFFER_TEMPLATES`, `PERKS` | S3·A |
 | `data/parts.js` | `PARTS`, `MACHINES`, `TYPICAL_PC`, `PRICE_SPIKES` | S3·B |
 | `data/desk.js` | `DESK_ITEMS` | S3·B |
@@ -56,7 +56,7 @@ Plain scripts, not modules (docs/code-layout.md). **Each file declares exactly o
 | `ui/why.js` `card.js` `tabs.js` `hud.js` `routine.js` `start.js` `pause.js` `tabs/uni.js` `tabs/money.js` | `Why` `Cards` `Tabs` `HUD` `RoutineUI` `StartScreen` `PauseMenu` `UniTab` `MoneyTab` | S2·D |
 | `ui/tabs/career.js` `tabs/learn.js` `offer-compare.js` `interview.js` `profile.js` `market-chart.js` | `CareerTab` `LearnTab` `OfferCompare` `InterviewUI` `Profile` `MarketChart` | S3·C |
 | `ui/tabs/pc.js` `shop.js` `assembly.js` `codex.js` | `PcTab` `Shop` `AssemblyUI` `CodexUI` | S4·C |
-| `ui/tabs/life.js` | `LifeTab` | **unassigned** — named in the session 4 brief |
+| `ui/tabs/life.js` | `LifeTab` | S4·D (the 🏠 tab: people, home) |
 | `ui/tabs/goals.js` `birthday.js` `memoir.js` `gallery.js` | `GoalsTab` `Birthday` `Memoir` `GalleryUI` | S5·C |
 | `ui/sounds.js` | `Sounds` | S5·D |
 | `game.js` | `Game` | integrator |
@@ -85,7 +85,7 @@ Implemented in `core/calendar.js` (`Cal`), `sim/state.js`, `game.js`.
 - **The step is one hour.** `Clock.step()` runs the hour `[S.hour, S.hour + 1)` and then increments `S.hour`. The order inside a step is fixed: routine (the activity of this hour → `S.now`) → meters → body → money → skills → university / career → people → events → goals → year log. At `S.hour % 24 === 0` the day's work runs before the hour (daily effects, then `day`); on Monday 00:00 the week's; on the 1st 00:00 the month's (the old month closes first); on the hero's birthday 00:00 the birthday's.
 - **Days:** `Cal.dayOfHour(h)`, `Cal.date(day)` → `{ y, m, d, dow, doy }`, weeks start on **Monday (dow 0)**, `Cal.isWeekend(day)` (dow 5, 6). `Cal.at(hour)` adds `h` and `day`. `Cal.hourOf(y, m, d, h)`, `Cal.parse('2014-06' | '2022-11-30')`, `Cal.ym(hour)` → `'2016-03'`, `Cal.monthIndex(hour)` (0 = Jan 2010), `Cal.yearF(hour)` (2016.2, for curves), `Cal.season(m)`, `Cal.age(born, hour)`, `Cal.birthday(born, n)`.
 - **Dates in data/** are strings: `'YYYY'`, `'YYYY-MM'`, `'YYYY-MM-DD'`; `from` is inclusive from its first day, `to` inclusive to its last day.
-- **The start:** `START_DATE` = 1 Sep 2010 08:00, the hero 18 (`DEFAULT_BIRTH` 14 May 1992; any birth date 1991-09-02 … 1992-09-01 keeps 18 on the first day). The story ends on the **50th birthday** (`STORY_END_AGE`), so between Sept 2041 and Sept 2042 depending on the birth date.
+- **The start:** `START_DATE` = 1 Sep 2010 08:00, the hero 18 (`DEFAULT_BIRTH` **30 August 1992**: 18 two days before the first day; the start screen accepts any birth date 1991-09-02 … 1992-09-01, which keeps 18 on the first day). The story ends on the **50th birthday** (`STORY_END_AGE`): 30 August 2042 by default, from September 2041 to 1 September 2042 for another birth date.
 - **Speeds** (`constants.js › time`): `DAY_SECONDS = [0, 2, 1, 0.4]` real seconds per game day for ⏸ ▶ ▶▶ ▶▶▶. game.js turns real seconds into `S.frac` and calls `Clock.advance(whole hours)`; `Clock.advance` stops early when a card that pauses opens and returns the hours done. ⏭ calls `Clock.nextEvent(maxHours)`.
 - **Chapters:** `S.chapter` 1..7 by `CHAPTERS[n].from/to` (data/eras.js); the clock emits `chapter` when it changes.
 
@@ -146,7 +146,8 @@ Ids are frozen (`data/meters.js`, `data/skills.js`, `data/goals.js`):
 
 ## 6. Money
 
-- **Whole kronor**, Swedish magnitudes, shown with `fmtMoney(n)` → `3 420` (no-break space, no sign) and `fmtDelta(n)` → `+2 950` / `−120`. No decimals anywhere in the state.
+- **Whole kronor**, Swedish magnitudes (SPEC.md › Settings › Money), shown with `fmtMoney(n)` → `48 200` (no-break space, no sign; the UI adds a small 🪙 where it helps) and `fmtDelta(n)` → `+26 400` / `−120`. No decimals anywhere in the state. Sizes for scale (2010 money): the dorm 3 000 a month, parents' help 4 500 (*Modest*; *Generous* 7 000, *None* 0; −500 each study year), the base stipend 1 500, the starting savings 6 000, food for one 1 500–2 600, the first PC ≈ 9 000 (2011).
+- **Salaries are before tax** where the player compares them: an offer's and `S.job`'s `salary`, the partner's `job.salary`. The account receives the amount **after tax**, by one simple tax curve in `constants.js › sim · money` (S1·A, `Money.net(gross)`: ≈ 76 % up to about 50 000, less above — a junior's 32 000 → ≈ 24 500). `S.money.month.in.salary`, the feed's *Salary +{n}* and every money chart are after tax. Stipends, parents' help and student jobs' pay are as received.
 - **Two kinds of price.** Prices of living (`rent`, food, subscriptions, salaries' bases, fx `money`) are written in **2010 money** and multiplied by `S.money.priceIndex` when applied (`Money.price(kr2010)`). **Parts and desk items** carry their **nominal** price curve of the real shop (`price: [[year, kr], …]`) and are not inflated.
 - Income lines (`S.money.month.in` keys): `salary stipend parents job freelance side partner interest bonus gift benefit severance sale`; expense lines (`out`): `rent home utilities food transport phone internet sub course kids pet insurance mortgage installment purchase fun books vacation doctor` — or the id of a fixed line. A new line id is fine; the 💰 tab shows unknown ones under "Other".
 - Money never goes below 0 (`Money.spend` refuses and sets `tight`).
@@ -241,7 +242,7 @@ An offer (rolled by `Offers.roll()`, kept in `S.career.offers`, copied into `S.j
 
 ```js
 { id: 'o31', tpl: 'product-junior-web', kind: 'product', company: 'Lumen Apps', title: 'junior',
-  salary: 26400,                        // kr net a month, this year's money
+  salary: 34700,                        // a month BEFORE tax, this year's money (spec/career.md › Salaries)
   hours: 8, overtime: 'none'|'sometimes'|'often'|'crunch', overtimePaid: false,
   where: 'office'|'hybrid'|'remote', officeDays: 5, dist: 'inner', abroad: false,
   stack: [{ skill: 'web', min: 3 }], nice: ['devops'],
@@ -402,15 +403,15 @@ console.log(ctx.run('S.money.cash'));
 
 | Name | Moment | What is in it |
 |---|---|---|
-| `dorm-2010` | Wed 13 Oct 2010 21:30, ch 1 | 18, studying at the dorm desk on the old laptop, Max, first semester, no stipend, generous parents |
-| `flat-2016` | Mon 14 Mar 2016 21:40, ch 2 | 23, junior web dev (BYOD), rented studio, the 2012 PC upgraded, dating Sam, a backend course |
-| `family-2025` | Wed 18 Jun 2025 19:12, ch 5 | 33, lead (hybrid, company laptop), married, Mia 1, Byte, own flat with a mortgage and a study, the 2021 PC, AI tools 4 |
-| `house-2038` | Sat 2 Oct 2038 10:24, ch 7 | 46, remote architect, house with a garden, Mia 14, Leo 11, a 2036 workstation, AR glasses, out running (vignette `park`) |
+| `dorm-2010` | Wed 13 Oct 2010 21:30, ch 1 | 18, studying at the dorm desk on the old laptop, Max, first semester, no stipend yet, *Modest* parents (4 500), 3 550 left of the 6 000 |
+| `flat-2016` | Mon 14 Mar 2016 21:40, ch 2 | 23, junior web dev (BYOD, 34 700 before tax, 26 400 after), rented studio (6 700), the first PC (the 2011 build) upgraded to 16 GB, dating Sam, a backend course — spec/screens.md's main screen (🪙 48 200) |
+| `family-2025` | Wed 18 Jun 2025 19:12, ch 5 | 32, lead (hybrid, company laptop, 73 000 before tax), married, Mia 1, Byte, own 3-room flat (mortgage 13 500 a month) with a study, the 2020 build, AI tools 4 |
+| `house-2038` | Sat 2 Oct 2038 10:24, ch 7 | 46, remote architect at big tech (124 000 before tax), house with a garden, Mia 14, Leo 11, a 2036 workstation of invented models, AR glasses, out running (vignette `park`) |
 
 - **Node:** `load({ fixtures: true }).run("S = FIXTURES['flat-2016']()")`. **Browser** (a `tools/cdp.js` steps file): `await ev(fs.readFileSync('<repo>/dev-life/tools/fixtures/flat-2016.js', 'utf8')); await ev("S = FIXTURES['flat-2016'](); Scene.frame(S, 0)")` — or any UI module's render.
 - `node dev-life/tools/fixtures-check.js` checks every fixture against `State.newLife`'s shape, the 24-hour plans and the meters' range, prints a line about each and lists the ids still **waiting for data**. These ids must be defined by their owners (or the fixture changed by the integrator):
-  - **S3·B, parts:** `i5-3570k asus-p8z77-v-lx ddr3-1600-8g ssd-840-evo-250 hdd-wd-blue-1t gtx-660 corsair-cx500 fractal-core-3000 cm-hyper-212` (2012) · `ryzen7-5800x msi-b550-tomahawk ddr4-3600-16g wd-sn850-1t rtx-3060-12g corsair-rm750 fractal-meshify-c noctua-nh-u12s noctua-a12x25` (2021) · `forecast-cpu-2036 forecast-board-2036 forecast-ram-2036-64g forecast-nvme-2036-8t forecast-gpu-2036 forecast-psu-2036 forecast-case-2036 forecast-cooler-2036` (or renamed with the fixture).
-  - **S3·B, desk:** `small-desk office-chair-basic dell-u2414h membrane-keyboard basic-mouse desk-lamp closed-headphones standing-desk ergonomic-chair top-ergonomic-chair dual-27-qhd dual-arm mechanical-keyboard vertical-mouse split-keyboard nc-headphones webcam-1080 webcam-4k ar-glasses window-place`; extras `plant-small plant-big poster-space family-photo cat-bed shelf-books whiteboard acoustic-panels`.
+  - **S3·B, parts:** `i5-2500k asus-p8z68-v vengeance-ddr3-4g crucial-m4-128 wd-blue-1t radeon-hd-6870 corsair-cx500 fractal-define-r3 cm-hyper-212-evo` (spec/computer.md's 2011 build) · `ryzen7-3700x msi-b550-tomahawk gskill-ddr4-16g samsung-980-pro-1t rtx-3070 corsair-rm750x fractal-meshify-c noctua-nh-u12s noctua-a12x25` (the 2020 build) · `ryzen9-13950x asus-proart-x1070 kingston-ddr6-64g samsung-1290-pro-8t rtx-8080 seasonic-prime-1000 fractal-north-xl noctua-nh-d17` (2036, invented, *forecast*).
+  - **S3·B, desk:** (`small-desk stool ceiling-light earbuds` are written) `office-chair-basic dell-u2414h membrane-keyboard basic-mouse desk-lamp closed-headphones standing-desk ergonomic-chair top-ergonomic-chair dual-27-qhd dual-arm mechanical-keyboard vertical-mouse split-keyboard nc-headphones webcam-1080 webcam-4k ar-glasses window-place`; extras `plant-small plant-big poster-space family-photo cat-bed shelf-books whiteboard acoustic-panels`.
   - **S4·A, homes:** `rented-studio own-flat-3 house-garden`. **S3·A:** company kinds and titles as in § 9.
 - From session 3 `tools/make-fixtures.js` writes them from bot lives at the same moments, keeping the names.
 
@@ -432,7 +433,7 @@ console.log(ctx.run('S.money.cash'));
 | S4·A life | `life: people, home, illness, autopilot` | — | `life` |
 | S4·B timeline | — | — | `timeline`, `events · history, market, life and mishap cards` |
 | S4·C PC building | — | `pc` | `pc-ui` |
-| Life tab (S4 brief) | — | `life-tab` | `life-tab` |
+| S4·D homes and family | — | `life-tab` | `life-tab` |
 | S5·A goals | `goals and the Gallery` | — | `goals and the Gallery` |
 | S5·C reports | — | `reports` | `reports` |
 | S5·D sound | `sound` | — | — |
@@ -443,8 +444,6 @@ console.log(ctx.run('S.money.cash'));
 
 ## 17. Known gaps and decisions to make
 
-- **The 50th birthday's date.** SPEC.md says "18 on 1 Sep 2010" and "the 50th birthday in autumn 2042"; both hold only for a birthday on 1 Sep 1992. The contract keeps the age 18 at the start (§ 3) and ends at the 50th birthday, whatever its date (2041-09 … 2042-09); the default birth date is 14 May 1992. spec/saves.md's example "your birthday, 12 October 2013" fits a birth year 1991.
-- **Not in SPEC.md › Files, added by the skeleton:** `data/meters.js` (the shared ids), `core/calendar.js`, `core/cursor.js` (docs/mobile.md), `core/update.js` (docs/pwa.md puts it in `core/`, SPEC.md in the root), `sim/cheats.js`, `ui/tabs.js` (the tab host), `ui/tabs/life.js`, `tools/fixtures-check.js`, `devLife.lang` (the remembered language). SPEC.md's "art/ … icons" is the Icons engine in `data/icons.js` + `core/icons.js`. SPEC.md's file tree should list them.
-- **`ui/tabs/life.js` has no owner** in plan.md; its sections are reserved as `life-tab`.
+- **Not in SPEC.md › Files, added by the skeleton:** `data/meters.js` (the shared ids), `core/calendar.js`, `core/cursor.js` (docs/mobile.md), `core/update.js` (docs/pwa.md puts it in `core/`, SPEC.md in the root), `sim/cheats.js`, `ui/tabs.js` (the tab host), `ui/tabs/life.js`, `tools/fixtures-check.js`, `devLife.lang` (the remembered language) — now in SPEC.md › Files. SPEC.md's "art/ … icons" is the Icons engine in `data/icons.js` + `core/icons.js`.
 - **The Life feed's keys** are English texts in the sim's source but not inside a literal `tr()`, so `tools/i18n-check.js` does not see them; `terms-check.js` (S2·B) should also list feed keys missing from the tables (they are the string literals passed to `Events.feed`).
-- **Money numbers** in the specs are being rewritten in kronor; the values written here (dorm 1 200, parents' help 2 500 / 1 500 / 0, savings 2 000) are placeholders for the owners' sections.
+- **The money's numbers** in `constants.js › state` and the data seeds follow the specs' tables (dorm 3 000, parents' help 7 000 / 4 500 / 0 −500 a year, savings 6 000); the tax curve, the stipend and the prices of living are the owners' sections to write.

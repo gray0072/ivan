@@ -42,7 +42,7 @@ What makes it pull in a schoolkid **and** an adult:
 
 ## The story
 
-The hero (default name **Alex**, any look — chosen on the start screen) is **18 on the 1st of September 2010, the first day of a computer science bachelor's** at a university in a medium-sized city. They move into a shared dorm room with **Max**, have an old 2006 laptop from their parents (2 cores, 2 GB of RAM, a slow hard disk), 6 000 of savings from a summer job after school, the parents' monthly help and — if the first session goes well — a **stipend**. Four student years ([spec/university.md](spec/university.md)) teach the game's rhythm: classes and exam sessions, the stipend that depends on the grades, a part-time job that eats study time, clubs, contests, the first love, the summer internship, the thesis.
+The hero (default name **Alex**, any look — chosen on the start screen) is **18 on the 1st of September 2010, the first day of a computer science bachelor's** (born on 30 August 1992 by default — the birthday can be changed on the start screen within the year that keeps 18 on the first day) at a university in a medium-sized city. They move into a shared dorm room with **Max**, have an old 2006 laptop from their parents (2 cores, 2 GB of RAM, a slow hard disk), 6 000 of savings from a summer job after school, the parents' monthly help and — if the first session goes well — a **stipend**. Four student years ([spec/university.md](spec/university.md)) teach the game's rhythm: classes and exam sessions, the stipend that depends on the grades, a part-time job that eats study time, clubs, contests, the first love, the summer internship, the thesis.
 
 Seven chapters follow the real eras of the trade ([spec/timeline.md](spec/timeline.md)):
 
@@ -58,7 +58,7 @@ Seven chapters follow the real eras of the trade ([spec/timeline.md](spec/timeli
 
 The recurring cast: **Max** (the dorm roommate and the friend for life — birthdays, a startup offer in chapter 3 or 5), **Dana** (a senior colleague at the internship and the first job, a mentor if the hero asks), **the partner** (met by one of several ways, named by the player), **the kids**, **the parents** (send money in the student years, help in hard times, need help later), **Byte** the cat (if adopted). No one dies, no one leaves for good.
 
-**The 50th birthday in autumn 2042 is the end of the story**: a party with everyone the hero kept in touch with, then the **Memoir** tells the life as it was played (from the year logs), with its title (*The Balanced Architect*, *The Workaholic CTO*, *The Family Hacker*…), the wheel of life and the photos, and the life goes into the **Life Gallery** ([spec/saves.md › The Life Gallery](spec/saves.md#the-life-gallery)) — to reread, compare with other lives and share as a picture. Then **Keep living** (the game goes on without chapters, to 2050) or **A new life** (New Game+ with another start: self-taught from 2014, a career switch at 30 in 2018, a freshman of 2022 into the AI era).
+**The 50th birthday — 30 August 2042 by default, at the end of summer — is the end of the story**: a party with everyone the hero kept in touch with, then the **Memoir** tells the life as it was played (from the year logs), with its title (*The Balanced Architect*, *The Workaholic CTO*, *The Family Hacker*…), the wheel of life and the photos, and the life goes into the **Life Gallery** ([spec/saves.md › The Life Gallery](spec/saves.md#the-life-gallery)) — to reread, compare with other lives and share as a picture. Then **Keep living** (the game goes on without chapters, to 2050) or **A new life** (New Game+ with another start: self-taught from 2014, a career switch at 30 in 2018, a freshman of 2022 into the AI era).
 
 ## The loop
 
@@ -181,28 +181,37 @@ Plain scripts in dependency order, as `docs/code-layout.md` says:
 dev-life/
 ├── SPEC.md, spec/*.md, README.md, README_RU.md, README_SV.md
 ├── index.html, styles.css, constants.js, game.js       # entry points; game.js the thin loop
-├── data/      # eras.js (chapters, history events by year), market.js (demand by skill and year),
+├── data/      # meters.js (the meters' and activities' ids, icons and names, shared by every part),
+│              # eras.js (chapters, history events by year), market.js (demand by skill and year),
 │              # university.js (subjects, timetables, the stipend's rules, student jobs, clubs),
 │              # skills.js, jobs.js (companies, titles, offer templates), parts.js (PC parts by year),
 │              # desk.js (furniture and gear), homes.js, events.js (event cards), questions.js
 │              # (interview questions), codex.js (Hardware Codex cards), glossary.js (the Dictionary's
-│              # terms in EN, RU, SV), goals.js, lang-ru.js, lang-sv.js
-├── core/      # bus.js, rng.js (seeded), i18n.js, icons.js, storage.js, audio.js
+│              # terms in EN, RU, SV), goals.js, lang-ru.js, lang-sv.js, icons.js (the drawings of the
+│              # symbols and emoji, generated by tools/icons-build.js)
+├── core/      # bus.js, rng.js (seeded), calendar.js (hours and dates, no JS Date), i18n.js, icons.js,
+│              # storage.js, audio.js, cursor.js (hidden in fullscreen), update.js (new deploys, the worker)
 ├── sim/       # state.js, clock.js, routine.js, meters.js, body.js, money.js, skills.js, market.js,
 │              # university.js (semesters, exams, grades, stipend, thesis),
 │              # career.js, offers.js, people.js, home.js, events.js, autopilot.js, computer.js
 │              # (compatibility and performance), goals.js, yearlog.js, save.js (slots, checksum,
-│              # migrations), gallery.js (a finished life turned into a Gallery entry)
-├── art/       # hero.js (the puppet: age, weight, clothes, glasses), rooms.js, furniture.js,
-│              # pc-parts.js, city.js (the window's view by era), people.js, icons
-├── render/    # scene.js (the home cut-away), desk.js (the desk close-up), assembly.js, vignettes.js
-├── ui/        # hud.js, routine.js, tabs/*.js, card.js, offer-compare.js, shop.js, codex.js,
+│              # migrations), gallery.js (a finished life turned into a Gallery entry), cheats.js
+├── art/       # palette.js (the colours by time of day), hero.js (the puppet: age, weight, clothes,
+│              # glasses), rooms.js, furniture.js, pc-parts.js, city.js (the window's view by era),
+│              # people.js, flag-gb/ru/se.svg (the language switcher)
+├── render/    # scene.js (the home cut-away), desk.js (the desk close-up), assembly.js, vignettes.js,
+│              # photo.js (the year's polaroid)
+├── ui/        # hud.js, routine.js, tabs.js (the tab host), tabs/*.js (uni, career, learn, pc, life,
+│              # money, goals), card.js, offer-compare.js, interview.js, profile.js, market-chart.js,
+│              # shop.js, assembly.js, codex.js,
 │              # birthday.js, memoir.js, start.js (Welcome back), pause.js, glossary.js (term marks,
 │              # bubbles, the 📖 Dictionary), why.js (the "Why?" sheets), gallery.js, sounds.js
 ├── tools/     # life-bot.js (headless lives by policy), save-check.js, terms-check.js, saves/ (old
-│              # versions' saves for the migrations), sim-files.js, balance-report.js
+│              # versions' saves for the migrations), sim-files.js, balance-report.js, make-fixtures.js,
+│              # parts-check.js, fixtures/ (sample states: dorm-2010, flat-2016, family-2025, house-2038),
+│              # fixtures-check.js (the fixtures against the state's shape)
 ├── docs/      # showcase.gif (the chapters), generated balance charts
-└── icon.svg, icon-maskable.svg, PNG icons, manifest.webmanifest, update.js, sw.js, screenshot.png
+└── icon.svg, icon-maskable.svg, PNG icons, manifest.webmanifest, sw.js, screenshot.png
 ```
 
 ## Testing

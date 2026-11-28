@@ -35,11 +35,13 @@ const DIFFICULTY = {
 // ── state: the start of a life · owner: the integrator (sim/state.js newLife) ────────────────────────────────
 
 const START_AGE = 18;
-const START_SAVINGS = 2000;                // kronor on the account at the start
+const START_SAVINGS = 6000;                // on the account at the start: a summer job after school (spec/university.md › Money)
 const START_HEIGHT_CM = 180;
 const START_WEIGHT_KG = 70;
-const DEFAULT_BIRTH = { y: 1992, m: 5, d: 14 };     // 18 on the first day; any date 1991-09-02 … 1992-09-01 is valid
-const PARENTS_HELP = { generous: 2500, modest: 1500, none: 0 };   // kronor a month in the 1st year (spec/university.md › Money)
+const DEFAULT_BIRTH = { y: 1992, m: 8, d: 30 };     // 18 two days before the first day, the 50th on 30 Aug 2042 ends the story;
+                                                    // any date 1991-09-02 … 1992-09-01 keeps 18 on the first day
+const PARENTS_HELP = { generous: 7000, modest: 4500, none: 0 };   // a month in the 1st year, 2010 money (spec/university.md › Money)
+const PARENTS_HELP_DROP = 500;             // the help falls by this each study year; none after graduation
 const METER_START = { energy: 80, rest: 75, fitness: 60, health: 85, back: 75, mood: 70, calm: 65, spark: 75, friends: 35, love: null };
 const ROUTINE_START = {                     // hours a day by activity, each plan sums to 24 (sim/routine.js keeps it so)
   weekday: { sleep: 8, classes: 6, work: 0, commute: 0.5, study: 2.5, side: 0, sport: 0.5, family: 0, friends: 2, hobby: 3, chores: 1.5 },

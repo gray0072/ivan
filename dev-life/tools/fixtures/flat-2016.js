@@ -3,7 +3,7 @@
 // Dev Life — fixture: a flat in 2016 (spec/plan.md › Rules 5). A hand-written sample state built from the contract
 // (spec/contracts.md › Fixtures): Monday 14 March 2016, 21:00 (the main screen of spec/screens.md) — Alex, 23, a junior
 // web developer at a product company for a year and a half, lives alone in a rented studio, has built the first PC in
-// 2012 (and upgraded it), is dating Sam, learns Backend with an online course in the evening. A function, so every call
+// 2012 from the 2011 sensible build of spec/computer.md (16 GB since 2014), is dating Sam, learns Backend with an online course in the evening. A function, so every call
 // gives a fresh copy (usage: tools/fixtures/dorm-2010.js). Ids data/ does not define yet: spec/contracts.md › Fixtures.
 
 (globalThis.FIXTURES = globalThis.FIXTURES || {})['flat-2016'] = function () {
@@ -26,21 +26,22 @@
   s.routine.choices = { learn: 'backend', method: 'course', uniShare: 0, sport: 'running', hobby: 'games', side: 'opensource' };
 
   s.money.priceIndex = 1.12;
-  s.money.cash = 3420;
-  s.money.savings = 18500;
+  s.money.cash = 48200;            // the top bar of spec/screens.md's main screen
+  s.money.savings = 60000;
+  s.money.fund = 39500;
   s.money.fixed = [
-    { id: 'rent', kind: 'rent', amount: 7600, ref: 'rented-studio' },
-    { id: 'food', kind: 'food', amount: 3100, ref: null },
+    { id: 'rent', kind: 'rent', amount: 6700, ref: 'rented-studio' },
+    { id: 'food', kind: 'food', amount: 2300, ref: 'cooking' },
     { id: 'transport', kind: 'transport', amount: 790, ref: 'transit-pass' },
     { id: 'phone', kind: 'phone', amount: 250, ref: null },
     { id: 'internet', kind: 'sub', amount: 350, ref: 'internet-100' },
     { id: 'course', kind: 'sub', amount: 400, ref: 'course-backend' },
     { id: 'streaming', kind: 'sub', amount: 100, ref: null }
   ];
-  s.money.month = { ym: '2016-03', in: { salary: 26400 }, out: { rent: 7600, food: 1500, transport: 790, phone: 250, internet: 350, course: 400, streaming: 100, fun: 900 } };
+  s.money.month = { ym: '2016-03', in: {}, out: { rent: 6700, food: 1100, transport: 790, phone: 250, internet: 350, course: 400, streaming: 100, fun: 600 } };   // the salary comes on the 25th
   s.money.history = [
-    { ym: '2016-01', in: { salary: 26400 }, out: { rent: 7600, food: 3200, transport: 790, phone: 250, internet: 350, fun: 2100, monitor: 2490 }, cash: 4100, worth: 19200 },
-    { ym: '2016-02', in: { salary: 26400 }, out: { rent: 7600, food: 3000, transport: 790, phone: 250, internet: 350, course: 400, fun: 1800 }, cash: 3900, worth: 22400 }
+    { ym: '2016-01', in: { salary: 26400 }, out: { rent: 6700, food: 2400, transport: 790, phone: 250, internet: 350, fun: 2100, purchase: 2490 }, cash: 44780, worth: 142780 },
+    { ym: '2016-02', in: { salary: 26400 }, out: { rent: 6700, food: 2300, transport: 790, phone: 250, internet: 350, course: 400, streaming: 100, fun: 1800 }, cash: 58490, worth: 157990 }
   ];
 
   const lv = (lvl, xp, best, used) => ({ lvl, xp, best: best || lvl, used: used === undefined ? at(2016, 3, 14, 17) : used });
@@ -59,7 +60,7 @@
 
   s.job = {
     id: 'o31', tpl: 'product-junior-web', kind: 'product', company: 'Lumen Apps', title: 'junior',
-    salary: 26400, hours: 8, overtime: 'sometimes', overtimePaid: false, where: 'office', officeDays: 5, dist: 'inner',
+    salary: 34700, hours: 8,             // before tax; ≈ 26 400 reaches the account overtime: 'sometimes', overtimePaid: false, where: 'office', officeDays: 5, dist: 'inner',
     stack: [{ skill: 'web', min: 3 }, { skill: 'backend', min: 2 }], nice: ['devops'],
     equipment: { kind: 'byod', tier: null, minRamGB: 8 }, stress: 0.4, growth: 0.6, novelty: 0.5, stability: 0.85,
     perks: ['canteen', 'learning'], team: 'friendly', needs: { diploma: false, master: false, english: 3 }, expires: null,
@@ -81,9 +82,9 @@
   s.computer.machines[0].perf = { build: 0.12, multi: 0.1, load: 0.1, gfx: 0.05, quiet: 0.4 };
   s.computer.machines.push({
     id: 'm2', model: null, kind: 'desktop', origin: 'built', since: at(2012, 8, 18), built: true,
-    parts: { cpu: 'i5-3570k', board: 'asus-p8z77-v-lx', ram: ['ddr3-1600-8g', 'ddr3-1600-8g'], storage: ['ssd-840-evo-250', 'hdd-wd-blue-1t'],
-      gpu: 'gtx-660', psu: 'corsair-cx500', case: 'fractal-core-3000', cooler: 'cm-hyper-212', fans: [] },
-    wear: { 'hdd-wd-blue-1t': 0.3 },
+    parts: { cpu: 'i5-2500k', board: 'asus-p8z68-v', ram: ['vengeance-ddr3-4g', 'vengeance-ddr3-4g', 'vengeance-ddr3-4g', 'vengeance-ddr3-4g'],
+      storage: ['crucial-m4-128', 'wd-blue-1t'], gpu: 'radeon-hd-6870', psu: 'corsair-cx500', case: 'fractal-define-r3', cooler: 'cm-hyper-212-evo', fans: [] },
+    wear: { 'wd-blue-1t': 0.3 },
     perf: { build: 0.85, multi: 1.05, load: 1.1, gfx: 0.7, quiet: 0.7 }
   });
   s.computer.main = 'm2';
@@ -94,7 +95,7 @@
     extras: ['plant-small', 'poster-space']
   };
 
-  s.people.partner = { name: 'Sam', look: { body: 'b', skin: 3, hair: 'long', hairColor: 3, eyes: 1, beard: false }, stage: 'dating', since: at(2015, 10, 3), met: 'party', job: { field: 'design', salary: 24000, hours: 8 } };
+  s.people.partner = { name: 'Sam', look: { body: 'b', skin: 3, hair: 'long', hairColor: 3, eyes: 1, beard: false }, stage: 'dating', since: at(2015, 10, 3), met: 'party', job: { field: 'design', salary: 30000, hours: 8 } };
   s.people.friends = [{ id: 'max', name: 'Max', bond: 61, since: at(2010, 9, 1) }, { id: 'dana', name: 'Dana', bond: 44, since: at(2013, 7, 1) }];
   s.people.mentor = 'dana';
   s.flags = { firstPc: true, firstSalary: true };
@@ -111,6 +112,6 @@
     { year: 2013, event: 'internship', place: 'office', who: ['dana'] }, { year: 2014, event: 'graduation', place: 'uni', who: ['max'] },
     { year: 2015, event: 'first-job', place: 'office', who: [] }];
   s.goals.wheel = { career: 4, money: 4, health: 6, mind: 5, love: 5, friends: 5, growth: 6, home: 4 };
-  s.log = { from: at(2015, 5, 14), hours: { sleep: 2310, work: 1520, commute: 190, study: 380, sport: 95, friends: 610, hobby: 1050, chores: 610, side: 40 }, money: { in: 264000, out: 238000 }, sick: 4, cards: [], months: [] };
+  s.log = { from: at(2015, 8, 30), hours: { sleep: 2310, work: 1520, commute: 190, study: 380, sport: 95, friends: 610, hobby: 1050, chores: 610, side: 40 }, money: { in: 290400, out: 172000 }, sick: 4, cards: [], months: [] };
   return s;
 };

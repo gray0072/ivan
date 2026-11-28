@@ -1,8 +1,8 @@
 'use strict';
 
-// Dev Life — ui/tabs/life.js: the 🏠 Life tab: the home and moving, food, the people, invitations waiting, the Life
-// feed, the autopilot's rules. Owner: the integrator (assigned in the session 4 brief). Contract: spec/contracts.md ›
-// UI › Tabs.
+// Dev Life — ui/tabs/life.js: the 🏠 Life tab: the people (partner, kids, friends, parents, the pet) and the home
+// (moving, food), the invitations waiting, the Life feed, the autopilot's rules. Owner: session 4 · track D (art:
+// homes and family). Contract: spec/contracts.md › UI › Tabs.
 //
 // STUB (session 1): the API it will offer —
 //   registers the tab "life"

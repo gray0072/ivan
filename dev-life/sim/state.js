@@ -111,14 +111,14 @@ const State = {
         avg: null,
         stipend: { level: background === 'none' ? 'social' : 'none', until: null },
         background,
-        parentsHelp: PARENTS_HELP[background],   // kr a month now (−1/6 each year, sim/university.js)
+        parentsHelp: PARENTS_HELP[background],   // a month now, 2010 money (−PARENTS_HELP_DROP each study year, sim/university.js)
         job: null,             // { id, hours: { weekday, weekend }, since }
         clubs: [], electives: [], projects: [], thesis: null, internship: null, exchange: null, contest: null,
         diploma: null          // { year, avg, honours }
       },
 
       // ── the job and the career (spec/career.md) ──
-      job: null,               // an offer object once taken (spec/contracts.md › Offers) + { performance, since, nextReview }
+      job: null,               // an offer object once taken (spec/contracts.md › Offers; salary BEFORE tax) + { performance, since, nextReview }
       career: {
         history: [],           // past jobs: { title, kind, company, from, to, why }
         reputation: 5,
@@ -159,13 +159,13 @@ const State = {
         mining: null
       },
       desk: {
-        items: { desk: 'dorm-desk', chair: 'wooden-chair', monitor: null, arm: null, keyboard: null, mouse: null, lamp: 'ceiling-light', headphones: 'earbuds', webcam: null },
+        items: { desk: 'small-desk', chair: 'stool', monitor: null, arm: null, keyboard: null, mouse: null, lamp: 'ceiling-light', headphones: 'earbuds', webcam: null },
         extras: []             // plants and decor ids
       },
 
       // ── people (spec/life.md › People) ──
       people: {
-        partner: null,         // { name, look, stage: 'dating' | 'together' | 'living' | 'engaged' | 'married', since, met: how, job: { field, salary, hours } }
+        partner: null,         // { name, look, stage: 'dating' | 'together' | 'living' | 'engaged' | 'married', since, met: how, job: { field, salary (before tax), hours } }
         kids: [],              // { id, name, born: { y, m, d }, look, bond }
         friends: [{ id: 'max', name: 'Max', bond: 50, since: hour }],
         parents: { helped: {}, needs: null },

@@ -14,6 +14,6 @@
 //   mods: { … } (spec/contracts.md › Effects › mods), art: a layout id for art/rooms.js }
 
 const HOMES = [
-  { id: 'dorm', name: 'Dorm room', from: '2010', to: null, needs: [['uni.status', 'in', ['studying', 'leave']]], rent: 1200, buy: null,
+  { id: 'dorm', name: 'Dorm room', from: '2010', to: null, needs: [['uni.status', 'in', ['studying', 'leave']]], rent: 3000, buy: null,
     rooms: ['bed', 'desk', 'kitchen'], space: 'corner', door: false, dist: 'campus', shared: true, mods: {}, art: 'dorm' }
 ];

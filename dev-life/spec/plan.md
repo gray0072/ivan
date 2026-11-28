@@ -29,7 +29,7 @@ Part of [SPEC.md](../SPEC.md). How the game is built over the next sessions: wha
 
 ### Session 1 — Foundations and the look
 
-**First, alone (the integrator):** settle the open questions; write `spec/contracts.md`; create the folder's skeleton — `index.html` listing every planned script, stubs with header comments for every file of [SPEC.md › Files](../SPEC.md#files), `constants.js` / `styles.css` / the language tables with their sections, `core/bus.js`, `core/rng.js`, `core/i18n.js`, `core/storage.js`, the Icons engine copied in, `sim/state.js` with the full state shape, the hand-written fixtures; the lock in `tools/cdp.js`; commit. Then two tracks:
+**First, alone (the integrator):** settle the open questions; write `spec/contracts.md`; create the folder's skeleton — `index.html` listing every planned script, stubs with header comments for every file of [SPEC.md › Files](../SPEC.md#files), `constants.js` / `styles.css` / the language tables with their sections, `core/bus.js`, `core/rng.js`, `core/i18n.js`, `core/storage.js`, the Icons engine copied in, `sim/state.js` with the full state shape, the hand-written fixtures; the lock in `tools/cdp.js`; commit. The integrator keeps `data/meters.js` and the skill list of `data/skills.js` (frozen ids; session 3 · A adds `SKILL_FIELDS` in its own section). Then two tracks:
 
 | Track | Owns | Builds | Done when |
 |---|---|---|---|
@@ -53,7 +53,7 @@ Part of [SPEC.md](../SPEC.md). How the game is built over the next sessions: wha
 
 | Track | Owns | Builds |
 |---|---|---|
-| **A · Career sim** (Node) | `sim/career.js`, `sim/offers.js`, `sim/market.js`, `data/jobs.js`, `data/market.js`, `data/questions.js`, `tools/make-fixtures.js` | Learning methods, the market by year, jobs and their fields, performance and reviews, promotions, raises, offers and their timing, interviews, freelance and side projects; fixtures generated from bot lives |
+| **A · Career sim** (Node) | `sim/career.js`, `sim/offers.js`, `sim/market.js`, `data/jobs.js`, `data/market.js`, `data/questions.js`, the `SKILL_FIELDS` section of `data/skills.js` (the skill list itself stays the integrator's), `tools/make-fixtures.js` | Learning methods, the market by year, jobs and their fields, performance and reviews, promotions, raises, offers and their timing, interviews, freelance and side projects; fixtures generated from bot lives |
 | **B · Computer sim and parts** (Node) | `sim/computer.js`, `data/parts.js`, `data/desk.js`, `tools/parts-check.js` | Compatibility rules, the five performance numbers against the year's need, reliability, prices by year (with the spikes), the desk items' effects; the checker: every year has a sensible build in three budgets, every part fits something, no price jumps by mistake |
 | **C · Career UI** (visual) | `ui/tabs/career.js`, `ui/tabs/learn.js`, `ui/offer-compare.js`, `ui/interview.js`, `ui/profile.js`, `ui/market-chart.js` | The 💼 and 📚 tabs, the offer comparison card, the interview cards, the profile, the Market chart |
 | **D · Art: places and parts** (visual) | `art/pc-parts.js`, `render/vignettes.js` (office, gym, park, café, conference), `art/city.js` | Drawings of every part kind by era (for the shop, the desk and the assembly), the work and life vignettes, the window's city by era |
@@ -64,10 +64,10 @@ Part of [SPEC.md](../SPEC.md). How the game is built over the next sessions: wha
 
 | Track | Owns | Builds |
 |---|---|---|
-| **A · Life sim** (Node) | `sim/people.js`, `sim/home.js`, `sim/autopilot.js`, the illness and burnout part of `sim/body.js` | Partner, kids, friends, parents, the pet, homes and moving, illness and burnout, the autopilot's rules, "never lost" help cards; the bot's remaining policies |
+| **A · Life sim** (Node) | `sim/people.js`, `sim/home.js`, `sim/autopilot.js`, `data/homes.js`, the illness and burnout part of `sim/body.js` | Partner, kids, friends, parents, the pet, homes and moving, illness and burnout, the autopilot's rules, "never lost" help cards; the bot's remaining policies |
 | **B · Content: the timeline** (Node) | `data/eras.js`, `data/events.js` (history, market, life, mishap cards), `data/codex.js`, `data/glossary.js` (the other groups), `data/goals.js` | The seven chapters, the history events 2010–2042, ~120 life cards, the Hardware Codex cards, the remaining ~100 terms, the goals and dreams — all in three languages |
 | **C · PC building** (visual) | `render/assembly.js`, `ui/assembly.js`, `ui/shop.js`, `render/desk.js`, `ui/tabs/pc.js`, `ui/codex.js` | The shop with fit marks and effects, the drag-and-drop assembly (12 steps, POST, the BIOS), the desk close-up, the 🖥️ tab, the Codex screen |
-| **D · Art: homes and family** (visual) | `art/rooms.js` (flats, the house), `art/people.js`, `art/furniture.js`, the aging and clothes of `art/hero.js` | Every home in the cut-away, the partner, kids by age, parents, the cat, the desk's items, the hero's aging by decade |
+| **D · Art: homes and family** (visual) | `art/rooms.js` (flats, the house), `art/people.js`, `art/furniture.js`, the aging and clothes of `art/hero.js`, `ui/tabs/life.js` (the 🏠 tab: people, home); the `life-tab` sections of `styles.css` and the language tables | Every home in the cut-away, the partner, kids by age, parents, the cat, the desk's items, the 🏠 Life tab, the hero's aging by decade |
 
 **Integration and the first whole-life balance pass:** every policy runs 2010 → 2042; the trade-offs of [SPEC.md › Testing](../SPEC.md#testing) hold. **Review point:** the user builds a PC and plays a few years of family life.
 
