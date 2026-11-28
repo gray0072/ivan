@@ -22,14 +22,12 @@
 //   AssemblyUI.close() · isOpen() · state() → S.ui.asm · items() → the tray's ids · accepts(itemId) → zone ids
 //   AssemblyUI.where(id) → { x, y } in page px (a tray item or a zone; the scripted test drags between them)
 //   AssemblyUI.next() · prev() · powerOn() · hint()
-// CONTRACT: the achievement id 'pc-no-hint' (fx achieve) — data/goals.js has no ACHIEVEMENTS yet; the XP and Mood
-// of a build (ASM_XP, ASM_MOOD below) want a constants.js section (S4·C has none); XMP is shown in the BIOS but the
-// sim does not model it (Computer.perf takes the stick's own speed).
+// The achievements are data/goals.js's 'no-hint-build' and 'young-pc' (a first PC built with a young one after the
+// card that sets S.flags.youngPcAsked: the flag youngPc, the chapter 7 goal); the XP, Mood and the paste's timing are
+// constants.js › pc; a part that fits plays Sounds.play('snap'). CONTRACT: XMP is shown in the BIOS but the sim does
+// not model it (Computer.perf takes the stick's own speed).
 
 const AssemblyUI = (() => {
-  const ASM_XP = { build: 120, upgrade: 40 };     // Hardware XP for a new build / an upgrade
-  const ASM_MOOD = { build: 6, upgrade: 3 };      // Mood points: the pride of a working PC
-  const PASTE_FULL_S = 1.0;                       // seconds of holding the tube for a full (too much) dot
   const ORDER = ['cpu', 'paste', 'cooler', 'ram', 'board', 'drives', 'psu', 'gpu', 'fans', 'front', 'close'];
   const STEP_OF = { cpu: 'cpu', board: 'board', ram: 'ram', storage: 'drives', gpu: 'gpu', psu: 'psu', case: 'board', cooler: 'cooler', fans: 'fans' };
   const CODEX_OF = { cpu: 'cpu', paste: 'cooler', cooler: 'cooler', ram: 'ram', board: 'board', drives: 'ssd', psu: 'psu', gpu: 'gpu', fans: 'case', front: 'case', close: 'case' };
@@ -298,7 +296,7 @@ const AssemblyUI = (() => {
     const v = {
       view, board: b ? b.id : null, boardIn, kase: k ? k.id : null, step: s,
       placed: A.parts.filter((e) => zoneOf(e)).map((e) => ({ k: e.k, id: e.id, kind: e.kind, zone: zoneOf(e) })),
-      paste: drag && drag.id === 'tube' ? Math.min(1, A.pasteHold / PASTE_FULL_S) : A.paste,
+      paste: drag && drag.id === 'tube' ? Math.min(1, A.pasteHold / PC_PASTE_FULL_S) : A.paste,
       plugs: A.plugs, closed: A.closed, tray, drag: drag && drag.moved ? drag : null,
       glow: hintOn() && A.phase === 'build' ? glowZones(s, tray) : [],
       targets: drag && drag.moved ? accepts(drag.id) : [],
@@ -548,7 +546,7 @@ const AssemblyUI = (() => {
   }
   function drop(itemId, z, d) {
     if (itemId === 'tube') {
-      const amount = Math.max(0.1, Math.min(1, A.pasteHold / PASTE_FULL_S));
+      const amount = Math.max(0.1, Math.min(1, A.pasteHold / PC_PASTE_FULL_S));
       A.paste = Math.round(amount * 100) / 100;
       say(pasteWord(), A.paste < 0.25 || A.paste > 0.75 ? 'warn' : 'ok');
     } else if (itemId === 'panel') {
@@ -558,6 +556,7 @@ const AssemblyUI = (() => {
       const k = itemId.slice(5);
       if ((k === 'pwr' && z !== 'fp_pwr') || (k === 'led' && z !== 'fp_pled')) { say(tr('Not these pins: look at the names printed next to them.'), 'warn'); return; }
       A.plugs[k] = true;
+      if (typeof Sounds !== 'undefined' && typeof Sounds.play === 'function') Sounds.play('snap');
       say(tr('Clicked in.'), 'ok');
     } else {
       const e = A.parts.find((x) => 'part:' + x.k === itemId);
@@ -566,6 +565,7 @@ const AssemblyUI = (() => {
       const why = refuse(e);
       if (why) { if (d && d.from) A.placed[e.k] = d.from; say(tr('It does not go in: {why}', { why }), 'warn'); return; }
       A.placed[e.k] = e.kind === 'cooler' ? 'cooler' : z;
+      if (typeof Sounds !== 'undefined' && typeof Sounds.play === 'function') Sounds.play('snap');
       if (e.kind === 'cpu') say(tr('The lever is closed: the processor is in.'), 'ok');
       else if (e.kind === 'board') say(tr('The board sits on its stand-offs.'), 'ok');
       else say(tr('Clicked in.'), 'ok');
@@ -650,12 +650,13 @@ const AssemblyUI = (() => {
     const after = mach ? Computer.perf(mach) : null;
     const kind = A.newBuild ? 'build' : 'upgrade';
     if (typeof Events !== 'undefined' && typeof Events.apply === 'function') {
-      Events.apply({ xp: { hardware: ASM_XP[kind] }, mood: ASM_MOOD[kind] }, { text: A.newBuild ? 'Built a computer' : 'Upgraded the computer' });
-      if (A.hints === 0 && A.newBuild) Events.apply({ achieve: 'pc-no-hint' }, { text: 'Built a PC with no hint' });
+      Events.apply({ xp: { hardware: PC_BUILD_XP[kind] }, mood: PC_BUILD_MOOD[kind] }, { text: A.newBuild ? 'Built a computer' : 'Upgraded the computer' });
+      if (A.hints === 0 && A.newBuild) Events.apply({ achieve: 'no-hint-build' }, { text: 'Built a PC with no hint' });
+      if (A.newBuild && S.flags && S.flags.youngPcAsked) Events.apply({ flag: { youngPc: true, youngPcAsked: false }, achieve: 'young-pc' }, { text: 'Built a PC with a young one' });
     }
     if (typeof CodexUI !== 'undefined') for (const e of A.parts) { const p = part(e.id); if (p && p.codex) CodexUI.unlock(p.codex); }
     const drives = entries('storage').filter((e) => isIn(e) && e.src === 'box');
-    A.result = { machine: mach ? mach.id : null, before, after, sold, xp: ASM_XP[kind], noHint: A.hints === 0 && A.newBuild, os: A.newBuild || drives.length > 0 };
+    A.result = { machine: mach ? mach.id : null, before, after, sold, xp: PC_BUILD_XP[kind], noHint: A.hints === 0 && A.newBuild, os: A.newBuild || drives.length > 0 };
     A.boxes = [];
     A.phase = 'bios';
     A.post = null;

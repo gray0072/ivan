@@ -44,12 +44,12 @@ Plain scripts, not modules (docs/code-layout.md). **Each file declares exactly o
 | `sim/goals.js` `gallery.js` | `Goals` `Gallery` | S5·A |
 | `sim/cheats.js` | `Cheats` | integrator |
 | `art/palette.js` `hero.js` | `Palette` `HeroArt` | S1·B (hero's aging and clothes S4·D) |
-| `art/rooms.js` | `RoomsArt` | S1·B dorm → S2·C dorm + shared flat → S4·D the rest |
+| `art/rooms.js` · `art/homes.js` | `RoomsArt` · `HomesArt` | S1·B dorm → S2·C dorm + shared flat → S4·D the rest (art/homes.js: the homes after the student years, handed to `RoomsArt.register`) |
 | `art/furniture.js` `people.js` | `FurnitureArt` `PeopleArt` | S4·D |
 | `art/pc-parts.js` `city.js` | `PartsArt` `CityArt` | S3·D |
 | `art/flag-*.svg` | — | integrator (copied from `assets/`) |
 | `render/scene.js` | `Scene` | S1·B → S2·C |
-| `render/vignettes.js` | `Vignettes` | S2·C (student places) + S3·D (work and life places) |
+| `render/vignettes.js` · `render/vignettes-work.js` | `Vignettes` · `VignettesWork` | S2·C (student places) + S3·D (work and life places, in `render/vignettes-work.js`, handed to `Vignettes.register`) |
 | `render/desk.js` `assembly.js` | `DeskView` `AssemblyView` | S4·C |
 | `render/photo.js` | `Photo` | S5·C |
 | `ui/glossary.js` | `Glossary`, `trh` | integrator wrote `plain`/`html`/`trh` → S2·D |
@@ -284,10 +284,13 @@ Company names are proper names (not translated), from a list in `data/jobs.js`.
 | `exam` · `stipend` · `graduation` | `{ subject, grade, try }` · `{ level }` · `{ honours }` | University |
 | `examNext` | `{ subject, at, try }` | University (the eve of an exam: the exam card's sit / postpone) |
 | `unlock` | `{ kind: 'term'|'codex'|'achieve', id }` | Events (fx `term`, `codex`, `achieve`; the UI keeps the collections across lives — game.js: `Glossary.met`) |
-| `offer` · `jobStart` · `review` · `promotion` · `jobLost` | `{ offer }` · `{ offer }` · `{ result, raise }` · `{ title }` · `{ why }` | Offers, Career |
+| `offer` · `jobStart` · `review` · `promotion` · `jobLost` | `{ offer }` · `{ offer }` · `{ result, raise, bonus, perf, promotion: [title ids] or null }` · `{ title }` · `{ why }` | Offers, Career (game.js: an offer's card by the auto-pause, the 💼 tab on a promotion) |
+| `interview` | `{ offer: id, hired }` | Offers (an interview's result) |
+| `market` | `{ news }` (a S.market.news entry) | Market |
 | `illness` · `recovered` · `burnout` | `{ id }` · `{ id }` · `{}` | Body |
-| `purchase` · `delivery` · `boot` | `{ kind, id, kr }` · `{ box }` · `{ ok, post }` | Computer, Money |
-| `move` · `partner` · `kid` · `pet` | `{ home }` · `{ stage }` · `{ id }` · `{ kind }` | Home, People |
+| `purchase` · `delivery` · `boot` | `{ kind, id, kr }` · `{ box }` · `{ ok, post }` | Computer, Money (game.js: a banner on `delivery`) |
+| `breakdown` · `pcShutdown` | `{ machine, part, kind }` · `{ machine }` | Computer (a part broke; the PC turned itself off: the mishap cards, the sounds) |
+| `move` · `partner` · `kid` · `pet` | `{ home }` · `{ stage }` (null: ended kindly) · `{ id }` · `{ kind }` | Home.move, People (the stages, a birth, an adoption) |
 | `goal` · `dream` · `achievement` | `{ id, kind }` · `{ id }` · `{ id }` | Goals |
 | `save` · `saveFailed` | `{ slot }` · `{ why: 'quota'|'blocked' }` | Save |
 | `speed` | `{ speed, skip }` (`skip: true` while ⏭ runs) | game.js |
@@ -463,7 +466,7 @@ console.log(ctx.run('S.money.cash'));
 | S3·C career UI | — | `career-ui` | `career-ui` |
 | S4·A life | `life: people, home, illness, autopilot` | — | `life` |
 | S4·B timeline | — | — | `timeline`, `events · history, market, life and mishap cards` |
-| S4·C PC building | — | `pc` | `pc-ui` |
+| S4·C PC building | `pc` (the assembly's XP, Mood, the paste) | `pc` | `pc-ui` |
 | S4·D homes and family | — | `life-tab` | `life-tab` |
 | S5·A goals | `goals and the Gallery` | — | `goals and the Gallery` |
 | S5·C reports | — | `reports` | `reports` |
@@ -478,7 +481,7 @@ console.log(ctx.run('S.money.cash'));
 **Still open after session 2** (each marked `// CONTRACT:` where it lives):
 
 - **`shared-flat`** (art/rooms.js draws it) has no entry in `data/homes.js` yet — S4·A: `{ id: 'shared-flat', name: 'Shared flat with friends', from: '2010', rent: 3800, rooms: ['bed', 'kitchen', 'bed'], space: 'small-desk', dist: 'inner', shared: true, art: 'shared-flat' }` (spec/life.md › Home).
-- **The cheats** (sim/cheats.js): Shift+2…7 to a chapter more than `CHEAT_FORWARD_MAX_YEARS` ahead only move the date until the career and the later chapters' sims exist (S3·A on); Shift+X passes the first subject without a grade itself until `University.cheatPass()` → `{ subject }` exists; Shift+O (an offer) and Shift+H (the shop) only say they are not in the game yet (S3·A, S4·C); Shift+B fires the birthday's cards, the report comes with S5·C.
+- **The cheats** (sim/cheats.js): done in session 4 — Shift+2…7 run a typical life to the chapter (`Cheats.run(id, { later: true })` → a job game.js runs with `Cheats.forwardStep` a slice a frame); Shift+O goes through `Offers.receive`; Shift+H opens the Codex in full (`CodexUI.showAll(true)`, game.js). Shift+X passes the first subject without a grade itself until `University.cheatPass()` → `{ subject }` exists; Shift+B fires the birthday's cards, the report comes with S5·C.
 - **The Life Gallery** (ui/start.js): `Gallery.add` / `Gallery.entry` / `GalleryUI.open` are called only when they exist (S5·A, S5·C).
 - **The new fields of § 4** are added by the modules' `ensure()`, not yet by `State.newLife` (sim/state.js): the next state version takes them in.
 - **The student cards' flags** are read by their owners: `crush` (S4·A, the partner), `contestTeam`, `internshipLead` (S2·A's contest and internship), `earplugs`, `maxStartup`, `thermos` (S4·A, S3·A).

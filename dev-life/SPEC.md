@@ -170,7 +170,7 @@ Keyboard only, each with a banner; a life with any cheat is marked *cheated* in 
 | `Shift+B` | The birthday report now |
 | `Shift+H` | Every part of the current year in the shop, the Codex fully open |
 
-As built (`sim/cheats.js`, session 2): `Shift+Y` and `Shift+2`…`7` run the clock with every card answered as the autopilot would (its `auto` choice, else its `ignore` one); a chapter more than `CHEAT_FORWARD_MAX_YEARS` (5) ahead only moves the date until the career and the later chapters' sims exist; `Shift+1` starts the same hero's life again. `Shift+X` passes the first subject without a grade; `Shift+B` fires the birthday's cards (the report comes in session 5); `Shift+O` and `Shift+H` only say they are not in the game yet.
+As built (`sim/cheats.js`, sessions 2 and 4): `Shift+Y` runs a year with every card answered as the autopilot would (its `auto` choice, else its `ignore` one); `Shift+2`…`7` run a **typical life** up to the chapter's first day — the autopilot on with the Balanced bot's standing answers and, once a month, its moves (a summer job and the internship, the shared flat, furniture and helpers, savings, a home to buy for the family, a new PC when the old one is slow) — in slices of `CHEAT_FORWARD_SLICE_MS` a frame with a progress banner (about 1–3 s of real time to chapter 7), the player's autopilot settings restored after it; `Shift+1` starts the same hero's life again. `Shift+X` passes the first subject without a grade; `Shift+B` fires the birthday's cards; `Shift+O` brings a job offer through the list (its card opens as any offer's); `Shift+H` opens every card of the Hardware Codex (the shop already shows every part of the year).
 
 ## Storage
 
@@ -200,10 +200,11 @@ dev-life/
 │              # (compatibility and performance), goals.js, yearlog.js, save.js (slots, checksum,
 │              # migrations), gallery.js (a finished life turned into a Gallery entry), cheats.js
 ├── art/       # palette.js (the colours by time of day), hero.js (the puppet: age, weight, clothes,
-│              # glasses), rooms.js, furniture.js, pc-parts.js, city.js (the window's view by era),
+│              # glasses), rooms.js (the API, the dorm, the shared flat), homes.js (the other homes), furniture.js,
+│              # pc-parts.js, city.js (the window's view by era),
 │              # people.js, flag-gb/ru/se.svg (the language switcher)
-├── render/    # scene.js (the home cut-away), desk.js (the desk close-up), assembly.js, vignettes.js,
-│              # photo.js (the year's polaroid)
+├── render/    # scene.js (the home cut-away), desk.js (the desk close-up), assembly.js, vignettes.js
+│              # (the API, the student places), vignettes-work.js (the work and life places), photo.js (the polaroid)
 ├── ui/        # hud.js, routine.js, tabs.js (the tab host), tabs/*.js (uni, career, learn, pc, life,
 │              # money, goals), card.js, offer-compare.js, interview.js, profile.js, market-chart.js,
 │              # shop.js, assembly.js, codex.js,
@@ -230,7 +231,7 @@ dev-life/
 - **`tools/card-stats.js`** — for balance work: which cards fire per policy (the bot's policies) and year, how often, with which choice, and their summed effects on the meters, money, hours, sleep debt, study and XP, over one seed or a range; `--exams` lists every exam with its progress, Rest, Calm and sleep debt and the cards before a failed one (`node dev-life/tools/card-stats.js --policy balanced --seeds 1-5 --kind student --exams`).
 - **`tools/save-check.js`** — saves and reloads at random moments and expects the same life, survives a half-written slot, migrates old saves, keeps the size budget ([spec/saves.md › Testing the saves](spec/saves.md#testing-the-saves)).
 - **`tools/terms-check.js`** — every term mark exists in the glossary in three languages, the same terms in every translation, the texts' lengths ([spec/words.md › Term markup](spec/words.md#term-markup)); run it with `tools/i18n-check.js` before committing.
-- Browser checks with `tools/cdp.js`, short, one at a time (`docs/testing.md`); recipes that put the game into a state go into this spec as they appear. **`tools/play-check.js`** plays a life in the page after every merge: New life, three weeks at ▶▶▶ with the cards answered, the 🗓️ Day tab's sliders, ⏭, the page hidden, a reload into Welcome back on the same minute, card and tab, a phone, the cheat keys and a language switch; it fails on any page error (`node --experimental-websocket tools/cdp.js dev-life/tools/play-check.js <out-dir> --limit 240`). Recipes from the console: `Events.offer('max-snoring')` opens a card now; `Cheats.run('year')` runs a year.
+- Browser checks with `tools/cdp.js`, short, one at a time (`docs/testing.md`); recipes that put the game into a state go into this spec as they appear. **`tools/play-check.js`** plays a life in the page after every merge: New life, three weeks at ▶▶▶ with the cards answered, the 🗓️ Day tab's sliders, ⏭, the page hidden, a reload into Welcome back on the same minute, card and tab, Shift+3 and Shift+5 (a typical life to the chapter: a job, a home, the family in the scene at evening), the 🏠 Life tab's four views, 🖥️ (also from a click on the desk in the scene), 💼 and 📚, a job offer's comparison card holding the clock, a phone (its Day and 🏠 tabs), the cheat keys and a language switch; it fails on any page error (`node --experimental-websocket tools/cdp.js dev-life/tools/play-check.js <out-dir> --limit 300`). Recipes from the console: `Events.offer('max-snoring')` opens a card now; `Cheats.run('year')` runs a year; `Cheats.run('chapter5')` lives a typical life to chapter 5 at once (the keys run it in slices); `LifeTab.open('people')` opens the 🏠 tab on a view.
 - **`tools/saves-browser.js`** drives two real tabs (the lock: the second tab says "open in another tab", **Use here** takes over, the first stops saving) and a faked time away (While away runs the month and shows its summary card) (`node --experimental-websocket tools/cdp.js dev-life/tools/saves-browser.js <out-dir> --limit 240`).
 - **`tools/sound-check.js`** plays every effect and a few bars of the music into an OfflineAudioContext and checks that the only node into the speakers is the master gain and that it is 0 with Sound off, also after a reload (`node --experimental-websocket tools/cdp.js dev-life/tools/sound-check.js <out-dir> --limit 120`).
 

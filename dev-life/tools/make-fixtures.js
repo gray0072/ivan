@@ -94,6 +94,10 @@ function source(m, gen, hand, seed) {
     if (s.people.partner && (s.meters.love === null || s.meters.love === undefined)) s.meters.love = hand.meters.love === null ? 60 : hand.meters.love;
     if (!s.people.partner) s.meters.love = null;
   }
+  // the ids kept from the fixture on disk (machines m2, orders, boxes) must stay below the next id the life hands out
+  let top = 0;
+  for (const m of JSON.stringify(s).matchAll(/"(?:id|iid|main|machine)":"[a-z]+(\d+)"/g)) top = Math.max(top, +m[1]);
+  if (!(s.nextId > top)) s.nextId = top + 1;
   const keys = Object.keys(s);
   const body = keys.map((k) => '  s.' + k + ' = ' + JSON.stringify(s[k]) + ';').join('\n');
   return "'use strict';\n\n" +

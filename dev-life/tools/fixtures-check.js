@@ -40,6 +40,10 @@ for (const name of names) {
   for (const [k, v] of Object.entries(s.meters)) if (v !== null && (v < 0 || v > 100)) fail(name, 'meter ' + k + ' = ' + v);
   if (s.meters.love === null && s.people.partner) fail(name, 'a partner but love is null');
   if (JSON.stringify(JSON.parse(JSON.stringify(s))) !== JSON.stringify(s)) fail(name, 'not plain JSON');
+  // the next id the life hands out (State.id) must not clash with an id already in the state (a machine m2, an order)
+  let top = 0;
+  for (const m of JSON.stringify(s).matchAll(/"(?:id|iid|main|machine)":"[a-z]+(\d+)"/g)) top = Math.max(top, +m[1]);
+  if (!(s.nextId > top)) fail(name, 'nextId ' + s.nextId + ' is not above the ids in the state (' + top + ')');
 
   // ids data/ should know (not a failure while the owning track has not written them)
   const missing = [];

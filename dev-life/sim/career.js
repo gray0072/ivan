@@ -599,8 +599,38 @@ const Career = (() => {
     } else if (a === 'burnout:quit' && S.job) quit();
   }
 
+  // parental leave (the kid-born card sets S.flags.parentalLeave, read once a child): PARENTAL_LEAVE_WEEKS of
+  // PARENTAL_LEAVE_HOURS at work a weekday, the freed hours to the family, the review waits as long, the lost hours'
+  // pay less the parental benefit as a fixed money line 'leave'. CONTRACT: S.job.parental { until, hours } (new).
+  function parentalLeave() {
+    const J = S.job;
+    if (!J || J.parental || J.title === 'freelancer' || J.title === 'founder' || !(J.hours > PARENTAL_LEAVE_HOURS)) return;
+    const h0 = J.hours, weeks = PARENTAL_LEAVE_WEEKS;
+    J.parental = { until: S.hour + weeks * 7 * DAY_H, hours: h0 };
+    J.hours = PARENTAL_LEAVE_HOURS;
+    if (J.nextReview) J.nextReview += weeks * 7 * DAY_H;
+    const cut = Math.round(net(J.salary) * (1 - PARENTAL_LEAVE_HOURS / h0) * (1 - PARENTAL_LEAVE_PAY));
+    S.money.fixed = S.money.fixed.filter((f) => f.id !== 'leave');
+    if (cut > 0) S.money.fixed.push({ id: 'leave', kind: 'leave', amount: cut, ref: 'parental' });
+    Routine.fix();
+    const fam = S.routine.plans.weekday.family || 0;
+    Routine.set('weekday', 'family', fam + (h0 - PARENTAL_LEAVE_HOURS));
+    Events.feed('family', 'Parental leave: {n} weeks of short workdays with the family', { n: weeks });
+  }
+  function parentalEnd() {
+    const J = S.job;
+    if (!J || !J.parental || S.hour < J.parental.until) return;
+    J.hours = J.parental.hours;
+    J.parental = null;
+    S.money.fixed = S.money.fixed.filter((f) => f.id !== 'leave');
+    Routine.fix();
+    Events.feed('job', 'Back to full days after the parental leave', {});
+  }
+
   function readCards() {
     const C = S.career;
+    if (S.flags.parentalLeave === true) { S.flags.parentalLeave = false; parentalLeave(); }
+    parentalEnd();
     const R = C.read;
     for (const f of CARD_FLAGS) if (S.flags[f] === true && !R.flags[f]) { R.flags[f] = S.hour; cardFlag(f); }
     // the second chance with Max: a new "join" after an earlier "no" (the flag false, then true again)
@@ -698,6 +728,8 @@ const Career = (() => {
   function conference(skill, paid) {
     const sk = skill || Skills.target().skill;
     const kr = Money.price(CONF_KR);
+    // one at a time: not while the last one's contacts still help (the 📚 tab shows it as done until then)
+    if (!paid && S.career.contacts && S.career.contacts > S.hour) return false;
     if (!paid && !perk('conference') && !Money.spend('course', kr)) return false;
     Skills.addXp(sk, Skills.need(lvl(sk)) * CONF_XP);
     const fx = Object.assign({}, CONF_FX);

@@ -5,8 +5,12 @@
 // weeks, every card that comes answered by a click (one is offered if none came) → the 🗓️ Day tab, a slider moved
 // (the + step and a dragged range, a choice) → ⏭ to the next card → the page hidden (the game pauses itself) → a card
 // left open, the page reloaded → Welcome back → Continue (Enter) lands on the same minute, the same card and tab,
-// paused → the same on a phone held upright (390×844), its Day tab opened while the time runs and its "now" line, scene
-// and clock agreeing → the cheat keys Shift+M and Shift+Y with their banners → the
+// paused → Shift+3: a typical life up to chapter 3 (lived a slice a frame, its progress banner), the home and the
+// family in the scene at evening, Shift+5 the same (the family home at evening: desk-8b-ch5-evening) → the 🏠 Life tab
+// and its four views (a rule switched), the 🖥️ tab, a tap on the desk in the scene opening 🖥️, the 💼 and 📚 tabs → a
+// job offer (Shift+O on Auto-pause All) opening its comparison card, the clock waiting on it → the same on a phone
+// held upright (390×844), its Day tab opened while the time runs and its "now" line, scene and clock agreeing, its 🏠
+// tab (phone-4c-life) → the cheat keys Shift+M and Shift+Y with their banners → the
 // language switched with a card open (the card drawn again). Screenshots at 1440×900 (desk-*) and 390×844
 // (phone-*) into the out-dir. It fails (exit 1) on any page exception or console error, and on a broken promise.
 //
@@ -169,6 +173,97 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep
   check(await ev('!S.events.open && !Cards.isOpen()'), 'the card answered after Continue');
   await errors('after the reload');
 
+  // ---------- Shift+3, Shift+5: a typical life up to the chapter, the home and the family at evening ----------
+  const forward = async (digit, n) => {
+    const t0 = Date.now();
+    await key(String(digit), 'Digit' + digit, 8);
+    let banner = false;
+    for (let i = 0; i < 240 && await ev('!!Game.forwarding'); i++) {
+      if (!banner && await ev(`!document.getElementById('banner').hidden && /typical life/.test(document.getElementById('banner').textContent)`)) banner = true;
+      await sleep(150);
+    }
+    const st = JSON.parse(await ev(`JSON.stringify({ fwd: !!Game.forwarding, ch: S.chapter, date: fmtDate(S.hour), home: S.home.id, job: S.job && S.job.title,
+      partner: S.people.partner && S.people.partner.stage, kids: S.people.kids.length, pet: !!S.people.pet, ms: Game.lastForwardMs })`));
+    log('  Shift+' + digit + ': ' + (Date.now() - t0) + ' ms → ' + JSON.stringify(st));
+    check(!st.fwd && st.ch === n, 'Shift+' + digit + ': a typical life up to chapter ' + n + ' (' + st.date + ')');
+    check(banner || st.ms < 600, 'Shift+' + digit + ': the progress banner while it runs');
+    check(st.home !== 'dorm' && !!st.job, 'Shift+' + digit + ': a job and a home of its own (' + st.home + ', ' + st.job + ')');
+  };
+  // the evening of the same day (a weekday 20:00), the scene drawn from the state
+  const evening = async (name) => {
+    await ev(`(() => { const a = Cal.at(S.hour); let h = Cal.hourOf(a.y, a.m, a.d, 20); while (Cal.isWeekend(Cal.dayOfHour(h))) h += 24;
+      Cheats.fastForward(h - S.hour); S.frac = 0.5; Clock.now(); Scene.frame(S, 0); return 1; })()`);
+    await sleep(600);
+    const v = JSON.parse(await ev(`(() => { const v = Scene.view(S); return JSON.stringify({ home: v.homeId, act: v.now.act, out: v.out, others: v.others.map((o) => o.who + ':' + o.pose) }); })()`));
+    log('  ' + name + ': ' + JSON.stringify(v));
+    check(v.home === await ev('S.home.id'), 'the scene shows the home of the life (' + v.home + ')');
+    const fam = await ev(`(() => { const p = S.people.partner; return (p && ['living', 'engaged', 'married'].indexOf(p.stage) >= 0) || S.people.kids.length > 0 || !!S.people.pet; })()`);
+    if (fam) check(v.others.some((o) => /^(partner|kid|cat|dog)/.test(o)), 'the family is in the scene: ' + v.others.join(', '));
+    await shot(name);
+  };
+  await press('#hud [data-speed="0"]');
+  if (await ev('!!Tabs.current')) await press('#sheet [data-close]');
+  await forward(3, 3);
+  await evening('desk-8-ch3-evening');
+  await forward(5, 5);
+  await evening('desk-8b-ch5-evening');
+  await errors('after Shift+3 and Shift+5');
+
+  // ---------- the tabs: 🏠 Life (its views), 🖥️, a tap on the desk, 💼, 📚 ----------
+  await openTab('life', 'the 🏠 Life tab opens');
+  check(await ev(`!!document.querySelector('#sheet .lfViews') && !!document.querySelector('#sheet .lfHome')`), '🏠: the home view');
+  await shot('desk-9-life-home');
+  for (const v of ['people', 'health', 'auto']) {
+    await press('#sheet .lfViews [data-view="' + v + '"]');
+    check(await ev(`LifeTab.view === '${v}' && document.querySelector('#sheet .lfBody').children.length > 0`), '🏠: the ' + v + ' view');
+    if (v === 'people') await shot('desk-9b-life-people');
+  }
+  const rule = await ev(`Autopilot.has('treat')`);
+  await press('#sheet input[data-rule="treat"]');
+  check(await ev(`Autopilot.has('treat')`) === !rule, '🏠: a rule of the autopilot switched');
+  await press('#sheet input[data-rule="treat"]');
+  await openTab('pc', 'the 🖥️ PC & Desk tab opens');
+  await shot('desk-10-pc');
+  await press('#sheet [data-close]');
+  // the desk in the scene: found by Scene.pick, then clicked
+  const deskAt = await ev(`(() => { const c = document.getElementById('scene'), r = c.getBoundingClientRect();
+    for (let y = 0; y < r.height; y += 6) for (let x = 0; x < r.width; x += 6) if (Scene.pick(x, y) === 'desk') {
+      const el = document.elementFromPoint(r.left + x, r.top + y); if (el === c) return JSON.stringify([r.left + x, r.top + y]); }
+    return null; })()`);
+  if (deskAt) {
+    const p = JSON.parse(deskAt);
+    await click(p[0] + 4, p[1] + 4);
+    await sleep(300);
+    check(await ev(`Tabs.current === 'pc'`), 'a click on the desk in the scene opens 🖥️');
+    await press('#sheet [data-close]');
+  } else log('  the desk is not on screen now (the hero is out): its click is not checked');
+  await openTab('career', 'the 💼 Career tab opens');
+  await shot('desk-11-career');
+  await openTab('learn', 'the 📚 Learn tab opens');
+  await press('#sheet [data-close]');
+
+  // ---------- a job offer: its comparison card, the clock waiting on it ----------
+  await ev(`PauseMenu.set('autoPause', 'all')`);
+  await press('#hud [data-speed="1"]');
+  await key('O', 'KeyO', 8);
+  const offered = await waitFor('OfferCompare.isOpen()', 3000);
+  check(offered, 'Shift+O on Auto-pause All: the offer\'s comparison card opens');
+  if (offered) {
+    const h0 = await ev('S.hour');
+    await sleep(1200);
+    check(await ev('Game.speed') === 0 && await ev('S.hour') === h0, 'the clock waits while the offer is on screen');
+    await shot('desk-12-offer');
+    await sleep(await ev('CARD_ARM_MS') + 50);
+    await press('#cards .cardWrap:last-child button.choice.primary');
+    check(await ev('!OfferCompare.isOpen()'), '"Decide later" closes the offer');
+    await waitFor('Game.speed === 1', 1500);
+    check(await ev('Game.speed') === 1, 'the time runs on at ▶ after the offer');
+  }
+  await press('#hud [data-speed="0"]');
+  await ev(`PauseMenu.set('autoPause', 'important')`);
+  while (await ev('Cards.isOpen()')) await answer();
+  await errors('after the tabs and the offer');
+
   // ---------- a phone held upright ----------
   await phone(390, 844);
   mobile = true;
@@ -200,6 +295,14 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep
   check(agree.act === agree.hour && agree.sceneAct === agree.act && agree.sceneVig === agree.vignette && agree.line === agree.name &&
     (S_OUT.indexOf(agree.act) < 0 || !!agree.vignette), 'the phone: the "now" line, the scene and the clock agree: ' + JSON.stringify(agree));
   await shot('phone-4b-paused');
+  // the 🏠 tab on a phone: the full sheet, its people view
+  await openTab('life', 'the phone: the 🏠 Life tab opens');
+  await press('#sheet .lfViews [data-view="home"]');
+  await shot('phone-4c-life');
+  await press('#sheet .lfViews [data-view="people"]');
+  await shot('phone-4d-life-people');
+  check(await ev(`document.querySelector('#sheet .sheetBody').scrollWidth <= document.querySelector('#sheet .sheetBody').clientWidth + 1`), 'the phone: the 🏠 tab has no sideways scroll');
+  await press('#sheet [data-close]');
 
   // ---------- a cheat: Shift+M ----------
   const cash = await ev('S.money.cash');

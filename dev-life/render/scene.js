@@ -1,9 +1,10 @@
 'use strict';
 
 // Dev Life — render/scene.js: the main scene (spec/screens.md › The main screen): the home in a cut-away, like a
-// doll's house on a calm backdrop, with the hero at the spot of the current activity (walking between the spots,
-// out through the door and back), the flatmates living their own simple days (Max in the dorm and the shared flat,
-// a third flatmate in the flat), the windows' sky, city, tree and weather by the hour and the season (snow lying
+// doll's house on a calm backdrop, with the hero at the spot of the current activity (walking between the spots, up
+// and down the house's stairs, out through the door and back), the flatmates living their own simple days (Max in
+// the dorm and the shared flat, a third flatmate in the flat), the family by the hour (PeopleArt.household: the
+// partner, the kids, the pet, the parents at theirs), the windows' sky, city, tree and weather by the hour and the season (snow lying
 // in winter, blossom in spring, birds in summer, falling leaves in autumn), and the light of the hour over
 // everything — the warm lamps and the cool glow of the screens at night, the sun's patch in the morning and the
 // evening. When the hero is out (classes, an exam, a job, the café, a club, sport) the room stays without him and
@@ -20,7 +21,8 @@
 //   Scene.attach(canvas)          sizes it to its box × devicePixelRatio and keeps it sized; listens to the Bus
 //                                 (pop, activity, speed) and to swipes (the portrait pan)
 //   Scene.view(S) → { hourF, date: { y, m, d, dow }, season, weather, year, homeId, now, out, vignette, hero,
-//                     others, cast, desk, pc, lights: { lamp, monitor, item, on }, pops }   (hero = HeroArt.params
+//                     others, cast, desk, extras, job: { kind, where, title } | null, kids, pc, lights: { lamp, monitor,
+//                     item, on }, pops }   (hero = HeroArt.params
 //                     + { spot }; others = PeopleArt params + { x, y, facing, heightCm, weightKg, clothes, colors,
 //                     room, hold }; pops = [{ icon, sign, t }])
 //   Scene.frame(S, dtReal)        one frame; dtReal 0 draws at once and settles every walk and fade (a steps file)
@@ -216,7 +218,6 @@ const Scene = (() => {
       heightCm: c.heightCm, weightKg: c.weightKg, clothes: pose === 'sleep' ? 'pyjamas' : 'hoodie', colors: c.colors, mood: 0.3,
       seed: who === 'max' ? 41 : 23, room: sp.room || null, hold };
   }
-  function kidHeight(age) { return age < 1 ? 68 : age < 3 ? 75 + age * 10 : Math.min(176, 88 + age * 6); }
 
   function view(S) {
     const at = Cal.at(S.hour);
@@ -249,18 +250,9 @@ const Scene = (() => {
       const o = k && otherAt('mate', k, L.others.mate, spot, hero);
       if (o && !others.some((x) => x.room === o.room && Math.abs(x.x - o.x) < 0.4)) others.push(o);
     }
-    if (!L.shared && S.people && !out) {
-      const base = L.spots.stand || { x: L.w / 2, y: L.h };
-      const p = S.people.partner;
-      if (p && ['living', 'engaged', 'married'].indexOf(p.stage) >= 0) {
-        others.push({ who: 'partner', age: hero.age, look: p.look, pose: 'stand', t: 0, x: base.x + 0.75, y: base.y, facing: -1,
-          heightCm: 168, weightKg: 62, clothes: 'sweats', colors: { top: Palette.TOPS[3], top2: Palette.TOPS[3] }, mood: 0.4, seed: 7 });
-      }
-      (S.people.kids || []).forEach((k, i) => {
-        const age = Cal.age(k.born, S.hour);
-        others.push({ who: 'kid', age, look: k.look, pose: 'stand', t: 0, x: base.x + 1.25 + i * 0.45, y: base.y, facing: -1,
-          heightCm: kidHeight(age), weightKg: age < 2 ? 10 : 14 + age * 3, clothes: 'hoodie', colors: { top: Palette.TOPS[(i + 4) % Palette.TOPS.length] }, mood: 0.6, seed: 13 + i });
-      });
+    // the family at home by the hour (art/people.js: the partner, the kids, the pet, the parents at theirs)
+    if (typeof PeopleArt !== 'undefined' && typeof PeopleArt.household === 'function') {
+      for (const o of PeopleArt.household(S, L, { spot, hourF, dow: at.dow, day: at.day })) others.push(o);
     }
     // the machine at home and the lights
     const c = S.computer || {};
@@ -271,7 +263,10 @@ const Scene = (() => {
       hourF, date: { y: at.y, m: at.m, d: at.d, dow: at.dow }, day: at.day, season, weather, year: at.y,
       snow: snowLying(at.day, season, weather),
       homeId, now, out, vignette: out ? now.vignette || null : null, hero, others, cast: CAST,
-      desk: (S.desk && S.desk.items) || {},
+      desk: (S.desk && S.desk.items) || {}, extras: (S.desk && S.desk.extras) || [],
+      // the places (render/vignettes-work.js) read the job and the kids from here, never from S
+      job: S.job ? { kind: S.job.kind, where: S.job.where, title: S.job.title } : null,
+      kids: ((S.people && S.people.kids) || []).map((k) => ({ born: k.born, look: k.look, bond: k.bond, name: k.name })),
       pc: { kind: (mach && mach.kind) || 'laptop', glow: atPc ? 1 : 0, model: mach && mach.model },
       lights: { lamp: 0, monitor: atPc ? 1 : 0, item: lampItem, on: [] },
       pops: st.pops.map((p) => ({ icon: p.icon, sign: p.sign, t: p.t }))
@@ -336,13 +331,13 @@ const Scene = (() => {
     let h = st.hero;
     if (!h || dt === 0 || dt > 2 || st.speed >= 3) {
       if (!h) h = st.hero = { x: 0, y: 0, pose: 'stand', facing: 1, from: null, tween: 1, mode: 'out', target: null, tpose: null, alpha: 0 };
-      h.target = spot; h.tpose = pose; h.from = null; h.tween = 1;
+      h.target = spot; h.tpose = pose; h.from = null; h.tween = 1; h.path = null;
       if (spot) { h.mode = 'at'; h.x = spot.x; h.y = spot.y; h.pose = pose; h.facing = spot.facing || 1; h.alpha = 1; }
       else { h.mode = 'out'; h.alpha = 0; h.x = door.x; h.y = L.h; }
       return h;
     }
     if (h.target !== spot || h.tpose !== pose) {
-      h.target = spot; h.tpose = pose;
+      h.target = spot; h.tpose = pose; h.path = null;
       if (!spot) {
         if (h.mode !== 'out') { h.mode = 'leave'; standUp(h, L); }
       } else if (h.mode === 'out' || (h.mode === 'leave' && h.alpha < 1)) {
@@ -357,28 +352,53 @@ const Scene = (() => {
     if (h.mode === 'enter') h.mode = 'walk';
     if (h.mode === 'walk' || h.mode === 'leave') {
       if (h.tween < 1 && h.pose === 'stand' && h.from) return h;       // still getting up
-      const to = h.mode === 'leave' ? door.x : h.target.x;
-      const dx = to - h.x;
+      // the way: along the floor, up or down the stairs in a house of two floors, along the other floor
+      if (!h.path) h.path = h.mode === 'leave' ? route(L, h.y, door.x, L.h) : route(L, h.y, h.target.x, floorOf(L, h.target.y));
+      const wp = h.path[0];
+      const dx = wp.x - h.x, dy = wp.y - h.y, dist = Math.hypot(dx, dy);
       const step = C('SCENE_WALK_MPS', 1.2) * (C('SCENE_WALK_SPEEDUP', [1, 1, 2, 4])[st.speed] || 1) * dt;
-      if (Math.abs(dx) > 0.02) {
+      if (dist > 0.02) {
         if (h.pose !== 'walk') { h.from = h.pose; h.pose = 'walk'; h.tween = 0.6; }
-        h.facing = dx > 0 ? 1 : -1;
-        h.x += clamp(dx, -step, step);
+        if (Math.abs(dx) > 0.005) h.facing = dx > 0 ? 1 : -1;
+        const k = Math.min(1, step / dist);
+        h.x += dx * k; h.y += dy * k;
+      } else if (h.path.length > 1) {
+        h.x = wp.x; h.y = wp.y; h.path.shift();
       } else if (h.mode === 'leave') {
         // at the door: out of the picture
+        h.path = null;
         if (h.pose === 'walk') { h.from = 'walk'; h.pose = 'stand'; h.tween = 0.5; }
         h.alpha = Math.max(0, h.alpha - fade);
         if (h.alpha <= 0) h.mode = 'out';
       } else {
         const sp = h.target;
+        h.path = null;
         h.x = sp.x; h.y = sp.y; h.from = h.pose; h.pose = h.tpose; h.facing = sp.facing || 1; h.tween = 0; h.mode = 'at';
       }
     }
     return h;
   }
+  // the floor line under a point (a house has two: layout.floors = [upper, ground]; else the home's floor, L.h)
+  function floorOf(L, y) {
+    if (L.floors) for (const fl of L.floors) if (y <= fl + 0.05) return fl;
+    return L.h;
+  }
+  // the waypoints from the height y0 (a floor line, or a step of the stairs mid-way) to (x1, y1) on a floor line:
+  // straight along one floor, or by anchors.stairs to the other
+  function route(L, y0, x1, y1) {
+    const sr = L.anchors && L.anchors.stairs;
+    const end = { x: x1, y: y1 };
+    if (!sr) return [end];
+    const low = sr.y0 > sr.y1 ? { x: sr.x0, y: sr.y0 } : { x: sr.x1, y: sr.y1 };
+    const high = sr.y0 > sr.y1 ? { x: sr.x1, y: sr.y1 } : { x: sr.x0, y: sr.y0 };
+    const up = y1 < low.y - 0.05, onStairs = y0 < low.y - 0.05 && y0 > high.y + 0.05;
+    if (onStairs) return [up ? high : low, end];
+    if (Math.abs(y0 - y1) < 0.05) return [end];
+    return up ? [low, high, end] : [high, low, end];
+  }
   function standUp(h, L) {
     if (h.pose !== 'stand' && h.pose !== 'walk') { h.from = h.pose; h.pose = 'stand'; h.tween = 0; }
-    h.y = L.h;
+    if (h.pose !== 'walk') h.y = floorOf(L, h.y);     // mid-way up the stairs he walks on from where he is
   }
 
   // ---------- the camera ----------
@@ -511,7 +531,7 @@ const Scene = (() => {
     }
     // the city
     if (typeof CityArt !== 'undefined' && typeof CityArt.draw === 'function') {
-      CityArt.draw(ctx, { x: gx, y: gy, w: gw, h: gh }, { year: v.year, hourF: v.hourF, season: v.season, weather: v.weather, seed: Rng.hash('city', v.homeId || '', wi) });
+      CityArt.draw(ctx, { x: gx, y: gy, w: gw, h: gh }, { year: v.year, hourF: v.hourF, season: v.season, weather: v.weather, seed: Rng.hash('city', v.homeId || '', wi), t });
     } else skyline(gx, gy, gw, gh, s, pal, v, wi);
     // a tree just outside, by the season (the first window's on the right, the kitchen's on the left)
     if (wi < 2) tree(gx, gy, gw, gh, s, pal, v, t, wi === 0 ? 0.86 : 0.14, wi);
@@ -850,11 +870,12 @@ const Scene = (() => {
   }
 
   // ---------- the people: one params object reused for every flatmate drawn ----------
-  const P = { pose: 'stand', t: 0, facing: 1, age: 18, heightCm: 178, weightKg: 70, look: null, glasses: false, clothes: 'hoodie', mood: 0, colors: null, seed: 0, from: null, blend: 1, hold: null, tired: false };
-  function person(o, t) {
+  const P = { pose: 'stand', t: 0, facing: 1, age: 18, heightCm: 178, weightKg: 70, look: null, glasses: false, clothes: 'hoodie', mood: 0, colors: null, seed: 0, from: null, blend: 1, hold: null, tired: false, who: null, baby: null, kind: null, year: 2016 };
+  function person(o, t, year) {
     P.pose = o.pose; P.t = t + (o.seed || 0); P.facing = o.facing || 1; P.age = o.age; P.heightCm = o.heightCm; P.weightKg = o.weightKg;
     P.look = o.look; P.glasses = !!o.glasses; P.clothes = o.clothes; P.mood = o.mood || 0; P.colors = o.colors || null; P.seed = o.seed || 0;
     P.from = null; P.blend = 1; P.hold = o.hold || null; P.tired = !!o.tired;
+    P.who = o.who || null; P.baby = o.baby || null; P.kind = o.kind || null; P.year = year || 2016;
     return P;
   }
 
@@ -936,6 +957,13 @@ const Scene = (() => {
     st.panelOn = true;
   }
 
+  // the desk's items and extras as a key of the room's sprite (a new chair, a plant: drawn again)
+  function deskKey(v) {
+    let k = '';
+    for (const slot of Object.keys(v.desk).sort()) k += slot + ':' + (v.desk[slot] || '') + ',';
+    return k + (v.extras || []).join(',');
+  }
+
   // ---------- one frame ----------
   function draw(S, dt) {
     const v = view(S);
@@ -969,13 +997,13 @@ const Scene = (() => {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     // the room's sprite: drawn once per size, season and furniture
-    const key = L.id + '|' + s.toFixed(2) + '|' + dpr + '|' + v.season + '|' + (v.desk.chair || '');
+    const key = L.id + '|' + s.toFixed(2) + '|' + dpr + '|' + v.season + '|' + deskKey(v);
     if (st.spriteKey !== key) {
       const sp = st.sprite || document.createElement('canvas');
       sp.width = Math.ceil(L.w * s * dpr); sp.height = Math.ceil((L.h + FLOOR_D) * s * dpr);
       const sc = sp.getContext('2d');
       sc.clearRect(0, 0, sp.width, sp.height);
-      RoomsArt.draw(sc, L, { x: 0, y: 0, scale: s * dpr }, Palette.at(12, v.season), { desk: v.desk, seed: 1 });
+      RoomsArt.draw(sc, L, { x: 0, y: 0, scale: s * dpr }, Palette.at(12, v.season), { desk: v.desk, extras: v.extras, seed: 1 });
       st.sprite = sp; st.spriteKey = key;
     }
     ctx.drawImage(st.sprite, cam.x, cam.y, L.w * s, (L.h + FLOOR_D) * s);
@@ -1000,7 +1028,7 @@ const Scene = (() => {
     // the people: the others, then the hero
     const PA = typeof PeopleArt !== 'undefined' && typeof PeopleArt.draw === 'function';
     for (const o of v.others) {
-      const p = person(o, t);
+      const p = person(o, t, v.year);
       if (PA && o.who !== 'max' && o.who !== 'mate') PeopleArt.draw(ctx, cam.x + o.x * s, cam.y + o.y * s, s, p);
       else HeroArt.draw(ctx, cam.x + o.x * s, cam.y + o.y * s, s, p);
     }

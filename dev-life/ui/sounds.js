@@ -13,10 +13,10 @@
 //   Sounds.play(id, opts) → bool   an effect through the throttle — for the screens (the assembly's snap, the photo's
 //                              shutter, a tick on a control); ids: AudioEngine.ids()
 //   Sounds.fast                true at ▶▶▶ or while ⏭ runs (from the `speed` event)
-// CONTRACT: game.js must call Sounds.init() in Game.boot (AudioEngine arms itself when core/audio.js loads). `move`,
-// `partner`, `kid`, `pet`, `goal`, `dream`, `achievement` (§ 10) have no emitter in sim/ yet — heard once emitted.
-// Heard beyond § 10: `interview` (sim/offers.js), `breakdown` and `pcShutdown` (sim/computer.js). No event exists for
-// a part snapping in the assembly or the year's photo: ui/assembly.js should call Sounds.play('snap') on a drop that
+// game.js calls Sounds.init() in Game.boot (AudioEngine arms itself when core/audio.js loads). `goal`, `dream`,
+// `achievement` (§ 10) are heard once sim/goals.js emits them; `move`, `partner`, `kid`, `pet` come from sim/home.js
+// and sim/people.js, `interview`, `breakdown`, `pcShutdown` from sim/offers.js and sim/computer.js. No event exists for
+// a part snapping in the assembly or the year's photo: ui/assembly.js calls Sounds.play('snap') on a drop that
 // fits, the birthday report (S5·C) Sounds.play('shutter') when its photo is shown.
 
 const Sounds = {

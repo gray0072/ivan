@@ -1,22 +1,31 @@
 'use strict';
 
-// Dev Life — sim/cheats.js: the debug cheats' sim side (SPEC.md › Cheats): +1 year, a chapter's start, pass the exam,
-// money, meters, an event now, the birthday now; the offer and the shop are stubs until their sims exist. Each cheat
-// marks the life S.cheated = true (the Memoir and the Gallery leave it out of the records) and emits `cheat` { text,
-// params } — the banner (ui/hud.js). No DOM: the keys are read by game.js (keyboard only, Shift + a key, never while
-// typing). Owner: the integrator. Contract: spec/contracts.md › Events (cheat).
+// Dev Life — sim/cheats.js: the debug cheats' sim side (SPEC.md › Cheats): +1 year, a chapter's start (a typical life
+// up to it), pass the exam, money, meters, a job offer, an event now, the birthday now, the shop and the Codex open.
+// Each cheat marks the life S.cheated = true (the Memoir and the Gallery leave it out of the records) and emits
+// `cheat` { text, params } — the banner (ui/hud.js). No DOM: the keys are read by game.js (keyboard only, Shift + a
+// key, never while typing). Owner: the integrator. Contract: spec/contracts.md › Events (cheat).
 //
 //   Cheats.KEYS                   { code: id } — KeyY year, Digit1..7 chapter1..7, KeyX exam, KeyM money, KeyF meters,
 //                                 KeyO offer, KeyE event, KeyB birthday, KeyH shop (each with Shift)
 //   Cheats.forKey(code) → id | null
-//   Cheats.run(id) → { text, params } | null   does it, marks the life, emits cheat; null when there is no life
+//   Cheats.run(id, { later }?) → { text, params, job? } | null   does it, marks the life, emits cheat; null when there
+//                                 is no life. With later: true a chapter's typical life is not run here: the result
+//                                 carries its job, the caller (game.js) runs it a slice a frame (forwardStep) and then
+//                                 emits `cheat` with the result's text and params
 //   Cheats.fastForward(hours) → hours done     steps the clock with every card answered as the autopilot would (the
 //                                 card's `auto` choice, else its `ignore`, else the last one that can be taken), the
 //                                 Bus muted (no banners or sounds for a year of hours)
+//   Cheats.forward(toHour) → job · Cheats.forwardStep(job, ms) → true when done   a TYPICAL life up to the hour: as
+//                                 fastForward, with the autopilot on and the Balanced bot's standing answers (the
+//                                 doctor, the birthdays, love, kids up to two, a pet, the parents), and once a month
+//                                 the moves of tools/life-bot.js's Balanced policy (the summer job and the internship,
+//                                 the shared flat in the 3rd year, furniture and helpers, savings, a home to buy for
+//                                 the family, a new PC when the old one is slow) — so a chapter starts with a job, a
+//                                 home, maybe a partner and kids. The player's autopilot settings come back after it.
+//                                 job.done / job.total: hours, for a progress banner.
 //
-// CONTRACT: Shift+2…7 run a typical life up to the chapter's first day when it is at most CHEAT_FORWARD_MAX_YEARS
-// ahead, and beyond that only move the date (the career and the later chapters' sims do not exist yet), saying so in
-// the banner; University.cheatPass() → { subject } is used for Shift+X when the university sim offers it, else the
+// CONTRACT: University.cheatPass() → { subject } is used for Shift+X when the university sim offers it, else the
 // first subject without a grade gets Excellent here. Shift+1 starts the same hero's life again (a new S: game.js
 // sees it and clears the old saves).
 
@@ -64,6 +73,93 @@ const Cheats = (() => {
     return done;
   }
 
+  // ── a typical life (Shift+2…7): the Balanced bot's habits, once a month ──
+
+  const TYPICAL_RULES = ['doctor', 'birthdays', 'love-yes', 'kids-yes', 'parents', 'pet-yes'];
+  const studying = () => S.uni.status === 'studying' || S.uni.status === 'leave';
+  function costs() {
+    let kr = has(Money, 'foodMonth') ? Money.foodMonth() : 0;
+    for (const f of S.money.fixed) if (f.kind !== 'food') kr += f.amount;
+    return kr;
+  }
+  // a new computer when the old one is slow: the shop's build for the money, put together when the box comes
+  function typicalPc(y) {
+    if (!has(Computer, 'main') || !has(Computer, 'recommend') || !has(Computer, 'order')) return;
+    if (!S.computer.orders.length && (S.job || S.uni.year >= 2)) {
+      const main = Computer.main();
+      if (main && main.perf && main.perf.build < TYPICAL_PC_SLOW) {
+        const r = Computer.recommend(y, S.job ? 'mid' : 'budget');
+        const ids = [];
+        for (const k of Object.keys(r.parts || {})) { const v = r.parts[k]; if (Array.isArray(v)) ids.push(...v); else if (v) ids.push(v); }
+        if (r.ok !== 'no' && ids.length && S.money.cash > r.price + 2 * costs()) Computer.order(ids, { for: 'new' });
+      }
+    }
+    for (const b of S.computer.boxes.slice()) {
+      const r = Computer.install(b.id, b.for || 'new');
+      if (r && r.machine && has(Computer, 'setMain')) Computer.setMain(r.machine.id);
+    }
+  }
+  function typicalMonth() {
+    const at = Cal.at(S.hour);
+    if (S.people.kids.length >= 2 && has(Autopilot, 'setRule')) Autopilot.setRule('kids-yes', false);
+    if (studying()) {
+      if (has(University, 'internship')) {
+        const it = University.internship();
+        if (it && !it.taken && !it.result && it.offers && it.offers.length) University.takeInternship(it.offers[0].id);
+        if (at.m === 5 && !S.uni.job && !(it && it.taken && !it.result)) University.takeJob('cafe', 'summer');
+      }
+      if (S.home.id === 'dorm' && S.uni.year >= 3) Home.move('shared-flat');
+    }
+    typicalPc(at.y);
+    if (studying() || !S.job) return;
+    // after the studies: comfort, money that buys time, savings, a home of one's own for the family
+    for (const x of ['good-mattress', 'sofa', 'dining-table']) Home.buyFurniture(x);
+    if (S.desk.items.chair !== 'ergonomic-chair' && has(Computer, 'buyDesk')) Computer.buyDesk('ergonomic-chair');
+    Home.buyHelper('dishwasher');
+    Home.buyHelper('robot-vacuum');
+    if (S.people.kids.length) Home.buyHelper('cleaner');
+    const extra = S.money.cash - Math.round(TYPICAL_CUSHION_MONTHS * costs());
+    if (extra > 1000) { const fund = Math.round(extra / 2); Money.move('cash', 'fund', fund); Money.move('cash', 'savings', extra - fund); }
+    const p = S.people.partner, living = !!p && ['living', 'engaged', 'married'].indexOf(p.stage) >= 0;
+    const h = Home.def();
+    if (living && (!h || !h.buy || h.fits < Home.size() + (S.people.kids.length ? 1 : 0))) {
+      const id = Home.pick('buy');
+      if (id && (!h || !h.buy || Home.def(id).fits > h.fits)) Home.move(id);
+    } else if (h && h.id === 'parents') {
+      const id = Home.pick('leave');
+      if (id && id !== 'parents') Home.move(id);
+    }
+  }
+
+  // the job: { from, to, total, done, ym, saved: the player's autopilot }
+  function forward(to) {
+    const ap = S.autopilot;
+    const job = { from: S.hour, to, total: Math.max(0, to - S.hour), done: 0, ym: Cal.ym(S.hour), saved: { on: ap.on, rules: (ap.rules || []).slice() } };
+    ap.on = true;
+    if (has(Autopilot, 'setRule')) for (const r of TYPICAL_RULES) if (!(r === 'kids-yes' && S.people.kids.length >= 2)) Autopilot.setRule(r, true);
+    return job;
+  }
+  function forwardStep(job, ms) {
+    const t0 = Date.now();
+    Bus.mute(true);
+    try {
+      while (S.hour < job.to && Date.now() - t0 < ms) {
+        if (S.events.open) { autoAnswer(S.events.open); continue; }
+        Clock.advance(Math.min(24 * 7, job.to - S.hour));
+        while (S.events.open) autoAnswer(S.events.open);
+        const ym = Cal.ym(S.hour);
+        if (ym !== job.ym) { job.ym = ym; typicalMonth(); }
+      }
+      while (S.events.open) autoAnswer(S.events.open);
+    } finally { Bus.mute(false); }
+    job.done = Math.min(job.total, S.hour - job.from);
+    S.frac = 0;
+    if (S.hour < job.to) return false;
+    S.autopilot.on = job.saved.on;
+    S.autopilot.rules = job.saved.rules;
+    return true;
+  }
+
   // a new life of the same hero, on the first day of university
   function restart() {
     const h = S.hero;
@@ -73,24 +169,17 @@ const Cheats = (() => {
     Clock.ensure();
   }
 
-  function chapter(n) {
+  function chapter(n, later) {
     if (n === 1) { restart(); return { text: 'Cheat: a new life from chapter 1, {date}.', params: { date: ymd(S.hour) } }; }
     const ch = CHAPTERS.find((c) => c.n === n);
     if (!ch) return null;
     const target = Cal.parse(ch.from);
     if (target <= S.hour) return { text: 'Cheat: chapter {n} has already begun.', params: { n } };
-    if (Cal.yearF(target) - Cal.yearF(S.hour) <= CHEAT_FORWARD_MAX_YEARS) {
-      fastForward(target - S.hour);
-      return { text: 'Cheat: a typical life up to chapter {n}, {date}.', params: { n, date: ymd(S.hour) } };
-    }
-    // too far for the sims there are: only the date moves, to the chapter's first midnight
-    S.events.open = null;
-    S.events.queue = [];
-    S.events.later = [];
-    S.hour = target;
-    S.frac = 0;
-    S.chapter = n;
-    return { text: 'Cheat: moved to chapter {n}, {date}. The years before it are not simulated yet.', params: { n, date: ymd(S.hour) } };
+    const job = forward(target + 8);              // past the 1st's midnight step (the clock turns the chapter there): 08:00
+    const r = { text: 'Cheat: a typical life up to chapter {n}, {date}.', params: { n, date: ymd(target) } };
+    if (later) { r.job = job; return r; }
+    while (!forwardStep(job, 1e9));
+    return r;
   }
 
   // the current exam passed with Excellent, or the thesis defended
@@ -150,10 +239,13 @@ const Cheats = (() => {
     exam,
     money() { Money.add('gift', CHEAT_MONEY); return { text: 'Cheat: +{n} money.', params: { n: CHEAT_MONEY } }; },
     meters,
+    // an offer through the list like any other (its feed line, the Bus `offer`: game.js opens its card)
     offer() {
-      const o = has(Offers, 'roll') ? Offers.roll() : null;
-      if (o) { S.career.offers.push(o); Bus.emit('offer', { offer: o }); return { text: 'Cheat: a job offer now.', params: {} }; }
-      return { text: 'Cheat: job offers are not in the game yet.', params: {} };
+      const o = has(Offers, 'roll') ? Offers.roll({ source: 'cheat' }) : null;
+      if (!o) return { text: 'Cheat: job offers are not in the game yet.', params: {} };
+      if (has(Offers, 'receive')) Offers.receive(o);
+      else { S.career.offers.push(o); Bus.emit('offer', { offer: o }); }
+      return { text: 'Cheat: a job offer now.', params: {} };
     },
     event,
     birthday() {
@@ -162,17 +254,19 @@ const Cheats = (() => {
       Events.hook('birthday');
       return { text: 'Cheat: the birthday now ({n}). The report comes later.', params: { n: age } };
     },
-    shop() { return { text: 'Cheat: the shop and the Codex are not in the game yet.', params: {} }; }
+    // the shop already shows every part of the year; the Codex opens every card (game.js: CodexUI.showAll)
+    shop() { return { text: 'Cheat: every part of this year is in the shop, and the Codex is open in full.', params: {} }; }
   };
 
-  function run(id) {
+  function run(id, opts) {
     if (!S || !id) return null;
-    const r = id.indexOf('chapter') === 0 ? chapter(+id.slice(7)) : RUN[id] ? RUN[id]() : null;
+    const later = !!(opts && opts.later);
+    const r = id.indexOf('chapter') === 0 ? chapter(+id.slice(7), later) : RUN[id] ? RUN[id]() : null;
     if (!r) return null;
     S.cheated = true;
-    Bus.emit('cheat', r);
+    if (!r.job) Bus.emit('cheat', { text: r.text, params: r.params });
     return r;
   }
 
-  return { KEYS, forKey, run, fastForward };
+  return { KEYS, forKey, run, fastForward, forward, forwardStep };
 })();

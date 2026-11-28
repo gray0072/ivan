@@ -8,7 +8,11 @@
 // the time runs, at once after a decision, and synchronously when the page is hidden (the game pauses itself then),
 // the birthday slot on the birthday; it measures the HUD for the scene's free part (Scene.setInsets); it wires the
 // keys that are not the HUD's: Space / Enter on the visible overlay button, and the cheats (Shift + a key,
-// sim/cheats.js). Owner: the integrator (spec/plan.md › Rules 4). Contract: spec/contracts.md › UI › The flow.
+// sim/cheats.js; Shift+2…7 live a typical life a slice a frame with a progress banner). It also opens what the life
+// asks for: a new offer's comparison (ui/offer-compare.js) by the auto-pause setting, the clock waiting while it or an
+// interview is on screen; the 💼 tab on a promotion or a layoff; the full screen (shop, assembly, Codex) and the
+// interview a saved life was on; a banner when a parcel comes; 🖥️ PC & Desk on a tap on the desk in the scene.
+// Owner: the integrator (spec/plan.md › Rules 4). Contract: spec/contracts.md › UI › The flow.
 //
 //   Game.newLife(opts)           opts = State.newLife's (name, look, born, background, dreams, difficulty); the seed
 //                                from the clock; the old saves are cleared; the time starts at the setting's speed
@@ -66,6 +70,16 @@ const Game = {
     Bus.on('birthday', () => { this.birthdayDue = true; });
     Bus.on('open', (d) => this.openPlace(d));
     Bus.on('unlock', (d) => { if (d.kind === 'term' && typeof Glossary.met === 'function') Glossary.met(d.id); });
+    // the career's moments: an offer's card (paused by the auto-pause setting), a promotion or a layoff to answer
+    Bus.on('offer', (d) => this.onOffer(d && d.offer));
+    Bus.on('review', (d) => { if (d && d.promotion && d.promotion.length) this.careerView('job'); });
+    Bus.on('delivery', () => { if (this.screen === 'play') HUD.banner('📦 The parcel came: the box waits in 🖥️ PC & Desk.', null, BANNER_MS * 1.5); });
+    // a tap on the desk in the scene opens 🖥️ PC & Desk (a swipe that pans the home is not a tap)
+    const cv = document.getElementById('scene');
+    if (cv) {
+      cv.addEventListener('pointerdown', (e) => { this.downAt = [e.clientX, e.clientY]; });
+      cv.addEventListener('click', (e) => this.sceneTap(e));
+    }
     Sounds.init();                       // the Bus events → sounds; AudioEngine set itself up when its file loaded
     HUD.show(false);
     // ── saves · S5·B: the two-tab lock — this tab's heartbeat, or the message when another tab lives ──
@@ -121,6 +135,9 @@ const Game = {
     const tab = S.ui && S.ui.tab, dict = S.ui && S.ui.dict;
     if (tab) Tabs.open(tab);
     if (dict) Glossary.open(dict);
+    // the full screen it was on (the shop, the assembly, the Codex) and an interview going on
+    if (typeof PcTab !== 'undefined' && typeof PcTab.reopen === 'function') PcTab.reopen();
+    if (S.career && S.career.interview && typeof InterviewUI !== 'undefined' && typeof InterviewUI.open === 'function') InterviewUI.open();
     if (fallback) HUD.banner("We couldn't read the last save, so we went back to your birthday, {date}.", { date: fmtDateLong(S.hour) }, BANNER_MS * 2);
     this.save();
     if (savedAt) this.startAway((Date.now() - savedAt) / 1000);
@@ -131,8 +148,15 @@ const Game = {
     this.skipping = false;
     this.cardIid = null;
     this.resumeTo = 0;
+    this.forwarding = null;
     if (typeof Cards !== 'undefined') Cards.clear();
     if (Tabs.current) Tabs.close();
+    // a full screen of the life that was (its S.ui.screen stays: the same life continued comes back to it)
+    if (typeof PcTab !== 'undefined' && typeof PcTab.screenOpen === 'function' && PcTab.screenOpen()) {
+      const keep = S && S.ui ? S.ui.screen : null;
+      PcTab.closeScreen();
+      if (S && S.ui) S.ui.screen = keep;
+    }
     Why.close();
     Glossary.close();
     Glossary.closeBubble();
@@ -217,8 +241,9 @@ const Game = {
   // real seconds → game hours at the speed; the clock never runs while a card is open (sim/clock.js)
   tick(dt) {
     if (this.away) { this.awayFrame(); return; }   // saves · S5·B: While away runs first, a chunk a frame
+    if (this.forwarding) { this.forwardFrame(); return; }
     if (this.skipping) this.skipFrame();
-    else if (this.speed > 0 && !S.events.open) {
+    else if (this.speed > 0 && !S.events.open && !this.careerOpen()) {
       S.frac += dt / DAY_SECONDS[this.speed] * 24;
       const whole = Math.floor(S.frac);
       if (whole > 0) {
@@ -241,8 +266,46 @@ const Game = {
     if (open && open.iid !== this.cardIid) this.onCard(open);
     if (!open) {
       this.cardIid = null;
-      if (this.resumeTo && this.speed === 0 && !PauseMenu.isOpen()) { const sp = this.resumeTo; this.resumeTo = 0; this.setSpeed(sp); }
+      if (this.resumeTo && this.speed === 0 && !PauseMenu.isOpen() && !this.careerOpen()) { const sp = this.resumeTo; this.resumeTo = 0; this.setSpeed(sp); }
     }
+    // a layoff to answer: the 💼 tab on its job view, once
+    const lo = S.career && S.career.layoff;
+    if (lo && lo.at !== this.layoffAt) { this.layoffAt = lo.at; this.careerView('job'); }
+  },
+
+  // the offer's comparison or an interview on screen: the clock waits for them as for a card
+  careerOpen() {
+    return (typeof OfferCompare !== 'undefined' && typeof OfferCompare.isOpen === 'function' && OfferCompare.isOpen()) ||
+      (typeof InterviewUI !== 'undefined' && typeof InterviewUI.isOpen === 'function' && InterviewUI.isOpen());
+  },
+  // a new offer (the Bus `offer`): its card, the time paused, when the auto-pause setting asks for it — All: every
+  // offer, Important only: the ones Offers.pause calls important, None: never (the offer waits in 💼)
+  onOffer(offer) {
+    if (!S || this.screen !== 'play' || !offer || this.forwarding) return;
+    const mode = PauseMenu.setting('autoPause');
+    if (mode === 'none') return;
+    const important = typeof Offers.pause !== 'function' || Offers.pause(offer) === 'important';
+    if (mode !== 'all' && !important) return;
+    if (typeof OfferCompare === 'undefined' || typeof OfferCompare.open !== 'function' || this.careerOpen()) return;
+    setTimeout(() => {
+      if (!S || this.screen !== 'play' || this.careerOpen() || !S.career.offers.some((o) => o.id === offer.id)) return;
+      if (this.skipping) this.stopSkip();
+      if (this.speed > 0) { const sp = this.speed; this.pause(); this.resumeTo = sp; }
+      OfferCompare.open(offer.id, { onClose: () => this.afterSteps() });
+    }, 0);
+  },
+  // the 💼 tab at a view (a promotion, a layoff)
+  careerView(view) {
+    if (!S || this.screen !== 'play' || this.forwarding) return;
+    if (typeof CareerTab !== 'undefined' && typeof CareerTab.open === 'function') setTimeout(() => { if (S && this.screen === 'play') CareerTab.open(view); }, 0);
+  },
+  // a tap on the scene: the desk opens 🖥️ PC & Desk
+  sceneTap(e) {
+    if (!S || this.screen !== 'play' || typeof Scene.pick !== 'function') return;
+    const d = this.downAt;
+    if (d && Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 10) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    if (Scene.pick(e.clientX - r.left, e.clientY - r.top) === 'desk') Tabs.open('pc');
   },
 
   // a card the sim opened: answered by itself on Auto-pause None (unless it is a real decision), else shown, the time
@@ -479,19 +542,49 @@ const Game = {
     if (btn) { e.preventDefault(); btn.click(); }
   },
   cheat(id) {
+    if (this.forwarding || this.away) return;     // a typical life (or the time away) is being lived: one at a time
     const before = S;
     if (this.skipping) this.stopSkip();
     let r = null;
-    try { r = Cheats.run(id); } catch (err) { console.error('Cheats.run', id, err); }
+    try { r = Cheats.run(id, { later: true }); } catch (err) { console.error('Cheats.run', id, err); }
     if (!r) return;
-    // the screens follow the changed life: the card again (or none), the open tab drawn again
+    if (id === 'shop' && typeof CodexUI !== 'undefined' && typeof CodexUI.showAll === 'function') CodexUI.showAll(true);
+    if (r.job) {
+      // Shift+2…7: the typical life runs a slice a frame (forwardFrame), the time paused, a progress banner
+      Cards.clear();
+      this.cardIid = null;
+      if (this.speed > 0) this.pause();
+      this.resumeTo = 0;
+      this.forwarding = { job: r.job, r, bannerAt: 0, t0: performance.now() };
+      return;
+    }
+    this.afterCheat(S !== before);
+  },
+  // the screens follow the changed life: the card again (or none), the open tab drawn again
+  afterCheat(newLife) {
     Cards.clear();
     this.cardIid = null;
     this.resumeTo = 0;
-    if (S !== before) { Save.clear(); if (Tabs.current) Tabs.close(); }
+    if (newLife) { Save.clear(); if (Tabs.current) Tabs.close(); }
     Tabs.rerender();
     this.afterSteps();
     this.save();
+  },
+  // one frame of a typical life (Cheats.forwardStep): CHEAT_FORWARD_SLICE_MS of real time, the banner with the share done
+  forwardFrame() {
+    const f = this.forwarding;
+    let done = false;
+    try { done = Cheats.forwardStep(f.job, CHEAT_FORWARD_SLICE_MS); } catch (err) { console.error('Cheats.forwardStep', err); done = true; }
+    const now = performance.now();
+    if (!done && now - f.bannerAt > 400) {
+      f.bannerAt = now;
+      HUD.banner('Cheat: living a typical life… {date} ({n}%)', { date: fmtMonth(S.hour), n: Math.round(f.job.done / Math.max(1, f.job.total) * 100) }, 2000);
+    }
+    if (!done) return;
+    this.forwarding = null;
+    this.lastForwardMs = Math.round(now - f.t0);
+    Bus.emit('cheat', { text: f.r.text, params: f.r.params });
+    this.afterCheat(false);
   }
 };
 

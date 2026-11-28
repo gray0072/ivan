@@ -239,7 +239,7 @@ const Market = (() => {
   function chart(opts) {
     const o = opts || {};
     const now = yearNow();
-    const from = o.from || 2010, to = o.to || Math.ceil(now);
+    const from = o.from || 2010, to = o.to || now;   // up to today unless asked further (the forecast)
     const series = {};
     for (const s of SKILLS) {
       const id = s.id;

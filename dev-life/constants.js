@@ -25,7 +25,10 @@ const CURSOR_HIDE_MS = 2000;               // the mouse cursor hides in fullscre
 // the cheats (SPEC.md › Cheats, sim/cheats.js)
 const CHEAT_MONEY = 100000;                // Shift+M: kronor into the account
 const CHEAT_METERS_TO = 80;                // Shift+F: every meter to this
-const CHEAT_FORWARD_MAX_YEARS = 5;         // Shift+2…7 run a typical life up to the chapter at most this far; beyond, only the date moves
+// Shift+2…7 run a typical life up to the chapter (sim/cheats.js › forward): a slice of it a frame, a progress banner
+const CHEAT_FORWARD_SLICE_MS = 45;         // real ms of the typical life a frame (game.js; the page stays responsive)
+const TYPICAL_PC_SLOW = 0.55;              // the typical life buys a new PC when the main one's build speed is below this (1 = enough)
+const TYPICAL_CUSHION_MONTHS = 3;          // and keeps this many months of costs on the account, the rest saved and invested
 
 
 
@@ -389,6 +392,11 @@ const RAISE_ASK = { base: 0.2, perf: 0.008, demand: 0.3, offer: 0.35, pct: [0.03
                                            // chance = base + perf × (performance − 50) + demand × (demand − 1) + an offer in
                                            // hand that pays more; the raise's range (an offer in hand: matched up to it)
 const NOTICE_DAYS = 30;                    // quitting: the notice period
+// parental leave (the kid-born card's "Take parental leave", sim/career.js): weeks of fewer work hours, the hours a
+// weekday at work then, and the share of the lost hours' pay the parental benefit gives back (a fixed line 'leave')
+const PARENTAL_LEAVE_WEEKS = 12;
+const PARENTAL_LEAVE_HOURS = 4;
+const PARENTAL_LEAVE_PAY = 0.8;
 const SEVERANCE_MONTHS = 2;                // severance: months of salary (before tax)
 const BENEFIT_SHARE = 0.5;                 // unemployment money: this share of the last salary after tax…
 const BENEFIT_MONTHS = 6;                  // …a month, for this many months
@@ -643,6 +651,13 @@ const BURNOUT_SPARK = -15;                 // Spark falls after a burnout
 const NUDGE_FALL = 1;
 const NUDGE_WEEKS = 3;
 const NUDGE_STEP_H = 0.5;
+
+
+
+// ── pc: the PC building UI · owner: session 4 · track C (ui/assembly.js) ──────────────────────────────────────
+const PC_BUILD_XP = { build: 120, upgrade: 40 };     // Hardware XP when a new build / an upgrade starts
+const PC_BUILD_MOOD = { build: 6, upgrade: 3 };      // Mood points: the pride of a working PC
+const PC_PASTE_FULL_S = 1.0;                         // seconds of holding the thermal paste's tube for a full (too much) dot
 
 
 

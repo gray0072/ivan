@@ -298,6 +298,10 @@ body.tabOpen .lower { left: calc(50% - 230px); width: min(560px, calc(100% - 700
   border: 1.5px solid var(--paper-line); background: #fffaf1; color: var(--paper-ink); text-align: left; }
 .choice:hover:not([disabled]) { border-color: #d9a25a; background: #fff3df; }
 .choice.primary { border-color: var(--accent); background: #fde8c6; }
+/* a harmless choice (OK, Later) is a button.primary too: keep the choice's own box, not the round base button's */
+button.choice.primary { min-height: 52px; padding: 10px 14px; border: 1.5px solid var(--accent); border-radius: 14px; color: var(--paper-ink);
+  font-size: inherit; font-weight: inherit; justify-content: center; }
+button.choice.primary:only-child { text-align: center; }
 .cLabel { font-weight: 700; font-size: 16px; }
 .cWhy { font-size: 12px; color: var(--paper-dim); }
 
@@ -981,6 +985,42 @@ button.link.small { min-height: 26px; font-size: 12px; padding: 0 2px; }
 
 
 /* ── life-tab · owner: session 4 · track D ──────────────────────────────────────────────────────────────────────── */
+/* The 🏠 Life tab (ui/tabs/life.js): the views' switch, the home's card, the moves, the food's sliders, the things to
+   buy, the people's bonds as small bars, the burnout card, the autopilot's rules. */
+.lfViews { margin: 4px 0 2px; }
+.lfViews button { padding: 0 8px; }
+.lfTitle { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-bottom: 4px; }
+.lfTitle b { font-size: 16px; }
+.lfBar { display: inline-block; width: 64px; height: 6px; margin-right: 4px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); vertical-align: middle; overflow: hidden; }
+.lfBar i { display: block; height: 100%; border-radius: 3px; background: var(--good); }
+.lfBar.hot i { background: linear-gradient(90deg, #e3b65a, var(--bad)); }
+.lfRow { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 30px; padding: 2px 0; }
+.lfMoves { display: flex; flex-direction: column; gap: 8px; }
+.lfMove { padding: 10px 14px; border-radius: 14px; border: 1px solid var(--sheet-line); background: var(--sheet-2); }
+.lfMove.off { opacity: 0.7; }
+.lfMove .tRow { min-height: 24px; font-size: 13.5px; }
+.lfMove button { margin-top: 6px; }
+.lfMove b.down { color: var(--bad); }
+.lfMoveTop { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.lfFoodRow { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(80px, 1fr) 44px; align-items: center; gap: 8px; min-height: var(--tap); }
+.lfFoodRow input { width: 100%; accent-color: var(--accent); }
+.lfFoodRow b { text-align: right; font-variant-numeric: tabular-nums; }
+.lfCoffee button small { display: block; }
+.lfItem { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; padding: 3px 0; }
+.lfItem + .lfItem { border-top: 1px solid var(--sheet-line); }
+.lfItem span small { display: block; font-size: 12px; color: var(--ink-dim); }
+.lfItem button { flex: none; }
+.lfBurn { cursor: pointer; }
+.lfBurn.hot, .lfBurn.edge, .lfBurn.burnout { border-color: rgba(231, 135, 111, 0.5); }
+.lfRules { display: flex; flex-direction: column; }
+.lfRule { display: flex; align-items: center; gap: 10px; min-height: var(--tap); cursor: pointer; }
+.lfRule input { width: 20px; height: 20px; flex: none; accent-color: var(--accent); }
+.lfFeedRow { display: grid; grid-template-columns: 7.5em 1fr; gap: 8px; padding: 3px 0; font-size: 13.5px; }
+@media (max-width: 600px) and (orientation: portrait) {
+  .lfViews button { padding: 0 4px; font-size: 13px; }
+  .lfFoodRow { grid-template-columns: minmax(0, 1fr) 90px 40px; }
+  .lfFeedRow { grid-template-columns: 1fr; gap: 0; }
+}
 
 
 

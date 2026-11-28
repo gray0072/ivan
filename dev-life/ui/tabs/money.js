@@ -14,7 +14,7 @@ const MoneyTab = {
     partner: "Partner's share", interest: 'Interest', bonus: 'Bonus', gift: 'Gift', benefit: 'Benefit', severance: 'Severance pay', sale: 'Sold things',
     rent: 'Rent', home: 'Home', utilities: 'Bills for the home', food: 'Food', transport: 'Transport', phone: 'Phone', internet: 'Internet',
     sub: 'Subscriptions', course: 'Courses', kids: 'Kids', pet: 'Pet', insurance: 'Insurance', mortgage: 'Mortgage', installment: 'Installments',
-    purchase: 'Purchases', fun: 'Going out', books: 'Textbooks', vacation: 'Trips', doctor: 'Doctor'
+    purchase: 'Purchases', fun: 'Going out', books: 'Textbooks', vacation: 'Trips', doctor: 'Doctor', leave: 'Less pay on parental leave'
   },
   lineKey(id) { return this.LINE_KEYS[id] || 'Other'; },
   lineName(id) { return tr(this.lineKey(id)); },
