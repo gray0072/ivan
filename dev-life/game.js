@@ -52,6 +52,7 @@ const Game = {
     Bus.on('birthday', () => { this.birthdayDue = true; });
     Bus.on('open', (d) => this.openPlace(d));
     Bus.on('unlock', (d) => { if (d.kind === 'term' && typeof Glossary.met === 'function') Glossary.met(d.id); });
+    Sounds.init();                       // the Bus events → sounds; AudioEngine set itself up when its file loaded
     HUD.show(false);
     StartScreen.show();
     AppUpdate.watch(() => this.screen === 'start');

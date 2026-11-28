@@ -231,6 +231,7 @@ dev-life/
 - **`tools/save-check.js`** — saves and reloads at random moments and expects the same life, survives a half-written slot, migrates old saves, keeps the size budget ([spec/saves.md › Testing the saves](spec/saves.md#testing-the-saves)).
 - **`tools/terms-check.js`** — every term mark exists in the glossary in three languages, the same terms in every translation, the texts' lengths ([spec/words.md › Term markup](spec/words.md#term-markup)); run it with `tools/i18n-check.js` before committing.
 - Browser checks with `tools/cdp.js`, short, one at a time (`docs/testing.md`); recipes that put the game into a state go into this spec as they appear. **`tools/play-check.js`** plays a life in the page after every merge: New life, three weeks at ▶▶▶ with the cards answered, the 🗓️ Day tab's sliders, ⏭, the page hidden, a reload into Welcome back on the same minute, card and tab, a phone, the cheat keys and a language switch; it fails on any page error (`node --experimental-websocket tools/cdp.js dev-life/tools/play-check.js <out-dir> --limit 240`). Recipes from the console: `Events.offer('max-snoring')` opens a card now; `Cheats.run('year')` runs a year.
+- **`tools/sound-check.js`** plays every effect and a few bars of the music into an OfflineAudioContext and checks that the only node into the speakers is the master gain and that it is 0 with Sound off, also after a reload (`node --experimental-websocket tools/cdp.js dev-life/tools/sound-check.js <out-dir> --limit 120`).
 
 ## Build order
 
