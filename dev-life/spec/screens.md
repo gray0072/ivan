@@ -36,7 +36,7 @@ Part of [SPEC.md](../SPEC.md). The look, the main scene, the HUD, the tabs, the 
 - **The scene:** the home's rooms in a cut-away (one room in the dorm, up to a two-storey house), the hero in the room of the current activity, the partner, the kids and the cat doing their own things. When the hero is out, a **vignette** replaces the home: the lecture hall, the exam room, the campus café and the IT club in the student years, the office (open space, a meeting room, the hero's desk there), the gym, the park run, a café with friends, the conference hall, the kindergarten gate, a train for the commute — small looping scenes.
 - **Tapping the desk** zooms into the **desk close-up**: the PC with its side panel (RGB if bought), the monitors showing scrolling code in the language of the era and the skill being used, the items on the desk; buttons into 🖥️.
 - **The "now" line** says what the hero does and until when; tapping it opens 🗓️ Day.
-- **The Life feed** — the last three lines under the scene, the whole timeline in 🏠 Life.
+- **The Life feed** — the last three lines under the scene, the whole timeline in 🏠 Life. An answered card says its answer ("Where are the keys? — autopilot: Search every pocket again"), so a small card that never paused the game is understood.
 
 ## The tabs
 

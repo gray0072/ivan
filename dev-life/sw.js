@@ -16,7 +16,7 @@
 // e.g. "/ivan/lift-logic/offline.<version>": every app on the shared origin keeps its own and
 // deletes only its own old ones.
 
-const VERSION = "90a4b3894ebe";
+const VERSION = "9f7b60d34def";
 // Paths relative to this folder; './' is the page itself, ?v=N as the page links them.
 const FILES = [
   "./",
@@ -50,10 +50,10 @@ const FILES = [
   "data/glossary.js?v=4",
   "data/goals.js?v=4",
   "data/homes.js?v=3",
-  "data/icons.js?v=8",
+  "data/icons.js?v=9",
   "data/jobs.js?v=2",
-  "data/lang-ru.js?v=19",
-  "data/lang-sv.js?v=19",
+  "data/lang-ru.js?v=20",
+  "data/lang-sv.js?v=20",
   "data/market.js?v=2",
   "data/meters.js?v=2",
   "data/parts.js?v=3",
@@ -73,7 +73,7 @@ const FILES = [
   "render/scene.js?v=6",
   "render/vignettes-work.js?v=2",
   "render/vignettes.js?v=5",
-  "sim/autopilot.js?v=2",
+  "sim/autopilot.js?v=3",
   "sim/body.js?v=3",
   "sim/career.js?v=5",
   "sim/cheats.js?v=4",
@@ -89,20 +89,20 @@ const FILES = [
   "sim/money.js?v=5",
   "sim/offers.js?v=2",
   "sim/people.js?v=3",
-  "sim/routine.js?v=3",
+  "sim/routine.js?v=4",
   "sim/save.js?v=5",
   "sim/skills.js?v=2",
   "sim/state.js?v=3",
   "sim/university.js?v=4",
   "sim/yearlog.js?v=3",
-  "styles.css?v=8",
+  "styles.css?v=9",
   "ui/assembly.js?v=3",
   "ui/birthday.js?v=2",
   "ui/card.js?v=3",
   "ui/codex.js?v=2",
   "ui/gallery.js?v=2",
   "ui/glossary.js?v=2",
-  "ui/hud.js?v=3",
+  "ui/hud.js?v=4",
   "ui/interview.js?v=2",
   "ui/market-chart.js?v=2",
   "ui/memoir.js?v=2",
@@ -121,7 +121,7 @@ const FILES = [
   "ui/tabs/money.js?v=5",
   "ui/tabs/pc.js?v=3",
   "ui/tabs/uni.js?v=3",
-  "ui/why.js?v=3",
+  "ui/why.js?v=4",
 ];
 // false for the root gallery: its scope contains every game's folder, which belong to the games'
 // own workers, so it serves only the files in its list.

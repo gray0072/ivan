@@ -244,6 +244,9 @@ body.tabOpen .lower { left: calc(212px + var(--safe-left)); right: calc(456px + 
 .feed .fl:first-child { color: var(--ink); }
 .nudge { display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 14px; border-radius: 18px; background: rgba(60, 44, 22, 0.88);
   border: 1px solid rgba(242, 177, 90, 0.45); color: #ffd9a3; font-size: 13px; }
+.nudge .nudgeX { flex: none; min-width: 32px; min-height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; color: #ffd9a3; font-size: 14px; cursor: pointer; }
+.nudge .nudgeX:hover { background: rgba(255, 255, 255, 0.08); }
+@media (pointer: coarse) { .nudge .nudgeX { min-width: var(--tap); min-height: var(--tap); } }
 
 /* compact meters: icons and thin bars (a phone upright or sideways) */
 @media (max-width: 600px) and (orientation: portrait), (max-height: 500px) {
@@ -457,6 +460,7 @@ button.choice.primary:only-child { text-align: center; }
 button.tCard:hover { border-color: rgba(242, 177, 90, 0.4); }
 .tRow { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 28px; padding: 3px 0; }
 .tRow b { text-align: right; font-variant-numeric: tabular-nums; }
+.tRow > .seg { flex: none; flex-wrap: nowrap; }  /* a wrapped seg keeps its one-line width: never wrap in a row */
 .tRow.total { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--sheet-line); }
 .tFoot { margin: 26px 0 6px; text-align: center; }
 .note.warm { padding: 8px 12px; border-radius: 12px; background: rgba(242, 177, 90, 0.14); color: #ffd9a3; font-size: 13px; }

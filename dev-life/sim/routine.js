@@ -129,8 +129,11 @@ const Routine = (() => {
   }
 
   function set(kind, act, hours) {
+    const plan = S.routine && S.routine.plans[kind];
+    const before = plan ? plan[act] || 0 : 0;
     const ok = setPlan(kind, act, hours);
     if (ok) nowChanged();
+    if (ok && plan && (plan[act] || 0) > before && typeof Autopilot !== 'undefined') Autopilot.planned(act);
     return ok;
   }
   function setPlan(kind, act, hours) {

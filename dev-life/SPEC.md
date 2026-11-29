@@ -123,7 +123,7 @@ With the decisions, the assembly and the reports, **the story takes about 5–8 
 The game is meant to be left running: a good routine keeps the hero fine for months.
 
 - **Autopilot for small things** — standing answers the player sets once ("Go to friends' birthdays if Friends < 60", "Buy the same food", "Decline conferences abroad", "See a doctor at the first symptom"). Every answer it gives goes into the **Life feed** with a one-tap *Undo / change the rule* where undo is possible.
-- **Gentle nudges** — a meter falling for three weeks gets a small amber hint in the HUD ("Rest falling: −0.5 h of hobby → +0.5 h of sleep?"), with **Apply** in one tap.
+- **Gentle nudges** — a meter falling for three weeks gets a small amber hint in the HUD ("Rest is falling: move 0.5 h from Hobby & rest to Sleep?"), with **Apply** in one tap and ✕ to close it; it goes away by itself when the player gives that activity more hours in the day plan.
 - **The Life feed** — a timeline of what happened (salary in, a skill level up, a card answered, a market change), so a player who looked away knows what moved and why.
 
 ## Difficulty

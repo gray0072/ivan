@@ -1564,7 +1564,9 @@ const TEXT_SV = {
   "Help the parents when they ask": "Hjälpa föräldrarna när de ber om det",
   "Pick the answer that costs least": "Välja det billigaste svaret",
   "Treat yourself": "Unna dig",
-  "{meter} is falling: {from} −{h} h, {to} +{h} h?": "{meter} sjunker: {from} −{h} h, {to} +{h} h?",
+  "{meter} is falling: move {h} h from {less} to {more}?": "{meter} sjunker: flytta {h} h från ”{less}” till ”{more}”?",
+  "{card} — autopilot: {answer}": "{card} — autopiloten: {answer}",
+  "{card} — {answer}": "{card} — {answer}",
 
 
 

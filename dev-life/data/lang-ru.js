@@ -1564,7 +1564,9 @@ const TEXT_RU = {
   "Help the parents when they ask": "Помогать родителям, когда просят",
   "Pick the answer that costs least": "Выбирать самый дешёвый ответ",
   "Treat yourself": "Баловать себя",
-  "{meter} is falling: {from} −{h} h, {to} +{h} h?": "{meter} падает: {from} −{h} ч, {to} +{h} ч?",
+  "{meter} is falling: move {h} h from {less} to {more}?": "{meter} падает: перенести {h} ч из «{less}» в «{more}»?",
+  "{card} — autopilot: {answer}": "{card} — автопилот: {answer}",
+  "{card} — {answer}": "{card} — {answer}",
 
 
 

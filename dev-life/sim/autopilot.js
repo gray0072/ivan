@@ -14,7 +14,9 @@
 //   Autopilot.has(id) → bool · Autopilot.setRule(id, on) → bool · Autopilot.setOn(on)
 //   Autopilot.why(instance) → rule id | null   the rule that answers it (null: the card's own `auto`)
 //   Autopilot.nudges() → [{ meter, text, params, apply: { kind, from, to, hours } }]   a meter falling NUDGE_WEEKS
-//                                     weeks in a row, with the half hour to move; Autopilot.apply(nudge) → bool
+//                                     weeks in a row, with the half hour to move; Autopilot.apply(nudge) → bool;
+//                                     Autopilot.dismiss(nudge) closes it; Autopilot.planned(act) (Routine.set: more
+//                                     hours for act) closes the nudges asking for that activity
 //   Autopilot.week()                  the meters' trend for the nudges (sim/people.js › week)
 //
 // New field (// CONTRACT: added by Autopilot.ensure(), for the integrator to move into State.newLife):
@@ -159,7 +161,7 @@ const Autopilot = (() => {
     }
   }
 
-  // the screen says it: tr('{meter} is falling: {from} −{h} h, {to} +{h} h?', params) with the activities' ids
+  // the screen says it: the text with params { meter, less, more: the activities' ids, h } (ui/why.js names them)
   function nudges() {
     ensure();
     const out = [];
@@ -171,10 +173,25 @@ const Autopilot = (() => {
       const to = NUDGE[id][1];
       if ((plan[from] || 0) < NUDGE_STEP_H) from = (plan.hobby || 0) >= NUDGE_STEP_H ? 'hobby' : 'study';
       if (from === to || (plan[from] || 0) < NUDGE_STEP_H) continue;
-      out.push({ meter: id, text: '{meter} is falling: {from} −{h} h, {to} +{h} h?', params: { meter: id, from, to, h: NUDGE_STEP_H },
+      out.push({ meter: id, text: '{meter} is falling: move {h} h from {less} to {more}?', params: { meter: id, less: from, more: to, h: NUDGE_STEP_H },
         apply: { kind: 'weekday', from, to, hours: NUDGE_STEP_H } });
     }
     return out;
+  }
+
+  // a nudge closed with ✕: its meter starts counting the falling weeks again
+  function dismiss(n) {
+    ensure();
+    const t = n && S.autopilot.trend[n.meter];
+    if (t) t[1] = 0;
+    return !!t;
+  }
+
+  // the player gave more hours to an activity (Routine.set): the nudges asking for it are done
+  function planned(act) {
+    ensure();
+    const T = S.autopilot.trend;
+    for (const id of Object.keys(T)) if (NUDGE[id] && NUDGE[id][1] === act) T[id][1] = 0;
   }
 
   function apply(n) {
@@ -188,5 +205,5 @@ const Autopilot = (() => {
     return true;
   }
 
-  return { answer, RULES, has: hasRule, setRule, setOn, why, nudges, apply, week, ensure };
+  return { answer, RULES, has: hasRule, setRule, setOn, why, nudges, apply, dismiss, planned, week, ensure };
 })();

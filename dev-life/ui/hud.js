@@ -93,6 +93,7 @@ const HUD = {
     else if (b.classList.contains('nowLine')) Tabs.toggle('day');
     else if (b.classList.contains('feed')) { if (!Tabs.open('life')) Why.open('money'); }
     else if (b.hasAttribute('data-nudge')) this.applyNudge();
+    else if (b.hasAttribute('data-nudge-x')) this.closeNudge();
   },
   setSpeed(n) { if (typeof Game !== 'undefined' && Game.setSpeed) Game.setSpeed(n); this.cache.speed = null; },
   // ⏭: as fast as it goes to the next card (game.js runs it; the sim's Clock.nextEvent as a fallback)
@@ -209,8 +210,13 @@ const HUD = {
     });
   },
   // a Life feed line: its English key and params, ids by name, numbers grouped
+  // (an answered card adds its answer, so a small card that never paused says what happened)
   feedText(f) {
-    return trh(f.t, Why.params(f.p));
+    const p = Why.params(f.p);
+    const c = f.p && f.p.card && f.p.choice !== undefined && typeof EVENT_CARDS !== 'undefined' ? EVENT_CARDS.find((x) => x.id === f.p.card) : null;
+    const ch = c && (c.choices || []).find((x) => x.id === f.p.choice);
+    if (!ch) return trh(f.t, p);
+    return trh(f.k === 'auto' ? '{card} — autopilot: {answer}' : '{card} — {answer}', { card: tr(f.t, p), answer: tr(ch.label, p) });
   },
   // a gentle nudge from the autopilot (S4·A): "Rest falling: −0.5 h of hobby → +0.5 h of sleep?" with Apply
   nudge(s) {
@@ -221,10 +227,12 @@ const HUD = {
       const el = this.q('.nudge');
       el.hidden = !n;
       if (n) el.innerHTML = '<span>' + trh(n.text, Why.params(n.params)) + '</span>' +
-        (typeof n.apply === 'function' ? ' <button type="button" class="ghost small" data-nudge>' + trh('Apply') + '</button>' : '');
+        ' <button type="button" class="ghost small" data-nudge>' + trh('Apply') + '</button>' +
+        '<button type="button" class="nudgeX" data-nudge-x aria-label="' + Glossary.esc(tr('Close')) + '">✕</button>';
     });
   },
-  applyNudge() { if (this.nudgeNow && this.nudgeNow.apply) { this.nudgeNow.apply(); this.cache.nudge = null; } },
+  applyNudge() { if (this.nudgeNow) { Autopilot.apply(this.nudgeNow); this.cache.nudge = null; this.nudge(S); } },
+  closeNudge() { if (this.nudgeNow) { Autopilot.dismiss(this.nudgeNow); this.cache.nudge = null; this.nudge(S); } },
 
   // ---------- the banner ----------
 
