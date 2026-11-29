@@ -261,7 +261,17 @@ const Game = {
 
   // between two hours' steps: the birthday slot, and the card the sim opened
   afterSteps() {
-    if (this.birthdayDue) { this.birthdayDue = false; Save.birthday(); }
+    if (this.birthdayDue) {
+      this.birthdayDue = false;
+      Save.birthday();
+      // the birthday report pauses the life unless Auto-pause is None; closing it resumes the speed it had
+      if (typeof Birthday !== 'undefined' && PauseMenu.setting('autoPause') !== 'none') {
+        const sp = this.speed;
+        this.stopSkip(); this.pause(); this.resumeTo = 0;
+        Birthday.onClose = () => { if (sp) this.setSpeed(sp); };
+        Birthday.open();
+      }
+    }
     const open = S.events.open;
     if (open && open.iid !== this.cardIid) this.onCard(open);
     if (!open) {
@@ -567,6 +577,8 @@ const Game = {
     this.resumeTo = 0;
     if (newLife) { Save.clear(); if (Tabs.current) Tabs.close(); }
     Tabs.rerender();
+    // a cheat's jump writes the birthday slot but shows no birthday report (Shift+B opens one on purpose)
+    if (this.birthdayDue) { this.birthdayDue = false; Save.birthday(); }
     this.afterSteps();
     this.save();
   },
