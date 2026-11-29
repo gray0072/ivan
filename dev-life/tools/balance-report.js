@@ -163,7 +163,7 @@ function byYearAge(runs, age, f) { return mean(runs.map((r) => { const y = r.yea
 // ── the length by speed ──
 
 function lengthModel(ctx, runs) {
-  const DS = ctx.run('DAY_SECONDS');
+  const DS = ctx.run('DAY_SECONDS.map((d) => d / GAME_PACES[GAME_PACES.length - 1])');   // at the fastest pace, 8×
   const decisionsBy = {};
   for (const r of runs) for (const y of r.years) (decisionsBy[y.ch] = decisionsBy[y.ch] || []).push(y.decisions);
   const decCh = {};
@@ -427,7 +427,7 @@ function report(R, o, pols, names, len, P) {
   L.push(table(['Promise', 'Result'].concat(o.seeds.map((s) => 'seed ' + s)),
     P.map((p) => [p.name, p.ok ? '**PASS**' : '**FAIL**'].concat(o.seeds.map((s, i) => { const x = p.per.find((q) => q.seed === s) || (i === 0 && p.per[0].seed === 'all' ? p.per[0] : null); return x ? (x.ok ? '' : '✗ ') + x.v : ''; })))), '');
   L.push('## The length by speed (SPEC.md › Time and length)', '');
-  L.push('`DAY_SECONDS` = [' + len.DS.join(', ') + ']: a game year is 365.25 game days. The decisions are the cards that stop the clock on *Important only* (`pause` not `never`; ' +
+  L.push('`DAY_SECONDS` at the Game pace 8× = [' + len.DS.join(', ') + '] (1× is 8 times slower): a game year is 365.25 game days. The decisions are the cards that stop the clock on *Important only* (`pause` not `never`; ' +
     'the bot answers them itself or by its autopilot, a player on Medium answers them), measured over the lives above: **' + r1(len.allDec) + ' a year** on average. Assumed for a player: ' +
     LEN.card + ' s a card, ' + LEN.birthday + ' s the birthday report, ' + LEN.planYear / 60 + ' min a year in the tabs, ' + LEN.assemblies + ' PC assemblies of ' + LEN.assembly / 60 + ' min in a life.', '');
   L.push(table(['Speed', 'A game day', 'A year on the clock', 'A year with the decisions', 'The story (32 years)'],

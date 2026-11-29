@@ -9,7 +9,8 @@
 // ── time · owner: the integrator ──────────────────────────────────────────────────────────────────────────────
 
 const SPEEDS = [0, 1, 2, 3];               // the speed buttons: ⏸ ▶ ▶▶ ▶▶▶ (index = S speed level, game.js)
-const DAY_SECONDS = [0, 2, 1, 0.4];        // real seconds a game day takes at each speed (SPEC.md › Time and length)
+const DAY_SECONDS = [0, 16, 8, 3.2];       // real seconds a game day takes at each speed at the pace 1× (SPEC.md › Time and length)
+const GAME_PACES = [1, 2, 4, 8];           // the Game pace setting: every speed × this (a day lasts DAY_SECONDS / pace); 1× the default
 const SKIP_HOURS_PER_FRAME = 24 * 7;       // ⏭: game hours stepped per frame until the next card
 const SKIP_FRAME_MS = 12;                  // ⏭: at most this much real time a frame (ms), so the page never freezes
 const SKIP_MAX_HOURS = 24 * 366;           // ⏭ stops by itself after a game year with no card
@@ -869,7 +870,7 @@ const SAVE_BUDGET_STATE = 150 * 1024;      // the running life's state, characte
 const SAVE_BUDGET_LOG = 200 * 1024;        // the past years' log, characters
 const SAVE_BUDGET_ALL = 1024 * 1024;       // every devLife.* key together, characters
 const WHILE_AWAY_MIN_SECONDS = 120;        // real seconds away before "Life goes on while I'm away" runs (a reload never does)
-const WHILE_AWAY_SPEED = 1;                // the time away runs as at this speed (DAY_SECONDS), up to WHILE_AWAY_MAX_DAYS
+const WHILE_AWAY_SPEED = 1;                // the time away runs as at this speed (DAY_SECONDS) at the player's pace, up to WHILE_AWAY_MAX_DAYS
 const WHILE_AWAY_HOURS_A_CALL = 24;        // game hours one Save.awayStep runs (game.js calls it for SKIP_FRAME_MS a frame)
 const WHILE_AWAY_METER_MIN = 2;            // the summary card shows a meter that moved at least this much
 const WHILE_AWAY_FEED_LINES = 6;           // the summary card shows this many of the Life feed's newest lines

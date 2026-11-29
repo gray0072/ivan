@@ -41,7 +41,8 @@
 // While Save.tab is set and another live tab holds the lock, Save.write() writes nothing (saveFailed 'locked').
 //
 // While away (game.js decides when: the setting on, the time away at least WHILE_AWAY_MIN_SECONDS):
-//   Save.awayHours(seconds) → game hours   the time away at WHILE_AWAY_SPEED, at most WHILE_AWAY_MAX_DAYS
+//   Save.awayHours(seconds, pace) → game hours   the time away at WHILE_AWAY_SPEED and the pace (GAME_PACES, 1 if
+//                                 none), at most WHILE_AWAY_MAX_DAYS
 //   Save.awayBegin(hours) → job · Save.awayStep(job, hours) → bool (done)   the life steps on, the Bus muted, every
 //                                 card answered as the autopilot would (Autopilot.answer, else the card's `auto`,
 //                                 else its `ignore`); a card that always pauses with no standing answer stops the run
@@ -326,8 +327,8 @@ const Save = (() => {
 
   // ── While away ──
 
-  function awayHours(seconds) {
-    const perHour = DAY_SECONDS[WHILE_AWAY_SPEED] / 24;
+  function awayHours(seconds, pace) {
+    const perHour = DAY_SECONDS[WHILE_AWAY_SPEED] / (pace > 0 ? pace : 1) / 24;
     return Math.max(0, Math.min(WHILE_AWAY_MAX_DAYS * 24, Math.floor(seconds / perHour)));
   }
 

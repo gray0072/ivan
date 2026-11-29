@@ -2,7 +2,7 @@
  "styles.css": "1ffab13d40e2",
  "data/icons.js": "bd4f52f272d3",
  "core/icons.js": "45eb7a15774b",
- "constants.js": "677bde7ea500",
+ "constants.js": "29f322f24553",
  "data/meters.js": "547a6e63e66f",
  "data/eras.js": "841edba1cd75",
  "data/market.js": "b1efc8af42ad",
@@ -17,8 +17,8 @@
  "data/codex.js": "45c9be67c7ba",
  "data/glossary.js": "9e59470d7508",
  "data/goals.js": "0ca5c9b01a0f",
- "data/lang-ru.js": "1f0262bca3a9",
- "data/lang-sv.js": "dcdd42736b62",
+ "data/lang-ru.js": "2face646b0cf",
+ "data/lang-sv.js": "69dafcd9eded",
  "core/bus.js": "b9c042b48ad0",
  "core/rng.js": "1e6bd4bedd69",
  "core/calendar.js": "5909d3e05f67",
@@ -45,7 +45,7 @@
  "sim/computer.js": "d4b9c229212b",
  "sim/goals.js": "6f1a28b7fcfa",
  "sim/yearlog.js": "9fda6190b397",
- "sim/save.js": "ccb601a2c819",
+ "sim/save.js": "22a4e6f82f76",
  "sim/gallery.js": "6d203cbd48d9",
  "sim/cloudsave.js": "074e93d45990",
  "lib/supabase.min.js": "52740c050408",
@@ -89,7 +89,7 @@
  "ui/memoir.js": "b96350a7bbd1",
  "ui/gallery.js": "5d0c37a61cca",
  "ui/start.js": "c28cdaec7b08",
- "ui/pause.js": "73f0399a36a9",
+ "ui/pause.js": "4d1d1f30f45a",
  "ui/sounds.js": "b320402bbd33",
- "game.js": "8af38ba0f740"
+ "game.js": "4c5981eaad74"
 }

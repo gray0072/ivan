@@ -3,7 +3,7 @@
 // Dev Life — ui/pause.js: the pause menu and the settings (SPEC.md › Settings, spec/screens.md › The start screen)
 // in #overlay > #pause: Resume (Space / Enter, Esc), 📖 Dictionary, the Life Gallery, Save to Gallery (from age 30),
 // then the settings — the language, the difficulty, Sound and Music, the speed at the start, Auto-pause, While away,
-// New-word bubbles, Simple mode, the units — and the life: Export life, Import life, New life (it asks first). The
+// New-word bubbles, Simple mode, the units, the game pace — and the life: Export life, Import life, New life (it asks first). The
 // same settings open from the start screen (Settings). Owner: session 2 · track D (UI kit). Contract:
 // spec/contracts.md › UI, Saves and storage (devLife.settings, devLife.difficulty, devLife.sound).
 //
@@ -11,11 +11,11 @@
 //   PauseMenu.setting(key) → the value (devLife.settings, the difficulty's default where the player chose nothing)
 //   PauseMenu.set(key, value) · PauseMenu.setSound(on)
 // Settings keys: speed 1..3, autoPause 'all' | 'important' | 'none', whileAway, bubbles, simple, units 'metric' |
-// 'imperial', music. bubbles and simple follow the difficulty until the player sets them (spec/words.md › Settings).
+// 'imperial', music, pace 1 | 2 | 4 | 8 (GAME_PACES: every speed × it). bubbles and simple follow the difficulty until the player sets them (spec/words.md › Settings).
 // game.js reads them through PauseMenu.setting (the speed to start at, the auto-pause of a card, while away).
 
 const PauseMenu = {
-  DEFAULTS: { speed: 1, autoPause: 'important', whileAway: false, bubbles: null, simple: null, units: 'metric', music: true },
+  DEFAULTS: { speed: 1, autoPause: 'important', whileAway: false, bubbles: null, simple: null, units: 'metric', music: true, pace: 1 },
 
   el() { return document.getElementById('pause'); },
   isOpen() { return !this.el().hidden; },
@@ -114,6 +114,7 @@ const PauseMenu = {
         row(trh('New-word bubbles'), onOff('bubbles', this.setting('bubbles')), trh('A new word explains itself once.')) +
         row(trh('Simple mode'), onOff('simple', this.setting('simple')), trh('Chances and percents as words.')) +
         row(trh('Units'), pill('units', 'metric', this.setting('units') === 'metric', trh('kg, cm')) + pill('units', 'imperial', this.setting('units') === 'imperial', trh('lb, ft'))) +
+        row(trh('Game pace'), GAME_PACES.map((p) => pill('pace', p, +this.setting('pace') === p, p + '×')).join(''), trh('Every speed this many times faster.')) +
       '</div>' +
       '<h3>' + trh('Your life') + '</h3>' +
       (this.pendingImport && S ? '<div class="confirmBox"><p>' + trh("{name}'s life ({year}) will be replaced by {other}'s life from the file.",
@@ -140,7 +141,7 @@ const PauseMenu = {
       if (d.set === 'difficulty') this.setDifficulty(v);
       else if (d.set === 'sound') this.setSound(v === 'on');
       else if (d.set === 'music') this.setMusic(v === 'on');
-      else if (d.set === 'speed') this.set('speed', +v);
+      else if (d.set === 'speed' || d.set === 'pace') this.set(d.set, +v);
       else if (v === 'on' || v === 'off') this.set(d.set, v === 'on');
       else this.set(d.set, v);
       this.render();

@@ -16,7 +16,7 @@
 // e.g. "/ivan/lift-logic/offline.<version>": every app on the shared origin keeps its own and
 // deletes only its own old ones.
 
-const VERSION = "5b59bc801b10";
+const VERSION = "90a4b3894ebe";
 // Paths relative to this folder; './' is the page itself, ?v=N as the page links them.
 const FILES = [
   "./",
@@ -32,7 +32,7 @@ const FILES = [
   "art/pc-parts.js?v=2",
   "art/people.js?v=2",
   "art/rooms.js?v=6",
-  "constants.js?v=14",
+  "constants.js?v=15",
   "core/audio.js?v=2",
   "core/bus.js?v=1",
   "core/calendar.js?v=1",
@@ -52,15 +52,15 @@ const FILES = [
   "data/homes.js?v=3",
   "data/icons.js?v=8",
   "data/jobs.js?v=2",
-  "data/lang-ru.js?v=18",
-  "data/lang-sv.js?v=18",
+  "data/lang-ru.js?v=19",
+  "data/lang-sv.js?v=19",
   "data/market.js?v=2",
   "data/meters.js?v=2",
   "data/parts.js?v=3",
   "data/questions.js?v=3",
   "data/skills.js?v=3",
   "data/university.js?v=2",
-  "game.js?v=11",
+  "game.js?v=12",
   "icon-192.png?v=1",
   "icon-512.png?v=1",
   "icon-maskable-512.png?v=1",
@@ -90,7 +90,7 @@ const FILES = [
   "sim/offers.js?v=2",
   "sim/people.js?v=3",
   "sim/routine.js?v=3",
-  "sim/save.js?v=4",
+  "sim/save.js?v=5",
   "sim/skills.js?v=2",
   "sim/state.js?v=3",
   "sim/university.js?v=4",
@@ -107,7 +107,7 @@ const FILES = [
   "ui/market-chart.js?v=2",
   "ui/memoir.js?v=2",
   "ui/offer-compare.js?v=2",
-  "ui/pause.js?v=3",
+  "ui/pause.js?v=4",
   "ui/profile.js?v=2",
   "ui/routine.js?v=3",
   "ui/shop.js?v=3",

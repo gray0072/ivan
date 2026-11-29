@@ -348,6 +348,8 @@ const TEXT_SV = {
   "Units": "Enheter",
   "kg, cm": "kg, cm",
   "lb, ft": "lb, ft",
+  "Game pace": "Speltempo",
+  "Every speed this many times faster.": "Varje hastighet så många gånger snabbare.",
   "Your life": "Ditt liv",
   "Export life": "Exportera livet",
   "{name}'s life is in the Gallery.": "{name}s liv finns i galleriet.",

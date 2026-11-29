@@ -101,15 +101,17 @@ No goal is required and none can be failed; they give a direction and a reason t
 
 The sim steps by the **hour** (the routine's blocks), the screen shows the clock.
 
-| Speed | One game day | One game year | 2010 → 2042 |
-|---|---|---|---|
-| ⏸ Pause | — | — | — |
-| ▶ | 2 s | ≈ 12 min | ≈ 6.5 h |
-| ▶▶ | 1 s | ≈ 6 min | ≈ 3.2 h |
-| ▶▶▶ | 0.4 s | ≈ 2.5 min | ≈ 1.3 h |
-| ⏭ Skip to the next event | as fast as it goes, stops at the next card | | |
+| Speed | One game day at 1× | One game year at 1× | One game day at 8× | One game year at 8× | 2010 → 2042 at 8× |
+|---|---|---|---|---|---|
+| ⏸ Pause | — | — | — | — | — |
+| ▶ | 16 s | ≈ 97 min | 2 s | ≈ 12 min | ≈ 6.5 h |
+| ▶▶ | 8 s | ≈ 49 min | 1 s | ≈ 6 min | ≈ 3.2 h |
+| ▶▶▶ | 3.2 s | ≈ 19.5 min | 0.4 s | ≈ 2.5 min | ≈ 1.3 h |
+| ⏭ Skip to the next event | as fast as it goes, stops at the next card | | | | |
 
-With the decisions, the assembly and the reports, **the story takes about 5–8 hours** at a mix of speeds, **40–80 minutes a chapter** (the university, full of sessions and cards, is the longest to play; the later chapters have more calm years for ▶▶▶ and ⏭); a session of **20–40 minutes is 2–3 game years** — the size of a child's daily phone time. The numbers go into `constants.js` (`DAY_SECONDS`) and are measured by the bot (see "Testing").
+**The game pace** (Settings, *Game pace* 1× · 2× · 4× · 8×, `GAME_PACES`) multiplies every speed: a day lasts `DAY_SECONDS` (the 1× column) divided by the pace. **1× is the default**; 8× is the pace the game had before the setting, and the lengths below are measured at it.
+
+With the decisions, the assembly and the reports, **the story takes about 5–8 hours** at a mix of speeds, **40–80 minutes a chapter** (the university, full of sessions and cards, is the longest to play; the later chapters have more calm years for ▶▶▶ and ⏭); a session of **20–40 minutes is 2–3 game years** — the size of a child's daily phone time. The numbers go into `constants.js` (`DAY_SECONDS`, `GAME_PACES`) and are measured by the bot (see "Testing").
 
 - **Auto-pause** on a card that needs a decision (an offer, a life event, an illness, a birthday report). A setting chooses which cards pause: *All*, *Important only* (default), *None* (the autopilot answers, see below). **After the answer the time runs on at the speed it had** (a card at ▶▶▶ is answered and ▶▶▶ goes on; the next waiting card comes first); a speed the player picks while the card is open, ⏸ included, wins. A card that just came takes no tap for a moment (`CARD_ARM_MS`), so a tap already on its way — to the tab bar under a phone's bottom sheet — never answers it unseen.
 - **The screen shows the hour on the clock:** the HUD's *now* line and the scene both show `S.now`, which the sim sets for the hour the clock is in (the activity, its detail, the place and the vignette of an outing — an exam in the exam room, a student job at its place); the scene never picks a place itself.
@@ -147,7 +149,7 @@ The choice is on the start screen and in the pause menu (it can be changed in a 
 - **Sound** On / Off on the start screen and in the pause menu (`devLife.sound`): soft effects (keys, notifications, coins, coffee, the cat), an optional generated lo-fi loop (*Music* On / Off under Sound), all through one master gain.
 - **New-word bubbles** On / Off and **Simple mode** (numbers shown as words) — see [spec/words.md › Settings](spec/words.md#settings).
 - **Export life** / **Import life** (a JSON file) — see [spec/saves.md](spec/saves.md#coming-back).
-- **Speed** default, **Auto-pause** (*All* / *Important only* / *None*), **While away** (Off / On), **Units** (kg/cm or lb/ft for weight and height; money has no unit to choose — see "Money" below).
+- **Speed** default, **Auto-pause** (*All* / *Important only* / *None*), **While away** (Off / On), **Units** (kg/cm or lb/ft for weight and height; money has no unit to choose — see "Money" below), **Game pace** 1× / 2× / 4× / 8× (the last row: every speed × it, 1× by default — see "Time and length").
 - **Money** is one currency for the whole world of the game with no name and no sign: amounts are **plain numbers grouped by thousands with a space** (`12 500`, `1 250 000`; the same in EN, RU and SV), with a small coin 🪙 where it helps (the top bar, a card's money effect, a price in the shop) and never *kr*, *€*, *$* or *¤*. Their sizes are those of **Swedish kronor in the game's year** (a student room ≈ 3 000 a month in 2010, a junior's salary ≈ 32 000 before tax in 2014, a mid-range graphics card ≈ 3 500 in 2016), growing with the difficulty's inflation; the city stays a neutral medium-sized European one. The money tables are in [university.md › Money](spec/university.md#money), [life.md › Money](spec/life.md#money) and [Home](spec/life.md#home), [career.md › Salaries](spec/career.md#salaries) and [computer.md › The parts](spec/computer.md#the-parts).
 
 ## Controls

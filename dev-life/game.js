@@ -269,13 +269,19 @@ const Game = {
     requestAnimationFrame((t2) => this.frame(t2));
   },
 
-  // real seconds → game hours at the speed; the clock never runs while a card is open (sim/clock.js)
+  // the Game pace setting (GAME_PACES): every speed runs this many times faster than DAY_SECONDS
+  pace() {
+    const p = +PauseMenu.setting('pace');
+    return GAME_PACES.indexOf(p) >= 0 ? p : GAME_PACES[0];
+  },
+
+  // real seconds → game hours at the speed and the pace; the clock never runs while a card is open (sim/clock.js)
   tick(dt) {
     if (this.away) { this.awayFrame(); return; }   // saves · S5·B: While away runs first, a chunk a frame
     if (this.forwarding) { this.forwardFrame(); return; }
     if (this.skipping) this.skipFrame();
     else if (this.speed > 0 && !S.events.open && !this.careerOpen()) {
-      S.frac += dt / DAY_SECONDS[this.speed] * 24;
+      S.frac += dt / DAY_SECONDS[this.speed] * this.pace() * 24;
       const whole = Math.floor(S.frac);
       if (whole > 0) {
         const done = Clock.advance(whole);
@@ -492,7 +498,7 @@ const Game = {
   // While away (SPEC.md › Never lost): with the setting on, the time away is lived, at most a game month
   startAway(seconds) {
     if (!S || !PauseMenu.setting('whileAway') || !(seconds >= WHILE_AWAY_MIN_SECONDS)) return;
-    const hours = Save.awayHours(seconds);
+    const hours = Save.awayHours(seconds, this.pace());
     if (!hours) return;
     if (this.skipping) this.stopSkip();
     if (this.speed > 0) this.pause();

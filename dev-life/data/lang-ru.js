@@ -348,6 +348,8 @@ const TEXT_RU = {
   "Units": "Единицы",
   "kg, cm": "кг, см",
   "lb, ft": "фунты, футы",
+  "Game pace": "Темп игры",
+  "Every speed this many times faster.": "Каждая скорость во столько раз быстрее.",
   "Your life": "Твоя жизнь",
   "Export life": "Сохранить жизнь в файл",
   "{name}'s life is in the Gallery.": "Жизнь героя {name} теперь в Галерее.",

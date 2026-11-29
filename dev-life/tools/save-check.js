@@ -341,7 +341,7 @@ function main() {
   w.run('Bus.clear(); S = State.newLife({ seed: 4 }); Clock.ensure();');
   runTo(w, w.run('Cal.hourOf(2012, 8, 20, 18)'));
   const wDump = dump(w), wState = w.run('JSON.stringify(S)');
-  check(w.run('Save.awayHours(10)') === 120 && w.run('Save.awayHours(3600)') === w.run('WHILE_AWAY_MAX_DAYS * 24'), 'the time away runs as at ▶ (10 s → 120 game hours), at most ' + w.run('WHILE_AWAY_MAX_DAYS') + ' days');
+  check(w.run('Save.awayHours(80)') === 120 && w.run('Save.awayHours(10, 8)') === 120 && w.run('Save.awayHours(3600, 8)') === w.run('WHILE_AWAY_MAX_DAYS * 24'), 'the time away runs as at ▶ and the pace (80 s → 120 game hours at 1×, 10 s at 8×), at most ' + w.run('WHILE_AWAY_MAX_DAYS') + ' days');
   // the run stops only at a real decision (a card that always pauses with no standing answer): the checker answers it
   // as the player would on return, and the run goes on, so the whole month is covered
   const away = (ctx, chunk) => ctx.run('(function () { const job = Save.awayBegin(Save.awayHours(3600)), stops = []; let n = 0;' +
