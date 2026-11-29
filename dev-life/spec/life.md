@@ -107,7 +107,9 @@ Typical sizes (2010 money unless a year is given): a coffee in a café 25, a mon
 - **Lifestyle creep:** a new comfort gives Mood for a few months, then becomes the new normal (the daily Mood effect fades to a quarter) — shown in the tooltip ("The new sofa: you got used to it"). Cutting it back later costs Mood for a while. This is the lesson of "saving ↔ spending".
 - **Money buys time:** dishwasher (−0.3 h chores), robot vacuum (−0.2 h), a cleaner every two weeks (−0.5 h, monthly cost), delivery food (see above), a home close to work (less commute), a home robot after 2033 (−1 h, expensive), a car (commute faster but Fitness −, money).
 
-The 💰 Money tab: the month's line (in, out, saved), a 12-month chart, the net worth over the whole life, the accounts with **Move money**, the fixed costs list with what each one gives.
+**Net worth** (`Money.worth()`) = the account + savings + the index fund + the own home's market value (`Home.value()`) − the mortgage left − the installments left: buying a flat moves money into the home, it does not make the hero poorer. The financial freedom and the cushion (the Money sector, the dreams) count only the money that can be spent — the account, savings and the fund — never the home.
+
+The 💰 Money tab: the month's line (in, out, saved), a 12-month chart, the net worth over the whole life (with a line saying how much of it is the home minus the loan), the accounts with **Move money**, the fixed costs list with what each one gives.
 
 ## Home
 

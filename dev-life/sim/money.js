@@ -14,6 +14,8 @@
 //   Money.bill(line, kr) → paid   a bill that must be paid: the account, then the savings, then the fund, then the
 //                                 parents' help once a chapter; what is still short is let go ("tight") — never below 0
 //   Money.canAfford(kr) · Money.move(from, to, kr) → bool ('cash' | 'savings' | 'fund') · Money.worth() → net worth
+//                                 (cash + savings + fund + the own home's market value, Home.value() − the mortgage
+//                                 left − the installments left)
 //   Money.day(date) · Money.openMonth() · Money.closeMonth()   the clock's calls (see sim/clock.js)
 //   Money.month()                 closeMonth + openMonth (the contract's name)
 //   Money.monthLines() → [{ line, dir: 'in' | 'out', kr }]   this month so far, biggest first (the Why? sheet)
@@ -123,6 +125,7 @@ const Money = (() => {
   function worth() {
     const M = S.money;
     let w = M.cash + M.savings + M.fund;
+    if (typeof Home !== 'undefined' && typeof Home.value === 'function') w += Home.value() || 0;
     if (M.mortgage) w -= M.mortgage.principal || 0;
     for (const i of M.installments || []) w -= (i.monthly || 0) * (i.left || 0);
     return Math.round(w);

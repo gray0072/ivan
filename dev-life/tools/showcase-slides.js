@@ -9,7 +9,7 @@
 // first job and a shared flat (2015), the crypto years in a flat of their own with the partner (2018), the home office
 // in the pandemic with a baby (2020), the AI era with the kids (2024), a birthday report (2031), the house with the
 // garden (2033), the 50th birthday's Memoir (2042). A caption in English sits in the free corner under the meters.
-// The pandemic slide sets the job remote: the sim keeps a job's place through the lockdown (spec/contracts.md › §17).
+// The pandemic slide only logs the job's place: the sim itself sends an office job home in the lockdown.
 // Owner: session 7 (release).
 //
 //   node --experimental-websocket tools/showcase.js dev-life              all the slides → dev-life/docs/showcase.gif
@@ -150,7 +150,7 @@ const SLIDES = [
   { name: '3-2015-first-flat', take: scene([2015, 3, 4, 20], '2015 · Stack Overflow', 'The first job and a flat shared with a friend', null, true) },
   { name: '4-2018-own-flat', take: scene([2018, 2, 7, 20], '2018 · Merge Request', 'The crypto years: a flat of your own and someone to share it') },
   { name: '5-2020-home-office', take: scene([2020, 4, 15, 11], '2020 · Work From Home', 'The pandemic: the office moves home, and a baby is here',
-    `(() => { if (S.job) S.job.where = 'remote'; Clock.now(); Tabs.rerender(); Scene.frame(S, 0); return 'remote: ' + (S.now && S.now.act); })()`) },
+    `'the job: ' + (S.job ? S.job.where : 'none') + ' · now: ' + (S.now && S.now.act)`) },
   { name: '6-2024-ai-era', take: scene([2024, 10, 9, 19], '2024 · The AI Era', 'AI assistants at work, family evenings at home') },
   { name: '7-2031-birthday', take: birthday },
   { name: '8-2033-house', take: scene([2033, 5, 11, 19], '2033 · The Long Game', 'A house with a garden, the kids at school') },

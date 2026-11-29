@@ -145,5 +145,5 @@ The workplace is drawn in the scene and in the **desk close-up**; it is the hero
 | **Decor** | Posters, figures, RGB strips, a photo of the family, the cat's bed | Mood +; the family photo updates every year |
 
 - **The workplace score** (a small number in the 🖥️ tab, *Comfort* and *Focus* stars) sums them; the bars say what would help most for the money ("A chair would help your back most: ▲▲ Back & Eyes for 2 900").
-- **At the office** the company's desk is used during work hours (its quality is a field of the job); at home, the hero's own.
+- **At the office** the company's desk is used during work hours (its quality is a field of the job); at home, the hero's own: the desk's daily Back & Eyes weigh × (1 + `DESK_HOME_WORK_X` × the share of work days at home) — a remote job (the pandemic's above all) makes the chair and the monitor count half as much again.
 - **The look:** every item is drawn and placed on the desk in the scene, so the room visibly changes from a dorm corner with a laptop on books to a full home office with two monitors, a plant and a cat on the warm PC.

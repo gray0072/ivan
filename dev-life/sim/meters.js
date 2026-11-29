@@ -118,11 +118,20 @@ const Meters = (() => {
   }
 
   // the home's, the desk's and the computer's daily mods (S4·A Home.mods(), S3·B Computer.deskMods() and
-  // Computer.pcMods(): spec/contracts.md › mods)
+  // Computer.pcMods(): spec/contracts.md › mods); the desk's daily part weighs more for the work days spent at it
+  // (Career.atHome(): remote or hybrid, DESK_HOME_WORK_X)
   function mods() {
     const out = [];
     if (has(Home, 'mods')) out.push(Home.mods() || {});
-    if (has(Computer, 'deskMods')) out.push(Computer.deskMods() || {});
+    if (has(Computer, 'deskMods')) {
+      const dm = Computer.deskMods() || {};
+      const x = 1 + DESK_HOME_WORK_X * (has(Career, 'atHome') ? Career.atHome() : 0);
+      if (dm.day && x !== 1) {
+        const day = {};
+        for (const id of Object.keys(dm.day)) day[id] = dm.day[id] * x;
+        out.push(Object.assign({}, dm, { day }));
+      } else out.push(dm);
+    }
     if (has(Computer, 'pcMods')) out.push(Computer.pcMods() || {});
     return out;
   }

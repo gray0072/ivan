@@ -354,7 +354,14 @@ const OFFER_COUNTER = { ok: 0.45, lose: 0.15, salary: [0.04, 0.1], repX: 0.004 }
 const OFFER_REMOTE = [[2010, 0.03], [2019, 0.06], [2020.2, 0.6], [2021.5, 0.45], [2023, 0.25], [2030, 0.3]];   // share of
                                            // remote offers by year (linear, the last held)
 const OFFER_HYBRID = [[2010, 0.02], [2019, 0.08], [2020.2, 0.3], [2022, 0.55], [2030, 0.55]];   // share of hybrid offers
-const OFFER_BYOD_RAM_GB = [[2010, 4], [2014, 8], [2018, 16], [2024, 32], [2034, 64]];   // a BYOD job's minimum RAM by year
+// the pandemic (sim/career.js › lockdown; spec/timeline.md › chapter 4): an office or hybrid job works from home from
+// the HISTORY event `from` until `until`, then the company calls its people back as hybrid (`days` in the office a week)
+// by its kind's chance, the rest stay remote; a relocation abroad always comes back (the hero lives there)
+const PANDEMIC_HOME = { from: 'pandemic', until: 'hybrid', days: [2, 3], abroad: 1,
+  hybrid: { agency: 0.6, product: 0.55, startup: 0.35, enterprise: 0.85, bigtech: 0.7, gamedev: 0.65, gov: 0.9, ailab: 0.6, own: 0.3 } };
+const DESK_HOME_WORK_X = 0.5;              // the home desk's Back & Eyes a day × (1 + this × the share of work days at
+                                           // home): a remote worker sits at it eight hours more (spec/computer.md › desk)
+const OFFER_BYOD_RAM_GB =[[2010, 4], [2014, 8], [2018, 16], [2024, 32], [2034, 64]];   // a BYOD job's minimum RAM by year
 const OFFER_FOURDAY_FROM = 2028;           // the four-day-week perk exists from this year (forecast)
 const OFFER_FOURDAY_HOURS = 6.5;           // a four-day week as hours a weekday
 // interviews (sim/offers.js; the rounds and whether there are questions: DIFFICULTY)

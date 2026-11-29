@@ -1,7 +1,7 @@
 'use strict';
 
 // Dev Life — ui/tabs/money.js: the 💰 Money tab (spec/life.md › Money, spec/university.md › Money): the accounts
-// (the account, savings, the index fund, net worth), the month's line — what came in and what went out, line by line,
+// (the account, savings, the index fund, net worth with the own home's value), the month's line — what came in and what went out, line by line,
 // and what was saved — a chart of the last months, the fixed costs and Move money. Amounts are plain numbers with the
 // coin 🪙, no currency (SPEC.md › Settings › Money). Owner: session 2 · track D (UI kit). Contract: spec/contracts.md
 // › UI › Tabs, Money (the line ids of S.money.month; an unknown line shows as "Other").
@@ -31,6 +31,13 @@ const MoneyTab = {
     if (typeof Money.worth === 'function') return Money.worth();
     return S.money.cash + S.money.savings + S.money.fund;
   },
+  // an own home: net worth counts its market value and takes the loan off
+  homeNote() {
+    const home = typeof Home !== 'undefined' && typeof Home.value === 'function' ? Home.value() : 0;
+    if (!(home > 0)) return '';
+    const loan = S.money.mortgage ? S.money.mortgage.principal || 0 : 0;
+    return '<p class="hint">' + trh('Net worth counts the home, {home}, minus the loan, {loan}.', { home: fmtMoney(home), loan: fmtMoney(loan) }) + '</p>';
+  },
   key() { return JSON.stringify([S.money, I18N.lang]); },
 
   render(el) {
@@ -43,7 +50,7 @@ const MoneyTab = {
       '<div class="accounts">' +
         this.acct('🪙', tr('Account'), m.cash) + this.acct('🏦', tr('Savings'), m.savings) + this.acct('📈', tr('Index fund'), m.fund) +
         this.acct('💰', tr('Net worth'), this.worth(), 'worth') +
-      '</div>' +
+      '</div>' + this.homeNote() +
       (m.tight ? '<p class="note warm">' + trh('Money is tight: the cheapest choices are on until the account grows again.') + '</p>' : '') +
       '<h3>' + esc(fmtMonth(S.hour)) + '</h3>' +
       '<button type="button" class="tCard monthCard" data-why>' +

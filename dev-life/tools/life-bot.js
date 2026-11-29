@@ -135,7 +135,7 @@ const POLICIES = {
 // learning after the university, hobby, sport and family, the dating app, a cat, one child, a cosy home (furniture, a
 // dishwasher, an ergonomic chair), rests when ill; saver — "Saver": the cheapest answers, home cooking, the money
 // above two months of costs into the savings and the fund, buys a flat as soon as the down payment is there, one
-// child, keeps the old stool; spender — "Spender": treats itself, friends every evening, delivery food, a big wedding,
+// child, keeps the old stool, moves its learning on from a skill at its top; spender — "Spender": treats itself, friends every evening, delivery food, a big wedding,
 // every helper that buys time, furniture, the top chair, a 2-room flat as soon as there is a salary, no savings, no
 // children. Balanced gets its life moves here too: the shared flat in the 3rd year, the Balanced preset again after
 // graduation (then an hour of friends a day at least, from the hobby), furniture and an ergonomic chair, a
@@ -212,6 +212,9 @@ const LIFE_POLICIES = {
       " Home.setFood({ cook: 0.6, canteen: 0.4 });",
     life: "if (BOTLIFE.monthly()) { if (S.people.kids.length >= 1) Autopilot.setRule('kids-yes', false);" +
       " if (BOTLIFE.grad()) { if (S.home.food.cook < 1) Home.setFood({ cook: 1 }); if (S.job) BOTLIFE.invest(2, 0.6);" +
+      // its weekend study hours go on when the skill learnt is at its top (session 7: they were lost on Fundamentals 10)
+      " const ln = S.skills[S.routine.choices.learn]; if (S.job && ln && ln.lvl >= SKILL_MAX) { const k = S.job.stack.map((x) => x.skill).concat(['backend', 'db', 'devops'])" +
+      ".find((id) => S.skills[id] && S.skills[id].lvl < SKILL_MAX && Skills.isOpen(id)); if (k) Routine.choose('learn', k); }" +
       " const want = S.people.kids.length ? 'own-flat-3' : 'own-flat-2'; const h = Home.def();" +
       " if (S.job && !(h && h.buy && (h.fits >= Home.size()))) { const q = Home.quote(want); if (q && q.comfy && Home.available().indexOf(want) >= 0) Home.move(want); } } }"
   },
@@ -524,7 +527,7 @@ const PURSUE = {
     " if (r.ok !== 'no' && lo >= 2 && S.money.cash >= r.price * 1.5 && Computer.order(ids).ok) BOT.pcOrdered = true; } }",
   // a relocation: an office job abroad when one is offered
   abroad: "if (S.skills.english.lvl < 7 && !S.learn.queue.some((q) => q.skill === 'english')) Career.queueAdd('english', 7, S.routine.choices.method || 'free');" +
-    " if (S.job && !(S.job.abroad && S.job.where !== 'remote')) { if (!S.career.openToOffers) Career.setOpen(true);" +
+    " if (S.job && !(S.job.abroad && (S.job.where !== 'remote' || S.job.lockdown))) { if (!S.career.openToOffers) Career.setOpen(true);" +
     " const o = S.career.offers.find((x) => x.abroad && x.where !== 'remote' && !S.career.interview); if (o) Offers.autoInterview(o.id); }",
 };
 const GOAL_PURSUIT = {};

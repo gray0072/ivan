@@ -123,8 +123,7 @@ const Gallery = (() => {
     const P = S.people;
     const best = SKILL_IDS.filter((k) => S.skills[k].lvl > 0).sort((a, b) => S.skills[b].lvl - S.skills[a].lvl || SKILL_IDS.indexOf(a) - SKILL_IDS.indexOf(b))
       .slice(0, 3).map((k) => [k, S.skills[k].lvl]);
-    const homeVal = typeof Home !== 'undefined' && typeof Home.value === 'function' ? Home.value() || 0 : 0;
-    const worth = Money.worth() + homeVal;
+    const worth = Money.worth();   // the own home's value is in it
     const levels = [];
     for (const d of S.difficultyLog || []) if (levels.indexOf(d.level) < 0) levels.push(d.level);
     const sports = Object.keys(R.sp ? R.sp.run : {}).filter((k) => R.sp.run[k] >= 12);

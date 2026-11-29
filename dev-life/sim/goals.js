@@ -122,8 +122,9 @@ const Goals = (() => {
     for (let i = h.length - n; i < h.length; i++) for (const k of Object.keys(h[i].out)) t += h[i].out[k];
     return t / n;
   }
-  // living abroad: a home abroad, or an office job abroad (a remote job for a foreign company is lived at home)
-  function livesAbroad() { return !!(S.home.abroad || (S.job && S.job.abroad && S.job.where !== 'remote')); }
+  // living abroad: a home abroad, or an office job abroad (a remote job for a foreign company is lived at home; a
+  // relocation sent home by the pandemic is still lived there)
+  function livesAbroad() { return !!(S.home.abroad || (S.job && S.job.abroad && (S.job.where !== 'remote' || S.job.lockdown))); }
   function saved() { return S.money.cash + S.money.savings + S.money.fund; }
   function bestRank() { return Math.max(S.goals.records.rank || 0, S.job ? TITLE_RANK[S.job.title] || 0 : 0); }
 

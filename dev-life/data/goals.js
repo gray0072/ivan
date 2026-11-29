@@ -32,7 +32,7 @@
 //   talks          talks given (career.talks.length + flags.talk)
 //   app-users      users of the own app (career.side.kind 'app')
 //   mentees        people taught: a junior mentored, a course taught, a young one's PC built together
-//   freedom        the net worth × 0.04 ÷ a year's spending (1 = the investments pay for the life)
+//   freedom        the savings (cash + savings + fund, not the home) × 0.04 ÷ a year's spending (1 = the investments pay for the life)
 //   burnouts       burnout events in the life
 //   offer-at-graduation  1 when the bachelor's diploma comes with a job (S.job) or an offer in hand
 //   rest-in-sessions     the lowest Rest during the exam sessions of chapter 1 (missed below 50)

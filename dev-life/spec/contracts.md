@@ -109,7 +109,7 @@ The one source: `sim/state.js` → `State.newLife(opts)`; read it — the commen
   routine: { plans: { weekday: { activityId: hours }, weekend: {…} }, choices: { learn, method, uniShare, sport, hobby, side, skip, overtime: { weekday, weekend } },
              preset, own: [null, null], special: null | { kind, from, until } },
   money:   { cash, savings, fund, priceIndex, fixed: [{ id, kind, amount, ref }], month: { ym, in: { line: kr }, out: {…} },
-             history: [{ ym, in, out, cash, worth }] (≤ 24), installments, mortgage, tight, shared, gifts },
+             history: [{ ym, in, out, cash, worth }] (≤ 24), installments, mortgage, tight, shared, gifts },   // worth = Money.worth(): cash + savings + fund + Home.value() − the mortgage and installments left
   skills:  { skillId: { lvl: 0..10, xp, best, used: hour | null } },
   learn:   { queue: [{ skill, target, method }], owned: {}, certificates: [] },
   uni:     { status, degree, year, term, phase, subjects: [{ id, progress, attendance, grade, tries }], debts, grades, avg,
@@ -258,7 +258,7 @@ An offer (rolled by `Offers.roll()`, kept in `S.career.offers`, copied into `S.j
   perks: ['canteen'], team: 'friendly'|'tense'|'distributed', needs: { diploma, master, english }, expires: hour | null }
 ```
 
-Company names are proper names (not translated), from a list in `data/jobs.js`.
+Company names are proper names (not translated), from a list in `data/jobs.js`. `S.job` adds `lockdown` (true while the pandemic keeps an office or hybrid job at home, `sim/career.js`; `where` is then `'remote'`, and the company decides at HISTORY `hybrid` whether it comes back as hybrid).
 
 ## 10. Events of the Bus
 
@@ -497,8 +497,6 @@ console.log(ctx.run('S.money.cash'));
 
 Everything the tracks' notes listed up to session 6 is built and in the parts above (the cheats, the Gallery, the saves, the Bus, the drawing APIs). **Still open after session 7:**
 
-- **The pandemic does not move a job home.** `news-pandemic` (2020-03-16) says work moves home for months and HISTORY sets the remote share of new offers to 0.9, but `S.job.where` stays `'office'` — the hero commutes through the lockdown (sim/career.js or sim/market.js should send office and hybrid jobs remote until `hybrid`, 2022-04). `tools/showcase-slides.js` sets the job remote for its 2020 slide.
-- **Net worth leaves the own home out.** `Money.worth()` subtracts the mortgage's principal but does not add `Home.value()`, so a life that buys a flat shows a negative net worth for years (the birthday report, the Memoir, the Gallery's records and `$worth` conditions).
 - **The new fields of § 4** are added by the modules' `ensure()`, not by `State.newLife` (`State.VERSION` is still 1): the next state version takes them in with a migration.
 - **HISTORY's `opens`** read by the sim: `agents` and `fourday` (sim/career.js), `ai` through `Skills.isOpen`; `containers`, `remote`, `robot`, `ar-glasses` and `tutor` (learning ×1.5) are not applied yet.
 - **The flag `maxStartup`** (a student card) is read by no one: Max's startup offer of chapter 3 or 5 does not look at it.

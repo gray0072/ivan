@@ -30,6 +30,9 @@
 //   Career.promote(titleId) · Career.declinePromotion()   the promotion a review offered (S.career.promotion)
 //   Career.layoffChoice('stay' | 'package')   the layoff card's answer (S.career.layoff)
 //   Career.setOpen(bool)          Open to offers
+//   Career.atHome() → 0..1        the share of the work days at home (the home desk's weight: sim/meters.js)
+// The pandemic (Career.day): from HISTORY's PANDEMIC_HOME.from an office or hybrid job goes remote (S.job.lockdown);
+// after PANDEMIC_HOME.until the company calls it back as hybrid by its kind, or it stays remote.
 //   Career.goFreelance() · Career.output() → the work's output now · Career.perfWord(perf?) → REVIEW_BANDS' word
 //   Career.summary() → { job, net, perf, word, nextReview, reviews, promotion, layoff, notice, unemployed, open,
 //                        offers: [{ offer, chance, pause }], canAskRaise, side, startup }
@@ -47,7 +50,8 @@
 // layoff ({ at, package } | null), warnings (Hard), confYear, startup ({ since, next, turn, company } | null), read
 // ({ flags: { flag: hour }, log: { from, n } }: the card flags and answers already read);
 // S.learn.bootcamp ({ skill, until } | null). S.job gets titleSince, otHours, billed (freelance hours this month),
-// rate (a freelancer's kr an hour), trial ({ until, hours }: the four-day trial). S.career.side = { kind, hours: { kind: h }, since, users, income, launched, gig,
+// rate (a freelancer's kr an hour), trial ({ until, hours }: the four-day trial), lockdown (true: sent home by the
+// pandemic, until the offices open again). S.career.side = { kind, hours: { kind: h }, since, users, income, launched, gig,
 // milestones }. S.flags.careerStarted. Money lines: benefit, severance, bonus, overtime,
 // freelance, side, sale, course, books.
 
@@ -504,6 +508,42 @@ const Career = (() => {
     return true;
   }
 
+  // ── the pandemic (spec/timeline.md › chapter 4) ──
+
+  // the share of the work days spent at home (0..1): remote 1, hybrid by its office days, office 0, no job 0
+  function atHome() {
+    const J = S.job;
+    if (!J) return 0;
+    if (J.where === 'remote') return 1;
+    if (J.where === 'hybrid') return clamp(1 - (J.officeDays || 3) / 5, 0, 1);
+    return 0;
+  }
+
+  // the HISTORY day PANDEMIC_HOME.from closes the offices: an office or hybrid job goes remote (S.job.lockdown marks
+  // it); after PANDEMIC_HOME.until the company calls its people back as hybrid by its kind, or stays remote for good
+  function lockdown() {
+    const J = S.job;
+    if (!J) return;
+    const H = S.market.history || [];
+    const back = H.indexOf(PANDEMIC_HOME.until) >= 0;
+    if (!back && J.where !== 'remote' && H.indexOf(PANDEMIC_HOME.from) >= 0) {
+      J.lockdown = true;
+      J.where = 'remote';
+      J.officeDays = 0;
+      Routine.fix();
+      Events.feed('job', 'The office of {company} is closed: you work from home now', { company: J.company });
+    } else if (back && J.lockdown) {
+      J.lockdown = false;
+      const p = J.abroad ? PANDEMIC_HOME.abroad : PANDEMIC_HOME.hybrid[J.kind];
+      if (Rng.chance(typeof p === 'number' ? p : 0.5)) {
+        J.where = 'hybrid';
+        J.officeDays = Rng.int(PANDEMIC_HOME.days[0], PANDEMIC_HOME.days[1]);
+        Events.feed('job', '{company} opens its office again: {n} days a week there, the rest at home', { company: J.company, n: J.officeDays });
+      } else Events.feed('job', '{company} stays remote: you keep working from home', { company: J.company });
+      Routine.fix();
+    }
+  }
+
   function goFreelance() {
     ensure();
     if (S.hour < Cal.parse(FREELANCE_FROM) || studying() || (S.job && S.job.title === 'freelancer')) return false;
@@ -814,6 +854,7 @@ const Career = (() => {
     readCards();
     const C = S.career;
     if (S.job) {
+      lockdown();
       dayJob();
       if (C.notice && S.hour >= C.notice) {
         Events.feed('job', 'Your last day at {company}', { company: S.job.company });
@@ -903,5 +944,5 @@ const Career = (() => {
 
   return { ensure, startSearch, hour, day, week, month, review, take, quit, stay, askRaise, canAskRaise, promote, declinePromotion,
     layoffChoice, setOpen, goFreelance, output, perfWord, summary, profile, methods, setLearning, queueAdd, queueRemove,
-    startBootcamp, conference, learnInfo, lose, leave };
+    startBootcamp, conference, learnInfo, lose, leave, atHome };
 })();

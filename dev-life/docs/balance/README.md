@@ -46,6 +46,15 @@ one seed, the report on every seed.
 | Do nothing alive and well | a job 100 %, no meter at 0, the lowest meter 16 (Back & Eyes) |
 | Easy › Medium › Hard (Life Balance) | Balanced ≈ 72 › 66 › 58, Do nothing ≈ 48 › 43 › 41 |
 
+## After session 7: the pandemic and net worth
+
+| What | Before → after | Why |
+|---|---|---|
+| The pandemic (`PANDEMIC_HOME`, `sim/career.js` › lockdown) | an office job kept commuting through 2020–2022 → office and hybrid jobs go remote from HISTORY `pandemic` to `hybrid`, then hybrid by the company kind's chance or remote for good | spec/timeline.md › chapter 4. With a baby and no study door the remote days cost Focus (`HOME_BABY_FOCUS`), so a family's career in the lockdown is a little slower |
+| The home desk (`DESK_HOME_WORK_X` 0.5) | the desk's daily Back & Eyes the same for every job → × (1 + 0.5 × the share of work days at home) | The home office matters when work is there. Measured: no promise moved (Saver's skills on seed 3 were 49 with the factor at 0 too) |
+| Net worth (`Money.worth`) | cash + savings + fund − the mortgage → + the own home's market value | A bought flat showed ≈ −900 000. The richest at 50 is still Workaholic (seed 3: 51.3 M vs Balanced's 49.3 M with its house — the thinnest margin now). The cushion and the financial freedom keep counting only cash + savings + fund |
+| The bot's Saver | its weekend study stayed on Fundamentals at 10 (lost hours) → moves to its job's stack, else Backend / Databases / DevOps | Seed 3 tied Homebody at 51 skills before; the pandemic's different path left Saver at 49, below Homebody. Now Saver ≈ 59, Homebody ≈ 49 |
+
 ## Open for the next pass
 
 - Workaholic's net worth (≈ 70 M nominal, ≈ 37 M in 2010 money) comes much from freelance gigs on weekends and the fund;

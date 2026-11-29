@@ -371,7 +371,7 @@ function charts(R, pols, names, ctx) {
   let top = 0;
   for (const p of pols) for (const q of range(p, (y) => y.worth / 1e6)) top = Math.max(top, q[2]);
   const yTop = Math.max(1, Math.ceil(top / 4) * 4);
-  files['money.svg'] = multiples({ title: 'Net worth over the story', sub: 'cash + savings + fund − the mortgage, millions in the year\'s money · Medium · the line is the mean over the seeds, the band their range',
+  files['money.svg'] = multiples({ title: 'Net worth over the story', sub: 'cash + savings + fund + the own home − the mortgage, millions in the year\'s money · Medium · the line is the mean over the seeds, the band their range',
     x: [2011, 2042], y: [0, yTop], xTicks: xT, yTicks: [0, yTop / 4, yTop / 2, yTop * 3 / 4, yTop], yFmt: (t) => t + 'M',
     panels: pols.map((p) => ({ name: names[p], note: M(byYearAge(med(p), 50, (y) => y.worth)) + ' at 50',
       series: [{ area: range(p, (y) => y.worth / 1e6) }, { line: series(p, (y) => y.worth / 1e6) }] })),
