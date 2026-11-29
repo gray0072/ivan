@@ -14,7 +14,7 @@
 //   --policy     a policy below (default: all of them, one after the other)
 //   --years      game years from the start (1 September 2010); a line at each 1 September
 //   --twice      run each life twice and compare (determinism)
-//   --limit      wall-clock seconds for the whole run (past it the run stops with a failure)
+//   --limit      wall-clock seconds for the whole run (default 30 a game year, at least 120; past it the run stops with a failure)
 //   --quiet      only the summary lines
 //
 // A line: date · age · cash, savings, net worth · the year's money in and out · days "tight" that year · weight and
@@ -276,7 +276,8 @@ function args() {
   const get = (k, d) => { const i = a.indexOf('--' + k); return i >= 0 && a[i + 1] !== undefined ? a[i + 1] : d; };
   return {
     policy: get('policy', 'all'), seed: get('seed', '1'), years: +get('years', 16), twice: a.includes('--twice'),
-    difficulty: get('difficulty', 'medium'), limit: +get('limit', 120), quiet: a.includes('--quiet')
+    // the default limit grows with the run: 30 s a game year (a 32-year run of every policy twice takes ≈ 3–6 min)
+    difficulty: get('difficulty', 'medium'), limit: +get('limit', Math.max(120, 30 * +get('years', 16))), quiet: a.includes('--quiet')
   };
 }
 

@@ -26,7 +26,7 @@
  "core/i18n.js": "2b27aa434b90",
  "core/audio.js": "7969d5e1864e",
  "core/cursor.js": "d801715b28bf",
- "core/update.js": "056bc4914533",
+ "core/update.js": "9d41d48f523c",
  "sim/state.js": "b961edf12634",
  "sim/clock.js": "ca48ad5dda23",
  "sim/routine.js": "913b50e6f3f1",
