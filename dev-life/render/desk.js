@@ -47,18 +47,33 @@ const DeskView = (() => {
     put(has(extras, /whiteboard/), 'whiteboard', 0.74, 0.08, 0.2, 0.26);
     put(has(extras, /panel/), 'panels', 0.02, 0.06, 0.1, 0.4);
     put(has(extras, /rug/), 'rug', 0.25, 0.9, 0.5, 0.1);
-    put(it.desk || 'small-desk', 'desk', 0.12, top, 0.76, 0.4);
+    // the desk keeps its drawing's proportions, centred in its slot: a small desk is narrower than the slot, so
+    // what stands on it is placed along the desk actually drawn (x0..x1), never in the air beside it
+    const deskId = it.desk || 'small-desk';
+    let dw = 0.76;
+    try { dw = Math.min(0.76, (0.4 * (PartsArt.aspect(deskId, 'desk') || 1.9)) / ASPECT); } catch (e) { /* the slot's width */ }
+    const x0 = 0.5 - dw / 2 + 0.01, x1 = 0.5 + dw / 2 - 0.01;
+    put(deskId, 'desk', 0.12, top, 0.76, 0.4);
+    // the big plant stands on the floor left of the desk
+    const big = has(extras, /plant-big/);
+    if (big) put(big, 'plant', Math.max(0.01, x0 - 0.13), 0.66, 0.12, 0.34);
     const mon = it.monitor;
-    if (mon) put(mon, 'monitor', /dual|two/.test(mon) ? 0.22 : 0.3, 0.12, /dual|two/.test(mon) ? 0.56 : 0.4, top - 0.1, { lit: true, code: true });
-    if (laptop && main) put(main.model || 'old-laptop-2006', 'laptop', mon ? 0.66 : 0.36, mon ? top - 0.17 : 0.34, mon ? 0.16 : 0.28, mon ? 0.17 : top - 0.32, { lit: true, code: !mon });
+    const mw = Math.min(/dual|two/.test(mon || '') ? 0.56 : 0.4, dw * 0.8);
+    if (mon) put(mon, 'monitor', 0.5 - mw / 2, 0.12, mw, top - 0.1, { lit: true, code: true });
+    const lw = mon ? 0.16 : Math.min(0.28, dw * 0.7);
+    if (laptop && main) put(main.model || 'old-laptop-2006', 'laptop', mon ? Math.min(x1 - lw, 0.66) : 0.5 - lw / 2, mon ? top - 0.17 : 0.34, lw, mon ? 0.17 : top - 0.32, { lit: true, code: !mon });
     put(it.webcam, 'webcam', 0.46, 0.06, 0.08, 0.07);
-    if (it.keyboard) put(it.keyboard, 'keyboard', 0.36, top - 0.06, 0.26, 0.07);
-    if (it.mouse) put(it.mouse, 'mouse', 0.64, top - 0.06, 0.04, 0.06);
-    put(it.lamp && it.lamp !== 'ceiling-light' && it.lamp !== 'window-place' ? it.lamp : null, 'lamp', 0.14, top - 0.3, 0.12, 0.3, { lit: true });
-    put(it.headphones, 'headphones', 0.72, top - 0.11, 0.08, 0.1);
-    put(has(extras, /plant/), 'plant', 0.8, top - 0.24, 0.08, 0.24);
-    put(has(extras, /photo/), 'decor', 0.27, top - 0.1, 0.06, 0.1);
-    put(has(extras, /mic/), 'mic', 0.6, top - 0.18, 0.05, 0.17);
+    const kw = Math.min(0.26, dw * 0.5);
+    if (it.keyboard) put(it.keyboard, 'keyboard', 0.5 - kw / 2 - 0.02, top - 0.06, kw, 0.07);
+    if (it.mouse) put(it.mouse, 'mouse', 0.5 + kw / 2, top - 0.06, 0.04, 0.06);
+    // the ends of the desk: the lamp and the photo on the left, the small plant, the headphones and the mic on the right
+    put(it.lamp && it.lamp !== 'ceiling-light' && it.lamp !== 'window-place' ? it.lamp : null, 'lamp', x0, top - 0.3, 0.12, 0.3, { lit: true });
+    put(has(extras, /photo/), 'decor', x0 + (it.lamp && it.lamp !== 'ceiling-light' && it.lamp !== 'window-place' ? 0.11 : 0.01), top - 0.1, 0.06, 0.1);
+    const small = has(extras, /plant-small/);
+    let rx = x1;
+    if (small) { put(small, 'plant', rx - 0.07, top - 0.2, 0.07, 0.2); rx -= 0.075; }
+    if (it.headphones) { put(it.headphones, 'headphones', rx - 0.08, top - 0.11, 0.08, 0.1); rx -= 0.08; }
+    put(has(extras, /mic/), 'mic', rx - 0.05, top - 0.18, 0.05, 0.17);
     if (!laptop && main) put(main.parts.case || main.model, 'pc', 0.88, 0.42, 0.12, 0.58, { lit: true });
     put(it.chair, 'chair', 0.5, 0.52, 0.22, 0.48);
     put(has(extras, /cat/), 'decor', 0.0, 0.84, 0.14, 0.16);

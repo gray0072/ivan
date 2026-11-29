@@ -2383,7 +2383,6 @@ const TEXT_SV = {
 
   // ── pc-ui · owner: session 4 · track C ──
   // ui/tabs/pc.js: the 🖥️ tab, the names of the parts and the numbers
-  "PC & Desk": "Dator och skrivbord",
   "Build speed": "Bygghastighet",
   "Multitasking": "Många program",
   "Load speed": "Laddhastighet",
@@ -2458,6 +2457,12 @@ const TEXT_SV = {
   "{n} parts": "delar: {n}",
   "arrives tomorrow": "kommer i morgon",
   "arrives in {n} days": "kommer om {n} dagar",
+  "Sell for {n}": "Sälj för {n}",
+  "Yours: kept at home": "Din: förvaras hemma",
+  "Put it back": "Ställ tillbaka",
+  "Back on your desk: {item}.": "Tillbaka på skrivbordet: {item}.",
+  "Sold: {item}, for {n}.": "Såld: {item}, för {n}.",
+  "Not at home": "Finns inte hemma",
   "Shop": "Butik",
   "Upgrade": "Uppgradera",
   "Build new": "Bygg en ny",
@@ -3126,7 +3131,7 @@ const TEXT_SV = {
   "Cheat: the birthday now ({n}). The report comes later.": "Fusk: födelsedagen nu ({n}). Rapporten kommer senare.",
   "Cheat: every part of this year is in the shop, and the Codex is open in full.": "Fusk: alla årets delar finns i butiken, och Kodexen är helt öppen.",
   "Cheat: living a typical life… {date} ({n}%)": "Fusk: lever ett vanligt liv… {date} ({n} %)",
-  "📦 The parcel came: the box waits in 🖥️ PC & Desk.": "📦 Paketet har kommit: lådan väntar i 🖥️ Dator och skrivbord.",
+  "📦 The parcel came: the box waits in 🛒 Purchases.": "📦 Paketet har kommit: lådan väntar i 🛒 Köp.",
 
   // ── saves · owner: session 5 · track B ──
   // game.js (the two-tab lock, While away, a full device) and ui/start.js (texts passed to tr() through a variable:

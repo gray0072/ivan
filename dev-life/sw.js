@@ -16,7 +16,7 @@
 // e.g. "/ivan/lift-logic/offline.<version>": every app on the shared origin keeps its own and
 // deletes only its own old ones.
 
-const VERSION = "9f7b60d34def";
+const VERSION = "15c6191c4847";
 // Paths relative to this folder; './' is the page itself, ?v=N as the page links them.
 const FILES = [
   "./",
@@ -25,14 +25,14 @@ const FILES = [
   "art/flag-gb.svg",
   "art/flag-ru.svg",
   "art/flag-se.svg",
-  "art/furniture.js?v=2",
+  "art/furniture.js?v=3",
   "art/hero.js?v=5",
   "art/homes.js?v=2",
   "art/palette.js?v=2",
-  "art/pc-parts.js?v=2",
+  "art/pc-parts.js?v=3",
   "art/people.js?v=2",
   "art/rooms.js?v=6",
-  "constants.js?v=15",
+  "constants.js?v=16",
   "core/audio.js?v=2",
   "core/bus.js?v=1",
   "core/calendar.js?v=1",
@@ -52,15 +52,15 @@ const FILES = [
   "data/homes.js?v=3",
   "data/icons.js?v=9",
   "data/jobs.js?v=2",
-  "data/lang-ru.js?v=20",
-  "data/lang-sv.js?v=20",
+  "data/lang-ru.js?v=21",
+  "data/lang-sv.js?v=21",
   "data/market.js?v=2",
   "data/meters.js?v=2",
   "data/parts.js?v=3",
   "data/questions.js?v=3",
   "data/skills.js?v=3",
   "data/university.js?v=2",
-  "game.js?v=12",
+  "game.js?v=13",
   "icon-192.png?v=1",
   "icon-512.png?v=1",
   "icon-maskable-512.png?v=1",
@@ -68,7 +68,7 @@ const FILES = [
   "lib/supabase.min.js?v=2",
   "manifest.webmanifest?v=1",
   "render/assembly.js?v=2",
-  "render/desk.js?v=2",
+  "render/desk.js?v=3",
   "render/photo.js?v=2",
   "render/scene.js?v=6",
   "render/vignettes-work.js?v=2",
@@ -79,7 +79,7 @@ const FILES = [
   "sim/cheats.js?v=4",
   "sim/clock.js?v=4",
   "sim/cloudsave.js?v=2",
-  "sim/computer.js?v=2",
+  "sim/computer.js?v=3",
   "sim/events.js?v=4",
   "sim/gallery.js?v=4",
   "sim/goals.js?v=4",
@@ -110,7 +110,7 @@ const FILES = [
   "ui/pause.js?v=4",
   "ui/profile.js?v=2",
   "ui/routine.js?v=3",
-  "ui/shop.js?v=3",
+  "ui/shop.js?v=4",
   "ui/sounds.js?v=3",
   "ui/start.js?v=5",
   "ui/tabs.js?v=2",
@@ -119,9 +119,9 @@ const FILES = [
   "ui/tabs/learn.js?v=2",
   "ui/tabs/life.js?v=5",
   "ui/tabs/money.js?v=5",
-  "ui/tabs/pc.js?v=3",
+  "ui/tabs/pc.js?v=4",
   "ui/tabs/uni.js?v=3",
-  "ui/why.js?v=4",
+  "ui/why.js?v=5",
 ];
 // false for the root gallery: its scope contains every game's folder, which belong to the games'
 // own workers, so it serves only the files in its list.

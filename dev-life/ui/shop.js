@@ -150,7 +150,7 @@ const Shop = {
     const esc = Glossary.esc;
     const y = PcTab.year();
     const main = Computer.main();
-    const cats = ['build'].concat(this.PART_CATS, ['ready', 'laptop', 'desk', 'ups', 'backup']);
+    const cats = ['desk', 'build', 'ready', 'laptop'].concat(this.PART_CATS, ['ups', 'backup']);   // the desk, the advice and the whole machines first
     const tgt = this.canUpgrade(main)
       ? '<div class="seg shFor" role="group"><button type="button" data-target="main" aria-pressed="' + (s.target === 'main') + '">' + esc(tr('For: {pc}', { pc: PcTab.machineName(main) })) + '</button>' +
         '<button type="button" data-target="new" aria-pressed="' + (s.target === 'new') + '">' + esc(tr('For: a new PC')) + '</button></div>'
@@ -175,6 +175,7 @@ const Shop = {
     el.querySelectorAll('[data-rec]').forEach((b) => b.addEventListener('click', () => this.takeBuild(b.dataset.rec, b.dataset.now === '1')));
     el.querySelectorAll('[data-machine]').forEach((b) => b.addEventListener('click', () => this.buyMachine(b.dataset.machine)));
     el.querySelectorAll('[data-desk]').forEach((b) => b.addEventListener('click', () => this.buyDesk(b.dataset.desk)));
+    el.querySelectorAll('[data-sell-desk]').forEach((b) => b.addEventListener('click', () => this.sellDesk(b.dataset.sellDesk)));
     el.querySelectorAll('[data-safe]').forEach((b) => b.addEventListener('click', () => this.buySafe(b.dataset.safe)));
     el.querySelectorAll('[data-slot]').forEach((b) => b.addEventListener('click', () => { s.slot = b.dataset.slot || null; this.render(); }));
     el.querySelectorAll('[data-codex]').forEach((b) => b.addEventListener('click', () => CodexUI.open(b.dataset.codex, { back: () => this.render() })));
@@ -348,23 +349,36 @@ const Shop = {
       html += '<h3>' + esc(extra ? tr('Plants and decor') : PcTab.deskSlotName(slot)) + (cur ? ' <small class="hint">' + esc(tr('now: {item}', { item: tr(cur.name) })) + '</small>' : '') + '</h3>';
       for (const d of list) {
         const have = extra ? (S.desk.extras || []).indexOf(d.id) >= 0 : S.desk.items[slot] === d.id;
+        const stored = !have && (S.desk.stored || []).indexOf(d.id) >= 0;
         const price = Computer.price(d.id, y);
         const fx = PcTab.deskFx(d, cur);
+        const sell = (have && extra) || stored
+          ? '<button type="button" class="ghost small" data-sell-desk="' + esc(d.id) + '">' + esc(tr('Sell for {n}', { n: fmtMoney(Computer.deskResale(d.id)) })) + '</button>' : '';
         html += '<div class="shRow' + (have ? ' have' : '') + '"><canvas class="shPic" data-pic="' + esc(d.id) + '"></canvas>' +
           '<div class="shMain"><div class="shName">' + esc(tr(d.name)) + (d.forecast ? ' <span class="pill">' + esc(tr('forecast')) + '</span>' : '') + '</div>' +
           (d.model ? '<div class="shSpec">' + esc(d.model) + '</div>' : '') +
+          (stored ? '<div class="hint small">' + esc(tr('Yours: kept at home')) + '</div>' : '') +
           (fx ? '<div class="fx shFx">' + fx + '</div>' : '<div class="hint small">' + esc(tr('No change for you')) + '</div>') + '</div>' +
-          '<div class="shBuy"><b>🪙 ' + esc(fmtMoney(price)) + '</b>' +
+          '<div class="shBuy">' + (stored ? '' : '<b>🪙 ' + esc(fmtMoney(price)) + '</b>') +
           (have ? '<span class="pill">' + esc(tr('You have it')) + '</span>'
-            : '<button type="button" class="ghost small" data-desk="' + esc(d.id) + '"' + (price > S.money.cash ? ' disabled' : '') + '>' + esc(tr('Buy')) + '</button>') + '</div></div>';
+            : stored ? '<button type="button" class="ghost small" data-desk="' + esc(d.id) + '">' + esc(tr('Put it back')) + '</button>'
+              : '<button type="button" class="ghost small" data-desk="' + esc(d.id) + '"' + (price > S.money.cash ? ' disabled' : '') + '>' + esc(tr('Buy')) + '</button>') +
+          sell + '</div></div>';
       }
     }
     return html;
   },
   buyDesk(id) {
+    const back = (S.desk.stored || []).indexOf(id) >= 0;
     const r = Computer.buyDesk(id);
-    if (r.ok) HUD.banner('Bought: {item}. It is on your desk now.', { item: PcTab.partName(id) });
+    if (r.ok) HUD.banner(back ? 'Back on your desk: {item}.' : 'Bought: {item}. It is on your desk now.', { item: PcTab.partName(id) });
     else HUD.banner(r.why || 'Not enough money');
+    this.render();
+  },
+  sellDesk(id) {
+    const r = Computer.sellDesk(id);
+    if (r.ok) HUD.banner('Sold: {item}, for {n}.', { item: PcTab.partName(id), n: fmtMoney(r.kr) });
+    else HUD.banner(r.why || 'Not at home');
     this.render();
   },
 

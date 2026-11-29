@@ -222,7 +222,7 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep
   await press('#sheet input[data-rule="treat"]');
   check(await ev(`Autopilot.has('treat')`) === !rule, '🏠: a rule of the autopilot switched');
   await press('#sheet input[data-rule="treat"]');
-  await openTab('pc', 'the 🖥️ PC & Desk tab opens');
+  await openTab('pc', 'the 🛒 Purchases tab opens');
   await shot('desk-10-pc');
   await press('#sheet [data-close]');
   // the desk in the scene: found by Scene.pick, then clicked

@@ -935,7 +935,7 @@ const PartsArt = (() => {
   // desk items that are boxes: the desk itself, a keyboard, a router, a UPS, a drive for backups
   function desk(P) {
     const t = text(P);
-    const standing = /stand/.test(t), kitchen = /kitchen|table/.test(t), large = /large|big|l-desk/.test(t) || standing;
+    const standing = /stand/.test(t), kitchen = /kitchen|table/.test(t), large = /large|big|\bl-desk/.test(t) || standing;
     const W = large ? 1500 : 1100, D = large ? 750 : 600, top = standing ? '#e8e2d6' : kitchen ? Palette.WOOD.light : Palette.WOOD.mid;
     const legs = standing ? '#3a3e46' : kitchen ? Palette.WOOD.dark : '#4b5058';
     const m = model({ lie: false, asm: 'front', codex: 'front', shopView: { kind: 'obl', kx: 0.35, ky: 0.4, top: 0.1 } });

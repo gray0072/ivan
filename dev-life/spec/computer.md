@@ -77,7 +77,7 @@ Single parts for scale: a mid-range graphics card ≈ 2 000 in 2011, ≈ 3 500 i
 
 ## The shop
 
-The 🖥️ PC & Desk tab: the hero's current machines with their bars, **Upgrade** (part by part) and **Build new** (a full build with a budget slider), plus the desk.
+The 🛒 Purchases tab (the computer and the desk): the hero's current machines with their bars, **Upgrade** (part by part) and **Build new** (a full build with a budget slider), plus the desk.
 
 - Parts are shown in a list filtered by the slot, each with its price, its numbers, a **fit mark** (✔ fits / ⚠ fits with a condition: "needs a BIOS update", "needs a bigger PSU" / ✘ does not fit: "socket AM4, your board is LGA1151") and the **effect** on the bars as ▲▼ against the current part.
 - **Hints:** *Recommended for my budget* — a sensible choice (the player may follow it and learn from the explanation), *Why?* opens the Codex card.
@@ -144,6 +144,8 @@ The workplace is drawn in the scene and in the **desk close-up**; it is the hero
 | **A door** | Only in a home with a study | Focus with kids at home |
 | **Decor** | Posters, figures, RGB strips, a photo of the family, the cat's bed | Mood +; the family photo updates every year |
 
-- **The workplace score** (a small number in the 🖥️ tab, *Comfort* and *Focus* stars) sums them; the bars say what would help most for the money ("A chair would help your back most: ▲▲ Back & Eyes for 2 900").
+- **The shop's desk section** comes first in the shop (then *Recommended*, *Ready PCs*, *Laptops*, the parts, the UPS and the backups). A new item for a slot takes the old one's place, and the old one, if it cost money, is **kept at home** (`S.desk.stored`): the shop shows it as *Yours: kept at home* with **Put it back** (free) and **Sell** (its price now × `DESK_RESALE`). A plant or decor on the desk can be sold the same way.
+- **The desk close-up** keeps every desk's own proportions (a small desk is narrower than a large one); what stands on it is placed along the desk actually drawn — the lamp and the photo at its left end, the small plant, the headphones and the mic at its right end — and the big plant stands on the floor beside it, so nothing hangs in the air.
+- **The workplace score** (a small number in the 🛒 tab, *Comfort* and *Focus* stars) sums them; the bars say what would help most for the money ("A chair would help your back most: ▲▲ Back & Eyes for 2 900").
 - **At the office** the company's desk is used during work hours (its quality is a field of the job); at home, the hero's own: the desk's daily Back & Eyes weigh × (1 + `DESK_HOME_WORK_X` × the share of work days at home) — a remote job (the pandemic's above all) makes the chair and the monitor count half as much again.
 - **The look:** every item is drawn and placed on the desk in the scene, so the room visibly changes from a dorm corner with a laptop on books to a full home office with two monitors, a plant and a cat on the warm PC.

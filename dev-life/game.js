@@ -11,7 +11,7 @@
 // sim/cheats.js; Shift+2…7 live a typical life a slice a frame with a progress banner). It also opens what the life
 // asks for: a new offer's comparison (ui/offer-compare.js) by the auto-pause setting, the clock waiting while it or an
 // interview is on screen; the 💼 tab on a promotion or a layoff; the full screen (shop, assembly, Codex) and the
-// interview a saved life was on; a banner when a parcel comes; 🖥️ PC & Desk on a tap on the desk in the scene.
+// interview a saved life was on; a banner when a parcel comes; 🛒 Purchases on a tap on the desk in the scene.
 // Owner: the integrator (spec/plan.md › Rules 4). Contract: spec/contracts.md › UI › The flow.
 //
 //   Game.newLife(opts)           opts = State.newLife's (name, look, born, background, dreams, difficulty); the seed
@@ -85,8 +85,8 @@ const Game = {
     // the career's moments: an offer's card (paused by the auto-pause setting), a promotion or a layoff to answer
     Bus.on('offer', (d) => this.onOffer(d && d.offer));
     Bus.on('review', (d) => { if (d && d.promotion && d.promotion.length) this.careerView('job'); });
-    Bus.on('delivery', () => { if (this.screen === 'play') HUD.banner('📦 The parcel came: the box waits in 🖥️ PC & Desk.', null, BANNER_MS * 1.5); });
-    // a tap on the desk in the scene opens 🖥️ PC & Desk (a swipe that pans the home is not a tap)
+    Bus.on('delivery', () => { if (this.screen === 'play') HUD.banner('📦 The parcel came: the box waits in 🛒 Purchases.', null, BANNER_MS * 1.5); });
+    // a tap on the desk in the scene opens 🛒 Purchases (a swipe that pans the home is not a tap)
     const cv = document.getElementById('scene');
     if (cv) {
       cv.addEventListener('pointerdown', (e) => { this.downAt = [e.clientX, e.clientY]; });
@@ -346,7 +346,7 @@ const Game = {
     if (!S || this.screen !== 'play' || this.forwarding) return;
     if (typeof CareerTab !== 'undefined' && typeof CareerTab.open === 'function') setTimeout(() => { if (S && this.screen === 'play') CareerTab.open(view); }, 0);
   },
-  // a tap on the scene: the desk opens 🖥️ PC & Desk
+  // a tap on the scene: the desk opens 🛒 Purchases
   sceneTap(e) {
     if (!S || this.screen !== 'play' || typeof Scene.pick !== 'function') return;
     const d = this.downAt;

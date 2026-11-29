@@ -502,6 +502,7 @@ const PC_LEARN_SLOW = { devops: 0.5, data: 0.8, ai: 0.7, gamedev: 0.8 };   // le
 const PC_LEARN_NEEDS = { devops: 'multi', data: 'gfx', ai: 'gfx', gamedev: 'gfx' };
 const PC_DATA_GPU_FROM = 2016;             // Data & AI learning needs the GPU from this year
 const DESK_EXTRAS_MAX = 8;                 // plants and decor on and around the desk
+const DESK_RESALE = 0.5;                   // a used desk item (stored at home, or an extra) sells for its price now × this
 const DESK_WINTER_MONTHS = [11, 12, 1, 2]; // a lamp's `winter` mods apply in these months
 const DESK_COMFORT = { back: 120, focus: 400, base: 40 };   // the workplace's comfort = base + back × day.back (sum); focus = base + focus × focus (sum), 0..100
 const DESK_STARS = [20, 40, 60, 75, 90];   // comfort / focus for 1…5 stars

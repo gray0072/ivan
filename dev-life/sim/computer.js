@@ -24,7 +24,8 @@
 //             install(boxId, target, opts) · sell(partId, machineId) · setMain(id) · mine(on) · buyBackup(id) ·
 //             buyUps(id) · repair(machine, partId) · learnFit(skill) (sim/skills.js) · age(machine) · partAge(id, y) ·
 //             oldLaptop(hour)
-//   the desk  deskShop(slot, y) · buyDesk(id) · deskMods(hour) · pcMods() · mods(hour) · workplace(y)
+//   the desk  deskShop(slot, y) · buyDesk(id) · useDesk(id) (a stored one back, free) · sellDesk(id) → { ok, kr } ·
+//             deskResale(id) · deskEnsure() · deskMods(hour) · pcMods() · mods(hour) · workplace(y)
 // Hooks: sim/clock.js calls Computer.hour() every hour (parcels), Computer.day() at 00:00 (wear, breakdowns, the
 // numbers), Computer.month() on the 1st (mining); sim/meters.js sums deskMods() and pcMods(); sim/skills.js asks learnFit().
 
@@ -808,16 +809,60 @@ const Computer = (() => {
     const yy = yOf(y);
     return DESK_ITEMS.filter((d) => d.slot === slot && inShop(d.id, yy)).sort((a, b) => price(a.id, yy) - price(b.id, yy));
   }
-  // buys an item: it takes its slot (the old one goes), or joins the extras
+  // the things taken off the desk and kept at home (S.desk.stored: ids), to put back or sell
+  // CONTRACT: S.desk.stored is added here (deskEnsure), for State.newLife to take in with the next state version
+  function deskEnsure() {
+    if (!Array.isArray(S.desk.stored)) S.desk.stored = [];
+    return S.desk;
+  }
+  // an item in a slot makes room: one that cost money is kept at home (stored), a free one just goes
+  function storeOld(slot) {
+    const old = S.desk.items[slot];
+    if (old && S.desk.stored.indexOf(old) < 0 && deskResale(old) > 0) S.desk.stored.push(old);
+  }
+  // buys an item: it takes its slot (the old one is kept at home to put back or sell), or joins the extras
   function buyDesk(id) {
     const d = item(id);
     if (!d || !inShop(id)) return { ok: false, why: 'Not in the shop this year' };
+    deskEnsure();
+    if (S.desk.stored.indexOf(id) >= 0) return useDesk(id);
     const extra = !DESK_SLOTS.includes(d.slot);
+    if (extra ? S.desk.extras.indexOf(id) >= 0 : S.desk.items[d.slot] === id) return { ok: false, why: 'You have it' };
     if (extra && S.desk.extras.length >= DESK_EXTRAS_MAX) return { ok: false, why: 'No more room on the desk' };
     const kr = price(id);
     if (!spend(kr, 'purchase')) return { ok: false, why: 'Not enough money', kr };
-    if (extra) S.desk.extras.push(id); else S.desk.items[d.slot] = id;
+    if (extra) S.desk.extras.push(id); else { storeOld(d.slot); S.desk.items[d.slot] = id; }
     emit('purchase', { kind: 'desk', id, kr });
+    return { ok: true, kr };
+  }
+  // puts a stored item back in its slot, for free (the one there now is stored instead)
+  function useDesk(id) {
+    const d = item(id);
+    deskEnsure();
+    const i = S.desk.stored.indexOf(id);
+    if (!d || i < 0 || !DESK_SLOTS.includes(d.slot)) return { ok: false, why: 'Not at home' };
+    S.desk.stored.splice(i, 1);
+    storeOld(d.slot);
+    S.desk.items[d.slot] = id;
+    return { ok: true, kr: 0 };
+  }
+  // what a used desk item brings: its price now × DESK_RESALE (a free one, none)
+  function deskResale(id) {
+    const d = item(id);
+    if (!d) return 0;
+    const now = inShop(id) ? price(id) : Math.round(curve(d.price, Math.min(year(), (d.to || year()) + 1)));
+    return Math.max(0, Math.round(now * DESK_RESALE / 10) * 10);
+  }
+  // sells a stored item or an extra on the desk → { ok, kr }
+  function sellDesk(id) {
+    deskEnsure();
+    const kr = deskResale(id);
+    let i = S.desk.stored.indexOf(id);
+    if (i >= 0) S.desk.stored.splice(i, 1);
+    else if ((i = S.desk.extras.indexOf(id)) >= 0) S.desk.extras.splice(i, 1);
+    else return { ok: false, why: 'Not at home' };
+    earn(kr, 'sale');
+    if (kr) feed('money', 'Sold the {part} for {n}', { part: id, n: kr });
     return { ok: true, kr };
   }
   // sums mods: numbers add, objects add key by key
@@ -900,5 +945,5 @@ const Computer = (() => {
   return { part, machineDef, item, year, need, curve, spike, shortage, basePrice, price, inShop, shop, resale, usedPrice,
     resolve, check, fits, draw, psuNeed, perf, explain, recommend,
     ensure, main, refresh, setMain, age, partAge, oldLaptop, order, buyMachine, deliver, install, sell, buyBackup, buyUps, mine,
-    hour, day, month, repair, learnFit, deskShop, buyDesk, deskMods, pcMods, mods, workplace, SLOTS: Object.keys(SLOT), DESK_SLOTS };
+    hour, day, month, repair, learnFit, deskShop, buyDesk, useDesk, sellDesk, deskResale, deskEnsure, deskMods, pcMods, mods, workplace, SLOTS: Object.keys(SLOT), DESK_SLOTS };
 })();

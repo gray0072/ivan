@@ -626,7 +626,7 @@ const FurnitureArt = (() => {
   }
 
   // ---------- the desk's items at the room's scale (data/desk.js ids, the colours of art/pc-parts.js) ----------
-  const deskKind = (id) => (/stand/.test(id) ? 'standing' : /kitchen|table/.test(id) ? 'kitchen' : /large|big|l-desk/.test(id) ? 'large' : 'small');
+  const deskKind = (id) => (/stand/.test(id) ? 'standing' : /kitchen|table/.test(id) ? 'kitchen' : /large|big|\bl-desk/.test(id) ? 'large' : 'small');
   function deskItem(g, id, w) {
     const kind = deskKind(id || 'small-desk'), top = -DESK_H;
     shadow(g, 0.04, top, w, DESK_H);

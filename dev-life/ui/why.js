@@ -85,7 +85,10 @@ const Why = {
         else if (k === 'act' || k === 'less' || k === 'more') { const x = find(ACTIVITIES, v); r = x ? tr(x.name) : v; }        else if (k === 'subject') { const x = UNI.subjects[v]; r = x ? tr(x.name) : v; }
         else if (k === 'home') { const x = find(HOMES, v); r = x ? tr(x.name) : v; }
         else if (k === 'card') { const x = find(EVENT_CARDS, v); r = x ? Glossary.plain(tr(x.title)) : v; }
-        else if (k === 'part') { const x = typeof PARTS !== 'undefined' && find(PARTS, v); r = x ? x.name : v; }
+        else if (k === 'part') {
+          const x = typeof PARTS !== 'undefined' && find(PARTS, v), d = !x && typeof DESK_ITEMS !== 'undefined' && find(DESK_ITEMS, v);
+          r = x ? x.name : d ? tr(d.name) : v;
+        }
         else if (k === 'dream') { const x = find(DREAMS, v); r = x ? tr(x.name) : v; }
         else if (k === 'goal') { const x = find(CHAPTER_GOALS, v); r = x ? tr(x.name) : v; }
         else if (k === 'achieve') { const x = find(ACHIEVEMENTS, v); r = x ? tr(x.name) : v; }

@@ -1,6 +1,6 @@
 'use strict';
 
-// Dev Life — ui/tabs/pc.js: the 🖥️ PC & Desk tab (spec/computer.md, spec/screens.md › The tabs): the main computer
+// Dev Life — ui/tabs/pc.js: the 🛒 Purchases tab (the computer and the desk; spec/computer.md, spec/screens.md › The tabs): the main computer
 // with its five numbers as bars against the year's need (a tap on a bar: Why?, from Computer.explain, with the part
 // that limits it), its age and wear, the boxes waiting to be assembled and the parcels on the way, the other machines,
 // the desk close-up (render/desk.js) with the workplace's Comfort and Focus stars and the best buy for the money, the
@@ -415,7 +415,7 @@ const PcTab = {
 };
 
 Tabs.register({
-  id: 'pc', icon: '🖥️', title: 'PC & Desk', order: 40,
+  id: 'pc', icon: '🛒', title: 'Purchases', order: 40,
   visible: () => !!S,
   render: (el) => PcTab.render(el),
   refresh: (el) => PcTab.refresh(el)

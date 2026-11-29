@@ -2383,7 +2383,6 @@ const TEXT_RU = {
 
   // ── pc-ui · owner: session 4 · track C ──
   // ui/tabs/pc.js: the 🖥️ tab, the names of the parts and the numbers
-  "PC & Desk": "Компьютер и стол",
   "Build speed": "Скорость сборки",
   "Multitasking": "Многозадачность",
   "Load speed": "Скорость загрузки",
@@ -2458,6 +2457,12 @@ const TEXT_RU = {
   "{n} parts": "деталей: {n}",
   "arrives tomorrow": "приедет завтра",
   "arrives in {n} days": "дней до доставки: {n}",
+  "Sell for {n}": "Продать за {n}",
+  "Yours: kept at home": "Твой: лежит дома",
+  "Put it back": "Поставить обратно",
+  "Back on your desk: {item}.": "Снова на столе: {item}.",
+  "Sold: {item}, for {n}.": "Продано: {item}, за {n}.",
+  "Not at home": "Этого нет дома",
   "Shop": "Магазин",
   "Upgrade": "Улучшить",
   "Build new": "Собрать новый",
@@ -3126,7 +3131,7 @@ const TEXT_RU = {
   "Cheat: the birthday now ({n}). The report comes later.": "Чит: день рождения сейчас ({n}). Отчёт появится позже.",
   "Cheat: every part of this year is in the shop, and the Codex is open in full.": "Чит: в магазине все детали этого года, а Кодекс открыт целиком.",
   "Cheat: living a typical life… {date} ({n}%)": "Чит: проживаем обычную жизнь… {date} ({n}%)",
-  "📦 The parcel came: the box waits in 🖥️ PC & Desk.": "📦 Посылка пришла: коробка ждёт на вкладке 🖥️ «Компьютер и стол».",
+  "📦 The parcel came: the box waits in 🛒 Purchases.": "📦 Посылка пришла: коробка ждёт на вкладке 🛒 «Покупки».",
 
   // ── saves · owner: session 5 · track B ──
   // game.js (the two-tab lock, While away, a full device) and ui/start.js (texts passed to tr() through a variable:

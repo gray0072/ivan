@@ -27,7 +27,7 @@ Part of [SPEC.md](../SPEC.md). The look, the main scene, the HUD, the tabs, the 
 │ 🤝 █░░ │                                                               │
 │ 💞 ███ │   [ Life feed: Salary +26 400 · Backend 5 → 6 · Max's birthday… ]│
 ├──────┴───────────────────────────────────────────────────────────────┤
-│  🗓️ Day   💼 Career   📚 Learn   🖥️ PC & Desk   🏠 Life   💰 Money   🎯 Goals │
+│  🗓️ Day   💼 Career   📚 Learn   🛒 Purchases   🏠 Life   💰 Money   🎯 Goals │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -46,7 +46,7 @@ Part of [SPEC.md](../SPEC.md). The look, the main scene, the HUD, the tabs, the 
 | 🎓 **University** (while studying, in place of 💼) | The semester's subjects, attendance, the next exams and their chances, the average grade, the stipend now and after the session, the student job, clubs, projects, the thesis, internship offers ([university.md › The 🎓 tab](university.md#the--tab)) |
 | 💼 **Career** | The current job card, performance and the next review, *Ask for a raise*, *Quit*; **Open to offers** switch; the offers waiting and the comparison; the profile (CV); the 📈 Market chart |
 | 📚 **Learn** | The skills with levels, XP bars and rust marks; the learning plan queue; methods and courses to buy; what the learning speed is limited by |
-| 🖥️ **PC & Desk** | The machines and their bars, Upgrade, Build new, the shop, the assembly box waiting, the desk items, the workplace score, the 📘 Hardware Codex |
+| 🛒 **Purchases** | The machines and their bars, Upgrade, Build new, the shop, the assembly box waiting, the desk items, the workplace score, the 📘 Hardware Codex |
 | 🏠 **Life** | The home and moving, food, the people (partner, kids, friends, parents, the pet) with their meters and the next events, invitations waiting, the Life feed, the autopilot's rules |
 | 💰 **Money** | The month's line, the charts, the accounts, Move money, fixed costs, big purchases (vacation, car, wedding, home), the mortgage |
 | 🎯 **Goals** | The three Life Dreams with progress, the chapter's three goals, the wheel of life now, the achievements, the 📷 Photo Album, the 🗞️ Tech History cards |
