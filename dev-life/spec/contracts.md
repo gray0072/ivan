@@ -64,6 +64,7 @@ Plain scripts, not modules (docs/code-layout.md). **Each file declares exactly o
 | `tools/fixtures/*.js`, `tools/fixtures-check.js` | `FIXTURES` (on `globalThis`) | integrator → S3·A (`make-fixtures.js` generates them) |
 | `tools/life-bot.js` `save-check.js` | — | S1·A (save-check S5·B) |
 | `tools/terms-check.js` · `make-fixtures.js` · `parts-check.js` · `balance-report.js` | — | S2·B · S3·A · S3·B · S6·A |
+| `tools/play-check.js` · `saves-browser.js` · `device-check.js` · `sound-check.js` · `showcase-slides.js` (browser steps files for `tools/cdp.js`) | — | integrator · S5·B · S6·C · S5·D · S7 |
 
 Every stub already holds its header (what it does, its owner, its contract part) and the API it will offer. **A file is written only by its owner**; everything else is read-only for a track.
 
@@ -292,11 +293,12 @@ Company names are proper names (not translated), from a list in `data/jobs.js`.
 | `breakdown` · `pcShutdown` | `{ machine, part, kind }` · `{ machine }` | Computer (a part broke; the PC turned itself off: the mishap cards, the sounds) |
 | `move` · `partner` · `kid` · `pet` | `{ home }` · `{ stage }` (null: ended kindly) · `{ id }` · `{ kind }` | Home.move, People (the stages, a birth, an adoption) |
 | `goal` · `dream` · `achievement` | `{ id, kind }` · `{ id }` · `{ id }` | Goals |
-| `save` · `saveFailed` | `{ slot }` · `{ why: 'quota'|'blocked' }` | Save |
+| `save` · `saveFailed` | `{ slot }` · `{ why: 'quota'|'blocked'|'locked' }` (`locked`: another tab holds the life, § 11) | Save |
+| `saveSqueezed` | `{ what: 'bday'|'log'|'gallery' }` (room made on a full device: game.js shows a banner) | Save |
 | `speed` | `{ speed, skip }` (`skip: true` while ⏭ runs) | game.js |
 | `cheat` | `{ text, params }` (an English key and its params: the banner's numbers and ids) | Cheats |
 
-A new event: emit it, mark `// CONTRACT:` and report it.
+Every event of the table is emitted as built (session 6): `move` by `Home.move`, `partner` · `kid` · `pet` by People, `goal` · `dream` · `achievement` by Goals, `interview`, `breakdown` and `pcShutdown` included; `ui/sounds.js` hears them. A new event: emit it, mark `// CONTRACT:` and report it.
 
 **The Life feed** — `S.events.feed`, newest last, at most `FEED_MAX`: `{ h: hour, k: 'money'|'skill'|'card'|'uni'|'job'|'life'|'family'|'market'|'auto'|'health', t: 'Salary +{n}', p: { n: 26400 }, undo: null | { card, choice } }`. `t` is an **English key** translated on display (`tr(t, p)`); params named `skill`, `meter`, `home`, `card`, `subject`, `part`, `title` hold **ids** the UI turns into names, numbers are formatted by the UI. The sim writes feed keys only through `Events.feed(k, t, p)`, so the keys sit in the sim's source (the owner adds them to its `sim`/area section of the language tables). **One line a card:** a card that pauses gets its line when it is answered; one that does not pause (`'never'`) gets its line when it comes (`k: 'card'`, `p.card`), and its answer after `wait` days fills that same line (`k` `'auto'`|`'card'`, `p.choice`, `undo`) instead of adding a second one.
 
@@ -324,7 +326,10 @@ A new event: emit it, mark `// CONTRACT:` and report it.
 
 - `Save.write()` writes the slot with the lower `seq` (or the empty one); `Save.load()` takes the highest `seq` whose JSON parses and whose `sum` matches, else the birthday slot (and says so), else null.
 - `v` is the state's version (`State.VERSION`); `Save.migrations[v](state) → state` lifts v to v + 1 step by step. Fields the code does not know are kept and written back.
-- **Export file** `dev-life-<name>-<yyyy-mm-dd>.json`: `{ game: 'dev-life', v: 1, exportedAt, state, log: [years] }`.
+- **Export file** `dev-life-<name>-<yyyy-mm-dd>.json`: `{ game: 'dev-life', v: 1, exportedAt, sum, state, log: [years], codex, dictionary }` (`Save.export()`; `sum` the state's checksum, `codex` / `dictionary` the collections kept across lives). An import takes the log and the collections in (`Save.adopt(state)`, game.js's `continueLife`).
+- **Two tabs** (S5·B): `Save.tab` is this tab's id in `devLife.lock`; while another live tab holds the lock `Save.write()` writes nothing and emits `saveFailed` `{ why: 'locked' }`. The start screen's view `'elsewhere'` says "Dev Life is open in another tab" with **Use here** (`Game.takeOver()`: the life read again from the slots); `StartScreen.lost` is true in the tab that had the life and stopped saving (its text says so).
+- **While away** (S5·B): `Save.awayHours(seconds)`, `Save.awayBegin(hours)` → a job, `Save.awayStep(job, hours)` → done (the Bus muted, the autopilot answering, the birthday slot written on a birthday passed), `Save.awaySummary(job)` → the "While you were away" card (game.js: `Game.away` while it runs).
+- **A full device:** a write that does not fit makes room in this game's own keys only, oldest details first — the birthday slot, the oldest years of the log, the oldest Gallery life's photos (only a Gallery whose `sum` is `Rng.hash` of its lives, as `sim/gallery.js` writes it) — and emits `saveSqueezed`.
 - The sim saves nothing by itself: game.js calls `Save.write()` every `AUTOSAVE_SECONDS`, after every decision and on `visibilitychange`/`pagehide`/`freeze` (synchronous). The bot and save-check call it directly.
 
 ## 12. Texts, terms, the UI
@@ -358,9 +363,17 @@ Game.skip() · Game.skipping  // ⏭ (again: stop) · true while it runs
 Game.setDifficulty(level)    // in a running life: S.difficulty and S.difficultyLog (the next life's is devLife.difficulty)
 Game.save() → bool           // the life into its slot now
 Game.insets                  // { top, right, bottom, left } CSS px the HUD covers, measured every INSETS_POLL_MS → Scene.setInsets
+Game.takeOver()              // "Use here": this tab takes the life over from another one (§ 11)
+Game.away · Game.forwarding  // the While-away run · a typical life of Shift+2…7, lived a slice a frame (Cheats.forwardStep)
 ```
 
+game.js also opens what the life asks for: a new offer's comparison by the auto-pause (`Offers.pause(offer)` → `'important'|'never'`), the 💼 tab on a promotion or a layoff, the full screen a saved life was on (`PcTab.reopen()`; `PcTab.closeScreen()` when a life is left), an interview going on, a banner on `delivery`, 🖥️ on a tap on the desk (`Scene.pick`), the birthday report on `birthday` (`Birthday.open()`; Shift+B too) and on the 50th the Memoir; Shift+H calls `CodexUI.showAll(true)`.
+
 A card that pauses: after the hours' step game.js finds it in `S.events.open`; on *Auto-pause: None* its `auto` choice (else its `ignore` one) answers it unless it is `pause: 'always'`; else game.js pauses and calls `Cards.show(S.events.open)`, and **after the answer the time runs on at the speed it had** (the next waiting card first). `fx.open` (`open` on the Bus) opens a tab, the Dictionary, the shop or the Codex after the card. The sim saves nothing: game.js saves every `AUTOSAVE_SECONDS` while the time runs, ≈ 30 ms after a decision (`cardDone`, any `change`, a `pointerup`), synchronously when the page is hidden (and pauses), the birthday slot after the birthday's step. Space / Enter click the visible `#overlay` `button.primary`; on a card only a harmless one (*OK*, *Later*) is `primary`.
+
+**The sim's hooks between modules** (each named in its file's header): `Home.rent() / commuteHours() / choresHours() / mods() / value()` (sim/routine.js, sim/meters.js, sim/money.js), `Autopilot.answer(instance)` (sim/events.js on *Auto-pause: None*, sim/cheats.js), `Computer.deskMods(hour) / pcMods() / learnFit(skill)` (sim/meters.js, sim/skills.js), `People.household() / onMove(homeId)`, `Body.ill() / burnoutPhase()`.
+
+**The 🏠 Life tab's calls** (S4·D over S4·A): `Home.def / available / quote / move / pick / buyHelper / dropHelper / buyFurniture / setFood / setCoffee / value / rate / size / fits / income`, `People.household / kidStage / kidAge / next / circle / parentsAge / setLooking / setMoney / rename / adoptPet`, `Body.ill / burnoutPhase`, `Autopilot.RULES / has / setRule / setOn / why / nudges`.
 
 **The sim's setters the screens call:** `Routine.set(kind, act, hours)`, `Routine.preset(id)`, `Routine.choose(key, value) → bool` (`learn` a skill id, `method`, `uniShare` 0..1 in 0.1 steps, `sport`, `hobby`, `side`), `Routine.preview(plans)`; `Events.choose(iid, choiceId)`; `University`'s actions and `University.stipendNext()` (the 🎓 tab); `Money.move` (the 💰 tab).
 
@@ -406,15 +419,19 @@ Scene.frame(S, dtReal)             // one frame (game.js each frame; a steps fil
 Scene.pick(x, y) → 'desk' | 'window' | 'hero' | null    // the vignette's panel is 'hero'
 Scene.setInsets(fn)                // fn(w, h) → { top, right, bottom, left } CSS px the HUD covers (game.js: Game.insets);
                                    // the home is fitted into the rest
+Scene.layout() → { x, y, w, h, scale, area: { x, y, w, h }, pans }   // the home's box in the last frame (CSS px; S6·C: the
+                                   // tools check the home fits beside the meters)
 Scene.debug                        // { weather, season } overrides for the tools' screenshots (null = from the state)
 ```
+
+`Scene.view(S)` also carries `extras` (`S.desk.extras`), `job: { kind, where, title } | null` and `kids` (the vignettes' places read them), and the family at home comes from `PeopleArt.household(S, L, { spot, hourF, dow, day })` → others (the partner, the kids by age, the pet, the parents at theirs; at family time they gather around the hero).
 
 - **Units: metres.** A home layout and the hero are in metres; a `scale` is **px per metre**; in a layout **y runs down** from the top-left corner of the home's inside (a room's floor at `y + h`). A pose is drawn at its **support point** (x, y): the feet standing or walking, the floor under the seat sitting (desk, sit, eat, play), the mattress under the hips lying or reading in bed (sleep, read) — a spot's (x, y) is that point.
 - The scene draws `S.now` as the sim set it (§ 3): the hero at the spot of a `'home'` activity, or out through the door with the vignette `S.now.vignette` laid over the home; it never guesses a place (an `'out'` activity without one gets the neutral stand-in).
 - `Palette.at(hourF, season)` → `{ sky, skyLow, wall, wallShade, floor, ink, light, lamp, glow, night, sun, sunUp, golden, morning }` (colours; `night` 0..1, `sun` the daylight 0..1, `sunUp` along the sun's arc, `golden` near sunrise / sunset, `morning` before noon), `Palette.mix(a, b, t)`, `Palette.shade(c, k)`, `Palette.rgba(c, alpha)`, `Palette.daylight(season)` → `{ rise, set }`, `Palette.phase`, `Palette.rgb`; the swatches `SKIN HAIR GREY_HAIR CLOTHES TOPS WOOD FABRIC METAL`.
 - `HeroArt.draw(ctx, x, y, scale, p)`, `p = { pose, t (s), facing: 1|-1, age, heightCm, weightKg, look, glasses, clothes: 'hoodie'|'shirt'|'sweats'|'suit'|'pyjamas'|'sport'|'coat', mood, from, blend: 0..1 (a tween from the pose `from`), colors: { top, top2, bottom, shoes }, seed, shadow: false, tired, hold: 'mug'|'guitar' }`; poses `sleep desk read walk stand sit run eat play cheer phone write talk cook board` (`HeroArt.POSES`); `HeroArt.params(S, pose)` from the state (age from `Cal.age`, clothes by `HeroArt.clothesFor(S, pose)`: the activity, the place, the season and the year); `HeroArt.bounds(x, y, scale, p)` → a box in px (`Scene.pick`), `HeroArt.measures`.
 - `RoomsArt.layout(homeId) → { id, w, h, rooms: [{ id, kind, x, y, w, h }], window: { room, x, y, w, h } (the first of) windows, walls (the partitions, seen cut), spots: { act: { room, x, y, pose, facing } }, others: { who: { key: { x, y, pose, facing, room, hold } } }, lights: [{ id, kind: 'ceiling'|'desk', x, y, owner, room }], anchors: { pc, desk, bed, door: { x, front }, maxPc: { user } … }, shared }` (every activity with `place: 'home'` has a spot; `door` is where the hero leaves and comes back, `front` = through the front wall), `RoomsArt.draw(ctx, layout, cam, light, opts)` with `cam = { x, y, scale }`, `opts = { desk: S.desk.items, seed }`, `RoomsArt.FLOOR`. Drawn: `dorm`, `shared-flat`; any other id a neutral one-room home.
-- `Vignettes.draw(ctx, rect, id, view, t) → { x, y, scale } | null` (ids `lecture exam campus-cafe it-club office meeting gym park cafe conference kindergarten train` = `Vignettes.IDS`, and the card pictures `dorm`, `party`; returns where the hero's head is — the scene floats the pop-ups there — and px per metre, one object reused, or null when the hero is not in the picture; `Vignettes.has(id)` → the place is drawn, not the neutral stand-in; a place in `PLACES` is `{ w, h, minW, focus, top, windows: [{ x, y, w, h }], bg(g, view, R), live(g, view, t), tint(pal) }`, S3·D adds its places in that shape), `CityArt.draw(ctx, rect, { year, hourF, season, weather, seed })`, `FurnitureArt.draw(ctx, id, x, y, scale, opts)`, `PartsArt.draw(ctx, partOrId, x, y, w, h, { view: 'shop'|'desk'|'assembly'|'codex' })`, `PeopleArt.draw(ctx, x, y, scale, { who, age, look, pose, t })`, `DeskView.draw(ctx, rect, S, t)`, `AssemblyView.draw(ctx, rect, asm, t)` / `hit(x, y)`, `Photo.draw(ctx, rect, photo)`.
+- `Vignettes.draw(ctx, rect, id, view, t) → { x, y, scale } | null` (ids `lecture exam campus-cafe it-club office meeting gym park cafe conference kindergarten train` = `Vignettes.IDS`, and the card pictures `dorm`, `party`; returns where the hero's head is — the scene floats the pop-ups there — and px per metre, one object reused, or null when the hero is not in the picture; `Vignettes.has(id)` → the place is drawn, not the neutral stand-in; a place in `PLACES` is `{ w, h, minW, focus, top, windows: [{ x, y, w, h }], bg(g, view, R), live(g, view, t), tint(pal) }`, S3·D adds its places in that shape), `CityArt.draw(ctx, rect, { year, hourF, season, weather, seed })`, `FurnitureArt.draw(ctx, id, x, y, scale, opts)`, `PartsArt.draw(ctx, partOrId, x, y, w, h, { view: 'shop'|'desk'|'assembly'|'codex' })`, `PeopleArt.draw(ctx, x, y, scale, { who, age, look, pose, t })`, `DeskView.draw(ctx, rect, S, t)`, `AssemblyView.draw(ctx, rect, asm, t)` / `hit(x, y)`, `Photo.draw(ctx, rect, photo, opts?)` — `opts` the look and the people a Gallery entry does not keep in its photos (`{ look, heightCm, people, kidBorn, caption, frame, scale }`; without it they come from `S`) — and `Photo.castOf(album)` → `{ kidBorn: { id: year } }` (the kids' birth years from the first photo they are in, for the Memoir and the Gallery). `RoomsArt.draw`'s `opts` take `extras: S.desk.extras` too.
 - **Unknown ids draw something neutral** (a part by its kind, an item by its slot, a home as one room) — the fixtures use ids data/ does not define yet.
 - Cache sprites (an offscreen canvas per drawing and size); redraw at a capped rate when nothing moves (spec/screens.md › Performance). Weather and cosmetic variety come from `Rng.stream` (§ 2).
 
@@ -478,18 +495,16 @@ console.log(ctx.run('S.money.cash'));
 
 ## 17. Known gaps and decisions to make
 
-**Still open after session 2** (each marked `// CONTRACT:` where it lives):
+Everything the tracks' notes listed up to session 6 is built and in the parts above (the cheats, the Gallery, the saves, the Bus, the drawing APIs). **Still open after session 7:**
 
-- **`shared-flat`** (art/rooms.js draws it) has no entry in `data/homes.js` yet — S4·A: `{ id: 'shared-flat', name: 'Shared flat with friends', from: '2010', rent: 3800, rooms: ['bed', 'kitchen', 'bed'], space: 'small-desk', dist: 'inner', shared: true, art: 'shared-flat' }` (spec/life.md › Home).
-- **The cheats** (sim/cheats.js): done in session 4 — Shift+2…7 run a typical life to the chapter (`Cheats.run(id, { later: true })` → a job game.js runs with `Cheats.forwardStep` a slice a frame); Shift+O goes through `Offers.receive`; Shift+H opens the Codex in full (`CodexUI.showAll(true)`, game.js). Shift+X passes the first subject without a grade itself until `University.cheatPass()` → `{ subject }` exists; Shift+B fires the birthday's cards, the report comes with S5·C.
-- **The Life Gallery** (ui/start.js): `Gallery.add` / `Gallery.entry` / `GalleryUI.open` are called only when they exist (S5·A, S5·C).
-- **The new fields of § 4** are added by the modules' `ensure()`, not yet by `State.newLife` (sim/state.js): the next state version takes them in.
-- **The student cards' flags** are read by their owners: `crush` (S4·A, the partner), `contestTeam`, `internshipLead` (S2·A's contest and internship), `earplugs`, `maxStartup`, `thermos` (S4·A, S3·A).
-- **While away** and the two-tab lock: S5·B.
+- **The pandemic does not move a job home.** `news-pandemic` (2020-03-16) says work moves home for months and HISTORY sets the remote share of new offers to 0.9, but `S.job.where` stays `'office'` — the hero commutes through the lockdown (sim/career.js or sim/market.js should send office and hybrid jobs remote until `hybrid`, 2022-04). `tools/showcase-slides.js` sets the job remote for its 2020 slide.
+- **Net worth leaves the own home out.** `Money.worth()` subtracts the mortgage's principal but does not add `Home.value()`, so a life that buys a flat shows a negative net worth for years (the birthday report, the Memoir, the Gallery's records and `$worth` conditions).
+- **The new fields of § 4** are added by the modules' `ensure()`, not by `State.newLife` (`State.VERSION` is still 1): the next state version takes them in with a migration.
+- **HISTORY's `opens`** read by the sim: `agents` and `fourday` (sim/career.js), `ai` through `Skills.isOpen`; `containers`, `remote`, `robot`, `ar-glasses` and `tutor` (learning ×1.5) are not applied yet.
+- **The flag `maxStartup`** (a student card) is read by no one: Max's startup offer of chapter 3 or 5 does not look at it.
+- **The market's news lines** (`data/market.js`) keep their old English (`docs/texts-audit.md`): the Life feed saves a news line as its English key, so a rename needs a save migration of the feed's keys.
+- **A birthday passed While away** writes the birthday slot but shows no birthday report on coming back.
+- **XMP** is shown in the BIOS but not modelled: `Computer.perf` takes the memory stick's own speed (ui/assembly.js, `// CONTRACT:`).
+- **Shift+X** passes the first subject without a grade from sim/cheats.js itself: `University.cheatPass()` was never needed.
 
-**Earlier notes:**
-
-
-- **Not in SPEC.md › Files, added by the skeleton:** `data/meters.js` (the shared ids), `core/calendar.js`, `core/cursor.js` (docs/mobile.md), `core/update.js` (docs/pwa.md puts it in `core/`, SPEC.md in the root), `sim/cheats.js`, `ui/tabs.js` (the tab host), `ui/tabs/life.js`, `tools/fixtures-check.js`, `devLife.lang` (the remembered language) — now in SPEC.md › Files. SPEC.md's "art/ … icons" is the Icons engine in `data/icons.js` + `core/icons.js`.
-- **The Life feed's keys** are English texts in the sim's source but not inside a literal `tr()`, so `tools/i18n-check.js` does not see them; `terms-check.js` (S2·B) should also list feed keys missing from the tables (they are the string literals passed to `Events.feed`).
-- **The money's numbers** in `constants.js › state` and the data seeds follow the specs' tables (dorm 3 000, parents' help 7 000 / 4 500 / 0 −500 a year, savings 6 000); the tax curve, the stipend and the prices of living are the owners' sections to write.
+**Earlier notes, still true:** the Life feed's keys are English texts passed to `Events.feed`, not to a literal `tr()`, so `tools/i18n-check.js` does not see them — `tools/terms-check.js` lists the feed keys missing from the tables; the money's starting numbers in `constants.js › state` follow the specs' tables (the dorm 3 000, parents' help 7 000 / 4 500 / 0, −500 a year, savings 6 000).

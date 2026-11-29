@@ -426,7 +426,7 @@ const Shop = {
     const state = c.ok === 'no' ? '<span class="shFit no">✗ ' + esc(tr(stop.why, Why.params(stop.params))) + '</span>'
       : c.ok === 'cond' ? '<span class="shFit cond">⚠ ' + esc(tr('Works, but: {why}', { why: tr(c.issues.find((i) => i.ok === 'cond').why, Why.params(c.issues.find((i) => i.ok === 'cond').params)) })) + '</span>'
         : '<span class="shFit yes">✓ ' + esc(tr('Everything fits')) + '</span>';
-    return '<div class="shCart"><div class="shCartInfo"><b>🛒 ' + esc(tr('{n} parts', { n: s.cart.length })) + ' · 🪙 ' + esc(fmtMoney(total)) + '</b>' +
+    return '<div class="shCart"><div class="shCartInfo"><b>🛒 ' + esc(s.cart.length === 1 ? tr('1 part') : tr('{n} parts', { n: s.cart.length })) + ' · 🪙 ' + esc(fmtMoney(total)) + '</b>' +
       '<span class="hint small">' + esc(s.target === 'new' ? tr('For a new PC') : tr('For: {pc}', { pc: PcTab.machineName(Computer.main()) })) + '</span>' + state + '</div>' +
       '<div class="btnRow"><button type="button" class="ghost small" data-clear>' + esc(tr('Empty the cart')) + '</button>' +
       '<button type="button" class="primary" data-order' + (total > S.money.cash ? ' disabled' : '') + '>' + esc(total > S.money.cash ? tr('Not enough money') : tr('Order')) + '</button></div></div>';

@@ -8,8 +8,7 @@
 
 *[Читать на русском](README_RU.md)* · *[Läs på svenska](README_SV.md)*
 
-<!-- docs/showcase.gif (the chapters, 2010 → 2042) replaces this screenshot once it is made -->
-<a href="https://gray0072.github.io/ivan/dev-life/"><img src="screenshot.png" alt="Dev Life screenshot" width="800"></a>
+<a href="https://gray0072.github.io/ivan/dev-life/"><img src="docs/showcase.gif" alt="Dev Life in motion: one life through its chapters, from the dorm room of 2010 with Max and an old laptop, the first PC put together from parts, the first job and a shared flat, a flat of their own in the crypto years and the home office of the pandemic with a baby, to the AI era with the kids, a birthday report with the wheel of life, the house with a garden in the 2030s and the Memoir of the 50th birthday in 2042" width="800"></a>
 
 </div>
 
@@ -31,7 +30,7 @@ Open [index.html](index.html) in a browser. There is no build step and no server
 
 ## How to play
 
-- **New life:** pick the hero's name, look and birthday, the family's background (how much the parents can help), three **Life Dreams** (*An own home*, *Run a marathon*, *The dream PC*, *Speak at a conference*…), the difficulty and the sound. The life starts on 1 September 2010.
+- **New life:** pick the hero's name, look and birthday, the family's background (how much the parents can help), three **Life Dreams** (*Your own home*, *Run a marathon*, *The dream PC*, *Speak at a conference*…), the difficulty and the sound. The life starts on 1 September 2010.
 - **The routine** (🗓️ **Day**, or **R**): two 24-hour plans, *Weekday* and *Weekend*, set with sliders — sleep, work or classes, learning, a side project, sport, family, friends, a hobby and rest. The commute and the chores fill themselves in. Next to every meter you see what a week of this routine does to it (▲▲ / ▲ / – / ▼ / ▼▼), live while a slider moves. Presets: *Balanced*, *Crunch*, *Study sprint*, *Family first*, *Recovery*.
 - **The speeds:** ⏸ pause, ▶ (a day in 2 seconds, a year in about 12 minutes), ▶▶, ▶▶▶ (a year in about 2.5 minutes) and ⏭ — run to the next thing that needs you. The whole story takes about 5–8 hours; 20–40 minutes is two or three game years.
 - **The scene:** a cut-away home where the hero sleeps, codes at a glowing monitor, plays with the kids or the cat. When the hero goes out you see where: the lecture hall, the exam room, the office, a meeting, the gym, the park, a café with friends, the conference stage, the tram. The window shows the day, the night, the seasons and the city changing over 30 years; the hero ages, gains or loses weight and one day needs glasses. Tap a meter to see **why** it moves, with a quick fix where there is one.

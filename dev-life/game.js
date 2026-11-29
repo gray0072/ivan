@@ -584,17 +584,17 @@ const Game = {
       this.forwarding = { job: r.job, r, bannerAt: 0, t0: performance.now() };
       return;
     }
-    this.afterCheat(S !== before);
+    this.afterCheat(S !== before, id === 'birthday');
   },
   // the screens follow the changed life: the card again (or none), the open tab drawn again
-  afterCheat(newLife) {
+  afterCheat(newLife, report) {
     Cards.clear();
     this.cardIid = null;
     this.resumeTo = 0;
     if (newLife) { Save.clear(); if (Tabs.current) Tabs.close(); }
     Tabs.rerender();
     // a cheat's jump writes the birthday slot but shows no birthday report (Shift+B opens one on purpose)
-    if (this.birthdayDue) { this.birthdayDue = false; Save.birthday(); }
+    if (this.birthdayDue && !report) { this.birthdayDue = false; Save.birthday(); }
     this.afterSteps();
     this.save();
   },

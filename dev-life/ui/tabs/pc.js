@@ -272,7 +272,7 @@ const PcTab = {
     }
     for (const o of c.orders || []) {
       const days = Math.max(1, Math.ceil((o.arrives - S.hour) / 24));
-      html += '<div class="tRow pcOrder"><span>🚚 ' + esc(o.machine ? this.partName(o.machine) : tr('{n} parts', { n: o.parts.length })) + '</span><b>' +
+      html += '<div class="tRow pcOrder"><span>🚚 ' + esc(o.machine ? this.partName(o.machine) : (o.parts.length === 1 ? tr('1 part') : tr('{n} parts', { n: o.parts.length }))) + '</span><b>' +
         esc(days === 1 ? tr('arrives tomorrow') : tr('arrives in {n} days', { n: days })) + '</b></div>';
     }
     html += '<div class="btnRow pcBtns">' +

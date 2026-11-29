@@ -25,7 +25,7 @@
 <table>
   <tr>
     <td width="50%" valign="top">
-      <a href="https://gray0072.github.io/ivan/dev-life/"><img src="dev-life/screenshot.png" alt="Скриншот Dev Life"></a>
+      <a href="https://gray0072.github.io/ivan/dev-life/"><img src="dev-life/docs/showcase.gif" alt="Скриншот Dev Life"></a>
       <h3><img src="dev-life/icon.svg" alt="" width="28" height="28" align="center"> Dev Life</h3>
       <p>Спокойная idle-стратегия о жизни: проживите жизнь программиста от первого дня в университете в 2010 году до 50-летия в 2042-м. Настраивайте распорядок дня, учитесь, меняйте работу, собирайте свой ПК из настоящих деталей, заводите семью — и ищите баланс. Проиграть нельзя.</p>
       <p><code>Симулятор</code> <code>Стратегия</code></p>

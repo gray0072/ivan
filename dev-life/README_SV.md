@@ -8,8 +8,7 @@
 
 *[Read in English](README.md)* · *[Читать на русском](README_RU.md)*
 
-<!-- docs/showcase.gif (the chapters, 2010 → 2042) replaces this screenshot once it is made -->
-<a href="https://gray0072.github.io/ivan/dev-life/"><img src="screenshot.png" alt="Skärmbild från Dev Life" width="800"></a>
+<a href="https://gray0072.github.io/ivan/dev-life/"><img src="docs/showcase.gif" alt="Dev Life i rörelse: ett liv genom kapitlen, från studentrummet 2010 med Max och en gammal laptop, den första datorn byggd av delar, det första jobbet och en delad lägenhet, en egen lägenhet under kryptoåren och hemmakontoret under pandemin med en bebis, till AI-eran med barnen, en födelsedagsrapport med livshjulet, huset med trädgård på 2030-talet och memoarerna på 50-årsdagen 2042" width="800"></a>
 
 </div>
 
@@ -41,7 +40,7 @@ Spelbart på engelska, ryska eller svenska: välj språk högst upp på startsk�
 - **Bygg din egen dator:** köp delar i butiken (riktiga namn fram till 2026: Intel Core, AMD Ryzen, GeForce, Samsung EVO…) och sätt ihop dem med dra och släpp — processorn i sockeln, kylpastan, minnet i rätt platser, kablarna, första starten. En fel del förstör ingenting: den passar inte eller datorn startar inte, och tipset säger varför. Varje del har ett eget kort i 📘 **Hårdvarukodexen**: vad den gör, vad dess siffror betyder och en jämförelse som ett barn förstår. En snabbare dator, en bra stol och ett bra skrivbord betalar sig i snabbhet och hälsa.
 - **En födelsedag varje år:** spelet pausar för en kort rapport — tårtan, årets foto, pengarna, karriären, kroppen, människorna, årets höjdpunkt, **livshjulet** (karriär, pengar, hälsa, sinne, kärlek och familj, vänner, utveckling, hem) och poängen för **livsbalans**. **Detaljer** öppnar årets bok: timmarna per aktivitet, diagram per månad, köpen och vad de gav, händelserna, tre vänliga tips och årets tekniknyheter.
 - **Mål:** de tre livsdrömmarna, tre mål per kapitel (karriär, hälsa, liv) för ★, prestationer, 📷 fotoalbumet (ett foto om året) och korten om teknikhistoria. Inget är obligatoriskt, inget kan misslyckas.
-- **Slutet:** 50-årsdagen, den 30 augusti 2042 som standard, är en fest med alla som hjälten har hållit kontakten med. Sedan berättar **memoarerna** livet som du spelade det — en sida per kapitel med dess foto, människorna, alla byggda datorer på rad från den gamla laptopen till det sista bygget, jobben, det sista livshjulet och ditt livs **titel** (*Den balanserade arkitekten*, *Arbetsnarkomanen som blev CTO*, *Familjehackaren*…). Sedan **Lev vidare** (till 2050) eller **Ett nytt liv**.
+- **Slutet:** 50-årsdagen, den 30 augusti 2042 som standard, är en fest med alla som hjälten har hållit kontakten med. Sedan berättar **memoarerna** livet som du spelade det — en sida per kapitel med dess foto, människorna, alla byggda datorer på rad från den gamla laptopen till det sista bygget, jobben, det sista livshjulet och ditt livs **titel** (*Den balanserade arkitekten*, *CTO:n som alltid jobbade*, *Den familjekära hackaren*…). Sedan **Lev vidare** (till 2050) eller **Ett nytt liv**.
 - **Livsgalleriet** sparar varje avslutat liv: läs dess memoarer och album igen, **jämför** två liv sida vid sida (*”Liv 2: 3 000 fler timmar med familjen”*), se rekorden bland alla dina liv och spara ett livs kort som en bild att dela. Ett liv kan också sparas där oavslutat, från 30 års ålder.
 
 ## Styrning

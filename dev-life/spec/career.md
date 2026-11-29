@@ -120,7 +120,7 @@ The base salary by title and year, a month **before tax**, in the sizes of Swedi
 An interview is a small card sequence (1 round on Easy, 2 on Medium, 3 on Hard):
 
 1. **A chat** — Communication and Calm decide the impression (shown as a bar).
-2. **Questions** (Medium and Hard) — 2–3 short multiple-choice questions from `data/questions.js`, by the job's stack and the year, simple and friendly ("Which is faster to find a name in a sorted list of a million: reading from the start, or halving the list each time?"; "What does RAM hold when the computer is switched off?"). The hero's level of the skill **highlights the likely answer** at higher levels (a senior "knows"); a wrong answer lowers the chance, never ends it.
+2. **Questions** (Medium and Hard) — 2–3 short multiple-choice questions from `data/questions.js`, by the job's stack and the year, simple and friendly ("Which way is faster to find a name in a sorted list of a million: reading from the start, or halving the list each time?"; "What does RAM hold when the computer is switched off?"). The hero's level of the skill **highlights the likely answer** at higher levels (a senior "knows"); a wrong answer lowers the chance, never ends it.
 3. **The result** — the chance is shown before the start (*likely*, *maybe*, *a long shot*); preparation (a weekend of study before, a book) raises it. A refusal is a kind card with what would help ("They wanted more Backend").
 
 ## Side projects, freelance and an own product

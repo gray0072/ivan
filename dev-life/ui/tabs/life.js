@@ -285,7 +285,7 @@ const LifeTab = {
     // the friends
     const c = People.circle();
     html += '<h3>' + trh('Friends') + '</h3><div class="tCard"><div class="tRow"><span>' + trh('Your circle') + '</span><b>' +
-      esc(tr('{n} people, {close} close', { n: c.size, close: c.close })) + '</b></div>' +
+      esc(tr('People: {n}, close: {close}', { n: c.size, close: c.close })) + '</b></div>' +
       '<div class="tRow"><span>' + trh('How close') + '</span><b>' + this.bar(c.closeness) + ' ' + esc(this.closeWord(c.closeness)) + '</b></div>' +
       P.friends.map((f) => '<div class="lfRow"><span>🤝 ' + esc(f.name) + (f.since ? ' <span class="hint small">' + trh('since {y}', { y: Cal.at(f.since).y }) + '</span>' : '') +
         '</span><b>' + this.bar(f.bond) + '</b></div>').join('') + '</div>';
@@ -313,7 +313,7 @@ const LifeTab = {
     const esc = Glossary.esc, B = S.body;
     const ill = Body.ill();
     let html = '<h3>' + trh('Now') + '</h3><div class="tCard">';
-    if (ill) html += '<div class="tRow"><span>🤒 <b>' + esc(this.illName(ill.id)) + '</b></span><b>' + esc(tr('{n} days left', { n: ill.daysLeft })) + '</b></div>';
+    if (ill) html += '<div class="tRow"><span>🤒 <b>' + esc(this.illName(ill.id)) + '</b></span><b>' + esc(ill.daysLeft === 1 ? tr('1 day left') : tr('{n} days left', { n: ill.daysLeft })) + '</b></div>';
     if (B.pain) html += '<div class="tRow"><span>😣 ' + trh('Your back hurts') + '</span><b>' + trh('[[Physio|physio]] or a better chair helps') + '</b></div>';
     if (B.eyes === 'tired') html += '<div class="tRow"><span>👓 ' + trh('Your eyes are tired') + '</span><b>' + trh('Glasses or breaks help') + '</b></div>';
     if (!ill && !B.pain && B.eyes !== 'tired') html += '<p class="hint">' + trh('You are well.') + '</p>';

@@ -25,7 +25,7 @@
 <table>
   <tr>
     <td width="50%" valign="top">
-      <a href="https://gray0072.github.io/ivan/dev-life/"><img src="dev-life/screenshot.png" alt="Dev Life screenshot"></a>
+      <a href="https://gray0072.github.io/ivan/dev-life/"><img src="dev-life/docs/showcase.gif" alt="Dev Life screenshot"></a>
       <h3><img src="dev-life/icon.svg" alt="" width="28" height="28" align="center"> Dev Life</h3>
       <p>A calm idle life strategy: live a programmer's life from the first day of university in 2010 to the 50th birthday in 2042. Set the day's routine, learn, change jobs, build your own PC from real parts, start a family — and find the balance. It cannot be lost.</p>
       <p><code>Simulator</code> <code>Strategy</code></p>

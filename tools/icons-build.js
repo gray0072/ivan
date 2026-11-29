@@ -8,7 +8,7 @@
 // on what the engine cannot reach: such a character in a CSS `content` or in a fillText call.
 //
 // Usage: node tools/icons-build.js <folder>...          write the files; say if they changed: bump their ?v=N
-//        node tools/icons-build.js --check <folder>...  change nothing, exit 1 if anything is out of date
+//        node tools/icons-build.js --check <folder>...  change nothing (--check may come after the folders too), exit 1 if anything is out of date
 
 const fs = require('fs'), path = require('path');
 
@@ -105,8 +105,8 @@ async function build(folder, check) {
 
 (async () => {
   const args = process.argv.slice(2);
-  const check = args[0] === '--check';
-  const folders = check ? args.slice(1) : args;
+  const check = args.includes('--check');           // before or after the folders
+  const folders = args.filter((a) => a !== '--check');
   if (!folders.length) { console.error('usage: node tools/icons-build.js [--check] <folder>...'); process.exit(2); }
   let ok = true;
   for (const f of folders) if (!await build(f, check)) ok = false;

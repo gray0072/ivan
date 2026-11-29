@@ -36,7 +36,7 @@ Age 25–27. A better flat; maybe abroad.
 
 Age 28–30. The home office becomes the workplace.
 
-- **Goals:** career *Thrive remote: two good reviews while remote* · health *Keep Fitness above 50 through the lockdowns* · life *A home office with a door* (or *A wedding*, if together).
+- **Goals:** career *Work well from home: two good reviews* · health *Keep Fitness above 50 in the lockdowns* · life *A home office with a door* (or *A wedding*, if together).
 - **Scripted:** the wedding (if together; a small one in the lockdown or a big one later), the home office upgrade, a pet.
 - **History:** 2020-03 **the pandemic**: offices close, all jobs remote for months, Friends decays faster, gyms closed (sport → running and home workouts), the desk becomes vital (webcam, headset, chair cards); a three-month hiring dip, then a remote-hiring boom; 2020-11 ARM laptops arrive (a Codex card); 2021 **the chip shortage**: GPUs and consoles out of stock, a waiting list, prices up; 2022 offices reopen as hybrid (a choice per job), the late-2022 **layoffs** start, 2022-11-30 **ChatGPT** — the closing card of the chapter: *"Something new arrived. Everyone is talking about it."* (AI tools skill opens).
 
@@ -44,7 +44,7 @@ Age 28–30. The home office becomes the workplace.
 
 Age 31–35. The trade changes faster than ever.
 
-- **Goals:** career *Reach AI tools 5 and keep a job you like* · health *A check-up every year and act on it* · life *A first child* (or another Life Dream of the *life* kind chosen by the player: *An own home*, *Live abroad*).
+- **Goals:** career *Reach AI tools 5 and keep a job you like* · health *A check-up every year, and act on it* · life *A first child* (or *A life dream come true*: another Life Dream of the *life* kind chosen by the player, *Your own home*, *Live abroad*).
 - **Scripted:** layoffs at the hero's company (a card: *stay and take more work*, *take the package*, *the company keeps you* by performance), the first child (a joint decision) and the parental leave choice, the lead / architect / manager branch, Max's startup offer if not taken in chapter 3.
 - **History:** 2023 AI assistants in every editor (the AI tools multiplier at work; juniors' demand ▼; the *"Will AI take my job?"* card: Calm − unless AI tools ≥ 3, with the choice to learn it); 2024 AI demand ▲▲, GPUs for AI expensive, local models on a home GPU (VRAM matters); 2025 AI agents write and run code (*"Vibe coding"* card: output ▲ for those with AI tools, Fundamentals matters for checking the work); 2026 memory and GPU prices rise with AI data centres, the four-day-week debate; 2027 *forecast*: agent teams in companies — the hero's role shifts to reviewing, designing and leading (Leadership and Architecture value ▲).
 

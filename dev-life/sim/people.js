@@ -223,7 +223,7 @@ const People = (() => {
       if (a >= KID_TEEN_AGE && a < KID_LEAVES_AGE) teen = true;
       if (k.born.m === d.m && k.born.d === d.d && a > 0) {
         if (a === KID_SCHOOL_AGE) feed('{kid} started school', { kid: k.name });
-        else if (a === KID_LEAVES_AGE) feed('{kid} moved out to a first own home', { kid: k.name });
+        else if (a === KID_LEAVES_AGE) feed('{kid} moved out to a home of their own', { kid: k.name });
         else feed('{kid} turned {n}', { kid: k.name, n: a });
       }
     }
