@@ -233,7 +233,8 @@ const RoutineUI = {
   // ---------- the choices inside the activities ----------
 
   choicesHtml() {
-    const c = S.routine.choices || {};
+    // the skill shown is the one learned now: the learning plan's step when a plan runs (Skills.target)
+    const c = Object.assign({}, S.routine.choices || {}, typeof Skills !== 'undefined' ? { learn: Skills.target().skill } : {});
     const esc = Glossary.esc;
     const ym = Cal.ym(S.hour);
     const sel = (key, label, icon, opts) => '<label class="rtChoice"><span>' + icon + ' ' + esc(label) + '</span><select data-choice="' + key + '">' +
@@ -247,17 +248,33 @@ const RoutineUI = {
     if (S.uni && S.uni.status === 'studying') {
       const share = Math.round((c.uniShare === undefined ? 1 : c.uniShare) * 100);
       html += '<label class="rtChoice share"><span>🎓 ' + esc(tr('Learning hours for the university')) + ' <b class="shareVal">' + share + ' %</b></span>' +
-        '<input type="range" data-choice="uniShare" min="0" max="100" step="10" value="' + share + '"></label>';
+        '<input type="range" data-choice="uniShare" min="0" max="100" step="10" value="' + share + '">' +
+        '<small class="hint shareHint">' + this.shareHint(share) + '</small></label>';
     }
     return html;
   },
-  shareLabel(inp) { const b = inp.closest('label').querySelector('.shareVal'); if (b) b.textContent = inp.value + ' %'; },
+  // what the share means: the university's subjects (the exams) get this part of the 📚 hours, the rest goes to
+  // the player's own skill of the 📚 Learn tab
+  shareHint(share) {
+    const study = S.routine.plans.weekday.study || 0;
+    const uni = Math.round(study * share / 10) / 10, own = Math.round((study - study * share / 100) * 10) / 10;
+    const skill = typeof Skills !== 'undefined' ? (SKILLS.find((x) => x.id === Skills.target().skill) || {}).name : null;
+    return trh("A weekday: {uni} h for the university's subjects (the exams), {own} h for your own skill: {skill}.",
+      { uni: fmtNum(uni, uni % 1 ? 1 : 0), own: fmtNum(own, own % 1 ? 1 : 0), skill: skill ? tr(skill) : '' });
+  },
+  shareLabel(inp) {
+    const l = inp.closest('label'), b = l.querySelector('.shareVal'), h = l.querySelector('.shareHint');
+    if (b) b.textContent = inp.value + ' %';
+    if (h) h.innerHTML = this.shareHint(+inp.value);
+  },
   // a choice inside the hours: Routine.choose(key, value)
   choose(t) {
     const key = t.dataset.choice;
     if (!key) return;
     const v = key === 'uniShare' ? +t.value / 100 : t.value;
-    if (typeof Routine.choose === 'function') { Routine.choose(key, v); this.sync(); this.update(); }
+    // the skill goes through Career.setLearning: with a learning plan running it becomes the plan's first step
+    if (key === 'learn' && typeof Career !== 'undefined' && Career.setLearning) { Career.setLearning(v); this.sync(); this.update(); }
+    else if (typeof Routine.choose === 'function') { Routine.choose(key, v); this.sync(); this.update(); }
     else HUD.banner('This choice arrives with the simulation.');
   }
 };

@@ -41,7 +41,7 @@
 // Learning (the 📚 tab; the speeds: Skills.rate):
 //   Career.methods(skill?) → [{ id, name, rate, cost: { kind: 'free' | 'once' | 'month' | 'big', kr } | null, ok,
 //                               why: null | English key }]
-//   Career.setLearning(skill, method) · Career.queueAdd(skill, target, method) · Career.queueRemove(i)
+//   Career.planHead() (the plan's step learned now, -1: none) · Career.setLearning(skill, method) · Career.queueAdd(skill, target, method) · Career.queueRemove(i)
 //   Career.startBootcamp(skill) · Career.conference(skill) · Career.learnInfo() → { target, rate, methods, queue,
 //                               certificates, bootcamp }
 //
@@ -711,11 +711,30 @@ const Career = (() => {
     return out;
   }
 
+  // the plan's step learned now (its index in S.learn.queue), or -1: the plan is empty or done
+  function planHead() {
+    return S.learn.queue.findIndex((t) => S.skills[t.skill] && S.skills[t.skill].lvl < t.target && Skills.isOpen(t.skill));
+  }
+  // the skill and the way learned now. With a plan running, the plan decides (Skills.target), so a pick goes into it:
+  // a skill becomes its first step (moved up when it is already in the plan, else a new step to the next level), a
+  // way changes the first step's way. → false for a way not open now (methods() says why)
   function setLearning(skill, method) {
-    if (skill && !Routine.choose('learn', skill)) return false;
+    if (skill && SKILL_IDS.indexOf(skill) < 0) return false;
+    const sk = skill || Skills.target().skill;
     if (method) {
-      const m = methods(skill).find((x) => x.id === method);
+      const m = methods(sk).find((x) => x.id === method);
       if (!m || !m.ok) return false;
+    }
+    const q = S.learn.queue;
+    const hi = planHead();
+    if (skill && hi >= 0 && q[hi].skill !== skill) {
+      const j = q.findIndex((t, k) => k > hi && t.skill === skill && lvl(skill) < t.target);
+      const step = j >= 0 ? q.splice(j, 1)[0] : { skill, target: clamp(lvl(skill) + 1, 1, SKILL_MAX), method: method || q[hi].method || 'free' };
+      q.splice(hi, 0, step);
+    }
+    if (skill) Routine.choose('learn', skill);
+    if (method) {
+      if (hi >= 0) q[hi].method = method;
       Routine.choose('method', method);
     }
     courseLine();
@@ -943,6 +962,6 @@ const Career = (() => {
   }
 
   return { ensure, startSearch, hour, day, week, month, review, take, quit, stay, askRaise, canAskRaise, promote, declinePromotion,
-    layoffChoice, setOpen, goFreelance, output, perfWord, summary, profile, methods, setLearning, queueAdd, queueRemove,
+    layoffChoice, setOpen, goFreelance, output, perfWord, summary, profile, methods, planHead, setLearning, queueAdd, queueRemove,
     startBootcamp, conference, learnInfo, lose, leave, atHome };
 })();

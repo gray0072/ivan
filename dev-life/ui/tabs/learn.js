@@ -54,7 +54,13 @@ const LearnTab = {
     el.innerHTML = this.nowHtml(info) + this.methodsHtml(info) + this.planHtml(info) + this.skillsHtml(info) + this.bigHtml(info) + this.certsHtml(info);
     this.wire(el, info);
   },
-  refresh(el) { if (this.key() !== this.drawn) this.render(el); },
+  // a redraw while the time runs never closes a list the player has open, and the plan's form keeps its picks
+  refresh(el) {
+    const a = document.activeElement;
+    if (a && a.tagName === 'SELECT' && el.contains(a)) return;
+    if (this.key() !== this.drawn) this.render(el);
+  },
+  form: null,                                           // the plan's form: { skill, level, method } the player picked
 
   // ---------- learning now ----------
 
@@ -66,8 +72,10 @@ const LearnTab = {
     const pct = s.lvl >= SKILL_MAX ? 100 : Math.round(Math.max(0, Math.min(1, s.xp / Math.max(1, need))) * 100);
     const week = (Routine.preview().xp || {})[id] || 0;
     const hours = (S.routine.plans.weekday.study || 0) * 5 + (S.routine.plans.weekend.study || 0) * 2;
+    const own = Skills.ownShare();                      // a student's share of the hours that is their own
     let when;
     if (s.lvl >= SKILL_MAX) when = trh('The top level: nothing more to learn here.');
+    else if (week <= 0 && hours > 0 && own <= 0) when = trh('All your learning hours go to the university now. Give some to your own skills with the slider "Learning hours for the university" in the day plan.');
     else if (week <= 0) when = trh('No learning hours in your day plan yet.');
     else {
       const w = Math.max(1, Math.ceil((need - s.xp) / week));
@@ -75,9 +83,11 @@ const LearnTab = {
     }
     let h = '<h3>' + trh('Learning now') + '</h3><div class="tCard lnNow"><div class="lnNowHead"><span class="lnIcon">' + (d ? d.icon : '📚') + '</span><div>' +
       '<b>' + esc(this.name(id)) + '</b><div class="hint small">' + trh('Level {n}: {name}', { n: s.lvl, name: tr(SKILL_LEVEL_NAMES[s.lvl] || '') }) + '</div></div>' +
-      '<span class="pill">' + this.methodIcon(info.target.method) + ' ' + esc(this.methodName(info.target.method)) + '</span></div>' +
+      '<span class="pill lnWay">' + this.methodIcon(info.target.method) + ' ' + esc(this.methodName(info.target.method)) + '</span></div>' +
       '<div class="bar lnXp"><i style="width:' + pct + '%"></i></div>' +
-      '<div class="tRow"><span>' + trh('Learning hours') + '</span><b>' + trh('{n} h a week', { n: fmtNum(hours, hours % 1 ? 1 : 0) }) + '</b></div>' +
+      (own < 1 ? '<div class="tRow"><span>' + trh('Learning hours: yours / for the university') + '</span><b>' +
+        trh('{own} / {uni} h a week', { own: fmtNum(hours * own, (hours * own) % 1 ? 1 : 0), uni: fmtNum(hours * (1 - own), (hours * (1 - own)) % 1 ? 1 : 0) }) + '</b></div>'
+        : '<div class="tRow"><span>' + trh('Learning hours') + '</span><b>' + trh('{n} h a week', { n: fmtNum(hours, hours % 1 ? 1 : 0) }) + '</b></div>') +
       '<div class="tRow"><span>' + trh('Speed') + '</span><b>' + trh('{n} XP an hour', { n: fmtNum(info.rate, info.rate % 1 ? 1 : 0) }) + '</b></div>' +
       '<p class="hint">' + when + '</p>';
     for (const n of this.limits(id)) h += '<p class="note warm lnLimit">' + n + '</p>';
@@ -106,7 +116,9 @@ const LearnTab = {
     const esc = Glossary.esc;
     const base = (info.methods.find((m) => m.id === 'free') || {}).rate || 1;
     const cur = info.target.method;
-    return '<h3>' + trh('How to learn') + '</h3><div class="lnMethods">' + info.methods.map((m) => {
+    const plan = info.queue.length && Career.planHead() >= 0;
+    return '<h3>' + trh('How to learn') + '</h3>' + (plan ? '<p class="hint">' + trh('Your learning plan runs now: a way picked here changes its first step.') + '</p>' : '') +
+      '<div class="lnMethods">' + info.methods.map((m) => {
       const x = base ? m.rate / base : 1;
       const arrows = x >= 1.5 ? '▲▲' : x > 1.05 ? '▲' : '–';
       const pressed = m.id === cur;
@@ -134,7 +146,7 @@ const LearnTab = {
       (items || '<p class="hint">' + trh('Empty: the hours go to the skill you picked. Add steps and each starts when the one before is done.') + '</p>') +
       '<div class="lnAdd"><select data-q-skill aria-label="' + esc(tr('Skill')) + '">' + opt + '</select><select data-q-level aria-label="' + esc(tr('Level')) + '">' + lv.join('') +
       '</select><select data-q-method aria-label="' + esc(tr('How to learn')) + '">' + mt + '</select>' +
-      '<button type="button" class="ghost small" data-q-add>' + trh('Add') + '</button></div></div>';
+      '<button type="button" class="ghost small" data-q-add>' + trh('Add to the plan') + '</button></div></div>';
   },
 
   // ---------- the skills ----------
@@ -143,7 +155,9 @@ const LearnTab = {
     const esc = Glossary.esc;
     const tags = Market.tags();
     const groups = [['tech', tr('Programming')], ['base', tr('The base')], ['soft', tr('People and words')]];
-    let h = '<h3>' + trh('Your skills') + '</h3><p class="hint">' + trh('Tap a skill to learn it now. Hot means companies want it more this year.') + '</p>';
+    const plan = info.queue.length && Career.planHead() >= 0;
+    let h = '<h3>' + trh('Your skills') + '</h3><p class="hint">' + (plan ? trh('Tap a skill to learn it now: it becomes the first step of your plan, the others wait.')
+      : trh('Tap a skill to learn it now.')) + ' ' + trh('Hot means companies want it more this year.') + '</p>';
     for (const [g, gname] of groups) {
       const list = SKILLS.filter((s) => s.group === g && Skills.isOpen(s.id));
       if (!list.length) continue;
@@ -208,21 +222,30 @@ const LearnTab = {
   wire(el, info) {
     const on = (sel, fn) => el.querySelectorAll(sel).forEach((b) => b.addEventListener('click', () => fn(b)));
     const redraw = () => CareerTab.redraw();
-    on('[data-learn]', (b) => { if (Career.setLearning(b.dataset.learn)) redraw(); });
+    on('[data-learn]', (b) => { if (Career.setLearning(b.dataset.learn)) { HUD.banner('Learning now: {skill}', { skill: this.name(b.dataset.learn) }); redraw(); } });
     on('[data-why]', (b) => Why.open('skill', b.dataset.why));
-    on('[data-method]', (b) => { if (Career.setLearning(null, b.dataset.method)) redraw(); });
+    on('[data-method]', (b) => {
+      if (Career.setLearning(null, b.dataset.method)) { redraw(); return; }
+      const m = info.methods.find((x) => x.id === b.dataset.method);
+      HUD.banner((m && m.why) || 'Not possible now');
+    });
     on('[data-unq]', (b) => { Career.queueRemove(+b.dataset.unq); redraw(); });
     on('[data-day]', () => Tabs.open('day'));
-    const sk = el.querySelector('[data-q-skill]'), lv = el.querySelector('[data-q-level]');
+    const sk = el.querySelector('[data-q-skill]'), lv = el.querySelector('[data-q-level]'), mt = el.querySelector('[data-q-method]');
     if (sk && lv) {
+      const F = this.form;
+      const has = (sel, v) => !!sel && [...sel.options].some((o) => o.value === String(v));
       const sync = () => { const s = S.skills[sk.value]; lv.value = String(Math.min(SKILL_MAX, (s ? s.lvl : 0) + 1)); };
-      sk.value = info.target.skill;
-      sync();
-      sk.addEventListener('change', sync);
+      const keep = () => { this.form = { skill: sk.value, level: lv.value, method: mt ? mt.value : 'free' }; };
+      sk.value = F && has(sk, F.skill) ? F.skill : info.target.skill;
+      if (F && F.skill === sk.value && has(lv, F.level)) lv.value = F.level; else sync();
+      if (mt && F && has(mt, F.method)) mt.value = F.method;
+      sk.addEventListener('change', () => { sync(); keep(); });
+      lv.addEventListener('change', keep);
+      if (mt) mt.addEventListener('change', keep);
     }
     on('[data-q-add]', () => {
-      const m = el.querySelector('[data-q-method]');
-      if (Career.queueAdd(sk.value, +lv.value, m ? m.value : 'free')) redraw();
+      if (Career.queueAdd(sk.value, +lv.value, mt ? mt.value : 'free')) { this.form = null; redraw(); }
     });
     on('[data-bootcamp]', () => this.bootcamp(info.target.skill));
     on('[data-conf]', () => {

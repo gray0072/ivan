@@ -94,6 +94,7 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep
   await errors('after New life');
 
   // ---------- ▶▶▶ for a few game weeks, the cards answered ----------
+  await ev(`PauseMenu.set('pace', 8); 'ok'`);           // the Game pace 8×: three game weeks fit in the minute below
   const start = await ev('S.hour');
   await press('#hud [data-speed="3"]');
   check(await ev('Game.speed === 3'), 'the ▶▶▶ button sets the speed');

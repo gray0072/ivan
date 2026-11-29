@@ -760,7 +760,8 @@ button.ckOffer { display: flex; align-items: center; gap: 10px; }
 
 /* the Learn tab */
 .lnNowHead { display: flex; align-items: center; gap: 10px; }
-.lnNowHead > div { flex: 1; }
+.lnNowHead > div { flex: 1; min-width: 0; }
+.lnNowHead .pill.lnWay { flex: 0 1 auto; min-width: 0; max-width: 46%; white-space: normal; text-align: center; line-height: 1.25; padding: 3px 10px; }
 .lnNowHead .hint { margin: 0; }
 .lnIcon { flex: none; width: 34px; text-align: center; font-size: 22px; }
 .lnXp { margin: 8px 0 4px; height: 10px; }

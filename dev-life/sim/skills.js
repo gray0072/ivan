@@ -12,6 +12,7 @@
 //                                 🛠️ side projects; and, while sim/university.js has no hour(), the classes' and the
 //                                 university share's XP to the year's subjects' skills (UNI_XP_FALLBACK)
 //   Skills.learnHour(frac)        `frac` of an hour of own learning on the plan's skill
+//   Skills.ownShare() → 0..1      the share of the 📚 hours that is the player's own (a student gives the rest to the university)
 //   Skills.day() = Skills.rustDay()   the daily rust of unused skills
 //   Skills.target() → { skill, method }   what own learning goes to now (the queue's head, else the routine's choice)
 //   Skills.rate(skill, method) → XP an hour now
@@ -150,5 +151,5 @@ const Skills = (() => {
     return out;
   }
 
-  return { need, level, levelName, isOpen, addXp, target, rate, learnHour, hour, day, rustDay: day, hourStart, hourPop, previewWeek };
+  return { need, level, levelName, isOpen, addXp, target, rate, learnHour, ownShare, hour, day, rustDay: day, hourStart, hourPop, previewWeek };
 })();
