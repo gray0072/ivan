@@ -1,5 +1,5 @@
 {
- "styles.css": "6f33598cab45",
+ "styles.css": "2c564fef0131",
  "data/icons.js": "bd4f52f272d3",
  "core/icons.js": "45eb7a15774b",
  "constants.js": "fcdd2fd80751",
@@ -56,7 +56,7 @@
  "art/pc-parts.js": "fc103ccdba12",
  "art/city.js": "3d1d28485d8f",
  "art/people.js": "ff6b7de49db5",
- "render/scene.js": "8678bf39fc1f",
+ "render/scene.js": "8741495e5b03",
  "render/desk.js": "5119548ec0dd",
  "render/assembly.js": "c4ee0fee47b7",
  "render/vignettes.js": "e9e203c0df6c",
@@ -88,5 +88,5 @@
  "ui/start.js": "37c5d5691d06",
  "ui/pause.js": "73f0399a36a9",
  "ui/sounds.js": "b320402bbd33",
- "game.js": "7899745ed966"
+ "game.js": "53f53fffe51b"
 }
