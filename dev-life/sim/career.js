@@ -311,7 +311,9 @@ const Career = (() => {
     const r = REVIEW_RAISE[band];
     const pct = Rng.range(r[0], r[1]) * (0.8 + 0.2 * Market.stackDemand(J.stack));
     const top = Math.max(J.salary, Offers.bandTop(J.title));
-    const salary = roundKr(Math.min(J.salary * (1 + pct), top));
+    // BALANCE (session 6 · A): never below the band's floor after a review (SALARY_BAND_FLOOR, the yearly pay round)
+    const floor = roundKr(Offers.bandTop(J.title) / SALARY_BAND_TOP * SALARY_BAND_FLOOR);
+    const salary = Math.max(roundKr(Math.min(J.salary * (1 + pct), top)), Math.min(floor, top));
     const raise = Math.max(0, salary - J.salary);
     J.salary += raise;
     let bonus = 0;
@@ -859,7 +861,10 @@ const Career = (() => {
     const s = C.side;
     if (s && s.launched) {
       const active = s.kind === 'app';
-      s.users = Math.max(0, Math.round(s.users * (1 + (active ? Rng.range(SIDE_APP.growth[0], SIDE_APP.growth[1]) * appQuality() : -0.05)
+      // BALANCE (session 6 · A): the growth slows as the app nears what its quality can reach (SIDE_APP.cap ×
+      // quality users) — it used to compound forever (an app paid millions a month by 2030)
+      const room = 1 - s.users / (SIDE_APP.cap * appQuality());
+      s.users = Math.max(0, Math.round(s.users * (1 + (active ? Rng.range(SIDE_APP.growth[0], SIDE_APP.growth[1]) * appQuality() * room : -0.05)
         * Market.demand('mobile'))));
       s.income = Money.price(s.users * SIDE_APP.krPerUser);
       if (s.income > 0) Money.add('side', s.income);

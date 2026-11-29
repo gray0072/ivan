@@ -83,8 +83,10 @@ const OVERTIME_MAX_H = 6;                  // the most work above the core hours
 const ROUTINE_PRESETS = {
   balanced: { weekday: { sleep: 8, study: 1.5, side: 0.5, sport: 1, family: 0.5, friends: 1.5, hobby: 1.5 },
               weekend: { sleep: 8.5, study: 1.5, side: 1, sport: 1.5, family: 2, friends: 3.5, hobby: 2 } },
-  crunch:   { weekday: { sleep: 6, overtime: 3, study: 1, side: 0, sport: 0, family: 0.5, friends: 0.5, hobby: 1 },
-              weekend: { sleep: 7, overtime: 4, study: 2, side: 0, sport: 0.5, family: 1, friends: 1, hobby: 1.5 } },
+  crunch:   { weekday: { sleep: 6, overtime: 3, study: 1, side: 0, sport: 0, family: 0.5, friends: 0, hobby: 1 },
+              weekend: { sleep: 7, overtime: 4, study: 1.5, side: 2, sport: 0.5, family: 1, friends: 0.5, hobby: 1.5 } },
+                                           // (session 6: crunch keeps no weekday evening for friends and gives the
+                                           // weekend to the side project — the price of crunch is people, SPEC › Testing)
   sprint:   { weekday: { sleep: 7.5, study: 5, side: 0, sport: 0.5, family: 0, friends: 0.5, hobby: 1 },
               weekend: { sleep: 8, study: 6, side: 0, sport: 1, family: 0.5, friends: 1.5, hobby: 1.5 } },
   family:   { weekday: { sleep: 7.5, study: 0.5, side: 0, sport: 0.5, family: 4, friends: 0.5, hobby: 1 },
@@ -203,6 +205,11 @@ const FUND_MONTH_SD = 0.03;                // a month's random wobble around the
 const TIGHT_OFF_KR = 3000;                 // "Money is tight" ends when the account holds this (2010 money)
 const PARENTS_GIFT_KR = 4000;              // the parents' help in a tight month, once a chapter, 2010 money
 const MONEY_HISTORY_MAX = 24;              // closed months kept in S.money.history
+// everyday costs after the university (a fixed line `living`: clothes, gifts, insurance, the small things): a base a
+// month for the hero in 2010 money (× 1 + partner with a partner at home), and a share of the salary after tax above
+// `free` (2010 money) — a bigger salary drifts into a bigger life. Session 6: without it a developer spent 10–40 000 of
+// 50–200 000 a month and every life saved 70–90 % (tens of millions at 50, the Money sector 10 for everyone)
+const LIVING_KR = { base: 2000, partner: 0.5, free: 15000, share: 0.35 };
 
 
 
@@ -316,7 +323,9 @@ const MARKET_HARD_SHOCK = { chance: 0.02, size: [0.06, 0.15], months: [3, 6], sk
                                            // month by this chance, on this many skills, by this much, for these months
 // salaries (spec/career.md › Salaries; the base by title and year is TITLES[].base in data/jobs.js)
 const SALARY_DEMAND_X = 0.3;               // salary × (1 + X × (the stack's demand − 1)): the market's pull, softened
-const SALARY_FORECAST_REAL = 0.01;         // after the last base year (2026) the base grows by the inflation + this a year
+const SALARY_FORECAST_REAL = 0;            // after the last base year (2026) the base grows by the inflation + this a year
+                                           // (session 6: 0 — the inflation alone, 2 %/yr on Medium: CTO 110 000 in 2026 →
+                                           // ≈ 151 000 in 2042; with 1 % more it was ≈ 177 000, ≈ 214 000 at the band's top)
 const SALARY_JITTER = [0.96, 1.04];        // an offer's salary around the market's number
 const SALARY_SPREAD = 0.6;                 // the multipliers (company kind × stack demand × abroad) count this much…
 const SALARY_RANGE = [0.85, 1.15];         // …and stay within this × the title's base: a title pays within its band
@@ -324,6 +333,9 @@ const SALARY_RANGE = [0.85, 1.15];         // …and stay within this × the tit
 const SALARY_ROUND = 100;                  // salaries are whole hundreds
 const SALARY_ABROAD = { remote: 1.15, office: 1.25 };  // a job abroad: remote from home, or a relocation (with big tech's ×1.3: ≈ ×1.6)
 const SALARY_BAND_TOP = 1.2;               // a raise never lifts a salary above the title's base × this (× the difficulty)
+const SALARY_BAND_FLOOR = 0.85;            // …and a review keeps it at least at the base × this (the yearly pay round of
+                                           // a collective agreement): a weak performer stuck in a title is not left behind
+                                           // by the inflation for twenty years (session 6)
 const HOURLY_MONTH_H = 168;                // hours a month that make a salary's hourly rate (overtime pay)
 const OVERTIME_PAY_X = 1.5;                // paid overtime: the hourly rate × this
 // offers (sim/offers.js)
@@ -421,9 +433,10 @@ const CONTACTS_X = 0.7;                    // …the gap × this
 // side projects, freelance and a startup (sim/career.js)
 const SIDE_OSS = { repH: 0.006, milestoneH: 150 };   // open source: reputation an hour, a portfolio entry every
                                            // milestone (its star moment is a card: open-source-noticed)
-const SIDE_APP = { launchH: 200, users: [50, 400], growth: [0.02, 0.12], krPerUser: 2, sellX: 18 };   // an own app: hours to
-                                           // the launch, the first users × quality, monthly growth, kr a user a month, sold
-                                           // for this many months of income
+const SIDE_APP = { launchH: 200, users: [50, 400], growth: [0.02, 0.12], cap: 4000, krPerUser: 2, sellX: 18 };   // an own app:
+                                           // hours to the launch, the first users × quality, monthly growth (slowing to 0 at
+                                           // cap × quality users: ≈ 8 000 a month in 2010 money at quality 1), kr a user a
+                                           // month (2010 money), sold for this many months of income
 const SIDE_BLOG = { repH: 0.01, from: 2017, krPerRep: 12 };   // a blog: reputation an hour, money from this year by reputation
 const GIG = { hours: [15, 50], rate: [[2012, 250], [2020, 450], [2026, 600]], days: [10, 30], late: { calm: -6, rep: -2, pay: 0.7 } };
                                            // a freelance gig: its hours, kr an hour before tax by year, days to the deadline
@@ -639,10 +652,11 @@ const EYES_BREAKS_DAY = { back: 0.2 };     // the 20-20-20 breaks a day
 const BURNOUT_LOW = 35;
 const BURNOUT_RISE_ALL = 3;
 const BURNOUT_RISE_TWO = 1;
-const BURNOUT_OVERTIME = 0.6;
-const BURNOUT_FALL = 1;
-const BURNOUT_LESSON_X = 0.5;
-const BURNOUT_LESSON_DAYS = 365;
+const BURNOUT_OVERTIME = 0.52;             // (session 6: 0.6 → 0.52 and the lesson 2 years at × 0.3: three hours of
+const BURNOUT_FALL = 1;                    // overtime every weekday burn out 1–3 times in a career, not 12; a knife's edge:
+                                           // 0.5 gives none, 0.55 six — docs/balance/README.md)
+const BURNOUT_LESSON_X = 0.3;
+const BURNOUT_LESSON_DAYS = 730;
 const BURNOUT_PHASES = [[25, 'fine'], [50, 'warning'], [80, 'hot'], [100, 'edge']];   // below → the phase; 100: 'burnout'
 const BURNOUT_AFTER = 30;                  // the risk right after the burnout card
 const BURNOUT_SPARK = -15;                 // Spark falls after a burnout
@@ -668,7 +682,11 @@ const WHEEL_STAGE = { dating: 0.75, together: 0.85, living: 0.9, engaged: 0.95, 
 const WHEEL_SINGLE = 2.5;                  // Love & Family without a partner or kids (the parents, the old friends)
 const WHEEL_PET = 1;                       // + a pet at home
 const WHEEL_KIDS_SHARE = 0.4;              // with a partner and kids: the kids' bonds' share of Love & Family
-const WHEEL_MONEY_MONTHS = 9;              // Money: 10 × (1 − e^(−months of spending saved ÷ this))
+const WHEEL_MONEY_MONTHS = 6;              // Money: SAFE × (1 − e^(−months of spending saved ÷ this)) — the cushion…
+const WHEEL_MONEY_SAFE = 5;                // …+ (10 − SAFE) × the financial freedom (the savings × FREEDOM_RATE ÷ a year's
+                                           // spending) ÷ FREEDOM_FULL, up to 1: a cushion alone is half the sector, the rest
+const WHEEL_FREEDOM_FULL = 2;              // is how near the savings come to paying for the life twice over (session 6: the
+                                           // cushion alone gave 10 to every policy from 25 on)
 const WHEEL_TIGHT = 0.6;                   // Money × this while "Money is tight"
 const WHEEL_CLOSE_BOND = 60;               // a friend this close adds to Friends
 const WHEEL_CLOSE_EACH = 0.5;              // … this much each, at most WHEEL_CLOSE_MAX
@@ -682,7 +700,7 @@ const TITLE_RANK = { intern: 1, junior: 2, middle: 3, senior: 4, lead: 5, archit
 const PATH_STEP = { senior: 1, lead: 1, teacher: 1, freelancer: 1, founder: 1, architect: 2, manager: 2, head: 2, staff: 3, cto: 3 };
 const PATH_TEACHER_YEARS = [3, 6];         // a teacher's step 2 and 3 after these years of teaching
 const PATH_FREELANCE_REP = [50, 80];       // a freelancer's step 2 and 3 at this reputation
-const PATH_FOUNDER_USERS = [1000, 20000];  // a founder's step 2 and 3 at these app users
+const PATH_FOUNDER_USERS = [1000, 5000];   // a founder's step 2 and 3 at these app users (SIDE_APP.cap bounds them)
 // dreams' and goals' metrics
 const DREAM_DOWN_SHARE = 0.15;             // home-owned without sim/home.js's quote: the down payment's share of the price
 const MARATHON_KMH = 9;                    // marathon-km: km an hour of running at Fitness MARATHON_FIT
@@ -722,6 +740,7 @@ const GALLERY_SAVE_AGE = 30;               // Save to Gallery (unfinished) from 
 
 const SCENE_FPS_ACTIVE = 30;               // scene redraws a second while something moves (a walk, rain, snow, a pop-up, a swipe)
 const SCENE_FPS_IDLE = 10;                 // … when only the idle animation runs (breathing, blinks, typing): the phone's battery
+const SCENE_FPS_CALM = 4;                  // … when calm (paused, the start screen): the rain and the breathing slow down
 const SCENE_POSE_TWEEN_S = 0.45;           // real seconds a pose takes to blend into the next
 const SCENE_WALK_MPS = 1.2;                // the hero walks between spots at this many metres a real second
 const SCENE_POP_S = 1.8;                   // real seconds an effect's icon floats over the hero
@@ -733,13 +752,15 @@ const SCENE_WALK_SPEEDUP = [1, 1, 2, 4];    // the walk's pace × by the game sp
 const SCENE_DOOR_FADE_S = 0.35;            // real seconds the hero takes to fade out at the door (and in when back)
 const SCENE_VIGNETTE_FADE_S = 0.35;        // real seconds the picture of the place takes to appear over the home
 const SCENE_LIGHT_STEP_H = 1 / 30;         // the light map is rebuilt when the game clock moves this many hours (2 min)
-const SCENE_MIN_SCALE = 92;                // landscape: a wide home is not drawn smaller than this (px per metre); it pans
-const SCENE_MIN_SCALE_PORTRAIT = 100;      // … and in portrait (a phone): the dorm fits about this, the flat pans after the hero
+const SCENE_FIT_MIN_SCALE = 28;            // landscape: the home is fitted into the free area, never smaller than this (px per
+                                           // metre) — then it pans at that size
+const SCENE_MIN_SCALE_PORTRAIT = 100;      // portrait (a phone): the dorm fits about this, the flat pans after the hero
 
 
 
 // ── ui · owner: session 2 · track D ──────────────────────────────────────────────────────────────────────────
 
+const FRAME_CALM_MS = 120;                 // game.js: the loop wakes this often (real ms) while paused or on the start screen
 const FX_BIG = 8;                          // a card's meter effect this big or bigger (points) shows ▲▲ / ▼▼, smaller ▲ / ▼
 const ARROW_WEEK_MIN = 0.5;                // a meter's weekly change below this (points a week) shows "–"
 const ARROW_WEEK_BIG = 5;                  // … this big or bigger shows ▲▲ / ▼▼ (the HUD, the routine's preview)

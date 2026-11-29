@@ -180,6 +180,21 @@ const Money = (() => {
     const tr = TRANSPORT_KR[means] || 0;
     if (tr > 0) upsert({ id: 'transport', kind: 'transport', amount: price(tr), ref: means === 'student' ? 'student-pass' : means });
     else drop('transport');
+    const lv = living();
+    if (lv > 0) upsert({ id: 'living', kind: 'living', amount: lv, ref: null }); else drop('living');
+  }
+
+  // BALANCE (session 6 · A): the everyday costs after the university (LIVING_KR): a base for the household and a share
+  // of the salary after tax above LIVING_KR.free. CONTRACT: a new fixed line id `living` (the 💰 tab shows an unknown
+  // line as "Other" until it gets its name, "Everyday costs")
+  function living() {
+    if (studying() || S.uni.status === 'leave') return 0;
+    let partner = false;
+    if (has(People, 'household')) partner = !!People.household().partner;
+    else { const p = S.people.partner; partner = !!p && ['living', 'engaged', 'married'].indexOf(p.stage) >= 0; }
+    const base = price(LIVING_KR.base * (1 + (partner ? LIVING_KR.partner : 0)));
+    const pay = S.job && S.job.salary > 0 ? net(S.job.salary) : 0;
+    return Math.round(base + LIVING_KR.share * Math.max(0, pay - price(LIVING_KR.free)));
   }
 
   // this year's inflation rate by the difficulty (Hard: the history's rates)
@@ -218,7 +233,10 @@ const Money = (() => {
   function fundReturn() {
     const y = Cal.at(S.hour).y;
     const r = FUND_YEARS[y] !== undefined ? FUND_YEARS[y] : FUND_RETURN;
-    return Math.pow(1 + r, 1 / 12) - 1 + Rng.normal(0, FUND_MONTH_SD);
+    // BALANCE (session 6 · A): the month's wobble is the world's, not the life's — one stream by the life's seed and
+    // the month, so two lives of a seed see the same market (before, each life drew its own: the fund's luck
+    // outweighed the policies' choices in a comparison of net worth)
+    return Math.pow(1 + r, 1 / 12) - 1 + Rng.stream(Rng.hash('fund', S.seed, Cal.ym(S.hour))).normal(0, FUND_MONTH_SD);
   }
 
   // the month opens: prices, the fixed lines, the student's money, the bills, the interest

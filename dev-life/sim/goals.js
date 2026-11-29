@@ -266,7 +266,7 @@ const Goals = (() => {
       student: ['studying', 'leave'].indexOf(S.uni.status) >= 0 && !J, avg: S.uni.avg,
       intern: !!(S.uni.internship && S.uni.internship.taken) || !!S.uni.job,
       rank: J ? TITLE_RANK[J.title] || 0 : 0, perf: J ? J.performance || 0 : 0, rep: S.career.reputation || 0,
-      cushion: cushion(), tight: !!S.money.tight,
+      cushion: cushion(), freedom: freedom(), tight: !!S.money.tight,
       fitness: M.fitness, health: M.health, back: M.back, energy: M.energy, calm: M.calm, mood: M.mood, rest: M.rest,
       burnout: S.body.burnout || 0, ill: !!S.body.illness,
       stage: p ? p.stage : null, love: M.love, kids: (S.people.kids || []).length, kidsBond: kidsBond(), pet: !!S.people.pet,
@@ -282,8 +282,10 @@ const Goals = (() => {
     if (d.rank) w.career = 1 + d.rank * 0.9 + d.perf / 100 * 1.5 + d.rep / 100 * 1.2;
     else if (d.student) w.career = 2 + clamp(((d.avg || 3) - 3) / 2, 0, 1) * 3 + (d.intern ? 1 : 0);
     else w.career = 1 + d.rep / 100 * 2;
-    // Money: months of spending saved
-    w.money = 10 * (1 - Math.exp(-Math.max(0, d.cushion) / WHEEL_MONEY_MONTHS)) * (d.tight ? WHEEL_TIGHT : 1);
+    // Money: months of spending saved (the cushion), then how near the savings come to paying for the life (the
+    // financial freedom) — BALANCE (session 6 · A): the cushion alone gave every policy 10 from 25 on
+    w.money = (WHEEL_MONEY_SAFE * (1 - Math.exp(-Math.max(0, d.cushion) / WHEEL_MONEY_MONTHS)) +
+      (10 - WHEEL_MONEY_SAFE) * clamp((d.freedom || 0) / WHEEL_FREEDOM_FULL, 0, 1)) * (d.tight ? WHEEL_TIGHT : 1);
     w.health = (d.fitness * 0.35 + d.health * 0.35 + d.back * 0.15 + d.energy * 0.15) / 10 - d.burnout / 100 * 2 - (d.ill ? 1 : 0);
     w.mind = (d.calm * 0.4 + d.mood * 0.35 + d.rest * 0.25) / 10 - d.burnout / 100 * 1.5;
     // Love & Family: the partner by stage and the kids' bonds; alone, the parents and the old friends

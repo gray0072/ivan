@@ -94,9 +94,9 @@ The base salary by title and year, a month **before tax**, in the sizes of Swedi
 | Freelancer | 500 an hour | 650 | 800 | Billed hours only; no paid holidays |
 | Founder | 0–30 000 | 0–35 000 | 0–40 000 | Paid from the investors' money, if any |
 
-- **Between the columns** the base grows smoothly; **after 2026** (*forecast*) it grows with the difficulty's inflation and a little more, times the market's demand.
+- **Between the columns** the base grows smoothly; **after 2026** (*forecast*) it grows with the difficulty's inflation (2 % a year on Medium: CTO ≈ 151 000 in 2042), times the market's demand.
 - **The multipliers:** the stack's demand 0.5–2.0 ([The market](#the-market)); the company kind (outsourcing agency ×0.9, startup ×0.9 with equity, bank / enterprise ×1.05, big tech ×1.3, game studio ×0.85, government / university ×0.85, AI lab ×1.4); the city (the home city ×1.0, a capital ×1.15, abroad by the country, e.g. ×1.6 for a US big-tech relocation); the difficulty (Easy +15 %, Hard −10 %).
-- **Raises** at a review are 0–15 %; a new job usually pays 5–20 % more than the old one — the reason to look at offers.
+- **Raises** at a review are 0–15 %, never above the title's base × 1.2 and never leaving the salary below its base × 0.85 (the yearly pay round); a new job usually pays 5–20 % more than the old one — the reason to look at offers.
 - **Unemployment money** is half of the last salary after tax for six months; **severance** two months of salary.
 
 ### The current job
