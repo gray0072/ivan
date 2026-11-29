@@ -100,6 +100,7 @@ The one source: `sim/state.js` → `State.newLife(opts)`; read it — the commen
 {
   v: 1, seed, rng,                       // rng: the uint32 state of Rng (§ 2)
   difficulty: 'easy' | 'medium' | 'hard', difficultyLog: [{ from: hour, level }], cheated: false, start: 'freshman',
+  startedAt,                             // ms, the real time the player began the life (0: a bot, an old save) — the cloud merge
   hour, frac, chapter,                   // § 3
   hero:    { name, born: { y, m, d }, look: { body: 'a'|'b', skin: 0..4, hair: 'short'|'long'|…, hairColor: 0..5, eyes, beard }, heightCm, weightKg, glasses },
   meters:  { energy, rest, fitness, health, back, mood, calm, spark, friends, love },   // 0..100; love null without a partner
@@ -312,10 +313,11 @@ Every event of the table is emitted as built (session 6): `move` by `Home.move`,
 | `devLife.life.v1.bday` | the envelope of the last birthday |
 | `devLife.life.v1.log` | `{ v: 1, sum, years: [compact year] }` — the past years (YearLog), written on the birthday |
 | `devLife.lock` | `{ tab: id, at: ms }` — the open tab's heartbeat (`LOCK_HEARTBEAT_MS`, stale after `LOCK_STALE_MS`) |
-| `devLife.gallery` | `{ v: 1, sum, lives: [entry] }` (S5·A defines the entry, ≈ 10 KB) |
+| `devLife.gallery` | `{ v: 1, sum, lives: [entry], gone: [[id, ms]] }` (S5·A defines the entry, ≈ 10 KB; `gone`: the lives deleted, for the cloud merge) |
 | `devLife.codex` · `devLife.dictionary` | `{ opened: [ids] }` · `{ met: { id: hour }, opened: [ids] }` — kept across lives |
 | `devLife.settings` | `{ speed: 1, autoPause: 'all'|'important'|'none', whileAway: false, bubbles: true, simple: false, units: 'metric'|'imperial', music: true }` |
 | `devLife.difficulty` · `devLife.sound` · `devLife.lang` | `'medium'` · `'on'|'off'` · `'en'|'ru'|'sv'` |
+| `devLife.cloud` · `devLife.auth` | `{ user, email }` the Google account the life syncs with · its Supabase session (supabase-js; also `devLife.auth-code-verifier` during a sign-in) — [cloud-save.md](cloud-save.md) |
 
 **The envelope (save format v1):**
 
@@ -330,6 +332,7 @@ Every event of the table is emitted as built (session 6): `move` by `Home.move`,
 - **Two tabs** (S5·B): `Save.tab` is this tab's id in `devLife.lock`; while another live tab holds the lock `Save.write()` writes nothing and emits `saveFailed` `{ why: 'locked' }`. The start screen's view `'elsewhere'` says "Dev Life is open in another tab" with **Use here** (`Game.takeOver()`: the life read again from the slots); `StartScreen.lost` is true in the tab that had the life and stopped saving (its text says so).
 - **While away** (S5·B): `Save.awayHours(seconds)`, `Save.awayBegin(hours)` → a job, `Save.awayStep(job, hours)` → done (the Bus muted, the autopilot answering, the birthday slot written on a birthday passed), `Save.awaySummary(job)` → the "While you were away" card (game.js: `Game.away` while it runs).
 - **A full device:** a write that does not fit makes room in this game's own keys only, oldest details first — the birthday slot, the oldest years of the log, the oldest Gallery life's photos (only a Gallery whose `sum` is `Rng.hash` of its lives, as `sim/gallery.js` writes it) — and emits `saveSqueezed`.
+- **The cloud save:** a write or a removal of a key that travels (`SYNCED_KEYS`: the slots, the log, the Gallery, the Codex, the Dictionary) calls `Store.onWrite` (core/cloud.js schedules an upload) except inside `Store.quietly(fn)` (the merge). `Save.newest()` the newest slot's envelope, `Save.take(env)` another device's envelope as the running life (`from: 'cloud'`, `Save.lastLoad.cloud`); `CloudSave.snapshot()` / `merge(row)` / `hashes(copy)` in `sim/cloudsave.js`; `Gallery.box()` / `Gallery.merge(box)`. See [cloud-save.md](cloud-save.md).
 - The sim saves nothing by itself: game.js calls `Save.write()` every `AUTOSAVE_SECONDS`, after every decision and on `visibilitychange`/`pagehide`/`freeze` (synchronous). The bot and save-check call it directly.
 
 ## 12. Texts, terms, the UI

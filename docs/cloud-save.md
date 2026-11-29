@@ -6,6 +6,7 @@ Reference implementations, plain scripts, no build step:
 
 - [`lift-logic/core/cloud.js`](../lift-logic/core/cloud.js) — one row per account (one player's progress), with [`lift-logic/progress.js`](../lift-logic/progress.js) (`snapshot`, `merge`). Start from this one.
 - [`world-aviation/core/cloud.js`](../world-aviation/core/cloud.js) — one row per career, several accounts on one device, uploads deferred while a flight runs, deletion across devices; merge in [`world-aviation/career.js`](../world-aviation/career.js) (`mergeCloud`).
+- [`dev-life/core/cloud.js`](../dev-life/core/cloud.js) — a running life that never stops: a column per part, each sent only when it changed (the life ≈ 40 K, the Gallery up to 300 K), `updated_at` read first and the whole copy only when it changed; the merge in [`dev-life/sim/cloudsave.js`](../dev-life/sim/cloudsave.js) — the same life by the copy further on in the game's time (not the one saved last), a life started later over an older one, deletions kept with their time; idle moments include the page just back in view, paused and untouched.
 - Their `SPEC.md` sections "Cloud save" list each game's states, and their `supabase/schema.sql` the table and its row-level security.
 
 ## Rules
@@ -80,7 +81,7 @@ No real account is needed: a stored fake session and a mock of Supabase's REST i
 - `offline` — every request fails like a lost network;
 - `error` — every request answers 500;
 - `hang` — every request hangs until its timeout aborts it;
-- `ok` — a tiny PostgREST over `localStorage.__cloud` (rows kept as JSON; `GET` with `eq` filters, `POST` upsert, `DELETE`); `window.__reqs` lists the requests made.
+- `ok` — a tiny PostgREST over `localStorage.__cloud` (rows kept as JSON; `GET` with `eq` filters, `POST` upsert — a column the request leaves out keeps its value, as in PostgREST —, `DELETE`); `window.__reqs` lists the requests made.
 
 ```js
 // a steps file for tools/cdp.js (keep it outside the repo)

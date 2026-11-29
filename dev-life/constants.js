@@ -740,6 +740,7 @@ const TITLE_ADULT_AGE = 23;                // the wheels averaged for the title:
 const GALLERY_MAX_LIVES = 30;              // lives kept; the 31st asks which one to remove
 const GALLERY_ENTRY_MAX = 10240;           // an entry's budget in characters of JSON (≈ 10 KB)
 const GALLERY_SAVE_AGE = 30;               // Save to Gallery (unfinished) from this age
+const GALLERY_GONE_MAX = 200;              // the deleted lives' ids remembered, so a cloud merge never brings them back
 
 
 

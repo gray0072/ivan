@@ -65,7 +65,9 @@ Soft effects made by the game itself — keys, notifications, coins, the coffee,
 
 There is no save button and nothing to lose: the life is saved every few seconds, after every decision and the moment the page is hidden. **Lock the phone or switch it off at any moment** — even in the middle of a card or a PC build — and the game comes back on **Welcome back** at the same minute, the same card, the same step, paused. **Continue** goes on.
 
-Everything is kept in this browser. To move a life to another device, use **Export life** in the pause menu (it downloads a small `.json` file) and **Import life** on the start screen of the other device.
+**Play on the phone and the computer.** Sign in with Google on the start screen and the life, the Life Gallery, the Hardware Codex and the Dictionary are kept in the cloud: live on the phone, open the game on the computer and **Welcome back** goes on from the same moment ("Saved on another device at …"). The game works fully without signing in and never waits for the network; without the network it plays on this device and syncs once the network is back. When two devices have the same life, the one that lived further wins; a new life started on one device replaces the old one on the other; the Gallery keeps the lives of both. **Sign out** keeps everything on the device.
+
+Without an account everything is kept in this browser. To move a life to another device then, use **Export life** in the pause menu (it downloads a small `.json` file) and **Import life** on the start screen of the other device.
 
 *Life goes on while I'm away* (off by default, in the pause menu) lets the hero live their routine while the game is closed — at most one game month — and shows what happened.
 

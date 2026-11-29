@@ -65,7 +65,9 @@ Mjuka ljud som spelet gör själv — tangenter, aviseringar, mynt, kaffet, katt
 
 Det finns ingen spara-knapp och inget att förlora: livet sparas med några sekunders mellanrum, efter varje beslut och i samma ögonblick som sidan döljs. **Lås telefonen eller stäng av den när som helst** — mitt i ett kort eller ett datorbygge också — och spelet kommer tillbaka med **Välkommen tillbaka** på samma minut, samma kort, samma steg, pausat. **Fortsätt** så går livet vidare.
 
-Allt sparas i den här webbläsaren. För att flytta ett liv till en annan enhet, använd **Exportera livet** i pausmenyn (det laddar ner en liten `.json`-fil) och **Importera ett liv** på startskärmen på den andra enheten.
+**Spela på mobilen och datorn.** Logga in med Google på startskärmen så sparas livet, Livsgalleriet, Hårdvarukodex och Ordlistan i molnet: lev på mobilen, öppna spelet på datorn och **Välkommen tillbaka** fortsätter från samma ögonblick (”Sparat på en annan enhet …”). Spelet fungerar helt utan inloggning och väntar aldrig på nätet; utan nät spelar det på den här enheten och synkar när nätet är tillbaka. Har två enheter samma liv vinner det som levts längst; ett nytt liv som börjats på en enhet ersätter det gamla på den andra; Galleriet behåller liven från båda. **Logga ut** — allt finns kvar på enheten.
+
+Utan konto sparas allt i den här webbläsaren. För att då flytta ett liv till en annan enhet, använd **Exportera livet** i pausmenyn (det laddar ner en liten `.json`-fil) och **Importera ett liv** på startskärmen på den andra enheten.
 
 *Livet går vidare när jag är borta* (av som standard, i pausmenyn) låter hjälten leva sitt schema medan spelet är stängt — högst en månad i spelet — och visar vad som hände.
 

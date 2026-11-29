@@ -16,6 +16,20 @@
 //   Game.newLife(opts)       opts = { name, look, born: { y, m, d }, background, dreams, difficulty } (State.newLife's)
 //   Game.continueLife(state) a saved or imported life, paused on the minute it was saved
 // CONTRACT: Gallery.add / Gallery.entry and GalleryUI.open (S5·A, S5·C) are called only when they exist.
+//
+// The cloud save's account row (core/cloud.js, spec/cloud-save.md) on Welcome back and the title: **Sign in with
+// Google** with a line on what it is for; signed in, the status dot, the e-mail and **Sign out**; when the account's
+// copy could not be read, **Couldn't load your cloud progress** with **Try again** / **Play with the progress on this
+// device**. A life taken from the cloud says so on Welcome back (Save.lastLoad.cloud).
+//   StartScreen.renderAccount()   the row drawn again in place (Cloud.onChange) · StartScreen.refresh()   the saved
+//                                 life read again after a merge (Welcome back or the title drawn again)
+
+// Google's "G", on the sign-in button (an image of the brand, not an icon of the game)
+const GOOGLE_G_SVG = '<svg class="gLogo" viewBox="0 0 48 48" aria-hidden="true">' +
+  '<path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/>' +
+  '<path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.5 5.8c4.4-4 6.8-10 6.8-17.3z"/>' +
+  '<path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.8-6.1z"/>' +
+  '<path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>';
 
 const StartScreen = {
   view: null,
@@ -46,8 +60,14 @@ const StartScreen = {
     document.getElementById('pause').hidden = true;
     el.hidden = false;
     this.render();
+    if (typeof Cloud !== 'undefined') Cloud.idleNow();   // an idle moment: a cloud upload that waited goes now
   },
   hide() { this.el().hidden = true; },
+  // a cloud merge changed the saves: Welcome back / the title drawn again (the form and the questions stay)
+  refresh() {
+    this.saved = this.loadSaved();
+    if (this.view === 'welcome' || this.view === 'title') { this.view = this.saved ? 'welcome' : 'title'; this.render(); }
+  },
   // the life to come back to: the running one (from the pause menu) or the saved one
   loadSaved() {
     if (typeof Save.load !== 'function') return null;
@@ -80,15 +100,19 @@ const StartScreen = {
     const s = this.saved || S;
     const esc = Glossary.esc;
     const where = this.whereHtml(s);
+    const ll = this.saved && Save.lastLoad;
+    const cloud = ll && ll.cloud && ll.savedAt
+      ? '<p class="wbCloud">' + trh('Saved on another device at {t}.', { t: new Date(ll.savedAt).toLocaleString(I18N.lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }) + '</p>'
+      : '';
     return '<h1 class="wbTitle">' + trh('Welcome back, {name}!', { name: s.hero.name }) + '</h1>' +
       '<p class="wbWhen">' + esc(fmtDate(s.hour)) + ' · ' + esc(fmtTime(s.hour, s.frac)) + ' · ' + esc(this.stage(s)) + '</p>' +
-      (where ? '<p class="wbWhere">' + where + '</p>' : '') +
+      (where ? '<p class="wbWhere">' + where + '</p>' : '') + cloud +
       '<button type="button" class="primary big" data-go="continue">▶ ' + trh('Continue') + '</button>' +
       '<div class="startLinks">' +
         (this.galleryOn() ? '<button type="button" class="link" data-go="gallery">' + trh('Life Gallery') + '</button>' : '') +
         '<button type="button" class="link" data-go="newlife">' + trh('New life') + '</button>' +
         '<button type="button" class="link" data-go="settings">' + trh('Settings') + '</button>' +
-      '</div>';
+      '</div>' + this.accountHtml();
   },
   // "2nd year" / the job's title — the stage of the life in a few words
   stage(s) {
@@ -122,7 +146,35 @@ const StartScreen = {
       '</div>' +
       this.optionsHtml() +
       '<input type="file" class="importFile" accept=".json,application/json" hidden>' +
-      '<p class="importMsg" hidden></p>';
+      '<p class="importMsg" hidden></p>' + this.accountHtml();
+  },
+
+  // ---------- the cloud save's account row (core/cloud.js) ----------
+
+  accountHtml() { return '<div class="account" id="accountRow">' + this.accountInner() + '</div>'; },
+  renderAccount() {
+    const row = document.getElementById('accountRow');
+    if (row) { row.innerHTML = this.accountInner(); row.hidden = !row.innerHTML; }
+  },
+  accountInner() {
+    if (typeof Cloud === 'undefined') return '';
+    const st = Cloud.status;
+    if (st === 'unavailable') return '';
+    const esc = Glossary.esc;
+    const signIn = '<button type="button" class="ghost small cloudIn" data-cloud="in">' + GOOGLE_G_SVG + trh('Sign in with Google') + '</button>';
+    const notice = Cloud.notice ? '<p class="cloudNotice">' + trh(Cloud.notice === 'offline' ? 'No network — sign in once you are online.' : 'The sign-in did not finish — try again.') + '</p>' : '';
+    if (st === 'off') return signIn + '<p class="cloudFine">' + trh('Keep your life, the Life Gallery and the Codex in the cloud and play on any device.') + '</p>' + notice;
+    const email = Cloud.email ? '<p class="cloudFine">' + esc(Cloud.email) + '</p>' : '';
+    if (st === 'loadFailed') {
+      return '<span class="cloudState loadFailed">' + trh("Couldn't load your cloud progress") + '</span>' +
+        '<div class="cloudChoice"><button type="button" class="ghost small" data-cloud="retry">' + trh('Try again') + '</button>' +
+        '<button type="button" class="ghost small" data-cloud="local">' + trh('Play with the progress on this device') + '</button></div>' + email;
+    }
+    const text = { syncing: 'Syncing…', synced: 'Synced', error: 'Sync failed — it tries again later',
+      local: 'Playing with the progress on this device — it syncs once the network is back',
+      signedOut: 'Signed out — sign in again to sync' }[st];
+    return '<span class="cloudState ' + st + '">' + trh(text) + '</span>' +
+      (st === 'signedOut' ? signIn : '<button type="button" class="ghost small" data-cloud="out">' + trh('Sign out') + '</button>') + email + notice;
   },
   // the difficulty and the sound, the same on the title and in the form
   optionsHtml() {
@@ -198,6 +250,14 @@ const StartScreen = {
     const b = e.target.closest('button');
     if (!b || b.closest('.langPick')) return;
     const f = this.form, d = b.dataset;
+    if (d.cloud) {
+      if (d.cloud === 'in') Cloud.signIn();
+      else if (d.cloud === 'retry') Cloud.retry();
+      else if (d.cloud === 'local') Cloud.playLocal();
+      else Cloud.signOut();
+      this.renderAccount();
+      return;
+    }
     if (d.diff) { f.difficulty = d.diff; Store.set(KEYS.difficulty, d.diff); this.render(); return; }
     if (d.sound) { PauseMenu.setSound(d.sound === 'on'); this.render(); return; }
     if (d.body) { f.look.body = d.body; this.render(); return; }

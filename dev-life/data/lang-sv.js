@@ -3138,4 +3138,20 @@ const TEXT_SV = {
   "A decision is waiting for you.": "Ett beslut väntar på dig.",
   "The device's storage is almost full, so older details were made smaller. Export your life from the menu to keep it safe.": "Enhetens lagring är nästan full, så äldre detaljer har gjorts mindre. Exportera ditt liv från menyn för att hålla det säkert.",
 
+  // ── the cloud save · owner: the integrator ──
+  // ui/start.js's account row (texts passed to tr() through a variable: i18n-check does not see them all)
+  "Sign in with Google": "Logga in med Google",
+  "No network — sign in once you are online.": "Inget nätverk – logga in när du är online.",
+  "The sign-in did not finish — try again.": "Inloggningen blev inte klar – försök igen.",
+  "Keep your life, the Life Gallery and the Codex in the cloud and play on any device.": "Spara livet, Livsgalleriet och Kodex i molnet och spela på vilken enhet som helst.",
+  "Couldn't load your cloud progress": "Det gick inte att ladda dina framsteg från molnet",
+  "Try again": "Försök igen",
+  "Play with the progress on this device": "Spela med framstegen på den här enheten",
+  "Syncing…": "Synkar…",
+  "Synced": "Synkat",
+  "Sync failed — it tries again later": "Synken misslyckades – den försöker igen senare",
+  "Playing with the progress on this device — it syncs once the network is back": "Spelar med framstegen på den här enheten – synkas när nätet är tillbaka",
+  "Signed out — sign in again to sync": "Utloggad – logga in igen för att synka",
+  "Sign out": "Logga ut",
+  "Saved on another device at {t}.": "Sparat på en annan enhet {t}.",
 };

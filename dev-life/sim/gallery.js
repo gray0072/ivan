@@ -11,7 +11,9 @@
 //   Gallery.add(entry, { replace }?) → { ok, full, id }   stores it: an entry with the same id (the same life saved
 //                                          again, Keep living) is replaced; with GALLERY_MAX_LIVES kept a new one is
 //                                          refused ({ ok: false, full: true }) unless `replace` names the life to drop
-//   Gallery.list() → [entries], the newest first · Gallery.get(id) · Gallery.remove(id) → bool
+//   Gallery.list() → [entries], the newest first · Gallery.get(id) · Gallery.remove(id) → bool (the id kept in the
+//                                          box's `gone`, so a cloud merge never brings the life back)
+//   Gallery.box() → the stored box | null · Gallery.merge(remoteBox) → bool   the cloud's copy merged in (sim/cloudsave.js)
 //   Gallery.records(lives?) → [{ id, value, life, name }]   across the lives without 🧪 (cheated): balance, dreams,
 //                                          friends (at the party), pcs (built), title (the highest step), worth (2010)
 //   Gallery.compare(a, b) → { wheels: [a, b], numbers: [{ id, a, b, d }], hours: [{ act, a, b, d }] }  (d = b − a)
@@ -21,7 +23,7 @@
 //   Gallery.photo(entry, i) → an album photo { kind, year, age, event, place, who, home, season, title, kg, glasses, id }
 //   Gallery.collected() → { words, codex }  the Dictionary's and the Codex's opened counts (kept across lives)
 //
-// An entry (v 1): { v, id, seq, name, born, start, difficulty, levels, from, to, age, finished, cheated, look18, look50,
+// An entry (v 1): { v, id, seq, savedAt (ms, set by add), name, born, start, difficulty, levels, from, to, age, finished, cheated, look18, look50,
 // title: { t, style, noun }, bal, wheel: [8], wheels: [[age, …8]], n: { top, title, company, worth, worth10, skills:
 // [[id, lvl]], kg18, kg, sports, talks, lands, partner, partnerName, kids: [names], friends, pcs, codex, words, hours:
 // { act: h }, stars }, pcs: [[model, kind, built 0|1, year, [part ids]]], jobs: [[title, company, kind, fromYear,
@@ -35,12 +37,21 @@ const Gallery = (() => {
 
   // ── storage ──
 
-  function read() {
-    const box = Store.json(KEYS.gallery, null);
-    if (!box || !Array.isArray(box.lives) || box.sum !== sumOf(box.lives)) return [];
-    return box.lives;
+  // the box { v, sum, lives, gone }: gone = [[id, ms]] the lives deleted and when, so a cloud merge never brings them
+  // back (a life saved to the Gallery after its deletion — its savedAt later — is back)
+  function box() {
+    const b = Store.json(KEYS.gallery, null);
+    return b && Array.isArray(b.lives) && b.sum === sumOf(b.lives) ? b : null;
   }
-  function write(lives) { return Store.setJson(KEYS.gallery, { v: VERSION, sum: sumOf(lives), lives }); }
+  function read() { const b = box(); return b ? b.lives : []; }
+  // the lives written; the deleted ids and any field a newer version added to the box are kept
+  function write(lives, gone) {
+    const old = box() || {};
+    const g = (gone || (Array.isArray(old.gone) ? old.gone : [])).slice(-GALLERY_GONE_MAX);
+    const out = Object.assign({}, old, { v: VERSION, sum: sumOf(lives), lives });
+    if (g.length) out.gone = g; else delete out.gone;
+    return Store.setJson(KEYS.gallery, out);
+  }
 
   function list() { return read().slice().sort((a, b) => (b.seq || 0) - (a.seq || 0)); }
   function get(id) { return read().find((e) => e.id === id) || null; }
@@ -55,16 +66,54 @@ const Gallery = (() => {
       lives = lives.filter((e) => e.id !== o.replace);
     }
     const seq = lives.reduce((m, e) => Math.max(m, e.seq || 0), 0) + 1;
-    const e = Object.assign({}, entry, { seq: old ? old.seq : seq });
+    const e = Object.assign({}, entry, { seq: old ? old.seq : seq, savedAt: Date.now() });
     lives = lives.filter((x) => x.id !== entry.id);
     lives.push(e);
-    return { ok: write(lives), full: false, id: entry.id };
+    // a life saved again after it was deleted is the player's choice: no longer gone
+    const b = box();
+    const gone = b && Array.isArray(b.gone) ? b.gone.filter((x) => x[0] !== entry.id) : null;
+    return { ok: write(lives, gone), full: false, id: entry.id };
   }
 
   function remove(id) {
     const lives = read();
     const left = lives.filter((e) => e.id !== id);
-    return left.length !== lives.length && write(left);
+    if (left.length === lives.length) return false;
+    const b = box();
+    const gone = (b && Array.isArray(b.gone) ? b.gone.filter((x) => x[0] !== id) : []).concat([[id, Date.now()]]);
+    return write(left, gone);
+  }
+
+  // another device's Gallery box merged into this one (the cloud, sim/cloudsave.js); true when this one changed.
+  // Every life of both, but those deleted on either side after they were last saved; a life on both (saved again:
+  // Keep living) the one lived further, else the one saved last; the order numbers kept. A box whose sum does not
+  // match is ignored.
+  function merge(remote) {
+    if (!remote || !Array.isArray(remote.lives) || remote.sum !== sumOf(remote.lives)) return false;
+    const mine = box();
+    const local = mine ? mine.lives : [];
+    // the deletions of both, the later of each id
+    const when = new Map();
+    for (const g of [].concat(mine && Array.isArray(mine.gone) ? mine.gone : [], Array.isArray(remote.gone) ? remote.gone : [])) {
+      if (Array.isArray(g) && g[0] && !(when.get(g[0]) >= (g[1] || 0))) when.set(g[0], g[1] || 0);
+    }
+    const gone = Array.from(when.entries()).sort((x, y) => x[1] - y[1]).slice(-GALLERY_GONE_MAX);
+    const further = (a, b) => {
+      if ((b.age || 0) !== (a.age || 0)) return (b.age || 0) > (a.age || 0) ? b : a;
+      if ((b.to || 0) !== (a.to || 0)) return (b.to || 0) > (a.to || 0) ? b : a;
+      return (b.savedAt || 0) > (a.savedAt || 0) ? b : a;
+    };
+    const byId = new Map();
+    for (const e of local) if (e && e.id) byId.set(e.id, e);
+    for (const e of remote.lives) if (e && e.id) byId.set(e.id, byId.has(e.id) ? further(byId.get(e.id), e) : e);
+    const lives = Array.from(byId.values()).filter((e) => !(when.has(e.id) && when.get(e.id) >= (e.savedAt || 0)));
+    const unknown = {};
+    for (const k of Object.keys(remote)) if (['v', 'sum', 'lives', 'gone'].indexOf(k) < 0 && !(mine && k in mine)) unknown[k] = remote[k];
+    const before = JSON.stringify(mine ? { lives: mine.lives, gone: mine.gone || [] } : { lives: [], gone: [] });
+    if (JSON.stringify({ lives, gone }) === before && !Object.keys(unknown).length) return false;
+    const out = Object.assign({}, unknown, mine || {}, { v: VERSION, sum: sumOf(lives), lives });
+    if (gone.length) out.gone = gone; else delete out.gone;
+    return Store.setJson(KEYS.gallery, out);
   }
 
   function collected() {
@@ -229,5 +278,5 @@ const Gallery = (() => {
     };
   }
 
-  return { entry, add, list, get, remove, records, compare, memoir, photo, collected };
+  return { entry, add, list, get, remove, box, merge, records, compare, memoir, photo, collected };
 })();

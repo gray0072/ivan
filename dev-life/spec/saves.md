@@ -61,7 +61,7 @@ Opening the game with a life running shows the **Welcome back** screen over the 
 
 - One tap continues: on a phone the same tap goes fullscreen (`docs/mobile.md`); the game comes back **paused** on the card or the tab it was on; ▶ starts the time.
 - **New life** with a life running asks first: *"Start a new life? Alex's life (2013, age 20) will end."* with **Save Alex to the Gallery as unfinished** checked by default.
-- **Export life** (pause menu → Settings): downloads the save as a file `dev-life-alex-2013-02-03.json` — the life, its sum, the past years' log, the Codex and the Dictionary; **Import life** on the start screen loads such a file (checked: this game's, the sum, a life's shape; migrated; then asks before replacing a running life); taking it writes its past years and merges its Codex and Dictionary into the ones the device keeps (`Save.adopt`). This is the way to move a life to another device until a cloud save exists; a cloud save may come later through `docs/cloud-save.md`, the game never waiting for it.
+- **Export life** (pause menu → Settings): downloads the save as a file `dev-life-alex-2013-02-03.json` — the life, its sum, the past years' log, the Codex and the Dictionary; **Import life** on the start screen loads such a file (checked: this game's, the sum, a life's shape; migrated; then asks before replacing a running life); taking it writes its past years and merges its Codex and Dictionary into the ones the device keeps (`Save.adopt`). Without a Google account this is the way to move a life to another device; signed in, the cloud save does it by itself ([cloud-save.md](cloud-save.md)) — a life taken from the cloud says **Saved on another device at …** on Welcome back (`Save.lastLoad.cloud`).
 
 ## The Life Gallery
 
@@ -93,7 +93,7 @@ Small (≈ 10 KB) because everything is kept as facts and drawn again, never as 
 - **Records** across the Gallery (without 🧪): the best Life Balance, the most dreams fulfilled, the most friends at the party, the most PCs built, the highest title — each with the life that holds it.
 - **Save picture** — the card drawn as a PNG (the portrait, the wheel, the title, the key numbers) to download or share through the phone's share sheet (`navigator.share` with a file where supported).
 - **Delete** with a confirmation. The Gallery keeps up to **30** lives; the 31st asks which one to remove.
-- The Gallery is never touched by *New life*, by an update or by a broken life save; it has its own key and its own checksum.
+- The Gallery is never touched by *New life*, by an update or by a broken life save; it has its own key and its own checksum. A deleted life's id is remembered with the time in the box's `gone` (at most `GALLERY_GONE_MAX`), so the cloud save never brings it back from another device ([cloud-save.md](cloud-save.md)).
 
 ## Testing the saves
 

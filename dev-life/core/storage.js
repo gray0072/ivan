@@ -8,7 +8,9 @@
 // leaves the old value in place, so sim/save.js can make room in its own keys and try again (Save.squeeze: the
 // birthday slot, the year log's older years, the oldest Gallery photos — spec/saves.md › Slots and safety). In Node
 // there is no localStorage: Store.use(Store.memory(quota)) gives an in-memory one that throws QuotaExceededError
-// past `quota` characters, as a full device does (tools/save-check.js).
+// past `quota` characters, as a full device does (tools/save-check.js). A write or a removal of a key that travels
+// to the cloud (SYNCED_KEYS) calls Store.onWrite (core/cloud.js schedules an upload), except inside Store.quietly
+// (the cloud's own merge, which must not schedule another upload by itself).
 // Owner: the integrator in session 1, session 5 track B after (spec/contracts.md › Storage keys).
 
 const KEYS = {
@@ -23,12 +25,20 @@ const KEYS = {
   settings: 'devLife.settings',      // the settings object (spec/contracts.md › Settings)
   difficulty: 'devLife.difficulty',  // 'easy' | 'medium' | 'hard' of the next new life
   sound: 'devLife.sound',            // 'on' | 'off'
-  lang: 'devLife.lang'               // 'en' | 'ru' | 'sv'
+  lang: 'devLife.lang',              // 'en' | 'ru' | 'sv'
+  cloud: 'devLife.cloud',            // the Google account the life syncs with { user, email } (core/cloud.js)
+  auth: 'devLife.auth'               // its Supabase session, kept by supabase-js (never the library's default key)
 };
+// the keys that travel to the cloud: a write of one schedules an upload (Store.onWrite, core/cloud.js)
+const SYNCED_KEYS = [KEYS.lifeA, KEYS.lifeB, KEYS.log, KEYS.gallery, KEYS.codex, KEYS.dictionary];
 const KEY_PREFIX = 'devLife.';
 
 const Store = {
   lastError: null,
+  onWrite: null,     // core/cloud.js: a key that travels changed (not while Store.quietly runs: a merge)
+  quiet: false,
+  quietly(fn) { this.quiet = true; try { return fn(); } finally { this.quiet = false; } },
+  wrote(key) { if (!this.quiet && this.onWrite && SYNCED_KEYS.indexOf(key) >= 0) this.onWrite(key); },
   _backend: undefined,
   // the storage in use: localStorage, or one given by Store.use (Node), or null when blocked
   backend() {
@@ -45,6 +55,7 @@ const Store = {
       const b = this.backend();
       if (!b) { this.lastError = 'blocked'; return false; }
       b.setItem(key, String(v));
+      this.wrote(key);
       return true;
     } catch (e) {
       const quota = e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014);
@@ -54,7 +65,7 @@ const Store = {
   },
   remove(key) {
     if (key.indexOf(KEY_PREFIX) !== 0) return;
-    try { const b = this.backend(); if (b) b.removeItem(key); } catch (e) { /* blocked */ }
+    try { const b = this.backend(); if (b) { b.removeItem(key); this.wrote(key); } } catch (e) { /* blocked */ }
   },
   json(key, fallback) {
     try { const v = JSON.parse(this.get(key)); return v === null || v === undefined ? fallback : v; } catch (e) { return fallback; }

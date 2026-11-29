@@ -3138,4 +3138,20 @@ const TEXT_RU = {
   "A decision is waiting for you.": "Тебя ждёт решение.",
   "The device's storage is almost full, so older details were made smaller. Export your life from the menu to keep it safe.": "Память устройства почти заполнена, поэтому старые подробности сжаты. Экспортируй жизнь из меню, чтобы она точно сохранилась.",
 
+  // ── the cloud save · owner: the integrator ──
+  // ui/start.js's account row (texts passed to tr() through a variable: i18n-check does not see them all)
+  "Sign in with Google": "Войти через Google",
+  "No network — sign in once you are online.": "Нет сети — войди, когда появится интернет.",
+  "The sign-in did not finish — try again.": "Вход не завершился — попробуй ещё раз.",
+  "Keep your life, the Life Gallery and the Codex in the cloud and play on any device.": "Храни жизнь, Галерею жизней и Кодекс в облаке и играй на любом устройстве.",
+  "Couldn't load your cloud progress": "Не удалось загрузить прогресс из облака",
+  "Try again": "Попробовать снова",
+  "Play with the progress on this device": "Играть с прогрессом на этом устройстве",
+  "Syncing…": "Синхронизация…",
+  "Synced": "Синхронизировано",
+  "Sync failed — it tries again later": "Синхронизация не удалась — попробуем позже",
+  "Playing with the progress on this device — it syncs once the network is back": "Играем с прогрессом на этом устройстве — синхронизируется, когда вернётся сеть",
+  "Signed out — sign in again to sync": "Выполнен выход — войди снова для синхронизации",
+  "Sign out": "Выйти",
+  "Saved on another device at {t}.": "Сохранено на другом устройстве: {t}.",
 };

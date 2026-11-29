@@ -29,6 +29,10 @@
 //                                 year log's older years made smaller, the oldest Gallery life's photos dropped
 //   Save.sizes() → { state, keys: { key: chars }, all }   the size budget (spec/saves.md › Size), in characters
 //   Save.sum(text) → 8 hex digits · Save.read(key) → envelope | null (checked) · Save.clear() (a new life)
+//   Save.newest() → envelope | null   the newest whole rotating slot, as it is (the cloud's copy, sim/cloudsave.js)
+//   Save.take(env) → bool         another device's envelope written as the running life (the older slot, seq + 1, its
+//                                 savedAt kept, from: 'cloud'; Save.lastLoad.cloud is then true) · Save.mergeKept(mine,
+//                                 theirs) the Codex's / the Dictionary's merge of an import, used by the cloud too
 //
 // The two-tab lock (devLife.lock = { tab, at }: game.js gives the tab's id in Save.tab and the time in ms):
 //   Save.lockOther(now) → { tab, at } | null   another tab's heartbeat younger than LOCK_STALE_MS
@@ -232,6 +236,27 @@ const Save = (() => {
     return ok;
   }
 
+  // the newest whole rotating slot's envelope (no migration, no birthday slot): the life the cloud gets (sim/cloudsave.js)
+  function newest() {
+    let best = null;
+    for (const s of SLOTS) { const e = read(s[1]); if (e && (!best || (e.seq || 0) > (best.seq || 0))) best = e; }
+    return best;
+  }
+
+  // another device's envelope taken as the running life (a cloud merge): written into the older slot with the next
+  // seq, its own savedAt kept and marked from: 'cloud' (Welcome back says so); refused while another tab lives it
+  function take(env) {
+    if (!env || !obj(env.state) || (api.tab && lockOther(Date.now()))) return false;
+    const envs = SLOTS.map((s) => read(s[1]));
+    const seqs = envs.map((e) => (e && typeof e.seq === 'number' ? e.seq : -1));
+    const i = seqs[0] <= seqs[1] ? 0 : 1;
+    const text = JSON.stringify(env.state);
+    const v = typeof env.state.v === 'number' ? env.state.v : 0;
+    const at = typeof env.savedAt === 'number' ? env.savedAt : Date.now();
+    return put(SLOTS[i][1], '{"game":' + JSON.stringify(SAVE_GAME) + ',"v":' + v + ',"seq":' + (Math.max(seqs[0], seqs[1]) + 1) +
+      ',"savedAt":' + at + ',"from":"cloud","sum":"' + sum(text) + '","state":' + text + '}');
+  }
+
   function load() {
     const found = [];
     for (const s of SLOTS) { const e = read(s[1]); if (e) found.push([s[0], e]); }
@@ -243,7 +268,8 @@ const Save = (() => {
       let s = null;
       try { s = migrate(e.state); } catch (err) { s = null; }
       if (!valid(s)) continue;
-      api.lastLoad = { slot, seq: e.seq, savedAt: typeof e.savedAt === 'number' ? e.savedAt : null, v, fallback: slot === 'bday' };
+      api.lastLoad = { slot, seq: e.seq, savedAt: typeof e.savedAt === 'number' ? e.savedAt : null, v, fallback: slot === 'bday',
+        cloud: e.from === 'cloud' };
       return s;
     }
     api.lastLoad = null;
@@ -393,6 +419,9 @@ const Save = (() => {
     export: exportText,
     import: importText,
     adopt,
+    mergeKept: merge,
+    newest,
+    take,
     squeeze,
     sizes,
     lockOther,

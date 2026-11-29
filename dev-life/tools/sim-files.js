@@ -28,7 +28,7 @@ const TEXTS = ['data/lang-ru.js', 'data/lang-sv.js'];
 const CORE = ['core/bus.js', 'core/rng.js', 'core/calendar.js', 'core/storage.js'];
 const SIM = ['sim/state.js', 'sim/clock.js', 'sim/routine.js', 'sim/meters.js', 'sim/body.js', 'sim/money.js', 'sim/skills.js',
   'sim/market.js', 'sim/university.js', 'sim/career.js', 'sim/offers.js', 'sim/people.js', 'sim/home.js', 'sim/events.js',
-  'sim/autopilot.js', 'sim/computer.js', 'sim/goals.js', 'sim/yearlog.js', 'sim/save.js', 'sim/gallery.js', 'sim/cheats.js'];
+  'sim/autopilot.js', 'sim/computer.js', 'sim/goals.js', 'sim/yearlog.js', 'sim/save.js', 'sim/gallery.js', 'sim/cloudsave.js', 'sim/cheats.js'];
 
 function fixtureFiles() {
   const dir = path.join(root, 'tools/fixtures');

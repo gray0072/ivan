@@ -58,7 +58,10 @@ const MOCK = `(() => {
     if (m === 'offline') return Promise.reject(new TypeError('Failed to fetch'));
     if (m === 'error') return Promise.resolve(json({ message: 'mock error', code: 'XX000' }, 500));
     if (m === 'hang') return new Promise((res, rej) => { if (o.signal) o.signal.addEventListener('abort', () => rej(new DOMException('aborted', 'AbortError'))); });
-    // 'ok': rows in localStorage.__cloud; eq filters on any column; upsert by career_id, else user_id
+    // a sign-out's logout answers empty (it has no body to parse)
+    if (url.includes('/auth/v1/logout')) return Promise.resolve(new Response(null, { status: 204 }));
+    // 'ok': rows in localStorage.__cloud; eq filters on any column; upsert by career_id, else user_id (the columns
+    // the request leaves out keep their values, as PostgREST's merge-duplicates does)
     let store = JSON.parse(localStorage.getItem('__cloud') || '[]');
     const filters = [...new URL(url).searchParams].filter(([k, v]) => /^eq\\./.test(v)).map(([k, v]) => [k, v.slice(3)]);
     const match = (r) => filters.every(([k, v]) => String(r[k]) === v);
@@ -72,7 +75,7 @@ const MOCK = `(() => {
     if (method === 'POST') {
       for (const r of [].concat(JSON.parse(o.body))) {
         const i = store.findIndex((x) => key(x) === key(r));
-        if (i >= 0) store[i] = r; else store.push(r);
+        if (i >= 0) store[i] = Object.assign({}, store[i], r); else store.push(r);   // (a column left out keeps its value)
       }
       localStorage.setItem('__cloud', JSON.stringify(store));
       return Promise.resolve(new Response(null, { status: 201 }));

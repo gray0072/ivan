@@ -39,6 +39,7 @@ const State = {
       difficultyLog: [{ from: hour, level: difficulty }],
       cheated: false,
       start: o.start || 'freshman',
+      startedAt: o.startedAt || 0,   // the real time (ms) the player began this life: a newer life wins a cloud merge (0: a bot, an old save)
 
       // ── time (spec/contracts.md › Time) ──
       hour,                 // whole hours since 2010-01-01 00:00; the sim steps it by one

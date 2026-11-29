@@ -32,6 +32,13 @@
 // device made the game shrink older details (saveSqueezed).
 //   Game.takeOver()              "Use here": this tab takes the life over from another one
 //   Game.away                    the While-away run in progress (Save.awayBegin's job) or null
+//
+// The cloud save (core/cloud.js, spec/cloud-save.md): Cloud.active — this tab lives the life (not locked out);
+// Cloud.idle — a merge may run: the start screen, or the page just back in view with the time paused and nothing
+// touched yet (Game.untouched); Cloud.onMerged — the life went on on another device further than here: the game comes
+// back on Welcome back with it (as "Use here" does), the Dictionary's cache is read again. On coming back to the page
+// While away waits for the first sync a moment (CLOUD_AWAY_WAIT_MS), so it lives on from the newest copy. A new life
+// (and an imported one, and the cheat's restart) gets S.startedAt = now: the newer life wins a merge.
 
 const Game = {
   screen: 'start',          // start | play
@@ -51,6 +58,7 @@ const Game = {
   lockedOut: false,         // another tab holds the life: this one neither runs nor saves
   away: null,               // the While-away run in progress (Save.awayBegin's job)
   hiddenAt: 0,              // when the page was hidden (ms): the time away on coming back
+  untouched: false,         // the cloud: the page came back in view and the player has not tapped or pressed a key yet
 
   boot() {
     I18N.load();
@@ -60,6 +68,7 @@ const Game = {
     if (typeof Scene.setInsets === 'function') Scene.setInsets((w, h) => this.insetsFor(w, h));
     window.addEventListener('resize', () => { this.insetsAt = -1e9; this.wake(); });
     for (const type of ['pointerdown', 'keydown', 'wheel']) document.addEventListener(type, () => this.wake(), { capture: true, passive: true });
+    for (const type of ['pointerdown', 'keydown']) document.addEventListener(type, () => { this.untouched = false; }, { capture: true, passive: true });
     Bus.on('speed', () => this.wake());
     document.addEventListener('keydown', (e) => this.key(e));
     // the page hidden: the game pauses itself and saves synchronously (spec/saves.md › When it is saved)
@@ -97,6 +106,12 @@ const Game = {
       HUD.banner("The device's storage is almost full, so older details were made smaller. Export your life from the menu to keep it safe.", null, BANNER_MS * 2);
     });
     if (Save.lockOther(Date.now())) { this.lockedOut = true; StartScreen.show('elsewhere'); } else { Save.lockTake(Date.now()); StartScreen.show(); }
+    // the cloud save (core/cloud.js): optional, never waited for
+    Cloud.active = () => !this.lockedOut;
+    Cloud.idle = () => this.cloudIdle();
+    Cloud.onMerged = (parts) => this.cloudMerged(parts);
+    Cloud.onChange = () => { if (StartScreen.isOpen()) StartScreen.renderAccount(); };
+    Cloud.init();
     AppUpdate.watch(() => this.screen === 'start');
     requestAnimationFrame((t) => this.frame(t));
   },
@@ -104,7 +119,7 @@ const Game = {
   // ---------- the life ----------
 
   newLife(opts) {
-    const o = Object.assign({}, opts || {}, { seed: Date.now() % 2147483647 });
+    const o = Object.assign({}, opts || {}, { seed: Date.now() % 2147483647, startedAt: Date.now() });
     if (!o.difficulty) o.difficulty = Store.get(KEYS.difficulty) || 'medium';
     this.leave();
     Save.clear();
@@ -123,7 +138,8 @@ const Game = {
     // another life than the one in the slots (an imported file): its saves and past years start again
     const saved = Save.load();
     const same = !!saved && saved.seed === state.seed && saved.hero.name === state.hero.name;
-    if (!same) { Save.clear(); YearLog.clear(); }
+    // (taking another life is explicit, like a new one: it wins a cloud merge over the life it replaced)
+    if (!same) { Save.clear(); YearLog.clear(); state.startedAt = Date.now(); }
     const fallback = Save.lastLoad && Save.lastLoad.fallback && saved && saved.seed === state.seed;
     // ── saves · S5·B: an imported file's past years, Codex and Dictionary taken in; else the time away since the save ──
     const adopted = Save.adopt(state);
@@ -412,8 +428,12 @@ const Game = {
   shown() {
     const at = this.hiddenAt;
     this.hiddenAt = 0;
+    this.untouched = true;
     this.lockBeat();
-    if (at && S && this.screen === 'play' && !this.lockedOut && !this.away) this.startAway((Date.now() - at) / 1000);
+    if (!at || !S || this.screen !== 'play' || this.lockedOut || this.away) return;
+    // signed in: the first sync a moment first — the life may have gone on on another device meanwhile
+    const go = () => { if (S && this.screen === 'play' && !this.lockedOut && !this.away) this.startAway((Date.now() - at) / 1000); };
+    if (Cloud.ready() && Cloud.active()) Cloud.afterSync(go, CLOUD_AWAY_WAIT_MS); else go();
   },
   // the heartbeat: still this tab's life, or another tab has taken it
   lockBeat() {
@@ -442,6 +462,31 @@ const Game = {
     this.leave();
     S = null;
     StartScreen.show();
+  },
+
+  // ---------- the cloud save (core/cloud.js) ----------
+
+  // a merge may run: nothing of a life is going on that it could change under the player
+  cloudIdle() {
+    if (this.lockedOut) return false;
+    if (this.screen === 'start') return true;
+    return this.screen === 'play' && this.untouched && this.speed === 0 && !this.skipping && !this.away && !this.forwarding;
+  },
+  // a merge changed this device's parts (called at once, before anything can save the life in memory over them)
+  cloudMerged(parts) {
+    if (parts.kept && typeof Glossary !== 'undefined') Glossary._rec = null;   // its cache of devLife.dictionary, read again
+    if (parts.life && this.screen === 'play') {
+      // the life went on on another device: this one comes back on Welcome back with it, paused
+      this.away = null;
+      this.leave();
+      if (this.speed > 0) { this.speed = 0; Bus.emit('speed', { speed: 0 }); }
+      this.screen = 'start';
+      HUD.show(false);
+      S = null;
+      StartScreen.show();
+      return;
+    }
+    if (this.screen === 'start' && StartScreen.isOpen()) StartScreen.refresh();
   },
 
   // While away (SPEC.md › Never lost): with the setting on, the time away is lived, at most a game month
@@ -591,7 +636,7 @@ const Game = {
     Cards.clear();
     this.cardIid = null;
     this.resumeTo = 0;
-    if (newLife) { Save.clear(); if (Tabs.current) Tabs.close(); }
+    if (newLife) { S.startedAt = Date.now(); Save.clear(); if (Tabs.current) Tabs.close(); }
     Tabs.rerender();
     // a cheat's jump writes the birthday slot but shows no birthday report (Shift+B opens one on purpose)
     if (this.birthdayDue && !report) { this.birthdayDue = false; Save.birthday(); }
