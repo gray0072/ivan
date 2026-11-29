@@ -1071,12 +1071,20 @@ const Scene = (() => {
       screens.push(laptop(cam.x + mp.x * s, cam.y + mp.y * s, s, mp.user || 1, on, on, 'max'));
     }
 
-    // the people: the others, then the hero
+    // the people: the others, then the hero; a standing one (walking past the desk, not sitting at it) is in front
+    // of the screens, so the screens' faces drawn over the light later leave them out (cover)
     const PA = typeof PeopleArt !== 'undefined' && typeof PeopleArt.draw === 'function';
+    const cover = [];
+    const covers = (x, y, p) => {
+      if (['sit', 'desk', 'play', 'eat', 'read', 'sleep', 'write'].indexOf(p.pose) >= 0) return;
+      const b = HeroArt.bounds(x, y, s, p);
+      cover.push({ x: b.x + b.w * 0.2, y: b.y, w: b.w * 0.6, h: b.h });
+    };
     for (const o of v.others) {
       const p = person(o, t, v.year);
       if (PA && o.who !== 'max' && o.who !== 'mate') PeopleArt.draw(ctx, cam.x + o.x * s, cam.y + o.y * s, s, p);
       else HeroArt.draw(ctx, cam.x + o.x * s, cam.y + o.y * s, s, p);
+      covers(cam.x + o.x * s, cam.y + o.y * s, p);
     }
     st.rects.hero = null;
     if (heroHome && h.alpha > 0) {
@@ -1088,6 +1096,7 @@ const Scene = (() => {
       HeroArt.draw(ctx, hx, hy, s, p);
       ctx.globalAlpha = 1;
       st.rects.hero = HeroArt.bounds(hx, hy, s, p);
+      if (h.alpha > 0.5) covers(hx, hy, p);
     }
     ctx = main;
 
@@ -1120,6 +1129,12 @@ const Scene = (() => {
       ctx.fillStyle = '#fff3d6';
       ctx.beginPath(); ctx.ellipse(cam.x + li.x * s, cam.y + (li.y + 0.03) * s, 0.08 * s, 0.025 * s, 0, 0, 2 * PI); ctx.fill();
     }
+    ctx.save();
+    if (cover.length) {
+      ctx.beginPath(); ctx.rect(0, 0, A.width, A.height);
+      for (const c of cover) ctx.rect(c.x, c.y, c.w, c.h);
+      ctx.clip('evenodd');
+    }
     for (const sc of screens) screenFace(sc, s, t, pal.glow);
     ctx.globalCompositeOperation = 'screen';
     for (const sc of screens) {
@@ -1128,6 +1143,7 @@ const Scene = (() => {
       halo((p[0][0] + p[2][0]) / 2, (p[0][1] + p[2][1]) / 2, 0.3 * s, pal.glow, 0.35 * pal.night);
     }
     ctx.globalCompositeOperation = 'source-over';
+    ctx.restore();
 
     // the place the hero is at, over the home
     st.panelOn = false;
