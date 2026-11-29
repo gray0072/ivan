@@ -49,6 +49,7 @@ button.primary:hover { filter: brightness(1.06); }
 .langPick button { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border: 0; border-radius: 16px;
   background: none; color: #9fb0c3; font: 600 12px var(--font); letter-spacing: 0.04em; }
 .langPick button:hover { background: rgba(255, 255, 255, 0.08); color: #e8eef5; }
+@media (pointer: coarse) { .langPick button { height: 44px; } }
 .langPick button[aria-pressed="true"] { background: rgba(255, 255, 255, 0.16); color: #e8eef5; }
 .langPick img { width: 21px; height: 14px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15); opacity: 0.6; }
 .langPick button:hover img, .langPick button[aria-pressed="true"] img { opacity: 1; }
@@ -97,7 +98,16 @@ button.primary:hover { filter: brightness(1.06); }
   --bar-h: 64px;            /* the tab bar's height */
   --shadow: 0 16px 44px rgba(0, 0, 0, 0.42);
 }
-@media (pointer: coarse) { :root { --tap: 44px; } }
+@media (pointer: coarse) {
+  :root { --tap: 44px; }
+  /* the small variants keep their look but not a small target on touch */
+  html button.ghost.small, html button.link.small, html .seg button, html .chip { min-height: var(--tap); }
+  .seg button, .chip { min-width: var(--tap); }
+  /* the top bar's buttons and speeds */
+  html .tbMoney { height: var(--tap); }
+  html .tbIcon { width: var(--tap); height: var(--tap); }
+  html .speeds .sp { min-width: var(--tap); }
+}
 
 .up { color: var(--good); }
 .down { color: var(--bad); }
@@ -131,6 +141,9 @@ button.x { flex: none; width: var(--tap); height: var(--tap); border: 0; border-
 .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
 .paper .chip { border-color: var(--paper-line); background: #fff8ec; color: var(--paper-ink); }
 .paper .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+
+/* no text under 11 px (tools/device-check.js): a <small> in a 12 px line stays readable */
+small { font-size: max(11px, 0.83em); }
 
 .hint { margin: 6px 0; font-size: 13px; color: var(--ink-dim); }
 .hint.small { font-size: 12px; }
@@ -220,11 +233,12 @@ input[type="range"] { accent-color: var(--accent); min-height: var(--tap); margi
 
 .lower { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--bar-h) + 18px + var(--safe-bottom));
   width: min(640px, calc(100% - 440px)); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
-body.tabOpen .lower { left: calc(50% - 230px); width: min(560px, calc(100% - 700px)); }
-.nowLine { max-width: 100%; min-height: 40px; padding: 0 18px; border-radius: 20px; border: 1px solid var(--glass-line); background: var(--glass);
+/* a tab open: the now line between the meters' column and the side panel */
+body.tabOpen .lower { left: calc(212px + var(--safe-left)); right: calc(456px + var(--safe-right)); width: auto; transform: none; }
+.nowLine { max-width: 100%; min-height: max(40px, var(--tap)); padding: 0 18px; border-radius: 20px; border: 1px solid var(--glass-line); background: var(--glass);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nowLine .until { color: var(--ink-dim); }
-.feed { display: flex; flex-direction: column; align-items: center; gap: 1px; max-width: 100%; padding: 2px 8px; border: 0; background: none;
+.feed { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; max-width: 100%; min-height: var(--tap); padding: 2px 8px; border: 0; background: none;
   color: var(--ink-dim); font-size: 12.5px; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); }
 .feed .fl { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .feed .fl:first-child { color: var(--ink); }
@@ -252,17 +266,21 @@ body.tabOpen .lower { left: calc(50% - 230px); width: min(560px, calc(100% - 700
   .speeds { margin-left: -8px; }
   .speeds .sp { min-width: 44px; padding: 0 6px; }
   .tbTitle { display: none; }
+  /* the meters' strip over the now line and the feed (each a touch target): 5 a row, 6 from the 11th meter */
   .meters { top: auto; left: calc(8px + var(--safe-left)); right: calc(8px + var(--safe-right)); width: auto;
-    bottom: calc(var(--bar-h) + 76px + var(--safe-bottom)); display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; padding: 4px; }
+    bottom: calc(var(--bar-h) + 18px + 2 * max(38px, var(--tap)) + var(--safe-bottom)); display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; padding: 4px; }
+  .meters:has(> .meter:nth-child(11)) { grid-template-columns: repeat(6, 1fr); }
   .lower { width: calc(100% - 16px); bottom: calc(var(--bar-h) + 8px + var(--safe-bottom)); gap: 4px; }
-  body.tabOpen .lower { left: 50%; width: calc(100% - 16px); }
-  .nowLine { min-height: 38px; font-size: 14px; }
+  body.tabOpen .lower { left: 50%; right: auto; width: calc(100% - 16px); transform: translateX(-50%); }
+  .nowLine { min-height: max(38px, var(--tap)); font-size: 14px; }
+  .feed { min-height: max(22px, var(--tap)); }
   .feed .fl:not(:first-child) { display: none; }
 }
 
 @media (max-height: 500px) {
   :root { --top-h: 48px; --bar-h: 52px; }
   .topbar { top: calc(4px + var(--safe-top)); min-height: 48px; padding: 2px 4px 2px 14px; gap: 8px; }
+  .speeds { padding: 0; }
   .tbTitle { display: none; }
   .tbMoney, .tbIcon { height: 44px; }
   .tbIcon { width: 44px; }
@@ -270,6 +288,25 @@ body.tabOpen .lower { left: calc(50% - 230px); width: min(560px, calc(100% - 700
   .lower { bottom: calc(var(--bar-h) + 10px + var(--safe-bottom)); width: min(460px, calc(100% - 300px)); }
   body.tabOpen .lower { display: none; }
   .feed { display: none; }
+}
+/* a small phone sideways (667 px): the top bar's row squeezed so ☰ stays on the screen */
+@media (max-height: 500px) and (max-width: 720px) {
+  .topbar { gap: 6px; padding-left: 12px; }
+  .tbWhen { font-size: 14px; }
+  .tbMoney { padding: 0 10px; }
+}
+/* a tablet held upright: the scene across the top, the meters a strip of icons under it (as on a phone), the open
+   tab a sheet over the lower half */
+@media (orientation: portrait) and (min-width: 601px) {
+  .meters { top: auto; left: calc(8px + var(--safe-left)); right: calc(8px + var(--safe-right)); width: auto;
+    bottom: calc(var(--bar-h) + 36px + max(40px, var(--tap)) + 3 * 18px + var(--safe-bottom)); display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 4px; }
+  .meter { grid-template-columns: 1fr; grid-template-areas: "i" "b"; justify-items: center; min-height: 44px; padding: 5px 2px 4px; row-gap: 4px; }
+  .mName { display: none; }
+  .mBar { width: 78%; height: 4px; }
+  .mArrow { position: absolute; top: 1px; right: 3px; font-size: 8px; }
+  .meter.flame { grid-template-areas: "i"; }
+  .lower { width: min(640px, calc(100% - 32px)); }
+  body.tabOpen .lower { left: 50%; right: auto; width: min(640px, calc(100% - 32px)); transform: translateX(-50%); }
 }
 
 
@@ -381,8 +418,14 @@ button.choice.primary:only-child { text-align: center; }
 .shareVal { color: var(--accent); }
 
 @media (max-height: 500px) {
-  .rtMain { grid-template-columns: 140px 1fr; align-items: start; }
-  .rtRing { width: 140px; height: 140px; position: sticky; top: 0; }
+  .rtMain { grid-template-columns: 120px 1fr; align-items: start; }
+  .rtRing { width: 120px; height: 120px; position: sticky; top: 0; }
+}
+/* a narrow sheet (a small phone upright, a phone sideways): the name may take two lines, the slider less room */
+@media (max-width: 420px), (max-height: 500px) {
+  .rtRow { grid-template-columns: minmax(80px, 1.2fr) var(--tap) minmax(48px, 2fr) var(--tap) 38px; column-gap: 4px; }
+  .raName { white-space: normal; line-height: 1.15; }
+  .raFixed { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 
 
@@ -447,7 +490,7 @@ button.tCard:hover { border-color: rgba(242, 177, 90, 0.4); }
 .cBars i { width: 40%; max-width: 12px; min-height: 2px; border-radius: 3px 3px 0 0; }
 .cIn { background: var(--good); }
 .cOut { background: var(--bad); }
-.cMonth span { padding: 3px 0; font-size: 10px; color: var(--ink-dim); }
+.cMonth span { padding: 3px 0; font-size: 11px; color: var(--ink-dim); }
 .cMonth.now span { color: var(--accent); font-weight: 700; }
 .legend { display: flex; gap: 14px; margin: 6px 2px; font-size: 12px; color: var(--ink-dim); }
 .legend span::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 2px; vertical-align: -1px; }
@@ -462,12 +505,15 @@ button.tCard:hover { border-color: rgba(242, 177, 90, 0.4); }
   #sheet { top: calc(var(--top-h) + 12px + var(--safe-top)); left: 0; right: 0; bottom: calc(var(--bar-h) + var(--safe-bottom)); width: auto;
     border-radius: 22px 22px 0 0; border-width: 1px 0 0; }
 }
+@media (orientation: portrait) and (min-width: 601px) {
+  #sheet { top: 44%; left: calc(8px + var(--safe-left)); width: auto; }
+}
 @media (max-height: 500px) {
   #tabbar { bottom: calc(4px + var(--safe-bottom)); }
   .tabs { padding: 3px; }
   .tabBtn .tTitle { display: none; }
   .tabBtn { min-height: 44px; padding: 0 14px; }
-  #sheet { top: calc(var(--top-h) + 10px + var(--safe-top)); bottom: calc(var(--bar-h) + 10px + var(--safe-bottom)); width: min(560px, 66%); }
+  #sheet { top: calc(var(--top-h) + 10px + var(--safe-top)); bottom: calc(var(--bar-h) + 10px + var(--safe-bottom)); width: min(560px, calc(100% - 132px - var(--safe-left))); }
   .sheetHead { padding-top: 4px; padding-bottom: 0; }
 }
 
@@ -819,7 +865,11 @@ button.lnMethod[aria-pressed="true"] { border-color: var(--accent); background: 
 .mcChip em.hot { color: var(--good); }
 .mcChip em.cooling { color: var(--bad); }
 .mcChip small { color: var(--ink-dim); }
-@media (pointer: coarse) { .mcChip { min-height: 38px; } }
+@media (pointer: coarse) {
+  .mcChip { min-height: var(--tap); }
+  .ckOpen .seg button, .cv .seg button, .lnQ button.x { min-height: var(--tap); }
+  .lnQ button.x { width: var(--tap); }
+}
 .mcNews { margin: 0; padding: 0; list-style: none; font-size: 13px; }
 .mcNews li { display: flex; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--sheet-line); }
 .mcNews li span { flex: none; width: 92px; color: var(--ink-dim); font-size: 12px; }
@@ -860,6 +910,7 @@ button.pcBar:hover { background: rgba(255, 255, 255, 0.05); }
 .pcWork { margin-top: 8px; }
 .pcTip { margin-top: 8px; font-size: 13.5px; }
 .stars { white-space: nowrap; font-size: 13px; }
+@media (pointer: coarse) { .pcBar { min-height: var(--tap); } html .shTarget .seg button, html .biosBtn, html .biosGrid select { min-height: var(--tap); } }
 .stars i { font-style: normal; }
 .stars i.off { opacity: 0.22; filter: grayscale(1); }
 

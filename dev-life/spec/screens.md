@@ -93,8 +93,9 @@ Every screen follows [words.md](words.md): plain words first, the real terms und
 
 - **Landscape** (the main mode on phones): the meters' column narrows to icons with thin bars, the tabs at the bottom as icons, the sheets slide up over two thirds of the screen.
 - **Portrait:** the scene on top (smaller, the rooms scroll sideways with a swipe), the meters as a two-row strip under it, the tabs at the bottom.
+- **The scene's fit (as built, S6):** the home is drawn into the part of the screen the HUD leaves free (`Game.insets`, measured: a box wider than tall counts at the top or the bottom, a taller one at a side). Only a phone held upright shows it larger than the screen and pans after the hero; a phone sideways, a tablet and a desktop fit the whole home beside the meters, and pan only when that would draw it under 28 px a metre (a tab open on a tablet). A tablet held upright has the phone's meters' strip (one row) and its tabs open as a sheet over the lower half. Touch targets are at least 44 px, no text is under 11 px, nothing tappable sits in the notch's strips — `tools/device-check.js` checks all of it on nine screen sizes.
 - **Touch:** big buttons and snap zones; the routine as sliders; the assembly with large magnetic targets; long-press for tooltips; no hover-only information.
-- **Performance:** the scene renders at a capped frame rate when nothing moves (idle play on a phone must not drain the battery); at ▶▶▶ only the hero's pose, the clock and the numbers animate.
+- **Performance:** the scene renders at a capped frame rate when nothing moves (idle play on a phone must not drain the battery); at ▶▶▶ only the hero's pose, the clock and the numbers animate. As built (S6): paused or on the start screen the loop is *calm* — it wakes every 120 ms instead of every frame (`game.js`, a tap, a key or a speed wakes it at once) and the scene draws its breathing and weather at 4 fps, unless a walk, a fade, a pop-up or a swipe is going on; measured on a desktop: 60 → 8 wakes and 22 → 4 scene draws a second, the main thread 72 → 15 ms a second.
 
 ## Sounds
 

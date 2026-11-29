@@ -46,6 +46,7 @@ const Game = {
   birthdayDue: false,       // the birthday slot is written after the hour's step, never in the middle of one
   insets: null,             // the HUD's sizes for the scene: { top, right, bottom, left } (CSS px)
   insetsAt: -1e9,
+  calmTimer: 0,             // the calm loop's timer (paused, the start screen): the next frame FRAME_CALM_MS away
   tab: null,                // saves · S5·B: this tab's id in devLife.lock
   lockedOut: false,         // another tab holds the life: this one neither runs nor saves
   away: null,               // the While-away run in progress (Save.awayBegin's job)
@@ -57,7 +58,9 @@ const Game = {
     I18N.onChange(() => this.languageChanged());
     if (typeof Scene.attach === 'function') Scene.attach(document.getElementById('scene'));
     if (typeof Scene.setInsets === 'function') Scene.setInsets((w, h) => this.insetsFor(w, h));
-    window.addEventListener('resize', () => { this.insetsAt = -1e9; });
+    window.addEventListener('resize', () => { this.insetsAt = -1e9; this.wake(); });
+    for (const type of ['pointerdown', 'keydown', 'wheel']) document.addEventListener(type, () => this.wake(), { capture: true, passive: true });
+    Bus.on('speed', () => this.wake());
     document.addEventListener('keydown', (e) => this.key(e));
     // the page hidden: the game pauses itself and saves synchronously (spec/saves.md › When it is saved)
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.hidden(); else this.shown(); });
@@ -231,10 +234,22 @@ const Game = {
     if (play) {
       try { this.tick(dt); } catch (e) { console.error('Game.tick', e); this.skipping = false; this.pause(); }
     }
+    // calm: paused or on the start screen — nothing runs but the scene's idle animation, so the loop wakes only
+    // FRAME_CALM_MS apart (the phone's battery, spec/screens.md › Performance) unless the scene has a walk or a fade
+    const calm = !play || (this.speed === 0 && !this.skipping && !this.forwarding && !this.away);
     const drawn = play ? S : this.backdrop();
-    if (drawn && typeof Scene.frame === 'function') Scene.frame(drawn, dt);
+    if (drawn && typeof Scene.frame === 'function') Scene.frame(drawn, dt, calm);
     if (play) HUD.update(S);
     if (t - this.insetsAt > INSETS_POLL_MS) { this.insetsAt = t; this.measureInsets(); }
+    if (calm && !(typeof Scene.busy === 'function' && Scene.busy())) {
+      this.calmTimer = setTimeout(() => this.wake(), typeof FRAME_CALM_MS !== 'undefined' ? FRAME_CALM_MS : 120);
+    } else requestAnimationFrame((t2) => this.frame(t2));
+  },
+  // the calm loop's next frame now (a tap, a key, a speed: the screen answers at once)
+  wake() {
+    if (!this.calmTimer) return;
+    clearTimeout(this.calmTimer);
+    this.calmTimer = 0;
     requestAnimationFrame((t2) => this.frame(t2));
   },
 
@@ -490,9 +505,10 @@ const Game = {
           else ins.bottom = Math.max(ins.bottom, h - r.top);
           continue;
         }
-        // the nearest edge, as a share of the screen
-        const d = { top: r.top / h, bottom: (h - r.bottom) / h, left: r.left / w, right: (w - r.right) / w };
-        const edge = Object.keys(d).reduce((a, b) => (d[b] < d[a] ? b : a));
+        // a box wider than tall sits on the top or the bottom (the now line, a phone's meters' strip, the tab bar's
+        // pill), a taller one on a side (the meters' column, the side panel) — the nearer of the two
+        const flat = r.width > r.height;
+        const edge = flat ? (r.top + r.height / 2 < h / 2 ? 'top' : 'bottom') : (r.left + r.width / 2 < w / 2 ? 'left' : 'right');
         if (edge === 'top') ins.top = Math.max(ins.top, r.bottom);
         else if (edge === 'bottom') ins.bottom = Math.max(ins.bottom, h - r.top);
         else if (edge === 'left') ins.left = Math.max(ins.left, r.right);

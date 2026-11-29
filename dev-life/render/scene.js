@@ -25,10 +25,13 @@
 //                     item, on }, pops }   (hero = HeroArt.params
 //                     + { spot }; others = PeopleArt params + { x, y, facing, heightCm, weightKg, clothes, colors,
 //                     room, hold }; pops = [{ icon, sign, t }])
-//   Scene.frame(S, dtReal)        one frame; dtReal 0 draws at once and settles every walk and fade (a steps file)
+//   Scene.frame(S, dtReal, calm)  one frame; dtReal 0 draws at once and settles every walk and fade (a steps file);
+//                                 calm (paused, the start screen): the idle animation at SCENE_FPS_CALM
+//   Scene.busy() → bool           a walk, a fade, a pop-up or a swipe going on (needs every frame)
 //   Scene.pick(x, y) → 'desk' | 'window' | 'hero' | null    CSS px of the canvas (the vignette's panel is 'hero')
 //   Scene.setInsets(fn)           fn(w, h) → { top, right, bottom, left } in CSS px: the parts of the screen the HUD
 //                                 covers, so the home is fitted into the rest (defaults below, by the screen's shape)
+//   Scene.layout() → { x, y, w, h, scale, area: { x, y, w, h }, pans }   the home's box in the last frame (CSS px)
 //   Scene.debug                   { weather, season } overrides for the tools' screenshots (null = from the state)
 //
 // game.js gives Scene.setInsets the HUD's measured sizes (Game.insets). The weather is not in the state: it comes
@@ -45,8 +48,9 @@ const Scene = (() => {
     SCENE_DOOR_FADE_S: typeof SCENE_DOOR_FADE_S !== 'undefined' ? SCENE_DOOR_FADE_S : undefined,
     SCENE_FPS_ACTIVE: typeof SCENE_FPS_ACTIVE !== 'undefined' ? SCENE_FPS_ACTIVE : undefined,
     SCENE_FPS_IDLE: typeof SCENE_FPS_IDLE !== 'undefined' ? SCENE_FPS_IDLE : undefined,
+    SCENE_FPS_CALM: typeof SCENE_FPS_CALM !== 'undefined' ? SCENE_FPS_CALM : undefined,
     SCENE_LIGHT_STEP_H: typeof SCENE_LIGHT_STEP_H !== 'undefined' ? SCENE_LIGHT_STEP_H : undefined,
-    SCENE_MIN_SCALE: typeof SCENE_MIN_SCALE !== 'undefined' ? SCENE_MIN_SCALE : undefined,
+    SCENE_FIT_MIN_SCALE: typeof SCENE_FIT_MIN_SCALE !== 'undefined' ? SCENE_FIT_MIN_SCALE : undefined,
     SCENE_MIN_SCALE_PORTRAIT: typeof SCENE_MIN_SCALE_PORTRAIT !== 'undefined' ? SCENE_MIN_SCALE_PORTRAIT : undefined,
     SCENE_PAN_RETURN_S: typeof SCENE_PAN_RETURN_S !== 'undefined' ? SCENE_PAN_RETURN_S : undefined,
     SCENE_POPS_MAX: typeof SCENE_POPS_MAX !== 'undefined' ? SCENE_POPS_MAX : undefined,
@@ -219,6 +223,41 @@ const Scene = (() => {
       seed: who === 'max' ? 41 : 23, room: sp.room || null, hold };
   }
 
+  // time with the family: whoever is at home and awake (the partner, the kids, a baby carried) comes to the hero's
+  // room — the free family spots there (the sofa, the play mat), the nearest first; the sleeping stay in bed
+  const ASLEEP = { sleep: 1, crib: 1, bed: 1 };
+  function gather(others, L, spot) {
+    const room = spot.room || null;
+    const sets = ['partner', 'kid1', 'kid2', 'kid3', 'baby'].filter((k) => L.others[k]);
+    const pool = [];
+    for (const k of sets) {
+      for (const key of Object.keys(L.others[k])) {
+        const sp = L.others[k][key];
+        if (!sp || (sp.room || null) !== room || ASLEEP[key] || sp.pose === 'sleep' || sp.pose === 'cook' || sp.pose === 'desk' || sp.pose === 'write') continue;
+        if (!pool.some((q) => Math.abs(q.sp.x - sp.x) < 0.05 && Math.abs(q.sp.y - sp.y) < 0.05)) pool.push({ key, sp });
+      }
+    }
+    const taken = [spot];
+    for (const o of others) if ((o.room || null) === room && o.who !== 'cat' && o.who !== 'dog') taken.push(o);
+    const clash = (sp) => taken.some((q) => Math.abs(q.x - sp.x) < 0.38 && Math.abs((q.y || 0) - (sp.y || 0)) < 0.6);
+    for (const o of others) {
+      if ((o.who !== 'partner' && o.who !== 'kid') || ASLEEP[o.spot] || o.pose === 'sleep' || (o.room || null) === room) continue;
+      const free = pool.filter((q) => !clash(q.sp)).sort((a, b) => Math.abs(a.sp.x - spot.x) - Math.abs(b.sp.x - spot.x));
+      // an adult takes a seat, a small child the mat first
+      const small = o.who === 'kid' && (o.kind === 'baby' || o.kind === 'toddler');
+      const pick = free.find((q) => (small ? q.sp.pose === 'play' || !q.sp.seat : !!q.sp.seat || o.who === 'kid')) || free[0];
+      if (!pick) continue;
+      const sp = pick.sp;
+      let pose = sp.pose;
+      if (o.who === 'kid') pose = o.kind === 'baby' ? 'sit' : o.kind === 'toddler' ? 'play' : sp.seat && o.kind === 'school' ? 'play' : pose === 'stand' ? 'play' : pose;
+      if (o.hold === 'baby') pose = 'stand';
+      o.x = sp.x; o.facing = sp.facing || 1; o.room = sp.room || null; o.spot = pick.key; o.pose = pose;
+      o.y = sp.y;
+      if (sp.seat && (o.age || 0) >= 4 && pose !== 'stand' && typeof HeroArt.measures === 'function') o.y = sp.y - (sp.seat - HeroArt.measures(o).L * 0.53);
+      taken.push(sp);
+    }
+  }
+
   function view(S) {
     const at = Cal.at(S.hour);
     const hourF = at.h + (S.frac || 0);
@@ -253,6 +292,7 @@ const Scene = (() => {
     // the family at home by the hour (art/people.js: the partner, the kids, the pet, the parents at theirs)
     if (typeof PeopleArt !== 'undefined' && typeof PeopleArt.household === 'function') {
       for (const o of PeopleArt.household(S, L, { spot, hourF, dow: at.dow, day: at.day })) others.push(o);
+      if (now.act === 'family' && spot) gather(others, L, spot);
     }
     // the machine at home and the lights
     const c = S.computer || {};
@@ -411,15 +451,19 @@ const Scene = (() => {
   function camera(L) {
     const { ins, aw, ah } = areaOf();
     const bw = L.w + 2 * SIDE, bh = L.h + SLAB + FLOOR_D + BASE;
-    const portrait = cssH > cssW;
-    // a wide home (the flat) is not shrunk below a readable size: the camera follows the hero instead
-    let scale = portrait ? Math.min(ah / bh, Math.max((aw / bw) * 1.9, C('SCENE_MIN_SCALE_PORTRAIT', 100))) : Math.min(aw / bw, ah / bh);
-    if (!portrait) scale = Math.max(scale, Math.min(ah / bh, C('SCENE_MIN_SCALE', 92)));
+    // a phone held upright shows the home larger than the screen and follows the hero (a swipe pans it); anything
+    // wider (a phone sideways, a tablet, a desktop) fits the whole home into the free area beside the HUD, unless
+    // that makes it smaller than SCENE_FIT_MIN_SCALE px a metre — then it pans at that size
+    const phoneUpright = cssH > cssW && cssW < 600;
+    let scale = Math.min(aw / bw, ah / bh);
+    if (phoneUpright) scale = Math.min(ah / bh, Math.max((aw / bw) * 1.9, C('SCENE_MIN_SCALE_PORTRAIT', 100)));
+    else scale = Math.max(scale, Math.min(ah / bh, C('SCENE_FIT_MIN_SCALE', 28)));
     scale = clamp(scale, 20, 260);
     const roomW = L.w * scale;
     let x = ins.left + (aw - roomW) / 2;
     const y = ins.top + (ah - bh * scale) / 2 + SLAB * scale;
-    if (roomW + 2 * SIDE * scale > aw) {
+    const pans = roomW + 2 * SIDE * scale > aw + 0.5;     // (a home fitted exactly does not pan by a rounding)
+    if (pans) {
       // wider than the screen: follow the hero (or the home's middle), the swipe adds to it, clamped to the box
       const hx = st.hero && st.hero.mode !== 'out' ? st.hero.x : L.w / 2;
       if (st.t - st.panAt > C('SCENE_PAN_RETURN_S', 8) && !st.drag) st.pan *= 0.9;
@@ -431,6 +475,8 @@ const Scene = (() => {
     }
     const cam = st.cam || (st.cam = { x: 0, y: 0, scale: 1 });
     cam.x = x; cam.y = y; cam.scale = scale;
+    st.lay = { x: x - SIDE * scale, y: y - SLAB * scale, w: bw * scale, h: bh * scale, scale,
+      area: { x: ins.left, y: ins.top, w: aw, h: ah }, pans };
     return cam;
   }
 
@@ -1097,18 +1143,20 @@ const Scene = (() => {
     const G = L.window;
     st.rects.desk = d && !st.panelOn ? { x: cam.x + d.x * s, y: cam.y + d.y * s, w: d.w * s, h: d.h * s } : null;
     st.rects.window = G && !st.panelOn ? { x: cam.x + G.x * s, y: cam.y + G.y * s, w: G.w * s, h: G.h * s } : null;
-    st.moving = (h.mode !== 'at' && h.mode !== 'out') || h.tween < 1 || (vg.a > 0 && vg.a < 1) || st.pops.length > 0 ||
-      v.weather === 'rain' || v.weather === 'snow' || !!st.drag;
+    st.moving = (h.mode !== 'at' && h.mode !== 'out') || h.tween < 1 || (vg.a > 0 && vg.a < 1) || st.pops.length > 0 || !!st.drag;
+    st.weather = v.weather === 'rain' || v.weather === 'snow';
   }
 
-  function frame(S, dtReal) {
+  // calm: the game paused or on the start screen (game.js) — the rain and the breathing slow down to SCENE_FPS_CALM
+  // (the phone's battery, spec/screens.md › Performance); a walk, a fade, a pop-up or a swipe still runs smoothly
+  function frame(S, dtReal, calm) {
     if (!canvas || !S) return;
     resize();
     const dt = Math.max(0, dtReal || 0);
     st.t += dt;
     st.acc += dt;
     if (typeof document !== 'undefined' && document.hidden && dt > 0) return;
-    const fps = st.moving ? C('SCENE_FPS_ACTIVE', 30) : C('SCENE_FPS_IDLE', 10);
+    const fps = st.moving ? C('SCENE_FPS_ACTIVE', 30) : calm ? C('SCENE_FPS_CALM', 4) : st.weather ? C('SCENE_FPS_ACTIVE', 30) : C('SCENE_FPS_IDLE', 10);
     if (dt > 0 && !st.dirty && st.acc < 1 / fps) return;
     const step = dt === 0 ? 0 : st.acc;
     st.acc = 0;
@@ -1125,7 +1173,12 @@ const Scene = (() => {
     return null;
   }
 
-  function setInsets(fn) { insetsFn = typeof fn === 'function' ? fn : null; st.dirty = true; }
+  // something moves that a calm frame rate would make jerky (game.js keeps the full frame rate for it)
+  function busy() { return st.moving || st.dirty; }
 
-  return { attach, view, frame, pick, setInsets, debug };
+  function setInsets(fn) { insetsFn = typeof fn === 'function' ? fn : null; st.dirty = true; }
+  // where the last frame put the home (CSS px): its box with the section, the free area, whether it pans (the tools)
+  function layout() { return st.lay ? JSON.parse(JSON.stringify(st.lay)) : null; }
+
+  return { attach, view, frame, busy, pick, setInsets, layout, debug };
 })();
