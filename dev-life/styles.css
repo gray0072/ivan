@@ -333,6 +333,7 @@ body.tabOpen .lower { left: calc(212px + var(--safe-left)); right: calc(456px + 
 .cardMain { padding: 14px 20px 2px; }
 .cardMain h2 { margin: 0 0 6px; font-size: 21px; line-height: 1.25; }
 .cardText p { margin: 0 0 6px; line-height: 1.45; }
+.cardWhy { margin: 2px 0 6px; padding: 6px 10px; border-radius: 10px; background: #fbe3cf; color: #8a4a22; font-size: 13.5px; line-height: 1.4; }
 .choices { display: flex; flex-direction: column; gap: 8px; padding: 10px 16px 18px; }
 .choice { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-height: 52px; padding: 10px 14px; border-radius: 14px;
   border: 1.5px solid var(--paper-line); background: #fffaf1; color: var(--paper-ink); text-align: left; }
@@ -593,6 +594,7 @@ button.tCard:hover { border-color: rgba(242, 177, 90, 0.4); }
 .wv.up { color: var(--paper-up); }
 .wv.down { color: var(--paper-down); }
 .whyNote { margin: 10px 0 4px; }
+.whyWarn { margin: 0 0 12px; padding: 7px 10px; border-radius: 10px; background: #fbe3cf; color: #8a4a22; line-height: 1.4; }
 .whyBtns { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .chanceBar { height: 10px; margin: 4px 0 8px; border-radius: 5px; background: var(--paper-2); overflow: hidden; }
 .chanceBar i { display: block; height: 100%; border-radius: 5px; background: var(--maybe); }
@@ -1176,6 +1178,12 @@ button.link.small { min-height: 26px; font-size: 12px; padding: 0 2px; }
 .lfItem button { flex: none; }
 .lfBurn { cursor: pointer; }
 .lfBurn.hot, .lfBurn.edge, .lfBurn.burnout { border-color: rgba(231, 135, 111, 0.5); }
+/* when a warning is ignored (sim/neglect.js): each area not fine, a tap opens its meter's Why? */
+.lfWarn { display: flex; align-items: flex-start; gap: 10px; width: 100%; min-height: var(--tap); padding: 8px 0; border: 0;
+  background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.lfWarn + .lfWarn { border-top: 1px solid var(--sheet-line); }
+.lfWarnIcon { flex: none; }
+.lfWarn.warned span:last-child, .lfWarn.after span:last-child { color: #f0b48a; }
 .lfRules { display: flex; flex-direction: column; }
 .lfRule { display: flex; align-items: center; gap: 10px; min-height: var(--tap); cursor: pointer; }
 .lfRule input { width: 20px; height: 20px; flex: none; accent-color: var(--accent); }

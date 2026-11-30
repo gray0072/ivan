@@ -544,10 +544,11 @@ const PeopleArt = (() => {
       light: Palette.at(hourF, season).sun > 0.3
     };
     const pyj = (key) => key === 'sleep' || key === 'crib' || key === 'bed';
-    // the partner
+    // the partner (not while they stay with their parents for a time apart: pt.away, sim/neglect.js)
     let carrying = null;
     const pt = P.partner;
-    if (pt && LIVING.indexOf(pt.stage) >= 0 && !L.shared && L.others.partner) {
+    const away = !!(pt && pt.away && S.hour < pt.away.until);
+    if (pt && !away && LIVING.indexOf(pt.stage) >= 0 && !L.shared && L.others.partner) {
       let key = partnerPlan(hourF, dow, day, fam);
       const f = key && find(L.others.partner, key);
       if (f) {

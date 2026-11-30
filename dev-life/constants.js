@@ -767,6 +767,50 @@ const NUDGE_FALL = 1;
 const NUDGE_WEEKS = 3;
 const NUDGE_STEP_H = 0.5;
 
+// when a warning is ignored (spec/life.md › When a warning is ignored; session 8, sim/neglect.js, data/neglect.js): an
+// area's meter below its NEGLECT_LOW is *low*; every NEGLECT_HINT_WEEKS weeks low is a hint (a Life feed line), and so is
+// a nudge of its meter closed with ✕ and a card's answer that puts it off (*Hope it passes*); after the level's `hints`
+// the warning card comes; still low `weeks` weeks after a warning, the next warning (love has two) or the consequence.
+// A fix (a warning's cheap answer, or an old card's: physio, glasses, the doctor's advice…) starts the hints again after
+// NEGLECT_GRACE_DAYS (the warnings given stay counted: a fix that does not lift the meter leads on); above NEGLECT_LOW + NEGLECT_RECOVER for NEGLECT_RECOVER_WEEKS weeks the steps reset; after a
+// consequence the area rests NEGLECT_COOLDOWN_DAYS. `size` scales the consequences' money and their weeks.
+const NEGLECT_LOW = { back: 30, health: 30, rest: 25, mind: 25, spark: 20, friends: 20, love: 30, kids: 30 };
+const NEGLECT_RECOVER = 12;
+const NEGLECT_RECOVER_WEEKS = 3;
+const NEGLECT_HINT_WEEKS = 2;
+const NEGLECT_LEVELS = {
+  easy:   { hints: 4, weeks: 8, size: 0.6 },
+  medium: { hints: 3, weeks: 6, size: 1 },
+  hard:   { hints: 2, weeks: 4, size: 1.3 }
+};
+const NEGLECT_GRACE_DAYS = 28;
+const NEGLECT_COOLDOWN_DAYS = 365;         // × the area's consequences so far (a year, two, three…), at most × MAX
+const NEGLECT_COOLDOWN_MAX = 4;
+const NEGLECT_EYES_AGE = 35;               // Back & Eyes: from this age (or with tired eyes) the eyes' story, else the back's
+// the cheap fixes: a daily habit for its days (meter points a day), a half hour moved in the day plan
+const NEGLECT_HABIT_DAYS = 56;
+const NEGLECT_HABITS = {
+  'back:exercises': { back: 0.3 }, 'back:physio': { back: 0.35 }, 'health:walk': { fitness: 0.12, health: 0.05 },
+  'love:counselling': { love: 0.25 }
+};
+const NEGLECT_PLAN_H = 0.5;                // a fix that changes the day plan moves this much from Hobby & rest (else the
+                                           // biggest of study, side project, friends)
+// the consequences, 2010 money (× the price index × the level's size) and their weeks (× the size)
+const NEGLECT_KR = { laser: 16000, eyeCourse: 2400, backOp: 30000, physioCourse: 3200, hospital: 2500,
+  trainer: 8500,                           // (the hospital and three months of a personal trainer)
+  course: 3000, club: 1500, counselling: 4800, counsellor: 4000, familyWeekend: 3000 };
+const NEGLECT_COURSE = { weeks: 8, hWeek: 2, focus: -0.05, day: { back: 0.35 } };   // weeks of eye exercises or physio
+const NEGLECT_OP_FOCUS = { laser: [14, -0.1], backOp: [28, -0.1] };   // an operation: [days, Focus] until healed
+const NEGLECT_OP_BACK = { laser: 20, backOp: 25 };   // Back & Eyes once healed
+const NEGLECT_KEEP_DAY = { back: 0.2 };    // after a course or an operation the hero keeps the exercises: a day, for good
+const NEGLECT_DOCTOR_PLAN = { weekday: 1, weekend: 1.5, weeks: 12 };   // the doctor's plan: sport at least this a day
+const NEGLECT_DRIFT = { weeks: 10, gain: 0.5, bond: 0.6 };   // friends drift away: their gains × gain for the weeks, bonds × bond
+const NEGLECT_APART = { weeks: 6, cap: 35, back: 45, familyH: 10 };   // a time apart: weeks, Love's cap, Love when back,
+                                           // family hours a week that bring the return a week closer
+const NEGLECT_KID = { well: -8, weeks: 12, wellDay: 0.12 };   // a child withdraws: Wellbeing at once, the counsellor's weeks
+                                           // and their Wellbeing a day
+const NEGLECT_SPARK_PERF = -10;            // a rut: the job's performance
+
 
 
 // ── pc: the PC building UI · owner: session 4 · track C (ui/assembly.js) ──────────────────────────────────────

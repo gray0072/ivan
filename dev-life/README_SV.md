@@ -16,7 +16,7 @@ En lugn **idle-strategi om ett liv** — en programmerares hela liv, **från 201
 
 Tiden går av sig själv. Du bestämmer **hur hjälten tillbringar dagen**, **vad hen ska lära sig**, **vilket jobb hen ska ta**, **vad som ska köpas och vad som ska sparas**, **vilka inbjudningar hen ska tacka ja till** — och ser hur varje val flyttar hjältens mätare, pengar och färdigheter. Det finns inget enda rätt liv: en arbetsnarkoman blir rik och ensam, en hemmakär blir lycklig och förblir junior, en sparsam har en buffert och en gammal stol som förstör ryggen. Varje val visar sitt pris med pilar ▲▼ innan du gör det.
 
-**Det går inte att förlora.** Inget game over, ingen död, ingen skilsmässa, ingen konkurs. Det värsta som kan hända är en nedgång — rostiga färdigheter, en trött kropp, färre vänner — och varje nedgång har en väg tillbaka.
+**Det går inte att förlora.** Inget game over, ingen död, ingen skilsmässa, ingen konkurs. Det värsta som kan hända är en nedgång — rostiga färdigheter, en trött kropp, färre vänner — och varje nedgång har en väg tillbaka. Men försummelse får följder: en mätare som ligger lågt i veckor ger tips, sedan en varning med en billig lösning, sedan händer något med sitt skäl och sitt pris — en ögonoperation, dagar på sjukhus, utbrändhet, vänner som glider bort, en tid isär från partnern — och en väg tillbaka.
 
 Yrkets riktiga historia löper bredvid: smartphoneboomen, molnet, kryptofebern och grafikkortens priser, pandemin och hemarbetet, chipbristen, ChatGPT i november 2022, uppsägningarna, AI-agenterna. Efter 2026 är framtiden påhittad, och spelet säger det.
 

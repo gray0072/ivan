@@ -7,7 +7,9 @@
 // confirmation opened from a card sits on top of it. Owner: session 2 · track D (UI kit). Contract:
 // spec/contracts.md › UI › Cards, Effects.
 //
-//   Cards.show(instance)            a card of data/events.js (S.events.open): a choice calls Events.choose(iid, id)
+//   Cards.show(instance)            a card of data/events.js (S.events.open): a choice calls Events.choose(iid, id);
+//                                   a card of sim/neglect.js gets its "Why now" line (Cards.whyNow) and its fx
+//                                   `neglect` says what it does (Neglect.describe: a habit, the day plan, a course…)
 //   Cards.open(spec) → close()      a card a screen builds: { title, text, params, art, icon, wide, dismiss,
 //                                   choices: [{ label, params, fx, odds, disabled: 'why not', primary, onPick() }] }
 //   Cards.fxHtml(fx, odds, params)  the effects line, the same everywhere; days off (fx special) say their pay
@@ -41,7 +43,15 @@ const Cards = {
       return { label: ch.label, params, fx: this.resolve(ch.fx, instance.params), odds: ch.odds, disabled,
         primary: card.choices.length === 1, onPick: () => this.choose(instance, ch.id) };
     });
-    this.build({ title: card.title, text: card.text, params, art: card.art, kind: card.kind, choices, dismiss: false }, instance);
+    this.build({ title: card.title, text: card.text, params, art: card.art, kind: card.kind, choices, dismiss: false, html: this.whyNow(instance.params) }, instance);
+  },
+  // a card sim/neglect.js brought (a warning, a consequence): its cause in plain words — the meter, the weeks it was
+  // low, the warnings ignored (spec/life.md › When a warning is ignored)
+  whyNow(p) {
+    if (!p || !p.nStep || !p.meter) return '';
+    const q = Why.params({ meter: p.meter, weeks: p.weeks || 1, warned: p.warned || 0 });
+    return '<p class="cardWhy">' + trh(p.nStep === 'cons' ? '⚠️ Why now: {meter} low for {weeks} weeks · warnings ignored: {warned}.' :
+      '⚠️ Why now: {meter} low for {weeks} weeks · hints ignored: {warned}.', q) + '</p>';
   },
   // the player's answer goes to the sim; the next card waiting (if any) comes up
   choose(instance, choiceId) {
@@ -224,6 +234,9 @@ const Cards = {
     if (typeof f.burnout === 'number' && f.burnout) item(f.burnout < 0 ? 'up' : 'down', '🔥<b>' + this.arrow(f.burnout) + '</b>', tr('Burnout risk'));
     if (typeof f.sleepDebt === 'number' && f.sleepDebt) item(f.sleepDebt < 0 ? 'up' : 'down', esc(tr('Sleep debt')) + ' <b>' + this.arrow(f.sleepDebt * 4) + '</b>');
     if (typeof f.weightKg === 'number' && f.weightKg) item('', '⚖️ ' + esc((f.weightKg > 0 ? '+' : '−') + Why.weight(Math.abs(f.weightKg))));
+    // a warning's fix or a consequence's way back (sim/neglect.js): a habit, the day plan, a course, a time apart
+    const ng = f.neglect && typeof Neglect !== 'undefined' ? Neglect.describe(f.neglect) : null;
+    if (ng) item('time', esc(tr(ng.text, Why.params(ng.params))));
     for (const o of odds || []) {
       const p = o.p || 0;
       const title = Why.showExact() ? Math.round(p * 100) + ' %' : null;

@@ -264,7 +264,8 @@ const Home = (() => {
     add('mood', Math.max(-2 * CREEP_MOOD, Math.min(2 * CREEP_MOOD, creep)));
     // the partner: time together (sim/people.js › the stages)
     const pt = S.people.partner;
-    if (pt && PARTNER_LOVE_DAY[pt.stage]) add('love', PARTNER_LOVE_DAY[pt.stage]);
+    // (not while they stay with their parents for a time apart: sim/neglect.js)
+    if (pt && PARTNER_LOVE_DAY[pt.stage] && !(has(Neglect, 'away') && Neglect.away())) add('love', PARTNER_LOVE_DAY[pt.stage]);
     // the pet (sim/people.js): the household's
     if (S.people.pet) for (const m of Object.keys(PET_DAY)) add(m, PET_DAY[m]);
     // walking or cycling to work and classes
@@ -285,6 +286,12 @@ const Home = (() => {
       const b = Body.lifeMods();
       out.focus += b.focus || 0;
       for (const m of Object.keys(b.day || {})) add(m, b.day[m]);
+    }
+    // a warning's daily habit, a course of exercises, healing after an operation (sim/neglect.js)
+    if (has(Neglect, 'mods')) {
+      const n = Neglect.mods();
+      out.focus += n.focus || 0;
+      for (const m of Object.keys(n.day || {})) add(m, n.day[m]);
     }
     return out;
   }

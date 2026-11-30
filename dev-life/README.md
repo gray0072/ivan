@@ -16,7 +16,7 @@ A calm **idle life strategy** about a programmer's whole life, from **2010 to 20
 
 Time flows on its own. You decide **how the hero spends the day**, **what to learn**, **which job to take**, **what to buy and what to save**, **which invitations to accept** — and watch every choice move the hero's meters, money and skills. There is no single right life: a workaholic gets rich and lonely, a homebody is happy and stays a junior, a saver has a cushion and an old chair that hurts the back. Every choice shows its price as ▲▼ arrows before you make it.
 
-**It cannot be lost.** No game over, no death, no divorce, no bankruptcy. The worst that can happen is a slide — rusty skills, a tired body, fewer friends — and every slide has a way back.
+**It cannot be lost.** No game over, no death, no divorce, no bankruptcy. The worst that can happen is a slide — rusty skills, a tired body, fewer friends — and every slide has a way back. But neglect has consequences: a meter left low for weeks brings hints, then a warning with a cheap fix, then something that happens with its reason and its cost — an eye operation, a hospital stay, burnout, friends drifting away, a time apart from your partner — and a way back.
 
 The real history of the trade runs alongside: the smartphone boom, the cloud, the crypto craze and its graphics card prices, the pandemic and working from home, the chip shortage, ChatGPT in November 2022, the layoffs, the AI agents. After 2026 the future is made up, and the game says so.
 

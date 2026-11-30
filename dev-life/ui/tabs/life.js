@@ -15,7 +15,8 @@
 //   People:    the partner (the stage, Love, the next step from People.next(), Looking or not, shared or separate
 //              money), the kids (age, stage, the bond), the friends (the circle's size and closeness, the named ones),
 //              the parents' age, the pet (or adopt one);
-//   Health:    an illness now, the back and the eyes, the burnout risk's phase with Why?, sick days, the weight;
+//   Health:    an illness now, the back and the eyes, the burnout risk's phase with Why?, sick days, the weight, the
+//              warnings (sim/neglect.js: each area not fine, its step and what comes next; a tap opens its meter's Why?);
 //   Autopilot: on / off, its standing answers with switches, the gentle nudges with Apply, the last lines of the life.
 // Every action is a sim function (Home.*, People.*, Autopilot.*); a move asks first. Texts through tr() / trh(), the
 // terms marked (spec/words.md). Owner: session 4 · track D (homes and family), built by the integrator in session 4.
@@ -554,10 +555,18 @@ const LifeTab = {
       '<p class="hint small">' + trh('It grows while Calm, Rest and Mood all stay low, and with overtime. Sleep, sport, friends and time off bring it down.') + '</p>' +
       (B.lessonUntil && S.hour < B.lessonUntil ? '<p class="hint small">' + trh('Lesson learned: the risk grows slower until {date}.', { date: fmtMonth(B.lessonUntil) }) + '</p>' : '') +
       '</button>';
+    // when a warning is ignored (sim/neglect.js): every area that is not fine, its step and what comes next
+    const warns = typeof Neglect !== 'undefined' ? Neglect.list() : [];
+    html += '<h3>' + trh('Warnings') + '</h3><div class="tCard lfWarns">' + (warns.length ? warns.map((s) =>
+      '<button type="button" class="lfWarn ' + esc(s.step) + '" data-meter="' + esc(s.meter) + '"><span class="lfWarnIcon">' + s.icon + '</span><span>' +
+      trh(s.text, Why.params(s.params)) + '</span></button>').join('') :
+      '<p class="hint small">' + trh('No warnings. Every part of your life is fine.') + '</p>') +
+      '<p class="hint small">' + trh('A meter low for weeks brings hints, then a warning card, then something happens. A cheap fix early is always the easiest way.') + '</p></div>';
     html += '<p class="hint">' + trh('Every meter has its Why: tap it in the meters.') + '</p>';
     el.innerHTML = html;
     const w = el.querySelector('[data-why]');
     if (w) w.addEventListener('click', () => Why.open('burnout'));
+    el.querySelectorAll('.lfWarn[data-meter]').forEach((b) => b.addEventListener('click', () => Why.open('meter', b.dataset.meter)));
   },
 
   // ---------- Autopilot ----------

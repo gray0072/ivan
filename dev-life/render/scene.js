@@ -308,7 +308,9 @@ const Scene = (() => {
       // the places (render/vignettes-work.js) read the job and the kids from here, never from S
       job: S.job ? { kind: S.job.kind, where: S.job.where, title: S.job.title } : null,
       kids: ((S.people && S.people.kids) || []).map((k) => ({ born: k.born, look: k.look, bond: k.bond, name: k.name })),
-      partner: S.people && S.people.partner ? { look: S.people.partner.look, name: S.people.partner.name, stage: S.people.partner.stage } : null,
+      // (none while the partner stays with their parents for a time apart: partner.away, sim/neglect.js)
+      partner: S.people && S.people.partner && !(S.people.partner.away && S.hour < S.people.partner.away.until)
+        ? { look: S.people.partner.look, name: S.people.partner.name, stage: S.people.partner.stage } : null,
       pc: { kind: (mach && mach.kind) || 'laptop', glow: atPc ? 1 : 0, model: mach && mach.model },
       lights: { lamp: 0, monitor: atPc ? 1 : 0, item: lampItem, on: [] },
       pops: st.pops.map((p) => ({ icon: p.icon, sign: p.sign, t: p.t }))

@@ -6,8 +6,10 @@
 // params; the sheet translates them (params named skill, meter, subject, act, home, card, part hold ids). Owner:
 // session 2 · track D (UI kit). Contract: spec/contracts.md › UI › Why?.
 //
-//   Why.register(kind, (arg) => sheet)    sheet = { title, params, icon, desc, big, rows: [{ text, params, value, unit,
-//                                          invert }], note, fix: { label, run } } — unit 'week' | 'month' | 'money' | 'h'
+//   Why.register(kind, (arg) => sheet)    sheet = { title, params, icon, desc, big, warn: { text, params } (a meter's
+//                                          step when a warning is ignored, sim/neglect.js › status), rows: [{ text,
+//                                          params, value, unit, invert }], note, fix: { label, run } } — unit 'week' |
+//                                          'month' | 'money' | 'h'
 //   Why.open(kind, arg) · Why.close() · Why.isOpen()
 //   Why.params(p) → p with ids turned into names and numbers grouped (the Life feed uses it too)
 // Kinds registered here: meter (arg a meter id), burnout, money (this month), chance (arg { p, title, params } or p),
@@ -56,6 +58,7 @@ const Why = {
       '<button type="button" class="x" data-close aria-label="' + esc(tr('Close')) + '">×</button></div>' +
       (s.desc ? '<p class="whyDesc">' + trh(s.desc, this.params(s.descParams)) + '</p>' : '') +
       (s.big ? '<div class="whyBig">' + s.big + '</div>' : '') +
+      (s.warn ? '<p class="whyWarn">' + trh(s.warn.text, this.params(s.warn.params)) + '</p>' : '') +
       (rows ? '<ul class="whyRows">' + rows + '</ul>' : '') +
       (s.note ? '<p class="whyNote">' + trh(s.note, this.params(s.noteParams)) + '</p>' : '') +
       '<div class="whyBtns">' +
@@ -96,6 +99,8 @@ const Why = {
         else if (k === 'uni') { const x = find(KID_PATHS, v); r = x ? tr(x.name) : v; }
         else if (k === 'field') r = typeof KID_FIELDS !== 'undefined' && KID_FIELDS[v] ? tr(KID_FIELDS[v]) : v;
         else if (k === 'first') r = tr(v);
+        // when a warning is ignored (sim/neglect.js › status): what comes next, the consequence running, its way back
+        else if (k === 'next' || k === 'now' || k === 'way') r = tr(v);
         else if (k === 'title') {
           const x = typeof TITLES !== 'undefined' && (Array.isArray(TITLES) ? find(TITLES, v) : TITLES[v]);
           r = x && x.name ? tr(x.name) : v;
@@ -143,7 +148,10 @@ Why.register('meter', (id) => {
   if (typeof weekly === 'number') big += ' <span class="wk ' + (weekly >= 0 ? 'up' : 'down') + '">' + Cards.weekArrow(weekly) + ' ' +
     Glossary.esc(Why.fmtValue(weekly, 'week')) + '</span>';
   if (id === 'fitness') big += '<div class="whySub">' + trh('Weight: {w}', { w: Why.weight(S.hero.weightKg) }) + '</div>';
-  return { icon: m.icon, title: m.name, desc: m.desc, big, rows,
+  // when a warning is ignored: the meter's area and its step (⚠️ 2 of 3 warnings ignored — next: …)
+  const area = typeof Neglect !== 'undefined' ? Neglect.areaOf(id) : null;
+  const warn = area ? Neglect.status(area) : null;
+  return { icon: m.icon, title: m.name, desc: m.desc, big, rows, warn,
     note: rows.length ? null : 'Nothing moves it much this week.', fix: fix ? fix.fix : null };
 });
 

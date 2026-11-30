@@ -2295,4 +2295,190 @@ const EVENT_CARDS = [
       { id: 'push', label: 'Carry on as usual', fx: { illness: 'cold', flag: { doCare: 'push' }, calm: -3, energy: -10 } },
       { id: 'doctor', label: 'See a doctor', fx: { illness: 'cold', flag: { doCare: 'doctor' }, money: -300, special: { kind: 'sick', days: 2 } } }] },
 
+  // ── when a warning is ignored · owner: session 8 (group 6) ──
+  // Offered by sim/neglect.js (never rolled: `on: 'life'`) for an area of data/neglect.js: its warning (what comes and
+  // why, the cheap fixes, *Not now*) and its consequence (it happened: the cost and the ways back). Every choice says
+  // its step with fx `neglect: 'area:what'` (Neglect.act). The money params are NEGLECT_KR (2010 money); sim/neglect.js
+  // fills them × the level's size, with `kid` / `partner` (names) and the "Why now" line's nArea, nStep, meter, weeks,
+  // warned (ui/card.js). The burnout card above is the Calm and Mood area's consequence.
+
+  { id: 'neglect-eyes-warn', kind: 'health', tags: ['health', 'neglect'], art: 'desk', pause: 'important',
+    title: 'The optician warns you',
+    text: 'Your eyes sting every evening, and the letters blur. The optician says: if nothing changes, you will need an operation or weeks of exercises.',
+    when: { on: 'life', chance: 1, cooldownDays: 30 },
+    choices: [
+      { id: 'exercises', label: 'Do the eye exercises daily', fx: { back: 3, neglect: 'back:exercises' }, auto: true },
+      { id: 'glasses', label: 'Buy glasses', fx: { money: -2000, back: 6, flag: { glasses: true }, neglect: 'back:glasses' },
+        needs: [['hero.glasses', '==', false]], hide: true },
+      { id: 'breaks', label: 'Take a break every hour', fx: { back: 4, perf: -1, neglect: 'back:breaks' }, needs: [['hero.glasses', '==', true]], hide: true },
+      { id: 'later', label: 'Not now', fx: { neglect: 'back:later' } }] },
+
+  { id: 'neglect-back-warn', kind: 'health', tags: ['health', 'neglect'], art: 'desk', pause: 'important',
+    title: 'The physio warns you',
+    text: 'Your back aches every evening after the desk. The [[physio|physio]] says: if nothing changes, you will need an operation or weeks of treatment.',
+    when: { on: 'life', chance: 1, cooldownDays: 30 },
+    choices: [
+      { id: 'physio', label: "Do the physio's exercises", fx: { money: -800, back: 4, neglect: 'back:physio' }, auto: true },
+      { id: 'chair', label: 'Look at better chairs', fx: { open: 'shop:chair', neglect: 'back:chair' }, needs: [['desk.items.chair', '!=', 'top-ergonomic-chair']], hide: true },
+      { id: 'later', label: 'Not now', fx: { neglect: 'back:later' } }] },
+
+  { id: 'neglect-eyes-cons', kind: 'health', tags: ['health', 'neglect'], art: 'hospital', pause: 'important',
+    params: { laser: ['int', NEGLECT_KR.laser, NEGLECT_KR.laser], eyeCourse: ['int', NEGLECT_KR.eyeCourse, NEGLECT_KR.eyeCourse] },
+    title: 'Your eyes need help now',
+    text: 'The eye doctor checks your eyes: they got much worse. An [[eye operation|eye-surgery]] fixes them in a day. Weeks of exercises help slowly.',
+    when: { on: 'life', chance: 1, cooldownDays: 30 },
+    choices: [
+      { id: 'course', label: 'A course of eye exercises', fx: { money: '-{eyeCourse}', back: 4, neglect: 'back:eye-course' }, auto: true },
+      { id: 'laser', label: 'Have the laser operation', fx: { money: '-{laser}', special: { kind: 'sick', days: 3 }, neglect: 'back:laser' } }] },
+
+  { id: 'neglect-back-cons', kind: 'health', tags: ['health', 'neglect'], art: 'hospital', pause: 'important',
+    params: { backOp: ['int', NEGLECT_KR.backOp, NEGLECT_KR.backOp], physioCourse: ['int', NEGLECT_KR.physioCourse, NEGLECT_KR.physioCourse] },
+    title: 'Your back gave in',
+    text: 'One morning you can hardly get out of bed. The doctor says: an operation, or weeks of [[physio|physio]] every week.',
+    when: { on: 'life', chance: 1, cooldownDays: 30 },
+    choices: [
+      { id: 'physio', label: 'A course of physio', fx: { money: '-{physioCourse}', back: 4, neglect: 'back:physio-course' }, auto: true },
+      { id: 'op', label: 'Have the back operation', fx: { money: '-{backOp}', special: { kind: 'sick', days: 10 }, neglect: 'back:back-op' } }] },
+
+  { id: 'neglect-health-warn', kind: 'health', tags: ['health', 'neglect'], art: 'hospital', pause: 'important',
+    title: "The doctor's warning",
+    text: 'Your tests are not good: your heart works too hard. The doctor says: if nothing changes, a scare and days in hospital will come.',
+    when: { on: 'life', chance: 1, cooldownDays: 30 },
+    choices: [
+      { id: 'walk', label: 'Walk every day', fx: { fitness: 2, health: 2, neglect: 'health:walk' }, auto: true },
+      { id: 'cook', label: 'Cook at home more', fx: { health: 3, neglect: 'health:cook' } },
+      { id: 'later', label: 'Not now', fx: { neglect: 'health:later' } }] },
+
+  { id: 'neglect-health-cons', kind: 'health', tags: ['health', 'neglect'], art: 'hospital', pause: 'important',
+    params: { hospital: ['int', NEGLECT_KR.hospital, NEGLECT_KR.hospital], trainer: ['int', NEGLECT_KR.trainer, NEGLECT_KR.trainer] },
+    title: 'A health scare',
+    text: 'Chest pains at work, and an ambulance takes you to hospital. It was a warning from your heart. After three days of tests the doctor gives you a plan.',
+    when: { on: 'life', chance: 1, cooldownDays: 30 },
+    choices: [
+      { id: 'plan', label: "Follow the doctor's plan", fx: { money: '-{hospital}', special: { kind: 'sick', days: 3 }, health: 8, neglect: 'health:plan' }, auto: true },
+      { id: 'trainer', label: 'Hire a personal trainer', fx: { money: '-{trainer}', special: { kind: 'sick', days: 3 }, health: 8, fitness: 6, neglect: 'health:trainer' } }] },
+
+  { id: 'neglect-rest-warn', kind: 'health', tags: ['health', 'neglect'], art: 'desk', pause: 'important',
+    title: 'Asleep at the desk',
+    text: 'You nodded off in the middle of the day. The doctor says your [[sleep debt|sleep-debt]] is huge. If nothing changes, your body will stop you.',
+    when: { on: 'life', chance: 1, cooldownDays: 30 },
+    choices: [
+      { id: 'sleep', label: 'Go to bed earlier', fx: { rest: 3, neglect: 'rest:sleep' }, auto: true },
+      { id: 'weekend', label: 'Sleep in all weekend', fx: { rest: 10, sleepDebt: -6, hours: 6, neglect: 'rest:weekend' } },
+      { id: 'later', label: 'Not now', fx: { neglect: 'rest:later' } }] },
+
+  { id: 'neglect-rest-cons', kind: 'health', tags: ['health', 'neglect'], art: 'hospital', pause: 'important',
+    params: { hospital: ['int', NEGLECT_KR.hospital, NEGLECT_KR.hospital] },
+    title: 'Worn out',
+    text: 'You fainted from tiredness and woke up in hospital. Nothing is broken, but your body needs real rest now.',
+    when: { on: 'life', chance: 1, cooldownDays: 30 },
+    choices: [
+      { id: 'leave', label: 'A week of sick leave', fx: { money: '-{hospital}', special: { kind: 'sick', days: 7 }, rest: 20, sleepDebt: -15, neglect: 'rest:leave' }, auto: true },
+      { id: 'plan', label: 'Two days off, then more sleep', fx: { money: '-{hospital}', special: { kind: 'sick', days: 2 }, rest: 10, neglect: 'rest:sleep-plan' } }] },
+
+  { id: 'neglect-mind-warn', kind: 'health', tags: ['health', 'neglect'], art: 'home', pause: 'important',
+    title: 'Grey weeks',
+    text: 'For weeks everything feels heavy, even the things you love. If nothing changes, [[burnout|burnout]] comes next.',
+    when: { on: 'life', chance: 1, cooldownDays: 30 },
+    choices: [
+      { id: 'talk', label: 'Talk to a counsellor', fx: { money: -800, calm: 10, mood: 5, burnout: -15, hours: 1, neglect: 'mind:talk' } },
+      { id: 'weekend', label: 'Take a weekend off everything', fx: { calm: 6, mood: 6, rest: 6, burnout: -8, hours: 8, neglect: 'mind:weekend' }, auto: true },
+      { id: 'later', label: 'Not now', fx: { burnout: 5, neglect: 'mind:later' } }] },
+
+  { id: 'neglect-spark-warn', kind: 'story', tags: ['work', 'neglect'], art: 'office', pause: 'important',
+    title: 'The same day again',
+    text: 'Every day feels the same: the same tasks, the same evening. Nothing new in months. If nothing changes, it will show at work.',
+    when: { on: 'life', chance: 1, cooldownDays: 30 },
+    choices: [
+      { id: 'learn', label: 'Learn something new', fx: { spark: 6, hours: 2, open: 'tab:learn', neglect: 'spark:learn' }, auto: true },
+      { id: 'side', label: 'Start a small side project', fx: { spark: 4, neglect: 'spark:side' } },
+      { id: 'later', label: 'Not now', fx: { neglect: 'spark:later' } }] },
+
+  { id: 'neglect-spark-cons', kind: 'story', tags: ['work', 'neglect'], art: 'office', pause: 'important',
+    params: { course: ['int', NEGLECT_KR.course, NEGLECT_KR.course] },
+    title: 'What am I doing?',
+    text: 'At a meeting you realise you stopped caring long ago. Your work got slower, and your boss noticed.',
+    when: { on: 'life', chance: 1, cooldownDays: 30 },
+    choices: [
+      { id: 'tasks', label: 'Ask for new tasks', fx: { perf: NEGLECT_SPARK_PERF, spark: 10, calm: -2, neglect: 'spark:tasks' }, auto: true },
+      { id: 'course', label: 'Take a course', fx: { perf: NEGLECT_SPARK_PERF, spark: 15, money: '-{course}', open: 'tab:learn', neglect: 'spark:course' } },
+      { id: 'search', label: 'Look at other jobs', fx: { perf: NEGLECT_SPARK_PERF, spark: 8, open: 'tab:career', neglect: 'spark:search' } }] },
+
+  { id: 'neglect-friends-warn', kind: 'invite', tags: ['friends', 'neglect'], art: 'phone', pause: 'important',
+    title: 'The group chat went quiet',
+    text: 'Nobody has invited you anywhere for weeks. Friends stop asking when you always say no. If nothing changes, they drift away.',
+    when: { on: 'life', chance: 1, cooldownDays: 30 },
+    choices: [
+      { id: 'write', label: 'Write to your friends', fx: { friends: 5, mood: 2, hours: 1, neglect: 'friends:write' }, auto: true },
+      { id: 'dinner', label: 'Invite them for dinner', fx: { friends: 10, mood: 4, money: -600, hours: 4, neglect: 'friends:dinner' } },
+      { id: 'later', label: 'Not now', fx: { neglect: 'friends:later' } }] },
+
+  { id: 'neglect-friends-cons', kind: 'invite', tags: ['friends', 'neglect'], art: 'cafe', pause: 'important',
+    params: { club: ['int', NEGLECT_KR.club, NEGLECT_KR.club] },
+    title: 'Friends drift away',
+    text: 'Your friends meet without you now. The circle got smaller, and it will take time to grow back.',
+    when: { on: 'life', chance: 1, cooldownDays: 30 },
+    choices: [
+      { id: 'club', label: 'Join a club to meet people', fx: { friends: -4, money: '-{club}', neglect: 'friends:club' } },
+      { id: 'time', label: 'Give it time', fx: { friends: -8, mood: -3, neglect: 'friends:time' }, auto: true }] },
+
+  // the way back of a drift: queued by sim/neglect.js when the drift's weeks are over
+  { id: 'neglect-friends-back', kind: 'invite', tags: ['friends', 'neglect'], art: 'phone', pause: 'important',
+    title: 'An old friend reaches out',
+    text: '"Hey, it has been so long! Coffee this week?" An old friend writes out of the blue.',
+    when: { on: 'life', chance: 1, cooldownDays: 30 },
+    choices: [
+      { id: 'meet', label: 'Meet for a long walk', fx: { friends: 12, mood: 6, hours: 3, neglect: 'friends:back' }, auto: true },
+      { id: 'reply', label: 'Just reply to the message', fx: { friends: 4, neglect: 'friends:back' } }] },
+
+  { id: 'neglect-love-talk', kind: 'family', tags: ['love', 'neglect'], art: 'family', pause: 'important',
+    params: { partner: ['pick', ['Sam']] },   // the partner's name, filled by sim/neglect.js
+    title: 'We need to talk',
+    text: '{partner} sits down with you after dinner. "We hardly see each other. I feel alone in our home."',
+    when: { on: 'life', chance: 1, cooldownDays: 30 },
+    choices: [
+      { id: 'talk', label: 'Talk it through tonight', fx: { love: 8, calm: 2, hours: 2, neglect: 'love:talk' }, auto: true },
+      { id: 'date', label: 'A date night every weekend', fx: { love: 6, neglect: 'love:date' } },
+      { id: 'later', label: 'Not now', fx: { love: -3, neglect: 'love:later' } }] },
+
+  { id: 'neglect-love-divorce', kind: 'family', tags: ['love', 'neglect'], art: 'family', pause: 'important',
+    params: { partner: ['pick', ['Sam']], counselling: ['int', NEGLECT_KR.counselling, NEGLECT_KR.counselling] },
+    title: '{partner} talks about divorce',
+    text: '"If nothing changes, maybe we should live apart, maybe even divorce." It is a warning, not a decision. [[Couples\' counselling|couples-counselling]] helps many couples.',
+    when: { on: 'life', chance: 1, cooldownDays: 30 },
+    choices: [
+      { id: 'counselling', label: "Try couples' counselling", fx: { love: 10, calm: 3, money: '-{counselling}', neglect: 'love:counselling' }, auto: true },
+      { id: 'away', label: 'A weekend away, just you two', fx: { love: 14, mood: 6, money: -2500, hours: 8, neglect: 'love:talk' } },
+      { id: 'later', label: 'Not now', fx: { love: -5, neglect: 'love:later' } }] },
+
+  // a time apart, never a divorce (SPEC.md › Settled questions): the partner stays with their parents for some weeks
+  { id: 'neglect-love-apart', kind: 'family', tags: ['love', 'neglect'], art: 'home', pause: 'important',
+    params: { partner: ['pick', ['Sam']], counselling: ['int', NEGLECT_KR.counselling, NEGLECT_KR.counselling] },
+    title: 'A time apart',
+    text: '{partner} packs a bag and goes to stay with their parents for a while. The home is very quiet. They will come back, but things must change.',
+    when: { on: 'life', chance: 1, cooldownDays: 30 },
+    choices: [
+      { id: 'counselling', label: "Start couples' counselling", fx: { money: '-{counselling}', calm: -3, neglect: 'love:apart-counselling' }, auto: true },
+      { id: 'visits', label: 'Call and visit them every day', fx: { calm: -3, neglect: 'love:apart-visits' } },
+      { id: 'wait', label: 'Give them time', fx: { mood: -4, calm: -5, neglect: 'love:apart-wait' } }] },
+
+  { id: 'neglect-kids-warn', kind: 'family', tags: ['kids', 'neglect'], art: 'kids', pause: 'important',
+    params: { kid: ['kid', 0] },   // the child the warning is about, filled by sim/neglect.js
+    title: "{kid}'s teachers call",
+    text: 'The teachers say {kid} seems sad and quiet lately. At home {kid} plays alone and hardly talks to you. If nothing changes, {kid} may shut you out.',
+    when: { on: 'life', chance: 1, cooldownDays: 30 },
+    choices: [
+      { id: 'evening', label: 'More evenings with {kid}', fx: { kids: 4, neglect: 'kids:evening' }, auto: true },
+      { id: 'day', label: 'A day out together', fx: { kids: 10, mood: 5, money: -500, hours: 6, neglect: 'kids:day' } },
+      { id: 'later', label: 'Not now', fx: { neglect: 'kids:later' } }] },
+
+  { id: 'neglect-kids-cons', kind: 'family', tags: ['kids', 'neglect'], art: 'kids', pause: 'important',
+    params: { kid: ['kid', 0], counsellor: ['int', NEGLECT_KR.counsellor, NEGLECT_KR.counsellor], familyWeekend: ['int', NEGLECT_KR.familyWeekend, NEGLECT_KR.familyWeekend] },
+    title: '{kid} shuts the door',
+    text: '{kid} stopped talking to you and stays in their room. The school is worried too. A [[family counsellor|family-counselling]] or real time together can help.',
+    when: { on: 'life', chance: 1, cooldownDays: 30 },
+    choices: [
+      { id: 'counsellor', label: 'See a family counsellor', fx: { kids: 6, money: '-{counsellor}', neglect: 'kids:counsellor' } },
+      { id: 'weekend', label: 'A family weekend away', fx: { kids: 12, mood: 6, money: '-{familyWeekend}', special: { kind: 'vacation', days: 3, place: 'cabin' }, neglect: 'kids:weekend' }, auto: true }] },
+
 ];

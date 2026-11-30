@@ -43,6 +43,7 @@ Plain scripts, not modules (docs/code-layout.md). **Each file declares exactly o
 | `sim/people.js` `home.js` `autopilot.js` | `People` `Home` `Autopilot` | S4·A |
 | `data/cars.js` · `sim/garage.js` | `CARS` · `Garage` | session 8 (the 🚗 Garage: the cars, their upkeep and value) |
 | `data/kids.js` · `sim/kids.js` | `KID_CHOICES`, `KID_GROUPS`, `KID_PATHS`, `KID_FIRST_YEAR`, `KID_FIELDS`, `KID_FIELD_BY`, `KID_FIELD_OTHER` · `Kids` | session 8 (the 🧸 Kids view: the choices by age, the growth, leaving home) |
+| `data/neglect.js` · `sim/neglect.js` | `NEGLECT_AREAS` · `Neglect` | session 8 (When a warning is ignored: the areas, their warnings and consequences) |
 | `sim/goals.js` `gallery.js` | `Goals` `Gallery` | S5·A |
 | `sim/cheats.js` | `Cheats` | integrator |
 | `art/palette.js` `hero.js` | `Palette` `HeroArt` | S1·B (hero's aging and clothes S4·D) |
@@ -148,6 +149,10 @@ The one source: `sim/state.js` → `State.newLife(opts)`; read it — the commen
              friends: [{ id, name, bond, since }], parents: { helped, needs }, pet, looking, mentor },
   events:  { open: instance | null, queue: [instance], later: [{ card, at, from }], seen: { cardId: n }, last: { cardId: hour }, feed: [entry] },
   autopilot: { on, rules: [] },
+  neglect: { areas: { areaId: { step: 'ok'|'low'|'warned'|'after'|'rest', since, weeks, hints, ignored, warn, next, grace, good,
+             way, kid, cons: null | { kind, from, until, … } } }, habits: [{ id, until, day }], kept: { meter: a day },
+             times: { areaId: n }, seen },   // session 8, sim/neglect.js › ensure
+             // (When a warning is ignored; the partner away for a time apart: people.partner.away = null | { from, until })
   goals:   { dreams: [ids] (3), dreamsSetChapter, chapter: { n, career, health, life }, stars, dreamsDone, achievements, album, wheel: { wheelId: 0..10 }, records },
   log:     { from, hours: { activityId: h }, money: { in, out, kids? (KID_LINES' sum, session 8) }, sick, cards, months },   // this year only (§ 11)
   flags: {}, ui: { tab, dict, shop }, nextId
@@ -214,7 +219,8 @@ fx: {
   loses: 'laptop',                       // the laptop in use is gone (a company laptop: the job replaces it, perf −)
   gets: 'cat-bed',                       // a desk item, furniture or home helper the card has paid for
   commute: 'transit',                    // the way to work until the next move
-  startup: 'sell'                        // the answer to a buyer of the hero's startup: 'sell' | 'keep' (Career.startupAnswer)
+  startup: 'sell',                       // the answer to a buyer of the hero's startup: 'sell' | 'keep' (Career.startupAnswer)
+  neglect: 'back:exercises'              // a warning's fix or a consequence's way back: 'area:what' (Neglect.act, Neglect.ACTS; session 8)
 }
 ```
 

@@ -18,9 +18,9 @@
 //
 // Other modules join the step by having the function (a stub `{}` is skipped): each hour, once per activity in the
 // hour, `X.hour(act, frac)` (frac = the share of the hour, 0.25..1) for University and Career; at midnight after the
-// core's daily effects `X.day()` for University, Career, People, Home, Computer, Market; on Monday `X.week()` for
-// People and Career; on the 1st after the core's month `X.month()` for Market, University, Career, People, Home,
-// Computer, Goals; on the birthday `Goals.birthday()`; each hour after the activities `People.hour()` and
+// core's daily effects `X.day()` for University, Career, People, Home, Computer, Market, Neglect; on Monday `X.week()`
+// for People, Career and Neglect (sim/neglect.js: the steps when a warning is ignored); on the 1st after the core's
+// month `X.month()` for Market, University, Career, People, Home, Computer, Goals; on the birthday `Goals.birthday()`; each hour after the activities `People.hour()` and
 // `Computer.hour()` (the parcels), then the cards, then `Goals.hour()`.
 
 const Clock = (() => {
@@ -50,7 +50,7 @@ const Clock = (() => {
     Meters.day();
     Money.day(d);
     Skills.day();
-    each('day', [University, Career, People, Home, Computer, Market]);
+    each('day', [University, Career, People, Home, Computer, Market, Neglect]);
     // the new day: a special day may end, the fixed hours follow the situation
     Routine.day();
     // the 1st: the old month closes first, then the new one opens
@@ -66,7 +66,7 @@ const Clock = (() => {
     Bus.emit('day', { day, dow: d.dow });
     Events.hook('day');
     if (d.dow === 0) {
-      each('week', [People, Career]);
+      each('week', [People, Career, Neglect]);
       Bus.emit('week', { day });
       Events.hook('week');
     }

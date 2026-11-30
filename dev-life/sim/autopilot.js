@@ -15,7 +15,8 @@
 //   Autopilot.why(instance) → rule id | null   the rule that answers it (null: the card's own `auto`)
 //   Autopilot.nudges() → [{ meter, text, params, apply: { kind, from, to, hours } }]   a meter falling NUDGE_WEEKS
 //                                     weeks in a row, with the half hour to move; Autopilot.apply(nudge) → bool;
-//                                     Autopilot.dismiss(nudge) closes it; Autopilot.planned() (Routine.set and
+//                                     Autopilot.dismiss(nudge) closes it (a low meter's nudge closed is a hint
+//                                     ignored, applied a hint heeded: sim/neglect.js); Autopilot.planned() (Routine.set and
 //                                     Routine.preset: any change of the day plan) drops every nudge and starts every
 //                                     meter's falling weeks again, measured on the new plan
 //   Autopilot.week()                  the meters' trend for the nudges (sim/people.js › week)
@@ -42,12 +43,16 @@ const Autopilot = (() => {
 
   // the cards a rule is about: card id → its choice
   const SICK = { 'student-cold': 'doctor', 'adult-cold': 'doctor', flu: 'doctor', covid: 'doctor', 'back-pain': 'physio',
-    'tired-eyes': 'glasses', checkup: 'go', 'checkup-yearly': 'go', 'help-doctor': 'follow' };
+    'tired-eyes': 'glasses', checkup: 'go', 'checkup-yearly': 'go', 'help-doctor': 'follow',
+    // when a warning is ignored (sim/neglect.js): the professional's way
+    'neglect-eyes-warn': 'glasses', 'neglect-back-warn': 'physio', 'neglect-health-warn': 'walk', 'neglect-eyes-cons': 'laser',
+    'neglect-back-cons': 'physio', 'neglect-health-cons': 'plan' };
   const REST = { 'student-cold': 'bed', 'adult-cold': 'rest', flu: 'bed', covid: 'home', burnout: 'doctor', 'help-vacation': 'week',
-    'grey-weeks': 'talk', 'partner-weekend': 'go' };
+    'grey-weeks': 'talk', 'partner-weekend': 'go', 'neglect-rest-warn': 'weekend', 'neglect-mind-warn': 'weekend', 'neglect-rest-cons': 'leave' };
   const LOVE = { crush: 'coffee', 'crush-coffee': 'again', 'meet-at-party': 'number', 'meet-at-hobby': 'coffee',
     'meet-at-conference': 'dinner', 'meet-on-app': 'meet', 'meet-colleague': 'lunch', 'move-in-together': 'yes', proposal: 'ask',
-    'love-pause': 'try', 'uni-goodbye': 'stay' };
+    'love-pause': 'try', 'uni-goodbye': 'stay', 'neglect-love-talk': 'talk', 'neglect-love-divorce': 'counselling',
+    'neglect-love-apart': 'counselling' };
   const PARENTS = { 'parents-garden': 'go', 'parents-hospital': 'visit', 'parents-invite': 'go' };
   const KIDS_ASK = ['ready-for-child', 'ready-for-second', 'ready-for-third'];   // "Are we ready?" by the kids there are
   const DECLINE = ['videos', 'decline', 'no', 'skip', 'pass', 'later', 'contact', 'stay'];
@@ -190,11 +195,13 @@ const Autopilot = (() => {
     return out;
   }
 
-  // a nudge closed with ✕: its meter starts counting the falling weeks again
+  // a nudge closed with ✕: its meter starts counting the falling weeks again; for a meter already low it is a hint
+  // ignored (sim/neglect.js: the warnings' count)
   function dismiss(n) {
     ensure();
     const t = n && S.autopilot.trend[n.meter];
     if (t) t[1] = 0;
+    if (n && typeof Neglect !== 'undefined') Neglect.hint(n.meter);
     return !!t;
   }
 
@@ -214,6 +221,7 @@ const Autopilot = (() => {
     if (!Routine.set(a.kind, a.from, plan[a.from] - a.hours)) return false;
     Routine.set(a.kind, a.to, plan[a.to] + a.hours);
     if (S.autopilot.trend[n.meter]) S.autopilot.trend[n.meter][1] = 0;
+    if (typeof Neglect !== 'undefined') Neglect.acted(n.meter);   // acted on it: the warnings' count starts again
     return true;
   }
 

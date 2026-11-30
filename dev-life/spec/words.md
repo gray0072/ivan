@@ -91,8 +91,8 @@ About 160 terms; `data/glossary.js` is the source of truth. The groups and examp
 | 💰 Money | net salary (after taxes), budget, fixed costs, savings, savings account, interest, inflation, index fund, emergency fund, net worth, mortgage, down payment, installment, lifestyle creep, bonus, pension, rental income, car insurance, depreciation, student loan |
 | 💻 Programming | program, programming language, code, algorithm, data structure, framework, library, database, server, website, app, app store, API, cloud, container, DevOps, version control, machine learning, neural network, AI assistant, AI agent, open source, compiler, bug, test, security, password manager, two-factor login, phishing, backup |
 | 🔧 Computer | CPU, core, GHz, RAM, GB, storage, HDD, SSD, NVMe, GPU, VRAM, motherboard, socket, PSU, watt, case, cooler, thermal paste, BIOS, XMP, dual channel, POST, monitor, refresh rate, laptop, UPS — each linked to its Hardware Codex card |
-| ❤️ Health & mind | sleep debt, burnout, posture, ergonomics, the 20-20-20 rule, check-up, sick leave, physio, stress, inspiration (Spark) |
-| 🏠 Life | rent, landlord, flatmate, tenant, upkeep, parental leave, kindergarten, nanny, private school, tutor, relocation, four-day week |
+| ❤️ Health & mind | sleep debt, burnout, posture, ergonomics, the 20-20-20 rule, check-up, sick leave, physio, eye operation, stress, inspiration (Spark) |
+| 🏠 Life | rent, landlord, flatmate, tenant, upkeep, parental leave, kindergarten, nanny, private school, tutor, couples' counselling, family counsellor, relocation, four-day week |
 
 ## Settings
 

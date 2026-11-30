@@ -64,9 +64,10 @@ const HAS = ['partner', 'kids', 'pet', 'car', 'backup', 'ups', 'diploma', 'maste
 // things the hero may own (['$owns', id, …] / ['$ownsNone', id, …]; fx gets): desk items, furniture, home helpers
 const THINGS = ctx.run('DESK_ITEMS.map((d) => d.id).concat(Object.keys(HOME_FURNITURE), Object.keys(HOME_HELPERS))');
 const DESK_SLOT_IDS = ctx.run('Computer.DESK_SLOTS');
+const NEGLECT_ACTS = ctx.run('Neglect.ACTS');   // fx neglect: a warning's fix or a consequence's way back
 const OPS = ['==', '!=', '<', '<=', '>', '>=', 'in', '!in'];
 const FX_NUM = ['money', 'moneyNow', 'perf', 'rep', 'weightKg', 'burnout', 'sleepDebt', 'hours'];
-const FX_OTHER = ['xp', 'subject', 'flag', 'queue', 'codex', 'term', 'achieve', 'illness', 'special', 'feed', 'open', 'deskBroke', 'loses', 'gets', 'commute', 'startup'];
+const FX_OTHER = ['xp', 'subject', 'flag', 'queue', 'codex', 'term', 'achieve', 'illness', 'special', 'feed', 'open', 'deskBroke', 'loses', 'gets', 'commute', 'startup', 'neglect'];
 const SPECIALS = ['vacation', 'sick', 'session', 'newborn', 'recovery'];
 const OPEN_WHAT = ['shop', 'tab', 'codex', 'dict', 'life'];
 const LIFE_VIEWS = ['home', 'garage', 'people', 'kids', 'health', 'auto'];   // 'life:<view>' opens the 🏠 tab on a view
@@ -235,6 +236,7 @@ function checkFx(fx, card, where) {
     if (k === 'loses' && v !== 'laptop') err(wk, 'only "laptop" can be lost');
     if (k === 'gets') for (const id of [].concat(v)) if (!THINGS.includes(id)) err(wk, '"' + id + '" is not a desk item, furniture or a home helper');
     if (k === 'startup' && v !== 'sell' && v !== 'keep') err(wk, 'a startup answer is "sell" or "keep"');
+    if (k === 'neglect' && !NEGLECT_ACTS.includes(v)) err(wk, '"' + v + '" is not one of Neglect.ACTS (sim/neglect.js)');
     if (k === 'commute' && !ctx.run('Object.keys(COMMUTE_MEANS_X)').includes(v)) err(wk, 'not a way to work');
     if (k === 'xp') {
       if (!v || typeof v !== 'object') { err(wk, 'not an object'); continue; }
