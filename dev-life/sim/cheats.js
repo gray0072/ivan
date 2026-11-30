@@ -21,7 +21,8 @@
 //                                 doctor, the birthdays, love, kids up to two, a pet, the parents), and once a month
 //                                 the moves of tools/life-bot.js's Balanced policy (the summer job and the internship,
 //                                 the shared flat in the 3rd year, furniture and helpers, savings, a home to buy for
-//                                 the family, a new PC when the old one is slow; with no skill in focus, TYPICAL_FOCUS)
+//                                 the family, a family car, a maths tutor for a child from ten, a new PC when the old one
+//                                 is slow; with no skill in focus, TYPICAL_FOCUS)
 //                                 — so a chapter starts with a job, a home, maybe a partner and kids. The player's autopilot settings come back after it.
 //                                 job.done / job.total: hours, for a progress banner.
 //
@@ -118,6 +119,8 @@ const Cheats = (() => {
     Home.buyHelper('dishwasher');
     Home.buyHelper('robot-vacuum');
     if (S.people.kids.length) Home.buyHelper('cleaner');
+    // the kids (session 8, the 🧸 Kids view): the public kindergarten and school, a maths tutor from ten
+    if (has(Kids, 'set')) for (const k of Kids.home()) { const a = People.kidAge(k); if (k.pick.tutor === 'none' && a >= 10) Kids.set(k.id, 'tutor', 'maths'); }
     // a family buys a family car once the money is there (session 8: the garage)
     if (S.people.kids.length && has(Garage, 'buy')) {
       const liq = S.money.cash + S.money.savings + S.money.fund, c = Garage.cars()[0];

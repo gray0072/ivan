@@ -695,6 +695,24 @@ const KID_HOBBIES_KR = 400;
 const KID_HOBBIES_AGES = [7, 19];
 const KID_SCHOOL_AGE = 7;
 const KID_TEEN_AGE = 13;
+// the 🧸 Kids view (spec/life.md › Kids › How they grow; session 8): the choices of data/kids.js (care, school,
+// tutor, club) with their costs a month; each child's 📖 Learning and 🌱 Wellbeing (0..100) move each day by
+// KID_GROW_RATE of the way to their target: the base + the choices' points + (bond − 50) × KID_GROW_BOND (+ the
+// child's own gift, ± KID_TALENT, for Learning), and by up to ± KID_GROW_NOISE points a month (a bit of chance)
+const KID_GROW_START = { learn: 50, well: 60 };   // a newborn's (an old save's child starts there too)
+const KID_GROW_BASE = { learn: 45, well: 50 };
+const KID_GROW_BOND = { learn: 0.25, well: 0.5 };
+const KID_GROW_RATE = 0.004;               // a day: the share of the way to the target (≈ 250 days to most of it)
+const KID_GROW_NOISE = 3;                  // ± points a month
+const KID_TALENT = 8;                      // ± Learning: the child's own gift, fixed at birth
+const KID_CODING_FAMILY_H = 3;             // "Coding with you" needs this many family hours a week for its full effect
+const KID_CODING_BOND = 0.02;              // and adds this to the child's bond a day
+const KID_LINES = ['kids', 'kindergarten', 'nanny', 'school', 'tutor', 'hobbies', 'kid-help'];   // the kids' money lines (the year's sum)
+// leaving home at KID_LEAVES_AGE (the card *Off to university*): the parents' help, as the hero's parents helped
+// (spec/university.md › Money, mirrored) — a used small car (data/cars.js), every month for KID_STUDY_YEARS, or once
+const KID_STUDY_HELP_KR = 3500;            // a month, 2010 money
+const KID_STUDY_YEARS = 4;
+const KID_GIFT_KR = 25000;                 // the one-time gift, 2010 money
 // friends (spec/life.md › Friends): a named friend's bond a week + hours with friends a week × FRIEND_BOND_H − decay
 const FRIEND_BOND_H = 0.25;
 const FRIEND_BOND_DECAY = 1.2;
@@ -803,7 +821,7 @@ const OWN_BDAY_CARDS = ['dorm-birthday', 'fiftieth-party'];   // birthday cards 
 // the year's facts (sim/yearlog.js closeYear): weights choose the three highlights and the year's photo
 const FACT_WEIGHT = { start: 8, stipend: 3, graduation: 9, job: 7, firstJob: 9, promotion: 7, jobLost: 5, move: 6, partner: 6,
   married: 9, kid: 10, pet: 6, pc: 6, burnout: 5, talk: 6, conference: 4, marathon: 7, app: 6, abroad: 7, dream: 10, goal: 4,
-  chapter: 5, achieve: 3, mortgage: 6, fifty: 10, skill: 2, saved: 2, hours: 1 };
+  chapter: 5, achieve: 3, mortgage: 6, fifty: 10, skill: 2, saved: 2, hours: 1, kidLeft: 8 };
 const YEAR_FACTS_MAX = 16;                 // facts kept a year (the lightest dropped first)
 const YEAR_HIGHLIGHTS = 3;                 // the birthday report's highlights
 // the life's title at 50 (Goals.lifeTitle): the style from the wheel, the noun from the career

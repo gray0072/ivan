@@ -212,8 +212,10 @@ const Body = {
       let p = ILLNESS.cold.chance[Cal.season(Cal.at(S.hour).m)] || 0;
       if (S.meters.health < ILLNESS_HEALTH[0]) p *= 1 + (ILLNESS_HEALTH[0] - S.meters.health) / ILLNESS_HEALTH[1];
       if (S.meters.rest < ILLNESS_REST_LOW) p *= 1 + (ILLNESS_REST_LOW - S.meters.rest) / ILLNESS_REST_LOW;
+      // (a private kindergarten or a nanny brings fewer colds home: sim/kids.js › colds)
       let kg = 0;
-      for (const k of S.people.kids) { const a = Cal.age(k.born, S.hour); if (a >= KINDERGARTEN_AGES[0] && a < KINDERGARTEN_AGES[1]) kg++; }
+      if (typeof Kids !== 'undefined') kg = Kids.colds();
+      else for (const k of S.people.kids) { const a = Cal.age(k.born, S.hour); if (a >= KINDERGARTEN_AGES[0] && a < KINDERGARTEN_AGES[1]) kg++; }
       p *= 1 + ILLNESS_KIDS_X * kg;
       if (Rng.chance(p)) {
         if (Events.card('adult-cold') && !Events.pending('adult-cold')) Events.offer('adult-cold', {}, 'fx');

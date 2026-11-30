@@ -699,7 +699,7 @@ const Goals = (() => {
   // ── the photo of the year, the album ──
 
   const PLACE = { start: 'dorm', graduation: 'lecture', job: 'office', firstJob: 'office', promotion: 'office', talk: 'conference',
-    conference: 'conference', marathon: 'park', partner: 'cafe', married: 'party', kid: 'home', pet: 'home', pc: 'desk',
+    conference: 'conference', marathon: 'park', partner: 'cafe', married: 'party', kid: 'home', kidLeft: 'home', pet: 'home', pc: 'desk',
     app: 'desk', abroad: 'train', fifty: 'party', burnout: 'park', stipend: 'lecture', skill: 'desk', saved: 'home' };
   const DREAM_PLACE = { lead35: 'meeting', marathon: 'park', 'dream-pc': 'desk', talk: 'conference', app: 'desk', abroad: 'train',
     teach: 'lecture', freedom: 'park', 'no-burnout': 'park' };
@@ -708,7 +708,7 @@ const Goals = (() => {
   // who is in the picture: ids of the cast ('partner', 'kid:<id>', 'pet', 'max', 'parents')
   function cast(event) {
     const who = [];
-    const home = ['home', 'kid', 'married', 'fifty', 'family', 'move', 'pet', 'mortgage', 'chapter', 'dream'].indexOf(event) >= 0;
+    const home = ['home', 'kid', 'kidLeft', 'married', 'fifty', 'family', 'move', 'pet', 'mortgage', 'chapter', 'dream'].indexOf(event) >= 0;
     if (S.people.partner && (home || event === 'partner')) who.push('partner');
     if (home) for (const k of S.people.kids || []) who.push('kid:' + k.id);
     if (S.people.pet && home) who.push('pet');
@@ -834,6 +834,7 @@ const Goals = (() => {
         return { t: 'You and {name} moved in together.', p: { name: p.name } };
       case 'married': return { t: 'You and {name} got married.', p: { name: p.name } };
       case 'kid': return { t: '{name} was born.', p: { name: p.name } };
+      case 'kidLeft': return { t: '{name} grew up and left home: {uni}, {field}.', p: { name: p.name, uni: p.uni, field: p.field } };
       case 'pet': return { t: p.pet === 'dog' ? 'A dog joined the family.' : 'A cat joined the family.', p: {} };
       case 'pc':
         if (p.young) return { t: 'You built a first PC together with a young one.', p: {} };

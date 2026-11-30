@@ -42,6 +42,7 @@ Plain scripts, not modules (docs/code-layout.md). **Each file declares exactly o
 | `sim/computer.js` | `Computer` | S3·B |
 | `sim/people.js` `home.js` `autopilot.js` | `People` `Home` `Autopilot` | S4·A |
 | `data/cars.js` · `sim/garage.js` | `CARS` · `Garage` | session 8 (the 🚗 Garage: the cars, their upkeep and value) |
+| `data/kids.js` · `sim/kids.js` | `KID_CHOICES`, `KID_GROUPS`, `KID_PATHS`, `KID_FIRST_YEAR`, `KID_FIELDS`, `KID_FIELD_BY`, `KID_FIELD_OTHER` · `Kids` | session 8 (the 🧸 Kids view: the choices by age, the growth, leaving home) |
 | `sim/goals.js` `gallery.js` | `Goals` `Gallery` | S5·A |
 | `sim/cheats.js` | `Cheats` | integrator |
 | `art/palette.js` `hero.js` | `Palette` `HeroArt` | S1·B (hero's aging and clothes S4·D) |
@@ -61,6 +62,7 @@ Plain scripts, not modules (docs/code-layout.md). **Each file declares exactly o
 | `ui/tabs/pc.js` `shop.js` `assembly.js` `codex.js` | `PcTab` `Shop` `AssemblyUI` `CodexUI` | S4·C |
 | `ui/tabs/life.js` | `LifeTab` | S4·D (the 🏠 tab: people, home) |
 | `ui/garage.js` | `GarageUI` | session 8 (the 🏠 tab's 🚗 Garage view) |
+| `ui/kids.js` | `KidsUI` | session 8 (the 🏠 tab's 🧸 Kids view) |
 | `ui/tabs/goals.js` `birthday.js` `memoir.js` `gallery.js` | `GoalsTab` `Birthday` `Memoir` `GalleryUI` | S5·C |
 | `ui/sounds.js` | `Sounds` | S5·D |
 | `game.js` | `Game` | integrator |
@@ -139,12 +141,15 @@ The one source: `sim/state.js` → `State.newLife(opts)`; read it — the commen
   computer:{ machines: [{ id, model, kind, origin, since, built, parts: { slot: id | [ids] }, wear: { partId: 0..1 }, broke: { partId: hour } (when a part broke, sim/computer.js), perf }],
              main, orders, boxes, assembly, backup: 'none'|'external'|'nas'|'cloud', ups, mining },
   desk:    { items: { desk, chair, monitor, arm, keyboard, mouse, lamp, headphones, webcam }, extras: [ids] },
-  people:  { partner: null | { name, look, stage, since, met, job: { field, salary, hours } }, kids: [{ id, name, born, look, bond }],
+  people:  { partner: null | { name, look, stage, since, met, job: { field, salary, hours } }, kids: [{ id, name, born, look, bond,
+             grow: { learn, well } (0..100), pick: { care, school, tutor, club } (data/kids.js option ids), talent (± KID_TALENT),
+             left: null | { at, path (KID_PATHS id), field (KID_FIELDS id), help: null | 'car' | 'monthly' | 'gift' | 'self', until } }]
+             (the last two rows: session 8, sim/kids.js › ensure),
              friends: [{ id, name, bond, since }], parents: { helped, needs }, pet, looking, mentor },
   events:  { open: instance | null, queue: [instance], later: [{ card, at, from }], seen: { cardId: n }, last: { cardId: hour }, feed: [entry] },
   autopilot: { on, rules: [] },
   goals:   { dreams: [ids] (3), dreamsSetChapter, chapter: { n, career, health, life }, stars, dreamsDone, achievements, album, wheel: { wheelId: 0..10 }, records },
-  log:     { from, hours: { activityId: h }, money: { in, out }, sick, cards, months },   // this year only (§ 11)
+  log:     { from, hours: { activityId: h }, money: { in, out, kids? (KID_LINES' sum, session 8) }, sick, cards, months },   // this year only (§ 11)
   flags: {}, ui: { tab, dict, shop }, nextId
 }
 ```
@@ -168,7 +173,7 @@ Ids are frozen (`data/meters.js`, `data/skills.js`, `data/goals.js`):
 - **Whole kronor**, Swedish magnitudes (SPEC.md › Settings › Money), shown with `fmtMoney(n)` → `48 200` (no-break space, no sign; the UI adds a small 🪙 where it helps) and `fmtDelta(n)` → `+26 400` / `−120`. No decimals anywhere in the state. Sizes for scale (2010 money): the dorm 3 000 a month, parents' help 4 500 (*Modest*; *Generous* 7 000, *None* 0; −500 each study year), the base stipend 1 500, the starting savings 6 000, food for one 1 500–2 600, the first PC ≈ 9 000 (2011).
 - **Salaries are before tax** where the player compares them: an offer's and `S.job`'s `salary`, the partner's `job.salary`. The account receives the amount **after tax**, by one simple tax curve in `constants.js › sim · money` (S1·A, `Money.net(gross)`: ≈ 76 % up to about 50 000, less above — a junior's 32 000 → ≈ 24 500). `S.money.month.in.salary`, the feed's *Salary +{n}* and every money chart are after tax. Stipends, parents' help and student jobs' pay are as received.
 - **Two kinds of price.** Prices of living (`rent`, food, subscriptions, salaries' bases, fx `money`) are written in **2010 money** and multiplied by `S.money.priceIndex` when applied (`Money.price(kr2010)`). **Parts and desk items** carry their **nominal** price curve of the real shop (`price: [[year, kr], …]`) and are not inflated.
-- Income lines (`S.money.month.in` keys): `salary stipend parents job freelance side partner interest bonus gift benefit severance sale rental` (`rental`: a tenant's rent after the tax and the upkeep, session 8); expense lines (`out`): `rent home utilities food transport phone internet sub course kids pet insurance mortgage installment repay purchase fun books vacation doctor` (`repay`: the mortgage paid back early) — or the id of a fixed line (`car`: the cars' upkeep, one fixed line of kind `car`, sim/garage.js). A new line id is fine; the 💰 tab shows unknown ones under "Other".
+- Income lines (`S.money.month.in` keys): `salary stipend parents job freelance side partner interest bonus gift benefit severance sale rental` (`rental`: a tenant's rent after the tax and the upkeep, session 8); expense lines (`out`): `rent home utilities food transport phone internet sub course kids pet insurance mortgage installment repay purchase fun books vacation doctor` (`repay`: the mortgage paid back early) — or the id of a fixed line (`car`: the cars' upkeep, one fixed line of kind `car`, sim/garage.js; the kids' lines of kind `kids` — `kids` (clothes and things, sim/people.js), `kindergarten`, `nanny`, `school`, `tutor`, `hobbies`, `kid-help` (sim/kids.js; `KID_LINES`, their sum a year in `S.log.money.kids`) — each named by its id in the 💰 tab). A new line id is fine; the 💰 tab shows unknown ones under "Other".
 - Money never goes below 0 (`Money.spend` refuses and sets `tight`).
 
 ## 7. Conditions
@@ -203,7 +208,8 @@ fx: {
   codex: 'backups', term: 'stipend', achieve: 'backup-saved',
   illness: 'cold', special: { kind: 'sick', days: 3 },   // a vacation: { kind: 'vacation', days: 7, place: 'sea' | 'cabin' }
   feed: ['Max liked the gift', {}],      // an extra Life feed line (English key, params)
-  open: 'shop:keyboard',                 // after the card the UI opens a place: emits `open` (§ 10)
+  open: 'shop:keyboard',                 // after the card the UI opens a place: emits `open` (§ 10); 'tab:<id>', 'dict:<term>',
+                                         // 'codex:<id>', 'life:<view>' (the 🏠 tab on a view: 'life:kids', session 8)
   deskBroke: 'keyboard',                 // the desk item in that slot breaks: to the bin, the slot empty
   loses: 'laptop',                       // the laptop in use is gone (a company laptop: the job replaces it, perf −)
   gets: 'cat-bed',                       // a desk item, furniture or home helper the card has paid for
@@ -235,6 +241,7 @@ Each `data/*.js` file's header gives its entry format; the formats there **are t
 - **`PARTS`** `{ id, kind, name (real model name, never through tr()), brand, from, to, price: [[year, kr]] (nominal), tier, codex, …kind fields }`, kinds `cpu board ram storage gpu psu case cooler fans monitor keyboard mouse headset webcam mic ups backup router screen` · **`MACHINES`** (ready laptops, Macs, shop builds; `name` through tr()) · **`TYPICAL_PC`** · **`PRICE_SPIKES`**.
 - **`DESK_ITEMS`** `{ id, slot, name, from, to, price, tier, mods, art, hidden }` (`hidden`: never in the shop — the ceiling light a life starts with), slots `desk chair monitor arm keyboard mouse lamp headphones webcam` (+ `extras`: plants, shelf, whiteboard, panels, rug, decor).
 - **`HOMES`** `{ id, name, from, to, needs, rent (2010 money), buy, rooms: [room kinds], space, door, dist, shared, mods, art }`, room kinds `bed desk kitchen living kids study garden`, dist `campus centre inner suburb out`.
+- **`KID_CHOICES`** (session 8) `{ care | school | tutor | club: { ages: [from, to), options: [{ id, name, icon, ages?, kr (2010 money a month), learn, well, colds?, choresH?, day?, you? }] } }` (the first option the default), **`KID_PATHS`** `[{ id, min (Learning), name }]`, **`KID_FIRST_YEAR`** `[{ min (Wellbeing), text }]`, **`KID_FIELDS`** `{ id: name }` — data/kids.js's header. **`ACHIEVEMENTS`**' `by: 'kids'` is given by sim/kids.js (*Raised a child*).
 - **`EVENT_CARDS`** — below. **`QUESTIONS`** `{ id, skill, levels: [min, max], from, to, q, a: [..], right, why }`.
 - **`CODEX`** `{ id: { kind, part, from, art, terms, en: { title, what, analogy, numbers, history, tip }, ru, sv } }` and **`GLOSSARY`** `{ id: { group, from, codex, related, en: { name, short, long, example }, ru: { name, real, … }, sv } }` carry their three languages inside (long texts), **not** the language tables.
 - **`WHEEL`**, **`DREAMS`** (ids `lead35 home family marathon dream-pc cushion talk app abroad teach freedom no-burnout`), **`CHAPTER_GOALS`**, **`ACHIEVEMENTS`**.
@@ -256,6 +263,7 @@ Each `data/*.js` file's header gives its entry format; the formats there **are t
 ```
 
 - `pause`: `'always'` (a real decision), `'important'` (pauses on the *Important only* setting), `'never'` (waits in the feed `wait` days, then the autopilot or `ignore` answers; its one Life feed line comes when it comes and takes the answer — § 10). A card with neither `chance` nor `at` is never rolled: it only comes queued (`fx.queue`) or offered (`Events.offer(id, params)` — a hook may pass params: `examEve` gives `{ subject }`). `on` is a hook the sim fires: `day` (default) `week` `month` `birthday` `examEve` `session` `graduation` `jobStart` `review` `move` …; a scripted card uses `at: 'YYYY-MM-DD'`.
+- `line` (session 8): the money line the card's fx `money` goes to (`kid-uni`: `kid-help`), else `fun` (out) / `gift` (in).
 - `params` are rolled when the card comes (`['int', a, b]`, `['range', a, b]`, `['pick', [..]]`, `['kid', i]` — the name of the hero's i-th child, 0 the oldest) and kept in the instance; texts use them as `{gift}`, fx values as the string `'-{gift}'`.
 - A choice whose `needs` fail is shown greyed out with its `why`; with `hide: true` it is not shown at all — twins that offer what fits (*Buy noise-cancelling headphones* / *Put on your noise-cancelling headphones*).
 - **An instance** (in `S.events.open / queue`): `{ iid: 'c12', id, at: hour, params: {…}, from: 'roll' | 'script' | 'fx' | 'cheat' }` — what a save keeps; the card looks the same after a reload.

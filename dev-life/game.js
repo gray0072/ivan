@@ -385,6 +385,7 @@ const Game = {
       if (!S || this.screen !== 'play') return;
       if (d.what === 'tab') Tabs.open(d.arg);
       else if (d.what === 'dict') Glossary.open(d.arg || null);
+      else if (d.what === 'life' && typeof LifeTab !== 'undefined') LifeTab.open(d.arg);
       else {
         const mod = { shop: typeof Shop !== 'undefined' ? Shop : null, codex: typeof CodexUI !== 'undefined' ? CodexUI : null }[d.what];
         if (mod && typeof mod.open === 'function') mod.open(d.arg);

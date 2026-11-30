@@ -10,6 +10,8 @@
 //              the place for work, room for the family, the home's own daily effects; leaving an own home asks Sell or
 //              Keep), the helpers money buys time with, the furniture, the food's mix and the coffee;
 //   Garage:    ui/garage.js (GarageUI): the garage's picture, the way to work, the cars;
+//   Kids:      ui/kids.js (KidsUI): what the kids cost, each child's growth and the choices by age, the grown-up ones
+//              (its button shows once there is a child or one on the way);
 //   People:    the partner (the stage, Love, the next step from People.next(), Looking or not, shared or separate
 //              money), the kids (age, stage, the bond), the friends (the circle's size and closeness, the named ones),
 //              the parents' age, the pet (or adopt one);
@@ -19,10 +21,10 @@
 // terms marked (spec/words.md). Owner: session 4 · track D (homes and family), built by the integrator in session 4.
 // Contract: spec/contracts.md › UI › Tabs; the sim's API in sim/home.js, sim/people.js, sim/body.js, sim/autopilot.js.
 //
-//   registers the tab "life" (order 50) · LifeTab.open(view?) ('home' | 'garage' | 'people' | 'health' | 'auto') · LifeTab.redraw()
+//   registers the tab "life" (order 50) · LifeTab.open(view?) ('home' | 'garage' | 'people' | 'kids' | 'health' | 'auto') · LifeTab.redraw()
 
 const LifeTab = {
-  VIEWS: ['home', 'garage', 'people', 'health', 'auto'],
+  VIEWS: ['home', 'garage', 'people', 'kids', 'health', 'auto'],
   view: 'home',
   el: null,
   FOOD: ['cook', 'fast', 'canteen', 'delivery'],
@@ -100,7 +102,8 @@ const LifeTab = {
     return JSON.stringify([this.view, I18N.lang, Cal.dayOfHour(S.hour), Math.round(S.money.cash / 500), H.id, H.helpers.length, H.furniture.length, H.coffee,
       JSON.stringify(H.food), (H.owned || []).map((r) => r.id).join(','), H.commute.means, S.routine.plans.weekday.commute, P.partner && P.partner.stage, P.kids.length, P.pet && P.pet.name, P.looking, S.money.shared, S.autopilot.on,
       S.autopilot.rules.join(','), S.body.illness && S.body.illness.id, S.body.eyes, !!S.body.pain, S.events.feed.length, S.money.tight,
-      JSON.stringify(H.cars || []), (H.owned || []).map((r) => r.let ? (r.let.in ? 1 : 0) + (r.let.until ? 2 : 0) : -1).join(',')]);
+      JSON.stringify(H.cars || []), (H.owned || []).map((r) => r.let ? (r.let.in ? 1 : 0) + (r.let.until ? 2 : 0) : -1).join(','),
+      this.view === 'kids' ? JSON.stringify(P.kids.map((k) => [k.pick, k.left && k.left.help, Math.round(k.bond), k.grow && Math.round(k.grow.learn), k.grow && Math.round(k.grow.well)])) : '', !!P.expecting]);
   },
 
   render(el) {
@@ -108,8 +111,11 @@ const LifeTab = {
     this.foodDrag = null;
     this.drawn = this.key();
     const esc = Glossary.esc;
-    const names = { home: tr('Home'), garage: tr('Garage'), people: tr('People'), health: tr('Health'), auto: tr('Autopilot') };
-    el.innerHTML = '<div class="seg wide lfViews">' + this.VIEWS.map((v) =>
+    const names = { home: tr('Home'), garage: tr('Garage'), people: tr('People'), kids: tr('Kids'), health: tr('Health'), auto: tr('Autopilot') };
+    // the Kids view once there is a child or one on the way
+    const views = this.VIEWS.filter((v) => v !== 'kids' || KidsUI.shown());
+    if (views.indexOf(this.view) < 0) this.view = 'people';
+    el.innerHTML = '<div class="seg wide lfViews">' + views.map((v) =>
       '<button type="button" data-view="' + v + '" aria-pressed="' + (this.view === v) + '">' + esc(names[v]) + '</button>').join('') + '</div><div class="lfBody"></div>';
     const body = el.querySelector('.lfBody');
     try {
@@ -117,6 +123,7 @@ const LifeTab = {
       else if (this.view === 'health') this.renderHealth(body);
       else if (this.view === 'auto') this.renderAuto(body);
       else if (this.view === 'garage') GarageUI.render(body);
+      else if (this.view === 'kids') KidsUI.render(body);
       else this.renderHome(body);
     } catch (e) { console.error('LifeTab', this.view, e); }
     el.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => {
@@ -500,7 +507,8 @@ const LifeTab = {
         const months = Math.max(0, Math.floor((S.hour - Cal.hourOf(k.born.y, k.born.m, k.born.d, 0)) / (24 * 30.44)));
         return '<div class="lfRow"><span>🧸 <b>' + esc(k.name) + '</b> <span class="hint small">' + esc(this.kidStageName(People.kidStage(k))) + ' · ' +
           esc(age < 1 ? tr('{n} months', { n: months }) : tr('age {n}', { n: age })) + '</span></span><b>' + this.bar(k.bond) + '</b></div>';
-      }).join('') + '<p class="hint small">' + trh('The bond grows with family time and the moments you answer.') + '</p></div>';
+      }).join('') + '<p class="hint small">' + trh('The bond grows with family time and the moments you answer.') + '</p>' +
+        '<button type="button" class="ghost small" data-kidsview>' + trh('🧸 How they grow, and their costs') + '</button></div>';
     } else if (P.expecting) html += '<h3>' + trh('Kids') + '</h3><div class="tCard"><p class="hint">' + trh('A baby is on the way: due in {date}.', { date: fmtMonth(P.expecting.due) }) + '</p></div>';
     // the friends
     const c = People.circle();
@@ -526,6 +534,7 @@ const LifeTab = {
     el.querySelectorAll('[data-look]').forEach((b) => b.addEventListener('click', () => this.act(People.setLooking(b.dataset.look === '1'))));
     el.querySelectorAll('[data-money]').forEach((b) => b.addEventListener('click', () => this.act(People.setMoney(b.dataset.money))));
     el.querySelectorAll('[data-pet]').forEach((b) => b.addEventListener('click', () => this.act(People.adoptPet(b.dataset.pet), 'Not enough money')));
+    el.querySelectorAll('[data-kidsview]').forEach((b) => b.addEventListener('click', () => this.open('kids')));
   },
 
   // ---------- Health ----------

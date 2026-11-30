@@ -2208,6 +2208,46 @@ const EVENT_CARDS = [
       { id: 'leave', label: 'Take parental leave', fx: { kids: 10, love: 6, mood: 8, flag: { parentalLeave: true } }, auto: true },
       { id: 'work', label: 'Go back to work soon', fx: { kids: 3, calm: -3, perf: 3 } }] },
 
+  // the kids' choices at their birthdays (sim/kids.js › day; the 🏠 tab's 🧸 Kids view holds them all): one year old —
+  // who looks after them by day; school age — which school. `kidPick` (flag) 'kidId:group:option' (Kids.set); the
+  // costs a month (pub, priv, nanny) filled when offered; a choice can be changed any time in the view
+  { id: 'kid-care', kind: 'family', tags: ['family', 'kids'], art: 'kindergarten', pause: 'important',
+    params: { kid: ['kid', 0], kidId: ['pick', ['k1']], pub: ['int', 1300, 2600], priv: ['int', 3800, 7000], nanny: ['int', 9000, 16000] },   // filled by sim/kids.js
+    title: '{kid} turns one',
+    text: 'Who looks after {kid} while you work? A public [[kindergarten|kindergarten]] costs {pub} a month, a private one {priv}: more learning, fewer colds. A [[nanny|nanny]] at home costs {nanny} and gives you hours back.',
+    when: { on: 'life', chance: 1, cooldownDays: 0, if: [['$kids', '>=', 1]] },
+    choices: [
+      { id: 'public', label: 'The public kindergarten', fx: { calm: 1, flag: { kidPick: '{kidId}:care:public' } }, auto: true },
+      { id: 'private', label: 'A private kindergarten', fx: { kids: 2, flag: { kidPick: '{kidId}:care:private' } } },
+      { id: 'nanny', label: 'A nanny at home', fx: { calm: 3, kids: 2, flag: { kidPick: '{kidId}:care:nanny' } } }] },
+
+  { id: 'kid-school', kind: 'family', tags: ['family', 'kids'], art: 'kids', pause: 'important',
+    params: { kid: ['kid', 0], kidId: ['pick', ['k1']], priv: ['int', 4000, 8000] },   // filled by sim/kids.js
+    title: '{kid} starts school',
+    text: '{kid} starts school this autumn, with a new backpack. The public school is free. A [[private school|private-school]] costs {priv} a month and teaches more.',
+    when: { on: 'life', chance: 1, cooldownDays: 0, if: [['$kids', '>=', 1]] },
+    choices: [
+      { id: 'public', label: 'The public school nearby', fx: { calm: 1, flag: { kidPick: '{kidId}:school:public' } }, auto: true },
+      { id: 'private', label: 'A private school', fx: { kids: 2, flag: { kidPick: '{kidId}:school:private' } } },
+      { id: 'look', label: 'Look at all the choices', fx: { open: 'life:kids' } }] },
+
+  // a child leaves home at KID_LEAVES_AGE (sim/kids.js › leave): where to (uni, by their Learning), what (field), how the
+  // first year goes (first, by their Wellbeing); the parents' help, as the hero's parents once helped: a used small car
+  // (its price in data/cars.js), every month for the study years (help, years: the first month now, then the fixed line
+  // `kid-help`), a gift once, or none. `kidHelp` (flag) 'kidId:help'. Money on this card goes to the line `kid-help`
+  { id: 'kid-uni', kind: 'family', tags: ['family', 'kids'], art: 'train', pause: 'important', line: 'kid-help',
+    params: { kid: ['kid', 0], kidId: ['pick', ['k1']], uni: ['pick', ['city']], field: ['pick', ['cs']], first: ['pick', ['Busy and a bit homesick at first, then fine.']],
+      help: ['int', 3500, 7000], years: ['int', 4, 4] },   // filled by sim/kids.js
+    title: '{kid} leaves home',
+    text: '{kid} is grown up and leaves home. Next: {uni}, {field}. {first} How will you help, as your parents once helped you?',
+    when: { on: 'life', chance: 1, cooldownDays: 0, if: [['$kids', '>=', 1]] },
+    choices: [
+      { id: 'car', label: 'Give them a used car', fx: { money: -CARS.find((c) => c.id === 'used-small').kr, kids: 6, mood: 4, flag: { kidHelp: '{kidId}:car' } } },
+      { id: 'monthly', label: 'Send {help} every month', fx: { money: -KID_STUDY_HELP_KR, kids: 5, mood: 3, flag: { kidHelp: '{kidId}:monthly' } }, auto: true },
+      { id: 'gift', label: 'A gift to start with', fx: { money: -KID_GIFT_KR, kids: 4, mood: 3, flag: { kidHelp: '{kidId}:gift' } } },
+      { id: 'self', label: 'They manage on their own', fx: { calm: 1, flag: { kidHelp: '{kidId}:self' } },
+        odds: [{ p: 0.5, fx: { kids: -2 }, text: 'A [[student loan|student-loan]] and a summer job: a tight first year.' }] }] },
+
   { id: 'love-pause', kind: 'family', tags: ['love'], art: 'cafe', pause: 'always',
     params: { name: ['pick', ['Sam']] },   // the partner's name, filled by sim/people.js
     title: 'We want different things', text: 'You and {name} argue more than you laugh these days. Maybe it is time for a pause.',

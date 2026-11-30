@@ -7,7 +7,8 @@
 // (dating begins), `moveInWish` (moving in, a home for two), `engaged`, `wedding` ('small' | 'big': married),
 // `kidWish` (a baby on the way), `pet` ('cat': Byte), `parentsHelped`; it sets `kidBaby`, `kidSchool`, `kidTeen`
 // (true / false, for the cards' conditions). The cards it offers itself (leaving the dorm, a home's money, a kind pause,
-// the help cards) are the "life sim cards" section of data/events.js. Used by sim/clock.js (hour,
+// the help cards) are the "life sim cards" section of data/events.js. How each child grows, the kids' choices and
+// their money lines, leaving home: sim/kids.js (called from here: day, month, the cards' flags). Used by sim/clock.js (hour,
 // day, week, month), sim/home.js (partnerMonthly, onMove), sim/money.js (S.people for the food bill), the 🏠 Life tab
 // (S4·D) and the bot. Owner: session 4 · track A (life sim). Contract: spec/contracts.md › The state › people.
 //
@@ -221,9 +222,9 @@ const People = (() => {
       if (a < 3) baby = true;
       if (a >= KID_SCHOOL_AGE && a < 16) school = true;
       if (a >= KID_TEEN_AGE && a < KID_LEAVES_AGE) teen = true;
-      if (k.born.m === d.m && k.born.d === d.d && a > 0) {
+      // (leaving home at KID_LEAVES_AGE has its own line and card: sim/kids.js)
+      if (k.born.m === d.m && k.born.d === d.d && a > 0 && a !== KID_LEAVES_AGE) {
         if (a === KID_SCHOOL_AGE) feed('{kid} started school', { kid: k.name });
-        else if (a === KID_LEAVES_AGE) feed('{kid} moved out to a home of their own', { kid: k.name });
         else feed('{kid} turned {n}', { kid: k.name, n: a });
       }
     }
@@ -231,6 +232,7 @@ const People = (() => {
     F.kidBaby = baby;
     F.kidSchool = school;
     F.kidTeen = teen;
+    if (typeof Kids !== 'undefined') Kids.day();   // how they grow, the birthdays' choices, leaving home (sim/kids.js)
   }
 
   // ── friends ──
@@ -308,6 +310,7 @@ const People = (() => {
     if (F.pet && !S.people.pet) { const kind = F.pet; delete F.pet; adoptPet(kind === 'dog' ? 'dog' : 'cat', null, false); }
     if (F.parentsHelped) { S.people.parents.helped[S.chapter] = true; S.people.parents.needs = null; }
     if (F.doHome) { const v = F.doHome; delete F.doHome; Home.act(v); }
+    if ((F.kidPick || F.kidHelp) && typeof Kids !== 'undefined') Kids.flags();
     if (has(Home, 'flags')) Home.flags();
   }
 
@@ -339,19 +342,14 @@ const People = (() => {
     const p = P.partner;
     // the partner's pay grows each January
     if (p && p.job && p.job.salary > 0 && today().m === 1) p.job.salary = Math.max(p.job.salary, partnerSalary(p.job.field));
-    // the kids' lines (billed from the next month on) and the child allowance
+    // the kids' lines (billed from the next month on): clothes and things here, the choices' lines (kindergarten, a
+    // nanny, school, tutors, clubs, the help at university) by sim/kids.js; the child allowance
     const home = kidsHome();
-    let kg = 0, hobbies = 0, allowance = 0;
-    for (const k of home) {
-      const a = kidAge(k);
-      if (a >= KINDERGARTEN_AGES[0] && a < KINDERGARTEN_AGES[1]) kg++;
-      if (a >= KID_HOBBIES_AGES[0] && a < KID_HOBBIES_AGES[1]) hobbies++;
-      if (a < KID_ALLOWANCE_UNTIL) allowance++;
-    }
+    let allowance = 0;
+    for (const k of home) if (kidAge(k) < KID_ALLOWANCE_UNTIL) allowance++;
     const ref = home.map((k) => k.id).join(',') || null;
     upsert({ id: 'kids', kind: 'kids', amount: Money.price(KID_COSTS * home.length), ref });
-    upsert({ id: 'kindergarten', kind: 'kids', amount: Money.price(KINDERGARTEN_KR * kg), ref });
-    upsert({ id: 'hobbies', kind: 'kids', amount: Money.price(KID_HOBBIES_KR * hobbies), ref });
+    if (typeof Kids !== 'undefined') Kids.month();
     if (allowance) Money.add('benefit', Money.price(KID_ALLOWANCE * allowance));
     petLine();
   }

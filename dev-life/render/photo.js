@@ -30,7 +30,7 @@ const Photo = (() => {
   const CACHE_MAX = 48;
   const FRAME = '#f6f1e6', FRAME_EDGE = '#e2d8c4', INK = '#4a3f35';
   // the events the hero cheers at, the ones taken at the desk, and the hour each kind of photo is taken at
-  const CHEER = { dream: 1, chapter: 1, married: 1, fifty: 1, move: 1, graduation: 1, firstJob: 1, promotion: 1, marathon: 1, talk: 1 };
+  const CHEER = { dream: 1, chapter: 1, married: 1, fifty: 1, move: 1, graduation: 1, firstJob: 1, promotion: 1, marathon: 1, talk: 1, kidLeft: 1 };
   const DESK_EVENTS = { pc: 1, app: 1, skill: 1, study: 1, side: 1 };
   const HOUR = { party: 20, fifty: 19.5, friends: 19, cafe: 18, married: 16, park: 10.5, train: 9, office: 11, meeting: 11, lecture: 10,
     conference: 14 };

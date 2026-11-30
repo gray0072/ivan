@@ -18,7 +18,8 @@
 //   `altIf` holds (checked on the chapter's first day and again each birthday until it is done), altIf: [conditions],
 //   helps: a text shown when missed }] — an `alt` goal has chapter and kind of the one it replaces and `isAlt: true`
 // ACHIEVEMENTS = [{ id, name, text, icon, test: [conditions] (checked at the month's start) | metric + target |
-//   by: [card ids] (given by fx.achieve of those cards; `by: 'assembly'` — ui/assembly.js / the computer sim) }]
+//   by: [card ids] (given by fx.achieve of those cards; `by: 'assembly'` — ui/assembly.js / the computer sim; `by: 'kids'` —
+//   sim/kids.js) }]
 //
 // CONTRACT: the formats above add `text`, `done`, `until` (dreams), `target`, `isAlt` (goals) and `test`, `metric`,
 // `target`, `by` (achievements) to spec/contracts.md › 9. The metric ids sim/goals.js (S5·A) computes:
@@ -244,6 +245,8 @@ const ACHIEVEMENTS = [
   { id: 'friend-birthdays', name: 'A friend you can count on', icon: '🎂', text: "You never skipped a friend's birthday.", metric: 'friend-birthdays', target: 10 },
   { id: 'parents-helper', name: 'There for your parents', icon: '🧓', text: 'You helped your parents when they needed it.',
     by: ['parents-garden', 'parents-hospital'] },
+  // given by sim/kids.js when the first child leaves home (session 8)
+  { id: 'raised-child', name: 'Raised a child', icon: '🧸', text: 'Your first child grew up and set off into a life of their own.', by: 'kids' },
 
   // the long road
   { id: 'full-chapter', name: 'A full chapter', icon: '⭐', text: 'All three goals of a chapter reached.', metric: 'chapter-full', target: 1 },

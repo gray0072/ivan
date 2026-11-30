@@ -72,6 +72,8 @@ const Money = (() => {
     const m = S.money.month.out;
     m[line] = (m[line] || 0) + kr;
     S.log.money.out += kr;
+    // what the kids cost this year (the birthday report's Details; CONTRACT: a new field S.log.money.kids)
+    if (KID_LINES.indexOf(line) >= 0) S.log.money.kids = (S.log.money.kids || 0) + kr;
     note(line, -kr);
   }
 

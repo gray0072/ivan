@@ -17,7 +17,7 @@
 //   YearLog.clear()               forgets the past years (a new life)
 //
 // A compact year (the closing: session 5 · track A): { from, to, turned (the age reached), hours: { act: h } (0.5
-// steps), money: { in, out }, sick, cards (answered), months: [{ ym, m, cash, worth, kg, in, out }], and from
+// steps), money: { in, out, kids (what the kids' lines took: KID_LINES, session 8) }, sick, cards (answered), months: [{ ym, m, cash, worth, kg, in, out }], and from
 // Goals.yearClose(): facts: [[hour, kind, params?]] (≤ YEAR_FACTS_MAX; Goals.factText turns one into an English key
 // and params), hl: [3 facts] (the birthday report's highlights), n: { worth, worth10 (2010 money), cash, title,
 // company, kind, salary, uni, home, kg, fit, sick, love, kids: [bonds], friends, best (skill id), burnouts, pc (the
@@ -67,7 +67,7 @@ const YearLog = {
     const L = S.log;
     const hours = {};
     for (const k of Object.keys(L.hours)) hours[k] = Math.round(L.hours[k] * 2) / 2;
-    const year = Object.assign({ from: L.from, to: S.hour, turned: Cal.age(S.hero.born, S.hour), hours, money: { in: L.money.in, out: L.money.out },
+    const year = Object.assign({ from: L.from, to: S.hour, turned: Cal.age(S.hero.born, S.hour), hours, money: { in: L.money.in, out: L.money.out, kids: L.money.kids || 0 },
       sick: L.sick, cards: L.cards.length, months: L.months }, sum);
     const years = this.past().filter((y) => y.from !== year.from);
     years.push(year);

@@ -406,7 +406,7 @@ const Events = (() => {
     const qi = E.queue.indexOf(inst);
     if (qi >= 0) E.queue.splice(qi, 1);
     const ch = (c.choices || []).find((x) => x.id === choiceId);
-    const why = { card: inst.id };
+    const why = { card: inst.id, line: c.line };   // a card's money goes to its own line (`line`), else 'fun' / 'gift'
     if (ch) {
       apply(resolve(ch.fx, inst.params), why);
       for (const o of ch.odds || []) if (Rng.chance(o.p)) apply(resolve(o.fx, inst.params), why);

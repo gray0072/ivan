@@ -6,7 +6,7 @@
 // money, the career, the body, the people — and its three highlights; the wheel of life with last year's shape as a
 // ghost and the Life Balance; the Life Dreams' progress; the chapter's goals (★ or "not this time"); **Details** and
 // **Continue**. Details: the hours of the year by activity (a stacked bar and the hours against last year), the
-// meters month by month (small charts), money in and out and the net worth by month, the weight, the skills gained,
+// meters month by month (small charts), money in and out (and what the kids took) and the net worth by month, the weight, the skills gained,
 // the dreams and the goals, three gentle hints from the data, the year's events. Charts are SVG drawn at the width
 // they get (phone-friendly), each mark with its value as a tooltip. On the 50th birthday Continue opens the Memoir,
 // which puts the life into the Life Gallery when it closes. Numbers come from Goals.report() and the year log
@@ -301,6 +301,7 @@ const Birthday = (() => {
         (PH ? '<p class="hint small">' + trh('▲▼ against the year before.') + '</p>' : '') + '</section>' +
       '<section class="rpBox"><h3>' + trh('Money, month by month') + '</h3><div class="legend"><span class="lIn">' + trh('in') + '</span><span class="lOut">' + trh('out') + '</span></div>' +
         '<div class="rpChart" data-chart="inout"></div>' +
+        (y.money && y.money.kids > 0 ? '<p class="hint small">' + trh('The kids took {n} of it this year: clothes, kindergarten, school, tutors, clubs, the help at university.', { n: fmtMoney(y.money.kids) }) + '</p>' : '') +
         '<div class="rpTwo"><div><h4>' + trh('Net worth') + '</h4><div class="rpChart" data-chart="worth"></div></div><div><h4>' + trh('Weight, kg') + '</h4><div class="rpChart" data-chart="kg"></div></div></div></section>' +
       '<section class="rpBox"><h3>' + trh('The meters, month by month') + '</h3><div class="rpMinis">' + meterCells + '</div></section>' +
       '<div class="rpBdGrid">' +

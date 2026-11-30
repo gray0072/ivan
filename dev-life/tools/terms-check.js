@@ -68,7 +68,8 @@ const OPS = ['==', '!=', '<', '<=', '>', '>=', 'in', '!in'];
 const FX_NUM = ['money', 'moneyNow', 'perf', 'rep', 'weightKg', 'burnout', 'sleepDebt', 'hours'];
 const FX_OTHER = ['xp', 'subject', 'flag', 'queue', 'codex', 'term', 'achieve', 'illness', 'special', 'feed', 'open', 'deskBroke', 'loses', 'gets', 'commute', 'startup'];
 const SPECIALS = ['vacation', 'sick', 'session', 'newborn', 'recovery'];
-const OPEN_WHAT = ['shop', 'tab', 'codex', 'dict'];
+const OPEN_WHAT = ['shop', 'tab', 'codex', 'dict', 'life'];
+const LIFE_VIEWS = ['home', 'garage', 'people', 'kids', 'health', 'auto'];   // 'life:<view>' opens the 🏠 tab on a view
 const TAB_IDS = ['day', 'uni', 'career', 'learn', 'pc', 'life', 'money', 'goals'];
 const LIMITS = { short: 15, long: 60, example: 25, sentence: 15, sentenceMax: 20, sentences: 3, title: 6, label: 6, odds: 15 };
 const MONEY_SIGN = /(?<!\p{L})(kr|sek|kronor|krona|руб|рубл\p{L}*|крон[аыу]?)(?!\p{L})|[$€£¤]/iu;
@@ -278,6 +279,7 @@ function checkFx(fx, card, where) {
       if (!OPEN_WHAT.includes(what)) err(wk, '"' + v + '": not one of ' + OPEN_WHAT.join(' ') + ' (with :arg)');
       if (what === 'tab' && !TAB_IDS.includes(arg)) err(wk, '"' + v + '": no tab "' + arg + '"');
       if (what === 'dict' && arg && !has(G, arg)) err(wk, '"' + v + '": no term "' + arg + '"');
+      if (what === 'life' && !LIFE_VIEWS.includes(arg)) err(wk, '"' + v + '": no 🏠 view "' + arg + '"');
     }
   }
 }

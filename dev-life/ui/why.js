@@ -92,6 +92,10 @@ const Why = {
         else if (k === 'dream') { const x = find(DREAMS, v); r = x ? tr(x.name) : v; }
         else if (k === 'goal') { const x = find(CHAPTER_GOALS, v); r = x ? tr(x.name) : v; }
         else if (k === 'achieve') { const x = find(ACHIEVEMENTS, v); r = x ? tr(x.name) : v; }
+        // a grown child's way (data/kids.js): where they go, what they study, how the first year goes (an English key)
+        else if (k === 'uni') { const x = find(KID_PATHS, v); r = x ? tr(x.name) : v; }
+        else if (k === 'field') r = typeof KID_FIELDS !== 'undefined' && KID_FIELDS[v] ? tr(KID_FIELDS[v]) : v;
+        else if (k === 'first') r = tr(v);
         else if (k === 'title') {
           const x = typeof TITLES !== 'undefined' && (Array.isArray(TITLES) ? find(TITLES, v) : TITLES[v]);
           r = x && x.name ? tr(x.name) : v;

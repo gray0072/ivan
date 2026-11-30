@@ -1186,8 +1186,22 @@ button.link.small { min-height: 26px; font-size: 12px; padding: 0 2px; }
 .grPicBox { margin: 8px 0 4px; border-radius: 14px; overflow: hidden; }
 .grPic { display: block; width: 100%; height: 190px; }
 .grCar button { margin-right: 6px; }
+/* the 🧸 Kids view (ui/kids.js): a card per child — the portrait beside the name and the bond, the two stats, the
+   choices by age as rows (the one chosen marked), what each changes as up and down chips */
+.kdKid { margin-bottom: 10px; }
+.kdHead { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.kdPic { flex: none; width: 64px; height: 80px; }
+.kdWho { flex: 1; min-width: 0; }
+.kdGroup { margin-top: 8px; padding-top: 4px; border-top: 1px solid var(--sheet-line); }
+.kdGroup h4 { margin: 4px 0 2px; font-size: 13px; color: var(--ink-dim); font-weight: 600; }
+.kdOpt .fx { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.kdOpt.on > span { font-weight: 600; }
+.kdOn { flex: none; color: var(--good); font-size: 13px; }
+.kdKid > .tRow > span:first-child { flex: none; white-space: nowrap; }   /* 📖 Learning, 🌱 Wellbeing: the label on one line */
+.kdKid > .tRow > b { text-align: right; }
 @media (max-width: 600px) and (orientation: portrait) {
   .grPic { height: 160px; }
+  .kdPic { width: 52px; height: 66px; }
   .lfViews button { padding: 0 4px; font-size: 13px; }
   .lfFoodRow { grid-template-columns: minmax(0, 1fr) 90px 40px; }
   .lfFeedRow { grid-template-columns: 1fr; gap: 0; }

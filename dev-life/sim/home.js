@@ -228,6 +228,7 @@ const Home = (() => {
     const hd = def();
     if (hd && hd.mods && hd.mods.choresH) h += hd.mods.choresH;
     for (const id of S.home.helpers) if (HOME_HELPERS[id] && HOME_HELPERS[id].choresH) h += HOME_HELPERS[id].choresH;
+    if (has(Kids, 'choresH')) h += Kids.choresH(kind);   // a nanny gives the parents hours back (sim/kids.js)
     return Math.max(LIFE_CHORES_MIN_H, h);
   }
 
@@ -274,6 +275,8 @@ const Home = (() => {
     }
     // the cars (sim/garage.js): a nicer car's Calm and Mood, the family car's trips, Fitness lost by driving
     if (has(Garage, 'day')) { const g = Garage.day(); for (const m of Object.keys(g)) add(m, g[m]); }
+    // the kids' choices (sim/kids.js): a nanny's calmer days
+    if (has(Kids, 'mods')) { const k = Kids.mods(); for (const m of Object.keys(k)) add(m, k[m]); }
     // a baby at home without a door to a study: working or learning at home is hard
     const atHome = S.job ? (S.job.where === 'remote' ? 1 : S.job.where === 'hybrid' ? 0.4 : 0) : 0.3;
     if (atHome > 0 && !(h && h.door) && kidsHome().some((k) => Cal.age(k.born, S.hour) < 3)) out.focus += HOME_BABY_FOCUS * atHome;
