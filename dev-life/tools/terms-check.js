@@ -17,8 +17,9 @@
 //     in a button label; a glossary term's English name unmarked on a card that never marks it (a warning);
 //   · the event cards (data/events.js): ids, kinds, pause, `when` (dates, hooks — `on: 'life'` with `chance: 1` is an
 //     offered-only card — hours, days, chance, weight), params,
-//     2–3 choices with unique ids, `ignore` and `auto`, every fx key and value (meter ids, skill ids, subject ids,
-//     queued cards, terms, open targets), every condition (the ops, the $names, the paths existing in
+//     2–3 choices with unique ids (twins hidden by their `needs`, `hide`, count as one), `ignore` and `auto`, every fx
+//     key and value (meter ids, skill ids, subject ids, queued cards, terms, open targets, the desk slot a card breaks,
+//     the things it gives), every condition (the ops, the $names, $owns / $ownsNone's things, the paths existing in
 //     State.newLife()), the texts' lengths (≤ 3 sentences of ≤ ~15 words, short titles and labels), no currency sign,
 //     every title, text, label, odds text, `why` and fx feed key in both language tables;
 //   · the language tables: a key written twice in data/lang-ru.js or data/lang-sv.js (only the last one counts);
@@ -59,10 +60,13 @@ const HOOKS = ['day', 'week', 'month', 'birthday', 'examEve', 'session', 'gradua
 const OFFERED_HOOK = 'life';
 const DERIVED = ['$age', '$year', '$month', '$dow', '$hourOfDay', '$chapter', '$student', '$employed', '$title', '$focus',
   '$worth', '$monthIncome', '$kids', '$partnerStage', '$homeKind'];
-const HAS = ['partner', 'kids', 'pet', 'car', 'backup', 'ups', 'diploma', 'master', 'desktop', 'mac'];
+const HAS = ['partner', 'kids', 'pet', 'car', 'backup', 'ups', 'diploma', 'master', 'desktop', 'mac', 'laptop'];
+// things the hero may own (['$owns', id, …] / ['$ownsNone', id, …]; fx gets): desk items, furniture, home helpers
+const THINGS = ctx.run('DESK_ITEMS.map((d) => d.id).concat(Object.keys(HOME_FURNITURE), Object.keys(HOME_HELPERS))');
+const DESK_SLOT_IDS = ctx.run('Computer.DESK_SLOTS');
 const OPS = ['==', '!=', '<', '<=', '>', '>=', 'in', '!in'];
 const FX_NUM = ['money', 'moneyNow', 'perf', 'rep', 'weightKg', 'burnout', 'sleepDebt', 'hours'];
-const FX_OTHER = ['xp', 'subject', 'flag', 'queue', 'codex', 'term', 'achieve', 'illness', 'special', 'feed', 'open'];
+const FX_OTHER = ['xp', 'subject', 'flag', 'queue', 'codex', 'term', 'achieve', 'illness', 'special', 'feed', 'open', 'deskBroke', 'loses', 'gets', 'commute'];
 const SPECIALS = ['vacation', 'sick', 'session', 'newborn', 'recovery'];
 const OPEN_WHAT = ['shop', 'tab', 'codex', 'dict'];
 const TAB_IDS = ['day', 'uni', 'career', 'learn', 'pc', 'life', 'money', 'goals'];
@@ -186,6 +190,11 @@ function checkConds(conds, where) {
       else if (!HAS.includes(c[1])) err(where, cs + ': ' + left + ' "' + c[1] + '" is not one of ' + HAS.join(' '));
       continue;
     }
+    if (left === '$owns' || left === '$ownsNone') {
+      if (c.length < 2) err(where, cs + ': ' + left + ' names at least one thing');
+      for (const id of c.slice(1)) if (!THINGS.includes(id)) err(where, cs + ': "' + id + '" is not a desk item, furniture or a home helper');
+      continue;
+    }
     if (c.length !== 3) { err(where, cs + ': not a triple [left, op, right]'); continue; }
     const [, op, right] = c;
     if (typeof left !== 'string') err(where, cs + ': the left side is not a string');
@@ -221,6 +230,10 @@ function checkFx(fx, card, where) {
       continue;
     }
     if (!FX_OTHER.includes(k)) { err(wk, 'unknown effect key'); continue; }
+    if (k === 'deskBroke' && !DESK_SLOT_IDS.includes(v)) err(wk, 'not a desk slot');
+    if (k === 'loses' && v !== 'laptop') err(wk, 'only "laptop" can be lost');
+    if (k === 'gets') for (const id of [].concat(v)) if (!THINGS.includes(id)) err(wk, '"' + id + '" is not a desk item, furniture or a home helper');
+    if (k === 'commute' && !ctx.run('Object.keys(COMMUTE_MEANS_X)').includes(v)) err(wk, 'not a way to work');
     if (k === 'xp') {
       if (!v || typeof v !== 'object') { err(wk, 'not an object'); continue; }
       for (const s of Object.keys(v)) {
@@ -322,7 +335,9 @@ for (const c of CARDS) {
 
   const choices = Array.isArray(c.choices) ? c.choices : [];
   if (!choices.length) err(w, 'no choices');
-  else if (choices.length < 2 || choices.length > 3) warn(w, choices.length + ' choices (2–3 is the rule)');
+  // twins hidden by their `needs` (`hide`) show one at a time: they count as one
+  const shown = choices.filter((ch) => !ch.hide).length + (choices.some((ch) => ch.hide) ? 1 : 0);
+  if (choices.length && (shown < 2 || shown > 3)) warn(w, shown + ' choices (2–3 is the rule)');
   const ids = new Set();
   let autos = 0;
   for (const ch of choices) {
@@ -337,7 +352,7 @@ for (const c of CARDS) {
     if (ch.auto) autos++;
     if (ch.needs !== undefined) {
       checkConds(ch.needs, wc + ' needs');
-      if (!ch.why) warn(wc, '`needs` without a `why` text');
+      if (!ch.why && !ch.hide) warn(wc, '`needs` without a `why` text (or `hide`)');
     }
     addText(wc + ' why', 'why', ch.why, { card: c });
     if (ch.odds !== undefined) {

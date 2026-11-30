@@ -29,7 +29,9 @@
 // S.events.later entries carry `from` ('roll' | 'script' | 'fx') so the instance keeps where it came from;
 // fx `codex` / `term` / `achieve` emit `unlock` { kind, id } (a new Bus event: the UI keeps the collections across
 // lives; an achievement only when Goals.achieve takes it as new, by its own id after the aliases); fx `subject` calls University.addProgress(subjectId, points) and fx `illness` Body.illness(id) when they
-// exist (S2·A, S4·A); S.log.cards gets 'cardId:choiceId' strings.
+// exist (S2·A, S4·A); S.log.cards gets 'cardId:choiceId' strings. fx `deskBroke` (a desk item to the bin), `loses`
+// ('laptop': Computer.loseLaptop), `gets` (a desk item, a home helper or furniture the card paid for) and `commute`
+// (Home.setMeans) change the things the hero has; conditions `$owns` / `$ownsNone` read them.
 
 const Events = (() => {
   let index = null;                       // hook → [cards]; built once from EVENT_CARDS
@@ -89,8 +91,17 @@ const Events = (() => {
       case 'master': return S.uni.degree === 'master' && !!S.uni.diploma;
       case 'desktop': return S.computer.machines.some((m) => m.kind === 'desktop');
       case 'mac': return S.computer.machines.some((m) => m.kind === 'mac');
+      case 'laptop': return has(Computer, 'portable') && Computer.portable(Computer.main());   // the computer in use goes with the hero
       default: warn('unknown $has ' + x); return false;
     }
+  }
+
+  // ['$owns', id, …]: the hero has one of these things — a desk item (on the desk, in the extras or kept at home), a
+  // piece of furniture or a home helper (a card never offers to buy what is already there)
+  function owns(id) {
+    const D = S.desk || {}, H = S.home || {};
+    const inList = (l) => Array.isArray(l) && l.indexOf(id) >= 0;
+    return Object.values(D.items || {}).indexOf(id) >= 0 || inList(D.extras) || inList(D.stored) || inList(H.furniture) || inList(H.helpers);
   }
 
   function derived(name) {
@@ -139,6 +150,8 @@ const Events = (() => {
     if (c[0] === '$any') return c.slice(1).some(one);
     if (c[0] === '$has') return has1(c[1]);
     if (c[0] === '$not') return !has1(c[1]);
+    if (c[0] === '$owns') return c.slice(1).some(owns);
+    if (c[0] === '$ownsNone') return !c.slice(1).some(owns);
     const l = value(c[0]);
     if (l === UNKNOWN) return false;
     const r = c[2];
@@ -346,6 +359,23 @@ const Events = (() => {
         }
         case 'illness': if (has(Body, 'illness')) Body.illness(v); break;
         case 'special': if (v && v.kind) Routine.special(v.kind, num(v.days) || 1); break;
+        // things a card breaks, loses or gives: a desk item to the bin (its slot), the laptop in use gone (a company
+        // laptop instead: the job replaces it, the boss frowns), a thing the card paid for, the way to work
+        case 'deskBroke': if (has(Computer, 'deskBreak')) Computer.deskBreak(String(v)); break;
+        case 'loses':
+          if (v === 'laptop' && has(Computer, 'loseLaptop') && !Computer.loseLaptop() && S.job) {
+            S.job.performance = clamp100((S.job.performance || 0) - LOST_WORK_LAPTOP_PERF);
+            feed('life', 'The company gives you a new laptop', {});
+          }
+          break;
+        case 'gets':
+          for (const id of [].concat(v || [])) {
+            if (typeof DESK_ITEMS !== 'undefined' && DESK_ITEMS.some((d) => d.id === id)) { if (has(Computer, 'deskGive')) Computer.deskGive(id); }
+            else if (typeof HOME_HELPERS !== 'undefined' && HOME_HELPERS[id]) { if (has(Home, 'buyHelper')) Home.buyHelper(id, false); }
+            else if (has(Home, 'buyFurniture')) Home.buyFurniture(id, false);
+          }
+          break;
+        case 'commute': if (has(Home, 'setMeans')) Home.setMeans(String(v)); break;
         case 'feed': if (Array.isArray(v)) feed('life', v[0], v[1] || {}); else if (v) feed('life', String(v), {}); break;
         case 'open': {
           const s = String(v), i = s.indexOf(':');

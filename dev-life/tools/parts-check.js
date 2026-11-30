@@ -20,7 +20,9 @@
 //     than +35 % / −45 % a year by mistake (the real spikes are PRICE_SPIKES, checked for shape); the mid build's
 //     price does not jump year to year outside a spike;
 //   · TYPICAL_PC: every year 2006–2050, the needs never fall;
-//   · MACHINES: their parts exist and fit; DESK_ITEMS: slots, mods keys, prices, every slot sold every year;
+//   · MACHINES: their parts exist and fit; DESK_ITEMS: slots, mods keys, prices, every slot sold every year, and in
+//     every slot and year a dearer item is better on the slot's main number (Back & Eyes; a monitor's and headphones'
+//     Focus; a webcam's calls);
 //   · the fixtures' part and desk ids exist (spec/contracts.md › Fixtures) and their machines start;
 //   · the texts: every desk item's and machine's name and every English key of sim/computer.js (reasons, feed lines)
 //     is in both language tables.
@@ -176,6 +178,17 @@ for (const d of DESK) {
   for (const k of ['day', 'winter']) for (const m of Object.keys(d.mods[k] || {})) if (!METERS.includes(m)) err(`desk ${d.id}: unknown meter ${m}`);
 }
 for (let y = Y0; y <= Y1; y++) for (const slot of DESK_SLOTS) if (!DESK.some((d) => d.slot === slot && d.from <= y && (d.to === null || y <= d.to))) err(`${y}: no ${slot} for the desk`);
+// a dearer item of a slot is better on the slot's main number, every year (the shop never sells a worse thing for more)
+const DESK_MAIN = { desk: 'back', chair: 'back', arm: 'back', keyboard: 'back', mouse: 'back', lamp: 'back', monitor: 'focus', headphones: 'focus', webcam: 'calls' };
+const mainOf = (d) => (DESK_MAIN[d.slot] === 'back' ? (d.mods.day && d.mods.day.back) || 0 : d.mods[DESK_MAIN[d.slot]] || 0);
+const deskOrder = new Set();
+for (let y = Y0; y <= Y1; y++) for (const slot of Object.keys(DESK_MAIN)) {
+  const list = C(`Computer.deskShop(${J(slot)}, ${y}.5).map((d) => [d.id, Computer.price(d.id, ${y}.5)])`);
+  for (const [a, pa] of list) for (const [b, pb] of list) {
+    const da = DESK.find((d) => d.id === a), db = DESK.find((d) => d.id === b);
+    if (pb > pa && mainOf(db) <= mainOf(da) && !deskOrder.has(a + b)) { deskOrder.add(a + b); err(`${y}: desk ${b} costs more than ${a} but is not better on ${DESK_MAIN[slot]}`); }
+  }
+}
 
 // ── the fixtures ──
 const fixtures = [];

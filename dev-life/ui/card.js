@@ -31,9 +31,12 @@ const Cards = {
     const card = typeof EVENT_CARDS !== 'undefined' && EVENT_CARDS.find((c) => c.id === instance.id);
     if (!card) { console.warn('Cards: no card', instance.id); return; }
     const params = this.textParams(instance.params);
-    const choices = (card.choices || []).map((ch) => {
+    // a choice whose `needs` fail is shown greyed out with its reason — or not at all with `hide` (an offer to buy what
+    // the hero already has gives way to its twin: "Put on your headphones")
+    const can = (ch) => !(ch.needs && ch.needs.length && typeof Events.test === 'function' && !Events.test(ch.needs));
+    const choices = (card.choices || []).filter((ch) => !ch.hide || can(ch)).map((ch) => {
       let disabled = null;
-      if (ch.needs && ch.needs.length && typeof Events.test === 'function' && !Events.test(ch.needs)) disabled = ch.why || 'Not possible now';
+      if (!can(ch)) disabled = ch.why || 'Not possible now';
       return { label: ch.label, params, fx: this.resolve(ch.fx, instance.params), odds: ch.odds, disabled,
         primary: card.choices.length === 1, onPick: () => this.choose(instance, ch.id) };
     });

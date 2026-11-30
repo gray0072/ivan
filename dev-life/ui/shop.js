@@ -104,6 +104,12 @@ const Shop = {
     const main = Computer.main();
     if (s.target === 'main' && main) {
       const b = JSON.parse(JSON.stringify({ id: main.id, model: main.model, kind: main.kind, parts: main.parts, wear: {} }));
+      // a broken part is as good as gone: the new one takes its place (the old one goes to the bin)
+      const dead = Computer.broken(main);
+      for (const k of Object.keys(b.parts)) {
+        if (Array.isArray(b.parts[k])) b.parts[k] = b.parts[k].filter((id) => dead.indexOf(id) < 0);
+        else if (dead.indexOf(b.parts[k]) >= 0) b.parts[k] = null;
+      }
       return this.withCart(b, s.cart);
     }
     return this.withCart({ cpu: null, board: null, ram: [], storage: [], gpu: null, psu: null, case: null, cooler: null, fans: [] }, s.cart);
@@ -240,6 +246,8 @@ const Shop = {
       fans: () => this.intro('More fans move more air: cooler parts, and quieter when they turn slowly.')
     }[kind];
     let html = intro ? intro() : '';
+    const dead = s.target === 'main' && main ? Computer.broken(main).filter((id) => Computer.part(id).kind === kind) : [];
+    for (const id of dead) html += '<p class="note warm">' + esc(tr('Broken: {part}. A new one takes its place, and the old one goes to the bin.', { part: PcTab.partName(id) })) + '</p>';
     if (spike) html += '<p class="note warm shSpikeNote">▲ ' + esc(tr('Prices up {n} %: {why}', { n: Math.round((spike.x - 1) * 100), why: this.spikeWhy(spike.id) })) + '</p>';
     for (const p of list) {
       const f = this.fit(build, p);

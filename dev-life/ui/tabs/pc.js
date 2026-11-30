@@ -2,7 +2,8 @@
 
 // Dev Life — ui/tabs/pc.js: the 🛒 Purchases tab (the computer and the desk; spec/computer.md, spec/screens.md › The tabs): the main computer
 // with its five numbers as bars against the year's need (a tap on a bar: Why?, from Computer.explain, with the part
-// that limits it), its age and wear, the boxes waiting to be assembled and the parcels on the way, the other machines,
+// that limits it), its age and wear, its broken parts (a button to a new one in the shop), the boxes waiting to be
+// assembled and the parcels on the way, the other machines (use one at home, or sell it after a question),
 // the desk close-up (render/desk.js) with the workplace's Comfort and Focus stars and the best buy for the money, the
 // backup and the UPS; buttons into the shop (ui/shop.js), the assembly (ui/assembly.js), selling spare parts and the
 // 📘 Hardware Codex (ui/codex.js). It also holds the small helpers the other PC screens share (kind names, a part's
@@ -258,6 +259,8 @@ const PcTab = {
         '<div class="hint small">' + esc(origin) + ' · ' +
           esc(age < 1 ? tr('less than a year with you') : tr('{n} years with you', { n: fmtNum(Math.floor(age)) })) + '</div></div></div>' +
         (stop ? '<p class="note warm">' + esc(tr('It does not start: {why}', { why: tr(stop.why, Why.params(stop.params)) })) + '</p>' : '') +
+        Computer.broken(m).map((id) => '<div class="tRow pcBroken"><span>' + esc(tr('Broken: {part}', { part: this.partName(id) })) + '</span>' +
+          '<button type="button" class="ghost small" data-shop="' + esc(Computer.part(id).kind) + '">' + esc(tr('A new one')) + '</button></div>').join('') +
         this.bars(ex.perf, { why: true }) +
         '<p class="hint small">' + esc(tr('The line is what a developer needs in {y}. Tap a bar: why?', { y })) + '</p>' +
         (worn && worn[1] >= 0.25 ? '<div class="tRow"><span>' + esc(tr('Most worn: {part}', { part: this.partName(worn[0]) })) + '</span><b class="' + (worn[1] >= 0.6 ? 'down' : '') + '">' +
@@ -288,7 +291,8 @@ const PcTab = {
       for (const o of others) {
         const p = o.perf || Computer.perf(o);
         html += '<div class="tRow pcOther"><span>' + esc(this.machineName(o)) + '<small class="hint"> ' + esc(this.NUMS.map((n) => n.icon + ' ' + this.pct(p[n.id])).join('  ')) + '</small></span>' +
-          '<button type="button" class="ghost small" data-main="' + esc(o.id) + '">' + esc(tr('Use at home')) + '</button></div>';
+          '<span class="btnRow"><button type="button" class="ghost small" data-main="' + esc(o.id) + '">' + esc(tr('Use at home')) + '</button>' +
+          '<button type="button" class="ghost small" data-sell-pc="' + esc(o.id) + '">' + esc(tr('Sell for {n}', { n: fmtMoney(Computer.machineResale(o)) })) + '</button></span></div>';
       }
     }
     // the desk
@@ -317,6 +321,7 @@ const PcTab = {
     el.querySelectorAll('[data-num]').forEach((b) => b.addEventListener('click', () => Why.open('part', { num: b.dataset.num })));
     el.querySelectorAll('[data-box]').forEach((b) => b.addEventListener('click', () => this.openBox(b.dataset.box)));
     el.querySelectorAll('[data-main]').forEach((b) => b.addEventListener('click', () => { Computer.setMain(b.dataset.main); this.render(el); }));
+    el.querySelectorAll('[data-sell-pc]').forEach((b) => b.addEventListener('click', () => this.sellPc(b.dataset.sellPc)));
     el.querySelectorAll('[data-shop]').forEach((b) => b.addEventListener('click', () => Shop.open(b.dataset.shop)));
     el.querySelectorAll('[data-tip]').forEach((b) => b.addEventListener('click', () => Shop.open('desk:' + b.dataset.tip)));
     el.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => this.go(b.dataset.go)));
@@ -349,6 +354,23 @@ const PcTab = {
       return;
     }
     AssemblyUI.open(id);
+  },
+  // selling a computer not in use, after a question (it cannot be undone)
+  sellPc(id) {
+    const m = S.computer.machines.find((x) => x.id === id);
+    if (!m) return;
+    const kr = Computer.machineResale(m);
+    const params = { pc: this.machineName(m), n: fmtMoney(kr) };
+    Cards.open({ icon: '🪙', title: 'Sell this computer?', params,
+      text: '{pc} goes to a new owner for {n}. A used computer sells for much less than it cost.',
+      choices: [
+        { label: 'Sell for {n}', params, onPick: () => {
+          const r = Computer.sellMachine(id);
+          if (r.ok) HUD.banner('Sold: {item}, for {n}.', { item: params.pc, n: fmtMoney(r.kr) });
+          else HUD.banner(r.why || 'Not at home');
+          if (Tabs.current === 'pc') Tabs.rerender();
+        } },
+        { label: 'Keep it', primary: true, onPick() {} }] });
   },
   // selling the spare parts (the ones taken out of a machine)
   sellCard() {

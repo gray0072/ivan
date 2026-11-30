@@ -698,6 +698,14 @@ const FurnitureArt = (() => {
   }
   // the desk lamp's look at the room's scale (art/pc-parts.js lampArt): a foot, two arms, the shade
   function deskLamp(g, x, top, dir, id) {
+    // the daylight lamp: a square panel of cool light on a small foot (art/pc-parts.js lampArt)
+    if (/daylight/.test(id || '')) {
+      box(g, x - 0.06, top - 0.02, 0.12, 0.02, '#8e949c', 0.008);
+      line(g, x, top - 0.02, x, top - 0.09, '#b9bec5', 0.02);
+      box(g, x - 0.12, top - 0.33, 0.24, 0.25, '#e4e7eb', 0.02);
+      box(g, x - 0.1, top - 0.31, 0.2, 0.21, '#f6fbff', 0.015);
+      return;
+    }
     const c = /led|bar/.test(id || '') ? '#e4e1da' : '#3f6f8a';
     box(g, x - 0.07, top - 0.025, 0.14, 0.025, c, 0.01);
     line(g, x, top - 0.02, x - dir * 0.06, top - 0.32, c, 0.018);

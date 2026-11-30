@@ -494,10 +494,14 @@ const PC_OVERLOAD_SHUTDOWN = 0.04;         // a day's chance an overloaded PSU s
 const PC_CHEAP_PSU_TAKES_PART = 0.3;       // a budget PSU that dies takes another part with it this often (none with a UPS)
 const PC_REPAIR_WORK = 400;                // a repair shop's work on a broken part (kr), on top of the part's used value
 const PC_REPAIR_WEAR = 0.3;                // a repaired part's wear
-const PC_MISHAP_CARDS = { hdd: 'disk-clicks', ssd: 'disk-dies', psu: 'psu-dies', gpu: 'gpu-dies' };   // the mishap card a breakdown offers (data/events.js, when it exists)
+const PC_MISHAP_CARDS = { hdd: 'disk-dies', ssd: 'disk-dies', psu: 'psu-dies', gpu: 'gpu-dies' };   // the mishap card a breakdown of the main computer offers (data/events.js, when it exists; else the part is repaired at once)
+const PC_MISHAP_BACKUP_CARDS = { hdd: 'disk-dies-backup', ssd: 'disk-dies-backup' };   // … its lucky twin when a backup exists
+const PC_BROKEN_REPAIR_DAYS = 14;          // a broken part that stops the main computer, with nothing ordered for it, goes to a repair shop after these days
+const LOST_WORK_LAPTOP_PERF = 3;           // performance − when the laptop left on a train was the company's (the job gives a new one)
+const PC_MACHINE_RESALE = 0.85;            // a whole used computer sells for this × its parts' used prices (a bought one: its model's price by PC_RESALE's age curve)
 const PC_MINING = { from: '2017-06', crash: '2018-04', perScore: 45, gpuWear: 3, rest: -0.15 };
                                            // mining: kr a month per GPU score after electricity, × GPU wear, Rest a day (noise at night)
-const PC_FOCUS = { build: 0.08, multi: 0.08, load: 0.05, min: -0.25, max: 0.06 };   // + to the Focus multiplier per (number − 1), clamped
+const PC_FOCUS = { build: 0.08, multi: 0.08, load: 0.05, min: -0.25, max: 0.06 };   // + to the Focus multiplier per (number − 1), clamped (no computer at all: min)
 const PC_DAY = { calm: 0.25, mood: 0.15, gamesMood: 0.2 };   // meter points a day at home: calm × (quiet − 1), mood × (load − 1), games × (gfx − 1)
 const PC_LEARN_SLOW = { devops: 0.5, data: 0.8, ai: 0.7, gamedev: 0.8 };   // learning speed × this when the number below is under 1:
 const PC_LEARN_NEEDS = { devops: 'multi', data: 'gfx', ai: 'gfx', gamedev: 'gfx' };

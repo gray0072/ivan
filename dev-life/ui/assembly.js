@@ -86,6 +86,9 @@ const AssemblyUI = (() => {
       a.paste = 0.5;
       // the machine's parts the new ones replace come out (they go to the spare parts when installed)
       const takeOut = (e) => { a.out.push({ id: e.id, kind: e.kind }); a.parts = a.parts.filter((x) => x !== e); };
+      // a broken part of a kind the box brings is out already: the new one takes its place (Computer.install bins it)
+      const dead = Computer.broken(m);
+      a.parts.filter((e) => e.src === 'pc' && has(e.kind) && dead.indexOf(e.id) >= 0).forEach(takeOut);
       for (const kind of ['cpu', 'board', 'gpu', 'psu', 'case', 'cooler']) if (has(kind)) a.parts.filter((e) => e.src === 'pc' && e.kind === kind).forEach(takeOut);
       if (has('ram')) {
         const slots = board ? board.ramSlots : 2;
@@ -271,7 +274,10 @@ const AssemblyUI = (() => {
     const m = machine();
     if (m) {
       map.screen = m.parts.screen || null;
-      return { id: m.id, model: m.model, kind: m.kind, parts: map, wear: {} };
+      // a broken part left in the machine still does not work (the first boot says so); the box's parts are new
+      const wear = {};
+      for (const id of Computer.broken(m)) if (!A.parts.some((e) => e.src === 'box' && e.id === id)) wear[id] = 1;
+      return { id: m.id, model: m.model, kind: m.kind, parts: map, wear };
     }
     return map;
   }

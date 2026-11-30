@@ -25,7 +25,8 @@
 //   Home.mods() → { day: { meter: points }, focus, noise }   the household's effects (sim/meters.js sums them)
 //   Home.size() → people living at home · Home.fits(id?) → bool
 //   Home.buyHelper(id) / Home.dropHelper(id) → bool   HOME_HELPERS: dishwasher, robot-vacuum, cleaner, home-robot, car
-//   Home.buyFurniture(id) → bool      HOME_FURNITURE
+//   Home.buyFurniture(id, paid?) → bool   HOME_FURNITURE (paid: false — a card took the money)
+//   Home.setMeans(means) → bool       the way to work until the next move ('transit' after a stolen bike: fx commute)
 //   Home.setFood({ fast, cook, canteen, delivery }) → bool · Home.setCoffee('none' | 'instant' | 'machine') → bool
 //   Home.value() → kr                 what the own home would sell for now (0 when renting)
 //   Home.rate(year?) → the mortgage's interest a year by the history (MORTGAGE_RATE)
@@ -405,7 +406,8 @@ const Home = (() => {
     return true;
   }
 
-  function buyFurniture(id) {
+  // paid: false when a card already took the money (the sofa in the window, fx gets)
+  function buyFurniture(id, paid) {
     ensure();
     const f = HOME_FURNITURE[id];
     const h = def();
@@ -414,11 +416,21 @@ const Home = (() => {
     if (f.garden && !(h && h.rooms.indexOf('garden') >= 0)) return false;
     if (f.kids && !S.people.kids.length) return false;
     if (f.partner && !partnerHome()) return false;
-    const kr = Money.price(f.kr);
-    if (!gather(kr) || !Money.spend('purchase', kr)) return false;
+    const kr = paid === false ? 0 : Money.price(f.kr);
+    if (kr > 0 && (!gather(kr) || !Money.spend('purchase', kr))) return false;
     S.home.furniture.push(id);
     S.home.bought[id] = S.hour;
     comfort();
+    return true;
+  }
+
+  // the way to work and to classes changes (the bike is stolen and none is bought: the bus) until the next move; a car
+  // stays the car
+  function setMeans(means) {
+    if (!COMMUTE_MEANS_X[means] || hasHelper('car') || S.home.commute.means === means) return false;
+    S.home.commute.means = means;
+    Routine.fix();
+    if (has(Clock, 'now')) Clock.now();
     return true;
   }
 
@@ -527,5 +539,5 @@ const Home = (() => {
   }
 
   return { def, available, quote, move, pick, act, rent, commuteHours, choresHours, mods, size, fits, buyHelper, dropHelper,
-    buyFurniture, setFood, setCoffee, value, rate, day, month, ensure, income, saleNet, flags };
+    buyFurniture, setMeans, setFood, setCoffee, value, rate, day, month, ensure, income, saleNet, flags };
 })();

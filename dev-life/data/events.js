@@ -1096,27 +1096,32 @@ const EVENT_CARDS = [
 
   // ── mishaps ──
 
+  // a keyboard of the desk (S.desk.items.keyboard) only; a dead one goes to the bin (fx deskBroke), so the shop sells a
+  // new one; "the laptop's own keys" only when the computer in use is a laptop
   { id: 'coffee-keyboard', kind: 'mishap', tags: ['mishap', 'desk'], art: 'desk', pause: 'important',
     title: 'Coffee on the keyboard',
     text: 'A full cup tips over onto the keyboard. Some keys stick now, and the space bar is silent.',
-    when: { from: '2010-09', hours: [8, 22], chance: 0.002, cooldownDays: 400, weight: 1 },
+    when: { from: '2010-09', hours: [8, 22], if: [['desk.items.keyboard', '!=', null]], chance: 0.002, cooldownDays: 400, weight: 1 },
     wait: 2, ignore: 'dry',
     choices: [
-      { id: 'buy', label: 'Buy a new keyboard', fx: { calm: 2, open: 'shop:keyboard' } },
+      { id: 'buy', label: 'Buy a new keyboard', fx: { calm: 2, deskBroke: 'keyboard', open: 'shop:keyboard' } },
       { id: 'dry', label: 'Dry it for a day', fx: { calm: -2, hours: 0.5 },
-        odds: [{ p: 0.5, fx: { mood: 4 }, text: 'It works again! Only one key squeaks a little.' }], auto: true },
-      { id: 'laptop', label: "Use the laptop's own keys", fx: { back: -3 } }] },
+        odds: [{ p: 0.5, fx: { mood: -2, deskBroke: 'keyboard' }, text: 'It does not come back to life. The keyboard goes to the bin.' }], auto: true },
+      { id: 'laptop', label: "Use the laptop's own keys", fx: { back: -3, deskBroke: 'keyboard' }, needs: [['$has', 'laptop']], hide: true }] },
 
-  // no copy of the files: the card teaches backups (disk-dies-backup is the lucky twin); the disk's wear is the
-  // computer sim's (S.computer.machines[].wear), which may offer this card itself when a worn disk fails
+  // no copy of the files: the card teaches backups (disk-dies-backup is the lucky twin). Never rolled: the computer
+  // sim offers it when a drive of the computer in use really breaks (its wear, S.computer.machines[].wear; param
+  // part). The dead drive stays broken until a new one takes its place (the shop opens with the drives) or, with
+  // nothing ordered, a repair shop fixes it after PC_BROKEN_REPAIR_DAYS. The title stays: the Life feed keeps it
   { id: 'disk-dies', kind: 'mishap', tags: ['mishap', 'pc'], art: 'pc', pause: 'always',
     title: 'The disk clicks',
-    text: 'The old hard disk ([[HDD|hdd]]) clicks and stops. A copy of your files ([[backup|backup]]) would save them now.',
-    when: { from: '2010-10', hours: [9, 23], if: [['computer.backup', '==', 'none']], chance: 0.0015, cooldownDays: 700, weight: 1 },
+    text: 'Your drive ({part}) stops, and the computer needs a new one. A copy of your files ([[backup|backup]]) would save them now.',
+    when: { on: 'life', chance: 1, cooldownDays: 0 },
+    params: { part: ['pick', ['hdd-travelstar-160']] },   // the broken drive, filled by sim/computer.js
     choices: [
-      { id: 'rescue', label: 'Pay to rescue the files', fx: { money: -2500, calm: -3, codex: 'backups', open: 'shop:backup' },
+      { id: 'rescue', label: 'Pay to rescue the files', fx: { money: -2500, calm: -3, codex: 'backups', open: 'shop:storage' },
         odds: [{ p: 0.7, fx: { calm: 5 }, text: 'Most of your files come back.' }], auto: true },
-      { id: 'let-go', label: 'Let the files go', fx: { mood: -6, spark: -4, xp: { hardware: 20 }, codex: 'backups', open: 'shop:backup' } }] },
+      { id: 'let-go', label: 'Let the files go', fx: { mood: -6, spark: -4, xp: { hardware: 20 }, codex: 'backups', open: 'shop:storage' } }] },
 
   // ── life: friends ──
 
@@ -1587,10 +1592,10 @@ const EVENT_CARDS = [
   { id: 'cat-warm-pc', kind: 'family', tags: ['pet'], art: 'cat', pause: 'never',
     title: 'Byte found a warm spot',
     text: 'Byte sleeps on top of the warm computer, right over the fan. The air cannot get out.',
-    when: { from: '2014-07', hours: [9, 22], if: [['$has', 'pet']], chance: 0.006, cooldownDays: 90, weight: 1 },
+    when: { from: '2014-07', hours: [9, 22], if: [['$has', 'pet'], ['$ownsNone', 'cat-bed']], chance: 0.006, cooldownDays: 90, weight: 1 },
     wait: 2, ignore: 'bed',
     choices: [
-      { id: 'bed', label: 'Buy Byte a warm bed', fx: { mood: 4, money: -250 }, auto: true },
+      { id: 'bed', label: 'Buy Byte a warm bed', fx: { mood: 4, money: -250, gets: 'cat-bed' }, auto: true },
       { id: 'move', label: 'Gently move Byte away', fx: { mood: 1, calm: -1 } }] },
 
   { id: 'cat-glass', kind: 'mishap', tags: ['pet'], art: 'cat', pause: 'never',
@@ -1614,11 +1619,12 @@ const EVENT_CARDS = [
 
   // ── mishaps ──
 
-  // the lucky twin of disk-dies: a copy exists
+  // the lucky twin of disk-dies: a copy exists (offered by the computer sim like disk-dies, never rolled)
   { id: 'disk-dies-backup', kind: 'mishap', tags: ['mishap', 'pc'], art: 'pc', pause: 'important',
     title: 'Saved by the copy',
-    text: 'The old disk clicks and stops. But last week you made a copy of all your files ([[backup|backup]]).',
-    when: { from: '2010-10', hours: [9, 23], if: [['$has', 'backup']], chance: 0.0015, cooldownDays: 700, weight: 1 },
+    text: 'Your drive ({part}) stops, and the computer needs a new one. But last week you made a copy of all your files ([[backup|backup]]).',
+    when: { on: 'life', chance: 1, cooldownDays: 0 },
+    params: { part: ['pick', ['hdd-travelstar-160']] },   // the broken drive, filled by sim/computer.js
     choices: [
       { id: 'restore', label: 'Restore the files', fx: { calm: 4, mood: 4, hours: 3, xp: { hardware: 15 }, achieve: 'backup-saved', open: 'shop:storage' }, auto: true },
       { id: 'disk', label: 'Order a new disk first', fx: { calm: 2, achieve: 'backup-saved', open: 'shop:storage' } }] },
@@ -1634,7 +1640,7 @@ const EVENT_CARDS = [
       { id: 'laugh', label: 'Laugh and show the cat', fx: { mood: 6, friends: 2, calm: 2 },
         odds: [{ p: 0.5, fx: { perf: 1 }, text: 'The whole team asks to see the cat again tomorrow.' }], auto: true },
       { id: 'sorry', label: 'Say sorry and carry on', fx: { calm: -2 } },
-      { id: 'bed', label: 'Buy the cat its own bed', fx: { mood: 3, open: 'shop:extras' } }] },
+      { id: 'bed', label: 'Buy the cat its own bed', fx: { mood: 3, open: 'shop:extras' }, needs: [['$ownsNone', 'cat-bed']], hide: true }] },
 
   { id: 'power-cut', kind: 'mishap', tags: ['mishap', 'pc'], art: 'desk', pause: 'important',
     title: 'The lights go out',
@@ -1669,7 +1675,7 @@ const EVENT_CARDS = [
     choices: [
       { id: 'used', label: 'Buy a used bike', fx: { money: -1500, calm: 2 }, auto: true },
       { id: 'good', label: 'Buy a good bike and lock', fx: { money: -4000, mood: 3 } },
-      { id: 'bus', label: 'Take the bus for now', fx: { calm: -2, fitness: -1 } }] },
+      { id: 'bus', label: 'Go by bus from now on', fx: { calm: -2, fitness: -1, commute: 'transit' } }] },
 
   // `landlordSells` (flag) — sim/home.js must offer a move within about two months (spec/life.md › Home)
   { id: 'landlord-sells', kind: 'mishap', tags: ['mishap', 'home'], art: 'home', pause: 'always',
@@ -1706,13 +1712,14 @@ const EVENT_CARDS = [
     title: 'Left on the train',
     text: 'You step off the train and your bag feels too light. Your [[laptop|laptop]] is still on the seat!',
     when: { from: '2010-09', hours: [7, 19],
-      if: [['home.commute.means', '==', 'transit'], ['$any', ['computer.machines.0.kind', '==', 'laptop'], ['job.equipment.kind', '==', 'laptop']]],
+      if: [['home.commute.means', '==', 'transit'], ['$any', ['$has', 'laptop'], ['job.equipment.kind', '==', 'laptop']]],
       chance: 0.001, cooldownDays: 700, weight: 1 },
+    // not found: the hero's laptop in use is gone (fx loses; the shop sells a new one), or the company's is replaced
     choices: [
       { id: 'call', label: 'Call the lost and found', fx: { calm: -3, hours: 2 },
-        odds: [{ p: 0.75, fx: { calm: 6, mood: 3 }, text: 'Someone handed it in. It waits for you at the station.' }], auto: true },
+        odds: [{ p: 0.25, fx: { calm: -6, mood: -4, loses: 'laptop' }, text: 'Nobody hands it in. The laptop is gone.' }], auto: true },
       { id: 'run', label: 'Run after the train', fx: { energy: -6, fitness: 1 },
-        odds: [{ p: 0.3, fx: { calm: 6, mood: 5 }, text: 'A kind conductor holds it out of the window!' }] }] },
+        odds: [{ p: 0.4, fx: { calm: -6, mood: -4, loses: 'laptop' }, text: 'The train is gone, and nobody hands the laptop in.' }] }] },
 
   { id: 'internet-down', kind: 'mishap', tags: ['mishap', 'work'], art: 'home', pause: 'important',
     title: 'No internet tonight',
@@ -1777,7 +1784,10 @@ const EVENT_CARDS = [
     choices: [
       { id: 'talk', label: 'Knock and talk kindly', fx: { calm: 2, hours: 0.5 },
         odds: [{ p: 0.7, fx: { rest: 5, calm: 3 }, text: 'They did not know the walls are so thin. Quiet now.' }], auto: true },
-      { id: 'headphones', label: 'Buy noise-cancelling headphones', fx: { calm: 1, open: 'shop:headphones' } },
+      { id: 'headphones', label: 'Buy noise-cancelling headphones', fx: { calm: 1, open: 'shop:headphones' },
+        needs: [['$ownsNone', 'nc-headphones', 'nc-earbuds']], hide: true },
+      { id: 'wear', label: 'Put on your noise-cancelling headphones', fx: { calm: 2, mood: 1 },
+        needs: [['$owns', 'nc-headphones', 'nc-earbuds']], hide: true },
       { id: 'live', label: 'Live with it', fx: { rest: -5, calm: -3 } }] },
 
   { id: 'pc-overheat', kind: 'mishap', tags: ['mishap', 'pc'], art: 'pc', pause: 'important',
@@ -1807,7 +1817,7 @@ const EVENT_CARDS = [
     when: { from: '2012-01', hours: [18, 22], if: [['meters.back', '<', 30]], chance: 0.02, cooldownDays: 120, weight: 1 },
     choices: [
       { id: 'physio', label: 'See a physiotherapist', fx: { illness: 'back-pain', money: -1200, back: 10, calm: 2, hours: 3 }, auto: true },
-      { id: 'chair', label: 'Look at better chairs', fx: { illness: 'back-pain', open: 'shop:chair' } },
+      { id: 'chair', label: 'Look at better chairs', fx: { illness: 'back-pain', open: 'shop:chair' }, needs: [['desk.items.chair', '!=', 'top-ergonomic-chair']], hide: true },
       { id: 'wait', label: 'Hope it passes', fx: { illness: 'back-pain', back: -3 } }] },
 
   // `glasses` (flag) — the hero wears glasses from now on (S.hero.glasses, sim/body.js / art/hero.js)
@@ -1919,17 +1929,17 @@ const EVENT_CARDS = [
   { id: 'new-sofa', kind: 'chance', tags: ['home', 'money'], art: 'home', pause: 'important',
     title: 'A sofa in the window',
     text: 'A big soft sofa smiles at you from a shop window. New things feel special for a while, then they become normal ([[lifestyle creep|lifestyle-creep]]).',
-    when: { from: '2014-07', hours: [11, 19], if: [['$employed', '==', true], ['home.id', '!=', 'dorm']], chance: 0.002, cooldownDays: 900, weight: 1 },
+    when: { from: '2014-07', hours: [11, 19], if: [['$employed', '==', true], ['home.id', '!=', 'dorm'], ['$ownsNone', 'sofa', 'big-sofa']], chance: 0.002, cooldownDays: 900, weight: 1 },
     choices: [
-      { id: 'buy', label: 'Buy the sofa', fx: { money: -9000, mood: 8, calm: 2 } },
-      { id: 'used', label: 'Find a used one', fx: { money: -2500, mood: 4, hours: 3 }, auto: true },
+      { id: 'buy', label: 'Buy the sofa', fx: { money: -9000, mood: 8, calm: 2, gets: 'big-sofa' } },
+      { id: 'used', label: 'Find a used one', fx: { money: -2500, mood: 4, hours: 3, gets: 'sofa' }, auto: true },
       { id: 'keep', label: 'Keep the old one', fx: { calm: 2 } }] },
 
   // `robotVacuum` / `dishwasher` (flags) — sim/home.js adds the helper to S.home.helpers (money buys time)
   { id: 'robot-vacuum', kind: 'chance', tags: ['home', 'money'], art: 'home', pause: 'never',
     title: 'A robot that cleans',
     text: 'A small round robot cleans the floors by itself. It would save you about ten minutes of cleaning a day.',
-    when: { from: '2016-01', hours: [11, 20], if: [['home.id', '!=', 'dorm'], ['$student', '==', false]], chance: 0.002, once: true, weight: 1 },
+    when: { from: '2016-01', hours: [11, 20], if: [['home.id', '!=', 'dorm'], ['$student', '==', false], ['$ownsNone', 'robot-vacuum']], chance: 0.002, once: true, weight: 1 },
     wait: 3, ignore: 'no',
     choices: [
       { id: 'buy', label: 'Buy the robot', fx: { money: -2500, mood: 3, flag: { robotVacuum: true } } },
@@ -1938,7 +1948,7 @@ const EVENT_CARDS = [
   { id: 'dishwasher', kind: 'chance', tags: ['home', 'money'], art: 'home', pause: 'never',
     title: 'A full sink again',
     text: 'The sink is full again after dinner. A dishwasher would give you back about 20 minutes a day.',
-    when: { from: '2012-01', hours: [19, 22], if: [['home.id', '!=', 'dorm'], ['$student', '==', false]], chance: 0.002, once: true, weight: 1 },
+    when: { from: '2012-01', hours: [19, 22], if: [['home.id', '!=', 'dorm'], ['$student', '==', false], ['$ownsNone', 'dishwasher']], chance: 0.002, once: true, weight: 1 },
     wait: 3, ignore: 'hand',
     choices: [
       { id: 'buy', label: 'Buy a dishwasher', fx: { money: -4500, mood: 3, flag: { dishwasher: true } } },

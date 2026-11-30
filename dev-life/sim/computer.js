@@ -22,10 +22,15 @@
 //             recommend(y, 'budget'|'mid'|'high', { with: partId }) → { parts, price, perf, ok, issues }
 //   the life  refresh() · main() · hour() · day() · month() · order(ids, opts) · buyMachine(id) · deliver() ·
 //             install(boxId, target, opts) · sell(partId, machineId) · setMain(id) · mine(on) · buyBackup(id) ·
-//             buyUps(id) · repair(machine, partId) · learnFit(skill) (sim/skills.js) · age(machine) · partAge(id, y) ·
-//             oldLaptop(hour)
+//             buyUps(id) · repair(machine, partId) · breakPart(machine, partId) (a breakdown now; tests, recipes) ·
+//             learnFit(skill) (sim/skills.js) · age(machine) · partAge(id, y) · oldLaptop(hour) · broken(machine) → [part ids] · portable(machine) · machineResale(machine, y) ·
+//             sellMachine(id) → { ok, kr } (not the one in use) · loseLaptop() → bool (fx loses: the main laptop)
 //   the desk  deskShop(slot, y) · buyDesk(id) · useDesk(id) (a stored one back, free) · sellDesk(id) → { ok, kr } ·
-//             deskResale(id) · deskEnsure() · deskMods(hour) · pcMods() · mods(hour) · workplace(y)
+//             deskResale(id) · deskEnsure() · deskBreak(slot) → id | null (fx deskBroke: to the bin) · deskGive(id)
+//             (fx gets: paid by the card) · deskMods(hour) · pcMods() · mods(hour) · workplace(y)
+// A broken part (wear 1) stays in its machine until it is replaced or repaired: the shop and the assembly treat it as
+// gone, and the part that takes its place sends it to the bin (never to the spares); a broken part that stops the main
+// computer with nothing ordered for it is repaired after PC_BROKEN_REPAIR_DAYS (never stuck without a PC).
 // Hooks: sim/clock.js calls Computer.hour() every hour (parcels), Computer.day() at 00:00 (wear, breakdowns, the
 // numbers), Computer.month() on the 1st (mining); sim/meters.js sums deskMods() and pcMods(); sim/skills.js asks learnFit().
 
@@ -630,14 +635,20 @@ const Computer = (() => {
         const slot = p && SLOT[p.kind];
         if (!slot) continue;
         if (LIST_SLOTS.includes(slot)) {
-          const list = ids(m.parts[slot]);
+          // a broken part of the kind goes to the bin when a new one comes; what is replaced goes to the spares
+          let list = ids(m.parts[slot]);
+          const dead = list.filter((x) => isBroken(m, x));
+          list = list.filter((x) => dead.indexOf(x) < 0);
+          dead.forEach((x) => toBin(m, x));
           for (const x of (o.replace && o.replace[slot]) || []) { const i = list.indexOf(x); if (i >= 0) { list.splice(i, 1); c.spares.push(x); } }
           const b = part(m.parts.board);
           if (slot === 'ram' && b && b.ramSlots && list.length >= b.ramSlots) c.spares.push(...list.splice(0));
           list.push(id);
           m.parts[slot] = list;
         } else {
-          if (m.parts[slot]) c.spares.push(m.parts[slot]);
+          const old = m.parts[slot];
+          if (old && isBroken(m, old)) toBin(m, old);
+          else if (old) c.spares.push(old);
           m.parts[slot] = id;
         }
         if (box.used) m.wear[id] = Math.max(m.wear[id] || 0, 0.2);
@@ -652,6 +663,86 @@ const Computer = (() => {
     if (boot.ok && (!cur || cur === m || cur.kind !== 'desktop' || m.perf.build >= (cur.perf ? cur.perf.build : 0))) S.computer.main = m.id;
     emit('boot', boot);
     return { machine: m, boot };
+  }
+
+  // the broken parts (wear 1) in a machine, and one going to the bin (its wear and its hour forgotten)
+  const isBroken = (m, id) => ((m.wear || {})[id] || 0) >= 1;
+  function broken(m) {
+    if (!m) return [];
+    return [...new Set(Object.values(m.parts || {}).flatMap(ids))].filter((id) => part(id) && isBroken(m, id));
+  }
+  function toBin(m, id) {
+    delete m.wear[id];
+    if (m.broke) delete m.broke[id];
+  }
+  // a laptop goes with the hero (a train, a café): a laptop, or a Mac that is a MacBook
+  const portable = (m) => !!m && (m.kind === 'laptop' || (m.kind === 'mac' && /macbook/i.test(m.model || '')));
+  // can this machine take a new part of the kind? (a soldered drive cannot: a repair shop fixes it instead)
+  function replaceable(m, kind) {
+    const def = defOf(m), slot = SLOT[kind];
+    return !!slot && !(def && def.upgradable && !def.upgradable.includes(slot));
+  }
+
+  // what a whole used computer brings: a bought one by its model's price and age (its wear and the parts added to it
+  // in), a built one by its parts' used prices; × PC_MACHINE_RESALE → kr
+  function machineResale(m, y) {
+    if (!m) return 0;
+    const yy = yOf(y);
+    const w = m.wear || {};
+    const all = [...new Set(Object.values(m.parts || {}).flatMap(ids))].filter((id) => part(id));
+    const used = (id) => ((w[id] || 0) >= 1 ? 0 : resale(id, yy, w[id] || 0));
+    const def = m.model ? machineDef(m.model) : null;
+    let kr = 0;
+    if (def) {
+      const own = new Set(Object.values(def.parts || {}).flatMap(ids));
+      const now = inShop(def.id, yy) ? price(def.id, yy) : Math.round(curve(def.price, def.to === null || def.to === undefined ? yy : Math.min(yy, def.to + 1)));
+      const f = Math.max(PC_RESALE.min, PC_RESALE.first * Math.pow(PC_RESALE.perYear, Math.max(0, yy - def.from - 1)));
+      const mine = all.filter((id) => own.has(id));
+      const wear = mine.length ? mine.reduce((a, id) => a + Math.min(1, w[id] || 0), 0) / mine.length : 0;
+      kr = now * f * (1 - wear * PC_RESALE.wear) + all.filter((id) => !own.has(id)).reduce((a, id) => a + used(id), 0);
+    } else kr = all.reduce((a, id) => a + used(id), 0);
+    return Math.max(0, Math.round(kr * PC_MACHINE_RESALE / 10) * 10);
+  }
+  // a machine leaves the life: the main one passes to the best one left, its parcels become a new PC's
+  function dropMachine(m) {
+    const c = ensure();
+    c.machines = c.machines.filter((x) => x !== m);
+    if (c.mining && c.mining.machine === m.id) c.mining = null;
+    for (const o of c.orders) if (o.for === m.id) o.for = 'new';
+    for (const b of c.boxes) if (b.for === m.id) b.for = 'new';
+    if (typeof S.ui === 'object' && S.ui && S.ui.asm && S.ui.asm.target === m.id) S.ui.asm = null;
+    // a PC the hero built still counts as built (sim/goals.js keeps their ids)
+    if (m.built && S.goals && S.goals.records && typeof S.goals.records === 'object') {
+      const R = S.goals.records;
+      if (!Array.isArray(R.built)) R.built = [];
+      if (R.built.indexOf(m.id) < 0) R.built.push(m.id);
+    }
+    if (c.main === m.id || !c.machines.some((x) => x.id === c.main)) {
+      let best = null;
+      for (const x of c.machines) if (!best || ((x.perf && x.perf.build) || 0) > ((best.perf && best.perf.build) || 0)) best = x;
+      c.main = best ? best.id : null;
+    }
+  }
+  // sell a whole computer that is not the one in use → { ok, kr } | { ok: false, why }
+  function sellMachine(id) {
+    const c = ensure();
+    const m = c.machines.find((x) => x.id === id);
+    if (!m) return { ok: false, why: 'Not at home' };
+    if (m === main()) return { ok: false, why: 'You use it at home' };
+    if (c.orders.some((o) => o.for === m.id) || c.boxes.some((b) => b.for === m.id)) return { ok: false, why: 'Parts are on the way for it' };
+    const kr = machineResale(m);
+    dropMachine(m);
+    earn(kr, 'sale');
+    feed('money', 'Sold a computer for {n}', { n: kr });
+    return { ok: true, kr };
+  }
+  // the main computer is lost (a laptop left on a train): it is gone → true; false when it is not a laptop
+  function loseLaptop() {
+    const m = main();
+    if (!portable(m)) return false;
+    dropMachine(m);
+    feed('life', 'The laptop is gone', {});
+    return true;
   }
 
   // sell a part (out of a machine, or a spare) for its resale value → kr
@@ -726,14 +817,28 @@ const Computer = (() => {
       if (victim) breakPart(m, victim);
     }
   }
+  // the mishap card of a broken part: the lucky twin when a backup exists; null when data/events.js has none
+  function mishapCard(p) {
+    if (typeof EVENT_CARDS === 'undefined' || typeof Events === 'undefined' || typeof Events.offer !== 'function') return null;
+    const k = wearKind(p);
+    const twin = S.computer.backup && S.computer.backup !== 'none' ? PC_MISHAP_BACKUP_CARDS[k] : null;
+    for (const id of [twin, PC_MISHAP_CARDS[k]]) if (id && EVENT_CARDS.some((x) => x.id === id)) return id;
+    return null;
+  }
+  // a part breaks: wear 1 and the hour (CONTRACT: S.computer.machines[].broke { partId: hour }, added here), a feed
+  // line, the breakdown event; in the main computer the mishap card (the shop opens for a new one, which takes its
+  // place), or a repair shop at once when there is no card or the part cannot be changed (a soldered drive)
   function breakPart(m, id) {
     const p = part(id);
     m.wear[id] = 1;
+    if (!m.broke || typeof m.broke !== 'object') m.broke = {};
+    m.broke[id] = S.hour;
     feed('life', 'The {part} broke', { part: id });
     emit('breakdown', { machine: m.id, part: id, kind: p.kind });   // CONTRACT: a new Bus event (the mishap cards, the sounds)
-    const card = PC_MISHAP_CARDS[wearKind(p)];
-    if (card && typeof EVENT_CARDS !== 'undefined' && EVENT_CARDS.some((x) => x.id === card) && typeof Events !== 'undefined' && typeof Events.offer === 'function') Events.offer(card, { part: id });
-    else repair(m, id);              // no card to decide it yet: the hero has it repaired (never stuck without a PC)
+    if (m !== main()) return;                                       // a computer not in use waits broken (to sell or fix)
+    const card = replaceable(m, p.kind) ? mishapCard(p) : null;
+    if (card) Events.offer(card, { part: id });
+    else repair(m, id);
   }
   // a repair shop fixes a broken part: its resale value plus the work, if the money is there → kr | null
   function repair(m, id) {
@@ -741,6 +846,7 @@ const Computer = (() => {
     const kr = resale(id, year(), 0) + PC_REPAIR_WORK;
     if (!spend(kr, 'purchase')) return null;
     m.wear[id] = PC_REPAIR_WEAR;
+    if (m.broke) delete m.broke[id];
     feed('money', 'Repaired the {part} for {n}', { part: id, n: kr });
     m.perf = perf(m);
     return kr;
@@ -776,6 +882,7 @@ const Computer = (() => {
         if (hz > 0) { hazards.push([id, hz]); total += hz; }
       }
       if (total > 0 && Rng.float() < total) fail(m, Rng.weighted(hazards, (h) => h[1])[0]);
+      if (isMain) unstick(m);
       if (isMain && !m.model) {
         const r = resolve(m);
         if (r.psu && r.cpu && draw(r) > r.psu.watts && Rng.chance(PC_OVERLOAD_SHUTDOWN)) {
@@ -785,6 +892,19 @@ const Computer = (() => {
       }
       m.perf = perf(m, y);
     }
+  }
+
+  // the main computer does not start for a broken part and nothing is ordered for it: after PC_BROKEN_REPAIR_DAYS the
+  // hero takes it to a repair shop (a feed line, the money) — never stuck without a PC
+  function unstick(m) {
+    const dead = broken(m);
+    if (!dead.length) return;
+    if (!m.broke || typeof m.broke !== 'object') m.broke = {};
+    for (const id of dead) if (typeof m.broke[id] !== 'number') m.broke[id] = S.hour;   // a part broken in an older save: from today
+    const c = S.computer;
+    if ((c.orders || []).some((o) => o.for === m.id) || (c.boxes || []).some((b) => b.for === m.id)) return;
+    if (check(m).ok !== 'no') return;
+    for (const id of dead) if (S.hour - m.broke[id] >= PC_BROKEN_REPAIR_DAYS * 24) repair(m, id);
   }
 
   // every month (sim/clock.js): the mining income, and its end at the crash
@@ -807,7 +927,7 @@ const Computer = (() => {
   // ── the desk ──
   function deskShop(slot, y) {
     const yy = yOf(y);
-    return DESK_ITEMS.filter((d) => d.slot === slot && inShop(d.id, yy)).sort((a, b) => price(a.id, yy) - price(b.id, yy));
+    return DESK_ITEMS.filter((d) => d.slot === slot && !d.hidden && inShop(d.id, yy)).sort((a, b) => price(a.id, yy) - price(b.id, yy));
   }
   // the things taken off the desk and kept at home (S.desk.stored: ids), to put back or sell
   // CONTRACT: S.desk.stored is added here (deskEnsure), for State.newLife to take in with the next state version
@@ -823,7 +943,7 @@ const Computer = (() => {
   // buys an item: it takes its slot (the old one is kept at home to put back or sell), or joins the extras
   function buyDesk(id) {
     const d = item(id);
-    if (!d || !inShop(id)) return { ok: false, why: 'Not in the shop this year' };
+    if (!d || d.hidden || !inShop(id)) return { ok: false, why: 'Not in the shop this year' };
     deskEnsure();
     if (S.desk.stored.indexOf(id) >= 0) return useDesk(id);
     const extra = !DESK_SLOTS.includes(d.slot);
@@ -865,6 +985,31 @@ const Computer = (() => {
     if (kr) feed('money', 'Sold the {part} for {n}', { part: id, n: kr });
     return { ok: true, kr };
   }
+  // a desk item breaks (coffee on the keyboard): it goes to the bin and its slot is empty (the laptop's own) → its id
+  function deskBreak(slot) {
+    const id = S.desk.items[slot];
+    if (!id || !DESK_SLOTS.includes(slot)) return null;
+    S.desk.items[slot] = null;
+    feed('life', 'The {part} broke', { part: id });
+    return id;
+  }
+  // an item a card has paid for (the cat's bed): into its slot (the old one kept at home) or the extras → bool
+  function deskGive(id) {
+    const d = item(id);
+    if (!d) return false;
+    deskEnsure();
+    if (!DESK_SLOTS.includes(d.slot)) {
+      if (S.desk.extras.indexOf(id) >= 0 || S.desk.extras.length >= DESK_EXTRAS_MAX) return false;
+      S.desk.extras.push(id);
+      return true;
+    }
+    if (S.desk.items[d.slot] === id) return false;
+    const i = S.desk.stored.indexOf(id);
+    if (i >= 0) S.desk.stored.splice(i, 1);
+    storeOld(d.slot);
+    S.desk.items[d.slot] = id;
+    return true;
+  }
   // sums mods: numbers add, objects add key by key
   function addMods(to, from) {
     for (const key of Object.keys(from || {})) {
@@ -895,7 +1040,8 @@ const Computer = (() => {
   // learning of skills that need a strong machine, and mining's noisy nights
   function pcMods() {
     const m = main();
-    const p = m && m.perf ? m.perf : { build: 1, multi: 1, load: 1, gfx: 1, quiet: 1 };
+    // no numbers yet: as the year needs; no computer at all (a lost laptop): nothing to work on
+    const p = m && m.perf ? m.perf : m ? { build: 1, multi: 1, load: 1, gfx: 1, quiet: 1 } : { build: 0, multi: 0, load: 0, gfx: 0, quiet: 1 };
     const F = PC_FOCUS;
     const r3 = (x) => Math.round(x * 1000) / 1000;
     const focus = Math.max(F.min, Math.min(F.max, F.build * (Math.min(p.build, 1.5) - 1) + F.multi * (Math.min(p.multi, 1.5) - 1) + F.load * (Math.min(p.load, 1.5) - 1)));
@@ -945,5 +1091,6 @@ const Computer = (() => {
   return { part, machineDef, item, year, need, curve, spike, shortage, basePrice, price, inShop, shop, resale, usedPrice,
     resolve, check, fits, draw, psuNeed, perf, explain, recommend,
     ensure, main, refresh, setMain, age, partAge, oldLaptop, order, buyMachine, deliver, install, sell, buyBackup, buyUps, mine,
-    hour, day, month, repair, learnFit, deskShop, buyDesk, useDesk, sellDesk, deskResale, deskEnsure, deskMods, pcMods, mods, workplace, SLOTS: Object.keys(SLOT), DESK_SLOTS };
+    hour, day, month, repair, breakPart, learnFit, broken, portable, machineResale, sellMachine, loseLaptop,
+    deskShop, buyDesk, useDesk, sellDesk, deskResale, deskEnsure, deskBreak, deskGive, deskMods, pcMods, mods, workplace, SLOTS: Object.keys(SLOT), DESK_SLOTS };
 })();

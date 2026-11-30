@@ -123,7 +123,7 @@ The one source: `sim/state.js` → `State.newLife(opts)`; read it — the commen
   market:  { demand: { skillId: 0.5..2 }, juniors, shocks, news },
   home:    { id, since, comfort, furniture: [ids], food: { fast, cook, canteen, delivery } (shares, sum 1), coffee, helpers: [ids],
              commute: { dist, means }, abroad },
-  computer:{ machines: [{ id, model, kind, origin, since, built, parts: { slot: id | [ids] }, wear: { partId: 0..1 }, perf }],
+  computer:{ machines: [{ id, model, kind, origin, since, built, parts: { slot: id | [ids] }, wear: { partId: 0..1 }, broke: { partId: hour } (when a part broke, sim/computer.js), perf }],
              main, orders, boxes, assembly, backup: 'none'|'external'|'nas'|'cloud', ups, mining },
   desk:    { items: { desk, chair, monitor, arm, keyboard, mouse, lamp, headphones, webcam }, extras: [ids] },
   people:  { partner: null | { name, look, stage, since, met, job: { field, salary, hours } }, kids: [{ id, name, born, look, bond }],
@@ -167,7 +167,8 @@ Used by cards (`when.if`, `choices[].needs`), homes (`needs`), goals (`test`). A
 ```
 
 - **Left side:** a dotted path into `S` (`'money.cash'`, `'people.kids.length'`) or a derived value: `$age $year $month $dow $hourOfDay $chapter $student $employed $title $focus $worth $monthIncome $skill.<id> $kids $partnerStage $homeKind`, and `$has` with `partner kids pet car backup ups diploma master desktop mac`.
-- **Ops:** `== != < <= > >= in` (right side a list) `!in`; `['$has', 'x']` and `['$not', 'x']` take one argument.
+- **Ops:** `== != < <= > >= in` (right side a list) `!in`; `['$has', 'x']` and `['$not', 'x']` take one argument (`$has` also `laptop`: the computer in use goes with the hero).
+- **Owned things:** `['$owns', id, …]` — the hero has one of them (a desk item on the desk, in the extras or kept at home, furniture, a home helper); `['$ownsNone', id, …]` — none of them.
 - **Any-of:** `['$any', [cond], [cond], …]`.
 - `Events.test(conds)` (S1·A) evaluates them; an unknown `$name` is false and logged once (`console.warn`), never a crash.
 
@@ -189,7 +190,11 @@ fx: {
   codex: 'backups', term: 'stipend', achieve: 'backup-saved',
   illness: 'cold', special: { kind: 'sick', days: 3 },
   feed: ['Max liked the gift', {}],      // an extra Life feed line (English key, params)
-  open: 'shop:keyboard'                  // after the card the UI opens a place: emits `open` (§ 10)
+  open: 'shop:keyboard',                 // after the card the UI opens a place: emits `open` (§ 10)
+  deskBroke: 'keyboard',                 // the desk item in that slot breaks: to the bin, the slot empty
+  loses: 'laptop',                       // the laptop in use is gone (a company laptop: the job replaces it, perf −)
+  gets: 'cat-bed',                       // a desk item, furniture or home helper the card has paid for
+  commute: 'transit'                     // the way to work until the next move
 }
 ```
 
@@ -214,7 +219,7 @@ Each `data/*.js` file's header gives its entry format; the formats there **are t
 - **`SKILLS`** `{ id, group: 'base'|'tech'|'soft', icon, name, opens, rusts, stack: [[year, 'React']] }`.
 - **`COMPANY_KINDS`** ids `agency product startup enterprise bigtech gamedev gov ailab own` · **`TITLES`** ids `intern junior middle senior lead architect staff manager head cto freelancer founder teacher` · **`OFFER_TEMPLATES`**, **`PERKS`** (ids `gym canteen insurance parental fourday equity learning conference`).
 - **`PARTS`** `{ id, kind, name (real model name, never through tr()), brand, from, to, price: [[year, kr]] (nominal), tier, codex, …kind fields }`, kinds `cpu board ram storage gpu psu case cooler fans monitor keyboard mouse headset webcam mic ups backup router screen` · **`MACHINES`** (ready laptops, Macs, shop builds; `name` through tr()) · **`TYPICAL_PC`** · **`PRICE_SPIKES`**.
-- **`DESK_ITEMS`** `{ id, slot, name, from, to, price, tier, mods, art }`, slots `desk chair monitor arm keyboard mouse lamp headphones webcam` (+ `extras`: plants, shelf, whiteboard, panels, rug, decor).
+- **`DESK_ITEMS`** `{ id, slot, name, from, to, price, tier, mods, art, hidden }` (`hidden`: never in the shop — the ceiling light a life starts with), slots `desk chair monitor arm keyboard mouse lamp headphones webcam` (+ `extras`: plants, shelf, whiteboard, panels, rug, decor).
 - **`HOMES`** `{ id, name, from, to, needs, rent (2010 money), buy, rooms: [room kinds], space, door, dist, shared, mods, art }`, room kinds `bed desk kitchen living kids study garden`, dist `campus centre inner suburb out`.
 - **`EVENT_CARDS`** — below. **`QUESTIONS`** `{ id, skill, levels: [min, max], from, to, q, a: [..], right, why }`.
 - **`CODEX`** `{ id: { kind, part, from, art, terms, en: { title, what, analogy, numbers, history, tip }, ru, sv } }` and **`GLOSSARY`** `{ id: { group, from, codex, related, en: { name, short, long, example }, ru: { name, real, … }, sv } }` carry their three languages inside (long texts), **not** the language tables.
@@ -238,6 +243,7 @@ Each `data/*.js` file's header gives its entry format; the formats there **are t
 
 - `pause`: `'always'` (a real decision), `'important'` (pauses on the *Important only* setting), `'never'` (waits in the feed `wait` days, then the autopilot or `ignore` answers; its one Life feed line comes when it comes and takes the answer — § 10). A card with neither `chance` nor `at` is never rolled: it only comes queued (`fx.queue`) or offered (`Events.offer(id, params)` — a hook may pass params: `examEve` gives `{ subject }`). `on` is a hook the sim fires: `day` (default) `week` `month` `birthday` `examEve` `session` `graduation` `jobStart` `review` `move` …; a scripted card uses `at: 'YYYY-MM-DD'`.
 - `params` are rolled when the card comes (`['int', a, b]`, `['range', a, b]`, `['pick', [..]]`) and kept in the instance; texts use them as `{gift}`, fx values as the string `'-{gift}'`.
+- A choice whose `needs` fail is shown greyed out with its `why`; with `hide: true` it is not shown at all — twins that offer what fits (*Buy noise-cancelling headphones* / *Put on your noise-cancelling headphones*).
 - **An instance** (in `S.events.open / queue`): `{ iid: 'c12', id, at: hour, params: {…}, from: 'roll' | 'script' | 'fx' | 'cheat' }` — what a save keeps; the card looks the same after a reload.
 - `title`, `text`, `label`, `odds[].text` go through `tr()` and live in the `events` sections of the language tables; `[[term]]` marks are allowed in `title`/`text`, never in `label` (spec/words.md).
 - `art` — the picture at the card's top: a vignette id (§ 13) or a card picture `dorm`, `party`; an id not drawn yet (`cafe`, `park`, `train` until S3·D) gets the neutral stand-in, no `art` the kind's icon.

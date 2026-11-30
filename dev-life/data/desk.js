@@ -41,14 +41,14 @@ const DESK_ITEMS = [
   { id: 'monitor-22', slot: 'monitor', name: '22″ monitor', model: 'Samsung SyncMaster 2233', from: 2010, to: 2013, price: [[2010, 1400], [2013, 1200]], tier: 1, mods: { focus: 0.04, day: { back: 0.05 } }, monitors: 1 },
   { id: 'asus-vs247h', slot: 'monitor', name: '24″ monitor', model: 'ASUS VS247H', from: 2011, to: 2015, price: [[2011, 1500], [2015, 1300]], tier: 1, mods: { focus: 0.045, day: { back: 0.05 } }, monitors: 1 },
   { id: 'dell-u2412m', slot: 'monitor', name: '24″ IPS monitor', model: 'Dell UltraSharp U2412M', from: 2011, to: 2014, price: [[2011, 2900], [2014, 2500]], tier: 2, mods: { focus: 0.05, day: { back: 0.1 } }, monitors: 1 },
-  { id: 'dell-u2414h', slot: 'monitor', name: '24″ IPS monitor', model: 'Dell UltraSharp U2414H', from: 2014, to: 2018, price: [[2014, 2600], [2018, 2200]], tier: 2, mods: { focus: 0.05, day: { back: 0.1 } }, monitors: 1 },
+  { id: 'dell-u2414h', slot: 'monitor', name: '24″ IPS monitor', model: 'Dell UltraSharp U2414H', from: 2014, to: 2018, price: [[2014, 2600], [2018, 2200]], tier: 2, mods: { focus: 0.055, day: { back: 0.1 } }, monitors: 1 },
   { id: 'dell-u2715h', slot: 'monitor', name: '27″ QHD monitor', model: 'Dell UltraSharp U2715H', from: 2015, to: 2019, price: [[2015, 5000], [2019, 4000]], tier: 2, mods: { focus: 0.07, day: { back: 0.1 } }, monitors: 1 },
-  { id: 'dual-24', slot: 'monitor', name: 'Two 24″ monitors', model: '2 × Dell P2419H', from: 2018, to: 2024, price: [[2018, 4000], [2024, 3400]], tier: 2, mods: { focus: 0.09, day: { back: 0.06 } }, monitors: 2 },
+  { id: 'dual-24', slot: 'monitor', name: 'Two 24″ monitors', model: '2 × Dell P2419H', from: 2018, to: 2024, price: [[2018, 4000], [2024, 3400]], tier: 2, mods: { focus: 0.065, day: { back: 0.06 } }, monitors: 2 },
   { id: 'lg-27uk850', slot: 'monitor', name: '27″ 4K monitor', model: 'LG 27UK850', from: 2018, to: 2022, price: [[2018, 5500], [2022, 4500]], tier: 3, mods: { focus: 0.08, day: { back: 0.1 } }, monitors: 1 },
-  { id: 'lg-27gl850', slot: 'monitor', name: '27″ QHD 144 Hz monitor', model: 'LG 27GL850', from: 2019, to: 2022, price: [[2019, 5000], [2022, 4000]], tier: 2, mods: { focus: 0.07, day: { back: 0.1, mood: 0.03 } }, monitors: 1 },
+  { id: 'lg-27gl850', slot: 'monitor', name: '27″ QHD 144 Hz monitor', model: 'LG 27GL850', from: 2019, to: 2022, price: [[2019, 5000], [2022, 4000]], tier: 2, mods: { focus: 0.075, day: { back: 0.1, mood: 0.03 } }, monitors: 1 },
   { id: 'lg-34wn80c', slot: 'monitor', name: '34″ ultrawide monitor', model: 'LG 34WN80C-B', from: 2020, to: 2026, price: [[2020, 5500], [2026, 4500]], tier: 3, mods: { focus: 0.1, day: { back: 0.1 } }, monitors: 1 },
   { id: 'dual-27-qhd', slot: 'monitor', name: 'Two 27″ QHD monitors', model: '2 × Dell U2722D', from: 2021, to: 2028, price: [[2021, 9000], [2025, 7000], [2028, 6500]], tier: 3, mods: { focus: 0.11, day: { back: 0.1 } }, monitors: 2 },
-  { id: 'dell-u2723qe', slot: 'monitor', name: '27″ 4K USB-C monitor', model: 'Dell UltraSharp U2723QE', from: 2022, to: 2027, price: [[2022, 6500], [2027, 5500]], tier: 3, mods: { focus: 0.09, day: { back: 0.12 } }, monitors: 1 },
+  { id: 'dell-u2723qe', slot: 'monitor', name: '27″ 4K USB-C monitor', model: 'Dell UltraSharp U2723QE', from: 2022, to: 2027, price: [[2022, 6500], [2027, 5500]], tier: 3, mods: { focus: 0.105, day: { back: 0.12 } }, monitors: 1 },
   { id: 'monitor-27-2026', slot: 'monitor', name: '27″ QHD monitor', model: 'Dell S2725DS', from: 2024, to: 2028, price: [[2024, 2600], [2028, 2200]], tier: 1, mods: { focus: 0.06, day: { back: 0.08 } }, monitors: 1 },
   { id: 'monitor-27-5k-2029', slot: 'monitor', name: '27″ 5K monitor', from: 2029, to: 2036, price: [[2029, 4500], [2036, 3800]], tier: 2, mods: { focus: 0.09, day: { back: 0.12 } }, monitors: 1, forecast: true },
   { id: 'monitor-32-6k', slot: 'monitor', name: '32″ 6K monitor', from: 2029, to: null, price: [[2029, 8000], [2042, 6500]], tier: 3, mods: { focus: 0.11, day: { back: 0.12 } }, monitors: 1, forecast: true },
@@ -65,24 +65,26 @@ const DESK_ITEMS = [
   // ── keyboards (none = the laptop's own) ──
   { id: 'membrane-keyboard', slot: 'keyboard', name: 'Membrane keyboard', from: 2010, to: null, price: [[2010, 150], [2042, 250]], tier: 0, mods: { day: { back: 0.02 } } },
   { id: 'mechanical-keyboard', slot: 'keyboard', name: 'Mechanical keyboard', from: 2010, to: null, price: [[2010, 1000], [2026, 1100], [2042, 1400]], tier: 2, mods: { day: { back: 0.03, mood: 0.05 }, focus: 0.01 } },
-  { id: 'logitech-mx-keys', slot: 'keyboard', name: 'Quiet office keyboard', model: 'Logitech MX Keys', from: 2019, to: 2026, price: [[2019, 1200], [2026, 1100]], tier: 2, mods: { day: { back: 0.04 }, focus: 0.02 } },
-  { id: 'ergonomic-keyboard', slot: 'keyboard', name: 'Ergonomic keyboard', model: 'Microsoft Sculpt Ergonomic', from: 2013, to: 2023, price: [[2013, 900], [2023, 1000]], tier: 2, mods: { day: { back: 0.07 } } },
+  { id: 'logitech-mx-keys', slot: 'keyboard', name: 'Quiet office keyboard', model: 'Logitech MX Keys', from: 2019, to: 2026, price: [[2019, 1300], [2026, 1250]], tier: 2, mods: { day: { back: 0.04 }, focus: 0.02 } },
+  { id: 'ergonomic-keyboard', slot: 'keyboard', name: 'Ergonomic keyboard', model: 'Microsoft Sculpt Ergonomic', from: 2013, to: 2023, price: [[2013, 1300], [2023, 1400]], tier: 2, mods: { day: { back: 0.07 } } },
   { id: 'split-keyboard', slot: 'keyboard', name: 'Split ergonomic keyboard', from: 2016, to: null, price: [[2016, 3500], [2026, 3800], [2042, 4200]], tier: 3, mods: { day: { back: 0.12, mood: 0.03 }, focus: 0.01 } },
 
   // ── mice (none = the touchpad) ──
   { id: 'basic-mouse', slot: 'mouse', name: 'Basic mouse', from: 2010, to: null, price: [[2010, 80], [2042, 150]], tier: 0, mods: { day: { back: 0.01 } } },
   { id: 'gaming-mouse', slot: 'mouse', name: 'Gaming mouse', model: 'Logitech G502', from: 2014, to: 2026, price: [[2014, 600], [2026, 550]], tier: 1, mods: { day: { back: 0.02, mood: 0.03 } } },
   { id: 'comfort-mouse', slot: 'mouse', name: 'Comfortable mouse', from: 2010, to: null, price: [[2010, 700], [2026, 900], [2042, 1100]], tier: 2, mods: { day: { back: 0.04 }, focus: 0.01 } },
-  { id: 'trackpad', slot: 'mouse', name: 'Desk trackpad', model: 'Apple Magic Trackpad', from: 2016, to: null, price: [[2016, 1400], [2042, 1600]], tier: 2, mods: { day: { back: 0.04 } } },
-  { id: 'vertical-mouse', slot: 'mouse', name: 'Vertical mouse', from: 2012, to: null, price: [[2012, 900], [2026, 1000], [2042, 1200]], tier: 3, mods: { day: { back: 0.08 } } },
+  { id: 'trackpad', slot: 'mouse', name: 'Desk trackpad', model: 'Apple Magic Trackpad', from: 2016, to: null, price: [[2016, 1000], [2042, 1200]], tier: 2, mods: { day: { back: 0.05 }, focus: 0.01 } },
+  { id: 'vertical-mouse', slot: 'mouse', name: 'Vertical mouse', from: 2012, to: null, price: [[2012, 1100], [2026, 1300], [2042, 1500]], tier: 3, mods: { day: { back: 0.08 } } },
 
-  // ── light ──
-  { id: 'ceiling-light', slot: 'lamp', name: 'Ceiling light', from: 2010, to: null, price: [[2010, 0]], tier: 0, mods: {} },
-  { id: 'desk-lamp', slot: 'lamp', name: 'Desk lamp', from: 2010, to: null, price: [[2010, 250], [2042, 400]], tier: 1, mods: { day: { back: 0.04, mood: 0.02 }, winter: { mood: 0.03 } } },
-  { id: 'bias-light', slot: 'lamp', name: 'Bias light behind the monitor', from: 2014, to: null, price: [[2014, 300], [2042, 400]], tier: 2, mods: { day: { back: 0.06 }, winter: { mood: 0.03 } } },
-  { id: 'daylight-lamp', slot: 'lamp', name: 'Daylight lamp', from: 2010, to: null, price: [[2010, 900], [2042, 1100]], tier: 2, mods: { day: { back: 0.03, mood: 0.02 }, winter: { mood: 0.12 } } },
-  { id: 'screenbar-lamp', slot: 'lamp', name: 'Monitor light bar', model: 'BenQ ScreenBar', from: 2018, to: null, price: [[2018, 1300], [2042, 1200]], tier: 3, mods: { day: { back: 0.08, mood: 0.02 }, winter: { mood: 0.04 } } },
-  { id: 'window-place', slot: 'lamp', name: 'A place by the window', from: 2010, to: null, price: [[2010, 0]], tier: 3, mods: { day: { back: 0.05, mood: 0.06 }, winter: { mood: 0.05 } } },
+  // ── light ── the room's ceiling light is a new life's start and never sold (hidden); the place by the window is the
+  // free base choice, and every lamp is better than it on everything, a dearer one better for the eyes (Back & Eyes,
+  // the slot's main number; tools/parts-check.js checks it for every slot): the daylight lamp's strength is the winter
+  { id: 'ceiling-light', slot: 'lamp', name: 'Ceiling light', from: 2010, to: null, price: [[2010, 0]], tier: 0, mods: {}, hidden: true },
+  { id: 'window-place', slot: 'lamp', name: 'A place by the window', from: 2010, to: null, price: [[2010, 0]], tier: 0, mods: { day: { back: 0.03, mood: 0.02 }, winter: { mood: 0.02 } } },
+  { id: 'desk-lamp', slot: 'lamp', name: 'Desk lamp', from: 2010, to: null, price: [[2010, 250], [2042, 400]], tier: 1, mods: { day: { back: 0.05, mood: 0.02 }, winter: { mood: 0.04 } } },
+  { id: 'bias-light', slot: 'lamp', name: 'Bias light behind the monitor', from: 2014, to: null, price: [[2014, 300], [2042, 450]], tier: 2, mods: { day: { back: 0.065, mood: 0.02 }, winter: { mood: 0.04 } } },
+  { id: 'daylight-lamp', slot: 'lamp', name: 'Daylight lamp', from: 2010, to: null, price: [[2010, 900], [2042, 1100]], tier: 2, mods: { day: { back: 0.075, mood: 0.03 }, winter: { mood: 0.12 } } },
+  { id: 'screenbar-lamp', slot: 'lamp', name: 'Monitor light bar', model: 'BenQ ScreenBar', from: 2018, to: null, price: [[2018, 1300], [2042, 1200]], tier: 3, mods: { day: { back: 0.1, mood: 0.03 }, winter: { mood: 0.06 } } },
 
   // ── headphones ──
   { id: 'earbuds', slot: 'headphones', name: 'Earbuds', from: 2010, to: null, price: [[2010, 100], [2042, 200]], tier: 0, mods: {} },

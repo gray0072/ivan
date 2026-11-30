@@ -1090,6 +1090,24 @@ const PartsArt = (() => {
       return;
     }
     if (/bias|strip|rgb/.test(t)) { fill(g, '#3a3e46', w * 0.05, h * 0.45, w * 0.9, h * 0.1, 4); g.fillStyle = rgbGrad(g, 0, 0, w, 0, lit ? 0.9 : 0.4); rr(g, w * 0.07, h * 0.47, w * 0.86, h * 0.06, 3); g.fill(); return; }
+    // the daylight lamp: a big square panel of cool white light on a small foot (not a desk lamp's shade)
+    if (/daylight/.test(t)) {
+      if (lit) { const gr = g.createRadialGradient(w / 2, h * 0.42, 1, w / 2, h * 0.42, w * 0.6); gr.addColorStop(0, 'rgba(225, 240, 255, 0.6)'); gr.addColorStop(1, 'rgba(225, 240, 255, 0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }
+      fill(g, '#8e949c', w * 0.28, h * 0.9, w * 0.44, h * 0.06, 4);
+      fill(g, '#b9bec5', w * 0.45, h * 0.74, w * 0.1, h * 0.17, 2);
+      fill(g, '#e4e7eb', w * 0.16, h * 0.08, w * 0.68, h * 0.68, 7);
+      g.fillStyle = grad(g, 0, h * 0.12, 0, h * 0.72, lit ? ['#ffffff', '#e2f0ff'] : ['#eef1f4', '#d6dbe1']); rr(g, w * 0.21, h * 0.13, w * 0.58, h * 0.58, 5); g.fill();
+      return;
+    }
+    // the monitor light bar (in the shop and the Codex): a bar clipped on a monitor's top edge, its light falling down
+    if (/bar/.test(t) && view !== 'desk') {
+      fill(g, '#2b2f36', w * 0.08, h * 0.4, w * 0.84, h * 0.52, 4);
+      fill(g, '#3d5a73', w * 0.12, h * 0.45, w * 0.76, h * 0.42, 2);
+      if (lit) { g.fillStyle = grad(g, 0, h * 0.36, 0, h * 0.95, ['rgba(255, 236, 200, 0.55)', 'rgba(255, 236, 200, 0)']); g.beginPath(); g.moveTo(w * 0.22, h * 0.36); g.lineTo(w * 0.78, h * 0.36); g.lineTo(w * 0.95, h * 0.95); g.lineTo(w * 0.05, h * 0.95); g.closePath(); g.fill(); }
+      fill(g, '#d9dcdf', w * 0.16, h * 0.28, w * 0.68, h * 0.08, 4);
+      fill(g, '#9aa1aa', w * 0.44, h * 0.35, w * 0.12, h * 0.09, 1);
+      return;
+    }
     // the desk lamp: a foot, two arms, the shade with its warm light
     const c = /led|bar/.test(t) ? '#e4e1da' : '#3f6f8a';
     fill(g, c, w * 0.15, h * 0.9, w * 0.4, h * 0.06, 4);

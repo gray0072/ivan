@@ -18,6 +18,8 @@ A computer has five **performance numbers** computed from its parts (shown as ba
 
 And **reliability**: every part ages; an old HDD can fail (the mishap card in [life.md](life.md#events)), an overloaded PSU can shut the PC down under load, a cheap PSU can take a part with it. A backup, a UPS and a good PSU make these cards harmless.
 
+**A broken part is broken until it is replaced:** it stays in its machine marked broken (the 🛒 tab lists it with **A new one**, which opens the shop on its kind); the shop and the assembly treat it as gone, so the new part fits its slot (a dead laptop drive leaves its only bay free), and the part that takes its place goes in while the broken one goes to the bin — never to the spare parts, never back into the PC. A drive that dies in the computer in use brings the mishap card (*The disk clicks*, or *Saved by the copy* with a backup; never rolled at random, only offered by a real breakdown) and the shop opens on the drives; a part that cannot be changed (a soldered drive) or has no card of its own (a PSU, a graphics card) goes to a repair shop at once. When the computer in use does not start for a broken part and nothing is ordered for it, the hero takes it to a repair shop after `PC_BROKEN_REPAIR_DAYS` (14 days: a feed line and the bill) — never stuck without a PC. A computer not in use that breaks just waits broken (to fix or to sell). A laptop left on a train and not found is gone (*Left on the train*); a company laptop is replaced by the job.
+
 **The year's need** rises over time (`data/parts.js` has a *typical developer PC* per year): the same PC that was great in 2012 is slow in 2018 — the bars are drawn against the year's need, so "good" means good for now. Upgrading is never forced: a slow PC only costs Focus at home, learning speed and some job offers.
 
 ## Kinds of computer
@@ -83,6 +85,7 @@ The 🛒 Purchases tab (the computer and the desk): the hero's current machines 
 - **Hints:** *Recommended for my budget* — a sensible choice (the player may follow it and learn from the explanation), *Why?* opens the Codex card.
 - **Quiz moments** — sometimes the shopkeeper asks a question before the checkout ("Which RAM fits this board? DDR3 / DDR4 / DDR5"): a right answer gives a 5 % discount and Hardware XP, a wrong one shows the answer kindly. Never on Easy unless switched on.
 - **Used parts** (from 2013): cheaper, a little risk on reliability; selling old parts gives back a little money and a Codex line about reuse.
+- **Selling a whole computer:** every computer but the one in use (*Other computers* in the 🛒 tab) has **Sell for N** beside *Use at home*; a question (*Sell this computer?*, **Keep it** the default) and it is gone. A bought machine brings its model's price now (or its last one) by the parts' age curve (`PC_RESALE`), less its wear, plus the used price of what was added to it; a built one its parts' used prices; both × `PC_MACHINE_RESALE` (0.85). One with parcels or boxes on the way for it is kept until they are in; a PC the hero built still counts as built.
 - **Buying keeps the place:** a purchase, the cart, a sale or a look at the Codex redraws the shop at the same scroll position; only another category, slot or target starts the list at the top.
 - **Delivery** takes 1–5 game days (longer in the 2020–2021 shortage); the box arrives as a small event in the scene.
 
@@ -135,7 +138,7 @@ The workplace is drawn in the scene and in the **desk close-up**; it is the hero
 | **Monitor** | The laptop's screen → 22″ → 27″ → two monitors → ultrawide → AR glasses (*forecast*) | Focus, Back & Eyes (height, arm) |
 | **Monitor arm / stand** | — | Back & Eyes + |
 | **Keyboard & mouse** | Membrane → mechanical → ergonomic / split, vertical mouse | Back & Eyes (wrists), Mood (a mechanical keyboard's sound) |
-| **Lamp & light** | Ceiling light → desk lamp → bias light → a window place | Eyes, Mood in winter |
+| **Lamp & light** | A place by the window (free) → desk lamp → bias light → daylight lamp → monitor light bar (2018+) | Eyes (Back & Eyes), Mood in winter — the daylight lamp is the winter one |
 | **Headphones** | Earbuds → closed → noise-cancelling | Focus in a noisy home and an open-space office |
 | **Webcam & mic** (2020+) | Laptop's → good | The job's impression on calls |
 | **Plants** | 0–3 | Mood +, Calm + |
@@ -145,6 +148,8 @@ The workplace is drawn in the scene and in the **desk close-up**; it is the hero
 | **A door** | Only in a home with a study | Focus with kids at home |
 | **Decor** | Posters, figures, RGB strips, a photo of the family, the cat's bed | Mood +; the family photo updates every year |
 
+- **Dearer is better:** in every slot and year a dearer item is better on the slot's main number — Back & Eyes for the desk, the chair, the arm, the keyboard, the mouse and the lamp, Focus for a monitor and headphones, the calls for a webcam (`tools/parts-check.js` checks it). The free place by the window is the lamps' base and every lamp is at least as good as it on everything; the room's ceiling light, a new life's start, is not sold (`hidden`). The daylight lamp is drawn as a panel of cool light and the light bar on a monitor's edge, not as two copies of the desk lamp.
+- **Broken by a card:** coffee on the keyboard sends the keyboard to the bin (*Buy a new keyboard*; *Use the laptop's own keys*, only on a laptop; *Dry it for a day*, which maybe fails) and the shop sells the same keyboard again; the card comes only when there is a keyboard on the desk. A card never offers to buy what the hero has: the noisy neighbour offers *Put on your noise-cancelling headphones* when they are owned (on the desk or kept at home), the cat cards no second bed, the sofa, dishwasher and robot cards nothing already at home — and what a card sells (the cat's bed, the sofa) is then really there.
 - **The shop's desk section** comes first in the shop (then *Recommended*, *Ready PCs*, *Laptops*, the parts, the UPS and the backups). A new item for a slot takes the old one's place, and the old one, if it cost money, is **kept at home** (`S.desk.stored`): the shop shows it as *Yours: kept at home* with **Put it back** (free) and **Sell** (its price now × `DESK_RESALE`). A plant or decor on the desk can be sold the same way.
 - **The desk close-up** keeps every desk's own proportions (a small desk is narrower than a large one); what stands on it is placed along the desk actually drawn — the lamp and the photo at its left end, the small plant, the headphones and the mic at its right end — and the big plant stands on the floor beside it, so nothing hangs in the air.
 - **The workplace score** (a small number in the 🛒 tab, *Comfort* and *Focus* stars) sums them; the bars say what would help most for the money ("A chair would help your back most: ▲▲ Back & Eyes for 2 900").
