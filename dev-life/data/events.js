@@ -1766,6 +1766,16 @@ const EVENT_CARDS = [
       { id: 'new', label: 'Buy a new washing machine', fx: { money: -4000, mood: 2 } },
       { id: 'hands', label: 'Wash by hand this week', fx: { mood: -3, hours: 2 } }] },
 
+  // a home rented out (session 8): now and then the tenant calls — gentle, small money, never a lost rent
+  { id: 'tenant-boiler', kind: 'mishap', tags: ['mishap', 'home'], art: 'home', pause: 'never',
+    title: 'Your tenant calls',
+    text: 'The [[tenant|tenant]] in your other home calls: the hot water is gone. The boiler is old.',
+    when: { from: '2016-01', hours: [9, 20], if: [['$tenant', '==', true]], chance: 0.001, cooldownDays: 900, weight: 1 },
+    wait: 2, ignore: 'plumber',
+    choices: [
+      { id: 'plumber', label: 'Send a plumber today', fx: { money: -1800, calm: 1 }, auto: true },
+      { id: 'yourself', label: 'Go and fix it yourself', fx: { money: -500, energy: -8, rest: -2, mood: 2 } }] },
+
   { id: 'phone-cracked', kind: 'mishap', tags: ['mishap'], art: 'phone', pause: 'never',
     title: 'A crack across the phone',
     text: 'Your phone slips out of your pocket onto the street. A long crack now runs across the screen.',

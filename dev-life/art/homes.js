@@ -624,10 +624,12 @@ const HomesArt = (() => {
     win(ctx, L, L.windows[5], '#5f7088', true);
     office(ctx, 12.2, 1.2, U, o, 11.32, IN, true);
     // ---- downstairs ----
-    // the workshop
+    // the workshop, and the car when there is one (art/cars.js, the first car of the 🚗 Garage)
     win(ctx, L, L.windows[7], '#a8a398', true);
     fa(ctx, 'workbench', 0.15, G, { w: 1.6 });
-    fa(ctx, 'bike', 1.85, G, { w: 1.05, color: '#4f8a96' });
+    const car = (o.cars || [])[0];
+    if (car && typeof CarsArt !== 'undefined') CarsArt.draw(ctx, car, 0.1, G + 0.05, 2.8, {});
+    else fa(ctx, 'bike', 1.85, G, { w: 1.05, color: '#4f8a96' });
     // the hall: the stairs up, the coats
     fa(ctx, 'stairs', 3.25, G, { w: V[1] - 3.25, h: G - U, facing: 1 });
     fa(ctx, 'coat-rack', 5.2, G, { w: 0.5, coats: [['#7a5a46', 0.3], ['#c25b4b', 0.22]] });
@@ -713,5 +715,8 @@ const HomesArt = (() => {
   const HOME_DRAW = { room: drawRoomHome, 'rented-studio': drawStudio, 'rented-flat-2': drawFlat2, 'own-flat-2': drawOwn2, 'own-flat-3': drawOwn3, 'own-flat-4': drawBig, 'own-flat-5': drawBig, 'house-garden': drawHouse, 'parents-home': drawParents };
 
   RoomsArt.register(HOME_LAYOUTS, HOME_DRAW);
-  return { LAYOUTS: HOME_LAYOUTS, DRAW: HOME_DRAW };
+  // the pieces art/houses.js builds the other houses with
+  const kit = { UPPER, GROUND, SLAB_H, SEAT_H, DESK_H, BED_H, KIDBED_H, SOFA_H, MAT_Y, fa, sp, seated, deskAt, bedAt, segsOf, floorTiles, lamps,
+    partitionAt, office, win, tiledStove };
+  return { LAYOUTS: HOME_LAYOUTS, DRAW: HOME_DRAW, kit };
 })();

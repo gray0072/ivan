@@ -175,7 +175,7 @@ Bus.on('birthday', () => {
   for (const k of Object.keys(S.skills)) skills += S.skills[k].lvl;
   BOT.life.end = { partner: p ? p.stage + ' (' + p.name + ', ' + p.met + ' ' + Cal.at(p.since).y + ')' : 'none', kids: S.people.kids.length,
     home: S.home.id, pet: S.people.pet ? S.people.pet.kind : 'none', friends: S.people.friends.length, skills, worth: Money.worth(),
-    helpers: S.home.helpers.slice(), job: S.job ? S.job.title + ' ' + S.job.salary : 'no job' };
+    helpers: S.home.helpers.slice(), cars: (S.home.cars || []).map((c) => c.id), rented: Home.tenants().map((r) => r.id), job: S.job ? S.job.title + ' ' + S.job.salary : 'no job' };
 });`;
 
 const LIFE_TRACE = process.env.LIFE_TRACE ? "Bus.on('move', (d) => console.log('    ' + Cal.ym(S.hour) + ' move ' + d.home + ' · cash ' + S.money.cash + ' · tight days ' + S.home.tightDays));" +
@@ -214,7 +214,10 @@ const LIFE_POLICIES = {
     life: "if (BOTLIFE.monthly()) { if (S.people.kids.length >= 1) Autopilot.setRule('kids-yes', false);" +
       " if (BOTLIFE.grad()) { if (S.home.food.cook < 1) Home.setFood({ cook: 1 }); if (S.job) BOTLIFE.invest(2, 0.6);" +
       " const want = S.people.kids.length ? 'own-flat-3' : 'own-flat-2'; const h = Home.def();" +
-      " if (S.job && !(h && h.buy && (h.fits >= Home.size()))) { const q = Home.quote(want); if (q && q.comfy && Home.available().indexOf(want) >= 0) Home.move(want); } } }"
+      // (session 8) the old own flat is kept when the bank allows it and rented out: a tenant pays its loan and more
+      " if (S.job && !(h && h.buy && h.fits >= Math.max(Home.size(), Home.def(want).fits))) { const q = Home.quote(want); const qk = h && h.buy ? Home.quote(want, true) : null;" +
+      " if (q && q.comfy && Home.available().indexOf(want) >= 0) Home.move(want, false, !!(qk && qk.comfy)); }" +
+      " Home.kept().forEach((r) => { if (!r.let) Home.letOut(r.id); }); } }"
   },
   spender: {
     name: 'Spender',
@@ -222,7 +225,9 @@ const LIFE_POLICIES = {
       " Routine.set('weekday', 'friends', 3); Routine.set('weekend', 'friends', 6);",
     life: "if (BOTLIFE.monthly() && BOTLIFE.grad() && S.job) {" +
       " if (S.home.food.delivery < 0.5) Home.setFood({ delivery: 0.5, fast: 0.3, cook: 0.2 });" +
-      " ['dishwasher', 'cleaner', 'robot-vacuum', 'car', 'home-robot'].forEach((x) => Home.buyHelper(x));" +
+      " ['dishwasher', 'cleaner', 'robot-vacuum', 'home-robot'].forEach((x) => Home.buyHelper(x));" +
+      // (session 8) the garage: the nicest car the money allows, swapped up later (lifestyle creep)
+      " if (!Garage.has()) ['premium', 'new-small', 'used-small'].some((c) => Garage.buy(c)); else if (Garage.cars()[0].id !== 'premium' && S.money.cash > 2 * Garage.price('premium')) Garage.swap(0, 'premium');" +
       " ['sofa', 'big-sofa', 'good-mattress', 'dining-table'].forEach((x) => Home.buyFurniture(x)); if (S.desk.items.chair !== 'top-ergonomic-chair') Computer.buyDesk('top-ergonomic-chair');" +
       " if (S.home.id !== 'rented-flat-2' && !S.money.tight && S.hour - S.home.since > 24 * 365 && Home.available().indexOf('rented-flat-2') >= 0 && Home.quote('rented-flat-2').monthly <= Home.income() * 0.4) Home.move('rented-flat-2'); }"
   }
@@ -231,6 +236,9 @@ Object.assign(POLICIES, LIFE_POLICIES);
 POLICIES.balanced.setup += " ['doctor', 'birthdays', 'love-yes', 'kids-yes', 'parents', 'pet-yes'].forEach((r) => Autopilot.setRule(r, true));";
 POLICIES.balanced.life = "if (BOTLIFE.monthly()) { if (S.people.kids.length >= 2) Autopilot.setRule('kids-yes', false);" +
   " if (S.home.id === 'dorm' && S.uni.year >= 3 && S.uni.status === 'studying') Home.move('shared-flat');" +
+  // (session 8) a family buys a family car once the money is there (a small one is swapped for it)
+  " if (BOTLIFE.grad() && S.job && S.people.kids.length) { const liq = S.money.cash + S.money.savings + S.money.fund, c = Garage.cars()[0];" +
+  " if (!c && liq > 3 * Garage.price('family')) Garage.buy('family'); else if (c && c.id !== 'family' && liq > 3 * Garage.price('family')) Garage.swap(0, 'family'); }" +
   " if (BOTLIFE.grad()) { if (!BOTLIFE.preset) { BOTLIFE.preset = true; Routine.preset('balanced'); } for (const k of ['weekday', 'weekend']) if (S.routine.plans[k].friends < 1 && S.routine.plans[k].hobby >= 1) Routine.set(k, 'friends', 1); if (S.job) { ['good-mattress', 'sofa', 'dining-table'].forEach((x) => Home.buyFurniture(x)); if (S.desk.items.chair !== 'ergonomic-chair') Computer.buyDesk('ergonomic-chair'); } if (S.job) { BOTLIFE.invest(3, 1); Home.buyHelper('dishwasher'); Home.buyHelper('robot-vacuum'); if (S.people.kids.length) Home.buyHelper('cleaner'); }" +
   " const h = Home.def(); if (S.job && BOTLIFE.living() && (!h.buy || h.fits < Home.size() + (S.people.kids.length ? 1 : 0))) {" +
   " const id = Home.pick('buy'); if (id && (!h.buy || Home.def(id).fits > h.fits)) Home.move(id); } } }";
@@ -246,7 +254,8 @@ function lifeLine(id, a, o) {
   const sd = Math.sqrt(vals.reduce((x, y) => x + (y - mean) * (y - mean), 0) / vals.length);
   const r = { balance: mean - sd, moodCalm: avg.mood + avg.calm, skills: e.skills, avg };
   console.log('  life: partner ' + e.partner + ' · kids ' + e.kids + ' · home ' + e.home + ' (homes ' + (L.moves.join(' → ') || '-') + ')' +
-    ' · pet ' + e.pet + ' · friends ' + e.friends + ' · helpers ' + (e.helpers.join(', ') || '-') + ' · ills ' + L.ills + ', aches ' + L.aches + ', sick days ' + L.sick +
+    ' · pet ' + e.pet + ' · friends ' + e.friends + ' · helpers ' + (e.helpers.join(', ') || '-') + ' · cars ' + ((e.cars || []).join(', ') || '-') +
+    ' · rented out ' + ((e.rented || []).join(', ') || '-') + ' · ills ' + L.ills + ', aches ' + L.aches + ', sick days ' + L.sick +
     ' · burnouts ' + L.burnouts + ' · job ' + e.job);
   console.log('  after the university: ' + Object.keys(avg).map((k) => k[0].toUpperCase() + k.slice(1, 3) + ' ' + Math.round(avg[k])).join(' ') +
     (L.love ? ' · Love ' + Math.round(L.sum.love / L.love) : '') + ' · balance ' + r.balance.toFixed(1) + ' · mood+calm ' + Math.round(r.moodCalm) +

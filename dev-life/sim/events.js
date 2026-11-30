@@ -137,6 +137,7 @@ const Events = (() => {
       case '$expecting': return !!S.people.expecting;   // a baby on the way
       case '$partnerStage': return S.people.partner ? S.people.partner.stage : null;
       case '$homeKind': return S.home.id;
+      case '$tenant': return typeof Home !== 'undefined' && typeof Home.tenants === 'function' && Home.tenants().length > 0;   // a home of the hero's rented out, the tenant living there
       default: warn('unknown ' + name); return UNKNOWN;
     }
   }

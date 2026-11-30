@@ -41,22 +41,26 @@ Plain scripts, not modules (docs/code-layout.md). **Each file declares exactly o
 | `sim/market.js` `career.js` `offers.js` | `Market` `Career` `Offers` | S3·A |
 | `sim/computer.js` | `Computer` | S3·B |
 | `sim/people.js` `home.js` `autopilot.js` | `People` `Home` `Autopilot` | S4·A |
+| `data/cars.js` · `sim/garage.js` | `CARS` · `Garage` | session 8 (the 🚗 Garage: the cars, their upkeep and value) |
 | `sim/goals.js` `gallery.js` | `Goals` `Gallery` | S5·A |
 | `sim/cheats.js` | `Cheats` | integrator |
 | `art/palette.js` `hero.js` | `Palette` `HeroArt` | S1·B (hero's aging and clothes S4·D) |
 | `art/rooms.js` · `art/homes.js` | `RoomsArt` · `HomesArt` | S1·B dorm → S2·C dorm + shared flat → S4·D the rest (art/homes.js: the homes after the student years, handed to `RoomsArt.register`) |
+| `art/houses.js` · `art/cars.js` | `HousesArt` · `CarsArt` | session 8 (the terraced and the big house, built from their rooms with `HomesArt.kit` and handed to `RoomsArt.register`; the cars in a side view) |
 | `art/furniture.js` `people.js` | `FurnitureArt` `PeopleArt` | S4·D |
 | `art/pc-parts.js` `city.js` | `PartsArt` `CityArt` | S3·D |
 | `art/flag-*.svg` | — | integrator (copied from `assets/`) |
 | `render/scene.js` | `Scene` | S1·B → S2·C |
 | `render/vignettes.js` · `render/vignettes-work.js` · `render/vignettes-home.js` | `Vignettes` · `VignettesWork` · `VignettesHome` | S2·C (student places) + S3·D (work and life places, in `render/vignettes-work.js`, handed to `Vignettes.register`) + the integrator (the family at home, a card's picture `family`, in `render/vignettes-home.js`) |
 | `render/desk.js` `assembly.js` | `DeskView` `AssemblyView` | S4·C |
+| `render/garage.js` | `GarageScene` | session 8 (the 🚗 Garage view's picture) |
 | `render/photo.js` | `Photo` | S5·C |
 | `ui/glossary.js` | `Glossary`, `trh` | integrator wrote `plain`/`html`/`trh` → S2·D |
 | `ui/why.js` `card.js` `tabs.js` `hud.js` `routine.js` `start.js` `pause.js` `tabs/uni.js` `tabs/money.js` | `Why` `Cards` `Tabs` `HUD` `RoutineUI` `StartScreen` `PauseMenu` `UniTab` `MoneyTab` | S2·D |
 | `ui/tabs/career.js` `tabs/learn.js` `offer-compare.js` `interview.js` `profile.js` `market-chart.js` | `CareerTab` `LearnTab` `OfferCompare` `InterviewUI` `Profile` `MarketChart` | S3·C |
 | `ui/tabs/pc.js` `shop.js` `assembly.js` `codex.js` | `PcTab` `Shop` `AssemblyUI` `CodexUI` | S4·C |
 | `ui/tabs/life.js` | `LifeTab` | S4·D (the 🏠 tab: people, home) |
+| `ui/garage.js` | `GarageUI` | session 8 (the 🏠 tab's 🚗 Garage view) |
 | `ui/tabs/goals.js` `birthday.js` `memoir.js` `gallery.js` | `GoalsTab` `Birthday` `Memoir` `GalleryUI` | S5·C |
 | `ui/sounds.js` | `Sounds` | S5·D |
 | `game.js` | `Game` | integrator |
@@ -111,7 +115,7 @@ The one source: `sim/state.js` → `State.newLife(opts)`; read it — the commen
              preset, own: [null, null], special: null | { kind, from, until, place? (a vacation's: 'sea' | 'cabin' | 'home'), paid?, unpaid?, missed? } },
   money:   { cash, savings, fund, priceIndex, fixed: [{ id, kind, amount, ref }], month: { ym, in: { line: kr }, out: {…} },
              history: [{ ym, in, out, cash, worth }] (≤ 24), installments, mortgage, tight, shared, gifts,
-             fundIn, fundLog: [{ ym, kr, pct }] (≤ FUND_LOG_MAX) },   // worth = Money.worth(): cash + savings + fund + Home.homesValue() (every home owned) − the mortgage, the missed payments (home.bank.owed) and the installments left; fundIn (what was put into the fund, less the share taken out) and fundLog (the market's month) added by Money.ensure()
+             fundIn, fundLog: [{ ym, kr, pct }] (≤ FUND_LOG_MAX) },   // worth = Money.worth(): cash + savings + fund + Home.homesValue() (every home owned) + Garage.worth() (the cars at their value) − the mortgage, the missed payments (home.bank.owed) and the installments left; fundIn (what was put into the fund, less the share taken out) and fundLog (the market's month) added by Money.ensure()
   skills:  { skillId: { lvl: 0..10, xp, best, used: hour | null } },
   learn:   { focus: [skillId], owned: {}, certificates: [], bootcamp },   // focus: the skills in focus (session 8; was queue + routine.choices.learn)
   uni:     { status, degree, year, term, phase, subjects: [{ id, progress, attendance, grade, tries }], debts, grades, avg,
@@ -125,8 +129,12 @@ The one source: `sim/state.js` → `State.newLife(opts)`; read it — the commen
              board: null | { ym, at, until, list: [offer + { applied }] } },   // the last row: sim/career.js › ensure (spec/career.md › The 💼 Offers view)
   market:  { demand: { skillId: 0.5..2 }, juniors, shocks, news },
   home:    { id, since, comfort, furniture: [ids], food: { fast, cook, canteen, delivery } (shares, sum 1), coffee, helpers: [ids],
-             commute: { dist, means }, abroad, owned: [{ id, since, paid, loan }] (every home owned: the one lived in when bought and the ones
-             kept, sim/home.js › ensure; the one mortgage's part of each = principal × loan / Σ loan),
+             commute: { dist, means }, abroad, owned: [{ id, since, paid, loan, let }] (every home owned: the one lived in when bought and the ones
+             kept, sim/home.js › ensure; the one mortgage's part of each = principal × loan / Σ loan; `let` — session 8 — null or a
+             home kept rented out: { rent (kr a month, set when the tenant moves in and every January), from (the hour the tenant
+             comes), in (they live there), until (the hour they leave after Ask the tenant to leave) | null }),
+             cars: [{ id (data/cars.js), since, paid }] (session 8, sim/garage.js › ensure: at most CARS_MAX, [0] the hero's, [1] the
+             partner's; an old save's helper 'car' becomes { id: 'used-small' }; helpers no longer hold 'car'),
              bank: null | { owed, since, warned } (mortgage payments missed: the bank's letters, then its sale — sim/home.js › missed) },
   computer:{ machines: [{ id, model, kind, origin, since, built, parts: { slot: id | [ids] }, wear: { partId: 0..1 }, broke: { partId: hour } (when a part broke, sim/computer.js), perf }],
              main, orders, boxes, assembly, backup: 'none'|'external'|'nas'|'cloud', ups, mining },
@@ -160,7 +168,7 @@ Ids are frozen (`data/meters.js`, `data/skills.js`, `data/goals.js`):
 - **Whole kronor**, Swedish magnitudes (SPEC.md › Settings › Money), shown with `fmtMoney(n)` → `48 200` (no-break space, no sign; the UI adds a small 🪙 where it helps) and `fmtDelta(n)` → `+26 400` / `−120`. No decimals anywhere in the state. Sizes for scale (2010 money): the dorm 3 000 a month, parents' help 4 500 (*Modest*; *Generous* 7 000, *None* 0; −500 each study year), the base stipend 1 500, the starting savings 6 000, food for one 1 500–2 600, the first PC ≈ 9 000 (2011).
 - **Salaries are before tax** where the player compares them: an offer's and `S.job`'s `salary`, the partner's `job.salary`. The account receives the amount **after tax**, by one simple tax curve in `constants.js › sim · money` (S1·A, `Money.net(gross)`: ≈ 76 % up to about 50 000, less above — a junior's 32 000 → ≈ 24 500). `S.money.month.in.salary`, the feed's *Salary +{n}* and every money chart are after tax. Stipends, parents' help and student jobs' pay are as received.
 - **Two kinds of price.** Prices of living (`rent`, food, subscriptions, salaries' bases, fx `money`) are written in **2010 money** and multiplied by `S.money.priceIndex` when applied (`Money.price(kr2010)`). **Parts and desk items** carry their **nominal** price curve of the real shop (`price: [[year, kr], …]`) and are not inflated.
-- Income lines (`S.money.month.in` keys): `salary stipend parents job freelance side partner interest bonus gift benefit severance sale`; expense lines (`out`): `rent home utilities food transport phone internet sub course kids pet insurance mortgage installment repay purchase fun books vacation doctor` (`repay`: the mortgage paid back early) — or the id of a fixed line. A new line id is fine; the 💰 tab shows unknown ones under "Other".
+- Income lines (`S.money.month.in` keys): `salary stipend parents job freelance side partner interest bonus gift benefit severance sale rental` (`rental`: a tenant's rent after the tax and the upkeep, session 8); expense lines (`out`): `rent home utilities food transport phone internet sub course kids pet insurance mortgage installment repay purchase fun books vacation doctor` (`repay`: the mortgage paid back early) — or the id of a fixed line (`car`: the cars' upkeep, one fixed line of kind `car`, sim/garage.js). A new line id is fine; the 💰 tab shows unknown ones under "Other".
 - Money never goes below 0 (`Money.spend` refuses and sets `tight`).
 
 ## 7. Conditions
@@ -171,7 +179,7 @@ Used by cards (`when.if`, `choices[].needs`), homes (`needs`), goals (`test`). A
 [['uni.status', '==', 'studying'], ['meters.friends', '<', 60], ['$age', '>=', 20], ['$has', 'partner'], ['$skill.backend', '>=', 4]]
 ```
 
-- **Left side:** a dotted path into `S` (`'money.cash'`, `'people.kids.length'`) or a derived value: `$age $year $month $dow $hourOfDay $chapter $student $employed $title $focus $worth $monthIncome $skill.<id> $kids $youngestAge $expecting $partnerStage $homeKind`, and `$has` with `partner kids pet car backup ups diploma master desktop mac`.
+- **Left side:** a dotted path into `S` (`'money.cash'`, `'people.kids.length'`) or a derived value: `$age $year $month $dow $hourOfDay $chapter $student $employed $title $focus $worth $monthIncome $skill.<id> $kids $youngestAge $expecting $partnerStage $homeKind $tenant` (`$tenant`: a home of the hero's rented out with the tenant living there, session 8), and `$has` with `partner kids pet car backup ups diploma master desktop mac`.
 - **Ops:** `== != < <= > >= in` (right side a list) `!in`; `['$has', 'x']` and `['$not', 'x']` take one argument (`$has` also `laptop`: the computer in use goes with the hero).
 - **Owned things:** `['$owns', id, …]` — the hero has one of them (a desk item on the desk, in the extras or kept at home, furniture, a home helper); `['$ownsNone', id, …]` — none of them.
 - **Any-of:** `['$any', [cond], [cond], …]`.

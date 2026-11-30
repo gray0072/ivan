@@ -14,7 +14,7 @@
 //   Money.bill(line, kr) → paid   a bill that must be paid: the account, then the savings, then the fund, then the
 //                                 parents' help once a chapter; what is still short is let go ("tight") — never below 0
 //   Money.canAfford(kr) · Money.move(from, to, kr) → bool ('cash' | 'savings' | 'fund') · Money.worth() → net worth
-//                                 (cash + savings + fund + the owned homes' market value, Home.homesValue() − the mortgage
+//                                 (cash + savings + fund + the owned homes' market value, Home.homesValue(), + the cars' value, Garage.worth() − the mortgage
 //                                 left − the installments left)
 //   Money.day(date) · Money.openMonth() · Money.closeMonth()   the clock's calls (see sim/clock.js)
 //   Money.month()                 closeMonth + openMonth (the contract's name)
@@ -148,6 +148,7 @@ const Money = (() => {
     let w = M.cash + M.savings + M.fund;
     if (typeof Home !== 'undefined' && typeof Home.homesValue === 'function') w += Home.homesValue() || 0;   // every home owned
     else if (typeof Home !== 'undefined' && typeof Home.value === 'function') w += Home.value() || 0;
+    if (typeof Garage !== 'undefined' && typeof Garage.worth === 'function') w += Garage.worth() || 0;   // the cars at their value now
     if (M.mortgage) w -= M.mortgage.principal || 0;
     if (S.home && S.home.bank) w -= S.home.bank.owed || 0;            // the mortgage payments missed (sim/home.js)
     for (const i of M.installments || []) w -= (i.monthly || 0) * (i.left || 0);

@@ -1180,7 +1180,14 @@ button.link.small { min-height: 26px; font-size: 12px; padding: 0 2px; }
 .lfRule { display: flex; align-items: center; gap: 10px; min-height: var(--tap); cursor: pointer; }
 .lfRule input { width: 20px; height: 20px; flex: none; accent-color: var(--accent); }
 .lfFeedRow { display: grid; grid-template-columns: 7.5em 1fr; gap: 8px; padding: 3px 0; font-size: 13.5px; }
+.lfKept + .lfKept { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--sheet-line); }   /* the homes kept, each with Rent it out */
+.lfKept .btnRow { margin: 6px 0 2px; }
+/* the 🚗 Garage view (ui/garage.js): the picture (render/garage.js) on top, the cars as the moves' cards */
+.grPicBox { margin: 8px 0 4px; border-radius: 14px; overflow: hidden; }
+.grPic { display: block; width: 100%; height: 190px; }
+.grCar button { margin-right: 6px; }
 @media (max-width: 600px) and (orientation: portrait) {
+  .grPic { height: 160px; }
   .lfViews button { padding: 0 4px; font-size: 13px; }
   .lfFoodRow { grid-template-columns: minmax(0, 1fr) 90px 40px; }
   .lfFeedRow { grid-template-columns: 1fr; gap: 0; }

@@ -304,7 +304,7 @@ const Scene = (() => {
       hourF, date: { y: at.y, m: at.m, d: at.d, dow: at.dow }, day: at.day, season, weather, year: at.y,
       snow: snowLying(at.day, season, weather),
       homeId, now, out, vignette: out ? now.vignette || null : null, hero, others, cast: CAST,
-      desk: (S.desk && S.desk.items) || {}, extras: (S.desk && S.desk.extras) || [],
+      desk: (S.desk && S.desk.items) || {}, extras: (S.desk && S.desk.extras) || [], cars: ((S.home && S.home.cars) || []).map((c) => c.id),
       // the places (render/vignettes-work.js) read the job and the kids from here, never from S
       job: S.job ? { kind: S.job.kind, where: S.job.where, title: S.job.title } : null,
       kids: ((S.people && S.people.kids) || []).map((k) => ({ born: k.born, look: k.look, bond: k.bond, name: k.name })),
@@ -1009,7 +1009,7 @@ const Scene = (() => {
   function deskKey(v) {
     let k = '';
     for (const slot of Object.keys(v.desk).sort()) k += slot + ':' + (v.desk[slot] || '') + ',';
-    return k + (v.extras || []).join(',');
+    return k + (v.extras || []).join(',') + '|' + (v.cars || []).join(',');
   }
 
   // ---------- one frame ----------
@@ -1051,7 +1051,7 @@ const Scene = (() => {
       sp.width = Math.ceil(L.w * s * dpr); sp.height = Math.ceil((L.h + FLOOR_D) * s * dpr);
       const sc = sp.getContext('2d');
       sc.clearRect(0, 0, sp.width, sp.height);
-      RoomsArt.draw(sc, L, { x: 0, y: 0, scale: s * dpr }, Palette.at(12, v.season), { desk: v.desk, extras: v.extras, seed: 1 });
+      RoomsArt.draw(sc, L, { x: 0, y: 0, scale: s * dpr }, Palette.at(12, v.season), { desk: v.desk, extras: v.extras, cars: v.cars, seed: 1 });
       st.sprite = sp; st.spriteKey = key;
     }
     ctx.drawImage(st.sprite, cam.x, cam.y, L.w * s, (L.h + FLOOR_D) * s);

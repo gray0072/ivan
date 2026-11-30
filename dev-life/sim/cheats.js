@@ -118,6 +118,11 @@ const Cheats = (() => {
     Home.buyHelper('dishwasher');
     Home.buyHelper('robot-vacuum');
     if (S.people.kids.length) Home.buyHelper('cleaner');
+    // a family buys a family car once the money is there (session 8: the garage)
+    if (S.people.kids.length && has(Garage, 'buy')) {
+      const liq = S.money.cash + S.money.savings + S.money.fund, c = Garage.cars()[0];
+      if (liq > 3 * Garage.price('family') && (!c || c.id !== 'family')) { if (c) Garage.swap(0, 'family'); else Garage.buy('family'); }
+    }
     const extra = S.money.cash - Math.round(TYPICAL_CUSHION_MONTHS * costs());
     if (extra > 1000) { const fund = Math.round(extra / 2); Money.move('cash', 'fund', fund); Money.move('cash', 'savings', extra - fund); }
     const p = S.people.partner, living = !!p && ['living', 'engaged', 'married'].indexOf(p.stage) >= 0;

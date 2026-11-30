@@ -99,6 +99,8 @@ const Home = (() => {
       const M = S.money.mortgage;
       H.owned.push({ id: H.id, since: H.since || S.hour, paid: M && M.price ? M.price : priceOf(h), loan: M ? Math.round(M.loan0 || M.principal || 0) : 0 });
     }
+    for (const r of H.owned) if (r.let === undefined) r.let = null;          // CONTRACT: new field (rented out)
+    if (has(Garage, 'ensure')) Garage.ensure();                             // the cars (S.home.cars)
   }
 
   function def(id) { return byId[id || S.home.id] || null; }
@@ -143,16 +145,18 @@ const Home = (() => {
 
   function hasHelper(id) { return S.home.helpers.indexOf(id) >= 0; }
 
+  // a car in the garage (sim/garage.js): the way to work is by car
+  const hasCar = () => has(Garage, 'has') && Garage.has();
   // the means to work from a home: the one in use now in the current home, else the car if there is one, else the
   // district's usual way (what a move picks); and its factor on the way
   function meansAt(id) {
     if (!id || id === S.home.id) return S.home.commute.means;
     const h = def(id);
-    return hasHelper('car') ? 'car' : COMMUTE_MEANS_BY_DIST[h ? h.dist : 'inner'] || 'transit';
+    return hasCar() ? 'car' : COMMUTE_MEANS_BY_DIST[h ? h.dist : 'inner'] || 'transit';
   }
   function meansX(means) {
     let x = COMMUTE_MEANS_X[means] || 1;
-    if (hasHelper('car')) x = Math.min(x, HOME_HELPERS.car.commuteX);
+    if (hasCar()) x = Math.min(x, COMMUTE_MEANS_X.car);
     return x;
   }
   // an office day's way there and back from a district to a job's place, before the means
@@ -160,17 +164,20 @@ const Home = (() => {
     return (HOME_JOB_H[dist] === undefined ? 0.6 : HOME_JOB_H[dist]) + (JOB_PLACE_H[job.dist] === undefined ? 0.4 : JOB_PLACE_H[job.dist]);
   }
 
-  function commuteHours(kind, classes, work, id) {
+  // the way there and back a day before the means (walking or the bus: × 1)
+  function commuteBase(kind, classes, work, id) {
     const h = def(id);
     const dist = h ? h.dist : S.home.commute.dist;
-    const x = meansX(meansAt(id || S.home.id));
     let c = 0;
     if (classes > 0) c = HOME_CAMPUS_H[dist] === undefined ? 0.5 : HOME_CAMPUS_H[dist];
     if (S.job && kind === 'weekday' && work > 0 && S.job.where !== 'remote') {
       const days = S.job.where === 'hybrid' ? (S.job.officeDays || 3) / 5 : 1;
       c = Math.max(c, jobWay(dist, S.job) * days);
     }
-    return c * x;
+    return c;
+  }
+  function commuteHours(kind, classes, work, id) {
+    return commuteBase(kind, classes, work, id) * meansX(meansAt(id || S.home.id));
   }
 
   const step = (x) => Math.round(x / ROUTINE_STEP_H) * ROUTINE_STEP_H;
@@ -261,10 +268,12 @@ const Home = (() => {
     if (S.people.pet) for (const m of Object.keys(PET_DAY)) add(m, PET_DAY[m]);
     // walking or cycling to work and classes
     const means = S.home.commute.means;
-    if ((means === 'walk' || means === 'bike') && !hasHelper('car')) {
+    if ((means === 'walk' || means === 'bike') && !hasCar()) {
       const c = S.routine.plans.weekday.commute || 0;
       add('fitness', c * 5 / 7 * COMMUTE_ACTIVE_FITNESS);
     }
+    // the cars (sim/garage.js): a nicer car's Calm and Mood, the family car's trips, Fitness lost by driving
+    if (has(Garage, 'day')) { const g = Garage.day(); for (const m of Object.keys(g)) add(m, g[m]); }
     // a baby at home without a door to a study: working or learning at home is hard
     const atHome = S.job ? (S.job.where === 'remote' ? 1 : S.job.where === 'hybrid' ? 0.4 : 0) : 0.3;
     if (atHome > 0 && !(h && h.door) && kidsHome().some((k) => Cal.age(k.born, S.hour) < 3)) out.focus += HOME_BABY_FOCUS * atHome;
@@ -334,7 +343,11 @@ const Home = (() => {
       q.monthly = Math.round(Money.price(h.fee || 0) + (M ? M.monthly * loanShare(rec(id)) : 0));
       q.ok = q.cash = have >= q.need;
       q.bank = null;
+      q.let = rec(id).let || null;
+      // rented out: the tenant lives there until they leave (asked to, a month's notice)
+      if (q.let) { q.ok = false; q.why = q.let.until ? 'Your tenant is moving out: you can move back in after that' : 'Rented out: ask your tenant to leave first'; }
       q.comfy = q.ok;
+      if (q.let) return q;
       if (!q.ok) q.why = 'Not enough for the move';
       else if (!fits(id)) q.why = 'Too small for the family';
       return q;
@@ -455,6 +468,65 @@ const Home = (() => {
     sellRec(r);
     setMortgageLines();
     return true;
+  }
+
+  // ── a home kept and rented out (spec/life.md › Home › Renting your home out) ──
+
+  // the tenant's rent a month now: what the home costs a new owner a month (the loan at today's interest, paying it
+  // back, its fee) × LET_RENT_X, to the hundred; `keep` what comes to the account after the tax and the upkeep,
+  // `costs` its own bills and its part of the loan a month, `left` what stays after them
+  function letQuote(id) {
+    ensure();
+    const r = rec(id), h = def(id);
+    if (!r || !owned(h)) return null;
+    const rent = r.let && r.let.rent ? r.let.rent : Math.round(homeCosts(h, priceOf(h)) * LET_RENT_X / 100) * 100;
+    const keep = Math.round(rent * (1 - LET_COST_SHARE));
+    const M = S.money.mortgage;
+    const costs = Math.round(Money.price(h.fee || 0) + (M ? M.monthly * loanShare(r) : 0));
+    return { id, rent, cost: rent - keep, keep, costs, left: keep - costs, let: r.let || null };
+  }
+  function marketRent(id) { const h = def(id); return h ? Math.round(homeCosts(h, priceOf(h)) * LET_RENT_X / 100) * 100 : 0; }
+  // the homes kept with a tenant living there now
+  function tenants() { if (!S.home.owned) ensure(); return S.home.owned.filter((r) => r.id !== S.home.id && r.let && r.let.in); }
+  // the rent kept a month from every tenant (the bank's check counts LET_BANK_SHARE of it)
+  function rentIn() { let kr = 0; for (const r of tenants()) kr += Math.round((r.let.rent || 0) * (1 - LET_COST_SHARE)); return kr; }
+  // rent a home kept out: a tenant comes in LET_FIND_DAYS, the rent paid on every 1st after
+  function letOut(id) {
+    ensure();
+    const r = rec(id);
+    if (!r || id === S.home.id || r.let || !owned(def(id))) return false;
+    r.let = { rent: marketRent(id), from: S.hour + LET_FIND_DAYS * 24, until: null, in: false };
+    Events.feed('life', 'Looking for a tenant for your {home}', { home: id });
+    return true;
+  }
+  // stop renting: still looking — at once; a tenant there — they move out after LET_NOTICE_DAYS
+  function stopLet(id) {
+    ensure();
+    const r = rec(id);
+    if (!r || !r.let) return false;
+    if (!r.let.in) { r.let = null; return true; }
+    if (r.let.until) return false;
+    r.let.until = S.hour + LET_NOTICE_DAYS * 24;
+    Events.feed('life', 'You asked your tenant to leave: they move out within a month', {});
+    return true;
+  }
+  // each day: a tenant found moves in, one asked to leave moves out
+  function letDay() {
+    for (const r of S.home.owned) {
+      const L = r.let;
+      if (!L) continue;
+      if (r.id === S.home.id) { r.let = null; continue; }
+      if (!L.in && S.hour >= L.from) { L.in = true; L.rent = marketRent(r.id); Events.feed('life', 'A tenant moved into your {home}', { home: r.id }); }
+      if (L.until && S.hour >= L.until) { r.let = null; Events.feed('life', 'Your tenant moved out of your {home}', { home: r.id }); }
+    }
+  }
+  // each 1st: the rent of the month comes in (every January it follows the market)
+  function letMonth() {
+    const jan = Cal.at(S.hour).m === 1;
+    for (const r of tenants()) {
+      if (jan) r.let.rent = marketRent(r.id);
+      Money.add('rental', Math.round(r.let.rent * (1 - LET_COST_SHARE)));
+    }
   }
 
   // ── the mortgage paid back early, the bank's letters ──
@@ -611,7 +683,7 @@ const Home = (() => {
     H.id = id;
     H.since = S.hour;
     H.tightDays = 0;
-    H.commute = { dist: h.dist, means: hasHelper('car') ? 'car' : COMMUTE_MEANS_BY_DIST[h.dist] || 'transit' };
+    H.commute = { dist: h.dist, means: hasCar() ? 'car' : COMMUTE_MEANS_BY_DIST[h.dist] || 'transit' };
     comfort();
     setMortgageLines();
     Events.apply(HOME_MOVE_FX, { text: 'Moving home' });
@@ -637,6 +709,7 @@ const Home = (() => {
     if (S.job && S.job.salary > 0) kr += Money.net(S.job.salary);
     if (has(People, 'partnerMonthly')) kr += People.partnerMonthly(true);
     if (S.uni.status === 'studying') kr += Money.price(S.uni.parentsHelp || 0) + Money.price(STIPEND_KR.base);
+    kr += Math.round(rentIn() * LET_BANK_SHARE);            // a tenant's rent, part of it (the bank's check)
     return kr;
   }
 
@@ -694,9 +767,11 @@ const Home = (() => {
 
   // ── helpers, furniture, food ──
 
-  // paid: false when a card already took the money (the dishwasher and robot-vacuum cards set a flag)
+  // paid: false when a card already took the money (the dishwasher and robot-vacuum cards set a flag); 'car' (the
+  // helper it was before the garage) buys the garage's first car
   function buyHelper(id, paid) {
     ensure();
+    if (id === 'car') return has(Garage, 'buy') && !Garage.has() && Garage.buy(Garage.first());
     const x = HOME_HELPERS[id];
     if (!x || hasHelper(id) || year() < x.from) return false;
     const kr = paid === false ? 0 : Money.price(x.kr || 0);
@@ -704,10 +779,9 @@ const Home = (() => {
     S.home.helpers.push(id);
     S.home.bought[id] = S.hour;
     delete S.home.cut[id];
-    if (x.line) upsertLine({ id: x.line, kind: id === 'car' ? 'transport' : 'sub', amount: Money.price(x.monthly || 0), ref: id });
-    if (id === 'car') S.home.commute.means = 'car';
+    if (x.line) upsertLine({ id: x.line, kind: 'sub', amount: Money.price(x.monthly || 0), ref: id });
     const NEW = { dishwasher: 'New at home: a dishwasher', 'robot-vacuum': 'New at home: a robot vacuum', cleaner: 'A cleaner comes every two weeks now',
-      'home-robot': 'New at home: a home robot', car: 'You bought a car' };
+      'home-robot': 'New at home: a home robot' };
     Events.feed('life', NEW[id] || NEW.dishwasher, {});
     Routine.fix();
     if (has(Clock, 'now')) Clock.now();
@@ -716,6 +790,7 @@ const Home = (() => {
 
   function dropHelper(id) {
     ensure();
+    if (id === 'car') return has(Garage, 'sell') && Garage.has() && Garage.sell(0);
     const i = S.home.helpers.indexOf(id);
     if (i < 0) return false;
     S.home.helpers.splice(i, 1);
@@ -723,7 +798,6 @@ const Home = (() => {
     S.home.cut[id] = S.hour;
     const x = HOME_HELPERS[id];
     if (x && x.line) dropLine(x.line);
-    if (id === 'car') { const h = def(); S.home.commute.means = COMMUTE_MEANS_BY_DIST[h ? h.dist : 'inner'] || 'transit'; }
     Routine.fix();
     if (has(Clock, 'now')) Clock.now();
     return true;
@@ -750,7 +824,7 @@ const Home = (() => {
   // the way to work and to classes changes (the bike is stolen and none is bought: the bus) until the next move; a car
   // stays the car
   function setMeans(means) {
-    if (!COMMUTE_MEANS_X[means] || hasHelper('car') || S.home.commute.means === means) return false;
+    if (!COMMUTE_MEANS_X[means] || hasCar() || S.home.commute.means === means) return false;
     S.home.commute.means = means;
     Routine.fix();
     if (has(Clock, 'now')) Clock.now();
@@ -848,6 +922,7 @@ const Home = (() => {
     ensure();
     S.home.tightDays = S.money.tight ? Math.min(HOME_TIGHT_WINDOW, S.home.tightDays + 1) : Math.max(0, S.home.tightDays - 1);
     bankDay();
+    letDay();
     cards();
   }
 
@@ -864,18 +939,21 @@ const Home = (() => {
       M.monthly = Math.round(M.principal * M.rate / 12) + amort;
       M.left = amort > 0 ? Math.ceil(M.principal / amort) : 0;
     }
+    letMonth();
     bankMonth();
     if (S.money.mortgage && S.money.mortgage.principal <= 0 && !S.home.bank) payOff();
     setMortgageLines();
     for (const id of S.home.helpers) {
       const x = HOME_HELPERS[id];
-      if (x && x.line) upsertLine({ id: x.line, kind: id === 'car' ? 'transport' : 'sub', amount: Money.price(x.monthly || 0), ref: id });
+      if (x && x.line) upsertLine({ id: x.line, kind: 'sub', amount: Money.price(x.monthly || 0), ref: id });
     }
+    if (has(Garage, 'month')) Garage.month();
     for (const id of Object.keys(S.home.cut)) if (S.hour - S.home.cut[id] > CUTBACK_MONTHS * 24 * 31) delete S.home.cut[id];
     comfort();
   }
 
   return { def, available, quote, move, pick, act, rent, commuteHours, choresHours, mods, size, fits, buyHelper, dropHelper,
     buyFurniture, setMeans, setFood, setCoffee, value, rate, day, month, ensure, income, saleNet, flags,
-    owns, kept, saleQuote, sell, homesValue, monthlyNow, commuteAt, commuteWeek, comfortAt, repayQuote, repay, missed };
+    owns, kept, saleQuote, sell, homesValue, monthlyNow, commuteAt, commuteWeek, comfortAt, repayQuote, repay, missed,
+    commuteBase, letQuote, letOut, stopLet, tenants, rentIn };
 })();

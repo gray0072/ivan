@@ -88,11 +88,11 @@ About 160 terms; `data/glossary.js` is the source of truth. The groups and examp
 |---|---|
 | 🎓 University | semester, exam session, exam, retake, stipend (base, increased, named, social), average grade, elective, course project, lab, thesis, supervisor, defence, diploma, diploma with honours, bachelor's, master's, internship, academic leave, exchange semester, dorm, student job, programming contest, hackathon, club |
 | 💼 Work | junior, middle, senior, lead, architect, manager, CTO, intern, job offer, interview, recruiter, stack, frontend, backend, full-stack, performance, review, raise, promotion, overtime, crunch, deadline, remote, hybrid, commute, notice period, severance, layoff, startup, founder, equity, freelance, paid vacation, sick pay, portfolio, open source, own equipment (BYOD), company laptop, mentor, code review, bug, release, legacy code, team lead |
-| 💰 Money | net salary (after taxes), budget, fixed costs, savings, savings account, interest, inflation, index fund, emergency fund, net worth, mortgage, down payment, installment, lifestyle creep, bonus, pension |
+| 💰 Money | net salary (after taxes), budget, fixed costs, savings, savings account, interest, inflation, index fund, emergency fund, net worth, mortgage, down payment, installment, lifestyle creep, bonus, pension, rental income, car insurance, depreciation |
 | 💻 Programming | program, programming language, code, algorithm, data structure, framework, library, database, server, website, app, app store, API, cloud, container, DevOps, version control, machine learning, neural network, AI assistant, AI agent, open source, compiler, bug, test, security, password manager, two-factor login, phishing, backup |
 | 🔧 Computer | CPU, core, GHz, RAM, GB, storage, HDD, SSD, NVMe, GPU, VRAM, motherboard, socket, PSU, watt, case, cooler, thermal paste, BIOS, XMP, dual channel, POST, monitor, refresh rate, laptop, UPS — each linked to its Hardware Codex card |
 | ❤️ Health & mind | sleep debt, burnout, posture, ergonomics, the 20-20-20 rule, check-up, sick leave, physio, stress, inspiration (Spark) |
-| 🏠 Life | rent, landlord, flatmate, parental leave, kindergarten, relocation, four-day week |
+| 🏠 Life | rent, landlord, flatmate, tenant, upkeep, parental leave, kindergarten, relocation, four-day week |
 
 ## Settings
 

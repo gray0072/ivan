@@ -609,9 +609,10 @@ const HOME_HELPERS = {
   dishwasher:     { from: 2010, kr: 4500, monthly: 0, choresH: -0.3 },
   'robot-vacuum': { from: 2014, kr: 2500, monthly: 0, choresH: -0.2 },
   cleaner:        { from: 2010, kr: 0, monthly: 1200, choresH: -0.5, line: 'cleaner' },
-  'home-robot':   { from: 2033, kr: 38000, monthly: 500, choresH: -1, line: 'robot' },
-  car:            { from: 2010, kr: 51000, monthly: 1500, commuteX: 0.6, line: 'car', day: { fitness: -0.03 } }
+  'home-robot':   { from: 2033, kr: 38000, monthly: 500, choresH: -1, line: 'robot' }
 };
+// (the car was a helper here until session 8: now the garage, data/cars.js and sim/garage.js; an old save's `car`
+// helper becomes the used small car)
 const HOME_MOVE_KR = 3000;                 // a move: a van and boxes, 2010 money (and a weekend: HOME_MOVE_FX)
 const HOME_MOVE_FX = { energy: -10, rest: -4, mood: 4, calm: -3 };
 const HOME_RENT_SHARE_MAX = 0.4;           // a rented home is "affordable" when its rent is at most this share of the income
@@ -640,6 +641,24 @@ const HOME_TIGHT_DAYS = 45;
 const HOME_TIGHT_WINDOW = 60;
 const HOME_CHEAPER_COOLDOWN = 120;
 const HOME_MUST_MOVE_DAYS = 45;            // a home that must be left (the dorm after studying, a landlord who sells): days to choose
+// an own home rented out (spec/life.md › Home › Renting your home out; session 8): the tenant's rent a month = what the
+// home costs a new owner a month now (a loan of 1 − DOWN_SHARE of today's price at today's interest, its paying back,
+// the building's fee or the house's upkeep) × LET_RENT_X, set when the tenant comes and again every January; the tax
+// and the upkeep (an empty week now and then, small repairs) take LET_COST_SHARE of it, the rest comes on the 1st
+const LET_RENT_X = 1.2;
+const LET_COST_SHARE = 0.15;
+const LET_FIND_DAYS = 21;                  // finding a tenant
+const LET_NOTICE_DAYS = 30;                // the tenant leaves this long after being asked to
+const LET_BANK_SHARE = 0.7;                // the bank's check counts this share of the rent kept as income
+
+// the garage (spec/life.md › The garage; session 8): the cars of data/cars.js. A car's value falls by its `fall` a
+// year from the price paid, never below CAR_VALUE_MIN of it; selling or swapping gets the value now. At most CARS_MAX
+// cars, the second only with a partner living at home who works (they drive to work: CAR_SECOND_DAY a day). Every
+// car's way to work is COMMUTE_MEANS_X.car; driving instead of walking or cycling costs CAR_FITNESS_DAY a day
+const CAR_VALUE_MIN = 0.1;
+const CARS_MAX = 2;
+const CAR_FITNESS_DAY = -0.03;
+const CAR_SECOND_DAY = { love: 0.03, calm: 0.02 };
 
 // people: the partner (spec/life.md › Partner; the meetings and the steps are cards of data/events.js) — the stages'
 // Love and months (dating → together is the sim's; the others are the cards' thresholds, shown by People.next()), the

@@ -22,12 +22,12 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.resolve(__dirname, '..');
 
 const DATA = ['data/meters.js', 'data/eras.js', 'data/market.js', 'data/university.js', 'data/skills.js', 'data/jobs.js',
-  'data/parts.js', 'data/desk.js', 'data/homes.js', 'data/events.js', 'data/questions.js', 'data/codex.js', 'data/glossary.js',
+  'data/parts.js', 'data/desk.js', 'data/homes.js', 'data/cars.js', 'data/events.js', 'data/questions.js', 'data/codex.js', 'data/glossary.js',
   'data/goals.js'];
 const TEXTS = ['data/lang-ru.js', 'data/lang-sv.js'];
 const CORE = ['core/bus.js', 'core/rng.js', 'core/calendar.js', 'core/storage.js'];
 const SIM = ['sim/state.js', 'sim/clock.js', 'sim/routine.js', 'sim/meters.js', 'sim/body.js', 'sim/money.js', 'sim/skills.js',
-  'sim/market.js', 'sim/university.js', 'sim/career.js', 'sim/offers.js', 'sim/people.js', 'sim/home.js', 'sim/events.js',
+  'sim/market.js', 'sim/university.js', 'sim/career.js', 'sim/offers.js', 'sim/people.js', 'sim/home.js', 'sim/garage.js', 'sim/events.js',
   'sim/autopilot.js', 'sim/computer.js', 'sim/goals.js', 'sim/yearlog.js', 'sim/save.js', 'sim/gallery.js', 'sim/cloudsave.js', 'sim/cheats.js'];
 
 function fixtureFiles() {

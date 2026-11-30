@@ -19,7 +19,8 @@ const MoneyTab = {
     rent: 'Rent', home: 'Home', utilities: 'Bills for the home', food: 'Food', transport: 'Transport', phone: 'Phone', internet: 'Internet',
     sub: 'Subscriptions', course: 'Courses', kids: 'Kids', pet: 'Pet', insurance: 'Insurance', mortgage: 'Mortgage', installment: 'Installments',
     purchase: 'Purchases', repay: 'Mortgage paid early', fun: 'Going out', books: 'Textbooks', vacation: 'Trips', doctor: 'Doctor', leave: 'Less pay on parental leave', living: 'Everyday costs',
-    unpaid: 'Less pay: unpaid days off and sick days', cover: 'Own insurance and pension'
+    unpaid: 'Less pay: unpaid days off and sick days', cover: 'Own insurance and pension',
+    rental: 'Rent from your tenant', car: 'Car: upkeep'
   },
   lineKey(id) { return this.LINE_KEYS[id] || 'Other'; },
   lineName(id) { return tr(this.lineKey(id)); },
@@ -43,7 +44,15 @@ const MoneyTab = {
     const loan = S.money.mortgage ? S.money.mortgage.principal || 0 : 0;
     return '<p class="hint">' + trh('Net worth counts the home, {home}, minus the loan, {loan}.', { home: fmtMoney(home), loan: fmtMoney(loan) }) + '</p>';
   },
-  key() { return JSON.stringify([S.money, S.home.bank, I18N.lang]); },
+  // the cars' upkeep in its parts (the fixed line `car`, sim/garage.js)
+  carNote() {
+    if (typeof Garage === 'undefined' || !Garage.has()) return '';
+    const u = { insurance: 0, fuel: 0, service: 0, parking: 0 };
+    for (const r of Garage.cars()) { const x = Garage.upkeep(r.id); for (const k of Object.keys(u)) u[k] += x[k]; }
+    return '<p class="hint small">' + trh('Car: [[insurance|car-insurance]] {i}, fuel or charging {f}, service {s}, parking and tax {p}.',
+      { i: fmtMoney(u.insurance), f: fmtMoney(u.fuel), s: fmtMoney(u.service), p: fmtMoney(u.parking) }) + '</p>';
+  },
+  key() { return JSON.stringify([S.money, S.home.bank, S.home.cars, I18N.lang]); },
   // when a loan with `months` of paying back left ends: in years and the year
   paidOff(months) {
     if (!(months > 0)) return tr('now');
@@ -82,7 +91,8 @@ const MoneyTab = {
       '<h3>' + trh('Every month') + '</h3><div class="tCard">' +
         (m.fixed.length ? m.fixed.map((f) => '<div class="tRow"><span>' + esc(this.lineName(f.kind)) + '</span><b>🪙 ' + esc(fmtMoney(f.amount)) + '</b></div>').join('')
           : '<p class="hint">' + trh('No fixed costs.') + '</p>') +
-        (m.fixed.some((f) => f.kind === 'cover') ? '<p class="hint small">' + trh('Own insurance and [[pension|pension]]: a freelancer pays them; a company pays them for the people who work there.') + '</p>' : '') + '</div>' +
+        (m.fixed.some((f) => f.kind === 'cover') ? '<p class="hint small">' + trh('Own insurance and [[pension|pension]]: a freelancer pays them; a company pays them for the people who work there.') + '</p>' : '') +
+        this.carNote() + '</div>' +
       this.mortgageHtml() +
       '<h3>' + trh('Move money') + '</h3>' +
       '<p class="hint">' + trh('Savings are safe and grow a little; the account is what you spend from.') + '</p>' +

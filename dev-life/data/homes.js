@@ -10,6 +10,7 @@
 //   rent: kr a month in 2010 money with the utilities (0 when owned or free), buy: the price in 2010 money | null (a
 //   mortgage home: today's price = buy × the price index × HOUSING_X, constants.js › life),
 //   fee: an owned home's kr a month in 2010 money (the building's fee or the house's upkeep, heating, utilities),
+//   upkeep: a house's fee in parts { heating, repairs, garden, other } (2010 money, their sum = fee) | undefined,
 //   rooms: ['bed', 'desk', 'kitchen', 'living', 'kids', 'study', 'garden'] (the scene's rooms, in order; the 🏠 tab
 //   counts the rooms that are not a kitchen, a hall or a garden — a shared home counts as the hero's one room),
 //   space: 'corner' | 'small-desk' | 'kitchen-table' | 'window-desk' | 'bedroom-desk' | 'study' | 'office',
@@ -51,7 +52,19 @@ const HOMES = [
   { id: 'own-flat-5', name: 'Own 5-room flat', from: '2018', to: null, needs: [], rent: 0, buy: 3050000,
     fee: 4900, rooms: ['study', 'bed', 'kids', 'kids', 'living', 'kitchen'], space: 'study', door: true, dist: 'centre', shared: false, fits: 6, area: 124, comfort: 75,
     mods: { day: { calm: 0.12, mood: 0.03 } }, art: 'own-flat-5' },
+  // the houses (session 8: a smaller and a bigger one beside the house with a garden): their fee is the upkeep a month,
+  // its parts in `upkeep` (heating, repairs, the garden and the water, other: the row's association, the insurance,
+  // the road) shown in the 🏠 tab; a house takes more chores (mods.choresH, hours a day)
+  { id: 'town-house', name: 'Terraced house', from: '2018', to: null, needs: [], rent: 0, buy: 1650000,
+    fee: 3400, upkeep: { heating: 1200, repairs: 900, garden: 500, other: 800 },
+    rooms: ['bed', 'kids', 'study', 'living', 'kitchen', 'garden'], space: 'study', door: true, dist: 'inner', shared: false,
+    fits: 4, area: 112, comfort: 72, mods: { day: { calm: 0.12, kids: 0.08, fitness: 0.02 }, choresH: 0.1 }, art: 'town-house' },
   { id: 'house-garden', name: 'House with a garden', from: '2022', to: null, needs: [], rent: 0, buy: 2535000,
-    fee: 4500, rooms: ['bed', 'kids', 'kids', 'study', 'living', 'kitchen', 'garden'], space: 'office', door: true, dist: 'suburb', shared: false,
-    fits: 5, area: 140, comfort: 76, mods: { day: { calm: 0.12, kids: 0.15, fitness: 0.03 } }, art: 'house-garden' }
+    fee: 4500, upkeep: { heating: 1700, repairs: 1300, garden: 800, other: 700 },
+    rooms: ['bed', 'kids', 'kids', 'study', 'living', 'kitchen', 'garden'], space: 'office', door: true, dist: 'suburb', shared: false,
+    fits: 5, area: 140, comfort: 76, mods: { day: { calm: 0.12, kids: 0.15, fitness: 0.03 }, choresH: 0.2 }, art: 'house-garden' },
+  { id: 'villa', name: 'Big house with a big garden', from: '2026', to: null, needs: [], rent: 0, buy: 4200000,
+    fee: 7500, upkeep: { heating: 2800, repairs: 2400, garden: 1400, other: 900 },
+    rooms: ['bed', 'kids', 'kids', 'study', 'living', 'dining', 'kitchen', 'garden', 'garage'], space: 'office', door: true, dist: 'out', shared: false,
+    fits: 6, area: 215, comfort: 82, mods: { day: { calm: 0.14, kids: 0.2, fitness: 0.04, mood: 0.04 }, choresH: 0.4 }, art: 'villa' }
 ];

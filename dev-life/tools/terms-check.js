@@ -59,7 +59,7 @@ const HOOKS = ['day', 'week', 'month', 'birthday', 'examEve', 'session', 'gradua
 // `chance: 1` — never rolled by the engine, so it needs no chance of its own
 const OFFERED_HOOK = 'life';
 const DERIVED = ['$age', '$year', '$month', '$dow', '$hourOfDay', '$chapter', '$student', '$employed', '$title', '$focus',
-  '$worth', '$monthIncome', '$kids', '$youngestAge', '$expecting', '$partnerStage', '$homeKind'];
+  '$worth', '$monthIncome', '$kids', '$youngestAge', '$expecting', '$partnerStage', '$homeKind', '$tenant'];
 const HAS = ['partner', 'kids', 'pet', 'car', 'backup', 'ups', 'diploma', 'master', 'desktop', 'mac', 'laptop'];
 // things the hero may own (['$owns', id, …] / ['$ownsNone', id, …]; fx gets): desk items, furniture, home helpers
 const THINGS = ctx.run('DESK_ITEMS.map((d) => d.id).concat(Object.keys(HOME_FURNITURE), Object.keys(HOME_HELPERS))');

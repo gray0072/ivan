@@ -1,13 +1,15 @@
 'use strict';
 
 // Dev Life — ui/tabs/life.js: the 🏠 Life tab (spec/screens.md › The tabs, spec/life.md › Home, People, Illness and
-// burnout, SPEC.md › Idle play): four views on a switch —
+// burnout, SPEC.md › Idle play, The garage): five views on a switch —
 //   Home:      the home now (its cost a month: the rent, or the mortgage and the building's fee; the commute; comfort),
-//              the homes owned and not lived in (worth, bills, their part of the loan, Sell with a confirmation),
+//              the homes owned and not lived in (worth, bills, their part of the loan, Rent it out / Stop renting / Ask
+//              the tenant to leave with the rent and what is left after its costs, Sell with a confirmation),
 //              moving (every home open now with Home.quote: a month, the money needed now, why not — each compared
 //              with the home now, ▲ better / ▼ worse: the month, the space and rooms, the commute from there, comfort,
 //              the place for work, room for the family, the home's own daily effects; leaving an own home asks Sell or
 //              Keep), the helpers money buys time with, the furniture, the food's mix and the coffee;
+//   Garage:    ui/garage.js (GarageUI): the garage's picture, the way to work, the cars;
 //   People:    the partner (the stage, Love, the next step from People.next(), Looking or not, shared or separate
 //              money), the kids (age, stage, the bond), the friends (the circle's size and closeness, the named ones),
 //              the parents' age, the pet (or adopt one);
@@ -17,10 +19,10 @@
 // terms marked (spec/words.md). Owner: session 4 · track D (homes and family), built by the integrator in session 4.
 // Contract: spec/contracts.md › UI › Tabs; the sim's API in sim/home.js, sim/people.js, sim/body.js, sim/autopilot.js.
 //
-//   registers the tab "life" (order 50) · LifeTab.open(view?) ('home' | 'people' | 'health' | 'auto') · LifeTab.redraw()
+//   registers the tab "life" (order 50) · LifeTab.open(view?) ('home' | 'garage' | 'people' | 'health' | 'auto') · LifeTab.redraw()
 
 const LifeTab = {
-  VIEWS: ['home', 'people', 'health', 'auto'],
+  VIEWS: ['home', 'garage', 'people', 'health', 'auto'],
   view: 'home',
   el: null,
   FOOD: ['cook', 'fast', 'canteen', 'delivery'],
@@ -56,7 +58,7 @@ const LifeTab = {
   },
   helperName(id) {
     const f = { dishwasher: () => tr('Dishwasher'), 'robot-vacuum': () => tr('Robot vacuum'), cleaner: () => tr('A cleaner every two weeks'),
-      'home-robot': () => tr('Home robot'), car: () => tr('Car') }[id];
+      'home-robot': () => tr('Home robot') }[id];
     return f ? f() : id;
   },
   meansName(m) {
@@ -97,7 +99,8 @@ const LifeTab = {
     const P = S.people, H = S.home;
     return JSON.stringify([this.view, I18N.lang, Cal.dayOfHour(S.hour), Math.round(S.money.cash / 500), H.id, H.helpers.length, H.furniture.length, H.coffee,
       JSON.stringify(H.food), (H.owned || []).map((r) => r.id).join(','), H.commute.means, S.routine.plans.weekday.commute, P.partner && P.partner.stage, P.kids.length, P.pet && P.pet.name, P.looking, S.money.shared, S.autopilot.on,
-      S.autopilot.rules.join(','), S.body.illness && S.body.illness.id, S.body.eyes, !!S.body.pain, S.events.feed.length, S.money.tight]);
+      S.autopilot.rules.join(','), S.body.illness && S.body.illness.id, S.body.eyes, !!S.body.pain, S.events.feed.length, S.money.tight,
+      JSON.stringify(H.cars || []), (H.owned || []).map((r) => r.let ? (r.let.in ? 1 : 0) + (r.let.until ? 2 : 0) : -1).join(',')]);
   },
 
   render(el) {
@@ -105,7 +108,7 @@ const LifeTab = {
     this.foodDrag = null;
     this.drawn = this.key();
     const esc = Glossary.esc;
-    const names = { home: tr('Home'), people: tr('People'), health: tr('Health'), auto: tr('Autopilot') };
+    const names = { home: tr('Home'), garage: tr('Garage'), people: tr('People'), health: tr('Health'), auto: tr('Autopilot') };
     el.innerHTML = '<div class="seg wide lfViews">' + this.VIEWS.map((v) =>
       '<button type="button" data-view="' + v + '" aria-pressed="' + (this.view === v) + '">' + esc(names[v]) + '</button>').join('') + '</div><div class="lfBody"></div>';
     const body = el.querySelector('.lfBody');
@@ -113,6 +116,7 @@ const LifeTab = {
       if (this.view === 'people') this.renderPeople(body);
       else if (this.view === 'health') this.renderHealth(body);
       else if (this.view === 'auto') this.renderAuto(body);
+      else if (this.view === 'garage') GarageUI.render(body);
       else this.renderHome(body);
     } catch (e) { console.error('LifeTab', this.view, e); }
     el.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => {
@@ -160,6 +164,9 @@ const LifeTab = {
     el.innerHTML = html;
     el.querySelectorAll('[data-move]').forEach((b) => b.addEventListener('click', () => this.askMove(b.dataset.move)));
     el.querySelectorAll('[data-sell]').forEach((b) => b.addEventListener('click', () => this.askSell(b.dataset.sell)));
+    el.querySelectorAll('[data-let]').forEach((b) => b.addEventListener('click', () => this.askLet(b.dataset.let)));
+    el.querySelectorAll('[data-unlet]').forEach((b) => b.addEventListener('click', () => this.act(Home.stopLet(b.dataset.unlet))));
+    el.querySelectorAll('[data-garage]').forEach((b) => b.addEventListener('click', () => this.open('garage')));
     el.querySelectorAll('[data-furn]').forEach((b) => b.addEventListener('click', () => this.act(Home.buyFurniture(b.dataset.furn), 'Not enough money')));
     el.querySelectorAll('[data-help]').forEach((b) => b.addEventListener('click', () => this.act(Home.buyHelper(b.dataset.help), 'Not enough money')));
     el.querySelectorAll('[data-drop]').forEach((b) => b.addEventListener('click', () => this.act(Home.dropHelper(b.dataset.drop))));
@@ -218,8 +225,8 @@ const LifeTab = {
       office: () => tr('A home office with a door') }[sp];
     return f ? f() : sp;
   },
-  // the rooms that are the hero's: a shared home is one room, else every room but a kitchen, a hall or a garden
-  roomsOf(h) { return !h ? 0 : h.shared ? 1 : h.rooms.filter((r) => ['kitchen', 'hall', 'garden'].indexOf(r) < 0).length; },
+  // the rooms that are the hero's: a shared home is one room, else every room but a kitchen, a hall, a garden or a garage
+  roomsOf(h) { return !h ? 0 : h.shared ? 1 : h.rooms.filter((r) => ['kitchen', 'hall', 'garden', 'garage'].indexOf(r) < 0).length; },
   // the home's own daily effects on the meters (its mods and a noisy night), to compare two homes
   homeDay(h) {
     const out = {};
@@ -266,6 +273,7 @@ const LifeTab = {
         this.cmpRow(trh('For work at home'), esc(this.spaceName(h.space)), spaceNow, this.SPACES.indexOf(h.space), true, '') +
         this.cmpRow(trh('Room for'), esc(tr('{n} of {max}', { n: Home.size(), max: h.fits || 1 })), cur ? cur.fits || 1 : null, h.fits || 1, true, '') +
         (fx.length ? '<div class="tRow"><span>' + trh('Every day there') + '</span><span class="fx">' + fx.join('') + '</span></div>' : '') +
+        this.upkeepHtml(h) +
         (q.kind === 'buy' ? this.loanHtml(q) : '') +
         '<div class="tRow"><span>' + (q.kind === 'buy' ? (q.cash ? '✓ ' : '✗ ') + trh('Needed now: the [[down payment|down-payment]], the fees, the move') : trh('Needed now: the move')) +
           '</span><b class="' + (q.cash ? '' : 'down') + '">' + this.money(q.need) + '</b></div>' +
@@ -285,6 +293,14 @@ const LifeTab = {
     return '<h3>' + trh('Move') + '</h3>' + buyHint + '<p class="hint">' + trh('Money you have: {n} (with the savings, the fund and what your home would sell for).', { n: fmtMoney(Home.quote(ids[0]).have) }) + '</p>' +
       '<p class="hint small">' + trh('▲ better than your home now, ▼ worse. The commute is to your job and classes now, by the way you would go from there.') + '</p>' +
       '<div class="lfMoves">' + rows + '</div>';
+  },
+  // a house's upkeep a month in its parts (data/homes.js › upkeep): heating, repairs, the garden and the water, other
+  upkeepHtml(h) {
+    const u = h && h.upkeep;
+    if (!u) return '';
+    return '<div class="tRow"><span>' + trh('[[Upkeep|upkeep]] a month') + '</span><b>' + this.money(Money.price(h.fee || 0)) + '</b></div>' +
+      '<p class="hint small">' + trh('Heating {h}, repairs {r}, the garden and water {g}, insurance and the rest {o}.',
+        { h: fmtMoney(Money.price(u.heating)), r: fmtMoney(Money.price(u.repairs)), g: fmtMoney(Money.price(u.garden)), o: fmtMoney(Money.price(u.other)) }) + '</p>';
   },
   // a home to buy: the price, the down payment, the loan, its interest, the month to the bank and how long it runs
   loanHtml(q) {
@@ -336,13 +352,52 @@ const LifeTab = {
     return '<h3>' + trh('Your other homes') + '</h3><div class="tCard">' + list.map((r) => {
       const h = Home.def(r.id), sq = Home.saleQuote(r.id);
       if (!h || !sq) return '';
-      return '<div class="lfTitle">🏠 <b>' + esc(tr(h.name)) + '</b> <span class="hint small">' + esc(this.distName(h.dist)) + ' · ' +
+      return '<div class="lfKept"><div class="lfTitle">🏠 <b>' + esc(tr(h.name)) + '</b> <span class="hint small">' + esc(this.distName(h.dist)) + ' · ' +
           trh('yours since {date}', { date: fmtMonth(r.since) }) + '</span></div>' +
         '<div class="tRow"><span>' + trh('Worth now') + '</span><b>' + this.money(sq.price) + '</b></div>' +
-        '<div class="tRow"><span>' + trh('The building and the bills') + '</span><b>' + this.money(Money.price(h.fee || 0)) + '</b></div>' +
+        '<div class="tRow"><span>' + (h.upkeep ? trh('[[Upkeep|upkeep]] a month') : trh('The building and the bills')) + '</span><b>' + this.money(Money.price(h.fee || 0)) + '</b></div>' +
         (sq.debt ? '<div class="tRow"><span>' + trh('Its part of the [[mortgage|mortgage]]') + '</span><b>' + this.money(sq.debt) + '</b></div>' : '') +
-        '<button type="button" class="ghost small" data-sell="' + esc(r.id) + '">' + trh('Sell for {n}', { n: fmtMoney(sq.net) }) + '</button>';
-    }).join('') + '<p class="hint small">' + trh('Nobody lives there: it costs its bills every month. Move back in from the list below, or sell it.') + '</p></div>';
+        this.letHtml(r) +
+        '<div class="btnRow">' + this.letBtn(r) +
+        '<button type="button" class="ghost small" data-sell="' + esc(r.id) + '">' + trh('Sell for {n}', { n: fmtMoney(sq.net) }) + '</button></div></div>';
+    }).join('') + '<p class="hint small">' + trh('A home you do not live in costs its bills every month. Rent it out to a [[tenant|tenant]], move back in from the list below, or sell it.') + '</p></div>';
+  },
+  // a home kept: rented out or not — the rent, what the tax and the upkeep take, what is left after its own costs
+  letHtml(r) {
+    const esc = Glossary.esc, q = Home.letQuote(r.id), L = r.let;
+    if (!q) return '';
+    const signed = (n) => (n >= 0 ? '+' : '−') + fmtMoney(Math.abs(n));
+    const row = (label, v, cls) => '<div class="tRow"><span>' + label + '</span><b class="' + (cls || '') + '">' + v + '</b></div>';
+    if (!L) {
+      return row(trh('A [[tenant|tenant]] would pay'), esc(tr('{n} a month', { n: fmtMoney(q.rent) }))) +
+        '<p class="hint small">' + trh('About what the home costs a new owner a month, and a fifth more. The tax and the upkeep take {p} %: {keep} would come to you, {left} after its own costs.',
+          { p: Math.round(LET_COST_SHARE * 100), keep: fmtMoney(q.keep), left: signed(q.left) }) + '</p>';
+    }
+    if (!L.in) return '<p class="note">' + trh('Looking for a [[tenant|tenant]]: someone moves in about {date}.', { date: fmtDate(L.from) }) + '</p>';
+    return row(trh('Rented out: [[rental income|rental-income]]'), esc(tr('+{n} a month', { n: fmtMoney(q.keep) })), 'up') +
+      '<p class="hint small">' + trh('The [[tenant|tenant]] pays {rent}; the tax and the upkeep take {cost}.', { rent: fmtMoney(q.rent), cost: fmtMoney(q.cost) }) + '</p>' +
+      row(trh('Left after its costs'), esc(tr('{n} a month', { n: signed(q.left) })), q.left >= 0 ? 'up' : 'down') +
+      (L.until ? '<p class="note">' + trh('Your tenant moves out by {date}.', { date: fmtDate(L.until) }) + '</p>' : '');
+  },
+  letBtn(r) {
+    const esc = Glossary.esc, L = r.let;
+    if (!L) return '<button type="button" class="ghost small" data-let="' + esc(r.id) + '">' + trh('Rent it out') + '</button>';
+    if (!L.in) return '<button type="button" class="ghost small" data-unlet="' + esc(r.id) + '">' + trh('Stop renting') + '</button>';
+    if (!L.until) return '<button type="button" class="ghost small" data-unlet="' + esc(r.id) + '">' + trh('Ask the tenant to leave') + '</button>';
+    return '';
+  },
+  askLet(id) {
+    const h = Home.def(id), q = Home.letQuote(id);
+    if (!h || !q) return;
+    const params = { home: tr(h.name), rent: fmtMoney(q.rent), keep: fmtMoney(q.keep), costs: fmtMoney(q.costs), days: LET_FIND_DAYS, n: fmtMoney(q.rent) };
+    Cards.open({
+      title: 'Rent out: {home}?', params, icon: '🏠',
+      text: 'A tenant pays {rent} a month and moves in within about {days} days. After the tax and the upkeep, {keep} comes to you; its own costs are {costs}. You move back in only after they leave, a month after you ask.',
+      choices: [
+        { label: 'Rent it out for {n}', params, onPick: () => { Home.letOut(id); this.redraw(); } },
+        { label: 'Not now', primary: true, onPick: () => {} }
+      ]
+    });
   },
   askSell(id) {
     const h = Home.def(id), sq = Home.saleQuote(id);
@@ -350,7 +405,8 @@ const LifeTab = {
     const params = { home: tr(h.name), price: fmtMoney(sq.price), fee: fmtMoney(sq.fee), debt: fmtMoney(sq.debt), net: fmtMoney(sq.net), n: fmtMoney(sq.net) };
     Cards.open({
       title: 'Sell: {home}?', params, icon: '🏠',
-      text: sq.debt ? 'It sells for {price}. The agent takes {fee}, {debt} pays off its part of the loan, and {net} comes to your account.'
+      text: Home.tenants().some((r) => r.id === id) ? 'It sells for {price} with the tenant, who stays with the new owner. {net} comes to your account after the agent and the loan.'
+        : sq.debt ? 'It sells for {price}. The agent takes {fee}, {debt} pays off its part of the loan, and {net} comes to your account.'
         : 'It sells for {price}. The agent takes {fee}, and {net} comes to your account.',
       choices: [
         { label: 'Sell for {n}', params, onPick: () => { Home.sell(id); this.redraw(); } },
@@ -401,7 +457,10 @@ const LifeTab = {
         (on ? '<button type="button" class="ghost small" data-drop="' + id + '">' + trh('Stop') + '</button>'
           : '<button type="button" class="ghost small" data-help="' + id + '">🪙 ' + esc(price) + '</button>') + '</div>';
     }).join('');
-    return '<h3>' + trh('Money buys time') + '</h3><div class="tCard">' + helpers + '</div>' +
+    const car = typeof Garage !== 'undefined' && Garage.has() ? Garage.def(Garage.cars()[0].id) : null;
+    const carRow = '<div class="lfItem"><span>🚗 ' + esc(car ? tr(car.name) : tr('A car')) + '<small>' + esc(tr('A shorter commute')) + '</small></span>' +
+      '<button type="button" class="ghost small" data-garage>' + trh('Garage') + '</button></div>';
+    return '<h3>' + trh('Money buys time') + '</h3><div class="tCard">' + helpers + carRow + '</div>' +
       '<h3>' + trh('Furniture') + '</h3><div class="tCard">' + (have ? '<p class="hint small">' + trh('At home: {list}', { list: have }) + '</p>' : '') +
       (furn || '<p class="hint small">' + trh('Nothing more to buy for this home now.') + '</p>') +
       '<p class="hint small">' + trh('A new thing makes you happy for a few months, then it is just normal: [[lifestyle creep|lifestyle-creep]].') + '</p></div>';
