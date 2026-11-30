@@ -87,64 +87,65 @@ const RoomsArt = (() => {
       shared: true
     }),
 
-    // the shared flat with friends (spec/life.md › Home, 3rd year+): a 3-room flat — the hero's room, the hall with
-    // the front door and the third flatmate's door, the shared kitchen with its table, Max's room
+    // the shared flat with friends (spec/life.md › Home, 3rd year+): a 3-room flat — the hero's room (a bookcase, the
+    // bed, the workplace under the window), the hall with the front door and the third flatmate's door, the shared
+    // kitchen with its table, Max's room
     'shared-flat': () => ({
-      id: 'shared-flat', w: 12.32, h: FLOOR,
+      id: 'shared-flat', w: 13.02, h: FLOOR,
       rooms: [
-        { id: 'room', kind: 'bed', x: 0, y: 0, w: 3.5, h: FLOOR },
-        { id: 'hall', kind: 'hall', x: 3.62, y: 0, w: 2.0, h: FLOOR },
-        { id: 'kitchen', kind: 'kitchen', x: 5.74, y: 0, w: 3.16, h: FLOOR },
-        { id: 'max', kind: 'bed', x: 9.02, y: 0, w: 3.3, h: FLOOR }
+        { id: 'room', kind: 'bed', x: 0, y: 0, w: 4.2, h: FLOOR },
+        { id: 'hall', kind: 'hall', x: 4.32, y: 0, w: 2.0, h: FLOOR },
+        { id: 'kitchen', kind: 'kitchen', x: 6.44, y: 0, w: 3.16, h: FLOOR },
+        { id: 'max', kind: 'bed', x: 9.72, y: 0, w: 3.3, h: FLOOR }
       ],
-      walls: [3.5, 5.62, 8.9],          // the partitions' left edges (WALL thick), seen cut, a doorway in each
-      window: { room: 'room', x: 2.3, y: 0.5, w: 1.0, h: 1.28 },
+      walls: [4.2, 6.32, 9.6],          // the partitions' left edges (WALL thick), seen cut, a doorway in each
+      window: { room: 'room', x: 3.0, y: 0.5, w: 1.0, h: 1.28 },
       windows: [
-        { room: 'room', x: 2.3, y: 0.5, w: 1.0, h: 1.28 },
-        { room: 'kitchen', x: 7.62, y: 0.55, w: 1.0, h: 1.15 },
-        { room: 'max', x: 9.6, y: 0.55, w: 0.9, h: 1.1 }
+        { room: 'room', x: 3.0, y: 0.5, w: 1.0, h: 1.28 },
+        { room: 'kitchen', x: 8.32, y: 0.55, w: 1.0, h: 1.15 },
+        { room: 'max', x: 10.3, y: 0.55, w: 0.9, h: 1.1 }
       ],
       spots: {
-        sleep:  { room: 'room', x: 1.1, y: MATTRESS, pose: 'sleep', facing: -1 },
-        study:  { room: 'room', x: 2.36, y: FLOOR, pose: 'desk', facing: 1 },
-        side:   { room: 'room', x: 2.36, y: FLOOR, pose: 'desk', facing: 1 },
-        work:   { room: 'room', x: 2.36, y: FLOOR, pose: 'desk', facing: 1 },
-        hobby:  { room: 'room', x: 0.62, y: MATTRESS, pose: 'read', facing: 1 },
-        family: { room: 'room', x: 1.95, y: FLOOR, pose: 'phone', facing: 1 },      // a call home
-        chores: { room: 'kitchen', x: 6.5, y: FLOOR, pose: 'cook', facing: 1 },     // cooking for the flat
-        stand:  { room: 'room', x: 3.0, y: FLOOR, pose: 'stand', facing: 1 },
-        eat:    { room: 'kitchen', x: 7.5, y: FLOOR, pose: 'eat', facing: 1 }
+        sleep:  { room: 'room', x: 1.8, y: MATTRESS, pose: 'sleep', facing: -1 },
+        study:  { room: 'room', x: 3.06, y: FLOOR, pose: 'desk', facing: 1 },
+        side:   { room: 'room', x: 3.06, y: FLOOR, pose: 'desk', facing: 1 },
+        work:   { room: 'room', x: 3.06, y: FLOOR, pose: 'desk', facing: 1 },
+        hobby:  { room: 'room', x: 1.32, y: MATTRESS, pose: 'read', facing: 1 },
+        family: { room: 'room', x: 2.65, y: FLOOR, pose: 'phone', facing: 1 },      // a call home
+        chores: { room: 'kitchen', x: 7.2, y: FLOOR, pose: 'cook', facing: 1 },     // cooking for the flat
+        stand:  { room: 'room', x: 3.7, y: FLOOR, pose: 'stand', facing: 1 },
+        eat:    { room: 'kitchen', x: 8.2, y: FLOOR, pose: 'eat', facing: 1 }
       },
       others: {
         max: {
-          sleep:  { room: 'max', x: 10.1, y: MATTRESS, pose: 'sleep', facing: -1 },
-          desk:   { room: 'max', x: 11.51, y: FLOOR, pose: 'desk', facing: 1 },
-          read:   { room: 'max', x: 9.62, y: MATTRESS, pose: 'read', facing: 1 },
-          phone:  { room: 'max', x: 11.05, y: FLOOR, pose: 'phone', facing: -1 },
-          guitar: { room: 'max', x: 10.55, y: FLOOR, pose: 'sit', facing: 1, hold: 'guitar' },
-          eat:    { room: 'kitchen', x: 8.72, y: FLOOR, pose: 'eat', facing: -1 },
-          mug:    { room: 'kitchen', x: 8.72, y: FLOOR, pose: 'sit', facing: -1, hold: 'mug' },
-          cook:   { room: 'kitchen', x: 6.5, y: FLOOR, pose: 'cook', facing: 1 },
-          sit:    { room: 'max', x: 10.55, y: FLOOR, pose: 'sit', facing: 1 }
+          sleep:  { room: 'max', x: 10.8, y: MATTRESS, pose: 'sleep', facing: -1 },
+          desk:   { room: 'max', x: 12.21, y: FLOOR, pose: 'desk', facing: 1 },
+          read:   { room: 'max', x: 10.32, y: MATTRESS, pose: 'read', facing: 1 },
+          phone:  { room: 'max', x: 11.75, y: FLOOR, pose: 'phone', facing: -1 },
+          guitar: { room: 'max', x: 11.25, y: FLOOR, pose: 'sit', facing: 1, hold: 'guitar' },
+          eat:    { room: 'kitchen', x: 9.42, y: FLOOR, pose: 'eat', facing: -1 },
+          mug:    { room: 'kitchen', x: 9.42, y: FLOOR, pose: 'sit', facing: -1, hold: 'mug' },
+          cook:   { room: 'kitchen', x: 7.2, y: FLOOR, pose: 'cook', facing: 1 },
+          sit:    { room: 'max', x: 11.25, y: FLOOR, pose: 'sit', facing: 1 }
         },
         mate: {
-          eat:    { room: 'kitchen', x: 7.5, y: FLOOR, pose: 'eat', facing: 1 },
-          mug:    { room: 'kitchen', x: 7.5, y: FLOOR, pose: 'sit', facing: 1, hold: 'mug' },
-          cook:   { room: 'kitchen', x: 6.5, y: FLOOR, pose: 'cook', facing: 1 },
-          phone:  { room: 'hall', x: 5.05, y: FLOOR, pose: 'phone', facing: -1 },
-          sit:    { room: 'kitchen', x: 7.5, y: FLOOR, pose: 'sit', facing: 1 }
+          eat:    { room: 'kitchen', x: 8.2, y: FLOOR, pose: 'eat', facing: 1 },
+          mug:    { room: 'kitchen', x: 8.2, y: FLOOR, pose: 'sit', facing: 1, hold: 'mug' },
+          cook:   { room: 'kitchen', x: 7.2, y: FLOOR, pose: 'cook', facing: 1 },
+          phone:  { room: 'hall', x: 5.75, y: FLOOR, pose: 'phone', facing: -1 },
+          sit:    { room: 'kitchen', x: 8.2, y: FLOOR, pose: 'sit', facing: 1 }
         }
       },
       lights: [
-        { id: 'ceiling', kind: 'ceiling', x: 1.75, y: 0.42, owner: 'hero', room: 'room' },
-        { id: 'kitchen', kind: 'ceiling', x: 8.12, y: 0.5, owner: 'room', room: 'kitchen' },
-        { id: 'max-lamp', kind: 'desk', x: 12.02, y: DESK_TOP - 0.33, owner: 'max', room: 'max' }
+        { id: 'ceiling', kind: 'ceiling', x: 2.1, y: 0.42, owner: 'hero', room: 'room' },
+        { id: 'kitchen', kind: 'ceiling', x: 8.82, y: 0.5, owner: 'room', room: 'kitchen' },
+        { id: 'max-lamp', kind: 'desk', x: 12.72, y: DESK_TOP - 0.33, owner: 'max', room: 'max' }
       ],
       anchors: {
-        pc: { x: 2.76, y: DESK_TOP }, maxPc: { x: 11.91, y: DESK_TOP, user: -1 },
-        desk: { x: 2.18, y: DESK_TOP - 0.45, w: 1.19, h: 1.21 },
-        bed: { x: 0.1, y: MATTRESS - 0.3, w: 1.95, h: 0.82 },
-        door: { x: 4.22 }
+        pc: { x: 3.46, y: DESK_TOP }, maxPc: { x: 12.61, y: DESK_TOP, user: -1 },
+        desk: { x: 2.88, y: DESK_TOP - 0.45, w: 1.19, h: 1.21 },
+        bed: { x: 0.8, y: MATTRESS - 0.3, w: 1.95, h: 0.82 },
+        door: { x: 4.92 }
       },
       shared: true
     })
@@ -693,6 +694,7 @@ const RoomsArt = (() => {
   function drawFlat(ctx, L, light, opts) {
     const r = Rng.stream(Rng.hash('flat', opts.seed || 0));
     const R = L.rooms;
+    const fa = (id, x, o) => (typeof FurnitureArt !== 'undefined' ? FurnitureArt.draw(ctx, id, x, FLOOR, 1, o) : null);
     shell(ctx, L, light, { segments: [
       { x: 0, w: R[0].w + WALL / 2, wall: '#ecdcc4', dado: '#7f9db5' },
       { x: R[1].x - WALL / 2, w: R[1].w + WALL, wall: '#e9e2d6', dado: '#b9a68e' },
@@ -707,49 +709,97 @@ const RoomsArt = (() => {
         ctx.fillRect(x0 + i * 0.17, FLOOR + 0.04 + j * 0.15, Math.min(0.17, w - i * 0.17), 0.15);
       }
     }
-    // the hero's room: the bed under the posters, the desk under the window, a shelf, a rug
-    rug(ctx, 0.5, 1.6);
+    // the hero's room: a bookcase in the corner, the bed under the posters and a string of lights, the workplace
+    // under the window (the desk, the chair, the lamp and the things S.desk holds), a backpack by the bed
+    rug(ctx, 1.2, 1.6);
     const g0 = L.windows[0];
     radiator(ctx, g0.x + 0.08, FLOOR - 0.72, g0.w - 0.16, 0.42);
     windowFrame(ctx, L, g0);
     curtains(ctx, L, g0, '#6f8fba');
-    poster(ctx, 0.35, 0.72, 0.6, 0.8, 'game', r);
-    poster(ctx, 1.1, 0.95, 0.62, 0.42, 'timetable', r);
-    poster(ctx, 1.12, 1.48, 0.6, 0.22, 'photos', r);
-    bed(ctx, 0.1, 1.95, 'left', F.blanket, true);
-    desk(ctx, 2.2, 1.15);
-    if (opts.desk && opts.desk.chair && opts.desk.chair !== 'stool') chair(ctx, 2.32, 1);
-    else stool(ctx, 2.36);
-    mug(ctx, 3.24, DESK_TOP - 0.02, '#f2c28a');
-    books(ctx, 3.0, DESK_TOP - 0.02, 3, r);
+    fa('bookshelf', 0.08, { w: 0.62, h: 1.75, color: W.light, seed: 7 });
+    poster(ctx, 1.0, 0.72, 0.6, 0.8, 'game', r);
+    poster(ctx, 1.75, 0.95, 0.62, 0.42, 'timetable', r);
+    poster(ctx, 1.77, 1.48, 0.6, 0.22, 'photos', r);
+    fairyLights(ctx, 0.85, 2.75, 0.42);
+    bed(ctx, 0.8, 1.95, 'left', F.blanket, true);
+    if (typeof FurnitureArt !== 'undefined') {
+      const items = opts.desk || {}, id = items.desk || 'small-desk';
+      fa('workplace', 2.88, { w: Math.min(1.15, FurnitureArt.size(id).w), items, extras: opts.extras || [], seat: 0.18, room: { x0: 2.76 - 2.88, x1: 4.2 - 2.88 }, above: false, seed: 1 });
+    } else {
+      desk(ctx, 2.88, 1.15);
+      stool(ctx, 3.06);
+    }
+    backpack(ctx, 2.62);
     pendant(ctx, L.lights[0].x, L.lights[0].y);
-    // the hall: the front door, the third flatmate's door, the coats, the shoes, a clock
-    door(ctx, 3.8, 0.85, '#8a6040', 'peephole');
-    door(ctx, 4.8, 0.72, '#e8e2d6', 'star');
-    coatHooks(ctx, 3.85, 0.3);
-    shoeRack(ctx, 4.92);
-    clock(ctx, 5.3, 0.42);
-    // the kitchen
+    // the hall: the front door, the third flatmate's door (a note on it), the coats, the shoes, a clock, a mirror
+    door(ctx, 4.5, 0.85, '#8a6040', 'peephole');
+    door(ctx, 5.5, 0.72, '#e8e2d6', 'star');
+    box(ctx, 5.62, 1.32, 0.18, 0.13, '#fff3a8', 0.006);
+    line(ctx, 5.65, 1.37, 5.77, 1.37, '#8a8478', 0.006); line(ctx, 5.65, 1.41, 5.74, 1.41, '#8a8478', 0.006);
+    coatHooks(ctx, 4.55, 0.3);
+    shoeRack(ctx, 5.62);
+    clock(ctx, 6.0, 0.42);
+    // the kitchen: the flat's rota on the fridge, the table, the pizza boxes, the bottles to take back under it
     kitchen(ctx, R[2].x, r);
     const g1 = L.windows[1];
     windowFrame(ctx, L, g1);
     curtains(ctx, L, g1, '#d9b25a');
     plant(ctx, g1.x + 0.2, g1.y + g1.h, 0.8, r);
-    table(ctx, 7.6, 1.0);
+    table(ctx, 8.3, 1.0);
+    pizzaBoxes(ctx, 7.78);
+    bottles(ctx, 8.66);
     pendant(ctx, L.lights[1].x, L.lights[1].y);
-    // Max's room: the bed under his window, posters, his desk and lamp, the amp
+    // Max's room: the bed under his window, posters, a shelf of his things, his desk and lamp, the amp, the laundry
     const g2 = L.windows[2];
     windowFrame(ctx, L, g2);
     curtains(ctx, L, g2, '#7a9a6a');
-    poster(ctx, 10.95, 0.7, 0.5, 0.7, 'band', r);
-    poster(ctx, 11.55, 0.92, 0.6, 0.42, 'map', r);
-    bed(ctx, 9.12, 1.88, 'left', F.blanket2, true);
-    desk(ctx, 11.35, 0.9);
-    deskLamp(ctx, 12.18, DESK_TOP, -1);
-    stool(ctx, 11.51);
-    amp(ctx, 10.98);
+    poster(ctx, 11.65, 0.7, 0.5, 0.7, 'band', r);
+    poster(ctx, 12.25, 0.92, 0.6, 0.42, 'map', r);
+    shelf(ctx, 11.3, 0.5, 1.3, r, ['books', 'box', 'plant', 'books']);
+    bed(ctx, 9.82, 1.88, 'left', F.blanket2, true);
+    desk(ctx, 12.05, 0.9);
+    deskLamp(ctx, 12.88, DESK_TOP, -1);
+    stool(ctx, 12.21);
+    amp(ctx, 11.68);
+    laundry(ctx, 11.0);
     // the partitions last: their sections stand in front of the walls
     for (const x of L.walls) partition(ctx, x);
+  }
+  // a string of little bulbs under the ceiling from x0 to x1, sagging to y
+  function fairyLights(ctx, x0, x1, y) {
+    const n = 5, seg = (x1 - x0) / n;
+    ctx.strokeStyle = '#3e4450'; ctx.lineWidth = 0.008; ctx.beginPath(); ctx.moveTo(x0, y - 0.1);
+    for (let i = 1; i <= n; i++) ctx.quadraticCurveTo(x0 + (i - 0.5) * seg, y + 0.08, x0 + i * seg, y - 0.1);
+    ctx.stroke();
+    for (let i = 0; i < 2 * n; i++) {
+      const t = (i + 0.5) / 2, x = x0 + t * seg, s = t - Math.floor(t);
+      ctx.fillStyle = ['#f2c84a', '#e8b7b0', '#a9cbe0'][i % 3];
+      ctx.beginPath(); ctx.arc(x, y - 0.1 + 0.18 * s * (1 - s) * 2 + 0.02, 0.022, 0, 2 * PI); ctx.fill();
+    }
+  }
+  // a stack of pizza boxes on the floor, waiting to go out
+  function pizzaBoxes(ctx, x) {
+    for (let i = 0; i < 3; i++) {
+      const y = FLOOR - 0.05 * (i + 1), dx = (i % 2) * 0.03;
+      box(ctx, x + dx, y, 0.42, 0.05, i === 1 ? '#d8b98a' : '#cfae7c', 0.006);
+      ctx.fillStyle = '#c84f43'; ctx.fillRect(x + dx + 0.16, y + 0.018, 0.1, 0.014);
+    }
+  }
+  // the bottles to take back, in a crate
+  function bottles(ctx, x) {
+    for (let i = 0; i < 3; i++) {
+      const bx = x + 0.04 + i * 0.07;
+      box(ctx, bx, FLOOR - 0.3, 0.05, 0.22, ['#5d8a5a', '#8a6a3a', '#5d7a8a'][i], 0.012);
+      box(ctx, bx + 0.015, FLOOR - 0.36, 0.02, 0.07, ['#5d8a5a', '#8a6a3a', '#5d7a8a'][i], 0.006);
+    }
+    box(ctx, x, FLOOR - 0.16, 0.26, 0.16, '#c25b4b', 0.012);
+    line(ctx, x + 0.03, FLOOR - 0.1, x + 0.23, FLOOR - 0.1, Palette.shade('#c25b4b', -0.2), 0.01);
+  }
+  // a pile of clothes on the floor
+  function laundry(ctx, x) {
+    for (const [dx, dy, w, c] of [[0, 0, 0.36, '#5f7fa8'], [0.05, -0.06, 0.26, '#e9e4da'], [0.12, -0.1, 0.2, '#c25b4b']]) {
+      ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x + dx + w / 2, FLOOR + dy - 0.03, w / 2, 0.05, 0, 0, 2 * PI); ctx.fill();
+    }
   }
 
   // ---------- a neutral home (until its owner draws it) ----------

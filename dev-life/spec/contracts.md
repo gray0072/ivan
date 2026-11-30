@@ -110,7 +110,7 @@ The one source: `sim/state.js` → `State.newLife(opts)`; read it — the commen
   routine: { plans: { weekday: { activityId: hours }, weekend: {…} }, choices: { learn, method, uniShare, sport, hobby, side, skip, overtime: { weekday, weekend } },
              preset, own: [null, null], special: null | { kind, from, until } },
   money:   { cash, savings, fund, priceIndex, fixed: [{ id, kind, amount, ref }], month: { ym, in: { line: kr }, out: {…} },
-             history: [{ ym, in, out, cash, worth }] (≤ 24), installments, mortgage, tight, shared, gifts },   // worth = Money.worth(): cash + savings + fund + Home.value() − the mortgage and installments left
+             history: [{ ym, in, out, cash, worth }] (≤ 24), installments, mortgage, tight, shared, gifts },   // worth = Money.worth(): cash + savings + fund + Home.homesValue() (every home owned) − the mortgage and installments left
   skills:  { skillId: { lvl: 0..10, xp, best, used: hour | null } },
   learn:   { queue: [{ skill, target, method }], owned: {}, certificates: [] },
   uni:     { status, degree, year, term, phase, subjects: [{ id, progress, attendance, grade, tries }], debts, grades, avg,
@@ -122,7 +122,8 @@ The one source: `sim/state.js` → `State.newLife(opts)`; read it — the commen
              openToOffers, offers: [offer], interview, raiseAsked, side, unemployed },
   market:  { demand: { skillId: 0.5..2 }, juniors, shocks, news },
   home:    { id, since, comfort, furniture: [ids], food: { fast, cook, canteen, delivery } (shares, sum 1), coffee, helpers: [ids],
-             commute: { dist, means }, abroad },
+             commute: { dist, means }, abroad, owned: [{ id, since, paid, loan }] (every home owned: the one lived in when bought and the ones
+             kept, sim/home.js › ensure; the one mortgage's part of each = principal × loan / Σ loan) },
   computer:{ machines: [{ id, model, kind, origin, since, built, parts: { slot: id | [ids] }, wear: { partId: 0..1 }, broke: { partId: hour } (when a part broke, sim/computer.js), perf }],
              main, orders, boxes, assembly, backup: 'none'|'external'|'nas'|'cloud', ups, mining },
   desk:    { items: { desk, chair, monitor, arm, keyboard, mouse, lamp, headphones, webcam }, extras: [ids] },

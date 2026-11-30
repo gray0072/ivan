@@ -349,9 +349,11 @@ const Offers = (() => {
     return { p, word: word(p) };
   }
 
-  // the job's commute a week (hours), as sim/routine.js counts it
+  // the job's commute a week (hours), as sim/routine.js counts it: from the home now by the means now (the car's
+  // shorter way too: Home.commuteWeek), by the job's district alone when there is no home sim
   function commuteWeek(job) {
     if (!job || job.where === 'remote') return 0;
+    if (typeof Home !== 'undefined' && typeof Home.commuteWeek === 'function') return Home.commuteWeek(job);
     const days = job.where === 'hybrid' ? (job.officeDays || 3) : 5;
     return r2((COMMUTE_H[job.dist] || COMMUTE_H.inner) * days);
   }

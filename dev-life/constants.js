@@ -528,7 +528,9 @@ const DESK_STARS = [20, 40, 60, 75, 90];   // comfort / focus for 1…5 stars
 const HOME_CAMPUS_H = { campus: 0.5, centre: 0.5, inner: 1, suburb: 1.5, out: 2 };
 const HOME_JOB_H = { campus: 0.6, centre: 0.3, inner: 0.6, suburb: 1, out: 1.5 };   // the home's side of the way to work
 const JOB_PLACE_H = { campus: 0.4, centre: 0.2, inner: 0.4, suburb: 0.6, out: 0.8 };   // the office's side (offer.dist)
-const COMMUTE_MEANS_X = { walk: 1, bike: 0.9, transit: 1, car: 0.75 };
+// the means' factor on the way (the routine rounds the day's commute to ROUTINE_STEP_H, so a car must take off at
+// least a step of a typical 1 h way: 0.6 makes 1 h → 0.5 h, 1.5 h → 1 h, 2 h → 1 h)
+const COMMUTE_MEANS_X = { walk: 1, bike: 0.9, transit: 1, car: 0.6 };
 const COMMUTE_MEANS_BY_DIST = { campus: 'walk', centre: 'walk', inner: 'bike', suburb: 'transit', out: 'transit' };
 const COMMUTE_ACTIVE_FITNESS = 0.25;       // Fitness a day per daily hour of walking or cycling to work or classes
 // chores & meals a day (hours): the household's base, the extras, what the food takes, the floor
@@ -575,7 +577,7 @@ const HOME_HELPERS = {
   'robot-vacuum': { from: 2014, kr: 2500, monthly: 0, choresH: -0.2 },
   cleaner:        { from: 2010, kr: 0, monthly: 1200, choresH: -0.5, line: 'cleaner' },
   'home-robot':   { from: 2033, kr: 38000, monthly: 500, choresH: -1, line: 'robot' },
-  car:            { from: 2010, kr: 51000, monthly: 1500, commuteX: 0.75, line: 'car', day: { fitness: -0.03 } }
+  car:            { from: 2010, kr: 51000, monthly: 1500, commuteX: 0.6, line: 'car', day: { fitness: -0.03 } }
 };
 const HOME_MOVE_KR = 3000;                 // a move: a van and boxes, 2010 money (and a weekend: HOME_MOVE_FX)
 const HOME_MOVE_FX = { energy: -10, rest: -4, mood: 4, calm: -3 };

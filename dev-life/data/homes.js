@@ -10,7 +10,8 @@
 //   rent: kr a month in 2010 money with the utilities (0 when owned or free), buy: the price in 2010 money | null (a
 //   mortgage home: today's price = buy × the price index × HOUSING_X, constants.js › life),
 //   fee: an owned home's kr a month in 2010 money (the building's fee or the house's upkeep, heating, utilities),
-//   rooms: ['bed', 'desk', 'kitchen', 'living', 'kids', 'study', 'garden'] (the scene's rooms, in order),
+//   rooms: ['bed', 'desk', 'kitchen', 'living', 'kids', 'study', 'garden'] (the scene's rooms, in order; the 🏠 tab
+//   counts the rooms that are not a kitchen, a hall or a garden — a shared home counts as the hero's one room),
 //   space: 'corner' | 'small-desk' | 'kitchen-table' | 'window-desk' | 'bedroom-desk' | 'study' | 'office',
 //   door: bool (a study with a door), dist: 'campus' | 'centre' | 'inner' | 'suburb' | 'out', shared: bool,
 //   fits: people who live there well (the hero, a partner, the kids at home), area: m², comfort: 0..100 (the home's
@@ -43,6 +44,13 @@ const HOMES = [
   { id: 'own-flat-3', name: 'Own 3-room flat', from: '2016', to: null, needs: [], rent: 0, buy: 1850000,
     fee: 3600, rooms: ['bed', 'kids', 'study', 'kitchen'], space: 'study', door: true, dist: 'inner', shared: false, fits: 4, area: 78, comfort: 70,
     mods: { day: { calm: 0.12 } }, art: 'own-flat-3' },
+  // the big flats: a study with a door, the bedroom, the kids' rooms; the 5-room one in an old house in the centre
+  { id: 'own-flat-4', name: 'Own 4-room flat', from: '2016', to: null, needs: [], rent: 0, buy: 2350000,
+    fee: 4200, rooms: ['study', 'bed', 'kids', 'living', 'kitchen'], space: 'study', door: true, dist: 'inner', shared: false, fits: 5, area: 98, comfort: 73,
+    mods: { day: { calm: 0.12 } }, art: 'own-flat-4' },
+  { id: 'own-flat-5', name: 'Own 5-room flat', from: '2018', to: null, needs: [], rent: 0, buy: 3050000,
+    fee: 4900, rooms: ['study', 'bed', 'kids', 'kids', 'living', 'kitchen'], space: 'study', door: true, dist: 'centre', shared: false, fits: 6, area: 124, comfort: 75,
+    mods: { day: { calm: 0.12, mood: 0.03 } }, art: 'own-flat-5' },
   { id: 'house-garden', name: 'House with a garden', from: '2022', to: null, needs: [], rent: 0, buy: 2535000,
     fee: 4500, rooms: ['bed', 'kids', 'kids', 'study', 'living', 'kitchen', 'garden'], space: 'office', door: true, dist: 'suburb', shared: false,
     fits: 5, area: 140, comfort: 76, mods: { day: { calm: 0.12, kids: 0.15, fitness: 0.03 } }, art: 'house-garden' }

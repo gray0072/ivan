@@ -33,7 +33,7 @@ const MoneyTab = {
   },
   // an own home: net worth counts its market value and takes the loan off
   homeNote() {
-    const home = typeof Home !== 'undefined' && typeof Home.value === 'function' ? Home.value() : 0;
+    const home = typeof Home !== 'undefined' && typeof Home.homesValue === 'function' ? Home.homesValue() : typeof Home !== 'undefined' && typeof Home.value === 'function' ? Home.value() : 0;
     if (!(home > 0)) return '';
     const loan = S.money.mortgage ? S.money.mortgage.principal || 0 : 0;
     return '<p class="hint">' + trh('Net worth counts the home, {home}, minus the loan, {loan}.', { home: fmtMoney(home), loan: fmtMoney(loan) }) + '</p>';

@@ -6,7 +6,10 @@
 // room: the bed, the desk by the window, a small sofa, a kitchenette), 'rented-flat-2' (the bedroom with a real desk,
 // the hall, the living room with the TV and the kitchen), 'own-flat-2' (the bedroom with the crib, the living room
 // with the desk corner, the kitchen with the table), 'own-flat-3' (a study with a door, the bedroom with the crib, the
-// living room and kitchen with the play mat and the high chair), 'house-garden' (two floors: the bedroom, Mia's and
+// living room and kitchen with the play mat and the high chair), 'own-flat-4' (the 3-room flat with a kids' room of
+// two beds more), 'own-flat-5' (an old house in the centre: the study with a tiled stove, the bedroom, the older
+// child's room with a desk, the younger ones' room of two beds, the living room and kitchen; both built by bigFlat and
+// drawn by drawBig), 'house-garden' (two floors: the bedroom, Mia's and
 // Leo's rooms, the office with a door upstairs; the workshop in the garage, the hall with the stairs, the living room,
 // the kitchen downstairs; the garden with the swing, the raised bed and the fence) and 'parents-home' (the parents'
 // flat: the hero's old room, their living room and their old kitchen, whose table is the workplace). Their furniture
@@ -83,6 +86,65 @@ const HomesArt = (() => {
     if (!bare) radiator(ctx, g.x + 0.08, g.y + g.h + 0.18, g.w - 0.16, 0.36);
     windowFrame(ctx, L, g);
     curtains(ctx, L, g, curtain);
+  }
+
+  // the big own flats (own-flat-4, own-flat-5): the 3-room flat's study (a door) and bedroom (the crib), then the kids'
+  // rooms — { id, two: true } two kids' beds, { two: false } a bed and a desk — then its living room and kitchen
+  const KIDS_ONE_W = 2.9, KIDS_TWO_W = 3.7, LIVING_W = 6.58;
+  function bigFlat(id, kidRooms) {
+    const d = deskAt('study', 1.05, 1.2, FLOOR), b = bedAt('bedroom', 3.55, 2.05, FLOOR, BED_H, true);
+    const crib = sp('bedroom', 6.67, FLOOR - CRIB_H, 'sleep', -1);
+    const rooms = [{ id: 'study', kind: 'study', x: 0, y: 0, w: 3.3, h: FLOOR }, { id: 'bedroom', kind: 'bed', x: 3.42, y: 0, w: 3.88, h: FLOOR }];
+    const walls = [3.3, 7.3];
+    const windows = [{ room: 'study', x: 0.2, y: 0.45, w: 0.75, h: 1.1 }, { room: 'bedroom', x: 4.3, y: 0.5, w: 0.95, h: 1.0 }];
+    const lights = [{ id: 'study', kind: 'ceiling', x: 1.65, y: 0.42, owner: 'hero', room: 'study' }, { id: 'bedroom', kind: 'ceiling', x: 5.3, y: 0.42, owner: 'room', room: 'bedroom' }];
+    const beds = [];                       // the children's beds in order: { b: bedAt(…), desk }
+    let x = 7.3 + WALL;
+    for (const k of kidRooms) {
+      const w = k.two ? KIDS_TWO_W : KIDS_ONE_W;
+      rooms.push({ id: k.id, kind: 'kids', x, y: 0, w, h: FLOOR, two: !!k.two });
+      if (k.two) {
+        beds.push({ b: bedAt(k.id, x + 0.1, 1.65, FLOOR, KIDBED_H, true) }, { b: bedAt(k.id, x + w - 1.75, 1.65, FLOOR, KIDBED_H, false) });
+        windows.push({ room: k.id, x: x + w / 2 - 0.375, y: 0.5, w: 0.75, h: 1.0 });
+      } else {
+        beds.push({ b: bedAt(k.id, x + 0.1, 1.8, FLOOR, BED_H, true), desk: sp(k.id, x + 2.18, FLOOR, 'desk', 1, { seat: 0.4 }) });
+        windows.push({ room: k.id, x: x + 0.63, y: 0.5, w: 0.85, h: 1.0 });
+      }
+      lights.push({ id: k.id, kind: 'ceiling', x: x + w / 2, y: 0.42, owner: 'room', room: k.id });
+      walls.push(x + w);
+      x += w + WALL;
+    }
+    // the living room and its kitchen (the 3-room flat's, moved along)
+    const LX = x, at = (dx) => LX + dx;
+    rooms.push({ id: 'living', kind: 'living', x: LX, y: 0, w: LIVING_W, h: FLOOR });
+    const s0 = sp('living', at(0.63), FLOOR, 'sit', 1, { seat: SOFA_H }), s1 = sp('living', at(1.13), FLOOR, 'sit', 1, { seat: SOFA_H }), s2 = sp('living', at(1.63), FLOOR, 'sit', -1, { seat: SOFA_H });
+    const cook = sp('living', at(4.03 + 0.79), FLOOR, 'cook', 1);
+    const cl = sp('living', at(2.51), FLOOR, 'eat', 1, { seat: SEAT_H }), high = sp('living', at(3.73), FLOOR - HIGH_H, 'sit', -1);
+    const mat = sp('living', at(1.13), FLOOR + MAT_Y, 'sit', 1);
+    const w0 = { room: 'living', x: at(0.63), y: 0.5, w: 1.1, h: 1.15 };
+    windows.unshift(w0);
+    windows.push({ room: 'living', x: at(2.58), y: 0.55, w: 0.9, h: 1.0 });
+    lights.push({ id: 'living', kind: 'ceiling', x: at(1.13), y: 0.42, owner: 'room', room: 'living' }, { id: 'kitchen', kind: 'ceiling', x: at(5.18), y: 0.5, owner: 'room', room: 'living' });
+    const k1 = beds[0], k2 = beds[1], k3 = beds[2];
+    return {
+      id, w: LX + LIVING_W, h: FLOOR, rooms, walls, doors: { study: 3.3 }, window: w0, windows,
+      spots: { sleep: b.sleep, study: d.spot, side: d.spot, work: d.spot, hobby: s2, family: s0, chores: cook, eat: cl, stand: sp('living', at(2.33), FLOOR, 'stand', 1) },
+      others: {
+        partner: { sleep: sp('bedroom', b.sleep.x - 0.05, b.sleep.y - 0.05, 'sleep', -1), read: b.read, sofa: s2, sofa2: s0, play: s2, mug: seated(s2, 'sit', { hold: 'mug' }),
+          cook, eat: seated(s1, 'eat'), phone: sp('living', at(2.23), FLOOR, 'phone', -1), carry: sp('bedroom', 6.95, FLOOR, 'stand', -1) },
+        baby: { crib, mat, chair: high },
+        kid1: Object.assign({ crib, mat: seated(mat, 'play'), walk: sp('living', at(2.18), FLOOR + MAT_Y, 'walk', -1), chair: high, sofa: s1, play: seated(s1, 'play') },
+          k1 ? { sleep: k1.b.sleep, read: k1.b.read, phone: k1.b.read, desk: k1.desk || seated(cl, 'write') } : {}),
+        kid2: Object.assign({ mat: sp('living', at(0.53), FLOOR + MAT_Y, 'play', 1), sofa: s1, play: seated(s1, 'play') },
+          k2 ? { sleep: k2.b.sleep, read: k2.b.read, desk: k2.desk || seated(cl, 'write'), eat: cl } : {}),
+        kid3: Object.assign({ mat: sp('living', at(1.6), FLOOR + MAT_Y, 'play', -1), sofa: s0 }, k3 ? { sleep: k3.b.sleep, read: k3.b.read } : {}),
+        cat: { catbed: sp('study', 1.92, FLOOR - 0.07, 'sleep', -1), sofa: sp('living', at(1.88), FLOOR - SOFA_H, 'sleep', -1), sill: sp('living', at(1.18), 1.65, 'sit', 1),
+          walk: sp('living', at(3.53), FLOOR + 0.06, 'walk', -1), bed: sp('bedroom', 5.3, FLOOR - BED_H, 'sleep', -1), desk: sp('study', d.pc.x + 0.02, d.pc.y, 'keyboard', -1) }
+      },
+      lights,
+      anchors: { pc: d.pc, desk: d.box, bed: b.box, door: { x: at(2.33), front: true } },
+      shared: false
+    };
   }
 
   const HOME_LAYOUTS = {
@@ -226,6 +288,14 @@ const HomesArt = (() => {
         shared: false
       };
     },
+
+    // an own four-room flat (2016+): the study with a door, the bedroom with the crib, the kids' room (two beds),
+    // the living room and its kitchen — the 3-room flat with a kids' room more
+    'own-flat-4': () => bigFlat('own-flat-4', [{ id: 'kids', two: true }]),
+
+    // an own five-room flat in an old house in the centre (2018+): the study with its tiled stove, the bedroom, the
+    // older child's room (a bed and a desk), the younger ones' room (two beds), the living room and its kitchen
+    'own-flat-5': () => bigFlat('own-flat-5', [{ id: 'kid', two: false }, { id: 'kids', two: true }]),
 
     // a house with a garden (2022+): upstairs the bedroom, Mia's and Leo's rooms, the office with a door; downstairs
     // the workshop in the garage, the hall with the stairs, the living room, the kitchen; the garden outside
@@ -421,6 +491,78 @@ const HomesArt = (() => {
     partitionAt(ctx, L.walls[1], FLOOR);
   }
 
+  // the big own flats: the 4-room one in a newer house, the 5-room one in an old house in the centre (darker wood, a
+  // tiled stove in the study, a stucco rosette round the ceiling lights)
+  function drawBig(ctx, L, light, o) {
+    const old = L.id === 'own-flat-5';
+    const r = Rng.stream(Rng.hash(L.id, o.seed || 0)), R = L.rooms;
+    const KID_COLS = [['#efe0e6', '#b8a0c0'], ['#e2ebe4', '#8fb0a0'], ['#f0e6d2', '#c9a46a']];
+    const cols = R.map((rm, i) => rm.kind === 'study' ? (old ? ['#e6e2d6', '#5f6f62'] : ['#e2e6e0', '#6f8a8c'])
+      : rm.kind === 'bed' ? (old ? ['#ece2d6', '#9a7f8a'] : ['#ece0d8', '#a89aa8'])
+        : rm.kind === 'kids' ? KID_COLS[(i - 2) % KID_COLS.length] : (old ? ['#f0e6d0', '#a8865c'] : ['#f0e8d6', '#b5a07c']));
+    shell(ctx, L, light, { segments: segsOf(R, cols, L.w) });
+    floor(ctx, L, light);
+    const LV = R[R.length - 1], at = (dx) => LV.x + dx;
+    floorTiles(ctx, at(3.88), L.w - at(3.88), '#e6e0d4', '#c4bcae', FLOOR);
+    const winOf = (room, i) => L.windows.filter((g) => g.room === room)[i || 0];
+    // the study: the window beside the desk, the home office; a bookcase (the 4-room) or the tiled stove (the 5-room)
+    win(ctx, L, winOf('study'), old ? '#7a6a5a' : '#5f7088', true);
+    office(ctx, 1.05, 1.2, FLOOR, o, 0.95, 2.4, true);
+    if (old) tiledStove(ctx, 2.52);
+    else fa(ctx, 'bookshelf', 2.48, FLOOR, { w: 0.72, h: 1.85, seed: 4 });
+    // the bedroom: the double bed, the nightstand, the crib
+    win(ctx, L, winOf('bedroom'), old ? '#b58a8a' : '#c9a0a8', true);
+    fa(ctx, 'double-bed', 3.55, FLOOR, { facing: -1, color: old ? '#c9b8a6' : '#b9c7d8', board: old ? WD.dark : '#8a7a8c' });
+    fa(ctx, 'nightstand', 5.66, FLOOR);
+    fa(ctx, 'crib', 6.12, FLOOR, { w: 1.1 });
+    poster(ctx, 6.2, 0.6, 0.9, 0.28, 'photos', r);
+    // the kids' rooms
+    let n = 0;
+    for (const rm of R.filter((x) => x.kind === 'kids')) {
+      const x = rm.x;
+      win(ctx, L, winOf(rm.id), ['#6b9a7a', '#b8a0c0', '#e3a35a'][n % 3], true);
+      if (rm.two) {
+        poster(ctx, x + 0.35, 0.7, 0.5, 0.6, 'game', r);
+        poster(ctx, x + rm.w - 0.9, 0.75, 0.55, 0.4, 'map', r);
+        fa(ctx, 'kids-bed', x + 0.1, FLOOR, { w: 1.65, facing: -1, color: '#5f9ac8', toy: '#c9a46a' });
+        fa(ctx, 'kids-bed', x + rm.w - 1.75, FLOOR, { w: 1.65, facing: 1, color: '#e3a35a', toy: '#a9cbe0' });
+      } else {
+        poster(ctx, x + 1.95, 0.75, 0.42, 0.6, 'band', r);
+        fa(ctx, 'bed', x + 0.1, FLOOR, { w: 1.8, facing: -1, color: '#8a72a8', wood: '#e8dccb' });
+        fa(ctx, 'kids-desk', x + 1.96, FLOOR, { w: 0.85, color: '#f2efe8', chairColor: '#b8a0c0' });
+      }
+      n++;
+    }
+    // the living room: the sofa and the play mat, the table with the high chair, the kitchen
+    win(ctx, L, winOf('living'), old ? '#a8865c' : '#d9b25a', true);
+    fa(ctx, 'sofa', at(0.13), FLOOR, { w: 2.0, color: old ? '#8a6a7a' : '#7f9a8a', cushion: '#e8b7b0' });
+    fa(ctx, 'play-mat', at(0.33), FLOOR, { w: 1.3 });
+    fa(ctx, 'toy-box', at(2.18), FLOOR, { w: 0.4, color: '#a9cbe0' });
+    win(ctx, L, winOf('living', 1), '#e9dcc6', true);
+    fa(ctx, 'table', at(2.63), FLOOR, { w: 0.9, highchair: 'right' });
+    fa(ctx, 'kitchen', at(4.03), FLOOR, { w: 2.45, style: old ? 'basic' : 'modern', drawing: true, coffee: true });
+    if (old) for (const li of L.lights) if (li.kind === 'ceiling') { ctx.strokeStyle = 'rgba(150, 130, 100, 0.35)'; ctx.lineWidth = 0.012; ctx.beginPath(); ctx.ellipse(li.x, 0.02, 0.32, 0.06, 0, 0, PI); ctx.stroke(); }
+    lamps(ctx, L);
+    partitionAt(ctx, L.walls[0], FLOOR, old ? '#d9cdb8' : '#e8e2d6');
+    for (const x of L.walls.slice(1)) partitionAt(ctx, x, FLOOR);
+  }
+  // a Swedish tiled stove (kakelugn) in an old flat's corner: white tiles with a blue flower, brass doors, a crown
+  function tiledStove(ctx, x) {
+    const w = 0.62, h = 2.15, top = FLOOR - h, body = top + 0.2, base = FLOOR - 0.12;
+    shadow(ctx, x + 0.04, top + 0.02, w, h);
+    box(ctx, x - 0.04, base, w + 0.08, 0.12, '#d9d2c4', 0.01);
+    box(ctx, x, body, w, base - body, '#f3eee4', 0.015);
+    for (let y = body + 0.15; y < base - 0.02; y += 0.15) line(ctx, x + 0.01, y, x + w - 0.01, y, '#dcd3c2', 0.008);
+    for (let i = 1; i < 4; i++) line(ctx, x + i * w / 4, body + 0.01, x + i * w / 4, base - 0.01, '#dcd3c2', 0.008);
+    ctx.fillStyle = '#7a95b8';
+    for (let y = body + 0.075; y < base - 0.05; y += 0.15) for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(x + (i + 0.5) * w / 4, y, 0.018, 0, 2 * PI); ctx.fill(); }
+    box(ctx, x + 0.17, FLOOR - 0.72, 0.28, 0.2, '#c9a45a', 0.02);
+    box(ctx, x + 0.19, FLOOR - 0.7, 0.24, 0.16, '#b38d48', 0.015);
+    box(ctx, x + 0.19, FLOOR - 1.2, 0.24, 0.16, '#c9a45a', 0.02);
+    box(ctx, x - 0.05, top + 0.1, w + 0.1, 0.1, '#ebe4d6', 0.02);
+    box(ctx, x + 0.06, top, w - 0.12, 0.11, '#ebe4d6', 0.04);
+  }
+
   function drawHouse(ctx, L, light, o) {
     const r = Rng.stream(Rng.hash('house', o.seed || 0));
     const U = UPPER, G = GROUND, gy = G - FLOOR, IN = L.inside, V = L.void;
@@ -568,7 +710,7 @@ const HomesArt = (() => {
   }
 
   const WD = Palette.WOOD;
-  const HOME_DRAW = { room: drawRoomHome, 'rented-studio': drawStudio, 'rented-flat-2': drawFlat2, 'own-flat-2': drawOwn2, 'own-flat-3': drawOwn3, 'house-garden': drawHouse, 'parents-home': drawParents };
+  const HOME_DRAW = { room: drawRoomHome, 'rented-studio': drawStudio, 'rented-flat-2': drawFlat2, 'own-flat-2': drawOwn2, 'own-flat-3': drawOwn3, 'own-flat-4': drawBig, 'own-flat-5': drawBig, 'house-garden': drawHouse, 'parents-home': drawParents };
 
   RoomsArt.register(HOME_LAYOUTS, HOME_DRAW);
   return { LAYOUTS: HOME_LAYOUTS, DRAW: HOME_DRAW };

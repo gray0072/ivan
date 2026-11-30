@@ -19,6 +19,9 @@
 //                       schoolkid, the teen, the parents aging, Max, Dana, colleagues, Byte (young, old) and a dog
 //   aging-sheet.png     the hero at 18, 25, 32, 40 and 50 in four rows of looks (the last row alternates two),
 //                       the clothes of each age's era, and the faces at 3×
+//   home-<id>-<day|evening|night>.png   with --all only (and nothing else): every home of data/homes.js drawn by the
+//                       stock scene from a fixture that fits it (the dorm's for the dorm and the shared flat, the
+//                       family's for a home for 3 or more, else the 2016 flat's), to check that none is empty or broken
 //   furniture-sheet.png every FurnitureArt id, and the home office by S.desk across the eras (into dev-life-homes in
 //                       the system temp folder: a check, not one of the committed pictures)
 // The homes are drawn by render/scene.js with the family placed by PeopleArt.household: the steps load a copy of
@@ -213,6 +216,27 @@ module.exports = async ({ page, desktop, ev, sleep, log }) => {
   await check(`document.getElementById('start').hidden = true; I18N.set('en'); S = null; 'ok'`);
   for (const f of ['dorm-2010', 'flat-2016', 'family-2025', 'house-2038']) await check(FIX(f));
   await check(LIB);
+  // --all: every home of data/homes.js through the stock scene at day, evening and night, one PNG each (home-<id>-<when>)
+  if (process.argv.indexOf('--all') >= 0) {
+    const ids = await ev(`HOMES.map((h) => h.id)`);
+    for (const id of ids) {
+      for (const [tag, hh, act, detail] of [['day', 11, 'hobby', 'reading'], ['evening', 20, 'study', 'backend'], ['night', 2, 'sleep', null]]) {
+        await save('home-' + id + '-' + tag, `(() => {
+          const id = ${JSON.stringify(id)}, h = HOMES.find((x) => x.id === id);
+          const fx = id === 'dorm' || id === 'shared-flat' ? 'dorm-2010' : h.fits >= 3 ? 'family-2025' : 'flat-2016';
+          const y = Math.max(+h.from, fx === 'dorm-2010' ? 2012 : fx === 'family-2025' ? 2025 : 2016);
+          const st = __hs.state(fx, id, [y, 10, 8, ${hh}, 18], { act: ${JSON.stringify(act)}, place: 'home', vignette: null, detail: ${JSON.stringify(detail)} });
+          const c = __hs.stage(RoomsArt.layout(id), 100);
+          Scene.attach(c); Scene.setInsets(() => ({ top: 4, right: 4, bottom: 4, left: 4 })); Scene.debug.weather = 'clear';
+          S = st;
+          try { Scene.frame(st, 0); } finally { S = null; }
+          return c.toDataURL('image/png');
+        })()`);
+      }
+    }
+    log('page errors above, if any; every home in ' + out);
+    return;
+  }
   const pv = previewScene();
   if (pv.notes.length) log('render/scene.js changed: the household patch did not apply (' + pv.notes.join(', ') + '); the stock scene draws the family');
   else log('render/scene.js patched for the preview: ' + (await check(pv.src + '\n;typeof ScenePreview.frame')));

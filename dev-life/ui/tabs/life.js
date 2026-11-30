@@ -3,8 +3,11 @@
 // Dev Life — ui/tabs/life.js: the 🏠 Life tab (spec/screens.md › The tabs, spec/life.md › Home, People, Illness and
 // burnout, SPEC.md › Idle play): four views on a switch —
 //   Home:      the home now (its cost a month: the rent, or the mortgage and the building's fee; the commute; comfort),
-//              moving (every home open now with Home.quote: a month, the money needed now, why not), the helpers money
-//              buys time with, the furniture, the food's mix and the coffee;
+//              the homes owned and not lived in (worth, bills, their part of the loan, Sell with a confirmation),
+//              moving (every home open now with Home.quote: a month, the money needed now, why not — each compared
+//              with the home now, ▲ better / ▼ worse: the month, the space and rooms, the commute from there, comfort,
+//              the place for work, room for the family, the home's own daily effects; leaving an own home asks Sell or
+//              Keep), the helpers money buys time with, the furniture, the food's mix and the coffee;
 //   People:    the partner (the stage, Love, the next step from People.next(), Looking or not, shared or separate
 //              money), the kids (age, stage, the bond), the friends (the circle's size and closeness, the named ones),
 //              the parents' age, the pet (or adopt one);
@@ -75,6 +78,8 @@ const LifeTab = {
     return f ? f() : p;
   },
   money(n) { return '🪙 ' + Glossary.esc(fmtMoney(Math.round(n || 0))); },
+  // hours with the decimals they have (0.5 h is never shown as 1 h: fmtNum rounds to whole numbers by default)
+  hrs(n) { const a = Math.abs(n || 0); return fmtNum(n, Math.abs(a * 10 - Math.round(a * 10)) > 1e-6 ? 2 : a % 1 ? 1 : 0); },
   bar(v, cls) {
     const x = Math.max(0, Math.min(100, Math.round(v || 0)));
     return '<span class="lfBar' + (cls ? ' ' + cls : '') + '"><i style="width:' + x + '%"></i></span>';
@@ -91,7 +96,7 @@ const LifeTab = {
   key() {
     const P = S.people, H = S.home;
     return JSON.stringify([this.view, I18N.lang, Cal.dayOfHour(S.hour), Math.round(S.money.cash / 500), H.id, H.helpers.length, H.furniture.length, H.coffee,
-      JSON.stringify(H.food), P.partner && P.partner.stage, P.kids.length, P.pet && P.pet.name, P.looking, S.money.shared, S.autopilot.on,
+      JSON.stringify(H.food), (H.owned || []).map((r) => r.id).join(','), H.commute.means, S.routine.plans.weekday.commute, P.partner && P.partner.stage, P.kids.length, P.pet && P.pet.name, P.looking, S.money.shared, S.autopilot.on,
       S.autopilot.rules.join(','), S.body.illness && S.body.illness.id, S.body.eyes, !!S.body.pain, S.events.feed.length, S.money.tight]);
   },
 
@@ -142,14 +147,15 @@ const LifeTab = {
       '<div class="lfTitle">🏠 <b>' + esc(h ? tr(h.name) : H.id) + '</b> <span class="hint small">' + esc(this.distName(H.commute.dist)) + ' · ' +
         trh('since {date}', { date: fmtMonth(H.since || S.hour) }) + '</span></div>' + cost +
       '<div class="tRow"><span>' + trh('The [[commute|commute]] a workday') + '</span><b>' +
-        esc(commuteH ? tr('{h} h {how}', { h: fmtNum(commuteH), how: this.meansName(H.commute.means) }) : tr('none')) + '</b></div>' +
+        esc(commuteH ? tr('{h} h {how}', { h: this.hrs(commuteH), how: this.meansName(H.commute.means) }) : tr('none')) + '</b></div>' +
       '<div class="tRow"><span>' + trh('Comfort') + '</span><b>' + this.bar(H.comfort) + ' ' + esc(fmtNum(Math.round(H.comfort))) + '</b></div>' +
       '<div class="tRow"><span>' + trh('Living here') + '</span><b>' + esc(tr('{n} of {max}', { n: Home.size(), max: (h && h.fits) || 1 })) + '</b></div>' +
       (H.mustMove ? '<p class="note warm">' + trh('You have to move out by {date}.', { date: fmtDate(H.mustMove.by) }) + '</p>' : '') +
       '</div>';
-    html += this.movesHtml() + this.foodHtml() + this.thingsHtml();
+    html += this.keptHtml() + this.movesHtml() + this.foodHtml() + this.thingsHtml();
     el.innerHTML = html;
     el.querySelectorAll('[data-move]').forEach((b) => b.addEventListener('click', () => this.askMove(b.dataset.move)));
+    el.querySelectorAll('[data-sell]').forEach((b) => b.addEventListener('click', () => this.askSell(b.dataset.sell)));
     el.querySelectorAll('[data-furn]').forEach((b) => b.addEventListener('click', () => this.act(Home.buyFurniture(b.dataset.furn), 'Not enough money')));
     el.querySelectorAll('[data-help]').forEach((b) => b.addEventListener('click', () => this.act(Home.buyHelper(b.dataset.help), 'Not enough money')));
     el.querySelectorAll('[data-drop]').forEach((b) => b.addEventListener('click', () => this.act(Home.dropHelper(b.dataset.drop))));
@@ -200,38 +206,120 @@ const LifeTab = {
     others.forEach((k, j) => { out[k] = got[j] * step; });
     return out;
   },
+  // the place for the workplace, worst to best (data/homes.js › space)
+  SPACES: ['kitchen-table', 'corner', 'small-desk', 'window-desk', 'bedroom-desk', 'study', 'office'],
+  spaceName(sp) {
+    const f = { 'kitchen-table': () => tr('A kitchen table'), corner: () => tr('A corner of a small desk'), 'small-desk': () => tr('A small desk'),
+      'window-desk': () => tr('A desk by the window'), 'bedroom-desk': () => tr('A real desk in the bedroom'), study: () => tr('A study with a door'),
+      office: () => tr('A home office with a door') }[sp];
+    return f ? f() : sp;
+  },
+  // the rooms that are the hero's: a shared home is one room, else every room but a kitchen, a hall or a garden
+  roomsOf(h) { return !h ? 0 : h.shared ? 1 : h.rooms.filter((r) => ['kitchen', 'hall', 'garden'].indexOf(r) < 0).length; },
+  // the home's own daily effects on the meters (its mods and a noisy night), to compare two homes
+  homeDay(h) {
+    const out = {};
+    if (!h || !h.mods) return out;
+    for (const m of Object.keys(h.mods.day || {})) out[m] = (out[m] || 0) + h.mods.day[m];
+    if (h.mods.noise) out.rest = (out.rest || 0) + h.mods.noise * HOME_NOISE_REST;
+    return out;
+  },
+  // one home against the one lived in: a row with ▲ (better than now) or ▼ (worse) and the difference
+  cmpRow(label, value, now, there, up, diff) {
+    const better = now === null || there === now ? 0 : (there > now) === up ? 1 : -1;
+    const mark = better > 0 ? '<i class="ocMark">▲</i>' : better < 0 ? '<i class="ocMark">▼</i>' : '';
+    return '<div class="tRow"><span>' + label + '</span><b class="' + (better > 0 ? 'up' : better < 0 ? 'down' : '') + '">' + mark + value +
+      (better && diff ? ' <small>' + Glossary.esc(diff) + '</small>' : '') + '</b></div>';
+  },
   movesHtml() {
     const esc = Glossary.esc;
     const ids = Home.available();
     if (!ids.length) return '';
+    const cur = Home.def(), monthNow = Home.monthlyNow(), commuteNow = S.routine.plans.weekday.commute || 0;
+    const comfortNow = Home.comfortAt(S.home.id), dayNow = this.homeDay(cur), spaceNow = this.SPACES.indexOf(cur ? cur.space : '');
+    const signed = (n, f) => (n > 0 ? '+' : '−') + f(Math.abs(n));
     const rows = ids.map((id) => {
       const q = Home.quote(id), h = Home.def(id);
       if (!q || !h) return '';
       const can = q.ok || id === 'parents';
+      const commute = Home.commuteAt(id), comfort = Home.comfortAt(id), rooms = this.roomsOf(h);
+      // the home's own effects a day against the one now (higher is better on every meter)
+      const day = this.homeDay(h), fx = [];
+      for (const m of METERS) {
+        const d = (day[m.id] || 0) - (dayNow[m.id] || 0);
+        if (Math.abs(d) < 0.005) continue;
+        fx.push('<span class="fxi ' + (d > 0 ? 'up' : 'down') + '" title="' + esc(tr(m.name)) + '">' + m.icon + '<b>' + (d > 0 ? '▲' : '▼') + '</b></span>');
+      }
       return '<div class="lfMove' + (can ? '' : ' off') + '">' +
-        '<div class="lfMoveTop"><b>' + esc(tr(h.name)) + '</b><span class="hint small">' + esc(this.distName(h.dist)) + ' · ' +
-          esc(tr('{n} m²', { n: h.area || '?' })) + (q.kind === 'buy' ? ' · ' + trh('to buy') : '') + '</span></div>' +
-        '<div class="tRow"><span>' + trh('A month') + '</span><b>' + this.money(q.monthly) + '</b></div>' +
+        '<div class="lfMoveTop"><b>' + esc(tr(h.name)) + '</b><span class="hint small">' + esc(this.distName(h.dist)) +
+          (q.kind === 'buy' ? ' · ' + trh('to buy') : q.kind === 'own' ? ' · ' + trh('yours') : '') + '</span></div>' +
+        this.cmpRow(trh('A month'), this.money(q.monthly), monthNow, q.monthly, false, signed(q.monthly - monthNow, fmtMoney)) +
         (q.kind === 'buy' ? '<div class="tRow"><span>' + trh('The price') + '</span><b>' + this.money(q.price) + '</b></div>' : '') +
+        this.cmpRow(trh('Space'), esc(tr('{n} m²', { n: h.area || '?' })) + ' · ' + esc(rooms === 1 ? tr('1 room') : tr('{n} rooms', { n: rooms })),
+          cur ? cur.area : null, h.area, true, signed((h.area || 0) - (cur ? cur.area : 0), (n) => tr('{n} m²', { n }))) +
+        this.cmpRow(trh('The [[commute|commute]] a workday'), esc(commute ? tr('{h} h', { h: this.hrs(commute) }) : tr('none')), commuteNow, commute, false,
+          signed(commute - commuteNow, (n) => tr('{h} h', { h: this.hrs(n) }))) +
+        this.cmpRow(trh('Comfort'), esc(fmtNum(comfort)), comfortNow, comfort, true, signed(comfort - comfortNow, fmtNum)) +
+        this.cmpRow(trh('For work at home'), esc(this.spaceName(h.space)), spaceNow, this.SPACES.indexOf(h.space), true, '') +
+        this.cmpRow(trh('Room for'), esc(tr('{n} of {max}', { n: Home.size(), max: h.fits || 1 })), cur ? cur.fits || 1 : null, h.fits || 1, true, '') +
+        (fx.length ? '<div class="tRow"><span>' + trh('Every day there') + '</span><span class="fx">' + fx.join('') + '</span></div>' : '') +
         '<div class="tRow"><span>' + (q.kind === 'buy' ? trh('Needed now: the [[down payment|down-payment]], the fees, the move') : trh('Needed now: the move')) +
           '</span><b class="' + (q.ok ? '' : 'down') + '">' + this.money(q.need) + '</b></div>' +
         (q.why || !Home.fits(id) ? '<p class="hint small">' + trh(q.why || 'Too small for the family') + '</p>' : '') +
         (q.ok && !q.comfy && q.kind === 'buy' ? '<p class="hint small">' + trh('Little money would be left after it.') + '</p>' : '') +
-        '<button type="button" class="ghost small" data-move="' + esc(id) + '"' + (can ? '' : ' disabled') + '>' + (q.kind === 'buy' ? trh('Buy and move') : trh('Move here')) + '</button>' +
+        '<button type="button" class="ghost small" data-move="' + esc(id) + '"' + (can ? '' : ' disabled') + '>' +
+          (q.kind === 'buy' ? trh('Buy and move') : q.kind === 'own' ? trh('Move back in') : trh('Move here')) + '</button>' +
         '</div>';
     }).join('');
     return '<h3>' + trh('Move') + '</h3><p class="hint">' + trh('Money you have: {n} (with the savings, the fund and what your home would sell for).', { n: fmtMoney(Home.quote(ids[0]).have) }) + '</p>' +
+      '<p class="hint small">' + trh('▲ better than your home now, ▼ worse. The commute is to your job and classes now, by the way you would go from there.') + '</p>' +
       '<div class="lfMoves">' + rows + '</div>';
   },
   askMove(id) {
-    const q = Home.quote(id), h = Home.def(id);
+    const q = Home.quote(id), h = Home.def(id), cur = Home.def();
     if (!q || !h) return;
     const params = { home: tr(h.name), need: fmtMoney(q.need), monthly: fmtMoney(q.monthly) };
+    const done = (ok) => { if (!ok) HUD.banner('Not enough money', null); this.redraw(); };
+    const choices = [];
+    let text = 'It takes {need} now and about {monthly} a month. Moving takes a weekend.';
+    if (cur && cur.buy) {
+      // the own home left: sold (as before), or kept — its bills and its part of the loan go on, and it can be sold later
+      const sq = Home.saleQuote(S.home.id), qk = Home.quote(id, true);
+      params.mine = tr(cur.name); params.net = fmtMoney(sq ? sq.net : 0); params.bills = fmtMoney(Money.price(cur.fee || 0));
+      text = 'It takes {need} now and about {monthly} a month. Moving takes a weekend. Your {mine} would bring {net} if sold; kept, its bills stay, {bills} a month.';
+      choices.push({ label: 'Sell yours and move', params, fx: HOME_MOVE_FX, onPick: () => done(Home.move(id)) });
+      choices.push({ label: 'Keep yours and move', params, fx: HOME_MOVE_FX, disabled: qk && qk.ok ? null : 'Not enough money without selling',
+        onPick: () => done(Home.move(id, false, true)) });
+    } else choices.push({ label: 'Move', params, fx: HOME_MOVE_FX, onPick: () => done(Home.move(id)) });
+    choices.push({ label: 'Not now', primary: true, onPick: () => {} });
+    Cards.open({ title: q.kind === 'buy' ? 'Buy: {home}?' : 'Move: {home}?', params, icon: '🏠', text, choices });
+  },
+  // the homes owned and not lived in: what each is worth, its bills, Sell
+  keptHtml() {
+    const esc = Glossary.esc;
+    const list = Home.kept();
+    if (!list.length) return '';
+    return '<h3>' + trh('Your other homes') + '</h3><div class="tCard">' + list.map((r) => {
+      const h = Home.def(r.id), sq = Home.saleQuote(r.id);
+      if (!h || !sq) return '';
+      return '<div class="lfTitle">🏠 <b>' + esc(tr(h.name)) + '</b> <span class="hint small">' + esc(this.distName(h.dist)) + ' · ' +
+          trh('yours since {date}', { date: fmtMonth(r.since) }) + '</span></div>' +
+        '<div class="tRow"><span>' + trh('Worth now') + '</span><b>' + this.money(sq.price) + '</b></div>' +
+        '<div class="tRow"><span>' + trh('The building and the bills') + '</span><b>' + this.money(Money.price(h.fee || 0)) + '</b></div>' +
+        (sq.debt ? '<div class="tRow"><span>' + trh('Its part of the [[mortgage|mortgage]]') + '</span><b>' + this.money(sq.debt) + '</b></div>' : '') +
+        '<button type="button" class="ghost small" data-sell="' + esc(r.id) + '">' + trh('Sell for {n}', { n: fmtMoney(sq.net) }) + '</button>';
+    }).join('') + '<p class="hint small">' + trh('Nobody lives there: it costs its bills every month. Move back in from the list below, or sell it.') + '</p></div>';
+  },
+  askSell(id) {
+    const h = Home.def(id), sq = Home.saleQuote(id);
+    if (!h || !sq) return;
+    const params = { home: tr(h.name), price: fmtMoney(sq.price), fee: fmtMoney(sq.fee), debt: fmtMoney(sq.debt), net: fmtMoney(sq.net), n: fmtMoney(sq.net) };
     Cards.open({
-      title: q.kind === 'buy' ? 'Buy: {home}?' : 'Move: {home}?', params, icon: '🏠',
-      text: 'It takes {need} now and about {monthly} a month. Moving takes a weekend.',
+      title: 'Sell: {home}?', params, icon: '🏠',
+      text: sq.debt ? 'It sells for {price}. The agent takes {fee}, {debt} pays off its part of the loan, and {net} comes to your account.'
+        : 'It sells for {price}. The agent takes {fee}, and {net} comes to your account.',
       choices: [
-        { label: 'Move', params, fx: HOME_MOVE_FX, onPick: () => { if (!Home.move(id)) HUD.banner('Not enough money', null); this.redraw(); } },
+        { label: 'Sell for {n}', params, onPick: () => { Home.sell(id); this.redraw(); } },
         { label: 'Not now', primary: true, onPick: () => {} }
       ]
     });
@@ -251,7 +339,7 @@ const LifeTab = {
     return '<h3>' + trh('Food') + '</h3><div class="tCard lfFood">' + rows +
       (S.money.tight ? '<p class="note warm">' + trh('Money is tight: the cheapest choices are on until the account grows again.') + '</p>' : '') +
       '<div class="tRow"><span>' + trh('Food a month') + '</span><b>' + this.money(Money.foodMonth()) + '</b></div>' +
-      (meals !== null ? '<div class="tRow"><span>' + trh('Chores and meals a day') + '</span><b>' + esc(tr('{h} h', { h: fmtNum(Math.round(meals * 10) / 10) })) + '</b></div>' : '') +
+      (meals !== null ? '<div class="tRow"><span>' + trh('Chores and meals a day') + '</span><b>' + esc(tr('{h} h', { h: this.hrs(Math.round(meals * 10) / 10) })) + '</b></div>' : '') +
       '<p class="hint small">' + trh('Cooking is the cheapest and the healthiest, but it takes time. Fast food buys an hour with money and health.') + '</p>' +
       '</div><h3>' + trh('Coffee') + '</h3><div class="seg wide lfCoffee">' + coffee + '</div>';
   },
@@ -273,7 +361,7 @@ const LifeTab = {
     const have = H.furniture.filter((id) => HOME_FURNITURE[id]).map((id) => this.furnitureName(id)).join(', ');
     const helpers = Object.keys(HOME_HELPERS).filter((id) => y >= HOME_HELPERS[id].from).map((id) => {
       const x = HOME_HELPERS[id], on = H.helpers.indexOf(id) >= 0;
-      const saves = x.choresH ? tr('−{h} h of chores a day', { h: fmtNum(-x.choresH) }) : x.commuteX ? tr('A shorter commute') : '';
+      const saves = x.choresH ? tr('−{h} h of chores a day', { h: this.hrs(-x.choresH) }) : x.commuteX ? tr('A shorter commute') : '';
       const price = (x.kr ? fmtMoney(Money.price(x.kr)) : '') + (x.monthly ? (x.kr ? ' + ' : '') + tr('{n} a month', { n: fmtMoney(Money.price(x.monthly)) }) : '');
       return '<div class="lfItem"><span>' + esc(this.helperName(id)) + '<small>' + esc(saves) + '</small></span>' +
         (on ? '<button type="button" class="ghost small" data-drop="' + id + '">' + trh('Stop') + '</button>'
