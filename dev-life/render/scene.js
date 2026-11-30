@@ -21,7 +21,8 @@
 //   Scene.attach(canvas)          sizes it to its box × devicePixelRatio and keeps it sized; listens to the Bus
 //                                 (pop, activity, speed) and to swipes (the portrait pan)
 //   Scene.view(S) → { hourF, date: { y, m, d, dow }, season, weather, year, homeId, now, out, vignette, hero,
-//                     others, cast, desk, extras, job: { kind, where, title } | null, kids, pc, lights: { lamp, monitor,
+//                     others, cast, desk, extras, job: { kind, where, title } | null, kids, partner: { look, name, stage }
+//                     | null, pc, lights: { lamp, monitor,
 //                     item, on }, pops }   (hero = HeroArt.params
 //                     + { spot }; others = PeopleArt params + { x, y, facing, heightCm, weightKg, clothes, colors,
 //                     room, hold }; pops = [{ icon, sign, t }])
@@ -307,6 +308,7 @@ const Scene = (() => {
       // the places (render/vignettes-work.js) read the job and the kids from here, never from S
       job: S.job ? { kind: S.job.kind, where: S.job.where, title: S.job.title } : null,
       kids: ((S.people && S.people.kids) || []).map((k) => ({ born: k.born, look: k.look, bond: k.bond, name: k.name })),
+      partner: S.people && S.people.partner ? { look: S.people.partner.look, name: S.people.partner.name, stage: S.people.partner.stage } : null,
       pc: { kind: (mach && mach.kind) || 'laptop', glow: atPc ? 1 : 0, model: mach && mach.model },
       lights: { lamp: 0, monitor: atPc ? 1 : 0, item: lampItem, on: [] },
       pops: st.pops.map((p) => ({ icon: p.icon, sign: p.sign, t: p.t }))

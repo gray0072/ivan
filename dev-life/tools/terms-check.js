@@ -59,7 +59,7 @@ const HOOKS = ['day', 'week', 'month', 'birthday', 'examEve', 'session', 'gradua
 // `chance: 1` — never rolled by the engine, so it needs no chance of its own
 const OFFERED_HOOK = 'life';
 const DERIVED = ['$age', '$year', '$month', '$dow', '$hourOfDay', '$chapter', '$student', '$employed', '$title', '$focus',
-  '$worth', '$monthIncome', '$kids', '$partnerStage', '$homeKind'];
+  '$worth', '$monthIncome', '$kids', '$youngestAge', '$expecting', '$partnerStage', '$homeKind'];
 const HAS = ['partner', 'kids', 'pet', 'car', 'backup', 'ups', 'diploma', 'master', 'desktop', 'mac', 'laptop'];
 // things the hero may own (['$owns', id, …] / ['$ownsNone', id, …]; fx gets): desk items, furniture, home helpers
 const THINGS = ctx.run('DESK_ITEMS.map((d) => d.id).concat(Object.keys(HOME_FURNITURE), Object.keys(HOME_HELPERS))');
@@ -329,8 +329,9 @@ for (const c of CARDS) {
   if (c.params !== undefined) {
     for (const [p, spec] of Object.entries(c.params)) {
       const ok = Array.isArray(spec) && ((['int', 'range'].includes(spec[0]) && typeof spec[1] === 'number' && typeof spec[2] === 'number' && spec[1] <= spec[2]) ||
-        (spec[0] === 'pick' && Array.isArray(spec[1]) && spec[1].length > 0));
-      if (!ok) err(w, 'params.' + p + ' is not [int|range, a, b] or [pick, [..]]');
+        (spec[0] === 'pick' && Array.isArray(spec[1]) && spec[1].length > 0) ||
+        (spec[0] === 'kid' && Number.isInteger(spec[1]) && spec[1] >= 0 && spec[1] < 3));
+      if (!ok) err(w, 'params.' + p + ' is not [int|range, a, b], [pick, [..]] or [kid, i]');
     }
   }
 

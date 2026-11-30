@@ -17,7 +17,8 @@
 //   wait: game days it waits unanswered before the autopilot or `ignore` answers it (small cards),
 //   ignore: a choice id taken when it times out,
 //   params: { name: [conditionless roll spec] } — values rolled when the card comes (kept in the instance, so a saved
-//     card shows the same numbers): { n: ['int', 500, 1500] }, { friend: ['pick', ['max', 'dana']] },
+//     card shows the same numbers): { n: ['int', 500, 1500] }, { friend: ['pick', ['max', 'dana']] }, { kid: ['kid', 0] }
+//     (the name of the hero's first child, 1 the second …),
 //   choices: [{ id, label, fx: { … }, odds: [{ p: 0.3, fx: { … }, text }], needs: [conditions], why: a text shown when
 //     `needs` fails, auto: bool (the autopilot's default) }] }
 
@@ -1481,14 +1482,35 @@ const EVENT_CARDS = [
       { id: 'away', label: 'Plan a weekend away', fx: { love: 14, mood: 6, calm: 5, money: -2500, hours: 8 } },
       { id: 'help', label: 'See a couples counsellor', fx: { love: 12, calm: 6, money: -1200, hours: 2 } }] },
 
-  // `kidWish` (flag) — the joint decision; the people sim (S4·A) brings the child (spec/life.md › Kids)
-  { id: 'ready-for-child', kind: 'family', tags: ['love', 'kids'], art: 'home', pause: 'always',
+  // `kidWish` (flag) — the joint decision; the people sim (S4·A) brings the child (spec/life.md › Kids). One card by
+  // the kids there are (at most three): the first child, a brother or sister for the first, a third one; never while
+  // a baby is on the way, the next ask only once the youngest is a year old. The picture 'family' (render/
+  // vignettes-home.js) is the two of them on the sofa with the kids there are, at their real ages.
+  { id: 'ready-for-child', kind: 'family', tags: ['love', 'kids'], art: 'family', pause: 'always',
     title: 'Are we ready?',
     text: 'Your partner holds a friend\'s baby and looks at you. A child means less sleep, less money and a lot of love.',
-    when: { from: '2016-01', hours: [18, 22], if: [['$partnerStage', 'in', ['living', 'married']], ['$kids', '<', 3], ['$age', '>=', 26], ['meters.love', '>=', 55]], chance: 0.005, cooldownDays: 365, weight: 1 },
+    when: { from: '2016-01', hours: [18, 22], if: [['$partnerStage', 'in', ['living', 'married']], ['$kids', '==', 0], ['$expecting', '==', false], ['$age', '>=', 26], ['meters.love', '>=', 55]], chance: 0.005, cooldownDays: 365, weight: 1 },
     choices: [
       { id: 'yes', label: 'Yes, we are ready', fx: { love: 10, mood: 8, calm: -3, flag: { kidWish: true } } },
       { id: 'later', label: 'In a year or two', fx: { calm: 2 }, auto: true }] },
+
+  { id: 'ready-for-second', kind: 'family', tags: ['love', 'kids'], art: 'family', pause: 'always',
+    params: { kid: ['kid', 0] },   // the first child's name
+    title: 'A brother or a sister?',
+    text: 'Your partner watches {kid} play and asks quietly. A little brother or sister for {kid}? Two kids mean less free time and money, and twice the hugs.',
+    when: { from: '2016-01', hours: [18, 22], if: [['$partnerStage', 'in', ['living', 'married']], ['$kids', '==', 1], ['$youngestAge', '>=', 1], ['$expecting', '==', false], ['meters.love', '>=', 55]], chance: 0.005, cooldownDays: 365, weight: 1 },
+    choices: [
+      { id: 'yes', label: 'Yes, a second one', fx: { love: 8, mood: 6, calm: -4, kids: 3, flag: { kidWish: true } } },
+      { id: 'later', label: 'In a year or two', fx: { calm: 2 }, auto: true }] },
+
+  { id: 'ready-for-third', kind: 'family', tags: ['love', 'kids'], art: 'family', pause: 'always',
+    params: { kid: ['kid', 0], kid2: ['kid', 1] },   // the two children's names
+    title: 'A third one?',
+    text: '{kid} and {kid2} chase each other round the sofa. Your partner laughs: "What about a third one?" A big family means a full home, busy days and a lot of love.',
+    when: { from: '2016-01', hours: [18, 22], if: [['$partnerStage', 'in', ['living', 'married']], ['$kids', '==', 2], ['$youngestAge', '>=', 1], ['$expecting', '==', false], ['meters.love', '>=', 55]], chance: 0.004, cooldownDays: 365, weight: 1 },
+    choices: [
+      { id: 'yes', label: 'Yes, a big family', fx: { love: 6, mood: 6, calm: -6, kids: 2, flag: { kidWish: true } } },
+      { id: 'later', label: 'Two is just right for now', fx: { calm: 3 }, auto: true }] },
 
   // ── life: kids ──
   // `kidBaby`, `kidSchool`, `kidTeen` (flags) are kept by the people sim: a child of 0–2, 7–15, 13–18 at home

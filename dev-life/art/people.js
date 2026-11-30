@@ -29,6 +29,8 @@
 //       (the hour from S when not given). Nobody takes the hero's spot or another's.
 //   PeopleArt.lookOf(who, S, i) → a look     a default look (the parents from the hero's, Max, Dana, colleagues)
 //   PeopleArt.stage(age) → 'baby' | 'toddler' | 'school' | 'teen' | 'adult'
+//   PeopleArt.dress(who, i, year, season, age) → { clothes, colors }   'partner' or a kid (the i-th) at home of an
+//       evening, dressed as household() dresses them (render/vignettes-home.js)
 //   PeopleArt.WHO                              the kinds drawn
 //
 // CONTRACT: § 13 gives draw(ctx, x, y, scale, { who, age, look, pose, t }); household, lookOf, stage, the extra
@@ -616,5 +618,17 @@ const PeopleArt = (() => {
     return out;
   }
 
-  return { draw, household, lookOf, stage, kidHeight, WHO };
+  // the clothes at home on an ordinary evening (a card's picture, render/vignettes-home.js): the partner's top of the
+  // era as in household(), the i-th kid's own colour
+  function dress(who, i, year, season, age) {
+    if (who === 'partner') {
+      const kind = year >= 2020 && year <= 2021 ? 'sweats' : season === 'summer' && year >= 2018 ? 'tee' : year >= 2030 ? 'knit' : 'hoodie';
+      const top = topFor(PARTNER_TOPS, year);
+      return { clothes: kind, colors: Object.assign(HeroArt.eraColors(kind, year), { top, top2: shade(top, -0.14) }) };
+    }
+    const top = KID_TOPS[(i || 0) % KID_TOPS.length];
+    return { clothes: season === 'summer' ? 'tee' : 'hoodie', colors: { top, top2: shade(top, -0.15), bottom: (age || 0) >= 13 ? '#3d4a63' : '#5f7fa8', shoes: '#e9e4da' } };
+  }
+
+  return { draw, household, lookOf, stage, kidHeight, dress, WHO };
 })();

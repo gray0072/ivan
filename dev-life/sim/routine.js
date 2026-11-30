@@ -21,7 +21,8 @@
 //   Routine.timetable() · Routine.fixedFor(kind) · Routine.freeHours(kind)
 //   Routine.place(act) · Routine.vignette(act) · Routine.detail(act)   S.now's fields (sim/clock.js › now): 'home' |
 //                                 'out', the place of an 'out' activity (never null), the subject / skill / kind
-// A change of a plan or a choice (set, preset, choose, special) puts S.now right at once (Clock.now).
+// A change of a plan or a choice (set, preset, choose, special) puts S.now right at once (Clock.now). A change of the
+// plans' hours (set, preset) also drops the autopilot's nudges and starts their trend again (Autopilot.planned).
 //
 // S.routine.choices has `skip` (hours of classes skipped a weekday) and `overtime` ({ weekday, weekend }:
 // hours of work above the core) — the plan's classes / work are derived from them, so the timetable and the job can
@@ -128,12 +129,14 @@ const Routine = (() => {
     }
   }
 
+  // the plans' hours as a string: a change of the day plan is told by it (the nudges built on the old plan go)
+  const sig = () => (S.routine ? JSON.stringify(S.routine.plans) : '');
+  function planChanged(before) { if (sig() !== before && typeof Autopilot !== 'undefined' && has(Autopilot, 'planned')) Autopilot.planned(); }
+
   function set(kind, act, hours) {
-    const plan = S.routine && S.routine.plans[kind];
-    const before = plan ? plan[act] || 0 : 0;
+    const before = sig();
     const ok = setPlan(kind, act, hours);
-    if (ok) nowChanged();
-    if (ok && plan && (plan[act] || 0) > before && typeof Autopilot !== 'undefined') Autopilot.planned(act);
+    if (ok) { nowChanged(); planChanged(before); }
     return ok;
   }
   function setPlan(kind, act, hours) {
@@ -211,6 +214,7 @@ const Routine = (() => {
     const p = ROUTINE_PRESETS[id];
     if (!p) return false;
     ensure();
+    const before = sig();
     const c = S.routine.choices;
     for (const kind of ['weekday', 'weekend']) {
       const q = p[kind];
@@ -222,6 +226,7 @@ const Routine = (() => {
     }
     S.routine.preset = id;
     nowChanged();
+    planChanged(before);
     return true;
   }
 

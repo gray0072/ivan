@@ -15,8 +15,9 @@
 //   Autopilot.why(instance) → rule id | null   the rule that answers it (null: the card's own `auto`)
 //   Autopilot.nudges() → [{ meter, text, params, apply: { kind, from, to, hours } }]   a meter falling NUDGE_WEEKS
 //                                     weeks in a row, with the half hour to move; Autopilot.apply(nudge) → bool;
-//                                     Autopilot.dismiss(nudge) closes it; Autopilot.planned(act) (Routine.set: more
-//                                     hours for act) closes the nudges asking for that activity
+//                                     Autopilot.dismiss(nudge) closes it; Autopilot.planned() (Routine.set and
+//                                     Routine.preset: any change of the day plan) drops every nudge and starts every
+//                                     meter's falling weeks again, measured on the new plan
 //   Autopilot.week()                  the meters' trend for the nudges (sim/people.js › week)
 //
 // New field (// CONTRACT: added by Autopilot.ensure(), for the integrator to move into State.newLife):
@@ -48,6 +49,7 @@ const Autopilot = (() => {
     'meet-at-conference': 'dinner', 'meet-on-app': 'meet', 'meet-colleague': 'lunch', 'move-in-together': 'yes', proposal: 'ask',
     'love-pause': 'try', 'uni-goodbye': 'stay' };
   const PARENTS = { 'parents-garden': 'go', 'parents-hospital': 'visit', 'parents-invite': 'go' };
+  const KIDS_ASK = ['ready-for-child', 'ready-for-second', 'ready-for-third'];   // "Are we ready?" by the kids there are
   const DECLINE = ['videos', 'decline', 'no', 'skip', 'pass', 'later', 'contact', 'stay'];
   const OPPOSITE = { 'kids-yes': 'no-kids', 'no-kids': 'kids-yes', cheapest: 'treat', treat: 'cheapest' };
 
@@ -79,8 +81,8 @@ const Autopilot = (() => {
         for (const d of DECLINE) { const x = choice(c, d); if (x) return x; }
         return null;
       case 'love-yes': return LOVE[id] ? choice(c, LOVE[id]) : null;
-      case 'kids-yes': return id === 'ready-for-child' ? choice(c, 'yes') : null;
-      case 'no-kids': return id === 'ready-for-child' ? choice(c, 'later') : null;
+      case 'kids-yes': return KIDS_ASK.indexOf(id) >= 0 ? choice(c, 'yes') : null;
+      case 'no-kids': return KIDS_ASK.indexOf(id) >= 0 ? choice(c, 'later') : null;
       case 'big-wedding': return id === 'wedding-plans' ? choice(c, 'big') : null;
       case 'pet-yes': return id === 'adopt-cat' ? choice(c, 'adopt') : null;
       case 'parents': return PARENTS[id] ? choice(c, PARENTS[id]) : null;
@@ -187,11 +189,12 @@ const Autopilot = (() => {
     return !!t;
   }
 
-  // the player gave more hours to an activity (Routine.set): the nudges asking for it are done
-  function planned(act) {
+  // the day plan changed (Routine.set / Routine.preset: a slider, a ready plan, Crunch, a nudge applied, a weekday or
+  // a weekend): every nudge was built from the old plan, so all of them go and every meter's trend starts again — the
+  // next week() takes the first value on the new plan, and a nudge comes only after NUDGE_WEEKS falling weeks of it
+  function planned() {
     ensure();
-    const T = S.autopilot.trend;
-    for (const id of Object.keys(T)) if (NUDGE[id] && NUDGE[id][1] === act) T[id][1] = 0;
+    S.autopilot.trend = {};
   }
 
   function apply(n) {

@@ -289,11 +289,18 @@ const CareerTab = {
     const pts = Math.round(P.otPts);
     const otText = P.otExpected ? trh('The team expects {e} h of [[overtime|overtime]] a weekday; you do {o} h.', { e: fmtNum(P.otExpected, P.otExpected % 1 ? 1 : 0), o: fmtNum(P.ot, P.ot % 1 ? 1 : 0) })
       : trh('No [[overtime|overtime]] is expected here; you do {o} h a weekday.', { o: fmtNum(P.ot, P.ot % 1 ? 1 : 0) });
+    // the advice follows the plan as it is now: nothing asks for hours the plan already has
+    const otFull = pts >= PERF_OVERTIME_MAX || P.ot >= OVERTIME_MAX_H - 1e-9;
     h += part('⏰ ' + trh('Overtime'), (pts > 0 ? '+' : pts < 0 ? '−' : '') + Math.abs(pts), pts > 0 ? 'up' : pts < 0 ? 'down' : '',
-      otText + ' ' + trh('Move Work above {core} h in the 🗓️ Day plan: each extra hour adds points, up to +{max}.', { core: fmtNum(P.core, P.core % 1 ? 1 : 0), max: PERF_OVERTIME_MAX }));
+      otText + ' ' + (otFull ? trh('Your overtime already gives all it can (+{max}). More hours would only cost sleep and Calm.', { max: PERF_OVERTIME_MAX })
+        : trh('Move Work above {core} h in the 🗓️ Day plan: each extra hour adds points, up to +{max}.', { core: fmtNum(P.core, P.core % 1 ? 1 : 0), max: PERF_OVERTIME_MAX })));
     h += part('📅 ' + trh('Time in this title'), '+' + fmtNum(P.tenure, 1), P.tenure > 0.05 ? 'up' : '',
       trh('Knowing the job: it grows by itself, up to +{n} after a few years.', { n: P.tenureMax }));
-    h += '<p class="note warm ckCrunch">' + trh('A quick boost: the ready plan Crunch in the 🗓️ Day tab gives 3 h of overtime a weekday. Performance climbs fast, but sleep, Rest, Calm, friends and family pay for it. Weeks of it lead to [[burnout|burnout]]: use it before a review, then go back to Balanced.') + '</p>' +
+    const crunchOt = (ROUTINE_PRESETS.crunch && ROUTINE_PRESETS.crunch.weekday.overtime) || 3;
+    const crunching = S.routine.preset === 'crunch' || P.ot >= crunchOt - 1e-9;
+    h += '<p class="note warm ckCrunch">' + (crunching
+      ? trh('You are working {n} h of overtime a weekday now, like the ready plan Crunch. Performance climbs fast, but sleep, Rest, Calm, friends and family pay for it. Weeks of it lead to [[burnout|burnout]]: after the review go back to Balanced.', { n: fmtNum(P.ot, P.ot % 1 ? 1 : 0) })
+      : trh('A quick boost: the ready plan Crunch in the 🗓️ Day tab gives 3 h of overtime a weekday. Performance climbs fast, but sleep, Rest, Calm, friends and family pay for it. Weeks of it lead to [[burnout|burnout]]: use it before a review, then go back to Balanced.')) + '</p>' +
       '<div class="btnRow"><button type="button" class="ghost small" data-day>' + trh('Open the day plan') + ' →</button></div>';
     return h;
   },

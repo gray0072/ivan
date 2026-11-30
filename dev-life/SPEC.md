@@ -123,7 +123,7 @@ With the decisions, the assembly and the reports, **the story takes about 5–8 
 The game is meant to be left running: a good routine keeps the hero fine for months.
 
 - **Autopilot for small things** — standing answers the player sets once ("Go to friends' birthdays if Friends < 60", "Buy the same food", "Decline conferences abroad", "See a doctor at the first symptom"). Every answer it gives goes into the **Life feed** with a one-tap *Undo / change the rule* where undo is possible.
-- **Gentle nudges** — a meter falling for three weeks gets a small amber hint in the HUD ("Rest is falling: move 0.5 h from Hobby & rest to Sleep?"), with **Apply** in one tap and ✕ to close it; it goes away by itself when the player gives that activity more hours in the day plan.
+- **Gentle nudges** — a meter falling for three weeks gets a small amber hint in the HUD ("Rest is falling: move 0.5 h from Hobby & rest to Sleep?"), with **Apply** in one tap and ✕ to close it. **Any change of the day plan** — a slider moved, a ready plan (Crunch too), a nudge applied, on the weekday or the weekend — drops every nudge shown (they were built from the old plan and may be done already) and starts every meter's count of falling weeks again (`Autopilot.planned`, from `Routine.set` and `Routine.preset`): a nudge comes back only after three falling weeks measured on the new plan. The other advice that reads the plan is built from the plan as it is now: the "Why?" sheets of the meters, and the 💼 job view's performance hints (the overtime line says the overtime already gives all it can at its most, and the Crunch note says the hero is on it when the plan already has its overtime, instead of offering it).
 - **The Life feed** — a timeline of what happened (salary in, a skill level up, a card answered, a market change), so a player who looked away knows what moved and why.
 
 ## Difficulty
@@ -213,7 +213,8 @@ dev-life/
 │              # pc-parts.js, city.js (the window's view by era),
 │              # people.js, flag-gb/ru/se.svg (the language switcher)
 ├── render/    # scene.js (the home cut-away), desk.js (the desk close-up), assembly.js, vignettes.js
-│              # (the API, the student places), vignettes-work.js (the work and life places), photo.js (the polaroid)
+│              # (the API, the student places), vignettes-work.js (the work and life places), vignettes-home.js
+│              # (the family at home: a card's picture), photo.js (the polaroid)
 ├── ui/        # hud.js, routine.js, tabs.js (the tab host), tabs/*.js (uni, career, learn, pc, life,
 │              # money, goals), card.js, offer-compare.js, interview.js, profile.js, market-chart.js,
 │              # shop.js, assembly.js, codex.js,

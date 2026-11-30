@@ -32,7 +32,9 @@
 // exist (S2·A, S4·A); S.log.cards gets 'cardId:choiceId' strings. fx `deskBroke` (a desk item to the bin), `loses`
 // ('laptop': Computer.loseLaptop), `gets` (a desk item, a home helper or furniture the card paid for) and `commute`
 // (Home.setMeans) change the things the hero has; conditions `$owns` / `$ownsNone` read them. fx `startup` ('sell' |
-// 'keep') is the answer to a buyer's offer for the hero's startup (Career.startupAnswer).
+// 'keep') is the answer to a buyer's offer for the hero's startup (Career.startupAnswer). A card's param ['kid', i]
+// takes the name of the i-th child (0 = the oldest) when the card comes; the condition $youngestAge is the youngest
+// child's age in years, $expecting whether a baby is on the way.
 
 const Events = (() => {
   let index = null;                       // hook → [cards]; built once from EVENT_CARDS
@@ -128,6 +130,11 @@ const Events = (() => {
         return n;
       }
       case '$kids': return S.people.kids.length;
+      case '$youngestAge': {          // the youngest child's age in whole years (no child: unknown, so false)
+        const k = S.people.kids;
+        return k.length ? Cal.age(k[k.length - 1].born, S.hour) : UNKNOWN;
+      }
+      case '$expecting': return !!S.people.expecting;   // a baby on the way
       case '$partnerStage': return S.people.partner ? S.people.partner.stage : null;
       case '$homeKind': return S.home.id;
       default: warn('unknown ' + name); return UNKNOWN;
@@ -237,6 +244,7 @@ const Events = (() => {
       if (s[0] === 'int') out[k] = Rng.int(s[1], s[2]);
       else if (s[0] === 'range') out[k] = Math.round(Rng.range(s[1], s[2]));
       else if (s[0] === 'pick') out[k] = Rng.pick(s[1]);
+      else if (s[0] === 'kid') { const kid = S.people.kids[s[1] || 0]; out[k] = kid ? kid.name : ''; }   // a child's name, the oldest first
       else out[k] = s;
     }
     return out;
