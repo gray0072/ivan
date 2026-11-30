@@ -27,6 +27,7 @@ const Skills = (() => {
   for (const s of SKILLS) { OPEN[s.id] = Cal.parse(s.opens || '2010'); RUSTS[s.id] = !!s.rusts; }
   const has = (mod, fn) => !!mod && typeof mod[fn] === 'function';
   const studying = () => S.uni.status === 'studying';
+  const enrolled = () => ['studying', 'evening', 'master'].indexOf(S.uni.status) >= 0;   // the evening study and a part-time master's split the hours too
   let pop = null;
 
   function need(lvl) { return Math.round(SKILL_XP_BASE * Math.pow(lvl + 1, SKILL_XP_EXP)); }
@@ -76,7 +77,7 @@ const Skills = (() => {
   }
 
   // the share of 📚 hours that are the player's own (the rest goes to the university's subjects)
-  function ownShare() { return studying() ? 1 - Math.max(0, Math.min(1, S.routine.choices.uniShare)) : 1; }
+  function ownShare() { return enrolled() ? 1 - Math.max(0, Math.min(1, S.routine.choices.uniShare)) : 1; }
 
   function learnHour(frac) {
     const own = ownShare();

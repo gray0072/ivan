@@ -3,7 +3,8 @@
 // Dev Life — ui/tabs/learn.js: the 📚 Learn tab (spec/career.md › Skills, Learning; spec/screens.md › The tabs): what
 // the 📚 hours go to now (the skill, its level and XP bar, the speed, when the next level comes, what slows it: the
 // computer, English, Focus), the learning methods with their speed, time and money (free tutorials, books, a course,
-// a mentor, a bootcamp, the master's; who the mentor is, or how to get one: Ask a colleague to mentor you), the learning plan (a queue of skills to a target level), every skill with its
+// a mentor, a bootcamp, the master's; who the mentor is, or how to get one: Ask a colleague to mentor you), *Study* (back to
+// the university after dropping out, or a master's: UniTab.studyHtml), the learning plan (a queue of skills to a target level), every skill with its
 // level, XP, best level, rust and the market's demand for it (Hot / Cooling), the big steps (a bootcamp between
 // jobs, a conference) and the certificates. A tap on a skill makes it the one learned now; its "?" opens the Why?
 // sheet. Owner: session 3 · track C (career UI). Contract: spec/contracts.md › UI › Tabs; the numbers come from
@@ -47,14 +48,15 @@ const LearnTab = {
   key() {
     const sk = SKILL_IDS.map((id) => { const s = S.skills[id]; return s ? s.lvl + ':' + Math.floor(s.xp / Math.max(1, Skills.need(s.lvl)) * 50) + ':' + (this.rust(id) || '') : ''; }).join();
     return JSON.stringify([I18N.lang, sk, S.learn, S.routine.choices.learn, S.routine.choices.method, S.routine.plans.weekday.study, S.routine.plans.weekend.study,
-      S.job && S.job.perks, S.job && S.job.id, S.people.mentor, !!S.flags.mentorDana, S.career.mentorAsk, Cal.ym(S.hour), S.career.contacts, Math.round(S.money.cash / 1000), Math.round((S.calc.focus || 0) * 10)]);
+      S.job && S.job.perks, S.job && S.job.id, S.people.mentor, !!S.flags.mentorDana, S.career.mentorAsk, S.uni.status, S.uni.back, S.uni.master, Cal.ym(S.hour), S.career.contacts, Math.round(S.money.cash / 1000), Math.round((S.calc.focus || 0) * 10)]);
   },
 
   render(el) {
     this.drawn = this.key();
     const info = Career.learnInfo();
-    el.innerHTML = this.nowHtml(info) + this.methodsHtml(info) + this.planHtml(info) + this.skillsHtml(info) + this.bigHtml(info) + this.certsHtml(info);
+    el.innerHTML = this.nowHtml(info) + this.methodsHtml(info) + UniTab.studyHtml() + this.planHtml(info) + this.skillsHtml(info) + this.bigHtml(info) + this.certsHtml(info);
     this.wire(el, info);
+    UniTab.wireStudy(el, () => this.render(el));
   },
   // a redraw while the time runs never closes a list the player has open, and the plan's form keeps its picks
   refresh(el) {

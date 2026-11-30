@@ -308,6 +308,8 @@ const UNI_THESIS = { from: 10, classDay: 0.28, studyH: 0.1, comm: 2, sd: 6, retr
 const UNI_HONOURS_AVG = 4.75;              // the diploma with honours: this average and an Excellent defence
 const UNI_EXCHANGE = { english: 4, avg: 4, stipend: 3000, day: { spark: 0.4, friends: -0.15 }, xpDay: { english: 12 } };   // the 3rd year's spring abroad
 const UNI_SESSIONS_KEPT = 16;              // past sessions kept in S.uni.sessions (the 🎓 tab, the chapter's goal)
+const UNI_BACK_LATE_DAYS = 14;             // coming back after dropping out: within this many days of a term's start it begins
+                                           // at once, else at the next term's start (1 September or the spring term)
 
 
 
@@ -343,6 +345,7 @@ const HOURLY_MONTH_H = 168;                // hours a month that make a salary's
 const OVERTIME_PAY_X = 1.5;                // paid overtime: the hourly rate × this
 // offers (sim/offers.js)
 const OFFER_EVERY_DAYS = [14, 42];         // open to offers: the next one in this many days (spec: every 2–6 weeks)…
+const OFFER_FIRST_DAYS = [3, 10];          // the job search begins (Career.startSearch): the first offer in this many days
 const OFFER_RECRUITER_DAYS = [90, 240];    // …not open: a recruiter calls this rarely…
 const OFFER_RECRUITER_REP = 40;            // …and only with a reputation above this
 const OFFER_REP_X = 0.8;                   // the gap ÷ (1 + reputation / 100 × this)

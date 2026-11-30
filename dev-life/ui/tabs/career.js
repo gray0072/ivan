@@ -6,7 +6,8 @@
 // the hero's levels, the equipment, stress, growth, novelty, stability, the perks, the team; the performance and the
 // next review, the latest review of this job, what moves the performance with where to change each part and the
 // crunch's quick boost, the next title's conditions with ✓ / ✗; a promotion, a layoff or a notice to answer; Open to
-// offers; Ask for a raise, Ask a colleague to mentor you, Quit, Go freelance; the side project and the startup), the
+// offers; Ask for a raise, Ask a colleague to mentor you, Quit, Go freelance; *Study* — back to the university after
+// dropping out, or a master's after the bachelor's (UniTab.studyHtml); the side project and the startup), the
 // offers waiting (each opens the comparison, ui/offer-compare.js; an interview in
 // progress goes on in ui/interview.js), the profile (ui/profile.js) and the 📈 Market chart (ui/market-chart.js).
 // It also holds the small helpers the other career screens share (the names of titles, kinds, overtime, where, the
@@ -117,7 +118,8 @@ const CareerTab = {
   // the signature of what the open view shows: drawn again only when it changes
   key() {
     const J = S.job, C = S.career;
-    const base = [I18N.lang, this.view, C.offers.map((o) => o.id + ':' + o.salary + o.where + o.kept + o.prep + o.countered).join(), !!C.interview, C.openToOffers];
+    const base = [I18N.lang, this.view, C.offers.map((o) => o.id + ':' + o.salary + o.where + o.kept + o.prep + o.countered).join(), !!C.interview, C.openToOffers,
+      S.uni.status, S.uni.back, S.uni.master];
     if (this.view === 'job') {
       base.push(J ? [J.id, J.title, J.salary, J.hours, J.stress, Math.round(J.performance), J.nextReview, Math.round(J.billed || 0)] : null, C.notice, C.promotion,
         C.layoff, C.unemployed, C.raiseAsked, C.startup, C.side ? [C.side.kind, C.side.users, C.side.gig, C.side.launched, C.side.income] : null,
@@ -180,9 +182,12 @@ const CareerTab = {
       '<p class="hint">' + (C.openToOffers ? trh('An offer every few weeks. Each interview takes an evening.') : trh('Off: only a rare call from a [[recruiter]] when people know you.')) + '</p>' +
       (sum.offers.length ? '<button type="button" class="ghost small" data-goview="offers">' + trh('Offers waiting: {n}', { n: sum.offers.length }) + ' →</button>' : '') + '</div>';
     if (J) h += this.actionsHtml(J, sum);
+    // back to the university after dropping out, or a master's after the bachelor's (ui/tabs/uni.js builds it)
+    h += UniTab.studyHtml();
     h += this.sideHtml(C);
     el.innerHTML = h;
     this.wireJob(el);
+    UniTab.wireStudy(el, () => this.redraw());
   },
 
   interviewHtml() {

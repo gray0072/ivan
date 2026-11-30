@@ -21,6 +21,13 @@
 //   Offers.heroTitle() → the title the hero's skills and years fit now · Offers.experience() → years of work
 //   Offers.pause(offer) → 'important' | 'never'   whether its card pauses on Important only (spec/career.md › Offers)
 //   Offers.score(offer) → a number to rank offers by (money first, the title, growth): the autopilot and the bot
+//   Offers.outlook() → { title, p, pDiploma, diploma, salary: [lo, hi], every, first: [a, b], weeks } | null   the job
+//                                 search of a student who would leave now (the 🎓 tab's *If you leave now*): the title the
+//                                 skills fit (no student's cap), the templates of that title as the roll weighs them (no
+//                                 step up, no random AI line), the interview's chance on average without a diploma (p)
+//                                 and with one, the share of offers that want a diploma, the pay before tax, the days
+//                                 between offers while looking without a job (the mean of the roll), the first offer's
+//                                 days (Career.startSearch) and the weeks to a job if every interview is taken. No Rng.
 // The comparison card (ui/offer-compare.js):
 //   Offers.compare(offer) → rows [{ id, cur, new, better: -1 | 0 | 1, missing: null | { text, params } }] (a freelancer's
 //                                 salary row: cur = Career.freelanceGross().gross, `freelance` = that month); ids: salary,
@@ -113,7 +120,8 @@ const Offers = (() => {
     return Math.round((h / 8766 + great * PROMO_GREAT_YEARS) * 10) / 10;
   }
 
-  function heroTitle() {
+  // free: without the student's cap (a student who would leave)
+  function heroTitle(free) {
     const b = bestTech().lvl;
     const exp = experience();
     let best = TITLE.junior;
@@ -121,7 +129,7 @@ const Offers = (() => {
       if (t.ladder === 'out') continue;
       if (t.level <= b && (t.years || 0) <= exp && needsMet(t) && t.rank > best.rank) best = t;
     }
-    if (S.uni.status === 'studying' && best.rank > 1) return TITLE.junior;
+    if (!free && S.uni.status === 'studying' && best.rank > 1) return TITLE.junior;
     return best;
   }
 
@@ -184,11 +192,12 @@ const Offers = (() => {
     return out;
   }
 
-  function buildStack(t, title) {
+  // plain: without the random AI line (Offers.outlook: no Rng)
+  function buildStack(t, title, plain) {
     const stack = t.stack.map((s) => ({ skill: s.skill, min: Math.max(1, title.level + s.min) }));
     const needs = Object.keys(title.needs || {}).map((k) => ({ skill: k, min: title.needs[k] }));
     let out = stack.slice(0, Math.max(1, 3 - needs.length)).concat(needs);
-    if (out.length < 3 && yearInt() >= 2025 && Skills.isOpen('ai') && !out.some((s) => s.skill === 'ai') && Rng.chance(0.4)) {
+    if (!plain && out.length < 3 && yearInt() >= 2025 && Skills.isOpen('ai') && !out.some((s) => s.skill === 'ai') && Rng.chance(0.4)) {
       out.push({ skill: 'ai', min: Math.max(1, Math.min(4, title.level - 2)) });
     }
     const seen = {};
@@ -599,17 +608,56 @@ const Offers = (() => {
 
   const studying = () => ['studying', 'leave'].indexOf(S.uni.status) >= 0;
 
-  function gapDays() {
+  // mean: the middle of the range, open to offers, without a job, the title without the student's cap (Offers.outlook)
+  function gapDays(mean) {
     const C = S.career;
-    const open = C.openToOffers;          // Off is Off, with a job or without (spec/career.md › Offers)
+    const open = mean || C.openToOffers;  // Off is Off, with a job or without (spec/career.md › Offers)
     const r = open ? OFFER_EVERY_DAYS : OFFER_RECRUITER_DAYS;
-    let d = Rng.range(r[0], r[1]) / (1 + C.reputation / 100 * OFFER_REP_X);
-    if (!S.job) d *= OFFER_UNEMPLOYED_X;
+    let d = (mean ? (r[0] + r[1]) / 2 : Rng.range(r[0], r[1])) / (1 + C.reputation / 100 * OFFER_REP_X);
+    if (mean || !S.job) d *= OFFER_UNEMPLOYED_X;
     if (C.contacts && C.contacts > S.hour) d *= CONTACTS_X;
     const b = bestTech();
     if (b.skill) d /= Math.max(0.6, Market.demand(b.skill));
-    if (heroTitle().rank <= 1) d /= Math.max(0.3, Market.juniors());
+    if (heroTitle(mean).rank <= 1) d /= Math.max(0.3, Market.juniors());
     return d;
+  }
+
+  // the job search of a student who would leave now: the same numbers the offers and the interviews will use
+  function outlook() {
+    let title = heroTitle(true), list = [];
+    for (let guard = 0; guard < 6 && title; guard++) {
+      const id = title.id;
+      list = OFFER_TEMPLATES.filter((t) => !t.special && t.titles.indexOf(id) >= 0 && tplOpen(t));
+      if (list.length) break;
+      title = TITLES.find((x) => x.next.indexOf(id) >= 0) || null;     // as pickTemplate: a step down the ladder
+    }
+    if (!title || !list.length) return null;
+    const imp = impressionBase();
+    let W = 0, pNo = 0, pDip = 0, dip = 0, lo = Infinity, hi = 0;
+    for (const t of list) {
+      const w = tplWeight(t, title);
+      if (!(w > 0)) continue;
+      const kind = COMPANY_KINDS[t.kind] || COMPANY_KINDS.product;
+      const stack = buildStack(t, title, true);
+      const d = t.needs.diploma === null ? kind.diploma : t.needs.diploma ? 1 : 0;
+      const of = (asks) => ({ stack, kind: t.kind, title: title.id, prep: false, needs: { diploma: asks, master: !!t.needs.master, english: t.needs.english } });
+      const p = (o) => pOf(o, imp, questionsOn() ? Math.min(1, fit(o) * 0.8 + 0.1) : null);
+      const free = p(of(false)), asks = p(of(true));
+      const kr = salaryFor(title.id, t.kind, stack, { abroad: t.abroad, where: t.where === 'any' ? 'office' : t.where });
+      W += w;
+      pNo += w * (d * asks + (1 - d) * free);
+      pDip += w * free;
+      dip += w * d;
+      lo = Math.min(lo, kr);
+      hi = Math.max(hi, kr);
+    }
+    if (!(W > 0)) return null;
+    const every = gapDays(true);
+    const first = OFFER_FIRST_DAYS;
+    const pAvg = pNo / W;
+    const weeks = Math.max(1, Math.round(((first[0] + first[1]) / 2 + (1 / Math.max(0.05, pAvg) - 1) * every) / 7));
+    return { title: title.id, p: r2(pAvg), pDiploma: r2(pDip / W), diploma: r2(dip / W),
+      salary: [roundKr(lo * SALARY_JITTER[0]), roundKr(hi * SALARY_JITTER[1])], every: Math.round(every), first, weeks };
   }
 
   function schedule() { S.career.nextOffer = S.hour + Math.round(gapDays() * 24); }
@@ -630,7 +678,7 @@ const Offers = (() => {
     schedule();
   }
 
-  return { roll, receive, find, list, salaryFor, base, bandTop, heroTitle, bestTech, experience, pause, score, compare, missing, chance, week,
+  return { roll, receive, find, list, salaryFor, base, bandTop, heroTitle, bestTech, experience, pause, score, outlook, compare, missing, chance, week,
     decline, keep, counter, prepare, accept, interviewStart, apply: interviewStart, chat, question, answer, result,
     autoInterview, day, schedule, commuteWeek, ramGB, fit };
 })();

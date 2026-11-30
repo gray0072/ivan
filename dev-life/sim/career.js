@@ -104,7 +104,7 @@ const Career = (() => {
     const C = S.career;
     C.openToOffers = true;
     if (!S.job && !C.unemployed) C.unemployed = { since: S.hour, benefit: 0, until: null };
-    C.nextOffer = S.hour + Rng.int(3, 10) * DAY_H;
+    C.nextOffer = S.hour + Rng.int(OFFER_FIRST_DAYS[0], OFFER_FIRST_DAYS[1]) * DAY_H;
     const company = o.company || S.flags.internshipOffer || (S.uni.diploma && S.uni.diploma.offer) || null;
     if (company && !S.job && typeof company === 'string') {
       const it = (UNI.internships || []).find((x) => x.company === company);
@@ -849,7 +849,7 @@ const Career = (() => {
         if (S.job || studying()) { ok = S.learn.bootcamp ? true : false; why = ok ? null : 'Only between jobs'; }
         else if (!S.learn.bootcamp && !Money.canAfford(cost.kr)) { ok = false; why = 'Not enough money'; }
       }
-      if (id === 'master') { ok = S.uni.status === 'master' || (S.uni.status === 'studying' && S.uni.degree === 'master'); why = ok ? null : "Through the university: the master's degree"; }
+      if (id === 'master') { const U = S.uni; ok = ['studying', 'master'].indexOf(U.status) >= 0 && !!U.master && !U.master.pending && U.year >= 5; why = ok ? null : "Through the university: the master's degree"; }
       out.push({ id, name: METHOD_NAMES[id], rate: Math.round(Skills.rate(sk, id) * 10) / 10, cost, ok, why });
     }
     return out;

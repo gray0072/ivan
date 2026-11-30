@@ -47,7 +47,8 @@ const Tabs = {
     if (!this.bar) return;
     const list = this.list();
     this.barKey = list.map((d) => d.id).join(',');
-    this.bar.innerHTML = '<div class="tabs">' + list.map((d) =>
+    // eight tabs (🎓 and 💼 both: the evening study, a part-time master's) are icons only on an upright phone (styles.css › .tabs.many)
+    this.bar.innerHTML = '<div class="tabs' + (list.length > 7 ? ' many' : '') + '">' + list.map((d) =>
       '<button type="button" class="tabBtn" data-tab="' + d.id + '" aria-pressed="' + (this.current === d.id) + '" title="' + Glossary.esc(tr(d.title)) + '">' +
       '<span class="tIcon">' + d.icon + '</span><span class="tTitle">' + Glossary.esc(tr(d.title)) + '</span></button>').join('') + '</div>';
   },

@@ -476,6 +476,18 @@ button.tCard:hover { border-color: rgba(242, 177, 90, 0.4); }
 .chance.longshot { background: rgba(220, 141, 115, 0.18); color: var(--longshot); }
 .grade { font-weight: 700; color: var(--accent); }
 .grade.g0 { color: var(--bad); }
+.ujJobs { display: flex; flex-direction: column; gap: 8px; }   /* the student jobs: one card each */
+.ujJob .tRow { min-height: 0; }
+.ujJob .hint.small { margin: 2px 0 0; }
+.ujJob .btnRow { margin: 6px 0 0; }
+.ujJob .lnWhy { font-size: 12px; color: var(--ink-dim); }
+.sheetBody[data-tab="uni"] > .tCard + .tCard { margin-top: 8px; }   /* the job taken, the internship, the part-time offer */
+.chanceTxt.likely { color: var(--likely); }
+.chanceTxt.maybe { color: var(--maybe); }
+.chanceTxt.longshot { color: var(--longshot); }
+.uniStudy .ckChoices { margin-top: 6px; }
+.uniLines { margin: 8px 0 0; padding-left: 0; }   /* the confirmation card's conditions, a line each */
+.uniLines li { padding: 3px 0; }
 
 /* 💰 */
 .accounts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
@@ -522,6 +534,9 @@ button.tCard:hover { border-color: rgba(242, 177, 90, 0.4); }
   .tabs { justify-content: space-around; padding: 4px 4px calc(4px + var(--safe-bottom)); border-radius: 18px 18px 0 0; border-width: 1px 0 0; }
   .tabBtn { flex: 1; flex-direction: column; justify-content: center; gap: 0; min-height: 52px; padding: 2px 4px; font-size: 11px; border-radius: 14px; }
   .tIcon { font-size: 22px; }
+  .tabs.many { gap: 2px; }   /* eight tabs (🎓 and 💼 both): icons only, as a phone held sideways shows them */
+  .tabs.many .tTitle { display: none; }
+  .tabs.many .tabBtn { min-width: 0; padding: 2px 0; }
   #sheet { top: calc(var(--top-h) + 12px + var(--safe-top)); left: 0; right: 0; bottom: calc(var(--bar-h) + var(--safe-bottom)); width: auto;
     border-radius: 22px 22px 0 0; border-width: 1px 0 0; }
 }

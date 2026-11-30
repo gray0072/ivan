@@ -257,7 +257,8 @@ const RoutineUI = {
       sel('sport', tr('Sport'), '🏃', this.sportNames()) +
       sel('hobby', tr('Hobby & rest'), '🎮', this.hobbyNames()) +
       sel('side', tr('Side project'), '🛠️', this.sideNames());
-    if (S.uni && S.uni.status === 'studying') {
+    // every way of studying splits the hours: full time, the evening study, a part-time master's
+    if (S.uni && ['studying', 'evening', 'master'].indexOf(S.uni.status) >= 0) {
       const share = Math.round((c.uniShare === undefined ? 1 : c.uniShare) * 100);
       html += '<label class="rtChoice share"><span>🎓 ' + esc(tr('Learning hours for the university')) + ' <b class="shareVal">' + share + ' %</b></span>' +
         '<input type="range" data-choice="uniShare" min="0" max="100" step="10" value="' + share + '">' +

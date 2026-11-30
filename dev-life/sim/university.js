@@ -27,6 +27,12 @@
 //   University.exams() → [{ subject, at, try, kind }] · University.examChance(id) → { p: { 5, 4, 3, 0 }, pass, grade,
 //   word: 'likely' | 'maybe' | 'a long shot', mean } · University.stipendNext() → the level after the session at this pace
 //   University.jobs() → [{ id, ok, why: null | 'year' | 'avg' | 'needs' | 'student' | 'busy' | 'summer', summer, summerOk, taken }]
+//   University.jobPreview(id) → { study, hours } h a week: the 📚 study hours a term job would take from the day plan
+//                                  (the plan's own take order), and its work hours a week
+//   University.studyInfo() → { kind: 'back' | 'master', pending: { mode: 'full' | 'evening', at } | null, at (the hour it
+//                                  would start), year (the year it goes on with), master, passed (subjects passed), left
+//                                  (years), job, classesH, parents (kr a month, full time, 2010 money), social } | null
+//                                  the way back to the bachelor's after dropping out, or the master's after it (💼, 📚)
 //   University.clubs() → [{ id, ok, joined }] · University.electives() → { open, need, picked, list }
 //   University.internship() → { offers: [{ id, company, pay }], taken, perf, result, partTime } | null · University.average()
 //   → avg | null · University.phaseAt(hour) → the calendar's phase · University.ensure() (the module's fields)
@@ -35,13 +41,16 @@
 // The actions (each returns true when done, false when not allowed now):
 //   sit(id) · postpone(id) · takeJob(id, mode: 'term' | 'summer') · quitJob() · joinClub(id) · leaveClub(id) ·
 //   chooseElectives([ids]) · chooseThesis(topic, supervisor) · joinContest() · goExchange() · takeInternship(id) ·
-//   takePartTime() · leave() (academic leave) · dropOut() · comeBack('full' | 'evening') · startMaster('full' | 'part')
+//   takePartTime() · leave() (academic leave) · dropOut() · comeBack('full' | 'evening') (at the next term's start, or
+//   now within UNI_BACK_LATE_DAYS of one; full time only without a job) · startMaster('full' | 'part') (1 September;
+//   full time only without a job) · cancelStart() (a return or a master's not begun yet)
 //
 // New fields under S.uni, added by ensure() (spec/contracts.md › The state): exams [{ subject, at, try, kind: 'exam' | 'retake' | 'debt',
 // eve }], session (the running session: { id, exams, failed, postponed, restMin, lost }), sessions (past ones, ≤
 // UNI_SESSIONS_KEPT), today (the day's accumulators { classes, study, work }), master ({ mode, pending, from }), leave
 // ({ until }), paper (the hour of a published student paper), eve ({ subject, hour }), repeat ({ year, until }),
-// dropped ({ year, hour }); each subject entry gets `run` and `session`; S.uni.job is { id, mode: 'term' | 'summer' |
+// dropped ({ year, hour }), back ({ mode: 'full' | 'evening', at }: a return to the bachelor's waiting for its term);
+// each subject entry gets `run` and `session`; S.uni.job is { id, mode: 'term' | 'summer' |
 // 'intern' | 'parttime', hours, since, worked }. New Bus event `examNext` { subject, at, try } (the eve of an exam, for
 // the exam card's sit / postpone). New flags: contestFinal (the year the team went to the final), internshipOffer
 // (the company that offers a job at graduation), helpdeskRef (worked at the help desk: the internship's reference),
@@ -74,7 +83,7 @@ const University = (() => {
     if (!Array.isArray(U.exams)) U.exams = [];
     if (!U.today || typeof U.today !== 'object') U.today = { classes: 0, study: 0, work: 0 };
     if (!Array.isArray(U.sessions)) U.sessions = [];
-    for (const k of ['session', 'master', 'leave', 'paper', 'eve', 'repeat', 'dropped']) if (U[k] === undefined) U[k] = null;
+    for (const k of ['session', 'master', 'leave', 'paper', 'eve', 'repeat', 'dropped', 'back']) if (U[k] === undefined) U[k] = null;
     for (const s of U.subjects) {
       if (s.run && s.session) continue;
       const d = SUB[s.id];
@@ -232,6 +241,8 @@ const University = (() => {
   function beginMaster() {
     const U = S.uni;
     U.master.pending = false;
+    // full time is for a hero without a job: a job taken since makes it the evening master's
+    if (U.master.mode !== 'part' && S.job) { U.master.mode = 'part'; Events.feed('uni', "You have a job: the master's degree is in the evenings", {}); }
     U.status = U.master.mode === 'part' ? 'master' : 'studying';
     U.year = 5;
     U.subjects = [];
@@ -725,6 +736,7 @@ const University = (() => {
       else if (was === 'session' || c.phase === 'summer') { if (was === 'session') sessionEnd(); if (c.phase === 'summer') summerStart(); }
       refreshJob();
     }
+    if (U.back && U.status === 'dropped' && S.hour >= U.back.at) rejoin();
     if (!enrolled()) return;
     const a = Cal.at(S.hour);
     // the exam days and their eves: the session's routine (Easy: retakes in the holidays leave the holidays alone)
@@ -1061,15 +1073,72 @@ const University = (() => {
     return true;
   }
 
+  // ── coming back, the master's ──
+
+  // the hour a return starts: now within UNI_BACK_LATE_DAYS of a term's start, else the next term's start
+  function backAt() {
+    const a = Cal.at(S.hour);
+    const starts = [];
+    for (const c of UNI.calendar) {
+      if (c.phase !== 'term') continue;
+      const md = c.from.split('-');
+      for (const y of [a.y - 1, a.y, a.y + 1]) starts.push(Cal.hourOf(y, +md[0], +md[1], 0));
+    }
+    starts.sort((x, y) => x - y);
+    let last = null, next = null;
+    for (const h of starts) { if (h <= S.hour) last = h; else if (next === null) next = h; }
+    if (last !== null && phaseAt(S.hour).phase === 'term' && S.hour - last <= UNI_BACK_LATE_DAYS * 24) return S.hour;
+    return next;
+  }
+
+  // the master's first day: now in September, else the next 1 September
+  function masterAt() {
+    const a = Cal.at(S.hour);
+    return a.m === 9 ? S.hour : Cal.hourOf(a.m < 9 ? a.y : a.y + 1, 9, 1, 0);
+  }
+
+  // the year a return goes on with: the year left, or the next one when every subject of it is passed
+  function backYear() {
+    const U = S.uni;
+    const y = yearDef();
+    const all = (y.subjects || []).concat(y.spring || []);
+    const open = U.subjects.some((s) => s.grade === null) || (y.thesis && !(U.thesis && U.thesis.grade));
+    return U.year < lastYear() && !open && all.every(passed) ? U.year + 1 : U.year;
+  }
+
+  // back at the university (the term has begun): the year left goes on, the passed subjects stay passed, the year's
+  // missing subjects come back; a job taken since makes full time the evening study
+  function rejoin() {
+    const U = S.uni;
+    let mode = U.back.mode;
+    if (mode === 'full' && S.job) { mode = 'evening'; Events.feed('uni', 'You have a job: you study in the evenings', {}); }
+    U.year = backYear();
+    U.back = null;
+    U.dropped = null;
+    U.repeat = null;
+    U.exams = [];
+    U.session = null;
+    const master = !!(U.master && !U.master.pending && U.year >= 5);
+    if (master) U.master.mode = mode === 'full' ? 'full' : 'part';
+    U.status = mode === 'full' ? 'studying' : master ? 'master' : 'evening';
+    for (const s of U.subjects) if (s.grade === null) s.attendance = 100;
+    startYear();
+    if (U.term === 'spring') for (const id of yearDef().spring || []) if (!passed(id) && !find(id)) U.subjects.push(entry(id));
+    setStipend('none');
+    U.parentsHelp = U.status === 'studying' && !isMaster() ? parentsHelp() : 0;
+    Events.feed('uni', mode === 'full' ? 'You are back at the university: year {n}' : 'You are back at the university in the evenings: year {n}', { n: U.year });
+    Routine.fix();
+  }
+
   function comeBack(mode) {
     ensure();
     const U = S.uni;
     if (U.status !== 'dropped') return false;
-    U.status = mode === 'full' ? 'studying' : 'evening';
-    U.dropped = null;
-    if (U.status === 'studying') U.parentsHelp = parentsHelp();
-    Events.feed('uni', mode === 'full' ? 'You are back at the university' : 'You are back at the university: evening study', {});
-    Routine.fix();
+    const m = mode === 'full' ? 'full' : 'evening';
+    if (m === 'full' && S.job) return false;
+    U.back = { mode: m, at: backAt() };
+    if (U.back.at <= S.hour) rejoin();
+    else Events.feed('uni', m === 'full' ? 'You go back to the university when the next semester starts' : 'You go back to the university in the evenings when the next semester starts', {});
     return true;
   }
 
@@ -1077,13 +1146,60 @@ const University = (() => {
     ensure();
     const U = S.uni;
     if (U.status !== 'graduated' || U.degree !== 'bachelor' || U.master) return false;
+    if (mode !== 'part' && S.job) return false;
     U.master = { mode: mode === 'part' ? 'part' : 'full', pending: true, from: S.hour };
     if (Cal.at(S.hour).m === 9) beginMaster();      // September: it starts now, a few days late
     else Events.feed('uni', "The master's degree starts on 1 September", {});
     return true;
   }
 
+  // a return or a master's that has not begun yet is called off
+  function cancelStart() {
+    ensure();
+    const U = S.uni;
+    if (U.back && U.status === 'dropped') { U.back = null; Events.feed('uni', 'You stay away from the university for now', {}); return true; }
+    if (U.master && U.master.pending && U.status === 'graduated') { U.master = null; Events.feed('uni', "No master's degree for now", {}); return true; }
+    return false;
+  }
+
+  // the way back to the bachelor's, or the master's after it: what the 💼 and 📚 tabs show
+  function studyInfo() {
+    ensure();
+    const U = S.uni;
+    let kind = null;
+    if (U.status === 'dropped') kind = 'back';
+    else if (U.status === 'graduated' && U.degree === 'bachelor' && !(U.master && U.master.done)) kind = 'master';
+    if (!kind) return null;
+    const pending = kind === 'back' ? (U.back ? { mode: U.back.mode, at: U.back.at } : null)
+      : U.master && U.master.pending ? { mode: U.master.mode === 'part' ? 'evening' : 'full', at: masterAt() } : null;
+    const year = kind === 'back' ? backYear() : 5;
+    const def = UNI.years[year] || UNI.years[1];
+    const master = kind === 'master' || !!(U.master && !U.master.pending && year >= 5);
+    return { kind, pending, at: kind === 'back' ? backAt() : masterAt(), year, master,
+      passed: U.grades.filter((g) => g.grade > 0).length, left: (master ? 6 : 4) - year + 1, job: !!S.job, classesH: def.classesH,
+      parents: master ? 0 : parentsHelp(), social: U.background === 'none' };
+  }
+
+  // the 📚 study hours a term job would take from the day plan (the plan's own take order), and its hours a week
+  function jobPreview(id) {
+    ensure();
+    const j = JOB[id];
+    if (!j) return null;
+    const week = (p) => (p.weekday.study || 0) * 5 + (p.weekend.study || 0) * 2;
+    const routine = S.routine, job = S.uni.job;
+    const before = week(routine.plans);
+    S.routine = JSON.parse(JSON.stringify(routine));
+    S.uni.job = { id, mode: 'term', hours: jobHours(j, 'term'), since: S.hour, worked: 0 };
+    try {
+      Routine.fix();
+      return { study: Math.max(0, r2(before - week(S.routine.plans))), hours: j.hoursWeek };
+    } finally {
+      S.routine = routine;
+      S.uni.job = job;
+    }
+  }
+
   return { ensure, hour, day, month, classesH, addProgress, subjects, exams, examChance, stipendNext, jobs, clubs, electives,
     internship, average, sit, postpone, takeJob, quitJob, joinClub, leaveClub, chooseElectives, chooseThesis, joinContest,
-    goExchange, takeInternship, takePartTime, leave, dropOut, comeBack, startMaster, phaseAt, nowAt };
+    goExchange, takeInternship, takePartTime, leave, dropOut, comeBack, startMaster, cancelStart, studyInfo, jobPreview, phaseAt, nowAt };
 })();
