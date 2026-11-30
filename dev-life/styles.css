@@ -501,6 +501,21 @@ button.tCard:hover { border-color: rgba(242, 177, 90, 0.4); }
 .lIn::before { background: var(--good); }
 .lOut::before { background: var(--bad); }
 .moveRow + .moveRow { margin-top: 0; }   /* Move money: into savings, then back to the account */
+.mnFx { margin: 4px 0 0; padding-left: 18px; }   /* what paying the mortgage early does, a line per step */
+.mnFx li { padding: 1px 0; }
+.mnFund b.up { color: var(--good); }
+.mnFund b.down { color: var(--bad); }
+.tCard b small, .lfMove b small { font-weight: 400; font-size: 12px; color: var(--ink-dim); }
+/* the index fund's market month by month: green up from the middle line, red down */
+.fundChart { display: flex; gap: 4px; height: 96px; margin-top: 8px; padding: 8px 10px 0; border-radius: 14px; background: var(--sheet-2); }
+.fMonth { flex: 1; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.fUp, .fDown { flex: 1; width: 100%; display: flex; justify-content: center; }
+.fUp { align-items: flex-end; border-bottom: 1px solid var(--sheet-line); }
+.fDown { align-items: flex-start; }
+.fUp i, .fDown i { width: 50%; max-width: 12px; }
+.fUp i { background: var(--good); border-radius: 3px 3px 0 0; }
+.fDown i { background: var(--bad); border-radius: 0 0 3px 3px; }
+.fMonth span { padding: 3px 0; font-size: 11px; color: var(--ink-dim); }
 
 @media (max-width: 600px) and (orientation: portrait) {
   #tabbar { left: 0; right: 0; transform: none; bottom: 0; }
@@ -1090,6 +1105,8 @@ button.link.small { min-height: 26px; font-size: 12px; padding: 0 2px; }
 .lfMove .tRow { min-height: 24px; font-size: 13.5px; }
 .lfMove button { margin-top: 6px; }
 .lfMove b.down { color: var(--bad); }
+.lfKr { white-space: nowrap; }
+.lfLoan { margin: 4px 0; padding: 2px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); }   /* a home to buy: the mortgage */
 .lfMoveTop { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
 .lfFoodRow { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(80px, 1fr) 44px; align-items: center; gap: 8px; min-height: var(--tap); }
 .lfFoodRow input { width: 100%; accent-color: var(--accent); }

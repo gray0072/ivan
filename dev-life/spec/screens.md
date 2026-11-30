@@ -50,7 +50,7 @@ Part of [SPEC.md](../SPEC.md). The look, the main scene, the HUD, the tabs, the 
 | 📚 **Learn** | The skills with levels, XP bars and rust marks; the learning plan queue; methods and courses to buy; what the learning speed is limited by |
 | 🛒 **Purchases** | The machines and their bars, Upgrade, Build new, the shop, the assembly box waiting, the desk items, the workplace score, the 📘 Hardware Codex |
 | 🏠 **Life** | The home and moving (each home open compared with the one now, ▲ better / ▼ worse, [life.md › Home](life.md#home)), the homes owned and not lived in with *Sell*, food, the people (partner, kids, friends, parents, the pet) with their meters and the next events, invitations waiting, the Life feed, the autopilot's rules |
-| 💰 **Money** | The month's line, the charts, the accounts, Move money, fixed costs, big purchases (vacation, car, wedding, home), the mortgage |
+| 💰 **Money** | The month's line, the charts, the accounts, the fixed costs, the mortgage (what is left, the interest, the month, when it ends, the bank's letters, paying back early: one way, the effect of each step shown), the savings (Move money) and the index fund (what it is in plain words, worth, put in, gain or loss, the market this year and month by month, in and out with the same steps) — [life.md › Money](life.md#money) |
 | 🎯 **Goals** | The three Life Dreams with progress, the chapter's three goals, the wheel of life now, the achievements, the 📷 Photo Album, the 🗞️ Tech History cards |
 
 On a desktop a tab opens as a side panel and the scene keeps running beside it; on a phone it opens as a full sheet over the scene (the clock keeps running unless the player pauses).

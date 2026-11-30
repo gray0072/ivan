@@ -11,15 +11,29 @@
 //   Home.def(id?) → the HOMES entry (the current home without an id)
 //   Home.available() → [home ids]     homes open now (by year and `needs`), the current one left out
 //   Home.quote(id, keep?) → { id, kind: 'rent' | 'buy' | 'own', rent, price, down, fee, loan, rate, monthly, need, have,
-//                                     ok, comfy, why }
+//                                     ok, comfy, why, bank: { interest, back, years, income, load, max, ok } | null,
+//                                     cash }
 //                                     what a move costs now: `need` kr up front (down payment, the deed's fee, the van),
 //                                     `have` the money there is (with what selling the own home brings, unless `keep`),
-//                                     `monthly` the home's cost a month, `ok` the money is there, `comfy` and
-//                                     BUY_BUFFER_MONTHS of costs stay; `why` an English key. 'own': a home the hero
-//                                     owns and does not live in (moving back costs the van only)
-//   Home.move(id, again?, keep?) → bool   moves (pays, takes the mortgage); the own home left is sold (its part of the
-//                                     loan paid off) unless `keep` — then it stays the hero's, with its bills, until
-//                                     Home.sell; emits `move` { home } and the 'move' hook
+//                                     `monthly` the home's cost a month, `cash` the money is there, `ok` it is and (to
+//                                     buy) the bank lends, `comfy` and BUY_BUFFER_MONTHS of costs stay; `why` an English
+//                                     key. To buy, `bank`: the loan's month (interest + paying back), the years to pay it
+//                                     back at that pace, the household's pay after tax, the homes' month after the move
+//                                     (`load`: this one's and the loans kept) against MORTGAGE_INCOME_SHARE of the pay.
+//                                     'own': a home the hero owns and does not live in (moving back costs the van only)
+//   Home.move(id, again?, keep?, forced?) → bool   moves (pays, takes the mortgage); the own home left is sold (its part
+//                                     of the loan paid off) unless `keep` — then it stays the hero's, with its bills,
+//                                     until Home.sell; `forced` moves without the money for the van (the bank's sale);
+//                                     emits `move` { home } and the 'move' hook
+//   Home.repayQuote(kr) → { pay, owed, principal, monthly, left, left0, closes } | null · Home.repay(kr) → bool
+//                                     the mortgage paid back early from the account (the 💰 tab), one way only: the
+//                                     missed payments first, then the loan; the monthly paying back stays the same
+//                                     (MORTGAGE_AMORT_YEAR of the loans taken), so the interest falls and it ends
+//                                     sooner (`left` months instead of `left0`); the last part closes the mortgage
+//   Home.missed(kr)                   a mortgage payment the money could not cover (sim/money.js › openMonth): the bank
+//                                     waits BANK_GRACE_MONTHS with a letter a month (cards bank-warning, bank-last),
+//                                     then sells the home lived in with FORCED_SALE_SHARE off (card bank-sale) and the
+//                                     hero rents the cheapest home that fits — S.home.bank { owed, since, warned }
 //   Home.owns(id) → bool · Home.kept() → [{ id, since, paid, loan }]   the homes owned and not lived in
 //   Home.saleQuote(id) → { price, fee, debt, net } · Home.sell(id) → bool   selling a home owned and not lived in at
 //                                     the year's market price (Home.value) less SELL_COST_SHARE and its part of the loan
@@ -56,6 +70,9 @@
 // `paid` the price paid, `loan` the loan taken for it (kr at buying). The mortgage is still one loan for them all
 // (S.money.mortgage: a second home bought while one is kept adds its loan to it, loan0 is the sum of the `loan`s);
 // a home sold pays off its part, principal × loan / Σ loan. An old save gets the record of its own home at ensure().
+// S.home.bank (CONTRACT: new field, null): the mortgage payments missed — `owed` kr, `since` the hour of the first,
+// `warned` the letters sent; every sale of an owned home pays `owed` too, and the account pays it back each day above
+// TIGHT_OFF_KR, so the bank's counter ends as soon as the money is there.
 
 const Home = (() => {
   const has = (mod, fn) => !!mod && typeof mod[fn] === 'function';
@@ -64,6 +81,7 @@ const Home = (() => {
   const LIVING = ['living', 'engaged', 'married'];
   const FOOD_KINDS = ['fast', 'cook', 'canteen', 'delivery'];
   const year = () => Cal.at(S.hour).y;
+  let lastSold = 0;                       // what the last sale in a move brought to the account (the bank's sale card)
 
   function ensure() {
     const H = S.home;
@@ -74,6 +92,7 @@ const Home = (() => {
     if (!Array.isArray(H.furniture)) H.furniture = [];
     if (H.mustMove === undefined) H.mustMove = null;                        // CONTRACT: new field { from, by } (a home to leave)
     if (!Array.isArray(H.owned)) H.owned = [];                              // CONTRACT: new field (the homes owned)
+    if (H.bank === undefined) H.bank = null;                                // CONTRACT: new field { owed, since, warned }
     // the home lived in is owned when it is a home to buy (an old save: its record made here)
     const h = def();
     if (owned(h) && !rec(H.id)) {
@@ -313,7 +332,8 @@ const Home = (() => {
       q.kind = 'own';
       q.price = priceOf(h);
       q.monthly = Math.round(Money.price(h.fee || 0) + (M ? M.monthly * loanShare(rec(id)) : 0));
-      q.ok = have >= q.need;
+      q.ok = q.cash = have >= q.need;
+      q.bank = null;
       q.comfy = q.ok;
       if (!q.ok) q.why = 'Not enough for the move';
       else if (!fits(id)) q.why = 'Too small for the family';
@@ -328,9 +348,21 @@ const Home = (() => {
       q.need = q.down + q.fee + move;
     } else q.rent = Money.price(h.rent || 0);
     q.monthly = homeCosts(h, q.price);
-    q.ok = have >= q.need;
-    q.comfy = have >= q.need + BUY_BUFFER_MONTHS * q.monthly;
-    if (!q.ok) q.why = owned(h) ? 'Not enough for the down payment' : 'Not enough for the move';
+    q.cash = have >= q.need;
+    q.bank = null;
+    if (owned(h)) {
+      // the bank's check: an income, and the homes' month after the move (this one's and the loans of the homes kept) at
+      // most MORTGAGE_INCOME_SHARE of it — for a single hero as for a couple (the partner's pay counts when shared)
+      const M = S.money.mortgage;
+      const interest = Math.round(q.loan * q.rate / 12), back = Math.round(q.loan * MORTGAGE_AMORT_YEAR / 12);
+      const stays = M ? M.monthly * (keep ? 1 : 1 - loanShare(rec(S.home.id))) : 0;
+      const pay = income(), load = Math.round(q.monthly + stays), max = Math.round(pay * MORTGAGE_INCOME_SHARE);
+      q.bank = { interest, back, years: back > 0 ? Math.ceil(q.loan / back / 12) : 0, income: pay, load, max, ok: pay > 0 && load <= max };
+    }
+    q.ok = q.cash && (!q.bank || q.bank.ok);
+    q.comfy = q.ok && have >= q.need + BUY_BUFFER_MONTHS * q.monthly;
+    if (!q.cash) q.why = owned(h) ? 'Not enough for the down payment' : 'Not enough for the move';
+    else if (q.bank && !q.bank.ok) q.why = q.bank.income > 0 ? 'The bank says no: the homes would cost over half of your income a month' : 'The bank lends only when money comes in every month (a job)';
     else if (!fits(id)) q.why = 'Too small for the family';
     return q;
   }
@@ -383,17 +415,27 @@ const Home = (() => {
     M.left = amort > 0 ? Math.ceil(M.principal / amort) : 0;
   }
 
-  // an owned home sold: the price less the agent's fee in, its part of the loan paid off, its record gone
-  function sellRec(r) {
+  // an owned home sold: the price less the agent's fee in, its part of the loan and the missed payments (S.home.bank)
+  // paid off, its record gone. `fine`: the bank's forced sale — taken from the price, never more than what is left
+  // after the loan (what the sale cannot cover, the bank lets go: never lost). Returns what came to the account.
+  function sellRec(r, fine) {
     const sq = saleQuote(r.id);
     if (!sq) return 0;
-    Money.add('sale', sq.price - sq.fee);
+    const B = S.home.bank;
+    const owed = B ? Math.round(B.owed || 0) : 0;
+    const gross = sq.price - sq.fee;
+    const debt = sq.debt + owed;
+    fine = Math.max(0, Math.min(Math.round(fine || 0), gross - debt));
+    Money.add('sale', gross - fine);
     const M = S.money.mortgage;
-    if (M && sq.debt > 0) {
-      gather(sq.debt);
-      Money.bill('mortgage', sq.debt);
-      M.principal = Math.max(0, M.principal - sq.debt);
-    }
+    let paid = 0;
+    if (debt > 0 && (fine > 0 || B)) {
+      // the bank's sale, or a sale while payments are missed: the loan and the missed payments from the sale's money
+      paid = Math.min(debt, gross - fine);
+      if (paid > 0) Money.spend('mortgage', paid);
+    } else if (debt > 0) { gather(debt); paid = Money.bill('mortgage', debt); }
+    if (M && sq.debt > 0) M.principal = Math.max(0, M.principal - sq.debt);
+    if (B) S.home.bank = null;
     S.home.owned = S.home.owned.filter((x) => x !== r);
     if (M) M.loan0 = loansTaken();
     if (M && (M.principal <= 0 || !S.home.owned.some((x) => x.loan > 0))) S.money.mortgage = null;
@@ -401,8 +443,8 @@ const Home = (() => {
       remonth(M);
       if (M.home === r.id) { const o = S.home.owned.find((x) => x.loan > 0); M.home = o ? o.id : M.home; }
     }
-    Events.feed('life', 'Sold the home for {n}', { n: sq.price - sq.fee });
-    return sq.price - sq.fee;
+    Events.feed('life', 'Sold the home for {n}', { n: gross - fine });
+    return Math.max(0, gross - fine - paid);
   }
 
   // selling a home owned and not lived in (the 🏠 tab, a card)
@@ -415,9 +457,122 @@ const Home = (() => {
     return true;
   }
 
+  // ── the mortgage paid back early, the bank's letters ──
+
+  function payOff() {
+    S.money.mortgage = null;
+    S.home.bank = null;
+    for (const r of S.home.owned) r.loan = 0;
+    Events.feed('life', 'The mortgage is paid off!', {});
+  }
+
+  // what paying `kr` early would do: the missed payments first, then the loan; the same paying back a month (of the
+  // loans taken), less interest, fewer months
+  function repayQuote(kr) {
+    ensure();
+    const M = S.money.mortgage;
+    if (!M) return null;
+    const owedNow = S.home.bank ? Math.round(S.home.bank.owed || 0) : 0;
+    kr = Math.max(0, Math.round(kr || 0));
+    const owed = Math.min(kr, owedNow);
+    const pay = Math.min(kr - owed, M.principal);
+    const principal = M.principal - pay;
+    const amort = Math.min(principal, Math.round((M.loan0 || M.principal) * MORTGAGE_AMORT_YEAR / 12));
+    return { pay: owed + pay, owed, principal, monthly: principal > 0 ? Math.round(principal * M.rate / 12) + amort : 0,
+      left: amort > 0 ? Math.ceil(principal / amort) : 0, left0: M.left, closes: principal <= 0 };
+  }
+
+  // paying the mortgage back early from the account (one way: the money does not come back)
+  function repay(kr) {
+    const q = repayQuote(kr);
+    if (!q || !(q.pay > 0) || !Money.spend('repay', q.pay)) return false;
+    const M = S.money.mortgage, B = S.home.bank;
+    if (B && q.owed > 0) { B.owed -= q.owed; if (B.owed <= 0) { S.home.bank = null; Events.feed('money', 'The missed mortgage payments are paid: the bank is happy again', {}); } }
+    M.principal = q.principal;
+    if (M.principal <= 0) payOff();
+    else { remonth(M); Events.feed('money', 'Paid {n} of the mortgage early', { n: q.pay - q.owed }); }
+    setMortgageLines();
+    return true;
+  }
+
+  // a mortgage payment the money could not cover (sim/money.js after the 1st's bills): the bank starts counting
+  function missed(kr) {
+    ensure();
+    kr = Math.round(kr || 0);
+    if (!S.money.mortgage || !(kr > 0)) return;
+    const B = S.home.bank;
+    if (B) B.owed += kr;
+    else {
+      S.home.bank = { owed: kr, since: S.hour, warned: 0 };
+      Events.feed('money', 'A mortgage payment was missed: {n}', { n: kr });
+    }
+  }
+
+  // the rented home the bank's sale moves to: the cheapest that fits the family (the roomiest one when none does);
+  // one person with no rent in reach goes to the parents'
+  function cheapestRent() {
+    const list = available().map(def).filter((x) => !owned(x) && x.id !== 'parents' && x.id !== 'dorm');
+    const q = list.map((x) => ({ id: x.id, fits: x.fits || 1, monthly: Money.price(x.rent || 0) })).sort((a, b) => a.monthly - b.monthly);
+    const fit = q.filter((x) => x.fits >= size());
+    if (fit.length) return fit[0].id;
+    if (size() === 1 || !q.length) return 'parents';
+    return q.slice().sort((a, b) => b.fits - a.fits || a.monthly - b.monthly)[0].id;
+  }
+
+  // the bank's sale of the home lived in: the fine off the price, the loan and the missed payments from it, the rest
+  // to the account, a rented home (never lost: no debt is left after it)
+  function forcedSale() {
+    const r = rec(S.home.id);
+    const B = S.home.bank;
+    if (!r) { S.home.bank = null; return false; }
+    const sq = saleQuote(S.home.id);
+    const owed = B ? Math.round(B.owed || 0) : 0;
+    const want = Math.round(sq.price * FORCED_SALE_SHARE);
+    const fine = Math.max(0, Math.min(want, sq.price - sq.fee - sq.debt - owed));
+    const debt = Math.min(sq.debt + owed, sq.price - sq.fee - fine);
+    let to = cheapestRent();
+    // the move sells the home (with the fine): a record taken away before it would come back at ensure()
+    lastSold = 0;
+    if (!move(to, false, false, { fine: want })) { to = 'parents'; move(to, false, false, { fine: want }); }
+    const net = lastSold;
+    setMortgageLines();
+    Events.offer('bank-sale', { price: sq.price, fine, debt, net, home: to }, 'fx');
+    Events.feed('money', 'The bank sold the home: {n} came to your account', { n: net });
+    return true;
+  }
+
+  // each day: the missed payments taken back from the account above a small cushion
+  function bankDay() {
+    const B = S.home.bank;
+    if (!B) return;
+    if (!S.money.mortgage) { S.home.bank = null; return; }
+    const pay = Math.min(Math.round(B.owed), S.money.cash - Money.price(TIGHT_OFF_KR));
+    if (pay > 0 && Money.spend('mortgage', pay)) B.owed -= pay;
+    if (B.owed <= 0) { S.home.bank = null; Events.feed('money', 'The missed mortgage payments are paid: the bank is happy again', {}); }
+  }
+
+  // each month: a home kept is sold first, the savings and the fund pay what they can, then a letter with the months
+  // left — or, after BANK_GRACE_MONTHS, the bank's sale
+  function bankMonth() {
+    const B = S.home.bank;
+    if (!B) return;
+    if (!S.money.mortgage) { S.home.bank = null; return; }
+    const spare = kept();
+    if (spare.length) { sell(spare[0].id); if (!S.home.bank) return; }
+    gather(B.owed);
+    const pay = Math.min(Math.round(B.owed), S.money.cash);
+    if (pay > 0 && Money.spend('mortgage', pay)) B.owed -= pay;
+    if (B.owed <= 0) { S.home.bank = null; Events.feed('money', 'The missed mortgage payments are paid: the bank is happy again', {}); return; }
+    const left = BANK_GRACE_MONTHS - (Cal.monthIndex(S.hour) - Cal.monthIndex(B.since));
+    if (left <= 0) { forcedSale(); return; }
+    const sq = saleQuote(S.home.id);
+    B.warned++;
+    Events.offer(left === 1 ? 'bank-last' : 'bank-warning', { n: left, owed: Math.round(B.owed), fine: sq ? Math.round(sq.price * FORCED_SALE_SHARE) : 0 }, 'fx');
+  }
+
   // again: a home of the same kind (another flat like this one, when the landlord sells); keep: the own home left
-  // stays the hero's (not sold)
-  function move(id, again, keep) {
+  // stays the hero's (not sold); forced: a rented home moved to without the money for the van (after the bank's sale)
+  function move(id, again, keep, forced) {
     ensure();
     const h = def(id);
     if (!h || (id === S.home.id && !again)) return false;
@@ -425,9 +580,9 @@ const Home = (() => {
     const old = def();
     keep = !!keep && owned(old);
     const q = quote(id, keep);
-    if (!q.ok && id !== 'parents') return false;
-    // selling the own home first: what it brings, its part of the loan paid off
-    if (owned(old) && !keep) { const r = rec(S.home.id); if (r) sellRec(r); }
+    if (!q.ok && id !== 'parents' && !(forced && q.kind === 'rent')) return false;
+    // selling the own home first: what it brings, its part of the loan paid off (the bank's sale: with its fine)
+    if (owned(old) && !keep) { const r = rec(S.home.id); if (r) lastSold = sellRec(r, forced && forced.fine); }
     if (q.kind === 'buy') {
       if (!gather(q.down + q.fee)) return false;
       Money.spend('downpayment', q.down + q.fee);
@@ -519,6 +674,8 @@ const Home = (() => {
   function act(what) {
     ensure();
     if (!what) return false;
+    // the bank's letter: the own home sold by the hero (no fine) and the cheapest rented home that fits
+    if (what === 'sell-rent') return owned(def()) && move(cheapestRent(), false, false, true);
     if (what === 'cheaper' || what === 'bigger' || what === 'buy' || what === 'couple' || what === 'leave') {
       const id = pick(what);
       if (id && move(id)) return true;
@@ -661,6 +818,15 @@ const Home = (() => {
       const id = pick('leave');
       if (id && id !== 'parents') { offer('own-place'); return; }
     }
+    // enough saved for the down payment of a home the bank would lend for (one person as a couple): a card once a
+    // year at most, on the 1st, while renting with a job
+    if (status !== 'studying' && S.job && h && !owned(h) && !S.money.mortgage && S.home.id !== 'dorm' && !S.home.mustMove && S.home.tightDays === 0
+      && Cal.at(S.hour).d === 1 && !recent('buy-home', BUY_CARD_COOLDOWN)) {
+      // the cheapest home to buy that fits, with the money there and the bank's yes (and BUY_BUFFER_MONTHS left)
+      const q = available().map(def).filter((x) => owned(x) && fits(x.id)).map((x) => quote(x.id)).filter((x) => x.comfy && x.bank)
+        .sort((a, b) => a.price - b.price)[0];
+      if (q) { offer('buy-home', { home: q.id, have: q.have, need: q.need, loan: q.loan, bank: q.bank.interest + q.bank.back }); return; }
+    }
     // the interest went up since buying
     const M = S.money.mortgage;
     if (M && M.rate0 !== undefined && M.rate >= M.rate0 + RATE_CARD_RISE && !recent('rates-rise', 730)) offer('rates-rise');
@@ -681,6 +847,7 @@ const Home = (() => {
   function day() {
     ensure();
     S.home.tightDays = S.money.tight ? Math.min(HOME_TIGHT_WINDOW, S.home.tightDays + 1) : Math.max(0, S.home.tightDays - 1);
+    bankDay();
     cards();
   }
 
@@ -696,12 +863,9 @@ const Home = (() => {
       const amort = Math.min(M.principal, Math.round((M.loan0 || M.principal) * MORTGAGE_AMORT_YEAR / 12));
       M.monthly = Math.round(M.principal * M.rate / 12) + amort;
       M.left = amort > 0 ? Math.ceil(M.principal / amort) : 0;
-      if (M.principal <= 0) {
-        S.money.mortgage = null;
-        for (const r of S.home.owned) r.loan = 0;
-        Events.feed('life', 'The mortgage is paid off!', {});
-      }
     }
+    bankMonth();
+    if (S.money.mortgage && S.money.mortgage.principal <= 0 && !S.home.bank) payOff();
     setMortgageLines();
     for (const id of S.home.helpers) {
       const x = HOME_HELPERS[id];
@@ -713,5 +877,5 @@ const Home = (() => {
 
   return { def, available, quote, move, pick, act, rent, commuteHours, choresHours, mods, size, fits, buyHelper, dropHelper,
     buyFurniture, setMeans, setFood, setCoffee, value, rate, day, month, ensure, income, saleNet, flags,
-    owns, kept, saleQuote, sell, homesValue, monthlyNow, commuteAt, commuteWeek, comfortAt };
+    owns, kept, saleQuote, sell, homesValue, monthlyNow, commuteAt, commuteWeek, comfortAt, repayQuote, repay, missed };
 })();

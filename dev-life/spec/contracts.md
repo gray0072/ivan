@@ -110,7 +110,8 @@ The one source: `sim/state.js` → `State.newLife(opts)`; read it — the commen
   routine: { plans: { weekday: { activityId: hours }, weekend: {…} }, choices: { learn, method, uniShare, sport, hobby, side, skip, overtime: { weekday, weekend } },
              preset, own: [null, null], special: null | { kind, from, until } },
   money:   { cash, savings, fund, priceIndex, fixed: [{ id, kind, amount, ref }], month: { ym, in: { line: kr }, out: {…} },
-             history: [{ ym, in, out, cash, worth }] (≤ 24), installments, mortgage, tight, shared, gifts },   // worth = Money.worth(): cash + savings + fund + Home.homesValue() (every home owned) − the mortgage and installments left
+             history: [{ ym, in, out, cash, worth }] (≤ 24), installments, mortgage, tight, shared, gifts,
+             fundIn, fundLog: [{ ym, kr, pct }] (≤ FUND_LOG_MAX) },   // worth = Money.worth(): cash + savings + fund + Home.homesValue() (every home owned) − the mortgage, the missed payments (home.bank.owed) and the installments left; fundIn (what was put into the fund, less the share taken out) and fundLog (the market's month) added by Money.ensure()
   skills:  { skillId: { lvl: 0..10, xp, best, used: hour | null } },
   learn:   { queue: [{ skill, target, method }], owned: {}, certificates: [] },
   uni:     { status, degree, year, term, phase, subjects: [{ id, progress, attendance, grade, tries }], debts, grades, avg,
@@ -123,7 +124,8 @@ The one source: `sim/state.js` → `State.newLife(opts)`; read it — the commen
   market:  { demand: { skillId: 0.5..2 }, juniors, shocks, news },
   home:    { id, since, comfort, furniture: [ids], food: { fast, cook, canteen, delivery } (shares, sum 1), coffee, helpers: [ids],
              commute: { dist, means }, abroad, owned: [{ id, since, paid, loan }] (every home owned: the one lived in when bought and the ones
-             kept, sim/home.js › ensure; the one mortgage's part of each = principal × loan / Σ loan) },
+             kept, sim/home.js › ensure; the one mortgage's part of each = principal × loan / Σ loan),
+             bank: null | { owed, since, warned } (mortgage payments missed: the bank's letters, then its sale — sim/home.js › missed) },
   computer:{ machines: [{ id, model, kind, origin, since, built, parts: { slot: id | [ids] }, wear: { partId: 0..1 }, broke: { partId: hour } (when a part broke, sim/computer.js), perf }],
              main, orders, boxes, assembly, backup: 'none'|'external'|'nas'|'cloud', ups, mining },
   desk:    { items: { desk, chair, monitor, arm, keyboard, mouse, lamp, headphones, webcam }, extras: [ids] },
@@ -156,7 +158,7 @@ Ids are frozen (`data/meters.js`, `data/skills.js`, `data/goals.js`):
 - **Whole kronor**, Swedish magnitudes (SPEC.md › Settings › Money), shown with `fmtMoney(n)` → `48 200` (no-break space, no sign; the UI adds a small 🪙 where it helps) and `fmtDelta(n)` → `+26 400` / `−120`. No decimals anywhere in the state. Sizes for scale (2010 money): the dorm 3 000 a month, parents' help 4 500 (*Modest*; *Generous* 7 000, *None* 0; −500 each study year), the base stipend 1 500, the starting savings 6 000, food for one 1 500–2 600, the first PC ≈ 9 000 (2011).
 - **Salaries are before tax** where the player compares them: an offer's and `S.job`'s `salary`, the partner's `job.salary`. The account receives the amount **after tax**, by one simple tax curve in `constants.js › sim · money` (S1·A, `Money.net(gross)`: ≈ 76 % up to about 50 000, less above — a junior's 32 000 → ≈ 24 500). `S.money.month.in.salary`, the feed's *Salary +{n}* and every money chart are after tax. Stipends, parents' help and student jobs' pay are as received.
 - **Two kinds of price.** Prices of living (`rent`, food, subscriptions, salaries' bases, fx `money`) are written in **2010 money** and multiplied by `S.money.priceIndex` when applied (`Money.price(kr2010)`). **Parts and desk items** carry their **nominal** price curve of the real shop (`price: [[year, kr], …]`) and are not inflated.
-- Income lines (`S.money.month.in` keys): `salary stipend parents job freelance side partner interest bonus gift benefit severance sale`; expense lines (`out`): `rent home utilities food transport phone internet sub course kids pet insurance mortgage installment purchase fun books vacation doctor` — or the id of a fixed line. A new line id is fine; the 💰 tab shows unknown ones under "Other".
+- Income lines (`S.money.month.in` keys): `salary stipend parents job freelance side partner interest bonus gift benefit severance sale`; expense lines (`out`): `rent home utilities food transport phone internet sub course kids pet insurance mortgage installment repay purchase fun books vacation doctor` (`repay`: the mortgage paid back early) — or the id of a fixed line. A new line id is fine; the 💰 tab shows unknown ones under "Other".
 - Money never goes below 0 (`Money.spend` refuses and sets `tight`).
 
 ## 7. Conditions
@@ -384,9 +386,9 @@ A card that pauses: after the hours' step game.js finds it in `S.events.open`; o
 
 **The sim's hooks between modules** (each named in its file's header): `Home.rent() / commuteHours() / choresHours() / mods() / value()` (sim/routine.js, sim/meters.js, sim/money.js), `Autopilot.answer(instance)` (sim/events.js on *Auto-pause: None*, sim/cheats.js), `Computer.deskMods(hour) / pcMods() / learnFit(skill)` (sim/meters.js, sim/skills.js), `People.household() / onMove(homeId)`, `Body.ill() / burnoutPhase()`.
 
-**The 🏠 Life tab's calls** (S4·D over S4·A): `Home.def / available / quote / move / pick / buyHelper / dropHelper / buyFurniture / setFood / setCoffee / value / rate / size / fits / income`, `People.household / kidStage / kidAge / next / circle / parentsAge / setLooking / setMoney / rename / adoptPet`, `Body.ill / burnoutPhase`, `Autopilot.RULES / has / setRule / setOn / why / nudges`.
+**The 🏠 Life tab's calls** (S4·D over S4·A): `Home.def / available / quote / move / pick / buyHelper / dropHelper / buyFurniture / setFood / setCoffee / value / rate / size / fits / income` (`quote(id).bank`: the loan's month, the years, the bank's check), `People.household / kidStage / kidAge / next / circle / parentsAge / setLooking / setMoney / rename / adoptPet`, `Body.ill / burnoutPhase`, `Autopilot.RULES / has / setRule / setOn / why / nudges`.
 
-**The sim's setters the screens call:** `Routine.set(kind, act, hours)`, `Routine.preset(id)`, `Routine.choose(key, value) → bool` (`learn` a skill id, `method`, `uniShare` 0..1 in 0.1 steps, `sport`, `hobby`, `side`), `Routine.preview(plans)`; `Events.choose(iid, choiceId)`; `University`'s actions and `University.stipendNext()` (the 🎓 tab); `Money.move` (the 💰 tab).
+**The sim's setters the screens call:** `Routine.set(kind, act, hours)`, `Routine.preset(id)`, `Routine.choose(key, value) → bool` (`learn` a skill id, `method`, `uniShare` 0..1 in 0.1 steps, `sport`, `hobby`, `side`), `Routine.preview(plans)`; `Events.choose(iid, choiceId)`; `University`'s actions and `University.stipendNext()` (the 🎓 tab); `Money.move`, `Money.fundInfo()`, `Home.repayQuote(kr)` / `Home.repay(kr)` (the 💰 tab: the fund, the mortgage paid back early).
 
 **Tabs** (`ui/tabs.js`):
 

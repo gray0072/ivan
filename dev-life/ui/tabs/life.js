@@ -77,7 +77,7 @@ const LifeTab = {
       burnout: () => tr('Burnout') }[p];
     return f ? f() : p;
   },
-  money(n) { return '🪙 ' + Glossary.esc(fmtMoney(Math.round(n || 0))); },
+  money(n) { return '<span class="lfKr">🪙 ' + Glossary.esc(fmtMoney(Math.round(n || 0))) + '</span>'; },   // the coin never on a line of its own
   // hours with the decimals they have (0.5 h is never shown as 1 h: fmtNum rounds to whole numbers by default)
   hrs(n) { const a = Math.abs(n || 0); return fmtNum(n, Math.abs(a * 10 - Math.round(a * 10)) > 1e-6 ? 2 : a % 1 ? 1 : 0); },
   bar(v, cls) {
@@ -139,8 +139,11 @@ const LifeTab = {
     if (owned) {
       cost = '<div class="tRow"><span>' + trh('The [[mortgage|mortgage]] a month') + '</span><b>' + this.money(M ? M.monthly : 0) + '</b></div>' +
         '<div class="tRow"><span>' + trh('The building and the bills') + '</span><b>' + this.money(Money.price((h && h.fee) || 0)) + '</b></div>' +
-        (M ? '<div class="tRow"><span>' + trh('Still to pay back') + '</span><b>' + this.money(M.principal) + '</b></div>' : '') +
-        '<div class="tRow"><span>' + trh('The home is worth') + '</span><b>' + this.money(Home.value()) + '</b></div>';
+        (M ? '<div class="tRow"><span>' + trh('Still to pay back') + '</span><b>' + this.money(M.principal) + '</b></div>' +
+          '<div class="tRow"><span>' + trh('[[Interest|interest]]') + '</span><b>' + esc(tr('{n} % a year', { n: fmtNum(M.rate * 100, 1) })) + '</b></div>' +
+          '<div class="tRow"><span>' + trh('Paid off') + '</span><b>' + esc(MoneyTab.paidOff(M.left)) + '</b></div>' : '') +
+        '<div class="tRow"><span>' + trh('The home is worth') + '</span><b>' + this.money(Home.value()) + '</b></div>' +
+        (M ? '<p class="hint small">' + trh('Pay it back sooner from the 💰 Money tab.') + '</p>' : '');
     } else cost = '<div class="tRow"><span>' + trh('The [[rent|rent]] a month, with the bills') + '</span><b>' + this.money(Home.rent()) + '</b></div>';
     const commuteH = S.routine.plans.weekday.commute || 0;
     let html = '<h3>' + trh('Your home') + '</h3><div class="tCard lfHome">' +
@@ -151,6 +154,7 @@ const LifeTab = {
       '<div class="tRow"><span>' + trh('Comfort') + '</span><b>' + this.bar(H.comfort) + ' ' + esc(fmtNum(Math.round(H.comfort))) + '</b></div>' +
       '<div class="tRow"><span>' + trh('Living here') + '</span><b>' + esc(tr('{n} of {max}', { n: Home.size(), max: (h && h.fits) || 1 })) + '</b></div>' +
       (H.mustMove ? '<p class="note warm">' + trh('You have to move out by {date}.', { date: fmtDate(H.mustMove.by) }) + '</p>' : '') +
+      MoneyTab.bankNote() +
       '</div>';
     html += this.keptHtml() + this.movesHtml() + this.foodHtml() + this.thingsHtml();
     el.innerHTML = html;
@@ -254,7 +258,6 @@ const LifeTab = {
         '<div class="lfMoveTop"><b>' + esc(tr(h.name)) + '</b><span class="hint small">' + esc(this.distName(h.dist)) +
           (q.kind === 'buy' ? ' · ' + trh('to buy') : q.kind === 'own' ? ' · ' + trh('yours') : '') + '</span></div>' +
         this.cmpRow(trh('A month'), this.money(q.monthly), monthNow, q.monthly, false, signed(q.monthly - monthNow, fmtMoney)) +
-        (q.kind === 'buy' ? '<div class="tRow"><span>' + trh('The price') + '</span><b>' + this.money(q.price) + '</b></div>' : '') +
         this.cmpRow(trh('Space'), esc(tr('{n} m²', { n: h.area || '?' })) + ' · ' + esc(rooms === 1 ? tr('1 room') : tr('{n} rooms', { n: rooms })),
           cur ? cur.area : null, h.area, true, signed((h.area || 0) - (cur ? cur.area : 0), (n) => tr('{n} m²', { n }))) +
         this.cmpRow(trh('The [[commute|commute]] a workday'), esc(commute ? tr('{h} h', { h: this.hrs(commute) }) : tr('none')), commuteNow, commute, false,
@@ -263,17 +266,44 @@ const LifeTab = {
         this.cmpRow(trh('For work at home'), esc(this.spaceName(h.space)), spaceNow, this.SPACES.indexOf(h.space), true, '') +
         this.cmpRow(trh('Room for'), esc(tr('{n} of {max}', { n: Home.size(), max: h.fits || 1 })), cur ? cur.fits || 1 : null, h.fits || 1, true, '') +
         (fx.length ? '<div class="tRow"><span>' + trh('Every day there') + '</span><span class="fx">' + fx.join('') + '</span></div>' : '') +
-        '<div class="tRow"><span>' + (q.kind === 'buy' ? trh('Needed now: the [[down payment|down-payment]], the fees, the move') : trh('Needed now: the move')) +
-          '</span><b class="' + (q.ok ? '' : 'down') + '">' + this.money(q.need) + '</b></div>' +
+        (q.kind === 'buy' ? this.loanHtml(q) : '') +
+        '<div class="tRow"><span>' + (q.kind === 'buy' ? (q.cash ? '✓ ' : '✗ ') + trh('Needed now: the [[down payment|down-payment]], the fees, the move') : trh('Needed now: the move')) +
+          '</span><b class="' + (q.cash ? '' : 'down') + '">' + this.money(q.need) + '</b></div>' +
+        (q.bank ? this.bankRow(q.bank) : '') +
         (q.why || !Home.fits(id) ? '<p class="hint small">' + trh(q.why || 'Too small for the family') + '</p>' : '') +
         (q.ok && !q.comfy && q.kind === 'buy' ? '<p class="hint small">' + trh('Little money would be left after it.') + '</p>' : '') +
         '<button type="button" class="ghost small" data-move="' + esc(id) + '"' + (can ? '' : ' disabled') + '>' +
           (q.kind === 'buy' ? trh('Buy and move') : q.kind === 'own' ? trh('Move back in') : trh('Move here')) + '</button>' +
         '</div>';
     }).join('');
-    return '<h3>' + trh('Move') + '</h3><p class="hint">' + trh('Money you have: {n} (with the savings, the fund and what your home would sell for).', { n: fmtMoney(Home.quote(ids[0]).have) }) + '</p>' +
+    // homes to buy: how the down payment and the mortgage work, the bank's check; none open yet: the year they come
+    const buys = ids.filter((id) => (Home.def(id) || {}).buy);
+    const first = HOMES.filter((x) => x.buy).map((x) => +x.from).sort((a, b) => a - b)[0];
+    const buyHint = buys.length ? '<p class="hint small">' + trh('To buy: you pay {p} % of the price (the [[down payment|down-payment]]) and the fees now; the bank lends the rest (a [[mortgage|mortgage]]). Alone or as a couple, the bank wants an income, and the homes at most half of it each month.',
+      { p: Math.round(DOWN_SHARE * 100) }) + '</p>'
+      : first && Cal.at(S.hour).y < first ? '<p class="hint small">' + trh('Flats to buy with a [[mortgage|mortgage]] come on the market in {y}.', { y: first }) + '</p>' : '';
+    return '<h3>' + trh('Move') + '</h3>' + buyHint + '<p class="hint">' + trh('Money you have: {n} (with the savings, the fund and what your home would sell for).', { n: fmtMoney(Home.quote(ids[0]).have) }) + '</p>' +
       '<p class="hint small">' + trh('▲ better than your home now, ▼ worse. The commute is to your job and classes now, by the way you would go from there.') + '</p>' +
       '<div class="lfMoves">' + rows + '</div>';
+  },
+  // a home to buy: the price, the down payment, the loan, its interest, the month to the bank and how long it runs
+  loanHtml(q) {
+    const esc = Glossary.esc, b = q.bank;
+    const row = (label, value) => '<div class="tRow"><span>' + label + '</span><b>' + value + '</b></div>';
+    return '<div class="lfLoan">' +
+      row(trh('The price'), this.money(q.price)) +
+      row(trh('The [[down payment|down-payment]], {p} %', { p: Math.round(DOWN_SHARE * 100) }), this.money(q.down)) +
+      row(trh('The loan from the bank'), this.money(q.loan)) +
+      row(trh('[[Interest|interest]]'), esc(tr('{n} % a year', { n: fmtNum(q.rate * 100, 1) }))) +
+      row(trh('To the bank a month'), this.money(b.interest + b.back) + ' <small>' + esc(tr('{i} interest + {b} paid back', { i: fmtMoney(b.interest), b: fmtMoney(b.back) })) + '</small>') +
+      row(trh('Paid off'), esc(tr('in {n} years', { n: b.years }))) +
+      '</div>';
+  },
+  // the bank's check: an income, and the homes' month after the move at most half of it
+  bankRow(b) {
+    const esc = Glossary.esc;
+    return '<div class="tRow"><span>' + (b.ok ? '✓ ' : '✗ ') + trh("The bank's check: the homes at most half of your income a month") + '</span><b class="' + (b.ok ? '' : 'down') + '">' +
+      esc(b.income > 0 ? tr('{n} of {max}', { n: fmtMoney(b.load), max: fmtMoney(b.max) }) : tr('no income')) + '</b></div>';
   },
   askMove(id) {
     const q = Home.quote(id), h = Home.def(id), cur = Home.def();
@@ -282,15 +312,19 @@ const LifeTab = {
     const done = (ok) => { if (!ok) HUD.banner('Not enough money', null); this.redraw(); };
     const choices = [];
     let text = 'It takes {need} now and about {monthly} a month. Moving takes a weekend.';
+    if (q.kind === 'buy' && q.bank) {
+      params.loan = fmtMoney(q.loan); params.rate = fmtNum(q.rate * 100, 1); params.bank = fmtMoney(q.bank.interest + q.bank.back);
+      text = "It takes {need} now: the down payment and the fees. The bank lends {loan} at {rate} % a year: {bank} a month to it, {monthly} with the building's fee. Moving takes a weekend.";
+    }
     if (cur && cur.buy) {
       // the own home left: sold (as before), or kept — its bills and its part of the loan go on, and it can be sold later
       const sq = Home.saleQuote(S.home.id), qk = Home.quote(id, true);
       params.mine = tr(cur.name); params.net = fmtMoney(sq ? sq.net : 0); params.bills = fmtMoney(Money.price(cur.fee || 0));
-      text = 'It takes {need} now and about {monthly} a month. Moving takes a weekend. Your {mine} would bring {net} if sold; kept, its bills stay, {bills} a month.';
+      text += ' Your {mine} would bring {net} if sold; kept, its bills stay, {bills} a month.';
       choices.push({ label: 'Sell yours and move', params, fx: HOME_MOVE_FX, onPick: () => done(Home.move(id)) });
-      choices.push({ label: 'Keep yours and move', params, fx: HOME_MOVE_FX, disabled: qk && qk.ok ? null : 'Not enough money without selling',
+      choices.push({ label: 'Keep yours and move', params, fx: HOME_MOVE_FX, disabled: qk && qk.ok ? null : qk && qk.cash && qk.why ? qk.why : 'Not enough money without selling',
         onPick: () => done(Home.move(id, false, true)) });
-    } else choices.push({ label: 'Move', params, fx: HOME_MOVE_FX, onPick: () => done(Home.move(id)) });
+    } else choices.push({ label: q.kind === 'buy' ? 'Buy and move' : 'Move', params, fx: HOME_MOVE_FX, onPick: () => done(Home.move(id)) });
     choices.push({ label: 'Not now', primary: true, onPick: () => {} });
     Cards.open({ title: q.kind === 'buy' ? 'Buy: {home}?' : 'Move: {home}?', params, icon: '🏠', text, choices });
   },

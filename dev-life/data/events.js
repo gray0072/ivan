@@ -2114,6 +2114,49 @@ const EVENT_CARDS = [
       { id: 'budget', label: 'Make a new budget', fx: { calm: 3, term: 'budget', open: 'tab:money' }, auto: true },
       { id: 'carry', label: 'Sigh and carry on', fx: { calm: -3 } }] },
 
+  // buying a home with a mortgage (sim/home.js › cards): renting with a job and enough saved for the down payment of a
+  // home the bank would lend for — one person as a couple: the cheapest that fits. Params: home, have, need, loan, bank
+  // (the loan's month); Buy it moves there (doHome: the home id)
+  { id: 'buy-home', kind: 'chance', tags: ['home', 'money'], art: 'home', pause: 'important',
+    params: { home: ['pick', ['own-flat-2']], have: ['int', 300000, 600000], need: ['int', 250000, 400000], loan: ['int', 1000000, 2000000], bank: ['int', 3000, 6000] },   // filled by sim/home.js
+    title: 'A home of your own?',
+    text: 'You have {have}: enough for the [[down payment|down-payment]] on the {home} ({need} with the fees). A [[mortgage|mortgage]] of {loan} pays the rest, about {bank} a month to the bank.',
+    when: { on: 'life', chance: 1, cooldownDays: 365 },
+    choices: [
+      // no Mood on these: the autopilot's standing rules (treat, cheapest) keep to Keep renting, never buy a home
+      { id: 'look', label: 'Look at homes to buy', fx: { open: 'tab:life' } },
+      { id: 'buy', label: 'Buy it and move', fx: { calm: -2, flag: { doHome: '{home}' } } },
+      { id: 'later', label: 'Keep renting for now', fx: { calm: 1 }, auto: true }] },
+
+  // the bank's letters when mortgage payments are missed (sim/home.js › bankMonth): the months left (n), the money
+  // missing (owed), the fine of a sale by the bank (fine); then its sale (bank-sale) — the worst case, never a debt left
+  { id: 'bank-warning', kind: 'chance', tags: ['home', 'money'], art: 'home', pause: 'always',
+    params: { n: ['int', 2, 3], owed: ['int', 4000, 12000] },   // filled by sim/home.js
+    title: 'A letter from the bank',
+    text: '{owed} of your [[mortgage|mortgage]] payments is missing. Pay it within {n} months, or the bank sells your home below its worth. Selling it yourself costs no fine.',
+    when: { on: 'life', chance: 1, cooldownDays: 20 },
+    choices: [
+      { id: 'money', label: 'Look at your money', fx: { calm: -2, term: 'budget', open: 'tab:money' }, auto: true },
+      { id: 'sell', label: 'Sell it yourself and rent', fx: { calm: 4, flag: { doHome: 'sell-rent' } } }] },
+
+  { id: 'bank-last', kind: 'chance', tags: ['home', 'money'], art: 'home', pause: 'always',
+    params: { owed: ['int', 12000, 18000], fine: ['int', 150000, 250000] },   // filled by sim/home.js
+    title: "The bank's last letter",
+    text: '{owed} is still missing. In a month the bank sells your home and keeps a fine of {fine}. Selling it yourself now costs no fine.',
+    when: { on: 'life', chance: 1, cooldownDays: 20 },
+    choices: [
+      { id: 'sell', label: 'Sell it yourself and rent', fx: { calm: 4, flag: { doHome: 'sell-rent' } }, auto: true },
+      { id: 'wait', label: 'Try to find the money', fx: { calm: -4, open: 'tab:money' } }] },
+
+  { id: 'bank-sale', kind: 'chance', tags: ['home', 'money'], art: 'home', pause: 'always',
+    params: { price: ['int', 1500000, 2000000], fine: ['int', 150000, 200000], debt: ['int', 1200000, 1500000], net: ['int', 0, 100000], home: ['pick', ['rented-room']] },   // filled by sim/home.js
+    title: 'The bank sold your home',
+    text: 'It sold for {price}. The bank kept {fine} as a fine and {debt} for the loan. {net} came to your account; your new home: {home}.',
+    when: { on: 'life', chance: 1, cooldownDays: 20 },
+    choices: [
+      { id: 'ok', label: 'Unpack and start again', fx: { calm: 2, mood: -4 }, auto: true },
+      { id: 'money', label: 'Look at your money', fx: { calm: 1, mood: -4, term: 'budget', open: 'tab:money' } }] },
+
   { id: 'kid-born', kind: 'family', tags: ['family', 'kids'], art: 'dorm', pause: 'important',
     params: { kid: ['pick', ['Mia']], name: ['pick', ['Sam']] },   // filled by sim/people.js when offered
     title: 'Welcome, {kid}!', text: '{kid} is here: tiny, loud and perfect. The nights will be short for a while.',

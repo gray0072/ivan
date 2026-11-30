@@ -204,6 +204,7 @@ const SAVINGS_RATE = 0.012;                // the savings account, a year
 const FUND_RETURN = 0.07;                  // the index fund on average, a year
 const FUND_YEARS = { 2011: -0.12, 2018: -0.06, 2020: 0.1, 2022: -0.14 };   // the real years' returns (the dips)
 const FUND_MONTH_SD = 0.03;                // a month's random wobble around the year's return
+const FUND_LOG_MAX = 24;                   // the fund's months kept in S.money.fundLog (the market's effect, the 💰 chart)
 const TIGHT_OFF_KR = 3000;                 // "Money is tight" ends when the account holds this (2010 money)
 const PARENTS_GIFT_KR = 4000;              // the parents' help in a tight month, once a chapter, 2010 money
 const MONEY_HISTORY_MAX = 24;              // closed months kept in S.money.history
@@ -588,7 +589,15 @@ const HOUSING_X = [[2010, 1], [2016, 1.25], [2021, 1.42], [2022, 1.38], [2023, 1
 const DOWN_SHARE = 0.15;
 const BUY_FEE_SHARE = 0.015;
 const SELL_COST_SHARE = 0.03;
-const BUY_BUFFER_MONTHS = 3;               // after the down payment keep this many months of the home's costs (Home.quote's `ok`)
+const BUY_BUFFER_MONTHS = 3;               // after the down payment keep this many months of the home's costs (Home.quote's `comfy`)
+const MORTGAGE_INCOME_SHARE = 0.5;         // the bank's check: the homes' month (the loans and the new home's fee) at most this
+                                           // share of the household's pay after tax (Home.income), and a pay at all
+const BUY_CARD_COOLDOWN = 365;             // days between two "A home of your own?" cards (enough saved for a down payment)
+// the bank when mortgage payments are missed (spec/life.md › Never lost, the worst case): it waits this many months, a
+// letter each month, then sells the home lived in for this share less than its market price (the fine), takes the loan
+// and the missed payments from the sale, gives the rest to the hero, who moves to the cheapest rental that fits
+const BANK_GRACE_MONTHS = 3;
+const FORCED_SALE_SHARE = 0.1;
 // the mortgage's interest a year by the history (keyframes, linear between; invented after 2026) and its paying back
 const MORTGAGE_RATE = [[2010, 0.028], [2012, 0.03], [2015, 0.017], [2019, 0.015], [2021, 0.014], [2022, 0.028], [2023, 0.045],
   [2024, 0.042], [2026, 0.035], [2032, 0.032], [2042, 0.035]];
@@ -804,6 +813,9 @@ const ROUTINE_MAX_H = 16;                  // the most hours one activity can ta
 const MOVE_MONEY_STEPS = [1000, 10000, 100000];   // 💰 Move money: what one tap moves; a bigger step's buttons show when the
                                            // account it comes from has at least that much
 const MOVE_MONEY_SHOWN = 2;                // … and only the biggest this many steps show (rich: 10 000 and 100 000)
+const MORTGAGE_REPAY_STEPS = [10000, 100000, 1000000];   // 💰 the mortgage paid back early: one tap from the account, the
+                                           // bigger steps once the account has them, the biggest MOVE_MONEY_SHOWN shown
+const FUND_CHART_MONTHS = 12;              // 💰 the index fund's chart: the market's effect, month by month
 const MONEY_CHART_MONTHS = 12;             // 💰 the chart's months
 const NAME_MAX = 16;                       // the hero's name on the start screen: at most this many characters
 

@@ -21,6 +21,14 @@
 //   Money.monthLines() → [{ line, dir: 'in' | 'out', kr }]   this month so far, biggest first (the Why? sheet)
 //   Money.previewMonth(plans) → kr   the month's balance a pair of plans would give (the routine's preview)
 //   Money.foodMonth() → kr        the food a month now (this year's money)
+//   Money.fundInfo() → { value, put, gain, pct, year, months: [{ ym, kr, pct }] }   the index fund for the 💰 tab: what
+//                                 it is worth, what was put in (less what was taken out), the gain or loss, the
+//                                 market's effect this year and month by month
+//
+// The index fund (CONTRACT: new fields, added by Money.ensure()): S.money.fundIn — what was put in, less the share of it
+// taken out (a withdrawal takes its part of the put-in: the fund's gain stays in proportion); S.money.fundLog
+// [{ ym, kr, pct }] — the market's effect on the fund each month (FUND_LOG_MAX kept). An old save starts with fundIn
+// = the fund now. A mortgage payment the money cannot cover is told to Home.missed (the bank's letters, sim/home.js).
 //
 // Who pays what: Money pays every line of S.money.fixed on the 1st (food by the day), the parents' help
 // (S.uni.parentsHelp, 2010 money) and the stipend (S.uni.stipend.level → UNI.stipend or STIPEND_KR) on the 1st while
@@ -91,6 +99,13 @@ const Money = (() => {
     return kr;
   }
 
+  // money taken out of the index fund: its part of what was put in goes with it
+  function fundTake(kr) {
+    const M = S.money;
+    if (typeof M.fundIn !== 'number') M.fundIn = M.fund;
+    M.fundIn = M.fund > 0 ? Math.max(0, Math.round(M.fundIn * (1 - Math.min(1, kr / M.fund)))) : 0;
+  }
+
   function bill(line, kr) {
     kr = Math.round(kr);
     if (!(kr > 0)) return 0;
@@ -100,6 +115,7 @@ const Money = (() => {
       setTight(true);
       for (const acc of ['savings', 'fund']) {
         const t = Math.min(short, M[acc]);
+        if (t > 0 && acc === 'fund') fundTake(t);
         if (t > 0) { M[acc] -= t; M.cash += t; short -= t; }
       }
       if (short > 0) gift(short);
@@ -116,6 +132,8 @@ const Money = (() => {
     const A = ['cash', 'savings', 'fund'];
     kr = Math.round(kr);
     if (A.indexOf(from) < 0 || A.indexOf(to) < 0 || from === to || !(kr > 0) || S.money[from] < kr) return false;
+    if (from === 'fund') fundTake(kr);
+    if (to === 'fund') S.money.fundIn = (typeof S.money.fundIn === 'number' ? S.money.fundIn : S.money.fund) + kr;
     S.money[from] -= kr;
     S.money[to] += kr;
     Bus.emit('money', { line: 'move', kr: from === 'cash' ? -kr : to === 'cash' ? kr : 0, cash: S.money.cash });
@@ -128,8 +146,21 @@ const Money = (() => {
     if (typeof Home !== 'undefined' && typeof Home.homesValue === 'function') w += Home.homesValue() || 0;   // every home owned
     else if (typeof Home !== 'undefined' && typeof Home.value === 'function') w += Home.value() || 0;
     if (M.mortgage) w -= M.mortgage.principal || 0;
+    if (S.home && S.home.bank) w -= S.home.bank.owed || 0;            // the mortgage payments missed (sim/home.js)
     for (const i of M.installments || []) w -= (i.monthly || 0) * (i.left || 0);
     return Math.round(w);
+  }
+
+  // the index fund for the 💰 tab: its value, what was put in, the gain, this year's and each month's market
+  function fundInfo() {
+    const M = S.money;
+    const put = typeof M.fundIn === 'number' ? M.fundIn : M.fund;
+    const log = Array.isArray(M.fundLog) ? M.fundLog : [];
+    const y = String(Cal.at(S.hour).y);
+    let x = 1, seen = false;
+    for (const e of log) if (e.ym.slice(0, 4) === y) { x *= 1 + e.pct; seen = true; }
+    return { value: M.fund, put, gain: M.fund - put, pct: put > 0 ? (M.fund - put) / put : 0, year: seen ? x - 1 : null,
+      months: log.slice(-FUND_CHART_MONTHS) };
   }
 
   // ── the lines Money keeps ──
@@ -257,11 +288,22 @@ const Money = (() => {
       if (!has(University, 'month') && BOOKS_MONTHS.indexOf(Cal.at(S.hour).m) >= 0) bill('books', price(BOOKS_KR));
     }
     if (Object.keys(lines).length) Bus.emit('payday', { lines });
-    for (const f of M.fixed.slice()) if (f.kind !== 'food' && f.amount > 0) bill(f.id, f.amount);
+    for (const f of M.fixed.slice()) {
+      if (f.kind === 'food' || !(f.amount > 0)) continue;
+      const paid = bill(f.id, f.amount);
+      // a mortgage payment the money could not cover: the bank's letters (sim/home.js)
+      if (f.kind === 'mortgage' && paid < Math.round(f.amount) && has(Home, 'missed')) Home.missed(Math.round(f.amount) - paid);
+    }
     if (!first) {
       const i = Math.round(M.savings * SAVINGS_RATE / 12);
       if (i > 0) { M.savings += i; M.month.in.interest = (M.month.in.interest || 0) + i; S.log.money.in += i; }   // to the savings, not the account
-      if (M.fund > 0) M.fund = Math.max(0, Math.round(M.fund * (1 + fundReturn())));
+      // the market's month (its own stream: the same with or without money in the fund), logged for the 💰 chart
+      const r = fundReturn();
+      const before = M.fund;
+      if (M.fund > 0) M.fund = Math.max(0, Math.round(M.fund * (1 + r)));
+      if (!Array.isArray(M.fundLog)) M.fundLog = [];
+      M.fundLog.push({ ym: Cal.ym(S.hour - 24), kr: M.fund - before, pct: Math.round(r * 10000) / 10000 });
+      while (M.fundLog.length > FUND_LOG_MAX) M.fundLog.shift();
     }
   }
 
@@ -277,6 +319,8 @@ const Money = (() => {
   // a new life (or an old state) with no month opened yet: the first month's lines and bills
   function ensure() {
     const M = S.money;
+    if (typeof M.fundIn !== 'number') M.fundIn = M.fund || 0;               // CONTRACT: new field (the fund's put-in)
+    if (!Array.isArray(M.fundLog)) M.fundLog = [];                          // CONTRACT: new field (the market by month)
     if (!M.fixed.length && !Object.keys(M.month.in).length && !Object.keys(M.month.out).length) openMonth(true);
   }
 
@@ -327,5 +371,5 @@ const Money = (() => {
   }
 
   return { price, net, add, spend, bill, canAfford, move, worth, foodMonth, ensure, day, openMonth, closeMonth, month,
-    hourStart, hourPop, monthLines, previewMonth, stipendLevel, inflation };
+    hourStart, hourPop, monthLines, previewMonth, stipendLevel, inflation, fundInfo };
 })();
