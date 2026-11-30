@@ -86,10 +86,51 @@ default hours, or less than × 0.9 of the employee's money an hour. The bot's Ho
 lead title or above while it has no job (it already said no to such a promotion): after this change's chaos seed 1 laid
 it off in 2024 and the autopilot took the best offer, a lead's.
 
+## Session 8 (group 7): the bot taught the new things, the balance after the player's notes
+
+The bot's policies use every mechanism of session 8 as their names say (the header of `tools/life-bot.js`; the typical
+life of the cheats takes Balanced's habits: `TYPICAL_FOCUS_NEXT`, `TYPICAL_DAYS_OFF`): the skills in focus (Learner its
+long list, Balanced and Workaholic a few, more once those are at the top; the others none), the paid days off (Balanced
+and Homebody ≈ 20–23 paid days a year: a week by the sea and two at a cabin in July, a long weekend in February,
+Christmas at home; Workaholic none of its own), Saver's old flat rented out, the cars, the kids' choices and the help when
+they leave, the warnings answered by the autopilot (Workaholic: *Not now* to every warning, the quickest way back). The
+report now counts the warnings and the consequences, and checks two more promises on every seed: money ≥ 0 and no net
+worth above 100 M in any life (the bot checked them on one life only), and the neglect promise below.
+
+The policies at 50 (seeds 1–3 on Medium, the mean; before = the start of group 7, after groups 1–6):
+
+| Policy | Life Balance | Net worth | Skills | Title at 50 | Burnouts | Consequences (neglect) |
+|---|---|---|---|---|---|---|
+| Do nothing | 44.8 → 45.3 | 11.4 → 14.9 M | 107 → 91 | staff → cto | 0 → 0 | 8 → 3 |
+| Balanced | 66.4 → 66.3 | 41.1 → 36.2 M | 88 → 74 | cto → cto | 0 → 0 | 0 → 0 |
+| Workaholic | 38.8 → 39.0 | 70.1 → 65.1 M | 105 → 78 | cto → cto | 2.3 → 2.7 | 8 → 5.3 |
+| Learner | 47.0 → 47.2 | 19.8 → 19.6 M | 150 → 134 | cto → cto | 0 → 0 | 9 → 6 |
+| Homebody | 51.8 → 53.0 | 15.1 → 13.6 M | 50 → 48 | senior → senior | 0 → 0 | 0 → 0 |
+| Saver | 51.6 → 52.5 | 32.1 → 35.8 M | 82 → 90 | cto → cto | 0 → 0 | – → 2 |
+| Spender | 59.7 → 60.3 | 12.3 → 14.5 M | 108 → 91 | staff → cto | 0 → 0 | – → 0.3 |
+
+| What | Before → after | Why |
+|---|---|---|
+| Learning with nothing in focus (`SKILL_ALL_MAX` 5, `sim/skills.js` › pool) | every learnable skill, to the top → every learnable skill up to level 5 (*middle*); once all are there the 📚 hours teach nothing until skills are picked (`Skills.target` why `cap`, the 📚 tab and the day plan say so); the job's own XP is not capped | Group 2's "nothing picked = all" ended the hours lost on a skill at 10 — a real gain — but the hours, spread in turns over fifteen skills, kept them all growing together (none ever rusts) and the cheap low levels add up: Do nothing (the default plan, ≈ 845 h of study a year for 32 years) ended with eleven skills at 9, Spender the same. Measured first on the curve and the hours: `SKILL_XP_EXP` 2.0 took Do nothing 107 → 95, `LEARN_XP_H` 8 → 5 only 107 → 97 (the level sum grows ≈ as XP^0.36) while slowing every career, and Learner stayed at 150; a cap at 7 raised Do nothing to 112 (the skills the computer slows got their turn). With the cap at 5 a life that never picks is a broad *middle* (its job's skills higher: backend 10, Leadership 9), Learner (134) is clearly the highest and no other policy is near the top (≤ 91); depth needs a pick — the spec's Depth ↔ breadth |
+| A consequence's rest (`NEGLECT_COOLDOWN_DAYS`) | 365 → 730 days × the consequences so far (two years, four, six, then eight) | In 32-year lives only Back & Eyes fired, and as a string: Learner 9 (one every 3 years from 18 — a back that stays ≈ 20 at a desk 12 h a day without a chair), Workaholic 8, Do nothing 8. Now at most 6 (Learner, one in five years at worst), Workaholic ≈ 5 (it puts every warning off), Do nothing 3, Saver 2, Balanced and Homebody none |
+| The exercises kept after a course or an operation (`NEGLECT_KEEP_DAY` 0.2, `NEGLECT_KEEP_MAX` 0.6) | +0.2 a day for good → +0.2 more after each, up to +0.6 | A life near the line (Do nothing, Saver: Back & Eyes 25–30) climbs out after one or two; a desk-bound Learner or Workaholic does not (the meter's soft floor at 20 eats it), and that is their price |
+| The neglect promise (`tools/balance-report.js`) | none → at most 6 consequences in a life, at most 1 for Balanced, on every seed | "a few per bad life, rare for Balanced" |
+| The bot's Homebody | → buys a cleaner with a child, as Balanced | With Balanced's paid vacation (≈ 35 days off a year) its Mood + Calm rose 150 → 153 and tied Homebody on seed 4 (159 vs 158); a homebody buys time at home first: 165 |
+| Freelance (unchanged) | — | `tools/freelance-check.js` with the new Balanced (its 25 paid days taken: ≈ 38 days off a year against the freelancer's 7–11): the freelancer earns × 0.84–0.91 of the employee in 8 years and × 0.99–1.16 an hour. Fair: the job's paid days and sick pay are worth about what the freelancer's two free hours a day and no commute are; no number moved |
+| Money with the new costs | — | Cars' upkeep, the kids' choices, the nanny, the houses' upkeep and rent coming in: Workaholic still the richest (50–76 M), nobody below 0, the Money sector 6.4–10 |
+
+A kid's card answered with the game paused now applies at once (`sim/events.js` › flag calls `Kids.flags`), not on the
+next game hour.
+
 ## Open for the next pass
 
 - Workaholic's net worth (≈ 70 M nominal, ≈ 37 M in 2010 money) comes much from freelance gigs on weekends and the fund;
-  a gig's rate (`GIG.rate`) may be generous.
+  a gig's rate (`GIG.rate`) may be generous. **Seed 4** (outside the report's seeds) breaks the 100 M cap: Workaholic
+  117 M (116.7 M before group 7 too) — a job with paid overtime (10.8 M of it) and a lucky market for the fund
+  (30 M put in, 117 M at 50). Seeds 5–6: 63 and 95 M.
+- Seed 4 was the thin one for Homebody's Mood + Calm too (fixed above); seeds 4–6 pass the other promises.
+- Everyone but Homebody reaches CTO (Spender and Do nothing too, after the neglect's fewer sick weeks): the Career sector
+  spreads little at 50.
 - Do nothing spends almost nothing (a shared flat at 50) and has "Money is tight" ≈ 950 days in a life — the student
   years and the first months of jobs; worth a look at what makes it tight with millions saved (cash on the account
   only, no rule moves money).

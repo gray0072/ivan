@@ -355,7 +355,12 @@ const Events = (() => {
         case 'burnout': S.body.burnout = clamp100(S.body.burnout + num(v)); break;
         case 'sleepDebt': S.body.sleepDebt = Math.max(0, Math.min(SLEEP_DEBT_MAX, S.body.sleepDebt + num(v))); break;
         case 'hours': takeHours(num(v)); break;
-        case 'flag': Object.assign(S.flags, v || {}); break;
+        case 'flag':
+          Object.assign(S.flags, v || {});
+          // a kid's choice or the help when they leave (the 🧸 Kids view's cards) applies at once, not on the next game
+          // hour: with the game paused the view shows the new choice (session 8)
+          if ((S.flags.kidPick || S.flags.kidHelp) && typeof Kids !== 'undefined' && has(Kids, 'flags')) Kids.flags();
+          break;
         case 'queue':
           for (const q of [].concat(v || [])) {
             if (q && q.card) S.events.later.push({ card: q.card, at: S.hour + Math.round(num(q.days) * 24) + Math.round(num(q.hours)), from: 'fx' });

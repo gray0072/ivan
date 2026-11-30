@@ -27,7 +27,8 @@
 //   Kids.choresH(kind) → hours a day (weekday: a nanny's hours back, negative) · Kids.mods() → { meter: a day }
 //   Kids.colds() → the kindergarten's colds factor (Σ of the options' `colds` of the children of that age)
 //   Kids.day() · Kids.month() · Kids.flags()   sim/people.js: the growth and the birthdays' cards, the chance and the
-//                                    lines, the cards' flags (kidPick 'kidId:group:option', kidHelp 'kidId:help')
+//                                    lines, the cards' flags (kidPick 'kidId:group:option', kidHelp 'kidId:help'; sim/events.js
+//                                    calls flags() as soon as a card sets one, so a paused game shows the answer at once)
 
 const Kids = (() => {
   const has = (mod, fn) => !!mod && typeof mod[fn] === 'function';

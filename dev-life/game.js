@@ -642,7 +642,8 @@ const Game = {
   afterCheat(newLife, report) {
     Cards.clear();
     this.cardIid = null;
-    this.resumeTo = 0;
+    // the speed a card paused stays (a cheat key while a card is open, Shift+O: the time runs on once it is answered)
+    if (newLife) this.resumeTo = 0;
     if (newLife) { S.startedAt = Date.now(); Save.clear(); if (Tabs.current) Tabs.close(); }
     Tabs.rerender();
     // a cheat's jump writes the birthday slot but shows no birthday report (Shift+B opens one on purpose)

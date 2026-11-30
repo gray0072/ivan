@@ -45,6 +45,8 @@ const SESSION_MIN = [20, 40];   // SPEC.md › Time and length: a session of 20�
 const BAND = [0.75, 1.25];          // a salary before tax within this × its title's base (as tools/life-bot.js)
 const WORK_BURNOUTS = [1, 5];       // Workaholic burns out a few times in a life, not a dozen
 const OTHER_BURNOUTS_MAX = 1;       // the other policies (Party student's nights aside) at most this
+const NEGLECT_MAX = 6;              // when a warning is ignored: a few consequences in a bad life (one in five years at worst)
+const NEGLECT_BALANCED_MAX = 1;     // and rare for Balanced
 const MONEY_SPREAD_MIN = 2;         // the Money sector at 50: the policies' range at least this (not 10 for all)
 const JOB_SHARE_MIN = 0.7;          // Do nothing (and every policy on Hard): a job at least this share of the days
 const ZERO_DAYS_MAX = 30;           // no meter at 0 for longer than this (days)
@@ -70,6 +72,7 @@ Bus.on('day', () => { const c = REP.cur; c.days++;
 Bus.on('month', () => { const J = S.job; if (!J || !J.salary || ['freelancer', 'founder'].indexOf(J.title) >= 0) return;
   REP.cur.band.push(J.salary / (Offers.base(J.title) * (DIFFICULTY[S.difficulty] || DIFFICULTY.medium).salary)); });
 Bus.on('burnout', () => { REP.cur.burn++; });
+REP.warns = 0; Bus.on('cardDone', (d) => { if (/^neglect-.*-warn$|^neglect-love-(talk|divorce)$/.test(d.id)) REP.warns++; });
 Bus.on('cardDone', (d) => { REP.cur.cards++; const c = Events.card(d.id); if (c && (c.pause || 'important') !== 'never') REP.cur.decisions++; });
 Bus.on('birthday', (d) => { const c = REP.cur, p = S.people.partner, last = YearLog.last() || {}, h = typeof Home.def === 'function' ? Home.def() : null;
   const avg = {}, min = {}; for (const k of Object.keys(c.sum)) { avg[k] = Math.round(c.sum[k] / Math.max(1, c.days) * 10) / 10; min[k] = Math.round(c.min[k]); }
@@ -96,11 +99,13 @@ function child(pid, seed, difficulty, years) {
     pid, seed, difficulty, failed: a.failed, ms: a.ms, years: c.run('REP.years'),
     end: { title: t.t, wheelAdult: t.wheel, workH: t.workH, balMean: bals.length ? bals.reduce((x, y) => x + y, 0) / bals.length : 0,
       skills: a.skillSum, earned: b.earned, worth: c.run('Money.worth()'), dreamsChosen: c.run('S.goals.dreams'), dreamsMet: b.dreamsMet,
-      jobShare: b.gradDays ? b.jobDays / b.gradDays : 0, maxZero: b.maxZero, bad: b.bad.length, tightDays: b.tightDays, cards: b.cards,
+      jobShare: b.gradDays ? b.jobDays / b.gradDays : 0, maxZero: b.maxZero, bad: b.bad.length, badWhat: b.bad.slice(0, 2), tooRich: b.tooRich || null, tightDays: b.tightDays, cards: b.cards,
       stipend: b.levels, grad: b.grad, retakes: b.retakes, lostSessions: a.uni.sessions.filter((x) => x.lost).length,
       statuses: Object.keys(b.statuses), bandOutside: b.outside, bandSamples: b.samples,
       after: b.life && b.life.days ? Object.fromEntries(METERS.map((k) => [k, k === 'love' ? (b.life.love ? b.life.sum.love / b.life.love : null) : b.life.sum[k] / b.life.days])) : null,
-      burnouts: b.life ? b.life.burnouts : 0, sick: b.life ? b.life.sick : 0 }
+      burnouts: b.life ? b.life.burnouts : 0, sick: b.life ? b.life.sick : 0,
+      // when a warning is ignored (session 8): the warning cards and the consequences by area (S.neglect.times)
+      warns: c.run('REP.warns'), neglect: c.run('Object.assign({}, (S.neglect && S.neglect.times) || {})') }
   };
   process.stdout.write(JSON.stringify(out));
 }
@@ -230,10 +235,27 @@ function promises(R, o, len) {
     for (const r of rs) for (const y of r.years) { if (y.bandMin !== null) lo = Math.min(lo, y.bandMin); if (y.bandMax !== null) hi = Math.max(hi, y.bandMax); }
     return { ok: !out, v: out + ' months out · × ' + r1(lo) + '–' + r1(hi) };
   }));
+  // (session 8 · group 7: checked by the bot on one life before, by the report on none) money is whole and never below 0
+  // in any life (tools/life-bot.js › WATCH), no net worth above its NET_WORTH_CAP (100 M nominal) at any month's end
+  add('Money ≥ 0 and no net worth above 100 M in any life (every month)', each((s) => {
+    const rs = R.filter((r) => r.seed === s);
+    const rich = rs.filter((r) => r.end.tooRich), bad = rs.filter((r) => r.end.bad);
+    const top = rs.reduce((m, r) => Math.max(m, r.end.worth || 0), 0);
+    return { ok: !rich.length && !bad.length, v: (rich.length ? 'above: ' + rich.map((r) => r.pid + ' ' + r.end.tooRich).join(', ') : 'the most ' + M(top)) +
+      (bad.length ? ' · below 0: ' + bad.map((r) => r.pid + ' ' + r.end.badWhat.join(' ')).join(', ') : '') };
+  }));
   if (has('workaholic')) add('Workaholic burns out ' + WORK_BURNOUTS.join('–') + ' times; the others at most ' + OTHER_BURNOUTS_MAX + ' (Party student aside)', each((s) => {
     const wb = med('workaholic', s).end.burnouts;
     const others = pol.filter((p) => p !== 'workaholic' && p !== 'party').map((p) => [p, med(p, s).end.burnouts]).filter((x) => x[1] > OTHER_BURNOUTS_MAX);
     return { ok: wb >= WORK_BURNOUTS[0] && wb <= WORK_BURNOUTS[1] && !others.length, v: 'Workaholic ' + wb + (others.length ? ' · ' + others.map((x) => x.join(' ')).join(', ') : '') };
+  }));
+  const cons = (r) => Object.values(r.end.neglect || {}).reduce((t, x) => t + x, 0);
+  const consAreas = (r) => Object.keys(r.end.neglect || {}).map((a) => a + ' ' + r.end.neglect[a]).join(', ') || '-';
+  if (has('balanced')) add('When a warning is ignored: a few consequences in a bad life (at most ' + NEGLECT_MAX + '), at most ' + NEGLECT_BALANCED_MAX + ' for Balanced', each((s) => {
+    const all = pol.map((p) => [p, cons(med(p, s))]);
+    const top = all.reduce((a, b) => (b[1] > a[1] ? b : a));
+    const bal = cons(med('balanced', s));
+    return { ok: top[1] <= NEGLECT_MAX && bal <= NEGLECT_BALANCED_MAX, v: 'the most ' + top[0] + ' ' + top[1] + ' (' + consAreas(med(top[0], s)) + ') · Balanced ' + bal };
   }));
   if (pol.length > 3) add('The Money sector at 50 spreads the policies (a range ≥ ' + MONEY_SPREAD_MIN + ')', each((s) => {
     const v = pol.map((p) => at50(med(p, s)).wheel[WHEEL.indexOf('money')]);
@@ -439,11 +461,12 @@ function report(R, o, pols, names, len, P) {
     r1(len.early) + ' min a year). ⏭ (skip to the next event) shortens the calm later years further.', '');
   L.push('## The policies at 50 (Medium, the mean over the seeds)', '');
   const at50 = (p, f) => mean(med(p).map((r) => f(r.years[r.years.length - 1])));
-  L.push(table(['Policy', 'Title at 50', 'Salary', 'Net worth', 'Life Balance (mean)', 'Wheel at 50: C Mo H Mi L Fr G Ho', 'Dreams', 'Burnouts', 'Sick days', 'Skills', 'Mood + Calm', 'The life\'s title'],
+  L.push(table(['Policy', 'Title at 50', 'Salary', 'Net worth', 'Life Balance (mean)', 'Wheel at 50: C Mo H Mi L Fr G Ho', 'Dreams', 'Burnouts', 'Warnings · consequences', 'Sick days', 'Skills', 'Mood + Calm', 'The life\'s title'],
     pols.map((p) => {
       const rs = med(p);
       return [names[p], mode(rs.map((r) => r.years[r.years.length - 1].title)), k(at50(p, (y) => y.salary)), M(at50(p, (y) => y.worth)), r1(mean(rs.map((r) => r.end.balMean))),
         WHEEL.map((w, i) => r1(at50(p, (y) => y.wheel[i]))).join(' '), r1(mean(rs.map((r) => Object.keys(r.end.dreamsMet).length))), r1(mean(rs.map((r) => r.end.burnouts))),
+        r1(mean(rs.map((r) => r.end.warns))) + ' · ' + r1(mean(rs.map((r) => Object.values(r.end.neglect || {}).reduce((t, x) => t + x, 0)))),
         n(mean(rs.map((r) => r.end.sick))), n(mean(rs.map((r) => r.end.skills))), n(mean(rs.map((r) => (r.end.after ? r.end.after.mood + r.end.after.calm : null)))), mode(rs.map((r) => r.end.title))];
     })), '');
   L.push('![Net worth](money.svg)', '', '![Salary](salary.svg)', '', '![Salary against its band](salary-band.svg)', '', '![Life Balance](life-balance.svg)', '', '![The meters](meters.svg)', '', '![The meters\' lows](meters-low.svg)', '');
@@ -532,7 +555,8 @@ async function main() {
     console.log('  ' + names[p].padEnd(22) + mode(rs.map((r) => last(r).title)).padEnd(9) + ' ' + k(e((r) => last(r).salary)).padStart(6) +
       ' · worth ' + M(e((r) => r.end.worth)).padStart(6) + ' · LB ' + r1(e((r) => r.end.balMean)) + ' · Money ' + r1(e((r) => last(r).wheel[1])) + ' (freedom ' + r1(e((r) => last(r).freedom)) + ')' +
       ' · Fr+L ' + r1(e((r) => r.end.wheelAdult[5] + r.end.wheelAdult[4])) + ' · M+C ' + n(e((r) => (r.end.after ? r.end.after.mood + r.end.after.calm : 0))) +
-      ' · skills ' + n(e((r) => r.end.skills)) + ' · burnouts ' + r1(e((r) => r.end.burnouts)) + ' · dreams ' + r1(e((r) => Object.keys(r.end.dreamsMet).length)));
+      ' · skills ' + n(e((r) => r.end.skills)) + ' · burnouts ' + r1(e((r) => r.end.burnouts)) + ' · warned ' + r1(e((r) => r.end.warns)) + ', neglect ' + r1(e((r) => Object.values(r.end.neglect || {}).reduce((t, x) => t + x, 0))) +
+      ' · dreams ' + r1(e((r) => Object.keys(r.end.dreamsMet).length)));
   }
   console.log('Length: a year at ▶ ' + r1(len.speeds[0].clockMin) + ' min on the clock, ' + r1(len.speeds[0].yearMin) + ' min with ' + r1(len.allDec) + ' decisions · the story ≈ ' +
     r1(len.storyH) + ' h at mixed speeds · ' + SESSION_MIN.join('–') + ' min ≈ ' + len.sessionYears.map(r1).join('–') + ' years');

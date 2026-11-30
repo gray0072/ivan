@@ -31,6 +31,10 @@ const CHEAT_FORWARD_SLICE_MS = 45;         // real ms of the typical life a fram
 const TYPICAL_PC_SLOW = 0.55;              // the typical life buys a new PC when the main one's build speed is below this (1 = enough)
 const TYPICAL_CUSHION_MONTHS = 3;          // and keeps this many months of costs on the account, the rest saved and invested
 const TYPICAL_FOCUS = ['web', 'backend', 'db'];   // and, with no skill in focus, learns these in turns (the Balanced bot's)
+const TYPICAL_FOCUS_NEXT = ['devops', 'comm', 'lead', 'ai', 'data', 'english', 'fund'];   // then, those at the top, a few of these
+// and takes its paid days off (session 8): after July's week by the sea [days, cost in 2010 money] at a cabin, and the
+// days between Christmas and New Year at home (with February's long weekend at a cabin ≈ the 25 paid days)
+const TYPICAL_DAYS_OFF = { summer: [14, 3000], xmas: 9 };
 
 
 
@@ -225,6 +229,8 @@ const LIVING_KR = { base: 2000, partner: 0.5, free: 15000, share: 0.35 };
 const SKILL_MAX = 10;
 const SKILL_XP_BASE = 120;                 // XP from level L to L + 1 = BASE × (L + 1) ^ EXP
 const SKILL_XP_EXP = 1.8;
+const SKILL_ALL_MAX = 5;                  // with nothing in focus the 📚 hours raise a skill up to this level ('middle'); beyond
+                                          // it only in focus (session 8 · group 7, docs/balance/README.md)
 const LEARN_XP_H = 8;                     // XP an hour of own learning at Focus 1, Spark 50, Fundamentals 0, method ×1
 const LEARN_METHOD_X = { free: 1, books: 1.2, course: 1.6, mentor: 1.8, bootcamp: 3, master: 1.4 };   // spec/career.md › Learning
 const LEARN_SHARE_STEP_H = 0.5;            // hours: the step of the week's preview of the skills in focus taking turns (Skills.share)
@@ -784,7 +790,8 @@ const NEGLECT_LEVELS = {
   hard:   { hints: 2, weeks: 4, size: 1.3 }
 };
 const NEGLECT_GRACE_DAYS = 28;
-const NEGLECT_COOLDOWN_DAYS = 365;         // × the area's consequences so far (a year, two, three…), at most × MAX
+const NEGLECT_COOLDOWN_DAYS = 730;         // × the area's consequences so far (two years, four, six…), at most × MAX
+                                           // (session 8 · group 7: 365 brought a back left low 8–9 times in a life)
 const NEGLECT_COOLDOWN_MAX = 4;
 const NEGLECT_EYES_AGE = 35;               // Back & Eyes: from this age (or with tired eyes) the eyes' story, else the back's
 // the cheap fixes: a daily habit for its days (meter points a day), a half hour moved in the day plan
@@ -802,7 +809,8 @@ const NEGLECT_KR = { laser: 16000, eyeCourse: 2400, backOp: 30000, physioCourse:
 const NEGLECT_COURSE = { weeks: 8, hWeek: 2, focus: -0.05, day: { back: 0.35 } };   // weeks of eye exercises or physio
 const NEGLECT_OP_FOCUS = { laser: [14, -0.1], backOp: [28, -0.1] };   // an operation: [days, Focus] until healed
 const NEGLECT_OP_BACK = { laser: 20, backOp: 25 };   // Back & Eyes once healed
-const NEGLECT_KEEP_DAY = { back: 0.2 };    // after a course or an operation the hero keeps the exercises: a day, for good
+const NEGLECT_KEEP_DAY = { back: 0.2 };    // after a course or an operation the hero keeps the exercises: a day, for good,
+const NEGLECT_KEEP_MAX = { back: 0.6 };    // this much more after each one, up to this (session 8 · group 7)
 const NEGLECT_DOCTOR_PLAN = { weekday: 1, weekend: 1.5, weeks: 12 };   // the doctor's plan: sport at least this a day
 const NEGLECT_DRIFT = { weeks: 10, gain: 0.5, bond: 0.6 };   // friends drift away: their gains × gain for the weeks, bonds × bond
 const NEGLECT_APART = { weeks: 6, cap: 35, back: 45, familyH: 10 };   // a time apart: weeks, Love's cap, Love when back,

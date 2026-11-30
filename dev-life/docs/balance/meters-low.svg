@@ -13,25 +13,25 @@
 <text x="704" y="62" font-size="11" text-anchor="middle" fill="#666666">Friends</text>
 <text x="768" y="62" font-size="11" text-anchor="middle" fill="#666666">Love</text>
 <text x="152" y="87" font-size="12" text-anchor="end" fill="#191919">Do nothing</text>
-<rect x="161" y="71" width="62" height="24" rx="2" fill="#9dc8f7"><title>Do nothing · Energy 26</title></rect><text x="192" y="87" font-size="11" text-anchor="middle" fill="#191919">26</text>
+<rect x="161" y="71" width="62" height="24" rx="2" fill="#9dc8f7"><title>Do nothing · Energy 25</title></rect><text x="192" y="87" font-size="11" text-anchor="middle" fill="#191919">25</text>
 <rect x="225" y="71" width="62" height="24" rx="2" fill="#2370cd"><title>Do nothing · Rest 67</title></rect><text x="256" y="87" font-size="11" text-anchor="middle" fill="#ffffff">67</text>
-<rect x="289" y="71" width="62" height="24" rx="2" fill="#6aabf1"><title>Do nothing · Fitness 49</title></rect><text x="320" y="87" font-size="11" text-anchor="middle" fill="#191919">49</text>
-<rect x="353" y="71" width="62" height="24" rx="2" fill="#1757ac"><title>Do nothing · Health 83</title></rect><text x="384" y="87" font-size="11" text-anchor="middle" fill="#ffffff">83</text>
-<rect x="417" y="71" width="62" height="24" rx="2" fill="#cce3fd"><title>Do nothing · Back 16</title></rect><text x="448" y="87" font-size="11" text-anchor="middle" fill="#191919">16</text>
-<rect x="481" y="71" width="62" height="24" rx="2" fill="#338ced"><title>Do nothing · Mood 56</title></rect><text x="512" y="87" font-size="11" text-anchor="middle" fill="#ffffff">56</text>
-<rect x="545" y="71" width="62" height="24" rx="2" fill="#9dc8f7"><title>Do nothing · Calm 34</title></rect><text x="576" y="87" font-size="11" text-anchor="middle" fill="#191919">34</text>
-<rect x="609" y="71" width="62" height="24" rx="2" fill="#6aabf1"><title>Do nothing · Spark 47</title></rect><text x="640" y="87" font-size="11" text-anchor="middle" fill="#191919">47</text>
+<rect x="289" y="71" width="62" height="24" rx="2" fill="#338ced"><title>Do nothing · Fitness 50</title></rect><text x="320" y="87" font-size="11" text-anchor="middle" fill="#ffffff">50</text>
+<rect x="353" y="71" width="62" height="24" rx="2" fill="#1757ac"><title>Do nothing · Health 84</title></rect><text x="384" y="87" font-size="11" text-anchor="middle" fill="#ffffff">84</text>
+<rect x="417" y="71" width="62" height="24" rx="2" fill="#cce3fd"><title>Do nothing · Back 17</title></rect><text x="448" y="87" font-size="11" text-anchor="middle" fill="#191919">17</text>
+<rect x="481" y="71" width="62" height="24" rx="2" fill="#338ced"><title>Do nothing · Mood 58</title></rect><text x="512" y="87" font-size="11" text-anchor="middle" fill="#ffffff">58</text>
+<rect x="545" y="71" width="62" height="24" rx="2" fill="#6aabf1"><title>Do nothing · Calm 42</title></rect><text x="576" y="87" font-size="11" text-anchor="middle" fill="#191919">42</text>
+<rect x="609" y="71" width="62" height="24" rx="2" fill="#6aabf1"><title>Do nothing · Spark 49</title></rect><text x="640" y="87" font-size="11" text-anchor="middle" fill="#191919">49</text>
 <rect x="673" y="71" width="62" height="24" rx="2" fill="#9dc8f7"><title>Do nothing · Friends 36</title></rect><text x="704" y="87" font-size="11" text-anchor="middle" fill="#191919">36</text>
 <rect x="737" y="71" width="62" height="24" rx="2" fill="#f6f6f6"/>
 <text x="152" y="113" font-size="12" text-anchor="end" fill="#191919">Balanced</text>
-<rect x="161" y="97" width="62" height="24" rx="2" fill="#cce3fd"><title>Balanced · Energy 16</title></rect><text x="192" y="113" font-size="11" text-anchor="middle" fill="#191919">16</text>
-<rect x="225" y="97" width="62" height="24" rx="2" fill="#6aabf1"><title>Balanced · Rest 44</title></rect><text x="256" y="113" font-size="11" text-anchor="middle" fill="#191919">44</text>
+<rect x="161" y="97" width="62" height="24" rx="2" fill="#cce3fd"><title>Balanced · Energy 24</title></rect><text x="192" y="113" font-size="11" text-anchor="middle" fill="#191919">24</text>
+<rect x="225" y="97" width="62" height="24" rx="2" fill="#6aabf1"><title>Balanced · Rest 45</title></rect><text x="256" y="113" font-size="11" text-anchor="middle" fill="#191919">45</text>
 <rect x="289" y="97" width="62" height="24" rx="2" fill="#338ced"><title>Balanced · Fitness 60</title></rect><text x="320" y="113" font-size="11" text-anchor="middle" fill="#ffffff">60</text>
 <rect x="353" y="97" width="62" height="24" rx="2" fill="#1757ac"><title>Balanced · Health 85</title></rect><text x="384" y="113" font-size="11" text-anchor="middle" fill="#ffffff">85</text>
 <rect x="417" y="97" width="62" height="24" rx="2" fill="#338ced"><title>Balanced · Back 50</title></rect><text x="448" y="113" font-size="11" text-anchor="middle" fill="#ffffff">50</text>
 <rect x="481" y="97" width="62" height="24" rx="2" fill="#2370cd"><title>Balanced · Mood 68</title></rect><text x="512" y="113" font-size="11" text-anchor="middle" fill="#ffffff">68</text>
-<rect x="545" y="97" width="62" height="24" rx="2" fill="#9dc8f7"><title>Balanced · Calm 33</title></rect><text x="576" y="113" font-size="11" text-anchor="middle" fill="#191919">33</text>
-<rect x="609" y="97" width="62" height="24" rx="2" fill="#6aabf1"><title>Balanced · Spark 49</title></rect><text x="640" y="113" font-size="11" text-anchor="middle" fill="#191919">49</text>
+<rect x="545" y="97" width="62" height="24" rx="2" fill="#9dc8f7"><title>Balanced · Calm 34</title></rect><text x="576" y="113" font-size="11" text-anchor="middle" fill="#191919">34</text>
+<rect x="609" y="97" width="62" height="24" rx="2" fill="#338ced"><title>Balanced · Spark 50</title></rect><text x="640" y="113" font-size="11" text-anchor="middle" fill="#ffffff">50</text>
 <rect x="673" y="97" width="62" height="24" rx="2" fill="#9dc8f7"><title>Balanced · Friends 36</title></rect><text x="704" y="113" font-size="11" text-anchor="middle" fill="#191919">36</text>
 <rect x="737" y="97" width="62" height="24" rx="2" fill="#338ced"><title>Balanced · Love 60</title></rect><text x="768" y="113" font-size="11" text-anchor="middle" fill="#ffffff">60</text>
 <text x="152" y="139" font-size="12" text-anchor="end" fill="#191919">Party student</text>
@@ -41,74 +41,74 @@
 <rect x="353" y="123" width="62" height="24" rx="2" fill="#1757ac"><title>Party student · Health 83</title></rect><text x="384" y="139" font-size="11" text-anchor="middle" fill="#ffffff">83</text>
 <rect x="417" y="123" width="62" height="24" rx="2" fill="#cce3fd"><title>Party student · Back 14</title></rect><text x="448" y="139" font-size="11" text-anchor="middle" fill="#191919">14</text>
 <rect x="481" y="123" width="62" height="24" rx="2" fill="#338ced"><title>Party student · Mood 60</title></rect><text x="512" y="139" font-size="11" text-anchor="middle" fill="#ffffff">60</text>
-<rect x="545" y="123" width="62" height="24" rx="2" fill="#9dc8f7"><title>Party student · Calm 33</title></rect><text x="576" y="139" font-size="11" text-anchor="middle" fill="#191919">33</text>
+<rect x="545" y="123" width="62" height="24" rx="2" fill="#9dc8f7"><title>Party student · Calm 37</title></rect><text x="576" y="139" font-size="11" text-anchor="middle" fill="#191919">37</text>
 <rect x="609" y="123" width="62" height="24" rx="2" fill="#6aabf1"><title>Party student · Spark 40</title></rect><text x="640" y="139" font-size="11" text-anchor="middle" fill="#191919">40</text>
 <rect x="673" y="123" width="62" height="24" rx="2" fill="#9dc8f7"><title>Party student · Friends 36</title></rect><text x="704" y="139" font-size="11" text-anchor="middle" fill="#191919">36</text>
 <rect x="737" y="123" width="62" height="24" rx="2" fill="#f6f6f6"/>
 <text x="152" y="165" font-size="12" text-anchor="end" fill="#191919">Student job, no study</text>
-<rect x="161" y="149" width="62" height="24" rx="2" fill="#9dc8f7"><title>Student job, no study · Energy 35</title></rect><text x="192" y="165" font-size="11" text-anchor="middle" fill="#191919">35</text>
-<rect x="225" y="149" width="62" height="24" rx="2" fill="#2370cd"><title>Student job, no study · Rest 65</title></rect><text x="256" y="165" font-size="11" text-anchor="middle" fill="#ffffff">65</text>
+<rect x="161" y="149" width="62" height="24" rx="2" fill="#6aabf1"><title>Student job, no study · Energy 38</title></rect><text x="192" y="165" font-size="11" text-anchor="middle" fill="#191919">38</text>
+<rect x="225" y="149" width="62" height="24" rx="2" fill="#2370cd"><title>Student job, no study · Rest 68</title></rect><text x="256" y="165" font-size="11" text-anchor="middle" fill="#ffffff">68</text>
 <rect x="289" y="149" width="62" height="24" rx="2" fill="#338ced"><title>Student job, no study · Fitness 53</title></rect><text x="320" y="165" font-size="11" text-anchor="middle" fill="#ffffff">53</text>
 <rect x="353" y="149" width="62" height="24" rx="2" fill="#1757ac"><title>Student job, no study · Health 84</title></rect><text x="384" y="165" font-size="11" text-anchor="middle" fill="#ffffff">84</text>
 <rect x="417" y="149" width="62" height="24" rx="2" fill="#cce3fd"><title>Student job, no study · Back 16</title></rect><text x="448" y="165" font-size="11" text-anchor="middle" fill="#191919">16</text>
-<rect x="481" y="149" width="62" height="24" rx="2" fill="#338ced"><title>Student job, no study · Mood 61</title></rect><text x="512" y="165" font-size="11" text-anchor="middle" fill="#ffffff">61</text>
-<rect x="545" y="149" width="62" height="24" rx="2" fill="#6aabf1"><title>Student job, no study · Calm 49</title></rect><text x="576" y="165" font-size="11" text-anchor="middle" fill="#191919">49</text>
+<rect x="481" y="149" width="62" height="24" rx="2" fill="#338ced"><title>Student job, no study · Mood 59</title></rect><text x="512" y="165" font-size="11" text-anchor="middle" fill="#ffffff">59</text>
+<rect x="545" y="149" width="62" height="24" rx="2" fill="#338ced"><title>Student job, no study · Calm 50</title></rect><text x="576" y="165" font-size="11" text-anchor="middle" fill="#ffffff">50</text>
 <rect x="609" y="149" width="62" height="24" rx="2" fill="#6aabf1"><title>Student job, no study · Spark 39</title></rect><text x="640" y="165" font-size="11" text-anchor="middle" fill="#191919">39</text>
 <rect x="673" y="149" width="62" height="24" rx="2" fill="#9dc8f7"><title>Student job, no study · Friends 36</title></rect><text x="704" y="165" font-size="11" text-anchor="middle" fill="#191919">36</text>
 <rect x="737" y="149" width="62" height="24" rx="2" fill="#f6f6f6"/>
 <text x="152" y="191" font-size="12" text-anchor="end" fill="#191919">Workaholic</text>
 <rect x="161" y="175" width="62" height="24" rx="2" fill="#f2f7fe"><title>Workaholic · Energy 0</title></rect><text x="192" y="191" font-size="11" text-anchor="middle" fill="#191919">0</text>
-<rect x="225" y="175" width="62" height="24" rx="2" fill="#9dc8f7"><title>Workaholic · Rest 32</title></rect><text x="256" y="191" font-size="11" text-anchor="middle" fill="#191919">32</text>
+<rect x="225" y="175" width="62" height="24" rx="2" fill="#9dc8f7"><title>Workaholic · Rest 33</title></rect><text x="256" y="191" font-size="11" text-anchor="middle" fill="#191919">33</text>
 <rect x="289" y="175" width="62" height="24" rx="2" fill="#9dc8f7"><title>Workaholic · Fitness 35</title></rect><text x="320" y="191" font-size="11" text-anchor="middle" fill="#191919">35</text>
 <rect x="353" y="175" width="62" height="24" rx="2" fill="#1757ac"><title>Workaholic · Health 78</title></rect><text x="384" y="191" font-size="11" text-anchor="middle" fill="#ffffff">78</text>
-<rect x="417" y="175" width="62" height="24" rx="2" fill="#f2f7fe"><title>Workaholic · Back 0</title></rect><text x="448" y="191" font-size="11" text-anchor="middle" fill="#191919">0</text>
-<rect x="481" y="175" width="62" height="24" rx="2" fill="#338ced"><title>Workaholic · Mood 58</title></rect><text x="512" y="191" font-size="11" text-anchor="middle" fill="#ffffff">58</text>
+<rect x="417" y="175" width="62" height="24" rx="2" fill="#cce3fd"><title>Workaholic · Back 15</title></rect><text x="448" y="191" font-size="11" text-anchor="middle" fill="#191919">15</text>
+<rect x="481" y="175" width="62" height="24" rx="2" fill="#338ced"><title>Workaholic · Mood 59</title></rect><text x="512" y="191" font-size="11" text-anchor="middle" fill="#ffffff">59</text>
 <rect x="545" y="175" width="62" height="24" rx="2" fill="#cce3fd"><title>Workaholic · Calm 16</title></rect><text x="576" y="191" font-size="11" text-anchor="middle" fill="#191919">16</text>
-<rect x="609" y="175" width="62" height="24" rx="2" fill="#6aabf1"><title>Workaholic · Spark 45</title></rect><text x="640" y="191" font-size="11" text-anchor="middle" fill="#191919">45</text>
+<rect x="609" y="175" width="62" height="24" rx="2" fill="#6aabf1"><title>Workaholic · Spark 47</title></rect><text x="640" y="191" font-size="11" text-anchor="middle" fill="#191919">47</text>
 <rect x="673" y="175" width="62" height="24" rx="2" fill="#9dc8f7"><title>Workaholic · Friends 28</title></rect><text x="704" y="191" font-size="11" text-anchor="middle" fill="#191919">28</text>
 <rect x="737" y="175" width="62" height="24" rx="2" fill="#f6f6f6"/>
 <text x="152" y="217" font-size="12" text-anchor="end" fill="#191919">Learner</text>
 <rect x="161" y="201" width="62" height="24" rx="2" fill="#f2f7fe"><title>Learner · Energy 0</title></rect><text x="192" y="217" font-size="11" text-anchor="middle" fill="#191919">0</text>
 <rect x="225" y="201" width="62" height="24" rx="2" fill="#338ced"><title>Learner · Rest 56</title></rect><text x="256" y="217" font-size="11" text-anchor="middle" fill="#ffffff">56</text>
-<rect x="289" y="201" width="62" height="24" rx="2" fill="#6aabf1"><title>Learner · Fitness 47</title></rect><text x="320" y="217" font-size="11" text-anchor="middle" fill="#191919">47</text>
+<rect x="289" y="201" width="62" height="24" rx="2" fill="#6aabf1"><title>Learner · Fitness 46</title></rect><text x="320" y="217" font-size="11" text-anchor="middle" fill="#191919">46</text>
 <rect x="353" y="201" width="62" height="24" rx="2" fill="#1757ac"><title>Learner · Health 84</title></rect><text x="384" y="217" font-size="11" text-anchor="middle" fill="#ffffff">84</text>
-<rect x="417" y="201" width="62" height="24" rx="2" fill="#cce3fd"><title>Learner · Back 15</title></rect><text x="448" y="217" font-size="11" text-anchor="middle" fill="#191919">15</text>
+<rect x="417" y="201" width="62" height="24" rx="2" fill="#cce3fd"><title>Learner · Back 16</title></rect><text x="448" y="217" font-size="11" text-anchor="middle" fill="#191919">16</text>
 <rect x="481" y="201" width="62" height="24" rx="2" fill="#338ced"><title>Learner · Mood 55</title></rect><text x="512" y="217" font-size="11" text-anchor="middle" fill="#ffffff">55</text>
-<rect x="545" y="201" width="62" height="24" rx="2" fill="#cce3fd"><title>Learner · Calm 21</title></rect><text x="576" y="217" font-size="11" text-anchor="middle" fill="#191919">21</text>
-<rect x="609" y="201" width="62" height="24" rx="2" fill="#338ced"><title>Learner · Spark 60</title></rect><text x="640" y="217" font-size="11" text-anchor="middle" fill="#ffffff">60</text>
-<rect x="673" y="201" width="62" height="24" rx="2" fill="#9dc8f7"><title>Learner · Friends 28</title></rect><text x="704" y="217" font-size="11" text-anchor="middle" fill="#191919">28</text>
-<rect x="737" y="201" width="62" height="24" rx="2" fill="#338ced"><title>Learner · Love 54</title></rect><text x="768" y="217" font-size="11" text-anchor="middle" fill="#ffffff">54</text>
+<rect x="545" y="201" width="62" height="24" rx="2" fill="#cce3fd"><title>Learner · Calm 16</title></rect><text x="576" y="217" font-size="11" text-anchor="middle" fill="#191919">16</text>
+<rect x="609" y="201" width="62" height="24" rx="2" fill="#338ced"><title>Learner · Spark 59</title></rect><text x="640" y="217" font-size="11" text-anchor="middle" fill="#ffffff">59</text>
+<rect x="673" y="201" width="62" height="24" rx="2" fill="#9dc8f7"><title>Learner · Friends 29</title></rect><text x="704" y="217" font-size="11" text-anchor="middle" fill="#191919">29</text>
+<rect x="737" y="201" width="62" height="24" rx="2" fill="#6aabf1"><title>Learner · Love 47</title></rect><text x="768" y="217" font-size="11" text-anchor="middle" fill="#191919">47</text>
 <text x="152" y="243" font-size="12" text-anchor="end" fill="#191919">Homebody</text>
-<rect x="161" y="227" width="62" height="24" rx="2" fill="#cce3fd"><title>Homebody · Energy 19</title></rect><text x="192" y="243" font-size="11" text-anchor="middle" fill="#191919">19</text>
-<rect x="225" y="227" width="62" height="24" rx="2" fill="#338ced"><title>Homebody · Rest 61</title></rect><text x="256" y="243" font-size="11" text-anchor="middle" fill="#ffffff">61</text>
+<rect x="161" y="227" width="62" height="24" rx="2" fill="#cce3fd"><title>Homebody · Energy 21</title></rect><text x="192" y="243" font-size="11" text-anchor="middle" fill="#191919">21</text>
+<rect x="225" y="227" width="62" height="24" rx="2" fill="#6aabf1"><title>Homebody · Rest 40</title></rect><text x="256" y="243" font-size="11" text-anchor="middle" fill="#191919">40</text>
 <rect x="289" y="227" width="62" height="24" rx="2" fill="#338ced"><title>Homebody · Fitness 60</title></rect><text x="320" y="243" font-size="11" text-anchor="middle" fill="#ffffff">60</text>
 <rect x="353" y="227" width="62" height="24" rx="2" fill="#1757ac"><title>Homebody · Health 85</title></rect><text x="384" y="243" font-size="11" text-anchor="middle" fill="#ffffff">85</text>
 <rect x="417" y="227" width="62" height="24" rx="2" fill="#338ced"><title>Homebody · Back 57</title></rect><text x="448" y="243" font-size="11" text-anchor="middle" fill="#ffffff">57</text>
 <rect x="481" y="227" width="62" height="24" rx="2" fill="#338ced"><title>Homebody · Mood 61</title></rect><text x="512" y="243" font-size="11" text-anchor="middle" fill="#ffffff">61</text>
-<rect x="545" y="227" width="62" height="24" rx="2" fill="#6aabf1"><title>Homebody · Calm 48</title></rect><text x="576" y="243" font-size="11" text-anchor="middle" fill="#191919">48</text>
-<rect x="609" y="227" width="62" height="24" rx="2" fill="#9dc8f7"><title>Homebody · Spark 32</title></rect><text x="640" y="243" font-size="11" text-anchor="middle" fill="#191919">32</text>
-<rect x="673" y="227" width="62" height="24" rx="2" fill="#cce3fd"><title>Homebody · Friends 21</title></rect><text x="704" y="243" font-size="11" text-anchor="middle" fill="#191919">21</text>
+<rect x="545" y="227" width="62" height="24" rx="2" fill="#338ced"><title>Homebody · Calm 51</title></rect><text x="576" y="243" font-size="11" text-anchor="middle" fill="#ffffff">51</text>
+<rect x="609" y="227" width="62" height="24" rx="2" fill="#9dc8f7"><title>Homebody · Spark 31</title></rect><text x="640" y="243" font-size="11" text-anchor="middle" fill="#191919">31</text>
+<rect x="673" y="227" width="62" height="24" rx="2" fill="#9dc8f7"><title>Homebody · Friends 25</title></rect><text x="704" y="243" font-size="11" text-anchor="middle" fill="#191919">25</text>
 <rect x="737" y="227" width="62" height="24" rx="2" fill="#338ced"><title>Homebody · Love 62</title></rect><text x="768" y="243" font-size="11" text-anchor="middle" fill="#ffffff">62</text>
 <text x="152" y="269" font-size="12" text-anchor="end" fill="#191919">Saver</text>
 <rect x="161" y="253" width="62" height="24" rx="2" fill="#cce3fd"><title>Saver · Energy 15</title></rect><text x="192" y="269" font-size="11" text-anchor="middle" fill="#191919">15</text>
 <rect x="225" y="253" width="62" height="24" rx="2" fill="#6aabf1"><title>Saver · Rest 39</title></rect><text x="256" y="269" font-size="11" text-anchor="middle" fill="#191919">39</text>
-<rect x="289" y="253" width="62" height="24" rx="2" fill="#338ced"><title>Saver · Fitness 59</title></rect><text x="320" y="269" font-size="11" text-anchor="middle" fill="#ffffff">59</text>
+<rect x="289" y="253" width="62" height="24" rx="2" fill="#338ced"><title>Saver · Fitness 57</title></rect><text x="320" y="269" font-size="11" text-anchor="middle" fill="#ffffff">57</text>
 <rect x="353" y="253" width="62" height="24" rx="2" fill="#1757ac"><title>Saver · Health 85</title></rect><text x="384" y="269" font-size="11" text-anchor="middle" fill="#ffffff">85</text>
-<rect x="417" y="253" width="62" height="24" rx="2" fill="#cce3fd"><title>Saver · Back 15</title></rect><text x="448" y="269" font-size="11" text-anchor="middle" fill="#191919">15</text>
-<rect x="481" y="253" width="62" height="24" rx="2" fill="#338ced"><title>Saver · Mood 54</title></rect><text x="512" y="269" font-size="11" text-anchor="middle" fill="#ffffff">54</text>
-<rect x="545" y="253" width="62" height="24" rx="2" fill="#9dc8f7"><title>Saver · Calm 27</title></rect><text x="576" y="269" font-size="11" text-anchor="middle" fill="#191919">27</text>
+<rect x="417" y="253" width="62" height="24" rx="2" fill="#cce3fd"><title>Saver · Back 17</title></rect><text x="448" y="269" font-size="11" text-anchor="middle" fill="#191919">17</text>
+<rect x="481" y="253" width="62" height="24" rx="2" fill="#338ced"><title>Saver · Mood 55</title></rect><text x="512" y="269" font-size="11" text-anchor="middle" fill="#ffffff">55</text>
+<rect x="545" y="253" width="62" height="24" rx="2" fill="#9dc8f7"><title>Saver · Calm 34</title></rect><text x="576" y="269" font-size="11" text-anchor="middle" fill="#191919">34</text>
 <rect x="609" y="253" width="62" height="24" rx="2" fill="#6aabf1"><title>Saver · Spark 38</title></rect><text x="640" y="269" font-size="11" text-anchor="middle" fill="#191919">38</text>
-<rect x="673" y="253" width="62" height="24" rx="2" fill="#9dc8f7"><title>Saver · Friends 30</title></rect><text x="704" y="269" font-size="11" text-anchor="middle" fill="#191919">30</text>
+<rect x="673" y="253" width="62" height="24" rx="2" fill="#9dc8f7"><title>Saver · Friends 32</title></rect><text x="704" y="269" font-size="11" text-anchor="middle" fill="#191919">32</text>
 <rect x="737" y="253" width="62" height="24" rx="2" fill="#6aabf1"><title>Saver · Love 48</title></rect><text x="768" y="269" font-size="11" text-anchor="middle" fill="#191919">48</text>
 <text x="152" y="295" font-size="12" text-anchor="end" fill="#191919">Spender</text>
-<rect x="161" y="279" width="62" height="24" rx="2" fill="#cce3fd"><title>Spender · Energy 23</title></rect><text x="192" y="295" font-size="11" text-anchor="middle" fill="#191919">23</text>
+<rect x="161" y="279" width="62" height="24" rx="2" fill="#cce3fd"><title>Spender · Energy 24</title></rect><text x="192" y="295" font-size="11" text-anchor="middle" fill="#191919">24</text>
 <rect x="225" y="279" width="62" height="24" rx="2" fill="#2370cd"><title>Spender · Rest 64</title></rect><text x="256" y="295" font-size="11" text-anchor="middle" fill="#ffffff">64</text>
 <rect x="289" y="279" width="62" height="24" rx="2" fill="#338ced"><title>Spender · Fitness 51</title></rect><text x="320" y="295" font-size="11" text-anchor="middle" fill="#ffffff">51</text>
 <rect x="353" y="279" width="62" height="24" rx="2" fill="#1757ac"><title>Spender · Health 84</title></rect><text x="384" y="295" font-size="11" text-anchor="middle" fill="#ffffff">84</text>
 <rect x="417" y="279" width="62" height="24" rx="2" fill="#cce3fd"><title>Spender · Back 17</title></rect><text x="448" y="295" font-size="11" text-anchor="middle" fill="#191919">17</text>
 <rect x="481" y="279" width="62" height="24" rx="2" fill="#2370cd"><title>Spender · Mood 63</title></rect><text x="512" y="295" font-size="11" text-anchor="middle" fill="#ffffff">63</text>
-<rect x="545" y="279" width="62" height="24" rx="2" fill="#9dc8f7"><title>Spender · Calm 33</title></rect><text x="576" y="295" font-size="11" text-anchor="middle" fill="#191919">33</text>
-<rect x="609" y="279" width="62" height="24" rx="2" fill="#338ced"><title>Spender · Spark 50</title></rect><text x="640" y="295" font-size="11" text-anchor="middle" fill="#ffffff">50</text>
+<rect x="545" y="279" width="62" height="24" rx="2" fill="#9dc8f7"><title>Spender · Calm 35</title></rect><text x="576" y="295" font-size="11" text-anchor="middle" fill="#191919">35</text>
+<rect x="609" y="279" width="62" height="24" rx="2" fill="#6aabf1"><title>Spender · Spark 49</title></rect><text x="640" y="295" font-size="11" text-anchor="middle" fill="#191919">49</text>
 <rect x="673" y="279" width="62" height="24" rx="2" fill="#9dc8f7"><title>Spender · Friends 36</title></rect><text x="704" y="295" font-size="11" text-anchor="middle" fill="#191919">36</text>
 <rect x="737" y="279" width="62" height="24" rx="2" fill="#6aabf1"><title>Spender · Love 48</title></rect><text x="768" y="295" font-size="11" text-anchor="middle" fill="#191919">48</text>
 <text x="12" y="328" font-size="11" fill="#666666">0–100: darker is higher; grey: no such meter (Love without a partner)</text>

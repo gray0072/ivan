@@ -95,9 +95,17 @@ const POLICIES = {
   workaholic: {
     name: 'Workaholic',
     setup: "S.autopilot.on = true; Routine.preset('balanced'); S.routine.choices.uniShare = 0.7; Skills.setFocus(['backend', 'web']);" +
-      " Routine.choose('side', 'freelance');",
+      " Routine.choose('side', 'freelance');" +
+      // (session 8) a warning is put off (*Not now*): no time for the optician, the doctor, the friends, the partner;
+      // a consequence gets the quickest way back (the laser, two days off instead of a week), the rest the autopilot's
+      " { const ans = Autopilot.answer, FAST = { 'neglect-eyes-cons': 'laser', 'neglect-rest-cons': 'plan' };" +
+      " Autopilot.answer = (inst) => { const c = Events.card(inst.id), has = (id) => !!c && (c.choices || []).some((x) => x.id === id);" +
+      " if (/^neglect-/.test(inst.id) && has('later')) return 'later'; if (FAST[inst.id] && has(FAST[inst.id])) return FAST[inst.id]; return ans(inst); }; }",
     student: STUDENT_SUMMER,
-    career: "if (S.job) { if (S.routine.preset !== 'crunch') Routine.preset('crunch'); if (!S.career.openToOffers) Career.setOpen(true);" +
+    // (session 8) the skills in focus: when backend and web are at the top, what a promotion asks (Communication,
+    // Leadership), then DevOps and AI; no days off planned (only the autopilot's cabin when a holiday card comes)
+    career: "if (S.flags.careerStarted) BOTLIFE.refocus(['comm', 'lead', 'devops', 'ai', 'fund'], 2);" +
+      " if (S.job) { if (S.routine.preset !== 'crunch') Routine.preset('crunch'); if (!S.career.openToOffers) Career.setOpen(true);" +
       " if (Career.canAskRaise() && Cal.at(S.hour).m === 3) Career.askRaise();" +
       " const rank = (t) => (TITLES.find((x) => x.id === t) || { rank: 0 }).rank;" +
       " const v = (o) => o.salary * (o.overtimePaid ? 1.4 : 1);" +
@@ -130,7 +138,7 @@ const POLICIES = {
 // ── life: people, home, illness · session 4 · track A ────────────────────────────────────────────────────────────
 // The life's policies and columns (SPEC.md › Testing). Policies: homebody — "Homebody": little time with friends, no
 // learning after the university, hobby, sport and family, the dating app, a cat, one child, a cosy home (furniture, a
-// dishwasher, an ergonomic chair), rests when ill; saver — "Saver": the cheapest answers, home cooking, the money
+// dishwasher, an ergonomic chair; session 8: a cleaner with a child, as Balanced), rests when ill; saver — "Saver": the cheapest answers, home cooking, the money
 // above two months of costs into the savings and the fund, buys a flat as soon as the down payment is there, one
 // child, keeps the old stool, moves its learning on from a skill at its top; spender — "Spender": treats itself, friends every evening, delivery food, a big wedding,
 // every helper that buys time, furniture, the top chair, a 2-room flat as soon as there is a salary, no savings, no
@@ -148,6 +156,17 @@ const POLICIES = {
 // the university and their balance (mean − spread). With every policy run for 32 years on Medium: Balanced has the
 // most balanced meters, Homebody the best Mood + Calm and the lowest skills.
 // LIFE_TRACE=1 in the environment prints the moves, the home cards, "Money is tight" and each January's weekday plan.
+// Session 8 · group 7 (the new things, each policy true to its name): the skills in focus — Learner its long list,
+// Balanced web, backend and databases and Workaholic backend and web, each a few more of its direction once those are
+// at the top (BOTLIFE.refocus), the others none (all, up to SKILL_ALL_MAX); days off (BOTLIFE.holidays: the 💼 *Plan
+// time off* card or days straight from the day plan) — Balanced and Homebody take their paid days (a week by the sea
+// and two at a cabin in July, a long weekend at a cabin in February, Christmas at home; a freelancer only the sea
+// week), Spender a week by the sea in July and February, Saver a cabin in July, Workaholic none of its own (only the
+// autopilot's cabin when a holiday card comes); Saver rents its old flat out; cars — Spender the premium one, Balanced
+// and Homebody a family car with a child, Saver a used one; the kids' choices above and the help when a child leaves
+// (the card, answered by the autopilot: monthly, Saver's *cheapest* none, Spender's *treat* the car); the warnings of
+// sim/neglect.js answered by the autopilot (the cheap fix; Homebody's and Balanced's rules the doctor's way),
+// Workaholic *Not now* to every warning and the quickest way back. The life line adds the consequences by area.
 
 const LIFE_WATCH = `Object.assign(BOT, { life: { ills: 0, aches: 0, burnouts: 0, moves: [], sum: {}, days: 0, sick: 0, end: null } });
 globalThis.BOTLIFE = { ym: null,
@@ -162,7 +181,29 @@ globalThis.BOTLIFE = { ym: null,
   },
   living() { const p = S.people.partner; return !!p && ['living', 'engaged', 'married'].indexOf(p.stage) >= 0; },
   monthly() { const ym = Cal.ym(S.hour); if (ym === this.ym) return false; this.ym = ym; return true; },
-  grad() { return S.uni.status !== 'studying' && S.uni.status !== 'leave'; }
+  grad() { return S.uni.status !== 'studying' && S.uni.status !== 'leave'; },
+  // (session 8) days off: the 💼 job view's *Plan time off* card answered with a trip (sea | cabin), or days away
+  // straight from the day plan (Routine.special, the trip's cost billed) — never while a special day runs or a card is open
+  free() { return !!S.job && !S.routine.special && !S.events.open && !S.body.illness; },
+  trip(choice) { if (!this.free()) return false; const i = Events.offer('time-off'); return !!i && Events.choose(i.iid, choice, false); },
+  away(days, place, kr) { if (!this.free()) return false; if (kr) Money.bill('fun', Money.price(kr)); return Routine.special('vacation', days, place); },
+  employee() { return !!S.job && S.job.title !== 'freelancer' && S.job.title !== 'founder'; },
+  // (session 8) the skills in focus: when every one of them is at the top, n more from the list (the policy's direction)
+  refocus(next, n) { const f = Skills.focus(); if (f.some((k) => Skills.learnable(k))) return;
+    const more = next.filter((k) => Skills.learnable(k) && f.indexOf(k) < 0).slice(0, n); if (more.length) Skills.setFocus(f.concat(more)); },
+  // (session 8) Balanced's year off work: three summer weeks (a week by the sea, then two at a cabin), a long weekend
+  // at a cabin in February, the week between Christmas and New Year at home — about its 25 paid days; a freelancer
+  // (no paid days) only the week by the sea
+  holidays() {
+    const a = Cal.at(S.hour), y = a.y;
+    if (this.summer2 === y && this.free()) { this.summer2 = null; this.away(14, 'cabin', 3000); }
+    if (!this.employee() && !(S.job && S.job.title === 'freelancer')) return;
+    const left = this.employee() ? Career.vacationInfo().left : 0;
+    if (a.m === 7 && this.sea !== y && this.trip('sea')) { this.sea = y; if (this.employee()) this.summer2 = y; }
+    if (!this.employee()) return;
+    if (a.m === 2 && this.feb !== y && left >= 2 && this.trip('cabin')) this.feb = y;
+    if (a.m === 12 && a.d >= 20 && this.xmas !== y && left >= 3 && this.away(9, 'home', 0)) this.xmas = y;
+  }
 };
 Bus.on('illness', (d) => { if (d.id === 'back-pain' || d.id === 'eye-strain') BOT.life.aches++; else BOT.life.ills++; });
 Bus.on('burnout', () => { BOT.life.burnouts++; });
@@ -180,7 +221,7 @@ Bus.on('birthday', () => {
   for (const k of Object.keys(S.skills)) skills += S.skills[k].lvl;
   BOT.life.end = { partner: p ? p.stage + ' (' + p.name + ', ' + p.met + ' ' + Cal.at(p.since).y + ')' : 'none', kids: S.people.kids.length,
     home: S.home.id, pet: S.people.pet ? S.people.pet.kind : 'none', friends: S.people.friends.length, skills, worth: Money.worth(),
-    helpers: S.home.helpers.slice(), cars: (S.home.cars || []).map((c) => c.id), rented: Home.tenants().map((r) => r.id), job: S.job ? S.job.title + ' ' + S.job.salary : 'no job',
+    helpers: S.home.helpers.slice(), cars: (S.home.cars || []).map((c) => c.id), rented: Home.tenants().map((r) => r.id), neglect: Object.assign({}, (S.neglect && S.neglect.times) || {}), job: S.job ? S.job.title + ' ' + S.job.salary : 'no job',
     kidsGrow: S.people.kids.map((k) => k.name + ' ' + (k.left ? k.left.path + '/' + k.left.field + '/' + k.left.help : Math.round(k.grow.learn) + '/' + Math.round(k.grow.well) + ' ' + Object.values(k.pick).filter(Boolean).join('+'))) };
 });`;
 
@@ -211,9 +252,12 @@ const LIFE_POLICIES = {
       " if (BOTLIFE.grad() && !BOTLIFE.homeDays) { BOTLIFE.homeDays = true; Routine.preset('family'); Routine.set('weekday', 'study', 0); Routine.set('weekend', 'study', 0);" +
       " Routine.set('weekday', 'sport', 1); Routine.set('weekend', 'sport', 2); }" +
       " if (BOTLIFE.grad() && S.job) { BOTLIFE.invest(4, 0); ['good-mattress', 'sofa', 'big-sofa', 'dining-table'].forEach((x) => Home.buyFurniture(x));" +
-      " ['dishwasher', 'robot-vacuum'].forEach((x) => Home.buyHelper(x)); if (S.desk.items.chair !== 'ergonomic-chair') Computer.buyDesk('ergonomic-chair'); }" +
-      // (session 8) the kids: coding together, free (the 🧸 Kids view)
-      " Kids.home().forEach((k) => Kids.set(k.id, 'tutor', 'coding')); }"
+      " ['dishwasher', 'robot-vacuum'].forEach((x) => Home.buyHelper(x)); if (S.people.kids.length) Home.buyHelper('cleaner'); if (S.desk.items.chair !== 'ergonomic-chair') Computer.buyDesk('ergonomic-chair'); }" +
+      // (session 8) the kids: coding together, free (the 🧸 Kids view); a family car once there is a child and the money
+      " Kids.home().forEach((k) => Kids.set(k.id, 'tutor', 'coding'));" +
+      " if (BOTLIFE.grad() && S.job && S.people.kids.length && !Garage.has() && S.money.cash + S.money.savings > 3 * Garage.price('family')) Garage.buy('family'); }" +
+      // (session 8) family first: every paid day off taken, as Balanced
+      " if (BOTLIFE.grad()) BOTLIFE.holidays();"
   },
   saver: {
     name: 'Saver',
@@ -226,14 +270,19 @@ const LIFE_POLICIES = {
       " if (S.job && !(h && h.buy && h.fits >= Math.max(Home.size(), Home.def(want).fits))) { const q = Home.quote(want); const qk = h && h.buy ? Home.quote(want, true) : null;" +
       " if (q && q.comfy && Home.available().indexOf(want) >= 0) Home.move(want, false, !!(qk && qk.comfy)); }" +
       " Home.kept().forEach((r) => { if (!r.let) Home.letOut(r.id); }); }" +
-      // (session 8) the kids: the free choices — coding with the hero, no paid club
-      " Kids.home().forEach((k) => { Kids.set(k.id, 'tutor', 'coding'); Kids.set(k.id, 'club', 'none'); }); }"
+      // (session 8) the kids: the free choices — coding with the hero, no paid club; with a child a used car, never a new one
+      " Kids.home().forEach((k) => { Kids.set(k.id, 'tutor', 'coding'); Kids.set(k.id, 'club', 'none'); });" +
+      " if (BOTLIFE.grad() && S.job && S.people.kids.length && !Garage.has()) Garage.buy('used-small'); }" +
+      // (session 8) a cheap cabin each summer, the rest of the paid days at home
+      " if (BOTLIFE.grad() && BOTLIFE.employee() && Cal.at(S.hour).m === 7 && BOTLIFE.scab !== Cal.at(S.hour).y && BOTLIFE.trip('cabin')) BOTLIFE.scab = Cal.at(S.hour).y;"
   },
   spender: {
     name: 'Spender',
     setup: "S.autopilot.on = true; ['treat', 'big-wedding', 'love-yes', 'no-kids'].forEach((r) => Autopilot.setRule(r, true));" +
       " Routine.set('weekday', 'friends', 3); Routine.set('weekend', 'friends', 6);",
-    life: "if (BOTLIFE.monthly() && BOTLIFE.grad() && S.job) {" +
+    // (session 8) a week by the sea each summer and each February
+    life: "{ const a = Cal.at(S.hour); if (BOTLIFE.grad() && (a.m === 7 || a.m === 2) && BOTLIFE.ssea !== a.y + '-' + a.m && BOTLIFE.trip('sea')) BOTLIFE.ssea = a.y + '-' + a.m; }" +
+      " if (BOTLIFE.monthly() && BOTLIFE.grad() && S.job) {" +
       " if (S.home.food.delivery < 0.5) Home.setFood({ delivery: 0.5, fast: 0.3, cook: 0.2 });" +
       " ['dishwasher', 'cleaner', 'robot-vacuum', 'home-robot'].forEach((x) => Home.buyHelper(x));" +
       // (session 8) the garage: the nicest car the money allows, swapped up later (lifestyle creep)
@@ -246,7 +295,10 @@ const LIFE_POLICIES = {
 };
 Object.assign(POLICIES, LIFE_POLICIES);
 POLICIES.balanced.setup += " ['doctor', 'birthdays', 'love-yes', 'kids-yes', 'parents', 'pet-yes'].forEach((r) => Autopilot.setRule(r, true));";
-POLICIES.balanced.life = "if (BOTLIFE.monthly()) { if (S.people.kids.length >= 2) Autopilot.setRule('kids-yes', false);" +
+// (session 8) Balanced uses its paid vacation (BOTLIFE.holidays) and, when web, backend and databases are at the top,
+// puts a few more in focus: DevOps, Communication, Leadership, then the rest of its direction
+POLICIES.balanced.life = "if (BOTLIFE.grad()) { BOTLIFE.holidays(); BOTLIFE.refocus(['devops', 'comm', 'lead', 'ai', 'data', 'english', 'fund'], 3); }" +
+  " if (BOTLIFE.monthly()) { if (S.people.kids.length >= 2) Autopilot.setRule('kids-yes', false);" +
   " if (S.home.id === 'dorm' && S.uni.year >= 3 && S.uni.status === 'studying') Home.move('shared-flat');" +
   // (session 8) a family buys a family car once the money is there (a small one is swapped for it)
   " if (BOTLIFE.grad() && S.job && S.people.kids.length) { const liq = S.money.cash + S.money.savings + S.money.fund, c = Garage.cars()[0];" +
@@ -270,7 +322,7 @@ function lifeLine(id, a, o) {
   console.log('  life: partner ' + e.partner + ' · kids ' + e.kids + ' · home ' + e.home + ' (homes ' + (L.moves.join(' → ') || '-') + ')' +
     ' · pet ' + e.pet + ' · friends ' + e.friends + ' · helpers ' + (e.helpers.join(', ') || '-') + ' · cars ' + ((e.cars || []).join(', ') || '-') +
     ' · rented out ' + ((e.rented || []).join(', ') || '-') + ' · ills ' + L.ills + ', aches ' + L.aches + ', sick days ' + L.sick +
-    ' · burnouts ' + L.burnouts + ' · job ' + e.job + ' · kids grow ' + ((e.kidsGrow || []).join(', ') || '-'));
+    ' · burnouts ' + L.burnouts + ' · neglect ' + (Object.keys(e.neglect || {}).map((k) => k + ' ' + e.neglect[k]).join(', ') || '-') + ' · job ' + e.job + ' · kids grow ' + ((e.kidsGrow || []).join(', ') || '-'));
   console.log('  after the university: ' + Object.keys(avg).map((k) => k[0].toUpperCase() + k.slice(1, 3) + ' ' + Math.round(avg[k])).join(' ') +
     (L.love ? ' · Love ' + Math.round(L.sum.love / L.love) : '') + ' · balance ' + r.balance.toFixed(1) + ' · mood+calm ' + Math.round(r.moodCalm) +
     ' · skills ' + e.skills + ' · worth ' + n(e.worth));

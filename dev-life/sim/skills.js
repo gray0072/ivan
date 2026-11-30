@@ -98,11 +98,15 @@ const Skills = (() => {
 
   function learnable(id) { const s = S.skills[id]; return !!s && isOpen(id) && s.lvl < SKILL_MAX; }
   function fits(id) { return !has(Computer, 'learnFit') || Computer.learnFit(id) >= 1; }
+  // BALANCE (session 8 · group 7): with nothing in focus a skill grows only up to SKILL_ALL_MAX — the hours spread in
+  // turns over every skill kept all fifteen growing together, so a life that never picked one ended near the top in
+  // all of them; going further (expert, guru) needs the skill in focus (the job's own XP is not capped)
+  function spread(id) { return learnable(id) && level(id) < SKILL_ALL_MAX; }
   function pool() {
     const f = focus().filter(learnable);
     if (f.length) return { ids: f, all: false };
-    let a = SKILL_IDS.filter((id) => learnable(id) && fits(id));
-    if (!a.length) a = SKILL_IDS.filter(learnable);
+    let a = SKILL_IDS.filter((id) => spread(id) && fits(id));
+    if (!a.length) a = SKILL_IDS.filter(spread);
     return { ids: a, all: true };
   }
   // the lowest of a list by the rule: the level, then the share of that level's XP done, then SKILL_IDS's order
@@ -121,7 +125,8 @@ const Skills = (() => {
     const b = S.learn.bootcamp;
     if (b && learnable(b.skill)) return { skill: b.skill, method, why: 'bootcamp' };
     const p = pool();
-    if (!p.ids.length) return { skill: focus()[0] || 'fund', method, why: 'top' };
+    // nothing left below the spread's level while some skills could still grow in focus: 'cap' (the hours learn nothing)
+    if (!p.ids.length) return { skill: focus()[0] || 'fund', method, why: p.all && SKILL_IDS.some(learnable) ? 'cap' : 'top' };
     const skill = lowest(p.ids, (id) => S.skills[id]);
     return { skill, method, why: p.all ? 'all' : p.ids.length === 1 ? 'one' : 'lowest' };
   }
@@ -132,6 +137,7 @@ const Skills = (() => {
     const out = {};
     if (!(hours > 0)) return out;
     const t = target();
+    if (t.why === 'cap') return out;
     if (t.why === 'bootcamp' || t.why === 'top') { out[t.skill] = hours; return out; }
     const ids = pool().ids, copy = {};
     for (const id of ids) copy[id] = { lvl: S.skills[id].lvl, xp: S.skills[id].xp, r: rate(id, t.method) };
@@ -163,6 +169,7 @@ const Skills = (() => {
     const own = ownShare();
     if (own <= 0) return;
     const t = target();
+    if (t.why === 'cap') return;
     addXp(t.skill, frac * own * rate(t.skill, t.method));
   }
 

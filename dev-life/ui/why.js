@@ -208,7 +208,7 @@ Why.register('skill', (id) => {
   // the skills in focus (sim/skills.js › target): the 📚 hours go to the lowest of them, then to each in turn
   if (typeof Skills !== 'undefined' && Skills.focus) {
     const t = Skills.target();
-    if (t.skill === id && t.why !== 'top') rows.push({ text: 'Learned now: the 📚 hours go to the lowest of the skills you learn, then to each in turn.', params: {} });
+    if (t.skill === id && t.why !== 'top' && t.why !== 'cap') rows.push({ text: 'Learned now: the 📚 hours go to the lowest of the skills you learn, then to each in turn.', params: {} });
     else if (Skills.focus().indexOf(id) >= 0) rows.push({ text: 'In focus: it gets the 📚 hours in turn with your other picked skills.', params: {} });
   }
   // Fundamentals: sim/offers.js asks its questions at every interview (pickQuestions) and shows the likely answer by

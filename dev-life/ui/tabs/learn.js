@@ -54,6 +54,7 @@ const LearnTab = {
     if (t.why === 'one') return trh('Learning now: {skill}, the only skill in your focus.', p);
     if (t.why === 'lowest') return trh('Learning now: {skill}, the lowest of your focus.', p);
     if (t.why === 'all') return trh('Learning now: {skill}. Nothing is picked, so the lowest of all your skills.', p);
+    if (t.why === 'cap') return trh('Nothing is picked, and every skill is at level {n}: without a pick they grow no further. Pick skills to learn more.', { n: SKILL_ALL_MAX });
     return trh('Nothing left to learn: your skills are at the top level.');
   },
   // a skill's rust now: 'rusting' (unused for over a year), 'soon' (within two months of it), null

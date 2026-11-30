@@ -361,8 +361,11 @@ const Neglect = (() => {
           Meters.add('back', NEGLECT_OP_BACK[c.kind], { text: 'Healed after the operation' });
           Events.feed('health', 'Healed after the operation', {});
         }
-        // the exercises the course or the doctors taught stay a habit for good
-        if (c.kind === 'course' || c.kind === 'laser' || c.kind === 'backOp') N.kept = Object.assign({}, NEGLECT_KEEP_DAY);
+        // the exercises the course or the doctors taught stay a habit for good, a little more after each one (BALANCE
+        // session 8 · group 7: a back still low after the first course does not bring the same card every few years)
+        if (c.kind === 'course' || c.kind === 'laser' || c.kind === 'backOp') {
+          for (const m of Object.keys(NEGLECT_KEEP_DAY)) N.kept[m] = Math.min(NEGLECT_KEEP_MAX[m] || NEGLECT_KEEP_DAY[m], Math.round(((N.kept[m] || 0) + NEGLECT_KEEP_DAY[m]) * 100) / 100);
+        }
         toRest(st);
       }
     }

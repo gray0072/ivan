@@ -22,7 +22,8 @@
 //                                 the moves of tools/life-bot.js's Balanced policy (the summer job and the internship,
 //                                 the shared flat in the 3rd year, furniture and helpers, savings, a home to buy for
 //                                 the family, a family car, a maths tutor for a child from ten, a new PC when the old one
-//                                 is slow; with no skill in focus, TYPICAL_FOCUS)
+//                                 is slow; with no skill in focus, TYPICAL_FOCUS, then TYPICAL_FOCUS_NEXT once they are at
+//                                 the top; the paid vacation days taken, TYPICAL_DAYS_OFF)
 //                                 — so a chapter starts with a job, a home, maybe a partner and kids. The player's autopilot settings come back after it.
 //                                 job.done / job.total: hours, for a progress banner.
 //
@@ -100,6 +101,21 @@ const Cheats = (() => {
       if (r && r.machine && has(Computer, 'setMain')) Computer.setMain(r.machine.id);
     }
   }
+  // its days off (session 8): the paid vacation as the Balanced bot takes it — a week by the sea in July (the 💼 *Plan
+  // time off* card), then two weeks at a cabin, a long weekend at a cabin in February, the days between Christmas and
+  // New Year at home (TYPICAL_DAYS_OFF); a freelancer only the week by the sea; never while a special day runs
+  function typicalDaysOff(job) {
+    if (!S.job || S.routine.special || S.events.open || S.body.illness || studying() || !has(Career, 'vacationInfo')) return;
+    const a = Cal.at(S.hour), T = job.trips || (job.trips = {}), D = TYPICAL_DAYS_OFF;
+    const who = Career.vacationInfo().who, left = Career.vacationInfo().left;
+    const trip = (choice) => { const i = Events.offer('time-off'); if (i && !Events.choose(i.iid, choice, true) && S.events.open === i) S.events.open = null; return !!i; };
+    if (T.summer2 === a.y) { T.summer2 = null; Money.bill('fun', Money.price(D.summer[1])); Routine.special('vacation', D.summer[0], 'cabin'); return; }
+    if (who !== 'employee' && who !== 'freelancer') return;
+    if (a.m === 7 && T.sea !== a.y) { T.sea = a.y; if (trip('sea') && who === 'employee') T.summer2 = a.y; return; }
+    if (who !== 'employee') return;
+    if (a.m === 2 && T.feb !== a.y && left >= 2) { T.feb = a.y; trip('cabin'); return; }
+    if (a.m === 12 && a.d >= 20 && T.xmas !== a.y && left >= 3) { T.xmas = a.y; Routine.special('vacation', D.xmas, 'home'); }
+  }
   function typicalMonth() {
     const at = Cal.at(S.hour);
     if (S.people.kids.length >= 2 && has(Autopilot, 'setRule')) Autopilot.setRule('kids-yes', false);
@@ -119,6 +135,11 @@ const Cheats = (() => {
     Home.buyHelper('dishwasher');
     Home.buyHelper('robot-vacuum');
     if (S.people.kids.length) Home.buyHelper('cleaner');
+    // the skills in focus all at the top: a few more of the Balanced bot's direction (session 8)
+    if (has(Skills, 'focus') && Skills.focus().length && !Skills.focus().some((k) => Skills.learnable(k))) {
+      const more = TYPICAL_FOCUS_NEXT.filter((k) => Skills.learnable(k) && Skills.focus().indexOf(k) < 0).slice(0, TYPICAL_FOCUS.length);
+      if (more.length) Skills.setFocus(Skills.focus().concat(more));
+    }
     // the kids (session 8, the 🧸 Kids view): the public kindergarten and school, a maths tutor from ten
     if (has(Kids, 'set')) for (const k of Kids.home()) { const a = People.kidAge(k); if (k.pick.tutor === 'none' && a >= 10) Kids.set(k.id, 'tutor', 'maths'); }
     // a family buys a family car once the money is there (session 8: the garage)
@@ -159,6 +180,7 @@ const Cheats = (() => {
         while (S.events.open) autoAnswer(S.events.open);
         const ym = Cal.ym(S.hour);
         if (ym !== job.ym) { job.ym = ym; typicalMonth(); }
+        typicalDaysOff(job);
       }
       while (S.events.open) autoAnswer(S.events.open);
     } finally { Bus.mute(false); }

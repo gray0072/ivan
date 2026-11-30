@@ -265,7 +265,7 @@ const RoutineUI = {
     }).join('');
     return '<details class="rtLearnPick"' + (this.learnOpen ? ' open' : '') + '><summary><span>📚 ' + esc(tr('Learning: which skills')) + '</span><b>' +
       esc(LearnTab.focusText(2)) + '</b></summary>' +
-      '<p class="hint small">' + trh('Tap to pick or drop a skill. The hours go to the lowest of your picked skills first, then to each in turn. None picked: all of them.') + '</p>' +
+      '<p class="hint small">' + trh('Tap to pick or drop a skill. The hours go to the lowest of your picked skills first, then to each in turn. None picked: all of them, up to level {n}.', { n: SKILL_ALL_MAX }) + '</p>' +
       '<div class="rtSkills">' + chips + '</div></details><p class="hint small rtLearnNow">' + LearnTab.nowText(t) + '</p>';
   },
   learnDraw() {
