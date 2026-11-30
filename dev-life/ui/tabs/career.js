@@ -4,8 +4,10 @@
 // tabs), in place of 🎓 once the studies are over: four views on a switch — the job (its card: the title, the kind of
 // company, the salary before tax and ≈ after tax, the hours and the overtime, where and the commute, the stack with
 // the hero's levels, the equipment, stress, growth, novelty, stability, the perks, the team; the performance and the
-// next review; a promotion, a layoff or a notice to answer; Open to offers; Ask for a raise, Quit, Go freelance; the
-// side project and the startup), the offers waiting (each opens the comparison, ui/offer-compare.js; an interview in
+// next review, the latest review of this job, what moves the performance with where to change each part and the
+// crunch's quick boost, the next title's conditions with ✓ / ✗; a promotion, a layoff or a notice to answer; Open to
+// offers; Ask for a raise, Ask a colleague to mentor you, Quit, Go freelance; the side project and the startup), the
+// offers waiting (each opens the comparison, ui/offer-compare.js; an interview in
 // progress goes on in ui/interview.js), the profile (ui/profile.js) and the 📈 Market chart (ui/market-chart.js).
 // It also holds the small helpers the other career screens share (the names of titles, kinds, overtime, where, the
 // team, the equipment, a 0..1 number as a word, the stack's chips), so a job reads the same everywhere. Owner:
@@ -119,7 +121,9 @@ const CareerTab = {
     if (this.view === 'job') {
       base.push(J ? [J.id, J.title, J.salary, J.hours, J.stress, Math.round(J.performance), J.nextReview, Math.round(J.billed || 0)] : null, C.notice, C.promotion,
         C.layoff, C.unemployed, C.raiseAsked, C.startup, C.side ? [C.side.kind, C.side.users, C.side.gig, C.side.launched, C.side.income] : null,
-        S.routine.choices.side, S.routine.plans.weekday.side, S.routine.plans.weekend.side, C.portfolio.length);
+        S.routine.choices.side, S.routine.plans.weekday.side, S.routine.plans.weekend.side, C.portfolio.length,
+        S.routine.plans.weekday.work, Math.round((S.calc.focus || 0) * 50), S.people.mentor, !!S.flags.mentorDana, C.mentorAsk, C.reviews.length,
+        J ? Math.floor((S.hour - (J.titleSince || J.since)) / 730) : null, SKILL_IDS.map((id) => (S.skills[id] ? S.skills[id].lvl : 0)).join(''));
     } else if (this.view === 'profile') base.push(C.history.length, C.portfolio.length, Math.round(C.reputation), J && J.title, S.learn.certificates.length);
     else if (this.view === 'market') base.push(Cal.ym(S.hour));
     else base.push(Cal.dayOfHour(S.hour));
@@ -156,7 +160,7 @@ const CareerTab = {
     if (C.layoff && J) h += this.layoffHtml(C.layoff, J);
     if (C.promotion && J) h += this.promotionHtml(C.promotion, J);
     h += '<h3>' + trh('Your job') + '</h3>';
-    if (J) h += this.jobCard(J, sum) + '<h3>' + trh('How it goes') + '</h3>' + this.perfHtml(J, sum);
+    if (J) h += this.jobCard(J, sum) + '<h3>' + trh('How it goes') + '</h3>' + this.perfHtml(J, sum) + this.promoHtml(J);
     else {
       h += '<div class="tCard"><p class="ckNone">' + trh('No job right now.') + '</p>';
       const U = C.unemployed;
@@ -199,6 +203,9 @@ const CareerTab = {
     if (freelance) {
       h += row(trh('Your rate'), this.money(J.rate || 0) + ' ' + trh('an hour'));
       h += row(trh('Paid hours this month'), esc(fmtNum(Math.round(J.billed || 0))));
+      const fl = typeof Career.freelanceGross === 'function' ? Career.freelanceGross() : null;
+      if (fl) h += row(trh('A month at this pace, before tax'), '≈ ' + this.money(fl.gross)) +
+        '<p class="hint small">' + trh('About {p} % of your {h} work hours a month are paid by clients.', { p: Math.round(fl.paid * 100), h: fmtNum(fl.hours) }) + '</p>';
     } else {
       h += row(trh('[[Salary|salary]] before tax'), this.money(J.salary) + ' ' + trh('a month'));
       h += row(trh('After tax ([[net salary|net-salary]])'), '≈ ' + this.money(sum.net));
@@ -228,17 +235,77 @@ const CareerTab = {
     if (J.title === 'freelancer' || J.title === 'founder') {
       const st = sum.startup;
       return '<div class="tCard">' + (st ? '<div class="tRow"><span>' + trh('Your startup: year {n}', { n: st.turn + 1 }) + '</span><b>' +
-        trh('Next big news: {date}', { date: fmtMonth(st.next) }) + '</b></div>' : '') +
-        '<p class="hint">' + (J.title === 'founder' ? trh('No reviews: the investors and the users decide.') : trh('No reviews: your clients decide. More skill, a higher rate.')) + '</p></div>';
+        (st.sale ? trh('A buyer waits for your answer') : trh('Next big news: {date}', { date: fmtMonth(st.next) })) + '</b></div>' : '') +
+        '<p class="hint">' + (J.title === 'founder' ? trh('No reviews: the investors and the users decide.') + ' ' +
+          trh('Once a year a card tells how it goes: investors, a new idea, a buyer (you decide whether to sell) or the end.')
+          : trh('No reviews: your clients decide. More skill, a higher rate.')) + '</p></div>';
     }
     const p = Math.max(0, Math.min(100, sum.perf || 0));
-    const reviews = (sum.reviews || []).slice(-4).map((r) => '<span class="ckRev ' + r.result + '" title="' + esc(fmtMonth(r.h)) + '">' + esc(this.reviewWord(r.result)) +
-      (r.raise ? ' <small>' + esc(fmtDelta(r.raise)) + '</small>' : '') + '</span>').join('');
+    // only the latest review of this job: the older ones and the last job's say nothing about now
+    const last = (sum.reviews || []).filter((r) => r.h >= J.since).slice(-1)[0];
+    const lastHtml = last ? '<div class="ckRevs"><span class="hint small">' + trh('Last [[review]]') + ' · ' + esc(fmtMonth(last.h)) + '</span>' +
+      '<span class="ckRev ' + last.result + '">' + esc(this.reviewWord(last.result)) + (last.raise ? ' <small>' + esc(fmtDelta(last.raise)) + '</small>' : '') + '</span></div>' : '';
     return '<div class="tCard ckPerf"><div class="tRow"><span>' + trh('[[Performance|performance]]') + '</span><b class="ckWord ' + sum.word + '">' + esc(this.reviewWord(sum.word)) + '</b></div>' +
       '<div class="bar ckPerfBar ' + sum.word + '"><i style="width:' + Math.round(p) + '%"></i></div>' +
       (sum.nextReview ? '<div class="tRow"><span>' + trh('Next [[review]]') + '</span><b>📅 ' + esc(fmtDate(sum.nextReview)) + '</b></div>' : '') +
-      (reviews ? '<div class="ckRevs"><span class="hint small">' + trh('Last reviews') + '</span>' + reviews + '</div>' : '') +
-      '<p class="hint">' + trh('Work hours, a stack you know and Focus raise it. A [[raise]] or a [[promotion]] comes at a good review.') + '</p></div>';
+      lastHtml + this.perfWhyHtml(J, p) + '</div>';
+  },
+
+  // what moves the performance (Career.perfInfo), each part with where to change it, and the crunch's quick boost
+  perfWhyHtml(J, p) {
+    const P = typeof Career.perfInfo === 'function' ? Career.perfInfo() : null;
+    if (!P) return '<p class="hint">' + trh('A [[raise]] or a [[promotion]] comes at a good review.') + '</p>';
+    const esc = Glossary.esc;
+    const x = (v) => '×' + fmtNum(v, 2);
+    const cls = (v, one) => (v > one + 0.005 ? 'up' : v < one - 0.005 ? 'down' : '');
+    const part = (label, value, c, hint) => '<div class="ckFactor"><div class="tRow"><span>' + label + '</span><b class="' + c + '">' + esc(value) + '</b></div>' +
+      '<p class="hint small">' + hint + '</p></div>';
+    const t = Math.round(P.target);
+    const arrow = t > p + 1 ? '▲' : t < p - 1 ? '▼' : '–';
+    let h = '<div class="tRow ckGoal"><span>' + trh('Where it is going') + '</span><b class="ckWord ' + P.word + '">' + arrow + ' ' + t + ' · ' + esc(this.reviewWord(P.word)) + '</b></div>' +
+      '<p class="hint">' + trh('Every work hour moves it a little toward this number. A good review needs 70, a great one 85. What makes the number:') + '</p>';
+    const meter = (id) => { const m = METERS.find((z) => z.id === id); return m ? m.icon + ' ' + tr(m.name) : id; };
+    let fh = trh('Made of Energy, Rest and Calm: sleep, rest and fewer worries in the 🗓️ Day plan. A good desk, computer and a quiet home add more (🛒 Purchases).');
+    if (P.lowValue < 50) fh += ' ' + trh('Lowest now: {meter} {n}.', { meter: meter(P.low), n: P.lowValue });
+    if (!P.own) fh += ' ' + trh("Your own computer does not count at work: you use the company's.");
+    h += part('🎯 ' + trh('Focus at work'), x(P.focus), cls(P.focus, 1), fh);
+    const short = P.stack.some((s) => s.have < s.min);
+    h += part('🧩 ' + trh('Your skills for the job'), x(P.fit), cls(P.fit, 1), this.stackHtml(J.stack) + ' ' +
+      (short ? trh('A skill below the level asked slows you down. Learn it in 📚 Learn.') : trh('Your skills fit the job. A level above what is asked adds a little more.')));
+    if (P.ai !== null) h += part('🤖 ' + trh('AI tools'), x(P.ai), cls(P.ai, 1), trh('AI helpers do part of the work. Learn AI tools in 📚 Learn.'));
+    if (Math.abs(P.equip - 1) > 0.005) h += part('💻 ' + trh('The computer you work on'), x(P.equip), cls(P.equip, 1),
+      P.equip < 1 ? trh('It is weak and slows you a little. Another job may give a better one.') : trh('A top machine: it helps a little.'));
+    const pts = Math.round(P.otPts);
+    const otText = P.otExpected ? trh('The team expects {e} h of [[overtime|overtime]] a weekday; you do {o} h.', { e: fmtNum(P.otExpected, P.otExpected % 1 ? 1 : 0), o: fmtNum(P.ot, P.ot % 1 ? 1 : 0) })
+      : trh('No [[overtime|overtime]] is expected here; you do {o} h a weekday.', { o: fmtNum(P.ot, P.ot % 1 ? 1 : 0) });
+    h += part('⏰ ' + trh('Overtime'), (pts > 0 ? '+' : pts < 0 ? '−' : '') + Math.abs(pts), pts > 0 ? 'up' : pts < 0 ? 'down' : '',
+      otText + ' ' + trh('Move Work above {core} h in the 🗓️ Day plan: each extra hour adds points, up to +{max}.', { core: fmtNum(P.core, P.core % 1 ? 1 : 0), max: PERF_OVERTIME_MAX }));
+    h += part('📅 ' + trh('Time in this title'), '+' + fmtNum(P.tenure, 1), P.tenure > 0.05 ? 'up' : '',
+      trh('Knowing the job: it grows by itself, up to +{n} after a few years.', { n: P.tenureMax }));
+    h += '<p class="note warm ckCrunch">' + trh('A quick boost: the ready plan Crunch in the 🗓️ Day tab gives 3 h of overtime a weekday. Performance climbs fast, but sleep, Rest, Calm, friends and family pay for it. Weeks of it lead to [[burnout|burnout]]: use it before a review, then go back to Balanced.') + '</p>' +
+      '<div class="btnRow"><button type="button" class="ghost small" data-day>' + trh('Open the day plan') + ' →</button></div>';
+    return h;
+  },
+
+  // the next title: its conditions from the sim (Career.promoInfo), each with ✓ / ✗ and the hero's number
+  promoHtml(J) {
+    const I = typeof Career.promoInfo === 'function' ? Career.promoInfo() : null;
+    if (!I || !I.options.length) return '';
+    const esc = Glossary.esc;
+    const line = (r) => {
+      let t;
+      if (r.id === 'months') t = trh('Time as {title}: {have} of {need} months', { title: this.titleName(I.title), have: r.have, need: r.need });
+      else if (r.id === 'years') t = trh('Work experience: {have} of {need} years', { have: fmtNum(r.have, r.have % 1 ? 1 : 0), need: fmtNum(r.need, r.need % 1 ? 1 : 0) });
+      else if (r.id === 'perf') t = trh('[[Performance|performance]] at a review: {need} or more (now {have})', { need: r.need, have: r.have });
+      else if (r.skill === I.main) t = trh('{skill}, your main skill at work: level {have} of {need}', { skill: this.skillName(r.skill), have: r.have, need: r.need });
+      else t = trh('{skill}: level {have} of {need}', { skill: this.skillName(r.skill), have: r.have, need: r.need });
+      return '<li class="' + (r.ok ? 'ok' : 'no') + '">' + (r.ok ? '✓ ' : '✗ ') + t + '</li>';
+    };
+    return '<h3>' + trh('The next step') + '</h3>' + I.options.map((o) => '<div class="tCard ckNext"><b>⭐ ' + trh('How to become {title}', { title: this.titleName(o.id) }) + '</b>' +
+      '<ul class="ckNeeds">' + o.rows.map(line).join('') + '</ul><p class="hint">' +
+      (o.ready ? trh('Everything is ready: a review with this performance offers the [[promotion|promotion]].') + (I.nextReview ? ' ' + trh('Next [[review]]') + ': ' + esc(fmtDate(I.nextReview)) + '.' : '')
+        : trh('When every line has ✓, a good review offers the [[promotion|promotion]]. Skills grow in 📚 Learn; each great review counts as half a year more work.')) +
+      ' ' + trh('Another company may offer this title sooner, once your skills fit it.') + '</p></div>').join('');
   },
 
   promotionHtml(P, J) {
@@ -267,7 +334,10 @@ const CareerTab = {
     const C = S.career;
     const out = J.title === 'freelancer' || J.title === 'founder';
     const canFree = J.title !== 'freelancer' && S.hour >= Cal.parse(FREELANCE_FROM);
-    return '<h3>' + trh('Your moves') + '</h3><div class="ckActions">' +
+    const M = typeof Career.mentor === 'function' ? Career.mentor() : null;
+    const mentor = !M || out || M.who ? '' : '<button type="button" class="ghost ckPick" data-mentor' + (M.can ? '' : ' disabled') + '><b>🧑 ' + trh('Ask a colleague to mentor you') + '</b>' +
+      '<small>' + (M.can ? trh('An experienced colleague helps you learn faster. Chance: {p}.', { p: Why.chanceWord(M.chance) }) : trh(M.why)) + '</small></button>';
+    return '<h3>' + trh('Your moves') + '</h3><div class="ckActions">' + mentor +
       (out ? '' : '<button type="button" class="ghost ckPick" data-raise' + (sum.canAskRaise ? '' : ' disabled') + '><b>💬 ' + trh('Ask for a raise') + '</b>' +
         '<small>' + (sum.canAskRaise ? trh('Once a year. An offer in hand helps.') : trh('Already asked this year.')) + '</small></button>') +
       (C.notice ? '' : '<button type="button" class="ghost ckPick" data-quit><b>' + trh('Quit') + '</b><small>' + trh('A month of notice, then free time') + '</small></button>') +
@@ -304,6 +374,7 @@ const CareerTab = {
     on('[data-raise]', () => this.askRaise());
     on('[data-quit]', () => this.quit());
     on('[data-freelance]', () => this.freelance());
+    on('[data-mentor]', () => this.askMentor());
     on('[data-day]', () => Tabs.open('day'));
   },
 
@@ -320,6 +391,12 @@ const CareerTab = {
         { label: 'Not now', primary: true }
       ]
     });
+  },
+  // asking a colleague to be the hero's mentor (Career.askMentor): its answer in a banner (the 📚 tab has it too)
+  askMentor() {
+    const r = Career.askMentor();
+    if (r) HUD.banner(r.ok ? 'A colleague at {company} will be your mentor' : 'Your colleagues are too busy to mentor you now', { company: S.job ? S.job.company : '' });
+    this.redraw();
   },
   quit() {
     Cards.open({

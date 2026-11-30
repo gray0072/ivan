@@ -128,9 +128,15 @@ const OfferCompare = {
       }
     };
     const offerJob = o, curJob = S.job;
+    // a freelancer's month: about the paid hours at the rate (Career.freelanceGross), not a salary
+    const cur = (r) => {
+      if (r.id !== 'salary' || !r.freelance) return fmt(r.id, r.cur, curJob);
+      const f = r.freelance;
+      return '≈ ' + C.money(r.cur) + '<small class="ocNote">' + trh('{h} paid hours a month × {rate}', { h: fmtNum(Math.round(f.hours * f.paid)), rate: fmtMoney(curJob.rate || 0) }) + '</small>';
+    };
     const body = rows.filter((r) => !(r.id === 'nextYear' && !has)).map((r) => {
       const mark = r.better > 0 ? '<i class="ocMark up">▲</i>' : r.better < 0 ? '<i class="ocMark down">▼</i>' : '';
-      return '<tr class="oc-' + r.id + '"><th>' + LABEL[r.id]() + '</th><td class="ocCur">' + (has ? fmt(r.id, r.cur, curJob) : '') + '</td>' +
+      return '<tr class="oc-' + r.id + '"><th>' + LABEL[r.id]() + '</th><td class="ocCur">' + (has ? cur(r) : '') + '</td>' +
         '<td class="ocNew ' + (r.better > 0 ? 'better' : r.better < 0 ? 'worse' : '') + '">' + mark + fmt(r.id, r.new, offerJob) + '</td></tr>';
     }).join('');
     const miss = Offers.missing(o);

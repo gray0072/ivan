@@ -34,6 +34,14 @@
 // The pandemic (Career.day): from HISTORY's PANDEMIC_HOME.from an office or hybrid job goes remote (S.job.lockdown);
 // after PANDEMIC_HOME.until the company calls it back as hybrid by its kind, or it stays remote.
 //   Career.goFreelance() · Career.output() → the work's output now · Career.perfWord(perf?) → REVIEW_BANDS' word
+//   Career.freelanceGross(plans?) → { hours, paid, gross }   a freelancer's month at the plan's work hours: the hours
+//                                 worked, the share clients pay for on average, the pay before tax (an offer compares it)
+//   Career.perfInfo() → { perf, target, word, focus, focusMeters, low, fit, stack, ai, equip, own, ot, otExpected,
+//                         otPts, core, tenure, tenureMax } | null   what moves the performance (the 💼 job view)
+//   Career.promoInfo() → { title, months, minMonths, perf, nextReview, main, options: [{ id, perfNeed, rows, ready }] }
+//                         | null   the next title's conditions against the hero now (rows: { id, need, have, ok, skill? })
+//   Career.mentor() → { who: 'dana' | 'colleague' | null, company, can, why, chance } · Career.askMentor() → { ok } | null
+//   Career.startupAnswer('sell' | 'keep')   the startup-buyout card's answer (fx startup)
 //   Career.summary() → { job, net, perf, word, nextReview, reviews, promotion, layoff, notice, unemployed, open,
 //                        offers: [{ offer, chance, pause }], canAskRaise, side, startup }
 //   Career.profile() → { name, age, title, company, kind, since, reputation, stars, skills, history, portfolio, talks,
@@ -47,7 +55,9 @@
 //
 // CONTRACT: new fields, added by ensure(): S.career.nextOffer (hour), contacts (hour until which conference contacts
 // help), reviews ([{ h, perf, result, raise, bonus }], ≤ 8), notice (hour | null), promotion ({ options, at } | null),
-// layoff ({ at, package } | null), warnings (Hard), confYear, startup ({ since, next, turn, company } | null), read
+// layoff ({ at, package } | null), warnings (Hard), confYear, startup ({ since, next, turn, company, sale: kr | null,
+// last: true once a turn's sale was turned down } | null), mentorAsk ({ at, job, company, ok } | null: the last time
+// the hero asked a colleague to mentor them; ok with S.people.mentor 'colleague' while job is S.job.id), read
 // ({ flags: { flag: hour }, log: { from, n } }: the card flags and answers already read);
 // S.learn.bootcamp ({ skill, until } | null). S.job gets titleSince, otHours, billed (freelance hours this month),
 // rate (a freelancer's kr an hour), trial ({ until, hours }: the four-day trial), lockdown (true: sent home by the
@@ -72,7 +82,7 @@ const Career = (() => {
     if (ready === S) return;
     ready = S;
     const C = S.career;
-    for (const k of ['nextOffer', 'contacts', 'notice', 'promotion', 'layoff', 'confYear', 'startup']) if (C[k] === undefined) C[k] = null;   // CONTRACT: new fields
+    for (const k of ['nextOffer', 'contacts', 'notice', 'promotion', 'layoff', 'confYear', 'startup', 'mentorAsk']) if (C[k] === undefined) C[k] = null;   // CONTRACT: new fields
     if (!C.read || typeof C.read !== 'object') C.read = { flags: {}, log: { from: S.log.from, n: S.log.cards.length } };
     if (!Array.isArray(C.reviews)) C.reviews = [];
     if (typeof C.warnings !== 'number') C.warnings = 0;
@@ -204,6 +214,42 @@ const Career = (() => {
     if (J.title === 'freelancer') J.billed = (J.billed || 0) + frac;
   }
 
+  // what moves the performance now: it drifts each work hour toward `target` (workHour's score) — Focus at work (the
+  // meters, the home, the desk and, with BYOD, the PC), the stack's fit, AI tools, the work machine, overtime against
+  // the culture (by the weekday plan), the time in the title
+  function perfInfo() {
+    const J = S.job;
+    if (!J) return null;
+    const M = S.meters;
+    const focusMeters = FOCUS_W.base + (FOCUS_W.energy * M.energy + FOCUS_W.rest * M.rest + FOCUS_W.calm * M.calm) / 100;
+    const low = ['rest', 'calm', 'energy'].reduce((a, b) => (M[b] < M[a] ? b : a), 'rest');
+    const stack = (J.stack || []).map((s) => ({ skill: s.skill, min: s.min, have: lvl(s.skill), x: clamp((lvl(s.skill) + 1) / (s.min + 1), PERF_FIT[0], PERF_FIT[1]) }));
+    const ai = Skills.isOpen('ai') ? 1 + AI_OUTPUT_X * (Market.opened('agents') ? AGENTS_AI_X : 1) * lvl('ai') : null;
+    const plan = S.routine.plans.weekday;
+    const core = J.hours || 8;
+    const ot = Math.max(0, (plan.work || 0) - core);
+    const otExpected = OVERTIME_EXPECTED[J.overtime] || 0;
+    const otPts = ot >= otExpected ? Math.min(PERF_OVERTIME_MAX, (ot - otExpected) * PERF_OVERTIME_PT) : -(otExpected - ot) * PERF_UNDER_PT;
+    const tenure = Math.min(PERF_TENURE[1], PERF_TENURE[0] * (S.hour - (J.titleSince || J.since)) / 8766);
+    const target = clamp(PERF_SCORE[0] + PERF_SCORE[1] * output() + otPts + tenure, 0, 100);
+    const e = J.equipment || {};
+    return { perf: J.performance, target, word: perfWord(target), focus: workFocus(), focusMeters, low, lowValue: Math.round(M[low]),
+      fit: fit(), stack, ai, equip: equipX(), own: e.kind === 'byod', ot, otExpected, otPts, core, tenure, tenureMax: PERF_TENURE[1] };
+  }
+
+  // a freelancer's month at the plan's work hours (the plans given, else the routine's): the hours worked, the share
+  // the clients pay for on average (FREELANCE_BILLED's middle × the stack's demand × the reputation, as month() pays),
+  // the pay before tax at the rate. The comparison of an offer and the routine's money preview use it
+  function freelanceGross(plans) {
+    const J = S.job;
+    if (!J || J.title !== 'freelancer') return null;
+    const p = plans || S.routine.plans;
+    const hours = ((p.weekday.work || 0) * 5 + (p.weekend.work || 0) * 2) * 365.25 / 12 / 7;
+    const mid = (FREELANCE_BILLED[0] + FREELANCE_BILLED[1]) / 2;
+    const paid = clamp(mid * Market.stackDemand(J.stack) * (0.9 + S.career.reputation / 500), 0.2, 1);
+    return { hours: Math.round(hours), paid: Math.round(paid * 100) / 100, gross: roundKr(hours * paid * (J.rate || Offers.base('freelancer'))) };
+  }
+
   // ── side projects ──
 
   function sideState() {
@@ -302,6 +348,32 @@ const Career = (() => {
       for (const k of Object.keys(n.needs)) if (lvl(k) < n.needs[k]) return false;
       return true;
     });
+  }
+
+  // the next title's conditions, as promoOptions() and review() check them, against the hero now: the months in the
+  // title, the main stack skill's level, the years of work (great reviews add PROMO_GREAT_YEARS each), the soft
+  // skills, the performance a review needs
+  function promoInfo() {
+    const J = S.job, t = titleOf();
+    if (!J || !t || !t.next.length || J.title === 'freelancer' || J.title === 'founder') return null;
+    const months = (S.hour - (J.titleSince || J.since)) / MONTH_H;
+    const minMonths = PROMO_MIN_MONTHS[t.id] || 24;
+    const main = mainSkill();
+    const exp = Offers.experience();
+    const perf = J.performance;
+    const options = t.next.filter((id) => TITLE[id]).map((id) => {
+      const n = TITLE[id];
+      const perfNeed = n.rank >= TITLE.lead.rank ? PROMO_PERF_LEAD : PROMO_PERF;
+      const rows = [
+        { id: 'months', need: minMonths, have: Math.floor(months), ok: months >= minMonths },
+        { id: 'skill', skill: main, need: n.level, have: lvl(main), ok: lvl(main) >= n.level },
+        { id: 'years', need: n.years || 0, have: exp, ok: (n.years || 0) <= exp }
+      ];
+      for (const k of Object.keys(n.needs || {})) rows.push({ id: 'skill', skill: k, need: n.needs[k], have: lvl(k), ok: lvl(k) >= n.needs[k] });
+      rows.push({ id: 'perf', need: perfNeed, have: Math.round(perf), ok: perf >= perfNeed });
+      return { id, perfNeed, rows, ready: rows.every((r) => r.ok) };
+    });
+    return { title: t.id, months, minMonths, perf, nextReview: J.nextReview, main, options };
   }
 
   function review() {
@@ -407,6 +479,7 @@ const Career = (() => {
     ensure();
     const C = S.career;
     if (S.job) C.history.push({ title: S.job.title, kind: S.job.kind, company: S.job.company, from: S.job.titleSince || S.job.since, to: S.hour, why: 'left' });
+    mentorEnds();
     const i = C.offers.findIndex((o) => o.id === offer.id);
     if (i >= 0) C.offers.splice(i, 1);
     S.job = Object.assign({}, offer, { expires: null, performance: PERF_START, since: S.hour, nextReview: S.hour + REVIEW_MONTHS * MONTH_H,
@@ -433,6 +506,7 @@ const Career = (() => {
     const C = S.career, J = S.job;
     if (!J) return;
     C.history.push({ title: J.title, kind: J.kind, company: J.company, from: J.titleSince || J.since, to: S.hour, why });
+    mentorEnds();
     S.job = null;
     C.unemployed = { since: S.hour, benefit: benefit || 0, until: benefit ? S.hour + BENEFIT_MONTHS * MONTH_H : null };
     C.notice = null;
@@ -564,36 +638,67 @@ const Career = (() => {
 
   // ── startup ──
 
+  // the startup's year (spec/career.md › Side projects … a startup): every turn comes as a card that says what
+  // happened — investors (a salary from now), a new idea, a buyer's offer that waits for the hero's answer (Sell your
+  // share / Keep building), or the end (the hero gets Product, Leadership and Reputation and goes back to the market)
   function startupTurn() {
     const C = S.career, st = C.startup, J = S.job;
+    // a buyer's offer still waits for the answer (its card again if it got lost)
+    if (st.sale) {
+      if (!Events.pending('startup-buyout')) Events.offer('startup-buyout', { company: st.company || J.company, n: st.sale });
+      st.next = S.hour + MONTH_H;
+      return;
+    }
     st.turn++;
     st.next = S.hour + 12 * MONTH_H;
     const s = (lvl('product') + lvl('lead')) / 2;
     const O = STARTUP.odds;
-    const last = st.turn >= STARTUP.years;
+    const last = st.turn >= STARTUP.years || !!st.last;
     const w = last ? { sold: O.sold + O.grow / 2 + STARTUP.skillX * s, closed: O.closed + O.pivot } :
       { grow: O.grow + STARTUP.skillX * s, pivot: O.pivot, sold: O.sold + STARTUP.skillX * s / 2, closed: O.closed };
     const keys = Object.keys(w);
     const pick = Rng.weighted(keys, (k) => w[k]);
+    const company = st.company || J.company;
     if (pick === 'grow') {
       J.salary = roundKr(Math.max(J.salary, Offers.base('founder') * (0.8 + Rng.range(0, 0.4))));
       Events.feed('job', 'The startup got investors: a salary of {n} a month', { n: J.salary });
+      Events.offer('startup-funded', { company, n: J.salary });
     } else if (pick === 'pivot') {
       C.reputation = clamp(C.reputation + 1, 0, 100);
       Events.feed('job', 'The startup changes its idea and tries again', {});
+      Events.offer('startup-pivot', { company });
     } else if (pick === 'sold') {
-      const kr = roundKr(Money.price(Rng.range(STARTUP.payout[0], STARTUP.payout[1])) * STARTUP.equity * (1 + s / 10));
-      Money.add('sale', kr);
-      C.reputation = clamp(C.reputation + 10, 0, 100);
-      Events.feed('job', 'The startup was bought: +{n}', { n: kr });
-      leave('sold', 0);
+      st.sale = roundKr(Money.price(Rng.range(STARTUP.payout[0], STARTUP.payout[1])) * STARTUP.equity * (1 + s / 10));
+      Events.feed('job', 'A bigger company wants to buy {company}: your share is {n}', { company, n: st.sale });
+      Events.offer('startup-buyout', { company, n: st.sale });
     } else {
       Skills.addXp('product', Skills.need(lvl('product')) * 0.5);
       Skills.addXp('lead', Skills.need(lvl('lead')) * 0.5);
       C.reputation = clamp(C.reputation + 8, 0, 100);
       Events.feed('job', 'The startup closes. You learned a lot', {});
       leave('closed', 0);
+      Events.offer('startup-closed', { company });
     }
+  }
+
+  // the startup-buyout card's answer (fx startup): sell — the share's money ('sale'), Reputation, the job ends;
+  // keep — the startup goes on, its next yearly turn is a last one (bought or closed)
+  function startupAnswer(v) {
+    const C = S.career, st = C.startup, J = S.job;
+    if (!st || !J || J.title !== 'founder' || !st.sale) return false;
+    const kr = st.sale;
+    st.sale = null;
+    if (v === 'sell') {
+      Money.add('sale', kr);
+      C.reputation = clamp(C.reputation + 10, 0, 100);
+      Events.feed('job', 'You sold your share of {company}: +{n}', { company: st.company || J.company, n: kr });
+      leave('sold', 0);
+      return true;
+    }
+    st.last = true;
+    st.next = S.hour + 12 * MONTH_H;
+    Events.feed('job', 'You said no to the buyer: {company} goes on', { company: st.company || J.company });
+    return true;
   }
 
   // ── what the cards decided (data/events.js sets the flags; the cards' own fx already gave their meters, XP and
@@ -686,6 +791,44 @@ const Career = (() => {
   }
 
   const hasMentor = () => !!(S.people.mentor || S.flags.mentorDana);
+
+  // ── a mentor (spec/career.md › Learning): Dana's card at the first job, or a colleague the hero asks ──
+
+  function mentor() {
+    ensure();
+    const J = S.job, A = S.career.mentorAsk, P = MENTOR_ASK;
+    const who = S.flags.mentorDana ? 'dana' : S.people.mentor === 'colleague' ? 'colleague' : S.people.mentor || null;
+    const company = who === 'colleague' && A ? A.company : null;
+    let why = null;
+    if (who) why = 'You have a mentor';
+    else if (!J) why = 'A mentor comes from work: with a job you can ask a colleague';
+    else if (J.title === 'freelancer' || J.title === 'founder') why = 'Working on your own, there is no colleague to ask';
+    else if (S.hour - J.since < P.minDays * DAY_H) why = 'Ask after your first month at this job';
+    else if (A && !A.ok && A.job === J.id && S.hour - A.at < P.againDays * DAY_H) why = 'You asked lately. Try again in a few months';
+    const chance = J ? clamp(P.base + P.comm * lvl('comm') + P.perf * ((J.performance || 0) - 50) + P.growth * ((J.growth || 0.5) - 0.5), P.min, P.max) : 0;
+    return { who, company, can: !why, why, chance: Math.round(chance * 100) / 100 };
+  }
+
+  function askMentor() {
+    const m = mentor();
+    if (!m.can) return null;
+    const J = S.job;
+    const ok = Rng.chance(m.chance);
+    S.career.mentorAsk = { at: S.hour, job: J.id, company: J.company, ok };
+    if (ok) {
+      S.people.mentor = 'colleague';
+      Events.feed('skill', 'A colleague at {company} will be your mentor', { company: J.company });
+    } else Events.feed('skill', 'Your colleagues are too busy to mentor you now', {});
+    return { ok };
+  }
+
+  // a colleague mentors while the hero works with them: a new job or none ends it
+  function mentorEnds() {
+    const A = S.career.mentorAsk;
+    if (S.people.mentor !== 'colleague') return;
+    S.people.mentor = null;
+    Events.feed('skill', 'Your mentor stays at {company}', { company: A && A.company ? A.company : (S.job ? S.job.company : '') });
+  }
 
   // ── learning ──
 
@@ -964,5 +1107,5 @@ const Career = (() => {
 
   return { ensure, startSearch, hour, day, week, month, review, take, quit, stay, askRaise, canAskRaise, promote, declinePromotion,
     layoffChoice, setOpen, goFreelance, output, perfWord, summary, profile, methods, planHead, setLearning, queueAdd, queueRemove,
-    startBootcamp, conference, learnInfo, lose, leave, atHome };
+    startBootcamp, conference, learnInfo, lose, leave, atHome, perfInfo, promoInfo, freelanceGross, mentor, askMentor, startupAnswer };
 })();

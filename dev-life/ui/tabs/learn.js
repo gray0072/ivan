@@ -3,7 +3,7 @@
 // Dev Life — ui/tabs/learn.js: the 📚 Learn tab (spec/career.md › Skills, Learning; spec/screens.md › The tabs): what
 // the 📚 hours go to now (the skill, its level and XP bar, the speed, when the next level comes, what slows it: the
 // computer, English, Focus), the learning methods with their speed, time and money (free tutorials, books, a course,
-// a mentor, a bootcamp, the master's), the learning plan (a queue of skills to a target level), every skill with its
+// a mentor, a bootcamp, the master's; who the mentor is, or how to get one: Ask a colleague to mentor you), the learning plan (a queue of skills to a target level), every skill with its
 // level, XP, best level, rust and the market's demand for it (Hot / Cooling), the big steps (a bootcamp between
 // jobs, a conference) and the certificates. A tap on a skill makes it the one learned now; its "?" opens the Why?
 // sheet. Owner: session 3 · track C (career UI). Contract: spec/contracts.md › UI › Tabs; the numbers come from
@@ -47,7 +47,7 @@ const LearnTab = {
   key() {
     const sk = SKILL_IDS.map((id) => { const s = S.skills[id]; return s ? s.lvl + ':' + Math.floor(s.xp / Math.max(1, Skills.need(s.lvl)) * 50) + ':' + (this.rust(id) || '') : ''; }).join();
     return JSON.stringify([I18N.lang, sk, S.learn, S.routine.choices.learn, S.routine.choices.method, S.routine.plans.weekday.study, S.routine.plans.weekend.study,
-      S.job && S.job.perks, Cal.ym(S.hour), S.career.contacts, Math.round(S.money.cash / 1000), Math.round((S.calc.focus || 0) * 10)]);
+      S.job && S.job.perks, S.job && S.job.id, S.people.mentor, !!S.flags.mentorDana, S.career.mentorAsk, Cal.ym(S.hour), S.career.contacts, Math.round(S.money.cash / 1000), Math.round((S.calc.focus || 0) * 10)]);
   },
 
   render(el) {
@@ -130,7 +130,19 @@ const LearnTab = {
         (!m.ok && m.why ? '<span class="lnWhy">' + trh(m.why) + '</span>' : '') + '</span>' +
         '<span class="lnRight"><span class="fxi up">' + esc(tr('speed')) + ' <b>' + arrows + '</b></span><small>×' + esc(fmtNum(x, 1)) + '</small>' +
         '<small>' + esc(this.costText(m.cost)) + '</small></span></button>';
-    }).join('') + '</div>';
+    }).join('') + '</div>' + this.mentorHtml();
+  },
+  // who the mentor is, or where one comes from: Dana's offer at the first job, or a colleague the hero asks
+  mentorHtml() {
+    const M = typeof Career.mentor === 'function' ? Career.mentor() : null;
+    if (!M) return '';
+    let t;
+    if (M.who === 'dana') t = trh('Your [[mentor|mentor]]: Dana, the senior from your first team. Pick the way Mentor above.');
+    else if (M.who === 'colleague') t = trh('Your [[mentor|mentor]]: a colleague at {company}, while you work there. Pick the way Mentor above.', { company: M.company || '' });
+    else t = trh('No [[mentor|mentor]] yet. One comes from work: ask an experienced colleague (here or in 💼 Career). At a first job, Dana may offer by herself.');
+    const btn = M.who ? '' : '<div class="btnRow"><button type="button" class="ghost small" data-mentor' + (M.can ? '' : ' disabled') + '>🧑 ' + trh('Ask a colleague to mentor you') + '</button></div>' +
+      '<p class="hint small">' + (M.can ? trh('Chance: {p}. Communication and good work make a yes more likely.', { p: Why.chanceWord(M.chance) }) : trh(M.why)) + '</p>';
+    return '<div class="tCard lnMentor"><p class="hint">🧑 ' + t + '</p>' + btn + '</div>';
   },
 
   // ---------- the plan ----------
@@ -233,6 +245,7 @@ const LearnTab = {
       HUD.banner((m && m.why) || 'Not possible now');
     });
     on('[data-unq]', (b) => { Career.queueRemove(+b.dataset.unq); redraw(); });
+    on('[data-mentor]', () => CareerTab.askMentor());
     on('[data-day]', () => Tabs.open('day'));
     const sk = el.querySelector('[data-q-skill]'), lv = el.querySelector('[data-q-level]'), mt = el.querySelector('[data-q-method]');
     if (sk && lv) {

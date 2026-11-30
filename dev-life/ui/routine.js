@@ -2,7 +2,8 @@
 
 // Dev Life — ui/routine.js: the 🗓️ Day tab (spec/life.md › The routine): the two plans, Weekday and Weekend, as a
 // 24-hour ring (a clock face with coloured arcs) and a slider per activity (± half an hour); the hours fixed by the
-// situation (classes, work, commute, chores) are grey and explained; the weekly arrows of every meter, the month's
+// situation (classes, work, commute, chores) are grey and explained — classes can be skipped (moved down) and a job's
+// work on a weekday raised above its core hours (overtime, moved up); the weekly arrows of every meter, the month's
 // money and the skills' speed update live while a slider moves (Routine.preview, pure); the presets and the choices
 // inside the activities (which skill to learn, the sport, the hobby, the side project). Owner: session 2 · track D (UI
 // kit). Contract: spec/contracts.md › UI › Tabs, The state › routine.
@@ -40,11 +41,15 @@ const RoutineUI = {
     const y = S.uni && UNI.years[S.uni.year];
     return S.uni && S.uni.status === 'studying' && S.uni.phase === 'term' && y ? y.classesH : 0;
   },
-  // can the player move it? the free activities always; classes downwards on a weekday
+  // the job's core hours on a weekday (the work slider's bottom: less is not possible, more is overtime)
+  core() { return S.job && typeof Routine.workCore === 'function' ? Routine.workCore('weekday') : 0; },
+  // can the player move it? the free activities always; classes downwards on a weekday; a job's work upwards on a
+  // weekday (overtime, up to OVERTIME_MAX_H above the core hours)
   movable(act, kind) {
     const a = ACTIVITIES.find((x) => x.id === act);
     if (!a) return false;
     if (act === 'classes') return kind === 'weekday' && this.timetable() > 0;
+    if (act === 'work') return kind === 'weekday' && this.core() > 0;
     return !a.fixed;
   },
 
@@ -54,6 +59,7 @@ const RoutineUI = {
     const plan = this.draft[kind];
     let v = Math.round(Math.max(0, Math.min(ROUTINE_MAX_H, hours)) / ROUTINE_STEP_H) * ROUTINE_STEP_H;
     if (act === 'classes') v = Math.min(v, this.timetable());
+    if (act === 'work') v = Math.max(this.core(), Math.min(this.core() + OVERTIME_MAX_H, v));
     let d = v - (plan[act] || 0);
     if (d > 0) {
       let left = d;
@@ -149,18 +155,22 @@ const RoutineUI = {
     this.buildRows();
     this.update();
   },
+  // what the rows are built from: a new job or none rebuilds them (the Work slider comes and goes with the job)
+  rowsSig() { return JSON.stringify([this.kind, this.core()]); },
   buildRows() {
+    this.builtSig = this.rowsSig();
     const box = this.el.querySelector('.rtRows');
     const plan = this.draft[this.kind];
     const esc = Glossary.esc;
     box.innerHTML = ACTIVITIES.filter((a) => this.movable(a.id, this.kind) || (plan[a.id] || 0) > 0).map((a) => {
       const move = this.movable(a.id, this.kind);
-      const max = a.id === 'classes' ? this.timetable() : ROUTINE_MAX_H;
+      const max = a.id === 'classes' ? this.timetable() : a.id === 'work' ? this.core() + OVERTIME_MAX_H : ROUTINE_MAX_H;
+      const min = a.id === 'work' ? this.core() : 0;
       return '<div class="rtRow' + (move ? '' : ' fixed') + '" data-act="' + a.id + '" style="--c:' + a.color + '">' +
         '<span class="raName"><span class="raIcon">' + a.icon + '</span> ' + esc(tr(a.name)) + '</span>' +
         (move
           ? '<button type="button" class="step" data-step="-1" aria-label="' + esc(tr('Less')) + '">−</button>' +
-            '<input type="range" min="0" max="' + max + '" step="' + ROUTINE_STEP_H + '" aria-label="' + esc(tr(a.name)) + '">' +
+            '<input type="range" min="' + min + '" max="' + max + '" step="' + ROUTINE_STEP_H + '" aria-label="' + esc(tr(a.name)) + '">' +
             '<button type="button" class="step" data-step="1" aria-label="' + esc(tr('More')) + '">+</button>'
           : '<span class="raFixed">' + esc(this.fixedWhy(a.id)) + '</span>') +
         '<b class="raVal"></b><span class="raNote"></span></div>';
@@ -170,13 +180,14 @@ const RoutineUI = {
       inp.addEventListener('input', () => { this.dragging = true; this.setDraft(this.kind, act, +inp.value); this.update(); });
       inp.addEventListener('change', () => { this.dragging = false; this.commit(this.kind, act); });
     });
-    box.addEventListener('click', (e) => {
+    // one handler on the box (onclick, not a listener added again when the rows are rebuilt)
+    box.onclick = (e) => {
       const b = e.target.closest('button.step');
       if (!b) return;
       const act = b.closest('.rtRow').dataset.act;
       this.setDraft(this.kind, act, (this.draft[this.kind][act] || 0) + (+b.dataset.step) * ROUTINE_STEP_H);
       this.commit(this.kind, act);
-    });
+    };
   },
   fixedWhy(act) {
     if (act === 'work') return tr('your job');
@@ -196,7 +207,8 @@ const RoutineUI = {
       else if (inp && !this.dragging) inp.value = v;
       row.querySelector('.raVal').textContent = tr('{n} h', { n: fmtNum(v, v % 1 ? 1 : 0) });
       const note = row.querySelector('.raNote');
-      note.textContent = act === 'classes' && v < this.timetable() ? tr('skipping classes') : '';
+      note.textContent = act === 'classes' && v < this.timetable() ? tr('skipping classes')
+        : act === 'work' && this.kind === 'weekday' && v > this.core() + 1e-9 ? tr('{n} h of overtime', { n: fmtNum(v - this.core(), (v - this.core()) % 1 ? 1 : 0) }) : '';
     });
     this.el.querySelector('.rtRing').innerHTML = this.ringSvg(plan) +
       '<div class="ringMid"><b>' + Glossary.esc(this.kind === 'weekday' ? tr('Weekday') : tr('Weekend')) + '</b></div>';
@@ -285,7 +297,8 @@ Tabs.register({
   render: (el) => RoutineUI.render(el),
   refresh: () => {
     if (RoutineUI.dragging) return;
-    if (JSON.stringify(S.routine.plans) !== RoutineUI.synced) { RoutineUI.sync(); RoutineUI.update(); }
+    if (RoutineUI.el && RoutineUI.el.isConnected && RoutineUI.rowsSig() !== RoutineUI.builtSig) { RoutineUI.sync(); RoutineUI.buildRows(); RoutineUI.update(); }
+    else if (JSON.stringify(S.routine.plans) !== RoutineUI.synced) { RoutineUI.sync(); RoutineUI.update(); }
     else RoutineUI.fx();
   }
 });

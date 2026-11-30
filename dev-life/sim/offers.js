@@ -8,7 +8,8 @@
 // (career sim). Contract: spec/contracts.md › Offers.
 //
 // Offers and salaries:
-//   Offers.roll(opts?) → offer    a new offer object (spec/contracts.md › Offers), not yet in the list. opts (all
+//   Offers.roll(opts?) → offer    a new offer object (spec/contracts.md › Offers), not yet in the list; its company is
+//                                 never the hero's own nor one already waiting (unless opts.company names it). opts (all
 //                                 optional): { title, kind, tpl, company, source } — source: 'roll' | 'recruiter' |
 //                                 'cheat' | 'internship' | 'max'
 //   Offers.receive(offer) → offer into S.career.offers (the oldest goes past OFFERS_MAX), a feed line, Bus `offer`
@@ -21,7 +22,8 @@
 //   Offers.pause(offer) → 'important' | 'never'   whether its card pauses on Important only (spec/career.md › Offers)
 //   Offers.score(offer) → a number to rank offers by (money first, the title, growth): the autopilot and the bot
 // The comparison card (ui/offer-compare.js):
-//   Offers.compare(offer) → rows [{ id, cur, new, better: -1 | 0 | 1, missing: null | { text, params } }]; ids: salary,
+//   Offers.compare(offer) → rows [{ id, cur, new, better: -1 | 0 | 1, missing: null | { text, params } }] (a freelancer's
+//                                 salary row: cur = Career.freelanceGross().gross, `freelance` = that month); ids: salary,
 //                                 net, nextYear, title, kind, hours, overtime, commute (h a week), where, stack ([{ skill,
 //                                 min, have }]), equipment, stress, growth, novelty, stability, perks, team, needs
 //   Offers.missing(offer) → [{ text, params }]   what the hero lacks ("{skill} {need} — you have {have}" …)
@@ -221,7 +223,11 @@ const Offers = (() => {
     let hours = tpl.hours;
     const fourday = HISTORY.some((e) => (e.opens || []).indexOf('fourday') >= 0) ? Market.opened('fourday') : yearInt() >= OFFER_FOURDAY_FROM;
     if (fourday && Rng.chance(0.3) && perks.indexOf('fourday') < 0) { perks.push('fourday'); hours = OFFER_FOURDAY_HOURS; }
-    const company = o.company || (kind.names.length ? Rng.pick(kind.names) : S.hero.name);
+    // never the company the hero works at now, nor one whose offer already waits (spec/career.md › Offers)
+    const busy = (S.job ? [S.job.company] : []).concat(S.career.offers.map((x) => x.company));
+    let names = kind.names.filter((n) => busy.indexOf(n) < 0);
+    if (!names.length) names = kind.names.filter((n) => !S.job || n !== S.job.company);
+    const company = o.company || (names.length ? Rng.pick(names) : S.hero.name);
     let salary = salaryFor(title.id, kindId, stack, { abroad: tpl.abroad, where });
     if (title.id === 'founder') salary = o.source === 'max' ? 0 : salary * STARTUP.pay;
     salary = roundKr(salary * Rng.range(SALARY_JITTER[0], SALARY_JITTER[1]));
@@ -382,10 +388,14 @@ const Offers = (() => {
     const rows = [];
     const row = (id, cur, nw, better, miss) => rows.push({ id, cur: cur === undefined ? null : cur, new: nw, better: better || 0, missing: miss || null });
     const OT = ['none', 'sometimes', 'often', 'crunch'];
-    const curNext = c ? Math.round(c.salary * (1 + expectRaise(c))) : null;
+    // a freelancer has no salary: a month at the plan's work hours × the share clients pay for × the rate (no raises)
+    const fl = c && c.title === 'freelancer' && has(Career, 'freelanceGross') ? Career.freelanceGross() : null;
+    const curPay = c ? (fl ? fl.gross : c.salary) : 0;
+    const curNext = c ? (fl ? fl.gross : Math.round(c.salary * (1 + expectRaise(c)))) : null;
     const newNext = Math.round(o.salary * (1 + expectRaise(Object.assign({}, o, { performance: PERF_START + 10 }))));
-    row('salary', c ? c.salary : null, o.salary, sign(c ? c.salary : 0, o.salary, true));
-    row('net', c ? Money.net(c.salary) : null, Money.net(o.salary), sign(c ? Money.net(c.salary) : 0, Money.net(o.salary), true));
+    row('salary', c ? curPay : null, o.salary, sign(curPay, o.salary, true));
+    if (fl) rows[rows.length - 1].freelance = fl;
+    row('net', c ? Money.net(curPay) : null, Money.net(o.salary), sign(c ? Money.net(curPay) : 0, Money.net(o.salary), true));
     row('nextYear', curNext, newNext, sign(curNext || 0, newNext, true));
     row('title', c ? c.title : null, o.title, c && TITLE[c.title] && TITLE[o.title] ? sign(TITLE[c.title].rank, TITLE[o.title].rank, true) : 0);
     row('kind', c ? c.kind : null, o.kind, 0);

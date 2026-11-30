@@ -194,7 +194,8 @@ fx: {
   deskBroke: 'keyboard',                 // the desk item in that slot breaks: to the bin, the slot empty
   loses: 'laptop',                       // the laptop in use is gone (a company laptop: the job replaces it, perf −)
   gets: 'cat-bed',                       // a desk item, furniture or home helper the card has paid for
-  commute: 'transit'                     // the way to work until the next move
+  commute: 'transit',                    // the way to work until the next move
+  startup: 'sell'                        // the answer to a buyer of the hero's startup: 'sell' | 'keep' (Career.startupAnswer)
 }
 ```
 

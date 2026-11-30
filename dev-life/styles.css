@@ -744,6 +744,20 @@ button.ckGo { min-height: var(--tap); font-weight: 700; color: #ffd9a3; }
 .ckRev.great, .ckRev.good { color: var(--good); }
 .ckRev.improve { color: var(--bad); }
 .ckRev small { font-weight: 400; color: var(--ink-dim); }
+.ckGoal { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--sheet-line); }
+.ckFactor { margin: 6px 0 0; padding: 6px 0 0; border-top: 1px dashed var(--sheet-line); }
+.ckFactor .tRow > span { font-size: 13.5px; }
+.ckFactor .tRow > b.up { color: var(--good); }
+.ckFactor .tRow > b.down { color: var(--bad); }
+.ckFactor .hint { margin: 2px 0 0; }
+.ckFactor .ckStack { display: inline-flex; justify-content: flex-start; margin-right: 4px; vertical-align: middle; }
+.ckCrunch { margin: 10px 0 6px; }
+.ckNext > b { display: block; margin-bottom: 4px; }
+.ckNeeds { margin: 0; padding: 0; list-style: none; font-size: 13.5px; }
+.ckNeeds li { padding: 2px 0; }
+.ckNeeds li.ok { color: var(--good); }
+.ckNeeds li.no { color: var(--bad); }
+.lnMentor .btnRow { margin-top: 6px; }
 
 .ckChoices, .ckActions { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
 button.ckPick { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; min-height: 48px; padding: 6px 14px;
@@ -810,6 +824,7 @@ button.lnMethod[aria-pressed="true"] { border-color: var(--accent); background: 
 .ocNew.better { color: var(--paper-up); }
 .ocNew.worse { color: var(--paper-down); }
 .ocMark { font-style: normal; margin-right: 4px; font-size: 11px; }
+.ocNote { display: block; font-size: 11.5px; color: var(--paper-dim); }
 .ocTable .ckSkill { background: rgba(80, 50, 20, 0.07); }
 .ocTable .ckSkill.ok { color: var(--paper-up); }
 .ocTable .ckSkill.no { color: var(--paper-down); }

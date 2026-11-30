@@ -1204,6 +1204,41 @@ const EVENT_CARDS = [
       { id: 'advise', label: 'Be his adviser', fx: { spark: 5, friends: 4, xp: { product: 30, lead: 15 }, hours: 3 }, auto: true },
       { id: 'no', label: 'Stay where you are', fx: { calm: 3 } }] },
 
+  // the startup's yearly turn (sim/career.js › startupTurn offers them, never rolled; params company, n): investors,
+  // a new idea, a buyer's offer that waits for the hero's answer (fx startup: Career.startupAnswer), the end
+  { id: 'startup-funded', kind: 'story', tags: ['work', 'startup'], art: 'office', pause: 'important',
+    title: 'Investors for {company}',
+    text: 'Investors put money into your [[startup|startup]]. From now on it pays you {n} a month.',
+    when: { on: 'life', chance: 1, cooldownDays: 0 },
+    params: { company: ['pick', ['Byteforge']], n: ['int', 20000, 30000] },
+    choices: [
+      { id: 'ok', label: 'Great, back to work', fx: { mood: 5, spark: 4 }, auto: true },
+      { id: 'party', label: 'Celebrate with the team', fx: { mood: 8, friends: 4, money: -400, hours: 3 } }] },
+  { id: 'startup-pivot', kind: 'story', tags: ['work', 'startup'], art: 'office', pause: 'important',
+    title: 'A new idea for {company}',
+    text: 'Few people wanted the first idea of your [[startup|startup]]. The team tries a new one, as many startups do.',
+    when: { on: 'life', chance: 1, cooldownDays: 0 },
+    params: { company: ['pick', ['Byteforge']] },
+    choices: [
+      { id: 'ok', label: 'Try the new idea', fx: { spark: 3, calm: -2 }, auto: true },
+      { id: 'rest', label: 'Take a weekend off first', fx: { rest: 6, calm: 3 } }] },
+  { id: 'startup-buyout', kind: 'story', tags: ['work', 'startup'], art: 'office', pause: 'always',
+    title: 'A buyer for {company}',
+    text: 'A bigger company wants to buy your [[startup|startup]]: your share ([[equity|equity]]) is {n}. Sell, and your job there ends. Keep building, and next year it is sold or closed.',
+    when: { on: 'life', chance: 1, cooldownDays: 0 },
+    params: { company: ['pick', ['Byteforge']], n: ['int', 100000, 600000] },
+    choices: [
+      { id: 'sell', label: 'Sell your share', fx: { startup: 'sell', mood: 8, calm: 4 }, auto: true },
+      { id: 'keep', label: 'Keep building', fx: { startup: 'keep', spark: 5, calm: -4 } }] },
+  { id: 'startup-closed', kind: 'story', tags: ['work', 'startup'], art: 'office', pause: 'always',
+    title: '{company} closes',
+    text: 'The money ran out, and your [[startup|startup]] closes. It is not a loss: you learned a lot about products and people. Now you look for a new job.',
+    when: { on: 'life', chance: 1, cooldownDays: 0 },
+    params: { company: ['pick', ['Byteforge']] },
+    choices: [
+      { id: 'ok', label: 'Look at the job offers', fx: { calm: -3, open: 'tab:career' }, auto: true },
+      { id: 'rest', label: 'Rest for a while first', fx: { rest: 8, calm: 4, mood: -2 } }] },
+
   // `mentorDana` (flag) — the career sim's mentor method (S.people.mentor = 'dana') may read it
   { id: 'dana-mentor', kind: 'chance', tags: ['work', 'dana'], art: 'office', pause: 'important',
     title: 'Dana offers to help',

@@ -31,7 +31,8 @@
 // lives; an achievement only when Goals.achieve takes it as new, by its own id after the aliases); fx `subject` calls University.addProgress(subjectId, points) and fx `illness` Body.illness(id) when they
 // exist (S2·A, S4·A); S.log.cards gets 'cardId:choiceId' strings. fx `deskBroke` (a desk item to the bin), `loses`
 // ('laptop': Computer.loseLaptop), `gets` (a desk item, a home helper or furniture the card paid for) and `commute`
-// (Home.setMeans) change the things the hero has; conditions `$owns` / `$ownsNone` read them.
+// (Home.setMeans) change the things the hero has; conditions `$owns` / `$ownsNone` read them. fx `startup` ('sell' |
+// 'keep') is the answer to a buyer's offer for the hero's startup (Career.startupAnswer).
 
 const Events = (() => {
   let index = null;                       // hook → [cards]; built once from EVENT_CARDS
@@ -376,6 +377,7 @@ const Events = (() => {
           }
           break;
         case 'commute': if (has(Home, 'setMeans')) Home.setMeans(String(v)); break;
+        case 'startup': if (has(Career, 'startupAnswer')) Career.startupAnswer(String(v)); break;
         case 'feed': if (Array.isArray(v)) feed('life', v[0], v[1] || {}); else if (v) feed('life', String(v), {}); break;
         case 'open': {
           const s = String(v), i = s.indexOf(':');

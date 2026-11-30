@@ -450,12 +450,19 @@ const SIDE_BLOG = { repH: 0.01, from: 2017, krPerRep: 12 };   // a blog: reputat
 const GIG = { hours: [15, 50], rate: [[2012, 250], [2020, 450], [2026, 600]], days: [10, 30], late: { calm: -6, rep: -2, pay: 0.7 } };
                                            // a freelance gig: its hours, kr an hour before tax by year, days to the deadline
 const FREELANCE_HOURS = 6;                 // a full-time freelancer's work hours a weekday at the start (the rate: TITLES)
-const FREELANCE_BILLED = [0.45, 0.85];     // the share of the work hours a client pays for (× demand, reputation)
+const FREELANCE_BILLED = [0.45, 0.85];     // the share of the work hours a client pays for (× demand, reputation); its
+                                           // middle × the plan's work hours × the rate is a month's pay to compare an offer with
 const FREELANCE_FROM = '2014-07';          // full-time freelance is a choice from chapter 2
 const STARTUP = { years: 3, equity: 0.25, payout: [300000, 2500000], pay: 0.6, odds: { grow: 0.35, pivot: 0.25, sold: 0.15, closed: 0.25 },
   skillX: 0.04 };                          // three yearly turns; the founder's equity, a sale's value (2010 money), the pay
                                            // after a funding round (× the founder's base), the odds (+ skillX × Product and
-                                           // Leadership levels to grow and sold)
+                                           // Leadership levels to grow and sold). Each turn is a card (data/events.js
+                                           // startup-*); a buyer's offer waits for the hero's yes (Keep building: the next
+                                           // year's turn is a last one again)
+// a mentor at work (spec/career.md › Learning): the hero asks an experienced colleague (💼 / 📚); the chance = base +
+// comm × Communication + perf × (performance − 50) + growth × (the job's growth − 0.5), within [min, max]; at the job
+// at least minDays, again after a no in againDays; the colleague mentors while the hero works there
+const MENTOR_ASK = { minDays: 30, againDays: 90, base: 0.45, comm: 0.04, perf: 0.005, growth: 0.5, min: 0.15, max: 0.9 };
 
 
 

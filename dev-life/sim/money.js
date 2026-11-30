@@ -317,6 +317,8 @@ const Money = (() => {
     let kr = 0;
     if (studying()) kr += price(S.uni.parentsHelp || 0) + stipendKr();
     if (S.job && S.job.salary > 0) kr += net(S.job.salary);
+    // a freelancer: the month the plan's work hours bring on average (Career.freelanceGross)
+    else if (S.job && S.job.title === 'freelancer' && has(Career, 'freelanceGross')) kr += net((Career.freelanceGross(p) || {}).gross || 0);
     for (const f of S.money.fixed) if (f.kind !== 'food') kr -= f.amount;
     kr -= foodMonth();
     if (!S.money.tight) kr -= price((p.weekday.friends * 5 + p.weekend.friends * 2) * FUN_KR_PER_FRIENDS_H) * 365.25 / 12 / 7;

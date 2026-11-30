@@ -66,7 +66,7 @@ const THINGS = ctx.run('DESK_ITEMS.map((d) => d.id).concat(Object.keys(HOME_FURN
 const DESK_SLOT_IDS = ctx.run('Computer.DESK_SLOTS');
 const OPS = ['==', '!=', '<', '<=', '>', '>=', 'in', '!in'];
 const FX_NUM = ['money', 'moneyNow', 'perf', 'rep', 'weightKg', 'burnout', 'sleepDebt', 'hours'];
-const FX_OTHER = ['xp', 'subject', 'flag', 'queue', 'codex', 'term', 'achieve', 'illness', 'special', 'feed', 'open', 'deskBroke', 'loses', 'gets', 'commute'];
+const FX_OTHER = ['xp', 'subject', 'flag', 'queue', 'codex', 'term', 'achieve', 'illness', 'special', 'feed', 'open', 'deskBroke', 'loses', 'gets', 'commute', 'startup'];
 const SPECIALS = ['vacation', 'sick', 'session', 'newborn', 'recovery'];
 const OPEN_WHAT = ['shop', 'tab', 'codex', 'dict'];
 const TAB_IDS = ['day', 'uni', 'career', 'learn', 'pc', 'life', 'money', 'goals'];
@@ -233,6 +233,7 @@ function checkFx(fx, card, where) {
     if (k === 'deskBroke' && !DESK_SLOT_IDS.includes(v)) err(wk, 'not a desk slot');
     if (k === 'loses' && v !== 'laptop') err(wk, 'only "laptop" can be lost');
     if (k === 'gets') for (const id of [].concat(v)) if (!THINGS.includes(id)) err(wk, '"' + id + '" is not a desk item, furniture or a home helper');
+    if (k === 'startup' && v !== 'sell' && v !== 'keep') err(wk, 'a startup answer is "sell" or "keep"');
     if (k === 'commute' && !ctx.run('Object.keys(COMMUTE_MEANS_X)').includes(v)) err(wk, 'not a way to work');
     if (k === 'xp') {
       if (!v || typeof v !== 'object') { err(wk, 'not an object'); continue; }
