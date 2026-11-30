@@ -19,7 +19,7 @@ The 1st of September 2010 opens the game: the welcome card at the university's g
 ## In the routine
 
 - **Classes** are the fixed grey part of the weekday (like a job's core hours): 4–7 h by the timetable of the year (1st year the most, 4th the least). They can be **skipped** — the slider goes below the timetable: *attendance* falls, and with it the subjects' progress and, at some teachers, the right to sit the exam without a retake.
-- **📚 Study hours** during a semester go to the semester's subjects — homework, labs, the course project, exam preparation. A slider *Uni ↔ own learning* splits them: the hero may spend part of them on a skill of their own choice ([career.md › Learning](career.md#learning)), at the cost of the grades.
+- **📚 Study hours** during a semester go to the semester's subjects — homework, labs, the course project, exam preparation. A slider *Uni ↔ own learning* splits them: the hero may spend part of them on their own skills in focus ([career.md › Learning](career.md#learning)), at the cost of the grades.
 - **The exam session** replaces classes with *exam preparation*: the routine suggests the *Session* preset (sleep 8 h, study 8 h, a walk, little else) and shows each exam's chance live as the sliders move.
 - **Summer** has no classes: the free hours are all the player's.
 

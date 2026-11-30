@@ -1,7 +1,7 @@
 'use strict';
 
-// Dev Life — sim/skills.js: skills: XP and levels, own learning by the plan's skill and method × Focus × Spark ×
-// Fundamentals × the PC's fit, side projects, rust (never below half the best level). Used by sim/clock.js (hour,
+// Dev Life — sim/skills.js: skills: XP and levels, own learning of the skills in focus (spec/career.md › Learning) by
+// the method × Focus × Spark × Fundamentals × the PC's fit, side projects, rust (never below half the best level). Used by sim/clock.js (hour,
 // day), sim/events.js (fx xp), sim/university.js and sim/career.js (addXp for the subjects and the job's stack), the
 // 📚 tab and the routine's preview. Owner: session 1 · track A (core sim). Contract: spec/contracts.md › The state ›
 // skills.
@@ -11,10 +11,23 @@
 //   Skills.hour(act, frac)        the clock, per activity: 📚 learning (the share not given to the university),
 //                                 🛠️ side projects; and, while sim/university.js has no hour(), the classes' and the
 //                                 university share's XP to the year's subjects' skills (UNI_XP_FALLBACK)
-//   Skills.learnHour(frac)        `frac` of an hour of own learning on the plan's skill
+//   Skills.learnHour(frac)        `frac` of an hour of own learning on the skill learned now (target)
 //   Skills.ownShare() → 0..1      the share of the 📚 hours that is the player's own (a student gives the rest to the university)
 //   Skills.day() = Skills.rustDay()   the daily rust of unused skills
-//   Skills.target() → { skill, method }   what own learning goes to now (the queue's head, else the routine's choice)
+//   Skills.ensure()               S.learn.focus; an old save's learning plan (S.learn.queue) and its skill learned now
+//                                 (S.routine.choices.learn) become the focus and are dropped (Clock.ensure)
+//   Skills.focus() → [ids]        the skills in focus (picked in 📚 or the 🗓️ day plan), in the order picked
+//   Skills.toggle(id) → bool      a skill into the focus or out of it (an open one) · Skills.setFocus([ids])
+//   Skills.learnable(id)          open now and below the top level · Skills.fits(id) the computer learns it at full speed
+//   Skills.pool() → { ids, all }  the skills the 📚 hours go to: the focus's learnable ones, or with none of them
+//                                 (all: true) every learnable skill the computer learns at full speed (every learnable
+//                                 one when the computer slows them all)
+//   Skills.target() → { skill, method, why }   the skill the next learning hour goes to: a bootcamp's skill, else the
+//                                 pool's lowest — the lowest level, then the least of that level's XP done, then the
+//                                 list's order (SKILL_IDS); why 'bootcamp' | 'one' (the only one in focus) | 'lowest'
+//                                 (the lowest of the focus) | 'all' (nothing picked: the lowest of all) | 'top' (nothing
+//                                 left to learn)
+//   Skills.share(hours) → { id: hours }   how `hours` of own learning split over the pool by that rule (pure)
 //   Skills.rate(skill, method) → XP an hour now
 //   Skills.need(lvl) → XP from lvl to lvl + 1 · Skills.level(id) · Skills.levelName(lvl) → a SKILL_LEVEL_NAMES key
 //   Skills.previewWeek(plans) → { skill: XP a week }   (pure)
@@ -49,22 +62,89 @@ const Skills = (() => {
       if (s.lvl > s.best) s.best = s.lvl;
       Bus.emit('skillUp', { skill: id, level: s.lvl });
       Events.feed('skill', '{skill} {from} → {to}', { skill: id, from, to: s.lvl });
-      const q = S.learn.queue;
-      if (q.length && q[0].skill === id && s.lvl >= q[0].target) {
-        q.shift();
-        Events.feed('skill', '{skill}: the learning goal is reached', { skill: id });
-      }
     }
     if (s.lvl >= SKILL_MAX) s.xp = 0;
     return xp;
   }
 
+  // ── the skills in focus ──
+
+  // an old save: the learning plan's skills (else the one skill learned then) become the focus; both are dropped
+  function ensure() {
+    const L = S.learn, c = S.routine.choices;
+    if (!Array.isArray(L.focus)) L.focus = [];
+    if ('queue' in L || 'learn' in c) {
+      if (!L.focus.length) {
+        for (const t of Array.isArray(L.queue) ? L.queue : []) if (t && SKILL_IDS.indexOf(t.skill) >= 0 && L.focus.indexOf(t.skill) < 0) L.focus.push(t.skill);
+        if (!L.focus.length && SKILL_IDS.indexOf(c.learn) >= 0) L.focus.push(c.learn);
+      }
+      delete L.queue;
+      delete c.learn;
+    }
+    L.focus = L.focus.filter((id, i) => SKILL_IDS.indexOf(id) >= 0 && L.focus.indexOf(id) === i);
+  }
+  function focus() { return Array.isArray(S.learn.focus) ? S.learn.focus.filter((id) => SKILL_IDS.indexOf(id) >= 0) : []; }
+  function setFocus(ids) {
+    S.learn.focus = (ids || []).filter((id, i, a) => SKILL_IDS.indexOf(id) >= 0 && a.indexOf(id) === i);
+    if (has(Clock, 'now')) Clock.now();                 // the "now" line and the scene follow at once
+  }
+  function toggle(id) {
+    if (SKILL_IDS.indexOf(id) < 0 || !isOpen(id)) return false;
+    const f = focus(), i = f.indexOf(id);
+    if (i >= 0) f.splice(i, 1); else f.push(id);
+    setFocus(f);
+    return true;
+  }
+
+  function learnable(id) { const s = S.skills[id]; return !!s && isOpen(id) && s.lvl < SKILL_MAX; }
+  function fits(id) { return !has(Computer, 'learnFit') || Computer.learnFit(id) >= 1; }
+  function pool() {
+    const f = focus().filter(learnable);
+    if (f.length) return { ids: f, all: false };
+    let a = SKILL_IDS.filter((id) => learnable(id) && fits(id));
+    if (!a.length) a = SKILL_IDS.filter(learnable);
+    return { ids: a, all: true };
+  }
+  // the lowest of a list by the rule: the level, then the share of that level's XP done, then SKILL_IDS's order
+  function lowest(ids, get) {
+    let best = null, bk = null;
+    for (const id of ids) {
+      const s = get(id);
+      const k = [s.lvl, s.xp / Math.max(1, need(s.lvl)), SKILL_IDS.indexOf(id)];
+      if (!bk || k[0] < bk[0] || (k[0] === bk[0] && (k[1] < bk[1] - 1e-9 || (Math.abs(k[1] - bk[1]) <= 1e-9 && k[2] < bk[2])))) { best = id; bk = k; }
+    }
+    return best;
+  }
+
   function target() {
-    const q = S.learn.queue;
-    for (const t of q) if (S.skills[t.skill] && S.skills[t.skill].lvl < t.target && isOpen(t.skill)) return { skill: t.skill, method: t.method || 'free' };
-    const c = S.routine.choices;
-    const skill = S.skills[c.learn] && isOpen(c.learn) ? c.learn : 'fund';
-    return { skill, method: c.method || 'free' };
+    const method = S.routine.choices.method || 'free';
+    const b = S.learn.bootcamp;
+    if (b && learnable(b.skill)) return { skill: b.skill, method, why: 'bootcamp' };
+    const p = pool();
+    if (!p.ids.length) return { skill: focus()[0] || 'fund', method, why: 'top' };
+    const skill = lowest(p.ids, (id) => S.skills[id]);
+    return { skill, method, why: p.all ? 'all' : p.ids.length === 1 ? 'one' : 'lowest' };
+  }
+
+  // how `hours` of own learning split over the pool by the rule (each half hour to the lowest), the levels growing on
+  // a copy; a bootcamp's hours all go to its skill
+  function share(hours) {
+    const out = {};
+    if (!(hours > 0)) return out;
+    const t = target();
+    if (t.why === 'bootcamp' || t.why === 'top') { out[t.skill] = hours; return out; }
+    const ids = pool().ids, copy = {};
+    for (const id of ids) copy[id] = { lvl: S.skills[id].lvl, xp: S.skills[id].xp, r: rate(id, t.method) };
+    for (let left = hours; left > 1e-9; left -= LEARN_SHARE_STEP_H) {
+      const h = Math.min(LEARN_SHARE_STEP_H, left);
+      const id = lowest(ids.filter((k) => copy[k].lvl < SKILL_MAX), (k) => copy[k]);
+      if (!id) break;
+      const c = copy[id];
+      out[id] = (out[id] || 0) + h;
+      c.xp += h * c.r;
+      while (c.lvl < SKILL_MAX && c.xp >= need(c.lvl)) { c.xp -= need(c.lvl); c.lvl++; }
+    }
+    return out;
   }
 
   function rate(skill, method) {
@@ -137,8 +217,8 @@ const Skills = (() => {
     const put = (k, v) => { if (v > 0 && isOpen(k)) out[k] = (out[k] || 0) + v; };
     const study = p.weekday.study * 5 + p.weekend.study * 2;
     const side = p.weekday.side * 5 + p.weekend.side * 2;
-    const t = target();
-    put(t.skill, study * ownShare() * rate(t.skill, t.method));
+    const t = target(), hrs = share(study * ownShare());
+    for (const k of Object.keys(hrs)) put(k, hrs[k] * rate(k, t.method));
     const sk = SIDE_SKILL[S.routine.choices.side] || 'backend';
     put(sk, side * SIDE_XP_SHARE * rate(sk, 'free'));
     if (studying() && !has(University, 'hour') && S.uni.subjects.length) {
@@ -152,5 +232,6 @@ const Skills = (() => {
     return out;
   }
 
-  return { need, level, levelName, isOpen, addXp, target, rate, learnHour, ownShare, hour, day, rustDay: day, hourStart, hourPop, previewWeek };
+  return { need, level, levelName, isOpen, addXp, ensure, focus, setFocus, toggle, learnable, fits, pool, target, share, rate, learnHour, ownShare, hour,
+    day, rustDay: day, hourStart, hourPop, previewWeek };
 })();

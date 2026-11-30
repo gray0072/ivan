@@ -11,8 +11,9 @@
 //      with a right sum but no life inside is skipped and the other one loads; both broken → the birthday slot
 //      (lastLoad.fallback); all broken → null;
 //   3. the versions — every save in tools/saves/ (v<N>-*.json: a slot's envelope or an export file, written by the
-//      old code) loads through the migrations, runs a year on with the current sim, saves and reloads the same; a
-//      save of a NEWER version keeps the fields this code does not know;
+//      old code) loads through the migrations, runs a year on with the current sim, saves and reloads the same (an
+//      old learning plan turned into the skills in focus); a save of a NEWER version keeps the fields this code does
+//      not know;
 //   4. export → import — the life exported in 2026 is imported into an empty device (its log and its Codex and
 //      Dictionary merged into the ones there) and run on to 2042: the same life and log as the uninterrupted one;
 //      what is not a life (another game's, a damaged sum, a wrong shape, not JSON) is refused;
@@ -236,6 +237,8 @@ function main() {
       const shape = x.run('S.v === State.VERSION && Save.valid(S) && !!S.ui && !!S.now && !!S.flags && !!S.calc && "abroad" in S.home');
       if (!shape) throw new Error('the migrated state lacks fields');
       if (from === 0 && (x.run('S.desk.items.desk') !== 'small-desk' || x.run('S.desk.items.chair') !== 'stool')) throw new Error("the skeleton's desk ids were not renamed");
+      // the learning plan is gone: its skills (else the one learned then) are the skills in focus (Skills.ensure)
+      if (!x.run('Array.isArray(S.learn.focus) && !("queue" in S.learn) && !("learn" in S.routine.choices)')) throw new Error('the learning plan was not turned into the skills in focus');
       const t1 = x.run('S.hour');
       const pastBefore = x.run('YearLog.past().length');
       runTo(x, t1 + 24 * 365);
@@ -254,6 +257,16 @@ function main() {
     } catch (e) { err = e.message; }
     check(!err, f + ' (v' + from + (isExport ? ', export' : ', slot') + ' → v' + VERSION + '): ' + (err || 'migrated, a year run on, saved and reloaded the same — ' + info));
   }
+  // a save from before the skills in focus: the learning plan's skills become the focus, the plan and the skill learned
+  // then are dropped; with no plan, the skill learned then is the focus
+  const lp = context();
+  lp.run('Bus.clear(); S = State.newLife({ seed: 6 }); delete S.learn.focus; S.routine.choices.learn = "db";' +
+    ' S.learn.queue = [{ skill: "web", target: 4, method: "free" }, { skill: "backend", target: 3, method: "course" }, { skill: "web", target: 6, method: "free" }]; Clock.ensure();');
+  const lp2 = context();
+  lp2.run('Bus.clear(); S = State.newLife({ seed: 6 }); delete S.learn.focus; S.routine.choices.learn = "db"; S.learn.queue = []; Clock.ensure();');
+  check(lp.run('JSON.stringify(S.learn.focus)') === '["web","backend"]' && lp.run('!("queue" in S.learn) && !("learn" in S.routine.choices)') &&
+    lp2.run('JSON.stringify(S.learn.focus)') === '["db"]',
+    'an old learning plan becomes the skills in focus: ' + lp.run('JSON.stringify(S.learn.focus)') + ', with no plan the skill learned then: ' + lp2.run('JSON.stringify(S.learn.focus)'));
   const n = context();
   n.run('Bus.clear(); S = State.newLife({ seed: 5 }); Clock.ensure(); S.v = State.VERSION + 1; S.future = { kept: true }; S.hero.future = 7; Save.write(); S = Save.load(); Save.write();');
   check(n.run('Save.read(KEYS.lifeB).state.future.kept === true && Save.read(KEYS.lifeB).state.hero.future === 7 && Save.read(KEYS.lifeB).v === State.VERSION + 1'),

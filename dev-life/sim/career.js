@@ -56,9 +56,10 @@
 // Learning (the 📚 tab; the speeds: Skills.rate):
 //   Career.methods(skill?) → [{ id, name, rate, cost: { kind: 'free' | 'once' | 'month' | 'big', kr } | null, ok,
 //                               why: null | English key }]
-//   Career.planHead() (the plan's step learned now, -1: none) · Career.setLearning(skill, method) · Career.queueAdd(skill, target, method) · Career.queueRemove(i)
-//   Career.startBootcamp(skill) · Career.conference(skill) · Career.learnInfo() → { target, rate, methods, queue,
-//                               certificates, bootcamp }
+//   Career.setMethod(method) → bool   the way of learning, one for every skill (false: not open now; methods() says
+//                               why); the skills in focus are Skills.toggle / Skills.setFocus
+//   Career.startBootcamp(skill) · Career.conference(skill) · Career.learnInfo() → { target, rate, methods, focus,
+//                               pool: { ids, all }, certificates, bootcamp }
 //
 // CONTRACT: new fields, added by ensure(): S.career.nextOffer (hour), contacts (hour until which conference contacts
 // help), reviews ([{ h, perf, result, raise, bonus }], ≤ 8), notice (hour | null), promotion ({ options, at } | null),
@@ -904,46 +905,11 @@ const Career = (() => {
     return out;
   }
 
-  // the plan's step learned now (its index in S.learn.queue), or -1: the plan is empty or done
-  function planHead() {
-    return S.learn.queue.findIndex((t) => S.skills[t.skill] && S.skills[t.skill].lvl < t.target && Skills.isOpen(t.skill));
-  }
-  // the skill and the way learned now. With a plan running, the plan decides (Skills.target), so a pick goes into it:
-  // a skill becomes its first step (moved up when it is already in the plan, else a new step to the next level), a
-  // way changes the first step's way. → false for a way not open now (methods() says why)
-  function setLearning(skill, method) {
-    if (skill && SKILL_IDS.indexOf(skill) < 0) return false;
-    const sk = skill || Skills.target().skill;
-    if (method) {
-      const m = methods(sk).find((x) => x.id === method);
-      if (!m || !m.ok) return false;
-    }
-    const q = S.learn.queue;
-    const hi = planHead();
-    if (skill && hi >= 0 && q[hi].skill !== skill) {
-      const j = q.findIndex((t, k) => k > hi && t.skill === skill && lvl(skill) < t.target);
-      const step = j >= 0 ? q.splice(j, 1)[0] : { skill, target: clamp(lvl(skill) + 1, 1, SKILL_MAX), method: method || q[hi].method || 'free' };
-      q.splice(hi, 0, step);
-    }
-    if (skill) Routine.choose('learn', skill);
-    if (method) {
-      if (hi >= 0) q[hi].method = method;
-      Routine.choose('method', method);
-    }
-    courseLine();
-    return true;
-  }
-
-  function queueAdd(skill, target, method) {
-    if (SKILL_IDS.indexOf(skill) < 0) return false;
-    S.learn.queue.push({ skill, target: clamp(Math.round(target || lvl(skill) + 1), 1, SKILL_MAX), method: method || 'free' });
-    courseLine();
-    return true;
-  }
-
-  function queueRemove(i) {
-    if (!(i >= 0 && i < S.learn.queue.length)) return false;
-    S.learn.queue.splice(i, 1);
+  // the way of learning, one for every skill in focus → false for a way not open now (methods() says why)
+  function setMethod(method) {
+    const m = methods().find((x) => x.id === method);
+    if (!m || !m.ok) return false;
+    Routine.choose('method', method);
     courseLine();
     return true;
   }
@@ -964,7 +930,6 @@ const Career = (() => {
     if (S.job || studying() || S.learn.bootcamp || SKILL_IDS.indexOf(sk) < 0) return false;
     if (!Money.spend('course', Money.price(LEARN_COST.bootcamp))) return false;
     S.learn.bootcamp = { skill: sk, until: S.hour + BOOTCAMP_DAYS * DAY_H, method: S.routine.choices.method || 'free', study: S.routine.plans.weekday.study };
-    Routine.choose('learn', sk);
     Routine.choose('method', 'bootcamp');
     Routine.set('weekday', 'study', BOOTCAMP_STUDY_H);
     Events.feed('job', 'Bootcamp: three months of {skill}', { skill: sk });
@@ -995,7 +960,7 @@ const Career = (() => {
 
   function learnInfo() {
     const t = Skills.target();
-    return { target: t, rate: Math.round(Skills.rate(t.skill, t.method) * 10) / 10, methods: methods(t.skill), queue: S.learn.queue.slice(),
+    return { target: t, rate: Math.round(Skills.rate(t.skill, t.method) * 10) / 10, methods: methods(t.skill), focus: Skills.focus(), pool: Skills.pool(),
       certificates: S.learn.certificates.slice(), bootcamp: S.learn.bootcamp };
   }
 
@@ -1004,23 +969,26 @@ const Career = (() => {
     const m = S.routine.choices.method;
     if (m === 'mentor' && !hasMentor()) { Routine.choose('method', 'free'); Events.feed('skill', 'No mentor yet: learning by free tutorials', {}); }
     if (m === 'bootcamp' && !S.learn.bootcamp) Routine.choose('method', 'free');
-    if (t.method === 'books') {
-      const key = 'book:' + t.skill + ':' + lvl(t.skill);
-      if (!S.learn.owned[key]) {
-        const kr = Money.price(LEARN_COST.books);
-        if (perk('learning') || Money.spend('books', kr)) {
-          S.learn.owned[key] = S.hour;
-          Events.feed('skill', 'Books for {skill}: {n}', { skill: t.skill, n: perk('learning') ? 0 : kr });
-        } else Routine.choose('method', 'free');
-      }
-    }
-    if (t.method === 'course' && lvl(t.skill) >= CERT_MIN_LEVEL) {
-      const key = 'cert:' + t.skill + ':' + lvl(t.skill);
-      if (!S.learn.owned[key]) {
+    // the skills the hours go to (a bootcamp's one, else the focus or all, Skills.pool), the lowest first
+    const learned = t.why === 'bootcamp' || t.why === 'top' ? [t.skill] : Skills.pool().ids.slice().sort((a, b) => lvl(a) - lvl(b));
+    // books: one for each level of each skill learned
+    for (const sk of t.method === 'books' ? learned : []) {
+      const key = 'book:' + sk + ':' + lvl(sk);
+      if (S.learn.owned[key]) continue;
+      const kr = Money.price(LEARN_COST.books);
+      if (perk('learning') || Money.spend('books', kr)) {
         S.learn.owned[key] = S.hour;
-        S.learn.certificates.push({ skill: t.skill, level: lvl(t.skill), hour: S.hour });
-        Events.feed('skill', 'Certificate: {skill} level {to}', { skill: t.skill, to: lvl(t.skill) });
-      }
+        Events.feed('skill', 'Books for {skill}: {n}', { skill: sk, n: perk('learning') ? 0 : kr });
+      } else { Routine.choose('method', 'free'); break; }
+    }
+    // a course: a certificate for each level from CERT_MIN_LEVEL of each skill learned
+    for (const sk of t.method === 'course' ? learned : []) {
+      if (lvl(sk) < CERT_MIN_LEVEL) continue;
+      const key = 'cert:' + sk + ':' + lvl(sk);
+      if (S.learn.owned[key]) continue;
+      S.learn.owned[key] = S.hour;
+      S.learn.certificates.push({ skill: sk, level: lvl(sk), hour: S.hour });
+      Events.feed('skill', 'Certificate: {skill} level {to}', { skill: sk, to: lvl(sk) });
     }
     courseLine();
     // the job's conference a year (the perk pays it), in October
@@ -1157,7 +1125,7 @@ const Career = (() => {
   }
 
   return { ensure, startSearch, hour, day, week, month, review, take, quit, stay, askRaise, canAskRaise, promote, declinePromotion,
-    layoffChoice, setOpen, goFreelance, output, perfWord, summary, profile, methods, planHead, setLearning, queueAdd, queueRemove,
+    layoffChoice, setOpen, goFreelance, output, perfWord, summary, profile, methods, setMethod,
     startBootcamp, conference, learnInfo, lose, leave, atHome, perfInfo, promoInfo, freelanceGross, freelanceQuote, quitOutlook, mentor, askMentor,
     startupAnswer };
 })();

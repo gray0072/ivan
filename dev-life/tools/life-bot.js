@@ -24,7 +24,7 @@
 //
 // Policies so far: nothing — "Do nothing": the default routine, the autopilot on, a card gets its `auto` choice (else
 // its first allowed one); balanced — the Balanced preset, 60 % of the study hours to the university (all of them in an
-// exam session), the rest to a web → backend → databases learning plan, cards as Do nothing; as a student it takes a
+// exam session), the rest to web, backend and databases in focus (they grow in turns), cards as Do nothing; as a student it takes a
 // summer job each May and the best internship offered. tools/card-stats.js reuses the policies and life() (exported).
 //
 // The student years (session 2 · track A): party — "Party student": skips most classes (2 h of the timetable), no
@@ -38,8 +38,8 @@
 //
 // The career (session 3 · track A): workaholic — "Workaholic": a balanced student; at work the Crunch preset (3 h of
 // overtime a weekday), always open to offers and takes one that pays 5 % more (paid overtime counted) at the same title or higher, asks for a
-// raise each year; learner — "Learner": the Study sprint preset, a long learning plan by an online course (web →
-// backend → databases, then the lowest of a list, refilled), a conference a year, open to offers only while the job
+// raise each year; learner — "Learner": the Study sprint preset, web, backend and databases in focus as a student,
+// then a long list of skills in focus by an online course (the lowest first: Skills.target), a conference a year, open to offers only while the job
 // grows little and takes the one that grows more; homebody — "Homebody": the Family first preset, never open to
 // offers after the first job, says no to the lead and manager promotions. Do nothing and Balanced find a job through
 // the autopilot. Each line gets the career column (title @ company kind, salary before tax, performance, reputation;
@@ -68,7 +68,7 @@ const STUDENT_SUMMER = "if (S.uni.status === 'studying') { const it = University
   " if (Cal.at(S.hour).m === 5 && !S.uni.job && !(it && it.taken && !it.result)) University.takeJob('cafe', 'summer'); }";
 
 // the Balanced student in an exam session (or with an exam still to sit): every study hour to the university, as the
-// University tab's chances suggest; back to 60 % for the learning plan when the exams are over
+// University tab's chances suggest; back to 60 % for the skills in focus when the exams are over
 const BALANCED_SESSION = " Bus.on('day', () => { if (S.uni.status !== 'studying') return;" +
   " const u = S.uni.phase === 'session' || S.uni.exams.length ? 1 : 0.6; if (S.routine.choices.uniShare !== u) Routine.choose('uniShare', u); });";
 
@@ -79,8 +79,7 @@ const POLICIES = {
   },
   balanced: {
     name: 'Balanced',
-    setup: "S.autopilot.on = true; Routine.preset('balanced'); S.routine.choices.uniShare = 0.6; S.routine.choices.learn = 'web';" +
-      " S.learn.queue = [{ skill: 'web', target: 4, method: 'free' }, { skill: 'backend', target: 4, method: 'free' }, { skill: 'db', target: 3, method: 'free' }];" +
+    setup: "S.autopilot.on = true; Routine.preset('balanced'); S.routine.choices.uniShare = 0.6; Skills.setFocus(['web', 'backend', 'db']);" +
       BALANCED_SESSION,
     student: STUDENT_SUMMER
   },
@@ -95,8 +94,8 @@ const POLICIES = {
   },
   workaholic: {
     name: 'Workaholic',
-    setup: "S.autopilot.on = true; Routine.preset('balanced'); S.routine.choices.uniShare = 0.7; S.routine.choices.learn = 'backend';" +
-      " S.learn.queue = [{ skill: 'backend', target: 4, method: 'free' }, { skill: 'web', target: 3, method: 'free' }]; Routine.choose('side', 'freelance');",
+    setup: "S.autopilot.on = true; Routine.preset('balanced'); S.routine.choices.uniShare = 0.7; Skills.setFocus(['backend', 'web']);" +
+      " Routine.choose('side', 'freelance');",
     student: STUDENT_SUMMER,
     career: "if (S.job) { if (S.routine.preset !== 'crunch') Routine.preset('crunch'); if (!S.career.openToOffers) Career.setOpen(true);" +
       " if (Career.canAskRaise() && Cal.at(S.hour).m === 3) Career.askRaise();" +
@@ -107,13 +106,11 @@ const POLICIES = {
   },
   learner: {
     name: 'Learner',
-    setup: "S.autopilot.on = true; Autopilot.setRule('love-yes', true); Routine.preset('sprint'); S.routine.choices.uniShare = 0.5; S.routine.choices.learn = 'web';" +
-      " S.learn.queue = [{ skill: 'web', target: 4, method: 'free' }, { skill: 'backend', target: 4, method: 'free' }, { skill: 'db', target: 3, method: 'free' }];",
+    setup: "S.autopilot.on = true; Autopilot.setRule('love-yes', true); Routine.preset('sprint'); S.routine.choices.uniShare = 0.5; Skills.setFocus(['web', 'backend', 'db']);",
     student: STUDENT_SUMMER,
-    career: "if (S.flags.careerStarted) { const q = S.learn.queue; if (q.length < 2) { const order = ['backend', 'web', 'db', 'devops', 'data', 'ai', 'security', 'fund', 'comm', 'lead', 'english'];" +
-      " const pick = order.filter((k) => Skills.isOpen(k) && S.skills[k].lvl < 10 && !q.some((x) => x.skill === k)).sort((a, b) => S.skills[a].lvl - S.skills[b].lvl)[0];" +
-      " if (pick) Career.queueAdd(pick, S.skills[pick].lvl + 2, 'course'); }" +
-      " if (S.routine.choices.method !== 'course') Career.setLearning(null, 'course');" +
+    career: "if (S.flags.careerStarted) { const f = ['backend', 'web', 'db', 'devops', 'data', 'ai', 'security', 'fund', 'comm', 'lead', 'english'].filter((k) => Skills.isOpen(k));" +
+      " if (Skills.focus().join() !== f.join()) Skills.setFocus(f);" +
+      " if (S.routine.choices.method !== 'course') Career.setMethod('course');" +
       " if (S.job) { if (S.routine.preset !== 'sprint') Routine.preset('sprint'); const y = Cal.at(S.hour).y;" +
       " if (Cal.at(S.hour).m === 4 && S.flags.learnerConf !== y && S.money.cash > 20000) { S.flags.learnerConf = y; Career.conference(Skills.target().skill); }" +
       " const rank = (t) => (TITLES.find((x) => x.id === t) || { rank: 0 }).rank; Career.setOpen(S.job.growth < 0.6 || Offers.heroTitle().rank > rank(S.job.title));" +
@@ -212,9 +209,6 @@ const LIFE_POLICIES = {
       " Home.setFood({ cook: 0.6, canteen: 0.4 });",
     life: "if (BOTLIFE.monthly()) { if (S.people.kids.length >= 1) Autopilot.setRule('kids-yes', false);" +
       " if (BOTLIFE.grad()) { if (S.home.food.cook < 1) Home.setFood({ cook: 1 }); if (S.job) BOTLIFE.invest(2, 0.6);" +
-      // its weekend study hours go on when the skill learnt is at its top (session 7: they were lost on Fundamentals 10)
-      " const ln = S.skills[S.routine.choices.learn]; if (S.job && ln && ln.lvl >= SKILL_MAX) { const k = S.job.stack.map((x) => x.skill).concat(['backend', 'db', 'devops'])" +
-      ".find((id) => S.skills[id] && S.skills[id].lvl < SKILL_MAX && Skills.isOpen(id)); if (k) Routine.choose('learn', k); }" +
       " const want = S.people.kids.length ? 'own-flat-3' : 'own-flat-2'; const h = Home.def();" +
       " if (S.job && !(h && h.buy && (h.fits >= Home.size()))) { const q = Home.quote(want); if (q && q.comfy && Home.available().indexOf(want) >= 0) Home.move(want); } } }"
   },
@@ -527,7 +521,7 @@ const PURSUE = {
     " const lo = Math.min(r.perf.build, r.perf.multi, r.perf.load, r.perf.gfx); const ids = [].concat(...Object.values(r.parts).map((v) => [].concat(v || [])));" +
     " if (r.ok !== 'no' && lo >= 2 && S.money.cash >= r.price * 1.5 && Computer.order(ids).ok) BOT.pcOrdered = true; } }",
   // a relocation: an office job abroad when one is offered
-  abroad: "if (S.skills.english.lvl < 7 && !S.learn.queue.some((q) => q.skill === 'english')) Career.queueAdd('english', 7, S.routine.choices.method || 'free');" +
+  abroad: "if (S.skills.english.lvl < 7 && Skills.focus().length && Skills.focus().indexOf('english') < 0) Skills.toggle('english');" +
     " if (S.job && !(S.job.abroad && (S.job.where !== 'remote' || S.job.lockdown))) { if (!S.career.openToOffers) Career.setOpen(true);" +
     " const o = S.career.offers.find((x) => x.abroad && x.where !== 'remote' && !S.career.interview); if (o) Offers.autoInterview(o.id); }",
 };

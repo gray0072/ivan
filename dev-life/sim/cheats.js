@@ -21,8 +21,8 @@
 //                                 doctor, the birthdays, love, kids up to two, a pet, the parents), and once a month
 //                                 the moves of tools/life-bot.js's Balanced policy (the summer job and the internship,
 //                                 the shared flat in the 3rd year, furniture and helpers, savings, a home to buy for
-//                                 the family, a new PC when the old one is slow) — so a chapter starts with a job, a
-//                                 home, maybe a partner and kids. The player's autopilot settings come back after it.
+//                                 the family, a new PC when the old one is slow; with no skill in focus, TYPICAL_FOCUS)
+//                                 — so a chapter starts with a job, a home, maybe a partner and kids. The player's autopilot settings come back after it.
 //                                 job.done / job.total: hours, for a progress banner.
 //
 // CONTRACT: University.cheatPass() → { subject } is used for Shift+X when the university sim offers it, else the
@@ -136,6 +136,8 @@ const Cheats = (() => {
     const ap = S.autopilot;
     const job = { from: S.hour, to, total: Math.max(0, to - S.hour), done: 0, ym: Cal.ym(S.hour), saved: { on: ap.on, rules: (ap.rules || []).slice() } };
     ap.on = true;
+    // with no skill in focus, the Balanced bot's ones (they grow in turns, the lowest first)
+    if (has(Skills, 'focus') && !Skills.focus().length) Skills.setFocus(TYPICAL_FOCUS);
     if (has(Autopilot, 'setRule')) for (const r of TYPICAL_RULES) if (!(r === 'kids-yes' && S.people.kids.length >= 2)) Autopilot.setRule(r, true);
     return job;
   }

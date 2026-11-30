@@ -23,7 +23,7 @@ Part of [SPEC.md](../SPEC.md). The look, the main scene, the HUD, the tabs, the 
 │ 🪑 █░░ │   │            │  hero coding  │             │   night, rain   │
 │ 😊 ███ │   └────────────┴──────────────┴─────────────┘                 │
 │ 🧘 ██░ │                                                               │
-│ ✨ ██░ │   now: 📚 Learning · Backend (course) · until 22:30            │
+│ ✨ ██░ │   now: 📚 Learning · Backend · until 22:30                     │
 │ 🤝 █░░ │                                                               │
 │ 💞 ███ │   [ Life feed: Salary +26 400 · Backend 5 → 6 · Max's birthday… ]│
 ├──────┴───────────────────────────────────────────────────────────────┤
@@ -44,10 +44,10 @@ Part of [SPEC.md](../SPEC.md). The look, the main scene, the HUD, the tabs, the 
 
 | Tab | Holds |
 |---|---|
-| 🗓️ **Day** | The routine (the ring or the sliders), Weekday / Weekend, the presets, the activities' choices (sport kind, hobby kind, side-project kind), the weekly arrows and money per month, special days (vacation planner) |
+| 🗓️ **Day** | The routine (the ring or the sliders), Weekday / Weekend, the presets, the activities' choices (*Learning: which skills* — the skills in focus to tick, the same as 📚's, with the skill learned now and why under it; sport kind, hobby kind, side-project kind), the weekly arrows and money per month, special days (vacation planner) |
 | 🎓 **University** (while studying, in place of 💼; beside 💼 for the evening study and a part-time master's) | The semester's subjects, attendance, the next exams and their chances, the average grade, the stipend now and after the session, *Work while you study* (the student jobs with their hours, pay and the study hours they take, internship offers, the part-time junior job), clubs, projects, the thesis, *If you leave now* (the job search's outlook) and *Drop out* ([university.md › The 🎓 tab](university.md#the--tab)) |
 | 💼 **Career** | The current job card, performance and the next review, *Ask for a raise*, *Quit* with *If you quit: what next* (the job search, freelance at its rate, the study, how long the money lasts); **Open to offers** switch; *Study* (back to the university after dropping out, a master's after the bachelor's); the Offers view: Open to offers and the filter of new offers, the offers waiting and the comparison, *Filtered out* with the reasons, *Jobs to grow into* (the month's vacancies, what is missing, Apply), *Pay and skills by level* ([career.md › The 💼 Offers view](career.md#the--offers-view)); the profile (CV); the 📈 Market chart |
-| 📚 **Learn** | The skills with levels, XP bars and rust marks; the learning plan queue; methods and courses to buy; *Study* (the same card as 💼's); what the learning speed is limited by |
+| 📚 **Learn** | *Learning now*: the skills in focus, the skill learned now and why (the lowest of the focus), the hours and the speed; the skills with levels, XP bars and rust marks, a tap putting one in focus (✓) or taking it out — none picked means all ([career.md › Learning](career.md#learning)); methods and courses to buy (one way for all); *Study* (the same card as 💼's); what the learning speed is limited by |
 | 🛒 **Purchases** | The machines and their bars, Upgrade, Build new, the shop, the assembly box waiting, the desk items, the workplace score, the 📘 Hardware Codex |
 | 🏠 **Life** | The home and moving (each home open compared with the one now, ▲ better / ▼ worse, [life.md › Home](life.md#home)), the homes owned and not lived in with *Sell*, food, the people (partner, kids, friends, parents, the pet) with their meters and the next events, invitations waiting, the Life feed, the autopilot's rules |
 | 💰 **Money** | The month's line, the charts, the accounts, the fixed costs, the mortgage (what is left, the interest, the month, when it ends, the bank's letters, paying back early: one way, the effect of each step shown), the savings (Move money) and the index fund (what it is in plain words, worth, put in, gain or loss, the market this year and month by month, in and out with the same steps) — [life.md › Money](life.md#money) |

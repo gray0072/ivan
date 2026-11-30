@@ -33,6 +33,7 @@ const Clock = (() => {
     if (ready === S) return;
     ready = S;
     Routine.ensure();
+    Skills.ensure();
     Money.ensure();
     Events.ensure();
     Routine.fix();

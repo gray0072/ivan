@@ -193,6 +193,12 @@ Why.register('skill', (id) => {
   const s = S.skills[id] || { lvl: 0, xp: 0, best: 0 };
   const rows = [{ text: 'Level {n}: {name}', params: { n: s.lvl, name: tr(SKILL_LEVEL_NAMES[s.lvl] || '') } }];
   if (s.best > s.lvl) rows.push({ text: 'Your best was level {n}: it comes back quicker.', params: { n: s.best } });
+  // the skills in focus (sim/skills.js › target): the 📚 hours go to the lowest of them, then to each in turn
+  if (typeof Skills !== 'undefined' && Skills.focus) {
+    const t = Skills.target();
+    if (t.skill === id && t.why !== 'top') rows.push({ text: 'Learned now: the 📚 hours go to the lowest of the skills you learn, then to each in turn.', params: {} });
+    else if (Skills.focus().indexOf(id) >= 0) rows.push({ text: 'In focus: it gets the 📚 hours in turn with your other picked skills.', params: {} });
+  }
   // Fundamentals: sim/offers.js asks its questions at every interview (pickQuestions) and shows the likely answer by
   // its level (hint); sim/skills.js speeds every learning hour by it (rate)
   if (id === 'fund') {

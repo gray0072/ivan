@@ -176,13 +176,15 @@ const University = (() => {
     return Math.round(n / g.length * 100) / 100;
   }
 
-  // the electives picked for the player: the ones whose skill the hero is best at (the list's order on a tie)
+  // the electives picked for the player: the ones whose skill the hero is best at, a skill in focus a little more (the
+  // list's order on a tie)
   function autoElectives(n) {
     const U = S.uni;
     const left = UNI.electives.filter((id) => U.electives.indexOf(id) < 0);
     const score = (id) => { const d = SUB[id]; let v = 0; for (const k of Object.keys(d.skills)) v += (S.skills[k] ? S.skills[k].lvl : 0) * d.skills[k]; return v; };
-    const learn = S.routine.choices.learn;
-    left.sort((a, b) => (score(b) + (SUB[b].skills[learn] ? 0.5 : 0)) - (score(a) + (SUB[a].skills[learn] ? 0.5 : 0)) || UNI.electives.indexOf(a) - UNI.electives.indexOf(b));
+    const focus = Skills.focus();
+    const bonus = (id) => focus.some((k) => SUB[id].skills[k]) ? 0.5 : 0;   // an elective of a skill in focus
+    left.sort((a, b) => (score(b) + bonus(b)) - (score(a) + bonus(a)) || UNI.electives.indexOf(a) - UNI.electives.indexOf(b));
     return left.slice(0, n);
   }
 

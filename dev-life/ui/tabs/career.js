@@ -282,7 +282,7 @@ const CareerTab = {
     h += part('🎯 ' + trh('Focus at work'), x(P.focus), cls(P.focus, 1), fh);
     const short = P.stack.some((s) => s.have < s.min);
     h += part('🧩 ' + trh('Your skills for the job'), x(P.fit), cls(P.fit, 1), this.stackHtml(J.stack) + ' ' +
-      (short ? trh('A skill below the level asked slows you down. Learn it in 📚 Learn.') : trh('Your skills fit the job. A level above what is asked adds a little more.')));
+      (short ? trh('A skill below the level asked slows you down. Put it in focus in 📚 Learn.') : trh('Your skills fit the job. A level above what is asked adds a little more.')));
     if (P.ai !== null) h += part('🤖 ' + trh('AI tools'), x(P.ai), cls(P.ai, 1), trh('AI helpers do part of the work. Learn AI tools in 📚 Learn.'));
     if (Math.abs(P.equip - 1) > 0.005) h += part('💻 ' + trh('The computer you work on'), x(P.equip), cls(P.equip, 1),
       P.equip < 1 ? trh('It is weak and slows you a little. Another job may give a better one.') : trh('A top machine: it helps a little.'));

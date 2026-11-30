@@ -30,6 +30,7 @@ const CHEAT_METERS_TO = 80;                // Shift+F: every meter to this
 const CHEAT_FORWARD_SLICE_MS = 45;         // real ms of the typical life a frame (game.js; the page stays responsive)
 const TYPICAL_PC_SLOW = 0.55;              // the typical life buys a new PC when the main one's build speed is below this (1 = enough)
 const TYPICAL_CUSHION_MONTHS = 3;          // and keeps this many months of costs on the account, the rest saved and invested
+const TYPICAL_FOCUS = ['web', 'backend', 'db'];   // and, with no skill in focus, learns these in turns (the Balanced bot's)
 
 
 
@@ -223,6 +224,7 @@ const SKILL_XP_BASE = 120;                 // XP from level L to L + 1 = BASE ×
 const SKILL_XP_EXP = 1.8;
 const LEARN_XP_H = 8;                     // XP an hour of own learning at Focus 1, Spark 50, Fundamentals 0, method ×1
 const LEARN_METHOD_X = { free: 1, books: 1.2, course: 1.6, mentor: 1.8, bootcamp: 3, master: 1.4 };   // spec/career.md › Learning
+const LEARN_SHARE_STEP_H = 0.5;            // hours: the step of the week's preview of the skills in focus taking turns (Skills.share)
 const LEARN_FREE_ENGLISH = [5, 1.3];       // free tutorials × 1.3 with English ≥ 5
 const LEARN_BOOKS_FUND = 1.5;              // books for Fundamentals × 1.5 instead of × 1.2
 const LEARN_FUND_DIV = 20;                 // × (1 + Fundamentals / 20)

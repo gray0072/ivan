@@ -11,7 +11,7 @@
 //                                 the others (ROUTINE_TAKE_ORDER / ROUTINE_GIVE_TO); 'classes' below the timetable is
 //                                 skipping, 'work' above the core hours is overtime; commute and chores are not set
 //   Routine.preset(id)            ROUTINE_PRESETS: balanced | crunch | sprint | family | recovery | session
-//   Routine.choose(key, value) → bool   a choice inside the activities (S.routine.choices): learn (a skill id), method,
+//   Routine.choose(key, value) → bool   a choice inside the activities (S.routine.choices): method (the skills in focus: Skills.toggle),
 //                                 uniShare (0..1, the learning hours that go to the university), sport, hobby, side
 //   Routine.special(kind, days)   a special day: sick | vacation | recovery | session | newborn (ROUTINE_SPECIAL)
 //   Routine.planFor(day) → plan   the plan a day follows (its weekday / weekend plan, or the special day's)
@@ -231,7 +231,7 @@ const Routine = (() => {
   }
 
   // the setter of S.routine.choices (ui/routine.js)
-  const CHOICE_KEYS = ['learn', 'method', 'uniShare', 'sport', 'hobby', 'side'];
+  const CHOICE_KEYS = ['method', 'uniShare', 'sport', 'hobby', 'side'];
   function choose(key, value) {
     if (CHOICE_KEYS.indexOf(key) < 0) return false;
     ensure();
@@ -242,7 +242,6 @@ const Routine = (() => {
       v = Math.round(clamp(v, 0, 1) * 10) / 10;
     } else {
       if (typeof v !== 'string' || !v) return false;
-      if (key === 'learn' && SKILL_IDS.indexOf(v) < 0) return false;
     }
     S.routine.choices[key] = v;
     nowChanged();
@@ -365,7 +364,7 @@ const Routine = (() => {
     return ACT_VIGNETTE[act] || ACT_VIGNETTE.other;
   }
 
-  // what exactly the hero does: the subject or the skill being learnt, the sport, the hobby, the side project
+  // what exactly the hero does: the subject or the skill being learnt (Skills.target: the lowest of the focus), the sport, the hobby, the side project
   function detail(act) {
     const c = S.routine.choices;
     if (act === 'study') {

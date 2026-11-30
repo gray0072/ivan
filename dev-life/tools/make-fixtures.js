@@ -3,7 +3,7 @@
 
 // Dev Life — tools/make-fixtures.js: writes tools/fixtures/*.js from a bot life instead of by hand, keeping their names
 // and moments (spec/plan.md › Rules 5, spec/contracts.md › Fixtures). One headless life (the Balanced policy of
-// tools/life-bot.js: the Balanced preset, a web → backend → databases plan, a summer job and the best internship as a
+// tools/life-bot.js: the Balanced preset, web, backend and databases in focus, a summer job and the best internship as a
 // student, the autopilot answering the cards and finding the job) runs from 1 September 2010 to each fixture's moment;
 // the state there becomes the fixture. The parts of the life whose sims are still stubs in this build (no functions
 // in sim/people.js, home.js, goals.js) or that the bot does not play yet (it buys no PC: the life still has only its
@@ -31,8 +31,7 @@ const MOMENTS = [
 const STUB_AREAS = [['People', ['people'], null], ['Home', ['home', 'money'], null],
   ['Computer', ['computer', 'desk'], 'S.computer.machines.length <= 1'], ['Goals', ['goals'], null]];
 
-const SETUP = "S.autopilot.on = true; Routine.preset('balanced'); S.routine.choices.uniShare = 0.6; S.routine.choices.learn = 'web';" +
-  " S.learn.queue = [{ skill: 'web', target: 4, method: 'free' }, { skill: 'backend', target: 4, method: 'free' }, { skill: 'db', target: 3, method: 'free' }];";
+const SETUP = "S.autopilot.on = true; Routine.preset('balanced'); S.routine.choices.uniShare = 0.6; Skills.setFocus(['web', 'backend', 'db']);";
 const STUDENT = "if (S.uni.status === 'studying') { const it = University.internship();" +
   " if (it && !it.taken && !it.result && it.offers.length) University.takeInternship(it.offers[0].id);" +
   " if (Cal.at(S.hour).m === 5 && !S.uni.job && !(it && it.taken && !it.result)) University.takeJob('cafe', 'summer'); }";

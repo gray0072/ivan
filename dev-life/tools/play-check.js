@@ -3,11 +3,11 @@
 // Dev Life — tools/play-check.js: the session's browser check of the wired game (spec/plan.md › The checks after
 // every merge): a clean start → the title → New life (the form, Start the life) → the time at ▶▶▶ for a few game
 // weeks, every card that comes answered by a click (one is offered if none came) → the 🗓️ Day tab, a slider moved
-// (the + step and a dragged range, a choice) → ⏭ to the next card → the page hidden (the game pauses itself) → a card
+// (the + step and a dragged range, a choice, a skill ticked in focus) → ⏭ to the next card → the page hidden (the game pauses itself) → a card
 // left open, the page reloaded → Welcome back → Continue (Enter) lands on the same minute, the same card and tab,
 // paused → Shift+3: a typical life up to chapter 3 (lived a slice a frame, its progress banner), the home and the
 // family in the scene at evening, Shift+5 the same (the family home at evening: desk-8b-ch5-evening) → the 🏠 Life tab
-// and its four views (a rule switched), the 🖥️ tab, a tap on the desk in the scene opening 🖥️, the 💼 and 📚 tabs → a
+// and its four views (a rule switched), the 🖥️ tab, a tap on the desk in the scene opening 🖥️, the 💼 and 📚 tabs (a skill put in focus and out) → a
 // job offer (Shift+O on Auto-pause All) opening its comparison card, the clock waiting on it → the same on a phone
 // held upright (390×844), its Day tab opened while the time runs and its "now" line, scene and clock agreeing, its 🏠
 // tab (phone-4c-life) → the cheat keys Shift+M and Shift+Y with their banners → the
@@ -136,6 +136,15 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep
   check(await ev(`Math.abs(S.routine.plans[RoutineUI.kind].sport + S.routine.plans[RoutineUI.kind].study - 24 + Object.keys(S.routine.plans[RoutineUI.kind]).filter((k) => k !== 'sport' && k !== 'study').reduce((n, k) => n + S.routine.plans[RoutineUI.kind][k], 0)) < 1e-9`), 'the plan still sums to 24 after the slider');
   await ev(`(() => { const s = document.querySelector('#sheet select[data-choice="sport"]'); s.value = 'swimming'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   check(await ev(`S.routine.choices.sport === 'swimming'`), 'a choice in the hours (Routine.choose): swimming');
+  // the skills in focus: the folded list opened, a chip ticked and unticked (one state with the 📚 tab)
+  await press('#sheet .rtLearnPick > summary');
+  const f0 = await ev('JSON.stringify(Skills.focus())');
+  await press('#sheet .rtSkills [data-focus="backend"]');
+  const f1 = await ev('JSON.stringify(Skills.focus())');
+  check(f1 !== f0 && await ev(`!!document.querySelector('#sheet .rtLearnPick[open]')`) && await ev(`!!document.querySelector('#sheet .rtSkills [data-focus="backend"]')`),
+    "the day plan's Learning: which skills — a chip ticks a skill in focus, the list stays open: " + f0 + ' → ' + f1);
+  await press('#sheet .rtSkills [data-focus="backend"]');
+  check(await ev('JSON.stringify(Skills.focus())') === f0, 'the same chip takes it out again');
   await shot('desk-5-day');
 
   // ---------- ⏭: as fast as it goes to the next card, the page never stuck ----------
@@ -241,6 +250,16 @@ module.exports = async ({ page, phone, desktop, ev, shot, tap, click, key, sleep
   await openTab('career', 'the 💼 Career tab opens');
   await shot('desk-11-career');
   await openTab('learn', 'the 📚 Learn tab opens');
+  // a tap on a skill puts it in focus (✓) and the next takes it out; the learning now line says why
+  const lf0 = await ev('JSON.stringify(Skills.focus())');
+  await press('#sheet .lnSkBtn[data-focus="db"]');
+  check(await ev('JSON.stringify(Skills.focus())') !== lf0 &&
+    await ev(`document.querySelector('#sheet .lnSkBtn[data-focus="db"]').getAttribute('aria-pressed')`) === String(await ev(`Skills.focus().indexOf('db') >= 0`)),
+    '📚 a tap on Databases toggles it in focus: ' + lf0 + ' → ' + await ev('JSON.stringify(Skills.focus())') + ' · ' +
+    await ev(`document.querySelector('#sheet .lnNow .hint').textContent.slice(0, 90)`));
+  await shot('desk-11b-learn');
+  await press('#sheet .lnSkBtn[data-focus="db"]');
+  check(await ev('JSON.stringify(Skills.focus())') === lf0, '📚 a second tap takes it out');
   await press('#sheet [data-close]');
 
   // ---------- a job offer: its comparison card, the clock waiting on it ----------

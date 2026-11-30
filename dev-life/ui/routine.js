@@ -5,7 +5,8 @@
 // situation (classes, work, commute, chores) are grey and explained — classes can be skipped (moved down) and a job's
 // work on a weekday raised above its core hours (overtime, moved up); the weekly arrows of every meter, the month's
 // money and the skills' speed update live while a slider moves (Routine.preview, pure); the presets and the choices
-// inside the activities (which skill to learn, the sport, the hobby, the side project). Owner: session 2 · track D (UI
+// inside the activities (which skills to learn — a folded multi-pick of the skills in focus, the same as 📚's
+// (Skills.toggle), with the skill learned now and why —, the sport, the hobby, the side project). Owner: session 2 · track D (UI
 // kit). Contract: spec/contracts.md › UI › Tabs, The state › routine.
 //
 // The sliders move a draft copy of the plans (ui/ never writes S); releasing one calls Routine.set(kind, act, hours)
@@ -150,6 +151,12 @@ const RoutineUI = {
       else HUD.banner('The ready plans arrive with the simulation.');
     });
     el.querySelector('.rtChoices').addEventListener('change', (e) => this.choose(e.target));
+    el.querySelector('.rtChoices').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-focus]');
+      if (b && Skills.toggle(b.dataset.focus)) { this.learnDraw(); this.update(); }
+    });
+    // the folded list remembers being open (a redraw keeps it)
+    el.querySelector('.rtChoices').addEventListener('toggle', (e) => { if (e.target.classList && e.target.classList.contains('rtLearnPick')) this.learnOpen = e.target.open; }, true);
     el.querySelector('.rtChoices').addEventListener('input', (e) => { if (e.target.dataset.choice === 'uniShare') this.shareLabel(e.target); });
     this.el = el;
     this.buildRows();
@@ -244,16 +251,39 @@ const RoutineUI = {
 
   // ---------- the choices inside the activities ----------
 
-  choicesHtml() {
-    // the skill shown is the one learned now: the learning plan's step when a plan runs (Skills.target)
-    const c = Object.assign({}, S.routine.choices || {}, typeof Skills !== 'undefined' ? { learn: Skills.target().skill } : {});
+  // which skills the 📚 hours go to: a folded list of the open skills to tick (the skills in focus, one state with the
+  // 📚 tab), its summary the focus in words, and under it the skill learned now and why
+  learnOpen: false,
+  learnSig() { return JSON.stringify([I18N.lang, Skills.focus(), Skills.target(), Cal.ym(S.hour)]); },
+  learnHtml() {
     const esc = Glossary.esc;
-    const ym = Cal.ym(S.hour);
+    const focus = Skills.focus(), t = Skills.target();
+    const chips = SKILLS.filter((s) => Skills.isOpen(s.id)).map((s) => {
+      const on = focus.indexOf(s.id) >= 0;
+      return '<button type="button" class="chip' + (t.skill === s.id ? ' now' : '') + '" data-focus="' + s.id + '" aria-pressed="' + on + '">' +
+        (on ? '✓ ' : '') + s.icon + ' ' + esc(tr(s.name)) + '</button>';
+    }).join('');
+    return '<details class="rtLearnPick"' + (this.learnOpen ? ' open' : '') + '><summary><span>📚 ' + esc(tr('Learning: which skills')) + '</span><b>' +
+      esc(LearnTab.focusText(2)) + '</b></summary>' +
+      '<p class="hint small">' + trh('Tap to pick or drop a skill. The hours go to the lowest of your picked skills first, then to each in turn. None picked: all of them.') + '</p>' +
+      '<div class="rtSkills">' + chips + '</div></details><p class="hint small rtLearnNow">' + LearnTab.nowText(t) + '</p>';
+  },
+  learnDraw() {
+    const box = this.el && this.el.querySelector('.rtLearn');
+    if (!box) return;
+    this.learnDrawn = this.learnSig();
+    box.innerHTML = this.learnHtml();
+    const share = this.el.querySelector('input[data-choice="uniShare"]');
+    if (share) this.shareLabel(share);
+  },
+
+  choicesHtml() {
+    const c = S.routine.choices || {};
+    const esc = Glossary.esc;
     const sel = (key, label, icon, opts) => '<label class="rtChoice"><span>' + icon + ' ' + esc(label) + '</span><select data-choice="' + key + '">' +
       Object.keys(opts).map((v) => '<option value="' + v + '"' + (c[key] === v ? ' selected' : '') + '>' + esc(opts[v]) + '</option>').join('') + '</select></label>';
-    const skills = {};
-    for (const s of SKILLS) if (!s.opens || String(s.opens) <= ym) skills[s.id] = tr(s.name);
-    let html = sel('learn', tr('Learning: which skill'), '📚', skills) +
+    this.learnDrawn = this.learnSig();
+    let html = '<div class="rtLearn">' + this.learnHtml() + '</div>' +
       sel('sport', tr('Sport'), '🏃', this.sportNames()) +
       sel('hobby', tr('Hobby & rest'), '🎮', this.hobbyNames()) +
       sel('side', tr('Side project'), '🛠️', this.sideNames());
@@ -267,13 +297,12 @@ const RoutineUI = {
     return html;
   },
   // what the share means: the university's subjects (the exams) get this part of the 📚 hours, the rest goes to
-  // the player's own skill of the 📚 Learn tab
+  // the player's own skills in focus (all of them when none is picked)
   shareHint(share) {
     const study = S.routine.plans.weekday.study || 0;
     const uni = Math.round(study * share / 10) / 10, own = Math.round((study - study * share / 100) * 10) / 10;
-    const skill = typeof Skills !== 'undefined' ? (SKILLS.find((x) => x.id === Skills.target().skill) || {}).name : null;
-    return trh("A weekday: {uni} h for the university's subjects (the exams), {own} h for your own skill: {skill}.",
-      { uni: fmtNum(uni, uni % 1 ? 1 : 0), own: fmtNum(own, own % 1 ? 1 : 0), skill: skill ? tr(skill) : '' });
+    return trh("A weekday: {uni} h for the university's subjects (the exams), {own} h for your own skills: {skills}.",
+      { uni: fmtNum(uni, uni % 1 ? 1 : 0), own: fmtNum(own, own % 1 ? 1 : 0), skills: LearnTab.focusText(3) });
   },
   shareLabel(inp) {
     const l = inp.closest('label'), b = l.querySelector('.shareVal'), h = l.querySelector('.shareHint');
@@ -285,9 +314,7 @@ const RoutineUI = {
     const key = t.dataset.choice;
     if (!key) return;
     const v = key === 'uniShare' ? +t.value / 100 : t.value;
-    // the skill goes through Career.setLearning: with a learning plan running it becomes the plan's first step
-    if (key === 'learn' && typeof Career !== 'undefined' && Career.setLearning) { Career.setLearning(v); this.sync(); this.update(); }
-    else if (typeof Routine.choose === 'function') { Routine.choose(key, v); this.sync(); this.update(); }
+    if (typeof Routine.choose === 'function') { Routine.choose(key, v); this.sync(); this.update(); }
     else HUD.banner('This choice arrives with the simulation.');
   }
 };
@@ -298,6 +325,8 @@ Tabs.register({
   render: (el) => RoutineUI.render(el),
   refresh: () => {
     if (RoutineUI.dragging) return;
+    // the skill learned now moves on as the hours go: its line (and the ticks) follow without closing the list
+    if (RoutineUI.el && RoutineUI.el.isConnected && RoutineUI.learnSig() !== RoutineUI.learnDrawn) RoutineUI.learnDraw();
     if (RoutineUI.el && RoutineUI.el.isConnected && RoutineUI.rowsSig() !== RoutineUI.builtSig) { RoutineUI.sync(); RoutineUI.buildRows(); RoutineUI.update(); }
     else if (JSON.stringify(S.routine.plans) !== RoutineUI.synced) { RoutineUI.sync(); RoutineUI.update(); }
     else RoutineUI.fx();

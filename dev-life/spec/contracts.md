@@ -107,13 +107,13 @@ The one source: `sim/state.js` → `State.newLife(opts)`; read it — the commen
   body:    { sleepDebt, burnout, lessonUntil, illness: null | { id, from, until, treated }, sickDaysYear, sports: { kind: { since, hoursYear } }, checkup },
   calc:    { focus, weightBand, burnoutHot, weekly: { meterId: per week } },   // derived each hour, for the screens
   now:     { act, until: hour, place: 'home' | 'out', vignette: id | null, detail: subject / skill / sport kind | null },   // the hour on the clock (§ 3)
-  routine: { plans: { weekday: { activityId: hours }, weekend: {…} }, choices: { learn, method, uniShare, sport, hobby, side, skip, overtime: { weekday, weekend } },
+  routine: { plans: { weekday: { activityId: hours }, weekend: {…} }, choices: { method, uniShare, sport, hobby, side, skip, overtime: { weekday, weekend } },
              preset, own: [null, null], special: null | { kind, from, until } },
   money:   { cash, savings, fund, priceIndex, fixed: [{ id, kind, amount, ref }], month: { ym, in: { line: kr }, out: {…} },
              history: [{ ym, in, out, cash, worth }] (≤ 24), installments, mortgage, tight, shared, gifts,
              fundIn, fundLog: [{ ym, kr, pct }] (≤ FUND_LOG_MAX) },   // worth = Money.worth(): cash + savings + fund + Home.homesValue() (every home owned) − the mortgage, the missed payments (home.bank.owed) and the installments left; fundIn (what was put into the fund, less the share taken out) and fundLog (the market's month) added by Money.ensure()
   skills:  { skillId: { lvl: 0..10, xp, best, used: hour | null } },
-  learn:   { queue: [{ skill, target, method }], owned: {}, certificates: [] },
+  learn:   { focus: [skillId], owned: {}, certificates: [], bootcamp },   // focus: the skills in focus (session 8; was queue + routine.choices.learn)
   uni:     { status, degree, year, term, phase, subjects: [{ id, progress, attendance, grade, tries }], debts, grades, avg,
              stipend: { level: 'none'|'social'|'base'|'increased'|'named', until }, background, parentsHelp, job, clubs,
              electives, projects, thesis, internship, exchange, contest, diploma,
@@ -390,7 +390,7 @@ A card that pauses: after the hours' step game.js finds it in `S.events.open`; o
 
 **The 🏠 Life tab's calls** (S4·D over S4·A): `Home.def / available / quote / move / pick / buyHelper / dropHelper / buyFurniture / setFood / setCoffee / value / rate / size / fits / income` (`quote(id).bank`: the loan's month, the years, the bank's check), `People.household / kidStage / kidAge / next / circle / parentsAge / setLooking / setMoney / rename / adoptPet`, `Body.ill / burnoutPhase`, `Autopilot.RULES / has / setRule / setOn / why / nudges`.
 
-**The sim's setters the screens call:** `Routine.set(kind, act, hours)`, `Routine.preset(id)`, `Routine.choose(key, value) → bool` (`learn` a skill id, `method`, `uniShare` 0..1 in 0.1 steps, `sport`, `hobby`, `side`), `Routine.preview(plans)`; `Events.choose(iid, choiceId)`; `University`'s actions and `University.stipendNext()` (the 🎓 tab); `Money.move`, `Money.fundInfo()`, `Home.repayQuote(kr)` / `Home.repay(kr)` (the 💰 tab: the fund, the mortgage paid back early).
+**The sim's setters the screens call:** `Routine.set(kind, act, hours)`, `Routine.preset(id)`, `Routine.choose(key, value) → bool` (`method`, `uniShare` 0..1 in 0.1 steps, `sport`, `hobby`, `side`), `Routine.preview(plans)`; `Skills.toggle(id)` / `Skills.setFocus(ids)` (the skills in focus: 📚 and the 🗓️ day plan; `Skills.target()` the skill learned now and why, `Skills.pool()`), `Career.setMethod(id)` (the way of learning); `Events.choose(iid, choiceId)`; `University`'s actions and `University.stipendNext()` (the 🎓 tab); `Money.move`, `Money.fundInfo()`, `Home.repayQuote(kr)` / `Home.repay(kr)` (the 💰 tab: the fund, the mortgage paid back early).
 
 **Tabs** (`ui/tabs.js`):
 

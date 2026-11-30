@@ -1,18 +1,21 @@
 'use strict';
 
 // Dev Life — ui/tabs/learn.js: the 📚 Learn tab (spec/career.md › Skills, Learning; spec/screens.md › The tabs): what
-// the 📚 hours go to now (the skill, its level and XP bar, the speed, when the next level comes, what slows it: the
-// computer, English, Focus), the learning methods with their speed, time and money (free tutorials, books, a course,
-// a mentor, a bootcamp, the master's; who the mentor is, or how to get one: Ask a colleague to mentor you), *Study* (back to
-// the university after dropping out, or a master's: UniTab.studyHtml), the learning plan (a queue of skills to a target level), every skill with its
-// level, XP, best level, rust and the market's demand for it (Hot / Cooling), the big steps (a bootcamp between
-// jobs, a conference) and the certificates. A tap on a skill makes it the one learned now; its "?" opens the Why?
-// sheet. Owner: session 3 · track C (career UI). Contract: spec/contracts.md › UI › Tabs; the numbers come from
-// sim/career.js (Career.learnInfo, methods, setLearning, queueAdd, queueRemove, startBootcamp, conference),
-// sim/skills.js (Skills.need, Skills.rate), sim/market.js (demand, tags) and sim/routine.js (the week's XP).
+// the 📚 hours go to now (the skills in focus, or all of them when none is picked; the skill learned now and why —
+// the lowest of the focus —, its level and XP bar, the speed, when the next level comes, what slows it: the computer,
+// English, Focus), the learning methods with their speed, time and money (free tutorials, books, a course, a mentor, a
+// bootcamp, the master's; who the mentor is, or how to get one: Ask a colleague to mentor you), *Study* (back to the
+// university after dropping out, or a master's: UniTab.studyHtml), every skill with its level, XP, best level, rust
+// and the market's demand for it (Hot / Cooling), the big steps (a bootcamp between jobs, a conference) and the
+// certificates. A tap on a skill puts it in focus or takes it out (✓); its "?" opens the Why? sheet. Owner: session 3
+// · track C (career UI). Contract: spec/contracts.md › UI › Tabs; the numbers come from sim/career.js
+// (Career.learnInfo, methods, setMethod, startBootcamp, conference), sim/skills.js (Skills.toggle, focus, pool,
+// target, need, rate), sim/market.js (demand, tags) and sim/routine.js (the week's XP).
 //
 //   registers the tab "learn" (order 30)
 //   LearnTab.methodIcon(id) · LearnTab.methodName(id) · LearnTab.costText(cost)
+//   LearnTab.focusText() → the skills in focus in words (or "all the skills you can learn now")
+//   LearnTab.nowText(target) → "Learning now: Backend — the lowest of your focus." (the 🗓️ day plan shows it too)
 
 const LearnTab = {
   METHOD_ICONS: { free: '📖', books: '📘', course: '💻', mentor: '🧑', bootcamp: '🚀', master: '🎓' },
@@ -37,6 +40,22 @@ const LearnTab = {
   NOTES: { fund: () => tr('Helps you pass job interviews: they ask about it.') },
   skill(id) { return SKILLS.find((s) => s.id === id) || null; },
   name(id) { const s = this.skill(id); return s ? tr(s.name) : id; },
+  // the skills in focus in words, at most `max` names then "+N"
+  focusText(max) {
+    const f = Skills.focus().filter((id) => Skills.isOpen(id));
+    if (!f.length) return tr('all the skills you can learn now');
+    const n = max || f.length;
+    return f.slice(0, n).map((id) => this.name(id)).join(', ') + (f.length > n ? ' +' + (f.length - n) : '');
+  },
+  // the skill learned now and why (Skills.target's why), as HTML
+  nowText(t) {
+    const p = { skill: this.name(t.skill) };
+    if (t.why === 'bootcamp') return trh('Learning now: {skill}, your bootcamp.', p);
+    if (t.why === 'one') return trh('Learning now: {skill}, the only skill in your focus.', p);
+    if (t.why === 'lowest') return trh('Learning now: {skill}, the lowest of your focus.', p);
+    if (t.why === 'all') return trh('Learning now: {skill}. Nothing is picked, so the lowest of all your skills.', p);
+    return trh('Nothing left to learn: your skills are at the top level.');
+  },
   // a skill's rust now: 'rusting' (unused for over a year), 'soon' (within two months of it), null
   rust(id) {
     const s = S.skills[id], d = this.skill(id);
@@ -47,24 +66,18 @@ const LearnTab = {
   },
   key() {
     const sk = SKILL_IDS.map((id) => { const s = S.skills[id]; return s ? s.lvl + ':' + Math.floor(s.xp / Math.max(1, Skills.need(s.lvl)) * 50) + ':' + (this.rust(id) || '') : ''; }).join();
-    return JSON.stringify([I18N.lang, sk, S.learn, S.routine.choices.learn, S.routine.choices.method, S.routine.plans.weekday.study, S.routine.plans.weekend.study,
+    return JSON.stringify([I18N.lang, sk, S.learn, Skills.target(), S.routine.choices.method, S.routine.plans.weekday.study, S.routine.plans.weekend.study,
       S.job && S.job.perks, S.job && S.job.id, S.people.mentor, !!S.flags.mentorDana, S.career.mentorAsk, S.uni.status, S.uni.back, S.uni.master, Cal.ym(S.hour), S.career.contacts, Math.round(S.money.cash / 1000), Math.round((S.calc.focus || 0) * 10)]);
   },
 
   render(el) {
     this.drawn = this.key();
     const info = Career.learnInfo();
-    el.innerHTML = this.nowHtml(info) + this.methodsHtml(info) + UniTab.studyHtml() + this.planHtml(info) + this.skillsHtml(info) + this.bigHtml(info) + this.certsHtml(info);
+    el.innerHTML = this.nowHtml(info) + this.methodsHtml(info) + UniTab.studyHtml() + this.skillsHtml(info) + this.bigHtml(info) + this.certsHtml(info);
     this.wire(el, info);
     UniTab.wireStudy(el, () => this.render(el));
   },
-  // a redraw while the time runs never closes a list the player has open, and the plan's form keeps its picks
-  refresh(el) {
-    const a = document.activeElement;
-    if (a && a.tagName === 'SELECT' && el.contains(a)) return;
-    if (this.key() !== this.drawn) this.render(el);
-  },
-  form: null,                                           // the plan's form: { skill, level, method } the player picked
+  refresh(el) { if (this.key() !== this.drawn) this.render(el); },
 
   // ---------- learning now ----------
 
@@ -85,7 +98,9 @@ const LearnTab = {
       const w = Math.max(1, Math.ceil((need - s.xp) / week));
       when = w > 104 ? trh('The next level is far away at this pace.') : trh('Level {n} in about {w} weeks at this pace.', { n: s.lvl + 1, w });
     }
-    let h = '<h3>' + trh('Learning now') + '</h3><div class="tCard lnNow"><div class="lnNowHead"><span class="lnIcon">' + (d ? d.icon : '📚') + '</span><div>' +
+    const focus = info.pool.all ? trh('In focus: nothing picked, so all the skills you can learn now.') : trh('In focus: {skills}.', { skills: this.focusText() });
+    let h = '<h3>' + trh('Learning now') + '</h3><div class="tCard lnNow"><p class="lnFocus">' + focus + '</p>' +
+      '<p class="hint">' + this.nowText(info.target) + ' ' + trh('The hours go to the lowest of your picked skills first, then to each in turn.') + '</p><div class="lnNowHead"><span class="lnIcon">' + (d ? d.icon : '📚') + '</span><div>' +
       '<b>' + esc(this.name(id)) + '</b><div class="hint small">' + trh('Level {n}: {name}', { n: s.lvl, name: tr(SKILL_LEVEL_NAMES[s.lvl] || '') }) + '</div></div>' +
       '<span class="pill lnWay">' + this.methodIcon(info.target.method) + ' ' + esc(this.methodName(info.target.method)) + '</span></div>' +
       '<div class="bar lnXp"><i style="width:' + pct + '%"></i></div>' +
@@ -120,8 +135,7 @@ const LearnTab = {
     const esc = Glossary.esc;
     const base = (info.methods.find((m) => m.id === 'free') || {}).rate || 1;
     const cur = info.target.method;
-    const plan = info.queue.length && Career.planHead() >= 0;
-    return '<h3>' + trh('How to learn') + '</h3>' + (plan ? '<p class="hint">' + trh('Your learning plan runs now: a way picked here changes its first step.') + '</p>' : '') +
+    return '<h3>' + trh('How to learn') + '</h3><p class="hint">' + trh('One way for all the skills you learn.') + '</p>' +
       '<div class="lnMethods">' + info.methods.map((m) => {
       const x = base ? m.rate / base : 1;
       const arrows = x >= 1.5 ? '▲▲' : x > 1.05 ? '▲' : '–';
@@ -147,33 +161,15 @@ const LearnTab = {
     return '<div class="tCard lnMentor"><p class="hint">🧑 ' + t + '</p>' + btn + '</div>';
   },
 
-  // ---------- the plan ----------
-
-  planHtml(info) {
-    const esc = Glossary.esc;
-    const items = info.queue.map((q, i) => '<div class="lnQ"><span>' + (this.skill(q.skill) || {}).icon + ' ' + esc(this.name(q.skill)) + ' → ' +
-      trh('level {n}', { n: q.target }) + ' · ' + esc(this.methodName(q.method)) + '</span><button type="button" class="x" data-unq="' + i + '" aria-label="' +
-      esc(tr('Remove')) + '">×</button></div>').join('');
-    const open = SKILLS.filter((s) => Skills.isOpen(s.id));
-    const opt = open.map((s) => '<option value="' + s.id + '">' + esc(tr(s.name)) + '</option>').join('');
-    const lv = []; for (let i = 1; i <= SKILL_MAX; i++) lv.push('<option value="' + i + '">' + esc(tr('level {n}', { n: i })) + '</option>');
-    const mt = info.methods.filter((m) => m.ok && m.id !== 'bootcamp').map((m) => '<option value="' + m.id + '">' + esc(this.methodName(m.id)) + '</option>').join('');
-    return '<h3>' + trh('Your learning plan') + '</h3><div class="tCard lnPlan">' +
-      (items || '<p class="hint">' + trh('Empty: the hours go to the skill you picked. Add steps and each starts when the one before is done.') + '</p>') +
-      '<div class="lnAdd"><select data-q-skill aria-label="' + esc(tr('Skill')) + '">' + opt + '</select><select data-q-level aria-label="' + esc(tr('Level')) + '">' + lv.join('') +
-      '</select><select data-q-method aria-label="' + esc(tr('How to learn')) + '">' + mt + '</select>' +
-      '<button type="button" class="ghost small" data-q-add>' + trh('Add to the plan') + '</button></div></div>';
-  },
-
   // ---------- the skills ----------
 
   skillsHtml(info) {
     const esc = Glossary.esc;
     const tags = Market.tags();
     const groups = [['tech', tr('Programming')], ['base', tr('The base')], ['soft', tr('People and words')]];
-    const plan = info.queue.length && Career.planHead() >= 0;
-    let h = '<h3>' + trh('Your skills') + '</h3><p class="hint">' + (plan ? trh('Tap a skill to learn it now: it becomes the first step of your plan, the others wait.')
-      : trh('Tap a skill to learn it now.')) + ' ' + trh('Hot means companies want it more this year.') + '</p>';
+    const focus = info.focus;
+    let h = '<h3>' + trh('Your skills') + '</h3><p class="hint">' + trh('Tap skills to put them in focus ✓, tap again to take one out. Any number can be picked; none picked means all.') +
+      ' ' + trh('Hot means companies want it more this year.') + '</p>';
     for (const [g, gname] of groups) {
       const list = SKILLS.filter((s) => s.group === g && Skills.isOpen(s.id));
       if (!list.length) continue;
@@ -185,14 +181,17 @@ const LearnTab = {
         const dem = chart ? Market.demand(d.id) : null;
         const tag = tags[d.id];
         const now = info.target.skill === d.id;
+        const on = focus.indexOf(d.id) >= 0;
         const chips = [];
         if (now) chips.push('<span class="lnChip now">📚 ' + esc(tr('now')) + '</span>');
+        // nothing picked: a skill the computer slows is left out of "all" (pick it to learn it anyway)
+        if (info.pool.all && !on && s.lvl < SKILL_MAX && !Skills.fits(d.id)) chips.push('<span class="lnChip rust">' + esc(tr('not in "all": your computer slows it')) + '</span>');
         if (tag) chips.push('<span class="lnChip ' + tag + '">' + (tag === 'hot' ? '▲ ' + esc(tr('Hot')) : '▼ ' + esc(tr('Cooling'))) + '</span>');
         if (dem !== null) chips.push('<span class="lnChip dem" title="' + esc(tr('Demand: how much companies want it, 1 is usual')) + '">' + esc(tr('demand ×{n}', { n: fmtNum(dem, 1) })) + '</span>');
         if (rust) chips.push('<span class="lnChip rust">▼ ' + esc(rust === 'rusting' ? tr('rusting') : tr('rusts soon')) + '</span>');
         if (s.best > s.lvl) chips.push('<span class="lnChip">' + esc(tr('best {n}', { n: s.best })) + '</span>');
-        return '<div class="lnSkill' + (now ? ' now' : '') + '"><button type="button" class="lnSkBtn" data-learn="' + d.id + '">' +
-          '<span class="lnIcon">' + d.icon + '</span><span class="lnMain"><span class="lnSkTop"><b>' + esc(tr(d.name)) + '</b><span class="lnLv">' +
+        return '<div class="lnSkill' + (now ? ' now' : '') + (on ? ' on' : '') + '"><button type="button" class="lnSkBtn" data-focus="' + d.id + '" aria-pressed="' + on + '">' +
+          '<span class="lnTick" aria-hidden="true">' + (on ? '✓' : '') + '</span><span class="lnIcon">' + d.icon + '</span><span class="lnMain"><span class="lnSkTop"><b>' + esc(tr(d.name)) + '</b><span class="lnLv">' +
           esc(tr(SKILL_LEVEL_NAMES[s.lvl] || '')) + ' · ' + s.lvl + '</span></span><span class="bar"><i style="width:' + pct + '%"></i></span>' +
           (this.NOTES[d.id] ? '<span class="hint small">' + esc(this.NOTES[d.id]()) + '</span>' : '') +
           (chips.length ? '<span class="lnChips">' + chips.join('') + '</span>' : '') + '</span></button>' +
@@ -239,34 +238,20 @@ const LearnTab = {
   wire(el, info) {
     const on = (sel, fn) => el.querySelectorAll(sel).forEach((b) => b.addEventListener('click', () => fn(b)));
     const redraw = () => CareerTab.redraw();
-    on('[data-learn]', (b) => { if (Career.setLearning(b.dataset.learn)) { HUD.banner('Learning now: {skill}', { skill: this.name(b.dataset.learn) }); redraw(); } });
+    on('[data-focus]', (b) => {
+      const id = b.dataset.focus;
+      if (!Skills.toggle(id)) return;
+      HUD.banner(Skills.focus().indexOf(id) >= 0 ? 'In focus: {skill}' : 'Out of focus: {skill}', { skill: this.name(id) });
+      redraw();
+    });
     on('[data-why]', (b) => Why.open('skill', b.dataset.why));
     on('[data-method]', (b) => {
-      if (Career.setLearning(null, b.dataset.method)) { redraw(); return; }
+      if (Career.setMethod(b.dataset.method)) { redraw(); return; }
       const m = info.methods.find((x) => x.id === b.dataset.method);
       HUD.banner((m && m.why) || 'Not possible now');
     });
-    on('[data-unq]', (b) => { Career.queueRemove(+b.dataset.unq); redraw(); });
     on('[data-mentor]', () => CareerTab.askMentor());
     on('[data-day]', () => Tabs.open('day'));
-    const sk = el.querySelector('[data-q-skill]'), lv = el.querySelector('[data-q-level]'), mt = el.querySelector('[data-q-method]');
-    if (sk && lv) {
-      const F = this.form;
-      const has = (sel, v) => !!sel && [...sel.options].some((o) => o.value === String(v));
-      const sync = () => { const s = S.skills[sk.value]; lv.value = String(Math.min(SKILL_MAX, (s ? s.lvl : 0) + 1)); };
-      // the way is kept only once the player picks one in the form, so a new way in How to learn shows up there
-      const keep = (way) => { this.form = { skill: sk.value, level: lv.value, method: way && mt ? mt.value : (this.form && this.form.method) || null }; };
-      sk.value = F && has(sk, F.skill) ? F.skill : info.target.skill;
-      if (F && F.skill === sk.value && has(lv, F.level)) lv.value = F.level; else sync();
-      // the way: the one picked in the form, else the way learned now (How to learn), not the list's first
-      if (mt) mt.value = F && has(mt, F.method) ? F.method : has(mt, info.target.method) ? info.target.method : mt.value;
-      sk.addEventListener('change', () => { sync(); keep(false); });
-      lv.addEventListener('change', () => keep(false));
-      if (mt) mt.addEventListener('change', () => keep(true));
-    }
-    on('[data-q-add]', () => {
-      if (Career.queueAdd(sk.value, +lv.value, mt ? mt.value : info.target.method)) { this.form = null; redraw(); }
-    });
     on('[data-bootcamp]', () => this.bootcamp(info.target.skill));
     on('[data-conf]', () => {
       if (Career.conference(info.target.skill)) HUD.banner('Conference: new ideas and new contacts', {});

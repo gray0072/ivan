@@ -76,7 +76,7 @@ const State = {
       // ── the routine (spec/life.md › The routine): hours a day by activity, 0.5 steps, each plan sums to 24 ──
       routine: {
         plans: JSON.parse(JSON.stringify(ROUTINE_START)),
-        choices: { learn: 'fund', method: 'free', uniShare: 1, sport: 'running', hobby: 'games', side: 'opensource' },
+        choices: { method: 'free', uniShare: 1, sport: 'running', hobby: 'games', side: 'opensource' },
         preset: 'balanced',
         own: [null, null],  // two saved own presets: { name, plans }
         special: null       // { kind: 'vacation' | 'sick' | 'session' | 'newborn' | 'recovery', from, until }
@@ -100,7 +100,7 @@ const State = {
 
       // ── skills (data/skills.js) ──
       skills,                  // id → { lvl 0..10, xp (inside the level), best, used: the last hour it was used }
-      learn: { queue: [], owned: {}, certificates: [] },   // queue: [{ skill, target, method }]
+      learn: { focus: [], owned: {}, certificates: [] },   // focus: the skill ids picked in 📚 (none: all of them, Skills.pool)
 
       // ── the university (spec/university.md) ──
       uni: {

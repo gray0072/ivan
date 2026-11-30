@@ -418,6 +418,19 @@ button.choice.primary:only-child { text-align: center; }
 .rtChoice { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .rtChoice select { max-width: 55%; }
 .rtChoice.share { flex-direction: column; align-items: stretch; gap: 2px; }
+/* which skills to learn: a folded multi-pick of the skills in focus, the skill learned now under it */
+.rtLearnPick > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: var(--tap); cursor: pointer; }
+.rtLearnPick > summary::-webkit-details-marker { display: none; }
+.rtLearnPick > summary > span { flex: 1; }
+.rtLearnPick > summary b { max-width: 55%; text-align: right; font-weight: 600; color: var(--accent); overflow-wrap: anywhere; }
+.rtLearnPick > summary::after { content: ''; flex: none; width: 7px; height: 7px; margin: 0 4px 4px; border-right: 2px solid var(--ink-dim);
+  border-bottom: 2px solid var(--ink-dim); transform: rotate(45deg); }
+.rtLearnPick[open] > summary::after { margin-bottom: 0; transform: rotate(-135deg); }
+.rtLearnPick > .hint { margin: 2px 0 6px; }
+.rtSkills { display: flex; flex-wrap: wrap; gap: 6px; }
+.rtSkills .chip { font-size: 13px; }
+.rtSkills .chip.now { border-color: var(--accent); }
+.rtLearnNow { margin: 2px 0 0; }
 .shareVal { color: var(--accent); }
 
 @media (max-height: 500px) {
@@ -848,10 +861,7 @@ button.lnMethod[aria-pressed="true"] { border-color: var(--accent); background: 
 .lnWhy { font-size: 12px; color: var(--bad); }
 .lnRight { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; white-space: nowrap; font-size: 12px; color: var(--ink-dim); }
 .lnRight b { color: var(--ink); font-size: 13px; }
-.lnQ { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 0; font-size: 13.5px; }
-.lnQ button.x { width: 32px; height: 32px; font-size: 18px; }
-.lnAdd { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.lnAdd select { flex: 1 1 30%; min-width: 0; font-size: 13px; }
+.lnFocus { margin: 0 0 4px; font-weight: 600; }
 .lnGroup { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
 .lnGroupName { font-size: 12px; color: var(--ink-dim); }
 .lnSkill { display: flex; align-items: stretch; gap: 4px; }
@@ -859,6 +869,11 @@ button.lnMethod[aria-pressed="true"] { border-color: var(--accent); background: 
   background: var(--sheet-2); text-align: left; }
 .lnSkBtn:hover { border-color: rgba(242, 177, 90, 0.4); }
 .lnSkill.now .lnSkBtn { border-color: var(--accent); }
+/* a skill in focus: ticked and tinted (the one learned now also has the accent border) */
+.lnSkill.on .lnSkBtn { background: rgba(242, 177, 90, 0.12); }
+.lnTick { flex: none; width: 20px; height: 20px; border: 1.5px solid var(--sheet-line); border-radius: 6px; display: flex; align-items: center;
+  justify-content: center; font-size: 13px; font-weight: 700; color: var(--accent-ink); }
+.lnSkill.on .lnTick { background: var(--accent); border-color: transparent; }
 .lnSkTop { display: flex; justify-content: space-between; gap: 6px; font-size: 13.5px; }
 .lnLv { color: var(--ink-dim); font-size: 12px; white-space: nowrap; }
 .lnSkBtn .bar { height: 6px; margin: 4px 0 2px; }
@@ -963,8 +978,7 @@ button.lnMethod[aria-pressed="true"] { border-color: var(--accent); background: 
 .mcChip small { color: var(--ink-dim); }
 @media (pointer: coarse) {
   .mcChip { min-height: var(--tap); }
-  .ckOpen .seg button, .cv .seg button, .lnQ button.x { min-height: var(--tap); }
-  .lnQ button.x { width: var(--tap); }
+  .ckOpen .seg button, .cv .seg button { min-height: var(--tap); }
 }
 .mcNews { margin: 0; padding: 0; list-style: none; font-size: 13px; }
 .mcNews li { display: flex; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--sheet-line); }
