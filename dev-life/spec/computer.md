@@ -83,6 +83,7 @@ The 🛒 Purchases tab (the computer and the desk): the hero's current machines 
 - **Hints:** *Recommended for my budget* — a sensible choice (the player may follow it and learn from the explanation), *Why?* opens the Codex card.
 - **Quiz moments** — sometimes the shopkeeper asks a question before the checkout ("Which RAM fits this board? DDR3 / DDR4 / DDR5"): a right answer gives a 5 % discount and Hardware XP, a wrong one shows the answer kindly. Never on Easy unless switched on.
 - **Used parts** (from 2013): cheaper, a little risk on reliability; selling old parts gives back a little money and a Codex line about reuse.
+- **Buying keeps the place:** a purchase, the cart, a sale or a look at the Codex redraws the shop at the same scroll position; only another category, slot or target starts the list at the top.
 - **Delivery** takes 1–5 game days (longer in the 2020–2021 shortage); the box arrives as a small event in the scene.
 
 ## The assembly

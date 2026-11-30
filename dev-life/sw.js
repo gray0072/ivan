@@ -16,7 +16,7 @@
 // e.g. "/ivan/lift-logic/offline.<version>": every app on the shared origin keeps its own and
 // deletes only its own old ones.
 
-const VERSION = "3dba0fca0b7d";
+const VERSION = "c0fe14108415";
 // Paths relative to this folder; './' is the page itself, ?v=N as the page links them.
 const FILES = [
   "./",
@@ -32,7 +32,7 @@ const FILES = [
   "art/pc-parts.js?v=3",
   "art/people.js?v=2",
   "art/rooms.js?v=6",
-  "constants.js?v=16",
+  "constants.js?v=17",
   "core/audio.js?v=2",
   "core/bus.js?v=1",
   "core/calendar.js?v=1",
@@ -52,8 +52,8 @@ const FILES = [
   "data/homes.js?v=3",
   "data/icons.js?v=9",
   "data/jobs.js?v=2",
-  "data/lang-ru.js?v=22",
-  "data/lang-sv.js?v=22",
+  "data/lang-ru.js?v=23",
+  "data/lang-sv.js?v=23",
   "data/market.js?v=2",
   "data/meters.js?v=2",
   "data/parts.js?v=3",
@@ -75,7 +75,7 @@ const FILES = [
   "render/vignettes.js?v=5",
   "sim/autopilot.js?v=3",
   "sim/body.js?v=3",
-  "sim/career.js?v=6",
+  "sim/career.js?v=7",
   "sim/cheats.js?v=4",
   "sim/clock.js?v=4",
   "sim/cloudsave.js?v=2",
@@ -87,7 +87,7 @@ const FILES = [
   "sim/market.js?v=3",
   "sim/meters.js?v=5",
   "sim/money.js?v=5",
-  "sim/offers.js?v=2",
+  "sim/offers.js?v=3",
   "sim/people.js?v=3",
   "sim/routine.js?v=4",
   "sim/save.js?v=5",
@@ -95,7 +95,7 @@ const FILES = [
   "sim/state.js?v=3",
   "sim/university.js?v=4",
   "sim/yearlog.js?v=3",
-  "styles.css?v=10",
+  "styles.css?v=11",
   "ui/assembly.js?v=3",
   "ui/birthday.js?v=2",
   "ui/card.js?v=3",
@@ -110,18 +110,18 @@ const FILES = [
   "ui/pause.js?v=4",
   "ui/profile.js?v=2",
   "ui/routine.js?v=4",
-  "ui/shop.js?v=4",
+  "ui/shop.js?v=5",
   "ui/sounds.js?v=3",
   "ui/start.js?v=5",
   "ui/tabs.js?v=2",
-  "ui/tabs/career.js?v=2",
+  "ui/tabs/career.js?v=3",
   "ui/tabs/goals.js?v=2",
-  "ui/tabs/learn.js?v=3",
-  "ui/tabs/life.js?v=5",
-  "ui/tabs/money.js?v=5",
+  "ui/tabs/learn.js?v=4",
+  "ui/tabs/life.js?v=6",
+  "ui/tabs/money.js?v=6",
   "ui/tabs/pc.js?v=4",
   "ui/tabs/uni.js?v=3",
-  "ui/why.js?v=5",
+  "ui/why.js?v=6",
 ];
 // false for the root gallery: its scope contains every game's folder, which belong to the games'
 // own workers, so it serves only the files in its list.

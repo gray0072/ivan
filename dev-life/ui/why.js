@@ -193,5 +193,11 @@ Why.register('skill', (id) => {
   const s = S.skills[id] || { lvl: 0, xp: 0, best: 0 };
   const rows = [{ text: 'Level {n}: {name}', params: { n: s.lvl, name: tr(SKILL_LEVEL_NAMES[s.lvl] || '') } }];
   if (s.best > s.lvl) rows.push({ text: 'Your best was level {n}: it comes back quicker.', params: { n: s.best } });
+  // Fundamentals: sim/offers.js asks its questions at every interview (pickQuestions) and shows the likely answer by
+  // its level (hint); sim/skills.js speeds every learning hour by it (rate)
+  if (id === 'fund') {
+    rows.push({ text: 'Job interviews ask about Fundamentals (on Medium and Hard). The higher your level, the more often you see the likely answer.', params: {} });
+    rows.push({ text: 'It also makes learning every other skill faster.', params: {} });
+  }
   return { icon: sk.icon, title: sk.name, rows, desc: 'Skills grow with learning, classes and work, and rust a little when unused (never below half your best).' };
 });

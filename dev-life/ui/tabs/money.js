@@ -65,13 +65,13 @@ const MoneyTab = {
           : '<p class="hint">' + trh('No fixed costs.') + '</p>') + '</div>' +
       '<h3>' + trh('Move money') + '</h3>' +
       '<p class="hint">' + trh('Savings are safe and grow a little; the account is what you spend from.') + '</p>' +
-      '<div class="btnRow">' +
-        this.moveBtn('cash', 'savings', trh('{n} into savings', { n: fmtMoney(MOVE_MONEY_STEP) }), m.cash >= MOVE_MONEY_STEP) +
-        this.moveBtn('savings', 'cash', trh('{n} back to the account', { n: fmtMoney(MOVE_MONEY_STEP) }), m.savings >= MOVE_MONEY_STEP) +
-      '</div>';
+      '<div class="btnRow moveRow">' + this.steps(m.cash).map((n) =>
+        this.moveBtn('cash', 'savings', n, trh('{n} into savings', { n: fmtMoney(n) }), m.cash >= n)).join('') + '</div>' +
+      '<div class="btnRow moveRow">' + this.steps(m.savings).map((n) =>
+        this.moveBtn('savings', 'cash', n, trh('{n} back to the account', { n: fmtMoney(n) }), m.savings >= n)).join('') + '</div>';
     el.querySelector('[data-why]').addEventListener('click', () => Why.open('money'));
     el.querySelectorAll('[data-from]').forEach((b) => b.addEventListener('click', () => {
-      Money.move(b.dataset.from, b.dataset.to, MOVE_MONEY_STEP);
+      Money.move(b.dataset.from, b.dataset.to, +b.dataset.kr);
       this.render(el);
     }));
   },
@@ -79,9 +79,14 @@ const MoneyTab = {
     return '<div class="acct ' + (cls || '') + '"><span class="aIcon">' + icon + '</span><span class="aName">' + Glossary.esc(label) + '</span>' +
       '<b>' + Glossary.esc(fmtMoney(kr)) + '</b></div>';
   },
-  moveBtn(from, to, label, ok) {
+  // the steps Move money offers from an account holding `have`: the smallest always (greyed when it is not there),
+  // a bigger one once the account has it, only the biggest MOVE_MONEY_SHOWN of them
+  steps(have) {
+    return MOVE_MONEY_STEPS.filter((n, i) => i === 0 || have >= n).slice(-MOVE_MONEY_SHOWN);
+  },
+  moveBtn(from, to, kr, label, ok) {
     const can = ok && typeof Money.move === 'function';
-    return '<button type="button" class="ghost" data-from="' + from + '" data-to="' + to + '"' + (can ? '' : ' disabled') + '>' + label + '</button>';
+    return '<button type="button" class="ghost" data-from="' + from + '" data-to="' + to + '" data-kr="' + kr + '"' + (can ? '' : ' disabled') + '>' + label + '</button>';
   },
   // in and out of the closed months and this one, as pairs of bars
   chart() {

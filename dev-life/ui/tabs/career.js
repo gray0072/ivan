@@ -165,7 +165,8 @@ const CareerTab = {
         if (U.benefit && U.until && U.until > S.hour) h += '<div class="tRow"><span>' + trh('[[Unemployment money|unemployment-money]]') + '</span><b>' +
           this.money(U.benefit) + ' ' + trh('a month') + '</b></div><div class="tRow"><span>' + trh('Until') + '</span><b>' + esc(fmtDate(U.until)) + '</b></div>';
       }
-      h += '<p class="hint">' + trh('Offers come every few weeks. A free time between jobs is good for learning or rest.') + '</p></div>';
+      h += '<p class="hint">' + (C.openToOffers ? trh('Offers come every few weeks. A free time between jobs is good for learning or rest.')
+        : trh('Open to offers is off: offers do not come now. A free time between jobs is good for learning or rest.')) + '</p></div>';
     }
     if (C.notice && J) h += '<div class="note warm ckNote">' + trh('You gave notice: your last day is {date}.', { date: fmtDate(C.notice) }) +
       ' <button type="button" class="ghost small" data-stay>' + trh('Stay after all') + '</button></div>';
@@ -349,7 +350,7 @@ const CareerTab = {
     let h = this.interviewHtml();
     if (!C.offers.length) {
       h += '<div class="tCard"><p class="ckNone">' + trh('No offers waiting.') + '</p><p class="hint">' +
-        (C.openToOffers || !J ? trh('You are open to offers: one comes every few weeks.') : trh('Switch on Open to offers in the job view to get more.')) + '</p></div>';
+        (C.openToOffers ? trh('You are open to offers: one comes every few weeks.') : trh('Switch on Open to offers in the job view to get more.')) + '</p></div>';
     }
     h += '<div class="ckOffers">' + C.offers.map((o) => {
       const ch = Offers.chance(o);

@@ -145,11 +145,22 @@ const Shop = {
 
   // ---------- the screen ----------
 
+  // the list's scroll survives a redraw of the same place (a purchase, the cart, a sale, the Codex and back), so a buy
+  // far down the list does not jump to the top; another category, slot or target starts at the top
+  viewKey() { const s = this.st(); return s.cat + '|' + (s.slot || '') + '|' + s.target; },
+  scrollNow() {
+    const list = this.isOpen() ? PcTab.screenEl().querySelector('.shList') : null;
+    return list && this.drawnView === this.viewKey() ? list.scrollTop : 0;
+  },
+
   render() {
     const s = this.st();
     const esc = Glossary.esc;
     const y = PcTab.year();
     const main = Computer.main();
+    const back = this.back;
+    this.back = null;
+    const top = this.isOpen() ? this.scrollNow() : back && back.view === this.viewKey() ? back.top : 0;
     const cats = ['desk', 'build', 'ready', 'laptop'].concat(this.PART_CATS, ['ups', 'backup']);   // the desk, the advice and the whole machines first
     const tgt = this.canUpgrade(main)
       ? '<div class="seg shFor" role="group"><button type="button" data-target="main" aria-pressed="' + (s.target === 'main') + '">' + esc(tr('For: {pc}', { pc: PcTab.machineName(main) })) + '</button>' +
@@ -178,7 +189,10 @@ const Shop = {
     el.querySelectorAll('[data-sell-desk]').forEach((b) => b.addEventListener('click', () => this.sellDesk(b.dataset.sellDesk)));
     el.querySelectorAll('[data-safe]').forEach((b) => b.addEventListener('click', () => this.buySafe(b.dataset.safe)));
     el.querySelectorAll('[data-slot]').forEach((b) => b.addEventListener('click', () => { s.slot = b.dataset.slot || null; this.render(); }));
-    el.querySelectorAll('[data-codex]').forEach((b) => b.addEventListener('click', () => CodexUI.open(b.dataset.codex, { back: () => this.render() })));
+    el.querySelectorAll('[data-codex]').forEach((b) => b.addEventListener('click', () => {
+      const keep = { view: this.viewKey(), top: this.scrollNow() };
+      CodexUI.open(b.dataset.codex, { back: () => { this.back = keep; this.render(); } });
+    }));
     const order = el.querySelector('[data-order]');
     if (order) order.addEventListener('click', () => this.order());
     const clear = el.querySelector('[data-clear]');
@@ -186,6 +200,9 @@ const Shop = {
     el.querySelectorAll('canvas[data-pic]').forEach((cv) => PcTab.thumb(cv, cv.dataset.pic, 'shop'));
     const act = el.querySelector('.shCats [aria-pressed="true"]');
     if (act && act.scrollIntoView) act.scrollIntoView({ block: 'nearest', inline: 'center' });
+    this.drawnView = this.viewKey();
+    const list = el.querySelector('.shList');
+    if (list && top) list.scrollTop = top;
   },
   body() {
     const s = this.st();

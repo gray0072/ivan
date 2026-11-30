@@ -416,8 +416,9 @@ const Career = (() => {
     C.promotion = null;
     C.layoff = null;
     C.warnings = 0;
-    C.openToOffers = false;
-    C.nextOffer = S.hour + Math.round(Rng.range(OFFER_RECRUITER_DAYS[0], OFFER_RECRUITER_DAYS[1]) * DAY_H);
+    // Open to offers stays as the player set it: a new job does not switch it off
+    const gap = C.openToOffers ? OFFER_EVERY_DAYS : OFFER_RECRUITER_DAYS;
+    C.nextOffer = S.hour + Math.round(Rng.range(gap[0], gap[1]) * DAY_H);
     if (offer.title === 'founder') C.startup = { since: S.hour, next: S.hour + 12 * MONTH_H, turn: 0, company: offer.company };
     if (S.learn.bootcamp) endBootcamp();
     Routine.fix();

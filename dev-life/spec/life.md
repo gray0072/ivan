@@ -71,7 +71,7 @@ A monthly choice (the Home tab), mixing allowed by sliders of shares:
 | 🥗 Healthy delivery | 5 500 | 0.2 h/day | Fitness +, Health + |
 | 🍽️ The job's canteen | — (perk) | — | Health + on workdays |
 
-Cooking is the cheapest and the healthiest but costs time; fast food buys an hour a day with money and health. A household of two pays about 1.7× the amount, a child adds about a third. The student years have their own cheaper choices (the canteen, [university.md › Money](university.md#money)).
+The four sliders always make 100 %: moving one shares what is left among the others in the proportions they had when the drag began (in steps of `FOOD_STEP_PCT`), so one food can be set straight to 100 %; the tab is not redrawn while a finger holds a slider. Cooking is the cheapest and the healthiest but costs time; fast food buys an hour a day with money and health. A household of two pays about 1.7× the amount, a child adds about a third. The student years have their own cheaper choices (the canteen, [university.md › Money](university.md#money)).
 
 Coffee is its own small line: none, instant, a coffee machine (bought once, Energy + in the mornings, Rest − if after 16:00 in the routine).
 
@@ -109,7 +109,7 @@ Typical sizes (2010 money unless a year is given): a coffee in a café 25, a mon
 
 **Net worth** (`Money.worth()`) = the account + savings + the index fund + the own home's market value (`Home.value()`) − the mortgage left − the installments left: buying a flat moves money into the home, it does not make the hero poorer. The financial freedom and the cushion (the Money sector, the dreams) count only the money that can be spent — the account, savings and the fund — never the home.
 
-The 💰 Money tab: the month's line (in, out, saved), a 12-month chart, the net worth over the whole life (with a line saying how much of it is the home minus the loan), the accounts with **Move money**, the fixed costs list with what each one gives.
+The 💰 Money tab: the month's line (in, out, saved), a 12-month chart, the net worth over the whole life (with a line saying how much of it is the home minus the loan), the accounts with **Move money** (one tap moves 1 000; 10 000 once the account it comes from has that much, 100 000 likewise; only the two biggest steps show, `MOVE_MONEY_STEPS`), the fixed costs list with what each one gives.
 
 ## Home
 

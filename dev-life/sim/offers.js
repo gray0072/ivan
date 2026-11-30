@@ -418,7 +418,9 @@ const Offers = (() => {
   function pause(offer) {
     const o = typeof offer === 'string' ? find(offer) : offer;
     if (!o) return 'never';
-    if (!S.job || o.source === 'internship' || o.source === 'max') return 'important';
+    if (o.source === 'internship' || o.source === 'max') return 'important';
+    // without a job every offer pauses, unless Open to offers is off: a recruiter's call then waits in 💼 Offers
+    if (!S.job) return S.career.openToOffers ? 'important' : 'never';
     if (o.salary > S.job.salary * (1 + OFFER_PAUSE_BETTER)) return 'important';
     const dreams = S.goals.dreams || [];
     if (dreams.indexOf('abroad') >= 0 && o.abroad) return 'important';
@@ -587,7 +589,7 @@ const Offers = (() => {
 
   function gapDays() {
     const C = S.career;
-    const open = C.openToOffers || !S.job;
+    const open = C.openToOffers;          // Off is Off, with a job or without (spec/career.md › Offers)
     const r = open ? OFFER_EVERY_DAYS : OFFER_RECRUITER_DAYS;
     let d = Rng.range(r[0], r[1]) / (1 + C.reputation / 100 * OFFER_REP_X);
     if (!S.job) d *= OFFER_UNEMPLOYED_X;
@@ -611,7 +613,7 @@ const Offers = (() => {
     if (studying()) return;
     if (C.nextOffer === null || C.nextOffer === undefined) { schedule(); return; }
     if (S.hour < C.nextOffer) return;
-    const open = C.openToOffers || !S.job;
+    const open = C.openToOffers;
     if (open || C.reputation >= OFFER_RECRUITER_REP) receive(roll({ source: open ? 'roll' : 'recruiter' }));
     schedule();
   }

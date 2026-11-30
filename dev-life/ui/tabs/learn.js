@@ -32,6 +32,8 @@ const LearnTab = {
     const n = fmtMoney(c.kr);
     return c.kind === 'once' ? tr('{n} a level', { n }) : c.kind === 'month' ? tr('{n} a month', { n }) : tr('{n} once', { n });
   },
+  // a line under a skill in Your skills: what it is good for when the name does not say it
+  NOTES: { fund: () => tr('Helps you pass job interviews: they ask about it.') },
   skill(id) { return SKILLS.find((s) => s.id === id) || null; },
   name(id) { const s = this.skill(id); return s ? tr(s.name) : id; },
   // a skill's rust now: 'rusting' (unused for over a year), 'soon' (within two months of it), null
@@ -178,6 +180,7 @@ const LearnTab = {
         return '<div class="lnSkill' + (now ? ' now' : '') + '"><button type="button" class="lnSkBtn" data-learn="' + d.id + '">' +
           '<span class="lnIcon">' + d.icon + '</span><span class="lnMain"><span class="lnSkTop"><b>' + esc(tr(d.name)) + '</b><span class="lnLv">' +
           esc(tr(SKILL_LEVEL_NAMES[s.lvl] || '')) + ' · ' + s.lvl + '</span></span><span class="bar"><i style="width:' + pct + '%"></i></span>' +
+          (this.NOTES[d.id] ? '<span class="hint small">' + esc(this.NOTES[d.id]()) + '</span>' : '') +
           (chips.length ? '<span class="lnChips">' + chips.join('') + '</span>' : '') + '</span></button>' +
           '<button type="button" class="lnWhyBtn" data-why="' + d.id + '" aria-label="' + esc(tr('Why?')) + '">?</button></div>';
       }).join('') + '</div>';
@@ -236,16 +239,18 @@ const LearnTab = {
       const F = this.form;
       const has = (sel, v) => !!sel && [...sel.options].some((o) => o.value === String(v));
       const sync = () => { const s = S.skills[sk.value]; lv.value = String(Math.min(SKILL_MAX, (s ? s.lvl : 0) + 1)); };
-      const keep = () => { this.form = { skill: sk.value, level: lv.value, method: mt ? mt.value : 'free' }; };
+      // the way is kept only once the player picks one in the form, so a new way in How to learn shows up there
+      const keep = (way) => { this.form = { skill: sk.value, level: lv.value, method: way && mt ? mt.value : (this.form && this.form.method) || null }; };
       sk.value = F && has(sk, F.skill) ? F.skill : info.target.skill;
       if (F && F.skill === sk.value && has(lv, F.level)) lv.value = F.level; else sync();
-      if (mt && F && has(mt, F.method)) mt.value = F.method;
-      sk.addEventListener('change', () => { sync(); keep(); });
-      lv.addEventListener('change', keep);
-      if (mt) mt.addEventListener('change', keep);
+      // the way: the one picked in the form, else the way learned now (How to learn), not the list's first
+      if (mt) mt.value = F && has(mt, F.method) ? F.method : has(mt, info.target.method) ? info.target.method : mt.value;
+      sk.addEventListener('change', () => { sync(); keep(false); });
+      lv.addEventListener('change', () => keep(false));
+      if (mt) mt.addEventListener('change', () => keep(true));
     }
     on('[data-q-add]', () => {
-      if (Career.queueAdd(sk.value, +lv.value, mt ? mt.value : 'free')) { this.form = null; redraw(); }
+      if (Career.queueAdd(sk.value, +lv.value, mt ? mt.value : info.target.method)) { this.form = null; redraw(); }
     });
     on('[data-bootcamp]', () => this.bootcamp(info.target.skill));
     on('[data-conf]', () => {

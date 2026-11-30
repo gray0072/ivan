@@ -500,6 +500,7 @@ button.tCard:hover { border-color: rgba(242, 177, 90, 0.4); }
 .legend span::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 2px; vertical-align: -1px; }
 .lIn::before { background: var(--good); }
 .lOut::before { background: var(--bad); }
+.moveRow + .moveRow { margin-top: 0; }   /* Move money: into savings, then back to the account */
 
 @media (max-width: 600px) and (orientation: portrait) {
   #tabbar { left: 0; right: 0; transform: none; bottom: 0; }

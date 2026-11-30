@@ -97,6 +97,7 @@ const LifeTab = {
 
   render(el) {
     this.el = el;
+    this.foodDrag = null;
     this.drawn = this.key();
     const esc = Glossary.esc;
     const names = { home: tr('Home'), people: tr('People'), health: tr('Health'), auto: tr('Autopilot') };
@@ -116,7 +117,8 @@ const LifeTab = {
       if (sb) sb.scrollTop = 0;
     }));
   },
-  refresh(el) { if (this.key() !== this.drawn) this.render(el); },
+  // a food slider held by a finger is never redrawn under it (a phone drags slowly, and the tab redraws often)
+  refresh(el) { if (!this.foodDrag && this.key() !== this.drawn) this.render(el); },
   // an action done through the sim, then the tab drawn again (a "no" says why in a banner)
   act(ok, why) {
     if (!ok && why) HUD.banner(why, null);
@@ -152,14 +154,51 @@ const LifeTab = {
     el.querySelectorAll('[data-help]').forEach((b) => b.addEventListener('click', () => this.act(Home.buyHelper(b.dataset.help), 'Not enough money')));
     el.querySelectorAll('[data-drop]').forEach((b) => b.addEventListener('click', () => this.act(Home.dropHelper(b.dataset.drop))));
     el.querySelectorAll('[data-coffee]').forEach((b) => b.addEventListener('click', () => this.act(Home.setCoffee(b.dataset.coffee), 'Not enough money')));
+    // a food slider moved: the others share what is left in the proportions they had when the drag began, so the
+    // shares always make 100 % and one can go all the way to 100 %; no redraw while a finger holds it (refresh)
     el.querySelectorAll('input[data-food]').forEach((i) => {
-      i.addEventListener('input', () => { const o = el.querySelector('[data-out="' + i.dataset.food + '"]'); if (o) o.textContent = i.value + '%'; });
-      i.addEventListener('change', () => {
-        const shares = {};
-        el.querySelectorAll('input[data-food]').forEach((x) => { shares[x.dataset.food] = +x.value; });
-        this.act(Home.setFood(shares));
+      const start = () => {
+        if (this.foodDrag) return;
+        const f = S.home.food, at = {};
+        for (const k of this.FOOD) at[k] = Math.round((f[k] || 0) * 100);
+        this.foodDrag = { at, shares: Object.assign({}, at) };
+      };
+      i.addEventListener('pointerdown', start);
+      i.addEventListener('input', () => {
+        start();
+        const sh = this.foodDrag.shares = this.foodBalance(i.dataset.food, +i.value, this.foodDrag.at);
+        for (const k of this.FOOD) {
+          const inp = el.querySelector('input[data-food="' + k + '"]'), o = el.querySelector('[data-out="' + k + '"]');
+          if (inp && inp !== i) inp.value = sh[k];
+          if (o) o.textContent = sh[k] + '%';
+        }
       });
+      i.addEventListener('change', () => {
+        const d = this.foodDrag;
+        this.foodDrag = null;
+        if (d) this.act(Home.setFood(d.shares));
+      });
+      i.addEventListener('blur', () => { if (this.foodDrag) { const d = this.foodDrag; this.foodDrag = null; this.act(Home.setFood(d.shares)); } });
     });
+  },
+  // the food's shares (%) with `kind` at `v`: the rest split among the others by their shares in `at`, in whole steps
+  // (the largest remainders get the last steps), evenly when the others had none
+  foodBalance(kind, v, at) {
+    const step = FOOD_STEP_PCT;
+    const val = Math.max(0, Math.min(100, Math.round(v / step) * step));
+    const others = this.FOOD.filter((k) => k !== kind);
+    let base = others.map((k) => Math.max(0, at[k] || 0));
+    if (!(base.reduce((a, b) => a + b, 0) > 0)) base = others.map(() => 1);
+    const sum = base.reduce((a, b) => a + b, 0);
+    const units = Math.round((100 - val) / step);
+    const exact = base.map((b) => b / sum * units);
+    const got = exact.map(Math.floor);
+    let left = units - got.reduce((a, b) => a + b, 0);
+    const order = exact.map((x, j) => j).sort((a, b) => (exact[b] - got[b]) - (exact[a] - got[a]) || base[b] - base[a]);
+    for (let j = 0; left > 0; j = (j + 1) % order.length, left--) got[order[j]]++;
+    const out = { [kind]: val };
+    others.forEach((k, j) => { out[k] = got[j] * step; });
+    return out;
   },
   movesHtml() {
     const esc = Glossary.esc;
@@ -202,7 +241,7 @@ const LifeTab = {
     const rows = this.FOOD.map((k) => {
       const v = Math.round((f[k] || 0) * 100);
       return '<label class="lfFoodRow"><span>' + esc(this.foodName(k)) + '</span>' +
-        '<input type="range" min="0" max="100" step="10" value="' + v + '" data-food="' + k + '" aria-label="' + esc(this.foodName(k)) + '">' +
+        '<input type="range" min="0" max="100" step="' + FOOD_STEP_PCT + '" value="' + v + '" data-food="' + k + '" aria-label="' + esc(this.foodName(k)) + '">' +
         '<b data-out="' + k + '">' + v + '%</b></label>';
     }).join('');
     const coffee = ['none', 'instant', 'machine'].map((k) =>

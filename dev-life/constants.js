@@ -172,6 +172,7 @@ const FOOD = {
 };
 const FOOD_CHEAPEST = 'cook';              // "Money is tight" switches the food to this
 const FOOD_HOUSEHOLD = { partner: 0.7, kid: 0.33 };   // the food bill × (1 + 0.7 with a partner living in + 0.33 a child)
+const FOOD_STEP_PCT = 10;                  // 🏠 the food sliders' step, % (moving one shares the rest among the others)
 const WEIGHT_K = 0.05;                     // kg a day per unit of the day's surplus = food's kcal − neutral − sport
 const WEIGHT_STEP_MAX = 0.1;               // kg a day at most, either way
 const WEIGHT_KCAL_NEUTRAL = 0.4;           // the food's kcal that neither adds nor takes weight on a day without sport
@@ -787,7 +788,9 @@ const CARD_ARM_MS = 350;                   // a card that just came ignores taps
                                            // under the finger (the tab bar on a phone) never answers it unseen
 const ROUTINE_MAX_H = 16;                  // the most hours one activity can take in a day (the slider's step and the
                                            // order hours are taken in are the sim's ROUTINE_STEP_H, ROUTINE_TAKE_ORDER)
-const MOVE_MONEY_STEP = 1000;              // 💰 Move money: one tap moves this much
+const MOVE_MONEY_STEPS = [1000, 10000, 100000];   // 💰 Move money: what one tap moves; a bigger step's buttons show when the
+                                           // account it comes from has at least that much
+const MOVE_MONEY_SHOWN = 2;                // … and only the biggest this many steps show (rich: 10 000 and 100 000)
 const MONEY_CHART_MONTHS = 12;             // 💰 the chart's months
 const NAME_MAX = 16;                       // the hero's name on the start screen: at most this many characters
 
