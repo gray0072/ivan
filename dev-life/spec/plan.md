@@ -116,7 +116,7 @@ A batch of the player's notes after playing the released game, in seven groups w
 
 - [x] 1. The kids' question by the child's number (*Are we ready?* / *A brother or a sister?* / *A third one?*, the picture with the kids there are); the day plan's nudges dropped after a change of the plan.
 - [x] 2. Skills in focus instead of the learning plan (any number of skills picked; they grow in turns to one level, the lagging first; none picked = all).
-- [ ] 3. Vacation: paid days or not, the money missed, the picture by the sea; freelance balanced (no paid vacation, no sick pay, no insurance, no pension from the job).
+- [x] 3. Vacation: paid days or not, the money missed, the picture by the sea; freelance balanced (no paid vacation, no sick pay, no insurance, no pension from the job).
 - [ ] 4. Homes and the garage: renting an own home out, smaller and bigger houses, a garage with cars from simple to many, their upkeep and their picture.
 - [ ] 5. The 🧸 Kids view: their costs and their growth (tutors, private kindergartens and schools, nannies), a gift at university (a car or money), the *Raised a child* achievement.
 - [ ] 6. Neglect has consequences: hints several times, then an event with its reason (eyes → exercises or surgery; love → a talk of divorce, then a time apart and counselling, never a real divorce; and so on for every meter).

@@ -1301,9 +1301,20 @@ const EVENT_CARDS = [
     text: 'Summer is coming. You have not had a real week off for ages. Where to?',
     when: { from: '2015-04', hours: [18, 22], if: [['$student', '==', false], ['$month', 'in', [4, 5, 6]]], chance: 0.01, cooldownDays: 300, weight: 1 },
     choices: [
-      { id: 'sea', label: 'A week by the sea', fx: { money: -6000, mood: 12, calm: 15, rest: 10, burnout: -20, special: { kind: 'vacation', days: 7 }, achieve: 'real-vacation' } },
-      { id: 'cabin', label: 'A cheap cabin nearby', fx: { money: -1500, mood: 6, calm: 8, rest: 6, burnout: -8, special: { kind: 'vacation', days: 4 } }, auto: true },
+      { id: 'sea', label: 'A week by the sea', fx: { money: -6000, mood: 12, calm: 15, rest: 10, burnout: -20, special: { kind: 'vacation', days: 7, place: 'sea' }, achieve: 'real-vacation' } },
+      { id: 'cabin', label: 'A cheap cabin nearby', fx: { money: -1500, mood: 6, calm: 8, rest: 6, burnout: -8, special: { kind: 'vacation', days: 4, place: 'cabin' } }, auto: true },
       { id: 'home', label: 'Stay home and save', fx: { calm: -2 } }] },
+
+  // time off on purpose, from the 💼 job view's *Plan time off* (ui/tabs/career.js: Events.offer('time-off')); offered
+  // only (the hook `life` is never rolled). Each trip's effects line says whether its days are paid (sim/career.js › daysOffQuote)
+  { id: 'time-off', kind: 'invite', tags: ['vacation'], art: 'beach', pause: 'always',
+    title: 'Time off',
+    text: 'A few days away from work. Where to?',
+    when: { on: 'life', chance: 1, cooldownDays: 0 },
+    choices: [
+      { id: 'sea', label: 'A week by the sea', fx: { money: -6000, mood: 12, calm: 15, rest: 10, burnout: -20, special: { kind: 'vacation', days: 7, place: 'sea' }, achieve: 'real-vacation' } },
+      { id: 'cabin', label: 'A cheap cabin nearby', fx: { money: -1500, mood: 6, calm: 8, rest: 6, burnout: -8, special: { kind: 'vacation', days: 4, place: 'cabin' } } },
+      { id: 'no', label: 'Not now', fx: {} }] },
 
   { id: 'marathon-signup', kind: 'chance', tags: ['sport'], art: 'park', pause: 'important',
     title: 'The city marathon',
@@ -1929,7 +1940,7 @@ const EVENT_CARDS = [
     when: { from: '2014-07', hours: [8, 11], if: [['$student', '==', false], ['body.burnout', '>=', 95]], chance: 0.3, cooldownDays: 60, weight: 3 },
     choices: [
       { id: 'doctor', label: 'Talk to a doctor', fx: { special: { kind: 'recovery', days: 21 }, burnout: -40, calm: 8 }, auto: true },
-      { id: 'vacation', label: 'Take a long vacation', fx: { special: { kind: 'vacation', days: 14 }, money: -4000, burnout: -30, mood: 8 } },
+      { id: 'vacation', label: 'Take a long vacation', fx: { special: { kind: 'vacation', days: 14, place: 'cabin' }, money: -4000, burnout: -30, mood: 8 } },
       { id: 'quit', label: 'Leave the job and rest', fx: { special: { kind: 'recovery', days: 30 }, burnout: -50, calm: 10, flag: { quitToRest: true } },
         needs: [['$employed', '==', true]], why: 'You have no job to leave.' }] },
 
@@ -2215,7 +2226,7 @@ const EVENT_CARDS = [
     title: 'You need a break', text: 'You are running on empty. A few days off would help a lot.',
     when: { on: 'life', chance: 1, cooldownDays: 45 },
     choices: [
-      { id: 'week', label: 'Take a week off', fx: { mood: 6, money: -3000, burnout: -10, special: { kind: 'vacation', days: 7 } }, auto: true },
+      { id: 'week', label: 'Take a week off', fx: { mood: 6, money: -3000, burnout: -10, special: { kind: 'vacation', days: 7, place: 'cabin' } }, auto: true },
       { id: 'weekend', label: 'Sleep all weekend', fx: { rest: 10, calm: 4, hours: 6 } }] },
 
   { id: 'help-kid-time', kind: 'family', tags: ['family', 'kids', 'help'], art: 'park', pause: 'important',

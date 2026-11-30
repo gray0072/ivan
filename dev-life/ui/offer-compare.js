@@ -2,7 +2,9 @@
 
 // Dev Life — ui/offer-compare.js: the wide comparison card of a job offer (spec/career.md › Offers): two columns, the
 // job now and the offer, row by row with ▲▼ on the offer's side — the salary before and ≈ after tax and in a year,
-// the title, the kind of company, the hours and the overtime, the commute, where, the stack with the hero's levels
+// days off, illness and the pension (a job's paid vacation and sick pay against a freelancer's own insurance and
+// pension; a freelancer's after-tax month less it), the title, the kind of company, the hours and the overtime, the
+// commute, where, the stack with the hero's levels
 // ✓ / ✗, the equipment, stress, growth, new things, stability, the perks, the team, the diploma and English asked;
 // below, what the hero lacks, the interview's chance (a word, Why? on a tap) and the effect on the week (the
 // routine's arrows for the new job, money a month). The choices: go to the interview (ui/interview.js) or take a job
@@ -102,6 +104,7 @@ const OfferCompare = {
     const has = !!S.job;
     const LABEL = {
       salary: () => trh('[[Salary|salary]] before tax'), net: () => trh('After tax'), nextYear: () => trh('In a year, with raises'), title: () => trh('Title'),
+      cover: () => trh('Days off, illness, [[pension|pension]]'),
       kind: () => trh('Company'), hours: () => trh('Hours a day'), overtime: () => trh('[[Overtime|overtime]]'), commute: () => trh('[[Commute|commute]] a week'),
       where: () => trh('Where'), stack: () => trh('[[Stack|stack]]'), equipment: () => trh('Equipment'), stress: () => '🧘 ' + trh('Stress'),
       growth: () => '📈 ' + trh('Growth'), novelty: () => '✨ ' + trh('New things'), stability: () => '🛡️ ' + trh('Stability'), perks: () => trh('Perks'),
@@ -124,12 +127,14 @@ const OfferCompare = {
         case 'perks': return C.perksHtml(v);
         case 'team': return esc(C.teamName(v));
         case 'needs': return this.needsHtml(v);
+        case 'cover': return this.coverHtml(v);
         default: return esc(String(v));
       }
     };
     const offerJob = o, curJob = S.job;
     // a freelancer's month: about the paid hours at the rate (Career.freelanceGross), not a salary
     const cur = (r) => {
+      if (r.id === 'net' && r.cover) return fmt(r.id, r.cur, curJob) + '<small class="ocNote">' + trh('less {n} of own insurance and pension', { n: fmtMoney(r.cover) }) + '</small>';
       if (r.id !== 'salary' || !r.freelance) return fmt(r.id, r.cur, curJob);
       const f = r.freelance;
       return '≈ ' + C.money(r.cur) + '<small class="ocNote">' + trh('{h} paid hours a month × {rate}', { h: fmtNum(Math.round(f.hours * f.paid)), rate: fmtMoney(curJob.rate || 0) }) + '</small>';
@@ -146,6 +151,14 @@ const OfferCompare = {
       '<div class="ocChance"><span>' + (o.direct ? trh('No interview needed: the job is yours if you want it.') : trh('Your chance at the interview')) + '</span>' +
       (o.direct ? '' : '<button type="button" class="chance ' + Why.chanceClass(ch.p) + '" data-oc-chance>' + esc(Why.chanceWord(ch.p)) + '</button>') + '</div>' +
       this.weekHtml(o);
+  },
+  // what a job pays for its people besides the salary (Offers.compare › cover): paid vacation, sick pay, the insurance
+  // and the pension; a freelancer has none of them and pays the insurance and the pension itself
+  coverHtml(v) {
+    const esc = Glossary.esc;
+    if (!v.vacation) return esc(tr('No paid vacation, no sick pay')) + (v.cover ? '<br>' + esc(tr('Own insurance and pension −{n} a month', { n: fmtMoney(v.cover) })) : '');
+    return esc(tr('{n} paid vacation days a year', { n: v.vacation })) + '<br>' + esc(tr('Sick pay {p} %', { p: Math.round(v.sick * 100) })) + '<br>' +
+      esc(tr('Insurance and pension paid by the company'));
   },
   needsHtml(n) {
     if (!n) return '';

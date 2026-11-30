@@ -18,7 +18,8 @@ const MoneyTab = {
     partner: "Partner's share", interest: 'Interest', bonus: 'Bonus', gift: 'Gift', benefit: 'Benefit', severance: 'Severance pay', sale: 'Sold things',
     rent: 'Rent', home: 'Home', utilities: 'Bills for the home', food: 'Food', transport: 'Transport', phone: 'Phone', internet: 'Internet',
     sub: 'Subscriptions', course: 'Courses', kids: 'Kids', pet: 'Pet', insurance: 'Insurance', mortgage: 'Mortgage', installment: 'Installments',
-    purchase: 'Purchases', repay: 'Mortgage paid early', fun: 'Going out', books: 'Textbooks', vacation: 'Trips', doctor: 'Doctor', leave: 'Less pay on parental leave', living: 'Everyday costs'
+    purchase: 'Purchases', repay: 'Mortgage paid early', fun: 'Going out', books: 'Textbooks', vacation: 'Trips', doctor: 'Doctor', leave: 'Less pay on parental leave', living: 'Everyday costs',
+    unpaid: 'Less pay: unpaid days off and sick days', cover: 'Own insurance and pension'
   },
   lineKey(id) { return this.LINE_KEYS[id] || 'Other'; },
   lineName(id) { return tr(this.lineKey(id)); },
@@ -80,7 +81,8 @@ const MoneyTab = {
       '<h3>' + trh('The last months') + '</h3>' + this.chart() +
       '<h3>' + trh('Every month') + '</h3><div class="tCard">' +
         (m.fixed.length ? m.fixed.map((f) => '<div class="tRow"><span>' + esc(this.lineName(f.kind)) + '</span><b>🪙 ' + esc(fmtMoney(f.amount)) + '</b></div>').join('')
-          : '<p class="hint">' + trh('No fixed costs.') + '</p>') + '</div>' +
+          : '<p class="hint">' + trh('No fixed costs.') + '</p>') +
+        (m.fixed.some((f) => f.kind === 'cover') ? '<p class="hint small">' + trh('Own insurance and [[pension|pension]]: a freelancer pays them; a company pays them for the people who work there.') + '</p>' : '') + '</div>' +
       this.mortgageHtml() +
       '<h3>' + trh('Move money') + '</h3>' +
       '<p class="hint">' + trh('Savings are safe and grow a little; the account is what you spend from.') + '</p>' +

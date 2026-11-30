@@ -50,9 +50,12 @@
 //   came by itself goes to the list or to S.career.filtered — no card, no Bus `offer`) · Offers.unfilter(id) → offer
 // The comparison card (ui/offer-compare.js):
 //   Offers.compare(offer) → rows [{ id, cur, new, better: -1 | 0 | 1, missing: null | { text, params } }] (a freelancer's
-//                                 salary row: cur = Career.freelanceGross().gross, `freelance` = that month); ids: salary,
-//                                 net, nextYear, title, kind, hours, overtime, commute (h a week), where, stack ([{ skill,
-//                                 min, have }]), equipment, stress, growth, novelty, stability, perks, team, needs
+//                                 salary row: cur = Career.freelanceGross().gross, `freelance` = that month; its net row
+//                                 after tax and the own insurance and pension, `cover`); ids: salary, net, nextYear,
+//                                 cover (what the job pays for its people: { vacation: paid days a year, sick: sick pay's
+//                                 share, cover: own insurance and pension a month }), title, kind, hours, overtime, commute
+//                                 (h a week), where, stack ([{ skill, min, have }]), equipment, stress, growth, novelty,
+//                                 stability, perks, team, needs
 //   Offers.missing(offer) → [{ text, params }]   what the hero lacks ("{skill} {need} — you have {have}" …)
 //   Offers.chance(offer) → { p, word: 'likely' | 'maybe' | 'a long shot' }   the interview's chance before it starts
 //   Offers.week(offer) → { meters: { id: per week }, money: per month, xp }   the routine's week with this job
@@ -431,8 +434,16 @@ const Offers = (() => {
     const newNext = Math.round(o.salary * (1 + expectRaise(Object.assign({}, o, { performance: PERF_START + 10 }))));
     row('salary', c ? curPay : null, o.salary, sign(curPay, o.salary, true));
     if (fl) rows[rows.length - 1].freelance = fl;
-    row('net', c ? Money.net(curPay) : null, Money.net(o.salary), sign(c ? Money.net(curPay) : 0, Money.net(o.salary), true));
+    // a freelancer's month after tax pays the own insurance and pension too (Career.coverMonth): the honest net
+    const curCover = fl && has(Career, 'coverMonth') ? Career.coverMonth(fl.gross) : 0;
+    const curNet = c ? Money.net(curPay) - curCover : null;
+    row('net', curNet, Money.net(o.salary), sign(curNet || 0, Money.net(o.salary), true));
+    if (fl) rows[rows.length - 1].cover = curCover;
     row('nextYear', curNext, newNext, sign(curNext || 0, newNext, true));
+    // what a job pays for its people besides the salary: paid vacation, sick pay, the insurance and the pension
+    const perksOf = (j) => (j.title === 'freelancer' ? { vacation: 0, sick: 0, cover: curCover } : { vacation: VACATION_DAYS, sick: SICK_PAY, cover: 0 });
+    const cv = c ? perksOf(c) : null, nv = perksOf(o);
+    row('cover', cv, nv, cv ? sign(cv.vacation, nv.vacation, true) : 0);
     row('title', c ? c.title : null, o.title, c && TITLE[c.title] && TITLE[o.title] ? sign(TITLE[c.title].rank, TITLE[o.title].rank, true) : 0);
     row('kind', c ? c.kind : null, o.kind, 0);
     row('hours', c ? c.hours : null, o.hours, c ? sign(c.hours, o.hours, false) : 0);

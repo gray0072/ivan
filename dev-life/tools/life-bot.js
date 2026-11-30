@@ -191,8 +191,12 @@ const LIFE_POLICIES = {
       " Routine.set('weekend', 'friends', 1); Routine.set('weekday', 'sport', 1.5); Routine.set('weekend', 'sport', 2); Routine.set('weekend', 'family', 2);",
     // the career moves of the career block's Homebody (session 6: lost when this policy replaced it): never open to
     // offers, says no to a promotion to a lead title or above; and (session 6) looks for a calmer place while the job
-    // is stressful: open to offers then, takes one of the same title that is calmer (or remote) and pays ≥ 90 %
-    career: "if (S.job) { const J = S.job; Career.setOpen(J.stress > 0.3 || J.where === 'office');" +
+    // is stressful: open to offers then, takes one of the same title that is calmer (or remote) and pays ≥ 90 %; and
+    // (session 8) without a job it says no to the offers of a lead title or above, as to such a promotion — the
+    // autopilot would take the best one after a layoff
+    career: "if (!BOTLIFE.homeOffers) { BOTLIFE.homeOffers = true; const rk = (t) => (TITLES.find((x) => x.id === t) || { rank: 0 }).rank;" +
+      " Bus.on('offer', (d) => { if (!S.job && S.flags.careerStarted && rk(d.offer.title) >= rk('lead')) Offers.decline(d.offer.id); }); }" +
+      " if (S.job) { const J = S.job; Career.setOpen(J.stress > 0.3 || J.where === 'office');" +
       " const o = S.career.offers.filter((x) => !S.career.interview && x.title === J.title && x.salary >= J.salary * 0.9 &&" +
       " (x.stress <= J.stress - 0.08 || (x.where === 'remote' && J.where !== 'remote' && x.stress <= J.stress)))[0]; if (o) Offers.autoInterview(o.id);" +
       " const p = S.career.promotion; if (p && ['lead', 'manager', 'architect', 'head', 'cto', 'staff'].indexOf(p.options[0]) >= 0) Career.declinePromotion(); }",

@@ -61,8 +61,17 @@ const Autopilot = (() => {
 
   const ok = (ch) => !!ch && (!ch.needs || Events.test(ch.needs));
   function choice(c, id) { const ch = (c.choices || []).find((x) => x.id === id); return ok(ch) ? ch.id : null; }
-  // the money a choice takes (2010 money) and what it gives the mood and the people
-  function cost(ch) { const m = ch.fx && typeof ch.fx.money === 'number' ? ch.fx.money : 0; return -m; }
+  // the money a choice takes (2010 money) — with the pay its days off miss (Career.daysOffQuote: unpaid days, sick
+  // days, a freelancer's hours not billed), the same number its effects line shows — and what it gives the mood and the people
+  function cost(ch) {
+    const f = ch.fx || {}, sp = f.special;
+    let kr = -(typeof f.money === 'number' ? f.money : 0);
+    if (sp && sp.kind && typeof Career !== 'undefined' && typeof Career.daysOffQuote === 'function') {
+      const q = Career.daysOffQuote(sp.kind, sp.days || 1);
+      if (q && q.missed > 0) kr += q.missed / (S.money.priceIndex || 1);
+    }
+    return kr;
+  }
   function joy(ch) { const f = ch.fx || {}; return (f.mood || 0) + (f.friends || 0) + (f.love || 0) + (f.kids || 0) + (f.spark || 0) / 2; }
 
   // one rule's answer to a card (null: not its card)

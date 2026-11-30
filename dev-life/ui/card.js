@@ -10,7 +10,8 @@
 //   Cards.show(instance)            a card of data/events.js (S.events.open): a choice calls Events.choose(iid, id)
 //   Cards.open(spec) → close()      a card a screen builds: { title, text, params, art, icon, wide, dismiss,
 //                                   choices: [{ label, params, fx, odds, disabled: 'why not', primary, onPick() }] }
-//   Cards.fxHtml(fx, odds, params)  the effects line, the same everywhere
+//   Cards.fxHtml(fx, odds, params)  the effects line, the same everywhere; days off (fx special) say their pay
+//                                   (Cards.daysOffText: Career.daysOffQuote — paid days, unpaid days, sick pay)
 //   Cards.close() (the top card) · Cards.isOpen() · Cards.clickPrimary() · Cards.escape() (the keys, ui/hud.js)
 //   Cards.arrow(d) / Cards.weekArrow(perWeek) → '▲▲' | '▲' | '–' | '▼' | '▼▼'
 // Space / Enter press only a harmless choice marked primary (OK, Later); real choices need a click or a tap. A card
@@ -177,6 +178,23 @@ const Cards = {
     if (typeof Money.price === 'function') return Money.price(kr2010);
     return Math.round(kr2010 * (S && S.money ? S.money.priceIndex || 1 : 1));
   },
+  // days off (fx special: a vacation, sick days, a sick leave) say what they cost in pay (Career.daysOffQuote, the
+  // number the autopilot and the feed use): "Paid: 5 of your 25 days left" / "Unpaid: you miss ≈ 12 400"
+  // → { text, cls, title } | null (no work to miss)
+  daysOffText(sp) {
+    if (!sp || !sp.kind || typeof Career === 'undefined' || typeof Career.daysOffQuote !== 'function') return null;
+    const q = Career.daysOffQuote(sp.kind, sp.days || 1);
+    if (!q || q.who === 'none' || !q.workdays) return null;
+    const n = fmtMoney(q.missed);
+    if (q.kind === 'sick') {
+      return q.who === 'employee' ? { cls: 'money down', text: tr('Sick pay: you miss ≈ {n}', { n }), title: tr('The first sick day is unpaid, then {p} % of the pay.', { p: Math.round(SICK_PAY * 100) }) }
+        : { cls: 'money down', text: tr('No sick pay: you miss ≈ {n}', { n }), title: q.who === 'freelancer' ? tr('A freelancer has no sick pay: a day in bed bills no hours.') : tr('A student job pays only the hours worked.') };
+    }
+    if (q.who === 'employee' && !q.unpaid) return { cls: 'up', text: tr('Paid: {n} of your {left} days left', { n: q.paid, left: q.left }), title: tr('Paid vacation: {n} days a year with a job.', { n: q.allowance }) };
+    if (q.who === 'employee' && q.paid) return { cls: 'money down', text: tr('Paid: {n} days, unpaid: {u} — you miss ≈ {kr}', { n: q.paid, u: q.unpaid, kr: n }), title: tr('Paid vacation: {n} days a year with a job.', { n: q.allowance }) };
+    return { cls: 'money down', text: tr('Unpaid: you miss ≈ {n}', { n }), title: q.who === 'employee' ? tr('No paid vacation days left this year.')
+      : q.who === 'freelancer' ? tr('A freelancer has no paid vacation: a day off bills no hours.') : tr('A student job pays only the hours worked.') };
+  },
   fxHtml(fx, odds, params) {
     const esc = Glossary.esc;
     const out = [];
@@ -190,6 +208,8 @@ const Cards = {
     const money = typeof f.money === 'number' ? this.money(f.money) : 0;
     const kr = money + (typeof f.moneyNow === 'number' ? f.moneyNow : 0);
     if (kr) item('money ' + (kr > 0 ? 'up' : 'down'), '🪙 ' + esc(fmtDelta(kr)), tr('Money'));
+    const off = this.daysOffText(f.special);
+    if (off) item(off.cls, esc(off.text), off.title);
     if (f.xp) for (const id of Object.keys(f.xp)) {
       const sk = SKILLS.find((s) => s.id === id);
       if (sk && f.xp[id]) item('xp', sk.icon + '<b>+</b>', tr('{skill}: +{n} XP', { skill: tr(sk.name), n: fmtNum(f.xp[id]) }));

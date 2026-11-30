@@ -3,7 +3,8 @@
 // Dev Life — ui/hud.js: what stays on the screen over the scene (spec/screens.md › The main screen): the top bar
 // (date and clock, the speeds ⏸ ▶ ▶▶ ▶▶▶ ⏭, the hero's name, age and title, the money with 🪙 and the month's trend,
 // 📖, the menu), the meters' column (icon, bar, weekly arrow; a tap opens its Why? sheet; the 🔥 of the burnout risk),
-// the "now" line, the Life feed's last lines, a gentle nudge, and the banner. It also holds the game's UI keys
+// the "now" line (on a vacation it starts with the trip's place, S.now.trip), the Life feed's last lines, a gentle
+// nudge, and the banner. It also holds the game's UI keys
 // (SPEC.md › Controls): Space pause / play, 1–3 speeds, N next event, R the day plan, Tab / Shift+Tab the tabs, Esc
 // closes the top layer or opens pause, Space / Enter press the visible card's or sheet's primary button. Owner:
 // session 2 · track D (UI kit). Contract: spec/contracts.md › UI.
@@ -193,19 +194,21 @@ const HUD = {
   // "📚 Learning · Programming basics · until 23:00"
   nowLine(s) {
     const n = s.now || {};
-    const key = n.act + '|' + n.detail + '|' + n.until + '|' + I18N.lang;
+    const key = n.act + '|' + n.detail + '|' + n.until + '|' + n.trip + '|' + I18N.lang;
     this.set('now', key, () => {
       const a = ACTIVITIES.find((x) => x.id === n.act);
       const btn = this.q('.nowLine');
       if (!a) { btn.hidden = true; return; }
       btn.hidden = false;
+      // on a vacation the line says where first (S.now.trip, the place the scene draws)
+      const trip = n.trip ? ({ sea: '🏖️ ' + tr('By the sea'), cabin: '🌲 ' + tr('At a cabin'), home: '🏡 ' + tr('Days off at home') })[n.trip] : '';
       let detail = '';
       if (n.detail) {
         const sub = UNI.subjects[n.detail], sk = SKILLS.find((x) => x.id === n.detail);
         detail = sub ? tr(sub.name) : sk ? tr(sk.name) : '';
       }
       const until = n.until > s.hour ? fmtTime(n.until, 0) : '';
-      btn.innerHTML = '<span class="nowIcon">' + a.icon + '</span> <b>' + Glossary.esc(tr(a.name)) + '</b>' +
+      btn.innerHTML = (trip ? '<span class="nowTrip">' + Glossary.esc(trip) + ' ·</span> ' : '') + '<span class="nowIcon">' + a.icon + '</span> <b>' + Glossary.esc(tr(a.name)) + '</b>' +
         (detail ? ' · ' + Glossary.esc(detail) : '') + (until ? ' <span class="until">' + trh('until {time}', { time: until }) + '</span>' : '');
     });
   },

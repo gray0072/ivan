@@ -34,7 +34,8 @@
 //
 // Who pays what: Money pays every line of S.money.fixed on the 1st (food by the day), the parents' help
 // (S.uni.parentsHelp, 2010 money) and the stipend (S.uni.stipend.level → UNI.stipend or STIPEND_KR) on the 1st while
-// studying, S.job's salary after tax on SALARY_DAY. It keeps four fixed lines up to date itself — rent (from
+// studying, S.job's salary after tax on SALARY_DAY, less S.job.cut (the pay of unpaid days off and sick days,
+// sim/career.js › daysOff) as an out line `unpaid`. It keeps four fixed lines up to date itself — rent (from
 // Home.rent() or the home's HOMES rent), food, phone, transport — and inflates the others monthly (not a mortgage or
 // an installment). The other modules add their own fixed lines or call add / spend / bill.
 
@@ -339,9 +340,14 @@ const Money = (() => {
     }
     if (d.d === SALARY_DAY && S.job && S.job.salary > 0) {
       const kr = net(S.job.salary);
+      // the pay of the unpaid days off and of the sick days (Career.daysOff) comes off this salary
+      const cut = Math.min(kr, Math.round(S.job.cut || 0));
+      S.job.cut = Math.round(S.job.cut || 0) - cut;
       add('salary', kr);
+      if (cut > 0) spend('unpaid', cut);
       Bus.emit('payday', { lines: { salary: kr } });
-      Events.feed('money', 'Salary +{n}', { n: kr });
+      if (cut > 0) Events.feed('money', 'Salary +{n}, less {cut} for days off without full pay', { n: kr, cut });
+      else Events.feed('money', 'Salary +{n}', { n: kr });
     }
     if (M.tight && M.cash >= price(TIGHT_OFF_KR)) setTight(false);
   }
@@ -362,7 +368,8 @@ const Money = (() => {
   function spendMonth(plans) {
     const p = plans || S.routine.plans;
     let kr = 0;
-    for (const f of S.money.fixed) if (f.kind !== 'food') kr += f.amount;
+    // a freelancer's own insurance and pension goes with the job, not the plan (previewMonth adds it for one)
+    for (const f of S.money.fixed) if (f.kind !== 'food' && f.kind !== 'cover') kr += f.amount;
     kr += foodMonth();
     if (!S.money.tight) kr += price((p.weekday.friends * 5 + p.weekend.friends * 2) * FUN_KR_PER_FRIENDS_H) * 365.25 / 12 / 7;
     return kr;
@@ -374,7 +381,10 @@ const Money = (() => {
     if (studying()) kr += price(S.uni.parentsHelp || 0) + stipendKr();
     if (S.job && S.job.salary > 0) kr += net(S.job.salary);
     // a freelancer: the month the plan's work hours bring on average (Career.freelanceGross)
-    else if (S.job && S.job.title === 'freelancer' && has(Career, 'freelanceGross')) kr += net((Career.freelanceGross(p) || {}).gross || 0);
+    else if (S.job && S.job.title === 'freelancer' && has(Career, 'freelanceGross')) {
+      const g = (Career.freelanceGross(p) || {}).gross || 0;
+      kr += net(g) - (has(Career, 'coverMonth') ? Career.coverMonth(g) : 0);
+    }
     kr -= spendMonth(p);
     return Math.round(kr);
   }

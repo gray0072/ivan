@@ -367,7 +367,7 @@ const Events = (() => {
           break;
         }
         case 'illness': if (has(Body, 'illness')) Body.illness(v); break;
-        case 'special': if (v && v.kind) Routine.special(v.kind, num(v.days) || 1); break;
+        case 'special': if (v && v.kind) Routine.special(v.kind, num(v.days) || 1, v.place); break;
         // things a card breaks, loses or gives: a desk item to the bin (its slot), the laptop in use gone (a company
         // laptop instead: the job replaces it, the boss frowns), a thing the card paid for, the way to work
         case 'deskBroke': if (has(Computer, 'deskBreak')) Computer.deskBreak(String(v)); break;

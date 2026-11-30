@@ -13,14 +13,18 @@
 //   Routine.preset(id)            ROUTINE_PRESETS: balanced | crunch | sprint | family | recovery | session
 //   Routine.choose(key, value) → bool   a choice inside the activities (S.routine.choices): method (the skills in focus: Skills.toggle),
 //                                 uniShare (0..1, the learning hours that go to the university), sport, hobby, side
-//   Routine.special(kind, days)   a special day: sick | vacation | recovery | session | newborn (ROUTINE_SPECIAL)
+//   Routine.special(kind, days, place?)   a special day: sick | vacation | recovery | session | newborn (ROUTINE_SPECIAL);
+//                                 a vacation's place: 'sea' | 'cabin' | 'home' (default; TRIP_VIGNETTE draws the trips). A
+//                                 vacation, a sick day or a recovery tells Career.daysOff first (the pay: paid days, sick pay)
+//   Routine.trip(hour?) → 'sea' | 'cabin' | 'home' | null   the vacation's place that hour (null: no vacation then)
 //   Routine.planFor(day) → plan   the plan a day follows (its weekday / weekend plan, or the special day's)
 //   Routine.blocks(day) → [{ act, from, to }]   the day as blocks in hours of the day (0.5 steps), from 00:00
 //   Routine.hourComp(hour) → [[act, frac, hoursBefore, until]]   the activities of one hour (the clock's step)
 //   Routine.preview(plans) → { meters: { id: per week }, money: per month, xp: { skill: per week } }  pure, no S.rng
 //   Routine.timetable() · Routine.fixedFor(kind) · Routine.freeHours(kind)
 //   Routine.place(act) · Routine.vignette(act) · Routine.detail(act)   S.now's fields (sim/clock.js › now): 'home' |
-//                                 'out', the place of an 'out' activity (never null), the subject / skill / kind
+//                                 'out', the place of an 'out' activity (never null), the subject / skill / kind; on a
+//                                 trip away (Routine.trip: sea, cabin) every activity is 'out' at the trip's place
 // A change of a plan or a choice (set, preset, choose, special) puts S.now right at once (Clock.now). A change of the
 // plans' hours (set, preset) also drops the autopilot's nudges and starts their trend again (Autopilot.planned).
 //
@@ -248,11 +252,21 @@ const Routine = (() => {
     return true;
   }
 
-  function special(kind, days) {
+  function special(kind, days, place) {
     if (!ROUTINE_SPECIAL[kind]) return false;
-    S.routine.special = { kind, from: S.hour, until: S.hour + Math.max(1, Math.round((days || 1) * 24)) };
+    const sp = { kind, from: S.hour, until: S.hour + Math.max(1, Math.round((days || 1) * 24)) };
+    if (kind === 'vacation') sp.place = TRIP_VIGNETTE[place] ? place : 'home';
+    // the pay of the days off (paid vacation days, unpaid ones, sick pay) is counted when they begin
+    if (['vacation', 'sick', 'recovery'].indexOf(kind) >= 0 && has(Career, 'daysOff')) Career.daysOff(sp);
+    S.routine.special = sp;
     nowChanged();
     return true;
+  }
+  // the vacation's place at an hour (an old save's vacation has none: at home)
+  function trip(hour) {
+    const sp = S.routine.special, h = hour === undefined ? S.hour : hour;
+    if (!sp || sp.kind !== 'vacation' || h < sp.from || h >= sp.until) return null;
+    return sp.place || 'home';
   }
   // S.now follows a plan or a choice changed between two steps at once (the scene, the "now" line)
   function nowChanged() { if (has(Clock, 'now')) Clock.now(); }
@@ -349,6 +363,8 @@ const Routine = (() => {
 
   // where an activity happens now: 'home' | 'out' (remote work is at home)
   function place(act) {
+    const t = trip();
+    if (t && TRIP_VIGNETTE[t]) return 'out';
     if (act === 'work' && S.job && S.job.where === 'remote') return 'home';
     const a = ACT[act];
     return a ? a.place : 'home';
@@ -357,6 +373,8 @@ const Routine = (() => {
   // the place of an 'out' activity (S.now.vignette, a render/vignettes.js id): the sport by its kind, a student's
   // friends at the campus café, classes in the exam room during a session, a student job at its own place
   function vignette(act) {
+    const t = trip();
+    if (t && TRIP_VIGNETTE[t]) return TRIP_VIGNETTE[t];
     if (act === 'sport') return SPORT_VIGNETTE[S.routine.choices.sport] || 'park';
     if (act === 'friends') return studying() ? ACT_VIGNETTE.friendsStudent : ACT_VIGNETTE.friends;
     if (act === 'classes' && S.uni.phase === 'session') return ACT_VIGNETTE.classesSession;
@@ -389,5 +407,5 @@ const Routine = (() => {
   }
 
   return { ensure, timetable, workCore, fixedFor, freeHours, fix, set, preset, choose, special, day, planFor, layout, blocks,
-    hourComp, place, vignette, detail, preview, kindOf, FREE, FIXED };
+    hourComp, place, vignette, detail, preview, kindOf, trip, FREE, FIXED };
 })();

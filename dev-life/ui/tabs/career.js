@@ -3,10 +3,13 @@
 // Dev Life — ui/tabs/career.js: the 💼 Career tab (spec/career.md › The current job, Offers; spec/screens.md › The
 // tabs), in place of 🎓 once the studies are over: four views on a switch — the job (its card: the title, the kind of
 // company, the salary before tax and ≈ after tax, the hours and the overtime, where and the commute, the stack with
-// the hero's levels, the equipment, stress, growth, novelty, stability, the perks, the team; the performance and the
+// the hero's levels, the equipment, stress, growth, novelty, stability, the perks, the team; the paid vacation days
+// left and the sick pay, Career.vacationInfo — a freelancer's month after its own insurance and pension and its *none*;
+// the performance and the
 // next review, the latest review of this job, what moves the performance with where to change each part and the
 // crunch's quick boost, the next title's conditions with ✓ / ✗; a promotion, a layoff or a notice to answer; Open to
-// offers; Ask for a raise, Ask a colleague to mentor you, Quit, Go freelance; *If you quit: what next* beside them —
+// offers; Ask for a raise, Ask a colleague to mentor you, Quit, *Plan time off* (the card `time-off`: each trip says
+// whether its days are paid), Go freelance; *If you quit: what next* beside them —
 // the job search, freelance at its rate, the study, how long the money lasts (Career.quitOutlook), its numbers again in
 // the quit card; *Study* — back to the university after dropping out, or a master's after the bachelor's
 // (UniTab.studyHtml); the side project and the startup), the offers (Open to offers and the filter of the new ones;
@@ -215,12 +218,18 @@ const CareerTab = {
       h += row(trh('Your rate'), this.money(J.rate || 0) + ' ' + trh('an hour'));
       h += row(trh('Paid hours this month'), esc(fmtNum(Math.round(J.billed || 0))));
       const fl = typeof Career.freelanceGross === 'function' ? Career.freelanceGross() : null;
-      if (fl) h += row(trh('A month at this pace, before tax'), '≈ ' + this.money(fl.gross)) +
-        '<p class="hint small">' + trh('About {p} % of your {h} work hours a month are paid by clients.', { p: Math.round(fl.paid * 100), h: fmtNum(fl.hours) }) + '</p>';
+      if (fl) {
+        const cover = Career.coverMonth(fl.gross);
+        h += row(trh('A month at this pace, before tax'), '≈ ' + this.money(fl.gross)) +
+          '<p class="hint small">' + trh('About {p} % of your {h} work hours a month are paid by clients.', { p: Math.round(fl.paid * 100), h: fmtNum(fl.hours) }) + '</p>' +
+          row(trh('Own insurance and [[pension|pension]]'), '−' + this.money(cover) + ' ' + trh('a month')) +
+          row(trh('Left after tax and them'), '≈ ' + this.money(Money.net(fl.gross) - cover));
+      }
     } else {
       h += row(trh('[[Salary|salary]] before tax'), this.money(J.salary) + ' ' + trh('a month'));
       h += row(trh('After tax ([[net salary|net-salary]])'), '≈ ' + this.money(sum.net));
     }
+    h += this.daysOffRows(J);
     h += row(trh('Hours'), trh('{n} h a day', { n: J.hours }) + ' · ' + esc(this.overtimeText(J)));
     h += row(trh('Where'), this.whereHtml(J));
     if (J.where !== 'remote') h += row(trh('[[Commute|commute]]'), '🚌 ' + trh('{n} h a week', { n: fmtNum(commute, commute % 1 ? 1 : 0) }));
@@ -231,6 +240,29 @@ const CareerTab = {
     h += '<div class="tRow ckPerks"><span>' + trh('Perks') + '</span><b>' + this.perksHtml(J.perks) + '</b></div>';
     h += row(trh('Team'), esc(this.teamName(J.team)));
     return h + '</div>';
+  },
+  // paid vacation and sick pay (Career.vacationInfo): an employee's days left this year and the sick pay's rule; a
+  // freelancer has neither (every day off is pay not earned)
+  daysOffRows(J) {
+    const V = typeof Career.vacationInfo === 'function' ? Career.vacationInfo() : null;
+    if (!V) return '';
+    const row = (label, value) => '<div class="tRow"><span>' + label + '</span><b>' + value + '</b></div>';
+    if (V.who === 'freelancer') return row(trh('[[Paid vacation|paid-vacation]]'), trh('none')) + row(trh('[[Sick pay|sick-pay]]'), trh('none')) +
+      '<p class="hint small">' + trh('A day off or a day in bed bills no hours: no pay for it.') + '</p>';
+    if (V.who !== 'employee') return '';
+    return row(trh('[[Paid vacation|paid-vacation]]'), trh('{left} of {n} days left this year', { left: V.left, n: V.allowance })) +
+      row(trh('[[Sick pay|sick-pay]]'), trh('{p} % from the second day', { p: Math.round(SICK_PAY * 100) })) +
+      '<p class="hint small">' + trh('Days off above them are unpaid: their pay comes off the next salary.') + '</p>';
+  },
+  // *Plan time off*: the trips' card (data/events.js › time-off), each choice saying whether its days are paid
+  timeOffHtml() {
+    const V = typeof Career.vacationInfo === 'function' ? Career.vacationInfo() : null;
+    if (!V || (V.who !== 'employee' && V.who !== 'freelancer')) return '';
+    const sp = S.routine.special, away = !!sp && S.hour < sp.until && ['vacation', 'sick', 'recovery'].indexOf(sp.kind) >= 0;
+    const busy = away || Events.pending('time-off');
+    const note = away ? trh('You are off work now.') : V.who === 'employee' ? trh('{left} of {n} paid days left this year', { left: V.left, n: V.allowance })
+      : trh('No paid days off: a day away bills no hours');
+    return '<button type="button" class="ghost ckPick" data-timeoff' + (busy ? ' disabled' : '') + '><b>🏖️ ' + trh('Plan time off') + '</b><small>' + note + '</small></button>';
   },
   // a small bar with its word; invert: high is bad (stress)
   gauge(icon, name, v, invert, kind) {
@@ -359,6 +391,7 @@ const CareerTab = {
       (out ? '' : '<button type="button" class="ghost ckPick" data-raise' + (sum.canAskRaise ? '' : ' disabled') + '><b>💬 ' + trh('Ask for a raise') + '</b>' +
         '<small>' + (sum.canAskRaise ? trh('Once a year. An offer in hand helps.') : trh('Already asked this year.')) + '</small></button>') +
       (C.notice ? '' : '<button type="button" class="ghost ckPick" data-quit><b>' + trh('Quit') + '</b><small>' + trh('A month of notice, then free time') + '</small></button>') +
+      this.timeOffHtml() +
       (canFree ? '<button type="button" class="ghost ckPick" data-freelance><b>💻 ' + trh('Go freelance') + '</b><small>' + trh('Your own clients, your own hours') + '</small></button>' : '') +
       '</div>';
   },
@@ -390,8 +423,11 @@ const CareerTab = {
       h += '<div class="ckAfterHead">💻 ' + trh('Work for yourself ([[freelance]])') + '</div>' +
         row(trh('Your rate'), this.money(F.rate) + ' ' + trh('an hour')) +
         row(trh('A month at your day plan, before tax'), '≈ ' + this.money(F.gross) + ' <small>' + trh('≈ {n} after tax', { n: fmtMoney(F.net) }) + '</small>') +
+        row(trh('Own insurance and [[pension|pension]]'), '−' + this.money(F.cover) + ' ' + trh('a month')) +
+        row(trh('Left after tax and them'), '≈ ' + this.money(F.take)) +
+        row(trh('[[Paid vacation|paid-vacation]] · [[Sick pay|sick-pay]]'), trh('none')) +
         '<p class="hint small">' + trh('About {p} % of your {h} work hours a month are paid by clients.', { p: Math.round(F.paid * 100), h: fmtNum(F.hours) }) + ' ' +
-        trh('A month can be more or less: clients come and go. No paid holidays.') + '</p>';
+        trh('A month can be more or less: clients come and go. A day off or a day in bed bills no hours.') + '</p>';
     }
     if (Q.study) h += '<div class="ckAfterHead">🎓 ' + (Q.study.kind === 'back' ? trh('Back to the university') : trh("A [[master's degree|master]]")) + '</div>' +
       '<p class="hint">' + trh('Full time from {date}: the Study card below.', { date: fmtDate(Q.study.at) }) + '</p>';
@@ -433,6 +469,7 @@ const CareerTab = {
     on('[data-raise]', () => this.askRaise());
     on('[data-quit]', () => this.quit());
     on('[data-freelance]', () => this.freelance());
+    on('[data-timeoff]', () => { if (Events.offer('time-off')) this.redraw(); });
     on('[data-mentor]', () => this.askMentor());
     on('[data-day]', () => Tabs.open('day'));
     const d = el.querySelector('.ckAfter');
@@ -464,7 +501,8 @@ const CareerTab = {
     const Q = typeof Career.quitOutlook === 'function' ? Career.quitOutlook() : null;
     const li = [];
     if (Q && Q.job) li.push('🔎 ' + trh('A new job in about {time}: {lo}–{hi} before tax', { time: this.weeks(Q.job.weeks), lo: fmtMoney(Q.job.salary[0]), hi: fmtMoney(Q.job.salary[1]) }));
-    if (Q && Q.freelance && !Q.freelance.from) li.push('💻 ' + trh('Freelance: {rate} an hour, ≈ {n} a month before tax', { rate: fmtMoney(Q.freelance.rate), n: fmtMoney(Q.freelance.gross) }));
+    if (Q && Q.freelance && !Q.freelance.from) li.push('💻 ' + trh('Freelance: {rate} an hour, ≈ {n} a month before tax', { rate: fmtMoney(Q.freelance.rate), n: fmtMoney(Q.freelance.gross) }) +
+      ' · ' + trh('≈ {n} left after tax and own insurance', { n: fmtMoney(Q.freelance.take) }));
     if (Q) li.push('🌿 ' + trh('Your money lasts about {n} months', { n: fmtNum(Q.months, Q.months < 10 && Q.months % 1 ? 1 : 0) }));
     Cards.open({
       title: 'Leave this job?', icon: '💼',
@@ -480,9 +518,11 @@ const CareerTab = {
     const F = typeof Career.freelanceQuote === 'function' ? Career.freelanceQuote() : null;
     Cards.open({
       title: 'Work for yourself?', icon: '💻',
-      text: 'You find clients and set your own hours. You are paid for the hours you bill, with no paid holidays.',
+      text: 'You find clients and set your own hours. You are paid for the hours you bill: no [[paid vacation|paid-vacation]], no [[sick pay|sick-pay]], and your own insurance and [[pension|pension]].',
       html: F && !F.from ? '<ul class="ckAfterList"><li>' + trh('Your rate: {rate} an hour', { rate: fmtMoney(F.rate) }) + '</li><li>' +
-        trh('A month at your day plan: ≈ {n} before tax (≈ {net} after)', { n: fmtMoney(F.gross), net: fmtMoney(F.net) }) + '</li></ul>' : '',
+        trh('A month at your day plan: ≈ {n} before tax (≈ {net} after)', { n: fmtMoney(F.gross), net: fmtMoney(F.net) }) + '</li><li>' +
+        trh('Own insurance and pension: −{n} a month, ≈ {take} left', { n: fmtMoney(F.cover), take: fmtMoney(F.take) }) + '</li><li>' +
+        trh('A week off or a week in bed: no pay for it') + '</li></ul>' : '',
       choices: [
         { label: 'Stay where I am', primary: true },
         { label: 'Go freelance', onPick: () => { if (Career.goFreelance()) this.redraw(); } }

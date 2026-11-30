@@ -55,6 +55,37 @@ one seed, the report on every seed.
 | Net worth (`Money.worth`) | cash + savings + fund − the mortgage → + the own home's market value | A bought flat showed ≈ −900 000. The richest at 50 is still Workaholic (seed 3: 51.3 M vs Balanced's 49.3 M with its house — the thinnest margin now). The cushion and the financial freedom keep counting only cash + savings + fund |
 | The bot's Saver | its weekend study stayed on Fundamentals at 10 (lost hours) → moves to its job's stack, else Backend / Databases / DevOps | Seed 3 tied Homebody at 51 skills before; the pandemic's different path left Saver at 49, below Homebody. Now Saver ≈ 59, Homebody ≈ 49 |
 
+## Session 8: paid days off and a fair freelance
+
+The player's note: freelance paid more than a job and had no commute, with nothing against it. Measured with
+`tools/freelance-check.js` (the Balanced life of seeds 1–3; one stays employed, the other goes freelance in September
+2018 and stays; the work money after tax a year — salary, bonus, paid overtime, freelance pay — less the pay cut for
+unpaid days and sick days and the own insurance and pension):
+
+| What | Before → after | Why |
+|---|---|---|
+| Paid vacation (`VACATION_DAYS` 25 a calendar year) | every day off paid in full → an employee's work days off come out of 25 paid days; above them a day's pay (`net(salary) / WORKDAYS_MONTH`) comes off the next salary | A Swedish-like year. The bot's lives take 0–4 days off a year (a cabin), so for an employee nothing changes but the words on the cards; a freelancer's days off already billed no hours — now every card says so with the money |
+| Sick pay (`SICK_UNPAID_DAYS` 1, `SICK_PAY` 0.8) | a sick day paid in full → the first work day unpaid, then 80 % | An employee loses ≈ 1 % of the year's pay to colds (Balanced ≈ 6 sick days a year); a freelancer all of those days |
+| Own insurance and pension (`FREELANCE_COVER` 0.1) | none → a fixed line `cover`, 10 % of the freelance month before tax | What a company pays besides the salary (the occupational pension, the insurances); ≈ 16 % of the freelancer's money after tax |
+| The freelance rate | set once when going freelance, never again (a bug: the money fell behind inflation and the market, × 0.6 of a job by 2025) → each January the year's rate for the best skill, never less than before | New clients pay this year's price. *More skill, a higher rate* (the job view) is true now |
+| The reputation's part of the billed share (`FREELANCE_REP_X` 0.85–1.25) | 0.9–1.1 → 0.85–1.25 | With the costs above a strong name (reputation 80–100, reached in 2–4 years) must still pay a little more an hour than a job; a new freelancer earns less than before |
+
+The result (8 years from September 2018, the freelancer at its 6 h a day, the employee at 8 h and a commute):
+
+| Seed | Before: the freelancer × the employee (first 3 years · 8 years · an hour) | After |
+|---|---|---|
+| 1 | × 1.03–1.08 · × 0.81 · × 1.05 | × 0.85–0.99 · × 0.84 · × 1.09 |
+| 2 | × 1.03–1.09 · × 0.81 · × 1.04 | × 0.90–1.0 · × 0.83 · × 1.07 |
+| 3 (the employee a middle at first) | × 1.23–1.30 · × 0.89 · × 1.15 | × 1.13–1.22 · × 0.93 · × 1.20 |
+
+At the same 8 hours a day (`--hours 8`) the freelancer earns × 1.02, 1.02, 1.17 of the employee. So freelance is no
+free win: at its default hours it pays less a month than a job (it buys two free hours a day and no commute), an hour
+a little more once the name is strong, and it carries the risks (an uneven month, `FREELANCE_BILLED` 45–85 %, no paid
+days off, no sick pay, no reviews). The check fails when the freelancer earns more than × 1.15 of the employee at its
+default hours, or less than × 0.9 of the employee's money an hour. The bot's Homebody now also says no to an offer of a
+lead title or above while it has no job (it already said no to such a promotion): after this change's chaos seed 1 laid
+it off in 2024 and the autopilot took the best offer, a lead's.
+
 ## Open for the next pass
 
 - Workaholic's net worth (≈ 70 M nominal, ≈ 37 M in 2010 money) comes much from freelance gigs on weekends and the fund;

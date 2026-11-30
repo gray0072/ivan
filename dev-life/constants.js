@@ -117,6 +117,9 @@ const ACT_VIGNETTE = { classes: 'lecture', classesSession: 'exam', work: 'office
 // a student job's place (data/university.js › jobs ids); a job not listed is drawn in the office
 const UNI_JOB_VIGNETTE = { cafe: 'campus-cafe', helpdesk: 'it-club', lab: 'it-club', courier: 'park' };
 const SPORT_VIGNETTE = { running: 'park', cycling: 'park', football: 'park', gym: 'gym', swimming: 'gym', yoga: 'gym' };
+// a vacation's place (S.routine.special.place, set by the card's choice: fx special { kind: 'vacation', days, place })
+// and where it is drawn while it lasts (every hour, sleep too; 'home' stays in the home: no vignette)
+const TRIP_VIGNETTE = { sea: 'beach', cabin: 'cabin' };
 
 
 
@@ -435,6 +438,16 @@ const NOTICE_DAYS = 30;                    // quitting: the notice period
 const PARENTAL_LEAVE_WEEKS = 12;
 const PARENTAL_LEAVE_HOURS = 4;
 const PARENTAL_LEAVE_PAY = 0.8;
+// days off (sim/career.js › daysOff, spec/life.md › Money): an employee's paid vacation days a calendar year (the days
+// above them are unpaid: a day's pay cut from the next salary), a day's pay = the month's pay after tax / WORKDAYS_MONTH;
+// sick pay: the first SICK_UNPAID_DAYS work days of an illness unpaid, then SICK_PAY of a day's pay. A freelancer has
+// neither: a day off bills no hours. FREELANCE_COVER: a freelancer's own insurance and pension, this share of the
+// month's pay before tax (Career.freelanceGross) as a fixed money line `cover` (a job's company pays it for its people)
+const VACATION_DAYS = 25;
+const WORKDAYS_MONTH = 21.75;
+const SICK_PAY = 0.8;
+const SICK_UNPAID_DAYS = 1;
+const FREELANCE_COVER = 0.1;
 const SEVERANCE_MONTHS = 2;                // severance: months of salary (before tax)
 const BENEFIT_SHARE = 0.5;                 // unemployment money: this share of the last salary after tax…
 const BENEFIT_MONTHS = 6;                  // …a month, for this many months
@@ -469,6 +482,9 @@ const GIG = { hours: [15, 50], rate: [[2012, 250], [2020, 450], [2026, 600]], da
 const FREELANCE_HOURS = 6;                 // a full-time freelancer's work hours a weekday at the start (the rate: TITLES)
 const FREELANCE_BILLED = [0.45, 0.85];     // the share of the work hours a client pays for (× demand, reputation); its
                                            // middle × the plan's work hours × the rate is a month's pay to compare an offer with
+const FREELANCE_REP_X = [0.85, 1.25];      // the share × this from reputation 0 to 100: a known name keeps clients busy (session 8:
+                                           // 0.9–1.1 before; with the own insurance, no paid days off and no sick pay a strong
+                                           // name should still pay a little more an hour than a job, docs/balance/README.md)
 const FREELANCE_FROM = '2014-07';          // full-time freelance is a choice from chapter 2
 const STARTUP = { years: 3, equity: 0.25, payout: [300000, 2500000], pay: 0.6, odds: { grow: 0.35, pivot: 0.25, sold: 0.15, closed: 0.25 },
   skillX: 0.04 };                          // three yearly turns; the founder's equity, a sale's value (2010 money), the pay

@@ -71,6 +71,7 @@ const State = {
       calc: { focus: 1, weightBand: 'ok', burnoutHot: false, weekly: {} },
 
       // what the hero does right now (the scene, the "now" line): set by the clock every hour
+      // (+ trip: a vacation's place, added by Clock.now)
       now: { act: 'sleep', until: hour, place: 'home', vignette: null, detail: null },
 
       // ── the routine (spec/life.md › The routine): hours a day by activity, 0.5 steps, each plan sums to 24 ──
@@ -79,7 +80,8 @@ const State = {
         choices: { method: 'free', uniShare: 1, sport: 'running', hobby: 'games', side: 'opensource' },
         preset: 'balanced',
         own: [null, null],  // two saved own presets: { name, plans }
-        special: null       // { kind: 'vacation' | 'sick' | 'session' | 'newborn' | 'recovery', from, until }
+        special: null       // { kind: 'vacation' | 'sick' | 'session' | 'newborn' | 'recovery', from, until, place (a vacation's:
+                            // 'sea' | 'cabin' | 'home') }
       },
 
       // ── money: whole kronor; prices in data/ are 2010 money × money.priceIndex (spec/contracts.md › Money) ──

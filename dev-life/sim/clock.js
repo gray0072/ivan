@@ -93,7 +93,8 @@ const Clock = (() => {
   }
 
   // S.now for the hour the clock is in: the activity that fills most of it (the first on a tie), its place, the
-  // vignette of an 'out' one and the detail — or the exam the hero sits that hour
+  // vignette of an 'out' one and the detail — or the exam the hero sits that hour; `trip`: a vacation's place
+  // (Routine.trip: 'sea' | 'cabin' | 'home', null when none) — the scene draws the trip, the HUD's line names it
   function now() {
     if (!S || !S.now) return;
     const comp = Routine.hourComp(S.hour);
@@ -106,8 +107,9 @@ const Clock = (() => {
     const vignette = sit ? sit.vignette : place === 'out' ? Routine.vignette(act) : null;
     const until = sit ? S.hour + 1 : best[3];
     const detail = sit ? sit.detail : Routine.detail(act);
-    if (act === prev && S.now.until === until && S.now.vignette === vignette && S.now.place === place && S.now.detail === detail) return;
-    S.now = { act, until, place, vignette, detail };
+    const trip = has(Routine, 'trip') ? Routine.trip() : null;
+    if (act === prev && S.now.until === until && S.now.vignette === vignette && S.now.place === place && S.now.detail === detail && S.now.trip === trip) return;
+    S.now = { act, until, place, vignette, detail, trip };
     if (act !== prev) Bus.emit('activity', { act, prev, until, place, vignette });
   }
 

@@ -29,6 +29,7 @@
 //   University.jobs() → [{ id, ok, why: null | 'year' | 'avg' | 'needs' | 'student' | 'busy' | 'summer', summer, summerOk, taken }]
 //   University.jobPreview(id) → { study, hours } h a week: the 📚 study hours a term job would take from the day plan
 //                                  (the plan's own take order), and its work hours a week
+//   University.jobHourPay() → kr  the student job's pay an hour after tax now (a day off's money missed, Career.daysOffQuote)
 //   University.studyInfo() → { kind: 'back' | 'master', pending: { mode: 'full' | 'evening', at } | null, at (the hour it
 //                                  would start), year (the year it goes on with), master, passed (subjects passed), left
 //                                  (years), job, classesH, parents (kr a month, full time, 2010 money), social } | null
@@ -573,6 +574,25 @@ const University = (() => {
     }
     J.worked = 0;
     if (kr > 0) { Money.add('job', kr); Events.feed('money', 'Student job pay +{n}', { n: Math.round(kr) }); }
+  }
+
+  // a student job's pay an hour after tax now (a range's middle): what a day off misses (Career.daysOffQuote), as
+  // payJob pays the hours worked
+  function jobHourPay() {
+    const J = S.uni.job;
+    if (!J) return 0;
+    if (J.mode === 'intern') {
+      const it = INTERN[S.uni.internship && S.uni.internship.taken];
+      return it && it.pay > 0 ? Money.net(Money.price(it.pay)) / UNI_FULLTIME_MONTH_H : 0;
+    }
+    if (J.mode === 'parttime') {
+      const week = UNI_PARTTIME_JOB.hours.weekday * 5 + UNI_PARTTIME_JOB.hours.weekend * 2;
+      return Money.net(Money.price(UNI_PARTTIME_JOB.salary)) / (week * UNI_JOB_WEEKS);
+    }
+    const j = JOB[J.id];
+    if (!j) return 0;
+    const pay = Array.isArray(j.pay) ? (j.pay[0] + j.pay[1]) / 2 : j.pay;
+    return Money.price(pay) / (j.hoursWeek * UNI_JOB_WEEKS);
   }
 
   function jobWhy(j, mode) {
@@ -1203,5 +1223,5 @@ const University = (() => {
 
   return { ensure, hour, day, month, classesH, addProgress, subjects, exams, examChance, stipendNext, jobs, clubs, electives,
     internship, average, sit, postpone, takeJob, quitJob, joinClub, leaveClub, chooseElectives, chooseThesis, joinContest,
-    goExchange, takeInternship, takePartTime, leave, dropOut, comeBack, startMaster, cancelStart, studyInfo, jobPreview, phaseAt, nowAt };
+    goExchange, takeInternship, takePartTime, leave, dropOut, comeBack, startMaster, cancelStart, studyInfo, jobPreview, jobHourPay, phaseAt, nowAt };
 })();

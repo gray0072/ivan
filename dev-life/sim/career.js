@@ -36,9 +36,20 @@
 //   Career.goFreelance() · Career.output() → the work's output now · Career.perfWord(perf?) → REVIEW_BANDS' word
 //   Career.freelanceGross(plans?) → { hours, paid, gross }   a freelancer's month at the plan's work hours: the hours
 //                                 worked, the share clients pay for on average, the pay before tax (an offer compares it)
-//   Career.freelanceQuote() → { rate, hours, paid, gross, net } | { from: hour } | null   going freelance now: the rate
-//                                 goFreelance would set and freelanceGross of that job at the day plan it would leave
-//                                 (Routine.fix on a copy; null for a freelancer or a student, { from } before FREELANCE_FROM)
+//   Career.freelanceQuote() → { rate, hours, paid, gross, net, cover, take } | { from: hour } | null   going freelance
+//                                 now: the rate goFreelance would set and freelanceGross of that job at the day plan it
+//                                 would leave (Routine.fix on a copy; null for a freelancer or a student, { from } before
+//                                 FREELANCE_FROM), the own insurance and pension a month (coverMonth) and what is left
+//                                 after tax and it (take)
+// Days off (spec/life.md › Money; the cards' effects line, the 💼 job view, the autopilot's cost of a choice):
+//   Career.vacationInfo() → { who: 'employee' | 'freelancer' | 'student' | 'none', allowance, used, left }   the paid
+//                                 vacation days of this calendar year (S.career.vacation { y, used }; VACATION_DAYS)
+//   Career.daysOffQuote(kind, days, from?) → { kind: 'vacation' | 'sick', who, workdays, paid, unpaid, left, allowance,
+//                                 missed } | null   what days off would cost in pay (kind 'recovery' is a sick leave)
+//   Career.daysOff(special)       Routine.special's call when a vacation, a sick day or a recovery begins: the paid days
+//                                 taken from the allowance, the pay missed into S.job.cut (off the next salary), a feed line
+//   Career.coverMonth(gross) → kr  a freelancer's own insurance and pension a month (FREELANCE_COVER; the fixed line
+//                                 `cover`, kept by the job's changes and every month)
 //   Career.quitOutlook() → { last, job: Offers.outlook, freelance: freelanceQuote, study: University.studyInfo | null,
 //                            money, spend, months }   what comes after quitting (the 💼 tab beside Quit): the last day
 //                                 after the notice, the job search without a job, freelance, the study, and how many
@@ -67,13 +78,15 @@
 // last: true once a turn's sale was turned down } | null), mentorAsk ({ at, job, company, ok } | null: the last time
 // the hero asked a colleague to mentor them; ok with S.people.mentor 'colleague' while job is S.job.id), read
 // ({ flags: { flag: hour }, log: { from, n } }: the card flags and answers already read), board (the month's vacancies,
-// sim/offers.js › Offers.board; rolled at midnight when the month is new), filter (OFFER_FILTERS, 'all' for an old save)
-// and filtered ([offer]: the offers the filter held back, Offers.deliver);
+// sim/offers.js › Offers.board; rolled at midnight when the month is new), filter (OFFER_FILTERS, 'all' for an old save),
+// filtered ([offer]: the offers the filter held back, Offers.deliver) and vacation ({ y, used }: the paid vacation days
+// taken in the calendar year y);
 // S.learn.bootcamp ({ skill, until } | null). S.job gets titleSince, otHours, billed (freelance hours this month),
 // rate (a freelancer's kr an hour), trial ({ until, hours }: the four-day trial), lockdown (true: sent home by the
-// pandemic, until the offices open again). S.career.side = { kind, hours: { kind: h }, since, users, income, launched, gig,
+// pandemic, until the offices open again), cut (kr after tax: the pay of unpaid days off and sick days, taken off the
+// next salary by sim/money.js). A freelancer's rate grows each January to the year's (freelanceJob). S.career.side = { kind, hours: { kind: h }, since, users, income, launched, gig,
 // milestones }. S.flags.careerStarted. Money lines: benefit, severance, bonus, overtime,
-// freelance, side, sale, course, books.
+// freelance, side, sale, course, books; out: unpaid (Money.day: S.job.cut off the salary), the fixed line cover.
 
 const Career = (() => {
   const TITLE = {};
@@ -95,6 +108,7 @@ const Career = (() => {
     for (const k of ['nextOffer', 'contacts', 'notice', 'promotion', 'layoff', 'confYear', 'startup', 'mentorAsk', 'board']) if (C[k] === undefined) C[k] = null;   // CONTRACT: new fields
     if (OFFER_FILTERS.indexOf(C.filter) < 0) C.filter = 'all';     // the 💼 Offers filter: an old save shows every offer
     if (!Array.isArray(C.filtered)) C.filtered = [];
+    if (!C.vacation || typeof C.vacation !== 'object') C.vacation = { y: Cal.at(S.hour).y, used: 0 };   // CONTRACT: new field (paid days off)
     if (!C.read || typeof C.read !== 'object') C.read = { flags: {}, log: { from: S.log.from, n: S.log.cards.length } };
     if (!Array.isArray(C.reviews)) C.reviews = [];
     if (typeof C.warnings !== 'number') C.warnings = 0;
@@ -252,14 +266,111 @@ const Career = (() => {
   // a freelancer's month at the plan's work hours (the plans given, else the routine's): the hours worked, the share
   // the clients pay for on average (FREELANCE_BILLED's middle × the stack's demand × the reputation, as month() pays),
   // the pay before tax at the rate. The comparison of an offer and the routine's money preview use it
+  // the reputation's part of the share clients pay for (FREELANCE_REP_X from 0 to 100)
+  const repX = () => FREELANCE_REP_X[0] + (FREELANCE_REP_X[1] - FREELANCE_REP_X[0]) * clamp(S.career.reputation, 0, 100) / 100;
   function freelanceGross(plans) {
     const J = S.job;
     if (!J || J.title !== 'freelancer') return null;
     const p = plans || S.routine.plans;
     const hours = ((p.weekday.work || 0) * 5 + (p.weekend.work || 0) * 2) * 365.25 / 12 / 7;
     const mid = (FREELANCE_BILLED[0] + FREELANCE_BILLED[1]) / 2;
-    const paid = clamp(mid * Market.stackDemand(J.stack) * (0.9 + S.career.reputation / 500), 0.2, 1);
+    const paid = clamp(mid * Market.stackDemand(J.stack) * repX(), 0.2, 1);
     return { hours: Math.round(hours), paid: Math.round(paid * 100) / 100, gross: roundKr(hours * paid * (J.rate || Offers.base('freelancer'))) };
+  }
+
+  // ── days off: paid vacation, unpaid days, sick pay (spec/life.md › Money) ──
+
+  // the paid vacation days this calendar year: the allowance, the days taken, the days left (an employee's; a
+  // freelancer, a student or no job has none: who says which)
+  function vacationInfo() {
+    ensure();
+    const J = S.job, V = S.career.vacation, y = Cal.at(S.hour).y;
+    const used = V && V.y === y ? V.used : 0;
+    const who = J && J.title === 'freelancer' ? 'freelancer' : J && J.salary > 0 ? 'employee' : !J && S.uni.job ? 'student' : 'none';
+    return { who, allowance: who === 'employee' ? VACATION_DAYS : 0, used: who === 'employee' ? used : 0, left: who === 'employee' ? Math.max(0, VACATION_DAYS - used) : 0 };
+  }
+
+  // the days of a span (hours) whose noon falls in it, by the plan they would follow: weekdays and weekends
+  function spanDays(from, until, fn) {
+    for (let d = Math.floor(from / DAY_H); d * DAY_H + 12 < until; d++) if (d * DAY_H + 12 >= from) fn(d, Cal.isWeekend(d));
+  }
+
+  // what `days` off from `from` (default now) cost in pay, without taking them: kind 'vacation' | 'sick' | 'recovery'
+  // (a sick leave). An employee: the work days (Monday to Friday) × a day's pay after tax (the month's / WORKDAYS_MONTH)
+  // — a vacation's days paid while the year's allowance lasts, the rest unpaid; a sick day the first SICK_UNPAID_DAYS
+  // unpaid, then SICK_PAY. A freelancer: the hours the plan would work those days × the share clients pay × the rate,
+  // after the month's tax — never paid. A student job: its hours those days × its pay an hour. Without work nothing.
+  // → { kind: 'vacation' | 'sick', who, workdays, paid, unpaid, left, allowance, missed (kr after tax) } | null
+  function daysOffQuote(kind, days, from) {
+    ensure();
+    const sick = kind === 'sick' || kind === 'recovery';
+    if (!sick && kind !== 'vacation') return null;
+    const h0 = from === undefined ? S.hour : from, h1 = h0 + Math.max(1, Math.round((days || 1) * DAY_H));
+    const V = vacationInfo(), J = S.job, P = S.routine.plans;
+    const q = { kind: sick ? 'sick' : 'vacation', who: V.who, workdays: 0, paid: 0, unpaid: 0, left: V.left, allowance: V.allowance, missed: 0 };
+    if (V.who === 'employee') {
+      spanDays(h0, h1, (d, weekend) => { if (!weekend) q.workdays++; });
+      const day = net(J.salary) / WORKDAYS_MONTH;
+      if (sick) {
+        q.unpaid = Math.min(q.workdays, SICK_UNPAID_DAYS);
+        q.paid = q.workdays - q.unpaid;
+        q.missed = day * (q.unpaid + q.paid * (1 - SICK_PAY));
+      } else {
+        q.paid = Math.min(V.left, q.workdays);
+        q.unpaid = q.workdays - q.paid;
+        q.missed = day * q.unpaid;
+      }
+    } else if (V.who === 'freelancer') {
+      let hours = 0;
+      spanDays(h0, h1, (d, weekend) => { const w = (weekend ? P.weekend : P.weekday).work || 0; if (w > 0) { q.workdays++; hours += w; } });
+      const g = freelanceGross();
+      const keep = g && g.gross > 0 ? net(g.gross) / g.gross : TAX_KEEP_LOW;
+      q.unpaid = q.workdays;
+      q.missed = hours * (g ? g.paid : 0) * (J.rate || Offers.base('freelancer')) * keep;
+    } else if (V.who === 'student') {
+      let hours = 0;
+      const jh = S.uni.job.hours || {};
+      spanDays(h0, h1, (d, weekend) => { const w = jh[weekend ? 'weekend' : 'weekday'] || 0; if (w > 0) { q.workdays++; hours += w; } });
+      q.unpaid = q.workdays;
+      q.missed = hours * (has(University, 'jobHourPay') ? University.jobHourPay() : 0);
+    }
+    q.missed = Math.round(q.missed / 10) * 10;
+    return q;
+  }
+
+  // the days off begin (Routine.special): an employee's paid days are taken from the year's allowance and the pay
+  // they miss (unpaid days, sick days' cut) waits in S.job.cut to come off the next salary (Money.day); a freelancer's
+  // and a student's days bill no hours by themselves. A feed line says what it costs.
+  function daysOff(sp) {
+    const q = daysOffQuote(sp.kind, (sp.until - sp.from) / DAY_H, sp.from);
+    if (!q || !q.workdays) return q;
+    sp.paid = q.paid; sp.unpaid = q.unpaid; sp.missed = q.missed;
+    if (q.who === 'employee') {
+      const y = Cal.at(S.hour).y, C = S.career;
+      if (q.kind === 'vacation') {
+        if (!C.vacation || C.vacation.y !== y) C.vacation = { y, used: 0 };
+        C.vacation.used += q.paid;
+      }
+      if (q.missed > 0) S.job.cut = Math.round((S.job.cut || 0) + q.missed);
+      if (q.kind === 'vacation' && q.paid) Events.feed('money', 'Paid vacation: {n} days, {left} left this year', { n: q.paid, left: Math.max(0, q.left - q.paid) });
+      if (q.kind === 'vacation' && q.unpaid) Events.feed('money', 'Days off without pay: ≈ {n} less', { n: q.missed });
+      if (q.kind === 'sick' && q.missed > 0) Events.feed('money', 'Sick days: ≈ {n} less pay', { n: q.missed });
+    } else if (q.missed > 0) Events.feed('money', q.kind === 'sick' ? 'Sick days without pay: ≈ {n} less' : 'Days off without pay: ≈ {n} less', { n: q.missed });
+    return q;
+  }
+
+  // a freelancer's own insurance and pension: a fixed money line `cover` (FREELANCE_COVER of the month's pay before tax
+  // at the day plan), none without freelance — kept up to date when the job changes and every month
+  function coverMonth(gross) { return roundKr(FREELANCE_COVER * Math.max(0, gross || 0)); }
+  function cover() {
+    const F = S.money.fixed;
+    const i = F.findIndex((f) => f.id === 'cover');
+    const g = S.job && S.job.title === 'freelancer' ? freelanceGross() : null;
+    const kr = g ? coverMonth(g.gross) : 0;
+    if (kr > 0) {
+      const line = { id: 'cover', kind: 'cover', amount: kr, ref: 'freelance' };
+      if (i >= 0) F[i] = line; else F.push(line);
+    } else if (i >= 0) F.splice(i, 1);
   }
 
   // ── side projects ──
@@ -507,6 +618,7 @@ const Career = (() => {
     if (offer.title === 'founder') C.startup = { since: S.hour, next: S.hour + 12 * MONTH_H, turn: 0, company: offer.company };
     if (S.learn.bootcamp) endBootcamp();
     Routine.fix();
+    cover();
     Events.feed('job', 'You start as {title} at {company}', { title: offer.title, company: offer.company });
     Bus.emit('jobStart', { offer: S.job });
     Events.hook('jobStart');
@@ -528,6 +640,7 @@ const Career = (() => {
     C.openToOffers = true;
     C.nextOffer = S.hour + Rng.int(OFFER_AFTER_JOB_DAYS[0], OFFER_AFTER_JOB_DAYS[1]) * DAY_H;
     Routine.fix();
+    cover();
   }
 
   function lose(why) {
@@ -653,6 +766,7 @@ const Career = (() => {
     S.job.rate = rate;
     S.job.billed = 0;
     S.job.nextReview = null;
+    cover();
     return true;
   }
 
@@ -667,7 +781,8 @@ const Career = (() => {
     try {
       Routine.fix();
       const g = freelanceGross();
-      return { rate: S.job.rate, hours: g.hours, paid: g.paid, gross: g.gross, net: roundKr(net(g.gross)) };
+      const c = coverMonth(g.gross);
+      return { rate: S.job.rate, hours: g.hours, paid: g.paid, gross: g.gross, net: roundKr(net(g.gross)), cover: c, take: roundKr(net(g.gross) - c) };
     } finally {
       S.job = job;
       S.routine = routine;
@@ -1075,12 +1190,18 @@ const Career = (() => {
       if (kr > 0) Money.add('overtime', kr);
     }
     if (J && J.title === 'freelancer') {
-      const share = clamp(Rng.range(FREELANCE_BILLED[0], FREELANCE_BILLED[1]) * Market.stackDemand(J.stack) * (0.9 + C.reputation / 500), 0.2, 1);
+      const share = clamp(Rng.range(FREELANCE_BILLED[0], FREELANCE_BILLED[1]) * Market.stackDemand(J.stack) * repX(), 0.2, 1);
       const hours = Math.round((J.billed || 0) * share);
       J.billed = 0;
       const kr = net(hours * (J.rate || Offers.base('freelancer')));
       if (kr > 0) { Money.add('freelance', kr); Events.feed('money', 'Freelance month: {h} paid hours, +{n}', { h: hours, n: kr }); }
+      // new clients each year pay the year's rate for the skill now (never less than the old one)
+      if (Cal.at(S.hour).m === 1) {
+        const r = freelanceJob().rate;
+        if (r > (J.rate || 0)) { J.rate = r; Events.feed('money', 'New clients pay more: your rate is {n} an hour', { n: r }); }
+      }
     }
+    cover();
     const s = C.side;
     if (s && s.launched) {
       const active = s.kind === 'app';
@@ -1126,6 +1247,6 @@ const Career = (() => {
 
   return { ensure, startSearch, hour, day, week, month, review, take, quit, stay, askRaise, canAskRaise, promote, declinePromotion,
     layoffChoice, setOpen, goFreelance, output, perfWord, summary, profile, methods, setMethod,
-    startBootcamp, conference, learnInfo, lose, leave, atHome, perfInfo, promoInfo, freelanceGross, freelanceQuote, quitOutlook, mentor, askMentor,
+    startBootcamp, conference, learnInfo, lose, leave, atHome, perfInfo, promoInfo, freelanceGross, freelanceQuote, quitOutlook, mentor, askMentor, vacationInfo, daysOffQuote, daysOff, coverMonth,
     startupAnswer };
 })();
