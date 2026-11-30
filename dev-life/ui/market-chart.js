@@ -12,6 +12,8 @@
 //
 //   MarketChart.render(el)        the chart, its legend, its reading line and the news into el
 //   MarketChart.draw()            the chart again (a resize, a pick)
+//   MarketChart.focus(skill)      that skill drawn first (the Offers view's *Pay and skills by level* links here; the
+//                                 chart links back to it: *What each level asks and pays*)
 
 const MarketChart = {
   // the series' colours: the dataviz reference palette's first three dark slots, checked on the sheet's #2c3247
@@ -44,6 +46,13 @@ const MarketChart = {
     const hot = skills.filter((s) => tags[s] === 'hot' && pick.indexOf(s) < 0);
     pick.push(hot.length ? hot[0] : skills.find((s) => pick.indexOf(s) < 0));
     this.sel = [pick[0] || null, pick[1] || null, pick[2] || null];
+  },
+  focus(id) {
+    if (!this.sel) this.sel = [null, null, null];
+    if (this.sel.indexOf(id) >= 0) return;
+    const j = this.sel.indexOf(null);
+    this.sel[j >= 0 ? j : 0] = id;
+    this.pick = null;
   },
   toggle(id) {
     const i = this.sel.indexOf(id);
@@ -80,10 +89,16 @@ const MarketChart = {
       '<div class="mcRead"></div>' +
       '<div class="mcLegend">' + legend + '</div>' +
       '<p class="hint small">' + trh('Tap a skill to draw it (up to three). Tap the chart to read a year, a mark under it for the news.') + '</p>' +
+      '<p class="hint small">' + trh('What a junior, a middle, a senior and a lead are asked for and paid now:') +
+      ' <button type="button" class="link small" data-slices>' + trh('Pay and skills by level') + ' →</button></p>' +
       (news ? '<h3>' + trh('Market news') + '</h3><ul class="mcNews">' + news + '</ul>' : '');
     this.canvas = el.querySelector('canvas');
     this.readEl = el.querySelector('.mcRead');
     el.querySelectorAll('[data-sk]').forEach((b) => b.addEventListener('click', () => { this.toggle(b.dataset.sk); this.render(el); }));
+    el.querySelectorAll('[data-slices]').forEach((b) => b.addEventListener('click', () => {
+      CareerTab.open('offers');
+      setTimeout(() => { const h = document.querySelector('.ckSlicesHead'); if (h) h.scrollIntoView({ block: 'start' }); }, 0);
+    }));
     this.wire();
     this.draw();
     if (!this.resizeOn) {

@@ -6,10 +6,14 @@
 // the hero's levels, the equipment, stress, growth, novelty, stability, the perks, the team; the performance and the
 // next review, the latest review of this job, what moves the performance with where to change each part and the
 // crunch's quick boost, the next title's conditions with ✓ / ✗; a promotion, a layoff or a notice to answer; Open to
-// offers; Ask for a raise, Ask a colleague to mentor you, Quit, Go freelance; *Study* — back to the university after
-// dropping out, or a master's after the bachelor's (UniTab.studyHtml); the side project and the startup), the
-// offers waiting (each opens the comparison, ui/offer-compare.js; an interview in
-// progress goes on in ui/interview.js), the profile (ui/profile.js) and the 📈 Market chart (ui/market-chart.js).
+// offers; Ask for a raise, Ask a colleague to mentor you, Quit, Go freelance; *If you quit: what next* beside them —
+// the job search, freelance at its rate, the study, how long the money lasts (Career.quitOutlook), its numbers again in
+// the quit card; *Study* — back to the university after dropping out, or a master's after the bachelor's
+// (UniTab.studyHtml); the side project and the startup), the offers (Open to offers and the filter of the new ones;
+// the offers waiting, each opening the comparison, ui/offer-compare.js; *Filtered out* with each one's reason; the
+// vacancies board *Jobs to grow into* with what is missing and Apply, Offers.board / vacancy / boardApply; *Pay and
+// skills by level* of the hero's directions, Offers.slices, linked with the chart; an interview in progress goes on in
+// ui/interview.js), the profile (ui/profile.js) and the 📈 Market chart (ui/market-chart.js).
 // It also holds the small helpers the other career screens share (the names of titles, kinds, overtime, where, the
 // team, the equipment, a 0..1 number as a word, the stack's chips), so a job reads the same everywhere. Owner:
 // session 3 · track C (career UI). Contract: spec/contracts.md › UI › Tabs; the numbers come from sim/career.js
@@ -96,6 +100,7 @@ const CareerTab = {
     if (!perks || !perks.length) return Glossary.esc(tr('none'));
     return perks.map((p) => { const d = PERKS[p]; return d ? '<span class="ckPerk">' + d.icon + ' ' + Glossary.esc(tr(d.name)) + '</span>' : ''; }).join(' ');
   },
+  weeks(n) { return n === 1 ? tr('1 week') : tr('{n} weeks', { n }); },
   reviewWord(w) { return ({ great: tr('great'), good: tr('good'), ok: tr('fine'), improve: tr("let's improve") })[w] || ''; },
   // why a job of the history ended
   whyName(why) {
@@ -128,7 +133,8 @@ const CareerTab = {
         J ? Math.floor((S.hour - (J.titleSince || J.since)) / 730) : null, SKILL_IDS.map((id) => (S.skills[id] ? S.skills[id].lvl : 0)).join(''));
     } else if (this.view === 'profile') base.push(C.history.length, C.portfolio.length, Math.round(C.reputation), J && J.title, S.learn.certificates.length);
     else if (this.view === 'market') base.push(Cal.ym(S.hour));
-    else base.push(Cal.dayOfHour(S.hour));
+    else base.push(Cal.dayOfHour(S.hour), C.filter, (C.filtered || []).map((o) => o.id).join(), C.board ? [C.board.ym, C.board.list.map((v) => v.applied).join()] : null,
+      J ? [J.id, J.title, J.salary] : null, this.sliceSkill, SKILL_IDS.map((id) => (S.skills[id] ? S.skills[id].lvl : 0)).join(''));
     return JSON.stringify(base);
   },
 
@@ -181,7 +187,7 @@ const CareerTab = {
       '<button type="button" data-open="0" aria-pressed="' + !C.openToOffers + '">' + trh('Off') + '</button></span></div>' +
       '<p class="hint">' + (C.openToOffers ? trh('An offer every few weeks. Each interview takes an evening.') : trh('Off: only a rare call from a [[recruiter]] when people know you.')) + '</p>' +
       (sum.offers.length ? '<button type="button" class="ghost small" data-goview="offers">' + trh('Offers waiting: {n}', { n: sum.offers.length }) + ' →</button>' : '') + '</div>';
-    if (J) h += this.actionsHtml(J, sum);
+    if (J) h += this.actionsHtml(J, sum) + this.afterHtml();
     // back to the university after dropping out, or a master's after the bachelor's (ui/tabs/uni.js builds it)
     h += UniTab.studyHtml();
     h += this.sideHtml(C);
@@ -350,6 +356,47 @@ const CareerTab = {
       '</div>';
   },
 
+  // what comes after quitting, beside Quit (Career.quitOutlook): the last day, the job search without a job, freelance
+  // at the rate it would start at, the study, and how long the money lasts; folded, its key numbers in the summary
+  afterHtml() {
+    const Q = typeof Career.quitOutlook === 'function' ? Career.quitOutlook() : null;
+    if (!Q) return '';
+    const esc = Glossary.esc;
+    const row = (label, value) => '<div class="tRow"><span>' + label + '</span><b>' + value + '</b></div>';
+    const months = (n) => fmtNum(n, n < 10 && n % 1 ? 1 : 0);
+    const sumUp = [];
+    let h = row(trh('Your last day'), esc(fmtDate(Q.last)) + ' <small>' + (S.career.notice ? trh('you gave notice') : trh('after a month of notice')) + '</small>');
+    const O = Q.job;
+    if (O) {
+      sumUp.push(trh('a job in ≈ {time}', { time: this.weeks(O.weeks) }));
+      h += '<div class="ckAfterHead">🔎 ' + trh('Look for a new job') + '</div>' +
+        row(trh('Job offers'), trh('one every ≈ {n} days', { n: O.every })) +
+        row(trh('An interview: the chance'), UniTab.chanceHtml(O.p)) +
+        (S.uni.diploma ? '' : row(trh('With a [[diploma|diploma]]'), UniTab.chanceHtml(O.pDiploma))) +
+        row(trh('Pay as {title}', { title: this.titleName(O.title) }), this.money(O.salary[0]) + '–' + esc(fmtMoney(O.salary[1])) + ' <small>' + trh('before tax') + '</small>') +
+        row(trh('A job in about'), Glossary.esc(this.weeks(O.weeks)));
+    }
+    const F = Q.freelance;
+    if (F && F.from) h += '<div class="ckAfterHead">💻 ' + trh('Work for yourself ([[freelance]])') + '</div><p class="hint">' + trh('Possible from {date}.', { date: fmtMonth(F.from) }) + '</p>';
+    else if (F) {
+      sumUp.push(trh('freelance ≈ {n} a month', { n: fmtMoney(F.gross) }));
+      h += '<div class="ckAfterHead">💻 ' + trh('Work for yourself ([[freelance]])') + '</div>' +
+        row(trh('Your rate'), this.money(F.rate) + ' ' + trh('an hour')) +
+        row(trh('A month at your day plan, before tax'), '≈ ' + this.money(F.gross) + ' <small>' + trh('≈ {n} after tax', { n: fmtMoney(F.net) }) + '</small>') +
+        '<p class="hint small">' + trh('About {p} % of your {h} work hours a month are paid by clients.', { p: Math.round(F.paid * 100), h: fmtNum(F.hours) }) + ' ' +
+        trh('A month can be more or less: clients come and go. No paid holidays.') + '</p>';
+    }
+    if (Q.study) h += '<div class="ckAfterHead">🎓 ' + (Q.study.kind === 'back' ? trh('Back to the university') : trh("A [[master's degree|master]]")) + '</div>' +
+      '<p class="hint">' + trh('Full time from {date}: the Study card below.', { date: fmtDate(Q.study.at) }) + '</p>';
+    sumUp.push(trh('money for ≈ {n} months', { n: months(Q.months) }));
+    h += '<div class="ckAfterHead">🌿 ' + trh('Rest and learn for a while') + '</div>' +
+      row(trh('Your money'), this.money(Q.money) + ' <small>' + trh('account, savings and fund') + '</small>') +
+      row(trh('A month costs you'), '≈ ' + this.money(Q.spend)) +
+      row(trh('It lasts'), trh('≈ {n} months', { n: months(Q.months) }));
+    h += '<p class="hint">' + trh('After quitting there is no [[unemployment money|unemployment-money]]. These numbers come from your skills, your name and the job market now.') + '</p>';
+    return '<details class="tCard ckAfter"' + (this.afterOpen ? ' open' : '') + '><summary><b>' + trh('If you quit: what next') + '</b><small>' + sumUp.join(' · ') + '</small></summary>' + h + '</details>';
+  },
+
   sideHtml(C) {
     const s = C.side;
     const kind = S.routine.choices.side;
@@ -381,6 +428,8 @@ const CareerTab = {
     on('[data-freelance]', () => this.freelance());
     on('[data-mentor]', () => this.askMentor());
     on('[data-day]', () => Tabs.open('day'));
+    const d = el.querySelector('.ckAfter');
+    if (d) d.addEventListener('toggle', () => { this.afterOpen = d.open; });
   },
 
   askRaise() {
@@ -403,10 +452,17 @@ const CareerTab = {
     if (r) HUD.banner(r.ok ? 'A colleague at {company} will be your mentor' : 'Your colleagues are too busy to mentor you now', { company: S.job ? S.job.company : '' });
     this.redraw();
   },
+  // the quit card repeats the key numbers of *If you quit* (Career.quitOutlook)
   quit() {
+    const Q = typeof Career.quitOutlook === 'function' ? Career.quitOutlook() : null;
+    const li = [];
+    if (Q && Q.job) li.push('🔎 ' + trh('A new job in about {time}: {lo}–{hi} before tax', { time: this.weeks(Q.job.weeks), lo: fmtMoney(Q.job.salary[0]), hi: fmtMoney(Q.job.salary[1]) }));
+    if (Q && Q.freelance && !Q.freelance.from) li.push('💻 ' + trh('Freelance: {rate} an hour, ≈ {n} a month before tax', { rate: fmtMoney(Q.freelance.rate), n: fmtMoney(Q.freelance.gross) }));
+    if (Q) li.push('🌿 ' + trh('Your money lasts about {n} months', { n: fmtNum(Q.months, Q.months < 10 && Q.months % 1 ? 1 : 0) }));
     Cards.open({
       title: 'Leave this job?', icon: '💼',
       text: 'You work one more month, then the job ends. After quitting there is no [[unemployment money|unemployment-money]].',
+      html: li.length ? '<ul class="ckAfterList">' + li.map((x) => '<li>' + x + '</li>').join('') + '</ul>' : '',
       choices: [
         { label: 'Stay', primary: true },
         { label: 'Give notice', onPick: () => { Career.quit(); this.redraw(); } }
@@ -414,9 +470,12 @@ const CareerTab = {
     });
   },
   freelance() {
+    const F = typeof Career.freelanceQuote === 'function' ? Career.freelanceQuote() : null;
     Cards.open({
       title: 'Work for yourself?', icon: '💻',
       text: 'You find clients and set your own hours. You are paid for the hours you bill, with no paid holidays.',
+      html: F && !F.from ? '<ul class="ckAfterList"><li>' + trh('Your rate: {rate} an hour', { rate: fmtMoney(F.rate) }) + '</li><li>' +
+        trh('A month at your day plan: ≈ {n} before tax (≈ {net} after)', { n: fmtMoney(F.gross), net: fmtMoney(F.net) }) + '</li></ul>' : '',
       choices: [
         { label: 'Stay where I am', primary: true },
         { label: 'Go freelance', onPick: () => { if (Career.goFreelance()) this.redraw(); } }
@@ -426,29 +485,159 @@ const CareerTab = {
 
   // ---------- the offers waiting ----------
 
+  // Open to offers and the filter, the offers waiting, the ones the filter held back, the vacancies board, the market by
+  // level (spec/career.md › Offers)
   renderOffers(el) {
     const esc = Glossary.esc;
     const C = S.career, J = S.job;
-    let h = this.interviewHtml();
+    let h = this.interviewHtml() + this.openHtml();
+    h += '<h3>' + trh('Offers waiting') + '</h3>';
     if (!C.offers.length) {
       h += '<div class="tCard"><p class="ckNone">' + trh('No offers waiting.') + '</p><p class="hint">' +
-        (C.openToOffers ? trh('You are open to offers: one comes every few weeks.') : trh('Switch on Open to offers in the job view to get more.')) + '</p></div>';
+        (C.openToOffers ? trh('You are open to offers: one comes every few weeks.') : trh('Switch on Open to offers above to get more.')) + '</p></div>';
     }
-    h += '<div class="ckOffers">' + C.offers.map((o) => {
-      const ch = Offers.chance(o);
-      const d = J ? o.salary - J.salary : 0;
-      const arrow = !J || !d ? '' : '<small class="' + (d > 0 ? 'up' : 'down') + '">' + (d > 0 ? '▲ ' : '▼ ') + esc(fmtDelta(d)) + '</small>';
-      return '<button type="button" class="tCard ckOffer" data-offer="' + o.id + '"><span class="ckKind">' + this.kindIcon(o.kind) + '</span>' +
-        '<span class="ckOfMain"><b>' + esc(this.titleName(o.title)) + '</b> · ' + esc(o.company) +
-        '<span class="ckOfSub">' + esc(this.kindName(o.kind)) + ' · ' + esc(this.whereText(o)) + '</span>' +
-        '<span class="ckOfSub">' + (o.expires ? trh('Waits until {date}', { date: fmtDate(o.expires) }) : '') + (o.kept ? ' · ' + trh('kept') : '') + '</span></span>' +
-        '<span class="ckOfRight"><b>' + this.money(o.salary) + '</b>' + arrow +
-        (ch ? '<span class="chance ' + Why.chanceClass(ch.p) + '">' + esc(o.direct ? tr('no interview') : Why.chanceWord(ch.p)) + '</span>' : '') + '</span></button>';
-    }).join('') + '</div>';
+    h += '<div class="ckOffers">' + C.offers.map((o) => this.offerButton(o)).join('') + '</div>';
     if (C.offers.length) h += '<p class="hint">' + trh('Salaries are before tax, as job ads show them. Tap an offer to compare it with your job.') + '</p>';
+    const F = C.filtered || [];
+    if (F.length) {
+      h += '<details class="tCard ckFiltered"' + (this.filteredOpen ? ' open' : '') + '><summary>' + trh('Filtered out ({n})', { n: F.length }) + '</summary>' +
+        '<p class="hint small">' + trh('They did not pass your filter, so no card opened. Tap one to look at it anyway.') + '</p>' +
+        '<div class="ckOffers">' + F.slice().reverse().map((o) => this.offerButton(o, this.reasonHtml(o.filtered))).join('') + '</div></details>';
+    }
+    h += this.boardHtml() + this.slicesHtml();
     el.innerHTML = h;
-    el.querySelectorAll('[data-offer]').forEach((b) => b.addEventListener('click', () => OfferCompare.open(b.dataset.offer)));
-    el.querySelectorAll('[data-interview]').forEach((b) => b.addEventListener('click', () => InterviewUI.open()));
+    const on = (sel, fn) => el.querySelectorAll(sel).forEach((b) => b.addEventListener('click', () => fn(b)));
+    on('[data-offer]', (b) => OfferCompare.open(b.dataset.offer));
+    on('[data-unfilter]', (b) => { const o = Offers.unfilter(b.dataset.unfilter); if (o) OfferCompare.open(o.id); else this.redraw(); });
+    on('[data-interview]', () => InterviewUI.open());
+    on('[data-open]', (b) => { Career.setOpen(b.dataset.open === '1'); this.redraw(); });
+    on('[data-filter]', (b) => { Offers.setFilter(b.dataset.filter); this.redraw(); });
+    on('[data-apply]', (b) => this.apply(b.dataset.apply));
+    on('[data-slice]', (b) => { this.sliceSkill = b.dataset.slice; this.redraw(); });
+    on('[data-chart]', (b) => { if (typeof MarketChart.focus === 'function') MarketChart.focus(b.dataset.chart); this.open('market'); });
+    const d = el.querySelector('.ckFiltered');
+    if (d) d.addEventListener('toggle', () => { this.filteredOpen = d.open; });
+  },
+
+  // an offer as a row: the title, the company, where, the pay and its difference with the job's, the chance; under it
+  // the reason a filtered one was held back (it opens through Offers.unfilter)
+  offerButton(o, reason) {
+    const esc = Glossary.esc;
+    const J = S.job;
+    const ch = Offers.chance(o);
+    const d = J && J.salary ? o.salary - J.salary : 0;
+    const arrow = !d ? '' : '<small class="' + (d > 0 ? 'up' : 'down') + '">' + (d > 0 ? '▲ ' : '▼ ') + esc(fmtDelta(d)) + '</small>';
+    return '<button type="button" class="tCard ckOffer" ' + (reason ? 'data-unfilter' : 'data-offer') + '="' + o.id + '"><span class="ckKind">' + this.kindIcon(o.kind) + '</span>' +
+      '<span class="ckOfMain"><b>' + esc(this.titleName(o.title)) + '</b> · ' + esc(o.company) +
+      '<span class="ckOfSub">' + esc(this.kindName(o.kind)) + ' · ' + esc(this.whereText(o)) + '</span>' +
+      (reason ? '<span class="ckOfSub ckWhy">✗ ' + reason + '</span>' :
+        '<span class="ckOfSub">' + (o.expires ? trh('Waits until {date}', { date: fmtDate(o.expires) }) : '') + (o.kept ? ' · ' + trh('kept') : '') + '</span>') + '</span>' +
+      '<span class="ckOfRight"><b>' + this.money(o.salary) + '</b>' + arrow +
+      (ch ? '<span class="chance ' + Why.chanceClass(ch.p) + '">' + esc(o.direct ? tr('no interview') : Why.chanceWord(ch.p)) + '</span>' : '') + '</span></button>';
+  },
+
+  // why the filter held an offer back, in the numbers it compared (Offers.passes)
+  reasonHtml(r) {
+    if (!r) return '';
+    const n = (v) => fmtNum(v, v % 1 ? 1 : 0);
+    if (r.id === 'pay') return trh('Pay {a} — yours is {b}', { a: fmtMoney(r.offer), b: fmtMoney(r.job) });
+    if (r.id === 'hours') return trh('About {a} h of work a week — yours is {b} h', { a: n(r.offer), b: n(r.job) });
+    if (r.id === 'commute') return trh('[[Commute|commute]] {a} h a week — yours is {b} h', { a: n(r.offer), b: n(r.job) });
+    if (r.id === 'remote') return trh('In the office, {n} days a week', { n: r.offer });
+    if (r.id === 'growth') return trh('Not a higher title; growth {a} — yours is {b}', { a: this.word01(r.offer), b: this.word01(r.job) });
+    return '';
+  },
+
+  // Open to offers (the same switch as the job view's) and the filter of the offers that come by themselves
+  openHtml() {
+    const C = S.career;
+    const f = C.filter || 'all';
+    const names = { all: tr('All'), pay: tr('Higher pay'), hours: tr('Fewer hours'), commute: tr('Shorter commute'), remote: tr('Remote or hybrid'), growth: tr('Better growth') };
+    const esc = Glossary.esc;
+    const vsJob = ['pay', 'hours', 'commute', 'growth'].indexOf(f) >= 0;
+    return '<div class="tCard ckOpen"><div class="tRow"><span>' + trh('Open to offers') + '</span>' +
+      '<span class="seg"><button type="button" data-open="1" aria-pressed="' + !!C.openToOffers + '">' + trh('On') + '</button>' +
+      '<button type="button" data-open="0" aria-pressed="' + !C.openToOffers + '">' + trh('Off') + '</button></span></div>' +
+      '<p class="hint">' + (C.openToOffers ? trh('An offer every few weeks. Each interview takes an evening.') : trh('Off: only a rare call from a [[recruiter]] when people know you.')) + '</p>' +
+      '<div class="ckFilterHead">' + trh('Which new offers open a card') + '</div>' +
+      '<div class="seg col3 ckFilter">' + OFFER_FILTERS.map((id) => '<button type="button" data-filter="' + id + '" aria-pressed="' + (f === id) + '">' + esc(names[id] || id) + '</button>').join('') + '</div>' +
+      '<p class="hint small">' + (f === 'all' ? trh('Every new offer opens as a card.')
+        : trh('An offer that does not pass waits below in Filtered out, with the reason: no card, the time does not stop.') +
+          (vsJob && !S.job ? ' ' + trh('Without a job this filter has nothing to compare with: every offer passes.') : '')) + '</p></div>';
+  },
+
+  // the vacancies board: a few jobs a step or two up, new every month, each with what is missing and Apply
+  boardHtml() {
+    const B = typeof Offers.board === 'function' ? Offers.board() : null;
+    if (!B || !B.list.length) return '';
+    const esc = Glossary.esc;
+    const base = Offers.heroTitle(true).id;
+    const cards = B.list.map((v) => {
+      const I = Offers.vacancy(v.id);
+      if (!I) return '';
+      const eng = v.needs && v.needs.english ? '<span class="ckSkill ' + (this.lvl('english') >= v.needs.english ? 'ok' : 'no') + '">🗣️ ' + esc(this.skillName('english')) + ' <b>' + v.needs.english + '</b> ' +
+        (this.lvl('english') >= v.needs.english ? '✓' : '✗') + '</span>' : '';
+      const miss = I.missing.length ? '<ul class="ckNeeds">' + I.missing.map((m) => '<li class="no">✗ ' + trh(m.text, Why.params(m.params)) + '</li>').join('') + '</ul>'
+        : '<p class="ckReady">✓ ' + trh('You have everything they ask for.') + '</p>';
+      let btn;
+      if (I.can) btn = '<button type="button" class="ghost ckPick" data-apply="' + v.id + '"><b>' + trh('Apply for this job') + '</b><small>' +
+        trh('An interview, as for any offer. Chance: {p}.', { p: Why.chanceWord(I.chance ? I.chance.p : 0) }) + '</small></button>';
+      else btn = '<p class="hint small">' + (I.why === 'applied' ? trh('You applied: the offer waits above.')
+        : I.why === 'far' ? trh('Too far yet: you can apply when each line is at most {n} short.', { n: BOARD_APPLY_GAP })
+          : trh('An offer from them already waits, or you work there.')) + '</p>';
+      return '<div class="tCard ckVac"><div class="ckJobHead"><span class="ckKind">' + this.kindIcon(v.kind) + '</span><div>' +
+        '<div class="ckJobTitle">' + this.titleHtml(v.title) + '</div>' +
+        '<div class="ckJobCo">' + esc(v.company) + ' · ' + esc(this.kindName(v.kind)) + '</div>' +
+        '<div class="ckOfSub">' + esc(this.whereText(v)) + ' · ' + trh('{n} h a day', { n: v.hours }) + ' · ' + esc(this.overtimeText(v)) + '</div></div></div>' +
+        '<div class="tRow"><span>' + trh('Pay before tax') + '</span><b>' + this.money(I.pay[0]) + '–' + esc(fmtMoney(I.pay[1])) + '</b></div>' +
+        '<div class="tRow ckStackRow"><span>' + trh('They ask for') + '</span><span class="ckStack">' + this.stackHtml(v.stack).replace(/^<span class="ckStack">|<\/span>$/g, '') + eng + '</span></div>' +
+        (v.needs && (v.needs.master || v.needs.diploma) ? '<div class="tRow"><span>' + trh('Education') + '</span><b>' + OfferCompare.needsHtml({ diploma: v.needs.diploma, master: v.needs.master }) + '</b></div>' : '') +
+        miss + btn + '</div>';
+    }).join('');
+    return '<h3>' + trh('Jobs to grow into') + '</h3><p class="hint">' +
+      trh('Job ads a step or two above {title}: what they ask for and what is missing. New ones on {date}.', { title: this.titleName(base), date: fmtDate(B.until) }) + '</p>' +
+      '<div class="ckVacs">' + cards + '</div>';
+  },
+
+  apply(id) {
+    const o = Offers.boardApply(id);
+    if (!o) { this.redraw(); return; }
+    this.redraw();
+    OfferCompare.open(o.id);
+  },
+
+  // the market by level of a direction (Offers.slices): what each title asks and pays now, next to the demand chart
+  slicesHtml() {
+    if (typeof Offers.slices !== 'function') return '';
+    const dirs = Offers.directions();
+    if (!dirs.length) return '';
+    if (dirs.indexOf(this.sliceSkill) < 0) this.sliceSkill = dirs[0];
+    const L = Offers.slices(this.sliceSkill);
+    if (!L || !L.rows.length) return '';
+    const esc = Glossary.esc;
+    const range = (a, b) => (a === b ? String(a) : a + '–' + b);
+    const chip = (skill, lo, hi) => {
+      const sk = this.skill(skill), have = this.lvl(skill), st = have >= hi ? 'ok' : have >= lo ? 'part' : 'no';
+      return '<span class="ckSkill ' + st + '" title="' + esc(tr('{skill} {need} — you have {have}', { skill: this.skillName(skill), need: range(lo, hi), have })) + '">' +
+        (sk ? sk.icon : '') + ' ' + esc(this.skillName(skill)) + ' <b>' + range(lo, hi) + '</b> ' + ({ ok: '✓', part: '~', no: '✗' })[st] + '</span>';
+    };
+    const seg = dirs.length > 1 ? '<div class="seg ckDirs">' + dirs.map((s) => { const sk = this.skill(s); return '<button type="button" data-slice="' + s + '" aria-pressed="' + (s === L.skill) + '">' +
+      (sk ? sk.icon + ' ' : '') + esc(this.skillName(s)) + '</button>'; }).join('') + '</div>' : '';
+    const d = L.demand;
+    const dWord = d >= 1.15 ? tr('companies want it more than usual') : d <= 0.9 ? tr('companies want it less than usual') : tr('about as usual');
+    const rows = L.rows.map((r) => {
+      const yearsOk = L.experience >= r.years;
+      return '<div class="ckSlice' + (r.mine ? ' mine' : '') + '"><div class="tRow"><span><b>' + this.titleHtml(r.title) + '</b>' + (r.mine ? ' <em class="ckHere">' + trh('you are here') + '</em>' : '') + '</span>' +
+        '<b>' + this.money(r.pay[0]) + '–' + esc(fmtMoney(r.pay[1])) + '</b></div>' +
+        '<div class="ckStack ckSliceSkills">' + chip(r.main.skill, r.main.lo, r.main.hi) + r.also.map((a) => chip(a.skill, a.lo, a.hi)).join('') + chip('english', r.english[0], r.english[1]) + '</div>' +
+        '<p class="hint small">' + (r.years ? '<span class="' + (yearsOk ? 'ok' : 'no') + '">' + (yearsOk ? '✓ ' : '✗ ') +
+          trh('Offers come after about {n} years of work (you: {have})', { n: fmtNum(r.years, r.years % 1 ? 1 : 0), have: fmtNum(L.experience, L.experience % 1 ? 1 : 0) }) + '</span> · ' : '') +
+          trh('{n} in 10 want a [[diploma|diploma]]', { n: Math.round(r.diploma * 10) }) + '</p></div>';
+    }).join('');
+    return '<h3 class="ckSlicesHead">' + trh('Pay and skills by level') + '</h3>' + seg +
+      '<div class="tCard ckSlices"><p class="hint">' + trh('{skill} now: demand {d}, {word}. It moves the pay by about ×{x}.', { skill: this.skillName(L.skill), d: fmtNum(d, 2), word: dWord, x: fmtNum(L.payX, 2) }) +
+      ' <button type="button" class="link small" data-chart="' + L.skill + '">' + trh('See it on the market chart') + ' →</button></p>' + rows +
+      '<p class="hint small">' + trh('From the job ads now, before tax. The levels are what the offers ask: ✓ you have it for all of them, ~ for some, ✗ not yet. The pay moves with the market.') + '</p></div>';
   }
 };
 

@@ -36,6 +36,13 @@
 //   Career.goFreelance() · Career.output() → the work's output now · Career.perfWord(perf?) → REVIEW_BANDS' word
 //   Career.freelanceGross(plans?) → { hours, paid, gross }   a freelancer's month at the plan's work hours: the hours
 //                                 worked, the share clients pay for on average, the pay before tax (an offer compares it)
+//   Career.freelanceQuote() → { rate, hours, paid, gross, net } | { from: hour } | null   going freelance now: the rate
+//                                 goFreelance would set and freelanceGross of that job at the day plan it would leave
+//                                 (Routine.fix on a copy; null for a freelancer or a student, { from } before FREELANCE_FROM)
+//   Career.quitOutlook() → { last, job: Offers.outlook, freelance: freelanceQuote, study: University.studyInfo | null,
+//                            money, spend, months }   what comes after quitting (the 💼 tab beside Quit): the last day
+//                                 after the notice, the job search without a job, freelance, the study, and how many
+//                                 months the money (account + savings + fund) lasts at the month's costs (Money.spendMonth)
 //   Career.perfInfo() → { perf, target, word, focus, focusMeters, low, fit, stack, ai, equip, own, ot, otExpected,
 //                         otPts, core, tenure, tenureMax } | null   what moves the performance (the 💼 job view)
 //   Career.promoInfo() → { title, months, minMonths, perf, nextReview, main, options: [{ id, perfNeed, rows, ready }] }
@@ -58,7 +65,9 @@
 // layoff ({ at, package } | null), warnings (Hard), confYear, startup ({ since, next, turn, company, sale: kr | null,
 // last: true once a turn's sale was turned down } | null), mentorAsk ({ at, job, company, ok } | null: the last time
 // the hero asked a colleague to mentor them; ok with S.people.mentor 'colleague' while job is S.job.id), read
-// ({ flags: { flag: hour }, log: { from, n } }: the card flags and answers already read);
+// ({ flags: { flag: hour }, log: { from, n } }: the card flags and answers already read), board (the month's vacancies,
+// sim/offers.js › Offers.board; rolled at midnight when the month is new), filter (OFFER_FILTERS, 'all' for an old save)
+// and filtered ([offer]: the offers the filter held back, Offers.deliver);
 // S.learn.bootcamp ({ skill, until } | null). S.job gets titleSince, otHours, billed (freelance hours this month),
 // rate (a freelancer's kr an hour), trial ({ until, hours }: the four-day trial), lockdown (true: sent home by the
 // pandemic, until the offices open again). S.career.side = { kind, hours: { kind: h }, since, users, income, launched, gig,
@@ -82,7 +91,9 @@ const Career = (() => {
     if (ready === S) return;
     ready = S;
     const C = S.career;
-    for (const k of ['nextOffer', 'contacts', 'notice', 'promotion', 'layoff', 'confYear', 'startup', 'mentorAsk']) if (C[k] === undefined) C[k] = null;   // CONTRACT: new fields
+    for (const k of ['nextOffer', 'contacts', 'notice', 'promotion', 'layoff', 'confYear', 'startup', 'mentorAsk', 'board']) if (C[k] === undefined) C[k] = null;   // CONTRACT: new fields
+    if (OFFER_FILTERS.indexOf(C.filter) < 0) C.filter = 'all';     // the 💼 Offers filter: an old save shows every offer
+    if (!Array.isArray(C.filtered)) C.filtered = [];
     if (!C.read || typeof C.read !== 'object') C.read = { flags: {}, log: { from: S.log.from, n: S.log.cards.length } };
     if (!Array.isArray(C.reviews)) C.reviews = [];
     if (typeof C.warnings !== 'number') C.warnings = 0;
@@ -514,7 +525,7 @@ const Career = (() => {
     C.layoff = null;
     C.startup = null;
     C.openToOffers = true;
-    C.nextOffer = S.hour + Rng.int(3, 14) * DAY_H;
+    C.nextOffer = S.hour + Rng.int(OFFER_AFTER_JOB_DAYS[0], OFFER_AFTER_JOB_DAYS[1]) * DAY_H;
     Routine.fix();
   }
 
@@ -619,21 +630,59 @@ const Career = (() => {
     }
   }
 
+  // a freelancer's job as goFreelance makes it (no id yet) and the rate it starts at: the year's base × the best skill
+  function freelanceJob() {
+    const b = Offers.bestTech();
+    return { tpl: 'freelance', kind: 'own', company: S.hero.name, title: 'freelancer', salary: 0,
+      hours: FREELANCE_HOURS, overtime: 'none', overtimePaid: false, where: 'remote', officeDays: 0, dist: 'inner', abroad: false,
+      stack: [{ skill: b.skill || 'web', min: Math.max(1, b.lvl) }], nice: [], equipment: { kind: 'byod', tier: null, minRamGB: null, model: null },
+      stress: 0.45, growth: 0.55, novelty: 0.65, stability: 0.7, perks: [], team: 'distributed',
+      needs: { diploma: false, master: false, english: 2 }, expires: null, source: 'own', kept: false, countered: false, prep: false,
+      rate: Math.round(Offers.base('freelancer') * (0.85 + 0.05 * Math.max(0, b.lvl - 3)) / 10) * 10 };
+  }
+
   function goFreelance() {
     ensure();
     if (S.hour < Cal.parse(FREELANCE_FROM) || studying() || (S.job && S.job.title === 'freelancer')) return false;
     if (S.job) leave('freelance', 0);
-    const b = Offers.bestTech();
-    const offer = { id: State.id('o'), tpl: 'freelance', kind: 'own', company: S.hero.name, title: 'freelancer', salary: 0,
-      hours: FREELANCE_HOURS, overtime: 'none', overtimePaid: false, where: 'remote', officeDays: 0, dist: 'inner', abroad: false,
-      stack: [{ skill: b.skill || 'web', min: Math.max(1, b.lvl) }], nice: [], equipment: { kind: 'byod', tier: null, minRamGB: null, model: null },
-      stress: 0.45, growth: 0.55, novelty: 0.65, stability: 0.7, perks: [], team: 'distributed',
-      needs: { diploma: false, master: false, english: 2 }, expires: null, source: 'own', kept: false, countered: false, prep: false };
+    const offer = Object.assign({ id: State.id('o') }, freelanceJob());
+    const rate = offer.rate;
+    delete offer.rate;
     take(offer);
-    S.job.rate = Math.round(Offers.base('freelancer') * (0.85 + 0.05 * Math.max(0, b.lvl - 3)) / 10) * 10;
+    S.job.rate = rate;
     S.job.billed = 0;
     S.job.nextReview = null;
     return true;
+  }
+
+  // going freelance now, without doing it: the rate and the month at the day plan the freelance job would leave
+  function freelanceQuote() {
+    ensure();
+    if (studying() || (S.job && S.job.title === 'freelancer')) return null;
+    if (S.hour < Cal.parse(FREELANCE_FROM)) return { from: Cal.parse(FREELANCE_FROM) };
+    const job = S.job, routine = S.routine;
+    S.routine = JSON.parse(JSON.stringify(routine));
+    S.job = Object.assign({ id: 'quote', performance: PERF_START, since: S.hour, titleSince: S.hour, nextReview: null, otHours: 0, billed: 0 }, freelanceJob());
+    try {
+      Routine.fix();
+      const g = freelanceGross();
+      return { rate: S.job.rate, hours: g.hours, paid: g.paid, gross: g.gross, net: roundKr(net(g.gross)) };
+    } finally {
+      S.job = job;
+      S.routine = routine;
+    }
+  }
+
+  // what comes after quitting: the options and how long the money lasts (the 💼 tab beside Quit, the quit card)
+  function quitOutlook() {
+    ensure();
+    if (!S.job) return null;
+    const M = S.money;
+    const money = Math.max(0, Math.round((M.cash || 0) + (M.savings || 0) + (M.fund || 0)));
+    const spend = Math.max(SALARY_ROUND, roundKr(Money.spendMonth()));
+    const study = has(University, 'studyInfo') ? University.studyInfo() : null;
+    return { last: S.career.notice || S.hour + NOTICE_DAYS * DAY_H, job: Offers.outlook({ first: OFFER_AFTER_JOB_DAYS }), freelance: freelanceQuote(),
+      study: study && !study.pending ? study : null, money, spend, months: Math.floor(money / spend * 10) / 10 };
   }
 
   // ── startup ──
@@ -1037,6 +1086,8 @@ const Career = (() => {
     if (S.flags.careerStarted || S.job) {
       Offers.day();
       autopilot();
+      // the vacancies board is new on the 1st (its own seeded stream: the life's random numbers stay as they were)
+      if (!studying() && (!C.board || C.board.ym !== Cal.ym(S.hour))) Offers.boardRoll();
     }
   }
 
@@ -1107,5 +1158,6 @@ const Career = (() => {
 
   return { ensure, startSearch, hour, day, week, month, review, take, quit, stay, askRaise, canAskRaise, promote, declinePromotion,
     layoffChoice, setOpen, goFreelance, output, perfWord, summary, profile, methods, planHead, setLearning, queueAdd, queueRemove,
-    startBootcamp, conference, learnInfo, lose, leave, atHome, perfInfo, promoInfo, freelanceGross, mentor, askMentor, startupAnswer };
+    startBootcamp, conference, learnInfo, lose, leave, atHome, perfInfo, promoInfo, freelanceGross, freelanceQuote, quitOutlook, mentor, askMentor,
+    startupAnswer };
 })();

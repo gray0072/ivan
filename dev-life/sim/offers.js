@@ -28,6 +28,26 @@
 //                                 and with one, the share of offers that want a diploma, the pay before tax, the days
 //                                 between offers while looking without a job (the mean of the roll), the first offer's
 //                                 days (Career.startSearch) and the weeks to a job if every interview is taken. No Rng.
+//                                 opts { first: [a, b] } — the first offer's days (a worker who quits: OFFER_AFTER_JOB_DAYS)
+// The market by level (the 💼 Offers view's *Pay and skills by level*):
+//   Offers.directions() → [skill ids]   the job's main skill, then the hero's best main tech skills (≤ 3)
+//   Offers.slices(skill?) → { skill, demand, payX, experience, title, rows: [{ title, years, main: { skill, lo, hi },
+//                                 also: [{ skill, lo, hi, share }], english: [lo, hi], diploma, pay: [lo, hi], templates,
+//                                 mine }] }   junior, middle, senior, lead of a direction: the levels the offers of that
+//                                 title ask (the templates whose main skill it is), the years their offers come after,
+//                                 the pay an offer brings now (the same numbers as roll, the jitter's ends). No Rng.
+// The vacancies board (CONTRACT: S.career.board = { ym, at, until, list: [vacancy] }, a vacancy is an offer object with
+// id 'b<yyyymm>-<n>', source 'board', applied; sim/career.js adds the field):
+//   Offers.board() → the month's board (rolled when missing or old; null while studying full time)
+//   Offers.boardRoll()            the month's BOARD_SIZE vacancies a step or two above the hero's title (or the job's),
+//                                 the n-th in the hero's n-th direction (Offers.directions) where it has a job of that
+//                                 title, from a stream seeded by S.seed and the month: S.rng and S.nextId stay as they were
+//   Offers.vacancy(id) → { v, missing, gap, ready, can, chance, pay: [lo, hi], why: null | 'applied' | 'far' | 'waiting' }
+//   Offers.boardApply(id) → offer | null   the vacancy as a real offer in S.career.offers (its comparison, its interview)
+// The filter (CONTRACT: S.career.filter — one of OFFER_FILTERS, 'all' by default; S.career.filtered — the offers that did
+// not pass, each with `filtered`: { id: 'pay' | 'hours' | 'commute' | 'remote' | 'growth', offer, job, title? }):
+//   Offers.passes(offer, filter?) → null | the reason · Offers.setFilter(id) · Offers.deliver(offer) (day(): an offer that
+//   came by itself goes to the list or to S.career.filtered — no card, no Bus `offer`) · Offers.unfilter(id) → offer
 // The comparison card (ui/offer-compare.js):
 //   Offers.compare(offer) → rows [{ id, cur, new, better: -1 | 0 | 1, missing: null | { text, params } }] (a freelancer's
 //                                 salary row: cur = Career.freelanceGross().gross, `freelance` = that month); ids: salary,
@@ -267,15 +287,20 @@ const Offers = (() => {
   function list() { return S.career.offers; }
   function find(id) { return S.career.offers.find((o) => o.id === id) || null; }
 
-  function receive(offer) {
+  // the oldest offers go past OFFERS_MAX (never the one an interview is about)
+  function trim() {
     const L = S.career.offers;
-    L.push(offer);
     const busy = S.career.interview ? S.career.interview.offer : null;
     while (L.length > OFFERS_MAX) {
       const i = L.findIndex((o) => o.id !== busy);
       if (i < 0) break;
       L.splice(i, 1);
     }
+  }
+
+  function receive(offer) {
+    S.career.offers.push(offer);
+    trim();
     Events.feed('job', 'A job offer: {title} at {company}', { title: offer.title, company: offer.company });
     Bus.emit('offer', { offer });
     return offer;
@@ -622,8 +647,22 @@ const Offers = (() => {
     return d;
   }
 
-  // the job search of a student who would leave now: the same numbers the offers and the interviews will use
-  function outlook() {
+  // the pay a template's offer of a title brings now, before the jitter: [lo, hi] over the random AI line (roll may add
+  // AI tools to the stack from 2025, which moves the stack's demand) — the market's number roll() starts from
+  function tplPay(t, title) {
+    const where = t.where === 'any' ? 'office' : t.where;
+    const stack = buildStack(t, title, true);
+    const kr = [salaryFor(title.id, t.kind, stack, { abroad: t.abroad, where })];
+    if (stack.length < 3 && yearInt() >= 2025 && Skills.isOpen('ai') && !stack.some((s) => s.skill === 'ai')) {
+      kr.push(salaryFor(title.id, t.kind, stack.concat({ skill: 'ai', min: 1 }), { abroad: t.abroad, where }));
+    }
+    return [Math.min.apply(null, kr), Math.max.apply(null, kr)];
+  }
+
+  // the job search of someone who would look without a job now (a student who leaves, a worker who quits): the same
+  // numbers the offers and the interviews will use. opts.first: the first offer's days ([a, b], OFFER_FIRST_DAYS)
+  function outlook(opts) {
+    const O = opts || {};
     let title = heroTitle(true), list = [];
     for (let guard = 0; guard < 6 && title; guard++) {
       const id = title.id;
@@ -643,21 +682,226 @@ const Offers = (() => {
       const of = (asks) => ({ stack, kind: t.kind, title: title.id, prep: false, needs: { diploma: asks, master: !!t.needs.master, english: t.needs.english } });
       const p = (o) => pOf(o, imp, questionsOn() ? Math.min(1, fit(o) * 0.8 + 0.1) : null);
       const free = p(of(false)), asks = p(of(true));
-      const kr = salaryFor(title.id, t.kind, stack, { abroad: t.abroad, where: t.where === 'any' ? 'office' : t.where });
+      const kr = tplPay(t, title);
       W += w;
       pNo += w * (d * asks + (1 - d) * free);
       pDip += w * free;
       dip += w * d;
-      lo = Math.min(lo, kr);
-      hi = Math.max(hi, kr);
+      lo = Math.min(lo, kr[0]);
+      hi = Math.max(hi, kr[1]);
     }
     if (!(W > 0)) return null;
     const every = gapDays(true);
-    const first = OFFER_FIRST_DAYS;
+    const first = O.first || OFFER_FIRST_DAYS;
     const pAvg = pNo / W;
     const weeks = Math.max(1, Math.round(((first[0] + first[1]) / 2 + (1 / Math.max(0.05, pAvg) - 1) * every) / 7));
     return { title: title.id, p: r2(pAvg), pDiploma: r2(pDip / W), diploma: r2(dip / W),
       salary: [roundKr(lo * SALARY_JITTER[0]), roundKr(hi * SALARY_JITTER[1])], every: Math.round(every), first, weeks };
+  }
+
+  // ── the market by level: what each title asks for in a direction and what it pays now ──
+
+  // the hero's directions: the job's main skill, then the best main tech skills (at most three)
+  function directions() {
+    const out = [];
+    const add = (s) => { if (s && SKILL_FIELDS[s] && SKILL_FIELDS[s].main && Skills.isOpen(s) && out.indexOf(s) < 0) out.push(s); };
+    if (S.job && S.job.stack && S.job.stack[0]) add(S.job.stack[0].skill);
+    SKILL_IDS.filter((s) => SKILL_FIELDS[s] && SKILL_FIELDS[s].main && lvl(s) > 0).sort((a, b) => lvl(b) - lvl(a)).forEach(add);
+    if (!out.length) add('backend');
+    return out.slice(0, 3);
+  }
+
+  // the rows of a direction: for each title of the ladder's first steps the templates whose main skill it is (as the
+  // roll weighs them, without the hero's fit), their skills with the levels asked (the main one, the others asked by
+  // at least SLICE_SHARE of them, the title's own soft skills), English, the share that wants a diploma, the years of
+  // work the offers of that title come after (heroTitle) and the pay range an offer brings now (tplPay × the jitter)
+  function slices(skill) {
+    const sk = skill || directions()[0];
+    const mine = heroTitle(true);
+    const rows = [];
+    for (const id of ['junior', 'middle', 'senior', 'lead']) {
+      const title = TITLE[id];
+      const list = OFFER_TEMPLATES.filter((t) => !t.special && t.stack[0].skill === sk && t.titles.indexOf(id) >= 0 && tplOpen(t));
+      if (!list.length) continue;
+      let W = 0, lo = Infinity, hi = 0, dip = 0;
+      const skills = {}, eng = [Infinity, 0];
+      for (const t of list) {
+        const w = t.weight * Market.stackDemand(t.stack.map((s) => s.skill));
+        W += w;
+        const pay = tplPay(t, title);
+        lo = Math.min(lo, pay[0]);
+        hi = Math.max(hi, pay[1]);
+        dip += w * (t.needs.diploma === null ? (COMPANY_KINDS[t.kind] || COMPANY_KINDS.product).diploma : t.needs.diploma ? 1 : 0);
+        eng[0] = Math.min(eng[0], t.needs.english || 0);
+        eng[1] = Math.max(eng[1], t.needs.english || 0);
+        for (const s of buildStack(t, title, true)) {
+          const x = skills[s.skill] || (skills[s.skill] = { skill: s.skill, lo: s.min, hi: s.min, w: 0 });
+          x.lo = Math.min(x.lo, s.min);
+          x.hi = Math.max(x.hi, s.min);
+          x.w += w;
+        }
+      }
+      if (!(W > 0)) continue;
+      const main = skills[sk] || { skill: sk, lo: title.level, hi: title.level, w: W };
+      const also = Object.keys(skills).filter((s) => s !== sk && skills[s].w / W >= SLICE_SHARE).map((s) => skills[s])
+        .sort((a, b) => b.w - a.w).slice(0, 3).map((x) => ({ skill: x.skill, lo: x.lo, hi: x.hi, share: r2(x.w / W) }));
+      rows.push({ title: id, years: title.years || 0, main: { skill: sk, lo: main.lo, hi: main.hi }, also,
+        english: [eng[0], eng[1]], diploma: r2(dip / W), pay: [roundKr(lo * SALARY_JITTER[0]), roundKr(hi * SALARY_JITTER[1])],
+        templates: list.map((t) => t.id), mine: id === mine.id });
+    }
+    return { skill: sk, demand: r2(Market.demand(sk)), payX: r2(1 + SALARY_SPREAD * SALARY_DEMAND_X * (Market.demand(sk) - 1)),
+      experience: experience(), title: mine.id, rows };
+  }
+
+  // ── the vacancies board: a few jobs to grow into, new every month ──
+
+  // the titles of the board: the next steps up from the hero's title (or the job's, if higher) and one more beyond
+  function boardTitles() {
+    let base = heroTitle(true);
+    if (S.job && TITLE[S.job.title] && TITLE[S.job.title].ladder !== 'out' && TITLE[S.job.title].rank > base.rank) base = TITLE[S.job.title];
+    const up = (t) => t.next.map((id) => TITLE[id]).filter((x) => x && x.ladder !== 'out');
+    const n1 = up(base);
+    if (!n1.length) return [base.id, base.id, base.id];
+    const a = n1[0], b = n1[1] || n1[0];
+    const n2 = up(a);
+    return [a.id, b.id, (n2[0] || b).id];
+  }
+
+  // the month's board, rolled from a stream seeded by the life and the month: S.rng and the ids are left as they were,
+  // so the board never changes the life. Sim/career.js calls it at midnight; board() fills a missing one
+  function boardRoll() {
+    const C = S.career;
+    const ym = Cal.ym(S.hour);
+    const a = Cal.at(S.hour);
+    const until = a.m === 12 ? Cal.hourOf(a.y + 1, 1, 1, 0) : Cal.hourOf(a.y, a.m + 1, 1, 0);
+    const rng = S.rng, nid = S.nextId;
+    const list = [];
+    S.rng = Rng.hash('board', S.seed, ym);
+    try {
+      const titles = boardTitles();
+      const dirs = directions();
+      for (let i = 0; i < BOARD_SIZE; i++) {
+        // the hero's directions first (the job's main skill, the best skills), then any job of the title as the roll picks
+        const title = titles[i % titles.length];
+        const dir = dirs[i];
+        const own = dir ? OFFER_TEMPLATES.filter((t) => !t.special && t.stack[0].skill === dir && t.titles.indexOf(title) >= 0 && tplOpen(t)) : [];
+        let v = null;
+        for (let k = 0; k < 4; k++) {
+          const tpl = own.length ? Rng.weighted(own, (t) => t.weight * Market.stackDemand(t.stack.map((s) => s.skill))) : null;
+          v = roll(tpl ? { tpl: tpl.id, title, source: 'board' } : { title, source: 'board' });
+          if (!list.some((x) => x.company === v.company || x.tpl === v.tpl && x.title === v.title)) break;
+        }
+        v.id = 'b' + ym.replace('-', '') + '-' + (i + 1);
+        v.expires = until;
+        v.applied = false;
+        list.push(v);
+      }
+    } finally {
+      S.rng = rng;
+      S.nextId = nid;
+    }
+    C.board = { ym, at: S.hour, until, list };
+    return C.board;
+  }
+
+  // the board now (null while studying full time: no offers then)
+  function board() {
+    if (studying()) return null;
+    const B = S.career.board;
+    if (!B || B.ym !== Cal.ym(S.hour)) return boardRoll();
+    return B;
+  }
+
+  // a vacancy against the hero: what is missing (Offers.missing and the years of work its title's offers come after),
+  // whether Apply is open (every skill and the years at most BOARD_APPLY_GAP short, no diploma or master's missing that
+  // it insists on is fine — the interview's chance falls), the interview's chance and the pay range it shows
+  function vacancy(arg) {
+    const B = S.career.board;
+    const v = typeof arg === 'string' ? (B ? B.list.find((x) => x.id === arg) : null) : arg;
+    if (!v) return null;
+    const miss = missing(v);
+    const t = TITLE[v.title];
+    const years = t ? t.years || 0 : 0, have = experience();
+    if (have < years) miss.push({ text: 'Work experience {need} years — you have {have}', params: { need: years, have } });
+    let gap = Math.max(0, years - have);
+    for (const s of v.stack) gap = Math.max(gap, s.min - lvl(s.skill));
+    if (v.needs && v.needs.english) gap = Math.max(gap, v.needs.english - lvl('english'));
+    const ch = chance(v);
+    const can = !v.applied && gap <= BOARD_APPLY_GAP && !S.career.offers.some((o) => o.company === v.company) && !(S.job && S.job.company === v.company);
+    return { v, missing: miss, gap: Math.round(gap * 10) / 10, ready: !miss.length, can, chance: ch,
+      pay: [roundKr(v.salary * (1 - BOARD_PAY_SPREAD)), roundKr(v.salary * (1 + BOARD_PAY_SPREAD))],
+      why: v.applied ? 'applied' : gap > BOARD_APPLY_GAP ? 'far' : can ? null : 'waiting' };
+  }
+
+  // Apply: the vacancy becomes a real offer in 💼 Offers (its comparison and its interview as any offer's) → the offer
+  function boardApply(id) {
+    const I = vacancy(id);
+    if (!I || !I.can) return null;
+    I.v.applied = true;
+    const offer = JSON.parse(JSON.stringify(I.v));
+    delete offer.applied;
+    offer.id = State.id('o');
+    offer.source = 'board';
+    offer.expires = S.hour + OFFER_KEEP_DAYS * 24;
+    offer.kept = false;
+    S.career.offers.push(offer);
+    trim();
+    Events.feed('job', 'You applied: {title} at {company}', { title: offer.title, company: offer.company });
+    return offer;
+  }
+
+  // ── the filter of the offers that come by themselves ──
+
+  const workWeek = (j) => r2(((j.hours || 8) + (OVERTIME_EXPECTED[j.overtime] || 0)) * 5);
+  const payOf = (j) => (j.title === 'freelancer' && has(Career, 'freelanceGross') ? (Career.freelanceGross() || {}).gross || 0 : j.salary || 0);
+
+  // null when the offer passes the filter (S.career.filter), else why not: { id, offer, job } (the numbers compared).
+  // Without a job, the filters that compare with it let every offer through
+  function passes(offer, filter) {
+    const f = filter || S.career.filter || 'all';
+    const J = S.job;
+    if (f === 'all') return null;
+    if (f === 'remote') return offer.where === 'office' ? { id: 'remote', offer: offer.officeDays || 5, job: null } : null;
+    if (!J) return null;
+    if (f === 'pay') { const a = offer.salary, b = payOf(J); return a > b ? null : { id: 'pay', offer: a, job: b }; }
+    if (f === 'hours') { const a = workWeek(offer), b = workWeek(J); return a < b ? null : { id: 'hours', offer: a, job: b }; }
+    if (f === 'commute') { const a = commuteWeek(offer), b = commuteWeek(J); return a < b || a === 0 ? null : { id: 'commute', offer: a, job: b }; }
+    if (f === 'growth') {
+      const ra = TITLE[offer.title] ? TITLE[offer.title].rank : 0, rb = TITLE[J.title] ? TITLE[J.title].rank : 0;
+      return ra > rb || (ra === rb && offer.growth > (J.growth || 0)) ? null : { id: 'growth', offer: offer.growth, job: J.growth || 0, title: offer.title };
+    }
+    return null;
+  }
+
+  function setFilter(f) {
+    if (OFFER_FILTERS.indexOf(f) < 0) return false;
+    S.career.filter = f;
+    return true;
+  }
+
+  // an offer that came by itself: into the list (its card, Bus `offer`), or, when it does not pass the filter, into
+  // S.career.filtered with the reason (no card, no pause; the oldest goes past OFFERS_MAX)
+  function deliver(offer) {
+    const why = passes(offer);
+    if (!why) return receive(offer);
+    offer.filtered = why;
+    const L = S.career.filtered;
+    L.push(offer);
+    while (L.length > OFFERS_MAX) L.shift();
+    Events.feed('job', 'An offer from {company} did not pass your filter', { company: offer.company });
+    return offer;
+  }
+
+  // a filtered offer opened after all: into the offers waiting (its comparison opens as any offer's)
+  function unfilter(id) {
+    const L = S.career.filtered;
+    const i = L.findIndex((o) => o.id === id);
+    if (i < 0) return null;
+    const o = L.splice(i, 1)[0];
+    delete o.filtered;
+    S.career.offers.push(o);
+    trim();
+    return o;
   }
 
   function schedule() { S.career.nextOffer = S.hour + Math.round(gapDays() * 24); }
@@ -670,15 +914,17 @@ const Offers = (() => {
       remove(o.id);
       Events.feed('job', 'The offer from {company} has expired', { company: o.company });
     }
+    C.filtered = C.filtered.filter((o) => o.expires === null || o.expires === undefined || o.expires > S.hour);
     if (studying()) return;
     if (C.nextOffer === null || C.nextOffer === undefined) { schedule(); return; }
     if (S.hour < C.nextOffer) return;
     const open = C.openToOffers;
-    if (open || C.reputation >= OFFER_RECRUITER_REP) receive(roll({ source: open ? 'roll' : 'recruiter' }));
+    if (open || C.reputation >= OFFER_RECRUITER_REP) deliver(roll({ source: open ? 'roll' : 'recruiter' }));
     schedule();
   }
 
   return { roll, receive, find, list, salaryFor, base, bandTop, heroTitle, bestTech, experience, pause, score, outlook, compare, missing, chance, week,
     decline, keep, counter, prepare, accept, interviewStart, apply: interviewStart, chat, question, answer, result,
-    autoInterview, day, schedule, commuteWeek, ramGB, fit };
+    autoInterview, day, schedule, commuteWeek, ramGB, fit, directions, slices, board, boardRoll, vacancy, boardApply, passes, setFilter, deliver,
+    unfilter };
 })();

@@ -120,7 +120,9 @@ The one source: `sim/state.js` → `State.newLife(opts)`; read it — the commen
              exams, session, sessions, today, master, leave, paper, eve, repeat, dropped, back },   // the last row: session 2 (below)
   job:     null | offer (§ 9) + { performance: 0..100, since, nextReview },
   career:  { history: [{ title, kind, company, from, to, why }], reputation: 0..100, portfolio: [{ kind, id, hour }], talks,
-             openToOffers, offers: [offer], interview, raiseAsked, side, unemployed },
+             openToOffers, offers: [offer], interview, raiseAsked, side, unemployed,
+             filter: 'all'|'pay'|'hours'|'commute'|'remote'|'growth', filtered: [offer + { filtered: { id, offer, job } }],
+             board: null | { ym, at, until, list: [offer + { applied }] } },   // the last row: sim/career.js › ensure (spec/career.md › The 💼 Offers view)
   market:  { demand: { skillId: 0.5..2 }, juniors, shocks, news },
   home:    { id, since, comfort, furniture: [ids], food: { fast, cook, canteen, delivery } (shares, sum 1), coffee, helpers: [ids],
              commute: { dist, means }, abroad, owned: [{ id, since, paid, loan }] (every home owned: the one lived in when bought and the ones
@@ -269,7 +271,7 @@ An offer (rolled by `Offers.roll()`, kept in `S.career.offers`, copied into `S.j
   perks: ['canteen'], team: 'friendly'|'tense'|'distributed', needs: { diploma, master, english }, expires: hour | null }
 ```
 
-Company names are proper names (not translated), from a list in `data/jobs.js`. `S.job` adds `lockdown` (true while the pandemic keeps an office or hybrid job at home, `sim/career.js`; `where` is then `'remote'`, and the company decides at HISTORY `hybrid` whether it comes back as hybrid).
+Company names are proper names (not translated), from a list in `data/jobs.js`. `S.job` adds `lockdown` (true while the pandemic keeps an office or hybrid job at home, `sim/career.js`; `where` is then `'remote'`, and the company decides at HISTORY `hybrid` whether it comes back as hybrid). An offer's `source` is `'roll' | 'recruiter' | 'cheat' | 'internship' | 'max' | 'board'` (applied for from the vacancies board); a vacancy of `S.career.board` is an offer object with the id `'b<yyyymm>-<n>'` and `applied`, rolled from its own seeded stream (`S.rng` untouched); an offer the filter held back sits in `S.career.filtered` with `filtered` (the reason) until it is opened (`Offers.unfilter`) or expires.
 
 ## 10. Events of the Bus
 

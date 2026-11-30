@@ -346,6 +346,7 @@ const OVERTIME_PAY_X = 1.5;                // paid overtime: the hourly rate × 
 // offers (sim/offers.js)
 const OFFER_EVERY_DAYS = [14, 42];         // open to offers: the next one in this many days (spec: every 2–6 weeks)…
 const OFFER_FIRST_DAYS = [3, 10];          // the job search begins (Career.startSearch): the first offer in this many days
+const OFFER_AFTER_JOB_DAYS = [3, 14];      // a job ended (quit, laid off, let go): the first offer in this many days
 const OFFER_RECRUITER_DAYS = [90, 240];    // …not open: a recruiter calls this rarely…
 const OFFER_RECRUITER_REP = 40;            // …and only with a reputation above this
 const OFFER_REP_X = 0.8;                   // the gap ÷ (1 + reputation / 100 × this)
@@ -360,6 +361,16 @@ const OFFER_COUNTER = { ok: 0.45, lose: 0.15, salary: [0.04, 0.1], repX: 0.004 }
 const OFFER_REMOTE = [[2010, 0.03], [2019, 0.06], [2020.2, 0.6], [2021.5, 0.45], [2023, 0.25], [2030, 0.3]];   // share of
                                            // remote offers by year (linear, the last held)
 const OFFER_HYBRID = [[2010, 0.02], [2019, 0.08], [2020.2, 0.3], [2022, 0.55], [2030, 0.55]];   // share of hybrid offers
+// the 💼 Offers view's filter for the offers that come by themselves (S.career.filter): one choice; an offer that does
+// not pass waits in "Filtered out" with the reason, without a card (spec/career.md › Offers › The filter)
+const OFFER_FILTERS = ['all', 'pay', 'hours', 'commute', 'remote', 'growth'];
+// the vacancies board (Offers.board, spec/career.md › Offers › Vacancies): a few jobs a step or two above the hero's
+// title, new on the 1st of every month from a stream seeded by the life and the month (never the life's own stream)
+const BOARD_SIZE = 3;                      // vacancies on the board
+const BOARD_APPLY_GAP = 1;                 // Apply opens when every skill (and the years of work) is at most this short
+const BOARD_PAY_SPREAD = 0.05;             // a vacancy shows its pay as ± this around the number the offer then brings
+const SLICE_SHARE = 0.3;                   // the market by level (Offers.slices): a skill is "often asked" when this share
+                                           // of a title's offers in the direction (by their weight) asks for it
 // the pandemic (sim/career.js › lockdown; spec/timeline.md › chapter 4): an office or hybrid job works from home from
 // the HISTORY event `from` until `until`, then the company calls its people back as hybrid (`days` in the office a week)
 // by its kind's chance, the rest stay remote; a relocation abroad always comes back (the hero lives there)

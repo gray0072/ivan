@@ -20,6 +20,8 @@
 //   Money.month()                 closeMonth + openMonth (the contract's name)
 //   Money.monthLines() → [{ line, dir: 'in' | 'out', kr }]   this month so far, biggest first (the Why? sheet)
 //   Money.previewMonth(plans) → kr   the month's balance a pair of plans would give (the routine's preview)
+//   Money.spendMonth(plans) → kr  what a month costs at those plans: the fixed lines, the food, going out with friends
+//                                 (the 💼 tab's *If you quit*: how long the money lasts)
 //   Money.foodMonth() → kr        the food a month now (this year's money)
 //   Money.fundInfo() → { value, put, gain, pct, year, months: [{ ym, kr, pct }] }   the index fund for the 💰 tab: what
 //                                 it is worth, what was put in (less what was taken out), the gain or loss, the
@@ -357,6 +359,15 @@ const Money = (() => {
   }
 
   // the month's balance a pair of plans would give at today's prices (fun by the friends' hours)
+  function spendMonth(plans) {
+    const p = plans || S.routine.plans;
+    let kr = 0;
+    for (const f of S.money.fixed) if (f.kind !== 'food') kr += f.amount;
+    kr += foodMonth();
+    if (!S.money.tight) kr += price((p.weekday.friends * 5 + p.weekend.friends * 2) * FUN_KR_PER_FRIENDS_H) * 365.25 / 12 / 7;
+    return kr;
+  }
+
   function previewMonth(plans) {
     const p = plans || S.routine.plans;
     let kr = 0;
@@ -364,12 +375,10 @@ const Money = (() => {
     if (S.job && S.job.salary > 0) kr += net(S.job.salary);
     // a freelancer: the month the plan's work hours bring on average (Career.freelanceGross)
     else if (S.job && S.job.title === 'freelancer' && has(Career, 'freelanceGross')) kr += net((Career.freelanceGross(p) || {}).gross || 0);
-    for (const f of S.money.fixed) if (f.kind !== 'food') kr -= f.amount;
-    kr -= foodMonth();
-    if (!S.money.tight) kr -= price((p.weekday.friends * 5 + p.weekend.friends * 2) * FUN_KR_PER_FRIENDS_H) * 365.25 / 12 / 7;
+    kr -= spendMonth(p);
     return Math.round(kr);
   }
 
   return { price, net, add, spend, bill, canAfford, move, worth, foodMonth, ensure, day, openMonth, closeMonth, month,
-    hourStart, hourPop, monthLines, previewMonth, stipendLevel, inflation, fundInfo };
+    hourStart, hourPop, monthLines, previewMonth, spendMonth, stipendLevel, inflation, fundInfo };
 })();
