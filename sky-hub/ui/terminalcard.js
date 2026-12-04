@@ -30,7 +30,7 @@ const TerminalCard = (() => {
 
   function terminal(b) {
     const T = terminalDef(b), working = Construction.working(b), day = !!game.day && game.phase === 'day';
-    let h = row(tr('Kind'), tr(TERMINAL_KINDS[b.kind].name) + ' · ' + tr(TERMINAL_SIZE_NAMES[b.size]));
+    let h = row(tr('Kind'), trIn('terminal', TERMINAL_KINDS[b.kind].name) + ' · ' + trIn('size', TERMINAL_SIZE_NAMES[b.size]));
     h += row(tr('Gates'), T.gates + (T.bridged ? ' · ' + tr('{n} with a jet bridge', { n: T.bridged }) : ''));
     const cap = terminalCapacity(b);
     h += row(tr('Passengers an hour'), fmtNum(cap) + (b.build ? ' / ' + fmtNum(T.paxHour) : ''));
@@ -50,9 +50,9 @@ const TerminalCard = (() => {
       const wait = crowd ? Math.round(crowd.waits[q] || 0) : 0, people = crowd ? crowd[q] : 0;
       h += '<div class="desk"><div class="deskHead"><span>' + esc(tr(label)) + '</span><small>' +
         esc(tr('{i} of {m} installed', { i: inst, m: max[what] })) + '</small></div>';
-      h += '<div class="deskRow"><button class="mini" data-act="open:' + what + ':-1"' + (day && open > 0 ? '' : ' disabled') + ' aria-label="Close one">−</button>' +
+      h += '<div class="deskRow"><button class="mini" data-act="open:' + what + ':-1"' + (day && open > 0 ? '' : ' disabled') + ' aria-label="' + esc(tr('Close one')) + '">−</button>' +
         '<b class="openN">' + esc(tr('{n} open', { n: open })) + (use < inst ? ' <small>(' + esc(tr('{n} usable', { n: use })) + ')</small>' : '') + '</b>' +
-        '<button class="mini" data-act="open:' + what + ':1"' + (day && open < use ? '' : ' disabled') + ' aria-label="Open one">+</button>' +
+        '<button class="mini" data-act="open:' + what + ':1"' + (day && open < use ? '' : ' disabled') + ' aria-label="' + esc(tr('Open one')) + '">+</button>' +
         '<span class="q ' + (wait <= QUEUE_BADGE_OK ? 'ok' : wait <= QUEUE_BADGE_BAD ? 'mid' : 'bad') + '">' + (day ? esc(tr('queue {m} min · {n} people', { m: wait, n: people })) : '') + '</span></div>';
       if (inst < max[what]) h += '<button class="act" data-act="buy:' + what + '"' + (buy.ok ? '' : ' disabled') + '><span>' + esc(tr('Buy one more')) + '</span><small>' +
         (buy.ok ? fmtMoney(buy.cost) : esc(buy.reason || '')) + '</small></button>';
@@ -80,7 +80,7 @@ const TerminalCard = (() => {
     }
     // the charges of its kind
     const lv = game.charges[b.kind];
-    h += '<div class="row"><span>' + esc(tr('Charges ({kind})', { kind: tr(TERMINAL_KINDS[b.kind].name).toLowerCase() })) + '</span></div><div class="seg">' +
+    h += '<div class="row"><span>' + esc(tr('Charges ({kind})', { kind: trIn('terminal', TERMINAL_KINDS[b.kind].name).toLowerCase() })) + '</span></div><div class="seg">' +
       [['low', 'Low'], ['normal', 'Normal'], ['high', 'High']].map(([k, n]) => '<button class="btn toggle' + (k === lv ? ' on' : '') + '" data-act="charge:' + k + '">' + esc(tr(n)) + '</button>').join('') + '</div>';
     return h;
   }

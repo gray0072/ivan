@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest?v=1">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
 <meta name="theme-color" content="#13202c">
-<link rel="stylesheet" href="styles.css?v=5">
+<link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
 <canvas id="map"></canvas>
@@ -56,6 +56,7 @@
 <div id="tray" hidden><div id="trayTeams" hidden></div><div id="trayList"></div></div>
 <div id="notices"><button id="peopleNotice" hidden></button><button id="offerNotice" hidden></button><div id="askLine" hidden></div></div>
 <div id="banner"></div>
+<div id="hint" hidden></div>
 <div id="tip"></div>
 <div id="noiseLegend" hidden></div>
 <div id="bottleLegend" hidden></div>
@@ -101,17 +102,12 @@
       <button class="btn toggle" data-sound="off" data-i18n>Off</button>
     </div>
     <div class="btnRow small">
-      <button class="btn secondary" id="helpBtn" data-i18n>How to play</button>
+      <span data-i18n>First-game hints</span>
+      <button class="btn toggle" data-hints="on" data-i18n>On</button>
+      <button class="btn toggle" data-hints="off" data-i18n>Off</button>
     </div>
-    <div id="help" hidden>
-      <p data-i18n>Choose a country and a site, then build on your land (outlined on the map): a <b>runway</b>, a <b>taxiway</b> from it, an <b>apron</b> with stands, a <b>terminal</b> facing the apron with a <b>road</b> to the highway behind it, a control tower and a fire station.</p>
-      <p data-i18n>Pick a tool in the build bar at the bottom. Tap or click to build; drag to draw taxiways, roads and fences, and to pour an apron or buy land as a rectangle. The ghost is green where you can build and red where you cannot, with the price or the reason next to it.</p>
-      <p data-i18n>Big buildings take a few nights to build. A played day is a month: at night the month's upkeep and wages are paid and the building goes on. Tap a building to see its card: what it needs, Expand a terminal, lengthen a runway, buy upgrades or demolish.</p>
-      <p data-i18n>Once the airport works, airlines offer to fly here (✈️ Airlines). Every played day the tasks of your hands come into the tray on the left: tap one to do it before its ring runs out; for a landing plane tap a green stand, tap the task again for the best one, or drag the plane onto a stand. A missed task goes to the duty officer: late and not always right.</p>
-      <p data-i18n>The airport grows by its passengers a year: each new rank opens bigger runways, terminals and services (📈 Development, key D, shows what each rank opens and what pays back). The owner asks for things now and then, with a grant (the line at the bottom); none is required. Weather and events come by the country and the month: snow needs ploughs, fog needs ILS. Months in the red bring the owner's letters, and too many of them cost you the job: then go back to a checkpoint (the pause's Saves keep them).</p>
-      <p data-i18n>From rank 2 a service can get a team with a chief (Finance › Ops centre): its tasks leave your tray, for wages every month. From rank 3 a system does the work with fewer people, but it costs a licence and IT staff and breaks down now and then. The people have morale, fatigue and skill (Finance › Departments); unions ask for raises, and a refused one may strike.</p>
-      <p data-i18n><b>Mouse and keys:</b> click builds, drag draws lines, right or middle drag and the arrow keys move the map, the wheel zooms. T turns what you place, B shows the build bar, N the noise map, R the terminals without their roofs, Q does the oldest task, A the airlines, F the finances, D the development, Space stops time, 1–4 speeds, Esc cancels or pauses.</p>
-      <p data-i18n><b>Phone and tablet:</b> the game goes fullscreen. Tap to build or open a card, drag with one finger to move the map or draw a line, pinch with two fingers to zoom. A big building first stands as a ghost: move it with a tap, turn it with ⟳ and build it with ✔.</p>
+    <div class="btnRow small">
+      <button class="btn secondary" id="helpBtn" data-i18n>How to play</button>
     </div>
     <div id="records">
       <p class="label" data-i18n>🏆 Records</p>
@@ -135,13 +131,64 @@
       <button class="btn default" id="resumeBtn" data-i18n>Continue</button>
       <button class="btn" id="pauseFinanceBtn" data-i18n>Finance</button>
       <button class="btn" id="savesBtn" data-i18n>Saves</button>
+      <button class="btn secondary" id="pauseHelpBtn" data-i18n>How to play</button>
       <button class="btn secondary" id="pauseMenuBtn" data-i18n>Main menu</button>
+    </div>
+    <div class="paceBox">
+      <p class="label" data-i18n>Pace</p>
+      <p class="paceNow" id="pausePace"></p>
+      <div class="btnRow small" id="pauseSpeeds">
+        <span data-i18n>Speed after Continue</span>
+        <button class="btn toggle" data-pspeed="0">⏸</button>
+        <button class="btn toggle" data-pspeed="1">½</button>
+        <button class="btn toggle" data-pspeed="2">1×</button>
+        <button class="btn toggle" data-pspeed="3">2×</button>
+        <button class="btn toggle" data-pspeed="4">4×</button>
+      </div>
     </div>
     <div class="btnRow small">
       <span data-i18n>Sound</span>
       <button class="btn toggle" data-sound="on" data-i18n>On</button>
       <button class="btn toggle" data-sound="off" data-i18n>Off</button>
     </div>
+    <div class="btnRow small">
+      <span data-i18n>First-game hints</span>
+      <button class="btn toggle" data-hints="on" data-i18n>On</button>
+      <button class="btn toggle" data-hints="off" data-i18n>Off</button>
+    </div>
+  </div>
+
+  <div id="helpPanel" class="panel scr help" hidden>
+    <div class="helpHead">
+      <h1 data-i18n>How to play</h1>
+      <button class="btn default" id="helpBack" data-i18n>Back</button>
+    </div>
+    <p class="helpLead" data-i18n>Build an airport on an empty field and make it grow. A played day is a month: you work its flights by hand, and the night counts the money.</p>
+    <ol class="helpSteps">
+      <li><span class="hNum">1</span><div><b data-i18n>Build the smallest airport</b>
+        <p data-i18n>Pick a tool in the build bar. On your land (the outlined plot): a <b>runway</b>, a <b>taxiway</b> from it to an <b>apron</b> with <b>stands</b>, a <b>terminal</b> facing the apron, a <b>road</b> from its other side to the highway, a <b>control tower</b> and a <b>fire station</b>. The ghost is green where you can build; big buildings take a few nights.</p></div></li>
+      <li><span class="hNum">2</span><div><b data-i18n>Accept airlines</b>
+        <p data-i18n>Once the airport works, airlines offer to fly here: open the offer at the bottom (or ✈️ Airlines) and accept. Each brings flights every day and pays charges.</p></div></li>
+      <li><span class="hNum">3</span><div><b data-i18n>Work the tray by hand</b>
+        <p data-i18n>During the day your tasks come into the tray on the left. Tap one before its ring runs out; for a landing plane tap a green stand, or drag the plane onto one. A missed task goes to the duty officer: late and not always right.</p></div></li>
+      <li><span class="hNum">4</span><div><b data-i18n>Hire teams, then systems</b>
+        <p data-i18n>From rank 2 a team with a chief takes a service's tasks off your tray, for wages (Finance › Ops centre). From rank 3 a system does the work with fewer people, for a licence, and breaks down now and then.</p></div></li>
+      <li><span class="hNum">5</span><div><b data-i18n>Grow by ranks</b>
+        <p data-i18n>More passengers a year raise the rank, and each rank opens bigger runways, terminals and services: 📈 Development shows what each one opens and what pays back. The owner's asks at the bottom bring grants.</p></div></li>
+      <li><span class="hNum">6</span><div><b data-i18n>Watch the money</b>
+        <p data-i18n>Every night a report shows the month's money. Short of cash? Take a loan in Finance (🪙). Months in the red bring the owner's letters, and too many cost you the job: the pause's Saves keep checkpoints to go back to.</p></div></li>
+    </ol>
+    <div class="helpMore">
+      <div><b data-i18n>Keys</b>
+        <p data-i18n><b>Space</b> stops time · <b>1–4</b> speeds · <b>B</b> the build bar · <b>T</b> turns · <b>Q</b> the oldest task · <b>A</b> airlines · <b>F</b> finance · <b>D</b> development · <b>N</b> noise · <b>R</b> roofless · <b>Esc</b> back or pause. Right or middle drag and the arrows move the map, the wheel zooms.</p></div>
+      <div><b data-i18n>Phone and tablet</b>
+        <p data-i18n>Tap to build or open a card; hold for a card. Drag one finger to draw a line or move the map, pinch two to zoom. A big building first stands as a ghost: ⟳ turns it, ✔ builds it. Drag a plane from the tray onto a stand.</p></div>
+      <div><b data-i18n>🗺️ Map modes</b>
+        <p data-i18n>👂 <b>Noise</b>: where the runways are loud over houses · ⏳ <b>Queues</b>: the waits in each terminal · 🚧 <b>Bottlenecks</b>: what the busy hours lack · 🏢 <b>Roofless</b>: the terminals from inside.</p></div>
+      <div><b data-i18n>🐢 🐇 Pace</b>
+        <p data-i18n>Time runs at normal pace while you have tasks and fast when there is nothing to do: the more the airport runs itself, the faster the months go.</p></div>
+    </div>
+    <div class="btnRow"><button class="btn secondary" id="helpBack2" data-i18n>Back</button></div>
   </div>
 
   <div id="airlinesPanel" class="panel wide scr" hidden></div>
@@ -164,7 +211,7 @@
 
 <script src="data/icons.js?v=4"></script>
 <script src="core/icons.js?v=1"></script>
-<script src="constants.js?v=7"></script>
+<script src="constants.js?v=8"></script>
 <script src="data/countries.js?v=1"></script>
 <script src="data/sites.js?v=1"></script>
 <script src="data/names.js?v=1"></script>
@@ -179,12 +226,14 @@
 <script src="data/weather.js?v=1"></script>
 <script src="data/events.js?v=1"></script>
 <script src="data/asks.js?v=1"></script>
+<script src="data/lang-ru.js?v=2"></script>
+<script src="data/lang-sv.js?v=2"></script>
 <script src="core/utils.js?v=1"></script>
 <script src="core/events.js?v=1"></script>
-<script src="core/i18n.js?v=1"></script>
+<script src="core/i18n.js?v=2"></script>
 <script src="core/storage.js?v=1"></script>
 <script src="core/settings.js?v=1"></script>
-<script src="core/audio.js?v=4"></script>
+<script src="core/audio.js?v=5"></script>
 <script src="core/input.js?v=1"></script>
 <script src="core/cursor.js?v=1"></script>
 <script src="core/update.js?v=1"></script>
@@ -237,25 +286,26 @@
 <script src="render/airport.js?v=3"></script>
 <script src="render/traffic.js?v=1"></script>
 <script src="render/map.js?v=3"></script>
-<script src="ui/screens.js?v=5"></script>
-<script src="ui/newgame.js?v=1"></script>
+<script src="ui/screens.js?v=6"></script>
+<script src="ui/newgame.js?v=2"></script>
 <script src="ui/hud.js?v=5"></script>
-<script src="ui/nightreport.js?v=4"></script>
-<script src="ui/buildbar.js?v=1"></script>
-<script src="ui/terminalcard.js?v=1"></script>
-<script src="ui/cards.js?v=4"></script>
+<script src="ui/nightreport.js?v=5"></script>
+<script src="ui/buildbar.js?v=3"></script>
+<script src="ui/terminalcard.js?v=2"></script>
+<script src="ui/cards.js?v=5"></script>
 <script src="ui/placing.js?v=1"></script>
 <script src="ui/tray.js?v=2"></script>
 <script src="ui/mapmodes.js?v=1"></script>
-<script src="ui/airlines.js?v=1"></script>
-<script src="ui/people.js?v=1"></script>
+<script src="ui/airlines.js?v=2"></script>
+<script src="ui/people.js?v=2"></script>
 <script src="ui/opscenter.js?v=1"></script>
-<script src="ui/finance.js?v=3"></script>
-<script src="ui/development.js?v=2"></script>
-<script src="ui/ranks.js?v=2"></script>
+<script src="ui/finance.js?v=4"></script>
+<script src="ui/development.js?v=3"></script>
+<script src="ui/ranks.js?v=3"></script>
 <script src="ui/asks.js?v=1"></script>
-<script src="ui/checkpoints.js?v=1"></script>
-<script src="ui/sounds.js?v=4"></script>
-<script src="game.js?v=5"></script>
+<script src="ui/checkpoints.js?v=2"></script>
+<script src="ui/sounds.js?v=5"></script>
+<script src="ui/hints.js?v=1"></script>
+<script src="game.js?v=6"></script>
 </body>
 </html>

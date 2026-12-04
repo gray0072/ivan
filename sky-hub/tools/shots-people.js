@@ -22,7 +22,7 @@ const SIZES = {
 
 // the airport: built, opened, airlines with more flights, three months played (the history for Analytics)
 const SETUP = `(() => {
-  I18N.set('en'); Store.clearGame(); setSound(false);
+  I18N.set('en'); Store.clearGame(); setSound(false); Hints.setOn(false);
   newGame({ country: 'se', site: 'capital', seed: 1, difficulty: 'medium', name: 'Norrvik', code: 'NRV' });
   preview = false; showGame(); startPlaying(); Month.setSpeed(0);
   MinimalAirport.build();

@@ -31,7 +31,7 @@ const NightReport = (() => {
   }
   function show(r) {
     const esc = (s) => String(s).replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch]));
-    let h = '<h3>🌙 ' + esc(tr('{label} is over', { label: r.label })) + '<button class="x" data-act="close" aria-label="Close">✖</button></h3>';
+    let h = '<h3>🌙 ' + esc(tr('{label} is over', { label: r.label })) + '<button class="x" data-act="close" aria-label="' + esc(tr('Close')) + '">✖</button></h3>';
     // the played day
     if (r.day && r.day.flights) {
       const d = r.day, moves = d.offBlock + d.diverted + d.cancelled;

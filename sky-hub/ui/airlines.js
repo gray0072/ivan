@@ -43,7 +43,7 @@ const AirlinesScreen = (() => {
   }
 
   function render() {
-    let h = '<div class="scrHead"><h1>✈️ ' + esc(tr('Airlines')) + '</h1><button class="x" data-act="close" aria-label="Close">✖</button></div>';
+    let h = '<div class="scrHead"><h1>✈️ ' + esc(tr('Airlines')) + '</h1><button class="x" data-act="close" aria-label="' + esc(tr('Close')) + '">✖</button></div>';
     if (game.offer && AIRLINES[game.offer.airline]) h += offerHtml(game.offer);
     // who flies here
     const ids = Object.keys(game.airlines);

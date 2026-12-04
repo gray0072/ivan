@@ -63,7 +63,7 @@ const FinanceScreen = (() => {
       '<span>' + ico + '</span> ' + esc(tr(name)) + alert(k) + '</button>').join('') + '</div>';
   }
   function render() {
-    let h = '<div class="scrHead"><h1>🪙 ' + esc(tr('Finance')) + '</h1><button class="x" data-act="close" aria-label="Close">✖</button></div>' + tabsHtml();
+    let h = '<div class="scrHead"><h1>🪙 ' + esc(tr('Finance')) + '</h1><button class="x" data-act="close" aria-label="' + esc(tr('Close')) + '">✖</button></div>' + tabsHtml();
     if (tab === 'ops') h += OpsCenter.html();
     else if (tab === 'depts') h += PeopleUI.html();
     else if (tab === 'analytics') h += analytics();
@@ -154,7 +154,7 @@ const FinanceScreen = (() => {
     h += '<h3>' + esc(tr('Charges')) + '</h3><div class="charges">';
     for (const kind of TERMINAL_KIND_ORDER) {
       const lv = game.charges[kind];
-      h += '<div class="chRow"><span>' + esc(tr(TERMINAL_KINDS[kind].name)) + '</span><div class="seg">' +
+      h += '<div class="chRow"><span>' + esc(trIn('terminal', TERMINAL_KINDS[kind].name)) + '</span><div class="seg">' +
         LEVELS.map(([k, n]) => '<button class="btn toggle' + (k === lv ? ' on' : '') + '" data-charge="' + kind + ':' + k + '">' + esc(tr(n)) + '</button>').join('') + '</div></div>';
     }
     h += '<p class="fine">' + esc(tr('Low: draws airlines and growth, earns less · High: more money now, airlines grumble')) + '</p></div>';

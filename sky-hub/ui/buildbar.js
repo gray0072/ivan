@@ -5,19 +5,20 @@
 // (render/airport.js, from track B's drawings), its name and its price (per tile for the drag tools); a tool the rank
 // has not opened is grey with 🔒 and the rank, and a tap says which rank opens it; one the money cannot pay has a red
 // price. A tool that faces a way (a terminal, an oriented building) or a runway shows ⟳ (key T). The bar hides and
-// shows (key B). ui/placing.js reads BuildBar.tool and is told about a pick through BuildBar.onPick.
+// shows (key B). ui/placing.js reads BuildBar.tool and is told about a pick through BuildBar.onPick. Session 5: the
+// first-game hints (ui/hints.js) make the tool they suggest and its tab glow (BuildBar.hint(id)).
 
 const BuildBar = (() => {
   const bar = document.getElementById('buildbar');
   const tabsEl = document.getElementById('tabs'), toolsEl = document.getElementById('tools');
-  let tab = 'runways', tool = null, open = true, shown = false;
+  let tab = 'runways', tool = null, open = true, shown = false, hinted = null;
   let builtFor = '';
   const buttons = {};
 
   // ---------- a tool's words and numbers ----------
   function toolName(t) {
     if (t.type === 'runway') return tr('Runway {len} m', { len: fmtNum(t.len) });
-    if (t.type === 'terminal') return tr('{kind} terminal', { kind: tr(TERMINAL_KINDS[t.kind].name) });
+    if (t.type === 'terminal') return tr('{kind} terminal', { kind: trIn('terminal', TERMINAL_KINDS[t.kind].name) });
     return tr(t.name || BUILDINGS[t.type].name);
   }
   function toolGives(t) {
@@ -99,10 +100,12 @@ const BuildBar = (() => {
   function refresh() {
     if (!game) return;
     if (builtFor !== game.country + game.site) { build(); return; }
+    const ht = hinted && TOOL_BY_ID[hinted] && tool !== hinted ? TOOL_BY_ID[hinted].tab : null;
     tabsEl.querySelectorAll('[data-tab]').forEach((b) => {
       const T = BUILD_TABS.find((x) => x.id === b.dataset.tab);
       b.textContent = tr(T.name);
       b.classList.toggle('on', T.id === tab);
+      b.classList.toggle('hinted', T.id === ht && T.id !== tab);
       b.setAttribute('aria-selected', String(T.id === tab));
     });
     for (const id in buttons) {
@@ -110,6 +113,7 @@ const BuildBar = (() => {
       const r = unlockRank(t), locked = game.rank < r;
       b.hidden = t.tab !== tab;
       b.classList.toggle('on', tool === id);
+      b.classList.toggle('hinted', hinted === id && tool !== id);
       b.classList.toggle('locked', locked);
       b.classList.toggle('poor', !locked && toolPrice(t) > game.money);
       const name = toolName(t);
@@ -142,6 +146,9 @@ const BuildBar = (() => {
   return {
     build, pick, refresh, toolName, toolPrice, unlockRank, oriented,
     toggle() { setOpen(!open); },
+    // the tool a hint suggests glows (null: none); show() opens a hidden bar
+    hint(id) { if (hinted !== (id || null)) { hinted = id || null; refresh(); } },
+    show() { if (!open) setOpen(true); },
     onPick: () => {},
     get tool() { return tool; },
     get isOpen() { return open; },

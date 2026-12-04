@@ -8,7 +8,9 @@
 // the big screens of the game (ui/airlines.js, ui/finance.js, ui/people.js's cards) are panels here too, shown through
 // `show('airlines')`, `show('finance')`, `show('people')`. Session 4: the records are objects (months and real time to
 // each rank, Ranks.recordText), the pause has Finance and Saves, and the panels of ui/development.js, ui/ranks.js and
-// ui/checkpoints.js (`development`, `rank`, `saves`, `bankrupt`).
+// ui/checkpoints.js (`development`, `rank`, `saves`, `bankrupt`). Session 5: How to play is its own panel (`help`, from
+// the menu and the pause), the pause shows the Pace (🐢 / 🐇 and why, Month.paceInfo) with the speed to go on at, and
+// the First-game hints switch (ui/hints.js) sits beside Sound on both.
 
 const DIFFICULTY_NAMES = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
 const DIFFICULTY_TEXT = {
@@ -30,7 +32,8 @@ const Screens = (() => {
     development: document.getElementById('devPanel'),
     rank: document.getElementById('rankPanel'),
     saves: document.getElementById('savesPanel'),
-    bankrupt: document.getElementById('bankruptPanel')
+    bankrupt: document.getElementById('bankruptPanel'),
+    help: document.getElementById('helpPanel')
   };
   let current = null;
 
@@ -41,6 +44,7 @@ const Screens = (() => {
     if (name === 'menu') renderMenu();
     if (name === 'pause') renderPause();
     syncSound();
+    if (typeof Hints !== 'undefined') Hints.sync();
     overlay.scrollTop = 0;
     panels[name].scrollTop = 0;
   }
@@ -91,6 +95,11 @@ const Screens = (() => {
   }
   function renderPause() {
     document.getElementById('pauseInfo').textContent = game ? saveLine(game) : '';
+    // the pace now and why, and the speed the game goes on at
+    const pi = game && Month.paceInfo();
+    document.getElementById('pausePace').textContent = pi ? (pi.pace === 'busy' ? '🐢 ' : '🐇 ') + tr(pi.text) : '';
+    const sp = String(run.speed);
+    document.querySelectorAll('[data-pspeed]').forEach((b) => b.classList.toggle('on', b.dataset.pspeed === sp));
   }
   function confirmNew(saved) {
     document.getElementById('confirmText').textContent = tr('Your saved airport {name} will be lost.', { name: saved.name });
@@ -126,6 +135,6 @@ const Screens = (() => {
     if (b) b.click();
   }
 
-  return { show, hide, confirmNew, renderMenu, moveFocus, pressDefault, syncSound, saveLine,
+  return { show, hide, confirmNew, renderMenu, renderPause, moveFocus, pressDefault, syncSound, saveLine,
     get current() { return current; }, get saved() { return savedCache; } };
 })();

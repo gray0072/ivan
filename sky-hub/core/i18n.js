@@ -2,8 +2,8 @@
 
 // ============================================================
 // Sky Hub — the game's language: English, Russian or Swedish (copied from city-builder). The English text stays in the
-// code and is the key; tr() looks it up in the language tables (data/lang-ru.js `TEXT_RU`, data/lang-sv.js `TEXT_SV`,
-// coming in session 5 — until then, and for any text missing there, the English is shown) and fills in {name} params.
+// code and is the key; tr() looks it up in the language tables (data/lang-ru.js `TEXT_RU`, data/lang-sv.js `TEXT_SV`;
+// for a text missing there the English is shown), fills in {name} params and picks a plural form ('a|b|c', see tr).
 // fmtNum / fmtMoney write numbers and money the language's way (SPEC.md › Деньги: 4 700 · 35 k · 120 M, in Russian
 // 35 тыс. · 120 млн, in Swedish 35 tn · 120 mn). Works in Node: the DOM parts are skipped when there is no document.
 // Used by every screen, the HUD, sim/ (the reasons and warnings it returns) and the tools.
@@ -68,7 +68,10 @@ const I18N = {
   }
 };
 
-// the text in the current language, with {name} filled in from params
+// the text in the current language, with {name} filled in from params.
+// Plurals: a text whose translation holds forms split by '|' is picked by the number in params.count, else params.n,
+// else the first numeric param — English and Swedish one|other, Russian one|few|many (1 ночь | 2 ночи | 5 ночей).
+// The English key may itself be 'one|other' ('{n} night|{n} nights'); a key without '|' needs no forms in English.
 function tr(s, params) {
   if (s === null || s === undefined) return '';
   let out = String(s);
@@ -76,8 +79,39 @@ function tr(s, params) {
     const t = I18N.tables()[I18N.lang];
     if (t && Object.prototype.hasOwnProperty.call(t, out)) out = t[out];
   }
+  if (out.indexOf('|') >= 0) out = pluralForm(out.split('|'), pluralCount(params));
   if (params) out = out.replace(/\{(\w+)\}/g, (all, k) => (params[k] !== undefined ? params[k] : all));
   return out;
+}
+
+// a short English word that means two things ("Medium" a difficulty and a terminal size, "Hard" a difficulty and a
+// site's badge, "International" a rank and a terminal kind): the tables may hold it with its place, "Medium [size]";
+// English, and a table without that entry, show tr(s)
+function trIn(place, s, params) {
+  const t = I18N.lang !== 'en' ? I18N.tables()[I18N.lang] : null, k = s + ' [' + place + ']';
+  return t && Object.prototype.hasOwnProperty.call(t, k) ? tr(t[k], params) : tr(s, params);
+}
+
+// the number a plural text is chosen by: params.count, params.n or the first param that is a number ("1 200" too)
+function pluralCount(params) {
+  if (!params) return NaN;
+  const num = (v) => (typeof v === 'number' ? v : typeof v === 'string' && /^[−-]?[\d\s]+([.,]\d+)?$/.test(v.trim())
+    ? parseFloat(v.replace(/\s/g, '').replace('−', '-').replace(',', '.')) : NaN);
+  for (const k of ['count', 'n']) if (params[k] !== undefined && !isNaN(num(params[k]))) return num(params[k]);
+  for (const k in params) if (!isNaN(num(params[k]))) return num(params[k]);
+  return NaN;
+}
+
+// the form of a plural text for the number, by the language's rule; a missing form falls back to the last one
+function pluralForm(forms, n) {
+  let i;
+  const a = Math.abs(n);
+  if (isNaN(a)) i = forms.length - 1;
+  else if (I18N.lang === 'ru' && forms.length >= 3) {
+    const d = a % 10, h = a % 100;
+    i = a !== Math.floor(a) ? 1 : d === 1 && h !== 11 ? 0 : d >= 2 && d <= 4 && (h < 12 || h > 14) ? 1 : 2;
+  } else i = a === 1 ? 0 : 1;
+  return forms[Math.min(i, forms.length - 1)];
 }
 
 // the units money is shortened with, by language

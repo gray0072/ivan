@@ -1,0 +1,205 @@
+'use strict';
+
+// Sky Hub — the first-game hints (session 5): a small card under the HUD's right side, in the style of the news lines,
+// that never stops the game and never covers the tray or the build bar (on a phone it sits beside the tray, below the
+// banner when one shows). Two kinds:
+//   · the build guide — from what the airport still lacks (Market.works and the warnings of sim/placement.js), the
+//     next step to the smallest airport that works: a runway, a taxiway, an apron, stands, a terminal, its road to the
+//     highway, the taxiway joining the stands to the runway, a tower, a fire station, then "wait a few nights". It
+//     makes the tool glow in the build bar (BuildBar.hint) and its button picks it; it stays until the step is done
+//     (✖ skips that step for good), and it adds the loan when the money cannot pay the tool;
+//   · the firsts — the first offer, the first tray task, the first night report after a played day, the first new
+//     rank, the first time the tray overflows (teams, or Q before rank 2), the first time the money goes below zero
+//     (a loan): each shown once, for HINT_MS, with a button to the screen it is about.
+// What was shown is remembered in skyHub.settings.v1 (`hintsSeen`), and `hints: false` there turns them all off (the
+// First-game hints switch on the start screen and in the pause; switching them on again shows them all again, and
+// so does the hint's own "No more hints" switch them off). game.js calls Hints.update every frame and Hints.start
+// when a game starts or continues.
+
+const Hints = (() => {
+  const box = document.getElementById('hint');
+  let cur = null;           // on screen: { id, icon, text, act, go, tool, event, until }
+  let html = '';
+  let checkAt = 0, gapUntil = 0, startAt = 0;
+  const queue = [];         // the firsts waiting to show (ids)
+
+  // ---------- the setting ----------
+  const on = () => Settings.get('hints') !== false;
+  const seenMap = () => Settings.get('hintsSeen') || {};
+  const seen = (id) => !!seenMap()[id];
+  function mark(id) {
+    if (seen(id)) return;
+    const s = Object.assign({}, seenMap());
+    s[id] = 1;
+    Settings.set('hintsSeen', s);
+  }
+  function setOn(v) {
+    Settings.set('hints', !!v);
+    if (v) Settings.set('hintsSeen', {});
+    queue.length = 0;
+    hide();
+    sync();
+  }
+  function sync() {
+    document.querySelectorAll('[data-hints]').forEach((b) => b.classList.toggle('on', (b.dataset.hints === 'on') === on()));
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-hints]');
+    if (b) { setOn(b.dataset.hints === 'on'); Sfx.click(); }
+  });
+
+  // ---------- the firsts ----------
+  const phone = () => isCoarsePointer || window.innerHeight < 520 || window.innerWidth < 760;
+  const trayFull = () => game.day && game.phase === 'day' && game.day.tasks.length > (phone() ? TRAY_SHOW_PHONE : TRAY_SHOW);
+  const FIRSTS = {
+    offer: {
+      still: () => !!(game.offer && AIRLINES[game.offer.airline]),
+      make: () => ({ icon: '✉️', text: tr('An airline wants to fly here: open its offer at the bottom and accept it. Its flights start today.'), act: tr('Open'), go: () => openScreen('airlines') })
+    },
+    task: {
+      still: () => !!(game.day && game.phase === 'day' && game.day.tasks.length),
+      make: () => ({ icon: '⏳', text: tr('Your first task is in the tray on the left: tap it before its ring runs out. For a landing plane tap a green stand, or drag the plane onto one.') })
+    },
+    night: {
+      still: () => true,
+      make: () => ({ icon: '🌙', text: tr('The night report in the corner: the month\'s money and what changed. The rest of the month passes at night.') })
+    },
+    rank: {
+      still: () => true,
+      make: () => ({ icon: '📈', text: tr('A new rank: bigger buildings and services are open. Development shows what each one opens and what pays back.'), act: tr('Development'), go: () => openScreen('development') })
+    },
+    overflow: {
+      still: trayFull,
+      make: () => (game.rank >= LEVEL_RANK[1]
+        ? { icon: '👷', text: tr('The tray is overflowing: hire a team for the busiest service and its tasks leave your tray.'), act: tr('Ops centre'), go: () => openScreen('finance', { tab: 'ops' }) }
+        : { icon: '👷', text: tr('The tray is overflowing: Q does the oldest task. From rank {n} teams can take tasks off your tray.', { n: LEVEL_RANK[1] }) })
+    },
+    debt: {
+      still: () => game.money < 0,
+      make: () => (Loans.room() > 0
+        ? { icon: '🪙', text: tr('The money is below zero: take a loan in Finance to pay the wages, and drop what does not pay. Months in the red bring the owner\'s letters.'), act: tr('Finance'), go: () => openScreen('finance') }
+        : { icon: '🪙', text: tr('The money is below zero and the loan is at its limit: sell or cut what does not pay (Finance shows the lines). Months in the red bring the owner\'s letters.'), act: tr('Finance'), go: () => openScreen('finance') })
+    }
+  };
+  const FIRST_ORDER = ['task', 'offer', 'debt', 'overflow', 'rank', 'night'];
+  function want(id) { if (on() && !seen(id) && queue.indexOf(id) < 0 && (!cur || cur.id !== id)) queue.push(id); }
+  GameEvents.on('night', (e) => { if (e.report && e.report.day && e.report.day.flights) want('night'); });
+  GameEvents.on('rank', (e) => { if (e.rank > e.from) want('rank'); });
+
+  // ---------- the build guide ----------
+  function step(id, icon, text, tool) {
+    let t = text;
+    const T = tool && TOOL_BY_ID[tool];
+    if (T && BuildBar.toolPrice(T) > game.money) t += ' ' + tr('Short of money? Finance (🪙) gives a loan.');
+    return { id: 'build.' + id, icon, text: t, tool, act: T ? tr('Show me') : null, go: T ? () => { BuildBar.show(); BuildBar.pick(tool, true); } : null };
+  }
+  function guide() {
+    if (game.rank > 1 || Object.keys(game.airlines || {}).length || Market.works().ok) return null;
+    const B = game.buildings;
+    if (!B.some((b) => b.type === 'runway')) return step('runway', '🛬', tr('First a runway: pick Runway 1 800 m and place it on your land, inside the outline.'), 'runway1800');
+    if (game.layer.indexOf(L_TAXIWAY) < 0) return step('taxiway', '🛣️', tr('Now a taxiway: drag it from the side of the runway to where the planes will park.'), 'taxiway');
+    if (game.layer.indexOf(L_APRON) < 0) return step('apron', '🏗️', tr('Pour an apron at the end of the taxiway: drag a rectangle.'), 'apron');
+    const stands = B.filter((b) => STAND_TYPES[b.type]);
+    if (!stands.length) return step('stands', '🅿️', tr('Put stands on the apron: each one parks a plane. Three are a good start.'), 'standC');
+    const terms = B.filter((b) => b.type === 'terminal');
+    if (!terms.length) return step('terminal', '🏢', tr('Build a domestic terminal: its airside against the apron, its other side free for a road. ⟳ or T turns it.'), 'terminalDom');
+    const noApron = tr('No apron on the airside'), noRoad = tr('No road'), farRoad = tr('The road does not reach the highway'), unlinked = tr('Not connected to a runway');
+    const tw = terms.map((t) => needsWarnings('terminal', t, t.dir, t));
+    if (tw.every((w) => w.indexOf(noApron) >= 0)) return step('airside', '🏗️', tr('The terminal\'s airside must touch the apron: pour the apron up to it.'), 'apron');
+    if (tw.every((w) => w.indexOf(noRoad) >= 0 || w.indexOf(farRoad) >= 0)) {
+      return tw.some((w) => w.indexOf(farRoad) >= 0)
+        ? step('road2', '🚗', tr('The road does not reach the highway yet: draw it on to the highway.'), 'road')
+        : step('road', '🚗', tr('Draw a road from the terminal\'s other side to the highway.'), 'road');
+    }
+    if (stands.every((b) => needsWarnings(b.type, b, b.dir, b).indexOf(unlinked) >= 0) || tw.every((w) => w.indexOf(unlinked) >= 0)) {
+      return step('link', '🛣️', tr('The apron is not joined to the runway: draw a taxiway between them.'), 'taxiway');
+    }
+    if (!B.some((b) => b.type === 'towerS' || b.type === 'towerL')) return step('tower', '🗼', tr('Build a control tower: no flights without one. Keep it out of the runway\'s approach.'), 'towerS');
+    if (!B.some((b) => b.type === 'fire')) return step('fire', '🚒', tr('Build a fire station: no flights without firefighters.'), 'fire');
+    return step('wait', '🌙', tr('Everything is placed. Big buildings take a few nights: speed up time (4) and the months fly by.'), null);
+  }
+
+  // ---------- on screen ----------
+  const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  function show(h) {
+    cur = h;
+    const s = '<span class="hIcon">' + h.icon + '</span><div class="hMain"><p>' + esc(h.text) + '</p><div class="hActs">' +
+      (h.act ? '<button class="btn small" data-hact="go">' + esc(h.act) + '</button>' : '') +
+      '<button class="hOff" data-hact="off">' + esc(tr('No more hints')) + '</button></div></div>' +
+      '<button class="x" data-hact="x" aria-label="' + esc(tr('Close')) + '">✖</button>';
+    if (s !== html) { html = s; box.innerHTML = s; }
+    box.classList.toggle('guide', !h.event);
+    box.hidden = false;
+    BuildBar.hint(h.tool || null);
+  }
+  function hide() {
+    if (cur) gapUntil = performance.now() + HINT_GAP_MS;
+    cur = null;
+    box.hidden = true;
+    BuildBar.hint(null);
+  }
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-hact]');
+    if (!b || !cur) return;
+    const h = cur;
+    if (b.dataset.hact === 'go' && h.go) { if (h.event) hide(); h.go(); }
+    else if (b.dataset.hact === 'x') { mark(h.id); hide(); Sfx.click(); }
+    else if (b.dataset.hact === 'off') { setOn(false); Sfx.click(); }
+  });
+  // under the banner while one shows over the same place (a phone in portrait), else under the HUD
+  function place() {
+    const hud = document.getElementById('hud').getBoundingClientRect(), bn = document.getElementById('banner');
+    let top = Math.round(hud.bottom) + 8;
+    if (bn.style.opacity === '1') {
+      const r = bn.getBoundingClientRect(), h = box.getBoundingClientRect();
+      if (r.right > h.left && r.left < h.right && r.bottom + 6 > top) top = Math.round(r.bottom) + 6;
+    }
+    const v = top + 'px';
+    if (box.style.top !== v) box.style.top = v;
+  }
+
+  // ---------- every frame ----------
+  function update(playing) {
+    if (!playing || !game || !on()) { if (cur || !box.hidden) { cur = null; box.hidden = true; BuildBar.hint(null); } return; }
+    const now = performance.now();
+    box.classList.toggle('under', !!Cards.building);
+    if (!box.hidden) place();
+    if (now - checkAt < HINT_CHECK_MS || now < startAt) return;
+    checkAt = now;
+    // the firsts the game is in now
+    if (FIRSTS.offer.still()) want('offer');
+    if (FIRSTS.task.still()) want('task');
+    if (trayFull()) want('overflow');
+    if (game.money < 0) want('debt');
+    // a first on screen stays its time (or until it no longer applies: the offer answered)
+    if (cur && cur.event) {
+      if (now < cur.until && (FIRSTS[cur.id].still() || now < cur.until - HINT_MS + 3000)) return;
+      hide();
+      return;
+    }
+    if (now < gapUntil) return;
+    // what needs the hands now first
+    queue.sort((a, b) => FIRST_ORDER.indexOf(a) - FIRST_ORDER.indexOf(b));
+    while (queue.length) {
+      const id = queue.shift();
+      if (seen(id) || !FIRSTS[id].still()) continue;
+      mark(id);
+      show(Object.assign({ id, event: true, until: now + HINT_MS }, FIRSTS[id].make()));
+      place();
+      return;
+    }
+    const g = guide();
+    if (g && !seen(g.id)) {
+      const was = cur && cur.id;
+      show(g);
+      if (was !== g.id) place();
+    } else if (cur) hide();
+  }
+  // a game starts or goes on: the first hint after a moment
+  function start() { startAt = performance.now() + HINT_FIRST_MS; queue.length = 0; if (cur) hide(); gapUntil = 0; }
+
+  // the language changed: a first on screen is written again (the guide is at its next look)
+  function refresh() { if (cur && cur.event) show(Object.assign({}, cur, FIRSTS[cur.id].make())); }
+
+  return { update, start, refresh, sync, setOn, get on() { return on(); }, get current() { return cur; } };
+})();

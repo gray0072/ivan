@@ -37,7 +37,7 @@ const CheckpointsUI = (() => {
   // ---------- the pause's Saves ----------
   function renderSaves() {
     const list = Checkpoints.list();
-    let h = '<div class="scrHead"><h1>💾 ' + esc(tr('Saves')) + '</h1><button class="x" data-act="back" aria-label="Close">✖</button></div>';
+    let h = '<div class="scrHead"><h1>💾 ' + esc(tr('Saves')) + '</h1><button class="x" data-act="back" aria-label="' + esc(tr('Close')) + '">✖</button></div>';
     h += '<p class="fine">' + esc(tr('The airport saves itself all the time. These checkpoints take you back: the dawns of the last months and the start of every rank.')) + '</p>';
     h += listHtml(list);
     h += '<div class="btnRow">' + (list.length ? '<button class="btn ' + (sure ? 'danger' : 'default') + '" data-act="load">' +

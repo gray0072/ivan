@@ -12,7 +12,9 @@
 // being dragged (ui/tray.js). Session 4: the Development screen (D, or the rank in the HUD), the new rank's card, the
 // owner's ask line, the pause's Finance and Saves, the bankruptcy screen when the owner fires the director (or a saved
 // game that is over) with the way back from a checkpoint or a new start, and the weather's, the events', the town's
-// and Safety's news. The rules live in sim/, the screens in ui/.
+// and Safety's news. Session 5: How to play as its own screen (from the start menu and the pause), the pause's Pace
+// (the pace now and the speed to go on at) and the First-game hints switch, the hints (ui/hints.js) every frame, the
+// ambience silenced when the page hides. The rules live in sim/, the screens in ui/.
 
 let state = 'menu';       // 'menu' | 'newGame' | 'confirm' | 'playing' | 'paused' | 'screen'
 let preview = false;      // the game on screen is only the menu's background (never saved)
@@ -92,7 +94,8 @@ function onKey(e) {
     if (ARROWS[e.code]) { e.preventDefault(); Screens.moveFocus(...ARROWS[e.code]); }
     else if (e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); Screens.pressDefault(); }
     else if (e.code === 'Escape') {
-      if (state === 'paused' && Screens.current === 'saves') Screens.show('pause');
+      if (Screens.current === 'help') helpBack();
+      else if (state === 'paused' && Screens.current === 'saves') Screens.show('pause');
       else if (state === 'paused') resume();
       else if (state === 'screen' && Screens.current === 'bankrupt') return;
       else if (state === 'screen' && Screens.current === 'people') PeopleUI.back();
@@ -191,6 +194,7 @@ function continueGame() {
   setSpeed(0);              // a continued game waits, paused, at the moment it was left
   if (game.over) { showBankrupt(); return; }
   startPlaying();
+  Hints.start();
   Hud.banner(tr('⏸ Paused where you left off: press ▶ or Space'));
 }
 function askNew() {
@@ -213,6 +217,7 @@ NewGame.onStart = (o) => {
   MapModes.reset();
   save();
   startPlaying();
+  Hints.start();
   Hud.banner(tr('Build a runway and a first terminal: pick a tool below'));
 };
 NewGame.onCancel = () => { state = 'menu'; Screens.show('menu'); };
@@ -249,6 +254,7 @@ CheckpointsUI.onRestored = (c) => {
   MapModes.reset();
   setSpeed(0);
   startPlaying();
+  Hints.start();
   save();
   Hud.banner('💾 ' + tr('Checkpoint loaded: {what}. Press ▶ or Space', { what: c ? CheckpointsUI.title(c).replace(/^\S+ /, '') : '' }));
 };
@@ -260,10 +266,26 @@ function toMenu() {
   Screens.show('menu');
 }
 
+// How to play: its own screen over the start menu or the pause, Back (or Esc) returns there
+let helpFrom = 'menu';
+function openHelp() { helpFrom = Screens.current === 'pause' ? 'pause' : 'menu'; Screens.show('help'); Sfx.click(); }
+function helpBack() { Screens.show(helpFrom); Sfx.click(); }
+
 // ---------- the buttons ----------
 $('continueBtn').addEventListener('click', continueGame);
 $('newBtn').addEventListener('click', askNew);
-$('helpBtn').addEventListener('click', () => { $('help').hidden = !$('help').hidden; Sfx.click(); });
+$('helpBtn').addEventListener('click', openHelp);
+$('pauseHelpBtn').addEventListener('click', openHelp);
+$('helpBack').addEventListener('click', helpBack);
+$('helpBack2').addEventListener('click', helpBack);
+// the pause's Pace: the speed the game goes on at after Continue
+$('pauseSpeeds').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-pspeed]');
+  if (!b) return;
+  setSpeed(+b.dataset.pspeed);
+  Screens.renderPause();
+  Sfx.click();
+});
 $('resumeBtn').addEventListener('click', resume);
 $('pauseMenuBtn').addEventListener('click', toMenu);
 $('pauseFinanceBtn').addEventListener('click', () => { resume(); openScreen('finance'); });
@@ -327,6 +349,7 @@ GameEvents.on('bulldozed', (e) => { if (e.count && e.refund) Hud.banner(tr('Clea
 
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;
+  Ambience.silence();
   if (state === 'playing') pauseGame();
   else save();
 });
@@ -362,6 +385,7 @@ function loop(now) {
   PeopleUI.updateNotice(state === 'playing' && !preview);
   AskLine.update(state === 'playing' && !preview);
   Sounds.update(state === 'playing');
+  Hints.update(state === 'playing' && !preview);
   Traffic.tick(dt, state === 'playing' && run.speed > 0);
   const v = state === 'playing' ? Placing.view() : { tool: null, ghost: null, line: null, hover: null };
   v.selected = Cards.building;
@@ -377,6 +401,7 @@ function loop(now) {
 }
 
 function boot() {
+  Settings.load();
   I18N.load();
   I18N.buildPickers();
   I18N.onChange(() => {
@@ -384,6 +409,7 @@ function boot() {
     if (Screens.current === 'menu') Screens.renderMenu();
     if (Screens.current === 'newGame') NewGame.render();
     if (Screens.current === 'pause') Screens.show('pause');
+    Hints.refresh();
     if (Screens.current === 'airlines') AirlinesScreen.render();
     if (Screens.current === 'finance') FinanceScreen.render();
     if (Screens.current === 'people') PeopleUI.render();

@@ -7,7 +7,10 @@
 // the union's knock, a power cut, a chief's bell; session 4 the fanfare of a new rank, a snow plough, the fire
 // engine's siren, the owner's chime, thunder). Every sound goes through one master gain set to 0 while the sound is off; the switch
 // (skyHub.sound, core/settings.js) is read here before the first sound and applies at once. The context starts on the
-// first gesture (ensureAudio). Played only by ui/sounds.js (game events → sounds) and the screens' clicks.
+// first gesture (ensureAudio). Played only by ui/sounds.js (game events → sounds) and the screens' clicks. Session 5:
+// a soft limiter after the master gain (many sounds at once never clip), the switch glides the gain (MUTE_FADE_S, no
+// click), the ambience goes quiet at once when the page is hidden (no frames then to fade it), and a fourth bed: the
+// baggage belts' rattle.
 
 let audioCtx = null;
 let audioOut = null;
@@ -19,14 +22,22 @@ function ensureAudio() {
     if (!AC) return;
     try { audioCtx = new AC(); } catch (e) { return; }
     audioOut = audioCtx.createGain();
-    audioOut.gain.value = soundOn ? 0.8 : 0;
-    audioOut.connect(audioCtx.destination);
+    audioOut.gain.value = soundOn ? MASTER_VOLUME : 0;
+    // a gentle limiter: the loud moments (a fanfare over the engines) are held down instead of clipping
+    const lim = audioCtx.createDynamicsCompressor();
+    lim.threshold.value = -12; lim.knee.value = 8; lim.ratio.value = 4; lim.attack.value = 0.005; lim.release.value = 0.25;
+    audioOut.connect(lim).connect(audioCtx.destination);
   }
   if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
 }
 function setSound(on) {
   soundOn = !!on;
-  if (audioOut) audioOut.gain.value = soundOn ? 0.8 : 0;
+  if (audioOut) {
+    const g = audioOut.gain, t = audioCtx.currentTime;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(g.value, t);
+    g.setTargetAtTime(soundOn ? MASTER_VOLUME : 0, t, MUTE_FADE_S / 3);
+  }
   Settings.setSound(soundOn);
 }
 
@@ -86,7 +97,7 @@ const Sfx = {
   bigBuild() { tone(120, 60, 0.35, 'sine', 0.35); noise(0.3, 0.15, 'lowpass', 700, 150); tone(523, 523, 0.15, 'triangle', 0.06, 0.12); tone(784, 784, 0.25, 'triangle', 0.06, 0.2); },
   pave() { noise(0.12, 0.1, 'lowpass', 1200, 300); tone(220, 160, 0.08, 'triangle', 0.08); },
   land() { notes([660, 880], 'triangle', 0.05, 0.08); },
-  bulldoze() { noise(0.45, 0.22, 'lowpass', 600, 120); tone(70, 45, 0.4, 'sawtooth', 0.08); },
+  bulldoze() { noise(0.45, 0.16, 'lowpass', 600, 120); tone(70, 45, 0.4, 'sawtooth', 0.06); },
   error() { tone(200, 180, 0.12, 'square', 0.07); tone(150, 140, 0.16, 'square', 0.07, 0.11); },
   coins(n) {
     const k = Math.min(4, Math.max(1, n | 0));
@@ -98,11 +109,13 @@ const Sfx = {
 };
 
 // ---------- session 2: the airport's ambience (continuous, through the master gain) ----------
-// Three beds made once and left running, their loudness set every frame by ui/sounds.js: jet engines (a whine over a
-// roar of filtered noise), propellers (a low buzz beating like blades) and the terminal's hum (murmur and air
-// conditioning). Plus the chime before an announcement.
+// Four beds made once and left running, their loudness set every frame by ui/sounds.js: jet engines (a whine over a
+// roar of filtered noise), propellers (a low buzz beating like blades), the terminal's hum (murmur and air
+// conditioning) and the baggage belts (a rattle of rollers, clacking a few times a second). A bed's level is sent to
+// the audio clock only when it moves (not 60 automation events a second). Plus the chime before an announcement.
 const Ambience = (() => {
-  let jet = null, prop = null, hum = null;
+  let jet = null, prop = null, hum = null, belt = null;
+  const sent = [-1, -1, -1, -1];
   function bed(build) {
     const g = audioCtx.createGain();
     g.gain.value = 0;
@@ -123,8 +136,8 @@ const Ambience = (() => {
   function make() {
     if (jet || !audioCtx) return;
     jet = bed((g) => {
-      loopNoise(g, 'lowpass', 700, 0.6);
-      const w = audioCtx.createGain(); w.gain.value = 0.05; w.connect(g);
+      loopNoise(g, 'lowpass', 650, 0.6);
+      const w = audioCtx.createGain(); w.gain.value = 0.035; w.connect(g);
       const o = audioCtx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 2400;
       const f = audioCtx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = 6;
       o.connect(f).connect(w); o.start();
@@ -144,17 +157,38 @@ const Ambience = (() => {
       const og = audioCtx.createGain(); og.gain.value = 0.25;
       o.connect(og).connect(g); o.start();
     });
+    belt = bed((g) => {
+      // the rollers' rattle, and its clack opening and closing ~7 times a second
+      const am = audioCtx.createGain(); am.gain.value = 0.55; am.connect(g);
+      loopNoise(am, 'bandpass', 1500, 1.4);
+      const lfo = audioCtx.createOscillator(); lfo.type = 'triangle'; lfo.frequency.value = 7;
+      const depth = audioCtx.createGain(); depth.gain.value = 0.4;
+      lfo.connect(depth).connect(am.gain); lfo.start();
+      const o = audioCtx.createOscillator(); o.type = 'triangle'; o.frequency.value = 62;
+      const og = audioCtx.createGain(); og.gain.value = 0.3;
+      o.connect(og).connect(g); o.start();
+    });
+  }
+  function level(i, node, v, tc) {
+    if (Math.abs(v - sent[i]) < 0.004 && !(v === 0 && sent[i] !== 0)) return;
+    sent[i] = v;
+    node.gain.setTargetAtTime(v, audioCtx.currentTime, tc);
   }
   // loudness 0..1 of each bed, eased over a short time
-  function set(j, p, h) {
+  function set(j, p, h, b) {
     if (!audioCtx) return;
     make();
-    const t = audioCtx.currentTime;
-    jet.gain.setTargetAtTime(0.32 * clamp(j, 0, 1), t, 0.25);
-    prop.gain.setTargetAtTime(0.16 * clamp(p, 0, 1), t, 0.25);
-    hum.gain.setTargetAtTime(0.07 * clamp(h, 0, 1), t, 0.6);
+    level(0, jet, 0.3 * clamp(j, 0, 1), 0.25);
+    level(1, prop, 0.16 * clamp(p, 0, 1), 0.25);
+    level(2, hum, 0.07 * clamp(h, 0, 1), 0.6);
+    level(3, belt, 0.05 * clamp(b || 0, 0, 1), 0.4);
   }
-  return { set };
+  // every bed down within a few hundredths of a second (the page hidden: no more frames to fade them)
+  function silence() {
+    if (!audioCtx || !jet) return;
+    [jet, prop, hum, belt].forEach((n, i) => { sent[i] = 0; n.gain.setTargetAtTime(0, audioCtx.currentTime, 0.02); });
+  }
+  return { set, silence };
 })();
 Sfx.chime = () => { notes([784, 622], 'sine', 0.06, 0.32, 0.9); };
 Sfx.offer = () => { notes([659, 880, 1175], 'triangle', 0.05, 0.1); };

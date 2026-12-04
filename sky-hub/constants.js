@@ -472,3 +472,12 @@ const PAYBACK_ROWS = 8;         // investments listed in Finance's payback block
 const WORN_SHOW = 0.25;         // a runway's card offers Resurface from this share of wear
 const NIGHT_LETTER_MS = 30000;  // the night card stays this long with the owner's debt letter in it
 const RANK_CARD_DELAY_MS = 250; // a new rank's card opens this long after the rank (the record and the night first)
+// session 5: the first-game hints (ui/hints.js) and the sound's polish (core/audio.js, ui/sounds.js)
+const HINT_FIRST_MS = 1500;     // a new game waits this long before its first hint (the start banner first)
+const HINT_MS = 14000;          // an event's hint (the first offer, task, night, rank, full tray, debt) stays this long
+const HINT_GAP_MS = 1200;       // the pause between one hint going and the next one coming
+const HINT_CHECK_MS = 250;      // the hints look at the game this often
+const BELT_FULL_CROWD = 60;     // people at the baggage claims near the screen's centre at which the belts are loudest
+const BELT_MIN_ZOOM = 0.6;      // the belts are heard from this zoom in (inside the terminal), fully at + 0.8
+const MASTER_VOLUME = 0.8;      // the master gain while the sound is on (before the limiter)
+const MUTE_FADE_S = 0.03;       // the master gain glides to its new level in about this long (no click on Sound Off)

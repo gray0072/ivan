@@ -23,7 +23,7 @@ const SIZES = {
 
 // a minimal airport with three or four airlines and no cheat (so a new rank keeps its record); the day at 10:30
 const SETUP = `(() => {
-  I18N.set('en'); Store.clearGame(); Store.setRecords({}); Store.setCheckpoints([]); setSound(false);
+  I18N.set('en'); Store.clearGame(); Store.setRecords({}); Store.setCheckpoints([]); setSound(false); Hints.setOn(false);
   window.__warns = []; const w0 = console.warn; console.warn = (...a) => { window.__warns.push(a.join(' ')); w0.apply(console, a); };
   newGame({ country: 'se', site: 'capital', seed: 1, difficulty: 'medium', name: 'Norrvik', code: 'NRV' });
   preview = false; showGame(); startPlaying(); Month.setSpeed(0);

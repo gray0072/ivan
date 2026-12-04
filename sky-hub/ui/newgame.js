@@ -107,7 +107,7 @@ const NewGame = (() => {
   }
   function render() {
     document.getElementById('ngStep').textContent = tr('Step {n} of {total}', { n: st.step + 1, total: STEPS.length });
-    document.getElementById('ngTitle').textContent = tr(['Choose a country', 'Choose a site', 'Choose the difficulty', 'Name your airport'][st.step]);
+    document.getElementById('ngTitle').textContent = [tr('Choose a country'), tr('Choose a site'), tr('Choose the difficulty'), tr('Name your airport')][st.step];
     queue = [];
     if (st.step === 0) {
       body.innerHTML = '<div class="cards">' + COUNTRY_ORDER.map((c) => {
@@ -128,7 +128,7 @@ const NewGame = (() => {
         const S = siteDef(st.country, s);
         return '<div class="pick' + (s === st.site ? ' default' : '') + '" data-site="' + s + '">' +
           '<canvas data-preview="' + s + '"></canvas>' +
-          '<span class="title">' + esc(siteName(st.country, s)) + (S.hard ? '<span class="hard">' + esc(tr('Hard')) + '</span>' : '') + '</span>' +
+          '<span class="title">' + esc(siteName(st.country, s)) + (S.hard ? '<span class="hard">' + esc(trIn('site', 'Hard')) + '</span>' : '') + '</span>' +
           '<span class="muted">' + esc(tr(SITES[s].name)) + '</span>' +
           '<span class="pro">+ ' + esc(tr(S.pros)) + '</span><span class="con">− ' + esc(tr(S.cons)) + '</span>' +
           '<span class="btnRow"></span>' +

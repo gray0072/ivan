@@ -54,7 +54,7 @@ const RankCard = (() => {
       h += '<p class="label">' + esc(tr('Now open')) + '</p><div class="opens">' +
         opens.map((o) => '<span class="badge">' + iconOf(o) + ' ' + esc(nameOf(o)) + '</span>').join('') + '</div>';
     }
-    if (data.final) h += '<p class="tagline">' + esc(tr('Forty million passengers a year: the country\'s gateway to the world. The game goes on as long as you like.')) + '</p>';
+    if (data.final) h += '<p class="tagline">' + esc(tr('Thirty million passengers a year: the country\'s gateway to the world. The game goes on as long as you like.')) + '</p>';
     // the time it took, the record, the checkpoint
     const facts = [];
     if (st) facts.push('⏱️ ' + esc(Ranks.recordText({ months: st.month + 1, played: st.played })));

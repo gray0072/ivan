@@ -27,7 +27,7 @@ module.exports = async (api) => {
     if (!S) continue;
     if (S.touch) await phone(S.w, S.h); else await desktop(S.w, S.h);
     await page('sky-hub', 2500);
-    await ev(`I18N.set('en'); Store.clearGame(); setSound(false); 1`);
+    await ev(`I18N.set('en'); Store.clearGame(); setSound(false); Hints.setOn(false); 1`);
     const p = name + '-';
     const press = async (sel) => {
       const r = await ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()`);

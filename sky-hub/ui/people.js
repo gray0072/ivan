@@ -134,7 +134,7 @@ const PeopleUI = (() => {
   // ---------- the cards: a pair of candidates, the union's talks ----------
   function candsHtml(id) {
     const list = People.candidates(id);
-    let h = '<div class="scrHead"><h1>👔 ' + esc(tr('A chief for {dept}', { dept: deptName(id) })) + '</h1><button class="x" data-act="close" aria-label="Close">✖</button></div>';
+    let h = '<div class="scrHead"><h1>👔 ' + esc(tr('A chief for {dept}', { dept: deptName(id) })) + '</h1><button class="x" data-act="close" aria-label="' + esc(tr('Close')) + '">✖</button></div>';
     h += '<p class="muted candIntro">' + esc(serviceOf(id)) + ' · ' + esc(tr('Two candidates: each brings two strengths and one weakness. The team works without a chief too, only without the perks.')) + '</p>';
     if (view.result) h += '<p class="opsMsg ok">' + esc(view.result) + '</p>';
     if (list.length < 2) {
@@ -154,7 +154,7 @@ const PeopleUI = (() => {
   }
   function talksHtml(id) {
     const t = People.talk(id), d = People.dept(id);
-    let h = '<div class="scrHead"><h1>✊ ' + esc(union(id)) + '</h1><button class="x" data-act="close" aria-label="Close">✖</button></div>';
+    let h = '<div class="scrHead"><h1>✊ ' + esc(union(id)) + '</h1><button class="x" data-act="close" aria-label="' + esc(tr('Close')) + '">✖</button></div>';
     if (view.result) {
       h += '<p class="opsMsg ' + (view.result.bad ? 'bad' : 'ok') + '">' + esc(view.result.text) + '</p>';
       return h + '<div class="btnRow"><button class="btn default" data-act="back">' + esc(tr('Close')) + '</button></div>';
@@ -167,8 +167,8 @@ const PeopleUI = (() => {
       dept: deptName(id), n: jobs, m: Math.round(d.morale), p: pct(t.demand), date: Calendar.label(t.until) })) + '</p>';
     const max = t.demand + OFFER_OVER, steps = Math.round(max / OFFER_STEP);
     h += '<div class="offerBox"><div class="offerTop"><span>' + esc(tr('Your offer')) + '</span><b class="offerP">' + pct(o) + '</b></div>' +
-      '<div class="offerCtl"><button class="mini" data-off="-1" aria-label="Less">−</button><input type="range" id="offerRange" min="0" max="' + steps + '" step="1" value="' + Math.round(o / OFFER_STEP) + '">' +
-      '<button class="mini" data-off="1" aria-label="More">+</button></div>' +
+      '<div class="offerCtl"><button class="mini" data-off="-1" aria-label="' + esc(tr('Less')) + '">−</button><input type="range" id="offerRange" min="0" max="' + steps + '" step="1" value="' + Math.round(o / OFFER_STEP) + '">' +
+      '<button class="mini" data-off="1" aria-label="' + esc(tr('More')) + '">+</button></div>' +
       '<div class="facts"><div><span>' + esc(tr('The union takes it')) + '</span><b class="' + (ch >= 0.75 ? 'ok' : ch >= 0.4 ? 'mid' : 'bad') + '">' + Math.round(ch * 100) + ' %</b></div>' +
       '<div><span>' + esc(tr('Wages a month')) + '</span><b>' + fmtMoney(monthNow) + ' → ' + fmtMoney(Math.round(monthNow * (1 + o))) + '</b></div>' +
       '<div><span>' + esc(tr('Strike if refused')) + '</span><b class="mid">' + Math.round(STRIKE_REFUSED * diff().trouble * People.perk(id, 'strike') * 100) + ' %</b></div></div>' +

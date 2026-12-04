@@ -10,7 +10,9 @@
 // (talks, a pair of candidates), a chief's bell, a power cut. Session 4: the fanfare of a new rank (and the final), the
 // snow ploughs going out, the fire engine's siren for an incident (an airprox, a bird strike, a medical landing),
 // a chime for the owner's asks (coins when one pays), a sad trombone when the owner fires the director, and the
-// thunder after a lightning flash over the map (Sky.flash) while a storm is on.
+// thunder after a lightning flash over the map (Sky.flash) while a storm is on. Session 5: an engine fades with the
+// square of its distance (a far one is a murmur, not half as loud as one beside you), and the baggage belts rattle by
+// the people at the claims near the screen's centre, heard only zoomed in (BELT_MIN_ZOOM).
 
 const Sounds = (() => {
   const lastAt = {};
@@ -80,7 +82,7 @@ const Sounds = (() => {
   function update(playing) {
     if (!audioCtx) return;
     if (playing && game) thunder();
-    if (!playing || !game || !game.day || game.phase !== 'day' || !run.speed) { Ambience.set(0, 0, 0); return; }
+    if (!playing || !game || !game.day || game.phase !== 'day' || !run.speed) { Ambience.set(0, 0, 0, 0); return; }
     const zoom = Iso.cam.zoom, c = Iso.screenToMap(Iso.W / 2, Iso.H / 2), hear = ENGINE_HEAR_TILES / Math.max(0.25, zoom);
     const near = clamp(zoom / 1.2, 0.25, 1);
     let jet = 0, prop = 0;
@@ -89,7 +91,7 @@ const Sounds = (() => {
       if (d > hear) continue;
       const moving = f.st !== 'turn' && f.st !== 'hold' && f.st !== 'holdShort';
       const power = f.st === 'takeoff' ? 1 : f.st === 'approach' ? 0.7 : moving ? 0.35 : f.st === 'holdShort' ? 0.25 : 0.08;
-      const l = power * (1 - d / hear) * near;
+      const fall = 1 - d / hear, l = power * fall * fall * near;
       if (AIRCRAFT[f.type] && AIRCRAFT[f.type].engines === 'prop') prop = Math.max(prop, l); else jet = Math.max(jet, l);
       // a chime as boarding starts
       if (f.tr && f.tr.board !== null && !boarding.has(f.id)) {
@@ -97,14 +99,16 @@ const Sounds = (() => {
         if (d < hear * 0.6) once('chime', Sfx.chime, 3);
       }
     }
-    let people = 0;
+    let people = 0, claim = 0;
     for (const b of Terminal.list()) {
       const d = Math.hypot(b.x + b.w / 2 - c.u, b.y + b.h / 2 - c.v);
       if (d > hear) continue;
-      const cr = Terminal.crowd(b);
-      people += (cr.checkin + cr.security + cr.passport + cr.claim + cr.airside) * (1 - d / hear);
+      const cr = Terminal.crowd(b), k = 1 - d / hear;
+      people += (cr.checkin + cr.security + cr.passport + cr.claim + cr.airside) * k;
+      claim += (cr.claim || 0) * k * k;
     }
-    Ambience.set(jet, prop, clamp(people / HUM_FULL_CROWD, 0, 1) * near);
+    const inside = clamp((zoom - BELT_MIN_ZOOM) / 0.8, 0, 1);
+    Ambience.set(jet, prop, clamp(people / HUM_FULL_CROWD, 0, 1) * near, clamp(claim / BELT_FULL_CROWD, 0, 1) * inside);
   }
   GameEvents.on('dawn', () => boarding.clear());
 

@@ -111,7 +111,7 @@ const Development = (() => {
       (sub ? '<small>' + sub + '</small>' : '') + why + paybackText(inv) + '</span></' + tag + '>';
   }
   function render() {
-    let h = '<div class="scrHead"><h1>📈 ' + esc(tr('Development')) + '</h1><button class="x" data-act="close" aria-label="Close">✖</button></div>';
+    let h = '<div class="scrHead"><h1>📈 ' + esc(tr('Development')) + '</h1><button class="x" data-act="close" aria-label="' + esc(tr('Close')) + '">✖</button></div>';
     h += progressHtml();
     h += demandHtml();
     for (let n = 1; n <= RANKS.length; n++) {

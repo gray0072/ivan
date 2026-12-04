@@ -39,13 +39,13 @@ const Cards = (() => {
     if (flight) { renderFlight(); return; }
     if (!b) return;
     const d = BUILDINGS[b.type];
-    let html = '<h2>' + (ICON[b.type] || '') + ' ' + tr(bName(b)) + '<button class="x" data-act="close" aria-label="Close">✖</button></h2>';
+    let html = '<h2>' + (ICON[b.type] || '') + ' ' + tr(bName(b)) + '<button class="x" data-act="close" aria-label="' + tr('Close') + '">✖</button></h2>';
     html += '<p class="sub">' + tr(d.gives) + '</p>';
     // under construction
     if (b.build) {
       const left = Construction.nightsLeft(b), f = Construction.stage(b, Month.dayFraction()) || 0;
       let what;
-      if (b.build.from !== undefined) what = tr('Growing to {size}: ready in {n} nights. It works at half its old capacity meanwhile.', { size: tr(TERMINAL_SIZE_NAMES[b.size]).toLowerCase(), n: left });
+      if (b.build.from !== undefined) what = tr('Growing to {size}: ready in {n} nights. It works at half its old capacity meanwhile.', { size: trIn('size', TERMINAL_SIZE_NAMES[b.size]).toLowerCase(), n: left });
       else if (b.build.fromLen) what = tr('Being lengthened to {len} m: ready in {n} nights', { len: fmtNum(b.len), n: left });
       else what = left === 1 ? tr('Under construction: ready tomorrow night') : tr('Under construction: ready in {n} nights', { n: left });
       html += '<div class="building">🏗️ ' + what + '<div class="bar"><div style="width:' + Math.round(f * 100) + '%"></div></div></div>';
@@ -55,7 +55,7 @@ const Cards = (() => {
       html += TerminalCard.terminal(b);
     } else if (b.type === 'runway') {
       const [lo, hi] = Airport.designators(b.axis);
-      html += row(tr('Length'), fmtNum(b.len) + ' m');
+      html += row(tr('Length'), tr('{len} m', { len: fmtNum(b.len) }));
       html += row(tr('Runway'), lo + ' / ' + hi);
       html += row(tr('Crosswind'), tr('{n} % of days', { n: Math.round(crosswindShare(b.axis) * 100) }));
       html += row(tr('Lights'), b.up && b.up.lights ? (b.up.ils ? tr('Lights and ILS') : tr('Lights')) : tr('None'));
@@ -92,7 +92,7 @@ const Cards = (() => {
     // the buttons
     html += '<div class="acts">';
     if (b.type === 'terminal' && b.size < 2) {
-      const c = expandCheck(b), next = tr(TERMINAL_SIZE_NAMES[b.size + 1]);
+      const c = expandCheck(b), next = trIn('size', TERMINAL_SIZE_NAMES[b.size + 1]);
       html += act('expand', tr('Expand to {size}', { size: next.toLowerCase() }) + ' · ' + tr('{n} nights', { n: c.nights }), c.cost, c.ok, c.reason, c.ok ? 'main' : '');
     }
     if (b.type === 'runway' && !b.build && wear(b) >= WORN_SHOW) {
@@ -121,7 +121,7 @@ const Cards = (() => {
   }
   // an aircraft's card: its flight
   function renderFlight() {
-    const html = '<h2>✈️ ' + flight.no + '<button class="x" data-act="close" aria-label="Close">✖</button></h2>' + TerminalCard.flight(flight);
+    const html = '<h2>✈️ ' + flight.no + '<button class="x" data-act="close" aria-label="' + tr('Close') + '">✖</button></h2>' + TerminalCard.flight(flight);
     if (html !== lastHtml) { card.innerHTML = html; lastHtml = html; }
   }
 
