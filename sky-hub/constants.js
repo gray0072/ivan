@@ -425,9 +425,7 @@ const NEAR_LAND = 4;            // tiles of scenery around the airport's land dr
 const AUTOSAVE_SECONDS = 5;     // the game is saved this often while played
 const BANNER_MS = 2800;         // how long a banner line stays
 const NIGHT_CARD_MS = 10000;    // how long the night report card stays in its corner (longer while the pointer is on it)
-const DUSK_MINUTES = 50;        // the light fades over this many minutes either side of sunset and sunrise
-const NIGHT_DARK = 0.56;        // how dark the night gets (the share of render/art.js's night ink over the ground)
-const NIGHT_LIT_AT = 0.5;       // darker than this share of the night the buildings show their night drawings
+const NIGHT_LIT_AT = 0.5;       // darker than this share of the night (Sky.light's `night`) the buildings show their night drawings
 const SLOW_FRAME_MS = 30;       // frames slower than this on average for SLOW_FRAMES_S seconds: draw simpler
 const SLOW_FRAMES_S = 3;
 // session 2: the living airport (render/traffic.js), the tray and the screens
@@ -465,3 +463,12 @@ const FACE_SIZE_BIG = 128;      // … on the card of a pair of candidates
 const OFFER_STEP = 0.005;       // the union talks' offer moves in half-percent steps
 const OFFER_OVER = 0.02;        // … up to the union's demand plus this
 const ANALYTICS_MONTHS = 12;    // months in the Analytics tab's charts
+// session 4: growth on screen (ui/development.js, ui/ranks.js, ui/asks.js, ui/checkpoints.js) and the weather on the map
+const ASK_REFRESH_MS = 500;     // the owner's ask line is written again this often
+const SNOW_COVER_STEPS = 4;     // the snow on the ground and the roofs is drawn in this many steps (each a new look)
+const RUNWAY_SNOW_ALPHA = 0.85; // how white a runway gets at SNOW_CLOSE_MM of snow on it
+const LIGHT_EASE = 0.15;        // the share of the way the day / night tint moves each frame (no jump at dawn)
+const PAYBACK_ROWS = 8;         // investments listed in Finance's payback block, the quickest first
+const WORN_SHOW = 0.25;         // a runway's card offers Resurface from this share of wear
+const NIGHT_LETTER_MS = 30000;  // the night card stays this long with the owner's debt letter in it
+const RANK_CARD_DELAY_MS = 250; // a new rank's card opens this long after the rank (the record and the night first)

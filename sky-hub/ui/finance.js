@@ -8,7 +8,10 @@
 // interest). Session 3: the screen has tabs (SPEC.md › Экраны: "Финансы с вкладками Центр управления, Отделы,
 // Аналитика") — Money (all of the above), the Ops centre (ui/opscenter.js), Departments (ui/people.js) and Analytics:
 // income and costs by month, the passengers by month and who did today's tasks (by hand, the teams and systems, the
-// duty officer). game.js opens it through openScreen('finance', { tab, dom }); F and the money open the Money tab.
+// duty officer). Session 4: the new lines (property, transit, VIP and medical flights, the owner's grants; energy, ploughs
+// and de-icing, incidents) come with FINANCE_IN / FINANCE_OUT, and the Money tab ends with the payback of investments
+// (ui/development.js: the quickest open now, at today's traffic and at double). game.js opens it through
+// openScreen('finance', { tab, dom }); F and the money open the Money tab.
 
 const FinanceScreen = (() => {
   const panel = document.getElementById('financePanel');
@@ -138,7 +141,8 @@ const FinanceScreen = (() => {
     let h = '<div class="facts big"><div><span>' + esc(tr('Money')) + '</span><b class="' + (game.money < 0 ? 'bad' : '') + '">' + fmtMoney(game.money) + '</b></div>' +
       '<div><span>' + esc(tr('Loan')) + '</span><b>' + fmtMoney(L.loan) + '</b></div>' +
       '<div><span>' + esc(tr('Upkeep and wages a month')) + '</span><b>' + fmtMoney(m.total) + '</b></div>' +
-      '<div><span>' + esc(tr('Passengers a year')) + '</span><b>' + fmtNum(game.paxYear || 0) + '</b></div></div>';
+      '<div><span>' + esc(tr('Passengers a year')) + '</span><b>' + fmtNum(game.paxYear || 0) + '</b></div>' +
+      (Debt.months() ? '<div><span>' + esc(tr('Months in the red')) + '</span><b class="bad">' + Debt.months() + ' / ' + Debt.limit() + '</b></div>' : '') + '</div>';
     h += '<div class="finGrid"><div>';
     const head = '<tr><th></th><th>' + esc(tr('This month')) + '</th><th>' + esc(prev ? Calendar.label(prev.month) : tr('Last month')) + '</th></tr>';
     h += '<h3>' + esc(tr('Income')) + '</h3><table class="lines">' + head + lines(FINANCE_IN, cur.in, prev && prev.in, '+') + '</table>';
@@ -164,6 +168,8 @@ const FinanceScreen = (() => {
       '<button class="btn default" data-loan="take"' + (L.room > 0 ? '' : ' disabled') + '>' + esc(tr('Take {money}', { money: fmtMoney(Math.min(step, L.room) || step) })) + '</button>' +
       '<button class="btn" data-loan="repay"' + (L.loan > 0 && game.money > 0 ? '' : ' disabled') + '>' + esc(tr('Repay {money}', { money: fmtMoney(Math.min(step, L.loan || step)) })) + '</button></div>';
     h += '</div></div>';
+    h += '<h3>' + esc(tr('Payback of investments')) + '</h3>' + Development.paybackHtml();
+    h += '<p class="fine">' + esc(tr('What each would earn and cost a month at today\'s traffic, and how long its price takes to come back (at double the traffic too). The full list by rank: Development (D).')) + '</p>';
     return h;
   }
 

@@ -7,7 +7,10 @@
 // into images of CHUNK_TILES × CHUNK_TILES tiles per zoom step, kept and redrawn only where the map changed
 // (event mapChanged) — closer than CHUNK_MAX_SCALE it is drawn tile by tile, only what shows. Scenery (trees, houses,
 // hills) within NEAR_LAND of the airport's land is left out of the images and drawn one by one with the buildings
-// (render/map.js), so a tree in front of a terminal hides it the right way.
+// (render/map.js), so a tree in front of a terminal hides it the right way. Session 4: the snow on the ground
+// (Weather.cover(), set by render/map.js through `setSnow`) in SNOW_COVER_STEPS steps: soft ground turns white and the
+// pavements are dusted (Art.snowy), the scenery wears its snow; a new step redraws the chunks a few a frame, the old
+// look shown until then (Iso.sprite's alias).
 // Used by render/map.js (every frame) and game.js (reset on a new or loaded game).
 
 const Ground = (() => {
@@ -16,6 +19,7 @@ const Ground = (() => {
   let chunkPx = 0;
   let near = null;              // Uint8Array: 1 = a scenery tile drawn with the objects
   let pal = null;
+  let snowQ = 0;                // the snow on the ground now, in steps of 1 / SNOW_COVER_STEPS
 
   const FALLBACK_PAL = {
     grass: '#6f9a4e', grass2: '#638e45', field: ['#b3b45c', '#c8bb6a', '#8c9b4b'], forestFloor: '#41603a', water: '#3e6e8e',
@@ -46,17 +50,18 @@ const Ground = (() => {
   }
   // the tile's scenery drawing at zoom step s (null = the current step), night or day
   function scenerySprite(sc, s, night) {
-    const key = 'sc:' + game.country + ':' + sc.kind + ':' + sc.variant + ':' + (sc.density || 0) + ':' + (sc.height || 0) + (night ? ':n' : '');
-    return Iso.sprite(key, 1, 1, sceneryHeight(sc), (g) => {
+    const base = 'sc:' + game.country + ':' + sc.kind + ':' + sc.variant + ':' + (sc.density || 0) + ':' + (sc.height || 0) + (night ? ':n' : '');
+    const sn = snowQ, so = { snow: sn };
+    return Iso.sprite(sn ? base + ':s' + sn : base, 1, 1, sceneryHeight(sc), (g) => {
       const was = typeof Art !== 'undefined' ? Art.setNight(night) : false;
       try {
         if (typeof SceneryArt === 'undefined') fallbackScenery(g, sc);
-        else if (sc.kind === 'forest') SceneryArt.forestTile(g, pal, sc.variant);
-        else if (sc.kind === 'town') SceneryArt.townTile(g, pal, sc.variant, sc.density);
-        else if (sc.kind === 'hill') SceneryArt.hillTile(g, pal, sc.variant);
-        else SceneryArt.mountainTile(g, pal, sc.variant, sc.height);
+        else if (sc.kind === 'forest') SceneryArt.forestTile(g, pal, sc.variant, so);
+        else if (sc.kind === 'town') SceneryArt.townTile(g, pal, sc.variant, sc.density, so);
+        else if (sc.kind === 'hill') SceneryArt.hillTile(g, pal, sc.variant, so);
+        else SceneryArt.mountainTile(g, pal, sc.variant, sc.height, so);
       } finally { if (typeof Art !== 'undefined') Art.setNight(was); }
-    }, s);
+    }, s, base);
   }
   function fallbackScenery(g, sc) {
     const P = Iso.P, [x, y] = P(0.5, 0.5);
@@ -94,7 +99,18 @@ const Ground = (() => {
     }
     return true;
   }
+  // a ground colour under the snow now (water stays open)
+  const snowCache = {};
+  function snowy(fill) {
+    if (!snowQ || typeof Art === 'undefined') return fill;
+    const k = fill + snowQ;
+    return snowCache[k] || (snowCache[k] = Art.snowy(fill, snowQ, pal.snowGround || '#eef2f6'));
+  }
   function flatColour(x, y) {
+    const t = game.terrain[idx(x, y)], col = bareColour(x, y);
+    return t === T_WATER ? col : snowy(col);
+  }
+  function bareColour(x, y) {
     const i = idx(x, y), t = game.terrain[i], h = hash2(x, y, 3);
     switch (t) {
       case T_FIELD: { const f = pal.field; return f[Math.floor(hash2(x >> 2, y >> 2, 5) * f.length) % f.length]; }
@@ -252,6 +268,14 @@ const Ground = (() => {
       }
     }
   }
+  // the snow on the ground (0..1) → its step; a new step redraws the chunks (a few a frame, render/iso.js' budget)
+  function setSnow(cover) {
+    const q = Math.round(clamp(cover || 0, 0, 1) * SNOW_COVER_STEPS) / SNOW_COVER_STEPS;
+    if (q === snowQ) return false;
+    snowQ = q;
+    for (const ch of chunks.values()) ch.dirty = true;
+    return true;
+  }
   function reset() {
     for (const ch of chunks.values()) ch.img = null;
     chunks.clear();
@@ -260,6 +284,6 @@ const Ground = (() => {
   }
   GameEvents.on('mapChanged', (e) => invalidate(e.x0, e.y0, e.x1, e.y1));
 
-  return { reset, draw, drawRange, invalidate, nearScenery, drawNearTile, palette, scenery,
-    get near() { return near; } };
+  return { reset, draw, drawRange, invalidate, nearScenery, drawNearTile, palette, scenery, setSnow, snowy,
+    get near() { return near; }, get snow() { return snowQ; } };
 })();

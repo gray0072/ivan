@@ -13,13 +13,18 @@
 // `view` comes from ui/placing.js, ui/mapmodes.js, ui/tray.js and game.js:
 //   { tool, ghost: { tool, o, fp, check }, line: { tool, check }, selected: b, noise, hover: { x, y }, day (the menus: no night),
 //     roofless, bottlenecks: Market.summary() items, choose: { f, hover }, drag: { f, at, stand, ok } }
+// Session 4: the light of the hour is the real sun's (render/sky.js Sky.light by the hour, the month and the site's
+// latitude: dawn and dusk, the light summer nights of the north), eased so dawn does not jump; the snow on the ground
+// (Weather.cover() → render/ground.js setSnow) whitens the land and the roofs; a runway shows its snow and white crosses
+// while closed; the weather of the hour (Weather.now → Sky.draw: snow, rain, fog, wind, storms with lightning, heat haze,
+// ash, the aurora) falls over the map, softer while a building tool is in hand so the ghost stays clear.
 // Used by game.js every frame.
 
 const MapView = (() => {
   const c = Iso.c;
   let version = 0;                // bumped by every change of the map or the buildings: the cached overlays follow
   const cache = {};               // name → { v, data }
-  let shownDark = 0;
+  const shown = { alpha: 0, night: 0, tint: '#0a1230' };   // the light as drawn (eased towards Sky.light)
 
   for (const ev of ['mapChanged', 'placed', 'completed', 'demolished', 'expandStarted', 'runwayExtendStarted', 'upgraded', 'newGame', 'loaded', 'housesBought', 'landBought']) {
     GameEvents.on(ev, () => { version++; });
@@ -33,14 +38,34 @@ const MapView = (() => {
   }
 
   // ---------- the light ----------
-  // how dark it is by the clock: 0 day … 1 night
-  function darkness() {
-    if (!game) return 0;
-    if (game.phase === 'night') return 1;
-    const light = Calendar.climate().light, noon = 12.5 * 60, D = DUSK_MINUTES;
-    const rise = noon - light * 30, set = noon + light * 30, t = game.clock;
-    const day = smoothstep((t - rise + D) / (2 * D)) * smoothstep((set + D - t) / (2 * D));
-    return 1 - day;
+  // the light of the hour by the real sun (the night between two months is its midnight): { tint, alpha, night }
+  function skyLight() {
+    if (!game) return null;
+    const hour = game.phase === 'night' ? 0.5 : Month.now() / 60;
+    return Sky.light(hour, Calendar.of().m + 0.5, Weather.lat());
+  }
+  // how dark it is now as drawn: 0 day … 1 night (the buildings' night drawings and lamps from NIGHT_LIT_AT)
+  function darkness() { return shown.night; }
+  function easeLight(L) {
+    const ease = (k, to) => { shown[k] += (to - shown[k]) * LIGHT_EASE; if (Math.abs(to - shown[k]) < 0.005) shown[k] = to; };
+    ease('alpha', L ? L.alpha : 0);
+    ease('night', L ? L.night : 0);
+    if (L) shown.tint = L.tint;
+  }
+  // the weather of the hour over the map, in CSS px (render/sky.js); soft = a tool in hand
+  function weather(soft) {
+    const w = Weather.now(Month.now());
+    const k = soft ? 0.45 : 1;
+    if (!(w.snow + w.rain + w.fog + w.storm + w.heat + w.ash + w.aurora > 0.01) && w.wind < 0.5) return;
+    const dpr = Iso.cv.width / Math.max(1, Iso.W), z = Iso.cam.zoom;
+    c.save();
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    Sky.draw(c, Iso.W, Iso.H, {
+      t: performance.now() / 1000, hour: Month.now() / 60, night: shown.night,
+      snow: w.snow * k, rain: w.rain * k, fog: w.fog * k, wind: w.wind, windDir: w.windDir, storm: w.storm * k,
+      heat: Iso.low ? 0 : w.heat * k, ash: w.ash * k, aurora: w.aurora, zoom: z, camX: Iso.cam.x * z, camY: Iso.cam.y * z
+    });
+    c.restore();
   }
 
   // ---------- cached overlays ----------
@@ -192,6 +217,7 @@ const MapView = (() => {
     c.fillRect(0, 0, Iso.cv.width, Iso.cv.height);
     if (!game) return;
     Iso.frameStart();
+    Ground.setSnow(Weather.cover());
     Iso.worldTransform(c);
     const R = Iso.visibleRange(3);
     drawBoard();
@@ -203,18 +229,16 @@ const MapView = (() => {
     const inView = (b) => !(b.x + b.w < R.x0 - 2 || b.x > R.x1 + 2 || b.y + b.h < R.y0 - 2 || b.y > R.y1 + 2);
     for (const b of game.buildings) {
       if (!inView(b)) continue;
-      if (b.type === 'runway') Airport.drawRunway(c, b, Construction.stage(b, dayFrac));
+      if (b.type === 'runway') { Airport.drawRunway(c, b, Construction.stage(b, dayFrac)); Airport.runwayMarks(c, b); }
       else if (/^stand/.test(b.type)) Airport.drawStand(c, b);
     }
 
-    // the night
-    const target = view.day ? 0 : darkness();
-    shownDark += (target - shownDark) * Math.min(1, 0.15);
-    if (Math.abs(target - shownDark) < 0.01) shownDark = target;
-    const dark = shownDark;
-    if (dark > 0.01) {
+    // the light of the hour: the tint over the ground (the buildings have their own night drawings)
+    easeLight(view.day ? null : skyLight());
+    const dark = shown.night;
+    if (shown.alpha > 0.005) {
       c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
-      c.fillStyle = 'rgba(18,26,44,' + (dark * NIGHT_DARK).toFixed(3) + ')';
+      c.globalAlpha = shown.alpha; c.fillStyle = shown.tint;
       c.fillRect(0, 0, Iso.cv.width, Iso.cv.height);
       c.restore();
     }
@@ -326,8 +350,10 @@ const MapView = (() => {
 
     for (const b of game.buildings) if (b.type === 'runway' && inView(b)) Airport.runwayLights(c, b, dark);
 
-    // the aircraft in the air, on top
+    // the aircraft in the air, on top, and the weather over everything
     Traffic.air(c);
+    if (!view.day) weather(!!view.tool);
+    Iso.worldTransform(c);
     // the plane being dragged to a stand
     if (view.drag && view.drag.f && view.drag.at) {
       const d = view.drag, st = d.stand;

@@ -10,7 +10,9 @@
 // Session 2: a terminal's inside (counters, lanes, booths open and bought, queues, the busiest hour, shops and their
 // brands, charges) and a stand's aircraft come from ui/terminalcard.js, and an aircraft tapped on the map opens a
 // flight's card (openFlight). Session 3: the services a building belongs to (stands, baggage, check-in…) with their
-// level, each a link to its row in the Ops centre. game.js opens it on a tap (or a long press) and refreshes it while it is open.
+// level, each a link to its row in the Ops centre. Session 4: a runway's pavement wear (Safety's worn pavements: the
+// months since it was built or resurfaced against SAFETY_WEAR_MONTHS), why it is closed now, and Resurface
+// (Actions.resurface) once it is worn past WORN_SHOW. game.js opens it on a tap (or a long press) and refreshes it while it is open.
 
 const Cards = (() => {
   const card = document.getElementById('card');
@@ -20,6 +22,13 @@ const Cards = (() => {
     runway: '🛬', terminal: '🏢', standC: '🅿️', standE: '🅿️', standF: '🅿️', towerS: '🗼', towerL: '🗼', fire: '🚒',
     fuel: '⛽', snowDepot: '❄️', deice: '❄️', bagHall: '🧳', bagSystem: '🧳', power: '⚡', solar: '☀️', parking: '🚗',
     parkingL: '🚗', busStop: '🚌', rail: '🚆', cargo: '📦', hotel: '🏨', offices: '🏢'
+  };
+  // a runway's pavement: 0 new … 1 worn out (sim/meters.js risks: from the month it was built or resurfaced)
+  const wear = (r) => clamp((game.month - (r.since || 0)) / SAFETY_WEAR_MONTHS, 0, 1);
+  const CLOSED_TEXT = {
+    snow: 'Closed: too much snow on it, send the ploughs', plough: 'Closed while the ploughs clear it', fog: 'Closed: fog, and no ILS',
+    ash: 'Closed: volcanic ash', animal: 'Closed: an animal on the runway', safety: 'Closed by Safety until the risk is fixed', wind: 'Closed: crosswind',
+    dark: 'Closed: dark, and no runway lights'
   };
   const row = (k, v) => '<div class="row"><span>' + k + '</span><b>' + v + '</b></div>';
   const act = (id, label, cost, ok, reason, cls) =>
@@ -50,6 +59,12 @@ const Cards = (() => {
       html += row(tr('Runway'), lo + ' / ' + hi);
       html += row(tr('Crosswind'), tr('{n} % of days', { n: Math.round(crosswindShare(b.axis) * 100) }));
       html += row(tr('Lights'), b.up && b.up.lights ? (b.up.ils ? tr('Lights and ILS') : tr('Lights')) : tr('None'));
+      if (!b.build) {
+        const w = wear(b);
+        html += row(tr('Pavement'), '<span class="' + (w >= 0.75 ? 'bad' : w >= 0.4 ? 'mid' : 'ok') + '">' + tr('{p} % worn', { p: Math.round(w * 100) }) + '</span>');
+        const why = game.day && game.phase === 'day' ? Runways.closedWhy(b, game.clock) : null;
+        if (why && CLOSED_TEXT[why]) html += '<p class="warn">🚫 ' + tr(CLOSED_TEXT[why]) + '</p>';
+      }
     } else if (/^stand/.test(b.type)) {
       html += row(tr('Code'), b.type.slice(-1));
       html += row(tr('Stand'), isContactStand(b) ? tr('Contact (next to a terminal)') : tr('Remote'));
@@ -79,6 +94,10 @@ const Cards = (() => {
     if (b.type === 'terminal' && b.size < 2) {
       const c = expandCheck(b), next = tr(TERMINAL_SIZE_NAMES[b.size + 1]);
       html += act('expand', tr('Expand to {size}', { size: next.toLowerCase() }) + ' · ' + tr('{n} nights', { n: c.nights }), c.cost, c.ok, c.reason, c.ok ? 'main' : '');
+    }
+    if (b.type === 'runway' && !b.build && wear(b) >= WORN_SHOW) {
+      const cost = Actions.resurfaceCost(b.id);
+      html += act('resurface', '🔧 ' + tr('Resurface'), cost, game.money >= cost, tr('Not enough money'), wear(b) >= 0.75 ? 'main' : '');
     }
     if (b.type === 'runway') {
       for (const len of RUNWAY_LENGTHS) {
@@ -126,6 +145,7 @@ const Cards = (() => {
     let r = null;
     if (a === 'expand') r = Actions.expand(b.id);
     else if (a.startsWith('extend:')) r = Actions.extendRunway(b.id, +a.slice(7));
+    else if (a === 'resurface') { r = Actions.resurface(b.id); if (r.ok) { Hud.banner('🔧 ' + tr('The runway is resurfaced: {money}', { money: fmtMoney(r.cost) })); render(); return; } }
     else if (a.startsWith('up:')) r = Actions.upgrade(b.id, a.slice(3));
     if (r && r.ok) Hud.banner(a === 'expand' ? tr('The terminal grows: ready in {n} nights', { n: Construction.nightsLeft(b) })
       : a.startsWith('extend:') ? tr('The runway is being lengthened: ready in {n} nights', { n: Construction.nightsLeft(b) })
@@ -143,5 +163,5 @@ const Cards = (() => {
     render();
   }
 
-  return { open, openFlight, close, refresh, get building() { return b; }, get flight() { return flight; } };
+  return { open, openFlight, close, refresh, ICON, get building() { return b; }, get flight() { return flight; } };
 })();

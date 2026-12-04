@@ -5,8 +5,11 @@
 // 🐢 / 🐇 with its reason (Month.paceInfo().text) and the tasks waiting, the Airlines and Passengers meters in stars
 // (Meters.stars) and session 3's Staff meter, a red badge while a team strikes or a system is down (a button: the Ops
 // centre), the speeds ⏸ ½ 1 2 4, the Airlines screen, the roofless view, the map modes and the pause; the banner
-// line for events and cheats (and `news`: event lines queued one after another); the noise legend. The night's
-// summary is ui/nightreport.js. game.js calls Hud.update every frame and wires the buttons.
+// line for events and cheats (and `news`: event lines queued one after another); the noise legend. Session 4: the rank
+// is a button (the Development screen) with its bar from Ranks.progress(); the weather of the hour and its temperature
+// by the clock; the Neighbours and Safety meters (and Green from GREEN_RANK) after the others; the red badge also
+// names a runway or a terminal closed by Safety and the night curfew. The night's summary is ui/nightreport.js.
+// game.js calls Hud.update every frame and wires the buttons.
 
 const Hud = (() => {
   const el = (id) => document.getElementById(id);
@@ -20,13 +23,13 @@ const Hud = (() => {
     el('moneyChip').classList.toggle('debt', game.money < 0);
     set('date', Calendar.label());
     set('clock', game.phase === 'night' ? '🌙' : Calendar.clock(Month.now()));
-    const r = RANKS[game.rank - 1], next = RANKS[game.rank];
-    set('rankN', String(game.rank));
-    set('rankName', tr(r.name));
-    const p = next ? clamp(((game.paxYear || 0) - r.pax) / (next.pax - r.pax), 0, 1) : 1;
-    const w = (p * 100).toFixed(1) + '%';
+    weather();
+    const rp = Ranks.progress();
+    set('rankN', String(rp.rank));
+    set('rankName', tr(rp.name));
+    const w = (rp.share * 100).toFixed(1) + '%';
     if (last.rankFill !== w) { last.rankFill = w; el('rankFill').style.width = w; }
-    title('rankChip', next ? tr('{pax} passengers a year to become {name}', { pax: fmtNum(next.pax), name: tr(next.name) }) : tr('The top rank'));
+    title('rankChip', (rp.next ? tr('{pax} of {need} passengers a year to become {name}', { pax: fmtNum(rp.pax), need: fmtNum(rp.need), name: tr(rp.nextName) }) : tr('The top rank')) + ' · ' + tr('Development (D)'));
     // the pace
     const pi = Month.paceInfo() || { pace: 'empty', text: PACE_WHY.empty, n: 0 };
     set('paceIcon', pi.pace === 'busy' ? '🐢' : '🐇');
@@ -40,8 +43,15 @@ const Hud = (() => {
     set('mAir', st(m.airlines));
     set('mPax', st(m.passengers));
     set('mStaff', st(m.staff));
-    title('metersChip', tr('Airlines {a} ★ · Passengers {p} ★ · Staff {s} ★ (of 5)', { a: st(m.airlines), p: st(m.passengers), s: st(m.staff) }));
-    el('metersChip').classList.toggle('low', Math.min(Meters.stars(m.airlines || 60), Meters.stars(m.passengers || 60), Meters.stars(m.staff || 60)) <= 2);
+    set('mNeigh', st(m.neighbours));
+    set('mSafe', st(m.safety));
+    const green = m.green !== null && m.green !== undefined && game.rank >= GREEN_RANK;
+    set('mGreen', green ? st(m.green) : '');
+    if (last.green !== green) { last.green = green; el('metersChip').classList.toggle('green', green); }
+    title('metersChip', tr('Airlines {a} ★ · Passengers {p} ★ · Staff {s} ★ · Neighbours {n} ★ · Safety {f} ★', { a: st(m.airlines), p: st(m.passengers), s: st(m.staff), n: st(m.neighbours), f: st(m.safety) }) +
+      (green ? ' · ' + tr('Green {g} ★', { g: st(m.green) }) : '') + ' ' + tr('(of 5)'));
+    const lows = [m.airlines, m.passengers, m.staff, m.neighbours, m.safety].concat(green ? [m.green] : []).map((v) => Meters.stars(v === null || v === undefined ? 60 : v));
+    el('metersChip').classList.toggle('low', Math.min.apply(null, lows) <= 2);
     alerts();
     hudBottom();
     // an offer waiting: the Airlines button glows
@@ -65,10 +75,37 @@ const Hud = (() => {
       parts.push('🔧 ' + (down.length === 1 ? tr('{name} down', { name: tr(DOMAINS[down[0]].name) }) : tr('{n} systems down', { n: down.length })));
       for (const k of down) tips.push(tr('{name} down until {time}', { name: tr(Systems.def(k).name), time: Calendar.clock(Systems.down(k).until) }));
     }
+    const sc = game.safety && game.safety.closed;
+    if (sc) {
+      const b = run.byId.get(sc.id);
+      parts.push('🚫 ' + (sc.what === 'runway' ? tr('Runway closed') : tr('Security closed')));
+      tips.push(tr('{name} closed by Safety: {fix}', { name: b ? tr(bName(b)) : '', fix: Meters.fixText(sc.why) }));
+    }
+    if (game.meters && game.meters.neighbours !== null && Meters.curfew()) {
+      const c = Meters.curfew();
+      parts.push('🌙 ' + tr('Curfew'));
+      tips.push(tr('The town allows flights only {from}–{to}: make the neighbours happier', { from: Calendar.clock(c[0]), to: Calendar.clock(c[1]) }));
+    }
     const text = parts.join(' · ');
     set('alertText', text);
     el('alertChip').hidden = !text;
     title('alertChip', tips.join(' · '));
+  }
+  // the weather of the hour by the clock: its icon and the temperature (none at night)
+  const WX = [['ash', '🌋'], ['storm', '⛈️'], ['snow', '❄️'], ['fog', '🌫️'], ['rain', '🌧️']];
+  function weather() {
+    let text = '', tip = '';
+    if (game.day && game.day.wx && game.phase === 'day') {
+      const w = Weather.now(Month.now()), wx = game.day.wx;
+      const k = WX.find(([key]) => w[key] > 0.15);
+      const icon = k ? k[1] : wx.heat > 0.3 && Month.now() > 11 * 60 ? '🌡️' : w.wind >= 0.6 ? '💨' : '';
+      // on a phone in portrait the icon alone (styles.css hides .wxT after an icon), the temperature in the title
+      text = (icon ? '<span class="wxI">' + icon + '</span>' : '') + '<span class="wxT">' + Math.round(wx.temp) + '°</span>';
+      tip = Math.round(wx.temp) + '° · ' + Weather.today().map((e) => e.text).join(' · ');
+    }
+    if (last.wx !== text) { last.wx = text; el('wx').innerHTML = text; }
+    el('wx').hidden = !text;
+    title('wx', tip);
   }
   // the HUD's bottom edge as --hudB (twice a second): its rows wrap on a narrow screen, and the banner, the legends,
   // the tray and the mode menu sit under it

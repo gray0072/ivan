@@ -10,7 +10,10 @@
 // cached per zoom step (render/iso.js). Also the build bar's little pictures of each tool, and (session 2) a
 // terminal without its roof for the roofless mode — `interiorSprite(b, stage, night)`: TerminalArt.interior with its
 // counters, lanes and booths installed and open, its shops' brands, a lounge and a playground, cached by
-// `interiorKey`, the key render/traffic.js also uses for the zones where its people stand.
+// `interiorKey`, the key render/traffic.js also uses for the zones where its people stand. Session 4: the snow (the
+// ground's step, render/ground.js) dusts the paved layers and lies on the buildings' roofs (o.snow, a look per step),
+// a runway whitens with the snow lying on it (Weather.snowOn) and shows white crosses while it is closed — by snow,
+// the ploughs, fog without ILS, ash, an animal or Safety (`runwayMarks`).
 // Used by render/ground.js (the layers, baked into the ground), render/map.js, render/traffic.js and ui/buildbar.js.
 
 const Airport = (() => {
@@ -97,15 +100,16 @@ const Airport = (() => {
       }
     }
     if (!any) return;
-    g.fillStyle = pal.roadEdge || '#a8a28c'; g.fill(edge);
-    g.fillStyle = '#7d8079'; g.fill(taxiEdge);
-    g.fillStyle = pal.apron || '#c3bfb5'; g.fill(apron);
+    const S = Ground.snowy;       // the pavements dusted with the snow on the ground
+    g.fillStyle = S(pal.roadEdge || '#a8a28c'); g.fill(edge);
+    g.fillStyle = S('#7d8079'); g.fill(taxiEdge);
+    g.fillStyle = S(pal.apron || '#c3bfb5'); g.fill(apron);
     g.strokeStyle = 'rgba(0,0,0,0.09)'; g.lineWidth = 1; g.stroke(joints);
-    g.fillStyle = pal.asphalt || '#46494e'; g.fill(asph);
+    g.fillStyle = S(pal.asphalt || '#46494e'); g.fill(asph);
     g.fillStyle = '#5b5f55'; g.fill(piers);
-    g.fillStyle = pal.roadEdge || '#a8a28c'; g.fill(hwEdge);
-    g.fillStyle = '#8a8f94'; g.fill(deck);
-    g.fillStyle = '#3b3f45'; g.fill(hw);
+    g.fillStyle = S(pal.roadEdge || '#a8a28c'); g.fill(hwEdge);
+    g.fillStyle = S('#8a8f94'); g.fill(deck);
+    g.fillStyle = S('#3b3f45'); g.fill(hw);
     g.lineCap = 'butt';
     g.strokeStyle = pal.taxiLine || '#f2c230'; g.lineWidth = 1.6; g.stroke(taxiLine);
     g.setLineDash([5, 6]);
@@ -227,6 +231,29 @@ const Airport = (() => {
     }
   }
 
+  // the snow lying on a runway (mm, Weather.snowOn) as a white veil, and white crosses at both ends and the middle
+  // while it is closed by the weather, an animal or Safety (not the night without lights, not a crosswind)
+  const CLOSED_MARK = { snow: 1, plough: 1, fog: 1, ash: 1, animal: 1, safety: 1 };
+  function runwayMarks(g, b) {
+    if (b.build || !game.day || game.phase !== 'day') return;
+    const L = RUNWAY_TILES[b.len];
+    const mm = Weather.snowOn(b.id);
+    if (mm > 0.2) {
+      const a = clamp(mm / SNOW_CLOSE_MM, 0, 1) * RUNWAY_SNOW_ALPHA;
+      rband(g, b, 0, L, 0.08, 0.92, 'rgba(242,246,250,' + a.toFixed(2) + ')');
+    }
+    const why = Runways.closedWhy(b, game.clock);
+    if (!why || !CLOSED_MARK[why]) return;
+    const cross = (s) => {
+      const p = [rp(b, s - 0.55, 0.22), rp(b, s + 0.55, 0.78), rp(b, s - 0.55, 0.78), rp(b, s + 0.55, 0.22)];
+      g.beginPath(); g.moveTo(p[0][0], p[0][1]); g.lineTo(p[1][0], p[1][1]); g.moveTo(p[2][0], p[2][1]); g.lineTo(p[3][0], p[3][1]);
+      g.stroke();
+    };
+    g.lineCap = 'butt';
+    g.strokeStyle = why === 'safety' ? '#ffd54f' : '#ffffff'; g.lineWidth = 3.2;
+    for (const s of [2.4, L / 2, L - 2.4]) cross(s);
+  }
+
   // ---------- stands ----------
   function nearestTerminal(b) {
     let best = null, bd = Infinity;
@@ -285,7 +312,7 @@ const Airport = (() => {
   }
   // the drawing's options for a building b (or a ghost: { type, kind, x, y, w, h, dir }) with stage and night
   function artOpts(b, stage, night) {
-    const o = { w: b.w, h: b.h, dir: b.dir || 0, palette: Ground.palette(), variant: b.variant || 0, stage: stage === undefined ? null : stage, night: !!night };
+    const o = { w: b.w, h: b.h, dir: b.dir || 0, palette: Ground.palette(), variant: b.variant || 0, stage: stage === undefined ? null : stage, night: !!night, snow: Ground.snow };
     if (b.type === 'terminal') { o.kind = b.kind; o.size = b.size || 0; o.from = b.build && b.build.from !== undefined ? b.build.from : null; }
     return o;
   }
@@ -312,10 +339,10 @@ const Airport = (() => {
     const o = artOpts(b, q, night);
     const key = 'b:' + game.country + ':' + b.type + ':' + (o.kind || '') + (o.size || 0) + ':' + o.w + 'x' + o.h + ':' + o.dir + ':' + o.variant + ':' +
       (q === null ? '-' : q) + ':' + (o.from === null || o.from === undefined ? '-' : o.from) + (night ? ':n' : '');
-    return Iso.sprite(key, b.w, b.h, artHeight(b.type, o) + 4, (g) => {
+    return Iso.sprite(o.snow ? key + ':s' + o.snow : key, b.w, b.h, artHeight(b.type, o) + 4, (g) => {
       if (hasArt(b.type)) { if (b.type === 'terminal') TerminalArt.draw(g, o); else StructureArt.draw(g, b.type, o); }
       else fallbackBox(g, b.w, b.h, b.type);
-    });
+    }, undefined, key);
   }
   function height(b, stage) { return artHeight(b.type, artOpts(b, stage, false)); }
 
@@ -343,7 +370,7 @@ const Airport = (() => {
     const q = stage === null || stage === undefined ? null : Math.round(stage * 12) / 12;
     const o = interiorOpts(b, night, q);
     const key = 'in:' + game.country + ':' + interiorKey(b, o) + ':' + o.variant + ':' + (q === null ? '-' : q) + (night ? ':n' : '');
-    return Iso.sprite(key, b.w, b.h, artHeight('terminal', o) + 4, (g) => TerminalArt.interior(g, o));
+    return Iso.sprite(o.snow ? key + ':s' + o.snow : key, b.w, b.h, artHeight('terminal', o) + 4, (g) => TerminalArt.interior(g, o), undefined, key);
   }
 
   // ---------- the build bar's pictures ----------
@@ -418,6 +445,7 @@ const Airport = (() => {
     w = size.w; h = size.h;
     const fake = { type, kind: tool.kind, size: 0, w, h, dir, variant: 1 };
     const o = artOpts(fake, null, false);
+    o.snow = 0;
     top = artHeight(type, o);
     fit();
     paint = () => { if (hasArt(type)) { if (type === 'terminal') TerminalArt.draw(g, o); else StructureArt.draw(g, type, o); } else fallbackBox(g, w, h, type); };
@@ -425,6 +453,6 @@ const Airport = (() => {
     return img;
   }
 
-  return { drawLayers, drawRunway, runwayLights, drawStand, drawBridge, sprite, height, artOpts, artHeight, toolPicture, designators, standNose,
+  return { drawLayers, drawRunway, runwayLights, runwayMarks, drawStand, drawBridge, sprite, height, artOpts, artHeight, toolPicture, designators, standNose,
     interiorOpts, interiorKey, interiorSprite };
 })();

@@ -877,3 +877,146 @@ button.badge { cursor: pointer; }
   .tool .price { font-size: 10px; }
 }
 #ngStart { min-width: 180px; }
+
+/* ---------- session 4: growth — the rank button, the weather, the meters, the ask line, the night's letter, the
+   Development screen, the new rank's card with its newspaper, the Saves and the bankruptcy screen ---------- */
+button.chip.rank { font-family: inherit; color: #fff; text-align: left; }
+#rankFill { display: block; }
+.chip .wx { margin-left: 6px; color: #c8e6ff; font-size: 13px; font-variant-numeric: tabular-nums; }
+.chip.meters .g { display: none; }
+.chip.meters.green .g { display: inline; }
+#askLine { display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: min(540px, calc(100vw - 24px)); pointer-events: auto; }
+.ask {
+  display: flex; align-items: center; gap: 8px; padding: 4px 5px 4px 10px; border-radius: 18px;
+  background: rgba(13, 27, 42, 0.92); border: 1px solid rgba(159,211,255,0.35); font-size: 13px; box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+}
+.askIcon { font-size: 16px; flex: 0 0 auto; }
+.askMain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.askText { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.askProg { display: flex; align-items: center; gap: 6px; }
+.askProg .bar { flex: 1; height: 4px; max-width: 170px; }
+.askProg .bar span { display: block; height: 100%; border-radius: 2px; background: #9fd3ff; }
+.askProg small { font-size: 11px; color: #9fb0c3; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.askGrant { flex: 0 0 auto; color: #ffd54f; font-size: 12px; white-space: nowrap; }
+.askNo { flex: 0 0 auto; height: 26px; min-width: 26px; padding: 0 8px; border: 0; border-radius: 13px; background: rgba(255,255,255,0.08); color: #9fb0c3; font-size: 11px; cursor: pointer; }
+.askNo:hover { color: #fff; }
+.askNo.sure { background: #c62828; color: #fff; font-weight: 600; }
+/* the night card */
+#nightCard .gold { color: #ffd54f; }
+#nightCard .meters { flex-wrap: wrap; gap: 3px 12px; }
+#nightCard.withLetter { border-color: rgba(255,120,100,0.7); }
+#nightCard .letter { margin: 6px 0; padding: 7px 10px; border-radius: 8px; background: #f4efe3; color: #2b2a26; font-family: Georgia, 'Times New Roman', serif; }
+#nightCard .letter b { font-family: 'Segoe UI', Arial, sans-serif; font-size: 13px; }
+#nightCard .letter p { margin: 3px 0; font-size: 12px; line-height: 1.35; }
+#nightCard .letter .muted { color: #6b665c; }
+#nightCard .letter ul.sell { margin: 2px 0 0; font-family: 'Segoe UI', Arial, sans-serif; }
+#nightCard .letter ul.sell li { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; margin: 2px 0; font-size: 12px; }
+#nightCard .letter ul.sell b { color: #2e7d32; font-variant-numeric: tabular-nums; }
+#nightCard .letter ul.sell small { grid-column: 1 / -1; color: #6b665c; font-size: 11px; }
+/* Development */
+.devRank { display: flex; align-items: center; gap: 14px; margin-top: 10px; padding: 10px 14px; border-radius: 14px; background: rgba(255,179,0,0.08); border: 1px solid rgba(255,213,79,0.3); }
+.rankN.big { width: 44px; height: 44px; font-size: 22px; flex: 0 0 auto; }
+.devRankMain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.devRankMain b { font-size: 20px; }
+.devRankMain small { color: #c8d6e3; font-size: 13px; }
+.bar.big { height: 9px; border-radius: 5px; }
+.bar.big div { height: 100%; background: linear-gradient(90deg, #ffd54f, #ffb300); }
+.devNext { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 8px 0 0; font-size: 13px; }
+.devShort { display: flex; flex-wrap: wrap; gap: 4px; }
+.devHead { display: flex; align-items: center; gap: 8px; }
+.devHead .rankN { width: 20px; height: 20px; font-size: 12px; }
+.devHead small { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 400; color: #9fb0c3; }
+.devHead.locked .rankN { background: #4a5a6a; color: #c8d6e3; }
+.devGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px; }
+.devItem {
+  display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 12px; border: 1px solid transparent;
+  background: rgba(255,255,255,0.04); color: #eef3f7; text-align: left; font: inherit; font-size: 13px;
+}
+button.devItem { cursor: pointer; }
+button.devItem:hover, button.devItem:focus-visible { border-color: rgba(255,213,79,0.5); background: rgba(255,255,255,0.08); outline: none; }
+.devItem.locked { opacity: 0.55; }
+.devIcon { font-size: 20px; width: 26px; text-align: center; flex: 0 0 auto; }
+.devMain { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.devMain b { font-size: 14px; }
+.devMain small { font-size: 12px; color: #a9bacb; line-height: 1.35; }
+.devMain small.pb { color: #c8d6e3; }
+.devMain small.lock { color: #ffcc80; }
+.devMain .bad { color: #ff8a80; }
+.payTable td:first-child { white-space: normal; }
+/* the new rank's card */
+.panel.rankCard { position: relative; width: 520px; overflow-x: hidden; background: radial-gradient(ellipse at 50% 0%, rgba(255,179,0,0.22), rgba(255,179,0,0) 60%), #0f1f30; border-color: rgba(255,213,79,0.5); }
+.rankCard > *:not(.confetti) { position: relative; }
+.rankTop h1 { margin: 2px 0 4px; font-size: 28px; color: #ffd54f; }
+.rankTop .label { margin: 10px 0 0; }
+.rankN.huge { width: 72px; height: 72px; margin-top: 6px; font-size: 38px; box-shadow: 0 0 0 6px rgba(255,179,0,0.25), 0 0 30px rgba(255,179,0,0.5); }
+.rankN.huge.cup { background: radial-gradient(circle at 50% 40%, #3a2a08, #1b1404); border: 3px solid #ffb300; }
+.paper {
+  max-width: 420px; margin: 10px auto 6px; padding: 8px 16px 12px; border-radius: 3px; background: #f4efe3; color: #23211d; text-align: left;
+  font-family: Georgia, 'Times New Roman', serif; box-shadow: 0 4px 16px rgba(0,0,0,0.45); transform: rotate(-1deg);
+}
+.paper .mast { text-align: center; border-bottom: 3px double #23211d; padding-bottom: 2px; }
+.paper .mast span { font-size: 26px; font-weight: 900; letter-spacing: 1px; }
+.paper .dateline { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; margin-bottom: 6px; border-bottom: 1px solid #23211d; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+.paper h2 { margin: 4px 0 6px; font-size: 22px; line-height: 1.15; }
+.paper p { margin: 0; font-size: 13px; color: #4a463e; line-height: 1.4; }
+.opens { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.rankFacts { display: flex; flex-direction: column; gap: 3px; margin-top: 10px; font-size: 13px; color: #c8d6e3; }
+.rankFacts .rec { color: #ffd54f; }
+.confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.confetti i { position: absolute; top: -14px; width: 8px; height: 12px; border-radius: 2px; opacity: 0.9; animation: confetti 3.2s linear infinite; }
+.confetti .c0 { background: #ffd54f; }
+.confetti .c1 { background: #ff7043; }
+.confetti .c2 { background: #66d17a; }
+.confetti .c3 { background: #4fa3e0; }
+.confetti .c4 { background: #f06292; }
+@keyframes confetti { 0% { transform: translateY(-20px) rotate(0deg); } 100% { transform: translateY(900px) rotate(600deg); } }
+/* the checkpoints: Saves and the bankruptcy screen */
+.panel.saves, .panel.bankrupt { width: 580px; }
+.cpList { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; }
+.cp { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.04); color: #eef3f7; text-align: left; font: inherit; cursor: pointer; }
+.cp:hover, .cp:focus-visible { border-color: rgba(255,213,79,0.5); outline: none; }
+.cp.on { border-color: #ffb300; background: rgba(255,179,0,0.12); }
+.cpTitle { font-size: 14px; font-weight: 600; }
+.cp small { font-size: 12px; color: #a9bacb; }
+.bankTop { display: flex; align-items: center; gap: 12px; }
+.bankIcon { font-size: 34px; }
+.bankTop h1 { margin: 0; }
+.bankrupt .lead { margin: 8px 0; font-size: 15px; color: #ffb3ab; line-height: 1.4; }
+.btn.danger { background: #c62828; border-color: #c62828; }
+.btn.danger:hover, .btn.danger:focus-visible { background: #d84343; }
+#recordsText { white-space: pre-line; }
+.chip .wx .wxI + .wxT { margin-left: 4px; }
+/* the night card with the owner's letter is tall: it stays under the speed buttons (on a phone in portrait under
+   all the HUD's rows) and scrolls */
+#nightCard { max-height: calc(100vh - var(--barH, 0px) - 76px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; }
+@media (max-width: 520px) {
+  #nightCard { max-height: calc(100vh - var(--barH, 0px) - var(--hudB, 60px) - 20px - env(safe-area-inset-bottom)); overflow-y: auto; }
+}
+@media (max-width: 760px), (max-height: 520px) {
+  .chip .wx { margin-left: 3px; font-size: 12px; }
+  .ask { font-size: 12px; padding: 3px 4px 3px 8px; }
+  .askProg .bar { max-width: 110px; }
+  .devGrid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  .devRank { padding: 8px 10px; gap: 10px; }
+  .devRankMain b { font-size: 17px; }
+  .rankTop h1 { font-size: 22px; }
+  .rankN.huge { width: 54px; height: 54px; font-size: 28px; }
+  .paper h2 { font-size: 18px; }
+  .paper .mast span { font-size: 21px; }
+}
+@media (max-width: 520px) {
+  #askLine { width: calc(100vw - 16px); }
+  .askGrant { font-size: 11px; }
+  .devGrid { grid-template-columns: 1fr; }
+  .chip .wx .wxI ~ .wxT { display: none; }
+  /* six meters from rank 4: no stars, so the pace chip keeps its row */
+  .chip.meters.green .star { display: none; }
+  .chip.meters.green b { margin-right: 7px; }
+  .chip.meters.green b:last-of-type { margin-right: 0; }
+}
+@media (max-height: 520px) {
+  .rankN.huge { width: 44px; height: 44px; font-size: 22px; margin-top: 0; }
+  .rankTop .label { margin-top: 4px; }
+  .paper { margin: 6px auto 4px; padding: 6px 12px 8px; }
+  .rankFacts { margin-top: 6px; }
+}

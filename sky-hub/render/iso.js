@@ -3,7 +3,8 @@
 // Sky Hub — the isometric view (spec/contracts.md § 2): the canvas and its devicePixelRatio, the camera (pan, zoom,
 // its limits: the whole map zoomed out, a stand up close), screen ↔ map point, the zoom steps, and the cache of drawn
 // images ("sprites") per look and zoom step, with a time budget so a zoom change never redraws every look in one
-// frame (a look not drawn yet at this step is shown from another step, scaled, until its turn comes).
+// frame (a look not drawn yet at this step is shown from another step, scaled, until its turn comes). Session 4: a look
+// may name the look it replaces (`alias`: the same building without its snow), shown while the new one waits its turn.
 // Used by render/ground.js, render/airport.js, render/map.js, ui/ (the ghost's tip, the build bar's pictures) and game.js.
 
 const Iso = (() => {
@@ -100,7 +101,7 @@ const Iso = (() => {
   let pixels = 0, budgetEnd = 0;
   function frameStart() { budgetEnd = performance.now() + BAKE_MS; }
   function overBudget() { return performance.now() > budgetEnd; }
-  function make(key, s, w, h, height, draw) {
+  function make(key, s, w, h, height, draw, alias) {
     const pad = 6;
     const ox = h * TILE_HW + pad, oy = height + pad;
     const pw = (w + h) * TILE_HW + pad * 2, ph = (w + h) * TILE_HH + height + pad * 2;
@@ -113,7 +114,7 @@ const Iso = (() => {
     const ent = { img, ox, oy, s, px: img.width * img.height };
     const full = key + '@' + s;
     sprites.set(full, ent);
-    latest.set(key, ent);
+    latest.set(alias || key, ent);
     pixels += ent.px;
     while (pixels > SPRITE_CACHE_MPX * 1e6 && sprites.size > 1) {
       const [k0, e0] = sprites.entries().next().value;
@@ -124,15 +125,15 @@ const Iso = (() => {
     }
     return ent;
   }
-  // the look for this zoom: made now if there is time (or nothing else to show), else another step's
-  function sprite(key, w, h, height, draw, sOverride) {
+  // the look for this zoom: made now if there is time (or nothing else to show), else another step's (or the alias's)
+  function sprite(key, w, h, height, draw, sOverride, alias) {
     const s = sOverride || Math.min(SPRITE_MAX_SCALE, step(scale(), 4));
     const full = key + '@' + s;
     const e = sprites.get(full);
     if (e) { sprites.delete(full); sprites.set(full, e); return e; }
-    const old = latest.get(key);
+    const old = latest.get(alias || key);
     if (old && overBudget()) return old;
-    return make(key, s, w, h, height, draw);
+    return make(key, s, w, h, height, draw, alias);
   }
   // draws a sprite with its footprint's top corner at the map point (u, v)
   function drawSprite(g, e, u, v, alpha) {

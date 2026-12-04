@@ -1,0 +1,171 @@
+'use strict';
+
+// Sky Hub — the Development screen (SPEC.md › Экраны: «Развитие», key D or the rank in the HUD; it stops the game
+// while open): the progress to the next rank (the year's passengers against its threshold, what it opens), the
+// demand's bottlenecks (Market.summary(): the line and what is short), and every building, terminal size, service
+// level, runway and meter rank by rank (Ranks.opens(n)) — what is open with its price, nights and payback at today's
+// traffic and at double (Invest.of: red when it never pays back, "needed" for what earns nothing by itself), and what
+// is still locked and why (the rank and its passengers; the court blocking a new runway). A tap on an open building
+// closes the screen and picks it in the build bar; a service level opens the Ops centre. Also the payback block of the
+// Finance screen (`paybackHtml`: the quickest investments open now). game.js opens it through openScreen('development').
+
+const Development = (() => {
+  const panel = document.getElementById('devPanel');
+  const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  const UP_ICON = { lights: '💡', ils: '📡', bridge: '🌉' };
+  const KIND_ICON = { level: '⚙️', runways: '🛬', meter: '🌿', final: '🏆', terminal: '🏢' };
+
+  // ---------- an item's numbers ----------
+  // what rank n opens, each with what the screen shows: { kind, id, name, icon, tool, type, o, price, nights, perTile, inv }
+  function items(n) {
+    const out = [];
+    for (const it of Ranks.opens(n)) {
+      const e = { kind: it.kind, id: it.id, name: tr(it.name), icon: KIND_ICON[it.kind] || '', tool: null, type: null, o: null, price: 0, nights: 0, perTile: false, inv: null };
+      if (it.kind === 'tool') {
+        const t = TOOL_BY_ID[it.id];
+        if (t) {
+          e.tool = t.id; e.type = t.type; e.icon = (Cards.ICON[t.type]) || (t.type === 'runway' ? '🛬' : t.drag ? '🛣️' : '🏗️');
+          e.name = BuildBar.toolName(t);
+          e.price = BuildBar.toolPrice(t);
+          e.perTile = !!t.drag;
+          if (t.type === 'runway') { e.o = { len: t.len }; e.nights = BUILDINGS.runway.nights[t.len]; }
+          else if (BUILDINGS[t.type]) e.nights = BUILDINGS[t.type].nights || 0;
+          if (BUILDINGS[t.type] && BUILDINGS[t.type].snowOnly && !countryDef().snow) continue;
+        } else {
+          // an upgrade bought from a card: runway lights, ILS, a jet bridge
+          const up = (BUILDINGS.runway.upgrades[it.id] || BUILDINGS.standC.upgrades[it.id]);
+          e.icon = UP_ICON[it.id] || '🔧';
+          e.price = up ? up.price * priceMul() : 0;
+          e.upgrade = true;
+        }
+      } else if (it.kind === 'terminal') {
+        const kind = it.id.slice(0, -1), size = +it.id.slice(-1), T = TERMINALS[kind][size];
+        e.type = 'terminal'; e.o = { kind, size }; e.price = T.price * priceMul(); e.nights = T.nights || 0;
+        e.tool = size === 0 ? 'terminal' + kind[0].toUpperCase() + kind.slice(1) : null;
+        e.expand = size > 0;
+      }
+      out.push(e);
+    }
+    return out;
+  }
+  function invest(e) {
+    if (e.inv !== null || !e.type || e.perTile) return e.inv;
+    try { e.inv = Invest.of(e.type, e.o || undefined); } catch (err) { e.inv = null; }
+    // CONTRACT: Invest.price('runway') reads BUILDINGS.runway.price as a number, but it is keyed by length
+    // ({ 1800, 2500, 3300 }), so a runway's price, cost and profit come out NaN; until the sim fixes it, no payback line
+    if (e.inv && !Number.isFinite(e.inv.profit)) e.inv = null;
+    return e.inv;
+  }
+  // "Pays back in 2 y 3 mo · at double 1 y" (red when never), or "Needed, not paid back"
+  function paybackText(inv) {
+    if (!inv) return '';
+    if (inv.need) return '<small class="muted">' + esc(tr('Needed, not paid back')) + '</small>';
+    const now = inv.now, dbl = inv.double;
+    const profit = (inv.profit >= 0 ? '+' : '−') + fmtMoney(Math.abs(inv.profit));
+    let h = now.pays ? esc(tr('Pays back in {t}', { t: Invest.monthsText(now.months) }))
+      : '<b class="bad">' + esc(inv.why || tr('Never pays back')) + '</b>';
+    if (dbl && (now.pays || dbl.pays)) h += ' · ' + esc(tr('at double traffic {t}', { t: Invest.monthsText(dbl.months) }));
+    return '<small class="pb">' + h + '</small><small class="muted">' + esc(tr('{money} a month at today\'s traffic', { money: profit })) + '</small>';
+  }
+
+  // ---------- the screen ----------
+  function progressHtml() {
+    const p = Ranks.progress(), cur = RANKS[p.rank - 1];
+    let h = '<div class="devRank"><span class="rankN big">' + p.rank + '</span><div class="devRankMain">';
+    h += '<b>' + esc(tr(cur.name)) + '</b>';
+    if (p.next) {
+      h += '<div class="bar big"><div style="width:' + (p.share * 100).toFixed(1) + '%"></div></div>';
+      h += '<small>' + esc(tr('{pax} of {need} passengers a year to become {n} · {name}', { pax: fmtNum(p.pax), need: fmtNum(p.need), n: p.next, name: tr(p.nextName) })) + '</small>';
+    } else h += '<small>' + esc(tr('The top rank: the Airport of the year. The game goes on as long as you like.')) + '</small>';
+    h += '</div></div>';
+    if (p.next) {
+      const chips = items(p.next).map((e) => '<span class="badge">' + e.icon + ' ' + esc(e.name) + '</span>').join('');
+      h += '<p class="devNext"><span class="muted">' + esc(tr('Rank {n} opens:', { n: p.next })) + '</span> ' + chips + '</p>';
+    }
+    return h;
+  }
+  function demandHtml() {
+    let s = null;
+    try { s = Market.summary(); } catch (e) { s = null; }
+    if (!s) return '';
+    let h = '<h3>' + esc(tr('Demand and bottlenecks')) + '</h3><p class="marketLine">🚧 ' + esc(s.line) + '</p>';
+    if (s.short && s.short.length) h += '<div class="devShort">' + s.short.map((x) => '<span class="badge bad">' + esc(x.text) + '</span>').join('') + '</div>';
+    return h;
+  }
+  function itemHtml(e, n, locked) {
+    const inv = locked ? null : invest(e);
+    const pick = !locked && (e.tool || e.kind === 'level');
+    let sub = '';
+    if (e.price) sub += '🪙 ' + esc(e.perTile ? tr('{money} a tile', { money: fmtMoney(e.price) }) : fmtMoney(e.price));
+    if (e.nights) sub += ' · ' + esc(e.nights === 1 ? tr('1 night') : tr('{n} nights', { n: e.nights }));
+    if (e.expand) sub += (sub ? ' · ' : '') + esc(tr('Expand a terminal'));
+    if (e.upgrade) sub += (sub ? ' · ' : '') + esc(tr('from a card'));
+    if (e.kind === 'level') sub = esc(tr('Finance › Ops centre'));
+    let why = '';
+    if (locked) why = '<small class="lock">🔒 ' + esc(tr('Opens at rank {n} · {name}', { n, name: tr(RANKS[n - 1].name) })) + '</small>';
+    else if (e.type === 'runway' && Meters.court()) why = '<small class="bad">⚖️ ' + esc(tr('The court blocks a new runway: the neighbours first')) + '</small>';
+    const tag = pick ? 'button' : 'div';
+    return '<' + tag + ' class="devItem' + (locked ? ' locked' : '') + (pick ? ' go' : '') + '"' +
+      (pick ? (e.kind === 'level' ? ' data-ops="1"' : ' data-tool="' + e.tool + '"') : '') + '>' +
+      '<span class="devIcon">' + e.icon + '</span><span class="devMain"><b>' + esc(e.name) + '</b>' +
+      (sub ? '<small>' + sub + '</small>' : '') + why + paybackText(inv) + '</span></' + tag + '>';
+  }
+  function render() {
+    let h = '<div class="scrHead"><h1>📈 ' + esc(tr('Development')) + '</h1><button class="x" data-act="close" aria-label="Close">✖</button></div>';
+    h += progressHtml();
+    h += demandHtml();
+    for (let n = 1; n <= RANKS.length; n++) {
+      const list = items(n), locked = n > game.rank, R = RANKS[n - 1];
+      if (!list.length) continue;
+      h += '<h3 class="devHead' + (locked ? ' locked' : '') + '"><span class="rankN">' + n + '</span> ' + esc(tr(R.name)) +
+        '<small>' + (locked ? '🔒 ' + esc(tr('{pax} passengers a year', { pax: fmtNum(R.pax) })) : '✔ ' + esc(tr('open'))) + '</small></h3>';
+      h += '<div class="devGrid">' + list.map((e) => itemHtml(e, n, locked)).join('') + '</div>';
+    }
+    panel.innerHTML = h;
+  }
+  panel.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.act === 'close') { closeScreen(); return; }
+    if (b.dataset.ops) { openScreen('finance', { tab: 'ops' }); return; }
+    if (b.dataset.tool) {
+      const id = b.dataset.tool;
+      closeScreen();
+      if (!BuildBar.isOpen) BuildBar.toggle();
+      BuildBar.pick(id, true);
+    }
+  });
+  function open() { render(); }
+
+  // ---------- the Finance screen's payback block ----------
+  // the investments open now (buildings, the terminals to build or to grow), the quickest to pay back first
+  function paybackRows(max) {
+    const out = [], seen = new Set();
+    for (let n = 1; n <= game.rank; n++) {
+      for (const e of items(n)) {
+        if (!e.type || e.perTile || e.upgrade) continue;
+        const key = e.type + ':' + JSON.stringify(e.o || {});
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const inv = invest(e);
+        if (!inv || inv.need) continue;
+        out.push({ e, inv });
+      }
+    }
+    out.sort((a, b) => a.inv.now.months - b.inv.now.months || b.inv.profit - a.inv.profit);
+    return out.slice(0, max || PAYBACK_ROWS);
+  }
+  function paybackHtml() {
+    const rows = paybackRows();
+    if (!rows.length) return '<p class="muted">' + esc(tr('Nothing to pay back yet.')) + '</p>';
+    let h = '<table class="lines payTable"><tr><th></th><th>' + esc(tr('Price')) + '</th><th>' + esc(tr('A month')) + '</th><th>' + esc(tr('Pays back')) + '</th><th>' + esc(tr('At double')) + '</th></tr>';
+    for (const { e, inv } of rows) {
+      const m = (x) => (x && x.pays ? esc(Invest.monthsText(x.months)) : '<b class="bad">' + esc(tr('never')) + '</b>');
+      h += '<tr><td>' + e.icon + ' ' + esc(e.name) + '</td><td>' + fmtMoney(e.price) + '</td><td class="' + (inv.profit >= 0 ? 'ok' : 'bad') + '">' +
+        (inv.profit >= 0 ? '+' : '−') + fmtMoney(Math.abs(inv.profit)) + '</td><td>' + m(inv.now) + '</td><td>' + m(inv.double) + '</td></tr>';
+    }
+    return h + '</table>';
+  }
+
+  return { open, render, paybackHtml, paybackRows };
+})();

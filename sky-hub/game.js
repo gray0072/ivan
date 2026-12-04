@@ -9,7 +9,10 @@
 // from ui/people.js); the screens Airlines, Finance (with its tabs Money, Ops centre, Departments, Analytics) and the
 // people's cards (a pair of chief candidates, a union's talks). Each frame: Month.update(dt), the HUD, the
 // tray, the map modes, the sounds, the map (render/map.js) with the traffic, the ghost (ui/placing.js) and the plane
-// being dragged (ui/tray.js). The rules live in sim/, the screens in ui/.
+// being dragged (ui/tray.js). Session 4: the Development screen (D, or the rank in the HUD), the new rank's card, the
+// owner's ask line, the pause's Finance and Saves, the bankruptcy screen when the owner fires the director (or a saved
+// game that is over) with the way back from a checkpoint or a new start, and the weather's, the events', the town's
+// and Safety's news. The rules live in sim/, the screens in ui/.
 
 let state = 'menu';       // 'menu' | 'newGame' | 'confirm' | 'playing' | 'paused' | 'screen'
 let preview = false;      // the game on screen is only the menu's background (never saved)
@@ -84,11 +87,14 @@ function setSpeed(i) {
 function onKey(e) {
   if (Screens.current) {
     if (e.target && e.target.tagName === 'INPUT' && e.code !== 'Escape') return;
-    if (state === 'screen' && !e.ctrlKey && !e.metaKey && !e.altKey && ((e.code === 'KeyA' && Screens.current === 'airlines') || (e.code === 'KeyF' && Screens.current === 'finance'))) { closeScreen(); return; }
+    if (state === 'screen' && !e.ctrlKey && !e.metaKey && !e.altKey && ((e.code === 'KeyA' && Screens.current === 'airlines') || (e.code === 'KeyF' && Screens.current === 'finance') ||
+      (e.code === 'KeyD' && Screens.current === 'development'))) { closeScreen(); return; }
     if (ARROWS[e.code]) { e.preventDefault(); Screens.moveFocus(...ARROWS[e.code]); }
     else if (e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); Screens.pressDefault(); }
     else if (e.code === 'Escape') {
-      if (state === 'paused') resume();
+      if (state === 'paused' && Screens.current === 'saves') Screens.show('pause');
+      else if (state === 'paused') resume();
+      else if (state === 'screen' && Screens.current === 'bankrupt') return;
       else if (state === 'screen' && Screens.current === 'people') PeopleUI.back();
       else if (state === 'screen') closeScreen();
       else if (state === 'newGame') $('ngBack').click();
@@ -125,6 +131,7 @@ function onKey(e) {
     case 'KeyQ': Tray.oldest(); return;
     case 'KeyA': openScreen('airlines'); return;
     case 'KeyF': openScreen('finance'); return;
+    case 'KeyD': openScreen('development'); return;
     case 'KeyT': Placing.rotate(); return;
   }
 }
@@ -145,6 +152,8 @@ function openScreen(name, opts) {
   Screens.show(name);
   if (name === 'airlines') AirlinesScreen.open();
   else if (name === 'people') PeopleUI.open();
+  else if (name === 'development') Development.open();
+  else if (name === 'rank') RankCard.open();
   else FinanceScreen.open(opts);
   Sfx.click();
 }
@@ -180,6 +189,7 @@ function continueGame() {
   if (preview || !game || game !== saved) { setGame(saved); showGame(); }
   preview = false;
   setSpeed(0);              // a continued game waits, paused, at the moment it was left
+  if (game.over) { showBankrupt(); return; }
   startPlaying();
   Hud.banner(tr('⏸ Paused where you left off: press ▶ or Space'));
 }
@@ -220,6 +230,29 @@ function resume() {
   ensureAudio();
   enterFullscreen();
 }
+// the owner fired the director: the bankruptcy screen (no way back to the map but a checkpoint or a new start)
+function showBankrupt() {
+  if (!game || !game.over || preview) return;
+  Input.reset();
+  Placing.clear();
+  Tray.cancel();
+  setPlayingUi(true);
+  state = 'screen';
+  Screens.show('bankrupt');
+  CheckpointsUI.openBankrupt();
+  save();
+}
+CheckpointsUI.onRestored = (c) => {
+  preview = false;
+  NightReport.hide();
+  showGame();
+  MapModes.reset();
+  setSpeed(0);
+  startPlaying();
+  save();
+  Hud.banner('💾 ' + tr('Checkpoint loaded: {what}. Press ▶ or Space', { what: c ? CheckpointsUI.title(c).replace(/^\S+ /, '') : '' }));
+};
+CheckpointsUI.onStartOver = () => { setPlayingUi(false); openNewGame(); };
 function toMenu() {
   save();
   state = 'menu';
@@ -233,6 +266,9 @@ $('newBtn').addEventListener('click', askNew);
 $('helpBtn').addEventListener('click', () => { $('help').hidden = !$('help').hidden; Sfx.click(); });
 $('resumeBtn').addEventListener('click', resume);
 $('pauseMenuBtn').addEventListener('click', toMenu);
+$('pauseFinanceBtn').addEventListener('click', () => { resume(); openScreen('finance'); });
+$('savesBtn').addEventListener('click', () => { CheckpointsUI.openSaves(); Sfx.click(); });
+$('rankChip').addEventListener('click', () => openScreen('development'));
 $('confirmYes').addEventListener('click', openNewGame);
 $('confirmNo').addEventListener('click', () => { state = 'menu'; Screens.show('menu'); });
 $('pauseBtn').addEventListener('click', pauseGame);
@@ -268,6 +304,24 @@ GameEvents.on('placed', (e) => {
   const name = tr(bName(e.b));
   Hud.banner('🏗️ ' + (e.nights === 1 ? tr('{name}: ready tomorrow night', { name }) : tr('{name}: ready in {n} nights', { name, n: e.nights })));
 });
+// session 4: the weather, the events, the town, Safety, the owner
+const WX_ICON = { snow: '❄️', frz: '🧊', rain: '🌧️', fog: '🌫️', storm: '⛈️', gale: '💨', ash: '🌋' };
+GameEvents.on('weather', (e) => { if (live()) Hud.news((WX_ICON[e.kind] || '🌦️') + ' ' + tr('{time}: {text}', { time: Calendar.clock(e.from), text: e.text })); });
+GameEvents.on('event', (e) => { if (live() && e.ev) Hud.news((e.ev.icon || '📣') + ' ' + e.ev.text); });
+GameEvents.on('eventEnd', (e) => { if (live() && e.ev && e.text) Hud.news((e.ev.icon || '📣') + ' ' + e.text); });
+GameEvents.on('ploughed', (e) => { if (live()) Hud.news('🚜 ' + (e.by === 'depot' ? tr('The ploughs clear the runway: closed {m} min', { m: e.minutes }) : tr('A hired contractor clears the runway: closed {m} min', { m: e.minutes }))); });
+GameEvents.on('birdStrike', (e) => { if (live()) Hud.news('🐦 ' + tr('A bird strike: the repairs cost {money}', { money: fmtMoney(e.cost) })); });
+GameEvents.on('airprox', (e) => { if (live()) Hud.news('🚨 ' + tr('An airprox: the investigation costs {money}', { money: fmtMoney(e.cost) })); });
+GameEvents.on('safetyClosed', (e) => { if (live()) Hud.news('🚫 ' + tr('Safety closes {what}: {fix}', { what: e.what === 'runway' ? tr('a runway') : tr('a terminal\'s security'), fix: e.fix })); });
+GameEvents.on('safetyReopened', () => { if (live()) Hud.news('✅ ' + tr('Safety is satisfied: open again')); });
+GameEvents.on('curfew', (e) => { if (live()) Hud.news('🌙 ' + (e.on ? tr('The town limits night flights') : tr('The night curfew is lifted'))); });
+GameEvents.on('airlineMoved', (e) => {
+  if (!live()) return;
+  const t = run.byId.get(e.to);
+  Hud.news('🔀 ' + (e.also ? tr('{name} now flies from two terminals', { name: alName(e.id) }) : tr('{name} moved to {term}', { name: alName(e.id), term: t ? tr(bName(t)) : '' })));
+});
+GameEvents.on('checkpoint', (e) => { if (live() && e.kind === 'rank') Hud.news('💾 ' + tr('Checkpoint kept: the start of rank {n}', { n: e.rank })); });
+GameEvents.on('bankrupt', () => { if (!preview) setTimeout(showBankrupt, 400); });
 GameEvents.on('landBought', (e) => { if (e.count) Hud.banner(tr('Land bought: {n} tiles for {money}', { n: e.count, money: fmtMoney(e.cost) })); });
 GameEvents.on('bulldozed', (e) => { if (e.count && e.refund) Hud.banner(tr('Cleared: {money} back', { money: fmtMoney(e.refund) })); });
 
@@ -306,6 +360,7 @@ function loop(now) {
   MapModes.update(inGame && !preview);
   AirlinesScreen.updateNotice(state === 'playing' && !preview);
   PeopleUI.updateNotice(state === 'playing' && !preview);
+  AskLine.update(state === 'playing' && !preview);
   Sounds.update(state === 'playing');
   Traffic.tick(dt, state === 'playing' && run.speed > 0);
   const v = state === 'playing' ? Placing.view() : { tool: null, ghost: null, line: null, hover: null };
@@ -332,6 +387,10 @@ function boot() {
     if (Screens.current === 'airlines') AirlinesScreen.render();
     if (Screens.current === 'finance') FinanceScreen.render();
     if (Screens.current === 'people') PeopleUI.render();
+    if (Screens.current === 'development') Development.render();
+    if (Screens.current === 'rank') RankCard.render();
+    if (Screens.current === 'saves') CheckpointsUI.renderSaves();
+    if (Screens.current === 'bankrupt') CheckpointsUI.renderBank();
   });
   Input.attach(Iso.cv);
   const saved = Store.loadGame();

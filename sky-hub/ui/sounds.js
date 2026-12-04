@@ -7,7 +7,10 @@
 // zoomed in, a take-off loudest), the terminals' hum rising with the people on the screen —, a soft chime when a
 // flight starts boarding, a ping for a new task, a low note for a missed one, a tune for an airline's offer. Session 3:
 // a chord when a system starts or comes back, a sad trombone when one breaks, a strike's whistle, the union's knock
-// (talks, a pair of candidates), a chief's bell, a power cut.
+// (talks, a pair of candidates), a chief's bell, a power cut. Session 4: the fanfare of a new rank (and the final), the
+// snow ploughs going out, the fire engine's siren for an incident (an airprox, a bird strike, a medical landing),
+// a chime for the owner's asks (coins when one pays), a sad trombone when the owner fires the director, and the
+// thunder after a lightning flash over the map (Sky.flash) while a storm is on.
 
 const Sounds = (() => {
   const lastAt = {};
@@ -50,11 +53,33 @@ const Sounds = (() => {
   GameEvents.on('drill', () => once('upgrade', Sfx.upgrade, 0.5));
   GameEvents.on('trained', () => once('upgrade', Sfx.upgrade, 0.5));
   GameEvents.on('vettingDone', () => once('done', Sfx.done, 0.5));
+  // session 4: growth, the weather, incidents
+  GameEvents.on('rank', (e) => { if (e.rank > e.from) once('fanfare', Sfx.fanfare, 3); });
+  GameEvents.on('record', () => once('done', Sfx.done, 1));
+  GameEvents.on('ploughed', () => once('plough', Sfx.plough, 4));
+  GameEvents.on('airprox', () => once('siren', Sfx.siren, 4));
+  GameEvents.on('birdStrike', () => once('siren', Sfx.siren, 4));
+  GameEvents.on('event', (e) => { if (e.ev && e.ev.id === 'medical') once('siren', Sfx.siren, 4); else if (e.ev && e.ev.kind === 'trouble') once('missed', Sfx.missed, 1); });
+  GameEvents.on('askNew', () => once('ask', Sfx.askChime, 1));
+  GameEvents.on('askDone', () => { once('ask', Sfx.askChime, 1); once('coins', () => Sfx.coins(3), 1); });
+  GameEvents.on('askFailed', () => once('missed', Sfx.missed, 1));
+  GameEvents.on('bankrupt', () => once('down', Sfx.trombone, 2));
+  GameEvents.on('safetyClosed', () => once('missed', Sfx.missed, 1));
+  GameEvents.on('resurfaced', () => once('upgrade', Sfx.upgrade, 0.5));
 
   // ---------- every frame ----------
   const boarding = new Set();
+  let flashWas = 0;
+  // thunder a moment after a lightning flash (the storm over the map, render/sky.js)
+  function thunder() {
+    const w = game.day && game.phase === 'day' ? Weather.now(Month.now()) : null;
+    const f = w && w.storm > 0.05 ? Sky.flash(performance.now() / 1000, w.storm) : 0;
+    if (f > 0.6 && flashWas <= 0.6) once('thunder', () => Sfx.thunder(0.4 + Math.random() * 0.8), 2);
+    flashWas = f;
+  }
   function update(playing) {
     if (!audioCtx) return;
+    if (playing && game) thunder();
     if (!playing || !game || !game.day || game.phase !== 'day' || !run.speed) { Ambience.set(0, 0, 0); return; }
     const zoom = Iso.cam.zoom, c = Iso.screenToMap(Iso.W / 2, Iso.H / 2), hear = ENGINE_HEAR_TILES / Math.max(0.25, zoom);
     const near = clamp(zoom / 1.2, 0.25, 1);

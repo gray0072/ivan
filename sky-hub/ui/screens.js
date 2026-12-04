@@ -6,7 +6,9 @@
 // them: the arrows move the focus between the visible buttons, Space / Enter press the focused or the default one.
 // game.js wires the buttons to the flow; ui/newgame.js is the New game panel shown through `show('newGame')`, and
 // the big screens of the game (ui/airlines.js, ui/finance.js, ui/people.js's cards) are panels here too, shown through
-// `show('airlines')`, `show('finance')`, `show('people')`.
+// `show('airlines')`, `show('finance')`, `show('people')`. Session 4: the records are objects (months and real time to
+// each rank, Ranks.recordText), the pause has Finance and Saves, and the panels of ui/development.js, ui/ranks.js and
+// ui/checkpoints.js (`development`, `rank`, `saves`, `bankrupt`).
 
 const DIFFICULTY_NAMES = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
 const DIFFICULTY_TEXT = {
@@ -24,7 +26,11 @@ const Screens = (() => {
     confirm: document.getElementById('confirmPanel'),
     airlines: document.getElementById('airlinesPanel'),
     finance: document.getElementById('financePanel'),
-    people: document.getElementById('peoplePanel')
+    people: document.getElementById('peoplePanel'),
+    development: document.getElementById('devPanel'),
+    rank: document.getElementById('rankPanel'),
+    saves: document.getElementById('savesPanel'),
+    bankrupt: document.getElementById('bankruptPanel')
   };
   let current = null;
 
@@ -80,7 +86,7 @@ const Screens = (() => {
     const rec = Store.records();
     const rows = DIFFICULTY_ORDER.filter((d) => rec[d] && Object.keys(rec[d]).length);
     document.getElementById('recordsText').textContent = rows.length
-      ? rows.map((d) => tr(DIFFICULTY_NAMES[d]) + ': ' + Object.keys(rec[d]).map((k) => tr('rank {n}', { n: k }) + ' ' + rec[d][k]).join(', ')).join(' · ')
+      ? rows.map((d) => tr(DIFFICULTY_NAMES[d]) + ': ' + Object.keys(rec[d]).sort((a, b) => a - b).map((k) => tr('rank {n} in {time}', { n: k, time: Ranks.recordText(rec[d][k]) })).join(' · ')).join('\n')
       : tr('No records yet: the time to each rank will be kept here.');
   }
   function renderPause() {

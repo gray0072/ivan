@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest?v=1">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
 <meta name="theme-color" content="#13202c">
-<link rel="stylesheet" href="styles.css?v=3">
+<link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
 <canvas id="map"></canvas>
@@ -20,10 +20,10 @@
 <div id="hud" hidden>
   <div class="hudRow left">
     <button class="chip money" id="moneyChip" data-i18n-title="Finance (F)"><span class="ico">🪙</span><b id="money"></b></button>
-    <div class="chip date"><b id="date"></b><span class="clock" id="clock"></span></div>
-    <div class="chip rank" id="rankChip"><span class="rankN" id="rankN"></span><div class="rankText"><b id="rankName"></b><div class="bar"><div id="rankFill"></div></div></div></div>
+    <div class="chip date"><b id="date"></b><span class="clock" id="clock"></span><span class="wx" id="wx" hidden></span></div>
+    <button class="chip rank" id="rankChip" data-i18n-title="Development (D)"><span class="rankN" id="rankN"></span><span class="rankText"><b id="rankName"></b><span class="bar"><span id="rankFill"></span></span></span></button>
     <div class="chip pace" id="paceChip"><span id="paceIcon"></span><span class="paceN" id="paceN" hidden></span><span class="paceText" id="paceText"></span></div>
-    <div class="chip meters" id="metersChip"><span class="ico">✈️</span><b id="mAir"></b><span class="star">★</span><span class="ico">👥</span><b id="mPax"></b><span class="star">★</span><span class="ico">👷</span><b id="mStaff"></b><span class="star">★</span></div>
+    <div class="chip meters" id="metersChip"><span class="ico">✈️</span><b id="mAir"></b><span class="star">★</span><span class="ico">👥</span><b id="mPax"></b><span class="star">★</span><span class="ico">👷</span><b id="mStaff"></b><span class="star">★</span><span class="ico">🏘️</span><b id="mNeigh"></b><span class="star">★</span><span class="ico">🦺</span><b id="mSafe"></b><span class="star">★</span><span class="ico g">🌿</span><b id="mGreen" class="g"></b><span class="star g">★</span></div>
     <button class="chip alert" id="alertChip" hidden><span id="alertText"></span></button>
   </div>
   <div class="hudRow right">
@@ -54,7 +54,7 @@
 
 <div id="mapLabels"></div>
 <div id="tray" hidden><div id="trayTeams" hidden></div><div id="trayList"></div></div>
-<div id="notices"><button id="peopleNotice" hidden></button><button id="offerNotice" hidden></button></div>
+<div id="notices"><button id="peopleNotice" hidden></button><button id="offerNotice" hidden></button><div id="askLine" hidden></div></div>
 <div id="banner"></div>
 <div id="tip"></div>
 <div id="noiseLegend" hidden></div>
@@ -108,8 +108,9 @@
       <p data-i18n>Pick a tool in the build bar at the bottom. Tap or click to build; drag to draw taxiways, roads and fences, and to pour an apron or buy land as a rectangle. The ghost is green where you can build and red where you cannot, with the price or the reason next to it.</p>
       <p data-i18n>Big buildings take a few nights to build. A played day is a month: at night the month's upkeep and wages are paid and the building goes on. Tap a building to see its card: what it needs, Expand a terminal, lengthen a runway, buy upgrades or demolish.</p>
       <p data-i18n>Once the airport works, airlines offer to fly here (✈️ Airlines). Every played day the tasks of your hands come into the tray on the left: tap one to do it before its ring runs out; for a landing plane tap a green stand, tap the task again for the best one, or drag the plane onto a stand. A missed task goes to the duty officer: late and not always right.</p>
+      <p data-i18n>The airport grows by its passengers a year: each new rank opens bigger runways, terminals and services (📈 Development, key D, shows what each rank opens and what pays back). The owner asks for things now and then, with a grant (the line at the bottom); none is required. Weather and events come by the country and the month: snow needs ploughs, fog needs ILS. Months in the red bring the owner's letters, and too many of them cost you the job: then go back to a checkpoint (the pause's Saves keep them).</p>
       <p data-i18n>From rank 2 a service can get a team with a chief (Finance › Ops centre): its tasks leave your tray, for wages every month. From rank 3 a system does the work with fewer people, but it costs a licence and IT staff and breaks down now and then. The people have morale, fatigue and skill (Finance › Departments); unions ask for raises, and a refused one may strike.</p>
-      <p data-i18n><b>Mouse and keys:</b> click builds, drag draws lines, right or middle drag and the arrow keys move the map, the wheel zooms. T turns what you place, B shows the build bar, N the noise map, R the terminals without their roofs, Q does the oldest task, A the airlines, F the finances, Space stops time, 1–4 speeds, Esc cancels or pauses.</p>
+      <p data-i18n><b>Mouse and keys:</b> click builds, drag draws lines, right or middle drag and the arrow keys move the map, the wheel zooms. T turns what you place, B shows the build bar, N the noise map, R the terminals without their roofs, Q does the oldest task, A the airlines, F the finances, D the development, Space stops time, 1–4 speeds, Esc cancels or pauses.</p>
       <p data-i18n><b>Phone and tablet:</b> the game goes fullscreen. Tap to build or open a card, drag with one finger to move the map or draw a line, pinch with two fingers to zoom. A big building first stands as a ghost: move it with a tap, turn it with ⟳ and build it with ✔.</p>
     </div>
     <div id="records">
@@ -132,6 +133,8 @@
     <p class="saveInfo" id="pauseInfo"></p>
     <div class="btnCol">
       <button class="btn default" id="resumeBtn" data-i18n>Continue</button>
+      <button class="btn" id="pauseFinanceBtn" data-i18n>Finance</button>
+      <button class="btn" id="savesBtn" data-i18n>Saves</button>
       <button class="btn secondary" id="pauseMenuBtn" data-i18n>Main menu</button>
     </div>
     <div class="btnRow small">
@@ -144,6 +147,10 @@
   <div id="airlinesPanel" class="panel wide scr" hidden></div>
   <div id="financePanel" class="panel wide scr" hidden></div>
   <div id="peoplePanel" class="panel scr people" hidden></div>
+  <div id="devPanel" class="panel wide scr dev" hidden></div>
+  <div id="rankPanel" class="panel rankCard" hidden></div>
+  <div id="savesPanel" class="panel scr saves" hidden></div>
+  <div id="bankruptPanel" class="panel scr bankrupt" hidden></div>
 
   <div id="confirmPanel" class="panel" hidden>
     <h1 data-i18n>Start a new airport?</h1>
@@ -155,9 +162,9 @@
   </div>
 </div>
 
-<script src="data/icons.js?v=3"></script>
+<script src="data/icons.js?v=4"></script>
 <script src="core/icons.js?v=1"></script>
-<script src="constants.js?v=6"></script>
+<script src="constants.js?v=7"></script>
 <script src="data/countries.js?v=1"></script>
 <script src="data/sites.js?v=1"></script>
 <script src="data/names.js?v=1"></script>
@@ -177,7 +184,7 @@
 <script src="core/i18n.js?v=1"></script>
 <script src="core/storage.js?v=1"></script>
 <script src="core/settings.js?v=1"></script>
-<script src="core/audio.js?v=3"></script>
+<script src="core/audio.js?v=4"></script>
 <script src="core/input.js?v=1"></script>
 <script src="core/cursor.js?v=1"></script>
 <script src="core/update.js?v=1"></script>
@@ -224,26 +231,31 @@
 <script src="render/aircraft.js?v=1"></script>
 <script src="render/vehicles.js?v=1"></script>
 <script src="render/people.js?v=1"></script>
-<script src="render/iso.js?v=1"></script>
-<script src="render/ground.js?v=1"></script>
-<script src="render/airport.js?v=2"></script>
+<script src="render/sky.js?v=1"></script>
+<script src="render/iso.js?v=2"></script>
+<script src="render/ground.js?v=2"></script>
+<script src="render/airport.js?v=3"></script>
 <script src="render/traffic.js?v=1"></script>
-<script src="render/map.js?v=2"></script>
-<script src="ui/screens.js?v=3"></script>
+<script src="render/map.js?v=3"></script>
+<script src="ui/screens.js?v=5"></script>
 <script src="ui/newgame.js?v=1"></script>
-<script src="ui/hud.js?v=3"></script>
-<script src="ui/nightreport.js?v=2"></script>
+<script src="ui/hud.js?v=5"></script>
+<script src="ui/nightreport.js?v=4"></script>
 <script src="ui/buildbar.js?v=1"></script>
 <script src="ui/terminalcard.js?v=1"></script>
-<script src="ui/cards.js?v=3"></script>
+<script src="ui/cards.js?v=4"></script>
 <script src="ui/placing.js?v=1"></script>
 <script src="ui/tray.js?v=2"></script>
 <script src="ui/mapmodes.js?v=1"></script>
 <script src="ui/airlines.js?v=1"></script>
 <script src="ui/people.js?v=1"></script>
 <script src="ui/opscenter.js?v=1"></script>
-<script src="ui/finance.js?v=2"></script>
-<script src="ui/sounds.js?v=3"></script>
-<script src="game.js?v=3"></script>
+<script src="ui/finance.js?v=3"></script>
+<script src="ui/development.js?v=2"></script>
+<script src="ui/ranks.js?v=2"></script>
+<script src="ui/asks.js?v=1"></script>
+<script src="ui/checkpoints.js?v=1"></script>
+<script src="ui/sounds.js?v=4"></script>
+<script src="game.js?v=5"></script>
 </body>
 </html>

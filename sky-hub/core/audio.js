@@ -4,7 +4,8 @@
 // cut down to session 1's sounds: a click, a build thud, paving, the bulldozer, land bought, a "can't" blip, coins at
 // night, an upgrade, a cheat; session 2 adds the ambience below — engines and the terminal hum — a chime, a task's
 // ping, an offer's tune; session 3 a chord when a system starts, a sad trombone when one breaks, a strike's whistle,
-// the union's knock, a power cut, a chief's bell). Every sound goes through one master gain set to 0 while the sound is off; the switch
+// the union's knock, a power cut, a chief's bell; session 4 the fanfare of a new rank, a snow plough, the fire
+// engine's siren, the owner's chime, thunder). Every sound goes through one master gain set to 0 while the sound is off; the switch
 // (skyHub.sound, core/settings.js) is read here before the first sound and applies at once. The context starts on the
 // first gesture (ensureAudio). Played only by ui/sounds.js (game events → sounds) and the screens' clicks.
 
@@ -181,3 +182,16 @@ Sfx.strike = () => { tone(2600, 2500, 0.18, 'sine', 0.05); tone(2600, 2400, 0.3,
 Sfx.knock = () => { noise(0.06, 0.18, 'bandpass', 500, 400, 0, 3); noise(0.06, 0.18, 'bandpass', 500, 400, 0.16, 3); };
 Sfx.power = () => { tone(120, 40, 0.8, 'sawtooth', 0.06); noise(0.3, 0.08, 'lowpass', 400, 80); };
 Sfx.bell = () => { tone(1047, 1047, 0.8, 'sine', 0.05); tone(1568, 1568, 0.6, 'sine', 0.025, 0.01); };
+// ---------- session 4: growth and the weather ----------
+// a brass fanfare for a new rank (a rising call and a held chord), a snow plough (a diesel's rumble and the blade's
+// scrape), the fire engine's two-tone siren, a short two-note chime for the owner's asks, and a far roll of thunder
+Sfx.fanfare = () => {
+  [[392, 0], [523, 0.14], [659, 0.28], [784, 0.42]].forEach(([f, d]) => { tone(f, f, 0.18, 'sawtooth', 0.035, d); tone(f * 2, f * 2, 0.16, 'triangle', 0.02, d); });
+  [523, 659, 784, 1047].forEach((f) => tone(f, f, 1.3, 'sawtooth', 0.025, 0.62));
+  tone(262, 262, 1.4, 'triangle', 0.05, 0.62);
+  noise(0.5, 0.05, 'highpass', 6000, 9000, 0.62);
+};
+Sfx.plough = () => { tone(70, 62, 1.4, 'sawtooth', 0.05); tone(140, 120, 1.4, 'square', 0.015); noise(1.2, 0.09, 'bandpass', 2400, 1800, 0.2, 1.5); };
+Sfx.siren = () => { for (let i = 0; i < 4; i++) tone(i % 2 ? 587 : 784, i % 2 ? 587 : 784, 0.42, 'square', 0.025, i * 0.44); };
+Sfx.askChime = () => { notes([988, 1319], 'sine', 0.05, 0.12, 0.5); };
+Sfx.thunder = (delay) => { noise(2.4, 0.22, 'lowpass', 400, 60, delay || 0); tone(55, 38, 1.8, 'sine', 0.08, (delay || 0) + 0.05); };
