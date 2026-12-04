@@ -30,7 +30,7 @@ const Ranks = {
       if (u === undefined) u = t.type === 'runway' ? BUILDINGS.runway.unlock[t.len] : BUILDINGS[t.type] ? BUILDINGS[t.type].unlock : 1;
       if (u !== n) continue;
       if (BUILDINGS[t.type] && BUILDINGS[t.type].snowOnly && !countryDef().snow) continue;
-      out.push({ kind: 'tool', id: t.id, name: t.type === 'runway' ? 'Runway ' + t.len + ' m' : t.name || BUILDINGS[t.type].name });
+      out.push({ kind: 'tool', id: t.id, name: t.type === 'runway' ? runwayName(t.len) : t.name || BUILDINGS[t.type].name });
     }
     for (const k of TERMINAL_KIND_ORDER) TERMINALS[k].forEach((T, s) => { if (T.unlock === n) out.push({ kind: 'terminal', id: k + s, name: T.name }); });
     for (const [key, up] of [['lights', BUILDINGS.runway.upgrades.lights], ['ils', BUILDINGS.runway.upgrades.ils], ['bridge', BUILDINGS.standC.upgrades.bridge]]) {

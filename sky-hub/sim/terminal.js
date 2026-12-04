@@ -92,7 +92,7 @@ const Terminal = {
 
   // ── buying desks ──
   buyCheck(b, what) {
-    if (!b || b.type !== 'terminal' || DESK_KINDS.indexOf(what) < 0) return { ok: false, reason: 'No such thing', cost: 0 };
+    if (!b || b.type !== 'terminal' || DESK_KINDS.indexOf(what) < 0) return { ok: false, reason: tr('No such thing'), cost: 0 };
     this.ensure(b);
     const cost = Math.round(DESK_PRICE[what] * priceMul());
     if (b.desks[what] >= this.max(b)[what]) return { ok: false, reason: tr('Already at the most'), cost };

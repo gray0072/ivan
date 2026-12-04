@@ -37,7 +37,8 @@ const Invest = {
   price(type, o) {
     const opt = o || {};
     if (type === 'terminal') return Math.round(TERMINALS[opt.kind || 'dom'][opt.size || 0].price * priceMul());
-    if (type === 'runway') return Math.round(BUILDINGS.runway.price * priceMul() * ((opt.len || 1800) / 1800));
+    // (A2: the runway's price is by length — BUILDINGS.runway.price[len])
+    if (type === 'runway') { const P = BUILDINGS.runway.price; return Math.round((typeof P === 'number' ? P * (opt.len || 1800) / 1800 : P[opt.len || 1800] || P[1800]) * priceMul()); }
     return Math.round((BUILDINGS[type] ? BUILDINGS[type].price : 0) * priceMul());
   },
   // the cost a month: the upkeep and the wages of its staff

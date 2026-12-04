@@ -57,6 +57,30 @@ function terminalCapacity(b) {
   if (b.build.from !== undefined) return TERMINALS[b.kind][b.build.from].paxHour * 0.5;
   return 0;
 }
+// session 4 · A2: the fire cover (SPEC.md › Карточка постройки: «радиус пожарных») — what the card highlights: every
+// working fire station reaches the tiles within FIRE_COVER (Euclidean, from the nearest tile of its footprint).
+//   fireCovers(x, y)  → true when a working station reaches the tile
+//   fireCover(b?)     → { r, stations: [{ id, x, y, w, h, cat }], runways: [{ id, share (0..1 of its tiles reached) }], all }
+//                       (b: one station only, e.g. the one on the card, or a ghost { x, y, w, h } being placed)
+function fireCoverStations(b) {
+  if (b) return [b];
+  return game.buildings.filter((o) => o.type === 'fire' && !o.build);
+}
+function fireReach(s, x, y) {
+  const dx = Math.max(s.x - x, 0, x - (s.x + s.w - 1)), dy = Math.max(s.y - y, 0, y - (s.y + s.h - 1));
+  return dx * dx + dy * dy <= FIRE_COVER * FIRE_COVER;
+}
+function fireCovers(x, y, b) { return fireCoverStations(b).some((s) => fireReach(s, x, y)); }
+function fireCover(b) {
+  const st = fireCoverStations(b);
+  const runways = game.buildings.filter((o) => o.type === 'runway').map((rw) => {
+    let n = 0, in_ = 0;
+    eachTile(rw, (x, y) => { n++; if (st.some((s) => fireReach(s, x, y))) in_++; });
+    return { id: rw.id, share: n ? Math.round(in_ / n * 100) / 100 : 0 };
+  });
+  return { r: FIRE_COVER, stations: st.map((s) => ({ id: s.id, x: s.x, y: s.y, w: s.w, h: s.h, cat: FIRE_CATEGORY_BASE + ((s.up && s.up.trucks) || 0) })),
+    runways, all: runways.every((r) => r.share >= 1) };
+}
 // the fire category: the best station's (FIRE_CATEGORY_BASE + its extra trucks), 0 with none working
 function fireCategory() {
   let c = 0;

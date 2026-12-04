@@ -16,7 +16,7 @@ const Actions = {
   // any tool of the build bar: o as placement.js describes (a centre and axis, a top corner and dir, or x0..y1)
   place(toolId, o) {
     const tool = TOOL_BY_ID[toolId];
-    if (!tool) return { ok: false, reason: 'No such tool', cost: 0 };
+    if (!tool) return { ok: false, reason: tr('No such tool'), cost: 0 };
     if (tool.drag) return this.tiles(toolId, o.x0, o.y0, o.x1, o.y1);
     const c = placeCheck(toolId, o);
     if (!c.ok) return this.fail(toolId, c);
@@ -100,7 +100,7 @@ const Actions = {
   // the card's Demolish: DEMOLISH_REFUND of its value back
   demolish(id) {
     const b = run.byId.get(id);
-    if (!b) return { ok: false, reason: 'No such building', cost: 0 };
+    if (!b) return { ok: false, reason: tr('No such building'), cost: 0 };
     const refund = removeBuilding(b);
     return { ok: true, reason: null, cost: 0, refund };
   },
@@ -164,7 +164,7 @@ const Actions = {
   // a plane dragged to a stand: before it reaches one (its stand task done by the player, or a stand changed)
   assignStand(flightId, standId) {
     const f = Flights.get(flightId), st = Stands.get(standId);
-    if (!f || !st) return { ok: false, reason: 'No such flight or stand' };
+    if (!f || !st) return { ok: false, reason: tr('No such flight or stand') };
     if (Flights.over(f) || f.inBlock !== null || f.st === 'taxiIn') return { ok: false, reason: tr('It is already on its way to a stand') };
     if (!Stands.fits(st, f.type)) return { ok: false, reason: tr('{type} does not fit a {code} stand', { type: AIRCRAFT[f.type].name, code: st.code }) };
     if (!Stands.free(st, f)) return { ok: false, reason: tr('The stand is taken') };
@@ -176,7 +176,7 @@ const Actions = {
   // the counters, lanes or booths open in a terminal today (up to those installed)
   setOpen(termId, what, n) {
     const b = run.byId.get(termId);
-    if (!b || b.type !== 'terminal' || DESK_KINDS.indexOf(what) < 0 || !game.day) return { ok: false, reason: 'No such thing' };
+    if (!b || b.type !== 'terminal' || DESK_KINDS.indexOf(what) < 0 || !game.day) return { ok: false, reason: tr('No such thing') };
     Terminal.setOpen(b, what, n);
     // a queue task for it is done by the player
     const kind = { counters: 'checkin', lanes: 'lane', booths: 'booth' }[what];
@@ -197,9 +197,9 @@ const Actions = {
   // a shop place's brand: a brand id, or null to close it (it fills again at a night)
   setShop(termId, place, brandId) {
     const b = run.byId.get(termId);
-    if (!b || b.type !== 'terminal') return { ok: false, reason: 'No such terminal' };
+    if (!b || b.type !== 'terminal') return { ok: false, reason: tr('No such terminal') };
     Terminal.ensure(b);
-    if (!(place >= 0 && place < b.shops.length)) return { ok: false, reason: 'No such place' };
+    if (!(place >= 0 && place < b.shops.length)) return { ok: false, reason: tr('No such place') };
     if (brandId !== null && !Terminal.brandOk(b, place, brandId)) return { ok: false, reason: tr('This brand cannot open here') };
     b.shops[place] = brandId;
     GameEvents.emit('shopSet', { b, place, brand: brandId });
@@ -207,7 +207,7 @@ const Actions = {
   },
   // the charges of a terminal kind: 'low' | 'normal' | 'high'
   setCharges(kind, level) {
-    if (!TERMINAL_KINDS[kind] || !CHARGE_LEVELS[level]) return { ok: false, reason: 'No such level' };
+    if (!TERMINAL_KINDS[kind] || !CHARGE_LEVELS[level]) return { ok: false, reason: tr('No such level') };
     const from = game.charges[kind];
     game.charges[kind] = level;
     GameEvents.emit('charges', { kind, level, from });

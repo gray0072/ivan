@@ -81,7 +81,7 @@ const DOMAINS = {
       { name: 'De-icing pad sequencing', staff: 2, price: 20 * MIO, month: 90000, delay: 0.5, right: 0.97, eff: 0.9, it: 1, mtbf: 80, fix: 60, reach: 4 },
       { name: 'Glycol recovery', staff: 2, price: 50 * MIO, month: 200000, delay: 0.25, right: 0.99, eff: 0.96, it: 2, mtbf: 110, fix: 50, reach: 6 }
     ] },
-  info: { name: 'Information', icon: '📢', tasks: ['child'], dept: 'Information', union: "The terminal staff's union",
+  info: { name: 'Information', icon: '📢', tasks: ['child', 'board'], dept: 'Information', union: "The terminal staff's union",
     outfit: 'casual', unit: 'pax', per: 3000, levels: [
       { name: 'By hand', eff: 0.6 },
       { name: 'Information desk', staff: 3, price: 0, month: 0, delay: 1, right: 0.9, eff: 0.8 },
@@ -119,4 +119,4 @@ const DOMAINS = {
 };
 
 const TASK_DOMAIN = { stand: 'stands', turn: 'turnaround', checkin: 'checkin', lane: 'security', booth: 'passport',
-  plough: 'snow', deice: 'deice', animal: 'birds', fix: 'maintenance', child: 'info' };
+  plough: 'snow', deice: 'deice', animal: 'birds', fix: 'maintenance', child: 'info', board: 'info' };

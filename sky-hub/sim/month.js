@@ -187,6 +187,13 @@ const Month = {
     const meters = Meters.month(before);
     // the passengers of the month and of the last 12
     const pax = day ? Math.round((day.paxDep + day.paxArr) * DAYS_PER_MONTH) : 0;
+    // session 4 · A2: who did the played day's tasks, month by month (the last TASK_STATS_MONTHS): the player, the duty
+    // officer (late, or the tray full), the teams, the systems
+    if (day) {
+      const k = day.tasks, sys = k.system || 0;
+      game.stats.hands.push({ month: ended, made: k.made, player: k.player, duty: k.duty, team: Math.max(0, k.team - sys), system: sys, back: k.back || 0 });
+      if (game.stats.hands.length > TASK_STATS_MONTHS) game.stats.hands.splice(0, game.stats.hands.length - TASK_STATS_MONTHS);
+    }
     game.stats.paxMonths.push(pax);
     if (game.stats.paxMonths.length > MONTHS_PER_YEAR) game.stats.paxMonths.splice(0, game.stats.paxMonths.length - MONTHS_PER_YEAR);
     game.paxYear = game.stats.paxMonths.reduce((a, b) => a + b, 0);

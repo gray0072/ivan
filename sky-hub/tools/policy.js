@@ -20,7 +20,7 @@
 // it, once it exists).
 
 const Policy = {
-  prof: 'sensible', acts: 0, log: [], stuck: {}, F: null, mid: 0, ph: 13, maxActs: 8,
+  prof: 'sensible', acts: 0, minor: 0, taps: 0, log: [], stuck: {}, F: null, mid: 0, ph: 13, maxActs: 8,
   init(profile) {
     this.prof = profile || 'sensible';
     const P = game.plot;
@@ -42,8 +42,11 @@ const Policy = {
     return l === L_NONE || (layers || []).indexOf(l) >= 0;
   },
   // ── acting ──
-  note(what, r) {
-    this.acts++;
+  // (minor: a drag that comes with a placement — the paving, the land under it: tools/bot.js BUILD_MINOR, and not
+  // counted against maxActs; a tap — a button on a card or a screen, no place to choose: BUILD_TAP, counted)
+  TAPS: /^(loan|desk|drills|houses|ploughs|lights|ils|bridge|fire trucks|fuel truck|team|system|expand|resurface|lengthen)/,
+  note(what, r, minor) {
+    if (minor) this.minor++; else { this.acts++; if (this.TAPS.test(what)) this.taps++; }
     this.log.push({ m: game.month, what, ok: !!(r && r.ok), why: r && !r.ok ? r.reason : undefined });
     if (this.log.length > 400) this.log.shift();
     return r;
@@ -80,7 +83,7 @@ const Policy = {
         if (k === xs.length || xs[k] !== xs[k - 1] + 1) { Actions.tiles('buyLand', s, +y, xs[k - 1], +y); any = true; if (k < xs.length) s = xs[k]; }
       }
     }
-    if (any) this.acts++;
+    if (any) this.minor++;
   },
   // a line or a rectangle of a drag tool in the frame (its land bought first)
   lay(tool, a0, b0, a1, b1) {
@@ -89,7 +92,7 @@ const Policy = {
     const todo = tiles.filter(([x, y]) => inMap(x, y) && game.layer[idx(x, y)] !== { taxiway: L_TAXIWAY, apron: L_APRON, road: L_ROAD }[tool]);
     if (!todo.length) return { ok: true };
     this.buy(todo);
-    return this.note(tool, Actions.tiles(tool, r.x0, r.y0, r.x1, r.y1));
+    return this.note(tool, Actions.tiles(tool, r.x0, r.y0, r.x1, r.y1), true);
   },
   // a building: dry check, land, place → the result
   put(tool, o, what) {
@@ -156,9 +159,12 @@ const Policy = {
   },
   // a building in the landside row (b = 7..7+h−1) with the apron in front (b = 5..6), the taxiway at b = 4 to the
   // middle, and a road behind it to the highway: the first a0 from the middle out where it fits → the result
-  row(tool, type, w, h, what, extra) {
+  // (outer: from the row's far ends inwards — the cargo terminal and the baggage buildings leave the middle, near the
+  // first terminal, to the terminals)
+  row(tool, type, w, h, what, extra, outer) {
     const m = this.mid, cands = [];
     for (let k = 0; k < 56; k++) { cands.push(m - 4 - w - k); cands.push(m + 7 + k); }
+    if (outer) cands.reverse();
     for (const a0 of cands) {
       const o = Object.assign(this.corner(a0, a0 + w - 1, 7, 7 + h - 1), { dir: this.face });
       let fine = true;
@@ -261,12 +267,19 @@ const Policy = {
     // rich: grow ahead of the demand — the most loaded terminal that can grow, or a new one of the best kind
     if (game.money > 6 * this.reserve() + 400 * MIO * priceMul() && this.unservedFlights() > 10) {
       const t = Terminal.list().filter((b) => !b.build && expandCheck(b).ok).sort((a, b) => this.termLoad(b) / terminalCapacity(b) - this.termLoad(a) / terminalCapacity(a))[0];
-      if (t && this.termLoad(t) > terminalCapacity(t) * 12 / 150 * 0.5) this.note('expand', Actions.expand(t.id));
+      if (t && this.canGrow(t.kind) && this.termLoad(t) > terminalCapacity(t) * 12 / 150 * 0.5) this.note('expand', Actions.expand(t.id));
       else if (Terminal.list().every((b) => this.full(b) || b.build)) {
         const k = ['lcc', 'intl', 'dom'].filter((x) => this.allowKind(x) && TERMINALS[x][0].unlock <= game.rank).sort((x, y) => Market.unserved(y === 'intl' ? 'intl' : y) - Market.unserved(x === 'intl' ? 'intl' : x))[0];
         if (k) this.terminal(k);
       }
     }
+  },
+  // one terminal growing at a time (two with five or more): a growing terminal works at half its size meanwhile, and
+  // all of them growing at once would halve the airport for months
+  // (two at once only with five terminals or more, and never two of one kind: the kind's airlines would have nowhere to go)
+  canGrow(kind) {
+    const n = Terminal.list().length, growing = game.buildings.filter((b) => b.type === 'terminal' && b.build && b.build.from !== undefined);
+    return growing.length < (n >= 5 ? 2 : 1) && !(kind && growing.some((b) => b.kind === kind));
   },
   full(b) { return this.termLoad(b) >= terminalCapacity(b) * 12 / 150 * 0.8; },
   termLoad(b) { return Object.keys(game.airlines).filter((x) => game.airlines[x].term === b.id).reduce((s, x) => s + game.airlines[x].flights, 0); },
@@ -293,6 +306,7 @@ const Policy = {
     const segs = b.kind === 'intl' ? ['intl', 'charter'] : b.kind === 'lcc' ? ['lcc'] : ['dom'];
     if (segs.reduce((s, k) => s + Market.unserved(k), 0) < 300) return;
     const c = expandCheck(b);
+    if ((c.ok || (c.reason === tr('Not enough money'))) && !this.canGrow(b.kind)) return;
     if (c.ok || (c.reason === tr('Not enough money'))) {
       if (this.afford(c.cost, true)) { this.note('expand', Actions.expand(b.id)); return; }
       // not yet: meanwhile a much cheaper new terminal of a kind whose demand is left and an airline would fly from
@@ -320,6 +334,8 @@ const Policy = {
       if (best === b.kind && here(b.kind) && !Terminal.list().some((o) => o.kind === b.kind && o !== b && !this.full(o))) return this.terminal(b.kind);
       // (the flights a kind's terminals could take, unless this one is already full at its peak hour)
       if (kindLoad < 0.75 && this.peakShare(b) < 0.9) return;
+      // (one of the kind still empty: the airlines move or split into it first — sim/airlines.js move)
+      if (Terminal.list().some((o) => o.kind === b.kind && o !== b && !o.build && !this.termLoad(o))) return;
       // another one of the kind, unless one is still small
       if (Terminal.list().some((o) => o.kind === b.kind && o !== b && (o.build || o.size < 2) && expandCheck(o).ok)) return this.grow(Terminal.list().find((o) => o.kind === b.kind && o !== b && expandCheck(o).ok));
       if (Terminal.list().filter((o) => o.kind === b.kind).length < 4) this.terminal(b.kind);
@@ -457,9 +473,9 @@ const Policy = {
   bags() {
     const type = game.rank >= 3 && game.buildings.some((b) => b.type === 'bagHall') ? 'bagSystem' : 'bagHall';
     if (game.buildings.filter((b) => b.type === type).length >= Terminal.list().length) return;
-    this.row(type, type, type === 'bagSystem' ? 4 : 2, type === 'bagSystem' ? 3 : 2, type);
+    this.row(type, type, type === 'bagSystem' ? 4 : 2, type === 'bagSystem' ? 3 : 2, type, 0, true);
   },
-  // the runway's capacity: a large tower, a second runway (rank 4), a third (rank 6)
+  // the runway's capacity: a large tower, a second runway (rank 4), a third (rank 5: RUNWAY_COUNT_RANK)
   runways() {
     if (game.rank >= 4 && !game.buildings.some((b) => b.type === 'towerL')) {
       if (this.beyond('towerL').ok) return this.got('towerL');
@@ -468,8 +484,12 @@ const Policy = {
     if (n >= RUNWAYS_MAX || RUNWAY_COUNT_RANK[n] > game.rank) return;
     if (game.buildings.some((b) => b.type === 'runway' && b.build)) return;
     const rw = this.runway(), len = game.rank >= 4 ? 3300 : 2500;
-    for (const bb of n === 1 ? [-6, -7, -8, -10, -12, 14, 15, 16] : [-14, -16, -18, 20, 22]) {
-      const o = Object.assign(this.pt(this.mid, bb), { axis: rw.axis });
+    // (session 4 · A2: further out and shifted along too — Greece's capital has hills everywhere but 1.2 km out)
+    const bbs = n === 1 ? [-6, -7, -8, -10, -12, 14, 15, 16, -14, -16, -18, -20, -22, -24, -26, -28] : [-14, -16, -18, 20, 22, -20, -22, -24, -26, -28, -30, -32, -34, -36];
+    const cand = [];
+    for (const bb of bbs) for (const da of [0, -5, 5, -10, 10]) cand.push([bb, da]);
+    for (const [bb, da] of cand) {
+      const o = Object.assign(this.pt(this.mid + da, bb), { axis: rw.axis });
       for (const L of [len, 2500]) {
         const c = this.dry(() => placeCheck('runway' + L, o));
         if (!c.ok) continue;
@@ -539,7 +559,7 @@ const Policy = {
   },
   cargo() {
     if (BUILDINGS.cargo.unlock > game.rank || game.buildings.some((b) => b.type === 'cargo')) return;
-    const r = this.row('cargo', 'cargo', 6, 4, 'cargo');
+    const r = this.row('cargo', 'cargo', 6, 4, 'cargo', 0, true);
     if (r && r.ok) this.stands('C', 1);
   },
 
@@ -570,6 +590,9 @@ const Policy = {
         const c = Systems.check(k, p.to, 'retrain');
         if (c.ok && this.afford(c.cost, true)) { this.note('system ' + k, Actions.buySystem(k, 'retrain')); break; }
       }
+      // (session 4 · A2: with two systems a power cut takes both down: the backup power station keeps them running)
+      if (Systems.list().length >= 2 && BUILDINGS.power.unlock <= game.rank && !game.buildings.some((b) => b.type === 'power') &&
+        this.afford(Invest.price('power') * 2)) this.beyond('power');
     }
   },
   // the parking, the hotel, the offices, a bus stop, the train, the solar fields when they pay back

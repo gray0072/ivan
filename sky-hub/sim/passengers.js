@@ -23,12 +23,28 @@ const Passengers = {
     return n > 0 ? q / (n * rate) : 99;
   },
   // bags a minute a terminal's bags are sorted: its own room, the baggage halls and sorting systems of the airport
-  // shared by the terminals
+  // shared by the terminals — session 4 · A2: by their flights (the airlines in each), so an empty terminal takes
+  // nothing from the busy ones (equal shares while no airline flies yet)
   bagRate(b) {
     const halls = game.buildings.filter((o) => o.type === 'bagHall' && !o.build).length;
     const sys = game.buildings.filter((o) => o.type === 'bagSystem' && !o.build).length;
-    const share = Math.max(1, Terminal.list().length);
-    return (BAG_RATE_TERMINAL + (halls * BAG_RATE_HALL + sys * BAG_RATE_SYSTEM) / share) * Events.k('bags');
+    // its own baggage room by its size (the old size's while it grows; TERMINALS bags, BAG_RATE_TERMINAL without)
+    const T = TERMINALS[b.kind] && TERMINALS[b.kind][b.build && b.build.from !== undefined ? b.build.from : b.size];
+    const own = T && T.bags ? T.bags : BAG_RATE_TERMINAL;
+    return (own + (halls * BAG_RATE_HALL + sys * BAG_RATE_SYSTEM) * this.bagShare(b)) * Events.k('bags');
+  },
+  // a terminal's share of the airport's baggage halls and systems: its airlines' flights of all (a split airline half
+  // in each of its two terminals)
+  bagShare(b) {
+    let mine = 0, all = 0;
+    for (const id of Object.keys(game.airlines)) {
+      const al = game.airlines[id];
+      if (!al.term || !(al.flights > 0)) continue;
+      all += al.flights;
+      if (al.term2) { if (al.term === b.id || al.term2 === b.id) mine += al.flights / 2; }
+      else if (al.term === b.id) mine += al.flights;
+    }
+    return all > 0 ? mine / all : 1 / Math.max(1, Terminal.list().length);
   },
   // session 4: × the desks' rates now — an event (flu, a power cut, a cyber attack) and the heat (tired people)
   deskK() { return Events.k('desks') * (1 - 0.12 * Weather.heat()); },

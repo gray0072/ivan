@@ -10,6 +10,8 @@
 // season: demand × by month, January first. climate: by month, January first — temp °C, snow (days with snow on the
 //       ground falling), fog (days), wind (0..1 how often strong), light (hours of daylight).
 // land: what the map generator draws — forest, lakes, fields, rock (lava), hills: 0..1 shares and weights.
+// pso: the sites whose airport the state pays a public-service grant while it is small (PSO_GRANT, PSO_RANK_MAX: as the
+//       real remote routes are paid for — Lapland, Norway's valleys and north, the islands).
 
 const COUNTRY_ORDER = ['se', 'no', 'fi', 'is', 'es', 'gr'];
 
@@ -19,7 +21,7 @@ const COUNTRIES = {
     climate: 'Cold snowy winters, light summers',
     special: 'Snow and ice are the big winter task',
     demandText: 'Business flights at home and to Europe',
-    sites: ['capital', 'coast', 'north'],
+    sites: ['capital', 'coast', 'north'], pso: ['north'],
     siteNames: { capital: 'Near Stockholm', coast: 'West coast', north: 'Lapland' },
     wind: [0.10, 0.07, 0.06, 0.10, 0.15, 0.22, 0.18, 0.12],
     demand: { dom: 0.45, intl: 0.35, lcc: 0.15, charter: 0.05 },
@@ -37,7 +39,7 @@ const COUNTRIES = {
     climate: 'Wind, fog and snow among the mountains',
     special: 'Short runways in the mountains, crosswind',
     demandText: 'A great many domestic flights',
-    sites: ['capital', 'valley', 'north'],
+    sites: ['capital', 'valley', 'north'], pso: ['valley', 'north'],
     siteNames: { capital: 'Near Oslo', valley: 'Mountain valley', north: 'Finnmark' },
     wind: [0.15, 0.10, 0.06, 0.08, 0.18, 0.18, 0.12, 0.13],
     demand: { dom: 0.6, intl: 0.25, lcc: 0.1, charter: 0.05 },
@@ -55,7 +57,7 @@ const COUNTRIES = {
     climate: 'The snowiest and the coldest',
     special: 'Long-haul transit to Asia, a Christmas peak in the north',
     demandText: 'Transit to Asia, winter charters to the north',
-    sites: ['capital', 'north'],
+    sites: ['capital', 'north'], pso: ['north'],
     siteNames: { capital: 'Near Helsinki', north: 'Lapland' },
     wind: [0.10, 0.08, 0.08, 0.12, 0.16, 0.20, 0.15, 0.11],
     demand: { dom: 0.3, intl: 0.45, lcc: 0.1, charter: 0.15 },
@@ -73,7 +75,7 @@ const COUNTRIES = {
     climate: 'Wind and storms, mild winters',
     special: 'Very strong wind; now and then volcanic ash',
     demandText: 'Transfers across the Atlantic, tourists',
-    sites: ['capital', 'island'],
+    sites: ['capital', 'island'], pso: ['island'],
     siteNames: { capital: 'Near Reykjavík (peninsula)', island: 'Westman Islands' },
     wind: [0.12, 0.15, 0.18, 0.15, 0.10, 0.10, 0.10, 0.10],
     demand: { dom: 0.1, intl: 0.6, lcc: 0.2, charter: 0.1 },
@@ -91,7 +93,7 @@ const COUNTRIES = {
     climate: 'Hot summers, mild winters',
     special: 'Heat, a summer peak × 2, queues of tourists',
     demandText: 'Resorts, low-cost airlines, a huge summer season',
-    sites: ['capital', 'coast', 'island'],
+    sites: ['capital', 'coast', 'island'], pso: ['island'],
     siteNames: { capital: 'Near Madrid', coast: 'Costa', island: 'Balearic island' },
     wind: [0.12, 0.15, 0.08, 0.06, 0.08, 0.18, 0.20, 0.13],
     demand: { dom: 0.25, intl: 0.25, lcc: 0.35, charter: 0.15 },
@@ -109,7 +111,7 @@ const COUNTRIES = {
     climate: 'Hot dry summers',
     special: 'Strong seasons: in summer nothing is enough, in winter it is quiet',
     demandText: 'Islands, charters, summer × 3, quiet winters',
-    sites: ['capital', 'island'],
+    sites: ['capital', 'island'], pso: ['island'],
     siteNames: { capital: 'Near Athens', island: 'Aegean island' },
     wind: [0.30, 0.20, 0.06, 0.04, 0.12, 0.12, 0.06, 0.10],
     demand: { dom: 0.2, intl: 0.2, lcc: 0.25, charter: 0.35 },

@@ -47,6 +47,13 @@ Session 1 decisions (track A, see code.md): the start budget is multiplied by th
 | 2 | **A2 · Balance** (Node, alongside C) | `data/`, `sim/`, `tools/` (bot, policy, balance, checks), `docs/balance.md`, `spec/code.md`, `constants.js` (sim sections) | Closes the misses of the first balance report (docs/balance.md): rank 6 reachable, never-hires stuck, every terminal kind best somewhere, Iceland's remote sites, peaks of hands |
 
 Session 4 · A decisions (accepted by the integrator): the loan limit is 40 % of the airport's value plus 24 months of earnings; energy is a cost line (`ENERGY_PER_PAXHOUR` 500); a bigger tower handles 1.5× flights; a happy airline grows 12 % a month up to its kind's maximum, moves between terminals or splits over two; after a day when more than 10 % of the tray went to the duty officer, no airline grows and none makes an offer; the people check's "≤ 5 tasks" rule skips strike months.
+
+Session 4 · A2 decisions (balance, now in SPEC): rank 6 at 30 M (Copenhagen, Oslo, Arlanda size), the third runway at rank 5; the loan lends 48 months of earnings and Hard borrows like Medium; airlines judge the duty officer's averaged share of the day's work (above 5 % none grows, above 3 % none new); a boarding-call task; per-terminal baggage capacity; a public-service grant for remote sites; one random breakdown at a time. Remaining misses (first flight 4.7 min, rank 6 median 5.8 h on 15/30 games, hands peak median 12) are explained in docs/balance.md.
 ### Session 5 — Finish
 
-(See SPEC.md › План работ; each gets its track table here when it starts.)
+| Round | Track | Owns | Builds |
+|---|---|---|---|
+| 1 | **Translations** (alongside session 4 · A2) | `data/lang-ru.js`, `data/lang-sv.js`, i18n fixes in `ui/`, `core/i18n.js` | RU and SV for every text, plural forms, `trIn` for words with two meanings |
+| 2 | **Polish** | `ui/`, `game.js`, `core/audio.js`, `ui/hints.js` | The audit against SPEC, How to play, first-game hints, the pace in the pause, sound polish |
+| 2 | **Docs** (early) | READMEs ×3, the gallery card, root READMEs and SPEC | Written while session 4 ran; committed with the screenshot |
+| 3 | **Showcase** | `screenshot.png`, `docs/showcase.gif`, `tools/showcase-slides.js` | The English screenshot and the GIF of the airport growing |

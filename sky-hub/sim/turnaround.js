@@ -17,6 +17,10 @@
 
 const Turnaround = {
   bridge(f) { const st = Stands.get(f.stand); return !!(st && st.bridge); },
+  // another passenger departure of the airport within BOARD_CALL_GAP minutes of its own: two boardings at once
+  boardingNow(f) {
+    return game.day.flights.some((o) => o !== f && Math.abs(o.std - f.std) < BOARD_CALL_GAP && o.st !== 'cancelled' && o.st !== 'diverted' && !o.cargo && !o.biz);
+  },
   remote(f) { const st = Stands.get(f.stand); return !!(st && !st.contact); },
   pax(f) { return !f.cargo && !f.biz; },
   // fuel trucks there are: the fuel farm's own and the bought ones, or the supplier's single truck without a farm
@@ -67,8 +71,15 @@ const Turnaround = {
     if (tr.fuel === 'going' && t >= tr.fuelEnd) tr.fuel = 'done';
     // boarding
     const ready = t >= tr.off && t >= tr.svc && tr.fuel === 'done' && (tr.bags === 'done' || tr.bags === 'none');
-    if (tr.board === null && ready && t >= f.std - BOARD_LEAD) {
+    // session 4 · A2: by hand the airport's one announcer calls one boarding at a time — a flight leaving within
+    // BOARD_CALL_GAP minutes of another waits for a boarding call (the task 'board': the player's tap, or the information team)
+    if (tr.board === null && ready && t >= f.std - BOARD_LEAD && tr.call === undefined) {
+      tr.call = this.pax(f) && this.boardingNow(f) ? 'asked' : 'none';
+      if (tr.call === 'asked') Tasks.need('board', f.id);
+    }
+    if (tr.board === null && ready && t >= f.std - BOARD_LEAD && tr.call !== 'asked') {
       tr.board = t;
+      GameEvents.emit('boardingStart', { f, stand: f.stand, term: f.term });
       if (tr.deice === undefined) {
         tr.deice = Weather.icing(f.std) ? 'asked' : 'none';
         if (tr.deice === 'asked') Tasks.need('deice', f.id);

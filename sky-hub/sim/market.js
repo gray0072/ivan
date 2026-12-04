@@ -31,8 +31,11 @@ const Market = {
     const c = countryDef(), y = Calendar.of(month).year;
     const total = DEMAND_BASE * curSite().demand * Calendar.seasonDemand(month) * Math.pow(1 + DEMAND_GROWTH, y - 1) * this.attract() * diff().demand
       * this.hubK() * (typeof Events !== 'undefined' ? Events.peakK(month) : 1);
+    // (session 4 · A2: × the site's mix — data/sites.js `mix` — scaled back to the same total)
+    const mix = curSite().mix, K = ['dom', 'intl', 'lcc', 'charter'];
+    const w = (k) => c.demand[k] * (mix && mix[k] !== undefined ? mix[k] : 1), sum = K.reduce((s, k) => s + c.demand[k], 0), wsum = K.reduce((s, k) => s + w(k), 0);
     const seg = {};
-    for (const k of ['dom', 'intl', 'lcc', 'charter']) seg[k] = total * c.demand[k];
+    for (const k of K) seg[k] = wsum > 0 ? total * w(k) * sum / wsum : 0;
     return { total, seg };
   },
   // × the demand from the passengers of the last 12 months (the network: destinations, transfers)

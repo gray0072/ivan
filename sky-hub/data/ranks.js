@@ -5,6 +5,8 @@
 // (`news`, {name} the airport's name). What each rank unlocks for building is in the `unlock` of data/buildings.js and
 // data/terminals.js, the services' levels in LEVEL_RANK, the runways' count in RUNWAY_COUNT_RANK (constants.js):
 // sim/ranks.js Ranks.opens(n) lists them. Rank 6 is the final (FINALE_RANK): "Airport of the year", then endless play.
+// Session 4 · A2: rank 6 at 30 M (SPEC.md: 40 M) — Copenhagen, Oslo and Arlanda fly 27–30 M; at 40 M the bot reached
+// it at 6–7 h of real time, at 30 M in ≈ 5 h (docs/balance.md).
 // Read by sim/ (ranks, cheats), ui/hud.js, the rank card and the tools.
 
 const RANKS = [
@@ -16,8 +18,8 @@ const RANKS = [
     news: 'A million passengers a year: the whole city flies from {name}' },
   { n: 4, name: 'National', pax: 5000000, opens: 'A 3 300 m runway, a second runway, a large tower, a medium international terminal, the train, the green score',
     news: '{name} becomes one of the country\'s great airports: five million a year' },
-  { n: 5, name: 'International', pax: 15000000, opens: 'Large terminals of every kind, F stands (A380), integrated systems',
+  { n: 5, name: 'International', pax: 15000000, opens: 'Large terminals of every kind, F stands (A380), integrated systems, a third runway',
     news: 'Fifteen million passengers: the world lands at {name}' },
-  { n: 6, name: 'World hub', pax: 40000000, opens: 'A third runway; the final: Airport of the year, then endless play',
-    news: '{name} is the Airport of the Year: forty million passengers and counting' }
+  { n: 6, name: 'World hub', pax: 30000000, opens: 'The final: Airport of the year, then endless play',
+    news: '{name} is the Airport of the Year: thirty million passengers and counting' }
 ];

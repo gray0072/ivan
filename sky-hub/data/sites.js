@@ -16,6 +16,8 @@
 // gen.townDist: [min, max] tiles from the start plot to the main town's houses the generator aims for.
 // plot:       the start plot, tiles (w along the runway); a minimal airport needs 42 × 13.
 // buildMul:   × every building's price (an island gets everything by sea). landPrice: per tile, × the country's price.
+// mix:        (session 4 · A2) × the country's demand mix by segment here, the shares then scaled back to the same total
+//             (Market.demand): the resorts fly low-cost and charters, the north and the valleys fly at home.
 // tight:      a 2 500 m runway is meant to be hard here (the generator keeps no room for it; tools/mapgen-check.js
 //             only reports how often it fits).
 
@@ -32,6 +34,7 @@ const SITES = {
   },
   coast: {
     name: 'Coast', W: 120, H: 120, landPrice: 0.8 * MIO, demand: 1, hard: false, buildMul: 1,
+    mix: { dom: 0.7, intl: 0.9, lcc: 1.4, charter: 1.8 },
     plot: { w: 44, h: 13 },
     pros: 'Resort demand, low-cost airlines and charters',
     cons: 'Seasons; a runway towards the sea grows only on a costly embankment',
@@ -40,6 +43,7 @@ const SITES = {
   },
   island: {
     name: 'Island', W: 104, H: 104, landPrice: 0.6 * MIO, demand: 0.7, hard: true, tight: true, buildMul: 1.1,
+    mix: { dom: 0.8, intl: 0.8, lcc: 1.3, charter: 2 },
     plot: { w: 44, h: 13 },
     pros: 'Tourists, few neighbours',
     cons: 'Little room: a long runway only on an embankment into the sea; everything comes by sea (building costs more)',
@@ -48,6 +52,7 @@ const SITES = {
   },
   valley: {
     name: 'Mountain valley', W: 150, H: 80, landPrice: 0.5 * MIO, demand: 0.8, hard: true, tight: true, buildMul: 1,
+    mix: { dom: 1.5, intl: 0.6, lcc: 0.6, charter: 1.5 },
     plot: { w: 44, h: 13 }, runwayAxis: 'x',
     pros: 'Ski season demand in winter, domestic flights',
     cons: 'A runway only along the valley, its length limited; wind and fog, a harder approach (fewer flights an hour)',
@@ -56,6 +61,7 @@ const SITES = {
   },
   north: {
     name: 'North', W: 120, H: 120, landPrice: 0.15 * MIO, demand: 0.5, hard: true, buildMul: 1,
+    mix: { dom: 1.5, intl: 0.5, lcc: 0.6, charter: 1.6 },
     plot: { w: 48, h: 15 },
     pros: 'Cheap land, all the room you want, almost no neighbours',
     cons: 'Small demand, heavy snow, short winter days; northern lights charters and cargo',

@@ -241,12 +241,16 @@ const Weather = {
   outlook(month) {
     if (month === undefined) month = game.month;
     const c = Calendar.climate(month), m = Calendar.of(month).m, W = this.def(), S = this.site(), out = [];
-    const add = (kind, days, text) => { if (days >= 1) out.push({ kind, days: Math.round(days), text }); };
-    if (c.temp + S.temp <= 2) add('snow', c.snow * S.snow, tr('Snow on about {n} days: ploughs and de-icing', { n: Math.round(c.snow * S.snow) }));
-    add('fog', c.fog * S.fog, tr('Fog on about {n} days: ILS keeps the runway open', { n: Math.round(c.fog * S.fog) }));
-    add('gale', (W.gale[m] || 0) * S.wind, tr('Gales on about {n} days', { n: Math.round((W.gale[m] || 0) * S.wind) }));
-    add('storm', (W.thunder[m] || 0) * S.thunder, tr('Thunderstorms on about {n} days', { n: Math.round((W.thunder[m] || 0) * S.thunder) }));
-    add('heat', W.heat[m] || 0, tr('Heat on about {n} days', { n: W.heat[m] || 0 }));
+    // (A2: "1 day" in the singular — the texts are whole sentences for the translations, one for each form)
+    const add = (kind, days, one, many) => {
+      const n = Math.round(days);
+      if (n >= 1) out.push({ kind, days: n, text: n === 1 ? tr(one) : tr(many, { n }) });
+    };
+    if (c.temp + S.temp <= 2) add('snow', c.snow * S.snow, 'Snow on about 1 day: ploughs and de-icing', 'Snow on about {n} days: ploughs and de-icing');
+    add('fog', c.fog * S.fog, 'Fog on about 1 day: ILS keeps the runway open', 'Fog on about {n} days: ILS keeps the runway open');
+    add('gale', (W.gale[m] || 0) * S.wind, 'Gales on about 1 day', 'Gales on about {n} days');
+    add('storm', (W.thunder[m] || 0) * S.thunder, 'Thunderstorms on about 1 day', 'Thunderstorms on about {n} days');
+    add('heat', W.heat[m] || 0, 'Heat on about 1 day', 'Heat on about {n} days');
     return out;
   },
 

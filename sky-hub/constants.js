@@ -55,8 +55,10 @@ const RUNWAY_STRIP = 2;         // tiles on each side of a runway kept free: not
 const APPROACH_LEN = 15;        // tiles beyond each runway end where nothing tall may stand
 const APPROACH_HALF = 2;        // the approach zone is 2 · 2 + 1 = 5 tiles wide
 const RUNWAYS_MAX = 3;
-const RUNWAY_COUNT_RANK = [1, 4, 6];   // the rank that opens the first, the second and the third runway
+const RUNWAY_COUNT_RANK = [1, 4, 5];   // the rank that opens the first, the second and the third runway (session 4 · A2: the third
+                                       // at rank 5, was 6 — Arlanda and Helsinki-Vantaa fly three at ≈ 20–27 M a year)
 const FIRE_CATEGORY_BASE = 6;   // a fire station's category with no extra trucks; each truck +1 (up to 10)
+const FIRE_COVER = 40;          // session 4 · A2: tiles (2 km) a fire station's trucks reach in the 3 minutes ICAO allows, from its footprint (fireCover)
 const NOISE_APPROACH = 24;      // tiles the noise footprint reaches beyond each end of a 1 800 m runway (× length / 1 800)
 const NOISE_HALF_NEAR = 2;      // its half width at the runway's end, tiles
 const NOISE_HALF_FAR = 6;       // … at its far end
@@ -68,8 +70,10 @@ const CROSSWIND_WARN = 0.42;    // a runway axis whose crosswind share of the wi
 const DIFFICULTY = {
   easy:   { budget: 450 * MIO, loanMul: 1.5,  demand: 1.1, patience: 1.5, trouble: 0.6, weather: 0.7, taskTime: 1.5,  debtMonths: 6, autoSlow: true },
   medium: { budget: 300 * MIO, loanMul: 1,    demand: 1,   patience: 1,   trouble: 1,   weather: 1,   taskTime: 1,    debtMonths: 4, autoSlow: false },
-  hard:   { budget: 225 * MIO, loanMul: 0.75, demand: 0.9, patience: 0.7, trouble: 1.4, weather: 1.3, taskTime: 0.75, debtMonths: 3, autoSlow: false }
+  hard:   { budget: 225 * MIO, loanMul: 1,    demand: 0.9, patience: 0.7, trouble: 1.4, weather: 1.3, taskTime: 0.75, debtMonths: 3, autoSlow: false }
 };
+// (session 4 · A2: Hard's loanMul 1, was 0.75 — with the smaller budget, demand and patience on top the bot took 8–10 h
+// to rank 6 on Hard and Iceland never left rank 2; with 1 it takes ≈ 1.2× Medium)
 const DIFFICULTY_ORDER = ['easy', 'medium', 'hard'];
 
 // ── the played day (session 2: sim/month.js Day, sim/pace.js) ──
@@ -87,9 +91,10 @@ const TRAY_MAX = 8;             // tasks the tray holds; more go straight to the
 // game minutes from a task's appearance to its deadline (× the difficulty's taskTime); a game minute is a real second
 // at the busy pace and 1×, so these are the seconds a player has. A stand task's deadline is the landing.
 const TASK_DEADLINE = { stand: 10, turn: 10, checkin: 12, lane: 12, booth: 12,
-  plough: 15, deice: 10, animal: 10, fix: 15, child: 12 };   // session 4: snow, de-icing, wildlife, the stuck belts, a lost child
+  plough: 15, deice: 10, animal: 10, fix: 15, child: 12,      // session 4: snow, de-icing, wildlife, the stuck belts, a lost child
+  board: 10 };                  // session 4 · A2: a boarding call while another flight of the terminal boards (by hand)
 // game minutes the duty officer is late on top of the deadline (then does it poorly: a far stand, lost bags)
-const DUTY_LATE = { stand: 6, turn: 10, checkin: 20, lane: 20, booth: 20, plough: 40, deice: 15, animal: 25, fix: 60, child: 30 };
+const DUTY_LATE = { stand: 6, turn: 10, checkin: 20, lane: 20, booth: 20, plough: 40, deice: 15, animal: 25, fix: 60, child: 30, board: 12 };
 const DUTY_RIGHT = 0.6;         // the share of the duty officer's choices that are good ones
 const DUTY_FINE = 8000;         // what an airline charges when the duty officer sends its aircraft to a poor stand
 const TASK_TICK_MIN = 1;        // a job that cannot be done yet (no free stand) is tried again this many minutes later
@@ -146,6 +151,7 @@ const BRIDGE_X = 0.6;
 const BUS_MIN = 4;              // game minutes an apron bus adds at a remote stand, each way
 const SVC_SHARE = 0.55;         // cleaning and catering take this share of the type's turnaround minutes
 const BOARD_LEAD = 30;          // boarding begins at the latest this many minutes before departure
+const BOARD_CALL_GAP = 15;      // session 4 · A2: a departure this close to another needs a boarding call by hand (task board)
 const BOARD_WAIT_MAX = 15;      // minutes past departure an aircraft waits for passengers still in the queues
 const FUEL_MIN_PER_T = 0.08;    // game minutes of fuelling per tonne of MTOW
 const VEHICLE_SPEED = 10;       // tiles a game minute an apron vehicle drives
@@ -223,7 +229,7 @@ const LOST_BAG_PAX = 8;         // … lost bags on a flight
 
 // ── loans (sim/loans.js) ──
 const LOAN_VALUE_SHARE = 0.4;   // the loan limit: this share of what is built …
-const LOAN_PROFIT_MONTHS = 24;  // … plus this many months of what running the airport earns (Loans.earnings) …
+const LOAN_PROFIT_MONTHS = 48;  // … plus this many months of what running the airport earns (Loans.earnings) … (session 4 · A2: 48, was 24 — the late game waited for money)
 const LOAN_PROFIT_SPAN = 6;     // … averaged over the last closed months
 const LOAN_MIN = 100 * MIO;     // … but at least this, × the difficulty's loanMul
 const LOAN_RATE = 0.04;         // interest a year, paid every month
@@ -297,13 +303,16 @@ const PAYBACK_NEVER = 120;      // months: a system paying back slower than this
 // ── growth (session 4: sim/ranks.js, asks.js, market.js, airlines.js) ──
 const FINALE_RANK = 6;          // the rank of the final ("Airport of the year"); the game goes on after it
 // the network grows the demand: more passengers bring more destinations and more people who want to fly from here —
-// demand × (1 + HUB_K × (paxYear / 1 M)^HUB_EXP); at the capital it is ≈ × 1.5 at 1 M, × 3 at 5 M, × 10 at 40 M
+// demand × (1 + HUB_K × (paxYear / 1 M)^HUB_EXP); at the capital it is ≈ × 1.5 at 1 M, × 3 at 5 M, × 8.6 at 30 M
 const HUB_K = 0.5;
 const HUB_EXP = 0.8;
 const AIRLINE_GROW_SHARE = 0.12;// a happy airline with demand and room grows by this share of its flights a month (at least 1)
-const AIRLINE_DUTY_MAX = 0.1;   // … but none grows after a day when more than this share of the tray's tasks went to the duty officer
+const AIRLINE_DUTY_MAX = 0.05;  // … but none grows after days when more than this share of the day's jobs went to the duty officer (session 4 · A2: 0.05 of all the jobs, averaged — was 0.1 of the tray's, one day)
+const AIRLINE_OFFER_DUTY_MAX = 0.03; // session 4 · A2: … and no new airline asks above this (a newcomer reads the airport's name)
+const DUTY_AVG_K = 0.5;         // session 4 · A2: … the day's share averaged with the earlier days' (game.stats.dutyAvg) by this weight
 const ASKS_ACTIVE = 2;          // the owner's asks open at once (data/asks.js, in their order)
 const ASK_FIRST_DELAY = 0;      // months after a done ask before the next one opens
+const TASK_STATS_MONTHS = 36;   // session 4 · A2: months of game.stats.hands kept (who did the played day's tasks)
 const CHECKPOINT_DAWNS = 3;     // the dawns of the last months kept to continue from (and the start of every rank)
 
 // ── weather (session 4: sim/weather.js; the climate by month is in data/countries.js, the rest in data/weather.js) ──
@@ -381,7 +390,7 @@ const GREEN_TRANSIT = { busStop: 5, rail: 15 };
 const GREEN_ENERGY_K = 2;       // points off per M of energy a month (up to GREEN_ENERGY_MAX)
 const GREEN_ENERGY_MAX = 20;
 
-// ── money of session 4 (sim/finance.js lines energy, winter, property, transit, grant) ──
+// ── money of session 4 (sim/finance.js lines energy, winter, property, transit, grant, pso) ──
 const ENERGY_PER_PAXHOUR = 500; // a terminal's energy a month per passenger an hour of its size (× the price level) …
 const ENERGY_HEAT_K = 0.04;     // … × (1 + this × degrees below 15 °C + ENERGY_COOL_K × degrees above 20 °C)
 const ENERGY_COOL_K = 0.08;
@@ -393,6 +402,8 @@ const CARGO_RENT = 0.4 * MIO;   // a cargo terminal's rent from the forwarders a
 const TRANSIT_SHARE = { busStop: 0.12, rail: 0.25 };   // departing passengers who come by bus / by train …
 const TICKET_SHARE = { busStop: 8, rail: 30 };         // … and the airport's share of each ticket
 const TRANSIT_ATTRACT = { busStop: 1.02, rail: 1.06 }; // × the demand
+const PSO_GRANT = 4 * MIO;      // session 4 · A2: the state's public-service grant a month (× the price level) to a remote site's airport
+const PSO_RANK_MAX = 2;         // … (COUNTRIES pso) while it flies and is at most this rank (Finance.pso, the line pso)
 
 // ── debt and bankruptcy (session 4: sim/debt.js; the months by difficulty: DIFFICULTY debtMonths) ──
 const RESURFACE_SHARE = 0.15;   // resurfacing a runway costs this share of its price (Safety's pavements)

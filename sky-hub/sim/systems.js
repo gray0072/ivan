@@ -197,8 +197,12 @@ const Systems = {
     const list = this.list();
     if (!list.length) return;
     const trouble = diff().trouble, mk = this.mtbfK();
+    // (session 4 · A2: one trouble at a time — no random breakdown while a system is already down, so the tasks that
+    // come back to the tray do not pile up from two at once)
+    const calm = !Object.keys(d.down).length;
     for (const k of list) {
       if (d.down[k]) { d.downMin[k] = (d.downMin[k] || 0) + DAY_STEP; continue; }
+      if (!calm) continue;
       const L = this.def(k), p = DAY_STEP / (L.mtbf * 60 * mk) * trouble;
       if (hash2(Math.round(t * 4), hashString('fail:' + k), game.month * 104729 + game.seed) < p) this.fail(k, 'breakdown', 0, t);
     }

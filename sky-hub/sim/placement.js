@@ -236,9 +236,9 @@ function extrasWarnings(fill, clear) {
 // ── the checks, tool by tool ──
 
 function placeCheck(toolId, o) {
-  if (!game) return placeResult(false, 0, 'No game');
+  if (!game) return placeResult(false, 0, tr('No game'));
   const tool = TOOL_BY_ID[toolId];
-  if (!tool) return placeResult(false, 0, 'No such tool');
+  if (!tool) return placeResult(false, 0, tr('No such tool'));
   updateLinks();
   if (tool.type === 'runway') return checkRunway(tool.len, o);
   if (tool.type === 'terminal') return checkTerminal(tool.kind, o);
@@ -400,7 +400,7 @@ function tileStep(tool, x, y) {
       return { reason: tr('Nothing to remove here') };
     }
   }
-  return { reason: 'No such tool' };
+  return { reason: tr('No such tool') };
 }
 
 // a line or a rectangle: the tiles it changes (`steps`, in order, built as far as the money goes), the tiles it
@@ -434,7 +434,7 @@ function checkTiles(tool, tiles) {
 
 // can terminal b grow to its next size now? → { ok, cost, reason, to, nights }
 function expandCheck(b) {
-  if (!b || b.type !== 'terminal') return placeResult(false, 0, 'Not a terminal');
+  if (!b || b.type !== 'terminal') return placeResult(false, 0, tr('Not a terminal'));
   if (b.size >= 2) return placeResult(false, 0, tr('Already the largest size'));
   const cur = TERMINALS[b.kind][b.size], next = TERMINALS[b.kind][b.size + 1];
   const cost = (next.price - cur.price) * (1 + EXPAND_EXTRA) * priceMul();
@@ -449,7 +449,7 @@ function expandCheck(b) {
 // can runway b be lengthened to `len` m where it lies, at one end or both? → the best fit, with `start` [sx, sy] and
 // the runway check's fields; opts as checkRunway's
 function extendCheck(b, len, opts) {
-  if (!b || b.type !== 'runway') return placeResult(false, 0, 'Not a runway');
+  if (!b || b.type !== 'runway') return placeResult(false, 0, tr('Not a runway'));
   if (!(len > b.len) || !RUNWAY_TILES[len]) return placeResult(false, 0, tr('Already this long'));
   if (b.build) return placeResult(false, 0, tr('Wait until it is built'));
   const add = RUNWAY_TILES[len] - RUNWAY_TILES[b.len];
@@ -478,7 +478,7 @@ function isContactStand(b) {
 // can upgrade `key` of building b be bought now? → { ok, cost, reason, level, max }
 function upgradeCheck(b, key) {
   const u = b && BUILDINGS[b.type].upgrades && BUILDINGS[b.type].upgrades[key];
-  if (!u) return placeResult(false, 0, 'No such upgrade');
+  if (!u) return placeResult(false, 0, tr('No such upgrade'));
   const level = (b.up && b.up[key]) || 0, cost = u.price * priceMul(), extra = { level, max: u.max };
   if (level >= u.max) return placeResult(false, cost, tr('Already at the most'), [], [], extra);
   if (b.build) return placeResult(false, cost, tr('Wait until it is built'), [], [], extra);

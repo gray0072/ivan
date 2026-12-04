@@ -121,8 +121,9 @@ const Airlines = {
     if (o && game.month >= o.until) { game.offer = null; game.offerNext = game.month; GameEvents.emit('offerExpired', { offer: o }); }
     if (game.offer || game.month < game.offerNext) return null;
     if (!Market.works().ok) return null;
-    // session 4: no new airline asks after a day of chaos (Airlines.month: game.stats.duty, see AIRLINE_DUTY_MAX)
-    if ((game.stats.duty || 0) > AIRLINE_DUTY_MAX) return null;
+    // session 4: no new airline asks after days of chaos (Airlines.month: game.stats.dutyAvg) — a newcomer is pickier
+    // than an airline already here (AIRLINE_OFFER_DUTY_MAX below AIRLINE_DUTY_MAX)
+    if ((game.stats.dutyAvg || 0) > AIRLINE_OFFER_DUTY_MAX) return null;
     return this.makeOffer();
   },
   // the airlines that could be offered now, each with its weight
@@ -166,7 +167,7 @@ const Airlines = {
   answer(choice) {
     const o = game.offer;
     if (!o) return { ok: false, reason: tr('No offer waiting') };
-    if (choice !== 'accept' && choice !== 'discount' && choice !== 'no') return { ok: false, reason: 'No such answer' };
+    if (choice !== 'accept' && choice !== 'discount' && choice !== 'no') return { ok: false, reason: tr('No such answer') };
     game.offer = null;
     game.offerNext = game.month + AIRLINE_OFFER_MONTHS;
     if (choice === 'no') {
@@ -207,15 +208,24 @@ const Airlines = {
     const cap = (b) => terminalCapacity(b) * 12 / 150;
     // split, and its own terminal has room again (it grew): all its flights back there
     const main = run.byId.get(al.term);
-    if (al.term2 && main && !main.build && !short.some((s) => s.term === al.term) && load(main) + al.flights / 2 <= cap(main) * 0.8) {
+    // (session 4 · A2: only once it grew past the size it had when the airline split — else it would come back, be short
+    // again and split again every month)
+    if (al.term2 && main && !main.build && !short.some((s) => s.term === al.term) && load(main) + al.flights / 2 <= cap(main) * 0.8
+      && terminalCapacity(main) > (al.splitCap || 0)) {
       const from = al.term2;
       al.term2 = null;
+      al.splitCap = 0;
       GameEvents.emit('airlineMoved', { id, from, to: al.term });
       return true;
     }
+    // (session 4 · A2: only to a terminal where the others fly less than where it is now, or a bigger one — an airline
+    // alone in its terminal and still short gains nothing from an empty one of the same size: it splits instead)
+    const mine = al.term2 ? al.flights / 2 : al.flights;
+    const others = (b) => load(b) - (b.id === al.term || b.id === al.term2 ? mine : 0);
+    const cur = run.byId.get(al.term);
     const ok = Terminal.list().filter((b) => b.id !== al.term && kinds.indexOf(b.kind) >= 0 && (!intl || Terminal.hasPassport(b)) && !b.build
-      && !short.some((s) => s.term === b.id) && load(b) + al.flights <= cap(b) * 0.8
-      && load(b) + al.flights / 2 < load(run.byId.get(al.term) || b));
+      && !short.some((s) => s.term === b.id) && others(b) + al.flights <= cap(b) * 0.8
+      && (!cur || others(b) < others(cur) || terminalCapacity(b) > terminalCapacity(cur) * 1.2));
     if (!ok.length) return this.split(id, short, load, cap);
     ok.sort((a, b) => (a.kind !== own) - (b.kind !== own) || kinds.indexOf(a.kind) - kinds.indexOf(b.kind) || a.id - b.id);
     const from = al.term;
@@ -234,6 +244,7 @@ const Airlines = {
     if (!ok.length) return false;
     ok.sort((a, b) => kinds.indexOf(a.kind) - kinds.indexOf(b.kind) || load(a) - load(b) || a.id - b.id);
     al.term2 = ok[0].id;
+    al.splitCap = terminalCapacity(run.byId.get(al.term));
     GameEvents.emit('airlineMoved', { id, from: al.term, to: al.term, also: al.term2 });
     return true;
   },
@@ -272,8 +283,15 @@ const Airlines = {
     // … unless the played day was chaos: more than AIRLINE_DUTY_MAX of the tray's tasks went past the hands to the duty
     // officer (late, or the tray full) — the airlines saw it and add nothing (the airport outgrew doing it by hand)
     const tk = game.day && game.day.st && game.day.st.tasks;
-    res.duty = tk && tk.made >= 10 ? (tk.expired + tk.overflow) / tk.made : 0;
-    const calm = res.duty <= AIRLINE_DUTY_MAX;
+    // (session 4 · A2: a share of all the day's jobs — the tray's and those the teams and systems did — so a burst at a
+    // big airport run by its teams is not chaos; at an airport run by hand it is the tray's share as before)
+    const jobs = tk ? tk.made + (tk.team || 0) : 0;
+    res.duty = jobs >= 10 ? (tk.expired + tk.overflow) / jobs : 0;
+    // (session 4 · A2: the airlines judge the last days, not one: the day's share averaged with the earlier ones —
+    // one lucky day does not undo a run of chaotic ones)
+    game.stats.dutyAvg = Math.round((DUTY_AVG_K * res.duty + (1 - DUTY_AVG_K) * (game.stats.dutyAvg || 0)) * 1000) / 1000;
+    res.dutyAvg = game.stats.dutyAvg;
+    const calm = game.stats.dutyAvg <= AIRLINE_DUTY_MAX;
     game.stats.duty = Math.round(res.duty * 100) / 100;
     const grow = !calm ? [] : Object.keys(game.airlines).filter((id) => {
       const al = game.airlines[id];

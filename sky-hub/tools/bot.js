@@ -8,7 +8,7 @@
 // HOUR_SECONDS[pace] real seconds at 1×), so its real time is a player's: the busy pace while tasks wait in the tray.
 // The hands: it sees a task, reacts after REACT real seconds and does at most PER_MIN tasks a real minute (the oldest
 // first); it answers an airline's offer after REACT seconds; every build action (a building, a line, land, a desk, a
-// team) costs BUILD_SECONDS of real time with the game paused. Nothing here touches the DOM.
+// team) costs BUILD_SECONDS of real time with the game paused (a paving or land drag that comes with it BUILD_MINOR). Nothing here touches the DOM.
 //
 //   node sky-hub/tools/bot.js                                   sensible, Sweden, capital, Medium, seed 1
 //   node sky-hub/tools/bot.js --country gr --site island --difficulty hard --profile onlylcc --seed 2
@@ -22,7 +22,10 @@
 const fs = require('fs'), path = require('path');
 const { load } = require('./sim-files');
 
-const REACT = 3, PER_MIN = 5, BUILD_SECONDS = 15;
+// (BUILD_MINOR: a drag that comes with a placement — the apron and taxiway under a stand, the land a plan needs — is
+// quicker than choosing a building's place; the minimal airport's twelve pieces count BUILD_SECONDS each; BUILD_TAP: a
+// button with nothing to place — a desk, a team, a system, a drill, a loan, Expand, the runway's lights)
+const REACT = 3, PER_MIN = 5, BUILD_SECONDS = 15, BUILD_MINOR = 5, BUILD_TAP = 5;
 
 function parse(argv) {
   const args = argv.slice(2), opt = (k, d) => { const i = args.indexOf(k); return i >= 0 && args[i + 1] !== undefined ? args[i + 1] : d; };
@@ -31,7 +34,7 @@ function parse(argv) {
   return {
     country: opt('--country', 'se'), site: opt('--site', 'capital'), difficulty: opt('--difficulty', 'medium'), profile: opt('--profile', 'sensible'),
     seed: +opt('--seed', 1), months: +opt('--months', 160), limit: +opt('--limit', 900), until: +opt('--until', 6),
-    json: args.includes('--json'), verbose: args.includes('--verbose'), overrides
+    json: args.includes('--json'), verbose: args.includes('--verbose'), map: args.includes('--map'), overrides
   };
 }
 
@@ -39,9 +42,9 @@ function parse(argv) {
 function inContext() {
   globalThis.Bot = {
     real: 0, dayReal: 0, seen: {}, done: [], offerAt: null, made: [], firstReal: null, rankReal: {}, months: [], profile: 'sensible',
-    REACT: 0, PER_MIN: 0, BUILD: 0,
-    start(profile, REACT, PER_MIN, BUILD) {
-      Object.assign(this, { profile, REACT, PER_MIN, BUILD });
+    REACT: 0, PER_MIN: 0, BUILD: 0, MINOR: 0, TAP: 0,
+    start(profile, REACT, PER_MIN, BUILD, MINOR, TAP) {
+      Object.assign(this, { profile, REACT, PER_MIN, BUILD, MINOR, TAP });
       run.noCheckpoints = true;
       GameEvents.on('taskNew', (d) => { this.seen[d.task.id] = this.real; this.made.push(this.real); });
       GameEvents.on('flightLanded', () => { if (this.firstReal === null) this.firstReal = this.real; });
@@ -50,7 +53,13 @@ function inContext() {
     },
     // the human time of the build actions since the last call
     paid: 0,
-    payActs() { const n = Policy.acts - this.paid; this.paid = Policy.acts; this.real += n * this.BUILD; },
+    paidMinor: 0,
+    paidTaps: 0,
+    payActs() {
+      const n = Policy.acts - this.paid, m = Policy.minor - this.paidMinor, t = Policy.taps - this.paidTaps;
+      this.paid = Policy.acts; this.paidMinor = Policy.minor; this.paidTaps = Policy.taps;
+      this.real += (n - t) * this.BUILD + t * this.TAP + m * this.MINOR;
+    },
     hands() {
       if (this.profile === 'donothing' || !game.day || game.phase !== 'day') return;
       while (this.done.length && this.done[0] < this.real - 60) this.done.shift();
@@ -123,9 +132,10 @@ function play(o) {
   const ctx = load({ minimal: true, overrides: o.overrides || {} });
   ctx.run(fs.readFileSync(path.join(__dirname, 'policy.js'), 'utf8'));
   ctx.run('(' + inContext.toString() + ')()');
+  if (o.init) ctx.run(o.init);   // (other tools: code to run in the context before the game)
   const r = (c) => ctx.run(c);
   r(`newGame({ country: '${o.country}', site: '${o.site}', seed: ${o.seed}, difficulty: '${o.difficulty}' })`);
-  r(`Bot.start('${o.profile}', ${REACT}, ${PER_MIN}, ${BUILD_SECONDS})`);
+  r(`Bot.start('${o.profile}', ${REACT}, ${PER_MIN}, ${BUILD_SECONDS}, ${BUILD_MINOR}, ${BUILD_TAP})`);
   // the minimal airport; what the start money does not cover is borrowed (Hard: LOAN_MIN is there for it), the rest built
   const built = JSON.parse(r(`(() => {
     const b = MinimalAirport.build(), poor = (x) => x.failed.some((f) => f.reason === tr('Not enough money'));
@@ -170,8 +180,43 @@ function play(o) {
   })())`));
   res.records = JSON.parse(r('JSON.stringify(Ranks.records())'));
   res.asks = JSON.parse(r('JSON.stringify(game.asks.done)'));
+  if (o.map) res.map = r('(' + mapText.toString() + ')()');
+  // (other tools: a last look into the game's context)
+  if (typeof o.onEnd === 'function') o.onEnd(ctx, res);
   res.wall = Math.round((Date.now() - t0) / 100) / 10;
   return res;
+}
+
+// the airport at the end as text, in the start plot's frame (a across the page, b down it; tools/policy.js): runways
+// R, taxiways -, aprons ., roads =, the highway H, terminals D / I / L (lower case: the reserve of the plot), stands c /
+// e / f, other buildings by the first letter of their type; the land: town #, water ~, hills h, mountains M, forest
+// ' (owned land ',' when bare)
+function mapText() {
+  const F = game.plot.frame, rows = [];
+  for (let b = -26; b <= game.plot.ph + 8; b++) {
+    let s = (String(b).padStart(3)) + ' ';
+    for (let a = -50; a <= game.plot.pw + 50; a++) {
+      const x = F.ox + a * F.ax + b * F.bx, y = F.oy + a * F.ay + b * F.by;
+      if (!inMap(x, y)) { s += ' '; continue; }
+      const i = idx(x, y), l = game.layer[i], t = game.terrain[i], id = run.occ[i];
+      let c = t === T_TOWN ? '#' : t === T_WATER ? '~' : t === T_HILL ? 'h' : t === T_MOUNTAIN ? 'M' : t === T_FOREST ? "'" : game.owned[i] ? ',' : ' ';
+      if (l === L_TAXIWAY) c = '-'; else if (l === L_APRON) c = '.'; else if (l === L_ROAD) c = '='; else if (l === L_HIGHWAY) c = 'H'; else if (l === L_FENCE) c = '|';
+      if (id) {
+        const bb = run.byId.get(id);
+        if (bb.type === 'runway') c = 'R';
+        else if (bb.type === 'terminal') {
+          const r = terminalBuildingRect(bb, bb.size);
+          const ch = { dom: 'D', intl: 'I', lcc: 'L' }[bb.kind];
+          const inB = r && x >= bb.x + r.x && x < bb.x + r.x + r.w && y >= bb.y + r.y && y < bb.y + r.y + r.h;
+          c = inB || !r ? ch : ch.toLowerCase();
+        } else if (/^stand/.test(bb.type)) c = bb.type.slice(5).toLowerCase();
+        else c = bb.type[0].toUpperCase();
+      }
+      s += c;
+    }
+    rows.push(s.replace(/\s+$/, ''));
+  }
+  return rows.join('\n');
 }
 
 function fmtLine(l) {
@@ -191,6 +236,7 @@ if (require.main === module) {
   console.log('first flight after ' + (res.firstReal / 60).toFixed(1) + ' real min; ranks: ' + Object.keys(res.ranks).map((k) => k + ' at ' + (res.ranks[k].real / 60).toFixed(0) + ' min (month ' + res.ranks[k].month + ')').join(', '));
   if (Object.keys(res.stuck).length) console.log('wants: ' + JSON.stringify(res.stuck));
   if (res.log.length) console.log('failed acts: ' + JSON.stringify(res.log));
+  if (res.map) console.log(res.map);
 }
 
 module.exports = { play, parse, fmtLine };

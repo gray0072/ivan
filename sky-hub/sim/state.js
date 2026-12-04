@@ -78,11 +78,13 @@ function landPrice(x, y) {
 }
 
 function bDef(b) { return BUILDINGS[b.type]; }
+// "Runway 2 500 m" in the current language (a tr() of it again leaves it as it is)
+function runwayName(len) { return tr('Runway {len} m', { len: fmtNum(len) }); }
 function terminalDef(b) { return TERMINALS[b.kind][b.size]; }
-// the building's English name (the UI passes it through tr())
+// the building's English name (the UI passes it through tr()); a runway's comes translated already, its length a param
 function bName(b) {
   if (b.type === 'terminal') return TERMINALS[b.kind][b.size].name;
-  if (b.type === 'runway') return 'Runway ' + b.len + ' m';
+  if (b.type === 'runway') return runwayName(b.len);
   return bDef(b).name;
 }
 function buildingAt(x, y) { return inMap(x, y) ? run.byId.get(run.occ[idx(x, y)]) || null : null; }
@@ -161,6 +163,8 @@ function migrateGame(g) {
   if (!g.stats.ranks) g.stats.ranks = {};
   if (!(g.stats.played >= 0)) g.stats.played = 0;
   if (!g.stats.types) g.stats.types = {};
+  if (!(g.stats.dutyAvg >= 0)) g.stats.dutyAvg = g.stats.duty || 0;   // session 4 · A2: the duty officer's share, averaged
+  if (!g.stats.hands) g.stats.hands = [];         // session 4 · A2: the tasks by who did them, a month each (sim/month.js)
   if (g.meters.safety === undefined) g.meters.safety = METERS_START.safety;
   if (g.meters.neighbours === undefined) g.meters.neighbours = METERS_START.neighbours;
   if (g.meters.green === undefined) g.meters.green = (g.rank || 1) >= GREEN_RANK ? GREEN_BASE : null;

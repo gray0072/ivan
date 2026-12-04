@@ -13,13 +13,15 @@
 // Session 4 — the services that had no hands' task get one: send the snow ploughs (plough: a runway under snow,
 // sim/weather.js), de-ice a departure (deice: sim/turnaround.js), chase the elk or the birds off a runway (animal),
 // call the technicians to the stuck belts (fix), call a lost child's parents (child) — the last three from the day's
-// event (sim/events.js).
+// event (sim/events.js). Session 4 · A2: call boarding (board, the information service): by hand the airport's one
+// announcer calls one boarding at a time, so a flight leaving within BOARD_CALL_GAP minutes of another waits for the
+// player's tap (sim/turnaround.js) — the work by hand grows faster than the flights.
 // Used by sim/flights.js, sim/turnaround.js, sim/passengers.js, sim/pace.js, Actions and the tray.
 // Events: taskNew { task }, taskDone { task, by: 'player' | 'duty' | 'team' | 'system', late }, taskExpired { task }.
 
-const TASK_ICONS = { stand: '🛬', turn: '⛽', checkin: '🧳', lane: '🛂', booth: '🛃', plough: '❄️', deice: '🧊', animal: '🐦', fix: '🔧', child: '🧒' };
+const TASK_ICONS = { stand: '🛬', turn: '⛽', checkin: '🧳', lane: '🛂', booth: '🛃', plough: '❄️', deice: '🧊', animal: '🐦', fix: '🔧', child: '🧒', board: '📢' };
 // the kinds whose target is a flight (a flight that left takes them with it)
-const FLIGHT_TASKS = ['stand', 'turn', 'deice'];
+const FLIGHT_TASKS = ['stand', 'turn', 'deice', 'board'];
 
 const Tasks = {
   pending(kind, target) {
@@ -59,6 +61,7 @@ const Tasks = {
     if (kind === 'stand') { const f = Flights.get(target); return !!f && !Flights.over(f) && f.inBlock === null && (!f.stand || f.st === 'hold'); }
     if (kind === 'turn') { const f = Flights.get(target); return !!f && !!f.tr && (f.tr.fuel === 'asked' || f.tr.bags === 'asked'); }
     if (kind === 'deice') { const f = Flights.get(target); return !!f && !!f.tr && f.tr.deice === 'asked'; }
+    if (kind === 'board') { const f = Flights.get(target); return !!f && !!f.tr && f.tr.call === 'asked'; }
     if (kind === 'plough') { const rw = run.byId.get(target); return !!rw && rw.type === 'runway' && Weather.snowOn(target) >= SNOW_TASK_MM && !Weather.ploughing(target); }
     if (kind === 'animal' || kind === 'fix' || kind === 'child') return Events.taskValid(kind, target);
     const b = run.byId.get(target);
@@ -91,6 +94,7 @@ const Tasks = {
         return true;
       }
       case 'deice': return Turnaround.startDeice(Flights.get(target), t);
+      case 'board': { const f = Flights.get(target); f.tr.call = 'done'; return true; }
       case 'plough': return Weather.plough(target, t);
       case 'animal': case 'fix': case 'child': return Events.taskDo(kind, target, by, true, t);
       case 'checkin': case 'lane': case 'booth': {
@@ -130,7 +134,7 @@ const Tasks = {
       if (k.kind === 'turn' && !right) choice = 'lost';
       if (!this.execute(k.kind, k.target, choice, k.by)) { k.at = t + TASK_TICK_MIN; later.push(k); continue; }
       if (k.by === 'duty') st.tasks.duty++;
-      else { st.tasks.team++; if (k.dom) { const b = st.byDom || (st.byDom = {}); b[k.dom] = (b[k.dom] || 0) + 1; } }
+      else { st.tasks.team++; if (k.by === 'system') st.tasks.system = (st.tasks.system || 0) + 1; if (k.dom) { const b = st.byDom || (st.byDom = {}); b[k.dom] = (b[k.dom] || 0) + 1; } }
       GameEvents.emit('taskDone', { task: k, by: k.by, late: true });
     }
     d.later = later;
@@ -165,6 +169,9 @@ const Tasks = {
     } else if (k.kind === 'deice') {
       f = Flights.get(k.target);
       text = tr('Frost — de-ice {no} before it leaves', { no: f ? f.no : '' });
+    } else if (k.kind === 'board') {
+      f = Flights.get(k.target);
+      text = tr('Another flight is boarding — call boarding for {no}', { no: f ? f.no : '' });
     } else if (k.kind === 'plough') {
       const rw = run.byId.get(k.target);
       text = tr('Snow on the runway: {mm} mm — send the ploughs', { mm: Math.round(Weather.snowOn(k.target)) });

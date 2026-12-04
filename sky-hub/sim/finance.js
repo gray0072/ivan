@@ -11,7 +11,8 @@
 // terminals (energy(): by their size and the month's temperature, less the solar fields) at the night, winter (ploughs,
 // de-icing fluid), incidents (cyber attacks, bird strikes, airprox investigations), and the income of property (the
 // hotel, the offices, the cargo terminal's forwarders), transit (the airport's share of bus and train tickets), special
-// flights (VIP, medical) and the owner's grants (sim/asks.js).
+// flights (VIP, medical) and the owner's grants (sim/asks.js); session 4 · A2: the state's public-service grant to a
+// remote site's small airport (pso(): COUNTRIES pso, PSO_GRANT while it flies and is at most PSO_RANK_MAX).
 // Used by sim/actions.js, sim/month.js, sim/cheats.js, the session 2 sim, ui/ (the HUD, Finance) and the tools.
 //
 // Kinds — out: build (buildings, paving, embankment, clearing, bulldozer, desks), land (land, houses), upkeep, wages,
@@ -20,13 +21,13 @@
 //              licences (the systems'), systems (bought), hiring (recruiting a team), retraining, severance, drills,
 //              training; session 4: energy, winter, incidents;
 //         in:  refund (demolishing), cheat, landing, pax, security, shops, parking, cargo, fuel, stands (parking at
-//              the stand), rent (the brands, a month), loan (money borrowed); session 4: property, transit, special, grant.
+//              the stand), rent (the brands, a month), loan (money borrowed); session 4: property, transit, special, grant, pso.
 // The day's kinds (DAY_KINDS) are what the played day stands for: the night counts the rest of the month from them.
 
 const DAY_KINDS = ['landing', 'pax', 'security', 'shops', 'parking', 'cargo', 'fuel', 'stands', 'desks', 'fines'];
 // the lines of income and of costs a month that come from running the airport (for the Finance screen's order)
 const FINANCE_IN = ['landing', 'pax', 'security', 'shops', 'parking', 'cargo', 'fuel', 'stands', 'rent', 'property', 'transit',
-  'special', 'grant', 'refund', 'loan', 'cheat'];
+  'special', 'grant', 'pso', 'refund', 'loan', 'cheat'];
 const FINANCE_OUT = ['wages', 'teams', 'it', 'licences', 'upkeep', 'energy', 'desks', 'winter', 'fines', 'incidents', 'interest',
   'repay', 'build', 'land', 'systems', 'hiring', 'retraining', 'severance', 'drills', 'training'];
 // the lines' English names (pass them through tr())
@@ -37,7 +38,7 @@ const FINANCE_NAMES = {
   upkeep: 'Upkeep', desks: 'Desks open (agents, screeners)', fines: 'Fines to airlines', interest: 'Loan interest',
   repay: 'Loan repaid', build: 'Building', land: 'Land and houses', systems: 'Systems bought', hiring: 'Recruiting',
   retraining: 'Retraining', severance: 'Severance pay', drills: 'Drills', training: 'Training',
-  property: 'Hotel, offices, forwarders', transit: 'Bus and train tickets', special: 'VIP and medical flights', grant: "Owner's grants",
+  property: 'Hotel, offices, forwarders', transit: 'Bus and train tickets', special: 'VIP and medical flights', grant: "Owner's grants", pso: 'Public service grant',
   energy: 'Energy', winter: 'Ploughs and de-icing', incidents: 'Incidents'
 };
 
@@ -133,6 +134,12 @@ const Finance = {
     return { gross: Math.round(gross), solar: Math.round(solar), net: Math.round(gross - solar) };
   },
   energy() { return this.energyOf().net; },
+  // the public-service grant a month now (0 where the site has none, before the first airline flies, above PSO_RANK_MAX)
+  pso() {
+    const c = countryDef();
+    if (!c.pso || c.pso.indexOf(game.site) < 0 || game.rank > PSO_RANK_MAX || !Airlines.flying().length) return 0;
+    return Math.round(PSO_GRANT * c.price);
+  },
   // the property's and the transit's income a month (from the month's departing passengers): { hotel, offices, cargo,
   // transit, total }
   propertyOf() {
@@ -152,6 +159,7 @@ const Finance = {
     const p = this.propertyOf();
     this.earn('property', p.hotel + p.offices + p.cargo);
     this.earn('transit', p.transit);
+    this.earn('pso', this.pso());
     this.spend('energy', this.energy());
     this.spend('upkeep', m.upkeep);
     this.spend('wages', m.wages);
