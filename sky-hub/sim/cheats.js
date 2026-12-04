@@ -3,9 +3,9 @@
 // Sky Hub — the debug cheats of session 1 (SPEC.md › Читы; keyboard only, Shift + key): Shift+M +100 M, Shift+1…6 that
 // rank at once, Shift+N skip a month, Shift+B finish everything under construction; session 2: Shift+E the next random
 // event (a stub until session 4 brings the events) and Cheats.offer() — an airline offer now (no key: the console and
-// the recipes of spec/code.md). Each marks the game as cheated (no records) and returns the banner's text (also
-// emitted as `cheat` { text }). The later cheats (snow, strike, a system breaking, every service a level up) come with
-// their sessions. game.js calls
+// the recipes of spec/code.md); session 3: Shift+K a strike now, Shift+F a system breaks down now, Shift+A every
+// service one level up (past the rank). Each marks the game as cheated (no records) and returns the banner's text (also
+// emitted as `cheat` { text }). Snow (Shift+S) comes with session 4. game.js calls
 // `Cheats.byKey(e)` from its keydown listener; it returns null for any other key.
 
 const Cheats = {
@@ -42,6 +42,37 @@ const Cheats = {
     const o = Airlines.makeOffer();
     return this.done(o ? tr('Cheat: an offer from {name}', { name: AIRLINES[o.airline].name }) : tr('Cheat: no airline can come'));
   },
+  // Shift+K: one of the biggest teams with tray tasks strikes now (to the night)
+  strike() {
+    const id = People.strikeTarget('cheat', true);
+    if (!id) return this.done(tr('Cheat: no team to strike'));
+    if (game.people.strike) return this.done(tr('Cheat: a strike is already on'));
+    People.strike(id, 'cheat');
+    return this.done(tr('Cheat: {dept} on strike', { dept: tr(People.name(id)) }));
+  },
+  // Shift+F: a system breaks down now (the first that works; an integrated one takes the others with it)
+  breakdown() {
+    if (game.phase !== 'day' || !game.day) return this.done(tr('Cheat: no played day now'));
+    const id = Systems.list().find((k) => !Systems.down(k));
+    if (!id) return this.done(tr('Cheat: no system to break'));
+    Systems.fail(id, 'breakdown');
+    return this.done(tr('Cheat: {name} broke down', { name: tr(Systems.def(id).name) }));
+  },
+  // Shift+A: every service one level up (whatever the rank), its jobs retrained
+  levelsUp() {
+    // free: the money and the month's books are put back as they were
+    let n = 0;
+    const save = game.money, books = JSON.stringify(game.finance.cur), rank = game.rank;
+    for (const k of Systems.ids()) {
+      const lv = Systems.level(k);
+      if (lv >= 3) continue;
+      game.rank = Math.max(rank, LEVEL_RANK[lv + 1]);
+      game.money = 1e12;
+      if (Systems.setLevel(k, lv + 1, 'retrain').ok) n++;
+    }
+    game.money = save; game.rank = rank; game.finance.cur = JSON.parse(books);
+    return this.done(tr('Cheat: {n} services one level up', { n }));
+  },
   // a keydown → the banner's text, or null (not a cheat). Uses e.code, so it works in any keyboard layout.
   byKey(e) {
     if (!game || !e || !e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return null;
@@ -50,6 +81,9 @@ const Cheats = {
     if (c === 'KeyN') return this.skipMonth();
     if (c === 'KeyB') return this.finishAll();
     if (c === 'KeyE') return this.event();
+    if (c === 'KeyK') return this.strike();
+    if (c === 'KeyF') return this.breakdown();
+    if (c === 'KeyA') return this.levelsUp();
     const m = /^Digit([1-6])$/.exec(c);
     if (m) return this.rank(+m[1]);
     return null;

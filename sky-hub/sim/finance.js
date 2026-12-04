@@ -5,12 +5,16 @@
 // staff's wages (WAGE_MONTH × the country's wage level), charged at the night, and the history of months. Session 2
 // adds the played day's income and costs (fees, shops, parking, the desks' hours, fines), counted also as the day's
 // lines (game.day.inc) so the night can count the rest of the month from them (sim/month.js), small flows booked
-// without losing the fractions (flow), the brands' rent and the loan's interest at the night.
+// without losing the fractions (flow), the brands' rent and the loan's interest at the night. Session 3 adds the
+// people and the systems (sim/people.js, sim/systems.js): the departments' wages and chiefs (teams), IT's wages (it) and
+// the systems' licences (licences) at the night, and the one-off lines of the ladder.
 // Used by sim/actions.js, sim/month.js, sim/cheats.js, the session 2 sim, ui/ (the HUD, Finance) and the tools.
 //
 // Kinds — out: build (buildings, paving, embankment, clearing, bulldozer, desks), land (land, houses), upkeep, wages,
 //              desks (agents and screeners by the hour), fines (to airlines: delays, diversions), interest (the loan),
-//              repay (the loan paid back);
+//              repay (the loan paid back); session 3: teams (the departments' wages and chiefs), it (IT's wages),
+//              licences (the systems'), systems (bought), hiring (recruiting a team), retraining, severance, drills,
+//              training;
 //         in:  refund (demolishing), cheat, landing, pax, security, shops, parking, cargo, fuel, stands (parking at
 //              the stand), rent (the brands, a month), loan (money borrowed).
 // The day's kinds (DAY_KINDS) are what the played day stands for: the night counts the rest of the month from them.
@@ -18,7 +22,17 @@
 const DAY_KINDS = ['landing', 'pax', 'security', 'shops', 'parking', 'cargo', 'fuel', 'stands', 'desks', 'fines'];
 // the lines of income and of costs a month that come from running the airport (for the Finance screen's order)
 const FINANCE_IN = ['landing', 'pax', 'security', 'shops', 'parking', 'cargo', 'fuel', 'stands', 'rent', 'refund', 'loan', 'cheat'];
-const FINANCE_OUT = ['wages', 'upkeep', 'desks', 'fines', 'interest', 'repay', 'build', 'land'];
+const FINANCE_OUT = ['wages', 'teams', 'it', 'licences', 'upkeep', 'desks', 'fines', 'interest', 'repay', 'build', 'land',
+  'systems', 'hiring', 'retraining', 'severance', 'drills', 'training'];
+// the lines' English names (pass them through tr())
+const FINANCE_NAMES = {
+  landing: 'Landing fees', pax: 'Passenger fees', security: 'Security fees', shops: 'Shops and cafés', parking: 'Parking',
+  cargo: 'Cargo', fuel: 'Fuel', stands: 'Stand parking', rent: 'Rent from brands', refund: 'Refunds', loan: 'Loan taken',
+  cheat: 'Cheats', wages: 'Wages (buildings)', teams: 'Wages (departments)', it: 'IT staff', licences: 'System licences',
+  upkeep: 'Upkeep', desks: 'Desks open (agents, screeners)', fines: 'Fines to airlines', interest: 'Loan interest',
+  repay: 'Loan repaid', build: 'Building', land: 'Land and houses', systems: 'Systems bought', hiring: 'Recruiting',
+  retraining: 'Retraining', severance: 'Severance pay', drills: 'Drills', training: 'Training'
+};
 
 const Finance = {
   spend(kind, amount) {
@@ -73,7 +87,9 @@ const Finance = {
     if (!Construction.working(b)) return 0;
     return b.value * (BUILDINGS[b.type].upkeep || 0) / MONTHS_PER_YEAR;
   },
-  // what the airport costs a month now: { upkeep, wages, staff, total, lines: { type: { count, upkeep, wages } } }
+  // what the airport costs a month now: { upkeep, wages, staff, total, lines: { type: { count, upkeep, wages } } } +
+  // session 3: teams, it (the departments' and IT's wages with their chiefs), licences, jobs (theirs), people
+  // (People.wages(): by department)
   monthly() {
     const lines = {}, wage = WAGE_MONTH * countryDef().wage;
     let upkeep = 0, wages = 0, staff = 0;
@@ -90,13 +106,18 @@ const Finance = {
       l.count += tiles[v]; l.upkeep += u; upkeep += u;
     }
     for (const k in lines) { lines[k].upkeep = Math.round(lines[k].upkeep); lines[k].wages = Math.round(lines[k].wages); }
-    return { upkeep: Math.round(upkeep), wages: Math.round(wages), staff, total: Math.round(upkeep + wages), lines };
+    const people = People.wages(), licences = Systems.licences();
+    return { upkeep: Math.round(upkeep), wages: Math.round(wages), staff, total: Math.round(upkeep + wages + people.total + licences), lines,
+      teams: people.teams, it: people.it, licences, jobs: people.jobs, people };
   },
   // the night: the month's upkeep and wages are paid, its books go into the history → the closed month
   closeMonth() {
     const m = this.monthly();
     this.spend('upkeep', m.upkeep);
     this.spend('wages', m.wages);
+    this.spend('teams', m.teams);
+    this.spend('it', m.it);
+    this.spend('licences', m.licences);
     const cur = game.finance.cur;
     const sum = (o) => Object.values(o).reduce((s, v) => s + v, 0);
     const entry = { month: game.month, in: cur.in, out: cur.out, income: sum(cur.in), spent: sum(cur.out), money: game.money };

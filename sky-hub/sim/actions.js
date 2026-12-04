@@ -8,7 +8,8 @@
 // cantBuild { tool, reason } when it cannot). Session 2 adds the played day's hands — do a task of the tray (one tap
 // or a choice), Q for the oldest, drag a plane to a stand — and the terminal's counters, lanes and booths (open, buy),
 // its shop places, the charge levels by terminal kind, the answer to an airline's offer and the loan; these return
-// { ok, reason, … } too. Used by ui/ (the build bar, the ghost, the card, the tray, the screens), the cheats and the tools.
+// { ok, reason, … } too. Session 3: the services' levels (a team, a system, fire or retrain the jobs it frees), the
+// chiefs, the unions' talks, drills and training. Used by ui/ (the build bar, the ghost, the card, the tray, the screens), the cheats and the tools.
 
 const Actions = {
   // any tool of the build bar: o as placement.js describes (a centre and axis, a top corner and dir, or x0..y1)
@@ -214,6 +215,33 @@ const Actions = {
   answerOffer(choice) { return Airlines.answer(choice); },
   takeLoan(amount) { return Loans.take(amount); },
   repayLoan(amount) { return Loans.repay(amount); },
+
+  // ── people and automation (session 3) ──
+  // a service to a level 0..3 (up or down); how = 'retrain' | 'fire' for the jobs it frees → Systems.check's numbers
+  // (Systems.check(dom, lv, how) first shows them on the card)
+  setLevel(dom, lv, how) { return Systems.setLevel(dom, lv, how); },
+  // a team for a service worked by hand (level 1)
+  hireTeam(dom) { return Systems.setLevel(dom, 1); },
+  // the next system (level 2 from the hands or a team, 3 from a system)
+  buySystem(dom, how) { return Systems.setLevel(dom, Math.max(2, Systems.level(dom) + 1), how); },
+  // one of the department's two candidates (i 0 | 1) becomes its chief
+  hireChief(dept, i) {
+    const c = People.hireChief(dept, i);
+    return c ? { ok: true, reason: null, chief: c } : { ok: false, reason: tr('No such candidate') };
+  },
+  // neither candidate: another pair at the next dawn
+  passChiefs(dept) { return People.passChiefs(dept) ? { ok: true, reason: null } : { ok: false, reason: tr('No candidates to pass') }; },
+  // the answer to a union's talks: the raise offered (0.03 = 3 %) → { ok, accepted, chance, strike }
+  answerUnion(dept, offer) { return People.answer(dept, offer); },
+  // a drill day for a system (or every system that needs one)
+  drill(dom) { return Systems.drill(dom); },
+  drillAll() {
+    let n = 0, cost = 0;
+    for (const k of Systems.list()) { const r = Systems.drill(k); if (r.ok) { n++; cost += r.cost; } }
+    return n ? { ok: true, reason: null, n, cost } : { ok: false, reason: tr('No drill needed') };
+  },
+  // training a team: skill up
+  train(dept) { return People.train(dept); },
 
   fail(tool, c) {
     GameEvents.emit('cantBuild', { tool, reason: c.reason });

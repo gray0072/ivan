@@ -1,6 +1,6 @@
 # Sky Hub — the code as built
 
-Part of [SPEC.md](../SPEC.md), written by the sim track ([plan.md](plan.md)). How the logic is built: the files and their globals, the state's shape, each sim module's functions, the events, the tools, and recipes that put the game into a state. The shared ids, footprints and coordinates are in [contracts.md](contracts.md). Session 1 · track A wrote it, session 2 · track A added the played day; whoever changes the sim updates it in the same change.
+Part of [SPEC.md](../SPEC.md), written by the sim track ([plan.md](plan.md)). How the logic is built: the files and their globals, the state's shape, each sim module's functions, the events, the tools, and recipes that put the game into a state. The shared ids, footprints and coordinates are in [contracts.md](contracts.md). Session 1 · track A wrote it, session 2 · track A added the played day, session 3 · track A the people and the systems; whoever changes the sim updates it in the same change.
 
 ## Files and globals
 
@@ -18,7 +18,8 @@ Plain scripts, loaded in this order (contracts § 4); every top-level name below
 | `data/aircraft.js` | `AIRCRAFT` (session 2: the 15 types of contracts § 6 with `mtow`, `seats`, `freight`, `turn`, `code`, `fire`, `runway`, `src`, `check`) |
 | `data/airlines.js` | `AIRLINE_KINDS`, `AIRLINES` (real airlines: `name`, `code`, `kind`, `home`, `intlHome`, `countries`, `types`, `temper`, `livery`, `src`, `check`) |
 | `data/brands.js` | `BRAND_PLACE_SIZES`, `BRANDS` (real shop and café chains: `name`, `kind`, `size`, `rent`, `spend`, `fit`, `countries`, `sign`, `glyph`, `check`) |
-| `data/domains.js` | `DOMAINS` (the services' ladder; level 0 by hand, 1–3 stubs for session 3), `TASK_DOMAIN` |
+| `data/domains.js` | `DOMAINS` (the services' ladder: 0 by hand, 1 people, 2 a system, 3 integrated — each service's department, union, chief's outfit, vetting, the work its staff grow with (`unit`, `per`, `reach`), and per level staff, price, licence, delay, right, eff, IT jobs, mtbf, fix), `TASK_DOMAIN` |
+| `data/people.js` | `PEOPLE_NAMES` (first names and surnames by country; `lastF` / `lastM` in Greece and Iceland, two surnames in Spain), `CHIEF_TRAITS` (strengths and weaknesses with their perks), `DEPT_IT` |
 | `core/utils.js` | `clamp`, `lerp`, `smoothstep`, `seededRandom`, `hashString`, `hash2`, `distToRect`, `b64encode`, `b64decode`, `packBytes`, `unpackBytes` |
 | `core/events.js` | `GameEvents` (`on`, `off`, `emit`, `clear`) |
 | `core/i18n.js` | `LANGS`, `LANG_KEY`, `LANG_FLAGS`, `NBSP`, `I18N` (`load`, `set`, `get`, `onChange`, `applyDom`, `buildPickers`), `tr`, `MONEY_UNITS`, `fmtNum`, `fmtMoney` |
@@ -28,7 +29,7 @@ Plain scripts, loaded in this order (contracts § 4); every top-level name below
 | `sim/mapgen.js` | `generateMap`, `suggestName`, `suggestCode`, and its helpers `valueNoise`, `noiseField`, `quantileAbove`, `distanceField`, `summedArea`, `frameRect`, `frameTile`, `frameLocal`, `findPath`, `DIR4` |
 | `sim/placement.js` | `TOOL_BY_ID`, `SIDE_STEP`, `placeCheck`, `checkBuilding`, `checkTerminal`, `checkRunway`, `checkTiles`, `expandCheck`, `extendCheck`, `upgradeCheck`, `isContactStand`, `buildingWarnings`, `needsWarnings`, `lineTiles`, `rectTiles`, `runwayZones`, `runwayNoise`, `sideTiles`, `ringTiles`, `terminalBuildingRect`, `updateZones`, `updateLinks`, `crosswindShare`, `noiseHouses`, `lockedReason`, `groundCheck`, `placeResult`, `floodFill`, `tileStep`, `extrasWarnings` |
 | `sim/construction.js` | `Construction`, `terminalCapacity`, `fireCategory` |
-| `sim/finance.js` | `Finance`, `DAY_KINDS`, `FINANCE_IN`, `FINANCE_OUT` (the order of the Finance screen's lines) |
+| `sim/finance.js` | `Finance`, `DAY_KINDS`, `FINANCE_IN`, `FINANCE_OUT` (the order of the Finance screen's lines), `FINANCE_NAMES` (their English names) |
 | `sim/calendar.js` | `Calendar` |
 | `sim/loans.js` | `Loans` |
 | `sim/meters.js` | `Meters`, `METERS_START` |
@@ -43,11 +44,15 @@ Plain scripts, loaded in this order (contracts § 4); every top-level name below
 | `sim/tasks.js` | `Tasks`, `TASK_ICONS` |
 | `sim/flights.js` | `Flights` |
 | `sim/pace.js` | `Pace`, `PACE_WHY` |
+| `sim/people.js` | `People` (session 3: departments, chiefs, absence, strikes, unions, the Staff meter, wages) |
+| `sim/systems.js` | `Systems` (session 3: the ladder, who does a task, systems, breakdowns, the drill, efficiency, payback) |
 | `sim/month.js` | `Day`, `Month` |
 | `sim/actions.js` | `Actions`, and its helpers `addBuilding`, `removeBuilding`, `levelTile`, `prepareGround`, `prepareRunwayGround` (only Actions call them) |
 | `sim/cheats.js` | `Cheats` |
 
 **Session 2's load order** (`tools/sim-files.js`, and index.html must match): `data/aircraft.js`, `airlines.js`, `brands.js`, `domains.js` after `data/ranks.js`; `sim/loans.js`, `meters.js`, `market.js`, `airlines.js`, `schedule.js`, `runways.js`, `stands.js`, `terminal.js`, `passengers.js`, `turnaround.js`, `tasks.js`, `flights.js`, `pace.js` after `sim/calendar.js` and before `sim/month.js`. `newGame` and `setGame` need them (`migrateGame`, `Day.begin`).
+
+**Session 3's load order:** `data/people.js` right after `data/domains.js`; `sim/people.js`, `sim/systems.js` after `sim/pace.js` and before `sim/month.js` (`migrateGame` calls `People.fresh`, `Day.begin` calls `People.dawn` and `Systems.dawn`).
 
 ## The state
 
@@ -86,9 +91,31 @@ game = {
   meters: { airlines, passengers, neighbours, staff, safety, green },   // 0..100 (Meters.stars → 1..5); the last four are
                                                        // stubs until sessions 3–4 (green null before rank 4)
   stats: { firstFlight: { month, clock, no } | null, paxMonths: [the last 12 months' passengers] },  // paxYear = their sum
-  domains: { stands, turnaround, baggage, … },         // each service's level 0..3 (DOMAINS); session 2 keeps them at 0
-  day                                                  // the played day (below); null at night
+  domains: { stands, turnaround, baggage, … },         // each service's level 0..3 (DOMAINS; Systems.setLevel)
+  day,                                                 // the played day (below); null at night
+  // session 3 (migrateGame adds them to a session 1 or 2 save)
+  people: {
+    depts: { id: dept },          // a department for each service at level ≥ 1 (its key the service's) and 'it' while
+                                  // there are systems
+    cands: { id: { list: [chief, chief], made } },     // a pair of candidates waiting (list [] after "neither": a new
+                                                       // pair at the next dawn)
+    talks: [{ dept, demand, until, made }],            // a union's salary talks waiting for the player's offer
+    strike: null | { dept, month, from, why, demand }, // a strike on the played day of `month` from minute `from`
+    strikeNext: null | { dept, why, demand },          // a strike called for the next dawn
+    flu: month | null,            // the month of the last flu wave
+    traffic: { flights, pax, intl } | null,            // the last played day's (the teams' size follows it)
+    seq, dawn,                    // the candidates' counter; the last month whose dawn was handled
+    stats: { strikes, talks, refused, hired, fired, retrained, chiefs, chiefsLeft }
+  },
+  systems: { id: { since, drill, fails, downMin, how } }  // a service at level 2–3: the month it came, the drill
+                                  // (выучка) 0..100, breakdowns and minutes down so far, 'retrain' | 'fire' | 'none'
 }
+
+dept = { morale, fatigue, skill (0..100), wageX (× the wage, from the unions' deals), bonus (morale from deals and
+         lay-offs, fading), chief: null | chief, since, vetting: month | null (counts from that month),
+         union: { next (the month of its next talks), mood 0..100 } }
+chief = { id, first, last, name, gender 'f' | 'm', age (at hire), traits: [s1, s2, w], strengths: [s1, s2], weakness,
+          salary (a month), since, look: { seed, country, gender, age, outfit, mood } }  // CHIEF_TRAITS ids
 
 game.day = {
   month, wind: { from: 0..7, strong: [24 × bool] },    // the day's wind (the runway direction, crosswind closures)
@@ -101,10 +128,14 @@ game.day = {
   trucks: [minute free],                               // the fuel trucks
   tasks: [task], later: [{ kind, target, at, by, right }], taskId,   // the tray; the duty officer's (or a team's) jobs to come
   hour, parkLeft, nextId,
+  away: { dept: share },                               // session 3: each department's absence today (People.dawn)
+  down: { id: { why, from, until, by } },              // systems down now (why 'breakdown' | 'update' | 'power' | 'linked')
+  downMin: { id: minutes }, sched: [{ at, kind: 'update' | 'power', dom }],   // minutes down today; troubles to come
   inc: { in: {}, out: {} },                            // the day's own money lines (DAY_KINDS): the night counts the month from them
   st: { scheduled, arr, dep, offBlock, onTime, delaySum, adelaySum, held, diverted, cancelled, paxDep, paxArr, paxBoarded,
         missed, lostBags, vehicles, wait, waited, maxWait: { checkin, security, passport, claim },
-        tasks: { made, player, team, duty, expired, overflow, vanished } }
+        tasks: { made, player, team, duty, expired, overflow, vanished, back }, byDom: { id: tasks a team or system did } }
+                                                       // back: tasks of a service above level 0 that came to the tray
 }
 
 f = {                       // a flight: an arrival that turns round and leaves (Schedule.flight)
@@ -182,13 +213,13 @@ Also: `buildingWarnings(b)` (the card's warnings; a runway's: no tower, no fire 
 
 **construction.js** — `Construction.stage(b, dayFrac)` → null when built, else 0..1 (contracts § 3; pass `Month.dayFraction()` to move it on through the day), `nightsLeft(b)`, `list()` (everything under construction), `working(b)`, `finishAll()`; `terminalCapacity(b)` (passengers an hour: 0 before it opens, half the old size's while growing), `fireCategory()`. Nights: small terminal 2, medium 4, large 6; runway 2 / 3 / 4 by length; the rest in `BUILDINGS[type].nights` (0 = at once).
 
-**finance.js** — `Finance.spend(kind, n)`, `earn(kind, n)` (both emit `money`), `flow(kind, ±n)` (small amounts every step, fractions kept, no event), `monthly()` → `{ upkeep, wages, staff, total, lines: { type: { count, upkeep, wages } } }` (what the airport costs a month now), `staff(b)`, `upkeep(b)`, `closeMonth()` (the night). Kinds out: `build` (also desks bought), `land`, `upkeep`, `wages`, `desks` (open counters, lanes, booths by the hour), `fines` (delays, diversions, the duty officer's poor stands), `interest`, `repay`; in: `refund`, `cheat`, `landing`, `pax`, `security`, `shops`, `parking`, `cargo`, `fuel`, `stands` (parking at a stand past STAND_FREE_MIN), `rent` (the brands, at the night), `loan`. The played day's own lines (`DAY_KINDS`) are also kept in `game.day.inc`.
+**finance.js** — `Finance.spend(kind, n)`, `earn(kind, n)` (both emit `money`), `flow(kind, ±n)` (small amounts every step, fractions kept, no event), `monthly()` → `{ upkeep, wages, staff, total, lines: { type: { count, upkeep, wages } } }` (what the airport costs a month now), `staff(b)`, `upkeep(b)`, `closeMonth()` (the night). Kinds out: `build` (also desks bought), `land`, `upkeep`, `wages` (the buildings' staff), session 3 `teams` (the departments' jobs and chiefs), `it`, `licences` (all three at the night, also in `monthly()` as `teams`, `it`, `licences`, `people`), `systems`, `hiring`, `retraining`, `severance`, `drills`, `training`, `desks` (open counters, lanes, booths by the hour), `fines` (delays, diversions, the duty officer's poor stands), `interest`, `repay`; in: `refund`, `cheat`, `landing`, `pax`, `security`, `shops`, `parking`, `cargo`, `fuel`, `stands` (parking at a stand past STAND_FREE_MIN), `rent` (the brands, at the night), `loan`. The played day's own lines (`DAY_KINDS`) are also kept in `game.day.inc`.
 
 **calendar.js** — `Calendar.of(month)` → `{ m, year }` (m 0 = January), `label(month)` → "May · year 3" (HUD), `monthName`, `season` ('winter' | 'spring' | 'summer' | 'autumn'), `winter`, `seasonDemand`, `climate(month)` → `{ temp, snow, fog, wind, light }`, `clock(min)` → "06:30".
 
 **month.js** — `Month.update(dt)` from the main loop with real seconds; `setSpeed(i)`, `speed()`, `pace()` ('busy' | 'idle' | 'empty'), `paceInfo()` (= `Pace.mode()`), `dayFraction()`, `now()` (the smooth minute between steps: draw with it), `night()` → the report, `dawn()`, `skip()` (a whole month at once: the rest of the day is simulated). The day runs 05:00–23:30 in fixed steps of `DAY_STEP` game minutes (`Day.step`: flights, passengers, tasks, an offer each hour); `game.clock` is the last step's minute. A game hour takes `HOUR_SECONDS[pace]` real seconds at 1× (× `AUTO_SLOW_X` on Easy with 3 tasks). Every frame it also moves the drawing: `Flights.updatePos(now)`, `Vehicles.updatePos(now)`. The night: what is still out finishes (`Flights.close`), the other `DAYS_PER_MONTH − 1` days are booked like the played one (its `inc` lines × 29), the brands' rent, the loan's interest, the month's efficiency (`DAY_WEIGHT` × the day's score + the rest × the services' level, 0.6 by hand) moves the airlines' moods (grow, cut, leave), the passengers of the month and `paxYear`, the books close (upkeep and wages), construction one night on, a brand for each terminal's first free shop place, the next month, `game.day = null`; the night shows for `NIGHT_SECONDS`, then the dawn makes the next day (`Day.begin`: the wind, the schedule, an offer when the airport works). `Day.score()` → `{ score, tasks, onTime, queues, bags, wait }` (`DAY_SCORE_W`), `Day.runTo(min)` (the tools).
 
-**pace.js** — `Pace.mode()` → `{ pace, why, text, n, slow }`: busy while tasks are in the tray (`why` 'tasks', or 'slow' on Easy with `AUTO_SLOW_TASKS`), when one is `PACE_LOOKAHEAD` game minutes away ('soon': an arrival about to want a stand, an aircraft about to reach its stand) and for `PACE_COOLDOWN` after the tray empties ('after'); idle while flights run ('idle'); empty with none left ('dayOver') or none at all ('empty'). `text` is the HUD's English line for 🐢 / 🐇 (pass it through `tr`). `Pace.update()` sets `run.pace` / `run.paceWhy`.
+**pace.js** — (session 3: the busy pace before a task only when `Systems.toTray` says it will come to the tray) `Pace.mode()` → `{ pace, why, text, n, slow }`: busy while tasks are in the tray (`why` 'tasks', or 'slow' on Easy with `AUTO_SLOW_TASKS`), when one is `PACE_LOOKAHEAD` game minutes away ('soon': an arrival about to want a stand, an aircraft about to reach its stand) and for `PACE_COOLDOWN` after the tray empties ('after'); idle while flights run ('idle'); empty with none left ('dayOver') or none at all ('empty'). `text` is the HUD's English line for 🐢 / 🐇 (pass it through `tr`). `Pace.update()` sets `run.pace` / `run.paceWhy`.
 
 **schedule.js** — `Schedule.make(dry)` → the day's flights from `game.airlines` (each airline's flights a day spread over its kind's `WAVES`, inside daylight without runway lights), `addToday(id)` (an airline accepted mid-day: its flights from `TODAY_LEAD` minutes on), `window(from)`.
 
@@ -210,14 +241,18 @@ Also: `buildingWarnings(b)` (the card's warnings; a runway's: no tower, no fire 
 
 **meters.js** — `Meters.stars(v)` (1..5 in halves), `updateAirlines()`, `departed(f)` (the Passengers meter and the airline's mood move a little with each departure: queues, a remote stand, lost bags, delay, the claim, the shops), `lost(f)`, `month(before)` → `{ key: { value, change, stars } }`.
 
+**people.js** (session 3) — `People`: the departments (`list()`, `has(id)`, `dept(id)`, `name(id)` the department's English name, `teams()` those at level 1), their size (`traffic()` → { flights, pax, intl } a day, `load(dom, t)`, `jobsAt(dom, lv, t)` = ceil(staff × max(1, work / (per × reach))), `jobs(id)`, `jobWage(id)`, `chiefSalary(id)`, `wages()` → { depts: { id: { jobs, wages, chief } }, teams, it, jobs, total }), a department opened / a team hired / closed (`open`, `newTeam` (vetting for security, baggage and the border: `ready(id)` false until VETTING_MONTHS later), `close`, `syncIT`), the chiefs (`candidates(id)` the pair waiting, `makeChief`, `offer(id)`, `hireChief(id, i)`, `passChiefs(id)`, `perk(id, key)` — a factor (1 without a chief: absence, strike, mtbf, fix, update, fatigue, poach) or an addition (0: fast, slow, right, morale, salary, skill) —, `age(c)`, `mood(id)` −1..1 for the portrait), the played day (`absence(id)`, `away(id)` (today's, `game.day.away`), `capacity(id)` the share of a team's tasks it does itself — 1 − (away − ABSENCE_SLACK) × SHORT_K, at least CAPACITY_MIN, STRIKE_CAPACITY on strike —, `work(id, L)` → { delay, right } with skill, fatigue, morale and the chief, `striking(id)`, `canStrike`, `strike(id, why, demand)`, `strikeTarget`), the unions (`talk(id)`, `chance(id, offer)` 0..1, `answer(id, offer, auto)` → { ok, accepted, chance, strike }), freeing jobs (`laidOff(id, jobs)`, `retrained(id, jobs)`, `severance(id, jobs)`, `retrainCost(jobs)`), training (`trainCheck(id)`, `train(id)`), `updateMeter()` (Staff = morale weighted by jobs + 1 for the chief), `dawn()` and `night()` (sim/month.js). Deterministic: `rnd(key)` from the seed and the month.
+
+**systems.js** (session 3) — `Systems`: `level(id)`, `ids()` (the services of this country: snow and de-icing only where it snows), `list()` (those at level 2–3), `rec(id)`, `def(id, lv)`, `drillOf(id)`, `down(id)` (the breakdown now or null), `itJobs()`, `licences()` (a month), `backup()` (a backup power station built). The ladder: `locked(id, lv)` → a reason or null ("Locked: rank N", "Only in countries with snow"), `check(id, lv, how)` → { ok, reason, from, to, price, hire, severance, retrain, refund, cost, jobs: { from, to }, freed, how, monthly: { from, to } } (the card's numbers; reasons also "Already at this level", "Not during a strike", "Not enough money"), `setLevel(id, lv, how)` (how 'retrain' | 'fire' for the jobs a higher level frees or a team let go), `monthlyAt(id, lv, t)`. Who does a task: `route(dom, kind, target)` → null (the tray) or { by, delay, right } — a working system; a broken one's staff as far as their drill goes (× (2 − drill) the delay, × (0.5 + 0.5 drill) the right share); a team as far as its capacity goes (vetted first) —, `roll(kind, target)` (one per flight and kind for the day, one per half hour for a queue), `toTray(kind, target)`. The month: `eff(id)` (by hand 0.6; a team towards its level's eff by its capacity and skill; a system its eff, the minutes down at the fallback's eff by the drill), `effAll()` (Day.baseEff). The played day: `dawn()` (a failed update a system, a power cut, at their minutes in `game.day.sched`), `step(t)` (repairs, the troubles due, breakdowns: DAY_STEP / (mtbf × 60 × IT's chief and morale) × trouble), `fail(id, why, minutes, t)` (an integrated one takes the other integrated ones down: 'linked'), `powerCut(t)`, `night()` → { down, drill } (the drill fades DRILL_DECAY). `drillCheck(id)` / `drill(id)`. `payback(id, traffic?)` → { dom, to, base, price, now, double } with { traffic, before, after (a month: the jobs' wages, IT, licence), saving, months (Infinity when it never saves), pays (within PAYBACK_NEVER months) } — the next system against what it replaces (level 2 against the team, 3 against 2); the chief is the same either way and left out.
+
 **loans.js** — `Loans.limit()` (`LOAN_VALUE_SHARE` of the buildings' value, at least `LOAN_MIN`, × `loanMul` and the price level: Hard 75 M in Sweden), `room()`, `interest()` (a month), `info()` → `{ loan, limit, room, interest, rate }`, `take(n = LOAN_STEP)`, `repay(n = LOAN_STEP)`, `night()`.
 
-**tasks.js** — the tray: `Tasks.need(kind, target)`, `doTask(id, choice)`, `oldest()`, `label(task)` → `{ icon, text, left, share, flight, b }` (`share` 0..1 of the deadline ring left), `valid(kind, target)`, `obvious(kind, target)`, `pending`, `drop(flightId)`, `step(t)`. A task's deadline is `TASK_DEADLINE[kind]` × the difficulty's `taskTime` (a game minute is a real second at the busy pace and 1×); missed, or over `TRAY_MAX`, it goes to the duty officer: `DUTY_LATE` minutes after the deadline, right only `DUTY_RIGHT` of the time (a poor stand + `DUTY_FINE`, lost bags). A service above level 0 (session 3) does its tasks itself.
+**tasks.js** — the tray (session 3: `need` asks `Systems.route` who does a task: a team or a system after its delay, or the tray): `Tasks.need(kind, target)`, `doTask(id, choice)`, `oldest()`, `label(task)` → `{ icon, text, left, share, flight, b }` (`share` 0..1 of the deadline ring left), `valid(kind, target)`, `obvious(kind, target)`, `pending`, `drop(flightId)`, `step(t)`. A task's deadline is `TASK_DEADLINE[kind]` × the difficulty's `taskTime` (a game minute is a real second at the busy pace and 1×); missed, or over `TRAY_MAX`, it goes to the duty officer: `DUTY_LATE` minutes after the deadline, right only `DUTY_RIGHT` of the time (a poor stand + `DUTY_FINE`, lost bags). A service above level 0 (session 3) does its tasks itself.
 
 **actions.js** — the only entry the UI calls for a change; every call returns `{ ok, reason, cost, … }` and emits an event (on failure of a building `cantBuild`):
-`Actions.place(toolId, o)` (any tool; drag tools go to `tiles`) → `{ ok, b, cost, warnings }`; `Actions.tiles(toolId, x0, y0, x1, y1)` (also `line` / `rect`) → `{ ok, count, cost, refund }`; `Actions.demolish(id)` → `{ ok, refund }` (`DEMOLISH_REFUND` of its value); `Actions.expand(id)`; `Actions.extendRunway(id, len)`; `Actions.upgrade(id, key)`. Session 2: `doTask(id, choice?)` (one tap; `choice` a stand id), `doOldest()` (Q), `assignStand(flightId, standId)` (a plane dragged to a stand, before it heads there), `setOpen(termId, what, n)`, `buyDesk(termId, what)`, `setShop(termId, place, brandId | null)`, `setCharges(kind, level)`, `answerOffer('accept' | 'discount' | 'no')`, `takeLoan(n?)`, `repayLoan(n?)`.
+`Actions.place(toolId, o)` (any tool; drag tools go to `tiles`) → `{ ok, b, cost, warnings }`; `Actions.tiles(toolId, x0, y0, x1, y1)` (also `line` / `rect`) → `{ ok, count, cost, refund }`; `Actions.demolish(id)` → `{ ok, refund }` (`DEMOLISH_REFUND` of its value); `Actions.expand(id)`; `Actions.extendRunway(id, len)`; `Actions.upgrade(id, key)`. Session 3 below (**people.js and systems.js**). Session 2: `doTask(id, choice?)` (one tap; `choice` a stand id), `doOldest()` (Q), `assignStand(flightId, standId)` (a plane dragged to a stand, before it heads there), `setOpen(termId, what, n)`, `buyDesk(termId, what)`, `setShop(termId, place, brandId | null)`, `setCharges(kind, level)`, `answerOffer('accept' | 'discount' | 'no')`, `takeLoan(n?)`, `repayLoan(n?)`. Session 3: `setLevel(dom, lv, how)` (any level up or down; `Systems.check` first for the card), `hireTeam(dom)`, `buySystem(dom, how)` (the next system; how 'retrain' | 'fire'), `hireChief(dept, i)`, `passChiefs(dept)`, `answerUnion(dept, offer)` (offer a share: 0.03 = 3 %), `drill(dom)`, `drillAll()`, `train(dept)`.
 
-**cheats.js** — `Cheats.byKey(e)` (a keydown; Shift+M, Shift+1…6, Shift+N, Shift+B, Shift+E by `e.code`) → the banner's text or null; also `money()`, `rank(n)`, `skipMonth()`, `finishAll()`, `event()` (Shift+E: no events until session 4), `offer()` (an airline's offer now; no key). Each marks `game.cheated` and emits `cheat` { text }.
+**cheats.js** — `Cheats.byKey(e)` (a keydown; Shift+M, Shift+1…6, Shift+N, Shift+B, Shift+E, session 3 Shift+K `strike()` (one of the two biggest teams with tray tasks strikes now), Shift+F `breakdown()` (the first working system breaks down; needs the played day), Shift+A `levelsUp()` (every service one level up whatever the rank, free, the jobs retrained) by `e.code`) → the banner's text or null; also `money()`, `rank(n)`, `skipMonth()`, `finishAll()`, `event()` (Shift+E: no events until session 4), `offer()` (an airline's offer now; no key). Each marks `game.cheated` and emits `cheat` { text }.
 
 **core/storage.js** — `Store.saveGame(game)` (save every few seconds and on `visibilitychange` / `pagehide`), `Store.loadGame()` → a game or null (missing, broken, another `SAVE_VERSION`), `hasGame()`, `clearGame()`, `checkpoints()` / `setCheckpoints(list)`, `records()` / `setRecords(r)`, `get/set/remove/getJSON/setJSON` for the keys of contracts § 5 (`STORE_KEYS`). A save is 6–11 k characters. **core/settings.js** — `Settings.load()`, `get(k)`, `set(k, v)` (`skyHub.settings.v1`, defaults `SETTINGS_DEFAULTS`), `difficulty()` / `setDifficulty(d)`, `sound()` / `setSound(on)`, `lang()` / `setLang(l)`.
 
@@ -243,6 +278,17 @@ Also: `buildingWarnings(b)` (the card's warnings; a runway's: no tower, no fire 
 
 Not built in session 2: levels 1–3 of the services (the numbers in `data/domains.js` are stubs; `game.domains` stays 0), rank-ups from `paxYear` (session 4), the Neighbours, Staff, Safety and Green meters (kept at their start values), snow, de-icing and the events (Shift+E is a stub), terminal gates and walking distances inside a terminal (a remote stand costs the bus), cargo and business jets with no terminal of their own (they use the stands and pay landing and cargo fees), the vehicles are not saved (a game loaded mid-day goes on without those that were out).
 
+## Numbers and choices of session 3 that SPEC.md does not give
+
+- **A team's size follows the traffic:** jobs = ceil(staff × max(1, work / per)), work = flights a day, departing passengers or international ones (`DOMAINS[id].unit`); a system's operators reach `reach` (4–8) times further. Hence a system replaces many people only at big traffic: its **payback** (wages saved − its IT and licence) at 5 flights a day is "never" for every service, at 150 flights 5–28 months (baggage 5, turnaround 10, security 11, check-in 13, stands 28); at the mid-size airport of people-check (~20 flights) only the conveyor belts (≈ 50 months) and later the turnaround system pay within PAYBACK_NEVER (120 months).
+- **Wages:** a job WAGE_MONTH 45 000 × the country's wage level × the department's wageX (union deals), IT × 1.3, a chief CHIEF_SALARY 80 000 × the traits' salary perks; recruiting HIRE_COST 20 000 a job; severance 3 months; retraining 120 000 a job. At ~20 flights a day a team for all 13 services costs ≈ 4.3 M a month (≈ 70 jobs and 13 chiefs) — the airport's income is ≈ 20 M.
+- **Who does the tasks:** a team does its share `capacity` = 1 − (away − 0.06) × 2: a normal day 100 %, a July day (+15 % on holiday) ≈ 70 %, a flu wave (+12 %) ≈ 75 %, a strike 10 %; the rest comes to the tray (`st.tasks.back`). The roll is per flight, so the busy pace starts before a task that will come to the tray (as by hand).
+- **Unions:** first talks 6–12 months after a department starts, then every 12–24; the demand 2–6 % (+2 with morale below 45); the offer's chance 0.1 + 0.8 k² + (union mood − 60) / 100 + the chief (k = offer / demand; 1 at the demand); refused or left 2 months unanswered → a strike at the next dawn with 70 % × trouble; low morale (< 35) 15 % a month. A strike is the played day (= the month) and ends at the night with the demand given.
+- **Systems:** a breakdown every mtbf 60–120 game hours of the played day (× trouble, IT's chief and morale), fixed in 40–70 minutes; a failed update 6 % a month a system (90 min); a power cut 8 % a month (90 min, none with a backup power station); an integrated system's breakdown takes every other integrated one down. The drill starts at 100 (retrained), 50 (let go), 20 (from the hands), loses 8 a month, a drill day (150 000) brings it to 100.
+- **The month's efficiency** (`Day.baseEff`) averages the services of the country (snow and de-icing only where it snows): 0.6 by hand, a team up to its level's 0.8–0.85 by capacity and skill, a system its 0.9–0.97 less the time it was down.
+
+Not built in session 3: overtime and temps, spreading the summer holidays, IT people hired beyond the systems' need, a system's installation in nights (it works at once), chiefs' raises; snow, de-icing, birds, information, parking, maintenance and fire have no tray tasks yet (their level moves only the month's efficiency and the wages).
+
 ## Events
 
 | Event | Data | When |
@@ -261,7 +307,7 @@ Not built in session 2: levels 1–3 of the services (the numbers in `data/domai
 | `upgraded` | `{ b, key, level, cost }` | |
 | `cantBuild` | `{ tool, reason }` | any action refused |
 | `money` | `{ money, delta, kind }` | every payment and income |
-| `night` | `{ report }` | report = `{ month, label, next, completed: [{ id, type, name }], building: [{ id, type, name, left }], upkeep, wages, spent, income, out, in, money, change }` + session 2: `day` (the played day: `{ score: { score, tasks, onTime, queues, bags, wait }, flights, arr, dep, onTime, offBlock, delay, airportDelay, diverted, cancelled, held, lost: { why: n }, paxDep, paxArr, missed, lostBags, maxWait, tasks, inc }`), `rest` `{ in, out }` (the other days), `rent`, `interest`, `loan`, `eff`, `pax`, `paxYear`, `meters` `{ key: { value, change, stars } }`, `airlines` `{ grew, cut, left }`, `brands` `[{ term, place, brand }]`, `offer` |
+| `night` | `{ report }` | report = `{ month, label, next, completed: [{ id, type, name }], building: [{ id, type, name, left }], upkeep, wages, spent, income, out, in, money, change }` + session 2: `day` (the played day: `{ score: { score, tasks, onTime, queues, bags, wait }, flights, arr, dep, onTime, offBlock, delay, airportDelay, diverted, cancelled, held, lost: { why: n }, paxDep, paxArr, missed, lostBags, maxWait, tasks, inc }`), `rest` `{ in, out }` (the other days), `rent`, `interest`, `loan`, `eff`, `pax`, `paxYear`, `meters` `{ key: { value, change, stars } }`, `airlines` `{ grew, cut, left }`, `brands` `[{ term, place, brand }]`, `offer` + session 3: `people` `{ strikeEnded, talks (new), left (chiefs), away, wages, strikeNext }`, `systems` `{ down: { id: minutes }, drill: { id: % } }`, `levels` |
 | `dawn` | `{ month, label }` | the next played day begins |
 | `speed` | `{ speed }` | `Month.setSpeed` |
 | `rank` | `{ rank, from, cheat }` | a new rank (session 1: only the cheat) |
@@ -285,6 +331,18 @@ Not built in session 2: levels 1–3 of the services (the numbers in `data/domai
 | `shopSet` | `{ b, place, brand }` | `Actions.setShop` |
 | `charges` | `{ kind, level, from }` | |
 | `loan` | `{ loan, delta }` | |
+| `levelSet` | `{ dom, from, to, how, cost, freed }` | session 3: a service's level changed (`Systems.setLevel`) |
+| `cantLevel` | `{ dom, to, reason }` | refused |
+| `chiefCandidates` | `{ dept, cands }` | a pair waits (a new department, a chief gone, "neither" at the dawn) |
+| `chiefHired` / `chiefLeft` | `{ dept, chief }` / `{ dept, chief, why: 'retired' \| 'poached' }` | |
+| `talksDue` | `{ talk }` | a union's talks wait (at the night) |
+| `talksAnswered` | `{ talk, offer, accepted, chance, strike, auto }` | `strike`: one is called for the next dawn; `auto`: unanswered |
+| `strikeStart` / `strikeEnd` | `{ dept, why: 'talks' \| 'morale' \| 'layoffs' \| 'cheat', demand }` / `{ dept, raise }` | at the dawn (or now: Shift+K) / at the night |
+| `holidays`, `fluWave` | `{ share }` | the dawn of July / of a winter month with a flu wave |
+| `vettingDone` | `{ dept }` | new security, baggage or border staff count from today |
+| `trained`, `drill` | `{ dept, cost }`, `{ dom, cost }` | |
+| `systemDown` / `systemUp` | `{ dom, why: 'breakdown' \| 'update' \| 'power' \| 'linked', until, by, linked }` / `{ dom }` | |
+| `powerCut` | `{ saved, systems }` | `saved`: the backup power station kept the systems going |
 
 ## The tools (Node, no browser)
 
@@ -292,6 +350,7 @@ Not built in session 2: levels 1–3 of the services (the numbers in `data/domai
 - `tools/minimal-airport.js` — `MinimalAirport.plan()` / `build()` → `{ ok, cost, built, failed, warnings }`: a 1 800 m runway, a taxiway, an apron with 3 C stands, a small domestic terminal, a small tower, a fire station, the road from the highway, a car park on a fresh start plot (228 M at the price level 1). A plain script: load it with `{ minimal: true }` in Node, or in the browser by a `<script>` tag / the console.
 - `node sky-hub/tools/mapgen-check.js [--seeds N] [--only se.capital] [--svg [--seed N]]` — every country × site × 50 seeds: the map is sane, the minimal airport fits in the Medium budget with no warning, a 2 500 m runway fits after buying land (not required on an island or in a valley: reported), determinism; `--svg` writes `docs/maps/<country>-<site>.svg`, a plan from above with a 10-tile grid. Run after changing the generator, the sites, the countries' land or the placement rules.
 - `node sky-hub/tools/day-check.js [--months N] [--only minimal|bigger|countries] [--set NAME=value]` — plays months headless frame by frame at 1× (a minimal airport and a bigger one, a hands bot that reacts after 3 s and does at most 5 tasks a real minute, and an idle bot; every country's capital idle for 3 months) and prints the flights, delays, queue peaks, tasks a real minute, the real minutes of a day, the money by line, the bottleneck line and the time to the first flight; checks determinism, a mid-day save → load, a session 1 save, Hard with its loan, the tray's actions, the offer's answers. `--set` tries a constant without editing constants.js. Run after any change in sim/ or the numbers.
+- `node sky-hub/tools/people-check.js [--months N] [--only rules|year|hands|teams|systems] [--set NAME=value]` — session 3: a year frame by frame on a mid-size airport (~20 flights a day) three ways — all by hand, teams at rank 2, systems where they pay at rank 3 — with day-check's hands bot; prints by month the flights, the tray's tasks a real minute and the busiest minute, the team's tasks and those back in the tray, strikes, breakdowns, Staff, morale, money, and the year's new lines; then the rules (exit 1): teams bring the busiest minute to ≤ 5 and the tray to under half of by hand, payback low never / high within 60 months, the ladder, fire vs retrain, chiefs, vetting, July, a strike, the unions, a breakdown and the drill, power cut and backup, integrated failures, the difficulty, the cheats, a save mid-day, session 1 and 2 saves, determinism. Run after changing sim/people.js, sim/systems.js, sim/tasks.js, data/domains.js, data/people.js or their numbers. Measured: by hand 5.1 tasks a real minute, the busiest 9–11; with teams 1.4, the busiest 0–5 (July 4, a strike 5); 3 strikes a year with the bot's haggling; 9 breakdowns a year with two systems; money after the year 524 M by hand (a perfect player), 473 M with teams, 419 M with systems (60 M of systems not yet paid back).
 - `node sky-hub/tools/placement-check.js` — 138 assertions over the rules, the reasons, lines and rectangles, warnings, nights, growth, lengthening, demolishing, upgrades, upkeep, the clock, cheats, settings and a save → load round trip. Run after any change in sim/, core/ or the numbers.
 
 ## Recipes (the browser console, or `ctx.run` in Node)
@@ -344,6 +403,32 @@ game.offer = null; Cheats.offer(); game.offer;
 // the bottleneck line, "Who comes if…", the loan
 Market.summary().line; Airlines.whoComes().slice(0, 5); Loans.info(); Actions.takeLoan(); Actions.repayLoan();
 ```
+
+```js
+// session 3 — teams, a chief, a system (rank 3), the payback
+game.rank = 3; game.money += 500 * MIO;
+Actions.hireTeam('stands'); People.candidates('stands');   // the pair: name, strengths, weakness, salary, look
+Actions.hireChief('stands', 0);
+Systems.check('turnaround', 2, 'fire'); Actions.hireTeam('turnaround'); Actions.buySystem('turnaround', 'retrain');
+Systems.payback('checkin'); Systems.payback('checkin', { flights: 150, pax: 18000, intl: 5000 });
+
+// a strike in progress (the biggest team; tasks come back to the tray until the night)
+Cheats.levelsUp(); Cheats.strike(); game.people.strike; Day.runTo(12 * 60); game.day.st.tasks.back;   // or People.strike(id, 'cheat')
+
+// a pair of candidates waiting (any department without a chief), and union talks waiting
+Actions.hireTeam('checkin'); People.candidates('checkin');
+game.people.depts.checkin.union.next = game.month; Month.skip(); People.talk('checkin'); People.chance('checkin', 0.02);
+Actions.answerUnion('checkin', 0.02);
+
+// a system just broken (an integrated one takes the others down), the drill, a power cut
+Cheats.levelsUp(); Cheats.levelsUp(); Systems.fail('stands', 'breakdown'); Systems.down('stands'); Systems.drillOf('stands');
+Systems.powerCut(game.clock); Actions.drill('stands');
+
+// July's holidays and a winter flu wave: each department's absence today
+game.day.away; People.capacity('stands');
+```
+
+What the screens read (session 3): the Ops centre `Systems.ids()` with `DOMAINS[id]` (name, icon, levels' names), `Systems.level(id)`, `Systems.locked(id, lv)`, `Systems.check(id, lv, how)` (cost and jobs before the tap), `Systems.payback(id)`, `Systems.down(id)`, `Systems.drillOf(id)`, `Systems.eff(id)`, `game.systems[id]`; the Departments `People.list()`, `People.name(id)`, `People.dept(id)` (morale, fatigue, skill, wageX, chief, vetting, union), `People.jobs(id)`, `People.wages()`, `People.away(id)`, `People.capacity(id)`, `People.candidates(id)` with `CHIEF_TRAITS[t].text`, `People.talk(id)` and `People.chance(id, offer)` (the union's answer before the tap), `game.people.strike`, `game.people.strikeNext`; Finance the new lines by `FINANCE_OUT` / `FINANCE_NAMES`, `Finance.monthly()` (`teams`, `it`, `licences`, `people`); the Staff meter `game.meters.staff`. **A chief's portrait:** `const p = PortraitArt.random(c.look.seed, c.look.country); if (p.gender !== c.look.gender) { delete p.hair; delete p.beard; } PortraitArt.draw(canvas, Object.assign(p, { gender: c.look.gender, age: People.age(c), outfit: c.look.outfit, mood: People.mood(dept) }))` — the country's looks, the chief's gender and age (the hair and beard picked again when the gender differs), the role's outfit, the team's mood.
 
 What the screens read: the tray `game.day.tasks` with `Tasks.label(k)`; the aircraft `game.day.flights` with `f.pos` (null when not on the map) and `AIRCRAFT[f.type]`, `AIRLINES[f.al].livery`; the vehicles `Vehicles.list()`; the people `Terminal.crowd(b)` per terminal (and `f.tr` for who is boarding); the pace `Month.paceInfo()`; a terminal's card `Terminal.installed / usable / open(b, what)`, `Terminal.max(b)`, `Terminal.buyCheck(b, what)`, `b.shops` with `Terminal.placeSize(b, i)`, `Terminal.brandsFor(b, i)`, `BRANDS[id]`; the Airlines screen `game.airlines`, `game.offer`, `Airlines.whoComes()`, `Market.summary()`; the Finance screen `game.finance.cur` and `history` by `FINANCE_IN` / `FINANCE_OUT`, `game.charges`, `Loans.info()`; the meters `game.meters` with `Meters.stars(v)`; the night card the `night` report.
 

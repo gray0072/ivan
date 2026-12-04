@@ -32,7 +32,18 @@ Session 1 decisions (track A, see code.md): the start budget is multiplied by th
 | 2 | **C · Map and UI** (visual) | `index.html`, `styles.css`, `game.js`, `render/` (airport, map, traffic), `ui/` (tray, airlines, finance, terminal card, nightreport…) | Aircraft and vehicles moving on the map, crowds, the tray with deadline rings, drag a plane to a stand, the Airlines screen with offers and "Who comes if…", the Finance screen with income lines and loans, the terminal's card with counters and lanes |
 
 ### Session 3 — People and automation
+
+| Round | Track | Owns | Builds |
+|---|---|---|---|
+| 0 | **Art** (done early, alongside session 2) | `art/portraits.js`, `render/sky.js` | Portraits by role and mood (contracts § 8); the weather layer for session 4 |
+| 1 | **A · Sim** (Node, alongside session 2 · C) | `data/` (domains, people), `sim/` (people, systems; changes to tasks, turnaround, terminal, finance, month, actions, cheats), `tools/people-check.js`, `spec/code.md` | The service ladder: hands → teams with chiefs → systems → integrated; morale, fatigue, skill, sick leave, strikes, holidays, union talks, vetting; systems' price, licences, IT staff, breakdowns, drill (выучка), fire or retrain; payback |
+| 2 | **C · UI** | `ui/` (opscenter, people), Finance tabs, HUD, `game.js` | The Ops centre, the Departments, chief candidates in pairs with portraits, union talks, the system cards with payback |
 ### Session 4 — Growth
+
+| Round | Track | Owns | Builds |
+|---|---|---|---|
+| 1 | **A · Sim and balance** (Node, alongside session 2 · C) | `data/` (asks, events, weather), `sim/` (ranks, asks, events, weather, invest, checkpoints; changes to the rest), `tools/` (bot, policy, balance), `docs/balance.md`, `spec/code.md` | Ranks by passengers with unlocks, the owner's asks, weather and events by country and month (snow, ice, fog, crosswind, heat, strikes, ash…) with their tray tasks, the remaining meters, bankruptcy and checkpoints, investment payback, the bot-director and the balance report |
+| 2 | **C · UI** | `ui/` (development, ranks, asks, checkpoints, bankruptcy), weather on the map | The Development screen, the new-rank card with the local newspaper, the owner's ask line, the bankruptcy screen, checkpoints in the pause, the weather layer |
 ### Session 5 — Finish
 
 (See SPEC.md › План работ; each gets its track table here when it starts.)

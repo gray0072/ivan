@@ -7,7 +7,9 @@
 // (Actions.doTask: `obvious`), or the player picks (a stand: drag the plane to it, Actions.assignStand). A task not
 // done by its deadline — or one that finds the tray full (TRAY_MAX) — goes to the duty officer, who does it
 // DUTY_LATE minutes later and right only DUTY_RIGHT of the time (a far stand, lost bags). A service run by people or
-// a system (session 3: game.domains) does its tasks itself after its level's delay. `Q` takes the oldest task.
+// a system (session 3: game.domains, sim/systems.js `route`) does its tasks itself after its delay — except the share a
+// team short of people or on strike, or a broken system's staff who forgot the manual way, leave to the tray
+// (st.tasks.back counts those). `Q` takes the oldest task.
 // Used by sim/flights.js, sim/turnaround.js, sim/passengers.js, sim/pace.js, Actions and the tray.
 // Events: taskNew { task }, taskDone { task, by: 'player' | 'duty' | 'team' | 'system', late }, taskExpired { task }.
 
@@ -22,13 +24,15 @@ const Tasks = {
   need(kind, target) {
     const d = game.day;
     if (!d || this.pending(kind, target)) return;
-    const lv = (game.domains && game.domains[TASK_DOMAIN[kind]]) || 0;
-    const t = game.clock;
-    if (lv > 0) {
-      const L = DOMAINS[TASK_DOMAIN[kind]].levels[lv];
-      d.later.push({ kind, target, at: t + L.delay, by: lv >= 2 ? 'system' : 'team', right: L.right });
+    const t = game.clock, dom = TASK_DOMAIN[kind];
+    // a team or a system does it (sim/systems.js route: the team as far as its absence and strikes let it, a broken
+    // system's staff as far as their drill lets them); the rest comes to the tray
+    const r = Systems.route(dom, kind, target);
+    if (r) {
+      d.later.push({ kind, target, at: t + r.delay, by: r.by, right: r.right, dom });
       return;
     }
+    if ((game.domains[dom] || 0) > 0) d.st.tasks.back = (d.st.tasks.back || 0) + 1;
     const task = { id: ++d.taskId, kind, target, t0: t, due: t + TASK_DEADLINE[kind] * diff().taskTime };
     d.st.tasks.made++;
     if (d.tasks.length >= TRAY_MAX) { d.st.tasks.overflow++; this.toDuty(task); return; }
@@ -112,7 +116,8 @@ const Tasks = {
       }
       if (k.kind === 'turn' && !right) choice = 'lost';
       if (!this.execute(k.kind, k.target, choice, k.by)) { k.at = t + TASK_TICK_MIN; later.push(k); continue; }
-      if (k.by === 'duty') st.tasks.duty++; else st.tasks.team++;
+      if (k.by === 'duty') st.tasks.duty++;
+      else { st.tasks.team++; if (k.dom) { const b = st.byDom || (st.byDom = {}); b[k.dom] = (b[k.dom] || 0) + 1; } }
       GameEvents.emit('taskDone', { task: k, by: k.by, late: true });
     }
     d.later = later;

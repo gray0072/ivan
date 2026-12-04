@@ -267,7 +267,7 @@ function checks() {
   {
     const c = context();
     c.run("newGame({ country: 'no', site: 'coast', seed: 2 }); MinimalAirport.build();");
-    const old = c.run(`(() => { const g = Object.assign({}, game); for (const k of ['charges', 'airlines', 'offer', 'offerNext', 'offersMade', 'declined', 'loan', 'meters', 'stats', 'domains', 'day']) delete g[k];
+    const old = c.run(`(() => { const g = Object.assign({}, game); for (const k of ['charges', 'airlines', 'offer', 'offerNext', 'offersMade', 'declined', 'loan', 'meters', 'stats', 'domains', 'day', 'people', 'systems']) delete g[k];
       g.buildings = g.buildings.map((b) => { const o = Object.assign({}, b); delete o.desks; delete o.shops; return o; }); return Store.packGame(g); })()`);
     const d = context();
     const ok = d.run(`(() => { const g = Store.unpackGame(${JSON.stringify(old)}); if (!g) return 'no game'; setGame(g); Construction.finishAll(); Month.skip(); Month.skip();

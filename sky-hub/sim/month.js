@@ -9,7 +9,10 @@
 // (DAYS_PER_MONTH − 1), the brands' rent, the loan's interest, the month's efficiency (the played day's score for
 // DAY_WEIGHT, the services' level for the rest) moving the airlines' moods (they grow, cut, leave), the passengers of
 // the year, the month's upkeep and wages, construction one night on, a brand for a free shop place, the next month —
-// and lasts NIGHT_SECONDS for the eye before the dawn, which makes the next day's flights. Events: `night` { report },
+// and lasts NIGHT_SECONDS for the eye before the dawn, which makes the next day's flights. Session 3: the dawn also
+// brings the people's day (sim/people.js: absence, a flu wave, a strike, vetting, candidates) and the systems' troubles
+// (sim/systems.js: a failed update, a power cut), every step the systems' breakdowns, and the night the people's month
+// (morale, talks, strikes settled, chiefs) and the drill fading, before the books close (wages, IT, licences). Events: `night` { report },
 // `dawn` { month, label }. Called by game.js every frame (`Month.update(dt)`), by sim/cheats.js (Shift+N) and the tools.
 
 // ── the played day: game.day ──
@@ -21,6 +24,7 @@ const Day = {
     game.day = {
       month: game.month, wind: Runways.makeWind(rnd), flights: [], nextId: 1,
       stands: {}, terms: {}, rw: {}, trucks: [], tasks: [], later: [], taskId: 0, hour: Math.floor(t0 / 60),
+      away: {}, down: {}, downMin: {}, sched: [],     // session 3: the departments' absence, the systems' troubles
       parkLeft: Market.places() / PARK_DAYS,
       inc: { in: {}, out: {} },
       st: {
@@ -28,7 +32,7 @@ const Day = {
         paxDep: 0, paxArr: 0, paxBoarded: 0, missed: 0, lostBags: 0, vehicles: 0,
         wait: { checkin: 0, security: 0, passport: 0, claim: 0 }, waited: { checkin: 0, security: 0, passport: 0, claim: 0 },
         maxWait: { checkin: 0, security: 0, passport: 0, claim: 0 },
-        tasks: { made: 0, player: 0, team: 0, duty: 0, expired: 0, overflow: 0, vanished: 0 }
+        tasks: { made: 0, player: 0, team: 0, duty: 0, expired: 0, overflow: 0, vanished: 0, back: 0 }, byDom: {}
       }
     };
     run.vehicles = [];
@@ -37,12 +41,15 @@ const Day = {
     const d = game.day;
     d.flights = Schedule.make().filter((f) => f.eta >= t0 + 10);
     d.st.scheduled = d.flights.length;
+    People.dawn();
+    Systems.dawn();
     Airlines.maybeOffer();
     return d;
   },
   // one step of DAY_STEP game minutes at minute t
   step(t) {
     const d = game.day;
+    Systems.step(t);
     Flights.step(t);
     Passengers.step(t, DAY_STEP);
     Tasks.step(t);
@@ -75,11 +82,9 @@ const Day = {
     const score = W.tasks * tasks + W.onTime * onTime + W.queues * queues + W.bags * bags;
     return { score, tasks, onTime, queues, bags, wait: avg };
   },
-  // the efficiency of the services run without the player's hands (level 0: the duty officer)
-  baseEff() {
-    const ks = Object.keys(DOMAINS);
-    return ks.reduce((s, k) => s + DOMAINS[k].levels[(game.domains && game.domains[k]) || 0].eff, 0) / ks.length;
-  },
+  // the efficiency of the services (level 0: the duty officer; a team with its absence and skill, a system with the
+  // time it was down: sim/systems.js eff)
+  baseEff() { return Systems.effAll(); },
   // the day is over: what is still out finishes in the night → its summary
   end() {
     const d = game.day;
@@ -158,6 +163,9 @@ const Month = {
     const base = Day.baseEff();
     const eff = day && day.flights ? DAY_WEIGHT * day.score.score + (1 - DAY_WEIGHT) * base : base;
     const before = Object.assign({}, game.meters);
+    // session 3: the people's month (morale, talks, strikes, chiefs) and the systems' (the drill fades)
+    const people = People.night();
+    const systems = Systems.night();
     const airlines = Airlines.month(eff);
     const meters = Meters.month(before);
     // the passengers of the month and of the last 12
@@ -181,7 +189,9 @@ const Month = {
       money: game.money, change: books.income - books.spent,
       // session 2
       day, rest, rent, interest, loan: game.loan, eff, pax, paxYear: game.paxYear, meters,
-      airlines, brands: brands.map((x) => ({ term: x.b.id, place: x.i, brand: x.brand })), offer: game.offer
+      airlines, brands: brands.map((x) => ({ term: x.b.id, place: x.i, brand: x.brand })), offer: game.offer,
+      // session 3
+      people, systems, levels: Object.assign({}, game.domains)
     };
     GameEvents.emit('night', { report });
     return report;

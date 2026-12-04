@@ -3,8 +3,9 @@
 // Sky Hub — the meters (SPEC.md › Шкалы), game.meters 0..100: Airlines — the moods of the airlines flying here,
 // weighted by their flights; Passengers — 1–5 stars from each departure: its queues, the walk (a remote stand and the
 // bus), lost bags, the delay, the wait at the baggage claim of its arrivals, the shops (the kids' favourites), as an
-// average that moves a little with every flight (METER_EMA). Neighbours, Staff and Safety are kept at their start
-// values until their sessions (3: staff; 4: neighbours, safety), Green from rank 4. A departure also moves its
+// average that moves a little with every flight (METER_EMA). Staff (session 3) is the departments' morale weighted by
+// their jobs (sim/people.js updateMeter; its start value until the first team); people let go push Neighbours down
+// (sim/people.js laidOff). Neighbours and Safety otherwise keep their start values until session 4, Green from rank 4. A departure also moves its
 // airline's mood (sim/airlines.js month() moves it again at the night by the month's efficiency). Used by
 // sim/flights.js, sim/airlines.js, sim/market.js (attractiveness), sim/month.js and the HUD.
 

@@ -1,0 +1,287 @@
+'use strict';
+
+// Sky Hub — the services' ladder and the systems (SPEC.md › Руки, люди, автоматизация): each service's level
+// (game.domains[id] 0 by hand · 1 people · 2 a system · 3 integrated, opened at the ranks of LEVEL_RANK), changing it
+// (`check` → what it costs and does, `setLevel`: a team hired with its recruiting, a system bought at its price — the
+// jobs it frees are let go with their severance or retrained for other work —, a system dropped for a team again, a
+// team let go), who does a service's tasks now (`route`: the system, the team as far as its absence and strikes let
+// it, the player's tray), the systems' licences and IT jobs, their breakdowns on the played day (a mean time between
+// breakdowns, × the difficulty's trouble, IT's morale and chief), failed updates at dawn, power cuts (none for the
+// systems with a backup power station built), an integrated system's failure taking every other integrated one down
+// with it, the drill (выучка, %: how well the staff still know the manual way; it fades every month, a drill day
+// brings it back) that decides how a broken system's work is done meanwhile, each service's share of the month's
+// efficiency, and the payback of the next system at today's traffic and at double (`payback`). Records:
+// game.systems[id] = { since, drill, fails, downMin, how } for a service at level 2–3; the played day's breakdowns in
+// game.day.down[id] = { why, from, until, by }, its scheduled troubles in game.day.sched, minutes down in
+// game.day.downMin. Used by sim/tasks.js, sim/pace.js, sim/month.js, sim/finance.js, sim/actions.js, sim/cheats.js and
+// the Ops centre. Events: levelSet { dom, from, to, how, cost, freed }, cantLevel { dom, to, reason }, systemDown { dom,
+// why: 'breakdown' | 'update' | 'power' | 'linked', until, by }, systemUp { dom }, powerCut { saved, systems },
+// drill { dom, cost }.
+
+const Systems = {
+  level(dom) { return (game.domains && game.domains[dom]) || 0; },
+  rec(dom) { return (game.systems && game.systems[dom]) || null; },
+  def(dom, lv) { return DOMAINS[dom].levels[lv === undefined ? this.level(dom) : lv]; },
+  // the services there are in this country (snow and de-icing only where it snows)
+  ids() { return Object.keys(DOMAINS).filter((k) => !DOMAINS[k].snowOnly || countryDef().snow); },
+  // the services at level 2–3
+  list() { return this.ids().filter((k) => this.level(k) >= 2); },
+  drillOf(dom) { const r = this.rec(dom); return r ? r.drill : 100; },
+  down(dom) {
+    const d = game.day, x = d && d.down && d.down[dom];
+    return x && game.clock < x.until ? x : null;
+  },
+  itJobs() { let n = 0; for (const k of this.list()) n += this.def(k).it || 0; return n; },
+  licences() { let m = 0; for (const k of this.list()) m += (this.def(k).month || 0) * countryDef().price; return Math.round(m); },
+  // the backup power station keeps the systems going in a power cut
+  backup() { return game.buildings.some((b) => b.type === 'power' && !b.build); },
+
+  // ── the ladder ──
+  // why level `to` cannot be had now, or null
+  locked(dom, to) {
+    const D = DOMAINS[dom];
+    if (!D || !D.levels[to]) return tr('No such level');
+    if (D.snowOnly && !countryDef().snow) return tr('Only in countries with snow');
+    if (to > this.level(dom) && game.rank < LEVEL_RANK[to]) return tr('Locked: rank {n}', { n: LEVEL_RANK[to] });
+    return null;
+  },
+  // what going to level `to` costs and does: { ok, reason, from, to, price, hire, severance, retrain, refund, cost,
+  // jobs: { from, to }, freed, how, monthly: { from, to } (the service's wages, IT and licence a month) }
+  // how: 'retrain' (the jobs freed retrained for other work) or 'fire' (let go with their severance)
+  check(dom, to, how) {
+    const D = DOMAINS[dom];
+    to = to | 0;
+    how = how === 'fire' ? 'fire' : 'retrain';
+    const out = { ok: false, reason: null, from: this.level(dom), to, price: 0, hire: 0, severance: 0, retrain: 0, refund: 0, cost: 0,
+      jobs: { from: 0, to: 0 }, freed: 0, how, monthly: { from: 0, to: 0 } };
+    if (!D) { out.reason = tr('No such service'); return out; }
+    const from = out.from;
+    out.reason = this.locked(dom, to);
+    if (!out.reason && to === from) out.reason = tr('Already at this level');
+    if (!out.reason && People.striking(dom)) out.reason = tr('Not during a strike');
+    const jf = People.jobsAt(dom, from), jt = People.jobsAt(dom, to);
+    out.jobs = { from: jf, to: jt };
+    out.monthly = { from: this.monthlyAt(dom, from), to: this.monthlyAt(dom, to) };
+    const pm = countryDef().price;
+    for (let lv = Math.max(2, from + 1); lv <= to; lv++) out.price += Math.round((D.levels[lv].price || 0) * pm);
+    for (let lv = Math.max(2, to + 1); lv <= from; lv++) out.refund += Math.round((D.levels[lv].price || 0) * pm * DEMOLISH_REFUND);
+    if (jt > jf) out.hire = Math.round((jt - jf) * HIRE_COST * countryDef().wage);
+    out.freed = Math.max(0, jf - jt);
+    if (out.freed) {
+      if (how === 'fire') out.severance = People.severance(dom, out.freed);
+      else out.retrain = People.retrainCost(out.freed);
+    }
+    // a department closed: its chief is paid off
+    if (to === 0 && People.has(dom)) out.severance += People.chiefSalary(dom) * CHIEF_SEVERANCE_MONTHS;
+    out.cost = out.price + out.hire + out.severance + out.retrain - out.refund;
+    if (!out.reason && out.cost > 0 && game.money < out.cost) out.reason = tr('Not enough money');
+    out.ok = !out.reason;
+    return out;
+  },
+  // a service's people, IT and licence a month at a level (with today's traffic or another)
+  monthlyAt(dom, lv, traffic) {
+    if (!lv) return 0;
+    const L = this.def(dom, lv), d = People.dept(dom), it = People.dept('it');
+    let m = People.jobsAt(dom, lv, traffic) * People.wage() * (d ? d.wageX : 1);
+    if (lv >= 2) m += (L.it || 0) * IT_WAGE_X * People.wage() * (it ? it.wageX : 1) + (L.month || 0) * countryDef().price;
+    return Math.round(m);
+  },
+  setLevel(dom, to, how) {
+    const c = this.check(dom, to, how);
+    if (!c.ok) { GameEvents.emit('cantLevel', { dom, to, reason: c.reason }); return Object.assign({}, c, { ok: false }); }
+    const from = c.from;
+    if (c.price) Finance.spend('systems', c.price);
+    if (c.hire) Finance.spend('hiring', c.hire);
+    if (c.severance) Finance.spend('severance', c.severance);
+    if (c.retrain) Finance.spend('retraining', c.retrain);
+    if (c.refund) Finance.earn('refund', c.refund);
+    game.domains[dom] = to;
+    if (to === 0) People.close(dom);
+    else if (to === 1) People.newTeam(dom);
+    else People.open(dom);
+    if (c.freed) { if (c.how === 'fire') People.laidOff(dom, c.freed); else People.retrained(dom, c.freed); }
+    // the system's record: a new one starts with the drill its people bring
+    if (to >= 2) {
+      if (!game.systems[dom]) {
+        const drill = from === 1 ? (c.how === 'fire' ? DRILL_FIRED : DRILL_RETRAINED) : DRILL_FROM_HANDS;
+        game.systems[dom] = { since: game.month, drill, fails: 0, downMin: 0, how: from === 1 ? c.how : 'none' };
+      }
+    } else delete game.systems[dom];
+    if (to < 2 && game.day && game.day.down) delete game.day.down[dom];
+    People.syncIT();
+    People.updateMeter();
+    GameEvents.emit('levelSet', { dom, from, to, how: c.how, cost: c.cost, freed: c.freed });
+    return c;
+  },
+
+  // ── who does a task (sim/tasks.js): null = the player's tray, else { by: 'team' | 'system', delay, right } ──
+  // the roll that decides it: one per flight and kind for the day (so sim/pace.js can see a task coming to the tray
+  // before it comes), one per half hour for a terminal's queue
+  roll(kind, target) {
+    const flight = kind === 'stand' || kind === 'turn';
+    return hash2(flight ? 0 : Math.floor(game.clock / 30), hashString(kind + ':' + target), game.month * 7919 + game.seed);
+  },
+  route(dom, kind, target) {
+    const lv = this.level(dom);
+    if (!lv) return null;
+    const roll = this.roll(kind, target);
+    if (lv >= 2) {
+      const L = this.def(dom, lv);
+      if (!this.down(dom)) return { by: 'system', delay: L.delay, right: L.right };
+      // a broken system: its staff by hand, as far as their drill lets them
+      const drill = this.drillOf(dom) / 100;
+      if (roll >= drill) return null;
+      const w = People.work(dom, this.def(dom, 1));
+      return { by: 'team', delay: w.delay * (2 - drill), right: w.right * (0.5 + 0.5 * drill) };
+    }
+    if (!People.ready(dom) || roll >= People.capacity(dom)) return null;
+    const w = People.work(dom);
+    return { by: 'team', delay: w.delay, right: w.right };
+  },
+  // this task would come to the player's tray now (sim/pace.js: the busy pace before it appears)
+  toTray(kind, target) { return this.route(TASK_DOMAIN[kind], kind, target) === null; },
+
+  // ── the month's efficiency of a service (sim/month.js) ──
+  eff(dom) {
+    const D = DOMAINS[dom], lv = this.level(dom), L0 = D.levels[0].eff;
+    if (!lv) return L0;
+    const L1 = D.levels[1].eff;
+    if (lv === 1) {
+      if (!People.ready(dom)) return L0;
+      const d = People.dept(dom), skillK = 0.8 + 0.2 * (d ? d.skill : SKILL_START) / 100;
+      return L0 + (L1 - L0) * People.capacity(dom) * skillK;
+    }
+    const dd = game.day, down = dd && dd.downMin ? clamp((dd.downMin[dom] || 0) / (DAY_END - DAY_START), 0, 1) : 0;
+    const fb = L0 + (L1 - L0) * this.drillOf(dom) / 100;
+    return D.levels[lv].eff * (1 - down) + fb * down;
+  },
+  effAll() {
+    const ids = this.ids();
+    return ids.reduce((s, k) => s + this.eff(k), 0) / ids.length;
+  },
+
+  // ── breakdowns on the played day ──
+  // the dawn (Day.begin): a failed update, a power cut, scheduled for their minute
+  dawn() {
+    const d = game.day;
+    if (!d) return;
+    d.down = d.down || {};
+    d.downMin = d.downMin || {};
+    d.sched = [];
+    const list = this.list();
+    if (!list.length) return;
+    const r = seededRandom(hashString('systems:' + game.seed + ':' + game.month)), trouble = diff().trouble;
+    for (const k of list) {
+      if (r() < UPDATE_FAIL * trouble * People.perk('it', 'update')) d.sched.push({ at: DAY_START + Math.round(r() * 120), kind: 'update', dom: k });
+    }
+    if (r() < POWER_CUT_CHANCE * trouble) d.sched.push({ at: DAY_START + 60 + Math.round(r() * (DAY_END - DAY_START - 180)), kind: 'power' });
+    d.sched.sort((a, b) => a.at - b.at);
+  },
+  // the factor on the time between breakdowns: IT's chief and its morale
+  mtbfK() {
+    const it = People.dept('it'), morale = it ? it.morale : MORALE_START;
+    return People.perk('it', 'mtbf') / (1 + Math.max(0, IT_LOW_MORALE - morale) / IT_LOW_MORALE);
+  },
+  // every step of the played day: repairs, the scheduled troubles, random breakdowns, the minutes down
+  step(t) {
+    const d = game.day;
+    if (!d) return;
+    if (!d.down) d.down = {};
+    if (!d.downMin) d.downMin = {};
+    for (const k of Object.keys(d.down)) if (t >= d.down[k].until) { delete d.down[k]; GameEvents.emit('systemUp', { dom: k }); }
+    while (d.sched && d.sched.length && d.sched[0].at <= t) {
+      const s = d.sched.shift();
+      if (s.kind === 'power') this.powerCut(t);
+      else if (this.level(s.dom) >= 2) this.fail(s.dom, 'update', UPDATE_FIX_MIN, t);
+    }
+    const list = this.list();
+    if (!list.length) return;
+    const trouble = diff().trouble, mk = this.mtbfK();
+    for (const k of list) {
+      if (d.down[k]) { d.downMin[k] = (d.downMin[k] || 0) + DAY_STEP; continue; }
+      const L = this.def(k), p = DAY_STEP / (L.mtbf * 60 * mk) * trouble;
+      if (hash2(Math.round(t * 4), hashString('fail:' + k), game.month * 104729 + game.seed) < p) this.fail(k, 'breakdown', 0, t);
+    }
+  },
+  // a system goes down for `minutes` (its fix time by default); an integrated one takes the other integrated ones with it
+  fail(dom, why, minutes, t) {
+    const d = game.day;
+    if (!d || this.level(dom) < 2 || this.down(dom)) return false;
+    t = t === undefined ? game.clock : t;
+    if (!d.down) d.down = {};
+    const L = this.def(dom), until = t + (minutes || Math.round(L.fix * People.perk('it', 'fix')));
+    d.down[dom] = { why, from: t, until, by: null };
+    const r = this.rec(dom);
+    if (r) r.fails++;
+    const linked = [];
+    if (this.level(dom) >= 3 && why !== 'power') {
+      for (const k of this.list()) {
+        if (k === dom || this.level(k) < 3 || this.down(k)) continue;
+        d.down[k] = { why: 'linked', from: t, until, by: dom };
+        if (this.rec(k)) this.rec(k).fails++;
+        linked.push(k);
+      }
+    }
+    GameEvents.emit('systemDown', { dom, why, until, by: null, linked });
+    for (const k of linked) GameEvents.emit('systemDown', { dom: k, why: 'linked', until, by: dom, linked: [] });
+    return true;
+  },
+  // a power cut: every system down, unless the backup power station runs them
+  powerCut(t) {
+    const list = this.list();
+    if (!list.length) return false;
+    const saved = this.backup();
+    if (!saved) for (const k of list) this.fail(k, 'power', POWER_CUT_MIN, t);
+    GameEvents.emit('powerCut', { saved, systems: list.length });
+    return true;
+  },
+  // the night: the drill fades, the minutes down are kept → { down: { dom: minutes down today }, drill: { dom: % } }
+  night() {
+    const d = game.day, out = { down: {}, drill: {} };
+    for (const k of this.list()) {
+      const r = this.rec(k);
+      if (!r) continue;
+      const m = d && d.downMin ? d.downMin[k] || 0 : 0;
+      if (m) out.down[k] = m;
+      r.downMin += m;
+      r.drill = Math.max(0, r.drill - DRILL_DECAY);
+      out.drill[k] = r.drill;
+    }
+    return out;
+  },
+  // a drill day: the staff practise the manual way again
+  drillCheck(dom) {
+    if (this.level(dom) < 2) return { ok: false, reason: tr('No system here'), cost: 0 };
+    if (this.drillOf(dom) >= 100) return { ok: false, reason: tr('The staff know the manual way'), cost: 0 };
+    const cost = Math.round(DRILL_COST * countryDef().wage);
+    if (game.money < cost) return { ok: false, reason: tr('Not enough money'), cost };
+    return { ok: true, reason: null, cost };
+  },
+  drill(dom) {
+    const c = this.drillCheck(dom);
+    if (!c.ok) return c;
+    Finance.spend('drills', c.cost);
+    this.rec(dom).drill = 100;
+    GameEvents.emit('drill', { dom, cost: c.cost });
+    return c;
+  },
+
+  // ── payback (the system's card) ──
+  // the next system of a service against what it replaces (a system against the team; integrated against the system),
+  // at today's traffic and at double (or at `traffic`): { dom, to, base, price, now, double }, each
+  // { traffic, before, after (a month), saving, months (Infinity: never), pays (within PAYBACK_NEVER) }
+  payback(dom, traffic) {
+    const lv = this.level(dom), to = lv >= 2 ? lv + 1 : 2, base = to - 1;
+    const D = DOMAINS[dom];
+    if (!D || !D.levels[to]) return null;
+    const price = Math.round(D.levels[to].price * countryDef().price);
+    const t0 = traffic || People.traffic();
+    const at = (t) => {
+      const before = this.monthlyAt(dom, base, t), after = this.monthlyAt(dom, to, t), saving = before - after;
+      const months = saving > 0 ? price / saving : Infinity;
+      return { traffic: t, before, after, saving, months, pays: months <= PAYBACK_NEVER };
+    };
+    const dbl = { flights: t0.flights * 2, pax: t0.pax * 2, intl: t0.intl * 2 };
+    return { dom, to, base, price, now: at(t0), double: at(dbl) };
+  }
+};

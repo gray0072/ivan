@@ -35,8 +35,9 @@ const Pace = {
     for (const f of d.flights) {
       if (Flights.over(f)) continue;
       live = true;
-      if (f.st === 'sched' && f.eta - STAND_TASK_LEAD <= ahead && !f.stand) return this.res('busy', 'soon', 0, 1);
-      if (f.st === 'taxiIn' && f.trackEnd <= ahead && f.tr === null) return this.res('busy', 'soon', 0, 1);
+      // (only for a task that will come to the tray: a team's or a system's keep the pace fast)
+      if (f.st === 'sched' && f.eta - STAND_TASK_LEAD <= ahead && !f.stand && Systems.toTray('stand', f.id)) return this.res('busy', 'soon', 0, 1);
+      if (f.st === 'taxiIn' && f.trackEnd <= ahead && f.tr === null && Systems.toTray('turn', f.id)) return this.res('busy', 'soon', 0, 1);
     }
     if (live && game.clock < (run.busyUntil || 0)) return this.res('busy', 'after', 0, 1);
     if (live) return this.res('idle', 'idle', 0, 1);

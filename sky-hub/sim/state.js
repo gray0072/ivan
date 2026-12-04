@@ -21,7 +21,10 @@
 //   charges: { dom, intl, lcc: 'low' | 'normal' | 'high' }, airlines: { id: { flights, type, mood, since, low, disc, term,
 //   fallback } }, offer, offerNext, offersMade, declined: { id: month }, loan, meters: { airlines, passengers, … },
 //   stats: { firstFlight, paxMonths: [the last 12 months' passengers] }, domains: { domain: level },
-//   day: the played day (sim/month.js Day.begin: flights, stands, terminals' queues, runway slots, tasks, its stats)
+//   day: the played day (sim/month.js Day.begin: flights, stands, terminals' queues, runway slots, tasks, its stats),
+//   — session 3 —
+//   people: the departments, chiefs and their candidates, the unions' talks, a strike (sim/people.js People.fresh),
+//   systems: { domain: { since, drill, fails, downMin, how } } for the services at level 2–3 (sim/systems.js)
 // }
 let game = null;
 
@@ -119,7 +122,7 @@ function reindex() {
   run.vehicles = [];
 }
 
-// the fields of session 2 on a game that lacks them (a new game, a session 1 save)
+// the fields of sessions 2 and 3 on a game that lacks them (a new game, a session 1 or 2 save)
 function migrateGame(g) {
   if (!g.charges) g.charges = { dom: 'normal', intl: 'normal', lcc: 'normal' };
   if (!g.airlines) g.airlines = {};
@@ -130,8 +133,17 @@ function migrateGame(g) {
   if (g.loan === undefined) g.loan = 0;
   if (!g.meters) g.meters = Object.assign({}, METERS_START);
   if (!g.stats) g.stats = { firstFlight: null, paxMonths: [] };
-  if (!g.domains) { g.domains = {}; for (const k of Object.keys(DOMAINS)) g.domains[k] = 0; }
+  if (!g.domains) g.domains = {};
+  for (const k of Object.keys(DOMAINS)) if (!(g.domains[k] >= 0)) g.domains[k] = 0;
   if (g.day === undefined) g.day = null;
+  // session 3
+  if (!g.people) g.people = People.fresh();
+  if (!g.systems) g.systems = {};
+  if (g.day) {
+    for (const k of ['away', 'down', 'downMin']) if (!g.day[k]) g.day[k] = {};
+    if (!g.day.sched) g.day.sched = [];
+    if (!g.day.st.byDom) g.day.st.byDom = {};
+  }
   for (const b of g.buildings) if (b.type === 'terminal' && !b.desks) Terminal.ensure(b);
   return g;
 }
