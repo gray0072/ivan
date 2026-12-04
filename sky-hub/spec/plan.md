@@ -5,7 +5,7 @@ Part of [SPEC.md](../SPEC.md). How the game is built session by session (SPEC.md
 ## How a session works
 
 - **The main session is the integrator.** It writes the contracts ([contracts.md](contracts.md)), starts the tracks, merges them, runs the checks, bumps `?v=N`, runs `tools/sw-build.js`, commits and pushes.
-- **A track is an agent in its own git worktree** (a branch `sky-hub/s<N>-<track>`) with a written brief: the goal, the files it owns, the contracts it builds on, the checks it must pass. A track commits only its own files and ends with a short report.
+- **A track is an agent with a written brief**: the goal, the files it owns, the contracts it builds on, the checks it must pass. Tracks work in the main checkout at the same time (git worktrees fail in this repo: the drive letter's case differs, `D:` vs `d:`), so a track runs no git command that changes state; the integrator commits. A track ends with a short report.
 - **At most two tracks at a time** (the user's choice). A session may run its tracks in two rounds when one needs the other's code (round 1: sim ‖ art, round 2: map and UI on top of both).
 - **One owner per file.** Every file is listed under exactly one track; the rest is read-only for it. A track that finds a contract wrong does not change it: it works around it with a `// CONTRACT:` note and says so in its report.
 - **One headless Chrome at a time** (`tools/cdp.js` holds a lock); sim tracks test in Node only.
@@ -21,7 +21,9 @@ Part of [SPEC.md](../SPEC.md). How the game is built session by session (SPEC.md
 | 2 | **C · Map and UI** (visual) | `index.html`, `styles.css`, `game.js`, `core/` (input, cursor, update, audio, icons), `data/icons.js`, `render/` (iso, ground, airport, map), `ui/` (screens, newgame, hud, buildbar, cards, sounds), `tools/shots.js` | The isometric map with the country palettes, the start screen, New game in four steps, the HUD, the build bar with tabs, the ghost, lines by drag, the building card with Expand / Demolish, the night summary line, phone and desktop | A minimal airport is built by hand on a phone and a desktop in headless Chrome; screenshots; no page errors |
 
 ### Session 2 — Flights and passengers
-Planned after session 1: the played day and the night, pace, flights, the turnaround, the task tray, check-in, security, passports, baggage, the 9 terminals at work, charges, shops, the market and bottlenecks, airlines with offers.
+Planned after session 1: the played day and the night, pace, flights, the turnaround, the task tray, check-in, security, passports, baggage, the 9 terminals at work, charges, shops, the market and bottlenecks, airlines with offers. **Also loans (Take / Repay)**, moved here from session 4: on Hard the minimal airport (≈ 228 M) costs more than the start budget (225 M) and the small low-cost terminal opens only at rank 2, so Hard starts with a loan, as SPEC › Стартовый бюджет says.
+
+Session 1 decisions (track A, see code.md): the start budget is multiplied by the country's price level (Norway, Iceland × 1.2), paving and land prices per tile, a runway's safety strip must be owned land, the night closes the books before construction moves on.
 
 ### Session 3 — People and automation
 ### Session 4 — Growth

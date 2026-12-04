@@ -1,0 +1,49 @@
+'use strict';
+
+// Sky Hub — the three kinds of terminal and their three sizes (SPEC.md › Терминалы, › Размеры; kinds and plots of
+// spec/contracts.md § 1). Every terminal stands on the plot of its kind's large size from the start and grows on it.
+// Read by sim/placement.js, sim/construction.js, sim/finance.js, ui/cards.js and render/terminals.js.
+//
+// TERMINAL_KINDS[kind]: name, plot (w × h tiles at dir 0: w along the airside edge), fees (× the charges), shops (× what
+//   passengers spend), passport (a passport control is a must).
+// TERMINALS[kind][size]: price (the small one includes preparing its plot), building (w × h tiles on the plot, the long
+//   side along the airside edge), gates, bridged (of them with a jet bridge), gatesE / gatesF (of the bridged ones for
+//   codes E and F), counters, security (lanes), passport (booths; lcc: 0 at start, up to passportMax), shops (places),
+//   paxHour (passengers an hour at the peak), staff, unlock (rank), nights.
+
+const TERMINAL_KIND_ORDER = ['dom', 'intl', 'lcc'];
+
+const TERMINAL_KINDS = {
+  dom: { name: 'Domestic', plot: { w: 8, h: 3 }, fees: 1, shops: 1, passport: false },
+  intl: { name: 'International', plot: { w: 10, h: 5 }, fees: 1.6, shops: 2, passport: true },
+  lcc: { name: 'Low-cost', plot: { w: 8, h: 2 }, fees: 0.5, shops: 1.2, passport: false }
+};
+
+const TERMINAL_SIZE_NAMES = ['Small', 'Medium', 'Large'];
+
+const TERMINALS = {
+  dom: [
+    { name: 'Small domestic terminal', price: 60 * MIO, building: { w: 2, h: 1 }, gates: 4, bridged: 0, gatesE: 0, gatesF: 0,
+      counters: 6, security: 2, passport: 0, passportMax: 0, shops: 2, paxHour: 300, staff: 20, unlock: 1, nights: 2 },
+    { name: 'Medium domestic terminal', price: 250 * MIO, building: { w: 4, h: 1.6 }, gates: 10, bridged: 4, gatesE: 0, gatesF: 0,
+      counters: 16, security: 5, passport: 0, passportMax: 0, shops: 6, paxHour: 900, staff: 60, unlock: 3, nights: 4 },
+    { name: 'Large domestic terminal', price: 800 * MIO, building: { w: 8, h: 3 }, gates: 24, bridged: 12, gatesE: 0, gatesF: 0,
+      counters: 36, security: 12, passport: 0, passportMax: 0, shops: 14, paxHour: 2400, staff: 150, unlock: 5, nights: 6 }
+  ],
+  intl: [
+    { name: 'Small international terminal', price: 120 * MIO, building: { w: 2.4, h: 1.2 }, gates: 4, bridged: 1, gatesE: 0, gatesF: 0,
+      counters: 8, security: 3, passport: 4, passportMax: 4, shops: 4, paxHour: 300, staff: 35, unlock: 2, nights: 2 },
+    { name: 'Medium international terminal', price: 550 * MIO, building: { w: 5, h: 2.4 }, gates: 12, bridged: 8, gatesE: 2, gatesF: 0,
+      counters: 24, security: 8, passport: 10, passportMax: 10, shops: 10, paxHour: 1200, staff: 110, unlock: 4, nights: 4 },
+    { name: 'Large international terminal', price: 2000 * MIO, building: { w: 10, h: 5 }, gates: 32, bridged: 24, gatesE: 6, gatesF: 4,
+      counters: 60, security: 20, passport: 24, passportMax: 24, shops: 30, paxHour: 3600, staff: 300, unlock: 5, nights: 6 }
+  ],
+  lcc: [
+    { name: 'Small low-cost terminal', price: 35 * MIO, building: { w: 2, h: 1 }, gates: 6, bridged: 0, gatesE: 0, gatesF: 0,
+      counters: 6, security: 2, passport: 0, passportMax: 2, shops: 2, paxHour: 450, staff: 15, unlock: 2, nights: 2 },
+    { name: 'Medium low-cost terminal', price: 140 * MIO, building: { w: 4, h: 1.4 }, gates: 16, bridged: 0, gatesE: 0, gatesF: 0,
+      counters: 14, security: 5, passport: 0, passportMax: 4, shops: 5, paxHour: 1300, staff: 40, unlock: 3, nights: 4 },
+    { name: 'Large low-cost terminal', price: 450 * MIO, building: { w: 8, h: 2 }, gates: 36, bridged: 0, gatesE: 0, gatesF: 0,
+      counters: 30, security: 12, passport: 0, passportMax: 8, shops: 12, paxHour: 3600, staff: 100, unlock: 5, nights: 6 }
+  ]
+};

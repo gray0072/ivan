@@ -1,0 +1,138 @@
+'use strict';
+
+// Sky Hub — the shared state of the logic, declared once (like city-builder's `city` / `run`). `game` is everything
+// that is saved (core/storage.js packs its byte arrays); `run` is rebuilt from it on load (the tile → building index,
+// the runways' zones, what is linked to a runway or the highway, the noise) plus what lives only while the page is open
+// (the speed, the night's timer). Every sim/ file reads and changes these; render/ and ui/ only read them and call
+// sim/actions.js to change anything. The full shape is in spec/code.md.
+//
+// game = {
+//   v, country, site, seed, difficulty, name, code,
+//   W, H,                                   // the map in tiles
+//   terrain, elev, dens, owned, layer,      // Uint8Array W × H: T_* kind; height 0..3 (hills, mountains); town house
+//                                           // density 0..100; 1 = the airport's land; L_* tile layer
+//   towns: [{ x, y, r, main }], plot: { x, y, w, h, axis, frame, pw, ph }, wind: { rose: [8], main },
+//   money, month (played months since the start, 0 = March of year 1), clock (minutes into the day), phase 'day' | 'night',
+//   rank (1..6), paxYear, cheated,
+//   buildings: [{ id, type, x, y, w, h, dir, variant, value, build, up, kind?, size?, axis?, len? }], nextId,
+//   finance: { cur: { in: {}, out: {} }, history: [{ month, in, out, money }] }
+// }
+let game = null;
+
+const run = {
+  W: 0, H: 0,
+  speed: SPEED_DEFAULT,           // index into SPEEDS
+  pace: 'empty',                  // 'busy' | 'idle' | 'empty' (HOUR_SECONDS); session 1 has no flights: always empty
+  nightLeft: 0,                   // real seconds (at 1×) of the night still to show; 0 = day
+  occ: null,                      // Int32Array: building id on each tile, 0 = none (a terminal covers its whole plot)
+  byId: new Map(),
+  strip: null,                    // Uint8Array: how many runways' safety strips cover the tile
+  approach: null,                 // Uint8Array: how many runways' approach zones cover the tile
+  taxiLinked: null,               // Uint8Array: taxiway / apron tiles linked to a runway
+  roadLinked: null,               // Uint8Array: road tiles linked to the highway (and the highway itself)
+  noise: null,                    // Float32Array 0..1: the runways' noise footprints
+  zonesDirty: true,               // a runway changed: recompute strip / approach / noise
+  linksDirty: true                // a layer or a building changed: recompute the links
+};
+
+function idx(x, y) { return y * game.W + x; }
+function inMap(x, y) { return x >= 0 && y >= 0 && x < game.W && y < game.H; }
+
+// the site as a country has it (SITE_VARIANTS of data/sites.js put over SITES)
+function siteDef(country, site) {
+  const base = SITES[site], v = SITE_VARIANTS[country + '.' + site];
+  if (!v) return base;
+  return Object.assign({}, base, v, { gen: Object.assign({}, base.gen, v.gen || {}) });
+}
+function countryDef() { return COUNTRIES[game.country]; }
+function curSite() { return siteDef(game.country, game.site); }
+function diff() { return DIFFICULTY[game.difficulty] || DIFFICULTY.medium; }
+
+// × every building's price here: the country's price level and the site's (an island's) building cost
+function priceMul() { return countryDef().price * curSite().buildMul; }
+// what a tile of land costs to buy
+function landPrice(x, y) {
+  const p = curSite().landPrice * countryDef().price;
+  return Math.round(game.terrain[idx(x, y)] === T_WATER ? p * LAND_WATER_SHARE : p);
+}
+
+function bDef(b) { return BUILDINGS[b.type]; }
+function terminalDef(b) { return TERMINALS[b.kind][b.size]; }
+// the building's English name (the UI passes it through tr())
+function bName(b) {
+  if (b.type === 'terminal') return TERMINALS[b.kind][b.size].name;
+  if (b.type === 'runway') return 'Runway ' + b.len + ' m';
+  return bDef(b).name;
+}
+function buildingAt(x, y) { return inMap(x, y) ? run.byId.get(run.occ[idx(x, y)]) || null : null; }
+function nextId() { return game.nextId++; }
+
+// a footprint's size in tiles: { w, h } — a runway by its length and axis, a terminal by its kind's plot, an oriented
+// building with w and h swapped at dir 1 and 3 (contracts § 1)
+function footprint(type, o) {
+  o = o || {};
+  if (type === 'runway') { const n = RUNWAY_TILES[o.len]; return o.axis === 'y' ? { w: 1, h: n } : { w: n, h: 1 }; }
+  const d = type === 'terminal' ? TERMINAL_KINDS[o.kind].plot : BUILDINGS[type];
+  const swap = (o.dir === 1 || o.dir === 3) && (type === 'terminal' || BUILDINGS[type].oriented);
+  return swap ? { w: d.h, h: d.w } : { w: d.w, h: d.h };
+}
+
+// every tile of a building: fn(x, y, i)
+function eachTile(b, fn) {
+  for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) fn(x, y, idx(x, y));
+}
+
+// rebuilds the run's indexes from the game (a new game, a load)
+function reindex() {
+  const n = game.W * game.H;
+  run.W = game.W; run.H = game.H;
+  run.occ = new Int32Array(n);
+  run.strip = new Uint8Array(n);
+  run.approach = new Uint8Array(n);
+  run.taxiLinked = new Uint8Array(n);
+  run.roadLinked = new Uint8Array(n);
+  run.noise = new Float32Array(n);
+  run.byId.clear();
+  for (const b of game.buildings) {
+    run.byId.set(b.id, b);
+    eachTile(b, (x, y, i) => { run.occ[i] = b.id; });
+  }
+  run.nightLeft = game.phase === 'night' ? NIGHT_SECONDS : 0;
+  run.zonesDirty = true;
+  run.linksDirty = true;
+}
+
+// a new game: the map from the country, the site and the seed (sim/mapgen.js), the start budget of the difficulty
+// (× the country's price level). opts = { country, site, seed, difficulty, name, code }
+function newGame(opts) {
+  const o = Object.assign({ country: 'se', site: 'capital', seed: 1, difficulty: 'medium' }, opts || {});
+  const map = generateMap(o.country, o.site, o.seed);
+  const name = o.name || suggestName(o.country, o.site, o.seed);
+  game = Object.assign({
+    v: SAVE_VERSION, country: o.country, site: o.site, seed: o.seed >>> 0, difficulty: DIFFICULTY[o.difficulty] ? o.difficulty : 'medium',
+    name, code: o.code || suggestCode(name, o.country)
+  }, map, {
+    money: Math.round(DIFFICULTY[DIFFICULTY[o.difficulty] ? o.difficulty : 'medium'].budget * COUNTRIES[o.country].price),
+    month: 0, clock: DAY_START, phase: 'day',
+    rank: 1, paxYear: 0, cheated: false,
+    buildings: [], nextId: 1,
+    finance: { cur: { in: {}, out: {} }, history: [] }
+  });
+  reindex();
+  GameEvents.emit('newGame', { game });
+  return game;
+}
+
+// takes a loaded game (core/storage.js Store.loadGame) as the current one
+function setGame(g) {
+  game = g;
+  reindex();
+  GameEvents.emit('loaded', { game });
+  return game;
+}
+
+// the map changed in a rectangle (terrain, layer, ownership): the renderer redraws it
+function mapChanged(x0, y0, x1, y1) {
+  run.linksDirty = true;
+  GameEvents.emit('mapChanged', { x0: Math.min(x0, x1), y0: Math.min(y0, y1), x1: Math.max(x0, x1), y1: Math.max(y0, y1) });
+}
