@@ -143,3 +143,5 @@ Sky.draw(c, w, h, o)           // o = { t (s), hour (0–24), snow, rain, fog, w
                                //   storm, heat, ash (0..1), aurora (0..1), zoom, camX, camY (to drift particles with the map) }
 Sky.light(hour, month, lat)    // { tint: css colour, alpha, night: 0..1 } — the day/night/twilight tint, long light summer nights in the north
 ```
+
+Notes from the portraits and weather track: `skin` is an index 0..7 or a `#rrggbb`; hair styles are `PortraitArt.STYLES`; `PortraitArt.canvas(p, size)` caches; `Sky.light`'s `month` is 0..11 (fractions allowed) in solar time; `camX`/`camY` are the camera's scroll in screen px; `windDir` is the screen direction the wind blows towards; `Sky.draw` takes `o.night` from `Sky.light().night`; extras `Sky.shade(c, w, h, L)`, `Sky.flash(t, storm)`, `Sky.sunElevation`. Draw order: the map, `Sky.shade`, the lamps (by `L.night`), `Sky.draw`. A realistic mix costs ≈ 1.5–2.5 ms a frame in headless Chrome.

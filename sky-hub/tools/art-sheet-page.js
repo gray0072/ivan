@@ -1,9 +1,10 @@
 'use strict';
 
 // Sky Hub — tools/art-sheet-page.js: the review sheets of the drawings, the page side of tools/art-sheet.js (opened in
-// tools/art-sheet.html, which loads only art/{landscapes,emblems,brands}.js and render/{palette,art,scenery,structures,
-// terminals,aircraft,vehicles,people}.js). Session 2's sheets (aircraft, vehicles, people, emblems, signs) and the
-// sample tables they draw from are in `SpriteSheets` at the end of the file.
+// tools/art-sheet.html, which loads only art/{landscapes,emblems,brands,portraits}.js and render/{palette,art,scenery,
+// structures,terminals,aircraft,vehicles,people,sky}.js). Session 2's sheets (aircraft, vehicles, people, emblems,
+// signs) and the sample tables they draw from are in `SpriteSheets` at the end of the file; sessions 3–4's portraits
+// and weather in `LookSheets` after them.
 // Each sheet is drawn into a canvas of its own: the terrain and scenery of every country with a small map patch,
 // every structure (day, night, dir 0 and 1, the construction stages), the nine terminals at all four dirs, their
 // growth, the night, the zoomed-out look (0.4) and the New game pictures with the flags. Under each sprite a ground
@@ -1023,4 +1024,263 @@ const InteriorSheets = (() => {
   ArtSheet.add('interiors', interiors);
   ArtSheet.add('snow', snowSheet);
   return { overlay, looks, full, half, legend, closeup };
+})();
+
+// ---------- sessions 3–4: the portraits and the weather ----------
+// The sheets 'portraits' (40 random faces across the six countries, every outfit and mood, at 48 and 160 px; one face
+// at nine moods; every hair style, beard and pair of glasses) and 'weather' (stills of every weather of render/sky.js
+// over a plain map at three values of t, and Sky.light by the hour for Stockholm, Lapland and Athens in June and
+// December). Loaded only when art/portraits.js and render/sky.js are.
+//
+//   LookSheets.check() → { looks, problems: [text] }  every portrait option drawn at 48 and 160 px (errors, the same
+//     picture twice for a descriptor), Sky.draw with every effect alone and together (a 2× context too), Sky.light
+//     over the year (the northern summer night light, the deep south night dark)
+//   LookSheets.bench(frames) → { js, flushed, worst } ms a frame of Sky.draw at 1280 × 720 with every effect on
+const LookSheets = (() => {
+  const C = ['se', 'no', 'fi', 'is', 'es', 'gr'], INK = '#3a3a3a';
+  const label = ArtSheet.label;
+  const errors = ArtSheet.errors;
+
+  // ---------- portraits ----------
+  function forty() {
+    const out = [], O = PortraitArt.OUTFITS;
+    for (let i = 0; i < 40; i++) {
+      const country = C[i % 6], p = PortraitArt.random(1000 + i * 7, country);
+      p.outfit = O[(i + Math.floor(i / 6)) % 6];
+      p.mood = Math.round((-1 + 2 * ((i * 17) % 40) / 39) * 100) / 100;
+      out.push({ p, country });
+    }
+    return out;
+  }
+  function face(g, p, x, y, s) {
+    try { PortraitArt.draw(g, p, { x, y, w: s, h: s }); } catch (e) { errors.push('portrait ' + JSON.stringify(p) + ': ' + e.message); }
+  }
+  function portraits() {
+    const list = forty(), W = 1400;
+    const [c, g] = ArtSheet.canvas(W, 1572);
+    label(g, 'Sky Hub — PortraitArt: 40 random people of the six countries (PortraitArt.random), every outfit and mood', 12, 24, { font: '600 15px Segoe UI, Arial, sans-serif' });
+    let y = 44;
+    label(g, 'At 48 px (the size of a list in the UI), numbered as below', 12, y + 12, { font: '600 13px Segoe UI, Arial, sans-serif' });
+    y += 22;
+    list.forEach((it, i) => {
+      const x = 12 + (i % 20) * 58, yy = y + Math.floor(i / 20) * 66;
+      face(g, it.p, x, yy, 48);
+      label(g, String(i + 1), x + 24, yy + 60, { align: 'center', font: '10px Segoe UI, Arial, sans-serif' });
+    });
+    y += 140;
+    label(g, 'At 160 px: country · outfit · age, gender · mood', 12, y + 12, { font: '600 13px Segoe UI, Arial, sans-serif' });
+    y += 22;
+    list.forEach((it, i) => {
+      const x = 12 + (i % 8) * 172, yy = y + Math.floor(i / 8) * 196, p = it.p;
+      face(g, p, x, yy, 160);
+      label(g, (i + 1) + '. ' + it.country + ' · ' + p.outfit + ' · ' + p.age + ' ' + p.gender + ' · ' + (p.mood > 0 ? '+' : '') + p.mood.toFixed(2), x, yy + 176, { font: '11px Segoe UI, Arial, sans-serif' });
+      label(g, p.hair + (p.beard ? ', ' + p.beard : '') + (p.glasses ? ', ' + p.glasses + ' glasses' : ''), x, yy + 189, { font: '10px Segoe UI, Arial, sans-serif', color: '#777' });
+    });
+    y += 5 * 196 + 6;
+    label(g, 'Two faces at nine moods, −1 … +1 (70 px)', 12, y + 12, { font: '600 13px Segoe UI, Arial, sans-serif' });
+    y += 22;
+    const moods = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1];
+    const pa = PortraitArt.random(77, 'es'), pb = PortraitArt.random(4242, 'no');
+    pa.gender = 'f'; pa.hair = 'bob'; pa.outfit = 'suit'; pb.gender = 'm'; pb.hair = 'short'; pb.beard = 'stubble'; pb.outfit = 'hivis';
+    moods.forEach((m, i) => {
+      face(g, Object.assign({}, pa, { mood: m }), 12 + i * 74, y, 70);
+      face(g, Object.assign({}, pb, { mood: m }), 700 + i * 74, y, 70);
+      label(g, (m > 0 ? '+' : '') + m, 12 + i * 74 + 35, y + 84, { align: 'center', font: '10px Segoe UI, Arial, sans-serif' });
+      label(g, (m > 0 ? '+' : '') + m, 700 + i * 74 + 35, y + 84, { align: 'center', font: '10px Segoe UI, Arial, sans-serif' });
+    });
+    y += 98;
+    label(g, 'Every hair style (age 30 and 58; the helmet of a firefighter would hide it), the beards and the glasses (80 px)', 12, y + 12, { font: '600 13px Segoe UI, Arial, sans-serif' });
+    y += 22;
+    let x = 12;
+    const cell = (p, text) => {
+      if (x + 80 > W) { x = 12; y += 104; }
+      face(g, p, x, y, 80);
+      label(g, text, x + 40, y + 94, { align: 'center', font: '10px Segoe UI, Arial, sans-serif' });
+      x += 86;
+    };
+    PortraitArt.STYLES.f.forEach((h, i) => cell({ seed: 500 + i, gender: 'f', hair: h, age: i % 2 ? 58 : 30, outfit: PortraitArt.OUTFITS[i % 5], skin: (i * 3) % 8, mood: 0.3, glasses: false }, h + ' ' + (i % 2 ? 58 : 30)));
+    PortraitArt.STYLES.m.forEach((h, i) => cell({ seed: 600 + i, gender: 'm', hair: h, age: i % 2 ? 30 : 58, outfit: PortraitArt.OUTFITS[(i + 2) % 5], skin: (i * 5 + 1) % 8, mood: 0.3, beard: false, glasses: false }, h + ' ' + (i % 2 ? 30 : 58)));
+    PortraitArt.BEARDS.forEach((b, i) => cell({ seed: 700 + i, gender: 'm', hair: 'short', age: 40, beard: b, outfit: 'casual', skin: i * 2, mood: 0.2, glasses: false }, b));
+    cell({ seed: 710, gender: 'f', hair: 'long', age: 44, glasses: 'round', outfit: 'it', mood: 0.1 }, 'round');
+    cell({ seed: 711, gender: 'm', hair: 'side', age: 52, glasses: 'square', outfit: 'suit', mood: 0.1, beard: false }, 'square');
+    return c;
+  }
+
+  // ---------- weather ----------
+  // a plain map patch in a country's colours: grass (or snow), a lake, a runway with its marks, an apron, a terminal
+  function mapBg(g, x, y, w, h, pal, snow) {
+    g.save();
+    g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x, y);
+    const k = w / 320;
+    g.fillStyle = snow ? Art.mix(pal.grass, pal.snowGround, snow) : pal.grass; g.fillRect(0, 0, w, h);
+    g.fillStyle = snow ? Art.mix(pal.grass2, pal.snowGround, snow * 0.9) : pal.grass2;
+    for (let i = 0; i < 6; i++) { g.beginPath(); g.ellipse((40 + i * 53) * k, (30 + (i * 37) % 140) * k, 26 * k, 12 * k, 0, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = pal.water; g.beginPath(); g.ellipse(262 * k, 150 * k, 46 * k, 18 * k, 0, 0, Math.PI * 2); g.fill();
+    const iso = (u, v) => [w / 2 + (u - v) * 1.0 * k, h / 2 + (u + v) * 0.5 * k];
+    const quad = (pts, fill) => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(...iso(...p)) : g.moveTo(...iso(...p)))); g.closePath(); g.fillStyle = fill; g.fill(); };
+    quad([[-150, -14], [150, -14], [150, 6], [-150, 6]], pal.asphalt);
+    g.strokeStyle = '#f4f4f0'; g.lineWidth = Math.max(1, k); g.setLineDash([6 * k, 6 * k]);
+    g.beginPath(); g.moveTo(...iso(-140, -4)); g.lineTo(...iso(140, -4)); g.stroke(); g.setLineDash([]);
+    quad([[-40, 16], [40, 16], [40, 50], [-40, 50]], snow ? Art.mix(pal.apron, '#ffffff', snow * 0.3) : pal.apron);
+    quad([[-30, 56], [30, 56], [30, 76], [-30, 76]], '#9aa2ac');
+    g.fillStyle = '#cdd3da'; g.beginPath(); const a = iso(-30, 56), b = iso(30, 56), cc = iso(30, 76), d = iso(-30, 76);
+    g.moveTo(a[0], a[1] - 14 * k); g.lineTo(b[0], b[1] - 14 * k); g.lineTo(cc[0], cc[1] - 14 * k); g.lineTo(d[0], d[1] - 14 * k); g.closePath(); g.fill();
+    g.fillStyle = '#7d8590'; g.beginPath(); g.moveTo(d[0], d[1]); g.lineTo(cc[0], cc[1]); g.lineTo(cc[0], cc[1] - 14 * k); g.lineTo(d[0], d[1] - 14 * k); g.closePath(); g.fill();
+    g.fillStyle = Art.shade(pal.forestFloor, -0.1);
+    for (let i = 0; i < 26; i++) { const tx = ((i * 97) % 300 + 10) * k, ty = ((i * 61) % 60 + (i % 2 ? 4 : 130)) * k; g.beginPath(); g.arc(tx, ty, 3.4 * k, 0, Math.PI * 2); g.fill(); }
+    g.restore();
+  }
+  const ROWS = [
+    { title: 'Snow (Sweden): snow 0.7, wind 0.25 to the right', c: 'se', snowGround: 0.8, o: { snow: 0.7, wind: 0.25, windDir: 0.2 }, light: [13, 0, 59.3] },
+    { title: 'A blizzard (Norway): snow 1, wind 0.9, storm 0.4', c: 'no', snowGround: 1, o: { snow: 1, wind: 0.9, windDir: 0.35, storm: 0.4 }, light: [11, 1, 63] },
+    { title: 'Rain (Sweden): rain 0.8, wind 0.3', c: 'se', o: { rain: 0.8, wind: 0.3, windDir: 1.2 }, light: [15, 9, 59.3] },
+    { title: 'A storm (Iceland): rain 1, wind 0.8, storm 1 — lightning in the last still', c: 'is', o: { rain: 1, wind: 0.8, windDir: 0.5, storm: 1 }, light: [14, 10, 64], flash: true },
+    { title: 'Fog (Finland): fog 0.9, wind 0.1', c: 'fi', o: { fog: 0.9, wind: 0.1 }, light: [9, 10, 60.3] },
+    { title: 'Heat haze (Greece): heat 1 — the shimmering bands rise slowly', c: 'gr', o: { heat: 1 }, light: [14, 6, 37.9] },
+    { title: 'Volcanic ash (Iceland): ash 1, wind 0.4', c: 'is', o: { ash: 1, wind: 0.4, windDir: 0.4 }, light: [12, 4, 64] },
+    { title: 'The aurora (Lapland, December, 22:00): aurora 1 over the night tint, light snow', c: 'fi', snowGround: 1, o: { aurora: 1, snow: 0.25 }, light: [22, 11, 67.9] },
+    { title: 'Everything at once at night (the frame measured): snow, rain, fog, wind, storm, heat, ash, aurora', c: 'no', snowGround: 0.5, o: { snow: 1, rain: 1, fog: 0.6, wind: 0.7, windDir: 0.4, storm: 1, heat: 1, ash: 1, aurora: 1 }, light: [23, 11, 68], flash: true }
+  ];
+  // a t with a lightning flash just begun
+  function flashT(storm, from) { for (let t = from; t < from + 200; t += 0.01) if (Sky.flash(t, storm) > 0.9) return Math.round(t * 100) / 100; return from; }
+  // one still: the map, the light, the weather — in a canvas of its own (the heat haze reads it back)
+  function still(row, t, w, h, cam) {
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const g = cv.getContext('2d'), pal = PALETTES[row.c];
+    mapBg(g, 0, 0, w, h, pal, row.snowGround || 0);
+    const L = Sky.light(...row.light);
+    Sky.shade(g, w, h, L);
+    try { Sky.draw(g, w, h, Object.assign({ t, hour: row.light[0], night: L.night, zoom: 1, camX: cam || 0, camY: (cam || 0) * 0.4 }, row.o)); } catch (e) { errors.push('Sky.draw ' + row.title + ': ' + e.message); }
+    return cv;
+  }
+  function weather() {
+    const cw = 320, ch = 180, gap = 12, W = 150 + 24 * 42 + 10;
+    const [c, g] = ArtSheet.canvas(W, 40 + ROWS.length * (ch + 40) + 38 + 6 * 46 + 8);
+    label(g, 'Sky Hub — the weather (render/sky.js Sky.draw) over a plain map, at three values of t (s), 320 × 180 px', 12, 24, { font: '600 15px Segoe UI, Arial, sans-serif' });
+    let y = 40;
+    for (const row of ROWS) {
+      label(g, row.title, 12, y + 14, { font: '600 13px Segoe UI, Arial, sans-serif' });
+      const ts = row.flash ? [1, 4.4, flashT(row.o.storm, 6)] : [1, 4.4, 9.7];
+      ts.forEach((t, i) => {
+        g.drawImage(still(row, t, cw, ch, i * 37), 12 + i * (cw + gap), y + 22);
+        label(g, 't = ' + t + (i === 2 ? ', the camera moved' : ''), 12 + i * (cw + gap), y + ch + 34, { font: '10px Segoe UI, Arial, sans-serif', color: '#777' });
+      });
+      y += ch + 40;
+    }
+    label(g, 'Sky.light by the hour (0–23) over a map patch: the tint, and the sun\'s elevation under each', 12, y + 14, { font: '600 13px Segoe UI, Arial, sans-serif' });
+    y += 26;
+    const PL = [['Stockholm 59.3° N', 59.3, 'se'], ['Lapland 67.9° N', 67.9, 'fi'], ['Athens 37.9° N', 37.9, 'gr']];
+    const lw = 40, lh = 30, x0 = 150;
+    for (let hr = 0; hr < 24; hr++) label(g, String(hr), x0 + hr * (lw + 2) + lw / 2, y + 8, { align: 'center', font: '10px Segoe UI, Arial, sans-serif' });
+    y += 12;
+    for (const [name, lat, k] of PL) for (const [mn, m] of [['June', 5], ['December', 11]]) {
+      label(g, name + ', ' + mn, 12, y + 19, { font: '11px Segoe UI, Arial, sans-serif' });
+      for (let hr = 0; hr < 24; hr++) {
+        const x = x0 + hr * (lw + 2), L = Sky.light(hr, m, lat);
+        mapBg(g, x, y, lw, lh, PALETTES[k], m === 11 && lat > 50 ? 1 : 0);
+        g.save(); g.translate(x, y); g.beginPath(); g.rect(0, 0, lw, lh); g.clip(); Sky.shade(g, lw, lh, L); g.restore();
+        label(g, L.sun.toFixed(0) + '°', x + lw / 2, y + lh + 11, { align: 'center', font: '9px Segoe UI, Arial, sans-serif', color: L.night > 0.5 ? '#3a4a8a' : '#777' });
+      }
+      y += lh + 16;
+    }
+    return c;
+  }
+
+  // ---------- checks ----------
+  function same(a, b) {
+    const da = a.getContext('2d').getImageData(0, 0, a.width, a.height).data, db = b.getContext('2d').getImageData(0, 0, b.width, b.height).data;
+    for (let i = 0; i < da.length; i++) if (da[i] !== db[i]) return false;
+    return true;
+  }
+  function check() {
+    const problems = [];
+    let looks = 0;
+    const cv = (s) => { const c = document.createElement('canvas'); c.width = c.height = s; return c; };
+    // every option of a portrait, at 48 and 160 px
+    for (const gender of ['f', 'm']) for (const hair of PortraitArt.STYLES[gender]) for (const outfit of PortraitArt.OUTFITS) for (const beard of [false].concat(PortraitArt.BEARDS)) {
+      if (gender === 'f' && beard) continue;
+      for (const glasses of [false, 'round', 'square']) for (const mood of [-1, -0.4, 0, 0.5, 1]) {
+        const p = { seed: looks, gender, hair, outfit, beard, glasses, mood, age: 20 + (looks % 46), skin: looks % 8 };
+        for (const s of looks % 9 ? [48] : [48, 160]) {
+          try { PortraitArt.draw(cv(s), p); } catch (e) { problems.push('portrait ' + JSON.stringify(p) + ' at ' + s + ': ' + e.message); }
+          looks++;
+        }
+      }
+    }
+    // the same picture for the same descriptor; random() the same twice; a partial descriptor drawn as its full one
+    for (let i = 0; i < 24; i++) {
+      const k = C[i % 6], r1 = PortraitArt.random(i * 13, k), r2 = PortraitArt.random(i * 13, k);
+      if (JSON.stringify(r1) !== JSON.stringify(r2)) problems.push('random(' + i * 13 + ', ' + k + ') differs between calls');
+      const a = cv(64), b = cv(64), f1 = cv(64), f2 = cv(64);
+      PortraitArt.draw(a, r1); PortraitArt.draw(b, r2);
+      if (!same(a, b)) problems.push('portrait random(' + i * 13 + ', ' + k + ') drawn twice differs');
+      PortraitArt.draw(f1, { seed: i }); PortraitArt.draw(f2, PortraitArt.full({ seed: i }));
+      if (!same(f1, f2)) problems.push('portrait { seed: ' + i + ' } differs from its full descriptor');
+      looks += 3;
+    }
+    // the countries' looks: lighter in the north, darker hair in the south
+    const avg = (k, f) => { let s = 0; for (let i = 0; i < 300; i++) s += f(PortraitArt.random(i, k)); return s / 300; };
+    const light = (p) => (PortraitArt.SKIN.indexOf(p.skin) <= 1 ? 1 : 0);
+    if (!(avg('se', light) > avg('gr', light) + 0.2)) problems.push('random: Sweden is not lighter-skinned than Greece on average');
+    // Sky.draw: every effect alone and all together, small and large, a 2× context, a moving camera
+    const keys = ['snow', 'rain', 'fog', 'storm', 'heat', 'ash', 'aurora'];
+    for (const [w, h, k] of [[320, 180, 1], [1280, 720, 1], [390, 844, 2]]) {
+      const c = document.createElement('canvas'); c.width = w * k; c.height = h * k;
+      const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0);
+      for (const key of keys.concat(['all'])) for (const t of [0, 0.37, 13.1, 600.5]) {
+        const o = { t, hour: 22, wind: 0.6, windDir: 2.5, zoom: 2, camX: t * 40, camY: -t * 10 };
+        if (key === 'all') keys.forEach((q) => { o[q] = 1; }); else o[key] = 1;
+        g.fillStyle = '#6f9a4e'; g.fillRect(0, 0, w, h);
+        try { Sky.draw(g, w, h, o); } catch (e) { problems.push('Sky.draw ' + key + ' ' + w + '×' + h + '@' + k + ' t ' + t + ': ' + e.message); }
+        looks++;
+      }
+    }
+    // Sky.light over the year and the latitudes
+    for (const lat of [37.9, 59.3, 67.9]) for (let m = 0; m < 12; m++) for (let hr = 0; hr < 24; hr += 0.5) {
+      const L = Sky.light(hr, m, lat);
+      if (!(L.alpha >= 0 && L.alpha <= 0.8 && L.night >= 0 && L.night <= 1 && /^rgb\(/.test(L.tint))) problems.push('Sky.light(' + hr + ', ' + m + ', ' + lat + ') → ' + JSON.stringify(L));
+      looks++;
+    }
+    const L = (hr, m, lat) => Sky.light(hr, m, lat);
+    if (!(L(0, 5, 67.9).night < 0.15)) problems.push('Lapland in June: the midnight is not light (' + JSON.stringify(L(0, 5, 67.9)) + ')');
+    if (!(L(0, 5, 59.3).alpha < L(0, 5, 37.9).alpha * 0.75)) problems.push('Stockholm\'s June night is not lighter than Athens\'s');
+    if (!(L(12, 11, 67.9).alpha > L(12, 11, 59.3).alpha + 0.05)) problems.push('Lapland\'s December noon is not darker than Stockholm\'s');
+    if (!(L(0, 11, 37.9).night > 0.99)) problems.push('Athens\'s December midnight is not night');
+    return { looks, problems };
+  }
+
+  // the cost of a frame of Sky.draw at 1280 × 720 with every effect on: the script's time, and with the drawing
+  // flushed (a 1-px read back after it), averaged over the frames
+  // (and each effect alone, flushed, less an empty frame's flush)
+  function bench(frames) {
+    frames = frames || 120;
+    const w = 1280, h = 720, c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'), bg = document.createElement('canvas'); bg.width = w; bg.height = h;
+    mapBg(bg.getContext('2d'), 0, 0, w, h, PALETTES.no, 0.5);
+    const r = (v) => Math.round(v * 100) / 100;
+    const run = (o, n) => {
+      let js = 0, fl = 0, worst = 0;
+      for (let i = -10; i < n; i++) {
+        g.drawImage(bg, 0, 0); g.getImageData(0, 0, 1, 1);
+        o.t = 5 + i / 60; o.camX = i * 2; o.camY = i;
+        const t0 = performance.now();
+        if (o.none) g.fillRect(0, 0, 1, 1); else Sky.draw(g, w, h, o);
+        const t1 = performance.now();
+        g.getImageData(0, 0, 1, 1);
+        const t2 = performance.now();
+        if (i < 0) continue;
+        js += t1 - t0; fl += t2 - t0; worst = Math.max(worst, t2 - t0);
+      }
+      return { js: r(js / n), flushed: r(fl / n), worst: r(worst) };
+    };
+    const base = { wind: 0.7, windDir: 0.4, hour: 23, night: 1, zoom: 1 };
+    const all = run(Object.assign({ snow: 1, rain: 1, fog: 1, storm: 1, heat: 1, ash: 1, aurora: 1 }, base), frames);
+    const empty = run({ none: true }, 30).flushed, each = {};
+    for (const k of ['snow', 'rain', 'fog', 'storm', 'heat', 'ash', 'aurora']) each[k] = r(run(Object.assign({ [k]: 1 }, base), 30).flushed - empty);
+    return Object.assign(all, { frames, empty, each });
+  }
+
+  ArtSheet.add('portraits', portraits);
+  ArtSheet.add('weather', weather);
+  return { check, bench, forty, still, mapBg };
 })();

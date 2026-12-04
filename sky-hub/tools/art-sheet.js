@@ -32,13 +32,22 @@
 //                                          overlaid as coloured outlines and dots
 //   snow.png                               session 2: tiles, trees, structures and terminals of Sweden and Greece at snow
 //                                          0, 0.5, 1
+//   portraits.png                          sessions 3–4: 40 random people of the six countries (PortraitArt.random) in
+//                                          every outfit and mood at 48 and 160 px, one face at nine moods, every hair
+//                                          style, beard and pair of glasses
+//   weather.png                            sessions 3–4: every weather of render/sky.js over a plain map at three t,
+//                                          and Sky.light by the hour for Stockholm, Lapland and Athens in June and
+//                                          December
 // The session 2 sheets draw from sample tables in art-sheet-page.js (SpriteSheets) while data/aircraft.js,
 // data/airlines.js and data/brands.js are not loaded.
 // Then it draws every look alone (each structure × dir × stage × night × variant, each terminal × size × dir ×
 // stage × growth × night, each tile × country × variant; the roofless terminals and snow on all of them) and reports
 // any pixel outside the bounds of
-// spec/contracts.md § 3, then every aircraft, vehicle, jet bridge and person against the size its module gives; it prints the page's errors (there must be none) and each file's size. Keep the committed
-// set in sky-hub/docs/art/ under about 2 MB. Look at every picture.
+// spec/contracts.md § 3, then every aircraft, vehicle, jet bridge and person against the size its module gives, then
+// every portrait option and weather (LookSheets.check: errors, the same picture twice, the light of the north and the
+// south); it prints the cost of a frame of Sky.draw at 1280 × 720 with every effect on (LookSheets.bench, when the
+// weather sheet is drawn), the page's errors (there must be none) and each file's size. Keep the committed
+// set in sky-hub/docs/art/ under about 2.6 MB. Look at every picture.
 // Environment: ART_SHEETS=growth,terminals-dom draws only those sheets; ART_NOCHECK=1 skips the bounds check;
 // ART_BITS=4 cuts the colours to 4 bits a channel (5 by default; the session 2 sheets are written with 256 colours); ART_SCALE=0.5 draws the zoom-1 sheets smaller.
 // The committed set: ART_SHEETS=docs (a choice of sheets at ART_SCALE 0.5 by default, the tiles at zoom 1) with sky-hub/docs/art as the
@@ -56,8 +65,8 @@ module.exports = async ({ page, desktop, ev, shot, sleep, log }) => {
   await page(url, 1500);
   log('loaded: ' + await ev(`[typeof ArtSheet, typeof StructureArt, typeof TerminalArt, typeof SceneryArt, typeof LandscapeArt, Object.keys(PALETTES).join(',')].join(' ')`));
   // the committed set (ART_SHEETS=docs): the sheets that say most, the zoom-1 ones drawn smaller to stay under 1.5 MB
-  const DOCS = ['tiles', 'terrain-zoom', 'structures', 'structures-build', 'terminals', 'growth-brief', 'zoom-0.4', 'landscapes', 'files', 'aircraft', 'vehicles', 'emblems', 'interiors', 'snow'];
-  const PNG8 = ['aircraft', 'aircraft-full', 'aircraft-zoom3', 'vehicles', 'vehicles-full', 'emblems', 'interiors', 'snow'];
+  const DOCS = ['tiles', 'terrain-zoom', 'structures', 'structures-build', 'terminals', 'growth-brief', 'zoom-0.4', 'landscapes', 'files', 'aircraft', 'vehicles', 'emblems', 'interiors', 'snow', 'portraits', 'weather'];
+  const PNG8 = ['aircraft', 'aircraft-full', 'aircraft-zoom3', 'vehicles', 'vehicles-full', 'emblems', 'interiors', 'snow', 'portraits', 'weather'];
   const docs = process.env.ART_SHEETS === 'docs';
   const only = docs ? DOCS : process.env.ART_SHEETS ? process.env.ART_SHEETS.split(',') : null;
   if (docs || process.env.ART_SCALE) await ev(`ArtSheet.setScale(${Number(process.env.ART_SCALE) || 0.5})`);
@@ -98,6 +107,18 @@ module.exports = async ({ page, desktop, ev, shot, sleep, log }) => {
       log('sprites: ' + r.looks + ' looks drawn, ' + r.out.length + ' outside their size (' + (Date.now() - t0) + ' ms)');
       for (const o of r.out.slice(0, 60)) log('  OUTSIDE ' + o.name + ': left ' + o.left + ' right ' + o.right + ' top ' + o.top + ' bottom ' + o.bottom);
     }
+  }
+  if (!process.env.ART_NOCHECK) {
+    const t0 = Date.now(), r = await ev('LookSheets.check()');
+    if (typeof r === 'string') log('PORTRAIT/WEATHER CHECK FAILED: ' + r);
+    else {
+      log('portraits and weather: ' + r.looks + ' looks drawn, ' + r.problems.length + ' problems (' + (Date.now() - t0) + ' ms)');
+      for (const p of r.problems.slice(0, 60)) log('  PROBLEM ' + p);
+    }
+  }
+  if (!only || only.includes('weather')) {
+    const r = await ev('LookSheets.bench(120)');
+    log(typeof r === 'string' ? 'SKY BENCH FAILED: ' + r : 'Sky.draw at 1280×720, every effect on: ' + r.js + ' ms a frame (script), ' + r.flushed + ' ms with the drawing flushed, worst ' + r.worst + ' ms (' + r.frames + ' frames; an empty frame flushed in ' + r.empty + ' ms; each alone, flushed: ' + Object.entries(r.each).map(([k, v]) => k + ' ' + v).join(', ') + ' ms)');
   }
   const errs = await ev('ArtSheet.errors');
   log(errs.length ? 'ERRORS:\n  ' + errs.slice(0, 40).join('\n  ') : 'no drawing errors');
