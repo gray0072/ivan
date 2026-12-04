@@ -59,6 +59,10 @@ Management and strategy game about running Stockholm Arlanda through its real hi
 
 Calm idle life strategy about a programmer's life from the first day of university in September 2010 to the 50th birthday in 2042: a deterministic hour-by-hour headless simulation (the 24-hour Weekday / Weekend routine with sliders and presets, meters, body, money, skills and the market by year, the university with exams and the stipend, jobs, offers compared side by side, interviews and reviews, homes with rent and mortgages, the partner, kids, friends, the parents and Byte the cat, illness and burnout with a way back, random event cards and the autopilot's standing answers) under a 2D cut-away home and its places drawn in Canvas 2D by the time of day, the season and the era; speeds ▶ to ▶▶▶ and ⏭; real PC parts up to 2026 bought in a shop and assembled by drag and drop with the Hardware Codex; the real history of the trade (invented after 2026); the yearly birthday report with the wheel of life, the Memoir at 50 and the Life Gallery of finished lives; plain words with term bubbles and a Dictionary; cannot be lost; saved every few seconds and on hide, resumed on the same minute, export / import; playable in English, Russian or Swedish. Full spec: [`dev-life/SPEC.md`](dev-life/SPEC.md).
 
+### sky-hub
+
+Airport economy game in free play, built from an empty field: six countries (Sweden, Norway, Finland, Iceland, Spain, Greece) with their sites (near the capital, coast, island, mountain valley, north), maps generated from a seed; building on a grid as in City Builder (runways, taxiways, aprons, stands C / E / F, towers, roads, land bought) under an isometric Canvas 2D map with the countries' palettes, the real sun and weather; three kinds of terminal (domestic, international, low-cost) in three sizes, each growing on the plot of its large size; a played day per month (flight by flight, with approach, taxi, turnaround and apron vehicles, queues at check-in, security, passports and baggage claim) and a night that books the rest; a task tray by hand, then teams with chiefs, unions and strikes, then systems and integrated systems with licences, IT, breakdowns and drills; real airlines (simplified liveries, tempers from their public business models) with offers and "Who comes if…", real shop chains, the bottleneck line, charges, loans and payback; six ranks from Airfield to World hub, the owner's asks, weather and events by country, debt, bankruptcy and checkpoints; a deterministic headless sim with a bot for the balance; saved every few seconds and resumed on the same minute; playable in English, Russian or Swedish. Full spec: [`sky-hub/SPEC.md`](sky-hub/SPEC.md).
+
 ## Project structure
 
 ```
@@ -254,6 +258,22 @@ Calm idle life strategy about a programmer's life from the first day of universi
 │   ├── data/, core/, sim/, art/, render/, ui/ # the code by role, as listed in dev-life/SPEC.md › Files
 │   ├── tools/                # life-bot (headless lives by policy), save-check, terms-check, play-check, sound-check, balance and art sheets
 │   ├── docs/                 # look frames and art sheets; showcase.gif (the chapters) for the READMEs
+│   ├── README.md, README_RU.md, README_SV.md
+│   ├── icon.svg, icon-maskable.svg, icon-192.png, icon-512.png, icon-maskable-512.png, apple-touch-icon.png
+│   ├── manifest.webmanifest  # PWA manifest
+│   ├── sw.js                # offline service worker (tools/sw-build.js)
+│   └── screenshot.png
+├── sky-hub/
+│   ├── SPEC.md, spec/*.md    # the game's own spec (Russian), split by area: plan, contracts, the code as built
+│   ├── index.html, styles.css, constants.js, game.js # markup with versioned links, styles, tuning, the thin loop
+│   ├── data/                 # countries, sites, names, buildings, terminals, ranks, aircraft, airlines, brands, domains, people, asks, events, weather, icons
+│   ├── core/                 # utils, events, storage, i18n, settings, audio, input (map gestures), cursor, update, icons
+│   ├── sim/                  # state, mapgen, placement, construction, calendar, weather, market, airlines, schedule, flights, runways, stands, turnaround, passengers, terminal, tasks, pace, people, systems, finance, loans, invest, meters, ranks, asks, events, debt, checkpoints, month (the played day and the night), actions, cheats
+│   ├── art/                  # landscapes, emblems (airline liveries), brands (shop signs), portraits, the countries' and language flags
+│   ├── render/               # palette, iso (camera), ground, scenery, airport, structures, terminals (the 9 terminals), aircraft, vehicles, people, traffic, sky (sun, weather), map
+│   ├── ui/                   # screens, newgame, hud, buildbar, placing, tray, cards, terminalcard, mapmodes, airlines, finance, opscenter, people, nightreport, sounds
+│   ├── tools/                # sim-files, minimal-airport, mapgen-check, placement-check, day-check, people-check, shots and the art sheet
+│   ├── docs/                 # generated map plans and art sheets
 │   ├── README.md, README_RU.md, README_SV.md
 │   ├── icon.svg, icon-maskable.svg, icon-192.png, icon-512.png, icon-maskable-512.png, apple-touch-icon.png
 │   ├── manifest.webmanifest  # PWA manifest
