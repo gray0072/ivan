@@ -136,6 +136,7 @@ function updateLinks() {
   floodFill(run.taxiLinked, runwayTiles, (j) => game.layer[j] === L_TAXIWAY || game.layer[j] === L_APRON);
   floodFill(run.roadLinked, highway, (j) => game.layer[j] === L_ROAD);
   run.linksDirty = false;
+  run.netVersion++;               // the taxi paths and the stands are worked out again (sim/runways.js Taxi)
 }
 
 // what a building at `fp` (of type `type`, facing `dir`) lacks to work: the card's and the ghost's warnings

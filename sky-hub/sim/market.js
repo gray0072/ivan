@@ -1,0 +1,155 @@
+'use strict';
+
+// Sky Hub — the market (SPEC.md › Рынок): how many people want to fly from here a day (by the site, the country's mix
+// of domestic, international, low-cost and charter, the season and the years), raised or lowered by the airport's
+// attractiveness (the Passengers and Airlines meters, the charges, a car park); the seats the airlines fly, the load
+// factor their flights get from it and the demand left unserved (what makes airlines come and grow); whether the
+// airport works at all; and the bottleneck line — what the peak hours lack ("Demand 2 400 a day · you serve 1 900 ·
+// short of: C stands at 07–09, security at 06:30"), the main answer to "what do I build next". Used by
+// sim/airlines.js, sim/schedule.js (the load factors), sim/month.js and the screens (the HUD's line, the Airlines and
+// Development screens).
+
+const LOAD_AIM = 0.8;           // the load factor an airline is content with: the demand above it is unserved
+const SHORT_SHARE = 0.92;       // a resource used above this share of what it has in an hour is short
+
+const Market = {
+  // × the demand from the meters, the charges and the roads
+  attract() {
+    const m = game.meters;
+    let k = (0.85 + 0.3 * m.passengers / 100) * (0.92 + 0.16 * m.airlines / 100);
+    const kinds = Terminal.list().map((b) => b.kind);
+    if (kinds.length) k *= kinds.reduce((s, kd) => s + CHARGE_ATTRACT[game.charges[kd]], 0) / kinds.length;
+    if (!this.places()) k *= 0.92;
+    return clamp(k, ATTRACT_RANGE[0], ATTRACT_RANGE[1]);
+  },
+  // departing passengers a day who want to fly: { total, seg: { dom, intl, lcc, charter } }
+  demand(month) {
+    if (month === undefined) month = game.month;
+    const c = countryDef(), y = Calendar.of(month).year;
+    const total = DEMAND_BASE * curSite().demand * Calendar.seasonDemand(month) * Math.pow(1 + DEMAND_GROWTH, y - 1) * this.attract() * diff().demand;
+    const seg = {};
+    for (const k of ['dom', 'intl', 'lcc', 'charter']) seg[k] = total * c.demand[k];
+    return { total, seg };
+  },
+  // seats a day the airlines fly in a segment (this month)
+  seats(seg) {
+    let s = 0;
+    for (const id of Airlines.flying()) if (Airlines.seg(id) === seg) s += Airlines.flightsToday(id) * AIRCRAFT[game.airlines[id].type].seats;
+    return s;
+  },
+  load(seg) {
+    const s = this.seats(seg);
+    return s ? clamp(this.demand().seg[seg] / s, LOAD_MIN, LOAD_MAX) : LOAD_MAX;
+  },
+  // passengers a day of a segment no seat is flown for (at LOAD_AIM)
+  unserved(seg) { return Math.max(0, this.demand().seg[seg] - this.seats(seg) * LOAD_AIM); },
+  // car park places
+  places() { return game.buildings.reduce((s, b) => s + (!b.build && PARKING_PLACES[b.type] ? PARKING_PLACES[b.type] : 0), 0); },
+
+  // does the airport work? { ok, missing: ['runway', 'tower', 'fire', 'terminal', 'stand'] }
+  works() {
+    const missing = [];
+    if (!Runways.list().length) missing.push('runway');
+    if (!game.buildings.some((b) => (b.type === 'towerS' || b.type === 'towerL') && !b.build)) missing.push('tower');
+    if (!fireCategory()) missing.push('fire');
+    if (!Terminal.list().some((b) => !needsWarnings('terminal', b, b.dir, b).length)) missing.push('terminal');
+    if (!Stands.list().length) missing.push('stand');
+    return { ok: !missing.length, missing };
+  },
+
+  // ── the bottlenecks of the peak hours ──
+  // the flights the analysis looks at: today's, or the schedule this month would have
+  flights() { return game.day && game.day.flights.length ? game.day.flights : Schedule.make(true); },
+  // what is short: [{ res, term, hours: [h…], need, have, text }] — res runway, lights, standC/E/F, counters, lanes,
+  // booths, terminal (its passengers an hour), bags
+  bottlenecks() {
+    const fl = this.flights().filter((f) => f.st !== 'diverted' && f.st !== 'cancelled');
+    const H0 = Math.floor(DAY_START / 60), H1 = Math.ceil(DAY_END / 60), out = [];
+    const hours = () => new Array(24).fill(0);
+    const add = (arr, a, z, n) => { for (let t = a; t < z; t += 15) { const h = Math.floor(t / 60); if (h >= 0 && h < 24) arr[h] += n * 15 / 60; } };
+    // the runway: movements an hour
+    const moves = hours();
+    for (const f of fl) { if (f.eta !== null) moves[Math.floor(f.eta / 60)]++; moves[Math.floor(f.std / 60)]++; }
+    this.short(out, 'runway', null, moves, () => Runways.capacity(), H0, H1);
+    if (Runways.list().length && !Runways.list().some((b) => Runways.lit(b))) {
+      const [a, z] = Runways.daylight();
+      if (a + DARK_MARGIN > DAY_START + 30 || z - DARK_MARGIN < DAY_END - 30) {
+        const dark = [];
+        for (let h = H0; h < H1; h++) if (h * 60 + 30 < a + DARK_MARGIN || h * 60 + 30 > z - DARK_MARGIN) dark.push(h);
+        out.push({ res: 'lights', term: null, hours: dark, need: 0, have: 0 });
+      }
+    }
+    // the stands by code: an aircraft needs a stand of its code or bigger
+    const on = { C: hours(), E: hours(), F: hours() };
+    for (const f of fl) {
+      if (f.eta === null || f.eta === undefined) continue;
+      const code = AIRCRAFT[f.type].code;
+      for (const c of STAND_CODES) if (STAND_CODES.indexOf(c) <= STAND_CODES.indexOf(code)) add(on[c], f.eta + TAXI_STD, f.std, 1);
+    }
+    const sc = Stands.counts();
+    this.short(out, 'standC', null, on.C, () => sc.C + sc.E + sc.F, H0, H1);
+    this.short(out, 'standE', null, on.E, () => sc.E + sc.F, H0, H1);
+    this.short(out, 'standF', null, on.F, () => sc.F, H0, H1);
+    // each terminal: check-in, security, passport control, its passengers an hour, the bags
+    for (const b of Terminal.list()) {
+      const kind = b.kind, ci = hours(), sec = hours(), pp = hours(), all = hours(), bags = hours();
+      for (const f of fl) {
+        if (f.term !== b.id) continue;
+        const [first, last] = PAX_ARRIVE[kind], span = first - last;
+        add(ci, f.std - first, f.std - last, f.booked * CHECKIN_SHARE[kind] * 60 / span);
+        add(sec, f.std - first + 10, f.std - last + 10, f.booked * 60 / span);
+        add(all, f.std - first, f.std - last, f.booked * 60 / span);
+        add(bags, f.std - first, f.std - last, f.booked * BAGS_PER_PAX[kind] * 60 / span);
+        if (f.intl) add(pp, f.std - first + 15, f.std - last + 15, f.booked * 60 / span);
+        if (f.eta !== null && f.eta !== undefined) {
+          add(all, f.eta + 10, f.eta + 40, f.paxArr * 2);
+          if (f.intl) add(pp, f.eta + 10, f.eta + 40, f.paxArr * 2);
+        }
+      }
+      this.short(out, 'counters', b.id, ci, () => Terminal.usable(b, 'counters') * DESK_RATE * 60, H0, H1);
+      this.short(out, 'lanes', b.id, sec, () => Terminal.usable(b, 'lanes') * LANE_RATE * 60, H0, H1);
+      if (Terminal.hasPassport(b)) this.short(out, 'booths', b.id, pp, () => Terminal.usable(b, 'booths') * BOOTH_RATE * 60, H0, H1);
+      this.short(out, 'terminal', b.id, all, () => terminalCapacity(b), H0, H1);
+      this.short(out, 'bags', b.id, bags, () => Passengers.bagRate(b) * 60, H0, H1);
+    }
+    for (const s of out) s.text = this.shortText(s);
+    return out;
+  },
+  short(out, res, term, need, have, H0, H1) {
+    const cap = have(), hrs = [];
+    let peak = 0;
+    for (let h = H0; h < H1; h++) if (need[h] > cap * SHORT_SHARE && need[h] > 0.5) { hrs.push(h); peak = Math.max(peak, need[h]); }
+    if (hrs.length) out.push({ res, term, hours: hrs, need: Math.round(peak), have: Math.round(cap) });
+  },
+  // "07–09" for a run of hours, "06:30" for one, runs joined by commas: "05–07, 19–00"
+  hoursText(h) {
+    const pad = (n) => String(n % 24).padStart(2, '0'), runs = [];
+    for (const x of h) { const r = runs[runs.length - 1]; if (r && x === r[1] + 1) r[1] = x; else runs.push([x, x]); }
+    return runs.map(([a, z]) => (a === z ? pad(a) + ':30' : pad(a) + '–' + pad(z + 1))).join(', ');
+  },
+  shortText(s) {
+    const at = this.hoursText(s.hours);
+    const name = { runway: tr('the runway'), lights: tr('runway lights'), standC: tr('C stands'), standE: tr('E stands'), standF: tr('F stands'),
+      counters: tr('check-in'), lanes: tr('security'), booths: tr('passport control'), terminal: tr('terminal space'), bags: tr('baggage') }[s.res];
+    return s.res === 'lights' ? tr('runway lights (dark at {at})', { at }) : tr('{what} at {at}', { what: name, at });
+  },
+  // the whole picture: { demand, served, seg: { dom: { demand, seats } … }, short, line }
+  summary() {
+    const d = this.demand(), fl = this.flights();
+    const served = fl.filter((f) => f.st !== 'diverted' && f.st !== 'cancelled').reduce((s, f) => s + (f.booked || 0), 0);
+    const seg = {};
+    for (const k of Object.keys(d.seg)) seg[k] = { demand: Math.round(d.seg[k]), seats: this.seats(k) };
+    const short = this.bottlenecks();
+    return { demand: Math.round(d.total), served, seg, short, attract: this.attract(), line: this.line(d.total, served, short) };
+  },
+  line(demand, served, short) {
+    const head = tr('Demand {d} a day · you serve {s}', { d: fmtNum(Math.round(demand / 100) * 100), s: fmtNum(Math.round(served / 100) * 100) });
+    if (!short.length) return head + ' · ' + tr('nothing is short');
+    return head + ' · ' + tr('short of: {list}', { list: short.slice(0, 3).map((s) => s.text).join(', ') });
+  },
+  // is there room for one more flight a day of an airline: nothing short for its stands, its terminal or the runway
+  room(id) {
+    const al = game.airlines[id], code = AIRCRAFT[al.type].code;
+    return !this.bottlenecks().some((s) => s.res === 'runway' || s.res === 'stand' + code || (s.term && s.term === al.term));
+  }
+};

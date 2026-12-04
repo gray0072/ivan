@@ -1,0 +1,238 @@
+'use strict';
+
+// Sky Hub — the airlines as partners (SPEC.md › Рынок, авиакомпании, рейсы): what each one needs to come (the
+// terminal kind, the stand code, the runway's length, the fire category, passport control, jet bridges, a cargo
+// terminal) and which of its aircraft the airport can take; the offers — at most every AIRLINE_OFFER_MONTHS, the
+// first as soon as the airport works — with the flights it wants, the charges it pays and the discount it asks:
+// Accept / With a discount for 2 years / Not now; the airlines flying here (game.airlines[id] = { flights, type, mood,
+// since, low, disc, term, fallback }), their moods at the night (the month's efficiency, the charge level, a discount
+// running, a terminal not of their kind), growth by a flight a day when they are happy and there is demand and room,
+// and cuts and leaving when they stay unhappy. Never because of anything the real company did: only how the game's
+// airport serves it. Used by sim/schedule.js, sim/market.js, sim/meters.js, sim/month.js (dawn and night), Actions and
+// the Airlines screen. Events: offer, offerAnswered, offerExpired, airlineJoined, airlineGrew, airlineCut, airlineLeft.
+
+const Airlines = {
+  def(id) { return AIRLINES[id]; },
+  kind(id) { return AIRLINE_KINDS[AIRLINES[id].kind]; },
+  temper(id) { return Object.assign({}, this.kind(id).temper, (AIRLINES[id] && AIRLINES[id].temper) || {}); },
+  flies(id) { const c = AIRLINES[id].countries; return c === 'all' || c.indexOf(game.country) >= 0; },
+  home(id) { return AIRLINES[id].home === game.country; },
+  // its flights are international (passport control): a foreign airline's always, a home one's with intlHome
+  intl(id) {
+    const a = AIRLINES[id];
+    if (a.kind === 'cargo' || a.kind === 'business') return false;
+    return !this.home(id) || !!a.intlHome;
+  },
+  // the terminal kind it uses: low-cost → lcc; a home national or regional airline's domestic flights → dom;
+  // everything international → intl; cargo and business aviation use no terminal
+  termKind(id) {
+    const a = AIRLINES[id];
+    if (a.kind === 'cargo' || a.kind === 'business') return null;
+    if (a.kind === 'lcc') return 'lcc';
+    return this.intl(id) ? 'intl' : 'dom';
+  },
+  // its passengers' market segment (sim/market.js): dom, intl, lcc, charter or null
+  seg(id) {
+    const a = AIRLINES[id];
+    if (a.kind === 'cargo' || a.kind === 'business') return null;
+    if (a.kind === 'lcc' || a.kind === 'charter') return a.kind;
+    return this.termKind(id) === 'dom' ? 'dom' : 'intl';
+  },
+  leisure(id) { const k = AIRLINES[id].kind; return k === 'lcc' || k === 'charter'; },
+  turn(id, type) { return this.temper(id).turn || AIRCRAFT[type].turn; },
+
+  // ── what the airport offers an aircraft type ──
+  longestRunway() { return Runways.list().reduce((m, b) => Math.max(m, Runways.workLen(b)), 0); },
+  bestStand() { const c = Stands.counts(); return c.F ? 'F' : c.E ? 'E' : c.C ? 'C' : null; },
+  // what the airport lacks for a type: [{ what, need }] — 'runway' (m), 'stand' (code), 'fire' (category)
+  typeMissing(type) {
+    const A = AIRCRAFT[type], out = [];
+    if (this.longestRunway() < A.runway) out.push({ what: 'runway', need: A.runway });
+    const best = this.bestStand();
+    if (!best || STAND_CODES.indexOf(best) < STAND_CODES.indexOf(A.code)) out.push({ what: 'stand', need: A.code });
+    if (fireCategory() < A.fire) out.push({ what: 'fire', need: A.fire });
+    return out;
+  },
+  // the type it brings: the first of its list the airport takes, or null
+  typeFor(id) { return AIRLINES[id].types.find((t) => !this.typeMissing(t).length) || null; },
+  // everything it lacks to come, for its easiest type: [{ what, need }] (also 'terminal' kind, 'passport', 'bridges',
+  // 'cargo' — a cargo terminal), empty when it can come
+  needs(id) {
+    const a = AIRLINES[id], kind = this.kind(id);
+    let best = null;
+    for (const t of a.types) { const m = this.typeMissing(t); if (!best || m.length < best.length) best = m; }
+    const out = (best || []).slice();
+    if (a.kind === 'cargo' && !game.buildings.some((b) => b.type === 'cargo' && !b.build)) out.push({ what: 'cargo' });
+    const tk = this.termKind(id);
+    if (tk && !Terminal.forAirline(id)) {
+      if (this.intl(id) && Terminal.list().some((b) => Terminal.kindsFor(id).indexOf(b.kind) >= 0)) out.push({ what: 'passport' });
+      else out.push({ what: 'terminal', need: tk });
+    }
+    if (kind.bridges && !Stands.list().some((s) => s.bridge && STAND_CODES.indexOf(s.code) >= 1)) out.push({ what: 'bridges' });
+    return out;
+  },
+  canCome(id) { return this.flies(id) && !this.needs(id).length; },
+  // a line of what it lacks: "an E stand, fire category 9 and jet bridges"
+  needsText(list) {
+    const parts = list.map((n) => {
+      switch (n.what) {
+        case 'runway': return tr('a {m} m runway', { m: fmtNum(n.need) });
+        case 'stand': return tr('a {code} stand', { code: n.need });
+        case 'fire': return tr('fire category {n}', { n: n.need });
+        case 'terminal': return n.need === 'lcc' ? tr('a low-cost terminal') : n.need === 'intl' ? tr('an international terminal') : tr('a domestic terminal');
+        case 'passport': return tr('passport control');
+        case 'bridges': return tr('jet bridges at E stands');
+        case 'cargo': return tr('a cargo terminal');
+      }
+      return n.what;
+    });
+    return parts.length > 1 ? tr('{list} and {last}', { list: parts.slice(0, -1).join(', '), last: parts[parts.length - 1] }) : parts[0] || '';
+  },
+
+  // ── the airlines flying here ──
+  flying() { return Object.keys(game.airlines).filter((id) => game.airlines[id].flights > 0); },
+  // its flights a day this month: a charter airline by the country's season
+  flightsToday(id) {
+    const al = game.airlines[id];
+    if (!al) return 0;
+    if (AIRLINES[id].kind === 'charter') return Math.max(0, Math.round(al.flights * Math.min(1.5, Calendar.seasonDemand())));
+    return al.flights;
+  },
+  // × its fees while its discount runs
+  feeK(id) {
+    const al = game.airlines[id];
+    return al && al.disc && game.month < al.disc.until ? 1 - al.disc.share : 1;
+  },
+  join(id, n, type, disc, mood) {
+    const t = Terminal.forAirline(id);
+    game.airlines[id] = { flights: n, type: type || this.typeFor(id), mood: mood === undefined ? MOOD_START.accept : mood, since: game.month, low: 0,
+      disc: disc ? { share: disc, until: game.month + OFFER_DISCOUNT_MONTHS } : null, term: t ? t.b.id : null, fallback: t ? t.fallback : false };
+    Meters.updateAirlines();
+    GameEvents.emit('airlineJoined', { id, flights: n, type: game.airlines[id].type });
+    return game.airlines[id];
+  },
+
+  // ── offers ──
+  // an offer may come now: none waiting, the time since the last one, an airport that works
+  maybeOffer() {
+    const o = game.offer;
+    if (o && game.month >= o.until) { game.offer = null; game.offerNext = game.month; GameEvents.emit('offerExpired', { offer: o }); }
+    if (game.offer || game.month < game.offerNext) return null;
+    if (!Market.works().ok) return null;
+    return this.makeOffer();
+  },
+  // the airlines that could be offered now, each with its weight
+  candidates() {
+    const out = [], first = !Object.keys(game.airlines).length;
+    for (const id of Object.keys(AIRLINES)) {
+      if (game.airlines[id] || !this.flies(id) || (game.declined[id] || 0) > game.month) continue;
+      if (!this.canCome(id)) continue;
+      const a = AIRLINES[id], k = this.kind(id), seg = this.seg(id);
+      let w = k.share * (this.home(id) ? 2 : 1);
+      if (seg) {
+        const left = Market.unserved(seg), type = this.typeFor(id);
+        if (left < AIRCRAFT[type].seats * LOAD_MIN) continue;
+        w *= clamp(left / (AIRCRAFT[type].seats * 4), 0.3, 2);
+      }
+      // the first airline of a new airport: a home airline that flies its kind of terminal, if one can come
+      if (first && !this.home(id)) w *= 0.05;
+      if (first && (a.kind === 'cargo' || a.kind === 'business')) w *= 0.02;
+      out.push({ id, w });
+    }
+    return out;
+  },
+  makeOffer() {
+    const list = this.candidates();
+    if (!list.length) return null;
+    game.offersMade = (game.offersMade || 0) + 1;
+    const rnd = seededRandom(hashString('offer:' + game.seed + ':' + game.month + ':' + game.offersMade));
+    let r = rnd() * list.reduce((s, c) => s + c.w, 0), pick = list[list.length - 1].id;
+    for (const c of list) { r -= c.w; if (r <= 0) { pick = c.id; break; } }
+    const k = this.kind(pick), type = this.typeFor(pick), t = Terminal.forAirline(pick);
+    const n = k.offer[0] + Math.floor(rnd() * (k.offer[1] - k.offer[0] + 1));
+    const term = t ? t.b.kind : null;
+    game.offer = { id: 'o' + game.month + '_' + game.offersMade, airline: pick, flights: n, type, discount: OFFER_DISCOUNT[AIRLINES[pick].kind],
+      months: OFFER_DISCOUNT_MONTHS, charges: term ? game.charges[term] : 'normal', term: t ? t.b.id : null, fallback: t ? t.fallback : false,
+      made: game.month, until: game.month + OFFER_KEEP_MONTHS };
+    GameEvents.emit('offer', { offer: game.offer });
+    return game.offer;
+  },
+  // the player's answer: 'accept' (its flights at today's charges), 'discount' (one more flight, the discount for two
+  // years, a happier start), 'no' (it asks again at the earliest in OFFER_DECLINED_MONTHS)
+  answer(choice) {
+    const o = game.offer;
+    if (!o) return { ok: false, reason: tr('No offer waiting') };
+    if (choice !== 'accept' && choice !== 'discount' && choice !== 'no') return { ok: false, reason: 'No such answer' };
+    game.offer = null;
+    game.offerNext = game.month + AIRLINE_OFFER_MONTHS;
+    if (choice === 'no') {
+      game.declined[o.airline] = game.month + OFFER_DECLINED_MONTHS;
+      GameEvents.emit('offerAnswered', { offer: o, choice });
+      return { ok: true, reason: null };
+    }
+    if (!this.canCome(o.airline)) { GameEvents.emit('offerAnswered', { offer: o, choice: 'gone' }); return { ok: false, reason: tr('It cannot come any more') }; }
+    const charges = CHARGE_MOOD[game.charges[Terminal.forAirline(o.airline) ? Terminal.forAirline(o.airline).b.kind : 'dom']] || 0;
+    const mood = MOOD_START[choice] + charges * this.temper(o.airline).charges * 2;
+    this.join(o.airline, o.flights + (choice === 'discount' ? 1 : 0), o.type, choice === 'discount' ? o.discount : 0, clamp(mood, 20, 95));
+    GameEvents.emit('offerAnswered', { offer: o, choice });
+    // its first flights today, when there is time left
+    if (game.day && game.phase === 'day') Schedule.addToday(o.airline);
+    return { ok: true, reason: null };
+  },
+  // "Who comes if…": every airline that flies to this country and is not here, with what it lacks (those that can come
+  // first): [{ id, name, kind, needs, text }]
+  whoComes() {
+    const out = [];
+    for (const id of Object.keys(AIRLINES)) {
+      if (game.airlines[id] || !this.flies(id)) continue;
+      const needs = this.needs(id);
+      out.push({ id, name: AIRLINES[id].name, kind: AIRLINES[id].kind, needs, text: needs.length ? tr('Comes with {what}', { what: this.needsText(needs) }) : tr('Can come now') });
+    }
+    out.sort((a, b) => a.needs.length - b.needs.length || (a.id < b.id ? -1 : 1));
+    return out;
+  },
+
+  // ── the night ──
+  // the month's moods, discounts that end, cuts and leaving, one airline growing → { joined, grew, cut, left }
+  month(eff) {
+    const res = { grew: [], cut: [], left: [] };
+    for (const id of Object.keys(game.airlines)) {
+      const al = game.airlines[id], tp = this.temper(id);
+      const t = Terminal.forAirline(id);
+      al.term = t ? t.b.id : null; al.fallback = t ? t.fallback : false;
+      let target = 30 + 65 * eff;
+      target += (CHARGE_MOOD[game.charges[t ? t.b.kind : 'dom']] || 0) * tp.charges * 3;
+      if (al.disc && game.month < al.disc.until) target += DISCOUNT_MOOD * 3;
+      if (al.fallback) target -= MOOD_FALLBACK;
+      if (!t && this.termKind(id)) target = 10;
+      al.mood = clamp(al.mood + (target - al.mood) * MONTH_MOOD_EMA, 0, 100);
+      if (al.disc && game.month + 1 >= al.disc.until) { al.disc = null; GameEvents.emit('discountEnded', { id }); }
+      al.low = al.mood < LEAVE_MOOD ? (al.low || 0) + 1 : 0;
+      if (al.low >= LEAVE_MONTHS * tp.patience * diff().patience) {
+        al.flights--;
+        al.low = 0;
+        if (al.flights <= 0) {
+          delete game.airlines[id];
+          game.declined[id] = game.month + 12;
+          res.left.push(id);
+          GameEvents.emit('airlineLeft', { id });
+        } else { res.cut.push(id); GameEvents.emit('airlineCut', { id, flights: al.flights }); }
+      }
+    }
+    // the happiest airline with demand and room grows by a flight a day
+    const grow = Object.keys(game.airlines).filter((id) => {
+      const al = game.airlines[id], seg = this.seg(id);
+      if (al.mood < GROW_MOOD || al.flights >= this.kind(id).max || !this.canCome(id)) return false;
+      if (seg && Market.unserved(seg) < AIRCRAFT[al.type].seats * LOAD_MAX) return false;
+      return Market.room(id);
+    }).sort((a, b) => game.airlines[b].mood - game.airlines[a].mood || (a < b ? -1 : 1));
+    if (grow.length) {
+      const id = grow[0];
+      game.airlines[id].flights++;
+      res.grew.push(id);
+      GameEvents.emit('airlineGrew', { id, flights: game.airlines[id].flights });
+    }
+    Meters.updateAirlines();
+    return res;
+  }
+};

@@ -129,3 +129,17 @@ TerminalArt.zones(o)         // where people stand, in tile coordinates of the p
 ```
 
 - **Snow:** every drawing takes `o.snow` (0..1; `SceneryArt` tile functions take it as an extra last argument `{ snow }`): snow on the ground diamond, on roofs, on trees; `PALETTES[c].snowGround` is the ground's colour under full snow. Ground tiles drawn by the renderer use `Art.mix(ground, snowGround, snow)`.
+
+## 8. Sessions 3–4 — portraits and the weather (art track → UI and render)
+
+```js
+// art/portraits.js
+PortraitArt.draw(canvas, p)    // a head-and-shoulders portrait filling the canvas; p = { seed, gender: 'f'|'m', age (20–65),
+                               //   skin, hair, hairColor, glasses, beard, outfit: 'suit'|'uniform'|'hivis'|'it'|'casual'|'firefighter',
+                               //   mood: -1..1 } — any field missing is picked from the seed
+PortraitArt.random(seed, country)   // a full descriptor with names-free looks typical of the country's people (varied)
+// render/sky.js — drawn over the map, in screen px, every frame (keep it cheap)
+Sky.draw(c, w, h, o)           // o = { t (s), hour (0–24), snow, rain, fog, wind (0..1 each), windDir (rad, screen),
+                               //   storm, heat, ash (0..1), aurora (0..1), zoom, camX, camY (to drift particles with the map) }
+Sky.light(hour, month, lat)    // { tint: css colour, alpha, night: 0..1 } — the day/night/twilight tint, long light summer nights in the north
+```

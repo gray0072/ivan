@@ -5,7 +5,10 @@
 // back), expand a terminal, lengthen a runway, buy an upgrade from a card. Each asks sim/placement.js first, pays
 // through sim/finance.js, starts the work in sim/construction.js, returns { ok, reason, cost, … } and emits an event
 // (placed, lineBuilt, landBought, housesBought, bulldozed, demolished, expandStarted, runwayExtendStarted, upgraded;
-// cantBuild { tool, reason } when it cannot). Used by ui/ (the build bar, the ghost, the card), the cheats and the tools.
+// cantBuild { tool, reason } when it cannot). Session 2 adds the played day's hands — do a task of the tray (one tap
+// or a choice), Q for the oldest, drag a plane to a stand — and the terminal's counters, lanes and booths (open, buy),
+// its shop places, the charge levels by terminal kind, the answer to an airline's offer and the loan; these return
+// { ok, reason, … } too. Used by ui/ (the build bar, the ghost, the card, the tray, the screens), the cheats and the tools.
 
 const Actions = {
   // any tool of the build bar: o as placement.js describes (a centre and axis, a top corner and dir, or x0..y1)
@@ -23,6 +26,7 @@ const Actions = {
     } else if (tool.type === 'terminal') {
       b = addBuilding({ type: 'terminal', kind: tool.kind, size: 0, x: c.fp.x, y: c.fp.y, w: c.fp.w, h: c.fp.h, dir: c.fp.dir,
         value: Math.round(TERMINALS[tool.kind][0].price * priceMul()) });
+      Terminal.ensure(b);
       prepareGround(c.tiles);
     } else {
       b = addBuilding({ type: tool.type, x: c.fp.x, y: c.fp.y, w: c.fp.w, h: c.fp.h, dir: c.fp.dir,
@@ -136,9 +140,80 @@ const Actions = {
     b.up = b.up || {};
     b.up[key] = (b.up[key] || 0) + 1;
     b.value += c.cost;
+    run.linksDirty = true;          // a jet bridge changes the stands, runway lights the schedule
     GameEvents.emit('upgraded', { b, key, level: b.up[key], cost: c.cost });
     return { ok: true, reason: null, cost: c.cost, b, level: b.up[key] };
   },
+
+  // ── the played day (session 2) ──
+  // a task of the tray: one tap does the obvious thing; choice = a stand id for "choose a stand"
+  doTask(id, choice) {
+    const d = game.day, k = d && d.tasks.find((x) => x.id === id);
+    if (!k) return { ok: false, reason: tr('The task is gone') };
+    if (Tasks.doTask(id, choice)) return { ok: true, reason: null, task: k };
+    return { ok: false, reason: k.kind === 'stand' ? tr('No free stand fits') : tr('Cannot do it now'), task: k };
+  },
+  // Q: the oldest task, one tap
+  doOldest() {
+    const k = Tasks.oldest();
+    return k ? this.doTask(k.id) : { ok: false, reason: tr('No tasks') };
+  },
+  // a plane dragged to a stand: before it reaches one (its stand task done by the player, or a stand changed)
+  assignStand(flightId, standId) {
+    const f = Flights.get(flightId), st = Stands.get(standId);
+    if (!f || !st) return { ok: false, reason: 'No such flight or stand' };
+    if (Flights.over(f) || f.inBlock !== null || f.st === 'taxiIn') return { ok: false, reason: tr('It is already on its way to a stand') };
+    if (!Stands.fits(st, f.type)) return { ok: false, reason: tr('{type} does not fit a {code} stand', { type: AIRCRAFT[f.type].name, code: st.code }) };
+    if (!Stands.free(st, f)) return { ok: false, reason: tr('The stand is taken') };
+    const k = game.day.tasks.find((x) => x.kind === 'stand' && x.target === f.id);
+    if (k) return this.doTask(k.id, st.id);
+    Stands.assign(f, st);
+    return { ok: true, reason: null };
+  },
+  // the counters, lanes or booths open in a terminal today (up to those installed)
+  setOpen(termId, what, n) {
+    const b = run.byId.get(termId);
+    if (!b || b.type !== 'terminal' || DESK_KINDS.indexOf(what) < 0 || !game.day) return { ok: false, reason: 'No such thing' };
+    Terminal.setOpen(b, what, n);
+    // a queue task for it is done by the player
+    const kind = { counters: 'checkin', lanes: 'lane', booths: 'booth' }[what];
+    const k = game.day.tasks.find((x) => x.kind === kind && x.target === b.id);
+    if (k && !Tasks.valid(kind, b.id)) { game.day.tasks = game.day.tasks.filter((x) => x !== k); game.day.st.tasks.player++; GameEvents.emit('taskDone', { task: k, by: 'player', late: false }); }
+    return { ok: true, reason: null, open: Terminal.open(b, what) };
+  },
+  // one more counter, lane or booth installed (up to the terminal size's most)
+  buyDesk(termId, what) {
+    const b = run.byId.get(termId), c = Terminal.buyCheck(b, what);
+    if (!c.ok) return this.fail('buyDesk', c);
+    Finance.spend('build', c.cost);
+    b.desks[what]++;
+    b.value += c.cost;
+    GameEvents.emit('deskBought', { b, what, n: b.desks[what], cost: c.cost });
+    return { ok: true, reason: null, cost: c.cost, n: b.desks[what] };
+  },
+  // a shop place's brand: a brand id, or null to close it (it fills again at a night)
+  setShop(termId, place, brandId) {
+    const b = run.byId.get(termId);
+    if (!b || b.type !== 'terminal') return { ok: false, reason: 'No such terminal' };
+    Terminal.ensure(b);
+    if (!(place >= 0 && place < b.shops.length)) return { ok: false, reason: 'No such place' };
+    if (brandId !== null && !Terminal.brandOk(b, place, brandId)) return { ok: false, reason: tr('This brand cannot open here') };
+    b.shops[place] = brandId;
+    GameEvents.emit('shopSet', { b, place, brand: brandId });
+    return { ok: true, reason: null };
+  },
+  // the charges of a terminal kind: 'low' | 'normal' | 'high'
+  setCharges(kind, level) {
+    if (!TERMINAL_KINDS[kind] || !CHARGE_LEVELS[level]) return { ok: false, reason: 'No such level' };
+    const from = game.charges[kind];
+    game.charges[kind] = level;
+    GameEvents.emit('charges', { kind, level, from });
+    return { ok: true, reason: null };
+  },
+  // an airline's offer: 'accept' | 'discount' | 'no'
+  answerOffer(choice) { return Airlines.answer(choice); },
+  takeLoan(amount) { return Loans.take(amount); },
+  repayLoan(amount) { return Loans.repay(amount); },
 
   fail(tool, c) {
     GameEvents.emit('cantBuild', { tool, reason: c.reason });

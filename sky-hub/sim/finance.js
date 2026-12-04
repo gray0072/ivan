@@ -2,11 +2,23 @@
 
 // Sky Hub — the money: every payment and income goes through here by kind (the lines of the books), the monthly
 // upkeep of what is built (data/buildings.js `upkeep`, a share of its value a year; paved tiles LAYER_UPKEEP) and the
-// staff's wages (WAGE_MONTH × the country's wage level), charged at the night, and the history of months. Session 1
-// has no income but refunds. Used by sim/actions.js, sim/month.js, sim/cheats.js, ui/ (the HUD, Finance) and the tools.
+// staff's wages (WAGE_MONTH × the country's wage level), charged at the night, and the history of months. Session 2
+// adds the played day's income and costs (fees, shops, parking, the desks' hours, fines), counted also as the day's
+// lines (game.day.inc) so the night can count the rest of the month from them (sim/month.js), small flows booked
+// without losing the fractions (flow), the brands' rent and the loan's interest at the night.
+// Used by sim/actions.js, sim/month.js, sim/cheats.js, the session 2 sim, ui/ (the HUD, Finance) and the tools.
 //
-// Kinds — out: build (buildings, paving, embankment, clearing, bulldozer), land (land, houses), upkeep, wages;
-//         in:  refund (demolishing), cheat.
+// Kinds — out: build (buildings, paving, embankment, clearing, bulldozer, desks), land (land, houses), upkeep, wages,
+//              desks (agents and screeners by the hour), fines (to airlines: delays, diversions), interest (the loan),
+//              repay (the loan paid back);
+//         in:  refund (demolishing), cheat, landing, pax, security, shops, parking, cargo, fuel, stands (parking at
+//              the stand), rent (the brands, a month), loan (money borrowed).
+// The day's kinds (DAY_KINDS) are what the played day stands for: the night counts the rest of the month from them.
+
+const DAY_KINDS = ['landing', 'pax', 'security', 'shops', 'parking', 'cargo', 'fuel', 'stands', 'desks', 'fines'];
+// the lines of income and of costs a month that come from running the airport (for the Finance screen's order)
+const FINANCE_IN = ['landing', 'pax', 'security', 'shops', 'parking', 'cargo', 'fuel', 'stands', 'rent', 'refund', 'loan', 'cheat'];
+const FINANCE_OUT = ['wages', 'upkeep', 'desks', 'fines', 'interest', 'repay', 'build', 'land'];
 
 const Finance = {
   spend(kind, amount) {
@@ -15,6 +27,7 @@ const Finance = {
     game.money -= amount;
     const o = game.finance.cur.out;
     o[kind] = (o[kind] || 0) + amount;
+    this.dayLine('out', kind, amount);
     GameEvents.emit('money', { money: game.money, delta: -amount, kind });
   },
   earn(kind, amount) {
@@ -23,7 +36,28 @@ const Finance = {
     game.money += amount;
     const o = game.finance.cur.in;
     o[kind] = (o[kind] || 0) + amount;
+    this.dayLine('in', kind, amount);
     GameEvents.emit('money', { money: game.money, delta: amount, kind });
+  },
+  // the played day's own lines (what the night counts the rest of the month from)
+  dayLine(side, kind, amount) {
+    const d = game.day;
+    if (!d || game.phase !== 'day' || DAY_KINDS.indexOf(kind) < 0) return;
+    d.inc[side][kind] = (d.inc[side][kind] || 0) + amount;
+  },
+  // a small flow booked step by step (a shop's takings, the desks' hours): the fractions are kept until a whole unit
+  // (in: amount > 0, out: amount < 0); no event
+  flow(kind, amount) {
+    if (!amount) return;
+    const k = (amount > 0 ? 'in:' : 'out:') + kind;
+    run.frac[k] = (run.frac[k] || 0) + Math.abs(amount);
+    const whole = Math.floor(run.frac[k]);
+    if (whole < 1) return;
+    run.frac[k] -= whole;
+    const side = amount > 0 ? 'in' : 'out', o = game.finance.cur[side];
+    game.money += amount > 0 ? whole : -whole;
+    o[kind] = (o[kind] || 0) + whole;
+    this.dayLine(side, kind, whole);
   },
 
   // staff of one building now (none while it is first being built; a growing terminal keeps its old size's)

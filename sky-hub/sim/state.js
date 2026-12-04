@@ -14,15 +14,28 @@
 //   towns: [{ x, y, r, main }], plot: { x, y, w, h, axis, frame, pw, ph }, wind: { rose: [8], main },
 //   money, month (played months since the start, 0 = March of year 1), clock (minutes into the day), phase 'day' | 'night',
 //   rank (1..6), paxYear, cheated,
-//   buildings: [{ id, type, x, y, w, h, dir, variant, value, build, up, kind?, size?, axis?, len? }], nextId,
-//   finance: { cur: { in: {}, out: {} }, history: [{ month, in, out, money }] }
+//   buildings: [{ id, type, x, y, w, h, dir, variant, value, build, up, kind?, size?, axis?, len?,
+//                 desks?: { counters, lanes, booths, size }, shops?: [brand id | null] }], nextId,
+//   finance: { cur: { in: {}, out: {} }, history: [{ month, in, out, money }] },
+//   — session 2 (migrateGame adds them to an older save) —
+//   charges: { dom, intl, lcc: 'low' | 'normal' | 'high' }, airlines: { id: { flights, type, mood, since, low, disc, term,
+//   fallback } }, offer, offerNext, offersMade, declined: { id: month }, loan, meters: { airlines, passengers, … },
+//   stats: { firstFlight, paxMonths: [the last 12 months' passengers] }, domains: { domain: level },
+//   day: the played day (sim/month.js Day.begin: flights, stands, terminals' queues, runway slots, tasks, its stats)
 // }
 let game = null;
 
 const run = {
   W: 0, H: 0,
   speed: SPEED_DEFAULT,           // index into SPEEDS
-  pace: 'empty',                  // 'busy' | 'idle' | 'empty' (HOUR_SECONDS); session 1 has no flights: always empty
+  pace: 'empty',                  // 'busy' | 'idle' | 'empty' (HOUR_SECONDS), set by sim/pace.js every frame of the day
+  paceWhy: 'empty',               // why (PACE_WHY of sim/pace.js)
+  busyUntil: 0,                   // the game minute the busy pace lingers to after the tray empties
+  dayAcc: 0,                      // game minutes of the day not yet stepped (sim/month.js steps DAY_STEP at a time)
+  netVersion: 0,                  // bumped whenever the links are recomputed: the taxi paths and stands are worked out again
+  frac: {},                       // the fractions of small money flows not yet booked (sim/finance.js flow)
+  vehicles: [],                   // the apron vehicles out now (sim/turnaround.js Vehicles; not saved)
+  vehicleId: 0,
   nightLeft: 0,                   // real seconds (at 1×) of the night still to show; 0 = day
   occ: null,                      // Int32Array: building id on each tile, 0 = none (a terminal covers its whole plot)
   byId: new Map(),
@@ -100,6 +113,27 @@ function reindex() {
   run.nightLeft = game.phase === 'night' ? NIGHT_SECONDS : 0;
   run.zonesDirty = true;
   run.linksDirty = true;
+  run.dayAcc = 0;
+  run.busyUntil = 0;
+  run.frac = {};
+  run.vehicles = [];
+}
+
+// the fields of session 2 on a game that lacks them (a new game, a session 1 save)
+function migrateGame(g) {
+  if (!g.charges) g.charges = { dom: 'normal', intl: 'normal', lcc: 'normal' };
+  if (!g.airlines) g.airlines = {};
+  if (g.offer === undefined) g.offer = null;
+  if (g.offerNext === undefined) g.offerNext = 0;
+  if (g.offersMade === undefined) g.offersMade = 0;
+  if (!g.declined) g.declined = {};
+  if (g.loan === undefined) g.loan = 0;
+  if (!g.meters) g.meters = Object.assign({}, METERS_START);
+  if (!g.stats) g.stats = { firstFlight: null, paxMonths: [] };
+  if (!g.domains) { g.domains = {}; for (const k of Object.keys(DOMAINS)) g.domains[k] = 0; }
+  if (g.day === undefined) g.day = null;
+  for (const b of g.buildings) if (b.type === 'terminal' && !b.desks) Terminal.ensure(b);
+  return g;
 }
 
 // a new game: the map from the country, the site and the seed (sim/mapgen.js), the start budget of the difficulty
@@ -118,15 +152,19 @@ function newGame(opts) {
     buildings: [], nextId: 1,
     finance: { cur: { in: {}, out: {} }, history: [] }
   });
+  migrateGame(game);
   reindex();
+  Day.begin();
   GameEvents.emit('newGame', { game });
   return game;
 }
 
 // takes a loaded game (core/storage.js Store.loadGame) as the current one
 function setGame(g) {
-  game = g;
+  game = migrateGame(g);
   reindex();
+  // a save of the day without its played day (session 1): the day begins again from its clock
+  if (game.phase === 'day' && (!game.day || game.day.month !== game.month)) Day.begin(game.clock);
   GameEvents.emit('loaded', { game });
   return game;
 }

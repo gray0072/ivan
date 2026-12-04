@@ -1,41 +1,176 @@
 'use strict';
 
-// Sky Hub — the clock (SPEC.md › Время): every month the day is played from 05:00 to 23:30 at the pace (a game hour is
-// HOUR_SECONDS[pace] real seconds at 1×: busy, idle, or empty — no flights at all, all of session 1), × the speed
-// (SPEEDS); then the night counts the rest of the month at once — the month's upkeep and wages paid, construction one
-// night on, the next month — and lasts NIGHT_SECONDS for the eye before the dawn. Events: `night` { report } and
+// Sky Hub — the clock (SPEC.md › Время): every month one day is played from 05:00 to 23:30 flight by flight (Day:
+// sim/flights.js, sim/passengers.js, sim/tasks.js), at the pace of sim/pace.js — a game hour is HOUR_SECONDS[pace]
+// real seconds at 1× (busy with tasks in the tray, idle while flights run on their own, empty with none) — × the speed
+// (SPEEDS). The sim always steps DAY_STEP game minutes at a time, so the day's result never depends on the pace or
+// the frame rate; game.clock is the time of the last step and Month.now() the smooth time between steps for the
+// drawing. Then the night counts the rest of the month at once: the played day's lines × the other days
+// (DAYS_PER_MONTH − 1), the brands' rent, the loan's interest, the month's efficiency (the played day's score for
+// DAY_WEIGHT, the services' level for the rest) moving the airlines' moods (they grow, cut, leave), the passengers of
+// the year, the month's upkeep and wages, construction one night on, a brand for a free shop place, the next month —
+// and lasts NIGHT_SECONDS for the eye before the dawn, which makes the next day's flights. Events: `night` { report },
 // `dawn` { month, label }. Called by game.js every frame (`Month.update(dt)`), by sim/cheats.js (Shift+N) and the tools.
 
+// ── the played day: game.day ──
+const Day = {
+  // the day's flights from the airlines here, the wind, empty queues; `from`: a day picked up mid-way (an old save)
+  begin(from) {
+    const rnd = seededRandom(hashString('day:' + game.seed + ':' + game.month));
+    const t0 = Math.max(DAY_START, from || DAY_START);
+    game.day = {
+      month: game.month, wind: Runways.makeWind(rnd), flights: [], nextId: 1,
+      stands: {}, terms: {}, rw: {}, trucks: [], tasks: [], later: [], taskId: 0, hour: Math.floor(t0 / 60),
+      parkLeft: Market.places() / PARK_DAYS,
+      inc: { in: {}, out: {} },
+      st: {
+        scheduled: 0, arr: 0, dep: 0, offBlock: 0, onTime: 0, delaySum: 0, adelaySum: 0, held: 0, diverted: 0, cancelled: 0,
+        paxDep: 0, paxArr: 0, paxBoarded: 0, missed: 0, lostBags: 0, vehicles: 0,
+        wait: { checkin: 0, security: 0, passport: 0, claim: 0 }, waited: { checkin: 0, security: 0, passport: 0, claim: 0 },
+        maxWait: { checkin: 0, security: 0, passport: 0, claim: 0 },
+        tasks: { made: 0, player: 0, team: 0, duty: 0, expired: 0, overflow: 0, vanished: 0 }
+      }
+    };
+    run.vehicles = [];
+    run.busyUntil = 0;
+    for (const b of Terminal.list()) Terminal.state(b);
+    const d = game.day;
+    d.flights = Schedule.make().filter((f) => f.eta >= t0 + 10);
+    d.st.scheduled = d.flights.length;
+    Airlines.maybeOffer();
+    return d;
+  },
+  // one step of DAY_STEP game minutes at minute t
+  step(t) {
+    const d = game.day;
+    Flights.step(t);
+    Passengers.step(t, DAY_STEP);
+    Tasks.step(t);
+    // an airline offer may come any hour (the first one as soon as the airport works)
+    const h = Math.floor(t / 60);
+    if (h !== d.hour) { d.hour = h; Airlines.maybeOffer(); }
+  },
+  // the tools and Shift+N: the day stepped on to minute `min` (no drawing, no pace)
+  runTo(min) {
+    if (!game.day) this.begin(game.clock);
+    while (game.phase === 'day' && game.clock < Math.min(min, DAY_END)) { this.step(game.clock); game.clock += DAY_STEP; }
+    run.dayAcc = 0;
+    Flights.updatePos(game.clock);
+    Vehicles.updatePos(game.clock);
+  },
+  // the day's score 0..1 and its parts: the tasks done in time, the departures on time, the queues, the bags
+  score() {
+    const st = game.day.st, k = st.tasks;
+    const done = k.player + k.team + k.duty;
+    const tasks = done ? (k.player + k.team + 0.4 * k.duty) / done : 1;
+    const moves = st.offBlock + st.diverted + st.cancelled;
+    const onTime = moves ? st.onTime / moves : 1;
+    let w = 0, n = 0;
+    for (const q of ['checkin', 'security', 'passport']) { w += st.wait[q]; n += st.waited[q]; }
+    const avg = n ? w / n : 0;
+    const queues = clamp(1 - Math.max(0, avg - QUEUE_OK_MIN) / 20, 0, 1);
+    const bagsAll = st.paxBoarded * 0.5 + st.paxArr * 0.5;
+    const bags = clamp(1 - (bagsAll ? st.lostBags / bagsAll * 10 : 0), 0, 1);
+    const W = DAY_SCORE_W;
+    const score = W.tasks * tasks + W.onTime * onTime + W.queues * queues + W.bags * bags;
+    return { score, tasks, onTime, queues, bags, wait: avg };
+  },
+  // the efficiency of the services run without the player's hands (level 0: the duty officer)
+  baseEff() {
+    const ks = Object.keys(DOMAINS);
+    return ks.reduce((s, k) => s + DOMAINS[k].levels[(game.domains && game.domains[k]) || 0].eff, 0) / ks.length;
+  },
+  // the day is over: what is still out finishes in the night → its summary
+  end() {
+    const d = game.day;
+    d.tasks = []; d.later = [];   // nothing left for the hands
+    Flights.close();
+    const sc = this.score(), st = d.st;
+    return {
+      score: sc, flights: st.scheduled, arr: st.arr, dep: st.dep, onTime: st.onTime, offBlock: st.offBlock,
+      delay: st.offBlock ? st.delaySum / st.offBlock : 0, airportDelay: st.offBlock ? st.adelaySum / st.offBlock : 0,
+      diverted: st.diverted, cancelled: st.cancelled, held: st.held,
+      lost: d.flights.filter((f) => f.st === 'diverted' || f.st === 'cancelled').reduce((o, f) => { o[f.why] = (o[f.why] || 0) + 1; return o; }, {}),
+      paxDep: Math.round(st.paxDep), paxArr: Math.round(st.paxArr), missed: st.missed, lostBags: st.lostBags,
+      maxWait: Object.assign({}, st.maxWait), tasks: Object.assign({}, st.tasks), inc: d.inc
+    };
+  }
+};
+
 const Month = {
-  // how fast the day goes: session 2 sets run.pace from the flights and the tray; with no flights it is 'empty'
+  // how fast the day goes now: 'busy' | 'idle' | 'empty' (sim/pace.js sets run.pace every frame)
   pace() { return HOUR_SECONDS[run.pace] ? run.pace : 'empty'; },
+  paceInfo() { return game ? Pace.mode() : null; },
   speed() { return SPEEDS[run.speed] || 0; },
   setSpeed(i) { run.speed = clamp(i | 0, 0, SPEEDS.length - 1); GameEvents.emit('speed', { speed: run.speed }); },
   // 0..1 through the played day
-  dayFraction() { return clamp((game.clock - DAY_START) / (DAY_END - DAY_START), 0, 1); },
+  dayFraction() { return clamp((this.now() - DAY_START) / (DAY_END - DAY_START), 0, 1); },
+  // the smooth minute of the day for the drawing (game.clock is the last step's)
+  now() { return game ? Math.min(DAY_END, game.clock + (game.phase === 'day' ? run.dayAcc : 0)) : DAY_START; },
 
   // dt real seconds since the last frame
   update(dt) {
     if (!game) return;
     const s = this.speed();
-    if (!s || !(dt > 0)) return;
+    if (game.phase === 'day' && !game.day) Day.begin(game.clock);
+    if (!s || !(dt > 0)) { if (game.phase === 'day') Pace.update(); return; }
     if (game.phase === 'night') {
       run.nightLeft -= dt * s;
       if (run.nightLeft <= 0) this.dawn();
       return;
     }
-    game.clock += dt * s * 60 / HOUR_SECONDS[this.pace()];
-    if (game.clock >= DAY_END) { game.clock = DAY_END; this.night(); }
+    let hs = Pace.update();
+    run.dayAcc += dt * s * 60 / hs;
+    while (run.dayAcc >= DAY_STEP && game.phase === 'day') {
+      Day.step(game.clock);
+      game.clock += DAY_STEP;
+      run.dayAcc -= DAY_STEP;
+      if (game.clock >= DAY_END) { game.clock = DAY_END; run.dayAcc = 0; this.night(); break; }
+      // the pace changed with this step (a task appeared): the rest of the frame goes at the new pace
+      const h2 = Pace.update();
+      if (h2 !== hs) { run.dayAcc *= hs / h2; hs = h2; }
+    }
+    if (game.phase === 'day') {
+      const t = this.now();
+      Flights.updatePos(t);
+      Vehicles.updatePos(t);
+    }
   },
 
   // the day is over: the rest of the month in one go → the night report
   night() {
     const ended = game.month;
+    if (game.phase === 'day' && game.day) Day.runTo(DAY_END);
+    const day = game.day ? Day.end() : null;
     game.phase = 'night';
     game.clock = DAY_END;
+    run.dayAcc = 0;
+    // the other days of the month, like the played one
+    const restDays = DAYS_PER_MONTH - 1, rest = { in: {}, out: {} };
+    if (day) {
+      for (const k of Object.keys(day.inc.in)) { const a = Math.round(day.inc.in[k] * restDays); Finance.earn(k, a); rest.in[k] = a; }
+      for (const k of Object.keys(day.inc.out)) { const a = Math.round(day.inc.out[k] * restDays); Finance.spend(k, a); rest.out[k] = a; }
+    }
+    const rent = Math.round(Terminal.rent());
+    if (rent) Finance.earn('rent', rent);
+    const interest = Loans.night();
+    // the month's efficiency: the played day for DAY_WEIGHT, the services' level for the rest
+    const base = Day.baseEff();
+    const eff = day && day.flights ? DAY_WEIGHT * day.score.score + (1 - DAY_WEIGHT) * base : base;
+    const before = Object.assign({}, game.meters);
+    const airlines = Airlines.month(eff);
+    const meters = Meters.month(before);
+    // the passengers of the month and of the last 12
+    const pax = day ? Math.round((day.paxDep + day.paxArr) * DAYS_PER_MONTH) : 0;
+    game.stats.paxMonths.push(pax);
+    if (game.stats.paxMonths.length > MONTHS_PER_YEAR) game.stats.paxMonths.splice(0, game.stats.paxMonths.length - MONTHS_PER_YEAR);
+    game.paxYear = game.stats.paxMonths.reduce((a, b) => a + b, 0);
     const books = Finance.closeMonth();         // the month as it was played: what opens tonight is paid from the next
     const finished = Construction.night();
+    const brands = Terminal.fillPlaces(seededRandom(hashString('brands:' + game.seed + ':' + ended)));
     game.month++;
+    game.day = null;
+    run.vehicles = [];
     run.nightLeft = NIGHT_SECONDS;
     const report = {
       month: ended, label: Calendar.label(ended), next: Calendar.label(game.month),
@@ -43,7 +178,10 @@ const Month = {
       building: Construction.list().map((b) => ({ id: b.id, type: b.type, name: bName(b), left: b.build.left })),
       upkeep: books.out.upkeep || 0, wages: books.out.wages || 0,
       spent: books.spent, income: books.income, out: books.out, in: books.in,
-      money: game.money, change: books.income - books.spent
+      money: game.money, change: books.income - books.spent,
+      // session 2
+      day, rest, rent, interest, loan: game.loan, eff, pax, paxYear: game.paxYear, meters,
+      airlines, brands: brands.map((x) => ({ term: x.b.id, place: x.i, brand: x.brand })), offer: game.offer
     };
     GameEvents.emit('night', { report });
     return report;
@@ -53,6 +191,8 @@ const Month = {
     game.phase = 'day';
     game.clock = DAY_START;
     run.nightLeft = 0;
+    run.dayAcc = 0;
+    Day.begin();
     GameEvents.emit('dawn', { month: game.month, label: Calendar.label() });
   },
   // a whole month at once (Shift+N, the tools): the rest of the day, the night and the dawn → the night report
