@@ -1,0 +1,30 @@
+# Sky Hub — the work plan
+
+Part of [SPEC.md](../SPEC.md). How the game is built session by session (SPEC.md › План работ), which work runs in parallel and how it stays safe. Updated at the end of every session.
+
+## How a session works
+
+- **The main session is the integrator.** It writes the contracts ([contracts.md](contracts.md)), starts the tracks, merges them, runs the checks, bumps `?v=N`, runs `tools/sw-build.js`, commits and pushes.
+- **A track is an agent in its own git worktree** (a branch `sky-hub/s<N>-<track>`) with a written brief: the goal, the files it owns, the contracts it builds on, the checks it must pass. A track commits only its own files and ends with a short report.
+- **At most two tracks at a time** (the user's choice). A session may run its tracks in two rounds when one needs the other's code (round 1: sim ‖ art, round 2: map and UI on top of both).
+- **One owner per file.** Every file is listed under exactly one track; the rest is read-only for it. A track that finds a contract wrong does not change it: it works around it with a `// CONTRACT:` note and says so in its report.
+- **One headless Chrome at a time** (`tools/cdp.js` holds a lock); sim tracks test in Node only.
+
+## The sessions
+
+### Session 1 — Map and building
+
+| Round | Track | Owns | Builds | Done when |
+|---|---|---|---|---|
+| 1 | **A · Sim** (Node) | `constants.js`, `data/` (countries, sites, names, buildings, terminals, ranks), `core/` (utils, events, i18n, storage, settings), `sim/` (state, mapgen, placement, construction, finance, calendar, month, actions, cheats), `tools/` (sim-files, minimal-airport, mapgen-check, placement-check), `spec/code.md` | The state, the map generator for 6 countries × their sites, every placement rule, lines, land, runways, terminals on their plots and their growth, building in nights, upkeep, the month clock, the save, the cheats of session 1 | `mapgen-check` passes for every country × site × 50 seeds; `placement-check` passes; a minimal airport is built and saved/loaded headless |
+| 1 | **B · Art** (visual) | `render/palette.js`, `render/art.js`, `render/scenery.js`, `render/structures.js`, `render/terminals.js`, `art/landscapes.js`, `art/flag-*.svg`, `icon.svg`, `icon-maskable.svg`, `tools/art-sheet.*`, `docs/art/` | The country palettes, trees and houses by country, hills and mountains, every building of SPEC.md › Что строится, the 9 terminals with their reserve and their growth, construction stages, the country pictures for the New game cards, the icon | Review sheets in `docs/art/` show everything at two zooms, by day and night, no page errors |
+| 2 | **C · Map and UI** (visual) | `index.html`, `styles.css`, `game.js`, `core/` (input, cursor, update, audio, icons), `data/icons.js`, `render/` (iso, ground, airport, map), `ui/` (screens, newgame, hud, buildbar, cards, sounds), `tools/shots.js` | The isometric map with the country palettes, the start screen, New game in four steps, the HUD, the build bar with tabs, the ghost, lines by drag, the building card with Expand / Demolish, the night summary line, phone and desktop | A minimal airport is built by hand on a phone and a desktop in headless Chrome; screenshots; no page errors |
+
+### Session 2 — Flights and passengers
+Planned after session 1: the played day and the night, pace, flights, the turnaround, the task tray, check-in, security, passports, baggage, the 9 terminals at work, charges, shops, the market and bottlenecks, airlines with offers.
+
+### Session 3 — People and automation
+### Session 4 — Growth
+### Session 5 — Finish
+
+(See SPEC.md › План работ; each gets its track table here when it starts.)
