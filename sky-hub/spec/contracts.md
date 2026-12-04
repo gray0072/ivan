@@ -87,3 +87,31 @@ LandscapeArt.draw(canvas, country)   // fills the canvas (any size) with a small
 ## 5. Storage keys
 
 All start with `skyHub.`: `skyHub.game.v1`, `skyHub.checkpoints.v1`, `skyHub.records.v1`, `skyHub.settings.v1`, `skyHub.difficulty`, `skyHub.sound`, `skyHub.lang`.
+
+## 6. Session 2 — aircraft, vehicles, people, emblems, signs (art track → sim and render)
+
+Data formats follow `arlanda-rising` (read its `data/aircraft.js`, `data/airlines.js`, `data/brands.js`): the sim track writes the data, the art track draws from it.
+
+- **Aircraft types** (`data/aircraft.js`, `AIRCRAFT[id]`), ids fixed: `atr72`, `dh8d`, `e190`, `a220`, `a320`, `a321`, `b738`, `b38m`, `a330`, `b789`, `b77w`, `a359`, `a388`, `b748f`, `gl7t`. Every entry has the drawing fields `span`, `length` (m), `engines` (`'jet'`/`'prop'`), `engineCount` (2/4), `mount` (`'wing'`/`'tail'`), `wing` (`'low'`/`'high'`), `tail` (`'low'`/`'t'`), `decks` (1/2), `cargo` (true for freighters: no windows); the sim adds its own fields.
+- **Liveries** (`data/airlines.js`, `AIRLINES[id].livery`): one current livery per airline in arlanda-rising's livery format without `from`/`to`: `{ top, belly, line, line2, tail, titles, emblem }`, `emblem` as arlanda's emblem arrays (`['text', 'SAS', '#1f3f8f']` …).
+- **Brand signs** (`data/brands.js`, `BRANDS[id]`): `sign: [background, text]`, `glyph` (one or two letters), `name`.
+
+```js
+// render/aircraft.js
+AircraftArt.draw(c, type, livery, hdg, o)   // o = { night, scale }; origin = the aircraft's centre on the ground (z 0)
+AircraftArt.shadow(c, type, hdg)            // the ground shadow alone (the renderer draws a plane in the air: shadow at z 0, plane raised by z)
+AircraftArt.size(type)                      // { r } — half the bounding size in px, for the cache canvas
+// render/vehicles.js
+VehicleArt.draw(c, type, hdg, o)            // type: fuelTruck, bagTug, bagCart, pushTug, catering, stairs, paxBus, coach, car, taxi,
+                                            // plough, sweeper, fireTruck, deicer, followMe, loader, gpu; o = { night, variant, load }
+VehicleArt.jetbridge(c, o)                  // o = { length (tiles), hdg, extended 0..1, night }: from its rotunda at the origin
+// render/people.js
+PeopleArt.person(c, kind, variant, frame)   // kind: pax, business, tourist, child, worker (hi-vis vest), crew; frame 0..3 walking
+// art/emblems.js, art/brands.js
+EmblemArt.draw(c, emblem, x, y, size)       // a fin emblem or a card's logo from the livery's emblem array
+BrandArt.sign(c, brand, x, y, w, h)         // a shop's sign from its descriptor
+```
+
+- **Heading** `hdg` in radians in map space: `0` = +x (along u), `π/2` = +y. All drawings at zoom 1 in world px, 1 tile = 50 m (an A320 is ≈ 0.75 tile long). The renderer caches aircraft per 32 headings and vehicles per 16 headings per zoom bucket, so a drawing is deterministic for its arguments.
+
+Changed after the session 2 art track (its report): aircraft, vehicles and jet bridges use **1.0 px a metre of height** (`AIRCRAFT_Z_PER_M`, `VEHICLE_Z_PER_M`) — at 1.4 a fuselage looked inflated; buildings keep 1.4, people stay taller on purpose. An A320 is ≈ 27–34 px long at zoom 1 by heading. Extras beyond § 6: `AircraftArt.door(type)` (the front-left door, for the jet bridge's `z` and reach), `VehicleArt.size/dims/offset/bridgeSize/bridgeReach`, `EmblemArt.logo/drawOnFin/url`, `BrandArt.url`, `PeopleArt.BOX/KINDS`; optional livery fields `nose`, `engine`, `titleColor`, `winglet`, `wing`, `stab`. The sample tables of the 15 types, 17 liveries and 10 brands are in `tools/art-sheet-page.js` (`SpriteSheets`).

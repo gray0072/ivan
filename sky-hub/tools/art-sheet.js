@@ -20,12 +20,21 @@
 //   zoom-0.4.png                           terminals and structures zoomed out, by day and night
 //   landscapes.png                         the New game pictures
 //   files.png                              the flags and the icons (a screenshot of the page)
+//   aircraft.png                           session 2: the 15 types at 8 headings in four liveries each (zoom 1), at night,
+//                                          in the air with the shadow, at zoom 2; aircraft-full.png all of it bigger,
+//                                          aircraft-zoom3.png close-ups
+//   vehicles.png                           every vehicle at 8 headings, at night, a baggage train, the jet bridge
+//                                          extending, people (every kind, variants, frames), a stand with its turnaround;
+//                                          vehicles-full.png bigger
+//   emblems.png                            the card logos and the emblems, the fins at zoom 4, the brands' signs
+// The session 2 sheets draw from sample tables in art-sheet-page.js (SpriteSheets) while data/aircraft.js,
+// data/airlines.js and data/brands.js are not loaded.
 // Then it draws every look alone (each structure × dir × stage × night × variant, each terminal × size × dir ×
 // stage × growth × night, each tile × country × variant) and reports any pixel outside the bounds of
-// spec/contracts.md § 3; it prints the page's errors (there must be none) and each file's size. Keep the committed
-// set in sky-hub/docs/art/ under about 1.5 MB. Look at every picture.
+// spec/contracts.md § 3, then every aircraft, vehicle, jet bridge and person against the size its module gives; it prints the page's errors (there must be none) and each file's size. Keep the committed
+// set in sky-hub/docs/art/ under about 2 MB. Look at every picture.
 // Environment: ART_SHEETS=growth,terminals-dom draws only those sheets; ART_NOCHECK=1 skips the bounds check;
-// ART_BITS=4 cuts the colours to 4 bits a channel (5 by default); ART_SCALE=0.5 draws the zoom-1 sheets smaller.
+// ART_BITS=4 cuts the colours to 4 bits a channel (5 by default; the session 2 sheets are written with 256 colours); ART_SCALE=0.5 draws the zoom-1 sheets smaller.
 // The committed set: ART_SHEETS=docs (a choice of sheets at ART_SCALE 0.5 by default, the tiles at zoom 1) with sky-hub/docs/art as the
 // out-dir; the full set at zoom 1 goes to the temp folder for a closer look.
 
@@ -41,7 +50,8 @@ module.exports = async ({ page, desktop, ev, shot, sleep, log }) => {
   await page(url, 1500);
   log('loaded: ' + await ev(`[typeof ArtSheet, typeof StructureArt, typeof TerminalArt, typeof SceneryArt, typeof LandscapeArt, Object.keys(PALETTES).join(',')].join(' ')`));
   // the committed set (ART_SHEETS=docs): the sheets that say most, the zoom-1 ones drawn smaller to stay under 1.5 MB
-  const DOCS = ['tiles', 'terrain-zoom', 'structures', 'structures-build', 'terminals', 'growth-brief', 'zoom-0.4', 'landscapes', 'files'];
+  const DOCS = ['tiles', 'terrain-zoom', 'structures', 'structures-build', 'terminals', 'growth-brief', 'zoom-0.4', 'landscapes', 'files', 'aircraft', 'vehicles', 'emblems'];
+  const PNG8 = ['aircraft', 'aircraft-full', 'aircraft-zoom3', 'vehicles', 'vehicles-full', 'emblems'];
   const docs = process.env.ART_SHEETS === 'docs';
   const only = docs ? DOCS : process.env.ART_SHEETS ? process.env.ART_SHEETS.split(',') : null;
   if (docs || process.env.ART_SCALE) await ev(`ArtSheet.setScale(${Number(process.env.ART_SCALE) || 0.5})`);
@@ -49,7 +59,8 @@ module.exports = async ({ page, desktop, ev, shot, sleep, log }) => {
   for (const name of await ev('ArtSheet.names()')) {
     if (only && !only.includes(name)) continue;
     const t0 = Date.now();
-    const data = await ev(`ArtSheet.png(${JSON.stringify(name)}, ${Number(process.env.ART_BITS) || 5})`);
+    // the session 2 sheets as 256-colour PNGs (SpriteSheets.png8), the others with their colours cut to ART_BITS
+    const data = PNG8.includes(name) ? await ev(`SpriteSheets.png8(${JSON.stringify(name)})`) : await ev(`ArtSheet.png(${JSON.stringify(name)}, ${Number(process.env.ART_BITS) || 5})`);
     if (typeof data !== 'string' || !data.startsWith('data:image/png')) { log('FAILED ' + name + ': ' + String(data).slice(0, 300)); continue; }
     const buf = Buffer.from(data.slice(data.indexOf(',') + 1), 'base64');
     fs.writeFileSync(path.join(out, name + '.png'), buf);
@@ -71,6 +82,14 @@ module.exports = async ({ page, desktop, ev, shot, sleep, log }) => {
     if (typeof r === 'string') log('BOUNDS CHECK FAILED: ' + r);
     else {
       log('bounds: ' + r.looks + ' looks drawn, ' + r.out.length + ' outside their bounds (' + (Date.now() - t0) + ' ms)');
+      for (const o of r.out.slice(0, 60)) log('  OUTSIDE ' + o.name + ': left ' + o.left + ' right ' + o.right + ' top ' + o.top + ' bottom ' + o.bottom);
+    }
+  }
+  if (!process.env.ART_NOCHECK) {
+    const t0 = Date.now(), r = await ev('SpriteSheets.check()');
+    if (typeof r === 'string') log('SPRITE CHECK FAILED: ' + r);
+    else {
+      log('sprites: ' + r.looks + ' looks drawn, ' + r.out.length + ' outside their size (' + (Date.now() - t0) + ' ms)');
       for (const o of r.out.slice(0, 60)) log('  OUTSIDE ' + o.name + ': left ' + o.left + ' right ' + o.right + ' top ' + o.top + ' bottom ' + o.bottom);
     }
   }

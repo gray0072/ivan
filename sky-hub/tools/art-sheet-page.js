@@ -1,7 +1,9 @@
 'use strict';
 
 // Sky Hub — tools/art-sheet-page.js: the review sheets of the drawings, the page side of tools/art-sheet.js (opened in
-// tools/art-sheet.html, which loads only art/landscapes.js and render/{palette,art,scenery,structures,terminals}.js).
+// tools/art-sheet.html, which loads only art/{landscapes,emblems,brands}.js and render/{palette,art,scenery,structures,
+// terminals,aircraft,vehicles,people}.js). Session 2's sheets (aircraft, vehicles, people, emblems, signs) and the
+// sample tables they draw from are in `SpriteSheets` at the end of the file.
 // Each sheet is drawn into a canvas of its own: the terrain and scenery of every country with a small map patch,
 // every structure (day, night, dir 0 and 1, the construction stages), the nine terminals at all four dirs, their
 // growth, the night, the zoomed-out look (0.4) and the New game pictures with the flags. Under each sprite a ground
@@ -392,5 +394,431 @@ const ArtSheet = (() => {
     const out = document.getElementById('out');
     for (const n of Object.keys(SHEETS)) { const c = SHEETS[n](); c.style.display = 'block'; c.style.marginBottom = '12px'; out.appendChild(c); }
   });
-  return { setScale: (k) => { SCALE = k; }, names: () => Object.keys(SHEETS), render: (n) => SHEETS[n](), png, look, checkBounds, showFiles, errors };
+  // more sheets from another part of the page (the session 2 sheets below: aircraft, vehicles, people, emblems)
+  const add = (name, fn) => { SHEETS[name] = fn; };
+  return { setScale: (k) => { SCALE = k; }, getScale: () => SCALE, names: () => Object.keys(SHEETS), render: (n) => SHEETS[n](), png, look, checkBounds, showFiles, errors, add, canvas, label };
+})();
+
+// ---------- session 2: aircraft, vehicles, people, emblems and signs ----------
+// The sim's data/aircraft.js, data/airlines.js and data/brands.js do not exist yet when these sheets are made, so the
+// page keeps sample tables in their formats (spec/contracts.md § 6): the 15 types with their drawing fields (real
+// dimensions), a dozen real airlines' liveries (simplified, made for the game, never copied logos) and a few brands.
+// They stand in for the real tables only when those are not loaded.
+//
+//   SpriteSheets.check() → { looks, out: [{ name, left, right, top, bottom }] }  every aircraft (8 headings, day and
+//     night, with its shadow), vehicle (16 headings, night, loads), jet bridge and person drawn alone against the
+//     size its art module gives (AircraftArt.size, VehicleArt.size / bridgeSize, PeopleArt.BOX): the px outside
+const SpriteSheets = (() => {
+  const SAMPLE_AIRCRAFT = {
+    atr72: { name: 'ATR 72-600', span: 27.05, length: 27.17, engines: 'prop', engineCount: 2, mount: 'wing', wing: 'high', tail: 't', decks: 1, cargo: false },
+    dh8d: { name: 'De Havilland Dash 8-400', span: 28.4, length: 32.8, engines: 'prop', engineCount: 2, mount: 'wing', wing: 'high', tail: 't', decks: 1, cargo: false },
+    e190: { name: 'Embraer E190', span: 28.72, length: 36.24, engines: 'jet', engineCount: 2, mount: 'wing', wing: 'low', tail: 'low', decks: 1, cargo: false },
+    a220: { name: 'Airbus A220-300', span: 35.1, length: 38.7, engines: 'jet', engineCount: 2, mount: 'wing', wing: 'low', tail: 'low', decks: 1, cargo: false },
+    a320: { name: 'Airbus A320neo', span: 35.8, length: 37.57, engines: 'jet', engineCount: 2, mount: 'wing', wing: 'low', tail: 'low', decks: 1, cargo: false },
+    a321: { name: 'Airbus A321neo', span: 35.8, length: 44.51, engines: 'jet', engineCount: 2, mount: 'wing', wing: 'low', tail: 'low', decks: 1, cargo: false },
+    b738: { name: 'Boeing 737-800', span: 35.79, length: 39.47, engines: 'jet', engineCount: 2, mount: 'wing', wing: 'low', tail: 'low', decks: 1, cargo: false },
+    b38m: { name: 'Boeing 737 MAX 8', span: 35.92, length: 39.52, engines: 'jet', engineCount: 2, mount: 'wing', wing: 'low', tail: 'low', decks: 1, cargo: false },
+    a330: { name: 'Airbus A330-300', span: 60.3, length: 63.66, engines: 'jet', engineCount: 2, mount: 'wing', wing: 'low', tail: 'low', decks: 1, cargo: false },
+    b789: { name: 'Boeing 787-9', span: 60.12, length: 62.81, engines: 'jet', engineCount: 2, mount: 'wing', wing: 'low', tail: 'low', decks: 1, cargo: false },
+    b77w: { name: 'Boeing 777-300ER', span: 64.8, length: 73.86, engines: 'jet', engineCount: 2, mount: 'wing', wing: 'low', tail: 'low', decks: 1, cargo: false },
+    a359: { name: 'Airbus A350-900', span: 64.75, length: 66.8, engines: 'jet', engineCount: 2, mount: 'wing', wing: 'low', tail: 'low', decks: 1, cargo: false },
+    a388: { name: 'Airbus A380-800', span: 79.75, length: 72.72, engines: 'jet', engineCount: 4, mount: 'wing', wing: 'low', tail: 'low', decks: 2, cargo: false },
+    b748f: { name: 'Boeing 747-8F', span: 68.4, length: 76.25, engines: 'jet', engineCount: 4, mount: 'wing', wing: 'low', tail: 'low', decks: 1, cargo: true },
+    gl7t: { name: 'Bombardier Global 7500', span: 31.7, length: 33.8, engines: 'jet', engineCount: 2, mount: 'tail', wing: 'low', tail: 't', decks: 1, cargo: false }
+  };
+  // arlanda-rising's livery format without from/to: { top, belly, line, line2, tail, titles, emblem } (+ nose, engine)
+  const SAMPLE_LIVERIES = {
+    sas: { name: 'SAS', top: '#f6f7f8', belly: '#d3dbe6', line: '#f6f7f8', tail: '#0d1f5c', engine: '#0d1f5c', titles: 'SAS', emblem: ['text', 'SAS', '#ffffff'] },
+    norwegian: { name: 'Norwegian', top: '#f7f7f7', belly: '#e3e5e7', line: '#f7f7f7', tail: '#d81939', nose: '#d81939', titles: 'norwegian', emblem: ['hero', '#f1dfcf', '#d81939'] },
+    finnair: { name: 'Finnair', top: '#f7f8f9', belly: '#e6e9ec', line: '#f7f8f9', tail: '#f7f8f9', titles: 'FINNAIR', emblem: ['text', 'F', '#0b1560', 'plain'] },
+    icelandair: { name: 'Icelandair', top: '#f5f6f7', belly: '#11335f', line: '#f0b323', tail: '#11335f', titles: 'ICELANDAIR', emblem: ['swoosh', '#f0b323'] },
+    wideroe: { name: 'Widerøe', top: '#f7f8f8', belly: '#e1e6e8', line: '#1f8a8a', line2: '#9fd3d0', tail: '#1c5c74', titles: 'WIDERØE', emblem: ['bands', ['#ffffff', '#62c0c8']] },
+    iberia: { name: 'Iberia', top: '#f7f7f7', belly: '#e9e9e9', line: '#f7f7f7', tail: '#d7192d', titles: 'IBERIA', emblem: ['bands', ['#f9b000', '#f47a20']] },
+    vueling: { name: 'Vueling', top: '#f8f8f8', belly: '#8d8f91', line: '#ffcc00', tail: '#ffcc00', titles: 'vueling', emblem: ['text', 'V', '#585a5c', 'plain'] },
+    aegean: { name: 'Aegean', top: '#f7f8fa', belly: '#e4e8ee', line: '#f7f8fa', tail: '#0b2e6f', titles: 'AEGEAN', emblem: ['bird', '#7fb8ea'] },
+    ryanair: { name: 'Ryanair', top: '#f7f8fa', belly: '#073590', line: '#f1c933', tail: '#073590', titles: 'RYANAIR', emblem: ['harp', '#f1c933'] },
+    easyjet: { name: 'easyJet', top: '#f8f8f8', belly: '#ff6600', line: '#f8f8f8', tail: '#ff6600', titles: 'easyJet', emblem: ['text', 'easyJet', '#ffffff', 'lower'] },
+    wizz: { name: 'Wizz Air', top: '#f8f8f8', belly: '#c6007e', line: '#f8f8f8', tail: '#c6007e', engine: '#2a1a5e', titles: 'WIZZ', emblem: ['text', 'W', '#ffffff', 'plain'] },
+    lufthansa: { name: 'Lufthansa', top: '#f8f8f8', belly: '#eceff2', line: '#f8f8f8', tail: '#0a1d3f', engine: '#0a1d3f', titles: 'Lufthansa', emblem: ['ring', '#ffffff'] },
+    emirates: { name: 'Emirates', top: '#f8f8f7', belly: '#ebe9e5', line: '#f8f8f7', tail: '#f8f8f7', titles: 'Emirates', emblem: ['flag', 'ae'] },
+    qatar: { name: 'Qatar Airways', top: '#eeedeb', belly: '#d8d4cf', line: '#eeedeb', tail: '#5c0632', titles: 'QATAR', emblem: ['oryx', '#ffffff'] },
+    dhl: { name: 'DHL', top: '#ffcc00', belly: '#ffcc00', line: '#d40511', tail: '#ffcc00', engine: '#ffcc00', titles: 'DHL', emblem: ['text', 'DHL', '#d40511'] },
+    bizjet: { name: 'a private jet', top: '#f6f6f4', belly: '#c9ced3', line: '#7a8794', line2: '#b88a3c', tail: '#f6f6f4', emblem: null },
+    bizjet2: { name: 'a private jet, dark', top: '#f4f4f2', belly: '#1f2c3d', line: '#1f2c3d', line2: '#c3a15a', tail: '#1f2c3d', emblem: ['text', 'G', '#c3a15a', 'serif'] }
+  };
+  // the four liveries each type is shown in
+  const PAIRS = {
+    atr72: ['aegean', 'finnair', 'iberia', 'sas'], dh8d: ['wideroe', 'sas', 'icelandair', 'aegean'],
+    e190: ['wideroe', 'finnair', 'lufthansa', 'iberia'], a220: ['lufthansa', 'aegean', 'iberia', 'sas'],
+    a320: ['sas', 'vueling', 'easyjet', 'wizz'], a321: ['finnair', 'aegean', 'wizz', 'iberia'],
+    b738: ['norwegian', 'ryanair', 'icelandair', 'sas'], b38m: ['ryanair', 'icelandair', 'norwegian', 'sas'],
+    a330: ['finnair', 'iberia', 'lufthansa', 'qatar'], b789: ['norwegian', 'qatar', 'icelandair', 'lufthansa'],
+    b77w: ['emirates', 'qatar', 'lufthansa', 'sas'], a359: ['finnair', 'qatar', 'iberia', 'lufthansa'],
+    a388: ['emirates', 'qatar', 'lufthansa', 'emirates'], b748f: ['dhl', 'lufthansa', 'qatar', 'emirates'],
+    gl7t: ['bizjet', 'bizjet2', 'bizjet', 'bizjet2']
+  };
+  // the brands' format: sign [background, text], glyph, name
+  const SAMPLE_BRANDS = {
+    pressbyran: { name: 'Pressbyrån', sign: ['#d71920', '#ffffff'], glyph: 'P' },
+    espresso: { name: 'Espresso House', sign: ['#8e1b2a', '#ffffff'], glyph: 'E' },
+    narvesen: { name: 'Narvesen', sign: ['#e30613', '#ffffff'], glyph: 'N' },
+    rkioski: { name: 'R-kioski', sign: ['#004a99', '#ffffff'], glyph: 'R' },
+    starbucks: { name: 'Starbucks', sign: ['#00704a', '#ffffff'], glyph: 'S' },
+    burgerking: { name: 'Burger King', sign: ['#f5ebdc', '#d62300'], glyph: 'BK' },
+    everest: { name: 'Everest', sign: ['#1d3f8f', '#ffffff'], glyph: 'E' },
+    hertz: { name: 'Hertz', sign: ['#ffd100', '#1a1a1a'], glyph: 'H' },
+    avis: { name: 'Avis', sign: ['#d4002a', '#ffffff'], glyph: 'A' },
+    marimekko: { name: 'Marimekko', sign: ['#ffffff', '#1a1a1a'], glyph: 'M' }
+  };
+  if (typeof AIRCRAFT === 'undefined') window.AIRCRAFT = SAMPLE_AIRCRAFT;
+  if (typeof BRANDS === 'undefined') window.BRANDS = SAMPLE_BRANDS;
+  const TYPES = Object.keys(SAMPLE_AIRCRAFT);
+  const VTYPES = ['fuelTruck', 'bagTug', 'bagCart', 'pushTug', 'catering', 'stairs', 'paxBus', 'coach', 'car', 'taxi', 'plough', 'sweeper', 'fireTruck', 'deicer', 'followMe', 'loader', 'gpu'];
+  const KINDS = ['pax', 'business', 'tourist', 'child', 'worker', 'crew'];
+  const HDG = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => k * Math.PI / 4);
+  const BG = '#efece4', APRON = '#c4c4bc', GRASS = '#6f9a4e', NIGHT = '#1c2333', INK = '#3a3a3a';
+  const errors = ArtSheet.errors;
+  const liv = (id) => SAMPLE_LIVERIES[id];
+  const AZ = () => (typeof AircraftArt !== 'undefined' ? AircraftArt.Z_PER_M : 1);
+
+  // a sprite's box around its origin at a heading: { l, r, t, b } px at zoom 1
+  function acBox(type, hdg, lift) {
+    const s = AircraftArt.shape(type), ch = Math.cos(hdg), sh = Math.sin(hdg);
+    let x0 = 0, x1 = 0, y0 = 0, y1 = 0;
+    for (const [x, y] of [[-s.B / 2, -s.L / 2], [s.B / 2, -s.L / 2], [s.B / 2, s.L / 2], [-s.B / 2, s.L / 2]]) {
+      const U = y * ch - x * sh, V = y * sh + x * ch, px = (U - V) * 0.64, py = (U + V) * 0.32;
+      x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
+    }
+    return { l: -x0 + 4, r: x1 + 4, t: -y0 + (s.top0 + s.fin + (s.hump ? s.hump[1] : 0)) * AZ() + 4 + (lift || 0), b: y1 + 4 };
+  }
+  const sq = (r) => ({ l: r, r, t: r, b: r });
+  const acCell = (type, livId, hdg, o, lab) => ({
+    box: acBox(type, hdg, o && o.lift), label: lab,
+    paint: (g) => {
+      if (o && o.lift) { AircraftArt.shadow(g, type, hdg); g.translate(0, -o.lift); AircraftArt.draw(g, type, liv(livId), hdg, Object.assign({}, o, { shadow: false })); }
+      else AircraftArt.draw(g, type, liv(livId), hdg, Object.assign({ shadow: true }, o));
+    }
+  });
+
+  // a sheet of centred sprites in sections: [{ title, zoom, night, bg, rows: [{ title, cells: [{ box, paint, label }] }] }]
+  function sheet(title, sections, maxW) {
+    maxW = maxW || 2000;
+    const gap = 10, lh = 14, plan = [];
+    let y = 36, W = 0;
+    for (const sec of sections) {
+      const z = sec.zoom, y0 = y, rows = [];
+      y += 24;
+      for (const row of sec.rows) {
+        const ry = y;
+        if (row.title) y += 18;
+        let x = 12, rh = 0;
+        const cells = [];
+        for (const cell of row.cells) {
+          const bw = (cell.box.l + cell.box.r) * z, w = Math.max(bw, (cell.label || '').length * 5.4), h = (cell.box.t + cell.box.b) * z;
+          if (x > 12 && x + w > maxW) { y += rh + lh + gap; x = 12; rh = 0; }
+          cells.push({ cell, x, y, w, h, dx: (w - bw) / 2 });
+          x += w + gap; rh = Math.max(rh, h); W = Math.max(W, x);
+        }
+        rows.push({ row, ry, cells });
+        y += rh + lh + gap;
+      }
+      plan.push({ sec, y0, y1: y, rows });
+      y += 8;
+    }
+    const [c, g] = ArtSheet.canvas(Math.max(W + 4, title.length * 7.4 + 24), y + 4, BG);
+    ArtSheet.label(g, title, 12, 22, { font: '600 15px Segoe UI, Arial, sans-serif' });
+    for (const P of plan) {
+      const s = P.sec, dark = !!s.night;
+      g.fillStyle = s.bg || (dark ? NIGHT : APRON);
+      g.fillRect(6, P.y0, c.width - 12, P.y1 - P.y0);
+      const ink = dark ? '#d8dde6' : INK, sub = dark ? '#aab3c0' : '#5a5550';
+      ArtSheet.label(g, s.title, 12, P.y0 + 17, { font: '600 13px Segoe UI, Arial, sans-serif', color: ink });
+      for (const R of P.rows) {
+        if (R.row.title) ArtSheet.label(g, R.row.title, 12, R.ry + 13, { font: '600 11px Segoe UI, Arial, sans-serif', color: ink });
+        for (const C of R.cells) {
+          g.save();
+          g.translate(C.x + C.dx + C.cell.box.l * s.zoom, C.y + C.cell.box.t * s.zoom);
+          g.scale(s.zoom, s.zoom);
+          try { C.cell.paint(g); } catch (e) { errors.push((C.cell.label || '?') + ': ' + (e && e.stack || e)); }
+          g.restore();
+          if (C.cell.label) ArtSheet.label(g, C.cell.label, C.x + C.w / 2, C.y + C.h + 11, { align: 'center', font: '10px Segoe UI, Arial, sans-serif', color: sub });
+        }
+      }
+    }
+    return c;
+  }
+
+  // ---------- aircraft ----------
+  // a leaner set (fewer close-ups, smaller zooms) when window.ART_LEAN is set; the committed set is written with 256
+  // colours (png8) and needs it no more
+  const lean = () => !!window.ART_LEAN;
+  function aircraft(full) {
+    const sections = [], z2 = lean() ? [HDG[1]] : [HDG[1], HDG[6]];
+    sections.push({
+      title: 'By day, zoom 1: eight headings (0, 45°, … 315° from +u), the four liveries in turn; on the ground with its shadow',
+      // two types a row
+      zoom: 1, rows: TYPES.filter((t, i) => i % 2 === 0).map((t, i) => {
+        const two = TYPES.slice(i * 2, i * 2 + 2);
+        return { title: two.map((v) => v + ' · ' + SAMPLE_AIRCRAFT[v].name + ' (' + SAMPLE_AIRCRAFT[v].length + ' × ' + SAMPLE_AIRCRAFT[v].span + ' m)').join(', then '),
+          cells: two.flatMap((v) => HDG.map((h, k) => acCell(v, PAIRS[v][k % 4], h, {}, PAIRS[v][k % 4] + ' ' + k * 45 + '°'))) };
+      })
+    });
+    sections.push({
+      title: 'At night, zoom 1: navigation lights (red left, green right, white tail), the beacons, the cabin lit', zoom: 1, night: true,
+      rows: [{ cells: TYPES.flatMap((t, i) => (full ? HDG : lean() ? [HDG[i % 2 ? 6 : 1]] : [HDG[1], HDG[6]]).map((h, k) => acCell(t, PAIRS[t][k % 4], h, { night: true }, t))) }]
+    });
+    sections.push({
+      title: 'In the air: the shadow on the ground, the aircraft raised 40 px (zoom 1)', zoom: 1, bg: GRASS,
+      rows: [{ cells: ['atr72', 'a320', 'b789', 'a388', 'gl7t'].map((t, k) => acCell(t, PAIRS[t][k % 4], HDG[(k * 3 + 1) % 8], { lift: 40 }, t + ' climbing')) }]
+    });
+    sections.push({
+      title: 'Zoom 2: each type at ' + (z2.length > 1 ? 'two headings' : 'a heading'), zoom: 2,
+      rows: [{ cells: TYPES.flatMap((t, i) => z2.map((h, k) => acCell(t, PAIRS[t][(k + i) % 2], z2.length > 1 ? h : HDG[i % 2 ? 6 : 1], { scale: 2 }, t + ' ' + PAIRS[t][(k + i) % 2]))) }]
+    });
+    return sheet('Sky Hub — AircraftArt: the 15 types to scale (1 tile = 50 m), sample liveries', sections, full ? 2600 : 2100);
+  }
+  function aircraftZoom3() {
+    return sheet('Sky Hub — AircraftArt close up (zoom 3)', [{
+      title: 'Zoom 3, heading 45° and 300°', zoom: 3,
+      rows: [{ cells: TYPES.flatMap((t) => [acCell(t, PAIRS[t][2], HDG[1], { scale: 3 }, t + ' ' + PAIRS[t][2]), acCell(t, PAIRS[t][3], 300 / 180 * Math.PI, { scale: 3 }, t + ' ' + PAIRS[t][3])]) }]
+    }], 2600);
+  }
+
+  // ---------- vehicles, the jet bridge, people ----------
+  function boxOf(pts, up) {
+    let x0 = 0, x1 = 0, y0 = 0, y1 = 0;
+    for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+    return { l: -x0 + 3, r: x1 + 3, t: -y0 + up + 3, b: y1 + 3 };
+  }
+  function vBox(t, hdg, night) {
+    const d = VehicleArt.dims(t), f = d.length / 2 + (night ? 6.5 : 0.5), w = d.halfWidth + (night ? 2 : 0.3);
+    return boxOf([[-d.length / 2 - 0.5, -w], [f, -w], [f, w], [-d.length / 2 - 0.5, w]].map(([a, b]) => VehicleArt.offset(hdg, a, b)), d.height * VehicleArt.Z_PER_M + (night ? 2.5 : 0));
+  }
+  const vCell = (t, hdg, o, lab) => ({ box: vBox(t, hdg, o && o.night), label: lab, paint: (g) => VehicleArt.draw(g, t, hdg, o) });
+  // a baggage train as the renderer would place it: the tug, then the carts behind it, drawn back to front
+  function trainCell(hdg, carts, loads, night, lab) {
+    const L = VehicleArt.LENGTH, items = [{ a: 0, t: 'bagTug' }];
+    for (let i = 0; i < carts; i++) items.push({ a: -(L.bagTug / 2 + 0.6 + (i + 0.5) * (L.bagCart + 0.6)), t: 'bagCart', load: loads[i % loads.length] });
+    const back = L.bagTug / 2 + carts * (L.bagCart + 0.6) + 1;
+    const box = boxOf([[-back, -1.5], [L.bagTug / 2 + 1, -1.5], [L.bagTug / 2 + 1, 1.5], [-back, 1.5]].map(([a, b]) => VehicleArt.offset(hdg, a, b)), 2.5 * VehicleArt.Z_PER_M);
+    return { box, label: lab, paint: (g) => {
+      items.map((it) => ({ it, p: VehicleArt.offset(hdg, it.a, 0) })).sort((x, y) => x.p[1] - y.p[1]).forEach(({ it, p }) => {
+        g.save(); g.translate(p[0], p[1]); VehicleArt.draw(g, it.t, hdg, { night, load: it.load, variant: 1 }); g.restore();
+      });
+    } };
+  }
+  const bCell = (o, lab) => {
+    const R = VehicleArt.bridgeReach(o) + 1;
+    return { box: boxOf([[-3, -3], [R, -3], [R, 3], [-3, 3]].map(([a, b]) => VehicleArt.offset(o.hdg, a, b)), ((o.z == null ? 4 : o.z) + 3.3) * VehicleArt.Z_PER_M + 3), label: lab, paint: (g) => VehicleArt.jetbridge(g, o) };
+  };
+  const pCell = (kind, v, f, o, lab) => ({ box: PeopleArt.BOX, label: lab, paint: (g) => PeopleArt.person(g, kind, v, f, o) });
+
+  // an aircraft at a stand with its turnaround round it, everything placed in map metres and drawn back to front
+  function standCell(type, livId, night, lab) {
+    const hdg = Math.PI, s = AircraftArt.shape(type), d = AircraftArt.door(type);
+    const ch = Math.cos(hdg), sh = Math.sin(hdg), W = (x, y) => [y * ch - x * sh, y * sh + x * ch];
+    const items = [];
+    const at = (U, V, fn) => items.push({ U, V, fn });
+    at(0, 0, (g) => AircraftArt.draw(g, type, liv(livId), hdg, { night, shadow: true, scale: 2 }));
+    // the jet bridge from a rotunda ahead and to the left of the nose, to the front left door
+    const [dU, dV] = W(d.x, d.y), rU = dU - 14, rV = dV + 16, dist = Math.hypot(dU - rU, dV - rV);
+    const bo = { length: dist / 50 / 0.95, hdg: Math.atan2(dV - rV, dU - rU), z: d.z, night };
+    bo.extended = Math.max(0, Math.min(1, ((dist - 2.1) / (bo.length * 50) - 0.55) / 0.45));
+    at(rU, rV, (g) => VehicleArt.jetbridge(g, bo));
+    // the belt loader at the rear hold on the near side, the baggage train behind it, the workers
+    const [hU, hV] = W(-s.dia / 2 - 4.2, -s.L * 0.2), lh = Math.atan2(-W(1, 0)[1], -W(1, 0)[0]);
+    at(hU, hV, (g) => VehicleArt.draw(g, 'loader', lh + Math.PI, { night, load: 1, variant: 0 }));
+    const [tU, tV] = W(-s.dia / 2 - 11, -s.L * 0.12);
+    at(tU, tV, (g) => VehicleArt.draw(g, 'bagTug', hdg, { night, variant: 0 }));
+    for (let i = 0; i < 3; i++) { const [cU, cV] = W(-s.dia / 2 - 11, -s.L * 0.12 - 3.4 - i * 4.3); at(cU, cV, (g) => VehicleArt.draw(g, 'bagCart', hdg, { night, load: [1, 0.6, 0.2][i], variant: i })); }
+    // the fuel truck under the far wing, the catering truck at the far rear door, the GPU by the nose
+    const [fU, fV] = W(s.B * 0.22, s.L / 2 - s.wingAt * s.L + 3); at(fU, fV, (g) => VehicleArt.draw(g, 'fuelTruck', hdg + Math.PI / 2, { night }));
+    const [kU, kV] = W(s.dia / 2 + 4.5, -s.L * 0.36); at(kU, kV, (g) => VehicleArt.draw(g, 'catering', hdg - Math.PI / 2, { night, load: 1, variant: 1 }));
+    const [gU, gV] = W(-3.5, s.L / 2 - 4); at(gU, gV, (g) => VehicleArt.draw(g, 'gpu', hdg + 0.4, { night }));
+    const [pU, pV] = W(0, s.L / 2 + 6); at(pU, pV, (g) => VehicleArt.draw(g, 'pushTug', hdg + Math.PI, { night }));
+    // people: the workers by the hold and the nose, a pilot walking round the aircraft
+    [[-s.dia / 2 - 2.2, -s.L * 0.24, 'worker', 0, 1], [-s.dia / 2 - 7, -s.L * 0.16, 'worker', 1, 2], [-s.dia / 2 - 7.5, -s.L * 0.27, 'worker', 2, 0],
+      [-2.5, s.L / 2 + 2, 'worker', 3, 3], [-s.dia / 2 - 3, s.L * 0.05, 'crew', 0, 1], [s.dia / 2 + 3, -s.L * 0.3, 'worker', 4, 1]]
+      .forEach(([x, y, kind, v, f]) => { const [U, V] = W(x, y); at(U, V, (g) => PeopleArt.person(g, kind, v, f, { night })); });
+    items.sort((a, b) => a.U + a.V - (b.U + b.V));
+    const R = Math.hypot(s.L / 2 + 14, s.B / 2 + 4);
+    return { box: { l: R * 0.8, r: R * 0.8, t: R * 0.4 + 12, b: R * 0.4 }, label: lab, paint: (g) => {
+      for (const it of items) { g.save(); g.translate((it.U - it.V) * 0.64, (it.U + it.V) * 0.32); it.fn(g); g.restore(); }
+    } };
+  }
+
+  function vehicles(full) {
+    const sections = [], vz = full ? 6 : lean() ? 3 : 4;
+    sections.push({
+      title: 'Every vehicle at eight headings (zoom ' + vz + '; the variant goes with the heading, loads on the odd ones)', zoom: vz,
+      // two vehicles a row
+      rows: VTYPES.filter((t, i) => i % 2 === 0).map((t, i) => {
+        const two = VTYPES.slice(i * 2, i * 2 + 2);
+        return { title: two.map((v) => v + ' (' + VehicleArt.LENGTH[v] + ' m)').join(', then '), cells: two.flatMap((v) => HDG.map((h, k) => vCell(v, h, { variant: k, load: k % 2 ? 1 : 0 }, k * 45 + '°'))) };
+      })
+    });
+    sections.push({ title: 'At night (zoom 3): headlights and their pool of light, tail lights, the amber beacons', zoom: 3, night: true,
+      rows: [{ cells: VTYPES.flatMap((t) => [vCell(t, HDG[1], { night: true, variant: 2 }, t), vCell(t, HDG[6], { night: true, variant: 3, load: 1 }, '')]) }] });
+    sections.push({ title: 'A baggage train placed by VehicleArt.offset: a tug and three carts, loads 1, 0.6, 0.2 (zoom 3)', zoom: 3,
+      rows: [{ cells: [HDG[0], HDG[3], HDG[5], HDG[6]].map((h, k) => trainCell(h, 3, [1, 0.6, 0.2], false, k ? '' : 'tug + 3 carts')) }] });
+    sections.push({ title: 'The jet bridge (1 tile at full length) extending: 0, 0.5, 1 — from its rotunda at the origin (zoom ' + (lean() ? 1.5 : 2) + ')', zoom: lean() ? 1.5 : 2,
+      rows: [{ cells: [0, 3, 5, 6].flatMap((k) => [0, 0.5, 1].map((e) => bCell({ length: 1, hdg: HDG[k], extended: e }, k * 45 + '° ext ' + e))
+        .concat([bCell({ length: 1, hdg: HDG[k], extended: 1, night: true }, 'night')])) }] });
+    sections.push({ title: 'People (zoom ' + (lean() ? 4 : 6) + '): six variants of each kind, the frames 0–3 in turn; then at zoom 1 and 2, and at night', zoom: lean() ? 4 : 6,
+      rows: [0, 2, 4].map((i) => ({ title: KINDS[i] + ', then ' + KINDS[i + 1], cells: KINDS.slice(i, i + 2).flatMap((kind) => [0, 1, 2, 3, 4, 5].map((v) => pCell(kind, v, v % 4, null, 'v' + v + ' f' + (v % 4))).concat([0, 1, 2, 3].map((f) => pCell(kind, 0, f, null, 'f' + f)))) })) });
+    sections.push({ title: 'People at zoom 1 and 2 (the size they are in the game) and at night', zoom: 2,
+      rows: [{ cells: KINDS.flatMap((kind) => [0, 1, 2].map((v) => pCell(kind, v, v, null, ''))) }] });
+    sections.push({ title: '', zoom: 1, rows: [{ cells: KINDS.flatMap((kind) => [0, 1, 2, 3].map((v) => pCell(kind, v, v, null, ''))) }] });
+    sections.push({ title: 'night', zoom: 3, night: true, rows: [{ cells: KINDS.flatMap((kind) => [0, 1].map((v) => pCell(kind, v, v + 1, { night: true }, kind))) }] });
+    sections.push({ title: 'A stand: an A320 with its jet bridge and turnaround — zoom ' + (lean() ? 2 : 3) + ', and the same at zoom 1 and at night', zoom: lean() ? 2 : 3,
+      rows: [{ cells: [standCell('a320', 'sas', false, 'a320'), standCell('b789', 'norwegian', false, 'b789')] }] });
+    sections.push({ title: '', zoom: 1, rows: [{ cells: [standCell('a320', 'sas', false, 'zoom 1'), standCell('b738', 'ryanair', false, ''), standCell('a320', 'sas', true, 'night')] }] });
+    return sheet('Sky Hub — VehicleArt and PeopleArt: the vehicles to scale (1 tile = 50 m), the jet bridge, people, a stand', sections, full ? 2600 : 2000);
+  }
+
+  // ---------- emblems, card logos, the fins, the brands' signs ----------
+  function emblems() {
+    const ids = Object.keys(SAMPLE_LIVERIES), col = 118;
+    const [c, g] = ArtSheet.canvas(1220, 1000, BG);
+    const lab = (t, x, y, o) => ArtSheet.label(g, t, x, y, Object.assign({ font: '10px Segoe UI, Arial, sans-serif', color: '#5a5550', align: 'center' }, o || {}));
+    ArtSheet.label(g, 'Sky Hub — EmblemArt (the card logos and the emblems alone, by EmblemArt.logo and .draw), the fins at zoom 4, BrandArt signs', 12, 22, { font: '600 15px Segoe UI, Arial, sans-serif' });
+    ids.forEach((id, i) => {
+      const L = liv(id), x = 12 + (i % 9) * col, y = 44 + Math.floor(i / 9) * 150;
+      try {
+        EmblemArt.logo(g, L, x, y, 64);
+        EmblemArt.logo(g, L, x + 70, y, 32);
+        EmblemArt.logo(g, L, x + 70, y + 38, 20);
+        g.fillStyle = L.tail; g.fillRect(x, y + 72, 100, 48);
+        if (L.emblem) EmblemArt.draw(g, L.emblem, x + 50, y + 96, 34);
+      } catch (e) { errors.push('emblem ' + id + ': ' + e.message); }
+      lab(L.name, x + 50, y + 134);
+    });
+    // the fins: each livery on a narrow-body seen from the side, zoom 4
+    const fz = lean() ? 3 : 4, cw = fz * 48, ch = fz * 28, per = Math.floor(1200 / (cw + 6)), nr = Math.ceil(ids.length / per);
+    ArtSheet.label(g, 'The fins at zoom ' + fz + ' (an A320 seen from its left and from its right), and the titles on the side', 12, 352, { font: '600 13px Segoe UI, Arial, sans-serif' });
+    ids.forEach((id, i) => {
+      const x = 12 + (i % per) * (cw + 6), y = 362 + Math.floor(i / per) * (ch + 8), t = id.startsWith('biz') ? 'gl7t' : 'a320';
+      g.save(); g.fillStyle = APRON; g.fillRect(x, y, cw, ch); g.beginPath(); g.rect(x, y, cw, ch); g.clip();
+      g.translate(x + cw / 2, y + ch * 0.66); g.scale(fz, fz);
+      try { AircraftArt.draw(g, t, liv(id), i % 2 ? -Math.PI / 4 : 3 * Math.PI / 4, { scale: fz, shadow: true }); } catch (e) { errors.push('fin ' + id + ': ' + e.message); }
+      g.restore();
+      lab(id, x + cw / 2, y + ch - 4);
+    });
+    // the brands' signs at three sizes
+    const by = 362 + nr * (ch + 8) + 20;
+    ArtSheet.label(g, 'BrandArt.sign at 160 × 40, 110 × 26 and 30 × 30 (the disc alone)', 12, by, { font: '600 13px Segoe UI, Arial, sans-serif' });
+    Object.keys(SAMPLE_BRANDS).forEach((id, i) => {
+      const x = 12 + (i % 5) * 236, y = by + 12 + Math.floor(i / 5) * 50;
+      try {
+        BrandArt.sign(g, SAMPLE_BRANDS[id], x, y, 160, 40);
+        BrandArt.sign(g, id, x + 168, y + 5, 30, 30);
+        BrandArt.sign(g, SAMPLE_BRANDS[id], 12 + i * 118, by + 12 + 2 * 50, 110, 26);
+      } catch (e) { errors.push('brand ' + id + ': ' + e.message); }
+    });
+    // crop to what was drawn
+    const H = by + 12 + 2 * 50 + 36, out = ArtSheet.canvas(c.width, H, BG);
+    out[1].drawImage(c, 0, 0);
+    return out[0];
+  }
+
+  // ---------- registering ----------
+  const add = (n, f) => ArtSheet.add(n, f);
+  add('aircraft', () => aircraft(false));
+  add('aircraft-full', () => aircraft(true));
+  add('aircraft-zoom3', aircraftZoom3);
+  add('vehicles', () => vehicles(false));
+  add('vehicles-full', () => vehicles(true));
+  add('emblems', emblems);
+
+  // ---------- the check: every look alone against its size ----------
+  function check() {
+    const looks = [];
+    for (const t of TYPES) {
+      const r = AircraftArt.size(t).r;
+      for (const h of HDG.concat([0.3, 2.9, 4.4])) for (const night of [false, true]) {
+        looks.push({ name: t + ' ' + Math.round(h * 180 / Math.PI) + (night ? ' night' : ''), r, paint: (g) => AircraftArt.draw(g, t, liv(PAIRS[t][0]), h, { night, shadow: true, scale: 1 }) });
+      }
+    }
+    if (typeof VehicleArt !== 'undefined') {
+      for (const v of VTYPES) {
+        const r = VehicleArt.size(v).r;
+        for (let k = 0; k < 16; k++) for (const night of [false, true]) {
+          const h = k * Math.PI / 8;
+          looks.push({ name: v + ' ' + k + (night ? ' night' : ''), r, paint: (g) => VehicleArt.draw(g, v, h, { night, variant: k, load: 1 }) });
+        }
+      }
+      for (const len of [1, 1.5]) for (const ext of [0, 1]) for (let k = 0; k < 8; k++) {
+        const o = { length: len, hdg: k * Math.PI / 4, extended: ext, night: k % 2 === 1 };
+        looks.push({ name: 'jetbridge ' + len + ' ' + ext + ' ' + k, r: VehicleArt.bridgeSize(o).r, paint: (g) => VehicleArt.jetbridge(g, o) });
+      }
+    }
+    if (typeof PeopleArt !== 'undefined') {
+      const B = PeopleArt.BOX;
+      for (const kind of KINDS) for (let v = 0; v < 6; v++) for (let f = 0; f < 4; f++) {
+        looks.push({ name: kind + ' v' + v + ' f' + f, box: B, paint: (g) => PeopleArt.person(g, kind, v, f) });
+      }
+    }
+    const out = [], M = 40;
+    for (const L of looks) {
+      const b = L.box || sq(L.r), w = b.l + b.r, h = b.t + b.b;
+      const [c, g] = ArtSheet.canvas(w + 2 * M, h + 2 * M, 'rgba(0,0,0,0)');
+      g.clearRect(0, 0, c.width, c.height);
+      g.translate(M + b.l, M + b.t);
+      try { L.paint(g); } catch (e) { errors.push(L.name + ': ' + e.message); continue; }
+      const d = g.getImageData(0, 0, c.width, c.height).data, over = { left: 0, right: 0, top: 0, bottom: 0 };
+      for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
+        if (d[(y * c.width + x) * 4 + 3] < 40) continue;
+        if (x < M - 1) over.left = Math.max(over.left, M - x);
+        if (x > M + w) over.right = Math.max(over.right, x - M - w);
+        if (y < M - 1) over.top = Math.max(over.top, M - y);
+        if (y > M + h) over.bottom = Math.max(over.bottom, y - M - h);
+      }
+      if (over.left || over.right || over.top || over.bottom) out.push(Object.assign({ name: L.name }, over));
+    }
+    return { looks: looks.length, out };
+  }
+
+  // ---------- a sheet as a 256-colour PNG (the committed set stays small) ----------
+  // The colours cut to 5 bits a channel, the 256 most used kept as the palette and every other mapped to the nearest
+  // of them; deflated by the browser (CompressionStream), so no library is needed. → a Promise of a data URL
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function chunk(type, data) {
+    const out = new Uint8Array(12 + data.length), dv = new DataView(out.buffer);
+    dv.setUint32(0, data.length);
+    for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
+    out.set(data, 8);
+    let c = 0xffffffff;
+    for (let i = 4; i < 8 + data.length; i++) c = CRC[(c ^ out[i]) & 255] ^ (c >>> 8);
+    dv.setUint32(8 + data.length, (c ^ 0xffffffff) >>> 0);
+    return out;
+  }
+  async function png8(name) {
+    const cv = ArtSheet.render(name), w = cv.width, h = cv.height, d = cv.getContext('2d').getImageData(0, 0, w, h).data;
+    const keys = new Uint32Array(w * h), count = new Map();
+    for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+      const k = ((d[i] & 0xf8) << 16) | ((d[i + 1] & 0xf8) << 8) | (d[i + 2] & 0xf8);
+      keys[p] = k; count.set(k, (count.get(k) || 0) + 1);
+    }
+    const pal = [...count.entries()].sort((a, b) => b[1] - a[1]).slice(0, 256).map((e) => e[0]);
+    const index = new Map(pal.map((k, i) => [k, i]));
+    const near = (k) => {
+      let best = 0, bd = Infinity;
+      const r = k >> 16, g = (k >> 8) & 255, b = k & 255;
+      pal.forEach((q, i) => { const dr = r - (q >> 16), dg = g - ((q >> 8) & 255), db = b - (q & 255), dd = 2 * dr * dr + 4 * dg * dg + db * db; if (dd < bd) { bd = dd; best = i; } });
+      index.set(k, best);
+      return best;
+    };
+    const raw = new Uint8Array((w + 1) * h);
+    for (let y = 0, p = 0; y < h; y++) { raw[y * (w + 1)] = 0; for (let x = 0; x < w; x++, p++) { const k = keys[p], i = index.get(k); raw[y * (w + 1) + 1 + x] = i === undefined ? near(k) : i; } }
+    const z = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+    const ihdr = new Uint8Array(13), hv = new DataView(ihdr.buffer);
+    hv.setUint32(0, w); hv.setUint32(4, h); ihdr[8] = 8; ihdr[9] = 3;
+    const plte = new Uint8Array(pal.length * 3);
+    pal.forEach((k, i) => { plte[i * 3] = k >> 16; plte[i * 3 + 1] = (k >> 8) & 255; plte[i * 3 + 2] = k & 255; });
+    const parts = [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('PLTE', plte), chunk('IDAT', z), chunk('IEND', new Uint8Array(0))];
+    const blob = new Blob(parts, { type: 'image/png' });
+    return await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(blob); });
+  }
+
+  return { check, png8, standCell, trainCell, bCell, pCell, SAMPLE_AIRCRAFT, SAMPLE_LIVERIES, SAMPLE_BRANDS, PAIRS, sheet, acCell, liv };
 })();

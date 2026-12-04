@@ -25,6 +25,12 @@ Planned after session 1: the played day and the night, pace, flights, the turnar
 
 Session 1 decisions (track A, see code.md): the start budget is multiplied by the country's price level (Norway, Iceland × 1.2), paving and land prices per tile, a runway's safety strip must be owned land, the night closes the books before construction moves on.
 
+| Round | Track | Owns | Builds |
+|---|---|---|---|
+| 1 | **Art** (visual, started while session 1 · C ran) | `render/aircraft.js`, `render/vehicles.js`, `render/people.js`, `art/emblems.js`, `art/brands.js`, `tools/art-sheet*`, `docs/art/` | The 15 aircraft types in liveries at any heading, the apron vehicles and the jet bridge, people, fin emblems, shop signs (contracts § 6) |
+| 1 | **A · Sim** (Node) | `data/` (aircraft, airlines, brands, domains), `sim/` (market, airlines, schedule, flights, runways, stands, turnaround, passengers, terminal, tasks, pace, meters, loans; changes to month, finance, actions, cheats, state), `constants.js` (sim sections), `tools/day-check.js`, `spec/code.md` | The played day flight by flight, the night, the pace, the tray, queues, charges and shops, the market with its bottleneck line, airline offers, loans |
+| 2 | **C · Map and UI** (visual) | `index.html`, `styles.css`, `game.js`, `render/` (airport, map, traffic), `ui/` (tray, airlines, finance, terminal card, nightreport…) | Aircraft and vehicles moving on the map, crowds, the tray with deadline rings, drag a plane to a stand, the Airlines screen with offers and "Who comes if…", the Finance screen with income lines and loans, the terminal's card with counters and lanes |
+
 ### Session 3 — People and automation
 ### Session 4 — Growth
 ### Session 5 — Finish
