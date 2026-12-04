@@ -1,0 +1,129 @@
+'use strict';
+
+// Sky Hub — the card of a building tapped on the map with no tool in hand (SPEC.md › Строительство › Карточка):
+// what it does, its numbers (a terminal: kind, size, gates and jet bridges, counters, security lanes, passport booths,
+// shop places, passengers an hour; a runway: length, designators, lights, crosswind; a stand: its code, contact or
+// remote), upkeep and staff a month, the warnings of sim/placement.js ("Not connected to a runway", "No road"…), under
+// construction "Ready in N nights" with a bar, and the buttons: Expand (a terminal to its next size), Lengthen (a
+// runway), each upgrade (lights, ILS, fire trucks, ploughs, fuel trucks, a jet bridge) with its price or why not, and
+// Demolish with the refund (a second tap confirms). Its zone shows on the map while it is open (render/map.js).
+// game.js opens it on a tap (or a long press) and refreshes it while it is open.
+
+const Cards = (() => {
+  const card = document.getElementById('card');
+  let b = null, lastHtml = '', sure = false;
+
+  const ICON = {
+    runway: '🛬', terminal: '🏢', standC: '🅿️', standE: '🅿️', standF: '🅿️', towerS: '🗼', towerL: '🗼', fire: '🚒',
+    fuel: '⛽', snowDepot: '❄️', deice: '❄️', bagHall: '🧳', bagSystem: '🧳', power: '⚡', solar: '☀️', parking: '🚗',
+    parkingL: '🚗', busStop: '🚌', rail: '🚆', cargo: '📦', hotel: '🏨', offices: '🏢'
+  };
+  const row = (k, v) => '<div class="row"><span>' + k + '</span><b>' + v + '</b></div>';
+  const act = (id, label, cost, ok, reason, cls) =>
+    '<button class="act' + (cls ? ' ' + cls : '') + '" data-act="' + id + '"' + (ok ? '' : ' disabled') + '><span>' + label + '</span><small>' +
+    (ok ? fmtMoney(cost) : reason || '') + '</small></button>';
+
+  function render() {
+    if (!b) return;
+    const d = BUILDINGS[b.type];
+    let html = '<h2>' + (ICON[b.type] || '') + ' ' + tr(bName(b)) + '<button class="x" data-act="close" aria-label="Close">✖</button></h2>';
+    html += '<p class="sub">' + tr(d.gives) + '</p>';
+    // under construction
+    if (b.build) {
+      const left = Construction.nightsLeft(b), f = Construction.stage(b, Month.dayFraction()) || 0;
+      let what;
+      if (b.build.from !== undefined) what = tr('Growing to {size}: ready in {n} nights. It works at half its old capacity meanwhile.', { size: tr(TERMINAL_SIZE_NAMES[b.size]).toLowerCase(), n: left });
+      else if (b.build.fromLen) what = tr('Being lengthened to {len} m: ready in {n} nights', { len: fmtNum(b.len), n: left });
+      else what = left === 1 ? tr('Under construction: ready tomorrow night') : tr('Under construction: ready in {n} nights', { n: left });
+      html += '<div class="building">🏗️ ' + what + '<div class="bar"><div style="width:' + Math.round(f * 100) + '%"></div></div></div>';
+    }
+    // the numbers
+    if (b.type === 'terminal') {
+      const T = terminalDef(b);
+      html += row(tr('Kind'), tr(TERMINAL_KINDS[b.kind].name));
+      html += row(tr('Size'), tr(TERMINAL_SIZE_NAMES[b.size]));
+      html += row(tr('Gates'), T.gates + (T.bridged ? ' · ' + tr('{n} with a jet bridge', { n: T.bridged }) : ''));
+      html += row(tr('Check-in counters'), String(T.counters));
+      html += row(tr('Security lanes'), String(T.security));
+      if (T.passportMax) html += row(tr('Passport booths'), T.passport + (T.passportMax > T.passport ? ' / ' + T.passportMax : ''));
+      html += row(tr('Shop places'), String(T.shops));
+      html += row(tr('Passengers an hour'), fmtNum(terminalCapacity(b)) + (b.build ? ' / ' + fmtNum(T.paxHour) : ''));
+    } else if (b.type === 'runway') {
+      const [lo, hi] = Airport.designators(b.axis);
+      html += row(tr('Length'), fmtNum(b.len) + ' m');
+      html += row(tr('Runway'), lo + ' / ' + hi);
+      html += row(tr('Crosswind'), tr('{n} % of days', { n: Math.round(crosswindShare(b.axis) * 100) }));
+      html += row(tr('Lights'), b.up && b.up.lights ? (b.up.ils ? tr('Lights and ILS') : tr('Lights')) : tr('None'));
+    } else if (/^stand/.test(b.type)) {
+      html += row(tr('Code'), b.type.slice(-1));
+      html += row(tr('Stand'), isContactStand(b) ? tr('Contact (next to a terminal)') : tr('Remote'));
+      if (b.up && b.up.bridge) html += row(tr('Jet bridge'), tr('Yes'));
+    } else if (b.type === 'fire') {
+      html += row(tr('Fire category'), String(FIRE_CATEGORY_BASE + ((b.up && b.up.trucks) || 0)));
+    }
+    const staff = Finance.staff(b), wage = WAGE_MONTH * countryDef().wage;
+    html += row(tr('Upkeep a month'), fmtMoney(Finance.upkeep(b)));
+    if (staff) html += row(tr('Staff'), tr('{n} · wages {money} a month', { n: staff, money: fmtMoney(staff * wage) }));
+    // the warnings
+    for (const w of buildingWarnings(b)) html += '<p class="warn">⚠️ ' + w + '</p>';
+    // the buttons
+    html += '<div class="acts">';
+    if (b.type === 'terminal' && b.size < 2) {
+      const c = expandCheck(b), next = tr(TERMINAL_SIZE_NAMES[b.size + 1]);
+      html += act('expand', tr('Expand to {size}', { size: next.toLowerCase() }) + ' · ' + tr('{n} nights', { n: c.nights }), c.cost, c.ok, c.reason, c.ok ? 'main' : '');
+    }
+    if (b.type === 'runway') {
+      for (const len of RUNWAY_LENGTHS) {
+        if (len <= b.len) continue;
+        const c = extendCheck(b, len);
+        html += act('extend:' + len, tr('Lengthen to {len} m', { len: fmtNum(len) }), c.cost, c.ok, c.reason || (!c.ok ? tr('No room') : ''), c.ok ? 'main' : '');
+      }
+    }
+    const ups = d.upgrades || {};
+    for (const k in ups) {
+      const u = ups[k], c = upgradeCheck(b, k);
+      const lvl = u.max > 1 ? ' (' + c.level + ' / ' + u.max + ')' : '';
+      if (c.level >= u.max) { html += '<p class="fine">✔ ' + tr(u.name) + lvl + '</p>'; continue; }
+      html += act('up:' + k, tr(u.name) + lvl, c.cost, c.ok, c.reason);
+    }
+    const refund = Math.round(b.value * DEMOLISH_REFUND);
+    html += '<button class="act ' + (sure ? 'sure' : 'danger') + '" data-act="demolish"><span>' + (sure ? tr('Sure? Demolish') : tr('Demolish')) + '</span><small>' +
+      tr('+{money} back', { money: fmtMoney(refund) }) + '</small></button>';
+    html += '</div>';
+    if (html !== lastHtml) { card.innerHTML = html; lastHtml = html; }
+  }
+
+  card.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-act]');
+    if (!btn || !b || btn.disabled) return;
+    const a = btn.dataset.act;
+    if (a === 'close') { close(); return; }
+    if (a === 'demolish') {
+      if (!sure) { sure = true; render(); return; }
+      const name = tr(bName(b));
+      const r = Actions.demolish(b.id);
+      if (r.ok) Hud.banner(tr('{name} demolished: +{money} back', { name, money: fmtMoney(r.refund) }));
+      close();
+      return;
+    }
+    sure = false;
+    let r = null;
+    if (a === 'expand') r = Actions.expand(b.id);
+    else if (a.startsWith('extend:')) r = Actions.extendRunway(b.id, +a.slice(7));
+    else if (a.startsWith('up:')) r = Actions.upgrade(b.id, a.slice(3));
+    if (r && r.ok) Hud.banner(a === 'expand' ? tr('The terminal grows: ready in {n} nights', { n: Construction.nightsLeft(b) })
+      : a.startsWith('extend:') ? tr('The runway is being lengthened: ready in {n} nights', { n: Construction.nightsLeft(b) })
+        : tr('{name} bought', { name: tr(BUILDINGS[b.type].upgrades[a.slice(3)].name) }));
+    render();
+  });
+
+  function open(building) { b = building; sure = false; lastHtml = ''; card.hidden = false; render(); }
+  function close() { b = null; sure = false; card.hidden = true; }
+  function refresh() {
+    if (!b) return;
+    if (!run.byId.has(b.id)) { close(); return; }
+    render();
+  }
+
+  return { open, close, refresh, get building() { return b; } };
+})();

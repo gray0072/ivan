@@ -77,3 +77,30 @@ const SAVE_VERSION = 1;         // the version of skyHub.game.v1's content; a sa
 const SETTINGS_DEFAULTS = { grid: false, noise: false };   // skyHub.settings.v1 (track C adds its own keys)
 
 // ── render & ui (track C) ──
+// The map on the screen, the controls and the screens: purely about how the game is shown and played by hand, no
+// rule of the game. Read by core/ (input, cursor), render/ (iso, ground, airport, map), ui/ and game.js.
+const CURSOR_HIDE_MS = 2000;    // the mouse cursor hides after this long still in fullscreen (core/cursor.js)
+const TAP_SLOP = 9;             // screen px a pointer may move and still count as a tap
+const LONG_PRESS_MS = 550;      // a finger held still this long opens the card of what is under it
+const ZOOM_MAX = 3;             // screen px per world px when closest (a stand fills a good part of the screen)
+const ZOOM_FIT = 0.95;          // the farthest zoom shows the whole map at this share of the screen
+const ZOOM_START = 0.75;        // a new game opens on the start plot at this zoom (a desktop)
+const ZOOM_START_PHONE = 0.5;   // … on a phone (pointer: coarse)
+const PAN_KEY_SPEED = 750;      // screen px a second the arrow keys pan the map
+const WHEEL_ZOOM = 0.0018;      // zoom factor per wheel delta unit: e^(−delta · this)
+const CHUNK_TILES = 16;         // the ground is drawn into cached images of 16 × 16 tiles, one per zoom step
+const CHUNK_MAX_SCALE = 1.3;    // closer than this many device px per world px the ground is drawn tile by tile
+const CHUNK_CACHE_MPX = 14;     // megapixels of chunk images kept at most (older ones dropped first)
+const SPRITE_CACHE_MPX = 14;    // the same for the buildings' and the scenery's cached drawings
+const SPRITE_MAX_SCALE = 3;     // device px per world px a cached drawing is made at most (closer it is scaled up)
+const BAKE_MS = 7;              // the most time one frame spends drawing chunk images (the rest wait a frame)
+const NEAR_LAND = 4;            // tiles of scenery around the airport's land drawn one by one, so a tree in front of a
+                                // building hides it right (the farther scenery is baked into the ground)
+const AUTOSAVE_SECONDS = 5;     // the game is saved this often while played
+const BANNER_MS = 2800;         // how long a banner line stays
+const NIGHT_CARD_MS = 7000;     // how long the night summary card stays in its corner
+const DUSK_MINUTES = 50;        // the light fades over this many minutes either side of sunset and sunrise
+const NIGHT_DARK = 0.56;        // how dark the night gets (the share of render/art.js's night ink over the ground)
+const NIGHT_LIT_AT = 0.5;       // darker than this share of the night the buildings show their night drawings
+const SLOW_FRAME_MS = 30;       // frames slower than this on average for SLOW_FRAMES_S seconds: draw simpler
+const SLOW_FRAMES_S = 3;

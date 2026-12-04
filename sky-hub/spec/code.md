@@ -191,3 +191,17 @@ updateLinks(); noiseHouses();
 // save, reload, continue
 Store.saveGame(game); setGame(Store.loadGame());
 ```
+
+## The map and the UI (session 1 · C)
+
+Files: `render/iso.js` (`Iso`: the camera, screen ↔ map), `render/ground.js` (the terrain in cached chunks per zoom bucket), `render/airport.js` (runways with markings, taxiways, aprons, stands, roads, fences; B's sprites cached per zoom bucket in depth order), `render/map.js` (the frame: ground, airport, ghost, lines, zones, noise mode, the night tint), `ui/screens.js` (start, pause, confirm), `ui/newgame.js` (the four steps), `ui/hud.js`, `ui/buildbar.js`, `ui/placing.js` (the ghost, the drags, the touch ✔ / ⟳ / ✖), `ui/cards.js` (the building card), `ui/sounds.js`; `game.js` wires them.
+
+Recipes (the browser console):
+- Start a game: `newGame({country:'se', site:'capital', seed:1, difficulty:'medium', name:'X', code:'XXX'}); preview=false; showGame(); startPlaying()`
+- The minimal airport: load `tools/minimal-airport.js`, then `MinimalAirport.build(); Construction.finishAll()`
+- Camera: `Iso.centerOn(u, v, zoom)`, `focusCamera()`, `Iso.zoomAt(f, x, y)`
+- Time: `Month.night()`, `Month.dawn()`, `Month.setSpeed(0..4)`
+- UI: `BuildBar.pick('terminalDom')`, `Placing.rotate()`, `Cards.open(game.buildings[0])`, `toggleNoise()`, `pauseGame()`, `resume()`, `toMenu()`, `setSound(false)`
+- Screenshots: `SHOTS=desktop|phone|portrait node --experimental-websocket tools/cdp.js sky-hub/tools/shots.js <out-dir> --limit 400` (start, the New game steps, a minimal airport built through the UI, a card, noise, night, the whole map, the pause).
+
+Known gaps after session 1: no snowy ground (the scenery tiles draw their own green ground), no fire-cover zone data, records are a placeholder, runway designators assume one runway per direction (no L/R), texts are English until the RU/SV tables (session 5).

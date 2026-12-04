@@ -1,0 +1,120 @@
+'use strict';
+
+// Sky Hub — the screens over the map (SPEC.md › Экраны): the start menu (the language switcher, Continue with the
+// saved airport's name, country, rank and money, New game, the difficulty remembered, Sound On / Off, How to play,
+// the records), the pause (Continue, Sound, Main menu) and the "start a new airport?" question; plus the keyboard in
+// them: the arrows move the focus between the visible buttons, Space / Enter press the focused or the default one.
+// game.js wires the buttons to the flow; ui/newgame.js is the New game panel shown through `show('newGame')`.
+
+const DIFFICULTY_NAMES = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+const DIFFICULTY_TEXT = {
+  easy: 'More money at the start and patient airlines; six months in the red before the owner steps in.',
+  medium: 'The airport as it is meant to be: enough money for a small airport and its first months.',
+  hard: 'Little money: the smallest airport needs every coin; three months in the red at most.'
+};
+
+const Screens = (() => {
+  const overlay = document.getElementById('overlay');
+  const panels = {
+    menu: document.getElementById('menu'),
+    newGame: document.getElementById('newGamePanel'),
+    pause: document.getElementById('pausePanel'),
+    confirm: document.getElementById('confirmPanel')
+  };
+  let current = null;
+
+  function show(name) {
+    overlay.style.display = 'flex';
+    for (const k in panels) panels[k].hidden = k !== name;
+    current = name;
+    if (name === 'menu') renderMenu();
+    if (name === 'pause') renderPause();
+    syncSound();
+    overlay.scrollTop = 0;
+    panels[name].scrollTop = 0;
+  }
+  function hide() {
+    overlay.style.display = 'none';
+    current = null;
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  }
+
+  // a row of Easy / Medium / Hard toggles; picking one remembers it
+  function diffRow(el, textEl) {
+    const d0 = Settings.difficulty();
+    el.innerHTML = DIFFICULTY_ORDER.map((d) =>
+      '<button class="btn toggle' + (d === d0 ? ' on' : '') + '" data-diff="' + d + '">' + tr(DIFFICULTY_NAMES[d]) + '</button>').join('');
+    if (textEl) textEl.textContent = tr(DIFFICULTY_TEXT[d0]);
+  }
+  overlay.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-diff]');
+    if (b && !b.closest('#newGamePanel')) { Settings.setDifficulty(b.dataset.diff); diffRow(document.getElementById('menuDiff'), document.getElementById('menuDiffText')); }
+    const s = e.target.closest('[data-sound]');
+    if (s) { ensureAudio(); setSound(s.dataset.sound === 'on'); syncSound(); Sfx.click(); }
+  });
+  function syncSound() {
+    document.querySelectorAll('[data-sound]').forEach((b) => b.classList.toggle('on', (b.dataset.sound === 'on') === soundOn));
+  }
+
+  // the saved airport in one line: name (code) · country · rank · money · month
+  function saveLine(g) {
+    const r = RANKS[(g.rank || 1) - 1];
+    return tr('{name} ({code}) · {country} · rank {n} {rank} · 🪙 {money} · {date}', {
+      name: g.name, code: g.code, country: tr(COUNTRIES[g.country].name), n: g.rank || 1, rank: tr(r.name),
+      money: fmtMoney(g.money), date: Calendar.label(g.month)
+    });
+  }
+  let savedCache = null;
+  function renderMenu() {
+    savedCache = Store.loadGame();
+    const box = document.getElementById('continueBox');
+    box.hidden = !savedCache;
+    if (savedCache) document.getElementById('saveInfo').textContent = saveLine(savedCache);
+    document.getElementById('newBtn').classList.toggle('default', !savedCache);
+    diffRow(document.getElementById('menuDiff'), document.getElementById('menuDiffText'));
+    const rec = Store.records();
+    const rows = DIFFICULTY_ORDER.filter((d) => rec[d] && Object.keys(rec[d]).length);
+    document.getElementById('recordsText').textContent = rows.length
+      ? rows.map((d) => tr(DIFFICULTY_NAMES[d]) + ': ' + Object.keys(rec[d]).map((k) => tr('rank {n}', { n: k }) + ' ' + rec[d][k]).join(', ')).join(' · ')
+      : tr('No records yet: the time to each rank will be kept here.');
+  }
+  function renderPause() {
+    document.getElementById('pauseInfo').textContent = game ? saveLine(game) : '';
+  }
+  function confirmNew(saved) {
+    document.getElementById('confirmText').textContent = tr('Your saved airport {name} will be lost.', { name: saved.name });
+    show('confirm');
+  }
+
+  // ---------- the keyboard in the menus ----------
+  function visibleButtons() {
+    if (!current) return [];
+    return [...panels[current].querySelectorAll('button')].filter((b) => b.offsetParent !== null && !b.disabled);
+  }
+  function moveFocus(dx, dy) {
+    const list = visibleButtons();
+    if (!list.length) return;
+    const from = list.includes(document.activeElement) ? document.activeElement : list.find((b) => b.classList.contains('default')) || list[0];
+    if (from !== document.activeElement) { from.focus(); return; }
+    const r0 = from.getBoundingClientRect(), cx = r0.left + r0.width / 2, cy = r0.top + r0.height / 2;
+    let best = null, bestD = Infinity;
+    for (const b of list) {
+      if (b === from) continue;
+      const r = b.getBoundingClientRect(), bx = r.left + r.width / 2, by = r.top + r.height / 2;
+      const ax = bx - cx, ay = by - cy;
+      if ((dx && Math.sign(ax) !== dx) || (dy && Math.sign(ay) !== dy)) continue;
+      if ((dx && Math.abs(ax) < 2) || (dy && Math.abs(ay) < 2)) continue;
+      const d = dx ? Math.abs(ax) + Math.abs(ay) * 3 : Math.abs(ay) + Math.abs(ax) * 3;
+      if (d < bestD) { bestD = d; best = b; }
+    }
+    if (best) { best.focus(); best.scrollIntoView({ block: 'nearest' }); }
+  }
+  function pressDefault() {
+    const list = visibleButtons();
+    const b = list.includes(document.activeElement) ? document.activeElement : list.find((x) => x.classList.contains('default'));
+    if (b) b.click();
+  }
+
+  return { show, hide, confirmNew, renderMenu, moveFocus, pressDefault, syncSound, saveLine,
+    get current() { return current; }, get saved() { return savedCache; } };
+})();

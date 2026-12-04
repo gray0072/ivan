@@ -1,0 +1,150 @@
+'use strict';
+
+// Sky Hub — the build bar at the bottom (SPEC.md › Строительство): tabs (Runways & taxiways · Terminals · Apron ·
+// Services · Roads & parking · Other) and a button per tool of data/buildings.js' BUILD_TOOLS: its little picture
+// (render/airport.js, from track B's drawings), its name and its price (per tile for the drag tools); a tool the rank
+// has not opened is grey with 🔒 and the rank, and a tap says which rank opens it; one the money cannot pay has a red
+// price. A tool that faces a way (a terminal, an oriented building) or a runway shows ⟳ (key T). The bar hides and
+// shows (key B). ui/placing.js reads BuildBar.tool and is told about a pick through BuildBar.onPick.
+
+const BuildBar = (() => {
+  const bar = document.getElementById('buildbar');
+  const tabsEl = document.getElementById('tabs'), toolsEl = document.getElementById('tools');
+  let tab = 'runways', tool = null, open = true, shown = false;
+  let builtFor = '';
+  const buttons = {};
+
+  // ---------- a tool's words and numbers ----------
+  function toolName(t) {
+    if (t.type === 'runway') return tr('Runway {len} m', { len: fmtNum(t.len) });
+    if (t.type === 'terminal') return tr('{kind} terminal', { kind: tr(TERMINAL_KINDS[t.kind].name) });
+    return tr(t.name || BUILDINGS[t.type].name);
+  }
+  function toolGives(t) {
+    if (t.type === 'terminal') return tr(BUILDINGS.terminal.gives);
+    return tr(t.gives || (BUILDINGS[t.type] && BUILDINGS[t.type].gives) || '');
+  }
+  // the rank that opens the tool now (a second runway waits for its own rank)
+  function unlockRank(t) {
+    if (t.type === 'runway') {
+      const count = game.buildings.filter((b) => b.type === 'runway').length;
+      return Math.max(BUILDINGS.runway.unlock[t.len], RUNWAY_COUNT_RANK[Math.min(count, RUNWAY_COUNT_RANK.length - 1)]);
+    }
+    if (t.type === 'terminal') return TERMINALS[t.kind][0].unlock;
+    return t.unlock || (BUILDINGS[t.type] && BUILDINGS[t.type].unlock) || 1;
+  }
+  // the price of one placement (a drag tool: of one tile) at this country's prices
+  function toolPrice(t) {
+    if (t.type === 'runway') return BUILDINGS.runway.price[t.len] * priceMul();
+    if (t.type === 'terminal') return TERMINALS[t.kind][0].price * priceMul();
+    if (t.type === 'buyLand') return curSite().landPrice * countryDef().price;
+    if (t.type === 'buyHouses') return curSite().landPrice * countryDef().price * HOUSE_BUY_MUL;
+    if (t.type === 'bulldoze') return BULLDOZE_PRICE * priceMul();
+    return BUILDINGS[t.type].price * priceMul();
+  }
+  function priceText(t) {
+    const m = fmtMoney(toolPrice(t));
+    return t.drag ? tr('{money} a tile', { money: m }) : m;
+  }
+  function oriented(t) { return !!t && (t.type === 'runway' || t.type === 'terminal' || !!(BUILDINGS[t.type] && BUILDINGS[t.type].oriented)); }
+  function available(t) { return !(BUILDINGS[t.type] && BUILDINGS[t.type].snowOnly && !countryDef().snow); }
+
+  // ---------- the bar ----------
+  function build() {
+    builtFor = game ? game.country + game.site : '';
+    tabsEl.innerHTML = BUILD_TABS.map((t) => '<button data-tab="' + t.id + '" role="tab"></button>').join('');
+    toolsEl.innerHTML = '';
+    for (const k in buttons) delete buttons[k];
+    for (const t of BUILD_TOOLS) {
+      if (game && !available(t)) continue;
+      const b = document.createElement('button');
+      b.className = 'tool';
+      b.dataset.tool = t.id;
+      b.dataset.tab = t.tab;
+      b.appendChild(Airport.toolPicture(t, 44, 36));
+      b.insertAdjacentHTML('beforeend', '<span class="name"></span><span class="price"></span>');
+      toolsEl.appendChild(b);
+      buttons[t.id] = b;
+    }
+    refresh();
+  }
+  tabsEl.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tab]');
+    if (!b) return;
+    tab = b.dataset.tab;
+    Sfx.click();
+    refresh();
+  });
+  toolsEl.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tool]');
+    if (b) pick(tool === b.dataset.tool ? null : b.dataset.tool, true);
+  });
+
+  function pick(id, fromClick) {
+    const t = id ? TOOL_BY_ID[id] : null;
+    if (t && game && game.rank < unlockRank(t)) {
+      const r = unlockRank(t);
+      Hud.banner('🔒 ' + tr('{tool} opens at rank {n} · {rank}', { tool: toolName(t), n: r, rank: tr(RANKS[r - 1].name) }));
+      Sfx.error();
+      return;
+    }
+    tool = id || null;
+    if (t) tab = t.tab;
+    if (fromClick) Sfx.click();
+    refresh();
+    BuildBar.onPick(tool);
+  }
+
+  // the names (language), the locks, the prices out of reach, the tab shown
+  function refresh() {
+    if (!game) return;
+    if (builtFor !== game.country + game.site) { build(); return; }
+    tabsEl.querySelectorAll('[data-tab]').forEach((b) => {
+      const T = BUILD_TABS.find((x) => x.id === b.dataset.tab);
+      b.textContent = tr(T.name);
+      b.classList.toggle('on', T.id === tab);
+      b.setAttribute('aria-selected', String(T.id === tab));
+    });
+    for (const id in buttons) {
+      const b = buttons[id], t = TOOL_BY_ID[id];
+      const r = unlockRank(t), locked = game.rank < r;
+      b.hidden = t.tab !== tab;
+      b.classList.toggle('on', tool === id);
+      b.classList.toggle('locked', locked);
+      b.classList.toggle('poor', !locked && toolPrice(t) > game.money);
+      const name = toolName(t);
+      if (b.children[1].textContent !== name) b.children[1].textContent = name;
+      const price = locked ? '🔒 ' + tr('rank {n}', { n: r }) : priceText(t);
+      if (b.children[2].dataset.v !== price) { b.children[2].dataset.v = price; b.children[2].textContent = price; }
+      const title = name + ' — ' + toolGives(t);
+      if (b.title !== title) b.title = title;
+    }
+    document.getElementById('rotBtn').hidden = !oriented(tool ? TOOL_BY_ID[tool] : null);
+    measure();
+  }
+  // the bar's height for the cards and the ✔ ✖ above it (a CSS variable)
+  function measure() {
+    const h = shown && open ? bar.offsetHeight : 0;
+    document.documentElement.style.setProperty('--barH', h + 'px');
+  }
+
+  function setOpen(on) {
+    open = on;
+    bar.hidden = !(shown && open);
+    document.getElementById('barShow').hidden = !(shown && !open);
+    if (!on && tool) pick(null);
+    measure();
+  }
+  document.getElementById('barHide').addEventListener('click', () => { setOpen(false); Sfx.click(); });
+  document.getElementById('barShow').addEventListener('click', () => { setOpen(true); Sfx.click(); });
+  window.addEventListener('resize', measure);
+
+  return {
+    build, pick, refresh, toolName, toolPrice, unlockRank, oriented,
+    toggle() { setOpen(!open); },
+    onPick: () => {},
+    get tool() { return tool; },
+    get isOpen() { return open; },
+    set visible(on) { shown = on; setOpen(open); }
+  };
+})();

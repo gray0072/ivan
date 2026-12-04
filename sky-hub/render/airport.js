@@ -1,0 +1,399 @@
+'use strict';
+
+// Sky Hub — the airport on the map (spec/contracts.md § 1, 3): the paved tile layers (the highway with its bridges
+// over water, roads with their dashes, taxiways with the yellow centreline joining their neighbours, the apron's
+// concrete slabs, fences), the runways with real markings (threshold bars, the designators from the axis' heading with
+// map north up — x runs NW–SE, so 14 / 32, y NE–SW, 05 / 23 —, touchdown and aiming-point marks, the dashed
+// centreline, the edges, the edge lights once bought) and their construction (graded earth, then asphalt laid along),
+// the painted stands C / E / F with their lead-in lines and jet bridges, and the buildings and terminals from track B's
+// drawings (render/structures.js, render/terminals.js; a plain box of the footprint while a drawing is missing), each
+// cached per zoom step (render/iso.js). Also the build bar's little pictures of each tool.
+// Used by render/ground.js (the layers, baked into the ground), render/map.js and ui/buildbar.js.
+
+const Airport = (() => {
+  const P = (u, v, z) => Iso.P(u, v, z);
+  const LIGHT = '#fff3c4';
+
+  // ---------- the tile layers ----------
+  const lay = (x, y) => (inMap(x, y) ? game.layer[idx(x, y)] : L_NONE);
+  function isRunway(x, y) { if (!inMap(x, y)) return false; const b = run.byId.get(run.occ[idx(x, y)]); return !!b && b.type === 'runway'; }
+  const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  // a band from the tile's centre towards each linked side, half-width hw (in tiles), into path p at height z
+  function band(p, x, y, links, hw, z) {
+    const cx = x + 0.5, cy = y + 0.5;
+    Iso.quad(p, [[cx - hw, cy - hw], [cx + hw, cy - hw], [cx + hw, cy + hw], [cx - hw, cy + hw]], z);
+    for (const [dx, dy] of links) {
+      // every quad wound the same way (low u, v first), so the union fills without holes
+      if (dx) { const e = dx > 0 ? x + 1.02 : x - 0.02, a = Math.min(cx, e), b = Math.max(cx, e); Iso.quad(p, [[a, cy - hw], [b, cy - hw], [b, cy + hw], [a, cy + hw]], z); }
+      else { const e = dy > 0 ? y + 1.02 : y - 0.02, a = Math.min(cy, e), b = Math.max(cy, e); Iso.quad(p, [[cx - hw, a], [cx + hw, a], [cx + hw, b], [cx - hw, b]], z); }
+    }
+  }
+  function centreLines(p, x, y, links, z) {
+    const c = P(x + 0.5, y + 0.5, z);
+    for (const [dx, dy] of links) {
+      const e = P(x + 0.5 + dx * 0.5, y + 0.5 + dy * 0.5, z);
+      p.moveTo(c[0], c[1]); p.lineTo(e[0], e[1]);
+    }
+  }
+  // the paved layers of a tile range into g (part of the ground, render/ground.js)
+  function drawLayers(g, x0, y0, x1, y1, pal) {
+    const edge = new Path2D(), asph = new Path2D(), apron = new Path2D(), joints = new Path2D(), taxiEdge = new Path2D();
+    const taxiLine = new Path2D(), dashes = new Path2D(), hwEdge = new Path2D(), hw = new Path2D(), hwDash = new Path2D();
+    const deck = new Path2D(), rails = new Path2D(), piers = new Path2D(), wire = new Path2D(), posts = new Path2D();
+    let any = false;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const L = game.layer[idx(x, y)];
+      if (L === L_NONE) continue;
+      any = true;
+      if (L === L_APRON) {
+        Iso.diamond(apron, x, y, 0, 0.012);
+        const a = P(x, y), b = P(x + 1, y), d = P(x + 1, y + 1);
+        joints.moveTo(a[0], a[1]); joints.lineTo(b[0], b[1]); joints.lineTo(d[0], d[1]);
+      } else if (L === L_TAXIWAY) {
+        const links = SIDES.filter(([dx, dy]) => { const n = lay(x + dx, y + dy); return n === L_TAXIWAY || n === L_APRON || isRunway(x + dx, y + dy); });
+        const ls = links.length ? links : [[1, 0], [-1, 0]];
+        band(taxiEdge, x, y, ls, 0.36, 0);
+        band(asph, x, y, ls, 0.3, 0);
+        centreLines(taxiLine, x, y, links.filter(([dx, dy]) => lay(x + dx, y + dy) !== L_APRON).length ? links.filter(([dx, dy]) => lay(x + dx, y + dy) !== L_APRON) : ls, 0);
+      } else if (L === L_ROAD) {
+        const links = SIDES.filter(([dx, dy]) => { const n = lay(x + dx, y + dy); return n === L_ROAD || n === L_HIGHWAY; });
+        const ls = links.length ? links : [[1, 0], [-1, 0]];
+        band(edge, x, y, ls, 0.27, 0);
+        band(asph, x, y, ls, 0.22, 0);
+        centreLines(dashes, x, y, ls, 0);
+      } else if (L === L_HIGHWAY) {
+        const links = SIDES.filter(([dx, dy]) => { const n = lay(x + dx, y + dy); return n === L_HIGHWAY || n === L_ROAD; });
+        // beyond the map's edge the highway goes on
+        if (x === 0) links.push([-1, 0]); if (y === 0) links.push([0, -1]);
+        if (x === game.W - 1) links.push([1, 0]); if (y === game.H - 1) links.push([0, 1]);
+        const water = game.terrain[idx(x, y)] === T_WATER, z = water ? 5 : 0;
+        const big = links.filter(([dx, dy]) => lay(x + dx, y + dy) === L_HIGHWAY || !inMap(x + dx, y + dy));
+        if (water) {
+          band(deck, x, y, big, 0.44, z);
+          const [px, py] = P(x + 0.5, y + 0.5, 0);
+          piers.rect(px - 2.5, py - z, 5, z + 2);
+          for (const [dx, dy] of big) {
+            for (const sgn of [-1, 1]) {
+              const a = dx ? P(x + 0.5, y + 0.5 + sgn * 0.44, z + 3) : P(x + 0.5 + sgn * 0.44, y + 0.5, z + 3);
+              const b = dx ? P(x + 0.5 + dx * 0.5, y + 0.5 + sgn * 0.44, z + 3) : P(x + 0.5 + sgn * 0.44, y + 0.5 + dy * 0.5, z + 3);
+              rails.moveTo(a[0], a[1]); rails.lineTo(b[0], b[1]);
+            }
+          }
+        } else band(hwEdge, x, y, big, 0.44, z);
+        band(hw, x, y, big, 0.38, z);
+        for (const [dx, dy] of links) if (lay(x + dx, y + dy) === L_ROAD) band(asph, x, y, [[dx, dy]], 0.22, 0);
+        centreLines(hwDash, x, y, big, z);
+      } else if (L === L_FENCE) {
+        const links = SIDES.filter(([dx, dy]) => lay(x + dx, y + dy) === L_FENCE);
+        const ls = links.length ? links : [[1, 0], [-1, 0]];
+        for (const z of [3, 7]) centreLines(wire, x, y, ls, z);
+        for (const [dx, dy] of ls.concat([[0, 0]])) {
+          const [px, py] = P(x + 0.5 + dx * 0.5, y + 0.5 + dy * 0.5, 0);
+          posts.moveTo(px, py); posts.lineTo(px, py - 8);
+        }
+      }
+    }
+    if (!any) return;
+    g.fillStyle = pal.roadEdge || '#a8a28c'; g.fill(edge);
+    g.fillStyle = '#7d8079'; g.fill(taxiEdge);
+    g.fillStyle = pal.apron || '#c3bfb5'; g.fill(apron);
+    g.strokeStyle = 'rgba(0,0,0,0.09)'; g.lineWidth = 1; g.stroke(joints);
+    g.fillStyle = pal.asphalt || '#46494e'; g.fill(asph);
+    g.fillStyle = '#5b5f55'; g.fill(piers);
+    g.fillStyle = pal.roadEdge || '#a8a28c'; g.fill(hwEdge);
+    g.fillStyle = '#8a8f94'; g.fill(deck);
+    g.fillStyle = '#3b3f45'; g.fill(hw);
+    g.lineCap = 'butt';
+    g.strokeStyle = pal.taxiLine || '#f2c230'; g.lineWidth = 1.6; g.stroke(taxiLine);
+    g.setLineDash([5, 6]);
+    g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 1; g.stroke(dashes);
+    g.setLineDash([8, 7]);
+    g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 1.3; g.stroke(hwDash);
+    g.setLineDash([]);
+    g.strokeStyle = '#d6d8da'; g.lineWidth = 1.2; g.stroke(rails);
+    g.strokeStyle = '#7a7f86'; g.lineWidth = 1.4; g.stroke(posts);
+    g.strokeStyle = 'rgba(150,155,160,0.9)'; g.lineWidth = 0.8; g.stroke(wire);
+  }
+
+  // ---------- runways ----------
+  // the designators at the low end (landing towards +axis) and the high end
+  function designators(axis) { return axis === 'x' ? ['14', '32'] : ['23', '05']; }
+  // a map point of runway b: s tiles along it from its first end, t across it (0..1)
+  function rp(b, s, t, z) { return b.axis === 'x' ? P(b.x + s, b.y + t, z) : P(b.x + t, b.y + s, z); }
+  function rband(g, b, s0, s1, t0, t1, fill) {
+    const a = rp(b, s0, t0), c = rp(b, s1, t0), d = rp(b, s1, t1), e = rp(b, s0, t1);
+    g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(c[0], c[1]); g.lineTo(d[0], d[1]); g.lineTo(e[0], e[1]); g.closePath();
+    g.fillStyle = fill; g.fill();
+  }
+  // text lying on the runway: its top towards +s (up = 1) or −s (up = −1), centred on (s, t)
+  function groundText(g, b, text, s, t, up, size, colour) {
+    const [X, Y] = rp(b, s, t);
+    // the map's unit vectors on the screen
+    const ux = [TILE_HW, TILE_HH], vx = [-TILE_HW, TILE_HH];
+    const along = b.axis === 'x' ? ux : vx, across = b.axis === 'x' ? vx : ux;
+    // facing along the runway, its right: x → +v when heading +u; y → −u when heading +v
+    const rightSign = (b.axis === 'x' ? 1 : -1) * up;
+    const k = 1 / 40;
+    g.save();
+    g.transform(across[0] * rightSign * k, across[1] * rightSign * k, -along[0] * up * k, -along[1] * up * k, X, Y);
+    g.font = '700 ' + size + 'px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = colour; g.fillText(text, 0, 0);
+    g.restore();
+  }
+  function drawRunway(g, b, stage) {
+    const pal = Ground.palette(), L = RUNWAY_TILES[b.len];
+    const white = pal.marking || '#f4f4f0';
+    // the part already built (a lengthened runway's old one) and the part being built
+    let s0 = 0, s1 = L, done = !b.build;
+    if (b.build && b.build.fromLen) {
+      const from = RUNWAY_TILES[b.build.fromLen];
+      s0 = b.axis === 'x' ? b.build.fromX - b.x : b.build.fromY - b.y;
+      s1 = s0 + from;
+      done = true;
+    }
+    if (b.build) {
+      const st = stage || 0;
+      rband(g, b, 0, L, 0.02, 0.98, '#9c7f5a');
+      const laid = clamp((st - 1 / 3) / (2 / 3), 0, 1);
+      if (st > 0.15) rband(g, b, 0, L, 0.1, 0.9, '#a39d90');
+      if (laid > 0) rband(g, b, 0, L * laid, 0.1, 0.9, pal.asphalt || '#46494e');
+      if (!(b.build.fromLen)) {
+        // a roller and a paver at work
+        const s = Math.max(1, L * laid);
+        for (const [ds, col] of [[0, '#e0b13a'], [2.2, '#d9822b']]) {
+          const [x, y] = rp(b, Math.min(L - 1, s + ds), 0.5, 0);
+          g.fillStyle = col; g.fillRect(x - 6, y - 8, 12, 7);
+          g.fillStyle = '#2b2b2b'; g.fillRect(x - 6, y - 2, 12, 2);
+        }
+        return;
+      }
+    }
+    if (!b.build) { rband(g, b, 0, L, 0.04, 0.96, '#7d8079'); rband(g, b, 0, L, 0.1, 0.9, pal.asphalt || '#46494e'); }
+    else { rband(g, b, s0, s1, 0.04, 0.96, '#7d8079'); rband(g, b, s0, s1, 0.1, 0.9, pal.asphalt || '#46494e'); }
+    if (!done) return;
+    const len = s1 - s0, A = s0, Z = s1;
+    // edge lines
+    rband(g, b, A + 0.1, Z - 0.1, 0.12, 0.145, white);
+    rband(g, b, A + 0.1, Z - 0.1, 0.855, 0.88, white);
+    // threshold bars: eight stripes along the runway at each end
+    for (const [e, dir] of [[A, 1], [Z, -1]]) {
+      for (let k = 0; k < 8; k++) {
+        const t0 = 0.17 + k * 0.085 + (k >= 4 ? 0.03 : 0);
+        const a = e + dir * 0.15, c = e + dir * 1.05;
+        rband(g, b, Math.min(a, c), Math.max(a, c), t0, t0 + 0.05, white);
+      }
+      // touchdown zone marks and the aiming point
+      for (const [d, w, n] of [[3.2, 0.7, 3], [5, 1.1, 0], [7, 0.6, 2], [8.6, 0.6, 1]]) {
+        if (d + w > len / 2) continue;
+        const a = e + dir * d, c = e + dir * (d + w);
+        if (n === 0) { rband(g, b, Math.min(a, c), Math.max(a, c), 0.22, 0.32, white); rband(g, b, Math.min(a, c), Math.max(a, c), 0.68, 0.78, white); continue; }
+        for (let k = 0; k < n; k++) {
+          const t0 = 0.2 + k * 0.06;
+          rband(g, b, Math.min(a, c), Math.max(a, c), t0, t0 + 0.035, white);
+          rband(g, b, Math.min(a, c), Math.max(a, c), 1 - t0 - 0.035, 1 - t0, white);
+        }
+      }
+    }
+    // the designators
+    const [lo, hi] = designators(b.axis);
+    groundText(g, b, lo, A + 1.75, 0.5, 1, 24, white);
+    groundText(g, b, hi, Z - 1.75, 0.5, -1, 24, white);
+    // the centreline
+    for (let s = A + 2.7; s < Z - 2.7; s += 1) rband(g, b, s, Math.min(s + 0.55, Z - 2.7), 0.485, 0.515, white);
+  }
+  // the runway's lights: dots by day, glows after dark
+  function runwayLights(g, b, dark) {
+    if (!(b.up && b.up.lights) || b.build) return;
+    const L = RUNWAY_TILES[b.len];
+    const pts = [];
+    for (let s = 0; s <= L; s += 1) for (const t of [0.06, 0.94]) pts.push([rp(b, s, t, 0.5), LIGHT]);
+    for (let t = 0.1; t <= 0.9; t += 0.1) { pts.push([rp(b, -0.05, t, 0.5), '#7dff9a']); pts.push([rp(b, L + 0.05, t, 0.5), '#7dff9a']); }
+    if (dark > 0.2) {
+      g.globalCompositeOperation = 'lighter';
+      for (const [[x, y], col] of pts) {
+        const gr = g.createRadialGradient(x, y, 0, x, y, 7);
+        gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        g.globalAlpha = clamp(dark * 1.4, 0, 1);
+        g.fillStyle = gr; g.fillRect(x - 7, y - 7, 14, 14);
+      }
+      g.globalAlpha = 1;
+      g.globalCompositeOperation = 'source-over';
+    } else {
+      g.fillStyle = '#f2efe0';
+      for (const [[x, y]] of pts) g.fillRect(x - 0.8, y - 0.8, 1.6, 1.6);
+    }
+  }
+
+  // ---------- stands ----------
+  function nearestTerminal(b) {
+    let best = null, bd = Infinity;
+    const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    for (const t of game.buildings) {
+      if (t.type !== 'terminal') continue;
+      const d = Math.hypot(t.x + t.w / 2 - cx, t.y + t.h / 2 - cy);
+      if (d < bd) { bd = d; best = t; }
+    }
+    return best;
+  }
+  // the stand's nose: the side towards the nearest terminal (dir 0..3), else towards −y
+  function standNose(b) {
+    const t = nearestTerminal(b);
+    if (!t) return 0;
+    const dx = t.x + t.w / 2 - (b.x + b.w / 2), dy = t.y + t.h / 2 - (b.y + b.h / 2);
+    return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0);
+  }
+  function drawStand(g, b) {
+    const pal = Ground.palette(), yl = pal.taxiLine || '#f2c230', white = pal.marking || '#f4f4f0';
+    const x0 = b.x, y0 = b.y, x1 = b.x + b.w, y1 = b.y + b.h, i = 0.08;
+    const box = new Path2D();
+    Iso.quad(box, [[x0 + i, y0 + i], [x1 - i, y0 + i], [x1 - i, y1 - i], [x0 + i, y1 - i]]);
+    g.strokeStyle = white; g.lineWidth = 1.3; g.stroke(box);
+    const nose = standNose(b), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    const [sx, sy] = SIDE_STEP[nose];
+    // the lead-in line from the open side to the stop bar near the nose
+    const a = P(cx - sx * b.w * 0.5, cy - sy * b.h * 0.5), e = P(cx + sx * b.w * 0.3, cy + sy * b.h * 0.3);
+    g.strokeStyle = yl; g.lineWidth = 1.6; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(e[0], e[1]); g.stroke();
+    const q = sx ? [P(cx + sx * b.w * 0.3, cy - 0.2), P(cx + sx * b.w * 0.3, cy + 0.2)] : [P(cx - 0.2, cy + sy * b.h * 0.3), P(cx + 0.2, cy + sy * b.h * 0.3)];
+    g.lineWidth = 2.2; g.beginPath(); g.moveTo(q[0][0], q[0][1]); g.lineTo(q[1][0], q[1][1]); g.stroke();
+    // the code letter on the ground
+    const code = b.type.slice(-1);
+    const [tx, ty] = P(cx - sx * b.w * 0.22 + (sx ? 0 : 0.22), cy - sy * b.h * 0.22 + (sy ? 0 : 0.22));
+    g.save(); g.translate(tx, ty); g.scale(1, 0.5);
+    g.font = '700 ' + (b.w > 1 ? 22 : 13) + 'px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = yl; g.fillText(code, 0, 0);
+    g.restore();
+  }
+  // a jet bridge: a grey tube from the terminal's side to the stand's nose (an object, drawn with the buildings)
+  function drawBridge(g, b) {
+    const nose = standNose(b), [sx, sy] = SIDE_STEP[nose];
+    const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    const a = P(cx + sx * b.w * 0.55, cy + sy * b.h * 0.55, 9), e = P(cx + sx * b.w * 0.12, cy + sy * b.h * 0.12, 9);
+    g.lineCap = 'round';
+    g.strokeStyle = '#5e646b'; g.lineWidth = 6; g.beginPath(); g.moveTo(a[0], a[1] + 1); g.lineTo(e[0], e[1] + 1); g.stroke();
+    g.strokeStyle = '#c9cdd1'; g.lineWidth = 4.5; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(e[0], e[1]); g.stroke();
+    const [fx, fy] = P(cx + sx * b.w * 0.15, cy + sy * b.h * 0.15, 0);
+    g.strokeStyle = '#3b3f45'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx, fy - 8); g.stroke();
+  }
+
+  // ---------- buildings and terminals ----------
+  function hasArt(type) {
+    if (type === 'terminal') return typeof TerminalArt !== 'undefined';
+    return typeof StructureArt !== 'undefined' && !!StructureArt.TYPES[type];
+  }
+  // the drawing's options for a building b (or a ghost: { type, kind, x, y, w, h, dir }) with stage and night
+  function artOpts(b, stage, night) {
+    const o = { w: b.w, h: b.h, dir: b.dir || 0, palette: Ground.palette(), variant: b.variant || 0, stage: stage === undefined ? null : stage, night: !!night };
+    if (b.type === 'terminal') { o.kind = b.kind; o.size = b.size || 0; o.from = b.build && b.build.from !== undefined ? b.build.from : null; }
+    return o;
+  }
+  function artHeight(type, o) {
+    if (!hasArt(type)) return 40;
+    try { return type === 'terminal' ? TerminalArt.height(o) : StructureArt.height(type, o); } catch (e) { return 40; }
+  }
+  function fallbackBox(g, w, h, type) {
+    const z = type === 'terminal' ? 26 : BUILDINGS[type] && BUILDINGS[type].tall ? 40 : 18;
+    const wall = (a, b) => {
+      const p = new Path2D(), A0 = P(a[0], a[1]), B0 = P(b[0], b[1]), A1 = P(a[0], a[1], z), B1 = P(b[0], b[1], z);
+      p.moveTo(A0[0], A0[1]); p.lineTo(B0[0], B0[1]); p.lineTo(B1[0], B1[1]); p.lineTo(A1[0], A1[1]); p.closePath();
+      return p;
+    };
+    const top = new Path2D();
+    Iso.quad(top, [[0.1, 0.1], [w - 0.1, 0.1], [w - 0.1, h - 0.1], [0.1, h - 0.1]], z);
+    g.fillStyle = '#9aa3ab'; g.fill(wall([0.1, h - 0.1], [w - 0.1, h - 0.1]));
+    g.fillStyle = '#7b848c'; g.fill(wall([w - 0.1, 0.1], [w - 0.1, h - 0.1]));
+    g.fillStyle = '#c9cfd4'; g.fill(top);
+  }
+  // the cached drawing of a building now: stage quantised so the cache does not grow every frame
+  function sprite(b, stage, night) {
+    const q = stage === null || stage === undefined ? null : Math.round(stage * 12) / 12;
+    const o = artOpts(b, q, night);
+    const key = 'b:' + game.country + ':' + b.type + ':' + (o.kind || '') + (o.size || 0) + ':' + o.w + 'x' + o.h + ':' + o.dir + ':' + o.variant + ':' +
+      (q === null ? '-' : q) + ':' + (o.from === null || o.from === undefined ? '-' : o.from) + (night ? ':n' : '');
+    return Iso.sprite(key, b.w, b.h, artHeight(b.type, o) + 4, (g) => {
+      if (hasArt(b.type)) { if (b.type === 'terminal') TerminalArt.draw(g, o); else StructureArt.draw(g, b.type, o); }
+      else fallbackBox(g, b.w, b.h, b.type);
+    });
+  }
+  function height(b, stage) { return artHeight(b.type, artOpts(b, stage, false)); }
+
+  // ---------- the build bar's pictures ----------
+  function toolPicture(tool, wpx, hpx) {
+    const img = document.createElement('canvas');
+    const r = Math.min(window.devicePixelRatio || 1, 3);
+    img.width = Math.round(wpx * r); img.height = Math.round(hpx * r);
+    const g = img.getContext('2d');
+    const pal = Ground.palette();
+    const emoji = { buyLand: '🏷️', buyHouses: '🏘️', bulldoze: '🚜' }[tool.id];
+    if (emoji) {
+      const s = img.height * 0.9;
+      Icons.image(emoji, null, (im) => g.drawImage(im, (img.width - s) / 2, (img.height - s) / 2, s, s));
+      return img;
+    }
+    let w = 1, h = 1, top = 14, paint;
+    const fit = () => {
+      const bw = (w + h) * TILE_HW, bh = (w + h) * TILE_HH + top;
+      const s = Math.min(img.width * 0.94 / bw, img.height * 0.94 / bh);
+      g.setTransform(s, 0, 0, s, (img.width - bw * s) / 2 + h * TILE_HW * s, (img.height - bh * s) / 2 + top * s);
+    };
+    const tileFill = (x, y, fill) => { const p = new Path2D(); Iso.diamond(p, x, y); g.fillStyle = fill; g.fill(p); };
+    if (tool.type === 'runway') {
+      w = 4; h = 1; top = 4; fit();
+      const b = { axis: 'x', x: 0, y: 0, len: 1800, up: {} };
+      g.fillStyle = pal.grass; const p = new Path2D(); Iso.quad(p, [[0, -0.6], [4, -0.6], [4, 1.6], [0, 1.6]]); g.fill(p);
+      rband(g, b, 0, 4, 0.1, 0.9, pal.asphalt);
+      for (let k = 0; k < 6; k++) rband(g, b, 0.15, 0.9, 0.18 + k * 0.11, 0.24 + k * 0.11, '#f4f4f0');
+      for (let s = 1.6; s < 4; s += 0.8) rband(g, b, s, s + 0.4, 0.47, 0.53, '#f4f4f0');
+      const big = { 1800: 0, 2500: 1, 3300: 2 }[tool.len];
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.font = '700 ' + Math.round(img.height * 0.34) + 'px Arial, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'top';
+      g.fillStyle = '#fff'; g.fillText(['S', 'M', 'L'][big], img.width - 2, 1);
+      return img;
+    }
+    if (tool.type === 'taxiway' || tool.type === 'road' || tool.type === 'fence' || tool.type === 'apron') {
+      w = 2; h = 2; top = 10; fit();
+      for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) tileFill(x, y, pal.grass);
+      if (tool.type === 'apron') { for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) tileFill(x, y, pal.apron); return img; }
+      const p = new Path2D(), lines = new Path2D();
+      band(p, 0, 0.5, [[1, 0], [-1, 0]], tool.type === 'road' ? 0.22 : 0.3, 0); band(p, 1, 0.5, [[1, 0], [-1, 0]], tool.type === 'road' ? 0.22 : 0.3, 0);
+      if (tool.type === 'fence') {
+        g.strokeStyle = '#7a7f86'; g.lineWidth = 2;
+        for (let k = 0; k <= 4; k++) { const [x, y] = P(k * 0.5, 1); g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 12); g.stroke(); }
+        g.strokeStyle = '#9aa0a6'; g.lineWidth = 1.2;
+        for (const z of [4, 10]) { const a = P(0, 1, z), b = P(2, 1, z); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+        return img;
+      }
+      g.fillStyle = pal.asphalt; g.fill(p);
+      const a = P(0, 1), b = P(2, 1);
+      lines.moveTo(a[0], a[1]); lines.lineTo(b[0], b[1]);
+      g.strokeStyle = tool.type === 'road' ? '#fff' : pal.taxiLine; g.lineWidth = 2.5;
+      if (tool.type === 'road') g.setLineDash([6, 6]);
+      g.stroke(lines); g.setLineDash([]);
+      return img;
+    }
+    if (/^stand/.test(tool.type)) {
+      const n = BUILDINGS[tool.type].w;
+      w = n; h = n; top = 6; fit();
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) tileFill(x, y, pal.apron);
+      g.strokeStyle = pal.taxiLine; g.lineWidth = 2.5;
+      const a = P(n / 2, 0), b = P(n / 2, n * 0.8); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.font = '700 ' + Math.round(img.height * 0.4) + 'px Arial, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'top';
+      g.fillStyle = '#fff'; g.fillText(tool.type.slice(-1), img.width - 2, 0);
+      return img;
+    }
+    // a building or a terminal (a terminal at its small size, its front towards the viewer)
+    const type = tool.type;
+    const dir = type === 'terminal' || (BUILDINGS[type] && BUILDINGS[type].oriented) ? 2 : 0;
+    const size = type === 'terminal' ? footprint('terminal', { kind: tool.kind, dir }) : footprint(type, { dir });
+    w = size.w; h = size.h;
+    const fake = { type, kind: tool.kind, size: 0, w, h, dir, variant: 1 };
+    const o = artOpts(fake, null, false);
+    top = artHeight(type, o);
+    fit();
+    paint = () => { if (hasArt(type)) { if (type === 'terminal') TerminalArt.draw(g, o); else StructureArt.draw(g, type, o); } else fallbackBox(g, w, h, type); };
+    try { paint(); } catch (e) { /* a picture missing: the button keeps its name */ }
+    return img;
+  }
+
+  return { drawLayers, drawRunway, runwayLights, drawStand, drawBridge, sprite, height, artOpts, artHeight, toolPicture, designators, standNose };
+})();

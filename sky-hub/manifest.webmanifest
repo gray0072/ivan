@@ -1,0 +1,16 @@
+{
+  "name": "Sky Hub",
+  "short_name": "Sky Hub",
+  "description": "Build an airport from an empty field: runways, taxiways, aprons and three kinds of terminal that grow from small to large.",
+  "id": "/ivan/sky-hub/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "theme_color": "#13202c",
+  "background_color": "#13202c",
+  "icons": [
+    { "src": "icon-192.png?v=1", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png?v=1", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png?v=1", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
