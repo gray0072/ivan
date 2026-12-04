@@ -9,7 +9,8 @@
 // growth, the night, the zoomed-out look (0.4) and the New game pictures with the flags. Under each sprite a ground
 // diamond of its footprint and, dashed, the bounds of spec/contracts.md § 3 it must stay inside. `checkBounds()`
 // draws every look alone and reports any pixel outside its bounds. Opened by hand (file://) it shows every sheet;
-// with '#none' it waits for the steps file.
+// with '#none' it waits for the steps file. Session 2's roofless terminals and snow sheets are in `InteriorSheets` at
+// the very end (s.what 'interior' and 'zones' below; a look's snow is s.snow for a tile, s.o.snow for the others).
 //
 //   ArtSheet.names() → [sheet names]   ArtSheet.render(name) → canvas   ArtSheet.png(name) → a PNG data URL (5-bit)
 //   ArtSheet.checkBounds() → { looks, out: [{ name, left, right, top, bottom }] } the px outside its bounds
@@ -42,13 +43,15 @@ const ArtSheet = (() => {
   }
 
   // ---------- sprites ----------
-  // s = { what: 'structure', type, o } | { what: 'terminal', o } | { what: 'tile', kind, pal, variant, density, height }
+  // s = { what: 'structure', type, o } | { what: 'terminal' | 'interior' | 'zones', o } | { what: 'tile', kind, pal,
+  //   variant, density, height, snow }
+  const snowOf = (s) => (s.o ? s.o.snow : s.snow) || 0;
   function info(s) {
     if (s.what === 'structure') {
       const T = StructureArt.TYPES[s.type], dir = T.oriented ? (s.o.dir || 0) & 3 : 0;
       return { w: dir & 1 ? T.h : T.w, h: dir & 1 ? T.w : T.h, top: StructureArt.height(s.type, s.o) };
     }
-    if (s.what === 'terminal') {
+    if (s.what === 'terminal' || s.what === 'interior' || s.what === 'zones') {
       const P = TerminalArt.PLOTS[s.o.kind], dir = (s.o.dir || 0) & 3;
       return { w: dir & 1 ? P.h : P.w, h: dir & 1 ? P.w : P.h, top: TerminalArt.height(s.o) };
     }
@@ -57,23 +60,26 @@ const ArtSheet = (() => {
   function paint(g, s) {
     if (s.what === 'structure') StructureArt.draw(g, s.type, s.o);
     else if (s.what === 'terminal') TerminalArt.draw(g, s.o);
-    else if (s.kind === 'forest') SceneryArt.forestTile(g, s.pal, s.variant);
-    else if (s.kind === 'town') SceneryArt.townTile(g, s.pal, s.variant, s.density);
-    else if (s.kind === 'hill') SceneryArt.hillTile(g, s.pal, s.variant);
-    else if (s.kind === 'mountain') SceneryArt.mountainTile(g, s.pal, s.variant, s.height);
-    else if (s.kind === 'tree') SceneryArt.tree(g, 0.5, 0.5, s.tree, 1, 0);
+    else if (s.what === 'interior') TerminalArt.interior(g, s.o);
+    else if (s.what === 'zones') { TerminalArt.interior(g, s.o); InteriorSheets.overlay(g, TerminalArt.zones(s.o)); }
+    else if (s.kind === 'forest') SceneryArt.forestTile(g, s.pal, s.variant, { snow: s.snow || 0 });
+    else if (s.kind === 'town') SceneryArt.townTile(g, s.pal, s.variant, s.density, { snow: s.snow || 0 });
+    else if (s.kind === 'hill') SceneryArt.hillTile(g, s.pal, s.variant, { snow: s.snow || 0 });
+    else if (s.kind === 'mountain') SceneryArt.mountainTile(g, s.pal, s.variant, s.height, { snow: s.snow || 0 });
+    else if (s.kind === 'tree') SceneryArt.tree(g, 0.5, 0.5, s.tree, 1, 0, { snow: s.snow || 0 });
   }
   function nameOf(s) {
-    if (s.what === 'structure') return s.type + ' d' + (s.o.dir || 0) + (s.o.stage != null ? ' s' + s.o.stage : '') + (s.o.night ? ' night' : '');
-    if (s.what === 'terminal') return s.o.kind + s.o.size + ' d' + (s.o.dir || 0) + (s.o.from != null ? ' from' + s.o.from : '') + (s.o.stage != null ? ' s' + s.o.stage : '') + (s.o.night ? ' night' : '');
-    return s.kind + ' ' + (s.pal && s.pal.country) + ' v' + (s.variant || 0) + (s.density != null ? ' d' + s.density : '') + (s.height ? ' h' + s.height : '');
+    const sn = snowOf(s) ? ' snow' + snowOf(s) : '';
+    if (s.what === 'terminal' || s.what === 'interior' || s.what === 'zones') return (s.what === 'terminal' ? '' : s.what + ' ') + s.o.kind + s.o.size + ' d' + (s.o.dir || 0) + (s.o.from != null ? ' from' + s.o.from : '') + (s.o.stage != null ? ' s' + s.o.stage : '') + (s.o.night ? ' night' : '') + (s.o.counters && s.o.counters.installed ? ' full' : '') + sn;
+    if (s.what === 'structure') return s.type + ' d' + (s.o.dir || 0) + (s.o.stage != null ? ' s' + s.o.stage : '') + (s.o.night ? ' night' : '') + sn;
+    return s.kind + ' ' + (s.pal && s.pal.country) + ' v' + (s.variant || 0) + (s.density != null ? ' d' + s.density : '') + (s.height ? ' h' + s.height : '') + (s.tree ? ' ' + s.tree : '') + sn;
   }
   // the sprite on a sheet at (x, y) (the top left of its bounds), scaled by zoom like the renderer's cache
   function place(g, s, x, y, zoom, night) {
     const I = info(s), ox = x + I.h * 32 * zoom, oy = y + I.top * zoom;
     g.save();
     g.translate(ox, oy); g.scale(zoom, zoom);
-    const gr = (s.pal || (s.o && s.o.palette) || PALETTES.se).grass;
+    const pl = s.pal || (s.o && s.o.palette) || PALETTES.se, gr = snowOf(s) ? Art.mix(pl.grass, pl.snowGround, snowOf(s)) : pl.grass;
     g.fillStyle = night ? Art.mix(gr, '#121a2c', 0.62) : gr;
     g.beginPath(); g.moveTo(0, 0); g.lineTo(I.w * 32, I.w * 16); g.lineTo((I.w - I.h) * 32, (I.w + I.h) * 16); g.lineTo(-I.h * 32, I.h * 16); g.closePath(); g.fill();
     try { paint(g, s); } catch (e) { errors.push(nameOf(s) + ': ' + (e && e.message)); }
@@ -346,6 +352,8 @@ const ArtSheet = (() => {
         if (size) looks.push({ what: 'terminal', o: { kind, size, dir, stage, from: size - 1 } });
       }
     }
+    // session 2: the roofless terminals (half and full equipment, by night, growing) and snow on everything
+    if (typeof InteriorSheets !== 'undefined') looks.push(...InteriorSheets.looks());
     for (const k of COUNTRIES) for (let v = 0; v < 8; v++) {
       const pal = PALETTES[k];
       looks.push({ what: 'tile', kind: 'forest', pal, variant: v }, { what: 'tile', kind: 'hill', pal, variant: v });
@@ -396,7 +404,7 @@ const ArtSheet = (() => {
   });
   // more sheets from another part of the page (the session 2 sheets below: aircraft, vehicles, people, emblems)
   const add = (name, fn) => { SHEETS[name] = fn; };
-  return { setScale: (k) => { SCALE = k; }, getScale: () => SCALE, names: () => Object.keys(SHEETS), render: (n) => SHEETS[n](), png, look, checkBounds, showFiles, errors, add, canvas, label };
+  return { setScale: (k) => { SCALE = k; }, getScale: () => SCALE, names: () => Object.keys(SHEETS), render: (n) => SHEETS[n](), png, look, checkBounds, showFiles, errors, add, canvas, label, grid, info };
 })();
 
 // ---------- session 2: aircraft, vehicles, people, emblems and signs ----------
@@ -821,4 +829,198 @@ const SpriteSheets = (() => {
   }
 
   return { check, png8, standCell, trainCell, bCell, pCell, SAMPLE_AIRCRAFT, SAMPLE_LIVERIES, SAMPLE_BRANDS, PAIRS, sheet, acCell, liv };
+})();
+
+// ---------- session 2: the roofless terminals and snow ----------
+// The sheets 'interiors' (the nine with their roofs off at half and full equipment, at night, growing, close-ups, and
+// the zones of TerminalArt.zones overlaid) and 'snow' (the tiles, trees, structures and terminals of Sweden and
+// Greece at snow 0, 0.5 and 1). Drawn at zoom 1 (close-ups 2) by default, at half of it for the committed set
+// (ArtSheet.setScale); the tiles and trees of the snow sheet stay at zoom 1. Brands: SpriteSheets.SAMPLE_BRANDS.
+//
+//   InteriorSheets.overlay(c, zones)   the zones on a sprite: polygons tinted and outlined, the points as dots
+//   InteriorSheets.looks()             the looks the bounds check adds (interiors, growth, snow on everything)
+//   InteriorSheets.full / half(kind, size, o)   the equipment options used on the sheets
+const InteriorSheets = (() => {
+  const SIZE = ['small', 'medium', 'large'], KINDS = ['dom', 'intl', 'lcc'];
+  const BR = () => Object.values(SpriteSheets.SAMPLE_BRANDS);
+  // everything installed (a few counters closed), every shop let but a few, the lounge and the playground
+  function full(kind, size, o) {
+    const N = TerminalArt.places(kind, size), br = BR();
+    return Object.assign({
+      counters: { installed: N.counters, open: N.counters - Math.ceil(N.counters / 6) },
+      lanes: { installed: N.lanes, open: Math.max(1, N.lanes - 1) },
+      booths: { installed: N.booths, open: Math.max(1, N.booths - 1) },
+      shops: Array.from({ length: N.shops }, (_, i) => (i % 5 === 3 ? null : br[(i * 3 + size) % br.length])),
+      lounge: true, playground: true, kind, size
+    }, o);
+  }
+  // what a new terminal starts with: half installed, one counter closed, a third of the shops let
+  function half(kind, size, o) {
+    const N = TerminalArt.places(kind, size), br = BR(), c = Math.ceil(N.counters / 2);
+    return Object.assign({
+      counters: { installed: c, open: c - 1 },
+      shops: Array.from({ length: N.shops }, (_, i) => (i < Math.ceil(N.shops / 3) ? br[(i * 7 + size * 2) % br.length] : null)), kind, size
+    }, o);
+  }
+  const it = (what, o, label) => ({ s: { what, o: Object.assign({ palette: PALETTES.se }, o) }, label });
+
+  // ---------- the zones overlaid ----------
+  const ZC = {
+    kerb: '#59606a', checkinQueue: '#7fcf7f', checkin: '#1f9a3f', securityQueue: '#f08a8a', security: '#d0302a',
+    passportQueue: '#c8a8e8', passport: '#7b3fb0', airside: '#2f7fd8', claim: '#e07b1a', arrivals: '#d4a800',
+    lounge: '#8a2040', playground: '#f05a8a'
+  };
+  const DOTS = { gates: '#14207a', counters: '#1f9a3f', lanes: '#d0302a', booths: '#7b3fb0', shops: '#8a5a2a', entrances: '#111111' };
+  function overlay(c, z) {
+    const P = (p) => [(p.u - p.v) * 32, (p.u + p.v) * 16];
+    c.save();
+    for (const k in ZC) {
+      const pg = z[k];
+      if (!pg) continue;
+      c.beginPath();
+      pg.forEach((p, i) => { const [x, y] = P(p); if (i) c.lineTo(x, y); else c.moveTo(x, y); });
+      c.closePath();
+      c.fillStyle = Art.rgba(ZC[k], 0.3); c.fill();
+      c.strokeStyle = ZC[k]; c.lineWidth = 1.2; c.stroke();
+    }
+    const dot = (p, col, r) => { const [x, y] = P(p); c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = col; c.fill(); c.strokeStyle = '#ffffff'; c.lineWidth = 0.6; c.stroke(); };
+    for (const k in DOTS) for (const p of z[k] || []) dot(p, p.open === false ? '#3a3a3a' : DOTS[k], k === 'gates' ? 2.6 : 1.6);
+    c.restore();
+  }
+  function legend(width) {
+    const [c, g] = ArtSheet.canvas(width, 30);
+    let x = 12;
+    const sw = (col, text, dot) => {
+      if (dot) { g.beginPath(); g.arc(x + 6, 15, 4, 0, Math.PI * 2); g.fillStyle = col; g.fill(); }
+      else { g.fillStyle = Art.rgba(col, 0.35); g.fillRect(x, 9, 12, 12); g.strokeStyle = col; g.strokeRect(x + 0.5, 9.5, 11, 11); }
+      ArtSheet.label(g, text, x + 16, 19, { font: '11px Segoe UI, Arial, sans-serif' });
+      x += 22 + text.length * 5.6;
+    };
+    for (const k in ZC) sw(ZC[k], k);
+    for (const k in DOTS) sw(DOTS[k], k, true);
+    sw('#3a3a3a', 'closed', true);
+    return c;
+  }
+  // a close-up: the look drawn at `zoom`, cropped to its building (the rects on the plot) and a margin, with a label
+  function closeup(o, zoom, label, zonesToo) {
+    o = Object.assign({ palette: PALETTES.se }, o);
+    const P0 = TerminalArt.PLOTS[o.kind], dir = (o.dir || 0) & 3, W = P0.w, H = P0.h;
+    const T = (a, b) => (dir === 1 ? [H - b, a] : dir === 2 ? [W - a, H - b] : dir === 3 ? [b, W - a] : [a, b]);
+    const size = o.from != null && o.stage != null ? Math.max(o.size, o.from) : o.size;
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const r of TerminalArt.rects(o.kind, size)) for (const [a, b] of [[r[0], r[1]], [r[2], r[1]], [r[2], r[3] + 0.12], [r[0], r[3] + 0.12]]) {
+      const [u, v] = T(a, b), x = (u - v) * 32, y = (u + v) * 16;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+    const top = 34, mg = 10, w = (x1 - x0 + 2 * mg) * zoom, h = (y1 - y0 + top + mg) * zoom;
+    const cw = Math.max(w, label.length * 5.6 + 10), [c, g] = ArtSheet.canvas(cw, h + 16, o.night ? '#1c2333' : undefined);
+    g.save(); g.beginPath(); g.rect(0, 0, w, h); g.clip();
+    g.scale(zoom, zoom); g.translate(-x0 + mg, -y0 + top);
+    try { TerminalArt.interior(g, o); if (zonesToo) overlay(g, TerminalArt.zones(o)); } catch (e) { ArtSheet.errors.push('closeup ' + label + ': ' + (e && e.stack || e)); }
+    g.restore();
+    ArtSheet.label(g, label, cw / 2, h + 12, { align: 'center', font: '11px Segoe UI, Arial, sans-serif', color: o.night ? '#aab3c0' : '#6a6460' });
+    return c;
+  }
+  // canvases side by side, wrapped at maxW, under a title
+  function band(title, cells, maxW) {
+    const rows = [[]];
+    let x = 12;
+    for (const c of cells) { if (x > 12 && x + c.width > maxW) { rows.push([]); x = 12; } rows[rows.length - 1].push(c); x += c.width + 14; }
+    const W = Math.max(...rows.map((r) => r.reduce((t, c) => t + c.width + 14, 12)), title.length * 7 + 24);
+    const H = rows.reduce((t, r) => t + Math.max(...r.map((c) => c.height)) + 10, 30);
+    const [out, g] = ArtSheet.canvas(W, H);
+    ArtSheet.label(g, title, 12, 18, { font: '600 13px Segoe UI, Arial, sans-serif' });
+    let y = 28;
+    for (const r of rows) { let xx = 12; for (const c of r) { g.drawImage(c, xx, y); xx += c.width + 14; } y += Math.max(...r.map((c) => c.height)) + 10; }
+    return out;
+  }
+  // canvases one under the other
+  function stack(title, parts) {
+    const W = Math.max(...parts.map((p) => p.width), title.length * 7.4 + 24), H = parts.reduce((t, p) => t + p.height, 36);
+    const [c, g] = ArtSheet.canvas(W, H);
+    ArtSheet.label(g, title, 12, 24, { font: '600 16px Segoe UI, Arial, sans-serif' });
+    let y = 36;
+    for (const p of parts) { g.drawImage(p, 0, y); y += p.height; }
+    return c;
+  }
+
+  function interiors() {
+    const k = ArtSheet.getScale(), z = k, zc = 2 * k, grid = (t, rows, zoom, night, maxW) => ArtSheet.grid(t, rows, zoom, night, maxW, true);
+    const parts = [];
+    for (const kind of KINDS) {
+      parts.push(grid(kind + ': half the equipment as built (dir 0, a third of the shops let), then all of it with the lounge and the playground (dir 1) — zoom ' + z, [
+        { items: [0, 1, 2].map((size) => it('interior', half(kind, size, { dir: 0 }), SIZE[size] + ', half, d0')) },
+        { items: [0, 1, 2].map((size) => it('interior', full(kind, size, { dir: 1 }), SIZE[size] + ', full, d1')) }
+      ], z, false, 3200));
+    }
+    parts.push(grid('At night, growing (the old hall open, the new parts built round it), low-cost with passport booths, snow, the other dirs — zoom ' + z, [{ items: [
+      it('interior', full('intl', 1, { dir: 0, night: true, palette: PALETTES.es }), 'intl medium, night'),
+      it('interior', half('dom', 1, { dir: 0, from: 0, stage: 0.6 }), 'dom small → medium 0.6'),
+      it('interior', full('intl', 2, { dir: 1, from: 1, stage: 0.25 }), 'intl medium → large 0.25'),
+      it('interior', full('lcc', 1, { dir: 2, booths: { installed: 4, open: 3 } }), 'lcc medium, 4 booths, d2'),
+      it('interior', full('dom', 2, { dir: 3, snow: 1 }), 'dom large, d3, snow 1')
+    ] }], z, false, 3200));
+    parts.push(band('Close up (zoom ' + zc + ', cropped to the building): what the roofless view shows when a player looks into a terminal', [
+      closeup(full('dom', 0, { dir: 0 }), zc, 'dom small, full, d0'),
+      closeup(half('lcc', 0, { dir: 1, booths: { installed: 2, open: 1 } }), zc, 'lcc small, half, 2 booths, d1'),
+      closeup(full('intl', 0, { dir: 0, night: true }), zc, 'intl small, full, night'),
+      closeup(full('intl', 1, { dir: 2 }), zc, 'intl medium, full, d2'),
+      closeup(full('dom', 1, { dir: 3 }), zc, 'dom medium, full, d3')
+    ], 2600 * k));
+    parts.push(legend(1400));
+    parts.push(grid('TerminalArt.zones overlaid: queues, desks, security, passport, the airside, the gates, claim and arrivals, the doors and the shops — zoom ' + z, [
+      { items: KINDS.flatMap((kind) => [0, 1, 2].map((size) => it('zones', full(kind, size, { dir: 0, booths: kind === 'lcc' ? { installed: 2 } : undefined }), kind + ' ' + SIZE[size] + ' d0'))).slice(0, 6) },
+      { items: KINDS.flatMap((kind) => [0, 1, 2].map((size) => it('zones', full(kind, size, { dir: 0 }), kind + ' ' + SIZE[size] + ' d0'))).slice(6) },
+      { items: [it('zones', half('intl', 2, { dir: 1 }), 'intl large, half, d1'), it('zones', half('dom', 1, { dir: 2 }), 'dom medium, half, d2'), it('zones', half('lcc', 2, { dir: 3 }), 'lcc large, half, d3'), it('zones', half('dom', 1, { dir: 1, from: 0, stage: 0.5 }), 'dom S → M growing: the old one\'s')] }
+    ], z, false, 3200));
+    return stack('Sky Hub — TerminalArt.interior: the nine terminals with their roofs off, and TerminalArt.zones', parts);
+  }
+
+  function snowSheet() {
+    const k = Math.max(ArtSheet.getScale(), 0.85), grid = (t, rows, zoom, maxW) => ArtSheet.grid(t, rows, zoom, false, maxW, true), LV = [0, 0.5, 1], parts = [];
+    for (const c of ['se', 'gr']) {
+      const pal = PALETTES[c], name = c === 'se' ? 'Sweden' : 'Greece';
+      const tiles = [['forest', { variant: 1 }], ['town', { variant: 2, density: 0.1 }], ['town', { variant: 1, density: 0.8 }], ['hill', { variant: 1 }], ['mountain', { variant: 1, height: 1 }], ['mountain', { variant: 2, height: 3 }]];
+      parts.push(grid(name + ': the tiles at snow 0, 0.5, 1 (zoom 1)', [{ items: tiles.flatMap(([kind, o]) => LV.map((sn) => ({ s: Object.assign({ what: 'tile', kind, pal, snow: sn }, o), label: kind + (o.density != null ? ' ' + o.density : o.height ? ' ' + o.height : '') + ' · ' + sn }))) },
+        { items: ['pine', 'spruce', 'birch', 'olive', 'palm', 'cypress', 'shrub'].flatMap((tree) => LV.map((sn) => ({ s: { what: 'tile', kind: 'tree', tree, pal, snow: sn }, label: tree + ' · ' + sn }))) }], 1, 2400));
+      const st = [['towerS', 0], ['fire', 1], ['snowDepot', 1], ['hotel', 0], ['parking', 0], ['fuel', 0]];
+      parts.push(grid(name + ': structures and terminals at snow 0, 0.5, 1 (zoom ' + Math.round(60 * k) / 100 + ' and ' + Math.round(40 * k) / 100 + ')', [
+        { items: st.flatMap(([type, dir]) => LV.map((sn) => ({ s: { what: 'structure', type, o: { dir, palette: pal, variant: 1, snow: sn } }, label: sn ? String(sn) : type + ' 0' }))) }
+      ], 0.6 * k, 2400));
+      parts.push(grid('', [
+        { items: [['dom', 1, 0], ['lcc', 1, 1]].flatMap(([kind, size, dir]) => LV.map((sn) => it('terminal', { kind, size, dir, palette: pal, snow: sn }, sn ? String(sn) : kind + ' ' + SIZE[size] + ' 0'))) },
+        { items: LV.map((sn) => it('terminal', { kind: 'intl', size: 2, dir: 0, palette: pal, snow: sn }, sn ? String(sn) : 'intl large 0')).concat([it('interior', full('intl', 1, { dir: 1, palette: pal, snow: 1 }), 'roofless, snow 1'), it('terminal', { kind: 'dom', size: 2, from: 1, stage: 0.6, dir: 1, palette: pal, snow: 1 }, 'growing, snow 1')]) }
+      ], 0.4 * k, 2400));
+    }
+    return stack('Sky Hub — snow on the land, the trees, the structures and the terminals (o.snow, SceneryArt … { snow })', parts);
+  }
+
+  // the looks the bounds check adds
+  function looks() {
+    const out = [], C = ['se', 'no', 'fi', 'is', 'es', 'gr'];
+    for (const kind of KINDS) for (let size = 0; size < 3; size++) for (const dir of [0, 1, 2, 3]) {
+      out.push({ what: 'interior', o: half(kind, size, { dir, palette: PALETTES.se }) });
+      out.push({ what: 'interior', o: full(kind, size, { dir, palette: PALETTES.es, night: dir === 1, snow: dir === 2 ? 1 : 0, booths: kind === 'lcc' && dir === 3 ? { installed: 9 } : undefined }) });
+      if (size) out.push({ what: 'interior', o: full(kind, size, { dir, from: size - 1, stage: [0.25, 0.6, 0.95, 0.05][dir], palette: PALETTES.no }) });
+      out.push({ what: 'terminal', o: { kind, size, dir, snow: 1, palette: PALETTES.gr, night: dir === 3 } });
+    }
+    for (const t of Object.keys(StructureArt.TYPES)) for (const dir of [0, 1, 2, 3]) {
+      if (!StructureArt.TYPES[t].oriented && dir) continue;
+      out.push({ what: 'structure', type: t, o: { dir, snow: dir % 2 ? 0.5 : 1, variant: dir, palette: PALETTES[C[dir + 1]], night: dir === 2 } });
+    }
+    for (const c of C) {
+      const pal = PALETTES[c];
+      for (let v = 0; v < 4; v++) for (const sn of [0.5, 1]) {
+        out.push({ what: 'tile', kind: 'forest', pal, variant: v, snow: sn }, { what: 'tile', kind: 'hill', pal, variant: v, snow: sn });
+        for (const d of [0.1, 0.5, 0.9]) out.push({ what: 'tile', kind: 'town', pal, variant: v, density: d, snow: sn });
+        for (let h = 1; h <= 3; h++) out.push({ what: 'tile', kind: 'mountain', pal, variant: v, height: h, snow: sn });
+      }
+    }
+    for (const tree of ['pine', 'spruce', 'birch', 'olive', 'palm', 'cypress', 'shrub']) for (const sn of [0, 0.5, 1]) out.push({ what: 'tile', kind: 'tree', tree, pal: PALETTES.se, snow: sn });
+    return out;
+  }
+
+  ArtSheet.add('interiors', interiors);
+  ArtSheet.add('snow', snowSheet);
+  return { overlay, looks, full, half, legend, closeup };
 })();

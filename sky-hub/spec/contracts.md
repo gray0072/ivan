@@ -115,3 +115,17 @@ BrandArt.sign(c, brand, x, y, w, h)         // a shop's sign from its descriptor
 - **Heading** `hdg` in radians in map space: `0` = +x (along u), `π/2` = +y. All drawings at zoom 1 in world px, 1 tile = 50 m (an A320 is ≈ 0.75 tile long). The renderer caches aircraft per 32 headings and vehicles per 16 headings per zoom bucket, so a drawing is deterministic for its arguments.
 
 Changed after the session 2 art track (its report): aircraft, vehicles and jet bridges use **1.0 px a metre of height** (`AIRCRAFT_Z_PER_M`, `VEHICLE_Z_PER_M`) — at 1.4 a fuselage looked inflated; buildings keep 1.4, people stay taller on purpose. An A320 is ≈ 27–34 px long at zoom 1 by heading. Extras beyond § 6: `AircraftArt.door(type)` (the front-left door, for the jet bridge's `z` and reach), `VehicleArt.size/dims/offset/bridgeSize/bridgeReach`, `EmblemArt.logo/drawOnFin/url`, `BrandArt.url`, `PeopleArt.BOX/KINDS`; optional livery fields `nose`, `engine`, `titleColor`, `winglet`, `wing`, `stab`. The sample tables of the 15 types, 17 liveries and 10 brands are in `tools/art-sheet-page.js` (`SpriteSheets`).
+
+## 7. Session 2 — the roofless terminal and snow (art track → render)
+
+```js
+// render/terminals.js (added)
+TerminalArt.interior(c, o)   // the plot with the roof off: o = { kind, size, w, h, dir, from, stage, night, snow,
+                             //   counters: { installed, open }, lanes: { installed, open }, booths: { installed, open },
+                             //   shops: [brandDescriptor | null, …] (one per shop place), lounge, playground }
+TerminalArt.zones(o)         // where people stand, in tile coordinates of the plot (top corner = 0, 0), for the renderer's crowds:
+                             // { kerb, checkin, checkinQueue, security, securityQueue, passport, passportQueue, airside,
+                             //   gates: [{ u, v }…], claim, arrivals } — each a point { u, v } or a polygon [{ u, v }…]
+```
+
+- **Snow:** every drawing takes `o.snow` (0..1; `SceneryArt` tile functions take it as an extra last argument `{ snow }`): snow on the ground diamond, on roofs, on trees; `PALETTES[c].snowGround` is the ground's colour under full snow. Ground tiles drawn by the renderer use `Art.mix(ground, snowGround, snow)`.

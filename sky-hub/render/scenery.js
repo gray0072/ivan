@@ -6,23 +6,32 @@
 // yellow wooden houses with white corners in Scandinavia, colourful corrugated ones in Iceland, white cubes under
 // terracotta or flat roofs by the Mediterranean), hills and mountains with snow caps by country (Norway's steeper).
 // Each tile is drawn with its top corner at the context's origin, inside x ∈ [−32, 32], y ∈ [−tileHeight, 32];
-// deterministic for its arguments. Uses render/art.js. Owner: session 1 · track B.
+// deterministic for its arguments. Snow (spec/contracts.md § 7, session 2 · art track): every function takes an extra
+// last argument { snow } (0..1): the ground turns to the palette's snowGround, snow lies on the crowns of the pines,
+// on the tiers of the spruces, the birches stand bare with snow on their twigs, the roofs of the town go white and
+// the snow line of a mountain comes down. Uses render/art.js. Owner: session 1 · track B; snow session 2 · art track.
 //
-//   SceneryArt.tree(c, u, v, kind, scale, tone)      a tree standing at map point (u, v); tone −0.3..0.3 lighter/darker
-//   SceneryArt.forestTile(c, palette, variant)       variant 0..7
-//   SceneryArt.townTile(c, palette, variant, density)  density 0..1
-//   SceneryArt.hillTile(c, palette, variant)   SceneryArt.mountainTile(c, palette, variant, height)   height 1..3
-//   SceneryArt.tileHeight(kind, variant, height)     'forest' | 'town' | 'hill' | 'mountain' (height optional: 3)
+//   SceneryArt.tree(c, u, v, kind, scale, tone, { snow })   a tree standing at map point (u, v); tone −0.3..0.3
+//   SceneryArt.treeAt(c, x, y, kind, scale, tone, snow)     the same at a screen point (snow a number)
+//   SceneryArt.forestTile(c, palette, variant, { snow })    variant 0..7
+//   SceneryArt.townTile(c, palette, variant, density, { snow })  density 0..1
+//   SceneryArt.hillTile(c, palette, variant, { snow })   SceneryArt.mountainTile(c, palette, variant, height, { snow })
+//   SceneryArt.tileHeight(kind, variant, height)            'forest' | 'town' | 'hill' | 'mountain' (height optional: 3)
 
 const SceneryArt = (() => {
   const { P, poly, line, shade, mix, tint, rand, groundEllipse } = Art;
   const TAU = Math.PI * 2;
   const MOUNT_H = [0, 36, 54, 76];
+  const SNOW = Art.SNOW, SNOW_SH = '#d9e1ea';
+  // the snow of an options object ({ snow }) or a number
+  const snowOf = (so) => Math.max(0, Math.min(1, (so && typeof so === 'object' ? +so.snow : +so) || 0));
 
   // ---------- trees (drawn in screen space at the foot x, y) ----------
   function blob(c, x, y, rx, ry, fill) { c.fillStyle = tint(fill); c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.fill(); }
-  function treeAt(c, x, y, kind, s, tone) {
-    const t = tone || 0, g = (col) => shade(col, t);
+  function treeAt(c, x, y, kind, s, tone, snow) {
+    const t = tone || 0, g = (col) => shade(col, t), sn = snowOf(snow);
+    // a cap of snow on the upper part of a crown blob (inside the blob's own top, so the tree keeps its height)
+    const cap = (bx, by, rx, ry) => { if (sn > 0.08) blob(c, bx - rx * 0.1, by - ry * 0.42, rx * (0.45 + 0.4 * sn), ry * (0.3 + 0.28 * sn), SNOW); };
     if (kind !== 'shrub') { c.fillStyle = 'rgba(0,0,0,0.16)'; c.beginPath(); c.ellipse(x + 3 * s, y + 0.5, 7 * s, 3 * s, 0, 0, TAU); c.fill(); }
     switch (kind) {
       case 'pine': {
@@ -34,6 +43,8 @@ const SceneryArt = (() => {
         blob(c, x + 2.5 * s, y - 33 * s, 5.5 * s, 3.4 * s, g('#36573a'));
         blob(c, x - 4 * s, y - 22 * s, 3.8 * s, 2.4 * s, g('#2a452c'));
         blob(c, x - 4.5 * s, y - 31.5 * s, 2.6 * s, 1.6 * s, g('#4b6b44'));
+        cap(x + 1.5 * s, y - 27 * s, 7.5 * s, 4.5 * s); cap(x - 3 * s, y - 30 * s, 6.5 * s, 4.2 * s); cap(x + 2.5 * s, y - 33 * s, 5.5 * s, 3.4 * s);
+        if (sn > 0.3) cap(x - 4 * s, y - 22 * s, 3.8 * s, 2.4 * s);
         break;
       }
       case 'spruce': {
@@ -44,6 +55,12 @@ const SceneryArt = (() => {
           poly(c, [[x, top], [x - w, yb], [x + w, yb]], g('#1f3a28'));
           poly(c, [[x, top], [x, yb + 0.5 * s], [x + w, yb]], g('#162b1d'));
           poly(c, [[x, top], [x - w * 0.55, yb - 2.5 * s], [x - w * 0.15, yb - 3 * s]], g('#2e5038'));
+          // snow on the tier: its upper part white, lit on the left, in shade on the right
+          if (sn > 0.08) {
+            const k = 0.35 + 0.5 * sn, yy = top + (yb - top) * k;
+            poly(c, [[x, top], [x - w * k * 0.95, yy + 0.6 * s], [x - w * k * 0.3, yy - 0.6 * s], [x, yy]], SNOW);
+            poly(c, [[x, top], [x, yy], [x + w * k * 0.4, yy - 0.5 * s], [x + w * k * 0.9, yy + 0.4 * s]], SNOW_SH);
+          }
         }
         break;
       }
@@ -51,9 +68,23 @@ const SceneryArt = (() => {
         c.fillStyle = tint('#eeeae0'); c.fillRect(x - 1 * s, y - 19 * s, 2 * s, 19 * s);
         c.fillStyle = tint('#2b2b2b');
         for (let i = 1; i < 5; i++) c.fillRect(x - 1 * s, y - i * 4.2 * s, (i % 2 ? 1.4 : 2) * s, 0.8 * s);
-        blob(c, x + 2 * s, y - 20 * s, 6.5 * s, 8 * s, g('#5f8a3a'));
-        blob(c, x - 1.5 * s, y - 23 * s, 6 * s, 7.5 * s, g('#78a24a'));
-        blob(c, x - 3 * s, y - 26 * s, 3.5 * s, 3.6 * s, g('#9cc464'));
+        if (sn > 0.3) {
+          // a winter birch: bare, its branches and a haze of fine twigs, snow along the twigs
+          for (const [dx, dy, ex, ey] of [[0, -14, -6, -24], [0, -16, 6, -25], [0, -19, -2, -31], [0, -12, 5, -18], [0, -11, -5, -16]])
+            line(c, [[x + dx * s, y + dy * s], [x + ex * s, y + ey * s]], 0.7 * s, '#6e625a');
+          c.save(); c.globalAlpha = 0.55;
+          blob(c, x + 2 * s, y - 20 * s, 6.5 * s, 8 * s, '#8a7a6c');
+          blob(c, x - 1.5 * s, y - 23 * s, 6 * s, 7.5 * s, '#9a8b7c');
+          c.restore();
+          blob(c, x - 2.5 * s, y - 27.5 * s, 3 * s, 1.4 * s, SNOW);
+          blob(c, x + 2.5 * s, y - 25 * s, 2.6 * s, 1.1 * s, SNOW);
+          blob(c, x - 4.5 * s, y - 21 * s, 2 * s, 0.9 * s, SNOW_SH);
+        } else {
+          blob(c, x + 2 * s, y - 20 * s, 6.5 * s, 8 * s, g('#5f8a3a'));
+          blob(c, x - 1.5 * s, y - 23 * s, 6 * s, 7.5 * s, g('#78a24a'));
+          blob(c, x - 3 * s, y - 26 * s, 3.5 * s, 3.6 * s, g('#9cc464'));
+          cap(x - 1.5 * s, y - 23 * s, 6 * s, 7.5 * s * 0.6);
+        }
         break;
       }
       case 'olive': {
@@ -62,6 +93,7 @@ const SceneryArt = (() => {
         blob(c, x + 1 * s, y - 11 * s, 9 * s, 5.5 * s, g('#6b7a4a'));
         blob(c, x - 1.5 * s, y - 13 * s, 7.5 * s, 4.8 * s, g('#8c9a63'));
         blob(c, x - 3.5 * s, y - 15 * s, 3.5 * s, 2.2 * s, g('#aeb886'));
+        cap(x + 1 * s, y - 11 * s, 9 * s, 5.5 * s); cap(x - 1.5 * s, y - 13 * s, 7.5 * s, 4.8 * s);
         break;
       }
       case 'palm': {
@@ -74,6 +106,7 @@ const SceneryArt = (() => {
           c.beginPath(); c.moveTo(tx, ty); c.quadraticCurveTo(tx + Math.cos(a) * 7 * s, ty + Math.sin(a) * 3 * s - 4 * s, ex, ey); c.stroke();
         }
         blob(c, tx, ty, 2 * s, 1.6 * s, '#5a4a2a');
+        if (sn > 0.08) { blob(c, tx - 3 * s, ty - 1.5 * s, (2.5 + 2 * sn) * s, 1.2 * s, SNOW); blob(c, tx + 4 * s, ty - 0.5 * s, (2 + 1.5 * sn) * s, 1 * s, SNOW_SH); }
         break;
       }
       case 'cypress': {
@@ -85,6 +118,11 @@ const SceneryArt = (() => {
         c.beginPath(); c.moveTo(x, top); c.lineTo(x, y - 2 * s); c.lineTo(x + w * 0.6, y - 2 * s); c.quadraticCurveTo(x + w * 1.5, y - 14 * s, x, top); c.fill();
         c.fillStyle = tint(g('#3d6238'));
         c.beginPath(); c.ellipse(x - w * 0.45, y - 17 * s, w * 0.35, 9 * s, 0, 0, TAU); c.fill();
+        if (sn > 0.08) {
+          c.fillStyle = tint(SNOW);
+          c.beginPath(); c.ellipse(x - w * 0.5, y - 19 * s, w * 0.28, (5 + 6 * sn) * s, -0.12, 0, TAU); c.fill();
+          c.beginPath(); c.ellipse(x - w * 0.1, y - 29 * s, w * 0.22, 2.5 * s, 0, 0, TAU); c.fill();
+        }
         break;
       }
       default: {
@@ -93,10 +131,11 @@ const SceneryArt = (() => {
         blob(c, x + 2 * s, y - 3 * s, 4.2 * s, 3.2 * s, g('#56703c'));
         blob(c, x - 2 * s, y - 3.5 * s, 4 * s, 3.4 * s, g('#6b8a48'));
         blob(c, x - 0.5 * s, y - 6 * s, 3.2 * s, 2.6 * s, g('#7f9c58'));
+        cap(x - 0.5 * s, y - 6 * s, 3.2 * s, 2.6 * s); cap(x + 2 * s, y - 3 * s, 4.2 * s, 3.2 * s);
       }
     }
   }
-  function tree(c, u, v, kind, scale, tone) { const [x, y] = P(u, v, 0); treeAt(c, x, y, kind, scale || 1, tone || 0); }
+  function tree(c, u, v, kind, scale, tone, so) { const [x, y] = P(u, v, 0); treeAt(c, x, y, kind, scale || 1, tone || 0, snowOf(so)); }
 
   // the tile's ground diamond
   function diamond(c, fill, z) { poly(c, [P(0, 0, z || 0), P(1, 0, z || 0), P(1, 1, z || 0), P(0, 1, z || 0)], fill); }
@@ -108,10 +147,11 @@ const SceneryArt = (() => {
   }
 
   // ---------- forest ----------
-  function forestTile(c, pal, variant) {
-    const r = rand(1543 + (variant || 0) * 7919);
-    diamond(c, pal.forestFloor);
-    for (let i = 0; i < 5; i++) groundEllipse(c, 0.2 + r() * 0.6, 0.2 + r() * 0.6, 0.08 + r() * 0.1, 0.06 + r() * 0.08, 0.1, shade(pal.forestFloor, (r() - 0.5) * 0.18));
+  function forestTile(c, pal, variant, so) {
+    const r = rand(1543 + (variant || 0) * 7919), sn = snowOf(so);
+    const floor = sn > 0 ? mix(pal.forestFloor, pal.snowGround || SNOW, 0.85 * sn) : pal.forestFloor;
+    diamond(c, floor);
+    for (let i = 0; i < 5; i++) groundEllipse(c, 0.2 + r() * 0.6, 0.2 + r() * 0.6, 0.08 + r() * 0.1, 0.06 + r() * 0.08, 0.1, shade(floor, (r() - 0.5) * (0.18 - 0.1 * sn)));
     const scrub = pal.trees.length === 1 && pal.trees[0] === 'shrub';
     const n = scrub ? 7 : 4 + Math.floor(r() * 3), pts = [];
     for (let i = 0; i < n; i++) {
@@ -123,7 +163,7 @@ const SceneryArt = (() => {
       pts.push({ u, v, kind: scrub ? 'shrub' : pickTree(pal, r), s: (scrub ? 1.1 : 0.8) + r() * 0.35, t: (r() - 0.5) * 0.18 });
     }
     pts.sort((p, q) => p.u + p.v - q.u - q.v);
-    for (const p of pts) tree(c, p.u, p.v, p.kind, p.s, p.t);
+    for (const p of pts) tree(c, p.u, p.v, p.kind, p.s, p.t, sn);
   }
 
   // ---------- town ----------
@@ -176,10 +216,11 @@ const SceneryArt = (() => {
     else S.box(a0 + 0.04, b0 + 0.04, a0 + 0.12, b0 + 0.12, h, h + 3.5, wall, { role: 'deco' });
   }
   const CAR = ['#c8382c', '#2f6fb3', '#e9ebee', '#3b4148', '#9aa3ab', '#2f8f5a'];
-  function townTile(c, pal, variant, density) {
+  function townTile(c, pal, variant, density, so) {
     const r = rand(7741 + (variant || 0) * 131 + Math.round((density || 0) * 10) * 17), d = Math.max(0, Math.min(1, density || 0));
-    diamond(c, pal.town);
-    const S = Art.scene({ W: 1, H: 1, dir: 0 });
+    const sn = snowOf(so);
+    diamond(c, sn > 0 ? mix(pal.town, pal.snowGround || SNOW, 0.75 * sn) : pal.town);
+    const S = Art.scene({ W: 1, H: 1, dir: 0, snow: sn, snowGround: pal.snowGround });
     const lawn = mix(pal.grass, pal.town, 0.25);
     if (d < 0.3) {
       // one or two detached houses in gardens
@@ -218,8 +259,8 @@ const SceneryArt = (() => {
 
   // ---------- hills ----------
   // a hill: a dome of stacked rings over the tile, lit from the lower left; rocks or trees on its flanks
-  function hillTile(c, pal, variant) {
-    const r = rand(3301 + (variant || 0) * 977), base = pal.hill;
+  function hillTile(c, pal, variant, so) {
+    const sn = snowOf(so), r = rand(3301 + (variant || 0) * 977), base = sn > 0 ? mix(pal.hill, pal.snowGround || SNOW, 0.86 * sn) : pal.hill;
     diamond(c, shade(base, -0.05));
     const h = 13 + (variant % 3) * 3 + r() * 2, cu = 0.5 + (r() - 0.5) * 0.12, cv = 0.5 + (r() - 0.5) * 0.12, R = 0.47;
     const N = 16;
@@ -238,8 +279,10 @@ const SceneryArt = (() => {
     things.sort((p, q) => p.u + p.v - q.u - q.v);
     for (const t of things) {
       const [x, y] = P(t.u, t.v, surf(t.u, t.v));
-      if (t.rock) { blob(c, x + 1, y - 1, 3.2, 2, shade(iceland ? pal.lava || pal.rock : pal.rock, -0.15)); blob(c, x, y - 1.8, 2.6, 1.6, iceland ? pal.lava || pal.rock : pal.rock); }
-      else treeAt(c, x, y, pickTree(pal, r), 0.48, 0);
+      if (t.rock) {
+        blob(c, x + 1, y - 1, 3.2, 2, shade(iceland ? pal.lava || pal.rock : pal.rock, -0.15)); blob(c, x, y - 1.8, 2.6, 1.6, iceland ? pal.lava || pal.rock : pal.rock);
+        if (sn > 0.2) blob(c, x - 0.3, y - 2.4, 2.2 * Math.min(1, sn + 0.2), 1, SNOW);
+      } else treeAt(c, x, y, pickTree(pal, r), 0.48, 0, sn);
     }
   }
 
@@ -247,15 +290,17 @@ const SceneryArt = (() => {
   // a faceted massif over the tile: a summit, a ring of shoulders half-way down and a ring round the tile's edge; each
   // face shaded by its slope (lit from the upper left), the top under snow by the country (palette.snowShare by
   // height; Norway's mountains steeper)
-  function mountainTile(c, pal, variant, height) {
-    const r = rand(9127 + (variant || 0) * 389 + (height || 1) * 53), hi = Math.max(1, Math.min(3, height || 1));
+  function mountainTile(c, pal, variant, height, so) {
+    const r = rand(9127 + (variant || 0) * 389 + (height || 1) * 53), hi = Math.max(1, Math.min(3, height || 1)), sn = snowOf(so);
     const h = MOUNT_H[hi] * (pal.steep || 1) * (0.92 + r() * 0.16);
-    diamond(c, shade(pal.mountain, -0.08));
+    diamond(c, sn > 0 ? mix(shade(pal.mountain, -0.08), pal.snowGround || SNOW, 0.8 * sn) : shade(pal.mountain, -0.08));
     const pu = 0.5 + (r() - 0.5) * 0.16, pv = 0.5 + (r() - 0.5) * 0.16, peak = [pu, pv, h];
     const outer = [[0.02, 0.02], [0.5, 0], [0.98, 0.02], [1, 0.5], [0.98, 0.98], [0.5, 1], [0.02, 0.98], [0, 0.5]]
       .map(([u, v], i) => [u, v, i % 2 ? h * (0.04 + r() * 0.08) : 0]);
     const inner = outer.map(([u, v]) => { const t = 0.42 + r() * 0.2; return [pu + (u - pu) * t, pv + (v - pv) * t, h * (0.48 + r() * 0.18)]; });
-    const snowFrom = h * (1 - (pal.snowShare || [0, 0, 0])[hi - 1]);
+    // the snow line: the country's share of the summit under snow, coming down to the foot with the winter's snow
+    const share0 = (pal.snowShare || [0, 0, 0])[hi - 1], share = share0 + (0.8 - share0) * sn;
+    const snowFrom = share > 0 ? h * (1 - share) : h;
     const L = [-0.35, 0.75, 0.9], Ln = Math.hypot(...L);
     const light = (p, q, s) => {
       const e1 = [(q[0] - p[0]) * 32, (q[1] - p[1]) * 32, q[2] - p[2]], e2 = [(s[0] - p[0]) * 32, (s[1] - p[1]) * 32, s[2] - p[2]];
@@ -293,23 +338,24 @@ const SceneryArt = (() => {
       }
       if (snowFrom < h - 1) {
         const s = above(fc.pts, snowFrom);
-        if (s.length >= 3) poly(c, s.map((p) => P(...p)), shade(pal.snowCap, Math.min(0, fc.k * 0.45)));
+        const sk = Math.min(0, fc.k * (0.45 + 0.35 * sn));
+        if (s.length >= 3) poly(c, s.map((p) => P(...p)), shade(pal.snowCap, sk));
         // a tongue of snow down the middle of an upper face
         if (!fc.low && s.length >= 3 && snowFrom > h * 0.45) {
           const cut = s.filter((p) => Math.abs(p[2] - snowFrom) < 1e-6);
           if (cut.length === 2) {
             const m = [(cut[0][0] + cut[1][0]) / 2, (cut[0][1] + cut[1][1]) / 2], dz = h * 0.07, t = dz / Math.max(1, h - snowFrom);
             const tip = [m[0] + (m[0] - pu) * t, m[1] + (m[1] - pv) * t, snowFrom - dz];
-            poly(c, [P(...cut[0]), P(...tip), P(...cut[1])], shade(pal.snowCap, Math.min(0, fc.k * 0.45)));
+            poly(c, [P(...cut[0]), P(...tip), P(...cut[1])], shade(pal.snowCap, sk));
           }
         }
       }
     }
     // trees or scrub at the foot, on the near side
     if (pal.trees[0] !== 'shrub' && hi < 3) {
-      for (const [u, v] of [[0.86, 0.8], [0.74, 0.92]]) if (r() < 0.75) tree(c, u, v, pal.trees[0], 0.5, -0.05);
+      for (const [u, v] of [[0.86, 0.8], [0.74, 0.92]]) if (r() < 0.75) tree(c, u, v, pal.trees[0], 0.5, -0.05, sn);
     } else if (pal.lava) {
-      for (const [u, v] of [[0.85, 0.8], [0.7, 0.9]]) { const [x, y] = P(u, v, 0); blob(c, x, y - 1.5, 3.4, 1.8, pal.lava); }
+      for (const [u, v] of [[0.85, 0.8], [0.7, 0.9]]) { const [x, y] = P(u, v, 0); blob(c, x, y - 1.5, 3.4, 1.8, pal.lava); if (sn > 0.2) blob(c, x - 0.4, y - 2.3, 2.4 * Math.min(1, sn + 0.2), 0.9, SNOW); }
     }
   }
 

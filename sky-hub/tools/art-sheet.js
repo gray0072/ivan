@@ -27,10 +27,16 @@
 //                                          extending, people (every kind, variants, frames), a stand with its turnaround;
 //                                          vehicles-full.png bigger
 //   emblems.png                            the card logos and the emblems, the fins at zoom 4, the brands' signs
+//   interiors.png                          session 2: the nine terminals with their roofs off (TerminalArt.interior) at
+//                                          half and full equipment, at night, growing, close-ups, and TerminalArt.zones
+//                                          overlaid as coloured outlines and dots
+//   snow.png                               session 2: tiles, trees, structures and terminals of Sweden and Greece at snow
+//                                          0, 0.5, 1
 // The session 2 sheets draw from sample tables in art-sheet-page.js (SpriteSheets) while data/aircraft.js,
 // data/airlines.js and data/brands.js are not loaded.
 // Then it draws every look alone (each structure × dir × stage × night × variant, each terminal × size × dir ×
-// stage × growth × night, each tile × country × variant) and reports any pixel outside the bounds of
+// stage × growth × night, each tile × country × variant; the roofless terminals and snow on all of them) and reports
+// any pixel outside the bounds of
 // spec/contracts.md § 3, then every aircraft, vehicle, jet bridge and person against the size its module gives; it prints the page's errors (there must be none) and each file's size. Keep the committed
 // set in sky-hub/docs/art/ under about 2 MB. Look at every picture.
 // Environment: ART_SHEETS=growth,terminals-dom draws only those sheets; ART_NOCHECK=1 skips the bounds check;
@@ -50,8 +56,8 @@ module.exports = async ({ page, desktop, ev, shot, sleep, log }) => {
   await page(url, 1500);
   log('loaded: ' + await ev(`[typeof ArtSheet, typeof StructureArt, typeof TerminalArt, typeof SceneryArt, typeof LandscapeArt, Object.keys(PALETTES).join(',')].join(' ')`));
   // the committed set (ART_SHEETS=docs): the sheets that say most, the zoom-1 ones drawn smaller to stay under 1.5 MB
-  const DOCS = ['tiles', 'terrain-zoom', 'structures', 'structures-build', 'terminals', 'growth-brief', 'zoom-0.4', 'landscapes', 'files', 'aircraft', 'vehicles', 'emblems'];
-  const PNG8 = ['aircraft', 'aircraft-full', 'aircraft-zoom3', 'vehicles', 'vehicles-full', 'emblems'];
+  const DOCS = ['tiles', 'terrain-zoom', 'structures', 'structures-build', 'terminals', 'growth-brief', 'zoom-0.4', 'landscapes', 'files', 'aircraft', 'vehicles', 'emblems', 'interiors', 'snow'];
+  const PNG8 = ['aircraft', 'aircraft-full', 'aircraft-zoom3', 'vehicles', 'vehicles-full', 'emblems', 'interiors', 'snow'];
   const docs = process.env.ART_SHEETS === 'docs';
   const only = docs ? DOCS : process.env.ART_SHEETS ? process.env.ART_SHEETS.split(',') : null;
   if (docs || process.env.ART_SCALE) await ev(`ArtSheet.setScale(${Number(process.env.ART_SCALE) || 0.5})`);

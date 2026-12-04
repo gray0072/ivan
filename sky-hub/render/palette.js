@@ -17,7 +17,8 @@
 //     steep (mountains' height factor), snowShare: [h1, h2, h3] (the share of a mountain under snow by its height),
 //     flatRoofs (0..1: the share of town houses with a flat roof), apron, taxiLine, marking, glass, glassLit,
 //     sky: [top, horizon] (the New game pictures) }
-// Every value is '#rrggbb'.
+// Every value is '#rrggbb'. snowGround is the ground under full snow (spec/contracts.md § 7): the drawings mix their
+// soft ground towards it by o.snow (render/art.js › Art.snowy), the renderer its ground tiles with Art.mix.
 
 const PALETTES = (() => {
   // the airport's pavements and paint: the same everywhere, so the runway, the apron and the buildings' forecourts

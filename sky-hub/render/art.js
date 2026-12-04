@@ -22,7 +22,11 @@
 //   Art.cylinder(c, u, v, r, z0, z1, color, top)     Art.frustum(c, u, v, r0, r1, z0, z1, color, top)
 //   Art.groundEllipse(c, u, v, ru, rv, z, fill)      Art.line(c, pts, w, color, dash)   Art.glow(c, x, y, r, color)
 //   Art.shade(c, k) Art.mix(a, b, t) Art.rgba(c, a) Art.lit(c) Art.tint(c) Art.setNight(on) Art.rand(seed) Art.hash(…)
-//   Art.scene({ dir, W, H, stage, night, variant }) → a scene (see `scene` below)
+//   Art.scene({ dir, W, H, stage, night, variant, snow, snowGround }) → a scene (see `scene` below)
+//   Art.snowy(fill, snow, snowGround) a ground colour under snow (grass and earth turn white, pavements only dusted)
+// Snow (spec/contracts.md § 7): a scene made with `snow` 0..1 whitens its ground (soft ground fully, pavements a
+// little), the tops of its boxes, its roofs and its trees; what is added while `S.indoor(true)` (a roofless interior)
+// stays as it is.
 
 const ART_HW = 32, ART_HH = 16, ART_Z_PER_M = 1.4;
 
@@ -57,6 +61,19 @@ const Art = (() => {
   const shade = (c, k) => (k >= 0 ? mix(c, '#ffffff', k) : mix(c, '#000000', -k));
   function rgba(c, a) { const p = rgb(bare(c)); return 'rgba(' + p[0] + ',' + p[1] + ',' + p[2] + ',' + a + ')'; }
   const lit = (c) => (c.charCodeAt(0) === 33 ? c : '!' + c);
+  // snow: the colour of snow on a roof, and a ground colour under `snow` (0..1): soft ground (grass, earth, fields —
+  // any colour with some saturation that is not blue) turns white, a pavement (greys) is only dusted, as if ploughed
+  const SNOW = '#f3f6f9';
+  function soft(c) {
+    if (typeof c !== 'string' || c.charCodeAt(0) !== 35) return false;
+    const [r, g, b] = rgb(c), hi = Math.max(r, g, b), lo = Math.min(r, g, b);
+    return hi > 0 && (hi - lo) / hi > 0.2 && b < Math.max(r, g);
+  }
+  function snowy(fill, snow, ground, k) {
+    if (!(snow > 0) || typeof fill !== 'string' || fill.charCodeAt(0) !== 35) return fill;
+    return mix(fill, ground || '#eef2f6', Math.min(1, snow) * (k != null ? k : soft(fill) ? 0.92 : 0.3));
+  }
+  const roofSnow = (col, snow) => (snow > 0 && typeof col === 'string' && col.charCodeAt(0) === 35 ? mix(col, SNOW, Math.min(1, snow) * 0.86) : col);
   // the colour as painted now: a lit colour as it is, any other darkened at night
   function tint(c) {
     if (typeof c !== 'string') return c;
@@ -228,6 +245,9 @@ const Art = (() => {
   // people: not while building), 'fixed' (always as it is: an old building that grows, the plot's fence).
   function scene(o) {
     const dir = (o.dir || 0) & 3, W = o.W, H = o.H, f = o.stage == null ? null : Math.max(0, Math.min(1, o.stage));
+    const snow = Math.max(0, Math.min(1, +o.snow || 0)), snowG = o.snowGround || '#eef2f6';
+    let indoor = false;
+    const keep = [];
     const phase = f === null ? 'normal' : f >= 0.9 ? 'near' : f >= 1 / 3 ? 'rise' : f >= 0.12 ? 'slab' : 'dig';
     const WU = dir & 1 ? H : W, WV = dir & 1 ? W : H;      // the footprint in the world
     const ground = [], prims = [], overs = [];
@@ -300,6 +320,20 @@ const Art = (() => {
           c.fillStyle = tint(color);
           c.fillText(str, 0, 0);
           c.restore();
+        },
+        // any canvas drawing in the wall's plane: fn(c, 0, 0, w, h) in a box w px wide (as seen) and h px high, its
+        // top left at the left-on-screen end of [s0, s1] at z1, sheared along the wall; read left to right as seen
+        draw(s0, s1, z0, z1, fn) {
+          s0 = clampS(s0); s1 = clampS(s1);
+          let p = pt(s0, z1), q = pt(s1, z1);
+          if (q[0] < p[0]) { const t = p; p = q; q = t; }
+          const dx = q[0] - p[0];
+          if (dx < 0.5) return;
+          c.save();
+          c.translate(p[0], p[1]);
+          c.transform(1, (q[1] - p[1]) / dx, 0, 1, 0, 0);
+          fn(c, 0, 0, dx, z1 - z0);
+          c.restore();
         }
       };
       return w;
@@ -308,6 +342,7 @@ const Art = (() => {
     // ---------- adding things ----------
     function push(p, r) {
       p.role = p.role || r || role;
+      if (p.indoor == null) p.indoor = indoor;
       p.i = prims.length;
       prims.push(p);
       return p;
@@ -327,21 +362,28 @@ const Art = (() => {
 
     const S = {
       dir, W, H, WU, WV, stage: f, phase, night: !!o.night, variant: o.variant || 0, T, P: SP, worldAxis,
-      rightSide, leftSide,
+      rightSide, leftSide, snow, snowGround: snowG,
+      // what is added from now on is inside a roofless building (no snow on it); returns the setting before
+      indoor(on) { const was = indoor; indoor = !!on; return was; },
       // the role of what is added from now on; returns the one before
       role(r) { const was = role; role = r; return was; },
+      // an area the building site keeps clear (no crane, no machines): an open building's floor (local frame)
+      keepOut(a0, b0, a1, b1) { keep.push(Object.assign(wbox(a0, b0, a1, b1), { z0: 0, z1: 10 })); },
       // the old building's footprints, left out of the solids added from now on (null: none)
       cut(list) { cuts = list && list.length ? list.map((k) => ({ a0: k[0], b0: k[1], a1: k[2], b1: k[3] })) : null; },
 
       // ----- the ground layer: drawn first, in the order added -----
       ground(a0, b0, a1, b1, fill, go) {
         const z = (go && go.z) || 0;
+        if (!indoor) fill = snowy(fill, snow, snowG, go && go.snow);
         ground.push({ role: (go && go.role) || (role === 'fixed' ? 'fixed' : 'ground'), draw: (c) => { const w = wbox(a0, b0, a1, b1); flat(c, w.u0, w.v0, w.u1, w.v1, z, fill); } });
       },
       groundPoly(pts, fill, go) {
+        if (!indoor) fill = snowy(fill, snow, snowG, go && go.snow);
         ground.push({ role: (go && go.role) || (role === 'fixed' ? 'fixed' : 'ground'), draw: (c) => poly(c, pts.map((p) => SP(p[0], p[1], p[2] || 0)), fill) });
       },
       groundLine(pts, w, color, dash, go) {
+        if (!indoor && snow > 0) color = snowy(color, snow, snowG, 0.25);
         ground.push({ role: (go && go.role) || (role === 'fixed' ? 'fixed' : 'ground'), draw: (c) => line(c, pts.map((p) => SP(p[0], p[1], p[2] || 0.2)), w, color, dash) });
       },
       groundDraw(fn, go) { ground.push({ role: (go && go.role) || (role === 'fixed' ? 'fixed' : 'ground'), draw: (c) => fn(c, S) }); },
@@ -393,7 +435,8 @@ const Art = (() => {
       // ----- the common things -----
       tree(a, b, kind, scale, tone, to) {
         const s = scale || 1, h = (TREE_H[kind] || 30) * s;
-        S.item(a, b, 0.06, h, (c, x, y) => SceneryArt.treeAt(c, x, y, kind, s, tone || 0), Object.assign({ sr: 11 * s }, to));
+        const sn = indoor ? 0 : snow;
+        S.item(a, b, 0.06, h, (c, x, y) => SceneryArt.treeAt(c, x, y, kind, s, tone || 0, sn), Object.assign({ sr: 11 * s }, to));
       },
       // a lamp post hm metres high; at night its head shines with a halo
       lamp(a, b, hm, lo) {
@@ -474,6 +517,7 @@ const Art = (() => {
 
     function addBox(a0, b0, a1, b1, z0, z1, color, bo, r, real) {
       const loc = { a0, b0, a1, b1, z0, z1 };
+      const sn = indoor || bo.indoor ? 0 : snow;
       const bb = Object.assign(wbox(a0, b0, a1, b1), { z0, z1 });
       push({
         type: 'box', bb, loc, late: bo.late,
@@ -483,7 +527,7 @@ const Art = (() => {
             box(c, bb.u0, bb.v0, bb.u1, bb.v1, 0, 1.6, C.slab, f < 0.22 ? C.deck : shade(C.slab, 0.12));
             return;
           }
-          let zt = z1, col = color, top = bo.top || shade(color, 0.18), building = false;
+          let zt = z1, col = color, top = roofSnow(bo.top || shade(color, 0.18), sn), building = false;
           if (ph === 'rise') { zt = Math.min(z1, riseH); col = C.conc; top = zt < z1 ? C.deck : shade(C.conc, 0.1); building = true; }
           const lb = Object.assign({}, loc, { z1: zt });
           onLeft(c, bb.v1, bb.u0, bb.u1, z0, zt, col);
@@ -493,7 +537,7 @@ const Art = (() => {
           flat(c, bb.u0, bb.v0, bb.u1, bb.v1, zt, top);
           if (building) {
             if (zt < z1) for (let i = 1; i < 4; i++) { const t = i / 4; line(c, [P(bb.u0 + (bb.u1 - bb.u0) * t, bb.v0, zt), P(bb.u0 + (bb.u1 - bb.u0) * t, bb.v1, zt)], 0.4, C.open); }
-          } else if (bo.roof) bo.roof({ z: zt, flat: (p0, q0, p1, q1, fill) => { const w = wbox(p0, q0, p1, q1); flat(c, w.u0, w.v0, w.u1, w.v1, zt + 0.05, fill); }, line: (pts, w, col2, dash) => line(c, pts.map((p) => SP(p[0], p[1], zt + 0.05)), w, col2, dash) });
+          } else if (bo.roof) bo.roof({ z: zt, flat: (p0, q0, p1, q1, fill) => { const w = wbox(p0, q0, p1, q1); flat(c, w.u0, w.v0, w.u1, w.v1, zt + 0.05, roofSnow(fill, sn)); }, line: (pts, w, col2, dash) => line(c, pts.map((p) => SP(p[0], p[1], zt + 0.05)), w, roofSnow(col2, sn), dash) });
         }
       }, r);
       function deco(c, side, lb, isLeft, building) {
@@ -517,12 +561,13 @@ const Art = (() => {
       const r = go.role || (role === 'struct' ? defRole : role);
       if (r !== 'fixed' && overlapsCut(a0, b0, a1, b1)) return;
       const bb = Object.assign(wbox(a0, b0, a1, b1), { z0, z1 });
+      const sn = indoor || go.indoor ? 0 : snow, roof = roofSnow(d.roof, sn);
       push({
         type, bb, late: go.late,
         draw(c, ph) {
-          if (type === 'gable') { (worldAxis(d.axis) === 'u' ? gableU : gableV)(c, bb.u0, bb.v0, bb.u1, bb.v1, z0, d.rise, d.roof, d.wall); return; }
-          if (type === 'vault') { (worldAxis(d.axis) === 'u' ? vaultU : vaultV)(c, bb.u0, bb.v0, bb.u1, bb.v1, z0, d.rise, d.roof, d.wall); return; }
-          if (type === 'hip') { hipRoof(c, bb.u0, bb.v0, bb.u1, bb.v1, z0, d.rise, d.roof); return; }
+          if (type === 'gable') { (worldAxis(d.axis) === 'u' ? gableU : gableV)(c, bb.u0, bb.v0, bb.u1, bb.v1, z0, d.rise, roof, d.wall); return; }
+          if (type === 'vault') { (worldAxis(d.axis) === 'u' ? vaultU : vaultV)(c, bb.u0, bb.v0, bb.u1, bb.v1, z0, d.rise, roof, d.wall); return; }
+          if (type === 'hip') { hipRoof(c, bb.u0, bb.v0, bb.u1, bb.v1, z0, d.rise, roof); return; }
           if (type === 'frustum') {
             const [u, v] = T(d.a, d.b);
             if (ph === 'slab') { if (z0 < 1) cylinder(c, u, v, Math.max(d.r0, d.r1), 0, 1.6, C.slab); return; }
@@ -531,7 +576,7 @@ const Art = (() => {
               if (zt > z0) frustum(c, u, v, d.r0, d.r0 + (d.r1 - d.r0) * (zt - z0) / (z1 - z0), z0, zt, C.conc, C.deck);
               return;
             }
-            frustum(c, u, v, d.r0, d.r1, z0, z1, d.color, d.top);
+            frustum(c, u, v, d.r0, d.r1, z0, z1, d.color, d.r1 > 0.05 ? roofSnow(d.top || shade(d.color, 0.18), sn) : d.top);
             if (d.deco) d.deco(c, u, v);
           }
         }
@@ -599,7 +644,7 @@ const Art = (() => {
     }
 
     // ---------- the building site ----------
-    const occupied = () => prims.filter((p) => (p.role === 'struct' || p.role === 'fixed') && (p.type === 'box' || p.type === 'frustum') && p.bb.z1 - p.bb.z0 > 3).map((p) => p.bb);
+    const occupied = () => prims.filter((p) => (p.role === 'struct' || p.role === 'fixed') && (p.type === 'box' || p.type === 'frustum') && p.bb.z1 - p.bb.z0 > 3).map((p) => p.bb).concat(keep);
     function distTo(u, v, b) {
       const du = Math.max(b.u0 - u, 0, u - b.u1), dv = Math.max(b.v0 - v, 0, v - b.v1);
       return Math.hypot(du, dv);
@@ -800,6 +845,6 @@ const Art = (() => {
   return {
     HW, HH, ZM, P, poly, flat, onLeft, onRight, box, windowsLeft, windowsRight, gableU, gableV, hipRoof, vaultU, vaultV,
     cylinder, frustum, ring, groundEllipse, line, glow, shade, mix, rgba, lit, tint, setNight, isNight, rand, hash, scene,
-    TREE_H, CONSTRUCTION: C
+    snowy, roofSnow, SNOW, TREE_H, CONSTRUCTION: C
   };
 })();

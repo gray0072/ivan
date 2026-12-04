@@ -8,9 +8,10 @@
 // station and the solar field. Each is a model in its own frame (render/art.js › scene: `a` along its front, `b`
 // from the front to the back), so the oriented ones face any `dir` and every one has its construction stages and
 // its night (lit windows, lamps). Drawn with the footprint's top corner at the origin, inside the contract's bounds.
-// Owner: session 1 · track B.
+// Snow (o.snow 0..1, spec/contracts.md § 7): white roofs and tops, the lawns white and the pavements dusted, snow on the
+// trees (render/art.js › scene). Owner: session 1 · track B; snow session 2 · art track.
 //
-//   StructureArt.draw(c, type, o)    o = { w, h, dir, palette, variant, stage, night }
+//   StructureArt.draw(c, type, o)    o = { w, h, dir, palette, variant, stage, night, snow }
 //   StructureArt.height(type, o)     px above the ground the drawing reaches (with the crane while built)
 //   StructureArt.TYPES               { type: { w, h, oriented } } the footprints at dir 0 (contracts § 1)
 
@@ -446,9 +447,10 @@ const StructureArt = (() => {
     if (!T) return null;
     const dir = T.oriented ? (o.dir || 0) & 3 : 0;
     // CONTRACT: the footprint comes from the type (contracts § 1); o.w / o.h are the same numbers, swapped at dir 1, 3
-    const S = Art.scene({ dir, W: T.w, H: T.h, stage: o.stage, night: o.night, variant: o.variant || 0 });
+    const pal = o.palette || PALETTES.se;
+    const S = Art.scene({ dir, W: T.w, H: T.h, stage: o.stage, night: o.night, variant: o.variant || 0, snow: o.snow, snowGround: pal.snowGround });
     S.dirt();
-    BUILD[type](S, o.palette || PALETTES.se, (o.variant || 0) & 7, o);
+    BUILD[type](S, pal, (o.variant || 0) & 7, o);
     return S;
   }
   function draw(c, type, o) { const S = sceneOf(type, o); if (S) S.draw(c); }
