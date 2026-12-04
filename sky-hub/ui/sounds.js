@@ -2,9 +2,12 @@
 
 // Sky Hub — the game's events turned into sounds (spec/code.md › Events): the only file that plays them during the
 // game (core/audio.js has the recipes and the master gain the Sound switch sets). Several events in one moment (a
-// line of tiles, a cheat finishing many buildings) play one sound.
+// line of tiles, a cheat finishing many buildings) play one sound. Session 2: every frame `Sounds.update` sets the
+// ambience — the jet and propeller engines of the aircraft moving near the screen's centre (louder up close and when
+// zoomed in, a take-off loudest), the terminals' hum rising with the people on the screen —, a soft chime when a
+// flight starts boarding, a ping for a new task, a low note for a missed one, a tune for an airline's offer.
 
-(() => {
+const Sounds = (() => {
   const lastAt = {};
   const once = (name, fn, gap = 0.08) => {
     const now = performance.now() / 1000;
@@ -22,7 +25,46 @@
   GameEvents.on('expandStarted', () => once('build', Sfx.bigBuild));
   GameEvents.on('runwayExtendStarted', () => once('build', Sfx.bigBuild));
   GameEvents.on('upgraded', () => once('upgrade', Sfx.upgrade));
+  GameEvents.on('deskBought', () => once('upgrade', Sfx.build));
   GameEvents.on('completed', (e) => { if (e.b && e.b.type !== 'standC' && e.b.type !== 'parking' && e.b.type !== 'busStop' && e.b.type !== 'standE' && e.b.type !== 'standF') once('done', Sfx.done, 0.5); });
   GameEvents.on('night', (e) => { if (e.report && (e.report.spent > 0 || e.report.income > 0)) Sfx.coins(Math.ceil((e.report.spent + e.report.income) / (20 * MIO))); });
   GameEvents.on('cheat', () => once('cheat', Sfx.cheat));
+  GameEvents.on('taskNew', () => once('task', Sfx.task, 0.4));
+  GameEvents.on('taskExpired', () => once('missed', Sfx.missed, 0.5));
+  GameEvents.on('offer', () => once('offer', Sfx.offer, 1));
+  GameEvents.on('airlineJoined', () => once('done', Sfx.done, 0.5));
+
+  // ---------- every frame ----------
+  const boarding = new Set();
+  function update(playing) {
+    if (!audioCtx) return;
+    if (!playing || !game || !game.day || game.phase !== 'day' || !run.speed) { Ambience.set(0, 0, 0); return; }
+    const zoom = Iso.cam.zoom, c = Iso.screenToMap(Iso.W / 2, Iso.H / 2), hear = ENGINE_HEAR_TILES / Math.max(0.25, zoom);
+    const near = clamp(zoom / 1.2, 0.25, 1);
+    let jet = 0, prop = 0;
+    for (const f of Traffic.flights()) {
+      const p = f.pos, d = Math.hypot(p.u - c.u, p.v - c.v);
+      if (d > hear) continue;
+      const moving = f.st !== 'turn' && f.st !== 'hold' && f.st !== 'holdShort';
+      const power = f.st === 'takeoff' ? 1 : f.st === 'approach' ? 0.7 : moving ? 0.35 : f.st === 'holdShort' ? 0.25 : 0.08;
+      const l = power * (1 - d / hear) * near;
+      if (AIRCRAFT[f.type] && AIRCRAFT[f.type].engines === 'prop') prop = Math.max(prop, l); else jet = Math.max(jet, l);
+      // a chime as boarding starts
+      if (f.tr && f.tr.board !== null && !boarding.has(f.id)) {
+        boarding.add(f.id);
+        if (d < hear * 0.6) once('chime', Sfx.chime, 3);
+      }
+    }
+    let people = 0;
+    for (const b of Terminal.list()) {
+      const d = Math.hypot(b.x + b.w / 2 - c.u, b.y + b.h / 2 - c.v);
+      if (d > hear) continue;
+      const cr = Terminal.crowd(b);
+      people += (cr.checkin + cr.security + cr.passport + cr.claim + cr.airside) * (1 - d / hear);
+    }
+    Ambience.set(jet, prop, clamp(people / HUM_FULL_CROWD, 0, 1) * near);
+  }
+  GameEvents.on('dawn', () => boarding.clear());
+
+  return { update };
 })();

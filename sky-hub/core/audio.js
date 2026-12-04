@@ -2,7 +2,8 @@
 
 // Sky Hub — the Web Audio engine and the sound recipes, all synthesized (no audio files; copied from city-builder and
 // cut down to session 1's sounds: a click, a build thud, paving, the bulldozer, land bought, a "can't" blip, coins at
-// night, an upgrade, a cheat). Every sound goes through one master gain set to 0 while the sound is off; the switch
+// night, an upgrade, a cheat; session 2 adds the ambience below — engines and the terminal hum — a chime, a task's
+// ping, an offer's tune). Every sound goes through one master gain set to 0 while the sound is off; the switch
 // (skyHub.sound, core/settings.js) is read here before the first sound and applies at once. The context starts on the
 // first gesture (ensureAudio). Played only by ui/sounds.js (game events → sounds) and the screens' clicks.
 
@@ -93,3 +94,67 @@ const Sfx = {
   upgrade() { tone(120, 60, 0.3, 'sine', 0.3); noise(0.25, 0.12, 'lowpass', 700, 150); notes([523, 659, 784, 1047], 'triangle', 0.07, 0.09); },
   cheat() { notes([880, 1175, 1568], 'sine', 0.05, 0.06); }
 };
+
+// ---------- session 2: the airport's ambience (continuous, through the master gain) ----------
+// Three beds made once and left running, their loudness set every frame by ui/sounds.js: jet engines (a whine over a
+// roar of filtered noise), propellers (a low buzz beating like blades) and the terminal's hum (murmur and air
+// conditioning). Plus the chime before an announcement.
+const Ambience = (() => {
+  let jet = null, prop = null, hum = null;
+  function bed(build) {
+    const g = audioCtx.createGain();
+    g.gain.value = 0;
+    g.connect(audioOut);
+    build(g);
+    return g;
+  }
+  function loopNoise(into, type, f, q) {
+    const src = audioCtx.createBufferSource();
+    src.buffer = noiseBuffer();
+    src.loop = true;
+    const flt = audioCtx.createBiquadFilter();
+    flt.type = type; flt.frequency.value = f; flt.Q.value = q || 0.7;
+    src.connect(flt).connect(into);
+    src.start();
+    return flt;
+  }
+  function make() {
+    if (jet || !audioCtx) return;
+    jet = bed((g) => {
+      loopNoise(g, 'lowpass', 700, 0.6);
+      const w = audioCtx.createGain(); w.gain.value = 0.05; w.connect(g);
+      const o = audioCtx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 2400;
+      const f = audioCtx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = 6;
+      o.connect(f).connect(w); o.start();
+    });
+    prop = bed((g) => {
+      const am = audioCtx.createGain(); am.gain.value = 0.5; am.connect(g);
+      const o = audioCtx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 92;
+      const f = audioCtx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 420;
+      o.connect(f).connect(am); o.start();
+      const lfo = audioCtx.createOscillator(); lfo.frequency.value = 17;
+      const depth = audioCtx.createGain(); depth.gain.value = 0.35;
+      lfo.connect(depth).connect(am.gain); lfo.start();
+    });
+    hum = bed((g) => {
+      loopNoise(g, 'bandpass', 380, 0.5);
+      const o = audioCtx.createOscillator(); o.type = 'sine'; o.frequency.value = 110;
+      const og = audioCtx.createGain(); og.gain.value = 0.25;
+      o.connect(og).connect(g); o.start();
+    });
+  }
+  // loudness 0..1 of each bed, eased over a short time
+  function set(j, p, h) {
+    if (!audioCtx) return;
+    make();
+    const t = audioCtx.currentTime;
+    jet.gain.setTargetAtTime(0.32 * clamp(j, 0, 1), t, 0.25);
+    prop.gain.setTargetAtTime(0.16 * clamp(p, 0, 1), t, 0.25);
+    hum.gain.setTargetAtTime(0.07 * clamp(h, 0, 1), t, 0.6);
+  }
+  return { set };
+})();
+Sfx.chime = () => { notes([784, 622], 'sine', 0.06, 0.32, 0.9); };
+Sfx.offer = () => { notes([659, 880, 1175], 'triangle', 0.05, 0.1); };
+Sfx.task = () => { tone(1320, 1320, 0.07, 'sine', 0.035); };
+Sfx.missed = () => { tone(330, 260, 0.25, 'triangle', 0.05); };

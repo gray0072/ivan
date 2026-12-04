@@ -4,7 +4,8 @@
 // saved airport's name, country, rank and money, New game, the difficulty remembered, Sound On / Off, How to play,
 // the records), the pause (Continue, Sound, Main menu) and the "start a new airport?" question; plus the keyboard in
 // them: the arrows move the focus between the visible buttons, Space / Enter press the focused or the default one.
-// game.js wires the buttons to the flow; ui/newgame.js is the New game panel shown through `show('newGame')`.
+// game.js wires the buttons to the flow; ui/newgame.js is the New game panel shown through `show('newGame')`, and
+// the big screens of the game (ui/airlines.js, ui/finance.js) are panels here too, shown through `show('airlines')`.
 
 const DIFFICULTY_NAMES = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
 const DIFFICULTY_TEXT = {
@@ -19,7 +20,9 @@ const Screens = (() => {
     menu: document.getElementById('menu'),
     newGame: document.getElementById('newGamePanel'),
     pause: document.getElementById('pausePanel'),
-    confirm: document.getElementById('confirmPanel')
+    confirm: document.getElementById('confirmPanel'),
+    airlines: document.getElementById('airlinesPanel'),
+    finance: document.getElementById('financePanel')
   };
   let current = null;
 

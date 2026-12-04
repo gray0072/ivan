@@ -1,0 +1,109 @@
+'use strict';
+
+// Sky Hub — the Airlines screen (SPEC.md › Экраны: "Авиакомпании", key A; it stops the game while open): the waiting
+// offer (game.offer: the airline's logo, its kind, the flights a day it wants on which aircraft, the charges it would
+// pay, the discount it asks → Accept / With a discount for 2 years / Not now), who flies here (logo, kind, flights a
+// day, aircraft, mood, its terminal, a discount running), "Who comes if…" (Airlines.whoComes(): what each next one
+// lacks) and the market's bottleneck line (Market.summary().line). Also the small notice on the map when an offer
+// arrives, which opens this screen. game.js opens it through openScreen('airlines').
+
+const AirlinesScreen = (() => {
+  const panel = document.getElementById('airlinesPanel');
+  const notice = document.getElementById('offerNotice');
+  const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  const logo = (id, n) => {
+    const a = AIRLINES[id];
+    if (!a || typeof EmblemArt === 'undefined') return '<span class="logo blank"></span>';
+    return '<img class="logo" width="' + n + '" height="' + n + '" alt="" src="' + EmblemArt.url(a.livery, n * 2) + '">';
+  };
+  const kindName = (id) => tr((AIRLINE_KINDS[AIRLINES[id].kind] || {}).name || '');
+  const typeName = (t) => (AIRCRAFT[t] ? AIRCRAFT[t].name : t);
+  const CHARGE_NAMES = { low: 'Low', normal: 'Normal', high: 'High' };
+  function mood(v) {
+    const face = v >= 70 ? '😀' : v >= 50 ? '🙂' : v >= 30 ? '😐' : '😠';
+    return '<span class="mood ' + (v >= 50 ? 'ok' : v >= 30 ? 'mid' : 'bad') + '">' + face + ' ' + Math.round(v) + '</span>';
+  }
+
+  function offerHtml(o) {
+    const a = AIRLINES[o.airline], t = o.term && run.byId.get(o.term);
+    let h = '<div class="offer"><div class="offerHead">' + logo(o.airline, 56) + '<div><h2>' + esc(a.name) + '</h2><p class="muted">' + esc(kindName(o.airline)) +
+      ' · ' + esc(tr('asks until {date}', { date: Calendar.label(o.until) })) + '</p></div></div>';
+    h += '<div class="facts">' +
+      '<div><span>' + esc(tr('Flights a day')) + '</span><b>' + o.flights + '</b></div>' +
+      '<div><span>' + esc(tr('Aircraft')) + '</span><b>' + esc(typeName(o.type)) + '</b></div>' +
+      '<div><span>' + esc(tr('Terminal')) + '</span><b>' + esc(t ? tr(bName(t)) : tr('none needed')) + (o.fallback ? ' ⚠️' : '') + '</b></div>' +
+      '<div><span>' + esc(tr('Charges')) + '</span><b>' + esc(tr(CHARGE_NAMES[o.charges] || 'Normal')) + '</b></div>' +
+      '<div><span>' + esc(tr('Discount asked')) + '</span><b>' + Math.round(o.discount * 100) + ' %</b></div></div>';
+    if (o.fallback) h += '<p class="warn">⚠️ ' + esc(tr('No terminal of its own kind: it flies from another one and is less happy')) + '</p>';
+    h += '<div class="btnRow">' +
+      '<button class="btn default" data-offer="accept">' + esc(tr('Accept')) + '</button>' +
+      '<button class="btn" data-offer="discount">' + esc(tr('With a discount for 2 years')) + ' <small>(' + esc(tr('+1 flight, −{p} % fees', { p: Math.round(o.discount * 100) })) + ')</small></button>' +
+      '<button class="btn secondary" data-offer="no">' + esc(tr('Not now')) + '</button></div></div>';
+    return h;
+  }
+
+  function render() {
+    let h = '<div class="scrHead"><h1>✈️ ' + esc(tr('Airlines')) + '</h1><button class="x" data-act="close" aria-label="Close">✖</button></div>';
+    if (game.offer && AIRLINES[game.offer.airline]) h += offerHtml(game.offer);
+    // who flies here
+    const ids = Object.keys(game.airlines);
+    h += '<h3>' + esc(tr('Flying here')) + '</h3>';
+    if (!ids.length) h += '<p class="muted">' + esc(tr('No airline yet. The first offer comes once the airport works: a runway, a tower, a fire station, a terminal and a stand.')) + '</p>';
+    else {
+      h += '<div class="alList">';
+      for (const id of ids.sort((x, y) => game.airlines[y].flights - game.airlines[x].flights)) {
+        const al = game.airlines[id], t = al.term && run.byId.get(al.term);
+        const disc = al.disc && game.month < al.disc.until ? ' · ' + tr('discount {p} % until {date}', { p: Math.round(al.disc.share * 100), date: Calendar.label(al.disc.until) }) : '';
+        h += '<div class="al">' + logo(id, 40) + '<div class="alMain"><b>' + esc(AIRLINES[id].name) + '</b><span class="muted">' + esc(kindName(id)) + ' · ' +
+          esc(typeName(al.type)) + (t ? ' · ' + esc(tr(bName(t))) : '') + esc(disc) + (al.fallback ? ' ⚠️' : '') + '</span></div>' +
+          '<div class="alNum"><b>' + Airlines.flightsToday(id) + '</b><span class="muted">' + esc(tr('a day')) + '</span></div>' + mood(al.mood) + '</div>';
+      }
+      h += '</div>';
+    }
+    // who comes if
+    const who = Airlines.whoComes().slice(0, 8);
+    if (who.length) {
+      h += '<h3>' + esc(tr('Who comes if…')) + '</h3><div class="alList who">';
+      for (const w of who) h += '<div class="al">' + logo(w.id, 32) + '<div class="alMain"><b>' + esc(w.name) + '</b><span class="muted">' + esc(kindName(w.id)) + '</span></div>' +
+        '<div class="need ' + (w.needs.length ? '' : 'ok') + '">' + esc(w.text) + '</div></div>';
+      h += '</div>';
+    }
+    // the market
+    let line = '';
+    try { line = Market.summary().line; } catch (e) { line = ''; }
+    if (line) h += '<h3>' + esc(tr('The market')) + '</h3><p class="marketLine">🚧 ' + esc(line) + '</p>';
+    panel.innerHTML = h;
+  }
+
+  panel.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.act === 'close') { closeScreen(); return; }
+    if (b.dataset.offer) {
+      const o = game.offer, r = Actions.answerOffer(b.dataset.offer);
+      if (!r.ok) { Hud.banner(r.reason); Sfx.error(); }
+      else if (o && b.dataset.offer !== 'no') { Hud.banner('🤝 ' + tr('{name} will fly here', { name: AIRLINES[o.airline].name })); Sfx.done(); }
+      else Sfx.click();
+      render();
+    }
+  });
+
+  // the notice on the map while an offer waits (until it is opened or answered)
+  let seen = null;
+  function updateNotice(playing) {
+    const o = game && game.offer;
+    const show = playing && o && seen !== o.id && AIRLINES[o.airline];
+    notice.hidden = !show;
+    if (!show) return;
+    if (notice.dataset.id !== o.id) {
+      notice.dataset.id = o.id;
+      notice.innerHTML = logo(o.airline, 30) + '<span>' + esc(tr('{name} wants to fly here: {n} a day', { name: AIRLINES[o.airline].name, n: o.flights })) +
+        '</span><b>' + esc(tr('Open')) + ' ▸</b>';
+    }
+  }
+  notice.addEventListener('click', () => { if (game && game.offer) seen = game.offer.id; openScreen('airlines'); });
+
+  function open() { if (game && game.offer) seen = game.offer.id; render(); }
+
+  return { open, render, updateNotice };
+})();

@@ -5,9 +5,14 @@
 // month; the night between two months is dark), the overlays that stay bright (the airport's land outlined, the land
 // for sale while buying, the Noise map, the runways' safety strips and approach zones while placing something that
 // cares, the ghost's tiles, a line's or a rectangle's tiles, the card's building and its zone), then every building,
-// terminal, jet bridge and the scenery near the airport sorted back to front, the runway lights, and the ghost's
-// drawing on top. `view` comes from ui/placing.js and game.js:
-//   { tool, ghost: { tool, o, fp, check }, line: { tool, check }, selected: b, noise, hover: { x, y }, day (the menus: no night) }
+// terminal, jet bridge and the scenery near the airport sorted back to front — with session 2's living airport from
+// render/traffic.js among them (the aircraft on the ground, the vehicles, the people, the cars; a terminal in the
+// roofless mode drawn from inside with its people) —, the runway lights, the aircraft in the air above everything, and
+// the ghost's drawing on top. Session 2's overlays: the stands to choose for a flight (free and fitting green, the best
+// brighter, the one under the finger or the dragged plane bright, taken red) and the Bottlenecks mode's red outlines.
+// `view` comes from ui/placing.js, ui/mapmodes.js, ui/tray.js and game.js:
+//   { tool, ghost: { tool, o, fp, check }, line: { tool, check }, selected: b, noise, hover: { x, y }, day (the menus: no night),
+//     roofless, bottlenecks: Market.summary() items, choose: { f, hover }, drag: { f, at, stand, ok } }
 // Used by game.js every frame.
 
 const MapView = (() => {
@@ -123,6 +128,38 @@ const MapView = (() => {
     fillTiles(z.approach, 'rgba(255,170,60,0.22)');
     fillTiles(z.strip, 'rgba(255,255,255,0.22)');
     fillTiles(z.tiles, ok ? 'rgba(80,220,100,0.5)' : 'rgba(240,70,60,0.5)');
+  }
+
+  // the stands a flight may take: free ones that fit green (the best one brighter), taken ones that fit red, the one
+  // under the dragged plane bright. choose = { f, hover: stand id }
+  function chooseOverlay(ch) {
+    if (!ch.f || !game.day) return;
+    const best = Stands.best(ch.f), pulse = 0.5 + 0.5 * Math.sin(performance.now() / 180);
+    for (const st of Stands.ranked(ch.f)) {
+      const b = st.b, free = Stands.free(st, ch.f);
+      const fill = st.id === ch.hover ? (free ? 'rgba(120,255,140,0.75)' : 'rgba(255,90,70,0.6)')
+        : free ? (best && best.id === st.id ? 'rgba(90,240,120,' + (0.45 + 0.3 * pulse).toFixed(2) + ')' : 'rgba(90,220,120,' + (0.25 + 0.2 * pulse).toFixed(2) + ')')
+          : 'rgba(240,80,60,0.22)';
+      const p = new Path2D();
+      Iso.quad(p, [[b.x + 0.04, b.y + 0.04], [b.x + b.w - 0.04, b.y + 0.04], [b.x + b.w - 0.04, b.y + b.h - 0.04], [b.x + 0.04, b.y + b.h - 0.04]]);
+      c.fillStyle = fill; c.fill(p);
+      if (free) { c.strokeStyle = best && best.id === st.id ? '#b9ffc8' : 'rgba(185,255,200,0.7)'; c.lineWidth = 2 / Iso.cam.zoom; c.stroke(p); }
+    }
+  }
+  // the places of the bottleneck line (Market.bottlenecks): the runways, the stands of a code, a terminal, the bags
+  function bottleneckOverlay(list) {
+    const pulse = 0.55 + 0.45 * Math.sin(performance.now() / 260);
+    const mark = (b) => outline(b.x, b.y, b.w, b.h, 'rgba(255,82,82,' + pulse.toFixed(2) + ')', 3.2);
+    for (const s of list) {
+      if (s.res === 'runway' || s.res === 'lights') game.buildings.filter((b) => b.type === 'runway').forEach(mark);
+      else if (/^stand/.test(s.res)) {
+        const code = s.res.slice(-1);
+        game.buildings.filter((b) => STAND_TYPES[b.type] && STAND_CODES.indexOf(STAND_TYPES[b.type]) >= STAND_CODES.indexOf(code)).forEach(mark);
+      } else if (s.res === 'bags') {
+        const halls = game.buildings.filter((b) => b.type === 'bagHall' || b.type === 'bagSystem');
+        (halls.length ? halls : game.buildings.filter((b) => b.id === s.term)).forEach(mark);
+      } else if (s.term) { const b = run.byId.get(s.term); if (b) mark(b); }
+    }
   }
 
   // ---------- the board under the map ----------
@@ -256,21 +293,47 @@ const MapView = (() => {
       else outline(view.hover.x, view.hover.y, 1, 1, view.tool === 'bulldoze' ? '#ff7043' : 'rgba(255,255,255,0.7)', 1.3);
     }
 
+    // the stands to choose from (a stand task picked in the tray, or a plane being dragged), the bottlenecks
+    if (view.choose) chooseOverlay(view.choose);
+    if (view.bottlenecks) bottleneckOverlay(view.bottlenecks);
+
+    // the shadows of the aircraft in the air
+    Traffic.airShadows(c);
+
     // the objects
     const list = [];
+    const inside = new Map();       // terminal id → its people (the roofless mode)
     for (const b of game.buildings) {
       if (!inView(b) || b.type === 'runway') continue;
       if (/^stand/.test(b.type)) {
-        if (b.up && b.up.bridge) obj(list, b.x, b.y, b.x + b.w, b.y + b.h, () => Airport.drawBridge(c, b));
+        if (b.up && b.up.bridge && !Traffic.hasBridge(b.id)) obj(list, b.x, b.y, b.x + b.w, b.y + b.h, () => Airport.drawBridge(c, b));
         continue;
       }
-      obj(list, b.x, b.y, b.x + b.w, b.y + b.h, () => Iso.drawSprite(c, Airport.sprite(b, Construction.stage(b, dayFrac), lit), b.x, b.y));
+      const stage = Construction.stage(b, dayFrac);
+      if (b.type === 'terminal' && view.roofless) {
+        obj(list, b.x, b.y, b.x + b.w, b.y + b.h, () => {
+          Iso.drawSprite(c, Airport.interiorSprite(b, stage, lit), b.x, b.y);
+          const people = inside.get(b.id);
+          if (people) Traffic.drawInside(c, people);
+        });
+      } else obj(list, b.x, b.y, b.x + b.w, b.y + b.h, () => Iso.drawSprite(c, Airport.sprite(b, stage, lit), b.x, b.y));
     }
     for (const o of Ground.nearScenery(R, [])) obj(list, o.x, o.y, o.x + 1, o.y + 1, () => Ground.drawNearTile(c, o, lit));
+    Traffic.objects((u0, v0, u1, v1, draw) => obj(list, u0, v0, u1, v1, draw),
+      { c, roofless: !!view.roofless, inside, version, dragging: view.drag && view.drag.f ? view.drag.f.id : null });
     list.sort(order);
     for (const o of list) o.draw();
 
     for (const b of game.buildings) if (b.type === 'runway' && inView(b)) Airport.runwayLights(c, b, dark);
+
+    // the aircraft in the air, on top
+    Traffic.air(c);
+    // the plane being dragged to a stand
+    if (view.drag && view.drag.f && view.drag.at) {
+      const d = view.drag, st = d.stand;
+      if (st) Traffic.ghost(c, d.f, st.u, st.v, st.hdg, d.ok ? 0.85 : 0.4);
+      else Traffic.ghost(c, d.f, d.at.u, d.at.v, d.f.pos ? d.f.pos.hdg : 0, 0.6);
+    }
 
     // the ghost's drawing
     if (g && g.check && g.fp && tool && tool.type !== 'runway' && !/^stand/.test(tool.type)) {

@@ -7,11 +7,13 @@
 // construction "Ready in N nights" with a bar, and the buttons: Expand (a terminal to its next size), Lengthen (a
 // runway), each upgrade (lights, ILS, fire trucks, ploughs, fuel trucks, a jet bridge) with its price or why not, and
 // Demolish with the refund (a second tap confirms). Its zone shows on the map while it is open (render/map.js).
-// game.js opens it on a tap (or a long press) and refreshes it while it is open.
+// Session 2: a terminal's inside (counters, lanes, booths open and bought, queues, the busiest hour, shops and their
+// brands, charges) and a stand's aircraft come from ui/terminalcard.js, and an aircraft tapped on the map opens a
+// flight's card (openFlight). game.js opens it on a tap (or a long press) and refreshes it while it is open.
 
 const Cards = (() => {
   const card = document.getElementById('card');
-  let b = null, lastHtml = '', sure = false;
+  let b = null, lastHtml = '', sure = false, flight = null;
 
   const ICON = {
     runway: '🛬', terminal: '🏢', standC: '🅿️', standE: '🅿️', standF: '🅿️', towerS: '🗼', towerL: '🗼', fire: '🚒',
@@ -24,6 +26,7 @@ const Cards = (() => {
     (ok ? fmtMoney(cost) : reason || '') + '</small></button>';
 
   function render() {
+    if (flight) { renderFlight(); return; }
     if (!b) return;
     const d = BUILDINGS[b.type];
     let html = '<h2>' + (ICON[b.type] || '') + ' ' + tr(bName(b)) + '<button class="x" data-act="close" aria-label="Close">✖</button></h2>';
@@ -39,15 +42,7 @@ const Cards = (() => {
     }
     // the numbers
     if (b.type === 'terminal') {
-      const T = terminalDef(b);
-      html += row(tr('Kind'), tr(TERMINAL_KINDS[b.kind].name));
-      html += row(tr('Size'), tr(TERMINAL_SIZE_NAMES[b.size]));
-      html += row(tr('Gates'), T.gates + (T.bridged ? ' · ' + tr('{n} with a jet bridge', { n: T.bridged }) : ''));
-      html += row(tr('Check-in counters'), String(T.counters));
-      html += row(tr('Security lanes'), String(T.security));
-      if (T.passportMax) html += row(tr('Passport booths'), T.passport + (T.passportMax > T.passport ? ' / ' + T.passportMax : ''));
-      html += row(tr('Shop places'), String(T.shops));
-      html += row(tr('Passengers an hour'), fmtNum(terminalCapacity(b)) + (b.build ? ' / ' + fmtNum(T.paxHour) : ''));
+      html += TerminalCard.terminal(b);
     } else if (b.type === 'runway') {
       const [lo, hi] = Airport.designators(b.axis);
       html += row(tr('Length'), fmtNum(b.len) + ' m');
@@ -58,6 +53,7 @@ const Cards = (() => {
       html += row(tr('Code'), b.type.slice(-1));
       html += row(tr('Stand'), isContactStand(b) ? tr('Contact (next to a terminal)') : tr('Remote'));
       if (b.up && b.up.bridge) html += row(tr('Jet bridge'), tr('Yes'));
+      html += TerminalCard.stand(b);
     } else if (b.type === 'fire') {
       html += row(tr('Fire category'), String(FIRE_CATEGORY_BASE + ((b.up && b.up.trucks) || 0)));
     }
@@ -92,12 +88,19 @@ const Cards = (() => {
     html += '</div>';
     if (html !== lastHtml) { card.innerHTML = html; lastHtml = html; }
   }
+  // an aircraft's card: its flight
+  function renderFlight() {
+    const html = '<h2>✈️ ' + flight.no + '<button class="x" data-act="close" aria-label="Close">✖</button></h2>' + TerminalCard.flight(flight);
+    if (html !== lastHtml) { card.innerHTML = html; lastHtml = html; }
+  }
 
   card.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-act]');
-    if (!btn || !b || btn.disabled) return;
+    if (!btn || (!b && !flight) || btn.disabled) return;
     const a = btn.dataset.act;
     if (a === 'close') { close(); return; }
+    if (TerminalCard.click(a, b, flight)) { if (a === 'chooseStand') close(); else render(); return; }
+    if (!b) return;
     if (a === 'demolish') {
       if (!sure) { sure = true; render(); return; }
       const name = tr(bName(b));
@@ -117,13 +120,15 @@ const Cards = (() => {
     render();
   });
 
-  function open(building) { b = building; sure = false; lastHtml = ''; card.hidden = false; render(); }
-  function close() { b = null; sure = false; card.hidden = true; }
+  function open(building) { b = building; flight = null; sure = false; lastHtml = ''; TerminalCard.reset(); card.hidden = false; render(); }
+  function openFlight(f) { flight = f; b = null; sure = false; lastHtml = ''; card.hidden = false; render(); }
+  function close() { b = null; flight = null; sure = false; card.hidden = true; }
   function refresh() {
+    if (flight) { if (!game.day || Flights.get(flight.id) !== flight || Flights.over(flight)) close(); else render(); return; }
     if (!b) return;
     if (!run.byId.has(b.id)) { close(); return; }
     render();
   }
 
-  return { open, close, refresh, get building() { return b; } };
+  return { open, openFlight, close, refresh, get building() { return b; }, get flight() { return flight; } };
 })();

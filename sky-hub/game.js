@@ -1,15 +1,16 @@
 'use strict';
 
 // Sky Hub — the main loop and the flow: the start menu (a saved airport or a preview map behind it), New game, a
-// confirm before a new game overwrites a save, playing, the pause; the map's gestures (taps build or open a card,
-// drags draw lines or pan, two fingers pan and zoom, the wheel zooms) and the keys (Space, 1–4, B, N, T, Esc, the
-// arrows, Shift+letter cheats through sim/cheats.js); the autosave every few seconds, when hidden and on pagehide;
-// the game's events turned into banners and the night card. Each frame: Month.update(dt), the HUD, the map
-// (render/map.js) with the ghost (ui/placing.js). The rules live in sim/, the screens in ui/.
+// confirm before a new game overwrites a save, playing, the pause, the big screens (Airlines, Finance: the game stops
+// while they are open); the map's gestures (taps build, choose a stand or open a card, drags draw lines, drag a plane
+// to a stand or pan, two fingers pan and zoom, the wheel zooms) and the keys (Space, 1–4, B, N, R, A, F, Q, T, Esc,
+// the arrows, Shift+letter cheats through sim/cheats.js); the autosave every few seconds, when hidden and on
+// pagehide; the game's events turned into banners and the night report. Each frame: Month.update(dt), the HUD, the
+// tray, the map modes, the sounds, the map (render/map.js) with the traffic, the ghost (ui/placing.js) and the plane
+// being dragged (ui/tray.js). The rules live in sim/, the screens in ui/.
 
-let state = 'menu';       // 'menu' | 'newGame' | 'confirm' | 'playing' | 'paused'
+let state = 'menu';       // 'menu' | 'newGame' | 'confirm' | 'playing' | 'paused' | 'screen'
 let preview = false;      // the game on screen is only the menu's background (never saved)
-let noiseOn = false;
 let lastSpeed = SPEED_DEFAULT;
 let saveT = 0;
 
@@ -28,6 +29,8 @@ function focusCamera() {
 function showGame() {
   Ground.reset();
   Iso.clearSprites();
+  Traffic.clear();
+  Tray.reset();
   BuildBar.build();
   focusCamera();
 }
@@ -39,6 +42,14 @@ Object.assign(Input.handlers, {
     if (state !== 'playing') return;
     ensureAudio();
     if (Placing.onTap(x, y, touch)) return;
+    if (Tray.onMapTap(x, y)) return;
+    // an aircraft: choose its stand when it waits for one, else its card
+    const f = !BuildBar.tool && Traffic.pick(x, y);
+    if (f) {
+      const k = game.day.tasks.find((q) => q.kind === 'stand' && q.target === f.id);
+      if (k) Tray.tapTask(k.id); else { Cards.openFlight(f); Sfx.click(); }
+      return;
+    }
     const t = Iso.tileAt(x, y);
     const b = t && buildingAt(t.x, t.y);
     if (b) { Cards.open(b); Sfx.click(); } else Cards.close();
@@ -48,10 +59,15 @@ Object.assign(Input.handlers, {
     const t = Iso.tileAt(x, y), b = t && buildingAt(t.x, t.y);
     if (b) { Cards.open(b); Sfx.click(); }
   },
-  dragStart(x, y, touch) { return state === 'playing' ? Placing.onDragStart(x, y, touch) : 'pan'; },
-  dragMove(x, y) { Placing.onDragMove(x, y); },
-  dragEnd() { ensureAudio(); Placing.onDragEnd(); },
-  cancel() { Placing.onCancel(); },
+  dragStart(x, y, touch) {
+    if (state !== 'playing') return 'pan';
+    // a plane that still needs a stand, picked up off the map
+    if (!BuildBar.tool) { const f = Traffic.pick(x, y); if (f && Tray.beginDrag(f, x, y)) return 'line'; }
+    return Placing.onDragStart(x, y, touch);
+  },
+  dragMove(x, y) { if (Tray.dragging) Tray.moveDrag(x, y); else Placing.onDragMove(x, y); },
+  dragEnd(x, y) { ensureAudio(); if (Tray.dragging) Tray.endDrag(x, y); else Placing.onDragEnd(); },
+  cancel() { if (Tray.dragging) Tray.cancel(); else Placing.onCancel(); },
   pan(dx, dy) { if (state === 'playing' || state === 'menu') Iso.panBy(dx, dy); },
   zoom(f, x, y) { if (state === 'playing') Iso.zoomAt(f, x, y); },
   key: onKey
@@ -66,10 +82,12 @@ function setSpeed(i) {
 function onKey(e) {
   if (Screens.current) {
     if (e.target && e.target.tagName === 'INPUT') return;
+    if (state === 'screen' && !e.ctrlKey && !e.metaKey && !e.altKey && ((e.code === 'KeyA' && Screens.current === 'airlines') || (e.code === 'KeyF' && Screens.current === 'finance'))) { closeScreen(); return; }
     if (ARROWS[e.code]) { e.preventDefault(); Screens.moveFocus(...ARROWS[e.code]); }
     else if (e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); Screens.pressDefault(); }
     else if (e.code === 'Escape') {
       if (state === 'paused') resume();
+      else if (state === 'screen') closeScreen();
       else if (state === 'newGame') $('ngBack').click();
       else if (state === 'confirm') $('confirmNo').click();
     }
@@ -85,6 +103,7 @@ function onKey(e) {
   switch (e.code) {
     case 'Escape':
       if (Placing.busy) Placing.clear();
+      else if (Tray.cancel()) return;
       else if (BuildBar.tool) BuildBar.pick(null);
       else if (Cards.building) Cards.close();
       else pauseGame();
@@ -98,7 +117,11 @@ function onKey(e) {
     case 'Digit3': case 'Numpad3': setSpeed(3); return;
     case 'Digit4': case 'Numpad4': setSpeed(4); return;
     case 'KeyB': BuildBar.toggle(); return;
-    case 'KeyN': toggleNoise(); return;
+    case 'KeyN': MapModes.set('noise'); return;
+    case 'KeyR': MapModes.toggleRoofless(); return;
+    case 'KeyQ': Tray.oldest(); return;
+    case 'KeyA': openScreen('airlines'); return;
+    case 'KeyF': openScreen('finance'); return;
     case 'KeyT': Placing.rotate(); return;
   }
 }
@@ -107,19 +130,35 @@ function panKeys(dt) {
   for (const code in ARROWS) if (Input.keys[code]) { dx += ARROWS[code][0]; dy += ARROWS[code][1]; }
   if (dx || dy) Iso.panBy(-dx * PAN_KEY_SPEED * dt, -dy * PAN_KEY_SPEED * dt);
 }
-function toggleNoise() {
-  noiseOn = !noiseOn;
-  Hud.noiseLegend(noiseOn);
+// the big screens: the game stops while one is open
+function openScreen(name) {
+  if (state !== 'playing' && state !== 'screen') return;
+  ensureAudio();
+  Input.reset();
+  Placing.clear();
+  Tray.cancel();
+  state = 'screen';
+  if (name === 'airlines') AirlinesScreen.open(); else FinanceScreen.open();
+  Screens.show(name);
   Sfx.click();
 }
+function closeScreen() {
+  if (state !== 'screen') return;
+  state = 'playing';
+  Screens.hide();
+  Sfx.click();
+}
+
+const WHY = { runway: 'no runway slot', wind: 'crosswind', dark: 'no runway lights', stand: 'no stand' };
+const QUEUE_NAMES = { checkin: 'Check-in', security: 'Security', passport: 'Passport' };
 
 // ---------- the flow ----------
 function save() { if (game && !preview) Store.saveGame(game); }
 function setPlayingUi(on) {
   Hud.setVisible(on);
   BuildBar.visible = on;
-  if (!on) { Cards.close(); Placing.clear(); BuildBar.pick(null); $('tip').style.display = 'none'; }
-  else Hud.noiseLegend(noiseOn);
+  if (!on) { Cards.close(); Placing.clear(); BuildBar.pick(null); Tray.cancel(); NightReport.hide(); $('tip').style.display = 'none'; $('modeMenu').hidden = true; }
+  else MapModes.sync();
 }
 function startPlaying() {
   state = 'playing';
@@ -155,7 +194,7 @@ NewGame.onStart = (o) => {
   showGame();
   Month.setSpeed(SPEED_DEFAULT);
   lastSpeed = SPEED_DEFAULT;
-  noiseOn = false;
+  MapModes.reset();
   save();
   startPlaying();
   Hud.banner(tr('Build a runway and a first terminal: pick a tool below'));
@@ -191,14 +230,28 @@ $('pauseMenuBtn').addEventListener('click', toMenu);
 $('confirmYes').addEventListener('click', openNewGame);
 $('confirmNo').addEventListener('click', () => { state = 'menu'; Screens.show('menu'); });
 $('pauseBtn').addEventListener('click', pauseGame);
-$('noiseBtn').addEventListener('click', toggleNoise);
+$('moneyChip').addEventListener('click', () => openScreen('finance'));
+$('airlinesBtn').addEventListener('click', () => openScreen('airlines'));
 document.querySelectorAll('#speeds button').forEach((b) => b.addEventListener('click', () => { setSpeed(+b.dataset.speed); Sfx.click(); }));
 BuildBar.onPick = (t) => { Placing.picked(t); if (t) Cards.close(); };
 
 // ---------- what the logic reports ----------
 GameEvents.on('cantBuild', (e) => { if (state === 'playing' && e.reason) Hud.banner(tr(e.reason)); });
 GameEvents.on('cheat', (e) => Hud.banner('🧪 ' + e.text));
-GameEvents.on('night', (e) => { if (!preview) { Hud.night(e.report); save(); } });
+GameEvents.on('night', (e) => { if (!preview) { Hud.clearBanner(); NightReport.show(e.report); save(); } });
+// the played day's news as short banners
+const live = () => !preview && (state === 'playing' || state === 'screen');
+const alName = (id) => (AIRLINES[id] ? AIRLINES[id].name : id);
+GameEvents.on('flightDiverted', (e) => { if (live()) Hud.banner('↪️ ' + tr('{no} diverted: {why}', { no: e.f.no, why: tr(WHY[e.why] || e.why) })); });
+GameEvents.on('flightCancelled', (e) => { if (live()) Hud.banner('❌ ' + tr('{no} cancelled: {why}', { no: e.f.no, why: tr(WHY[e.why] || e.why) })); });
+GameEvents.on('queueLong', (e) => { if (live()) Hud.banner('⏳ ' + tr('{which} queue {m} min in {name}', { which: tr(QUEUE_NAMES[e.which] || e.which), m: Math.round(e.minutes), name: tr(bName(e.b)) })); });
+GameEvents.on('airlineJoined', (e) => { if (live()) Hud.banner('🤝 ' + tr('{name} flies here: {n} a day', { name: alName(e.id), n: e.flights })); });
+GameEvents.on('airlineLeft', (e) => { if (live()) Hud.banner('👋 ' + tr('{name} left the airport', { name: alName(e.id) })); });
+GameEvents.on('offer', (e) => { if (live() && e.offer) Hud.banner('✉️ ' + tr('{name} wants to fly here', { name: alName(e.offer.airline) })); });
+GameEvents.on('offerExpired', (e) => { if (live() && e.offer) Hud.banner(tr('{name} gave up waiting for an answer', { name: alName(e.offer.airline) })); });
+GameEvents.on('dawn', (e) => { if (live()) Hud.banner('🌅 ' + e.label); });
+GameEvents.on('loan', (e) => { if (live() && state === 'playing') Hud.banner(e.delta > 0 ? tr('Loan taken: +{money}', { money: fmtMoney(e.delta) }) : tr('Loan repaid: {money}', { money: fmtMoney(-e.delta) })); });
+GameEvents.on('brandOpened', () => { Cards.refresh(); });
 GameEvents.on('completed', (e) => {
   if (preview || !e.b || !BUILDINGS[e.b.type] || !(e.b.type === 'terminal' || e.b.type === 'runway' || (BUILDINGS[e.b.type].nights || 0) > 0)) return;
   Hud.banner('✅ ' + tr('{name} is ready', { name: tr(bName(e.b)) }));
@@ -236,15 +289,26 @@ function loop(now) {
     saveT += dt;
     if (saveT > AUTOSAVE_SECONDS) { saveT = 0; save(); }
   }
-  if (state === 'playing' || state === 'paused') {
+  if (state === 'playing' || state === 'paused' || state === 'screen') {
     Hud.update();
     uiT += dt;
-    if (uiT > 0.3) { uiT = 0; BuildBar.refresh(); Cards.refresh(); if (noiseOn) Hud.noiseLegend(true); }
+    if (uiT > 0.3) { uiT = 0; BuildBar.refresh(); Cards.refresh(); if (MapModes.mode === 'noise') Hud.noiseLegend(true); }
   }
+  const inGame = state === 'playing' || state === 'paused' || state === 'screen';
+  Tray.update(inGame && !preview);
+  MapModes.update(inGame && !preview);
+  AirlinesScreen.updateNotice(state === 'playing' && !preview);
+  Sounds.update(state === 'playing');
+  Traffic.tick(dt, state === 'playing' && run.speed > 0);
   const v = state === 'playing' ? Placing.view() : { tool: null, ghost: null, line: null, hover: null };
   v.selected = Cards.building;
-  v.noise = noiseOn && (state === 'playing' || state === 'paused');
-  v.day = !(state === 'playing' || state === 'paused');
+  const mv = MapModes.view(), tv = state === 'playing' ? Tray.view() : {};
+  v.noise = mv.noise && inGame;
+  v.roofless = mv.roofless && inGame;
+  v.bottlenecks = inGame ? mv.bottlenecks : null;
+  v.choose = tv.choose || null;
+  v.drag = tv.drag || null;
+  v.day = !inGame;
   MapView.draw(v);
   Placing.updateTip(v, state === 'playing');
 }
@@ -257,6 +321,8 @@ function boot() {
     if (Screens.current === 'menu') Screens.renderMenu();
     if (Screens.current === 'newGame') NewGame.render();
     if (Screens.current === 'pause') Screens.show('pause');
+    if (Screens.current === 'airlines') AirlinesScreen.render();
+    if (Screens.current === 'finance') FinanceScreen.render();
   });
   Input.attach(Iso.cv);
   const saved = Store.loadGame();

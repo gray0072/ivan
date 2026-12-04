@@ -1,0 +1,146 @@
+'use strict';
+
+// Sky Hub — the inside of the cards (SPEC.md › Экраны: "Карточки … терминала (внутри: стойки, линии, будки, магазины,
+// мощность и загрузка в пик)", самолёта, рейса): a terminal's check-in counters, security lanes and passport booths —
+// installed and open, − / + to close or open one (Actions.setOpen), Buy one more with its price (Actions.buyDesk) — the
+// queues now in minutes, today's busiest hour against its capacity, its shop places with their brands' signs
+// (BrandArt) and a picker of the brands that fit (Actions.setShop), its kind's charges (Actions.setCharges); a stand's
+// aircraft on it (or the flight it is kept for); a flight's card (an aircraft tapped on the map). ui/cards.js puts
+// these into its card and passes the buttons' clicks here.
+
+const TerminalCard = (() => {
+  const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  const row = (k, v) => '<div class="row"><span>' + k + '</span><b>' + v + '</b></div>';
+  const DESKS = [['counters', 'Check-in counters', 'checkin'], ['lanes', 'Security lanes', 'security'], ['booths', 'Passport booths', 'passport']];
+  const SIZE_NAMES = { kiosk: 'kiosk', unit: 'shop', big: 'big place' };
+  let picker = -1;           // the shop place whose brand list is open
+
+  // today's busiest hour of a terminal: its passengers (departing at their departure hour, arriving at their arrival)
+  function peak(b) {
+    const d = game.day;
+    if (!d) return 0;
+    const h = new Array(24).fill(0);
+    for (const f of d.flights) {
+      if (f.term !== b.id || f.st === 'diverted' || f.st === 'cancelled') continue;
+      if (f.booked) h[Math.floor(f.std / 60) % 24] += f.booked;
+      if (f.paxArr && f.eta !== null && f.eta !== undefined) h[Math.floor(f.eta / 60) % 24] += f.paxArr;
+    }
+    return Math.max(...h);
+  }
+
+  function terminal(b) {
+    const T = terminalDef(b), working = Construction.working(b), day = !!game.day && game.phase === 'day';
+    let h = row(tr('Kind'), tr(TERMINAL_KINDS[b.kind].name) + ' · ' + tr(TERMINAL_SIZE_NAMES[b.size]));
+    h += row(tr('Gates'), T.gates + (T.bridged ? ' · ' + tr('{n} with a jet bridge', { n: T.bridged }) : ''));
+    const cap = terminalCapacity(b);
+    h += row(tr('Passengers an hour'), fmtNum(cap) + (b.build ? ' / ' + fmtNum(T.paxHour) : ''));
+    if (day && working) {
+      const pk = peak(b);
+      h += row(tr('Today\'s busiest hour'), '<span class="' + (pk > cap ? 'bad' : pk > cap * 0.8 ? 'mid' : 'ok') + '">' + fmtNum(pk) + '</span> / ' + fmtNum(cap));
+    }
+    if (!working) return h;
+    // the desks
+    const max = Terminal.max(b), crowd = day ? Terminal.crowd(b) : null;
+    h += '<div class="desks">';
+    for (const [what, label, q] of DESKS) {
+      if (!max[what] && what === 'booths') continue;
+      if (what === 'booths' && !Terminal.hasPassport(b) && !Terminal.installed(b, 'booths') && !max.booths) continue;
+      const inst = Terminal.installed(b, what), use = Terminal.usable(b, what), open = day ? Terminal.open(b, what) : 0;
+      const buy = Terminal.buyCheck(b, what);
+      const wait = crowd ? Math.round(crowd.waits[q] || 0) : 0, people = crowd ? crowd[q] : 0;
+      h += '<div class="desk"><div class="deskHead"><span>' + esc(tr(label)) + '</span><small>' +
+        esc(tr('{i} of {m} installed', { i: inst, m: max[what] })) + '</small></div>';
+      h += '<div class="deskRow"><button class="mini" data-act="open:' + what + ':-1"' + (day && open > 0 ? '' : ' disabled') + ' aria-label="Close one">−</button>' +
+        '<b class="openN">' + esc(tr('{n} open', { n: open })) + (use < inst ? ' <small>(' + esc(tr('{n} usable', { n: use })) + ')</small>' : '') + '</b>' +
+        '<button class="mini" data-act="open:' + what + ':1"' + (day && open < use ? '' : ' disabled') + ' aria-label="Open one">+</button>' +
+        '<span class="q ' + (wait <= QUEUE_BADGE_OK ? 'ok' : wait <= QUEUE_BADGE_BAD ? 'mid' : 'bad') + '">' + (day ? esc(tr('queue {m} min · {n} people', { m: wait, n: people })) : '') + '</span></div>';
+      if (inst < max[what]) h += '<button class="act" data-act="buy:' + what + '"' + (buy.ok ? '' : ' disabled') + '><span>' + esc(tr('Buy one more')) + '</span><small>' +
+        (buy.ok ? fmtMoney(buy.cost) : esc(buy.reason || '')) + '</small></button>';
+      h += '</div>';
+    }
+    h += '</div>';
+    if (!day) h += '<p class="fine">' + esc(tr('Desks open and close during the played day.')) + '</p>';
+    // the shops
+    Terminal.ensure(b);
+    if (b.shops.length) {
+      h += '<h3>' + esc(tr('Shops and cafés')) + '</h3><div class="shops">';
+      b.shops.forEach((id, i) => {
+        const br = id && BRANDS[id];
+        const img = br && typeof BrandArt !== 'undefined' ? '<img alt="" src="' + BrandArt.url(br, 150, 34) + '" width="110" height="25">' : '<span class="toLet">' + esc(tr('To let')) + '</span>';
+        h += '<button class="shop' + (picker === i ? ' on' : '') + '" data-act="shop:' + i + '">' + img + '<small>' + esc(tr(SIZE_NAMES[Terminal.placeSize(b, i)])) + '</small></button>';
+        if (picker === i) {
+          const list = Terminal.brandsFor(b, i).filter((x) => x !== id).slice(0, 10);
+          h += '<div class="brandPick">' + list.map((x) => '<button class="brand" data-act="brand:' + i + ':' + x + '" title="' + esc(BRANDS[x].name) + '">' +
+            (typeof BrandArt !== 'undefined' ? '<img alt="" src="' + BrandArt.url(BRANDS[x], 150, 34) + '" width="110" height="25">' : esc(BRANDS[x].name)) + '</button>').join('') +
+            (id ? '<button class="brand close" data-act="brand:' + i + ':-">' + esc(tr('Close the place')) + '</button>' : '') +
+            (!list.length ? '<p class="fine">' + esc(tr('No other brand fits this place')) + '</p>' : '') + '</div>';
+        }
+      });
+      h += '</div>';
+    }
+    // the charges of its kind
+    const lv = game.charges[b.kind];
+    h += '<div class="row"><span>' + esc(tr('Charges ({kind})', { kind: tr(TERMINAL_KINDS[b.kind].name).toLowerCase() })) + '</span></div><div class="seg">' +
+      [['low', 'Low'], ['normal', 'Normal'], ['high', 'High']].map(([k, n]) => '<button class="btn toggle' + (k === lv ? ' on' : '') + '" data-act="charge:' + k + '">' + esc(tr(n)) + '</button>').join('') + '</div>';
+    return h;
+  }
+
+  // a stand: the aircraft on it, or the flight it is kept for
+  function stand(b) {
+    const s = game.day && game.day.stands[b.id];
+    const f = s && (s.occ || s.res) ? Flights.get(s.occ || s.res) : null;
+    if (!f) return game.day ? row(tr('Now'), tr('Free')) : '';
+    return flightRows(f, s.occ ? tr('On the stand') : tr('Coming'));
+  }
+  const ST = {
+    sched: 'Scheduled', inbound: 'Inbound', approach: 'Landing', hold: 'Waiting for a stand', taxiIn: 'Taxiing in', turn: 'At the stand',
+    push: 'Pushing back', holdShort: 'Waiting for the runway', takeoff: 'Taking off', gone: 'Departed', diverted: 'Diverted', cancelled: 'Cancelled'
+  };
+  function flightRows(f, head) {
+    const a = AIRLINES[f.al];
+    const logo = a && typeof EmblemArt !== 'undefined' ? '<img class="logo" alt="" width="32" height="32" src="' + EmblemArt.url(a.livery, 64) + '">' : '';
+    let h = '<div class="flight">' + logo + '<div><b>' + esc(f.no) + '</b> · ' + esc(a ? a.name : f.al) + '<br><small>' + esc((AIRCRAFT[f.type] || {}).name || f.type) +
+      (head ? ' · ' + esc(head) : '') + '</small></div></div>';
+    h += row(tr('Status'), esc(tr(ST[f.st] || f.st)));
+    h += row(tr('Arrives · departs'), Calendar.clock(f.sta) + ' · ' + Calendar.clock(f.std));
+    if (f.booked) h += row(tr('Passengers'), tr('{a} in · {d} out', { a: Math.round(f.paxArr || 0), d: Math.round(f.booked) }));
+    if (f.stand) { const st = Stands.get(f.stand); if (st) h += row(tr('Stand'), st.code + (st.contact ? (st.bridge ? ' · ' + tr('jet bridge') : ' · ' + tr('contact')) : ' · ' + tr('remote'))); }
+    return h;
+  }
+  function flight(f) {
+    let h = flightRows(f, '');
+    const k = game.day && game.day.tasks.find((x) => x.kind === 'stand' && x.target === f.id);
+    if (k || Tray.draggable(f)) h += '<div class="acts"><button class="act main" data-act="chooseStand"><span>' + esc(tr('Choose a stand')) + '</span><small>' + esc(tr('or drag the plane onto one')) + '</small></button></div>';
+    return h;
+  }
+
+  // a button of the card → true when it was one of these
+  function click(a, b, f) {
+    let r = null;
+    if (a.startsWith('open:')) {
+      const [, what, d] = a.split(':');
+      r = Actions.setOpen(b.id, what, Terminal.open(b, what) + (+d));
+    } else if (a.startsWith('buy:')) {
+      r = Actions.buyDesk(b.id, a.slice(4));
+      if (r.ok) Hud.banner(tr('Bought: {money}', { money: fmtMoney(r.cost) }));
+    } else if (a.startsWith('shop:')) {
+      const i = +a.slice(5);
+      picker = picker === i ? -1 : i;
+    } else if (a.startsWith('brand:')) {
+      const [, i, id] = a.split(':');
+      r = Actions.setShop(b.id, +i, id === '-' ? null : id);
+      if (r.ok && id !== '-') Hud.banner(tr('{brand} opens here', { brand: BRANDS[id].name }));
+      picker = -1;
+    } else if (a.startsWith('charge:')) {
+      r = Actions.setCharges(b.kind, a.slice(7));
+    } else if (a === 'chooseStand' && f) {
+      const k = game.day && game.day.tasks.find((x) => x.kind === 'stand' && x.target === f.id);
+      if (k) Tray.tapTask(k.id); else Hud.banner(tr('Drag the plane onto a stand'));
+    } else return false;
+    if (r && !r.ok) { Hud.banner(r.reason); Sfx.error(); } else Sfx.click();
+    return true;
+  }
+  function reset() { picker = -1; }
+
+  return { terminal, stand, flight, click, reset };
+})();

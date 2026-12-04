@@ -7,8 +7,11 @@
 // centreline, the edges, the edge lights once bought) and their construction (graded earth, then asphalt laid along),
 // the painted stands C / E / F with their lead-in lines and jet bridges, and the buildings and terminals from track B's
 // drawings (render/structures.js, render/terminals.js; a plain box of the footprint while a drawing is missing), each
-// cached per zoom step (render/iso.js). Also the build bar's little pictures of each tool.
-// Used by render/ground.js (the layers, baked into the ground), render/map.js and ui/buildbar.js.
+// cached per zoom step (render/iso.js). Also the build bar's little pictures of each tool, and (session 2) a
+// terminal without its roof for the roofless mode — `interiorSprite(b, stage, night)`: TerminalArt.interior with its
+// counters, lanes and booths installed and open, its shops' brands, a lounge and a playground, cached by
+// `interiorKey`, the key render/traffic.js also uses for the zones where its people stand.
+// Used by render/ground.js (the layers, baked into the ground), render/map.js, render/traffic.js and ui/buildbar.js.
 
 const Airport = (() => {
   const P = (u, v, z) => Iso.P(u, v, z);
@@ -316,6 +319,33 @@ const Airport = (() => {
   }
   function height(b, stage) { return artHeight(b.type, artOpts(b, stage, false)); }
 
+  // ---------- a terminal with its roof off (the roofless mode, contracts § 7) ----------
+  // the drawing's options from the sim's numbers: counters, lanes and booths installed and open now, the brand of each
+  // shop place, a lounge in the domestic and international terminals from the medium size (and every international
+  // one), a playground from the medium size
+  function interiorOpts(b, night, stage) {
+    const o = artOpts(b, stage === undefined ? null : stage, night);
+    const working = Construction.working(b);
+    const n = (what) => ({ installed: Terminal.installed(b, what), open: working && game.day && game.phase === 'day' ? Terminal.open(b, what) : 0 });
+    o.counters = n('counters'); o.lanes = n('lanes'); o.booths = n('booths');
+    o.shops = (b.shops || []).map((id) => (id && BRANDS[id]) || null);
+    o.lounge = b.kind === 'intl' || (b.kind === 'dom' && b.size >= 1);
+    o.playground = b.size >= 1;
+    return o;
+  }
+  function interiorKey(b, o) {
+    const d = (x) => x.installed + '.' + x.open;
+    return o.kind + o.size + ':' + o.dir + ':' + d(o.counters) + ':' + d(o.lanes) + ':' + d(o.booths) + ':' +
+      (b.shops || []).map((id) => id || '-').join(',') + ':' + (o.from === null || o.from === undefined ? '-' : o.from) + ':' + (o.lounge ? 1 : 0) + (o.playground ? 1 : 0);
+  }
+  function interiorSprite(b, stage, night) {
+    if (typeof TerminalArt === 'undefined' || !TerminalArt.interior) return sprite(b, stage, night);
+    const q = stage === null || stage === undefined ? null : Math.round(stage * 12) / 12;
+    const o = interiorOpts(b, night, q);
+    const key = 'in:' + game.country + ':' + interiorKey(b, o) + ':' + o.variant + ':' + (q === null ? '-' : q) + (night ? ':n' : '');
+    return Iso.sprite(key, b.w, b.h, artHeight('terminal', o) + 4, (g) => TerminalArt.interior(g, o));
+  }
+
   // ---------- the build bar's pictures ----------
   function toolPicture(tool, wpx, hpx) {
     const img = document.createElement('canvas');
@@ -395,5 +425,6 @@ const Airport = (() => {
     return img;
   }
 
-  return { drawLayers, drawRunway, runwayLights, drawStand, drawBridge, sprite, height, artOpts, artHeight, toolPicture, designators, standNose };
+  return { drawLayers, drawRunway, runwayLights, drawStand, drawBridge, sprite, height, artOpts, artHeight, toolPicture, designators, standNose,
+    interiorOpts, interiorKey, interiorSprite };
 })();
