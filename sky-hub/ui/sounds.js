@@ -5,7 +5,9 @@
 // line of tiles, a cheat finishing many buildings) play one sound. Session 2: every frame `Sounds.update` sets the
 // ambience — the jet and propeller engines of the aircraft moving near the screen's centre (louder up close and when
 // zoomed in, a take-off loudest), the terminals' hum rising with the people on the screen —, a soft chime when a
-// flight starts boarding, a ping for a new task, a low note for a missed one, a tune for an airline's offer.
+// flight starts boarding, a ping for a new task, a low note for a missed one, a tune for an airline's offer. Session 3:
+// a chord when a system starts or comes back, a sad trombone when one breaks, a strike's whistle, the union's knock
+// (talks, a pair of candidates), a chief's bell, a power cut.
 
 const Sounds = (() => {
   const lastAt = {};
@@ -33,6 +35,21 @@ const Sounds = (() => {
   GameEvents.on('taskExpired', () => once('missed', Sfx.missed, 0.5));
   GameEvents.on('offer', () => once('offer', Sfx.offer, 1));
   GameEvents.on('airlineJoined', () => once('done', Sfx.done, 0.5));
+  // session 3: people and systems (SPEC.md › Звук: a chord when a system starts, a sad trombone when one breaks)
+  GameEvents.on('levelSet', (e) => once('level', e.to >= 2 && e.to > e.from ? Sfx.chord : e.to > e.from ? Sfx.done : Sfx.click, 0.5));
+  GameEvents.on('systemDown', (e) => { if (e.why !== 'linked' && e.why !== 'power') once('down', Sfx.trombone, 2); });
+  GameEvents.on('systemUp', () => once('up', Sfx.chord, 2));
+  GameEvents.on('powerCut', (e) => once('power', e.saved ? Sfx.click : Sfx.power, 2));
+  GameEvents.on('strikeStart', () => once('strike', Sfx.strike, 2));
+  GameEvents.on('strikeEnd', () => once('done', Sfx.done, 0.5));
+  GameEvents.on('talksDue', () => once('knock', Sfx.knock, 1));
+  GameEvents.on('talksAnswered', (e) => { if (!e.auto) once('talks', e.accepted ? Sfx.done : Sfx.missed, 0.5); });
+  GameEvents.on('chiefCandidates', () => once('knock', Sfx.knock, 1));
+  GameEvents.on('chiefHired', () => once('bell', Sfx.bell, 0.5));
+  GameEvents.on('chiefLeft', () => once('missed', Sfx.missed, 0.5));
+  GameEvents.on('drill', () => once('upgrade', Sfx.upgrade, 0.5));
+  GameEvents.on('trained', () => once('upgrade', Sfx.upgrade, 0.5));
+  GameEvents.on('vettingDone', () => once('done', Sfx.done, 0.5));
 
   // ---------- every frame ----------
   const boarding = new Set();

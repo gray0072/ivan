@@ -9,7 +9,8 @@
 // Demolish with the refund (a second tap confirms). Its zone shows on the map while it is open (render/map.js).
 // Session 2: a terminal's inside (counters, lanes, booths open and bought, queues, the busiest hour, shops and their
 // brands, charges) and a stand's aircraft come from ui/terminalcard.js, and an aircraft tapped on the map opens a
-// flight's card (openFlight). game.js opens it on a tap (or a long press) and refreshes it while it is open.
+// flight's card (openFlight). Session 3: the services a building belongs to (stands, baggage, check-in…) with their
+// level, each a link to its row in the Ops centre. game.js opens it on a tap (or a long press) and refreshes it while it is open.
 
 const Cards = (() => {
   const card = document.getElementById('card');
@@ -62,6 +63,17 @@ const Cards = (() => {
     if (staff) html += row(tr('Staff'), tr('{n} · wages {money} a month', { n: staff, money: fmtMoney(staff * wage) }));
     // the warnings
     for (const w of buildingWarnings(b)) html += '<p class="warn">⚠️ ' + w + '</p>';
+    // session 3: the services it belongs to, a link to each in the Ops centre
+    const svcs = OpsCenter.servicesOf(b);
+    if (svcs.length) {
+      html += '<div class="svcLinks">';
+      for (const k of svcs) {
+        const lv = Systems.level(k), down = Systems.down(k), strike = lv === 1 && People.striking(k);
+        html += '<button class="svcLink" data-act="ops:' + k + '"><span>' + DOMAINS[k].icon + ' ' + tr(DOMAINS[k].name) + '</span><small' + (down || strike ? ' class="bad"' : '') + '>' +
+          (strike ? '✊ ' + tr('On strike') : down ? '🔧 ' + tr('Down') : tr(OpsCenter.LEVEL_NAMES[lv])) + ' ▸</small></button>';
+      }
+      html += '</div>';
+    }
     // the buttons
     html += '<div class="acts">';
     if (b.type === 'terminal' && b.size < 2) {
@@ -99,6 +111,7 @@ const Cards = (() => {
     if (!btn || (!b && !flight) || btn.disabled) return;
     const a = btn.dataset.act;
     if (a === 'close') { close(); return; }
+    if (a.startsWith('ops:')) { openScreen('finance', { tab: 'ops', dom: a.slice(4) }); return; }
     if (TerminalCard.click(a, b, flight)) { if (a === 'chooseStand') close(); else render(); return; }
     if (!b) return;
     if (a === 'demolish') {

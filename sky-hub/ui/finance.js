@@ -5,7 +5,10 @@
 // day: the other days are counted at the night) and for the last month; what the airport costs a month now (upkeep
 // and wages); a small chart of the money at the end of each month (CHART_MONTHS); the charges Low / Normal / High for
 // each kind of terminal (Actions.setCharges); the loan (Loans.info(): Take / Repay by LOAN_STEP, the limit, the
-// interest). game.js opens it through openScreen('finance').
+// interest). Session 3: the screen has tabs (SPEC.md › Экраны: "Финансы с вкладками Центр управления, Отделы,
+// Аналитика") — Money (all of the above), the Ops centre (ui/opscenter.js), Departments (ui/people.js) and Analytics:
+// income and costs by month, the passengers by month and who did today's tasks (by hand, the teams and systems, the
+// duty officer). game.js opens it through openScreen('finance', { tab, dom }); F and the money open the Money tab.
 
 const FinanceScreen = (() => {
   const panel = document.getElementById('financePanel');
@@ -41,11 +44,98 @@ const FinanceScreen = (() => {
       '<div class="chartAxis"><span>' + esc(Calendar.label(hist[0].month)) + '</span><span>' + esc(tr('now')) + ' · 🪙 ' + fmtMoney(game.money) + '</span></div>';
   }
 
+  // ---------- the tabs ----------
+  const TABS = [['money', '🪙', 'Money'], ['ops', '⚙️', 'Ops centre'], ['depts', '👔', 'Departments'], ['analytics', '📊', 'Analytics']];
+  let tab = 'money';
+  function tabsHtml() {
+    const alert = (k) => {
+      if (k === 'depts') { const n = PeopleUI.pending(); return n ? '<i class="tabN">' + n + '</i>' : ''; }
+      if (k === 'ops') {
+        const s = game.people && game.people.strike, bad = (s && People.striking(s.dept)) || (game.day && game.phase === 'day' && Systems.list().some((d) => Systems.down(d)));
+        return bad ? '<i class="tabN">!</i>' : '';
+      }
+      return '';
+    };
+    return '<div class="finTabs" role="tablist">' + TABS.map(([k, ico, name]) => '<button class="' + (k === tab ? 'on' : '') + '" data-tab="' + k + '" role="tab">' +
+      '<span>' + ico + '</span> ' + esc(tr(name)) + alert(k) + '</button>').join('') + '</div>';
+  }
   function render() {
+    let h = '<div class="scrHead"><h1>🪙 ' + esc(tr('Finance')) + '</h1><button class="x" data-act="close" aria-label="Close">✖</button></div>' + tabsHtml();
+    if (tab === 'ops') h += OpsCenter.html();
+    else if (tab === 'depts') h += PeopleUI.html();
+    else if (tab === 'analytics') h += analytics();
+    else h += money();
+    panel.innerHTML = h;
+    if (tab === 'depts') PeopleUI.paint(panel);
+  }
+
+  // ---------- Analytics: a few small charts ----------
+  const C_IN = '#d18f00', C_OUT = '#4fa3e0';   // income and costs (checked for colour blindness on the panel)
+  const ANALYTICS_SKIP_IN = ['loan', 'refund', 'cheat'];
+  const ANALYTICS_SKIP_OUT = ['build', 'land', 'systems', 'repay'];
+  function bars(series, labels, opts) {
+    const W = 420, H = 120, pad = 4, n = labels.length, k = series.length;
+    const hi = Math.max(1, ...series.flatMap((s) => s.values));
+    const slot = (W - pad - 4) / n, bw = Math.max(3, Math.min(16, (slot - 4) / k - 2));
+    let g = '<line x1="' + pad + '" x2="' + W + '" y1="' + (H - 16) + '" y2="' + (H - 16) + '" stroke="rgba(255,255,255,0.25)"/>';
+    g += '<line x1="' + pad + '" x2="' + W + '" y1="14" y2="14" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3 3"/>';
+    g += '<text x="' + (pad + 2) + '" y="10">' + esc(opts.fmt(hi)) + '</text>';
+    for (let i = 0; i < n; i++) {
+      const x0 = pad + 2 + i * slot + (slot - k * (bw + 2)) / 2;
+      series.forEach((s, j) => {
+        const v = s.values[i], hgt = (H - 16 - 14) * v / hi;
+        if (v > 0) g += '<rect x="' + (x0 + j * (bw + 2)).toFixed(1) + '" y="' + (H - 16 - hgt).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + hgt.toFixed(1) + '" rx="2" fill="' + s.color + '"><title>' +
+          esc(labels[i] + ' · ' + s.name + ': ' + opts.fmt(v)) + '</title></rect>';
+      });
+      if (n <= 12 || i % 2 === 0) g += '<text x="' + (pad + 2 + i * slot + slot / 2).toFixed(1) + '" y="' + (H - 3) + '" text-anchor="middle">' + esc(opts.short[i]) + '</text>';
+    }
+    const legend = series.length > 1 ? '<div class="legend">' + series.map((s) => '<span><i style="background:' + s.color + '"></i>' + esc(s.name) + '</span>').join('') + '</div>' : '';
+    return legend + '<svg class="chart bars" viewBox="0 0 ' + W + ' ' + H + '">' + g + '</svg>';
+  }
+  function analytics() {
+    const hist = game.finance.history.slice(-ANALYTICS_MONTHS);
+    let h = '';
+    if (!hist.length) h += '<p class="muted">' + esc(tr('The charts grow month by month: the first one closes at the night.')) + '</p>';
+    else {
+      const labels = hist.map((e) => Calendar.label(e.month)), short = hist.map((e) => tr(MONTH_NAMES[Calendar.of(e.month).m]).slice(0, 3));
+      // the running money: without building, loans, refunds and cheats (a month of building would dwarf the rest)
+      const sum = (o, skip) => Object.keys(o || {}).reduce((s, k) => s + (skip.indexOf(k) >= 0 ? 0 : o[k]), 0);
+      const inc = hist.map((e) => sum(e.in, ANALYTICS_SKIP_IN)), out = hist.map((e) => sum(e.out, ANALYTICS_SKIP_OUT));
+      h += '<div class="finGrid"><div><h3>' + esc(tr('Running income and costs')) + '</h3>' + bars([
+        { name: tr('Income'), color: C_IN, values: inc },
+        { name: tr('Costs'), color: C_OUT, values: out }], labels, { fmt: fmtMoney, short });
+      let bi = 0;
+      for (let i = 1; i < hist.length; i++) if (inc[i] - out[i] > inc[bi] - out[bi]) bi = i;
+      const bn = inc[bi] - out[bi];
+      h += '<p class="fine">' + esc(tr('Without building, systems bought and loans. Best month: {date}, {money}', { date: Calendar.label(hist[bi].month), money: (bn >= 0 ? '+' : '−') + fmtMoney(Math.abs(bn)) })) + '</p></div>';
+      const pm = (game.stats && game.stats.paxMonths || []).slice(-hist.length);
+      h += '<div><h3>' + esc(tr('Passengers by month')) + '</h3>';
+      if (pm.length) {
+        const off = hist.length - pm.length;
+        h += bars([{ name: tr('Passengers'), color: C_OUT, values: pm }], labels.slice(off), { fmt: fmtNum, short: short.slice(off) });
+        h += '<p class="fine">' + esc(tr('{n} passengers in the last 12 months', { n: fmtNum(game.paxYear || 0) })) + '</p>';
+      } else h += '<p class="muted">' + esc(tr('No passengers yet.')) + '</p>';
+      h += '</div></div>';
+    }
+    // who did today's tasks
+    const st = game.day && game.day.st && game.day.st.tasks;
+    h += '<h3>' + esc(tr('Today\'s tasks: who did them')) + '</h3>';
+    if (!st || !(st.player + st.team + st.duty)) h += '<p class="muted">' + esc(tr('No tasks done yet today.')) + '</p>';
+    else {
+      const parts = [['player', '✋', tr('You'), '#d18f00'], ['team', '👷', tr('Teams and systems'), '#4fa3e0'], ['duty', '👮', tr('The duty officer (late)'), '#8796a5']];
+      const tot = st.player + st.team + st.duty;
+      h += '<div class="stack">' + parts.map(([k, , , c]) => (st[k] ? '<div style="flex:' + st[k] + ';background:' + c + '" title="' + st[k] + '"></div>' : '')).join('') + '</div>';
+      h += '<div class="legend">' + parts.map(([k, ico, name, c]) => '<span><i style="background:' + c + '"></i>' + ico + ' ' + esc(name) + ' <b>' + (st[k] || 0) + '</b> (' + Math.round((st[k] || 0) / tot * 100) + ' %)</span>').join('') + '</div>';
+      if (st.back) h += '<p class="fine">' + esc(tr('{n} tasks of services with a team or a system came back to your tray (people away, a strike, a breakdown).', { n: st.back })) + '</p>';
+    }
+    return h;
+  }
+
+  // ---------- Money ----------
+  function money() {
     const prev = game.finance.history[game.finance.history.length - 1];
     const cur = game.finance.cur, L = Loans.info(), m = Finance.monthly();
-    let h = '<div class="scrHead"><h1>🪙 ' + esc(tr('Finance')) + '</h1><button class="x" data-act="close" aria-label="Close">✖</button></div>';
-    h += '<div class="facts big"><div><span>' + esc(tr('Money')) + '</span><b class="' + (game.money < 0 ? 'bad' : '') + '">' + fmtMoney(game.money) + '</b></div>' +
+    let h = '<div class="facts big"><div><span>' + esc(tr('Money')) + '</span><b class="' + (game.money < 0 ? 'bad' : '') + '">' + fmtMoney(game.money) + '</b></div>' +
       '<div><span>' + esc(tr('Loan')) + '</span><b>' + fmtMoney(L.loan) + '</b></div>' +
       '<div><span>' + esc(tr('Upkeep and wages a month')) + '</span><b>' + fmtMoney(m.total) + '</b></div>' +
       '<div><span>' + esc(tr('Passengers a year')) + '</span><b>' + fmtNum(game.paxYear || 0) + '</b></div></div>';
@@ -74,13 +164,16 @@ const FinanceScreen = (() => {
       '<button class="btn default" data-loan="take"' + (L.room > 0 ? '' : ' disabled') + '>' + esc(tr('Take {money}', { money: fmtMoney(Math.min(step, L.room) || step) })) + '</button>' +
       '<button class="btn" data-loan="repay"' + (L.loan > 0 && game.money > 0 ? '' : ' disabled') + '>' + esc(tr('Repay {money}', { money: fmtMoney(Math.min(step, L.loan || step)) })) + '</button></div>';
     h += '</div></div>';
-    panel.innerHTML = h;
+    return h;
   }
 
   panel.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b || b.disabled) return;
     if (b.dataset.act === 'close') { closeScreen(); return; }
+    if (b.dataset.tab) { tab = b.dataset.tab; OpsCenter.reset(); Sfx.click(); render(); panel.scrollTop = 0; return; }
+    if (tab === 'ops') { if (OpsCenter.click(b)) { if (state === 'screen' && Screens.current === 'finance') render(); } return; }
+    if (tab === 'depts') { if (PeopleUI.click(b)) { if (state === 'screen' && Screens.current === 'finance') render(); } return; }
     let r = null;
     if (b.dataset.charge) { const [kind, lv] = b.dataset.charge.split(':'); r = Actions.setCharges(kind, lv); }
     if (b.dataset.loan === 'take') { r = Actions.takeLoan(); if (r.ok) Hud.banner(tr('Loan taken: +{money}', { money: fmtMoney(r.amount) })); }
@@ -89,5 +182,16 @@ const FinanceScreen = (() => {
     render();
   });
 
-  return { open: render, render };
+  // opts: { tab, dom } — the tab to show (Money by default) and a service of the Ops centre to open
+  function open(opts) {
+    tab = (opts && opts.tab) || 'money';
+    if (opts && opts.dom) OpsCenter.focus(opts.dom); else OpsCenter.reset();
+    render();
+    if (opts && opts.dom) {
+      const row = panel.querySelector('.svc[data-dom="' + opts.dom + '"]');
+      if (row) requestAnimationFrame(() => row.scrollIntoView({ block: 'center' }));
+    }
+  }
+
+  return { open, render, get tab() { return tab; } };
 })();

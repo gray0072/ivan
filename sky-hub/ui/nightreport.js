@@ -4,7 +4,8 @@
 // the month that ended, how the played day went (flights, on time, the day's stars), the passengers of the month, the
 // money (income, costs by their biggest lines, the change, the money now, the loan), the meters and how they moved,
 // who came (airlines joined this month), grew, cut or left, the brands that opened a shop, what was finished and what
-// is still being built, and a button to Finance. game.js shows it on the `night` event.
+// is still being built, and a button to Finance. Session 3: the Staff meter, a strike ended or called, union talks
+// due, a chief gone, the systems' minutes down. game.js shows it on the `night` event.
 
 const NightReport = (() => {
   const card = document.getElementById('nightCard');
@@ -54,7 +55,7 @@ const NightReport = (() => {
         const ch = Math.round(x.change || 0);
         return '<span class="meter">' + label + ' ★' + x.stars + (ch ? ' <i class="' + (ch > 0 ? 'up' : 'down') + '">' + (ch > 0 ? '▲' : '▼') + '</i>' : '') + '</span>';
       };
-      h += '<div class="meters">' + m('airlines', '✈️') + m('passengers', '👥') + '</div>';
+      h += '<div class="meters">' + m('airlines', '✈️') + m('passengers', '👥') + (game.people && People.list().length ? m('staff', '👷') : '') + '</div>';
     }
     // the airlines and the brands
     const items = [];
@@ -67,6 +68,14 @@ const NightReport = (() => {
     for (const x of r.brands || []) if (BRANDS[x.brand]) items.push('🛍️ ' + esc(tr('{brand} opened a shop', { brand: BRANDS[x.brand].name })));
     for (const c of r.completed) items.push('✅ ' + esc(tr('{name} is ready', { name: tr(c.name) })));
     for (const c of r.building.slice(0, 3)) items.push('🏗️ ' + esc(tr('{name}: {n} nights left', { name: tr(c.name), n: c.left })));
+    // session 3: the people and the systems
+    const P = r.people || {}, dn = (id) => tr(People.name(id));
+    if (P.strikeEnded) items.push('🤝 ' + esc(tr('The strike of {dept} ended', { dept: dn(P.strikeEnded.dept) })));
+    for (const t of P.talks || []) items.push('✊ ' + esc(tr('{dept}: the union asks for talks', { dept: dn(t.dept) })));
+    for (const x of P.left || []) items.push('👋 ' + esc(tr('{dept} lost its chief', { dept: dn(x.dept) })));
+    if (P.strikeNext) items.push('✊ ' + esc(tr('{dept} strikes tomorrow', { dept: dn(P.strikeNext.dept) })));
+    const down = r.systems && r.systems.down ? Object.keys(r.systems.down) : [];
+    if (down.length) items.push('🔧 ' + esc(tr('Systems down today: {list}', { list: down.map((k) => tr(DOMAINS[k].name) + ' ' + tr('{n} min', { n: Math.round(r.systems.down[k]) })).join(', ') })));
     if (r.offer) items.push('✉️ ' + esc(tr('{name} wants to fly here', { name: name(r.offer.airline) })));
     if (items.length) h += '<ul>' + items.slice(0, 7).map((s) => '<li>' + s + '</li>').join('') + '</ul>';
     h += '<button class="btn small" data-act="finance">' + esc(tr('Finance')) + ' ▸</button>';

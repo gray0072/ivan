@@ -3,7 +3,8 @@
 // Sky Hub — the Web Audio engine and the sound recipes, all synthesized (no audio files; copied from city-builder and
 // cut down to session 1's sounds: a click, a build thud, paving, the bulldozer, land bought, a "can't" blip, coins at
 // night, an upgrade, a cheat; session 2 adds the ambience below — engines and the terminal hum — a chime, a task's
-// ping, an offer's tune). Every sound goes through one master gain set to 0 while the sound is off; the switch
+// ping, an offer's tune; session 3 a chord when a system starts, a sad trombone when one breaks, a strike's whistle,
+// the union's knock, a power cut, a chief's bell). Every sound goes through one master gain set to 0 while the sound is off; the switch
 // (skyHub.sound, core/settings.js) is read here before the first sound and applies at once. The context starts on the
 // first gesture (ensureAudio). Played only by ui/sounds.js (game events → sounds) and the screens' clicks.
 
@@ -158,3 +159,25 @@ Sfx.chime = () => { notes([784, 622], 'sine', 0.06, 0.32, 0.9); };
 Sfx.offer = () => { notes([659, 880, 1175], 'triangle', 0.05, 0.1); };
 Sfx.task = () => { tone(1320, 1320, 0.07, 'sine', 0.035); };
 Sfx.missed = () => { tone(330, 260, 0.25, 'triangle', 0.05); };
+// ---------- session 3: people and systems ----------
+// a bright major chord as a system starts (or comes back up), a sad trombone sliding down as one breaks, a whistle
+// and a low chant for a strike, two soft knocks for the union at the door, a hum of a power cut, a soft bell for a
+// chief hired
+Sfx.chord = () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.9, 'triangle', 0.045, i * 0.025)); tone(262, 262, 1, 'sine', 0.06); };
+Sfx.trombone = () => {
+  // wah-wah-wah-waaah: three short falls and a long one with a wobble
+  [[392, 370], [370, 349], [349, 330]].forEach(([a, b], i) => tone(a, b, 0.34, 'sawtooth', 0.05, i * 0.38));
+  if (!audioCtx || !soundOn) return;
+  const t0 = audioCtx.currentTime + 1.14, osc = audioCtx.createOscillator(), g = audioCtx.createGain(), flt = audioCtx.createBiquadFilter();
+  const lfo = audioCtx.createOscillator(), depth = audioCtx.createGain();
+  osc.type = 'sawtooth'; osc.frequency.setValueAtTime(330, t0); osc.frequency.exponentialRampToValueAtTime(262, t0 + 1.1);
+  lfo.frequency.value = 6; depth.gain.value = 7; lfo.connect(depth).connect(osc.frequency);
+  flt.type = 'lowpass'; flt.frequency.value = 1100;
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.055, t0 + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.2);
+  osc.connect(flt).connect(g).connect(audioOut);
+  osc.start(t0); lfo.start(t0); osc.stop(t0 + 1.25); lfo.stop(t0 + 1.25);
+};
+Sfx.strike = () => { tone(2600, 2500, 0.18, 'sine', 0.05); tone(2600, 2400, 0.3, 'sine', 0.05, 0.24); notes([196, 196, 233], 'sawtooth', 0.03, 0.22, 0.2); };
+Sfx.knock = () => { noise(0.06, 0.18, 'bandpass', 500, 400, 0, 3); noise(0.06, 0.18, 'bandpass', 500, 400, 0.16, 3); };
+Sfx.power = () => { tone(120, 40, 0.8, 'sawtooth', 0.06); noise(0.3, 0.08, 'lowpass', 400, 80); };
+Sfx.bell = () => { tone(1047, 1047, 0.8, 'sine', 0.05); tone(1568, 1568, 0.6, 'sine', 0.025, 0.01); };

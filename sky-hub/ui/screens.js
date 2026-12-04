@@ -5,7 +5,8 @@
 // the records), the pause (Continue, Sound, Main menu) and the "start a new airport?" question; plus the keyboard in
 // them: the arrows move the focus between the visible buttons, Space / Enter press the focused or the default one.
 // game.js wires the buttons to the flow; ui/newgame.js is the New game panel shown through `show('newGame')`, and
-// the big screens of the game (ui/airlines.js, ui/finance.js) are panels here too, shown through `show('airlines')`.
+// the big screens of the game (ui/airlines.js, ui/finance.js, ui/people.js's cards) are panels here too, shown through
+// `show('airlines')`, `show('finance')`, `show('people')`.
 
 const DIFFICULTY_NAMES = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
 const DIFFICULTY_TEXT = {
@@ -22,7 +23,8 @@ const Screens = (() => {
     pause: document.getElementById('pausePanel'),
     confirm: document.getElementById('confirmPanel'),
     airlines: document.getElementById('airlinesPanel'),
-    finance: document.getElementById('financePanel')
+    finance: document.getElementById('financePanel'),
+    people: document.getElementById('peoplePanel')
   };
   let current = null;
 

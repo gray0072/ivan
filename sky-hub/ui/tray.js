@@ -8,6 +8,8 @@
 // it, and the duty officer's late jobs show as fading lines. On a phone it is a compact column that stops above the
 // build bar (TRAY_SHOW_PHONE cards, "+N more"). game.js routes the map's taps and drags here first and calls
 // Tray.update every frame; render/map.js draws `Tray.view()` (the stands to choose, the plane being dragged).
+// Session 3: a strip on top names the services whose tasks a team or a system does now (they leave the tray), and
+// those coming back to it (a strike, a system down, new staff still being vetted).
 
 const Tray = (() => {
   const box = document.getElementById('tray');
@@ -32,11 +34,34 @@ const Tray = (() => {
     return c;
   }
 
+  // ---------- the services that do their own tasks ----------
+  const teamsEl = document.getElementById('trayTeams');
+  let teamsAt = 0, teamsHtml = '';
+  function teams() {
+    const now = performance.now();
+    if (now - teamsAt < 500) return;
+    teamsAt = now;
+    const chips = [];
+    for (const dom of Systems.ids()) {
+      const D = DOMAINS[dom], lv = Systems.level(dom);
+      if (!D.tasks.length || !lv) continue;
+      let word, cls = '';
+      if (lv === 1 && People.striking(dom)) { word = tr('strike'); cls = 'bad'; }
+      else if (lv >= 2 && Systems.down(dom)) { word = tr('down'); cls = 'bad'; }
+      else if (lv === 1 && !People.ready(dom)) { word = tr('vetting'); cls = 'mid'; }
+      else word = lv === 1 ? tr('team') : tr('system');
+      chips.push('<span class="tt ' + cls + '" title="' + tr(D.name) + ': ' + tr(Systems.def(dom).name) + '">' + D.icon + '<small>' + word + '</small></span>');
+    }
+    const h = chips.length ? '<span class="ttLabel">' + tr('Done for you:') + '</span>' + chips.join('') : '';
+    if (h !== teamsHtml) { teamsHtml = h; teamsEl.innerHTML = h; teamsEl.hidden = !h; }
+  }
+
   // ---------- every frame ----------
   function update(playing) {
     const d = game && game.day;
     box.hidden = !playing || !game;
     if (box.hidden) return;
+    teams();
     const tasks = d && game.phase === 'day' ? d.tasks.slice().sort((a, b) => a.due - b.due) : [];
     const ids = new Set(tasks.map((k) => k.id));
     // gone (done or vanished; expired ones fade by the event)

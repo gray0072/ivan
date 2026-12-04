@@ -350,3 +350,11 @@ const QUEUE_BADGE_BAD = 15;
 const CHART_MONTHS = 24;        // months on the Finance screen's money chart
 const ENGINE_HEAR_TILES = 26;   // an aircraft is heard within this many tiles of the screen's centre (× 1 / zoom)
 const HUM_FULL_CROWD = 250;     // people on screen at which the terminal hum is at its loudest
+// session 3: the people and the systems on screen (ui/opscenter.js, ui/people.js, the HUD's news)
+const NEWS_MS = 2200;           // how long each queued news line stays while more wait (the last one BANNER_MS)
+const NEWS_QUEUE = 4;           // news lines waiting at most (the oldest dropped)
+const FACE_SIZE = 64;           // CSS px of a chief's portrait in the Departments list (× 2 drawn for sharpness)
+const FACE_SIZE_BIG = 128;      // … on the card of a pair of candidates
+const OFFER_STEP = 0.005;       // the union talks' offer moves in half-percent steps
+const OFFER_OVER = 0.02;        // … up to the union's demand plus this
+const ANALYTICS_MONTHS = 12;    // months in the Analytics tab's charts

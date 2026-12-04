@@ -5,7 +5,9 @@
 // while they are open); the map's gestures (taps build, choose a stand or open a card, drags draw lines, drag a plane
 // to a stand or pan, two fingers pan and zoom, the wheel zooms) and the keys (Space, 1–4, B, N, R, A, F, Q, T, Esc,
 // the arrows, Shift+letter cheats through sim/cheats.js); the autosave every few seconds, when hidden and on
-// pagehide; the game's events turned into banners and the night report. Each frame: Month.update(dt), the HUD, the
+// pagehide; the game's events turned into banners and the night report (session 3's people and systems news come
+// from ui/people.js); the screens Airlines, Finance (with its tabs Money, Ops centre, Departments, Analytics) and the
+// people's cards (a pair of chief candidates, a union's talks). Each frame: Month.update(dt), the HUD, the
 // tray, the map modes, the sounds, the map (render/map.js) with the traffic, the ghost (ui/placing.js) and the plane
 // being dragged (ui/tray.js). The rules live in sim/, the screens in ui/.
 
@@ -81,12 +83,13 @@ function setSpeed(i) {
 }
 function onKey(e) {
   if (Screens.current) {
-    if (e.target && e.target.tagName === 'INPUT') return;
+    if (e.target && e.target.tagName === 'INPUT' && e.code !== 'Escape') return;
     if (state === 'screen' && !e.ctrlKey && !e.metaKey && !e.altKey && ((e.code === 'KeyA' && Screens.current === 'airlines') || (e.code === 'KeyF' && Screens.current === 'finance'))) { closeScreen(); return; }
     if (ARROWS[e.code]) { e.preventDefault(); Screens.moveFocus(...ARROWS[e.code]); }
     else if (e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); Screens.pressDefault(); }
     else if (e.code === 'Escape') {
       if (state === 'paused') resume();
+      else if (state === 'screen' && Screens.current === 'people') PeopleUI.back();
       else if (state === 'screen') closeScreen();
       else if (state === 'newGame') $('ngBack').click();
       else if (state === 'confirm') $('confirmNo').click();
@@ -131,15 +134,18 @@ function panKeys(dt) {
   if (dx || dy) Iso.panBy(-dx * PAN_KEY_SPEED * dt, -dy * PAN_KEY_SPEED * dt);
 }
 // the big screens: the game stops while one is open
-function openScreen(name) {
+// opts (Finance): { tab: 'money' | 'ops' | 'depts' | 'analytics', dom: a service of the Ops centre to open }
+function openScreen(name, opts) {
   if (state !== 'playing' && state !== 'screen') return;
   ensureAudio();
   Input.reset();
   Placing.clear();
   Tray.cancel();
   state = 'screen';
-  if (name === 'airlines') AirlinesScreen.open(); else FinanceScreen.open();
   Screens.show(name);
+  if (name === 'airlines') AirlinesScreen.open();
+  else if (name === 'people') PeopleUI.open();
+  else FinanceScreen.open(opts);
   Sfx.click();
 }
 function closeScreen() {
@@ -232,6 +238,7 @@ $('confirmNo').addEventListener('click', () => { state = 'menu'; Screens.show('m
 $('pauseBtn').addEventListener('click', pauseGame);
 $('moneyChip').addEventListener('click', () => openScreen('finance'));
 $('airlinesBtn').addEventListener('click', () => openScreen('airlines'));
+$('alertChip').addEventListener('click', () => openScreen('finance', { tab: 'ops' }));
 document.querySelectorAll('#speeds button').forEach((b) => b.addEventListener('click', () => { setSpeed(+b.dataset.speed); Sfx.click(); }));
 BuildBar.onPick = (t) => { Placing.picked(t); if (t) Cards.close(); };
 
@@ -298,6 +305,7 @@ function loop(now) {
   Tray.update(inGame && !preview);
   MapModes.update(inGame && !preview);
   AirlinesScreen.updateNotice(state === 'playing' && !preview);
+  PeopleUI.updateNotice(state === 'playing' && !preview);
   Sounds.update(state === 'playing');
   Traffic.tick(dt, state === 'playing' && run.speed > 0);
   const v = state === 'playing' ? Placing.view() : { tool: null, ghost: null, line: null, hover: null };
@@ -323,6 +331,7 @@ function boot() {
     if (Screens.current === 'pause') Screens.show('pause');
     if (Screens.current === 'airlines') AirlinesScreen.render();
     if (Screens.current === 'finance') FinanceScreen.render();
+    if (Screens.current === 'people') PeopleUI.render();
   });
   Input.attach(Iso.cv);
   const saved = Store.loadGame();
