@@ -7,7 +7,9 @@
 // airport works at all; and the bottleneck line — what the peak hours lack ("Demand 2 400 a day · you serve 1 900 ·
 // short of: C stands at 07–09, security at 06:30"), the main answer to "what do I build next". Used by
 // sim/airlines.js, sim/schedule.js (the load factors), sim/month.js and the screens (the HUD's line, the Airlines and
-// Development screens).
+// Development screens). Session 4: the hub (more passengers bring more destinations: × hubK()), the peaks (Christmas,
+// a concert, a final: Events.peakK), a bus stop and the train (× TRANSIT_ATTRACT; transitShare() of the passengers come
+// without a car), and room() takes the night's bottlenecks once for every airline (sim/airlines.js month).
 
 const LOAD_AIM = 0.8;           // the load factor an airline is content with: the demand above it is unserved
 const SHORT_SHARE = 0.92;       // a resource used above this share of what it has in an hour is short
@@ -20,16 +22,26 @@ const Market = {
     const kinds = Terminal.list().map((b) => b.kind);
     if (kinds.length) k *= kinds.reduce((s, kd) => s + CHARGE_ATTRACT[game.charges[kd]], 0) / kinds.length;
     if (!this.places()) k *= 0.92;
+    for (const t of Object.keys(TRANSIT_ATTRACT)) if (game.buildings.some((b) => b.type === t && !b.build)) k *= TRANSIT_ATTRACT[t];
     return clamp(k, ATTRACT_RANGE[0], ATTRACT_RANGE[1]);
   },
   // departing passengers a day who want to fly: { total, seg: { dom, intl, lcc, charter } }
   demand(month) {
     if (month === undefined) month = game.month;
     const c = countryDef(), y = Calendar.of(month).year;
-    const total = DEMAND_BASE * curSite().demand * Calendar.seasonDemand(month) * Math.pow(1 + DEMAND_GROWTH, y - 1) * this.attract() * diff().demand;
+    const total = DEMAND_BASE * curSite().demand * Calendar.seasonDemand(month) * Math.pow(1 + DEMAND_GROWTH, y - 1) * this.attract() * diff().demand
+      * this.hubK() * (typeof Events !== 'undefined' ? Events.peakK(month) : 1);
     const seg = {};
     for (const k of ['dom', 'intl', 'lcc', 'charter']) seg[k] = total * c.demand[k];
     return { total, seg };
+  },
+  // × the demand from the passengers of the last 12 months (the network: destinations, transfers)
+  hubK() { return 1 + HUB_K * Math.pow(Math.max(0, game.paxYear || 0) / MIO, HUB_EXP); },
+  // the share of the departing passengers who come by bus or train (no car, no parking)
+  transitShare() {
+    let s = 0;
+    for (const k of Object.keys(TRANSIT_SHARE)) if (game.buildings.some((b) => b.type === k && !b.build)) s += TRANSIT_SHARE[k];
+    return Math.min(0.45, s);
   },
   // seats a day the airlines fly in a segment (this month)
   seats(seg) {
@@ -67,9 +79,10 @@ const Market = {
     const H0 = Math.floor(DAY_START / 60), H1 = Math.ceil(DAY_END / 60), out = [];
     const hours = () => new Array(24).fill(0);
     const add = (arr, a, z, n) => { for (let t = a; t < z; t += 15) { const h = Math.floor(t / 60); if (h >= 0 && h < 24) arr[h] += n * 15 / 60; } };
-    // the runway: movements an hour
+    // the runway: movements an hour (session 4: of every flight planned — one cancelled or diverted for want of a slot
+    // still wanted the runway, so a full runway shows short and the airlines stop growing onto it)
     const moves = hours();
-    for (const f of fl) { if (f.eta !== null) moves[Math.floor(f.eta / 60)]++; moves[Math.floor(f.std / 60)]++; }
+    for (const f of this.flights()) { if (f.eta !== null) moves[Math.floor(f.eta / 60)]++; moves[Math.floor(f.std / 60)]++; }
     this.short(out, 'runway', null, moves, () => Runways.capacity(), H0, H1);
     if (Runways.list().length && !Runways.list().some((b) => Runways.lit(b))) {
       const [a, z] = Runways.daylight();
@@ -148,8 +161,9 @@ const Market = {
     return head + ' · ' + tr('short of: {list}', { list: short.slice(0, 3).map((s) => s.text).join(', ') });
   },
   // is there room for one more flight a day of an airline: nothing short for its stands, its terminal or the runway
-  room(id) {
+  // (`short`: the bottlenecks already counted)
+  room(id, short) {
     const al = game.airlines[id], code = AIRCRAFT[al.type].code;
-    return !this.bottlenecks().some((s) => s.res === 'runway' || s.res === 'stand' + code || (s.term && s.term === al.term));
+    return !(short || this.bottlenecks()).some((s) => s.res === 'runway' || s.res === 'stand' + code || (s.term && (s.term === al.term || s.term === al.term2)));
   }
 };

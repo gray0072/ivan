@@ -67,21 +67,21 @@ const DOMAINS = {
       { name: 'E-gates', staff: 1, price: 30 * MIO, month: 150000, delay: 0.5, right: 0.97, eff: 0.9, it: 1, mtbf: 70, fix: 50, reach: 4 },
       { name: 'Biometric border', staff: 1, price: 70 * MIO, month: 300000, delay: 0.25, right: 0.99, eff: 0.96, it: 2, mtbf: 110, fix: 45, reach: 8 }
     ] },
-  snow: { name: 'Snow and ice', icon: '❄️', tasks: [], snowOnly: true, dept: 'Snow clearing', union: "The maintenance workers' union",
+  snow: { name: 'Snow and ice', icon: '❄️', tasks: ['plough'], snowOnly: true, dept: 'Snow clearing', union: "The maintenance workers' union",
     outfit: 'hivis', unit: 'flights', per: 50, levels: [
       { name: 'By hand', eff: 0.6 },
       { name: 'Snow chief with convoys', staff: 4, price: 0, month: 0, delay: 4, right: 0.9, eff: 0.8 },
       { name: 'Weather-based clearing plan', staff: 2, price: 12 * MIO, month: 60000, delay: 1.5, right: 0.97, eff: 0.9, it: 1, mtbf: 90, fix: 60, reach: 4 },
       { name: 'Self-driving ploughs', staff: 1, price: 50 * MIO, month: 250000, delay: 0.5, right: 1, eff: 0.96, it: 2, mtbf: 100, fix: 50, reach: 7 }
     ] },
-  deice: { name: 'De-icing', icon: '🧊', tasks: [], snowOnly: true, dept: 'De-icing', union: "The ramp workers' union",
+  deice: { name: 'De-icing', icon: '🧊', tasks: ['deice'], snowOnly: true, dept: 'De-icing', union: "The ramp workers' union",
     outfit: 'hivis', unit: 'flights', per: 35, levels: [
       { name: 'By hand', eff: 0.6 },
       { name: 'De-icing crew', staff: 4, price: 0, month: 0, delay: 1.5, right: 0.92, eff: 0.8 },
       { name: 'De-icing pad sequencing', staff: 2, price: 20 * MIO, month: 90000, delay: 0.5, right: 0.97, eff: 0.9, it: 1, mtbf: 80, fix: 60, reach: 4 },
       { name: 'Glycol recovery', staff: 2, price: 50 * MIO, month: 200000, delay: 0.25, right: 0.99, eff: 0.96, it: 2, mtbf: 110, fix: 50, reach: 6 }
     ] },
-  info: { name: 'Information', icon: '📢', tasks: [], dept: 'Information', union: "The terminal staff's union",
+  info: { name: 'Information', icon: '📢', tasks: ['child'], dept: 'Information', union: "The terminal staff's union",
     outfit: 'casual', unit: 'pax', per: 3000, levels: [
       { name: 'By hand', eff: 0.6 },
       { name: 'Information desk', staff: 3, price: 0, month: 0, delay: 1, right: 0.9, eff: 0.8 },
@@ -95,14 +95,14 @@ const DOMAINS = {
       { name: 'Number-plate cameras', staff: 0, price: 6 * MIO, month: 30000, delay: 0.25, right: 0.98, eff: 0.9, it: 1, mtbf: 110, fix: 40, reach: 5 },
       { name: 'Pre-booked parking', staff: 0, price: 15 * MIO, month: 80000, delay: 0.1, right: 0.99, eff: 0.96, it: 1, mtbf: 120, fix: 40, reach: 8 }
     ] },
-  birds: { name: 'Birds', icon: '🐦', tasks: [], dept: 'Wildlife', union: "The maintenance workers' union",
+  birds: { name: 'Birds', icon: '🐦', tasks: ['animal'], dept: 'Wildlife', union: "The maintenance workers' union",
     outfit: 'hivis', unit: 'flights', per: 70, levels: [
       { name: 'By hand', eff: 0.6 },
       { name: 'Wildlife team', staff: 2, price: 0, month: 0, delay: 3, right: 0.9, eff: 0.8 },
       { name: 'Bird radar', staff: 1, price: 15 * MIO, month: 70000, delay: 1, right: 0.97, eff: 0.9, it: 1, mtbf: 100, fix: 60, reach: 4 },
       { name: 'Radar and the tower together', staff: 1, price: 40 * MIO, month: 150000, delay: 0.5, right: 0.99, eff: 0.96, it: 2, mtbf: 120, fix: 50, reach: 6 }
     ] },
-  maintenance: { name: 'Maintenance', icon: '🔧', tasks: [], dept: 'Maintenance', union: "The maintenance workers' union",
+  maintenance: { name: 'Maintenance', icon: '🔧', tasks: ['fix'], dept: 'Maintenance', union: "The maintenance workers' union",
     outfit: 'hivis', unit: 'flights', per: 30, levels: [
       { name: 'By hand', eff: 0.6 },
       { name: 'Maintenance crew', staff: 6, price: 0, month: 0, delay: 4, right: 0.9, eff: 0.8 },
@@ -118,4 +118,5 @@ const DOMAINS = {
     ] }
 };
 
-const TASK_DOMAIN = { stand: 'stands', turn: 'turnaround', checkin: 'checkin', lane: 'security', booth: 'passport' };
+const TASK_DOMAIN = { stand: 'stands', turn: 'turnaround', checkin: 'checkin', lane: 'security', booth: 'passport',
+  plough: 'snow', deice: 'deice', animal: 'birds', fix: 'maintenance', child: 'info' };

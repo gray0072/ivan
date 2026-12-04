@@ -7,7 +7,9 @@
 // lights they all fit between sunrise and sunset. Arrivals come early or late by a little (ARR_JITTER); the passengers
 // booked follow the demand for the segment's seats (sim/market.js load). Deterministic from the seed and the month.
 // Used by sim/month.js (Day.begin), sim/airlines.js (an airline joining today: addToday) and sim/market.js (the
-// bottlenecks of the schedule this month would have: make(true), which changes nothing).
+// bottlenecks of the schedule this month would have: make(true), which changes nothing). Session 4: a curfew (the
+// neighbours: sim/meters.js) keeps the flights inside CURFEW; jets on a short runway in the heat carry fewer passengers
+// (sim/weather.js payload).
 
 const Schedule = {
   // the window of the day flights may use: [first arrival, last departure] in minutes
@@ -18,6 +20,8 @@ const Schedule = {
       const [a, z] = Runways.daylight();
       lo = Math.max(lo, a + DARK_MARGIN); hi = Math.min(hi, z - DARK_MARGIN);
     }
+    const cf = typeof Meters !== 'undefined' ? Meters.curfew() : null;
+    if (cf) { lo = Math.max(lo, cf[0]); hi = Math.min(hi, cf[1]); }
     return [lo, hi];
   },
   // the minute of the day at share q (0..1) of a kind's departures between lo and hi
@@ -54,6 +58,8 @@ const Schedule = {
     if (!type) return;
     const t = Terminal.forAirline(id);
     if (Airlines.termKind(id) && !t) return;
+    // session 4: a big airline split over two terminals flies every other flight from its second one (al.term2)
+    const b2 = al.term2 ? run.byId.get(al.term2) : null, t2 = b2 && b2.type === 'terminal' ? { b: b2, fallback: b2.kind !== Airlines.termKind(id) } : null;
     const rnd = seededRandom(hashString(salt + ':' + game.seed + ':' + game.month + ':' + id));
     const base = 100 + Math.floor(rnd() * 80) * 10;
     const turn0 = Airlines.turn(id, type);
@@ -64,12 +70,12 @@ const Schedule = {
       let std = Math.round(this.quantile(A.kind, q, lo + turn, hi) / 5) * 5;
       std = clamp(std, lo + turn, hi);
       const sta = std - turn;
-      out.push(this.flight(id, type, t, base + 2 * i, Math.round(sta), Math.round(std), rnd, dry));
+      out.push(this.flight(id, type, t2 && i % 2 ? t2 : t, base + 2 * i, Math.round(sta), Math.round(std), rnd, dry));
     }
   },
   flight(id, type, t, num, sta, std, rnd, dry) {
     const A = AIRCRAFT[type], a = AIRLINES[id], seg = Airlines.seg(id);
-    const load = a.kind === 'business' ? 0.5 : seg ? Market.load(seg) : 0;
+    const load = (a.kind === 'business' ? 0.5 : seg ? Market.load(seg) : 0) * Weather.payload(type);
     const booked = A.cargo ? 0 : Math.min(A.seats, Math.round(A.seats * load * (0.9 + 0.15 * rnd())));
     const paxArr = A.cargo ? 0 : Math.min(A.seats, Math.round(A.seats * load * (0.88 + 0.15 * rnd())));
     const jit = ARR_JITTER[0] + (rnd() + rnd()) / 2 * (ARR_JITTER[1] - ARR_JITTER[0]);

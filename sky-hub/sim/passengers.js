@@ -19,7 +19,7 @@ const Passengers = {
     const q = s.q[which].reduce((a, c) => a + c[1], 0);
     if (q < 0.5) return 0;
     const n = Terminal.open(b, which === 'checkin' ? 'counters' : which === 'security' ? 'lanes' : 'booths');
-    const rate = which === 'checkin' ? DESK_RATE : which === 'security' ? LANE_RATE : BOOTH_RATE;
+    const rate = (which === 'checkin' ? DESK_RATE : which === 'security' ? LANE_RATE : BOOTH_RATE) * this.deskK();
     return n > 0 ? q / (n * rate) : 99;
   },
   // bags a minute a terminal's bags are sorted: its own room, the baggage halls and sorting systems of the airport
@@ -28,8 +28,10 @@ const Passengers = {
     const halls = game.buildings.filter((o) => o.type === 'bagHall' && !o.build).length;
     const sys = game.buildings.filter((o) => o.type === 'bagSystem' && !o.build).length;
     const share = Math.max(1, Terminal.list().length);
-    return BAG_RATE_TERMINAL + (halls * BAG_RATE_HALL + sys * BAG_RATE_SYSTEM) / share;
+    return (BAG_RATE_TERMINAL + (halls * BAG_RATE_HALL + sys * BAG_RATE_SYSTEM) / share) * Events.k('bags');
   },
+  // session 4: × the desks' rates now — an event (flu, a power cut, a cyber attack) and the heat (tired people)
+  deskK() { return Events.k('desks') * (1 - 0.12 * Weather.heat()); },
   join(q, id, n, t, arr) {
     if (!(n > 1e-6)) return;
     const last = q[q.length - 1];
@@ -98,8 +100,8 @@ const Passengers = {
       }
     };
     // check-in: the bags go to the baggage room
-    const bagsPer = BAGS_PER_PAX[kind] / CHECKIN_SHARE[kind];
-    serve(s.q.checkin, Terminal.open(b, 'counters') * DESK_RATE * dt, 'checkin', (f, x) => {
+    const bagsPer = BAGS_PER_PAX[kind] / CHECKIN_SHARE[kind], dk = this.deskK();
+    serve(s.q.checkin, Terminal.open(b, 'counters') * DESK_RATE * dk * dt, 'checkin', (f, x) => {
       this.join(s.q.security, f.id, x, t, 0);
       const bags = x * bagsPer;
       f.bagsOut += bags;
@@ -107,13 +109,13 @@ const Passengers = {
       if (last && last[0] === f.id) last[1] += bags; else s.bags.push([f.id, bags]);
     });
     // security: the security fee; passport control for international flights
-    serve(s.q.security, Terminal.open(b, 'lanes') * LANE_RATE * dt, 'security', (f, x) => {
+    serve(s.q.security, Terminal.open(b, 'lanes') * LANE_RATE * dk * dt, 'security', (f, x) => {
       this.earn('security', x * SECURITY_FEE * Flights.chargeK(f));
       if (f.intl) this.join(s.q.passport, f.id, x, t, 0);
       else this.through(b, f, x, t);
     });
     // passport control: departing and arriving passengers share the booths
-    serve(s.q.passport, Terminal.open(b, 'booths') * BOOTH_RATE * dt, 'passport', (f, x, arr) => {
+    serve(s.q.passport, Terminal.open(b, 'booths') * BOOTH_RATE * dk * dt, 'passport', (f, x, arr) => {
       if (arr) this.toClaim(b, f, x / Math.min(1, BAGS_PER_PAX[kind] * 1.2) , t);
       else this.through(b, f, x, t);
     });
@@ -163,7 +165,7 @@ const Passengers = {
     f.checked += x;
     const free = clamp((f.std - BOARD_LEAD - t) / SHOP_MINUTES_FULL, 0, 1);
     this.earn('shops', x * SHOP_SPEND * Terminal.spendK(b, f) * free * countryDef().price);
-    const d = game.day, drivers = x * DRIVER_SHARE[b.kind];
+    const d = game.day, drivers = x * DRIVER_SHARE[b.kind] * (1 - Market.transitShare());
     const park = Math.min(drivers, Math.max(0, d.parkLeft));
     d.parkLeft -= park;
     this.earn('parking', park * PARKING_FEE * countryDef().price);

@@ -192,6 +192,8 @@ const Flights = {
     d.st.delaySum += f.delay; d.st.adelaySum += f.adelay;
     if (f.delay <= ONTIME_MIN) d.st.onTime++;
     d.st.paxBoarded += pax;
+    const types = game.stats.types || (game.stats.types = {});
+    types[f.type] = (types[f.type] || 0) + 1;
     Meters.departed(f);
     f.standWas = f.stand;
     Stands.release(f);
@@ -210,7 +212,8 @@ const Flights = {
     const from = st && st.entry >= 0 ? st.entry : Taxi.nearest(f.pos ? f.pos.u : 0, f.pos ? f.pos.v : 0, 3);
     let path = from >= 0 ? Taxi.path(from, field) : null;
     if (!path) path = [thr];
-    let r = path.findIndex((i) => Taxi.isRunway(i));
+    // the part on its own runway holds it (session 4: crossing another runway on the way does not count as the line-up)
+    let r = path.findIndex((i) => Taxi.isRunway(i) && run.occ[i] === rw.id);
     if (r < 0) r = path.length;
     const taxi = path.slice(0, Math.max(1, r)), onRw = path.slice(r);
     const tr = [];

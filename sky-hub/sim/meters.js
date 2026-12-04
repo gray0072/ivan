@@ -4,10 +4,19 @@
 // weighted by their flights; Passengers — 1–5 stars from each departure: its queues, the walk (a remote stand and the
 // bus), lost bags, the delay, the wait at the baggage claim of its arrivals, the shops (the kids' favourites), as an
 // average that moves a little with every flight (METER_EMA). Staff (session 3) is the departments' morale weighted by
-// their jobs (sim/people.js updateMeter; its start value until the first team); people let go push Neighbours down
-// (sim/people.js laidOff). Neighbours and Safety otherwise keep their start values until session 4, Green from rank 4. A departure also moves its
-// airline's mood (sim/airlines.js month() moves it again at the night by the month's efficiency). Used by
-// sim/flights.js, sim/airlines.js, sim/market.js (attractiveness), sim/month.js and the HUD.
+// their jobs (sim/people.js updateMeter); people let go push Neighbours down (sim/people.js laidOff). A departure also
+// moves its airline's mood (sim/airlines.js month() moves it again at the night by the month's efficiency).
+// Session 4, at the night (METER_NIGHT_EMA of the way to a target): Neighbours — the noise over their homes (night
+// flights count more), the cars on the roads, the jobs, a bus stop and the train; low, they complain (a letter), then
+// the town limits night flights (CURFEW: sim/schedule.js), then the court blocks a new runway (sim/placement.js).
+// Safety — the fire category against the biggest aircraft flying, birds, snow and ice, worn pavements, security misses
+// (each by the level of its service); below SAFETY_WARN a warning, below SAFETY_MIN the worst risk closes a runway
+// (fire, birds, snow, pavements) or the busiest terminal's security (security) until it is fixed — checked every hour
+// (game.safety.closed); no crashes: under AIRPROX_BELOW an airprox may happen, an investigation that costs money and the
+// airlines' moods. Green (from GREEN_RANK) — solar fields, the train and the buses, glycol recovery against the energy
+// and the de-icing fluid. Used by sim/flights.js, sim/airlines.js, sim/market.js (attractiveness), sim/month.js, the
+// HUD and the night report. Events: complaints { value }, curfew { on }, safetyWarning { value, worst, fix },
+// safetyClosed { what, id, why, fix }, safetyReopened { what, id, why }, airprox { cost }.
 
 const METERS_START = { airlines: 60, passengers: 60, neighbours: 70, staff: 70, safety: 80, green: null };
 
@@ -67,6 +76,164 @@ const Meters = {
       const v = game.meters[k];
       if (v === null) continue;
       out[k] = { value: Math.round(v), change: Math.round(v - (before && before[k] !== undefined && before[k] !== null ? before[k] : v)), stars: this.stars(v) };
+    }
+    return out;
+  },
+
+  // ── session 4: Neighbours, Safety, Green at the night ──
+  safety() {
+    if (!game.safety) game.safety = { closed: null, risks: {}, airprox: 0 };
+    return game.safety;
+  },
+  // the month's traffic from the played day (or the airlines' when there was none): { flights, night, paxDep }
+  traffic(day) {
+    const d = game.day;
+    if (d && d.flights.length) {
+      let night = 0;
+      for (const f of d.flights) { if (f.eta < 7 * 60 || f.eta >= 22 * 60) night++; if (f.std < 7 * 60 || f.std >= 22 * 60) night++; }
+      return { flights: d.flights.length, night: night / Math.max(1, 2 * d.flights.length), paxDep: d.st.paxDep || 0 };
+    }
+    const t = People.traffic();
+    return { flights: t.flights, night: 0.05, paxDep: t.pax };
+  },
+  // Neighbours' target and its parts: { target, noise, cars, jobs, transit }
+  neighboursTarget(tr0) {
+    const t = tr0 || this.traffic();
+    const houses = noiseHouses().houses;
+    const noise = Math.min(NEIGH_NOISE_MAX, houses * t.flights * NEIGH_NOISE_K * (1 + NEIGH_NIGHT_X * t.night));
+    const cars = Math.min(NEIGH_CARS_MAX, t.paxDep * 0.25 * (1 - Market.transitShare()) * NEIGH_CARS_K * 10);
+    const staff = Finance.monthly().staff + People.wages().jobs;
+    const jobs = Math.min(NEIGH_JOBS_MAX, staff * NEIGH_JOBS_K);
+    let transit = 0;
+    for (const k of Object.keys(NEIGH_TRANSIT)) if (game.buildings.some((b) => b.type === k && !b.build)) transit += NEIGH_TRANSIT[k];
+    return { target: clamp(NEIGH_BASE - noise - cars + jobs + transit, 0, 100), noise, cars, jobs, transit, houses };
+  },
+  // the biggest fire category the aircraft flying here need
+  fireNeed() {
+    let n = 0;
+    for (const id of Airlines.flying()) { const ty = game.airlines[id].type; if (ty && AIRCRAFT[ty]) n = Math.max(n, AIRCRAFT[ty].fire); }
+    return n;
+  },
+  // Safety's risks (points off SAFETY_BASE): { fire, birds, snow, pavement, security }
+  risks(tr0) {
+    const t = tr0 || this.traffic(), K = (dom) => SAFETY_LEVEL_K[Systems.level(dom)] || 1;
+    const m = Calendar.of().m, c = Calendar.climate();
+    const busy = clamp(t.flights / 30, 0, 1);
+    const fire = Math.max(0, this.fireNeed() - fireCategory()) * SAFETY_FIRE_PT;
+    const migr = [2, 3, 4, 8, 9, 10].indexOf(m) >= 0 ? 1 : 0.5;
+    const birds = SAFETY_PTS.birds * migr * K('birds') * busy;
+    let snow = 0;
+    if (countryDef().snow && c.temp <= 3) {
+      const depot = game.buildings.find((b) => b.type === 'snowDepot' && !b.build);
+      const ploughs = depot ? 1 + ((depot.up && depot.up.ploughs) || 0) : 0;
+      snow = SAFETY_PTS.snow * clamp(c.snow * Weather.site().snow / 12, 0, 1) * K('snow') * (depot ? 1 / (1 + 0.3 * ploughs) : 1.2) * busy;
+    }
+    const rws = game.buildings.filter((b) => b.type === 'runway' && !b.build);
+    // the pavements wear from the month the oldest runway was built or last resurfaced (Actions.resurface)
+    const age = rws.length ? game.month - Math.min.apply(null, rws.map((b) => b.since || 0)) : 0;
+    const pavement = SAFETY_PTS.pavement * clamp(age / SAFETY_WEAR_MONTHS, 0, 1) * K('maintenance');
+    const security = SAFETY_PTS.security * clamp(t.paxDep / SAFETY_SEC_PAX, 0, 1) * K('security');
+    const out = { fire, birds, snow, pavement, security };
+    for (const k of Object.keys(out)) out[k] = Math.round(out[k] * 10) / 10;
+    return out;
+  },
+  // how a risk is fixed: the condition that reopens what it closed, and its line
+  fixed(why) {
+    switch (why) {
+      case 'fire': return fireCategory() >= this.fireNeed();
+      case 'birds': return Systems.level('birds') >= 1;
+      case 'snow': return Systems.level('snow') >= 1 || game.buildings.some((b) => b.type === 'snowDepot' && !b.build && ((b.up && b.up.ploughs) || 0) >= 2);
+      case 'pavement': return Systems.level('maintenance') >= 1 || this.risks().pavement < SAFETY_PTS.pavement / 4;
+      case 'security': return Systems.level('security') >= 1;
+    }
+    return true;
+  },
+  fixText(why) {
+    return {
+      fire: tr('Buy fire trucks up to the category the aircraft need'),
+      birds: tr('Hire a wildlife team'),
+      snow: tr('Hire a snow team, or a depot with two ploughs'),
+      pavement: tr('Hire a maintenance crew, or resurface the runways'),
+      security: tr('Hire security supervisors')
+    }[why] || '';
+  },
+  // what the closure shuts: the longest runway, or the busiest terminal's security
+  closureFor(why) {
+    if (why === 'security') {
+      const terms = Terminal.list();
+      if (!terms.length) return null;
+      const load = (b) => Object.keys(game.airlines).filter((id) => game.airlines[id].term === b.id).reduce((s, id) => s + game.airlines[id].flights, 0);
+      const b = terms.slice().sort((a, c) => load(c) - load(a) || a.id - c.id)[0];
+      return { what: 'terminal', id: b.id, why };
+    }
+    const rws = Runways.list();
+    if (!rws.length) return null;
+    const b = rws.slice().sort((a, c) => c.len - a.len || a.id - c.id)[0];
+    return { what: 'runway', id: b.id, why };
+  },
+  // runway b closed by a safety closure now: 'safety' or null (sim/runways.js closedWhy)
+  closedRunway(b) { const c = game.safety && game.safety.closed; return c && c.what === 'runway' && c.id === b.id ? 'safety' : null; },
+  // terminal b's security closed by a safety closure (sim/terminal.js usable)
+  closedTerm(id) { const c = game.safety && game.safety.closed; return !!(c && c.what === 'terminal' && c.id === id); },
+  // every hour and at dawn: a closure lifts once its risk is fixed
+  safetyCheck() {
+    const s = this.safety(), c = s.closed;
+    if (!c || !this.fixed(c.why)) return false;
+    s.closed = null;
+    game.meters.safety = Math.max(game.meters.safety, SAFETY_MIN + 10);
+    GameEvents.emit('safetyReopened', { what: c.what, id: c.id, why: c.why });
+    return true;
+  },
+  // the curfew on night flights (sim/schedule.js): [from, to] minutes or null
+  curfew() { return game.meters.neighbours !== null && game.meters.neighbours < NEIGH_CURFEW ? CURFEW : null; },
+  // the court blocks a new runway (sim/placement.js)
+  court() { return game.meters.neighbours !== null && game.meters.neighbours < NEIGH_COURT; },
+  // Green's target: { target, solar, transit, deice, energy }
+  greenTarget() {
+    const solar = Math.min(3, game.buildings.filter((b) => b.type === 'solar' && !b.build).length) * GREEN_SOLAR;
+    let transit = 0;
+    for (const k of Object.keys(GREEN_TRANSIT)) if (game.buildings.some((b) => b.type === k && !b.build)) transit += GREEN_TRANSIT[k];
+    const deice = Systems.level('deice') >= 3 ? 5 : 0;
+    const energy = Math.min(GREEN_ENERGY_MAX, Finance.energy() / MIO * GREEN_ENERGY_K / countryDef().price);
+    return { target: clamp(GREEN_BASE + solar + transit + deice - energy, 0, 100), solar, transit, deice, energy };
+  },
+  // the night (sim/month.js, before the report): Neighbours, Safety, Green move; their letters, closures, an airprox
+  night() {
+    const m = game.meters, t = this.traffic(), ema = METER_NIGHT_EMA, out = { letters: [] };
+    const n = this.neighboursTarget(t);
+    const wasCurfew = !!this.curfew();
+    m.neighbours = Math.round(clamp(m.neighbours + (n.target - m.neighbours) * ema, 0, 100) * 10) / 10;
+    if (m.neighbours < NEIGH_COMPLAIN) { out.letters.push('complaints'); GameEvents.emit('complaints', { value: m.neighbours, noise: n.noise, cars: n.cars }); }
+    if (!!this.curfew() !== wasCurfew) GameEvents.emit('curfew', { on: !!this.curfew() });
+    out.neighbours = n;
+    // safety
+    const s = this.safety(), r = this.risks(t);
+    s.risks = r;
+    const sum = r.fire + r.birds + r.snow + r.pavement + r.security;
+    m.safety = Math.round(clamp(m.safety + (SAFETY_BASE - sum - m.safety) * ema, 0, 100) * 10) / 10;
+    const worst = Object.keys(r).sort((a, b) => r[b] - r[a])[0];
+    if (m.safety < SAFETY_WARN) GameEvents.emit('safetyWarning', { value: m.safety, worst, fix: this.fixText(worst) });
+    if (m.safety < SAFETY_MIN && !s.closed && r[worst] > 0 && !this.fixed(worst)) {
+      const c = this.closureFor(worst);
+      if (c) { s.closed = Object.assign(c, { since: game.month }); GameEvents.emit('safetyClosed', Object.assign({ fix: this.fixText(worst) }, c)); }
+    }
+    if (m.safety < AIRPROX_BELOW && Airlines.flying().length) {
+      const p = AIRPROX_CHANCE * (AIRPROX_BELOW - m.safety) / AIRPROX_BELOW;
+      if (seededRandom(hashString('airprox:' + game.seed + ':' + game.month))() < p) {
+        const cost = Math.round(AIRPROX_COST * countryDef().price);
+        Finance.spend('incidents', cost);
+        for (const id of Object.keys(game.airlines)) game.airlines[id].mood = clamp(game.airlines[id].mood - AIRPROX_MOOD, 0, 100);
+        s.airprox = (s.airprox || 0) + 1;
+        GameEvents.emit('airprox', { cost });
+      }
+    }
+    out.risks = r;
+    // green, from its rank
+    if (game.rank >= GREEN_RANK) {
+      const g = this.greenTarget();
+      if (m.green === null || m.green === undefined) m.green = GREEN_BASE;
+      m.green = Math.round(clamp(m.green + (g.target - m.green) * ema, 0, 100) * 10) / 10;
+      out.green = g;
     }
     return out;
   }

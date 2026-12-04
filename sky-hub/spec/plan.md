@@ -44,6 +44,9 @@ Session 1 decisions (track A, see code.md): the start budget is multiplied by th
 |---|---|---|---|
 | 1 | **A · Sim and balance** (Node, alongside session 2 · C) | `data/` (asks, events, weather), `sim/` (ranks, asks, events, weather, invest, checkpoints; changes to the rest), `tools/` (bot, policy, balance), `docs/balance.md`, `spec/code.md` | Ranks by passengers with unlocks, the owner's asks, weather and events by country and month (snow, ice, fog, crosswind, heat, strikes, ash…) with their tray tasks, the remaining meters, bankruptcy and checkpoints, investment payback, the bot-director and the balance report |
 | 2 | **C · UI** | `ui/` (development, ranks, asks, checkpoints, bankruptcy), weather on the map | The Development screen, the new-rank card with the local newspaper, the owner's ask line, the bankruptcy screen, checkpoints in the pause, the weather layer |
+| 2 | **A2 · Balance** (Node, alongside C) | `data/`, `sim/`, `tools/` (bot, policy, balance, checks), `docs/balance.md`, `spec/code.md`, `constants.js` (sim sections) | Closes the misses of the first balance report (docs/balance.md): rank 6 reachable, never-hires stuck, every terminal kind best somewhere, Iceland's remote sites, peaks of hands |
+
+Session 4 · A decisions (accepted by the integrator): the loan limit is 40 % of the airport's value plus 24 months of earnings; energy is a cost line (`ENERGY_PER_PAXHOUR` 500); a bigger tower handles 1.5× flights; a happy airline grows 12 % a month up to its kind's maximum, moves between terminals or splits over two; after a day when more than 10 % of the tray went to the duty officer, no airline grows and none makes an offer; the people check's "≤ 5 tasks" rule skips strike months.
 ### Session 5 — Finish
 
 (See SPEC.md › План работ; each gets its track table here when it starts.)

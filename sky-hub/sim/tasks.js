@@ -10,10 +10,16 @@
 // a system (session 3: game.domains, sim/systems.js `route`) does its tasks itself after its delay — except the share a
 // team short of people or on strike, or a broken system's staff who forgot the manual way, leave to the tray
 // (st.tasks.back counts those). `Q` takes the oldest task.
+// Session 4 — the services that had no hands' task get one: send the snow ploughs (plough: a runway under snow,
+// sim/weather.js), de-ice a departure (deice: sim/turnaround.js), chase the elk or the birds off a runway (animal),
+// call the technicians to the stuck belts (fix), call a lost child's parents (child) — the last three from the day's
+// event (sim/events.js).
 // Used by sim/flights.js, sim/turnaround.js, sim/passengers.js, sim/pace.js, Actions and the tray.
 // Events: taskNew { task }, taskDone { task, by: 'player' | 'duty' | 'team' | 'system', late }, taskExpired { task }.
 
-const TASK_ICONS = { stand: '🛬', turn: '⛽', checkin: '🧳', lane: '🛂', booth: '🛃' };
+const TASK_ICONS = { stand: '🛬', turn: '⛽', checkin: '🧳', lane: '🛂', booth: '🛃', plough: '❄️', deice: '🧊', animal: '🐦', fix: '🔧', child: '🧒' };
+// the kinds whose target is a flight (a flight that left takes them with it)
+const FLIGHT_TASKS = ['stand', 'turn', 'deice'];
 
 const Tasks = {
   pending(kind, target) {
@@ -45,12 +51,16 @@ const Tasks = {
   // a flight that left: its tasks go
   drop(flightId) {
     const d = game.day;
-    d.tasks = d.tasks.filter((k) => k.target !== flightId);
-    d.later = d.later.filter((k) => k.target !== flightId);
+    const keep = (k) => k.target !== flightId || FLIGHT_TASKS.indexOf(k.kind) < 0;
+    d.tasks = d.tasks.filter(keep);
+    d.later = d.later.filter(keep);
   },
   valid(kind, target) {
     if (kind === 'stand') { const f = Flights.get(target); return !!f && !Flights.over(f) && f.inBlock === null && (!f.stand || f.st === 'hold'); }
     if (kind === 'turn') { const f = Flights.get(target); return !!f && !!f.tr && (f.tr.fuel === 'asked' || f.tr.bags === 'asked'); }
+    if (kind === 'deice') { const f = Flights.get(target); return !!f && !!f.tr && f.tr.deice === 'asked'; }
+    if (kind === 'plough') { const rw = run.byId.get(target); return !!rw && rw.type === 'runway' && Weather.snowOn(target) >= SNOW_TASK_MM && !Weather.ploughing(target); }
+    if (kind === 'animal' || kind === 'fix' || kind === 'child') return Events.taskValid(kind, target);
     const b = run.byId.get(target);
     if (!b || b.type !== 'terminal') return false;
     if (kind === 'checkin') return Terminal.open(b, 'counters') < Terminal.usable(b, 'counters');
@@ -80,6 +90,9 @@ const Tasks = {
         if (f.tr.fuel === 'asked') f.tr.fuel = 'queued';
         return true;
       }
+      case 'deice': return Turnaround.startDeice(Flights.get(target), t);
+      case 'plough': return Weather.plough(target, t);
+      case 'animal': case 'fix': case 'child': return Events.taskDo(kind, target, by, true, t);
       case 'checkin': case 'lane': case 'booth': {
         const b = run.byId.get(target), what = { checkin: 'counters', lane: 'lanes', booth: 'booths' }[kind];
         const which = { checkin: 'checkin', lane: 'security', booth: 'passport' }[kind];
@@ -149,6 +162,16 @@ const Tasks = {
         text = f && f.landed !== null ? tr('{no} is waiting on the taxiway — choose a stand', { no })
           : tr('{no} lands in {m} min — choose a stand', { no, m });
       } else text = f && f.tr && f.tr.bags === 'asked' ? tr('Send the fuel truck and the baggage carts to {no}', { no }) : tr('Send the fuel truck to {no}', { no });
+    } else if (k.kind === 'deice') {
+      f = Flights.get(k.target);
+      text = tr('Frost — de-ice {no} before it leaves', { no: f ? f.no : '' });
+    } else if (k.kind === 'plough') {
+      const rw = run.byId.get(k.target);
+      text = tr('Snow on the runway: {mm} mm — send the ploughs', { mm: Math.round(Weather.snowOn(k.target)) });
+      b = rw || null;
+    } else if (k.kind === 'animal' || k.kind === 'fix' || k.kind === 'child') {
+      text = Events.taskText(k.kind, k.target);
+      b = run.byId.get(k.target) || null;
     } else {
       b = run.byId.get(k.target);
       const which = { checkin: 'checkin', lane: 'security', booth: 'passport' }[k.kind];

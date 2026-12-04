@@ -1,17 +1,33 @@
 'use strict';
 
 // Sky Hub — the loan (SPEC.md › Стартовый бюджет, › Расходы): one credit line, game.loan money borrowed. Its limit is
-// LOAN_VALUE_SHARE of what is built (the buildings' value), but at least LOAN_MIN — both × the difficulty's loanMul
-// and the country's price level — so even Hard can borrow what the minimal airport lacks at the start. Take and Repay
+// LOAN_VALUE_SHARE of what is built (the buildings' value) plus LOAN_PROFIT_MONTHS of what the airport earns a month
+// (session 4: the bank lends on the earnings too, so a growing airport can borrow for its next terminal), but at least
+// LOAN_MIN — × the difficulty's loanMul and the country's price level — so even Hard can borrow what the minimal
+// airport lacks at the start. Take and Repay
 // move it by LOAN_STEP (or what is left); the interest (LOAN_RATE a year) is paid every night. Used by Actions
 // (takeLoan, repayLoan), sim/month.js (the night) and the Finance screen. Events: loan { loan, delta }.
 
 const Loans = {
   // what is built: the value of every building (paving is not counted)
   built() { return game.buildings.reduce((s, b) => s + (b.value || 0), 0); },
+  // what running the airport earns a month: the average of the last LOAN_PROFIT_SPAN closed months, without the loan,
+  // its repayment, building, land, systems bought and refunds (≥ 0)
+  earnings() {
+    const h = ((game.finance && game.finance.history) || []).slice(-LOAN_PROFIT_SPAN);
+    if (!h.length) return 0;
+    const skipIn = { loan: 1, refund: 1, cheat: 1 }, skipOut = { repay: 1, build: 1, land: 1, systems: 1 };
+    let s = 0;
+    for (const e of h) {
+      for (const k in e.in) if (!skipIn[k]) s += e.in[k] || 0;
+      for (const k in e.out) if (!skipOut[k]) s -= e.out[k] || 0;
+    }
+    return Math.max(0, s / h.length);
+  },
   limit() {
     const k = diff().loanMul * countryDef().price;
-    return Math.round(Math.max(LOAN_MIN * k, LOAN_VALUE_SHARE * this.built() * diff().loanMul) / MIO) * MIO;
+    const lend = (LOAN_VALUE_SHARE * this.built() + LOAN_PROFIT_MONTHS * this.earnings()) * diff().loanMul;
+    return Math.round(Math.max(LOAN_MIN * k, lend) / MIO) * MIO;
   },
   room() { return Math.max(0, this.limit() - (game.loan || 0)); },
   // interest a month now

@@ -9,7 +9,8 @@
 // or a choice), Q for the oldest, drag a plane to a stand — and the terminal's counters, lanes and booths (open, buy),
 // its shop places, the charge levels by terminal kind, the answer to an airline's offer and the loan; these return
 // { ok, reason, … } too. Session 3: the services' levels (a team, a system, fire or retrain the jobs it frees), the
-// chiefs, the unions' talks, drills and training. Used by ui/ (the build bar, the ghost, the card, the tray, the screens), the cheats and the tools.
+// chiefs, the unions' talks, drills and training. Session 4: resurface a runway (Safety's worn pavements), say no to an
+// owner's ask, continue from a checkpoint (after the bankruptcy or from the pause). Used by ui/ (the build bar, the ghost, the card, the tray, the screens), the cheats and the tools.
 
 const Actions = {
   // any tool of the build bar: o as placement.js describes (a centre and axis, a top corner and dir, or x0..y1)
@@ -22,7 +23,7 @@ const Actions = {
     let b;
     if (tool.type === 'runway') {
       b = addBuilding({ type: 'runway', x: c.fp.x, y: c.fp.y, w: c.fp.w, h: c.fp.h, dir: 0, axis: c.fp.axis, len: tool.len,
-        value: Math.round(BUILDINGS.runway.price[tool.len] * priceMul()) });
+        value: Math.round(BUILDINGS.runway.price[tool.len] * priceMul()), since: game.month });
       prepareRunwayGround(c.zones);
     } else if (tool.type === 'terminal') {
       b = addBuilding({ type: 'terminal', kind: tool.kind, size: 0, x: c.fp.x, y: c.fp.y, w: c.fp.w, h: c.fp.h, dir: c.fp.dir,
@@ -124,6 +125,7 @@ const Actions = {
     const from = { fromLen: b.len, fromX: b.x, fromY: b.y };
     Finance.spend('build', c.cost);
     b.x = c.fp.x; b.y = c.fp.y; b.w = c.fp.w; b.h = c.fp.h; b.len = len;
+    b.since = game.month;           // new pavement
     b.value += c.cost;
     eachTile(b, (x, y, i) => { run.occ[i] = b.id; });
     prepareRunwayGround(c.zones);
@@ -242,6 +244,28 @@ const Actions = {
   },
   // training a team: skill up
   train(dept) { return People.train(dept); },
+
+  // ── session 4 ──
+  // the runway card's Resurface: new pavement (Safety's wear starts again), RESURFACE_SHARE of its price
+  resurfaceCost(id) { const b = run.byId.get(id); return b && b.type === 'runway' ? Math.round(BUILDINGS.runway.price[b.len] * priceMul() * RESURFACE_SHARE) : 0; },
+  resurface(id) {
+    const b = run.byId.get(id);
+    if (!b || b.type !== 'runway' || b.build) return { ok: false, reason: tr('No such runway'), cost: 0 };
+    const cost = this.resurfaceCost(id);
+    if (game.money < cost) return this.fail('resurface', { reason: tr('Not enough money'), cost });
+    Finance.spend('build', cost);
+    b.since = game.month;
+    b.value += Math.round(cost / 2);
+    GameEvents.emit('resurfaced', { b, cost });
+    return { ok: true, reason: null, cost, b };
+  },
+  // say no to an owner's ask: the next one opens
+  dismissAsk(id) { return Asks.dismiss(id); },
+  // continue from a checkpoint (the bankruptcy screen, the pause's Saves); difficulty: the screen's choice
+  restoreCheckpoint(id, difficulty) {
+    const g = Checkpoints.restore(id, difficulty);
+    return g ? { ok: true, reason: null } : { ok: false, reason: tr('This checkpoint cannot be loaded') };
+  },
 
   fail(tool, c) {
     GameEvents.emit('cantBuild', { tool, reason: c.reason });

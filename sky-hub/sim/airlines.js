@@ -6,7 +6,8 @@
 // first as soon as the airport works — with the flights it wants, the charges it pays and the discount it asks:
 // Accept / With a discount for 2 years / Not now; the airlines flying here (game.airlines[id] = { flights, type, mood,
 // since, low, disc, term, fallback }), their moods at the night (the month's efficiency, the charge level, a discount
-// running, a terminal not of their kind), growth by a flight a day when they are happy and there is demand and room,
+// running, a terminal not of their kind), growth when they are happy and there is demand and room (session 4: all of
+// them, by AIRLINE_GROW_SHARE of their flights),
 // and cuts and leaving when they stay unhappy. Never because of anything the real company did: only how the game's
 // airport serves it. Used by sim/schedule.js, sim/market.js, sim/meters.js, sim/month.js (dawn and night), Actions and
 // the Airlines screen. Events: offer, offerAnswered, offerExpired, airlineJoined, airlineGrew, airlineCut, airlineLeft.
@@ -16,7 +17,8 @@ const Airlines = {
   kind(id) { return AIRLINE_KINDS[AIRLINES[id].kind]; },
   temper(id) { return Object.assign({}, this.kind(id).temper, (AIRLINES[id] && AIRLINES[id].temper) || {}); },
   flies(id) { const c = AIRLINES[id].countries; return c === 'all' || c.indexOf(game.country) >= 0; },
-  home(id) { return AIRLINES[id].home === game.country; },
+  // its home country (SAS has two: `homes`)
+  home(id) { const a = AIRLINES[id]; return a.home === game.country || !!(a.homes && a.homes.indexOf(game.country) >= 0); },
   // its flights are international (passport control): a foreign airline's always, a home one's with intlHome
   intl(id) {
     const a = AIRLINES[id];
@@ -119,6 +121,8 @@ const Airlines = {
     if (o && game.month >= o.until) { game.offer = null; game.offerNext = game.month; GameEvents.emit('offerExpired', { offer: o }); }
     if (game.offer || game.month < game.offerNext) return null;
     if (!Market.works().ok) return null;
+    // session 4: no new airline asks after a day of chaos (Airlines.month: game.stats.duty, see AIRLINE_DUTY_MAX)
+    if ((game.stats.duty || 0) > AIRLINE_DUTY_MAX) return null;
     return this.makeOffer();
   },
   // the airlines that could be offered now, each with its weight
@@ -192,6 +196,48 @@ const Airlines = {
     return out;
   },
 
+  // an airline whose terminal is short moves to another one that fits it and is not (a new terminal fills up)
+  move(id, short) {
+    const al = game.airlines[id];
+    if (!al || !al.term) return false;
+    const intl = this.intl(id), kinds = Terminal.kindsFor(id), own = this.termKind(id);
+    // a terminal's flights a day: those of the airlines in it, against what its size takes (its passengers an hour over
+    // the day's busy hours, in typical flights)
+    const load = (b) => Object.keys(game.airlines).reduce((s, x) => { const a = game.airlines[x]; return s + (a.term === b.id ? (a.term2 ? a.flights / 2 : a.flights) : 0) + (a.term2 === b.id ? a.flights / 2 : 0); }, 0);
+    const cap = (b) => terminalCapacity(b) * 12 / 150;
+    // split, and its own terminal has room again (it grew): all its flights back there
+    const main = run.byId.get(al.term);
+    if (al.term2 && main && !main.build && !short.some((s) => s.term === al.term) && load(main) + al.flights / 2 <= cap(main) * 0.8) {
+      const from = al.term2;
+      al.term2 = null;
+      GameEvents.emit('airlineMoved', { id, from, to: al.term });
+      return true;
+    }
+    const ok = Terminal.list().filter((b) => b.id !== al.term && kinds.indexOf(b.kind) >= 0 && (!intl || Terminal.hasPassport(b)) && !b.build
+      && !short.some((s) => s.term === b.id) && load(b) + al.flights <= cap(b) * 0.8
+      && load(b) + al.flights / 2 < load(run.byId.get(al.term) || b));
+    if (!ok.length) return this.split(id, short, load, cap);
+    ok.sort((a, b) => (a.kind !== own) - (b.kind !== own) || kinds.indexOf(a.kind) - kinds.indexOf(b.kind) || a.id - b.id);
+    const from = al.term;
+    al.term = ok[0].id; al.fallback = ok[0].kind !== own;
+    GameEvents.emit('airlineMoved', { id, from, to: al.term });
+    return true;
+  },
+
+  // too big for any one terminal: every other flight from a second terminal of its kinds with room for half of them
+  split(id, short, load, cap) {
+    const al = game.airlines[id];
+    if (al.term2 || al.flights < 8) return false;
+    const intl = this.intl(id), kinds = Terminal.kindsFor(id);
+    const ok = Terminal.list().filter((b) => b.id !== al.term && kinds.indexOf(b.kind) >= 0 && (!intl || Terminal.hasPassport(b)) && !b.build
+      && !short.some((s) => s.term === b.id) && load(b) + al.flights / 2 <= cap(b) * 0.8);
+    if (!ok.length) return false;
+    ok.sort((a, b) => kinds.indexOf(a.kind) - kinds.indexOf(b.kind) || load(a) - load(b) || a.id - b.id);
+    al.term2 = ok[0].id;
+    GameEvents.emit('airlineMoved', { id, from: al.term, to: al.term, also: al.term2 });
+    return true;
+  },
+
   // ── the night ──
   // the month's moods, discounts that end, cuts and leaving, one airline growing → { joined, grew, cut, left }
   month(eff) {
@@ -200,6 +246,7 @@ const Airlines = {
       const al = game.airlines[id], tp = this.temper(id);
       const t = Terminal.forAirline(id);
       al.term = t ? t.b.id : null; al.fallback = t ? t.fallback : false;
+      if (al.term2) { const b2 = run.byId.get(al.term2); if (!b2 || b2.type !== 'terminal' || b2.id === al.term || Terminal.kindsFor(id).indexOf(b2.kind) < 0) al.term2 = null; }
       let target = 30 + 65 * eff;
       target += (CHARGE_MOOD[game.charges[t ? t.b.kind : 'dom']] || 0) * tp.charges * 3;
       if (al.disc && game.month < al.disc.until) target += DISCOUNT_MOOD * 3;
@@ -219,18 +266,35 @@ const Airlines = {
         } else { res.cut.push(id); GameEvents.emit('airlineCut', { id, flights: al.flights }); }
       }
     }
-    // the happiest airline with demand and room grows by a flight a day
-    const grow = Object.keys(game.airlines).filter((id) => {
-      const al = game.airlines[id], seg = this.seg(id);
+    // session 4: every happy airline with demand and room grows, the happiest first, by AIRLINE_GROW_SHARE of its
+    // flights (at least one), as far as the demand left in its segment goes; the bottlenecks are counted once
+    const short = Market.bottlenecks(), taken = {};
+    // … unless the played day was chaos: more than AIRLINE_DUTY_MAX of the tray's tasks went past the hands to the duty
+    // officer (late, or the tray full) — the airlines saw it and add nothing (the airport outgrew doing it by hand)
+    const tk = game.day && game.day.st && game.day.st.tasks;
+    res.duty = tk && tk.made >= 10 ? (tk.expired + tk.overflow) / tk.made : 0;
+    const calm = res.duty <= AIRLINE_DUTY_MAX;
+    game.stats.duty = Math.round(res.duty * 100) / 100;
+    const grow = !calm ? [] : Object.keys(game.airlines).filter((id) => {
+      const al = game.airlines[id];
       if (al.mood < GROW_MOOD || al.flights >= this.kind(id).max || !this.canCome(id)) return false;
-      if (seg && Market.unserved(seg) < AIRCRAFT[al.type].seats * LOAD_MAX) return false;
-      return Market.room(id);
+      // a terminal short: the airline may move to one with room (and grows from the next month)
+      if (!Market.room(id, short)) { this.move(id, short); return false; }
+      return true;
     }).sort((a, b) => game.airlines[b].mood - game.airlines[a].mood || (a < b ? -1 : 1));
-    if (grow.length) {
-      const id = grow[0];
-      game.airlines[id].flights++;
+    for (const id of grow) {
+      const al = game.airlines[id], seg = this.seg(id), seats = AIRCRAFT[al.type].seats;
+      let n = Math.max(1, Math.round(al.flights * AIRLINE_GROW_SHARE));
+      n = Math.min(n, this.kind(id).max - al.flights);
+      if (seg) {
+        const left = Market.unserved(seg) - (taken[seg] || 0);
+        n = Math.min(n, Math.floor(left / (seats * LOAD_MAX)));
+        if (n > 0) taken[seg] = (taken[seg] || 0) + n * seats * LOAD_AIM;
+      }
+      if (n <= 0) continue;
+      al.flights += n;
       res.grew.push(id);
-      GameEvents.emit('airlineGrew', { id, flights: game.airlines[id].flights });
+      GameEvents.emit('airlineGrew', { id, flights: al.flights, by: n });
     }
     Meters.updateAirlines();
     return res;

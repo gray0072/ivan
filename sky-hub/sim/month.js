@@ -13,7 +13,12 @@
 // brings the people's day (sim/people.js: absence, a flu wave, a strike, vetting, candidates) and the systems' troubles
 // (sim/systems.js: a failed update, a power cut), every step the systems' breakdowns, and the night the people's month
 // (morale, talks, strikes settled, chiefs) and the drill fading, before the books close (wages, IT, licences). Events: `night` { report },
-// `dawn` { month, label }. Called by game.js every frame (`Month.update(dt)`), by sim/cheats.js (Shift+N) and the tools.
+// `dawn` { month, label }. Session 4: the day's weather (sim/weather.js) and its random event (sim/events.js) at dawn,
+// both stepped through the day; the owner's asks checked every hour (sim/asks.js) and Safety's closures
+// (sim/meters.js safetyCheck); the night moves Neighbours, Safety and Green (Meters.night), brings a new rank
+// (sim/ranks.js), the debt's letter or the bankruptcy (sim/debt.js); the dawn makes a checkpoint (sim/checkpoints.js);
+// game.over (bankrupt) stops the clock; game.stats.played counts the real seconds the clock ran.
+// Called by game.js every frame (`Month.update(dt)`), by sim/cheats.js (Shift+N) and the tools.
 
 // ── the played day: game.day ──
 const Day = {
@@ -39,23 +44,31 @@ const Day = {
     run.busyUntil = 0;
     for (const b of Terminal.list()) Terminal.state(b);
     const d = game.day;
+    d.wx = Weather.make();
+    Weather.dawn();
+    Events.dawn();
     d.flights = Schedule.make().filter((f) => f.eta >= t0 + 10);
     d.st.scheduled = d.flights.length;
     People.dawn();
     Systems.dawn();
+    Events.afterSchedule();
+    Meters.safetyCheck();
     Airlines.maybeOffer();
+    Asks.check();
     return d;
   },
   // one step of DAY_STEP game minutes at minute t
   step(t) {
     const d = game.day;
+    Weather.step(t);
+    Events.step(t);
     Systems.step(t);
     Flights.step(t);
     Passengers.step(t, DAY_STEP);
     Tasks.step(t);
     // an airline offer may come any hour (the first one as soon as the airport works)
     const h = Math.floor(t / 60);
-    if (h !== d.hour) { d.hour = h; Airlines.maybeOffer(); }
+    if (h !== d.hour) { d.hour = h; Airlines.maybeOffer(); Meters.safetyCheck(); Asks.check(); }
   },
   // the tools and Shift+N: the day stepped on to minute `min` (no drawing, no pace)
   runTo(min) {
@@ -115,10 +128,11 @@ const Month = {
 
   // dt real seconds since the last frame
   update(dt) {
-    if (!game) return;
+    if (!game || game.over) return;
     const s = this.speed();
     if (game.phase === 'day' && !game.day) Day.begin(game.clock);
     if (!s || !(dt > 0)) { if (game.phase === 'day') Pace.update(); return; }
+    game.stats.played = (game.stats.played || 0) + dt;
     if (game.phase === 'night') {
       run.nightLeft -= dt * s;
       if (run.nightLeft <= 0) this.dawn();
@@ -167,6 +181,9 @@ const Month = {
     const people = People.night();
     const systems = Systems.night();
     const airlines = Airlines.month(eff);
+    // session 4: Neighbours, Safety, Green; the month's event's end
+    const watch = Meters.night();
+    const event = Events.night();
     const meters = Meters.month(before);
     // the passengers of the month and of the last 12
     const pax = day ? Math.round((day.paxDep + day.paxArr) * DAYS_PER_MONTH) : 0;
@@ -174,6 +191,10 @@ const Month = {
     if (game.stats.paxMonths.length > MONTHS_PER_YEAR) game.stats.paxMonths.splice(0, game.stats.paxMonths.length - MONTHS_PER_YEAR);
     game.paxYear = game.stats.paxMonths.reduce((a, b) => a + b, 0);
     const books = Finance.closeMonth();         // the month as it was played: what opens tonight is paid from the next
+    // session 4: a new rank, the debt's letter (or the bankruptcy), the owner's asks
+    const rank = Ranks.night();
+    const debt = Debt.night();
+    const asks = Asks.check(true);
     const finished = Construction.night();
     const brands = Terminal.fillPlaces(seededRandom(hashString('brands:' + game.seed + ':' + ended)));
     game.month++;
@@ -191,17 +212,23 @@ const Month = {
       day, rest, rent, interest, loan: game.loan, eff, pax, paxYear: game.paxYear, meters,
       airlines, brands: brands.map((x) => ({ term: x.b.id, place: x.i, brand: x.brand })), offer: game.offer,
       // session 3
-      people, systems, levels: Object.assign({}, game.domains)
+      people, systems, levels: Object.assign({}, game.domains),
+      // session 4
+      rank, debt, asks, event, letters: watch.letters, risks: watch.risks, neighbours: watch.neighbours, green: watch.green,
+      over: game.over || null
     };
     GameEvents.emit('night', { report });
     return report;
   },
   // the next month's played day begins
   dawn() {
+    if (game.over) return;
     game.phase = 'day';
     game.clock = DAY_START;
     run.nightLeft = 0;
     run.dayAcc = 0;
+    game.day = null;
+    Checkpoints.dawn();         // before the day begins: a checkpoint begins the same day again
     Day.begin();
     GameEvents.emit('dawn', { month: game.month, label: Calendar.label() });
   },
@@ -209,7 +236,7 @@ const Month = {
   skip() {
     let report = null;
     if (game.phase !== 'night') report = this.night();
-    this.dawn();
+    if (!game.over) this.dawn();
     return report;
   }
 };

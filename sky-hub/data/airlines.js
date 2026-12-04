@@ -19,6 +19,7 @@
 //   home     its home country (contracts § 1), or null for a foreign one. At home a national, regional or low-cost
 //            airline flies domestic flights (no passport control); every flight of a foreign airline is international,
 //            and so are a home airline's with `intlHome` (a charter airline flying abroad, a long-haul arm)
+//   homes    (session 4) more home countries than `home` (SAS: Sweden and Norway)
 //   countries 'all' or the countries it flies to in the game
 //   types    the aircraft it flies here, in its order of preference: it brings the first one the airport can take
 //   temper   its own values over the kind's: patience (how long it stays unhappy before it cuts flights), charges (how much a charge
@@ -28,27 +29,27 @@
 //   src / check  where it comes from, and what is still to be checked
 
 const AIRLINE_KINDS = {
-  national: { name: 'National airline', seg: 'dom', offer: [3, 4], max: 40, share: 3,
+  national: { name: 'National airline', seg: 'dom', offer: [3, 4], max: 150, share: 3,
     temper: { patience: 1, charges: 1, punctual: 1.2, contact: true } },
-  regional: { name: 'Regional airline', seg: 'dom', offer: [2, 3], max: 20, share: 2,
+  regional: { name: 'Regional airline', seg: 'dom', offer: [2, 3], max: 60, share: 2,
     temper: { patience: 1.3, charges: 1.1, punctual: 1, contact: false } },
-  network: { name: 'Network carrier', seg: 'intl', offer: [1, 2], max: 10, share: 2,
+  network: { name: 'Network carrier', seg: 'intl', offer: [1, 2], max: 25, share: 2,
     temper: { patience: 1, charges: 1, punctual: 1.3, contact: true } },
-  lcc: { name: 'Low-cost airline', seg: 'lcc', offer: [2, 3], max: 40, share: 2,
+  lcc: { name: 'Low-cost airline', seg: 'lcc', offer: [2, 3], max: 120, share: 2,
     temper: { patience: 0.7, charges: 1.6, punctual: 1.2, contact: false, turn: 25 } },
-  charter: { name: 'Charter airline', seg: 'charter', offer: [1, 2], max: 12, share: 1.5,
+  charter: { name: 'Charter airline', seg: 'charter', offer: [1, 2], max: 40, share: 1.5,
     temper: { patience: 1.2, charges: 1.3, punctual: 0.8, contact: false } },
-  longhaul: { name: 'Long-haul carrier', seg: 'intl', offer: [1, 1], max: 3, share: 1, bridges: true,
+  longhaul: { name: 'Long-haul carrier', seg: 'intl', offer: [1, 1], max: 6, share: 1, bridges: true,
     temper: { patience: 1, charges: 0.8, punctual: 1.4, contact: true } },
-  cargo: { name: 'Cargo airline', seg: null, offer: [1, 1], max: 3, share: 0.5,
+  cargo: { name: 'Cargo airline', seg: null, offer: [1, 1], max: 6, share: 0.5,
     temper: { patience: 1.3, charges: 1, punctual: 0.8, contact: false } },
-  business: { name: 'Business aviation', seg: null, offer: [1, 1], max: 4, share: 0.5,
+  business: { name: 'Business aviation', seg: null, offer: [1, 1], max: 6, share: 0.5,
     temper: { patience: 1.5, charges: 0.5, punctual: 1, contact: false } }
 };
 
 const AIRLINES = {
   // ---------- Sweden ----------
-  sas: { name: 'SAS', code: 'SK', kind: 'national', home: 'se', countries: 'all', types: ['a320', 'e190', 'atr72', 'a321'],
+  sas: { name: 'SAS', code: 'SK', kind: 'national', home: 'se', homes: ['se', 'no'], countries: 'all', types: ['a320', 'e190', 'atr72', 'a321'],
     livery: { top: '#f6f7f8', belly: '#d3dbe6', line: '#f6f7f8', tail: '#0d1f5c', engine: '#0d1f5c', titles: 'SAS', emblem: ['text', 'SAS', '#ffffff'] },
     src: 'flysas.com: Scandinavia\'s network airline, hubs Copenhagen, Oslo and Stockholm; A320neo family, E195 and ATR 72 on regional routes',
     check: 'SAS is drawn as Sweden\'s national airline; it is Norway\'s and Denmark\'s too (in Norway it is a second home airline)' },

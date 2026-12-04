@@ -5,7 +5,8 @@
 // event (a stub until session 4 brings the events) and Cheats.offer() — an airline offer now (no key: the console and
 // the recipes of spec/code.md); session 3: Shift+K a strike now, Shift+F a system breaks down now, Shift+A every
 // service one level up (past the rank). Each marks the game as cheated (no records) and returns the banner's text (also
-// emitted as `cheat` { text }). Snow (Shift+S) comes with session 4. game.js calls
+// emitted as `cheat` { text }). Session 4: Shift+S a snowfall now (sim/weather.js snowNow), Shift+E the next real
+// random event (sim/events.js next), Shift+1…6 through sim/ranks.js (what the rank opens, no record). game.js calls
 // `Cheats.byKey(e)` from its keydown listener; it returns null for any other key.
 
 const Cheats = {
@@ -20,9 +21,9 @@ const Cheats = {
   },
   rank(n) {
     n = clamp(n | 0, 1, RANKS.length);
-    const from = game.rank;
-    game.rank = n;
-    GameEvents.emit('rank', { rank: n, from, cheat: true });
+    game.cheated = true;
+    Ranks.up(n, true);
+    if (game.rank >= GREEN_RANK && game.meters.green === null) game.meters.green = GREEN_BASE;
     return this.done(tr('Cheat: rank {n} · {name}', { n, name: tr(RANKS[n - 1].name) }));
   },
   skipMonth() {
@@ -33,8 +34,13 @@ const Cheats = {
     const n = Construction.finishAll();
     return this.done(tr('Cheat: {n} under construction finished', { n }));
   },
-  // Shift+E: the next random event — none yet (session 4)
-  event() { return this.done(tr('Cheat: no events yet')); },
+  // Shift+E: the next real random event, now
+  event() {
+    const ev = Events.next();
+    return this.done(ev ? tr('Cheat: {name}', { name: tr(EVENTS[ev.id].name) }) : tr('Cheat: no event can happen now'));
+  },
+  // Shift+S: a snowfall now (four hours)
+  snow() { return this.done(Weather.snowNow() ? tr('Cheat: snow is falling') : tr('Cheat: no played day now')); },
   // an airline offer now, when one can come (none waiting)
   offer() {
     if (game.offer) return this.done(tr('Cheat: an offer is already waiting'));
@@ -81,6 +87,7 @@ const Cheats = {
     if (c === 'KeyN') return this.skipMonth();
     if (c === 'KeyB') return this.finishAll();
     if (c === 'KeyE') return this.event();
+    if (c === 'KeyS') return this.snow();
     if (c === 'KeyK') return this.strike();
     if (c === 'KeyF') return this.breakdown();
     if (c === 'KeyA') return this.levelsUp();

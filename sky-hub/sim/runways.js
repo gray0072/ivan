@@ -61,26 +61,44 @@ const Runways = {
   },
   lit(b) { return !!(b.up && b.up.lights); },
   // why runway b takes no movement at minute t, or null: 'wind' (a strong crosswind), 'dark' (no runway lights)
+  // session 4: the weather ('ash', 'plough', 'snow', 'fog'), an animal on it (Events: 'animal'), a safety closure
+  // ('safety'), and a gale closes it at a smaller crosswind (Weather.crossLimit)
   closedWhy(b, t) {
     if (!b) return 'none';
+    const why = Weather.closedWhy(b, t) || Events.closedWhy(b) || Meters.closedRunway(b);
+    if (why) return why;
     const w = this.wind();
-    if (w.strong[Math.floor(t / 60) % 24] && this.crossSin(b) > CROSSWIND_SIN) return 'wind';
+    if (w.strong[Math.floor(t / 60) % 24] && this.crossSin(b) > Weather.crossLimit(t)) return 'wind';
     if (!this.lit(b)) { const [a, z] = this.daylight(); if (t < a + DARK_MARGIN || t > z - DARK_MARGIN) return 'dark'; }
     return null;
   },
   // the runway for a movement at t: the first open one (arrivals prefer the longest; departures the second when two
-  // are open), or null when every runway is closed
+  // are open), or null when every runway is closed. Session 4: with two or more open the tower balances them — the
+  // preferred one unless another is clearly less busy for its movements an hour over the next half hour
   pick(t, dep, needLen) {
     const open = this.list().filter((b) => !this.closedWhy(b, t) && this.workLen(b) >= (needLen || 0))
       .sort((a, b) => this.workLen(b) - this.workLen(a) || a.id - b.id);
     if (!open.length) return null;
-    return dep && open.length > 1 ? open[1] : open[0];
+    const pref = dep && open.length > 1 ? open[1] : open[0];
+    if (open.length < 2 || !game.day) return pref;
+    const busy = (b) => this.slots(b).filter((s) => s[1] > t - 5 && s[0] < t + 30).length / Math.max(1, this.movesHour(b)) + (b === pref ? 0 : 0.08);
+    return open.reduce((best, b) => (busy(b) < busy(best) ? b : best), pref);
   },
   workLen(b) { return b.build && b.build.fromLen ? b.build.fromLen : b.len; },
 
   // ── capacity ──
   // movements an hour on runway b: the tower, the hills under its approaches, the valley
   movesHour(b) {
+    // kept for the month (the hills do not move; a tower or a runway changes the count of buildings)
+    const key = game.month + ':' + b.id + ':' + b.len + ':' + game.buildings.length;
+    if (!run.movesCache || run.movesCache.game !== game) run.movesCache = { game, k: {} };
+    const c = run.movesCache.k;
+    if (c[b.id] && c[b.id][0] === key) return c[b.id][1];
+    const v = this.movesHourRaw(b);
+    c[b.id] = [key, v];
+    return v;
+  },
+  movesHourRaw(b) {
     let k = game.buildings.some((o) => o.type === 'towerL' && !o.build) ? TOWER_L_X : 1;
     const g = this.geo(b), z = runwayZones(b.axis, g.x, g.y, g.n);
     let hills = 0;
@@ -89,9 +107,11 @@ const Runways = {
     if (game.site === 'valley') k *= VALLEY_RUNWAY_X;
     return RUNWAY_MOVES_HOUR * k;
   },
+  // … now, with the weather (fog, a storm, snow falling: Weather.movesK)
+  movesNow(b, t) { return this.movesHour(b) * Weather.movesK(b, t === undefined ? game.clock : t); },
   // every runway's movements an hour together (open or not)
   capacity() { return this.list().reduce((s, b) => s + this.movesHour(b), 0); },
-  sep(b) { return 60 / this.movesHour(b); },
+  sep(b) { return 60 / this.movesNow(b); },
 
   // ── slots: [from, to] minutes the runway is held ──
   slots(b) {

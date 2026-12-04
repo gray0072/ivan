@@ -25,6 +25,11 @@
 //   — session 3 —
 //   people: the departments, chiefs and their candidates, the unions' talks, a strike (sim/people.js People.fresh),
 //   systems: { domain: { since, drill, fails, downMin, how } } for the services at level 2–3 (sim/systems.js)
+//   — session 4 —
+//   uid (the checkpoints' game), snowCover 0..1 (the ground's snow), events (sim/events.js), asks (sim/asks.js), debt
+//   { months, max } (sim/debt.js), safety { closed, risks, airprox } (sim/meters.js), over (bankrupt) | null,
+//   stats.ranks { n: { month, played, cheat } }, stats.played (real seconds), stats.types { type: departures },
+//   stats.finale; day.wx (the day's weather), day.ev (its event)
 // }
 let game = null;
 
@@ -145,6 +150,21 @@ function migrateGame(g) {
     if (!g.day.st.byDom) g.day.st.byDom = {};
   }
   for (const b of g.buildings) if (b.type === 'terminal' && !b.desks) Terminal.ensure(b);
+  // session 4
+  if (g.snowCover === undefined) g.snowCover = 0;
+  if (!g.events) g.events = { next: 0, peak: null, log: [] };
+  if (!g.asks) g.asks = { open: [], done: {} };
+  if (!g.debt) g.debt = { months: 0, max: 0 };
+  if (!g.safety) g.safety = { closed: null, risks: {}, airprox: 0 };
+  if (g.over === undefined) g.over = null;
+  if (!g.stats.paxMonths) g.stats.paxMonths = [];
+  if (!g.stats.ranks) g.stats.ranks = {};
+  if (!(g.stats.played >= 0)) g.stats.played = 0;
+  if (!g.stats.types) g.stats.types = {};
+  if (g.meters.safety === undefined) g.meters.safety = METERS_START.safety;
+  if (g.meters.neighbours === undefined) g.meters.neighbours = METERS_START.neighbours;
+  if (g.meters.green === undefined) g.meters.green = (g.rank || 1) >= GREEN_RANK ? GREEN_BASE : null;
+  for (const b of g.buildings) if (b.type === 'runway' && b.since === undefined) b.since = 0;
   return g;
 }
 
@@ -166,6 +186,7 @@ function newGame(opts) {
   });
   migrateGame(game);
   reindex();
+  Checkpoints.clear();
   Day.begin();
   GameEvents.emit('newGame', { game });
   return game;
@@ -177,6 +198,9 @@ function setGame(g) {
   reindex();
   // a save of the day without its played day (session 1): the day begins again from its clock
   if (game.phase === 'day' && (!game.day || game.day.month !== game.month)) Day.begin(game.clock);
+  // a session 2–3 save's day: its weather and no event
+  if (game.day && !game.day.wx) { game.day.wx = Weather.make(); Weather.dawn(); }
+  if (game.day && game.day.ev === undefined) game.day.ev = null;
   GameEvents.emit('loaded', { game });
   return game;
 }

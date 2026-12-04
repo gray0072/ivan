@@ -39,7 +39,12 @@ const Terminal = {
   },
   // installed and usable now: a growing terminal runs at half capacity
   installed(b, what) { this.ensure(b); return b.desks[what] || 0; },
-  usable(b, what) { const n = this.installed(b, what); return this.growing(b) ? Math.ceil(n / 2) : n; },
+  usable(b, what) {
+    // session 4: Safety closed this terminal's security (sim/meters.js) — one lane stays, slow
+    if (what === 'lanes' && game.safety && game.safety.closed && Meters.closedTerm(b.id)) return Math.min(1, this.installed(b, what));
+    const n = this.installed(b, what);
+    return this.growing(b) ? Math.ceil(n / 2) : n;
+  },
   // what is open today
   state(b) {
     const d = game.day;

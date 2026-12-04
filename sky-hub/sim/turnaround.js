@@ -10,7 +10,10 @@
 // run.vehicles with a track each (sim/runways.js Track): they drive the apron and the taxiways from their base (the
 // fuel farm, the baggage hall, the terminal) to their place beside the aircraft, stay, and drive back. They are not
 // saved: a game loaded mid-day goes on without the ones that were out. Used by sim/flights.js, sim/tasks.js and the
-// renderer (Vehicles.list, each { id, type, flight, pos: { u, v, z, hdg }, load }).
+// renderer (Vehicles.list, each { id, type, flight, pos: { u, v, z, hdg }, load }). Session 4: in frost (Weather.icing
+// at its departure) a departure needs de-icing before the pushback — a task as boarding starts (tr.deice 'asked' →
+// 'going' → 'done'; DEICE_STAND_MIN at the stand, DEICE_PAD_MIN with a de-icing pad); lightning stops the ramp work
+// (the fuel, the bags and the pushback wait); the events slow the fuel and the bags (Events.k 'turn', 'fuel').
 
 const Turnaround = {
   bridge(f) { const st = Stands.get(f.stand); return !!(st && st.bridge); },
@@ -48,6 +51,15 @@ const Turnaround = {
   step(f, t) {
     const tr = f.tr, d = game.day;
     if (!tr) return;
+    // lightning: nobody works on the ramp, what is under way waits
+    if (Weather.lightning(t)) {
+      if (tr.fuel === 'going') tr.fuelEnd += DAY_STEP;
+      if (tr.bags === 'going' && tr.bagsEnd !== null) tr.bagsEnd += DAY_STEP;
+      if (tr.deice === 'going') tr.deiceEnd += DAY_STEP;
+      tr.storm = true;
+      if (!tr.arrived && t >= tr.off) { tr.arrived = true; Passengers.arrive(f, t); }
+      return;
+    }
     if (!tr.arrived && t >= tr.off) { tr.arrived = true; Passengers.arrive(f, t); }
     if (tr.bags === 'going' && t >= tr.bagsEnd) { tr.bags = 'done'; if (tr.bagsAt === null) tr.bagsAt = t + BAG_CLAIM_MIN; }
     // the fuel truck sent: it starts once the passengers are off and a truck is free
@@ -57,6 +69,10 @@ const Turnaround = {
     const ready = t >= tr.off && t >= tr.svc && tr.fuel === 'done' && (tr.bags === 'done' || tr.bags === 'none');
     if (tr.board === null && ready && t >= f.std - BOARD_LEAD) {
       tr.board = t;
+      if (tr.deice === undefined) {
+        tr.deice = Weather.icing(f.std) ? 'asked' : 'none';
+        if (tr.deice === 'asked') Tasks.need('deice', f.id);
+      }
       const k = this.bridge(f) ? BRIDGE_X : 1, remote = this.remote(f) && f.booked > 0;
       tr.boardEnd = t + f.booked * BOARD_PER_PAX * k + (remote ? BUS_MIN : 0);
       if (remote && this.pax(f)) Vehicles.visit('paxBus', f, t, tr.boardEnd);
@@ -71,7 +87,8 @@ const Turnaround = {
         tr.ready = t;
       }
     }
-    if (tr.ready !== null && t >= f.std) {
+    if (tr.deice === 'going' && t >= tr.deiceEnd) tr.deice = 'done';
+    if (tr.ready !== null && t >= f.std && (!tr.deice || tr.deice === 'none' || tr.deice === 'done')) {
       Vehicles.push(f, t);
       Flights.pushback(f, t);
     }
@@ -86,11 +103,19 @@ const Turnaround = {
     const plan = Vehicles.plan('fuelTruck', f);
     const drive = plan ? Track.length(plan.pts) / VEHICLE_SPEED : 3;
     tr.fuelAt = t + drive;
-    tr.fuelEnd = tr.fuelAt + A.mtow * FUEL_MIN_PER_T;
+    tr.fuelEnd = tr.fuelAt + A.mtow * FUEL_MIN_PER_T * Events.k('fuel', t) * Events.k('turn', t);
     tr.fuel = 'going';
     d.trucks[i] = tr.fuelEnd + drive;
     if (plan) Vehicles.add('fuelTruck', f, plan, tr.fuelAt, tr.fuelEnd, { load: 1 });
     if (game.buildings.some((b) => b.type === 'fuel' && !b.build)) Finance.earn('fuel', A.mtow * FUEL_FEE_PER_T * countryDef().price);
+  },
+  // the de-icing truck sent (or the aircraft to the pad): its minutes and the fluid (sim/weather.js deice)
+  startDeice(f, t) {
+    const tr = f.tr;
+    if (!tr || tr.deice !== 'asked') return false;
+    tr.deice = 'going';
+    tr.deiceEnd = t + Weather.deice(f, t);
+    return true;
   },
   // the baggage carts sent: the tug and two carts drive over, unload and load, drive back (lost: some bags go astray)
   startBags(f, t, lost) {
@@ -99,7 +124,7 @@ const Turnaround = {
     tr.bags = 'going';
     const plan = Vehicles.plan('bagTug', f);
     const drive = plan ? Track.length(plan.pts) / VEHICLE_SPEED : 3;
-    tr.bagsEnd = t + drive + BAG_CART_MIN;
+    tr.bagsEnd = t + drive + BAG_CART_MIN * Events.k('turn', t);
     tr.bagsAt = tr.bagsEnd + BAG_CLAIM_MIN;
     if (plan) {
       Vehicles.add('bagTug', f, plan, t + drive, tr.bagsEnd, {});

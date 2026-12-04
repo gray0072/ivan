@@ -7,23 +7,28 @@
 // lines (game.day.inc) so the night can count the rest of the month from them (sim/month.js), small flows booked
 // without losing the fractions (flow), the brands' rent and the loan's interest at the night. Session 3 adds the
 // people and the systems (sim/people.js, sim/systems.js): the departments' wages and chiefs (teams), IT's wages (it) and
-// the systems' licences (licences) at the night, and the one-off lines of the ladder.
+// the systems' licences (licences) at the night, and the one-off lines of the ladder. Session 4 adds the energy of the
+// terminals (energy(): by their size and the month's temperature, less the solar fields) at the night, winter (ploughs,
+// de-icing fluid), incidents (cyber attacks, bird strikes, airprox investigations), and the income of property (the
+// hotel, the offices, the cargo terminal's forwarders), transit (the airport's share of bus and train tickets), special
+// flights (VIP, medical) and the owner's grants (sim/asks.js).
 // Used by sim/actions.js, sim/month.js, sim/cheats.js, the session 2 sim, ui/ (the HUD, Finance) and the tools.
 //
 // Kinds — out: build (buildings, paving, embankment, clearing, bulldozer, desks), land (land, houses), upkeep, wages,
 //              desks (agents and screeners by the hour), fines (to airlines: delays, diversions), interest (the loan),
 //              repay (the loan paid back); session 3: teams (the departments' wages and chiefs), it (IT's wages),
 //              licences (the systems'), systems (bought), hiring (recruiting a team), retraining, severance, drills,
-//              training;
+//              training; session 4: energy, winter, incidents;
 //         in:  refund (demolishing), cheat, landing, pax, security, shops, parking, cargo, fuel, stands (parking at
-//              the stand), rent (the brands, a month), loan (money borrowed).
+//              the stand), rent (the brands, a month), loan (money borrowed); session 4: property, transit, special, grant.
 // The day's kinds (DAY_KINDS) are what the played day stands for: the night counts the rest of the month from them.
 
 const DAY_KINDS = ['landing', 'pax', 'security', 'shops', 'parking', 'cargo', 'fuel', 'stands', 'desks', 'fines'];
 // the lines of income and of costs a month that come from running the airport (for the Finance screen's order)
-const FINANCE_IN = ['landing', 'pax', 'security', 'shops', 'parking', 'cargo', 'fuel', 'stands', 'rent', 'refund', 'loan', 'cheat'];
-const FINANCE_OUT = ['wages', 'teams', 'it', 'licences', 'upkeep', 'desks', 'fines', 'interest', 'repay', 'build', 'land',
-  'systems', 'hiring', 'retraining', 'severance', 'drills', 'training'];
+const FINANCE_IN = ['landing', 'pax', 'security', 'shops', 'parking', 'cargo', 'fuel', 'stands', 'rent', 'property', 'transit',
+  'special', 'grant', 'refund', 'loan', 'cheat'];
+const FINANCE_OUT = ['wages', 'teams', 'it', 'licences', 'upkeep', 'energy', 'desks', 'winter', 'fines', 'incidents', 'interest',
+  'repay', 'build', 'land', 'systems', 'hiring', 'retraining', 'severance', 'drills', 'training'];
 // the lines' English names (pass them through tr())
 const FINANCE_NAMES = {
   landing: 'Landing fees', pax: 'Passenger fees', security: 'Security fees', shops: 'Shops and cafés', parking: 'Parking',
@@ -31,7 +36,9 @@ const FINANCE_NAMES = {
   cheat: 'Cheats', wages: 'Wages (buildings)', teams: 'Wages (departments)', it: 'IT staff', licences: 'System licences',
   upkeep: 'Upkeep', desks: 'Desks open (agents, screeners)', fines: 'Fines to airlines', interest: 'Loan interest',
   repay: 'Loan repaid', build: 'Building', land: 'Land and houses', systems: 'Systems bought', hiring: 'Recruiting',
-  retraining: 'Retraining', severance: 'Severance pay', drills: 'Drills', training: 'Training'
+  retraining: 'Retraining', severance: 'Severance pay', drills: 'Drills', training: 'Training',
+  property: 'Hotel, offices, forwarders', transit: 'Bus and train tickets', special: 'VIP and medical flights', grant: "Owner's grants",
+  energy: 'Energy', winter: 'Ploughs and de-icing', incidents: 'Incidents'
 };
 
 const Finance = {
@@ -110,9 +117,42 @@ const Finance = {
     return { upkeep: Math.round(upkeep), wages: Math.round(wages), staff, total: Math.round(upkeep + wages + people.total + licences), lines,
       teams: people.teams, it: people.it, licences, jobs: people.jobs, people };
   },
+  // the terminals' energy a month now (heating below 15 °C, cooling above 20 °C), less the solar fields' (at most the
+  // bill): { gross, solar, net }
+  energyOf() {
+    const temp = Calendar.climate().temp + (WEATHER_SITES[game.site] ? WEATHER_SITES[game.site].temp : 0);
+    const k = 1 + ENERGY_HEAT_K * Math.max(0, 15 - temp) + ENERGY_COOL_K * Math.max(0, temp - 20);
+    let gross = 0;
+    for (const b of game.buildings) {
+      if (b.type !== 'terminal' || !Construction.working(b)) continue;
+      gross += TERMINALS[b.kind][b.build && b.build.from !== undefined ? b.build.from : b.size].paxHour * ENERGY_PER_PAXHOUR;
+    }
+    gross *= k * countryDef().price;
+    const fields = game.buildings.filter((b) => b.type === 'solar' && !b.build).length;
+    const solar = Math.min(gross, fields * SOLAR_SAVING * countryDef().price);
+    return { gross: Math.round(gross), solar: Math.round(solar), net: Math.round(gross - solar) };
+  },
+  energy() { return this.energyOf().net; },
+  // the property's and the transit's income a month (from the month's departing passengers): { hotel, offices, cargo,
+  // transit, total }
+  propertyOf() {
+    const price = countryDef().price, built = (t) => game.buildings.filter((b) => b.type === t && !b.build).length;
+    const pm = game.stats.paxMonths || [], dep = (pm.length ? pm[pm.length - 1] : 0) / 2;
+    const hotel = built('hotel') ? (built('hotel') * HOTEL_RENT + HOTEL_PER_PAX * dep / DAYS_PER_MONTH) * price : 0;
+    const offices = built('offices') * OFFICES_RENT * price;
+    const cargo = built('cargo') * CARGO_RENT * price;
+    let transit = 0;
+    for (const k of Object.keys(TRANSIT_SHARE)) if (built(k)) transit += dep * TRANSIT_SHARE[k] * TICKET_SHARE[k] * price;
+    return { hotel: Math.round(hotel), offices: Math.round(offices), cargo: Math.round(cargo), transit: Math.round(transit),
+      total: Math.round(hotel + offices + cargo + transit) };
+  },
   // the night: the month's upkeep and wages are paid, its books go into the history → the closed month
   closeMonth() {
     const m = this.monthly();
+    const p = this.propertyOf();
+    this.earn('property', p.hotel + p.offices + p.cargo);
+    this.earn('transit', p.transit);
+    this.spend('energy', this.energy());
     this.spend('upkeep', m.upkeep);
     this.spend('wages', m.wages);
     this.spend('teams', m.teams);

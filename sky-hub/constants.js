@@ -86,9 +86,10 @@ const AUTO_SLOW_X = 2;          // … to this × the real seconds of a game hou
 const TRAY_MAX = 8;             // tasks the tray holds; more go straight to the duty officer
 // game minutes from a task's appearance to its deadline (× the difficulty's taskTime); a game minute is a real second
 // at the busy pace and 1×, so these are the seconds a player has. A stand task's deadline is the landing.
-const TASK_DEADLINE = { stand: 10, turn: 10, checkin: 12, lane: 12, booth: 12 };
+const TASK_DEADLINE = { stand: 10, turn: 10, checkin: 12, lane: 12, booth: 12,
+  plough: 15, deice: 10, animal: 10, fix: 15, child: 12 };   // session 4: snow, de-icing, wildlife, the stuck belts, a lost child
 // game minutes the duty officer is late on top of the deadline (then does it poorly: a far stand, lost bags)
-const DUTY_LATE = { stand: 6, turn: 10, checkin: 20, lane: 20, booth: 20 };
+const DUTY_LATE = { stand: 6, turn: 10, checkin: 20, lane: 20, booth: 20, plough: 40, deice: 15, animal: 25, fix: 60, child: 30 };
 const DUTY_RIGHT = 0.6;         // the share of the duty officer's choices that are good ones
 const DUTY_FINE = 8000;         // what an airline charges when the duty officer sends its aircraft to a poor stand
 const TASK_TICK_MIN = 1;        // a job that cannot be done yet (no free stand) is tried again this many minutes later
@@ -130,7 +131,7 @@ const ENGINE_START_MIN = 1;
 const HOLD_MAX = 30;            // game minutes an arrival holds for the runway before it diverts
 const DEP_WAIT_MAX = 60;        // game minutes a departure waits at the holding point before it is cancelled
 const RUNWAY_MOVES_HOUR = 24;   // movements an hour on one runway with a small tower (a large tower × TOWER_L_X)
-const TOWER_L_X = 1.3;
+const TOWER_L_X = 1.5;          // session 4: 1.3 → 1.5 (radar, mixed mode: ~36 an hour a runway; two runways carry rank 6)
 const RUNWAY_HILL_X = 0.04;     // each hill or mountain tile under an approach takes this share off the movements an hour …
 const RUNWAY_HILL_MIN = 0.6;    // … down to this share
 const VALLEY_RUNWAY_X = 0.75;   // a valley's approach between the mountains: × the movements an hour
@@ -221,7 +222,9 @@ const REMOTE_WALK = 6;          // Passengers points a remote stand costs (the b
 const LOST_BAG_PAX = 8;         // … lost bags on a flight
 
 // ── loans (sim/loans.js) ──
-const LOAN_VALUE_SHARE = 0.08;  // the loan limit: this share of what is built …
+const LOAN_VALUE_SHARE = 0.4;   // the loan limit: this share of what is built …
+const LOAN_PROFIT_MONTHS = 24;  // … plus this many months of what running the airport earns (Loans.earnings) …
+const LOAN_PROFIT_SPAN = 6;     // … averaged over the last closed months
 const LOAN_MIN = 100 * MIO;     // … but at least this, × the difficulty's loanMul
 const LOAN_RATE = 0.04;         // interest a year, paid every month
 const LOAN_STEP = 10 * MIO;     // Take and Repay move the loan by this much
@@ -291,8 +294,112 @@ const POWER_CUT_MIN = 90;       // … every system down this long, unless a bac
 const IT_LOW_MORALE = 60;       // IT's morale below this makes breakdowns more frequent: × (1 + (this − morale) / this)
 const PAYBACK_NEVER = 120;      // months: a system paying back slower than this "never pays back" on its card
 
+// ── growth (session 4: sim/ranks.js, asks.js, market.js, airlines.js) ──
+const FINALE_RANK = 6;          // the rank of the final ("Airport of the year"); the game goes on after it
+// the network grows the demand: more passengers bring more destinations and more people who want to fly from here —
+// demand × (1 + HUB_K × (paxYear / 1 M)^HUB_EXP); at the capital it is ≈ × 1.5 at 1 M, × 3 at 5 M, × 10 at 40 M
+const HUB_K = 0.5;
+const HUB_EXP = 0.8;
+const AIRLINE_GROW_SHARE = 0.12;// a happy airline with demand and room grows by this share of its flights a month (at least 1)
+const AIRLINE_DUTY_MAX = 0.1;   // … but none grows after a day when more than this share of the tray's tasks went to the duty officer
+const ASKS_ACTIVE = 2;          // the owner's asks open at once (data/asks.js, in their order)
+const ASK_FIRST_DELAY = 0;      // months after a done ask before the next one opens
+const CHECKPOINT_DAWNS = 3;     // the dawns of the last months kept to continue from (and the start of every rank)
+
+// ── weather (session 4: sim/weather.js; the climate by month is in data/countries.js, the rest in data/weather.js) ──
+const SNOW_RATE = [0.8, 3];     // mm an hour of a snowfall (from … to; × the difficulty's weather on Hard)
+const SNOW_HOURS = [3, 10];     // how long a snowfall lasts, hours
+const SNOW_TASK_MM = 3;         // snow on a runway that makes "send the snow ploughs"
+const SNOW_CLOSE_MM = 12;       // … and closes it (until it is ploughed)
+const SNOW_MELT_MM = 0.6;       // mm an hour that melt on a runway above 1 °C with nothing falling
+const PLOUGH_MIN = 14;          // game minutes a runway is closed while the depot's ploughs clear it …
+const PLOUGH_PER = 0.25;        // … ÷ (1 + this × each plough bought)
+const PLOUGH_HIRED_MIN = 35;    // without a depot a hired contractor clears it, slower …
+const PLOUGH_HIRED_COST = 60000;// … for this (× the price level; the line `winter`)
+const PLOUGH_COST = 8000;       // the depot's fuel and wear for one clearing (× the price level)
+const DEICE_STAND_MIN = 10;     // game minutes de-icing an aircraft at its stand (the handler's truck) …
+const DEICE_PAD_MIN = 4;        // … and at a de-icing pad on the way out
+const DEICE_FLUID_PER_T = 140;  // de-icing fluid per tonne of MTOW (× the price level; × 0.6 with glycol recovery)
+const FROST_TEMP = 0;           // at or below this (°C) a morning or a foggy hour needs de-icing too
+const FOG_DENSE = 0.6;          // fog this thick closes a runway without ILS …
+const FOG_MOVES_X = 0.6;        // … and cuts the movements an hour of one with ILS to this share
+const STORM_MOVES_X = 0.6;      // a thunderstorm overhead: the runway's movements an hour × this; the ramp stops (lightning)
+const CROSSWIND_SIN_GALE = 0.35;// in a gale a crosswind this far across closes a runway (CROSSWIND_SIN otherwise)
+const HEAT_TEMP = 33;           // °C of the day's top from which it is a heat day: tired people, air conditioning …
+const HEAT_RUNWAY = 2500;       // … and jets on a runway shorter than this take off lighter:
+const HEAT_PAYLOAD = 0.85;      // their passengers × this
+const COVER_PER_MM = 0.06;      // the snow cover on the ground (0..1) a mm of snowfall adds; it melts COVER_MELT an hour
+const COVER_MELT = 0.03;        // above 1 °C (× the degrees above, up to 5)
+const WEATHER_TELL_MIN = 30;    // a weather turn is announced (event `weather`) this many game minutes ahead
+
+// ── events (session 4: sim/events.js; the list is in data/events.js) ──
+const EVENT_CHANCE = 0.45;      // the chance a month of a random event on the played day (a trouble × the difficulty's trouble)
+const EVENT_GAP = 1;            // months without one after an event
+const VIP_FEE = 0.6 * MIO;      // a VIP flight's handling fee (× the price level)
+const MEDICAL_FEE = 0.15 * MIO; // a medical landing's fee
+const CYBER_MIN = 180;          // game minutes every system is down in a cyber attack …
+const CYBER_COST = 4 * MIO;     // … and what the clean-up costs (× the price level)
+const BAGS_STUCK_X = 0.25;      // the baggage sorting rate while the belts are stuck
+const FUEL_SHORT_X = 2.5;       // × the fuelling time while the tanker is late
+const CONTRACT_STRIKE_X = 1.8;  // × the turnaround's fuel and bags times while the handlers' contractor strikes
+const FLU_DESKS_X = 0.8;        // a flu wave at level 0: the counters', lanes' and booths' rates × this
+const POWER_DESKS_X = 0.5;      // a power cut without a backup station: the counters' and lanes' rates × this
+const BIRD_STRIKE_COST = 0.8 * MIO; // a bird strike (birds not chased away in time): the engine's inspection
+const PEAK_K = { concert: 1.2, sports: 1.25, christmas: 1.12 };  // × the month's demand of a peak
+
+// ── the meters (session 4: sim/meters.js) ──
+const METER_NIGHT_EMA = 0.35;   // the share of the way Neighbours, Safety and Green move to their target each month
+const NEIGH_BASE = 72;          // Neighbours: the target from this − the noise over homes − the cars + the jobs + transit
+const NEIGH_NOISE_K = 0.006;    // points per house in the noise footprints per flight a day (× 1 + NEIGH_NIGHT_X × night share)
+const NEIGH_NOISE_MAX = 40;
+const NEIGH_NIGHT_X = 2;
+const NEIGH_CARS_K = 0.0012;    // points per car a day on the roads (drivers among the departing passengers) …
+const NEIGH_CARS_MAX = 15;
+const NEIGH_JOBS_K = 0.03;      // … + points per job at the airport, up to NEIGH_JOBS_MAX
+const NEIGH_JOBS_MAX = 15;
+const NEIGH_TRANSIT = { busStop: 3, rail: 8 };   // + points for a bus stop and a railway station
+const NEIGH_COMPLAIN = 40;      // below this the neighbours complain (a letter every night) …
+const NEIGH_CURFEW = 35;        // … below this the town limits night flights to CURFEW …
+const CURFEW = [6 * 60 + 30, 22 * 60];
+const NEIGH_COURT = 30;         // … below this the court blocks a new runway
+const SAFETY_BASE = 92;         // Safety: the target from this − the risks (each up to its points)
+const SAFETY_FIRE_PT = 12;      // points per fire category short of the biggest aircraft flying
+const SAFETY_PTS = { birds: 12, snow: 14, pavement: 14, security: 14 };   // each risk's points at its worst
+const SAFETY_LEVEL_K = [1, 0.45, 0.25, 0.12];    // × a risk by the level of its service (by hand … integrated)
+const SAFETY_WEAR_MONTHS = 48;  // months for the pavements to wear out fully without maintenance
+const SAFETY_SEC_PAX = 4000;    // departing passengers a day at which security misses count fully
+const SAFETY_WARN = 50;         // below this a warning every night …
+const SAFETY_MIN = 35;          // … below this a runway or a terminal closes until the risk is fixed
+const AIRPROX_BELOW = 50;       // below this an airprox may happen: chance AIRPROX_CHANCE × (AIRPROX_BELOW − safety) / AIRPROX_BELOW a month
+const AIRPROX_CHANCE = 0.5;
+const AIRPROX_COST = 6 * MIO;   // the investigation (× the price level), the airlines' moods − AIRPROX_MOOD
+const AIRPROX_MOOD = 6;
+const GREEN_RANK = 4;           // the Green meter counts from this rank
+const GREEN_BASE = 50;          // Green: the target from this + solar, transit, glycol recovery − energy and fluid
+const GREEN_SOLAR = 8;          // points per solar field (up to 3)
+const GREEN_TRANSIT = { busStop: 5, rail: 15 };
+const GREEN_ENERGY_K = 2;       // points off per M of energy a month (up to GREEN_ENERGY_MAX)
+const GREEN_ENERGY_MAX = 20;
+
+// ── money of session 4 (sim/finance.js lines energy, winter, property, transit, grant) ──
+const ENERGY_PER_PAXHOUR = 500; // a terminal's energy a month per passenger an hour of its size (× the price level) …
+const ENERGY_HEAT_K = 0.04;     // … × (1 + this × degrees below 15 °C + ENERGY_COOL_K × degrees above 20 °C)
+const ENERGY_COOL_K = 0.08;
+const SOLAR_SAVING = 0.35 * MIO;// a solar field's energy a month (× the price level), at most the bill
+const HOTEL_RENT = 0.5 * MIO;   // a hotel's rent a month (× the price level) …
+const HOTEL_PER_PAX = 60;       // … + this per departing passenger a day
+const OFFICES_RENT = 0.55 * MIO;// an office block's rent a month
+const CARGO_RENT = 0.4 * MIO;   // a cargo terminal's rent from the forwarders a month
+const TRANSIT_SHARE = { busStop: 0.12, rail: 0.25 };   // departing passengers who come by bus / by train …
+const TICKET_SHARE = { busStop: 8, rail: 30 };         // … and the airport's share of each ticket
+const TRANSIT_ATTRACT = { busStop: 1.02, rail: 1.06 }; // × the demand
+
+// ── debt and bankruptcy (session 4: sim/debt.js; the months by difficulty: DIFFICULTY debtMonths) ──
+const RESURFACE_SHARE = 0.15;   // resurfacing a runway costs this share of its price (Safety's pavements)
+const DEBT_SELL_SHOW = 6;       // the warning letter lists this many things that could be sold
+
 // ── save & settings ──
-const SAVE_VERSION = 1;      // the version of skyHub.game.v1's content; a save of another version loads as none
+const SAVE_VERSION = 1;     // the version of skyHub.game.v1's content; a save of another version loads as none
 const SETTINGS_DEFAULTS = { grid: false, noise: false };   // skyHub.settings.v1 (track C adds its own keys)
 
 // ── render & ui (track C) ──

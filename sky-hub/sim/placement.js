@@ -320,6 +320,8 @@ function checkRunway(len, o, opts) {
     lock = lock || lockedReason(RUNWAY_COUNT_RANK[count]);
   }
   if (lock) return fail(lock);
+  // session 4: the neighbours took the airport to court — no new runway until they are happier (sim/meters.js)
+  if (!self && game.buildings.some((b) => b.type === 'runway') && typeof Meters !== 'undefined' && Meters.court()) return fail(tr('The neighbours took you to court: no new runway until they are happier'));
   const site = curSite();
   if (site.runwayAxis && axis !== site.runwayAxis) return fail(tr('In the valley a runway runs only along it'));
   // the strips of the other runways (a lengthened runway's own strip does not count against it)
