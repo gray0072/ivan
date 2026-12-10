@@ -37,6 +37,7 @@ const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'Ju
 // ── money ──
 const WAGE_MONTH = 45000;       // what one member of staff costs a month with all taxes, × the country's wage level
 const DEMOLISH_REFUND = 0.1;    // share of a building's price given back when it is demolished
+const MOVE_SHARE = 0.15;        // moving a building (the card's Move) costs this share of its value, plus clearing at the new place
 const EXPAND_EXTRA = 0.2;       // growing a terminal (or lengthening a runway) costs the price difference + this share of it
 const FOREST_CLEAR_PRICE = 0.2 * MIO;   // per forest tile cleared (by building on it or by the bulldozer)
 const ROCK_CLEAR_PRICE = 0.1 * MIO;     // per lava-rock tile levelled under a building

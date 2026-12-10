@@ -123,7 +123,7 @@ const BuildBar = (() => {
       const title = name + ' — ' + toolGives(t);
       if (b.title !== title) b.title = title;
     }
-    document.getElementById('rotBtn').hidden = !oriented(tool ? TOOL_BY_ID[tool] : null);
+    { const mv = typeof Placing !== 'undefined' && Placing.moving; document.getElementById('rotBtn').hidden = !oriented(tool ? TOOL_BY_ID[tool] : mv ? toolOfBuilding(mv) : null); }
     measure();
   }
   // the bar's height for the cards and the ✔ ✖ above it (a CSS variable)

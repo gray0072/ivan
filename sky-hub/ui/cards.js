@@ -113,6 +113,10 @@ const Cards = (() => {
       if (c.level >= u.max) { html += '<p class="fine">✔ ' + tr(u.name) + lvl + '</p>'; continue; }
       html += act('up:' + k, tr(u.name) + lvl, c.cost, c.ok, c.reason);
     }
+    if (!b.build) {
+      const why = moveBlock(b), fee = moveFee(b);
+      html += act('move', tr('Move'), fee, !why && game.money >= fee, why || tr('Not enough money'));
+    }
     const refund = Math.round(b.value * DEMOLISH_REFUND);
     html += '<button class="act ' + (sure ? 'sure' : 'danger') + '" data-act="demolish"><span>' + (sure ? tr('Sure? Demolish') : tr('Demolish')) + '</span><small>' +
       tr('+{money} back', { money: fmtMoney(refund) }) + '</small></button>';
@@ -141,6 +145,7 @@ const Cards = (() => {
       close();
       return;
     }
+    if (a === 'move') { const mb = b; close(); Placing.startMove(mb); Sfx.click(); return; }
     sure = false;
     let r = null;
     if (a === 'expand') r = Actions.expand(b.id);

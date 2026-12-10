@@ -278,7 +278,7 @@ function checkBuilding(type, o, opts) {
 }
 
 // a terminal's whole plot (contracts § 1): the building at size 0, the rest its reserve
-function checkTerminal(kind, o) {
+function checkTerminal(kind, o, opts) {
   const dir = (o.dir | 0) & 3, size = footprint('terminal', { kind, dir });
   const fp = { x: o.x, y: o.y, w: size.w, h: size.h, dir };
   const tiles = rectTiles(fp.x, fp.y, fp.x + fp.w - 1, fp.y + fp.h - 1);
@@ -295,7 +295,7 @@ function checkTerminal(kind, o) {
     cost += g.extra; clear += g.extra;
   }
   const warnings = extrasWarnings(0, clear).concat(needsWarnings('terminal', fp, dir));
-  if (game.money < cost) return placeResult(false, cost, tr('Not enough money'), warnings, tiles, { fp });
+  if (!(opts && opts.ignoreMoney) && game.money < cost) return placeResult(false, cost, tr('Not enough money'), warnings, tiles, { fp });
   return placeResult(true, cost, null, warnings, tiles, { fp });
 }
 
@@ -488,4 +488,50 @@ function upgradeCheck(b, key) {
   if (u.contact && !isContactStand(b)) return placeResult(false, cost, tr('Only on a stand next to a terminal'), [], [], extra);
   if (game.money < cost) return placeResult(false, cost, tr('Not enough money'), [], [], extra);
   return placeResult(true, cost, null, [], [], extra);
+}
+
+// ── moving a building (the card's Move) ──
+
+// the build-bar tool a building was made with (its type, a runway's length, a terminal's kind)
+function toolOfBuilding(b) {
+  return BUILD_TOOLS.find((t) => t.type === b.type && (b.type === 'runway' ? t.len === b.len : b.type === 'terminal' ? t.kind === b.kind : true)) || null;
+}
+function moveFee(b) { return Math.round(b.value * MOVE_SHARE); }
+// why b cannot be picked up now (null = it can): under construction, or busy in the played day
+function moveBlock(b) {
+  if (b.build) return tr('Wait until it is built');
+  if (game.phase === 'day' && game.day) {
+    if (b.type === 'runway' || b.type === 'terminal') return tr('Busy in the day: move it at night');
+    const st = game.day.stands && game.day.stands[b.id];
+    if (st && (st.occ || st.res)) return tr('An aircraft is on it: move it later');
+  }
+  return null;
+}
+// where b may stand if moved to o (as placeCheck's o for its tool) → placeResult with the cost = the moving fee + ground
+// clearing; the building's own place counts as free
+function moveCheck(b, o) {
+  if (!game) return placeResult(false, 0, tr('No game'));
+  const tool = toolOfBuilding(b), fee = moveFee(b);
+  if (!tool) return placeResult(false, fee, tr('No such tool'));
+  const block = moveBlock(b);
+  if (block) return placeResult(false, fee, block);
+  const at = game.buildings.indexOf(b);
+  eachTile(b, (x, y, i) => { if (run.occ[i] === b.id) run.occ[i] = 0; });
+  game.buildings.splice(at, 1);
+  run.zonesDirty = run.linksDirty = true;
+  let c, base;
+  try {
+    updateLinks();
+    if (b.type === 'runway') { c = checkRunway(b.len, o, { ignoreMoney: true }); base = BUILDINGS.runway.price[b.len]; }
+    else if (b.type === 'terminal') { c = checkTerminal(b.kind, o, { ignoreMoney: true }); base = TERMINALS[b.kind][0].price; }
+    else { c = checkBuilding(b.type, o, { ignoreMoney: true }); base = BUILDINGS[b.type].price; }
+  } finally {
+    game.buildings.splice(at, 0, b);
+    eachTile(b, (x, y, i) => { run.occ[i] = b.id; });
+    run.zonesDirty = run.linksDirty = true;
+  }
+  const cost = fee + Math.max(0, Math.round(c.cost - base * priceMul()));
+  if (c.ok && c.fp.x === b.x && c.fp.y === b.y && (c.fp.dir || 0) === (b.dir || 0) && (c.fp.axis || b.axis) === b.axis) return Object.assign(c, { ok: false, cost, reason: tr('It stands here already') });
+  if (c.ok && game.money < cost) return Object.assign(c, { ok: false, cost, reason: tr('Not enough money') });
+  return Object.assign(c, { cost });
 }

@@ -2,9 +2,9 @@
 
 // Sky Hub — the only entry the UI calls to change the airport: place a building, a runway or a terminal, draw a line
 // or a rectangle (taxiways, roads, fences, the bulldozer; apron, land, houses), demolish (DEMOLISH_REFUND of its value
-// back), expand a terminal, lengthen a runway, buy an upgrade from a card. Each asks sim/placement.js first, pays
+// back), move a building (MOVE_SHARE of its value), expand a terminal, lengthen a runway, buy an upgrade from a card. Each asks sim/placement.js first, pays
 // through sim/finance.js, starts the work in sim/construction.js, returns { ok, reason, cost, … } and emits an event
-// (placed, lineBuilt, landBought, housesBought, bulldozed, demolished, expandStarted, runwayExtendStarted, upgraded;
+// (placed, lineBuilt, landBought, housesBought, bulldozed, demolished, moved, expandStarted, runwayExtendStarted, upgraded;
 // cantBuild { tool, reason } when it cannot). Session 2 adds the played day's hands — do a task of the tray (one tap
 // or a choice), Q for the oldest, drag a plane to a stand — and the terminal's counters, lanes and booths (open, buy),
 // its shop places, the charge levels by terminal kind, the answer to an airline's offer and the loan; these return
@@ -103,6 +103,27 @@ const Actions = {
     if (!b) return { ok: false, reason: tr('No such building'), cost: 0 };
     const refund = removeBuilding(b);
     return { ok: true, reason: null, cost: 0, refund };
+  },
+
+  // the card's Move: the building is picked up and set down at o (as placeCheck's o for its tool) for MOVE_SHARE of its value
+  move(id, o) {
+    const b = run.byId.get(id);
+    if (!b) return { ok: false, reason: tr('No such building'), cost: 0 };
+    const c = moveCheck(b, o);
+    if (!c.ok) return this.fail('move', c);
+    const from = { x: b.x, y: b.y, w: b.w, h: b.h };
+    eachTile(b, (x, y, i) => { if (run.occ[i] === b.id) run.occ[i] = 0; });
+    b.x = c.fp.x; b.y = c.fp.y; b.w = c.fp.w; b.h = c.fp.h;
+    if (b.type === 'runway') { b.axis = c.fp.axis; b.since = game.month; } else b.dir = c.fp.dir || 0;
+    eachTile(b, (x, y, i) => { run.occ[i] = b.id; });
+    if (b.type === 'runway') { prepareRunwayGround(c.zones); run.zonesDirty = true; }
+    else if (!BUILDINGS[b.type] || !BUILDINGS[b.type].onApron) prepareGround(c.tiles);
+    run.linksDirty = true;
+    Finance.spend('build', c.cost);
+    mapChanged(from.x, from.y, from.x + from.w - 1, from.y + from.h - 1);
+    mapChanged(b.x, b.y, b.x + b.w - 1, b.y + b.h - 1);
+    GameEvents.emit('moved', { b, from, cost: c.cost });
+    return { ok: true, reason: null, cost: c.cost, b, warnings: c.warnings };
   },
 
   // the terminal card's Expand: the next size on the same plot, built in nights; half capacity meanwhile

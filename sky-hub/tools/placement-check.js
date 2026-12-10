@@ -21,7 +21,7 @@ function tests() {
   const results = [];
   const check = (name, cond, detail) => results.push({ name, ok: !!cond, detail: cond ? '' : (detail === undefined ? '' : JSON.stringify(detail)) });
   const events = [];
-  for (const e of ['placed', 'completed', 'lineBuilt', 'landBought', 'housesBought', 'bulldozed', 'demolished', 'expandStarted',
+  for (const e of ['placed', 'completed', 'lineBuilt', 'landBought', 'housesBought', 'bulldozed', 'demolished', 'moved', 'expandStarted',
     'runwayExtendStarted', 'upgraded', 'cantBuild', 'night', 'dawn', 'cheat', 'rank', 'money', 'mapChanged', 'newGame', 'loaded']) {
     GameEvents.on(e, (d) => events.push([e, d]));
   }
@@ -221,6 +221,27 @@ function tests() {
   check('speed 4', Math.abs(game.clock - (DAY_START + 4 * 60 * 60 / HOUR_SECONDS.empty / 60)) < 1e-6, game.clock);
   Month.setSpeed(SPEED_DEFAULT);
   game.clock = DAY_START;
+
+  // moving a building: the old place is free, the fee is MOVE_SHARE of its value, the same place is refused
+  {
+    const ox = park.x, oy = park.y, fee = Math.round(park.value * MOVE_SHARE);
+    r = moveCheck(park, { x: ox, y: oy, dir: park.dir });
+    check('move: the same place is refused', !r.ok && /already/.test(r.reason), r);
+    let spot = null;
+    for (let dy = -6; dy <= 6 && !spot; dy++) for (let dx = -6; dx <= 6 && !spot; dx++) {
+      if (Math.abs(dx) + Math.abs(dy) < 3) continue;
+      const c = moveCheck(park, { x: ox + dx, y: oy + dy, dir: park.dir });
+      if (c.ok) spot = { x: ox + dx, y: oy + dy };
+    }
+    check('move: a free spot is found', !!spot);
+    if (spot) {
+      money1 = game.money;
+      r = Actions.move(park.id, { x: spot.x, y: spot.y, dir: park.dir });
+      check('move: paid, the old tile free, the new one taken', r.ok && game.money <= money1 - fee && !buildingAt(ox, oy) && buildingAt(spot.x, spot.y) === park && fired('moved'), r);
+      r = Actions.move(park.id, { x: ox, y: oy, dir: park.dir });
+      check('move back', r.ok && buildingAt(ox, oy) === park && !buildingAt(spot.x, spot.y), r);
+    }
+  }
 
   // demolish and the bulldozer
   money1 = game.money;

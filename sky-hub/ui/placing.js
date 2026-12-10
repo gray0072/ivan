@@ -15,8 +15,10 @@ const Placing = (() => {
   let drag = null;          // { tool, x0, y0, x1, y1, check }
   let pending = null;       // { tool, u, v } a ghost waiting for ✔ on a touch screen
   let ghostCache = null;    // { key, ghost }
+  let moving = null;        // { b, tool } a building picked up by the card's Move, to be set down somewhere
 
   const toolOf = (id) => (id ? TOOL_BY_ID[id] : null);
+  const curId = () => (moving ? moving.tool : BuildBar.tool);
   function isBig(t) {
     if (!t || t.drag) return false;
     if (t.type === 'runway' || t.type === 'terminal') return true;
@@ -42,7 +44,7 @@ const Placing = (() => {
   // the placement of tool t with the pointer at the map point (u, v): { o, check }
   function ghostAt(id, u, v) {
     const t = toolOf(id);
-    const key = id + ':' + Math.floor(u * 2) + ':' + Math.floor(v * 2) + ':' + dir + ':' + axis + ':' + MapView.version + ':' + Math.round(game.money / 1000);
+    const key = (moving ? 'mv' + moving.b.id : '') + id + ':' + Math.floor(u * 2) + ':' + Math.floor(v * 2) + ':' + dir + ':' + axis + ':' + MapView.version + ':' + Math.round(game.money / 1000);
     if (ghostCache && ghostCache.key === key) return ghostCache.ghost;
     let o;
     if (t.type === 'runway') o = { x: Math.floor(u), y: Math.floor(v), axis };
@@ -50,14 +52,14 @@ const Placing = (() => {
       const fp = t.type === 'terminal' ? footprint('terminal', { kind: t.kind, dir }) : footprint(t.type, { dir: BUILDINGS[t.type].oriented ? dir : 0 });
       o = { x: Math.floor(u - fp.w / 2 + 0.5), y: Math.floor(v - fp.h / 2 + 0.5), dir: BuildBar.oriented(t) ? dir : 0 };
     }
-    const check = placeCheck(id, o);
+    const check = moving ? moveCheck(moving.b, o) : placeCheck(id, o);
     const ghost = { tool: id, o, check, fp: check.fp };
     ghostCache = { key, ghost };
     return ghost;
   }
 
   function view() {
-    const id = BuildBar.tool;
+    const id = curId();
     let ghost = null, line = null;
     if (drag) line = { tool: drag.tool, check: drag.check };
     else if (pending) ghost = ghostAt(pending.tool, pending.u, pending.v);
@@ -113,6 +115,7 @@ const Placing = (() => {
   }
   function clear() {
     drag = null;
+    moving = null;
     pending = null;
     $('confirmBar').hidden = true;
     ghostCache = null;
@@ -120,11 +123,11 @@ const Placing = (() => {
   function confirm() {
     if (!pending) return;
     const g = ghostAt(pending.tool, pending.u, pending.v);
-    const r = place(pending.tool, g.o);
+    const r = moving ? doMove(g.o) : place(pending.tool, g.o);
     if (r.ok) clear();
   }
   function rotate() {
-    const t = toolOf(pending ? pending.tool : BuildBar.tool);
+    const t = toolOf(pending ? pending.tool : curId());
     if (!t || !BuildBar.oriented(t)) return false;
     if (t.type === 'runway') {
       if (curSite().runwayAxis) { Hud.banner(tr('In the valley a runway runs only along it')); return true; }
@@ -133,6 +136,29 @@ const Placing = (() => {
     ghostCache = null;
     Sfx.click();
     return true;
+  }
+
+  // the card's Move: b is in hand until it is set down (a click, or ✔ on a touch screen) or Esc
+  function doMove(o) {
+    const b = moving.b, name = tr(bName(b));
+    const r = Actions.move(b.id, o);
+    if (r.ok) { Hud.banner(tr('{name} moved: {money}', { name, money: fmtMoney(r.cost) })); clear(); }
+    return r;
+  }
+  function startMove(b) {
+    BuildBar.pick(null);
+    clear();
+    const t = toolOfBuilding(b);
+    if (!t) return;
+    moving = { b, tool: t.id };
+    if (t.type === 'runway') axis = b.axis; else dir = b.dir || 0;
+    $('rotBtn').hidden = !BuildBar.oriented(t);
+    Hud.banner(tr('Pick a new place for it · Esc cancels'));
+    if (lastTouch) {
+      pending = { tool: t.id, u: b.x + b.w / 2, v: b.y + b.h / 2 };
+      $('confirmBar').hidden = false;
+      $('placeRot').hidden = !BuildBar.oriented(t);
+    }
   }
 
   // ---------- the map's gestures (from game.js) ----------
@@ -145,11 +171,16 @@ const Placing = (() => {
   // → true when the tap was a building action (else game.js opens a card)
   function onTap(x, y, touch) {
     lastTouch = touch;
-    const id = BuildBar.tool, t = toolOf(id);
+    const id = curId(), t = toolOf(id);
     if (!t) return false;
     const m = Iso.screenToMap(x, y), tile = Iso.tileAt(x, y);
     if (t.drag) {
       if (tile) applyDrag({ tool: id, x0: tile.x, y0: tile.y, x1: tile.x, y1: tile.y });
+      return true;
+    }
+    if (moving) {
+      if (touch) { pending = { tool: id, u: m.u, v: m.v }; ghostCache = null; $('confirmBar').hidden = false; $('placeRot').hidden = !BuildBar.oriented(t); }
+      else doMove(ghostAt(id, m.u, m.v).o);
       return true;
     }
     if (touch && isBig(t)) {
@@ -197,7 +228,7 @@ const Placing = (() => {
   $('rotBtn').addEventListener('click', rotate);
 
   return {
-    view, updateTip, clear, confirm, rotate, picked, onHover, onTap, onDragStart, onDragMove, onDragEnd, onCancel,
-    get busy() { return !!(drag || pending); }, get dir() { return dir; }, get axis() { return axis; }
+    view, updateTip, clear, confirm, rotate, picked, startMove, onHover, onTap, onDragStart, onDragMove, onDragEnd, onCancel,
+    get busy() { return !!(drag || pending || moving); }, get moving() { return moving ? moving.b : null; }, get dir() { return dir; }, get axis() { return axis; }
   };
 })();

@@ -26,7 +26,7 @@ const MapView = (() => {
   const cache = {};               // name → { v, data }
   const shown = { alpha: 0, night: 0, tint: '#0a1230' };   // the light as drawn (eased towards Sky.light)
 
-  for (const ev of ['mapChanged', 'placed', 'completed', 'demolished', 'expandStarted', 'runwayExtendStarted', 'upgraded', 'newGame', 'loaded', 'housesBought', 'landBought']) {
+  for (const ev of ['mapChanged', 'placed', 'completed', 'demolished', 'moved', 'expandStarted', 'runwayExtendStarted', 'upgraded', 'newGame', 'loaded', 'housesBought', 'landBought']) {
     GameEvents.on(ev, () => { version++; });
   }
   function cached(name, make) {
