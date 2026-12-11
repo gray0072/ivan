@@ -112,7 +112,8 @@ const Cards = (() => {
       if (u.size !== undefined && b.size < u.size) continue;   // (the refit waits for a bigger size)
       const lvl = u.max > 1 ? ' (' + c.level + ' / ' + u.max + ')' : '';
       if (c.level >= u.max) { html += '<p class="fine">✔ ' + tr(u.name) + lvl + '</p>'; continue; }
-      html += act('up:' + k, tr(u.name) + lvl, c.cost, c.ok, c.reason);
+      // (playtest round 4 · D22) the refit says what a level gives: "Refit: +20 % capacity (0 / 2)"
+      html += act('up:' + k, (k === 'refit' ? tr('Refit: +{p} % capacity', { p: Math.round(REFIT_K * 100) }) : tr(u.name)) + lvl, c.cost, c.ok, c.reason);
     }
     if (!b.build) {
       const why = moveBlock(b), fee = moveFee(b);

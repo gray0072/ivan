@@ -218,6 +218,7 @@ const FinanceScreen = (() => {
     h += '</div><div>';
     h += '<h3>' + esc(tr('Money by month')) + '</h3>' + chart();
     h += loanBlock(L);
+    h += ProgrammesUI.html();   // (round 3 · LATE: the grand programmes, ui/programmes.js; playtest round 4 · D23: up here, after the loan and before the season and the charges)
     h += season();
     // the charges
     h += '<h3>' + esc(tr('Charges')) + '</h3><div class="charges">';
@@ -228,7 +229,6 @@ const FinanceScreen = (() => {
     }
     h += '<p class="fine">' + esc(tr('Low: draws airlines and growth, earns less · High: more money now, airlines grumble')) + '</p></div>';
     h += '</div></div>';
-    h += ProgrammesUI.html();   // (round 3 · LATE: the grand programmes, ui/programmes.js)
     h += '<h3>' + esc(tr('Payback of investments')) + '</h3>' + Development.paybackHtml();
     h += '<p class="fine">' + esc(tr('What each would earn and cost a month at today\'s traffic, and how long its price takes to come back (at double the traffic too). The full list by rank: Development (D).')) + '</p>';
     return h;
@@ -261,6 +261,10 @@ const FinanceScreen = (() => {
     if (opts && opts.focus === 'loan' && tab === 'money') {
       const box = panel.querySelector('#finLoan');
       if (box) { box.classList.add('flash'); requestAnimationFrame(() => box.scrollIntoView({ block: 'center' })); }
+    }
+    if (opts && opts.focus === 'prog' && tab === 'money') {     // (playtest round 4 · D23: Development's "Grand programmes")
+      const box = panel.querySelector('#finProg');
+      if (box) requestAnimationFrame(() => box.scrollIntoView({ block: 'start' }));
     }
     if (opts && opts.dom) {
       const row = panel.querySelector('.svc[data-dom="' + opts.dom + '"]');

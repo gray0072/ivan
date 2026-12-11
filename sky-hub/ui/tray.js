@@ -41,7 +41,7 @@ const Tray = (() => {
     const now = performance.now();
     if (now - teamsAt < 500) return;
     teamsAt = now;
-    const chips = [];
+    const chips = [], alerts = [];
     for (const dom of Systems.ids()) {
       const D = DOMAINS[dom], lv = Systems.level(dom);
       if (!D.tasks.length || !lv) continue;
@@ -50,11 +50,19 @@ const Tray = (() => {
       else if (lv >= 2 && Systems.down(dom)) { word = tr('down'); cls = 'bad'; }
       else if (lv === 1 && !People.ready(dom)) { word = tr('vetting'); cls = 'mid'; }
       else word = lv === 1 ? tr('team') : tr('system');
-      chips.push('<span class="tt ' + cls + '" title="' + tr(D.name) + ': ' + tr(Systems.def(dom).name) + '">' + D.icon + '<small>' + word + '</small></span>');
+      const chip = '<span class="tt ' + cls + '" title="' + tr(D.name) + ': ' + tr(Systems.def(dom).name) + '">' + D.icon + '<small>' + word + '</small></span>';
+      chips.push(chip);
+      if (cls === 'bad') alerts.push(chip);
     }
-    const h = chips.length ? '<span class="ttLabel">' + tr('Done for you:') + '</span>' + chips.join('') : '';
+    // (playtest round 4 · D46) one chip with today's number — "Done for you: 736" — that opens the list of services on a tap; a service on
+    // strike or down stays in view next to it
+    const n = game.day && game.day.st ? game.day.st.tasks.team : 0;
+    const h = chips.length ? '<button class="ttSum' + (teamsOpen ? ' on' : '') + '" title="' + tr('Tasks the teams and systems did today: tap for the list') + '"><span class="ttLabel">' + tr('Done for you:') + '</span> <b>' + fmtNum(n) + '</b></button>' +
+      (teamsOpen ? chips.join('') : alerts.join('')) : '';
     if (h !== teamsHtml) { teamsHtml = h; teamsEl.innerHTML = h; teamsEl.hidden = !h; }
   }
+  let teamsOpen = false;
+  teamsEl.addEventListener('click', (e) => { if (!e.target.closest('.ttSum')) return; teamsOpen = !teamsOpen; teamsAt = 0; teams(); Sfx.click(); });
 
   // ---------- every frame ----------
   function update(playing) {
@@ -127,7 +135,8 @@ const Tray = (() => {
     let text;
     if (k.kind === 'stand') {
       const st = f && f.stand && Stands.get(f.stand);
-      text = st ? tr('Duty officer: {no} to a {code} stand, late', { no, code: st.code + (st.contact ? '' : ' ' + tr('(remote)')) }) : tr('Duty officer: {no} given a stand, late', { no });
+      const code = st ? st.code + (st.contact ? '' : ' ' + tr('(remote)')) : '';
+      text = !st ? tr('Duty officer: {no} given a stand, late', { no }) : st.code === 'C' ? tr('Duty officer: {no} to a {code} stand, late', { no, code }) : tr('Duty officer: {no} to an {code} stand, late', { no, code });
     } else if (k.kind === 'turn') text = tr('Duty officer: trucks sent to {no}, late', { no });
     else if (k.kind === 'deice') text = tr('Duty officer: {no} de-iced, late', { no: (Flights.get(k.target) || {}).no || '' });
     else if (k.kind === 'board') text = tr('Duty officer: boarding called for {no}, late', { no: (Flights.get(k.target) || {}).no || '' });

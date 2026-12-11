@@ -45,6 +45,9 @@ const AirlinesScreen = (() => {
   function render() {
     let h = '<div class="scrHead"><h1>✈️ ' + esc(tr('Airlines')) + '</h1><button class="x" data-act="close" aria-label="' + esc(tr('Close')) + '">✖</button></div>';
     if (game.offer && AIRLINES[game.offer.airline]) h += offerHtml(game.offer);
+    // (playtest round 4 · D17) the airlines hold back because the duty officer does too many of the jobs: the cause, on the screen
+    const hold = Airlines.holdBack();
+    if (hold) h += '<p class="marketLine holdBack">🚧 ' + esc(hold.text) + '</p>';
     // who flies here
     const ids = Object.keys(game.airlines);
     h += '<h3>' + esc(tr('Flying here')) + '</h3>';
@@ -54,24 +57,33 @@ const AirlinesScreen = (() => {
       for (const id of ids.sort((x, y) => game.airlines[y].flights - game.airlines[x].flights)) {
         const al = game.airlines[id], t = al.term && run.byId.get(al.term);
         const disc = al.disc && game.month < al.disc.until ? ' · ' + tr('discount {p} % until {date}', { p: Math.round(al.disc.share * 100), date: Calendar.label(al.disc.until) }) : '';
+        const why = Airlines.moodWhy(id);   // (playtest round 4 · D44: the cause beside the mood)
         h += '<div class="al">' + logo(id, 40) + '<div class="alMain"><b>' + esc(AIRLINES[id].name) + '</b><span class="muted">' + esc(kindName(id)) + ' · ' +
-          esc(typeName(al.type)) + (t ? ' · ' + esc(tr(bName(t))) : '') + esc(disc) + (al.fallback ? ' ⚠️' : '') + '</span></div>' +
+          esc(typeName(al.type)) + (t ? ' · ' + esc(tr(bName(t))) : '') + esc(disc) + (al.fallback ? ' ⚠️' : '') + '</span>' +
+          (why ? '<span class="moodWhy">' + esc(tr('Mood: {why}', { why })) + '</span>' : '') + '</div>' +
           '<div class="alNum"><b>' + Airlines.flightsToday(id) + '</b><span class="muted">' + esc(tr('a day')) + '</span></div>' + mood(al.mood) + '</div>';
       }
       h += '</div>';
     }
     // who comes if
-    const who = Airlines.whoComes().slice(0, 8);
-    if (who.length) {
+    // (playtest round 4 · D19) the airlines that can come now in one line, then the nearest one of each kind with what it lacks
+    const who = Airlines.whoGroups();
+    if (who.now.length || who.next.length) {
       h += '<h3>' + esc(tr('Who comes if…')) + '</h3><div class="alList who">';
-      for (const w of who) h += '<div class="al">' + logo(w.id, 32) + '<div class="alMain"><b>' + esc(w.name) + '</b><span class="muted">' + esc(kindName(w.id)) + '</span></div>' +
-        '<div class="need ' + (w.needs.length ? '' : 'ok') + '">' + esc(w.text) + '</div></div>';
+      if (who.now.length) {
+        const names = who.now.slice(0, WHO_NOW_NAMES).map((w) => w.name).join(', ') + (who.now.length > WHO_NOW_NAMES ? ' ' + tr('and {n} more', { n: who.now.length - WHO_NOW_NAMES }) : '');
+        const wait = who.now.some((w) => w.wait);
+        h += '<div class="al nowLine"><div class="alMain"><b>' + esc(wait ? tr('Waiting: too many late tasks') : tr('Can come now')) + ' (' + who.now.length + ')</b><span class="muted">' + esc(names) + '</span></div></div>';
+      }
+      for (const w of who.next) h += '<div class="al">' + logo(w.id, 32) + '<div class="alMain"><b>' + esc(w.name) + '</b><span class="muted">' + esc(kindName(w.id)) + '</span></div>' +
+        '<div class="need">' + esc(w.text) + '</div></div>';
+      if (who.more > 0) h += '<p class="fine">' + esc(tr('and {n} more', { n: who.more })) + '</p>';
       h += '</div>';
     }
-    // the market
-    let line = '';
-    try { line = Market.summary().line; } catch (e) { line = ''; }
-    if (line) h += '<h3>' + esc(tr('The market')) + '</h3><p class="marketLine">🚧 ' + esc(line) + '</p>';
+    // the market: what is short and who is not served
+    let line = '', seg = '';
+    try { line = Market.summary().line; seg = Market.unservedLine(); } catch (e) { line = ''; }
+    if (line) h += '<h3>' + esc(tr('The market')) + '</h3><p class="marketLine">🚧 ' + esc(line) + '</p>' + (seg ? '<p class="marketLine segLine">👥 ' + esc(seg) + '</p>' : '');
     panel.innerHTML = h;
   }
 

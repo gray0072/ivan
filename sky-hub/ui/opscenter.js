@@ -137,6 +137,12 @@ const OpsCenter = (() => {
     return h + '</div>';
   }
 
+  // (playtest round 4 · D47) the jobs a day of a service: the last played day's, or today's so far when it is more
+  function jobsOf(dom) {
+    const a = (game.stats && game.stats.jobs && game.stats.jobs[dom]) || 0, b = (game.day && game.day.st && game.day.st.jobs && game.day.st.jobs[dom]) || 0;
+    return Math.max(a, b);
+  }
+
   function html() {
     const m = Finance.monthly(), ids = Systems.ids();
     const n = [0, 0, 0, 0];
@@ -146,6 +152,8 @@ const OpsCenter = (() => {
       '<div><span>' + esc(tr('Departments a month')) + '</span><b>' + fmtMoney(m.teams) + '</b></div>' +
       '<div><span>' + esc(tr('IT and licences a month')) + '</span><b>' + fmtMoney(m.it + m.licences) + '</b></div>' +
       '<div><span>' + esc(tr('Efficiency')) + '</span><b>' + Math.round(Systems.effAll() * 100) + ' %</b></div></div>';
+    // (playtest round 4 · D44) what the efficiency is: the services' average, half of the month's score
+    h += '<p class="fine">' + esc(tr('Efficiency: how well the services do their work, on average (by hand lowest, then teams, then systems). With the played day it sets the month: the airlines\' moods and the fines.')) + '</p>';
     // drill all
     const need = Systems.list().filter((k) => Systems.drillOf(k) < 100);
     if (need.length) {
@@ -164,6 +172,8 @@ const OpsCenter = (() => {
       h += '<div class="svc' + (open === dom ? ' open' : '') + '" data-dom="' + dom + '">' +
         '<div class="svcHead"><button class="svcName" data-ops="open:' + dom + '"><span class="svcIcon">' + D.icon + '</span><span><b>' + esc(tr(D.name)) + '</b><small>' +
         esc(who(dom)) + ' · ' + esc(tr('efficiency {p} %', { p: Math.round(Systems.eff(dom) * 100) })) + '</small>' +
+        // (D47) the load by hand: which service to hand over first
+        (lv === 0 && D.tasks.length && jobsOf(dom) >= 1 ? '<small class="pb">✋ ' + esc(tr('tasks a day by hand: ≈ {n}', { n: jobsOf(dom) })) + '</small>' : '') +
         (showPay ? '<small class="pb">💰 ' + paybackText(p, true) + '</small>' : '') + '</span></button>' +
         ladder(dom) + '<div class="svcStatus">' + status(dom) + '</div></div>' +
         (open === dom ? detail(dom) : '') + '</div>';

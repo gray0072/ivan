@@ -13,7 +13,7 @@ const Development = (() => {
   const panel = document.getElementById('devPanel');
   const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   const UP_ICON = { lights: '💡', ils: '📡', bridge: '🌉' };
-  const KIND_ICON = { level: '⚙️', runways: '🛬', meter: '🌿', final: '🏆', terminal: '🏢' };
+  const KIND_ICON = { level: '⚙️', runways: '🛬', meter: '🌿', final: '🏆', terminal: '🏢', programmes: '🏆' };
 
   // ---------- an item's numbers ----------
   // what rank n opens, each with what the screen shows: { kind, id, name, icon, tool, type, o, price, nights, perTile, inv }
@@ -101,24 +101,31 @@ const Development = (() => {
     try { s = Market.summary(); } catch (e) { s = null; }
     if (!s) return '';
     let h = '<h3>' + esc(tr('Demand and bottlenecks')) + '</h3><p class="marketLine">🚧 ' + esc(s.line) + '</p>';
-    if (s.short && s.short.length) h += '<div class="devShort">' + s.short.map((x) => '<span class="badge bad">' + esc(x.text) + '</span>').join('') + '</div>';
+    // (playtest round 4 · D20) the passengers nobody flies, by kind: which terminal to build next
+    const seg = Market.unservedLine();
+    if (seg) h += '<p class="marketLine segLine">👥 ' + esc(seg) + '</p>';
+    // (playtest round 4 · D17) why the airlines are not coming or growing
+    const hold = Airlines.holdBack();
+    if (hold) h += '<p class="marketLine holdBack">🚧 ' + esc(hold.text) + '</p>';
+    if (s.short && s.short.length) h += '<div class="devShort">' + s.short.map((x) => '<span class="badge bad">' + esc(Market.shortLabel(x)) + '</span>').join('') + '</div>';
     return h;
   }
   function itemHtml(e, n, locked) {
     const inv = locked ? null : invest(e);
-    const pick = !locked && (e.tool || e.kind === 'level');
+    const pick = !locked && (e.tool || e.kind === 'level' || e.kind === 'programmes');
     let sub = '';
     if (e.price) sub += '🪙 ' + esc(e.perTile ? tr('{money} a tile', { money: fmtMoney(e.price) }) : fmtMoney(e.price));
     if (e.nights) sub += ' · ' + esc(e.nights === 1 ? tr('1 night') : tr('{n} nights', { n: e.nights }));
     if (e.expand) sub += (sub ? ' · ' : '') + esc(tr('Expand a terminal'));
     if (e.upgrade) sub += (sub ? ' · ' : '') + esc(tr('from a card'));
     if (e.kind === 'level') sub = esc(tr('Finance › Ops centre'));
+    if (e.kind === 'programmes') sub = esc(tr('Finance › Money · noise, green, staff, sponsorship, gala'));
     let why = '';
     if (locked) why = '<small class="lock">🔒 ' + esc(tr('Opens at rank {n} · {name}', { n, name: tr(RANKS[n - 1].name) })) + '</small>';
     else if (e.type === 'runway' && Meters.court()) why = '<small class="bad">⚖️ ' + esc(tr('The court blocks a new runway: the neighbours first')) + '</small>';
     const tag = pick ? 'button' : 'div';
     return '<' + tag + ' class="devItem' + (locked ? ' locked' : '') + (pick ? ' go' : '') + '"' +
-      (pick ? (e.kind === 'level' ? ' data-ops="1"' : ' data-tool="' + e.tool + '"') : '') + '>' +
+      (pick ? (e.kind === 'level' ? ' data-ops="1"' : e.kind === 'programmes' ? ' data-programmes="1"' : ' data-tool="' + e.tool + '"') : '') + '>' +
       '<span class="devIcon">' + e.icon + '</span><span class="devMain"><b>' + esc(e.name) + '</b>' +
       (sub ? '<small>' + sub + '</small>' : '') + why + paybackText(inv) + '</span></' + tag + '>';
   }
@@ -141,6 +148,7 @@ const Development = (() => {
     if (!b) return;
     if (b.dataset.act === 'close') { closeScreen(); return; }
     if (b.dataset.ops) { openScreen('finance', { tab: 'ops' }); return; }
+    if (b.dataset.programmes) { openScreen('finance', { tab: 'money', focus: 'prog' }); return; }
     if (b.dataset.tool) {
       const id = b.dataset.tool;
       closeScreen();

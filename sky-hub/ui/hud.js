@@ -160,16 +160,39 @@ const Hud = (() => {
     }
     const m = game.meters || {};
     const green = m.green !== null && m.green !== undefined && game.rank >= GREEN_RANK;
+    // (playtest round 4 · D44) each meter: its number (the stars go in halves: 4 ★ is 69–81), a tap opens what it gives, the causes of
+    // its last month and how to raise it
     return METER_ROWS.filter((r) => r[0] !== 'green' || green).map((r) => {
-      const v = m[r[0]], s = Meters.stars(v === null || v === undefined ? 60 : v);
-      return '<div class="popRow"><span class="popIco">' + r[1] + '</span><span class="popName">' + tr(r[2]) + '</span><b class="' + (s <= 2 ? 'bad' : s >= 4 ? 'ok' : '') + '">' + s + ' ★</b></div>';
+      const v = m[r[0]], s = Meters.stars(v === null || v === undefined ? 60 : v), on = popMeter === r[0];
+      let more = '';
+      if (on) {
+        let w = { gives: '', parts: '', raise: '' };
+        try { w = Meters.why(r[0]); } catch (e) { w = { gives: '', parts: '', raise: '' }; }
+        more = '<div class="popMore">' + (w.gives ? '<p>' + w.gives + '</p>' : '') + (w.parts ? '<p><b>' + w.parts + '</b></p>' : '') +
+          (w.raise ? '<p>' + tr('To raise it: {list}', { list: w.raise }) + '</p>' : '') + '</div>';
+      }
+      return '<div class="popM' + (on ? ' on' : '') + '"><div class="popRow" data-meter="' + r[0] + '"><span class="popIco">' + r[1] + '</span><span class="popName">' + tr(r[2]) + '</span><b class="' + (s <= 2 ? 'bad' : s >= 4 ? 'ok' : '') + '">' +
+        s + ' ★ <small>' + (v === null || v === undefined ? '' : Math.round(v)) + '</small></b></div>' + more + '</div>';
     }).join('');
   }
+  let popMeter = '';
+  pop.addEventListener('click', (e) => {
+    const row = e.target.closest('[data-meter]');
+    if (!row) return;
+    popMeter = popMeter === row.dataset.meter ? '' : row.dataset.meter;
+    delete last.pop;
+    popUpdate();
+    if (typeof Sfx !== 'undefined') Sfx.click();
+  });
   function popUpdate() {
     if (!popFor) return;
     if (!game) { popClose(); return; }
     const h = popHtml(popFor);
-    if (last.pop !== h) { last.pop = h; pop.innerHTML = h; }
+    if (last.pop !== h) {
+      last.pop = h; pop.innerHTML = h;
+      const left = parseInt(pop.style.left, 10);      // (a meter opened inside the popup widens it: keep it on the screen)
+      if (left > 8 && left + pop.offsetWidth > window.innerWidth - 8) pop.style.left = Math.max(8, window.innerWidth - pop.offsetWidth - 8) + 'px';
+    }
   }
   function popClose() { popFor = ''; pop.hidden = true; }
   function popToggle(kind) {

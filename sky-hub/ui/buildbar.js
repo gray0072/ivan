@@ -13,6 +13,7 @@ const BuildBar = (() => {
   const tabsEl = document.getElementById('tabs'), toolsEl = document.getElementById('tools');
   let tab = 'runways', tool = null, open = true, shown = false, hinted = null;
   let builtFor = '';
+  let segAt = 0, segCache = null;
   const buttons = {};
   const NBSP_CH = '\u00A0';
 
@@ -83,7 +84,8 @@ const BuildBar = (() => {
       b.dataset.tool = t.id;
       b.dataset.tab = t.tab;
       b.appendChild(Airport.toolPicture(t, 44, 36));
-      b.insertAdjacentHTML('beforeend', '<span class="name"></span><span class="price"></span>');
+      // (the terminals' third line, "👥 7 900": reserved so the bar does not change its height when it appears)
+      b.insertAdjacentHTML('beforeend', '<span class="name"></span><span class="price"></span>' + (t.type === 'terminal' ? '<span class="need"></span>' : ''));
       toolsEl.appendChild(b);
       buttons[t.id] = b;
     }
@@ -114,6 +116,13 @@ const BuildBar = (() => {
       Sfx.error();
       return;
     }
+    // (playtest round 4 · D24) the court: no new runway while Neighbours is below NEIGH_COURT — say why and what helps, do not pick the tool
+    if (t && t.type === 'runway' && game && game.buildings.some((o) => o.type === 'runway') && Meters.court()) {
+      const how = Meters.neighboursRaise().slice(0, 2).join(', ');
+      Hud.banner('⚖️ ' + tr('The neighbours took you to court: no new runway until they are happier') + (how ? ' · ' + tr('To raise it: {list}', { list: how }) : ''));
+      Sfx.error();
+      return;
+    }
     tool = id || null;
     if (t) tab = t.tab;
     if (fromClick) Sfx.click();
@@ -133,9 +142,30 @@ const BuildBar = (() => {
       b.classList.toggle('hinted', T.id === ht && T.id !== tab);
       b.setAttribute('aria-selected', String(T.id === tab));
     });
+    // (playtest round 4 · D20) where the demand is: the passengers a day nobody flies, by terminal kind — shown on the terminal buttons of the
+    // open kinds (the biggest one lit), so the choice of a kind is not blind; recounted once a second at most, on the Terminals tab
+    let seg = null, segTop = null;
+    if (tab === 'terminals' && game.stats && game.stats.firstFlight) {
+      const now = performance.now();
+      if (now - segAt > 1000) { segAt = now; try { segCache = Market.unservedByKind(); } catch (e) { segCache = null; } }
+      seg = segCache;
+      if (seg) {
+        const open = TERMINAL_KIND_ORDER.filter((k) => game.rank >= TERMINALS[k][0].unlock);
+        const top = open.slice().sort((a, c) => seg[c] - seg[a])[0];
+        if (top && open.length > 1 && seg[top] >= SEG_MARK_MIN) segTop = top;
+      }
+    }
     for (const id in buttons) {
       const b = buttons[id], t = TOOL_BY_ID[id];
       const r = unlockRank(t), locked = game.rank < r;
+      const nd = b.children[3];
+      const left = t.type === 'terminal' && seg && !locked ? seg[t.kind] : 0;
+      if (nd) {
+        const txt = left >= SEG_MARK_MIN ? '👥 ' + fmtNum(Math.round(left / 100) * 100) : '';
+        if (nd.textContent !== txt) nd.textContent = txt;
+        nd.title = txt ? tr('Not served a day: {n} passengers want to fly from a terminal of this kind', { n: fmtNum(Math.round(left / 100) * 100) }) : '';
+        b.classList.toggle('wanted', !!txt && segTop === t.kind);
+      }
       b.hidden = t.tab !== tab;
       b.classList.toggle('on', tool === id);
       b.classList.toggle('hinted', hinted === id && tool !== id);
@@ -143,9 +173,12 @@ const BuildBar = (() => {
       b.classList.toggle('poor', !locked && toolPrice(t) > game.money);
       const name = toolName(t);
       if (b.children[1].textContent !== name) b.children[1].textContent = name;
-      const price = locked ? '🔒 ' + lockText(t) : priceText(t);
+      // (playtest round 4 · D24) the neighbours' court forbids a new runway (Neighbours below NEIGH_COURT): the button says so, with the way out
+      const court = t.type === 'runway' && !locked && game.buildings.some((o) => o.type === 'runway') && Meters.court();
+      const price = locked ? '🔒 ' + lockText(t) : court ? '⚖️ ' + tr('court') : priceText(t);
       if (b.children[2].dataset.v !== price) { b.children[2].dataset.v = price; b.children[2].textContent = price; }
-      const title = name + ' — ' + toolGives(t);
+      b.classList.toggle('poor', court || (!locked && toolPrice(t) > game.money));
+      const title = name + ' — ' + toolGives(t) + (court ? ' · ' + tr('The neighbours took you to court: no new runway until they are happier') : '');
       if (b.title !== title) b.title = title;
     }
     { const mv = typeof Placing !== 'undefined' && Placing.moving; document.getElementById('rotBtn').hidden = !oriented(tool ? TOOL_BY_ID[tool] : mv ? toolOfBuilding(mv) : null); }

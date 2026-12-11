@@ -12,7 +12,7 @@
 const RankCard = (() => {
   const panel = document.getElementById('rankPanel');
   const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
-  const ICON = { tool: '🏗️', terminal: '🏢', level: '⚙️', runways: '🛬', meter: '🌿', final: '🏆' };
+  const ICON = { tool: '🏗️', terminal: '🏢', level: '⚙️', runways: '🛬', meter: '🌿', final: '🏆', programmes: '🏆' };
   // a tool's own icon (the cards'), an upgrade's by what it is, else the kind's
   const UPGRADE_ICON = { lights: '💡', ils: '📡', bridge: '🌉' };
   function iconOf(o) {
@@ -54,7 +54,8 @@ const RankCard = (() => {
       h += '<p class="label">' + esc(tr('Now open')) + '</p><div class="opens">' +
         opens.map((o) => '<span class="badge">' + iconOf(o) + ' ' + esc(nameOf(o)) + '</span>').join('') + '</div>';
     }
-    if (data.final) h += '<p class="tagline">' + esc(tr('Thirty million passengers a year: the country\'s gateway to the world. The game goes on as long as you like.')) + '</p>';
+    // (playtest round 4 · D7: this site's threshold, not the capital's 30 million: 27 in Spain, 15 in the north, about 7 in the valley)
+    if (data.final) h += '<p class="tagline">' + esc(tr('{pax} passengers a year: the country\'s gateway to the world. The game goes on as long as you like.', { pax: Ranks.paxText(Ranks.need(6)) })) + '</p>';
     // the time it took, the record, the checkpoint
     const facts = [];
     if (st) facts.push('⏱️ ' + esc(Ranks.recordText({ months: st.month + 1, played: st.played })));

@@ -93,7 +93,19 @@ const NightReport = (() => {
     if (r.rank && r.rank.rank > r.rank.from) items.push('<b class="gold">🏆 ' + esc(tr('Rank {n} · {name}', { n: r.rank.rank, name: tr(r.rank.name) })) + '</b>');
     for (const a of r.asks || []) { const d = Asks.def(a.id); if (d) items.push('🎉 ' + esc(tr('Done: {text} · +{money}', { text: Asks.text(d), money: fmtMoney(a.grant) }))); }
     for (const ev of r.event || []) items.push((ev.icon || '📣') + ' ' + esc(tr(ev.name)) + (ev.kind === 'peak' ? ' · ' + esc(tr('more passengers this month')) : ''));
-    if ((r.letters || []).indexOf('complaints') >= 0) items.push('✉️ ' + esc(tr('The neighbours complain about the noise and the traffic')));
+    if ((r.letters || []).indexOf('complaints') >= 0) {
+      items.push('✉️ ' + esc(tr('The neighbours complain about the noise and the traffic')));
+      // (playtest round 4 · D24) what the complaint is made of and what to do; below the court's limit, why no new runway can be built
+      if (r.neighbours) {
+        const parts = Meters.neighboursParts(r.neighbours), raise = Meters.neighboursRaise(r.neighbours).slice(0, 2);
+        const how = raise.length ? tr('To raise it: {list}', { list: raise.join(', ') }) : '';
+        if (parts || how) items.push('· ' + esc([parts, how].filter(Boolean).join(' · ')));
+      }
+      if (Meters.court()) items.push('⚖️ ' + esc(tr('Below {n} the court forbids a new runway', { n: NEIGH_COURT })));
+    }
+    // (playtest round 4 · D17) the airlines hold back because of the hands: the cause in the report
+    const hold = Airlines.holdBack();
+    if (hold && Object.keys(game.airlines).length) items.push('🚧 ' + esc(hold.text));
     if ((r.letters || []).indexOf('passengersFall') >= 0) items.push('📉 ' + esc(tr('The passengers are turning away: queues, delays and lost flights; fix the bottlenecks')));
     if ((r.letters || []).indexOf('airlinesFall') >= 0) items.push('📉 ' + esc(tr('The airlines are unhappy and may leave: look at their moods in Airlines')));
     if (game.meters.neighbours !== null && Meters.curfew()) { const c = Meters.curfew(); items.push('🌙 ' + esc(tr('Night curfew: flights only {from}–{to}', { from: Calendar.clock(c[0]), to: Calendar.clock(c[1]) }))); }
@@ -103,14 +115,9 @@ const NightReport = (() => {
     }
     // the airlines and the brands
     for (const id of joined) items.push('🤝 ' + esc(tr('{name} came', { name: name(id) })));
-    if (r.airlines) {
-      for (const id of r.airlines.grew) items.push('📈 ' + esc(tr('{name}: one more flight a day', { name: name(id) })));
-      for (const id of r.airlines.cut) items.push('📉 ' + esc(tr('{name} cut a flight', { name: name(id) })));
-      for (const id of r.airlines.left) items.push('👋 ' + esc(tr('{name} left', { name: name(id) })));
-    }
-    for (const x of r.brands || []) if (BRANDS[x.brand]) items.push('🛍️ ' + esc(tr('{brand} opened a shop', { brand: BRANDS[x.brand].name })));
-    for (const c of r.completed) items.push('✅ ' + esc(tr('{name} is ready', { name: tr(c.name) })));
-    for (const c of r.building.slice(0, 3)) items.push('🏗️ ' + esc(tr('{name}: {n} nights left', { name: tr(c.name), n: c.left })));
+    // (playtest round 4 · D24) an airline leaving is news; the airlines that grew or cut a flight are one line at the end (below), so they
+    // do not push the strikes, the systems down and the buildings out of the nine lines
+    if (r.airlines) for (const id of r.airlines.left) items.push('👋 ' + esc(tr('{name} left', { name: name(id) })));
     // session 3: the people and the systems
     const P = r.people || {}, dn = (id) => tr(People.name(id));
     if (P.strikeEnded) items.push('🤝 ' + esc(tr('The strike of {dept} ended', { dept: dn(P.strikeEnded.dept) })));
@@ -119,7 +126,26 @@ const NightReport = (() => {
     if (P.strikeNext) items.push('✊ ' + esc(tr('{dept} strikes tomorrow', { dept: dn(P.strikeNext.dept) })));
     const down = r.systems && r.systems.down ? Object.keys(r.systems.down) : [];
     if (down.length) items.push('🔧 ' + esc(tr('Systems down today: {list}', { list: down.map((k) => tr(DOMAINS[k].name) + ' ' + tr('{n} min', { n: Math.round(r.systems.down[k]) })).join(', ') })));
+    // (playtest round 4 · D24: after the strikes and the systems down, so a long list of finished buildings does not push them out)
+    for (const c of r.completed) items.push('✅ ' + esc(tr('{name} is ready', { name: tr(c.name) })));
+    for (const c of r.building.slice(0, 3)) items.push('🏗️ ' + esc(tr('{name}: {n} nights left', { name: tr(c.name), n: c.left })));
     if (r.offer) items.push('✉️ ' + esc(tr('{name} wants to fly here', { name: name(r.offer.airline) })));
+    // the rest: airlines that grew or cut a flight (one line: "+5 grew, −8 cut a flight"; one or two airlines by name), the brands' new shops
+    if (r.airlines) {
+      const grew = r.airlines.grew, cut = r.airlines.cut;
+      if (grew.length + cut.length <= 2) {
+        for (const id of grew) items.push('📈 ' + esc(tr('{name}: one more flight a day', { name: name(id) })));
+        for (const id of cut) items.push('📉 ' + esc(tr('{name} cut a flight', { name: name(id) })));
+      } else {
+        const parts = [];
+        if (grew.length) parts.push(tr('+{n} grew', { n: grew.length }));
+        if (cut.length) parts.push(tr('−{n} cut a flight', { n: cut.length }));
+        items.push((cut.length > grew.length ? '📉 ' : '📈 ') + esc(tr('Airlines: {list}', { list: parts.join(', ') })));
+      }
+    }
+    const shops = (r.brands || []).filter((x) => BRANDS[x.brand]);
+    if (shops.length === 1) items.push('🛍️ ' + esc(tr('{brand} opened a shop', { brand: BRANDS[shops[0].brand].name })));
+    else if (shops.length > 1) items.push('🛍️ ' + esc(tr('{n} new shops opened', { n: shops.length })));
     const outlook = [];       // round 3 · U4: the season and the weather are never cut off by the 9-line limit below
     // the season: the coming month's demand, and the change two months ahead (a seasonal country only)
     if (!r.over && Calendar.seasonal()) {

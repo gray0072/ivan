@@ -60,6 +60,8 @@ const TerminalCard = (() => {
     }
     h += '</div>';
     if (!day) h += '<p class="fine">' + esc(tr('Desks open and close during the played day.')) + '</p>';
+    // (playtest round 4 · D44) installed against open, and why an open desk is paid for
+    h += '<p class="fine">' + esc(tr('Installed desks are built; only the open ones work, and each open hour is paid (the "Desks open" cost line in Finance). Open one before a queue forms.')) + '</p>';
     // the shops
     Terminal.ensure(b);
     if (b.shops.length) {
