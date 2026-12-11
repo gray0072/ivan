@@ -120,9 +120,13 @@ const Finance = {
   },
   // the terminals' energy a month now (heating below 15 °C, cooling above 20 °C), less the solar fields' (at most the
   // bill): { gross, solar, net }
-  energyOf() {
+  // × the energy of a terminal by the month's temperature
+  energyK() {
     const temp = Calendar.climate().temp + (WEATHER_SITES[game.site] ? WEATHER_SITES[game.site].temp : 0);
-    const k = 1 + ENERGY_HEAT_K * Math.max(0, 15 - temp) + ENERGY_COOL_K * Math.max(0, temp - 20);
+    return 1 + ENERGY_HEAT_K * Math.max(0, 15 - temp) + ENERGY_COOL_K * Math.max(0, temp - 20);
+  },
+  energyOf() {
+    const k = this.energyK();
     let gross = 0;
     for (const b of game.buildings) {
       if (b.type !== 'terminal' || !Construction.working(b)) continue;
@@ -155,8 +159,10 @@ const Finance = {
   },
   // the result of running the airport in a month's books `e` ({ in, out }): income less costs without the loan's moves, refunds and cheats and
   // without what was built or bought (round 4 · B34: the Finance screen's "Result of running the airport", the owner's letters, the money's outlook)
-  ops(e) {
-    const skipIn = { loan: 1, refund: 1, cheat: 1 }, skipOut = { repay: 1, build: 1, land: 1, systems: 1, programmes: 1 };
+  // (round 4 · second pass, G2: without the owner's grants and the state's public-service grant — gifts that end, not what the airport earned: the bank's limit and the Result row
+  // counted them, and a loan taken on a grant lost its limit when the grant ended; Debt.outlook counts the recurring public-service grant back in, the money does come)
+  ops(e, withPso) {
+    const skipIn = { loan: 1, refund: 1, cheat: 1, grant: 1, pso: !withPso }, skipOut = { repay: 1, build: 1, land: 1, systems: 1, programmes: 1 };
     let s = 0;
     for (const k in e.in || {}) if (!skipIn[k]) s += e.in[k] || 0;
     for (const k in e.out || {}) if (!skipOut[k]) s -= e.out[k] || 0;

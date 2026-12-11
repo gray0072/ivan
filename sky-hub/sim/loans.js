@@ -61,7 +61,14 @@ const Loans = {
   rate() {
     if (game.rank < LOAN_LEVERAGE_RANK || !(game.loan > 0)) return LOAN_RATE;
     const years = game.loan / Math.max(MIO, MONTHS_PER_YEAR * this.income());
-    return LOAN_RATE * Math.min(LOAN_RATE_MAX_X, 1 + LOAN_LEVERAGE_K * Math.max(0, years - LOAN_LEVERAGE_FREE));
+    return LOAN_RATE * Math.min(LOAN_RATE_MAX_X, 1 + LOAN_LEVERAGE_K * Math.max(0, years - LOAN_LEVERAGE_FREE)) * this.zoneK();
+  },
+  // (round 4 · second pass, G6) × the rate for a loan that sits near the bank's limit: above LOAN_ZONE_FROM of the limit the rate rises to × (1 + LOAN_ZONE_K) at the limit —
+  // a loan taken to the limit again and again (nothing repaid) pays much more, a loan for growth that leaves room does not notice
+  zoneK() {
+    const lim = this.limit();
+    if (!(lim > 0)) return 1 + LOAN_ZONE_K;
+    return 1 + LOAN_ZONE_K * clamp(((game.loan || 0) / lim - LOAN_ZONE_FROM) / (1 - LOAN_ZONE_FROM), 0, 1);
   },
   // interest a month now
   interest() { return Math.round((game.loan || 0) * this.rate() / MONTHS_PER_YEAR); },

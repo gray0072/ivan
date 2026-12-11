@@ -981,6 +981,7 @@ button.chip.rank { font-family: inherit; color: #fff; text-align: left; }
 #nightCard .letter ul.sell li { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; margin: 2px 0; font-size: 12px; }
 #nightCard .letter ul.sell b { color: #2e7d32; font-variant-numeric: tabular-nums; }
 #nightCard .letter ul.sell small { grid-column: 1 / -1; color: #6b665c; font-size: 11px; }
+#nightCard .letter ul.sell small .bad { color: #c62828; font-weight: 600; }
 #nightCard .letter .bank { margin: 6px 0 2px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 12px; }
 /* round 4 · B27/B28/B31: the warnings before the money runs out, the rate rises, the grant ends */
 #nightCard .warns { margin: 6px 0; padding: 6px 10px; border-radius: 8px; background: rgba(255,179,0,0.12); border: 1px solid rgba(255,213,79,0.45); }

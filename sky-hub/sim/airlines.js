@@ -352,6 +352,10 @@ const Airlines = {
     // session 4: every happy airline with demand and room grows, the happiest first, by AIRLINE_GROW_SHARE of its
     // flights (at least one), as far as the demand left in its segment goes; the bottlenecks are counted once
     const short = Market.bottlenecks(), taken = {};
+    // (round 4 · second pass, G1: the nights' bottleneck lines of the last year — what the payback cards call "short", sim/invest.js shortYear)
+    if (!game.stats.shortHist) game.stats.shortHist = [];
+    game.stats.shortHist.push(short.map((s) => [s.res, s.term || 0]));
+    if (game.stats.shortHist.length > MONTHS_PER_YEAR) game.stats.shortHist.splice(0, game.stats.shortHist.length - MONTHS_PER_YEAR);
     // … unless the played day was chaos: more than AIRLINE_DUTY_MAX of the tray's tasks went past the hands to the duty
     // officer (late, or the tray full) — the airlines saw it and add nothing (the airport outgrew doing it by hand)
     const tk = game.day && game.day.st && game.day.st.tasks;

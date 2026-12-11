@@ -214,10 +214,14 @@ const FinanceScreen = (() => {
     const lv = L.leverage, pct = (x) => (x * 100).toFixed(1).replace(/\.0$/, '');
     h += '<p class="fine">' + esc(lv.active ? tr("The rate rises when the loan is over {n} × a year's income: you are at {x} ×.", { n: lv.free, x: lv.years.toFixed(1) })
       : tr("From rank {r} the rate rises when the loan is over {n} × a year's income; with this loan it would be {p} % a year.", { r: lv.rank, n: lv.free, p: pct(lv.rateAtRank) })) + '</p>';
+    // round 4 · second pass, G6: a loan near the limit pays more still
+    if (lv.active) h += '<p class="fine">' + esc(tr("A loan above {p} % of the bank's limit costs more still: up to × {x} the rate at the limit.", { p: Math.round(LOAN_ZONE_FROM * 100), x: (1 + LOAN_ZONE_K).toFixed(1) })) + '</p>';
     // round 4 · B30: the limit moves with what the airport earned over the year; a loan above it is not called in
     if (L.over > 0) h += '<p class="fine bad">' + esc(tr('The loan is {money} over the limit: the bank lends nothing more, and calls nothing in.', { money: fmtMoney(L.over) })) + '</p>';
     else if (L.fell > 0) h += '<p class="fine mid">' + esc(tr('The limit is {money} lower than its best this year (what the airport earns fell): that much less room.', { money: fmtMoney(L.fell) })) + '</p>';
-    return h + '<p class="fine">' + esc(tr('The bank lends up to a share of what is built plus {n} months of what the airport earns, but never more than {y} years of a year\'s earnings.', { n: LOAN_PROFIT_MONTHS, y: diff().loanYears })) + '</p></div>';
+    return h + '<p class="fine">' + esc(tr('The bank lends up to a share of what is built plus {n} months of what the airport earns, but never more than {y} years of a year\'s earnings.', { n: LOAN_PROFIT_MONTHS, y: diff().loanYears })) + '</p>' +
+      // (round 4 · second pass, G2/G6: the grants are not earnings; the first loan is only the start)
+      '<p class="fine">' + esc(tr("The owner's and the state's grants do not count as earnings. The first loan is only the start: the next terminals take more, and the limit grows as the airport earns.")) + '</p></div>';
   }
   // round 4 · B31: the state's grant to a small remote airport and when it ends
   function grantLine() {

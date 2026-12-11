@@ -6,13 +6,17 @@
 // It grows an airport with the director bot of tools/bot.js (gr.island, Hard, seed 1: a start that needs the bank) and checks the rules on it:
 //   · payback: a low-cost terminal that no airline would use (foreign low-cost need passport control, a new terminal has no booths) earns 0 flights;
 //     a runway that is not short adds none; the cards are the same figure in the other month of the year (a year's average, not the season's);
-//   · Invest.expand(b): its `more` is what the bigger size adds to Finance.monthly().total, its price the button's cost;
+//   · Invest.expand(b): its `more` is what the bigger size adds to Finance.monthly().total and the terminals' energy, its price the button's cost;
 //   · the bank: the limit never passes loanYears years of a year's earnings (above the floor); a share of the value of 0.2 at rank 3 and under;
 //   · the debt: a small overdraft is not counted; the first red night with room is the grace; with room 0 the letter says so; a plus resets the count;
 //     the sell list puts the cheapest sufficient item first (and the biggest first when none is enough);
 //   · the checkpoints: a dawn is healthy only with money for a month of costs; `Checkpoints.best` picks the newest healthy one;
 //   · the offer's worth: a turboprop's offer is worth less than a jet's; the discount's extra flight counts only when there is room;
 //   · charges: High lowers an airline's target mood more than Normal (CHARGE_MOOD).
+// Round 4 · second pass (G1–G5): "short" for a card is the nights' lines of the year (not the month of the day), a terminal's profit is capped by a share of what the airport
+// earns and its first year is below its steady profit, no "1 mo" at double traffic for a stand that is not short; the owner's and the state's grants are not earnings (Finance.ops);
+// the grace month needs the bank's room to cover half of the hole; the sell list gives the flights a sale loses and puts such sales last; an offer at an airport short of
+// what the airline uses is cut. (The cards' figures against games are in tools/payback-check.js.)
 // Exits 1 when a rule is broken.
 //
 //   node sky-hub/tools/money-check.js            all (about a minute)
@@ -50,8 +54,41 @@ const res = play({
     const t = j("(() => { const b = Terminal.list().find((x) => x.size < 2); return b ? { id: b.id } : null; })()");
     if (t) {
       const e = j(`(() => { const b = run.byId.get(${JSON.stringify(t.id)}); const x = Invest.expand(b); return x ? { more: x.more, price: x.price } : null; })()`);
-      const delta = r(`(() => { const b = run.byId.get(${JSON.stringify(t.id)}); const a = Finance.monthly().total, sz = b.size, v = b.value; b.size = sz + 1; b.value = v + (TERMINALS[b.kind][sz + 1].price - TERMINALS[b.kind][sz].price) * priceMul(); const c = Finance.monthly().total; b.size = sz; b.value = v; return c - a; })()`);
+      const delta = r(`(() => { const b = run.byId.get(${JSON.stringify(t.id)}); const a = Finance.monthly().total + Finance.energyOf().gross, sz = b.size, v = b.value; b.size = sz + 1; b.value = v + (TERMINALS[b.kind][sz + 1].price - TERMINALS[b.kind][sz].price) * priceMul(); const c = Finance.monthly().total + Finance.energyOf().gross; b.size = sz; b.value = v; return c - a; })()`);
       check(e && Math.abs(e.more - delta) <= Math.max(1, 0.02 * Math.abs(delta)), 'payback: Invest.expand(b).more equals the growth of the monthly bill', { more: e && e.more, delta });
+    }
+
+    // ── the second pass of round 4 (G1, G2, G5) ──
+    // G2: the owner's grants and the public-service grant are not what the airport earned (the bank's limit, the Result row), but the outlook of the money counts the recurring one
+    const gi = j('[Finance.ops({ in: { landing: 10, grant: 5, pso: 3, loan: 7 }, out: { wages: 2, build: 9 } }), Finance.ops({ in: { landing: 10, grant: 5, pso: 3 }, out: { wages: 2 } }, true)]');
+    check(gi[0] === 8 && gi[1] === 11, 'finance: Finance.ops leaves out the owner\'s grants and the public-service grant (counted back only for the outlook of the money)', gi);
+    // G1: "short" for a card is the nights' bottleneck lines of the year, not today's: three nights of twelve make it, one does not, and today's line alone (with a year behind) does not
+    const sy = (hist, now) => r(`(() => { game.stats.shortHist = ${JSON.stringify(hist)}; run.investShort = { key: game.month + ':' + game.phase + ':' + game.clock + ':' + game.buildings.length, list: ${JSON.stringify(now ? [{ res: 'runway', term: null }] : [])} }; return Invest.shortYear((s) => s.res === 'runway'); })()`);
+    const nights = (n) => Array.from({ length: 12 }, (_, i) => (i >= 12 - n ? [['runway', 0]] : []));
+    check(sy(nights(3), false) === true && sy(nights(1), false) === false && sy(nights(0), true) === false && sy(nights(2), true) === true,
+      'payback: "short" counts the nights of the year (INVEST_SHORT_MONTHS of 12), not the month of the day', { three: sy(nights(3), false), one: sy(nights(1), false), nowOnly: sy(nights(0), true), twoAndNow: sy(nights(2), true) });
+    // the card of a terminal does not jump when only today's line differs (the same year behind, the month's line on and off)
+    const cardOf = (hist, now) => { r(`game.stats.shortHist = ${JSON.stringify(hist)}`); r('run.investShort = null'); if (now) r(`run.investShort = { key: game.month + ':' + game.phase + ':' + game.clock + ':' + game.buildings.length, list: [{ res: 'runway', term: null }, { res: 'terminal', term: Terminal.list()[0] ? Terminal.list()[0].id : null }] }`); return r("Invest.of('terminal', { kind: 'intl', size: 0 }).profit"); };
+    const pa = cardOf(nights(0), false), pb = cardOf(nights(0), true);
+    check(Math.abs(pa - pb) < 1, 'payback: the card does not change with only today\'s bottleneck line (a year with no short night behind)', { without: Math.round(pa / 1e6), with: Math.round(pb / 1e6) });
+    r('game.stats.shortHist = []; run.investShort = null');
+    // G1: the profit of a building that earns through flights is at most INVEST_EARN_SHARE of the airport's earnings (× the traffic at double) plus its cost; and no "1 mo" at double traffic for a stand that is not short
+    const capc = j(`(() => { const cap = Math.max(Loans.earnings(), INVEST_EARN_FLOOR * countryDef().price) * INVEST_EARN_SHARE, out = [];
+      for (const [t, o] of [['terminal', { kind: 'lcc', size: 0 }], ['terminal', { kind: 'intl', size: 0 }], ['terminal', { kind: 'dom', size: 0 }]]) { const v = Invest.of(t, o); out.push({ t: o.kind, profit: v.now.profit, dbl: v.double.profit, cap, first: v.now.first, income: v.now.income }); }
+      return out; })()`);
+    check(capc.every((x) => x.profit <= x.cap + 1 && x.dbl <= 2 * x.cap + 1 && (x.first === null || x.first <= x.profit)), 'payback: a terminal\'s profit is capped by a share of the airport\'s earnings and its first year is below its steady profit', capc.map((x) => ({ t: x.t, profit: Math.round(x.profit / 1e6), cap: Math.round(x.cap / 1e6), first: Math.round(x.first / 1e6) })));
+    const sc = j("(() => { const v = Invest.of('standC'); return { short: Invest.shortYear((s) => /^stand/.test(s.res)), pays: v.double.pays, months: v.double.months, nowFl: v.now.flights }; })()");
+    check(sc.short || !sc.pays || sc.months >= r('INVEST_MIN_MONTHS'), 'payback: a stand that is not short does not pay back in a month at double traffic', sc);
+    // G5: an offer at an airport short of what the airline uses is cut and the discount's extra flight is not counted
+    r("game.stats.shortHist = Array.from({ length: 12 }, () => [['runway', 0]]); run.investShort = null");
+    const mk2 = (airline, type) => `{ airline: '${airline}', type: '${type}', flights: 3, discount: 0.15, months: 24, charges: 'normal', term: null, fallback: false, made: game.month, until: game.month + 2 }`;
+    const ids2 = j("Object.keys(AIRLINES).filter((id) => Airlines.flies(id) && AIRLINES[id].kind !== 'cargo' && AIRLINES[id].kind !== 'business').slice(0, 1)");
+    if (ids2.length) {
+      const tight = j(`Invest.offer(${mk2(ids2[0], 'a320')})`);
+      r('game.stats.shortHist = []; run.investShort = { key: "x", list: [] }');
+      const room2 = j(`Invest.offer(${mk2(ids2[0], 'a320')})`);
+      r('run.investShort = null');
+      check(tight.full === true && room2.full === false && tight.accept.now < room2.accept.now && tight.discount.flights === tight.accept.flights, 'offer: at an airport short of the runway the figures are cut and the discount adds no flight', { tight: tight.accept.now, room: room2.accept.now });
     }
 
     // ── the bank ──
@@ -70,11 +107,21 @@ const res = play({
     let L = j('Debt.night()');
     check(L && L.kind === 'small' && j('Debt.state().months') === 0, 'debt: a small overdraft is not counted', L && L.kind);
     reset();
-    r('Loans.take(Math.min(Loans.room(), 10 * LOAN_STEP)); game.money = -3 * ' + Math.round(cost) + ';');
+    const holeSize = Math.round(Math.min(3 * cost, 0.4 * r('Loans.limit()')));     // (a hole the bank's room covers: the first night is the grace one)
+    r('game.loan = 0; game.money = -' + holeSize + ';');
     r('globalThis.NEXTOPS = Debt.outlook; Debt.outlook = function () { return [{ ops: -1e6, seasonal: false }, { ops: -1e6 }, { ops: -1e6 }]; }');
-    const room = r('Loans.room()');
+    const room = r('Loans.room()'), hole = -r('game.money');
     L = j('Debt.night()');
-    if (room > 0) check(L && L.kind === 'grace' && L.grace, 'debt: the first night in the red with room left is the forgiven one', L && L.kind);
+    // (round 4 · second pass, G3: the grace month only when the bank can cover DEBT_GRACE_ROOM of the hole)
+    if (room > 0) check(room >= r('DEBT_GRACE_ROOM') * hole ? (L && L.kind === 'grace' && L.grace) : (L && L.kind === 'count'), 'debt: the first night in the red is the forgiven one only when the room covers half of the hole', L && { kind: L.kind, room: Math.round(room / 1e6), hole: Math.round(hole / 1e6) });
+    // a hole far bigger than the room: no grace, the month counts at once
+    reset();
+    r('game.loan = Math.max(0, Loans.limit() - 1.5 * MIO); game.money = -30 * ' + Math.round(cost) + ';');
+    const Lg = j('Debt.night()');
+    check(Lg && Lg.kind === 'count' && !Lg.grace && Lg.room > 0, 'debt: a little room left for a big hole is no grace', Lg && { kind: Lg.kind, room: Math.round(Lg.room / 1e6), short: Math.round(Lg.short / 1e6) });
+    reset();
+    r('game.loan = 0; game.money = -' + holeSize + ';');
+    L = j('Debt.night()');
     L = j('Debt.night()');
     check(L && (L.kind === 'count') && L.months === 1, 'debt: the next red night is counted', L && { kind: L.kind, months: L.months });
     // room 0: the letter says the bank will not lend
@@ -88,13 +135,16 @@ const res = play({
     const worth = (x) => x.refund + r('DEBT_SELL_MONTHS') * x.saving;
     r('game.money = 0');
     let sl = j('Debt.sellList()');
+    // (round 4 · second pass, G4: a sale of a terminal the airlines fly from gives the flights it loses and is never put before a sale that loses none)
+    check(sl.every((x, i) => !(x.loses > 0) || sl.slice(i + 1).every((y) => y.loses > 0)) && sl.every((x) => typeof x.loses === 'number'), 'debt: the sell list gives the flights a sale loses and puts those that lose some last', sl.map((x) => x.name + ':' + x.loses));
+    sl = sl.filter((x) => !(x.loses > 0));
     if (sl.length >= 2) {
       const ws = sl.map(worth), need = Math.max(0, -r('game.money')) + Math.max(0, -(j('Debt.outlook(1)[0]') || { ops: 0 }).ops);
       const enough = ws.filter((w) => w >= need);
       check(!enough.length || ws[0] >= need && (enough.length < 2 || ws[0] <= ws[1] || ws[1] < need), 'debt: the sell list starts with the cheapest item that is enough', ws.map((w) => Math.round(w / 1e6)));
     }
     r('game.money = -1e13');
-    sl = j('Debt.sellList()');
+    sl = j('Debt.sellList()').filter((x) => !(x.loses > 0));
     if (sl.length >= 2) { const ws = sl.map(worth); check(ws.every((w, i) => i === 0 || ws[i - 1] >= w), 'debt: with nothing enough the sell list goes from the most worth', ws.map((w) => Math.round(w / 1e6))); }
     r('game.money = 1e9; Debt.state().months = 0; Debt.state().graced = false');
 

@@ -32,8 +32,10 @@ const Debt = {
   // last three months where there is no year behind): [{ month, ops, seasonal }] for the next `n` months (game.month, at the night, is the one that ended)
   outlook(n) {
     const hist = game.finance.history, by = {};
-    for (const e of hist) by[e.month] = Finance.ops(e);
-    const last = hist.slice(-3), avg = last.length ? last.reduce((s, e) => s + Finance.ops(e), 0) / last.length : 0, out = [];
+    // (round 4 · second pass, G2: the owner's one-off grants are not expected again; the public-service grant is, while it is paid: Finance.pso())
+    const pso = Finance.pso() > 0;
+    for (const e of hist) by[e.month] = Finance.ops(e, pso);
+    const last = hist.slice(-3), avg = last.length ? last.reduce((s, e) => s + Finance.ops(e, pso), 0) / last.length : 0, out = [];
     for (let i = 1; i <= (n || MONTHS_PER_YEAR); i++) {
       const m = game.month + i, ago = by[m - MONTHS_PER_YEAR];
       out.push({ month: m, ops: ago !== undefined ? ago : avg, seasonal: ago !== undefined });
@@ -71,7 +73,10 @@ const Debt = {
       const refund = Math.round((b.value || 0) * DEMOLISH_REFUND);
       const saving = Math.round(Finance.upkeep(b) + Finance.staff(b) * wage);
       if (refund + saving <= 0) continue;
-      out.push({ kind: 'building', id: b.id, type: b.type, name: bName(b), refund, saving });
+      // (round 4 · second pass, G4: a terminal the airlines fly from takes their flights with it — the list says so and does not lead with it)
+      let loses = 0;
+      if (b.type === 'terminal') for (const id of Object.keys(game.airlines)) { const a = game.airlines[id]; if (a.term === b.id) loses += a.term2 ? a.flights / 2 : a.flights; else if (a.term2 === b.id) loses += a.flights / 2; }
+      out.push({ kind: 'building', id: b.id, type: b.type, name: bName(b), refund, saving, loses: Math.round(loses) });
     }
     for (const k of Systems.list()) {
       const c = Systems.check(k, 1, 'retrain');
@@ -82,8 +87,9 @@ const Debt = {
     if (out.every((x) => x.kind === 'building' && /^(stand|parking)/.test(x.type))) return [];
     const next = this.outlook(1)[0], need = Math.max(0, -game.money) + Math.max(0, -(next ? next.ops : 0));
     const worth = (x) => x.refund + DEBT_SELL_MONTHS * x.saving;
-    const enough = out.filter((x) => worth(x) >= need).sort((a, b) => worth(a) - worth(b));
-    const part = out.filter((x) => worth(x) < need).sort((a, b) => worth(b) - worth(a));
+    // (what flies through goes last: the cheapest sale that costs no flights first)
+    const enough = out.filter((x) => worth(x) >= need).sort((a, b) => (a.loses > 0) - (b.loses > 0) || worth(a) - worth(b));
+    const part = out.filter((x) => worth(x) < need).sort((a, b) => (a.loses > 0) - (b.loses > 0) || worth(b) - worth(a));
     return enough.slice(0, 2).concat(part).slice(0, DEBT_SELL_SHOW);
   },
   // the night, after the books close → the letter (or null)
@@ -95,7 +101,7 @@ const Debt = {
     let kind = 'count';
     if (short <= DEBT_TOLERANCE * cost) kind = 'small';
     else if (next && next.ops > 0 && next.ops * DEBT_PAUSE_MONTHS >= short) kind = 'season';
-    else if (room > 0 && !s.graced) kind = 'grace';
+    else if (room >= DEBT_GRACE_ROOM * short && room > 0 && !s.graced) kind = 'grace';   // (round 4 · second pass, G3: a forgiven month "because the bank will lend" only when the bank can cover a good part of the hole: 1 M of room for an 8 M hole is no way out)
     if (kind === 'grace') s.graced = true;
     else if (kind === 'count') { s.months++; s.max = Math.max(s.max || 0, s.months); }
     const plus = this.plusFrom(out);

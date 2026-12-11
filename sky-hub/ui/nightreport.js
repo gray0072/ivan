@@ -216,10 +216,12 @@ const NightReport = (() => {
         const groups = [];
         for (const x of L.sell) {
           const g = groups.find((y) => y.name === x.name && y.one === x.refund);
-          if (g) { g.n++; g.refund += x.refund; g.saving += x.saving || 0; } else groups.push({ name: x.name, one: x.refund, n: 1, refund: x.refund, saving: x.saving || 0 });
+          if (g) { g.n++; g.refund += x.refund; g.saving += x.saving || 0; g.loses += x.loses || 0; } else groups.push({ name: x.name, one: x.refund, n: 1, refund: x.refund, saving: x.saving || 0, loses: x.loses || 0 });
         }
+        // (round 4 · second pass, G4: a terminal the airlines fly from says what the sale costs in flights)
         h += '<p class="muted">' + esc(tr('You could sell:')) + '</p><ul class="sell">' + groups.slice(0, 4).map((x) => '<li><span>' + (x.n > 1 ? x.n + ' × ' : '') + esc(tr(x.name)) + '</span><b>+' + fmtMoney(x.refund) + '</b>' +
-          (x.saving > 0 ? '<small>' + esc(tr('saves {money} a month', { money: fmtMoney(x.saving) })) + '</small>' : '') + '</li>').join('') + '</ul>';
+          (x.saving > 0 || x.loses > 0 ? '<small>' + (x.saving > 0 ? esc(tr('saves {money} a month', { money: fmtMoney(x.saving) })) : '') + (x.saving > 0 && x.loses > 0 ? ' · ' : '') +
+            (x.loses > 0 ? '<span class="bad">' + esc(tr('loses {n} flight a day|loses {n} flights a day', { n: x.loses })) + '</span>' : '') + '</small>' : '') + '</li>').join('') + '</ul>';
       }
       h += '</div>';
     }

@@ -151,7 +151,9 @@ const NewGame = (() => {
           '<span class="title">' + esc(tr(DIFFICULTY_NAMES[d])) + '</span>' +
           '<span>' + esc(tr('Start money: 🪙 {money}', { money: fmtMoney(DIFFICULTY[d].budget * price * (st.site ? siteDef(st.country, st.site).startMul || 1 : 1)) })) + '</span>' +
           '<span class="muted">' + esc(tr(DIFFICULTY_TEXT[d])) + '</span>' +
-          (need.loan > 0 ? '<span class="con">' + esc(tr('You will need a loan of about {money} before the first flight', { money: fmtMoney(need.loan) }) + '. ' + tr(LOAN_LATER)) + '</span>' : '') +
+          (need.loan > 0 ? '<span class="con">' + esc(tr('You will need a loan of about {money} before the first flight', { money: fmtMoney(need.loan) })) + '</span>' +
+            // (round 4 · second pass, G6: the first loan is only the start — a bot borrows 190–200 M by rank 3)
+            '<span class="muted">' + esc(tr('Later you will borrow much more for the next terminals: the bank lends by what the airport earns, up to {y} years of it', { y: DIFFICULTY[d].loanYears })) + '</span>' : '') +
           '</button>';
       }).join('') + '</div>';
     } else {

@@ -20,7 +20,7 @@
 //   — session 2 (migrateGame adds them to an older save) —
 //   charges: { dom, intl, lcc: 'low' | 'normal' | 'high' }, airlines: { id: { flights, type, mood, since, low, disc, term,
 //   fallback } }, offer, offerNext, offersMade, declined: { id: month }, loan, meters: { airlines, passengers, … },
-//   stats: { firstFlight, paxMonths: [the last 12 months' passengers] }, domains: { domain: level },
+//   stats: { firstFlight, paxMonths: [the last 12 months' passengers], shortHist: [the last 12 nights' bottlenecks [res, term]] }, domains: { domain: level },
 //   day: the played day (sim/month.js Day.begin: flights, stands, terminals' queues, runway slots, tasks, its stats),
 //   — session 3 —
 //   people: the departments, chiefs and their candidates, the unions' talks, a strike (sim/people.js People.fresh),

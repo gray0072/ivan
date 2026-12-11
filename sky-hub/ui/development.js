@@ -74,7 +74,9 @@ const Development = (() => {
     // the second figure only when it says something new (the same months twice is noise)
     if (dbl && (now.pays || dbl.pays) && !(now.pays && dbl.pays && Invest.monthsText(dbl.months) === Invest.monthsText(now.months))) h += ' · ' + esc(tr('at double traffic {t}', { t: Invest.monthsText(dbl.months) }));
     // round 4 · B3: the figures are of a year on average, not of the month the screen is opened in; a growth also says what it adds to the wages and the upkeep
-    return '<small class="pb">' + h + '</small><small class="muted">' + esc(tr('{money} a month, a year on average', { money: profit })) +
+    // round 4 · second pass, G1: a building that earns through flights starts slowly (the airlines come by degrees, the staff is paid from the first day): the first year's figure
+    const first = now.first !== null && now.first !== undefined && now.flights > 0 ? ' · ' + esc(tr('first year {money} a month', { money: (now.first >= 0 ? '+' : '−') + fmtMoney(Math.abs(now.first)) })) : '';
+    return '<small class="pb">' + h + '</small><small class="muted">' + esc(tr('{money} a month, a year on average', { money: profit })) + first +
       (inv.more ? ' · ' + esc(tr('+{money} a month in wages and upkeep', { money: fmtMoney(inv.more) })) : '') + '</small>';
   }
 

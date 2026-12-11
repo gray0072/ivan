@@ -62,7 +62,7 @@ const AirlinesScreen = (() => {
       const txt = ev.seasonal ? tr('≈ {a} a month now, {b} in season', { a: sign(v.now), b: sign(v.peak) }) : tr('≈ {a} a month', { a: sign(v.now) });
       return '<span class="worth' + (v.now <= 0 && v.peak <= 0 ? ' bad' : '') + '">' + esc(txt) + '</span>';
     };
-    if (ev && ev.full) h += '<p class="warn">' + esc(tr('The airport is short of what it would use: the extra flight of the discount would have no room')) + '</p>';
+    if (ev && ev.full) h += '<p class="warn">' + esc(tr('The airport is short of what it would use: its flights may have no room, so the figures are cut and the extra flight of the discount is not counted')) + '</p>';
     h += '<div class="btnRow">' +
       '<button class="btn default" data-offer="accept">' + esc(tr('Accept')) + worth(ev && ev.accept) + '</button>' +
       '<button class="btn" data-offer="discount">' + esc(tr('With a discount for 2 years')) + ' <small>(' + esc(tr('+1 flight, −{p} % fees', { p: Math.round(o.discount * 100) })) + ')</small>' + worth(ev && ev.discount) + '</button>' +

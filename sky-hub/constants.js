@@ -324,6 +324,8 @@ const LOAN_LEVERAGE_RANK = 4;   // … round 3 · BAL: from this rank the rate r
 const LOAN_LEVERAGE_FREE = 1;   // … no rise up to this many years of income
 const LOAN_LEVERAGE_K = 0.75;  // … then + this share of the rate for every further year …
 const LOAN_RATE_MAX_X = 2.5;    // … at most × the rate (10 % a year)
+const LOAN_ZONE_FROM = 0.6;     // round 4 · second pass, G6: from rank LOAN_LEVERAGE_RANK a loan above this share of the bank's limit pays more (Loans.zoneK) …
+const LOAN_ZONE_K = 0.8;        // … up to × (1 + this) of the rate at the limit itself: a loan always taken to the limit and never repaid got to rank 6 earlier than a careful one
 const LOAN_STEP = 10 * MIO;     // Take and Repay move the loan by this much …
 const LOAN_BIG_STEP = 50 * MIO; // … or by this much (session 4 · A2); and "the most" / "all possible"
 const LOAN_SERVICE_WARN = 0.4;  // the Finance screen turns the debt service red above this share of what the airport earns before interest
@@ -399,6 +401,15 @@ const INVEST_NEWCOMERS = 3;     // airlines a new kind of terminal, a stand or a
 const INVEST_GROWTH = 1.4;      // … × what they grow to over a year (an airline adds a flight now and then once it is here)
 const INVEST_STAFF_SHARE = 0.3; // the share of the departments' wages that follows the flights (more flights, more people): taken off a flight's income
 const INVEST_MIN_MONTHS = 6;   // a payback quicker than this is shown "if an airline comes": it is a hope, not a count
+// (round 4 · second pass, G1: the cards of the small terminals promised +23 M a month where the branches of the same save measured −2 … +2 and jumped with the month of the year)
+const INVEST_SHORT_MONTHS = 3;  // a resource is "short" for a card when the nights' bottleneck lines named it in this many of the last 12 months (not only in the month of the day) …
+const INVEST_SHORT_HISTORY = 6; // … once the airport has this many nights behind it (before, the line of today)
+const INVEST_BLOCKED = 0.35;    // the flights a day of the airlines held back by a short resource (their terminal, runway or stand), × this = what a new one adds: their growth (INVEST_GROWTH − 1) and the queues that go (shops, fines — the new international terminal's takings came mostly from these)
+const INVEST_SHOPS_SHARE = 1; // a new terminal's own shops: the flights of its kind's airlines here × this × (the kind's shops factor − 1) count more as flights (the international terminal's shops sell twice a domestic one's)
+const INVEST_FULL_SHARE = 0.3;  // an airline's offer at an airport short of what it would use (the runway, a stand of its code, its terminal): this share of its flights counts (the rest has no room: delays, no growth)
+const INVEST_EARN_SHARE = 0.4;  // a building's profit a month is at most this share of what the airport earns a month now (Loans.earnings, without the grants) — a new building cannot promise a large part of the whole airport: the branches of one save measured −2 … +8 M for a small terminal at airports earning 5 … 30 M
+const INVEST_EARN_FLOOR = 15 * MIO;// … the earnings counted at least this (× the price level), so a young airport that earns next to nothing still gets a figure for its first terminals
+const INVEST_RAMP = 0.5;        // the first year: the income of a new building comes in gradually (offers every few months, the airlines add flights a month at a time), this share of the year's average on average; the staff and the upkeep are paid from the first day
 
 // ── growth (session 4: sim/ranks.js, asks.js, market.js, airlines.js) ──
 const FINALE_RANK = 6;          // the rank of the final ("Airport of the year"); the game goes on after it
@@ -540,7 +551,8 @@ const DEBT_SELL_SHOW = 6;       // the warning letter lists this many things tha
 // brings the plus: last year the next month made money and at that pace the hole closes within DEBT_PAUSE_MONTHS)
 const DEBT_TOLERANCE = 0.5;     // × a month's upkeep and wages: an overdraft this small is not counted as a month in the red
 const DEBT_PAUSE_MONTHS = 3;    // the count waits while the next month's expected result × this covers the hole
-const DEBT_SELL_MONTHS = 3;     // months of what a sale saves that count towards "enough to get out" (the letter's list of what to sell)
+const DEBT_GRACE_ROOM = 0.5;    // round 4 · second pass, G3: the first red month is forgiven ("the bank will lend you money") only when what the bank still lends is at least this share of the hole
+const DEBT_SELL_MONTHS = 3;    // months of what a sale saves that count towards "enough to get out" (the letter's list of what to sell)
 const DEBT_WARN_MONTHS = 2;     // round 4 · B27: the night report warns when the money is below this many months of upkeep and wages and runs out within DEBT_WARN_AHEAD months
 const DEBT_WARN_AHEAD = 6;
 const WARN_RANK_SHARE = 0.6;    // round 4 · B28/B31: the warning before a rank (the loan's rate at rank 4, the state grant ending at rank 3) once the progress to it passes this
