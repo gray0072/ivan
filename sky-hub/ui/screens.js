@@ -16,7 +16,7 @@ const DIFFICULTY_NAMES = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
 const DIFFICULTY_TEXT = {
   easy: 'More money at the start and patient airlines; six months in the red before the owner steps in.',
   medium: 'The airport as it is meant to be: enough money for a small airport and its first months.',
-  hard: 'Little money: the smallest airport needs every coin; three months in the red at most.'
+  hard: 'Little money: the smallest airport needs every coin and a loan; three months in the red at most.'
 };
 
 const Screens = (() => {
@@ -43,6 +43,7 @@ const Screens = (() => {
     current = name;
     if (name === 'menu') renderMenu();
     if (name === 'pause') renderPause();
+    if (name === 'help') renderHelp();
     syncSound();
     if (typeof Hints !== 'undefined') Hints.sync();
     overlay.scrollTop = 0;
@@ -136,6 +137,14 @@ const Screens = (() => {
   }
   document.getElementById('keepCopyBtn').addEventListener('click', () => { keepCopy(); Sfx.click(); });
   document.getElementById('confirmKeep').addEventListener('click', () => { keepCopy(); Sfx.click(); });
+  // How to play: the loan Hard needs before the first flight, worked out for the country of the airport shown (Sweden
+  // before there is one) — the same numbers as the New game's Hard card
+  function renderHelp() {
+    const c = game && COUNTRIES[game.country] ? game.country : 'se', s = game && game.site ? game.site : 'capital';
+    const need = startLoan(c, s, 'hard');
+    document.getElementById('helpLoan').textContent = need.loan > 0
+      ? tr('On Hard the start money is a little short of the smallest airport: you will need a loan of about {money} before the first flight (Finance 🪙, Take a loan).', { money: fmtMoney(need.loan) }) : '';
+  }
   // `saved` is the readable save to lose, or null for an unreadable one
   function confirmNew(saved) {
     document.getElementById('confirmText').textContent = saved ? tr('Your saved airport {name} will be lost.', { name: saved.name })

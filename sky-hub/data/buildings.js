@@ -144,6 +144,6 @@ const BUILD_TOOLS = [
     gives: 'Houses in a noise footprint: happier neighbours, the land is yours' },
   { id: 'reclaim', tab: 'other', type: 'reclaim', drag: 'rect', name: 'Reclaim land', unlock: RECLAIM_RANK,
     gives: 'Fills the water next to your land with solid ground you can build on, by the tile (costly)' },
-  { id: 'bulldoze', tab: 'other', type: 'bulldoze', drag: 'line', name: 'Bulldozer', unlock: 1,
+  { id: 'bulldoze', tab: 'other', type: 'bulldoze', drag: 'rect', name: 'Bulldozer', unlock: 1,
     gives: 'Demolishes, takes up paving, clears forest' }
 ];

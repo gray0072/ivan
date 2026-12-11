@@ -1,12 +1,16 @@
 'use strict';
 
 // Sky Hub — placing what the build bar holds (SPEC.md › Строительство, as City Builder): the ghost under the pointer
-// (green where it can stand, red where not, the price or the reason next to it, the first warning under it), turned
-// with ⟳ / T (a terminal or an oriented building by its front, a runway by its axis); a tap or a click builds; a drag
-// draws a line (taxiway, road, fence, bulldozer: an L from the first tile) or a rectangle (apron, land, houses) with
-// its total price, built as far as the money goes; on a touch screen a big building first stands as a ghost, moved by
-// a tap, then ✔ / ✖. Everything goes through sim/actions.js after sim/placement.js' placeCheck. game.js passes the map
-// gestures here and draws `Placing.view()`.
+// (green where it can stand, yellow where it stands but will not work yet, red where not, the price or the reason next
+// to it, every warning under it), turned with ⟳ / T (a terminal or an oriented building by its front, a runway by its
+// axis); a tap or a click builds; a drag draws a line (taxiway, road, fence: an L from the first tile) or a rectangle
+// (apron, land, houses, the bulldozer) with its total price, built as far as the money goes; on a touch screen a big
+// building first stands as a ghost, moved by a tap, then ✔ / ✖. Track C: a line or a rectangle that costs more than
+// CONFIRM_SHARE of the money (or leaves too little, or a bulldozer that takes down buildings worth more than
+// CONFIRM_DEMOLISH) is not built at once but asked about: "Build for X? (Y % of your money)" with ✔ / ✖ (Enter / Esc); a
+// refusal for money says how much is short and what the bank would lend; the bulldozer says what it takes down and
+// what comes back; the card's Move (free) picks a building up and sets it down with the ghost. Everything goes through
+// sim/actions.js after sim/placement.js' placeCheck. game.js passes the map gestures here and draws `Placing.view()`.
 
 const Placing = (() => {
   const $ = (id) => document.getElementById(id);
@@ -14,8 +18,10 @@ const Placing = (() => {
   let hover = null, hoverAt = null, pointer = null, lastTouch = isCoarsePointer;
   let drag = null;          // { tool, x0, y0, x1, y1, check }
   let pending = null;       // { tool, u, v } a ghost waiting for ✔ on a touch screen
+  let asking = null;        // { d, check, text } a line or a rectangle waiting for ✔ / Enter: it costs a lot
   let ghostCache = null;    // { key, ghost }
   let moving = null;        // { b, tool } a building picked up by the card's Move, to be set down somewhere
+  let apronSeen = null;     // { v, none } whether the map has an apron yet (for the first apron's hint)
 
   const toolOf = (id) => (id ? TOOL_BY_ID[id] : null);
   const curId = () => (moving ? moving.tool : BuildBar.tool);
@@ -62,41 +68,144 @@ const Placing = (() => {
     const id = curId();
     let ghost = null, line = null;
     if (drag) line = { tool: drag.tool, check: drag.check };
+    else if (asking) line = { tool: asking.d.tool, check: asking.check };
     else if (pending) ghost = ghostAt(pending.tool, pending.u, pending.v);
     else if (id && !toolOf(id).drag && hoverAt && !lastTouch) ghost = ghostAt(id, hoverAt.u, hoverAt.v);
     return { tool: id, ghost, line, hover: lastTouch ? null : hover };
   }
+  // the noise a runway ghost would make (house units), for the noise legend; null with no runway ghost
+  function ghostNoise() {
+    const v = view();
+    return v.ghost && v.ghost.check && v.ghost.check.zones && v.ghost.check.noiseUnits !== undefined ? v.ghost.check.noiseUnits : null;
+  }
+
+  // ---------- what a purchase asks first ----------
+  // the money a line or a rectangle really spends: its steps as far as the money goes
+  function spending(c) {
+    let m = game.money, sum = 0;
+    for (const s of c.steps || []) { if (m < s.cost) break; m -= s.cost; sum += s.cost; }
+    return sum;
+  }
+  // what a bulldozer would take down: { list: [b], value, back, text } or null with no building in it
+  function bulldozeInfo(c) {
+    const bs = (c.steps || []).filter((s) => s.b).map((s) => s.b);
+    if (!bs.length) return null;
+    const value = bs.reduce((s, b) => s + (b.value || 0), 0), back = Math.round(value * DEMOLISH_REFUND);
+    return { list: bs, value, back };
+  }
+  function bulldozeLines(info) {
+    const out = info.list.slice(0, 2).map((b) => tr('{name}: −{value}, back +{back}', { name: tr(bName(b)), value: fmtMoney(b.value || 0), back: fmtMoney(Math.round((b.value || 0) * DEMOLISH_REFUND)) }));
+    if (info.list.length > 2) out.push(tr('and {n} more buildings', { n: info.list.length - 2 }));
+    return out;
+  }
+  // the question a line or a rectangle asks before it is built, or '' (just build it)
+  function question(toolId, c) {
+    const t = toolOf(toolId);
+    if (!t || !c || !c.steps || !c.steps.length || !c.ok) return '';
+    const price = countryDef().price;
+    if (t.type === 'bulldoze') {
+      const info = bulldozeInfo(c);
+      if (!info || info.value <= CONFIRM_DEMOLISH * price) return '';
+      return tr('Demolish for good? {lines}', { lines: bulldozeLines(info).join(' · ') });
+    }
+    const spend = spending(c);
+    if (spend < CONFIRM_FLOOR * price) return '';
+    const buy = t.type === 'buyLand' || t.type === 'buyHouses', left = game.money - spend;
+    const p = Math.round(spend / Math.max(1, game.money) * 100);
+    if (spend > game.money * CONFIRM_SHARE) return tr(buy ? 'Buy for {money}? ({p} % of your money)' : 'Build for {money}? ({p} % of your money)', { money: fmtMoney(spend), p });
+    if (left < CONFIRM_KEEP * price) return tr(buy ? 'Buy for {money}? Only {left} would be left' : 'Build for {money}? Only {left} would be left', { money: fmtMoney(spend), left: fmtMoney(Math.max(0, left)) });
+    return '';
+  }
+  function showAsk(text) {
+    const box = $('askBox');
+    box.innerHTML = '<b>' + esc(text) + '</b>' + (lastTouch ? '' : '<small>' + esc(tr('Enter builds · Esc cancels')) + '</small>');
+    box.hidden = false;
+    $('confirmBar').hidden = false;
+    $('placeRot').hidden = true;
+  }
 
   // ---------- the tip by the pointer ----------
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  // the smallest apron that parks three stands, for the first apron's hint
+  function apronHint() {
+    if (!apronSeen || apronSeen.v !== MapView.version) apronSeen = { v: MapView.version, none: game.layer.indexOf(L_APRON) < 0 };
+    if (!apronSeen.none) return '';
+    const tiles = MINIMAL_AIRPORT.tiles.apron, rows = 2, price = BUILDINGS.apron.price * priceMul();
+    return tr('The smallest apron for 3 stands: {rows} rows of {cols} tiles = {money}', { rows, cols: tiles / rows, money: fmtMoney(tiles * price) });
+  }
+  function lineTip(toolId, c) {
+    const bull = toolId === 'bulldoze';
+    const info = bull ? bulldozeInfo(c) : null;
+    let html = '';
+    if (c.steps && c.steps.length) {
+      html = (bull ? '🚜 ' : '') + '<b' + (c.ok ? '' : ' class="bad"') + '>' + esc(fmtMoney(c.cost)) + '</b> · ' + esc(tr('{n} tiles', { n: c.steps.length }));
+      if (info) for (const s of bulldozeLines(info)) html += '<div class="warn">' + esc(s) + '</div>';
+      if (!c.ok && c.reason) {
+        html += '<div class="bad">' + esc(c.short > 0 ? lackText(c.short) : c.detail || c.reason) + '</div>';
+        if (c.short > 0) { const a = loanAdvice(c.short); if (a) html += '<div class="warn">' + esc(a) + '</div>'; }
+      } else if (c.warnings && c.warnings.length) html += c.warnings.slice(-2).map((w) => '<div class="warn">' + esc(w) + '</div>').join('');
+      if (c.ok && !bull && game.money > 0) {
+        const p = Math.round(spending(c) / game.money * 100);
+        if (spending(c) >= CONFIRM_FLOOR * countryDef().price && p >= CONFIRM_SHARE * 100) html += '<div class="warn">' + esc(tr('{p} % of your money', { p })) + '</div>';
+      }
+      if (toolId === 'apron') { const h = apronHint(); if (h) html += '<div class="warn">' + esc(h) + '</div>'; }
+    } else if (c.reason) html = '<span class="bad">' + esc(c.detail || c.reason) + '</span>';
+    return html;
+  }
+  function ghostTip(c, t, v) {
+    const price = moving && !c.cost ? tr('Move: free') : fmtMoney(c.cost);
+    let html;
+    if (c.ok) html = '<b>' + esc(price) + '</b>';
+    else if (c.short > 0) {
+      html = '<b>' + esc(price) + '</b> <span class="bad">' + esc(lackText(c.short)) + '</span>';
+      const a = loanAdvice(c.short);
+      if (a) html += '<div class="warn">' + esc(a) + '</div>';
+    } else html = '<span class="bad">' + esc(c.detail || c.reason || '') + '</span>';
+    // a terminal that stands but will not work yet: yellow, and what it lacks
+    if (c.ok && c.lacks && c.lacks.length) html += '<div class="crit">' + esc(tr('This terminal will not work yet: {list}', { list: c.lacks.join(', ') })) + '</div>';
+    // (what a terminal lacks is said once, in the red line above)
+    const said = c.ok && c.lacks && c.lacks.length ? [tr('No apron on the airside'), tr('Not connected to a runway'), tr('No road'), tr('The road does not reach the highway')] : [];
+    const w = (c.warnings || []).filter((s) => (!/^(Clearing|Embankment)/.test(s) || c.ok) && said.indexOf(s) < 0);
+    for (const s of w.slice(0, TIP_WARNINGS)) html += '<div class="warn">' + esc(s) + '</div>';
+    // a runway: where to put it
+    if (t && t.type === 'runway' && !moving && v) { const h = runwayAdvice(v); if (h) html += '<div class="hintLine">' + esc(h) + '</div>'; }
+    return html;
+  }
+  // the first runway: the plot's edge, along its long side (the start plot's frame: b = 0 is the runway's side) —
+  // said while the ghost is somewhere else (track C: a runway through the middle of the plot leaves no room for the rest)
+  function runwayAdvice(g) {
+    const P = game.plot, F = P && P.frame;
+    if (!F || game.buildings.some((b) => b.type === 'runway') || curSite().runwayAxis) return '';
+    const b = (g.o.x - F.ox) * F.bx + (g.o.y - F.oy) * F.by;
+    if (axis === P.axis && b <= RUNWAY_STRIP + 1) return '';
+    return tr('Best at the edge of your plot, along its long side: the buildings go on the other side');
+  }
   function updateTip(v, playing) {
     const tip = $('tip');
-    let html = '', x = 0, y = 0;
-    if (playing && v.line && v.line.check) {
-      const c = v.line.check;
-      if (c.steps && c.steps.length) {
-        html = (v.line.tool === 'bulldoze' ? '🚜 ' : '') + '<b' + (c.ok ? '' : ' class="bad"') + '>' + esc(fmtMoney(c.cost)) + '</b> · ' +
-          esc(tr('{n} tiles', { n: c.steps.length }));
-        if (!c.ok && c.reason) html += '<div class="bad">' + esc(c.detail || c.reason) + '</div>';
-        else if (c.warnings && c.warnings.length) html += '<div class="warn">' + esc(c.warnings[c.warnings.length - 1]) + '</div>';
-      } else if (c.reason) html = '<span class="bad">' + esc(c.detail || c.reason) + '</span>';
-    } else if (playing && v.ghost) {
-      const c = v.ghost.check;
-      html = c.ok ? '<b>' + esc(fmtMoney(c.cost)) + '</b>' : '<span class="bad">' + esc(c.detail || c.reason || '') + '</span>';
-      const w = (c.warnings || []).filter((s) => !/^(Clearing|Embankment)/.test(s) || c.ok);
-      // round 3 · U14: two warnings (the choice ones — crosswind, houses and their "other axis" figures — often come second)
-      for (const s of w.slice(0, 2)) html += '<div class="warn">' + esc(s) + '</div>';
+    let html = '', x = 0, y = 0, box = null;
+    if (asking) html = '';                 // the question box says it all
+    else if (playing && v.line && v.line.check) html = lineTip(v.line.tool, v.line.check);
+    else if (playing && v.ghost) html = ghostTip(v.ghost.check, toolOf(v.tool), v.ghost);
+    else if (playing && v.tool && !asking && !drag && pointer && !lastTouch && toolOf(v.tool) && toolOf(v.tool).drag && hover) {
+      // a line tool in hand with nothing drawn yet: the first apron's size, what the bulldozer is over
+      if (v.tool === 'apron') html = esc(apronHint());
+      else if (v.tool === 'bulldoze') {
+        const c = placeCheck('bulldoze', { x0: hover.x, y0: hover.y, x1: hover.x, y1: hover.y }), info = bulldozeInfo(c);
+        if (info) html = '🚜 ' + bulldozeLines(info).map((s) => esc(s)).join('<br>');
+      }
     }
     if (html && pending && v.ghost && v.ghost.fp) {
       const fp = v.ghost.fp;
-      [x, y] = Iso.mapToScreen(fp.x + fp.w / 2, fp.y + fp.h / 2, 30);
-      x -= 40; y -= 40;
+      // a ghost waiting for ✔ (a touch screen): the tip goes above its outline, below it when there is no room, so it never hides it
+      const cs = [[fp.x, fp.y], [fp.x + fp.w, fp.y], [fp.x, fp.y + fp.h], [fp.x + fp.w, fp.y + fp.h]].map(([a, b]) => Iso.mapToScreen(a, b, 0));
+      box = { cx: cs.reduce((s, p) => s + p[0], 0) / 4, top: Math.min.apply(null, cs.map((p) => p[1])), bottom: Math.max.apply(null, cs.map((p) => p[1])) };
     } else if (html && pointer) {
       x = pointer.x + 18; y = pointer.y + 16;
     } else html = '';
     if (!html) { if (tip.style.display !== 'none') tip.style.display = 'none'; return; }
     if (tip.dataset.html !== html) { tip.dataset.html = html; tip.innerHTML = html; }
     tip.style.display = 'block';
+    if (box) { x = box.cx - tip.offsetWidth / 2; y = box.top - tip.offsetHeight - 10; if (y < 70) y = box.bottom + 10; }
     tip.style.left = Math.round(clamp(x, 4, window.innerWidth - tip.offsetWidth - 4)) + 'px';
     tip.style.top = Math.round(clamp(y, 4, window.innerHeight - tip.offsetHeight - 4)) + 'px';
   }
@@ -105,23 +214,38 @@ const Placing = (() => {
   function place(id, o) {
     const r = Actions.place(id, o);
     if (r.ok) {
-      const w = (r.warnings || []).filter((s) => !/^(Clearing|Embankment|Money for)/.test(s));
-      if (w.length) Hud.banner('⚠️ ' + w[0]);
+      if (r.lacks && r.lacks.length) Hud.banner('⚠️ ' + tr('This terminal will not work yet: {list}', { list: r.lacks.join(', ') }));
+      else {
+        const w = (r.warnings || []).filter((s) => !/^(Clearing|Embankment|Money for)/.test(s));
+        if (w.length) Hud.banner('⚠️ ' + w[0]);
+      }
     }
     return r;
   }
+  // a line or a rectangle: asked about first when it costs a lot, else built at once
   function applyDrag(d) {
-    const r = Actions.tiles(d.tool, d.x0, d.y0, d.x1, d.y1);
-    return r;
+    const c = placeCheck(d.tool, d), q = question(d.tool, c);
+    if (q) { asking = { d: { tool: d.tool, x0: d.x0, y0: d.y0, x1: d.x1, y1: d.y1 }, check: c, text: q }; showAsk(q); Sfx.click(); return { ok: false, asked: true }; }
+    return Actions.tiles(d.tool, d.x0, d.y0, d.x1, d.y1);
   }
   function clear() {
     drag = null;
     moving = null;
     pending = null;
+    asking = null;
     $('confirmBar').hidden = true;
+    $('askBox').hidden = true;
     ghostCache = null;
   }
   function confirm() {
+    if (asking) {
+      const d = asking.d;
+      asking = null;
+      $('confirmBar').hidden = true;
+      $('askBox').hidden = true;
+      Actions.tiles(d.tool, d.x0, d.y0, d.x1, d.y1);
+      return;
+    }
     if (!pending) return;
     const g = ghostAt(pending.tool, pending.u, pending.v);
     const r = moving ? doMove(g.o) : place(pending.tool, g.o);
@@ -143,7 +267,10 @@ const Placing = (() => {
   function doMove(o) {
     const b = moving.b, name = tr(bName(b));
     const r = Actions.move(b.id, o);
-    if (r.ok) { Hud.banner(tr('{name} moved: {money}', { name, money: fmtMoney(r.cost) })); clear(); }
+    if (r.ok) {
+      Hud.banner(r.cost > 0 ? tr('{name} moved: {money}', { name, money: fmtMoney(r.cost) }) : game.phase === 'night' && !run.speed ? tr('{name} moved: free. Press ▶ or Space to go on', { name }) : tr('{name} moved: free', { name }));
+      clear();
+    }
     return r;
   }
   function startMove(b) {
@@ -154,7 +281,7 @@ const Placing = (() => {
     moving = { b, tool: t.id };
     if (t.type === 'runway') axis = b.axis; else dir = b.dir || 0;
     $('rotBtn').hidden = !BuildBar.oriented(t);
-    Hud.banner(tr('Pick a new place for it · Esc cancels'));
+    Hud.banner(tr('Pick a new place for it: free · Esc cancels'));
     if (lastTouch) {
       pending = { tool: t.id, u: b.x + b.w / 2, v: b.y + b.h / 2 };
       $('confirmBar').hidden = false;
@@ -174,6 +301,7 @@ const Placing = (() => {
     lastTouch = touch;
     const id = curId(), t = toolOf(id);
     if (!t) return false;
+    if (asking) { asking = null; $('confirmBar').hidden = true; $('askBox').hidden = true; }
     const m = Iso.screenToMap(x, y), tile = Iso.tileAt(x, y);
     if (t.drag) {
       if (tile) applyDrag({ tool: id, x0: tile.x, y0: tile.y, x1: tile.x, y1: tile.y });
@@ -198,6 +326,7 @@ const Placing = (() => {
     lastTouch = touch;
     const id = BuildBar.tool, t = toolOf(id);
     if (t && t.drag) {
+      if (asking) { asking = null; $('confirmBar').hidden = true; $('askBox').hidden = true; }
       const m = Iso.screenToMap(x, y);
       const tx = clamp(Math.floor(m.u), 0, game.W - 1), ty = clamp(Math.floor(m.v), 0, game.H - 1);
       drag = { tool: id, x0: tx, y0: ty, x1: tx, y1: ty, check: null };
@@ -229,7 +358,9 @@ const Placing = (() => {
   $('rotBtn').addEventListener('click', rotate);
 
   return {
-    view, updateTip, clear, confirm, rotate, picked, startMove, onHover, onTap, onDragStart, onDragMove, onDragEnd, onCancel,
-    get busy() { return !!(drag || pending || moving); }, get moving() { return moving ? moving.b : null; }, get dir() { return dir; }, get axis() { return axis; }
+    view, updateTip, clear, confirm, rotate, picked, startMove, ghostNoise, onHover, onTap, onDragStart, onDragMove, onDragEnd, onCancel,
+    // a question (✔ / Enter, ✖ / Esc) or a ghost waits for the player's answer
+    get confirmable() { return !!(asking || pending); },
+    get busy() { return !!(drag || pending || moving || asking); }, get moving() { return moving ? moving.b : null; }, get dir() { return dir; }, get axis() { return axis; }
   };
 })();

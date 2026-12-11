@@ -2,7 +2,7 @@
 
 // Sky Hub — the only entry the UI calls to change the airport: place a building, a runway or a terminal, draw a line
 // or a rectangle (taxiways, roads, fences, the bulldozer; apron, land, houses), demolish (DEMOLISH_REFUND of its value
-// back), move a building (MOVE_SHARE of its value), expand a terminal, lengthen a runway, buy an upgrade from a card. Each asks sim/placement.js first, pays
+// back), move a building (free: MOVE_SHARE is 0), expand a terminal, lengthen a runway, buy an upgrade from a card. Each asks sim/placement.js first, pays
 // through sim/finance.js, starts the work in sim/construction.js, returns { ok, reason, cost, … } and emits an event
 // (placed, lineBuilt, landBought, housesBought, bulldozed, demolished, moved, expandStarted, runwayExtendStarted, upgraded;
 // cantBuild { tool, reason } when it cannot). Session 2 adds the played day's hands — do a task of the tray (one tap
@@ -39,7 +39,7 @@ const Actions = {
     const nights = tool.type === 'runway' ? BUILDINGS.runway.nights[tool.len] : tool.type === 'terminal' ? TERMINALS[tool.kind][0].nights : BUILDINGS[tool.type].nights;
     GameEvents.emit('placed', { b, cost: c.cost, nights, tool: toolId });
     Construction.start(b, nights);
-    return { ok: true, reason: null, cost: c.cost, b, warnings: c.warnings };
+    return { ok: true, reason: null, cost: c.cost, b, warnings: c.warnings, lacks: c.lacks || [] };
   },
 
   // a line (taxiway, road, fence, bulldozer: an L) or a rectangle (apron, buyLand, buyHouses), as far as the money goes
@@ -97,7 +97,7 @@ const Actions = {
     else if (tool.type === 'reclaim') GameEvents.emit('reclaimed', data);
     else if (tool.type === 'bulldoze') GameEvents.emit('bulldozed', Object.assign(data, { refund }));
     else GameEvents.emit('lineBuilt', data);
-    if (short) GameEvents.emit('cantBuild', { tool: toolId, reason: tr('Not enough money') });
+    if (short) GameEvents.emit('cantBuild', { tool: toolId, reason: tr('Not enough money'), short: Math.max(1, Math.round(c.cost - spent)) });
     return { ok: count > 0, reason: short ? tr('Not enough money') : null, cost: spent, count, refund };
   },
   line(toolId, x0, y0, x1, y1) { return this.tiles(toolId, x0, y0, x1, y1); },
@@ -111,7 +111,9 @@ const Actions = {
     return { ok: true, reason: null, cost: 0, refund };
   },
 
-  // the card's Move: the building is picked up and set down at o (as placeCheck's o for its tool) for MOVE_SHARE of its value
+  // the card's Move: the building is picked up and set down at o (as placeCheck's o for its tool) for MOVE_SHARE of its
+  // value (0: free; only a new embankment over water costs). Its value, age and fittings go with it: nothing is refunded
+  // or charged but that, so a refused or failed move changes nothing
   move(id, o) {
     const b = run.byId.get(id);
     if (!b) return { ok: false, reason: tr('No such building'), cost: 0 };
@@ -120,12 +122,13 @@ const Actions = {
     const from = { x: b.x, y: b.y, w: b.w, h: b.h };
     eachTile(b, (x, y, i) => { if (run.occ[i] === b.id) run.occ[i] = 0; });
     b.x = c.fp.x; b.y = c.fp.y; b.w = c.fp.w; b.h = c.fp.h;
-    if (b.type === 'runway') { b.axis = c.fp.axis; b.since = game.month; } else b.dir = c.fp.dir || 0;
+    // (a moved runway keeps its pavement's age: a free move must not be a free resurfacing)
+    if (b.type === 'runway') b.axis = c.fp.axis; else b.dir = c.fp.dir || 0;
     eachTile(b, (x, y, i) => { run.occ[i] = b.id; });
     if (b.type === 'runway') { prepareRunwayGround(c.zones); run.zonesDirty = true; }
     else if (!BUILDINGS[b.type] || !BUILDINGS[b.type].onApron) prepareGround(c.tiles);
     run.linksDirty = true;
-    Finance.spend('build', c.cost);
+    if (c.cost > 0) Finance.spend('build', c.cost);
     mapChanged(from.x, from.y, from.x + from.w - 1, from.y + from.h - 1);
     mapChanged(b.x, b.y, b.x + b.w - 1, b.y + b.h - 1);
     GameEvents.emit('moved', { b, from, cost: c.cost });
@@ -309,8 +312,8 @@ const Actions = {
   },
 
   fail(tool, c) {
-    GameEvents.emit('cantBuild', { tool, reason: c.detail || c.reason });
-    return { ok: false, reason: c.reason, detail: c.detail || c.reason, cost: c.cost || 0 };
+    GameEvents.emit('cantBuild', { tool, reason: c.detail || c.reason, short: c.short || 0 });
+    return { ok: false, reason: c.reason, detail: c.detail || c.reason, cost: c.cost || 0, short: c.short || 0 };
   }
 };
 

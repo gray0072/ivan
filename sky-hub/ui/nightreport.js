@@ -84,6 +84,8 @@ const NightReport = (() => {
     }
     h += row(tr('Money'), '🪙 ' + fmtMoney(r.money));
     if (r.loan) h += row(tr('Loan'), fmtMoney(r.loan));
+    // track C: an airport that cannot work (no tower, a terminal with no road …) says why, above the news
+    if (r.notOpen) h += '<p class="notOpen">⚠️ ' + esc(r.notOpen) + '</p>';
     // the meters
     if (r.meters) {
       const m = (k, label) => {

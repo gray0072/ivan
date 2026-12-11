@@ -44,6 +44,9 @@ const run = {
   frac: {},                       // the fractions of small money flows not yet booked (sim/finance.js flow)
   vehicles: [],                   // the apron vehicles out now (sim/turnaround.js Vehicles; not saved)
   vehicleId: 0,
+  moveTonight: null,              // the id of a runway or terminal the player will move at the night (the card's "Move tonight"; not saved)
+  hold: false,                    // the UI's tool, ghost or drag is in hand (ui/placing.js): the clock waits while the airport cannot work yet (Month.held; not saved)
+  holdOff: false,                 // the player pressed a speed or Space: the clock goes on even with a tool in hand (not saved)
   nightLeft: 0,                   // real seconds (at 1×) of the night still to show; 0 = day
   occ: null,                      // Int32Array: building id on each tile, 0 = none (a terminal covers its whole plot)
   byId: new Map(),
@@ -125,6 +128,7 @@ function reindex() {
   run.linksDirty = true;
   run.dayAcc = 0;
   run.busyUntil = 0;
+  run.moveTonight = null; run.hold = false; run.holdOff = false;
   run.frac = {};
   run.vehicles = [];
 }

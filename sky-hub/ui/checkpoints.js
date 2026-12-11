@@ -69,6 +69,9 @@ const CheckpointsUI = (() => {
     if (!diffPick) diffPick = s.difficulty || Settings.difficulty();
     let h = '<div class="bankTop"><span class="bankIcon">📰</span><h1>' + esc(tr('The owner fires the director')) + '</h1></div>';
     h += '<p class="lead">' + esc(tr('{n} months in the red in a row ({label}): the owner has had enough and lets you go.', { n: s.months || s.debtMonths, label: s.label })) + '</p>';
+    // track C: an airport that never opened says why
+    const never = game && game.over ? Asks.neverOpenedText() : '';
+    if (never) h += '<p class="lead bad">' + esc(never) + '</p>';
     h += '<div class="facts"><div><span>' + esc(tr('Money')) + '</span><b class="' + (s.money < 0 ? 'bad' : '') + '">' + fmtMoney(s.money) + '</b></div>' +
       '<div><span>' + esc(tr('Loan')) + '</span><b>' + fmtMoney(s.loan) + '</b></div>' +
       '<div><span>' + esc(tr('In the red at most')) + '</span><b>' + esc(tr('{n} months', { n: s.debtMonths })) + '</b></div></div>';

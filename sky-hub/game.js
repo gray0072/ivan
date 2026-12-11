@@ -27,6 +27,7 @@ function holdStart(on) { startHold = on; $('startHold').hidden = !(on && state =
 // the Shift+letter cheats (sim/cheats.js) answer only in a page opened with ?cheats (the console's Cheats.* always work):
 // a stray Shift+N must not skip a month and mark a real game as cheated
 const CHEATS_ON = /[?&]cheats(=|&|$)/.test(location.search);
+let holdTold = false;     // the banner about the clock waiting was shown in this game
 
 const $ = (id) => document.getElementById(id);
 
@@ -38,7 +39,16 @@ function focusCamera() {
   if (built.length) {
     const u = built.reduce((s, b) => s + b.x + b.w / 2, 0) / built.length, v = built.reduce((s, b) => s + b.y + b.h / 2, 0) / built.length;
     Iso.centerOn(u, v, zoom);
-  } else Iso.centerOn(P.x + P.w / 2, P.y + P.h / 2, zoom);
+  } else {
+    // a new airport: the whole start plot in the free part of the screen (between the HUD and the build bar), as far
+    // as the floor zoom lets it
+    const span = P.w + P.h, freeH = Math.max(120, Iso.H - CAM_TOP_PX - CAM_BOTTOM_PX), freeW = Iso.W * 0.94;
+    const fit = Math.min(freeW / (span * TILE_HW), freeH / (span * TILE_HH));
+    const z = clamp(fit, isCoarsePointer ? ZOOM_FIT_PLOT_PHONE : ZOOM_FIT_PLOT_MIN, zoom);
+    Iso.centerOn(P.x + P.w / 2, P.y + P.h / 2, z);
+    Iso.cam.y += (CAM_BOTTOM_PX - CAM_TOP_PX) / 2 / Iso.cam.zoom;      // the plot centred in the free part, not in the whole screen
+    Iso.clampCam();
+  }
 }
 function showGame() {
   Ground.reset();
@@ -94,6 +104,11 @@ function setSpeed(i) {
   Month.setSpeed(i);
   if (run.speed) lastSpeed = run.speed;
 }
+// a speed or Space pressed by the player: also lets the clock run while a tool is in hand (Month.held)
+function userSpeed(i) {
+  if (Month.held()) { run.holdOff = true; Hud.banner(tr('The clock runs now, even with a tool in hand')); }
+  setSpeed(i);
+}
 function onKey(e) {
   if (Screens.current) {
     if (e.target && e.target.tagName === 'INPUT' && e.code !== 'Escape') return;
@@ -123,6 +138,10 @@ function onKey(e) {
   }
   if (ARROWS[e.code]) { e.preventDefault(); return; }
   switch (e.code) {
+    case 'Enter': case 'NumpadEnter':
+      // the answer ✔ to a costly purchase (or a ghost) that waits for it
+      if (Placing.confirmable) { e.preventDefault(); Placing.confirm(); }
+      return;
     case 'Escape':
       if (Placing.busy) Placing.clear();
       else if (Tray.cancel()) return;
@@ -132,12 +151,14 @@ function onKey(e) {
       return;
     case 'Space':
       e.preventDefault();
-      setSpeed(run.speed ? 0 : lastSpeed || SPEED_DEFAULT);
+      // while the clock waits for the builder, Space is the ▶: it lets the clock run, it does not pause
+      if (Month.held()) userSpeed(run.speed || lastSpeed || SPEED_DEFAULT);
+      else setSpeed(run.speed ? 0 : lastSpeed || SPEED_DEFAULT);
       return;
-    case 'Digit1': case 'Numpad1': setSpeed(1); return;
-    case 'Digit2': case 'Numpad2': setSpeed(2); return;
-    case 'Digit3': case 'Numpad3': setSpeed(3); return;
-    case 'Digit4': case 'Numpad4': setSpeed(4); return;
+    case 'Digit1': case 'Numpad1': userSpeed(1); return;
+    case 'Digit2': case 'Numpad2': userSpeed(2); return;
+    case 'Digit3': case 'Numpad3': userSpeed(3); return;
+    case 'Digit4': case 'Numpad4': userSpeed(4); return;
     case 'KeyB': BuildBar.toggle(); return;
     case 'KeyN': MapModes.set('noise'); return;
     case 'KeyR': MapModes.toggleRoofless(); return;
@@ -231,6 +252,7 @@ function openNewGame() {
 }
 NewGame.onStart = (o) => {
   newGame(o);
+  holdTold = false;
   preview = false;
   Iso.setLow(false);        // a hitch of the menu must not leave the new game in the simple drawing (showGame redraws the caches)
   slowT = 0; goodT = 0;
@@ -324,13 +346,30 @@ $('pauseBtn').addEventListener('click', pauseGame);
 $('moneyChip').addEventListener('click', () => openScreen('finance'));
 $('airlinesBtn').addEventListener('click', () => openScreen('airlines'));
 $('alertChip').addEventListener('click', () => openScreen('finance', { tab: 'ops' }));
-document.querySelectorAll('#speeds button').forEach((b) => b.addEventListener('click', () => { setSpeed(+b.dataset.speed); Sfx.click(); }));
+document.querySelectorAll('#speeds button').forEach((b) => b.addEventListener('click', () => { userSpeed(+b.dataset.speed); Sfx.click(); }));
 BuildBar.onPick = (t) => { Placing.picked(t); if (t) { Cards.close(); if (startHold) setSpeed(lastSpeed || SPEED_DEFAULT); } };
 
 // ---------- what the logic reports ----------
-GameEvents.on('cantBuild', (e) => { if (state === 'playing' && e.reason) Hud.banner(tr(e.reason)); });
+GameEvents.on('cantBuild', (e) => {
+  if (state !== 'playing' || !e.reason) return;
+  // a refusal for money says how much is short and what the bank would lend (track C), the first time with the Finance hint
+  if (e.short > 0) { Hud.banner(lackText(e.short, true)); Hints.poor(e.short); } else Hud.banner(tr(e.reason));
+  // refused by the runway's strip or approach zone: the first time, how to make room (move the runway)
+  if (e.reason === tr('Runway safety strip: nothing may stand here') || e.reason === tr('Approach zone: nothing tall here')) Hints.strip();
+});
+GameEvents.on('taskNew', () => { if (live() && Month.slowForTask()) Hud.banner('🐢 ' + tr('A task is waiting: back to normal speed')); });
 GameEvents.on('cheat', (e) => Hud.banner('🧪 ' + e.text));
-GameEvents.on('night', (e) => { if (!preview) { Hud.clearBanner(); if (Screens.current !== 'bankrupt') NightReport.show(e.report); save(); } });
+GameEvents.on('night', (e) => { if (!preview) { Hud.clearBanner(); if (Screens.current !== 'bankrupt') NightReport.show(e.report); save(); moveTonight(); } });
+// the card's "Move tonight": the night stops the clock and puts the building in hand
+function moveTonight() {
+  const id = run.moveTonight;
+  run.moveTonight = null;
+  const b = id && run.byId.get(id);
+  if (!b || state !== 'playing' || game.over || moveBlock(b)) return;
+  setSpeed(0);
+  Placing.startMove(b);
+  Hud.banner('🌙 ' + tr('The game is stopped for the move: pick a new place · Esc cancels · then press ▶ or Space'));
+}
 // the played day's news as short banners
 const live = () => !preview && (state === 'playing' || state === 'screen');
 const alName = (id) => (AIRLINES[id] ? AIRLINES[id].name : id);
@@ -423,6 +462,9 @@ function loop(now) {
     if (goodT > LOW_BACK_S * Math.pow(2, Math.min(lowTimes - 1, LOW_BACK_TIMES))) setLowDraw(false);
   }
   if (state === 'playing') {
+    // the clock waits for a first-time builder with a tool, a ghost or a drag in hand (sim/month.js held)
+    run.hold = !preview && (!!BuildBar.tool || Placing.busy);
+    if (run.hold && !holdTold && Month.held()) { holdTold = true; Hud.banner(tr('⏸ The clock waits while you build: press a speed or Space to let it run')); }
     Month.update(dt);
     panKeys(dt);
     saveT += dt;
@@ -472,6 +514,7 @@ function boot() {
     if (Screens.current === 'menu') Screens.renderMenu();
     if (Screens.current === 'newGame') NewGame.render();
     if (Screens.current === 'pause') Screens.show('pause');
+    if (Screens.current === 'help') Screens.show('help');
     Hints.refresh();
     if (Screens.current === 'airlines') AirlinesScreen.render();
     if (Screens.current === 'finance') FinanceScreen.render();

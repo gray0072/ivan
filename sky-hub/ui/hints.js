@@ -86,8 +86,47 @@ const Hints = (() => {
         : { icon: '🪙', text: tr('The money is below zero and the loan is at its limit: sell or cut what does not pay (Finance shows the lines). Months in the red bring the owner\'s letters.'), act: tr('Finance'), go: () => openScreen('finance') })
     }
   };
-  const FIRST_ORDER = ['task', 'offer', 'debt', 'overflow', 'rank', 'team', 'night'];
-  function want(id) { if (on() && !seen(id) && queue.indexOf(id) < 0 && (!cur || cur.id !== id)) queue.push(id); }
+  // track C: the first time in a game the money cannot pay what the player tries to build (a refusal, or a tool picked
+  // that costs more than the money): the loan, right then — shown once a game, not remembered in hintsSeen
+  let poorAt = null, poorTold = false;
+  FIRSTS.poor = {
+    still: () => !!poorAt && game.money <= poorAt.money && !game.loan,
+    make: () => ({ icon: '🪙', text: tr('Not enough money: {money} short. The bank lends it: open Finance and take a loan (at {p} % a year), then build on.', { money: fmtMoney(poorAt.short), p: Math.round(LOAN_RATE * 100) }),
+      act: tr('Finance'), go: () => openScreen('finance') })
+  };
+  // … and the first refusal of a building by the runway's strip or approach zone: move the runway (its card's Move is free)
+  let stripTold = false;
+  FIRSTS.strip = {
+    still: () => game.buildings.some((b) => b.type === 'runway'),
+    make: () => ({ icon: '🛬', text: tr('Move the runway towards the edge of your plot: tap it, then Move on its card (free; at night, or when no aircraft are about). The buildings go beside the strip, not under it.'),
+      act: tr('Show the runway'), go: () => { const b = game.buildings.find((x) => x.type === 'runway'); if (b) { BuildBar.pick(null); Cards.open(b); } } })
+  };
+  // the ground rules, once, as soon as the first runway stands: five short lines (the same as How to play)
+  FIRSTS.rules = {
+    still: () => game.buildings.some((b) => b.type === 'runway'),
+    make: () => ({ icon: '🧭', text: [tr('Wind: along the main wind; across it a runway closes on windy days.'), tr('Approach zone: nothing tall (tower, terminal) in the 15 tiles beyond each end.'),
+      tr('Safety strip: 2 tiles on each side stay empty.'), tr('Noise: houses under the approach cost Neighbours points (N shows them).'), tr('Land: build only on your own, lighter land; Buy land adds more.')].join('\n') })
+  };
+  const PER_GAME = { poor: 1, strip: 1 };    // shown once a game, not remembered in hintsSeen
+  function showAtOnce(id) {
+    queue.length = 0;
+    cur = null;       // it shows at once, over the guide
+    want(id);
+    checkAt = 0; gapUntil = 0;
+  }
+  function poor(short) {
+    if (!game || poorTold || !on() || !(short > 0) || game.loan || !(Loans.room() > 0)) return;
+    poorTold = true;
+    poorAt = { money: game.money, short };
+    showAtOnce('poor');
+  }
+  function strip() {
+    if (!game || stripTold || !on() || !FIRSTS.strip.still()) return;
+    stripTold = true;
+    showAtOnce('strip');
+  }
+  const FIRST_ORDER = ['poor', 'strip', 'task', 'offer', 'debt', 'overflow', 'rules', 'rank', 'team', 'night'];
+  function want(id) { if (on() && (!seen(id) || PER_GAME[id]) && queue.indexOf(id) < 0 && (!cur || cur.id !== id)) queue.push(id); }
   GameEvents.on('night', (e) => { if (e.report && e.report.day && e.report.day.flights) want('night'); });
   GameEvents.on('rank', (e) => { if (e.rank > e.from) { want('rank'); if (e.rank === LEVEL_RANK[1]) want('team'); } });
 
@@ -101,7 +140,7 @@ const Hints = (() => {
   function guide() {
     if (game.rank > 1 || Object.keys(game.airlines || {}).length || Market.works().ok) return null;
     const B = game.buildings;
-    if (!B.some((b) => b.type === 'runway')) return step('runway', '🛬', tr('First a runway: pick the 1 800 m runway and place it on your land, inside the outline.'), 'runway1800');
+    if (!B.some((b) => b.type === 'runway')) return step('runway', '🛬', tr('First a runway: pick the 1 800 m runway and put it at the edge of your plot, along its long side, inside the outline. The ghost shows the noise it would make over houses.'), 'runway1800');
     if (game.layer.indexOf(L_TAXIWAY) < 0) return step('taxiway', '🛣️', tr('Now a taxiway: drag it from the side of the runway to where the planes will park.'), 'taxiway');
     if (game.layer.indexOf(L_APRON) < 0) return step('apron', '🏗️', tr('Pour an apron at the end of the taxiway: drag a rectangle.'), 'apron');
     const stands = B.filter((b) => STAND_TYPES[b.type]);
@@ -185,6 +224,7 @@ const Hints = (() => {
     if (FIRSTS.task.still()) want('task');
     if (trayFull()) want('overflow');
     if (game.money < 0) want('debt');
+    if (FIRSTS.rules.still() && game.rank === 1 && !game.stats.firstFlight) want('rules');
     // a first on screen stays its time (or until it no longer applies: the offer answered)
     if (cur && cur.event) {
       // round 3 · U7: the offer's hint stays until the offer is answered (it was gone after HINT_MS, with the offer still waiting)
@@ -198,8 +238,8 @@ const Hints = (() => {
     queue.sort((a, b) => FIRST_ORDER.indexOf(a) - FIRST_ORDER.indexOf(b));
     while (queue.length) {
       const id = queue.shift();
-      if (seen(id) || !FIRSTS[id].still()) continue;
-      mark(id);
+      if ((seen(id) && !PER_GAME[id]) || !FIRSTS[id].still()) continue;
+      if (!PER_GAME[id]) mark(id);
       show(Object.assign({ id, event: true, until: now + HINT_MS }, FIRSTS[id].make()));
       place();
       return;
@@ -212,10 +252,10 @@ const Hints = (() => {
     } else if (cur) hide();
   }
   // a game starts or goes on: the first hint after a moment
-  function start() { startAt = performance.now() + HINT_FIRST_MS; queue.length = 0; if (cur) hide(); gapUntil = 0; }
+  function start() { startAt = performance.now() + HINT_FIRST_MS; queue.length = 0; if (cur) hide(); gapUntil = 0; poorTold = false; poorAt = null; stripTold = false; }
 
   // the language changed: a first on screen is written again (the guide is at its next look)
   function refresh() { if (cur && cur.event) show(Object.assign({}, cur, FIRSTS[cur.id].make())); }
 
-  return { update, start, refresh, sync, setOn, get on() { return on(); }, get current() { return cur; } };
+  return { update, start, refresh, sync, setOn, poor, strip, get on() { return on(); }, get current() { return cur; } };
 })();

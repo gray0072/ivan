@@ -118,9 +118,21 @@ const Day = {
 const Month = {
   // how fast the day goes now: 'busy' | 'idle' | 'empty' (sim/pace.js sets run.pace every frame)
   pace() { return HOUR_SECONDS[run.pace] ? run.pace : 'empty'; },
-  paceInfo() { return game ? Pace.mode() : null; },
+  paceInfo() { return game ? (this.held() ? Pace.res('hold', 'hold', 0, 1) : Pace.mode()) : null; },
+  // the clock waits while a new airport cannot work yet (no flight has ever landed and Market.works says no) and the
+  // player has a tool, a ghost or a drag in hand (ui/placing.js sets run.hold): months of building cost 3–4 M each of
+  // upkeep, and a newcomer needs half a minute for one action. A speed (or Space) pressed on purpose (run.holdOff)
+  // lets it run.
+  held() { return !!game && run.hold && !run.holdOff && !game.over && !game.stats.firstFlight && !Market.works().ok; },
   speed() { return SPEEDS[run.speed] || 0; },
   setSpeed(i) { run.speed = clamp(i | 0, 0, SPEEDS.length - 1); GameEvents.emit('speed', { speed: run.speed }); },
+  // a task came to the tray while the clock runs faster than SPEED_ON_TASK (4×: its deadline is under 2 real seconds,
+  // and an unanswered task goes to the duty officer): back to that speed; true when it slowed the game down (track C)
+  slowForTask() {
+    if (!game || SPEEDS[run.speed] <= SPEEDS[SPEED_ON_TASK]) return false;
+    this.setSpeed(SPEED_ON_TASK);
+    return true;
+  },
   // 0..1 through the played day
   dayFraction() { return clamp((this.now() - DAY_START) / (DAY_END - DAY_START), 0, 1); },
   // the smooth minute of the day for the drawing (game.clock is the last step's)
@@ -132,6 +144,7 @@ const Month = {
     const s = this.speed();
     if (game.phase === 'day' && !game.day) Day.begin(game.clock);
     if (!s || !(dt > 0)) { if (game.phase === 'day') Pace.update(); return; }
+    if (this.held()) { if (game.phase === 'day') Pace.update(); return; }
     game.stats.played = (game.stats.played || 0) + dt;
     if (game.phase === 'night') {
       run.nightLeft -= dt * s;
@@ -233,6 +246,7 @@ const Month = {
       rank, debt, asks, event, letters: watch.letters, risks: watch.risks, neighbours: watch.neighbours, green: watch.green,
       over: game.over || null
     };
+    report.notOpen = Asks.notOpenText();        // track C: why the airport has no flights ('' when it works)
     GameEvents.emit('night', { report });
     return report;
   },

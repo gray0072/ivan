@@ -136,13 +136,17 @@ input { font-family: inherit; -webkit-user-select: text; user-select: text; }
   background: rgba(13, 27, 42, 0.9);
   font-size: 13px;
   line-height: 1.35;
-  white-space: nowrap;
+  /* wraps (a phone's 390 px): every warning of the ghost is listed */
+  max-width: min(340px, calc(100vw - 16px));
+  box-sizing: border-box;
   pointer-events: none;
   z-index: 12;
   display: none;
 }
 #tip .bad { color: #ff8a80; }
 #tip .warn { color: #ffcc80; font-size: 12px; }
+#tip .crit { color: #ffab91; font-size: 12px; font-weight: 600; }
+#tip .hintLine { color: #b9ecc4; font-size: 12px; }
 #noiseLegend {
   position: fixed;
   left: 50%;
@@ -182,6 +186,7 @@ input { font-family: inherit; -webkit-user-select: text; user-select: text; }
 #nightCard .row.sub b { color: #c8d6e3; font-weight: 400; }
 #nightCard .row.good b { color: #8be39b; }
 #nightCard .row.bad b { color: #ff8a80; }
+#nightCard .notOpen { margin: 6px 0 2px; padding: 4px 8px; border-radius: 8px; background: rgba(255,179,0,0.14); color: #ffe08a; font-size: 12px; line-height: 1.35; }
 #nightCard .sep { height: 1px; margin: 5px 0; background: rgba(255,255,255,0.1); }
 #nightCard .meters { display: flex; gap: 14px; margin: 5px 0 2px; }
 #nightCard .meter i { font-style: normal; font-size: 10px; }
@@ -443,6 +448,24 @@ html:not([lang="en"]) .tool .name { max-width: 104px; }
   z-index: 14;
 }
 #confirmBar .btn { width: 60px; height: 50px; font-size: 22px; padding: 0; }
+/* the question a costly line or rectangle asks before it is built (ui/placing.js), above the ✔ ✖ */
+#askBox {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--barH, 0px) + 14px + 50px + 10px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  max-width: min(460px, calc(100vw - 16px));
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: rgba(13, 27, 42, 0.95);
+  border: 1px solid #ffb300;
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: center;
+  z-index: 14;
+}
+#askBox[hidden] { display: none; }
+#askBox small { display: block; margin-top: 2px; color: #9fb0c3; font-size: 11px; }
 
 /* ---------- the screens ---------- */
 #overlay {
@@ -540,6 +563,10 @@ html:not([lang="en"]) .tool .name { max-width: 104px; }
 .pick .title { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; margin-top: 2px; }
 .pick .title img { width: 27px; height: 18px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(255,255,255,0.2); }
 .pick .title .hard { margin-left: auto; font-size: 11px; color: #ff8a80; border: 1px solid rgba(255,138,128,0.5); border-radius: 8px; padding: 1px 6px; }
+/* a country's badge on the New game card: a good first game, or a tougher start (data/countries.js first) */
+.pick .title .tag { margin-left: auto; font-size: 11px; font-weight: 600; border-radius: 8px; padding: 1px 6px; border: 1px solid; }
+.pick .title .tag.easy { color: #a5d6a7; border-color: rgba(165,214,167,0.5); }
+.pick .title .tag.tough { color: #ffcc80; border-color: rgba(255,204,128,0.5); }
 .pick .muted { color: #9fb0c3; }
 .pick .pro { color: #a5d6a7; }
 .pick .con { color: #ffab91; }
@@ -1057,7 +1084,7 @@ button.devItem:hover, button.devItem:focus-visible { border-color: rgba(255,213,
 @keyframes hintIn { from { opacity: 0; transform: translateY(-6px); } }
 #hint .hIcon { font-size: 20px; flex: 0 0 auto; line-height: 1.2; }
 #hint .hMain { flex: 1; min-width: 0; }
-#hint p { margin: 0; color: #e8eef5; }
+#hint p { margin: 0; color: #e8eef5; white-space: pre-line; }
 #hint .hActs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 6px; }
 #hint .btn.small { min-height: 28px; padding: 0 12px; font-size: 12px; }
 #hint .hOff { border: 0; padding: 2px 0; background: none; color: #8fa3b6; font-size: 11px; text-decoration: underline; cursor: pointer; }
@@ -1078,6 +1105,13 @@ button.devItem:hover, button.devItem:focus-visible { border-color: rgba(255,213,
 .helpSteps b { font-size: 15px; }
 .helpSteps p, .helpMore p { margin: 3px 0 0; font-size: 13px; line-height: 1.42; color: #c8d6e3; }
 .helpSteps p b, .helpMore p b { font-size: inherit; color: #fff; }
+.helpLoan { margin: 8px 0 0; padding: 6px 12px; border-radius: 10px; background: rgba(255,179,0,0.12); color: #ffe08a; font-size: 13px; line-height: 1.4; }
+.helpLoan:empty { display: none; }
+.helpRules { margin-top: 10px; padding: 8px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); }
+.helpRules > b { color: #ffd54f; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; }
+.helpRules ul { margin: 4px 0 0; padding-left: 18px; }
+.helpRules li { margin: 2px 0; font-size: 13px; line-height: 1.42; color: #c8d6e3; }
+.helpRules li b { color: #fff; }
 .helpMore { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
 .helpMore > div { padding: 8px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); }
 .helpMore > div > b { color: #ffd54f; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; }
@@ -1093,7 +1127,7 @@ button.devItem:hover, button.devItem:focus-visible { border-color: rgba(255,213,
   .helpSteps, .helpMore { grid-template-columns: 1fr; }
   .helpSteps li { padding: 6px 10px; }
   .helpSteps b { font-size: 14px; }
-  .helpSteps p, .helpMore p { font-size: 12px; }
+  .helpSteps p, .helpMore p, .helpRules li { font-size: 12px; }
 }
 @media (max-width: 520px) {
   /* beside the tray (168 px) */

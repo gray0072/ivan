@@ -111,10 +111,13 @@ const Meters = {
     return { flights: t.flights, night: 0.05, paxDep: t.pax };
   },
   // Neighbours' target and its parts: { target, noise, cars, jobs, transit }
+  // the points the noise over `houses` (house units, as noiseHouses counts) takes off Neighbours at `flights` a day with
+  // `night` of them at night (the ghost of a runway quotes it before it is built)
+  noisePoints(houses, flights, night) { return Math.min(NEIGH_NOISE_MAX, houses * flights * NEIGH_NOISE_K * (1 + NEIGH_NIGHT_X * night)); },
   neighboursTarget(tr0) {
     const t = tr0 || this.traffic();
     const houses = noiseHouses().houses;
-    const noise = Math.min(NEIGH_NOISE_MAX, houses * t.flights * NEIGH_NOISE_K * (1 + NEIGH_NIGHT_X * t.night)) * Programmes.noiseK();   // (round 3 · LATE: the noise insulation programme)
+    const noise = this.noisePoints(houses, t.flights, t.night) * Programmes.noiseK();   // (round 3 · LATE: the noise insulation programme)
     const cars = Math.min(NEIGH_CARS_MAX, t.paxDep * 0.25 * (1 - Market.transitShare()) * NEIGH_CARS_K * 10);
     const staff = Finance.monthly().staff + People.wages().jobs;
     const jobs = Math.min(NEIGH_JOBS_MAX, staff * NEIGH_JOBS_K);

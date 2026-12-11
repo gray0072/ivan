@@ -128,6 +128,8 @@ const BuildBar = (() => {
     if (fromClick) Sfx.click();
     refresh();
     BuildBar.onPick(tool);
+    // a tool the money cannot pay: the loan's hint at once (track C), not only after a refusal
+    if (t && game && !t.drag && toolPrice(t) > game.money && typeof Hints !== 'undefined') Hints.poor(Math.round(toolPrice(t) - game.money));
   }
 
   // the names (language), the locks, the prices out of reach, the tab shown

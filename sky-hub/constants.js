@@ -37,7 +37,8 @@ const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'Ju
 // ── money ──
 const WAGE_MONTH = 45000;       // what one member of staff costs a month with all taxes, × the country's wage level
 const DEMOLISH_REFUND = 0.1;    // share of a building's price given back when it is demolished
-const MOVE_SHARE = 0.15;        // moving a building (the card's Move) costs this share of its value, plus clearing at the new place
+const MOVE_SHARE = 0;           // moving a building (the card's Move) costs this share of its value: 0 = free (no clearing fee at the new place either; only a new embankment over water is paid)
+const MOVE_BUSY_STATES = ['approach', 'hold', 'taxiIn', 'turn', 'push', 'holdShort', 'takeoff'];   // flight states (sim/flights.js) that mean an aircraft is about: a runway or a terminal cannot be picked up meanwhile (a stand: only while its own aircraft is on it)
 // round 2 · T2: the refit of a MEDIUM or LARGE terminal (its card, upgrade 'refit'): no land, the capacity (passengers an hour, desks) × (1 + REFIT_K a level)
 // for REFIT_PRICE of the terminal's own price a level, up to REFIT_MAX levels, from rank REFIT_RANK — the cash sink of a terminal that cannot grow any more
 // (a large one) or must wait for the rank of its next size
@@ -532,6 +533,10 @@ const ZOOM_MAX = 3;             // screen px per world px when closest (a stand 
 const ZOOM_FIT = 0.95;          // the farthest zoom shows the whole map at this share of the screen
 const ZOOM_START = 0.75;        // a new game opens on the start plot at this zoom (a desktop)
 const ZOOM_START_PHONE = 0.5;   // … on a phone (pointer: coarse)
+const ZOOM_FIT_PLOT_MIN = 0.4;  // a new game zooms out to show the whole start plot, but not below this (a desktop) …
+const ZOOM_FIT_PLOT_PHONE = 0.28;       // … on a phone
+const CAM_TOP_PX = 60;          // the HUD's height the start view leaves free at the top …
+const CAM_BOTTOM_PX = 140;      // … and the build bar's (+ the asks) at the bottom
 const PAN_KEY_SPEED = 750;      // screen px a second the arrow keys pan the map
 const WHEEL_ZOOM = 0.0018;      // zoom factor per wheel delta unit: e^(−delta · this)
 const CHUNK_TILES = 16;         // the ground is drawn into cached images of 16 × 16 tiles, one per zoom step
@@ -607,3 +612,18 @@ const BELT_FULL_CROWD = 60;     // people at the baggage claims near the screen'
 const BELT_MIN_ZOOM = 0.6;      // the belts are heard from this zoom in (inside the terminal), fully at + 0.8
 const MASTER_VOLUME = 0.8;      // the master gain while the sound is on (before the limiter)
 const MUTE_FADE_S = 0.03;       // the master gain glides to its new level in about this long (no click on Sound Off)
+// playtest track C: the first minutes (sim/placement.js firstAirportCost / startLoan, sim/month.js held, ui/placing.js confirms)
+const MINIMAL_AIRPORT = {       // the smallest airport that works (tools/minimal-airport.js): tools bought and tiles drawn
+  tools: { runway1800: 1, standC: 3, towerS: 1, fire: 1, terminalDom: 1, parking: 1 },
+  tiles: { taxiway: 2, apron: 8, road: 13 }
+};
+const FIRST_RESERVE = 10 * MIO; // the cash the first months of upkeep need after the smallest airport is built (× the country's prices): the start loan covers the gap plus this
+const CONFIRM_SHARE = 0.25;     // a line, a rectangle or a purchase that costs more than this share of the money asks "Build for X?" first
+const CONFIRM_KEEP = 15 * MIO;  // … or leaves less than this (× the country's prices) in the bank
+const CONFIRM_FLOOR = 3 * MIO;  // … but a purchase under this (× the country's prices) never asks
+const CONFIRM_DEMOLISH =10 * MIO;      // the bulldozer asks before it takes down buildings worth more than this together (× the country's prices)
+const NOISE_PREVIEW_FLIGHTS = [30, 120];   // the runway ghost quotes the Neighbours points the noise would cost at these flights a day …
+const NOISE_PREVIEW_NIGHT = 0.05;          // … with this share of them at night (sim/meters.js traffic's figure for a new airport)
+const OWNED_LIGHTEN = 0.11;     // the airport's own land is drawn this much lighter (white at this alpha) than the rest, as in the New game's preview
+const SPEED_ON_TASK = 2;      // index into SPEEDS: a task in the tray slows a faster clock (4×) down to this (1×)
+const TIP_WARNINGS = 4;      // warnings the ghost's tip lists at most (it showed 2: a third hid the noise)

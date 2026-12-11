@@ -82,6 +82,13 @@ function runwayNoise(axis, sx, sy, n, len, fn) {
   }
 }
 
+// the houses a runway's noise footprint would cover, in house units (noiseHouses' unit: ×10 is what the warnings say)
+function noiseUnits(axis, sx, sy, n, len) {
+  let sum = 0;
+  runwayNoise(axis, sx, sy, n, len, (x, y) => { if (inMap(x, y) && game.terrain[idx(x, y)] === T_TOWN) sum += game.dens[idx(x, y)]; });
+  return Math.round(sum / 100);
+}
+
 // the tiles just outside one side of a footprint (dir 0..3, contracts § 1), on the map
 function sideTiles(fp, dir) {
   const out = [];
@@ -298,7 +305,10 @@ function manyGround(reason, tiles, kind, ignoreLand) {
 function placeResult(ok, cost, reason, warnings, tiles, extra) {
   const detail = reason && typeof reason === 'object' ? reason.detail : null;
   if (detail) reason = reason.reason;
-  return Object.assign({ ok, cost: Math.round(cost), reason: reason || null, detail: detail || reason || null, warnings: warnings || [], tiles: tiles || [], skipped: [] }, extra || {});
+  const out = Object.assign({ ok, cost: Math.round(cost), reason: reason || null, detail: detail || reason || null, warnings: warnings || [], tiles: tiles || [], skipped: [] }, extra || {});
+  // (track C) the money a refusal lacks: the UI shows "Not enough money: 3 M short" (lackText) and the bank's offer
+  if (!ok && out.reason && out.reason === tr('Not enough money') && out.short === undefined) out.short = Math.max(0, Math.round(cost - game.money));
+  return out;
 }
 // the money and the terrain's extras as warnings
 function extrasWarnings(fill, clear) {
@@ -347,7 +357,7 @@ function checkBuilding(type, o, opts) {
     if (run.strip[i]) return placeResult(false, cost, many(tr('Runway safety strip: nothing may stand here'), tiles, (x2, y2) => !!run.strip[idx(x2, y2)]), [], tiles, { fp });
     if (d.tall && run.approach[i]) return placeResult(false, cost, many(tr('Approach zone: nothing tall here'), tiles, (x2, y2) => !!run.approach[idx(x2, y2)]), [], tiles, { fp });
   }
-  const warnings = extrasWarnings(fill, clear).concat(needsWarnings(type, fp, dir));
+  const warnings = extrasWarnings(fill, opts && opts.moving ? 0 : clear).concat(needsWarnings(type, fp, dir));
   if (!(opts && opts.ignoreMoney) && game.money < cost) return placeResult(false, cost, tr('Not enough money'), warnings, tiles, { fp });
   return placeResult(true, cost, null, warnings, tiles, { fp });
 }
@@ -369,9 +379,18 @@ function checkTerminal(kind, o, opts) {
     if (run.approach[i]) return placeResult(false, cost, many(tr('Approach zone: nothing tall here'), tiles, (x2, y2) => !!run.approach[idx(x2, y2)]), [], tiles, { fp });
     cost += g.extra; clear += g.extra;
   }
-  const warnings = extrasWarnings(0, clear).concat(needsWarnings('terminal', fp, dir));
-  if (!(opts && opts.ignoreMoney) && game.money < cost) return placeResult(false, cost, tr('Not enough money'), warnings, tiles, { fp });
-  return placeResult(true, cost, null, warnings, tiles, { fp });
+  const warnings = extrasWarnings(0, opts && opts.moving ? 0 : clear).concat(needsWarnings('terminal', fp, dir));
+  const lacks = terminalLacks(warnings);
+  if (!(opts && opts.ignoreMoney) && game.money < cost) return placeResult(false, cost, tr('Not enough money'), warnings, tiles, { fp, lacks });
+  return placeResult(true, cost, null, warnings, tiles, { fp, lacks });
+}
+// what a terminal on its plot lacks to work at all, as short phrases (the ghost says "This terminal will not work yet: …")
+function terminalLacks(warnings) {
+  const out = [];
+  for (const [w, s] of [['No apron on the airside', 'no apron'], ['Not connected to a runway', 'no taxiway to a runway'], ['No road', 'no road'], ['The road does not reach the highway', 'the road does not reach the highway']]) {
+    if (warnings.indexOf(tr(w)) >= 0) out.push(tr(s));
+  }
+  return out;
 }
 
 // a runway of `len` m by its centre and axis; opts: { self } a runway being lengthened (its own tiles and zones do not
@@ -396,7 +415,7 @@ function checkRunway(len, o, opts) {
   }
   if (lock) return fail(lock);
   // session 4: the neighbours took the airport to court — no new runway until they are happier (sim/meters.js)
-  if (!self && game.buildings.some((b) => b.type === 'runway') && typeof Meters !== 'undefined' && Meters.court()) return fail(tr('The neighbours took you to court: no new runway until they are happier'));
+  if (!self && !opts.moving && game.buildings.some((b) => b.type === 'runway') && typeof Meters !== 'undefined' && Meters.court()) return fail(tr('The neighbours took you to court: no new runway until they are happier'));
   const site = curSite();
   if (site.runwayAxis && axis !== site.runwayAxis) return fail(tr('In the valley a runway runs only along it'));
   // the strips of the other runways (a lengthened runway's own strip does not count against it)
@@ -434,17 +453,25 @@ function checkRunway(len, o, opts) {
     if (b && b !== self && (b.type === 'terminal' || BUILDINGS[b.type].tall)) return fail(tr('Approach zone: nothing tall here'));
     if (game.terrain[i] === T_HILL || game.terrain[i] === T_MOUNTAIN) hills++;
   }
-  const warnings = extrasWarnings(fill, clear);
+  const warnings = extrasWarnings(fill, opts.moving ? 0 : clear);
   if (hills) warnings.push(hillsWarning(hills));
   const cwText = crosswindWarning(axis);
   if (cwText) warnings.push(cwText);
-  let houses = 0;
-  runwayNoise(axis, sx, sy, n, len, (x, y) => { if (game.terrain[idx(x, y)] === T_TOWN) houses += game.dens[idx(x, y)]; });
-  // round 3 · U14: where turning the runway (T) helps, say how much (the valley allows one axis only: no choice)
-  let turned = 0;
-  if (!site.runwayAxis) runwayNoise(axis === 'x' ? 'y' : 'x', sx, sy, n, len, (x, y) => { if (inMap(x, y) && game.terrain[idx(x, y)] === T_TOWN) turned += game.dens[idx(x, y)]; });
-  if (houses >= 100) warnings.push(!site.runwayAxis && turned < houses * 0.8 ? tr('Houses in its noise: about {n} (turned: about {m})', { n: Math.round(houses / 100) * 10, m: Math.round(turned / 100) * 10 })
-    : tr('Houses in its noise: about {n}', { n: Math.round(houses / 100) * 10 }));
+  const units = noiseUnits(axis, sx, sy, n, len);
+  if (units >= 1) {
+    // round 3 · U14, track C: where turning the runway (T) helps, say how much; or that a turned runway does not fit (the valley
+    // allows one axis only: no choice)
+    let w = tr('Houses in its noise: about {n}', { n: units * 10 });
+    if (!opts.noTurn && !self && !site.runwayAxis) {
+      const t = checkRunway(len, { x: o.x, y: o.y, axis: axis === 'x' ? 'y' : 'x' }, { ignoreMoney: true, noTurn: true, moving: opts.moving });
+      if (t.ok) { if (t.noiseUnits < units * 0.8) w = tr('Houses in its noise: about {n} (turned: about {m})', { n: units * 10, m: t.noiseUnits * 10 }); }
+      else w = t.reason === tr('Not your land') ? tr('Houses in its noise: about {n} (a turned runway needs more land)', { n: units * 10 }) : tr('Houses in its noise: about {n} (a turned runway does not fit here)', { n: units * 10 });
+    }
+    warnings.push(w);
+    // what that does to Neighbours (the real formula, Meters.noisePoints), at a small and a busy airport
+    const p = NOISE_PREVIEW_FLIGHTS.map((f) => Math.round(Meters.noisePoints(units, f, NOISE_PREVIEW_NIGHT)));
+    if (p[0] >= 1) warnings.push(tr('Neighbours: about −{a} points at {f} flights a day, −{b} at {g}', { a: p[0], f: NOISE_PREVIEW_FLIGHTS[0], b: p[1], g: NOISE_PREVIEW_FLIGHTS[1] }));
+  }
   // (playtest A40, opts.buyLand: the land the runway and its strip stand on that is not yours is bought with it — `buy` lists the tiles,
   // `land` is their price, on top of `cost`; the runway to be lengthened asks for it as one button)
   let land = 0;
@@ -459,8 +486,8 @@ function checkRunway(len, o, opts) {
     }
     land = Math.round(land);
   }
-  if (!opts.ignoreMoney && game.money < cost + land) return placeResult(false, cost, tr('Not enough money'), warnings, tiles, { fp, zones: z, land, buy });
-  return placeResult(true, cost, null, warnings, tiles, { fp, zones: z, land, buy });
+  if (!opts.ignoreMoney && game.money < cost + land) return placeResult(false, cost, tr('Not enough money'), warnings, tiles, { fp, zones: z, land, buy, noiseUnits: units, short: Math.max(0, Math.round(cost + land - game.money)) });
+  return placeResult(true, cost, null, warnings, tiles, { fp, zones: z, land, buy, noiseUnits: units });
 }
 
 // what one tile of a line or a rectangle tool does: { cost, fill, clear, b } or { reason } (skipped) or { have } (done)
@@ -533,7 +560,7 @@ function checkTiles(tool, tiles) {
     out.detail = n > 1 ? tr('{reason}: {n} tiles', { reason: out.reason, n }) : out.reason;
     return out;
   }
-  if (game.money < steps[0].cost) { out.reason = tr('Not enough money'); return out; }
+  if (game.money < steps[0].cost) { out.reason = tr('Not enough money'); out.short = Math.max(0, Math.round(cost - game.money)); return out; }
   if (game.money < cost) {
     let m = game.money, k = 0;
     for (const s of steps) { if (m < s.cost) break; m -= s.cost; k++; }
@@ -618,18 +645,29 @@ function toolOfBuilding(b) {
   return BUILD_TOOLS.find((t) => t.type === b.type && (b.type === 'runway' ? t.len === b.len : b.type === 'terminal' ? t.kind === b.kind : true)) || null;
 }
 function moveFee(b) { return Math.round(b.value * MOVE_SHARE); }
-// why b cannot be picked up now (null = it can): under construction, or busy in the played day
+// is an aircraft about in the played day (on the airport or on its way in or out)? Not at night, not while flights are
+// only scheduled
+function aircraftAbout() {
+  return game.phase === 'day' && !!game.day && game.day.flights.some((f) => MOVE_BUSY_STATES.indexOf(f.st) >= 0);
+}
+// a runway or a terminal that waits for the night (or for the airport to be quiet): the card offers "Move tonight"
+function moveWaitsForNight(b) { return !b.build && (b.type === 'runway' || b.type === 'terminal') && aircraftAbout(); }
+// why b cannot be picked up now (null = it can): under construction, or busy in the played day. A runway or a terminal
+// goes when no aircraft is about (or at night); a stand when its own aircraft has left
 function moveBlock(b) {
   if (b.build) return tr('Wait until it is built');
   if (game.phase === 'day' && game.day) {
-    if (b.type === 'runway' || b.type === 'terminal') return tr('Busy in the day: move it at night');
-    const st = game.day.stands && game.day.stands[b.id];
-    if (st && (st.occ || st.res)) return tr('An aircraft is on it: move it later');
+    if (b.type === 'runway' || b.type === 'terminal') { if (aircraftAbout()) return tr('Aircraft are about: move it when none are on the airport, or at night'); }
+    else {
+      const st = game.day.stands && game.day.stands[b.id];
+      if (st && (st.occ || st.res)) return tr('An aircraft is on it: move it later');
+    }
   }
   return null;
 }
-// where b may stand if moved to o (as placeCheck's o for its tool) → placeResult with the cost = the moving fee + ground
-// clearing; the building's own place counts as free
+// where b may stand if moved to o (as placeCheck's o for its tool) → placeResult with the cost = the moving fee
+// (MOVE_SHARE, 0) + a new embankment over water; clearing forest or rock at the new place is free; the building's own
+// place counts as free
 function moveCheck(b, o) {
   if (!game) return placeResult(false, 0, tr('No game'));
   const tool = toolOfBuilding(b), fee = moveFee(b);
@@ -640,19 +678,56 @@ function moveCheck(b, o) {
   eachTile(b, (x, y, i) => { if (run.occ[i] === b.id) run.occ[i] = 0; });
   game.buildings.splice(at, 1);
   run.zonesDirty = run.linksDirty = true;
-  let c, base;
+  let c;
   try {
     updateLinks();
-    if (b.type === 'runway') { c = checkRunway(b.len, o, { ignoreMoney: true }); base = BUILDINGS.runway.price[b.len]; }
-    else if (b.type === 'terminal') { c = checkTerminal(b.kind, o, { ignoreMoney: true }); base = TERMINALS[b.kind][0].price; }
-    else { c = checkBuilding(b.type, o, { ignoreMoney: true }); base = BUILDINGS[b.type].price; }
+    if (b.type === 'runway') c = checkRunway(b.len, o, { ignoreMoney: true, moving: true });
+    else if (b.type === 'terminal') c = checkTerminal(b.kind, o, { ignoreMoney: true, moving: true });
+    else c = checkBuilding(b.type, o, { ignoreMoney: true, moving: true });
   } finally {
     game.buildings.splice(at, 0, b);
     eachTile(b, (x, y, i) => { run.occ[i] = b.id; });
     run.zonesDirty = run.linksDirty = true;
   }
-  const cost = fee + Math.max(0, Math.round(c.cost - base * priceMul()));
+  // the ground is cleared for nothing; the one extra a move can cost is a new embankment (a runway on water tiles)
+  let fill = 0;
+  if (b.type === 'runway' && c.zones) for (const [x, y] of c.zones.tiles) if (inMap(x, y) && game.terrain[idx(x, y)] === T_WATER) fill += Math.round(FILL_PRICE * priceMul());
+  const cost = fee + fill;
   if (c.ok && c.fp.x === b.x && c.fp.y === b.y && (c.fp.dir || 0) === (b.dir || 0) && (c.fp.axis || b.axis) === b.axis) return Object.assign(c, { ok: false, cost, reason: tr('It stands here already') });
-  if (c.ok && game.money < cost) return Object.assign(c, { ok: false, cost, reason: tr('Not enough money') });
+  if (c.ok && game.money < cost) return Object.assign(c, { ok: false, cost, reason: tr('Not enough money'), short: Math.round(cost - game.money) });
   return Object.assign(c, { cost });
+}
+
+// ── what a newcomer needs to know about the money (playtest track C) ──
+
+// "Not enough money: 3 M short" and, with `loan`, what the bank would lend (a refusal's banner and the ghost's tip)
+function lackText(short, loan) {
+  let s = tr('Not enough money: {money} short', { money: fmtMoney(short) });
+  if (loan) { const a = loanAdvice(short); if (a) s += ' · ' + a; }
+  return s;
+}
+// the bank's offer for a gap: '' when it cannot lend
+function loanAdvice(short) {
+  const room = typeof Loans !== 'undefined' && game ? Loans.room() : 0;
+  if (!(room > 0)) return '';
+  return short <= room ? tr('the bank would lend {money}: Finance', { money: fmtMoney(room) }) : tr('the bank would lend only {money}: Finance', { money: fmtMoney(room) });
+}
+// the price of what the smallest airport buys in `country` at `site` (× its prices), without the ground's extras
+function firstAirportCost(country, site) {
+  const mul = COUNTRIES[country].price * siteDef(country, site || 'capital').buildMul;
+  let sum = 0;
+  for (const id in MINIMAL_AIRPORT.tools) {
+    const t = TOOL_BY_ID[id];
+    const base = t.type === 'runway' ? BUILDINGS.runway.price[t.len] : t.type === 'terminal' ? TERMINALS[t.kind][0].price : BUILDINGS[t.type].price;
+    sum += base * MINIMAL_AIRPORT.tools[id];
+  }
+  for (const k in MINIMAL_AIRPORT.tiles) sum += BUILDINGS[k].price * MINIMAL_AIRPORT.tiles[k];
+  return sum * mul;
+}
+// the start of a game: { cost (the smallest airport), budget, short (what lacks with FIRST_RESERVE for the first months;
+// ≤ 0 = enough), loan (a loan in LOAN_STEPs that covers it; 0 = none needed) }
+function startLoan(country, site, difficulty) {
+  const price = COUNTRIES[country].price, cost = firstAirportCost(country, site), budget = DIFFICULTY[difficulty].budget * price * (siteDef(country, site || 'capital').startMul || 1);
+  const short = cost + FIRST_RESERVE * price - budget;
+  return { cost, budget, short, loan: short > 0 ? Math.ceil(short / LOAN_STEP) * LOAN_STEP : 0 };
 }

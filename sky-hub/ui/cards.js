@@ -129,7 +129,13 @@ const Cards = (() => {
     }
     if (!b.build) {
       const why = moveBlock(b), fee = moveFee(b);
-      html += act('move', tr('Move'), fee, !why && game.money >= fee, why || tr('Not enough money'));
+      html += '<button class="act" data-act="move"' + (why ? ' disabled' : '') + '><span>' + tr('Move') + '</span><small>' + (why || (fee ? fmtMoney(fee) : tr('free'))) + '</small></button>';
+      // a runway or a terminal with aircraft about: "Move tonight" waits for the night and stops the clock there
+      if (why && moveWaitsForNight(b)) {
+        const on = run.moveTonight === b.id;
+        html += '<button class="act' + (on ? ' sure' : '') + '" data-act="moveNight"><span>' + (on ? tr('Moving tonight: tap to cancel') : tr('Move tonight')) + '</span><small>' +
+          tr('the game stops at night') + '</small></button>';
+      }
     }
     const refund = Math.round(b.value * DEMOLISH_REFUND);
     html += '<button class="act ' + (sure ? 'sure' : 'danger') + '" data-act="demolish"><span>' + (sure ? tr('Sure? Demolish') : tr('Demolish')) + '</span><small>' +
@@ -160,6 +166,12 @@ const Cards = (() => {
       return;
     }
     if (a === 'move') { const mb = b; close(); Placing.startMove(mb); Sfx.click(); return; }
+    if (a === 'moveNight') {
+      run.moveTonight = run.moveTonight === b.id ? null : b.id;
+      if (run.moveTonight) Hud.banner(tr('Tonight the game stops and you pick a new place for it'));
+      Sfx.click(); render();
+      return;
+    }
     sure = false;
     let r = null;
     if (a === 'expand') r = Actions.expand(b.id);

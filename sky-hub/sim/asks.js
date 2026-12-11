@@ -75,15 +75,66 @@ const Asks = {
     const v = game.meters[g.key];
     return v === null || v === undefined ? null : Math.round(v);
   },
+  // what the smallest working airport still lacks, in words (track C): Market.works() counts only what is built, so a
+  // runway or a terminal in its nights shows as "under construction", and a built terminal that cannot work (no road, no
+  // apron, not joined to a runway) says why. → { missing: ['no control tower'], building: ['runway (2 nights)'],
+  // broken: ['terminal: no road'], n (parts still missing in all), building: n under construction }
+  gaps() {
+    const works = Market.works(), out = { missing: [], building: [], ready: [], broken: [], parts: works.missing.length, ok: works.ok };
+    const KIND = {
+      runway: { types: ['runway'], name: 'runway', no: 'no runway' },
+      tower: { types: ['towerS', 'towerL'], name: 'control tower', no: 'no control tower' },
+      fire: { types: ['fire'], name: 'fire station', no: 'no fire station' },
+      terminal: { types: ['terminal'], name: 'terminal', no: 'no terminal' },
+      stand: { types: Object.keys(STAND_TYPES), name: 'stands', no: 'no stands' }
+    };
+    const when = (n) => (n === 1 ? tr('1 night') : tr('{n} nights', { n }));
+    for (const key of works.missing) {
+      const K = KIND[key], bs = game.buildings.filter((b) => K.types.indexOf(b.type) >= 0);
+      const under = bs.filter((b) => b.build && !Construction.working(b));
+      const done = bs.filter((b) => !b.build);
+      if (key === 'terminal' && done.length) {          // built, but it cannot work yet
+        const t = done[0], lacks = terminalLacks(needsWarnings('terminal', t, t.dir, t));
+        out.broken.push(tr('terminal: {list}', { list: lacks.length ? lacks.join(', ') : tr('not working') }));
+      } else if (key === 'stand' && done.length) {      // stands, but none joined to a runway
+        out.broken.push(tr('stands: no taxiway to a runway'));
+      } else if (under.length) {
+        const left = Math.min.apply(null, under.map((b) => b.build.left));
+        out.building.push(tr('{what} ({when})', { what: tr(K.name), when: when(left) }));
+        out.ready.push(tr('{what} will be ready in {when}', { what: tr(K.name), when: when(left) }));
+      } else out.missing.push(tr(K.no));
+    }
+    return out;
+  },
+  // the ask line's progress for the first flight
+  firstFlightProgress() {
+    const g = this.gaps(), parts = [];
+    if (g.building.length) parts.push(tr('Under construction: {list}', { list: g.building.join(', ') }));
+    if (g.broken.length) parts.push(g.broken.join(', '));
+    if (g.missing.length) parts.push(tr('Missing: {list}', { list: g.missing.join(', ') }));
+    return { prog: clamp((5 - g.parts + 0.5 * g.building.length) / 6, 0, 1), text: parts.length ? parts.join(' · ') : tr('Waiting for the first flight') };
+  },
+  // "Airport not open yet: no control tower; terminal: no road" (the night report, the bankruptcy screen) or '' when it works
+  notOpenText() {
+    const g = this.gaps();
+    if (g.ok) return '';
+    const list = g.missing.concat(g.broken, g.ready);
+    return (game.stats.firstFlight ? tr('The airport is not working: {list}', { list: list.join('; ') }) : tr('Airport not open yet: {list}', { list: list.join('; ') }));
+  },
+  // the bankruptcy screen's line when the airport never opened, else ''
+  neverOpenedText() {
+    if (game.stats.firstFlight) return '';
+    const g = this.gaps(), list = g.missing.concat(g.broken, g.ready);
+    return tr('The airport never opened: {list}', { list: list.length ? list.join('; ') : tr('it had no flights') });
+  },
   // { prog 0..1, text, done, failed }
   progress(a, o) {
     const g = a.goal, frac = (have, need) => ({ prog: clamp(have / need, 0, 1), text: fmtNum(Math.min(have, need)) + ' / ' + fmtNum(need), done: have >= need });
     switch (g.kind) {
       case 'firstFlight': {
         if (game.stats.firstFlight) return { prog: 1, text: '', done: true };
-        const miss = Market.works().missing, m = miss.length;
-        const names = { runway: tr('runway'), tower: tr('tower'), fire: tr('fire station'), terminal: tr('terminal'), stand: tr('stand') };
-        return { prog: (5 - m) / 6, text: m ? tr('Missing: {list}', { list: miss.map((k) => names[k]).join(', ') }) : tr('Waiting for the first flight'), done: false };
+        const f = this.firstFlightProgress();
+        return { prog: f.prog, text: f.text, done: false };
       }
       case 'build': return frac(this.built(g.type, g), g.n);
       case 'upgrade': return frac(game.buildings.some((b) => !b.build && b.up && b.up[g.key]) ? 1 : 0, 1);

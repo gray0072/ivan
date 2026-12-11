@@ -222,9 +222,10 @@ function tests() {
   Month.setSpeed(SPEED_DEFAULT);
   game.clock = DAY_START;
 
-  // moving a building: the old place is free, the fee is MOVE_SHARE of its value, the same place is refused
+  // moving a building: the old place is free, the move is free (MOVE_SHARE 0), the same place is refused
   {
     const ox = park.x, oy = park.y, fee = Math.round(park.value * MOVE_SHARE);
+    check('move is free: MOVE_SHARE is 0', MOVE_SHARE === 0 && fee === 0);
     r = moveCheck(park, { x: ox, y: oy, dir: park.dir });
     check('move: the same place is refused', !r.ok && /already/.test(r.reason), r);
     let spot = null;
@@ -237,7 +238,7 @@ function tests() {
     if (spot) {
       money1 = game.money;
       r = Actions.move(park.id, { x: spot.x, y: spot.y, dir: park.dir });
-      check('move: paid, the old tile free, the new one taken', r.ok && game.money <= money1 - fee && !buildingAt(ox, oy) && buildingAt(spot.x, spot.y) === park && fired('moved'), r);
+      check('move: free (money and value unchanged), the old tile free, the new one taken', r.ok && game.money === money1 && r.cost === 0 && !buildingAt(ox, oy) && buildingAt(spot.x, spot.y) === park && fired('moved'), r);
       r = Actions.move(park.id, { x: ox, y: oy, dir: park.dir });
       check('move back', r.ok && buildingAt(ox, oy) === park && !buildingAt(spot.x, spot.y), r);
     }

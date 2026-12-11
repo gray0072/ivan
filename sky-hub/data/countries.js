@@ -12,6 +12,7 @@
 // land: what the map generator draws — forest, lakes, fields, rock (lava), hills: 0..1 shares and weights.
 // rankK: (session 5 · A1) × the passengers a year every rank needs in this country (× the site's rankK, data/sites.js): Iceland
 //       and Greece fly few domestic passengers, the first terminals have little to carry (Ranks.need).
+// first: 'easy' = a good country for a first game, 'tough' = a harder one (the New game card's badge; none = in between)
 // pso: the sites whose airport the state pays a public-service grant while it is small (PSO_GRANT, PSO_RANK_MAX: as the
 //       real remote routes are paid for — Lapland, Norway's valleys and north, the islands).
 
@@ -19,7 +20,7 @@ const COUNTRY_ORDER = ['se', 'no', 'fi', 'is', 'es', 'gr'];
 
 const COUNTRIES = {
   se: {
-    name: 'Sweden', capital: 'Stockholm', wage: 1, price: 1,
+    name: 'Sweden', capital: 'Stockholm', wage: 1, price: 1, first: 'easy',
     climate: 'Cold snowy winters, light summers',
     special: 'Snow and ice are the big winter task',
     demandText: 'Business flights at home and to Europe',
@@ -73,7 +74,7 @@ const COUNTRIES = {
     }
   },
   is: {
-    name: 'Iceland', capital: 'Reykjavík', wage: 1.2, price: 1.2, rankK: 0.6,
+    name: 'Iceland', capital: 'Reykjavík', wage: 1.2, price: 1.2, rankK: 0.6, first: 'tough',
     climate: 'Wind and storms, mild winters',
     special: 'Very strong wind; now and then volcanic ash',
     demandText: 'Transfers across the Atlantic, tourists',
@@ -91,7 +92,7 @@ const COUNTRIES = {
     }
   },
   es: {
-    name: 'Spain', capital: 'Madrid', wage: 0.8, price: 0.8, rankK: 0.9,   // (round 3 · BAL: 0.9 — the capital's terminal row runs out of room at 27–28 M, the airlines' moods fall to 25 and nothing grows: rank 6 at 27 M instead of 30)
+    name: 'Spain', capital: 'Madrid', wage: 0.8, price: 0.8, rankK: 0.9, first: 'easy',   // (round 3 · BAL: 0.9 — the capital's terminal row runs out of room at 27–28 M, the airlines' moods fall to 25 and nothing grows: rank 6 at 27 M instead of 30)
     climate: 'Hot summers, mild winters',
     special: 'Heat, a summer peak × 2, queues of tourists',
     demandText: 'Resorts, low-cost airlines, a huge summer season',
@@ -109,7 +110,7 @@ const COUNTRIES = {
     }
   },
   gr: {
-    name: 'Greece', capital: 'Athens', wage: 0.75, price: 0.75, rankK: 0.82,
+    name: 'Greece', capital: 'Athens', wage: 0.75, price: 0.75, rankK: 0.82, first: 'tough',
     climate: 'Hot dry summers',
     special: 'Strong seasons: in summer nothing is enough, in winter it is quiet',
     demandText: 'Islands, charters, summer × 3, quiet winters',

@@ -114,7 +114,8 @@ const NewGame = (() => {
         const C = COUNTRIES[c];
         return '<button class="pick' + (c === st.country ? ' default' : '') + '" data-country="' + c + '">' +
           '<canvas width="320" height="150" data-land="' + c + '"></canvas>' +
-          '<span class="title"><img src="art/flag-' + c + '.svg?v=1" alt="">' + esc(tr(C.name)) + '</span>' +
+          '<span class="title"><img src="art/flag-' + c + '.svg?v=1" alt="">' + esc(tr(C.name)) +
+          (C.first ? '<span class="tag ' + C.first + '">' + esc(tr(C.first === 'easy' ? 'Good for a first game' : 'A tougher start')) + '</span>' : '') + '</span>' +
           '<span>' + esc(tr(C.climate)) + '</span><span class="muted">' + esc(tr(C.demandText)) + '</span>' +
           '<span class="pro">★ ' + esc(tr(C.special)) + '</span></button>';
       }).join('') + '</div>';
@@ -128,7 +129,7 @@ const NewGame = (() => {
         const S = siteDef(st.country, s);
         return '<div class="pick' + (s === st.site ? ' default' : '') + '" data-site="' + s + '">' +
           '<canvas data-preview="' + s + '"></canvas>' +
-          '<span class="title">' + esc(siteName(st.country, s)) + (S.hard ? '<span class="hard">' + esc(trIn('site', 'Hard')) + '</span>' : '') + '</span>' +
+          '<span class="title">' + esc(siteName(st.country, s)) + (S.hard ? '<span class="hard" title="' + esc(tr('A trickier map than the others, at any difficulty level')) + '">' + esc(tr('Tricky map')) + '</span>' : '') + '</span>' +
           '<span class="muted">' + esc(tr(SITES[s].name)) + '</span>' +
           '<span class="pro">+ ' + esc(tr(S.pros)) + '</span><span class="con">− ' + esc(tr(S.cons)) + '</span>' +
           '<span class="btnRow"></span>' +
@@ -143,11 +144,16 @@ const NewGame = (() => {
       body.querySelectorAll('canvas[data-preview]').forEach((cv) => queuePreview(cv.dataset.preview, cv));
     } else if (st.step === 2) {
       const price = COUNTRIES[st.country].price;
-      body.innerHTML = '<div class="cards diffCards">' + DIFFICULTY_ORDER.map((d) =>
-        '<button class="pick' + (d === st.difficulty ? ' default' : '') + '" data-pickdiff="' + d + '">' +
-        '<span class="title">' + esc(tr(DIFFICULTY_NAMES[d])) + '</span>' +
-        '<span>' + esc(tr('Start money: 🪙 {money}', { money: fmtMoney(DIFFICULTY[d].budget * price * (st.site ? siteDef(st.country, st.site).startMul || 1 : 1)) })) + '</span>' +
-        '<span class="muted">' + esc(tr(DIFFICULTY_TEXT[d])) + '</span></button>').join('') + '</div>';
+      body.innerHTML = '<div class="cards diffCards">' + DIFFICULTY_ORDER.map((d) => {
+        // track C: where the start money is a little short of the smallest airport, say so and how much to borrow
+        const need = startLoan(st.country, st.site || 'capital', d);
+        return '<button class="pick' + (d === st.difficulty ? ' default' : '') + '" data-pickdiff="' + d + '">' +
+          '<span class="title">' + esc(tr(DIFFICULTY_NAMES[d])) + '</span>' +
+          '<span>' + esc(tr('Start money: 🪙 {money}', { money: fmtMoney(DIFFICULTY[d].budget * price * (st.site ? siteDef(st.country, st.site).startMul || 1 : 1)) })) + '</span>' +
+          '<span class="muted">' + esc(tr(DIFFICULTY_TEXT[d])) + '</span>' +
+          (need.loan > 0 ? '<span class="con">' + esc(tr('You will need a loan of about {money} before the first flight', { money: fmtMoney(need.loan) })) + '</span>' : '') +
+          '</button>';
+      }).join('') + '</div>';
     } else {
       if (!st.name) suggest();
       body.innerHTML = '<div class="nameForm">' +

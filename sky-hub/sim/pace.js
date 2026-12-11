@@ -16,11 +16,12 @@ const PACE_WHY = {
   slow: 'Many tasks: slowed down (Easy)',
   idle: 'Nothing to do: time runs fast',
   dayOver: 'The day\'s flights are over: on to the night',
-  empty: 'No flights yet: days pass quickly while you build'
+  empty: 'No flights yet: days pass quickly while you build',
+  hold: 'Time waits while you build: press a speed or Space to let it run'
 };
 // the icon of each (a slow turtle while your hands are needed, a fast rabbit when nothing is, the moon when the day's
 // flights are over, an hourglass while there are no flights yet): the HUD, its popup and the pause (Icons engine)
-const PACE_ICON = { tasks: '🐢', soon: '🐢', after: '🐢', slow: '🐢', idle: '🐇', dayOver: '🌙', empty: '⏳' };
+const PACE_ICON = { tasks: '🐢', soon: '🐢', after: '🐢', slow: '🐢', idle: '🐇', dayOver: '🌙', empty: '⏳', hold: '⏸' };
 
 const Pace = {
   // { pace, why (a PACE_WHY key), text, n (tasks in the tray), slow (× the hour) }

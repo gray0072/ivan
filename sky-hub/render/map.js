@@ -84,6 +84,14 @@ const MapView = (() => {
       return p;
     });
   }
+  // the airport's land as filled tiles: drawn a little lighter than the rest (as in the New game's map preview)
+  function ownedFill() {
+    return cached('ownedFill', () => {
+      const p = new Path2D();
+      for (let y = 0; y < game.H; y++) for (let x = 0; x < game.W; x++) if (game.owned[idx(x, y)]) Iso.diamond(p, x, y);
+      return p;
+    });
+  }
   // the land that can be bought, within 16 tiles of the airport's, and the land that never can (town, mountains)
   function landForSale() {
     return cached('sale', () => {
@@ -148,6 +156,22 @@ const MapView = (() => {
     c.moveTo(...P(x, y)); c.lineTo(...P(x + w, y)); c.lineTo(...P(x + w, y + h)); c.lineTo(...P(x, y + h)); c.closePath();
     c.strokeStyle = colour; c.lineWidth = width / Iso.cam.zoom; c.stroke();
   }
+  // the noise a runway ghost would make (track C): its footprint by level under the ghost, the houses in it red
+  function ghostNoiseOverlay(fp) {
+    const key = fp.axis + fp.x + ':' + fp.y + ':' + fp.len;
+    if (!ghostNoiseCache || ghostNoiseCache.key !== key || ghostNoiseCache.v !== version) {
+      const levels = [new Path2D(), new Path2D(), new Path2D(), new Path2D()], houses = new Path2D();
+      runwayNoise(fp.axis, fp.x, fp.y, RUNWAY_TILES[fp.len], fp.len, (x, y, n) => {
+        if (game.terrain[idx(x, y)] === T_TOWN) Iso.diamond(houses, x, y);
+        else Iso.diamond(levels[Math.min(3, Math.floor(n * 4))], x, y);
+      });
+      ghostNoiseCache = { key, v: version, levels, houses };
+    }
+    const cols = ['rgba(255,200,60,0.2)', 'rgba(255,150,40,0.28)', 'rgba(255,100,30,0.36)', 'rgba(240,50,30,0.44)'];
+    ghostNoiseCache.levels.forEach((p, k) => { c.fillStyle = cols[k]; c.fill(p); });
+    c.fillStyle = 'rgba(220,20,60,0.62)'; c.fill(ghostNoiseCache.houses);
+  }
+  let ghostNoiseCache = null;
   // the runway's zones (strip, approach) from its tiles' lists
   function runwayZonesOverlay(z, ok) {
     fillTiles(z.approach, 'rgba(255,170,60,0.22)');
@@ -223,6 +247,7 @@ const MapView = (() => {
     drawBoard();
     Ground.draw(c);
     Iso.worldTransform(c);
+    c.fillStyle = 'rgba(255,255,255,' + OWNED_LIGHTEN + ')'; c.fill(ownedFill());
 
     // the flat airport: runways and stands
     const dayFrac = Month.dayFraction();
@@ -292,9 +317,13 @@ const MapView = (() => {
     const g = view.ghost;
     if (g && g.check) {
       const ch = g.check;
-      if (ch.zones) runwayZonesOverlay(ch.zones, ch.ok);
-      else {
-        fillTiles(ch.tiles, ch.ok ? 'rgba(80,220,100,0.42)' : 'rgba(240,70,60,0.48)');
+      if (ch.zones) {
+        if (ch.fp && ch.fp.len) ghostNoiseOverlay(ch.fp);
+        runwayZonesOverlay(ch.zones, ch.ok);
+      } else {
+        // a terminal that stands but will not work yet (no apron, no road) is yellow, not green
+        const warn = ch.ok && ch.lacks && ch.lacks.length;
+        fillTiles(ch.tiles, !ch.ok ? 'rgba(240,70,60,0.48)' : warn ? 'rgba(255,160,20,0.62)' : 'rgba(80,220,100,0.42)');
         if (tool && tool.type === 'terminal' && ch.fp) {
           fillTiles(sideTiles(ch.fp, ch.fp.dir), 'rgba(90,200,255,0.45)');
           fillTiles(sideTiles(ch.fp, (ch.fp.dir + 2) % 4), 'rgba(210,210,210,0.4)');
