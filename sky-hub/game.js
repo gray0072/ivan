@@ -370,7 +370,7 @@ function moveTonight() {
 }
 // the played day's news as short banners
 const live = () => !preview && (state === 'playing' || state === 'screen');
-const alName = (id) => (AIRLINES[id] ? AIRLINES[id].name : id);
+const alName = (id) => (AIRLINES[id] ? Airlines.label(id) : id);
 GameEvents.on('flightDiverted', (e) => { if (live()) Hud.banner('↪️ ' + tr('{no} diverted: {why}', { no: e.f.no, why: tr(WHY[e.why] || e.why) })); });
 GameEvents.on('flightCancelled', (e) => { if (live()) Hud.banner('❌ ' + tr('{no} cancelled: {why}', { no: e.f.no, why: tr(WHY[e.why] || e.why) })); });
 GameEvents.on('queueLong', (e) => { if (live()) Hud.banner('⏳ ' + tr('{which} queue {m} min in {name}', { which: tr(QUEUE_NAMES[e.which] || e.which), m: Math.round(e.minutes), name: tr(bName(e.b)) })); });

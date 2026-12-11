@@ -46,7 +46,7 @@ const Cheats = {
     if (game.offer) return this.done(tr('Cheat: an offer is already waiting'));
     game.offerNext = game.month;
     const o = Airlines.makeOffer();
-    return this.done(o ? tr('Cheat: an offer from {name}', { name: AIRLINES[o.airline].name }) : tr('Cheat: no airline can come'));
+    return this.done(o ? tr('Cheat: an offer from {name}', { name: Airlines.label(o.airline) }) : tr('Cheat: no airline can come'));
   },
   // Shift+K: one of the biggest teams with tray tasks strikes now (to the night)
   strike() {

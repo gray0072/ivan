@@ -11,12 +11,30 @@ const AirlinesScreen = (() => {
   const panel = document.getElementById('airlinesPanel');
   const notice = document.getElementById('offerNotice');
   const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
-  const logo = (id, n) => {
+  // the notice's logo is one image; the screen's logos (44 and more in a long game) are canvases drawn straight after the HTML is set
+  // (round 5 · J4: 44 images as PNG data URLs took half a second to open the screen, the canvases a few hundredths)
+  const logoImg = (id, n) => {
     const a = AIRLINES[id];
     if (!a || typeof EmblemArt === 'undefined') return '<span class="logo blank"></span>';
     return '<img class="logo" width="' + n + '" height="' + n + '" alt="" src="' + EmblemArt.url(a.livery, n * 2) + '">';
   };
+  const logo = (id, n) => {
+    if (!AIRLINES[id] || typeof EmblemArt === 'undefined') return '<span class="logo blank"></span>';
+    return '<canvas class="logo" data-lv="' + id + '" data-n="' + n + '" width="' + n * 2 + '" height="' + n * 2 + '" aria-hidden="true"></canvas>';
+  };
+  function paintLogos() {
+    for (const cv of panel.querySelectorAll('canvas.logo[data-lv]')) {
+      const a = AIRLINES[cv.dataset.lv], n = +cv.dataset.n;
+      cv.style.width = cv.style.height = n + 'px';
+      if (a) EmblemArt.logo(cv.getContext('2d'), a.livery, 0, 0, n * 2);
+    }
+  }
   const kindName = (id) => tr((AIRLINE_KINDS[AIRLINES[id].kind] || {}).name || '');
+  const label = (id) => Airlines.label(id);   // (round 5 · J2) the name, with its kind's tag when the company has an arm of another kind
+  // (round 5 · J4) the filter of "Flying here" by kind: 'all' or a kind; (J3) the headings of the kinds that can come now
+  let filter = 'all';
+  const GROUP_NAMES = { business: 'Business jets' };
+  const groupName = (k) => tr(GROUP_NAMES[k] || AIRLINE_KINDS[k].tag);
   const typeName = (t) => (AIRCRAFT[t] ? AIRCRAFT[t].name : t);
   const CHARGE_NAMES = { low: 'Low', normal: 'Normal', high: 'High' };
   function mood(v) {
@@ -26,7 +44,7 @@ const AirlinesScreen = (() => {
 
   function offerHtml(o) {
     const a = AIRLINES[o.airline], t = o.term && run.byId.get(o.term);
-    let h = '<div class="offer"><div class="offerHead">' + logo(o.airline, 56) + '<div><h2>' + esc(a.name) + '</h2><p class="muted">' + esc(kindName(o.airline)) +
+    let h = '<div class="offer"><div class="offerHead">' + logo(o.airline, 56) + '<div><h2>' + esc(label(o.airline)) + '</h2><p class="muted">' + esc(kindName(o.airline)) +
       ' · ' + esc(tr('asks until {date}', { date: Calendar.label(o.until) })) + '</p></div></div>';
     h += '<div class="facts">' +
       '<div><span>' + esc(tr('Flights a day')) + '</span><b>' + o.flights + '</b></div>' +
@@ -60,15 +78,24 @@ const AirlinesScreen = (() => {
     if (hold) h += '<p class="marketLine holdBack">🚧 ' + esc(hold.text) + '</p>';
     // who flies here
     const ids = Object.keys(game.airlines);
-    h += '<h3>' + esc(tr('Flying here')) + '</h3>';
+    h += '<h3>' + esc(tr('Flying here')) + (ids.length ? ' (' + ids.length + ')' : '') + '</h3>';
     if (!ids.length) h += '<p class="muted">' + esc(tr('No airline yet. The first offer comes once the airport works: a runway, a tower, a fire station, a terminal and a stand.')) + '</p>';
     else {
+      // (round 5 · J4) a filter by kind (chips with their counts) once the list is long
+      const counts = {};
+      for (const id of ids) counts[AIRLINES[id].kind] = (counts[AIRLINES[id].kind] || 0) + 1;
+      if (filter !== 'all' && !counts[filter]) filter = 'all';
+      if (ids.length > AL_FILTER_MIN) {
+        h += '<div class="alFilter" role="group" aria-label="' + esc(tr('Filter by kind')) + '">' +
+          [['all', tr('All'), ids.length]].concat(WHO_NOW_ORDER.filter((k) => counts[k]).map((k) => [k, tr(AIRLINE_KINDS[k].tag), counts[k]]))
+            .map(([k, name, n]) => '<button class="btn toggle' + (filter === k ? ' on' : '') + '" data-kf="' + k + '">' + esc(name) + ' <small>' + n + '</small></button>').join('') + '</div>';
+      }
       h += '<div class="alList">';
-      for (const id of ids.sort((x, y) => game.airlines[y].flights - game.airlines[x].flights)) {
+      for (const id of ids.filter((x) => filter === 'all' || AIRLINES[x].kind === filter).sort((x, y) => game.airlines[y].flights - game.airlines[x].flights)) {
         const al = game.airlines[id], t = al.term && run.byId.get(al.term);
         const disc = al.disc && game.month < al.disc.until ? ' · ' + tr('discount {p} % until {date}', { p: Math.round(al.disc.share * 100), date: Calendar.label(al.disc.until) }) : '';
         const why = Airlines.moodWhy(id);   // (playtest round 4 · D44: the cause beside the mood)
-        h += '<div class="al">' + logo(id, 40) + '<div class="alMain"><b>' + esc(AIRLINES[id].name) + '</b><span class="muted">' + esc(kindName(id)) + ' · ' +
+        h += '<div class="al">' + logo(id, 40) + '<div class="alMain"><b>' + esc(label(id)) + '</b><span class="muted">' + esc(kindName(id)) + ' · ' +
           esc(typeName(al.type)) + (t ? ' · ' + esc(tr(bName(t))) : '') + esc(disc) + (al.fallback ? ' ⚠️' : '') + '</span>' +
           (why ? '<span class="moodWhy">' + esc(tr('Mood: {why}', { why })) + '</span>' : '') + '</div>' +
           '<div class="alNum"><b>' + Airlines.flightsToday(id) + '</b><span class="muted">' + esc(tr('a day')) + '</span></div>' + mood(al.mood) + '</div>';
@@ -76,17 +103,19 @@ const AirlinesScreen = (() => {
       h += '</div>';
     }
     // who comes if
-    // (playtest round 4 · D19) the airlines that can come now in one line, then the nearest one of each kind with what it lacks
+    // (playtest round 4 · D19) the airlines that can come now, then the nearest one of each kind with what it lacks
+    // (round 5 · J3) the ones that can come now by kind, a company's arms as one name; (J2) the next ones carry their kind's tag when the name is shared
     const who = Airlines.whoGroups();
     if (who.now.length || who.next.length) {
       h += '<h3>' + esc(tr('Who comes if…')) + '</h3><div class="alList who">';
       if (who.now.length) {
-        const names = who.now.slice(0, WHO_NOW_NAMES).map((w) => w.name).join(', ') + (who.now.length > WHO_NOW_NAMES ? ' ' + tr('and {n} more', { n: who.now.length - WHO_NOW_NAMES }) : '');
         const wait = who.now.some((w) => w.wait);
-        h += '<div class="al nowLine"><div class="alMain"><b>' + esc(wait ? tr('Waiting: too many late tasks') : tr('Can come now')) + ' (' + who.now.length + ')</b><span class="muted">' + esc(names) + '</span>' +
+        h += '<div class="al nowLine"><div class="alMain"><b>' + esc(wait ? tr('Waiting: too many late tasks') : tr('Can come now')) + ' (' + who.nowCount + ')</b>' +
+          who.groups.map((g) => '<span class="nowKind"><i>' + esc(groupName(g.kind)) + '</i> ' + esc(g.items.slice(0, WHO_NOW_NAMES).map((it) => it.text).join(', ') +
+            (g.items.length > WHO_NOW_NAMES ? ' ' + tr('and {n} more', { n: g.items.length - WHO_NOW_NAMES }) : '')) + '</span>').join('') +
           '<small class="muted">' + esc(tr('Offers come about every {n} months, and the airlines here add flights only while nothing is full', { n: AIRLINE_OFFER_MONTHS })) + '</small></div></div>';
       }
-      for (const w of who.next) h += '<div class="al">' + logo(w.id, 32) + '<div class="alMain"><b>' + esc(w.name) + '</b><span class="muted">' + esc(kindName(w.id)) + '</span></div>' +
+      for (const w of who.next) h += '<div class="al">' + logo(w.id, 32) + '<div class="alMain"><b>' + esc(w.label) + '</b><span class="muted">' + esc(kindName(w.id)) + '</span></div>' +
         '<div class="need">' + esc(w.text) + '</div></div>';
       if (who.more > 0) h += '<p class="fine">' + esc(tr('and {n} more', { n: who.more })) + '</p>';
       h += '</div>';
@@ -96,16 +125,18 @@ const AirlinesScreen = (() => {
     try { line = Market.summary().line; seg = Market.unservedLine(); } catch (e) { line = ''; }
     if (line) h += '<h3>' + esc(tr('The market')) + '</h3><p class="marketLine">🚧 ' + esc(line) + '</p>' + (seg ? '<p class="marketLine segLine">👥 ' + esc(seg) + '</p>' : '');
     panel.innerHTML = h;
+    paintLogos();
   }
 
   panel.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.act === 'close') { closeScreen(); return; }
+    if (b.dataset.kf) { filter = b.dataset.kf; Sfx.click(); render(); return; }
     if (b.dataset.offer) {
       const o = game.offer, r = Actions.answerOffer(b.dataset.offer);
       if (!r.ok) { Hud.banner(r.reason); Sfx.error(); }
-      else if (o && b.dataset.offer !== 'no') { Hud.banner('🤝 ' + tr('{name} will fly here', { name: AIRLINES[o.airline].name })); Sfx.done(); }
+      else if (o && b.dataset.offer !== 'no') { Hud.banner('🤝 ' + tr('{name} will fly here', { name: label(o.airline) })); Sfx.done(); }
       else Sfx.click();
       render();
     }
@@ -132,7 +163,7 @@ const AirlinesScreen = (() => {
       notice.dataset.key = key;
       notice.dataset.id = o.id;
       notice.classList.toggle('first', first);
-      notice.innerHTML = logo(o.airline, 30) + '<span>' + (first ? '⏸ ' : '') + esc(tr('{name} wants to fly here: {n} a day', { name: AIRLINES[o.airline].name, n: o.flights })) +
+      notice.innerHTML = logoImg(o.airline, 30) + '<span>' + (first ? '⏸ ' : '') + esc(tr('{name} wants to fly here: {n} a day', { name: label(o.airline), n: o.flights })) +
         '</span><b>' + esc(tr('Open')) + ' ▸</b>' + (first ? '<i class="later" data-later="1" title="' + esc(tr('Later')) + '">✖</i>' : '');
     }
   }

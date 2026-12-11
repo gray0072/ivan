@@ -15,6 +15,17 @@
 const Airlines = {
   def(id) { return AIRLINES[id]; },
   kind(id) { return AIRLINE_KINDS[AIRLINES[id].kind]; },
+  // (playtest round 5 · J2) the name as the screens and messages show it: a company with an arm of another kind under the same name
+  // (SAS, Finnair, Iberia, Icelandair) carries its kind's tag, "Iberia · Long-haul"; any other airline is just its name
+  label(id) {
+    const a = AIRLINES[id];
+    if (!a) return String(id);
+    if (!this.sameName) {
+      this.sameName = {};
+      for (const k of Object.keys(AIRLINES)) this.sameName[AIRLINES[k].name] = (this.sameName[AIRLINES[k].name] || 0) + 1;
+    }
+    return this.sameName[a.name] > 1 ? a.name + ' · ' + tr(AIRLINE_KINDS[a.kind].tag) : a.name;
+  },
   temper(id) { return Object.assign({}, this.kind(id).temper, (AIRLINES[id] && AIRLINES[id].temper) || {}); },
   flies(id) { const c = AIRLINES[id].countries; return c === 'all' || c.indexOf(game.country) >= 0; },
   // its home country (SAS has two: `homes`)
@@ -212,7 +223,7 @@ const Airlines = {
     for (const id of Object.keys(AIRLINES)) {
       if (game.airlines[id] || !this.flies(id)) continue;
       const needs = this.needs(id), now = !needs.length;
-      out.push({ id, name: AIRLINES[id].name, kind: AIRLINES[id].kind, needs, wait: now && wait,
+      out.push({ id, name: AIRLINES[id].name, label: this.label(id), kind: AIRLINES[id].kind, needs, wait: now && wait,
         text: now ? (wait ? tr('Waiting: too many late tasks') : tr('Can come now')) : tr('Comes with {what}', { what: this.needsText(needs) }) });
     }
     out.sort((a, b) => a.needs.length - b.needs.length || (a.id < b.id ? -1 : 1));
@@ -229,7 +240,7 @@ const Airlines = {
     if (t && (CHARGE_MOOD[game.charges[t.b.kind]] || 0) < 0 && tp.charges > 0) why.push(tr('high fees'));
     const fl = game.day ? game.day.flights.filter((f) => f.al === id) : [];
     const late = fl.filter((f) => f.adelay > ONTIME_MIN).length;
-    if (late) why.push(tr('{n} late flights today', { n: late }));
+    if (late) why.push(tr('{n} late flight today|{n} late flights today', { n: late }));
     if (tp.contact && fl.some((f) => { const st = Stands.get(f.standWas || f.stand); return st && !st.contact; })) why.push(tr('remote stands'));
     if (fl.some((f) => f.lostBags)) why.push(tr('lost bags'));
     if (!why.length && game.stats && game.stats.eff !== undefined && game.stats.eff < 0.75) why.push(tr('the airport works at {p} % efficiency', { p: Math.round(game.stats.eff * 100) }));
@@ -237,11 +248,25 @@ const Airlines = {
   },
   // (playtest round 4 · D19) what the Airlines screen shows of the list: { now: [those that can come now], next: [the nearest airline of
   // each kind, then the nearest of the rest: WHO_NEXT_MAX in all], more: how many are left out }
+  // (playtest round 5 · J3) plus `groups`: those that can come now by kind (WHO_NOW_ORDER), [{ kind, items: [{ id, name, also, text }] }], a company's
+  // arms (SAS national and long-haul) as one item under the first of its kinds, `also` the kinds of the others; `nowCount` the companies in all
   whoGroups() {
     const all = this.whoComes(), now = all.filter((w) => !w.needs.length), rest = all.filter((w) => w.needs.length), next = [];
     for (const k of WHO_KIND_ORDER) { const w = rest.find((x) => x.kind === k); if (w) next.push(w); }
     for (const w of rest) { if (next.length >= WHO_NEXT_MAX) break; if (next.indexOf(w) < 0) next.push(w); }
-    return { now, next, more: rest.length - next.length };
+    const groups = [], seen = {};
+    const sorted = now.slice().sort((a, b) => WHO_NOW_ORDER.indexOf(a.kind) - WHO_NOW_ORDER.indexOf(b.kind) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    let nowCount = 0;
+    for (const w of sorted) {
+      if (seen[w.name]) { seen[w.name].also.push(w.kind); continue; }
+      const item = seen[w.name] = { id: w.id, name: w.name, also: [], text: w.name, wait: w.wait };
+      let g = groups.find((x) => x.kind === w.kind);
+      if (!g) groups.push(g = { kind: w.kind, items: [] });
+      g.items.push(item);
+      nowCount++;
+    }
+    for (const g of groups) for (const it of g.items) if (it.also.length) it.text = it.name + ' (+ ' + it.also.map((k) => tr(AIRLINE_KINDS[k].tag)).join(', ') + ')';
+    return { now, nowCount, groups, next, more: rest.length - next.length };
   },
 
   // an airline whose terminal is short moves to another one that fits it and is not (a new terminal fills up)

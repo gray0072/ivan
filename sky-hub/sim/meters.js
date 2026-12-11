@@ -152,7 +152,7 @@ const Meters = {
     if (key === 'airlines') {
       const ids = Object.keys(game.airlines).sort((a, b) => game.airlines[a].mood - game.airlines[b].mood), low = ids[0];
       return { gives: tr('Airlines ask to fly here and grow while they are happy'),
-        parts: low ? tr('the unhappiest: {name} {v}', { name: AIRLINES[low].name, v: r(game.airlines[low].mood) }) + (Airlines.moodWhy(low) ? ' (' + Airlines.moodWhy(low) + ')' : '') : '',
+        parts: low ? tr('the unhappiest: {name} {v}', { name: Airlines.label(low), v: r(game.airlines[low].mood) }) + (Airlines.moodWhy(low) ? ' (' + Airlines.moodWhy(low) + ')' : '') : '',
         raise: tr('Fewer delays, a terminal of their kind, stands at the terminal, fair fees') };
     }
     if (key === 'passengers') {

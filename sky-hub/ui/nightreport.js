@@ -20,7 +20,7 @@ const NightReport = (() => {
   GameEvents.on('newGame', () => { joined = []; });
   GameEvents.on('loaded', () => { joined = []; });
 
-  const name = (id) => (AIRLINES[id] ? AIRLINES[id].name : id);
+  const name = (id) => (AIRLINES[id] ? Airlines.label(id) : id);
   const row = (k, v, cls) => '<div class="row' + (cls ? ' ' + cls : '') + '"><span>' + k + '</span><b>' + v + '</b></div>';
   const signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmtMoney(Math.abs(n));
   const WX_ICON = { snow: '❄️', fog: '🌫️', gale: '💨', storm: '⛈️', heat: '🌡️' };

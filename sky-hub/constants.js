@@ -218,7 +218,8 @@ const BOOTH_COST_HOUR = 450;
 const DESK_PRICE = { counters: 0.4 * MIO, lanes: 3 * MIO, booths: 1.2 * MIO };   // buying one more, up to the terminal's most
 const SHOP_MINUTES_FULL = 45;   // minutes of free time airside for the full shop spend
 const SHOP_SPEND = 30;          // the airport's takings per departing passenger with full free time, before the brands
-const BRAND_SAME_KIND = 0.6;    // a second brand of a kind in a terminal earns this share (they share the passengers)
+const BRAND_SHORT_MAX = 11;    // letters a brand's sign name may have: a longer `name` needs a `short` (data/brands.js)
+const BRAND_SAME_KIND = 0.6;   // a second brand of a kind in a terminal earns this share (they share the passengers)
 const FAMILY_MONTHS = [5, 6, 7, 11];   // months (0 = January) families fly: kids' brands earn more
 const LOST_BAG_SHARE = 0.05;    // share of an arrival's bags lost when the duty officer sends the carts wrong
 const CROWD_MAX = 400;          // the most people a crowd list hands the renderer per queue
@@ -427,8 +428,11 @@ const DUTY_AVG_K = 0.5;         // session 4 · A2: … the day's share averaged
 // playtest round 4 · D19: "Who comes if…" (Airlines.whoGroups, the Airlines screen) names the airlines that can come now in one line (at most
 // WHO_NOW_NAMES names), then the nearest airline of each kind in WHO_KIND_ORDER (the ones the owner's asks are about first), then the nearest
 // of the rest, WHO_NEXT_MAX lines in all — the long-haul airlines used to sit at position 24 behind the ones that could come now
-const WHO_NEXT_MAX = 8, WHO_NOW_NAMES = 8;
+// playtest round 5 · J3: … by kind, in WHO_NOW_ORDER, at most WHO_NOW_NAMES names in a kind's line (then "and n more"); J4: the Airlines screen's
+// list of the airlines flying here gets a filter by kind once more than AL_FILTER_MIN of them fly
+const WHO_NEXT_MAX = 8, WHO_NOW_NAMES = 6, AL_FILTER_MIN = 6;
 const WHO_KIND_ORDER = ['longhaul', 'cargo', 'lcc', 'charter', 'network', 'national', 'regional', 'business'];
+const WHO_NOW_ORDER = ['national', 'regional', 'network', 'lcc', 'charter', 'longhaul', 'cargo', 'business'];
 const FEW_FLIGHTS_SHARE = 0.7;  // the market line says "not enough airlines or flights" when nothing is short and the flights carry less than this share of the demand (sim/market.js line)
 const ASKS_ACTIVE = 2;          // the owner's asks open at once (data/asks.js, in their order)
 const ASK_FIRST_DELAY = 0;      // months after a done ask before the next one opens

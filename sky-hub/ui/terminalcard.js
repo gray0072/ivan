@@ -12,8 +12,13 @@ const TerminalCard = (() => {
   const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   const row = (k, v) => '<div class="row"><span>' + k + '</span><b>' + v + '</b></div>';
   const DESKS = [['counters', 'Check-in counters', 'checkin'], ['lanes', 'Security lanes', 'security'], ['booths', 'Passport booths', 'passport']];
-  const SIZE_NAMES = { kiosk: 'kiosk', unit: 'shop', big: 'big place' };
+  // (round 5 · J5) a place has a size only (kiosk, unit, big: sim/terminal.js placeSize), never a kind: a "unit" takes a café, a restaurant or a shop
+  // alike, so it is not called "shop"; the picker groups the brands by their kind instead
+  const SIZE_NAMES = { kiosk: 'kiosk', unit: 'unit', big: 'big place' };
+  const BRAND_KIND_NAMES = { cafe: 'Cafés', food: 'Food', shop: 'Shops', kids: 'Kids', kiosk: 'Kiosks', dutyfree: 'Duty free' };
+  const BRAND_FIT_NAMES = { business: 'for business', leisure: 'for leisure', family: 'for families', intl: 'for international flights' };
   let picker = -1;           // the shop place whose brand list is open
+  let pickKind = 'all';      // … and the kind of brand it shows: 'all' or a brand kind
 
   // today's busiest hour of a terminal: its passengers (departing at their departure hour, arriving at their arrival)
   function peak(b) {
@@ -71,11 +76,23 @@ const TerminalCard = (() => {
         const img = br && typeof BrandArt !== 'undefined' ? '<img alt="" src="' + BrandArt.url(br, 150, 34) + '" width="110" height="25">' : '<span class="toLet">' + esc(tr('To let')) + '</span>';
         h += '<button class="shop' + (picker === i ? ' on' : '') + '" data-act="shop:' + i + '">' + img + '<small>' + esc(tr(SIZE_NAMES[Terminal.placeSize(b, i)])) + '</small></button>';
         if (picker === i) {
-          const list = Terminal.brandsFor(b, i).filter((x) => x !== id);
-          h += '<div class="brandPick">' + list.map((x) => '<button class="brand" data-act="brand:' + i + ':' + x + '" title="' + esc(BRANDS[x].name) + '">' +
-            (typeof BrandArt !== 'undefined' ? '<img alt="" src="' + BrandArt.url(BRANDS[x], 150, 34) + '" width="110" height="25">' : esc(BRANDS[x].name)) + '</button>').join('') +
-            (id ? '<button class="brand close" data-act="brand:' + i + ':-">' + esc(tr('Close the place')) + '</button>' : '') +
-            (!list.length ? '<p class="fine">' + esc(tr('No other brand fits this place')) + '</p>' : '') + '</div>';
+          // (round 5 · J5) every brand with what it pays and earns (the best earners first), a chip for each kind in the list
+          const all = Terminal.brandsFor(b, i).filter((x) => x !== id), kinds = Object.keys(BRAND_KIND_NAMES).filter((k) => all.some((x) => BRANDS[x].kind === k));
+          if (pickKind !== 'all' && kinds.indexOf(pickKind) < 0) pickKind = 'all';
+          const list = all.filter((x) => pickKind === 'all' || BRANDS[x].kind === pickKind), price = countryDef().price;
+          h += '<div class="brandPick">';
+          if (kinds.length > 1) h += '<div class="brandKinds">' + [['all', tr('All')]].concat(kinds.map((k) => [k, tr(BRAND_KIND_NAMES[k])]))
+            .map(([k, n]) => '<button class="chipK' + (pickKind === k ? ' on' : '') + '" data-act="bkind:' + k + '">' + esc(n) + '</button>').join('') + '</div>';
+          h += list.map((x) => {
+            const br = BRANDS[x];
+            return '<button class="brand" data-act="brand:' + i + ':' + x + '" title="' + esc(br.name) + '">' +
+              (typeof BrandArt !== 'undefined' ? '<img alt="" src="' + BrandArt.url(br, 150, 34) + '" width="110" height="25">' : '') +
+              '<span class="bInfo"><b>' + esc(br.name) + '</b><small>' + esc(tr('rent {rent} · spend ×{k}', { rent: fmtMoney(Math.round(br.rent * price)), k: fmtNum(br.spend, 2) })) + '</small>' +
+              (br.fit !== 'all' ? '<small class="bFit">' + esc(tr(BRAND_FIT_NAMES[br.fit])) + '</small>' : '') + '</span></button>';
+          }).join('');
+          if (id) h += '<button class="brand close" data-act="brand:' + i + ':-">' + esc(tr('Close the place')) + '</button>';
+          if (!list.length) h += '<p class="fine">' + esc(tr('No other brand fits this place')) + '</p>';
+          h += '</div>';
         }
       });
       h += '</div>';
@@ -101,7 +118,7 @@ const TerminalCard = (() => {
   function flightRows(f, head) {
     const a = AIRLINES[f.al];
     const logo = a && typeof EmblemArt !== 'undefined' ? '<img class="logo" alt="" width="32" height="32" src="' + EmblemArt.url(a.livery, 64) + '">' : '';
-    let h = '<div class="flight">' + logo + '<div><b>' + esc(f.no) + '</b> · ' + esc(a ? a.name : f.al) + '<br><small>' + esc((AIRCRAFT[f.type] || {}).name || f.type) +
+    let h = '<div class="flight">' + logo + '<div><b>' + esc(f.no) + '</b> · ' + esc(a ? Airlines.label(f.al) : f.al) + '<br><small>' + esc((AIRCRAFT[f.type] || {}).name || f.type) +
       (head ? ' · ' + esc(head) : '') + '</small></div></div>';
     h += row(tr('Status'), esc(tr(ST[f.st] || f.st)));
     h += row(tr('Arrives · departs'), Calendar.clock(f.sta) + ' · ' + Calendar.clock(f.std));
@@ -128,6 +145,9 @@ const TerminalCard = (() => {
     } else if (a.startsWith('shop:')) {
       const i = +a.slice(5);
       picker = picker === i ? -1 : i;
+      pickKind = 'all';
+    } else if (a.startsWith('bkind:')) {
+      pickKind = a.slice(6);
     } else if (a.startsWith('brand:')) {
       const [, i, id] = a.split(':');
       r = Actions.setShop(b.id, +i, id === '-' ? null : id);
@@ -142,7 +162,7 @@ const TerminalCard = (() => {
     if (r && !r.ok) { Hud.banner(r.reason); Sfx.error(); } else Sfx.click();
     return true;
   }
-  function reset() { picker = -1; }
+  function reset() { picker = -1; pickKind = 'all'; }
 
   return { terminal, stand, flight, click, reset };
 })();

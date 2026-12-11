@@ -665,6 +665,12 @@ html:not([lang="en"]) .tool .name { max-width: 104px; }
 .marketLine.segLine { background: rgba(79,163,224,0.12); }
 .marketLine.holdBack { background: rgba(255,179,0,0.14); }
 .alMain .moodWhy { font-size: 12px; color: #ffcc80; }
+/* round 5 · J4: the filter of the airlines flying here by kind; J3: what can come now, a line a kind */
+.alFilter { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 6px; }
+.alFilter .btn.toggle { min-height: 28px; padding: 0 10px; font-size: 12px; }
+.alFilter .btn.toggle small { opacity: 0.75; font-size: 11px; }
+.nowKind { font-size: 12px; color: #9fb0c3; line-height: 1.4; margin-top: 2px; }
+.nowKind i { font-style: normal; font-weight: 700; color: #c8d6e3; margin-right: 4px; }
 .al.nowLine .alMain b { font-size: 13px; }.finGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; }
 table.lines { width: 100%; border-collapse: collapse; font-size: 13px; }
 table.lines th { font-size: 11px; color: #8fa3b6; font-weight: 600; text-align: right; padding: 2px 4px; }
@@ -708,7 +714,16 @@ table.lines.result { margin-top: 10px; }
 .card .brandPick { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; padding: 6px; border-radius: 10px; background: rgba(255,179,0,0.08); box-sizing: border-box; }
 .card .brand { padding: 2px; border: 1px solid transparent; border-radius: 6px; background: none; cursor: pointer; }
 .card .brand:hover { border-color: #ffd54f; }
-.card .brand img { display: block; width: 110px; height: 25px; }
+.card .brand img { display: block; width: 110px; height: 25px; flex: 0 0 auto; }
+/* round 5 · J5: a brand with its rent and what it earns beside its sign, the kinds as chips above */
+.card .brandPick .brand { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; color: #c8d6e3; font-family: inherit; }
+.card .brand .bInfo { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.card .brand .bInfo b { font-size: 12px; font-weight: 700; color: #e8f0f7; }
+.card .brand .bInfo small { font-size: 11px; color: #9fb0c3; }
+.card .brand .bInfo small.bFit { color: #ffcc80; }
+.card .brandKinds { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; margin-bottom: 2px; }
+.card .chipK { padding: 3px 9px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2); background: transparent; color: #c8d6e3; font-size: 11px; font-family: inherit; cursor: pointer; }
+.card .chipK.on { background: #ffb300; border-color: #ffb300; color: #1b2733; font-weight: 700; }
 .card .brand.close { color: #ff8a80; font-size: 12px; padding: 4px 8px; border-color: rgba(255,138,128,0.4); }
 .card .seg { margin: 2px 0 4px; }
 .card .flight { display: flex; align-items: center; gap: 10px; margin: 6px 0; padding: 6px 8px; border-radius: 10px; background: rgba(255,255,255,0.05); font-size: 13px; }
@@ -1315,7 +1330,7 @@ button.chip.pace, button.chip.meters { font-family: inherit; }
   .finTabs button { height: 40px; }
   .speeds button { min-width: 38px; }
   #modeMenu button { height: 40px; }
-  .btn.toggle, .pick .btnRow .btn { min-height: 40px; }
+  .btn.toggle, .pick .btnRow .btn, .alFilter .btn.toggle { min-height: 40px; }
   .pick .another { min-height: 40px; }
   .card .act { min-height: 40px; }
   .x { width: 32px; height: 32px; }
@@ -1438,9 +1453,9 @@ table.lines.loanMoves td { color: #9fb0c3; }
 
 /* round 3 · U10: the targets still under 40 px reach out with an invisible ::after (or grow where there is room); the HUD does not get taller */
 @media (pointer: coarse) {
-  button.chip, .card .brand, .card .shop, #helpBack, #ngBack, .btn.small, .card .mini { position: relative; }
+  button.chip, .card .brand, .card .chipK, .card .shop, #helpBack, #ngBack, .btn.small, .card .mini { position: relative; }
   button.chip::after { content: ''; position: absolute; left: 0; right: 0; top: -9px; height: 46px; }
-  .card .brand::after, .card .shop::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
+  .card .brand::after, .card .chipK::after, .card .shop::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
   .tabs button::after, .finTabs button::after { height: max(100%, 44px); }
   .card .desk .act { min-height: 40px; }
   #helpBack, #ngBack { min-height: 40px; }
