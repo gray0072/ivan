@@ -133,7 +133,9 @@ const Cards = (() => {
       // (playtest round 4 · D22) the refit says what a level gives: "Refit: +20 % capacity (0 / 2)"
       html += act('up:' + k, (k === 'refit' ? tr('Refit: +{p} % capacity', { p: Math.round(REFIT_K * 100) }) : tr(u.name)) + lvl, c.cost, c.ok, c.reason);
     }
-    if (!b.build) {
+    {
+      // (round 5 · H6) the Move row is there while a new building is being built (it keeps its nights); a terminal growing or a
+      // runway being lengthened says "Wait until it is built"
       const why = moveBlock(b), fee = moveFee(b);
       html += '<button class="act" data-act="move"' + (why ? ' disabled' : '') + '><span>' + tr('Move') + '</span><small>' + (why || (fee ? fmtMoney(fee) : tr('free'))) + '</small></button>';
       // a runway or a terminal with aircraft about: "Move tonight" waits for the night and stops the clock there

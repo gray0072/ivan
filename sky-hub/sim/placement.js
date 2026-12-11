@@ -387,7 +387,7 @@ function checkTerminal(kind, o, opts) {
 // what a terminal on its plot lacks to work at all, as short phrases (the ghost says "This terminal will not work yet: …")
 function terminalLacks(warnings) {
   const out = [];
-  for (const [w, s] of [['No apron on the airside', 'no apron'], ['Not connected to a runway', 'no taxiway to a runway'], ['No road', 'no road'], ['The road does not reach the highway', 'the road does not reach the highway']]) {
+  for (const [w, s] of [['No apron on the airside', 'no apron'], ['Not connected to a runway', 'no taxiway to a runway'], ['No road', 'no road (draw one to the highway)'], ['The road does not reach the highway', 'the road does not reach the highway']]) {
     if (warnings.indexOf(tr(w)) >= 0) out.push(tr(s));
   }
   return out;
@@ -651,11 +651,14 @@ function aircraftAbout() {
   return game.phase === 'day' && !!game.day && game.day.flights.some((f) => MOVE_BUSY_STATES.indexOf(f.st) >= 0);
 }
 // a runway or a terminal that waits for the night (or for the airport to be quiet): the card offers "Move tonight"
-function moveWaitsForNight(b) { return !b.build && (b.type === 'runway' || b.type === 'terminal') && aircraftAbout(); }
-// why b cannot be picked up now (null = it can): under construction, or busy in the played day. A runway or a terminal
-// goes when no aircraft is about (or at night); a stand when its own aircraft has left
+function moveWaitsForNight(b) { return !growing(b) && (b.type === 'runway' || b.type === 'terminal') && aircraftAbout(); }
+// a terminal growing to its next size or a runway being lengthened (they keep working and carry the old size)
+function growing(b) { return !!b.build && (b.build.from !== undefined || !!b.build.fromLen); }
+// why b cannot be picked up now (null = it can): growing, or busy in the played day. A new building under construction
+// moves with its nights (round 5 · H6: the first runway is often put in the wrong place, and Move was refused for its two
+// nights). A runway or a terminal goes when no aircraft is about (or at night); a stand when its own aircraft has left
 function moveBlock(b) {
-  if (b.build) return tr('Wait until it is built');
+  if (growing(b)) return tr('Wait until it is built');
   if (game.phase === 'day' && game.day) {
     if (b.type === 'runway' || b.type === 'terminal') { if (aircraftAbout()) return tr('Aircraft are about: move it when none are on the airport, or at night'); }
     else {
@@ -699,6 +702,17 @@ function moveCheck(b, o) {
 }
 
 // ── what a newcomer needs to know about the money (playtest track C) ──
+
+// does a purchase that really spends `spend` ask "Build for X?" first, and why (ui/placing.js asks; round 5 · H8: a single
+// costly building asks too, not only a line or a rectangle): 'share' when it is more than CONFIRM_SHARE of the money, 'keep'
+// when it leaves less than CONFIRM_KEEP, null when it just goes ahead (under CONFIRM_FLOOR nothing asks)
+function confirmKind(spend) {
+  const price = countryDef().price;
+  if (!(spend >= CONFIRM_FLOOR * price)) return null;
+  if (spend > game.money * CONFIRM_SHARE) return 'share';
+  if (game.money - spend < CONFIRM_KEEP * price) return 'keep';
+  return null;
+}
 
 // "Not enough money: 3 M short" and, with `loan`, what the bank would lend (a refusal's banner and the ghost's tip)
 function lackText(short, loan) {

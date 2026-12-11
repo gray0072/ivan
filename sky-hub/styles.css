@@ -134,14 +134,14 @@ input { font-family: inherit; -webkit-user-select: text; user-select: text; }
   position: fixed;
   padding: 4px 9px;
   border-radius: 8px;
-  background: rgba(13, 27, 42, 0.9);
+  background: rgba(13, 27, 42, 0.97);     /* (round 5 · H4) nearly opaque, over the banner: no text shines through */
   font-size: 13px;
   line-height: 1.35;
   /* wraps (a phone's 390 px): every warning of the ghost is listed */
   max-width: min(340px, calc(100vw - 16px));
   box-sizing: border-box;
   pointer-events: none;
-  z-index: 12;
+  z-index: 13;
   display: none;
 }
 #tip .bad { color: #ff8a80; }
@@ -947,6 +947,9 @@ button.chip.rank { font-family: inherit; color: #fff; text-align: left; }
 .askProg .bar { flex: 1; height: 4px; max-width: 170px; }
 .askProg .bar span { display: block; height: 100%; border-radius: 2px; background: #9fd3ff; }
 .askProg small { font-size: 11px; color: #9fb0c3; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* (round 5 · H7) the first ask's "Missing: …" / "Under construction: …" line is long: it wraps inside the pill, under the bar */
+.askProg { flex-wrap: wrap; }
+.askProg small.long { flex: 1 1 100%; min-width: 0; white-space: normal; line-height: 1.25; overflow-wrap: anywhere; }
 .askGrant { flex: 0 0 auto; color: #ffd54f; font-size: 12px; white-space: nowrap; }
 .askNo { flex: 0 0 auto; height: 26px; min-width: 26px; padding: 0 8px; border: 0; border-radius: 13px; background: rgba(255,255,255,0.08); color: #9fb0c3; font-size: 11px; cursor: pointer; }
 .askNo:hover { color: #fff; }
@@ -1145,16 +1148,6 @@ button.devItem:hover, button.devItem:focus-visible { border-color: rgba(255,213,
   .paceBox .btnRow > span { flex-basis: 100%; }
 }
 
-/* session 6 · B: a new game waits, paused, for the first tool (game.js holdStart): a pill over the build bar, the last of
-   the notices' stack (index.html), so the goals never cover it */
-#startHold {
-  max-width: 86vw; padding: 8px 18px; border-radius: 20px; box-sizing: border-box;
-  background: rgba(13, 27, 42, 0.94); border: 1px solid rgba(255,213,79,0.7); box-shadow: 0 4px 18px rgba(0,0,0,0.4);
-  font-size: 14px; text-align: center; pointer-events: none; z-index: 11;
-  animation: holdPulse 1.6s ease-in-out infinite;
-}
-@keyframes holdPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
-
 /* ---------- session 6 · C: phones, short screens, touch (docs/mobile.md) ----------
    Three kinds of small: a phone in portrait (max-width 520), a phone in landscape (max-height 520) and a short desktop
    window (max-height 640: a 1024 × 600 laptop). Every size rule of this block comes after the older ones and wins. */
@@ -1348,8 +1341,6 @@ button.chip.pace, button.chip.meters { font-family: inherit; }
     background: rgba(13, 27, 42, 0.92); color: #cfe3f5; font-size: 12px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .askFold:hover { color: #fff; border-color: rgba(159,211,255,0.7); }
   #askLine.folded .ask { display: none; }
-  /* the corner holds the goals: the pill keeps the middle over the build bar, as the notices are not there */
-  #startHold { position: fixed; left: 50%; bottom: calc(var(--barH, 0px) + 18px); transform: translateX(-50%); z-index: 11; }
 }
 /* a phone in landscape: the banner stays between the tray and the hint, so a long line never pushes the hint down onto the goals */
 @media (max-height: 520px) and (min-width: 800px) {

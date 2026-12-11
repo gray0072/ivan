@@ -20,7 +20,7 @@ const Hints = (() => {
   const box = document.getElementById('hint');
   let cur = null;           // on screen: { id, icon, text, act, go, tool, event, until }
   let html = '';
-  let checkAt = 0, gapUntil = 0, startAt = 0;
+  let checkAt = 0, gapUntil = 0, startAt = 0, lastFrame = 0;
   const queue = [];         // the firsts waiting to show (ids)
 
   // ---------- the setting ----------
@@ -91,7 +91,7 @@ const Hints = (() => {
   let poorAt = null, poorTold = false;
   FIRSTS.poor = {
     still: () => !!poorAt && game.money <= poorAt.money && !game.loan,
-    make: () => ({ icon: '🪙', text: tr('Not enough money: {money} short. The bank lends it: open Finance and take a loan (at {p} % a year), then build on.', { money: fmtMoney(poorAt.short), p: Math.round(LOAN_RATE * 100) }),
+    make: () => ({ icon: '🪙', text: tr('Not enough money: {money} short. The bank lends it: open Finance and take a loan (at {p} % a year), then build on.', { money: fmtMoney(poorAt.short), p: Math.round(LOAN_RATE * 100) }) + (phone() ? '' : ' ' + tr(LOAN_LATER)),
       act: tr('Finance'), go: () => openScreen('finance', { focus: 'loan' }) })
   };
   // … and the first refusal of a building by the runway's strip or approach zone: move the runway (its card's Move is free)
@@ -102,11 +102,20 @@ const Hints = (() => {
       act: tr('Show the runway'), go: () => { const b = game.buildings.find((x) => x.type === 'runway'); if (b) { BuildBar.pick(null); Cards.open(b); } } })
   };
   // the ground rules, once, as soon as the first runway stands: five short lines (the same as How to play)
+  // (round 5 · H5) it stays HINT_RULES_MS, or until the next building or line is ordered; on a phone two short lines
   FIRSTS.rules = {
+    ms: HINT_RULES_MS,
     still: () => game.buildings.some((b) => b.type === 'runway'),
-    make: () => ({ icon: '🧭', text: [tr('Wind: along the main wind; across it a runway closes on windy days.'), tr('Approach zone: nothing tall (tower, terminal) in the 15 tiles beyond each end.'),
-      tr('Safety strip: 2 tiles on each side stay empty.'), tr('Noise: houses under the approach cost Neighbours points (N shows them).'), tr('Land: build only on your own, lighter land; Buy land adds more.')].join('\n') })
+    make: () => ({ icon: '🧭', text: phone()
+      ? [tr('Keep clear: 2 tiles beside the runway and 15 beyond its ends.'), tr('Build on your own land.')].join('\n')
+      : [tr('Wind: along the main wind; across it a runway closes on windy days.'), tr('Approach zone: nothing tall (tower, terminal) in the 15 tiles beyond each end.'),
+        tr('Safety strip: 2 tiles on each side stay empty.'), tr('Noise: houses under the approach cost Neighbours points (N shows them).'), tr('Land: build only on your own, lighter land; Buy land adds more.')].join('\n') })
   };
+  // the next thing the player orders ends the rules' hint: the build guide's next step takes its place
+  const ordered = () => { if (cur && cur.id === 'rules') { hide(); } };
+  GameEvents.on('placed', ordered);
+  GameEvents.on('lineBuilt', ordered);
+  GameEvents.on('moved', ordered);
   const PER_GAME = { poor: 1, strip: 1 };    // shown once a game, not remembered in hintsSeen
   function showAtOnce(id) {
     queue.length = 0;
@@ -141,7 +150,7 @@ const Hints = (() => {
     if (game.rank > 1 || Object.keys(game.airlines || {}).length || Market.works().ok) return null;
     const B = game.buildings;
     if (!B.some((b) => b.type === 'runway')) return step('runway', '🛬', tr('First a runway: pick the 1 800 m runway and put it at the edge of your plot, along its long side, inside the outline. The ghost shows the noise it would make over houses.'), 'runway1800');
-    if (game.layer.indexOf(L_TAXIWAY) < 0) return step('taxiway', '🛣️', tr('Now a taxiway: drag it from the side of the runway to where the planes will park.'), 'taxiway');
+    if (game.layer.indexOf(L_TAXIWAY) < 0) return step('taxiway', '🛣️', tr('Now a taxiway from the runway to the apron: drag it from the side of the runway to where the planes will park.'), 'taxiway');
     if (game.layer.indexOf(L_APRON) < 0) return step('apron', '🏗️', tr('Pour an apron at the end of the taxiway: drag a rectangle.'), 'apron');
     const stands = B.filter((b) => STAND_TYPES[b.type]);
     if (!stands.length) return step('stands', '🅿️', tr('Put stands on the apron: each one parks a plane. Three are a good start.'), 'standC');
@@ -206,17 +215,25 @@ const Hints = (() => {
     if (box.style.top !== v) box.style.top = v;
     // the night report (bottom right, tall with an owner's letter) wins the corner: the hint waits, unseen, until it closes
     const nc = document.getElementById('nightCard'), n = nc.hidden ? null : nc.getBoundingClientRect(), hh = box.getBoundingClientRect();
-    box.classList.toggle('veiled', !!n && n.left < hh.right && n.right > hh.left && top + hh.height + 4 > n.top);
+    // (round 5 · H4) a phone shows one block of text at a time: the ghost's tip (and the ghost being placed) first, then the
+    // banner, then the hint — which waits, unseen, and its time does not run meanwhile (update)
+    const small = phone() && (Placing.busy || document.getElementById('tip').style.display === 'block' || parseFloat(getComputedStyle(bn).opacity) > 0.02);
+    box.classList.toggle('veiled', small || (!!n && n.left < hh.right && n.right > hh.left && top + hh.height + 4 > n.top));
   }
 
   // ---------- every frame ----------
   function update(playing) {
-    if (!playing || !game || !on()) { document.body.classList.remove('hinting'); if (cur || !box.hidden) { cur = null; box.hidden = true; BuildBar.hint(null); } return; }
+    if (!playing || !game || !on()) { lastFrame = 0; document.body.classList.remove('hinting'); if (cur || !box.hidden) { cur = null; box.hidden = true; BuildBar.hint(null); } return; }
     const now = performance.now();
     box.classList.toggle('under', !!Cards.building);
-    // body.hinting: a short landscape screen (styles.css) puts the goals away while a hint takes their place
-    document.body.classList.toggle('hinting', !box.hidden && !Cards.building);
     if (!box.hidden) place();
+    // body.hinting: a short landscape screen (styles.css) puts the goals away while a hint takes their place
+    document.body.classList.toggle('hinting', !box.hidden && !Cards.building && !box.classList.contains('veiled'));
+    // the rules' hint goes at the next action: a building or a line ordered (ordered), or another tool picked
+    if (cur && cur.id === 'rules' && BuildBar.tool !== cur.toolAt) { hide(); return; }
+    // a first that waits behind the tip, the banner or the night card is not on screen: its time does not run
+    if (cur && cur.event && box.classList.contains('veiled') && lastFrame) cur.until += now - lastFrame;
+    lastFrame = now;
     if (now - checkAt < HINT_CHECK_MS || now < startAt) return;
     checkAt = now;
     // the firsts the game is in now
@@ -229,7 +246,7 @@ const Hints = (() => {
     if (cur && cur.event) {
       // round 3 · U7: the offer's hint stays until the offer is answered (it was gone after HINT_MS, with the offer still waiting)
       if (cur.id === 'offer' && FIRSTS.offer.still()) return;
-      if (now < cur.until && (FIRSTS[cur.id].still() || now < cur.until - HINT_MS + 3000)) return;
+      if (now < cur.until && (FIRSTS[cur.id].still() || now < cur.until - (FIRSTS[cur.id].ms || HINT_MS) + 3000)) return;
       hide();
       return;
     }
@@ -240,7 +257,7 @@ const Hints = (() => {
       const id = queue.shift();
       if ((seen(id) && !PER_GAME[id]) || !FIRSTS[id].still()) continue;
       if (!PER_GAME[id]) mark(id);
-      show(Object.assign({ id, event: true, until: now + HINT_MS }, FIRSTS[id].make()));
+      show(Object.assign({ id, event: true, toolAt: BuildBar.tool, until: now + (FIRSTS[id].ms || HINT_MS) }, FIRSTS[id].make()));
       place();
       return;
     }
