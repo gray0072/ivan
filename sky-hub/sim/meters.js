@@ -74,11 +74,12 @@ const Meters = {
   // a flight lost (diverted, cancelled): its airline is unhappy, its passengers too
   lost(f) {
     const al = game.airlines[f.al];
-    if (al && f.why !== 'night') al.mood = clamp(al.mood - 6 / Math.max(0.5, Airlines.temper(f.al).patience), 0, 100);
+    const k = LOST_SKY_WHY.indexOf(f.why) >= 0 ? LOST_SKY_K : 1;     // (playtest A36: the sky's fault, not the airport's)
+    if (al && f.why !== 'night') al.mood = clamp(al.mood - 6 * k / Math.max(0.5, Airlines.temper(f.al).patience), 0, 100);
     // (round 3 · LATE: a day of 200 lost flights took Passengers from 90 to 0: all the lost flights of a day take METER_LOST_DAY points at most, by their share of the day's flights)
     if (!f.cargo && !f.biz) {
       const n = game.day && game.day.st ? Math.max(1, game.day.st.scheduled) : 1;
-      game.meters.passengers = clamp(game.meters.passengers - Math.min(METER_LOST_FLIGHT, METER_LOST_DAY / n), 0, 100);
+      game.meters.passengers = clamp(game.meters.passengers - k * Math.min(METER_LOST_FLIGHT, METER_LOST_DAY / n), 0, 100);
     }
   },
   // the night: the Airlines meter from the moods; → the change of each meter this month (for the night report)

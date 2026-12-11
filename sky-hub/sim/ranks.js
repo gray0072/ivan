@@ -29,30 +29,48 @@ const Ranks = {
   },
   // months until the next rank at today's pace (the average of the last two months goes on): the years' sum drops the
   // oldest month as it adds a new one; null when it does not come (the pace is too low) or there is no next rank
-  eta() {
+  // (playtest A5: `grow` is the growth a month the pace goes on with, 1 = a flat month — see growth())
+  eta(grow) {
     const nx = this.next();
     if (!nx) return null;
     const pm = ((game.stats && game.stats.paxMonths) || []).slice(-MONTHS_PER_YEAR), need = this.need(nx.n);
     if (pm.length < 2) return null;
-    const rate = (pm[pm.length - 1] + pm[pm.length - 2]) / 2;
+    const rate = (pm[pm.length - 1] + pm[pm.length - 2]) / 2, g = grow || 1;
     const win = new Array(MONTHS_PER_YEAR - pm.length).fill(0).concat(pm);
-    let sum = win.reduce((a, b) => a + b, 0);
+    let sum = win.reduce((a, b) => a + b, 0), r = rate;
     if (sum >= need) return 0;
     for (let m = 1; m <= RANK_ETA_MAX; m++) {
-      sum += rate - win.shift();
-      win.push(rate);
+      r *= g;
+      sum += r - win.shift();
+      win.push(r);
       if (sum >= need) return m;
     }
     return null;
   },
-  // the line by the rank bar: "Rank 2 in about 9 months at this pace" (or why it does not come)
+  // the growth a month of the passengers (the last three months' mean over the three before, to the 1/3), capped at
+  // RANK_ETA_GROWTH_MAX; null when it is below RANK_ETA_GROWTH_MIN a quarter, or there are too few months to tell
+  growth() {
+    const pm = ((game.stats && game.stats.paxMonths) || []).slice(-MONTHS_PER_YEAR);
+    if (pm.length < 6) return null;
+    const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length, a = mean(pm.slice(-3)), b = mean(pm.slice(-6, -3));
+    if (!(a > 0) || !(a > b * RANK_ETA_GROWTH_MIN)) return null;
+    return Math.min(RANK_ETA_GROWTH_MAX, b > 0 ? Math.pow(a / b, 1 / 3) : RANK_ETA_GROWTH_MAX);
+  },
+  // the line by the rank bar: "Rank 2 in about 9 months at this pace" (or, while the passengers are growing, "…, if the
+  // growth continues"; or why it does not come)
   etaText() {
     const nx = this.next();
     if (!nx) return '';
     const m = this.eta();
     if (m === null && !(game.paxYear > 0)) return '';   // nothing has flown yet
-    if (m === null) return tr('At this pace rank {rank} does not come: the passengers a year are not growing', { rank: nx.n });
-    return tr('Rank {rank} in about {t} at this pace', { rank: nx.n, t: this.monthsText(Math.max(1, m)) });
+    if (m !== null) return tr('Rank {rank} in about {t} at this pace', { rank: nx.n, t: this.monthsText(Math.max(1, m)) });
+    const g = this.growth();
+    if (g !== null) {
+      const mg = this.eta(g);
+      if (mg !== null) return tr('Rank {rank} in about {t}, if the growth continues', { rank: nx.n, t: this.monthsText(Math.max(1, mg)) });
+      return tr('Rank {rank} is far off: the passengers a year are growing, but slowly', { rank: nx.n });
+    }
+    return tr('At this pace rank {rank} does not come: the passengers a year are not growing', { rank: nx.n });
   },
   // round 3 · U13: months as the spec's "2 y 3 mo" (no "1 months"): the rank estimate and the records
   monthsText(m) {

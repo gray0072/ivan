@@ -87,6 +87,7 @@ const Market = {
     const moves = hours();
     for (const f of this.flights()) { if (f.eta !== null) moves[Math.floor(f.eta / 60)]++; moves[Math.floor(f.std / 60)]++; }
     this.short(out, 'runway', null, moves, () => Runways.capacity(), H0, H1);
+    out.push(...this.queue());
     if (Runways.list().length && !Runways.list().some((b) => Runways.lit(b))) {
       const [a, z] = Runways.daylight();
       if (a + DARK_MARGIN > DAY_START + 30 || z - DARK_MARGIN < DAY_END - 30) {
@@ -131,6 +132,33 @@ const Market = {
     for (const s of out) s.text = this.shortText(s);
     return out;
   },
+  // (playtest A4) what the played day itself shows and the closed-form capacity above cannot: aircraft queued at a runway's holding point,
+  // aircraft that have landed and wait on the taxiway (no free stand, or no way to it), and the average delay of the day's departures
+  // (a runway across hills, a slow turn-off, a taxiway that joins nothing). Counted only once the departures average more than
+  // DELAY_SHORT_MIN late or QUEUE_SHORT_N aircraft wait for one thing; it only says so — nothing else reads these lines.
+  // → [{ res: 'queue' | 'delay' | 'taxiHold', term: null, hours: [], need, have, text }]
+  queue() {
+    const d = game.day, out = [];
+    if (!d || !d.st || !d.flights) return out;
+    const delay = d.st.offBlock >= DELAY_INFO_FLIGHTS ? Math.round(d.st.delaySum / d.st.offBlock) : 0;
+    const wait = {};
+    let held = 0, heldMin = 0;
+    for (const f of d.flights) {
+      if (f.st === 'holdShort' && f.rw) wait[f.rw] = (wait[f.rw] || 0) + 1;
+      else if (f.st === 'hold' && game.clock - f.holdFrom > HOLD_SHORT_MIN) { held++; heldMin += game.clock - f.holdFrom; }
+    }
+    let rw = null, waiting = 0;
+    for (const id of Object.keys(wait)) if (wait[id] > waiting) { waiting = wait[id]; rw = run.byId.get(+id) || null; }
+    if (rw && waiting >= 2 && (delay > DELAY_SHORT_MIN || waiting >= QUEUE_SHORT_N)) {
+      out.push({ res: 'queue', term: null, hours: [], need: delay, have: DELAY_SHORT_MIN, text: tr('{name}: {n} waiting, average delay {m} min', { name: bName(rw) + ' ' + (rw.axis === 'x' ? '14/32' : '05/23'), n: waiting, m: delay }) });
+    } else if (delay > DELAY_SHORT_MIN) {
+      out.push({ res: 'delay', term: null, hours: [], need: delay, have: DELAY_SHORT_MIN, text: tr('delays: average {m} min', { m: delay }) });
+    }
+    if (held >= QUEUE_SHORT_N) {
+      out.push({ res: 'taxiHold', term: null, hours: [], need: held, have: 0, text: tr('{n} aircraft wait on the taxiway, {m} min on average', { n: held, m: Math.round(heldMin / held) }) });
+    }
+    return out;
+  },
   short(out, res, term, need, have, H0, H1) {
     const cap = have(), hrs = [];
     let peak = 0;
@@ -144,6 +172,7 @@ const Market = {
     return runs.map(([a, z]) => (a === z ? pad(a) + ':30' : pad(a) + '–' + pad(z + 1))).join(', ');
   },
   shortText(s) {
+    if (s.text) return s.text;
     const at = this.hoursText(s.hours);
     const name = { runway: tr('the runway'), lights: tr('runway lights'), standC: tr('C stands'), standE: tr('E stands'), standF: tr('F stands'),
       counters: tr('check-in'), lanes: tr('security'), booths: tr('passport control'), terminal: tr('terminal space'), bags: tr('baggage') }[s.res];
