@@ -84,10 +84,12 @@ const CROSSWIND_WARN = 0.10;   // a runway axis closed by a crosswind this share
 
 // ── difficulty ── (SPEC.md › Сложность; budget is × the country's price level, so a country starts as hard as another)
 const DIFFICULTY = {
-  easy:   { budget: 450 * MIO, loanMul: 1.5,  demand: 1.1, patience: 1.5, trouble: 0.6, weather: 0.7, taskTime: 1.5,  debtMonths: 6, autoSlow: true },
-  medium: { budget: 300 * MIO, loanMul: 1,    demand: 1,   patience: 1,   trouble: 1,   weather: 1,   taskTime: 1,    debtMonths: 4, autoSlow: false },
-  hard:   { budget: 225 * MIO, loanMul: 1.25,    demand: 0.9, patience: 0.7, trouble: 1.4, weather: 1.3, taskTime: 0.75, debtMonths: 3, autoSlow: false }
+  easy:   { budget: 450 * MIO, loanMul: 1.5,  demand: 1.1, patience: 1.5, trouble: 0.6, weather: 0.7, taskTime: 1.5,  debtMonths: 6, autoSlow: true,  loanYears: 8 },
+  medium: { budget: 300 * MIO, loanMul: 1,    demand: 1,   patience: 1,   trouble: 1,   weather: 1,   taskTime: 1,    debtMonths: 4, autoSlow: false, loanYears: 6 },
+  hard:   { budget: 225 * MIO, loanMul: 1.25,    demand: 0.9, patience: 0.7, trouble: 1.4, weather: 1.3, taskTime: 0.75, debtMonths: 3, autoSlow: false, loanYears: 4.5 }
 };
+// (round 4 · B29: loanYears — the bank lends at most this many years of what the airport earns a year, however much it has built: the value of what was
+// built with borrowed money used to raise the limit by itself, and a loan taken always to the limit grew to 4 B at 13 M passengers)
 // (round 3 · BAL: Hard's loanMul 1.25, was 1: with the smaller budget the airport sat 40–60 months at rank 3 (loan at its limit, income = costs, money 100–200 M idle for a terminal it could not
 // afford): 1.5 took Hard from 1.6 × Medium to 1.1 ×, 1.25 to ≈ 1.2 ×)
 // (session 4 · A2: Hard's loanMul 1, was 0.75 — with the smaller budget, demand and patience on top the bot took 8–10 h
@@ -298,7 +300,7 @@ const OFFER_DISCOUNT_MONTHS = 24;
 const MOOD_START = { accept: 60, discount: 75 };
 const MOOD_FALLBACK = 10;       // mood points an airline loses at each departure from a terminal not of its kind
 const MOOD_CONTACT = 8;         // … at a remote stand when it wants one at the terminal
-const CHARGE_MOOD = { low: 2, normal: 0, high: -4 };   // its mood a month by the charge level (× its temper's charges)
+const CHARGE_MOOD = { low: 2, normal: 0, high: -11 };   // its mood a month by the charge level (× its temper's charges); round 4 · B33: High was -4 and cost nothing in the end
 const DISCOUNT_MOOD = 2;        // a month while its discount runs
 const METER_EMA = { airlines: 0.1, passengers: 0.05 };  // weight of one departure in the moods and the Passengers meter
 const MONTH_MOOD_EMA = 0.3;     // weight of the month's efficiency in the moods at the night
@@ -312,6 +314,8 @@ const LOST_BAG_PAX = 8;         // … lost bags on a flight
 const LOAN_VALUE_SHARE = 0.3;   // the loan limit: this share of what is built … (session 4 playtest · A2: 0.3, was 0.4)
 const LOAN_PROFIT_MONTHS = 36;  // … plus this many months of what running the airport earns (Loans.earnings) … (A2: 36, was 48 — rank 6 came ≈ 7 % later; 24 made it ≈ 17 % later)
 const LOAN_PROFIT_SPAN = 12;    // … averaged over the last closed months (12: a quiet winter in a seasonal country does not shrink the limit)
+const LOAN_VALUE_SHARE_LOW = 0.2;// round 4 · B29: … at ranks up to LOAN_LOW_RANK the share of what is built is this (a small airport's buildings are what it borrowed) …
+const LOAN_LOW_RANK = 3;        // … round 4 · B29
 const LOAN_MIN_RANK_STEP = 0.5; // … round 3 · BAL: the floor rises by this share of LOAN_MIN for every rank above the first (rank 2: 150 M, rank 3: 200 M …): Hard's Iceland sat 80 months at rank 2 with 13 M and the loan at its 120 M limit, the cheapest way on costing 55 M
 const LOAN_MIN = 100 * MIO;     // … but at least this, × the difficulty's loanMul
 const LOAN_RATE = 0.04;         // interest a year, paid every month …
@@ -387,6 +391,13 @@ const POWER_CUT_CHANCE = 0.08;  // the chance a month of a power cut during the 
 const POWER_CUT_MIN = 90;       // … every system down this long, unless a backup power station is built
 const IT_LOW_MORALE = 60;       // IT's morale below this makes breakdowns more frequent: × (1 + (this − morale) / this)
 const PAYBACK_NEVER = 120;      // months: a system paying back slower than this "never pays back" on its card
+// (round 4 · B2/B3: sim/invest.js — what a building would earn is counted from the airlines that would come and the flights the airport turns away, over the year ahead, not from the last month)
+const INVEST_TURNS = 6;         // flights a day a stand or a gate turns at most
+const INVEST_FLIGHT = 36000;    // a typical flight's income before the first month closes (× the price level)
+const INVEST_NEWCOMERS = 3;     // airlines a new kind of terminal, a stand or a runway lets come that the payback counts (a few offers, not the whole Who-comes-if list) …
+const INVEST_GROWTH = 1.4;      // … × what they grow to over a year (an airline adds a flight now and then once it is here)
+const INVEST_STAFF_SHARE = 0.3; // the share of the departments' wages that follows the flights (more flights, more people): taken off a flight's income
+const INVEST_MIN_MONTHS = 6;   // a payback quicker than this is shown "if an airline comes": it is a hope, not a count
 
 // ── growth (session 4: sim/ranks.js, asks.js, market.js, airlines.js) ──
 const FINALE_RANK = 6;          // the rank of the final ("Airport of the year"); the game goes on after it
@@ -518,6 +529,14 @@ const PSO_RANK_MAX = 2;         // … (COUNTRIES pso) while it flies and is at 
 // ── debt and bankruptcy (session 4: sim/debt.js; the months by difficulty: DIFFICULTY debtMonths) ──
 const RESURFACE_SHARE = 0.15;   // resurfacing a runway costs this share of its price (Safety's pavements)
 const DEBT_SELL_SHOW = 6;       // the warning letter lists this many things that could be sold
+// (round 4 · B25: a month is "in the red" only below −DEBT_TOLERANCE of a month's upkeep and wages; and a month in the red does not count when the season
+// brings the plus: last year the next month made money and at that pace the hole closes within DEBT_PAUSE_MONTHS)
+const DEBT_TOLERANCE = 0.5;     // × a month's upkeep and wages: an overdraft this small is not counted as a month in the red
+const DEBT_PAUSE_MONTHS = 3;    // the count waits while the next month's expected result × this covers the hole
+const DEBT_SELL_MONTHS = 3;     // months of what a sale saves that count towards "enough to get out" (the letter's list of what to sell)
+const DEBT_WARN_MONTHS = 2;     // round 4 · B27: the night report warns when the money is below this many months of upkeep and wages and runs out within DEBT_WARN_AHEAD months
+const DEBT_WARN_AHEAD = 6;
+const WARN_RANK_SHARE = 0.6;    // round 4 · B28/B31: the warning before a rank (the loan's rate at rank 4, the state grant ending at rank 3) once the progress to it passes this
 
 // ── save & settings ──
 const SAVE_VERSION = 1;     // the version of skyHub.game.v1's content; a save of another version loads as none
@@ -599,7 +618,8 @@ const ASK_REFRESH_MS = 500;     // the owner's ask line is written again this of
 const SNOW_COVER_STEPS = 4;     // the snow on the ground and the roofs is drawn in this many steps (each a new look)
 const RUNWAY_SNOW_ALPHA = 0.85; // how white a runway gets at SNOW_CLOSE_MM of snow on it
 const LIGHT_EASE = 0.15;        // the share of the way the day / night tint moves each frame (no jump at dawn)
-const PAYBACK_ROWS = 8;         // investments listed in Finance's payback block, the quickest first
+const FINANCE_ESTIMATE_DAY = 0.15; // round 4 · B34: until this share of the played day has run, Finance's "This month" column is last month as an estimate
+const PAYBACK_ROWS = 8;        // investments listed in Finance's payback block, the quickest first
 const WORN_SHOW = 0.25;         // a runway's card offers Resurface from this share of wear
 const NIGHT_LETTER_MS = 30000;  // the night card stays this long with the owner's debt letter in it
 const RANK_CARD_DELAY_MS = 250; // a new rank's card opens this long after the rank (the record and the night first)

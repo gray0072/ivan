@@ -1,14 +1,21 @@
 'use strict';
 
 // Sky Hub — debt and bankruptcy (SPEC.md › Кредиты и банкротство): every night that closes a month with the money
-// below zero counts a month in debt (game.debt.months; a month above zero starts the count again) and brings the
-// owner's warning letter — how many months are left before the owner acts and what could be sold (the buildings'
-// refunds and what they cost a month, the systems that could go back to teams); DIFFICULTY[d].debtMonths months in a
-// row (6 / 4 / 3) and the owner fires the director: game.over = { why: 'bankrupt', month, money, loan } stops the clock
-// (sim/month.js) until the player continues from a checkpoint (sim/checkpoints.js) or starts again. `screen()` is the
-// bankruptcy screen's data. Used by sim/month.js (the night), the night report, the bankruptcy screen and the tools.
+// below zero is a month in debt (game.debt.months; a month above zero starts the count again) and brings the
+// owner's warning letter — what is missing, how many months are left before the owner acts, when the plus comes and what
+// could be sold (the buildings' refunds and what they cost a month, the systems that could go back to teams);
+// DIFFICULTY[d].debtMonths months in a row (6 / 4 / 3) and the owner fires the director: game.over = { why: 'bankrupt',
+// month, money, loan } stops the clock (sim/month.js) until the player continues from a checkpoint (sim/checkpoints.js)
+// or starts again. `screen()` is the bankruptcy screen's data. Used by sim/month.js (the night), the night report, the
+// bankruptcy screen and the tools.
 // Session 4 · A2: the letter says what the bank would still lend (room), and the first month in the red with room is a
-// grace month (not counted). Events: debtWarning { months, left, money, loan, sell, room, grace }, bankrupt { screen }.
+// grace month (not counted). Round 4 · B25: a month is counted only when the money is below −DEBT_TOLERANCE of a month's
+// upkeep and wages (a smaller overdraft is "small": the letter says so) and not while the season is about to bring the
+// plus (last year's result of the next month, which at that pace closes the hole within DEBT_PAUSE_MONTHS: "season");
+// B26: the letter lists what to sell by "enough to get out", the cheapest sufficient first; B27: `warning()` — the money
+// that runs out before it is below zero; B17/B45: with the bank at its limit there is no grace (the letter says so) and the
+// bankruptcy screen counts the grace month. Events: debtWarning { months, left, money, loan, sell, room, grace, kind,
+// short, next, plus }, bankrupt { screen }.
 
 const Debt = {
   state() {
@@ -17,8 +24,41 @@ const Debt = {
   },
   months() { return this.state().months; },
   limit() { return diff().debtMonths; },
-  // things that could be sold (demolished for DEMOLISH_REFUND, or a system taken back to a team), the most useful first:
-  // [{ kind: 'building' | 'system', id, name, refund, saving (a month) }]
+  // the red months the owner has put up with: the counted ones and, when the bank was still lending, the first that was forgiven
+  tolerated() { const s = this.state(); return s.months + (s.graced ? 1 : 0); },
+  // a month's upkeep and wages now (what an overdraft is measured against)
+  costs() { return Finance.monthly().total; },
+  // what the coming months bring by the season (round 4 · B25/B27): the result of running the airport a year ago in the same month (the average of the
+  // last three months where there is no year behind): [{ month, ops, seasonal }] for the next `n` months (game.month, at the night, is the one that ended)
+  outlook(n) {
+    const hist = game.finance.history, by = {};
+    for (const e of hist) by[e.month] = Finance.ops(e);
+    const last = hist.slice(-3), avg = last.length ? last.reduce((s, e) => s + Finance.ops(e), 0) / last.length : 0, out = [];
+    for (let i = 1; i <= (n || MONTHS_PER_YEAR); i++) {
+      const m = game.month + i, ago = by[m - MONTHS_PER_YEAR];
+      out.push({ month: m, ops: ago !== undefined ? ago : avg, seasonal: ago !== undefined });
+    }
+    return out;
+  },
+  // the first of the next months with a plus (the label of the month), or null
+  plusFrom(out) { const x = (out || this.outlook()).find((o) => o.ops > 0); return x ? x.month : null; },
+  // round 4 · B27: the money runs out before it goes below zero: { month (index), label, seasonal, low (the lowest the money gets within DEBT_WARN_AHEAD months),
+  // room (what the bank still lends) } or null (the money is above DEBT_WARN_MONTHS of upkeep and wages, or it holds)
+  warning() {
+    if (game.money < 0) return null;
+    const cost = this.costs();
+    if (game.money >= DEBT_WARN_MONTHS * cost) return null;
+    let m = game.money, low = m, hit = null;
+    for (const o of this.outlook(DEBT_WARN_AHEAD)) {
+      m += o.ops;
+      low = Math.min(low, m);
+      if (!hit && m < 0) hit = o;
+    }
+    return hit ? { month: hit.month, label: Calendar.label(hit.month), seasonal: hit.seasonal, low, room: Loans.room() } : null;
+  },
+  // things that could be sold (demolished for DEMOLISH_REFUND, or a system taken back to a team): [{ kind: 'building' | 'system', id, name, refund, saving (a month) }].
+  // Round 4 · B26: by what is enough to get out of the red (what is missing, and the coming month's loss): the cheapest sale that is enough first, then the biggest
+  // that are not (several together); before, the most valuable building led for a hole of 6 M
   sellList() {
     const out = [], wage = WAGE_MONTH * countryDef().wage;
     const runways = Runways.list().length, terms = Terminal.list().length;
@@ -38,24 +78,47 @@ const Debt = {
       const saving = Systems.monthlyAt(k, Systems.level(k)) - Systems.monthlyAt(k, 1);
       out.push({ kind: 'system', id: k, name: Systems.def(k).name, refund: c.refund, saving: Math.round(saving) });
     }
-    out.sort((a, b) => (b.refund + 6 * b.saving) - (a.refund + 6 * a.saving));
     // session 4 · A2: stands and car parks alone are not a way out (the airport earns from them): no list then
     if (out.every((x) => x.kind === 'building' && /^(stand|parking)/.test(x.type))) return [];
-    return out.slice(0, DEBT_SELL_SHOW);
+    const next = this.outlook(1)[0], need = Math.max(0, -game.money) + Math.max(0, -(next ? next.ops : 0));
+    const worth = (x) => x.refund + DEBT_SELL_MONTHS * x.saving;
+    const enough = out.filter((x) => worth(x) >= need).sort((a, b) => worth(a) - worth(b));
+    const part = out.filter((x) => worth(x) < need).sort((a, b) => worth(b) - worth(a));
+    return enough.slice(0, 2).concat(part).slice(0, DEBT_SELL_SHOW);
   },
   // the night, after the books close → the letter (or null)
   night() {
     const s = this.state();
     if (game.money >= 0) { s.months = 0; s.graced = false; return null; }
-    // session 4 · A2: the first month in the red with the bank still willing to lend is not counted (the letter says
-    // so and points to the loan); the grace is used once, until the money is above zero again
-    const room = Loans.room(), grace = room > 0 && !s.graced;
-    if (grace) s.graced = true;
-    else { s.months++; s.max = Math.max(s.max || 0, s.months); }
-    const letter = { months: s.months, left: Math.max(0, this.limit() - s.months), money: game.money, loan: game.loan || 0, sell: this.sellList(), room, grace };
+    const room = Loans.room(), cost = this.costs(), short = -game.money, out = this.outlook(), next = out[0];
+    // a small overdraft (round 4 · B25) and a month the season is about to turn (the next month made money a year ago and at that pace it closes the hole) are not counted
+    let kind = 'count';
+    if (short <= DEBT_TOLERANCE * cost) kind = 'small';
+    else if (next && next.ops > 0 && next.ops * DEBT_PAUSE_MONTHS >= short) kind = 'season';
+    else if (room > 0 && !s.graced) kind = 'grace';
+    if (kind === 'grace') s.graced = true;
+    else if (kind === 'count') { s.months++; s.max = Math.max(s.max || 0, s.months); }
+    const plus = this.plusFrom(out);
+    const letter = { months: s.months, left: Math.max(0, this.limit() - s.months), money: game.money, loan: game.loan || 0, sell: this.sellList(), room, grace: kind === 'grace', kind,
+      short, next: next ? Math.round(next.ops) : 0, nextSeasonal: !!(next && next.seasonal), plus, plusLabel: plus !== null ? Calendar.label(plus) : null };
     GameEvents.emit('debtWarning', letter);
     if (s.months >= this.limit()) this.bankrupt();
     return letter;
+  },
+  // round 4 · B27/B28/B31: what the night report warns about before it happens → [{ kind: 'runout', month, label, seasonal, low, room } (the money runs out),
+  // { kind: 'rate', from, to, monthly } (the loan's rate before rank LOAN_LEVERAGE_RANK), { kind: 'grant', money, rank } (the state grant before it ends)]
+  notices() {
+    const out = [], w = this.warning();
+    if (w) out.push(Object.assign({ kind: 'runout' }, w));
+    const p = Ranks.progress();
+    if (p.next && p.share >= WARN_RANK_SHARE) {
+      if (p.next === LOAN_LEVERAGE_RANK && game.loan > 0) {
+        const to = Loans.leverage().rateAtRank;
+        if (to > LOAN_RATE * 1.05) out.push({ kind: 'rate', from: LOAN_RATE, to, monthly: Math.round(game.loan * (to - LOAN_RATE) / MONTHS_PER_YEAR), rank: p.next });
+      }
+      if (p.next === PSO_RANK_MAX + 1 && Finance.pso() > 0) out.push({ kind: 'grant', money: Finance.pso(), rank: p.next });
+    }
+    return out;
   },
   bankrupt() {
     game.over = { why: 'bankrupt', month: game.month, money: game.money, loan: game.loan || 0 };
@@ -66,7 +129,7 @@ const Debt = {
   screen() {
     const o = game.over || {};
     return { why: o.why || null, month: o.month !== undefined ? o.month : game.month, label: Calendar.label(o.month !== undefined ? o.month : game.month),
-      money: game.money, loan: game.loan || 0, months: this.months(), debtMonths: this.limit(), difficulty: game.difficulty,
+      money: game.money, loan: game.loan || 0, months: this.months(), tolerated: this.tolerated(), debtMonths: this.limit(), difficulty: game.difficulty,
       checkpoints: Checkpoints.list() };
   }
 };

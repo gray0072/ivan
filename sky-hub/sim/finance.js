@@ -153,6 +153,15 @@ const Finance = {
     return { hotel: Math.round(hotel), offices: Math.round(offices), cargo: Math.round(cargo), transit: Math.round(transit),
       total: Math.round(hotel + offices + cargo + transit) };
   },
+  // the result of running the airport in a month's books `e` ({ in, out }): income less costs without the loan's moves, refunds and cheats and
+  // without what was built or bought (round 4 · B34: the Finance screen's "Result of running the airport", the owner's letters, the money's outlook)
+  ops(e) {
+    const skipIn = { loan: 1, refund: 1, cheat: 1 }, skipOut = { repay: 1, build: 1, land: 1, systems: 1, programmes: 1 };
+    let s = 0;
+    for (const k in e.in || {}) if (!skipIn[k]) s += e.in[k] || 0;
+    for (const k in e.out || {}) if (!skipOut[k]) s -= e.out[k] || 0;
+    return s;
+  },
   // what the airport earned a month lately: the mean of the last three closed months' income without the money borrowed, refunds,
   // cheats and the owner's grants (the marketing campaign's price)
   earned() {
@@ -176,7 +185,9 @@ const Finance = {
     this.spend('licences', m.licences);
     const cur = game.finance.cur;
     const sum = (o) => Object.values(o).reduce((s, v) => s + v, 0);
-    const entry = { month: game.month, in: cur.in, out: cur.out, income: sum(cur.in), spent: sum(cur.out), money: game.money };
+    // (round 4 · B3: `flights` — the departures of the month's played day, for the income per flight over a year, sim/invest.js)
+    const entry = { month: game.month, in: cur.in, out: cur.out, income: sum(cur.in), spent: sum(cur.out), money: game.money,
+      flights: game.people && game.people.traffic ? game.people.traffic.flights : 0, limit: Loans.limit() };
     game.finance.history.push(entry);
     if (game.finance.history.length > FINANCE_HISTORY) game.finance.history.splice(0, game.finance.history.length - FINANCE_HISTORY);
     game.finance.cur = { in: {}, out: {} };

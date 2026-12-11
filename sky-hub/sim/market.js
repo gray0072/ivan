@@ -46,10 +46,10 @@ const Market = {
     for (const k of Object.keys(TRANSIT_SHARE)) if (game.buildings.some((b) => b.type === k && !b.build)) s += TRANSIT_SHARE[k];
     return Math.min(0.45, s);
   },
-  // seats a day the airlines fly in a segment (this month)
-  seats(seg) {
+  // seats a day the airlines fly in a segment (this month, or `month`: round 4 · B3, the payback looks a year ahead)
+  seats(seg, month) {
     let s = 0;
-    for (const id of Airlines.flying()) if (Airlines.seg(id) === seg) s += Airlines.flightsToday(id) * AIRCRAFT[game.airlines[id].type].seats;
+    for (const id of Airlines.flying()) if (Airlines.seg(id) === seg) s += Airlines.flightsToday(id, month) * AIRCRAFT[game.airlines[id].type].seats;
     return s;
   },
   load(seg) {

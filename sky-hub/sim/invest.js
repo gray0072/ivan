@@ -2,37 +2,95 @@
 
 // Sky Hub — what an investment pays (SPEC.md › Развитие: «окупаемость»): for a building to be built (a type, a
 // terminal's kind and size, a runway's length), the income and the cost it brings a month, the profit, and the months it
-// takes to pay back its price at today's traffic and at double; "never" (Infinity, shown in red) when the profit is
-// not above zero or the payback is longer than PAYBACK_NEVER. Income is estimated from what the airport earns per
-// flight now (the last closed month, or a typical flight before the first one) and the flights it would let come: the
-// demand still unserved (sim/market.js), or the flights it serves at double. The buildings that earn nothing by
-// themselves (the tower, the fire station, the services' depots) are `need: true`: they are needed, not paid back.
-// Systems have their own payback (sim/systems.js Systems.payback). Used by the build cards, the Development screen and
-// the bot (tools/policy.js).
+// takes to pay back its price at the traffic of a year on average and at double; "never" (Infinity, shown in red) when the
+// profit is not above zero or the payback is longer than PAYBACK_NEVER. Income is counted from what an airport really
+// gets from a building (round 4 · B2/B3; before, every flight the market wanted but nobody flew was counted as arriving
+// at once, and the last month's season swung the answer from 0.7 to 114 months): flights come only through the airlines.
+// So a terminal, a stand or a runway earns (1) from the airlines that would come because of it and lack nothing else (the
+// "Who comes if…" list, at most INVEST_NEWCOMERS of them, with the flights their offers bring), and (2) from the flights the
+// airport turns away — but only when the resource it adds is what the market's bottleneck line names now (Market.bottlenecks:
+// a stand code, the runway, a terminal's desks); a stand or a runway that is not short earns nothing ("Not short now"). The
+// flights still unserved, the airport's income per flight and its traffic are averages of the year (12 months ahead /
+// behind), so the answer does not jump with the season. A payback quicker than INVEST_MIN_MONTHS that rests on an airline
+// coming is marked `cond` ("if an airline comes"). The buildings that earn nothing by themselves (the tower, the fire
+// station, the services' depots) are `need: true`: they are needed, not paid back. Systems have their own payback
+// (sim/systems.js Systems.payback). Used by the build cards, the Development screen, a terminal's Expand button and the
+// bot (tools/policy.js).
 //
 //   Invest.of('hotel')                       → { type, name, price, income, cost, profit, now, double, need, why }
-//   Invest.of('terminal', { kind, size })    now / double: { flights, income, cost, profit, months, pays }
+//   Invest.of('terminal', { kind, size })    now / double: { flights, income, cost, profit, months, pays, cond, gated }
 //   Invest.of('runway', { len })
-
-const INVEST_TURNS = 6;          // flights a day a stand or a gate turns at most
-const INVEST_FLIGHT = 36000;     // a typical flight's income before the first one (× the price level)
+//   Invest.expand(b)                         the same for growing terminal b to its next size (the price difference, the wages and upkeep it adds)
 
 const Invest = {
-  // the airport's income per flight now (the day's lines of the last closed month)
+  // the airport's traffic over the year (round 4 · B3): { flights (departures a day), pax (departing passengers a day) }
+  traffic() {
+    const t = People.traffic(), hist = game.finance.history.slice(-MONTHS_PER_YEAR).filter((h) => h.flights > 0);
+    const fl = hist.length ? hist.reduce((s, h) => s + h.flights, 0) / hist.length : t.flights;
+    const pm = (game.stats.paxMonths || []).filter((p) => p > 0);
+    const pax = pm.length ? pm.reduce((s, p) => s + p, 0) / pm.length / 2 / DAYS_PER_MONTH : t.pax;
+    return { flights: Math.max(fl, 0), pax: Math.max(pax, 0) };
+  },
+  // the airport's income per flight (round 4 · B3: over the last year, less what its flights cost — the desks' hours, the fines and INVEST_STAFF_SHARE of the
+  // departments' wages, which follow the traffic; before the first month closes, a typical flight)
   perFlight() {
-    const h = game.finance.history[game.finance.history.length - 1], t = People.traffic();
-    if (h && t.flights > 0) {
+    let inc = 0, fl = 0;
+    for (const h of game.finance.history.slice(-MONTHS_PER_YEAR)) {
+      if (!(h.flights > 0)) continue;
       let s = 0;
       for (const k of DAY_KINDS) if (h.in[k]) s += h.in[k];
-      if (s > 0) return s / (t.flights * DAYS_PER_MONTH);
+      const o = h.out || {};
+      inc += s - (o.desks || 0) - (o.fines || 0) - INVEST_STAFF_SHARE * ((o.teams || 0) + (o.it || 0));
+      fl += h.flights * DAYS_PER_MONTH;
     }
+    if (fl > 0 && inc > 0) return inc / fl;
     return INVEST_FLIGHT * countryDef().price;
   },
-  // flights a day the unserved demand would fill (of the segments `segs`, all by default)
+  // the share of the day's income that is the landing and passenger fees (what an airline's discount takes a part of)
+  feeShare() {
+    let fee = 0, all = 0;
+    for (const h of game.finance.history.slice(-MONTHS_PER_YEAR)) for (const k of DAY_KINDS) if (h.in[k]) { all += h.in[k]; if (k === 'landing' || k === 'pax') fee += h.in[k]; }
+    return all > 0 ? fee / all : 0.6;
+  },
+  // … of a flight of a terminal kind: the fees differ (a low-cost flight pays half of a domestic one)
+  perFlightKind(kind) {
+    const fee = (k) => TERMINAL_KINDS[k].fees * CHARGE_LEVELS[game.charges[k] || 'normal'];
+    let tot = 0, w = 0;
+    for (const id of Airlines.flying()) { const k = Airlines.termKind(id); if (!k) continue; const f = game.airlines[id].flights; tot += f; w += f * fee(k); }
+    return this.perFlight() * fee(kind) / (tot > 0 ? w / tot : fee(kind));
+  },
+  // flights a day the unserved demand of the segments would fill, a month's (the old name; the tools)
   unservedFlights(segs) {
     let pax = 0;
     for (const k of segs || ['dom', 'intl', 'lcc', 'charter']) pax += Market.unserved(k);
     return pax / (150 * LOAD_AIM);
+  },
+  // … averaged over the 12 months ahead (the season, the airlines' flights in each month): what a building can still fill in a year
+  unservedYear(segs) {
+    let pax = 0;
+    for (let i = 0; i < MONTHS_PER_YEAR; i++) {
+      const m = game.month + i, d = Market.demand(m).seg;
+      for (const k of segs || ['dom', 'intl', 'lcc', 'charter']) pax += Math.max(0, d[k] - Market.seats(k, m) * LOAD_AIM);
+    }
+    return pax / MONTHS_PER_YEAR / (150 * LOAD_AIM);
+  },
+  // the bottleneck lines now (cached for the hour: a screen asks for every building)
+  short() {
+    const key = game.month + ':' + game.phase + ':' + game.clock + ':' + game.buildings.length;
+    if (!run.investShort || run.investShort.key !== key) run.investShort = { key, list: Market.bottlenecks() };
+    return run.investShort.list;
+  },
+  // the airlines that would come only because of a building (`fit(id)`: it gives everything the airline lacks) and the flights a day
+  // their offers would bring: the best INVEST_NEWCOMERS of them, grown over a year → { n, flights }
+  newcomers(fit) {
+    const list = [];
+    for (const id of Object.keys(AIRLINES)) {
+      if (game.airlines[id] || !Airlines.flies(id) || !fit(id)) continue;
+      const k = Airlines.kind(id);
+      list.push({ w: k.share * (Airlines.home(id) ? 2 : 1), f: (k.offer[0] + k.offer[1]) / 2 });
+    }
+    list.sort((a, b) => b.w - a.w);
+    return { n: list.length, flights: list.slice(0, INVEST_NEWCOMERS).reduce((s, x) => s + x.f, 0) * INVEST_GROWTH };
   },
   price(type, o) {
     const opt = o || {};
@@ -47,22 +105,63 @@ const Invest = {
     const staff = type === 'terminal' ? TERMINALS[opt.kind || 'dom'][opt.size || 0].staff : (BUILDINGS[type] && BUILDINGS[type].staff) || 0;
     return price * ((BUILDINGS[type] && BUILDINGS[type].upkeep) || 0) / MONTHS_PER_YEAR + staff * wage;
   },
-  // the income a month at a traffic (k = 1 today, 2 double)
-  income(type, o, k) {
-    const opt = o || {}, price = countryDef().price, t = People.traffic();
-    const per = this.perFlight(), dep = t.pax * k * DAYS_PER_MONTH;
-    const more = (cap, segs) => {
-      const room = this.unservedFlights(segs) + (k > 1 ? t.flights * (k - 1) : 0);
-      const flights = Math.max(0, Math.min(cap, room));
-      return { flights, income: flights * per * DAYS_PER_MONTH };
-    };
+  // what a building that adds flights lets in (round 4 · B2): { cap (flights a day at most), segs, per (income a flight), newc, short (the
+  // resource it adds is named by the bottleneck line now), none (why no airline can use it) } or null for a building with no flights of its own
+  lets(type, o) {
+    const opt = o || {}, sh = this.short();
+    const only = (id, ok) => { const n = Airlines.needs(id); return n.length > 0 && n.every(ok); };
     switch (type) {
       case 'terminal': {
-        const T = TERMINALS[opt.kind || 'dom'][opt.size || 0];
-        return more(T.gates * INVEST_TURNS, opt.kind === 'intl' ? ['intl', 'charter'] : opt.kind === 'lcc' ? ['lcc'] : ['dom']);
+        const kind = opt.kind || 'dom', T = TERMINALS[kind][opt.size || 0];
+        const segs = kind === 'intl' ? ['intl', 'charter'] : kind === 'lcc' ? ['lcc'] : ['dom'];
+        const fit = (id) => {
+          if (!Airlines.termKind(id) || Terminal.forAirline(id) || Terminal.kindsFor(id).indexOf(kind) < 0) return false;
+          if (Airlines.intl(id) && kind !== 'intl') return false;       // (a low-cost terminal has no passport desks until some are bought)
+          return Airlines.needs(id).every((n) => n.what === 'terminal' || n.what === 'passport');
+        };
+        const res = ['counters', 'lanes', 'booths', 'terminal', 'bags'];
+        // short: a terminal of this kind lacks desks or space — or the airlines of this kind fly from another kind's terminal that does
+        const own = (s) => {
+          const t = s.term && run.byId.get(s.term);
+          return !!t && res.indexOf(s.res) >= 0 && (t.kind === kind || Object.keys(game.airlines).some((id) => game.airlines[id].term === t.id && Airlines.termKind(id) === kind));
+        };
+        const newc = this.newcomers(fit), short = sh.some(own);
+        return { cap: T.gates * INVEST_TURNS, segs, per: this.perFlightKind(kind), newc, short, kind,
+          dead: !short && !newc.n && !Terminal.list().some((b) => b.kind === kind) };
       }
-      case 'standC': case 'standE': case 'standF': return more(INVEST_TURNS);
-      case 'runway': return more(Runways.list().length ? RUNWAY_MOVES_HOUR * 9 : 0);
+      case 'standC': case 'standE': case 'standF': {
+        const code = type.slice(-1), at = STAND_CODES.indexOf(code);
+        const fit = (id) => only(id, (n) => n.what === 'stand' && STAND_CODES.indexOf(n.need) <= at);
+        const names = STAND_CODES.slice(0, at + 1).map((c) => 'stand' + c);
+        return { cap: INVEST_TURNS, segs: null, per: this.perFlight(), newc: this.newcomers(fit), short: sh.some((s) => names.indexOf(s.res) >= 0) };
+      }
+      case 'runway': {
+        const len = opt.len || 1800;
+        if (!Runways.list().length) return null;
+        const fit = (id) => only(id, (n) => n.what === 'runway' && n.need <= len);
+        return { cap: RUNWAY_MOVES_HOUR * 9 / 2, segs: null, per: this.perFlight(), newc: this.newcomers(fit), short: sh.some((s) => s.res === 'runway'),
+          surpassed: len <= Airlines.longestRunway() };
+      }
+    }
+    return null;
+  },
+  // the income a month at a traffic (k = 1 the year's average, 2 double)
+  income(type, o, k) {
+    const opt = o || {}, price = countryDef().price, t = this.traffic();
+    const per = this.perFlight(), dep = t.pax * k * DAYS_PER_MONTH;
+    const L = this.lets(type, o);
+    if (L) {
+      const un = this.unservedYear(L.segs || undefined);
+      let fl;
+      if (L.dead) fl = 0;           // a kind of terminal no airline could use: more traffic does not change it
+      else if (k > 1) fl = Math.min(L.cap, 2 * L.newc.flights + un + t.flights * (k - 1));
+      else fl = Math.min(L.cap, L.short ? un : Math.min(L.newc.flights, un));
+      fl = Math.max(0, fl);
+      const why = fl > 0 ? null : L.surpassed ? 'surpassed' : L.dead ? 'noAirline' : 'notShort';
+      return { flights: fl, income: fl * L.per * DAYS_PER_MONTH, cond: k === 1 && fl > 0 && !L.short, gated: fl <= 0, why };
+    }
+    switch (type) {
+      case 'runway': return { flights: 0, income: 0 };
       case 'parking': case 'parkingL': {
         const drivers = dep * 0.3 * (1 - Market.transitShare()) / DAYS_PER_MONTH;
         const cars = Math.min(PARKING_PLACES[type] / PARK_DAYS, Math.max(0, drivers - Market.places() / PARK_DAYS));
@@ -79,21 +178,71 @@ const Invest = {
     }
     return null;
   },
+  // the card of a payback: price, a month's cost, and the income at k × the traffic → { flights, income, cost, profit, months, pays, cond, gated, why }
+  at(inc, price, cost) {
+    const profit = inc.income - cost, months = profit > 0 ? price / profit : Infinity, pays = months <= PAYBACK_NEVER;
+    return { flights: Math.round(inc.flights * 10) / 10, income: Math.round(inc.income), cost: Math.round(cost), profit: Math.round(profit),
+      months, pays, cond: pays && inc.flights > 0 && (!!inc.cond || months < INVEST_MIN_MONTHS), gated: !!inc.gated, whyNot: inc.why || null };
+  },
+  // why a card says it does not pay back
+  whyText(now, dbl) {
+    if (now.pays) return null;
+    if (dbl && dbl.pays) return tr('Pays back only with more traffic');
+    if (now.gated) {
+      if (now.whyNot === 'surpassed') return tr('Not needed now: a longer runway stands and this one is not full');
+      if (now.whyNot === 'noAirline') return tr('No new airline would come: see "Who comes if…" in Airlines');
+      return tr('Not short now: it adds no flights until the airport fills up');
+    }
+    return tr('Never pays back');
+  },
   // the whole card
   of(type, o) {
     const price = this.price(type, o), cost = this.cost(type, o, price);
-    const at = (k) => {
-      const inc = this.income(type, o, k);
-      if (!inc) return null;
-      const profit = inc.income - cost, months = profit > 0 ? price / profit : Infinity;
-      return { flights: Math.round(inc.flights * 10) / 10, income: Math.round(inc.income), cost: Math.round(cost), profit: Math.round(profit),
-        months, pays: months <= PAYBACK_NEVER };
-    };
+    const at = (k) => { const inc = this.income(type, o, k); return inc ? this.at(inc, price, cost) : null; };
     const now = at(1), dbl = at(2);
     const name = type === 'terminal' ? TERMINALS[(o && o.kind) || 'dom'][(o && o.size) || 0].name : BUILDINGS[type] ? BUILDINGS[type].name : type;
     if (!now) return { type, name, price, income: 0, cost: Math.round(cost), profit: -Math.round(cost), now: null, double: null, need: true, why: tr('Needed, not paid back') };
-    return { type, name, price, income: now.income, cost: now.cost, profit: now.profit, now, double: dbl, need: false,
-      why: now.pays ? null : dbl.pays ? tr('Pays back only with more traffic') : tr('Never pays back') };
+    return { type, name, price, income: now.income, cost: now.cost, profit: now.profit, now, double: dbl, need: false, why: this.whyText(now, dbl) };
+  },
+  // what an airline's offer is worth a month (round 4 · B32): for Accept and for the discount (one more flight, fees cut for 2 years): the flights a day, and
+  // the income less what the flights cost a month now (the airline's flights by this month's season) and in season (its best month of the year ahead).
+  offer(o) {
+    const id = o.airline, t = Terminal.forAirline(id), kind = t ? t.b.kind : (Airlines.termKind(id) || 'dom');
+    // the fees follow the aircraft (its weight and its seats): a turboprop pays much less than the airport's average flight
+    const w = (type) => AIRCRAFT[type].seats + AIRCRAFT[type].mtow;
+    let wf = 0, nf = 0;
+    for (const a of Object.values(game.airlines)) { wf += a.flights * w(a.type); nf += a.flights; }
+    const per = this.perFlightKind(kind) * (nf > 0 ? w(o.type) / (wf / nf) : 1), share = this.feeShare();
+    let peak = 0;
+    for (let i = 0; i < MONTHS_PER_YEAR; i++) peak = Math.max(peak, Airlines.seasonK(id, game.month + i));
+    const val = (n, disc, k) => Math.max(1, Math.round(n * k)) * per * (1 - share * disc) * DAYS_PER_MONTH;
+    const one = (n, disc) => ({ flights: n, now: Math.round(val(n, disc, Airlines.seasonK(id))), peak: Math.round(val(n, disc, peak)) });
+    // when the airport is short of what the airline uses (the runway, a stand of its code, its terminal) the extra flight has no room: only the discount remains
+    let full = false;
+    try {
+      const code = AIRCRAFT[o.type].code;
+      full = this.short().some((s) => s.res === 'runway' || s.res === 'stand' + code || (s.term && t && s.term === t.b.id));
+    } catch (e) { full = false; }
+    return { accept: one(o.flights, 0), discount: one(o.flights + (full ? 0 : 1), o.discount), seasonal: peak - Airlines.seasonK(id) > 0.05, full };
+  },
+  // growing terminal b to its next size (round 4 · B34): the price difference (+ EXPAND_EXTRA), the wages and the upkeep the bigger size adds, and
+  // what it lets in — only when the terminal is what is short (a desk, a gate row or the space named by the bottleneck line)
+  expand(b) {
+    if (!b || b.type !== 'terminal' || b.size >= 2) return null;
+    const cur = TERMINALS[b.kind][b.size], next = TERMINALS[b.kind][b.size + 1], wage = WAGE_MONTH * countryDef().wage;
+    const price = Math.round((next.price - cur.price) * (1 + EXPAND_EXTRA) * priceMul());
+    const more = (next.price - cur.price) * priceMul() * BUILDINGS.terminal.upkeep / MONTHS_PER_YEAR + (next.staff - cur.staff) * wage;
+    const res = ['counters', 'lanes', 'booths', 'terminal', 'bags'];
+    const short = this.short().some((s) => s.term === b.id && res.indexOf(s.res) >= 0);
+    const segs = b.kind === 'intl' ? ['intl', 'charter'] : b.kind === 'lcc' ? ['lcc'] : ['dom'];
+    const t = this.traffic();
+    const at = (k) => {
+      const un = this.unservedYear(segs), room = (next.gates - cur.gates) * INVEST_TURNS;
+      const fl = Math.max(0, k > 1 ? Math.min(room, un + t.flights * (k - 1)) : short ? Math.min(room, un) : 0);
+      return this.at({ flights: fl, income: fl * this.perFlightKind(b.kind) * DAYS_PER_MONTH, gated: fl <= 0, why: 'notShort' }, price, more);
+    };
+    const now = at(1), dbl = at(2);
+    return { type: 'terminal', name: next.name, price, more: Math.round(more), income: now.income, cost: now.cost, profit: now.profit, now, double: dbl, need: false, why: this.whyText(now, dbl) };
   },
   // "3 years 4 months" / "never"
   monthsText(m) {

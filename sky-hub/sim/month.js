@@ -223,6 +223,7 @@ const Month = {
     // session 4: a new rank, the debt's letter (or the bankruptcy), the owner's asks
     const rank = Ranks.night();
     const debt = Debt.night();
+    const notices = Debt.notices();       // round 4 · B27/B28/B31: warnings before the money runs out, the loan's rate rises, the state grant ends
     const asks = Asks.check(true);
     const finished = Construction.night();
     const brands = Terminal.fillPlaces(seededRandom(hashString('brands:' + game.seed + ':' + ended)));
@@ -243,7 +244,7 @@ const Month = {
       // session 3
       people, systems, levels: Object.assign({}, game.domains),
       // session 4
-      rank, debt, asks, event, letters: watch.letters, risks: watch.risks, neighbours: watch.neighbours, green: watch.green,
+      rank, debt, notices, asks, event, letters: watch.letters, risks: watch.risks, neighbours: watch.neighbours, green: watch.green,
       over: game.over || null
     };
     report.notOpen = Asks.notOpenText();        // track C: why the airport has no flights ('' when it works)

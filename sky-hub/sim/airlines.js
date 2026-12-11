@@ -102,10 +102,10 @@ const Airlines = {
     return clamp(1 + SEASON_FLIGHT_SHARE * (s - 1), SEASON_FLIGHT_MIN, SEASON_FLIGHT_MAX);
   },
   // its flights a day this month (the airline's flights × the season)
-  flightsToday(id) {
+  flightsToday(id, month) {
     const al = game.airlines[id];
     if (!al) return 0;
-    return Math.max(al.flights > 0 ? 1 : 0, Math.round(al.flights * this.seasonK(id)));
+    return Math.max(al.flights > 0 ? 1 : 0, Math.round(al.flights * this.seasonK(id, month)));
   },
   // × its fees while its discount runs
   feeK(id) {

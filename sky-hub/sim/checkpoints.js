@@ -20,7 +20,21 @@ const Checkpoints = {
   list() {
     const uid = game ? this.uid() : null;
     return this.all().filter((c) => c.uid === uid).sort((a, b) => b.month - a.month || (a.kind === 'rank' ? -1 : 1))
-      .map((c) => ({ id: c.id, kind: c.kind, rank: c.rank, month: c.month, label: Calendar.label(c.month), money: c.money, loan: c.loan, debt: c.debt, created: c.created }));
+      .map((c) => ({ id: c.id, kind: c.kind, rank: c.rank, month: c.month, label: Calendar.label(c.month), money: c.money, loan: c.loan, debt: c.debt, created: c.created,
+        healthy: this.isHealthy(c), cost: c.cost || 0 }));
+  },
+  // round 4 · B26: a dawn is healthy when no month in the red is counted and the money covers a month of upkeep and wages (before: any money above zero — a
+  // dawn with 0.3 M and the loan at its limit was "healthy" and the next night fired the director again)
+  isHealthy(c) {
+    if (c.healthy !== undefined) return !!c.healthy;
+    if (c.cost) return c.money >= c.cost && !c.debt;
+    return c.money > 0 && !c.debt;
+  },
+  // the checkpoint the bankruptcy screen picks: the newest healthy dawn; with none, the one with the most money (a rank's start counts)
+  best(list) {
+    const dawn = list.find((c) => c.kind === 'dawn' && c.healthy);
+    if (dawn) return dawn;
+    return list.slice().sort((a, b) => b.money - a.money || b.month - a.month)[0] || null;
   },
   // a checkpoint of the game as it is now (a dawn): kind 'dawn' or 'rank'
   make(kind) {
@@ -29,15 +43,16 @@ const Checkpoints = {
     const copy = Object.assign({}, game, { day: null, phase: 'day', clock: DAY_START, over: null });
     const save = Store.packGame(copy);
     const id = kind + ':' + game.month + ':' + game.rank;
+    const cost = Finance.monthly().total, debt = (game.debt && game.debt.months) || 0;
     const entry = { id, uid, kind, rank: game.rank, month: game.month, label: Calendar.label(game.month), money: game.money, loan: game.loan || 0,
-      debt: (game.debt && game.debt.months) || 0, created: typeof Date === 'function' ? Date.now() : 0, save };
+      debt, cost, healthy: debt === 0 && game.money >= cost, created: typeof Date === 'function' ? Date.now() : 0, save };
     let list = this.all().filter((c) => c.uid === uid && c.id !== id);
     list.push(entry);
     // the last CHECKPOINT_DAWNS dawns and one start of each rank
     const dawns = list.filter((c) => c.kind === 'dawn').sort((a, b) => b.month - a.month).slice(0, CHECKPOINT_DAWNS);
     // round 3 · U15: and the last dawn with money above zero and no month in the red, kept past the window: after a bankruptcy the three
     // newest dawns are all in the red, and this one is the way back to a game that is not
-    const healthy = list.filter((c) => c.kind === 'dawn' && c.money > 0 && !c.debt).sort((a, b) => b.month - a.month)[0];
+    const healthy = list.filter((c) => c.kind === 'dawn' && this.isHealthy(c)).sort((a, b) => b.month - a.month)[0];
     if (healthy && dawns.indexOf(healthy) < 0) dawns.push(healthy);
     const ranks = {};
     for (const c of list.filter((x) => x.kind === 'rank').sort((a, b) => a.month - b.month)) if (!ranks[c.rank]) ranks[c.rank] = c;

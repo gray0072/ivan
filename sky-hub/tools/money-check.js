@@ -1,0 +1,123 @@
+#!/usr/bin/env node
+'use strict';
+
+// Sky Hub — the money rules of round 4 · track B, headless: the payback cards (sim/invest.js), the bank (sim/loans.js), the months in the red and
+// the letter (sim/debt.js), the checkpoints (sim/checkpoints.js), the airline offer's worth (Invest.offer), the charges' mood.
+// It grows an airport with the director bot of tools/bot.js (gr.island, Hard, seed 1: a start that needs the bank) and checks the rules on it:
+//   · payback: a low-cost terminal that no airline would use (foreign low-cost need passport control, a new terminal has no booths) earns 0 flights;
+//     a runway that is not short adds none; the cards are the same figure in the other month of the year (a year's average, not the season's);
+//   · Invest.expand(b): its `more` is what the bigger size adds to Finance.monthly().total, its price the button's cost;
+//   · the bank: the limit never passes loanYears years of a year's earnings (above the floor); a share of the value of 0.2 at rank 3 and under;
+//   · the debt: a small overdraft is not counted; the first red night with room is the grace; with room 0 the letter says so; a plus resets the count;
+//     the sell list puts the cheapest sufficient item first (and the biggest first when none is enough);
+//   · the checkpoints: a dawn is healthy only with money for a month of costs; `Checkpoints.best` picks the newest healthy one;
+//   · the offer's worth: a turboprop's offer is worth less than a jet's; the discount's extra flight counts only when there is room;
+//   · charges: High lowers an airline's target mood more than Normal (CHARGE_MOOD).
+// Exits 1 when a rule is broken.
+//
+//   node sky-hub/tools/money-check.js            all (about a minute)
+//   node sky-hub/tools/money-check.js --months 9 a longer start
+// Run it after changing sim/invest.js, sim/loans.js, sim/debt.js, sim/checkpoints.js or their numbers in constants.js.
+
+const { play } = require('./bot');
+
+const args = process.argv.slice(2);
+const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 && args[i + 1] !== undefined ? args[i + 1] : d; };
+const MONTHS = +opt('--months', 8);
+
+const fails = [];
+const check = (ok, what, detail) => { if (!ok) fails.push(what + (detail === undefined ? '' : ': ' + JSON.stringify(detail))); console.log((ok ? 'ok   ' : 'FAIL ') + what + (detail === undefined || ok ? '' : ' ' + JSON.stringify(detail))); };
+
+const res = play({
+  country: 'gr', site: 'island', difficulty: 'hard', profile: 'sensible', seed: 1, months: MONTHS, until: 7, limit: 300, json: true,
+  onEnd(ctx) {
+    const r = (c) => ctx.run(c), j = (c) => JSON.parse(ctx.run('JSON.stringify(' + c + ')'));
+    console.log('airport at', r('Calendar.label(game.month)'), 'rank', r('game.rank'), 'money', Math.round(r('game.money') / 1e6), 'M, loan', Math.round(r('game.loan || 0') / 1e6), 'M');
+    r('run.noCheckpoints = false');
+
+    // ── payback cards ──
+    const lcc = j("(() => { const v = Invest.of('terminal', { kind: 'lcc', size: 0 }); return { flights: v.now.flights, profit: v.profit }; })()");
+    check(lcc.flights === 0, 'payback: a low-cost terminal brings no flights while no low-cost airline could come', lcc);
+    const rw = j("(() => { const v = Invest.of('runway', { len: 3300 }); return { profit: v.profit, pays: v.now.pays, flights: v.now.flights }; })()");
+    check(!rw.pays || rw.flights === 0 || r('Market.bottlenecks().some((s) => s.res === "runway")'), 'payback: a longer runway pays back only when the runway is short', rw);
+    // the same card a half year later in the game's calendar: a year's average does not jump with the season
+    const p0 = r("Invest.of('terminal', { kind: 'intl', size: 0 }).profit");
+    r('game.month += 6; run.investShort = null');
+    const p6 = r("Invest.of('terminal', { kind: 'intl', size: 0 }).profit");
+    r('game.month -= 6; run.investShort = null');
+    check(Math.abs(p6 - p0) <= Math.max(2e6, 0.5 * Math.abs(p0)), 'payback: the card does not swing with the season (6 months apart)', { now: Math.round(p0 / 1e6), later: Math.round(p6 / 1e6) });
+    // a growth's wages and upkeep = what the monthly bill grows by
+    const t = j("(() => { const b = Terminal.list().find((x) => x.size < 2); return b ? { id: b.id } : null; })()");
+    if (t) {
+      const e = j(`(() => { const b = run.byId.get(${JSON.stringify(t.id)}); const x = Invest.expand(b); return x ? { more: x.more, price: x.price } : null; })()`);
+      const delta = r(`(() => { const b = run.byId.get(${JSON.stringify(t.id)}); const a = Finance.monthly().total, sz = b.size, v = b.value; b.size = sz + 1; b.value = v + (TERMINALS[b.kind][sz + 1].price - TERMINALS[b.kind][sz].price) * priceMul(); const c = Finance.monthly().total; b.size = sz; b.value = v; return c - a; })()`);
+      check(e && Math.abs(e.more - delta) <= Math.max(1, 0.02 * Math.abs(delta)), 'payback: Invest.expand(b).more equals the growth of the monthly bill', { more: e && e.more, delta });
+    }
+
+    // ── the bank ──
+    check(r('Loans.valueShare()') === (r('game.rank') <= r('LOAN_LOW_RANK') ? r('LOAN_VALUE_SHARE_LOW') : r('LOAN_VALUE_SHARE')), 'bank: the share of the value lent on is the low one up to rank LOAN_LOW_RANK');
+    const lim = r('Loans.limit()'), earn = r('Loans.earnings()'), floor = r('LOAN_MIN * (1 + LOAN_MIN_RANK_STEP * Math.max(0, game.rank - 1)) * diff().loanMul * countryDef().price');
+    const cap = r('diff().loanYears * MONTHS_PER_YEAR') * earn;
+    check(lim <= Math.max(floor, cap) + 1e6, 'bank: the limit stays within loanYears years of a year\'s earnings (or the floor)', { limit: Math.round(lim / 1e6), cap: Math.round(cap / 1e6), floor: Math.round(floor / 1e6) });
+    const inf = j('Loans.info()');
+    check(inf.yearsMax !== undefined && inf.leverage && typeof inf.leverage.rate === 'number', 'bank: Loans.info() tells the years of profit and the rate with its leverage');
+
+    // ── the months in the red and the letter ──
+    const cost = r('Debt.costs()');
+    const reset = () => r('game.money = 1e9; Debt.night(); Debt.state().months = 0; Debt.state().graced = false');
+    reset();
+    r(`game.money = -${Math.round(0.2 * cost)}`);
+    let L = j('Debt.night()');
+    check(L && L.kind === 'small' && j('Debt.state().months') === 0, 'debt: a small overdraft is not counted', L && L.kind);
+    reset();
+    r('Loans.take(Math.min(Loans.room(), 10 * LOAN_STEP)); game.money = -3 * ' + Math.round(cost) + ';');
+    r('globalThis.NEXTOPS = Debt.outlook; Debt.outlook = function () { return [{ ops: -1e6, seasonal: false }, { ops: -1e6 }, { ops: -1e6 }]; }');
+    const room = r('Loans.room()');
+    L = j('Debt.night()');
+    if (room > 0) check(L && L.kind === 'grace' && L.grace, 'debt: the first night in the red with room left is the forgiven one', L && L.kind);
+    L = j('Debt.night()');
+    check(L && (L.kind === 'count') && L.months === 1, 'debt: the next red night is counted', L && { kind: L.kind, months: L.months });
+    // room 0: the letter says the bank will not lend
+    r('Loans.take(Loans.room()); game.money = -3 * ' + Math.round(cost));
+    const L0 = j('Debt.night()');
+    check(L0 && L0.room === 0, 'debt: with the loan at its limit the letter has room 0', L0 && L0.room);
+    r('game.money = 1e9');
+    check(j('Debt.night()') === null && j('Debt.state().months') === 0, 'debt: a plus night resets the count');
+    r('Debt.outlook = NEXTOPS; game.over = null');
+    // the sell list: the cheapest sufficient item first; with none sufficient the most worth first
+    const worth = (x) => x.refund + r('DEBT_SELL_MONTHS') * x.saving;
+    r('game.money = 0');
+    let sl = j('Debt.sellList()');
+    if (sl.length >= 2) {
+      const ws = sl.map(worth), need = Math.max(0, -r('game.money')) + Math.max(0, -(j('Debt.outlook(1)[0]') || { ops: 0 }).ops);
+      const enough = ws.filter((w) => w >= need);
+      check(!enough.length || ws[0] >= need && (enough.length < 2 || ws[0] <= ws[1] || ws[1] < need), 'debt: the sell list starts with the cheapest item that is enough', ws.map((w) => Math.round(w / 1e6)));
+    }
+    r('game.money = -1e13');
+    sl = j('Debt.sellList()');
+    if (sl.length >= 2) { const ws = sl.map(worth); check(ws.every((w, i) => i === 0 || ws[i - 1] >= w), 'debt: with nothing enough the sell list goes from the most worth', ws.map((w) => Math.round(w / 1e6))); }
+    r('game.money = 1e9; Debt.state().months = 0; Debt.state().graced = false');
+
+    // ── the checkpoints ──
+    const cps = j("[{ kind: 'dawn', month: 5, money: 1e6, debt: 0, cost: 5e6 }, { kind: 'dawn', month: 4, money: 9e6, debt: 0, cost: 5e6, healthy: true }, { kind: 'dawn', month: 3, money: 50e6, debt: 1, cost: 5e6, healthy: false }]");
+    r('globalThis.CP = ' + JSON.stringify(cps));
+    check(r('Checkpoints.isHealthy(CP[0])') === false && r('Checkpoints.isHealthy(CP[1])') === true, 'checkpoints: a dawn is healthy only when the money covers a month of costs');
+    check(r('Checkpoints.best(CP).month') === 4, 'checkpoints: the bankruptcy screen picks the newest healthy dawn', r('Checkpoints.best(CP).month'));
+
+    // ── the offer's worth ──
+    const mk = (airline, type) => `{ airline: '${airline}', type: '${type}', flights: 3, discount: 0.15, months: 24, charges: 'normal', term: null, fallback: false, made: game.month, until: game.month + 2 }`;
+    const ids = j("Object.keys(AIRLINES).filter((id) => Airlines.flies(id) && AIRLINES[id].kind !== 'cargo' && AIRLINES[id].kind !== 'business').slice(0, 1)");
+    if (ids.length) {
+      const jet = j(`Invest.offer(${mk(ids[0], 'a320')})`), prop = j(`Invest.offer(${mk(ids[0], 'dh8d')})`);
+      check(prop.accept.now < jet.accept.now, 'offer: a turboprop\'s offer is worth less than a jet\'s', { jet: jet.accept.now, prop: prop.accept.now });
+      check(jet.discount.flights === jet.accept.flights + (jet.full ? 0 : 1), 'offer: the discount\'s extra flight counts only when there is room', { full: jet.full });
+    }
+
+    // ── the charges' mood ──
+    check(r('CHARGE_MOOD.high') <= -8 && r('CHARGE_MOOD.low') > 0, 'charges: High lowers the airlines\' mood much more than Low raises it', r('JSON.stringify(CHARGE_MOOD)'));
+  }
+});
+if (res.end === 'bankrupt') fails.push('the start went bankrupt');
+
+if (fails.length) { console.log('\n' + fails.length + ' failed'); process.exit(1); }
+console.log('\nall rules hold');
