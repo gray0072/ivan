@@ -184,7 +184,7 @@ const Flights = {
     if (pax) Finance.earn('pax', pax * PAX_FEE * this.chargeK(f));
     if (f.freight) Finance.earn('cargo', f.freight * CARGO_FEE_PER_T * this.chargeK(f));
     if (f.inBlock !== null && t - f.inBlock > STAND_FREE_MIN) Finance.earn('stands', (t - f.inBlock - STAND_FREE_MIN) / 60 * STAND_FEE_HOUR * A.mtow / 80 * countryDef().price);
-    if (f.adelay > ONTIME_MIN) Finance.spend('fines', (f.adelay - ONTIME_MIN) * DELAY_FINE_MIN * A.mtow / 80 * Airlines.temper(f.al).punctual * countryDef().price);
+    if (f.adelay > ONTIME_MIN) Finance.spend('fines', Math.min(f.adelay - ONTIME_MIN, DELAY_FINE_CAP_MIN) * DELAY_FINE_MIN * A.mtow / 80 * Airlines.temper(f.al).punctual * countryDef().price);
     // bags not sorted onto it are lost
     const lost = Math.max(0, Math.round((f.bagsOut || 0) - (f.bagsSorted || 0)));
     if (lost) { f.lostBags += lost; d.st.lostBags += lost; this.dropBags(f); }

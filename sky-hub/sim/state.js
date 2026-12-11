@@ -79,7 +79,7 @@ function landPrice(x, y) {
 
 function bDef(b) { return BUILDINGS[b.type]; }
 // "Runway 2 500 m" in the current language (a tr() of it again leaves it as it is)
-function runwayName(len) { return tr('Runway {len} m', { len: fmtNum(len) }); }
+function runwayName(len) { return tr('Runway {len} m', { len: fmtNum(len) }).replace(/ (\S+)$/, ' $1'); }   // the unit stays with its number on a narrow tile
 function terminalDef(b) { return TERMINALS[b.kind][b.size]; }
 // the building's English name (the UI passes it through tr()); a runway's comes translated already, its length a param
 function bName(b) {

@@ -29,24 +29,24 @@ const BuildBar = (() => {
   function unlockRank(t) {
     if (t.type === 'runway') {
       const count = game.buildings.filter((b) => b.type === 'runway').length;
-      return Math.max(BUILDINGS.runway.unlock[t.len], RUNWAY_COUNT_RANK[Math.min(count, RUNWAY_COUNT_RANK.length - 1)]);
+      return Math.max(BUILDINGS.runway.unlock[t.len], runwayCountRank(count));
     }
     if (t.type === 'terminal') return TERMINALS[t.kind][0].unlock;
     return t.unlock || (BUILDINGS[t.type] && BUILDINGS[t.type].unlock) || 1;
   }
-  // why a runway tool waits for its rank: { n: the rank, count: 1 | 2 | 3 the runway it would be } when it is the
+  // why a runway tool waits for its rank: { n: the rank, count: 2 | 3 | 4 the runway it would be } when it is the
   // runway COUNT that waits (a second runway) and not its length; null for a tool the length alone locks
   function runwayCountLock(t) {
     if (t.type !== 'runway') return null;
     const count = game.buildings.filter((b) => b.type === 'runway').length;
     if (count < 1) return null;
-    const n = RUNWAY_COUNT_RANK[Math.min(count, RUNWAY_COUNT_RANK.length - 1)];
-    return n > BUILDINGS.runway.unlock[t.len] ? { n, count: count + 1 } : null;
+    const n = runwayCountRank(count);
+    return n > BUILDINGS.runway.unlock[t.len] ? { n, count: Math.min(count + 1, RUNWAYS_MAX) } : null;
   }
   // the short text of a lock on a button and in the banner of a tap
   function lockText(t) {
     const r = unlockRank(t), c = runwayCountLock(t);
-    if (c && game.rank < c.n) return c.count === 2 ? tr('second runway: rank {n}', { n: r }) : tr('third runway: rank {n}', { n: r });
+    if (c && game.rank < c.n) return c.count === 2 ? tr('2nd: rank {n}', { n: r }) : c.count === 3 ? tr('3rd: rank {n}', { n: r }) : tr('4th: rank {n}', { n: r });
     return tr('rank {n}', { n: r });
   }
   // the price of one placement (a drag tool: of one tile) at this country's prices
@@ -54,6 +54,7 @@ const BuildBar = (() => {
     if (t.type === 'runway') return BUILDINGS.runway.price[t.len] * priceMul();
     if (t.type === 'terminal') return TERMINALS[t.kind][0].price * priceMul();
     if (t.type === 'buyLand') return curSite().landPrice * countryDef().price;
+    if (t.type === 'reclaim') return RECLAIM_PRICE * priceMul();
     if (t.type === 'buyHouses') return curSite().landPrice * countryDef().price * HOUSE_BUY_MUL;
     if (t.type === 'bulldoze') return BULLDOZE_PRICE * priceMul();
     return BUILDINGS[t.type].price * priceMul();
@@ -102,7 +103,7 @@ const BuildBar = (() => {
       const r = unlockRank(t), c = runwayCountLock(t);
       if (c && game.rank < c.n) {
         const a = { n: r, rank: tr(RANKS[r - 1].name) };
-        Hud.banner('🔒 ' + (c.count === 2 ? tr('A second runway opens at rank {n} · {rank}', a) : tr('A third runway opens at rank {n} · {rank}', a)) +
+        Hud.banner('🔒 ' + (c.count === 2 ? tr('A second runway opens at rank {n} · {rank}', a) : c.count === 3 ? tr('A third runway opens at rank {n} · {rank}', a) : tr('A fourth runway opens at rank {n} · {rank}', a)) +
           (game.rank >= BUILDINGS.runway.unlock[t.len] ? ' · ' + tr('for a longer runway use Lengthen on its card') : ''));
       } else Hud.banner('🔒 ' + tr('{tool} opens at rank {n} · {rank}', { tool: toolName(t), n: r, rank: tr(RANKS[r - 1].name) }));
       Sfx.error();

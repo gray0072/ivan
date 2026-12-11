@@ -52,9 +52,11 @@ const Construction = {
 };
 
 // passengers an hour a terminal handles now: its size's, half of its old size's while it grows, none before it opens
+// the terminal's refit (round 2 · T2): × the capacity and the desks
+function refitK(b) { return 1 + REFIT_K * ((b.up && b.up.refit) || 0); }
 function terminalCapacity(b) {
-  if (!b.build) return TERMINALS[b.kind][b.size].paxHour;
-  if (b.build.from !== undefined) return TERMINALS[b.kind][b.build.from].paxHour * 0.5;
+  if (!b.build) return TERMINALS[b.kind][b.size].paxHour * refitK(b);
+  if (b.build.from !== undefined) return TERMINALS[b.kind][b.build.from].paxHour * refitK(b) * 0.5;
   return 0;
 }
 // session 4 · A2: the fire cover (SPEC.md › Карточка постройки: «радиус пожарных») — what the card highlights: every

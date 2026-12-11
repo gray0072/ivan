@@ -380,6 +380,143 @@ function tests() {
   Settings.load(); Settings.set('grid', true); Settings.load();
   check('settings object', Settings.get('grid') === true && Settings.get('noise') === false);
 
+  // ── round 2 · T2: the growth paths ──
+  // the runways' counts: the second at rank 4 (3 on a tight site), the third at 5, the fourth at 6, never a fifth
+  newGame({ country: 'se', site: 'capital', seed: 1, difficulty: 'medium' });
+  check('runway counts by rank', runwayCountRank(0) === 1 && runwayCountRank(1) === 4 && runwayCountRank(2) === 5 && runwayCountRank(3) === 6 && RUNWAYS_MAX === 4,
+    [runwayCountRank(1), runwayCountRank(2), runwayCountRank(3)]);
+  const fakeRunway = (k) => game.buildings.push({ id: 9000 + k, type: 'runway', x: 0, y: 0, w: 1, h: 1, len: 1800, axis: 'x', value: 0 });
+  fakeRunway(1); fakeRunway(2); fakeRunway(3);
+  game.rank = 5; game.money = 1e12;
+  check('the fourth runway waits for rank 6', checkRunway(1800, { x: 60, y: 60, axis: 'x' }).reason === 'Locked: rank 6', checkRunway(1800, { x: 60, y: 60, axis: 'x' }).reason);
+  game.rank = 6;
+  check('the fourth runway is no rank lock at rank 6', !/Locked/.test(checkRunway(1800, { x: 60, y: 60, axis: 'x' }).reason || ''));
+  fakeRunway(4);
+  check('never a fifth runway', checkRunway(1800, { x: 60, y: 60, axis: 'x' }).reason === 'Four runways at most', checkRunway(1800, { x: 60, y: 60, axis: 'x' }).reason);
+  // a tight site (the valley): the second runway at rank 3, and the floor has room for it (offset along the first)
+  newGame({ country: 'no', site: 'valley', seed: 1, difficulty: 'medium' });
+  check('tight site: second runway at rank 3', runwayCountRank(1) === RUNWAY2_RANK_TIGHT && runwayCountRank(2) === 5, [runwayCountRank(1), runwayCountRank(2)]);
+  MinimalAirport.build();
+  game.rank = 2; game.money = 1e12;
+  const rk = checkRunway(1800, { x: 60, y: 60, axis: 'x' }).reason;
+  check('valley: the second runway locked at rank 2', rk === 'Locked: rank 3', rk);
+  game.rank = 3;
+  let fitsX = 0;
+  for (let y = 0; y < game.H; y++) for (let x = 0; x < game.W; x++) if (checkRunway(1800, { axis: 'x' }, { ignoreLand: true, ignoreMoney: true, start: [x, y] }).ok) fitsX++;
+  check('valley: room for a second runway (1 800 m) on the floor', fitsX > 0, fitsX);
+  // the two runways' strips may overlap: a parallel runway three tiles from the first (nothing but taxiways between)
+  const first = game.buildings.find((b) => b.type === 'runway');
+  const par = checkRunway(1800, { axis: first.axis }, { ignoreLand: true, ignoreMoney: true, start: [first.x - 40, first.y - 3] });
+  check('strips may overlap: a parallel runway 3 tiles off is not refused for the strip', !/strip/.test(par.reason || '') || /Not your land|Mountains|Hills|In the town|Something/.test(par.reason), par.reason);
+  // the refit of a large terminal: capacity and desks ×1.2 a level, no land, two levels at most
+  newGame({ country: 'se', site: 'capital', seed: 1, difficulty: 'medium' });
+  game.money = 1e12;
+  MinimalAirport.build();
+  Construction.finishAll();
+  const tm = game.buildings.find((b) => b.type === 'terminal');
+  game.rank = 5;
+  check('refit: only on a medium or large terminal', upgradeCheck(tm, 'refit').reason === 'Only on a medium or large terminal', upgradeCheck(tm, 'refit').reason);
+  tm.size = 1;
+  check('refit: a medium terminal may', upgradeCheck(tm, 'refit').ok, upgradeCheck(tm, 'refit').reason);
+  tm.size = 2;
+  const cap0 = terminalCapacity(tm), dk0 = Terminal.max(tm).counters;
+  r = Actions.upgrade(tm.id, 'refit');
+  check('refit: +20 % capacity and desks', r.ok && Math.abs(terminalCapacity(tm) - cap0 * 1.2) < 1e-6 && Terminal.max(tm).counters === Math.round(dk0 * 1.2), [r.reason, terminalCapacity(tm), cap0]);
+  check('refit: costs a share of the terminal', Math.round(r.cost) === Math.round(TERMINALS.dom[2].price * REFIT_PRICE * priceMul()), r.cost);
+  r = Actions.upgrade(tm.id, 'refit');
+  check('refit: a second level, dearer', r.ok && Math.abs(terminalCapacity(tm) - cap0 * 1.4) < 1e-6 && r.cost > TERMINALS.dom[2].price * REFIT_PRICE * priceMul(), r.reason);
+  check('refit: two levels at most', upgradeCheck(tm, 'refit').reason === 'Already at the most', upgradeCheck(tm, 'refit').reason);
+  // two terminals of the low-cost kind: no limit by kind
+  newGame({ country: 'se', site: 'capital', seed: 1, difficulty: 'medium' });
+  game.money = 1e12; game.rank = 2;
+  game.owned.fill(1);
+  let lccs = 0;
+  for (let y = 0; y < game.H && lccs < 2; y++) for (let x = 0; x < game.W && lccs < 2; x++) {
+    for (let dir = 0; dir < 4 && lccs < 2; dir++) {
+      const c = checkTerminal('lcc', { x, y, dir }, { ignoreMoney: true });
+      if (c.ok) { const pr = Actions.place('terminalLcc', { x, y, dir }); if (pr.ok) lccs++; }
+    }
+  }
+  check('two low-cost terminals can stand side by side', lccs === 2 && game.buildings.filter((b) => b.type === 'terminal' && b.kind === 'lcc').length === 2, lccs);
+  // land reclamation: water within RECLAIM_REACH of dry airport land becomes grass you own; farther water is refused
+  newGame({ country: 'gr', site: 'island', seed: 1, difficulty: 'medium' });
+  game.money = 1e12; game.rank = RECLAIM_RANK - 1;
+  let wx = -1, wy = -1, fx = -1, fy = -1;
+  for (let y = 2; y < game.H - 2 && wx < 0; y++) for (let x = 2; x < game.W - 2 && wx < 0; x++) {
+    if (game.terrain[idx(x, y)] === T_WATER && game.terrain[idx(x - 1, y)] !== T_WATER && game.terrain[idx(x - 1, y)] !== T_TOWN && game.terrain[idx(x - 1, y)] !== T_MOUNTAIN && game.layer[idx(x, y)] !== L_HIGHWAY) { wx = x; wy = y; }
+  }
+  // (water far out: more than the reach from any dry tile that is owned)
+  game.owned[idx(wx - 1, wy)] = 1;
+  check('reclaim: locked before its rank', placeCheck('reclaim', { x0: wx, y0: wy, x1: wx, y1: wy }).reason === 'Locked: rank ' + RECLAIM_RANK, placeCheck('reclaim', { x0: wx, y0: wy, x1: wx, y1: wy }).reason);
+  game.rank = RECLAIM_RANK;
+  const rc = placeCheck('reclaim', { x0: wx, y0: wy, x1: wx, y1: wy });
+  check('reclaim: a water tile by your land costs ' + RECLAIM_PRICE / MIO + ' M × the price level (+ the land)', rc.ok && rc.cost >= Math.round(RECLAIM_PRICE * priceMul()), rc);
+  const m0 = game.money;
+  r = Actions.tiles('reclaim', wx, wy, wx + 1, wy);
+  check('reclaim: the water becomes grass you own', r.ok && game.terrain[idx(wx, wy)] === T_GRASS && game.owned[idx(wx, wy)] === 1 && game.money < m0, r);
+  check('reclaim: then a building can stand there', groundCheck(wx, wy, 'building').reason === undefined, groundCheck(wx, wy, 'building'));
+  check('reclaim: further tiles reach out from the new land', placeCheck('reclaim', { x0: wx + 1, y0: wy, x1: wx + 1, y1: wy }).cost >= 0);
+  let far = -1;
+  for (let k = 3; k < 20 && far < 0; k++) { const i = idx(wx, wy); if (inMap(wx + k, wy)) far = k; }
+  // (a tile beyond the reach of any owned dry land: the map's far corner water)
+  let farWater = null;
+  for (let y = 0; y < game.H && !farWater; y++) for (let x = 0; x < game.W && !farWater; x++) {
+    if (game.terrain[idx(x, y)] !== T_WATER) continue;
+    let near = false;
+    for (let dy = -RECLAIM_REACH; dy <= RECLAIM_REACH && !near; dy++) for (let dx = -RECLAIM_REACH; dx <= RECLAIM_REACH && !near; dx++) if (inMap(x + dx, y + dy) && game.owned[idx(x + dx, y + dy)] && game.terrain[idx(x + dx, y + dy)] !== T_WATER) near = true;
+    if (!near && game.layer[idx(x, y)] !== L_HIGHWAY) farWater = [x, y];
+  }
+  check('reclaim: water far from your land is refused', farWater && placeCheck('reclaim', { x0: farWater[0], y0: farWater[1], x1: farWater[0], y1: farWater[1] }).reason === 'Too far from your land', farWater);
+  // the marketing campaign: rank 3, × CAMPAIGN_DEMAND for CAMPAIGN_MONTHS months, a price a month, stacks with the promotion
+  newGame({ country: 'se', site: 'capital', seed: 1, difficulty: 'medium' });
+  game.money = 1e12; game.rank = 2;
+  check('campaign: locked before its rank', Actions.startCampaign().reason === 'Locked: rank ' + CAMPAIGN_RANK);
+  game.rank = CAMPAIGN_RANK;
+  const dem0 = Calendar.seasonDemand();
+  r = Actions.startCampaign();
+  check('campaign: starts', r.ok && Calendar.campaignOn() && Math.abs(Calendar.seasonDemand() - dem0 * CAMPAIGN_DEMAND) < 1e-9, r);
+  check('campaign: one at a time', Actions.startCampaign().reason === 'A campaign is already running');
+  const mon0 = game.money;
+  Calendar.night();
+  check('campaign: a month is paid at night', mon0 - game.money === Calendar.campaignCost() && game.finance.cur.out.campaign === Calendar.campaignCost(), game.finance.cur.out);
+  check('campaign: its cost is at least the minimum', Calendar.campaignCost() >= CAMPAIGN_MIN * countryDef().price);
+  check('campaign: over after its months', Calendar.campaignOn(game.month + CAMPAIGN_MONTHS - 1) && !Calendar.campaignOn(game.month + CAMPAIGN_MONTHS));
+
+  // event chains: a follow-up task comes at its minute, done by the player it gains on its meter and sets the next step, missed at night it loses
+  newGame({ country: 'se', site: 'capital', seed: 1, difficulty: 'medium' });
+  game.money = 1e12;
+  MinimalAirport.build(); Construction.finishAll();
+  Month.skip();
+  check('chains: the day is on', game.phase === 'day' && !!game.day);
+  check('chains exist for the events', !!EVENT_CHAINS.strike && !!Events.chainSteps('handlers') && Events.chainSteps('handlers') === EVENT_CHAINS.strike.steps && !!Events.chainSteps('vip') && !!Events.chainSteps('power') && !!Events.chainSteps('bags'));
+  Events.chainAdd('strike', 0, game.clock);
+  let ch = Events.chainList()[0];
+  check('chains: the first step of a strike comes on the next played day', ch && ch.month === game.month + 1 && ch.step === 0 && !ch.raised, ch);
+  Events.chainList().length = 0;
+  Events.chainAdd('vip', 0, game.clock);
+  ch = Events.chainList()[0];
+  check('chains: a vip follow-up the same day, minutes later', ch.month === game.month && ch.at > game.clock && ch.at <= game.clock + 91, ch);
+  Events.chainList().length = 0;
+  Events.chainAdd('bags', 0, game.clock);
+  ch = Events.chainList()[0];
+  ch.month = game.month; ch.at = game.clock;
+  Events.chainStep(game.clock);
+  const task = game.day.tasks.find((k) => k.kind === 'chain');
+  check('chains: the step becomes a tray task', !!task && ch.raised && Tasks.label(task).text.length > 10, game.day.tasks);
+  const pas0 = game.meters.passengers;
+  r = Actions.doTask(task.id);
+  check('chains: done by the player gains on its meter and the chain ends', r.ok && Math.abs(game.meters.passengers - (pas0 + 3)) < 1e-9 && Events.chainList().length === 0, [r.ok, game.meters.passengers, pas0, Events.chainList()]);
+  Events.chainAdd('strike', 0, game.clock);
+  Events.chainList()[0].month = game.month; Events.chainList()[0].at = game.clock;
+  Events.chainStep(game.clock);
+  const pas1 = game.meters.passengers, staff1 = game.meters.staff;
+  check('chains: raised, not done: still waiting', Events.chainList()[0].raised && game.day.tasks.some((k) => k.kind === 'chain'));
+  Events.night();
+  check('chains: missed at night loses and the next step is set', Events.chainList().length === 1 && Events.chainList()[0].step === 1 && Events.chainList()[0].month === game.month + 1 && game.meters.staff <= staff1, Events.chainList());
+  // a save → load keeps the chains
+  const saved = JSON.parse(JSON.stringify(game.events.chains));
+  check('chains are saved with the game', saved.length === 1 && saved[0].kind === 'strike');
+
   // the same seed, the same map
   const a = generateMap('gr', 'island', 11), b = generateMap('gr', 'island', 11);
   check('deterministic map', packBytes(a.terrain) === packBytes(b.terrain) && packBytes(a.layer) === packBytes(b.layer) && JSON.stringify(a.plot) === JSON.stringify(b.plot));

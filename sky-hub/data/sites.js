@@ -47,7 +47,7 @@ const SITES = {
       towns: [{ r: 8, main: true, shore: true }, { r: 5, shore: true }, { r: 4, shore: true }] }
   },
   island: {
-    name: 'Island', W: 104, H: 104, landPrice: 0.6 * MIO, demand: 0.7, hard: true, tight: true, buildMul: 1.05, startMul: 1.04, rankK: 0.9,
+    name: 'Island', W: 104, H: 104, landPrice: 0.6 * MIO, demand: 0.7, hard: true, tight: true, buildMul: 1.05, startMul: 1.04, rankK: 0.65,
     mix: { dom: 1.2, intl: 0.8, lcc: 1.3, charter: 2 },
     plot: { w: 44, h: 13 },
     pros: 'Tourists, few neighbours',
@@ -56,7 +56,7 @@ const SITES = {
       towns: [{ r: 6, main: true, shore: true }, { r: 3, shore: true }] }
   },
   valley: {
-    name: 'Mountain valley', W: 150, H: 80, landPrice: 0.5 * MIO, demand: 0.8, hard: true, tight: true, buildMul: 1, rankK: 0.45,
+    name: 'Mountain valley', W: 150, H: 80, landPrice: 0.5 * MIO, demand: 0.8, hard: true, tight: true, buildMul: 1, rankK: 0.27,
     mix: { dom: 1.5, intl: 0.6, lcc: 0.6, charter: 1.5 },
     plot: { w: 44, h: 13 }, runwayAxis: 'x',
     pros: 'Ski season demand in winter, domestic flights',

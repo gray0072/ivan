@@ -389,7 +389,7 @@ html:not([lang="en"]) .tool .name { max-width: 104px; }
   overflow-y: auto;
   padding: 12px 14px;
   border-radius: 14px;
-  background: rgba(13, 27, 42, 0.95);
+  background: rgba(13, 27, 42, 0.985);
   border: 1px solid rgba(255,255,255,0.12);
   box-shadow: 0 6px 24px rgba(0,0,0,0.4);
   font-size: 14px;
@@ -462,7 +462,7 @@ html:not([lang="en"]) .tool .name { max-width: 104px; }
   margin: auto;
   padding: 20px 24px;
   border-radius: 18px;
-  background: rgba(13, 27, 42, 0.95);
+  background: rgba(13, 27, 42, 0.985);
   border: 1px solid rgba(255,255,255,0.12);
   box-shadow: 0 10px 40px rgba(0,0,0,0.5);
   text-align: center;
@@ -484,6 +484,7 @@ html:not([lang="en"]) .tool .name { max-width: 104px; }
 .label { margin: 14px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: #8296a8; }
 .fine { font-size: 12px; color: #8fa3b6; margin: 6px 0; line-height: 1.4; }
 .saveInfo { font-size: 13px; color: #9fb0c3; margin: 6px 0 0; }
+#pauseInfo { margin-bottom: 10px; line-height: 1.35; }
 .btnRow { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; align-items: center; }
 .btnRow.small { font-size: 13px; color: #9fb0c3; }
 .btnCol { display: flex; flex-direction: column; gap: 8px; max-width: 260px; margin: 0 auto; }
@@ -1041,6 +1042,7 @@ button.devItem:hover, button.devItem:focus-visible { border-color: rgba(255,213,
 }
 #hint.guide { border-color: rgba(255,213,79,0.6); }
 #hint.under { display: none; }
+#hint.veiled { visibility: hidden; }
 @keyframes hintIn { from { opacity: 0; transform: translateY(-6px); } }
 #hint .hIcon { font-size: 20px; flex: 0 0 auto; line-height: 1.2; }
 #hint .hMain { flex: 1; min-width: 0; }
@@ -1090,9 +1092,9 @@ button.devItem:hover, button.devItem:focus-visible { border-color: rgba(255,213,
   .paceBox .btnRow > span { flex-basis: 100%; }
 }
 
-/* session 6 · B: a new game waits, paused, for the first tool (game.js holdStart): a pill over the build bar */
+/* session 6 · B: a new game waits, paused, for the first tool (game.js holdStart): a pill over the build bar, the last of
+   the notices' stack (index.html), so the goals never cover it */
 #startHold {
-  position: fixed; left: 50%; bottom: calc(var(--barH, 0px) + 18px); transform: translateX(-50%);
   max-width: 86vw; padding: 8px 18px; border-radius: 20px; box-sizing: border-box;
   background: rgba(13, 27, 42, 0.94); border: 1px solid rgba(255,213,79,0.7); box-shadow: 0 4px 18px rgba(0,0,0,0.4);
   font-size: 14px; text-align: center; pointer-events: none; z-index: 11;
@@ -1288,6 +1290,16 @@ button.chip.pace, button.chip.meters { font-family: inherit; }
     background: rgba(13, 27, 42, 0.92); color: #cfe3f5; font-size: 12px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .askFold:hover { color: #fff; border-color: rgba(159,211,255,0.7); }
   #askLine.folded .ask { display: none; }
+  /* the corner holds the goals: the pill keeps the middle over the build bar, as the notices are not there */
+  #startHold { position: fixed; left: 50%; bottom: calc(var(--barH, 0px) + 18px); transform: translateX(-50%); z-index: 11; }
+}
+/* a phone in landscape: the banner stays between the tray and the hint, so a long line never pushes the hint down onto the goals */
+@media (max-height: 520px) and (min-width: 800px) {
+  #banner { left: calc(212px + env(safe-area-inset-left)); transform: none; box-sizing: border-box; max-width: calc(100vw - 600px); }
+  #hint { width: 340px; }
+}
+@media (max-height: 420px) and (min-width: 521px) and (max-width: 799px) {
+  body.hinting #askLine { display: none; }
 }
 @media not all and (min-width: 761px) and (min-height: 641px) {
   .askFold { display: none; }
@@ -1295,3 +1307,23 @@ button.chip.pace, button.chip.meters { font-family: inherit; }
 
 /* the rank 2 card: the loan tip (session 4 playtest · A2) */
 .rankTip { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 10px; margin: 10px 0 4px; padding: 8px 10px; border-radius: 10px; background: rgba(255,179,0,0.12); font-size: 13px; text-align: left; }
+
+/* session 6 · T3: a phone in portrait: a table's figures wrap instead of widening the screen (the payback table in
+   Russian: "3 г. 2 мес." in four columns), the headers too */
+@media (max-width: 520px) {
+  table.lines { font-size: 12px; }
+  table.lines td:not(:first-child) { white-space: normal; }
+  table.lines th { padding: 2px 2px; }
+  .panel.scr { overflow-x: hidden; }
+  .finGrid > * { min-width: 0; }
+}
+/* the finance tabs fade where the row goes on (ui/finance.js sets .moreL / .moreR) */
+.finTabs.moreR { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent); }
+.finTabs.moreL { -webkit-mask-image: linear-gradient(270deg, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(270deg, #000 calc(100% - 30px), transparent); }
+.finTabs.moreL.moreR { -webkit-mask-image: linear-gradient(90deg, transparent, #000 30px, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(90deg, transparent, #000 30px, #000 calc(100% - 30px), transparent); }
+/* the owner's letter (with its Take a loan button) leads the night report on a desktop too, not behind the scroll */
+#nightCard .nBody .letter { order: -1; }
+/* a desktop window: the centred banner stays clear of the tray on the left (286 px + margins, mirrored), its text wraps */
+@media (min-width: 1000px) and (min-height: 521px) {
+  #banner { box-sizing: border-box; max-width: calc(100vw - 612px); }
+}

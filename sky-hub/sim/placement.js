@@ -19,6 +19,13 @@ const SIDE_STEP = [[0, -1], [1, 0], [0, 1], [-1, 0]];   // dir → the step out 
 
 function lockedReason(rank) { return game.rank < rank ? tr('Locked: rank {n}', { n: rank }) : null; }
 
+// the rank that opens the runway after `count` built ones (RUNWAY_COUNT_RANK; on a tight site the second one opens earlier:
+// RUNWAY2_RANK_TIGHT)
+function runwayCountRank(count) {
+  const n = RUNWAY_COUNT_RANK[Math.min(count, RUNWAY_COUNT_RANK.length - 1)];
+  return count === 1 && curSite().tight ? Math.min(n, RUNWAY2_RANK_TIGHT) : n;
+}
+
 // ── geometry ──
 
 // the tiles from (x0, y0) to (x1, y1): first along the longer side, then the shorter one (an L; city-builder)
@@ -340,8 +347,8 @@ function checkRunway(len, o, opts) {
   let lock = lockedReason(D.unlock[len]);
   if (!self) {
     const count = game.buildings.filter((b) => b.type === 'runway').length;
-    if (count >= RUNWAYS_MAX) return fail(tr('Three runways at most'));
-    lock = lock || lockedReason(RUNWAY_COUNT_RANK[count]);
+    if (count >= RUNWAYS_MAX) return fail(tr('Four runways at most'));
+    lock = lock || lockedReason(runwayCountRank(count));
   }
   if (lock) return fail(lock);
   // session 4: the neighbours took the airport to court — no new runway until they are happier (sim/meters.js)
@@ -413,6 +420,19 @@ function tileStep(tool, x, y) {
       if (t === T_MOUNTAIN) return { reason: tr('Mountains') };
       if (lay === L_HIGHWAY) return { reason: tr('The highway is here') };
       return { cost: landPrice(x, y) };
+    case 'reclaim': {
+      // (round 2 · T2) water within RECLAIM_REACH of dry airport land becomes grass; the land under it is bought with it
+      if (t !== T_WATER) return { have: true };
+      if (lay === L_HIGHWAY) return { reason: tr('The highway is here') };
+      let near = false;
+      for (let dy = -RECLAIM_REACH; dy <= RECLAIM_REACH && !near; dy++) for (let dx = -RECLAIM_REACH; dx <= RECLAIM_REACH && !near; dx++) {
+        const nx = x + dx, ny = y + dy;
+        if (inMap(nx, ny) && game.owned[idx(nx, ny)] && game.terrain[idx(nx, ny)] !== T_WATER) near = true;
+      }
+      if (!near) return { reason: tr('Too far from your land') };
+      const land = game.owned[i] ? 0 : landPrice(x, y);
+      return { cost: Math.round(RECLAIM_PRICE * priceMul()) + land, land };
+    }
     case 'buyHouses':
       if (t !== T_TOWN) return { have: true };
       if (!(run.noise[i] > 0)) return { reason: tr('Only houses in a noise footprint') };
@@ -440,7 +460,7 @@ function checkTiles(tool, tiles) {
     if (s.have) continue;
     if (s.reason) { skipped.push([x, y, s.reason]); continue; }
     if (s.b) { if (seen.has(s.b.id)) continue; seen.add(s.b.id); }
-    steps.push({ x, y, cost: s.cost, b: s.b || null });
+    steps.push({ x, y, cost: s.cost, b: s.b || null, land: s.land || 0 });
     cost += s.cost; fill += s.fill || 0; clear += s.clear && tool.type !== 'bulldoze' ? s.clear : 0;
   }
   const out = placeResult(false, cost, null, extrasWarnings(fill, clear), steps.map((s) => [s.x, s.y]), { steps, skipped });
@@ -506,13 +526,20 @@ function isContactStand(b) {
   return game.buildings.some((t) => t.type === 'terminal' && sideTiles(t, t.dir).some(([x, y]) => mine.has(idx(x, y))));
 }
 
+// the price of upgrade u of building b: its own, or (a terminal's refit) a share of the terminal's price at its size, dearer by half
+// for each level bought
+function upgradeCost(b, u) {
+  const base = u.share ? TERMINALS[b.kind][b.size].price * u.share * (1 + ((b.up && b.up.refit) || 0) * 0.5) : u.price;
+  return base * priceMul();
+}
 // can upgrade `key` of building b be bought now? → { ok, cost, reason, level, max }
 function upgradeCheck(b, key) {
   const u = b && BUILDINGS[b.type].upgrades && BUILDINGS[b.type].upgrades[key];
   if (!u) return placeResult(false, 0, tr('No such upgrade'));
-  const level = (b.up && b.up[key]) || 0, cost = u.price * priceMul(), extra = { level, max: u.max };
+  const level = (b.up && b.up[key]) || 0, cost = upgradeCost(b, u), extra = { level, max: u.max };
   if (level >= u.max) return placeResult(false, cost, tr('Already at the most'), [], [], extra);
   if (b.build) return placeResult(false, cost, tr('Wait until it is built'), [], [], extra);
+  if (u.size !== undefined && b.size < u.size) return placeResult(false, cost, tr('Only on a medium or large terminal'), [], [], extra);
   const lock = lockedReason(u.unlock);
   if (lock) return placeResult(false, cost, lock, [], [], extra);
   if (u.after && !(b.up && b.up[u.after])) return placeResult(false, cost, tr('Needs {name} first', { name: tr(BUILDINGS[b.type].upgrades[u.after].name) }), [], [], extra);

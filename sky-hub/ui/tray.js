@@ -129,7 +129,11 @@ const Tray = (() => {
       const st = f && f.stand && Stands.get(f.stand);
       text = st ? tr('Duty officer: {no} to a {code} stand, late', { no, code: st.code + (st.contact ? '' : ' ' + tr('(remote)')) }) : tr('Duty officer: {no} given a stand, late', { no });
     } else if (k.kind === 'turn') text = tr('Duty officer: trucks sent to {no}, late', { no });
-    else text = tr('Duty officer opened a desk in {name}, late', { name: b ? tr(bName(b)) : '' });
+    else if (k.kind === 'deice') text = tr('Duty officer: {no} de-iced, late', { no: (Flights.get(k.target) || {}).no || '' });
+    else if (k.kind === 'board') text = tr('Duty officer: boarding called for {no}, late', { no: (Flights.get(k.target) || {}).no || '' });
+    else if (k.kind === 'greet') text = tr('Duty officer: the guests of {no} met, late', { no: (Flights.get(k.target) || {}).no || '' });
+    else if (b && (k.kind === 'checkin' || k.kind === 'lane' || k.kind === 'booth')) text = tr('Duty officer opened a desk in {name}, late', { name: tr(bName(b)) });
+    else text = tr('Duty officer dealt with it, late');
     fading('<span class="tRing"><span class="tIcon">👮</span></span><span class="tText"></span>', 'duty');
     listEl.lastChild.querySelector('.tText').textContent = text;
   });

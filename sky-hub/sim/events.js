@@ -94,12 +94,14 @@ const Events = {
   afterSchedule() {
     const ev = this.today();
     if (ev && ev.at <= game.clock && !ev.on) this.start(ev, game.clock);
+    this.chainDawn();
     const m = Calendar.of().m;
     if (YEAR_PEAKS[m]) GameEvents.emit('event', { ev: { id: YEAR_PEAKS[m].id, name: YEAR_PEAKS[m].name, icon: YEAR_PEAKS[m].icon, kind: 'peak', text: tr(YEAR_PEAKS[m].text), on: true } });
   },
 
   // ── the played day ──
   step(t) {
+    this.chainStep(t);
     const ev = this.today();
     if (!ev || ev.over) return;
     if (!ev.on && t >= ev.at) this.start(ev, t);
@@ -172,6 +174,7 @@ const Events = {
         break;
       }
     }
+    this.chainStart(ev, t);
     GameEvents.emit('event', { ev: this.info(ev) });
   },
   end(ev, t) {
@@ -225,8 +228,57 @@ const Events = {
     return ev && ev.id === 'elk' && ev.on && !ev.over && ev.rw === b.id ? 'animal' : null;
   },
 
+  // ── event chains (round 2 · T2; data/events.js EVENT_CHAINS) ──
+  // game.events.chains = [{ id, kind (the chain), step, month (the played day it comes), at (its minute), raised (its task is out) }], .seq
+  chainList() { const s = this.state(); if (!s.chains) { s.chains = []; s.seq = s.seq || 0; } return s.chains; },
+  chainSteps(kind) { const c = EVENT_CHAINS[kind]; return c ? (c.like ? EVENT_CHAINS[c.like].steps : c.steps) : null; },
+  chainStart(ev, t) { if (this.chainSteps(ev.id)) this.chainAdd(ev.id, 0, t); },
+  // step `step` of chain `kind`: on a later played day (its window of hours) or, `days` 0, `at` minutes after minute t
+  chainAdd(kind, step, t) {
+    const S = this.chainSteps(kind)[step], list = this.chainList(), s = this.state();
+    const rnd = seededRandom(hashString('chain:' + game.seed + ':' + kind + ':' + step + ':' + game.month));
+    const at = S.days === 0 ? Math.min(DAY_END - 45, Math.round(t + S.at[0] + rnd() * (S.at[1] - S.at[0])))
+      : Math.round((S.at[0] * 60 + rnd() * (S.at[1] - S.at[0]) * 60) / 5) * 5;
+    list.push({ id: ++s.seq, kind, step, month: game.month + S.days, at, raised: false });
+  },
+  find(id) { return this.chainList().find((c) => c.id === id) || null; },
+  // the minute comes: the follow-up goes to the tray
+  chainStep(t) {
+    for (const c of this.chainList()) {
+      if (c.raised || c.month !== game.month || t < c.at) continue;
+      c.raised = true;
+      Tasks.need('chain', c.id);
+    }
+  },
+  // the dawn: a follow-up of a day that is gone (a skipped month) falls away
+  chainDawn() {
+    const s = this.state();
+    if (s.chains) s.chains = s.chains.filter((c) => c.month >= game.month);
+  },
+  // a follow-up is done (by the player) or missed (the duty officer, the night): its meter moves, the next step is set
+  chainResolve(c, done, t) {
+    const S = this.chainSteps(c.kind)[c.step], v = done ? S.done : S.missed;
+    this.chainMeter(S.meter, v);
+    const s = this.state();
+    s.chains = this.chainList().filter((x) => x !== c);
+    if (c.step + 1 < this.chainSteps(c.kind).length) this.chainAdd(c.kind, c.step + 1, t);
+    GameEvents.emit('chainDone', { kind: c.kind, step: c.step, done, text: tr(S.text), meter: S.meter, value: v });
+  },
+  chainMeter(meter, v) {
+    const m = game.meters;
+    if (meter === 'airlines') {
+      for (const id of Object.keys(game.airlines)) game.airlines[id].mood = clamp(game.airlines[id].mood + v, 0, 100);
+      Meters.updateAirlines();
+    } else if (meter === 'staff') {
+      if (game.people) for (const id of People.list()) { const d = People.dept(id); d.morale = clamp(d.morale + v, 0, 100); }
+      People.updateMeter();
+    } else if (m[meter] !== undefined && m[meter] !== null) m[meter] = clamp(m[meter] + v, 0, 100);
+  },
+  chainText(id) { const c = this.find(id); return c ? tr(this.chainSteps(c.kind)[c.step].text) : ''; },
+
   // ── its tray task (sim/tasks.js): fix (the belts), child, animal ──
   taskValid(kind, target) {
+    if (kind === 'chain') { const c = this.find(target); return !!c && c.raised && c.month === game.month; }
     const ev = this.today();
     if (!ev || !ev.on || ev.over) return false;
     if (kind === 'fix') return ev.id === 'bags';
@@ -235,6 +287,7 @@ const Events = {
     return false;
   },
   taskDo(kind, target, by, right, t) {
+    if (kind === 'chain') { const c = this.find(target); if (c) this.chainResolve(c, by === 'player', t === undefined ? game.clock : t); return true; }
     const ev = this.today();
     if (!ev) return true;
     ev.taskOpen = false;
@@ -253,6 +306,7 @@ const Events = {
     return true;
   },
   taskText(kind, target) {
+    if (kind === 'chain') return this.chainText(target);
     if (kind === 'fix') return tr('The baggage belts are stuck — call the technicians');
     if (kind === 'child') return tr('A child is lost at security — call the parents over the speakers');
     const ev = this.today();
@@ -262,6 +316,8 @@ const Events = {
 
   // ── the night: the month's event for the report ──
   night() {
+    // (a follow-up that came and was not done by nightfall is missed)
+    for (const c of this.chainList().slice()) if (c.raised && c.month === game.month) this.chainResolve(c, false, game.clock);
     const ev = this.today(), out = [];
     if (ev && ev.on) out.push(this.info(ev));
     const m = Calendar.of().m;

@@ -109,6 +109,7 @@ const Cards = (() => {
     const ups = d.upgrades || {};
     for (const k in ups) {
       const u = ups[k], c = upgradeCheck(b, k);
+      if (u.size !== undefined && b.size < u.size) continue;   // (the refit waits for a bigger size)
       const lvl = u.max > 1 ? ' (' + c.level + ' / ' + u.max + ')' : '';
       if (c.level >= u.max) { html += '<p class="fine">✔ ' + tr(u.name) + lvl + '</p>'; continue; }
       html += act('up:' + k, tr(u.name) + lvl, c.cost, c.ok, c.reason);

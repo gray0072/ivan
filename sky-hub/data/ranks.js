@@ -21,6 +21,6 @@ const RANKS = [
     news: '{name} becomes one of the country\'s great airports: five million a year' },
   { n: 5, name: 'International', pax: 15000000, opens: 'Large terminals of every kind, F stands (A380), integrated systems, a third runway',
     news: 'Fifteen million passengers: the world lands at {name}' },
-  { n: 6, name: 'World hub', pax: 30000000, opens: 'The final: Airport of the year, then endless play',
+  { n: 6, name: 'World hub', pax: 30000000, opens: 'The final: Airport of the year, a fourth runway, then endless play',
     news: '{name} is the Airport of the Year: thirty million passengers and counting' }
 ];

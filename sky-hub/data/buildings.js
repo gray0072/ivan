@@ -99,7 +99,9 @@ const BUILDINGS = {
     upkeep: 0.02, staff: 0, needs: ['road'], gives: 'Rent every month' },
 
   terminal: { name: 'Terminal', tab: 'terminals', oriented: true, tall: true, upkeep: 0.03, needs: ['airside', 'landside'],
-    gives: 'Where passengers check in, pass security and board' }   // price, staff, nights, unlock by kind and size: data/terminals.js
+    gives: 'Where passengers check in, pass security and board',
+    // round 2 · T2: the refit of a medium or large terminal — the price is a share of the terminal's own (`share`, placement.js upgradeCost), `size` the least size
+    upgrades: { refit: { name: 'Refit: more capacity', share: REFIT_PRICE, unlock: REFIT_RANK, max: REFIT_MAX, staff: 0, size: 1, gives: 'More passengers an hour and desks without more land' } } }   // price, staff, nights, unlock by kind and size: data/terminals.js
 };
 
 // the build bar's buttons, tab by tab, in order. drag: 'line' (an L from the first tile, like City Builder),
@@ -140,6 +142,8 @@ const BUILD_TOOLS = [
     gives: 'More room: land next to yours, by the tile' },
   { id: 'buyHouses', tab: 'other', type: 'buyHouses', drag: 'rect', name: 'Buy houses', unlock: 3,
     gives: 'Houses in a noise footprint: happier neighbours, the land is yours' },
+  { id: 'reclaim', tab: 'other', type: 'reclaim', drag: 'rect', name: 'Reclaim land', unlock: RECLAIM_RANK,
+    gives: 'Fills the water next to your land with solid ground you can build on, by the tile (costly)' },
   { id: 'bulldoze', tab: 'other', type: 'bulldoze', drag: 'line', name: 'Bulldozer', unlock: 1,
     gives: 'Demolishes, takes up paving, clears forest' }
 ];

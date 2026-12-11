@@ -19,7 +19,7 @@
 //              desks (agents and screeners by the hour), fines (to airlines: delays, diversions), interest (the loan),
 //              repay (the loan paid back); session 3: teams (the departments' wages and chiefs), it (IT's wages),
 //              licences (the systems'), systems (bought), hiring (recruiting a team), retraining, severance, drills,
-//              training; session 4: energy, winter, incidents;
+//              training; session 4: energy, winter, incidents; round 2 · T2: promo, campaign (the marketing campaign);
 //         in:  refund (demolishing), cheat, landing, pax, security, shops, parking, cargo, fuel, stands (parking at
 //              the stand), rent (the brands, a month), loan (money borrowed); session 4: property, transit, special, grant, pso.
 // The day's kinds (DAY_KINDS) are what the played day stands for: the night counts the rest of the month from them.
@@ -29,7 +29,7 @@ const DAY_KINDS = ['landing', 'pax', 'security', 'shops', 'parking', 'cargo', 'f
 const FINANCE_IN = ['landing', 'pax', 'security', 'shops', 'parking', 'cargo', 'fuel', 'stands', 'rent', 'property', 'transit',
   'special', 'grant', 'pso', 'refund', 'loan', 'cheat'];
 const FINANCE_OUT = ['wages', 'teams', 'it', 'licences', 'upkeep', 'energy', 'desks', 'winter', 'fines', 'incidents', 'interest',
-  'repay', 'build', 'land', 'systems', 'hiring', 'retraining', 'severance', 'drills', 'training', 'promo'];
+  'repay', 'build', 'land', 'systems', 'hiring', 'retraining', 'severance', 'drills', 'training', 'promo', 'campaign'];
 // the lines' English names (pass them through tr())
 const FINANCE_NAMES = {
   landing: 'Landing fees', pax: 'Passenger fees', security: 'Security fees', shops: 'Shops and cafés', parking: 'Parking',
@@ -39,7 +39,7 @@ const FINANCE_NAMES = {
   repay: 'Loan repaid', build: 'Building', land: 'Land and houses', systems: 'Systems bought', hiring: 'Recruiting',
   retraining: 'Retraining', severance: 'Severance pay', drills: 'Drills', training: 'Training',
   property: 'Hotel, offices, forwarders', transit: 'Bus and train tickets', special: 'VIP and medical flights', grant: "Owner's grants", pso: 'Public service grant',
-  energy: 'Energy', winter: 'Ploughs and de-icing', incidents: 'Incidents', promo: 'Promotion'
+  energy: 'Energy', winter: 'Ploughs and de-icing', incidents: 'Incidents', promo: 'Promotion', campaign: 'Marketing campaign'
 };
 
 const Finance = {
@@ -152,6 +152,14 @@ const Finance = {
     for (const k of Object.keys(TRANSIT_SHARE)) if (built(k)) transit += dep * TRANSIT_SHARE[k] * TICKET_SHARE[k] * price;
     return { hotel: Math.round(hotel), offices: Math.round(offices), cargo: Math.round(cargo), transit: Math.round(transit),
       total: Math.round(hotel + offices + cargo + transit) };
+  },
+  // what the airport earned a month lately: the mean of the last three closed months' income without the money borrowed, refunds,
+  // cheats and the owner's grants (the marketing campaign's price)
+  earned() {
+    const h = game.finance.history.slice(-3);
+    if (!h.length) return 0;
+    const skip = ['loan', 'refund', 'cheat', 'grant'];
+    return h.reduce((s, e) => s + Object.keys(e.in).reduce((t, k) => t + (skip.indexOf(k) < 0 ? e.in[k] : 0), 0), 0) / h.length;
   },
   // the night: the month's upkeep and wages are paid, its books go into the history → the closed month
   closeMonth() {

@@ -62,6 +62,11 @@ const Actions = {
           game.owned[i] = 1;
           Finance.spend('land', s.cost);
           break;
+        case 'reclaim':
+          game.terrain[i] = T_GRASS; game.elev[i] = 0; game.dens[i] = 0; game.owned[i] = 1;
+          Finance.spend('build', s.cost - (s.land || 0));
+          if (s.land) Finance.spend('land', s.land);
+          break;
         case 'buyHouses':
           game.terrain[i] = T_GRASS; game.dens[i] = 0; game.owned[i] = 1;
           Finance.spend('land', s.cost);
@@ -89,6 +94,7 @@ const Actions = {
     const data = { tool: toolId, count, cost: spent, short };
     if (tool.type === 'buyLand') GameEvents.emit('landBought', data);
     else if (tool.type === 'buyHouses') { run.zonesDirty = true; GameEvents.emit('housesBought', data); }
+    else if (tool.type === 'reclaim') GameEvents.emit('reclaimed', data);
     else if (tool.type === 'bulldoze') GameEvents.emit('bulldozed', Object.assign(data, { refund }));
     else GameEvents.emit('lineBuilt', data);
     if (short) GameEvents.emit('cantBuild', { tool: toolId, reason: tr('Not enough money') });
@@ -240,6 +246,8 @@ const Actions = {
   repayLoan(amount) { return Loans.repay(amount); },
   // the off-season promotion (sim/calendar.js; Finance)
   startPromo() { return Calendar.startPromo(); },
+  // the marketing campaign (round 2 · T2; sim/calendar.js)
+  startCampaign() { return Calendar.startCampaign(); },
 
   // ── people and automation (session 3) ──
   // a service to a level 0..3 (up or down); how = 'retrain' | 'fire' for the jobs it frees → Systems.check's numbers

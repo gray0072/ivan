@@ -20,8 +20,8 @@ const Terminal = {
   growing(b) { return !!(b.build && b.build.from !== undefined); },
   // the most of each it can have now: { counters, lanes, booths }
   max(b) {
-    const d = TERMINALS[b.kind][b.size];
-    return { counters: d.counters, lanes: d.security, booths: d.passportMax };
+    const d = TERMINALS[b.kind][b.size], k = refitK(b);
+    return { counters: Math.round(d.counters * k), lanes: Math.round(d.security * k), booths: Math.round(d.passportMax * k) };
   },
   // the terminal's desks and shop places, made or grown to its size (half installed; low-cost booths none at first)
   ensure(b) {

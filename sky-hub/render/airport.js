@@ -380,7 +380,7 @@ const Airport = (() => {
     img.width = Math.round(wpx * r); img.height = Math.round(hpx * r);
     const g = img.getContext('2d');
     const pal = Ground.palette();
-    const emoji = { buyLand: '🏷️', buyHouses: '🏘️', bulldoze: '🚜' }[tool.id];
+    const emoji = { buyLand: '🏷️', buyHouses: '🏘️', reclaim: '🏗️', bulldoze: '🚜' }[tool.id];
     if (emoji) {
       const s = img.height * 0.9;
       Icons.image(emoji, null, (im) => g.drawImage(im, (img.width - s) / 2, (img.height - s) / 2, s, s));

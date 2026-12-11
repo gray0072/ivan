@@ -22,7 +22,7 @@
 // Used by sim/flights.js, sim/turnaround.js, sim/passengers.js, sim/pace.js, Actions and the tray.
 // Events: taskNew { task }, taskDone { task, by: 'player' | 'duty' | 'team' | 'system', late }, taskExpired { task }.
 
-const TASK_ICONS = { stand: '🛬', turn: '⛽', checkin: '🧳', lane: '🛂', booth: '🛃', plough: '❄️', deice: '🧊', animal: '🐦', fix: '🔧', child: '🧒', board: '📢', greet: '🎩' };
+const TASK_ICONS = { stand: '🛬', turn: '⛽', checkin: '🧳', lane: '🛂', booth: '🛃', plough: '❄️', deice: '🧊', animal: '🐦', fix: '🔧', child: '🧒', board: '📢', greet: '🎩', chain: '🤝' };
 // the kinds whose target is a flight (a flight that left takes them with it)
 const FLIGHT_TASKS = ['stand', 'turn', 'deice', 'board', 'greet'];
 
@@ -47,7 +47,7 @@ const Tasks = {
     const t = game.clock, dom = TASK_DOMAIN[kind];
     // a team or a system does it (sim/systems.js route: the team as far as its absence and strikes let it, a broken
     // system's staff as far as their drill lets them); the rest comes to the tray
-    const r = kind === 'greet' ? null : Systems.route(dom, kind, target);
+    const r = kind === 'greet' || kind === 'chain' ? null : Systems.route(dom, kind, target);
     if (r) {
       d.later.push({ kind, target, at: t + r.delay, by: r.by, right: r.right, dom });
       return;
@@ -76,7 +76,7 @@ const Tasks = {
     if (kind === 'board') { const f = Flights.get(target); return !!f && !!f.tr && f.tr.call === 'asked'; }
     if (kind === 'greet') { const f = Flights.get(target); return !!f && !!f.tr && f.inBlock !== null && f.offBlock === null; }
     if (kind === 'plough') { const rw = run.byId.get(target); return !!rw && rw.type === 'runway' && Weather.snowOn(target) >= SNOW_TASK_MM && !Weather.ploughing(target); }
-    if (kind === 'animal' || kind === 'fix' || kind === 'child') return Events.taskValid(kind, target);
+    if (kind === 'animal' || kind === 'fix' || kind === 'child' || kind === 'chain') return Events.taskValid(kind, target);
     const b = run.byId.get(target);
     if (!b || b.type !== 'terminal') return false;
     if (kind === 'checkin') return Terminal.open(b, 'counters') < Terminal.usable(b, 'counters');
@@ -114,7 +114,7 @@ const Tasks = {
         return true;
       }
       case 'plough': return Weather.plough(target, t);
-      case 'animal': case 'fix': case 'child': return Events.taskDo(kind, target, by, true, t);
+      case 'animal': case 'fix': case 'child': case 'chain': return Events.taskDo(kind, target, by, true, t);
       case 'checkin': case 'lane': case 'booth': {
         const b = run.byId.get(target), what = { checkin: 'counters', lane: 'lanes', booth: 'booths' }[kind];
         const which = { checkin: 'checkin', lane: 'security', booth: 'passport' }[kind];
@@ -197,6 +197,8 @@ const Tasks = {
       const rw = run.byId.get(k.target);
       text = tr('Snow on the runway: {mm} mm — send the ploughs', { mm: Math.round(Weather.snowOn(k.target)) });
       b = rw || null;
+    } else if (k.kind === 'chain') {
+      text = Events.taskText('chain', k.target);
     } else if (k.kind === 'animal' || k.kind === 'fix' || k.kind === 'child') {
       text = Events.taskText(k.kind, k.target);
       b = run.byId.get(k.target) || null;

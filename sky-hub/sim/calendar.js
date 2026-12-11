@@ -22,7 +22,7 @@ const Calendar = {
   },
   winter(month) { return this.season(month) === 'winter'; },
   // the country's demand × for that month (data/countries.js season), × PROMO_DEMAND in the months of a promotion
-  seasonDemand(month) { return this.baseSeason(month) * (this.promoOn(month) ? PROMO_DEMAND : 1); },
+  seasonDemand(month) { return this.baseSeason(month) * (this.promoOn(month) ? PROMO_DEMAND : 1) * (this.campaignOn(month) ? CAMPAIGN_DEMAND : 1); },
   baseSeason(month) { return countryDef().season[this.of(month).m]; },
   // the year ahead of the season from this month: [{ month, m, k (demand ×), rel (against the year's mean) }]
   outlook(n) {
@@ -51,9 +51,27 @@ const Calendar = {
     GameEvents.emit('promo', { promo: game.promo });
     return { ok: true, reason: null };
   },
-  // the night: a month of the promotion is paid
+  // the marketing campaign (round 2 · T2; Finance, from rank CAMPAIGN_RANK): CAMPAIGN_MONTHS months of CAMPAIGN_DEMAND × the demand, a
+  // month costs CAMPAIGN_SHARE of what the airport earned a month lately (Finance.earned)
+  campaignOn(month) { const p = game.campaign, mo = month === undefined ? game.month : month; return !!p && mo >= p.from && mo < p.until; },
+  campaignCost() { return Math.max(Math.round(CAMPAIGN_MIN * countryDef().price), Math.round(Finance.earned() * CAMPAIGN_SHARE)); },
+  campaignCheck() {
+    if (game.rank < CAMPAIGN_RANK) return { ok: false, reason: tr('Locked: rank {n}', { n: CAMPAIGN_RANK }) };
+    if (this.campaignOn()) return { ok: false, reason: tr('A campaign is already running') };
+    if (game.money < this.campaignCost()) return { ok: false, reason: tr('Not enough money') };
+    return { ok: true, reason: null };
+  },
+  startCampaign() {
+    const c = this.campaignCheck();
+    if (!c.ok) return c;
+    game.campaign = { from: game.month, until: game.month + CAMPAIGN_MONTHS };
+    GameEvents.emit('campaign', { campaign: game.campaign });
+    return { ok: true, reason: null, cost: this.campaignCost() };
+  },
+  // the night: a month of the promotion and of the campaign is paid
   night() {
     if (this.promoOn()) Finance.spend('promo', this.promoCost());
+    if (this.campaignOn()) Finance.spend('campaign', this.campaignCost());
   },
   // the country's light climate that month: { temp, snow, fog, wind, light }
   climate(month) {

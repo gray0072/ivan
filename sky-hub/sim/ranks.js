@@ -63,8 +63,18 @@ const Ranks = {
     const rw = short.find((s) => s.res === 'runway');
     if (rw) {
       const count = game.buildings.filter((b) => b.type === 'runway').length;
-      if (count < RUNWAYS_MAX && RUNWAY_COUNT_RANK[count] > game.rank)
-        return tr('The runway is full at {at}: a second runway opens at rank {n}', { at: Market.hoursText(rw.hours), n: RUNWAY_COUNT_RANK[count] });
+      const at = Market.hoursText(rw.hours);
+      if (count < RUNWAYS_MAX && runwayCountRank(count) > game.rank) {
+        const n = runwayCountRank(count);
+        return count <= 1 ? tr('The runway is full at {at}: a second runway opens at rank {n}', { at, n })
+          : count === 2 ? tr('The runways are full at {at}: a third runway opens at rank {n}', { at, n })
+            : tr('The runways are full at {at}: a fourth runway opens at rank {n}', { at, n });
+      }
+      // (round 2 · T2) the rank is there: say how to get the next runway, also where the floor is narrow
+      if (count < RUNWAYS_MAX && count >= 1) {
+        return count === 1 ? tr('The runway is full at {at}: build a second one beside it (it may be short, parallel or offset along the first)', { at })
+          : tr('The runways are full at {at}: build another runway beside them (short, parallel or offset)', { at });
+      }
     }
     for (const s of short) {
       if (s.res !== 'terminal') continue;
@@ -98,8 +108,10 @@ const Ranks = {
     }
     const lv = LEVEL_RANK.indexOf(n);
     if (lv > 0) out.push({ kind: 'level', id: 'level' + lv, name: ['', 'Teams for every service', 'The first systems', 'Integrated systems'][lv] });
-    const rw = RUNWAY_COUNT_RANK.indexOf(n);
-    if (rw > 0) out.push({ kind: 'runways', id: 'runway' + (rw + 1), name: rw === 1 ? 'A second runway' : 'A third runway' });
+    // (a tight site's second runway opens earlier: runwayCountRank)
+    for (let count = 1; count < RUNWAYS_MAX; count++) {
+      if (runwayCountRank(count) === n) out.push({ kind: 'runways', id: 'runway' + (count + 1), name: count === 1 ? 'A second runway' : count === 2 ? 'A third runway' : 'A fourth runway' });
+    }
     if (n === GREEN_RANK) out.push({ kind: 'meter', id: 'green', name: 'The Green score' });
     if (n === FINALE_RANK) out.push({ kind: 'final', id: 'final', name: 'Airport of the year' });
     return out;

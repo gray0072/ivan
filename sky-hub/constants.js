@@ -28,7 +28,7 @@ const SPEEDS = [0, 0.5, 1, 2, 4];     // ⏸ ½ 1 2 4
 const SPEED_DEFAULT = 2;        // index into SPEEDS: 1×
 const DAY_START = 5 * 60;       // the played day starts at 05:00 (minutes)
 const DAY_END = 23 * 60 + 30;   // and ends at 23:30; then the night counts the rest of the month
-const HOUR_SECONDS = { busy: 60, idle: 6, empty: 1 };   // real seconds per game hour at 1× by pace (sim/pace.js): tasks in the tray / flights but nothing to do / no flights left
+const HOUR_SECONDS = { busy: 60, idle: 4, empty: 1 };   // real seconds per game hour at 1× by pace (sim/pace.js): tasks in the tray / flights but nothing to do / no flights left
 const NIGHT_SECONDS = 2.5;      // real seconds the night lasts at 1× (the renderer darkens the map meanwhile)
 const START_MONTH = 2;          // the game starts in March (0 = January) of year 1
 const MONTHS_PER_YEAR = 12;
@@ -38,9 +38,19 @@ const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'Ju
 const WAGE_MONTH = 45000;       // what one member of staff costs a month with all taxes, × the country's wage level
 const DEMOLISH_REFUND = 0.1;    // share of a building's price given back when it is demolished
 const MOVE_SHARE = 0.15;        // moving a building (the card's Move) costs this share of its value, plus clearing at the new place
+// round 2 · T2: the refit of a MEDIUM or LARGE terminal (its card, upgrade 'refit'): no land, the capacity (passengers an hour, desks) × (1 + REFIT_K a level)
+// for REFIT_PRICE of the terminal's own price a level, up to REFIT_MAX levels, from rank REFIT_RANK — the cash sink of a terminal that cannot grow any more
+// (a large one) or must wait for the rank of its next size
+const REFIT_RANK = 4;
+const REFIT_K = 0.2, REFIT_MAX = 2, REFIT_PRICE = 0.3;
 const EXPAND_EXTRA = 0.2;       // growing a terminal (or lengthening a runway) costs the price difference + this share of it
 const FOREST_CLEAR_PRICE = 0.2 * MIO;   // per forest tile cleared (by building on it or by the bulldozer)
 const ROCK_CLEAR_PRICE = 0.1 * MIO;     // per lava-rock tile levelled under a building
+// round 2 · T2: land reclamation (the build bar's Reclaim tool, rank RECLAIM_RANK): per water tile within RECLAIM_REACH tiles of the airport's dry
+// land it turns into solid ground you can build on (the sea of an island or a coast, a valley's river) — a costly cash sink where the land is the limit
+const RECLAIM_PRICE = 14 * MIO;
+const RECLAIM_RANK = 3;
+const RECLAIM_REACH = 4;
 const FILL_PRICE = 6 * MIO;     // the embankment: per water tile filled under a runway, a taxiway, an apron or a road
 const BULLDOZE_PRICE = 0.05 * MIO;      // per tile the bulldozer clears of a paved layer or a fence
 const LAND_WATER_SHARE = 0.5;   // a water tile costs this share of the site's land price
@@ -55,9 +65,12 @@ const RUNWAY_TILES = { 1800: 36, 2500: 50, 3300: 66 };   // tiles of 50 m
 const RUNWAY_STRIP = 2;         // tiles on each side of a runway kept free: nothing but taxiways and aprons, owned land
 const APPROACH_LEN = 15;        // tiles beyond each runway end where nothing tall may stand
 const APPROACH_HALF = 2;        // the approach zone is 2 · 2 + 1 = 5 tiles wide
-const RUNWAYS_MAX = 3;
-const RUNWAY_COUNT_RANK = [1, 4, 5];   // the rank that opens the first, the second and the third runway (session 4 · A2: the third
-                                       // at rank 5, was 6 — Arlanda and Helsinki-Vantaa fly three at ≈ 20–27 M a year)
+const RUNWAYS_MAX = 4;
+const RUNWAY_COUNT_RANK = [1, 4, 5, 6];   // the rank that opens the first, the second, the third and the fourth runway (session 4 · A2: the
+                                       // third at rank 5, was 6 — Arlanda and Helsinki-Vantaa fly three at ≈ 20–27 M a year; round 2 · T2:
+                                       // the fourth at rank 6 — the post-finale growth, Heathrow-style busy hubs have four)
+const RUNWAY2_RANK_TIGHT = 3;   // round 2 · T2: on a tight site (data/sites.js `tight`: the island, the valley) the SECOND runway opens
+                                // already at this rank — one runway there carries 4–10 M a year, too little for rank 4 (runwayCountRank)
 const FIRE_CATEGORY_BASE = 6;   // a fire station's category with no extra trucks; each truck +1 (up to 10)
 const FIRE_COVER = 40;          // session 4 · A2: tiles (2 km) a fire station's trucks reach in the 3 minutes ICAO allows, from its footprint (fireCover)
 const NOISE_APPROACH = 24;      // tiles the noise footprint reaches beyond each end of a 1 800 m runway (× length / 1 800)
@@ -85,7 +98,7 @@ const DAY_SCORE_MIN = 0.25;     // the played day's score counts at least this m
 const DAY_SCORE_W = { tasks: 0.3, onTime: 0.35, queues: 0.2, bags: 0.15 };   // what makes the day's score
 const QUEUE_OK_MIN = 10;        // minutes of queue a passenger takes calmly (the day's queue score falls above it)
 const PACE_LOOKAHEAD = 10;      // game minutes ahead a task for the player's hands keeps the busy pace …
-const PACE_COOLDOWN = 5;        // … and after the tray empties (the player sees what the tap did; no whiplash)
+const PACE_COOLDOWN = 4;        // … and after the tray empties (the player sees what the tap did; no whiplash) (round 2 · T1: 5 → 4 with idle 6 → 4 s an hour: rank 6 ≈ 25 min sooner; 3 broke Hard — the tasks came in a faster pace)
 const AUTO_SLOW_TASKS = 3;      // Easy: with this many tasks in the tray the game slows down …
 const AUTO_SLOW_X = 2;          // … to this × the real seconds of a game hour
 const TRAY_MAX = 8;             // tasks the tray holds; more go straight to the duty officer
@@ -99,7 +112,9 @@ const TASK_DEADLINE = { stand: 10, turn: 10, checkin: 12, lane: 12, booth: 12,
 const DUTY_LATE = { stand: 6, turn: 10, checkin: 20, lane: 20, booth: 20, plough: 40, deice: 15, animal: 25, fix: 60, child: 30, board: 12, greet: 20 };
 // the guests who ask for the director in person (Tasks.greets): from this rank, … 
 const GREET_MIN_RANK = 4;       // … business jets always, a charter group (GREET_CHARTER of them) in a month with the season's demand ≥ GREET_PEAK, a delegation on GREET_DELEGATION of the long-haul and national flights
-const GREET_PEAK = 1.25, GREET_CHARTER = 0.25, GREET_DELEGATION = 0.1;   // (the first try, 1 / 0.3, gave 51 tasks a month at rank 5 and rank 6 half as late again in real time)
+const GREET_PEAK = 1.25;        // (the first try, 1 / 0.3, gave 51 tasks a month at rank 5 and rank 6 half as late again in real time)
+const GREET_CHARTER = 0.1;      // round 2 · T1: 0.25 → 0.1 …
+const GREET_DELEGATION = 0.03;  // … and 0.1 → 0.03: the greets kept the busy pace on all day, rank 6 came ≈ 50 min later in real time (se.capital 363 → 414 min)
 const GREET_MOOD = { done: 2, missed: -3 };   // the airline's mood: the director came / the duty officer did it late
 const DUTY_RIGHT = 0.6;         // the share of the duty officer's choices that are good ones
 const DUTY_FINE = 8000;         // what an airline charges when the duty officer sends its aircraft to a poor stand
@@ -117,6 +132,7 @@ const WAVES = {
   cargo:    [3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 4, 4],
   business: [0, 1, 3, 3, 3, 2, 2, 2, 2, 3, 3, 3, 2, 1, 0, 0, 0, 0, 0]
 };
+const WAVE_FLAT = 0.4;           // round 2 · T1: the share of a flat day blended into every wave above (0 = the waves as they are): peak hours 2.4 × the mean → ≈ 1.8 ×, so the hands' busiest minute is lower
 const TURN_SLACK = [10, 30];    // game minutes of slack a schedule adds to a turnaround (from … to)
 const ARR_JITTER = [-6, 14];    // minutes an arrival comes early (−) or late against its schedule
 const FIRST_ARR_MIN = 20;       // the first arrivals of the day at DAY_START + this; the last departure by DAY_END − LAST_DEP_MIN
@@ -165,6 +181,7 @@ const BAG_CART_MIN = 6;         // game minutes the baggage carts take at the ho
 const BAG_CLAIM_MIN = 4;        // … and from the aircraft to the belt in the hall
 const ONTIME_MIN = 15;          // a departure up to this late is on time
 const DELAY_FINE_MIN = 150;     // a fine per minute of a delay the airport caused beyond ONTIME_MIN (× the aircraft's mtow / 80)
+const DELAY_FINE_CAP_MIN = 90;    // round 2 · T1: minutes of a delay that are fined at most per flight (an airline reroutes or cancels beyond it): a jammed runway cost 1 B a month in fines and a sensible game went bankrupt at rank 5
 const DIVERT_FINE = 200000;     // an arrival sent elsewhere because of the airport
 
 // ── passengers and terminals (sim/passengers.js, terminal.js) ──
@@ -220,6 +237,17 @@ const SEASON_WARN_MONTHS = 2;            // the night report warns this many mon
 const SEASON_BIG = 1.25, SEASON_QUIET = 0.75;
 const PROMO_COST = 6 * MIO;     // the off-season promotion (Finance): a month's cost (× the country's price) …
 const PROMO_MONTHS = 3, PROMO_DEMAND = 1.25;   // … for this many months, × the season's demand while it runs
+// round 2 · T2: the marketing campaign (Finance, from rank CAMPAIGN_RANK; Calendar.startCampaign) — a cash sink that raises demand where
+// the airport has money and nothing to build: × CAMPAIGN_DEMAND for CAMPAIGN_MONTHS months, a month costs CAMPAIGN_SHARE of the last
+// three months' income (at least CAMPAIGN_MIN × the country's price). It stacks with the off-season promotion.
+const CAMPAIGN_RANK = 3;
+const CAMPAIGN_MONTHS = 6, CAMPAIGN_DEMAND = 1.2, CAMPAIGN_SHARE = 0.18, CAMPAIGN_MIN = 4 * MIO;
+// round 2 · T2: event chains (data/events.js EVENT_CHAINS, sim/events.js): a strike, a VIP visit, a power cut or stuck belts leave one or two
+// follow-up tasks for the director on the next played days ('chain' tasks). Done by the player: the step's `done` gain on its meter; left to
+// the duty officer or to the night: its `missed` loss. A chain task has CHAIN_DEADLINE game minutes to its deadline and the duty officer is
+// CHAIN_DUTY_LATE late on top (the two tables of the tray's tasks above get the new kind here).
+const CHAIN_DEADLINE = 16, CHAIN_DUTY_LATE = 30;
+TASK_DEADLINE.chain = CHAIN_DEADLINE; DUTY_LATE.chain = CHAIN_DUTY_LATE;
 const ATTRACT_RANGE = [0.7, 1.3];       // what the meters, the charges and the roads make of the demand
 const CHARGE_ATTRACT = { low: 1.08, normal: 1, high: 0.88 };
 const AIRLINE_OFFER_MONTHS = 2; // an airline offer at most this often

@@ -31,7 +31,8 @@ const Pace = {
     if (n) {
       run.busyUntil = game.clock + PACE_COOLDOWN;
       const slow = diff().autoSlow && n >= AUTO_SLOW_TASKS;
-      return this.res('busy', slow ? 'slow' : 'tasks', n, slow ? AUTO_SLOW_X : 1);
+      if (slow) return this.res('busy', 'slow', n, AUTO_SLOW_X);
+      return this.res('busy', 'tasks', n, 1);
     }
     const t = game.clock, ahead = t + PACE_LOOKAHEAD;
     let live = false;

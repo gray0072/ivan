@@ -26,7 +26,10 @@ const Schedule = {
   },
   // the minute of the day at share q (0..1) of a kind's departures between lo and hi
   quantile(kind, q, lo, hi) {
-    const w = WAVES[kind] || WAVES.network, H0 = Math.floor(DAY_START / 60);
+    const w0 = WAVES[kind] || WAVES.network, H0 = Math.floor(DAY_START / 60);
+    // (round 2 · T1: every wave is blended with a flat day by WAVE_FLAT, so a rank-4 airport does not get 16 arrivals in a quarter of an hour)
+    const live = w0.filter((x) => x > 0), avg = live.length ? live.reduce((p, x) => p + x, 0) / live.length : 0;
+    const w = w0.map((x) => (x ? x * (1 - WAVE_FLAT) + avg * WAVE_FLAT : 0));
     const seg = [];
     let total = 0;
     for (let k = 0; k < w.length; k++) {

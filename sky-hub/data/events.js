@@ -59,3 +59,24 @@ const EVENTS = {
 
 // the peak every year has: Christmas (December), on top of the countries' seasons (data/countries.js season)
 const YEAR_PEAKS = { 11: { id: 'christmas', name: 'Christmas', icon: '🎄', demand: 'christmas', text: 'Christmas: families fly home' } };
+
+// round 2 · T2: event chains — an event that happened (strike, handlers, vip, power, bags) leaves follow-up tasks for the director on the next
+// played days (sim/events.js chains; the tray's 'chain' kind). EVENT_CHAINS[id] = { like: another chain's steps } or { steps: [{ days, at, text,
+// meter, done, missed }] }: `days` the played days after the previous step (0 = the same day, `at` then minutes after it), `at` [from, to] the game
+// hours of the day it comes in, `text` the tray's line, `meter` what it moves: 'airlines' (every airline's mood), 'staff' (every department's
+// morale), 'passengers', 'neighbours' or 'safety' (the meters), `done` the gain when the player does it, `missed` (a negative number) when the
+// duty officer does it late or the night falls first.
+const EVENT_CHAINS = {
+  strike: { steps: [
+    { days: 1, at: [9, 12], text: 'After the strike the union asks for a word: meet its representative', meter: 'staff', done: 4, missed: -4 },
+    { days: 1, at: [10, 15], text: 'Journalists ask how the airport will keep the peace: give them a short statement', meter: 'passengers', done: 3, missed: -3 }] },
+  handlers: { like: 'strike' },
+  vip: { steps: [
+    { days: 0, at: [90, 90], text: 'The VIP is leaving: see the guest off at the stand', meter: 'airlines', done: 4, missed: -3 },
+    { days: 1, at: [10, 14], text: "The VIP's office phones to thank the airport: arrange a photo for the local paper", meter: 'neighbours', done: 3, missed: -1 }] },
+  power: { steps: [
+    { days: 1, at: [8, 11], text: 'The grid company asks to inspect the backup power: let its engineers in', meter: 'safety', done: 3, missed: -3 },
+    { days: 1, at: [10, 14], text: 'The airlines want to know what went wrong in the power cut: call them with the report', meter: 'airlines', done: 3, missed: -3 }] },
+  bags: { steps: [
+    { days: 1, at: [9, 13], text: 'Passengers whose bags were late queue at the desk: go and apologise', meter: 'passengers', done: 3, missed: -3 }] }
+};

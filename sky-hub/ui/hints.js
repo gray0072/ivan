@@ -157,17 +157,25 @@ const Hints = (() => {
     let top = Math.round(hud.bottom) + 8;
     if (bn.style.opacity === '1') {
       const r = bn.getBoundingClientRect(), h = box.getBoundingClientRect();
-      if (r.right > h.left && r.left < h.right && r.bottom + 6 > top) top = Math.round(r.bottom) + 6;
+      // … unless that pushes it onto the goals or the build bar (a short screen): then the banner, for its few seconds, covers its top
+      const pushed = Math.round(r.bottom) + 6, nt = document.getElementById('notices').getBoundingClientRect(), bt = document.getElementById('buildbar').getBoundingClientRect().top;
+      const floor = Math.min(nt.height > 0 && nt.right > h.left ? nt.top : 1e5, bt || 1e5);
+      if (r.right > h.left && r.left < h.right && r.bottom + 6 > top && pushed + h.height < floor - 4) top = pushed;
     }
     const v = top + 'px';
     if (box.style.top !== v) box.style.top = v;
+    // the night report (bottom right, tall with an owner's letter) wins the corner: the hint waits, unseen, until it closes
+    const nc = document.getElementById('nightCard'), n = nc.hidden ? null : nc.getBoundingClientRect(), hh = box.getBoundingClientRect();
+    box.classList.toggle('veiled', !!n && n.left < hh.right && n.right > hh.left && top + hh.height + 4 > n.top);
   }
 
   // ---------- every frame ----------
   function update(playing) {
-    if (!playing || !game || !on()) { if (cur || !box.hidden) { cur = null; box.hidden = true; BuildBar.hint(null); } return; }
+    if (!playing || !game || !on()) { document.body.classList.remove('hinting'); if (cur || !box.hidden) { cur = null; box.hidden = true; BuildBar.hint(null); } return; }
     const now = performance.now();
     box.classList.toggle('under', !!Cards.building);
+    // body.hinting: a short landscape screen (styles.css) puts the goals away while a hint takes their place
+    document.body.classList.toggle('hinting', !box.hidden && !Cards.building);
     if (!box.hidden) place();
     if (now - checkAt < HINT_CHECK_MS || now < startAt) return;
     checkAt = now;

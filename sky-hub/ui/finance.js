@@ -64,6 +64,12 @@ const FinanceScreen = (() => {
     }).join('') + '</svg>';
     const p = game.promo, on = Calendar.promoOn();
     h += '<div class="btnRow"><button class="btn" data-promo="1"' + (on ? ' disabled' : '') + '>' + esc(on ? tr('Promotion runs until {month}', { month: mname(p.until) }) : tr('Off-season promotion: {money} a month for {n} months, demand ×{x}', { money: fmtMoney(Calendar.promoCost()), n: PROMO_MONTHS, x: PROMO_DEMAND })) + '</button></div>';
+    // round 2 · T2: the marketing campaign — more demand for money, from rank CAMPAIGN_RANK
+    if (game.rank >= CAMPAIGN_RANK) {
+      const cOn = Calendar.campaignOn(), c = game.campaign;
+      h += '<div class="btnRow"><button class="btn" data-campaign="1"' + (cOn ? ' disabled' : '') + '>' + esc(cOn ? tr('Campaign runs until {month}', { month: mname(c.until) })
+        : tr('Marketing campaign: {money} a month for {n} months, demand ×{x}', { money: fmtMoney(Calendar.campaignCost()), n: CAMPAIGN_MONTHS, x: CAMPAIGN_DEMAND })) + '</button></div>';
+    }
     return h;
   }
 
@@ -90,6 +96,15 @@ const FinanceScreen = (() => {
     else h += money();
     panel.innerHTML = h;
     if (tab === 'depts') PeopleUI.paint(panel);
+    // a tab row wider than the panel (Russian on a phone) fades at the edge it goes on past, as the build bar's tabs do
+    const ft = panel.querySelector('.finTabs');
+    if (ft) {
+      const fade = () => { ft.classList.toggle('moreR', ft.scrollLeft + ft.clientWidth < ft.scrollWidth - 2); ft.classList.toggle('moreL', ft.scrollLeft > 2); };
+      const on = ft.querySelector('.on');
+      if (on && on.offsetLeft + on.offsetWidth > ft.clientWidth) ft.scrollLeft = on.offsetLeft - 24;
+      fade();
+      ft.addEventListener('scroll', fade, { passive: true });
+    }
   }
 
   // ---------- Analytics: a few small charts ----------
@@ -209,6 +224,7 @@ const FinanceScreen = (() => {
     if (tab === 'depts') { if (PeopleUI.click(b)) { if (state === 'screen' && Screens.current === 'finance') render(); } return; }
     let r = null;
     if (b.dataset.promo) { r = Actions.startPromo(); if (r.ok) Hud.banner(tr('Promotion started: demand ×{x} for {n} months', { x: PROMO_DEMAND, n: PROMO_MONTHS })); }
+    if (b.dataset.campaign) { r = Actions.startCampaign(); if (r.ok) Hud.banner(tr('Campaign started: demand ×{x} for {n} months', { x: CAMPAIGN_DEMAND, n: CAMPAIGN_MONTHS })); }
     if (b.dataset.charge) { const [kind, lv] = b.dataset.charge.split(':'); r = Actions.setCharges(kind, lv); }
     if (b.dataset.loan && b.dataset.loan.startsWith('take')) { const a = b.dataset.loan.split(':')[1]; r = Actions.takeLoan(a === 'max' ? Loans.room() : +a || undefined); if (r.ok) Hud.banner(tr('Loan taken: +{money}', { money: fmtMoney(r.amount) })); }
     if (b.dataset.loan && b.dataset.loan.startsWith('repay')) { const a = b.dataset.loan.split(':')[1]; r = Actions.repayLoan(a === 'max' ? game.loan : +a || undefined); if (r.ok) Hud.banner(tr('Loan repaid: {money}', { money: fmtMoney(r.amount) })); }

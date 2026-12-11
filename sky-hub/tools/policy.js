@@ -44,7 +44,7 @@ const Policy = {
   // ── acting ──
   // (minor: a drag that comes with a placement — the paving, the land under it: tools/bot.js BUILD_MINOR, and not
   // counted against maxActs; a tap — a button on a card or a screen, no place to choose: BUILD_TAP, counted)
-  TAPS: /^(loan|desk|drills|houses|ploughs|lights|ils|bridge|fire trucks|fuel truck|team|system|expand|resurface|lengthen)/,
+  TAPS: /^(loan|desk|drills|houses|ploughs|lights|ils|bridge|refit|campaign|reclaim|fire trucks|fuel truck|team|system|expand|resurface|lengthen)/,
   note(what, r, minor) {
     if (minor) this.minor++; else { this.acts++; if (this.TAPS.test(what)) this.taps++; }
     this.log.push({ m: game.month, what, ok: !!(r && r.ok), why: r && !r.ok ? r.reason : undefined });
@@ -173,7 +173,9 @@ const Policy = {
       const hb = this.highwayB(a0 + 1);
       for (let b = 7 + h; b < hb && fine; b++) if (!this.free(a0 + 1, b, [L_ROAD])) fine = false;
       if (!fine) continue;
-      const c = this.dry(() => placeCheck(tool, o));
+      let c = this.dry(() => placeCheck(tool, o));
+      // (round 2 · T2) water in the way of the plot: reclaimed (rank RECLAIM_RANK) when the money is there, then checked again
+      if (!c.ok && /water/i.test(c.reason || '') && this.reclaimFor(a0, w, h)) c = this.dry(() => placeCheck(tool, o));
       if (!c.ok) continue;
       const near = a0 < m ? a0 + w - 1 : a0;
       // (only a terminal gets apron and taxiway in front: paved before a fuel farm or a hall is placed they could stand
@@ -195,6 +197,28 @@ const Policy = {
       return r;
     }
     return this.want(what, 'no room');
+  },
+  // the water tiles of a landside plot (columns a0 … a0 + w − 1, rows 7 … 7 + h − 1) turned into land with the Reclaim tool, as far as the
+  // money goes (the reach of the tool is a few tiles from the land you own: a few passes, each pushes the shore out) → true when the plot is dry
+  reclaimFor(a0, w, h) {
+    if (game.rank < RECLAIM_RANK || this.prof === 'donothing' || this.reclaimBad === game.month) return false;
+    const wet = () => { let n = 0; for (let a = a0; a < a0 + w; a++) for (let b = 7; b < 7 + h; b++) { const i = this.at(a, b); if (i >= 0 && game.terrain[i] === T_WATER) n++; } return n; };
+    let n = wet();
+    if (!n) return false;
+    const per = RECLAIM_PRICE * priceMul() + curSite().landPrice * countryDef().price;
+    if (!this.afford(n * per + 100 * MIO * priceMul(), true)) return false;
+    const r = this.span(a0, 7, a0 + w - 1, 6 + h);
+    for (let pass = 0; pass < 6 && n; pass++) {
+      const res = Actions.tiles('reclaim', r.x0, r.y0, r.x1, r.y1);
+      // (round 2 · T1: a refused pass — out of reach, too dear — is not an action of the player's, and not tried again this month:
+      // the search over the row's places called it 63 times a month and each counted as a tap of the bot's real time)
+      if (!res || !res.ok) { this.reclaimBad = game.month; break; }
+      this.note('reclaim', res);
+      const left = wet();
+      if (left === n) break;
+      n = left;
+    }
+    return n === 0;
   },
   // a landside building across the highway (it touches the highway: its road), so the terminal row stays free
   beyond(tool, what) {
@@ -312,6 +336,11 @@ const Policy = {
       // not yet: meanwhile a much cheaper new terminal of a kind whose demand is left and an airline would fly from
       if (this.cheaper(c.cost)) return;
       return this.want('expand ' + b.kind, 'money');
+    }
+    // (round 2 · T2) the largest size, or the next one still locked: a refit adds capacity with no land (REFIT_*), before another terminal is looked for
+    if (b.size >= 2 || (b.size >= 1 && TERMINALS[b.kind][b.size + 1].unlock > game.rank)) {
+      const rc = upgradeCheck(b, 'refit');
+      if (rc.ok && this.afford(rc.cost, true)) { this.note('refit', Actions.upgrade(b.id, 'refit')); return; }
     }
     if (b.size >= 2 || TERMINALS[b.kind][b.size + 1].unlock > game.rank) {
       // not before rank 2, and not while the terminals of the kind still have room for flights
@@ -475,30 +504,39 @@ const Policy = {
     if (game.buildings.filter((b) => b.type === type).length >= Terminal.list().length) return;
     this.row(type, type, type === 'bagSystem' ? 4 : 2, type === 'bagSystem' ? 3 : 2, type, 0, true);
   },
-  // the runway's capacity: a large tower, a second runway (rank 4), a third (rank 5: RUNWAY_COUNT_RANK)
+  // the runway's capacity: a large tower, a second runway (rank 4; rank 3 on a tight site: runwayCountRank), a third (rank 5),
+  // a fourth (rank 6). Round 2 · T2: the search for room goes along the runway too (an offset runway, as a valley floor
+  // allows: the strips of two runways may overlap, only the runways' own tiles may not), 1 800 m and 2 500 m when the long one does not fit
   runways() {
     if (game.rank >= 4 && !game.buildings.some((b) => b.type === 'towerL')) {
       if (this.beyond('towerL').ok) return this.got('towerL');
     }
     const n = Runways.list().length + game.buildings.filter((b) => b.type === 'runway' && b.build && !b.build.fromLen).length;
-    if (n >= RUNWAYS_MAX || RUNWAY_COUNT_RANK[n] > game.rank) return;
+    if (n >= RUNWAYS_MAX || runwayCountRank(n) > game.rank) return;
     if (game.buildings.some((b) => b.type === 'runway' && b.build)) return;
     const rw = this.runway(), len = game.rank >= 4 ? 3300 : 2500;
+    const F = this.F, aOf = (x, y) => (x - F.ox) * F.ax + (y - F.oy) * F.ay;
+    const span = (x, y, w, h) => { const p = aOf(x, y), q = aOf(x + w - 1, y + h - 1); return [Math.min(p, q), Math.max(p, q)]; };
+    const nr = RUNWAY_TILES[rw.len], base = span(rw.x, rw.y, rw.axis === 'x' ? nr : 1, rw.axis === 'x' ? 1 : nr);
     // (session 4 · A2: further out and shifted along too — Greece's capital has hills everywhere but 1.2 km out)
-    const bbs = n === 1 ? [-6, -7, -8, -10, -12, 14, 15, 16, -14, -16, -18, -20, -22, -24, -26, -28] : [-14, -16, -18, 20, 22, -20, -22, -24, -26, -28, -30, -32, -34, -36];
-    const cand = [];
-    for (const bb of bbs) for (const da of [0, -5, 5, -10, 10]) cand.push([bb, da]);
-    for (const [bb, da] of cand) {
+    const bbs = n === 1 ? [-6, -7, -8, -10, -12, 14, 15, 16, -14, -16, -18, -20, -22, -24, -26, -28, -3, -4, -5, -2, -1, 5, 6]
+      : [-14, -16, -18, 20, 22, -20, -22, -24, -26, -28, -30, -32, -34, -36, -3, -4, -5, -6, -8, -10, -12];
+    const das = [0, -5, 5, -10, 10, -15, 15, -20, 20, -25, 25, -30, 30, -40, 40, -50, 50];
+    for (const [bb, da] of bbs.flatMap((x) => das.map((d) => [x, d]))) {
       const o = Object.assign(this.pt(this.mid + da, bb), { axis: rw.axis });
-      for (const L of [len, 2500]) {
+      for (const L of [len, 2500, 1800].filter((v, i, arr) => arr.indexOf(v) === i && v <= len)) {
         const c = this.dry(() => placeCheck('runway' + L, o));
         if (!c.ok) continue;
+        // its links: taxiways from the far side (b = 0) to it at columns both runways cover
+        const mine = span(c.fp.x, c.fp.y, c.fp.w, c.fp.h), lo = Math.max(base[0], mine[0]) + 1, hi = Math.min(base[1], mine[1]) - 1;
+        if (hi - lo < 2) continue;
+        let cols = this.links.filter((a) => a >= lo && a <= hi);
+        if (!cols.length) cols = [lo + 1, hi - 1];
         if (!this.afford(c.cost + this.landCost(this.need(c)) + 40 * MIO * priceMul(), true)) return this.want('runway ' + (n + 1), 'money');
         const r = this.put('runway' + L, o, 'runway ' + (n + 1));
         if (!r.ok) continue;
-        // its links: taxiways from the far side (b = 0) to it at the link columns
         const s = bb < 0 ? -1 : 1;
-        for (const a of this.links) { this.lay('taxiway', a, s < 0 ? bb + 1 : 5, a, s < 0 ? 0 : bb - 1); if (s < 0) this.lay('taxiway', a, 1, a, 1); }
+        for (const a of cols) { this.lay('taxiway', a, s < 0 ? bb + 1 : 5, a, s < 0 ? 1 : bb - 1); if (s < 0) this.lay('taxiway', a, 0, a, 0); }
         return this.got('runway ' + (n + 1));
       }
     }
@@ -605,6 +643,8 @@ const Policy = {
       if (game.money < 3 * this.reserve()) return;
       this.beyond(type);
     };
+    // (round 2 · T2) money and the demand to raise: a marketing campaign while nothing is short of money (Calendar.startCampaign)
+    if (game.rank >= CAMPAIGN_RANK && !Calendar.campaignOn() && game.money > 6 * this.reserve() + 4 * Calendar.campaignCost() && Calendar.campaignCheck().ok) this.note('campaign', Actions.startCampaign());
     tryType('parking', 6); tryType('parkingL', 4); tryType('busStop', 1); tryType('hotel', 2); tryType('offices', 2); tryType('solar', 3); tryType('rail', 1);
   },
   // a meter too low: Neighbours (a bus stop, the houses under the noise), Safety (its worst risk)
