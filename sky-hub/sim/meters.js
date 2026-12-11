@@ -31,19 +31,23 @@ const Meters = {
     if (w) game.meters.airlines = Math.round(s / w * 10) / 10;
   },
   // what a departure's passengers think of it, 0..100
+  // (playtest round 4 · D44: the points a flight's passengers took off for each cause, and what the shops gave — flightScore is 85 less
+  // the causes plus the shops; Meters.departed tallies them for the meters' popup)
+  flightParts(f) {
+    const wait = f.checked > 0 ? f.waitSum / f.checked : 0, st = Stands.get(f.standWas || f.stand), b = f.term && run.byId.get(f.term);
+    return {
+      queue: Math.max(0, wait - QUEUE_OK_MIN) * 1.5,
+      walk: st && !st.contact ? REMOTE_WALK : 0,
+      bags: f.lostBags ? LOST_BAG_PAX * Math.min(3, f.lostBags / 5 + 1) : 0,
+      delay: Math.max(0, f.delay - ONTIME_MIN) * 0.4,
+      claim: f.arrWait && f.paxArr ? Math.max(0, f.arrWait / f.paxArr - 15) * 0.8 : 0,
+      missed: f.missed ? Math.min(20, f.missed) : 0,
+      shops: b ? Math.min(6, Terminal.kidsBonus(b) * 1.5) + Math.min(6, (Terminal.spendK(b, f) / TERMINAL_KINDS[b.kind].shops - 1) * 2) : 0
+    };
+  },
   flightScore(f) {
-    let p = 85;
-    const wait = f.checked > 0 ? f.waitSum / f.checked : 0;
-    p -= Math.max(0, wait - QUEUE_OK_MIN) * 1.5;
-    const st = Stands.get(f.standWas || f.stand);
-    if (st && !st.contact) p -= REMOTE_WALK;
-    if (f.lostBags) p -= LOST_BAG_PAX * Math.min(3, f.lostBags / 5 + 1);
-    p -= Math.max(0, f.delay - ONTIME_MIN) * 0.4;
-    if (f.arrWait && f.paxArr) p -= Math.max(0, f.arrWait / f.paxArr - 15) * 0.8;
-    if (f.missed) p -= Math.min(20, f.missed);
-    const b = f.term && run.byId.get(f.term);
-    if (b) p += Math.min(6, Terminal.kidsBonus(b) * 1.5) + Math.min(6, (Terminal.spendK(b, f) / TERMINAL_KINDS[b.kind].shops - 1) * 2);
-    return clamp(p, 0, 100);
+    const q = this.flightParts(f);
+    return clamp(85 - q.queue - q.walk - q.bags - q.delay - q.claim - q.missed + q.shops, 0, 100);
   },
   // a flight left: the Passengers meter and its airline's mood
   departed(f) {
@@ -51,6 +55,11 @@ const Meters = {
     if (!f.cargo && !f.biz && f.checked > 0) {
       const s = this.flightScore(f);
       m.passengers = clamp(m.passengers + (s - m.passengers) * METER_EMA.passengers, 0, 100);
+      if (game.day) {      // the played day's tally of what the passengers took points off for (shown in the meters' popup after the night)
+        const t = game.day.pw || (game.day.pw = { n: 0 }), q = this.flightParts(f);
+        t.n++;
+        for (const k of Object.keys(q)) t[k] = (t[k] || 0) + q[k];
+      }
     }
     const al = game.airlines[f.al];
     if (!al) return;
@@ -111,6 +120,76 @@ const Meters = {
     let transit = 0;
     for (const k of Object.keys(NEIGH_TRANSIT)) if (game.buildings.some((b) => b.type === k && !b.build)) transit += NEIGH_TRANSIT[k];
     return { target: clamp(NEIGH_BASE - noise - cars + jobs + transit, 0, 100), noise, cars, jobs, transit, houses };
+  },
+  // (playtest round 4 · D24) Neighbours' parts as a line: "Noise −12, cars −5, jobs +3, bus stop +3" (n: neighboursTarget(); zeros left out)
+  neighboursParts(n) {
+    const out = [], r = Math.round;
+    if (r(n.noise) > 0) out.push(tr('Noise −{n}', { n: r(n.noise) }));
+    if (r(n.cars) > 0) out.push(tr('cars −{n}', { n: r(n.cars) }));
+    if (r(n.jobs) > 0) out.push(tr('jobs +{n}', { n: r(n.jobs) }));
+    if (r(n.transit) > 0) out.push(tr('bus or train +{n}', { n: r(n.transit) }));
+    return out.join(', ');
+  },
+  // what would raise Neighbours: [text] — buying the houses under the noise (rank 3), a bus stop +3, the railway +8, the noise programme (rank 5);
+  // what the rank has not opened yet says its rank
+  neighboursRaise(n) {
+    const out = [], built = (t) => game.buildings.some((b) => b.type === t), rk = (u) => (game.rank >= u ? '' : ' ' + tr('(rank {n})', { n: u }));
+    n = n || this.neighboursTarget();
+    if (n.houses > 0) out.push(tr('buy the houses under the noise', {}) + rk(TOOL_BY_ID.buyHouses.unlock));
+    if (!built('busStop')) out.push(tr('a bus stop +{n}', { n: NEIGH_TRANSIT.busStop }) + rk(BUILDINGS.busStop.unlock));
+    if (!built('rail')) out.push(tr('the railway +{n}', { n: NEIGH_TRANSIT.rail }) + rk(BUILDINGS.rail.unlock));
+    if (Programmes.level('noise') < Programmes.max('noise')) out.push(tr('noise insulation') + rk(PROG_RANK));
+    return out;
+  },
+  // (playtest round 4 · D44) what a meter of the HUD is for, the causes of its last month and how to raise it:
+  // { gives, parts (a line or ''), raise (a line or '') } — shown in the meters' popup
+  why(key) {
+    const m = game.meters, r = Math.round, list = (a) => a.join(', ');
+    if (key === 'airlines') {
+      const ids = Object.keys(game.airlines).sort((a, b) => game.airlines[a].mood - game.airlines[b].mood), low = ids[0];
+      return { gives: tr('Airlines ask to fly here and grow while they are happy'),
+        parts: low ? tr('the unhappiest: {name} {v}', { name: AIRLINES[low].name, v: r(game.airlines[low].mood) }) + (Airlines.moodWhy(low) ? ' (' + Airlines.moodWhy(low) + ')' : '') : '',
+        raise: tr('Fewer delays, a terminal of their kind, stands at the terminal, fair fees') };
+    }
+    if (key === 'passengers') {
+      const w = game.stats.pwhy || (game.day && game.day.pw && game.day.pw.n >= 5 ? game.day.pw : null), parts = [];
+      if (w && w.n) {
+        const names = { delay: tr('delays'), queue: tr('queues'), bags: tr('lost bags'), walk: tr('remote stands'), claim: tr('the baggage claim'), missed: tr('missed flights') };
+        for (const k of Object.keys(names).sort((a, b) => (w[b] || 0) - (w[a] || 0))) if ((w[k] || 0) / w.n >= 0.5 && parts.length < 3) parts.push(names[k] + ' −' + r(w[k] / w.n));
+      }
+      return { gives: tr('The more the passengers like it here, the more of them want to fly'),
+        parts: parts.length ? tr('last month: {list}', { list: list(parts) }) : '',
+        raise: tr('Open desks before the queues, keep flights on time, use stands at the terminal, sort the bags') };
+    }
+    if (key === 'staff') {
+      let low = null;
+      for (const id of People.list()) { const d = People.dept(id); if (d && (!low || d.morale < low.d.morale)) low = { id, d }; }
+      return { gives: tr('Morale of the teams: absences, strikes and how fast they work'),
+        parts: low ? tr('the lowest morale: {dept} {v}', { dept: tr(People.name(low.id)), v: r(low.d.morale) }) : '',
+        raise: tr('Fair pay in the talks, no layoffs, a chief for every team') + (Programmes.level('academy') < Programmes.max('academy') ? ', ' + tr('a staff academy') + (game.rank >= PROG_RANK ? '' : ' ' + tr('(rank {n})', { n: PROG_RANK })) : '') };
+    }
+    if (key === 'neighbours') {
+      const n = this.neighboursTarget(), raise = this.neighboursRaise(n);
+      return { gives: tr('Below {a} the town complains, below {b} it limits night flights, below {c} the court forbids a new runway', { a: NEIGH_COMPLAIN, b: NEIGH_CURFEW, c: NEIGH_COURT }),
+        parts: tr('now: {list}', { list: this.neighboursParts(n) }), raise: raise.length ? list(raise) : '' };
+    }
+    if (key === 'safety') {
+      const s = this.safety(), rk = s.risks || {}, names = { fire: tr('fire cover'), birds: tr('birds'), snow: tr('snow'), pavement: tr('worn runways'), security: tr('security') };
+      const parts = Object.keys(names).filter((k) => (rk[k] || 0) >= 1).sort((a, b) => rk[b] - rk[a]).slice(0, 3).map((k) => names[k] + ' −' + r(rk[k]));
+      const worst = Object.keys(rk).sort((a, b) => rk[b] - rk[a])[0];
+      return { gives: tr('Below {a} a warning, below {b} a runway or a security check is closed', { a: SAFETY_WARN, b: SAFETY_MIN }),
+        parts: parts.length ? tr('last month: {list}', { list: list(parts) }) : '', raise: worst && rk[worst] >= 1 ? this.fixText(worst) : '' };
+    }
+    if (key === 'green') {
+      const g = this.greenTarget(), parts = [];
+      if (g.solar) parts.push(tr('solar +{n}', { n: r(g.solar) }));
+      if (g.transit) parts.push(tr('bus or train +{n}', { n: r(g.transit) }));
+      if (g.prog) parts.push(tr('programme +{n}', { n: r(g.prog) }));
+      if (g.energy >= 1) parts.push(tr('energy −{n}', { n: r(g.energy) }));
+      return { gives: tr('A greener airport: the owner asks for it'), parts: parts.length ? tr('now: {list}', { list: list(parts) }) : '',
+        raise: tr('Solar fields, a bus stop or the train, the green programme') + (game.rank >= PROG_RANK ? '' : ' ' + tr('(rank {n})', { n: PROG_RANK })) };
+    }
+    return { gives: '', parts: '', raise: '' };
   },
   // the biggest fire category the aircraft flying here need
   fireNeed() {
@@ -205,6 +284,7 @@ const Meters = {
   // the night (sim/month.js, before the report): Neighbours, Safety, Green move; their letters, closures, an airprox
   night() {
     const m = game.meters, t = this.traffic(), ema = METER_NIGHT_EMA, out = { letters: [] };
+    if (game.day && game.day.pw && game.day.pw.n) game.stats.pwhy = Object.assign({}, game.day.pw);   // the played day's causes for the Passengers popup
     const n = this.neighboursTarget(t);
     const wasCurfew = !!this.curfew();
     m.neighbours = Math.round(clamp(m.neighbours + (n.target - m.neighbours) * ema, 0, 100) * 10) / 10;

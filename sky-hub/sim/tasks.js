@@ -48,6 +48,8 @@ const Tasks = {
     const d = game.day;
     if (!d || this.pending(kind, target)) return;
     const t = game.clock, dom = TASK_DOMAIN[kind];
+    const jobs = d.st.jobs || (d.st.jobs = {});    // (playtest round 4 · D47: the day's jobs of each service, by hand or not: the Ops centre shows the load)
+    jobs[dom] = (jobs[dom] || 0) + 1;
     // a team or a system does it (sim/systems.js route: the team as far as its absence and strikes let it, a broken
     // system's staff as far as their drill lets them); the rest comes to the tray
     const r = kind === 'greet' || kind === 'chain' ? null : Systems.route(dom, kind, target);

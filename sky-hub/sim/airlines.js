@@ -79,7 +79,7 @@ const Airlines = {
     const parts = list.map((n) => {
       switch (n.what) {
         case 'runway': return tr('a {m} m runway', { m: fmtNum(n.need) });
-        case 'stand': return tr('a {code} stand', { code: n.need });
+        case 'stand': return n.need === 'C' ? tr('a {code} stand', { code: n.need }) : tr('an {code} stand', { code: n.need });   // (playtest round 4 · D19: "an E stand", "an F stand")
         case 'fire': return tr('fire category {n}', { n: n.need });
         case 'terminal': return n.need === 'lcc' ? tr('a low-cost terminal') : n.need === 'intl' ? tr('an international terminal') : tr('a domestic terminal');
         case 'passport': return tr('passport control');
@@ -191,17 +191,57 @@ const Airlines = {
     if (game.day && game.phase === 'day') Schedule.addToday(o.airline);
     return { ok: true, reason: null };
   },
+  // (playtest round 4 · D17) the duty officer's share of the jobs, averaged (game.stats.dutyAvg) against the airlines' two limits: null when
+  // they are content, else { pct (the share in %), growth (no airline grows: above AIRLINE_DUTY_MAX), offers (no new one asks), limit (the
+  // limit that is passed, in %), text } — the Airlines and Development screens, the night report and "Who comes if…" say why nothing comes
+  holdBack() {
+    if (!game || !game.stats) return null;
+    const d = game.stats.dutyAvg || 0;
+    if (!(d > AIRLINE_OFFER_DUTY_MAX)) return null;
+    const growth = d > AIRLINE_DUTY_MAX, pct = Math.max(1, Math.round(d * 100)), limit = Math.round((growth ? AIRLINE_DUTY_MAX : AIRLINE_OFFER_DUTY_MAX) * 100);
+    // (teams open at LEVEL_RANK[1]: before it the way out is only the player's own hands)
+    const rank = game.rank >= LEVEL_RANK[1] ? '' : ' ' + tr('(rank {n})', { n: LEVEL_RANK[1] });
+    const text = (growth ? tr('Airlines hold back: the duty officer did {p} % of the jobs (limit {max} %). Do the tasks yourself, or hire a team', { p: pct, max: limit })
+      : tr('No new airline asks: the duty officer did {p} % of the jobs (limit {max} %). Do the tasks yourself, or hire a team', { p: pct, max: limit })) + rank;
+    return { pct, growth, offers: true, limit, text };
+  },
   // "Who comes if…": every airline that flies to this country and is not here, with what it lacks (those that can come
-  // first): [{ id, name, kind, needs, text }]
+  // first): [{ id, name, kind, needs, wait, text }] (`wait`: it could come, but the duty officer's share keeps its offer away)
   whoComes() {
-    const out = [];
+    const out = [], wait = !!this.holdBack();
     for (const id of Object.keys(AIRLINES)) {
       if (game.airlines[id] || !this.flies(id)) continue;
-      const needs = this.needs(id);
-      out.push({ id, name: AIRLINES[id].name, kind: AIRLINES[id].kind, needs, text: needs.length ? tr('Comes with {what}', { what: this.needsText(needs) }) : tr('Can come now') });
+      const needs = this.needs(id), now = !needs.length;
+      out.push({ id, name: AIRLINES[id].name, kind: AIRLINES[id].kind, needs, wait: now && wait,
+        text: now ? (wait ? tr('Waiting: too many late tasks') : tr('Can come now')) : tr('Comes with {what}', { what: this.needsText(needs) }) });
     }
     out.sort((a, b) => a.needs.length - b.needs.length || (a.id < b.id ? -1 : 1));
     return out;
+  },
+
+  // (playtest round 4 · D44) why an airline's mood is what it is, in a few words, for the Airlines screen: '' when it is happy
+  moodWhy(id) {
+    const al = game.airlines[id];
+    if (!al || al.mood >= GROW_MOOD) return '';
+    const tp = this.temper(id), t = Terminal.forAirline(id), why = [];
+    if (!t && this.termKind(id)) why.push(tr('no terminal for it'));
+    else if (al.fallback) why.push(tr('flies from a terminal not of its kind'));
+    if (t && (CHARGE_MOOD[game.charges[t.b.kind]] || 0) < 0 && tp.charges > 0) why.push(tr('high fees'));
+    const fl = game.day ? game.day.flights.filter((f) => f.al === id) : [];
+    const late = fl.filter((f) => f.adelay > ONTIME_MIN).length;
+    if (late) why.push(tr('{n} late flights today', { n: late }));
+    if (tp.contact && fl.some((f) => { const st = Stands.get(f.standWas || f.stand); return st && !st.contact; })) why.push(tr('remote stands'));
+    if (fl.some((f) => f.lostBags)) why.push(tr('lost bags'));
+    if (!why.length && game.stats && game.stats.eff !== undefined && game.stats.eff < 0.75) why.push(tr('the airport works at {p} % efficiency', { p: Math.round(game.stats.eff * 100) }));
+    return why.slice(0, 3).join(', ');
+  },
+  // (playtest round 4 · D19) what the Airlines screen shows of the list: { now: [those that can come now], next: [the nearest airline of
+  // each kind, then the nearest of the rest: WHO_NEXT_MAX in all], more: how many are left out }
+  whoGroups() {
+    const all = this.whoComes(), now = all.filter((w) => !w.needs.length), rest = all.filter((w) => w.needs.length), next = [];
+    for (const k of WHO_KIND_ORDER) { const w = rest.find((x) => x.kind === k); if (w) next.push(w); }
+    for (const w of rest) { if (next.length >= WHO_NEXT_MAX) break; if (next.indexOf(w) < 0) next.push(w); }
+    return { now, next, more: rest.length - next.length };
   },
 
   // an airline whose terminal is short moves to another one that fits it and is not (a new terminal fills up)

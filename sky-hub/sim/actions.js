@@ -193,7 +193,7 @@ const Actions = {
     const f = Flights.get(flightId), st = Stands.get(standId);
     if (!f || !st) return { ok: false, reason: tr('No such flight or stand') };
     if (Flights.over(f) || f.inBlock !== null || f.st === 'taxiIn') return { ok: false, reason: tr('It is already on its way to a stand') };
-    if (!Stands.fits(st, f.type)) return { ok: false, reason: tr('{type} does not fit a {code} stand', { type: AIRCRAFT[f.type].name, code: st.code }) };
+    if (!Stands.fits(st, f.type)) return { ok: false, reason: st.code === 'C' ? tr('{type} does not fit a {code} stand', { type: AIRCRAFT[f.type].name, code: st.code }) : tr('{type} does not fit an {code} stand', { type: AIRCRAFT[f.type].name, code: st.code }) };
     if (!Stands.free(st, f)) return { ok: false, reason: tr('The stand is taken') };
     const k = game.day.tasks.find((x) => x.kind === 'stand' && x.target === f.id);
     if (k) return this.doTask(k.id, st.id);

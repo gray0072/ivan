@@ -87,8 +87,11 @@ const Ranks = {
       if (s.res !== 'terminal') continue;
       const b = game.buildings.find((o) => o.id === s.term);
       if (!b || !TERMINALS[b.kind][b.size + 1] || TERMINALS[b.kind][b.size + 1].unlock <= game.rank) continue;
-      return tr('The {kind} terminal is full at {at}: a bigger one opens at rank {n}',
-        { kind: trIn('terminal', TERMINAL_KINDS[b.kind].name).toLowerCase(), at: Market.hoursText(s.hours), n: TERMINALS[b.kind][b.size + 1].unlock });
+      // (playtest round 4 · D22) the way out that is open now: a refit of a medium or large terminal (REFIT_RANK) and another terminal of the kind
+      const p = { kind: trIn('terminal', TERMINAL_KINDS[b.kind].name).toLowerCase(), at: Market.hoursText(s.hours), n: TERMINALS[b.kind][b.size + 1].unlock, p: Math.round(REFIT_K * 100) };
+      const refit = b.size >= BUILDINGS.terminal.upgrades.refit.size && game.rank >= REFIT_RANK && ((b.up && b.up.refit) || 0) < REFIT_MAX;
+      return refit ? tr('The {kind} terminal is full at {at}: a bigger one opens at rank {n}, or refit it (+{p} % capacity a level), or build another one of this kind', p)
+        : tr('The {kind} terminal is full at {at}: a bigger one opens at rank {n}, or build another one of this kind', p);
     }
     const left = { dom: Market.unserved('dom'), intl: Market.unserved('intl') + Market.unserved('charter'), lcc: Market.unserved('lcc') };
     for (const k of ['intl', 'lcc', 'dom']) {
@@ -120,11 +123,18 @@ const Ranks = {
       if (runwayCountRank(count) === n) out.push({ kind: 'runways', id: 'runway' + (count + 1), name: count === 1 ? 'A second runway' : count === 2 ? 'A third runway' : 'A fourth runway' });
     }
     if (n === GREEN_RANK) out.push({ kind: 'meter', id: 'green', name: 'The Green score' });
+    if (n === PROG_RANK) out.push({ kind: 'programmes', id: 'programmes', name: 'Grand programmes' });   // (playtest round 4 · D23: noise insulation, green, academy, sponsorship, the gala)
     if (n === FINALE_RANK) out.push({ kind: 'final', id: 'final', name: 'Airport of the year' });
     return out;
   },
-  // the local newspaper's headline of rank n
-  news(n) { const r = this.def(n); return r && r.news ? tr(r.news, { name: game.name }) : ''; },
+  // (playtest round 4 · D7) a passengers-a-year threshold in words, rounded nicely: "190 thousand", "1 million", "13.5 million", "27 million"
+  paxText(v) {
+    if (v < 1e6) { const k = Math.max(10, Math.round(v / 10000) * 10); return tr('{n} thousand', { n: fmtNum(k) }); }
+    const m = v / 1e6, nice = m < 20 ? Math.round(m * 2) / 2 : Math.round(m);
+    return tr('{n} million', { n: fmtNum(nice, nice % 1 ? 1 : 0) });
+  },
+  // the local newspaper's headline of rank n (its number is this site's threshold: the capital's 30 million is 27 in Spain, 7 in the valley)
+  news(n) { const r = this.def(n); return r && r.news ? tr(r.news, { name: game.name, pax: this.paxText(this.need(n)) }) : ''; },
 
   // ── the night: a new rank when the year's passengers reach it (one a night) ──
   night() {

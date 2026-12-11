@@ -14,13 +14,13 @@ const RANKS = [
   { n: 1, name: 'Airfield', pax: 0, opens: 'A 1 800 m runway, a small domestic terminal, C stands, a tower, firefighters, everything by hand',
     news: '{name} opens its gates: an airfield on the edge of town' },
   { n: 2, name: 'Regional', pax: 250000, opens: 'A 2 500 m runway, ILS, small international and low-cost terminals, teams, buses',
-    news: 'A quarter of a million passengers: {name} is now a regional airport' },
+    news: '{pax} passengers: {name} is now a regional airport' },
   { n: 3, name: 'City', pax: 1000000, opens: 'Medium domestic and low-cost terminals, E stands, jet bridges, the first systems, a hotel, cargo, a multi-storey car park',
-    news: 'A million passengers a year: the whole city flies from {name}' },
+    news: '{pax} passengers a year: the whole city flies from {name}' },
   { n: 4, name: 'National', pax: 5000000, opens: 'A 3 300 m runway, a second runway, a large tower, a medium international terminal, the train, the green score',
-    news: '{name} becomes one of the country\'s great airports: five million a year' },
+    news: '{name} becomes one of the country\'s great airports: {pax} a year' },
   { n: 5, name: 'International', pax: 15000000, opens: 'Large terminals of every kind, F stands (A380), integrated systems, a third runway',
-    news: 'Fifteen million passengers: the world lands at {name}' },
+    news: '{pax} passengers: the world lands at {name}' },
   { n: 6, name: 'World hub', pax: 30000000, opens: 'The final: Airport of the year, a fourth runway, then endless play',
-    news: '{name} is the Airport of the Year: thirty million passengers and counting' }
+    news: '{name} is the Airport of the Year: {pax} passengers and counting' }
 ];

@@ -165,7 +165,59 @@ const Market = {
       if (demand > 0 && served < demand * FEW_FLIGHTS_SHARE) return head + ' · ' + tr('not enough airlines or flights: accept offers or build stands');
       return head + ' · ' + tr('nothing is short');
     }
-    return head + ' · ' + tr('short of: {list}', { list: short.slice(0, 3).map((s) => s.text).join(', ') });
+    return head + ' · ' + tr('short of: {list}', { list: this.shortList(short) });
+  },
+  // (playtest round 4 · D21) the short resources by terminal, the same resource once with its hours joined: "Intl M: passport 06–09; Dom L:
+  // space 05–21" — the runway and the stands (no terminal) first; at most SHORT_LINE_MAX groups, then "+N more"
+  termLabel(b) {
+    const i = Math.max(0, Math.min(2, b.size | 0));
+    const L = { dom: [tr('Dom S'), tr('Dom M'), tr('Dom L')], intl: [tr('Intl S'), tr('Intl M'), tr('Intl L')], lcc: [tr('LCC S'), tr('LCC M'), tr('LCC L')] };
+    return L[b.kind] ? L[b.kind][i] : tr('Terminal');
+  },
+  // the resource of a terminal in a word ("space", "passport")
+  resWord(res) {
+    return { counters: tr('check-in'), lanes: tr('security'), booths: tr('passport'), terminal: tr('space'), bags: tr('baggage') }[res] || '';
+  },
+  // → [{ label, text }]: a group is the runway and the stands together, or one terminal with its resources
+  shortGroups(short) {
+    const groups = [], plain = short.filter((s) => !s.term);
+    if (plain.length) groups.push({ label: '', text: plain.map((s) => s.text).join(', ') });
+    const byTerm = {}, ids = [];
+    for (const s of short) if (s.term) { if (!byTerm[s.term]) { byTerm[s.term] = []; ids.push(s.term); } byTerm[s.term].push(s); }
+    const labels = ids.map((id) => { const b = run.byId.get(id); return b ? this.termLabel(b) : tr('Terminal'); });
+    ids.forEach((id, i) => {
+      const same = labels.filter((l) => l === labels[i]).length;
+      const label = same > 1 ? labels[i] + ' #' + (labels.slice(0, i).filter((l) => l === labels[i]).length + 1) : labels[i];
+      groups.push({ label, text: byTerm[id].map((s) => this.resWord(s.res) + ' ' + this.hoursText(s.hours)).join(', ') });
+    });
+    return groups;
+  },
+  shortList(short) {
+    const g = this.shortGroups(short), shown = g.slice(0, SHORT_LINE_MAX);
+    let s = shown.map((x) => (x.label ? x.label + ': ' : '') + x.text).join('; ');
+    if (g.length > shown.length) s += '; ' + tr('+{n} more', { n: g.length - shown.length });
+    return s;
+  },
+  // one short item as a chip: "Intl M: passport 06–09"
+  shortLabel(s) {
+    if (!s.term) return s.text;
+    const b = run.byId.get(s.term);
+    return (b ? this.termLabel(b) : tr('Terminal')) + ': ' + this.resWord(s.res) + ' ' + this.hoursText(s.hours);
+  },
+  // (playtest round 4 · D20) the passengers a day no seat is flown for, by market segment: [{ seg, n, name }] the biggest first, those of
+  // at least SEG_UNSERVED_MIN only
+  unservedList() {
+    const names = { dom: tr('domestic'), intl: tr('international'), lcc: tr('low-cost'), charter: tr('charter') };
+    return ['dom', 'intl', 'lcc', 'charter'].map((seg) => ({ seg, n: this.unserved(seg), name: names[seg] })).filter((x) => x.n >= SEG_UNSERVED_MIN).sort((a, b) => b.n - a.n);
+  },
+  // "Not served a day: domestic 7 900 · international 3 000 · low-cost 2 000" ('' when every segment is served)
+  unservedLine() {
+    const l = this.unservedList();
+    return l.length ? tr('Not served a day: {list}', { list: l.map((x) => x.name + ' ' + fmtNum(Math.round(x.n / 100) * 100)).join(' · ') }) : '';
+  },
+  // by terminal kind (charters fly from the international terminals too): { dom, intl, lcc } passengers a day not served
+  unservedByKind() {
+    return { dom: this.unserved('dom'), intl: this.unserved('intl') + this.unserved('charter'), lcc: this.unserved('lcc') };
   },
   // is there room for one more flight a day of an airline: nothing short for its stands, its terminal or the runway
   // (`short`: the bottlenecks already counted)

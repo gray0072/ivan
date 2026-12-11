@@ -270,7 +270,9 @@ const PROG_GALA_GAP = 12, PROG_GALA_MOOD = 8, PROG_GALA_PAX = 6;
 // round 3 · LATE: the owner's asks do not block each other (sim/asks.js): an ask of rank ASK_STALE_RANK or more whose progress has not moved for
 // ASK_STALE_MONTHS is postponed to the "later" list and the next one opens; a postponed ask comes back by itself after ASK_RETRY_MONTHS when
 // nothing else can open; with nothing left the owner asks something new from the airport as it is (ASK_ENDLESS_*: a share more than now).
-const ASK_STALE_RANK = 4, ASK_STALE_MONTHS = 12, ASK_RETRY_MONTHS = 12;
+// Playtest round 4 · D18: from rank 1, not 4 (an early ask like the snow ploughs sat in one of the two slots for three years) — except the
+// ids in ASK_STALE_EXEMPT: the opening of the airport waits as long as it takes.
+const ASK_STALE_RANK = 1, ASK_STALE_MONTHS = 12, ASK_RETRY_MONTHS = 12, ASK_STALE_EXEMPT = ['first'];
 const ASK_ENDLESS_MORE = 1.2;   // an endless ask wants this × the passengers a year / flights a day / airlines now (at least +1 airline, +10 flights)
 const ASK_ENDLESS_GRANT = 4;    // … and pays this many months of what the airport earns lately
 // the Passengers meter after a day of lost flights: all the lost flights of a day take at most METER_LOST_DAY points together (sim/meters.js lost)
@@ -385,7 +387,10 @@ const PAYBACK_NEVER = 120;      // months: a system paying back slower than this
 const FINALE_RANK = 6;          // the rank of the final ("Airport of the year"); the game goes on after it
 const RANK_K_WEIGHT = [0, 0.4, 0.6, 0.85, 1, 1];   // session 5 · A1: how much of a site's rankK each rank takes: need = pax × (1 − (1 − k) × weight)
 const RANK_ETA_MAX = 120;       // session 5 · A1: months the "rank N in about … months" estimate looks ahead (Ranks.eta)
-const HOLDUP_KIND_MIN = 600;    // session 5 · A1: unserved passengers a day of a kind that make "no terminal of this kind" the hold-up (Ranks.holdup)
+const SHORT_LINE_MAX = 4;       // playtest round 4 · D21: the bottleneck line names this many groups (the runway, or a terminal with its resources), the rest as "+N more" (was 3 items, repeated)
+const SEG_UNSERVED_MIN = 100;   // playtest round 4 · D20: a segment with fewer unserved passengers a day is left out of "Not served a day"; the build bar marks the terminal kind from this too (SEG_MARK_MIN)
+const SEG_MARK_MIN = 300;       // … a terminal kind's button in the build bar shows its unserved passengers from this many a day (ui/buildbar.js)
+const HOLDUP_KIND_MIN = 600;   // session 5 · A1: unserved passengers a day of a kind that make "no terminal of this kind" the hold-up (Ranks.holdup)
 // the network grows the demand: more passengers bring more destinations and more people who want to fly from here —
 // demand × (1 + HUB_K × (paxYear / 1 M)^HUB_EXP); at the capital it is ≈ × 1.5 at 1 M, × 3 at 5 M, × 8.6 at 30 M
 const HUB_K = 0.5;
@@ -394,6 +399,11 @@ const AIRLINE_GROW_SHARE = 0.12;// a happy airline with demand and room grows by
 const AIRLINE_DUTY_MAX = 0.05;  // … but none grows after days when more than this share of the day's jobs went to the duty officer (session 4 · A2: 0.05 of all the jobs, averaged — was 0.1 of the tray's, one day)
 const AIRLINE_OFFER_DUTY_MAX = 0.03; // session 4 · A2: … and no new airline asks above this (a newcomer reads the airport's name)
 const DUTY_AVG_K = 0.5;         // session 4 · A2: … the day's share averaged with the earlier days' (game.stats.dutyAvg) by this weight
+// playtest round 4 · D19: "Who comes if…" (Airlines.whoGroups, the Airlines screen) names the airlines that can come now in one line (at most
+// WHO_NOW_NAMES names), then the nearest airline of each kind in WHO_KIND_ORDER (the ones the owner's asks are about first), then the nearest
+// of the rest, WHO_NEXT_MAX lines in all — the long-haul airlines used to sit at position 24 behind the ones that could come now
+const WHO_NEXT_MAX = 8, WHO_NOW_NAMES = 8;
+const WHO_KIND_ORDER = ['longhaul', 'cargo', 'lcc', 'charter', 'network', 'national', 'regional', 'business'];
 const FEW_FLIGHTS_SHARE = 0.7;  // the market line says "not enough airlines or flights" when nothing is short and the flights carry less than this share of the demand (sim/market.js line)
 const ASKS_ACTIVE = 2;          // the owner's asks open at once (data/asks.js, in their order)
 const ASK_FIRST_DELAY = 0;      // months after a done ask before the next one opens

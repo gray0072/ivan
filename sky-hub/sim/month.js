@@ -183,6 +183,8 @@ const Month = {
     // the month's efficiency: the played day for DAY_WEIGHT, the services' level for the rest
     const base = Day.baseEff();
     const eff = day && day.flights ? DAY_WEIGHT * day.score.score + (1 - DAY_WEIGHT) * base : base;
+    game.stats.eff = Math.round(eff * 100) / 100;     // (playtest round 4 · D44: the Airlines screen and the meters' popup say it)
+    if (game.day && game.day.st && game.day.st.jobs) game.stats.jobs = Object.assign({}, game.day.st.jobs);   // (D47: the last played day's jobs of each service)
     const before = Object.assign({}, game.meters);
     // session 3: the people's month (morale, talks, strikes, chiefs) and the systems' (the drill fades)
     const people = People.night();

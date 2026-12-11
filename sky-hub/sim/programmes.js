@@ -75,6 +75,29 @@ const Programmes = {
   step(id) {
     return { noise: Math.round(PROG_NOISE_CUT * 100), green: PROG_GREEN_PTS, academy: PROG_ACADEMY_MORALE, sponsor: Math.round(PROG_SPONSOR_DEMAND * 100) }[id] || 0;
   },
+  // (playtest round 4 · D23) what the next level of a programme does for the airport as it is, in numbers, and whether it pays back:
+  // { effect (a line), money: { kind: 'pays' | 'never' | 'score', months?, gain? } } — only the sponsorship earns money (more demand, at best
+  // what the airport earns × the extra share, if it can serve the passengers); the others buy a score, and say which
+  info(id) {
+    const lv = this.level(id), m = game.meters, r = Math.round, cost = this.cost(id);
+    let effect = '', money = { kind: 'score' };
+    if (id === 'noise') {
+      const n = Meters.neighboursTarget(), k0 = this.noiseK(), k1 = Math.max(0, 1 - (lv + 1) * PROG_NOISE_CUT), n1 = k0 > 0 ? n.noise * k1 / k0 : 0;
+      effect = tr('Neighbours: {now} now, settling at {a}; with this level at {b}', { now: r(m.neighbours), a: r(n.target), b: r(clamp(n.target + n.noise - n1, 0, 100)) });
+    } else if (id === 'green') {
+      if (m.green !== null && m.green !== undefined) { const g = Meters.greenTarget(); effect = tr('Green: {now} now, settling at {a}; with this level at {b}', { now: r(m.green), a: r(g.target), b: r(clamp(g.target + PROG_GREEN_PTS, 0, 100)) }); }
+    } else if (id === 'academy') {
+      effect = tr('Staff {now}: the morale of every team +{n}', { now: r(m.staff), n: PROG_ACADEMY_MORALE });
+    } else if (id === 'sponsor') {
+      const dem = Market.demand().total / this.demandK(), extra = dem * PROG_SPONSOR_DEMAND, gain = Finance.earned() * PROG_SPONSOR_DEMAND;
+      effect = tr('About {n} more passengers a day want to fly, for {t}', { n: fmtNum(Math.round(extra / 10) * 10), t: Ranks.monthsText(PROG_SPONSOR_MONTHS) });
+      const months = gain > 0 ? cost / gain : Infinity;
+      money = months <= PROG_SPONSOR_MONTHS ? { kind: 'pays', months, gain } : { kind: 'never', months, gain };
+    } else if (id === 'gala') {
+      effect = tr('At once: every airline\'s mood +{a}, Passengers +{b}', { a: PROG_GALA_MOOD, b: PROG_GALA_PAX });
+    }
+    return { effect, money };
+  },
   // the levels of the lasting programmes and the galas held (the owner's endless ask), and their top
   total() { const s = this.state(); return (s.levels.noise || 0) + (s.levels.green || 0) + (s.levels.academy || 0) + s.gala.n; },
   totalMax() { return PROG_LEVELS.noise + PROG_LEVELS.green + PROG_LEVELS.academy + PROG_LEVELS.gala; },

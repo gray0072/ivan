@@ -66,6 +66,15 @@ const Asks = {
   },
   levels(lv) { return Systems.ids().filter((k) => Systems.level(k) >= lv).length; },
   flightsADay() { return Airlines.flying().reduce((s, id) => s + game.airlines[id].flights, 0); },   // without the season (A2)
+  // the number a months-long goal is about now: a meter's value, or the lowest mood of the airlines (null: nothing to show)
+  meterNow(g) {
+    if (g.kind === 'moods') {
+      const ids = Object.keys(game.airlines);
+      return ids.length ? Math.round(Math.min.apply(null, ids.map((id) => game.airlines[id].mood))) : null;
+    }
+    const v = game.meters[g.key];
+    return v === null || v === undefined ? null : Math.round(v);
+  },
   // { prog 0..1, text, done, failed }
   progress(a, o) {
     const g = a.goal, frac = (have, need) => ({ prog: clamp(have / need, 0, 1), text: fmtNum(Math.min(have, need)) + ' / ' + fmtNum(need), done: have >= need });
@@ -82,7 +91,12 @@ const Asks = {
       case 'level': return frac(this.levels(g.lv), g.n);
       case 'runwayLen': return frac(game.buildings.some((b) => b.type === 'runway' && !b.build && b.len >= g.len) ? 1 : 0, 1);
       case 'runways': return frac(Runways.list().filter((b) => !b.build).length, g.n);
-      case 'moods': case 'meter': return frac((o && o.run) || 0, g.months);
+      case 'moods': case 'meter': {
+        // (playtest round 4 · D18: the months in a row, and where the meter stands now — the HUD's stars go in halves, 4 stars is 69–81)
+        const r = frac((o && o.run) || 0, g.months), now = this.meterNow(g);
+        if (now !== null && !r.done) r.text += ' · ' + (g.kind === 'moods' ? tr('lowest now {v} of {min}', { v: now, min: g.min }) : tr('now {v} of {min}', { v: now, min: g.min }));
+        return r;
+      }
       case 'fireBefore': {
         const came = Airlines.flying().some((id) => AIRLINES[id].kind === g.akind);
         const r = frac(fireCategory(), g.cat);
@@ -172,7 +186,7 @@ const Asks = {
   },
   // an ask whose progress has not moved for ASK_STALE_MONTHS (from rank ASK_STALE_RANK) is postponed
   stale(a, o, p) {
-    if (a.rank < ASK_STALE_RANK) return false;
+    if (a.rank < ASK_STALE_RANK || ASK_STALE_EXEMPT.indexOf(a.id) >= 0) return false;
     if (p.prog > (o.best || 0) + 0.005) { o.best = p.prog; o.moved = game.month; }
     return game.month - (o.moved === undefined ? o.since : o.moved) >= ASK_STALE_MONTHS;
   },
