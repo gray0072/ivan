@@ -123,6 +123,8 @@ const Development = (() => {
     let why = '';
     if (locked) why = '<small class="lock">🔒 ' + esc(tr('Opens at rank {n} · {name}', { n, name: tr(RANKS[n - 1].name) })) + '</small>';
     else if (e.type === 'runway' && Meters.court()) why = '<small class="bad">⚖️ ' + esc(tr('The court blocks a new runway: the neighbours first')) + '</small>';
+    // playtest A39: a length the map has no room for (the valley, the island) says so, open or locked
+    if (e.type === 'runway' && e.o && !Runways.canReach(e.o.len)) why += '<small class="bad">' + esc(tr('No room for {len} m on this map: it cannot be done here', { len: fmtNum(e.o.len) })) + '</small>';
     const tag = pick ? 'button' : 'div';
     return '<' + tag + ' class="devItem' + (locked ? ' locked' : '') + (pick ? ' go' : '') + '"' +
       (pick ? (e.kind === 'level' ? ' data-ops="1"' : e.kind === 'programmes' ? ' data-programmes="1"' : ' data-tool="' + e.tool + '"') : '') + '>' +

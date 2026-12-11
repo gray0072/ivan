@@ -78,7 +78,7 @@ const Airlines = {
   needsText(list) {
     const parts = list.map((n) => {
       switch (n.what) {
-        case 'runway': return tr('a {m} m runway', { m: fmtNum(n.need) });
+        case 'runway': return Runways.canReach(n.need) ? tr('a {m} m runway', { m: fmtNum(n.need) }) : tr('a {m} m runway (no room for it on this map)', { m: fmtNum(n.need) });
         case 'stand': return n.need === 'C' ? tr('a {code} stand', { code: n.need }) : tr('an {code} stand', { code: n.need });   // (playtest round 4 · D19: "an E stand", "an F stand")
         case 'fire': return tr('fire category {n}', { n: n.need });
         case 'terminal': return n.need === 'lcc' ? tr('a low-cost terminal') : n.need === 'intl' ? tr('an international terminal') : tr('a domestic terminal');

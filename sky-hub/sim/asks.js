@@ -122,10 +122,24 @@ const Asks = {
     if (g.kind === 'meter') { const v = game.meters[g.key]; ok = v !== null && v !== undefined && v >= g.min; }
     o.run = ok ? (o.run || 0) + 1 : 0;
   },
+  // (playtest A39) can the ask be done on this map at all? A runway longer than the map has room for (Runways.canReach), an aircraft that needs
+  // one, an airline kind none of whose aircraft can land on the runway the map allows — the valley and the island often have no room for
+  // 2 500 or 3 300 m — are not asked for: the ask never opens, and one that is open is dropped (`impossible`, no grant, no failure message)
+  feasible(a) {
+    const g = a.goal;
+    switch (g.kind) {
+      case 'runwayLen': return Runways.canReach(g.len);
+      case 'type': return !AIRCRAFT[g.type] || Runways.canReach(AIRCRAFT[g.type].runway);
+      case 'airlines': case 'fireBefore':
+        return !g.akind || Object.keys(AIRLINES).some((id) => AIRLINES[id].kind === g.akind && AIRLINES[id].types.some((t) => Runways.canReach(AIRCRAFT[t].runway)));
+    }
+    return true;
+  },
   // can it open now (its rank, snow, not done)?
   opens(a) {
     const s = this.state();
     if (s.done[a.id] || s.open.some((o) => o.id === a.id)) return false;
+    if (!this.feasible(a)) return false;
     if (game.rank < a.rank) return false;
     if (a.after && !s.done[a.after]) return false;   // opens only once that ask is done (or skipped)
     if (a.snowOnly && !countryDef().snow) return false;
@@ -204,6 +218,7 @@ const Asks = {
     for (const o of s.open.slice()) {
       const a = this.defOf(o);
       if (!a) { s.open = s.open.filter((x) => x !== o); continue; }
+      if (!o.def && !this.feasible(a)) { s.open = s.open.filter((x) => x !== o); s.done[a.id] = { month: game.month, grant: 0, skipped: true, impossible: true }; continue; }
       if (night && (a.goal.kind === 'moods' || a.goal.kind === 'meter')) this.monthRun(a, o);
       const p = this.progress(a, o);
       if (p.done) {
