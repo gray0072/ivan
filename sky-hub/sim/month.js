@@ -231,6 +231,10 @@ const Month = {
     game.stats.paxMonths.push(pax);
     if (game.stats.paxMonths.length > MONTHS_PER_YEAR) game.stats.paxMonths.splice(0, game.stats.paxMonths.length - MONTHS_PER_YEAR);
     game.paxYear = game.stats.paxMonths.reduce((a, b) => a + b, 0);
+    // round 4b · I7: the year's passengers at each month's end (Ranks.growth reads today's against three months ago: a winter dip does not read as "not growing")
+    if (!game.stats.paxYearLog) game.stats.paxYearLog = [];
+    game.stats.paxYearLog.push(game.paxYear);
+    if (game.stats.paxYearLog.length > RANK_ETA_LOG) game.stats.paxYearLog.splice(0, game.stats.paxYearLog.length - RANK_ETA_LOG);
     const books = Finance.closeMonth();         // the month as it was played: what opens tonight is paid from the next
     // session 4: a new rank, the debt's letter (or the bankruptcy), the owner's asks
     const rank = Ranks.night();

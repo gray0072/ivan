@@ -106,31 +106,53 @@ const Runways = {
     return open.reduce((best, b) => (busy(b) < busy(best) ? b : best), pref);
   },
   workLen(b) { return b.build && b.build.fromLen ? b.build.fromLen : b.len; },
-  // (playtest A39) can this airport have a runway `len` m long at all, whatever the rank and the money? One that long is built or being
-  // built, or the longest runway can be lengthened to it (land is bought, an embankment is paid for). The valley and the island often have no
-  // room for 2 500 or 3 300 m: what depends on it (the owner's asks, the airlines that need it) is then said not to fit here. With no
-  // runway yet nothing is known: true. Kept for the month and the runways as they are.
-  canReach(len) {
+  // (playtest A39, round 4b · I1) can this airport have a runway `len` m long at all, whatever the rank and the money? → how: 'have' (one that
+  // long is built or being built), 'lengthen' (the longest runway can be lengthened to it: land is bought, an embankment is paid for),
+  // 'new' (a new runway that long fits somewhere else: a second one), 'move' (it fits only where a runway stands now: move that one and
+  // lengthen it), or null: the map has no room — the valley and the island often have none for 2 500 or 3 300 m, and what depends on it (the
+  // owner's asks, the airlines that need it) is then said not to fit here. With no runway yet nothing is known: 'have'. Kept for the month
+  // and the buildings as they are.
+  reach(len) {
     const rws = game.buildings.filter((b) => b.type === 'runway');
-    if (!rws.length || rws.some((b) => b.len >= len)) return true;
-    const key = game.month + ':' + len + ':' + rws.map((b) => b.id + b.len + b.x + b.y + (b.build ? 'b' : '')).join(',');
+    if (!rws.length || rws.some((b) => b.len >= len)) return 'have';
+    const key = game.month + ':' + len + ':' + game.buildings.length + ':' + rws.map((b) => b.id + b.len + b.x + b.y + (b.build ? 'b' : '')).join(',');
     if (!run.reachCache || run.reachCache.game !== game) run.reachCache = { game, k: {} };
     const c = run.reachCache.k;
     if (c[key] === undefined) {
       const first = rws.filter((b) => !b.build).sort((a, b) => b.len - a.len);
-      c[key] = !first.length || first.some((b) => extendCheck(b, len, { buyLand: true, ignoreMoney: true, ignoreLock: true }).ok);
+      c[key] = !first.length ? 'have'
+        : first.some((b) => extendCheck(b, len, { buyLand: true, ignoreMoney: true, ignoreLock: true }).ok) ? 'lengthen'
+          : runwayRoomFor(len, null) ? 'new'
+            : first.some((b) => runwayRoomFor(len, b)) ? 'move' : null;
     }
     return c[key];
   },
+  canReach(len) { return this.reach(len) !== null; },
+  // (round 4b · I9) is there room anywhere for one more runway, however short, with the land bought? 'new' (a place for it as the runways
+  // stand), 'move' (only if one of them is lifted and set down elsewhere), or null. Kept as reach() is
+  roomForAnother() {
+    const rws = game.buildings.filter((b) => b.type === 'runway');
+    if (rws.length >= RUNWAYS_MAX) return null;
+    const key = 'another:' + game.month + ':' + game.buildings.length + ':' + rws.map((b) => b.id + b.len + b.x + b.y + b.axis).join(',');
+    if (!run.reachCache || run.reachCache.game !== game) run.reachCache = { game, k: {} };
+    const c = run.reachCache.k, len = RUNWAY_LENGTHS[0];
+    if (c[key] === undefined) c[key] = runwayRoomFor(len, null) ? 'new' : rws.filter((b) => !b.build).some((b) => runwayRoomFor(len, b)) ? 'move' : null;
+    return c[key];
+  },
+  // a runway's name with its designators, for the texts that name one: "Runway 1 800 m 14/32"
+  label(b) { return bName(b) + ' ' + (b.axis === 'x' ? '14/32' : '05/23'); },
+  // the runways that work but have no taxiway to a stand while stands are built (they carry no flights)
+  idle() { return this.list().filter((b) => !this.serves(b, null)); },
   // can an aircraft taxi between runway b and stand `st` (null: any stand)? The runway's taxiways must be in the same
-  // part of the network (Taxi.parts) as one of the stand's neighbours. With no stand on the network yet every runway
-  // counts (nothing to join it to).
+  // part of the network (Taxi.parts) as one of the stand's neighbours. With no stand built yet every runway counts (nothing to join
+  // it to); (round 4b · I5) with stands built but none on the network (a runway moved away from them) none does: Stands.list() holds
+  // the stands the network reaches only
   serves(b, st) {
     Taxi.sync();
     const key = b.id + ':' + (st ? st.id : '*'), hit = Taxi.reach.get(key);
     if (hit !== undefined) return hit;
     const stands = st ? [st] : Stands.list();
-    let ok = !stands.length;
+    let ok = !stands.length && !game.buildings.some((o) => STAND_TYPES[o.type] && !o.build);
     if (!ok) {
       const part = Taxi.parts(), p = part[this.tileAt(this.geo(b), 0, 0)];
       ok = p > 0 && stands.some((s) => ringTiles(s.b).some(([x, y]) => inMap(x, y) && part[idx(x, y)] === p));

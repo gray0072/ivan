@@ -6,7 +6,8 @@
 // gales worked out in closed form); this draws the days the game really draws — Runways.makeWind, Weather.make and Weather.dawn
 // (the gale's hours made strong), a day for every month of every seed — and counts the hours 05:00–23:00 in which
 // Runways.crossSin passes Weather.crossLimit, for a runway on each axis and for runways on both. It exits 1 when the figure of the
-// card is more than 2.5 points from the count, on any site tried, and prints the table.
+// card is more than 2.5 points from the count, on any site tried, and prints the table. Round 4b · I3: the numbers in the ghost's texts for a
+// second runway ("Parallel to the first runway … N %" / "On the other axis … M %", sim/placement.js crosswindWarning) are held to the same count.
 //
 //   node sky-hub/tools/wind-check.js                  the default sites (the windy ones and an ordinary one), 150 seeds each
 //   node sky-hub/tools/wind-check.js --seeds 300 --sites no.capital,is.island,es.coast
@@ -47,7 +48,9 @@ for (const s of SITES) {
         }
       }
     }
-    return { card, drawn: { x: n.x / hours, y: n.y / hours, both: n.both / hours } };
+    // (round 4b · I3) what the ghost of a second runway says: beside the first one / on the other axis
+    const text = {}; for (const a of ['x', 'y']) text[a] = { par: crosswindWarning(a, [a]), oth: crosswindWarning(a, [a === 'x' ? 'y' : 'x']) };
+    return { card, text, drawn: { x: n.x / hours, y: n.y / hours, both: n.both / hours } };
   })())`));
   const f = (v) => (v * 100).toFixed(1).padStart(6);
   for (const ax of ['x', 'y']) {
@@ -57,6 +60,15 @@ for (const s of SITES) {
     if (off > TOL) bad++;
   }
   if (Math.abs(out.card.both - out.drawn.both) * 100 > TOL) { bad++; console.log('   both axes off by ' + (Math.abs(out.card.both - out.drawn.both) * 100).toFixed(1)); }
+  // the ghost's texts for a second runway: "parallel: stays N %" (N the one axis's figure, drawn) and "two axes: M %" (M the both-axes figure, drawn)
+  for (const ax of ['x', 'y']) {
+    const { par, oth } = out.text[ax];
+    if (!par) continue;                                                // an axis closed less than CROSSWIND_WARN (or a valley): no text
+    const np = par.match(/\d+/g).map(Number), no = oth.match(/\d+/g).map(Number);
+    const parOk = /^Parallel to the first runway/.test(par) && Math.abs(np[0] - out.drawn[ax] * 100) <= TOL && Math.abs(np[1] - out.drawn.both * 100) <= TOL;
+    const othOk = /^On the other axis/.test(oth) && Math.abs(no[0] - out.drawn.both * 100) <= TOL;
+    if (!parOk || !othOk) { bad++; console.log(`   ${s} ${ax}: the second-runway texts are off drawn ${(out.drawn[ax] * 100).toFixed(1)} / both ${(out.drawn.both * 100).toFixed(1)}\n     ${par}\n     ${oth}`); }
+  }
 }
 console.log(bad ? `${bad} figure(s) off by more than ${TOL} points` : 'the card figures match the drawn days');
 process.exit(bad ? 1 : 0);

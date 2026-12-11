@@ -35,10 +35,14 @@ const Ranks = {
     if (!nx) return null;
     const pm = ((game.stats && game.stats.paxMonths) || []).slice(-MONTHS_PER_YEAR), need = this.need(nx.n);
     if (pm.length < 2) return null;
-    const rate = (pm[pm.length - 1] + pm[pm.length - 2]) / 2, g = grow || 1;
+    const g = grow || 1;
     const win = new Array(MONTHS_PER_YEAR - pm.length).fill(0).concat(pm);
-    let sum = win.reduce((a, b) => a + b, 0), r = rate;
+    let sum = win.reduce((a, b) => a + b, 0);
     if (sum >= need) return 0;
+    // (round 4b · I7) at this pace: the last two months go on; with a growth: the year's average month, grown by the growth over the months it
+    // lags (its middle is (n − 1) / 2 months back) — a winter or a summer month does not set the rate, and the estimate was too long by half
+    const rate = grow ? sum / pm.length * Math.pow(grow, (pm.length - 1) / 2) : (pm[pm.length - 1] + pm[pm.length - 2]) / 2;
+    let r = rate;
     for (let m = 1; m <= RANK_ETA_MAX; m++) {
       r *= g;
       sum += r - win.shift();
@@ -49,7 +53,16 @@ const Ranks = {
   },
   // the growth a month of the passengers (the last three months' mean over the three before, to the 1/3), capped at
   // RANK_ETA_GROWTH_MAX; null when it is below RANK_ETA_GROWTH_MIN a quarter, or there are too few months to tell
+  // (round 4b · I7) read off the year's passengers: today's paxYear over its value three months ago, to the 1/3 — the quarter-on-quarter
+  // comparison of the months below read a winter dip of a seasonal country as "not growing" (13 months of 59 in one Hard game, 20 of 104
+  // in another, while the year's sum grew 3–14 % a month); an old save without the log falls back to the months
   growth() {
+    const log = (game.stats && game.stats.paxYearLog) || [];
+    if (log.length >= 4) {
+      const w = log.length > RANK_ETA_WINDOW ? RANK_ETA_WINDOW : 3, now = log[log.length - 1], was = log[log.length - 1 - w];
+      if (!(now > 0) || !(now > was * RANK_ETA_YEAR_MIN)) return null;
+      return Math.min(RANK_ETA_GROWTH_MAX, was > 0 ? Math.pow(now / was, 1 / w) : RANK_ETA_GROWTH_MAX);
+    }
     const pm = ((game.stats && game.stats.paxMonths) || []).slice(-MONTHS_PER_YEAR);
     if (pm.length < 6) return null;
     const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length, a = mean(pm.slice(-3)), b = mean(pm.slice(-6, -3));
@@ -87,8 +100,15 @@ const Ranks = {
     try { short = Market.bottlenecks(); } catch (e) { short = []; }
     const rw = short.find((s) => s.res === 'runway');
     if (rw) {
-      const count = game.buildings.filter((b) => b.type === 'runway').length;
+      const all = game.buildings.filter((b) => b.type === 'runway'), count = all.length;
       const at = Market.hoursText(rw.hours);
+      // (round 4b · I6) a runway no taxiway joins to a stand carries no flights: the full ones are the others — say which, not "a fourth opens at rank 6"
+      const idle = Runways.idle();
+      if (idle.length) {
+        const k = Runways.list().length - idle.length;
+        return k > 0 ? tr('{name} has no taxiway to a stand, so it carries no flights: the other runways are full at {at}. Join it to the apron with a taxiway', { name: Runways.label(idle[0]), at })
+          : tr('{name} has no taxiway to a stand, so it carries no flights. Join it to the apron with a taxiway', { name: Runways.label(idle[0]) });
+      }
       if (count < RUNWAYS_MAX && runwayCountRank(count) > game.rank) {
         const n = runwayCountRank(count);
         return count <= 1 ? tr('The runway is full at {at}: a second runway opens at rank {n}', { at, n })
@@ -96,9 +116,16 @@ const Ranks = {
             : tr('The runways are full at {at}: a fourth runway opens at rank {n}', { at, n });
       }
       // (round 2 · T2) the rank is there: say how to get the next runway, also where the floor is narrow
+      // (round 4b · I9) … and what to do when it does not fit the land: buy land, the other axis, a move — or that the map has no room
       if (count < RUNWAYS_MAX && count >= 1) {
-        return count === 1 ? tr('The runway is full at {at}: build a second one beside it (it may be short, parallel or offset along the first)', { at })
-          : tr('The runways are full at {at}: build another runway beside them (short, parallel or offset)', { at });
+        const room = Runways.roomForAnother(), head = count === 1 ? tr('The runway is full at {at}', { at }) : tr('The runways are full at {at}', { at });
+        if (room === 'new') {
+          const ways = curSite().runwayAxis ? tr('beside the existing ones (short, parallel or offset), or on land you buy') : tr('beside the existing ones (short, parallel or offset), on the other axis, or on land you buy');
+          return count === 1 ? tr('The runway is full at {at}: build a second one {ways}', { at, ways }) : tr('The runways are full at {at}: build another one {ways}', { at, ways });
+        }
+        const tower = !game.buildings.some((b) => b.type === 'towerL') && BUILDINGS.towerL.unlock <= game.rank ? ' · ' + tr('a large control tower adds movements') : '';
+        return room === 'move' ? head + ': ' + tr('there is room for another runway only if you move one of the runways') + tower
+          : head + ': ' + tr('there is no room for another runway on this map') + tower;
       }
     }
     for (const s of short) {
@@ -115,7 +142,14 @@ const Ranks = {
     for (const k of ['intl', 'lcc', 'dom']) {
       if (TERMINALS[k][0].unlock > game.rank || left[k] < HOLDUP_KIND_MIN) continue;
       if (game.buildings.some((b) => b.type === 'terminal' && b.kind === k)) continue;
-      return tr('No terminal of the {kind} kind: its passengers have nowhere to fly from, build one', { kind: trIn('terminal', TERMINAL_KINDS[k].name).toLowerCase() });
+      const kind = trIn('terminal', TERMINAL_KINDS[k].name).toLowerCase();
+      // (round 4b · I8) the money: a terminal costs what it costs — say what is missing and what the bank gives, so a long wait is not a mystery
+      const price = TERMINALS[k][0].price * priceMul(), room = Loans.room();
+      if (game.money < price) {
+        return room > 0 ? tr('No terminal of the {kind} kind: its passengers have nowhere to fly from. One costs {price}, you have {money}, the bank gives {room}', { kind, price: fmtMoney(price), money: fmtMoney(Math.max(0, game.money)), room: fmtMoney(room) })
+          : tr('No terminal of the {kind} kind: its passengers have nowhere to fly from. One costs {price}, you have {money}, the bank gives no more', { kind, price: fmtMoney(price), money: fmtMoney(Math.max(0, game.money)) });
+      }
+      return tr('No terminal of the {kind} kind: its passengers have nowhere to fly from, build one', { kind });
     }
     return '';
   },

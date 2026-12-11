@@ -411,7 +411,10 @@ const SEG_MARK_MIN = 300;       // … a terminal kind's button in the build bar
 const DELAY_SHORT_MIN = 30, DELAY_INFO_FLIGHTS = 6, QUEUE_SHORT_N = 4;
 const HOLD_SHORT_MIN = 10;      // … an aircraft that has waited on the taxiway this many minutes for a stand counts as held
 const RANK_ETA_GROWTH_MIN = 1.05;   // playtest A5: the last three months' passengers over the three before above this = growing (the estimate then goes on with the growth)
-const RANK_ETA_GROWTH_MAX = 1.05;   // … and the growth a month the estimate goes on with is capped at this (the early months can double in a quarter)
+const RANK_ETA_GROWTH_MAX = 1.08;   // … and the growth a month the estimate goes on with is capped at this (the early months can double in a quarter; round 4b · I7: 1.05 → 1.08, the estimate was 30–40 % too long on two bot games)
+const RANK_ETA_YEAR_MIN = 1.005;    // round 4b · I7: the year's passengers (paxYear) now over its value RANK_ETA_WINDOW (3 until the log is long enough) months ago above this = growing; below it (stopped or falling) = "not growing"
+const RANK_ETA_WINDOW = 6;          // … the months the growth is read over
+const RANK_ETA_LOG = 7;             // … the months' paxYear kept for it (game.stats.paxYearLog)
 const HOLDUP_KIND_MIN = 600;    // session 5 · A1: unserved passengers a day of a kind that make "no terminal of this kind" the hold-up (Ranks.holdup)
 // the network grows the demand: more passengers bring more destinations and more people who want to fly from here —
 // demand × (1 + HUB_K × (paxYear / 1 M)^HUB_EXP); at the capital it is ≈ × 1.5 at 1 M, × 3 at 5 M, × 8.6 at 30 M

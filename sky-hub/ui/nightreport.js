@@ -82,7 +82,10 @@ const NightReport = (() => {
         const lostN = d.diverted + d.cancelled, byRunway = (d.lost && d.lost.runway) || 0, byStand = (d.lost && d.lost.stand) || 0, byWind = (d.lost && d.lost.wind) || 0;
         if (byRunway * 2 >= lostN && byRunway > 0) { if (Runways.list().length < RUNWAYS_MAX) h += row('💡 ' + tr('Another runway would take these flights'), '', 'sub cta'); }
         else if (byStand * 2 >= lostN && byStand > 0) h += row('💡 ' + tr('More stands would take these flights'), '', 'sub cta');
-        else if (byWind * 5 >= lostN * 2 && Runways.list().length < RUNWAYS_MAX) {
+        else if (byWind * 5 >= lostN * 2 && curSite().runwayAxis) {
+          // round 4b · I2: the valley has one axis only: no second axis to promise
+          h += row('💡 ' + tr('{p} % of the losses are crosswind: in the valley a runway runs only along it, so no other runway helps; this comes with the site', { p: Math.round(byWind / lostN * 100) }), '', 'sub cta');
+        } else if (byWind * 5 >= lostN * 2 && Runways.list().length < RUNWAYS_MAX) {
           // playtest A35 / A41: a crosswind loses the flights of runways all on one axis; a runway on the other axis takes them
           const rws = Runways.list();
           if (rws.length && rws.every((b) => b.axis === rws[0].axis)) {
@@ -141,6 +144,8 @@ const NightReport = (() => {
     // (playtest round 4 · D17) the airlines hold back because of the hands: the cause in the report
     const hold = Airlines.holdBack();
     if (hold && Object.keys(game.airlines).length) items.push('🚧 ' + esc(hold.text));
+    const idleRw = Runways.idle();       // round 4b · I6: a runway that carries no flights
+    if (idleRw.length) items.push('🚧 ' + esc(tr('{name} has no taxiway to a stand: no flights use it', { name: Runways.label(idleRw[0]) })));
     if ((r.letters || []).indexOf('passengersFall') >= 0) items.push('📉 ' + esc(tr('The passengers are turning away: queues, delays and lost flights; fix the bottlenecks')));
     if ((r.letters || []).indexOf('airlinesFall') >= 0) items.push('📉 ' + esc(tr('The airlines are unhappy and may leave: look at their moods in Airlines')));
     if (game.meters.neighbours !== null && Meters.curfew()) { const c = Meters.curfew(); items.push('🌙 ' + esc(tr('Night curfew: flights only {from}–{to}', { from: Calendar.clock(c[0]), to: Calendar.clock(c[1]) }))); }

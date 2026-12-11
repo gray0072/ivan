@@ -131,7 +131,12 @@ const Development = (() => {
     if (locked) why = '<small class="lock">🔒 ' + esc(tr('Opens at rank {n} · {name}', { n, name: tr(RANKS[n - 1].name) })) + '</small>';
     else if (e.type === 'runway' && Meters.court()) why = '<small class="bad">⚖️ ' + esc(tr('The court blocks a new runway: the neighbours first')) + '</small>';
     // playtest A39: a length the map has no room for (the valley, the island) says so, open or locked
-    if (e.type === 'runway' && e.o && !Runways.canReach(e.o.len)) why += '<small class="bad">' + esc(tr('No room for {len} m on this map: it cannot be done here', { len: fmtNum(e.o.len) })) + '</small>';
+    // round 4b · I1: not even a second runway or a move fits → none; fits only with a move → say so
+    if (e.type === 'runway' && e.o) {
+      const how = Runways.reach(e.o.len);
+      if (how === null) why += '<small class="bad">' + esc(tr('No room for {len} m on this map: it cannot be done here', { len: fmtNum(e.o.len) })) + '</small>';
+      else if (how === 'move') why += '<small class="muted">' + esc(tr('Fits only where a runway stands now: move it first')) + '</small>';
+    }
     const tag = pick ? 'button' : 'div';
     return '<' + tag + ' class="devItem' + (locked ? ' locked' : '') + (pick ? ' go' : '') + '"' +
       (pick ? (e.kind === 'level' ? ' data-ops="1"' : e.kind === 'programmes' ? ' data-programmes="1"' : ' data-tool="' + e.tool + '"') : '') + '>' +

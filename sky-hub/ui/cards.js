@@ -17,6 +17,7 @@
 const Cards = (() => {
   const card = document.getElementById('card');
   let b = null, lastHtml = '', sure = false, flight = null;
+  let sureAct = null, askMap = {};     // round 4b · I4: the Lengthen button that asked "Build for X?" and waits for its second tap; the questions of the buttons now
 
   const ICON = {
     runway: '🛬', terminal: '🏢', standC: '🅿️', standE: '🅿️', standF: '🅿️', towerS: '🗼', towerL: '🗼', fire: '🚒',
@@ -83,6 +84,7 @@ const Cards = (() => {
     if (staff) html += row(tr('Staff'), tr('{n} · wages {money} a month', { n: staff, money: fmtMoney(staff * wage) }));
     // the warnings
     for (const w of buildingWarnings(b)) html += '<p class="warn">⚠️ ' + w + '</p>';
+    if (b.type === 'runway') for (const w of runwayNoiseLines(b)) html += '<p class="warn">⚠️ ' + w + '</p>';    // round 4b · I4
     // session 3: the services it belongs to, a link to each in the Ops centre
     const svcs = OpsCenter.servicesOf(b);
     if (svcs.length) {
@@ -110,18 +112,33 @@ const Cards = (() => {
       const cost = Actions.resurfaceCost(b.id);
       html += act('resurface', '🔧 ' + tr('Resurface'), cost, game.money >= cost, tr('Not enough money'), wear(b) >= 0.75 ? 'main' : '');
     }
+    askMap = {};
     if (b.type === 'runway') {
       for (const len of RUNWAY_LENGTHS) {
         if (len <= b.len) continue;
         const c = extendCheck(b, len);
         // playtest A40: only the land is missing → one button that buys it and lengthens (the price is both)
         const cb = !c.ok ? extendCheck(b, len, { buyLand: true, ignoreMoney: true }) : null;
+        // (round 4b · I4) a purchase that costs a lot asks first (a second tap), and the button says what the noise would do
+        const ask = (id, total) => {
+          const q = spendQuestion(total);
+          if (q) askMap[id] = q;
+          return q && sureAct === id ? q : '';
+        };
+        const noise = (r) => { const t = r && r.start ? extendNoiseText(b, len, r.start) : ''; return t ? '<p class="warn">⚠️ ' + t + '</p>' : ''; };
         if (cb && cb.ok && cb.buy && cb.buy.length) {
-          const total = cb.cost + cb.land, ok = game.money >= total;
-          html += act('extendbuy:' + len, tr('Buy {n} tiles and lengthen to {len} m', { n: cb.buy.length, len: fmtNum(len) }), total, ok, tr('Needs {money}', { money: fmtMoney(total) }), ok ? 'main' : '');
+          const total = cb.cost + cb.land, ok = game.money >= total, id = 'extendbuy:' + len, q = ask(id, total);
+          html += act(id, q || tr('Buy {n} tiles and lengthen to {len} m', { n: cb.buy.length, len: fmtNum(len) }), total, ok, tr('Needs {money}', { money: fmtMoney(total) }), ok ? (q ? 'main sure' : 'main') : '') + noise(cb);
           continue;
         }
-        html += act('extend:' + len, tr('Lengthen to {len} m', { len: fmtNum(len) }), c.cost, c.ok, c.detail || c.reason || (!c.ok ? tr('No room') : ''), c.ok ? 'main' : '');
+        // (round 4b · I1) not even with land bought: say what is left — a second runway or a move — instead of a bare refusal
+        let why = c.detail || c.reason || (!c.ok ? tr('No room') : '');
+        if (!c.ok && cb && !cb.ok && game.rank >= BUILDINGS.runway.unlock[len]) {
+          const how = Runways.reach(len);
+          why = how === 'new' ? tr('Cannot be lengthened here: build a second runway') : how === 'move' ? tr('Cannot be lengthened here: move this runway first') : tr('No room for {len} m on this map', { len: fmtNum(len) });
+        }
+        const id = 'extend:' + len, q = ask(id, c.cost);
+        html += act(id, q || tr('Lengthen to {len} m', { len: fmtNum(len) }), c.cost, c.ok, why, c.ok ? (q ? 'main sure' : 'main') : '') + (c.ok ? noise(c) : '');
       }
     }
     const ups = d.upgrades || {};
@@ -181,6 +198,8 @@ const Cards = (() => {
       return;
     }
     sure = false;
+    if (askMap[a] && sureAct !== a) { sureAct = a; render(); Sfx.click(); return; }
+    sureAct = null;
     let r = null;
     if (a === 'expand') r = Actions.expand(b.id);
     else if (a.startsWith('extend:')) r = Actions.extendRunway(b.id, +a.slice(7));
@@ -193,9 +212,9 @@ const Cards = (() => {
     render();
   });
 
-  function open(building) { b = building; flight = null; sure = false; lastHtml = ''; TerminalCard.reset(); card.hidden = false; render(); }
+  function open(building) { b = building; flight = null; sure = false; sureAct = null; lastHtml = ''; TerminalCard.reset(); card.hidden = false; render(); }
   function openFlight(f) { flight = f; b = null; sure = false; lastHtml = ''; card.hidden = false; render(); }
-  function close() { b = null; flight = null; sure = false; card.hidden = true; }
+  function close() { b = null; flight = null; sure = false; sureAct = null; card.hidden = true; }
   function refresh() {
     if (flight) { if (!game.day || Flights.get(flight.id) !== flight || Flights.over(flight)) close(); else render(); return; }
     if (!b) return;

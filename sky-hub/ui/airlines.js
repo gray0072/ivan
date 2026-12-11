@@ -83,7 +83,8 @@ const AirlinesScreen = (() => {
       if (who.now.length) {
         const names = who.now.slice(0, WHO_NOW_NAMES).map((w) => w.name).join(', ') + (who.now.length > WHO_NOW_NAMES ? ' ' + tr('and {n} more', { n: who.now.length - WHO_NOW_NAMES }) : '');
         const wait = who.now.some((w) => w.wait);
-        h += '<div class="al nowLine"><div class="alMain"><b>' + esc(wait ? tr('Waiting: too many late tasks') : tr('Can come now')) + ' (' + who.now.length + ')</b><span class="muted">' + esc(names) + '</span></div></div>';
+        h += '<div class="al nowLine"><div class="alMain"><b>' + esc(wait ? tr('Waiting: too many late tasks') : tr('Can come now')) + ' (' + who.now.length + ')</b><span class="muted">' + esc(names) + '</span>' +
+          '<small class="muted">' + esc(tr('Offers come about every {n} months, and the airlines here add flights only while nothing is full', { n: AIRLINE_OFFER_MONTHS })) + '</small></div></div>';
       }
       for (const w of who.next) h += '<div class="al">' + logo(w.id, 32) + '<div class="alMain"><b>' + esc(w.name) + '</b><span class="muted">' + esc(kindName(w.id)) + '</span></div>' +
         '<div class="need">' + esc(w.text) + '</div></div>';

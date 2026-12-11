@@ -88,6 +88,8 @@ const Market = {
     for (const f of this.flights()) { if (f.eta !== null) moves[Math.floor(f.eta / 60)]++; moves[Math.floor(f.std / 60)]++; }
     this.short(out, 'runway', null, moves, () => Runways.capacity(), H0, H1);
     out.push(...this.queue());
+    // (round 4b · I6) a runway no taxiway joins to a stand carries no flights and adds no capacity: named, not counted as a full runway
+    for (const b of Runways.idle()) out.push({ res: 'noTaxi', term: null, hours: [], need: 0, have: 0, text: tr('{name} has no taxiway to a stand', { name: Runways.label(b) }) });
     if (Runways.list().length && !Runways.list().some((b) => Runways.lit(b))) {
       const [a, z] = Runways.daylight();
       if (a + DARK_MARGIN > DAY_START + 30 || z - DARK_MARGIN < DAY_END - 30) {

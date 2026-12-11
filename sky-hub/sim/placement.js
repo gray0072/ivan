@@ -223,14 +223,30 @@ function compassName(k) { return tr(['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
 
 // round 3 · U14, playtest A35: the crosswind warning of a runway axis — the figure, and what a second runway would do: with one axis
 // clearly worse the other axis's figure beside it; with the two alike (a wind from N, E, S or W crosses both) the second runway's
-// worth. An island or a valley with one axis gives the player nothing to choose: '' then
-function crosswindWarning(axis) {
-  const other = axis === 'x' ? 'y' : 'x', here = crosswindClosed(axis), alt = crosswindClosed(other);
+// worth. An island or a valley with one axis gives the player nothing to choose: '' then.
+// Round 4b · I3: `others` are the axes of the runways that already stand (not this one). A runway beside an existing one on the same
+// axis says plainly that the closing does not change (only the other axis would); on the other axis, what the two axes together make;
+// on a built runway's card with other runways (`card`), the figure of the whole airport
+function crosswindWarning(axis, others, card) {
+  const other = axis === 'x' ? 'y' : 'x', here = crosswindClosed(axis), alt = crosswindClosed(other), rest = others || [];
   if (here <= CROSSWIND_WARN || curSite().runwayAxis) return '';
-  if (Math.abs(here - alt) >= CROSSWIND_AXIS_GAP) return tr('Closed by crosswind about {n} % of the time (the other axis: about {m} %)', { n: Math.round(here * 100), m: Math.round(alt * 100) });
+  const pct = (v) => Math.round(v * 100);
+  if (rest.length) {
+    const all = rest.indexOf(axis) >= 0 ? rest : rest.concat(axis), whole = crosswindClosed(axis, all), n = pct(here);
+    if (card) {
+      return pct(whole) >= n - 1 ? tr('Closed by crosswind about {n} % of the time; the runways are parallel, so the airport is closed just as often', { n })
+        : tr('Closed by crosswind about {n} % of the time (the airport with all its runways: about {m} %)', { n, m: pct(whole) });
+    }
+    if (rest.indexOf(other) >= 0 && rest.indexOf(axis) >= 0) return tr('Closed by crosswind about {n} % of the time; the airport already has both axes: another runway does not cut it further', { n });
+    if (rest.indexOf(axis) >= 0) return tr('Parallel to the first runway: the airport stays closed by crosswind about {n} % of the time, this changes nothing; only a runway on the other axis would (to about {m} %)', { n, m: pct(crosswindClosed(axis, ['x', 'y'])) });
+    return tr('On the other axis: with two axes the airport will be closed by crosswind about {m} % of the time (now about {n} %)', { n: pct(crosswindClosed(rest[0])), m: pct(crosswindClosed(axis, ['x', 'y'])) });
+  }
+  if (Math.abs(here - alt) >= CROSSWIND_AXIS_GAP) return tr('Closed by crosswind about {n} % of the time (the other axis: about {m} %)', { n: pct(here), m: pct(alt) });
   return tr('Closed by crosswind about {n} % of the time on either axis: a second runway on the other axis would cut that to about {m} %, a parallel one would not help',
-    { n: Math.round(here * 100), m: Math.round(crosswindClosed(axis, ['x', 'y']) * 100) });
+    { n: pct(here), m: pct(crosswindClosed(axis, ['x', 'y'])) });
 }
+// the axes of the runways standing, but `self`
+function otherAxes(self) { return game.buildings.filter((o) => o.type === 'runway' && o !== self).map((o) => o.axis); }
 
 // the town tiles inside the noise footprints: { tiles, houses } (houses = the density summed, 100 = one full tile)
 function noiseHouses() {
@@ -250,6 +266,43 @@ function hillsWarning(hills) {
   return tr('Hills under the approach: {n} tiles, about −{p} % ({m} movements an hour)', { n: hills, p: Math.round((1 - k) * 100), m: Math.round(m) });
 }
 
+// what `units` house units under the noise take off Neighbours at a small and a busy airport (the ghost's and the card's line), or ''
+function neighboursLine(units) {
+  const p = NOISE_PREVIEW_FLIGHTS.map((f) => Math.round(Meters.noisePoints(units, f, NOISE_PREVIEW_NIGHT)));
+  return p[0] >= 1 ? tr('Neighbours: about −{a} points at {f} flights a day, −{b} at {g}', { a: p[0], f: NOISE_PREVIEW_FLIGHTS[0], b: p[1], g: NOISE_PREVIEW_FLIGHTS[1] }) : '';
+}
+// (playtest round 4b · I4) the houses under all the runways' noise after runway b is lengthened to `len` from its first tile `start`:
+// { before, after } in house units (×10 is what the texts say). The union: the other runways' noise stays
+function extendNoise(b, len, start) {
+  updateZones();
+  const seen = new Set();
+  let before = 0, after = 0;
+  for (let i = 0; i < run.noise.length; i++) if (run.noise[i] > 0 && game.terrain[i] === T_TOWN) { before += game.dens[i]; after += game.dens[i]; seen.add(i); }
+  runwayNoise(b.axis, start[0], start[1], RUNWAY_TILES[len], len, (x, y) => {
+    const i = idx(x, y);
+    if (game.terrain[i] === T_TOWN && !seen.has(i)) { seen.add(i); after += game.dens[i]; }
+  });
+  return { before: Math.round(before / 100), after: Math.round(after / 100) };
+}
+// "Houses in the noise: from 0 to 73 · Neighbours about −29 points …" for the Lengthen buttons ('' when the noise gains no house)
+function extendNoiseText(b, len, start) {
+  const n = extendNoise(b, len, start);
+  if (n.after <= n.before) return '';
+  const p = NOISE_PREVIEW_FLIGHTS.map((f) => Math.round(Meters.noisePoints(n.after, f, NOISE_PREVIEW_NIGHT) - Meters.noisePoints(n.before, f, NOISE_PREVIEW_NIGHT)));
+  const head = tr('Houses in the noise: from {a} to {b}', { a: n.before * 10, b: n.after * 10 });
+  return p[0] >= 1 ? head + ' · ' + tr('Neighbours: about −{a} points at {f} flights a day, −{b} at {g}', { a: p[0], f: NOISE_PREVIEW_FLIGHTS[0], b: p[1], g: NOISE_PREVIEW_FLIGHTS[1] }) : head;
+}
+
+// (round 4b · I4) what a built runway's noise costs, for its card: the houses under it and the Neighbours points — [] with none. Not among
+// buildingWarnings: those say what keeps the thing from working (the minimal airport and the checks read them as "not ok")
+function runwayNoiseLines(b) {
+  const units = noiseUnits(b.axis, b.x, b.y, RUNWAY_TILES[b.len], b.len);
+  if (units < 1) return [];
+  const out = [tr('Houses in its noise: about {n}', { n: units * 10 })], nl = neighboursLine(units);
+  if (nl) out.push(nl);
+  return out;
+}
+
 // the warnings on a built (or building) thing's card
 function buildingWarnings(b) {
   if (b.type === 'runway') {
@@ -257,7 +310,7 @@ function buildingWarnings(b) {
     if (!game.buildings.some((o) => o.type === 'towerS' || o.type === 'towerL')) out.push(tr('No control tower: no flights'));
     if (!game.buildings.some((o) => o.type === 'fire')) out.push(tr('No fire station: no flights'));
     if (!b.build && !Runways.serves(b, null)) out.push(tr('No taxiway joins it to a stand: no flights use it'));
-    const cwText = crosswindWarning(b.axis);
+    const cwText = crosswindWarning(b.axis, otherAxes(b), true);
     if (cwText) out.push(cwText);
     let hills = 0;
     const z = runwayZones(b.axis, b.x, b.y, RUNWAY_TILES[b.len]);
@@ -455,7 +508,7 @@ function checkRunway(len, o, opts) {
   }
   const warnings = extrasWarnings(fill, opts.moving ? 0 : clear);
   if (hills) warnings.push(hillsWarning(hills));
-  const cwText = crosswindWarning(axis);
+  const cwText = crosswindWarning(axis, otherAxes(self), !!self);
   if (cwText) warnings.push(cwText);
   const units = noiseUnits(axis, sx, sy, n, len);
   if (units >= 1) {
@@ -469,8 +522,8 @@ function checkRunway(len, o, opts) {
     }
     warnings.push(w);
     // what that does to Neighbours (the real formula, Meters.noisePoints), at a small and a busy airport
-    const p = NOISE_PREVIEW_FLIGHTS.map((f) => Math.round(Meters.noisePoints(units, f, NOISE_PREVIEW_NIGHT)));
-    if (p[0] >= 1) warnings.push(tr('Neighbours: about −{a} points at {f} flights a day, −{b} at {g}', { a: p[0], f: NOISE_PREVIEW_FLIGHTS[0], b: p[1], g: NOISE_PREVIEW_FLIGHTS[1] }));
+    const nl = neighboursLine(units);
+    if (nl) warnings.push(nl);
   }
   // (playtest A40, opts.buyLand: the land the runway and its strip stand on that is not yours is bought with it — `buy` lists the tiles,
   // `land` is their price, on top of `cost`; the runway to be lengthened asks for it as one button)
@@ -488,6 +541,48 @@ function checkRunway(len, o, opts) {
   }
   if (!opts.ignoreMoney && game.money < cost + land) return placeResult(false, cost, tr('Not enough money'), warnings, tiles, { fp, zones: z, land, buy, noiseUnits: units, short: Math.max(0, Math.round(cost + land - game.money)) });
   return placeResult(true, cost, null, warnings, tiles, { fp, zones: z, land, buy, noiseUnits: units });
+}
+
+// (playtest round 4b · I1) is there a place anywhere on the map for a NEW runway of `len` m — the land bought with it, the money, the rank
+// and the court ignored? `without`: a runway that is lifted first (as the card's Move does it; its ground is then free). A cheap pass
+// over the terrain (a rectangle of the runway and its strip with no town, hill, mountain or highway in it) finds the places, the real
+// checkRunway the first one that stands; the valley allows one axis only
+function runwayRoomFor(len, without) {
+  const n = RUNWAY_TILES[len], S = RUNWAY_STRIP, W = game.W, H = game.H, site = curSite();
+  if (!n) return false;
+  const bad = new Int32Array((W + 1) * (H + 1));
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = idx(x, y), t = game.terrain[i];
+    const b = t === T_TOWN || t === T_HILL || t === T_MOUNTAIN || game.layer[i] === L_HIGHWAY ? 1 : 0;
+    bad[(y + 1) * (W + 1) + x + 1] = b + bad[y * (W + 1) + x + 1] + bad[(y + 1) * (W + 1) + x] - bad[y * (W + 1) + x];
+  }
+  const clean = (x0, y0, x1, y1) => x0 >= 0 && y0 >= 0 && x1 < W && y1 < H &&
+    bad[(y1 + 1) * (W + 1) + x1 + 1] - bad[y0 * (W + 1) + x1 + 1] - bad[(y1 + 1) * (W + 1) + x0] + bad[y0 * (W + 1) + x0] === 0;
+  let at = -1;
+  if (without) {
+    at = game.buildings.indexOf(without);
+    eachTile(without, (x, y, i) => { if (run.occ[i] === without.id) run.occ[i] = 0; });
+    game.buildings.splice(at, 1);
+    run.zonesDirty = run.linksDirty = true;
+  }
+  try {
+    updateLinks();
+    if (game.buildings.filter((b) => b.type === 'runway').length >= RUNWAYS_MAX) return false;
+    for (const axis of site.runwayAxis ? [site.runwayAxis] : ['x', 'y']) {
+      for (let sy = 0; sy < H; sy++) for (let sx = 0; sx < W; sx++) {
+        if (axis === 'x' ? !clean(sx, sy - S, sx + n - 1, sy + S) : !clean(sx - S, sy, sx + S, sy + n - 1)) continue;
+        if (checkRunway(len, { axis }, { start: [sx, sy], buyLand: true, ignoreMoney: true, ignoreLock: true, moving: true, noTurn: true }).ok) return true;
+      }
+    }
+    return false;
+  } finally {
+    if (without) {
+      game.buildings.splice(at, 0, without);
+      eachTile(without, (x, y, i) => { run.occ[i] = without.id; });
+      run.zonesDirty = run.linksDirty = true;
+      updateLinks();
+    }
+  }
 }
 
 // what one tile of a line or a rectangle tool does: { cost, fill, clear, b } or { reason } (skipped) or { have } (done)
@@ -668,6 +763,41 @@ function moveBlock(b) {
   }
   return null;
 }
+// (playtest round 4b · I5) what a move silently breaks, said before and after it: the stands next to a terminal that lose it (the
+// contact stands become remote ones), and a runway set down where no taxiway joins it to a stand
+function contactStandsAt(fp, dir) {
+  const side = new Set(sideTiles(fp, dir).map(([x, y]) => idx(x, y)));
+  return game.buildings.filter((s) => STAND_TYPES[s.type] && !s.build && (() => { let hit = false; eachTile(s, (x, y, i) => { if (side.has(i)) hit = true; }); return hit; })());
+}
+// does a taxiway or apron path join the runway tiles `seed` (tile indexes) to a stand? (the stands' own tiles are not crossed)
+function joinsAStand(seed) {
+  const stands = game.buildings.filter((s) => STAND_TYPES[s.type] && !s.build);
+  if (!stands.length) return true;
+  const seen = new Set(seed), q = seed.slice();
+  while (q.length) {
+    const i = q.pop(), x = i % game.W, y = (i - x) / game.W;
+    for (const [dx, dy] of SIDE_STEP) {
+      const nx = x + dx, ny = y + dy;
+      if (!inMap(nx, ny)) continue;
+      const j = idx(nx, ny), l = game.layer[j];
+      if (seen.has(j) || (l !== L_TAXIWAY && l !== L_APRON) || Taxi.blocked(j)) continue;
+      seen.add(j); q.push(j);
+    }
+  }
+  return stands.some((s) => ringTiles(s).some(([x, y]) => inMap(x, y) && seen.has(idx(x, y))));
+}
+function moveWarnings(b, c) {
+  const out = [];
+  if (b.type === 'terminal') {
+    const was = contactStandsAt(b, b.dir).length, now = contactStandsAt(c.fp, c.fp.dir || 0).length;
+    if (now < was) out.push(tr('Contact stands that would become remote ones (apron buses): {n}', { n: was - now }));
+  } else if (b.type === 'runway' && c.zones) {
+    const now = c.zones.tiles.filter(([x, y]) => inMap(x, y)).map(([x, y]) => idx(x, y)), old = [];
+    eachTile(b, (x, y, i) => old.push(i));
+    if (joinsAStand(old) && !joinsAStand(now)) out.push(tr('There the taxiways do not reach it: no taxiway would join it to a stand, and no flight would use it'));
+  }
+  return out;
+}
 // where b may stand if moved to o (as placeCheck's o for its tool) → placeResult with the cost = the moving fee
 // (MOVE_SHARE, 0) + a new embankment over water; clearing forest or rock at the new place is free; the building's own
 // place counts as free
@@ -692,6 +822,7 @@ function moveCheck(b, o) {
     eachTile(b, (x, y, i) => { run.occ[i] = b.id; });
     run.zonesDirty = run.linksDirty = true;
   }
+  if (c.ok && c.fp) c.warnings = (c.warnings || []).concat(moveWarnings(b, c));
   // the ground is cleared for nothing; the one extra a move can cost is a new embankment (a runway on water tiles)
   let fill = 0;
   if (b.type === 'runway' && c.zones) for (const [x, y] of c.zones.tiles) if (inMap(x, y) && game.terrain[idx(x, y)] === T_WATER) fill += Math.round(FILL_PRICE * priceMul());
@@ -719,6 +850,16 @@ function lackText(short, loan) {
   let s = tr('Not enough money: {money} short', { money: fmtMoney(short) });
   if (loan) { const a = loanAdvice(short); if (a) s += ' · ' + a; }
   return s;
+}
+// (playtest round 4b · I4) the question a purchase of `spend` asks before it is made — the same rule as ui/placing.js for the lines
+// (CONFIRM_SHARE of the money, or too little left; never under CONFIRM_FLOOR) — for the buttons of a card (Lengthen); '' = just do it
+function spendQuestion(spend) {
+  const price = countryDef().price;
+  if (!(spend >= CONFIRM_FLOOR * price)) return '';
+  const left = game.money - spend, p = Math.round(spend / Math.max(1, game.money) * 100);
+  if (spend > game.money * CONFIRM_SHARE) return tr('Build for {money}? ({p} % of your money)', { money: fmtMoney(spend), p });
+  if (left < CONFIRM_KEEP * price) return tr('Build for {money}? Only {left} would be left', { money: fmtMoney(spend), left: fmtMoney(Math.max(0, left)) });
+  return '';
 }
 // the bank's offer for a gap: '' when it cannot lend
 function loanAdvice(short) {

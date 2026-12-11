@@ -83,7 +83,10 @@ const Flights = {
     }
     if (f.holdFrom === null) f.holdFrom = t;
     if (t - f.eta > HOLD_MAX) {
-      const why = rw ? 'runway' : (Runways.list().map((b) => Runways.closedWhy(b, t)).find((w) => w) || 'runway');
+      const whys = rw ? [] : Runways.list().map((b) => Runways.closedWhy(b, t));
+      // (round 4b · I10) with several closed runways the loss is the airport's if any of them is closed for a reason of its own (snow, fog), the
+      // sky's (LOST_SKY_K) only if all are: the first closed one used to name it, and snow on the second was written off as wind
+      const why = rw ? 'runway' : (whys.find((w) => w && LOST_SKY_WHY.indexOf(w) < 0) || whys.find((w) => w) || 'runway');
       this.divert(f, why);
     }
   },
