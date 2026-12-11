@@ -6,7 +6,7 @@
 // done; one that cannot be done any more fails, one the player dismisses is skipped. Checked at dawn, every hour of the
 // played day and at the night (the months-long ones count at the night). game.asks = { open: [{ id, since, run, best,
 // moved, def? }], done: { id: { month, grant, failed?, skipped?, postponed? } }, later: [{ id, month, dismissed? }],
-// endless: n }. Round 3 · LATE: asks do not block each other — an ask of rank ASK_STALE_RANK or more whose progress has
+// endless: n }. Round 3 · LATE: asks do not block each other — an ask of rank ASK_STALE_RANK or more (every rank; round 4 · D18; the first ask, ASK_STALE_EXEMPT, never) whose progress has
 // not moved for ASK_STALE_MONTHS is postponed to `later` (a dismissed one goes there too, to be taken again: `take`), a
 // postponed one comes back by itself after ASK_RETRY_MONTHS when no fresh ask can open; with nothing left from rank
 // FINALE_RANK the owner asks something new from the airport as it is (data/asks.js ASK_ENDLESS: an open entry then
