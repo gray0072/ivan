@@ -214,6 +214,7 @@ function buildingWarnings(b) {
     const out = [];
     if (!game.buildings.some((o) => o.type === 'towerS' || o.type === 'towerL')) out.push(tr('No control tower: no flights'));
     if (!game.buildings.some((o) => o.type === 'fire')) out.push(tr('No fire station: no flights'));
+    if (!b.build && !Runways.serves(b, null)) out.push(tr('No taxiway joins it to a stand: no flights use it'));
     const cwText = crosswindWarning(b.axis);
     if (cwText) out.push(cwText);
     let hills = 0;

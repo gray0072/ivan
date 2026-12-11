@@ -74,7 +74,8 @@ const Flights = {
   // ── arriving ──
   tryLand(f, t) {
     const A = AIRCRAFT[f.type];
-    const rw = Runways.pick(Math.max(t + APPROACH_MIN, f.eta), false, A.runway) || Runways.pick(t + APPROACH_MIN, false, 0);
+    const st = f.stand ? Stands.get(f.stand) : null;
+    const rw = Runways.pick(Math.max(t + APPROACH_MIN, f.eta), false, A.runway, st) || Runways.pick(t + APPROACH_MIN, false, 0, st);
     if (rw) {
       const plan = this.landPlan(f, rw);
       const start = Runways.firstFree(rw, Math.max(f.eta, t + APPROACH_MIN) - 0.5, plan.dur, 0);
@@ -209,7 +210,7 @@ const Flights = {
   planOut(f, t) {
     const A = AIRCRAFT[f.type], st = Stands.get(f.standWas || f.stand);
     // the runway in use, its threshold into the wind
-    const rw = Runways.pick(t + 5, true, A.runway) || Runways.pick(t + 5, true, 0) || Runways.list()[0];
+    const rw = Runways.pick(t + 5, true, A.runway, st) || Runways.pick(t + 5, true, 0, st) || Runways.list().find((b) => Runways.serves(b, st)) || Runways.list()[0];
     if (!rw) { this.cancel(f, 'runway'); return; }
     const g = Runways.geo(rw), dir = Runways.dir(rw), thr = Runways.tileAt(g, dir, 0);
     const field = Taxi.field('thr:' + rw.id + ':' + dir, [thr]);

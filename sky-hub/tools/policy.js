@@ -538,6 +538,12 @@ const Policy = {
     if (game.buildings.filter((b) => b.type === type).length >= Terminal.list().length) return;
     this.row(type, type, type === 'bagSystem' ? 4 : 2, type === 'bagSystem' ? 3 : 2, type, 0, true);
   },
+  // can the taxiway from the far side to a runway at b = bb be laid whole at column a (no town, hill or building in the way)?
+  linkClear(a, bb) {
+    const s = bb < 0 ? -1 : 1;
+    const c = this.dry(() => placeCheck('taxiway', this.span(a, s < 0 ? bb + 1 : 5, a, s < 0 ? 1 : bb - 1)));
+    return !(c.skipped && c.skipped.length);
+  },
   // (round 3 · LATE · L5) the next runway as soon as its rank is there and the busiest hour of the day is at EARLY_RUNWAY_SHARE of what the
   // runways carry (not only once the hours are over SHORT_SHARE and flights are being lost); Policy.earlyRunway = false for the old timing
   EARLY_RUNWAY_SHARE: 0.6,
@@ -552,6 +558,7 @@ const Policy = {
   // the runway's capacity: a large tower, a second runway (rank 4; rank 3 on a tight site: runwayCountRank), a third (rank 5),
   // a fourth (rank 6). Round 2 · T2: the search for room goes along the runway too (an offset runway, as a valley floor
   // allows: the strips of two runways may overlap, only the runways' own tiles may not), 1 800 m and 2 500 m when the long one does not fit
+  // (session 4 · A1: and a link column must be clear all the way — see linkClear)
   runways() {
     if (game.rank >= 4 && !game.buildings.some((b) => b.type === 'towerL')) {
       if (this.beyond('towerL').ok) return this.got('towerL');
@@ -577,6 +584,9 @@ const Policy = {
         if (hi - lo < 2) continue;
         let cols = this.links.filter((a) => a >= lo && a <= hi);
         if (!cols.length) cols = [lo + 1, hi - 1];
+        // (session 4 · A1: a runway across a town or a hill from the apron gets no taxiway and no flight — it needs a
+        // clear link column, as a person would look before laying it)
+        if (!cols.some((a) => this.linkClear(a, bb))) continue;
         if (!this.afford(c.cost + this.landCost(this.need(c)) + 40 * MIO * priceMul(), true)) return this.want('runway ' + (n + 1), 'money');
         const r = this.put('runway' + L, o, 'runway ' + (n + 1));
         if (!r.ok) continue;

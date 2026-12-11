@@ -75,16 +75,38 @@ const Runways = {
   // the runway for a movement at t: the first open one (arrivals prefer the longest; departures the second when two
   // are open), or null when every runway is closed. Session 4: with two or more open the tower balances them — the
   // preferred one unless another is clearly less busy for its movements an hour over the next half hour
-  pick(t, dep, needLen) {
-    const open = this.list().filter((b) => !this.closedWhy(b, t) && this.workLen(b) >= (needLen || 0))
+  // `st`: the stand it comes from or goes to (the flight's; null: any stand) — only a runway the taxi network joins to it
+  // takes the movement (a runway across a town with a taxiway that reaches no stand takes none). Session 4 · A1: the
+  // aircraft already queued for a runway (pushed back or holding short, not yet booked) count in its load.
+  pick(t, dep, needLen, st) {
+    const open = this.list().filter((b) => !this.closedWhy(b, t) && this.workLen(b) >= (needLen || 0) && this.serves(b, st))
       .sort((a, b) => this.workLen(b) - this.workLen(a) || a.id - b.id);
     if (!open.length) return null;
     const pref = dep && open.length > 1 ? open[1] : open[0];
     if (open.length < 2 || !game.day) return pref;
-    const busy = (b) => this.slots(b).filter((s) => s[1] > t - 5 && s[0] < t + 30).length / Math.max(1, this.movesHour(b)) + (b === pref ? 0 : 0.08);
+    const queued = (b) => game.day.flights.reduce((n, f) => n + ((f.st === 'push' || f.st === 'holdShort') && f.rw === b.id ? 1 : 0), 0);
+    const busy = (b) => (this.slots(b).filter((s) => s[1] > t - 5 && s[0] < t + 30).length + queued(b)) / Math.max(1, this.movesHour(b)) + (b === pref ? 0 : 0.08);
     return open.reduce((best, b) => (busy(b) < busy(best) ? b : best), pref);
   },
   workLen(b) { return b.build && b.build.fromLen ? b.build.fromLen : b.len; },
+  // can an aircraft taxi between runway b and stand `st` (null: any stand)? The runway's taxiways must be in the same
+  // part of the network (Taxi.parts) as one of the stand's neighbours. With no stand on the network yet every runway
+  // counts (nothing to join it to).
+  serves(b, st) {
+    Taxi.sync();
+    const key = b.id + ':' + (st ? st.id : '*'), hit = Taxi.reach.get(key);
+    if (hit !== undefined) return hit;
+    const stands = st ? [st] : Stands.list();
+    let ok = !stands.length;
+    if (!ok) {
+      const part = Taxi.parts(), p = part[this.tileAt(this.geo(b), 0, 0)];
+      ok = p > 0 && stands.some((s) => ringTiles(s.b).some(([x, y]) => inMap(x, y) && part[idx(x, y)] === p));
+    }
+    Taxi.reach.set(key, ok);
+    return ok;
+  },
+  // the runways with a taxiway to a stand: the ones that carry flights (the rest take none and add no capacity)
+  usable() { const l = this.list(); const u = l.filter((b) => this.serves(b, null)); return u.length ? u : l; },
 
   // ── capacity ──
   // movements an hour on runway b: the tower, the hills under its approaches, the valley
@@ -110,7 +132,7 @@ const Runways = {
   // … now, with the weather (fog, a storm, snow falling: Weather.movesK)
   movesNow(b, t) { return this.movesHour(b) * Weather.movesK(b, t === undefined ? game.clock : t); },
   // every runway's movements an hour together (open or not)
-  capacity() { return this.list().reduce((s, b) => s + this.movesHour(b), 0); },
+  capacity() { return this.usable().reduce((s, b) => s + this.movesHour(b), 0); },
   sep(b) { return 60 / this.movesNow(b); },
 
   // ── slots: [from, to] minutes the runway is held ──
@@ -152,11 +174,35 @@ const Runways = {
 // ── the taxi network and its paths ──
 const Taxi = {
   cache: new Map(),
+  reach: new Map(),               // Runways.serves answers
+  partOf: null,
   version: -1,
   // the network changed (sim/placement.js updateLinks bumps run.netVersion): forget the fields
   sync() {
     updateLinks();
-    if (this.version !== run.netVersion) { this.cache.clear(); this.version = run.netVersion; this.rwTiles = null; }
+    if (this.version !== run.netVersion) { this.cache.clear(); this.reach.clear(); this.partOf = null; this.version = run.netVersion; this.rwTiles = null; }
+  },
+  // the network's connected parts: tile → part number (0: not on the network). A stand's own tiles are not crossed.
+  parts() {
+    this.sync();
+    if (this.partOf) return this.partOf;
+    const W = game.W, n = W * game.H, part = new Int32Array(n);
+    let k = 0;
+    for (let s = 0; s < n; s++) {
+      if (part[s] || !this.passable(s) || this.blocked(s)) continue;
+      k++; part[s] = k;
+      const q = [s];
+      while (q.length) {
+        const i = q.pop(), x = i % W, y = (i - x) / W;
+        for (const [dx, dy] of SIDE_STEP) {
+          const nx = x + dx, ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= W || ny >= game.H) continue;
+          const j = ny * W + nx;
+          if (!part[j] && this.passable(j) && !this.blocked(j)) { part[j] = k; q.push(j); }
+        }
+      }
+    }
+    return (this.partOf = part);
   },
   runwayTiles() {
     if (!this.rwTiles) {

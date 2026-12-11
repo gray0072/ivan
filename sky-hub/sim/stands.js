@@ -67,7 +67,9 @@ const Stands = {
   ranked(f) {
     const t = f.term && run.byId.get(f.term), wants = Airlines.temper(f.al).contact;
     const dist = (st) => (t ? Math.hypot(st.u - (t.x + t.w / 2), st.v - (t.y + t.h / 2)) : 0);
-    return this.list().filter((st) => this.fits(st, f.type)).sort((a, b) =>
+    // (an aircraft already down on a runway can only taxi to a stand its taxiways join to that runway)
+    const rw = f.landed !== null && f.landed !== undefined && f.rw ? run.byId.get(f.rw) : null;
+    return this.list().filter((st) => this.fits(st, f.type) && (!rw || Runways.serves(rw, st))).sort((a, b) =>
       ((b.term === f.term) - (a.term === f.term)) ||
       (wants ? (b.bridge - a.bridge) : 0) ||
       (STAND_CODES.indexOf(a.code) - STAND_CODES.indexOf(b.code)) || (dist(a) - dist(b)) || (a.id - b.id));
