@@ -67,7 +67,7 @@ const Weather = {
     }
     // a gale: hours of strong wind
     if (rnd() < chance(W.gale[m] || 0, S.wind)) {
-      wx.events.push(['gale'].concat(spell(4, 16, 4 + Math.floor(rnd() * 7), (h) => { wx.gale[h] = 0.75 + 0.25 * rnd(); })));
+      wx.events.push(['gale'].concat(spell(GALE_START[0], GALE_START[1], GALE_HOURS[0] + Math.floor(rnd() * (GALE_HOURS[1] - GALE_HOURS[0] + 1)), (h) => { wx.gale[h] = 0.75 + 0.25 * rnd(); })));
     }
     // heat
     if (wx.top >= HEAT_TEMP || rnd() < chance(W.heat[m] || 0, 1)) {
@@ -124,6 +124,21 @@ const Weather = {
         wx.told[key] = true;
         GameEvents.emit('weather', { kind: e[0], from: e[1] * 60, to: e[2] * 60, text: this.text(e[0]) });
       }
+    }
+    this.tellWind(t);
+  },
+  // (playtest A35) a strong crosswind that closes a runway, told like a weather turn WEATHER_TELL_MIN ahead — its hours are known from the
+  // dawn (game.day.wind.strong); a spell inside a gale is told by the gale
+  tellWind(t) {
+    const w = game.day && game.day.wind;
+    if (!w) return;
+    if (!w.told) w.told = {};
+    for (const s of Runways.windSpells()) {
+      if (s.gale || w.told[s.from] || t < s.from - WEATHER_TELL_MIN || t >= s.to) continue;
+      w.told[s.from] = true;
+      const total = Runways.list().length;
+      const what = s.all ? (total === 1 ? tr('the runway is closed') : tr('every runway is closed')) : tr('some runways are closed');
+      GameEvents.emit('weather', { kind: 'wind', from: s.from, to: s.to, text: tr('Strong crosswind until {to}: {what}', { to: Calendar.clock(s.to), what }) });
     }
   },
   text(kind) {

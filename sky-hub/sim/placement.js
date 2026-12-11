@@ -23,7 +23,8 @@ function lockedReason(rank) { return game.rank < rank ? tr('Locked: rank {n}', {
 // RUNWAY2_RANK_TIGHT)
 function runwayCountRank(count) {
   const n = RUNWAY_COUNT_RANK[Math.min(count, RUNWAY_COUNT_RANK.length - 1)];
-  return count === 1 && curSite().tight ? Math.min(n, RUNWAY2_RANK_TIGHT) : n;
+  const s = curSite();
+  return count === 1 && (s.tight || s.early2) ? Math.min(n, RUNWAY2_RANK_TIGHT) : n;
 }
 
 // ── geometry ──
@@ -177,27 +178,51 @@ function needsWarnings(type, fp, dir, self) {
 
 // the share of the wind rose blowing across a runway of this axis hard enough to close it (the crosswind sine passes
 // CROSSWIND_SIN, the limit Runways.closedWhy uses; 0..1); x runs NW–SE (135°), y NE–SW (45°)
-function crosswindShare(axis) {
-  const a = axis === 'x' ? 135 : 45;
-  let s = 0;
-  game.wind.rose.forEach((w, k) => { if (Math.abs(Math.sin((k * 45 - a) * Math.PI / 180)) > CROSSWIND_SIN) s += w; });
-  return s;
+// (playtest A35: `limit` is the crosswind sine, CROSSWIND_SIN or, in a gale, CROSSWIND_SIN_GALE; `axes` the runways' axes that must ALL
+// be crossed — two runways on both axes close only in a wind that crosses both)
+function crosswindShare(axis, limit, axes) {
+  return crosswindDirs(axis, limit, axes).reduce((s, k) => s + game.wind.rose[k], 0);
 }
-// the share of the time a runway of this axis is closed by a crosswind (0..1): the rose's crossing share × the chance
-// of a strong-wind hour (the year's mean of the climate's windiness, as Runways.makeWind draws it)
-function crosswindClosed(axis) {
+// the rose's directions (0 = N … 7 = NW: where the wind blows from) that cross a runway of this axis hard enough to close it
+function crosswindDirs(axis, limit, axes) {
+  const out = [], lim = limit === undefined ? CROSSWIND_SIN : limit, list = axes || [axis];
+  for (let k = 0; k < 8; k++) if (list.every((a) => Math.abs(Math.sin((k * 45 - (a === 'x' ? 135 : 45)) * Math.PI / 180)) > lim)) out.push(k);
+  return out;
+}
+// what the sky does in an average hour of a year here: { gale: the share of the hours in a gale, strong: the chance of a strong-wind
+// hour outside a gale } per month (the climate's windiness as Runways.makeWind draws it, the gales as Weather.make does)
+function skyYear() {
+  const W = Weather.def(), S = Weather.site(), k = diff().weather, C = countryDef().climateByMonth;
+  let len = 0, n = 0;
+  for (let from = GALE_START[0]; from <= GALE_START[1]; from++) for (let h = GALE_HOURS[0]; h <= GALE_HOURS[1]; h++) { len += Math.min(24, from + h) - from; n++; }
+  const out = [];
+  for (let m = 0; m < 12; m++) {
+    const days = clamp((W.gale[m] || 0) / DAYS_PER_MONTH * S.wind * k, 0, 0.92);
+    out.push({ gale: days * (len / n) / 24, strong: clamp(C.wind[m] * WIND_STRONG_SHARE * k, 0, 1) });
+  }
+  return out;
+}
+// the share of the time a runway of this axis (or runways on all of `axes`) is closed by a crosswind (0..1): the rose's crossing share
+// × the chance of a strong-wind hour, and in a gale hour the share crossing at the gale's lower limit (playtest A6: the gale's hours
+// are not left out any more — they closed a third more of Iceland's hours than the figure said)
+function crosswindClosed(axis, axes) {
   let p = 0;
-  for (let m = 0; m < 12; m++) p += countryDef().climateByMonth.wind[m];
-  p = p / 12 * WIND_STRONG_SHARE * diff().weather;
-  return crosswindShare(axis) * p;
+  const calm = crosswindShare(axis, CROSSWIND_SIN, axes), gale = crosswindShare(axis, CROSSWIND_SIN_GALE, axes);
+  for (const m of skyYear()) p += m.gale * gale + (1 - m.gale) * m.strong * calm;
+  return p / 12;
 }
+// the names of the compass points, as the rose lists them: 0 = N … 7 = NW
+function compassName(k) { return tr(['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][k]); }
 
-// round 3 · U14: the crosswind warning of a runway axis — only where there is a choice (an island or a valley with one axis gives the
-// player nothing to choose: '' then), with the other axis's figure beside it
+// round 3 · U14, playtest A35: the crosswind warning of a runway axis — the figure, and what a second runway would do: with one axis
+// clearly worse the other axis's figure beside it; with the two alike (a wind from N, E, S or W crosses both) the second runway's
+// worth. An island or a valley with one axis gives the player nothing to choose: '' then
 function crosswindWarning(axis) {
-  const here = crosswindClosed(axis), other = crosswindClosed(axis === 'x' ? 'y' : 'x');
-  if (here <= CROSSWIND_WARN || curSite().runwayAxis || Math.abs(here - other) < 0.005) return '';
-  return tr('Closed by crosswind about {n} % of the time (the other axis: about {m} %)', { n: Math.round(here * 100), m: Math.round(other * 100) });
+  const other = axis === 'x' ? 'y' : 'x', here = crosswindClosed(axis), alt = crosswindClosed(other);
+  if (here <= CROSSWIND_WARN || curSite().runwayAxis) return '';
+  if (Math.abs(here - alt) >= CROSSWIND_AXIS_GAP) return tr('Closed by crosswind about {n} % of the time (the other axis: about {m} %)', { n: Math.round(here * 100), m: Math.round(alt * 100) });
+  return tr('Closed by crosswind about {n} % of the time on either axis: a second runway on the other axis would cut that to about {m} %, a parallel one would not help',
+    { n: Math.round(here * 100), m: Math.round(crosswindClosed(axis, ['x', 'y']) * 100) });
 }
 
 // the town tiles inside the noise footprints: { tiles, houses } (houses = the density summed, 100 = one full tile)
@@ -206,6 +231,16 @@ function noiseHouses() {
   let tiles = 0, houses = 0;
   for (let i = 0; i < run.noise.length; i++) if (run.noise[i] > 0 && game.terrain[i] === T_TOWN) { tiles++; houses += game.dens[i]; }
   return { tiles, houses: Math.round(houses / 100) };
+}
+
+// the share of its movements an hour a runway keeps with `hills` hill or mountain tiles under its approaches (playtest A38:
+// Runways.movesHourRaw and the warning below take it from here)
+function runwayHillsK(hills) { return Math.max(RUNWAY_HILL_MIN, 1 - RUNWAY_HILL_X * hills); }
+// "Hills under the approach: 6 tiles, about −24 % (18 movements an hour)": what the hills cost the runway with the tower the airport has
+function hillsWarning(hills) {
+  const k = runwayHillsK(hills), tower = game.buildings.some((o) => o.type === 'towerL' && !o.build) ? TOWER_L_X : 1;
+  const m = RUNWAY_MOVES_HOUR * tower * k * (game.site === 'valley' ? VALLEY_RUNWAY_X : 1);
+  return tr('Hills under the approach: {n} tiles, about −{p} % ({m} movements an hour)', { n: hills, p: Math.round((1 - k) * 100), m: Math.round(m) });
 }
 
 // the warnings on a built (or building) thing's card
@@ -220,7 +255,7 @@ function buildingWarnings(b) {
     let hills = 0;
     const z = runwayZones(b.axis, b.x, b.y, RUNWAY_TILES[b.len]);
     for (const [x, y] of z.approach) if (inMap(x, y) && (game.terrain[idx(x, y)] === T_HILL || game.terrain[idx(x, y)] === T_MOUNTAIN)) hills++;
-    if (hills) out.push(tr('Hills under the approach: fewer landings an hour'));
+    if (hills) out.push(hillsWarning(hills));
     return out;
   }
   return needsWarnings(b.type, b, b.dir, b);
@@ -353,11 +388,11 @@ function checkRunway(len, o, opts) {
   let cost = self ? (D.price[len] - D.price[self.len]) * (1 + EXPAND_EXTRA) * priceMul() : D.price[len] * priceMul();
   let fill = 0, clear = 0;
   const fail = (reason, w) => placeResult(false, cost, reason, w || [], tiles, { fp, zones: z });
-  let lock = lockedReason(D.unlock[len]);
+  let lock = opts.ignoreLock ? null : lockedReason(D.unlock[len]);     // (ignoreLock: Runways.canReach asks about the map, not the rank)
   if (!self) {
     const count = game.buildings.filter((b) => b.type === 'runway').length;
     if (count >= RUNWAYS_MAX) return fail(tr('Four runways at most'));
-    lock = lock || lockedReason(runwayCountRank(count));
+    lock = lock || (opts.ignoreLock ? null : lockedReason(runwayCountRank(count)));
   }
   if (lock) return fail(lock);
   // session 4: the neighbours took the airport to court — no new runway until they are happier (sim/meters.js)
@@ -370,8 +405,8 @@ function checkRunway(len, o, opts) {
   const stripOf = (i) => run.strip[i] - (selfStrip.has(i) ? 1 : 0);
   const mine = (i) => self && run.occ[i] === self.id;
   for (const [x, y] of z.tiles) {
-    const g = groundCheck(x, y, 'pave', opts.ignoreLand);
-    if (g.reason) return fail(manyGround(g.reason, z.tiles, 'pave', opts.ignoreLand));
+    const g = groundCheck(x, y, 'pave', opts.ignoreLand || opts.buyLand);
+    if (g.reason) return fail(manyGround(g.reason, z.tiles, 'pave', opts.ignoreLand || opts.buyLand));
     const i = idx(x, y);
     if (mine(i)) continue;
     if (game.layer[i] !== L_NONE || run.occ[i]) return fail(many(tr('Something is already here'), z.tiles, (x2, y2) => { const j = idx(x2, y2); return !mine(j) && (game.layer[j] !== L_NONE || !!run.occ[j]); }));
@@ -383,7 +418,7 @@ function checkRunway(len, o, opts) {
     if (!inMap(x, y)) return fail(tr('Outside the map'));
     const i = idx(x, y), t = game.terrain[i];
     const terr = (x2, y2, v) => game.terrain[idx(x2, y2)] === v;
-    if (!opts.ignoreLand && !game.owned[i]) return fail(many(tr('Not your land'), z.strip, (x2, y2) => !game.owned[idx(x2, y2)]));
+    if (!opts.ignoreLand && !opts.buyLand && !game.owned[i]) return fail(many(tr('Not your land'), z.strip, (x2, y2) => !game.owned[idx(x2, y2)]));
     if (t === T_TOWN) return fail(many(tr('In the town'), z.strip, (x2, y2) => terr(x2, y2, T_TOWN)));
     if (t === T_MOUNTAIN) return fail(many(tr('Mountains'), z.strip, (x2, y2) => terr(x2, y2, T_MOUNTAIN)));
     if (t === T_HILL) return fail(many(tr('Hills'), z.strip, (x2, y2) => terr(x2, y2, T_HILL)));
@@ -400,7 +435,7 @@ function checkRunway(len, o, opts) {
     if (game.terrain[i] === T_HILL || game.terrain[i] === T_MOUNTAIN) hills++;
   }
   const warnings = extrasWarnings(fill, clear);
-  if (hills) warnings.push(tr('Hills under the approach: fewer landings an hour'));
+  if (hills) warnings.push(hillsWarning(hills));
   const cwText = crosswindWarning(axis);
   if (cwText) warnings.push(cwText);
   let houses = 0;
@@ -410,8 +445,22 @@ function checkRunway(len, o, opts) {
   if (!site.runwayAxis) runwayNoise(axis === 'x' ? 'y' : 'x', sx, sy, n, len, (x, y) => { if (inMap(x, y) && game.terrain[idx(x, y)] === T_TOWN) turned += game.dens[idx(x, y)]; });
   if (houses >= 100) warnings.push(!site.runwayAxis && turned < houses * 0.8 ? tr('Houses in its noise: about {n} (turned: about {m})', { n: Math.round(houses / 100) * 10, m: Math.round(turned / 100) * 10 })
     : tr('Houses in its noise: about {n}', { n: Math.round(houses / 100) * 10 }));
-  if (!opts.ignoreMoney && game.money < cost) return placeResult(false, cost, tr('Not enough money'), warnings, tiles, { fp, zones: z });
-  return placeResult(true, cost, null, warnings, tiles, { fp, zones: z });
+  // (playtest A40, opts.buyLand: the land the runway and its strip stand on that is not yours is bought with it — `buy` lists the tiles,
+  // `land` is their price, on top of `cost`; the runway to be lengthened asks for it as one button)
+  let land = 0;
+  const buy = [];
+  if (opts.buyLand) {
+    const seen = new Set();
+    for (const [x, y] of z.tiles.concat(z.strip)) {
+      if (!inMap(x, y)) continue;
+      const i = idx(x, y);
+      if (seen.has(i) || game.owned[i]) continue;
+      seen.add(i); buy.push([x, y]); land += landPrice(x, y);
+    }
+    land = Math.round(land);
+  }
+  if (!opts.ignoreMoney && game.money < cost + land) return placeResult(false, cost, tr('Not enough money'), warnings, tiles, { fp, zones: z, land, buy });
+  return placeResult(true, cost, null, warnings, tiles, { fp, zones: z, land, buy });
 }
 
 // what one tile of a line or a rectangle tool does: { cost, fill, clear, b } or { reason } (skipped) or { have } (done)
@@ -525,7 +574,8 @@ function extendCheck(b, len, opts) {
     r.start = start;
     const off = Math.abs(k - add / 2);
     if (!centred || off < centred.off) centred = Object.assign(r, { off });
-    if (r.ok && (!best || r.cost < best.cost || (r.cost === best.cost && off < best.off))) best = Object.assign(r, { off });
+    const tot = r.cost + (r.land || 0);
+    if (r.ok && (!best || tot < best.cost + (best.land || 0) || (tot === best.cost + (best.land || 0) && off < best.off))) best = Object.assign(r, { off });
   }
   const out = best || centred;
   out.nights = BUILDINGS.runway.nights[len];

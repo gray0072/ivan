@@ -354,7 +354,7 @@ GameEvents.on('placed', (e) => {
   Hud.banner('🏗️ ' + (e.nights === 1 ? tr('{name}: ready tomorrow night', { name }) : tr('{name}: ready in {n} nights', { name, n: e.nights })));
 });
 // session 4: the weather, the events, the town, Safety, the owner
-const WX_ICON = { snow: '❄️', frz: '🧊', rain: '🌧️', fog: '🌫️', storm: '⛈️', gale: '💨', ash: '🌋' };
+const WX_ICON = { snow: '❄️', frz: '🧊', rain: '🌧️', fog: '🌫️', storm: '⛈️', gale: '💨', wind: '💨', ash: '🌋' };
 GameEvents.on('weather', (e) => { if (live()) Hud.news((WX_ICON[e.kind] || '🌦️') + ' ' + tr('{time}: {text}', { time: Calendar.clock(e.from), text: e.text })); });
 GameEvents.on('event', (e) => { if (live() && e.ev) Hud.news((e.ev.icon || '📣') + ' ' + e.ev.text); });
 GameEvents.on('eventEnd', (e) => { if (live() && e.ev && e.text) Hud.news((e.ev.icon || '📣') + ' ' + e.text); });

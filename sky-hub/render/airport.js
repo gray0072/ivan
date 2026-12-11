@@ -232,8 +232,8 @@ const Airport = (() => {
   }
 
   // the snow lying on a runway (mm, Weather.snowOn) as a white veil, and white crosses at both ends and the middle
-  // while it is closed by the weather, an animal or Safety (not the night without lights, not a crosswind)
-  const CLOSED_MARK = { snow: 1, plough: 1, fog: 1, ash: 1, animal: 1, safety: 1 };
+  // while it is closed by the weather, a crosswind, an animal or Safety (not the night without lights)
+  const CLOSED_MARK = { snow: 1, plough: 1, fog: 1, ash: 1, animal: 1, safety: 1, wind: 1 };
   function runwayMarks(g, b) {
     if (b.build || !game.day || game.phase !== 'day') return;
     const L = RUNWAY_TILES[b.len];

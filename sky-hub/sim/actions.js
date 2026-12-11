@@ -146,10 +146,17 @@ const Actions = {
   },
 
   // the runway card's Lengthen: to `len` m where there is room (one end or both)
-  extendRunway(id, len) {
-    const b = run.byId.get(id), c = extendCheck(b, len);
+  // (playtest A40: `buy` — the land under the longer runway and its strip that is not yours is bought with it, one button)
+  extendRunway(id, len, buy) {
+    const b = run.byId.get(id), c = extendCheck(b, len, buy ? { buyLand: true } : undefined);
     if (!c.ok) return this.fail('extendRunway', c);
     const from = { fromLen: b.len, fromX: b.x, fromY: b.y };
+    if (c.buy && c.buy.length) {
+      for (const [x, y] of c.buy) game.owned[idx(x, y)] = 1;
+      Finance.spend('land', c.land);
+      mapChanged(Math.min(...c.buy.map((p) => p[0])), Math.min(...c.buy.map((p) => p[1])), Math.max(...c.buy.map((p) => p[0])), Math.max(...c.buy.map((p) => p[1])));
+      GameEvents.emit('landBought', { tool: 'buyLand', count: c.buy.length, cost: c.land, short: false });
+    }
     Finance.spend('build', c.cost);
     b.x = c.fp.x; b.y = c.fp.y; b.w = c.fp.w; b.h = c.fp.h; b.len = len;
     b.since = game.month;           // new pavement
@@ -159,7 +166,7 @@ const Actions = {
     run.zonesDirty = true; run.linksDirty = true;
     GameEvents.emit('runwayExtendStarted', { b, from: from.fromLen, to: len, cost: c.cost, nights: c.nights });
     Construction.start(b, c.nights, from);
-    return { ok: true, reason: null, cost: c.cost, b };
+    return { ok: true, reason: null, cost: c.cost + (c.land || 0), b };
   },
 
   // an upgrade from the card: runway lights, ILS, fire trucks, ploughs, fuel trucks, a jet bridge

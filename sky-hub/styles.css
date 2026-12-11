@@ -898,6 +898,9 @@ html:not([lang="en"]) .meterRow { grid-template-columns: 66px 1fr 24px; }
 button.chip.rank { font-family: inherit; color: #fff; text-align: left; }
 #rankFill { display: block; }
 .chip .wx { margin-left: 6px; color: #c8e6ff; font-size: 13px; font-variant-numeric: tabular-nums; }
+/* playtest A35: the wind rose with the runways and today's wind (ui/hud.js windRose) */
+.chip .windRose { margin-left: 6px; display: inline-block; width: 22px; height: 22px; vertical-align: middle; cursor: help; }
+.chip .windRose svg { display: block; }
 .chip.meters .g { display: none; }
 .chip.meters.green .g { display: inline; }
 #askLine { display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: min(540px, calc(100vw - 24px)); pointer-events: auto; }

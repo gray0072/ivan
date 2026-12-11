@@ -54,9 +54,17 @@ const NightReport = (() => {
         const lt = lostText(d.lost);
         if (lt) h += row('· ' + lt, '', 'sub');
         // round 3 · U16: when most of what was lost is the airport's own limit, say what takes it
-        const lostN = d.diverted + d.cancelled, byRunway = (d.lost && d.lost.runway) || 0, byStand = (d.lost && d.lost.stand) || 0;
+        const lostN = d.diverted + d.cancelled, byRunway = (d.lost && d.lost.runway) || 0, byStand = (d.lost && d.lost.stand) || 0, byWind = (d.lost && d.lost.wind) || 0;
         if (byRunway * 2 >= lostN && byRunway > 0) { if (Runways.list().length < RUNWAYS_MAX) h += row('💡 ' + tr('Another runway would take these flights'), '', 'sub cta'); }
         else if (byStand * 2 >= lostN && byStand > 0) h += row('💡 ' + tr('More stands would take these flights'), '', 'sub cta');
+        else if (byWind * 5 >= lostN * 2 && Runways.list().length < RUNWAYS_MAX) {
+          // playtest A35 / A41: a crosswind loses the flights of runways all on one axis; a runway on the other axis takes them
+          const rws = Runways.list();
+          if (rws.length && rws.every((b) => b.axis === rws[0].axis)) {
+            h += row('💡 ' + (rws.length > 1 ? tr('{p} % of the losses are crosswind: your runways are parallel; a runway on the other axis would help', { p: Math.round(byWind / lostN * 100) })
+              : tr('A second runway on the other axis would take these flights')), '', 'sub cta');
+          }
+        }
       }
     }
     if (r.pax) h += row(tr('Passengers this month'), fmtNum(r.pax));

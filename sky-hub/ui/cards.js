@@ -57,7 +57,12 @@ const Cards = (() => {
       const [lo, hi] = Airport.designators(b.axis);
       html += row(tr('Length'), tr('{len} m', { len: fmtNum(b.len) }));
       html += row(tr('Runway'), lo + ' / ' + hi);
+      html += row(tr('Movements an hour'), String(Math.round(Runways.movesHour(b))));
       html += row(tr('Closed by crosswind'), tr('{n} % of the time', { n: Math.round(crosswindClosed(b.axis) * 100) }));
+      // playtest A35: which winds close it — the rose's directions across it, and the ones a gale adds
+      const dirs = crosswindDirs(b.axis), more = crosswindDirs(b.axis, CROSSWIND_SIN_GALE).filter((k) => dirs.indexOf(k) < 0);
+      html += row(tr('Closed in a strong wind from'), dirs.map(compassName).join(' '));
+      if (more.length) html += row(tr('In a gale also from'), more.map(compassName).join(' '));
       html += row(tr('Lights'), b.up && b.up.lights ? (b.up.ils ? tr('Lights and ILS') : tr('Lights')) : tr('None'));
       if (!b.build) {
         const w = wear(b);
@@ -103,6 +108,13 @@ const Cards = (() => {
       for (const len of RUNWAY_LENGTHS) {
         if (len <= b.len) continue;
         const c = extendCheck(b, len);
+        // playtest A40: only the land is missing → one button that buys it and lengthens (the price is both)
+        const cb = !c.ok ? extendCheck(b, len, { buyLand: true, ignoreMoney: true }) : null;
+        if (cb && cb.ok && cb.buy && cb.buy.length) {
+          const total = cb.cost + cb.land, ok = game.money >= total;
+          html += act('extendbuy:' + len, tr('Buy {n} tiles and lengthen to {len} m', { n: cb.buy.length, len: fmtNum(len) }), total, ok, tr('Needs {money}', { money: fmtMoney(total) }), ok ? 'main' : '');
+          continue;
+        }
         html += act('extend:' + len, tr('Lengthen to {len} m', { len: fmtNum(len) }), c.cost, c.ok, c.detail || c.reason || (!c.ok ? tr('No room') : ''), c.ok ? 'main' : '');
       }
     }
@@ -152,10 +164,11 @@ const Cards = (() => {
     let r = null;
     if (a === 'expand') r = Actions.expand(b.id);
     else if (a.startsWith('extend:')) r = Actions.extendRunway(b.id, +a.slice(7));
+    else if (a.startsWith('extendbuy:')) r = Actions.extendRunway(b.id, +a.slice(10), true);
     else if (a === 'resurface') { r = Actions.resurface(b.id); if (r.ok) { Hud.banner('🔧 ' + tr('The runway is resurfaced: {money}', { money: fmtMoney(r.cost) })); render(); return; } }
     else if (a.startsWith('up:')) r = Actions.upgrade(b.id, a.slice(3));
     if (r && r.ok) Hud.banner(a === 'expand' ? tr('The terminal grows: ready in {n} nights', { n: Construction.nightsLeft(b) })
-      : a.startsWith('extend:') ? tr('The runway is being lengthened: ready in {n} nights', { n: Construction.nightsLeft(b) })
+      : a.startsWith('extend') ? tr('The runway is being lengthened: ready in {n} nights', { n: Construction.nightsLeft(b) })
         : tr('{name} bought', { name: tr(BUILDINGS[b.type].upgrades[a.slice(3)].name) }));
     render();
   });

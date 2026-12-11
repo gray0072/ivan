@@ -25,6 +25,7 @@ const Hud = (() => {
     season();
     set('clock', game.phase === 'night' ? '🌙' : Calendar.clock(Month.now()));
     weather();
+    windRose();
     const rp = Ranks.progress();
     set('rankN', String(rp.rank));
     set('rankName', tr(rp.name));
@@ -108,6 +109,16 @@ const Hud = (() => {
       parts.push('🚫 ' + (sc.what === 'runway' ? tr('Runway closed') : tr('Security closed')));
       tips.push(tr('{name} closed by Safety: {fix}', { name: b ? tr(bName(b)) : '', fix: Meters.fixText(sc.why) }));
     }
+    // playtest A35: a crosswind has runways closed now (and until when: the spell's end)
+    if (game.day && game.phase === 'day') {
+      const now = Month.now(), shut = Runways.list().filter((b) => Runways.closedWhy(b, now) === 'wind');
+      if (shut.length) {
+        const sp = Runways.windSpells().find((s) => s.from <= now && now < s.to);
+        parts.push('💨 ' + (shut.length === 1 && Runways.list().length === 1 ? tr('Runway closed by crosswind') : tr('Runways closed by crosswind')));
+        const n = shut.length, total = Runways.list().length;
+        tips.push(sp ? tr('A strong crosswind closes {n} of {total} runways until {time}', { n, total, time: Calendar.clock(sp.to) }) : tr('A strong crosswind closes {n} of {total} runways', { n, total }));
+      }
+    }
     if (game.meters && game.meters.neighbours !== null && Meters.curfew()) {
       const c = Meters.curfew();
       parts.push('🌙 ' + tr('Curfew'));
@@ -133,6 +144,41 @@ const Hud = (() => {
     if (last.wx !== text) { last.wx = text; el('wx').innerHTML = text; }
     el('wx').hidden = !text;
     title('wx', tip);
+  }
+  // playtest A35: a small compass by the weather — the site's wind rose (a petal for each direction the wind blows from, by how often),
+  // the runways as lines (red while a crosswind has them closed), today's wind as an arrow from where it blows (orange in a strong
+  // hour); its title says it in words: the direction, the strong hours. SVG, written again only when something changes.
+  function windRose() {
+    const box = el('wind');
+    if (!game || !game.wind || !game.day || game.phase !== 'day') { box.hidden = true; return; }
+    const w = Runways.wind(), now = Month.now(), h = Weather.hour(now), strongNow = !!(w.strong && w.strong[h]);
+    const rws = Runways.list().map((b) => b.axis + (Runways.closedWhy(b, now) === 'wind' ? '!' : '')).sort().join(',');
+    const key = [w.from, strongNow ? 1 : 0, rws, game.wind.rose.join(',')].join('|');
+    if (last.windKey !== key) {
+      last.windKey = key;
+      const c = 12, pt = (deg, r) => [(c + r * Math.sin(deg * Math.PI / 180)).toFixed(1), (c - r * Math.cos(deg * Math.PI / 180)).toFixed(1)];
+      const rose = game.wind.rose, top = Math.max.apply(null, rose) || 1;
+      let s = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="rgba(10,25,40,.55)" stroke="rgba(200,230,255,.35)"/>';
+      rose.forEach((v, k) => { const p = pt(k * 45, 3 + 8 * v / top); s += '<line x1="12" y1="12" x2="' + p[0] + '" y2="' + p[1] + '" stroke="rgba(200,230,255,.4)" stroke-width="2.6" stroke-linecap="round"/>'; });
+      const seen = {};
+      for (const b of Runways.list()) {
+        const closed = Runways.closedWhy(b, now) === 'wind', id = b.axis + (closed ? '!' : '');
+        if (seen[id]) continue;
+        seen[id] = 1;
+        const a = pt(Runways.compass(b.axis, 0), 11), z = pt(Runways.compass(b.axis, 1), 11);
+        s += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + z[0] + '" y2="' + z[1] + '" stroke="' + (closed ? '#ff6b5e' : '#ffffff') + '" stroke-width="1.6"/>';
+      }
+      const dir = w.from * 45, col = strongNow ? '#ffb347' : '#9fd4ff';
+      const o = pt(dir, 11), tip = pt(dir, 2), b0 = pt(dir, 6.5), side = [Math.cos(dir * Math.PI / 180) * 2.3, Math.sin(dir * Math.PI / 180) * 2.3];
+      s += '<line x1="' + o[0] + '" y1="' + o[1] + '" x2="' + b0[0] + '" y2="' + b0[1] + '" stroke="' + col + '" stroke-width="' + (strongNow ? 2.4 : 1.6) + '"/>' +
+        '<polygon points="' + tip[0] + ',' + tip[1] + ' ' + (+b0[0] + side[0]).toFixed(1) + ',' + (+b0[1] + side[1]).toFixed(1) + ' ' + (+b0[0] - side[0]).toFixed(1) + ',' + (+b0[1] - side[1]).toFixed(1) + '" fill="' + col + '"/></svg>';
+      box.innerHTML = s;
+    }
+    const hrs = [];
+    for (let k = Math.ceil(DAY_START / 60); k < Math.ceil(DAY_END / 60); k++) if (w.strong && w.strong[k]) hrs.push(k);
+    title('wind', tr('Wind today from {dir}', { dir: compassName(w.from) }) + ' · ' + (hrs.length ? tr('strong at {at}', { at: Market.hoursText(hrs) }) : tr('no strong wind')) +
+      ' · ' + tr('The petals show where the wind blows from here, the lines your runways'));
+    box.hidden = false;
   }
   // the HUD's bottom edge as --hudB (twice a second): its rows wrap on a narrow screen, and the banner, the legends,
   // the tray and the mode menu sit under it

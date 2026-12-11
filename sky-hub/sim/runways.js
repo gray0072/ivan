@@ -54,6 +54,23 @@ const Runways = {
     return Math.cos((from - h0) * Math.PI / 180) >= 0 ? 0 : 1;
   },
   crossSin(b) { return Math.abs(Math.sin((this.wind().from * 45 - this.compass(b.axis, 0)) * Math.PI / 180)); },
+  // (playtest A35) the spells of the day's strong wind that close a runway, known from the dawn: [{ from, to (minutes), rws: [ids closed in
+  // some hour of it], all: every runway is closed in it, gale: the spell lies inside a gale (told as one) }] — Weather.step tells them ahead
+  windSpells() {
+    const d = game.day, w = d && d.wind;
+    if (!w || !w.strong) return [];
+    const list = this.list(), out = [];
+    let cur = null;
+    for (let h = 0; h < 24; h++) {
+      const closed = w.strong[h] ? list.filter((b) => this.crossSin(b) > Weather.crossLimit(h * 60)) : [];
+      if (!closed.length) { cur = null; continue; }
+      if (!cur) out.push(cur = { from: h * 60, to: h * 60, ids: new Set(), gale: true });
+      cur.to = h * 60 + 60;
+      for (const b of closed) cur.ids.add(b.id);
+      if (!Weather.at('gale', h * 60)) cur.gale = false;
+    }
+    return out.filter((s) => s.to > DAY_START && s.from < DAY_END).map((s) => ({ from: s.from, to: s.to, rws: [...s.ids], all: s.ids.size >= list.length, gale: s.gale }));
+  },
   // the daylight of the month: [sunrise, sunset] in minutes of the day (data/countries.js climate light, around 12:30)
   daylight() {
     const L = Calendar.climate().light * 60;
@@ -89,6 +106,22 @@ const Runways = {
     return open.reduce((best, b) => (busy(b) < busy(best) ? b : best), pref);
   },
   workLen(b) { return b.build && b.build.fromLen ? b.build.fromLen : b.len; },
+  // (playtest A39) can this airport have a runway `len` m long at all, whatever the rank and the money? One that long is built or being
+  // built, or the longest runway can be lengthened to it (land is bought, an embankment is paid for). The valley and the island often have no
+  // room for 2 500 or 3 300 m: what depends on it (the owner's asks, the airlines that need it) is then said not to fit here. With no
+  // runway yet nothing is known: true. Kept for the month and the runways as they are.
+  canReach(len) {
+    const rws = game.buildings.filter((b) => b.type === 'runway');
+    if (!rws.length || rws.some((b) => b.len >= len)) return true;
+    const key = game.month + ':' + len + ':' + rws.map((b) => b.id + b.len + b.x + b.y + (b.build ? 'b' : '')).join(',');
+    if (!run.reachCache || run.reachCache.game !== game) run.reachCache = { game, k: {} };
+    const c = run.reachCache.k;
+    if (c[key] === undefined) {
+      const first = rws.filter((b) => !b.build).sort((a, b) => b.len - a.len);
+      c[key] = !first.length || first.some((b) => extendCheck(b, len, { buyLand: true, ignoreMoney: true, ignoreLock: true }).ok);
+    }
+    return c[key];
+  },
   // can an aircraft taxi between runway b and stand `st` (null: any stand)? The runway's taxiways must be in the same
   // part of the network (Taxi.parts) as one of the stand's neighbours. With no stand on the network yet every runway
   // counts (nothing to join it to).
@@ -125,7 +158,7 @@ const Runways = {
     const g = this.geo(b), z = runwayZones(b.axis, g.x, g.y, g.n);
     let hills = 0;
     for (const [x, y] of z.approach) if (inMap(x, y) && (game.terrain[idx(x, y)] === T_HILL || game.terrain[idx(x, y)] === T_MOUNTAIN)) hills++;
-    k *= Math.max(RUNWAY_HILL_MIN, 1 - RUNWAY_HILL_X * hills);
+    k *= runwayHillsK(hills);
     if (game.site === 'valley') k *= VALLEY_RUNWAY_X;
     return RUNWAY_MOVES_HOUR * k;
   },
