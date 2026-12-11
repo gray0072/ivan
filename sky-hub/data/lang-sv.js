@@ -1140,7 +1140,7 @@ const TEXT_SV = {
   "Open the airport: build the basics and receive the first flight": "Öppna flygplatsen: bygg grunderna och ta emot det första flyget",
   "not enough airlines or flights: accept offers or build stands": "för få flygbolag eller flyg: tacka ja till erbjudanden eller bygg uppställningsplatser",
   "Your first task is in the tray on the left: tap it before its ring runs out. For a landing plane the green stands light up: tap one, or drag the plane onto one.": "Din första uppgift ligger i facket till vänster: tryck på den innan ringen tar slut. För ett landande flygplan lyser de gröna platserna: tryck på en, eller dra planet till en.",
-  "Paused: pick a tool below to start the clock": "Paus: välj ett verktyg nedanför så börjar klockan gå",
+  "Paused: pick a tool below and build, the clock waits for you": "Paus: välj ett verktyg nedanför och bygg, klockan väntar på dig",
   "{reason}: {n} tiles": "{reason}: {n} ruta|{reason}: {n} rutor",
   "A saved game could not be read": "Ett sparat spel kunde inte läsas",
   "Keep a copy": "Behåll en kopia",

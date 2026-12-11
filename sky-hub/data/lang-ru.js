@@ -1140,7 +1140,7 @@ const TEXT_RU = {
   "Open the airport: build the basics and receive the first flight": "Откройте аэропорт: постройте всё основное и примите первый рейс",
   "not enough airlines or flights: accept offers or build stands": "не хватает авиакомпаний или рейсов: принимайте предложения или стройте стоянки",
   "Your first task is in the tray on the left: tap it before its ring runs out. For a landing plane the green stands light up: tap one, or drag the plane onto one.": "Ваша первая задача в лотке слева: нажмите на неё, пока не кончилось кольцо. Для самолёта на посадке зелёные стоянки подсвечены: нажмите на одну или перетащите самолёт на неё.",
-  "Paused: pick a tool below to start the clock": "Пауза: выберите инструмент внизу, и время пойдёт",
+  "Paused: pick a tool below and build, the clock waits for you": "Пауза: выберите инструмент внизу и стройте, время ждёт вас",
   "{reason}: {n} tiles": "{reason}: {n} клетка|{reason}: {n} клетки|{reason}: {n} клеток",
   "A saved game could not be read": "Сохранённую игру не удалось прочитать",
   "Keep a copy": "Сохранить копию",

@@ -83,7 +83,7 @@ const Hints = (() => {
       still: () => game.money < 0,
       make: () => (Loans.room() > 0
         ? { icon: '🪙', text: tr('The money is below zero: take a loan in Finance to pay the wages, and drop what does not pay. Months in the red bring the owner\'s letters.'), act: tr('Finance'), go: () => openScreen('finance', { focus: 'loan' }) }
-        : { icon: '🪙', text: tr('The money is below zero and the loan is at its limit: sell or cut what does not pay (Finance shows the lines). Months in the red bring the owner\'s letters.'), act: tr('Finance'), go: () => openScreen('finance') })
+        : { icon: '🪙', text: tr('The money is below zero and the loan is at its limit: sell or cut what does not pay (Finance shows the lines). Months in the red bring the owner\'s letters.'), act: tr('Finance'), go: () => openScreen('finance', { focus: 'loan' }) })
     }
   };
   // track C: the first time in a game the money cannot pay what the player tries to build (a refusal, or a tool picked
@@ -92,7 +92,7 @@ const Hints = (() => {
   FIRSTS.poor = {
     still: () => !!poorAt && game.money <= poorAt.money && !game.loan,
     make: () => ({ icon: '🪙', text: tr('Not enough money: {money} short. The bank lends it: open Finance and take a loan (at {p} % a year), then build on.', { money: fmtMoney(poorAt.short), p: Math.round(LOAN_RATE * 100) }),
-      act: tr('Finance'), go: () => openScreen('finance') })
+      act: tr('Finance'), go: () => openScreen('finance', { focus: 'loan' }) })
   };
   // … and the first refusal of a building by the runway's strip or approach zone: move the runway (its card's Move is free)
   let stripTold = false;
