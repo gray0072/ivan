@@ -64,7 +64,8 @@ const Development = (() => {
     const profit = (inv.profit >= 0 ? '+' : '−') + fmtMoney(Math.abs(inv.profit));
     let h = now.pays ? esc(tr('Pays back in {t}', { t: Invest.monthsText(now.months) }))
       : '<b class="bad">' + esc(inv.why || tr('Never pays back')) + '</b>';
-    if (dbl && (now.pays || dbl.pays)) h += ' · ' + esc(tr('at double traffic {t}', { t: Invest.monthsText(dbl.months) }));
+    // the second figure only when it says something new (the same months twice is noise)
+    if (dbl && (now.pays || dbl.pays) && !(now.pays && dbl.pays && Invest.monthsText(dbl.months) === Invest.monthsText(now.months))) h += ' · ' + esc(tr('at double traffic {t}', { t: Invest.monthsText(dbl.months) }));
     return '<small class="pb">' + h + '</small><small class="muted">' + esc(tr('{money} a month at today\'s traffic', { money: profit })) + '</small>';
   }
 
@@ -77,6 +78,10 @@ const Development = (() => {
       h += '<div class="bar big"><div style="width:' + (p.share * 100).toFixed(1) + '%"></div></div>';
       h += '<small>' + esc(tr('{pax} of {need} passengers a year to become {n} · {name}', { pax: fmtNum(p.pax), need: fmtNum(p.need), n: p.next, name: tr(p.nextName) })) + '</small>';
     } else h += '<small>' + esc(tr('The top rank: the Airport of the year. The game goes on as long as you like.')) + '</small>';
+    // (session 5 · A1: the estimate at today's pace and what holds the growth back)
+    const eta = Ranks.etaText(), hold = p.next ? Ranks.holdup() : '';
+    if (eta) h += '<small class="muted">' + esc(eta) + '</small>';
+    if (hold) h += '<small class="bad">🚧 ' + esc(hold) + '</small>';
     h += '</div></div>';
     if (p.next) {
       const chips = items(p.next).map((e) => '<span class="badge">' + e.icon + ' ' + esc(e.name) + '</span>').join('');
@@ -118,7 +123,7 @@ const Development = (() => {
       const list = items(n), locked = n > game.rank, R = RANKS[n - 1];
       if (!list.length) continue;
       h += '<h3 class="devHead' + (locked ? ' locked' : '') + '"><span class="rankN">' + n + '</span> ' + esc(tr(R.name)) +
-        '<small>' + (locked ? '🔒 ' + esc(tr('{pax} passengers a year', { pax: fmtNum(R.pax) })) : '✔ ' + esc(tr('open'))) + '</small></h3>';
+        '<small>' + (locked ? '🔒 ' + esc(tr('{pax} passengers a year', { pax: fmtNum(Ranks.need(n)) })) : '✔ ' + esc(tr('open'))) + '</small></h3>';
       h += '<div class="devGrid">' + list.map((e) => itemHtml(e, n, locked)).join('') + '</div>';
     }
     panel.innerHTML = h;

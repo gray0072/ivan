@@ -9,7 +9,7 @@
 // `show('airlines')`, `show('finance')`, `show('people')`. Session 4: the records are objects (months and real time to
 // each rank, Ranks.recordText), the pause has Finance and Saves, and the panels of ui/development.js, ui/ranks.js and
 // ui/checkpoints.js (`development`, `rank`, `saves`, `bankrupt`). Session 5: How to play is its own panel (`help`, from
-// the menu and the pause), the pause shows the Pace (🐢 / 🐇 and why, Month.paceInfo) with the speed to go on at, and
+// the menu and the pause), the pause shows the Pace (its icon, PACE_ICON, and why, Month.paceInfo) with the speed to go on at, and
 // the First-game hints switch (ui/hints.js) sits beside Sound on both.
 
 const DIFFICULTY_NAMES = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
@@ -86,6 +86,7 @@ const Screens = (() => {
     box.hidden = !savedCache;
     if (savedCache) document.getElementById('saveInfo').textContent = saveLine(savedCache);
     document.getElementById('newBtn').classList.toggle('default', !savedCache);
+    renderBroken();
     diffRow(document.getElementById('menuDiff'), document.getElementById('menuDiffText'));
     const rec = Store.records();
     const rows = DIFFICULTY_ORDER.filter((d) => rec[d] && Object.keys(rec[d]).length);
@@ -97,12 +98,43 @@ const Screens = (() => {
     document.getElementById('pauseInfo').textContent = game ? saveLine(game) : '';
     // the pace now and why, and the speed the game goes on at
     const pi = game && Month.paceInfo();
-    document.getElementById('pausePace').textContent = pi ? (pi.pace === 'busy' ? '🐢 ' : '🐇 ') + tr(pi.text) : '';
+    document.getElementById('pausePace').textContent = pi ? (PACE_ICON[pi.why] || '🐢') + ' ' + tr(pi.text) : '';
     const sp = String(run.speed);
     document.querySelectorAll('[data-pspeed]').forEach((b) => b.classList.toggle('on', b.dataset.pspeed === sp));
   }
+  // a save the browser holds but the game cannot read: say so on the start screen, with a way to keep a copy
+  function renderBroken() {
+    const raw = Store.unreadableGame();
+    document.getElementById('brokenBox').hidden = !raw;
+    document.getElementById('brokenInfo').textContent = raw ? (Store.hasCopy() ? tr('A copy is kept on this device; "New game" replaces the unreadable save.')
+      : tr('It is broken or from a newer version. "New game" would overwrite it: keep a copy first.')) : '';
+  }
+  // the unreadable save: stored under another key of ours and offered as a download (true when kept anywhere)
+  function keepCopy() {
+    const raw = Store.unreadableGame();
+    if (!raw) return false;
+    const stored = Store.keepCopy();
+    let saved = false;
+    try {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([raw], { type: 'application/json' }));
+      a.download = 'sky-hub-save-copy.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      saved = true;
+    } catch (e) { /* no download here */ }
+    renderBroken();
+    const note = stored || saved ? tr('A copy of the save is kept') : tr('The copy could not be kept: the storage is full or blocked');
+    document.getElementById('brokenInfo').textContent = note;
+    if (current === 'confirm') document.getElementById('confirmText').textContent = note + '. ' + tr('The saved game that could not be read will be lost.');
+    return stored || saved;
+  }
+  document.getElementById('keepCopyBtn').addEventListener('click', () => { keepCopy(); Sfx.click(); });
+  document.getElementById('confirmKeep').addEventListener('click', () => { keepCopy(); Sfx.click(); });
+  // `saved` is the readable save to lose, or null for an unreadable one
   function confirmNew(saved) {
-    document.getElementById('confirmText').textContent = tr('Your saved airport {name} will be lost.', { name: saved.name });
+    document.getElementById('confirmText').textContent = saved ? tr('Your saved airport {name} will be lost.', { name: saved.name })
+      : tr('The saved game that could not be read will be lost.');
+    document.getElementById('confirmKeep').hidden = !!saved;
     show('confirm');
   }
 

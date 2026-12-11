@@ -41,6 +41,7 @@ const Turnaround = {
       bagsAt: bags === 'none' ? t : null, board: null, boardEnd: null, ready: null, arrived: false };
     f.earliest = Math.max(f.std, f.eta + TAXI_STD + turn);
     Tasks.need('turn', f.id);
+    if (Tasks.greets(f)) Tasks.need('greet', f.id);
     // the vehicles that come by themselves
     if (st) {
       const A = AIRCRAFT[f.type];

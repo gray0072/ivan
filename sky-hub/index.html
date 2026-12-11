@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest?v=1">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
 <meta name="theme-color" content="#13202c">
-<link rel="stylesheet" href="styles.css?v=7">
+<link rel="stylesheet" href="styles.css?v=8">
 </head>
 <body>
 <canvas id="map"></canvas>
@@ -22,8 +22,8 @@
     <button class="chip money" id="moneyChip" data-i18n-title="Finance (F)"><span class="ico">🪙</span><b id="money"></b></button>
     <div class="chip date"><b id="date"></b><span class="clock" id="clock"></span><span class="wx" id="wx" hidden></span></div>
     <button class="chip rank" id="rankChip" data-i18n-title="Development (D)"><span class="rankN" id="rankN"></span><span class="rankText"><b id="rankName"></b><span class="bar"><span id="rankFill"></span></span></span></button>
-    <div class="chip pace" id="paceChip"><span id="paceIcon"></span><span class="paceN" id="paceN" hidden></span><span class="paceText" id="paceText"></span></div>
-    <div class="chip meters" id="metersChip"><span class="ico">✈️</span><b id="mAir"></b><span class="star">★</span><span class="ico">👥</span><b id="mPax"></b><span class="star">★</span><span class="ico">👷</span><b id="mStaff"></b><span class="star">★</span><span class="ico">🏘️</span><b id="mNeigh"></b><span class="star">★</span><span class="ico">🦺</span><b id="mSafe"></b><span class="star">★</span><span class="ico g">🌿</span><b id="mGreen" class="g"></b><span class="star g">★</span></div>
+    <button class="chip pace" id="paceChip"><span id="paceIcon"></span><span class="paceN" id="paceN" hidden></span><span class="paceText" id="paceText"></span></button>
+    <button class="chip meters" id="metersChip"><span class="ico">✈️</span><b id="mAir"></b><span class="star">★</span><span class="ico">👥</span><b id="mPax"></b><span class="star">★</span><span class="ico">👷</span><b id="mStaff"></b><span class="star">★</span><span class="ico">🏘️</span><b id="mNeigh"></b><span class="star">★</span><span class="ico">🦺</span><b id="mSafe"></b><span class="star">★</span><span class="ico g">🌿</span><b id="mGreen" class="g"></b><span class="star g">★</span></button>
     <button class="chip alert" id="alertChip" hidden><span id="alertText"></span></button>
   </div>
   <div class="hudRow right">
@@ -45,6 +45,8 @@
   </div>
 </div>
 
+<div id="hudPop" hidden></div>
+
 <div id="modeMenu" hidden>
   <button data-mode="noise"><span>👂</span> <span data-i18n>Noise</span> <small>N</small></button>
   <button data-mode="queues"><span>⏳</span> <span data-i18n>Queues</span></button>
@@ -57,6 +59,7 @@
 <div id="notices"><button id="peopleNotice" hidden></button><button id="offerNotice" hidden></button><div id="askLine" hidden></div></div>
 <div id="banner"></div>
 <div id="hint" hidden></div>
+<div id="startHold" hidden><span data-i18n>Paused: pick a tool below to start the clock</span></div>
 <div id="tip"></div>
 <div id="noiseLegend" hidden></div>
 <div id="bottleLegend" hidden></div>
@@ -89,6 +92,11 @@
     <div id="continueBox" hidden>
       <button class="btn default big" id="continueBtn" data-i18n>Continue</button>
       <p class="saveInfo" id="saveInfo"></p>
+    </div>
+    <div id="brokenBox" class="brokenBox" hidden>
+      <p class="bad"><b data-i18n>A saved game could not be read</b></p>
+      <p class="fine" id="brokenInfo"></p>
+      <button class="btn secondary" id="keepCopyBtn" data-i18n>Keep a copy</button>
     </div>
     <div class="btnRow">
       <button class="btn big" id="newBtn" data-i18n>New game</button>
@@ -186,7 +194,7 @@
       <div><b data-i18n>🗺️ Map modes</b>
         <p data-i18n>👂 <b>Noise</b>: where the runways are loud over houses · ⏳ <b>Queues</b>: the waits in each terminal · 🚧 <b>Bottlenecks</b>: what the busy hours lack · 🏢 <b>Roofless</b>: the terminals from inside.</p></div>
       <div><b data-i18n>🐢 🐇 Pace</b>
-        <p data-i18n>Time runs at normal pace while you have tasks and fast when there is nothing to do: the more the airport runs itself, the faster the months go.</p></div>
+        <p data-i18n>Time runs slowly (🐢) while you have tasks and fast (🐇) when there is nothing to do; the day's end (🌙) and the wait for the first flights (⏳) pass quickly. The more the airport runs itself, the faster the months go.</p></div>
     </div>
     <div class="btnRow"><button class="btn secondary" id="helpBack2" data-i18n>Back</button></div>
   </div>
@@ -203,21 +211,22 @@
     <h1 data-i18n>Start a new airport?</h1>
     <p id="confirmText"></p>
     <div class="btnRow">
-      <button class="btn default" id="confirmYes" data-i18n>Yes, a new airport</button>
-      <button class="btn secondary" id="confirmNo" data-i18n>Cancel</button>
+      <button class="btn secondary" id="confirmKeep" data-i18n hidden>Keep a copy</button>
+      <button class="btn secondary" id="confirmYes" data-i18n>Yes, a new airport</button>
+      <button class="btn default" id="confirmNo" data-i18n>Cancel</button>
     </div>
   </div>
 </div>
 
 <script src="data/icons.js?v=4"></script>
 <script src="core/icons.js?v=1"></script>
-<script src="constants.js?v=10"></script>
-<script src="data/countries.js?v=2"></script>
-<script src="data/sites.js?v=2"></script>
+<script src="constants.js?v=11"></script>
+<script src="data/countries.js?v=3"></script>
+<script src="data/sites.js?v=3"></script>
 <script src="data/names.js?v=1"></script>
 <script src="data/buildings.js?v=1"></script>
 <script src="data/terminals.js?v=2"></script>
-<script src="data/ranks.js?v=3"></script>
+<script src="data/ranks.js?v=4"></script>
 <script src="data/aircraft.js?v=1"></script>
 <script src="data/airlines.js?v=2"></script>
 <script src="data/brands.js?v=1"></script>
@@ -225,48 +234,48 @@
 <script src="data/people.js?v=1"></script>
 <script src="data/weather.js?v=1"></script>
 <script src="data/events.js?v=1"></script>
-<script src="data/asks.js?v=1"></script>
-<script src="data/lang-ru.js?v=3"></script>
-<script src="data/lang-sv.js?v=3"></script>
+<script src="data/asks.js?v=2"></script>
+<script src="data/lang-ru.js?v=4"></script>
+<script src="data/lang-sv.js?v=4"></script>
 <script src="core/utils.js?v=1"></script>
 <script src="core/events.js?v=1"></script>
 <script src="core/i18n.js?v=2"></script>
-<script src="core/storage.js?v=1"></script>
+<script src="core/storage.js?v=2"></script>
 <script src="core/settings.js?v=1"></script>
 <script src="core/audio.js?v=5"></script>
 <script src="core/input.js?v=1"></script>
 <script src="core/cursor.js?v=1"></script>
 <script src="core/update.js?v=1"></script>
-<script src="sim/state.js?v=5"></script>
+<script src="sim/state.js?v=6"></script>
 <script src="sim/mapgen.js?v=1"></script>
-<script src="sim/placement.js?v=5"></script>
+<script src="sim/placement.js?v=6"></script>
 <script src="sim/construction.js?v=2"></script>
-<script src="sim/finance.js?v=5"></script>
-<script src="sim/calendar.js?v=1"></script>
+<script src="sim/finance.js?v=6"></script>
+<script src="sim/calendar.js?v=2"></script>
 <script src="sim/loans.js?v=2"></script>
-<script src="sim/meters.js?v=3"></script>
-<script src="sim/market.js?v=3"></script>
-<script src="sim/airlines.js?v=3"></script>
+<script src="sim/meters.js?v=4"></script>
+<script src="sim/market.js?v=4"></script>
+<script src="sim/airlines.js?v=4"></script>
 <script src="sim/schedule.js?v=2"></script>
 <script src="sim/runways.js?v=2"></script>
 <script src="sim/stands.js?v=1"></script>
 <script src="sim/terminal.js?v=3"></script>
 <script src="sim/passengers.js?v=3"></script>
-<script src="sim/turnaround.js?v=3"></script>
-<script src="sim/tasks.js?v=4"></script>
+<script src="sim/turnaround.js?v=4"></script>
+<script src="sim/tasks.js?v=5"></script>
 <script src="sim/flights.js?v=2"></script>
-<script src="sim/pace.js?v=2"></script>
+<script src="sim/pace.js?v=3"></script>
 <script src="sim/people.js?v=1"></script>
 <script src="sim/systems.js?v=2"></script>
 <script src="sim/weather.js?v=2"></script>
 <script src="sim/events.js?v=1"></script>
-<script src="sim/ranks.js?v=2"></script>
-<script src="sim/asks.js?v=1"></script>
-<script src="sim/debt.js?v=1"></script>
+<script src="sim/ranks.js?v=3"></script>
+<script src="sim/asks.js?v=2"></script>
+<script src="sim/debt.js?v=2"></script>
 <script src="sim/checkpoints.js?v=1"></script>
 <script src="sim/invest.js?v=2"></script>
-<script src="sim/month.js?v=5"></script>
-<script src="sim/actions.js?v=6"></script>
+<script src="sim/month.js?v=6"></script>
+<script src="sim/actions.js?v=7"></script>
 <script src="sim/cheats.js?v=4"></script>
 <script src="art/landscapes.js?v=1"></script>
 <script src="art/emblems.js?v=1"></script>
@@ -286,26 +295,26 @@
 <script src="render/airport.js?v=3"></script>
 <script src="render/traffic.js?v=1"></script>
 <script src="render/map.js?v=4"></script>
-<script src="ui/screens.js?v=6"></script>
-<script src="ui/newgame.js?v=2"></script>
-<script src="ui/hud.js?v=5"></script>
-<script src="ui/nightreport.js?v=5"></script>
-<script src="ui/buildbar.js?v=4"></script>
+<script src="ui/screens.js?v=7"></script>
+<script src="ui/newgame.js?v=3"></script>
+<script src="ui/hud.js?v=6"></script>
+<script src="ui/nightreport.js?v=6"></script>
+<script src="ui/buildbar.js?v=5"></script>
 <script src="ui/terminalcard.js?v=2"></script>
-<script src="ui/cards.js?v=6"></script>
-<script src="ui/placing.js?v=2"></script>
-<script src="ui/tray.js?v=2"></script>
+<script src="ui/cards.js?v=7"></script>
+<script src="ui/placing.js?v=3"></script>
+<script src="ui/tray.js?v=3"></script>
 <script src="ui/mapmodes.js?v=1"></script>
 <script src="ui/airlines.js?v=2"></script>
 <script src="ui/people.js?v=2"></script>
 <script src="ui/opscenter.js?v=1"></script>
-<script src="ui/finance.js?v=4"></script>
-<script src="ui/development.js?v=3"></script>
-<script src="ui/ranks.js?v=3"></script>
-<script src="ui/asks.js?v=1"></script>
-<script src="ui/checkpoints.js?v=2"></script>
+<script src="ui/finance.js?v=5"></script>
+<script src="ui/development.js?v=4"></script>
+<script src="ui/ranks.js?v=4"></script>
+<script src="ui/asks.js?v=2"></script>
+<script src="ui/checkpoints.js?v=3"></script>
 <script src="ui/sounds.js?v=5"></script>
-<script src="ui/hints.js?v=1"></script>
-<script src="game.js?v=6"></script>
+<script src="ui/hints.js?v=2"></script>
+<script src="game.js?v=7"></script>
 </body>
 </html>

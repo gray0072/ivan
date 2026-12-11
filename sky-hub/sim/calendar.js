@@ -21,8 +21,40 @@ const Calendar = {
     return m === 11 || m <= 1 ? 'winter' : m <= 4 ? 'spring' : m <= 7 ? 'summer' : 'autumn';
   },
   winter(month) { return this.season(month) === 'winter'; },
-  // the country's demand × for that month (data/countries.js season)
-  seasonDemand(month) { return countryDef().season[this.of(month).m]; },
+  // the country's demand × for that month (data/countries.js season), × PROMO_DEMAND in the months of a promotion
+  seasonDemand(month) { return this.baseSeason(month) * (this.promoOn(month) ? PROMO_DEMAND : 1); },
+  baseSeason(month) { return countryDef().season[this.of(month).m]; },
+  // the year ahead of the season from this month: [{ month, m, k (demand ×), rel (against the year's mean) }]
+  outlook(n) {
+    const out = [], s = countryDef().season, mean = s.reduce((a, b) => a + b, 0) / s.length;
+    for (let i = 0; i < (n || MONTHS_PER_YEAR); i++) { const mo = game.month + i, k = this.baseSeason(mo); out.push({ month: mo, m: this.of(mo).m, k, rel: k / mean }); }
+    return out;
+  },
+  // a country that has a real season: some month is a rush or quiet
+  seasonal() { const s = countryDef().season, mean = s.reduce((a, b) => a + b, 0) / s.length; return s.some((k) => k / mean >= SEASON_BIG || k / mean <= SEASON_QUIET); },
+  // the season's class of a month: 'peak' | 'quiet' | 'normal' (against the year's mean)
+  kindOf(rel) { return rel >= SEASON_BIG ? 'peak' : rel <= SEASON_QUIET ? 'quiet' : 'normal'; },
+  // what to tell the player: { now: { k, kind }, ahead: { month, kind, k } | null (the next change of kind within SEASON_WARN_MONTHS), quietFrom: month | null }
+  note() {
+    const o = this.outlook(), now = o[0], kind = this.kindOf(now.rel);
+    let ahead = null;
+    for (let i = 1; i <= SEASON_WARN_MONTHS; i++) if (this.kindOf(o[i].rel) !== kind && !ahead) ahead = { month: o[i].month, kind: this.kindOf(o[i].rel), k: o[i].k, in: i };
+    return { now: { k: this.seasonDemand(), kind }, ahead };
+  },
+  // the off-season promotion (Finance): PROMO_MONTHS months of PROMO_DEMAND × the demand for PROMO_COST a month
+  promoOn(month) { const p = game.promo, mo = month === undefined ? game.month : month; return !!p && mo >= p.from && mo < p.until; },
+  promoCost() { return Math.round(PROMO_COST * countryDef().price); },
+  startPromo() {
+    if (game.promo && game.month < game.promo.until) return { ok: false, reason: tr('A promotion is already running') };
+    if (game.money < this.promoCost()) return { ok: false, reason: tr('Not enough money') };
+    game.promo = { from: game.month, until: game.month + PROMO_MONTHS };
+    GameEvents.emit('promo', { promo: game.promo });
+    return { ok: true, reason: null };
+  },
+  // the night: a month of the promotion is paid
+  night() {
+    if (this.promoOn()) Finance.spend('promo', this.promoCost());
+  },
   // the country's light climate that month: { temp, snow, fog, wind, light }
   climate(month) {
     const c = countryDef().climateByMonth, m = this.of(month).m;

@@ -93,12 +93,19 @@ const Airlines = {
 
   // ── the airlines flying here ──
   flying() { return Object.keys(game.airlines).filter((id) => game.airlines[id].flights > 0); },
-  // its flights a day this month: a charter airline by the country's season
+  // × the flights of an airline by the country's season this month (session 4 playtest · A2: every kind but cargo follows
+  // it: a charter airline fully, the others by SEASON_FLIGHT_SHARE of the swing — a summer rush, a quiet winter)
+  seasonK(id, month) {
+    const k = AIRLINES[id].kind, s = Calendar.seasonDemand(month);
+    if (k === 'cargo') return 1;
+    if (k === 'charter') return clamp(s, SEASON_CHARTER_MIN, SEASON_CHARTER_MAX);
+    return clamp(1 + SEASON_FLIGHT_SHARE * (s - 1), SEASON_FLIGHT_MIN, SEASON_FLIGHT_MAX);
+  },
+  // its flights a day this month (the airline's flights × the season)
   flightsToday(id) {
     const al = game.airlines[id];
     if (!al) return 0;
-    if (AIRLINES[id].kind === 'charter') return Math.max(0, Math.round(al.flights * Math.min(1.5, Calendar.seasonDemand())));
-    return al.flights;
+    return Math.max(al.flights > 0 ? 1 : 0, Math.round(al.flights * this.seasonK(id)));
   },
   // × its fees while its discount runs
   feeK(id) {

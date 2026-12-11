@@ -57,7 +57,7 @@ const MinimalAirport = {
     const warnings = [];
     for (const [id, what] of ids) {
       const b = run.byId.get(id);
-      const list = b ? buildingWarnings(b).filter((w) => what !== 'runway' || !/Crosswind|Hills/.test(w)) : [];
+      const list = b ? buildingWarnings(b).filter((w) => what !== 'runway' || !/rosswind|Hills/.test(w)) : [];
       if (list.length) warnings.push({ id, what, list });
     }
     return { ok: !failed.length && !warnings.length, cost: money0 - game.money, built, failed, warnings };

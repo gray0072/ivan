@@ -15,9 +15,14 @@
 // gen.floorHalf, river, narrows (valley): the floor's half width, a river along it, how many narrows pinch it.
 // gen.townDist: [min, max] tiles from the start plot to the main town's houses the generator aims for.
 // plot:       the start plot, tiles (w along the runway); a minimal airport needs 42 × 13.
-// buildMul:   × every building's price (an island gets everything by sea). landPrice: per tile, × the country's price.
+// buildMul:   × every building's price (an island gets everything by sea). startMul: × the start money (session 4 playtest · A2:
+//             the island's dearer building took the minimal airport's change down to 59 M against 70–90 M elsewhere).
+//             landPrice: per tile, × the country's price.
 // mix:        (session 4 · A2) × the country's demand mix by segment here, the shares then scaled back to the same total
 //             (Market.demand): the resorts fly low-cost and charters, the north and the valleys fly at home.
+// rankK:      (session 5 · A1) × the passengers a year every rank needs here (Ranks.need; × the country's rankK): a site
+//             with little demand or a capped runway reaches the ranks on fewer, so every site gets to rank 6 in a
+//             comparable time (bots at Medium: the valley's one runway carries 4 M a year, the north 15 M).
 // tight:      a 2 500 m runway is meant to be hard here (the generator keeps no room for it; tools/mapgen-check.js
 //             only reports how often it fits).
 
@@ -42,8 +47,8 @@ const SITES = {
       towns: [{ r: 8, main: true, shore: true }, { r: 5, shore: true }, { r: 4, shore: true }] }
   },
   island: {
-    name: 'Island', W: 104, H: 104, landPrice: 0.6 * MIO, demand: 0.7, hard: true, tight: true, buildMul: 1.1,
-    mix: { dom: 0.8, intl: 0.8, lcc: 1.3, charter: 2 },
+    name: 'Island', W: 104, H: 104, landPrice: 0.6 * MIO, demand: 0.7, hard: true, tight: true, buildMul: 1.05, startMul: 1.04, rankK: 0.9,
+    mix: { dom: 1.2, intl: 0.8, lcc: 1.3, charter: 2 },
     plot: { w: 44, h: 13 },
     pros: 'Tourists, few neighbours',
     cons: 'Little room: a long runway only on an embankment into the sea; everything comes by sea (building costs more)',
@@ -51,7 +56,7 @@ const SITES = {
       towns: [{ r: 6, main: true, shore: true }, { r: 3, shore: true }] }
   },
   valley: {
-    name: 'Mountain valley', W: 150, H: 80, landPrice: 0.5 * MIO, demand: 0.8, hard: true, tight: true, buildMul: 1,
+    name: 'Mountain valley', W: 150, H: 80, landPrice: 0.5 * MIO, demand: 0.8, hard: true, tight: true, buildMul: 1, rankK: 0.45,
     mix: { dom: 1.5, intl: 0.6, lcc: 0.6, charter: 1.5 },
     plot: { w: 44, h: 13 }, runwayAxis: 'x',
     pros: 'Ski season demand in winter, domestic flights',
@@ -60,7 +65,7 @@ const SITES = {
       towns: [{ r: 8, main: true, end: true }, { r: 3 }] }
   },
   north: {
-    name: 'North', W: 120, H: 120, landPrice: 0.15 * MIO, demand: 0.5, hard: true, buildMul: 1,
+    name: 'North', W: 120, H: 120, landPrice: 0.15 * MIO, demand: 0.5, hard: true, buildMul: 1, rankK: 0.5,
     mix: { dom: 1.5, intl: 0.5, lcc: 0.6, charter: 1.6 },
     plot: { w: 48, h: 15 },
     pros: 'Cheap land, all the room you want, almost no neighbours',

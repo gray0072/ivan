@@ -24,7 +24,7 @@ const FinanceScreen = (() => {
       const a = cur[k] || 0, b = prev ? prev[k] || 0 : 0;
       sc += a; sp += b;
       if (!a && !b) continue;
-      h += '<tr><td>' + esc(tr(FINANCE_NAMES[k] || k)) + '</td><td>' + (a ? fmtMoney(a) : '—') + '</td><td>' + (b ? fmtMoney(b) : '—') + '</td></tr>';
+      h += '<tr><td>' + esc(tr(FINANCE_NAMES[k] || k)) + '</td><td>' + fmtMoney(a) + '</td><td>' + fmtMoney(b) + '</td></tr>';
     }
     if (!h) h = '<tr><td class="muted" colspan="3">' + esc(tr('Nothing yet')) + '</td></tr>';
     h += '<tr class="total"><td>' + esc(tr('Total')) + '</td><td>' + sign + fmtMoney(sc) + '</td><td>' + sign + fmtMoney(sp) + '</td></tr>';
@@ -35,16 +35,36 @@ const FinanceScreen = (() => {
     const hist = game.finance.history.slice(-CHART_MONTHS);
     const pts = hist.map((e) => e.money).concat([game.money]);
     if (pts.length < 2) return '<p class="muted">' + esc(tr('The chart grows month by month.')) + '</p>';
-    const W = 320, H = 90, lo = Math.min(0, ...pts), hi = Math.max(1, ...pts), k = (H - 14) / (hi - lo || 1);
+    const W = 320, H = 90, lo = Math.min(...pts), hi = Math.max(...pts), k = (H - 14) / (hi - lo || 1);   // session 4 · A2: from the lowest to the highest, not from 0
     const x = (i) => 4 + i * (W - 8) / (pts.length - 1), y = (v) => H - 7 - (v - lo) * k;
     const path = pts.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join(' ');
     const area = path + ' L' + x(pts.length - 1).toFixed(1) + ' ' + y(lo).toFixed(1) + ' L' + x(0).toFixed(1) + ' ' + y(lo).toFixed(1) + ' Z';
     return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' +
       '<path d="' + area + '" fill="rgba(255,179,0,0.16)"/>' +
-      (lo < 0 ? '<line x1="0" x2="' + W + '" y1="' + y(0).toFixed(1) + '" y2="' + y(0).toFixed(1) + '" stroke="rgba(255,120,100,0.7)" stroke-dasharray="4 3"/>' : '') +
+      (lo < 0 && hi > 0 ? '<line x1="0" x2="' + W + '" y1="' + y(0).toFixed(1) + '" y2="' + y(0).toFixed(1) + '" stroke="rgba(255,120,100,0.7)" stroke-dasharray="4 3"/>' : '') +
       '<path d="' + path + '" fill="none" stroke="#ffb300" stroke-width="2" vector-effect="non-scaling-stroke"/>' +
       '<circle cx="' + x(pts.length - 1).toFixed(1) + '" cy="' + y(game.money).toFixed(1) + '" r="3.5" fill="#fff"/></svg>' +
-      '<div class="chartAxis"><span>' + esc(Calendar.label(hist[0].month)) + '</span><span>' + esc(tr('now')) + ' · 🪙 ' + fmtMoney(game.money) + '</span></div>';
+      '<div class="chartAxis"><span>' + esc(Calendar.label(hist[0].month)) + '</span><span>' + esc(tr('now')) + ' · 🪙 ' + fmtMoney(game.money) + '</span></div>' +
+      '<div class="chartAxis"><span>' + esc(tr('Lowest {money}', { money: fmtMoney(lo) })) + '</span><span>' + esc(tr('Highest {money}', { money: fmtMoney(hi) })) + '</span></div>';
+  }
+
+  // the season: this month's demand, the next change, the twelve months ahead as bars, and the off-season promotion
+  const SEASON_KIND_TEXT = { peak: 'a peak month: a rush of flights', quiet: 'a quiet month: fewer flights', normal: 'an ordinary month' };
+  function season() {
+    const o = Calendar.outlook(), n = Calendar.note(), mx = Math.max(...o.map((x) => x.k));
+    const mname = (mo) => tr(Calendar.monthName(mo));
+    let h = '<h3>' + esc(tr('Season')) + '</h3><p class="seasonLine"><b>' + esc(tr('{month}: demand ×{k}', { month: mname(game.month), k: n.now.k.toFixed(1) })) + '</b> · ' + esc(tr(SEASON_KIND_TEXT[n.now.kind])) + '</p>';
+    if (n.ahead) h += '<p class="seasonLine">' + esc(n.ahead.kind === 'peak' ? tr('{month} brings the rush: demand ×{k}', { month: mname(n.ahead.month), k: n.ahead.k.toFixed(1) })
+      : n.ahead.kind === 'quiet' ? tr('Quiet months from {month}: demand ×{k}', { month: mname(n.ahead.month), k: n.ahead.k.toFixed(1) })
+      : tr('From {month} the demand is back to ordinary', { month: mname(n.ahead.month) })) + '</p>';
+    h += '<svg class="chart bars season" viewBox="0 0 240 46">' + o.map((x, i) => {
+      const hgt = Math.max(2, 26 * x.k / mx), kind = Calendar.kindOf(x.rel);
+      return '<rect x="' + (2 + i * 20) + '" y="' + (30 - hgt).toFixed(1) + '" width="16" height="' + hgt.toFixed(1) + '" rx="2" fill="' + (kind === 'peak' ? '#d18f00' : kind === 'quiet' ? '#4fa3e0' : '#8796a5') + '"' + (i === 0 ? ' stroke="#fff"' : '') + '><title>' +
+        esc(tr(MONTH_NAMES[x.m]) + ' ×' + x.k.toFixed(1)) + '</title></rect><text x="' + (10 + i * 20) + '" y="42" text-anchor="middle">' + esc(tr(MONTH_NAMES[x.m]).slice(0, 1)) + '</text>';
+    }).join('') + '</svg>';
+    const p = game.promo, on = Calendar.promoOn();
+    h += '<div class="btnRow"><button class="btn" data-promo="1"' + (on ? ' disabled' : '') + '>' + esc(on ? tr('Promotion runs until {month}', { month: mname(p.until) }) : tr('Off-season promotion: {money} a month for {n} months, demand ×{x}', { money: fmtMoney(Calendar.promoCost()), n: PROMO_MONTHS, x: PROMO_DEMAND })) + '</button></div>';
+    return h;
   }
 
   // ---------- the tabs ----------
@@ -147,9 +167,10 @@ const FinanceScreen = (() => {
     const head = '<tr><th></th><th>' + esc(tr('This month')) + '</th><th>' + esc(prev ? Calendar.label(prev.month) : tr('Last month')) + '</th></tr>';
     h += '<h3>' + esc(tr('Income')) + '</h3><table class="lines">' + head + lines(FINANCE_IN, cur.in, prev && prev.in, '+') + '</table>';
     h += '<h3>' + esc(tr('Costs')) + '</h3><table class="lines">' + head + lines(FINANCE_OUT, cur.out, prev && prev.out, '−') + '</table>';
-    h += '<p class="fine">' + esc(tr('This month: the played day so far. At the night the other days of the month are counted like it, and the upkeep and wages are paid.')) + '</p>';
+    h += '<p class="fine">' + esc(tr('This month: the played day so far, 0 where nothing has happened yet. At the night the other days of the month are counted like it, and the upkeep and wages are paid.')) + '</p>';
     h += '</div><div>';
     h += '<h3>' + esc(tr('Money by month')) + '</h3>' + chart();
+    h += season();
     // the charges
     h += '<h3>' + esc(tr('Charges')) + '</h3><div class="charges">';
     for (const kind of TERMINAL_KIND_ORDER) {
@@ -159,14 +180,20 @@ const FinanceScreen = (() => {
     }
     h += '<p class="fine">' + esc(tr('Low: draws airlines and growth, earns less · High: more money now, airlines grumble')) + '</p></div>';
     // the loan
-    const step = LOAN_STEP;
+    // session 4 · A2: Take / Repay by a step, by a big step or all; the debt service against what the airport earns
+    const gross = Loans.earnings() + L.interest, share = gross > 0 ? L.interest / gross : (L.interest > 0 ? 1 : 0);
+    const takeBtn = (a, label, def) => '<button class="btn' + (def ? ' default' : '') + '" data-loan="take:' + a + '"' + (L.room > 0 ? '' : ' disabled') + '>' + esc(label) + '</button>';
+    const repayBtn = (a, label) => '<button class="btn" data-loan="repay:' + a + '"' + (L.loan > 0 && game.money > 0 ? '' : ' disabled') + '>' + esc(label) + '</button>';
     h += '<h3>' + esc(tr('Loan')) + '</h3><div class="facts">' +
       '<div><span>' + esc(tr('Borrowed')) + '</span><b>' + fmtMoney(L.loan) + '</b></div>' +
       '<div><span>' + esc(tr('Limit')) + '</span><b>' + fmtMoney(L.limit) + '</b></div>' +
-      '<div><span>' + esc(tr('Interest')) + '</span><b>' + tr('{p} % a year', { p: (L.rate * 100).toFixed(1).replace(/\.0$/, '') }) + ' · ' + fmtMoney(L.interest) + ' ' + esc(tr('a month')) + '</b></div></div>' +
-      '<div class="btnRow">' +
-      '<button class="btn default" data-loan="take"' + (L.room > 0 ? '' : ' disabled') + '>' + esc(tr('Take {money}', { money: fmtMoney(Math.min(step, L.room) || step) })) + '</button>' +
-      '<button class="btn" data-loan="repay"' + (L.loan > 0 && game.money > 0 ? '' : ' disabled') + '>' + esc(tr('Repay {money}', { money: fmtMoney(Math.min(step, L.loan || step)) })) + '</button></div>';
+      '<div><span>' + esc(tr('Interest')) + '</span><b>' + tr('{p} % a year', { p: (L.rate * 100).toFixed(1).replace(/\.0$/, '') }) + ' · ' + fmtMoney(L.interest) + ' ' + esc(tr('a month')) + '</b></div>' +
+      '<div><span>' + esc(tr('Debt service of earnings')) + '</span><b class="' + (share > LOAN_SERVICE_WARN ? 'bad' : '') + '">' + Math.round(share * 100) + ' %</b></div></div>' +
+      '<div class="btnRow">' + takeBtn(LOAN_STEP, tr('Take {money}', { money: fmtMoney(LOAN_STEP) }), true) + takeBtn(LOAN_BIG_STEP, tr('Take {money}', { money: fmtMoney(LOAN_BIG_STEP) })) +
+      takeBtn('max', tr('Take the most: {money}', { money: fmtMoney(L.room) })) + '</div>' +
+      '<div class="btnRow">' + repayBtn(LOAN_STEP, tr('Repay {money}', { money: fmtMoney(LOAN_STEP) })) + repayBtn(LOAN_BIG_STEP, tr('Repay {money}', { money: fmtMoney(LOAN_BIG_STEP) })) +
+      repayBtn('max', tr('Repay all possible: {money}', { money: fmtMoney(Math.min(L.loan, Math.max(0, game.money))) })) + '</div>' +
+      '<p class="fine">' + esc(tr('The bank lends up to a share of what is built plus {n} months of what the airport earns (the last year, so a quiet winter does not shrink it).', { n: LOAN_PROFIT_MONTHS })) + '</p>';
     h += '</div></div>';
     h += '<h3>' + esc(tr('Payback of investments')) + '</h3>' + Development.paybackHtml();
     h += '<p class="fine">' + esc(tr('What each would earn and cost a month at today\'s traffic, and how long its price takes to come back (at double the traffic too). The full list by rank: Development (D).')) + '</p>';
@@ -181,9 +208,10 @@ const FinanceScreen = (() => {
     if (tab === 'ops') { if (OpsCenter.click(b)) { if (state === 'screen' && Screens.current === 'finance') render(); } return; }
     if (tab === 'depts') { if (PeopleUI.click(b)) { if (state === 'screen' && Screens.current === 'finance') render(); } return; }
     let r = null;
+    if (b.dataset.promo) { r = Actions.startPromo(); if (r.ok) Hud.banner(tr('Promotion started: demand ×{x} for {n} months', { x: PROMO_DEMAND, n: PROMO_MONTHS })); }
     if (b.dataset.charge) { const [kind, lv] = b.dataset.charge.split(':'); r = Actions.setCharges(kind, lv); }
-    if (b.dataset.loan === 'take') { r = Actions.takeLoan(); if (r.ok) Hud.banner(tr('Loan taken: +{money}', { money: fmtMoney(r.amount) })); }
-    if (b.dataset.loan === 'repay') { r = Actions.repayLoan(); if (r.ok) Hud.banner(tr('Loan repaid: {money}', { money: fmtMoney(r.amount) })); }
+    if (b.dataset.loan && b.dataset.loan.startsWith('take')) { const a = b.dataset.loan.split(':')[1]; r = Actions.takeLoan(a === 'max' ? Loans.room() : +a || undefined); if (r.ok) Hud.banner(tr('Loan taken: +{money}', { money: fmtMoney(r.amount) })); }
+    if (b.dataset.loan && b.dataset.loan.startsWith('repay')) { const a = b.dataset.loan.split(':')[1]; r = Actions.repayLoan(a === 'max' ? game.loan : +a || undefined); if (r.ok) Hud.banner(tr('Loan repaid: {money}', { money: fmtMoney(r.amount) })); }
     if (r && !r.ok) { Hud.banner(r.reason); Sfx.error(); } else if (r) Sfx.click();
     render();
   });

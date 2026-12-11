@@ -235,6 +235,11 @@ const Meters = {
       m.green = Math.round(clamp(m.green + (g.target - m.green) * ema, 0, 100) * 10) / 10;
       out.green = g;
     }
+    // (session 5 · A1: the town and the airlines turn away — a line in the report, so a decline after the final is seen)
+    if (game.rank >= METER_FALL_RANK) {
+      if (m.passengers < METER_FALL_WARN) out.letters.push('passengersFall');
+      if (m.airlines < METER_FALL_WARN) out.letters.push('airlinesFall');
+    }
     return out;
   }
 };

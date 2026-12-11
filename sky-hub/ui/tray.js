@@ -162,7 +162,13 @@ const Tray = (() => {
   function cancel() { const was = !!(choosing || drag); choosing = null; drag = null; return was; }
 
   // the map was tapped: a stand while one is being chosen → true when the tap was used here
+  // while the first-task hint shows, the first stand task's stands already glow and a tap on one works (Hints, item 20)
+  function hinted() {
+    if (choosing || drag || typeof Hints === 'undefined' || !Hints.current || Hints.current.id !== 'task' || !game.day) return null;
+    return game.day.tasks.find((x) => x.kind === 'stand' && flightOf(x)) || null;
+  }
   function onMapTap(x, y) {
+    if (!choosing) choosing = hinted();
     if (!choosing) return false;
     const t = Iso.tileAt(x, y), b = t && buildingAt(t.x, t.y);
     if (b && STAND_TYPES[b.type]) {
@@ -238,7 +244,8 @@ const Tray = (() => {
   // what render/map.js draws: { choose: { f, hover }, drag: { f, at, stand, ok } }
   function view() {
     if (drag) return { choose: { f: drag.f, hover: drag.stand ? drag.stand.id : null }, drag };
-    if (choosing) { const f = flightOf(choosing); return f ? { choose: { f, hover: null }, drag: null } : {}; }
+    const k = choosing || hinted();
+    if (k) { const f = flightOf(k); return f ? { choose: { f, hover: null }, drag: null } : {}; }
     return {};
   }
   function reset() { choosing = null; drag = null; press = null; for (const c of cards.values()) c.el.remove(); cards.clear(); }

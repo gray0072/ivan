@@ -77,12 +77,12 @@ const Placing = (() => {
       if (c.steps && c.steps.length) {
         html = (v.line.tool === 'bulldoze' ? '🚜 ' : '') + '<b' + (c.ok ? '' : ' class="bad"') + '>' + esc(fmtMoney(c.cost)) + '</b> · ' +
           esc(tr('{n} tiles', { n: c.steps.length }));
-        if (!c.ok && c.reason) html += '<div class="bad">' + esc(c.reason) + '</div>';
+        if (!c.ok && c.reason) html += '<div class="bad">' + esc(c.detail || c.reason) + '</div>';
         else if (c.warnings && c.warnings.length) html += '<div class="warn">' + esc(c.warnings[c.warnings.length - 1]) + '</div>';
-      } else if (c.reason) html = '<span class="bad">' + esc(c.reason) + '</span>';
+      } else if (c.reason) html = '<span class="bad">' + esc(c.detail || c.reason) + '</span>';
     } else if (playing && v.ghost) {
       const c = v.ghost.check;
-      html = c.ok ? '<b>' + esc(fmtMoney(c.cost)) + '</b>' : '<span class="bad">' + esc(c.reason || '') + '</span>';
+      html = c.ok ? '<b>' + esc(fmtMoney(c.cost)) + '</b>' : '<span class="bad">' + esc(c.detail || c.reason || '') + '</span>';
       const w = (c.warnings || []).filter((s) => !/^(Clearing|Embankment)/.test(s) || c.ok);
       if (w.length) html += '<div class="warn">' + esc(w[0]) + '</div>';
     }

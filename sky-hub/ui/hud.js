@@ -29,10 +29,10 @@ const Hud = (() => {
     set('rankName', tr(rp.name));
     const w = (rp.share * 100).toFixed(1) + '%';
     if (last.rankFill !== w) { last.rankFill = w; el('rankFill').style.width = w; }
-    title('rankChip', (rp.next ? tr('{pax} of {need} passengers a year to become {name}', { pax: fmtNum(rp.pax), need: fmtNum(rp.need), name: tr(rp.nextName) }) : tr('The top rank')) + ' · ' + tr('Development (D)'));
+    title('rankChip', (rp.next ? tr('{pax} of {need} passengers a year to become {name}', { pax: fmtNum(rp.pax), need: fmtNum(rp.need), name: tr(rp.nextName) }) : tr('The top rank')) + (rp.next && Ranks.etaText() ? ' · ' + Ranks.etaText() : '') + ' · ' + tr('Development (D)'));
     // the pace
-    const pi = Month.paceInfo() || { pace: 'empty', text: PACE_WHY.empty, n: 0 };
-    set('paceIcon', pi.pace === 'busy' ? '🐢' : '🐇');
+    const pi = Month.paceInfo() || { pace: 'empty', why: 'empty', text: PACE_WHY.empty, n: 0 };
+    set('paceIcon', PACE_ICON[pi.why] || '🐢');
     set('paceText', tr(pi.text));
     set('paceN', pi.n ? String(pi.n) : '');
     el('paceN').hidden = !pi.n;
@@ -54,6 +54,7 @@ const Hud = (() => {
     el('metersChip').classList.toggle('low', Math.min.apply(null, lows) <= 2);
     alerts();
     hudBottom();
+    popUpdate();
     // an offer waiting: the Airlines button glows
     el('airlinesBtn').classList.toggle('glow', !!game.offer);
     const sp = String(run.speed);
@@ -119,6 +120,47 @@ const Hud = (() => {
     const v = Math.round(h.bottom) + 'px';
     if (last.hudB !== v) { last.hudB = v; document.documentElement.style.setProperty('--hudB', v); }
   }
+  // ---------- the popup of the meters and the pace ----------
+  // a tap on either chip: the names behind its icons and the numbers (the chip itself only has them in its title,
+  // which a phone never shows), the pace's reason in full (the chip's text is hidden on a narrow screen)
+  const pop = el('hudPop');
+  let popFor = '';
+  const METER_ROWS = [['airlines', '✈️', 'Airlines'], ['passengers', '👥', 'Passengers'], ['staff', '👷', 'Staff'],
+    ['neighbours', '🏘️', 'Neighbours'], ['safety', '🦺', 'Safety'], ['green', '🌿', 'Green']];
+  function popHtml(kind) {
+    if (kind === 'pace') {
+      const pi = Month.paceInfo() || { pace: 'empty', why: 'empty', text: PACE_WHY.empty, n: 0 };
+      return '<div class="popRow"><span class="popIco">' + (PACE_ICON[pi.why] || '🐢') + '</span><span>' + tr(pi.text) + '</span></div>';
+    }
+    const m = game.meters || {};
+    const green = m.green !== null && m.green !== undefined && game.rank >= GREEN_RANK;
+    return METER_ROWS.filter((r) => r[0] !== 'green' || green).map((r) => {
+      const v = m[r[0]], s = Meters.stars(v === null || v === undefined ? 60 : v);
+      return '<div class="popRow"><span class="popIco">' + r[1] + '</span><span class="popName">' + tr(r[2]) + '</span><b class="' + (s <= 2 ? 'bad' : s >= 4 ? 'ok' : '') + '">' + s + ' ★</b></div>';
+    }).join('');
+  }
+  function popUpdate() {
+    if (!popFor) return;
+    if (!game) { popClose(); return; }
+    const h = popHtml(popFor);
+    if (last.pop !== h) { last.pop = h; pop.innerHTML = h; }
+  }
+  function popClose() { popFor = ''; pop.hidden = true; }
+  function popToggle(kind) {
+    if (popFor === kind) { popClose(); return; }
+    popFor = kind;
+    delete last.pop;
+    pop.hidden = false;
+    popUpdate();
+    const chip = el(kind === 'pace' ? 'paceChip' : 'metersChip').getBoundingClientRect();
+    pop.style.top = Math.round(chip.bottom + 6) + 'px';
+    pop.style.left = Math.max(8, Math.min(Math.round(chip.left), window.innerWidth - pop.offsetWidth - 8)) + 'px';
+    if (typeof Sfx !== 'undefined') Sfx.click();
+  }
+  el('paceChip').addEventListener('click', () => popToggle('pace'));
+  el('metersChip').addEventListener('click', () => popToggle('meters'));
+  document.addEventListener('pointerdown', (e) => { if (popFor && !e.target.closest('#hudPop, #paceChip, #metersChip')) popClose(); });
+
   // the language changed: everything is written again
   function refresh() { for (const k in last) delete last[k]; }
 
@@ -159,7 +201,7 @@ const Hud = (() => {
 
   function setVisible(on) {
     el('hud').hidden = !on;
-    if (!on) { el('noiseLegend').hidden = true; el('bottleLegend').hidden = true; clearBanner(); }
+    if (!on) { el('noiseLegend').hidden = true; el('bottleLegend').hidden = true; clearBanner(); popClose(); }
     refresh();
   }
 

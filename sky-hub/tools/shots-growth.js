@@ -3,7 +3,7 @@
 // Sky Hub — screenshots of session 4's growth screens, a steps file for tools/cdp.js: a minimal airport with a few
 // airlines at mid-day (the HUD with its rank, weather and meters, the owner's ask line), the Development screen (and
 // scrolled), the new rank's card with its newspaper (a real rank: a record) and the final ("Airport of the year",
-// Shift+6), Finance with session 4's lines and the payback block, snow (Shift+S, two hours of it), fog and a
+// Cheats.rank(6)), Finance with session 4's lines and the payback block, snow (Cheats.snow(), two hours of it), fog and a
 // thunderstorm on the map, the night report with the owner's debt letter, the bankruptcy screen and a restore from a
 // checkpoint, the pause's Saves and the records on the start screen — on a desktop (1280 × 720) and a phone in
 // portrait (390 × 844); SHOTS=landscape adds a phone in landscape (844 × 390). It prints the frame time of the map with
@@ -76,7 +76,7 @@ module.exports = async (api) => {
     log('screen: ' + await ev(`Screens.current + ' record ' + (RankCard.data && RankCard.data.record)`));
     await shot(p('04-rank'));
     await ev(`closeScreen(); 1`);
-    await key('^', 'Digit6', 8);
+    await ev(`Cheats.rank(6); 1`);
     await sleep(900);
     await shot(p('05-rank-final'));
     await ev(`closeScreen(); Hud.clearBanner(); 1`);
@@ -93,7 +93,7 @@ module.exports = async (api) => {
     await ev(`closeScreen(); 1`);
 
     // snow: Shift+S, then two hours of it
-    await key('S', 'KeyS', 8);
+    await ev(`Cheats.snow(); 1`);
     await ev(`__hands(game.clock + 120); Hud.clearBanner(); 1`);
     await sleep(2500);
     log('snow: ' + await ev(`'cover ' + Weather.cover().toFixed(2) + ' · ground step ' + Ground.snow + ' · runway mm ' + Weather.snowOn(Runways.list()[0].id).toFixed(1) + ' · closed ' + Runways.closedWhy(Runways.list()[0], game.clock)`));

@@ -20,6 +20,13 @@ let state = 'menu';       // 'menu' | 'newGame' | 'confirm' | 'playing' | 'pause
 let preview = false;      // the game on screen is only the menu's background (never saved)
 let lastSpeed = SPEED_DEFAULT;
 let saveT = 0;
+// a new game waits, paused, until the first tool is picked or a speed key pressed: the player reads the first hint
+// instead of watching the days and the money run (a hint line at the bottom says so)
+let startHold = false;
+function holdStart(on) { startHold = on; $('startHold').hidden = !(on && state === 'playing'); }
+// the Shift+letter cheats (sim/cheats.js) answer only in a page opened with ?cheats (the console's Cheats.* always work):
+// a stray Shift+N must not skip a month and mark a real game as cheated
+const CHEATS_ON = /[?&]cheats(=|&|$)/.test(location.search);
 
 const $ = (id) => document.getElementById(id);
 
@@ -83,6 +90,7 @@ Object.assign(Input.handlers, {
 // ---------- the keyboard (by e.code, so a Russian layout works the same) ----------
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 function setSpeed(i) {
+  if (i > 0 && startHold) holdStart(false);
   Month.setSpeed(i);
   if (run.speed) lastSpeed = run.speed;
 }
@@ -107,7 +115,7 @@ function onKey(e) {
   }
   if (state !== 'playing' || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.shiftKey) {
-    const text = Cheats.byKey(e);
+    const text = CHEATS_ON ? Cheats.byKey(e) : null;
     if (text) { e.preventDefault(); BuildBar.refresh(); Cards.refresh(); }
     return;
   }
@@ -171,10 +179,17 @@ const WHY = { runway: 'no runway slot', wind: 'crosswind', dark: 'no runway ligh
 const QUEUE_NAMES = { checkin: 'Check-in', security: 'Security', passport: 'Passport' };
 
 // ---------- the flow ----------
-function save() { if (game && !preview) Store.saveGame(game); }
+// a save the browser refuses (the storage full or blocked) is said once, until one works again
+let saveFailed = false;
+function save() {
+  if (!game || preview) return;
+  if (Store.saveGame(game)) { saveFailed = false; return; }
+  if (!saveFailed) { saveFailed = true; Hud.banner('⚠️ ' + tr('Progress cannot be saved: the browser storage is full or blocked')); }
+}
 function setPlayingUi(on) {
   Hud.setVisible(on);
   BuildBar.visible = on;
+  $('startHold').hidden = !(on && startHold);
   if (!on) { Cards.close(); Placing.clear(); BuildBar.pick(null); Tray.cancel(); NightReport.hide(); $('tip').style.display = 'none'; $('modeMenu').hidden = true; }
   else MapModes.sync();
 }
@@ -187,6 +202,7 @@ function startPlaying() {
   enterFullscreen();
 }
 function continueGame() {
+  holdStart(false);
   const saved = Store.loadGame();
   if (!saved) { Screens.renderMenu(); return; }
   if (preview || !game || game !== saved) { setGame(saved); showGame(); }
@@ -201,6 +217,8 @@ function askNew() {
   ensureAudio();
   const saved = Store.loadGame();
   if (saved) { state = 'confirm'; Screens.confirmNew(saved); return; }
+  // an unreadable save would be overwritten by the new game's first autosave: ask, with a way to keep a copy
+  if (Store.unreadableGame() && !Store.hasCopy()) { state = 'confirm'; Screens.confirmNew(null); return; }
   openNewGame();
 }
 function openNewGame() {
@@ -211,12 +229,15 @@ function openNewGame() {
 NewGame.onStart = (o) => {
   newGame(o);
   preview = false;
+  Iso.setLow(false);        // a hitch of the menu must not leave the new game in the simple drawing (showGame redraws the caches)
+  slowT = 0; goodT = 0;
   showGame();
-  Month.setSpeed(SPEED_DEFAULT);
+  Month.setSpeed(0);
   lastSpeed = SPEED_DEFAULT;
   MapModes.reset();
   save();
   startPlaying();
+  holdStart(true);
   Hints.start();
   Hud.banner(tr('Build a runway and a first terminal: pick a tool below'));
 };
@@ -242,6 +263,7 @@ function showBankrupt() {
   Placing.clear();
   Tray.cancel();
   setPlayingUi(true);
+  NightReport.hide();       // the night's card must not hang over the screen of the owner's decision
   state = 'screen';
   Screens.show('bankrupt');
   CheckpointsUI.openBankrupt();
@@ -260,6 +282,7 @@ CheckpointsUI.onRestored = (c) => {
 };
 CheckpointsUI.onStartOver = () => { setPlayingUi(false); openNewGame(); };
 function toMenu() {
+  holdStart(false);
   save();
   state = 'menu';
   setPlayingUi(false);
@@ -298,12 +321,12 @@ $('moneyChip').addEventListener('click', () => openScreen('finance'));
 $('airlinesBtn').addEventListener('click', () => openScreen('airlines'));
 $('alertChip').addEventListener('click', () => openScreen('finance', { tab: 'ops' }));
 document.querySelectorAll('#speeds button').forEach((b) => b.addEventListener('click', () => { setSpeed(+b.dataset.speed); Sfx.click(); }));
-BuildBar.onPick = (t) => { Placing.picked(t); if (t) Cards.close(); };
+BuildBar.onPick = (t) => { Placing.picked(t); if (t) { Cards.close(); if (startHold) setSpeed(lastSpeed || SPEED_DEFAULT); } };
 
 // ---------- what the logic reports ----------
 GameEvents.on('cantBuild', (e) => { if (state === 'playing' && e.reason) Hud.banner(tr(e.reason)); });
 GameEvents.on('cheat', (e) => Hud.banner('🧪 ' + e.text));
-GameEvents.on('night', (e) => { if (!preview) { Hud.clearBanner(); NightReport.show(e.report); save(); } });
+GameEvents.on('night', (e) => { if (!preview) { Hud.clearBanner(); if (Screens.current !== 'bankrupt') NightReport.show(e.report); save(); } });
 // the played day's news as short banners
 const live = () => !preview && (state === 'playing' || state === 'screen');
 const alName = (id) => (AIRLINES[id] ? AIRLINES[id].name : id);
@@ -357,15 +380,43 @@ window.addEventListener('pagehide', save);
 
 // ---------- the main loop ----------
 let lastT = performance.now(), uiT = 0, slowT = 0;
+// the simpler drawing and the way back: the map's drawing cost (ms, smoothed), how long it has been cheap, how often
+// the game went simple (each time it waits twice as long to go back)
+let drawMs = 0, goodT = 0, lowTimes = 0;
+const fullDpr = () => Math.min(window.devicePixelRatio || 1, 2.5);
+function setLowDraw(on) { Iso.setLow(on); Ground.reset(); Iso.clearSprites(); slowT = 0; goodT = 0; }
+// the map is not drawn when nobody sees it: under a screen that covers it not at all, under the menu, the pause or a
+// narrower screen at MAP_IDLE_MS; the first frame of a state, and every frame of playing, always
+let mapAt = 0, mapState = '', coverAt = 0, covered = false;
+function panelCovers() {
+  const p = document.querySelector('#overlay > .panel:not([hidden])');
+  if (!p) return false;
+  const r = p.getBoundingClientRect();
+  return r.width >= window.innerWidth * 0.9 && r.height >= window.innerHeight * 0.9;
+}
+function mapDue(now) {
+  if (state === 'playing') { mapState = state; return true; }
+  if (state !== mapState) { mapState = state; mapAt = 0; coverAt = 0; }
+  if (now - coverAt > 250) { coverAt = now; covered = panelCovers(); }
+  if (covered && mapAt) return false;
+  if (now - mapAt < MAP_IDLE_MS) return false;
+  mapAt = now;
+  return true;
+}
+window.addEventListener('resize', () => { mapAt = 0; coverAt = 0; });
 function loop(now) {
   requestAnimationFrame(loop);
   const raw = (now - lastT) / 1000;
   const dt = Math.min(0.1, raw);
   lastT = now;
-  // a weak device: frames slow for a while → fewer pixels
+  // a weak device: frames slow for a while → fewer pixels; and back to full once the drawing would be cheap enough
   if (!Iso.low) {
     slowT = raw * 1000 > SLOW_FRAME_MS ? slowT + raw : Math.max(0, slowT - raw);
-    if (slowT > SLOW_FRAMES_S && state === 'playing') { Iso.setLow(true); Ground.reset(); Iso.clearSprites(); }
+    if (slowT > SLOW_FRAMES_S && state === 'playing') { setLowDraw(true); lowTimes++; }
+  } else if (state === 'playing') {
+    const f = fullDpr();
+    goodT = drawMs * f * f < LOW_BACK_MS ? goodT + raw : 0;
+    if (goodT > LOW_BACK_S * Math.pow(2, Math.min(lowTimes - 1, LOW_BACK_TIMES))) setLowDraw(false);
   }
   if (state === 'playing') {
     Month.update(dt);
@@ -396,8 +447,16 @@ function loop(now) {
   v.choose = tv.choose || null;
   v.drag = tv.drag || null;
   v.day = !inGame;
-  MapView.draw(v);
+  if (mapDue(now)) {
+    const t0 = performance.now();
+    MapView.draw(v);
+    if (state === 'playing') drawMs += (performance.now() - t0 - drawMs) * 0.05;
+  }
   Placing.updateTip(v, state === 'playing');
+  // a tool picked or a building being placed: the small screens drop the goals, the offer and the finished tasks
+  // from over the map (styles.css body.building)
+  const bld = state === 'playing' && !!(BuildBar.tool || Placing.busy || Placing.moving);
+  if (document.body.classList.contains('building') !== bld) document.body.classList.toggle('building', bld);
 }
 
 function boot() {

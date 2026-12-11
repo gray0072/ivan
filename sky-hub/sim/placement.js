@@ -168,12 +168,21 @@ function needsWarnings(type, fp, dir, self) {
   return out;
 }
 
-// the share of the wind rose blowing across a runway of this axis (0..1); x runs NW–SE (135°), y NE–SW (45°)
+// the share of the wind rose blowing across a runway of this axis hard enough to close it (the crosswind sine passes
+// CROSSWIND_SIN, the limit Runways.closedWhy uses; 0..1); x runs NW–SE (135°), y NE–SW (45°)
 function crosswindShare(axis) {
   const a = axis === 'x' ? 135 : 45;
   let s = 0;
-  game.wind.rose.forEach((w, k) => { s += w * Math.abs(Math.sin((k * 45 - a) * Math.PI / 180)); });
+  game.wind.rose.forEach((w, k) => { if (Math.abs(Math.sin((k * 45 - a) * Math.PI / 180)) > CROSSWIND_SIN) s += w; });
   return s;
+}
+// the share of the time a runway of this axis is closed by a crosswind (0..1): the rose's crossing share × the chance
+// of a strong-wind hour (the year's mean of the climate's windiness, as Runways.makeWind draws it)
+function crosswindClosed(axis) {
+  let p = 0;
+  for (let m = 0; m < 12; m++) p += countryDef().climateByMonth.wind[m];
+  p = p / 12 * WIND_STRONG_SHARE * diff().weather;
+  return crosswindShare(axis) * p;
 }
 
 // the town tiles inside the noise footprints: { tiles, houses } (houses = the density summed, 100 = one full tile)
@@ -190,8 +199,8 @@ function buildingWarnings(b) {
     const out = [];
     if (!game.buildings.some((o) => o.type === 'towerS' || o.type === 'towerL')) out.push(tr('No control tower: no flights'));
     if (!game.buildings.some((o) => o.type === 'fire')) out.push(tr('No fire station: no flights'));
-    const cw = crosswindShare(b.axis);
-    if (cw > CROSSWIND_WARN) out.push(tr('Crosswind on {n} % of days', { n: Math.round(cw * 100) }));
+    const cw = crosswindClosed(b.axis);
+    if (cw > CROSSWIND_WARN) out.push(tr('Closed by crosswind about {n} % of the time', { n: Math.round(cw * 100) }));
     let hills = 0;
     const z = runwayZones(b.axis, b.x, b.y, RUNWAY_TILES[b.len]);
     for (const [x, y] of z.approach) if (inMap(x, y) && (game.terrain[idx(x, y)] === T_HILL || game.terrain[idx(x, y)] === T_MOUNTAIN)) hills++;
@@ -222,8 +231,23 @@ function groundCheck(x, y, kind, ignoreLand) {
   return { extra: 0, fill: 0, clear: 0 };
 }
 
+// a refusal with how many tiles it concerns: `placeResult` takes it as { reason, detail: "Mountains: 3 tiles" } and
+// keeps `reason` the plain text (the bot and the checks compare it) and `detail` for the player (one tile: just the
+// reason); `bad(x, y)` tells whether a tile of `tiles` has this reason
+function many(reason, tiles, bad) {
+  let n = 0;
+  for (const [x, y] of tiles) if (inMap(x, y) && bad(x, y)) n++;
+  return n > 1 ? { reason, detail: tr('{reason}: {n} tiles', { reason, n }) } : reason;
+}
+// the same for the ground's own reasons (groundCheck)
+function manyGround(reason, tiles, kind, ignoreLand) {
+  return many(reason, tiles, (x, y) => groundCheck(x, y, kind, ignoreLand).reason === reason);
+}
+
 function placeResult(ok, cost, reason, warnings, tiles, extra) {
-  return Object.assign({ ok, cost: Math.round(cost), reason: reason || null, warnings: warnings || [], tiles: tiles || [], skipped: [] }, extra || {});
+  const detail = reason && typeof reason === 'object' ? reason.detail : null;
+  if (detail) reason = reason.reason;
+  return Object.assign({ ok, cost: Math.round(cost), reason: reason || null, detail: detail || reason || null, warnings: warnings || [], tiles: tiles || [], skipped: [] }, extra || {});
 }
 // the money and the terrain's extras as warnings
 function extrasWarnings(fill, clear) {
@@ -260,17 +284,17 @@ function checkBuilding(type, o, opts) {
   for (const [x, y] of tiles) {
     const i = idx(x, y);
     if (d.onApron) {
-      if (!game.owned[i]) return placeResult(false, cost, tr('Not your land'), [], tiles, { fp });
-      if (game.layer[i] !== L_APRON) return placeResult(false, cost, tr('Stands go on the apron'), [], tiles, { fp });
+      if (!game.owned[i]) return placeResult(false, cost, many(tr('Not your land'), tiles, (x, y) => !game.owned[idx(x, y)]), [], tiles, { fp });
+      if (game.layer[i] !== L_APRON) return placeResult(false, cost, many(tr('Stands go on the apron'), tiles, (x, y) => game.layer[idx(x, y)] !== L_APRON), [], tiles, { fp });
     } else {
       const g = groundCheck(x, y, 'building');
-      if (g.reason) return placeResult(false, cost, g.reason, [], tiles, { fp });
-      if (game.layer[i] !== L_NONE) return placeResult(false, cost, tr('Something is already here'), [], tiles, { fp });
+      if (g.reason) return placeResult(false, cost, manyGround(g.reason, tiles, 'building'), [], tiles, { fp });
+      if (game.layer[i] !== L_NONE) return placeResult(false, cost, many(tr('Something is already here'), tiles, (x2, y2) => game.layer[idx(x2, y2)] !== L_NONE || !!run.occ[idx(x2, y2)]), [], tiles, { fp });
       cost += g.extra; clear += g.extra;
     }
-    if (run.occ[i]) return placeResult(false, cost, tr('Something is already here'), [], tiles, { fp });
-    if (run.strip[i]) return placeResult(false, cost, tr('Runway safety strip: nothing may stand here'), [], tiles, { fp });
-    if (d.tall && run.approach[i]) return placeResult(false, cost, tr('Approach zone: nothing tall here'), [], tiles, { fp });
+    if (run.occ[i]) return placeResult(false, cost, many(tr('Something is already here'), tiles, (x2, y2) => game.layer[idx(x2, y2)] !== L_NONE || !!run.occ[idx(x2, y2)]), [], tiles, { fp });
+    if (run.strip[i]) return placeResult(false, cost, many(tr('Runway safety strip: nothing may stand here'), tiles, (x2, y2) => !!run.strip[idx(x2, y2)]), [], tiles, { fp });
+    if (d.tall && run.approach[i]) return placeResult(false, cost, many(tr('Approach zone: nothing tall here'), tiles, (x2, y2) => !!run.approach[idx(x2, y2)]), [], tiles, { fp });
   }
   const warnings = extrasWarnings(fill, clear).concat(needsWarnings(type, fp, dir));
   if (!(opts && opts.ignoreMoney) && game.money < cost) return placeResult(false, cost, tr('Not enough money'), warnings, tiles, { fp });
@@ -288,10 +312,10 @@ function checkTerminal(kind, o, opts) {
   if (tiles.length < fp.w * fp.h) return placeResult(false, cost, tr('Outside the map'), [], tiles, { fp });
   for (const [x, y] of tiles) {
     const i = idx(x, y), g = groundCheck(x, y, 'building');
-    if (g.reason) return placeResult(false, cost, g.reason, [], tiles, { fp });
-    if (game.layer[i] !== L_NONE || run.occ[i]) return placeResult(false, cost, tr('Something is already here'), [], tiles, { fp });
-    if (run.strip[i]) return placeResult(false, cost, tr('Runway safety strip: nothing may stand here'), [], tiles, { fp });
-    if (run.approach[i]) return placeResult(false, cost, tr('Approach zone: nothing tall here'), [], tiles, { fp });
+    if (g.reason) return placeResult(false, cost, manyGround(g.reason, tiles, 'building'), [], tiles, { fp });
+    if (game.layer[i] !== L_NONE || run.occ[i]) return placeResult(false, cost, many(tr('Something is already here'), tiles, (x2, y2) => game.layer[idx(x2, y2)] !== L_NONE || !!run.occ[idx(x2, y2)]), [], tiles, { fp });
+    if (run.strip[i]) return placeResult(false, cost, many(tr('Runway safety strip: nothing may stand here'), tiles, (x2, y2) => !!run.strip[idx(x2, y2)]), [], tiles, { fp });
+    if (run.approach[i]) return placeResult(false, cost, many(tr('Approach zone: nothing tall here'), tiles, (x2, y2) => !!run.approach[idx(x2, y2)]), [], tiles, { fp });
     cost += g.extra; clear += g.extra;
   }
   const warnings = extrasWarnings(0, clear).concat(needsWarnings('terminal', fp, dir));
@@ -331,23 +355,24 @@ function checkRunway(len, o, opts) {
   const mine = (i) => self && run.occ[i] === self.id;
   for (const [x, y] of z.tiles) {
     const g = groundCheck(x, y, 'pave', opts.ignoreLand);
-    if (g.reason) return fail(g.reason);
+    if (g.reason) return fail(manyGround(g.reason, z.tiles, 'pave', opts.ignoreLand));
     const i = idx(x, y);
     if (mine(i)) continue;
-    if (game.layer[i] !== L_NONE || run.occ[i]) return fail(tr('Something is already here'));
-    if (stripOf(i)) return fail(tr('Runway safety strip: nothing may stand here'));
+    if (game.layer[i] !== L_NONE || run.occ[i]) return fail(many(tr('Something is already here'), z.tiles, (x2, y2) => { const j = idx(x2, y2); return !mine(j) && (game.layer[j] !== L_NONE || !!run.occ[j]); }));
+    if (stripOf(i)) return fail(many(tr('Runway safety strip: nothing may stand here'), z.tiles, (x2, y2) => { const j = idx(x2, y2); return !mine(j) && !!stripOf(j); }));
     cost += g.extra;
     if (g.fill) fill += g.extra; else clear += g.extra;
   }
   for (const [x, y] of z.strip) {
     if (!inMap(x, y)) return fail(tr('Outside the map'));
     const i = idx(x, y), t = game.terrain[i];
-    if (!opts.ignoreLand && !game.owned[i]) return fail(tr('Not your land'));
-    if (t === T_TOWN) return fail(tr('In the town'));
-    if (t === T_MOUNTAIN) return fail(tr('Mountains'));
-    if (t === T_HILL) return fail(tr('Hills'));
+    const terr = (x2, y2, v) => game.terrain[idx(x2, y2)] === v;
+    if (!opts.ignoreLand && !game.owned[i]) return fail(many(tr('Not your land'), z.strip, (x2, y2) => !game.owned[idx(x2, y2)]));
+    if (t === T_TOWN) return fail(many(tr('In the town'), z.strip, (x2, y2) => terr(x2, y2, T_TOWN)));
+    if (t === T_MOUNTAIN) return fail(many(tr('Mountains'), z.strip, (x2, y2) => terr(x2, y2, T_MOUNTAIN)));
+    if (t === T_HILL) return fail(many(tr('Hills'), z.strip, (x2, y2) => terr(x2, y2, T_HILL)));
     if ((run.occ[i] && !mine(i)) || game.layer[i] === L_ROAD || game.layer[i] === L_FENCE || game.layer[i] === L_HIGHWAY) {
-      return fail(tr('Runway safety strip: nothing may stand here'));
+      return fail(many(tr('Runway safety strip: nothing may stand here'), z.strip, (x2, y2) => { const j = idx(x2, y2); return (run.occ[j] && !mine(j)) || game.layer[j] === L_ROAD || game.layer[j] === L_FENCE || game.layer[j] === L_HIGHWAY; }));
     }
     if (t === T_FOREST) { const c = Math.round(FOREST_CLEAR_PRICE * priceMul()); cost += c; clear += c; }
   }
@@ -360,8 +385,8 @@ function checkRunway(len, o, opts) {
   }
   const warnings = extrasWarnings(fill, clear);
   if (hills) warnings.push(tr('Hills under the approach: fewer landings an hour'));
-  const cw = crosswindShare(axis);
-  if (cw > CROSSWIND_WARN) warnings.push(tr('Crosswind on {n} % of days', { n: Math.round(cw * 100) }));
+  const cw = crosswindClosed(axis);
+  if (cw > CROSSWIND_WARN) warnings.push(tr('Closed by crosswind about {n} % of the time', { n: Math.round(cw * 100) }));
   let houses = 0;
   runwayNoise(axis, sx, sy, n, len, (x, y) => { if (game.terrain[idx(x, y)] === T_TOWN) houses += game.dens[idx(x, y)]; });
   if (houses >= 100) warnings.push(tr('Houses in its noise: about {n}', { n: Math.round(houses / 100) * 10 }));
@@ -419,7 +444,13 @@ function checkTiles(tool, tiles) {
     cost += s.cost; fill += s.fill || 0; clear += s.clear && tool.type !== 'bulldoze' ? s.clear : 0;
   }
   const out = placeResult(false, cost, null, extrasWarnings(fill, clear), steps.map((s) => [s.x, s.y]), { steps, skipped });
-  if (!steps.length) { out.reason = skipped.length ? skipped[0][2] : tr('Nothing to do here'); return out; }
+  if (!steps.length) {
+    out.reason = skipped.length ? skipped[0][2] : tr('Nothing to do here');
+    // the reason of the first skipped tile and how many tiles share it
+    const n = skipped.filter((s) => s[2] === out.reason).length;
+    out.detail = n > 1 ? tr('{reason}: {n} tiles', { reason: out.reason, n }) : out.reason;
+    return out;
+  }
   if (game.money < steps[0].cost) { out.reason = tr('Not enough money'); return out; }
   if (game.money < cost) {
     let m = game.money, k = 0;

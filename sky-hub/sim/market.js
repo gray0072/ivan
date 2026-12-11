@@ -160,7 +160,11 @@ const Market = {
   },
   line(demand, served, short) {
     const head = tr('Demand {d} a day · you serve {s}', { d: fmtNum(Math.round(demand / 100) * 100), s: fmtNum(Math.round(served / 100) * 100) });
-    if (!short.length) return head + ' · ' + tr('nothing is short');
+    if (!short.length) {
+      // nothing physical is short but the flights carry far less than the demand: the airlines are the limit
+      if (demand > 0 && served < demand * FEW_FLIGHTS_SHARE) return head + ' · ' + tr('not enough airlines or flights: accept offers or build stands');
+      return head + ' · ' + tr('nothing is short');
+    }
     return head + ' · ' + tr('short of: {list}', { list: short.slice(0, 3).map((s) => s.text).join(', ') });
   },
   // is there room for one more flight a day of an airline: nothing short for its stands, its terminal or the runway

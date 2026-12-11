@@ -112,7 +112,7 @@ module.exports = async (api) => {
       log(name + ' ' + s.what + ' ' + s.tool + ': ' + (after < before ? 'built, ' + Math.round((before - after) / 1e5) / 10 + ' M' : 'NOT BUILT (' + (await ev(`document.getElementById('banner').textContent`)) + ')'));
     }
     await press(`#tools [data-tool="${await ev('BuildBar.tool')}"]`);   // put the tool down
-    log(name + ' warnings: ' + await ev(`JSON.stringify(game.buildings.map((b) => [b.type, buildingWarnings(b).filter((w) => !/Crosswind|Hills/.test(w))]).filter((x) => x[1].length))`));
+    log(name + ' warnings: ' + await ev(`JSON.stringify(game.buildings.map((b) => [b.type, buildingWarnings(b).filter((w) => !/rosswind|Hills/.test(w))]).filter((x) => x[1].length))`));
     log(name + ' buildings ' + await ev(`game.buildings.length`) + ', money ' + await ev(`fmtMoney(game.money)`));
 
     // ---------- the airport in pictures ----------

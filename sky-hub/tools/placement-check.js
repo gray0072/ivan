@@ -360,6 +360,8 @@ function tests() {
   check('broken save loads as none', Store.loadGame() === null && !Store.hasGame());
   localStorage.setItem('skyHub.game.v1', packed.replace('"v":' + SAVE_VERSION, '"v":999'));
   check('another version loads as none', Store.loadGame() === null);
+  check('an unreadable save is found and a copy kept', !!Store.unreadableGame() && !Store.hasCopy() && Store.keepCopy() && Store.hasCopy() && localStorage.getItem('skyHub.game.copy') === Store.unreadableGame());
+  localStorage.removeItem('skyHub.game.copy');
   localStorage.setItem('skyHub.game.v1', packed.replace(/"terrain":"[^"]{8}/, '"terrain":"AAAAAAAA'));
   check('damaged arrays load as none', Store.loadGame() === null);
   Store.clearGame();

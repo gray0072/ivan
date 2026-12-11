@@ -799,6 +799,8 @@ html:not([lang="en"]) .meterRow { grid-template-columns: 66px 1fr 24px; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: #c8d6e3; margin: 2px 0 4px; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
 .chart.bars { height: auto; aspect-ratio: 420 / 120; }
+.chart.bars.season { aspect-ratio: 240 / 46; }
+.seasonLine { margin: 2px 0; font-size: 13px; }
 .chart text { fill: #8fa3b6; font-size: 9px; font-family: inherit; }
 .stack { display: flex; gap: 2px; height: 14px; border-radius: 4px; overflow: hidden; margin: 6px 0 4px; }
 
@@ -917,6 +919,7 @@ button.chip.rank { font-family: inherit; color: #fff; text-align: left; }
 #nightCard .letter ul.sell li { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; margin: 2px 0; font-size: 12px; }
 #nightCard .letter ul.sell b { color: #2e7d32; font-variant-numeric: tabular-nums; }
 #nightCard .letter ul.sell small { grid-column: 1 / -1; color: #6b665c; font-size: 11px; }
+#nightCard .letter .bank { margin: 6px 0 2px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 12px; }
 /* Development */
 .devRank { display: flex; align-items: center; gap: 14px; margin-top: 10px; padding: 10px 14px; border-radius: 14px; background: rgba(255,179,0,0.08); border: 1px solid rgba(255,213,79,0.3); }
 .rankN.big { width: 44px; height: 44px; font-size: 22px; flex: 0 0 auto; }
@@ -1086,3 +1089,209 @@ button.devItem:hover, button.devItem:focus-visible { border-color: rgba(255,213,
   .helpHead h1 { font-size: 20px; }
   .paceBox .btnRow > span { flex-basis: 100%; }
 }
+
+/* session 6 · B: a new game waits, paused, for the first tool (game.js holdStart): a pill over the build bar */
+#startHold {
+  position: fixed; left: 50%; bottom: calc(var(--barH, 0px) + 18px); transform: translateX(-50%);
+  max-width: 86vw; padding: 8px 18px; border-radius: 20px; box-sizing: border-box;
+  background: rgba(13, 27, 42, 0.94); border: 1px solid rgba(255,213,79,0.7); box-shadow: 0 4px 18px rgba(0,0,0,0.4);
+  font-size: 14px; text-align: center; pointer-events: none; z-index: 11;
+  animation: holdPulse 1.6s ease-in-out infinite;
+}
+@keyframes holdPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
+
+/* ---------- session 6 · C: phones, short screens, touch (docs/mobile.md) ----------
+   Three kinds of small: a phone in portrait (max-width 520), a phone in landscape (max-height 520) and a short desktop
+   window (max-height 640: a 1024 × 600 laptop). Every size rule of this block comes after the older ones and wins. */
+
+/* the popup of the meters and the pace: a tap on either chip (ui/hud.js) */
+#hudPop {
+  position: fixed; z-index: 16; min-width: 190px; max-width: calc(100vw - 16px); box-sizing: border-box; padding: 4px 10px;
+  border-radius: 14px; background: rgba(13, 27, 42, 0.97); border: 1px solid rgba(255,255,255,0.16);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.45); font-size: 14px; line-height: 1.35;
+}
+.popRow { display: flex; align-items: center; gap: 10px; padding: 6px 2px; }
+.popRow + .popRow { border-top: 1px solid rgba(255,255,255,0.07); }
+.popIco { flex: 0 0 auto; width: 24px; text-align: center; font-size: 18px; }
+.popName { flex: 1; }
+.popRow b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.popRow b.ok { color: #8be39b; }
+.popRow b.bad { color: #ff8a80; }
+button.chip.pace, button.chip.meters { font-family: inherit; }
+
+/* the night report: the header and the buttons stay, the body scrolls; with the owner's letter the header is red */
+#nightCard { display: flex; flex-direction: column; overflow: hidden; }
+#nightCard h3 { flex: 0 0 auto; }
+#nightCard .nBody { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
+#nightCard .nBody > * { flex: 0 0 auto; }
+#nightCard .nFoot { flex: 0 0 auto; display: flex; gap: 6px; margin-top: 6px; }
+#nightCard .nFoot .btn.small { margin: 0; }
+#nightCard .nSum { display: none; }
+#nightCard { background: rgba(13, 27, 42, 0.985); }
+.tool .price { white-space: normal; text-align: center; line-height: 1.1; overflow-wrap: anywhere; max-width: 100%; }
+#nightCard.withLetter h3 { margin: -10px -12px 6px; padding: 8px 12px; border-radius: 11px 11px 0 0; background: #a02323; }
+#nightCard .letter ul.sell { padding: 0; list-style: none; }
+@media (max-width: 520px), (max-height: 520px) {
+  #nightCard { z-index: 14; font-size: 13px; }
+  #nightCard .nBody .letter { order: -1; }
+  #nightCard .nFoot .btn.small { flex: 1; min-height: 40px; font-size: 14px; margin: 0; }
+  #nightCard h3 { font-size: 15px; }
+}
+@media (max-width: 520px) {
+  /* a full-width sheet over the build bar's top edge, scrolling inside; folded to a strip while the tray has tasks */
+  #nightCard {
+    left: calc(8px + env(safe-area-inset-left)); right: calc(8px + env(safe-area-inset-right)); width: auto; max-width: none;
+    bottom: calc(var(--barH, 0px) + 8px + env(safe-area-inset-bottom));
+    max-height: calc(100vh - var(--hudB, 110px) - var(--barH, 0px) - 24px - env(safe-area-inset-bottom));
+  }
+  #nightCard.folded .nBody { display: none; }
+  #nightCard.folded .nSum { display: flex; justify-content: space-between; gap: 8px; margin: 2px 0 4px; color: #9fb0c3; }
+  #nightCard.folded .nSum b { color: #fff; font-variant-numeric: tabular-nums; }
+  #nightCard.folded .nSum b.up { color: #8be39b; }
+  #nightCard.folded .nSum b.down { color: #ff8a80; }
+  #nightCard h3, #nightCard .nSum { cursor: pointer; }
+}
+@media (max-height: 520px) and (min-width: 521px) {
+  /* a phone in landscape: a sheet on the right over the build bar (the map band is too low for it) */
+  #nightCard {
+    right: calc(8px + env(safe-area-inset-right)); width: min(440px, calc(100vw - 16px));
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    max-height: calc(100vh - var(--hudB, 56px) - 20px - env(safe-area-inset-bottom));
+  }
+}
+
+/* a short screen (a phone in landscape, a 1024 × 600 window): the build bar and the things over the map take less */
+@media (max-height: 640px) {
+  #buildbar { padding-top: 2px; }
+  .tools { margin-top: 2px; }
+  .tool { width: 70px; padding: 2px 2px 3px; }
+  .tool canvas { width: 38px; height: 30px; }
+  .tool .name { font-size: 10px; max-width: 66px; }
+  html:not([lang="en"]) .tool { min-width: 70px; max-width: 92px; }
+  html:not([lang="en"]) .tool .name { max-width: 88px; }
+  .tabs button { height: 26px; font-size: 11px; }
+  /* the offer, the goals and the people notice in a row on the right (the tray is on the left), the goals as one chip:
+     a tap on it opens all of them (ui/asks.js adds .open) */
+  #notices { left: auto; right: calc(10px + env(safe-area-inset-right)); transform: none; max-width: calc(100vw - 236px); flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: flex-end; gap: 4px 8px; }
+  #askLine { width: min(400px, calc(100vw - 236px)); }
+  #askLine:not(.open) .ask:nth-child(n+2) { display: none; }
+  #askLine:not(.open) .ask:first-child:nth-last-child(3)::before { content: '+1'; order: 5; flex: 0 0 auto; padding: 1px 6px; border-radius: 9px; background: rgba(159,211,255,0.2); color: #9fd3ff; font-size: 11px; font-weight: 700; }
+  /* a tool picked or a building being placed: nothing over the map that the ghost needs */
+  body.building #notices, body.building .task.gone, body.building .task.missed, body.building .task.duty { display: none; }
+}
+@media (max-height: 520px) {
+  .tabs button { height: 24px; }
+  .barTop .rot, .barTop .hide { height: 24px; }
+  .tool canvas { width: 34px; height: 26px; }
+  .tool .name { font-size: 9.5px; }
+  .tool .price { font-size: 9.5px; }
+  .askProg .bar { display: none; }
+  #askLine { width: min(320px, calc(100vw - 216px)); }
+  #notices { max-width: calc(100vw - 216px); }
+  #menu .tagline { font-size: 12px; line-height: 1.3; margin-bottom: 4px; }
+  #menu .btnRow { margin-top: 6px; }
+  #menu .fine { margin: 3px 0; }
+}
+@media (max-width: 760px) {
+  body.building #notices, body.building .task.gone, body.building .task.missed, body.building .task.duty { display: none; }
+}
+
+/* the tab row fades where it goes on (ui/buildbar.js sets .moreL / .moreR) */
+.tabs.moreR { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 34px), transparent); }
+.tabs.moreL { -webkit-mask-image: linear-gradient(270deg, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(270deg, #000 calc(100% - 34px), transparent); }
+.tabs.moreL.moreR { -webkit-mask-image: linear-gradient(90deg, transparent, #000 34px, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(90deg, transparent, #000 34px, #000 calc(100% - 34px), transparent); }
+
+/* a phone in portrait: the HUD in tighter rows; a long goal in two lines; the hint over the build bar's edge */
+@media (max-width: 520px) {
+  #hud { gap: 4px; }
+  .hudRow { gap: 4px; }
+  .chip { height: 30px; }
+  .rankN { width: 20px; height: 20px; font-size: 12px; }
+  .round { width: 34px; height: 34px; }
+}
+@media (max-width: 760px), (max-height: 640px) {
+  .askText { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
+}
+
+/* the menu on a short screen: two columns, the language pill over both, the logo on its own line */
+.logoIcon { display: block; margin-left: auto; margin-right: auto; }
+.langPick { margin-bottom: 2px; }
+@media (max-height: 620px) {
+  .panel { padding-top: 12px; padding-bottom: 12px; }
+  .panel h1 { margin: 2px 0 6px; }
+  .tagline { margin-bottom: 8px; }
+  .label { margin: 8px 0 4px; }
+  .logoIcon { width: 48px; height: 48px; margin-top: 4px; }
+}
+@media (max-height: 620px) and (min-width: 700px) {
+  #menu { width: min(840px, 100%); max-height: none; columns: 2; column-gap: 36px; }
+  #menu .saveInfo { overflow-wrap: anywhere; }
+  #menu > * { break-inside: avoid; }
+  #menu > .langPick { display: flex; width: fit-content; margin: 0 auto 6px; column-span: all; }
+}
+
+/* Finance on a phone in landscape: two columns and smaller type (a short screen reads a screen, not a column) */
+@media (max-height: 520px) {
+  .panel.scr { padding: 10px 14px; }
+  .scrHead h1 { font-size: 20px; }
+  .scr h3 { margin: 8px 0 4px; }
+  .facts { gap: 4px; margin-top: 6px; }
+  .facts > div { padding: 3px 8px; }
+  .facts b, .facts.big b { font-size: 15px; }
+  table.lines { font-size: 12px; }
+  table.lines td { padding: 2px 4px; }
+  .finTabs { margin: 6px 0 2px; }
+}
+@media (max-height: 520px) and (min-width: 800px) {
+  .finGrid { grid-template-columns: 1fr 1fr; gap: 0 16px; }
+}
+
+/* touch: every button is at least 40 px to hit — the look stays, an invisible ::after reaches out (or the box grows
+   where a scrolling row would clip it) */
+@media (pointer: coarse) {
+  .speeds button, .askNo, .x, .round, .barTop .rot, .barTop .hide, .card .mini, .mini.act, .offerCtl .mini, #hint .hOff,
+  #hint .btn.small, .langPick button, .btn.small, .badge, .svcLink, .ladder .step, .tabs button, .finTabs button { position: relative; }
+  .speeds button::after, .askNo::after, .x::after, .round::after, .barTop .rot::after, .barTop .hide::after, .card .mini::after,
+  .mini.act::after, .offerCtl .mini::after, #hint .hOff::after, #hint .btn.small::after, .langPick button::after, .btn.small::after,
+  .tabs button::after, .finTabs button::after {
+    content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 40px); height: max(100%, 40px); transform: translate(-50%, -50%);
+  }
+  /* the scrolling rows clip their children's ::after: they grow by padding, pulled back by the margin */
+  .tabs { padding-block: 8px; margin-block: -8px; }
+  .finTabs { padding-top: 4px; }
+  .finTabs button { height: 40px; }
+  .speeds button { min-width: 38px; }
+  #modeMenu button { height: 40px; }
+  .btn.toggle, .pick .btnRow .btn { min-height: 40px; }
+  .pick .another { min-height: 40px; }
+  .card .act { min-height: 40px; }
+  .x { width: 32px; height: 32px; }
+  #nightCard h3 .x, #hint .x { width: 28px; height: 28px; }
+  .tool { min-height: 0; }
+}
+.brokenBox { margin: 10px 0; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(255,90,78,0.6); background: rgba(255,90,78,0.1); }
+.brokenBox p { margin: 0 0 6px; }
+
+/* session 6 · B: the owner's asks and the offer on a desktop — a compact corner list under the tray (bottom left), the asks
+   foldable to one chip (ui/asks.js: .folded on #askLine, the chip .askFold is the last child, shown first by `order`).
+   Small screens keep the rules of track C's block above. */
+@media (min-width: 761px) and (min-height: 641px) {
+  #notices { left: calc(8px + env(safe-area-inset-left)); transform: none; align-items: flex-start; width: 286px; max-width: calc(100vw - 16px); gap: 4px; }
+  #offerNotice, #peopleNotice { width: 100%; box-sizing: border-box; font-size: 12px; gap: 8px; padding: 4px 10px 4px 5px; border-radius: 18px; }
+  #offerNotice img { width: 26px; height: 26px; }
+  #askLine { width: 100%; gap: 3px; }
+  .ask { padding: 3px 4px 3px 8px; font-size: 12px; gap: 6px; }
+  .askIcon { display: none; }
+  .askText { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
+  .askGrant { font-size: 11px; }
+  .askFold { order: -1; align-self: flex-start; max-width: 100%; height: 24px; padding: 0 10px; border: 1px solid rgba(159,211,255,0.35); border-radius: 12px;
+    background: rgba(13, 27, 42, 0.92); color: #cfe3f5; font-size: 12px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .askFold:hover { color: #fff; border-color: rgba(159,211,255,0.7); }
+  #askLine.folded .ask { display: none; }
+}
+@media not all and (min-width: 761px) and (min-height: 641px) {
+  .askFold { display: none; }
+}
+
+/* the rank 2 card: the loan tip (session 4 playtest · A2) */
+.rankTip { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 10px; margin: 10px 0 4px; padding: 8px 10px; border-radius: 10px; background: rgba(255,179,0,0.12); font-size: 13px; text-align: left; }

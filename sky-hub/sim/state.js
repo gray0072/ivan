@@ -182,7 +182,7 @@ function newGame(opts) {
     v: SAVE_VERSION, country: o.country, site: o.site, seed: o.seed >>> 0, difficulty: DIFFICULTY[o.difficulty] ? o.difficulty : 'medium',
     name, code: o.code || suggestCode(name, o.country)
   }, map, {
-    money: Math.round(DIFFICULTY[DIFFICULTY[o.difficulty] ? o.difficulty : 'medium'].budget * COUNTRIES[o.country].price),
+    money: Math.round(DIFFICULTY[DIFFICULTY[o.difficulty] ? o.difficulty : 'medium'].budget * COUNTRIES[o.country].price * (siteDef(o.country, o.site).startMul || 1)),
     month: 0, clock: DAY_START, phase: 'day',
     rank: 1, paxYear: 0, cheated: false,
     buildings: [], nextId: 1,

@@ -11,17 +11,24 @@ const AskLine = (() => {
   const box = document.getElementById('askLine');
   const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   let at = 0, lastHtml = '', sure = null;
+  // the list folded to one chip (desktop: a compact corner list; the choice is remembered in the settings)
+  let folded = null;        // read from the settings at the first look (they load after this file)
 
   function html(list) {
+    if (folded === null) folded = Settings.get('asksFolded') === true;
+    box.classList.toggle('folded', folded);
+    // the fold chip is the LAST child (CSS `order: -1` puts it first on screen, so :nth-child rules over the asks hold)
+    const fold = '<button class="askFold" data-fold="1" title="' + esc(folded ? tr('Show the owner\'s asks') : tr('Hide the owner\'s asks')) + '">🎯 ' +
+      esc(tr('The owner\'s asks: {n}', { n: list.length })) + ' ' + (folded ? '▸' : '▾') + '</button>';
     return list.map((a) => {
       const p = Math.round(clamp(a.prog || 0, 0, 1) * 100);
       const no = sure === a.id;
       return '<div class="ask" data-ask="' + esc(a.id) + '"><span class="askIcon">🎯</span>' +
-        '<div class="askMain"><span class="askText">' + esc(a.text) + '</span>' +
+        '<div class="askMain"><span class="askText" title="' + esc(a.text) + '">' + esc(a.text) + '</span>' +
         '<span class="askProg"><span class="bar"><span style="width:' + p + '%"></span></span>' + (a.progText ? '<small>' + esc(a.progText) + '</small>' : '') + '</span></div>' +
         '<b class="askGrant" title="' + esc(tr("The owner's grant")) + '">🪙 +' + esc(fmtMoney(a.grant)) + '</b>' +
         '<button class="askNo' + (no ? ' sure' : '') + '" data-no="' + esc(a.id) + '" title="' + esc(tr('Not this one')) + '">' + (no ? esc(tr('Skip?')) : '✖') + '</button></div>';
-    }).join('');
+    }).join('') + fold;
   }
   function update(playing) {
     if (!playing || !game || game.over) { box.hidden = true; at = 0; return; }
@@ -34,8 +41,10 @@ const AskLine = (() => {
     box.hidden = !h;
   }
   box.addEventListener('click', (e) => {
+    if (e.target.closest('[data-fold]')) { folded = !folded; Settings.set('asksFolded', folded); lastHtml = ''; at = 0; Sfx.click(); update(true); return; }
     const b = e.target.closest('[data-no]');
-    if (!b) return;
+    // a short screen shows the first ask as one chip (styles.css): a tap on its text opens or closes the others
+    if (!b) { if (e.target.closest('.askMain') && box.children.length > 2) box.classList.toggle('open'); return; }
     const id = b.dataset.no;
     if (sure !== id) { sure = id; at = 0; Sfx.click(); update(true); return; }
     sure = null;

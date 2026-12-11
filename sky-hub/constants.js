@@ -65,7 +65,7 @@ const NOISE_HALF_NEAR = 2;      // its half width at the runway's end, tiles
 const NOISE_HALF_FAR = 6;       // … at its far end
 const NOISE_SIDE = 3;           // tiles of noise beside the runway itself
 const NOISE_FAR_LEVEL = 0.3;    // the noise level (0..1) at the far end of the footprint; 1 at the runway
-const CROSSWIND_WARN = 0.42;    // a runway axis whose crosswind share of the wind rose passes this gets a warning
+const CROSSWIND_WARN = 0.10;    // a runway axis closed by a crosswind this share of the time (sim/placement.js crosswindClosed: 5–15 % across the maps, a quarter of the axes pass 10 %) gets a warning
 
 // ── difficulty ── (SPEC.md › Сложность; budget is × the country's price level, so a country starts as hard as another)
 const DIFFICULTY = {
@@ -93,9 +93,14 @@ const TRAY_MAX = 8;             // tasks the tray holds; more go straight to the
 // at the busy pace and 1×, so these are the seconds a player has. A stand task's deadline is the landing.
 const TASK_DEADLINE = { stand: 10, turn: 10, checkin: 12, lane: 12, booth: 12,
   plough: 15, deice: 10, animal: 10, fix: 15, child: 12,      // session 4: snow, de-icing, wildlife, the stuck belts, a lost child
-  board: 10 };                  // session 4 · A2: a boarding call while another flight of the terminal boards (by hand)
+  board: 10,                    // session 4 · A2: a boarding call while another flight of the terminal boards (by hand)
+  greet: 14 };                  // session 4 playtest · A2: the guests of a flight ask for the director (GREET_*)
 // game minutes the duty officer is late on top of the deadline (then does it poorly: a far stand, lost bags)
-const DUTY_LATE = { stand: 6, turn: 10, checkin: 20, lane: 20, booth: 20, plough: 40, deice: 15, animal: 25, fix: 60, child: 30, board: 12 };
+const DUTY_LATE = { stand: 6, turn: 10, checkin: 20, lane: 20, booth: 20, plough: 40, deice: 15, animal: 25, fix: 60, child: 30, board: 12, greet: 20 };
+// the guests who ask for the director in person (Tasks.greets): from this rank, … 
+const GREET_MIN_RANK = 4;       // … business jets always, a charter group (GREET_CHARTER of them) in a month with the season's demand ≥ GREET_PEAK, a delegation on GREET_DELEGATION of the long-haul and national flights
+const GREET_PEAK = 1.25, GREET_CHARTER = 0.25, GREET_DELEGATION = 0.1;   // (the first try, 1 / 0.3, gave 51 tasks a month at rank 5 and rank 6 half as late again in real time)
+const GREET_MOOD = { done: 2, missed: -3 };   // the airline's mood: the director came / the duty officer did it late
 const DUTY_RIGHT = 0.6;         // the share of the duty officer's choices that are good ones
 const DUTY_FINE = 8000;         // what an airline charges when the duty officer sends its aircraft to a poor stand
 const TASK_TICK_MIN = 1;        // a job that cannot be done yet (no free stand) is tried again this many minutes later
@@ -140,7 +145,7 @@ const RUNWAY_MOVES_HOUR = 24;   // movements an hour on one runway with a small 
 const TOWER_L_X = 1.5;          // session 4: 1.3 → 1.5 (radar, mixed mode: ~36 an hour a runway; two runways carry rank 6)
 const RUNWAY_HILL_X = 0.04;     // each hill or mountain tile under an approach takes this share off the movements an hour …
 const RUNWAY_HILL_MIN = 0.6;    // … down to this share
-const VALLEY_RUNWAY_X = 0.75;   // a valley's approach between the mountains: × the movements an hour
+const VALLEY_RUNWAY_X = 0.9;    // a valley's approach between the mountains: × the movements an hour (session 5 · A1: 0.75 → 0.9, one runway carried only 4 M a year)
 const LINEUP_MIN = 0.5;         // game minutes to line up on the runway before the take-off roll
 const WIND_STRONG_SHARE = 0.3;  // × the month's windiness (data/countries.js climate wind): the chance of a strong-wind hour
 const CROSSWIND_SIN = 0.6;      // a strong wind this far across a runway (sine of the angle) closes it
@@ -208,7 +213,14 @@ const FUEL_FEE_PER_T = 25;      // the fuel farm's throughput fee per tonne of M
 const DEMAND_BASE = 5000;       // departing passengers a day wanting to fly from a site with demand 1, year 1, season 1
 const DEMAND_GROWTH = 0.04;     // a year
 const LOAD_MIN = 0.45, LOAD_MAX = 0.9;   // a flight's load factor from the demand for its seats
-const ATTRACT_RANGE = [0.7, 1.3];        // what the meters, the charges and the roads make of the demand
+const SEASON_FLIGHT_SHARE = 0.5;         // session 4 playtest · A2: an airline's flights a day follow the country's season by this share of its swing …
+const SEASON_FLIGHT_MIN = 0.7, SEASON_FLIGHT_MAX = 1.8;   // … within these bounds (× its flights) …
+const SEASON_CHARTER_MIN = 0.25, SEASON_CHARTER_MAX = 2.5; // … a charter airline follows it fully within these (cargo does not follow it)
+const SEASON_WARN_MONTHS = 2;            // the night report warns this many months ahead of a month whose demand is ≥ SEASON_BIG or ≤ SEASON_QUIET × the year's mean
+const SEASON_BIG = 1.25, SEASON_QUIET = 0.75;
+const PROMO_COST = 6 * MIO;     // the off-season promotion (Finance): a month's cost (× the country's price) …
+const PROMO_MONTHS = 3, PROMO_DEMAND = 1.25;   // … for this many months, × the season's demand while it runs
+const ATTRACT_RANGE = [0.7, 1.3];       // what the meters, the charges and the roads make of the demand
 const CHARGE_ATTRACT = { low: 1.08, normal: 1, high: 0.88 };
 const AIRLINE_OFFER_MONTHS = 2; // an airline offer at most this often
 const OFFER_KEEP_MONTHS = 2;    // an offer not answered goes after this many months
@@ -229,12 +241,14 @@ const REMOTE_WALK = 6;          // Passengers points a remote stand costs (the b
 const LOST_BAG_PAX = 8;         // … lost bags on a flight
 
 // ── loans (sim/loans.js) ──
-const LOAN_VALUE_SHARE = 0.4;   // the loan limit: this share of what is built …
-const LOAN_PROFIT_MONTHS = 48;  // … plus this many months of what running the airport earns (Loans.earnings) … (session 4 · A2: 48, was 24 — the late game waited for money)
-const LOAN_PROFIT_SPAN = 6;     // … averaged over the last closed months
+const LOAN_VALUE_SHARE = 0.3;   // the loan limit: this share of what is built … (session 4 playtest · A2: 0.3, was 0.4)
+const LOAN_PROFIT_MONTHS = 36;  // … plus this many months of what running the airport earns (Loans.earnings) … (A2: 36, was 48 — rank 6 came ≈ 7 % later; 24 made it ≈ 17 % later)
+const LOAN_PROFIT_SPAN = 12;    // … averaged over the last closed months (12: a quiet winter in a seasonal country does not shrink the limit)
 const LOAN_MIN = 100 * MIO;     // … but at least this, × the difficulty's loanMul
 const LOAN_RATE = 0.04;         // interest a year, paid every month
-const LOAN_STEP = 10 * MIO;     // Take and Repay move the loan by this much
+const LOAN_STEP = 10 * MIO;     // Take and Repay move the loan by this much …
+const LOAN_BIG_STEP = 50 * MIO; // … or by this much (session 4 · A2); and "the most" / "all possible"
+const LOAN_SERVICE_WARN = 0.4;  // the Finance screen turns the debt service red above this share of what the airport earns before interest
 
 // ── people and systems (session 3: sim/people.js, sim/systems.js; the services' numbers are in data/domains.js) ──
 const LEVEL_RANK = [1, 2, 3, 5];// the rank that opens each level of a service: by hand, people, a system, integrated
@@ -303,6 +317,9 @@ const PAYBACK_NEVER = 120;      // months: a system paying back slower than this
 
 // ── growth (session 4: sim/ranks.js, asks.js, market.js, airlines.js) ──
 const FINALE_RANK = 6;          // the rank of the final ("Airport of the year"); the game goes on after it
+const RANK_K_WEIGHT = [0, 0.4, 0.6, 0.85, 1, 1];   // session 5 · A1: how much of a site's rankK each rank takes: need = pax × (1 − (1 − k) × weight)
+const RANK_ETA_MAX = 120;       // session 5 · A1: months the "rank N in about … months" estimate looks ahead (Ranks.eta)
+const HOLDUP_KIND_MIN = 600;    // session 5 · A1: unserved passengers a day of a kind that make "no terminal of this kind" the hold-up (Ranks.holdup)
 // the network grows the demand: more passengers bring more destinations and more people who want to fly from here —
 // demand × (1 + HUB_K × (paxYear / 1 M)^HUB_EXP); at the capital it is ≈ × 1.5 at 1 M, × 3 at 5 M, × 8.6 at 30 M
 const HUB_K = 0.5;
@@ -311,6 +328,7 @@ const AIRLINE_GROW_SHARE = 0.12;// a happy airline with demand and room grows by
 const AIRLINE_DUTY_MAX = 0.05;  // … but none grows after days when more than this share of the day's jobs went to the duty officer (session 4 · A2: 0.05 of all the jobs, averaged — was 0.1 of the tray's, one day)
 const AIRLINE_OFFER_DUTY_MAX = 0.03; // session 4 · A2: … and no new airline asks above this (a newcomer reads the airport's name)
 const DUTY_AVG_K = 0.5;         // session 4 · A2: … the day's share averaged with the earlier days' (game.stats.dutyAvg) by this weight
+const FEW_FLIGHTS_SHARE = 0.7;  // the market line says "not enough airlines or flights" when nothing is short and the flights carry less than this share of the demand (sim/market.js line)
 const ASKS_ACTIVE = 2;          // the owner's asks open at once (data/asks.js, in their order)
 const ASK_FIRST_DELAY = 0;      // months after a done ask before the next one opens
 const TASK_STATS_MONTHS = 36;   // session 4 · A2: months of game.stats.hands kept (who did the played day's tasks)
@@ -378,6 +396,8 @@ const SAFETY_PTS = { birds: 12, snow: 14, pavement: 14, security: 14 };   // eac
 const SAFETY_LEVEL_K = [1, 0.45, 0.25, 0.12];    // × a risk by the level of its service (by hand … integrated)
 const SAFETY_WEAR_MONTHS = 48;  // months for the pavements to wear out fully without maintenance
 const SAFETY_SEC_PAX = 4000;    // departing passengers a day at which security misses count fully
+const METER_FALL_RANK = 3;      // session 5 · A1: from this rank the night report warns when Passengers or Airlines fall …
+const METER_FALL_WARN = 45;     // … below this (a decline after the final went unnoticed: Passengers 97 → 0)
 const SAFETY_WARN = 50;         // below this a warning every night …
 const SAFETY_MIN = 35;          // … below this a runway or a terminal closes until the risk is fixed
 const AIRPROX_BELOW = 50;       // below this an airprox may happen: chance AIRPROX_CHANCE × (AIRPROX_BELOW − safety) / AIRPROX_BELOW a month
@@ -440,6 +460,12 @@ const NIGHT_CARD_MS = 10000;    // how long the night report card stays in its c
 const NIGHT_LIT_AT = 0.5;       // darker than this share of the night (Sky.light's `night`) the buildings show their night drawings
 const SLOW_FRAME_MS = 30;       // frames slower than this on average for SLOW_FRAMES_S seconds: draw simpler
 const SLOW_FRAMES_S = 3;
+// the way back from the simpler drawing: the map's drawing, scaled to the full pixel count, must cost less than
+// LOW_BACK_MS (a frame is 16.7 ms) on average for LOW_BACK_S seconds, doubled for every time the game went simple again
+const LOW_BACK_MS = 9;
+const LOW_BACK_S = 20;
+const LOW_BACK_TIMES = 4;       // … at most doubled this many times (20 s, 40 s, 80 s, 160 s, 320 s)
+const MAP_IDLE_MS = 100;        // the map under a menu, the pause or a screen that does not cover it is redrawn this often (10 fps); under one that covers it, not at all
 // session 2: the living airport (render/traffic.js), the tray and the screens
 const AIRCRAFT_HEADINGS = 32;   // an aircraft's drawing is cached at this many headings (per zoom step)
 const VEHICLE_HEADINGS = 16;    // … a vehicle's and a car's

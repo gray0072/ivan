@@ -14,12 +14,72 @@
 const Ranks = {
   def(n) { return RANKS[(n || game.rank) - 1] || null; },
   next() { return RANKS[game.rank] || null; },
+  // the site's and the country's share of the thresholds (`rankK` in data/sites.js and data/countries.js): a site with
+  // little demand or a capped runway reaches a rank on fewer passengers (session 5 · A1)
+  k() { return (curSite().rankK || 1) * (countryDef().rankK || 1); },
+  // the passengers a year rank n needs here: the thresholds of data/ranks.js scaled by k(), to a thousand
+  // (the early ranks feel the scale less, RANK_K_WEIGHT: the demand of a small site is felt late, when its cap is reached)
+  need(n) { const r = RANKS[n - 1]; return r ? Math.round(r.pax * (1 - (1 - this.k()) * RANK_K_WEIGHT[n - 1]) / 1000) * 1000 : 0; },
   // the HUD's bar: { rank, name, next, nextName, pax, need, share }
   progress() {
     const cur = this.def(game.rank), nx = this.next();
-    const lo = cur ? cur.pax : 0, need = nx ? nx.pax : lo;
+    const lo = cur ? this.need(cur.n) : 0, need = nx ? this.need(nx.n) : lo;
     return { rank: game.rank, name: cur.name, next: nx ? nx.n : null, nextName: nx ? nx.name : null, pax: game.paxYear || 0, need,
       share: nx ? clamp(((game.paxYear || 0) - lo) / Math.max(1, need - lo), 0, 1) : 1 };
+  },
+  // months until the next rank at today's pace (the average of the last two months goes on): the years' sum drops the
+  // oldest month as it adds a new one; null when it does not come (the pace is too low) or there is no next rank
+  eta() {
+    const nx = this.next();
+    if (!nx) return null;
+    const pm = ((game.stats && game.stats.paxMonths) || []).slice(-MONTHS_PER_YEAR), need = this.need(nx.n);
+    if (pm.length < 2) return null;
+    const rate = (pm[pm.length - 1] + pm[pm.length - 2]) / 2;
+    const win = new Array(MONTHS_PER_YEAR - pm.length).fill(0).concat(pm);
+    let sum = win.reduce((a, b) => a + b, 0);
+    if (sum >= need) return 0;
+    for (let m = 1; m <= RANK_ETA_MAX; m++) {
+      sum += rate - win.shift();
+      win.push(rate);
+      if (sum >= need) return m;
+    }
+    return null;
+  },
+  // the line by the rank bar: "Rank 2 in about 9 months at this pace" (or why it does not come)
+  etaText() {
+    const nx = this.next();
+    if (!nx) return '';
+    const m = this.eta();
+    if (m === null && !(game.paxYear > 0)) return '';   // nothing has flown yet
+    if (m === null) return tr('At this pace rank {rank} does not come: the passengers a year are not growing', { rank: nx.n });
+    return tr('Rank {rank} in about {n} months at this pace', { rank: nx.n, n: Math.max(1, m) });
+  },
+  // what holds the growth back now, in a sentence, or '' : a full runway whose next one is locked by the rank, a full
+  // terminal whose next size is locked, a kind of passengers with no terminal of its kind to carry them
+  holdup() {
+    if (!game || !game.buildings) return '';
+    let short = [];
+    try { short = Market.bottlenecks(); } catch (e) { short = []; }
+    const rw = short.find((s) => s.res === 'runway');
+    if (rw) {
+      const count = game.buildings.filter((b) => b.type === 'runway').length;
+      if (count < RUNWAYS_MAX && RUNWAY_COUNT_RANK[count] > game.rank)
+        return tr('The runway is full at {at}: a second runway opens at rank {n}', { at: Market.hoursText(rw.hours), n: RUNWAY_COUNT_RANK[count] });
+    }
+    for (const s of short) {
+      if (s.res !== 'terminal') continue;
+      const b = game.buildings.find((o) => o.id === s.term);
+      if (!b || !TERMINALS[b.kind][b.size + 1] || TERMINALS[b.kind][b.size + 1].unlock <= game.rank) continue;
+      return tr('The {kind} terminal is full at {at}: a bigger one opens at rank {n}',
+        { kind: trIn('terminal', TERMINAL_KINDS[b.kind].name).toLowerCase(), at: Market.hoursText(s.hours), n: TERMINALS[b.kind][b.size + 1].unlock });
+    }
+    const left = { dom: Market.unserved('dom'), intl: Market.unserved('intl') + Market.unserved('charter'), lcc: Market.unserved('lcc') };
+    for (const k of ['intl', 'lcc', 'dom']) {
+      if (TERMINALS[k][0].unlock > game.rank || left[k] < HOLDUP_KIND_MIN) continue;
+      if (game.buildings.some((b) => b.type === 'terminal' && b.kind === k)) continue;
+      return tr('No terminal of the {kind} kind: its passengers have nowhere to fly from, build one', { kind: trIn('terminal', TERMINAL_KINDS[k].name).toLowerCase() });
+    }
+    return '';
   },
   // what rank n opens: [{ kind: 'tool' | 'terminal' | 'level' | 'runways' | 'meter' | 'final', id, name }] (English names)
   opens(n) {
@@ -50,7 +110,7 @@ const Ranks = {
   // ── the night: a new rank when the year's passengers reach it (one a night) ──
   night() {
     const nx = this.next();
-    if (!nx || (game.paxYear || 0) < nx.pax) return null;
+    if (!nx || (game.paxYear || 0) < this.need(nx.n)) return null;
     return this.up(nx.n, false);
   },
   // the game reaches rank n (cheat: Shift+1…6, no record) → the event's data

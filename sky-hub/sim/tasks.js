@@ -15,18 +15,30 @@
 // call the technicians to the stuck belts (fix), call a lost child's parents (child) — the last three from the day's
 // event (sim/events.js). Session 4 · A2: call boarding (board, the information service): by hand the airport's one
 // announcer calls one boarding at a time, so a flight leaving within BOARD_CALL_GAP minutes of another waits for the
-// player's tap (sim/turnaround.js) — the work by hand grows faster than the flights.
+// player's tap (sim/turnaround.js) — the work by hand grows faster than the flights. Session 4 playtest · A2: from rank
+// GREET_MIN_RANK the guests of some flights (business jets, a charter group in the peak season, a delegation on a
+// long-haul or national flight) ask for the director in person: greet (the information service's work only by hand —
+// no team or system takes it); done, the airline is pleased (GREET_MOOD), left to the duty officer it is not.
 // Used by sim/flights.js, sim/turnaround.js, sim/passengers.js, sim/pace.js, Actions and the tray.
 // Events: taskNew { task }, taskDone { task, by: 'player' | 'duty' | 'team' | 'system', late }, taskExpired { task }.
 
-const TASK_ICONS = { stand: '🛬', turn: '⛽', checkin: '🧳', lane: '🛂', booth: '🛃', plough: '❄️', deice: '🧊', animal: '🐦', fix: '🔧', child: '🧒', board: '📢' };
+const TASK_ICONS = { stand: '🛬', turn: '⛽', checkin: '🧳', lane: '🛂', booth: '🛃', plough: '❄️', deice: '🧊', animal: '🐦', fix: '🔧', child: '🧒', board: '📢', greet: '🎩' };
 // the kinds whose target is a flight (a flight that left takes them with it)
-const FLIGHT_TASKS = ['stand', 'turn', 'deice', 'board'];
+const FLIGHT_TASKS = ['stand', 'turn', 'deice', 'board', 'greet'];
 
 const Tasks = {
   pending(kind, target) {
     const d = game.day;
     return d.tasks.some((k) => k.kind === kind && k.target === target) || d.later.some((k) => k.kind === kind && k.target === target);
+  },
+  // do the guests of this flight (it has just arrived at its stand) ask for the director?
+  greets(f) {
+    if (game.rank < GREET_MIN_RANK || !AIRLINES[f.al]) return false;
+    const k = AIRLINES[f.al].kind;
+    if (k === 'business') return true;
+    if (k === 'charter') return Calendar.seasonDemand() >= GREET_PEAK && hash2(f.id, hashString(f.no || ''), game.month) < GREET_CHARTER;
+    if (k === 'longhaul' || k === 'national') return hash2(f.id, hashString(f.no || ''), game.month) < GREET_DELEGATION;
+    return false;
   },
   // a job for the hands: in the tray (or with the team, the system, the duty officer)
   need(kind, target) {
@@ -35,7 +47,7 @@ const Tasks = {
     const t = game.clock, dom = TASK_DOMAIN[kind];
     // a team or a system does it (sim/systems.js route: the team as far as its absence and strikes let it, a broken
     // system's staff as far as their drill lets them); the rest comes to the tray
-    const r = Systems.route(dom, kind, target);
+    const r = kind === 'greet' ? null : Systems.route(dom, kind, target);
     if (r) {
       d.later.push({ kind, target, at: t + r.delay, by: r.by, right: r.right, dom });
       return;
@@ -62,6 +74,7 @@ const Tasks = {
     if (kind === 'turn') { const f = Flights.get(target); return !!f && !!f.tr && (f.tr.fuel === 'asked' || f.tr.bags === 'asked'); }
     if (kind === 'deice') { const f = Flights.get(target); return !!f && !!f.tr && f.tr.deice === 'asked'; }
     if (kind === 'board') { const f = Flights.get(target); return !!f && !!f.tr && f.tr.call === 'asked'; }
+    if (kind === 'greet') { const f = Flights.get(target); return !!f && !!f.tr && f.inBlock !== null && f.offBlock === null; }
     if (kind === 'plough') { const rw = run.byId.get(target); return !!rw && rw.type === 'runway' && Weather.snowOn(target) >= SNOW_TASK_MM && !Weather.ploughing(target); }
     if (kind === 'animal' || kind === 'fix' || kind === 'child') return Events.taskValid(kind, target);
     const b = run.byId.get(target);
@@ -95,6 +108,11 @@ const Tasks = {
       }
       case 'deice': return Turnaround.startDeice(Flights.get(target), t);
       case 'board': { const f = Flights.get(target); f.tr.call = 'done'; return true; }
+      case 'greet': {
+        const f = Flights.get(target), al = game.airlines[f.al];
+        if (al) al.mood = clamp(al.mood + (by === 'player' ? GREET_MOOD.done : GREET_MOOD.missed), 0, 100);
+        return true;
+      }
       case 'plough': return Weather.plough(target, t);
       case 'animal': case 'fix': case 'child': return Events.taskDo(kind, target, by, true, t);
       case 'checkin': case 'lane': case 'booth': {
@@ -172,6 +190,9 @@ const Tasks = {
     } else if (k.kind === 'board') {
       f = Flights.get(k.target);
       text = tr('Another flight is boarding — call boarding for {no}', { no: f ? f.no : '' });
+    } else if (k.kind === 'greet') {
+      f = Flights.get(k.target);
+      text = tr('The guests of {no} are at the stand — go and meet them', { no: f ? f.no : '' });
     } else if (k.kind === 'plough') {
       const rw = run.byId.get(k.target);
       text = tr('Snow on the runway: {mm} mm — send the ploughs', { mm: Math.round(Weather.snowOn(k.target)) });

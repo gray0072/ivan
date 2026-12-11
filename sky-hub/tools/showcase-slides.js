@@ -92,7 +92,7 @@ module.exports = {
     { name: '02-empty-field', take: async (h) => {
       await h.page('sky-hub', 2500);
       h.log(await h.ev(`(() => { ${CLEAN} NewGame.onStart({ country: 'se', site: 'capital', seed: 1, difficulty: 'medium', name: 'Norrvik', code: 'NRV' });
-        Month.setSpeed(0); Day.runTo(11 * 60); Hud.clearBanner(); if (!BuildBar.isOpen) BuildBar.toggle(); BuildBar.pick(null);
+        holdStart(false); Month.setSpeed(0); Day.runTo(11 * 60); Hud.clearBanner(); if (!BuildBar.isOpen) BuildBar.toggle(); BuildBar.pick(null);
         const P = game.plot; Iso.centerOn(P.x + P.w / 2, P.y + P.h / 2, 0.8); return Calendar.label() + ' · ' + fmtMoney(game.money); })()`));
       await h.sleep(2500);
     } },

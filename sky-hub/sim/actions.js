@@ -238,6 +238,8 @@ const Actions = {
   answerOffer(choice) { return Airlines.answer(choice); },
   takeLoan(amount) { return Loans.take(amount); },
   repayLoan(amount) { return Loans.repay(amount); },
+  // the off-season promotion (sim/calendar.js; Finance)
+  startPromo() { return Calendar.startPromo(); },
 
   // ── people and automation (session 3) ──
   // a service to a level 0..3 (up or down); how = 'retrain' | 'fire' for the jobs it frees → Systems.check's numbers
@@ -289,8 +291,8 @@ const Actions = {
   },
 
   fail(tool, c) {
-    GameEvents.emit('cantBuild', { tool, reason: c.reason });
-    return { ok: false, reason: c.reason, cost: c.cost || 0 };
+    GameEvents.emit('cantBuild', { tool, reason: c.detail || c.reason });
+    return { ok: false, reason: c.reason, detail: c.detail || c.reason, cost: c.cost || 0 };
   }
 };
 

@@ -173,6 +173,7 @@ const Month = {
     const rent = Math.round(Terminal.rent());
     if (rent) Finance.earn('rent', rent);
     const interest = Loans.night();
+    Calendar.night();             // session 4 playtest · A2: the promotion's month
     // the month's efficiency: the played day for DAY_WEIGHT, the services' level for the rest
     const base = Day.baseEff();
     const eff = day && day.flights ? DAY_WEIGHT * day.score.score + (1 - DAY_WEIGHT) * base : base;

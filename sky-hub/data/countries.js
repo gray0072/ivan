@@ -10,6 +10,8 @@
 // season: demand × by month, January first. climate: by month, January first — temp °C, snow (days with snow on the
 //       ground falling), fog (days), wind (0..1 how often strong), light (hours of daylight).
 // land: what the map generator draws — forest, lakes, fields, rock (lava), hills: 0..1 shares and weights.
+// rankK: (session 5 · A1) × the passengers a year every rank needs in this country (× the site's rankK, data/sites.js): Iceland
+//       and Greece fly few domestic passengers, the first terminals have little to carry (Ranks.need).
 // pso: the sites whose airport the state pays a public-service grant while it is small (PSO_GRANT, PSO_RANK_MAX: as the
 //       real remote routes are paid for — Lapland, Norway's valleys and north, the islands).
 
@@ -71,7 +73,7 @@ const COUNTRIES = {
     }
   },
   is: {
-    name: 'Iceland', capital: 'Reykjavík', wage: 1.2, price: 1.2,
+    name: 'Iceland', capital: 'Reykjavík', wage: 1.2, price: 1.2, rankK: 0.6,
     climate: 'Wind and storms, mild winters',
     special: 'Very strong wind; now and then volcanic ash',
     demandText: 'Transfers across the Atlantic, tourists',
@@ -107,7 +109,7 @@ const COUNTRIES = {
     }
   },
   gr: {
-    name: 'Greece', capital: 'Athens', wage: 0.75, price: 0.75,
+    name: 'Greece', capital: 'Athens', wage: 0.75, price: 0.75, rankK: 0.82,
     climate: 'Hot dry summers',
     special: 'Strong seasons: in summer nothing is enough, in winter it is quiet',
     demandText: 'Islands, charters, summer × 3, quiet winters',

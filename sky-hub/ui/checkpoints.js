@@ -14,6 +14,7 @@ const CheckpointsUI = (() => {
   const bank = document.getElementById('bankruptPanel');
   const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   let picked = null, sure = false, diffPick = null;
+  let chosen = false;       // a row of the Saves list was clicked: only then Space / Enter loads (before, they go Back)
 
   // ---------- the list ----------
   function title(c) {
@@ -40,15 +41,15 @@ const CheckpointsUI = (() => {
     let h = '<div class="scrHead"><h1>💾 ' + esc(tr('Saves')) + '</h1><button class="x" data-act="back" aria-label="' + esc(tr('Close')) + '">✖</button></div>';
     h += '<p class="fine">' + esc(tr('The airport saves itself all the time. These checkpoints take you back: the dawns of the last months and the start of every rank.')) + '</p>';
     h += listHtml(list);
-    h += '<div class="btnRow">' + (list.length ? '<button class="btn ' + (sure ? 'danger' : 'default') + '" data-act="load">' +
+    h += '<div class="btnRow">' + (list.length ? '<button class="btn ' + (sure ? 'danger' : chosen ? 'default' : 'secondary') + '" data-act="load">' +
       esc(sure ? tr('Sure? Today\'s progress is lost') : tr('Load this checkpoint')) + '</button>' : '') +
-      '<button class="btn secondary" data-act="back">' + esc(tr('Back')) + '</button></div>';
+      '<button class="btn ' + (chosen ? 'secondary' : 'default') + '" data-act="back">' + esc(tr('Back')) + '</button></div>';
     saves.innerHTML = h;
   }
   saves.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.dataset.cp) { picked = b.dataset.cp; sure = false; Sfx.click(); renderSaves(); return; }
+    if (b.dataset.cp) { picked = b.dataset.cp; sure = false; chosen = true; Sfx.click(); renderSaves(); return; }
     if (b.dataset.act === 'back') { sure = false; Sfx.click(); Screens.show('pause'); return; }
     if (b.dataset.act === 'load') {
       if (!sure) { sure = true; Sfx.click(); renderSaves(); return; }
@@ -56,7 +57,7 @@ const CheckpointsUI = (() => {
       restore(picked, null);
     }
   });
-  function openSaves() { picked = null; sure = false; Screens.show('saves'); renderSaves(); }
+  function openSaves() { picked = null; sure = false; chosen = false; Screens.show('saves'); renderSaves(); }
 
   // ---------- the bankruptcy screen ----------
   function renderBank() {

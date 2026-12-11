@@ -40,15 +40,16 @@ const Asks = {
     return Airlines.flying().filter((id) => (!g.intl || Airlines.intl(id)) && (!g.akind || AIRLINES[id].kind === g.akind)).length;
   },
   levels(lv) { return Systems.ids().filter((k) => Systems.level(k) >= lv).length; },
-  flightsADay() { return Airlines.flying().reduce((s, id) => s + Airlines.flightsToday(id), 0); },
+  flightsADay() { return Airlines.flying().reduce((s, id) => s + game.airlines[id].flights, 0); },   // without the season (A2)
   // { prog 0..1, text, done, failed }
   progress(a, o) {
     const g = a.goal, frac = (have, need) => ({ prog: clamp(have / need, 0, 1), text: fmtNum(Math.min(have, need)) + ' / ' + fmtNum(need), done: have >= need });
     switch (g.kind) {
       case 'firstFlight': {
         if (game.stats.firstFlight) return { prog: 1, text: '', done: true };
-        const m = Market.works().missing.length;
-        return { prog: (5 - m) / 6, text: m ? tr('{n} parts missing', { n: m }) : tr('Waiting for the first flight'), done: false };
+        const miss = Market.works().missing, m = miss.length;
+        const names = { runway: tr('runway'), tower: tr('tower'), fire: tr('fire station'), terminal: tr('terminal'), stand: tr('stand') };
+        return { prog: (5 - m) / 6, text: m ? tr('Missing: {list}', { list: miss.map((k) => names[k]).join(', ') }) : tr('Waiting for the first flight'), done: false };
       }
       case 'build': return frac(this.built(g.type, g), g.n);
       case 'upgrade': return frac(game.buildings.some((b) => !b.build && b.up && b.up[g.key]) ? 1 : 0, 1);
@@ -65,6 +66,7 @@ const Asks = {
       }
       case 'type': return frac(game.stats.types && game.stats.types[g.type] ? 1 : 0, 1);
       case 'flights': return frac(this.flightsADay(), g.n);
+      case 'paxYear': return frac(Math.floor((game.paxYear || 0) / MIO), g.n);
       case 'ploughs': {
         const depot = game.buildings.find((b) => b.type === 'snowDepot' && !b.build);
         return frac(depot ? (depot.up && depot.up.ploughs) || 0 : 0, g.n);
@@ -85,6 +87,7 @@ const Asks = {
     const s = this.state();
     if (s.done[a.id] || s.open.some((o) => o.id === a.id)) return false;
     if (game.rank < a.rank) return false;
+    if (a.after && !s.done[a.after]) return false;   // opens only once that ask is done (or skipped)
     if (a.snowOnly && !countryDef().snow) return false;
     if (a.goal.kind === 'fireBefore' && Airlines.flying().some((id) => AIRLINES[id].kind === a.goal.akind)) return false;
     if (a.goal.kind === 'meter' && a.goal.key === 'green' && game.meters.green === null) return false;

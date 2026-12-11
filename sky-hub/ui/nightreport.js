@@ -25,6 +25,14 @@ const NightReport = (() => {
   const signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmtMoney(Math.abs(n));
   const WX_ICON = { snow: '❄️', fog: '🌫️', gale: '💨', storm: '⛈️', heat: '🌡️' };
   const lineName = (k) => tr(FINANCE_NAMES[k] || k);     // sim/finance.js: the lines' English names
+  // session 4 · A2: why a flight was lost (Flights.divert / cancel: f.why) → the words of the night report
+  const LOST_WHY = { runway: 'no free runway time', stand: 'no free stand', fog: 'fog', snow: 'snow', plough: 'snow', wind: 'crosswind', dark: 'darkness',
+    ash: 'volcanic ash', animal: 'animals on the runway', safety: 'a safety closure' };
+  function lostText(lost) {
+    const by = {};
+    for (const k of Object.keys(lost || {})) { const w = tr(LOST_WHY[k] || 'other causes'); by[w] = (by[w] || 0) + lost[k]; }
+    return Object.keys(by).sort((a, b) => by[b] - by[a]).map((w) => by[w] + ' ' + w).join(', ');
+  }
 
   function top(lines, n) {
     return Object.keys(lines || {}).filter((k) => lines[k] > 0).sort((a, b) => lines[b] - lines[a]).slice(0, n);
@@ -32,13 +40,20 @@ const NightReport = (() => {
   function show(r) {
     const esc = (s) => String(s).replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch]));
     let h = '<h3>🌙 ' + esc(tr('{label} is over', { label: r.label })) + '<button class="x" data-act="close" aria-label="' + esc(tr('Close')) + '">✖</button></h3>';
+    // what a folded card (a phone in portrait with the tray full) shows: the month's change and the money
+    h += '<div class="nSum"><span>' + esc(tr('The month')) + ' <b class="' + (r.change >= 0 ? 'up' : 'down') + '">' + (r.change === undefined ? '' : signed(r.change)) + '</b></span><span>' +
+      esc(tr('Money')) + ' <b>🪙 ' + fmtMoney(r.money) + '</b></span></div><div class="nBody">';
     // the played day
     if (r.day && r.day.flights) {
       const d = r.day, moves = d.offBlock + d.diverted + d.cancelled;
       const onTime = moves ? Math.round(d.onTime / moves * 100) : 100;
       h += row(tr('Flights'), tr('{n} · {p} % on time', { n: d.flights, p: onTime }));
       h += row(tr('The day'), '★ ' + Meters.stars(d.score.score * 100));
-      if (d.diverted || d.cancelled) h += row(tr('Lost flights'), String(d.diverted + d.cancelled), 'bad');
+      if (d.diverted || d.cancelled) {
+        h += row(tr('Lost flights'), String(d.diverted + d.cancelled), 'bad');
+        const lt = lostText(d.lost);
+        if (lt) h += row('· ' + lt, '', 'sub');
+      }
     }
     if (r.pax) h += row(tr('Passengers this month'), fmtNum(r.pax));
     // the money
@@ -48,7 +63,12 @@ const NightReport = (() => {
       for (const k of top(r.in, 2)) h += row('· ' + lineName(k), fmtMoney(r.in[k]), 'sub');
       h += row(tr('Costs'), '−' + fmtMoney(r.spent), 'bad');
       for (const k of top(r.out, 2)) h += row('· ' + lineName(k), fmtMoney(r.out[k]), 'sub');
-      h += row(tr('The month'), signed(r.change), r.change >= 0 ? 'good' : 'bad');
+      // the month's result is the running of the airport: building, land, systems and the loan's moves are not in it
+      const keep = (o, skip) => Object.keys(o || {}).reduce((a, k) => a + (skip.indexOf(k) >= 0 ? 0 : o[k] || 0), 0);
+      const ops = keep(r.in, ['loan', 'refund', 'cheat']) - keep(r.out, ['build', 'land', 'systems', 'repay']);
+      h += row(tr('The month'), signed(ops), ops >= 0 ? 'good' : 'bad');
+      const built = (r.out.build || 0) + (r.out.land || 0) + (r.out.systems || 0);
+      if (built > 0) h += row('· ' + tr('Building and systems, not counted'), '−' + fmtMoney(built), 'sub');
     }
     h += row(tr('Money'), '🪙 ' + fmtMoney(r.money));
     if (r.loan) h += row(tr('Loan'), fmtMoney(r.loan));
@@ -70,6 +90,8 @@ const NightReport = (() => {
     for (const a of r.asks || []) { const d = Asks.def(a.id); if (d) items.push('🎉 ' + esc(tr('Done: {text} · +{money}', { text: Asks.text(d), money: fmtMoney(a.grant) }))); }
     for (const ev of r.event || []) items.push((ev.icon || '📣') + ' ' + esc(tr(ev.name)) + (ev.kind === 'peak' ? ' · ' + esc(tr('more passengers this month')) : ''));
     if ((r.letters || []).indexOf('complaints') >= 0) items.push('✉️ ' + esc(tr('The neighbours complain about the noise and the traffic')));
+    if ((r.letters || []).indexOf('passengersFall') >= 0) items.push('📉 ' + esc(tr('The passengers are turning away: queues, delays and lost flights; fix the bottlenecks')));
+    if ((r.letters || []).indexOf('airlinesFall') >= 0) items.push('📉 ' + esc(tr('The airlines are unhappy and may leave: look at their moods in Airlines')));
     if (game.meters.neighbours !== null && Meters.curfew()) { const c = Meters.curfew(); items.push('🌙 ' + esc(tr('Night curfew: flights only {from}–{to}', { from: Calendar.clock(c[0]), to: Calendar.clock(c[1]) }))); }
     if (r.risks && game.meters.safety < SAFETY_WARN) {
       const worst = Object.keys(r.risks).sort((a, b) => r.risks[b] - r.risks[a])[0];
@@ -94,6 +116,13 @@ const NightReport = (() => {
     const down = r.systems && r.systems.down ? Object.keys(r.systems.down) : [];
     if (down.length) items.push('🔧 ' + esc(tr('Systems down today: {list}', { list: down.map((k) => tr(DOMAINS[k].name) + ' ' + tr('{n} min', { n: Math.round(r.systems.down[k]) })).join(', ') })));
     if (r.offer) items.push('✉️ ' + esc(tr('{name} wants to fly here', { name: name(r.offer.airline) })));
+    // the season: the coming month's demand, and the change two months ahead (a seasonal country only)
+    if (!r.over && Calendar.seasonal()) {
+      const n = Calendar.note(), mn = (mo) => tr(Calendar.monthName(mo));
+      if (n.ahead && n.ahead.kind === 'peak') items.push('☀️ ' + esc(tr('{month} brings the rush: demand ×{k}', { month: mn(n.ahead.month), k: n.ahead.k.toFixed(1) })));
+      else if (n.ahead && n.ahead.kind === 'quiet') items.push('🍂 ' + esc(tr('Quiet months from {month}: demand ×{k}', { month: mn(n.ahead.month), k: n.ahead.k.toFixed(1) })));
+      else if (n.now.kind !== 'normal') items.push((n.now.kind === 'peak' ? '☀️ ' : '🍂 ') + esc(tr('{label}: demand ×{k}', { label: r.next, k: n.now.k.toFixed(1) })));
+    }
     // next month's weather
     if (!r.over) {
       const o = Weather.outlook(game.month)[0];
@@ -104,9 +133,12 @@ const NightReport = (() => {
     const L = r.debt;
     if (L && !r.over) {
       h += '<div class="letter"><b>✉️ ' + esc(tr('A letter from the owner')) + '</b><p>' +
-        esc(L.left > 0 ? (L.months === 1 ? tr('We closed the month in the red. {left} more like this and I will have to let you go.', { left: L.left })
+        esc(L.grace ? tr('We closed the month in the red. This one I do not count: the bank will lend you money, use it.')
+          : L.left > 0 ? (L.months === 1 ? tr('We closed the month in the red. {left} more like this and I will have to let you go.', { left: L.left })
           : tr('{n} months in the red in a row. {left} more and I will have to let you go.', { n: L.months, left: L.left }))
           : tr('This is the last month I can carry the debt.')) + '</p>';
+      // session 4 · A2: the bank is the first way out
+      if (L.room > 0) h += '<p class="bank">🏦 ' + esc(tr('The bank would lend you {money}.', { money: fmtMoney(L.room) })) + ' <button class="btn small" data-act="finance">' + esc(tr('Take a loan')) + ' ▸</button></p>';
       if (L.sell && L.sell.length) {
         // the same building several times in one line: "3 × Stand C" with the sums
         const groups = [];
@@ -119,24 +151,31 @@ const NightReport = (() => {
       }
       h += '</div>';
     }
-    h += '<button class="btn small" data-act="finance">' + esc(tr('Finance')) + ' ▸</button>';
+    // the body scrolls, the header and the buttons stay (styles.css): the Continue button is always in view
+    h += '</div><div class="nFoot"><button class="btn small" data-act="finance">' + esc(tr('Finance')) + ' ▸</button><button class="btn small default" data-act="close">' + esc(tr('Continue')) + '</button></div>';
     card.innerHTML = h;
     card.hidden = false;
     card.classList.toggle('withLetter', !!(L && !r.over));
+    // a phone in portrait with tasks in the tray: only the header, the month's money and the buttons, a tap on the
+    // header opens it (the letter of a debt never folds)
+    card.classList.toggle('folded', !(L && !r.over) && window.matchMedia('(max-width: 520px)').matches && !!document.querySelector('#trayList .task'));
     joined = [];
     clearTimeout(timer);
     timer = setTimeout(() => { card.hidden = true; }, L ? NIGHT_LETTER_MS : NIGHT_CARD_MS);
   }
   card.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
-    if (!b) return;
+    if (!b) { if (e.target.closest('h3, .nSum')) card.classList.toggle('folded'); return; }
     card.hidden = true;
     clearTimeout(timer);
     if (b.dataset.act === 'finance' && typeof openScreen === 'function') openScreen('finance');
   });
   // keep it while the pointer is on it
-  card.addEventListener('pointerenter', () => clearTimeout(timer));
-  card.addEventListener('pointerleave', () => { clearTimeout(timer); timer = setTimeout(() => { card.hidden = true; }, 2500); });
+  // (a mouse only: a finger "leaves" the card the moment it lifts, and the card would close after every tap)
+  card.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') clearTimeout(timer); });
+  card.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'mouse') return; clearTimeout(timer); timer = setTimeout(() => { card.hidden = true; }, 2500); });
+  // a touch on it keeps it too: a finger on the scroll must not lose the card under it
+  card.addEventListener('pointerdown', () => clearTimeout(timer));
   function hide() { card.hidden = true; clearTimeout(timer); }
 
   return { show, hide };

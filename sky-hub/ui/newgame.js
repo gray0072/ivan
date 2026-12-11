@@ -146,7 +146,7 @@ const NewGame = (() => {
       body.innerHTML = '<div class="cards diffCards">' + DIFFICULTY_ORDER.map((d) =>
         '<button class="pick' + (d === st.difficulty ? ' default' : '') + '" data-pickdiff="' + d + '">' +
         '<span class="title">' + esc(tr(DIFFICULTY_NAMES[d])) + '</span>' +
-        '<span>' + esc(tr('Start money: 🪙 {money}', { money: fmtMoney(DIFFICULTY[d].budget * price) })) + '</span>' +
+        '<span>' + esc(tr('Start money: 🪙 {money}', { money: fmtMoney(DIFFICULTY[d].budget * price * (st.site ? siteDef(st.country, st.site).startMul || 1 : 1)) })) + '</span>' +
         '<span class="muted">' + esc(tr(DIFFICULTY_TEXT[d])) + '</span></button>').join('') + '</div>';
     } else {
       if (!st.name) suggest();

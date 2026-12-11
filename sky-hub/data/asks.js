@@ -7,7 +7,8 @@
 // level) when one is done; one that can no longer be done (fire category 9 after the long-haul flights came) fails.
 // Read by sim/asks.js and the ask line of the HUD (the text through tr(), with {n}).
 //
-// ASKS[i]: id, text (English, {n} from the goal), rank (it opens from this rank), grant (M), snowOnly, goal:
+// ASKS[i]: id, text (English, {n} from the goal), rank (it opens from this rank), after (an ask id: it opens only once
+// that one is done or skipped), grant (M), snowOnly, goal:
 //   { kind: 'firstFlight' }                       the airport works and its first flight has landed
 //   { kind: 'build', type, n, tkind?, size? }    n buildings of a type built (a terminal of a kind and at least a size)
 //   { kind: 'upgrade', key }                      an upgrade bought (runway lights, a jet bridge, …)
@@ -20,11 +21,12 @@
 //   { kind: 'fireBefore', cat, akind }            fire category cat before an airline of that kind flies here
 //   { kind: 'type', type }                        a flight of an aircraft type has left (game.stats.types)
 //   { kind: 'flights', n }                        n flights a day scheduled
+//   { kind: 'paxYear', n }                        n million passengers in the last twelve months
 //   { kind: 'ploughs', n }                        a snow plough depot with n ploughs before the winter
 
 const ASKS = [
-  { id: 'first', rank: 1, grant: 10, text: 'Build a runway and the first terminal, and receive the first flight', goal: { kind: 'firstFlight' } },
-  { id: 'fuel', rank: 1, grant: 4, text: 'Build a fuel farm: every flight then pays for its fuel', goal: { kind: 'build', type: 'fuel', n: 1 } },
+  { id: 'first', rank: 1, grant: 10, text: 'Build a runway, a tower, a fire station, a terminal and a stand, and receive the first flight', goal: { kind: 'firstFlight' } },
+  { id: 'fuel', rank: 1, after: 'first', grant: 4, text: 'Build a fuel farm: every flight then pays for its fuel', goal: { kind: 'build', type: 'fuel', n: 1 } },
   { id: 'three', rank: 1, grant: 8, text: 'Have {n} airlines flying here', goal: { kind: 'airlines', n: 3 } },
   { id: 'lights', rank: 1, grant: 5, text: 'Buy runway lights: flights in the dark', goal: { kind: 'upgrade', key: 'lights' } },
   { id: 'ploughs', rank: 1, grant: 8, snowOnly: true, text: 'Get a snow plough depot with {n} ploughs before the winter', goal: { kind: 'ploughs', n: 2 } },
@@ -45,9 +47,17 @@ const ASKS = [
   { id: 'flights100', rank: 4, grant: 100, text: '{n} flights a day', goal: { kind: 'flights', n: 100 } },
   { id: 'green', rank: 4, grant: 50, text: 'A Green score of {n} for three months', goal: { kind: 'meter', key: 'green', min: 60, months: 3 } },
   { id: 'rail', rank: 4, grant: 200, text: 'Bring the train to the airport', goal: { kind: 'build', type: 'rail', n: 1 } },
+  { id: 'runway3', rank: 5, grant: 250, text: 'Build a third runway', goal: { kind: 'runways', n: 3 } },
   { id: 'a380', rank: 5, grant: 200, text: 'The first A380 flight', goal: { kind: 'type', type: 'a388' } },
   { id: 'large', rank: 5, grant: 200, text: 'Grow a terminal to its large size', goal: { kind: 'build', type: 'terminal', size: 2, n: 1 } },
   { id: 'integrated', rank: 5, grant: 100, text: 'Link a service with integrated systems', goal: { kind: 'level', lv: 3, n: 1 } },
   { id: 'safety', rank: 5, grant: 150, text: 'Safety at {n} or more for a year', goal: { kind: 'meter', key: 'safety', min: 80, months: 12 } },
-  { id: 'flights300', rank: 6, grant: 300, text: '{n} flights a day', goal: { kind: 'flights', n: 300 } }
+  { id: 'flights300', rank: 6, grant: 300, text: '{n} flights a day', goal: { kind: 'flights', n: 300 } },
+  // after the final (session 5 · A1): goals for the endless play
+  { id: 'stars90', rank: 6, grant: 400, text: 'Passengers at {n} or more for a year', goal: { kind: 'meter', key: 'passengers', min: 90, months: 12 } },
+  { id: 'pax40', rank: 6, grant: 500, text: 'Carry {n} million passengers a year', goal: { kind: 'paxYear', n: 40 } },
+  { id: 'airlines25', rank: 6, grant: 400, text: 'Have {n} airlines flying here', goal: { kind: 'airlines', n: 25 } },
+  { id: 'green80', rank: 6, grant: 400, text: 'A Green score of {n} for six months', goal: { kind: 'meter', key: 'green', min: 80, months: 6 } },
+  { id: 'safety90', rank: 6, grant: 600, text: 'Safety at {n} or more for two years', goal: { kind: 'meter', key: 'safety', min: 90, months: 24 } },
+  { id: 'pax60', rank: 6, grant: 1000, text: 'Carry {n} million passengers a year', goal: { kind: 'paxYear', n: 60 } }
 ];

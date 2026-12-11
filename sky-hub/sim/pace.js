@@ -7,17 +7,20 @@
 // building), HOUR_SECONDS.empty. On Easy, AUTO_SLOW_TASKS tasks in the tray slow the game down AUTO_SLOW_X more.
 // The pace changes only how real seconds map to game minutes: the sim steps in fixed DAY_STEP game minutes, so the
 // result of a day never depends on it. Sets run.pace ('busy' | 'idle' | 'empty') and run.paceWhy, read by
-// Month.pace() and the HUD's 🐢 / 🐇 badge. Used by sim/month.js.
+// Month.pace() and the HUD's pace badge (PACE_ICON). Used by sim/month.js.
 
 const PACE_WHY = {
-  tasks: 'Tasks waiting: normal pace',
-  soon: 'A task is coming: normal pace',
-  after: 'Tasks just done: normal pace',
+  tasks: 'Tasks waiting: time runs slowly',
+  soon: 'A task is coming: time runs slowly',
+  after: 'Tasks just done: a calm moment, then time speeds up',
   slow: 'Many tasks: slowed down (Easy)',
   idle: 'Nothing to do: time runs fast',
   dayOver: 'The day\'s flights are over: on to the night',
-  empty: 'No flights yet: the months fly by'
+  empty: 'No flights yet: days pass quickly while you build'
 };
+// the icon of each (a slow turtle while your hands are needed, a fast rabbit when nothing is, the moon when the day's
+// flights are over, an hourglass while there are no flights yet): the HUD, its popup and the pause (Icons engine)
+const PACE_ICON = { tasks: '🐢', soon: '🐢', after: '🐢', slow: '🐢', idle: '🐇', dayOver: '🌙', empty: '⏳' };
 
 const Pace = {
   // { pace, why (a PACE_WHY key), text, n (tasks in the tray), slow (× the hour) }

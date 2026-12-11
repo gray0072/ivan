@@ -62,6 +62,13 @@ const RankCard = (() => {
     else if (data.cheat || game.cheated) facts.push('<span class="muted">' + esc(tr('No record: cheats were used')) + '</span>');
     facts.push('💾 ' + esc(tr('A checkpoint is kept at dawn: you can always come back to this rank')));
     h += '<div class="rankFacts">' + facts.map((f) => '<span>' + f + '</span>').join('') + '</div>';
+    // session 4 playtest · A2: rank 2 is where the money runs short (the second terminal): a loan before it, with the way to Finance
+    if (data.rank === 2 && !data.cheat) {
+      const price = Math.min(...TERMINAL_KIND_ORDER.map((k) => TERMINALS[k][0].price)) * priceMul(), L = Loans.info();
+      const want = Math.min(L.room, Math.max(LOAN_STEP, Math.ceil(Math.max(0, price - game.money) / LOAN_STEP) * LOAN_STEP));
+      if (L.room > 0) h += '<div class="rankTip"><span>🏦 ' + esc(tr('A small terminal costs {price}. Take a loan of about {money} before you build it: the bank lends up to {limit}.', { price: fmtMoney(price), money: fmtMoney(want), limit: fmtMoney(L.limit) })) + '</span>' +
+        '<button class="btn small" data-act="loan">' + esc(tr('Finance')) + ' ▸</button></div>';
+    }
     h += '<div class="btnRow"><button class="btn default" data-act="close">' + esc(tr('Continue')) + '</button>' +
       '<button class="btn secondary" data-act="dev">📈 ' + esc(tr('Development')) + '</button></div>';
     panel.innerHTML = h;
@@ -71,6 +78,7 @@ const RankCard = (() => {
     if (!b) return;
     if (b.dataset.act === 'close') closeScreen();
     if (b.dataset.act === 'dev') openScreen('development');
+    if (b.dataset.act === 'loan') openScreen('finance');
   });
 
   // a new rank: the card a moment later (the record comes right after the rank, the night report with it)

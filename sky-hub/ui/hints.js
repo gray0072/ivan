@@ -58,7 +58,7 @@ const Hints = (() => {
     },
     task: {
       still: () => !!(game.day && game.phase === 'day' && game.day.tasks.length),
-      make: () => ({ icon: '⏳', text: tr('Your first task is in the tray on the left: tap it before its ring runs out. For a landing plane tap a green stand, or drag the plane onto one.') })
+      make: () => ({ icon: '⏳', text: tr('Your first task is in the tray on the left: tap it before its ring runs out. For a landing plane the green stands light up: tap one, or drag the plane onto one.') })
     },
     night: {
       still: () => true,
@@ -67,6 +67,11 @@ const Hints = (() => {
     rank: {
       still: () => true,
       make: () => ({ icon: '📈', text: tr('A new rank: bigger buildings and services are open. Development shows what each one opens and what pays back.'), act: tr('Development'), go: () => openScreen('development') })
+    },
+    // session 4 · A2: rank 2 opens the people: the owner asks for the first team, and the second terminal wants a loan
+    team: {
+      still: () => game.rank >= LEVEL_RANK[1] && !(game.people && People.teams().length),
+      make: () => ({ icon: '👷', text: tr('Rank 2: hire your first team (Finance, Departments) and its tasks leave your tray. A loan (Finance) pays for the second terminal.'), act: tr('Departments'), go: () => openScreen('finance', { tab: 'depts' }) })
     },
     overflow: {
       still: trayFull,
@@ -81,10 +86,10 @@ const Hints = (() => {
         : { icon: '🪙', text: tr('The money is below zero and the loan is at its limit: sell or cut what does not pay (Finance shows the lines). Months in the red bring the owner\'s letters.'), act: tr('Finance'), go: () => openScreen('finance') })
     }
   };
-  const FIRST_ORDER = ['task', 'offer', 'debt', 'overflow', 'rank', 'night'];
+  const FIRST_ORDER = ['task', 'offer', 'debt', 'overflow', 'rank', 'team', 'night'];
   function want(id) { if (on() && !seen(id) && queue.indexOf(id) < 0 && (!cur || cur.id !== id)) queue.push(id); }
   GameEvents.on('night', (e) => { if (e.report && e.report.day && e.report.day.flights) want('night'); });
-  GameEvents.on('rank', (e) => { if (e.rank > e.from) want('rank'); });
+  GameEvents.on('rank', (e) => { if (e.rank > e.from) { want('rank'); if (e.rank === LEVEL_RANK[1]) want('team'); } });
 
   // ---------- the build guide ----------
   function step(id, icon, text, tool) {

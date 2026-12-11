@@ -7,6 +7,7 @@
 // sim/ranks.js Ranks.opens(n) lists them. Rank 6 is the final (FINALE_RANK): "Airport of the year", then endless play.
 // Session 4 · A2: rank 6 at 30 M (SPEC.md: 40 M) — Copenhagen, Oslo and Arlanda fly 27–30 M; at 40 M the bot reached
 // it at 6–7 h of real time, at 30 M in ≈ 5 h (docs/balance.md).
+// Session 5 · A1: the `pax` here are the capital's; a site's and a country's `rankK` scale them (Ranks.need(n), RANK_K_WEIGHT).
 // Read by sim/ (ranks, cheats), ui/hud.js, the rank card and the tools.
 
 const RANKS = [

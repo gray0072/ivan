@@ -34,6 +34,21 @@ const BuildBar = (() => {
     if (t.type === 'terminal') return TERMINALS[t.kind][0].unlock;
     return t.unlock || (BUILDINGS[t.type] && BUILDINGS[t.type].unlock) || 1;
   }
+  // why a runway tool waits for its rank: { n: the rank, count: 1 | 2 | 3 the runway it would be } when it is the
+  // runway COUNT that waits (a second runway) and not its length; null for a tool the length alone locks
+  function runwayCountLock(t) {
+    if (t.type !== 'runway') return null;
+    const count = game.buildings.filter((b) => b.type === 'runway').length;
+    if (count < 1) return null;
+    const n = RUNWAY_COUNT_RANK[Math.min(count, RUNWAY_COUNT_RANK.length - 1)];
+    return n > BUILDINGS.runway.unlock[t.len] ? { n, count: count + 1 } : null;
+  }
+  // the short text of a lock on a button and in the banner of a tap
+  function lockText(t) {
+    const r = unlockRank(t), c = runwayCountLock(t);
+    if (c && game.rank < c.n) return c.count === 2 ? tr('second runway: rank {n}', { n: r }) : tr('third runway: rank {n}', { n: r });
+    return tr('rank {n}', { n: r });
+  }
   // the price of one placement (a drag tool: of one tile) at this country's prices
   function toolPrice(t) {
     if (t.type === 'runway') return BUILDINGS.runway.price[t.len] * priceMul();
@@ -84,8 +99,12 @@ const BuildBar = (() => {
   function pick(id, fromClick) {
     const t = id ? TOOL_BY_ID[id] : null;
     if (t && game && game.rank < unlockRank(t)) {
-      const r = unlockRank(t);
-      Hud.banner('🔒 ' + tr('{tool} opens at rank {n} · {rank}', { tool: toolName(t), n: r, rank: tr(RANKS[r - 1].name) }));
+      const r = unlockRank(t), c = runwayCountLock(t);
+      if (c && game.rank < c.n) {
+        const a = { n: r, rank: tr(RANKS[r - 1].name) };
+        Hud.banner('🔒 ' + (c.count === 2 ? tr('A second runway opens at rank {n} · {rank}', a) : tr('A third runway opens at rank {n} · {rank}', a)) +
+          (game.rank >= BUILDINGS.runway.unlock[t.len] ? ' · ' + tr('for a longer runway use Lengthen on its card') : ''));
+      } else Hud.banner('🔒 ' + tr('{tool} opens at rank {n} · {rank}', { tool: toolName(t), n: r, rank: tr(RANKS[r - 1].name) }));
       Sfx.error();
       return;
     }
@@ -118,13 +137,14 @@ const BuildBar = (() => {
       b.classList.toggle('poor', !locked && toolPrice(t) > game.money);
       const name = toolName(t);
       if (b.children[1].textContent !== name) b.children[1].textContent = name;
-      const price = locked ? '🔒 ' + tr('rank {n}', { n: r }) : priceText(t);
+      const price = locked ? '🔒 ' + lockText(t) : priceText(t);
       if (b.children[2].dataset.v !== price) { b.children[2].dataset.v = price; b.children[2].textContent = price; }
       const title = name + ' — ' + toolGives(t);
       if (b.title !== title) b.title = title;
     }
     { const mv = typeof Placing !== 'undefined' && Placing.moving; document.getElementById('rotBtn').hidden = !oriented(tool ? TOOL_BY_ID[tool] : mv ? toolOfBuilding(mv) : null); }
     measure();
+    fades();
   }
   // the bar's height for the cards and the ✔ ✖ above it (a CSS variable)
   function measure() {
@@ -142,6 +162,15 @@ const BuildBar = (() => {
   document.getElementById('barHide').addEventListener('click', () => { setOpen(false); Sfx.click(); });
   document.getElementById('barShow').addEventListener('click', () => { setOpen(true); Sfx.click(); });
   window.addEventListener('resize', measure);
+  // a tab row wider than the screen fades out at the edge it goes on past (styles.css .moreL / .moreR): a tab cut in
+  // half with no sign of more looked like a bug
+  function fades() {
+    const l = tabsEl.scrollLeft > 2, r = tabsEl.scrollLeft + tabsEl.clientWidth < tabsEl.scrollWidth - 2;
+    tabsEl.classList.toggle('moreL', l);
+    tabsEl.classList.toggle('moreR', r);
+  }
+  tabsEl.addEventListener('scroll', fades, { passive: true });
+  window.addEventListener('resize', fades);
 
   return {
     build, pick, refresh, toolName, toolPrice, unlockRank, oriented,

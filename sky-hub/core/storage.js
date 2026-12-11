@@ -2,12 +2,13 @@
 
 // Sky Hub — what the browser remembers (spec/contracts.md § 5). Every key starts with "skyHub." — the origin is shared
 // with every other game, so nothing here ever clears a key that is not ours. The game is saved as JSON with its map's
-// byte arrays packed (run-length + base64, core/utils.js) and a version number; a missing, broken or other-version
+// byte arrays packed (run-length + base64, core/utils.js) and a version number; a missing, broken or newer-version
 // save loads as none. Works in Node with a stub localStorage (`Store.memory()`, tools/sim-files.js).
 // Used by game.js (save every few seconds, Continue), core/settings.js, core/i18n.js (its own key) and the tools.
 
 const STORE_KEYS = {
   game: 'skyHub.game.v1',
+  gameCopy: 'skyHub.game.copy',     // a copy of a save that could not be read, kept before a new game overwrites it
   checkpoints: 'skyHub.checkpoints.v1',
   records: 'skyHub.records.v1',
   settings: 'skyHub.settings.v1',
@@ -41,7 +42,8 @@ const Store = {
     if (!raw) return null;
     try {
       const d = JSON.parse(raw);
-      if (!d || d.v !== SAVE_VERSION || !d.game) return null;
+      // an older save is migrated (migrateGame, sim/state.js, when setGame takes it); a newer one cannot be read
+      if (!d || !d.game || !(d.v <= SAVE_VERSION) || (d.v < SAVE_VERSION && typeof migrateGame !== 'function')) return null;
       const g = d.game, n = g.W * g.H;
       if (!(n > 0) || !Array.isArray(g.buildings) || !COUNTRIES[g.country] || !SITES[g.site]) return null;
       for (const k of GAME_ARRAYS) {
@@ -57,6 +59,17 @@ const Store = {
   saveGame(g) { return g ? this.set(STORE_KEYS.game, this.packGame(g)) : false; },
   loadGame() { return this.unpackGame(this.get(STORE_KEYS.game)); },
   hasGame() { return !!this.loadGame(); },
+  // the raw save text when there is one that cannot be read (broken, a newer version, a failed unpack), else null
+  unreadableGame() {
+    const raw = this.get(STORE_KEYS.game);
+    return raw && !this.unpackGame(raw) ? raw : null;
+  },
+  // keep a copy of the unreadable save under our own key (true when it was stored); the download is the UI's
+  keepCopy() {
+    const raw = this.unreadableGame();
+    return raw ? this.set(STORE_KEYS.gameCopy, raw) : false;
+  },
+  hasCopy() { return !!this.get(STORE_KEYS.gameCopy); },
   clearGame() { this.remove(STORE_KEYS.game); },
 
   // ── checkpoints (session 4: the dawns of the last months, the start of each rank) and records ──

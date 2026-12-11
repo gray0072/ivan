@@ -57,7 +57,7 @@ const Cards = (() => {
       const [lo, hi] = Airport.designators(b.axis);
       html += row(tr('Length'), tr('{len} m', { len: fmtNum(b.len) }));
       html += row(tr('Runway'), lo + ' / ' + hi);
-      html += row(tr('Crosswind'), tr('{n} % of days', { n: Math.round(crosswindShare(b.axis) * 100) }));
+      html += row(tr('Closed by crosswind'), tr('{n} % of the time', { n: Math.round(crosswindClosed(b.axis) * 100) }));
       html += row(tr('Lights'), b.up && b.up.lights ? (b.up.ils ? tr('Lights and ILS') : tr('Lights')) : tr('None'));
       if (!b.build) {
         const w = wear(b);
@@ -103,7 +103,7 @@ const Cards = (() => {
       for (const len of RUNWAY_LENGTHS) {
         if (len <= b.len) continue;
         const c = extendCheck(b, len);
-        html += act('extend:' + len, tr('Lengthen to {len} m', { len: fmtNum(len) }), c.cost, c.ok, c.reason || (!c.ok ? tr('No room') : ''), c.ok ? 'main' : '');
+        html += act('extend:' + len, tr('Lengthen to {len} m', { len: fmtNum(len) }), c.cost, c.ok, c.detail || c.reason || (!c.ok ? tr('No room') : ''), c.ok ? 'main' : '');
       }
     }
     const ups = d.upgrades || {};
