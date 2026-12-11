@@ -27,7 +27,10 @@ const Airlines = {
     return this.sameName[a.name] > 1 ? a.name + ' · ' + tr(AIRLINE_KINDS[a.kind].tag) : a.name;
   },
   temper(id) { return Object.assign({}, this.kind(id).temper, (AIRLINES[id] && AIRLINES[id].temper) || {}); },
-  flies(id) { const c = AIRLINES[id].countries; return c === 'all' || c.indexOf(game.country) >= 0; },
+  // (an airline with no aircraft type the game knows flies nowhere: the lists skip it)
+  flies(id) { const c = AIRLINES[id].countries; return (c === 'all' || c.indexOf(game.country) >= 0) && this.types(id).length > 0; },
+  // its aircraft types the game knows (AIRCRAFT)
+  types(id) { return (AIRLINES[id].types || []).filter((t) => AIRCRAFT[t]); },
   // its home country (SAS has two: `homes`)
   home(id) { const a = AIRLINES[id]; return a.home === game.country || !!(a.homes && a.homes.indexOf(game.country) >= 0); },
   // its flights are international (passport control): a foreign airline's always, a home one's with intlHome
@@ -67,13 +70,13 @@ const Airlines = {
     return out;
   },
   // the type it brings: the first of its list the airport takes, or null
-  typeFor(id) { return AIRLINES[id].types.find((t) => !this.typeMissing(t).length) || null; },
+  typeFor(id) { return this.types(id).find((t) => !this.typeMissing(t).length) || null; },
   // everything it lacks to come, for its easiest type: [{ what, need }] (also 'terminal' kind, 'passport', 'bridges',
   // 'cargo' — a cargo terminal), empty when it can come
   needs(id) {
     const a = AIRLINES[id], kind = this.kind(id);
     let best = null;
-    for (const t of a.types) { const m = this.typeMissing(t); if (!best || m.length < best.length) best = m; }
+    for (const t of this.types(id)) { const m = this.typeMissing(t); if (!best || m.length < best.length) best = m; }
     const out = (best || []).slice();
     if (a.kind === 'cargo' && !game.buildings.some((b) => b.type === 'cargo' && !b.build)) out.push({ what: 'cargo' });
     const tk = this.termKind(id);
@@ -123,9 +126,12 @@ const Airlines = {
     const al = game.airlines[id];
     return al && al.disc && game.month < al.disc.until ? 1 - al.disc.share : 1;
   },
+  // (null when it has no aircraft type the airport takes: an airline that cannot land does not join)
   join(id, n, type, disc, mood) {
+    const ty = type && AIRCRAFT[type] ? type : this.typeFor(id);
+    if (!ty) return null;
     const t = Terminal.forAirline(id);
-    game.airlines[id] = { flights: n, type: type || this.typeFor(id), mood: mood === undefined ? MOOD_START.accept : mood, since: game.month, low: 0,
+    game.airlines[id] = { flights: n, type: ty, mood: mood === undefined ? MOOD_START.accept : mood, since: game.month, low: 0,
       disc: disc ? { share: disc, until: game.month + OFFER_DISCOUNT_MONTHS } : null, term: t ? t.b.id : null, fallback: t ? t.fallback : false };
     Meters.updateAirlines();
     GameEvents.emit('airlineJoined', { id, flights: n, type: game.airlines[id].type });
@@ -154,6 +160,7 @@ const Airlines = {
       let w = k.share * (a.share === undefined ? 1 : a.share) * (this.home(id) ? 2 : 1);   // (an airline's own `share` over its kind's)
       if (seg) {
         const left = Market.unserved(seg), type = this.typeFor(id);
+        if (!type) continue;
         if (left < AIRCRAFT[type].seats * LOAD_MIN) continue;
         w *= clamp(left / (AIRCRAFT[type].seats * 4), 0.3, 2);
       }
@@ -266,7 +273,14 @@ const Airlines = {
       nowCount++;
     }
     for (const g of groups) for (const it of g.items) if (it.also.length) it.text = it.name + ' (+ ' + it.also.map((k) => tr(AIRLINE_KINDS[k].tag)).join(', ') + ')';
-    return { now, nowCount, groups, next, more: rest.length - next.length };
+    // (final playtest · 8) `rows`: the next ones with the same need one after another are one row naming them all: [{ id (the first), ids, labels, kinds, text }]
+    const rows = [];
+    for (const w of next) {
+      const last = rows[rows.length - 1];
+      if (last && last.text === w.text) { last.ids.push(w.id); last.labels.push(w.label); if (last.kinds.indexOf(w.kind) < 0) last.kinds.push(w.kind); }
+      else rows.push({ id: w.id, ids: [w.id], labels: [w.label], kinds: [w.kind], text: w.text });
+    }
+    return { now, nowCount, groups, next, rows, more: rest.length - next.length };
   },
 
   // an airline whose terminal is short moves to another one that fits it and is not (a new terminal fills up)
@@ -377,7 +391,9 @@ const Airlines = {
       return true;
     }).sort((a, b) => game.airlines[b].mood - game.airlines[a].mood || (a < b ? -1 : 1));
     for (const id of grow) {
-      const al = game.airlines[id], seg = this.seg(id), seats = AIRCRAFT[al.type].seats;
+      const al = game.airlines[id], seg = this.seg(id);
+      if (!AIRCRAFT[al.type]) continue;
+      const seats = AIRCRAFT[al.type].seats;
       let n = Math.max(1, Math.round(al.flights * AIRLINE_GROW_SHARE));
       n = Math.min(n, this.kind(id).max - al.flights);
       if (seg) {

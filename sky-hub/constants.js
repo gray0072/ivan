@@ -81,6 +81,7 @@ const NOISE_SIDE = 3;           // tiles of noise beside the runway itself
 const NOISE_FAR_LEVEL = 0.3;    // the noise level (0..1) at the far end of the footprint; 1 at the runway
 const CROSSWIND_AXIS_GAP = 0.03;// playtest A35: two axes closed within this share of the time of each other count as alike (the warning then speaks of a second runway, not of "the other axis: 13 %")
 const CROSSWIND_WARN = 0.10;   // a runway axis closed by a crosswind this share of the time (sim/placement.js crosswindClosed: 5–15 % across the maps, a quarter of the axes pass 10 %) gets a warning
+const CROSSWIND_GAIN = 0.02;   // final playtest · 6: a second runway's ghost on the other axis below CROSSWIND_WARN still says what the two axes make when they cut the closing by this share of the time
 
 // ── difficulty ── (SPEC.md › Сложность; budget is × the country's price level, so a country starts as hard as another)
 const DIFFICULTY = {

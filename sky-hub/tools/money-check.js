@@ -146,6 +146,22 @@ const res = play({
     r('game.money = -1e13');
     sl = j('Debt.sellList()').filter((x) => !(x.loses > 0));
     if (sl.length >= 2) { const ws = sl.map(worth); check(ws.every((w, i) => i === 0 || ws[i - 1] >= w), 'debt: with nothing enough the sell list goes from the most worth', ws.map((w) => Math.round(w / 1e6))); }
+    // (final playtest · 3) stands and car parks are never in the list; the same thing several times is one row with the sums
+    const slAll = j('Debt.sellList().map((x) => x.type || x.kind)');
+    check(!slAll.some((t) => /^(stand|parking)/.test(t)), 'debt: the sell list has no stands and no car parks', slAll);
+    const gr = j("Debt.sellGroups([{ kind: 'building', name: 'Stand C', refund: 2, saving: 1, loses: 0 }, { kind: 'building', name: 'Taxiway', refund: 5, saving: 0, loses: 0 }, { kind: 'building', name: 'Stand C', refund: 3, saving: 1, loses: 0 }, { kind: 'building', name: 'Stand C', refund: 2, saving: 1, loses: 1 }])");
+    check(gr.length === 2 && gr[0].name === 'Stand C' && gr[0].n === 3 && gr[0].refund === 7 && gr[0].saving === 3 && gr[0].loses === 1 && gr[1].n === 1, 'debt: Debt.sellGroups makes one row "Stand C ×3" with the refunds summed', gr);
+    // (final playtest · 1) the bank at its limit and nothing to sell: the letter does not send the player to sell a building
+    r('globalThis.SELL0 = Debt.sellList; Debt.sellList = () => []; Debt.state().months = 0; game.money = -3 * ' + Math.round(cost));
+    const Ln = j('Debt.night()');
+    r('game.over = null; Debt.state().months = 0');
+    const tn = r('Debt.noLoanText(' + !!(Ln && Ln.sell && Ln.sell.length) + ')');
+    check(Ln && Ln.room === 0 && !Ln.sell.length && !/selling/.test(tn) && /nothing is left to sell/.test(tn), 'debt: with nothing to sell the letter says only a month with a plus helps', tn);
+    r('game.money = Math.round(0.5 * Debt.costs())');
+    const wn = j('Debt.warning()');
+    check(!wn || wn.canSell === false, 'debt: the money-runs-out warning knows there is nothing to sell', wn);
+    r('Debt.sellList = SELL0');
+    check(/only selling a building helps/.test(r('Debt.noLoanText(true)')), 'debt: with something to sell the letter still says selling helps');
     r('game.money = 1e9; Debt.state().months = 0; Debt.state().graced = false');
 
     // ── the checkpoints ──

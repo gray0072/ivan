@@ -677,6 +677,8 @@ const TEXT_SV = {
   "By the season the plus comes in {month}.": "Enligt säsongen kommer plus i {month}.",
   "No month with a plus is in sight at this pace.": "I den här takten syns ingen månad med plus.",
   "The bank will not lend more: only selling a building helps.": "Banken lånar inte ut mer: bara att sälja en byggnad hjälper.",
+  "The bank will not lend more and nothing is left to sell: only a month with a plus helps.": "Banken lånar inte ut mer och det finns inget kvar att sälja: bara en månad med plus hjälper.",
+  "all {n} together": "alla {n} tillsammans",
   "At last year's pace the money runs out in {month}.": "I förra årets takt tar pengarna slut i {month}.",
   "At this pace the money runs out in {month}.": "I den här takten tar pengarna slut i {month}.",
   "Rank {n} is close: the loan interest will rise from {a} % to {b} % a year, {money} more a month.": "Rang {n} är nära: lånets ränta stiger från {a} % till {b} % om året, {money} mer i månaden.",

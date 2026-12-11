@@ -161,6 +161,10 @@ function tests() {
   check('I3 the two texts differ in more than a figure', par.replace(/\d+/g, '#') !== oth.replace(/\d+/g, '#'));
   check('I3 a runway when both axes stand: another does not cut it', /both axes: another runway does not cut it further/.test(crosswindWarning(axW, ['x', 'y'])));
   check('I3 the first runway keeps its old text', /other axis|either axis/.test(crosswindWarning(axW, [])), crosswindWarning(axW, []));
+  // (final playtest · 6) se.capital seed 1: y alone 9 % (below CROSSWIND_WARN), beside a runway on x (10 %) the two axes make 6 %: the ghost says so
+  fresh('se', 'capital', 1);
+  const othQ = crosswindWarning('y', ['x']);
+  check('I3 a quiet axis beside a runway on the other one: "On the other axis … about 6 %"', crosswindClosed('y') <= CROSSWIND_WARN && /^On the other axis: .*about 6 % .*\(now about 10 %\)/.test(othQ), othQ);
 
   // ── I4: lengthening says what the noise does, and a dear one asks first ──
   fresh('no', 'capital', 3);

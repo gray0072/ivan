@@ -229,8 +229,16 @@ function compassName(k) { return tr(['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
 // on a built runway's card with other runways (`card`), the figure of the whole airport
 function crosswindWarning(axis, others, card) {
   const other = axis === 'x' ? 'y' : 'x', here = crosswindClosed(axis), alt = crosswindClosed(other), rest = others || [];
-  if (here <= CROSSWIND_WARN || curSite().runwayAxis) return '';
   const pct = (v) => Math.round(v * 100);
+  if (curSite().runwayAxis) return '';
+  if (here <= CROSSWIND_WARN) {
+    // (final playtest · 6) a quiet axis beside a runway on the other one still cuts the airport's closing a lot: say it (capital seed 1: x 10 %, y 9 %, both 6 %)
+    if (!card && rest.length && rest.indexOf(axis) < 0) {
+      const now = crosswindClosed(rest[0]), both = crosswindClosed(axis, ['x', 'y']);
+      if (now - both >= CROSSWIND_GAIN) return tr('On the other axis: with two axes the airport will be closed by crosswind about {m} % of the time (now about {n} %)', { n: pct(now), m: pct(both) });
+    }
+    return '';
+  }
   if (rest.length) {
     const all = rest.indexOf(axis) >= 0 ? rest : rest.concat(axis), whole = crosswindClosed(axis, all), n = pct(here);
     if (card) {

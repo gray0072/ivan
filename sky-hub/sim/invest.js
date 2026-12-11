@@ -161,7 +161,7 @@ const Invest = {
         const names = STAND_CODES.slice(0, at + 1).map((c) => 'stand' + c);
         const short = this.shortYear((s) => names.indexOf(s.res) >= 0);
         return { cap: INVEST_TURNS, segs: null, per: this.perFlight(), newc: this.newcomers(fit), short,
-          blocked: short ? this.blocked((id, a) => STAND_CODES.indexOf(AIRCRAFT[a.type].code) >= at) : 0 };
+          blocked: short ? this.blocked((id, a) => !!AIRCRAFT[a.type] && STAND_CODES.indexOf(AIRCRAFT[a.type].code) >= at) : 0 };
       }
       case 'runway': {
         const len = opt.len || 1800;
@@ -258,8 +258,8 @@ const Invest = {
     for (const h of game.finance.history.slice(-MONTHS_PER_YEAR)) for (const k of DAY_KINDS) if (h.in[k]) { all += h.in[k]; if (k === 'landing') ls += h.in[k]; }
     ls = all > 0 ? ls / all : 0.2;
     let seats = 0, mtow = 0, nf = 0;
-    for (const a of Object.values(game.airlines)) { seats += a.flights * AIRCRAFT[a.type].seats; mtow += a.flights * AIRCRAFT[a.type].mtow; nf += a.flights; }
-    const typeK = nf > 0 ? ls * AIRCRAFT[o.type].mtow / (mtow / nf) + (1 - ls) * AIRCRAFT[o.type].seats / (seats / nf) : 1;
+    for (const a of Object.values(game.airlines)) { if (!AIRCRAFT[a.type]) continue; seats += a.flights * AIRCRAFT[a.type].seats; mtow += a.flights * AIRCRAFT[a.type].mtow; nf += a.flights; }
+    const typeK = nf > 0 && AIRCRAFT[o.type] ? ls * AIRCRAFT[o.type].mtow / (mtow / nf) + (1 - ls) * AIRCRAFT[o.type].seats / (seats / nf) : 1;
     const per = this.perFlightKind(kind) * typeK, share = this.feeShare();
     let peak = 0;
     for (let i = 0; i < MONTHS_PER_YEAR; i++) peak = Math.max(peak, Airlines.seasonK(id, game.month + i));

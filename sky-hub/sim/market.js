@@ -49,7 +49,7 @@ const Market = {
   // seats a day the airlines fly in a segment (this month, or `month`: round 4 · B3, the payback looks a year ahead)
   seats(seg, month) {
     let s = 0;
-    for (const id of Airlines.flying()) if (Airlines.seg(id) === seg) s += Airlines.flightsToday(id, month) * AIRCRAFT[game.airlines[id].type].seats;
+    for (const id of Airlines.flying()) if (Airlines.seg(id) === seg && AIRCRAFT[game.airlines[id].type]) s += Airlines.flightsToday(id, month) * AIRCRAFT[game.airlines[id].type].seats;
     return s;
   },
   load(seg) {
@@ -253,7 +253,9 @@ const Market = {
   // is there room for one more flight a day of an airline: nothing short for its stands, its terminal or the runway
   // (`short`: the bottlenecks already counted)
   room(id, short) {
-    const al = game.airlines[id], code = AIRCRAFT[al.type].code;
+    const al = game.airlines[id];
+    if (!al || !AIRCRAFT[al.type]) return false;
+    const code = AIRCRAFT[al.type].code;
     return !(short || this.bottlenecks()).some((s) => s.res === 'runway' || s.res === 'stand' + code || (s.term && (s.term === al.term || s.term === al.term2)));
   }
 };

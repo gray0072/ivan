@@ -222,9 +222,20 @@ const Placing = (() => {
     if (!html) { if (tip.style.display !== 'none') tip.style.display = 'none'; return; }
     if (tip.dataset.html !== html) { tip.dataset.html = html; tip.innerHTML = html; }
     tip.style.display = 'block';
-    if (box) { x = box.cx - tip.offsetWidth / 2; y = box.top - tip.offsetHeight - 10; if (y < 70) y = box.bottom + 10; }
-    tip.style.left = Math.round(clamp(x, 4, window.innerWidth - tip.offsetWidth - 4)) + 'px';
-    tip.style.top = Math.round(clamp(y, 4, window.innerHeight - tip.offsetHeight - 4)) + 'px';
+    if (box) x = box.cx - tip.offsetWidth / 2;
+    // (final playtest · 2) never over the HUD's rows it would cross (a phone: the speeds and the round buttons under the chips): below them
+    const left = Math.round(clamp(x, 4, window.innerWidth - tip.offsetWidth - 4)), right = left + tip.offsetWidth;
+    let minTop = 4;
+    const hud = $('hud');
+    if (hud && !hud.hidden) {
+      for (const el of hud.querySelectorAll('.hudRow > *')) {
+        const r = el.getBoundingClientRect();
+        if (r.width && r.height && r.left < right && r.right > left) minTop = Math.max(minTop, r.bottom + 6);
+      }
+    }
+    if (box) { y = box.top - tip.offsetHeight - 10; if (y < Math.max(70, minTop)) y = box.bottom + 10; }
+    tip.style.left = left + 'px';
+    tip.style.top = Math.round(Math.max(minTop, Math.min(y, window.innerHeight - tip.offsetHeight - 4))) + 'px';
   }
 
   // ---------- doing it ----------

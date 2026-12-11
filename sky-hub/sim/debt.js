@@ -58,7 +58,21 @@ const Debt = {
       low = Math.min(low, m);
       if (!hit && m < 0) hit = o;
     }
-    return hit ? { month: hit.month, label: Calendar.label(hit.month), seasonal: hit.seasonal, low, room: Loans.room() } : null;
+    return hit ? { month: hit.month, label: Calendar.label(hit.month), seasonal: hit.seasonal, low, room: Loans.room(), canSell: this.sellList().length > 0 } : null;
+  },
+  // (final playtest · 1) what the letter and the warnings say when the bank lends no more: sell a building, or — with nothing left to sell — wait for a month with a plus
+  noLoanText(canSell) {
+    return canSell ? tr('The bank will not lend more: only selling a building helps.') : tr('The bank will not lend more and nothing is left to sell: only a month with a plus helps.');
+  },
+  // (final playtest · 3) the sell list with the same thing several times as one row: [{ kind, name, n, refund (all of them), saving, loses }]
+  sellGroups(list) {
+    const out = [];
+    for (const x of list || []) {
+      const g = out.find((y) => y.kind === x.kind && y.name === x.name);
+      if (g) { g.n++; g.refund += x.refund; g.saving += x.saving || 0; g.loses += x.loses || 0; }
+      else out.push({ kind: x.kind, name: x.name, n: 1, refund: x.refund, saving: x.saving || 0, loses: x.loses || 0 });
+    }
+    return out;
   },
   // things that could be sold (demolished for DEMOLISH_REFUND, or a system taken back to a team): [{ kind: 'building' | 'system', id, name, refund, saving (a month) }].
   // Round 4 · B26: by what is enough to get out of the red (what is missing, and the coming month's loss): the cheapest sale that is enough first, then the biggest
@@ -85,8 +99,10 @@ const Debt = {
       const saving = Systems.monthlyAt(k, Systems.level(k)) - Systems.monthlyAt(k, 1);
       out.push({ kind: 'system', id: k, name: Systems.def(k).name, refund: c.refund, saving: Math.round(saving) });
     }
-    // session 4 · A2: stands and car parks alone are not a way out (the airport earns from them): no list then
-    if (out.every((x) => x.kind === 'building' && /^(stand|parking)/.test(x.type))) return [];
+    // session 4 · A2: stands and car parks are not a way out (the airport earns from them): never listed (final playtest · 3: before, a system
+    // in the list let four rows of "Stand C" in), and with nothing else no list
+    for (let i = out.length - 1; i >= 0; i--) if (out[i].kind === 'building' && /^(stand|parking)/.test(out[i].type)) out.splice(i, 1);
+    if (!out.length) return [];
     const next = this.outlook(1)[0], need = Math.max(0, -game.money) + Math.max(0, -(next ? next.ops : 0));
     const worth = (x) => x.refund + DEBT_SELL_MONTHS * x.saving;
     // (what flies through goes last: the cheapest sale that costs no flights first)

@@ -191,7 +191,7 @@ const Events = {
     const ids = Object.keys(AIRLINES).filter((id) => vip ? AIRLINES[id].kind === 'business' : AIRLINES[id].kind === 'network' && Airlines.flies(id));
     const al = ids[Math.floor(rnd() * ids.length)];
     if (!al) return null;
-    const type = vip ? 'gl7t' : AIRLINES[al].types.find((ty) => !Airlines.typeMissing(ty).length);
+    const type = vip ? 'gl7t' : Airlines.types(al).find((ty) => !Airlines.typeMissing(ty).length);
     if (!type || Airlines.typeMissing(type).length) return null;
     const sta = Math.min(DAY_END - 90, Math.round((t + 40) / 5) * 5), std = sta + (vip ? 120 : 60);
     if (sta < t + 15) return null;

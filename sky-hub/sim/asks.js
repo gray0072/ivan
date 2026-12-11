@@ -182,7 +182,7 @@ const Asks = {
       case 'runwayLen': return Runways.canReach(g.len);
       case 'type': return !AIRCRAFT[g.type] || Runways.canReach(AIRCRAFT[g.type].runway);
       case 'airlines': case 'fireBefore':
-        return !g.akind || Object.keys(AIRLINES).some((id) => AIRLINES[id].kind === g.akind && AIRLINES[id].types.some((t) => Runways.canReach(AIRCRAFT[t].runway)));
+        return !g.akind || Object.keys(AIRLINES).some((id) => AIRLINES[id].kind === g.akind && Airlines.types(id).some((t) => Runways.canReach(AIRCRAFT[t].runway)));
     }
     return true;
   },

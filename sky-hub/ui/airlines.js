@@ -35,7 +35,7 @@ const AirlinesScreen = (() => {
   let filter = 'all';
   const GROUP_NAMES = { business: 'Business jets' };
   const groupName = (k) => tr(GROUP_NAMES[k] || AIRLINE_KINDS[k].tag);
-  const typeName = (t) => (AIRCRAFT[t] ? AIRCRAFT[t].name : t);
+  const typeName = (t) => (AIRCRAFT[t] ? AIRCRAFT[t].name : '');
   const CHARGE_NAMES = { low: 'Low', normal: 'Normal', high: 'High' };
   function mood(v) {
     const face = v >= 70 ? '😀' : v >= 50 ? '🙂' : v >= 30 ? '😐' : '😠';
@@ -115,8 +115,9 @@ const AirlinesScreen = (() => {
             (g.items.length > WHO_NOW_NAMES ? ' ' + tr('and {n} more', { n: g.items.length - WHO_NOW_NAMES }) : '')) + '</span>').join('') +
           '<small class="muted">' + esc(tr('Offers come about every {n} months, and the airlines here add flights only while nothing is full', { n: AIRLINE_OFFER_MONTHS })) + '</small></div></div>';
       }
-      for (const w of who.next) h += '<div class="al">' + logo(w.id, 32) + '<div class="alMain"><b>' + esc(w.label) + '</b><span class="muted">' + esc(kindName(w.id)) + '</span></div>' +
-        '<div class="need">' + esc(w.text) + '</div></div>';
+      // (final playtest · 8: the airlines that need the same in one row, "DHL, UPS, FedEx")
+      for (const w of who.rows) h += '<div class="al">' + logo(w.id, 32) + '<div class="alMain"><b>' + esc(w.labels.join(', ')) + '</b><span class="muted">' +
+        esc(w.kinds.map((k) => tr((AIRLINE_KINDS[k] || {}).name || '')).join(', ')) + '</span></div>' + '<div class="need">' + esc(w.text) + '</div></div>';
       if (who.more > 0) h += '<p class="fine">' + esc(tr('and {n} more', { n: who.more })) + '</p>';
       h += '</div>';
     }

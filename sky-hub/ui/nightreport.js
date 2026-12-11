@@ -51,7 +51,7 @@ const NightReport = (() => {
     return '<div class="warns">' + list.map((n) => {
       if (n.kind === 'runout') {
         return '<p>⚠️ ' + esc(n.seasonal ? tr("At last year's pace the money runs out in {month}.", { month: n.label }) : tr('At this pace the money runs out in {month}.', { month: n.label })) + ' ' +
-          (n.room > 0 ? '<button class="btn small" data-act="loan">' + esc(tr('Take a loan')) + ' ▸</button>' : esc(tr('The bank will not lend more: only selling a building helps.'))) + '</p>';
+          (n.room > 0 ? '<button class="btn small" data-act="loan">' + esc(tr('Take a loan')) + ' ▸</button>' : esc(Debt.noLoanText(n.canSell !== false))) + '</p>';
       }
       if (n.kind === 'rate') return '<p>⚠️ ' + esc(tr('Rank {n} is close: the loan interest will rise from {a} % to {b} % a year, {money} more a month.', { n: n.rank, a: pct(n.from), b: pct(n.to), money: fmtMoney(n.monthly) })) + '</p>';
       if (n.kind === 'grant') return '<p>⚠️ ' + esc(tr('Rank {n} is close: the state grant of {money} a month ends with it.', { n: n.rank, money: fmtMoney(n.money) })) + '</p>';
@@ -210,18 +210,18 @@ const NightReport = (() => {
       }
       // session 4 · A2: the bank is the first way out; round 4 · B17: with the bank at its limit the letter says it is not
       if (L.room > 0) h += '<p class="bank">🏦 ' + esc(tr('The bank would lend you {money}.', { money: fmtMoney(L.room) })) + ' <button class="btn small" data-act="loan">' + esc(tr('Take a loan')) + ' ▸</button></p>';
-      else if (L.kind === 'count' || L.kind === 'grace') h += '<p class="bank">🏦 ' + esc(tr('The bank will not lend more: only selling a building helps.')) + '</p>';
+      else if (L.kind === 'count' || L.kind === 'grace') h += '<p class="bank">🏦 ' + esc(Debt.noLoanText(!!(L.sell && L.sell.length))) + '</p>';
       if (L.sell && L.sell.length && (L.kind === 'count' || L.kind === 'grace')) {
-        // the same building several times in one line: "3 × Stand C" with the sums
-        const groups = [];
-        for (const x of L.sell) {
-          const g = groups.find((y) => y.name === x.name && y.one === x.refund);
-          if (g) { g.n++; g.refund += x.refund; g.saving += x.saving || 0; g.loses += x.loses || 0; } else groups.push({ name: x.name, one: x.refund, n: 1, refund: x.refund, saving: x.saving || 0, loses: x.loses || 0 });
-        }
+        // the same thing several times in one row: "Stand C ×4" with the sums, "all 4 together" (Debt.sellGroups; final playtest · 3)
+        const groups = Debt.sellGroups(L.sell);
         // (round 4 · second pass, G4: a terminal the airlines fly from says what the sale costs in flights)
-        h += '<p class="muted">' + esc(tr('You could sell:')) + '</p><ul class="sell">' + groups.slice(0, 4).map((x) => '<li><span>' + (x.n > 1 ? x.n + ' × ' : '') + esc(tr(x.name)) + '</span><b>+' + fmtMoney(x.refund) + '</b>' +
-          (x.saving > 0 || x.loses > 0 ? '<small>' + (x.saving > 0 ? esc(tr('saves {money} a month', { money: fmtMoney(x.saving) })) : '') + (x.saving > 0 && x.loses > 0 ? ' · ' : '') +
-            (x.loses > 0 ? '<span class="bad">' + esc(tr('loses {n} flight a day|loses {n} flights a day', { n: x.loses })) + '</span>' : '') + '</small>' : '') + '</li>').join('') + '</ul>';
+        h += '<p class="muted">' + esc(tr('You could sell:')) + '</p><ul class="sell">' + groups.slice(0, 4).map((x) => {
+          const bits = [];
+          if (x.n > 1) bits.push(esc(tr('all {n} together', { n: x.n })));
+          if (x.saving > 0) bits.push(esc(tr('saves {money} a month', { money: fmtMoney(x.saving) })));
+          if (x.loses > 0) bits.push('<span class="bad">' + esc(tr('loses {n} flight a day|loses {n} flights a day', { n: x.loses })) + '</span>');
+          return '<li><span>' + esc(tr(x.name)) + (x.n > 1 ? ' ×' + x.n : '') + '</span><b>+' + fmtMoney(x.refund) + '</b>' + (bits.length ? '<small>' + bits.join(' · ') + '</small>' : '') + '</li>';
+        }).join('') + '</ul>';
       }
       h += '</div>';
     }

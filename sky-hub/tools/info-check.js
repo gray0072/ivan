@@ -76,6 +76,32 @@ function tests() {
   check('D19: "an E stand", "an F stand", "a C stand"', Airlines.needsText([{ what: 'stand', need: 'E' }]) === 'an E stand' && Airlines.needsText([{ what: 'stand', need: 'F' }]) === 'an F stand' && Airlines.needsText([{ what: 'stand', need: 'C' }]) === 'a C stand',
     [Airlines.needsText([{ what: 'stand', need: 'E' }]), Airlines.needsText([{ what: 'stand', need: 'F' }])]);
   check('D19: no "a E" / "a F" in what the airlines lack', Airlines.whoComes().every((x) => !/ a [EF] stand/.test(x.text)));
+  // (final playtest · 8) the next ones with the same need one after another are one row naming them all
+  const rows = g.rows;
+  check('8: "Who comes if…" has no two rows in a row with the same need', rows.every((x, i) => i === 0 || rows[i - 1].text !== x.text), rows.map((x) => x.text));
+  check('8: … and every airline of the list is in a row', rows.reduce((s, x) => s + x.ids.length, 0) === g.next.length && rows.every((x) => x.ids.length === x.labels.length), rows.map((x) => x.labels));
+  const g5 = (() => { const save = Airlines.whoComes; Airlines.whoComes = () => ['dhl', 'ups', 'fedex', 'tnt', 'cargolux'].map((id) => ({ id, name: id, label: id.toUpperCase(), kind: 'cargo', needs: [{ what: 'cargo' }], text: 'Comes with a cargo terminal' }));
+    try { return Airlines.whoGroups(); } finally { Airlines.whoComes = save; } })();
+  check('8: five cargo airlines that need the same are one row', g5.rows.length === 1 && g5.rows[0].labels.length === g5.next.length && g5.next.length >= 2, g5.rows);
+
+  // ── (final playtest · 10) an airline with no aircraft type the airport takes: no join, no crash, no "null" ──
+  AIRLINES.zzNoType = Object.assign({}, AIRLINES[Object.keys(AIRLINES)[0]], { name: 'No Type Air', countries: 'all', types: ['nosuchplane'] });
+  check('10: an airline with no known aircraft type flies nowhere and is not in "Who comes if…"', !Airlines.flies('zzNoType') && !Airlines.whoComes().some((x) => x.id === 'zzNoType') && Airlines.typeFor('zzNoType') === null);
+  check('10: Airlines.join of it adds nothing', Airlines.join('zzNoType', 2) === null && !game.airlines.zzNoType);
+  delete AIRLINES.zzNoType;
+  const heavy = Object.keys(AIRLINES).find((id) => Airlines.flies(id) && !game.airlines[id] && Airlines.typeFor(id) === null);
+  if (heavy) check('10: Airlines.join of an airline whose aircraft the airport cannot take adds nothing', Airlines.join(heavy, 2) === null && !game.airlines[heavy], heavy);
+  // an airline here with no type (an old save): the month, the seats, the payback and the offer's worth do not crash
+  const anyId = Object.keys(AIRLINES).find((id) => Airlines.flies(id) && !game.airlines[id]);
+  game.airlines[anyId] = { flights: 3, type: null, mood: 90, since: game.month, low: 0, disc: null, term: null, fallback: false };
+  let err = '';
+  try {
+    Market.seats('dom'); Market.seats('intl'); Market.room(anyId); Airlines.month({ duty: 0 }); Invest.of('standE'); Invest.of('runway', { len: 3300 });
+    Invest.offer({ airline: anyId, type: null, flights: 2, discount: 0.1, months: 24, charges: 'normal', term: null, fallback: false, made: game.month, until: game.month + 2 });
+  } catch (e) { err = String(e && e.message); }
+  check('10: an airline with no type does not crash the month, the seats or the payback', !err, err);
+  check('10: … and no "null" in "Who comes if…"', Airlines.whoComes().every((x) => !/null|undefined/.test(x.text + x.label)));
+  delete game.airlines[anyId];
 
   // ── D21: the short line by terminal, a resource once ──
   fresh();

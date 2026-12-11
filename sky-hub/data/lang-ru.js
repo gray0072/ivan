@@ -677,6 +677,8 @@ const TEXT_RU = {
   "By the season the plus comes in {month}.": "По сезону плюс придёт в месяце: {month}.",
   "No month with a plus is in sight at this pace.": "При таком темпе месяцев с плюсом не видно.",
   "The bank will not lend more: only selling a building helps.": "Банк больше не даст: поможет только продажа здания.",
+  "The bank will not lend more and nothing is left to sell: only a month with a plus helps.": "Банк больше не даст, а продать нечего: поможет только месяц в плюсе.",
+  "all {n} together": "все {n} вместе",
   "At last year's pace the money runs out in {month}.": "В темпе прошлого года деньги кончатся в месяце: {month}.",
   "At this pace the money runs out in {month}.": "При таком темпе деньги кончатся в месяце: {month}.",
   "Rank {n} is close: the loan interest will rise from {a} % to {b} % a year, {money} more a month.": "Ранг {n} близко: проценты по кредиту вырастут с {a} % до {b} % в год, это на {money} больше в месяц.",
