@@ -155,3 +155,14 @@ No id and no drawing signature changed; these are fields and values the sim, the
 - **`data/buildings.js`:** the bulldozer's drag is `'rect'` (was `'line'`). **`constants.js`:** `MINIMAL_AIRPORT` (the tools and tiles of the smallest working airport: what `startLoan` prices; `tools/minimal-airport.js` builds the same), `DIFFICULTY[d].loanYears`, `MOVE_SHARE` 0 and `MOVE_BUSY_STATES` (flight states of § `f.st` that block moving a runway or terminal).
 - **Events:** `weather` has a kind `'wind'` (a crosswind that closes a runway); `cantBuild` carries `short`; `debtWarning` carries `kind` (§ SPEC › Кредиты и банкротство).
 - **Shop and café brands** (`data/brands.js`) are a separate track's: read the count and the format there.
+
+### The second pass of round 4 — what the shared data gained
+
+Again no id and no drawing signature changed; fields, one emblem family and a few game-state fields.
+
+- **`data/airlines.js`:** every `AIRLINE_KINDS[k]` has a one-word `tag` (National, Regional, Network, Low-cost, Charter, Long-haul, Cargo, Business); `Airlines.label(id)` adds it after the name when another airline carries the same `name` (`sas`/`sasLong`, `finnair`/`finnairLong`, `iberia`/`iberiaLong`, `icelandair`/`icelandairDom`: "Iberia · Long-haul"). The 95 liveries are told apart by `tools/livery-check.js` (a company's own arms may share one; at most `MAX_WHITE_TAILS` = 8 white fins).
+- **`art/emblems.js`:** five new emblem kinds in a livery's `emblem` array: `['sun', colour]`, `['star', colour]`, `['wave', colour]`, `['chevron', colour]`, `['peak', colour]`; `['circle', disc, '', '']` is a plain disc. `EmblemArt.logo(c, livery, x, y, size)` draws a card's logo straight on a canvas (the Airlines screen's lists).
+- **`data/brands.js`:** the optional `short` (the sign's name, at most `BRAND_SHORT_MAX` = 11 letters, required for a longer `name`; `art/brands.js` writes `short || name`); the signs of one country's brands are told apart (`tools/brands-check.js`). A shop place's size is `kiosk` / `unit` / `big` — never a kind.
+- **`game` (saves):** `stats.shortHist` (the last 12 nights' bottleneck lines `[res, term]`) and `stats.paxYearLog` (the last 7 months' `paxYear`); both are made lazily, an older save has neither.
+- **Events:** `cantBuild` is `{ tool, reason, detail, short }` — `reason` the plain refusal text, `detail` the same with its tile count; `Actions.move` returns `moveWarnings`.
+- **`constants.js`:** the new numbers are `INVEST_SHORT_MONTHS`, `INVEST_SHORT_HISTORY`, `INVEST_BLOCKED`, `INVEST_SHOPS_SHARE`, `INVEST_FULL_SHARE`, `INVEST_EARN_SHARE`, `INVEST_EARN_FLOOR`, `INVEST_RAMP`, `LOAN_ZONE_FROM`, `LOAN_ZONE_K`, `DEBT_GRACE_ROOM`, `RANK_ETA_YEAR_MIN`, `RANK_ETA_WINDOW`, `RANK_ETA_LOG`, `WHO_NOW_ORDER`, `AL_FILTER_MIN`, `BRAND_SHORT_MAX`, `HINT_RULES_MS`; changed: `WHO_NOW_NAMES` 8 → 6, `RANK_ETA_GROWTH_MAX` 1.05 → 1.08, `CONFIRM_KEEP` 15 → 10 M. `PACE_WHY` gained `night`, `start` and `holdTouch`.
