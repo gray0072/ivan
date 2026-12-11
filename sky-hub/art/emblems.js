@@ -16,6 +16,12 @@
 //   ['harp', colour]                    a harp: a curved frame and its strings
 //   ['oryx', colour]                    an antelope's head with long curved horns
 //   ['swoosh', colour]                  a wing-like curved stroke with a star of light at its tip
+//   ['sun', colour]                     a disc with eight short rays
+//   ['star', colour]                    a five-pointed star
+//   ['wave', colour]                    two waves
+//   ['chevron', colour]                 two chevrons pointing up
+//   ['peak', colour]                    a mountain with a smaller one beside it
+//   (a `circle` with no letters, ['circle', disc, '', ''], is a plain disc)
 //
 // Copied from arlanda-rising/art/emblems.js and extended. Purely visual. Owner: session 2 · art track.
 //
@@ -130,6 +136,48 @@ const EmblemArt = (() => {
       c.moveTo(x, y - r); c.lineTo(x + q, y - q); c.lineTo(x + r, y); c.lineTo(x + q, y + q);
       c.lineTo(x, y + r); c.lineTo(x - q, y + q); c.lineTo(x - r, y); c.lineTo(x - q, y - q);
       c.closePath(); c.fill();
+    } else if (k === 'sun') {
+      // a disc with eight short rays
+      const s = size;
+      c.fillStyle = e[1]; c.strokeStyle = e[1]; c.lineCap = 'round'; c.lineWidth = s * 0.1;
+      c.beginPath(); c.arc(0, 0, s * 0.24, 0, TAU); c.fill();
+      for (let i = 0; i < 8; i++) {
+        const a = i * TAU / 8;
+        c.beginPath(); c.moveTo(Math.cos(a) * s * 0.36, Math.sin(a) * s * 0.36); c.lineTo(Math.cos(a) * s * 0.52, Math.sin(a) * s * 0.52); c.stroke();
+      }
+    } else if (k === 'star') {
+      // a five-pointed star
+      const r = size * 0.55, r2 = r * 0.42;
+      c.fillStyle = e[1];
+      c.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r2 : r;
+        if (i) c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else c.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+      }
+      c.closePath(); c.fill();
+    } else if (k === 'wave') {
+      // two waves
+      const s = size;
+      c.strokeStyle = e[1]; c.lineCap = 'round'; c.lineWidth = s * 0.13;
+      for (const dy of [-0.16, 0.16]) {
+        c.beginPath(); c.moveTo(-s * 0.5, s * dy);
+        c.bezierCurveTo(-s * 0.3, s * (dy - 0.22), -s * 0.15, s * (dy - 0.22), 0, s * dy);
+        c.bezierCurveTo(s * 0.15, s * (dy + 0.22), s * 0.3, s * (dy + 0.22), s * 0.5, s * dy);
+        c.stroke();
+      }
+    } else if (k === 'chevron') {
+      // two chevrons pointing up
+      const s = size;
+      c.strokeStyle = e[1]; c.lineCap = 'butt'; c.lineJoin = 'miter'; c.lineWidth = s * 0.15;
+      for (const dy of [-0.12, 0.2]) {
+        c.beginPath(); c.moveTo(-s * 0.46, s * (dy + 0.26)); c.lineTo(0, s * (dy - 0.12)); c.lineTo(s * 0.46, s * (dy + 0.26)); c.stroke();
+      }
+    } else if (k === 'peak') {
+      // a mountain with a smaller one beside it
+      const s = size;
+      c.fillStyle = e[1];
+      c.beginPath(); c.moveTo(-s * 0.55, s * 0.34); c.lineTo(-s * 0.12, -s * 0.4); c.lineTo(s * 0.3, s * 0.34); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(s * 0.08, s * 0.34); c.lineTo(s * 0.34, -s * 0.06); c.lineTo(s * 0.6, s * 0.34); c.closePath(); c.fill();
     }
     c.restore();
   }
