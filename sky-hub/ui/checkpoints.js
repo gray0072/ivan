@@ -23,7 +23,7 @@ const CheckpointsUI = (() => {
       : '🌅 ' + tr('The dawn of {date}', { date: c.label });
   }
   function listHtml(list) {
-    const healthy = list.find((c) => c.kind === 'dawn' && c.money > 0 && !c.debt), healthyId = healthy ? healthy.id : null;
+    const healthy = list.find((c) => c.kind === 'dawn' && c.healthy), healthyId = healthy ? healthy.id : null;
     if (!list.length) return '<p class="muted">' + esc(tr('No checkpoints yet: the first one is kept at the next dawn.')) + '</p>';
     if (!list.some((c) => c.id === picked)) picked = list[0].id;
     return '<div class="cpList">' + list.map((c) => {
@@ -32,6 +32,9 @@ const CheckpointsUI = (() => {
       if (c.loan) bits.push(esc(tr('loan {money}', { money: fmtMoney(c.loan) })));
       if (c.id === healthyId && list.some((x) => x.money < 0 || x.debt)) bits.push('<span class="ok">' + esc(tr('before the first red month')) + '</span>');
       if (c.debt) bits.push('<span class="bad">' + esc(c.debt === 1 ? tr('1 month in the red') : tr('{n} months in the red', { n: c.debt })) + '</span>');
+      // round 4 · B26: from a checkpoint with no money to carry on the next night can fire the director again: say so (sell a building first)
+      if (!c.healthy && c.money < 0 && c.debt + 1 >= Debt.limit()) bits.push('<span class="bad">' + esc(tr('the next night in the red fires you again unless you sell a building')) + '</span>');
+      else if (!c.healthy && c.money < c.cost) bits.push('<span class="mid">' + esc(tr('less than a month of upkeep and wages')) + '</span>');
       return '<button class="cp' + (c.id === picked ? ' on' : '') + '" data-cp="' + esc(c.id) + '"><span class="cpTitle">' + esc(title(c)) + '</span>' +
         '<small>' + bits.join(' · ') + '</small></button>';
     }).join('') + '</div>';
@@ -65,7 +68,8 @@ const CheckpointsUI = (() => {
   function renderBank() {
     const s = Debt.screen();
     // round 3 · U15: the way back is preselected: the last dawn in the black, when there is one
-    if (!picked) { const hl = s.checkpoints.find((c) => c.kind === 'dawn' && c.money > 0 && !c.debt); if (hl) picked = hl.id; }
+    // (round 4 · B26: the last healthy dawn — no month in the red and a month of costs in hand — or, with none, the one with the most money)
+    if (!picked) { const hl = Checkpoints.best(s.checkpoints); if (hl) picked = hl.id; }
     if (!diffPick) diffPick = s.difficulty || Settings.difficulty();
     let h = '<div class="bankTop"><span class="bankIcon">📰</span><h1>' + esc(tr('The owner fires the director')) + '</h1></div>';
     h += '<p class="lead">' + esc(tr('{n} months in the red in a row ({label}): the owner has had enough and lets you go.', { n: s.months || s.debtMonths, label: s.label })) + '</p>';
@@ -74,7 +78,7 @@ const CheckpointsUI = (() => {
     if (never) h += '<p class="lead bad">' + esc(never) + '</p>';
     h += '<div class="facts"><div><span>' + esc(tr('Money')) + '</span><b class="' + (s.money < 0 ? 'bad' : '') + '">' + fmtMoney(s.money) + '</b></div>' +
       '<div><span>' + esc(tr('Loan')) + '</span><b>' + fmtMoney(s.loan) + '</b></div>' +
-      '<div><span>' + esc(tr('In the red at most')) + '</span><b>' + esc(tr('{n} months', { n: s.debtMonths })) + '</b></div></div>';
+      '<div title="' + esc(tr('The first month in the red is not counted while the bank still lends')) + '"><span>' + esc(tr('In the red at most')) + '</span><b>' + esc(tr('{n} months', { n: s.debtMonths })) + ' + ' + esc(tr('1 forgiven')) + '</b></div></div>';
     h += '<h3>' + esc(tr('Continue from a checkpoint')) + '</h3>' + listHtml(s.checkpoints);
     h += '<h3>' + esc(tr('Difficulty')) + '</h3><div class="btnRow left">' + DIFFICULTY_ORDER.map((d) =>
       '<button class="btn toggle' + (d === diffPick ? ' on' : '') + '" data-bdiff="' + d + '">' + esc(tr(DIFFICULTY_NAMES[d])) + '</button>').join('') + '</div>';

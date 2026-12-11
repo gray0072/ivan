@@ -99,6 +99,12 @@ const Cards = (() => {
     if (b.type === 'terminal' && b.size < 2) {
       const c = expandCheck(b), next = trIn('size', TERMINAL_SIZE_NAMES[b.size + 1]);
       html += act('expand', tr('Expand to {size}', { size: next.toLowerCase() }) + ' · ' + tr('{n} nights', { n: c.nights }), c.cost, c.ok, c.reason, c.ok ? 'main' : '');
+      // round 4 · B34: what the bigger size adds to the wages and the upkeep, and what it pays back (the price difference, not a new terminal's price)
+      const iv = b.build ? null : Invest.expand(b);
+      if (iv) {
+        const pb = !(game.stats && game.stats.firstFlight) ? '' : iv.now.pays ? (iv.now.cond ? tr('Pays back in {t}, if an airline comes', { t: Invest.monthsText(iv.now.months) }) : tr('Pays back in {t}', { t: Invest.monthsText(iv.now.months) })) : iv.why;
+        html += '<p class="fine">' + tr('+{money} a month in wages and upkeep', { money: fmtMoney(iv.more) }) + (pb ? ' · ' + pb : '') + '</p>';
+      }
     }
     if (b.type === 'runway' && !b.build && wear(b) >= WORN_SHOW) {
       const cost = Actions.resurfaceCost(b.id);

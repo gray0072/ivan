@@ -40,11 +40,18 @@ const FinanceScreen = (() => {
     const x = (i) => 4 + i * (W - 8) / (pts.length - 1), y = (v) => H - 7 - (v - lo) * k;
     const path = pts.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join(' ');
     const area = path + ' L' + x(pts.length - 1).toFixed(1) + ' ' + y(lo).toFixed(1) + ' L' + x(0).toFixed(1) + ' ' + y(lo).toFixed(1) + ' Z';
+    // round 4 · B34: the result of running the airport month by month (without building, land, systems bought and the loan's moves) — a second line on its own scale,
+    // so a month of building does not look like a failure of the airport and a loan does not look like a success
+    const ops = hist.map((e) => Finance.ops(e)), olo = Math.min(...ops, 0), ohi = Math.max(...ops, 0), ok = (H - 14) / (ohi - olo || 1);
+    const oy = (v) => H - 7 - (v - olo) * ok;
+    const opath = ops.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + oy(v).toFixed(1)).join(' ');
     return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' +
       '<path d="' + area + '" fill="rgba(255,179,0,0.16)"/>' +
       (lo < 0 && hi > 0 ? '<line x1="0" x2="' + W + '" y1="' + y(0).toFixed(1) + '" y2="' + y(0).toFixed(1) + '" stroke="rgba(255,120,100,0.7)" stroke-dasharray="4 3"/>' : '') +
+      (ops.length > 1 ? '<path d="' + opath + '" fill="none" stroke="#4fa3e0" stroke-width="1.5" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>' : '') +
       '<path d="' + path + '" fill="none" stroke="#ffb300" stroke-width="2" vector-effect="non-scaling-stroke"/>' +
       '<circle cx="' + x(pts.length - 1).toFixed(1) + '" cy="' + y(game.money).toFixed(1) + '" r="3.5" fill="#fff"/></svg>' +
+      '<div class="legend"><span><i style="background:#ffb300"></i>' + esc(tr('Money')) + '</span><span><i style="background:#4fa3e0"></i>' + esc(tr('Result of running the airport, by month')) + '</span></div>' +
       '<div class="chartAxis"><span>' + esc(Calendar.label(hist[0].month)) + '</span><span>' + esc(tr('now')) + ' · 🪙 ' + fmtMoney(game.money) + '</span></div>' +
       '<div class="chartAxis"><span>' + esc(tr('Lowest {money}', { money: fmtMoney(lo) })) + '</span><span>' + esc(tr('Highest {money}', { money: fmtMoney(hi) })) + '</span></div>';
   }
@@ -198,9 +205,25 @@ const FinanceScreen = (() => {
       '<p class="fine">' + esc(tr('Debt service: green under {a} %, amber up to {b} %, red above.', { a: Math.round(LOAN_SERVICE_WARN * 50), b: Math.round(LOAN_SERVICE_WARN * 100) })) + '</p>' +
       '<div class="btnRow">' + takeBtn(LOAN_STEP, tr('Take {money}', { money: fmtMoney(LOAN_STEP) })) + takeBtn(LOAN_BIG_STEP, tr('Take {money}', { money: fmtMoney(LOAN_BIG_STEP) })) +
       takeBtn('max', tr('Take the most: {money}', { money: fmtMoney(L.room) })) + '</div>';
+    // round 4 · B29: what "the most" would make of the loan, in years of what the airport earns a year
+    if (L.room > 0) h += '<p class="fine">' + esc(L.yearsMax === Infinity ? tr('The airport earns nothing yet to pay a loan back from.')
+      : tr('Taking the most makes the loan {x} years of what the airport earns a year (now {y}).', { x: L.yearsMax.toFixed(1), y: isFinite(L.years) ? L.years.toFixed(1) : '—' })) + '</p>';
     if (L.loan > 0) h += '<div class="btnRow">' + repayBtn(LOAN_STEP, tr('Repay {money}', { money: fmtMoney(LOAN_STEP) })) + repayBtn(LOAN_BIG_STEP, tr('Repay {money}', { money: fmtMoney(LOAN_BIG_STEP) })) +
       repayBtn('max', can > 0 ? tr('Repay all possible: {money}', { money: fmtMoney(can) }) : tr('Repay all (no cash)')) + '</div>';
-    return h + '<p class="fine">' + esc(tr('The bank lends up to a share of what is built plus {n} months of what the airport earns (the last year, so a quiet winter does not shrink it).', { n: LOAN_PROFIT_MONTHS })) + '</p></div>';
+    // round 4 · B28: why the rate moves (Loans.rate: from rank LOAN_LEVERAGE_RANK it rises with the loan in years of the airport's income)
+    const lv = L.leverage, pct = (x) => (x * 100).toFixed(1).replace(/\.0$/, '');
+    h += '<p class="fine">' + esc(lv.active ? tr("The rate rises when the loan is over {n} × a year's income: you are at {x} ×.", { n: lv.free, x: lv.years.toFixed(1) })
+      : tr("From rank {r} the rate rises when the loan is over {n} × a year's income; with this loan it would be {p} % a year.", { r: lv.rank, n: lv.free, p: pct(lv.rateAtRank) })) + '</p>';
+    // round 4 · B30: the limit moves with what the airport earned over the year; a loan above it is not called in
+    if (L.over > 0) h += '<p class="fine bad">' + esc(tr('The loan is {money} over the limit: the bank lends nothing more, and calls nothing in.', { money: fmtMoney(L.over) })) + '</p>';
+    else if (L.fell > 0) h += '<p class="fine mid">' + esc(tr('The limit is {money} lower than its best this year (what the airport earns fell): that much less room.', { money: fmtMoney(L.fell) })) + '</p>';
+    return h + '<p class="fine">' + esc(tr('The bank lends up to a share of what is built plus {n} months of what the airport earns, but never more than {y} years of a year\'s earnings.', { n: LOAN_PROFIT_MONTHS, y: diff().loanYears })) + '</p></div>';
+  }
+  // round 4 · B31: the state's grant to a small remote airport and when it ends
+  function grantLine() {
+    const c = countryDef();
+    if (!c.pso || c.pso.indexOf(game.site) < 0 || game.rank > PSO_RANK_MAX) return '';
+    return '<p class="fine">' + esc(tr('State grant while the airport is small: {money} a month, until rank {n}.', { money: fmtMoney(Math.round(PSO_GRANT * c.price)), n: PSO_RANK_MAX + 1 })) + '</p>';
   }
   function money() {
     const prev = game.finance.history[game.finance.history.length - 1];
@@ -211,10 +234,21 @@ const FinanceScreen = (() => {
       '<div><span>' + esc(tr('Passengers a year')) + '</span><b>' + fmtNum(game.paxYear || 0) + '</b></div>' +
       (Debt.months() ? '<div><span>' + esc(tr('Months in the red')) + '</span><b class="bad">' + Debt.months() + ' / ' + Debt.limit() + '</b></div>' : '') + '</div>';
     h += '<div class="finGrid"><div>';
-    const head = '<tr><th></th><th>' + esc(tr('This month')) + '</th><th>' + esc(prev ? Calendar.label(prev.month) : tr('Last month')) + '</th></tr>';
-    h += '<h3>' + esc(tr('Income')) + '</h3><table class="lines">' + head + lines(FINANCE_IN, cur.in, prev && prev.in, '+', 'loan') + '</table>';
-    h += '<h3>' + esc(tr('Costs')) + '</h3><table class="lines">' + head + lines(FINANCE_OUT, cur.out, prev && prev.out, '−', 'repay') + '</table>' + loanMoves(cur, prev);
-    h += '<p class="fine">' + esc(tr('This month: the played day so far, 0 where nothing has happened yet. At the night the other days of the month are counted like it, and the upkeep and wages are paid.')) + '</p>';
+    // round 4 · B34: after the dawn the played day has not begun: the column shows last month as an estimate, not a row of zeros
+    const early = !!prev && (game.phase === 'night' || Month.dayFraction() < FINANCE_ESTIMATE_DAY);
+    const now = early ? prev : cur;
+    const head = '<tr><th></th><th>' + esc(early ? tr('Estimate') : tr('This month')) + '</th><th>' + esc(prev ? Calendar.label(prev.month) : tr('Last month')) + '</th></tr>';
+    h += '<h3>' + esc(tr('Income')) + '</h3><table class="lines' + (early ? ' est' : '') + '">' + head + lines(FINANCE_IN, now.in, prev && prev.in, '+', 'loan') + '</table>';
+    h += '<h3>' + esc(tr('Costs')) + '</h3><table class="lines' + (early ? ' est' : '') + '">' + head + lines(FINANCE_OUT, now.out, prev && prev.out, '−', 'repay') + '</table>' + loanMoves(cur, prev);
+    // round 4 · B34: the totals above include building (and the loan is left out): the result of running the airport is its own line
+    // (this month's column has only the played day, with no upkeep or wages yet: its result is shown only as the estimate)
+    const rs = (e) => (e ? Finance.ops(e) : 0), rc = early ? rs(prev) : null, rp = rs(prev);
+    const cell = (v) => (v === null ? '<td class="muted">—</td>' : '<td class="' + (v >= 0 ? 'ok' : 'bad') + '">' + (v >= 0 ? '+' : '−') + fmtMoney(Math.abs(v)) + '</td>');
+    h += '<table class="lines result"><tr class="total"><td>' + esc(tr('Result of running the airport')) + '</td>' + cell(rc) + (prev ? cell(rp) : '<td></td>') + '</tr></table>';
+    h += '<p class="fine">' + esc(tr('The result is the income less the costs without building, land, systems bought and the loan: what running the airport earned.')) + '</p>';
+    h += '<p class="fine">' + esc(early ? tr('The day has not been played yet: the column is last month as an estimate. At the night the month is counted from the played day, and the upkeep and wages are paid.')
+      : tr('This month: the played day so far, 0 where nothing has happened yet. At the night the other days of the month are counted like it, and the upkeep and wages are paid.')) + '</p>';
+    h += grantLine();
     h += '</div><div>';
     h += '<h3>' + esc(tr('Money by month')) + '</h3>' + chart();
     h += loanBlock(L);
@@ -222,15 +256,26 @@ const FinanceScreen = (() => {
     h += season();
     // the charges
     h += '<h3>' + esc(tr('Charges')) + '</h3><div class="charges">';
+    // round 4 · B33: the mood of the airlines that use each kind of terminal, next to its charges (High pulls it down, under GROW_MOOD they stop growing)
+    const moodOf = (kind) => {
+      let s = 0, n = 0;
+      for (const id of Object.keys(game.airlines)) {
+        const al = game.airlines[id], t = al.term && run.byId.get(al.term);
+        if (t && t.kind === kind) { s += al.mood; n++; }
+      }
+      return n ? Math.round(s / n) : null;
+    };
     for (const kind of TERMINAL_KIND_ORDER) {
-      const lv = game.charges[kind];
-      h += '<div class="chRow"><span>' + esc(trIn('terminal', TERMINAL_KINDS[kind].name)) + '</span><div class="seg">' +
+      const lv = game.charges[kind], mood = moodOf(kind);
+      h += '<div class="chRow"><span>' + esc(trIn('terminal', TERMINAL_KINDS[kind].name)) +
+        (mood === null ? '' : ' <small class="mood ' + (mood >= GROW_MOOD ? 'ok' : mood >= LEAVE_MOOD + 10 ? 'mid' : 'bad') + '" title="' + esc(tr('The airlines here: their mood. Below {g} they stop growing, below {l} they cut flights.', { g: GROW_MOOD, l: LEAVE_MOOD })) + '">' + esc(tr('mood {n}', { n: mood })) + '</small>') +
+        '</span><div class="seg">' +
         LEVELS.map(([k, n]) => '<button class="btn toggle' + (k === lv ? ' on' : '') + '" data-charge="' + kind + ':' + k + '">' + esc(tr(n)) + '</button>').join('') + '</div></div>';
     }
-    h += '<p class="fine">' + esc(tr('Low: draws airlines and growth, earns less · High: more money now, airlines grumble')) + '</p></div>';
+    h += '<p class="fine">' + esc(tr('Low: draws airlines and growth, earns less · High: more money now, but the airlines grow unhappy: under {g} in mood they stop growing, under {l} they cut flights, and fewer passengers come. In a season of full flights it is a lever; while the airport is growing it holds the growth back.', { g: GROW_MOOD, l: LEAVE_MOOD })) + '</p></div>';
     h += '</div></div>';
     h += '<h3>' + esc(tr('Payback of investments')) + '</h3>' + Development.paybackHtml();
-    h += '<p class="fine">' + esc(tr('What each would earn and cost a month at today\'s traffic, and how long its price takes to come back (at double the traffic too). The full list by rank: Development (D).')) + '</p>';
+    h += '<p class="fine">' + esc(tr('What each would earn and cost a month on a year\'s average traffic, and how long its price takes to come back (at double the traffic too). A building that adds only what is not short now earns nothing yet. The full list by rank: Development (D).')) + '</p>';
     return h;
   }
 

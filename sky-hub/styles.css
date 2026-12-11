@@ -58,6 +58,7 @@ input { font-family: inherit; -webkit-user-select: text; user-select: text; }
 .chip b { font-variant-numeric: tabular-nums; }
 .chip .ico { font-size: 16px; }
 .chip.money.debt b { color: #ff6b5e; }
+.chip.money.low b { color: #ffd54f; }   /* round 4 · B27: less than a month of upkeep and wages is left */
 .chip.rank { gap: 8px; }
 .rankN {
   display: inline-flex; align-items: center; justify-content: center;
@@ -644,6 +645,8 @@ html:not([lang="en"]) .tool .name { max-width: 104px; }
 .offer .warn { color: #ffcc80; font-size: 13px; margin: 8px 0 0; }
 .offer .btnRow { justify-content: flex-start; }
 .offer .btn small { font-weight: 400; opacity: 0.8; }
+.offer .btn .worth { display: block; font-size: 12px; font-weight: 400; opacity: 0.85; }
+.offer .btn .worth.bad { color: #ff6b5e; opacity: 1; }
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px; margin-top: 10px; }
 .facts > div { display: flex; flex-direction: column; gap: 2px; padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,0.05); }
 .facts span { font-size: 11px; color: #8fa3b6; text-transform: uppercase; letter-spacing: 0.5px; }
@@ -668,6 +671,8 @@ table.lines th { font-size: 11px; color: #8fa3b6; font-weight: 600; text-align: 
 table.lines td { padding: 3px 4px; border-top: 1px solid rgba(255,255,255,0.06); }
 table.lines td:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 table.lines tr.total td { font-weight: 700; border-top: 1px solid rgba(255,255,255,0.25); }
+table.lines.est td:nth-child(2) { color: #9fb0c3; font-style: italic; }   /* round 4 · B34: last month shown as the estimate */
+table.lines.result { margin-top: 10px; }
 .chart { width: 100%; height: 96px; display: block; border-radius: 10px; background: rgba(255,255,255,0.04); }
 .chartAxis { display: flex; justify-content: space-between; font-size: 11px; color: #8fa3b6; margin-top: 3px; }
 .charges { display: flex; flex-direction: column; gap: 4px; }
@@ -959,6 +964,9 @@ button.chip.rank { font-family: inherit; color: #fff; text-align: left; }
 #nightCard .letter ul.sell b { color: #2e7d32; font-variant-numeric: tabular-nums; }
 #nightCard .letter ul.sell small { grid-column: 1 / -1; color: #6b665c; font-size: 11px; }
 #nightCard .letter .bank { margin: 6px 0 2px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 12px; }
+/* round 4 · B27/B28/B31: the warnings before the money runs out, the rate rises, the grant ends */
+#nightCard .warns { margin: 6px 0; padding: 6px 10px; border-radius: 8px; background: rgba(255,179,0,0.12); border: 1px solid rgba(255,213,79,0.45); }
+#nightCard .warns p { margin: 3px 0; font-size: 12px; line-height: 1.35; }
 /* Development */
 .devRank { display: flex; align-items: center; gap: 14px; margin-top: 10px; padding: 10px 14px; border-radius: 14px; background: rgba(255,179,0,0.08); border: 1px solid rgba(255,213,79,0.3); }
 .rankN.big { width: 44px; height: 44px; font-size: 22px; flex: 0 0 auto; }

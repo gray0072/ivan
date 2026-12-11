@@ -21,6 +21,12 @@ const Hud = (() => {
     if (!game) return;
     set('money', fmtMoney(game.money));
     el('moneyChip').classList.toggle('debt', game.money < 0);
+    // round 4 · B27: amber when less than a month of upkeep and wages is left (the cost is counted once a few seconds: Finance.monthly walks the map)
+    const now = Date.now();
+    if (!last.costAt || now - last.costAt > 3000) { last.costAt = now; last.cost = Finance.monthly().total; }
+    const low = game.money >= 0 && game.money < last.cost;
+    el('moneyChip').classList.toggle('low', low);
+    title('moneyChip', low ? tr('Less than a month of upkeep and wages is left: {money}', { money: fmtMoney(last.cost) }) : tr('Finance (F)'));
     set('date', Calendar.label());
     season();
     set('clock', game.phase === 'night' ? '🌙' : Calendar.clock(Month.now()));

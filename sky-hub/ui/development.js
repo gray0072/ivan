@@ -50,7 +50,11 @@ const Development = (() => {
   }
   function invest(e) {
     if (e.inv !== null || !e.type || e.perTile) return e.inv;
-    try { e.inv = Invest.of(e.type, e.o || undefined); } catch (err) { e.inv = null; }
+    try {
+      // round 4 · B34: a bigger size of a kind that stands is a growth of that terminal (the price difference, the wages it adds), not a new one
+      const from = e.expand ? game.buildings.find((b) => b.type === 'terminal' && b.kind === e.o.kind && b.size === e.o.size - 1 && !b.build) : null;
+      if (from) { e.inv = Invest.expand(from); e.price = e.inv.price; e.grow = true; } else e.inv = Invest.of(e.type, e.o || undefined);
+    } catch (err) { e.inv = null; }
     // CONTRACT: Invest.price('runway') reads BUILDINGS.runway.price as a number, but it is keyed by length
     // ({ 1800, 2500, 3300 }), so a runway's price, cost and profit come out NaN; until the sim fixes it, no payback line
     if (e.inv && !Number.isFinite(e.inv.profit)) e.inv = null;
@@ -64,11 +68,14 @@ const Development = (() => {
     if (inv.need) return '<small class="muted">' + esc(tr('Needed, not paid back')) + '</small>';
     const now = inv.now, dbl = inv.double;
     const profit = (inv.profit >= 0 ? '+' : '−') + fmtMoney(Math.abs(inv.profit));
-    let h = now.pays ? esc(tr('Pays back in {t}', { t: Invest.monthsText(now.months) }))
-      : '<b class="bad">' + esc(inv.why || tr('Never pays back')) + '</b>';
+    // (round 4 · B2: a payback that rests on an airline coming — or is quicker than INVEST_MIN_MONTHS — says so)
+    let h = now.pays ? esc(now.cond ? tr('Pays back in {t}, if an airline comes', { t: Invest.monthsText(now.months) }) : tr('Pays back in {t}', { t: Invest.monthsText(now.months) }))
+      : '<b class="' + (now.gated && !(dbl && dbl.pays) ? 'mid' : 'bad') + '">' + esc(inv.why || tr('Never pays back')) + '</b>';
     // the second figure only when it says something new (the same months twice is noise)
     if (dbl && (now.pays || dbl.pays) && !(now.pays && dbl.pays && Invest.monthsText(dbl.months) === Invest.monthsText(now.months))) h += ' · ' + esc(tr('at double traffic {t}', { t: Invest.monthsText(dbl.months) }));
-    return '<small class="pb">' + h + '</small><small class="muted">' + esc(tr('{money} a month at today\'s traffic', { money: profit })) + '</small>';
+    // round 4 · B3: the figures are of a year on average, not of the month the screen is opened in; a growth also says what it adds to the wages and the upkeep
+    return '<small class="pb">' + h + '</small><small class="muted">' + esc(tr('{money} a month, a year on average', { money: profit })) +
+      (inv.more ? ' · ' + esc(tr('+{money} a month in wages and upkeep', { money: fmtMoney(inv.more) })) : '') + '</small>';
   }
 
   // ---------- the screen ----------
@@ -175,7 +182,8 @@ const Development = (() => {
         out.push({ e, inv });
       }
     }
-    out.sort((a, b) => a.inv.now.months - b.inv.now.months || b.inv.profit - a.inv.profit);
+    // (round 4 · B2: what rests on an airline coming goes after what the airport already has the flights for)
+    out.sort((a, b) => !!a.inv.now.cond - !!b.inv.now.cond || a.inv.now.months - b.inv.now.months || b.inv.profit - a.inv.profit);
     return out.slice(0, max || PAYBACK_ROWS);
   }
   function paybackHtml() {
@@ -184,7 +192,8 @@ const Development = (() => {
     if (!rows.length) return '<p class="muted">' + esc(tr('Nothing to pay back yet.')) + '</p>';
     let h = '<table class="lines payTable"><tr><th></th><th>' + esc(tr('Price')) + '</th><th>' + esc(tr('A month')) + '</th><th>' + esc(tr('Pays back')) + '</th><th>' + esc(tr('At double')) + '</th></tr>';
     for (const { e, inv } of rows) {
-      const m = (x) => (x && x.pays ? esc(Invest.monthsText(x.months)) : '<b class="bad">' + esc(tr('never')) + '</b>');
+      const m = (x) => (x && x.pays ? esc(Invest.monthsText(x.months)) + (x.cond ? '<small class="muted"> ' + esc(tr('if an airline comes')) + '</small>' : '')
+        : x && x.gated ? '<span class="muted">' + esc(tr('not short now')) + '</span>' : '<b class="bad">' + esc(tr('never')) + '</b>');
       h += '<tr><td>' + e.icon + ' ' + esc(e.name) + '</td><td>' + fmtMoney(e.price) + '</td><td class="' + (inv.profit >= 0 ? 'ok' : 'bad') + '">' +
         (inv.profit >= 0 ? '+' : '−') + fmtMoney(Math.abs(inv.profit)) + '</td><td>' + m(inv.now) + '</td><td>' + m(inv.double) + '</td></tr>';
     }

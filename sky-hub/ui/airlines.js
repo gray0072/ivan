@@ -35,9 +35,19 @@ const AirlinesScreen = (() => {
       '<div><span>' + esc(tr('Charges')) + '</span><b>' + esc(tr(CHARGE_NAMES[o.charges] || 'Normal')) + '</b></div>' +
       '<div><span>' + esc(tr('Discount asked')) + '</span><b>' + Math.round(o.discount * 100) + ' %</b></div></div>';
     if (o.fallback) h += '<p class="warn">⚠️ ' + esc(tr('No terminal of its own kind: it flies from another one and is less happy')) + '</p>';
+    // round 4 · B32: what each answer brings a month (a rough figure: the airline's flights at this airport's income per flight, less what they cost), now and in its season
+    let ev = null;
+    try { ev = Invest.offer(o); } catch (e) { ev = null; }
+    const worth = (v) => {
+      if (!v) return '';
+      const sign = (n) => (n < 0 ? '−' : '+') + fmtMoney(Math.abs(n));
+      const txt = ev.seasonal ? tr('≈ {a} a month now, {b} in season', { a: sign(v.now), b: sign(v.peak) }) : tr('≈ {a} a month', { a: sign(v.now) });
+      return '<span class="worth' + (v.now <= 0 && v.peak <= 0 ? ' bad' : '') + '">' + esc(txt) + '</span>';
+    };
+    if (ev && ev.full) h += '<p class="warn">' + esc(tr('The airport is short of what it would use: the extra flight of the discount would have no room')) + '</p>';
     h += '<div class="btnRow">' +
-      '<button class="btn default" data-offer="accept">' + esc(tr('Accept')) + '</button>' +
-      '<button class="btn" data-offer="discount">' + esc(tr('With a discount for 2 years')) + ' <small>(' + esc(tr('+1 flight, −{p} % fees', { p: Math.round(o.discount * 100) })) + ')</small></button>' +
+      '<button class="btn default" data-offer="accept">' + esc(tr('Accept')) + worth(ev && ev.accept) + '</button>' +
+      '<button class="btn" data-offer="discount">' + esc(tr('With a discount for 2 years')) + ' <small>(' + esc(tr('+1 flight, −{p} % fees', { p: Math.round(o.discount * 100) })) + ')</small>' + worth(ev && ev.discount) + '</button>' +
       '<button class="btn secondary" data-offer="no">' + esc(tr('Not now')) + '</button></div></div>';
     return h;
   }

@@ -34,6 +34,31 @@ const NightReport = (() => {
     return Object.keys(by).sort((a, b) => by[b] - by[a]).map((w) => by[w] + ' ' + w).join(', ');
   }
 
+  // round 4 · B25/B17/B45: the owner's letter by what the night counted (sim/debt.js: kind small / season / grace / count)
+  function letterText(L) {
+    if (L.kind === 'small') return tr('The money is a little below zero: {money} short. I do not count this as a month in the red; put it right before the next night.', { money: fmtMoney(L.short) });
+    if (L.kind === 'season') return tr('We closed the month in the red, {money} short. I do not count it: by the season the next month brings about {next}.', { money: fmtMoney(L.short), next: fmtMoney(Math.max(0, L.next)) });
+    if (L.grace) return tr('We closed the month in the red. This one I do not count: the bank will lend you money, use it. After it {n} more months at most.', { n: Debt.limit() });
+    if (L.left <= 0) return tr('This is the last month I can carry the debt.');
+    return L.months === 1 ? tr('We closed the month in the red. {left} more like this and I will have to let you go.', { left: L.left })
+      : tr('{n} months in the red in a row. {left} more and I will have to let you go.', { n: L.months, left: L.left });
+  }
+  // round 4 · B27/B28/B31: the warnings before it happens (sim/debt.js notices): the money runs out, the loan's rate rises at rank 4, the state grant ends at rank 3.
+  // A block of its own, under the owner's letter: [{ html, act? }]
+  function noticeBlock(list, esc) {
+    if (!list || !list.length) return '';
+    const pct = (x) => (x * 100).toFixed(1).replace(/\.0$/, '');
+    return '<div class="warns">' + list.map((n) => {
+      if (n.kind === 'runout') {
+        return '<p>⚠️ ' + esc(n.seasonal ? tr("At last year's pace the money runs out in {month}.", { month: n.label }) : tr('At this pace the money runs out in {month}.', { month: n.label })) + ' ' +
+          (n.room > 0 ? '<button class="btn small" data-act="loan">' + esc(tr('Take a loan')) + ' ▸</button>' : esc(tr('The bank will not lend more: only selling a building helps.'))) + '</p>';
+      }
+      if (n.kind === 'rate') return '<p>⚠️ ' + esc(tr('Rank {n} is close: the loan interest will rise from {a} % to {b} % a year, {money} more a month.', { n: n.rank, a: pct(n.from), b: pct(n.to), money: fmtMoney(n.monthly) })) + '</p>';
+      if (n.kind === 'grant') return '<p>⚠️ ' + esc(tr('Rank {n} is close: the state grant of {money} a month ends with it.', { n: n.rank, money: fmtMoney(n.money) })) + '</p>';
+      return '';
+    }).join('') + '</div>';
+  }
+
   function top(lines, n) {
     return Object.keys(lines || {}).filter((k) => lines[k] > 0).sort((a, b) => lines[b] - lines[a]).slice(0, n);
   }
@@ -173,14 +198,15 @@ const NightReport = (() => {
     // the owner's letter: the money below zero
     const L = r.debt;
     if (L && !r.over) {
-      h += '<div class="letter"><b>✉️ ' + esc(tr('A letter from the owner')) + '</b><p>' +
-        esc(L.grace ? tr('We closed the month in the red. This one I do not count: the bank will lend you money, use it.')
-          : L.left > 0 ? (L.months === 1 ? tr('We closed the month in the red. {left} more like this and I will have to let you go.', { left: L.left })
-          : tr('{n} months in the red in a row. {left} more and I will have to let you go.', { n: L.months, left: L.left }))
-          : tr('This is the last month I can carry the debt.')) + '</p>';
-      // session 4 · A2: the bank is the first way out
+      h += '<div class="letter"><b>✉️ ' + esc(tr('A letter from the owner')) + '</b><p>' + esc(letterText(L)) + '</p>';
+      // round 4 · B25: what is missing and when the plus comes
+      if (L.kind === 'count' || L.kind === 'grace') {
+        h += '<p class="muted">' + esc(tr('Short: {money}.', { money: fmtMoney(L.short) }) + ' ' + (L.plusLabel ? tr('By the season the plus comes in {month}.', { month: L.plusLabel }) : tr('No month with a plus is in sight at this pace.'))) + '</p>';
+      }
+      // session 4 · A2: the bank is the first way out; round 4 · B17: with the bank at its limit the letter says it is not
       if (L.room > 0) h += '<p class="bank">🏦 ' + esc(tr('The bank would lend you {money}.', { money: fmtMoney(L.room) })) + ' <button class="btn small" data-act="loan">' + esc(tr('Take a loan')) + ' ▸</button></p>';
-      if (L.sell && L.sell.length) {
+      else if (L.kind === 'count' || L.kind === 'grace') h += '<p class="bank">🏦 ' + esc(tr('The bank will not lend more: only selling a building helps.')) + '</p>';
+      if (L.sell && L.sell.length && (L.kind === 'count' || L.kind === 'grace')) {
         // the same building several times in one line: "3 × Stand C" with the sums
         const groups = [];
         for (const x of L.sell) {
@@ -192,6 +218,7 @@ const NightReport = (() => {
       }
       h += '</div>';
     }
+    h += noticeBlock(r.notices, esc);         // round 4 · B27/B28/B31
     // the body scrolls, the header and the buttons stay (styles.css): the Continue button is always in view
     h += '</div>' + (outlook.length ? '<ul class="nOutlook">' + outlook.map((s) => '<li>' + s + '</li>').join('') + '</ul>' : '') + '<div class="nFoot"><button class="btn small" data-act="finance">' + esc(tr('Finance')) + ' ▸</button><button class="btn small default" data-act="close">' + esc(tr('Continue')) + '</button></div>';
     card.innerHTML = h;
@@ -202,7 +229,7 @@ const NightReport = (() => {
     card.classList.toggle('folded', !(L && !r.over) && window.matchMedia('(max-width: 520px)').matches && !!document.querySelector('#trayList .task'));
     joined = [];
     clearTimeout(timer);
-    timer = setTimeout(() => { card.hidden = true; }, L ? NIGHT_LETTER_MS : NIGHT_CARD_MS);
+    timer = setTimeout(() => { card.hidden = true; }, L || (r.notices && r.notices.length) ? NIGHT_LETTER_MS : NIGHT_CARD_MS);
     Hud.closePop();           // round 3 · U2: the meters / pace popup does not hang over the card
   }
   card.addEventListener('click', (e) => {
