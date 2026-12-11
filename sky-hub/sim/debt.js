@@ -16,6 +16,8 @@
 // that runs out before it is below zero; B17/B45: with the bank at its limit there is no grace (the letter says so) and the
 // bankruptcy screen counts the grace month. Events: debtWarning { months, left, money, loan, sell, room, grace, kind,
 // short, next, plus }, bankrupt { screen }.
+// Round 4 · second pass: G2 — Finance.ops (the outlook of the money) leaves out the owner's one-off grants and counts the public-service grant while it is paid;
+// G3 — the grace month needs the bank's room to cover DEBT_GRACE_ROOM of the hole; G4 — a sale of a terminal the airlines fly from carries `loses` (the flights a day).
 
 const Debt = {
   state() {

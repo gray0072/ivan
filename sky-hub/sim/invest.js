@@ -11,7 +11,12 @@
 // airport turns away — but only when the resource it adds is what the market's bottleneck line names now (Market.bottlenecks:
 // a stand code, the runway, a terminal's desks); a stand or a runway that is not short earns nothing ("Not short now"). The
 // flights still unserved, the airport's income per flight and its traffic are averages of the year (12 months ahead /
-// behind), so the answer does not jump with the season. A payback quicker than INVEST_MIN_MONTHS that rests on an airline
+// behind), so the answer does not jump with the season. Round 4 · second pass (G1): "short" is the nights' bottleneck lines of the year
+// (INVEST_SHORT_MONTHS of the last 12, game.stats.shortHist — not the month of the day), the flights a building brings are what can really come
+// (the offers of the airlines it lets in + INVEST_BLOCKED of the flights its short resource holds back + the shops of its kind), never all the
+// unserved demand; a building that earns through flights cannot promise more profit than INVEST_EARN_SHARE of what the airport earns a month
+// (Loans.earnings, without grants); `first` is the first year's figure a month (INVEST_RAMP of the income, the cost from the first day); at double
+// traffic the same ceilings are doubled, so a stand that is not short does not pay back in a month. A payback quicker than INVEST_MIN_MONTHS that rests on an airline
 // coming is marked `cond` ("if an airline comes"). The buildings that earn nothing by themselves (the tower, the fire
 // station, the services' depots) are `need: true`: they are needed, not paid back. Systems have their own payback
 // (sim/systems.js Systems.payback). Used by the build cards, the Development screen, a terminal's Expand button and the
