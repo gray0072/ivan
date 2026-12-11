@@ -145,3 +145,13 @@ Sky.light(hour, month, lat)    // { tint: css colour, alpha, night: 0..1 } — t
 ```
 
 Notes from the portraits and weather track: `skin` is an index 0..7 or a `#rrggbb`; hair styles are `PortraitArt.STYLES`; `PortraitArt.canvas(p, size)` caches; `Sky.light`'s `month` is 0..11 (fractions allowed) in solar time; `camX`/`camY` are the camera's scroll in screen px; `windDir` is the screen direction the wind blows towards; `Sky.draw` takes `o.night` from `Sky.light().night`; extras `Sky.shade(c, w, h, L)`, `Sky.flash(t, storm)`, `Sky.sunElevation`. Draw order: the map, `Sky.shade`, the lamps (by `L.night`), `Sky.draw`. A realistic mix costs ≈ 1.5–2.5 ms a frame in headless Chrome.
+
+## 9. Playtest round 4 — what the shared data gained (2026-12-11)
+
+No id and no drawing signature changed; these are fields and values the sim, the UI and the tools now read.
+
+- **`data/airlines.js`:** 95 airlines (`national` 6, `regional` 19, `network` 16, `lcc` 14, `charter` 11, `longhaul` 16, `cargo` 7, `business` 6). New optional fields: `share` (× its kind's `AIRLINE_KINDS[kind].share` among the offers) and `fictional: true` (an invented airline with a plainly made-up name, six of them; its `src` says what it stands for). A flight-number prefix (`code`) is unique, except that a home airline's long-haul or domestic arm (`finnairLong`, `iberiaLong`, `icelandairDom`, `sasLong`) keeps its airline's own prefix; `Schedule` never gives two flights of one prefix the same number in a day. The liveries follow § 6.
+- **`data/countries.js`:** `first: 'easy' | 'tough'` — the New game card's badge ("Good for a first game" / "A tougher start"); absent = none. **`data/sites.js`:** `early2: true` (in `SITE_VARIANTS['is.capital']`) opens the second runway at `RUNWAY2_RANK_TIGHT` like `tight`, without changing the map; `hard: true` is shown as the "Tricky map" badge.
+- **`data/buildings.js`:** the bulldozer's drag is `'rect'` (was `'line'`). **`constants.js`:** `MINIMAL_AIRPORT` (the tools and tiles of the smallest working airport: what `startLoan` prices; `tools/minimal-airport.js` builds the same), `DIFFICULTY[d].loanYears`, `MOVE_SHARE` 0 and `MOVE_BUSY_STATES` (flight states of § `f.st` that block moving a runway or terminal).
+- **Events:** `weather` has a kind `'wind'` (a crosswind that closes a runway); `cantBuild` carries `short`; `debtWarning` carries `kind` (§ SPEC › Кредиты и банкротство).
+- **Shop and café brands** (`data/brands.js`) are a separate track's: read the count and the format there.
