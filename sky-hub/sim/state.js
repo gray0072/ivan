@@ -46,7 +46,8 @@ const run = {
   vehicleId: 0,
   moveTonight: null,              // the id of a runway or terminal the player will move at the night (the card's "Move tonight"; not saved)
   hold: false,                    // the UI's tool, ghost or drag is in hand (ui/placing.js): the clock waits while the airport cannot work yet (Month.held; not saved)
-  holdOff: false,                 // the player pressed a speed or Space: the clock goes on even with a tool in hand (not saved)
+  holdOff: false,                 // the player pressed a speed or Space: the clock goes on even with a tool in hand, until another tool is picked (Month.hand, toolPicked; not saved)
+  startHold: false,               // a new game waits, paused, for its first tool (game.js holdStart): the pace chip says so (not saved)
   nightLeft: 0,                   // real seconds (at 1×) of the night still to show; 0 = day
   occ: null,                      // Int32Array: building id on each tile, 0 = none (a terminal covers its whole plot)
   byId: new Map(),
@@ -128,7 +129,7 @@ function reindex() {
   run.linksDirty = true;
   run.dayAcc = 0;
   run.busyUntil = 0;
-  run.moveTonight = null; run.hold = false; run.holdOff = false;
+  run.moveTonight = null; run.hold = false; run.holdOff = false; run.startHold = false;
   run.frac = {};
   run.vehicles = [];
 }

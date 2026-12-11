@@ -17,16 +17,22 @@ const PACE_WHY = {
   idle: 'Nothing to do: time runs fast',
   dayOver: 'The day\'s flights are over: on to the night',
   empty: 'No flights yet: days pass quickly while you build',
-  hold: 'Time waits while you build: press a speed or Space to let it run'
+  night: 'The night: the day\'s flights are over',
+  // the clock stands (Month.waitWhy): this is the one place that says so; a touch screen has no Space
+  start: 'Paused: pick a tool below and build, the clock waits for you',
+  hold: 'Time waits while you build: press a speed or Space to let it run',
+  holdTouch: 'Time waits while you build: tap a speed to let it run'
 };
 // the icon of each (a slow turtle while your hands are needed, a fast rabbit when nothing is, the moon when the day's
 // flights are over, an hourglass while there are no flights yet): the HUD, its popup and the pause (Icons engine)
-const PACE_ICON = { tasks: '🐢', soon: '🐢', after: '🐢', slow: '🐢', idle: '🐇', dayOver: '🌙', empty: '⏳', hold: '⏸' };
+const PACE_ICON = { tasks: '🐢', soon: '🐢', after: '🐢', slow: '🐢', idle: '🐇', dayOver: '🌙', night: '🌙', empty: '⏳', start: '⏸', hold: '⏸', holdTouch: '⏸' };
 
 const Pace = {
   // { pace, why (a PACE_WHY key), text, n (tasks in the tray), slow (× the hour) }
   mode() {
     const d = game.day;
+    // the night of an airport that has had flights: its day is over (not "no flights yet")
+    if (game.phase === 'night' && (game.stats.firstFlight || Market.works().ok)) return this.res('empty', 'night', 0, 1);
     if (!d || game.phase !== 'day') return this.res('empty', 'empty', 0, 1);
     const n = d.tasks.length;
     if (n) {

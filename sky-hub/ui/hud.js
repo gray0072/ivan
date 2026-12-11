@@ -65,7 +65,8 @@ const Hud = (() => {
     popUpdate();
     // an offer waiting: the Airlines button glows
     el('airlinesBtn').classList.toggle('glow', !!game.offer);
-    const sp = String(run.speed);
+    // (round 5 · H2) while the clock waits for the builder no speed is lit: the pace chip says ⏸ and why
+    const sp = Month.held() ? 'held' : String(run.speed);
     if (last.speed !== sp) {
       last.speed = sp;
       document.querySelectorAll('#speeds button').forEach((b) => b.classList.toggle('on', b.dataset.speed === sp));

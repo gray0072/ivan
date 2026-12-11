@@ -118,12 +118,24 @@ const Day = {
 const Month = {
   // how fast the day goes now: 'busy' | 'idle' | 'empty' (sim/pace.js sets run.pace every frame)
   pace() { return HOUR_SECONDS[run.pace] ? run.pace : 'empty'; },
-  paceInfo() { return game ? (this.held() ? Pace.res('hold', 'hold', 0, 1) : Pace.mode()) : null; },
+  paceInfo() { if (!game) return null; const w = this.waitWhy(); return w ? Pace.res('hold', w, 0, 1) : Pace.mode(); },
   // the clock waits while a new airport cannot work yet (no flight has ever landed and Market.works says no) and the
-  // player has a tool, a ghost or a drag in hand (ui/placing.js sets run.hold): months of building cost 3–4 M each of
+  // player has a tool, a ghost or a drag in hand (game.js reports it through hand()): months of building cost 3–4 M each of
   // upkeep, and a newcomer needs half a minute for one action. A speed (or Space) pressed on purpose (run.holdOff)
-  // lets it run.
+  // lets it run — until the tool in hand changes: hand() and toolPicked() end that leave (round 5 · H1: it used to last for
+  // the whole game, and the nights then ran at 20 s a month under every later tool).
   held() { return !!game && run.hold && !run.holdOff && !game.over && !game.stats.firstFlight && !Market.works().ok; },
+  // why the clock stands now, for the HUD's pace chip (the only place that says it): null | 'start' (a new game, paused before
+  // its first tool) | 'hold' | 'holdTouch' (a tool in hand; a touch screen has no Space)
+  waitWhy() {
+    if (!game) return null;
+    if (this.held()) return typeof isCoarsePointer !== 'undefined' && isCoarsePointer ? 'holdTouch' : 'hold';
+    return run.startHold && !run.speed ? 'start' : null;
+  },
+  // the UI reports every frame whether a tool, a ghost or a drag is in hand; a change of that ends a speed's leave to run
+  hand(on) { on = !!on; if (on !== run.hold) run.holdOff = false; run.hold = on; },
+  // a (new) tool was picked: the clock waits again, also from one tool straight to another
+  toolPicked() { run.holdOff = false; },
   speed() { return SPEEDS[run.speed] || 0; },
   setSpeed(i) { run.speed = clamp(i | 0, 0, SPEEDS.length - 1); GameEvents.emit('speed', { speed: run.speed }); },
   // a task came to the tray while the clock runs faster than SPEED_ON_TASK (4×: its deadline is under 2 real seconds,
