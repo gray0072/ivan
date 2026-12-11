@@ -54,7 +54,7 @@ const Schedule = {
     return out;
   },
   // n flights of an airline between lo and hi into `out`
-  airline(out, id, n, lo, hi, dry, salt) {
+  airline(out, id, n, lo, hi, dry, salt, taken) {
     const al = game.airlines[id], A = AIRLINES[id];
     let type = al.type;
     if (!type || Airlines.typeMissing(type).length) type = Airlines.typeFor(id);
@@ -73,7 +73,10 @@ const Schedule = {
       let std = Math.round(this.quantile(A.kind, q, lo + turn, hi) / 5) * 5;
       std = clamp(std, lo + turn, hi);
       const sta = std - turn;
-      out.push(this.flight(id, type, t2 && i % 2 ? t2 : t, base + 2 * i, Math.round(sta), Math.round(std), rnd, dry));
+      // (a home airline's second arm shares its prefix — SK, AY, FI, IB: never the same flight number twice in a day)
+      let num = base + 2 * i;
+      while (out.some((f) => f.al !== id && f.no === A.code + ' ' + num) || (taken && taken.some((f) => f.no === A.code + ' ' + num))) num += 2;
+      out.push(this.flight(id, type, t2 && i % 2 ? t2 : t, num, Math.round(sta), Math.round(std), rnd, dry));
     }
   },
   flight(id, type, t, num, sta, std, rnd, dry) {
@@ -99,7 +102,7 @@ const Schedule = {
     const n = Airlines.flightsToday(id);
     const [lo, hi] = this.window(game.clock + TODAY_LEAD);
     const list = [];
-    this.airline(list, id, n, lo, hi, false, 'today');
+    this.airline(list, id, n, lo, hi, false, 'today', d.flights);
     for (const f of list) d.flights.push(f);
     d.flights.sort((a, b) => a.eta - b.eta);
     d.st.scheduled += list.length;
