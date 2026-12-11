@@ -21,13 +21,12 @@ let preview = false;      // the game on screen is only the menu's background (n
 let lastSpeed = SPEED_DEFAULT;
 let saveT = 0;
 // a new game waits, paused, until the first tool is picked or a speed key pressed: the player reads the first hint
-// instead of watching the days and the money run (a hint line at the bottom says so)
+// instead of watching the days and the money run (the pace chip in the HUD says so: Month.waitWhy)
 let startHold = false;
-function holdStart(on) { startHold = on; $('startHold').hidden = !(on && state === 'playing'); }
+function holdStart(on) { startHold = on; run.startHold = on; }
 // the Shift+letter cheats (sim/cheats.js) answer only in a page opened with ?cheats (the console's Cheats.* always work):
 // a stray Shift+N must not skip a month and mark a real game as cheated
 const CHEATS_ON = /[?&]cheats(=|&|$)/.test(location.search);
-let holdTold = false;     // the banner about the clock waiting was shown in this game
 
 const $ = (id) => document.getElementById(id);
 
@@ -106,7 +105,7 @@ function setSpeed(i) {
 }
 // a speed or Space pressed by the player: also lets the clock run while a tool is in hand (Month.held)
 function userSpeed(i) {
-  if (Month.held()) { run.holdOff = true; Hud.banner(tr('The clock runs now, even with a tool in hand')); }
+  if (Month.held() && i > 0) run.holdOff = true;
   setSpeed(i);
 }
 function onKey(e) {
@@ -213,7 +212,6 @@ function save() {
 function setPlayingUi(on) {
   Hud.setVisible(on);
   BuildBar.visible = on;
-  $('startHold').hidden = !(on && startHold);
   if (!on) { Cards.close(); Placing.clear(); BuildBar.pick(null); Tray.cancel(); NightReport.hide(); $('tip').style.display = 'none'; $('modeMenu').hidden = true; }
   else MapModes.sync();
 }
@@ -252,7 +250,6 @@ function openNewGame() {
 }
 NewGame.onStart = (o) => {
   newGame(o);
-  holdTold = false;
   preview = false;
   Iso.setLow(false);        // a hitch of the menu must not leave the new game in the simple drawing (showGame redraws the caches)
   slowT = 0; goodT = 0;
@@ -347,14 +344,15 @@ $('moneyChip').addEventListener('click', () => openScreen('finance'));
 $('airlinesBtn').addEventListener('click', () => openScreen('airlines'));
 $('alertChip').addEventListener('click', () => openScreen('finance', { tab: 'ops' }));
 document.querySelectorAll('#speeds button').forEach((b) => b.addEventListener('click', () => { userSpeed(+b.dataset.speed); Sfx.click(); }));
-BuildBar.onPick = (t) => { Placing.picked(t); if (t) { Cards.close(); if (startHold) setSpeed(lastSpeed || SPEED_DEFAULT); } };
+BuildBar.onPick = (t) => { Placing.picked(t); if (t) { Month.toolPicked(); Cards.close(); if (startHold) setSpeed(lastSpeed || SPEED_DEFAULT); } };
 
 // ---------- what the logic reports ----------
 GameEvents.on('cantBuild', (e) => {
   if (state !== 'playing' || !e.reason) return;
   // a refusal for money says how much is short and what the bank would lend (track C), the first time with the Finance hint
-  if (e.short > 0) { Hud.banner(lackText(e.short, true)); Hints.poor(e.short); } else Hud.banner(tr(e.reason));
-  // refused by the runway's strip or approach zone: the first time, how to make room (move the runway)
+  if (e.short > 0) { Hud.banner(lackText(e.short, true)); Hints.poor(e.short); } else Hud.banner(tr(e.detail || e.reason));
+  // refused by the runway's strip or approach zone (one tile or many: e.reason is the plain text, e.detail has the count):
+  // the first time, how to make room (move the runway)
   if (e.reason === tr('Runway safety strip: nothing may stand here') || e.reason === tr('Approach zone: nothing tall here')) Hints.strip();
 });
 GameEvents.on('taskNew', () => { if (live() && Month.slowForTask()) Hud.banner('🐢 ' + tr('A task is waiting: back to normal speed')); });
@@ -463,8 +461,7 @@ function loop(now) {
   }
   if (state === 'playing') {
     // the clock waits for a first-time builder with a tool, a ghost or a drag in hand (sim/month.js held)
-    run.hold = !preview && (!!BuildBar.tool || Placing.busy);
-    if (run.hold && !holdTold && Month.held()) { holdTold = true; Hud.banner(tr('⏸ The clock waits while you build: press a speed or Space to let it run')); }
+    Month.hand(!preview && (!!BuildBar.tool || Placing.busy));
     Month.update(dt);
     panKeys(dt);
     saveT += dt;

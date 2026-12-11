@@ -19,6 +19,9 @@ const DIFFICULTY_TEXT = {
   hard: 'Little money: the smallest airport needs every coin and a loan; three months in the red at most (the first is forgiven while the bank still lends).'
 };
 
+// (round 5 · H9) said wherever the start loan is: the 20-odd M of the start is only the beginning
+const LOAN_LATER = 'Later you will borrow more: the loan has a ceiling set by your years of earnings.';
+
 const Screens = (() => {
   const overlay = document.getElementById('overlay');
   const panels = {
@@ -143,7 +146,7 @@ const Screens = (() => {
     const c = game && COUNTRIES[game.country] ? game.country : 'se', s = game && game.site ? game.site : 'capital';
     const need = startLoan(c, s, 'hard');
     document.getElementById('helpLoan').textContent = need.loan > 0
-      ? tr('On Hard the start money is a little short of the smallest airport: you will need a loan of about {money} before the first flight (Finance 🪙, Take a loan).', { money: fmtMoney(need.loan) }) : '';
+      ? tr('On Hard the start money is a little short of the smallest airport: you will need a loan of about {money} before the first flight (Finance 🪙, Take a loan).', { money: fmtMoney(need.loan) }) + ' ' + tr(LOAN_LATER) : '';
   }
   // `saved` is the readable save to lose, or null for an unreadable one
   function confirmNew(saved) {

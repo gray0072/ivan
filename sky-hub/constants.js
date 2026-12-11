@@ -626,6 +626,7 @@ const RANK_CARD_DELAY_MS = 250; // a new rank's card opens this long after the r
 // session 5: the first-game hints (ui/hints.js) and the sound's polish (core/audio.js, ui/sounds.js)
 const HINT_FIRST_MS = 1500;     // a new game waits this long before its first hint (the start banner first)
 const HINT_MS = 14000;          // an event's hint (the first offer, task, night, rank, full tray, debt) stays this long
+const HINT_RULES_MS = 10000;    // round 5 · H5: the ground rules' hint stays this long (or until the next building is ordered): it hid the next steps' hints for 14 s
 const HINT_GAP_MS = 1200;       // the pause between one hint going and the next one coming
 const HINT_CHECK_MS = 250;      // the hints look at the game this often
 const BELT_FULL_CROWD = 60;     // people at the baggage claims near the screen's centre at which the belts are loudest
@@ -639,7 +640,7 @@ const MINIMAL_AIRPORT = {       // the smallest airport that works (tools/minima
 };
 const FIRST_RESERVE = 10 * MIO; // the cash the first months of upkeep need after the smallest airport is built (× the country's prices): the start loan covers the gap plus this
 const CONFIRM_SHARE = 0.25;     // a line, a rectangle or a purchase that costs more than this share of the money asks "Build for X?" first
-const CONFIRM_KEEP = 15 * MIO;  // … or leaves less than this (× the country's prices) in the bank
+const CONFIRM_KEEP = 10 * MIO;  // … or leaves less than this (× the country's prices) in the bank (round 5 · H8: was 15, above all the cash of a Hard start: every stroke of 3–5 M asked "Only X would be left") …
 const CONFIRM_FLOOR = 3 * MIO;  // … but a purchase under this (× the country's prices) never asks
 const CONFIRM_DEMOLISH =10 * MIO;      // the bulldozer asks before it takes down buildings worth more than this together (× the country's prices)
 const NOISE_PREVIEW_FLIGHTS = [30, 120];   // the runway ghost quotes the Neighbours points the noise would cost at these flights a day …

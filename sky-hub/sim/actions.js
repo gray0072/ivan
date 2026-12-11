@@ -312,7 +312,9 @@ const Actions = {
   },
 
   fail(tool, c) {
-    GameEvents.emit('cantBuild', { tool, reason: c.detail || c.reason, short: c.short || 0 });
+    // reason: the refusal itself (the same text for one tile or sixteen: the UI tells the strip's from the approach's by it);
+    // detail: the same with its tile count ("…: 16 tiles") when there are several (round 5 · H3: the hint never matched it)
+    GameEvents.emit('cantBuild', { tool, reason: c.reason, detail: c.detail || c.reason, short: c.short || 0 });
     return { ok: false, reason: c.reason, detail: c.detail || c.reason, cost: c.cost || 0, short: c.short || 0 };
   }
 };

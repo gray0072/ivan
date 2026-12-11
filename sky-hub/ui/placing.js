@@ -68,6 +68,7 @@ const Placing = (() => {
     const id = curId();
     let ghost = null, line = null;
     if (drag) line = { tool: drag.tool, check: drag.check };
+    else if (asking && asking.one) ghost = { tool: asking.one.tool, o: asking.one.o, check: asking.check, fp: asking.check.fp };
     else if (asking) line = { tool: asking.d.tool, check: asking.check };
     else if (pending) ghost = ghostAt(pending.tool, pending.u, pending.v);
     else if (id && !toolOf(id).drag && hoverAt && !lastTouch) ghost = ghostAt(id, hoverAt.u, hoverAt.v);
@@ -85,6 +86,12 @@ const Placing = (() => {
     let m = game.money, sum = 0;
     for (const s of c.steps || []) { if (m < s.cost) break; m -= s.cost; sum += s.cost; }
     return sum;
+  }
+  // how many of a line's or a rectangle's steps the money pays
+  function affordable(c) {
+    let m = game.money, n = 0;
+    for (const s of c.steps || []) { if (m < s.cost) break; m -= s.cost; n++; }
+    return n;
   }
   // what a bulldozer would take down: { list: [b], value, back, text } or null with no building in it
   function bulldozeInfo(c) {
@@ -108,12 +115,22 @@ const Placing = (() => {
       if (!info || info.value <= CONFIRM_DEMOLISH * price) return '';
       return tr('Demolish for good? {lines}', { lines: bulldozeLines(info).join(' · ') });
     }
-    const spend = spending(c);
-    if (spend < CONFIRM_FLOOR * price) return '';
+    const spend = spending(c), n = affordable(c), m = c.steps.length;
     const buy = t.type === 'buyLand' || t.type === 'buyHouses', left = game.money - spend;
     const p = Math.round(spend / Math.max(1, game.money) * 100);
-    if (spend > game.money * CONFIRM_SHARE) return tr(buy ? 'Buy for {money}? ({p} % of your money)' : 'Build for {money}? ({p} % of your money)', { money: fmtMoney(spend), p });
-    if (left < CONFIRM_KEEP * price) return tr(buy ? 'Buy for {money}? Only {left} would be left' : 'Build for {money}? Only {left} would be left', { money: fmtMoney(spend), left: fmtMoney(Math.max(0, left)) });
+    // (round 5 · H8) the money covers only part of it: say so, with the tiles that will be built
+    if (n > 0 && n < m) return tr(buy ? 'Buy {n} of {m} tiles for {money}? ({p} % of your money)' : 'Build {n} of {m} tiles for {money}? ({p} % of your money)', { n, m, money: fmtMoney(spend), p });
+    const kind = confirmKind(spend);
+    if (kind === 'share') return tr(buy ? 'Buy for {money}? ({p} % of your money)' : 'Build for {money}? ({p} % of your money)', { money: fmtMoney(spend), p });
+    if (kind === 'keep') return tr(buy ? 'Buy for {money}? Only {left} would be left' : 'Build for {money}? Only {left} would be left', { money: fmtMoney(spend), left: fmtMoney(Math.max(0, left)) });
+    return '';
+  }
+  // a single building (a click on the map, not a line): asked about when it costs a lot (a runway, a terminal); '' = build it
+  function questionOne(c) {
+    if (!c || !c.ok || !(c.cost > 0)) return '';
+    const kind = confirmKind(c.cost), p = Math.round(c.cost / Math.max(1, game.money) * 100);
+    if (kind === 'share') return tr('Build for {money}? ({p} % of your money)', { money: fmtMoney(c.cost), p });
+    if (kind === 'keep') return tr('Build for {money}? Only {left} would be left', { money: fmtMoney(c.cost), left: fmtMoney(Math.max(0, game.money - c.cost)) });
     return '';
   }
   function showAsk(text) {
@@ -239,11 +256,12 @@ const Placing = (() => {
   }
   function confirm() {
     if (asking) {
-      const d = asking.d;
+      const a = asking;
       asking = null;
       $('confirmBar').hidden = true;
       $('askBox').hidden = true;
-      Actions.tiles(d.tool, d.x0, d.y0, d.x1, d.y1);
+      if (a.one) place(a.one.tool, a.one.o);
+      else Actions.tiles(a.d.tool, a.d.x0, a.d.y0, a.d.x1, a.d.y1);
       return;
     }
     if (!pending) return;
@@ -319,7 +337,10 @@ const Placing = (() => {
       $('placeRot').hidden = !BuildBar.oriented(t);
       return true;
     }
-    place(id, ghostAt(id, m.u, m.v).o);
+    // (round 5 · H8) a costly single building asks first, as a line does; the ✔ of a touch screen's ghost is the answer already
+    const g = ghostAt(id, m.u, m.v), q = questionOne(g.check);
+    if (q) { asking = { one: { tool: id, o: g.o }, check: g.check, text: q }; showAsk(q); Sfx.click(); return true; }
+    place(id, g.o);
     return true;
   }
   function onDragStart(x, y, touch) {

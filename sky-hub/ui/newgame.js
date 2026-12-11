@@ -151,7 +151,7 @@ const NewGame = (() => {
           '<span class="title">' + esc(tr(DIFFICULTY_NAMES[d])) + '</span>' +
           '<span>' + esc(tr('Start money: 🪙 {money}', { money: fmtMoney(DIFFICULTY[d].budget * price * (st.site ? siteDef(st.country, st.site).startMul || 1 : 1)) })) + '</span>' +
           '<span class="muted">' + esc(tr(DIFFICULTY_TEXT[d])) + '</span>' +
-          (need.loan > 0 ? '<span class="con">' + esc(tr('You will need a loan of about {money} before the first flight', { money: fmtMoney(need.loan) })) + '</span>' : '') +
+          (need.loan > 0 ? '<span class="con">' + esc(tr('You will need a loan of about {money} before the first flight', { money: fmtMoney(need.loan) }) + '. ' + tr(LOAN_LATER)) + '</span>' : '') +
           '</button>';
       }).join('') + '</div>';
     } else {
