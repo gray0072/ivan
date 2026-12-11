@@ -40,9 +40,9 @@ const BrandArt = (() => {
       let size = Math.min(h * 0.42, 15);
       c.font = '700 ' + size + 'px Arial, sans-serif';
       c.textAlign = 'left';
-      let name = b.name;
+      let name = b.short || b.name;     // `short`: the data's own short form for a long name (brands-check)
       while (c.measureText(name).width > tw && size > 6) { size -= 0.5; c.font = '700 ' + size + 'px Arial, sans-serif'; }
-      while (c.measureText(name).width > tw && name.length > 3) name = name.slice(0, -2) + '.';
+      while (c.measureText(name).width > tw && name.length > 3) name = name.replace(/\.?$/, '').slice(0, -1) + '.';
       c.fillText(name, tx, cy + 1);
     }
     c.restore();
