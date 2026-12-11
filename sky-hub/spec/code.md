@@ -17,7 +17,7 @@ Plain scripts, loaded in this order (contracts § 4); every top-level name below
 | `data/ranks.js` | `RANKS` |
 | `data/aircraft.js` | `AIRCRAFT` (session 2: the 15 types of contracts § 6 with `mtow`, `seats`, `freight`, `turn`, `code`, `fire`, `runway`, `src`, `check`) |
 | `data/airlines.js` | `AIRLINE_KINDS`, `AIRLINES` (95 airlines, round 4 · E: 89 real and 6 invented, `fictional: true`; `name`, `code`, `kind`, `home`, `intlHome`, `countries`, `types`, `temper`, `livery`, `src`, `check`, and the optional `share` — × the kind's `share` among the offers) |
-| `data/brands.js` | `BRAND_PLACE_SIZES`, `BRANDS` (real shop and café chains: `name`, `kind`, `size`, `rent`, `spend`, `fit`, `countries`, `sign`, `glyph`, `check`) |
+| `data/brands.js` | `BRAND_PLACE_SIZES`, `BRANDS` (64 real shop and café chains, the country's own first: `name`, `kind`, `size`, `rent`, `spend`, `fit`, `countries`, `sign`, `glyph`, `check`; `node sky-hub/tools/brands-check.js` checks the data) |
 | `data/domains.js` | `DOMAINS` (the services' ladder: 0 by hand, 1 people, 2 a system, 3 integrated — each service's department, union, chief's outfit, vetting, the work its staff grow with (`unit`, `per`, `reach`), and per level staff, price, licence, delay, right, eff, IT jobs, mtbf, fix), `TASK_DOMAIN` |
 | `data/people.js` | `PEOPLE_NAMES` (first names and surnames by country; `lastF` / `lastM` in Greece and Iceland, two surnames in Spain), `CHIEF_TRAITS` (strengths and weaknesses with their perks), `DEPT_IT` |
 | `data/weather.js` | `WEATHER` (session 4: by country — the latitude, the chances by month of snow, freezing rain, fog, storms, gales, heat and the northern lights), `WEATHER_SITES` (each site's changes) |
