@@ -248,6 +248,8 @@ const Actions = {
   startPromo() { return Calendar.startPromo(); },
   // the marketing campaign (round 2 · T2; sim/calendar.js)
   startCampaign() { return Calendar.startCampaign(); },
+  // round 3 · LATE: a level of a grand programme (sim/programmes.js)
+  buyProgramme(id) { return Programmes.buy(id); },
 
   // ── people and automation (session 3) ──
   // a service to a level 0..3 (up or down); how = 'retrain' | 'fire' for the jobs it frees → Systems.check's numbers
@@ -292,6 +294,7 @@ const Actions = {
   },
   // say no to an owner's ask: the next one opens
   dismissAsk(id) { return Asks.dismiss(id); },
+  takeAsk(id) { return Asks.take(id); },   // (round 3 · LATE) an ask from the later list opens again
   // continue from a checkpoint (the bankruptcy screen, the pause's Saves); difficulty: the screen's choice
   restoreCheckpoint(id, difficulty) {
     const g = Checkpoints.restore(id, difficulty);

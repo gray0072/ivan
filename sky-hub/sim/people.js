@@ -387,7 +387,7 @@ const People = {
       const d = p.depts[id], away = this.away(id);
       d.fatigue = clamp(d.fatigue + (clamp(away * FATIGUE_AWAY * this.perk(id, 'fatigue'), 0, 100) - d.fatigue) * FATIGUE_DRIFT, 0, 100);
       d.bonus *= MORALE_BONUS_KEEP;
-      const target = MORALE_BASE + d.bonus + this.perk(id, 'morale') - d.fatigue * MORALE_FATIGUE;
+      const target = MORALE_BASE + d.bonus + this.perk(id, 'morale') - d.fatigue * MORALE_FATIGUE + Programmes.moralePts();   // (round 3 · LATE: the staff academy)
       d.morale = clamp(d.morale + (target - d.morale) * MORALE_DRIFT, 0, 100);
       if (this.ready(id)) d.skill = Math.min(SKILL_MAX, d.skill + SKILL_MONTH * (1 + this.perk(id, 'skill')));
       d.union.mood = clamp(d.union.mood + (60 - d.union.mood) * 0.1, 0, 100);

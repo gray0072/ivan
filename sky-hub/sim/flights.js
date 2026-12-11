@@ -142,7 +142,9 @@ const Flights = {
   touchdown(f) {
     f.landed = f.landAt;
     const A = AIRCRAFT[f.type];
-    Finance.earn('landing', A.mtow * LANDING_FEE_PER_T * this.chargeK(f));
+    const landing = A.mtow * LANDING_FEE_PER_T * this.chargeK(f);
+    Finance.earn('landing', landing);
+    f.fees = landing;   // (round 3 · BAL: what the flight pays the airport, for the cap of its delay fine)
     game.day.st.arr++;
     if (!game.stats.firstFlight) game.stats.firstFlight = { month: game.month, clock: f.landed, no: f.no };
     GameEvents.emit('flightLanded', { f });
@@ -181,10 +183,12 @@ const Flights = {
     f.delay = Math.max(0, t - f.std);
     f.adelay = Math.max(0, t - Math.max(f.std, f.earliest || f.std));
     const pax = Math.max(0, Math.round(f.checked));
-    if (pax) Finance.earn('pax', pax * PAX_FEE * this.chargeK(f));
-    if (f.freight) Finance.earn('cargo', f.freight * CARGO_FEE_PER_T * this.chargeK(f));
-    if (f.inBlock !== null && t - f.inBlock > STAND_FREE_MIN) Finance.earn('stands', (t - f.inBlock - STAND_FREE_MIN) / 60 * STAND_FEE_HOUR * A.mtow / 80 * countryDef().price);
-    if (f.adelay > ONTIME_MIN) Finance.spend('fines', Math.min(f.adelay - ONTIME_MIN, DELAY_FINE_CAP_MIN) * DELAY_FINE_MIN * A.mtow / 80 * Airlines.temper(f.al).punctual * countryDef().price);
+    const fee = (kind, v) => { Finance.earn(kind, v); f.fees = (f.fees || 0) + v; };
+    if (pax) fee('pax', pax * PAX_FEE * this.chargeK(f));
+    if (f.freight) fee('cargo', f.freight * CARGO_FEE_PER_T * this.chargeK(f));
+    if (f.inBlock !== null && t - f.inBlock > STAND_FREE_MIN) fee('stands', (t - f.inBlock - STAND_FREE_MIN) / 60 * STAND_FEE_HOUR * A.mtow / 80 * countryDef().price);
+    // (round 3 · BAL: a flight's delay fine is at most DELAY_FINE_FEE_X × what the flight paid the airport — a jammed summer peak at Spain's capital fined 740 M a month against 300 M of income and bankrupted a sensible game)
+    if (f.adelay > ONTIME_MIN) Finance.spend('fines', Math.min(Math.min(f.adelay - ONTIME_MIN, DELAY_FINE_CAP_MIN) * DELAY_FINE_MIN * A.mtow / 80 * Airlines.temper(f.al).punctual * countryDef().price, (f.fees || 0) * DELAY_FINE_FEE_X));
     // bags not sorted onto it are lost
     const lost = Math.max(0, Math.round((f.bagsOut || 0) - (f.bagsSorted || 0)));
     if (lost) { f.lostBags += lost; d.st.lostBags += lost; this.dropBags(f); }

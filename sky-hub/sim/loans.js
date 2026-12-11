@@ -5,7 +5,7 @@
 // (session 4: the bank lends on the earnings too, so a growing airport can borrow for its next terminal), but at least
 // LOAN_MIN — × the difficulty's loanMul and the country's price level — so even Hard can borrow what the minimal
 // airport lacks at the start. Take and Repay
-// move it by LOAN_STEP (or what is left); the interest (LOAN_RATE a year) is paid every night. Used by Actions
+// move it by LOAN_STEP (or what is left); the interest (LOAN_RATE a year, more when the loan is many years of earnings: rate()) is paid every night. Used by Actions
 // (takeLoan, repayLoan), sim/month.js (the night) and the Finance screen. Events: loan { loan, delta }.
 
 const Loans = {
@@ -24,16 +24,35 @@ const Loans = {
     }
     return Math.max(0, s / h.length);
   },
+  // what the airport takes in a month (the same months, without the loan and its refunds): the base of the leverage (rate): a year of it is what the loan is measured in
+  income() {
+    const h = ((game.finance && game.finance.history) || []).slice(-LOAN_PROFIT_SPAN);
+    if (!h.length) return 0;
+    const skipIn = { loan: 1, refund: 1, cheat: 1 };
+    let s = 0;
+    for (const e of h) for (const k in e.in) if (!skipIn[k]) s += e.in[k] || 0;
+    return s / h.length;
+  },
   limit() {
     const k = diff().loanMul * countryDef().price;
     const lend = (LOAN_VALUE_SHARE * this.built() + LOAN_PROFIT_MONTHS * this.earnings()) * diff().loanMul;
-    return Math.round(Math.max(LOAN_MIN * k, lend) / MIO) * MIO;
+    // (round 3 · BAL: the floor grows with the rank — a poor start (Hard, Iceland, the islands) could not afford the cheapest terminal that opens the next kind of airline)
+    const floor = LOAN_MIN * (1 + LOAN_MIN_RANK_STEP * Math.max(0, game.rank - 1));
+    return Math.round(Math.max(floor * k, lend) / MIO) * MIO;
   },
   room() { return Math.max(0, this.limit() - (game.loan || 0)); },
+  // the interest a year now (round 3 · BAL): LOAN_RATE up to rank LOAN_LEVERAGE_RANK; from it the rate rises with how many years of the
+  // airport's income the loan is (above LOAN_LEVERAGE_FREE years: + LOAN_LEVERAGE_K of the rate for every further year, at most × LOAN_RATE_MAX_X) —
+  // an airport that borrows far beyond what it earns pays for it, and one that borrows for growth (a few months of earnings) does not notice
+  rate() {
+    if (game.rank < LOAN_LEVERAGE_RANK || !(game.loan > 0)) return LOAN_RATE;
+    const years = game.loan / Math.max(MIO, MONTHS_PER_YEAR * this.income());
+    return LOAN_RATE * Math.min(LOAN_RATE_MAX_X, 1 + LOAN_LEVERAGE_K * Math.max(0, years - LOAN_LEVERAGE_FREE));
+  },
   // interest a month now
-  interest() { return Math.round((game.loan || 0) * LOAN_RATE / MONTHS_PER_YEAR); },
+  interest() { return Math.round((game.loan || 0) * this.rate() / MONTHS_PER_YEAR); },
   // the state for the Finance screen: { loan, limit, room, interest, rate }
-  info() { return { loan: game.loan || 0, limit: this.limit(), room: this.room(), interest: this.interest(), rate: LOAN_RATE }; },
+  info() { return { loan: game.loan || 0, limit: this.limit(), room: this.room(), interest: this.interest(), rate: this.rate() }; },
   take(amount) {
     const a = Math.min(amount === undefined ? LOAN_STEP : Math.max(0, Math.round(amount)), this.room());
     if (a <= 0) return { ok: false, reason: tr('The loan is at its limit'), cost: 0 };

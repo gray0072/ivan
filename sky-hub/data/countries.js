@@ -91,7 +91,7 @@ const COUNTRIES = {
     }
   },
   es: {
-    name: 'Spain', capital: 'Madrid', wage: 0.8, price: 0.8,
+    name: 'Spain', capital: 'Madrid', wage: 0.8, price: 0.8, rankK: 0.9,   // (round 3 · BAL: 0.9 — the capital's terminal row runs out of room at 27–28 M, the airlines' moods fall to 25 and nothing grows: rank 6 at 27 M instead of 30)
     climate: 'Hot summers, mild winters',
     special: 'Heat, a summer peak × 2, queues of tourists',
     demandText: 'Resorts, low-cost airlines, a huge summer season',
@@ -116,7 +116,7 @@ const COUNTRIES = {
     sites: ['capital', 'island'], pso: ['island'],
     siteNames: { capital: 'Near Athens', island: 'Aegean island' },
     wind: [0.30, 0.20, 0.06, 0.04, 0.12, 0.12, 0.06, 0.10],
-    demand: { dom: 0.2, intl: 0.2, lcc: 0.25, charter: 0.35 },
+    demand: { dom: 0.2, intl: 0.2, lcc: 0.32, charter: 0.28 },   // (round 3 · BAL: lcc 0.25 → 0.32, charter 0.35 → 0.28 — a low-cost-only airport stalled at rank 4 with ≈ 11 M of the 12.3 M a year rank 5 needs)
     season: [0.35, 0.35, 0.5, 0.8, 1.3, 2.2, 3, 3, 2, 1, 0.4, 0.4],
     snow: false,
     land: { forest: 0.2, lakes: 0, fields: 0.3, rock: 0, hills: 0.55 },

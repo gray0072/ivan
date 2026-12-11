@@ -66,7 +66,11 @@ const Meters = {
   lost(f) {
     const al = game.airlines[f.al];
     if (al && f.why !== 'night') al.mood = clamp(al.mood - 6 / Math.max(0.5, Airlines.temper(f.al).patience), 0, 100);
-    if (!f.cargo && !f.biz) game.meters.passengers = clamp(game.meters.passengers - 1.5, 0, 100);
+    // (round 3 · LATE: a day of 200 lost flights took Passengers from 90 to 0: all the lost flights of a day take METER_LOST_DAY points at most, by their share of the day's flights)
+    if (!f.cargo && !f.biz) {
+      const n = game.day && game.day.st ? Math.max(1, game.day.st.scheduled) : 1;
+      game.meters.passengers = clamp(game.meters.passengers - Math.min(METER_LOST_FLIGHT, METER_LOST_DAY / n), 0, 100);
+    }
   },
   // the night: the Airlines meter from the moods; → the change of each meter this month (for the night report)
   month(before) {
@@ -100,7 +104,7 @@ const Meters = {
   neighboursTarget(tr0) {
     const t = tr0 || this.traffic();
     const houses = noiseHouses().houses;
-    const noise = Math.min(NEIGH_NOISE_MAX, houses * t.flights * NEIGH_NOISE_K * (1 + NEIGH_NIGHT_X * t.night));
+    const noise = Math.min(NEIGH_NOISE_MAX, houses * t.flights * NEIGH_NOISE_K * (1 + NEIGH_NIGHT_X * t.night)) * Programmes.noiseK();   // (round 3 · LATE: the noise insulation programme)
     const cars = Math.min(NEIGH_CARS_MAX, t.paxDep * 0.25 * (1 - Market.transitShare()) * NEIGH_CARS_K * 10);
     const staff = Finance.monthly().staff + People.wages().jobs;
     const jobs = Math.min(NEIGH_JOBS_MAX, staff * NEIGH_JOBS_K);
@@ -195,7 +199,8 @@ const Meters = {
     for (const k of Object.keys(GREEN_TRANSIT)) if (game.buildings.some((b) => b.type === k && !b.build)) transit += GREEN_TRANSIT[k];
     const deice = Systems.level('deice') >= 3 ? 5 : 0;
     const energy = Math.min(GREEN_ENERGY_MAX, Finance.energy() / MIO * GREEN_ENERGY_K / countryDef().price);
-    return { target: clamp(GREEN_BASE + solar + transit + deice - energy, 0, 100), solar, transit, deice, energy };
+    const prog = Programmes.greenPts();   // (round 3 · LATE: the green programme)
+    return { target: clamp(GREEN_BASE + solar + transit + deice + prog - energy, 0, 100), solar, transit, deice, energy, prog };
   },
   // the night (sim/month.js, before the report): Neighbours, Safety, Green move; their letters, closures, an airprox
   night() {

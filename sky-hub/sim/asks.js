@@ -4,32 +4,57 @@
 // (ASKS_ACTIVE), the next in the list whose rank has come opening as one is done; each has a check and a progress
 // (0..1 and a short text like "2 / 3"), and pays its grant (× the country's price level, the line `grant`) when it is
 // done; one that cannot be done any more fails, one the player dismisses is skipped. Checked at dawn, every hour of the
-// played day and at the night (the months-long ones count at the night). game.asks = { open: [{ id, since, run }],
-// done: { id: { month, grant, failed?, skipped? } } }. Used by sim/month.js, Actions (dismissAsk) and the HUD's ask
-// line (`list()`). Events: askNew { ask }, askDone { ask, grant }, askFailed { ask }.
+// played day and at the night (the months-long ones count at the night). game.asks = { open: [{ id, since, run, best,
+// moved, def? }], done: { id: { month, grant, failed?, skipped?, postponed? } }, later: [{ id, month, dismissed? }],
+// endless: n }. Round 3 · LATE: asks do not block each other — an ask of rank ASK_STALE_RANK or more whose progress has
+// not moved for ASK_STALE_MONTHS is postponed to `later` (a dismissed one goes there too, to be taken again: `take`), a
+// postponed one comes back by itself after ASK_RETRY_MONTHS when no fresh ask can open; with nothing left from rank
+// FINALE_RANK the owner asks something new from the airport as it is (data/asks.js ASK_ENDLESS: an open entry then
+// carries its own `def`), so the list is never empty. paxYear / flights asks marked `scale` are the goal × the site's
+// share (Ranks.k). Used by sim/month.js, Actions (dismissAsk, takeAsk) and the HUD's ask line (`list()`, `laterList()`).
+// Events: askNew { ask }, askDone { ask, grant }, askFailed { ask }, askLater { ask }.
 
 const Asks = {
   state() {
-    if (!game.asks) game.asks = { open: [], done: {} };
-    return game.asks;
+    if (!game.asks) game.asks = { open: [], done: {}, later: [], endless: 0 };
+    const s = game.asks;
+    if (!s.later) s.later = [];
+    if (!s.endless) s.endless = 0;
+    return s;
   },
   def(id) { return ASKS.find((a) => a.id === id) || null; },
+  // the definition of an open entry (an endless ask carries its own)
+  defOf(o) { return o.def || this.def(o.id); },
+  // the goal's number: scaled by the site for the big-airport goals
+  goalN(a) {
+    const g = a.goal;
+    if (g.scale && (g.kind === 'paxYear' || g.kind === 'flights')) {
+      const step = g.kind === 'flights' ? 10 : 1;
+      return Math.max(step, Math.round(g.n * Ranks.k() / step) * step);
+    }
+    return g.n;
+  },
   // the ask's line: its text through tr() with its number
   text(a) {
-    const g = a.goal;
-    const n = g.n !== undefined ? g.n : g.len !== undefined ? fmtNum(g.len) : g.min !== undefined ? g.min : g.cat !== undefined ? g.cat : '';
+    const g = a.goal, gn = this.goalN(a);
+    const n = gn !== undefined ? gn : g.len !== undefined ? fmtNum(g.len) : g.min !== undefined ? g.min : g.cat !== undefined ? g.cat : '';
     return tr(a.text, { n });
   },
-  grant(a) { return Math.round(a.grant * MIO * countryDef().price); },
+  grant(a) { return a.abs !== undefined ? a.abs : Math.round(a.grant * MIO * countryDef().price); },
   // the open asks for the HUD: [{ id, text, prog (0..1), progText, grant, since }]
   list() {
     const s = this.state();
     return s.open.map((o) => {
-      const a = this.def(o.id);
+      const a = this.defOf(o);
       if (!a) return null;
       const p = this.progress(a, o);
       return { id: a.id, text: this.text(a), prog: p.prog, progText: p.text, grant: this.grant(a), since: o.since };
     }).filter(Boolean);
+  },
+  // the postponed and the dismissed asks, to take again: [{ id, text, grant, dismissed, since }]
+  laterList() {
+    const s = this.state();
+    return s.later.map((l) => { const a = this.def(l.id); return a ? { id: a.id, text: this.text(a), grant: this.grant(a), dismissed: !!l.dismissed, since: l.month } : null; }).filter(Boolean);
   },
 
   // ── the checks ──
@@ -65,8 +90,9 @@ const Asks = {
         return r;
       }
       case 'type': return frac(game.stats.types && game.stats.types[g.type] ? 1 : 0, 1);
-      case 'flights': return frac(this.flightsADay(), g.n);
-      case 'paxYear': return frac(Math.floor((game.paxYear || 0) / MIO), g.n);
+      case 'flights': return frac(this.flightsADay(), this.goalN(a));
+      case 'paxYear': return frac(Math.floor((game.paxYear || 0) / MIO), this.goalN(a));
+      case 'programmes': return frac(Programmes.total(), g.n);
       case 'ploughs': {
         const depot = game.buildings.find((b) => b.type === 'snowDepot' && !b.build);
         return frac(depot ? (depot.up && depot.up.ploughs) || 0 : 0, g.n);
@@ -93,21 +119,76 @@ const Asks = {
     if (a.goal.kind === 'meter' && a.goal.key === 'green' && game.meters.green === null) return false;
     return true;
   },
-  fill() {
+  open(a, extra) {
     const s = this.state();
-    for (const a of ASKS) {
-      if (s.open.length >= ASKS_ACTIVE) break;
-      if (!this.opens(a)) continue;
-      s.open.push({ id: a.id, since: game.month, run: 0 });
-      GameEvents.emit('askNew', { ask: { id: a.id, text: this.text(a), grant: this.grant(a) } });
+    s.open.push(Object.assign({ id: a.id, since: game.month, moved: game.month, best: 0, run: 0 }, extra || {}));
+    GameEvents.emit('askNew', { ask: { id: a.id, text: this.text(a), grant: this.grant(a) } });
+  },
+  // a new ask for the airport as it is (from the finale): the templates of data/asks.js ASK_ENDLESS in turn
+  endless() {
+    const s = this.state();
+    for (let i = 0; i < ASK_ENDLESS.length; i++) {
+      const T = ASK_ENDLESS[(s.endless + i) % ASK_ENDLESS.length];
+      let n;
+      if (T.kind === 'paxYear') n = Math.max(Math.floor((game.paxYear || 0) / MIO) + 1, Math.ceil((game.paxYear || 0) * ASK_ENDLESS_MORE / MIO));
+      else if (T.kind === 'flights') n = Math.max(this.flightsADay() + 10, Math.ceil(this.flightsADay() * ASK_ENDLESS_MORE / 10) * 10);
+      else if (T.kind === 'airlines') { const k = Airlines.flying().length; n = k + Math.max(1, Math.ceil(k * (ASK_ENDLESS_MORE - 1))); }
+      else if (T.kind === 'programmes') { if (!Programmes.open() || Programmes.total() + 2 > Programmes.totalMax()) continue; n = Programmes.total() + 2; }
+      s.endless += i + 1;
+      const id = 'endless:' + s.endless;
+      const def = { id, rank: FINALE_RANK, text: T.text, goal: { kind: T.kind, n }, abs: Math.max(Math.round(10 * MIO * countryDef().price), Math.round(Finance.earned() * ASK_ENDLESS_GRANT)) };
+      this.open(def, { def });
+      return true;
     }
+    return false;
+  },
+  fill() {
+    const s = this.state(), free = () => s.open.length < ASKS_ACTIVE;
+    for (const a of ASKS) {
+      if (!free()) return;
+      if (this.opens(a)) this.open(a);
+    }
+    for (const l of s.later.slice()) {
+      if (!free()) return;
+      if (!l.dismissed && game.month - l.month >= ASK_RETRY_MONTHS && this.def(l.id)) this.reopen(l.id);
+    }
+    // (a stuck ask in one slot, nothing fresh for the other: the owner asks for something new)
+    while (free() && game.rank >= FINALE_RANK && s.open.length < ASKS_ACTIVE) { if (!this.endless()) break; }
+  },
+  // a postponed or dismissed ask opens again
+  reopen(id) {
+    const s = this.state(), a = this.def(id);
+    s.later = s.later.filter((l) => l.id !== id);
+    delete s.done[id];
+    this.open(a);
+  },
+  // the player takes an ask from the later list (a free place is needed)
+  take(id) {
+    const s = this.state();
+    if (!s.later.some((l) => l.id === id)) return { ok: false, reason: tr('No such ask') };
+    if (s.open.length >= ASKS_ACTIVE) return { ok: false, reason: tr('Finish or skip one of the open asks first') };
+    this.reopen(id);
+    return { ok: true, reason: null };
+  },
+  // an ask whose progress has not moved for ASK_STALE_MONTHS (from rank ASK_STALE_RANK) is postponed
+  stale(a, o, p) {
+    if (a.rank < ASK_STALE_RANK) return false;
+    if (p.prog > (o.best || 0) + 0.005) { o.best = p.prog; o.moved = game.month; }
+    return game.month - (o.moved === undefined ? o.since : o.moved) >= ASK_STALE_MONTHS;
+  },
+  postpone(o, a) {
+    const s = this.state();
+    s.open = s.open.filter((x) => x !== o);
+    s.done[a.id] = { month: game.month, grant: 0, skipped: true, postponed: true };
+    if (!o.def) s.later.push({ id: a.id, month: game.month });
+    GameEvents.emit('askLater', { ask: { id: a.id, text: this.text(a) } });
   },
   // the checks → the asks done now [{ id, grant }]
   check(night) {
     if (!game) return [];
     const s = this.state(), out = [];
     for (const o of s.open.slice()) {
-      const a = this.def(o.id);
+      const a = this.defOf(o);
       if (!a) { s.open = s.open.filter((x) => x !== o); continue; }
       if (night && (a.goal.kind === 'moods' || a.goal.kind === 'meter')) this.monthRun(a, o);
       const p = this.progress(a, o);
@@ -122,17 +203,18 @@ const Asks = {
         s.done[a.id] = { month: game.month, grant: 0, failed: true };
         s.open = s.open.filter((x) => x !== o);
         GameEvents.emit('askFailed', { ask: { id: a.id, text: this.text(a) } });
-      }
+      } else if (this.stale(a, o, p)) this.postpone(o, a);
     }
     this.fill();
     return out;
   },
-  // the player says no to an ask: it is skipped, the next one opens
+  // the player says no to an ask: it is skipped (it can be taken again from the later list), the next one opens
   dismiss(id) {
-    const s = this.state();
-    if (!s.open.some((o) => o.id === id)) return { ok: false, reason: tr('No such ask') };
-    s.open = s.open.filter((o) => o.id !== id);
+    const s = this.state(), o = s.open.find((x) => x.id === id);
+    if (!o) return { ok: false, reason: tr('No such ask') };
+    s.open = s.open.filter((x) => x !== o);
     s.done[id] = { month: game.month, grant: 0, skipped: true };
+    if (!o.def) s.later.push({ id, month: game.month, dismissed: true });
     this.fill();
     return { ok: true, reason: null };
   }

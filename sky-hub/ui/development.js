@@ -59,6 +59,8 @@ const Development = (() => {
   // "Pays back in 2 y 3 mo · at double 1 y" (red when never), or "Needed, not paid back"
   function paybackText(inv) {
     if (!inv) return '';
+    // before the first flight there is no traffic to count on: the figures would be about a demand of 0
+    if (!(game.stats && game.stats.firstFlight)) return '';
     if (inv.need) return '<small class="muted">' + esc(tr('Needed, not paid back')) + '</small>';
     const now = inv.now, dbl = inv.double;
     const profit = (inv.profit >= 0 ? '+' : '−') + fmtMoney(Math.abs(inv.profit));
@@ -79,9 +81,14 @@ const Development = (() => {
       h += '<small>' + esc(tr('{pax} of {need} passengers a year to become {n} · {name}', { pax: fmtNum(p.pax), need: fmtNum(p.need), n: p.next, name: tr(p.nextName) })) + '</small>';
     } else h += '<small>' + esc(tr('The top rank: the Airport of the year. The game goes on as long as you like.')) + '</small>';
     // (session 5 · A1: the estimate at today's pace and what holds the growth back)
-    const eta = Ranks.etaText(), hold = p.next ? Ranks.holdup() : '';
+    // round 3 · U13: the hold-up and the next runway also at the top rank (the game goes on)
+    const eta = Ranks.etaText(), hold = Ranks.holdup();
     if (eta) h += '<small class="muted">' + esc(eta) + '</small>';
     if (hold) h += '<small class="bad">🚧 ' + esc(hold) + '</small>';
+    if (!p.next) {
+      const rw = game.buildings.filter((b) => b.type === 'runway').length;
+      if (rw >= 1 && rw < RUNWAYS_MAX && runwayCountRank(rw) <= game.rank && !hold) h += '<small class="muted">🛬 ' + esc(tr('{name} is open: build it beside the others for more flights', { name: tr(rw === 1 ? 'A second runway' : rw === 2 ? 'A third runway' : 'A fourth runway') })) + '</small>';
+    }
     h += '</div></div>';
     if (p.next) {
       const chips = items(p.next).map((e) => '<span class="badge">' + e.icon + ' ' + esc(e.name) + '</span>').join('');
@@ -119,6 +126,7 @@ const Development = (() => {
     let h = '<div class="scrHead"><h1>📈 ' + esc(tr('Development')) + '</h1><button class="x" data-act="close" aria-label="' + esc(tr('Close')) + '">✖</button></div>';
     h += progressHtml();
     h += demandHtml();
+    if (!(game.stats && game.stats.firstFlight)) h += '<p class="fine">' + esc(tr('The payback is shown after the first flight')) + '</p>';
     for (let n = 1; n <= RANKS.length; n++) {
       const list = items(n), locked = n > game.rank, R = RANKS[n - 1];
       if (!list.length) continue;
@@ -161,6 +169,7 @@ const Development = (() => {
     return out.slice(0, max || PAYBACK_ROWS);
   }
   function paybackHtml() {
+    if (!(game.stats && game.stats.firstFlight)) return '<p class="muted">' + esc(tr('The payback is shown after the first flight')) + '</p>';
     const rows = paybackRows();
     if (!rows.length) return '<p class="muted">' + esc(tr('Nothing to pay back yet.')) + '</p>';
     let h = '<table class="lines payTable"><tr><th></th><th>' + esc(tr('Price')) + '</th><th>' + esc(tr('A month')) + '</th><th>' + esc(tr('Pays back')) + '</th><th>' + esc(tr('At double')) + '</th></tr>';

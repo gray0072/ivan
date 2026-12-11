@@ -84,7 +84,8 @@ const Placing = (() => {
       const c = v.ghost.check;
       html = c.ok ? '<b>' + esc(fmtMoney(c.cost)) + '</b>' : '<span class="bad">' + esc(c.detail || c.reason || '') + '</span>';
       const w = (c.warnings || []).filter((s) => !/^(Clearing|Embankment)/.test(s) || c.ok);
-      if (w.length) html += '<div class="warn">' + esc(w[0]) + '</div>';
+      // round 3 · U14: two warnings (the choice ones — crosswind, houses and their "other axis" figures — often come second)
+      for (const s of w.slice(0, 2)) html += '<div class="warn">' + esc(s) + '</div>';
     }
     if (html && pending && v.ghost && v.ghost.fp) {
       const fp = v.ghost.fp;

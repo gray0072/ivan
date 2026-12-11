@@ -29,7 +29,7 @@ const DAY_KINDS = ['landing', 'pax', 'security', 'shops', 'parking', 'cargo', 'f
 const FINANCE_IN = ['landing', 'pax', 'security', 'shops', 'parking', 'cargo', 'fuel', 'stands', 'rent', 'property', 'transit',
   'special', 'grant', 'pso', 'refund', 'loan', 'cheat'];
 const FINANCE_OUT = ['wages', 'teams', 'it', 'licences', 'upkeep', 'energy', 'desks', 'winter', 'fines', 'incidents', 'interest',
-  'repay', 'build', 'land', 'systems', 'hiring', 'retraining', 'severance', 'drills', 'training', 'promo', 'campaign'];
+  'repay', 'build', 'land', 'systems', 'hiring', 'retraining', 'severance', 'drills', 'training', 'promo', 'campaign', 'programmes'];
 // the lines' English names (pass them through tr())
 const FINANCE_NAMES = {
   landing: 'Landing fees', pax: 'Passenger fees', security: 'Security fees', shops: 'Shops and cafés', parking: 'Parking',
@@ -39,7 +39,7 @@ const FINANCE_NAMES = {
   repay: 'Loan repaid', build: 'Building', land: 'Land and houses', systems: 'Systems bought', hiring: 'Recruiting',
   retraining: 'Retraining', severance: 'Severance pay', drills: 'Drills', training: 'Training',
   property: 'Hotel, offices, forwarders', transit: 'Bus and train tickets', special: 'VIP and medical flights', grant: "Owner's grants", pso: 'Public service grant',
-  energy: 'Energy', winter: 'Ploughs and de-icing', incidents: 'Incidents', promo: 'Promotion', campaign: 'Marketing campaign'
+  energy: 'Energy', winter: 'Ploughs and de-icing', incidents: 'Incidents', promo: 'Promotion', campaign: 'Marketing campaign', programmes: 'Grand programmes'
 };
 
 const Finance = {

@@ -130,7 +130,7 @@ const OpsCenter = (() => {
       if (to === 0 && People.has(dom) && People.dept(dom).chief) h += '<p class="fine">' + esc(tr('The chief leaves too, with {n} months of salary.', { n: CHIEF_SEVERANCE_MONTHS })) + '</p>';
       if (to >= 2 && !Systems.locked(dom, to)) h += '<p class="fine">' + esc(tr('A system breaks down now and then; its staff do the work by hand meanwhile, as well as their drill lets them.')) + '</p>';
       const label = to > lv ? (to === 1 ? tr('Hire the team') : tr('Buy: {name}', { name: tr(L.name) })) : to === 0 ? tr('Back to the hands') : tr('Back to: {name}', { name: tr(L.name) });
-      h += '<div class="btnRow left"><button class="btn ' + (c.ok ? 'default' : '') + '" data-ops="do:' + dom + ':' + to + '"' + (c.ok ? '' : ' disabled') + '>' + esc(label) +
+      h += '<div class="btnRow left"><button class="btn ' + (c.ok ? 'primary' : '') + '" data-ops="do:' + dom + ':' + to + '"' + (c.ok ? '' : ' disabled') + '>' + esc(label) +
         ' · ' + (c.cost < 0 ? '+' + fmtMoney(-c.cost) : fmtMoney(c.cost)) + '</button>' +
         (c.ok ? '' : '<span class="bad">' + esc(c.reason || '') + '</span>') + '</div>';
     }

@@ -67,6 +67,12 @@ const Screens = (() => {
     const s = e.target.closest('[data-sound]');
     if (s) { ensureAudio(); setSound(s.dataset.sound === 'on'); syncSound(); Sfx.click(); }
   });
+  // round 3 · U11: a button pressed by the mouse or a finger does not keep the focus: Space would press it again (the Sound and hint
+  // toggles of the pause) instead of Continue / the stop-time key. A keyboard press (detail 0) keeps its focus for the arrows.
+  document.addEventListener('click', (e) => {
+    const b = e.detail > 0 && e.target.closest && e.target.closest('button');
+    if (b) setTimeout(() => { if (document.activeElement === b) b.blur(); }, 0);
+  });
   function syncSound() {
     document.querySelectorAll('[data-sound]').forEach((b) => b.classList.toggle('on', (b.dataset.sound === 'on') === soundOn));
   }

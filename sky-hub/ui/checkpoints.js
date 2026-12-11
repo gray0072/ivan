@@ -23,12 +23,14 @@ const CheckpointsUI = (() => {
       : '🌅 ' + tr('The dawn of {date}', { date: c.label });
   }
   function listHtml(list) {
+    const healthy = list.find((c) => c.kind === 'dawn' && c.money > 0 && !c.debt), healthyId = healthy ? healthy.id : null;
     if (!list.length) return '<p class="muted">' + esc(tr('No checkpoints yet: the first one is kept at the next dawn.')) + '</p>';
     if (!list.some((c) => c.id === picked)) picked = list[0].id;
     return '<div class="cpList">' + list.map((c) => {
       const money = '<b class="' + (c.money < 0 ? 'bad' : '') + '">🪙 ' + esc(fmtMoney(c.money)) + '</b>';
       const bits = [esc(c.kind === 'rank' ? c.label : tr('rank {n}', { n: c.rank })), money];
       if (c.loan) bits.push(esc(tr('loan {money}', { money: fmtMoney(c.loan) })));
+      if (c.id === healthyId && list.some((x) => x.money < 0 || x.debt)) bits.push('<span class="ok">' + esc(tr('before the first red month')) + '</span>');
       if (c.debt) bits.push('<span class="bad">' + esc(c.debt === 1 ? tr('1 month in the red') : tr('{n} months in the red', { n: c.debt })) + '</span>');
       return '<button class="cp' + (c.id === picked ? ' on' : '') + '" data-cp="' + esc(c.id) + '"><span class="cpTitle">' + esc(title(c)) + '</span>' +
         '<small>' + bits.join(' · ') + '</small></button>';
@@ -62,6 +64,8 @@ const CheckpointsUI = (() => {
   // ---------- the bankruptcy screen ----------
   function renderBank() {
     const s = Debt.screen();
+    // round 3 · U15: the way back is preselected: the last dawn in the black, when there is one
+    if (!picked) { const hl = s.checkpoints.find((c) => c.kind === 'dawn' && c.money > 0 && !c.debt); if (hl) picked = hl.id; }
     if (!diffPick) diffPick = s.difficulty || Settings.difficulty();
     let h = '<div class="bankTop"><span class="bankIcon">📰</span><h1>' + esc(tr('The owner fires the director')) + '</h1></div>';
     h += '<p class="lead">' + esc(tr('{n} months in the red in a row ({label}): the owner has had enough and lets you go.', { n: s.months || s.debtMonths, label: s.label })) + '</p>';

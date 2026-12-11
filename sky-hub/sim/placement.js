@@ -192,6 +192,14 @@ function crosswindClosed(axis) {
   return crosswindShare(axis) * p;
 }
 
+// round 3 · U14: the crosswind warning of a runway axis — only where there is a choice (an island or a valley with one axis gives the
+// player nothing to choose: '' then), with the other axis's figure beside it
+function crosswindWarning(axis) {
+  const here = crosswindClosed(axis), other = crosswindClosed(axis === 'x' ? 'y' : 'x');
+  if (here <= CROSSWIND_WARN || curSite().runwayAxis || Math.abs(here - other) < 0.005) return '';
+  return tr('Closed by crosswind about {n} % of the time (the other axis: about {m} %)', { n: Math.round(here * 100), m: Math.round(other * 100) });
+}
+
 // the town tiles inside the noise footprints: { tiles, houses } (houses = the density summed, 100 = one full tile)
 function noiseHouses() {
   updateZones();
@@ -206,8 +214,8 @@ function buildingWarnings(b) {
     const out = [];
     if (!game.buildings.some((o) => o.type === 'towerS' || o.type === 'towerL')) out.push(tr('No control tower: no flights'));
     if (!game.buildings.some((o) => o.type === 'fire')) out.push(tr('No fire station: no flights'));
-    const cw = crosswindClosed(b.axis);
-    if (cw > CROSSWIND_WARN) out.push(tr('Closed by crosswind about {n} % of the time', { n: Math.round(cw * 100) }));
+    const cwText = crosswindWarning(b.axis);
+    if (cwText) out.push(cwText);
     let hills = 0;
     const z = runwayZones(b.axis, b.x, b.y, RUNWAY_TILES[b.len]);
     for (const [x, y] of z.approach) if (inMap(x, y) && (game.terrain[idx(x, y)] === T_HILL || game.terrain[idx(x, y)] === T_MOUNTAIN)) hills++;
@@ -392,11 +400,15 @@ function checkRunway(len, o, opts) {
   }
   const warnings = extrasWarnings(fill, clear);
   if (hills) warnings.push(tr('Hills under the approach: fewer landings an hour'));
-  const cw = crosswindClosed(axis);
-  if (cw > CROSSWIND_WARN) warnings.push(tr('Closed by crosswind about {n} % of the time', { n: Math.round(cw * 100) }));
+  const cwText = crosswindWarning(axis);
+  if (cwText) warnings.push(cwText);
   let houses = 0;
   runwayNoise(axis, sx, sy, n, len, (x, y) => { if (game.terrain[idx(x, y)] === T_TOWN) houses += game.dens[idx(x, y)]; });
-  if (houses >= 100) warnings.push(tr('Houses in its noise: about {n}', { n: Math.round(houses / 100) * 10 }));
+  // round 3 · U14: where turning the runway (T) helps, say how much (the valley allows one axis only: no choice)
+  let turned = 0;
+  if (!site.runwayAxis) runwayNoise(axis === 'x' ? 'y' : 'x', sx, sy, n, len, (x, y) => { if (inMap(x, y) && game.terrain[idx(x, y)] === T_TOWN) turned += game.dens[idx(x, y)]; });
+  if (houses >= 100) warnings.push(!site.runwayAxis && turned < houses * 0.8 ? tr('Houses in its noise: about {n} (turned: about {m})', { n: Math.round(houses / 100) * 10, m: Math.round(turned / 100) * 10 })
+    : tr('Houses in its noise: about {n}', { n: Math.round(houses / 100) * 10 }));
   if (!opts.ignoreMoney && game.money < cost) return placeResult(false, cost, tr('Not enough money'), warnings, tiles, { fp, zones: z });
   return placeResult(true, cost, null, warnings, tiles, { fp, zones: z });
 }

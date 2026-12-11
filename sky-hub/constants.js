@@ -84,8 +84,10 @@ const CROSSWIND_WARN = 0.10;    // a runway axis closed by a crosswind this shar
 const DIFFICULTY = {
   easy:   { budget: 450 * MIO, loanMul: 1.5,  demand: 1.1, patience: 1.5, trouble: 0.6, weather: 0.7, taskTime: 1.5,  debtMonths: 6, autoSlow: true },
   medium: { budget: 300 * MIO, loanMul: 1,    demand: 1,   patience: 1,   trouble: 1,   weather: 1,   taskTime: 1,    debtMonths: 4, autoSlow: false },
-  hard:   { budget: 225 * MIO, loanMul: 1,    demand: 0.9, patience: 0.7, trouble: 1.4, weather: 1.3, taskTime: 0.75, debtMonths: 3, autoSlow: false }
+  hard:   { budget: 225 * MIO, loanMul: 1.25,    demand: 0.9, patience: 0.7, trouble: 1.4, weather: 1.3, taskTime: 0.75, debtMonths: 3, autoSlow: false }
 };
+// (round 3 · BAL: Hard's loanMul 1.25, was 1: with the smaller budget the airport sat 40–60 months at rank 3 (loan at its limit, income = costs, money 100–200 M idle for a terminal it could not
+// afford): 1.5 took Hard from 1.6 × Medium to 1.1 ×, 1.25 to ≈ 1.2 ×)
 // (session 4 · A2: Hard's loanMul 1, was 0.75 — with the smaller budget, demand and patience on top the bot took 8–10 h
 // to rank 6 on Hard and Iceland never left rank 2; with 1 it takes ≈ 1.2× Medium)
 const DIFFICULTY_ORDER = ['easy', 'medium', 'hard'];
@@ -102,6 +104,8 @@ const PACE_COOLDOWN = 4;        // … and after the tray empties (the player se
 const AUTO_SLOW_TASKS = 3;      // Easy: with this many tasks in the tray the game slows down …
 const AUTO_SLOW_X = 2;          // … to this × the real seconds of a game hour
 const TRAY_MAX = 8;             // tasks the tray holds; more go straight to the duty officer
+const TRAY_RATE_MAX = 6;        // round 3 · BAL: tasks the tray takes in any TRAY_RATE_WINDOW game minutes (a game hour is a real minute at the busy pace and 1×); a bank of arrivals or a frosty morning's de-icing
+const TRAY_RATE_WINDOW = 60;    // … made 9–17 tasks in the busiest minute; the surplus goes straight to the duty officer, as when the tray is full (the bot did not do them anyway). 8 left the median game's busiest real minute at 10 (a real minute can hold two bursts when the pace jumps from slow to fast between them), 6 at 8 and the worst at 9–10
 // game minutes from a task's appearance to its deadline (× the difficulty's taskTime); a game minute is a real second
 // at the busy pace and 1×, so these are the seconds a player has. A stand task's deadline is the landing.
 const TASK_DEADLINE = { stand: 10, turn: 10, checkin: 12, lane: 12, booth: 12,
@@ -115,6 +119,7 @@ const GREET_MIN_RANK = 4;       // … business jets always, a charter group (GR
 const GREET_PEAK = 1.25;        // (the first try, 1 / 0.3, gave 51 tasks a month at rank 5 and rank 6 half as late again in real time)
 const GREET_CHARTER = 0.1;      // round 2 · T1: 0.25 → 0.1 …
 const GREET_DELEGATION = 0.03;  // … and 0.1 → 0.03: the greets kept the busy pace on all day, rank 6 came ≈ 50 min later in real time (se.capital 363 → 414 min)
+const GREET_DAY_MAX = 4;        // round 3 · BAL: the most greet tasks a played day (gr.island seed 1: 7.6 a day at rank 4, 14.5 at rank 5 — 97 % of the tasks)
 const GREET_MOOD = { done: 2, missed: -3 };   // the airline's mood: the director came / the duty officer did it late
 const DUTY_RIGHT = 0.6;         // the share of the duty officer's choices that are good ones
 const DUTY_FINE = 8000;         // what an airline charges when the duty officer sends its aircraft to a poor stand
@@ -182,6 +187,9 @@ const BAG_CLAIM_MIN = 4;        // … and from the aircraft to the belt in the 
 const ONTIME_MIN = 15;          // a departure up to this late is on time
 const DELAY_FINE_MIN = 150;     // a fine per minute of a delay the airport caused beyond ONTIME_MIN (× the aircraft's mtow / 80)
 const DELAY_FINE_CAP_MIN = 90;    // round 2 · T1: minutes of a delay that are fined at most per flight (an airline reroutes or cancels beyond it): a jammed runway cost 1 B a month in fines and a sensible game went bankrupt at rank 5
+// round 3 · BAL: the rest of the month's fines (the played day's fines x the other days) never exceed this share of the rest's income, so one disastrous played day cannot bankrupt an airport
+const FINES_MONTH_MAX = 0.5;
+const DELAY_FINE_FEE_X = 1;     // round 3 · BAL: a flight's delay fine is at most this × the fees the flight paid the airport (the landing, the passengers, the cargo, the stand): Spain's capital in a jammed July was fined 740 M against 300 M of income and went bankrupt
 const DIVERT_FINE = 200000;     // an arrival sent elsewhere because of the airport
 
 // ── passengers and terminals (sim/passengers.js, terminal.js) ──
@@ -237,11 +245,36 @@ const SEASON_WARN_MONTHS = 2;            // the night report warns this many mon
 const SEASON_BIG = 1.25, SEASON_QUIET = 0.75;
 const PROMO_COST = 6 * MIO;     // the off-season promotion (Finance): a month's cost (× the country's price) …
 const PROMO_MONTHS = 3, PROMO_DEMAND = 1.25;   // … for this many months, × the season's demand while it runs
+const LOAN_TIP_RESERVE = 0.2;   // round 3 · U6: the rank 2 card suggests a loan only while the money is below the cheapest terminal × (1 + this)
+const PROMO_SEASON_MAX = 1.2;   // round 3 · U5: the Finance screen disables the promotion while the month's own season demand is at least this (it is for the off season)
 // round 2 · T2: the marketing campaign (Finance, from rank CAMPAIGN_RANK; Calendar.startCampaign) — a cash sink that raises demand where
 // the airport has money and nothing to build: × CAMPAIGN_DEMAND for CAMPAIGN_MONTHS months, a month costs CAMPAIGN_SHARE of the last
 // three months' income (at least CAMPAIGN_MIN × the country's price). It stacks with the off-season promotion.
 const CAMPAIGN_RANK = 3;
 const CAMPAIGN_MONTHS = 6, CAMPAIGN_DEMAND = 1.2, CAMPAIGN_SHARE = 0.18, CAMPAIGN_MIN = 4 * MIO;
+// round 3 · LATE: the grand programmes (data/programmes.js, sim/programmes.js; the Finance screen's Money tab) — repeatable money sinks for the
+// rich airport after the final, from rank PROG_RANK. A programme has levels 1..PROG_LEVELS[id]; a level costs PROG_COST_MONTHS months of what the
+// airport earns lately (Finance.earned) × PROG_GROWTH[id] ^ (the level already bought), at least PROG_MIN × the price level — so the price keeps
+// up with the income. Effects per level: noise insulation cuts the noise part of Neighbours by PROG_NOISE_CUT; the green programme adds
+// PROG_GREEN_PTS points to Green's target; the staff academy adds PROG_ACADEMY_MORALE points to every team's morale target; a sponsorship
+// adds PROG_SPONSOR_DEMAND to the demand (× 1 + …) for PROG_SPONSOR_MONTHS months from the purchase (buying again renews and raises it);
+// the yearly gala (at most one in PROG_GALA_GAP months) lifts every airline's mood by PROG_GALA_MOOD and Passengers by PROG_GALA_PAX and adds a
+// prestige point; PROG_LEVELS.gala galas earn the title "Airport of the decade".
+const PROG_RANK = 5;
+const PROG_LEVELS = { noise: 5, green: 5, academy: 5, sponsor: 5, gala: 10 };
+const PROG_COST_MONTHS = 3, PROG_MIN = 20 * MIO;
+const PROG_GROWTH = { noise: 1.35, green: 1.35, academy: 1.35, sponsor: 1.4, gala: 1.15 };
+const PROG_NOISE_CUT = 0.15, PROG_GREEN_PTS = 10, PROG_ACADEMY_MORALE = 3;
+const PROG_SPONSOR_DEMAND = 0.04, PROG_SPONSOR_MONTHS = 60;
+const PROG_GALA_GAP = 12, PROG_GALA_MOOD = 8, PROG_GALA_PAX = 6;
+// round 3 · LATE: the owner's asks do not block each other (sim/asks.js): an ask of rank ASK_STALE_RANK or more whose progress has not moved for
+// ASK_STALE_MONTHS is postponed to the "later" list and the next one opens; a postponed ask comes back by itself after ASK_RETRY_MONTHS when
+// nothing else can open; with nothing left the owner asks something new from the airport as it is (ASK_ENDLESS_*: a share more than now).
+const ASK_STALE_RANK = 4, ASK_STALE_MONTHS = 12, ASK_RETRY_MONTHS = 12;
+const ASK_ENDLESS_MORE = 1.2;   // an endless ask wants this × the passengers a year / flights a day / airlines now (at least +1 airline, +10 flights)
+const ASK_ENDLESS_GRANT = 4;    // … and pays this many months of what the airport earns lately
+// the Passengers meter after a day of lost flights: all the lost flights of a day take at most METER_LOST_DAY points together (sim/meters.js lost)
+const METER_LOST_FLIGHT = 1.5, METER_LOST_DAY = 25;
 // round 2 · T2: event chains (data/events.js EVENT_CHAINS, sim/events.js): a strike, a VIP visit, a power cut or stuck belts leave one or two
 // follow-up tasks for the director on the next played days ('chain' tasks). Done by the player: the step's `done` gain on its meter; left to
 // the duty officer or to the night: its `missed` loss. A chain task has CHAIN_DEADLINE game minutes to its deadline and the duty officer is
@@ -272,8 +305,13 @@ const LOST_BAG_PAX = 8;         // … lost bags on a flight
 const LOAN_VALUE_SHARE = 0.3;   // the loan limit: this share of what is built … (session 4 playtest · A2: 0.3, was 0.4)
 const LOAN_PROFIT_MONTHS = 36;  // … plus this many months of what running the airport earns (Loans.earnings) … (A2: 36, was 48 — rank 6 came ≈ 7 % later; 24 made it ≈ 17 % later)
 const LOAN_PROFIT_SPAN = 12;    // … averaged over the last closed months (12: a quiet winter in a seasonal country does not shrink the limit)
+const LOAN_MIN_RANK_STEP = 0.5; // … round 3 · BAL: the floor rises by this share of LOAN_MIN for every rank above the first (rank 2: 150 M, rank 3: 200 M …): Hard's Iceland sat 80 months at rank 2 with 13 M and the loan at its 120 M limit, the cheapest way on costing 55 M
 const LOAN_MIN = 100 * MIO;     // … but at least this, × the difficulty's loanMul
-const LOAN_RATE = 0.04;         // interest a year, paid every month
+const LOAN_RATE = 0.04;         // interest a year, paid every month …
+const LOAN_LEVERAGE_RANK = 4;   // … round 3 · BAL: from this rank the rate rises with the loan in years of the airport's income (Loans.rate; income, not profit: a poor airport's profit is ≈ 0 and the rate would jump to its top): bots reached 3–7 B on 100–500 M a month and paid 1.5–3 % of their income in interest
+const LOAN_LEVERAGE_FREE = 1;   // … no rise up to this many years of income
+const LOAN_LEVERAGE_K = 0.75;  // … then + this share of the rate for every further year …
+const LOAN_RATE_MAX_X = 2.5;    // … at most × the rate (10 % a year)
 const LOAN_STEP = 10 * MIO;     // Take and Repay move the loan by this much …
 const LOAN_BIG_STEP = 50 * MIO; // … or by this much (session 4 · A2); and "the most" / "all possible"
 const LOAN_SERVICE_WARN = 0.4;  // the Finance screen turns the debt service red above this share of what the airport earns before interest

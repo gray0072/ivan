@@ -6,7 +6,7 @@
 // like day-check's bigger one (a medium domestic terminal with all its counters and lanes, 18 C stands, runway lights)
 // with its airlines set to about 20 flights a day — three ways, each with the hands bot of tools/day-check.js (it
 // does the oldest task of the tray once it has seen it for 3 real seconds, at most 5 a real minute):
-//   · hands   — every service by hand: the session 2 warning, ~20 flights a day bring 9–10 tasks in the busiest minute;
+//   · hands   — every service by hand: the session 2 warning, ~20 flights a day bring 9–10 tasks in the busiest minute (round 3: capped by TRAY_RATE_MAX);
 //   · teams   — rank 2: a team for every service at once, the first candidate hired as chief, the unions offered
 //               their demand less one point (some refuse: strikes);
 //   · systems — rank 3: a system for every service whose payback at today's traffic is within PAYBACK_NEVER months
@@ -216,7 +216,8 @@ const perMinOf = (res) => { const t = res.months.reduce((s, m) => s + m.tasks, 0
 if (by('hands')) {
   const h = by('hands');
   console.log('\nhands: the busiest minute ' + peakOf(h) + ' tasks, ' + perMinOf(h).toFixed(1) + ' a real minute on average');
-  if (peakOf(h) < 8) warn('the hands baseline is not busy: its busiest minute is ' + peakOf(h) + ' tasks (session 2 measured 9–10 at ~20 flights a day)');
+  // (round 3 · BAL: the tray takes TRAY_RATE_MAX tasks in a game hour, so by hand the busiest minute is at the cap, a little above where the pace changes inside the minute)
+  if (peakOf(h) < 6) warn('the hands baseline is not busy: its busiest minute is ' + peakOf(h) + ' tasks (session 2 measured 9–10 at ~20 flights a day; round 3 caps the tray at TRAY_RATE_MAX tasks an hour)');
 }
 for (const p of ['teams', 'systems']) {
   const t = by(p);

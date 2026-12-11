@@ -114,6 +114,8 @@ function onKey(e) {
     return;
   }
   if (state !== 'playing' || e.ctrlKey || e.metaKey || e.altKey) return;
+  // round 3 · U3: the night report's card answers Enter and Space (its Continue); the time keeps whatever it was doing
+  if ((e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') && !e.shiftKey && NightReport.visible) { e.preventDefault(); NightReport.dismiss(); return; }
   if (e.shiftKey) {
     const text = CHEATS_ON ? Cheats.byKey(e) : null;
     if (text) { e.preventDefault(); BuildBar.refresh(); Cards.refresh(); }
@@ -159,6 +161,7 @@ function openScreen(name, opts) {
   Input.reset();
   Placing.clear();
   Tray.cancel();
+  Hud.closePop();           // round 3 · U2
   state = 'screen';
   Screens.show(name);
   if (name === 'airlines') AirlinesScreen.open();
@@ -245,6 +248,7 @@ NewGame.onCancel = () => { state = 'menu'; Screens.show('menu'); };
 function pauseGame() {
   if (state !== 'playing') return;
   state = 'paused';
+  Hud.closePop();           // round 3 · U2
   Input.reset();
   Placing.clear();
   save();

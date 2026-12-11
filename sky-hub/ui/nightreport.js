@@ -53,6 +53,10 @@ const NightReport = (() => {
         h += row(tr('Lost flights'), String(d.diverted + d.cancelled), 'bad');
         const lt = lostText(d.lost);
         if (lt) h += row('· ' + lt, '', 'sub');
+        // round 3 · U16: when most of what was lost is the airport's own limit, say what takes it
+        const lostN = d.diverted + d.cancelled, byRunway = (d.lost && d.lost.runway) || 0, byStand = (d.lost && d.lost.stand) || 0;
+        if (byRunway * 2 >= lostN && byRunway > 0) { if (Runways.list().length < RUNWAYS_MAX) h += row('💡 ' + tr('Another runway would take these flights'), '', 'sub cta'); }
+        else if (byStand * 2 >= lostN && byStand > 0) h += row('💡 ' + tr('More stands would take these flights'), '', 'sub cta');
       }
     }
     if (r.pax) h += row(tr('Passengers this month'), fmtNum(r.pax));
@@ -116,17 +120,18 @@ const NightReport = (() => {
     const down = r.systems && r.systems.down ? Object.keys(r.systems.down) : [];
     if (down.length) items.push('🔧 ' + esc(tr('Systems down today: {list}', { list: down.map((k) => tr(DOMAINS[k].name) + ' ' + tr('{n} min', { n: Math.round(r.systems.down[k]) })).join(', ') })));
     if (r.offer) items.push('✉️ ' + esc(tr('{name} wants to fly here', { name: name(r.offer.airline) })));
+    const outlook = [];       // round 3 · U4: the season and the weather are never cut off by the 9-line limit below
     // the season: the coming month's demand, and the change two months ahead (a seasonal country only)
     if (!r.over && Calendar.seasonal()) {
       const n = Calendar.note(), mn = (mo) => tr(Calendar.monthName(mo));
-      if (n.ahead && n.ahead.kind === 'peak') items.push('☀️ ' + esc(tr('{month} brings the rush: demand ×{k}', { month: mn(n.ahead.month), k: n.ahead.k.toFixed(1) })));
-      else if (n.ahead && n.ahead.kind === 'quiet') items.push('🍂 ' + esc(tr('Quiet months from {month}: demand ×{k}', { month: mn(n.ahead.month), k: n.ahead.k.toFixed(1) })));
-      else if (n.now.kind !== 'normal') items.push((n.now.kind === 'peak' ? '☀️ ' : '🍂 ') + esc(tr('{label}: demand ×{k}', { label: r.next, k: n.now.k.toFixed(1) })));
+      if (n.ahead && n.ahead.kind === 'peak') outlook.push('☀️ ' + esc(tr('{month} brings the rush: demand ×{k}', { month: mn(n.ahead.month), k: n.ahead.k.toFixed(1) })));
+      else if (n.ahead && n.ahead.kind === 'quiet') outlook.push('🍂 ' + esc(tr('Quiet months from {month}: demand ×{k}', { month: mn(n.ahead.month), k: n.ahead.k.toFixed(1) })));
+      else if (n.now.kind !== 'normal') outlook.push((n.now.kind === 'peak' ? '☀️ ' : '🍂 ') + esc(tr('{label}: demand ×{k}', { label: r.next, k: n.now.k.toFixed(1) })));
     }
     // next month's weather
     if (!r.over) {
       const o = Weather.outlook(game.month)[0];
-      if (o) items.push((WX_ICON[o.kind] || '🌤️') + ' ' + esc(tr('{label}: {text}', { label: r.next, text: o.text })));
+      if (o) outlook.push((WX_ICON[o.kind] || '🌤️') + ' ' + esc(tr('{label}: {text}', { label: r.next, text: o.text })));
     }
     if (items.length) h += '<ul>' + items.slice(0, 9).map((s) => '<li>' + s + '</li>').join('') + '</ul>';
     // the owner's letter: the money below zero
@@ -138,7 +143,7 @@ const NightReport = (() => {
           : tr('{n} months in the red in a row. {left} more and I will have to let you go.', { n: L.months, left: L.left }))
           : tr('This is the last month I can carry the debt.')) + '</p>';
       // session 4 · A2: the bank is the first way out
-      if (L.room > 0) h += '<p class="bank">🏦 ' + esc(tr('The bank would lend you {money}.', { money: fmtMoney(L.room) })) + ' <button class="btn small" data-act="finance">' + esc(tr('Take a loan')) + ' ▸</button></p>';
+      if (L.room > 0) h += '<p class="bank">🏦 ' + esc(tr('The bank would lend you {money}.', { money: fmtMoney(L.room) })) + ' <button class="btn small" data-act="loan">' + esc(tr('Take a loan')) + ' ▸</button></p>';
       if (L.sell && L.sell.length) {
         // the same building several times in one line: "3 × Stand C" with the sums
         const groups = [];
@@ -152,7 +157,7 @@ const NightReport = (() => {
       h += '</div>';
     }
     // the body scrolls, the header and the buttons stay (styles.css): the Continue button is always in view
-    h += '</div><div class="nFoot"><button class="btn small" data-act="finance">' + esc(tr('Finance')) + ' ▸</button><button class="btn small default" data-act="close">' + esc(tr('Continue')) + '</button></div>';
+    h += '</div>' + (outlook.length ? '<ul class="nOutlook">' + outlook.map((s) => '<li>' + s + '</li>').join('') + '</ul>' : '') + '<div class="nFoot"><button class="btn small" data-act="finance">' + esc(tr('Finance')) + ' ▸</button><button class="btn small default" data-act="close">' + esc(tr('Continue')) + '</button></div>';
     card.innerHTML = h;
     card.hidden = false;
     card.classList.toggle('withLetter', !!(L && !r.over));
@@ -162,6 +167,7 @@ const NightReport = (() => {
     joined = [];
     clearTimeout(timer);
     timer = setTimeout(() => { card.hidden = true; }, L ? NIGHT_LETTER_MS : NIGHT_CARD_MS);
+    Hud.closePop();           // round 3 · U2: the meters / pace popup does not hang over the card
   }
   card.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
@@ -169,6 +175,7 @@ const NightReport = (() => {
     card.hidden = true;
     clearTimeout(timer);
     if (b.dataset.act === 'finance' && typeof openScreen === 'function') openScreen('finance');
+    else if (b.dataset.act === 'loan' && typeof openScreen === 'function') openScreen('finance', { focus: 'loan' });
   });
   // keep it while the pointer is on it
   // (a mouse only: a finger "leaves" the card the moment it lifts, and the card would close after every tap)
@@ -177,6 +184,8 @@ const NightReport = (() => {
   // a touch on it keeps it too: a finger on the scroll must not lose the card under it
   card.addEventListener('pointerdown', () => clearTimeout(timer));
   function hide() { card.hidden = true; clearTimeout(timer); }
+  // round 3 · U3: Enter and Space press the card's Continue (game.js onKey); Space never stops the time behind the card
+  function dismiss() { if (card.hidden) return false; hide(); Sfx.click(); return true; }
 
-  return { show, hide };
+  return { show, hide, dismiss, get visible() { return !card.hidden; } };
 })();

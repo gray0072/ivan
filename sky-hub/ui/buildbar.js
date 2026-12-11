@@ -14,10 +14,12 @@ const BuildBar = (() => {
   let tab = 'runways', tool = null, open = true, shown = false, hinted = null;
   let builtFor = '';
   const buttons = {};
+  const NBSP_CH = '\u00A0';
 
   // ---------- a tool's words and numbers ----------
   function toolName(t) {
-    if (t.type === 'runway') return tr('Runway {len} m', { len: fmtNum(t.len) });
+    // round 3 · U9: "1 800 m runway": the length is not a runway number, and it never breaks across lines
+    if (t.type === 'runway') return tr('{len} runway', { len: tr('{n} m', { n: fmtNum(t.len) }).replace(/ /g, NBSP_CH) });
     if (t.type === 'terminal') return tr('{kind} terminal', { kind: trIn('terminal', TERMINAL_KINDS[t.kind].name) });
     return tr(t.name || BUILDINGS[t.type].name);
   }
@@ -45,9 +47,11 @@ const BuildBar = (() => {
   }
   // the short text of a lock on a button and in the banner of a tap
   function lockText(t) {
-    const r = unlockRank(t), c = runwayCountLock(t);
-    if (c && game.rank < c.n) return c.count === 2 ? tr('2nd: rank {n}', { n: r }) : c.count === 3 ? tr('3rd: rank {n}', { n: r }) : tr('4th: rank {n}', { n: r });
-    return tr('rank {n}', { n: r });
+    const r = unlockRank(t), count = t.type === 'runway' ? game.buildings.filter((b) => b.type === 'runway').length : 0;
+    // round 3 · U9: with a runway built every runway tool says which runway it would be ("2nd: rank 5"), the first one just its rank
+    const nb = (s) => s.replace(/ /g, NBSP_CH);
+    if (count >= 1) return nb(count === 1 ? tr('2nd: rank {n}', { n: r }) : count === 2 ? tr('3rd: rank {n}', { n: r }) : tr('4th: rank {n}', { n: r }));
+    return nb(tr('rank {n}', { n: r }));
   }
   // the price of one placement (a drag tool: of one tile) at this country's prices
   function toolPrice(t) {
@@ -99,6 +103,7 @@ const BuildBar = (() => {
 
   function pick(id, fromClick) {
     const t = id ? TOOL_BY_ID[id] : null;
+    if (id && !t) id = null;          // round 3 · U11: an unknown tool id (an old hint, a stale card) is no tool, not an error every frame
     if (t && game && game.rank < unlockRank(t)) {
       const r = unlockRank(t), c = runwayCountLock(t);
       if (c && game.rank < c.n) {

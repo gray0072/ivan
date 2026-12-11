@@ -1,8 +1,8 @@
 'use strict';
 
 // Sky Hub — the checkpoints (SPEC.md › Кредиты и банкротство, › Сохранение): whole games kept to continue from after
-// the owner fires the director (sim/debt.js) or from the pause's Saves: the dawns of the last CHECKPOINT_DAWNS months
-// and the start of each rank (the dawn after it came). Kept in skyHub.checkpoints.v1 (core/storage.js) as
+// the owner fires the director (sim/debt.js) or from the pause's Saves: the dawns of the last CHECKPOINT_DAWNS months,
+// the last dawn with money above zero (round 3 · U15) and the start of each rank (the dawn after it came). Kept in skyHub.checkpoints.v1 (core/storage.js) as
 // [{ id, uid, kind: 'dawn' | 'rank', rank, month, label, money, loan, debt, created, save }] — `save` is the game packed
 // like skyHub.game.v1 (Store.packGame) without its played day (it begins again from the dawn: the day is the same,
 // deterministic from the seed and the month). Only the current game's (its `uid`) are kept: a new game drops the old
@@ -35,12 +35,16 @@ const Checkpoints = {
     list.push(entry);
     // the last CHECKPOINT_DAWNS dawns and one start of each rank
     const dawns = list.filter((c) => c.kind === 'dawn').sort((a, b) => b.month - a.month).slice(0, CHECKPOINT_DAWNS);
+    // round 3 · U15: and the last dawn with money above zero and no month in the red, kept past the window: after a bankruptcy the three
+    // newest dawns are all in the red, and this one is the way back to a game that is not
+    const healthy = list.filter((c) => c.kind === 'dawn' && c.money > 0 && !c.debt).sort((a, b) => b.month - a.month)[0];
+    if (healthy && dawns.indexOf(healthy) < 0) dawns.push(healthy);
     const ranks = {};
     for (const c of list.filter((x) => x.kind === 'rank').sort((a, b) => a.month - b.month)) if (!ranks[c.rank]) ranks[c.rank] = c;
     list = dawns.concat(Object.values(ranks));
     if (!Store.setCheckpoints(list)) {
-      // the storage is full: keep the newest dawn and the ranks' only
-      Store.setCheckpoints(dawns.slice(0, 1).concat(Object.values(ranks)));
+      // the storage is full: keep the newest dawn, the healthy one and the ranks' only
+      Store.setCheckpoints(dawns.slice(0, 1).concat(healthy && dawns[0] !== healthy ? [healthy] : [], Object.values(ranks)));
     }
     GameEvents.emit('checkpoint', { kind, month: game.month, rank: game.rank });
     return entry;

@@ -168,7 +168,13 @@ const Month = {
     const restDays = DAYS_PER_MONTH - 1, rest = { in: {}, out: {} };
     if (day) {
       for (const k of Object.keys(day.inc.in)) { const a = Math.round(day.inc.in[k] * restDays); Finance.earn(k, a); rest.in[k] = a; }
-      for (const k of Object.keys(day.inc.out)) { const a = Math.round(day.inc.out[k] * restDays); Finance.spend(k, a); rest.out[k] = a; }
+      let earned = 0;
+      for (const k of Object.keys(rest.in)) earned += rest.in[k];
+      for (const k of Object.keys(day.inc.out)) {
+        let a = Math.round(day.inc.out[k] * restDays);
+        if (k === 'fines') a = Math.min(a, Math.round(earned * FINES_MONTH_MAX)); // round 3 · BAL: one bad day does not become a month of fines
+        Finance.spend(k, a); rest.out[k] = a;
+      }
     }
     const rent = Math.round(Terminal.rent());
     if (rent) Finance.earn('rent', rent);

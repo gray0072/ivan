@@ -89,19 +89,36 @@ const AirlinesScreen = (() => {
   });
 
   // the notice on the map while an offer waits (until it is opened or answered)
-  let seen = null;
+  // round 3 · U7: the FIRST offer of an airport stops the time once (a pill that glows) until it is opened, dismissed or the time is
+  // started by hand: at 4× the months used to pass with the offer unanswered (it goes after OFFER_KEEP_MONTHS)
+  let seen = null, firstFor = null, holdFor = null;
   function updateNotice(playing) {
     const o = game && game.offer;
     const show = playing && o && seen !== o.id && AIRLINES[o.airline];
     notice.hidden = !show;
-    if (!show) return;
-    if (notice.dataset.id !== o.id) {
+    if (!show) { holdFor = null; return; }
+    if (!firstFor && !Object.keys(game.airlines || {}).length && (game.offersMade || 0) <= 1) {
+      firstFor = o.id; holdFor = o.id;
+      if (run.speed) setSpeed(0);
+      Sfx.done();
+    }
+    if (holdFor === o.id && run.speed) holdFor = null;       // the player started the time himself: no more holding
+    const first = holdFor === o.id;
+    const key = o.id + (first ? ':first' : '');
+    if (notice.dataset.key !== key) {
+      notice.dataset.key = key;
       notice.dataset.id = o.id;
-      notice.innerHTML = logo(o.airline, 30) + '<span>' + esc(tr('{name} wants to fly here: {n} a day', { name: AIRLINES[o.airline].name, n: o.flights })) +
-        '</span><b>' + esc(tr('Open')) + ' ▸</b>';
+      notice.classList.toggle('first', first);
+      notice.innerHTML = logo(o.airline, 30) + '<span>' + (first ? '⏸ ' : '') + esc(tr('{name} wants to fly here: {n} a day', { name: AIRLINES[o.airline].name, n: o.flights })) +
+        '</span><b>' + esc(tr('Open')) + ' ▸</b>' + (first ? '<i class="later" data-later="1" title="' + esc(tr('Later')) + '">✖</i>' : '');
     }
   }
-  notice.addEventListener('click', () => { if (game && game.offer) seen = game.offer.id; openScreen('airlines'); });
+  notice.addEventListener('click', (e) => {
+    if (e.target.closest('[data-later]')) { seen = notice.dataset.id; holdFor = null; notice.hidden = true; Sfx.click(); setSpeed(lastSpeed || SPEED_DEFAULT); return; }
+    if (game && game.offer) seen = game.offer.id;
+    holdFor = null;
+    openScreen('airlines');
+  });
 
   function open() { if (game && game.offer) seen = game.offer.id; render(); }
 

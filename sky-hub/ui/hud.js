@@ -22,6 +22,7 @@ const Hud = (() => {
     set('money', fmtMoney(game.money));
     el('moneyChip').classList.toggle('debt', game.money < 0);
     set('date', Calendar.label());
+    season();
     set('clock', game.phase === 'night' ? '🌙' : Calendar.clock(Month.now()));
     weather();
     const rp = Ranks.progress();
@@ -62,6 +63,31 @@ const Hud = (() => {
       last.speed = sp;
       document.querySelectorAll('#speeds button').forEach((b) => b.classList.toggle('on', b.dataset.speed === sp));
     }
+  }
+  // round 3 · U12: the season by the date — ▲×3.0 in a peak month, ▼×0.4 in a quiet one (a country with a season only) — and one
+  // toast a month before it changes (the night report says it two months ahead)
+  const SEASON_TEXT = { peak: 'a peak month: a rush of flights', quiet: 'a quiet month: fewer flights' };
+  let seasonMonth = null;
+  function season() {
+    const b = el('seasonBadge');
+    let text = '', kind = '';
+    if (Calendar.seasonal()) {
+      const n = Calendar.note();
+      if (n.now.kind !== 'normal') { kind = n.now.kind; text = (kind === 'peak' ? '▲×' : '▼×') + n.now.k.toFixed(1); }
+      if (seasonMonth !== game.month) {
+        const first = seasonMonth === null;
+        seasonMonth = game.month;
+        if (!first && n.ahead && n.ahead.in === 1 && typeof live === 'function' && live()) {
+          const mo = tr(Calendar.monthName(n.ahead.month)), k = n.ahead.k.toFixed(1);
+          news((n.ahead.kind === 'peak' ? '☀️ ' : n.ahead.kind === 'quiet' ? '🍂 ' : '📅 ') + (n.ahead.kind === 'peak' ? tr('{month} brings the rush: demand ×{k}', { month: mo, k })
+            : n.ahead.kind === 'quiet' ? tr('Quiet months from {month}: demand ×{k}', { month: mo, k }) : tr('From {month} the demand is back to ordinary', { month: mo })));
+        }
+      }
+    }
+    set('seasonBadge', text);
+    b.hidden = !text;
+    if (last.seasonKind !== kind) { last.seasonKind = kind; b.classList.toggle('peak', kind === 'peak'); b.classList.toggle('quiet', kind === 'quiet'); }
+    title('seasonBadge', kind ? tr(SEASON_TEXT[kind]) : '');
   }
   // the strike and the systems down now: a red badge (a button: the Ops centre) naming the services it hits
   function alerts() {
@@ -153,7 +179,9 @@ const Hud = (() => {
     pop.hidden = false;
     popUpdate();
     const chip = el(kind === 'pace' ? 'paceChip' : 'metersChip').getBoundingClientRect();
-    pop.style.top = Math.round(chip.bottom + 6) + 'px';
+    // a narrow screen wraps the HUD into rows: the popup goes under all of them, not over the speed buttons
+    const hudB = window.innerWidth <= 520 ? el('hud').getBoundingClientRect().bottom : 0;
+    pop.style.top = Math.round(Math.max(chip.bottom, hudB) + 6) + 'px';
     pop.style.left = Math.max(8, Math.min(Math.round(chip.left), window.innerWidth - pop.offsetWidth - 8)) + 'px';
     if (typeof Sfx !== 'undefined') Sfx.click();
   }
@@ -205,5 +233,5 @@ const Hud = (() => {
     refresh();
   }
 
-  return { update, refresh, banner, news, clearBanner, noiseLegend, setVisible };
+  return { update, refresh, banner, news, clearBanner, noiseLegend, setVisible, closePop: popClose };
 })();

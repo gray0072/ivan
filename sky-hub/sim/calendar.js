@@ -22,7 +22,7 @@ const Calendar = {
   },
   winter(month) { return this.season(month) === 'winter'; },
   // the country's demand × for that month (data/countries.js season), × PROMO_DEMAND in the months of a promotion
-  seasonDemand(month) { return this.baseSeason(month) * (this.promoOn(month) ? PROMO_DEMAND : 1) * (this.campaignOn(month) ? CAMPAIGN_DEMAND : 1); },
+  seasonDemand(month) { return this.baseSeason(month) * (this.promoOn(month) ? PROMO_DEMAND : 1) * (this.campaignOn(month) ? CAMPAIGN_DEMAND : 1) * Programmes.demandK(month); },
   baseSeason(month) { return countryDef().season[this.of(month).m]; },
   // the year ahead of the season from this month: [{ month, m, k (demand ×), rel (against the year's mean) }]
   outlook(n) {

@@ -52,12 +52,19 @@ const Ranks = {
     const m = this.eta();
     if (m === null && !(game.paxYear > 0)) return '';   // nothing has flown yet
     if (m === null) return tr('At this pace rank {rank} does not come: the passengers a year are not growing', { rank: nx.n });
-    return tr('Rank {rank} in about {n} months at this pace', { rank: nx.n, n: Math.max(1, m) });
+    return tr('Rank {rank} in about {t} at this pace', { rank: nx.n, t: this.monthsText(Math.max(1, m)) });
+  },
+  // round 3 · U13: months as the spec's "2 y 3 mo" (no "1 months"): the rank estimate and the records
+  monthsText(m) {
+    m = Math.max(0, Math.round(m));
+    const y = Math.floor(m / 12), r = m % 12;
+    return y ? (r ? tr('{y} y {m} mo', { y, m: r }) : tr('{y} y', { y })) : tr('{m} mo', { m });
   },
   // what holds the growth back now, in a sentence, or '' : a full runway whose next one is locked by the rank, a full
   // terminal whose next size is locked, a kind of passengers with no terminal of its kind to carry them
   holdup() {
     if (!game || !game.buildings) return '';
+    if (!(game.stats && game.stats.firstFlight)) return '';       // round 3 · U13: nothing is held up before the first flight (no demand is served yet)
     let short = [];
     try { short = Market.bottlenecks(); } catch (e) { short = []; }
     const rw = short.find((s) => s.res === 'runway');
@@ -168,6 +175,7 @@ const Ranks = {
   recordText(e) {
     if (!e || typeof e !== 'object') return String(e || '');
     const min = Math.round((e.played || 0) / 60);
-    return tr('{m} months · {t}', { m: e.months, t: min >= 60 ? tr('{h} h {m} min', { h: Math.floor(min / 60), m: min % 60 }) : tr('{m} min', { m: min }) });
+    // round 3 · U13: "2 y 3 mo · 41 min" (the spec's form; under a minute: "<1 min")
+    return this.monthsText(e.months) + ' · ' + (min >= 60 ? tr('{h} h {m} min', { h: Math.floor(min / 60), m: min % 60 }) : tr('{m} min', { m: min < 1 ? '<1' : min }));
   }
 };

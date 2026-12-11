@@ -159,7 +159,7 @@ function play(o) {
     if (r('!!game.over')) { res.end = 'bankrupt'; break; }
     if (line.rank >= o.until) { res.end = 'rank ' + o.until; break; }
     if ((Date.now() - t0) / 1000 > o.limit) { res.end = 'wall-clock limit'; break; }
-    if (line.m - lastRankMonth > 72) { res.end = 'stuck at rank ' + line.rank; break; }
+    if (line.m - lastRankMonth > 72 && (line.rank < +r('FINALE_RANK') || o.until < 7)) { res.end = 'stuck at rank ' + line.rank; break; }   // (round 3 · LATE: past the final a run goes on to --months when --until is beyond the ranks)
   }
   if (!res.end) res.end = 'months';
   res.firstReal = r('Bot.firstReal');
@@ -180,6 +180,9 @@ function play(o) {
   })())`));
   res.records = JSON.parse(r('JSON.stringify(Ranks.records())'));
   res.asks = JSON.parse(r('JSON.stringify(game.asks.done)'));
+  res.later = JSON.parse(r('JSON.stringify(game.asks.later)'));          // (round 3 · LATE) the later list, the grand programmes bought and the money they took
+  res.prog = JSON.parse(r('JSON.stringify(game.prog || null)'));
+  res.progSpent = r('game.stats.progSpent || 0');
   if (o.map) res.map = r('(' + mapText.toString() + ')()');
   // (other tools: a last look into the game's context)
   if (typeof o.onEnd === 'function') o.onEnd(ctx, res);

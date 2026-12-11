@@ -82,7 +82,7 @@ const Hints = (() => {
     debt: {
       still: () => game.money < 0,
       make: () => (Loans.room() > 0
-        ? { icon: '🪙', text: tr('The money is below zero: take a loan in Finance to pay the wages, and drop what does not pay. Months in the red bring the owner\'s letters.'), act: tr('Finance'), go: () => openScreen('finance') }
+        ? { icon: '🪙', text: tr('The money is below zero: take a loan in Finance to pay the wages, and drop what does not pay. Months in the red bring the owner\'s letters.'), act: tr('Finance'), go: () => openScreen('finance', { focus: 'loan' }) }
         : { icon: '🪙', text: tr('The money is below zero and the loan is at its limit: sell or cut what does not pay (Finance shows the lines). Months in the red bring the owner\'s letters.'), act: tr('Finance'), go: () => openScreen('finance') })
     }
   };
@@ -101,7 +101,7 @@ const Hints = (() => {
   function guide() {
     if (game.rank > 1 || Object.keys(game.airlines || {}).length || Market.works().ok) return null;
     const B = game.buildings;
-    if (!B.some((b) => b.type === 'runway')) return step('runway', '🛬', tr('First a runway: pick Runway 1 800 m and place it on your land, inside the outline.'), 'runway1800');
+    if (!B.some((b) => b.type === 'runway')) return step('runway', '🛬', tr('First a runway: pick the 1 800 m runway and place it on your land, inside the outline.'), 'runway1800');
     if (game.layer.indexOf(L_TAXIWAY) < 0) return step('taxiway', '🛣️', tr('Now a taxiway: drag it from the side of the runway to where the planes will park.'), 'taxiway');
     if (game.layer.indexOf(L_APRON) < 0) return step('apron', '🏗️', tr('Pour an apron at the end of the taxiway: drag a rectangle.'), 'apron');
     const stands = B.filter((b) => STAND_TYPES[b.type]);
@@ -121,6 +121,7 @@ const Hints = (() => {
     }
     if (!B.some((b) => b.type === 'towerS' || b.type === 'towerL')) return step('tower', '🗼', tr('Build a control tower: no flights without one. Keep it out of the runway\'s approach.'), 'towerS');
     if (!B.some((b) => b.type === 'fire')) return step('fire', '🚒', tr('Build a fire station: no flights without firefighters.'), 'fire');
+    if (game.offer) return null;      // round 3 · U7: no "speed up" while an airline's offer waits for its answer
     return step('wait', '🌙', tr('Everything is placed. Big buildings take a few nights: speed up time (4) and the months fly by.'), null);
   }
 
@@ -186,6 +187,8 @@ const Hints = (() => {
     if (game.money < 0) want('debt');
     // a first on screen stays its time (or until it no longer applies: the offer answered)
     if (cur && cur.event) {
+      // round 3 · U7: the offer's hint stays until the offer is answered (it was gone after HINT_MS, with the offer still waiting)
+      if (cur.id === 'offer' && FIRSTS.offer.still()) return;
       if (now < cur.until && (FIRSTS[cur.id].still() || now < cur.until - HINT_MS + 3000)) return;
       hide();
       return;

@@ -56,7 +56,7 @@ const SITES = {
       towns: [{ r: 6, main: true, shore: true }, { r: 3, shore: true }] }
   },
   valley: {
-    name: 'Mountain valley', W: 150, H: 80, landPrice: 0.5 * MIO, demand: 0.8, hard: true, tight: true, buildMul: 1, rankK: 0.27,
+    name: 'Mountain valley', W: 150, H: 80, landPrice: 0.5 * MIO, demand: 0.8, hard: true, tight: true, buildMul: 1, rankK: 0.24,
     mix: { dom: 1.5, intl: 0.6, lcc: 0.6, charter: 1.5 },
     plot: { w: 44, h: 13 }, runwayAxis: 'x',
     pros: 'Ski season demand in winter, domestic flights',

@@ -129,6 +129,14 @@ function report(all) {
   const dn = prof('donothing'), nh = prof('nohire');
   targets.push(['Do-nothing goes bankrupt', dn.map((s) => s.g.country + '.' + s.g.site + ': ' + s.end).join('; '), dn.length > 0 && dn.every((s) => s.end === 'bankrupt')]);
   targets.push(['Never-hires gets stuck before rank 3', nh.map((s) => s.g.country + '.' + s.g.site + ': rank ' + s.rank + ', ' + s.end).join('; '), nh.length > 0 && nh.every((s) => s.rank < 3)]);
+  // (round 3 · BAL) Hard: every capital reaches rank 6 and takes at most 1.35 × the same capital at Medium (the mean of its seeds)
+  const hardGames = good.filter((g) => g.group === 'difficulty' && g.difficulty === 'hard').map((g) => Object.assign(stats(g.res), { g }));
+  const hardK = hardGames.map((h) => {
+    const m = med.filter((s) => s.g.country === h.g.country && s.g.site === 'capital' && s.r6 !== null).map((s) => s.r6);
+    return { c: h.g.country, k: h.r6 !== null && m.length ? h.r6 / (m.reduce((x, y) => x + y, 0) / m.length) : null };
+  });
+  targets.push(['Hard reaches rank 6 on every capital, in at most 1.35 × Medium', hardK.map((r) => r.c + ' ' + (r.k === null ? 'no rank 6' : r.k.toFixed(2) + ' ×')).join(', '),
+    hardK.length > 0 && hardK.every((r) => r.k !== null && r.k <= 1.35)]);
   // the best kind
   const kinds = prof('onlydom').concat(prof('onlyintl'), prof('onlylcc'));
   const best = {};
@@ -215,13 +223,21 @@ const NOTES = [
   '- **Sites**: the island\'s `rankK` 0.9 → 0.65 (the terminal row on the island runs out of room, reclaiming land opens at rank 3 now: `RECLAIM_RANK` 4 → 3), the valley\'s 0.45 → 0.27 (one runway and \'not enough airlines or flights\': the demand of the valley is served only a half).',
   '- **The bot** (tools/policy.js): a refused Reclaim pass is not an action and is not retried in the same month (it was called 63 times a month and each cost 5 s of the bot\'s time: Greece\'s island seed 2 lost 5 hours to it).',
   '',
+  '### What round 3 · BAL changed (the "before" is the round 2 report)',
+  '',
+  '- **Hands**: the tray takes at most 6 tasks in any 60 game minutes (`TRAY_RATE_MAX`, `TRAY_RATE_WINDOW`); greet tasks at most 4 a played day (`GREET_DAY_MAX`; on islands they were 97 % of the tray at rank 4–5, and the cap alone took Greece\'s island seed 2 from 7 h to ≈ 5 h to rank 6).',
+  '- **The loan**: its floor grows with the rank (`LOAN_MIN_RANK_STEP`), from rank 4 the rate rises with the debt in years of income (`LOAN_LEVERAGE_*`: 4 % up to 10 %), Hard\'s `loanMul` 1.25. Delay fines are capped by the flight\'s own fees (`DELAY_FINE_FEE_X`) and the month\'s fines by half of its income (`FINES_MONTH_MAX`): one disastrous played day, multiplied by the other 29, bankrupted Spain\'s capital seed 1.',
+  '- **Sites and countries**: the valley\'s `rankK` 0.27 → 0.24 (Norway\'s valley seed 1 stopped at 7.1 of 8.1 M), Spain 0.9, Greece\'s demand lcc 0.25 → 0.32 and charter 0.35 → 0.28 (an only-low-cost airport needs 12.3 M passengers for rank 5 and had 11).',
+  '- **The bot**: builds a low-cost terminal after a terminal has waited for money 2 months if low-cost is at least 30 % of the demand (Iceland\'s capital rank 3 in 59 min instead of 90), starts a marketing campaign when growth has stalled for 6 months and the demand, not the room, is short, lengthens the shortest runway at rank 4+ when rich.',
+  '- **Left**: Spain\'s capital seed 1 at rank 5 (27 M, as before) and Spain on Hard; empty months on the only-low-cost airports are the airlines\' wait for a first terminal of their kind, not worth a rule.',
+  '',
   '### The misses, explained',
   '',
   '- **First flight** — 4.5 real minutes (shown as 5 min): the bot places the 12 pieces of the minimal airport at 15 s each and answers the first offer after 3 s. A person choosing where to put them is slower; nothing in the sim to change.',
-  '- **Hands at the peak** — the median game\'s busiest real minute is 13 tasks (was 12), the worst 17. Looked at one by one (tools in the scratch of round 2): the tray never holds more than 4 at those moments — they are a bank of arrivals at a rank 4–5 airport whose stands are still assigned by hand, one stand task and one turnaround task per aircraft, 11–16 aircraft in a game hour, each a single tap with its own deadline. The tray shows at most 8 (the rest go to the duty officer). Slowing the busy pace (60 → 85 s an hour), flattening the waves to 75 %, a slower pace from 3 or 5 tasks in the tray — each cut the busiest minute by 1–2 at most while the games got 20–30 % longer, and a faster pace lengthened nothing; the number is traffic, not a flaw to tune away. The early load (2–5 a minute) and the median game\'s typical minute (3–6) are in range.',
+  '- **Hands at the peak** — round 3 · BAL cut the median game\'s busiest real minute from 13 to 9 and the worst from 17 to 10 (the tray takes at most `TRAY_RATE_MAX` = 6 tasks in 60 game minutes, the rest go straight to the duty officer; greets are capped at `GREET_DAY_MAX` = 4 a day). The median is still 1 above the target of 8: a real minute can hold several game hours when the pace jumps, and a lower cap only moves tasks to the duty officer, whose share the airlines judge. The early load and the typical minute are in range.',
   '- **Never-hires** — Sweden\'s capital stops at rank 2 and goes bankrupt; Spain\'s coast reaches rank 3 (1.08 M) in month 15 (the summer season lets three airlines in at once, 1 M a year takes ≈ 13 flights there) and then stops. Raising Spain\'s thresholds (`rankK` 1.15) stops it at rank 2 only by making the lcc-only game of the kinds test bankrupt — not worth it.',
   '- **Rank 6 by site** — Sweden\'s, Norway\'s and Spain\'s capitals and coasts 3.6–5.7 h, Finland 5.0–6.8 h (the capital\'s first seed is slow at rank 4), the north sites 6.1–7.7 h (15 M of the capital\'s 30 M; ≤ 1.5 × Sweden\'s capital), Iceland 4.5–5.6 h, Greece 4.5–7.0 h (the island\'s seed 2: 7.0 h ≈ 1.4 ×), the valley 3.4 h (seed 2) and stuck at rank 5 with 7.1 of 8.1 M (seed 1: the valley\'s one runway and a second that does not always fit). Sites that do not reach 6: es.capital seed 1 (the bot finds no room for a third long runway: 27 M of 30 M), the valley seed 1, es.hard, is.hard (stuck at rank 3).',
-  '- **Easy and Hard** — Easy 4.1–4.8 h; Hard now takes 1.5–1.7 × Medium (Sweden 8.6 h, Norway 6.8 h, Finland 7.7 h: the duty officer\'s share on Hard\'s short deadlines holds the airlines at rank 3–4 for 3–4 hours); Iceland on Hard stops at rank 3 (hard sites on hard: no money for the second terminal).',
+  '- **Easy and Hard** — Hard now takes 1.2 × Medium at Sweden, Norway and Finland, 1.4–1.5 × at Iceland and Greece (round 3 · BAL: the bank lends 25 % more on Hard, `loanMul` 1.25; Hard was 1.5–1.7 × and Iceland stopped at rank 3 because its loan sat at the limit and its cheapest next terminal cost more than the loan floor). Spain on Hard stops at rank 5 like Spain\'s capital seed 1 on Medium: 26–27 M passengers against 27 M, the last terminal row full, the loan at the limit — the bot\'s layout, not the rules.',
   '- **What pays back** — the fuel farm row is a second farm (the first is always built and earns the fuel fee); office blocks, cargo terminals, solar fields and the train never pay back on their rents alone (they serve Green, Neighbours and the asks); a runway is needed rather than paid back.',
 ].join('\n');
 

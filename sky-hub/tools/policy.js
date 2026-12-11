@@ -19,6 +19,11 @@
 // team or a system); onlylcc / onlydom / onlyintl (new terminals of that kind only; offers only from airlines that use
 // it, once it exists).
 
+const LCC_SHARE_MIN = 0.3;   // (round 3 · BAL) … and the low-cost demand left must be at least this share of the international + charter demand left
+const LCC_WAIT_MONTHS = 2;   // (round 3 · BAL) months a terminal waits for money before the director takes the cheap low-cost one
+
+const STALL_MONTHS = 6, STALL_GROWTH = 0.05, STALL_UNSERVED = 0.25;   // (round 3 · BAL) a stalled airport: under 5 % more passengers a year in 6 months
+
 const Policy = {
   prof: 'sensible', acts: 0, minor: 0, taps: 0, log: [], stuck: {}, F: null, mid: 0, ph: 13, maxActs: 8,
   init(profile) {
@@ -44,7 +49,7 @@ const Policy = {
   // ── acting ──
   // (minor: a drag that comes with a placement — the paving, the land under it: tools/bot.js BUILD_MINOR, and not
   // counted against maxActs; a tap — a button on a card or a screen, no place to choose: BUILD_TAP, counted)
-  TAPS: /^(loan|desk|drills|houses|ploughs|lights|ils|bridge|refit|campaign|reclaim|fire trucks|fuel truck|team|system|expand|resurface|lengthen)/,
+  TAPS: /^(loan|desk|drills|houses|ploughs|lights|ils|bridge|refit|campaign|programme|reclaim|fire trucks|fuel truck|team|system|expand|resurface|lengthen)/,
   note(what, r, minor) {
     if (minor) this.minor++; else { this.acts++; if (this.TAPS.test(what)) this.taps++; }
     this.log.push({ m: game.month, what, ok: !!(r && r.ok), why: r && !r.ok ? r.reason : undefined });
@@ -52,7 +57,7 @@ const Policy = {
     return r;
   },
   // a want that waits for money makes the director save: no systems or extras until it is paid for
-  want(what, why) { this.stuck[what] = { m: game.month, why: why || '' }; if (why === 'money' && /terminal|expand|runway/.test(what)) this.saving = true; return false; },
+  want(what, why) { const o = this.stuck[what]; this.stuck[what] = { m: game.month, why: why || '', since: o && o.why === (why || '') && o.m >= game.month - 2 ? (o.since === undefined ? o.m : o.since) : game.month }; if (why === 'money' && /terminal|expand|runway/.test(what)) this.saving = true; return false; },
   got(what) { delete this.stuck[what]; return true; },
   reserve() { return Math.max(10 * MIO * countryDef().price, Finance.monthly().total * 1.2); },
   // can it pay `cost` now (with a loan for the growth when `loan`)
@@ -111,10 +116,11 @@ const Policy = {
     this.saving = false;
     this.people();
     this.money();
+    this.stall();
     // the bottlenecks first: a terminal or a runway that waits for money makes the director save (this.saving) and
     // skip what can wait — the needs of airlines not here yet, the winter's depot, systems, extras
-    const steps = [() => this.lights(), () => this.services(), () => this.short(), () => this.parallel(), () => this.fuel(), () => this.needs(), () => this.winter(),
-      () => this.extras(), () => this.meters()];
+    const steps = [() => this.lights(), () => this.services(), () => this.short(), () => this.earlyRunway(), () => this.longer(), () => this.parallel(), () => this.fuel(), () => this.needs(), () => this.winter(),
+      () => this.extras(), () => this.meters(), () => this.grand()];
     for (const s of steps) { if (this.acts - acts0 >= this.maxActs) break; s(); }
   },
   people() {
@@ -137,6 +143,34 @@ const Policy = {
     if (Object.keys(this.stuck).some((k) => this.stuck[k].why === 'money' && this.stuck[k].m >= game.month - 2)) return;
     const spare = game.money - 4 * this.reserve();
     if (game.loan > 0 && spare > 0) Loans.repay(Math.min(game.loan, Math.floor(spare / MIO) * MIO));
+  },
+  // (round 3 · BAL) the year's passengers have not grown by STALL_GROWTH in STALL_MONTHS months and a rank is still to come: the marketing campaign now,
+  // from the money at hand (demand × CAMPAIGN_DEMAND is the cheapest push a stuck airport has), without waiting for the money to pile up
+  stall() {
+    const log = this.paxLog = this.paxLog || {};
+    log[game.month] = game.paxYear || 0;
+    const was = log[game.month - STALL_MONTHS];
+    if (was === undefined || game.rank < CAMPAIGN_RANK || game.rank >= RANKS.length || Calendar.campaignOn()) return;
+    // (only where demand is what is short: with passengers unserved a campaign would raise the demand that has no seat — a capped airport's money goes to the terminal)
+    const un = ['dom', 'intl', 'lcc', 'charter'].reduce((a, k) => a + Market.unserved(k), 0);
+    if (un > STALL_UNSERVED * Market.demand().total) return;
+    if ((game.paxYear || 0) < was * (1 + STALL_GROWTH) && game.money > Calendar.campaignCost() + this.reserve() && Calendar.campaignCheck().ok) this.note('campaign', Actions.startCampaign());
+  },
+  // (round 3 · BAL) money idle at rank 4+ and a runway shorter than 3 300 m beside the long one: the short one is lengthened, a step at a time (long-haul and cargo need 2 500–3 300 m:
+  // Spain's capital sat at 28 M of 30 M with 3300 / 1800 / 1800 and 4 B in the bank)
+  longer() {
+    if (game.rank < 4 || this.saving || this.prof === 'donothing' || game.money < 6 * this.reserve() + 200 * MIO * priceMul()) return;
+    if (game.buildings.some((b) => b.type === 'runway' && b.build)) return;
+    for (const rw of Runways.list().slice().sort((a, b) => a.len - b.len)) {
+      if (rw.len >= 3300) continue;
+      const L = rw.len < 2500 ? 2500 : 3300;
+      if (BUILDINGS.runway.unlock[L] > game.rank) continue;
+      const c = this.dry(() => extendCheck(rw, L));
+      if (!c.ok || !this.afford(c.cost + this.landCost(this.need(c)))) continue;
+      this.buy(this.need(c));
+      const r = this.note('lengthen ' + L, Actions.extendRunway(rw.id, L));
+      if (r.ok) return;
+    }
   },
   runway() { return Runways.list().slice().sort((a, b) => b.len - a.len)[0] || null; },
   lights() {
@@ -504,6 +538,17 @@ const Policy = {
     if (game.buildings.filter((b) => b.type === type).length >= Terminal.list().length) return;
     this.row(type, type, type === 'bagSystem' ? 4 : 2, type === 'bagSystem' ? 3 : 2, type, 0, true);
   },
+  // (round 3 · LATE · L5) the next runway as soon as its rank is there and the busiest hour of the day is at EARLY_RUNWAY_SHARE of what the
+  // runways carry (not only once the hours are over SHORT_SHARE and flights are being lost); Policy.earlyRunway = false for the old timing
+  EARLY_RUNWAY_SHARE: 0.6,
+  earlyRunway() {
+    if (this.earlyOff || this.saving) return;
+    const n = Runways.list().length;
+    if (!n || n >= RUNWAYS_MAX || runwayCountRank(n) > game.rank) return;
+    const moves = new Array(24).fill(0);
+    for (const f of Market.flights()) { if (f.eta !== null && f.eta !== undefined) moves[Math.floor(f.eta / 60)]++; moves[Math.floor(f.std / 60)]++; }
+    if (Math.max.apply(null, moves) > Runways.capacity() * this.EARLY_RUNWAY_SHARE) this.runways();
+  },
   // the runway's capacity: a large tower, a second runway (rank 4; rank 3 on a tight site: runwayCountRank), a third (rank 5),
   // a fourth (rank 6). Round 2 · T2: the search for room goes along the runway too (an offset runway, as a valley floor
   // allows: the strips of two runways may overlap, only the runways' own tiles may not), 1 800 m and 2 500 m when the long one does not fit
@@ -547,6 +592,14 @@ const Policy = {
     // passport booths in the low-cost terminal are cheap: bought even while saving, for an airline that waits for them alone
     const lcc = Terminal.list().find((b) => b.kind === 'lcc' && !b.build);
     if (lcc && Airlines.whoComes().some((w) => Airlines.flies(w.id) && this.allowAirline(w.id) && w.needs.length && w.needs.every((n) => n.what === 'passport'))) this.desks(lcc, 'booths');
+    // (round 3 · BAL: no low-cost terminal yet, the low-cost airlines wait for booths alone and a terminal has waited for money for half a year → the small
+    // low-cost one, 35 M, the cheapest way to a second kind of airline: Hard's se.capital sat 70 months at rank 3 with two domestic terminals saving for the
+    // international one, is.capital's Hard 80. Not before: where the international terminal is within reach it is the better first choice)
+    const waited = Object.keys(this.stuck).some((k) => /^terminal/.test(k) && this.stuck[k].why === 'money' && game.month - (this.stuck[k].since === undefined ? this.stuck[k].m : this.stuck[k].since) >= LCC_WAIT_MONTHS && this.stuck[k].m >= game.month - 2);
+    // (and only where the low-cost passengers are a real share of what waits: Iceland's are 1 in 5 next to the international ones and the dearer terminal is the better first choice there)
+    const lccShare = Market.unserved('lcc') >= LCC_SHARE_MIN * (Market.unserved('intl') + Market.unserved('charter'));
+    if (!lcc && waited && lccShare && this.allowKind('lcc') && TERMINALS.lcc[0].unlock <= game.rank &&
+      Airlines.whoComes().some((w) => AIRLINES[w.id].kind === 'lcc' && Airlines.flies(w.id) && this.allowAirline(w.id) && w.needs.every((n) => n.what === 'passport'))) this.terminal('lcc');
     if (this.saving) return;
     const segLeft = (id) => { const s = Airlines.seg(id); return s ? Market.unserved(s) : 300; };
     const list = Airlines.whoComes().filter((w) => Airlines.flies(w.id) && w.needs.length && segLeft(w.id) > 150 && this.allowAirline(w.id));
@@ -646,6 +699,17 @@ const Policy = {
     // (round 2 · T2) money and the demand to raise: a marketing campaign while nothing is short of money (Calendar.startCampaign)
     if (game.rank >= CAMPAIGN_RANK && !Calendar.campaignOn() && game.money > 6 * this.reserve() + 4 * Calendar.campaignCost() && Calendar.campaignCheck().ok) this.note('campaign', Actions.startCampaign());
     tryType('parking', 6); tryType('parkingL', 4); tryType('busStop', 1); tryType('hotel', 2); tryType('offices', 2); tryType('solar', 3); tryType('rail', 1);
+  },
+  // (round 3 · LATE) the grand programmes (sim/programmes.js) once the money is beyond every want: one level a month at most, the
+  // green first (Green falls as the airport grows), then the sponsorship and the gala (passengers, goodwill), the noise insulation, the academy
+  grand() {
+    if (this.saving || !Programmes.open()) return;
+    for (const id of ['green', 'sponsor', 'gala', 'noise', 'academy']) {
+      const c = Programmes.check(id);
+      if (!c.ok || game.money < Programmes.cost(id) + 4 * this.reserve()) continue;
+      this.note('programme ' + id, Actions.buyProgramme(id));
+      return;
+    }
   },
   // a meter too low: Neighbours (a bus stop, the houses under the noise), Safety (its worst risk)
   meters() {

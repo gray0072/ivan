@@ -57,6 +57,7 @@ const Sounds = (() => {
   GameEvents.on('vettingDone', () => once('done', Sfx.done, 0.5));
   // session 4: growth, the weather, incidents
   GameEvents.on('rank', (e) => { if (e.rank > e.from) once('fanfare', Sfx.fanfare, 3); });
+  GameEvents.on('title', () => once('fanfare', Sfx.fanfare, 3));   // "Airport of the decade" (round 3 · LATE)
   GameEvents.on('record', () => once('done', Sfx.done, 1));
   GameEvents.on('ploughed', () => once('plough', Sfx.plough, 4));
   GameEvents.on('airprox', () => once('siren', Sfx.siren, 4));

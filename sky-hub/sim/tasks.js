@@ -34,11 +34,14 @@ const Tasks = {
   // do the guests of this flight (it has just arrived at its stand) ask for the director?
   greets(f) {
     if (game.rank < GREET_MIN_RANK || !AIRLINES[f.al]) return false;
-    const k = AIRLINES[f.al].kind;
-    if (k === 'business') return true;
-    if (k === 'charter') return Calendar.seasonDemand() >= GREET_PEAK && hash2(f.id, hashString(f.no || ''), game.month) < GREET_CHARTER;
-    if (k === 'longhaul' || k === 'national') return hash2(f.id, hashString(f.no || ''), game.month) < GREET_DELEGATION;
-    return false;
+    const d = game.day, k = AIRLINES[f.al].kind;
+    // (round 3 · BAL: at most GREET_DAY_MAX a day — on the islands the business jets and the charter groups made 8–15 a day, 97 % of the tray)
+    if (!d || (d.greeted || 0) >= GREET_DAY_MAX) return false;
+    const yes = k === 'business' ? true
+      : k === 'charter' ? Calendar.seasonDemand() >= GREET_PEAK && hash2(f.id, hashString(f.no || ''), game.month) < GREET_CHARTER
+        : k === 'longhaul' || k === 'national' ? hash2(f.id, hashString(f.no || ''), game.month) < GREET_DELEGATION : false;
+    if (yes) d.greeted = (d.greeted || 0) + 1;
+    return yes;
   },
   // a job for the hands: in the tray (or with the team, the system, the duty officer)
   need(kind, target) {
@@ -56,6 +59,11 @@ const Tasks = {
     const task = { id: ++d.taskId, kind, target, t0: t, due: t + TASK_DEADLINE[kind] * diff().taskTime };
     d.st.tasks.made++;
     if (d.tasks.length >= TRAY_MAX) { d.st.tasks.overflow++; this.toDuty(task); return; }
+    // round 3 · BAL: the tray takes at most TRAY_RATE_MAX tasks an hour of game time (a bank of arrivals is not a bank of taps)
+    const admitted = d.admitted || (d.admitted = []);
+    while (admitted.length && admitted[0] <= t - TRAY_RATE_WINDOW) admitted.shift();
+    if (admitted.length >= TRAY_RATE_MAX) { d.st.tasks.overflow++; this.toDuty(task); return; }
+    admitted.push(t);
     d.tasks.push(task);
     GameEvents.emit('taskNew', { task });
   },

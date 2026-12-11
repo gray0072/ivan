@@ -501,8 +501,8 @@ html:not([lang="en"]) .tool .name { max-width: 104px; }
 }
 .btn:hover, .btn:focus-visible { background: #3f5a71; outline: none; }
 .btn:focus-visible { box-shadow: 0 0 0 3px rgba(255,213,79,0.6); }
-.btn.default { background: #ffb300; border-color: #ffb300; color: #1b2733; }
-.btn.default:hover, .btn.default:focus-visible { background: #ffc233; }
+.btn.default, .btn.primary { background: #ffb300; border-color: #ffb300; color: #1b2733; }
+.btn.default:hover, .btn.default:focus-visible, .btn.primary:hover, .btn.primary:focus-visible { background: #ffc233; }
 .btn.secondary { background: transparent; }
 .btn.secondary:hover { background: rgba(255,255,255,0.08); }
 .btn.big { min-height: 48px; font-size: 18px; padding: 0 36px; }
@@ -1327,3 +1327,101 @@ button.chip.pace, button.chip.meters { font-family: inherit; }
 @media (min-width: 1000px) and (min-height: 521px) {
   #banner { box-sizing: border-box; max-width: calc(100vw - 612px); }
 }
+
+/* round 3 · U5: the Finance screen — the loan block's tiles in two columns, its flash when the screen is opened to it, the loan's own moves under
+   the totals; on a phone the tabs show their name only on the active one (the others are icons) */
+.facts.loanFacts { grid-template-columns: 1fr 1fr; }
+.facts.big { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+.facts b.ok { color: #8be39b; }
+.facts b.mid { color: #ffcc66; }
+.loanBlock { border-radius: 12px; padding: 0 8px 6px; margin: 0 -8px; }
+.loanBlock.flash { animation: loanFlash 2.4s ease-out 1; }
+@keyframes loanFlash { 0%, 40% { box-shadow: 0 0 0 3px rgba(255,179,0,0.85); background: rgba(255,179,0,0.12); } 100% { box-shadow: 0 0 0 3px rgba(255,179,0,0); background: transparent; } }
+table.lines.loanMoves { margin-top: 6px; }
+table.lines.loanMoves td { color: #9fb0c3; }
+@media (max-width: 520px) {
+  .finTabs button:not(.on) .tl { display: none; }
+  .finTabs button { padding: 0 12px; }
+}
+
+/* round 3 · U4: the night card's scrollbar never sits on the right-hand values; the rank card on a short screen keeps its buttons in view */
+#nightCard .nBody { scrollbar-gutter: stable; padding-right: 4px; }
+.panel.rankCard .btnRow { position: sticky; bottom: -20px; z-index: 2; margin: 10px -24px -20px; padding: 10px 24px 14px; background: linear-gradient(180deg, rgba(15,31,48,0), #0f1f30 28%); }
+@media (max-height: 450px) {
+  .panel.rankCard { padding-top: 10px; }
+  .rankCard .rankTop .label, .rankCard .paper p, .rankCard .paper .dateline { display: none; }
+  .rankCard .paper { margin: 4px auto; padding: 4px 12px 6px; transform: none; }
+  .rankCard .paper .mast span { font-size: 15px; }
+  .rankCard .paper h2 { font-size: 14px; margin: 2px 0; }
+  .rankTop h1 { font-size: 18px; margin: 0 0 2px; }
+  .rankN.huge { width: 34px; height: 34px; font-size: 18px; box-shadow: 0 0 0 3px rgba(255,179,0,0.25); }
+  .rankCard .rankFacts { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 2px 12px; margin-top: 4px; font-size: 11px; }
+  .rankCard .opens .badge { font-size: 11px; }
+  .rankCard .rankTip { margin: 4px 0; padding: 4px 8px; font-size: 11px; }
+  .panel.rankCard .btnRow { bottom: -10px; margin: 6px -24px -10px; padding: 6px 24px 8px; }
+}
+
+/* round 3 · U7: the first airline offer stops the time: its pill glows until it is opened or dismissed */
+#offerNotice.first { border-color: #ffb300; box-shadow: 0 0 0 3px rgba(255,179,0,0.35), 0 4px 18px rgba(0,0,0,0.5); animation: offerGlow 1.4s ease-in-out infinite alternate; }
+@keyframes offerGlow { from { box-shadow: 0 0 0 2px rgba(255,179,0,0.25), 0 4px 18px rgba(0,0,0,0.5); } to { box-shadow: 0 0 0 5px rgba(255,179,0,0.5), 0 4px 18px rgba(0,0,0,0.5); } }
+#offerNotice .later { margin-left: 4px; padding: 2px 6px; font-style: normal; font-size: 12px; color: #9fb0c3; border-radius: 10px; }
+#offerNotice .later:hover { color: #fff; background: rgba(255,255,255,0.12); }
+
+/* round 3 · LATE: the grand programmes on the Finance screen's Money tab (ui/programmes.js) */
+.progList { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.progCard { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,0.05); }
+.progIcon { font-size: 22px; line-height: 1; }
+.progMain { flex: 1; min-width: 0; }
+.progMain small { color: #9fb0c3; margin-left: 6px; }
+.progCard .btn { flex: none; min-height: 40px; }
+.progDone { color: #8be39b; flex: none; }
+
+/* round 3 · U12: the season's badge by the date */
+.chip .season { margin-left: 6px; padding: 0 5px; border-radius: 8px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chip .season.peak { background: rgba(255,179,0,0.2); color: #ffd54f; }
+.chip .season.quiet { background: rgba(79,163,224,0.22); color: #9fd3ff; }
+
+#nightCard .row.cta { color: #ffd54f; }
+
+/* round 3 · U4: the season and next month's weather stay under the scrolling body, always in view */
+#nightCard .nOutlook { flex: 0 0 auto; margin: 4px 0 0; padding: 4px 0 0; border-top: 1px solid rgba(255,255,255,0.1); font-size: 12px; color: #c8d6e3; }
+#nightCard.folded .nOutlook { display: none; }
+
+/* round 3 · U10: the targets still under 40 px reach out with an invisible ::after (or grow where there is room); the HUD does not get taller */
+@media (pointer: coarse) {
+  button.chip, .card .brand, .card .shop, #helpBack, #ngBack, .btn.small, .card .mini { position: relative; }
+  button.chip::after { content: ''; position: absolute; left: 0; right: 0; top: -9px; height: 46px; }
+  .card .brand::after, .card .shop::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
+  .tabs button::after, .finTabs button::after { height: max(100%, 44px); }
+  .card .desk .act { min-height: 40px; }
+  #helpBack, #ngBack { min-height: 40px; }
+}
+
+/* the wrapped HUD of a portrait phone (three rows, 4 px apart, 102 px in all): there is room for 40 px under every row only by lending
+   each row its own side of the gaps — the first row reaches up to the screen's edge, the middle one takes the gaps' pixels, the last
+   one reaches down to the map */
+@media (pointer: coarse) and (max-width: 520px) {
+  #moneyChip::after, #rankChip::after { top: -14px; height: 46px; transform: none; }
+  #paceChip, #metersChip { z-index: 2; }
+  #paceChip::after, #metersChip::after { top: -5px; height: 40px; transform: none; }
+  #speeds button::after { top: -3px; height: 41px; transform: none; }
+  .hudRow.right .round::after { top: 1px; height: 41px; transform: none; }
+}
+@media (pointer: coarse) { .tabs { padding-block: 10px; margin-block: -10px; } }
+
+/* round 3 · LATE: the owner's later list — a chip under the asks and a small panel over it (ui/asks.js) */
+#laterChip { pointer-events: auto; align-self: flex-start; height: 24px; padding: 0 10px; border: 1px solid rgba(159,211,255,0.35); border-radius: 12px;
+  background: rgba(13, 27, 42, 0.92); color: #cfe3f5; font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
+#laterChip:hover, #laterChip.on { color: #fff; border-color: rgba(159,211,255,0.7); }
+#laterPanel { pointer-events: auto; box-sizing: border-box; width: min(340px, calc(100vw - 24px)); max-height: 40vh; overflow-y: auto; padding: 6px 8px; border-radius: 12px;
+  border: 1px solid rgba(159,211,255,0.4); background: rgba(13, 27, 42, 0.96); color: #fff; font-size: 12px; box-shadow: 0 4px 18px rgba(0,0,0,0.4); }
+#laterPanel .laterHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+#laterPanel .laterRow { display: flex; align-items: center; gap: 6px; padding: 4px 0; border-top: 1px solid rgba(255,255,255,0.08); }
+#laterPanel .laterMain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+#laterPanel .laterMain small { color: #9fb0c3; font-size: 10.5px; }
+#laterPanel .askText { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
+#laterPanel .laterTake { flex: 0 0 auto; min-height: 28px; padding: 2px 12px; font-size: 12px; }
+#laterPanel .fine { margin: 4px 0 0; font-size: 11px; color: #ffb3ab; }
+@media (max-width: 520px) { #laterChip { align-self: center; } }
+@media (max-height: 520px) and (min-width: 521px) { #laterPanel { width: min(300px, calc(100vw - 236px)); max-height: 60vh; } }
+@media (pointer: coarse) { #laterChip { height: 32px; } #laterPanel .laterTake { min-height: 36px; } #laterPanel .x { width: 32px; height: 32px; } }
