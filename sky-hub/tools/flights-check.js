@@ -183,9 +183,9 @@ function tests() {
     if (!mc.ok) continue;
     const was = Stands.list().filter((s) => s.contact).length, from = { x: term.x, y: term.y, dir: term.dir };
     const told = mc.warnings.some((w) => /^Contact stands that would become remote ones/.test(w));
-    Actions.move(term.id, o);
+    const mv = Actions.move(term.id, o);
     const now = Stands.list().filter((s) => s.contact).length;
-    if ((now < was) !== told) lossOk = false;
+    if ((now < was) !== told || (mv.moveWarnings.length > 0) !== told) lossOk = false;
     if (told) seenLoss = true;
     Actions.move(term.id, from);
   }

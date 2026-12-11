@@ -132,7 +132,7 @@ const Actions = {
     mapChanged(from.x, from.y, from.x + from.w - 1, from.y + from.h - 1);
     mapChanged(b.x, b.y, b.x + b.w - 1, b.y + b.h - 1);
     GameEvents.emit('moved', { b, from, cost: c.cost });
-    return { ok: true, reason: null, cost: c.cost, b, warnings: c.warnings };
+    return { ok: true, reason: null, cost: c.cost, b, warnings: c.warnings, moveWarnings: c.moveWarnings || [] };
   },
 
   // the terminal card's Expand: the next size on the same plot, built in nights; half capacity meanwhile

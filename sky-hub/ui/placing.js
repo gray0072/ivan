@@ -286,7 +286,9 @@ const Placing = (() => {
     const b = moving.b, name = tr(bName(b));
     const r = Actions.move(b.id, o);
     if (r.ok) {
-      Hud.banner(r.cost > 0 ? tr('{name} moved: {money}', { name, money: fmtMoney(r.cost) }) : game.phase === 'night' && !run.speed ? tr('{name} moved: free. Press ▶ or Space to go on', { name }) : tr('{name} moved: free', { name }));
+      // (round 4b · I5) what the move broke (a contact stand now remote, a runway no taxiway reaches) is said with it
+      const broke = r.moveWarnings && r.moveWarnings.length ? ' · ⚠️ ' + r.moveWarnings[0] : '';
+      Hud.banner((r.cost > 0 ? tr('{name} moved: {money}', { name, money: fmtMoney(r.cost) }) : game.phase === 'night' && !run.speed ? tr('{name} moved: free. Press ▶ or Space to go on', { name }) : tr('{name} moved: free', { name })) + broke);
       clear();
     }
     return r;

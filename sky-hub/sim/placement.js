@@ -822,7 +822,7 @@ function moveCheck(b, o) {
     eachTile(b, (x, y, i) => { run.occ[i] = b.id; });
     run.zonesDirty = run.linksDirty = true;
   }
-  if (c.ok && c.fp) c.warnings = (c.warnings || []).concat(moveWarnings(b, c));
+  if (c.ok && c.fp) { c.moveWarnings = moveWarnings(b, c); c.warnings = c.moveWarnings.concat(c.warnings || []); }   // (first: the ghost's tip lists four at most)
   // the ground is cleared for nothing; the one extra a move can cost is a new embankment (a runway on water tiles)
   let fill = 0;
   if (b.type === 'runway' && c.zones) for (const [x, y] of c.zones.tiles) if (inMap(x, y) && game.terrain[idx(x, y)] === T_WATER) fill += Math.round(FILL_PRICE * priceMul());
