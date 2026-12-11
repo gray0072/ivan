@@ -16,7 +16,7 @@ const DIFFICULTY_NAMES = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
 const DIFFICULTY_TEXT = {
   easy: 'More money at the start and patient airlines; six months in the red before the owner steps in.',
   medium: 'The airport as it is meant to be: enough money for a small airport and its first months.',
-  hard: 'Little money: the smallest airport needs every coin and a loan; three months in the red at most (the first is forgiven while the bank still lends).'
+  hard: 'Little money: the smallest airport needs every coin and a loan; three months in the red at most (the first is forgiven if the bank can still lend enough).'
 };
 
 // (round 5 · H9) said wherever the start loan is: the 20-odd M of the start is only the beginning

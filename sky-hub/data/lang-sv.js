@@ -470,7 +470,7 @@ const TEXT_SV = {
   "Link a service with integrated systems": "Länka en tjänst med integrerade system",
   "Links the stands to a runway; a parallel taxiway gives more flights an hour": "Förbinder platserna med en bana; en parallell taxibana ger fler flyg i timmen",
   "Links the terminals and the car parks to the highway": "Förbinder terminalerna och parkeringarna med motorvägen",
-  "Little money: the smallest airport needs every coin and a loan; three months in the red at most (the first is forgiven while the bank still lends).": "Lite pengar: den minsta flygplatsen behöver varje krona och ett lån; högst tre månader på minus (den första förlåts så länge banken lånar ut).",
+  "Little money: the smallest airport needs every coin and a loan; three months in the red at most (the first is forgiven if the bank can still lend enough).": "Lite pengar: den minsta flygplatsen behöver varje krona och ett lån; högst tre månader på minus (den första förlåts om banken fortfarande kan låna ut tillräckligt).",
   "Little room: a long runway only on an embankment into the sea; everything comes by sea (building costs more)": "Lite plats: en lång bana bara på en utfyllnad i havet; allt kommer sjövägen (det kostar mer att bygga)",
   "Load this checkpoint": "Ladda den här kontrollpunkten",
   "Loan": "Lån",

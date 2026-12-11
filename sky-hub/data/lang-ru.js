@@ -470,7 +470,7 @@ const TEXT_RU = {
   "Link a service with integrated systems": "Свяжите службу интегрированными системами",
   "Links the stands to a runway; a parallel taxiway gives more flights an hour": "Соединяет стоянки с полосой; параллельная рулёжка даёт больше рейсов в час",
   "Links the terminals and the car parks to the highway": "Соединяет терминалы и парковки с шоссе",
-  "Little money: the smallest airport needs every coin and a loan; three months in the red at most (the first is forgiven while the bank still lends).": "Мало денег: самому маленькому аэропорту нужна каждая монета и кредит; не больше трёх месяцев в минусе (первый прощается, пока банк даёт в долг).",
+  "Little money: the smallest airport needs every coin and a loan; three months in the red at most (the first is forgiven if the bank can still lend enough).": "Мало денег: самому маленькому аэропорту нужна каждая монета и кредит; не больше трёх месяцев в минусе (первый прощается, если банк ещё может дать достаточно).",
   "Little room: a long runway only on an embankment into the sea; everything comes by sea (building costs more)": "Мало места: длинная полоса — только на насыпи в море; всё привозят морем (стройка дороже)",
   "Load this checkpoint": "Загрузить эту точку",
   "Loan": "Кредит",
