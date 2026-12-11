@@ -71,7 +71,7 @@ const TerminalCard = (() => {
         const img = br && typeof BrandArt !== 'undefined' ? '<img alt="" src="' + BrandArt.url(br, 150, 34) + '" width="110" height="25">' : '<span class="toLet">' + esc(tr('To let')) + '</span>';
         h += '<button class="shop' + (picker === i ? ' on' : '') + '" data-act="shop:' + i + '">' + img + '<small>' + esc(tr(SIZE_NAMES[Terminal.placeSize(b, i)])) + '</small></button>';
         if (picker === i) {
-          const list = Terminal.brandsFor(b, i).filter((x) => x !== id).slice(0, 10);
+          const list = Terminal.brandsFor(b, i).filter((x) => x !== id);
           h += '<div class="brandPick">' + list.map((x) => '<button class="brand" data-act="brand:' + i + ':' + x + '" title="' + esc(BRANDS[x].name) + '">' +
             (typeof BrandArt !== 'undefined' ? '<img alt="" src="' + BrandArt.url(BRANDS[x], 150, 34) + '" width="110" height="25">' : esc(BRANDS[x].name)) + '</button>').join('') +
             (id ? '<button class="brand close" data-act="brand:' + i + ':-">' + esc(tr('Close the place')) + '</button>' : '') +
