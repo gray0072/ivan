@@ -69,7 +69,7 @@ const RUNWAYS_MAX = 4;
 const RUNWAY_COUNT_RANK = [1, 4, 5, 6];   // the rank that opens the first, the second, the third and the fourth runway (session 4 · A2: the
                                        // third at rank 5, was 6 — Arlanda and Helsinki-Vantaa fly three at ≈ 20–27 M a year; round 2 · T2:
                                        // the fourth at rank 6 — the post-finale growth, Heathrow-style busy hubs have four)
-const RUNWAY2_RANK_TIGHT = 3;   // round 2 · T2: on a tight site (data/sites.js `tight`: the island, the valley) the SECOND runway opens
+const RUNWAY2_RANK_TIGHT = 3;   // round 2 · T2: on a tight site (data/sites.js `tight`: the island, the valley; `early2`: Iceland's peninsula) the SECOND runway opens
                                 // already at this rank — one runway there carries 4–10 M a year, too little for rank 4 (runwayCountRank)
 const FIRE_CATEGORY_BASE = 6;   // a fire station's category with no extra trucks; each truck +1 (up to 10)
 const FIRE_COVER = 40;          // session 4 · A2: tiles (2 km) a fire station's trucks reach in the 3 minutes ICAO allows, from its footprint (fireCover)
@@ -78,7 +78,8 @@ const NOISE_HALF_NEAR = 2;      // its half width at the runway's end, tiles
 const NOISE_HALF_FAR = 6;       // … at its far end
 const NOISE_SIDE = 3;           // tiles of noise beside the runway itself
 const NOISE_FAR_LEVEL = 0.3;    // the noise level (0..1) at the far end of the footprint; 1 at the runway
-const CROSSWIND_WARN = 0.10;    // a runway axis closed by a crosswind this share of the time (sim/placement.js crosswindClosed: 5–15 % across the maps, a quarter of the axes pass 10 %) gets a warning
+const CROSSWIND_AXIS_GAP = 0.03;// playtest A35: two axes closed within this share of the time of each other count as alike (the warning then speaks of a second runway, not of "the other axis: 13 %")
+const CROSSWIND_WARN = 0.10;   // a runway axis closed by a crosswind this share of the time (sim/placement.js crosswindClosed: 5–15 % across the maps, a quarter of the axes pass 10 %) gets a warning
 
 // ── difficulty ── (SPEC.md › Сложность; budget is × the country's price level, so a country starts as hard as another)
 const DIFFICULTY = {
@@ -277,6 +278,9 @@ const ASK_ENDLESS_MORE = 1.2;   // an endless ask wants this × the passengers a
 const ASK_ENDLESS_GRANT = 4;    // … and pays this many months of what the airport earns lately
 // the Passengers meter after a day of lost flights: all the lost flights of a day take at most METER_LOST_DAY points together (sim/meters.js lost)
 const METER_LOST_FLIGHT = 1.5, METER_LOST_DAY = 25;
+// playtest A36: a flight lost to the sky (volcanic ash, a crosswind, a gale) is not the airport's fault: its airline's mood and the Passengers
+// meter take only this share of the usual penalty; fog (no ILS), snow, no runway time or no stand are the player's and cost in full
+const LOST_SKY_WHY = ['ash', 'wind', 'gale'], LOST_SKY_K = 0.3;
 // round 2 · T2: event chains (data/events.js EVENT_CHAINS, sim/events.js): a strike, a VIP visit, a power cut or stuck belts leave one or two
 // follow-up tasks for the director on the next played days ('chain' tasks). Done by the player: the step's `done` gain on its meter; left to
 // the duty officer or to the night: its `missed` loss. A chain task has CHAIN_DEADLINE game minutes to its deadline and the duty officer is
@@ -390,7 +394,13 @@ const RANK_ETA_MAX = 120;       // session 5 · A1: months the "rank N in about 
 const SHORT_LINE_MAX = 4;       // playtest round 4 · D21: the bottleneck line names this many groups (the runway, or a terminal with its resources), the rest as "+N more" (was 3 items, repeated)
 const SEG_UNSERVED_MIN = 100;   // playtest round 4 · D20: a segment with fewer unserved passengers a day is left out of "Not served a day"; the build bar marks the terminal kind from this too (SEG_MARK_MIN)
 const SEG_MARK_MIN = 300;       // … a terminal kind's button in the build bar shows its unserved passengers from this many a day (ui/buildbar.js)
-const HOLDUP_KIND_MIN = 600;   // session 5 · A1: unserved passengers a day of a kind that make "no terminal of this kind" the hold-up (Ranks.holdup)
+// playtest A4: Market.queue() adds a line to the bottlenecks once the day's departures average more than DELAY_SHORT_MIN minutes late (counted
+// from DELAY_INFO_FLIGHTS departures on) or QUEUE_SHORT_N aircraft wait at one runway's holding point
+const DELAY_SHORT_MIN = 30, DELAY_INFO_FLIGHTS = 6, QUEUE_SHORT_N = 4;
+const HOLD_SHORT_MIN = 10;      // … an aircraft that has waited on the taxiway this many minutes for a stand counts as held
+const RANK_ETA_GROWTH_MIN = 1.05;   // playtest A5: the last three months' passengers over the three before above this = growing (the estimate then goes on with the growth)
+const RANK_ETA_GROWTH_MAX = 1.05;   // … and the growth a month the estimate goes on with is capped at this (the early months can double in a quarter)
+const HOLDUP_KIND_MIN = 600;    // session 5 · A1: unserved passengers a day of a kind that make "no terminal of this kind" the hold-up (Ranks.holdup)
 // the network grows the demand: more passengers bring more destinations and more people who want to fly from here —
 // demand × (1 + HUB_K × (paxYear / 1 M)^HUB_EXP); at the capital it is ≈ × 1.5 at 1 M, × 3 at 5 M, × 8.6 at 30 M
 const HUB_K = 0.5;
@@ -428,6 +438,8 @@ const FROST_TEMP = 0;           // at or below this (°C) a morning or a foggy h
 const FOG_DENSE = 0.6;          // fog this thick closes a runway without ILS …
 const FOG_MOVES_X = 0.6;        // … and cuts the movements an hour of one with ILS to this share
 const STORM_MOVES_X = 0.6;      // a thunderstorm overhead: the runway's movements an hour × this; the ramp stops (lightning)
+const GALE_START = [4, 16];    // playtest A6: a gale (sim/weather.js make) starts at an hour from … to …, and lasts … to … hours (placement.js crosswindClosed counts them)
+const GALE_HOURS = [4, 10];
 const CROSSWIND_SIN_GALE = 0.35;// in a gale a crosswind this far across closes a runway (CROSSWIND_SIN otherwise)
 const HEAT_TEMP = 33;           // °C of the day's top from which it is a heat day: tired people, air conditioning …
 const HEAT_RUNWAY = 2500;       // … and jets on a runway shorter than this take off lighter:

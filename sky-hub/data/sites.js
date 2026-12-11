@@ -24,7 +24,8 @@
 //             with little demand or a capped runway reaches the ranks on fewer, so every site gets to rank 6 in a
 //             comparable time (bots at Medium: the valley's one runway carries 4 M a year, the north 15 M).
 // tight:      a 2 500 m runway is meant to be hard here (the generator keeps no room for it; tools/mapgen-check.js
-//             only reports how often it fits).
+//             only reports how often it fits). It also opens the second runway at RUNWAY2_RANK_TIGHT.
+// early2:     only the second-runway rank of `tight` (a country's variant: Iceland's windy peninsula), the map is not changed.
 
 const SITE_ORDER = ['capital', 'coast', 'island', 'valley', 'north'];
 
@@ -77,7 +78,9 @@ const SITES = {
 
 // what a country changes in a site: 'country.site' → fields put over SITES[site] (gen merged one level deep)
 const SITE_VARIANTS = {
-  'is.capital': { name: 'Peninsula near the capital', gen: { shape: 'peninsula', lakes: 0.02 } },
+  // (early2: the second runway opens at RUNWAY2_RANK_TIGHT like on a tight site, but the map keeps its room for a long runway — the
+  // wind of Iceland shuts a single runway on a day in four, session 4 · A-balance)
+  'is.capital': { name: 'Peninsula near the capital', early2: true, gen: { shape: 'peninsula', lakes: 0.02 } },
   'no.north': { gen: { hills: 0.1 } },
   'gr.capital': { gen: { hills: 0.14, lakes: 0 } },
   'es.capital': { gen: { lakes: 0.01 } }
