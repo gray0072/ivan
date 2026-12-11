@@ -140,7 +140,7 @@ const Airlines = {
       if (game.airlines[id] || !this.flies(id) || (game.declined[id] || 0) > game.month) continue;
       if (!this.canCome(id)) continue;
       const a = AIRLINES[id], k = this.kind(id), seg = this.seg(id);
-      let w = k.share * (this.home(id) ? 2 : 1);
+      let w = k.share * (a.share === undefined ? 1 : a.share) * (this.home(id) ? 2 : 1);   // (an airline's own `share` over its kind's)
       if (seg) {
         const left = Market.unserved(seg), type = this.typeFor(id);
         if (left < AIRCRAFT[type].seats * LOAD_MIN) continue;

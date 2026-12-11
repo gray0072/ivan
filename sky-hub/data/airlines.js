@@ -1,20 +1,31 @@
 'use strict';
 
-// Sky Hub — the airlines, real ones (SPEC.md › Рынок, авиакомпании, рейсы): each country's national and regional
-// airlines, the European network carriers, the low-cost airlines, the charters and tour operators, the long-haul
-// carriers, cargo and business aviation. Their liveries are simplified drawings made for the game (art/emblems.js,
-// render/aircraft.js), never copied logos; their tempers come from their real, public business model (how hard they
-// bargain over airport charges, how short their turnarounds are, how much punctuality matters to them) — never from
-// anything a real company did wrong. The game is a free non-commercial fan game, not affiliated with any of them.
+// Sky Hub — the airlines, mostly real ones (SPEC.md › Рынок, авиакомпании, рейсы): each country's national, regional,
+// low-cost, charter, cargo and business airlines first (the real ones of Sweden, Norway, Finland, Iceland, Spain and
+// Greece), then the European network carriers, the low-cost airlines, the charters and tour operators, the long-haul
+// carriers, cargo and business aviation of the rest of the world; where a country has too few real ones of a kind,
+// a few invented ones (`fictional: true`, plainly made-up names, no real brand) fill the gap. Their liveries are
+// simplified drawings made for the game (art/emblems.js, render/aircraft.js), never copied logos; their tempers come
+// from their real, public business model (how hard they bargain over airport charges, how short their turnarounds
+// are, how much punctuality matters to them) — never from anything a real company did wrong. The game is a free
+// non-commercial fan game, not affiliated with any of them. Only airlines flying in 2026 are listed: a closed one
+// (Play, Flyr, NextJet, Niceair …) is never added. Freighters are only the game's 747-8F, so a real cargo airline
+// of smaller aircraft is drawn on it (its `check` says so).
 // Read by sim/ (airlines, market, schedule, flights, meters), the Airlines screen and render/ (the liveries).
 //
 // AIRLINE_KINDS[kind]: the defaults of a kind —
 //   name, seg (the market segment its passengers come from: dom, intl, lcc, charter; null for cargo and business),
 //   offer [min, max] flights a day it asks for when it comes, max (flights a day it grows to at most), temper,
-//   bridges (it wants jet bridges: long-haul), share (× its weight among the offers).
+//   bridges (it wants jet bridges: long-haul), share (× its weight among the offers). A kind's share is set so that the
+//   kind's weight in a country stays the same however many airlines of it there are: more airlines = more variety
+//   among the offers, not more offers (the list was doubled: 47 → 95 airlines).
 // AIRLINES[id]:
 //   name     the name as shown (never translated)
-//   code     the flight number's prefix (IATA, or ICAO for business aviation)
+//   code     the flight number's prefix (IATA, or ICAO for business aviation, a small airline without a known IATA code and
+//            an invented one); unique, except that a home airline's long-haul or domestic arm (finnairLong, iberiaLong,
+//            icelandairDom, sasLong) keeps its airline's own prefix
+//   share    (optional) × the kind's share, for one airline that should be offered less (or more) often than its kind's others
+//   fictional  true for an invented airline (no real company of this name); its `src` says what it stands for
 //   kind     national, regional, network, lcc, charter, longhaul, cargo, business
 //   home     its home country (contracts § 1), or null for a foreign one. At home a national, regional or low-cost
 //            airline flies domestic flights (no passport control); every flight of a foreign airline is international,
@@ -31,19 +42,19 @@
 const AIRLINE_KINDS = {
   national: { name: 'National airline', seg: 'dom', offer: [3, 4], max: 150, share: 3,
     temper: { patience: 1, charges: 1, punctual: 1.2, contact: true } },
-  regional: { name: 'Regional airline', seg: 'dom', offer: [2, 3], max: 60, share: 2,
+  regional: { name: 'Regional airline', seg: 'dom', offer: [2, 3], max: 60, share: 0.8,
     temper: { patience: 1.3, charges: 1.1, punctual: 1, contact: false } },
-  network: { name: 'Network carrier', seg: 'intl', offer: [1, 2], max: 25, share: 2,
+  network: { name: 'Network carrier', seg: 'intl', offer: [1, 2], max: 25, share: 1,
     temper: { patience: 1, charges: 1, punctual: 1.3, contact: true } },
-  lcc: { name: 'Low-cost airline', seg: 'lcc', offer: [2, 3], max: 120, share: 2,
+  lcc: { name: 'Low-cost airline', seg: 'lcc', offer: [2, 3], max: 120, share: 1.5,
     temper: { patience: 0.7, charges: 1.6, punctual: 1.2, contact: false, turn: 25 } },
-  charter: { name: 'Charter airline', seg: 'charter', offer: [1, 2], max: 40, share: 1.5,
+  charter: { name: 'Charter airline', seg: 'charter', offer: [1, 2], max: 40, share: 1,
     temper: { patience: 1.2, charges: 1.3, punctual: 0.8, contact: false } },
-  longhaul: { name: 'Long-haul carrier', seg: 'intl', offer: [1, 1], max: 6, share: 1, bridges: true,
+  longhaul: { name: 'Long-haul carrier', seg: 'intl', offer: [1, 1], max: 6, share: 0.7, bridges: true,
     temper: { patience: 1, charges: 0.8, punctual: 1.4, contact: true } },
-  cargo: { name: 'Cargo airline', seg: null, offer: [1, 1], max: 6, share: 0.5,
+  cargo: { name: 'Cargo airline', seg: null, offer: [1, 1], max: 6, share: 0.2,
     temper: { patience: 1.3, charges: 1, punctual: 0.8, contact: false } },
-  business: { name: 'Business aviation', seg: null, offer: [1, 1], max: 6, share: 0.5,
+  business: { name: 'Business aviation', seg: null, offer: [1, 1], max: 6, share: 0.2,
     temper: { patience: 1.5, charges: 0.5, punctual: 1, contact: false } }
 };
 
@@ -59,6 +70,22 @@ const AIRLINES = {
   novair: { name: 'Novair', code: 'N9', kind: 'charter', home: 'se', intlHome: true, countries: ['se', 'es', 'gr'], types: ['a321'],
     livery: { top: '#f7f7f7', belly: '#e6e8ea', line: '#f7f7f7', tail: '#123e7c', titles: 'novair', emblem: ['text', 'N', '#ffffff', 'lower'] },
     src: 'en.wikipedia Novair: Swedish charter airline flying for Apollo, A321neo', check: 'its colours' },
+  sasLong: { name: 'SAS', code: 'SK', kind: 'longhaul', home: 'se', homes: ['se', 'no'], intlHome: true, countries: ['se', 'no'], types: ['a359', 'a330'],
+    livery: { top: '#f6f7f8', belly: '#d3dbe6', line: '#f6f7f8', tail: '#0d1f5c', engine: '#0d1f5c', titles: 'SAS', emblem: ['text', 'SAS', '#ffffff'] },
+    src: 'flysas.com: A350-900 and A330 from Copenhagen, Stockholm and Oslo to North America and Asia',
+    check: 'the same flight-number prefix as SAS (as with finnairLong); its long-haul flights start mostly in Copenhagen' },
+  amapola: { name: 'Amapola Flyg', code: 'AMP', kind: 'regional', home: 'se', countries: ['se'], types: ['atr72'],
+    livery: { top: '#f7f6f3', belly: '#e8e2d8', line: '#c8321e', tail: '#c8321e', titles: 'AMAPOLA', emblem: ['circle', '#ffffff', 'A', '#c8321e'] },
+    src: 'amapolaflyg.se: a Swedish regional and charter airline (Amapola Flyg) flying turboprops on small routes', check: 'its flight-number prefix, its fleet (the game draws an ATR 72) and its colours' },
+  vattern: { name: 'Vättern Air', code: 'VTT', kind: 'regional', home: 'se', countries: ['se'], types: ['atr72', 'dh8d'], fictional: true,
+    livery: { top: '#f6f8f7', belly: '#dce9e1', line: '#8cc04b', tail: '#1f6b3a', titles: 'VÄTTERN AIR', emblem: ['text', 'V', '#ffffff', 'serif'] },
+    src: 'invented: a small turboprop airline of the lakes and forests of Götaland, named after a lake', check: '' },
+  solvind: { name: 'Solvind Air', code: 'SVD', kind: 'charter', home: 'se', intlHome: true, countries: ['se', 'no', 'fi', 'is', 'es', 'gr'], types: ['a321'], fictional: true,
+    livery: { top: '#fbf8f1', belly: '#f1e4c6', line: '#e8542f', tail: '#e8542f', titles: 'SOLVIND', emblem: ['bird', '#ffe08a'] },
+    src: 'invented: a Scandinavian sun-holiday charter airline flying an A321neo for tour operators', check: '' },
+  westair: { name: 'West Air Sweden', code: 'SWN', kind: 'cargo', home: 'se', countries: 'all', types: ['b748f'],
+    livery: { top: '#eef1f3', belly: '#c7ccd0', line: '#2b6cb0', tail: '#1c3f73', titles: 'WEST AIR', emblem: ['text', 'WA', '#ffffff', 'plain'] },
+    src: 'westatlantic.eu: a Swedish cargo airline flying night mail and parcel routes for postal and express customers', check: 'its code; it flies turboprop and regional jet freighters, not 747-8Fs (the game\'s only freighter)' },
   // ---------- Norway ----------
   norwegian: { name: 'Norwegian', code: 'DY', kind: 'lcc', home: 'no', countries: 'all', types: ['b738', 'b38m'],
     temper: { patience: 0.9, charges: 1.3, turn: 30 },
@@ -68,6 +95,15 @@ const AIRLINES = {
   wideroe: { name: 'Widerøe', code: 'WF', kind: 'regional', home: 'no', countries: ['no'], types: ['dh8d', 'e190'],
     livery: { top: '#f7f8f8', belly: '#e1e6e8', line: '#1f8a8a', line2: '#9fd3d0', tail: '#1c5c74', titles: 'WIDERØE', emblem: ['bands', ['#ffffff', '#62c0c8']] },
     src: 'en.wikipedia Widerøe: Norway\'s regional airline, Dash 8 and E190-E2 on short mountain and coastal runways', check: '' },
+  norse: { name: 'Norse Atlantic Airways', code: 'N0', kind: 'longhaul', home: 'no', intlHome: true, countries: ['no'], types: ['b789'],
+    livery: { top: '#f3f4f6', belly: '#e1e4ea', line: '#e63946', tail: '#14213d', titles: 'NORSE', emblem: ['ring', '#ffffff', 'N'] },
+    src: 'flynorse.com: a Norwegian long-haul low-cost airline from Oslo, flying leased 787-9s to North America', check: 'its routes (the game lets it fly from Norway only)' },
+  lufttransport: { name: 'Lufttransport', code: 'LTR', kind: 'regional', home: 'no', countries: ['no'], types: ['dh8d'],
+    livery: { top: '#f7f7f5', belly: '#e3e5e6', line: '#1f2f4a', tail: '#e0a100', titles: 'LUFTTRANSPORT', emblem: ['text', 'LT', '#1f2f4a', 'plain'] },
+    src: 'lufttransport.no: a Norwegian operator of Dash 8 aircraft on public-service routes in the north and ambulance flights', check: 'its flight-number prefix, its fleet (the game draws a Dash 8-400) and its colours' },
+  nordfjell: { name: 'Nordfjell Air', code: 'NFJ', kind: 'regional', home: 'no', countries: ['no'], types: ['dh8d', 'atr72'], fictional: true,
+    livery: { top: '#f4f7fa', belly: '#dbe4ec', line: '#7aa6c8', tail: '#26466b', titles: 'NORDFJELL', emblem: ['flag', 'no'] },
+    src: 'invented: a mountain and fjord airline of the Norwegian valleys and the far north, on short runways', check: '' },
   // ---------- Finland ----------
   finnair: { name: 'Finnair', code: 'AY', kind: 'national', home: 'fi', countries: 'all', types: ['a320', 'atr72', 'a321'],
     livery: { top: '#f7f8f9', belly: '#e6e9ec', line: '#f7f8f9', tail: '#f7f8f9', titles: 'FINNAIR', emblem: ['text', 'F', '#0b1560', 'plain'] },
@@ -78,6 +114,15 @@ const AIRLINES = {
   norra: { name: 'Norra', code: 'N7', kind: 'regional', home: 'fi', countries: ['fi'], types: ['atr72', 'e190'],
     livery: { top: '#f7f8f9', belly: '#e6e9ec', line: '#f7f8f9', tail: '#f7f8f9', titles: 'FINNAIR', emblem: ['text', 'F', '#0b1560', 'plain'] },
     src: 'en.wikipedia Nordic Regional Airlines: flies ATR 72s and E190s for Finnair, in Finnair\'s colours', check: '' },
+  saimaa: { name: 'Saimaa Air', code: 'SMA', kind: 'regional', home: 'fi', countries: ['fi'], types: ['atr72'], fictional: true,
+    livery: { top: '#f6f9fb', belly: '#dbe9f2', line: '#3a8fd1', tail: '#1b5fa8', titles: 'SAIMAA', emblem: ['flag', 'fi'] },
+    src: 'invented: a turboprop airline of the Finnish lake district, named after the lake', check: '' },
+  revontuli: { name: 'Revontuli Air', code: 'RVT', kind: 'regional', home: 'fi', countries: ['fi'], types: ['e190', 'atr72'], fictional: true,
+    livery: { top: '#f4f8f6', belly: '#dcebe4', line: '#58d6a0', line2: '#9b6bd6', tail: '#0e3b2e', titles: 'REVONTULI', emblem: ['bands', ['#58d6a0', '#9b6bd6']] },
+    src: 'invented: an airline of the Finnish north, named after the aurora (revontulet)', check: '' },
+  jetflite: { name: 'Jetflite', code: 'JFL', kind: 'business', home: 'fi', countries: 'all', types: ['gl7t'],
+    livery: { top: '#f4f4f2', belly: '#c9ced3', line: '#0f4c81', tail: '#0f4c81', titles: '', emblem: ['text', 'JF', '#ffffff', 'serif'] },
+    src: 'jetflite.fi: a Finnish business-aviation operator and charter broker, from Helsinki', check: 'its ICAO code and fleet' },
   // ---------- Iceland ----------
   icelandair: { name: 'Icelandair', code: 'FI', kind: 'national', home: 'is', intlHome: true, countries: 'all', types: ['b38m', 'a321'],
     temper: { charges: 0.9 },
@@ -86,6 +131,15 @@ const AIRLINES = {
   icelandairDom: { name: 'Icelandair', code: 'FI', kind: 'regional', home: 'is', countries: ['is'], types: ['dh8d'],
     livery: { top: '#f5f6f7', belly: '#11335f', line: '#f0b323', tail: '#11335f', titles: 'ICELANDAIR', emblem: ['swoosh', '#f0b323'] },
     src: 'icelandair.com: domestic flights (formerly Air Iceland Connect) with Dash 8-400s', check: 'domestic flights leave from Reykjavík\'s city airport' },
+  norlandair: { name: 'Norlandair', code: 'NLA', kind: 'regional', home: 'is', countries: ['is'], types: ['dh8d'],
+    livery: { top: '#f6f8fb', belly: '#e0e6ee', line: '#e8742a', tail: '#1d3f6e', titles: 'NORLANDAIR', emblem: ['bird', '#e8742a'] },
+    src: 'norlandair.is: an Icelandic airline from Akureyri to small places in the north and east, short runways', check: 'its fleet (it flies smaller aircraft than a Dash 8-400) and its code' },
+  ernir: { name: 'Eagle Air Iceland', code: 'ERN', kind: 'regional', home: 'is', countries: ['is'], types: ['dh8d'],
+    livery: { top: '#f7f7f4', belly: '#e4e4dc', line: '#8a1f2b', tail: '#8a1f2b', titles: 'EAGLE AIR', emblem: ['bird', '#ffffff'] },
+    src: 'ernir.is: Flugfélagið Ernir, an Icelandic airline from Reykjavík to the Westman Islands, Höfn and the Westfjords', check: 'its fleet (it flies small aircraft; the game draws a Dash 8-400) and its code' },
+  bluebird: { name: 'Bluebird Nordic', code: 'BBD', kind: 'cargo', home: 'is', countries: 'all', types: ['b748f'],
+    livery: { top: '#eef2f6', belly: '#c6d3e0', line: '#1f77d0', tail: '#1f77d0', titles: 'BLUEBIRD', emblem: ['bird', '#ffffff'] },
+    src: 'bluebird.is: an Icelandic cargo airline flying night freight and parcels in the North Atlantic and Europe', check: 'its code; it flies 737 freighters, not 747-8Fs (the game\'s only freighter)' },
   // ---------- Spain ----------
   iberia: { name: 'Iberia', code: 'IB', kind: 'national', home: 'es', countries: 'all', types: ['a320', 'a321'],
     livery: { top: '#f7f7f7', belly: '#e9e9e9', line: '#f7f7f7', tail: '#d7192d', titles: 'IBERIA', emblem: ['bands', ['#f9b000', '#f47a20']] },
@@ -109,6 +163,24 @@ const AIRLINES = {
   binter: { name: 'Binter', code: 'NT', kind: 'regional', home: 'es', countries: ['es'], types: ['atr72'],
     livery: { top: '#f7f8f8', belly: '#e6e9ea', line: '#f7f8f8', tail: '#2e9c3a', titles: 'BINTER', emblem: ['bands', ['#f5c400', '#1f6fb5']] },
     src: 'en.wikipedia Binter Canarias: the Canary Islands\' regional airline, ATR 72s', check: 'its colours; it flies mostly in the Canaries' },
+  iberiaExpress: { name: 'Iberia Express', code: 'I2', kind: 'national', home: 'es', countries: ['es', 'se', 'no', 'fi', 'gr'], types: ['a320', 'a321'], share: 0.5,
+    livery: { top: '#f7f7f7', belly: '#e6e9ee', line: '#f2a900', tail: '#b71f33', titles: 'IBERIA EXPRESS', emblem: ['bands', ['#f2a900', '#ffffff']] },
+    src: 'iberiaexpress.com: Iberia\'s sister airline from Madrid, A320 family on Spanish and European routes', check: 'which of the six countries it flies to' },
+  canaryfly: { name: 'Canaryfly', code: 'CFY', kind: 'regional', home: 'es', countries: ['es'], types: ['atr72'],
+    livery: { top: '#f7f8f8', belly: '#dfe9f4', line: '#1c9bd8', line2: '#f5c400', tail: '#1c9bd8', titles: 'canaryfly', emblem: ['text', 'c', '#ffffff', 'lower'] },
+    src: 'canaryfly.es: a Canary Islands airline between the islands, ATR 72s', check: 'its flight-number prefix and its colours' },
+  iberojet: { name: 'Iberojet', code: 'E9', kind: 'charter', home: 'es', intlHome: true, countries: ['es'], types: ['a330'], share: 0.5,
+    livery: { top: '#f6f8fa', belly: '#e8ebef', line: '#ffd100', tail: '#0a3a8c', titles: 'IBEROJET', emblem: ['circle', '#ffd100', 'I', '#0a3a8c'] },
+    src: 'iberojet.com: a Spanish leisure airline (the Iberostar group, from Evelop) flying A330s to the Caribbean and Latin America', check: 'its colours; it flies A330-200s' },
+  world2fly: { name: 'World2fly', code: 'WL', kind: 'charter', home: 'es', intlHome: true, countries: ['es'], types: ['a330', 'b789'], share: 0.5,
+    livery: { top: '#f7f9fb', belly: '#dce6ef', line: '#13a3b5', tail: '#0e7f94', titles: 'world2fly', emblem: ['circle', '#ffffff', 'W2', '#0e7f94'] },
+    src: 'world2fly.com: a Spanish leisure airline of the Hotelbeds-Iberostar world, A330s and 787s to the Caribbean', check: 'its flight-number prefix and its colours' },
+  albastar: { name: 'Albastar', code: 'AP', kind: 'charter', home: 'es', intlHome: true, countries: ['es'], types: ['b738'], share: 0.5,
+    livery: { top: '#f8f8f6', belly: '#dedcd2', line: '#e08a00', tail: '#2a2f3a', titles: 'ALBASTAR', emblem: ['text', 'AS', '#e08a00', 'plain'] },
+    src: 'albastar.es: a Spanish charter airline from Palma flying 737-800s for tour operators', check: 'its flight-number prefix' },
+  gestair: { name: 'Gestair', code: 'GES', kind: 'business', home: 'es', countries: 'all', types: ['gl7t'],
+    livery: { top: '#f4f4f2', belly: '#b5bcc5', line: '#7d1f33', tail: '#7d1f33', titles: '', emblem: ['text', 'G', '#ffffff', 'serif'] },
+    src: 'gestair.com: a Spanish business-aviation operator from Madrid, large business jets', check: 'its ICAO code and fleet' },
   // ---------- Greece ----------
   aegean: { name: 'Aegean', code: 'A3', kind: 'national', home: 'gr', countries: 'all', types: ['a320', 'a321'],
     livery: { top: '#f7f8fa', belly: '#e4e8ee', line: '#f7f8fa', tail: '#0b2e6f', titles: 'AEGEAN', emblem: ['bird', '#7fb8ea'] },
@@ -119,6 +191,12 @@ const AIRLINES = {
   skyExpress: { name: 'Sky Express', code: 'GQ', kind: 'regional', home: 'gr', countries: ['gr'], types: ['atr72', 'a320'],
     livery: { top: '#f7f8fa', belly: '#e4e8ee', line: '#f7f8fa', tail: '#1b2a6b', titles: 'SKY express', emblem: ['text', 'S', '#ffffff', 'lower'] },
     src: 'en.wikipedia Sky Express: Greek airline, ATR 72s to the islands and A320neos', check: 'its colours' },
+  astra: { name: 'Astra Airlines', code: 'A2', kind: 'regional', home: 'gr', countries: ['gr'], types: ['atr72', 'a320'],
+    livery: { top: '#f7f8f8', belly: '#e2e6ea', line: '#f08a24', tail: '#1b3a5c', titles: 'ASTRA', emblem: ['circle', '#f08a24', 'A', '#ffffff'] },
+    src: 'astra-airlines.gr: a Greek airline from Thessaloniki, domestic and charter flights', check: 'its fleet (the game draws an ATR 72 and an A320neo) and its colours' },
+  thalassa: { name: 'Thalassa Air', code: 'THL', kind: 'regional', home: 'gr', countries: ['gr'], types: ['atr72', 'dh8d'], fictional: true,
+    livery: { top: '#f8fafb', belly: '#d6ecf2', line: '#18a0c6', tail: '#0f6f96', titles: 'THALASSA', emblem: ['bands', ['#18a0c6', '#ffffff']] },
+    src: 'invented: a small island-hopping airline of the Aegean, named after the sea (thalassa)', check: '' },
   // ---------- European network carriers ----------
   lufthansa: { name: 'Lufthansa', code: 'LH', kind: 'network', home: null, countries: 'all', types: ['a320', 'a321'],
     livery: { top: '#f8f8f8', belly: '#eceff2', line: '#f8f8f8', tail: '#0a1d3f', engine: '#0a1d3f', titles: 'Lufthansa', emblem: ['ring', '#ffffff'] },
@@ -141,6 +219,30 @@ const AIRLINES = {
   turkish: { name: 'Turkish Airlines', code: 'TK', kind: 'network', home: null, countries: 'all', types: ['a321', 'a330'],
     livery: { top: '#f8f8f8', belly: '#e9ecef', line: '#f8f8f8', tail: '#c8102e', titles: 'TURKISH AIRLINES', emblem: ['circle', '#ffffff', 'TK', '#c8102e'] },
     src: 'turkishairlines.com: from Istanbul, A321neo and A330 to Europe', check: '' },
+  austrian: { name: 'Austrian', code: 'OS', kind: 'network', home: null, countries: 'all', types: ['a320', 'e190'],
+    livery: { top: '#f6f7f8', belly: '#e3e6e9', line: '#c8102e', tail: '#c8102e', titles: 'AUSTRIAN', emblem: ['text', 'OS', '#ffffff', 'plain'] },
+    src: 'austrian.com: from Vienna, A320 family and E195s in Europe', check: 'its Nordic routes' },
+  brussels: { name: 'Brussels Airlines', code: 'SN', kind: 'network', home: null, countries: 'all', types: ['a320'],
+    livery: { top: '#f7f8fa', belly: '#e7e9ef', line: '#243a7a', tail: '#243a7a', titles: 'BRUSSELS AIRLINES', emblem: ['text', 'B', '#ffffff', 'plain'] },
+    src: 'brusselsairlines.com: from Brussels, A320 family in Europe', check: 'its Nordic routes' },
+  lot: { name: 'LOT Polish Airlines', code: 'LO', kind: 'network', home: null, countries: 'all', types: ['a220', 'e190', 'b38m'],
+    livery: { top: '#f7f8fa', belly: '#dfe5f0', line: '#143a8f', tail: '#143a8f', titles: 'LOT', emblem: ['circle', '#ffffff', 'LO', '#143a8f'] },
+    src: 'lot.com: from Warsaw, A220-300, E-Jets and 737 MAX in Europe', check: 'its routes to the six countries' },
+  tap: { name: 'TAP Air Portugal', code: 'TP', kind: 'network', home: null, countries: 'all', types: ['a320', 'a321'],
+    livery: { top: '#f6f7f8', belly: '#dcdfe6', line: '#d71a28', tail: '#0a8f4a', titles: 'TAP', emblem: ['text', 'TAP', '#ffffff', 'plain'] },
+    src: 'flytap.com: from Lisbon and Porto, A320 family in Europe', check: 'its routes to Iceland, Finland and Norway' },
+  ita: { name: 'ITA Airways', code: 'AZ', kind: 'network', home: null, countries: 'all', types: ['a320', 'a321', 'a220'],
+    livery: { top: '#f7f9fb', belly: '#d4e4f1', line: '#2a6fbd', tail: '#1d58a6', titles: 'ITA AIRWAYS', emblem: ['text', 'ITA', '#ffffff', 'plain'] },
+    src: 'ita-airways.com: from Rome and Milan, A320 family and A220 in Europe', check: 'its routes to the six countries' },
+  aerLingus: { name: 'Aer Lingus', code: 'EI', kind: 'network', home: null, countries: 'all', types: ['a320', 'a321'],
+    livery: { top: '#f6f8f8', belly: '#e0e8e4', line: '#00846a', tail: '#00a07d', titles: 'AER LINGUS', emblem: ['circle', '#ffffff', 'EI', '#00846a'] },
+    src: 'aerlingus.com: from Dublin, A320 family in Europe', check: 'its routes to the six countries' },
+  airSerbia: { name: 'Air Serbia', code: 'JU', kind: 'network', home: null, countries: ['se', 'no', 'fi', 'es', 'gr'], types: ['a320', 'a330'],
+    livery: { top: '#f4f5f8', belly: '#dadfe9', line: '#b3202e', tail: '#1f3a73', titles: 'AIR SERBIA', emblem: ['bands', ['#b3202e', '#ffffff']] },
+    src: 'airserbia.com: from Belgrade, A319 and A320 in Europe, A330s further', check: 'its routes to the six countries' },
+  croatia: { name: 'Croatia Airlines', code: 'OU', kind: 'network', home: null, countries: ['se', 'no', 'es', 'gr'], types: ['a320', 'a220'],
+    livery: { top: '#f6f8fa', belly: '#e0e3ea', line: '#c8102e', tail: '#f3f4f8', titles: 'CROATIA AIRLINES', emblem: ['bands', ['#2a3c8f', '#c8102e']] },
+    src: 'croatiaairlines.com: from Zagreb, A220-300 and A320 in Europe', check: 'its routes to the six countries' },
   // ---------- low-cost airlines ----------
   ryanair: { name: 'Ryanair', code: 'FR', kind: 'lcc', home: null, countries: ['se', 'fi', 'es', 'gr'], types: ['b38m', 'b738'],
     temper: { patience: 0.6, charges: 1.8, turn: 25 },
@@ -163,6 +265,30 @@ const AIRLINES = {
     temper: { charges: 1.3, turn: 30 },
     livery: { top: '#f8f8f8', belly: '#e6e9ea', line: '#f8f8f8', tail: '#00d66c', titles: 'transavia', emblem: ['text', 't', '#ffffff', 'lower'] },
     src: 'en.wikipedia Transavia: the Air France–KLM low-cost airline, 737-800s', check: 'its Nordic routes' },
+  pegasus: { name: 'Pegasus', code: 'PC', kind: 'lcc', home: null, countries: ['se', 'no', 'fi', 'es', 'gr'], types: ['a320', 'a321'],
+    temper: { charges: 1.4, turn: 30 },
+    livery: { top: '#f7f7f4', belly: '#e6e6df', line: '#f7b500', tail: '#c4161c', titles: 'pegasus', emblem: ['text', 'P', '#ffffff', 'plain'] },
+    src: 'flypgs.com: a low-cost airline from Istanbul, A320neo and A321neo', check: 'its routes to the six countries' },
+  ajet: { name: 'AJet', code: 'VF', kind: 'lcc', home: null, countries: ['se', 'no', 'fi', 'es', 'gr'], types: ['a320', 'b38m'],
+    temper: { charges: 1.3, turn: 30 },
+    livery: { top: '#f7f7f9', belly: '#cdd3dd', line: '#e63946', tail: '#2d6fd6', titles: 'AJet', emblem: ['text', 'AJ', '#ffffff', 'plain'] },
+    src: 'ajet.com: the low-cost airline of Turkish Airlines, A320neo and 737 MAX', check: 'its routes to the six countries' },
+  smartwings: { name: 'Smartwings', code: 'QS', kind: 'lcc', home: null, countries: ['es', 'gr'], types: ['b738', 'b38m'],
+    temper: { charges: 1.3, turn: 30 },
+    livery: { top: '#f7f7f8', belly: '#dcdce2', line: '#e2231a', tail: '#2b2b33', titles: 'smartwings', emblem: ['bird', '#ffffff'] },
+    src: 'smartwings.com: a Czech low-cost and holiday airline from Prague, 737-800 and 737 MAX', check: 'its routes to the six countries' },
+  flydubai: { name: 'flydubai', code: 'FZ', kind: 'lcc', home: null, countries: ['es', 'gr'], types: ['b38m'],
+    temper: { charges: 1.3, turn: 30 },
+    livery: { top: '#f6f6f7', belly: '#e1e2e5', line: '#e8452b', tail: '#1f2d5a', titles: 'flydubai', emblem: ['text', 'fz', '#ffffff', 'lower'] },
+    src: 'flydubai.com: a low-cost airline from Dubai, 737 MAX 8', check: 'its routes to the six countries' },
+  airArabia: { name: 'Air Arabia', code: 'G9', kind: 'lcc', home: null, countries: ['es', 'gr'], types: ['a320'],
+    temper: { charges: 1.3, turn: 30 },
+    livery: { top: '#f7f7f7', belly: '#e9e9ea', line: '#1f1f1f', tail: '#b5121b', titles: 'AIR ARABIA', emblem: ['text', 'G9', '#ffffff', 'plain'] },
+    src: 'airarabia.com: a low-cost airline from Sharjah, A320', check: 'its routes to the six countries' },
+  transaviaFrance: { name: 'Transavia France', code: 'TO', kind: 'lcc', home: null, countries: ['es', 'gr', 'is'], types: ['b738'],
+    temper: { charges: 1.3, turn: 30 },
+    livery: { top: '#f8f8f8', belly: '#d2eadd', line: '#f8f8f8', tail: '#1e9b6e', titles: 'transavia', emblem: ['text', 'tf', '#ffffff', 'lower'] },
+    src: 'transavia.com: the Air France–KLM low-cost airline based in France, 737-800s', check: 'its routes to the six countries' },
   // ---------- charters and tour operators ----------
   tui: { name: 'TUI', code: 'BY', kind: 'charter', home: null, countries: 'all', types: ['b38m', 'b789'],
     livery: { top: '#f8f9fa', belly: '#7cc3ea', line: '#f8f9fa', tail: '#0a2d64', titles: 'TUI', emblem: ['text', 'tui', '#e2001a', 'lower'] },
@@ -170,12 +296,18 @@ const AIRLINES = {
   sunclass: { name: 'Sunclass Airlines', code: 'DK', kind: 'charter', home: null, countries: ['se', 'no', 'fi', 'es', 'gr'], types: ['a321', 'a330'],
     livery: { top: '#f8f8f8', belly: '#e9ecef', line: '#f8f8f8', tail: '#ffffff', titles: 'SUNCLASS', emblem: ['circle', '#f6a800', 'S', '#ffffff'] },
     src: 'en.wikipedia Sunclass Airlines: Scandinavian charter airline (Ving, Spies), A321 and A330', check: 'its colours' },
-  jet2: { name: 'Jet2', code: 'LS', kind: 'charter', home: null, countries: ['es', 'gr'], types: ['b738', 'a321'],
+  jet2: { name: 'Jet2', code: 'LS', kind: 'charter', home: null, countries: ['es', 'gr', 'fi'], types: ['b738', 'a321'],
     livery: { top: '#f8f8f8', belly: '#e9ecef', line: '#d71920', tail: '#d71920', titles: 'Jet2.com', emblem: ['text', 'Jet2', '#ffffff', 'plain'] },
-    src: 'en.wikipedia Jet2.com: British leisure airline and tour operator, 737-800 and A321neo', check: '' },
+    src: 'en.wikipedia Jet2.com: British leisure airline and tour operator, 737-800 and A321neo', check: 'its Lapland flights in winter' },
   condor: { name: 'Condor', code: 'DE', kind: 'charter', home: null, countries: 'all', types: ['a321', 'a330'],
     livery: { top: '#f8f8f8', belly: '#e9ecef', line: '#f8f8f8', tail: '#ffd400', titles: 'Condor', emblem: ['bands', ['#e4002b', '#ffffff']] },
     src: 'en.wikipedia Condor: German leisure airline, striped fins (2022), A321neo and A330', check: 'its Nordic routes (Lapland in winter)' },
+  sunexpress: { name: 'SunExpress', code: 'XQ', kind: 'charter', home: null, countries: ['se', 'es', 'gr'], types: ['b738', 'b38m'],
+    livery: { top: '#f8f8f6', belly: '#efe3d4', line: '#f5a400', tail: '#0066b3', titles: 'SunExpress', emblem: ['bird', '#f5a400'] },
+    src: 'sunexpress.com: a holiday airline of Turkish Airlines and Lufthansa, 737-800 and 737 MAX', check: 'its routes to the six countries' },
+  neos: { name: 'Neos', code: 'NO', kind: 'charter', home: null, countries: ['es', 'gr', 'fi'], types: ['b738', 'b789'],
+    livery: { top: '#f7f8f9', belly: '#d5e4f2', line: '#e4572e', tail: '#0b4f9c', titles: 'neos', emblem: ['text', 'neos', '#ffffff', 'lower'] },
+    src: 'neosair.it: an Italian holiday airline from Milan, 737-800 and 787-9', check: 'its routes to the six countries (Lapland in winter)' },
   // ---------- long-haul carriers ----------
   emirates: { name: 'Emirates', code: 'EK', kind: 'longhaul', home: null, countries: ['se', 'no', 'es', 'gr'], types: ['b77w', 'a388'],
     livery: { top: '#f8f8f7', belly: '#ebe9e5', line: '#f8f8f7', tail: '#f8f8f7', titles: 'Emirates', emblem: ['flag', 'ae'] },
@@ -195,6 +327,24 @@ const AIRLINES = {
   jal: { name: 'Japan Airlines', code: 'JL', kind: 'longhaul', home: null, countries: ['fi'], types: ['b789'],
     livery: { top: '#f8f8f8', belly: '#e9ecef', line: '#f8f8f8', tail: '#f8f8f8', titles: 'JAPAN AIRLINES', emblem: ['bird', '#d71921'] },
     src: 'jal.com: Tokyo–Helsinki with a 787', check: '' },
+  americanAirlines: { name: 'American Airlines', code: 'AA', kind: 'longhaul', home: null, countries: ['es', 'gr'], types: ['b789', 'b77w'],
+    livery: { top: '#dfe3e8', belly: '#c2c9d1', line: '#c8102e', tail: '#1b3b6f', titles: 'AMERICAN', emblem: ['bird', '#c8102e'] },
+    src: 'aa.com: from Dallas, Philadelphia and Miami, 787-9 and 777-300ER to Europe', check: 'its routes to the six countries' },
+  airCanada: { name: 'Air Canada', code: 'AC', kind: 'longhaul', home: null, countries: ['is', 'es', 'gr'], types: ['b789'],
+    livery: { top: '#f4f6f8', belly: '#cfd5db', line: '#d0232a', tail: '#d0232a', titles: 'AIR CANADA', emblem: ['circle', '#ffffff', 'AC', '#d0232a'] },
+    src: 'aircanada.com: from Toronto and Montreal, 787-9 to Europe', check: 'its routes to the six countries' },
+  korean: { name: 'Korean Air', code: 'KE', kind: 'longhaul', home: null, countries: ['es', 'gr', 'fi'], types: ['a359', 'b789'],
+    livery: { top: '#e8edf3', belly: '#c5d3e3', line: '#4aa8d8', tail: '#4aa8d8', titles: 'KOREAN AIR', emblem: ['circle', '#ffffff', 'KE', '#00256c'] },
+    src: 'koreanair.com: from Seoul, A350-900 and 787-9 to Europe', check: 'its routes to the six countries' },
+  cathay: { name: 'Cathay Pacific', code: 'CX', kind: 'longhaul', home: null, countries: ['es', 'se'], types: ['a359'],
+    livery: { top: '#e9efec', belly: '#cfd9d4', line: '#0e6e5c', tail: '#0e6e5c', titles: 'CATHAY PACIFIC', emblem: ['swoosh', '#ffffff'] },
+    src: 'cathaypacific.com: from Hong Kong, A350-900 to Europe', check: 'its routes to the six countries' },
+  etihad: { name: 'Etihad', code: 'EY', kind: 'longhaul', home: null, countries: ['es', 'gr'], types: ['b789'],
+    livery: { top: '#f1ede2', belly: '#d8cdb0', line: '#b08a3e', tail: '#b08a3e', titles: 'ETIHAD', emblem: ['circle', '#ffffff', 'EY', '#8a6a2a'] },
+    src: 'etihad.com: from Abu Dhabi, 787-9 to Europe', check: 'its routes to the six countries' },
+  ethiopian: { name: 'Ethiopian Airlines', code: 'ET', kind: 'longhaul', home: null, countries: ['se', 'es'], types: ['a359', 'b789'],
+    livery: { top: '#f3f3ee', belly: '#dedcc8', line: '#f2c200', tail: '#1f8f3f', titles: 'ETHIOPIAN', emblem: ['bands', ['#f2c200', '#d62a26']] },
+    src: 'ethiopianairlines.com: from Addis Ababa, A350-900 and 787 to Europe', check: 'its routes to the six countries' },
   // ---------- cargo ----------
   cargolux: { name: 'Cargolux', code: 'CV', kind: 'cargo', home: null, countries: 'all', types: ['b748f'],
     livery: { top: '#f4f5f6', belly: '#c9ced3', line: '#e30613', line2: '#1e3a7b', tail: '#1e3a7b', titles: 'CARGOLUX', emblem: ['text', 'CV', '#ffffff', 'plain'] },
@@ -206,11 +356,23 @@ const AIRLINES = {
     livery: { top: '#ffcc00', belly: '#ffcc00', line: '#d40511', tail: '#ffcc00', engine: '#ffcc00', titles: 'DHL', emblem: ['text', 'DHL', '#d40511'] },
     src: 'en.wikipedia DHL Aviation: its network flies 777F, 767F and 757F; 747-8Fs are flown for it by partners',
     check: 'the game draws it on the 747-8F, the game\'s only freighter' },
+  atlas: { name: 'Atlas Air', code: '5Y', kind: 'cargo', home: null, countries: 'all', types: ['b748f'],
+    livery: { top: '#f2f3f4', belly: '#c9ced3', line: '#0a3d91', tail: '#0a3d91', titles: 'ATLAS AIR', emblem: ['text', 'ATLAS', '#ffffff', 'plain'] },
+    src: 'atlasair.com: a cargo and charter airline flying 747-8Fs for express and airline customers', check: '' },
+  lhcargo: { name: 'Lufthansa Cargo', code: 'GEC', kind: 'cargo', home: null, countries: 'all', types: ['b748f'],
+    livery: { top: '#f4f4f2', belly: '#d2d6da', line: '#0a1d3f', tail: '#ffb81c', titles: 'Lufthansa Cargo', emblem: ['ring', '#0a1d3f'] },
+    src: 'lufthansa-cargo.com: the cargo airline of the Lufthansa Group from Frankfurt, 777Fs and 747-8Fs', check: 'its ICAO code is used here as its prefix' },
   // ---------- business aviation ----------
   vistajet: { name: 'VistaJet', code: 'VJT', kind: 'business', home: null, countries: 'all', types: ['gl7t'],
     livery: { top: '#f6f6f4', belly: '#c9ced3', line: '#c8102e', tail: '#f6f6f4', titles: 'VISTAJET', emblem: ['text', 'V', '#c8102e', 'serif'] },
     src: 'en.wikipedia VistaJet: business aviation, silver and red, Global 7500s', check: '' },
   netjets: { name: 'NetJets', code: 'NJE', kind: 'business', home: null, countries: 'all', types: ['gl7t'],
     livery: { top: '#f4f4f2', belly: '#1f2c3d', line: '#1f2c3d', line2: '#c3a15a', tail: '#1f2c3d', titles: '', emblem: ['text', 'NJ', '#c3a15a', 'serif'] },
-    src: 'en.wikipedia NetJets Europe: fractional ownership, Global 7500 among its jets', check: '' }
+    src: 'en.wikipedia NetJets Europe: fractional ownership, Global 7500 among its jets', check: '' },
+  flexjet: { name: 'Flexjet', code: 'LXJ', kind: 'business', home: null, countries: 'all', types: ['gl7t'],
+    livery: { top: '#efeff0', belly: '#8f98a3', line: '#0c2d57', line2: '#c8a04a', tail: '#b8862b', titles: '', emblem: ['text', 'FX', '#0c2d57', 'serif'] },
+    src: 'flexjet.com: fractional ownership and jet cards, Global 7500 among its jets', check: '' },
+  luxaviation: { name: 'Luxaviation', code: 'LXA', kind: 'business', home: null, countries: 'all', types: ['gl7t'],
+    livery: { top: '#f6f6f6', belly: '#cbd0d6', line: '#2f7d6d', tail: '#2f7d6d', titles: '', emblem: ['text', 'LX', '#ffffff', 'serif'] },
+    src: 'luxaviation.com: a European business-aviation group, large business jets', check: 'its ICAO code' }
 };
