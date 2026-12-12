@@ -22,6 +22,7 @@ const Placing = (() => {
   let ghostCache = null;    // { key, ghost }
   let moving = null;        // { b, tool } a building picked up by the card's Move, to be set down somewhere
   let apronSeen = null;     // { v, none } whether the map has an apron yet (for the first apron's hint)
+  let setDownAt = -1e9;     // when a building was last set down and the tool let go (PLACE_GRACE_MS: the clock still waits)
 
   const toolOf = (id) => (id ? TOOL_BY_ID[id] : null);
   const curId = () => (moving ? moving.tool : BuildBar.tool);
@@ -242,6 +243,9 @@ const Placing = (() => {
   function place(id, o) {
     const r = Actions.place(id, o);
     if (r.ok) {
+      // (round 5) a runway, a terminal, a tower, a fire station, a fuel farm … is set down once: the hand is empty again;
+      // a stand, a car park or a bus stop stays in it for the next one (PLACE_KEEP_TOOLS)
+      if (PLACE_KEEP_TOOLS.indexOf(id) < 0 && BuildBar.tool === id) { setDownAt = performance.now(); BuildBar.pick(null); }
       if (r.lacks && r.lacks.length) Hud.banner('⚠️ ' + tr('This terminal will not work yet: {list}', { list: r.lacks.join(', ') }));
       else {
         const w = (r.warnings || []).filter((s) => !/^(Clearing|Embankment|Money for)/.test(s));
@@ -394,6 +398,8 @@ const Placing = (() => {
   return {
     view, updateTip, clear, confirm, rotate, picked, startMove, ghostNoise, onHover, onTap, onDragStart, onDragMove, onDragEnd, onCancel,
     // a question (✔ / Enter, ✖ / Esc) or a ghost waits for the player's answer
+    // a building was set down a moment ago and its tool let go (the clock of a new airport still waits: game.js)
+    get lately() { return performance.now() - setDownAt < PLACE_GRACE_MS; },
     get confirmable() { return !!(asking || pending); },
     get busy() { return !!(drag || pending || moving || asking); }, get moving() { return moving ? moving.b : null; }, get dir() { return dir; }, get axis() { return axis; }
   };

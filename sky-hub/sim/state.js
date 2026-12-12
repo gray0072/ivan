@@ -134,6 +134,25 @@ function reindex() {
   run.vehicles = [];
 }
 
+// playtest round 5: the invented airlines (AIRLINES_RETIRED) are gone; a save that still has one hands its place to the real
+// airline of the same kind and home — its entry in game.airlines moves there (dropped when that one flies here already),
+// its offer and its declined mark are cleared, the flights of its played day are flown under the real name
+function retireAirlines(g) {
+  const to = (id) => (AIRLINES[id] ? id : (AIRLINES_RETIRED[id] && AIRLINES[AIRLINES_RETIRED[id]] ? AIRLINES_RETIRED[id] : null));
+  for (const id of Object.keys(g.airlines)) {
+    if (AIRLINES[id]) continue;
+    const al = g.airlines[id], t = to(id);
+    delete g.airlines[id];
+    if (t && !g.airlines[t]) g.airlines[t] = al;
+  }
+  for (const id of Object.keys(g.declined)) if (!AIRLINES[id]) delete g.declined[id];
+  if (g.offer && !AIRLINES[g.offer.airline]) g.offer = null;
+  if (g.day && g.day.flights) {
+    g.day.flights = g.day.flights.filter((f) => to(f.al));
+    for (const f of g.day.flights) f.al = to(f.al);
+  }
+}
+
 // the fields of sessions 2 and 3 on a game that lacks them (a new game, a session 1 or 2 save)
 function migrateGame(g) {
   if (!g.charges) g.charges = { dom: 'normal', intl: 'normal', lcc: 'normal' };
@@ -174,6 +193,7 @@ function migrateGame(g) {
   if (g.meters.neighbours === undefined) g.meters.neighbours = METERS_START.neighbours;
   if (g.meters.green === undefined) g.meters.green = (g.rank || 1) >= GREEN_RANK ? GREEN_BASE : null;
   for (const b of g.buildings) if (b.type === 'runway' && b.since === undefined) b.since = 0;
+  retireAirlines(g);                 // round 5
   return g;
 }
 

@@ -192,9 +192,17 @@ const Ground = (() => {
   function bake(ch, s) {
     const B = chunkBounds(ch.cx, ch.cy);
     const w = Math.ceil((B.X1 - B.X0) * s), h = Math.ceil((B.Y1 - B.Y0) * s);
-    let img = ch.img;
-    if (!img || img.width !== w || img.height !== h) { img = document.createElement('canvas'); img.width = w; img.height = h; }
-    const g = img.getContext('2d');
+    let img = ch.img, g = null;
+    if (img && Iso.usable(img) && img.width === w && img.height === h) g = img.getContext('2d');
+    else {
+      // (round 5) a canvas of another size is released, not left to the garbage collector; the device may refuse a new one
+      Iso.release(img);
+      chunkPx -= ch.px || 0; ch.img = null; ch.px = 0;
+      let cv = Iso.newCanvas(w, h);
+      if (!cv) { Iso.flushCaches('no canvas'); cv = Iso.newCanvas(w, h); }
+      if (!cv) return;
+      img = cv.img; g = cv.g;
+    }
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, w, h);
     g.setTransform(s, 0, 0, s, -B.X0 * s, -B.Y0 * s);
@@ -203,10 +211,12 @@ const Ground = (() => {
     Object.assign(ch, { img, s, X0: B.X0, Y0: B.Y0, X1: B.X1, Y1: B.Y1, dirty: false, px: w * h });
   }
   function dropOld(keep) {
-    if (chunkPx <= CHUNK_CACHE_MPX * 1e6) return;
+    const cap = Iso.cacheMpx(CHUNK_CACHE_MPX, CHUNK_CACHE_MPX_PHONE);
+    if (chunkPx <= cap) return;
     const list = [...chunks.values()].filter((c) => c.img && !keep.has(c)).sort((a, b) => a.used - b.used);
     for (const ch of list) {
-      if (chunkPx <= CHUNK_CACHE_MPX * 1e6 * 0.8) break;
+      if (chunkPx <= cap * 0.8) break;
+      Iso.release(ch.img);
       chunkPx -= ch.px; ch.img = null; ch.px = 0; ch.s = 0;
     }
   }
@@ -240,7 +250,7 @@ const Ground = (() => {
     for (const ch of vis) {
       ch.used = frameNo;
       if (!ch.img || ((ch.dirty || ch.s !== s) && !Iso.overBudget())) bake(ch, s);
-      c.drawImage(ch.img, ch.X0, ch.Y0, ch.img.width / ch.s, ch.img.height / ch.s);
+      if (ch.img && Iso.usable(ch.img)) c.drawImage(ch.img, ch.X0, ch.Y0, ch.img.width / ch.s, ch.img.height / ch.s);
     }
     dropOld(new Set(vis));
   }
@@ -277,12 +287,13 @@ const Ground = (() => {
     return true;
   }
   function reset() {
-    for (const ch of chunks.values()) ch.img = null;
+    for (const ch of chunks.values()) { Iso.release(ch.img); ch.img = null; }
     chunks.clear();
     chunkPx = 0;
     if (game) { pal = palette(); computeNear(); }
   }
   GameEvents.on('mapChanged', (e) => invalidate(e.x0, e.y0, e.x1, e.y1));
+  Iso.onFlush(() => { for (const ch of chunks.values()) { Iso.release(ch.img); ch.img = null; ch.px = 0; ch.s = 0; } chunkPx = 0; });
 
   return { reset, draw, drawRange, invalidate, nearScenery, drawNearTile, palette, scenery, setSnow, snowy,
     get near() { return near; }, get snow() { return snowQ; } };

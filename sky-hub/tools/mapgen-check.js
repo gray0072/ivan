@@ -70,6 +70,16 @@ function checkMap(country, site, seed) {
       if (!seen[j] && game.layer[j] === L_HIGHWAY) { seen[j] = 1; q.push(j); }
     }
   }
+  // (playtest round 5) a bridge: every highway tile over water has the highway on both sides (a neighbour or the map's
+  // edge, through which the road goes on) — a deck that ends over the water, or a road with a gap of water in it, hangs;
+  // render/airport.js draws the ramps where a bridge meets land (the picture is checked by eye: docs/maps and the screenshot recipe)
+  for (let i = 0; i < N; i++) {
+    if (game.layer[i] !== L_HIGHWAY || game.terrain[i] !== T_WATER) continue;
+    const x = i % W, y = (i - x) / W;
+    let links = 0;
+    for (const [dx, dy] of SIDE_STEP) { const nx = x + dx, ny = y + dy; if (!inMap(nx, ny) || game.layer[idx(nx, ny)] === L_HIGHWAY) links++; }
+    if (links < 2) { problems.push('a bridge ends over the water at ' + x + ',' + y); break; }
+  }
   if (!main) problems.push('no town');
   else if (!toTown) problems.push('highway does not reach the town');
   if (S.gen.shape !== 'island' && !toEdge) problems.push('highway does not reach a map edge');

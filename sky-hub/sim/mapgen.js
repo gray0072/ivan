@@ -425,7 +425,8 @@ function generateMap(country, site, seed) {
   if (main) {
     const e = ends[townEnd], [x, y] = frameTile(F, e.a, PH);
     const reach = Math.max(2, main.r * 0.35);
-    const p = findPath(W, H, cost, [[x, y, headA(e.s)]], (tx, ty) => Math.hypot(tx - main.x, ty - main.y) <= reach);
+    // (round 5: on land — a harbour town's disc can reach into the water, and the highway then ended in a deck over the sea)
+    const p = findPath(W, H, cost, [[x, y, headA(e.s)]], (tx, ty, i) => Math.hypot(tx - main.x, ty - main.y) <= reach && terrain[i] !== T_WATER);
     if (p) hw.push(...p);
   }
   if (G.shape !== 'island') {
@@ -434,7 +435,24 @@ function generateMap(country, site, seed) {
       (tx, ty, i) => (tx === 0 || ty === 0 || tx === W - 1 || ty === H - 1) && terrain[i] !== T_WATER);
     if (p) hw.push(...p);
   }
+  // (round 5) no deck that ends over the water: a water tile with fewer than two highway neighbours (the map's edge counts
+  // as one: the road goes on past it) is taken off the road, again and again from the loose ends (the highway along the
+  // plot's landside may run into the sea at an island's or a coast's end; a bridge must start and end on land)
+  // (the row along the plot is land: where the plot meets the shore the sea was one tile from it, and the road there hung over water)
+  for (let a = 0; a < PW; a++) { const i = hw[a]; if (terrain[i] === T_WATER) { terrain[i] = T_GRASS; elev[i] = 0; dens[i] = 0; } }
+  const onHw = new Set(hw);
+  for (let again = true; again;) {
+    again = false;
+    for (const i of onHw) {
+      if (terrain[i] !== T_WATER) continue;
+      const x = i % W, y = (i - x) / W;
+      let n = 0;
+      for (const [dx, dy] of DIR4) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H || onHw.has(at(nx, ny))) n++; }
+      if (n < 2) { onHw.delete(i); again = true; }
+    }
+  }
   for (const i of hw) {
+    if (!onHw.has(i)) continue;
     layer[i] = L_HIGHWAY;
     if (terrain[i] !== T_WATER) { terrain[i] = T_GRASS; elev[i] = 0; dens[i] = 0; }
   }

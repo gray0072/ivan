@@ -583,6 +583,11 @@ const CHUNK_MAX_SCALE = 1.3;    // closer than this many device px per world px 
 const CHUNK_CACHE_MPX = 14;     // megapixels of chunk images kept at most (older ones dropped first)
 const SPRITE_CACHE_MPX = 14;    // the same for the buildings' and the scenery's cached drawings
 const SPRITE_MAX_SCALE = 3;     // device px per world px a cached drawing is made at most (closer it is scaled up)
+// round 5 · group 1 (buildings not drawn when zoomed in, on a phone after a long play: render/iso.js has the story): a phone keeps
+// smaller caches (the device allows canvases only so many pixels in all); a page hidden this long (a phone may then have taken the canvases' memory) comes back with every cache emptied
+const CHUNK_CACHE_MPX_PHONE = 8, SPRITE_CACHE_MPX_PHONE = 10, TRAFFIC_CACHE_MPX_PHONE = 6;
+const CACHE_FLUSH_HIDDEN_S = 60;
+const CACHE_PROBE_S = 10;       // every this many seconds a big canvas is made, painted and read back (render/iso.js probe): when that fails the caches are emptied and halved
 const BAKE_MS = 7;              // the most time one frame spends drawing chunk images (the rest wait a frame)
 const NEAR_LAND = 4;            // tiles of scenery around the airport's land drawn one by one, so a tree in front of a
                                 // building hides it right (the farther scenery is baked into the ground)
@@ -647,6 +652,10 @@ const RANK_CARD_DELAY_MS = 250; // a new rank's card opens this long after the r
 const HINT_FIRST_MS = 1500;     // a new game waits this long before its first hint (the start banner first)
 const HINT_MS = 14000;          // an event's hint (the first offer, task, night, rank, full tray, debt) stays this long
 const HINT_RULES_MS = 10000;    // round 5 · H5: the ground rules' hint stays this long (or until the next building is ordered): it hid the next steps' hints for 14 s
+// playtest round 5 (group 1): after a building is set down the hand is empty again, except for the tools of things that are
+// bought in numbers (stands, car parks, bus stops) and the line / rectangle tools (taxiway, apron, road, fence, land, bulldozer)
+const PLACE_KEEP_TOOLS = ['standC', 'standE', 'standF', 'parking', 'busStop'];
+const PLACE_GRACE_MS = 20000;   // …and a new airport's clock (Month.held) still waits this long after it, for the next tool to be found
 const HINT_GAP_MS = 1200;       // the pause between one hint going and the next one coming
 const HINT_CHECK_MS = 250;      // the hints look at the game this often
 const BELT_FULL_CROWD = 60;     // people at the baggage claims near the screen's centre at which the belts are loudest

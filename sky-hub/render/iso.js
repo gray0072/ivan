@@ -95,54 +95,127 @@ const Iso = (() => {
 
   // ---------- the sprite cache ----------
   // A look is drawn once per zoom step (quarter octaves) into its own canvas with the footprint's top corner at
-  // (ox, oy): w × h tiles, `height` px above the ground. The newest entries stay; the oldest go past SPRITE_CACHE_MPX.
-  const sprites = new Map();          // key@step → { img, ox, oy, s, px }
+  // (ox, oy): w × h tiles, `height` px above the ground. The newest entries stay; the oldest go past the cache's size.
+  // (playtest round 5, group 1 — on a phone, after a long play, the buildings stopped being drawn when zoomed in:
+  // every look dropped from here, from render/ground.js' chunks and from render/traffic.js was left to the garbage
+  // collector, which gives a canvas's pixels back late; hundreds of big canvases made and dropped by zooming, the
+  // seasons, the night and the construction stages came to more than the phone allows for canvases in all, and then a
+  // new canvas had no context or lost it, or came out blank — and a blank look stayed in the cache. Now: a dropped
+  // canvas is released at once (release), the caches are smaller on a phone (cacheBytes), a look used in this frame is
+  // never dropped by this frame's own new looks, and a canvas without a context, a lost context, a hidden page for
+  // CACHE_FLUSH_HIDDEN_S and the page coming back empty every cache (flushCaches) so everything is drawn again.)
+  const sprites = new Map();          // key@step → { img, ox, oy, s, px, used, alias }
   const latest = new Map();           // key → the last entry made at any step (shown scaled while the right one waits)
-  let pixels = 0, budgetEnd = 0;
-  function frameStart() { budgetEnd = performance.now() + BAKE_MS; }
+  let pixels = 0, budgetEnd = 0, frameNo = 0, pressure = 0, nextProbe = 0;
+  const stats = { made: 0, dropped: 0, flushed: 0, failed: 0 };
+  const flushers = [];                // the other caches (the ground's chunks, the traffic's looks): functions that empty them
+  // a canvas's pixels are given back now, not at the next garbage collection (a released canvas must never be drawn)
+  function release(cv) { if (cv) { try { cv.width = 0; cv.height = 0; } catch (e) { /* nothing to release */ } } }
+  const usable = (img) => !!img && img.width > 0 && img.height > 0;
+  // the megapixels a cache may keep: a phone's is smaller (the device limits all canvases together)
+  // (a probe that failed — see probe() — halves it, again at the second failure)
+  const cacheMpx = (desktop, phone) => (isCoarsePointer ? phone : desktop) * 1e6 / (1 + pressure);
+  const maxScale = (base) => (pressure ? base * 0.67 : base);
+  // a new canvas of w × h px with its 2D context, or null when the device refuses (it is released again)
+  function newCanvas(w, h) {
+    const img = document.createElement('canvas');
+    img.width = Math.max(1, Math.ceil(w));
+    img.height = Math.max(1, Math.ceil(h));
+    const g = img.getContext('2d');
+    if (!g || !usable(img)) { release(img); stats.failed++; return null; }
+    img.addEventListener('contextlost', (e) => { e.preventDefault(); flushCaches('contextlost'); });
+    img.addEventListener('contextrestored', () => flushCaches('contextrestored'));
+    return { img, g };
+  }
+  // every cached drawing is dropped and released: the next frame draws what it needs again
+  function flushCaches(why) {
+    stats.flushed++;
+    for (const e of sprites.values()) release(e.img);
+    sprites.clear(); latest.clear(); pixels = 0;
+    for (const fn of flushers) fn();
+    if (why && typeof console !== 'undefined') console.info('Sky Hub: drawing caches emptied (' + why + ')');
+  }
+  function onFlush(fn) { flushers.push(fn); }
+  function frameStart() {
+    frameNo++;
+    const now = performance.now();
+    budgetEnd = now + BAKE_MS;
+    if (now > nextProbe) { nextProbe = now + CACHE_PROBE_S * 1000; probe(); }
+  }
+  // a canary: a big canvas (the size of the biggest look) is made, painted and read back; when the device cannot do that
+  // the caches are emptied and kept smaller (the buildings are drawn again at once, a little coarser)
+  function probe() {
+    let ok = false;
+    const t = newCanvas(1024, 1024);
+    if (t) {
+      try { t.g.fillStyle = '#f00'; t.g.fillRect(0, 0, 1024, 1024); ok = t.g.getImageData(1000, 1000, 1, 1).data[3] === 255; } catch (e) { ok = false; }
+      release(t.img);
+    }
+    if (!ok) { pressure = Math.min(pressure + 1, 2); flushCaches('a big canvas fails'); }
+  }
   function overBudget() { return performance.now() > budgetEnd; }
+  function drop(k0, e0) {
+    sprites.delete(k0);
+    pixels -= e0.px;
+    stats.dropped++;
+    const base = e0.alias || k0.slice(0, k0.lastIndexOf('@'));
+    if (latest.get(base) === e0) latest.delete(base);
+    release(e0.img);
+  }
   function make(key, s, w, h, height, draw, alias) {
     const pad = 6;
     const ox = h * TILE_HW + pad, oy = height + pad;
     const pw = (w + h) * TILE_HW + pad * 2, ph = (w + h) * TILE_HH + height + pad * 2;
-    const img = document.createElement('canvas');
-    img.width = Math.max(1, Math.ceil(pw * s));
-    img.height = Math.max(1, Math.ceil(ph * s));
-    const g = img.getContext('2d');
+    let cv = newCanvas(pw * s, ph * s);
+    if (!cv) { flushCaches('no canvas'); cv = newCanvas(pw * s, ph * s); }
+    if (!cv) return { img: null, ox, oy, s, px: 0, used: frameNo };       // the device has no room: nothing is drawn, nothing is kept
+    const { img, g } = cv;
     g.setTransform(s, 0, 0, s, ox * s, oy * s);
     try { draw(g); } catch (e) { if (!make.warned) { make.warned = true; console.warn('Sky Hub: a drawing failed: ' + key + ' ' + (e && e.message)); } }
-    const ent = { img, ox, oy, s, px: img.width * img.height };
+    const ent = { img, ox, oy, s, px: img.width * img.height, used: frameNo, alias: alias || null };
     const full = key + '@' + s;
     sprites.set(full, ent);
     latest.set(alias || key, ent);
     pixels += ent.px;
-    while (pixels > SPRITE_CACHE_MPX * 1e6 && sprites.size > 1) {
+    stats.made++;
+    // the oldest go first, but never a look drawn in this very frame (a frame that needs more than the cache holds
+    // would otherwise make every look again, every frame): the cache is over its size until the frame is over
+    const cap = cacheMpx(SPRITE_CACHE_MPX, SPRITE_CACHE_MPX_PHONE);
+    while (pixels > cap && sprites.size > 1) {
       const [k0, e0] = sprites.entries().next().value;
-      sprites.delete(k0);
-      pixels -= e0.px;
-      const base = k0.slice(0, k0.lastIndexOf('@'));
-      if (latest.get(base) === e0) latest.delete(base);
+      if (e0.used === frameNo) break;
+      drop(k0, e0);
     }
     return ent;
   }
   // the look for this zoom: made now if there is time (or nothing else to show), else another step's (or the alias's)
   function sprite(key, w, h, height, draw, sOverride, alias) {
-    const s = sOverride || Math.min(SPRITE_MAX_SCALE, step(scale(), 4));
+    const s = sOverride || Math.min(maxScale(SPRITE_MAX_SCALE), step(scale(), 4));
     const full = key + '@' + s;
     const e = sprites.get(full);
-    if (e) { sprites.delete(full); sprites.set(full, e); return e; }
+    if (e) { sprites.delete(full); e.used = frameNo; sprites.set(full, e); return e; }
     const old = latest.get(alias || key);
-    if (old && overBudget()) return old;
+    if (old && overBudget()) { old.used = frameNo; return old; }
     return make(key, s, w, h, height, draw, alias);
   }
   // draws a sprite with its footprint's top corner at the map point (u, v)
   function drawSprite(g, e, u, v, alpha) {
+    if (!e || !usable(e.img)) return;
     const [x, y] = P(u, v);
     if (alpha !== undefined) g.globalAlpha = alpha;
     g.drawImage(e.img, x - e.ox, y - e.oy, e.img.width / e.s, e.img.height / e.s);
     if (alpha !== undefined) g.globalAlpha = 1;
   }
-  function clearSprites() { sprites.clear(); latest.clear(); pixels = 0; }
+  function clearSprites() { for (const e of sprites.values()) release(e.img); sprites.clear(); latest.clear(); pixels = 0; }
+  // the page was hidden for a while: a phone may have taken the canvases' memory (the main canvas is drawn afresh every frame)
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) hiddenAt = performance.now();
+    else if (hiddenAt && performance.now() - hiddenAt > CACHE_FLUSH_HIDDEN_S * 1000) flushCaches('page was hidden');
+    if (!document.hidden) hiddenAt = 0;
+  });
+  cv.addEventListener('contextlost', (e) => { e.preventDefault(); flushCaches('map canvas lost'); });
+  cv.addEventListener('contextrestored', () => { resize(); flushCaches('map canvas restored'); });
 
   // a tile's diamond into a path (grown by `e` tiles on each side so neighbours overlap and no seam shows)
   function diamond(path, x, y, z, e) {
@@ -162,6 +235,8 @@ const Iso = (() => {
   return {
     cv, c, cam, P, resize, setLow, toWorld, toScreen, screenToMap, tileAt, mapToScreen, zoomMin, clampCam, panBy, zoomAt,
     centerOn, scale, step, worldTransform, visibleRange, onScreen, frameStart, overBudget, sprite, drawSprite, clearSprites,
+    release, usable, newCanvas, cacheMpx, maxScale, flushCaches, onFlush, stats,
+    get frame() { return frameNo; }, get cachePixels() { return pixels; }, get cacheCount() { return sprites.size; },
     diamond, quad,
     get W() { return W; }, get H() { return H; }, get dpr() { return dpr; }, get low() { return low; }
   };

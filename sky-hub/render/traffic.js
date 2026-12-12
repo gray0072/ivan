@@ -28,36 +28,44 @@ const Traffic = (() => {
   // ---------- the cache: a canvas per look and zoom step, its origin given in world px ----------
   const cache = new Map();
   let cachePx = 0;
-  function scaleNow() { return Math.min(TRAFFIC_MAX_SCALE, Iso.step(Iso.scale(), 2)); }
+  function scaleNow() { return Math.min(Iso.maxScale(TRAFFIC_MAX_SCALE), Iso.step(Iso.scale(), 2)); }
+  const frameOf = () => Iso.frame;
   // a look covering [−ox, w − ox] × [−oy, h − oy] world px round its origin
   function get(key, w, h, ox, oy, draw) {
     const s = scaleNow(), full = key + '@' + s;
     let e = cache.get(full);
-    if (e) { cache.delete(full); cache.set(full, e); return e; }
-    const img = document.createElement('canvas');
-    img.width = Math.max(1, Math.ceil(w * s));
-    img.height = Math.max(1, Math.ceil(h * s));
-    const g = img.getContext('2d');
+    if (e) { cache.delete(full); e.used = frameOf(); cache.set(full, e); return e; }
+    // (round 5) the device may refuse a canvas (Iso.newCanvas: null): every cache is emptied and it is tried once more
+    let cv = Iso.newCanvas(w * s, h * s);
+    if (!cv) { Iso.flushCaches('no canvas'); cv = Iso.newCanvas(w * s, h * s); }
+    if (!cv) return { img: null, ox, oy, w, h, px: 0, used: frameOf() };
+    const { img, g } = cv;
     g.setTransform(s, 0, 0, s, ox * s, oy * s);
     try { draw(g, s); } catch (err) { if (!get.warned) { get.warned = true; console.warn('Sky Hub: a traffic drawing failed: ' + key + ' ' + (err && err.message)); } }
-    e = { img, ox, oy, w, h, px: img.width * img.height };
+    e = { img, ox, oy, w, h, px: img.width * img.height, used: frameOf() };
     cache.set(full, e);
     cachePx += e.px;
-    while (cachePx > TRAFFIC_CACHE_MPX * 1e6 && cache.size > 1) {
+    // the oldest go first (and are released at once), never one used in this very frame
+    const cap = Iso.cacheMpx(TRAFFIC_CACHE_MPX, TRAFFIC_CACHE_MPX_PHONE);
+    while (cachePx > cap && cache.size > 1) {
       const [k0, e0] = cache.entries().next().value;
+      if (e0.used === frameOf()) break;
       cache.delete(k0);
       cachePx -= e0.px;
+      Iso.release(e0.img);
     }
     return e;
   }
   function blit(c, e, x, y, alpha) {
+    if (!Iso.usable(e.img)) return;
     if (alpha !== undefined) c.globalAlpha = alpha;
     c.drawImage(e.img, x - e.ox, y - e.oy, e.w, e.h);
     if (alpha !== undefined) c.globalAlpha = 1;
   }
   const square = (key, r, draw) => get(key, 2 * r, 2 * r, r, r, draw);
   const hq = (hdg, n) => ((Math.round(hdg / TAU * n) % n) + n) % n;
-  function clear() { cache.clear(); cachePx = 0; }
+  function clear() { for (const e of cache.values()) Iso.release(e.img); cache.clear(); cachePx = 0; }
+  Iso.onFlush(clear);
 
   // ---------- aircraft ----------
   function livery(f) { const a = AIRLINES[f.al]; return (a && a.livery) || FALLBACK_LIVERY; }

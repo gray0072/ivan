@@ -1,10 +1,10 @@
 'use strict';
 
-// Sky Hub — the airlines, mostly real ones (SPEC.md › Рынок, авиакомпании, рейсы): each country's national, regional,
+// Sky Hub — the airlines, all of them real ones (SPEC.md › Рынок, авиакомпании, рейсы): each country's national, regional,
 // low-cost, charter, cargo and business airlines first (the real ones of Sweden, Norway, Finland, Iceland, Spain and
 // Greece), then the European network carriers, the low-cost airlines, the charters and tour operators, the long-haul
-// carriers, cargo and business aviation of the rest of the world; where a country has too few real ones of a kind,
-// a few invented ones (`fictional: true`, plainly made-up names, no real brand) fill the gap. Their liveries are
+// carriers, cargo and business aviation of the rest of the world. No invented airline is allowed (playtest round 5: the six
+// that filled the gaps were removed; a save that still mentions one is migrated, AIRLINES_RETIRED below). Their liveries are
 // simplified drawings made for the game (art/emblems.js, render/aircraft.js), never copied logos; their tempers come
 // from their real, public business model (how hard they bargain over airport charges, how short their turnarounds
 // are, how much punctuality matters to them) — never from anything a real company did wrong. The game is a free
@@ -18,15 +18,13 @@
 //   offer [min, max] flights a day it asks for when it comes, max (flights a day it grows to at most), temper,
 //   bridges (it wants jet bridges: long-haul), share (× its weight among the offers). A kind's share is set so that the
 //   kind's weight in a country stays the same however many airlines of it there are: more airlines = more variety
-//   among the offers, not more offers (the list was doubled: 47 → 95 airlines).
+//   among the offers, not more offers (the list was doubled: 47 → 95 airlines, then 6 invented ones removed: 89).
 // AIRLINES[id]:
 //   name     the name as shown (never translated); a company's arms of another kind (sas, sasLong) share it, and the screens add
 //            the kind's tag after it (Airlines.label: "Iberia · Long-haul")
-//   code     the flight number's prefix (IATA, or ICAO for business aviation, a small airline without a known IATA code and
-//            an invented one); unique, except that a home airline's long-haul or domestic arm (finnairLong, iberiaLong,
+//   code     the flight number's prefix (IATA, or ICAO for business aviation, a small airline without a known IATA code); unique, except that a home airline's long-haul or domestic arm (finnairLong, iberiaLong,
 //            icelandairDom, sasLong) keeps its airline's own prefix
 //   share    (optional) × the kind's share, for one airline that should be offered less (or more) often than its kind's others
-//   fictional  true for an invented airline (no real company of this name); its `src` says what it stands for
 //   kind     national, regional, network, lcc, charter, longhaul, cargo, business
 //   home     its home country (contracts § 1), or null for a foreign one. At home a national, regional or low-cost
 //            airline flies domestic flights (no passport control); every flight of a foreign airline is international,
@@ -60,6 +58,11 @@ const AIRLINE_KINDS = {
     temper: { patience: 1.5, charges: 0.5, punctual: 1, contact: false } }
 };
 
+// The six invented airlines of round 4 (removed in round 5) and the real airline of the same kind and home that takes
+// over their place in an old save (sim/state.js migrateGame): their entry in game.airlines moves to it (or is dropped
+// when it already flies there), their flights of the played day are flown by it.
+const AIRLINES_RETIRED = { vattern: 'bra', solvind: 'novair', nordfjell: 'wideroe', saimaa: 'norra', revontuli: 'norra', thalassa: 'olympic' };
+
 const AIRLINES = {
   // ---------- Sweden ----------
   sas: { name: 'SAS', code: 'SK', kind: 'national', home: 'se', homes: ['se', 'no'], countries: 'all', types: ['a320', 'e190', 'atr72', 'a321'],
@@ -79,12 +82,6 @@ const AIRLINES = {
   amapola: { name: 'Amapola Flyg', code: 'AMP', kind: 'regional', home: 'se', countries: ['se'], types: ['atr72'],
     livery: { top: '#f7f6f3', belly: '#e8e2d8', line: '#c8321e', tail: '#f93f10', titles: 'AMAPOLA', emblem: ['circle', '#ffffff', 'A', '#c8321e'] },
     src: 'amapolaflyg.se: a Swedish regional and charter airline (Amapola Flyg) flying turboprops on small routes', check: 'its flight-number prefix, its fleet (the game draws an ATR 72) and its colours' },
-  vattern: { name: 'Vättern Air', code: 'VTT', kind: 'regional', home: 'se', countries: ['se'], types: ['atr72', 'dh8d'], fictional: true,
-    livery: { top: '#f6f8f7', belly: '#dce9e1', line: '#8cc04b', tail: '#3b6e35', titles: 'VÄTTERN AIR', emblem: ['text', 'V', '#ffffff', 'serif'] },
-    src: 'invented: a small turboprop airline of the lakes and forests of Götaland, named after a lake', check: '' },
-  solvind: { name: 'Solvind Air', code: 'SVD', kind: 'charter', home: 'se', intlHome: true, countries: ['se', 'no', 'fi', 'is', 'es', 'gr'], types: ['a321'], fictional: true,
-    livery: { top: '#fbf8f1', belly: '#f1e4c6', line: '#e8542f', tail: '#bd7305', titles: 'SOLVIND', emblem: ['sun', '#ffe08a'] },
-    src: 'invented: a Scandinavian sun-holiday charter airline flying an A321neo for tour operators', check: '' },
   westair: { name: 'West Air Sweden', code: 'SWN', kind: 'cargo', home: 'se', countries: 'all', types: ['b748f'],
     livery: { top: '#eef1f3', belly: '#c7ccd0', line: '#8cc04b', tail: '#0d4d77', titles: 'WEST AIR', emblem: ['text', 'WA', '#ffffff', 'plain'] },
     src: 'westatlantic.eu: a Swedish cargo airline flying night mail and parcel routes for postal and express customers', check: 'its code; it flies turboprop and regional jet freighters, not 747-8Fs (the game\'s only freighter)' },
@@ -103,9 +100,6 @@ const AIRLINES = {
   lufttransport: { name: 'Lufttransport', code: 'LTR', kind: 'regional', home: 'no', countries: ['no'], types: ['dh8d'],
     livery: { top: '#f7f7f5', belly: '#e3e5e6', line: '#1f2f4a', tail: '#e0a100', titles: 'LUFTTRANSPORT', emblem: ['text', 'LT', '#1f2f4a', 'plain'] },
     src: 'lufttransport.no: a Norwegian operator of Dash 8 aircraft on public-service routes in the north and ambulance flights', check: 'its flight-number prefix, its fleet (the game draws a Dash 8-400) and its colours' },
-  nordfjell: { name: 'Nordfjell Air', code: 'NFJ', kind: 'regional', home: 'no', countries: ['no'], types: ['dh8d', 'atr72'], fictional: true,
-    livery: { top: '#f4f7fa', belly: '#dbe4ec', line: '#7aa6c8', tail: '#4f6d8f', titles: 'NORDFJELL', emblem: ['flag', 'no'] },
-    src: 'invented: a mountain and fjord airline of the Norwegian valleys and the far north, on short runways', check: '' },
   // ---------- Finland ----------
   finnair: { name: 'Finnair', code: 'AY', kind: 'national', home: 'fi', countries: 'all', types: ['a320', 'atr72', 'a321'],
     livery: { top: '#f7f8f9', belly: '#e6e9ec', line: '#13a3b5', tail: '#f7f8f9', titles: 'FINNAIR', emblem: ['text', 'F', '#0b1560', 'plain'] },
@@ -116,12 +110,6 @@ const AIRLINES = {
   norra: { name: 'Norra', code: 'N7', kind: 'regional', home: 'fi', countries: ['fi'], types: ['atr72', 'e190'],
     livery: { top: '#f7f8f9', belly: '#e6e9ec', line: '#7fb8ea', tail: '#f7f8f9', titles: 'NORRA', emblem: ['text', 'N', '#0b1560', 'plain'] },
     src: 'en.wikipedia Nordic Regional Airlines: flies ATR 72s and E190s for Finnair, in Finnair\'s colours', check: '' },
-  saimaa: { name: 'Saimaa Air', code: 'SMA', kind: 'regional', home: 'fi', countries: ['fi'], types: ['atr72'], fictional: true,
-    livery: { top: '#f6f9fb', belly: '#dbe9f2', line: '#3a8fd1', tail: '#39a1ac', titles: 'SAIMAA', emblem: ['flag', 'fi'] },
-    src: 'invented: a turboprop airline of the Finnish lake district, named after the lake', check: '' },
-  revontuli: { name: 'Revontuli Air', code: 'RVT', kind: 'regional', home: 'fi', countries: ['fi'], types: ['e190', 'atr72'], fictional: true,
-    livery: { top: '#f4f8f6', belly: '#dcebe4', line: '#58d6a0', line2: '#9b6bd6', tail: '#02461d', titles: 'REVONTULI', emblem: ['bands', ['#58d6a0', '#9b6bd6']] },
-    src: 'invented: an airline of the Finnish north, named after the aurora (revontulet)', check: '' },
   jetflite: { name: 'Jetflite', code: 'JFL', kind: 'business', home: 'fi', countries: 'all', types: ['gl7t'],
     livery: { top: '#f4f4f2', belly: '#c9ced3', line: '#16336b', tail: '#296a7a', titles: '', emblem: ['text', 'JF', '#ffffff', 'serif'] },
     src: 'jetflite.fi: a Finnish business-aviation operator and charter broker, from Helsinki', check: 'its ICAO code and fleet' },
@@ -196,9 +184,6 @@ const AIRLINES = {
   astra: { name: 'Astra Airlines', code: 'A2', kind: 'regional', home: 'gr', countries: ['gr'], types: ['atr72', 'a320'],
     livery: { top: '#f7f8f8', belly: '#e2e6ea', line: '#f08a24', tail: '#036881', titles: 'ASTRA', emblem: ['circle', '#f08a24', 'A', '#ffffff'] },
     src: 'astra-airlines.gr: a Greek airline from Thessaloniki, domestic and charter flights', check: 'its fleet (the game draws an ATR 72 and an A320neo) and its colours' },
-  thalassa: { name: 'Thalassa Air', code: 'THL', kind: 'regional', home: 'gr', countries: ['gr'], types: ['atr72', 'dh8d'], fictional: true,
-    livery: { top: '#f8fafb', belly: '#d6ecf2', line: '#18a0c6', tail: '#6428bd', titles: 'THALASSA', emblem: ['bands', ['#18a0c6', '#ffffff']] },
-    src: 'invented: a small island-hopping airline of the Aegean, named after the sea (thalassa)', check: '' },
   // ---------- European network carriers ----------
   lufthansa: { name: 'Lufthansa', code: 'LH', kind: 'network', home: null, countries: 'all', types: ['a320', 'a321'],
     livery: { top: '#f8f8f8', belly: '#eceff2', line: '#f8f8f8', tail: '#08122b', engine: '#08122b', titles: 'Lufthansa', emblem: ['ring', '#f4c20d'] },

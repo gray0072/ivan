@@ -461,7 +461,7 @@ function loop(now) {
   }
   if (state === 'playing') {
     // the clock waits for a first-time builder with a tool, a ghost or a drag in hand (sim/month.js held)
-    Month.hand(!preview && (!!BuildBar.tool || Placing.busy));
+    Month.hand(!preview && (!!BuildBar.tool || Placing.busy || Placing.lately));
     Month.update(dt);
     panKeys(dt);
     saveT += dt;

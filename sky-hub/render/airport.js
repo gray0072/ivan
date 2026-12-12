@@ -41,6 +41,19 @@ const Airport = (() => {
       p.moveTo(c[0], c[1]); p.lineTo(e[0], e[1]);
     }
   }
+  // a bridge's ramp: from the tile's centre (at height z) down to its edge on the link's side (at the land's level), half-width hw
+  const BRIDGE_Z = 5;           // the deck's height over the water, px
+  function ramp(p, x, y, [dx, dy], hw, z) {
+    const cx = x + 0.5, cy = y + 0.5, ex = cx + dx * 0.52, ey = cy + dy * 0.52;
+    // wound like band()'s quads (low u, v first), so the union with the deck's box fills without holes
+    const lo = (c, e) => Math.min(c, e), hi = (c, e) => Math.max(c, e);
+    const zAt = (u, v) => (dx ? (u === cx ? z : 0) : (v === cy ? z : 0));
+    const q = dx
+      ? [[lo(cx, ex), cy - hw], [hi(cx, ex), cy - hw], [hi(cx, ex), cy + hw], [lo(cx, ex), cy + hw]]
+      : [[cx - hw, lo(cy, ey)], [cx + hw, lo(cy, ey)], [cx + hw, hi(cy, ey)], [cx - hw, hi(cy, ey)]];
+    q.forEach(([u, v], i) => { const r = P(u, v, zAt(u, v)); if (i) p.lineTo(r[0], r[1]); else p.moveTo(r[0], r[1]); });
+    p.closePath();
+  }
   // the paved layers of a tile range into g (part of the ground, render/ground.js)
   function drawLayers(g, x0, y0, x1, y1, pal) {
     const edge = new Path2D(), asph = new Path2D(), apron = new Path2D(), joints = new Path2D(), taxiEdge = new Path2D();
@@ -72,23 +85,36 @@ const Airport = (() => {
         // beyond the map's edge the highway goes on
         if (x === 0) links.push([-1, 0]); if (y === 0) links.push([0, -1]);
         if (x === game.W - 1) links.push([1, 0]); if (y === game.H - 1) links.push([0, 1]);
-        const water = game.terrain[idx(x, y)] === T_WATER, z = water ? 5 : 0;
+        const water = game.terrain[idx(x, y)] === T_WATER, z = water ? BRIDGE_Z : 0;
         const big = links.filter(([dx, dy]) => lay(x + dx, y + dy) === L_HIGHWAY || !inMap(x + dx, y + dy));
         if (water) {
-          band(deck, x, y, big, 0.44, z);
+          // (playtest round 5) the deck stands BRIDGE_Z high over the water; where the road goes on over land (or ends at the
+          // map's edge it goes on past) a ramp runs down to the land's level, so no strip of water shows between the two
+          const onDeck = ([dx, dy]) => !inMap(x + dx, y + dy) || (game.terrain[idx(x + dx, y + dy)] === T_WATER && lay(x + dx, y + dy) === L_HIGHWAY);
+          const level = big.filter((l) => onDeck(l)), ramps = big.filter((l) => !onDeck(l));
+          band(deck, x, y, level, 0.44, z);
+          band(hw, x, y, level, 0.38, z);
+          for (const l of ramps) { ramp(deck, x, y, l, 0.44, z); ramp(hw, x, y, l, 0.38, z); }
           const [px, py] = P(x + 0.5, y + 0.5, 0);
           piers.rect(px - 2.5, py - z, 5, z + 2);
           for (const [dx, dy] of big) {
+            const zEnd = onDeck([dx, dy]) ? z : 0;
             for (const sgn of [-1, 1]) {
               const a = dx ? P(x + 0.5, y + 0.5 + sgn * 0.44, z + 3) : P(x + 0.5 + sgn * 0.44, y + 0.5, z + 3);
-              const b = dx ? P(x + 0.5 + dx * 0.5, y + 0.5 + sgn * 0.44, z + 3) : P(x + 0.5 + sgn * 0.44, y + 0.5 + dy * 0.5, z + 3);
+              const b = dx ? P(x + 0.5 + dx * 0.5, y + 0.5 + sgn * 0.44, zEnd + 3) : P(x + 0.5 + sgn * 0.44, y + 0.5 + dy * 0.5, zEnd + 3);
               rails.moveTo(a[0], a[1]); rails.lineTo(b[0], b[1]);
             }
           }
-        } else band(hwEdge, x, y, big, 0.44, z);
-        band(hw, x, y, big, 0.38, z);
+          for (const [dx, dy] of big) {
+            const c = P(x + 0.5, y + 0.5, z), e = P(x + 0.5 + dx * 0.5, y + 0.5 + dy * 0.5, onDeck([dx, dy]) ? z : 0);
+            hwDash.moveTo(c[0], c[1]); hwDash.lineTo(e[0], e[1]);
+          }
+        } else {
+          band(hwEdge, x, y, big, 0.44, z);
+          band(hw, x, y, big, 0.38, z);
+          centreLines(hwDash, x, y, big, z);
+        }
         for (const [dx, dy] of links) if (lay(x + dx, y + dy) === L_ROAD) band(asph, x, y, [[dx, dy]], 0.22, 0);
-        centreLines(hwDash, x, y, big, z);
       } else if (L === L_FENCE) {
         const links = SIDES.filter(([dx, dy]) => lay(x + dx, y + dy) === L_FENCE);
         const ls = links.length ? links : [[1, 0], [-1, 0]];
