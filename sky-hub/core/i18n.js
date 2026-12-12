@@ -81,6 +81,8 @@ function tr(s, params) {
   }
   if (out.indexOf('|') >= 0) out = pluralForm(out.split('|'), pluralCount(params));
   if (params) out = out.replace(/\{(\w+)\}/g, (all, k) => (params[k] !== undefined ? params[k] : all));
+  // a Russian abbreviation that ends a sentence keeps one dot ("… 247 тыс.", not "тыс..")
+  if (I18N.lang === 'ru') out = out.replace(/(тыс|мес)\.\.(?!\.)/g, '$1.');
   return out;
 }
 
