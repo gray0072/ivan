@@ -194,6 +194,7 @@ function migrateGame(g) {
   if (g.meters.green === undefined) g.meters.green = (g.rank || 1) >= GREEN_RANK ? GREEN_BASE : null;
   for (const b of g.buildings) if (b.type === 'runway' && b.since === undefined) b.since = 0;
   retireAirlines(g);                 // round 5
+  Facing.migrate(g);                 // round 5 · group 3: the fuel farm gained a front
   return g;
 }
 

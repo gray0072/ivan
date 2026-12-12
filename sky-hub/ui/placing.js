@@ -15,6 +15,7 @@
 const Placing = (() => {
   const $ = (id) => document.getElementById(id);
   let dir = 0, axis = 'x';
+  let auto = true, effDir = 0;   // (round 5 · group 3) the turn follows the pavement the ghost touches until ⟳ / T is pressed; effDir is the one shown
   let hover = null, hoverAt = null, pointer = null, lastTouch = isCoarsePointer;
   let drag = null;          // { tool, x0, y0, x1, y1, check }
   let pending = null;       // { tool, u, v } a ghost waiting for ✔ on a touch screen
@@ -33,31 +34,27 @@ const Placing = (() => {
     return d.w * d.h > 1;
   }
 
-  // the side facing the start plot's runway (sim/mapgen.js' frame: b = 0 is the runway's side)
-  function defaultDir() {
-    const F = game && game.plot && game.plot.frame;
-    if (!F) return 0;
-    const k = SIDE_STEP.findIndex(([dx, dy]) => dx === -F.bx && dy === -F.by);
-    return k < 0 ? 0 : k;
-  }
   function picked(id) {
     clear();
     const t = toolOf(id);
     if (!t) return;
     if (t.type === 'runway') axis = curSite().runwayAxis || game.plot.axis || 'x';
-    else if (BuildBar.oriented(t)) dir = defaultDir();
+    else if (BuildBar.oriented(t)) { dir = effDir = Facing.fallback(t.type); auto = true; }
   }
 
   // the placement of tool t with the pointer at the map point (u, v): { o, check }
   function ghostAt(id, u, v) {
     const t = toolOf(id);
-    const key = (moving ? 'mv' + moving.b.id : '') + id + ':' + Math.floor(u * 2) + ':' + Math.floor(v * 2) + ':' + dir + ':' + axis + ':' + MapView.version + ':' + Math.round(game.money / 1000);
+    const key = (moving ? 'mv' + moving.b.id : '') + id + ':' + Math.floor(u * 2) + ':' + Math.floor(v * 2) + ':' + dir + (auto ? 'a' : 'm') + ':' + axis + ':' + MapView.version + ':' + Math.round(game.money / 1000);
     if (ghostCache && ghostCache.key === key) return ghostCache.ghost;
     let o;
     if (t.type === 'runway') o = { x: Math.floor(u), y: Math.floor(v), axis };
     else {
-      const fp = t.type === 'terminal' ? footprint('terminal', { kind: t.kind, dir }) : footprint(t.type, { dir: BUILDINGS[t.type].oriented ? dir : 0 });
-      o = { x: Math.floor(u - fp.w / 2 + 0.5), y: Math.floor(v - fp.h / 2 + 0.5), dir: BuildBar.oriented(t) ? dir : 0 };
+      // (round 5 · group 3) a building with a front is turned to the taxiway, apron or road it touches, wherever the pointer is
+      const best = auto && BuildBar.oriented(t) ? Facing.best(t.type, t.kind, u, v, dir) : null, d = best ? best.dir : dir;
+      const fp = t.type === 'terminal' ? footprint('terminal', { kind: t.kind, dir: d }) : footprint(t.type, { dir: BUILDINGS[t.type].oriented ? d : 0 });
+      o = best ? { x: best.o.x, y: best.o.y, dir: d } : { x: Math.floor(u - fp.w / 2 + 0.5), y: Math.floor(v - fp.h / 2 + 0.5), dir: BuildBar.oriented(t) ? d : 0 };
+      if (BuildBar.oriented(t)) effDir = d;
     }
     const check = moving ? moveCheck(moving.b, o) : placeCheck(id, o);
     const ghost = { tool: id, o, check, fp: check.fp };
@@ -196,6 +193,8 @@ const Placing = (() => {
     if (!F || game.buildings.some((b) => b.type === 'runway') || curSite().runwayAxis) return '';
     const b = (g.o.x - F.ox) * F.bx + (g.o.y - F.oy) * F.by;
     if (axis === P.axis && b <= RUNWAY_STRIP + 1) return '';
+    // (round 5 · group 3) with a terminal and its apron standing the runway goes beyond the apron, on the terminal's airside
+    if (game.buildings.some((o) => o.type === 'terminal')) return tr('Best on the airside, at the edge of your plot past the apron, along the terminal\'s front: keep the apron out of its safety strip');
     return tr('Best at the edge of your plot, along its long side: the buildings go on the other side');
   }
   function updateTip(v, playing) {
@@ -290,7 +289,7 @@ const Placing = (() => {
     if (t.type === 'runway') {
       if (curSite().runwayAxis) { Hud.banner(tr('In the valley a runway runs only along it')); return true; }
       axis = axis === 'x' ? 'y' : 'x';
-    } else dir = (dir + 1) % 4;
+    } else { dir = (effDir + 1) % 4; auto = false; }
     ghostCache = null;
     Sfx.click();
     return true;
@@ -314,7 +313,7 @@ const Placing = (() => {
     const t = toolOfBuilding(b);
     if (!t) return;
     moving = { b, tool: t.id };
-    if (t.type === 'runway') axis = b.axis; else dir = b.dir || 0;
+    if (t.type === 'runway') axis = b.axis; else { dir = effDir = b.dir || 0; auto = true; }
     $('rotBtn').hidden = !BuildBar.oriented(t);
     Hud.banner(tr('Pick a new place for it: free · Esc cancels'));
     if (lastTouch) {
@@ -401,6 +400,6 @@ const Placing = (() => {
     // a building was set down a moment ago and its tool let go (the clock of a new airport still waits: game.js)
     get lately() { return performance.now() - setDownAt < PLACE_GRACE_MS; },
     get confirmable() { return !!(asking || pending); },
-    get busy() { return !!(drag || pending || moving || asking); }, get moving() { return moving ? moving.b : null; }, get dir() { return dir; }, get axis() { return axis; }
+    get busy() { return !!(drag || pending || moving || asking); }, get moving() { return moving ? moving.b : null; }, get dir() { return effDir; }, get axis() { return axis; }
   };
 })();

@@ -9,7 +9,7 @@
 // airport that never opened gives at the night. Round 5 · H (the second playtest of the newcomer): the clock's leave to run
 // ends with the tool in hand (H1), one place says why the clock stands and the night is "The night" (H2), a refused
 // building's cantBuild carries the plain reason the strip hint matches (H3), "no road" says to draw one (H7), which
-// purchases ask first (H8). Prints each failed check and a count; exits 1 on any failure. (The screen's parts — the hint,
+// purchases ask first (H8); round 5 · group 3: the opening order terminal → apron → runway → taxiway leaves every other order working (D2). Prints each failed check and a count; exits 1 on any failure. (The screen's parts — the hint,
 // the phone's one-block rule, the card's Move row, the ask box — are looked at in the browser: SPEC › Testing.)
 //
 //   node sky-hub/tools/newbie-check.js
@@ -172,8 +172,8 @@ function tests() {
   fresh();
   let g0 = Asks.gaps();
   check('empty airport: everything missing', g0.missing.length === 5 && g0.building.length === 0, g0);
-  check('notOpenText names the parts', /^Airport not open yet: no runway/.test(Asks.notOpenText()) && /no control tower/.test(Asks.notOpenText()), Asks.notOpenText());
-  check('never opened: the bankruptcy line', /^The airport never opened: no runway/.test(Asks.neverOpenedText()), Asks.neverOpenedText());
+  check('notOpenText names the parts', /^Airport not open yet: no terminal/.test(Asks.notOpenText()) && /no control tower/.test(Asks.notOpenText()), Asks.notOpenText());
+  check('never opened: the bankruptcy line', /^The airport never opened: no terminal/.test(Asks.neverOpenedText()), Asks.neverOpenedText());
   MinimalAirport.build();
   let g1 = Asks.gaps();
   check('everything ordered: all under construction, none "missing"', g1.missing.length === 0 && g1.building.length > 0 && /^Under construction: /.test(Asks.firstFlightProgress().text) && !/Missing/.test(Asks.firstFlightProgress().text), [g1, Asks.firstFlightProgress()]);
@@ -282,7 +282,7 @@ function tests() {
     const r2 = Actions.place(s.tool, s.o);
     if (!r2.ok) break;
   }
-  check('H8: Hard: the runway (a single building, 40 % of the money) asks', asks[0][0] === 'runway' && asks[0][1] === 'share', asks);
+  check('H8: Hard: the runway (a single building, 40 % of the money) asks', (asks.find((a) => a[0] === 'runway') || [])[1] === 'share', asks);
   check('H8: Hard: the terminal asks', asks.some((a) => a[0] === 'terminal' && a[1]), asks);
   check('H8: Hard: the taxiway, the apron, the stands and the roads never ask', asks.filter((a) => /^(taxiway|apron|stand|road)$/.test(a[0])).every((a) => a[1] === null), asks);
   check('H8: Hard: at most 5 questions in the smallest airport (each is a big share of what is left)', asks.filter((a) => a[1]).length <= 5, asks);
@@ -295,6 +295,36 @@ function tests() {
   game.money = 13 * MIO;
   check('H8: 3.2 M of 13 M leaves 9.8 M: the keep rule still asks', confirmKind(3.2 * MIO) === 'keep');
   check('H8: 3 M and 9 M of 40 M go ahead', (game.money = 40 * MIO, confirmKind(3 * MIO) === null && confirmKind(9 * MIO) === null));
+
+  // ── round 5 · group 3 (item 2): the game asks for the terminal, the apron, the runway, the taxiway — but nothing demands that order:
+  // any order of the minimal airport's pieces works out (a piece the rules refuse for now is tried again after the next one is down) ──
+  {
+    const order = (names, seed) => {
+      fresh({ seed: 7 });
+      const plan = MinimalAirport.plan();
+      let steps = plan.map((st, i) => Object.assign({ i }, st));
+      if (names === 'reverse') steps.reverse();
+      else if (names === 'oldOrder') steps.sort((a, b) => ['runway', 'taxiway', 'apron', 'stand', 'terminal', 'road', 'tower', 'fire', 'parking'].indexOf(a.what) - ['runway', 'taxiway', 'apron', 'stand', 'terminal', 'road', 'tower', 'fire', 'parking'].indexOf(b.what));
+      else if (names === 'shuffle') { let z = seed * 2654435761 >>> 0; for (let i = steps.length - 1; i > 0; i--) { z = (z * 1664525 + 1013904223) >>> 0; const j = z % (i + 1); [steps[i], steps[j]] = [steps[j], steps[i]]; } }
+      const left = steps.slice(), refused = [];
+      let progress = true;
+      while (left.length && progress) {
+        progress = false;
+        for (let k = 0; k < left.length; k++) {
+          const r = Actions.place(left[k].tool, left[k].o);
+          if (r.ok) { left.splice(k, 1); k--; progress = true; } else if (!refused.some((x) => x[0] === left[k].what && x[1] === r.reason)) refused.push([left[k].what, r.reason]);
+        }
+      }
+      Construction.finishAll();
+      return { left: left.map((x) => x.what), refused, ok: Asks.gaps().ok, gaps: Asks.gaps() };
+    };
+    const bad = [];
+    for (const n of ['plan', 'reverse', 'oldOrder']) { const o = order(n); if (o.left.length || !o.ok) bad.push([n, o.left, o.gaps]); }
+    for (let sd = 1; sd <= 12; sd++) { const o = order('shuffle', sd); if (o.left.length || !o.ok) bad.push(['shuffle ' + sd, o.left, o.gaps]); }
+    check('D2: the minimal airport builds in the new order, the old one, the reverse and 12 shuffles (nothing deadlocks)', !bad.length, bad.slice(0, 2));
+    const rev = order('reverse');
+    check('D2: a stand before its apron is refused with a reason, not silently', rev.refused.some((x) => x[0] === 'stand' && x[1]), rev.refused);
+  }
 
   return results;
 }

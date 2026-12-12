@@ -69,13 +69,14 @@ const Airport = (() => {
         const a = P(x, y), b = P(x + 1, y), d = P(x + 1, y + 1);
         joints.moveTo(a[0], a[1]); joints.lineTo(b[0], b[1]); joints.lineTo(d[0], d[1]);
       } else if (L === L_TAXIWAY) {
-        const links = SIDES.filter(([dx, dy]) => { const n = lay(x + dx, y + dy); return n === L_TAXIWAY || n === L_APRON || isRunway(x + dx, y + dy); });
+        // (round 5 · group 3) … and the pad of a building that meets it (the fuel farm, the fire station: Facing.padLinks)
+        const links = SIDES.filter(([dx, dy]) => { const n = lay(x + dx, y + dy); return n === L_TAXIWAY || n === L_APRON || isRunway(x + dx, y + dy); }).concat(Facing.padLinks(x, y));
         const ls = links.length ? links : [[1, 0], [-1, 0]];
         band(taxiEdge, x, y, ls, 0.36, 0);
         band(asph, x, y, ls, 0.3, 0);
         centreLines(taxiLine, x, y, links.filter(([dx, dy]) => lay(x + dx, y + dy) !== L_APRON).length ? links.filter(([dx, dy]) => lay(x + dx, y + dy) !== L_APRON) : ls, 0);
       } else if (L === L_ROAD) {
-        const links = SIDES.filter(([dx, dy]) => { const n = lay(x + dx, y + dy); return n === L_ROAD || n === L_HIGHWAY; });
+        const links = SIDES.filter(([dx, dy]) => { const n = lay(x + dx, y + dy); return n === L_ROAD || n === L_HIGHWAY; }).concat(Facing.padLinks(x, y));
         const ls = links.length ? links : [[1, 0], [-1, 0]];
         band(edge, x, y, ls, 0.27, 0);
         band(asph, x, y, ls, 0.22, 0);
@@ -281,23 +282,8 @@ const Airport = (() => {
   }
 
   // ---------- stands ----------
-  function nearestTerminal(b) {
-    let best = null, bd = Infinity;
-    const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
-    for (const t of game.buildings) {
-      if (t.type !== 'terminal') continue;
-      const d = Math.hypot(t.x + t.w / 2 - cx, t.y + t.h / 2 - cy);
-      if (d < bd) { bd = d; best = t; }
-    }
-    return best;
-  }
-  // the stand's nose: the side towards the nearest terminal (dir 0..3), else towards −y
-  function standNose(b) {
-    const t = nearestTerminal(b);
-    if (!t) return 0;
-    const dx = t.x + t.w / 2 - (b.x + b.w / 2), dy = t.y + t.h / 2 - (b.y + b.h / 2);
-    return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0);
-  }
+  // the stand's nose: the side towards the nearest terminal's front (sim/stands.js, the same rule that turns the parked aircraft)
+  function standNose(b) { return Stands.nose(b); }
   function drawStand(g, b) {
     const pal = Ground.palette(), yl = pal.taxiLine || '#f2c230', white = pal.marking || '#f4f4f0';
     const x0 = b.x, y0 = b.y, x1 = b.x + b.w, y1 = b.y + b.h, i = 0.08;

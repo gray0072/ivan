@@ -42,13 +42,25 @@ const Stands = {
         }
       }
       const u = b.x + b.w / 2, v = b.y + b.h / 2;
-      let hdg = 0;
-      if (term) { const s = SIDE_STEP[term.dir]; hdg = Math.atan2(-s[1], -s[0]); }
-      else if (entry >= 0) { const ex = entry % game.W + 0.5, ey = Math.floor(entry / game.W) + 0.5; hdg = Math.atan2(v - ey, u - ex); }
+      // (round 5 · group 3) the nose of every stand, contact or remote, points the way `nose` says: one rule for the sim and the picture
+      const ns = SIDE_STEP[this.nose(b)], hdg = Math.atan2(ns[1], ns[0]);
       out.push({ id: b.id, b, code, contact: !!term, term: term ? term.id : null, bridge: !!(term && b.up && b.up.bridge), u, v, hdg, tiles, entry });
     }
     this.cache = out; this.version = run.netVersion; this.count = game.buildings.length;
     return out;
+  },
+  // the side a stand's nose points to (a dir, SIDE_STEP): towards the nearest terminal along the line of its airside, so a stand in
+  // front of the middle, the edge or the corner of a terminal all face it the same way (a plane parks nose-in to the terminal's
+  // front); with no terminal yet, away from the runway's side of the plot (where the terminal will stand)
+  nose(b) {
+    let best = null, bd = Infinity;
+    for (const t of game.buildings) {
+      if (t.type !== 'terminal') continue;
+      const gx = Math.max(t.x - (b.x + b.w), b.x - (t.x + t.w), 0), gy = Math.max(t.y - (b.y + b.h), b.y - (t.y + t.h), 0);
+      const d = Math.hypot(gx, gy) + 0.001 * Math.hypot(t.x + t.w / 2 - b.x - b.w / 2, t.y + t.h / 2 - b.y - b.h / 2);
+      if (d < bd) { bd = d; best = t; }
+    }
+    return best ? (best.dir + 2) % 4 : (Facing.plotFace() + 2) % 4;
   },
   awayFrom(term, x, y) {
     const s = SIDE_STEP[term.dir], cx = term.x + term.w / 2, cy = term.y + term.h / 2;

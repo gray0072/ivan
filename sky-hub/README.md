@@ -65,7 +65,7 @@ You start with an empty plot of land (outlined on the map), the highway to the t
 
 **Mouse and keyboard:**
 
-- Pick a tool in the build bar, then **click** to build; **drag** to draw a line or a rectangle. **T** turns what you place. A big building (a runway, a terminal, a tower, a fire station, a fuel farm …) is set down once and the tool is put away at once; stands, car parks, bus stops and the line and rectangle tools stay in your hand.
+- Pick a tool in the build bar, then **click** to build; **drag** to draw a line or a rectangle. **T** turns what you place. Buildings with a front (a fire station, a snow depot, a fuel farm, the baggage halls, cargo, bus stops) turn by themselves to face the taxiway, apron or road beside them (T turns them by hand); a stand turns its nose to the terminal, and a stand or an apron on the wrong side of a terminal shows red with the reason. The game asks for an airport in this order: the terminal, the apron with stands beside it, the runway, the taxiway, the road, the tower and the fire station — though any order works. A big building (a runway, a terminal, a tower, a fire station, a fuel farm …) is set down once and the tool is put away at once; stands, car parks, bus stops and the line and rectangle tools stay in your hand.
 - With no tool, **click** a building, a terminal or a plane to see its card.
 - **Right or middle drag** and the **arrow keys** move the map; the **mouse wheel** zooms.
 - **Enter** (or ✔) builds what the game asked "Build for X?" about, **Esc** cancels it.

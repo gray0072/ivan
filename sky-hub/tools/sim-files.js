@@ -23,7 +23,7 @@ const DATA = ['data/countries.js', 'data/sites.js', 'data/names.js', 'data/build
   'data/aircraft.js', 'data/airlines.js', 'data/brands.js', 'data/domains.js', 'data/people.js', 'data/weather.js',
   'data/events.js', 'data/asks.js', 'data/programmes.js'];
 const CORE = ['core/utils.js', 'core/events.js', 'core/i18n.js', 'core/storage.js', 'core/settings.js'];
-const SIM = ['sim/state.js', 'sim/mapgen.js', 'sim/placement.js', 'sim/construction.js', 'sim/finance.js', 'sim/calendar.js',
+const SIM = ['sim/state.js', 'sim/mapgen.js', 'sim/placement.js', 'sim/facing.js', 'sim/construction.js', 'sim/finance.js', 'sim/calendar.js',
   'sim/loans.js', 'sim/meters.js', 'sim/market.js', 'sim/airlines.js', 'sim/schedule.js', 'sim/runways.js', 'sim/stands.js',
   'sim/terminal.js', 'sim/passengers.js', 'sim/turnaround.js', 'sim/tasks.js', 'sim/flights.js', 'sim/pace.js',
   'sim/people.js', 'sim/systems.js', 'sim/weather.js', 'sim/events.js', 'sim/ranks.js', 'sim/asks.js', 'sim/debt.js',

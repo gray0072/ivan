@@ -79,7 +79,7 @@ const AirlinesScreen = (() => {
     // who flies here
     const ids = Object.keys(game.airlines);
     h += '<h3>' + esc(tr('Flying here')) + (ids.length ? ' (' + ids.length + ')' : '') + '</h3>';
-    if (!ids.length) h += '<p class="muted">' + esc(tr('No airline yet. The first offer comes once the airport works: a runway, a tower, a fire station, a terminal and a stand.')) + '</p>';
+    if (!ids.length) h += '<p class="muted">' + esc(tr('No airline yet. The first offer comes once the airport works: a terminal, a stand, a runway, a tower and a fire station.')) + '</p>';
     else {
       // (round 5 · J4) a filter by kind (chips with their counts) once the list is long
       const counts = {};

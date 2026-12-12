@@ -22,7 +22,7 @@ const StructureArt = (() => {
     towerS: { w: 1, h: 1 }, towerL: { w: 2, h: 2 }, fire: { w: 3, h: 2, oriented: true },
     parking: { w: 2, h: 2 }, parkingL: { w: 3, h: 3 }, busStop: { w: 1, h: 1, oriented: true },
     rail: { w: 6, h: 2, oriented: true }, bagHall: { w: 2, h: 2, oriented: true }, bagSystem: { w: 4, h: 3, oriented: true },
-    deice: { w: 3, h: 3 }, snowDepot: { w: 2, h: 2, oriented: true }, fuel: { w: 3, h: 2 },
+    deice: { w: 3, h: 3 }, snowDepot: { w: 2, h: 2, oriented: true }, fuel: { w: 3, h: 2, oriented: true },
     cargo: { w: 6, h: 4, oriented: true }, hotel: { w: 2, h: 2 }, offices: { w: 2, h: 2 }, power: { w: 2, h: 1 }, solar: { w: 4, h: 4 }
   };
   const GLASS = '#6f93ab', CAB = '#2f5d78', DARK = '#3b4148', WHITE = '#ecebe6', ROOF = '#8a9198';
@@ -305,26 +305,32 @@ const StructureArt = (() => {
     S.lamp(1.9, 0.1, 7);
   }
 
-  // ---------- fuel farm: tanks in a bund, the pump house, the loading canopy and a truck ----------
+  // ---------- fuel farm: the loading pad and its canopy on the front (the taxiway side), the tanks in a bund behind, the pump house ----------
+  // (round 5 · group 3) the farm has a front now: a truck lane of asphalt along b = 0 runs out to the taxiway, the tanks stand behind it
   function fuel(S, pal, v) {
     S.ground(0.04, 0.04, 2.96, 1.96, '#b3ad9f');
-    S.ground(0.12, 0.12, 2.18, 1.88, '#c8bfa6');
+    S.ground(0, 0, 3, 0.62, pal.asphalt);
+    S.groundLine([[0.05, 0.1], [2.95, 0.1]], 0.6, '#e9ebee', [3, 2]);
+    S.groundLine([[0.05, 0.54], [2.95, 0.54]], 0.6, '#f2c230', [4, 3]);
+    S.ground(0.12, 0.76, 2.18, 1.88, '#c8bfa6');
     const bund = '#cfcbc1', bh = m(1.3);
-    S.box(0.1, 0.1, 2.2, 0.14, 0, bh, bund); S.box(0.1, 1.86, 2.2, 1.9, 0, bh, bund);
-    S.box(0.1, 0.14, 0.14, 1.86, 0, bh, bund); S.box(2.16, 0.14, 2.2, 1.86, 0, bh, bund);
+    S.box(0.1, 0.7, 2.2, 0.74, 0, bh, bund); S.box(0.1, 1.9, 2.2, 1.94, 0, bh, bund);
+    S.box(0.1, 0.74, 0.14, 1.9, 0, bh, bund); S.box(2.16, 0.74, 2.2, 1.9, 0, bh, bund);
     const band = ['#2f8f5a', '#e07b1a', '#2f6fb3', '#c8382c'][v % 4];
     const tank = (a, b, r, h) => S.cyl(a, b, r, 0, h, '#eef0f2', {
       top: '#dadde0',
       deco: (c, u, w) => { Art.ring(c, u, w, r, h * 0.72, h * 0.82, band); const [x, y] = Art.P(u, w, 0); Art.line(c, [[x - r * 30, y + 4], [x + r * 10, y - h * 0.95]], 0.7, '#8d949b'); }
     });
-    tank(0.6, 0.58, 0.34, m(12)); tank(1.6, 0.58, 0.34, m(12)); tank(1.1, 1.42, 0.3, m(10));
-    S.groundLine([[0.9, 0.85], [2.4, 0.85], [2.4, 0.5]], 1.3, '#8d949b');
-    S.groundLine([[1.3, 1.42], [2.2, 1.42]], 1.3, '#8d949b');
-    S.box(2.4, 0.15, 2.9, 0.68, 0, m(4.2), '#e4e2dc', { top: ROOF, faces: { all: (w) => { w.windows(w.s0, w.s1, m(1.5), m(3.6), 2, 1, GLASS); w.band(m(3.7), m(4.2), band); } } });
-    for (const [a, b] of [[2.38, 0.98], [2.92, 0.98], [2.38, 1.82], [2.92, 1.82]]) S.box(a - 0.02, b - 0.02, a + 0.02, b + 0.02, 0, m(5.2), '#8d949b', { late: true });
-    S.box(2.32, 0.94, 2.96, 1.86, m(5.2), m(5.9), band, { late: true, top: shade(band, 0.12) });
-    S.vehicle(2.65, 1.4, 'b', 1, 'fuel');
-    S.lamp(2.95, 0.08, 7);
+    tank(0.6, 1.2, 0.34, m(12)); tank(1.6, 1.2, 0.34, m(12)); tank(1.1, 1.68, 0.2, m(8));
+    S.groundLine([[0.9, 1.2], [2.4, 1.2], [2.4, 0.66]], 1.3, '#8d949b');
+    S.groundLine([[2.4, 0.62], [2.4, 0.55]], 1.3, '#8d949b');
+    S.box(2.45, 0.78, 2.92, 1.4, 0, m(4.2), '#e4e2dc', { top: ROOF, faces: { all: (w) => { w.windows(w.s0, w.s1, m(1.5), m(3.6), 2, 1, GLASS); w.band(m(3.7), m(4.2), band); } } });
+    // the loading canopy over the truck lane, on four posts
+    for (const [a, b] of [[1.78, 0.06], [2.92, 0.06], [1.78, 0.5], [2.92, 0.5]]) S.box(a - 0.02, b - 0.02, a + 0.02, b + 0.02, 0, m(5.2), '#8d949b', { late: true });
+    S.box(1.72, 0.02, 2.96, 0.56, m(5.2), m(5.9), band, { late: true, top: shade(band, 0.12) });
+    S.vehicle(2.35, 0.3, 'a', 1, 'fuel');
+    if (v % 2) S.vehicle(0.5, 0.3, 'a', -1, 'fuel');
+    S.lamp(0.08, 0.64, 7); S.lamp(2.95, 1.95, 7);
   }
 
   // ---------- cargo terminal: the warehouse, the airside doors and ULDs, the truck docks on the landside ----------

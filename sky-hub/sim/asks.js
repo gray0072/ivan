@@ -82,11 +82,11 @@ const Asks = {
   gaps() {
     const works = Market.works(), out = { missing: [], building: [], ready: [], broken: [], parts: works.missing.length, ok: works.ok };
     const KIND = {
+      terminal: { types: ['terminal'], name: 'terminal', no: 'no terminal' },
+      stand: { types: Object.keys(STAND_TYPES), name: 'stands', no: 'no stands' },
       runway: { types: ['runway'], name: 'runway', no: 'no runway' },
       tower: { types: ['towerS', 'towerL'], name: 'control tower', no: 'no control tower' },
-      fire: { types: ['fire'], name: 'fire station', no: 'no fire station' },
-      terminal: { types: ['terminal'], name: 'terminal', no: 'no terminal' },
-      stand: { types: Object.keys(STAND_TYPES), name: 'stands', no: 'no stands' }
+      fire: { types: ['fire'], name: 'fire station', no: 'no fire station' }
     };
     const when = (n) => (n === 1 ? tr('1 night') : tr('{n} nights', { n }));
     for (const key of works.missing) {
@@ -96,8 +96,8 @@ const Asks = {
       if (key === 'terminal' && done.length) {          // built, but it cannot work yet
         const t = done[0], lacks = terminalLacks(needsWarnings('terminal', t, t.dir, t));
         out.broken.push(tr('terminal: {list}', { list: lacks.length ? lacks.join(', ') : tr('not working') }));
-      } else if (key === 'stand' && done.length) {      // stands, but none joined to a runway
-        out.broken.push(tr('stands: no taxiway to a runway'));
+      } else if (key === 'stand' && done.length) {      // stands, but none joined to a runway (before any runway the "no runway" says it)
+        if (game.buildings.some((b) => b.type === 'runway')) out.broken.push(tr('stands: no taxiway to a runway'));
       } else if (under.length) {
         const left = Math.min.apply(null, under.map((b) => b.build.left));
         out.building.push(tr('{what} ({when})', { what: tr(K.name), when: when(left) }));

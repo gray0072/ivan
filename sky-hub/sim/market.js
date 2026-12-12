@@ -62,14 +62,15 @@ const Market = {
   // car park places
   places() { return game.buildings.reduce((s, b) => s + (!b.build && PARKING_PLACES[b.type] ? PARKING_PLACES[b.type] : 0), 0); },
 
-  // does the airport work? { ok, missing: ['runway', 'tower', 'fire', 'terminal', 'stand'] }
+  // does the airport work? { ok, missing: ['terminal', 'stand', 'runway', 'tower', 'fire'] } — in the order the game asks for the parts
+  // (round 5 · group 3: the terminal first, the apron with its stands beside it, then the runway and its taxiway, the tower, the fire station)
   works() {
     const missing = [];
+    if (!Terminal.list().some((b) => !needsWarnings('terminal', b, b.dir, b).length)) missing.push('terminal');
+    if (!Stands.list().length) missing.push('stand');
     if (!Runways.list().length) missing.push('runway');
     if (!game.buildings.some((b) => (b.type === 'towerS' || b.type === 'towerL') && !b.build)) missing.push('tower');
     if (!fireCategory()) missing.push('fire');
-    if (!Terminal.list().some((b) => !needsWarnings('terminal', b, b.dir, b).length)) missing.push('terminal');
-    if (!Stands.list().length) missing.push('stand');
     return { ok: !missing.length, missing };
   },
 

@@ -313,6 +313,10 @@ const MapView = (() => {
       outline(sel.x, sel.y, sel.w, sel.h, '#ffeb3b', 2.5);
     }
 
+    // (round 5 · group 3) with the apron or a stand in hand, the airside of every terminal is lit pale blue: that is where they go
+    if (tool && (tool.type === 'apron' || /^stand/.test(tool.type))) {
+      for (const t of game.buildings) if (t.type === 'terminal') fillTiles(sideTiles(t, t.dir).filter(([x, y]) => game.layer[idx(x, y)] !== L_APRON), 'rgba(90,200,255,0.3)');
+    }
     // the ghost's tiles, a line's tiles
     const g = view.ghost;
     if (g && g.check) {
@@ -324,6 +328,8 @@ const MapView = (() => {
         // a terminal that stands but will not work yet (no apron, no road) is yellow, not green
         const warn = ch.ok && ch.lacks && ch.lacks.length;
         fillTiles(ch.tiles, !ch.ok ? 'rgba(240,70,60,0.48)' : warn ? 'rgba(255,160,20,0.62)' : 'rgba(80,220,100,0.42)');
+        // a stand's ghost shows its nose: the lead-in line and the stop bar towards the terminal it will face
+        if (tool && /^stand/.test(tool.type) && ch.fp) Airport.drawStand(c, { type: tool.type, x: ch.fp.x, y: ch.fp.y, w: ch.fp.w, h: ch.fp.h });
         if (tool && tool.type === 'terminal' && ch.fp) {
           fillTiles(sideTiles(ch.fp, ch.fp.dir), 'rgba(90,200,255,0.45)');
           fillTiles(sideTiles(ch.fp, (ch.fp.dir + 2) % 4), 'rgba(210,210,210,0.4)');

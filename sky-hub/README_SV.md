@@ -65,7 +65,7 @@ Du börjar med en tom tomt (inringad på kartan), motorvägen till staden vid de
 
 **Mus och tangentbord:**
 
-- Välj ett verktyg i byggfältet och **klicka** för att bygga; **dra** för att rita en linje eller en rektangel. **T** vrider det du placerar. En stor byggnad (en bana, en terminal, ett torn, en brandstation, ett bränsleupplag …) sätts ut en gång och verktyget läggs undan direkt; uppställningsplatser, parkeringar, busshållplatser och linje- och rektangelverktygen stannar kvar i handen.
+- Välj ett verktyg i byggfältet och **klicka** för att bygga; **dra** för att rita en linje eller en rektangel. **T** vrider det du placerar. Byggnader med framsida (en brandstation, ett snödepå, ett bränsleupplag, bagagehallarna, frakt, busshållplatser) vrider sig själva med framsidan mot taxibanan, plattformen eller vägen bredvid (T vrider för hand); en uppställningsplats vänder nosen mot terminalen, och en uppställningsplats eller plattform på fel sida av en terminal blir röd med skälet. Spelet ber dig bygga flygplatsen i den här ordningen: terminalen, plattformen med uppställningsplatser bredvid, banan, taxibanan, vägen, tornet och brandstationen – men vilken ordning som helst fungerar. En stor byggnad (en bana, en terminal, ett torn, en brandstation, ett bränsleupplag …) sätts ut en gång och verktyget läggs undan direkt; uppställningsplatser, parkeringar, busshållplatser och linje- och rektangelverktygen stannar kvar i handen.
 - Utan verktyg öppnar ett **klick** på en byggnad, en terminal eller ett plan dess kort.
 - **Höger eller mittersta knappen** och **piltangenterna** flyttar kartan; **mushjulet** zoomar.
 - **Enter** (eller ✔) bygger det spelet frågade "Bygga för X?" om, **Esc** avbryter.

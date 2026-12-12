@@ -418,7 +418,12 @@ function checkBuilding(type, o, opts) {
     if (run.strip[i]) return placeResult(false, cost, many(tr('Runway safety strip: nothing may stand here'), tiles, (x2, y2) => !!run.strip[idx(x2, y2)]), [], tiles, { fp });
     if (d.tall && run.approach[i]) return placeResult(false, cost, many(tr('Approach zone: nothing tall here'), tiles, (x2, y2) => !!run.approach[idx(x2, y2)]), [], tiles, { fp });
   }
+  // (round 5 · group 3) a stand beside a terminal's flank or road side faces nothing: refused with the reason
+  if (d.onApron) { const zone = Facing.standZone(fp); if (zone) return placeResult(false, cost, zone, [], tiles, { fp }); }
   const warnings = extrasWarnings(fill, opts && opts.moving ? 0 : clear).concat(needsWarnings(type, fp, dir));
+  // … and a building that meets its pavement with its flank or back says so (turn it): a note, not a refusal
+  const note = Facing.note(type, fp, dir);
+  if (note) warnings.push(note);
   if (!(opts && opts.ignoreMoney) && game.money < cost) return placeResult(false, cost, tr('Not enough money'), warnings, tiles, { fp });
   return placeResult(true, cost, null, warnings, tiles, { fp });
 }
@@ -600,6 +605,7 @@ function tileStep(tool, x, y) {
     case 'taxiway': case 'apron': case 'road': case 'fence': {
       const want = { taxiway: L_TAXIWAY, apron: L_APRON, road: L_ROAD, fence: L_FENCE }[tool.type];
       if (lay === want) return { have: true };
+      if (tool.type === 'apron') { const zone = Facing.apronZone(x, y); if (zone) return { reason: zone }; }
       const g = groundCheck(x, y, tool.type === 'fence' ? 'fence' : 'pave');
       if (g.reason) return g;
       if (lay !== L_NONE || run.occ[i]) return { reason: tr('Something is already here') };

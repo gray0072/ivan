@@ -4,8 +4,8 @@
 // that never stops the game and never covers the tray or the build bar (on a phone it sits beside the tray, below the
 // banner when one shows). Two kinds:
 //   · the build guide — from what the airport still lacks (Market.works and the warnings of sim/placement.js), the
-//     next step to the smallest airport that works: a runway, a taxiway, an apron, stands, a terminal, its road to the
-//     highway, the taxiway joining the stands to the runway, a tower, a fire station, then "wait a few nights". It
+//     next step to the smallest airport that works, in the order the game asks: a terminal, the apron against its front, stands, a
+//     runway, the taxiway joining the stands to it, the terminal's road to the highway, a tower, a fire station, then "wait a few nights". It
 //     makes the tool glow in the build bar (BuildBar.hint) and its button picks it; it stays until the step is done
 //     (✖ skips that step for good), and it adds the loan when the money cannot pay the tool;
 //   · the firsts — the first offer, the first tray task, the first night report after a played day, the first new
@@ -164,23 +164,28 @@ const Hints = (() => {
   function guide() {
     if (game.rank > 1 || Object.keys(game.airlines || {}).length || Market.works().ok) return null;
     const B = game.buildings;
-    if (!B.some((b) => b.type === 'runway')) return step('runway', '🛬', tr('First a runway: pick the 1 800 m runway and put it at the edge of your plot, along its long side, inside the outline. The ghost shows the noise it would make over houses.'), 'runway1800');
-    if (game.layer.indexOf(L_TAXIWAY) < 0) return step('taxiway', '🛣️', tr('Now a taxiway from the runway to the apron: drag it from the side of the runway to where the planes will park.'), 'taxiway');
-    if (game.layer.indexOf(L_APRON) < 0) return step('apron', '🏗️', tr('Pour an apron at the end of the taxiway: drag a rectangle.'), 'apron');
-    const stands = B.filter((b) => STAND_TYPES[b.type]);
-    if (!stands.length) return step('stands', '🅿️', tr('Put stands on the apron: each one parks a plane. Three are a good start.'), 'standC');
+    // (round 5 · group 3) the order the game asks for: the terminal, the apron against its front, the stands, the runway, the taxiway,
+    // then the road, the tower, the fire station — whatever order the player really built in, the guide asks for the first thing missing
     const terms = B.filter((b) => b.type === 'terminal');
-    if (!terms.length) return step('terminal', '🏢', tr('Build a domestic terminal: its airside against the apron, its other side free for a road. ⟳ or T turns it.'), 'terminalDom');
+    if (!terms.length) return step('terminal', '🏢', tr('First a terminal: pick the domestic terminal and set it in the middle of your plot, its front towards the long edge where the runway will go. ⟳ or T turns it.'), 'terminalDom');
     const noApron = tr('No apron on the airside'), noRoad = tr('No road'), farRoad = tr('The road does not reach the highway'), unlinked = tr('Not connected to a runway');
     const tw = terms.map((t) => needsWarnings('terminal', t, t.dir, t));
-    if (tw.every((w) => w.indexOf(noApron) >= 0)) return step('airside', '🏗️', tr('The terminal\'s airside must touch the apron: pour the apron up to it.'), 'apron');
+    if (tw.every((w) => w.indexOf(noApron) >= 0)) {
+      return game.layer.indexOf(L_APRON) < 0
+        ? step('apron', '🏗️', tr('Now the apron, beside the terminal: drag a rectangle against its front, on the blue strip.'), 'apron')
+        : step('airside', '🏗️', tr('The terminal\'s airside must touch the apron: pour the apron up to it.'), 'apron');
+    }
+    const stands = B.filter((b) => STAND_TYPES[b.type]);
+    if (!stands.length) return step('stands', '🅿️', tr('Put stands on the apron: each one parks a plane. Three are a good start.'), 'standC');
+    if (!B.some((b) => b.type === 'runway')) return step('runway', '🛬', tr('Now the runway: pick the 1 800 m runway and put it at the edge of your plot, along its long side, inside the outline, past the apron. The ghost shows the noise it would make over houses.'), 'runway1800');
+    if (game.layer.indexOf(L_TAXIWAY) < 0) return step('taxiway', '🛣️', tr('Now a taxiway from the runway to the apron: drag it from the side of the runway to where the planes will park.'), 'taxiway');
+    if (stands.every((b) => needsWarnings(b.type, b, b.dir, b).indexOf(unlinked) >= 0) || tw.every((w) => w.indexOf(unlinked) >= 0)) {
+      return step('link', '🛣️', tr('The apron is not joined to the runway: draw a taxiway between them.'), 'taxiway');
+    }
     if (tw.every((w) => w.indexOf(noRoad) >= 0 || w.indexOf(farRoad) >= 0)) {
       return tw.some((w) => w.indexOf(farRoad) >= 0)
         ? step('road2', '🚗', tr('The road does not reach the highway yet: draw it on to the highway.'), 'road')
         : step('road', '🚗', tr('Draw a road from the terminal\'s other side to the highway.'), 'road');
-    }
-    if (stands.every((b) => needsWarnings(b.type, b, b.dir, b).indexOf(unlinked) >= 0) || tw.every((w) => w.indexOf(unlinked) >= 0)) {
-      return step('link', '🛣️', tr('The apron is not joined to the runway: draw a taxiway between them.'), 'taxiway');
     }
     if (!B.some((b) => b.type === 'towerS' || b.type === 'towerL')) return step('tower', '🗼', tr('Build a control tower: no flights without one. Keep it out of the runway\'s approach.'), 'towerS');
     if (!B.some((b) => b.type === 'fire')) return step('fire', '🚒', tr('Build a fire station: no flights without firefighters.'), 'fire');

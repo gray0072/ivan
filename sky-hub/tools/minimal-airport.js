@@ -1,8 +1,9 @@
 'use strict';
 
 // Sky Hub — places a minimal working airport on a fresh map's start plot (SPEC.md › Стартовый бюджет: ≈ 220 M): a
-// 1 800 m runway, a taxiway, an apron with 3 C stands, a small domestic terminal, a small tower, a fire station, the
-// access road from the highway and a car park, all through sim/actions.js as a player would. The layout is in the start
+// small domestic terminal, an apron with 3 C stands, a 1 800 m runway, a taxiway, a small tower, a fire station, the
+// access road from the highway and a car park — in the order the game asks for (the terminal first, the apron beside it, then
+// the runway and the taxiway), all through sim/actions.js as a player would. The layout is in the start
 // plot's frame (game.plot.frame, sim/mapgen.js): a along the plot, b across it from the runway's side (b = 0) to the
 // highway (b = ph):
 //
@@ -32,13 +33,13 @@ const MinimalAirport = {
     const span = (a0, b0, a1, b1) => { const p = tile(a0, b0), q = tile(a1, b1); return { x0: p[0], y0: p[1], x1: q[0], y1: q[1] }; };
     const last = P.ph - 1;
     return [
-      { what: 'runway', tool: 'runway1800', o: Object.assign(pt(mid, 2), { axis: P.axis }) },
-      { what: 'taxiway', tool: 'taxiway', o: span(mid, 3, mid, 4) },
+      { what: 'terminal', tool: 'terminalDom', o: Object.assign(corner(mid - 3, mid + 4, 7, 9), { dir: face }) },
       { what: 'apron', tool: 'apron', o: span(mid - 1, 5, mid + 2, 6) },
       { what: 'stand', tool: 'standC', o: pt(mid - 1, 6) },
       { what: 'stand', tool: 'standC', o: pt(mid, 6) },
       { what: 'stand', tool: 'standC', o: pt(mid + 1, 6) },
-      { what: 'terminal', tool: 'terminalDom', o: Object.assign(corner(mid - 3, mid + 4, 7, 9), { dir: face }) },
+      { what: 'runway', tool: 'runway1800', o: Object.assign(pt(mid, 2), { axis: P.axis }) },
+      { what: 'taxiway', tool: 'taxiway', o: span(mid, 3, mid, 4) },
       { what: 'fire', tool: 'fire', o: Object.assign(corner(mid + 3, mid + 5, 5, 6), { dir: face }) },
       { what: 'road', tool: 'road', o: span(mid - 4, 10, mid + 6, 10) },
       { what: 'road', tool: 'road', o: span(mid + 6, 11, mid + 6, last) },
