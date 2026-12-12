@@ -144,6 +144,13 @@ const NightReport = (() => {
     // (playtest round 4 · D17) the airlines hold back because of the hands: the cause in the report
     const hold = Airlines.holdBack();
     if (hold && Object.keys(game.airlines).length) items.push('🚧 ' + esc(hold.text));
+    // (round 5 · group 2) fuel: no penalty for a shortage of trucks, only the fee the supplier's truck took (money not earned)
+    const fx = r.day && r.day.fuel;
+    if (fx && (fx.noFarm > 0 || fx.lost > 0)) {
+      const fi = Turnaround.fuelInfo(), pay = fi.months ? ' ' + tr('It pays back in {t}.', { t: Invest.monthsText(fi.months) }) : '';
+      if (fi.farm) items.push('⛽ ' + esc(tr('All your fuel trucks were busy {n} times in the played day: the supplier\'s truck fuelled those flights. No fine, but about {money} a month of fuel fees was not earned. Another truck costs {price}.', { n: fx.lost, money: fmtMoney(Math.round(fx.missed * DAYS_PER_MONTH)), price: fmtMoney(fi.price) }) + pay));
+      else items.push('⛽ ' + esc(tr('No fuel farm: the supplier\'s truck fuelled {n} flights in the played day and the fuel fee, about {money} a month, was not yours. A fuel farm costs {price}.', { n: fx.noFarm, money: fmtMoney(Math.round(fx.missedNoFarm * DAYS_PER_MONTH)), price: fmtMoney(fi.price) }) + pay));
+    }
     const idleRw = Runways.idle();       // round 4b · I6: a runway that carries no flights
     if (idleRw.length) items.push('🚧 ' + esc(tr('{name} has no taxiway to a stand: no flights use it', { name: Runways.label(idleRw[0]) })));
     if ((r.letters || []).indexOf('passengersFall') >= 0) items.push('📉 ' + esc(tr('The passengers are turning away: queues, delays and lost flights; fix the bottlenecks')));

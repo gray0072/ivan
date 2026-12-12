@@ -68,6 +68,21 @@ const Hints = (() => {
       still: () => true,
       make: () => ({ icon: '📈', text: tr('A new rank: bigger buildings and services are open. Development shows what each one opens and what pays back.'), act: tr('Development'), go: () => openScreen('development') })
     },
+    // (round 5 · group 2) the first "send the fuel truck" task with no fuel farm: where the truck comes from, and what a farm of your own does
+    fuel: {
+      still: () => !game.buildings.some((b) => b.type === 'fuel' && !b.build) && !!game.day && game.phase === 'day',
+      make: () => ({ icon: '⛽', text: tr("There is no fuel farm yet, so the supplier's truck fuels the planes and the fuel fee is not yours. A fuel farm (Services) comes with a truck of your own: then every refuelling pays you."),
+        act: tr('Show me'), go: () => { BuildBar.show(); BuildBar.pick('fuel', true); } })
+    },
+    // … and when all the airport's trucks were busy often enough: the supplier's truck took the fee, another truck of your own earns it
+    trucks: {
+      still: () => { const i = Turnaround.fuelInfo(); return !!i.farm && i.canBuy && i.lostPerDay >= FUEL_HINT_MIN; },
+      make: () => {
+        const i = Turnaround.fuelInfo();
+        return { icon: '⛽', text: tr('All your fuel trucks were busy: the supplier\'s truck fuelled about {n} flights a day, and its fee, up to {money} a month, was not yours. A truck costs {price}.', { n: Math.round(i.lostPerDay), money: fmtMoney(i.earn), price: fmtMoney(i.price) }),
+          act: tr('Fuel farm'), go: () => { if (i.farm) { BuildBar.pick(null); Cards.open(i.farm); } } };
+      }
+    },
     // session 4 · A2: rank 2 opens the people: the owner asks for the first team, and the second terminal wants a loan
     team: {
       still: () => game.rank >= LEVEL_RANK[1] && !(game.people && People.teams().length),
@@ -134,7 +149,7 @@ const Hints = (() => {
     stripTold = true;
     showAtOnce('strip');
   }
-  const FIRST_ORDER = ['poor', 'strip', 'task', 'offer', 'debt', 'overflow', 'rules', 'rank', 'team', 'night'];
+  const FIRST_ORDER = ['poor', 'strip', 'task', 'fuel', 'offer', 'debt', 'overflow', 'rules', 'rank', 'team', 'trucks', 'night'];
   function want(id) { if (on() && (!seen(id) || PER_GAME[id]) && queue.indexOf(id) < 0 && (!cur || cur.id !== id)) queue.push(id); }
   GameEvents.on('night', (e) => { if (e.report && e.report.day && e.report.day.flights) want('night'); });
   GameEvents.on('rank', (e) => { if (e.rank > e.from) { want('rank'); if (e.rank === LEVEL_RANK[1]) want('team'); } });
@@ -240,6 +255,9 @@ const Hints = (() => {
     if (FIRSTS.offer.still()) want('offer');
     if (FIRSTS.task.still()) want('task');
     if (trayFull()) want('overflow');
+    // (round 5 · group 2) a refuelling task waits in the tray and the airport has no fuel farm; later, the trucks it has were too few too often
+    if (game.phase === 'day' && game.day && FIRSTS.fuel.still() && game.day.tasks.some((k) => k.kind === 'turn')) want('fuel');
+    if (FIRSTS.trucks.still()) want('trucks');
     if (game.money < 0) want('debt');
     if (FIRSTS.rules.still() && game.rank === 1 && !game.stats.firstFlight) want('rules');
     // a first on screen stays its time (or until it no longer applies: the offer answered)

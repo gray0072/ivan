@@ -179,8 +179,9 @@ const Policy = {
     if (Market.flights().length < 12 || this.saving) return;
     for (const b of Runways.list()) if (!(b.up && b.up.ils) && !b.build && upgradeCheck(b, 'ils').ok && this.afford(upgradeCheck(b, 'ils').cost)) this.note('ils', Actions.upgrade(b.id, 'ils'));
   },
+  // (round 5 · group 2) the owner's ask "Get your first fuel truck" opens as soon as the airport works: the farm now, not after the first flight
   fuel() {
-    if (!game.stats.firstFlight) return;
+    if (!Market.works().ok) return;
     const farm = game.buildings.find((b) => b.type === 'fuel');
     if (!farm) return this.row('fuel', 'fuel', 3, 2, 'fuel farm');
     // a truck for every 18 flights a day

@@ -181,7 +181,10 @@ const Passengers = {
     f.checked += x;
     const free = clamp((f.std - BOARD_LEAD - t) / SHOP_MINUTES_FULL, 0, 1);
     this.earn('shops', x * SHOP_SPEND * Terminal.spendK(b, f) * free * countryDef().price);
-    const d = game.day, drivers = x * DRIVER_SHARE[b.kind] * (1 - Market.transitShare());
+    // (round 5 · group 2: the passengers' free time, for the estimates of what a brand adds — Terminal.freeAvg)
+    const d = game.day, dst = d.st;
+    dst.shopFree = (dst.shopFree || 0) + x * free; dst.shopPax = (dst.shopPax || 0) + x;
+    const drivers = x * DRIVER_SHARE[b.kind] * (1 - Market.transitShare());
     const park = Math.min(drivers, Math.max(0, d.parkLeft));
     d.parkLeft -= park;
     this.earn('parking', park * PARKING_FEE * countryDef().price);

@@ -3,7 +3,8 @@
 // Sky Hub — the turnaround at the stand and the apron vehicles that do it. At the stand: the passengers off (by a jet
 // bridge, the stairs, or the stairs and an apron bus at a remote stand), cleaning and catering (the airline's own),
 // the bags and the fuel — one task for the player's hands as it reaches the stand: the baggage carts go at once, the
-// fuel truck once the passengers are off (the trucks of the fuel farm, or the supplier's one truck without it); boarding (from BOARD_LEAD
+// fuel truck once the passengers are off (a free truck of the fuel farm, which earns the fuel fee; with none free, or no farm, the supplier's own truck
+// comes at once — the flight never waits, the airport only misses the fee: `st.fuel`); boarding (from BOARD_LEAD
 // before departure once everything is done; it waits for passengers still in the queues up to BOARD_WAIT_MAX past
 // departure, then leaves without them), then the pushback at the departure time (sim/flights.js). The vehicles —
 // fuel truck, baggage tug and carts, catering, stairs, apron bus, push tug, cargo loader — are live objects in
@@ -23,10 +24,27 @@ const Turnaround = {
   },
   remote(f) { const st = Stands.get(f.stand); return !!(st && !st.contact); },
   pax(f) { return !f.cargo && !f.biz; },
-  // fuel trucks there are: the fuel farm's own and the bought ones, or the supplier's single truck without a farm
+  // the airport's own fuel trucks: the fuel farm's one and the bought ones (round 5 · group 2: none without a farm — the supplier's truck
+  // then does all the fuelling and the airport earns no fuel fee)
   trucks() {
     const farm = game.buildings.find((b) => b.type === 'fuel' && !b.build);
-    return farm ? 1 + ((farm.up && farm.up.trucks) || 0) : 1;
+    return farm ? 1 + ((farm.up && farm.up.trucks) || 0) : 0;
+  },
+  // the fee a refuelling of this aircraft would pay the airport (only its own truck earns it)
+  fuelFee(f) { return AIRCRAFT[f.type].mtow * FUEL_FEE_PER_T * countryDef().price; },
+  // round 5 · group 2: the fuelling as the farm's card, the night report and the hint tell it. The airport's own trucks, last month's refuellings by them and by the
+  // supplier's truck, the fee that went to the supplier (`lost`: every truck of the airport was busy; `noFarm`: it has no farm), what the next truck (or the farm,
+  // with none) costs a month and earns at most — all the missed fee, the peaks being short — and the months it takes to pay back. Nothing here is a penalty.
+  fuelInfo() {
+    const farm = game.buildings.find((b) => b.type === 'fuel' && !b.build), M = DAYS_PER_MONTH, wage = WAGE_MONTH * countryDef().wage;
+    const log = game.stats.fuelLog || [], last = log.length ? log[log.length - 1] : null, today = game.day && game.day.st ? game.day.st.fuel || null : null;
+    const up = BUILDINGS.fuel.upgrades.trucks, bought = farm ? (farm.up && farm.up.trucks) || 0 : 0;
+    const src = last || (today ? { own: today.own * M, lost: today.lost * M, noFarm: today.noFarm * M, missed: today.missed * M, missedNoFarm: today.missedNoFarm * M } : null);
+    const price = farm ? upgradeCheck(farm, 'trucks').cost : Invest.price('fuel');
+    const costMonth = price * BUILDINGS.fuel.upkeep / MONTHS_PER_YEAR + (farm ? up.staff : BUILDINGS.fuel.staff) * wage;
+    const earn = src ? Math.round(farm ? src.missed : src.missedNoFarm) : 0, net = earn - costMonth;
+    return { farm, trucks: this.trucks(), bought, canBuy: !farm || bought < up.max, last: src, price, costMonth: Math.round(costMonth), earn, net: Math.round(net),
+      months: net > 0 && price / net <= PAYBACK_NEVER ? price / net : null, lostPerDay: src ? (farm ? src.lost : src.noFarm) / M : 0 };
   },
   begin(f, t) {
     const st = Stands.get(f.stand);
@@ -105,21 +123,28 @@ const Turnaround = {
       Flights.pushback(f, t);
     }
   },
-  // the fuel truck sent: a free truck drives over, fuels, drives back
+  // the fuel truck sent: a free truck of the airport's drives over, fuels, drives back and the airport earns the fuel fee. Round 5 · group 2: with
+  // none free (all busy, or no fuel farm at all) the supplier's own truck comes at once instead — the flight never waits and nothing is fined; what
+  // the airport loses is the fee it would have earned, counted in game.day.st.fuel (`lost`: all its trucks were busy, `noFarm`: it has none)
   startFuel(f, t) {
-    const d = game.day, tr = f.tr, n = this.trucks();
+    const d = game.day, tr = f.tr, n = this.trucks(), A = AIRCRAFT[f.type];
     while (d.trucks.length < n) d.trucks.push(0);
-    const i = d.trucks.slice(0, n).findIndex((busy) => busy <= t);
-    if (i < 0) return;
-    const A = AIRCRAFT[f.type];
-    const plan = Vehicles.plan('fuelTruck', f);
+    const i = n > 0 ? d.trucks.slice(0, n).findIndex((busy) => busy <= t) : -1;
+    const own = i >= 0, fee = this.fuelFee(f);
+    const plan = Vehicles.plan('fuelTruck', f, 0, !own);
     const drive = plan ? Track.length(plan.pts) / VEHICLE_SPEED : 3;
     tr.fuelAt = t + drive;
     tr.fuelEnd = tr.fuelAt + A.mtow * FUEL_MIN_PER_T * Events.k('fuel', t) * Events.k('turn', t);
     tr.fuel = 'going';
-    d.trucks[i] = tr.fuelEnd + drive;
-    if (plan) Vehicles.add('fuelTruck', f, plan, tr.fuelAt, tr.fuelEnd, { load: 1 });
-    if (game.buildings.some((b) => b.type === 'fuel' && !b.build)) Finance.earn('fuel', A.mtow * FUEL_FEE_PER_T * countryDef().price);
+    const fu = d.st.fuel || (d.st.fuel = { own: 0, lost: 0, noFarm: 0, missed: 0, missedNoFarm: 0 });
+    if (own) {
+      d.trucks[i] = tr.fuelEnd + drive;
+      Finance.earn('fuel', fee);
+      fu.own++;
+    } else if (n > 0) { fu.lost++; fu.missed += fee; }
+    else { fu.noFarm++; fu.missedNoFarm += fee; }
+    tr.fuelBy = own ? 'own' : 'supplier';
+    if (plan) Vehicles.add('fuelTruck', f, plan, tr.fuelAt, tr.fuelEnd, { load: 1, variant: own ? 0 : 2 });
   },
   // the de-icing truck sent (or the aircraft to the pad): its minutes and the fluid (sim/weather.js deice)
   startDeice(f, t) {
@@ -149,11 +174,11 @@ const Turnaround = {
 
 // ── the apron vehicles: run.vehicles ──
 const Vehicles = {
-  // where a vehicle of a type comes from: a map point
-  base(type, f) {
+  // where a vehicle of a type comes from: a map point (`outside`: a contractor's vehicle, not the airport's own — it starts from the terminal side)
+  base(type, f, outside) {
     const find = (t) => game.buildings.find((b) => b.type === t && !b.build);
     const centre = (b) => [b.x + b.w / 2, b.y + b.h / 2];
-    if (type === 'fuelTruck') { const b = find('fuel'); if (b) return centre(b); }
+    if (type === 'fuelTruck' && !outside) { const b = find('fuel'); if (b) return centre(b); }
     if (type === 'bagTug' || type === 'bagCart') { const b = find('bagHall') || find('bagSystem'); if (b) return centre(b); }
     if (type === 'loader') { const b = find('cargo'); if (b) return centre(b); }
     const t = f.term && run.byId.get(f.term);
@@ -173,11 +198,11 @@ const Vehicles = {
     return [u + Math.cos(h) * a - Math.sin(h) * c, v + Math.sin(h) * a + Math.cos(h) * c];
   },
   // the way from its base to its place: { pts: [[u, v]…] }, along the apron and the taxiways where they lead
-  plan(type, f, k) {
+  plan(type, f, k, outside) {
     if (!f.stand) return null;
     const st = Stands.get(f.stand);
     if (!st) return null;
-    const from = this.base(type, f), to = this.spot(type, f, k);
+    const from = this.base(type, f, outside), to = this.spot(type, f, k);
     const pts = [from];
     const start = Taxi.nearest(from[0], from[1], 4, true);
     if (start >= 0 && st.entry >= 0) {
@@ -196,7 +221,7 @@ const Vehicles = {
     const back = plan.pts.slice().reverse();
     if (tLeave > tArrive) tr.push([tLeave, plan.to[0], plan.to[1], 0, tr[tr.length - 1][4]]);
     Track.line(tr, Math.max(tLeave, tArrive), back.slice(1), VEHICLE_SPEED, 0);
-    const v = { id: 'v' + (++run.vehicleId), type, flight: f.id, track: tr, end: Track.end(tr), pos: null, load: (o && o.load) || 0, variant: run.vehicleId % 8 };
+    const v = { id: 'v' + (++run.vehicleId), type, flight: f.id, track: tr, end: Track.end(tr), pos: null, load: (o && o.load) || 0, variant: o && o.variant !== undefined ? o.variant : run.vehicleId % 8 };
     run.vehicles.push(v);
     if (d) d.st.vehicles++;
     return v;

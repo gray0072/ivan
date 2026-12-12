@@ -193,6 +193,7 @@ const Asks = {
     if (!this.feasible(a)) return false;
     if (game.rank < a.rank) return false;
     if (a.after && !s.done[a.after]) return false;   // opens only once that ask is done (or skipped)
+    if (a.when === 'works' && !Market.works().ok) return false;   // (round 5 · group 2: the fuel ask comes with the working airport, before its first flight)
     if (a.snowOnly && !countryDef().snow) return false;
     if (a.goal.kind === 'fireBefore' && Airlines.flying().some((id) => AIRLINES[id].kind === a.goal.akind)) return false;
     if (a.goal.kind === 'meter' && a.goal.key === 'green' && game.meters.green === null) return false;
@@ -223,6 +224,13 @@ const Asks = {
   },
   fill() {
     const s = this.state(), free = () => s.open.length < ASKS_ACTIVE;
+    // (round 5 · group 2) an ask that comes with the working airport (the fuel ask: `when: 'works'`) takes a place even when both are taken: the newest ask nobody
+    // has made progress on goes back to the pool (it opens again, in its order, when a place is free)
+    if (!free()) {
+      const w = ASKS.find((a) => a.when === 'works' && this.opens(a));
+      const back = w && s.open.slice().reverse().find((o) => !o.def && o.id !== 'first' && ASK_STALE_EXEMPT.indexOf(o.id) < 0 && !(o.best > 0) && !(o.run > 0) && !ASKS.some((a) => a.when === 'works' && a.id === o.id));
+      if (back) s.open = s.open.filter((x) => x !== back);
+    }
     for (const a of ASKS) {
       if (!free()) return;
       if (this.opens(a)) this.open(a);

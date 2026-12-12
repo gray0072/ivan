@@ -721,6 +721,8 @@ table.lines.result { margin-top: 10px; }
 .card .brand .bInfo b { font-size: 12px; font-weight: 700; color: #e8f0f7; }
 .card .brand .bInfo small { font-size: 11px; color: #9fb0c3; }
 .card .brand .bInfo small.bFit { color: #ffcc80; }
+.card .brand .bInfo small.ok { color: #8be39b; }
+.card .brand .bInfo small.bad { color: #ff8a80; }
 .card .brandKinds { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; margin-bottom: 2px; }
 .card .chipK { padding: 3px 9px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2); background: transparent; color: #c8d6e3; font-size: 11px; font-family: inherit; cursor: pointer; }
 .card .chipK.on { background: #ffb300; border-color: #ffb300; color: #1b2733; font-weight: 700; }

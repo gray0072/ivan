@@ -147,12 +147,13 @@ const Terminal = {
   },
   // × SHOP_SPEND for a departing passenger of a terminal at full free time: 1 for the terminal's own cafés, plus every
   // brand's spend for the passengers it draws (a second brand of a kind shares them)
-  spendK(b, f) {
+  // (round 5 · group 2: `shops` asks it for another set of brands, the card's "what this one would add")
+  spendK(b, f, shops) {
     this.ensure(b);
     const leisure = f && Airlines.leisure(f.al), intl = f && f.intl, m = Calendar.of().m;
     let k = 1;
     const seen = {};
-    for (const id of b.shops) {
+    for (const id of shops || b.shops) {
       if (!id) continue;
       const br = BRANDS[id];
       if (br.fit === 'intl' && !intl) continue;
@@ -170,6 +171,88 @@ const Terminal = {
     let r = 0;
     for (const b of this.list()) { this.ensure(b); for (const id of b.shops) if (id) r += BRANDS[id].rent; }
     return r * countryDef().price;
+  },
+  // ── what the shops and the charges are worth (round 5 · group 2: the terminal card tells it in money a month) ──
+  // the share of the shopping time (SHOP_MINUTES_FULL) a departing passenger has had, measured in the last played day
+  freeAvg() { return game.stats && game.stats.shopFree > 0 ? game.stats.shopFree : SHOP_FREE_DEFAULT; },
+  // the card asks every 0.3 s: what it works out is kept until the day moves on half an hour, a building, a charge level or a brand changes
+  memo(tag, fn) {
+    const key = game.month + ':' + game.phase + ':' + Math.floor(game.clock / 30) + ':' + game.buildings.length + ':' + JSON.stringify(game.charges) + ':' +
+      game.buildings.map((b) => (b.shops ? b.shops.join(',') : '')).join('|');
+    const c = run.moneyMemo || (run.moneyMemo = {});
+    if (c.key !== key) { c.key = key; c.v = {}; }
+    return tag in c.v ? c.v[tag] : (c.v[tag] = fn());
+  },
+  // the passengers of a terminal's flights a day (the played day's, or the schedule this month would have): [{ f, pax }]
+  flowOf(b) {
+    return this.memo('flow:' + b.id, () => this.flowNow(b));
+  },
+  flowNow(b) {
+    return Market.flights().filter((f) => f.term === b.id && f.booked > 0 && f.st !== 'diverted' && f.st !== 'cancelled').map((f) => ({ f, pax: f.booked }));
+  },
+  // the airport's takings a month from the passengers' spending in terminal b with the brands `shops` (default: the ones in it): what its own cafés and the brands
+  // earn together (× spendK for every flight), at the free time the last day measured
+  spendMonth(b, shops) {
+    const w = SHOP_SPEND * this.freeAvg() * countryDef().price * DAYS_PER_MONTH;
+    let s = 0;
+    for (const { f, pax } of this.flowOf(b)) s += pax * w * this.spendK(b, f, shops);
+    return s;
+  },
+  // what the brand `brandId` (null: none) in place i brings a month against an empty place: { rent (paid by the tenant to the airport), spend (what its passengers
+  // add to the airport's takings), total }. The airport pays nothing for a brand: no fit-out, no staff, no upkeep (the place is part of the terminal).
+  brandMoney(b, i, brandId) {
+    return this.memo('brand:' + b.id + ':' + i + ':' + brandId, () => this.brandMoneyNow(b, i, brandId));
+  },
+  brandMoneyNow(b, i, brandId) {
+    this.ensure(b);
+    if (!brandId || !BRANDS[brandId]) return { rent: 0, spend: 0, total: 0 };
+    const empty = b.shops.slice(), full = b.shops.slice();
+    empty[i] = null; full[i] = brandId;
+    const rent = BRANDS[brandId].rent * countryDef().price, spend = this.spendMonth(b, full) - this.spendMonth(b, empty);
+    return { rent: Math.round(rent), spend: Math.round(spend), total: Math.round(rent + spend) };
+  },
+  // all the brands of a terminal: { rent, spend (their part of the takings), cafes (the takings the terminal's own cafés would make without any brand), places, filled }
+  shopsMoney(b) {
+    this.ensure(b);
+    let rent = 0, filled = 0;
+    for (const id of b.shops) if (id) { rent += BRANDS[id].rent; filled++; }
+    rent *= countryDef().price;
+    const all = this.spendMonth(b), none = this.spendMonth(b, []);
+    return { rent: Math.round(rent), spend: Math.round(all - none), cafes: Math.round(none), places: b.shops.length, filled, pax: Math.round(this.flowOf(b).reduce((s, x) => s + x.pax, 0)) };
+  },
+  // the charges of a terminal kind at each level, for its card: what a month's fees come to (the landing, passenger and security fees of the flights of that kind's terminals — not the
+  // shops, the parking, the stand fees or the fuel, which no level touches), the demand (Market.attract: the average of the kinds' levels), the airlines' mood and the mood a new
+  // airline starts with → { kind, level, flights, pax, fees: { level: a month }, perPax, per: { type, fee }, steps: [{ level, fees, feesPct, demandPct, demandPax, mood, start }], moodNow }
+  chargeInfo(kind) { return this.memo('charge:' + kind, () => this.chargeInfoNow(kind)); },
+  chargeInfoNow(kind) {
+    const level = game.charges[kind], M = DAYS_PER_MONTH, price = countryDef().price, K = TERMINAL_KINDS[kind].fees;
+    const flights = Market.flights().filter((f) => { const b = f.term && run.byId.get(f.term); return b && b.kind === kind && f.st !== 'diverted' && f.st !== 'cancelled'; });
+    const base = (f) => { const A = AIRCRAFT[f.type]; return (A.mtow * LANDING_FEE_PER_T + f.booked * (PAX_FEE + SECURITY_FEE) + (f.freight || 0) * CARGO_FEE_PER_T) * K * Airlines.feeK(f.al) * price * M; };
+    let sum = 0, pax = 0;
+    for (const f of flights) { sum += base(f); pax += f.booked; }
+    const fees = {};
+    for (const lv of CHARGE_ORDER) fees[lv] = Math.round(sum * CHARGE_LEVELS[lv]);
+    const a320 = AIRCRAFT.a320;
+    // the airlines that fly from this kind of terminal, by their flights
+    const own = Airlines.flying().filter((id) => { const t = Terminal.forAirline(id); return t && t.b.kind === kind && game.airlines[id].flights > 0; });
+    const wgt = (id) => game.airlines[id].flights;
+    const wsum = own.reduce((s, id) => s + wgt(id), 0) || 1;
+    const avg = (fn) => own.reduce((s, id) => s + fn(id) * wgt(id), 0) / wsum;
+    const moodNow = own.length ? Math.round(avg((id) => game.airlines[id].mood)) : null;
+    const dem = Market.demand().total, att = Market.attract();
+    const step = (lv) => {
+      const over = Object.assign({}, game.charges); over[kind] = lv;
+      const ratio = att > 0 ? Market.attract(over) / att : 1;
+      return { level: lv, fees: fees[lv] - fees[level], feesPct: Math.round((CHARGE_LEVELS[lv] / CHARGE_LEVELS[level] - 1) * 100),
+        demandPct: Math.round((ratio - 1) * 100), demandPax: Math.round(dem * (ratio - 1)),
+        mood: own.length ? Math.round(avg((id) => Airlines.chargeMood(id, lv) - Airlines.chargeMood(id, level))) : Math.round((CHARGE_MOOD[lv] - CHARGE_MOOD[level]) * 3),
+        start: Math.round(MOOD_START.accept + (CHARGE_MOOD[lv] || 0) * (own.length ? avg((id) => Airlines.temper(id).charges) : 1) * 2) };
+    };
+    const i = CHARGE_ORDER.indexOf(level), steps = [];
+    if (i > 0) steps.push(step(CHARGE_ORDER[i - 1]));
+    if (i < CHARGE_ORDER.length - 1) steps.push(step(CHARGE_ORDER[i + 1]));
+    return { kind, level, flights: flights.length, pax: Math.round(pax), fees, perPax: Math.round((PAX_FEE + SECURITY_FEE) * K * CHARGE_LEVELS[level] * price),
+      per: { type: a320.name, fee: Math.round(a320.mtow * LANDING_FEE_PER_T * K * CHARGE_LEVELS[level] * price) }, steps, moodNow, airlines: own.length };
   },
   // the kids' favourites in a terminal: Passengers points
   kidsBonus(b) {

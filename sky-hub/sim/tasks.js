@@ -193,7 +193,12 @@ const Tasks = {
         const m = f ? Math.max(0, Math.round((f.landAt || f.eta) - t)) : 0;
         text = f && f.landed !== null ? tr('{no} is waiting on the taxiway — choose a stand', { no })
           : tr('{no} lands in {m} min — choose a stand', { no, m });
-      } else text = f && f.tr && f.tr.bags === 'asked' ? tr('Send the fuel truck and the baggage carts to {no}', { no }) : tr('Send the fuel truck to {no}', { no });
+      } else {
+        // (round 5 · group 2: with no fuel farm the supplier's own truck comes — the task says so, and the airport earns no fuel fee)
+        const own = Turnaround.trucks() > 0, carts = !!(f && f.tr && f.tr.bags === 'asked');
+        text = carts ? (own ? tr('Send the fuel truck and the baggage carts to {no}', { no }) : tr("Send the supplier's fuel truck and the baggage carts to {no}", { no }))
+          : (own ? tr('Send the fuel truck to {no}', { no }) : tr("Send the supplier's fuel truck to {no}", { no }));
+      }
     } else if (k.kind === 'deice') {
       f = Flights.get(k.target);
       text = tr('Frost — de-ice {no} before it leaves', { no: f ? f.no : '' });
@@ -205,7 +210,9 @@ const Tasks = {
       text = tr('The guests of {no} are at the stand — go and meet them', { no: f ? f.no : '' });
     } else if (k.kind === 'plough') {
       const rw = run.byId.get(k.target);
-      text = tr('Snow on the runway: {mm} mm — send the ploughs', { mm: Math.round(Weather.snowOn(k.target)) });
+      // (round 5 · group 2: with no snow plough depot a contractor's ploughs come, for a fee — the task says so)
+      const depot = game.buildings.some((x) => x.type === 'snowDepot' && !x.build), mm = Math.round(Weather.snowOn(k.target));
+      text = depot ? tr('Snow on the runway: {mm} mm — send the ploughs', { mm }) : tr("Snow on the runway: {mm} mm — send a contractor's ploughs", { mm });
       b = rw || null;
     } else if (k.kind === 'chain') {
       text = Events.taskText('chain', k.target);

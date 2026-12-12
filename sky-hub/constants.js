@@ -238,7 +238,10 @@ const DRIVER_SHARE = { dom: 0.3, intl: 0.2, lcc: 0.12 };     // departing passen
 const PARK_DAYS = 3;            // days a driver's car stays (the places a car park needs)
 const PARKING_FEE = 300;        // a stay in the car park
 const PARKING_PLACES = { parking: 300, parkingL: 2000 };
-const FUEL_FEE_PER_T = 25;      // the fuel farm's throughput fee per tonne of MTOW fuelled (only with a fuel farm)
+const FUEL_FEE_PER_T = 25;      // the fuel farm's throughput fee per tonne of MTOW fuelled (only a truck of the farm earns it; the supplier's own truck, which comes when all of them are busy or there is no farm, takes it instead: nothing is fined, the fee is missed — round 5 · group 2)
+const FUEL_LOG_MONTHS = 12;     // months of game.stats.fuelLog kept (the refuellings by the airport's trucks and the supplier's, the fee missed)
+const FUEL_HINT_MIN = 3;        // refuellings of one played day that went to the supplier's truck (the airport's were busy) before the hint says another truck pays
+const SHOP_FREE_DEFAULT = 0.5;  // the share of the shopping time (SHOP_MINUTES_FULL) a departing passenger has before the first day is measured (Terminal.freeAvg)
 
 // ── market and airlines (sim/market.js, sim/airlines.js) ──
 const DEMAND_BASE = 5000;       // departing passengers a day wanting to fly from a site with demand 1, year 1, season 1

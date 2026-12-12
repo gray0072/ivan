@@ -110,7 +110,8 @@ const Day = {
       diverted: st.diverted, cancelled: st.cancelled, held: st.held,
       lost: d.flights.filter((f) => f.st === 'diverted' || f.st === 'cancelled').reduce((o, f) => { o[f.why] = (o[f.why] || 0) + 1; return o; }, {}),
       paxDep: Math.round(st.paxDep), paxArr: Math.round(st.paxArr), missed: st.missed, lostBags: st.lostBags,
-      maxWait: Object.assign({}, st.maxWait), tasks: Object.assign({}, st.tasks), inc: d.inc
+      maxWait: Object.assign({}, st.maxWait), tasks: Object.assign({}, st.tasks), inc: d.inc, fuel: st.fuel ? Object.assign({}, st.fuel) : null,
+      shop: { free: st.shopFree || 0, pax: st.shopPax || 0 }
     };
   }
 };
@@ -200,6 +201,14 @@ const Month = {
         if (k === 'fines') a = Math.min(a, Math.round(earned * FINES_MONTH_MAX)); // round 3 · BAL: one bad day does not become a month of fines
         Finance.spend(k, a); rest.out[k] = a;
       }
+    }
+    // round 5 · group 2: what the played day's fuelling stands for in a month — the refuellings by the airport's own trucks and by the supplier's, and the fee
+    // the supplier's truck took (nothing is fined for it: it is money not earned) — and the passengers' free time in the shops (Terminal.freeAvg)
+    if (day) {
+      const f = day.fuel || { own: 0, lost: 0, noFarm: 0, missed: 0, missedNoFarm: 0 }, M = DAYS_PER_MONTH;
+      const log = (game.stats.fuelLog || []).concat([{ month: ended, own: f.own * M, lost: f.lost * M, noFarm: f.noFarm * M, missed: Math.round(f.missed * M), missedNoFarm: Math.round(f.missedNoFarm * M) }]);
+      game.stats.fuelLog = log.slice(-FUEL_LOG_MONTHS);
+      if (day.shop.pax > 0) game.stats.shopFree = Math.round(day.shop.free / day.shop.pax * 1000) / 1000;
     }
     const rent = Math.round(Terminal.rent());
     if (rent) Finance.earn('rent', rent);

@@ -8,7 +8,7 @@
 // Read by sim/asks.js and the ask line of the HUD (the text through tr(), with {n}).
 //
 // ASKS[i]: id, text (English, {n} from the goal), rank (it opens from this rank), after (an ask id: it opens only once
-// that one is done or skipped), grant (M), snowOnly, goal:
+// that one is done or skipped), when ('works': it opens only once the airport works, Market.works), grant (M), snowOnly, goal:
 //   { kind: 'firstFlight' }                       the airport works and its first flight has landed
 //   { kind: 'build', type, n, tkind?, size? }    n buildings of a type built (a terminal of a kind and at least a size)
 //   { kind: 'upgrade', key }                      an upgrade bought (runway lights, a jet bridge, …)
@@ -27,7 +27,9 @@
 
 const ASKS = [
   { id: 'first', rank: 1, grant: 10, text: 'Open the airport: build the basics and receive the first flight', goal: { kind: 'firstFlight' } },
-  { id: 'fuel', rank: 1, after: 'first', grant: 4, text: 'Build a fuel farm: every flight then pays for its fuel', goal: { kind: 'build', type: 'fuel', n: 1 } },
+  // (round 5 · group 2: it opens as soon as the airport works — before the first flight asks the player to "send the fuel truck" — and says why: the farm
+  // comes with the airport's own first truck, without it the supplier's truck fuels and the fuel fee is not yours)
+  { id: 'fuel', rank: 1, when: 'works', grant: 4, text: 'Get your first fuel truck: build a fuel farm, it comes with one, and every refuelling then pays you', goal: { kind: 'build', type: 'fuel', n: 1 } },
   { id: 'three', rank: 1, grant: 8, text: 'Have {n} airlines flying here', goal: { kind: 'airlines', n: 3 } },
   { id: 'lights', rank: 1, grant: 5, text: 'Buy runway lights: flights in the dark', goal: { kind: 'upgrade', key: 'lights' } },
   { id: 'ploughs', rank: 1, grant: 8, snowOnly: true, text: 'Get a snow plough depot with {n} ploughs before the winter', goal: { kind: 'ploughs', n: 2 } },

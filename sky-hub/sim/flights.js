@@ -28,9 +28,10 @@ const Flights = {
   over(f) { return f.st === 'gone' || f.st === 'diverted' || f.st === 'cancelled'; },
   onGround(f) { return f.st === 'hold' || f.st === 'taxiIn' || f.st === 'turn' || f.st === 'push' || f.st === 'holdShort'; },
   // × every fee of a flight: its terminal kind's, the charge level set for it, its discount, the country's prices
-  chargeK(f) {
+  // (round 5 · group 2: `level` asks what it would be at another charge level: the terminal card's "if raised / lowered")
+  chargeK(f, level) {
     const b = f.term && run.byId.get(f.term), kind = b ? b.kind : 'dom';
-    return TERMINAL_KINDS[kind].fees * CHARGE_LEVELS[game.charges[kind]] * Airlines.feeK(f.al) * countryDef().price;
+    return TERMINAL_KINDS[kind].fees * CHARGE_LEVELS[level || game.charges[kind]] * Airlines.feeK(f.al) * countryDef().price;
   },
   heavy(f) { return AIRCRAFT[f.type].mtow > 150; },
   rollMin(f) { return this.heavy(f) ? ROLL_MIN_TILES.heavy : AIRCRAFT[f.type].engines === 'prop' ? ROLL_MIN_TILES.prop : ROLL_MIN_TILES.jet; },

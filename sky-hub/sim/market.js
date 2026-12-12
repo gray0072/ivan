@@ -16,11 +16,12 @@ const SHORT_SHARE = 0.92;       // a resource used above this share of what it h
 
 const Market = {
   // × the demand from the meters, the charges and the roads
-  attract() {
-    const m = game.meters;
+  // (round 5 · group 2: `charges` asks what it would be at other charge levels, { dom, intl, lcc }: the terminal card's "if raised / lowered")
+  attract(charges) {
+    const m = game.meters, ch = charges || game.charges;
     let k = (0.85 + 0.3 * m.passengers / 100) * (0.92 + 0.16 * m.airlines / 100);
     const kinds = Terminal.list().map((b) => b.kind);
-    if (kinds.length) k *= kinds.reduce((s, kd) => s + CHARGE_ATTRACT[game.charges[kd]], 0) / kinds.length;
+    if (kinds.length) k *= kinds.reduce((s, kd) => s + CHARGE_ATTRACT[ch[kd]], 0) / kinds.length;
     if (!this.places()) k *= 0.92;
     for (const t of Object.keys(TRANSIT_ATTRACT)) if (game.buildings.some((b) => b.type === t && !b.build)) k *= TRANSIT_ATTRACT[t];
     return clamp(k, ATTRACT_RANGE[0], ATTRACT_RANGE[1]);

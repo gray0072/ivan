@@ -27,6 +27,8 @@ const Airlines = {
     return this.sameName[a.name] > 1 ? a.name + ' · ' + tr(AIRLINE_KINDS[a.kind].tag) : a.name;
   },
   temper(id) { return Object.assign({}, this.kind(id).temper, (AIRLINES[id] && AIRLINES[id].temper) || {}); },
+  // the points a charge level adds to the mood an airline settles at each month (its temper's charges × 3; round 5 · group 2: the terminal card tells it)
+  chargeMood(id, level) { return (CHARGE_MOOD[level] || 0) * this.temper(id).charges * 3; },
   // (an airline with no aircraft type the game knows flies nowhere: the lists skip it)
   flies(id) { const c = AIRLINES[id].countries; return (c === 'all' || c.indexOf(game.country) >= 0) && this.types(id).length > 0; },
   // its aircraft types the game knows (AIRCRAFT)
@@ -345,7 +347,7 @@ const Airlines = {
       al.term = t ? t.b.id : null; al.fallback = t ? t.fallback : false;
       if (al.term2) { const b2 = run.byId.get(al.term2); if (!b2 || b2.type !== 'terminal' || b2.id === al.term || Terminal.kindsFor(id).indexOf(b2.kind) < 0) al.term2 = null; }
       let target = 30 + 65 * eff;
-      target += (CHARGE_MOOD[game.charges[t ? t.b.kind : 'dom']] || 0) * tp.charges * 3;
+      target += this.chargeMood(id, game.charges[t ? t.b.kind : 'dom']);
       if (al.disc && game.month < al.disc.until) target += DISCOUNT_MOOD * 3;
       if (al.fallback) target -= MOOD_FALLBACK;
       if (!t && this.termKind(id)) target = 10;

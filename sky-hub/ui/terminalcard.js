@@ -70,7 +70,7 @@ const TerminalCard = (() => {
     // the shops
     Terminal.ensure(b);
     if (b.shops.length) {
-      h += '<h3>' + esc(tr('Shops and cafés')) + '</h3><div class="shops">';
+      h += '<h3>' + esc(tr('Shops and cafés')) + '</h3>' + shopsSummary(b) + '<div class="shops">';
       b.shops.forEach((id, i) => {
         const br = id && BRANDS[id];
         const img = br && typeof BrandArt !== 'undefined' ? '<img alt="" src="' + BrandArt.url(br, 150, 34) + '" width="110" height="25">' : '<span class="toLet">' + esc(tr('To let')) + '</span>';
@@ -79,15 +79,22 @@ const TerminalCard = (() => {
           // (round 5 · J5) every brand with what it pays and earns (the best earners first), a chip for each kind in the list
           const all = Terminal.brandsFor(b, i).filter((x) => x !== id), kinds = Object.keys(BRAND_KIND_NAMES).filter((k) => all.some((x) => BRANDS[x].kind === k));
           if (pickKind !== 'all' && kinds.indexOf(pickKind) < 0) pickKind = 'all';
-          const list = all.filter((x) => pickKind === 'all' || BRANDS[x].kind === pickKind), price = countryDef().price;
+          const list = all.filter((x) => pickKind === 'all' || BRANDS[x].kind === pickKind);
           h += '<div class="brandPick">';
+          h += '<p class="fine pickNote">' + esc(id ? tr('Another tenant: it pays its own rent, and its customers spend their own way. You pay nothing either way.') : tr('A tenant pays you rent every month, and its customers add to what passengers spend with you. You pay nothing: no fit-out, no wages, no upkeep.')) + '</p>';
           if (kinds.length > 1) h += '<div class="brandKinds">' + [['all', tr('All')]].concat(kinds.map((k) => [k, tr(BRAND_KIND_NAMES[k])]))
             .map(([k, n]) => '<button class="chipK' + (pickKind === k ? ' on' : '') + '" data-act="bkind:' + k + '">' + esc(n) + '</button>').join('') + '</div>';
+          // (round 5 · group 2) what each one brings you a month, in money: its rent (the tenant pays you) + what its customers add to your takings; against the brand there now
+          const now = id ? Terminal.brandMoney(b, i, id) : null;
           h += list.map((x) => {
-            const br = BRANDS[x];
-            return '<button class="brand" data-act="brand:' + i + ':' + x + '" title="' + esc(br.name) + '">' +
+            const br = BRANDS[x], m = Terminal.brandMoney(b, i, x);
+            const flow = Terminal.flowOf(b).length > 0;
+            let vs = '';
+            if (now) { const d = m.total - now.total; vs = '<small class="' + (d >= 0 ? 'ok' : 'bad') + '">' + esc(d >= 0 ? tr('{money} a month more than {name}', { money: fmtMoney(d), name: BRANDS[id].name }) : tr('{money} a month less than {name}', { money: fmtMoney(-d), name: BRANDS[id].name })) + '</small>'; }
+            return '<button class="brand" data-act="brand:' + i + ':' + x + '" title="' + esc(br.name + ' · ' + tr('spend ×{k}', { k: fmtNum(br.spend, 2) })) + '">' +
               (typeof BrandArt !== 'undefined' ? '<img alt="" src="' + BrandArt.url(br, 150, 34) + '" width="110" height="25">' : '') +
-              '<span class="bInfo"><b>' + esc(br.name) + '</b><small>' + esc(tr('rent {rent} · spend ×{k}', { rent: fmtMoney(Math.round(br.rent * price)), k: fmtNum(br.spend, 2) })) + '</small>' +
+              '<span class="bInfo"><b>' + esc(br.name) + '</b><small class="ok"><b>+' + esc(tr('{money} a month to you', { money: fmtMoney(m.total) })) + '</b></small>' +
+              '<small>' + esc(flow ? tr('{rent} rent paid by the tenant + about {spend} from its customers', { rent: fmtMoney(m.rent), spend: fmtMoney(m.spend) }) : tr('{rent} rent paid by the tenant; its customers add more once passengers come', { rent: fmtMoney(m.rent) })) + '</small>' + vs +
               (br.fit !== 'all' ? '<small class="bFit">' + esc(tr(BRAND_FIT_NAMES[br.fit])) + '</small>' : '') + '</span></button>';
           }).join('');
           if (id) h += '<button class="brand close" data-act="brand:' + i + ':-">' + esc(tr('Close the place')) + '</button>';
@@ -101,6 +108,38 @@ const TerminalCard = (() => {
     const lv = game.charges[b.kind];
     h += '<div class="row"><span>' + esc(tr('Charges ({kind})', { kind: trIn('terminal', TERMINAL_KINDS[b.kind].name).toLowerCase() })) + '</span></div><div class="seg">' +
       [['low', 'Low'], ['normal', 'Normal'], ['high', 'High']].map(([k, n]) => '<button class="btn toggle' + (k === lv ? ' on' : '') + '" data-act="charge:' + k + '">' + esc(tr(n)) + '</button>').join('') + '</div>';
+    h += chargeText(b.kind);
+    return h;
+  }
+
+  // (round 5 · group 2) what the shops of a terminal bring you a month: the tenants' rent and what their customers add to the takings
+  function shopsSummary(b) {
+    const s = Terminal.shopsMoney(b);
+    if (!s.filled) return '<p class="fine">' + esc(tr('No tenant yet: a brand asks for a free place every night. A tenant pays you rent; you pay nothing for it.')) + '</p>';
+    let h = row(tr('Shops and cafés bring you'), '<span class="ok">+' + esc(tr('{money} a month', { money: fmtMoney(s.rent + s.spend) })) + '</span>');
+    h += row('· ' + tr('Rent paid by the tenants'), esc(fmtMoney(s.rent)));
+    h += row('· ' + tr('Their customers add'), s.pax > 0 ? esc(fmtMoney(s.spend)) : '—');
+    h += '<p class="fine">' + esc(s.pax > 0 ? tr('{n} places of {m} let. The rent comes whatever the crowd; the rest needs passengers ({p} a day pass here). It costs you nothing: no fit-out, no wages, no upkeep.', { n: s.filled, m: s.places, p: fmtNum(s.pax) })
+      : tr('{n} places of {m} let. The rent comes whatever the crowd; the rest needs passengers. It costs you nothing: no fit-out, no wages, no upkeep.', { n: s.filled, m: s.places })) + '</p>';
+    return h;
+  }
+  // … and what the charges of its kind do (sim/terminal.js chargeInfo): the fees, the demand and the airlines' mood now and one step lower and higher
+  function chargeText(kind) {
+    const c = Terminal.chargeInfo(kind), sg = (n) => (n > 0 ? '+' : n < 0 ? '−' : '±'), money = (n) => sg(n) + fmtMoney(Math.abs(n));
+    const lvName = { low: 'Low', normal: 'Normal', high: 'High' };
+    let h = '<p class="fine">' + esc(c.flights ? tr('{level} now: the fees of these flights come to about {money} a month ({pax} a departing passenger, {land} for an {type} landing). Shops, parking, rent and fuel do not follow the charges, and neither does how satisfied the passengers are.',
+      { level: tr(lvName[c.level]), money: fmtMoney(c.fees[c.level]), pax: fmtMoney(c.perPax), land: fmtMoney(c.per.fee), type: c.per.type })
+      : tr('{level} now. No flights use these terminals yet: the fees are counted once airlines fly here. Shops, parking, rent and fuel do not follow the charges.', { level: tr(lvName[c.level]) })) + '</p>';
+    const cls = (n, good) => (n === 0 ? '' : (n > 0) === good ? 'ok' : 'bad');
+    for (const s of c.steps) {
+      const up = CHARGE_ORDER.indexOf(s.level) > CHARGE_ORDER.indexOf(c.level), parts = [];
+      parts.push('<span class="' + cls(s.feesPct, true) + '">' + esc(c.flights ? tr('fees {pct} % ({money} a month)', { pct: sg(s.feesPct) + Math.abs(s.feesPct), money: money(s.fees) }) : tr('fees {pct} %', { pct: sg(s.feesPct) + Math.abs(s.feesPct) })) + '</span>');
+      parts.push('<span class="' + cls(s.demandPct, true) + '">' + esc(tr('demand {pct} % ({n} passengers a day)', { pct: sg(s.demandPct) + Math.abs(s.demandPct), n: sg(s.demandPax) + fmtNum(Math.abs(s.demandPax)) })) + '</span>');
+      if (s.mood) parts.push('<span class="' + cls(s.mood, true) + '">' + esc(tr('airlines\' mood settles {n} points', { n: sg(s.mood) + Math.abs(s.mood) })) + '</span>');
+      h += '<p class="fine"><b>' + esc(up ? tr('Raise to {level}', { level: tr(lvName[s.level]) }) : tr('Lower to {level}', { level: tr(lvName[s.level]) })) + ':</b> ' + parts.join(' · ') + '. ' +
+        esc(up ? tr('A new airline would start at mood {n} (under {g} airlines stop growing, under {l} they cut flights).', { n: s.start, g: GROW_MOOD, l: LEAVE_MOOD })
+          : tr('A new airline would start at mood {n}.', { n: s.start })) + '</p>';
+    }
     return h;
   }
 

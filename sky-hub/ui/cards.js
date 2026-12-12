@@ -36,6 +36,25 @@ const Cards = (() => {
     '<button class="act' + (cls ? ' ' + cls : '') + '" data-act="' + id + '"' + (ok ? '' : ' disabled') + '><span>' + label + '</span><small>' +
     (ok ? fmtMoney(cost) : reason || '') + '</small></button>';
 
+  // (round 5 · group 2) the fuel farm: its trucks, the fee, and what the supplier's truck took when all of them were busy — money not earned, never a fine
+  function fuelRows() {
+    const i = Turnaround.fuelInfo(), M = DAYS_PER_MONTH, a = AIRCRAFT.a320, fee = Math.round(a.mtow * FUEL_FEE_PER_T * countryDef().price);
+    let h = row(tr('Fuel trucks'), tr('{n} · one comes with the farm', { n: i.trucks }));
+    h += row(tr('Fuel fee'), tr('{money} per {type} refuelled', { money: fmtMoney(fee), type: a.name }));
+    const s = i.last;
+    if (s) {
+      h += row(tr('Last month: by your trucks'), tr('{n} a day', { n: fmtNum(Math.round(s.own / M)) }));
+      const lost = Math.round(s.lost / M);
+      h += row(tr('… by the supplier\'s truck'), '<span class="' + (lost ? 'mid' : 'ok') + '">' + tr('{n} a day', { n: fmtNum(lost) }) + '</span>');
+      if (s.missed > 0) h += row(tr('Fuel fee not earned'), '<span class="bad">' + tr('{money} a month', { money: fmtMoney(Math.round(s.missed)) }) + '</span>');
+    }
+    h += '<p class="fine">' + tr('When all your trucks are busy the supplier\'s truck fuels the plane at once: nothing is fined, you only miss the fee.') + '</p>';
+    if (i.canBuy && i.earn > 0 && i.bought < BUILDINGS.fuel.upgrades.trucks.max) {
+      h += '<p class="fine">' + tr('Another truck: {price}, and {cost} a month in wages and upkeep; it earns up to {earn} a month.', { price: fmtMoney(i.price), cost: fmtMoney(i.costMonth), earn: fmtMoney(i.earn) }) + (i.months ? ' ' + tr('It pays back in {t}.', { t: Invest.monthsText(i.months) }) : '') + '</p>';
+    }
+    return h;
+  }
+
   function render() {
     if (flight) { renderFlight(); return; }
     if (!b) return;
@@ -78,6 +97,8 @@ const Cards = (() => {
       html += TerminalCard.stand(b);
     } else if (b.type === 'fire') {
       html += row(tr('Fire category'), String(FIRE_CATEGORY_BASE + ((b.up && b.up.trucks) || 0)));
+    } else if (b.type === 'fuel' && !b.build) {
+      html += fuelRows();
     }
     const staff = Finance.staff(b), wage = WAGE_MONTH * countryDef().wage;
     html += row(tr('Upkeep a month'), fmtMoney(Finance.upkeep(b)));

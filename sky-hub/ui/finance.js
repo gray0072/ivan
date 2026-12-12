@@ -229,6 +229,13 @@ const FinanceScreen = (() => {
     if (!c.pso || c.pso.indexOf(game.site) < 0 || game.rank > PSO_RANK_MAX) return '';
     return '<p class="fine">' + esc(tr('State grant while the airport is small: {money} a month, until rank {n}.', { money: fmtMoney(Math.round(PSO_GRANT * c.price)), n: PSO_RANK_MAX + 1 })) + '</p>';
   }
+  // round 5 · group 2: under the income lines, the fuel fee the supplier's truck took last month (money not earned; nothing is fined for it)
+  function fuelNote() {
+    const fi = Turnaround.fuelInfo(), miss = fi.last ? Math.round(fi.farm ? fi.last.missed : fi.last.missedNoFarm) : 0;
+    if (!(miss > 0)) return '';
+    return '<p class="fine mid">' + esc(fi.farm ? tr('Fuel fee not earned last month: {money}. All your fuel trucks were busy, so the supplier\'s truck fuelled those flights (no fine). Another truck costs {price}.', { money: fmtMoney(miss), price: fmtMoney(fi.price) })
+      : tr('Fuel fee not earned last month: {money}. Without a fuel farm the supplier\'s truck fuels every flight. A farm costs {price}.', { money: fmtMoney(miss), price: fmtMoney(fi.price) })) + '</p>';
+  }
   function money() {
     const prev = game.finance.history[game.finance.history.length - 1];
     const cur = game.finance.cur, L = Loans.info(), m = Finance.monthly();
@@ -243,6 +250,7 @@ const FinanceScreen = (() => {
     const now = early ? prev : cur;
     const head = '<tr><th></th><th>' + esc(early ? tr('Estimate') : tr('This month')) + '</th><th>' + esc(prev ? Calendar.label(prev.month) : tr('Last month')) + '</th></tr>';
     h += '<h3>' + esc(tr('Income')) + '</h3><table class="lines' + (early ? ' est' : '') + '">' + head + lines(FINANCE_IN, now.in, prev && prev.in, '+', 'loan') + '</table>';
+    h += fuelNote();
     h += '<h3>' + esc(tr('Costs')) + '</h3><table class="lines' + (early ? ' est' : '') + '">' + head + lines(FINANCE_OUT, now.out, prev && prev.out, '−', 'repay') + '</table>' + loanMoves(cur, prev);
     // round 4 · B34: the totals above include building (and the loan is left out): the result of running the airport is its own line
     // (this month's column has only the played day, with no upkeep or wages yet: its result is shown only as the estimate)
