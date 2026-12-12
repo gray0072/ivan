@@ -4,7 +4,7 @@
 // Sky Hub — the game's language: English, Russian or Swedish (copied from city-builder). The English text stays in the
 // code and is the key; tr() looks it up in the language tables (data/lang-ru.js `TEXT_RU`, data/lang-sv.js `TEXT_SV`;
 // for a text missing there the English is shown), fills in {name} params and picks a plural form ('a|b|c', see tr).
-// fmtNum / fmtMoney write numbers and money the language's way (SPEC.md › Деньги: 4 700 · 35 k · 120 M, in Russian
+// fmtNum / fmtMoney write numbers and money the language's way (SPEC.md › Money: 4 700 · 35 k · 120 M, in Russian
 // 35 тыс. · 120 млн, in Swedish 35 tn · 120 mn). Works in Node: the DOM parts are skipped when there is no document.
 // Used by every screen, the HUD, sim/ (the reasons and warnings it returns) and the tools.
 // ============================================================

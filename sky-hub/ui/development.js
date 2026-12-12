@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the Development screen (SPEC.md › Экраны: «Развитие», key D or the rank in the HUD; it stops the game
+// Sky Hub — the Development screen (SPEC.md › Screens: "Development", key D or the rank in the HUD; it stops the game
 // while open): the progress to the next rank (the year's passengers against its threshold, what it opens), the
 // demand's bottlenecks (Market.summary(): the line and what is short), and every building, terminal size, service
 // level, runway and meter rank by rank (Ranks.opens(n)) — what is open with its price, nights and payback at today's

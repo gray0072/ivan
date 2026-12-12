@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the living airport on the map (SPEC.md › Идея: "Живой аэропорт"): every flight of the played day from its
+// Sky Hub — the living airport on the map (SPEC.md › Idea: "A living airport"): every flight of the played day from its
 // `pos` (sim/flights.js) drawn with render/aircraft.js in its airline's livery — on the ground with its shadow, in the
 // air raised by z with its shadow on the ground below, the beacon blinking after dark; the apron vehicles of
 // Vehicles.list() (render/vehicles.js); a jet bridge at every contact stand that has one, resting folded and swinging

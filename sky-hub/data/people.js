@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the people as plain data (SPEC.md › Руки, люди, автоматизация; the people are fictional, decision 4 of
+// Sky Hub — the people as plain data (SPEC.md › Hands, people, automation; the people are fictional, decision 4 of
 // SPEC.md): first names and surnames typical of each country, the traits a department chief comes with (two strengths
 // and one weakness each, sim/people.js `candidates`), and the IT department the systems need (it is not a service of
 // data/domains.js). Read by sim/people.js and the Departments screen.

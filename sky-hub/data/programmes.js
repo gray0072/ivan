@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the grand programmes (SPEC.md › Рост аэропорта: «Большие программы»): repeatable money sinks of a rich airport
+// Sky Hub — the grand programmes (SPEC.md › Airport growth: grand programmes): repeatable money sinks of a rich airport
 // (from rank PROG_RANK, constants.js), bought level by level on the Finance screen's Money tab (sim/programmes.js). Each
 // has a name, an icon (the Icons engine turns the emoji into an SVG), and a line of what a level does with {x} for
 // the size of one step (a text goes through tr()); the numbers are PROG_* in constants.js.

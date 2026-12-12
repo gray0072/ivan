@@ -1,7 +1,7 @@
 'use strict';
 
-// Sky Hub — the Ops centre, a tab of the Finance screen (SPEC.md › Экраны: "Финансы" with "Центр управления"; › Руки,
-// люди, автоматизация): every service of the ladder in one list (Systems.ids(): snow and de-icing only where it snows)
+// Sky Hub — the Ops centre, a tab of the Finance screen (SPEC.md › Screens: "Finance" with "Ops centre"; › Hands,
+// people, automation): every service of the ladder in one list (Systems.ids(): snow and de-icing only where it snows)
 // — its level as a step control (0 By hand · 1 People · 2 System · 3 Integrated; a locked step says the rank that
 // opens it), who does the work now and its share of the month's efficiency, its status (on strike, a strike called for
 // tomorrow, a system down and until when, the drill %, the vetting of new staff, people away today, no chief yet) and

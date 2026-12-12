@@ -12,7 +12,7 @@
 //            code    the stand code from the span (C < 36 m, E < 65 m, F up to 80 m; the game has no D stands, so a
 //                    D-sized type takes an E stand) — the same as Stands.codeOf works out
 //            fire    the fire category it needs (ICAO RFF, from its length and fuselage width)
-//            runway  the runway length it needs, m (SPEC.md › Что строится: 1 800 m up to the A320 and the 737, 2 500 up
+//            runway  the runway length it needs, m (SPEC.md › What can be built: 1 800 m up to the A320 and the 737, 2 500 up
 //                    to the 787 and the A330, 3 300 for the 777 and the A380)
 //   src / check  where the numbers come from, and what still has to be checked
 

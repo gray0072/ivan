@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the meters (SPEC.md › Шкалы), game.meters 0..100: Airlines — the moods of the airlines flying here,
+// Sky Hub — the meters (SPEC.md › Meters), game.meters 0..100: Airlines — the moods of the airlines flying here,
 // weighted by their flights; Passengers — 1–5 stars from each departure: its queues, the walk (a remote stand and the
 // bus), lost bags, the delay, the wait at the baggage claim of its arrivals, the shops (the kids' favourites), as an
 // average that moves a little with every flight (METER_EMA). Staff (session 3) is the departments' morale weighted by

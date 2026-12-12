@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the clock (SPEC.md › Время): every month one day is played from 05:00 to 23:30 flight by flight (Day:
+// Sky Hub — the clock (SPEC.md › Time): every month one day is played from 05:00 to 23:30 flight by flight (Day:
 // sim/flights.js, sim/passengers.js, sim/tasks.js), at the pace of sim/pace.js — a game hour is HOUR_SECONDS[pace]
 // real seconds at 1× (busy with tasks in the tray, idle while flights run on their own, empty with none) — × the speed
 // (SPEEDS). The sim always steps DAY_STEP game minutes at a time, so the day's result never depends on the pace or

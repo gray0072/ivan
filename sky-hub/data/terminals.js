@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the three kinds of terminal and their three sizes (SPEC.md › Терминалы, › Размеры; kinds and plots of
+// Sky Hub — the three kinds of terminal and their three sizes (SPEC.md › Terminals, › Sizes; kinds and plots of
 // spec/contracts.md § 1). Every terminal stands on the plot of its kind's large size from the start and grows on it.
 // Read by sim/placement.js, sim/construction.js, sim/finance.js, ui/cards.js and render/terminals.js.
 //

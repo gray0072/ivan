@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the airport's ranks (SPEC.md › Рост аэропорта): a new rank comes at the night when the passengers of the
+// Sky Hub — the airport's ranks (SPEC.md › Airport growth): a new rank comes at the night when the passengers of the
 // last 12 months (game.paxYear) reach its threshold (data/ranks.js), one rank a night; it opens buildings, terminal
 // sizes, the services' levels (teams at 2, systems at 3, integrated at 5), the second and the third runway and the
 // Green meter (`opens(n)` lists them for the rank card), makes a checkpoint at the next dawn (sim/checkpoints.js) and

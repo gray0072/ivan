@@ -1,7 +1,7 @@
 'use strict';
 
-// Sky Hub — the terminals at work (SPEC.md › Терминалы): which terminal a flight uses (its airline's kind, else the
-// fallback of SPEC.md › Виды: a low-cost flight from a domestic or international terminal, a domestic one from an
+// Sky Hub — the terminals at work (SPEC.md › Terminals): which terminal a flight uses (its airline's kind, else the
+// fallback of SPEC.md › Kinds: a low-cost flight from a domestic or international terminal, a domestic one from an
 // international terminal, with a lower mood; never an international flight without passport control — a low-cost
 // terminal takes a low-cost airline's international flights once it has passport booths), the counters, lanes and
 // booths each terminal has (b.desks: bought up to its size's most, half of them installed with it) and how many are
@@ -65,7 +65,7 @@ const Terminal = {
   hasPassport(b) { return b.kind === 'intl' || (b.kind === 'lcc' && this.installed(b, 'booths') > 0); },
 
   // ── which terminal a flight uses ──
-  // the kinds an airline may use, its own first (SPEC.md › Виды)
+  // the kinds an airline may use, its own first (SPEC.md › Kinds)
   kindsFor(alId) {
     const k = Airlines.termKind(alId);
     if (!k) return [];

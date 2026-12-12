@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the map's modes (SPEC.md › Экраны › Игра: "Режимы карты: Шум, Очереди, Узкие места, Без крыш"): one of
+// Sky Hub — the map's modes (SPEC.md › Screens › Game: "Map modes: noise, queues, bottlenecks, roofless"): one of
 // Noise (key N: the runways' noise footprints, session 1), Queues (a badge over each terminal with its check-in,
 // security and passport waits in minutes, green / amber / red) and Bottlenecks (the places of the bottleneck line
 // outlined on the map, its line in a legend: Market.summary().line), picked from the 🗺️ button's little menu; and the

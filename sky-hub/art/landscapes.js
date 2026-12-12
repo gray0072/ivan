@@ -1,7 +1,7 @@
 'use strict';
 
-// Sky Hub — art/landscapes.js: a small picture of each country for its card on the New game screen (SPEC.md › Начало
-// игры): snowy Swedish pines by a frozen lake with a red cottage; a Norwegian fjord between steep snowy mountains
+// Sky Hub — art/landscapes.js: a small picture of each country for its card on the New game screen (SPEC.md › Starting the
+// game): snowy Swedish pines by a frozen lake with a red cottage; a Norwegian fjord between steep snowy mountains
 // with a village at the shore; Finnish lakes with spruce islands and a red sauna on a jetty; an Icelandic lava field
 // under moss below a snowy volcano, a colourful house; a Spanish coast with a white town under terracotta roofs and
 // palms; a Greek island with white houses, blue domes and a deep blue sea. Drawn in proportions of the canvas, so any

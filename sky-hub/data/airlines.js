@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the airlines, all of them real ones (SPEC.md › Рынок, авиакомпании, рейсы): each country's national, regional,
+// Sky Hub — the airlines, all of them real ones (SPEC.md › Market, airlines, flights): each country's national, regional,
 // low-cost, charter, cargo and business airlines first (the real ones of Sweden, Norway, Finland, Iceland, Spain and
 // Greece), then the European network carriers, the low-cost airlines, the charters and tour operators, the long-haul
 // carriers, cargo and business aviation of the rest of the world. No invented airline is allowed (playtest round 5: the six

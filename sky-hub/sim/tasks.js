@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the player's hands: the task tray (SPEC.md › Руки, люди, автоматизация, level 0). Every job of a service
+// Sky Hub — the player's hands: the task tray (SPEC.md › Hands, people, automation, level 0). Every job of a service
 // still worked by hand becomes a task with a deadline ring (game.day.tasks): "SK 412 lands in 4 min — choose a stand",
 // "Send the fuel truck and the baggage carts to SK 412" (the turnaround), "Check-in queue 14 min — open a counter",
 // "Security queue 18 min — open a lane", "Passport queue 12 min — open a booth". One tap does the obvious thing

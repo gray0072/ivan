@@ -5,7 +5,7 @@ Part of [SPEC.md](../SPEC.md), written by the integrator ([plan.md](plan.md)). W
 ## 1. Ids
 
 - **Countries:** `se` Sweden, `no` Norway, `fi` Finland, `is` Iceland, `es` Spain, `gr` Greece.
-- **Sites:** `capital`, `coast`, `island`, `valley`, `north` (which country has which: SPEC.md › Страны).
+- **Sites:** `capital`, `coast`, `island`, `valley`, `north` (which country has which: SPEC.md › Countries).
 - **Terminal kinds:** `dom` (domestic), `intl` (international), `lcc` (low-cost); **sizes** `0` small, `1` medium, `2` large.
 - **Building types** (`data/buildings.js` keys; the art draws each):
 
@@ -31,7 +31,7 @@ Part of [SPEC.md](../SPEC.md), written by the integrator ([plan.md](plan.md)). W
 
 A tile is **50 m**. "Oriented" buildings have `dir` 0–3 = the side their front faces (a terminal: its **airside**; the landside is the opposite side): `0` = the edge y = 0 (upper right on screen), `1` = the edge x = w (lower right), `2` = the edge y = h (lower left), `3` = the edge x = 0 (upper left). At dir 1 and 3 the footprint's w and h are swapped (a dom terminal at dir 1 is 3 × 8). Non-oriented buildings have `dir` 0. Round 5 · group 3: the **fuel farm** is oriented too (front = the truck lane on the side of the taxiway or apron it meets, the tanks behind), and `data/buildings.js` gives each connectable type `joins` (`front` / `back` / `any` of `air` | `apron` | `road`) — see spec/code.md, `sim/facing.js`. A saved building of an oriented type without `dir` is turned at load (`Facing.migrate`).
 
-**Terminal buildings on their plot** (SPEC.md › Размеры, metres → tiles of 50 m, the long side along the airside edge): dom 2 × 1 / 4 × 1.6 / 8 × 3; intl 2.4 × 1.2 / 5 × 2.4 / 10 × 5 (with piers); lcc 2 × 1 / 4 × 1.4 / 8 × 2. A small or medium building stands in the middle of the plot's **landside** half; the rest of the plot is the **reserve** (a fenced lawn with a sign "Terminal grows here"). Growth adds halls and piers to the old building, towards the airside and to both ends.
+**Terminal buildings on their plot** (SPEC.md › Sizes, metres → tiles of 50 m, the long side along the airside edge): dom 2 × 1 / 4 × 1.6 / 8 × 3; intl 2.4 × 1.2 / 5 × 2.4 / 10 × 5 (with piers); lcc 2 × 1 / 4 × 1.4 / 8 × 2. A small or medium building stands in the middle of the plot's **landside** half; the rest of the plot is the **reserve** (a fenced lawn with a sign "Terminal grows here"). Growth adds halls and piers to the old building, towards the airside and to both ends.
 
 ## 2. Coordinates and scale
 
@@ -153,7 +153,7 @@ No id and no drawing signature changed; these are fields and values the sim, the
 - **`data/airlines.js`:** 89 airlines, all real (`national` 6, `regional` 14, `network` 16, `lcc` 14, `charter` 10, `longhaul` 16, `cargo` 7, `business` 6; round 5 · group 1 removed the six invented ones — there is no `fictional` field any more and an invented airline is never added). New optional field: `share` (× its kind's `AIRLINE_KINDS[kind].share` among the offers). `AIRLINES_RETIRED` = `{ oldId: realId }` for the six removed ids (`vattern` → `bra`, `solvind` → `novair`, `nordfjell` → `wideroe`, `saimaa` and `revontuli` → `norra`, `thalassa` → `olympic`): `sim/state.js` `retireAirlines` (in `migrateGame`) gives an old save's entry to that airline (dropped if it flies already), clears the offer and the declined mark and re-labels the flights of the played day. A flight-number prefix (`code`) is unique, except that a home airline's long-haul or domestic arm (`finnairLong`, `iberiaLong`, `icelandairDom`, `sasLong`) keeps its airline's own prefix; `Schedule` never gives two flights of one prefix the same number in a day. The liveries follow § 6.
 - **`data/countries.js`:** `first: 'easy' | 'tough'` — the New game card's badge ("Good for a first game" / "A tougher start"); absent = none. **`data/sites.js`:** `early2: true` (in `SITE_VARIANTS['is.capital']`) opens the second runway at `RUNWAY2_RANK_TIGHT` like `tight`, without changing the map; `hard: true` is shown as the "Tricky map" badge.
 - **`data/buildings.js`:** the bulldozer's drag is `'rect'` (was `'line'`). **`constants.js`:** `MINIMAL_AIRPORT` (the tools and tiles of the smallest working airport: what `startLoan` prices; `tools/minimal-airport.js` builds the same), `DIFFICULTY[d].loanYears`, `MOVE_SHARE` 0 and `MOVE_BUSY_STATES` (flight states of § `f.st` that block moving a runway or terminal).
-- **Events:** `weather` has a kind `'wind'` (a crosswind that closes a runway); `cantBuild` carries `short`; `debtWarning` carries `kind` (§ SPEC › Кредиты и банкротство).
+- **Events:** `weather` has a kind `'wind'` (a crosswind that closes a runway); `cantBuild` carries `short`; `debtWarning` carries `kind` (SPEC.md › Loans and bankruptcy).
 - **Shop and café brands** (`data/brands.js`) are a separate track's: read the count and the format there.
 
 ### The second pass of round 4 — what the shared data gained

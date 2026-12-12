@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — what an investment pays (SPEC.md › Развитие: «окупаемость»): for a building to be built (a type, a
+// Sky Hub — what an investment pays (SPEC.md › Screens: "Development", payback): for a building to be built (a type, a
 // terminal's kind and size, a runway's length), the income and the cost it brings a month, the profit, and the months it
 // takes to pay back its price at the traffic of a year on average and at double; "never" (Infinity, shown in red) when the
 // profit is not above zero or the payback is longer than PAYBACK_NEVER. Income is counted from what an airport really

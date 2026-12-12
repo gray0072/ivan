@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the airport's services and their ladder (SPEC.md › Руки, люди, автоматизация): 0 by hand (the player's
+// Sky Hub — the airport's services and their ladder (SPEC.md › Hands, people, automation): 0 by hand (the player's
 // task tray; what the player misses the duty officer does late and badly), 1 people (a team with a chief: wages
 // every month; sick leave, fatigue, strikes, holidays), 2 a system (a big price, a licence and IT staff every month;
 // breakdowns, failed updates, power cuts; the staff forget the manual way — the drill), 3 integrated systems (the

@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the grand programmes (SPEC.md › Рост аэропорта: «Большие программы»; the table in data/programmes.js, the numbers
+// Sky Hub — the grand programmes (SPEC.md › Airport growth: grand programmes; the table in data/programmes.js, the numbers
 // PROG_* in constants.js): the repeatable money sinks of a rich airport, from rank PROG_RANK. game.prog = { levels: { id: n },
 // sponsor: { level, until }, gala: { last, n }, title: { month } | null } (made at the first look: old saves have none). A level
 // costs PROG_COST_MONTHS months of what the airport earns lately × PROG_GROWTH ^ the levels already bought, so the price keeps up

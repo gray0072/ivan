@@ -12,7 +12,7 @@ Each project folder must contain:
 
 ```
 <name>/
-├── SPEC.md           # the game's own spec (written first, kept in sync with the code)
+├── SPEC.md           # the game's own spec, in English (written first, kept in sync with the code); an optional SPEC_RU.md is a Russian copy, not kept in sync
 ├── index.html        # markup only, links to the CSS/JS files below (versioned query strings)
 ├── styles.css         # all CSS for the project
 ├── constants.js       # game tuning constants (loaded before the game logic)
@@ -33,7 +33,7 @@ Each project folder must contain:
 
 ## When adding a new project
 
-1. Create the project folder and write its `SPEC.md` first; agree on it with the user before writing game code.
+1. Create the project folder and write its `SPEC.md` first, in English (a Russian copy, if wanted, goes to `SPEC_RU.md` with a header saying it is not kept in sync); agree on it with the user before writing game code.
 2. Create the rest of the files above (including `icon.svg`, `icon-maskable.svg`, the rendered PWA PNGs, `manifest.webmanifest` and `sw.js` from `node tools/sw-build.js <folder>`), implementing the spec.
 3. Add a card **first** in the root `index.html` gallery page (copy an existing `.card` block: the link, the screenshot, `data-showcase` when the game has a `docs/showcase.gif`, the icon, the name, the description, `data-tags` and the release date) and its texts to `assets/gallery-lang.js` in all three languages (see "The game's card" below).
 4. Run `node tools/readme-games.js`: it writes the games table of the three root READMEs (`README.md`, `README_RU.md`, `README_SV.md`) from the gallery and checks the card rules.

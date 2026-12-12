@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — everything the player can build (SPEC.md › Что строится; the type ids and footprints of
+// Sky Hub — everything the player can build (SPEC.md › What can be built; the type ids and footprints of
 // spec/contracts.md § 1) and the build bar's tools. Prices are at the country price level 1 (Sweden) on the mainland:
 // sim/placement.js multiplies them by the country's `price` and the site's `buildMul`. The terminals' own numbers are in
 // data/terminals.js. Read by sim/ (placement, construction, finance, actions), ui/buildbar.js, ui/cards.js and the tools.

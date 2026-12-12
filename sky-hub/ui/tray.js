@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the task tray (SPEC.md › Руки, люди, автоматизация: "Лоток задач"): game.day.tasks as cards down the left
+// Sky Hub — the task tray (SPEC.md › Hands, people, automation: "the tray"): game.day.tasks as cards down the left
 // side, each with its deadline ring (Tasks.label: the share left), its icon and its text. A tap does the task
 // (Actions.doTask: the obvious choice); a stand task first asks where: the free stands that fit light up on the map —
 // tap one, or tap the task again for the best one (Esc cancels) — and its plane can be dragged out of the card, or off

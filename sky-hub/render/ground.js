@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the land on the map (SPEC.md › Карта, › Графика): grass, fields in patches with furrows, forest, water
+// Sky Hub — the land on the map (SPEC.md › Map, › Languages, app, graphics): grass, fields in patches with furrows, forest, water
 // deeper off the shore with foam along it, sand, hills and mountains with their heights, towns by density, Iceland's
 // lava rock, in the country's palette (render/palette.js), with the paved tile layers on it (render/airport.js: the
 // highway and its bridges, roads, taxiways, aprons, fences). A 120 × 120 map is 14 400 tiles, so the ground is drawn

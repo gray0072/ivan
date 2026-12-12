@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the real shops, cafés and restaurants of the terminals' shop places (SPEC.md › Терминалы: international
+// Sky Hub — the real shops, cafés and restaurants of the terminals' shop places (SPEC.md › Terminals: international
 // chains in every country plus each country's own chains a family knows at first sight: 64 in all — the local ones
 // first, then real international ones, no invented names). Each is shown as a simplified
 // sign made for the game (art/brands.js), never a copied logo. Read by sim/terminal.js (rent, spend, the free places

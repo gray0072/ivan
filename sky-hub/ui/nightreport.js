@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the night report (SPEC.md › Экраны: "Ночной отчёт", a card in the corner that does not stop the game):
+// Sky Hub — the night report (SPEC.md › Screens: "The night report", a card in the corner that does not stop the game):
 // the month that ended, how the played day went (flights, on time, the day's stars), the passengers of the month, the
 // money (income, costs by their biggest lines, the change, the money now, the loan), the meters and how they moved,
 // who came (airlines joined this month), grew, cut or left, the brands that opened a shop, what was finished and what

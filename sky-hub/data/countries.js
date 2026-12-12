@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the six countries (SPEC.md › Страны, ids of spec/contracts.md § 1): the New game card's text, the wage and
+// Sky Hub — the six countries (SPEC.md › Countries, ids of spec/contracts.md § 1): the New game card's text, the wage and
 // price levels, which sites each has and what they are called there, the wind rose, the demand mix and its season,
 // snow, the land the map generator draws (sim/mapgen.js) and a light climate by month for the weather of later sessions.
 // Read by sim/ (mapgen, finance, placement), ui/newgame.js and the Node tools.

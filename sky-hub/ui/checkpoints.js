@@ -1,7 +1,7 @@
 'use strict';
 
-// Sky Hub — the checkpoints on screen (SPEC.md › Кредиты и банкротство, › Экраны: «Пауза: Сохранения»,
-// «Банкротство»): the pause's Saves — this game's checkpoints (Checkpoints.list(): the dawns of the last months and the
+// Sky Hub — the checkpoints on screen (SPEC.md › Loans and bankruptcy, › Screens: "Pause: Saves",
+// "Bankruptcy"): the pause's Saves — this game's checkpoints (Checkpoints.list(): the dawns of the last months and the
 // start of each rank) with their date, rank, money, loan and months in the red; pick one and Load it (a second tap
 // confirms: today's progress is lost) — and the bankruptcy screen when the owner fires the director (Debt.screen()):
 // what happened, the same list, the difficulty (the current one picked) → Continue from here (Actions.restoreCheckpoint

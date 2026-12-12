@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the build bar at the bottom (SPEC.md › Строительство): tabs (Runways & taxiways · Terminals · Apron ·
+// Sky Hub — the build bar at the bottom (SPEC.md › Building: free-form construction): tabs (Runways & taxiways · Terminals · Apron ·
 // Services · Roads & parking · Other) and a button per tool of data/buildings.js' BUILD_TOOLS: its little picture
 // (render/airport.js, from track B's drawings), its name and its price (per tile for the drag tools); a tool the rank
 // has not opened is grey with 🔒 and the rank, and a tap says which rank opens it; one the money cannot pay has a red

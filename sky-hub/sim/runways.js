@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the runways at work and the taxi network (SPEC.md › Карта, › Рынок): each runway's geometry (its centre
+// Sky Hub — the runways at work and the taxi network (SPEC.md › Map, › Market, airlines, flights): each runway's geometry (its centre
 // line in map units, the threshold of each direction, the touchdown point, the turn-offs), the direction in use into
 // the day's wind, why it is closed now (a strong crosswind, the dark without runway lights), its movements an hour (a
 // large tower, hills under the approach and the valley lower them) and its slots — every landing and take-off holds

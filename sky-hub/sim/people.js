@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the people (SPEC.md › Руки, люди, автоматизация, › Шкалы: Персонал): a department for every service run
+// Sky Hub — the people (SPEC.md › Hands, people, automation, › Meters: Staff): a department for every service run
 // by people or by a system (its team, or a system's operators) and IT while there are systems, each with its morale,
 // fatigue, skill, wage level, union and chief (game.people.depts[id]); a team's jobs grow with the traffic
 // (data/domains.js unit / per). Chiefs come as pairs of candidates (two strengths and one weakness each, data/people.js

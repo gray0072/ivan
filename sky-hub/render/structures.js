@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — render/structures.js: every building of SPEC.md › Что строится except the runway, the tile layers
+// Sky Hub — render/structures.js: every building of SPEC.md › What can be built except the runway, the tile layers
 // (taxiway, apron, road, fence), the stands and the terminals (spec/contracts.md § 1, 3): the control towers small
 // and large with their glass cabs, the fire station with red doors, the surface car park with painted bays and the
 // multi-storey one, the bus stop, the railway station, the baggage hall and the sorting system, the de-icing pad

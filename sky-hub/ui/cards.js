@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the card of a building tapped on the map with no tool in hand (SPEC.md › Строительство › Карточка):
+// Sky Hub — the card of a building tapped on the map with no tool in hand (SPEC.md › Building: free-form construction › Building card):
 // what it does, its numbers (a terminal: kind, size, gates and jet bridges, counters, security lanes, passport booths,
 // shop places, passengers an hour; a runway: length, designators, lights, crosswind; a stand: its code, contact or
 // remote), upkeep and staff a month, the warnings of sim/placement.js ("Not connected to a runway", "No road"…), under

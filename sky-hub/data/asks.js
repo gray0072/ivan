@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the owner's asks (SPEC.md › Рост аэропорта: «Просьбы владельца»): optional goals with a grant, one or two
+// Sky Hub — the owner's asks (SPEC.md › Airport growth: the owner's asks): optional goals with a grant, one or two
 // open at a time (ASKS_ACTIVE), in this order, from the first runway to the World hub — together they lead a player
 // through the whole game, but nothing requires them. sim/asks.js opens the next one whose rank has come, checks the
 // open ones at dawn, every hour and at the night, shows their progress and pays the grant (× the country's price

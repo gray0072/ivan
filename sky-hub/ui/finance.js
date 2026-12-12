@@ -1,12 +1,12 @@
 'use strict';
 
-// Sky Hub — the Finance screen (SPEC.md › Экраны: "Финансы", key F or the money in the HUD; it stops the game while
+// Sky Hub — the Finance screen (SPEC.md › Screens: "Finance", key F or the money in the HUD; it stops the game while
 // open): the money and the loan; income and costs by line (FINANCE_IN / FINANCE_OUT) for this month so far (the played
 // day: the other days are counted at the night) and for the last month; what the airport costs a month now (upkeep
 // and wages); a small chart of the money at the end of each month (CHART_MONTHS); the charges Low / Normal / High for
 // each kind of terminal (Actions.setCharges); the loan (Loans.info(): Take / Repay by LOAN_STEP, the limit, the
-// interest). Session 3: the screen has tabs (SPEC.md › Экраны: "Финансы с вкладками Центр управления, Отделы,
-// Аналитика") — Money (all of the above), the Ops centre (ui/opscenter.js), Departments (ui/people.js) and Analytics:
+// interest). Session 3: the screen has tabs (SPEC.md › Screens: "Finance with the tabs Ops centre, Departments,
+// Analytics") — Money (all of the above), the Ops centre (ui/opscenter.js), Departments (ui/people.js) and Analytics:
 // income and costs by month, the passengers by month and who did today's tasks (by hand, the teams and systems, the
 // duty officer). Session 4: the new lines (property, transit, VIP and medical flights, the owner's grants; energy, ploughs
 // and de-icing, incidents) come with FINANCE_IN / FINANCE_OUT, and the Money tab ends with the payback of investments

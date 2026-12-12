@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the five kinds of site (SPEC.md › Территории, ids of spec/contracts.md § 1): the map's size, the price of
+// Sky Hub — the five kinds of site (SPEC.md › Sites, ids of spec/contracts.md § 1): the map's size, the price of
 // land, the demand, how hard it is, the start plot, the pros and cons the New game card shows, the rules a site adds
 // (the valley's single runway axis) and the map generator's parameters (sim/mapgen.js). A country may change a site
 // (SITE_VARIANTS: Iceland's capital is on a peninsula). Read by sim/mapgen.js, sim/placement.js, ui/newgame.js and the

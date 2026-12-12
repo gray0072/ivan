@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the bar at the top (SPEC.md › Экраны › Игра): the money with 🪙 (a button: Finance), the month and year
+// Sky Hub — the bar at the top (SPEC.md › Screens › Game): the money with 🪙 (a button: Finance), the month and year
 // with the clock of the played day ("May · year 3 · 07:40"), the rank with its progress bar to the next, the pace badge
 // 🐢 / 🐇 with its reason (Month.paceInfo().text) and the tasks waiting, the Airlines and Passengers meters in stars
 // (Meters.stars) and session 3's Staff meter, a red badge while a team strikes or a system is down (a button: the Ops

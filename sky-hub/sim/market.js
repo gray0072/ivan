@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the market (SPEC.md › Рынок): how many people want to fly from here a day (by the site, the country's mix
+// Sky Hub — the market (SPEC.md › Market, airlines, flights): how many people want to fly from here a day (by the site, the country's mix
 // of domestic, international, low-cost and charter, the season and the years), raised or lowered by the airport's
 // attractiveness (the Passengers and Airlines meters, the charges, a car park); the seats the airlines fly, the load
 // factor their flights get from it and the demand left unserved (what makes airlines come and grow); whether the

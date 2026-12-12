@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — debt and bankruptcy (SPEC.md › Кредиты и банкротство): every night that closes a month with the money
+// Sky Hub — debt and bankruptcy (SPEC.md › Loans and bankruptcy): every night that closes a month with the money
 // below zero is a month in debt (game.debt.months; a month above zero starts the count again) and brings the
 // owner's warning letter — what is missing, how many months are left before the owner acts, when the plus comes and what
 // could be sold (the buildings' refunds and what they cost a month, the systems that could go back to teams);

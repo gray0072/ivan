@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the pace of the played day (SPEC.md › Время: "Темп подстраивается"): while the player has tasks in the
+// Sky Hub — the pace of the played day (SPEC.md › Time: "The pace adjusts"): while the player has tasks in the
 // tray — or one is a few game minutes away (PACE_LOOKAHEAD: an arrival about to want a stand, an aircraft about to
 // reach its stand and want its turnaround) — a game hour lasts HOUR_SECONDS.busy real seconds at 1× (🐢); while flights
 // run but nothing needs the hands — PACE_COOLDOWN game minutes after the tray empties — HOUR_SECONDS.idle (🐇); with no flights left today (or none at all: a month of

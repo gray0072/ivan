@@ -10,7 +10,7 @@
 // ends with the tool in hand (H1), one place says why the clock stands and the night is "The night" (H2), a refused
 // building's cantBuild carries the plain reason the strip hint matches (H3), "no road" says to draw one (H7), which
 // purchases ask first (H8); round 5 · group 3: the opening order terminal → apron → runway → taxiway leaves every other order working (D2). Prints each failed check and a count; exits 1 on any failure. (The screen's parts — the hint,
-// the phone's one-block rule, the card's Move row, the ask box — are looked at in the browser: SPEC › Testing.)
+// the phone's one-block rule, the card's Move row, the ask box — are looked at in the browser: SPEC.md › Testing and balance.)
 //
 //   node sky-hub/tools/newbie-check.js
 // Run it after changing sim/placement.js, sim/month.js, sim/pace.js, sim/asks.js, sim/market.js or the numbers they read.

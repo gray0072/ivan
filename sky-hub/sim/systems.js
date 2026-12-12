@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the services' ladder and the systems (SPEC.md › Руки, люди, автоматизация): each service's level
+// Sky Hub — the services' ladder and the systems (SPEC.md › Hands, people, automation): each service's level
 // (game.domains[id] 0 by hand · 1 people · 2 a system · 3 integrated, opened at the ranks of LEVEL_RANK), changing it
 // (`check` → what it costs and does, `setLevel`: a team hired with its recruiting, a system bought at its price — the
 // jobs it frees are let go with their severance or retrained for other work —, a system dropped for a team again, a

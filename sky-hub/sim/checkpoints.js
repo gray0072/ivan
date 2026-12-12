@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the checkpoints (SPEC.md › Кредиты и банкротство, › Сохранение): whole games kept to continue from after
+// Sky Hub — the checkpoints (SPEC.md › Loans and bankruptcy, › Saving): whole games kept to continue from after
 // the owner fires the director (sim/debt.js) or from the pause's Saves: the dawns of the last CHECKPOINT_DAWNS months,
 // the last dawn with money above zero (round 3 · U15) and the start of each rank (the dawn after it came). Kept in skyHub.checkpoints.v1 (core/storage.js) as
 // [{ id, uid, kind: 'dawn' | 'rank', rank, month, label, money, loan, debt, created, save }] — `save` is the game packed

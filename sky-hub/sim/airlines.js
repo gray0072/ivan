@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the airlines as partners (SPEC.md › Рынок, авиакомпании, рейсы): what each one needs to come (the
+// Sky Hub — the airlines as partners (SPEC.md › Market, airlines, flights): what each one needs to come (the
 // terminal kind, the stand code, the runway's length, the fire category, passport control, jet bridges, a cargo
 // terminal) and which of its aircraft the airport can take; the offers — at most every AIRLINE_OFFER_MONTHS, the
 // first as soon as the airport works — with the flights it wants, the charges it pays and the discount it asks:

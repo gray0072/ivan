@@ -1,7 +1,7 @@
 'use strict';
 
-// Sky Hub — the inside of the cards (SPEC.md › Экраны: "Карточки … терминала (внутри: стойки, линии, будки, магазины,
-// мощность и загрузка в пик)", самолёта, рейса): a terminal's check-in counters, security lanes and passport booths —
+// Sky Hub — the inside of the cards (SPEC.md › Screens: "The terminal's card (inside: counters, lanes, booths, shops,
+// capacity and the load at the peak)"): a terminal's check-in counters, security lanes and passport booths —
 // installed and open, − / + to close or open one (Actions.setOpen), Buy one more with its price (Actions.buyDesk) — the
 // queues now in minutes, today's busiest hour against its capacity, its shop places with their brands' signs
 // (BrandArt) and a picker of the brands that fit (Actions.setShop), its kind's charges (Actions.setCharges); a stand's

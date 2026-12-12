@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — render/terminals.js: the nine terminals (SPEC.md › Терминалы, spec/contracts.md § 1, 3), three kinds in
+// Sky Hub — render/terminals.js: the nine terminals (SPEC.md › Terminals, spec/contracts.md § 1, 3), three kinds in
 // three sizes, each drawn on its whole plot facing `dir` (the airside: gate doors, jet bridges, pier ends; the
 // landside: the kerb with its drop-off lane and the entrance canopy), the unused part of the plot as the **reserve**
 // (a fenced, mown lawn with a sign board), growing on the same plot (`from` + `stage`: the old building whole, the new
@@ -319,7 +319,7 @@ const TerminalArt = (() => {
   const BUILD = { dom, intl, lcc };
 
   // ---------- the roofless terminal (spec/contracts.md § 7) ----------
-  // The places of each size (SPEC.md › Размеры; data/terminals.js TERMINALS when it is loaded): check-in counters,
+  // The places of each size (SPEC.md › Sizes; data/terminals.js TERMINALS when it is loaded): check-in counters,
   // security lanes, passport booths (lcc: the most it may get), shop places, gates
   const PLACES = {
     dom: [{ counters: 6, lanes: 2, booths: 0, shops: 2, gates: 4 }, { counters: 16, lanes: 5, booths: 0, shops: 6, gates: 10 }, { counters: 36, lanes: 12, booths: 0, shops: 14, gates: 24 }],

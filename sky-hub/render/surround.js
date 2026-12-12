@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the map's surroundings (round 5 · group 4, SPEC.md › Карта): beyond the map's edge the territory goes on as
+// Sky Hub — the map's surroundings (round 5 · group 4, SPEC.md › Map): beyond the map's edge the territory goes on as
 // a blurred landscape — the map mirrored across its edge (forest stays forest, a coast stays sea, mountains go on), as flat
 // colours of the ground now (the season's snow included) with a little grain, SURROUND_TILES tiles wide, fading into a
 // haze of the country's horizon colour. It is one small image (SURROUND_SCALE device px per world px: blurred on purpose,

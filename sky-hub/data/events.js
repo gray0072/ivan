@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the random events of the played day and the peaks of the year (SPEC.md › События и погода). sim/events.js
+// Sky Hub — the random events of the played day and the peaks of the year (SPEC.md › Events and weather). sim/events.js
 // rolls one random event a month (EVENT_CHANCE; a trouble × the difficulty's trouble) among those that may happen now —
 // by the month, the country, the rank and what the airport has — weighted by `weight`, and starts it at its minute of
 // the played day; the peaks raise the month's demand. Events never blame a real company: it is "the baggage system"

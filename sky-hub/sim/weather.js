@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the weather of the played day (SPEC.md › События и погода), by the country and the month (the climate of
+// Sky Hub — the weather of the played day (SPEC.md › Events and weather), by the country and the month (the climate of
 // data/countries.js, the rest of data/weather.js, the site's changes) and the difficulty's `weather`: snowfalls (snow
 // lies on the runways mm by mm: at SNOW_TASK_MM "send the snow ploughs" — the depot's ploughs, or a hired contractor
 // without one — and at SNOW_CLOSE_MM the runway closes until it is ploughed; ploughing closes it for its minutes),

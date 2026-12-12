@@ -1,7 +1,7 @@
 'use strict';
 
-// Sky Hub — the owner's ask line (SPEC.md › Рост аэропорта: «Просьбы владельца»; › Экраны › Игра: "строка просьбы
-// владельца"): at the bottom of the map, over the build bar, one small strip per open ask (Asks.list(): one or two) —
+// Sky Hub — the owner's ask line (SPEC.md › Airport growth: the owner's asks; › Screens › Game: "the owner's ask
+// line"): at the bottom of the map, over the build bar, one small strip per open ask (Asks.list(): one or two) —
 // 🎯, its text, a progress bar with its count ("2 / 3"), the owner's grant and ✖ to say no (a second tap confirms:
 // Actions.dismissAsk, the next ask opens). Written again every ASK_REFRESH_MS. The asks' news as banners: a new ask
 // (with a short chime), one done (with its grant), one that can no longer be done. game.js calls AskLine.update

@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the loan (SPEC.md › Стартовый бюджет, › Расходы): one credit line, game.loan money borrowed. Its limit is
+// Sky Hub — the loan (SPEC.md › Starting budget, › Expenses): one credit line, game.loan money borrowed. Its limit is
 // LOAN_VALUE_SHARE of what is built (the buildings' value) plus LOAN_PROFIT_MONTHS of what the airport earns a month
 // (session 4: the bank lends on the earnings too, so a growing airport can borrow for its next terminal), but at least
 // LOAN_MIN — × the difficulty's loanMul and the country's price level — so even Hard can borrow what the minimal

@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the owner's asks (SPEC.md › Рост аэропорта; the list in data/asks.js): one or two open at a time
+// Sky Hub — the owner's asks (SPEC.md › Airport growth; the list in data/asks.js): one or two open at a time
 // (ASKS_ACTIVE), the next in the list whose rank has come opening as one is done; each has a check and a progress
 // (0..1 and a short text like "2 / 3"), and pays its grant (× the country's price level, the line `grant`) when it is
 // done; one that cannot be done any more fails, one the player dismisses is skipped. Checked at dawn, every hour of the

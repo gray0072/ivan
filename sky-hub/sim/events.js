@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the random events of the played day and the peaks (SPEC.md › События и погода; the list in
+// Sky Hub — the random events of the played day and the peaks (SPEC.md › Events and weather; the list in
 // data/events.js): at most one random event a month — rolled at dawn among those that may happen (the month, the
 // country, the rank, what the airport has), EVENT_CHANCE (a trouble × the difficulty's trouble), none in the
 // EVENT_GAP months after one — started at its minute of the played day: a team's strike, the handling contractor's

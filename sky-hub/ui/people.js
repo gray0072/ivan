@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the people on screen (SPEC.md › Руки, люди, автоматизация; › Экраны: "Финансы" with "Отделы"):
+// Sky Hub — the people on screen (SPEC.md › Hands, people, automation; › Screens: "Finance" with "Departments"):
 // - the Departments tab of the Finance screen (`html`, `click`): each department (People.list(): a team, a system's
 //   operators, IT) with its chief's portrait (PortraitArt, spec/code.md › "A chief's portrait"), name, age, mood, two
 //   strengths and one weakness — or the pair of candidates waiting —, its jobs, morale, fatigue and skill, the wages

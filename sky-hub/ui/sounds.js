@@ -40,7 +40,7 @@ const Sounds = (() => {
   GameEvents.on('taskExpired', () => once('missed', Sfx.missed, 0.5));
   GameEvents.on('offer', () => once('offer', Sfx.offer, 1));
   GameEvents.on('airlineJoined', () => once('done', Sfx.done, 0.5));
-  // session 3: people and systems (SPEC.md › Звук: a chord when a system starts, a sad trombone when one breaks)
+  // session 3: people and systems (SPEC.md › Sound: a chord when a system starts, a sad trombone when one breaks)
   GameEvents.on('levelSet', (e) => once('level', e.to >= 2 && e.to > e.from ? Sfx.chord : e.to > e.from ? Sfx.done : Sfx.click, 0.5));
   GameEvents.on('systemDown', (e) => { if (e.why !== 'linked' && e.why !== 'power') once('down', Sfx.trombone, 2); });
   GameEvents.on('systemUp', () => once('up', Sfx.chord, 2));

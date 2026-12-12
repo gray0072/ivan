@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the Airlines screen (SPEC.md › Экраны: "Авиакомпании", key A; it stops the game while open): the waiting
+// Sky Hub — the Airlines screen (SPEC.md › Screens: "Airlines", key A; it stops the game while open): the waiting
 // offer (game.offer: the airline's logo, its kind, the flights a day it wants on which aircraft, the charges it would
 // pay, the discount it asks → Accept / With a discount for 2 years / Not now), who flies here (logo, kind, flights a
 // day, aircraft, mood, its terminal, a discount running), "Who comes if…" (Airlines.whoComes(): what each next one

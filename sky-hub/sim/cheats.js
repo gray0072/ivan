@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the debug cheats of session 1 (SPEC.md › Читы; keyboard only, Shift + key): Shift+M +100 M, Shift+1…6 that
+// Sky Hub — the debug cheats of session 1 (SPEC.md › Cheats; keyboard only, Shift + key): Shift+M +100 M, Shift+1…6 that
 // rank at once, Shift+N skip a month, Shift+B finish everything under construction; session 2: Shift+E the next random
 // event (a stub until session 4 brings the events) and Cheats.offer() — an airline offer now (no key: the console and
 // the recipes of spec/code.md); session 3: Shift+K a strike now, Shift+F a system breaks down now, Shift+A every

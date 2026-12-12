@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — places a minimal working airport on a fresh map's start plot (SPEC.md › Стартовый бюджет: ≈ 220 M): a
+// Sky Hub — places a minimal working airport on a fresh map's start plot (SPEC.md › Starting budget: ≈ 220 M): a
 // small domestic terminal, an apron with 3 C stands, a 1 800 m runway, a taxiway, a small tower, a fire station, the
 // access road from the highway and a car park — in the order the game asks for (the terminal first, the apron beside it, then
 // the runway and the taxiway), all through sim/actions.js as a player would. The layout is in the start

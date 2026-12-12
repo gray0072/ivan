@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — render/palette.js: the colours of the land by country (SPEC.md › Графика): Scandinavia (se, no, fi) with
+// Sky Hub — render/palette.js: the colours of the land by country (SPEC.md › Languages, app, graphics): Scandinavia (se, no, fi) with
 // pines, spruces, birches, red wooden houses with white trim and darker greens — Norway's mountains steeper and
 // snowier, Finland's lakes and spruce; Iceland with black lava, moss, no trees and colourful corrugated houses; Spain
 // and Greece with white houses under terracotta, olives, palms, cypresses, dry grass and warm sand. Every terrain kind

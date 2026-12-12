@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — which way things face and what joins what (SPEC.md › Раунд 5 плейтеста · группа 3): the doors of the buildings
+// Sky Hub — which way things face and what joins what (SPEC.md › Playtest round 5 · group 3): the doors of the buildings
 // that stand beside a taxiway, an apron or a road, and where a stand's nose points. `BUILDINGS[type].joins` says what a
 // building meets: { front, back } — a layer kind each side (its front is the side `dir` names: the doors of the fire station,
 // the loading gate of the fuel farm, the airside of a terminal) — or { any } for one that joins on every side (a car park, a

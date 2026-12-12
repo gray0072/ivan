@@ -1,7 +1,7 @@
 'use strict';
 
-// Sky Hub — the grand programmes block of the Finance screen's Money tab (round 3 · LATE; SPEC.md › Рост аэропорта: «Большие
-// программы»; the rules in sim/programmes.js, the table in data/programmes.js): one card per programme — its level, what a
+// Sky Hub — the grand programmes block of the Finance screen's Money tab (round 3 · LATE; SPEC.md › Airport growth: grand
+// programmes; the rules in sim/programmes.js, the table in data/programmes.js): one card per programme — its level, what a
 // level does, the price of the next one and a button — and the prestige line of the galas. ui/finance.js puts `html()` into
 // the Money tab and sends the clicks of its buttons (data-prog) to `click()`.
 

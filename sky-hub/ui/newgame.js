@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the New game panel in four steps with Back (SPEC.md › Начало игры): 1 the country (cards with the flag,
+// Sky Hub — the New game panel in four steps with Back (SPEC.md › Starting the game): 1 the country (cards with the flag,
 // a picture of its land from art/landscapes.js, the climate, what is special, the demand), 2 the site (a preview of
 // the generated map drawn from above in the game's isometric angle, the airport's start plot and the highway marked,
 // the pros and cons, Hard where it is meant to be, Another map = a new seed), 3 the difficulty (remembered, with the

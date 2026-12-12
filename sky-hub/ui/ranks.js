@@ -1,7 +1,7 @@
 'use strict';
 
-// Sky Hub — the new rank's card (SPEC.md › Рост аэропорта: "праздничная карточка, газета «Местные новости» с
-// заголовком про аэропорт, что открылось, контрольная точка сохранения, рекорд времени до этого ранга"): a festive
+// Sky Hub — the new rank's card (SPEC.md › Airport growth: "a festive card, the local paper with a headline about
+// the airport, what opened, a save checkpoint, the record time to this rank"): a festive
 // panel over the map (it stops the game) with confetti, the rank's number and name, the local paper's front page —
 // its masthead, the date and the town, the headline (Ranks.news) and a line on the year's passengers —, what the rank
 // opens (Ranks.opens), the time it took (months and real time played, Ranks.recordText) with "a new record" when it

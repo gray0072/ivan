@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — placing what the build bar holds (SPEC.md › Строительство, as City Builder): the ghost under the pointer
+// Sky Hub — placing what the build bar holds (SPEC.md › Building: free-form construction, as City Builder): the ghost under the pointer
 // (green where it can stand, yellow where it stands but will not work yet, red where not, the price or the reason next
 // to it, every warning under it), turned with ⟳ / T (a terminal or an oriented building by its front, a runway by its
 // axis); a tap or a click builds; a drag draws a line (taxiway, road, fence: an L from the first tile) or a rectangle

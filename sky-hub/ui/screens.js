@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the screens over the map (SPEC.md › Экраны): the start menu (the language switcher, Continue with the
+// Sky Hub — the screens over the map (SPEC.md › Screens): the start menu (the language switcher, Continue with the
 // saved airport's name, country, rank and money, New game, the difficulty remembered, Sound On / Off, How to play,
 // the records), the pause (Continue, Sound, Main menu) and the "start a new airport?" question; plus the keyboard in
 // them: the arrows move the focus between the visible buttons, Space / Enter press the focused or the default one.

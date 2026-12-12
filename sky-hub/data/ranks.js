@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the airport's six ranks (SPEC.md › Рост аэропорта): the passengers a year that reach each and what it
+// Sky Hub — the airport's six ranks (SPEC.md › Airport growth): the passengers a year that reach each and what it
 // opens, for the HUD's progress bar and the rank card, and the local newspaper's headline of the new-rank card
 // (`news`, {name} the airport's name). What each rank unlocks for building is in the `unlock` of data/buildings.js and
 // data/terminals.js, the services' levels in LEVEL_RANK, the runways' count in RUNWAY_COUNT_RANK (constants.js):

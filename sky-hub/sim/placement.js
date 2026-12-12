@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — where each thing may stand and what it costs (SPEC.md › Правила размещения): one `placeCheck(tool, o)` for
+// Sky Hub — where each thing may stand and what it costs (SPEC.md › Placement rules): one `placeCheck(tool, o)` for
 // every tool of the build bar → { ok, cost, reason, warnings, tiles, skipped, fp }, the runways' zones (the safety
 // strip, the approach zone, the noise footprint), what is linked to a runway and to the highway, the warnings a
 // building's card shows, and the checks behind the card's buttons (Expand, Lengthen, an upgrade). Reasons and warnings

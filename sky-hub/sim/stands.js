@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — the stands at work (SPEC.md › Правила размещения: stands C / E / F on the apron; contact at a terminal's
+// Sky Hub — the stands at work (SPEC.md › Placement rules: stands C / E / F on the apron; contact at a terminal's
 // airside, with a jet bridge when one is bought, else remote with apron buses): which aircraft fits which stand (the
 // ICAO code from the span: data/aircraft.js `code`), where an aircraft stands on it and which way its nose points,
 // which stands are free or reserved today (game.day.stands[id] = { occ, res }), the obvious choice for an arrival (the

@@ -83,7 +83,7 @@ const CROSSWIND_AXIS_GAP = 0.03;// playtest A35: two axes closed within this sha
 const CROSSWIND_WARN = 0.10;   // a runway axis closed by a crosswind this share of the time (sim/placement.js crosswindClosed: 5–15 % across the maps, a quarter of the axes pass 10 %) gets a warning
 const CROSSWIND_GAIN = 0.02;   // final playtest · 6: a second runway's ghost on the other axis below CROSSWIND_WARN still says what the two axes make when they cut the closing by this share of the time
 
-// ── difficulty ── (SPEC.md › Сложность; budget is × the country's price level, so a country starts as hard as another)
+// ── difficulty ── (SPEC.md › Difficulty; budget is × the country's price level, so a country starts as hard as another)
 const DIFFICULTY = {
   easy:   { budget: 450 * MIO, loanMul: 1.5,  demand: 1.1, patience: 1.5, trouble: 0.6, weather: 0.7, taskTime: 1.5,  debtMonths: 6, autoSlow: true,  loanYears: 8 },
   medium: { budget: 300 * MIO, loanMul: 1,    demand: 1,   patience: 1,   trouble: 1,   weather: 1,   taskTime: 1,    debtMonths: 4, autoSlow: false, loanYears: 6 },
@@ -100,7 +100,7 @@ const DIFFICULTY_ORDER = ['easy', 'medium', 'hard'];
 // ── the played day (session 2: sim/month.js Day, sim/pace.js) ──
 const DAY_STEP = 0.25;          // game minutes of one sim step of the played day (the result never depends on the pace)
 const DAYS_PER_MONTH = 30;      // the played day stands for this many days of the month
-const DAY_WEIGHT = 0.5;         // the played day's result sets this share of the month's efficiency (SPEC.md › Время)
+const DAY_WEIGHT = 0.5;         // the played day's result sets this share of the month's efficiency (SPEC.md › Time)
 const DAY_SCORE_MIN = 0.25;     // the played day's score counts at least this much (a disastrous day does not divide by 0)
 const DAY_SCORE_W = { tasks: 0.3, onTime: 0.35, queues: 0.2, bags: 0.15 };   // what makes the day's score
 const QUEUE_OK_MIN = 10;        // minutes of queue a passenger takes calmly (the day's queue score falls above it)
@@ -131,7 +131,7 @@ const DUTY_FINE = 8000;         // what an airline charges when the duty officer
 const TASK_TICK_MIN = 1;        // a job that cannot be done yet (no free stand) is tried again this many minutes later
 
 // ── flights (sim/schedule.js, flights.js, runways.js, stands.js, turnaround.js) ──
-// departures by the hour of the day, 05 … 23, for each kind of airline (the waves of SPEC.md › Терминалы, › Рынок)
+// departures by the hour of the day, 05 … 23, for each kind of airline (the waves of SPEC.md › Terminals, › Market, airlines, flights)
 const WAVES = {
   national: [0, 4, 6, 6, 4, 2, 2, 2, 2, 2, 3, 4, 6, 6, 5, 3, 2, 1, 0],
   regional: [0, 5, 6, 5, 3, 2, 2, 2, 2, 2, 3, 5, 6, 5, 3, 2, 1, 0, 0],

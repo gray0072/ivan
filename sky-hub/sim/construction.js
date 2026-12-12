@@ -1,6 +1,6 @@
 'use strict';
 
-// Sky Hub — building in nights (SPEC.md › Время: "Готово через 3 ночи"). A building placed with nights > 0 carries
+// Sky Hub — building in nights (SPEC.md › Time: "Ready in 3 nights"). A building placed with nights > 0 carries
 // `b.build = { nights, left }` until its last night; a terminal growing to its next size carries `from` (the size it
 // grows from: it works at half its old capacity meanwhile), a runway being lengthened `fromLen`, `fromX`, `fromY` (its
 // old part still drawn whole). Each night takes one off `left`; at 0 the building is done (event `completed`). The
@@ -59,7 +59,7 @@ function terminalCapacity(b) {
   if (b.build.from !== undefined) return TERMINALS[b.kind][b.build.from].paxHour * refitK(b) * 0.5;
   return 0;
 }
-// session 4 · A2: the fire cover (SPEC.md › Карточка постройки: «радиус пожарных») — what the card highlights: every
+// session 4 · A2: the fire cover (SPEC.md › Building card: the fire cover radius) — what the card highlights: every
 // working fire station reaches the tiles within FIRE_COVER (Euclidean, from the nearest tile of its footprint).
 //   fireCovers(x, y)  → true when a working station reaches the tile
 //   fireCover(b?)     → { r, stations: [{ id, x, y, w, h, cat }], runways: [{ id, share (0..1 of its tiles reached) }], all }

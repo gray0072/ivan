@@ -264,7 +264,7 @@ Airport economy game in free play, built from an empty field: six countries (Swe
 │   ├── sw.js                # offline service worker (tools/sw-build.js)
 │   └── screenshot.png
 ├── sky-hub/
-│   ├── SPEC.md, spec/*.md    # the game's own spec (Russian), split by area: plan, contracts, the code as built
+│   ├── SPEC.md, SPEC_RU.md, spec/*.md # the game's own spec (English), split by area: plan, contracts, the code as built
 │   ├── index.html, styles.css, constants.js, game.js # markup with versioned links, styles, tuning, the thin loop
 │   ├── data/                 # countries, sites, names, buildings, terminals, ranks, aircraft, airlines, brands, domains, people, asks, events, weather, icons
 │   ├── core/                 # utils, events, storage, i18n, settings, audio, input (map gestures), cursor, update, icons
