@@ -678,8 +678,10 @@ const Policy = {
       const busy = (by[k] || 0) >= 3;
       if (!busy) continue;
       const c = Systems.check(k, 1), wages = People.jobsAt(k, 1) * People.wage();
-      // a team only while the airport earns its wages (a small airport losing money keeps doing it by hand)
-      if (Loans.earnings() < wages * 1.5 && game.rank < 3) continue;
+      // a team only while the airport earns its wages (a small airport losing money keeps doing it by hand) — unless the airlines
+      // hold back for the duty officer's share (Airlines.holdBack: the game says "hire a team"): since round 4 · G2 the earnings leave out
+      // the owner's grants, a young airport's are ~0, and without the team no airline asks again (is.capital went bankrupt at rank 2)
+      if (Loans.earnings() < wages * 1.5 && game.rank < 3 && !Airlines.holdBack()) continue;
       if (c.ok && this.afford((c.cost || 0) + wages * 2, true)) { this.note('team ' + k, Actions.hireTeam(k)); hired++; }
     }
     if (game.rank >= 3 && !this.saving) {
