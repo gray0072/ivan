@@ -212,17 +212,8 @@ const MapView = (() => {
   }
 
   // ---------- the board under the map ----------
-  function drawBoard() {
-    const P = Iso.P, W = game.W, H = game.H, d = 26;
-    const pal = Ground.palette();
-    c.fillStyle = '#5e4a36';
-    c.beginPath(); c.moveTo(...P(0, H)); c.lineTo(...P(W, H)); c.lineTo(...P(W, H, -d)); c.lineTo(...P(0, H, -d)); c.closePath(); c.fill();
-    c.fillStyle = '#4a3a2b';
-    c.beginPath(); c.moveTo(...P(W, 0)); c.lineTo(...P(W, H)); c.lineTo(...P(W, H, -d)); c.lineTo(...P(W, 0, -d)); c.closePath(); c.fill();
-    // the base under every tile, so no seam shows the background
-    c.fillStyle = pal.grass;
-    c.beginPath(); c.moveTo(...P(0, 0)); c.lineTo(...P(W, 0)); c.lineTo(...P(W, H)); c.lineTo(...P(0, H)); c.closePath(); c.fill();
-  }
+  // (round 5 · group 4: the surroundings, render/surround.js, go on past the map's edge, so the slab's brown sides are gone)
+  function drawBoard() { Surround.draw(c); }       // (it also lays the flat base under every tile, so no seam shows the background)
 
   // ---------- the objects, back to front ----------
   function behind(a, b) { return a.u1 <= b.u0 + 1e-6 || a.v1 <= b.v0 + 1e-6; }
@@ -237,11 +228,11 @@ const MapView = (() => {
   // ---------- a frame ----------
   function draw(view) {
     c.setTransform(1, 0, 0, 1, 0, 0);
-    c.fillStyle = '#1b2d3c';
+    if (game) Ground.setSnow(Weather.cover());
+    c.fillStyle = game ? Surround.haze() : '#1b2d3c';
     c.fillRect(0, 0, Iso.cv.width, Iso.cv.height);
     if (!game) return;
     Iso.frameStart();
-    Ground.setSnow(Weather.cover());
     Iso.worldTransform(c);
     const R = Iso.visibleRange(3);
     drawBoard();
@@ -361,7 +352,7 @@ const MapView = (() => {
 
     // the objects
     const list = [];
-    const inside = new Map();       // terminal id → its people (the roofless mode)
+    const inside = new Map();       // building id → its people (the roofless mode: terminals and the service buildings)
     for (const b of game.buildings) {
       if (!inView(b) || b.type === 'runway') continue;
       if (/^stand/.test(b.type)) {
@@ -369,7 +360,7 @@ const MapView = (() => {
         continue;
       }
       const stage = Construction.stage(b, dayFrac);
-      if (b.type === 'terminal' && view.roofless) {
+      if (view.roofless && Airport.hasInterior(b)) {
         obj(list, b.x, b.y, b.x + b.w, b.y + b.h, () => {
           Iso.drawSprite(c, Airport.interiorSprite(b, stage, lit), b.x, b.y);
           const people = inside.get(b.id);

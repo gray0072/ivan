@@ -21,7 +21,7 @@ const MapModes = (() => {
     sync();
     Sfx.click();
   }
-  function toggleRoofless() { roofless = !roofless; sync(); Sfx.click(); if (roofless) Hud.banner(tr('🏢 Roofless: the terminals from inside (R)')); }
+  function toggleRoofless() { roofless = !roofless; sync(); Sfx.click(); if (roofless) Hud.banner(tr('🏢 Roofless: the buildings from inside (R)')); }
   function sync() {
     el('modeBtn').classList.toggle('on', !!mode);
     el('roofBtn').classList.toggle('on', roofless);

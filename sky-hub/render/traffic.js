@@ -357,6 +357,12 @@ const Traffic = (() => {
     }
     carsOnly(add, o);
     if (zoom < PEOPLE_MIN_ZOOM || !has('PeopleArt')) return;
+    // the crew of the service buildings with their roof off
+    if (o.roofless) for (const b of game.buildings) {
+      if (b.type === 'terminal' || b.build || !Airport.hasInterior(b) || !onScreenAt(b.x + b.w / 2, b.y + b.h / 2, 0, (b.w + b.h) * 40)) continue;
+      const crew = crewOf(b);
+      if (crew.length) o.inside.set(b.id, crew);
+    }
     // the people at the terminals
     for (const b of Terminal.list()) {
       if (!onScreenAt(b.x + b.w / 2, b.y + b.h / 2, 0, (b.w + b.h) * 40)) continue;
@@ -458,6 +464,26 @@ const Traffic = (() => {
   function drawInside(c, people) {
     people.sort((a, b) => a.u + a.v - b.u - b.v);
     for (const p of people) drawPerson(c, p.kind, p.variant, p.frame, p.u, p.v, p.flip);
+  }
+
+  // ---------- the crew of a service building in the roofless view (round 5 · group 4) ----------
+  // The people that move inside a fire station, a baggage hall, a cargo terminal, a snow depot, the fuel farm, a power station, the tower's
+  // operations hall: the building's staff (Airport.insideOf .crew) walking along the lines of StructureArt.zones (a quarter of them at a time,
+  // at most 6), only while the airport works. The ones who sit at a desk or a screen are in the building's drawing.
+  function crewOf(b) {
+    if (!has('PeopleArt') || typeof StructureArt === 'undefined' || !StructureArt.zones || !game.day) return [];
+    const ins = Airport.insideOf(b);
+    if (!ins.on || !ins.crew) return [];
+    const z = StructureArt.zones(b.type, { dir: b.dir || 0 });
+    if (!z || !z.walks.length) return [];
+    const n = Math.min(CREW_DRAW_MAX * (Iso.low ? LOW_TRAFFIC_SHARE : 1), Math.ceil(ins.crew / 4)), out = [];
+    for (let i = 0; i < n; i++) {
+      const w = z.walks[i % z.walks.length], seed = b.id * 7 + i;
+      const ph = (animT * CREW_SPEED / Math.max(0.3, Math.hypot(w[1][0] - w[0][0], w[1][1] - w[0][1])) + hash2(i, b.id, 3)) % 2, s = ph < 1 ? ph : 2 - ph;
+      const u = b.x + w[0][0] + (w[1][0] - w[0][0]) * s, v = b.y + w[0][1] + (w[1][1] - w[0][1]) * s;
+      out.push({ u, v, kind: 'worker', variant: Math.floor(hash2(i, b.id, 5) * 8), frame: Math.floor(animT * 5 + i) & 3, flip: (ph >= 1) !== (w[1][0] < w[0][0]) });
+    }
+    return out;
   }
 
   // ---------- picking and the drag ----------

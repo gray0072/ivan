@@ -50,7 +50,7 @@ function focusCamera() {
   }
 }
 function showGame() {
-  Ground.reset();
+  Ground.reset(); Surround.reset();
   Iso.clearSprites();
   Traffic.clear();
   Tray.reset();
@@ -425,7 +425,7 @@ let lastT = performance.now(), uiT = 0, slowT = 0;
 // the game went simple (each time it waits twice as long to go back)
 let drawMs = 0, goodT = 0, lowTimes = 0;
 const fullDpr = () => Math.min(window.devicePixelRatio || 1, 2.5);
-function setLowDraw(on) { Iso.setLow(on); Ground.reset(); Iso.clearSprites(); slowT = 0; goodT = 0; }
+function setLowDraw(on) { Iso.setLow(on); Ground.reset(); Surround.reset(); Iso.clearSprites(); slowT = 0; goodT = 0; }
 // the map is not drawn when nobody sees it: under a screen that covers it not at all, under the menu, the pause or a
 // narrower screen at MAP_IDLE_MS; the first frame of a state, and every frame of playing, always
 let mapAt = 0, mapState = '', coverAt = 0, covered = false;

@@ -187,6 +187,7 @@ const BOARD_CALL_GAP = 15;      // session 4 · A2: a departure this close to an
 const BOARD_WAIT_MAX = 15;      // minutes past departure an aircraft waits for passengers still in the queues
 const FUEL_MIN_PER_T = 0.08;    // game minutes of fuelling per tonne of MTOW
 const VEHICLE_SPEED = 10;       // tiles a game minute an apron vehicle drives
+const VEHICLE_KEEP_OFF = 2.6;  // metres either side of an aircraft's nose line a vehicle's route keeps clear of (round 5 · group 4: Vehicles.approach)
 const BAG_CART_MIN = 6;         // game minutes the baggage carts take at the hold
 const BAG_CLAIM_MIN = 4;        // … and from the aircraft to the belt in the hall
 const ONTIME_MIN = 15;          // a departure up to this late is on time
@@ -572,7 +573,14 @@ const CURSOR_HIDE_MS = 2000;    // the mouse cursor hides after this long still 
 const TAP_SLOP = 9;             // screen px a pointer may move and still count as a tap
 const LONG_PRESS_MS = 550;      // a finger held still this long opens the card of what is under it
 const ZOOM_MAX = 3;             // screen px per world px when closest (a stand fills a good part of the screen)
-const ZOOM_FIT = 0.95;          // the farthest zoom shows the whole map at this share of the screen
+// round 5 · group 4 (the map's surroundings): beyond the map's edge a blurred landscape like the territory's own
+// (render/surround.js) is drawn SURROUND_TILES tiles wide and fades into a haze; the camera and the farthest zoom
+// keep the whole screen inside the map plus that margin, so no empty background is ever shown
+const SURROUND_TILES = 22;      // the width of the surrounding landscape in tiles, and how far the screen may leave the map
+const SURROUND_SCALE = 0.15, SURROUND_SCALE_PHONE = 0.1;       // device px per world px the surroundings are drawn at (low on purpose: blurred, cheap)
+const SURROUND_FADE_FROM = 0.4;  // the share of the margin where the landscape starts to fade into the haze …
+const SURROUND_FADE_MAX = 0.8;   // … and how much of the haze it has taken at the margin's outer edge
+const SURROUND_HAZE_MIX = 0.35;  // the haze: the country's horizon colour with this share of its grass
 const ZOOM_START = 0.75;        // a new game opens on the start plot at this zoom (a desktop)
 const ZOOM_START_PHONE = 0.5;   // … on a phone (pointer: coarse)
 const ZOOM_FIT_PLOT_MIN = 0.4;  // a new game zooms out to show the whole start plot, but not below this (a desktop) …
@@ -621,6 +629,8 @@ const CAR_SPEED = 0.9;          // tiles a real second a car drives (at any game
 const WALKERS_MAX = 10;         // people walking between a walk-out stand and the terminal while boarding or getting off
 const LOW_TRAFFIC_SHARE = 0.4;  // on a weak device (Iso.low) the crowds and cars are cut to this share
 const BOARD_STREAM_SPEED = 0.22;// laps a real second of the walkers' stream (a person crosses the apron in ~4.5 s)
+const CREW_DRAW_MAX = 6;        // (round 5 · group 4) the most crew figures walking in one service building (roofless view): a quarter of its staff
+const CREW_SPEED = 0.45;        // tiles a second they walk
 const BRIDGE_DOCK_MIN = 1.5;    // game minutes a jet bridge takes to reach the door after the in-block (and to retract)
 const TRAY_FADE_MS = 3500;      // a missed task or the duty officer's job fades from the tray over this long
 const TRAY_SHOW_PHONE = 4;      // tasks shown in the compact tray of a phone (the rest as "+N more")

@@ -596,7 +596,80 @@ const Policy = {
         return this.got('runway ' + (n + 1));
       }
     }
-    return this.want('runway ' + (n + 1), 'no room');
+    return this.runwayRouted(n, rw, len) || this.want('runway ' + (n + 1), 'no room');
+  },
+  // (round 5 · group 4) a runway the fixed layout has no straight taxiway column to — Norway's north, seed 2: the first runway on the map's edge, the terminals
+  // and the highway between it and the only free land — gets its link from a search over the free tiles, as a person would lay it round what is in
+  // the way: the cheapest of the places that fit, its taxiway from the tiles beside the runway to the nearest taxiway or apron, round buildings, the
+  // highway, towns and hills (only when the columns of the usual search all failed, so the other games are unchanged)
+  runwayRouted(n, rw, len) {
+    if (this.routedAt !== undefined && game.month - this.routedAt < 6) return false;     // (nothing found lately: not every month)
+    this.routedAt = game.month;
+    // every place on the plot that fits (wider than the usual search: the far side of the terminals too), the long runways first
+    const spare = [];
+    for (let bb = -50; bb <= 50; bb++) for (let da = -50; da <= 50; da += 5) {
+      const o = Object.assign(this.pt(this.mid + da, bb), { axis: rw.axis });
+      for (const L of [len, 2500, 1800].filter((v, i, arr) => arr.indexOf(v) === i && v <= len)) {
+        const c = this.dry(() => placeCheck('runway' + L, o));
+        if (c.ok) spare.push({ o, L, c, bb, da });
+      }
+    }
+    spare.sort((p, q) => q.L - p.L || Math.abs(p.bb) - Math.abs(q.bb) || Math.abs(p.da) - Math.abs(q.da));
+    const W = game.W, H = game.H, okTile = (x, y) => {
+      if (!inMap(x, y)) return false;
+      const i = idx(x, y), t = game.terrain[i], l = game.layer[i];
+      if (run.occ[i] || run.strip[i] || t === T_TOWN || t === T_MOUNTAIN || t === T_HILL || t === T_WATER) return false;
+      return l === L_NONE || l === L_TAXIWAY || l === L_APRON;
+    };
+    let best = null;
+    const step = Math.max(1, Math.floor(spare.length / 24));
+    for (const cand of spare.filter((_, i) => i % step === 0).slice(0, 24)) {
+      const fp = cand.c.fp, inside = (x, y) => x >= fp.x && x < fp.x + fp.w && y >= fp.y && y < fp.y + fp.h;
+      const near = (x, y) => !inside(x, y) && ((x >= fp.x && x < fp.x + fp.w && y >= fp.y - 1 && y <= fp.y + fp.h) || (y >= fp.y && y < fp.y + fp.h && x >= fp.x - 1 && x <= fp.x + fp.w));   // beside it, not at a corner
+      // Dijkstra from the tiles beside the runway: a new tile costs 1, a laid one 0.1; the goal is a laid taxiway or apron tile away from the runway
+      const dist = new Map(), prev = new Map(), heap = [];
+      const push = (k, d) => { heap.push([d, k]); heap.sort((p, q) => p[0] - q[0]); };
+      for (let y = fp.y - 1; y <= fp.y + fp.h; y++) for (let x = fp.x - 1; x <= fp.x + fp.w; x++) if (near(x, y) && okTile(x, y)) { const k = y * W + x; dist.set(k, 1); push(k, 1); }
+      let goal = -1;
+      while (heap.length && goal < 0) {
+        const [d, k] = heap.shift();
+        if (d > dist.get(k)) continue;
+        const x = k % W, y = (k / W) | 0, l = game.layer[k];
+        if ((l === L_TAXIWAY || l === L_APRON) && !near(x, y)) { goal = k; break; }
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const X = x + dx, Y = y + dy;
+          if (!okTile(X, Y) || inside(X, Y)) continue;
+          const K = Y * W + X, nd = d + (game.layer[K] === L_NONE ? 1 : 0.1);
+          if (nd < (dist.has(K) ? dist.get(K) : 1e9)) { dist.set(K, nd); prev.set(K, k); push(K, nd); }
+        }
+        if (dist.size > 6000) break;
+      }
+      if (goal < 0) continue;
+      const path = [];
+      for (let k = goal; k !== undefined; k = prev.get(k)) path.push([k % W, (k / W) | 0]);
+      const cost = dist.get(goal) + (cand.L === len ? 0 : cand.L === 2500 ? 15 : 30);
+      if (!best || cost < best.cost) best = { cand, path, cost };
+    }
+    if (!best) return false;
+    const { cand, path } = best, c = cand.c;
+    if (!this.afford(c.cost + this.landCost(this.need(c)) + 40 * MIO * priceMul(), true)) return this.want('runway ' + (n + 1), 'money');
+    const r = this.put('runway' + cand.L, cand.o, 'runway ' + (n + 1));
+    if (!r.ok) return false;
+    // the taxiway along the path, in straight runs
+    let a = 0;
+    for (;;) {
+      let b = Math.min(a + 1, path.length - 1);
+      if (b > a) {
+        const dx = path[b][0] - path[a][0], dy = path[b][1] - path[a][1];
+        while (b + 1 < path.length && path[b + 1][0] - path[b][0] === dx && path[b + 1][1] - path[b][1] === dy) b++;
+      }
+      const p = path[a], q = path[b];
+      const tiles = lineTiles(p[0], p[1], q[0], q[1]).filter(([x, y]) => game.layer[idx(x, y)] !== L_TAXIWAY && game.layer[idx(x, y)] !== L_APRON);
+      if (tiles.length) { this.buy(tiles); this.note('taxiway', Actions.tiles('taxiway', p[0], p[1], q[0], q[1]), true); }
+      if (b >= path.length - 1) break;
+      a = b;
+    }
+    return this.got('runway ' + (n + 1));
   },
   // what the airlines that could come lack, for the segments with demand left
   needs() {

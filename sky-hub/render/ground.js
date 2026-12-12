@@ -295,6 +295,9 @@ const Ground = (() => {
   GameEvents.on('mapChanged', (e) => invalidate(e.x0, e.y0, e.x1, e.y1));
   Iso.onFlush(() => { for (const ch of chunks.values()) { Iso.release(ch.img); ch.img = null; ch.px = 0; ch.s = 0; } chunkPx = 0; });
 
-  return { reset, draw, drawRange, invalidate, nearScenery, drawNearTile, palette, scenery, setSnow, snowy,
+  // a tile's flat colour now (snow on it), for render/surround.js
+  function tileColour(x, y) { pal = palette(); return flatColour(x, y); }
+
+  return { reset, draw, drawRange, invalidate, nearScenery, drawNearTile, palette, scenery, setSnow, snowy, tileColour,
     get near() { return near; }, get snow() { return snowQ; } };
 })();

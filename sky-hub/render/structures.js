@@ -49,48 +49,130 @@ const StructureArt = (() => {
     }, { z: z0, role: 'struct', sr: 5 });
   }
 
+  // ---------- the roofless view (round 5 · group 4) ----------
+  // A building with its roof and its near walls off (o.open, from render/airport.js interiorSprite): the far walls stand a
+  // storey high, the near ones low, and inside what the sim has: o.inside = { on (the airport works and the day runs),
+  // crew (the building's staff, Finance.staff), engines, trucks, ploughs, ctl (controllers), busy, jam, … } — only what
+  // the sim knows is drawn (the fire engines the station was given, the fuel trucks at home, the controllers at their
+  // screens, the belts while there is baggage, a jam when the event says so). The people that move are drawn by
+  // render/traffic.js from StructureArt.zones. Only a finished building (no stage).
+  const person = (S, a, b, v, z, kind) => {
+    if (typeof PeopleArt === 'undefined') return;
+    S.item(a, b, 0.02, 7, (c, x, y) => { const was = Art.setNight(false); c.save(); c.translate(x, y); PeopleArt.person(c, kind || 'worker', v, 1); c.restore(); Art.setNight(was); }, { z: z || 0, role: 'struct', sr: 3 });
+  };
+  // the walls round a rectangle: the two near ones (S.rightSide, S.leftSide) m(1) high, the far ones h; gaps = { f: [[s0, s1]], … } cut out of a wall
+  function cutWalls(S, a0, b0, a1, b1, h, col, face, gaps) {
+    const t = 0.03, far = (side) => side !== S.rightSide && side !== S.leftSide;
+    for (const side of ['f', 'k', 'l', 'r']) {
+      let segs = [side === 'f' || side === 'k' ? [a0, a1] : [b0, b1]];
+      for (const [g0, g1] of (gaps && gaps[side]) || []) segs = segs.flatMap(([s0, s1]) => (g1 <= s0 || g0 >= s1 ? [[s0, s1]] : [[s0, g0], [g1, s1]].filter(([p, q]) => q - p > 0.01)));
+      const hi = far(side), bo = hi && face ? { faces: { all: (w) => { if (w.len >= 0.06) face(w, side); } } } : {};
+      for (const [s0, s1] of segs) {
+        const z1 = hi ? h : m(1);
+        if (side === 'f') S.box(s0, b0, s1, b0 + t, 0, z1, col, bo);
+        else if (side === 'k') S.box(s0, b1 - t, s1, b1, 0, z1, col, bo);
+        else if (side === 'l') S.box(a0, s0, a0 + t, s1, 0, z1, col, bo);
+        else S.box(a1 - t, s0, a1, s1, 0, z1, col, bo);
+      }
+    }
+  }
+  // the corner of a rectangle the viewer sees last: [a, b, inward a sign, inward b sign]
+  const farCorner = (S, a0, b0, a1, b1) => {
+    const nearA = S.rightSide === 'l' || S.leftSide === 'l' ? 'l' : 'r', nearB = S.rightSide === 'f' || S.leftSide === 'f' ? 'f' : 'k';
+    // the far sides are the two not near: a-edge 'l' (a0) or 'r' (a1), b-edge 'f' (b0) or 'k' (b1)
+    const farA = nearA === 'l' ? 'r' : 'l', farB = nearB === 'f' ? 'k' : 'f';
+    return [farA === 'l' ? a0 : a1, farB === 'f' ? b0 : b1, farA === 'l' ? 1 : -1, farB === 'f' ? 1 : -1];
+  };
+  const LIT = '!#8fe8b0', LIT_OFF = '#2b3036', SCREEN = '!#7fe3ff';
+  const inside = (S, fn) => { const was = S.indoor(true); fn(); S.indoor(was); };
+  const floor = (S, a0, b0, a1, b1, col) => S.ground(a0, b0, a1, b1, S.night ? '!' + shade(mix(col, '#ffe6b0', 0.1), -0.14) : col, { z: 0.4 });
+  // a desk with a screen on it, its screen lit while the airport works
+  const desk = (S, a0, b0, a1, b1, on, z) => S.box(a0, b0, a1, b1, z || 0, (z || 0) + m(1.1), '#8a6a4a', { top: on ? SCREEN : '#3b4148' });
+
   // ---------- control towers ----------
-  function towerS(S, pal, v) {
+  // the cab with its roof off: a glass screen on the far sides, a ring of consoles with lit screens and the controllers (o.inside.ctl)
+  function openCab(S, cu, cv, r, z, ins, consoles) {
+    inside(S, () => {
+      const hh = m(4.4), glass = '#a9c8da';
+      S.box(cu - r, cv - r * 0.5, cu - r + 0.02, cv + r * 0.5, z, z + hh, glass);
+      S.box(cu - r * 0.5, cv - r, cu + r * 0.5, cv - r + 0.02, z, z + hh, glass);
+      for (const [a, b, da, db] of consoles) S.box(cu + a, cv + b, cu + a + da, cv + b + db, z, z + m(1.1), '#5b6168', { top: ins.on ? SCREEN : LIT_OFF });
+      const seats = [[0.0, 0.0], [0.1, -0.03], [-0.03, 0.1], [0.1, 0.08]];
+      for (let i = 0; i < Math.min(ins.ctl || 0, seats.length); i++) person(S, cu + seats[i][0] * r / 0.17, cv + seats[i][1] * r / 0.17, 3 + i, z);
+    });
+  }
+  function towerS(S, pal, v, o) {
+    const open = o && o.open, ins = (o && o.inside) || {};
     S.ground(0.06, 0.06, 0.94, 0.94, pal.concrete);
-    S.box(0.14, 0.56, 0.86, 0.88, 0, m(4), '#e4e2dc', { top: ROOF, faces: { all: (w) => { w.windows(w.s0, w.s1, m(0.6), m(3.6), Math.max(2, Math.round(w.len / 0.12)), 1, GLASS); } } });
-    S.box(0.6, 0.66, 0.74, 0.76, m(4), m(5.5), '#b0b7be');
+    const lowFace = (w) => { w.windows(w.s0, w.s1, m(0.6), m(3.6), Math.max(2, Math.round(w.len / 0.12)), 1, GLASS); };
+    if (open) {
+      // the radio room at the foot: a rack and a desk with the duty officer
+      cutWalls(S, 0.14, 0.56, 0.86, 0.88, m(4), '#e4e2dc', lowFace);
+      inside(S, () => {
+        floor(S, 0.17, 0.59, 0.83, 0.85, '#bdb8ac');
+        S.box(0.2, 0.62, 0.5, 0.68, 0, m(2), '#4a5158', { top: ins.on ? SCREEN : LIT_OFF });
+        desk(S, 0.58, 0.62, 0.8, 0.7, ins.on);
+        if (ins.on) person(S, 0.68, 0.76, 1);
+      });
+    } else {
+      S.box(0.14, 0.56, 0.86, 0.88, 0, m(4), '#e4e2dc', { top: ROOF, faces: { all: lowFace } });
+      S.box(0.6, 0.66, 0.74, 0.76, m(4), m(5.5), '#b0b7be');
+    }
     S.box(0.38, 0.24, 0.58, 0.44, 0, m(17), '#efede7', { faces: { all: (w) => w.windows(w.mid - 0.03, w.mid + 0.03, m(3), m(16), 1, 4, GLASS, { mx: 0, lit: 0.9 }) } });
     const cu = 0.48, cv = 0.34;
     S.cyl(cu, cv, 0.17, m(17), m(17.7), '#cfd3d6');
-    S.frustum(cu, cv, 0.13, 0.17, m(17.7), m(22), S.night ? '!#ffe3a6' : CAB, { deco: mullions(0.13, 0.17, m(17.7), m(22), 7) });
-    S.cyl(cu, cv, 0.19, m(22), m(23), '#e9ebee');
-    antenna(S, cu, cv, m(23), m(30));
+    if (open) openCab(S, cu, cv, 0.15, m(17.7), ins, [[-0.13, -0.1, 0.05, 0.2], [-0.1, -0.13, 0.2, 0.05]]);
+    else {
+      S.frustum(cu, cv, 0.13, 0.17, m(17.7), m(22), S.night ? '!#ffe3a6' : CAB, { deco: mullions(0.13, 0.17, m(17.7), m(22), 7) });
+      S.cyl(cu, cv, 0.19, m(22), m(23), '#e9ebee');
+    }
+    antenna(S, cu, cv, m(open ? 18 : 23), m(open ? 30 : 30));
     S.lamp(0.86, 0.2, 6);
   }
-  function towerL(S, pal, v) {
+  function towerL(S, pal, v, o) {
+    const open = o && o.open, ins = (o && o.inside) || {};
     S.ground(0.05, 0.05, 1.95, 1.95, pal.concrete);
     S.ground(0.12, 1.52, 1.88, 1.92, pal.asphalt);
-    S.box(0.14, 0.98, 1.86, 1.48, 0, m(8), '#e4e2dc', {
-      top: ROOF, faces: { all: (w) => { w.windows(w.s0, w.s1, m(0.4), m(8), Math.round(w.len / 0.12), 2, GLASS, { seed: v }); w.band(m(7.4), m(8), '#c9ccc8'); } }
-    });
-    S.box(0.35, 1.1, 0.6, 1.3, m(8), m(9.6), '#b0b7be');
-    S.box(1.3, 1.08, 1.6, 1.3, m(8), m(9.2), '#b0b7be');
+    const lowFace = (w) => { w.windows(w.s0, w.s1, m(0.4), m(8), Math.round(w.len / 0.12), 2, GLASS, { seed: v }); w.band(m(7.4), m(8), '#c9ccc8'); };
+    if (open) {
+      // the operations hall at the foot: a row of desks with their screens, the duty staff
+      cutWalls(S, 0.14, 0.98, 1.86, 1.48, m(5), '#e4e2dc', lowFace);
+      inside(S, () => {
+        floor(S, 0.17, 1.01, 1.83, 1.45, '#bdb8ac');
+        for (let i = 0; i < 5; i++) { desk(S, 0.3 + i * 0.3, 1.06, 0.5 + i * 0.3, 1.14, ins.on); if (ins.on && i < (ins.desk || 0)) person(S, 0.4 + i * 0.3, 1.2, 1 + i); }
+        S.box(0.3, 1.36, 1.7, 1.42, 0, m(2), '#4a5158', { top: LIT_OFF });
+      });
+    } else {
+      S.box(0.14, 0.98, 1.86, 1.48, 0, m(8), '#e4e2dc', { top: ROOF, faces: { all: lowFace } });
+      S.box(0.35, 1.1, 0.6, 1.3, m(8), m(9.6), '#b0b7be');
+      S.box(1.3, 1.08, 1.6, 1.3, m(8), m(9.2), '#b0b7be');
+    }
     const cu = 0.82, cv = 0.52;
     S.cyl(cu, cv, 0.19, 0, m(47), '#efede7', { deco: (c, u, w) => { const [x, y] = Art.P(u, w, 0); c.fillStyle = Art.tint(Art.isNight() ? '!#ffd98a' : GLASS); c.fillRect(x - 1.6, y - m(44), 3.2, m(40)); } });
     S.cyl(cu, cv, 0.22, m(30), m(31), '#d5d9dc');
     S.frustum(cu, cv, 0.2, 0.3, m(47), m(52), '#e9ebee', { deco: (c, u, w) => { const [x, y] = Art.P(u, w, m(49)); c.fillStyle = Art.tint(Art.isNight() ? '!#ffd98a' : GLASS); c.fillRect(x - 6, y - 1.5, 12, 2.2); } });
     S.cyl(cu, cv, 0.33, m(52), m(52.8), '#cfd3d6');
-    S.frustum(cu, cv, 0.27, 0.34, m(52.8), m(59), S.night ? '!#ffe3a6' : CAB, { deco: mullions(0.27, 0.34, m(52.8), m(59), 9) });
-    S.cyl(cu, cv, 0.37, m(59), m(60.4), '#eceef0', { top: '#d2d6da' });
-    S.frustum(cu, cv, 0.09, 0.02, m(60.4), m(63.5), '#f6f6f4');
-    antenna(S, cu + 0.14, cv - 0.1, m(60.4), m(69));
+    if (open) openCab(S, cu, cv, 0.3, m(52.8), ins, [[-0.27, -0.22, 0.07, 0.3], [-0.22, -0.27, 0.3, 0.07], [0.02, -0.27, 0.22, 0.07], [-0.27, 0.06, 0.07, 0.2]]);
+    else {
+      S.frustum(cu, cv, 0.27, 0.34, m(52.8), m(59), S.night ? '!#ffe3a6' : CAB, { deco: mullions(0.27, 0.34, m(52.8), m(59), 9) });
+      S.cyl(cu, cv, 0.37, m(59), m(60.4), '#eceef0', { top: '#d2d6da' });
+      S.frustum(cu, cv, 0.09, 0.02, m(60.4), m(63.5), '#f6f6f4');
+    }
+    antenna(S, cu + 0.14, cv - 0.1, m(open ? 53 : 60.4), m(open ? 60 : 69));
     for (let i = 0; i < 5; i++) if (Art.hash(i, v, 5) < 0.6) S.car(0.3 + i * 0.32, 1.72, 'b', CARS[(i * 3 + v) % CARS.length]);
     S.lamp(0.12, 1.55, 7); S.lamp(1.88, 1.55, 7);
   }
 
   // ---------- fire station: the apron in front, four red bays, the office and the hose tower ----------
-  function fire(S, pal, v) {
+  function fire(S, pal, v, o) {
+    const open = o && o.open, ins = (o && o.inside) || {};
     S.ground(0, 0, 3, 0.82, pal.concrete);
     for (let i = 0; i < 4; i++) {
       const a0 = 0.27 + i * 0.47, a1 = a0 + 0.36;
       S.groundLine([[a0, 0.12], [a1, 0.12], [a1, 0.78], [a0, 0.78], [a0, 0.12]], 0.7, '#f2c230');
     }
     S.ground(0.04, 0.82, 2.96, 1.96, '#aeb0ab');
+    if (open) return fireOpen(S, pal, v, ins);
     S.box(0.16, 0.82, 2.16, 1.86, 0, m(9), '#ebe7de', {
       top: '#757c82',
       faces: {
@@ -113,6 +195,32 @@ const StructureArt = (() => {
     S.vehicle(0.45, 0.4, 'b', -1, 'fire');
     S.vehicle(1.39, 0.4, 'b', -1, 'fire');
     if (v % 2) S.vehicle(1.86, 0.4, 'b', -1, 'fire');
+    S.lamp(0.1, 0.1, 7); S.lamp(2.9, 0.1, 7);
+  }
+
+  // the fire station with its roof off: the engines in their bays (one each of the first four: the station's own two and
+  // the bought trucks), the doors open, the lockers and hose reels, the office with the watch room (o.inside.engines, .crew)
+  function fireOpen(S, pal, v, ins) {
+    const bays = [0.27, 0.74, 1.21, 1.68].map((a) => [a, a + 0.36]);
+    cutWalls(S, 0.16, 0.82, 2.16, 1.86, m(6), '#ebe7de', (w) => { w.windows(w.s0, w.s1, m(2), m(5), Math.max(2, Math.round(w.len / 0.25)), 1, GLASS); w.band(m(5.2), m(6), '#c62828'); }, { f: bays });
+    cutWalls(S, 2.16, 0.82, 2.86, 1.86, m(6), '#c62828', (w) => w.windows(w.s0, w.s1, m(1.5), m(4.8), Math.max(2, Math.round(w.len / 0.2)), 1, '#7d9db2', { lit: 0.8 }));
+    inside(S, () => {
+      floor(S, 0.19, 0.85, 2.13, 1.83, '#a9a79f');
+      floor(S, 2.19, 0.85, 2.83, 1.83, '#cdb89a');
+      for (const [a0, a1] of bays) S.groundLine([[a0, 0.86], [a1, 0.86], [a1, 1.8], [a0, 1.8], [a0, 0.86]], 0.6, '#f2c230');
+      const order = [0, 2, 1, 3];
+      for (let i = 0; i < Math.min(4, ins.engines || 0); i++) { const [a0, a1] = bays[order[i]]; S.vehicle((a0 + a1) / 2, 1.28, 'b', -1, 'fire'); }
+      // lockers along the back wall, hose reels on the side wall
+      for (let i = 0; i < 6; i++) S.box(0.26 + i * 0.3, 1.74, 0.46 + i * 0.3, 1.82, 0, m(2.2), '#7a8a96', { top: '#9aa6b0', faces: { f: (w) => w.rect(w.s0 + 0.01, w.s1 - 0.01, m(0.4), m(2), '#5b6a76') } });
+      S.cyl(0.24, 1.3, 0.05, 0, m(1.3), '#c62828', { top: '#e05555' });
+      // the watch room: a table with a screen, a sofa, the duty crew
+      desk(S, 2.35, 1.25, 2.65, 1.38, ins.on);
+      S.box(2.5, 1.48, 2.8, 1.6, 0, m(0.8), '#5b4a3a', { top: '#7b6a5a' });
+      if (ins.on) { person(S, 2.5, 1.18, 1); if ((ins.crew || 0) > 6) person(S, 2.6, 1.42, 4); }
+    });
+    // the hose tower in the far corner of the office, from the ground
+    const ca = farCorner(S, 2.16, 0.82, 2.86, 1.86);
+    S.box(ca[0] - 0.12 + ca[2] * 0.16, ca[1] - 0.12 + ca[3] * 0.16, ca[0] + 0.12 + ca[2] * 0.16, ca[1] + 0.12 + ca[3] * 0.16, 0, m(19), '#b71c1c', { top: '#5b6168', faces: { all: (w) => w.windows(w.s0, w.s1, m(12), m(17), 2, 1, '#7d9db2', { lit: 1 }) } });
     S.lamp(0.1, 0.1, 7); S.lamp(2.9, 0.1, 7);
   }
 
@@ -162,7 +270,8 @@ const StructureArt = (() => {
   }
 
   // ---------- bus stop: the bay on the front, the shelter on the pavement ----------
-  function busStop(S, pal, v) {
+  function busStop(S, pal, v, o) {
+    const open = o && o.open;
     S.ground(0, 0, 1, 0.42, pal.asphalt);
     S.groundLine([[0.08, 0.05], [0.92, 0.05], [0.92, 0.38], [0.08, 0.38], [0.08, 0.05]], 0.8, '#f2c230', [3, 2]);
     S.ground(0, 0.42, 1, 0.47, '#e2dfd8');
@@ -171,7 +280,8 @@ const StructureArt = (() => {
     S.box(0.24, 0.58, 0.27, 0.7, 0, m(2.6), '#9fc3d6');
     S.box(0.74, 0.58, 0.78, 0.7, 0, m(2.6), S.night ? '!#fff1c8' : '#e9e4d8', { faces: { all: (w) => w.rect(w.s0, w.s1, m(0.4), m(2.2), S.night ? '!#ffe7a8' : '#d9534f') } });
     S.box(0.3, 0.66, 0.7, 0.69, m(0.45), m(0.6), '#8a6a4a');
-    S.box(0.2, 0.55, 0.82, 0.78, m(2.6), m(3.05), '#5b6168', { top: '#707880' });
+    if (!open) S.box(0.2, 0.55, 0.82, 0.78, m(2.6), m(3.05), '#5b6168', { top: '#707880' });
+    else S.box(0.3, 0.64, 0.7, 0.7, 0, m(0.45), '#8a6a4a');
     S.item(0.14, 0.52, 0.02, m(3.4) + 4, (c, x, y) => {
       Art.line(c, [[x, y], [x, y - m(3)]], 0.9, '#6b727a');
       c.fillStyle = Art.tint('#2f8f5a'); c.beginPath(); c.arc(x, y - m(3) - 1.5, 2.6, 0, Math.PI * 2); c.fill();
@@ -182,7 +292,8 @@ const StructureArt = (() => {
   }
 
   // ---------- railway station: the hall at the front, the platform and the line along the back ----------
-  function rail(S, pal, v) {
+  function rail(S, pal, v, o) {
+    const open = o && o.open, ins = (o && o.inside) || {};
     S.ground(0, 0, 6, 0.95, '#cfccc4');
     S.ground(0.3, 0.06, 1.8, 0.7, pal.asphalt);
     for (let a = 0.42; a < 1.7; a += 0.14) S.groundLine([[a, 0.1], [a, 0.34]], 0.5, '#e9ebee');
@@ -191,6 +302,16 @@ const StructureArt = (() => {
     S.groundLine([[0, 1.53], [6, 1.53]], 0.8, '#5a5f66');
     S.groundLine([[0, 1.71], [6, 1.71]], 0.8, '#5a5f66');
     S.box(0.4, 0.95, 5.6, 1.3, 0, m(1.1), '#c9c5bb', { top: '#d8d4ca', roof: (t) => t.line([[0.42, 1.27], [5.58, 1.27]], 0.8, '#f2c230') });
+    if (open) {
+      // the hall with its roof off: the ticket desks and the clerks (staff), the benches, the way out to the platform
+      cutWalls(S, 2.0, 0.22, 4.0, 0.95, m(5), '#e6e3dc', (w) => w.windows(w.s0, w.s1, m(1), m(4), Math.max(2, Math.round(w.len / 0.25)), 1, GLASS), { k: [[2.7, 3.3]] });
+      inside(S, () => {
+        floor(S, 2.03, 0.25, 3.97, 0.92, '#cdc6b8');
+        desk(S, 2.15, 0.3, 2.75, 0.42, ins.on); desk(S, 3.25, 0.3, 3.85, 0.42, ins.on);
+        for (const a of [2.2, 2.7, 3.2, 3.7]) S.box(a, 0.66, a + 0.2, 0.74, 0, m(0.8), '#2f4f78', { top: '#4f6f98' });
+        if (ins.on) { person(S, 2.45, 0.5, 2); if ((ins.crew || 0) > 1) person(S, 3.55, 0.5, 5); }
+      });
+    } else {
     for (let a = 0.9; a < 5.2; a += 0.85) S.box(a - 0.02, 1.1, a + 0.02, 1.14, m(1.1), m(4.6), '#6b727a', { late: true });
     S.box(0.7, 1.0, 5.3, 1.27, m(4.6), m(5.2), '#7c858c', { late: true, top: '#8f989f' });
     S.box(2.0, 0.22, 4.0, 0.95, 0, m(9), '#e6e3dc', {
@@ -203,6 +324,7 @@ const StructureArt = (() => {
     S.box(2.45, 0.02, 3.55, 0.22, m(3.6), m(4.1), '#5b6168', { late: true });
     S.box(2.47, 0.04, 2.5, 0.07, 0, m(3.6), '#6b727a', { late: true });
     S.box(3.5, 0.04, 3.53, 0.07, 0, m(3.6), '#6b727a', { late: true });
+    }
     if (v % 3 !== 2) {
       S.box(0.6, 1.43, 5.4, 1.67, m(0.6), m(4.4), '#eef0f2', {
         role: 'deco', top: '#c9ced3',
@@ -217,11 +339,34 @@ const StructureArt = (() => {
   }
 
   // ---------- baggage ----------
-  function bagHall(S, pal, v) {
+  // a belt with the bags on it (while there is baggage), a red lamp when the sorting is jammed
+  function beltRow(S, a0, a1, b, ins, seed) {
+    S.box(a0, b - 0.05, a1, b + 0.05, 0, m(0.9), '#3b4148', { top: ins.jam ? '#6a3a3a' : '#5b6168' });
+    if (ins.bags && !ins.jam) { const r = Art.rand(seed); for (let a = a0 + 0.08; a < a1 - 0.06; a += 0.16) if (r() < 0.8) S.box(a - 0.04, b - 0.03, a + 0.04, b + 0.03, m(0.9), m(1.5), BAGS[Math.floor(r() * BAGS.length)]); }
+    S.box(a1 - 0.03, b - 0.07, a1, b - 0.04, m(0.9), m(2.2), '#5b6168', { top: ins.jam ? '!#e0463a' : ins.on ? LIT : LIT_OFF });
+  }
+  const BAGS = ['#2c3e66', '#7a2e2e', '#3e5a3e', '#c9a23a', '#444a50', '#8a4a8a', '#d8742a', '#2f8a8a'];
+  function bagHall(S, pal, v, o) {
+    const open = o && o.open, ins = (o && o.inside) || {};
     S.ground(0, 0, 2, 0.72, pal.apron);
     S.groundLine([[0.05, 0.1], [1.95, 0.1]], 0.6, '#d9534f', [3, 2]);
     S.ground(0.05, 0.72, 1.95, 1.95, '#b9b6ae');
     const wall = '#9fb0bf';
+    if (open) {
+      cutWalls(S, 0.12, 0.72, 1.88, 1.9, m(6), wall, (w) => { w.windows(w.s0, w.s1, m(3.2), m(5), Math.max(1, Math.round(w.len / 0.3)), 1, GLASS); w.band(m(5.2), m(6), '#2f6fb3'); }, { f: [0.32, 0.86, 1.4].map((a) => [a, a + 0.28]) });
+      inside(S, () => {
+        floor(S, 0.15, 0.75, 1.85, 1.87, '#a9a79f');
+        for (const a of [0.46, 1.0, 1.54]) S.box(a - 0.06, 0.75, a + 0.06, 1.25, 0, m(0.7), '#3b4148', { top: '#5b6168' });
+        beltRow(S, 0.3, 1.7, 1.3, ins, 11);
+        beltRow(S, 0.3, 1.7, 1.56, ins, 17);
+        for (let i = 0; i < 4; i++) S.box(0.3 + i * 0.4, 1.7, 0.5 + i * 0.4, 1.84, 0, m(1.6), '#c4c9ce', { top: '#d5d9dc' });
+        if (ins.on) { person(S, 0.8, 1.43, 2); person(S, 1.3, 1.43, 5); }
+      });
+      S.vehicle(0.55, 0.38, 'a', 1, 'tug');
+      if (v % 2) S.vehicle(1.45, 0.38, 'a', -1, 'tug');
+      S.lamp(0.08, 0.08, 6); S.lamp(1.92, 0.08, 6);
+      return;
+    }
     S.box(0.12, 0.72, 1.88, 1.9, 0, m(8), wall, {
       top: '#7f8a94',
       faces: {
@@ -235,11 +380,31 @@ const StructureArt = (() => {
     if (v % 2) S.vehicle(1.45, 0.38, 'a', -1, 'tug');
     S.lamp(0.08, 0.08, 6); S.lamp(1.92, 0.08, 6);
   }
-  function bagSystem(S, pal, v) {
+  function bagSystem(S, pal, v, o) {
+    const open = o && o.open, ins = (o && o.inside) || {};
     S.ground(0, 0, 4, 0.86, pal.apron);
     S.groundLine([[0.05, 0.1], [3.95, 0.1]], 0.6, '#d9534f', [3, 2]);
     S.ground(0.04, 0.86, 3.96, 2.96, '#b9b6ae');
     const wall = '#b9c3cc', blue = '#2f6fb3';
+    if (open) {
+      const face = (w) => { w.windows(w.s0, w.s1, m(3.2), m(5), Math.max(1, Math.round(w.len / 0.32)), 1, GLASS); w.band(m(5.2), m(6), blue); };
+      cutWalls(S, 0.12, 0.86, 2.9, 2.72, m(6), wall, face, { f: [0.3, 0.82, 1.34, 1.86, 2.38].map((s) => [s, s + 0.3]) });
+      cutWalls(S, 2.9, 1.15, 3.88, 2.6, m(6), '#8fa1b2', null, { l: [[1.15, 2.6]] });
+      inside(S, () => {
+        floor(S, 0.15, 0.89, 2.87, 2.69, '#a9a79f');
+        floor(S, 2.93, 1.18, 3.85, 2.57, '#9aa1a8');
+        for (let i = 0; i < 5; i++) S.box(0.3 + i * 0.52 + 0.1, 0.89, 0.3 + i * 0.52 + 0.2, 1.4, 0, m(0.7), '#3b4148', { top: '#5b6168' });
+        beltRow(S, 0.3, 2.8, 1.5, ins, 21);
+        beltRow(S, 0.3, 2.8, 1.85, ins, 23);
+        beltRow(S, 0.3, 2.8, 2.2, ins, 29);
+        S.box(2.95, 1.3, 3.8, 1.5, 0, m(2.4), '#6f7a84', { top: ins.on ? SCREEN : LIT_OFF });
+        S.box(2.95, 1.9, 3.8, 2.4, 0, m(1.2), '#c4c9ce', { top: '#d5d9dc' });
+        if (ins.on) { person(S, 0.9, 1.68, 2); person(S, 1.7, 2.03, 5); person(S, 3.3, 1.7, 7); }
+      });
+      S.vehicle(0.7, 0.42, 'a', 1, 'tug'); S.vehicle(1.9, 0.42, 'a', -1, 'tug');
+      S.lamp(0.08, 0.08, 7); S.lamp(3.92, 0.08, 7);
+      return;
+    }
     S.box(0.12, 0.86, 2.9, 2.72, 0, m(13), wall, {
       top: '#87919a',
       faces: {
@@ -260,7 +425,8 @@ const StructureArt = (() => {
   }
 
   // ---------- de-icing pad: the pavement, two gantries over it, the glycol tanks, a de-icer ----------
-  function deice(S, pal, v) {
+  function deice(S, pal, v, o) {
+    const open = o && o.open, ins = (o && o.inside) || {};
     S.ground(0.04, 0.04, 2.96, 2.96, '#c4c1b8');
     S.ground(0.4, 0.4, 2.6, 2.6, '#b5bfae');
     S.groundLine([[0.1, 1.5], [2.9, 1.5]], 1, '#f2c230');
@@ -277,7 +443,15 @@ const StructureArt = (() => {
       });
       for (let b = 0.5; b < 2.6; b += 0.3) S.box(a - 0.02, b - 0.02, a + 0.02, b + 0.02, m(12.4), m(13.6), '#3b4148', { late: true });
     }
-    S.box(0.12, 0.12, 0.5, 0.42, 0, m(4.2), '#e4e2dc', { top: ROOF, faces: { all: (w) => w.windows(w.s0, w.s1, m(1.2), m(3.8), 2, 1, GLASS) } });
+    if (open) {
+      // the crew hut with its roof off: a table, the heater, the crew of the pad
+      cutWalls(S, 0.12, 0.12, 0.5, 0.42, m(3.2), '#e4e2dc', (w) => w.windows(w.s0, w.s1, m(1.2), m(2.8), 2, 1, GLASS));
+      inside(S, () => {
+        floor(S, 0.15, 0.15, 0.47, 0.39, '#bdb8ac');
+        desk(S, 0.2, 0.18, 0.4, 0.26, ins.on);
+        if (ins.on) person(S, 0.3, 0.32, 3);
+      });
+    } else S.box(0.12, 0.12, 0.5, 0.42, 0, m(4.2), '#e4e2dc', { top: ROOF, faces: { all: (w) => w.windows(w.s0, w.s1, m(1.2), m(3.8), 2, 1, GLASS) } });
     S.cyl(2.62, 0.4, 0.13, 0, m(7), '#e7eaec', { top: '#cfd3d6' });
     S.cyl(2.62, 0.75, 0.13, 0, m(7), '#e7eaec', { top: '#cfd3d6' });
     S.vehicle(0.55, 2.2, 'a', 1, 'deicer');
@@ -286,10 +460,12 @@ const StructureArt = (() => {
   }
 
   // ---------- snow depot: the garage with its doors to the front, the ploughs, the salt dome ----------
-  function snowDepot(S, pal, v) {
+  function snowDepot(S, pal, v, o) {
+    const open = o && o.open, ins = (o && o.inside) || {};
     S.ground(0, 0, 2, 0.7, pal.asphalt);
     S.ground(0.04, 0.7, 1.96, 1.96, '#b3b0a8');
     const wall = '#9aa5ae';
+    if (open) return snowDepotOpen(S, ins, wall);
     S.box(0.1, 0.7, 1.52, 1.9, 0, m(7), wall, {
       faces: {
         f: both(ribs(wall), (w) => { for (const s of [0.2, 0.66, 1.12]) { w.rect(s - 0.02, s + 0.34, 0, m(5.6), '#f2c230'); w.rect(s, s + 0.32, 0, m(5.3), '#6b747c'); for (let k = 1; k < 5; k++) w.rect(s, s + 0.32, k * m(1.06) - 0.2, k * m(1.06) + 0.2, '#5b636a'); } }),
@@ -305,9 +481,28 @@ const StructureArt = (() => {
     S.lamp(1.9, 0.1, 7);
   }
 
+  // the snow depot with its roof off: the ploughs the airport owns in their bays, the workshop bench, the salt dome cut open
+  function snowDepotOpen(S, ins, wall) {
+    const doors = [0.2, 0.66, 1.12].map((s) => [s, s + 0.32]);
+    cutWalls(S, 0.1, 0.7, 1.52, 1.9, m(5), wall, (w) => w.windows(w.s0, w.s1, m(2.5), m(4.2), Math.max(1, Math.round(w.len / 0.3)), 1, GLASS), { f: doors });
+    inside(S, () => {
+      floor(S, 0.13, 0.73, 1.49, 1.87, '#a9a79f');
+      const bay = [0.36, 0.82, 1.28];
+      for (let i = 0; i < Math.min(3, ins.ploughs || 0); i++) S.vehicle(bay[i], 1.2, 'b', -1, 'plough', i === 2 ? '#f2c230' : undefined);
+      S.box(0.14, 1.7, 1.46, 1.84, 0, m(1.1), '#8a6a4a', { top: '#a8895f' });
+      S.box(0.14, 1.56, 0.4, 1.68, 0, m(2.4), '#5b6168');
+      if (ins.on) person(S, 1.2, 1.6, 2);
+    });
+    // the salt dome: its walls and a pile of salt inside it
+    S.cyl(1.76, 1.3, 0.2, 0, m(2), '#b9b4a8');
+    S.frustum(1.76, 1.3, 0.12, 0.03, m(2), m(5), '#e8e4da', { top: '#f6f4ee' });
+    S.lamp(1.9, 0.1, 7);
+  }
+
   // ---------- fuel farm: the loading pad and its canopy on the front (the taxiway side), the tanks in a bund behind, the pump house ----------
   // (round 5 · group 3) the farm has a front now: a truck lane of asphalt along b = 0 runs out to the taxiway, the tanks stand behind it
-  function fuel(S, pal, v) {
+  function fuel(S, pal, v, o) {
+    const open = o && o.open, ins = (o && o.inside) || {};
     S.ground(0.04, 0.04, 2.96, 1.96, '#b3ad9f');
     S.ground(0, 0, 3, 0.62, pal.asphalt);
     S.groundLine([[0.05, 0.1], [2.95, 0.1]], 0.6, '#e9ebee', [3, 2]);
@@ -324,23 +519,58 @@ const StructureArt = (() => {
     tank(0.6, 1.2, 0.34, m(12)); tank(1.6, 1.2, 0.34, m(12)); tank(1.1, 1.68, 0.2, m(8));
     S.groundLine([[0.9, 1.2], [2.4, 1.2], [2.4, 0.66]], 1.3, '#8d949b');
     S.groundLine([[2.4, 0.62], [2.4, 0.55]], 1.3, '#8d949b');
-    S.box(2.45, 0.78, 2.92, 1.4, 0, m(4.2), '#e4e2dc', { top: ROOF, faces: { all: (w) => { w.windows(w.s0, w.s1, m(1.5), m(3.6), 2, 1, GLASS); w.band(m(3.7), m(4.2), band); } } });
-    // the loading canopy over the truck lane, on four posts
-    for (const [a, b] of [[1.78, 0.06], [2.92, 0.06], [1.78, 0.5], [2.92, 0.5]]) S.box(a - 0.02, b - 0.02, a + 0.02, b + 0.02, 0, m(5.2), '#8d949b', { late: true });
-    S.box(1.72, 0.02, 2.96, 0.56, m(5.2), m(5.9), band, { late: true, top: shade(band, 0.12) });
-    S.vehicle(2.35, 0.3, 'a', 1, 'fuel');
-    if (v % 2) S.vehicle(0.5, 0.3, 'a', -1, 'fuel');
+    const pumpFace = (w) => { w.windows(w.s0, w.s1, m(1.5), m(3.6), 2, 1, GLASS); w.band(m(3.7), m(4.2), band); };
+    if (open) {
+      // the pump house with its control desk and the operator, the loading rack without its canopy, the trucks that are at home
+      cutWalls(S, 2.45, 0.78, 2.92, 1.4, m(4.2), '#e4e2dc', pumpFace);
+      inside(S, () => {
+        floor(S, 2.48, 0.81, 2.89, 1.37, '#bdb8ac');
+        desk(S, 2.55, 0.86, 2.85, 0.96, ins.on);
+        S.box(2.5, 1.2, 2.84, 1.3, 0, m(1.6), '#4a5158', { top: ins.shortage ? '!#e0463a' : ins.on ? LIT : LIT_OFF });
+        if (ins.on) person(S, 2.7, 1.06, 2);
+      });
+      for (const [a, b] of [[1.78, 0.06], [2.92, 0.06], [1.78, 0.5], [2.92, 0.5]]) S.box(a - 0.02, b - 0.02, a + 0.02, b + 0.02, 0, m(5.2), '#8d949b', { late: true });
+      const lane = [2.35, 0.5, 1.5, 1.0];
+      for (let i = 0; i < Math.min(lane.length, ins.trucks || 0); i++) S.vehicle(lane[i], 0.3, 'a', i % 2 ? -1 : 1, 'fuel');
+    } else {
+      S.box(2.45, 0.78, 2.92, 1.4, 0, m(4.2), '#e4e2dc', { top: ROOF, faces: { all: pumpFace } });
+      // the loading canopy over the truck lane, on four posts
+      for (const [a, b] of [[1.78, 0.06], [2.92, 0.06], [1.78, 0.5], [2.92, 0.5]]) S.box(a - 0.02, b - 0.02, a + 0.02, b + 0.02, 0, m(5.2), '#8d949b', { late: true });
+      S.box(1.72, 0.02, 2.96, 0.56, m(5.2), m(5.9), band, { late: true, top: shade(band, 0.12) });
+      S.vehicle(2.35, 0.3, 'a', 1, 'fuel');
+      if (v % 2) S.vehicle(0.5, 0.3, 'a', -1, 'fuel');
+    }
     S.lamp(0.08, 0.64, 7); S.lamp(2.95, 1.95, 7);
   }
 
   // ---------- cargo terminal: the warehouse, the airside doors and ULDs, the truck docks on the landside ----------
-  function cargo(S, pal, v) {
+  function cargo(S, pal, v, o) {
+    const open = o && o.open, ins = (o && o.inside) || {};
     S.ground(0, 0, 6, 1.12, pal.apron);
     S.groundLine([[0.1, 0.12], [5.9, 0.12]], 0.7, '#d9534f', [4, 3]);
     S.ground(0, 1.12, 6, 3.3, '#b9b6ae');
     S.ground(0, 3.3, 6, 4, pal.asphalt);
     for (let a = 1.8; a < 5.8; a += 0.7) S.groundLine([[a - 0.25, 3.35], [a - 0.25, 3.95]], 0.6, '#e9ebee');
     const wall = '#c9ced3', acc = ACCENT[v % ACCENT.length];
+    if (open) {
+      cutWalls(S, 0.2, 1.12, 5.8, 3.3, m(7), wall, (w) => { w.windows(w.s0, w.s1, m(4.5), m(6.2), Math.max(2, Math.round(w.len / 0.35)), 1, GLASS); w.band(m(6.4), m(7), acc); },
+        { f: Array.from({ length: 6 }, (_, i) => [0.5 + i * 0.85, 1.0 + i * 0.85]) });
+      inside(S, () => {
+        floor(S, 0.23, 1.15, 5.77, 3.27, '#a9a79f');
+        // the racks along the back, the ULDs on the floor, the airside docks; the forklift and the loaders work while a cargo flight is on the apron
+        const r = Art.rand(6601 + v * 13);
+        for (const b0 of [1.5, 2.9]) for (let a = 0.5; a < 5.4; a += 0.62) {
+          S.box(a, b0, a + 0.5, b0 + 0.22, 0, m(5.4), '#5b6168', { faces: { all: (w) => { for (let k = 0; k < 3; k++) w.rect(w.s0 + 0.01, w.s1 - 0.01, m(0.3) + k * m(1.7), m(1.6) + k * m(1.7), r() < 0.7 ? '#c4c9ce' : '#8d949b'); } } });
+        }
+        for (let i = 0; i < 7; i++) if (r() < 0.8) S.box(0.6 + i * 0.7, 2.2, 0.9 + i * 0.7, 2.5, 0, m(2.2), '#c4c9ce', { top: '#d5d9dc' });
+        S.vehicle(ins.busy ? 2.2 : 4.6, 1.95, 'a', 1, 'kloader');
+        if (ins.on) { person(S, 1.2, 1.95, 1); person(S, 5.0, 1.95, 6); }
+      });
+      S.box(0.2, 3.3, 1.45, 3.86, 0, m(10), '#dfe3e6', { top: ROOF, faces: { all: (w) => w.glass(w.s0 + 0.04, w.s1 - 0.04, m(0.5), m(9.4), { step: 0.14, rows: 2 }) } });
+      for (let i = 0; i < 5; i++) if (Art.hash(i, v, 11) < 0.7) S.vehicle(1.73 + i * 0.7, 3.66, 'b', 1, 'truck', ACCENT[(v + i) % ACCENT.length]);
+      S.mast(0.15, 0.15, 20); S.mast(5.85, 0.15, 20);
+      return;
+    }
     S.box(0.2, 1.12, 5.8, 3.3, 0, m(16), wall, {
       top: '#9aa2a9',
       faces: {
@@ -407,15 +637,27 @@ const StructureArt = (() => {
   }
 
   // ---------- backup power: the generator hall with its stacks, the transformers, a fence ----------
-  function power(S, pal, v) {
+  function power(S, pal, v, o) {
+    const open = o && o.open, ins = (o && o.inside) || {};
     S.ground(0.04, 0.04, 1.96, 0.96, '#b3ad9f');
-    S.box(0.12, 0.18, 1.05, 0.82, 0, m(6), '#cfd3d6', {
-      top: '#7b8288',
-      faces: { all: (w) => { for (let z = m(1.5); z < m(5.5); z += 1.6) w.rect(w.s0 + 0.08, w.s1 - 0.08, z, z + 0.7, '#8d949b'); w.band(m(5.4), m(6), '#e0a020'); } }
-    });
-    S.cyl(0.36, 0.34, 0.05, m(6), m(15), '#9aa1a8', { top: '#3b4148' });
-    S.cyl(0.62, 0.34, 0.05, m(6), m(15), '#9aa1a8', { top: '#3b4148' });
-    S.box(0.6, 0.55, 0.95, 0.75, m(6), m(7.5), '#b0b7be');
+    const hallFace = (w) => { for (let z = m(1.5); z < m(5.5); z += 1.6) w.rect(w.s0 + 0.08, w.s1 - 0.08, z, z + 0.7, '#8d949b'); w.band(m(5.4), m(6), '#e0a020'); };
+    if (open) {
+      // the generator hall: two sets with their lamps (green while the event of a power cut is on: they run), the stacks are on the roof
+      cutWalls(S, 0.12, 0.18, 1.05, 0.82, m(4), '#cfd3d6', hallFace);
+      inside(S, () => {
+        floor(S, 0.15, 0.21, 1.02, 0.79, '#9a9890');
+        for (const a of [0.2, 0.62]) {
+          S.box(a, 0.3, a + 0.3, 0.6, 0, m(2.4), '#5b6168', { top: '#7b8288', faces: { all: (w) => { w.rect(w.s0 + 0.02, w.s1 - 0.02, m(0.4), m(1.8), '#3b4148'); } } });
+          S.box(a + 0.1, 0.62, a + 0.2, 0.7, 0, m(1.5), '#2b3036', { top: ins.running ? '!#5fd38a' : ins.on ? '!#f2c230' : LIT_OFF });
+        }
+        if (ins.on) person(S, 0.95, 0.7, 3);
+      });
+    } else {
+      S.box(0.12, 0.18, 1.05, 0.82, 0, m(6), '#cfd3d6', { top: '#7b8288', faces: { all: hallFace } });
+      S.cyl(0.36, 0.34, 0.05, m(6), m(15), '#9aa1a8', { top: '#3b4148' });
+      S.cyl(0.62, 0.34, 0.05, m(6), m(15), '#9aa1a8', { top: '#3b4148' });
+      S.box(0.6, 0.55, 0.95, 0.75, m(6), m(7.5), '#b0b7be');
+    }
     for (const a of [1.22, 1.58]) {
       S.box(a, 0.2, a + 0.26, 0.48, 0, m(3.4), '#5b6168', { faces: { all: (w) => { for (let s = w.s0 + 0.03; s < w.s1; s += 0.05) w.rect(s, s + 0.012, m(0.5), m(3.2), '#3b4148'); } } });
       for (const d of [0.06, 0.13, 0.2]) S.box(a + d - 0.01, 0.3, a + d + 0.01, 0.32, m(3.4), m(5.2), '#d9d4c4');
@@ -456,11 +698,30 @@ const StructureArt = (() => {
     const pal = o.palette || PALETTES.se;
     const S = Art.scene({ dir, W: T.w, H: T.h, stage: o.stage, night: o.night, variant: o.variant || 0, snow: o.snow, snowGround: pal.snowGround });
     S.dirt();
-    BUILD[type](S, pal, (o.variant || 0) & 7, o);
+    BUILD[type](S, pal, (o.variant || 0) & 7, o.stage == null ? o : Object.assign({}, o, { open: false }));
     return S;
   }
   function draw(c, type, o) { const S = sceneOf(type, o); if (S) S.draw(c); }
   function height(type, o) { const S = sceneOf(type, o); return S ? S.height() : 0; }
 
-  return { draw, height, TYPES };
+  // the roofless view (o.inside: render/airport.js insideOf): the types that have an inside and where their crew walks
+  // (segments [a0, b0, a1, b1] in the building's own frame at dir 0, drawn by render/traffic.js)
+  const INSIDE = {
+    towerS: [], towerL: [[0.3, 1.3, 1.7, 1.3]],
+    fire: [[0.3, 1.62, 2.0, 1.62], [0.3, 0.5, 2.7, 0.5]], fuel: [[0.3, 0.45, 2.7, 0.45]],
+    bagHall: [[0.73, 0.8, 0.73, 1.2], [1.27, 0.8, 1.27, 1.2]], bagSystem: [[0.71, 0.95, 0.71, 1.4], [1.23, 0.95, 1.23, 1.4], [1.75, 0.95, 1.75, 1.4], [2.27, 0.95, 2.27, 1.4]],
+    cargo: [[0.6, 2.75, 5.2, 2.75]], snowDepot: [[0.5, 1.5, 1.4, 1.5]], power: [[0.2, 0.74, 0.95, 0.74]], rail: [], deice: [], busStop: []
+  };
+  function zones(type, o) {
+    const T = TYPES[type], walks = INSIDE[type];
+    if (!T || !walks) return null;
+    const dir = T.oriented ? ((o && o.dir) || 0) & 3 : 0, W = T.w, H = T.h;
+    const tr = (a, b) => (dir === 1 ? [H - b, a] : dir === 2 ? [W - a, H - b] : dir === 3 ? [b, W - a] : [a, b]);
+    return { walks: walks.map(([a0, b0, a1, b1]) => [tr(a0, b0), tr(a1, b1)]) };
+  }
+  // a finished building with its roof off (o.open is set here; o.inside: what the sim shows inside)
+  function interior(c, type, o) { draw(c, type, Object.assign({}, o, { open: true })); }
+  const hasInterior = (type) => !!INSIDE[type];
+
+  return { draw, interior, zones, hasInterior, height, TYPES };
 })();

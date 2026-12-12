@@ -82,7 +82,7 @@ LandscapeArt.draw(canvas, country)   // fills the canvas (any size) with a small
 
 ## 4. Load order
 
-`index.html` (owned by track C) loads: `data/icons.js`, `core/icons.js`, `constants.js`, `data/*`, `core/*`, `sim/*`, `art/landscapes.js`, `render/palette.js`, `render/art.js`, `render/scenery.js`, `render/structures.js`, `render/terminals.js`, `render/iso.js`, `render/ground.js`, `render/airport.js`, `render/map.js`, `ui/*`, `game.js` — each with `?v=N`.
+`index.html` (owned by track C) loads: `data/icons.js`, `core/icons.js`, `constants.js`, `data/*`, `core/*`, `sim/*`, `art/landscapes.js`, `render/palette.js`, `render/art.js`, `render/scenery.js`, `render/structures.js`, `render/terminals.js`, `render/iso.js`, `render/ground.js`, `render/surround.js`, `render/airport.js`, `render/map.js`, `ui/*`, `game.js` — each with `?v=N`.
 
 ## 5. Storage keys
 

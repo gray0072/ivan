@@ -45,16 +45,19 @@ const Iso = (() => {
   function mapToScreen(u, v, z) { const [X, Y] = P(u, v, z); return toScreen(X, Y); }
   function mapW() { return game ? game.W : 120; }
   function mapH() { return game ? game.H : 120; }
-  // the farthest zoom: the whole map's diamond fits the screen
+  // (round 5 · group 4) the whole screen stays inside the map plus its surroundings (SURROUND_TILES wide, render/surround.js):
+  // a screen's rectangle, in map tiles, reaches `reach(zoom)` from its centre along u and along v (its corners are the extremes),
+  // so the centre keeps that far from the margin's edge, and the farthest zoom is the one where it just fits the smaller side
+  const reach1 = () => (W / 2 / TILE_HW + H / 2 / TILE_HH) / 2;      // at zoom 1
   function zoomMin() {
-    const ww = (mapW() + mapH()) * TILE_HW, wh = (mapW() + mapH()) * TILE_HH;
-    return Math.min(ZOOM_MAX, Math.min(W / ww, H / wh) * ZOOM_FIT);
+    const side = Math.min(mapW(), mapH()) + 2 * SURROUND_TILES;
+    return Math.min(ZOOM_MAX, reach1() / (side / 2));
   }
   function clampCam() {
     cam.zoom = clamp(cam.zoom, zoomMin(), ZOOM_MAX);
-    // the screen's centre stays over the map's diamond (a little beyond its corners)
-    const m = screenToMap(W / 2, H / 2);
-    const u = clamp(m.u, -2, mapW() + 2), v = clamp(m.v, -2, mapH() + 2);
+    const m = screenToMap(W / 2, H / 2), r = reach1() / cam.zoom, M = SURROUND_TILES;
+    const lim = (v, n) => { const lo = -M + r, hi = n + M - r; return lo > hi ? (lo + hi) / 2 : clamp(v, lo, hi); };
+    const u = lim(m.u, mapW()), v = lim(m.v, mapH());
     if (u !== m.u || v !== m.v) [cam.x, cam.y] = P(u, v);
   }
   function panBy(dx, dy) { cam.x -= dx / cam.zoom; cam.y -= dy / cam.zoom; clampCam(); }

@@ -290,7 +290,7 @@ const Taxi = {
     const hit = this.cache.get(key);
     if (hit) return hit;
     const W = game.W, n = game.W * game.H, dist = new Float64Array(n).fill(Infinity);
-    const allow = new Set(targets), vehicles = opts && opts.vehicles;
+    const allow = new Set(targets), vehicles = opts && opts.vehicles, pass = opts && opts.pass, cost = opts && opts.cost;
     const heap = [];
     const push = (d, i) => {
       heap.push([d, i]);
@@ -322,8 +322,8 @@ const Taxi = {
         const nx = x + dx, ny = y + dy;
         if (nx < 0 || ny < 0 || nx >= W || ny >= game.H) continue;
         const j = ny * W + nx;
-        if (!this.passable(j) || (vehicles && this.isRunway(j)) || this.blocked(j, allow)) continue;
-        const nd = d + this.cost(j);
+        if (pass ? !pass(j) : (!this.passable(j) || (vehicles && this.isRunway(j)) || this.blocked(j, allow))) continue;
+        const nd = d + (cost ? cost(j) : this.cost(j));
         if (nd < dist[j]) { dist[j] = nd; push(nd, j); }
       }
     }

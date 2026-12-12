@@ -968,6 +968,14 @@ const InteriorSheets = (() => {
       closeup(full('intl', 1, { dir: 2 }), zc, 'intl medium, full, d2'),
       closeup(full('dom', 1, { dir: 3 }), zc, 'dom medium, full, d3')
     ], 2600 * k));
+    // (round 5 · group 4) the service buildings with their roofs off: the tower's cab and hall, the fire station with its engines, the fuel farm with
+    // the trucks at home, the baggage hall and system with bags (and a jam), the cargo terminal, the snow depot, the power station, the station, the pad's hut
+    const svc = (type, dir, inside, o) => ({ s: { what: 'structure', type, o: Object.assign({ palette: PALETTES.se, variant: 1, dir, open: true, inside }, o) }, label: type + ' d' + dir + (o && o.night ? ' night' : '') });
+    parts.push(grid('Service buildings with their roofs off (StructureArt.interior; o.inside from the sim) — zoom ' + z, [
+      { items: [svc('towerS', 0, { on: true, ctl: 2 }), svc('towerL', 0, { on: true, ctl: 4, desk: 5 }), svc('fire', 1, { on: true, engines: 4, crew: 12 }), svc('fuel', 0, { on: true, trucks: 3, crew: 6 }), svc('power', 0, { on: true, running: true, crew: 2 })] },
+      { items: [svc('bagHall', 1, { on: true, bags: true, crew: 8 }), svc('bagSystem', 0, { on: true, bags: true, crew: 10 }), svc('snowDepot', 2, { on: true, ploughs: 3, crew: 6 }), svc('rail', 3, { on: true, crew: 2 }), svc('deice', 0, { on: true, crew: 4 }), svc('busStop', 1, {})] },
+      { items: [svc('cargo', 0, { on: true, busy: true, crew: 20 }), svc('fire', 3, { on: false, engines: 2 }), svc('bagSystem', 2, { on: true, jam: true, crew: 6 }), svc('towerL', 1, { on: false }), svc('fuel', 2, { on: true, trucks: 1, shortage: true, crew: 4 }, { night: true })] }
+    ], z, false, 3200));
     parts.push(legend(1400));
     parts.push(grid('TerminalArt.zones overlaid: queues, desks, security, passport, the airside, the gates, claim and arrivals, the doors and the shops — zoom ' + z, [
       { items: KINDS.flatMap((kind) => [0, 1, 2].map((size) => it('zones', full(kind, size, { dir: 0, booths: kind === 'lcc' ? { installed: 2 } : undefined }), kind + ' ' + SIZE[size] + ' d0'))).slice(0, 6) },
@@ -1008,6 +1016,10 @@ const InteriorSheets = (() => {
     for (const t of Object.keys(StructureArt.TYPES)) for (const dir of [0, 1, 2, 3]) {
       if (!StructureArt.TYPES[t].oriented && dir) continue;
       out.push({ what: 'structure', type: t, o: { dir, snow: dir % 2 ? 0.5 : 1, variant: dir, palette: PALETTES[C[dir + 1]], night: dir === 2 } });
+    }
+    for (const t of Object.keys(StructureArt.TYPES)) if (StructureArt.hasInterior(t)) for (const dir of [0, 1, 2, 3]) {
+      if (!StructureArt.TYPES[t].oriented && dir) continue;
+      out.push({ what: 'structure', type: t, o: { dir, open: true, inside: { on: true, crew: 12, engines: 4, trucks: 4, ploughs: 3, ctl: 4, desk: 5, bags: true, busy: true, running: true }, snow: dir % 2 ? 0.5 : 0, variant: dir, palette: PALETTES[C[dir + 1]], night: dir === 2 } });
     }
     for (const c of C) {
       const pal = PALETTES[c];

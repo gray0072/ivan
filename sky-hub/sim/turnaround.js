@@ -194,24 +194,115 @@ const Vehicles = {
       stairs: [L * 0.36, -4], paxBus: [L * 0.1, -14], pushTug: [L / 2 + 3, 0], loader: [L * 0.2, -6], gpu: [L * 0.38, 3]
     }[type] || [0, 6];
     const h = st ? st.hdg : f.pos.hdg, u = st ? st.u : f.pos.u, v = st ? st.v : f.pos.v;
-    const a = off[0] / TILE_M, c = off[1] / TILE_M;
+    // (round 5 · group 4: always on its own stand: a long aircraft's nose reaches past the stand's edge, and the push tug at it stood on the terminal)
+    const lim = st ? st.b.w * TILE_M / 2 - 1 : 1e9;
+    const a = clamp(off[0], -lim, lim) / TILE_M, c = clamp(off[1], -lim, lim) / TILE_M;
     return [u + Math.cos(h) * a - Math.sin(h) * c, v + Math.sin(h) * a + Math.cos(h) * c];
   },
-  // the way from its base to its place: { pts: [[u, v]…] }, along the apron and the taxiways where they lead
+  // ── the route of a vehicle (round 5 · group 4: it used to be a straight leg from the middle of its base to the nearest taxiway tile and a
+  // straight leg from the stand's entry to its place, across whatever lay between — a terminal, a building, the grass, another stand) ──
+  // the building it sets out from (as base() chooses it), or null
+  baseBuilding(type, f, outside) {
+    const find = (t) => game.buildings.find((b) => b.type === t && !b.build);
+    if (type === 'fuelTruck' && !outside) { const b = find('fuel'); if (b) return b; }
+    if (type === 'bagTug' || type === 'bagCart') { const b = find('bagHall') || find('bagSystem'); if (b) return b; }
+    if (type === 'loader') { const b = find('cargo'); if (b) return b; }
+    return f.term ? run.byId.get(f.term) || null : null;
+  },
+  // a tile a vehicle may drive on: a taxiway, an apron or a road with nothing built on it (a stand, a runway and every building are closed;
+  // the stand it goes to is the field's target)
+  roadable(j) {
+    const l = game.layer[j];
+    return (l === L_TAXIWAY || l === L_APRON || l === L_ROAD) && !run.occ[j];
+  },
+  // the distance field to a stand over the tiles vehicles may drive on (a road costs a little more than the apron), cached with the network
+  field(st) {
+    return Taxi.field('vr:' + st.id, st.tiles, { pass: (j) => this.roadable(j), cost: (j) => (game.layer[j] === L_ROAD ? 1.4 : 1) });
+  },
+  // where a base building lets vehicles out: the tiles beside it (a terminal only on its airside; a building with a front prefers it), each with the side
+  // of the base it touches, and a penalty for the sides that are not the front
+  exits(b) {
+    const out = [], front = b.type === 'terminal' ? b.dir : BUILDINGS[b.type] && BUILDINGS[b.type].oriented ? (b.dir || 0) : -1;
+    for (let d = 0; d < 4; d++) {
+      if (b.type === 'terminal' && d !== b.dir) continue;
+      for (const [x, y] of sideTiles(b, d)) out.push({ i: idx(x, y), x, y, d, pen: front >= 0 && d !== front ? 4 : 0 });
+    }
+    return out;
+  },
+  // the last leg inside the stand, from the point E where the route enters it to the vehicle's place: round the aircraft's body (a strip
+  // along its nose line) when the straight line would cross it — by the nose or by the tail, the shorter way that is clear
+  approach(st, f, E, to) {
+    const A = AIRCRAFT[f.type], h = st.hdg, c = Math.cos(h), s = Math.sin(h), M = TILE_M;
+    const loc = (p) => [((p[0] - st.u) * c + (p[1] - st.v) * s) * M, (-(p[0] - st.u) * s + (p[1] - st.v) * c) * M];
+    const wor = (a, q) => [st.u + (a * c - q * s) / M, st.v + (a * s + q * c) / M];
+    const L = A.length / 2, HW = VEHICLE_KEEP_OFF;
+    const hit = (p, q) => {          // does the segment p → q (local metres) cross the body's box?
+      let t0 = 0, t1 = 1;
+      const d = [q[0] - p[0], q[1] - p[1]], lo = [-L - 1, -HW], hi = [L + 1, HW];
+      for (let k = 0; k < 2; k++) {
+        if (Math.abs(d[k]) < 1e-9) { if (p[k] < lo[k] || p[k] > hi[k]) return false; continue; }
+        let a = (lo[k] - p[k]) / d[k], b = (hi[k] - p[k]) / d[k];
+        if (a > b) [a, b] = [b, a];
+        t0 = Math.max(t0, a); t1 = Math.min(t1, b);
+        if (t0 >= t1) return false;
+      }
+      return true;
+    };
+    const e = loc(E), t = loc(to);
+    if (!hit(e, t)) return [E, to];
+    const half = st.b.w * M / 2 - 1.5, along = Math.min(L + 3, half), cross = HW + 2;
+    // round the body: one corner, or two (one at each end, either side) — the shortest that never touches the box
+    let best = null;
+    const corners = [];
+    for (const end of [1, -1]) for (const side of [1, -1]) corners.push([end * along, side * cross]);
+    const vias = corners.map((a) => [a]);
+    for (const a of corners) for (const b of corners) if (a !== b) vias.push([a, b]);
+    for (const via of vias) {
+      const pts = [e].concat(via, [t]);
+      let ok = true, len = 0;
+      for (let k = 1; k < pts.length; k++) { if (hit(pts[k - 1], pts[k])) ok = false; len += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]); }
+      if (ok && (!best || len < best.len)) best = { pts, len };
+    }
+    return best ? best.pts.map((p, k) => (k === 0 ? E : k === best.pts.length - 1 ? to : wor(p[0], p[1]))) : [E, to];
+  },
+  // the way from its base to its place: { pts: [[u, v]…] } — out of the base's door onto the pavement, along taxiways, aprons and roads to the stand, then
+  // inside the stand round the aircraft. A base with no pavement route to the stand (nothing joins them) sends the vehicle from the stand's own edge
+  // nearest to it: it is just there, and it never crosses what lies between.
   plan(type, f, k, outside) {
     if (!f.stand) return null;
     const st = Stands.get(f.stand);
     if (!st) return null;
-    const from = this.base(type, f, outside), to = this.spot(type, f, k);
-    const pts = [from];
-    const start = Taxi.nearest(from[0], from[1], 4, true);
-    if (start >= 0 && st.entry >= 0) {
-      const field = Taxi.field('veh:' + st.entry, [st.entry], { vehicles: true });
-      const path = Taxi.path(start, field);
-      if (path) for (const p of Taxi.points(path)) pts.push(p);
+    const to = this.spot(type, f, k), base = this.baseBuilding(type, f, outside);
+    const field = this.field(st);
+    let best = null;
+    if (base) for (const x of this.exits(base)) {
+      const d = field[x.i];
+      if (d < Infinity && (!best || d + x.pen < best.score)) best = Object.assign({ score: d + x.pen }, x);
     }
-    pts.push(to);
-    return { pts, from, to };
+    if (!best) {
+      // no base, or no way: start from the stand's entry (or its own edge); the aircraft's way in is the nearest thing to a service road
+      const entry = st.entry >= 0 && field[st.entry] < Infinity ? st.entry : -1;
+      if (entry < 0) { const p = [st.u, st.v]; return { pts: [p, to], from: p, to, nobase: true }; }
+      best = { i: entry, x: entry % game.W, y: Math.floor(entry / game.W), d: -1, pen: 0 };
+    }
+    const path = Taxi.path(best.i, field);
+    if (!path) { const p = [st.u, st.v]; return { pts: [p, to], from: p, to, nobase: true }; }
+    // the stand tile where the path ends and the pavement tile before it
+    const W = game.W, ctr = (i) => [i % W + 0.5, Math.floor(i / W) + 0.5];
+    const lastP = path.length > 1 ? path[path.length - 2] : null;
+    const pts = [];
+    if (base && best.d >= 0) {
+      const [dx, dy] = SIDE_STEP[best.d], c0 = ctr(best.i);
+      pts.push([c0[0] - dx * 0.52, c0[1] - dy * 0.52]);       // (SIDE_STEP[d] runs from the base to the tile: the edge they share, a hair inside the base)
+    }
+    const paved = lastP === null ? [] : path.slice(0, path.length - 1);
+    for (const p of Taxi.points(paved)) pts.push(p);
+    // where it enters the stand: the middle of the shared edge of the last pavement tile and the stand tile (the exit tile itself when it is in the stand)
+    let E;
+    if (lastP === null) E = pts.length ? pts[0] : ctr(best.i);        // (the door is on the stand's edge itself)
+    else { const a = ctr(lastP), b = ctr(path[path.length - 1]); E = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }
+    for (const p of this.approach(st, f, E, to)) pts.push(p);
+    return { pts: pts.filter((p, i) => !i || Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) > 1e-6), from: pts[0], to };
   },
   // a vehicle that drives `plan` to arrive at tArrive, stays to tLeave, then drives back
   add(type, f, plan, tArrive, tLeave, o) {
@@ -235,9 +326,9 @@ const Vehicles = {
   push(f, t) {
     const st = Stands.get(f.stand);
     if (!st) return;
-    const nose = this.spot('pushTug', f), from = this.base('pushTug', f);
+    const plan = this.plan('pushTug', f), nose = this.spot('pushTug', f), pts = plan ? plan.pts : [this.base('pushTug', f), nose];
     const tr = [];
-    Track.line(tr, t - 2, [from, nose], VEHICLE_SPEED * 2, 0);
+    Track.line(tr, t - Math.max(2, Track.length(pts) / (VEHICLE_SPEED * 2)), pts, VEHICLE_SPEED * 2, 0);
     const v = { id: 'v' + (++run.vehicleId), type: 'pushTug', flight: f.id, track: tr, end: t + PUSH_MIN + 3, pos: null, load: 0, variant: 0, follow: true };
     run.vehicles.push(v);
   },

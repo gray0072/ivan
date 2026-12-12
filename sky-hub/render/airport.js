@@ -377,7 +377,42 @@ const Airport = (() => {
     return o.kind + o.size + ':' + o.dir + ':' + d(o.counters) + ':' + d(o.lanes) + ':' + d(o.booths) + ':' +
       (b.shops || []).map((id) => id || '-').join(',') + ':' + (o.from === null || o.from === undefined ? '-' : o.from) + ':' + (o.lounge ? 1 : 0) + (o.playground ? 1 : 0);
   }
+  // ---------- a service building with its roof off (round 5 · group 4) ----------
+  // what the sim has inside it now, drawn by StructureArt (o.open) and walked by render/traffic.js: the crew is the building's staff
+  // (Finance.staff), `on` the airport working in the played day; then per type the fire engines the station was given (2 and one for each
+  // bought truck, 4 bays), the fuel trucks at home (the farm's own less those the day's fuelling keeps busy now), a shortage of fuel (the event),
+  // the controllers at their screens (by the tower's staff), the ploughs the depot has (one and each bought, 3 bays), the belts' bags while a baggage cart is out and a jam
+  // (the event), the cargo flights on the apron, the generators running in a power cut
+  function insideOf(b) {
+    const on = !!(game.day && game.phase === 'day' && Construction.working(b)), crew = Finance.staff(b), up = b.up || {};
+    const o = { on, crew: Math.min(crew, 40) };
+    const ev = typeof Events !== 'undefined' && Events.today ? Events.today() : null, evOn = (id) => !!(ev && ev.id === id && ev.on && !ev.over);
+    switch (b.type) {
+      case 'fire': o.engines = Math.min(4, 2 + (up.trucks || 0)); break;
+      case 'fuel': {
+        const n = Turnaround.trucks(), busy = game.day && game.day.trucks ? game.day.trucks.slice(0, n).filter((t) => t > game.clock).length : 0;
+        o.trucks = Math.max(0, n - busy); o.shortage = evOn('fuel');
+        break;
+      }
+      case 'towerS': case 'towerL': o.ctl = on ? Math.min(b.type === 'towerS' ? 2 : 4, Math.max(1, Math.ceil(crew / (b.type === 'towerS' ? 3 : 5)))) : 0; o.desk = on ? Math.min(5, Math.max(1, Math.ceil(crew / 4))) : 0; break;
+      case 'snowDepot': o.ploughs = Math.min(3, 1 + (up.ploughs || 0)); break;
+      case 'bagHall': case 'bagSystem': o.bags = on && Vehicles.list().some((v) => v.type === 'bagCart' || v.type === 'bagTug'); o.jam = evOn('bags'); break;
+      case 'cargo': o.busy = on && Vehicles.list().some((v) => v.type === 'loader'); break;
+      case 'power': o.running = evOn('power'); break;
+    }
+    return o;
+  }
+  function insideKey(o) { return Object.keys(o).sort().map((k) => k + '=' + (o[k] === true ? 1 : o[k] === false ? 0 : o[k])).join(','); }
+  function hasInterior(b) { return b.type === 'terminal' || (typeof StructureArt !== 'undefined' && !!StructureArt.hasInterior && StructureArt.hasInterior(b.type)); }
   function interiorSprite(b, stage, night) {
+    if (b.type !== 'terminal') {
+      // a finished building only; the rest is drawn as it is
+      if (typeof StructureArt === 'undefined' || !StructureArt.hasInterior || !StructureArt.hasInterior(b.type) || (stage !== null && stage !== undefined)) return sprite(b, stage, night);
+      const o = artOpts(b, null, night);
+      o.inside = insideOf(b);
+      const key = 'in:' + game.country + ':' + b.type + ':' + o.w + 'x' + o.h + ':' + o.dir + ':' + o.variant + ':' + insideKey(o.inside) + (night ? ':n' : '');
+      return Iso.sprite(o.snow ? key + ':s' + o.snow : key, b.w, b.h, artHeight(b.type, o) + 4, (g) => StructureArt.interior(g, b.type, o), undefined, key);
+    }
     if (typeof TerminalArt === 'undefined' || !TerminalArt.interior) return sprite(b, stage, night);
     const q = stage === null || stage === undefined ? null : Math.round(stage * 12) / 12;
     const o = interiorOpts(b, night, q);
@@ -466,5 +501,5 @@ const Airport = (() => {
   }
 
   return { drawLayers, drawRunway, runwayLights, runwayMarks, drawStand, drawBridge, sprite, height, artOpts, artHeight, toolPicture, designators, standNose,
-    interiorOpts, interiorKey, interiorSprite };
+    interiorOpts, interiorKey, interiorSprite, insideOf, hasInterior };
 })();
