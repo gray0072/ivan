@@ -239,6 +239,21 @@ const BuildInfo = {
       case 'cargo': {
         const cargoAl = Object.keys(game.airlines).filter((id) => AIRLINES[id].kind === 'cargo'), flying = cargoAl.filter((id) => game.airlines[id].flights > 0);
         L.push(tr('Rent from the forwarders: {money} a month. Cargo airlines can come only with it: they pay {fee} a tonne of freight', { money: M(CARGO_RENT * countryDef().price), fee: M(CARGO_FEE_PER_T * countryDef().price) }));
+        // (round 6 · group 6) what a freighter pays for one flight, by size, and which cargo airlines could come once it stands, or what stops each of them
+        const fr = ['atr72f', 'b738f', 'b763f', 'b748f'].filter((t) => AIRCRAFT[t]).map((t) => AIRCRAFT[t].name.replace(/^Boeing /, '') + ' ' + M(Invest.cargoFlight(t)));
+        L.push(tr('A freighter pays for one flight: {list}', { list: fr.join(', ') }));
+        const ci = Invest.cargoIncome();
+        if (!built) L.push(ci.n ? tr('Cargo airlines that could come at once: {n}, {names}', { n: ci.n, names: ci.ids.map((id) => Airlines.label(id)).join(', ') }) : tr('No cargo airline could come yet; each one says what it lacks in Airlines, "Who comes if…"'));
+        // the cargo airlines that wait for something else as well: what it is (the bigger freighters come as the runway, the stand and the fire category grow)
+        if (!built && ci.n) {
+          const rest = Object.keys(AIRLINES).filter((id) => AIRLINES[id].kind === 'cargo' && !game.airlines[id] && Airlines.flies(id) && ci.ids.indexOf(id) < 0 && Airlines.needs(id).some((x) => x.what !== 'cargo'))
+            .map((id) => ({ id, b: Airlines.blockers(id).filter((x) => x.what !== 'cargo') })).sort((a, b) => a.b.length - b.b.length).slice(0, 2);
+          if (rest.length) L.push(tr('Others come later: {list}', { list: rest.map((x) => Airlines.label(x.id) + ' (' + x.b.map((y) => y.text.replace(/^Needs /, '')).join(', ') + ')').join('; ') }));
+        }
+        if (!built && !ci.n) {
+          const first = Object.keys(AIRLINES).filter((id) => AIRLINES[id].kind === 'cargo' && !game.airlines[id] && Airlines.flies(id)).map((id) => ({ id, b: Airlines.blockers(id).filter((x) => x.what !== 'cargo') })).sort((a, b) => a.b.length - b.b.length)[0];
+          if (first && first.b.length) L.push(Airlines.label(first.id) + ': ' + first.b.map((x) => x.text).join('. '));
+        }
         if (built) L.push(flying.length ? tr('{n} cargo airlines fly here now; last month\'s freight fees: {money}', { n: flying.length, money: M(this.lastIn('cargo')) }) : tr('No cargo airline flies here yet: accept one when it offers (Airlines)'));
         if (built) no(tr('No: one terminal serves every cargo airline; a second only adds rent, less than its running cost')); else maybe(tr('Build it for the cargo airlines; its rent alone does not cover what it costs to run'));
         break;

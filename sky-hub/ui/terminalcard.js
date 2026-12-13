@@ -92,7 +92,7 @@ const TerminalCard = (() => {
         h += '<button class="shop' + (picker === i ? ' on' : '') + '" data-act="shop:' + i + '">' + img + '<small>' + esc(tr(SIZE_NAMES[Terminal.placeSize(b, i)])) + '</small></button>';
         if (picker === i) {
           // (round 5 · J5) every brand with what it pays and earns (the best earners first), a chip for each kind in the list
-          const all = Terminal.brandsFor(b, i).filter((x) => x !== id), kinds = Object.keys(BRAND_KIND_NAMES).filter((k) => all.some((x) => BRANDS[x].kind === k));
+          const all = Terminal.brandsFor(b, i, true).filter((x) => x !== id), kinds = Object.keys(BRAND_KIND_NAMES).filter((k) => all.some((x) => BRANDS[x].kind === k));
           if (pickKind !== 'all' && kinds.indexOf(pickKind) < 0) pickKind = 'all';
           const list = all.filter((x) => pickKind === 'all' || BRANDS[x].kind === pickKind);
           h += '<div class="brandPick">';
@@ -102,15 +102,15 @@ const TerminalCard = (() => {
           // (round 5 · group 2) what each one brings you a month, in money: its rent (the tenant pays you) + what its customers add to your takings; against the brand there now
           const now = id ? Terminal.brandMoney(b, i, id) : null;
           h += list.map((x) => {
-            const br = BRANDS[x], m = Terminal.brandMoney(b, i, x);
+            const br = BRANDS[x], m = Terminal.brandMoney(b, i, x), note = Terminal.brandNote(b, i, x);
             const flow = Terminal.flowOf(b).length > 0;
             let vs = '';
-            if (now) { const d = m.total - now.total; vs = '<small class="' + (d >= 0 ? 'ok' : 'bad') + '">' + esc(d >= 0 ? tr('{money} a month more than {name}', { money: fmtMoney(d), name: BRANDS[id].name }) : tr('{money} a month less than {name}', { money: fmtMoney(-d), name: BRANDS[id].name })) + '</small>'; }
-            return '<button class="brand" data-act="brand:' + i + ':' + x + '" title="' + esc(br.name + ' · ' + tr('spend ×{k}', { k: fmtNum(br.spend, 2) })) + '">' +
+            if (now) { const d = m.total - now.total; vs = '<small class="' + (d >= 0 ? 'ok' : 'bad') + '">' + esc(d >= 0 ? tr('{money} a month more than {name}', { money: fmtMoney(d), name: Terminal.brandName(id) }) : tr('{money} a month less than {name}', { money: fmtMoney(-d), name: Terminal.brandName(id) })) + '</small>'; }
+            return '<button class="brand" data-act="brand:' + i + ':' + x + '" title="' + esc(Terminal.brandName(x) + ' · ' + tr('spend ×{k}', { k: fmtNum(br.spend, 2) })) + '">' +
               (typeof BrandArt !== 'undefined' ? '<img alt="" src="' + BrandArt.url(br, 150, 34) + '" width="110" height="25">' : '') +
-              '<span class="bInfo"><b>' + esc(br.name) + '</b><small class="ok"><b>+' + esc(tr('{money} a month to you', { money: fmtMoney(m.total) })) + '</b></small>' +
+              '<span class="bInfo"><b>' + esc(Terminal.brandName(x)) + '</b><small class="ok"><b>+' + esc(tr('{money} a month to you', { money: fmtMoney(m.total) })) + '</b></small>' +
               '<small>' + esc(flow ? tr('{rent} rent paid by the tenant + about {spend} from its customers', { rent: fmtMoney(m.rent), spend: fmtMoney(m.spend) }) : tr('{rent} rent paid by the tenant; its customers add more once passengers come', { rent: fmtMoney(m.rent) })) + '</small>' + vs +
-              (br.fit !== 'all' ? '<small class="bFit">' + esc(tr(BRAND_FIT_NAMES[br.fit])) + '</small>' : '') + '</span></button>';
+              (br.fit !== 'all' ? '<small class="bFit">' + esc(tr(BRAND_FIT_NAMES[br.fit])) + '</small>' : '') + (note ? '<small class="bNote">' + esc(note) + '</small>' : '') + '</span></button>';
           }).join('');
           if (id) h += '<button class="brand close" data-act="brand:' + i + ':-">' + esc(tr('Close the place')) + '</button>';
           if (!list.length) h += '<p class="fine">' + esc(tr('No other brand fits this place')) + '</p>';
@@ -249,7 +249,7 @@ const TerminalCard = (() => {
     } else if (a.startsWith('brand:')) {
       const [, i, id] = a.split(':');
       r = Actions.setShop(b.id, +i, id === '-' ? null : id);
-      if (r.ok && id !== '-') Hud.banner(tr('{brand} opens here', { brand: BRANDS[id].name }));
+      if (r.ok && id !== '-') Hud.banner(tr('{brand} opens here', { brand: Terminal.brandName(id) }));
       picker = -1;
     } else if (a.startsWith('charge:')) {
       r = Actions.setCharges(b.kind, a.slice(7));

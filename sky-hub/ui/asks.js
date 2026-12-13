@@ -12,7 +12,7 @@
 const AskLine = (() => {
   const box = document.getElementById('askLine');
   const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
-  let at = 0, lastHtml = '', sure = null;
+  let at = 0, lastHtml = '', sure = null, howOpen = null;   // howOpen: the ask whose "what is missing" lines are shown in full (a tap on them)
   const chip = document.getElementById('laterChip'), panel = document.getElementById('laterPanel');
   let laterOpen = false, lastChip = '', lastPanel = '';
   // the list folded to one chip (desktop: a compact corner list; the choice is remembered in the settings)
@@ -26,10 +26,11 @@ const AskLine = (() => {
       esc(tr('The owner\'s asks: {n}', { n: list.length })) + ' ' + (folded ? '▸' : '▾') + '</button>';
     return list.map((a) => {
       const p = Math.round(clamp(a.prog || 0, 0, 1) * 100);
-      const no = sure === a.id;
+      const no = sure === a.id, how = a.how && a.how.length ? a.how : null;
       return '<div class="ask" data-ask="' + esc(a.id) + '"><span class="askIcon">🎯</span>' +
         '<div class="askMain"><span class="askText" title="' + esc(a.text) + '">' + esc(a.text) + '</span>' +
-        '<span class="askProg"><span class="bar"><span style="width:' + p + '%"></span></span>' + (a.progText ? '<small' + (a.progText.length > 12 ? ' class="long"' : '') + '>' + esc(a.progText) + '</small>' : '') + '</span></div>' +
+        '<span class="askProg"><span class="bar"><span style="width:' + p + '%"></span></span>' + (a.progText ? '<small' + (a.progText.length > 12 ? ' class="long"' : '') + '>' + esc(a.progText) + '</small>' : '') + '</span>' +
+        (how ? '<small class="askHow' + (howOpen === a.id ? ' wide' : '') + '" data-how="' + esc(a.id) + '" title="' + esc(how.join('. ')) + '">' + esc(howOpen === a.id ? how.join('. ') : how[0]) + '</small>' : '') + '</div>' +
         '<b class="askGrant" title="' + esc(tr("The owner's grant")) + '">🪙 +' + esc(fmtMoney(a.grant)) + '</b>' +
         '<button class="askNo' + (no ? ' sure' : '') + '" data-no="' + esc(a.id) + '" title="' + esc(tr('Not this one')) + '">' + (no ? esc(tr('Skip?')) : '✖') + '</button></div>';
     }).join('') + fold;
@@ -80,6 +81,8 @@ const AskLine = (() => {
     updateLater(true);
   }
   box.addEventListener('click', (e) => {
+    const hw = e.target.closest('[data-how]');
+    if (hw) { howOpen = howOpen === hw.dataset.how ? null : hw.dataset.how; lastHtml = ''; at = 0; Sfx.click(); update(true); return; }
     if (e.target.closest('[data-fold]')) { folded = !folded; Settings.set('asksFolded', folded); lastHtml = ''; at = 0; Sfx.click(); update(true); return; }
     const b = e.target.closest('[data-no]');
     // a short screen shows the first ask as one chip (styles.css): a tap on its text opens or closes the others

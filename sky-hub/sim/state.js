@@ -18,7 +18,7 @@
 //                 desks?: { counters, lanes, booths, size }, shops?: [brand id | null] }], nextId,
 //   finance: { cur: { in: {}, out: {} }, history: [{ month, in, out, money }] },
 //   — session 2 (migrateGame adds them to an older save) —
-//   charges: { dom, intl, lcc: 'low' | 'normal' | 'high' }, airlines: { id: { flights, type, mood, since, low, disc, term,
+//   charges: { dom, intl, lcc: 'low' | 'normal' | 'high' }, airlines: { id: { flights, type, mood, since, low, disc ({ share, until, bonus }), owed (flights a deal promised that the demand has not yet taken), term,
 //   fallback } }, offer, offerNext, offersMade, declined: { id: month }, loan, meters: { airlines, passengers, … },
 //   stats: { firstFlight, paxMonths: [the last 12 months' passengers], shortHist: [the last 12 nights' bottlenecks [res, term]] }, domains: { domain: level },
 //   day: the played day (sim/month.js Day.begin: flights, stands, terminals' queues, runway slots, tasks, its stats),

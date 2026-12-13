@@ -50,23 +50,43 @@ const AirlinesScreen = (() => {
       '<div><span>' + esc(tr('Flights a day')) + '</span><b>' + o.flights + '</b></div>' +
       '<div><span>' + esc(tr('Aircraft')) + '</span><b>' + esc(typeName(o.type)) + '</b></div>' +
       '<div><span>' + esc(tr('Terminal')) + '</span><b>' + esc(t ? tr(bName(t)) : tr('none needed')) + (o.fallback ? ' ⚠️' : '') + '</b></div>' +
-      '<div><span>' + esc(tr('Charges')) + '</span><b>' + esc(tr(CHARGE_NAMES[o.charges] || 'Normal')) + '</b></div>' +
-      '<div><span>' + esc(tr('Discount asked')) + '</span><b>' + Math.round(o.discount * 100) + ' %</b></div></div>';
+      '<div><span>' + esc(tr('Charges')) + '</span><b>' + esc(tr(CHARGE_NAMES[o.charges] || 'Normal')) + '</b></div></div>';
     if (o.fallback) h += '<p class="warn">⚠️ ' + esc(tr('No terminal of its own kind: it flies from another one and is less happy')) + '</p>';
     // round 4 · B32: what each answer brings a month (a rough figure: the airline's flights at this airport's income per flight, less what they cost), now and in its season
     let ev = null;
     try { ev = Invest.offer(o); } catch (e) { ev = null; }
-    const worth = (v) => {
-      if (!v) return '';
-      const sign = (n) => (n < 0 ? '−' : '+') + fmtMoney(Math.abs(n));
-      const txt = ev.seasonal ? tr('≈ {a} a month now, {b} in season', { a: sign(v.now), b: sign(v.peak) }) : tr('≈ {a} a month', { a: sign(v.now) });
-      return '<span class="worth' + (v.now <= 0 && v.peak <= 0 ? ' bad' : '') + '">' + esc(txt) + '</span>';
-    };
-    if (ev && ev.full) h += '<p class="warn">' + esc(tr('The airport is short of what it would use: its flights may have no room, so the figures are cut and the extra flight of the discount is not counted')) + '</p>';
-    h += '<div class="btnRow">' +
-      '<button class="btn default" data-offer="accept">' + esc(tr('Accept')) + worth(ev && ev.accept) + '</button>' +
-      '<button class="btn" data-offer="discount">' + esc(tr('With a discount for 2 years')) + ' <small>(' + esc(tr('+1 flight, −{p} % fees', { p: Math.round(o.discount * 100) })) + ')</small>' + worth(ev && ev.discount) + '</button>' +
-      '<button class="btn secondary" data-offer="no">' + esc(tr('Not now')) + '</button></div></div>';
+    const sign = (n) => (n < 0 ? '−' : '+') + fmtMoney(Math.abs(n));
+    if (ev && ev.full) h += '<p class="warn">' + esc(tr('The airport is short of what it would use: its flights may have no room, so the figures are cut and the flights a deal adds are not counted')) + '</p>';
+    // (round 6 · group 6) the terms to choose from: what each gives now and later, in the airport's own money; the best of each column is marked
+    const T = Airlines.terms(o), keys = Object.keys(T), H = OFFER_HORIZONS;
+    const best = {};
+    if (ev) {
+      const top = (f) => keys.reduce((b, k) => (f(ev[k]) > f(ev[b]) + 0.5 ? k : b), keys[0]);
+      best.first = top((x) => x.total[H[0]]); best.long = top((x) => x.total[H[1]]); best.far = top((x) => x.total[H[2]]); best.flights = top((x) => x.after);
+    }
+    const names = { accept: tr('Accept at full fees'), discount: tr('Discount for {y} years', { y: Math.round(T.discount ? T.discount.months / 12 : 2) }), partner: T.partner ? tr('Partnership for {y} years', { y: Math.round(T.partner.months / 12) }) : '' };
+    h += '<p class="fine termsHelp">' + esc(T.discount && T.discount.old ? tr('A discount cuts the airline\'s fees for two years and brings one more flight a day at once. The money is for this airport as it is now.')
+      : tr('Pick what you want first. A discount costs you fees now and pays back with the flights the airline adds when the deal ends; full fees give the most money at first. The figures are for this airport as it is now.')) + '</p>';
+    h += '<div class="offerTerms">';
+    for (const k of keys) {
+      const t = T[k], v = ev && ev[k], tags = [];
+      if (ev && keys.length > 1) {
+        if (best.first === k) tags.push(tr('Most money in the first year'));
+        if (best.long === k) tags.push(tr('Most money in 3 years'));
+        if (best.far === k) tags.push(tr('Most money in 5 years'));
+        if (best.flights === k && ev[k].after > ev.accept.after) tags.push(tr('Most flights later'));
+      }
+      h += '<div class="term' + (k === 'accept' ? ' first' : '') + '"><button class="btn' + (k === 'accept' ? ' default' : '') + '" data-offer="' + k + '">' + esc(t.old ? tr('Discount for {y} years', { y: Math.round(t.months / 12) }) + ' (' + tr('+1 flight, −{p} % fees', { p: Math.round(t.cut * 100) }) + ')' : names[k]) + '</button><ul>' +
+        '<li>' + esc(tr('{n} flight a day now|{n} flights a day now', { n: t.flights })) + '</li>' +
+        '<li>' + esc(t.cut ? tr('Fees −{p} % for {m} months', { p: Math.round(t.cut * 100), m: t.months }) : tr('Full fees')) + '</li>' +
+        (t.bonus ? '<li>' + esc(tr('When it ends: +{n} flights a day ({t} in all)', { n: t.bonus, t: t.flights + t.bonus })) + '</li>' : '');
+      if (v) {
+        h += '<li class="money">' + esc(tr('Takes in: {a} in {h1} months, {b} in {h2} months, {c} in {h3} months', { a: fmtMoney(v.total[H[0]]), h1: H[0], b: fmtMoney(v.total[H[1]]), h2: H[1], c: fmtMoney(v.total[H[2]]), h3: H[2] })) + '</li>';
+        if (k !== 'accept') h += '<li class="vs">' + esc(tr('Against full fees: {a} in {h1} months, {b} in {h2} months, {c} in {h3} months', { a: sign(v.vs[H[0]]), h1: H[0], b: sign(v.vs[H[1]]), h2: H[1], c: sign(v.vs[H[2]]), h3: H[2] })) + '</li>';
+      }
+      h += '</ul>' + (tags.length ? '<span class="chipT">' + tags.map(esc).join(' · ') + '</span>' : '') + '</div>';
+    }
+    h += '</div><div class="btnRow"><button class="btn secondary" data-offer="no">' + esc(tr('Not now')) + '</button></div></div>';
     return h;
   }
 
@@ -93,7 +113,7 @@ const AirlinesScreen = (() => {
       h += '<div class="alList">';
       for (const id of ids.filter((x) => filter === 'all' || AIRLINES[x].kind === filter).sort((x, y) => game.airlines[y].flights - game.airlines[x].flights)) {
         const al = game.airlines[id], t = al.term && run.byId.get(al.term);
-        const disc = al.disc && game.month < al.disc.until ? ' · ' + tr('discount {p} % until {date}', { p: Math.round(al.disc.share * 100), date: Calendar.label(al.disc.until) }) : '';
+        const disc = al.disc && game.month < al.disc.until ? ' · ' + (al.disc.bonus ? tr('discount {p} % until {date}, then +{n} flights', { p: Math.round(al.disc.share * 100), date: Calendar.label(al.disc.until), n: al.disc.bonus }) : tr('discount {p} % until {date}', { p: Math.round(al.disc.share * 100), date: Calendar.label(al.disc.until) })) : '';
         const why = Airlines.moodWhy(id);   // (playtest round 4 · D44: the cause beside the mood)
         h += '<div class="al">' + logo(id, 40) + '<div class="alMain"><b>' + esc(label(id)) + '</b><span class="muted">' + esc(kindName(id)) + ' · ' +
           esc(typeName(al.type)) + (t ? ' · ' + esc(tr(bName(t))) : '') + esc(disc) + (al.fallback ? ' ⚠️' : '') + '</span>' +

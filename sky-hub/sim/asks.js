@@ -48,7 +48,7 @@ const Asks = {
       const a = this.defOf(o);
       if (!a) return null;
       const p = this.progress(a, o);
-      return { id: a.id, text: this.text(a), prog: p.prog, progText: p.text, grant: this.grant(a), since: o.since };
+      return { id: a.id, text: this.text(a), prog: p.prog, progText: p.text, grant: this.grant(a), since: o.since, how: p.done ? [] : this.how(a) };
     }).filter(Boolean);
   },
   // the postponed and the dismissed asks, to take again: [{ id, text, grant, dismissed, since }]
@@ -180,12 +180,112 @@ const Asks = {
     const g = a.goal;
     switch (g.kind) {
       case 'runwayLen': return Runways.canReach(g.len);
-      case 'type': return !AIRCRAFT[g.type] || Runways.canReach(AIRCRAFT[g.type].runway);
+      // (round 6 · group 6) … and an airline that flies this type to this country exists (the A380 of Emirates, Qatar: not in every country's list)
+      case 'type': return !AIRCRAFT[g.type] || (Runways.canReach(AIRCRAFT[g.type].runway) && Object.keys(AIRLINES).some((id) => Airlines.flies(id) && Airlines.types(id).indexOf(g.type) >= 0));
       case 'airlines': case 'fireBefore':
         return !g.akind || Object.keys(AIRLINES).some((id) => AIRLINES[id].kind === g.akind && Airlines.types(id).some((t) => Runways.canReach(AIRCRAFT[t].runway)));
     }
     return true;
   },
+  // (round 6 · group 6: "I do not understand how to do the first A380 flight") what an ask still needs, step by step, in the Lacks style: ['Needs an F stand: you have E · unlocks at rank 5', …];
+  // [] when the goal is plain (build a thing, hire a team) or there is nothing left to do but wait. The cargo, long-haul and A380 asks name what blocks the airline they wait for
+  how(a) {
+    const g = a.goal, lines = (needs) => Airlines.blockList(needs).map((b) => b.text);
+    const easiest = (ids, needsOf) => {
+      let best = null;
+      for (const id of ids) {
+        const n = needsOf(id), rank = n.reduce((r, x) => Math.max(r, Airlines.unlockRank(x)), 0);
+        if (!best || n.length < best.n.length || (n.length === best.n.length && rank < best.rank)) best = { id, n, rank };
+      }
+      return best;
+    };
+    const wait = (ids) => tr('Everything is ready: wait for an offer from {names} (one comes every few months)', { names: ids.slice(0, 3).map((id) => Airlines.label(id)).join(', ') });
+    switch (g.kind) {
+      case 'type': {
+        const t = g.type, ids = Object.keys(AIRLINES).filter((id) => Airlines.flies(id) && Airlines.types(id).indexOf(t) >= 0);
+        if (!ids.length) return [tr('No airline flies the {type} to this country', { type: AIRCRAFT[t].name })];
+        const here = ids.filter((id) => game.airlines[id]), pick = easiest(here.length ? here : ids, (id) => Airlines.needsFor(id, t));
+        const out = lines(pick.n);
+        if (!pick.n.length) out.push(here.length ? tr('{name} brings the {type} at the end of the month', { name: Airlines.label(here[0]), type: AIRCRAFT[t].name }) : wait(ids));
+        else if (!here.length) out.push(tr('Then {names} must come: an offer comes every few months', { names: ids.slice(0, 3).map((id) => Airlines.label(id)).join(', ') }));
+        return out;
+      }
+      case 'airlines': {
+        if (!g.akind && !g.intl) return [];
+        if (this.airlines(g) >= g.n) return [];
+        const ids = Object.keys(AIRLINES).filter((id) => Airlines.flies(id) && !game.airlines[id] && (!g.akind || AIRLINES[id].kind === g.akind) && (!g.intl || Airlines.intl(id)));
+        if (!ids.length) return [];
+        const pick = easiest(ids, (id) => Airlines.needs(id));
+        return pick.n.length ? lines(pick.n) : [wait(ids)];
+      }
+      case 'runwayLen': {
+        if (Airlines.longestRunway() >= g.len) return [];
+        return lines([{ what: 'runway', need: g.len }]);
+      }
+      case 'fireBefore': {
+        const have = fireCategory(), max = FIRE_CATEGORY_BASE + BUILDINGS.fire.upgrades.trucks.max;
+        return have >= g.cat ? [] : [tr('Needs fire category {n}: yours is {have}; every fire truck adds one, up to {max}', { n: g.cat, have, max })];
+      }
+      case 'runways': {
+        const n = Runways.list().length;
+        return n >= g.n || runwayCountRank(n) <= game.rank ? [] : [tr('Needs rank {n} for runway {k}', { n: runwayCountRank(n), k: n + 1 })];
+      }
+      case 'upgrade': {
+        const up = ['standC', 'standE', 'standF', 'runway', 'fire', 'fuel', 'snowDepot'].map((k) => BUILDINGS[k] && BUILDINGS[k].upgrades && BUILDINGS[k].upgrades[g.key]).find(Boolean);
+        if (up && up.unlock > game.rank) return [tr('Unlocks at rank {n}', { n: up.unlock })];
+        if (g.key === 'bridge' && !Stands.list().length) return [tr('Build a stand first: a jet bridge is bought on its card')];
+        return [];
+      }
+      case 'build': {
+        const B = BUILDINGS[g.type];
+        return B && B.unlock > game.rank ? [tr('Unlocks at rank {n}', { n: B.unlock })] : [];
+      }
+    }
+    return [];
+  },
+  // (round 6 · group 6) the rank at which everything the goal needs can be built: the highest unlock of its chain, for the easiest airline that would do it (0: nothing is locked);
+  // an ask must not ask for what only a later rank allows (tools/asks-check.js: this is at most the ask's own rank)
+  unlockRank(a) {
+    const g = a.goal, rk = (needs) => needs.reduce((r, x) => Math.max(r, Airlines.unlockRank(x)), 0);
+    const easiest = (ids, needsOf) => ids.reduce((r, id) => Math.min(r, rk(needsOf(id))), 99);
+    switch (g.kind) {
+      case 'type': {
+        const ids = Object.keys(AIRLINES).filter((id) => Airlines.flies(id) && Airlines.types(id).indexOf(g.type) >= 0);
+        return ids.length ? easiest(ids, (id) => this.allNeeds(id, g.type)) : 99;
+      }
+      case 'airlines': {
+        if (!g.akind && !g.intl) return 0;
+        const ids = Object.keys(AIRLINES).filter((id) => Airlines.flies(id) && (!g.akind || AIRLINES[id].kind === g.akind) && (!g.intl || Airlines.intl(id)));
+        // n airlines of the kind: the n-th easiest
+        const r = ids.map((id) => rk(this.allNeeds(id))).sort((x, y) => x - y);
+        return r.length >= g.n ? r[g.n - 1] : 99;
+      }
+      case 'runwayLen': return Airlines.unlockRank({ what: 'runway', need: g.len });
+      case 'runways': return runwayCountRank(g.n - 1);
+      case 'upgrade': { const up = ['standC', 'standE', 'standF', 'runway', 'fire', 'fuel', 'snowDepot'].map((k) => BUILDINGS[k] && BUILDINGS[k].upgrades && BUILDINGS[k].upgrades[g.key]).find(Boolean); return up ? up.unlock : 0; }
+      case 'build': return g.type === 'terminal' ? TERMINALS[g.tkind || 'dom'][g.size || 0].unlock : (BUILDINGS[g.type] ? BUILDINGS[g.type].unlock : 0);
+    }
+    return 0;
+  },
+  // everything an airline needs to come, for a given type (or its easiest one), whatever the airport has now: the airport as it would be at the unlock ranks — the requirements
+  // of the type and the extras the airport lacks or not, the same list needs()/needsFor() give on an empty airport; for the rank only the kinds matter
+  allNeeds(id, type) {
+    const t = type ? [type] : Airlines.types(id);
+    let best = null;
+    for (const ty of t) {
+      const A = AIRCRAFT[ty], m = [{ what: 'runway', need: A.runway }, { what: 'stand', need: A.code }];
+      const rk = m.reduce((r, x) => Math.max(r, Airlines.unlockRank(x)), 0);
+      if (!best || rk < best.rk) best = { m, rk };
+    }
+    const out = best ? best.m.slice() : [], a = AIRLINES[id];
+    if (a.kind === 'cargo') out.push({ what: 'cargo' });
+    const tk = Airlines.termKind(id);
+    if (tk) out.push({ what: 'terminal', need: tk });
+    if (Airlines.kind(id).bridges) out.push({ what: 'bridges' });
+    return out;
+  },
+  // an open ask is waiting for a flight of this type (an airline that brings it is offered first, sim/airlines.js candidates)
+  wantsType(type) { return !!type && this.state().open.some((o) => { const a = this.defOf(o); return a && a.goal.kind === 'type' && a.goal.type === type; }); },
   // can it open now (its rank, snow, not done)?
   opens(a) {
     const s = this.state();

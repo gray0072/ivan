@@ -223,6 +223,19 @@ const SHOP_SPEND = 30;          // the airport's takings per departing passenger
 const BRAND_SHORT_MAX = 11;    // letters a brand's sign name may have: a longer `name` needs a `short` (data/brands.js)
 const BRAND_SAME_KIND = 0.6;   // a second brand of a kind in a terminal earns this share (they share the passengers)
 const FAMILY_MONTHS = [5, 6, 7, 11];   // months (0 = January) families fly: kids' brands earn more
+// (round 6 · group 6: no brand is best everywhere) what a brand earns also depends on who passes: the segment of a flight is dom (domestic, not leisure), lcc (domestic leisure:
+// the low-cost airlines at home), intl (abroad, not leisure: the network and long-haul airlines) or charter (abroad, leisure). Each table is × the brand's spend; data/brands.js
+// gives each brand its tier (budget / mid / premium), its home country and its popularity by country (BRAND_TRAITS); sim/terminal.js brandK multiplies them.
+const BRAND_TIER_K = { budget: { dom: 1.0, lcc: 1.2, intl: 0.85, charter: 1.1 }, mid: { dom: 1, lcc: 1, intl: 1, charter: 1 }, premium: { dom: 0.95, lcc: 0.8, intl: 1.2, charter: 0.95 } };
+const BRAND_HOME_K = { dom: 1.2, lcc: 1.1, intl: 0.95, charter: 0.9 };      // a chain of this country, for the passengers of each segment
+const BRAND_FOREIGN_K = { dom: 0.95, lcc: 1, intl: 1.05, charter: 1.05 };      // a chain from elsewhere: travellers know it, locals have their own
+const BRAND_KIND_K = {                                                          // the kind of shop by the segment
+  cafe: { dom: 1.05, lcc: 0.95, intl: 1, charter: 0.95 }, food: { dom: 0.95, lcc: 1.15, intl: 0.95, charter: 1.1 }, kiosk: { dom: 1.1, lcc: 1, intl: 0.9, charter: 0.9 },
+  shop: { dom: 0.9, lcc: 0.95, intl: 1.1, charter: 1.1 }, kids: { dom: 0.95, lcc: 1, intl: 1, charter: 1.15 }, dutyfree: { dom: 1, lcc: 1, intl: 1, charter: 1 } };
+const BRAND_SIZE_K = { budget: [1.05, 1, 0.97], mid: [1, 1, 1], premium: [0.92, 1, 1.1] };   // by the terminal's size: a big hub's crowd spends more on premium brands, a small one on cheap ones
+const BRAND_WASTE_K = 0.9;     // a brand in a place bigger than its own size (a kiosk brand in a shop place) earns this much less for each step
+const BRAND_NORM = 1.16;       // × every brand's spend: keeps the shops' takings where the economy has them (tuned with the bot's shop income, SPEC.md › Playtest round 6 · group 6)
+const BRAND_PAX_PER_HOUR = 5;  // a terminal with no flights yet is valued as if this many × its passengers an hour passed in a day (the brand list's order before the first flights)
 const LOST_BAG_SHARE = 0.05;    // share of an arrival's bags lost when the duty officer sends the carts wrong
 const CROWD_MAX = 400;          // the most people a crowd list hands the renderer per queue
 
@@ -230,7 +243,8 @@ const CROWD_MAX = 400;          // the most people a crowd list hands the render
 const LANDING_FEE_PER_T = 60;   // per tonne of MTOW (an A320 ≈ 4 700) × the terminal kind's fees × the charge level
 const PAX_FEE = 70;             // per departing passenger × the terminal kind's fees × the charge level
 const SECURITY_FEE = 50;        // per departing passenger through security
-const CARGO_FEE_PER_T = 400;    // per tonne of freight handled
+const CARGO_FEE_PER_T = 1500;   // per tonne of freight handled (round 6 · group 6: was 400; with the freighters of rank 3 — a 737 carries 18 t, a 767 42 t — a cargo terminal now pays back in a few years)
+const CARGO_LOAD = 0.8;         // the share of a freighter's payload that is aboard on a flight (sim/schedule.js)
 const STAND_FREE_MIN = 60;      // parking at the stand is free this long …
 const STAND_FEE_HOUR = 800;     // … then this an hour (× the aircraft's mtow / 80)
 const CHARGE_LEVELS = { low: 0.75, normal: 1, high: 1.3 };   // × every fee by the level set for a terminal kind
@@ -303,7 +317,17 @@ const OFFER_KEEP_MONTHS = 2;    // an offer not answered goes after this many mo
 const OFFER_DECLINED_MONTHS = 6;// an airline told "Not now" asks again at the earliest after this many months
 const OFFER_DISCOUNT = { national: 0.15, regional: 0.15, network: 0.15, lcc: 0.3, charter: 0.2, longhaul: 0.15, cargo: 0.15, business: 0.1 };
 const OFFER_DISCOUNT_MONTHS = 24;
-const MOOD_START = { accept: 60, discount: 75 };
+const MOOD_START = { accept: 60, discount: 75, partner: 80 };
+// (round 6 · group 6: "is the discount always worth it?" — it was: +1 flight at once for 15 % of the fees, better unless the airline had 7 flights or more) an offer comes with three terms, the
+// player picks (sim/airlines.js terms): full fees; a discount for two years — the fees cut by cutK × the kind's OFFER_DISCOUNT (at most OFFER_CUT_MAX) for `months`, and when it ends the airline adds
+// `bonus` × its flights a day (at least bonusMin) on top of its usual growth; a partnership: a deeper cut for three years and more flights at the end (the best of the first 12 months is full fees, of 36 months the discount, of 60 months the partnership). The cost is paid first, the flights come later.
+const OFFER_TERMS = {
+  accept: { cutK: 0, months: 0, bonus: 0, bonusMin: 0 },
+  discount: { cutK: 2, months: 24, bonus: 0.8, bonusMin: 1 },
+  partner: { cutK: 3, months: 36, bonus: 2, bonusMin: 2 }
+};
+const OFFER_CUT_MAX = 0.6;
+const OFFER_HORIZONS = [12, 36, 60];   // the months the offer card adds up the money for (Invest.offer)
 const MOOD_FALLBACK = 10;       // mood points an airline loses at each departure from a terminal not of its kind
 const MOOD_CONTACT = 8;         // … at a remote stand when it wants one at the terminal
 const CHARGE_MOOD = { low: 2, normal: 0, high: -11 };   // its mood a month by the charge level (× its temper's charges); round 4 · B33: High was -4 and cost nothing in the end
@@ -417,6 +441,10 @@ const INVEST_EARN_FLOOR = 15 * MIO;// … the earnings counted at least this (×
 const INVEST_RAMP = 0.5;        // the first year: the income of a new building comes in gradually (offers every few months, the airlines add flights a month at a time), this share of the year's average on average; the staff and the upkeep are paid from the first day
 
 // ── growth (session 4: sim/ranks.js, asks.js, market.js, airlines.js) ──
+const CARGO_FIRST_K = 20;         // round 6 · group 6: × the weight of a cargo airline in the offers while fewer than CARGO_FIRST_N fly here (a cargo terminal stands: they all come only with it)
+const CARGO_FIRST_N = 3;          // … the number the terminal's card counts (INVEST_NEWCOMERS)
+const ASK_TYPE_K = 4;            // … × the weight of an airline that brings the aircraft an open ask waits for ("the first A380 flight")
+const AIRLINE_UPGRADE_KINDS = ['longhaul', 'cargo'];   // round 6 · group 6: these airlines move to the first aircraft of their list once the airport takes it (sim/airlines.js month)
 const FINALE_RANK = 6;          // the rank of the final ("Airport of the year"); the game goes on after it
 const RANK_K_WEIGHT = [0, 0.4, 0.6, 0.85, 1, 1];   // session 5 · A1: how much of a site's rankK each rank takes: need = pax × (1 − (1 − k) × weight)
 const RANK_ETA_MAX = 120;       // session 5 · A1: months the "rank N in about … months" estimate looks ahead (Ranks.eta)
@@ -542,7 +570,7 @@ const SOLAR_SAVING = 0.35 * MIO;// a solar field's energy a month (× the price 
 const HOTEL_RENT = 0.5 * MIO;   // a hotel's rent a month (× the price level) …
 const HOTEL_PER_PAX = 60;       // … + this per departing passenger a day
 const OFFICES_RENT = 0.55 * MIO;// an office block's rent a month
-const CARGO_RENT = 0.4 * MIO;   // a cargo terminal's rent from the forwarders a month
+const CARGO_RENT = 0.8 * MIO;   // a cargo terminal's rent from the forwarders a month (round 6 · group 6: was 0.4; the building costs 1.4 M a month to run, with 20 staff)
 const TRANSIT_SHARE = { busStop: 0.12, rail: 0.25 };   // departing passengers who come by bus / by train …
 const TICKET_SHARE = { busStop: 8, rail: 30 };         // … and the airport's share of each ticket
 const TRANSIT_ATTRACT = { busStop: 1.02, rail: 1.06 }; // × the demand

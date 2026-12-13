@@ -89,7 +89,7 @@ const Schedule = {
     return {
       id: dry ? 'x' + num : 'f' + (d.nextId++), al: id, no: a.code + ' ' + num, type, term: t ? t.b.id : null, fallback: t ? t.fallback : false,
       intl: Airlines.intl(id), cargo: !!A.cargo, biz: a.kind === 'business',
-      sta, std, eta: Math.max(DAY_START + 5, Math.round((sta + jit) * 4) / 4), booked, paxArr, freight: A.cargo ? Math.round((A.freight || 0) * 0.8) : 0,
+      sta, std, eta: Math.max(DAY_START + 5, Math.round((sta + jit) * 4) / 4), booked, paxArr, freight: A.cargo ? Math.round((A.freight || 0) * CARGO_LOAD) : 0,
       st: 'sched', stand: null, rw: null, dir: 0, landed: null, inBlock: null, offBlock: null, airborne: null, holdFrom: null,
       tr: null, checked: 0, missed: 0, waitSum: 0, waitN: 0, delay: 0, adelay: 0, earliest: null, lostBags: 0, bagsIn: 0, bagsOut: 0,
       track: null, trackEnd: 0, pos: null, why: null

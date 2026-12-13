@@ -191,7 +191,7 @@ const NightReport = (() => {
       }
     }
     const shops = (r.brands || []).filter((x) => BRANDS[x.brand]);
-    if (shops.length === 1) items.push('🛍️ ' + esc(tr('{brand} opened a shop', { brand: BRANDS[shops[0].brand].name })));
+    if (shops.length === 1) items.push('🛍️ ' + esc(tr('{brand} opened a shop', { brand: Terminal.brandName(shops[0].brand) })));
     else if (shops.length > 1) items.push('🛍️ ' + esc(tr('{n} new shops opened', { n: shops.length })));
     const outlook = [];       // round 3 · U4: the season and the weather are never cut off by the 9-line limit below
     // the season: the coming month's demand, and the change two months ahead (a seasonal country only)

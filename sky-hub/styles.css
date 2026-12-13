@@ -647,6 +647,15 @@ html:not([lang="en"]) .tool .name { max-width: 104px; }
 .offer .btn small { font-weight: 400; opacity: 0.8; }
 .offer .btn .worth { display: block; font-size: 12px; font-weight: 400; opacity: 0.85; }
 .offer .btn .worth.bad { color: #ff6b5e; opacity: 1; }
+/* (round 6 · group 6) the terms of an offer: one block each, stacked on a phone, side by side on a wide screen */
+.termsHelp { margin: 8px 0 0; }
+.offerTerms { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin-top: 8px; }
+.offerTerms .term { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); }
+.offerTerms .term .btn { width: 100%; text-align: center; }
+.offerTerms ul { list-style: none; margin: 0; padding: 0; font-size: 13px; color: #cfd9e3; display: flex; flex-direction: column; gap: 2px; }
+.offerTerms li.money { color: #ffe082; font-variant-numeric: tabular-nums; }
+.offerTerms li.vs { color: #9fb0c3; font-size: 12px; font-variant-numeric: tabular-nums; }
+.offerTerms .chipT { align-self: flex-start; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(129,199,132,0.18); color: #a5d6a7; }
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px; margin-top: 10px; }
 .facts > div { display: flex; flex-direction: column; gap: 2px; padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,0.05); }
 .facts span { font-size: 11px; color: #8fa3b6; text-transform: uppercase; letter-spacing: 0.5px; }
@@ -721,6 +730,7 @@ table.lines.result { margin-top: 10px; }
 .card .brand .bInfo b { font-size: 12px; font-weight: 700; color: #e8f0f7; }
 .card .brand .bInfo small { font-size: 11px; color: #9fb0c3; }
 .card .brand .bInfo small.bFit { color: #ffcc80; }
+.card .brand .bInfo small.bNote { color: #b9c8d8; font-style: italic; }   /* (round 6 · group 6) why this brand sells here: home brand, premium for international, cheap for low-cost … */
 .card .brand .bInfo small.ok { color: #8be39b; }
 .card .brand .bInfo small.bad { color: #ff8a80; }
 .card .brandKinds { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; margin-bottom: 2px; }
@@ -921,7 +931,7 @@ html:not([lang="en"]) .meterRow { grid-template-columns: 66px 1fr 24px; }
   #tray { width: 168px; }
   /* the banner beside the tray, not over its cards */
   #banner { left: auto; right: calc(8px + env(safe-area-inset-right)); transform: none; max-width: calc(100vw - 232px); }
-  .who .need { max-width: 40%; }
+  .who .need { max-width: none; flex: 1 1 100%; text-align: left; padding-left: 42px; }   /* (round 6 · group 6) what an airline lacks is a sentence or four now: under its name */
   .al { flex-wrap: wrap; }
   .svcHead { grid-template-columns: 1fr; }
   .ladder { justify-self: stretch; }
@@ -971,6 +981,9 @@ button.chip.rank { font-family: inherit; color: #fff; text-align: left; }
 /* (round 5 · H7) the first ask's "Missing: …" / "Under construction: …" line is long: it wraps inside the pill, under the bar */
 .askProg { flex-wrap: wrap; }
 .askProg small.long { flex: 1 1 100%; min-width: 0; white-space: normal; line-height: 1.25; overflow-wrap: anywhere; }
+/* (round 6 · group 6) what the ask still needs, step by step: the first step in one line, a tap shows all of them */
+.askHow { font-size: 11px; line-height: 1.25; color: #ffcc80; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.askHow.wide { white-space: normal; overflow-wrap: anywhere; }
 .askGrant { flex: 0 0 auto; color: #ffd54f; font-size: 12px; white-space: nowrap; }
 .askNo { flex: 0 0 auto; height: 26px; min-width: 26px; padding: 0 8px; border: 0; border-radius: 13px; background: rgba(255,255,255,0.08); color: #9fb0c3; font-size: 11px; cursor: pointer; }
 .askNo:hover { color: #fff; }

@@ -1,0 +1,159 @@
+#!/usr/bin/env node
+'use strict';
+
+// Sky Hub — the owner's asks held against every country and site (round 6 · group 6: "I do not understand how to do the first A380 flight: check that the other asks can be done").
+//   1. Static, on every country x site (30 maps): for every ask of data/asks.js, is it asked here (Asks.feasible: the map has room for its runway, an airline flies the aircraft or the
+//      kind it waits for) and does it ask for nothing that unlocks only at a later rank than its own (Asks.unlockRank <= the ask's rank)? Every feasible ask has no broken "what is
+//      missing" lines (Asks.how: no undefined / NaN, never throws). The A380 is asked exactly where a 3 300 m runway fits, and an airline that flies it exists in every country.
+//   2. The A380 chain, built by hand: with a 3 300 m runway, an F stand and fire category 10 faked into the airport, the first airline of the type
+//      (Emirates, Qatar) brings the A380 — also one that was already here with a 777 (it upgrades at the night) — and its flight is scheduled.
+//   3. Played: the bot plays to rank 6 on a few sites; at the end every ask is listed as done / failed / open (with Asks.how, what it still needs) / postponed / impossible here, with the
+//      month it was done. An open ask of the airline or aircraft kind (cargo, long-haul, first A380 flight) must say what it lacks, or be ready to be done.
+// Prints a table (asks x sites) and each failed check; exits 1 on a failure.
+//
+//   node sky-hub/tools/asks-check.js                 static + the A380 chain + the bot on se.capital, gr.island, fi.valley (about 10 minutes)
+//   node sky-hub/tools/asks-check.js --static        only 1 and 2 (seconds)
+//   node sky-hub/tools/asks-check.js --sites se.capital,es.coast --months 110
+//   node sky-hub/tools/asks-check.js --all           the bot on six sites
+// Run it after changing data/asks.js, sim/asks.js, the airlines' aircraft lists, the unlock ranks (data/buildings.js, data/terminals.js) or what an airline needs to come.
+
+const { load } = require('./sim-files');
+
+const args = process.argv.slice(2);
+const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 && args[i + 1] !== undefined ? args[i + 1] : d; };
+const STATIC = args.includes('--static'), ALL = args.includes('--all');
+const SITES = opt('--sites', ALL ? 'se.capital,es.coast,gr.island,fi.valley,is.north,no.capital' : 'se.capital,gr.island,fi.valley').split(',');
+const MONTHS = +opt('--months', 110);
+
+const fails = [];
+const check = (ok, what, detail) => { if (!ok) fails.push(what); console.log((ok ? 'ok   ' : 'FAIL ') + what + (detail === undefined ? '' : ' ' + JSON.stringify(detail))); };
+
+// ── 1. every ask on every map ──
+const ctx = load({ minimal: true });
+const r = (c) => ctx.run(c), j = (c) => JSON.parse(ctx.run('JSON.stringify(' + c + ')'));
+r('I18N.set("en", false)');
+const asks = j('ASKS.map((a) => ({ id: a.id, rank: a.rank, kind: a.goal.kind, snowOnly: !!a.snowOnly }))');
+const countries = j('Object.keys(COUNTRIES)'), sites = j('SITE_ORDER');
+const grid = {};        // ask id -> { 'se.capital': 'F' | '-' | 'n' }
+for (const a of asks) grid[a.id] = {};
+let combos = 0;
+for (const c of countries) {
+  for (const s of sites) {
+    r(`newGame({ country: ${JSON.stringify(c)}, site: ${JSON.stringify(s)}, seed: 3, difficulty: "medium" }); MinimalAirport.build(); Construction.finishAll();`);
+    combos++;
+    const row = j(`ASKS.map((a) => {
+      const f = Asks.feasible(a), snow = !a.snowOnly || !!countryDef().snow;
+      let how = null, err = null, un = 0;
+      try { how = Asks.how(a); un = Asks.unlockRank(a); } catch (e) { err = String(e && e.message || e); }
+      return { id: a.id, f, snow, how, err, un, rank: a.rank };
+    })`);
+    for (const x of row) {
+      grid[x.id][c + '.' + s] = !x.snow ? 'n' : x.f ? 'F' : '-';
+      if (x.err) check(false, 'Asks.how(' + x.id + ') on ' + c + '.' + s + ' throws', x.err);
+      else if (x.how && x.how.some((l) => !l || /undefined|NaN|\[object/.test(l))) check(false, 'Asks.how(' + x.id + ') on ' + c + '.' + s + ' has a broken line', x.how);
+      if (x.f && x.snow && x.un > x.rank) check(false, 'ask ' + x.id + ' (rank ' + x.rank + ') on ' + c + '.' + s + ' needs something that unlocks at rank ' + x.un);
+    }
+    // the A380 is asked where its runway fits, and an airline for it exists
+    const a380 = row.find((x) => x.id === 'a380'), reach = j('Runways.canReach(AIRCRAFT.a388.runway)');
+    if (a380 && a380.f !== reach) check(false, 'the A380 ask is feasible exactly where a 3 300 m runway fits: ' + c + '.' + s, { feasible: a380.f, reach });
+  }
+}
+// the table: a letter per ask, "F" feasible on all maps, otherwise the maps where it is not asked
+console.log('\nask                rank  feasible on  not asked on');
+for (const a of asks) {
+  const g = grid[a.id], no = Object.keys(g).filter((k) => g[k] === '-'), n = Object.keys(g).filter((k) => g[k] === 'n').length;
+  console.log(a.id.padEnd(18) + String(a.rank).padEnd(6) + String(Object.keys(g).length - no.length - n).padStart(2) + ' / ' + (Object.keys(g).length - n) + '   ' + (no.length ? no.join(' ') : ''));
+}
+console.log('');
+check(combos === countries.length * sites.length, 'every country x site was looked at', combos);
+check(asks.every((a) => Object.keys(grid[a.id]).some((k) => grid[a.id][k] === 'F')), 'every ask is feasible on at least one map');
+// an ask not asked on a map must have a map reason (the runway does not fit): only the asks that name a runway length or an aircraft/airline kind may be dropped
+const dropOk = new Set(['runwayLen', 'type', 'airlines', 'fireBefore']);
+for (const a of asks) {
+  const no = Object.keys(grid[a.id]).filter((k) => grid[a.id][k] === '-');
+  if (no.length) check(dropOk.has(a.kind), 'ask ' + a.id + ' is dropped on ' + no.length + ' maps only for a map reason (' + a.kind + ')', no.slice(0, 4));
+}
+
+// ── 2. the A380 chain, by hand ──
+{
+  const sub = [];
+  for (const c of countries) {
+    const cx = load({ minimal: true }), r = (q) => cx.run(q), j = (q) => JSON.parse(cx.run('JSON.stringify(' + q + ')'));   // a fresh context: the airport is faked
+    r('I18N.set("en", false)');
+    r(`newGame({ country: ${JSON.stringify(c)}, site: "capital", seed: 3, difficulty: "medium" }); MinimalAirport.build(); Construction.finishAll();`);
+    // the airport as it is at rank 6: an airport that takes the A380 (the long runway, the F stand and the fire category: what the type itself needs; the terminal and the bridges are the airline's own needs, asked of the airport by Airlines.needs)
+    r(`Airlines.longestRunway = () => 3600; Airlines.bestStand = () => "F"; fireCategory = () => 10;`);
+    const who = j('Object.keys(AIRLINES).filter((id) => Airlines.flies(id) && Airlines.types(id).indexOf("a388") >= 0)');
+    sub.push(c + ': ' + who.join('/'));
+    check(who.length > 0, 'an airline flies the A380 to ' + c, who);
+    const ok = j(`(() => {
+      const res = {};
+      for (const id of ${JSON.stringify(who)}) {
+        res[id] = { type: Airlines.typeFor(id), needs: Airlines.needs(id).length };
+        game.airlines[id] = { flights: 1, type: "b77w", mood: 70, since: 0, low: 0, disc: null, term: 1, fallback: false };
+        const al = game.airlines[id]; game.month = 5; Airlines.month(0.9);
+        res[id].after = game.airlines[id] ? game.airlines[id].type : null;
+        delete game.airlines[id];
+      }
+      return res;
+    })()`);
+    for (const id of who) {
+      check(ok[id].type === 'a388', 'with the airport ready ' + id + ' brings the A380 in ' + c, ok[id]);
+      if (ok[id].after !== null) check(ok[id].after === 'a388', id + ' that came with a 777 turns to the A380 at the night in ' + c, ok[id]);
+    }
+  }
+  console.log('A380 airlines by country: ' + sub.join(' | '));
+}
+
+if (STATIC) { done(); }
+else bots();
+
+// ── 3. played ──
+function bots() {
+  const { play } = require('./bot');
+  const table = [];
+  for (const s of SITES) {
+    const [country, site] = s.split('.');
+    console.log('\n== bot on ' + s + ' (Medium, seed 1, up to ' + MONTHS + ' months)');
+    play({
+      country, site, seed: 1, difficulty: 'medium', profile: 'sensible', months: MONTHS, until: 6, limit: 560, json: true,
+      onEnd(c2, res) {
+        const jj = (x) => JSON.parse(c2.run('JSON.stringify(' + x + ')'));
+        const st = jj(`(() => {
+          const s = Asks.state(), out = [];
+          for (const a of ASKS) {
+            const d = s.done[a.id], open = s.open.find((o) => o.id === a.id), later = s.later.some((l) => l.id === a.id);
+            let how = [], prog = '';
+            if (open) { how = Asks.how(a); prog = Asks.progress(a, open).text; }
+            else if (d && d.postponed) { how = Asks.how(a); prog = Asks.progress(a, { run: 0 }).text; }
+            out.push({ id: a.id, rank: a.rank, state: d ? (d.impossible ? 'impossible' : d.failed ? 'failed' : d.postponed ? 'postponed' : d.skipped ? 'skipped' : 'done') : open ? 'open' : later ? 'later' : (!Asks.feasible(a) ? 'impossible' : game.rank < a.rank ? 'rank' : 'waiting'),
+              month: d ? d.month : null, how, prog, feasible: Asks.feasible(a) });
+          }
+          return { rank: game.rank, month: game.month, asks: out, types: Object.keys(game.stats.types || {}), flying: Airlines.flying() };
+        })()`);
+        console.log('rank ' + st.rank + ' at month ' + st.month + '; aircraft types seen: ' + st.types.join(' '));
+        const line = {};
+        for (const a of st.asks) {
+          line[a.id] = a.state;
+          console.log('  ' + a.id.padEnd(14) + ('r' + a.rank).padEnd(4) + a.state.padEnd(11) + (a.month !== null ? 'month ' + a.month : '') + (a.state === 'open' || a.state === 'later' || a.state === 'postponed' ? ' ' + a.prog + (a.how.length ? ' | ' + a.how.join('. ') : '') : ''));
+          if (a.state === 'failed' && a.id !== 'fire9') check(false, 'ask ' + a.id + ' failed on ' + s);   // (fire category 9 fails by design when a long-haul airline came first)
+          // an open ask of the airline / aircraft kind that has nothing to wait for must be doable: it says what it lacks, or it only waits for an offer
+          if (a.state === 'open' && ['a380', 'cargo', 'longhaul', 'intl'].indexOf(a.id) >= 0) check(a.how.length > 0, 'the open ask ' + a.id + ' on ' + s + ' says what it still needs', a.how);
+        }
+        table.push({ s, line, rank: st.rank });
+      }
+    });
+  }
+  console.log('\nask results (D done, o open, L later/put off, F failed, . not yet / waiting, x impossible here, S skipped)');
+  const ids = table.length ? Object.keys(table[0].line) : [];
+  const sym = { done: 'D', open: 'o', later: 'L', postponed: 'L', failed: 'F', skipped: 'S', impossible: 'x', rank: '.', waiting: '.' };
+  console.log('ask'.padEnd(14) + table.map((t) => t.s.padEnd(13)).join(''));
+  for (const id of ids) console.log(id.padEnd(14) + table.map((t) => (sym[t.line[id]] || '?').padEnd(13)).join(''));
+  console.log('rank'.padEnd(14) + table.map((t) => String(t.rank).padEnd(13)).join(''));
+  done();
+}
+
+function done() {
+  if (fails.length) { console.log('\n' + fails.length + ' failed:\n  ' + fails.join('\n  ')); process.exit(1); }
+  console.log('\nasks ok');
+}

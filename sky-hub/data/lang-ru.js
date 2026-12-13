@@ -1885,5 +1885,62 @@ const TEXT_RU = {
   "Buy all ({n})": "Купить все ({n})",
   "Buy {n} of {m}": "Купить {n} из {m}",
   "{k} more cost {rest}": "ещё {k} стоит {rest}|ещё {k} стоят {rest}|ещё {k} стоят {rest}",
-  "Jet bridges": "Телетрапы"
+  "Jet bridges": "Телетрапы",
+  "unlocks at rank {n}": "открывается на ранге {n}", // context: tail of a what-is-missing line, after a dot: "Needs an F stand: you have E · unlocks at rank 5"
+  "Needs a runway of {m} m: yours is {have} m": "Нужна полоса {m} м: у вас {have} м",
+  "no room for it on this map": "на этой карте для неё нет места",
+  "Needs a {code} stand": "Нужна стоянка {code}", // context: a C stand (English "a", before a consonant sound)
+  "Needs an {code} stand": "Нужна стоянка {code}", // context: an E / an F stand (English "an", before a vowel sound)
+  "you have {code}": "у вас {code}", // context: {code} is the best stand letter the airport has: C, E or F
+  "you have none": "у вас нет ни одной",
+  "Needs fire category {n}: yours is {have}": "Нужна пожарная категория {n}: у вас {have}",
+  "Needs a cargo terminal": "Нужен грузовой терминал",
+  "Needs a low-cost terminal": "Нужен лоукост-терминал",
+  "Needs an international terminal": "Нужен международный терминал",
+  "Needs a domestic terminal": "Нужен внутренний терминал",
+  "Needs passport control in a terminal": "Нужен паспортный контроль в терминале",
+  "Needs jet bridges at E stands": "Нужны телетрапы на стоянках E",
+  "Everything is ready: wait for an offer from {names} (one comes every few months)": "Всё готово: ждите предложения от {names} (оно приходит раз в несколько месяцев)", // context: {names} are airline names
+  "No airline flies the {type} to this country": "В эту страну ни одна авиакомпания не летает на {type}", // context: {type} is an aircraft name, e.g. Airbus A380-800
+  "{name} brings the {type} at the end of the month": "{name} пришлёт {type} в конце месяца", // context: an airline that is already here swaps to a bigger aircraft at the night of the month change
+  "Then {names} must come: an offer comes every few months": "Затем должна прийти {names}: предложение приходит раз в несколько месяцев", // context: {names} are airline names, as a list
+  "Needs fire category {n}: yours is {have}; every fire truck adds one, up to {max}": "Нужна пожарная категория {n}: у вас {have}; каждая пожарная машина добавляет единицу, до {max}",
+  "Needs rank {n} for runway {k}": "Для полосы №{k} нужен ранг {n}",
+  "Unlocks at rank {n}": "Открывается на ранге {n}",
+  "Build a stand first: a jet bridge is bought on its card": "Сначала постройте стоянку: телетрап покупают на её карточке",
+  "A freighter pays for one flight: {list}": "Грузовой самолёт платит за один рейс: {list}", // context: {list}: aircraft names with prices, e.g. "ATR 72-600F 9 M, 737-800BCF 27 M"
+  "Cargo airlines that could come at once: {n}, {names}": "Грузовых авиакомпаний, которые могут прийти сразу: {n} ({names})",
+  "No cargo airline could come yet; each one says what it lacks in Airlines, \"Who comes if…\"": "Пока ни одна грузовая авиакомпания не может прийти; чего не хватает каждой, сказано в «Авиакомпаниях», «Кто придёт, если…»",
+  "Duty free: only international passengers buy here": "Дьюти-фри: покупают только пассажиры международных рейсов", // context: a note under a brand in the shop picker
+  "A chain of this country: the passengers know it": "Сеть этой страны: пассажиры её знают", // context: a note under a brand in the shop picker
+  "A favourite in this country": "Любимая сеть в этой стране", // context: a note under a brand in the shop picker
+  "Premium: international passengers spend more": "Премиум: пассажиры международных рейсов тратят больше", // context: a note under a brand in the shop picker
+  "Cheap and quick: low-cost passengers like it": "Дёшево и быстро: нравится пассажирам лоукостов", // context: a note under a brand in the shop picker
+  "Premium: low-cost passengers spend less here": "Премиум: пассажиры лоукостов здесь тратят меньше", // context: a note under a brand in the shop picker
+  "Cheap and quick: international passengers spend less here": "Дёшево и быстро: пассажиры международных рейсов здесь тратят меньше", // context: a note under a brand in the shop picker
+  "Not a favourite in this country": "В этой стране не в почёте", // context: a note under a brand in the shop picker
+  "Gifts and souvenirs: travellers buy them": "Подарки и сувениры: путешественники их покупают", // context: a note under a brand in the shop picker
+  "Local café": "Местное кафе", // context: a generic shop of a terminal that has run out of chains; a local business, not a brand
+  "Local restaurant": "Местный ресторан", // context: a generic shop of a terminal that has run out of chains
+  "Local shop": "Местный магазин", // context: a generic shop of a terminal that has run out of chains
+  "Local kiosk": "Местный киоск", // context: a generic shop of a terminal that has run out of chains
+  "The airport is short of what it would use: its flights may have no room, so the figures are cut and the flights a deal adds are not counted": "Аэропорту не хватает того, чем он пользовался бы: у рейсов может не быть места, поэтому суммы урезаны, а рейсы, которые добавит сделка, не считаются",
+  "Accept at full fees": "Принять на полных сборах", // context: button: the airline pays the full fees, no deal
+  "Discount for {y} years": "Скидка на {y} года|Скидка на {y} года|Скидка на {y} лет", // context: button: a fees discount that runs {y} years (2 or 4)
+  "Partnership for {y} years": "Партнёрство на {y} года|Партнёрство на {y} года|Партнёрство на {y} лет", // context: button: a deeper fees cut that runs {y} years (2 or 4)
+  "A discount cuts the airline's fees for two years and brings one more flight a day at once. The money is for this airport as it is now.": "Скидка снижает сборы авиакомпании на два года и сразу даёт ещё один рейс в день. Суммы даны для аэропорта таким, какой он сейчас.", // context: help text of an offer made before the three-term offers (an old save)
+  "Pick what you want first. A discount costs you fees now and pays back with the flights the airline adds when the deal ends; full fees give the most money at first. The figures are for this airport as it is now.": "Выберите, что вам нужнее сначала. Скидка стоит вам сборов сейчас, а окупается рейсами, которые авиакомпания добавит, когда сделка закончится; полные сборы дают больше всего денег вначале. Суммы даны для аэропорта таким, какой он сейчас.",
+  "Most money in the first year": "Больше всего денег в первый год", // context: a small tag on an offer term
+  "Most money in 5 years": "Больше всего денег за 5 лет", // context: a small tag on an offer term
+  "Most money in 3 years": "Больше всего денег за 3 года", // context: a small tag on an offer term
+  "Most flights later": "Больше всего рейсов потом", // context: a small tag on an offer term
+  "{n} flight a day now|{n} flights a day now": "{n} рейс в день сразу|{n} рейса в день сразу|{n} рейсов в день сразу",
+  "Fees −{p} % for {m} months": "Сборы −{p} % на {m} мес.", // context: {m} is the length of the discount in months
+  "Full fees": "Полные сборы",
+  "When it ends: +{n} flights a day ({t} in all)": "Когда закончится: +{n} рейсов в день (всего {t})",
+  "Takes in: {a} in {h1} months, {b} in {h2} months, {c} in {h3} months": "Принесёт: {a} за {h1} мес., {b} за {h2} мес., {c} за {h3} мес.", // context: money the airport takes in from this airline over 12 and 36 months
+  "Against full fees: {a} in {h1} months, {b} in {h2} months, {c} in {h3} months": "К полным сборам: {a} за {h1} мес., {b} за {h2} мес., {c} за {h3} мес.", // context: {a}, {b} are signed amounts, e.g. −12 M
+  "discount {p} % until {date}, then +{n} flights": "скидка {p} % до {date}, затем +{n} рейсов",
+  "{name} now flies the {type} here": "{name} теперь летает сюда на {type}",
+  "Others come later: {list}": "Остальные придут позже: {list}", // context: the cargo terminal info panel; {list} is airline names with what each still needs, e.g. "Bluebird (fire category 7: yours is 6)"
 };

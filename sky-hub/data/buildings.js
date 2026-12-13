@@ -118,8 +118,8 @@ const BUILDINGS = {
     why: 'The big version of the bus stop: a quarter of the passengers come by train, and Neighbours and Green gain the most. It costs a great deal, so it is for a late-game airport. One station is enough.' },
 
   cargo: { name: 'Cargo terminal', tab: 'terminals', price: 200 * MIO, w: 6, h: 4, oriented: true, joins: { front: 'apron', back: 'road' }, tall: true, nights: 4, unlock: 3,
-    upkeep: 0.03, staff: 30, needs: ['road', 'apron'], gives: 'Lets cargo airlines come; rent from the forwarders',
-    why: 'Cargo airlines fly only to an airport with a cargo terminal. Build it when you want freighters (they pay by the tonne), after the passengers\' basics work: its rent alone does not pay for it. Freight flights at night make noise.' },
+    upkeep: 0.03, staff: 20, needs: ['road', 'apron'], gives: 'Lets cargo airlines come; rent from the forwarders',
+    why: 'Cargo airlines fly only to an airport with a cargo terminal. Build it when you want freighters (they pay by the tonne), after the passengers\' basics work: its rent alone does not pay for it, the freighters\' fees do. Small freighters (an ATR 72F, a 737F) need only a C stand and an 1 800 m runway, a 767F an E stand and 2 500 m; the big 747-8F needs an F stand and 3 300 m. Freight flights at night make noise.' },
   hotel: { name: 'Hotel', tab: 'other', price: 150 * MIO, w: 2, h: 2, oriented: false, joins: { any: 'road' }, tall: true, nights: 4, unlock: 3,
     upkeep: 0.02, staff: 0, needs: ['road'], gives: 'Rent every month, more with more passengers',
     why: 'A building that earns rent and a share of what passengers spend, month by month: a way to put spare money to work once the airport is busy.' },

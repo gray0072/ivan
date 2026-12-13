@@ -51,10 +51,10 @@ const Invest = {
     if (fl > 0 && inc > 0) return inc / fl;
     return INVEST_FLIGHT * countryDef().price;
   },
-  // the share of the day's income that is the landing and passenger fees (what an airline's discount takes a part of)
+  // the share of the day's income that is the landing, passenger, security and cargo fees (what an airline's discount takes a part of: Flights.chargeK cuts all four)
   feeShare() {
     let fee = 0, all = 0;
-    for (const h of game.finance.history.slice(-MONTHS_PER_YEAR)) for (const k of DAY_KINDS) if (h.in[k]) { all += h.in[k]; if (k === 'landing' || k === 'pax') fee += h.in[k]; }
+    for (const h of game.finance.history.slice(-MONTHS_PER_YEAR)) for (const k of DAY_KINDS) if (h.in[k]) { all += h.in[k]; if (k === 'landing' || k === 'pax' || k === 'security' || k === 'cargo') fee += h.in[k]; }
     return all > 0 ? fee / all : 0.6;
   },
   // … of a flight of a terminal kind: the fees differ (a low-cost flight pays half of a domestic one)
@@ -208,11 +208,32 @@ const Invest = {
         return { flights: 0, income: t.flights * k * 70 * FUEL_FEE_PER_T * price * DAYS_PER_MONTH };
       case 'hotel': return { flights: 0, income: (HOTEL_RENT + HOTEL_PER_PAX * dep / DAYS_PER_MONTH) * price };
       case 'offices': return { flights: 0, income: OFFICES_RENT * price };
-      case 'cargo': return { flights: 0, income: CARGO_RENT * price };
+      case 'cargo': return this.cargoIncome();
       case 'busStop': case 'rail': return { flights: 0, income: dep * TRANSIT_SHARE[type] * TICKET_SHARE[type] * price };
       case 'solar': return { flights: 0, income: Math.min(SOLAR_SAVING * price, Finance.energyOf().net) };
     }
     return null;
+  },
+  // (round 6 · group 6) what a freighter of an airline pays the airport for one flight: the landing (its weight) and the freight (its payload × CARGO_LOAD × CARGO_FEE_PER_T), at the
+  // cargo airlines' terminal kind (none: the domestic fees) and the normal charges
+  cargoFlight(type) {
+    const A = AIRCRAFT[type];
+    return A ? Math.round((A.mtow * LANDING_FEE_PER_T + (A.freight || 0) * CARGO_LOAD * CARGO_FEE_PER_T) * countryDef().price) : 0;
+  },
+  // the airlines a cargo terminal would let in now — those that lack nothing else — best INVEST_NEWCOMERS of them by their weight; the card's income: the forwarders' rent and their flights
+  // (the offer's flights, grown over a year) at what a flight of their aircraft pays → { n, ids, flights, fees, income }
+  cargoIncome() {
+    const price = countryDef().price, list = [];
+    for (const id of Object.keys(AIRLINES)) {
+      if (AIRLINES[id].kind !== 'cargo' || game.airlines[id] || !Airlines.flies(id)) continue;
+      const need = Airlines.needs(id);
+      if (need.length !== 1 || need[0].what !== 'cargo') continue;
+      const k = Airlines.kind(id), type = Airlines.typeFor(id);
+      list.push({ id, w: k.share * (Airlines.home(id) ? 2 : 1), f: (k.offer[0] + k.offer[1]) / 2 * INVEST_GROWTH, fee: this.cargoFlight(type) });
+    }
+    list.sort((a, b) => b.w - a.w || (a.id < b.id ? -1 : 1));
+    const top = list.slice(0, INVEST_NEWCOMERS), flights = top.reduce((s, x) => s + x.f, 0), fees = top.reduce((s, x) => s + x.f * x.fee, 0) * DAYS_PER_MONTH;
+    return { flights, income: CARGO_RENT * price + fees, n: list.length, ids: top.map((x) => x.id), fees, cond: fees > 0, gated: !(fees > 0), why: fees > 0 ? null : 'noAirline' };
   },
   // the card of a payback: price, a month's cost, and the income at k × the traffic → { flights, income, cost, profit, months, pays, cond, gated, why }
   // (round 4 · second pass, G1) a building that earns through flights (`inc.lets`) cannot promise more profit than INVEST_EARN_SHARE of what the airport earns a month (× the traffic at double):
@@ -272,8 +293,27 @@ const Invest = {
     } catch (e) { full = false; }
     const g = full ? INVEST_FULL_SHARE : INVEST_GROWTH;
     const val = (n, disc, k) => Math.max(1, Math.round(n * k * g)) * per * (1 - share * disc) * DAYS_PER_MONTH;
-    const one = (n, disc) => ({ flights: n, now: Math.round(val(n, disc, Airlines.seasonK(id))), peak: Math.round(val(n, disc, peak)) });
-    return { accept: one(o.flights, 0), discount: one(o.flights + (full ? 0 : 1), o.discount), seasonal: peak - Airlines.seasonK(id) > 0.05, full };
+    // (round 6 · group 6) each of the offer's terms (Airlines.terms): the flights a day now and when the deal ends, the money a month now and in season, and the money in all over the first
+    // OFFER_HORIZONS months — the airline's flights (with the year's growth) at the airport's income per flight, less the part of the fees the cut takes while the deal runs, plus the flights the deal adds
+    // when it ends (none while the airport is short of room for them); `vs` is the difference from full fees at each horizon
+    const T = Airlines.terms(o), season = Airlines.seasonK(id), out = {};
+    const total = (t, H) => {
+      const n = Math.max(1, Math.round(t.flights * g)), add = full ? 0 : t.bonus;
+      let s = 0;
+      for (let m = 1; m <= H; m++) s += (n * (m <= t.months ? 1 - share * t.cut : 1) + (m > t.months ? add : 0)) * per * DAYS_PER_MONTH;
+      return Math.round(s);
+    };
+    for (const k of Object.keys(T)) {
+      const t = T[k], x = { flights: t.flights, after: t.flights + (full ? 0 : t.bonus), cut: t.cut, months: t.months, bonus: full ? 0 : t.bonus,
+        now: Math.round(val(t.flights, t.cut, season)), peak: Math.round(val(t.flights, t.cut, peak)), total: {} };
+      for (const H of OFFER_HORIZONS) x.total[H] = total(t, H);
+      out[k] = x;
+    }
+    // an offer of an old save (one more flight at once): the extra flight counts only when there is room
+    if (T.discount && T.discount.old && full) { out.discount.flights = T.accept.flights; out.discount.now = Math.round(val(T.accept.flights, T.discount.cut, season)); out.discount.peak = Math.round(val(T.accept.flights, T.discount.cut, peak)); }
+    for (const k of Object.keys(out)) { out[k].vs = {}; for (const H of OFFER_HORIZONS) out[k].vs[H] = out[k].total[H] - out.accept.total[H]; }
+    out.seasonal = peak - season > 0.05; out.full = full;
+    return out;
   },
   // growing terminal b to its next size (round 4 · B34): the price difference (+ EXPAND_EXTRA), the wages and the upkeep the bigger size adds, and
   // what it lets in — only when the terminal is what is short (a desk, a gate row or the space named by the bottleneck line)

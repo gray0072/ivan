@@ -59,6 +59,9 @@ const AIRCRAFT_SHAPE = {
   a359: { dia: 5.96, belly: 2.0, nose: 1.5, tail: 0.24, sweep: 31.9, wingAt: 0.38, rootC: 11.5, tipC: 2.0, dih: 6, eng: [0.31], nac: [6.0, 1.7], fin: 8.8, finC: 10, finTip: 3.5, finSweep: 40, stab: 9.6, stabC: 4.6, tip: 'curved', tipH: 2.4, mask: true },
   a388: { dia: 7.14, hgt: 8.41, belly: 2.5, nose: 1.15, tail: 0.24, sweep: 33.5, wingAt: 0.36, rootC: 17, tipC: 4, dih: 5, eng: [0.33, 0.6], nac: [6.0, 1.6], fin: 12.5, finC: 13, finTip: 4.5, finSweep: 42, stab: 15, stabC: 6.5, tip: 'fence', tipH: 2.4 },
   b748f: { dia: 6.5, belly: 2.3, nose: 1.3, tail: 0.24, sweep: 37.5, wingAt: 0.38, rootC: 14, tipC: 3, dih: 6, eng: [0.35, 0.62], nac: [5.5, 1.55], fin: 10.5, finC: 11, finTip: 4, finSweep: 45, stab: 11, stabC: 5.5, tip: 'raked', hump: [24, 3.0] },
+  atr72f: { dia: 2.6, belly: 1.0, nose: 1.4, tail: 0.3, sweep: 2, wingAt: 0.42, rootC: 2.6, tipC: 1.5, dih: 2, eng: [0.3], nac: [5.6, 0.6], prop: 3.9, fin: 4.0, finC: 4.6, finTip: 2.4, finSweep: 34, stab: 3.8, stabC: 2.0 },
+  b738f: { dia: 3.76, belly: 1.2, nose: 1.55, tail: 0.25, sweep: 25, wingAt: 0.38, rootC: 6.0, tipC: 1.3, dih: 6, eng: [0.27], nac: [4.0, 1.0], fin: 7.0, finC: 6.4, finTip: 2.4, finSweep: 38, stab: 6.7, stabC: 3.0, tip: 'winglet', tipH: 2.4 },
+  b763f: { dia: 5.03, belly: 1.7, nose: 1.5, tail: 0.25, sweep: 31.5, wingAt: 0.39, rootC: 8.6, tipC: 1.9, dih: 6, eng: [0.3], nac: [5.2, 1.4], fin: 8.2, finC: 8.4, finTip: 3.2, finSweep: 40, stab: 8.6, stabC: 4.0 },
   gl7t: { dia: 2.7, belly: 1.2, nose: 1.8, tail: 0.3, sweep: 33, wingAt: 0.42, rootC: 5.0, tipC: 1.2, dih: 3, eng: [], nac: [3.5, 0.8], fin: 4.3, finC: 4.8, finTip: 2.6, finSweep: 45, stab: 5, stabC: 2.2, tip: 'winglet', tipH: 1.8 }
 };
 

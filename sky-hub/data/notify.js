@@ -23,7 +23,7 @@ const NOTIFY_CLASS = {
   taskNew: ['decision', 'routine'], offer: 'decision', talksDue: 'decision', chiefCandidates: 'decision', askNew: 'decision', askDone: 'decision',
   // ── routine: the airport running by itself ──
   taskExpired: 'routine', taskDone: 'routine', queueLong: 'routine', flightDiverted: 'routine', flightCancelled: 'routine',
-  airlineJoined: 'routine', airlineLeft: 'routine', airlineMoved: 'routine', airlineCut: 'routine', airlineGrew: 'routine',
+  airlineJoined: 'routine', airlineUpgraded: 'routine', airlineLeft: 'routine', airlineMoved: 'routine', airlineCut: 'routine', airlineGrew: 'routine',
   offerExpired: 'routine', discountEnded: 'routine', dawn: 'routine', night: 'routine', weather: 'routine', event: 'routine',
   eventEnd: 'routine', chainDone: 'routine', ploughed: 'routine', completed: 'routine', systemUp: 'routine', chiefLeft: 'routine',
   strikeEnd: 'routine', vettingDone: 'routine', holidays: 'routine', fluWave: 'routine', askLater: 'routine', askFailed: 'routine',

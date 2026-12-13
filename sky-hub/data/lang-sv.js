@@ -1885,5 +1885,62 @@ const TEXT_SV = {
   "Buy all ({n})": "Köp alla ({n})",
   "Buy {n} of {m}": "Köp {n} av {m}",
   "{k} more cost {rest}": "{k} till kostar {rest}",
-  "Jet bridges": "Flygbryggor"
+  "Jet bridges": "Flygbryggor",
+  "unlocks at rank {n}": "öppnas på rang {n}", // context: tail of a what-is-missing line, after a dot: "Needs an F stand: you have E · unlocks at rank 5"
+  "Needs a runway of {m} m: yours is {have} m": "Kräver en bana på {m} m: er är {have} m",
+  "no room for it on this map": "det finns inte plats för den på den här kartan",
+  "Needs a {code} stand": "Kräver en {code}-plats", // context: a C stand (English "a", before a consonant sound)
+  "Needs an {code} stand": "Kräver en {code}-plats", // context: an E / an F stand (English "an", before a vowel sound)
+  "you have {code}": "ni har {code}", // context: {code} is the best stand letter the airport has: C, E or F
+  "you have none": "ni har ingen",
+  "Needs fire category {n}: yours is {have}": "Kräver brandkategori {n}: er är {have}",
+  "Needs a cargo terminal": "Kräver en fraktterminal",
+  "Needs a low-cost terminal": "Kräver en lågpristerminal",
+  "Needs an international terminal": "Kräver en utrikesterminal",
+  "Needs a domestic terminal": "Kräver en inrikesterminal",
+  "Needs passport control in a terminal": "Kräver passkontroll i en terminal",
+  "Needs jet bridges at E stands": "Kräver flygbryggor vid E-platser",
+  "Everything is ready: wait for an offer from {names} (one comes every few months)": "Allt är klart: vänta på ett erbjudande från {names} (ett kommer var några månader)", // context: {names} are airline names
+  "No airline flies the {type} to this country": "Inget flygbolag flyger {type} till det här landet", // context: {type} is an aircraft name, e.g. Airbus A380-800
+  "{name} brings the {type} at the end of the month": "{name} skickar {type} vid månadens slut", // context: an airline that is already here swaps to a bigger aircraft at the night of the month change
+  "Then {names} must come: an offer comes every few months": "Sedan måste {names} komma: ett erbjudande kommer var några månader", // context: {names} are airline names, as a list
+  "Needs fire category {n}: yours is {have}; every fire truck adds one, up to {max}": "Kräver brandkategori {n}: er är {have}; varje brandbil lägger till en, upp till {max}",
+  "Needs rank {n} for runway {k}": "Bana {k} kräver rang {n}",
+  "Unlocks at rank {n}": "Öppnas på rang {n}",
+  "Build a stand first: a jet bridge is bought on its card": "Bygg en plats först: en flygbrygga köps på dess kort",
+  "A freighter pays for one flight: {list}": "Ett fraktplan betalar för en flygning: {list}", // context: {list}: aircraft names with prices, e.g. "ATR 72-600F 9 M, 737-800BCF 27 M"
+  "Cargo airlines that could come at once: {n}, {names}": "Fraktbolag som kan komma direkt: {n}, {names}",
+  "No cargo airline could come yet; each one says what it lacks in Airlines, \"Who comes if…\"": "Inget fraktbolag kan komma än; vad varje saknar står under Flygbolag, \"Vem kommer om…\"",
+  "Duty free: only international passengers buy here": "Taxfree: bara utrikespassagerare handlar här", // context: a note under a brand in the shop picker
+  "A chain of this country: the passengers know it": "En kedja från det här landet: passagerarna känner den", // context: a note under a brand in the shop picker
+  "A favourite in this country": "En favorit i det här landet", // context: a note under a brand in the shop picker
+  "Premium: international passengers spend more": "Premium: utrikespassagerare handlar för mer", // context: a note under a brand in the shop picker
+  "Cheap and quick: low-cost passengers like it": "Billigt och snabbt: lågprispassagerare gillar det", // context: a note under a brand in the shop picker
+  "Premium: low-cost passengers spend less here": "Premium: lågprispassagerare handlar för mindre här", // context: a note under a brand in the shop picker
+  "Cheap and quick: international passengers spend less here": "Billigt och snabbt: utrikespassagerare handlar för mindre här", // context: a note under a brand in the shop picker
+  "Not a favourite in this country": "Ingen favorit i det här landet", // context: a note under a brand in the shop picker
+  "Gifts and souvenirs: travellers buy them": "Presenter och souvenirer: resenärer köper dem", // context: a note under a brand in the shop picker
+  "Local café": "Lokalt kafé", // context: a generic shop of a terminal that has run out of chains; a local business, not a brand
+  "Local restaurant": "Lokal restaurang", // context: a generic shop of a terminal that has run out of chains
+  "Local shop": "Lokal butik", // context: a generic shop of a terminal that has run out of chains
+  "Local kiosk": "Lokal kiosk", // context: a generic shop of a terminal that has run out of chains
+  "The airport is short of what it would use: its flights may have no room, so the figures are cut and the flights a deal adds are not counted": "Flygplatsen saknar det den skulle använda: flygningarna kanske inte får plats, så siffrorna är nedskurna och flygningar som ett avtal tillför räknas inte",
+  "Accept at full fees": "Acceptera med full avgift", // context: button: the airline pays the full fees, no deal
+  "Discount for {y} years": "Rabatt i {y} år", // context: button: a fees discount that runs {y} years (2 or 4)
+  "Partnership for {y} years": "Partnerskap i {y} år", // context: button: a deeper fees cut that runs {y} years (2 or 4)
+  "A discount cuts the airline's fees for two years and brings one more flight a day at once. The money is for this airport as it is now.": "En rabatt sänker flygbolagets avgifter i två år och ger genast en flygning till per dag. Pengarna gäller flygplatsen som den är nu.", // context: help text of an offer made before the three-term offers (an old save)
+  "Pick what you want first. A discount costs you fees now and pays back with the flights the airline adds when the deal ends; full fees give the most money at first. The figures are for this airport as it is now.": "Välj vad du vill ha först. En rabatt kostar avgifter nu och betalar sig med de flygningar bolaget lägger till när avtalet tar slut; full avgift ger mest pengar i början. Siffrorna gäller flygplatsen som den är nu.",
+  "Most money in the first year": "Mest pengar första året", // context: a small tag on an offer term
+  "Most money in 5 years": "Mest pengar på 5 år", // context: a small tag on an offer term
+  "Most money in 3 years": "Mest pengar på 3 år", // context: a small tag on an offer term
+  "Most flights later": "Flest flygningar senare", // context: a small tag on an offer term
+  "{n} flight a day now|{n} flights a day now": "{n} flygning per dag nu|{n} flygningar per dag nu",
+  "Fees −{p} % for {m} months": "Avgifter −{p} % i {m} månader", // context: {m} is the length of the discount in months
+  "Full fees": "Full avgift",
+  "When it ends: +{n} flights a day ({t} in all)": "När det tar slut: +{n} flygningar per dag ({t} totalt)",
+  "Takes in: {a} in {h1} months, {b} in {h2} months, {c} in {h3} months": "Ger: {a} på {h1} månader, {b} på {h2} månader, {c} på {h3} månader", // context: money the airport takes in from this airline over 12 and 36 months
+  "Against full fees: {a} in {h1} months, {b} in {h2} months, {c} in {h3} months": "Mot full avgift: {a} på {h1} månader, {b} på {h2} månader, {c} på {h3} månader", // context: {a}, {b} are signed amounts, e.g. −12 M
+  "discount {p} % until {date}, then +{n} flights": "rabatt {p} % till {date}, sedan +{n} flygningar",
+  "{name} now flies the {type} here": "{name} flyger nu {type} hit",
+  "Others come later: {list}": "De andra kommer senare: {list}", // context: the cargo terminal info panel; {list} is airline names with what each still needs, e.g. "Bluebird (fire category 7: yours is 6)"
 };

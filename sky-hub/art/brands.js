@@ -34,7 +34,7 @@ const BrandArt = (() => {
     c.font = '900 ' + Math.max(4, Math.round(r * (glyph.length > 1 ? 0.95 : 1.3))) + 'px Arial, sans-serif';
     c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText(glyph, cx, cy + r * 0.06);
-    if (roomy && b.name) {
+    if (roomy && b.name && !b.generic) {     // (a generic local business has letters only: its name is translated, a sign is not)
       c.fillStyle = fg;
       const tx = cx + r + Math.max(2, h * 0.14), tw = x + w - tx - Math.max(2, h * 0.1);
       let size = Math.min(h * 0.42, 15);

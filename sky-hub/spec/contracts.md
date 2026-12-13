@@ -92,7 +92,7 @@ All start with `skyHub.`: `skyHub.game.v1`, `skyHub.checkpoints.v1`, `skyHub.rec
 
 Data formats follow `arlanda-rising` (read its `data/aircraft.js`, `data/airlines.js`, `data/brands.js`): the sim track writes the data, the art track draws from it.
 
-- **Aircraft types** (`data/aircraft.js`, `AIRCRAFT[id]`), ids fixed: `atr72`, `dh8d`, `e190`, `a220`, `a320`, `a321`, `b738`, `b38m`, `a330`, `b789`, `b77w`, `a359`, `a388`, `b748f`, `gl7t`. Every entry has the drawing fields `span`, `length` (m), `engines` (`'jet'`/`'prop'`), `engineCount` (2/4), `mount` (`'wing'`/`'tail'`), `wing` (`'low'`/`'high'`), `tail` (`'low'`/`'t'`), `decks` (1/2), `cargo` (true for freighters: no windows); the sim adds its own fields.
+- **Aircraft types** (`data/aircraft.js`, `AIRCRAFT[id]`), ids fixed: `atr72`, `dh8d`, `e190`, `a220`, `a320`, `a321`, `b738`, `b38m`, `a330`, `b789`, `b77w`, `a359`, `a388`, `b748f`, `gl7t`, and (round 6 · group 6) the smaller freighters `atr72f`, `b738f`, `b763f`. Every entry has the drawing fields `span`, `length` (m), `engines` (`'jet'`/`'prop'`), `engineCount` (2/4), `mount` (`'wing'`/`'tail'`), `wing` (`'low'`/`'high'`), `tail` (`'low'`/`'t'`), `decks` (1/2), `cargo` (true for freighters: no windows); the sim adds its own fields.
 - **Liveries** (`data/airlines.js`, `AIRLINES[id].livery`): one current livery per airline in arlanda-rising's livery format without `from`/`to`: `{ top, belly, line, line2, tail, titles, emblem }`, `emblem` as arlanda's emblem arrays (`['text', 'SAS', '#1f3f8f']` …).
 - **Brand signs** (`data/brands.js`, `BRANDS[id]`): `sign: [background, text]`, `glyph` (one or two letters), `name`.
 

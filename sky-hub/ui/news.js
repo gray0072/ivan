@@ -52,6 +52,7 @@ const News = (() => {
   GameEvents.on('flightCancelled', (e) => { if (live()) banner('❌ ' + tr('{no} cancelled: {why}', { no: e.f.no, why: tr(WHY[e.why] || e.why) }), 'flightCancelled'); });
   // (a long queue has no line: the HUD's badge, and the tray's task when the hands have it, say it while it lasts)
   GameEvents.on('airlineJoined', (e) => { if (live()) banner('🤝 ' + tr('{name} flies here: {n} a day', { name: alName(e.id), n: e.flights }), 'airlineJoined'); });
+  GameEvents.on('airlineUpgraded', (e) => { if (live() && AIRCRAFT[e.to]) banner('✈️ ' + tr('{name} now flies the {type} here', { name: alName(e.id), type: AIRCRAFT[e.to].name }), 'airlineUpgraded'); });
   GameEvents.on('airlineLeft', (e) => { if (live()) banner('👋 ' + tr('{name} left the airport', { name: alName(e.id) }), 'airlineLeft'); });
   GameEvents.on('offer', (e) => { if (live() && e.offer) banner('✉️ ' + tr('{name} wants to fly here', { name: alName(e.offer.airline) }), 'offer'); });
   GameEvents.on('offerExpired', (e) => { if (live() && e.offer) banner(tr('{name} gave up waiting for an answer', { name: alName(e.offer.airline) }), 'offerExpired'); });

@@ -333,6 +333,8 @@ const Advice = {
     if (firstFlight) {
       for (const { e, inv } of this.groups().pays) {
         if (inv.now.months > ADVICE_PAYBACK_MAX || !(e.price > 0)) continue;
+        // round 6 · group 6: a runway tool whose place in the count (the third runway) waits for a higher rank is not advised yet, whatever its card says
+        if (e.tool && TOOL_BY_ID[e.tool] && this.toolRank(TOOL_BY_ID[e.tool]) > game.rank) continue;
         let sub = '';
         try { const m = BuildInfo.of(e.type, e.o || {}).more; sub = m && m.need ? m.text : ''; } catch (err) { sub = ''; }
         const from = e.expand && e.grow ? this.growFrom(e) : null;
@@ -371,6 +373,7 @@ const Advice = {
     let best = null;
     for (const { e, inv } of this.groups().pays) {
       if (inv.now.months > ADVICE_PAYBACK_MAX || !(e.price > 0) || this.afford(e.price).state || !e.tool) continue;
+      if (TOOL_BY_ID[e.tool] && this.toolRank(TOOL_BY_ID[e.tool]) > game.rank) continue;
       if (!best || inv.now.months < best.inv.now.months) best = { e, inv };
     }
     if (!best) return null;

@@ -137,20 +137,55 @@ const Terminal = {
     if (!br) return false;
     return BRAND_PLACE_SIZES.indexOf(br.size) <= BRAND_PLACE_SIZES.indexOf(this.placeSize(b, i));
   },
-  // a brand may open here: in this country, the size fits, not already in this terminal, duty free only where
-  // passengers fly abroad
-  brandOk(b, i, brandId) {
+  // the brand's name as the player reads it: a chain's own spelling, never translated; a generic local business (BRANDS `generic`) is named by tr()
+  brandName(id) { const br = BRANDS[id]; return !br ? '' : br.generic ? tr(br.name) : br.name; },
+  // (round 6 · group 6) a brand may be here at all: in this country, the size fits, duty free only where passengers fly abroad (the places already let are not looked at)
+  brandAllowed(b, i, brandId) {
     const br = BRANDS[brandId];
     if (!br) return false;
     if (br.countries !== 'all' && br.countries.indexOf(game.country) < 0) return false;
     if (br.fit === 'intl' && !this.hasPassport(b)) return false;
-    if (!this.fits(b, i, brandId)) return false;
+    return this.fits(b, i, brandId);
+  },
+  // a brand may open here: allowed, and not already in this terminal (a generic local business may be in it any number of times)
+  brandOk(b, i, brandId) {
+    if (!this.brandAllowed(b, i, brandId)) return false;
+    if (BRANDS[brandId].generic) return true;
     this.ensure(b);
     return !b.shops.some((x, k) => x === brandId && k !== i);
   },
-  // the brands that may open in place i, the best earners first
-  brandsFor(b, i) {
-    return Object.keys(BRANDS).filter((id) => this.brandOk(b, i, id)).sort((x, y) => BRANDS[y].spend - BRANDS[x].spend || (x < y ? -1 : 1));
+  // the brands that may open in place i, the best earners first (by what each would bring a month here: its rent and the spending of the passengers the terminal has, or would
+  // have by its kind: brandValue); the generic local businesses only when `generic` asks for them
+  brandsFor(b, i, generic) {
+    const v = {};
+    const list = Object.keys(BRANDS).filter((id) => (generic || !BRANDS[id].generic) && this.brandOk(b, i, id));
+    for (const id of list) v[id] = this.brandValue(b, i, id);
+    return list.sort((x, y) => v[y] - v[x] || (x < y ? -1 : 1));
+  },
+  // (round 6 · group 6) the automatic fill only: taking place i with this brand must leave every other free place a different brand of its own (a unit place must not take
+  // the last kiosk brands: a kiosk place takes nothing else) — a matching of the free places to the brands that are left
+  leavesRoom(b, i, brandId) {
+    const used = {};
+    for (const x of b.shops) if (x) used[x] = 1;
+    used[brandId] = 1;
+    const free = [];
+    b.shops.forEach((x, k) => { if (!x && k !== i) free.push(k); });
+    const cand = free.map((k) => Object.keys(BRANDS).filter((id) => !BRANDS[id].generic && !used[id] && this.brandAllowed(b, k, id)));
+    const taken = {};
+    const tryPlace = (p, seen) => {
+      for (const id of cand[p]) {
+        if (seen[id]) continue;
+        seen[id] = 1;
+        if (!(id in taken) || tryPlace(taken[id], seen)) { taken[id] = p; return true; }
+      }
+      return false;
+    };
+    for (let p = 0; p < free.length; p++) if (!tryPlace(p, {})) return false;
+    return true;
+  },
+  // the generic local business for place i (no chain fits it: the country has none left)
+  genericFor(b, i) {
+    return this.placeSize(b, i) === 'kiosk' ? 'localkiosk' : ['localcafe', 'localfood', 'localshop'][i % 3];
   },
   // the night: a brand asks for each terminal's first free place (one a night) → [{ b, i, brand }]
   fillPlaces(rnd) {
@@ -159,36 +194,94 @@ const Terminal = {
       this.ensure(b);
       const i = b.shops.indexOf(null);
       if (i < 0) continue;
-      const list = this.brandsFor(b, i);
-      if (!list.length) continue;
-      // a local chain or an international one: the first few best earners, by chance
-      const pick = list[Math.floor(rnd() * Math.min(3, list.length))];
+      // a chain that leaves the other free places a chain of their own, else any chain that fits, else a local business (round 6 · group 6: a large terminal always fills)
+      const all = this.brandsFor(b, i), room = all.filter((id) => this.leavesRoom(b, i, id)), list = room.length ? room : all;
+      // the first few best earners, by chance
+      const pick = list.length ? list[Math.floor(rnd() * Math.min(3, list.length))] : this.genericFor(b, i);
       b.shops[i] = pick;
       out.push({ b, i, brand: pick });
       GameEvents.emit('brandOpened', { b, place: i, brand: pick });
     }
     return out;
   },
+  // ── (round 6 · group 6) who spends what: no brand is the best one everywhere ──
+  // the segment of a flight: dom (domestic), lcc (domestic leisure), intl (abroad), charter (abroad, leisure)
+  segOf(intl, leisure) { return intl ? (leisure ? 'charter' : 'intl') : (leisure ? 'lcc' : 'dom'); },
+  tierOf(id) { return BRAND_TIERS.budget.indexOf(id) >= 0 ? 'budget' : BRAND_TIERS.premium.indexOf(id) >= 0 ? 'premium' : 'mid'; },
+  // the country a chain comes from (a brand of one country is its own), or null
+  homeOf(id) { const br = BRANDS[id]; return BRAND_HOME[id] || (Array.isArray(br.countries) && br.countries.length === 1 ? br.countries[0] : null); },
+  popOf(id) { return (BRAND_POP[id] && BRAND_POP[id][game.country]) || 1; },
+  // × a brand's spend in place i of terminal b for the passengers of a segment: its tier and the crowd (the segment, the terminal's size), a chain of this country or a foreign one,
+  // the kind of shop, how popular the chain is in this country, a place bigger than the brand's own size (a kiosk brand in a shop place wastes it)
+  brandK(b, i, id, seg) {
+    const br = BRANDS[id];
+    if (br.kind === 'dutyfree') return BRAND_NORM * this.popOf(id) * Math.pow(BRAND_WASTE_K, Math.max(0, BRAND_PLACE_SIZES.indexOf(this.placeSize(b, i)) - BRAND_PLACE_SIZES.indexOf(br.size)));
+    const tier = this.tierOf(id), home = this.homeOf(id) === game.country;
+    const waste = Math.max(0, BRAND_PLACE_SIZES.indexOf(this.placeSize(b, i)) - BRAND_PLACE_SIZES.indexOf(br.size));
+    return BRAND_NORM * BRAND_TIER_K[tier][seg] * (home ? BRAND_HOME_K[seg] : BRAND_FOREIGN_K[seg]) * BRAND_KIND_K[br.kind][seg] * BRAND_SIZE_K[tier][b.size] * this.popOf(id) * Math.pow(BRAND_WASTE_K, waste);
+  },
+  // × SHOP_SPEND that brand `id` in place i draws from one departing passenger of a flight (intl, leisure) at full free time; `season` false: the family months' extra is averaged over the year
+  brandSpend(b, i, id, intl, leisure, season) {
+    const br = BRANDS[id];
+    if (br.fit === 'intl' && !intl) return 0;
+    let s = br.spend;
+    if (br.fit === 'business' && !leisure) s *= 1.3;
+    if (br.fit === 'leisure' && leisure) s *= 1.4;
+    if (br.fit === 'family') s *= season === false ? 1 + 0.5 * FAMILY_MONTHS.length / MONTHS_PER_YEAR : FAMILY_MONTHS.indexOf(Calendar.of().m) >= 0 ? 1.5 : 1;
+    return s * this.brandK(b, i, id, this.segOf(intl, leisure));
+  },
   // × SHOP_SPEND for a departing passenger of a terminal at full free time: 1 for the terminal's own cafés, plus every
   // brand's spend for the passengers it draws (a second brand of a kind shares them)
-  // (round 5 · group 2: `shops` asks it for another set of brands, the card's "what this one would add")
+  // (round 5 · group 2: `shops` asks it for another set of brands, the card's "what this one would add"; round 6 · group 6: `f.leisure` may stand for the airline's, the place
+  // and the crowd count: brandSpend)
   spendK(b, f, shops) {
     this.ensure(b);
-    const leisure = f && Airlines.leisure(f.al), intl = f && f.intl, m = Calendar.of().m;
+    const leisure = f ? (f.leisure !== undefined ? !!f.leisure : Airlines.leisure(f.al)) : false, intl = !!(f && f.intl);
     let k = 1;
     const seen = {};
-    for (const id of shops || b.shops) {
-      if (!id) continue;
-      const br = BRANDS[id];
-      if (br.fit === 'intl' && !intl) continue;
-      let s = br.spend;
-      if (br.fit === 'business' && !leisure) s *= 1.3;
-      if (br.fit === 'leisure' && leisure) s *= 1.4;
-      if (br.fit === 'family' && FAMILY_MONTHS.indexOf(m) >= 0) s *= 1.5;
+    (shops || b.shops).forEach((id, i) => {
+      if (!id) return;
+      const br = BRANDS[id], s = this.brandSpend(b, i, id, intl, leisure);
+      if (br.fit === 'intl' && !intl) return;
       seen[br.kind] = (seen[br.kind] || 0) + 1;
       k += s * Math.pow(BRAND_SAME_KIND, seen[br.kind] - 1);
-    }
+    });
     return k * TERMINAL_KINDS[b.kind].shops;
+  },
+  // the passengers a day of terminal b by kind of flight, for ranking the brands: the played day's or this month's schedule (flowOf), or, with no flights yet, what its kind would have
+  // → [{ intl, leisure, pax }]
+  valueFlow(b) {
+    const out = [];
+    for (const { f, pax } of this.flowOf(b)) out.push({ intl: !!f.intl, leisure: Airlines.leisure(f.al), pax });
+    if (out.length) return out;
+    const n = TERMINALS[b.kind][b.size].paxHour * BRAND_PAX_PER_HOUR;
+    const mix = b.kind === 'dom' ? [[false, false, 1]] : b.kind === 'intl' ? [[true, false, 0.65], [true, true, 0.35]] : [[false, true, 0.65], [true, true, 0.35]];
+    return mix.map(([intl, leisure, share]) => ({ intl, leisure, pax: n * share }));
+  },
+  // what brand `id` in place i is worth a month (money, against an empty place): its rent and what its customers add to the takings — the same sums as brandMoney, over valueFlow and with the
+  // family months averaged, so the list's order does not change with the season
+  brandValue(b, i, id) {
+    this.ensure(b);
+    const w = SHOP_SPEND * this.freeAvg() * countryDef().price * DAYS_PER_MONTH * TERMINAL_KINDS[b.kind].shops;
+    let s = 0;
+    for (const x of this.valueFlow(b)) s += x.pax * this.brandSpend(b, i, id, x.intl, x.leisure, false);
+    return BRANDS[id].rent * countryDef().price + s * w;
+  },
+  // (round 6 · group 6) why this brand does well (or badly) here, in a few words for the brand list: the strongest of what sets it apart for the terminal's main crowd, or ''
+  brandNote(b, i, id) {
+    const br = BRANDS[id], flow = this.valueFlow(b), by = {};
+    for (const x of flow) { const sg = this.segOf(x.intl, x.leisure); by[sg] = (by[sg] || 0) + x.pax; }
+    const seg = Object.keys(by).sort((a, c) => by[c] - by[a])[0], tier = this.tierOf(id), home = this.homeOf(id) === game.country, pop = this.popOf(id);
+    if (br.kind === 'dutyfree') return tr('Duty free: only international passengers buy here');
+    if (home && (seg === 'dom' || seg === 'lcc')) return tr('A chain of this country: the passengers know it');
+    if (pop >= 1.15) return tr('A favourite in this country');
+    if (tier === 'premium' && (seg === 'intl' || seg === 'charter')) return tr('Premium: international passengers spend more');
+    if (tier === 'budget' && (seg === 'lcc' || seg === 'charter')) return tr('Cheap and quick: low-cost passengers like it');
+    if (tier === 'premium' && (seg === 'lcc' || seg === 'charter')) return tr('Premium: low-cost passengers spend less here');
+    if (tier === 'budget' && seg === 'intl') return tr('Cheap and quick: international passengers spend less here');
+    if (!home && pop <= 0.85) return tr('Not a favourite in this country');
+    if (br.kind === 'shop' && (seg === 'intl' || seg === 'charter')) return tr('Gifts and souvenirs: travellers buy them');
+    return '';
   },
   // the brands' rent a month, every terminal (× the country's price level)
   rent() {

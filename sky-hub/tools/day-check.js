@@ -328,7 +328,7 @@ function checks() {
       out.no = Actions.answerOffer('no').ok && !game.offer && game.declined[o.airline] === game.month + OFFER_DECLINED_MONTHS;
       out.again = !Cheats.offer().includes('waiting') && !!game.offer && game.offer.airline !== o.airline;
       o = game.offer;
-      out.discount = Actions.answerOffer('discount').ok && game.airlines[o.airline].flights === o.flights + 1 && Airlines.feeK(o.airline) === 1 - o.discount;
+      out.discount = Actions.answerOffer('discount').ok && game.airlines[o.airline].flights === o.flights && game.airlines[o.airline].disc.bonus >= 1 && Airlines.feeK(o.airline) === 1 - o.terms.discount.cut;   // (round 6 · group 6: the discount is the same flights now, a deeper cut, more flights when it ends)
       out.today = game.day.flights.some((f) => f.al === o.airline);
       Cheats.offer(); const o2 = game.offer;
       for (let k = 0; k < OFFER_KEEP_MONTHS; k++) Month.skip();

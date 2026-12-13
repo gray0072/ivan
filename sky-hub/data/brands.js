@@ -1,8 +1,8 @@
 'use strict';
 
 // Sky Hub — the real shops, cafés and restaurants of the terminals' shop places (SPEC.md › Terminals: international
-// chains in every country plus each country's own chains a family knows at first sight: 64 in all — the local ones
-// first, then real international ones, no invented names). Each is shown as a simplified
+// chains in every country plus each country's own chains a family knows at first sight: 89 real ones in all, the local ones
+// first, then real international ones, no invented names; four generic "local" places (round 6 · group 6) fill a place no chain can). Each is shown as a simplified
 // sign made for the game (art/brands.js), never a copied logo. Read by sim/terminal.js (rent, spend, the free places
 // filled at night), the terminal's card and render/ (the signs). Each brand has:
 //   name     its exact spelling (never translated)
@@ -18,24 +18,27 @@
 //   countries 'all' or the countries where it has shops (contracts § 1 ids)
 //   sign     [background, text] colours of the game's sign; glyph: one or two letters (contracts § 6)
 //   check    what is still to be checked (an airport shop in that country, the colours)
+//   generic  (round 6 · group 6) a local business that is no chain: any number of them in a terminal, named by tr(), a sign of letters only; chosen only when no real chain is left for a place
+// After the list: BRAND_TIERS (budget / premium brands), BRAND_HOME (the country a chain comes from) and BRAND_POP (a chain's popularity by country) — how the passengers of each kind of terminal
+// feel about a brand (sim/terminal.js brandK); the numbers are the BRAND_* constants of constants.js.
 
 const BRAND_PLACE_SIZES = ['kiosk', 'unit', 'big'];
 
 const BRANDS = {
   // ---------- international ----------
-  starbucks: { name: 'Starbucks', kind: 'cafe', size: 'unit', rent: 110000, spend: 0.85, fit: 'all', countries: ['se', 'no', 'fi', 'es', 'gr'],
+  starbucks: { name: 'Starbucks', kind: 'cafe', size: 'unit', rent: 110000, spend: 0.75, fit: 'all', countries: ['se', 'no', 'fi', 'es', 'gr'],
     sign: ['#00704a', '#ffffff'], glyph: 'S', check: 'Iceland has no Starbucks (2026)' },
-  burgerking: { name: 'Burger King', kind: 'food', size: 'unit', rent: 115000, spend: 0.8, fit: 'family', countries: ['se', 'no', 'fi', 'es', 'gr'],
+  burgerking: { name: 'Burger King', kind: 'food', size: 'unit', rent: 115000, spend: 0.7, fit: 'family', countries: ['se', 'no', 'fi', 'es', 'gr'],
     sign: ['#f5ebdc', '#d62300'], glyph: 'BK', check: 'Burger King in Iceland' },
-  mcdonalds: { name: 'McDonald\'s', kind: 'food', size: 'unit', rent: 120000, spend: 0.8, fit: 'family', countries: ['se', 'no', 'fi', 'es', 'gr'],
+  mcdonalds: { name: 'McDonald\'s', kind: 'food', size: 'unit', rent: 120000, spend: 0.7, fit: 'family', countries: ['se', 'no', 'fi', 'es', 'gr'],
     sign: ['#da291c', '#ffc72c'], glyph: 'M', check: 'McDonald\'s left Iceland in 2009' },
-  lego: { name: 'LEGO', kind: 'kids', size: 'unit', rent: 90000, spend: 0.6, fit: 'family', countries: 'all',
+  lego: { name: 'LEGO', kind: 'kids', size: 'unit', rent: 90000, spend: 0.5, fit: 'family', countries: 'all',
     sign: ['#f90606', '#1a1a1a'], glyph: 'L', check: 'LEGO stores at the airports of each country' },
   dutyfree: { name: 'Duty Free', kind: 'dutyfree', size: 'big', rent: 250000, spend: 2.2, fit: 'intl', countries: 'all',
     sign: ['#1d1d1b', '#d4af37'], glyph: 'DF', check: 'a generic duty-free shop, not a brand' },
   hudson: { name: 'Hudson', kind: 'kiosk', size: 'kiosk', rent: 50000, spend: 0.45, fit: 'all', countries: ['es', 'gr'],
     sign: ['#021d46', '#ffffff'], glyph: 'H', check: 'Hudson (Avolta) shops in Spain and Greece' },
-  joe: { name: 'Joe & The Juice', short: 'Joe & Juice', kind: 'cafe', size: 'kiosk', rent: 80000, spend: 0.6, fit: 'business', countries: ['se', 'no', 'fi', 'is', 'es'],
+  joe: { name: 'Joe & The Juice', short: 'Joe & Juice', kind: 'cafe', size: 'kiosk', rent: 80000, spend: 0.5, fit: 'business', countries: ['se', 'no', 'fi', 'is', 'es'],
     sign: ['#510f8a', '#f2a7c3'], glyph: 'J', check: 'Joe & The Juice at Keflavík and Madrid' },
   kfc: { name: 'KFC', kind: 'food', size: 'unit', rent: 105000, spend: 0.6, fit: 'all', countries: 'all',
     sign: ['#e4002b', '#ffffff'], glyph: 'KF', check: 'KFC at the airports of each country (Iceland: its restaurants in Reykjavík)' },
@@ -47,16 +50,16 @@ const BRANDS = {
     sign: ['#8f3d53', '#1a1a1a'], glyph: 'SZ', check: 'its airport cafés in each of these countries' },
   swarovski: { name: 'Swarovski', kind: 'shop', size: 'kiosk', rent: 100000, spend: 0.5, fit: 'leisure', countries: 'all',
     sign: ['#0f0f8a', '#e8eef7'], glyph: 'SW', check: 'its airport boutiques' },
-  pandora: { name: 'Pandora', kind: 'shop', size: 'kiosk', rent: 95000, spend: 0.5, fit: 'leisure', countries: 'all',
+  pandora: { name: 'Pandora', kind: 'shop', size: 'kiosk', rent: 95000, spend: 0.45, fit: 'leisure', countries: 'all',
     sign: ['#fecdcd', '#2b2b2b'], glyph: 'P', check: 'its airport shops' },
   lindt: { name: 'Lindt', kind: 'shop', size: 'unit', rent: 100000, spend: 0.5, fit: 'family', countries: 'all',
     sign: ['#a3297a', '#f3d98b'], glyph: 'Li', check: 'its airport shops' },
   // ---------- Sweden ----------
   pressbyran: { name: 'Pressbyrån', kind: 'kiosk', size: 'kiosk', rent: 45000, spend: 0.45, fit: 'all', countries: ['se'],
     sign: ['#952b04', '#ffffff'], glyph: 'P', check: '' },
-  espresso: { name: 'Espresso House', short: 'Espresso', kind: 'cafe', size: 'unit', rent: 100000, spend: 0.8, fit: 'all', countries: ['se', 'no', 'fi'],
+  espresso: { name: 'Espresso House', short: 'Espresso', kind: 'cafe', size: 'unit', rent: 100000, spend: 0.75, fit: 'all', countries: ['se', 'no', 'fi'],
     sign: ['#8a0f51', '#ffffff'], glyph: 'E', check: '' },
-  max: { name: 'Max', kind: 'food', size: 'unit', rent: 110000, spend: 0.8, fit: 'family', countries: ['se', 'no'],
+  max: { name: 'Max', kind: 'food', size: 'unit', rent: 110000, spend: 0.7, fit: 'family', countries: ['se', 'no'],
     sign: ['#fa4273', '#ffffff'], glyph: 'M', check: '' },
   waynes: { name: 'Wayne\'s Coffee', short: 'Wayne\'s', kind: 'cafe', size: 'unit', rent: 85000, spend: 0.6, fit: 'all', countries: ['se'],
     sign: ['#285a16', '#f5e6b0'], glyph: 'W', check: 'its café at Arlanda' },
@@ -73,7 +76,7 @@ const BRANDS = {
     sign: ['#a8430f', '#ffe9b8'], glyph: 'DL', check: 'its airport shops' },
   kaffebrenneriet: { name: 'Kaffebrenneriet', short: 'Kaffebr.', kind: 'cafe', size: 'unit', rent: 85000, spend: 0.7, fit: 'business', countries: ['no'],
     sign: ['#2e4f22', '#e7d9b9'], glyph: 'K', check: 'its airport shops' },
-  peppes: { name: 'Peppes Pizza', short: 'Peppes', kind: 'food', size: 'unit', rent: 95000, spend: 0.75, fit: 'family', countries: ['no'],
+  peppes: { name: 'Peppes Pizza', short: 'Peppes', kind: 'food', size: 'unit', rent: 95000, spend: 0.7, fit: 'family', countries: ['no'],
     sign: ['#cc3347', '#ffffff'], glyph: 'P', check: 'at Oslo airport' },
   bakerhansen: { name: 'Baker Hansen', short: 'Baker H.', kind: 'cafe', size: 'kiosk', rent: 65000, spend: 0.5, fit: 'all', countries: ['no'],
     sign: ['#e2f49a', '#6b3a1a'], glyph: 'BH', check: 'its bakery café at Oslo airport' },
@@ -86,9 +89,9 @@ const BRANDS = {
   // ---------- Finland ----------
   rkioski: { name: 'R-kioski', kind: 'kiosk', size: 'kiosk', rent: 45000, spend: 0.45, fit: 'all', countries: ['fi'],
     sign: ['#004a99', '#ffffff'], glyph: 'R', check: '' },
-  roberts: { name: 'Robert\'s Coffee', short: 'Robert\'s', kind: 'cafe', size: 'unit', rent: 85000, spend: 0.75, fit: 'all', countries: ['fi'],
+  roberts: { name: 'Robert\'s Coffee', short: 'Robert\'s', kind: 'cafe', size: 'unit', rent: 85000, spend: 0.7, fit: 'all', countries: ['fi'],
     sign: ['#4f4022', '#ffffff'], glyph: 'R', check: '' },
-  hesburger: { name: 'Hesburger', kind: 'food', size: 'unit', rent: 100000, spend: 0.75, fit: 'family', countries: ['fi'],
+  hesburger: { name: 'Hesburger', kind: 'food', size: 'unit', rent: 100000, spend: 0.7, fit: 'family', countries: ['fi'],
     sign: ['#f94706', '#f3e6c8'], glyph: 'H', check: 'at Helsinki airport' },
   marimekko: { name: 'Marimekko', kind: 'shop', size: 'unit', rent: 120000, spend: 0.7, fit: 'leisure', countries: ['fi'],
     sign: ['#f4ee9a', '#1a1a1a'], glyph: 'M', check: '' },
@@ -120,7 +123,7 @@ const BRANDS = {
   // ---------- Spain ----------
   montaditos: { name: '100 Montaditos', short: 'Montaditos', kind: 'food', size: 'unit', rent: 90000, spend: 0.7, fit: 'leisure', countries: ['es'],
     sign: ['#6b462e', '#ffffff'], glyph: '100', check: 'its airport bars' },
-  pans: { name: 'Pans & Company', short: 'Pans & Co', kind: 'food', size: 'unit', rent: 95000, spend: 0.75, fit: 'all', countries: ['es'],
+  pans: { name: 'Pans & Company', short: 'Pans & Co', kind: 'food', size: 'unit', rent: 95000, spend: 0.7, fit: 'all', countries: ['es'],
     sign: ['#cc3347', '#ffffff'], glyph: 'P', check: '' },
   rodilla: { name: 'Rodilla', kind: 'cafe', size: 'kiosk', rent: 60000, spend: 0.55, fit: 'business', countries: ['es'],
     sign: ['#29a349', '#ffffff'], glyph: 'R', check: 'at Madrid airport' },
@@ -141,7 +144,7 @@ const BRANDS = {
   // ---------- Greece ----------
   everest: { name: 'Everest', kind: 'cafe', size: 'kiosk', rent: 60000, spend: 0.55, fit: 'all', countries: ['gr'],
     sign: ['#2e466b', '#ffffff'], glyph: 'E', check: '' },
-  goodys: { name: 'Goody\'s Burger House', short: 'Goody\'s', kind: 'food', size: 'unit', rent: 95000, spend: 0.75, fit: 'family', countries: ['gr'],
+  goodys: { name: 'Goody\'s Burger House', short: 'Goody\'s', kind: 'food', size: 'unit', rent: 95000, spend: 0.7, fit: 'family', countries: ['gr'],
     sign: ['#f94706', '#ffffff'], glyph: 'G', check: 'at Athens airport' },
   grigoris: { name: 'Grigoris', kind: 'food', size: 'kiosk', rent: 65000, spend: 0.6, fit: 'all', countries: ['gr'],
     sign: ['#f98806', '#ffffff'], glyph: 'Γ', check: 'its airport shops; the sign\'s letter' },
@@ -156,5 +159,93 @@ const BRANDS = {
   mastiha: { name: 'Mastiha Shop', short: 'Mastiha', kind: 'shop', size: 'kiosk', rent: 80000, spend: 0.45, fit: 'leisure', countries: ['gr'],
     sign: ['#cdfecd', '#1a1a1a'], glyph: 'Ms', check: 'its shop at Athens airport' },
   public: { name: 'Public', kind: 'shop', size: 'unit', rent: 110000, spend: 0.5, fit: 'all', countries: ['gr'],
-    sign: ['#5a1f16', '#ffd400'], glyph: 'Pu', check: 'its shop at Athens airport' }
+    sign: ['#5a1f16', '#ffd400'], glyph: 'Pu', check: 'its shop at Athens airport' },
+  // ---------- (round 6 · group 6) more real chains, so that a large international terminal (30 places) can be filled in every country ----------
+  costa: { name: 'Costa Coffee', short: 'Costa', kind: 'cafe', size: 'unit', rent: 90000, spend: 0.65, fit: 'all', countries: ['se', 'no', 'fi', 'es', 'gr'],
+    sign: ['#6e1a35', '#6ad0ff'], glyph: 'C', check: 'its airport cafés in each of these countries' },
+  illy: { name: 'illy', kind: 'cafe', size: 'kiosk', rent: 75000, spend: 0.5, fit: 'business', countries: 'all',
+    sign: ['#1a1a1a', '#e31837'], glyph: 'i', check: 'its espressamente airport counters' },
+  lavazza: { name: 'Lavazza', kind: 'cafe', size: 'kiosk', rent: 70000, spend: 0.5, fit: 'all', countries: 'all',
+    sign: ['#0e2f7a', '#6ad0ff'], glyph: 'LZ', check: 'its airport counters' },
+  haagendazs: { name: 'Häagen-Dazs', kind: 'food', size: 'kiosk', rent: 65000, spend: 0.4, fit: 'leisure', countries: 'all',
+    sign: ['#25110c', '#6ad0ff'], glyph: 'HD', check: 'its airport counters' },
+  pizzahut: { name: 'Pizza Hut', kind: 'food', size: 'unit', rent: 90000, spend: 0.55, fit: 'family', countries: 'all',
+    sign: ['#b315a0', '#ffffff'], glyph: 'PH', check: 'its airport restaurants' },
+  sbarro: { name: 'Sbarro', kind: 'food', size: 'unit', rent: 85000, spend: 0.5, fit: 'family', countries: ['se', 'no', 'fi', 'es', 'gr'],
+    sign: ['#aa744d', '#fbeccc'], glyph: 'Sb', check: 'its airport counters' },
+  swatch: { name: 'Swatch', kind: 'shop', size: 'kiosk', rent: 85000, spend: 0.4, fit: 'leisure', countries: 'all',
+    sign: ['#bfbfbf', '#1a1a1a'], glyph: 'W', check: 'its airport shops' },
+  victorinox: { name: 'Victorinox', kind: 'shop', size: 'kiosk', rent: 95000, spend: 0.45, fit: 'leisure', countries: 'all',
+    sign: ['#e23e1a', '#1a1a1a'], glyph: 'V', check: 'its airport boutiques' },
+  rayban: { name: 'Ray-Ban', kind: 'shop', size: 'kiosk', rent: 105000, spend: 0.5, fit: 'leisure', countries: 'all',
+    sign: ['#5a5a5a', '#e8c25a'], glyph: 'RB', check: 'its airport shops' },
+  sunglasshut: { name: 'Sunglass Hut', short: 'Sunglass H.', kind: 'shop', size: 'kiosk', rent: 100000, spend: 0.45, fit: 'leisure', countries: 'all',
+    sign: ['#e1f200', '#1a1a1a'], glyph: 'SH', check: 'its airport shops' },
+  montblanc: { name: 'Montblanc', kind: 'shop', size: 'kiosk', rent: 130000, spend: 0.5, fit: 'all', countries: 'all',
+    sign: ['#8b243e', '#ffd400'], glyph: 'MB', check: 'its airport boutiques' },
+  loccitane: { name: 'L\'Occitane', short: 'Occitane', kind: 'shop', size: 'kiosk', rent: 100000, spend: 0.45, fit: 'leisure', countries: 'all',
+    sign: ['#f0b323', '#2b4a1f'], glyph: 'LO', check: 'its airport boutiques' },
+  hugoboss: { name: 'Hugo Boss', kind: 'shop', size: 'unit', rent: 125000, spend: 0.5, fit: 'business', countries: 'all',
+    sign: ['#3a3e43', '#6ad0ff'], glyph: 'HB', check: 'its airport shops' },
+  lacoste: { name: 'Lacoste', kind: 'shop', size: 'unit', rent: 115000, spend: 0.5, fit: 'leisure', countries: 'all',
+    sign: ['#006a4e', '#6ad0ff'], glyph: 'La', check: 'its airport shops' },
+  bodyshop: { name: 'The Body Shop', short: 'Body Shop', kind: 'shop', size: 'unit', rent: 100000, spend: 0.45, fit: 'all', countries: 'all',
+    sign: ['#a6d96a', '#13421e'], glyph: 'BS', check: 'its airport shops' },
+  godiva: { name: 'Godiva', kind: 'shop', size: 'kiosk', rent: 95000, spend: 0.45, fit: 'family', countries: 'all',
+    sign: ['#6a6b15', '#f3d98b'], glyph: 'G', check: 'its airport boutiques' },
+  samsonite: { name: 'Samsonite', kind: 'shop', size: 'unit', rent: 110000, spend: 0.5, fit: 'business', countries: 'all',
+    sign: ['#2e78c6', '#ffffff'], glyph: 'Sa', check: 'its airport shops' },
+  tommy: { name: 'Tommy Hilfiger', short: 'Tommy H.', kind: 'shop', size: 'unit', rent: 115000, spend: 0.5, fit: 'leisure', countries: 'all',
+    sign: ['#0d2b5e', '#e8434b'], glyph: 'TH', check: 'its airport shops' },
+  hamleys: { name: 'Hamleys', kind: 'kids', size: 'unit', rent: 90000, spend: 0.5, fit: 'family', countries: 'all',
+    sign: ['#8a1f79', '#6ad0ff'], glyph: 'Ha', check: 'its airport toy shops' },
+  buildabear: { name: 'Build-A-Bear', short: 'BuildABear', kind: 'kids', size: 'unit', rent: 85000, spend: 0.5, fit: 'family', countries: 'all',
+    sign: ['#f78d87', '#7a3b1f'], glyph: 'BB', check: 'its airport workshops' },
+  disney: { name: 'Disney Store', short: 'Disney', kind: 'kids', size: 'unit', rent: 95000, spend: 0.5, fit: 'family', countries: 'all',
+    sign: ['#183cb5', '#f6d34a'], glyph: 'Di', check: 'its airport stores' },
+  relay: { name: 'Relay', kind: 'kiosk', size: 'kiosk', rent: 50000, spend: 0.4, fit: 'all', countries: ['is', 'es', 'gr'],
+    sign: ['#ef0169', '#fff3d6'], glyph: 'Re', check: 'its airport newsagents (Lagardère Travel Retail)' },
+  seveneleven: { name: '7-Eleven', kind: 'kiosk', size: 'kiosk', rent: 55000, spend: 0.35, fit: 'all', countries: ['se', 'no', 'fi'],
+    sign: ['#dc9059', '#0b5a30'], glyph: '7', check: 'its shops at the airports of the three countries' },
+  // Iceland's own, so that its large international terminal has enough
+  rammagerdin: { name: 'Rammagerðin', kind: 'shop', size: 'unit', rent: 105000, spend: 0.55, fit: 'leisure', countries: ['is'],
+    sign: ['#49698d', '#f1e6cc'], glyph: 'Ra', check: 'its design and gift shop at Keflavík' },
+  opticalstudio: { name: 'Optical Studio', short: 'Optical', kind: 'shop', size: 'kiosk', rent: 70000, spend: 0.4, fit: 'all', countries: ['is'],
+    sign: ['#0f9498', '#ffffff'], glyph: 'OS', check: 'its shop at Keflavík' },
+  // the fallback of a terminal that has run out of chains (sim/terminal.js fillPlaces): a local business, any number of them, never a chain; named by tr(), a sign of letters only
+  localcafe: { name: 'Local café', generic: true, kind: 'cafe', size: 'unit', rent: 40000, spend: 0.3, fit: 'all', countries: 'all',
+    sign: ['#5b6b7a', '#ffffff'], glyph: 'Lc', check: 'generic: no brand' },
+  localfood: { name: 'Local restaurant', generic: true, kind: 'food', size: 'unit', rent: 40000, spend: 0.3, fit: 'all', countries: 'all',
+    sign: ['#5b6b7a', '#ffffff'], glyph: 'Lr', check: 'generic: no brand' },
+  localshop: { name: 'Local shop', generic: true, kind: 'shop', size: 'unit', rent: 40000, spend: 0.3, fit: 'all', countries: 'all',
+    sign: ['#5b6b7a', '#ffffff'], glyph: 'Ls', check: 'generic: no brand' },
+  localkiosk: { name: 'Local kiosk', generic: true, kind: 'kiosk', size: 'kiosk', rent: 25000, spend: 0.25, fit: 'all', countries: 'all',
+    sign: ['#5b6b7a', '#ffffff'], glyph: 'Lk', check: 'generic: no brand' }
+};
+
+// (round 6 · group 6) how a brand is felt by the passengers (sim/terminal.js brandK; the multipliers are BRAND_* in constants.js). Only what differs from the default is listed:
+// tier — budget (cheap and quick: low-cost passengers, a small airport's crowd), mid (the default), premium (international and business passengers, a big hub's crowd);
+// home — the country a chain comes from (a brand of one country has it by itself); popularity by country — × the brand's spend there (the chain's weight in that market).
+const BRAND_TIERS = {
+  budget: ['burgerking', 'mcdonalds', 'hudson', 'kfc', 'subway', 'dominos', 'pressbyran', 'apotek', 'narvesen', 'norli', 'rkioski', 'hesburger', 'kotipizza', 'eymundsson',
+    'montaditos', 'pans', 'telepizza', 'alehop', 'casadellibro', 'everest', 'goodys', 'grigoris', 'mikel', 'pizzahut', 'sbarro', 'relay', 'seveneleven', 'buildabear', 'localkiosk'],
+  premium: ['dutyfree', 'frihofnin', 'swarovski', 'lindt', 'hellyhansen', 'marimekko', 'stockmann', 'northface66', 'bluelagoon', 'desigual', 'tous', 'korres', 'illy',
+    'victorinox', 'rayban', 'sunglasshut', 'montblanc', 'loccitane', 'hugoboss', 'lacoste', 'godiva', 'tommy', 'rammagerdin', 'hamleys', 'disney']
+};
+const BRAND_HOME = { espresso: 'se', max: 'se', olearys: 'se', kicks: 'se' };
+const BRAND_POP = {
+  starbucks: { se: 0.9, no: 0.9, fi: 0.95, es: 1.0, gr: 1.25 },
+  burgerking: { se: 0.8, no: 0.85, fi: 0.8, es: 1.15, gr: 0.9 },
+  mcdonalds: { se: 1.1, no: 0.95, fi: 1.0, es: 1.1, gr: 1.05 },
+  kfc: { se: 0.9, no: 0.85, fi: 0.9, is: 1.15, es: 1.0, gr: 1.15 },
+  dominos: { se: 1.0, no: 1.1, is: 1.2, es: 1.1, gr: 1.1 },
+  subway: { se: 1.05, no: 0.9, fi: 0.9, is: 1.1, es: 0.95, gr: 0.9 },
+  joe: { se: 1.1, no: 1.2, fi: 1.1, is: 1.0, es: 0.8 },
+  segafredo: { se: 0.9, no: 0.9, fi: 0.9, es: 1.1, gr: 1.15 },
+  costa: { se: 0.9, no: 0.9, fi: 0.85, es: 1.0, gr: 1.1 },
+  lego: { se: 1.0, no: 1.1, fi: 0.9, is: 1.1, es: 0.95, gr: 0.9 },
+  hudson: { es: 1.1, gr: 1.0 },
+  swarovski: { se: 0.9, no: 0.9, fi: 0.9, is: 0.9, es: 1.1, gr: 1.1 },
+  pandora: { se: 1.1, no: 1.1, fi: 1.05, is: 1.0, es: 0.95, gr: 0.95 },
+  lindt: { se: 1.0, no: 1.0, fi: 1.0, is: 1.1, es: 1.0, gr: 1.0 }
 };

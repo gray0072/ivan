@@ -1,6 +1,7 @@
 'use strict';
 
-// Sky Hub — the 15 aircraft types (spec/contracts.md § 6: the ids and the drawing fields are fixed), as plain data.
+// Sky Hub — the 18 aircraft types (spec/contracts.md § 6: the ids and the drawing fields are fixed), as plain data. Round 6 · group 6 added three real freighters — the ATR 72-600F,
+// the Boeing 737-800 converted freighter and the Boeing 767-300F — so that cargo airlines can come at rank 3, long before the 747-8F's 3 300 m runway and F stand (rank 4 and 5).
 // Read by sim/ (schedule, flights, stands, turnaround, market, airlines), render/aircraft.js (the drawing fields) and
 // the screens. Each type has:
 //   drawing (contracts § 6): name, span, length (m), engines 'jet' | 'prop', engineCount 2 | 4, mount 'wing' | 'tail',
@@ -59,6 +60,15 @@ const AIRCRAFT = {
   b748f: { name: 'Boeing 747-8F', span: 68.4, length: 76.25, engines: 'jet', engineCount: 4, mount: 'wing', wing: 'low', tail: 'low', decks: 1, cargo: true,
     mtow: 447.7, seats: 0, freight: 137, turn: 120, code: 'F', fire: 9, runway: 3300,
     src: 'en.wikipedia Boeing 747-8 (-8F: 68.4 m span, 76.25 m long, MTOW 447.7 t, 137.7 t of freight)', check: 'a freighter may use a lower fire category than the passenger 747' },
+  atr72f: { name: 'ATR 72-600F', span: 27.05, length: 27.17, engines: 'prop', engineCount: 2, mount: 'wing', wing: 'high', tail: 't', decks: 1, cargo: true,
+    mtow: 23, seats: 0, freight: 8, turn: 30, code: 'C', fire: 5, runway: 1800,
+    src: 'atr-aircraft.com ATR 72-600F (the cargo version of the ATR 72: MTOW 23 t, about 8 t of freight)', check: 'payload 7.5–8.5 t by the cargo door and the fit' },
+  b738f: { name: 'Boeing 737-800BCF', span: 35.79, length: 39.47, engines: 'jet', engineCount: 2, mount: 'wing', wing: 'low', tail: 'low', decks: 1, cargo: true,
+    mtow: 79, seats: 0, freight: 23, turn: 40, code: 'C', fire: 7, runway: 1800,
+    src: 'boeing.com 737-800 converted freighter (BCF / SF): 35.79 m span, 39.47 m long, MTOW 79 t, about 23 t of freight', check: 'payload 22–24 t' },
+  b763f: { name: 'Boeing 767-300F', span: 47.57, length: 54.94, engines: 'jet', engineCount: 2, mount: 'wing', wing: 'low', tail: 'low', decks: 1, cargo: true,
+    mtow: 186.9, seats: 0, freight: 52, turn: 70, code: 'E', fire: 8, runway: 2500,
+    src: 'en.wikipedia Boeing 767 (-300F: 47.57 m span, 54.94 m long, MTOW 186.9 t, about 52 t of freight)', check: 'the game has no D stands: a 48 m span takes an E stand; fire category 8 by its length' },
   gl7t: { name: 'Bombardier Global 7500', span: 31.7, length: 33.8, engines: 'jet', engineCount: 2, mount: 'tail', wing: 'low', tail: 't', decks: 1, cargo: false,
     mtow: 52.2, seats: 14, turn: 30, code: 'C', fire: 6, runway: 1800,
     src: 'businessaircraft.bombardier.com Global 7500 (31.7 m span, 33.8 m long, MTOW 52.2 t, up to 19 passengers)', check: 'fire category 6 by its length; seats as flown 12–14' }

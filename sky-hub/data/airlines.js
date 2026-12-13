@@ -9,8 +9,9 @@
 // from their real, public business model (how hard they bargain over airport charges, how short their turnarounds
 // are, how much punctuality matters to them) — never from anything a real company did wrong. The game is a free
 // non-commercial fan game, not affiliated with any of them. Only airlines flying in 2026 are listed: a closed one
-// (Play, Flyr, NextJet, Niceair …) is never added. Freighters are only the game's 747-8F, so a real cargo airline
-// of smaller aircraft is drawn on it (its `check` says so).
+// (Play, Flyr, NextJet, Niceair …) is never added. Freighters are the ATR 72-600F, the 737-800BCF, the 767-300F and the 747-8F (round 6 · group 6: before, every cargo
+// airline was drawn on the 747-8F, which needs a 3 300 m runway and an F stand, rank 4 and 5, while cargo opens at rank 3). An airline brings the first of its `types` that
+// the airport takes, so a list goes from the biggest to the smallest (Emirates and Qatar: the A380 first, the first A380 flight of the owner's ask).
 // Read by sim/ (airlines, market, schedule, flights, meters), the Airlines screen and render/ (the liveries).
 //
 // AIRLINE_KINDS[kind]: the defaults of a kind —
@@ -82,9 +83,9 @@ const AIRLINES = {
   amapola: { name: 'Amapola Flyg', code: 'AMP', kind: 'regional', home: 'se', countries: ['se'], types: ['atr72'],
     livery: { top: '#f7f6f3', belly: '#e8e2d8', line: '#c8321e', tail: '#f93f10', titles: 'AMAPOLA', emblem: ['circle', '#ffffff', 'A', '#c8321e'] },
     src: 'amapolaflyg.se: a Swedish regional and charter airline (Amapola Flyg) flying turboprops on small routes', check: 'its flight-number prefix, its fleet (the game draws an ATR 72) and its colours' },
-  westair: { name: 'West Air Sweden', code: 'SWN', kind: 'cargo', home: 'se', countries: 'all', types: ['b748f'],
+  westair: { name: 'West Air Sweden', code: 'SWN', kind: 'cargo', home: 'se', countries: 'all', types: ['atr72f'],
     livery: { top: '#eef1f3', belly: '#c7ccd0', line: '#8cc04b', tail: '#0d4d77', titles: 'WEST AIR', emblem: ['text', 'WA', '#ffffff', 'plain'] },
-    src: 'westatlantic.eu: a Swedish cargo airline flying night mail and parcel routes for postal and express customers', check: 'its code; it flies turboprop and regional jet freighters, not 747-8Fs (the game\'s only freighter)' },
+    src: 'westatlantic.eu: a Swedish cargo airline flying night mail and parcel routes for postal and express customers', check: 'its code; it flies ATR 72 turboprop (and regional jet) freighters: the game draws the ATR 72-600F' },
   // ---------- Norway ----------
   norwegian: { name: 'Norwegian', code: 'DY', kind: 'lcc', home: 'no', countries: 'all', types: ['b738', 'b38m'],
     temper: { patience: 0.9, charges: 1.3, turn: 30 },
@@ -127,9 +128,9 @@ const AIRLINES = {
   ernir: { name: 'Eagle Air Iceland', code: 'ERN', kind: 'regional', home: 'is', countries: ['is'], types: ['dh8d'],
     livery: { top: '#f7f7f4', belly: '#e4e4dc', line: '#8a1f2b', tail: '#871d27', titles: 'EAGLE AIR', emblem: ['bird', '#ffffff'] },
     src: 'ernir.is: Flugfélagið Ernir, an Icelandic airline from Reykjavík to the Westman Islands, Höfn and the Westfjords', check: 'its fleet (it flies small aircraft; the game draws a Dash 8-400) and its code' },
-  bluebird: { name: 'Bluebird Nordic', code: 'BBD', kind: 'cargo', home: 'is', countries: 'all', types: ['b748f'],
+  bluebird: { name: 'Bluebird Nordic', code: 'BBD', kind: 'cargo', home: 'is', countries: 'all', types: ['b738f'],
     livery: { top: '#eef2f6', belly: '#c6d3e0', line: '#8a1f2b', tail: '#1f77d0', titles: 'BLUEBIRD', emblem: ['bird', '#ffffff'] },
-    src: 'bluebird.is: an Icelandic cargo airline flying night freight and parcels in the North Atlantic and Europe', check: 'its code; it flies 737 freighters, not 747-8Fs (the game\'s only freighter)' },
+    src: 'bluebird.is: an Icelandic cargo airline flying night freight and parcels in the North Atlantic and Europe', check: 'its code; it flies 737 freighters: the game draws the 737-800BCF' },
   // ---------- Spain ----------
   iberia: { name: 'Iberia', code: 'IB', kind: 'national', home: 'es', countries: 'all', types: ['a320', 'a321'],
     livery: { top: '#f7f7f7', belly: '#e9e9e9', line: '#f7f7f7', tail: '#a8141f', titles: 'IBERIA', emblem: ['bands', ['#f9b000', '#f47a20']] },
@@ -296,12 +297,12 @@ const AIRLINES = {
     livery: { top: '#f7f8f9', belly: '#d5e4f2', line: '#e4572e', tail: '#053cbd', titles: 'neos', emblem: ['text', 'neos', '#ffffff', 'lower'] },
     src: 'neosair.it: an Italian holiday airline from Milan, 737-800 and 787-9', check: 'its routes to the six countries (Lapland in winter)' },
   // ---------- long-haul carriers ----------
-  emirates: { name: 'Emirates', code: 'EK', kind: 'longhaul', home: null, countries: ['se', 'no', 'es', 'gr'], types: ['b77w', 'a388'],
+  emirates: { name: 'Emirates', code: 'EK', kind: 'longhaul', home: null, countries: ['se', 'no', 'es', 'gr'], types: ['a388', 'b77w'],
     livery: { top: '#f8f8f7', belly: '#ebe9e5', line: '#c3a15a', tail: '#f8f8f7', titles: 'Emirates', emblem: ['flag', 'ae'] },
     src: 'emirates.com: from Dubai, 777-300ER and A380', check: '' },
-  qatar: { name: 'Qatar Airways', code: 'QR', kind: 'longhaul', home: null, countries: 'all', types: ['a359', 'b789', 'b77w'],
+  qatar: { name: 'Qatar Airways', code: 'QR', kind: 'longhaul', home: null, countries: 'all', types: ['a388', 'a359', 'b789', 'b77w'],
     livery: { top: '#eeedeb', belly: '#d8d4cf', line: '#eeedeb', tail: '#5c0632', titles: 'QATAR', emblem: ['oryx', '#ffffff'] },
-    src: 'qatarairways.com: from Doha, A350, 787 and 777', check: 'Reykjavík is not on its map: the game lets it come' },
+    src: 'qatarairways.com: from Doha, A380, A350, 787 and 777', check: 'Reykjavík is not on its map: the game lets it come' },
   singapore: { name: 'Singapore Airlines', code: 'SQ', kind: 'longhaul', home: null, countries: ['es', 'se'], types: ['a359'],
     livery: { top: '#f8f8f8', belly: '#e9ecef', line: '#1a3a6c', line2: '#f2a900', tail: '#1a1f3a', titles: 'SINGAPORE AIRLINES', emblem: ['bird', '#f2a900'] },
     src: 'singaporeair.com: from Singapore, A350-900 to Barcelona', check: 'its Stockholm route' },
@@ -336,16 +337,16 @@ const AIRLINES = {
   cargolux: { name: 'Cargolux', code: 'CV', kind: 'cargo', home: null, countries: 'all', types: ['b748f'],
     livery: { top: '#f4f5f6', belly: '#c9ced3', line: '#e30613', line2: '#1e3a7b', tail: '#4b6b9b', titles: 'CARGOLUX', emblem: ['text', 'CV', '#ffffff', 'plain'] },
     src: 'en.wikipedia Cargolux: Luxembourg\'s cargo airline, one of the largest 747-8F fleets', check: 'its colours' },
-  ups: { name: 'UPS', code: '5X', kind: 'cargo', home: null, countries: 'all', types: ['b748f'],
+  ups: { name: 'UPS', code: '5X', kind: 'cargo', home: null, countries: 'all', types: ['b748f', 'b763f'],
     livery: { top: '#f2efe9', belly: '#351c15', line: '#351c15', tail: '#351c15', titles: 'UPS', emblem: ['text', 'UPS', '#ffb500', 'plain'] },
-    src: 'en.wikipedia UPS Airlines: flies 747-8Fs', check: 'which Nordic and southern airports it serves' },
-  dhl: { name: 'DHL', code: 'QY', kind: 'cargo', home: null, countries: 'all', types: ['b748f'],
+    src: 'en.wikipedia UPS Airlines: flies 747-8Fs and 767-300Fs', check: 'which Nordic and southern airports it serves' },
+  dhl: { name: 'DHL', code: 'QY', kind: 'cargo', home: null, countries: 'all', types: ['b748f', 'b763f'],
     livery: { top: '#ffcc00', belly: '#ffcc00', line: '#d40511', tail: '#ffcc00', engine: '#ffcc00', titles: 'DHL', emblem: ['text', 'DHL', '#d40511'] },
     src: 'en.wikipedia DHL Aviation: its network flies 777F, 767F and 757F; 747-8Fs are flown for it by partners',
-    check: 'the game draws it on the 747-8F, the game\'s only freighter' },
-  atlas: { name: 'Atlas Air', code: '5Y', kind: 'cargo', home: null, countries: 'all', types: ['b748f'],
+    check: 'the game draws it on the 767-300F, or on the 747-8F where the airport takes it' },
+  atlas: { name: 'Atlas Air', code: '5Y', kind: 'cargo', home: null, countries: 'all', types: ['b748f', 'b763f'],
     livery: { top: '#f2f3f4', belly: '#c9ced3', line: '#0a3d91', tail: '#031d81', titles: 'ATLAS AIR', emblem: ['text', 'ATLAS', '#ffffff', 'plain'] },
-    src: 'atlasair.com: a cargo and charter airline flying 747-8Fs for express and airline customers', check: '' },
+    src: 'atlasair.com: a cargo and charter airline flying 747-8Fs and 767-300Fs for express and airline customers', check: '' },
   lhcargo: { name: 'Lufthansa Cargo', code: 'GEC', kind: 'cargo', home: null, countries: 'all', types: ['b748f'],
     livery: { top: '#f4f4f2', belly: '#d2d6da', line: '#0a1d3f', tail: '#ffb81c', titles: 'Lufthansa Cargo', emblem: ['ring', '#0a1d3f'] },
     src: 'lufthansa-cargo.com: the cargo airline of the Lufthansa Group from Frankfurt, 777Fs and 747-8Fs', check: 'its ICAO code is used here as its prefix' },
