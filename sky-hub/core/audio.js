@@ -29,8 +29,11 @@ function ensureAudio() {
     lim.threshold.value = -12; lim.knee.value = 8; lim.ratio.value = 4; lim.attack.value = 0.005; lim.release.value = 0.25;
     audioOut.connect(lim).connect(audioCtx.destination);
   }
-  if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  if (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted') audioCtx.resume().catch(() => {});
 }
+// the page hidden: the one context is paused (the beds run on, silent, for nothing); shown: it wakes (a phone may refuse until the next tap, ensureAudio)
+function suspendAudio() { if (audioCtx && audioCtx.state === 'running') audioCtx.suspend().catch(() => {}); }
+function wakeAudio() { if (audioCtx && (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted')) audioCtx.resume().catch(() => {}); }
 function setSound(on) {
   soundOn = !!on;
   if (audioOut) {

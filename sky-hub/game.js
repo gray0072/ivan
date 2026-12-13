@@ -380,20 +380,48 @@ GameEvents.on('bankrupt', () => { if (!preview) setTimeout(showBankrupt, 400); }
 GameEvents.on('landBought', (e) => { if (e.count) Hud.banner(tr('Land bought: {n} tiles for {money}', { n: e.count, money: fmtMoney(e.cost) })); });
 GameEvents.on('bulldozed', (e) => { if (e.count && e.refund) Hud.banner(tr('Cleared: {money} back', { money: fmtMoney(e.refund) })); });
 
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) return;
-  Ambience.silence();
-  if (state === 'playing') pauseGame();
-  else save();
-});
-window.addEventListener('pagehide', save);
+// ---------- the page hidden, frozen, shown (round 6 · group 4: on a phone the picture went grey after a few switches to another
+// app and back; the story is in render/iso.js › "the main canvas") ----------
+// Hidden (visibilitychange, pagehide, freeze): the game pauses and saves, the sounds stop and the audio context is paused,
+// the frame loop stops, on a phone every drawing cache is released (Iso.pageHidden). Shown (visibilitychange, pageshow,
+// resume): the map canvas is made good again — a dead one is replaced — the audio wakes, the map is drawn at once and the
+// loop starts again, ONE loop (the old frame request is cancelled first). Each event may come more than once, and some come
+// in pairs (visibilitychange + pagehide); a second one does nothing.
+let asleep = false;
+function onHidden() {
+  if (!asleep) {
+    asleep = true;
+    Ambience.silence();
+    suspendAudio();
+    if (state === 'playing') pauseGame();
+    else save();
+  }
+  Iso.pageHidden();
+  stopLoop();
+}
+function onShown() {
+  if (document.hidden) return;
+  if (asleep) {
+    asleep = false;
+    Iso.pageShown();
+    wakeAudio();
+    Input.reset();
+    mapAt = 0; coverAt = 0; mapState = '';
+  }
+  startLoop();
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) onHidden(); else onShown(); });
+window.addEventListener('pagehide', () => { save(); onHidden(); });
+window.addEventListener('pageshow', onShown);
+document.addEventListener('freeze', onHidden);
+document.addEventListener('resume', onShown);
 
 // ---------- the main loop ----------
 let lastT = performance.now(), uiT = 0, slowT = 0;
 // the simpler drawing and the way back: the map's drawing cost (ms, smoothed), how long it has been cheap, how often
 // the game went simple (each time it waits twice as long to go back)
 let drawMs = 0, goodT = 0, lowTimes = 0;
-const fullDpr = () => Math.min(window.devicePixelRatio || 1, 2.5);
+const fullDpr = () => Math.min(window.devicePixelRatio || 1, isCoarsePointer ? DPR_MAX_PHONE : DPR_MAX);
 function setLowDraw(on) { Iso.setLow(on); Ground.reset(); Surround.reset(); Iso.clearSprites(); slowT = 0; goodT = 0; }
 // the map is not drawn when nobody sees it: under a screen that covers it not at all, under the menu, the pause or a
 // narrower screen at MAP_IDLE_MS; the first frame of a state, and every frame of playing, always
@@ -414,13 +442,29 @@ function mapDue(now) {
   return true;
 }
 window.addEventListener('resize', () => { mapAt = 0; coverAt = 0; });
+// the frame loop: always ONE pending frame request (rafId); stopLoop / startLoop cancel before they request, and a watchdog
+// starts the loop again when a visible page has had no frame for LOOP_WATCH_MS (a phone that does not resume it)
+let rafId = 0, lastFrameAt = performance.now();
+function startLoop() {
+  if (rafId) cancelAnimationFrame(rafId);
+  lastT = performance.now();
+  lastFrameAt = lastT;
+  rafId = requestAnimationFrame(loop);
+}
+function stopLoop() {
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = 0;
+}
 function loop(now) {
-  requestAnimationFrame(loop);
-  const raw = (now - lastT) / 1000;
+  rafId = requestAnimationFrame(loop);
+  lastFrameAt = performance.now();
+  const raw = Math.max(0, now - lastT) / 1000;
   const dt = Math.min(0.1, raw);
   lastT = now;
   // a weak device: frames slow for a while → fewer pixels; and back to full once the drawing would be cheap enough
-  if (!Iso.low) {
+  // (a gap of more than FRAME_GAP_MAX_S is a page that was hidden or frozen, not a slow frame)
+  if (raw > FRAME_GAP_MAX_S) { /* not counted */ }
+  else if (!Iso.low) {
     slowT = raw * 1000 > SLOW_FRAME_MS ? slowT + raw : Math.max(0, slowT - raw);
     if (slowT > SLOW_FRAMES_S && state === 'playing') { setLowDraw(true); lowTimes++; }
   } else if (state === 'playing') {
@@ -491,12 +535,14 @@ function boot() {
     if (Screens.current === 'bankrupt') CheckpointsUI.renderBank();
   });
   Input.attach(Iso.cv);
+  Iso.onCanvas(Input.attach);       // a canvas replaced by render/iso.js (its context was lost for good) is bound again
   const saved = Store.loadGame();
   if (saved) setGame(saved);
   else { newGame({ country: 'se', site: 'capital', seed: 7, difficulty: 'medium' }); preview = true; }
   showGame();
   Screens.show('menu');
   AppUpdate.watch(() => state === 'menu' || state === 'newGame' || state === 'confirm');
-  requestAnimationFrame(loop);
+  startLoop();
+  setInterval(() => { if (!document.hidden && !asleep && performance.now() - lastFrameAt > LOOP_WATCH_MS) startLoop(); }, 1000);
 }
 boot();

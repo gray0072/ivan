@@ -21,7 +21,8 @@
 // Used by game.js every frame.
 
 const MapView = (() => {
-  const c = Iso.c;
+  let c = Iso.c;                  // the map canvas's context: a new one when render/iso.js replaces a dead canvas
+  Iso.onCanvas(() => { c = Iso.c; });
   let version = 0;                // bumped by every change of the map or the buildings: the cached overlays follow
   const cache = {};               // name → { v, data }
   const shown = { alpha: 0, night: 0, tint: '#0a1230' };   // the light as drawn (eased towards Sky.light)

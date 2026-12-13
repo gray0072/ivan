@@ -102,22 +102,32 @@ const Input = (() => {
     mode = pointers.size ? 'done' : null;
   }
 
-  function attach(cv) {
-    canvas = cv;
-    cv.addEventListener('pointerdown', down);
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', (e) => up(e, false));
-    window.addEventListener('pointercancel', (e) => up(e, true));
-    cv.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !pointers.size) call('hover', null); });
-    cv.addEventListener('wheel', (e) => {
+  // the canvas's own listeners (bound again to a new element when render/iso.js replaces a canvas whose context is dead);
+  // the window's are added once, however many times attach is called
+  const onCanvas = {
+    pointerdown: down,
+    pointerleave: (e) => { if (e.pointerType === 'mouse' && !pointers.size) call('hover', null); },
+    wheel: (e) => {
       e.preventDefault();
       const p = pos(e);
       call('zoom', Math.exp(-clamp(e.deltaY, -120, 120) * WHEEL_ZOOM), p.x, p.y);
-    }, { passive: false });
-    cv.addEventListener('contextmenu', (e) => e.preventDefault());
-    const block = (e) => e.preventDefault();
-    cv.addEventListener('touchstart', block, { passive: false });
-    cv.addEventListener('touchmove', block, { passive: false });
+    },
+    contextmenu: (e) => e.preventDefault(),
+    touchstart: (e) => e.preventDefault(),
+    touchmove: (e) => e.preventDefault()
+  };
+  const passive = { wheel: false, touchstart: false, touchmove: false };
+  let windowBound = false;
+  function attach(cv) {
+    if (canvas && canvas !== cv) for (const k in onCanvas) canvas.removeEventListener(k, onCanvas[k]);
+    canvas = cv;
+    for (const k in onCanvas) cv.addEventListener(k, onCanvas[k], k in passive ? { passive: false } : undefined);
+    reset();
+    if (windowBound) return;
+    windowBound = true;
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', (e) => up(e, false));
+    window.addEventListener('pointercancel', (e) => up(e, true));
     window.addEventListener('keydown', (e) => { keys[e.code] = true; call('key', e); });
     window.addEventListener('keyup', (e) => { keys[e.code] = false; });
     window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });

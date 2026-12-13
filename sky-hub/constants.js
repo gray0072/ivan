@@ -598,8 +598,15 @@ const SPRITE_CACHE_MPX = 14;    // the same for the buildings' and the scenery's
 const SPRITE_MAX_SCALE = 3;     // device px per world px a cached drawing is made at most (closer it is scaled up)
 // round 5 · group 1 (buildings not drawn when zoomed in, on a phone after a long play: render/iso.js has the story): a phone keeps
 // smaller caches (the device allows canvases only so many pixels in all); a page hidden this long (a phone may then have taken the canvases' memory) comes back with every cache emptied
-const CHUNK_CACHE_MPX_PHONE = 8, SPRITE_CACHE_MPX_PHONE = 10, TRAFFIC_CACHE_MPX_PHONE = 6;
-const CACHE_FLUSH_HIDDEN_S = 60;
+// (round 6 · group 4, the picture going grey after a few switches between apps: 6 + 7 + 4 = 17 megapixels of caches in all on a phone,
+// 68 MB, and a looks' scale of at most 2.5 device px per world px there; the screen's own pixel ratio is at most DPR_MAX_PHONE)
+const CHUNK_CACHE_MPX_PHONE = 6, SPRITE_CACHE_MPX_PHONE = 7, TRAFFIC_CACHE_MPX_PHONE = 4;
+const SPRITE_MAX_SCALE_PHONE = 2.5, TRAFFIC_MAX_SCALE_PHONE = 2.5;
+const DPR_MAX = 2.5, DPR_MAX_PHONE = 2;   // the most device px per CSS px the map canvas has (the simple drawing: 1)
+const CACHE_FLUSH_HIDDEN_S = 60;        // a desktop's page hidden this long comes back with every cache emptied (a phone's caches go the moment it hides)
+const CANVAS_DEAD_MS = 500;             // a main canvas that told it lost its context and did not get it back within this long is replaced by a new one
+const LOOP_WATCH_MS = 1500;             // a visible page whose loop has not run a frame for this long gets its loop started again (game.js)
+const FRAME_GAP_MAX_S = 0.5;            // a gap between frames longer than this (the page was hidden or frozen) is not counted as a slow frame
 const CACHE_PROBE_S = 10;       // every this many seconds a big canvas is made, painted and read back (render/iso.js probe): when that fails the caches are emptied and halved
 const BAKE_MS = 7;              // the most time one frame spends drawing chunk images (the rest wait a frame)
 const NEAR_LAND = 4;            // tiles of scenery around the airport's land drawn one by one, so a tree in front of a
@@ -620,7 +627,7 @@ const MAP_IDLE_MS = 100;        // the map under a menu, the pause or a screen t
 const AIRCRAFT_HEADINGS = 32;   // an aircraft's drawing is cached at this many headings (per zoom step)
 const VEHICLE_HEADINGS = 16;    // … a vehicle's and a car's
 const TRAFFIC_CACHE_MPX = 10;   // megapixels of cached aircraft, vehicle, bridge and people drawings kept at most
-const TRAFFIC_MAX_SCALE = 3;    // device px per world px a traffic drawing is made at most (closer it is scaled up)
+const TRAFFIC_MAX_SCALE = 3;    // device px per world px a traffic drawing is made at most (closer it is scaled up; TRAFFIC_MAX_SCALE_PHONE on a phone)
 const VEHICLES_MIN_ZOOM = 0.28; // farther than this (screen px per world px) the apron vehicles and cars are not drawn
 const PEOPLE_MIN_ZOOM = 0.45;   // … the people
 const CROWD_DRAW_MAX = 70;      // the most figures drawn in one queue or zone (the crowd's count beyond shows as is)

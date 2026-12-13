@@ -8,8 +8,10 @@
 // Used by render/ground.js, render/airport.js, render/map.js, ui/ (the ghost's tip, the build bar's pictures) and game.js.
 
 const Iso = (() => {
-  const cv = document.getElementById('map');
-  const c = cv.getContext('2d', { alpha: false });
+  // the main canvas and its context: replaced by a new element when the browser has taken the old one's context for good
+  // (round 6 · group 4, see "the main canvas" below), so they are `let` and handed out through getters
+  let cv = document.getElementById('map');
+  let c = cv.getContext('2d', { alpha: false });
   let W = 0, H = 0, dpr = 1, low = false;
   const cam = { x: 0, y: 0, zoom: ZOOM_START };
 
@@ -19,7 +21,7 @@ const Iso = (() => {
   function resize() {
     W = window.innerWidth;
     H = window.innerHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, low ? 1 : 2.5);
+    dpr = Math.min(window.devicePixelRatio || 1, low ? 1 : isCoarsePointer ? DPR_MAX_PHONE : DPR_MAX);
     cv.width = Math.round(W * dpr);
     cv.height = Math.round(H * dpr);
     cv.style.width = W + 'px';
@@ -113,7 +115,7 @@ const Iso = (() => {
   const sprites = new Map();          // key@step → { img, ox, oy, s, px, used, alias }
   const latest = new Map();           // key → the last entry made at any step (shown scaled while the right one waits)
   let pixels = 0, budgetEnd = 0, frameNo = 0, pressure = 0, nextProbe = 0;
-  const stats = { made: 0, dropped: 0, flushed: 0, failed: 0 };
+  const stats = { made: 0, dropped: 0, flushed: 0, failed: 0, replaced: 0 };
   const flushers = [];                // the other caches (the ground's chunks, the traffic's looks): functions that empty them
   // a canvas's pixels are given back now, not at the next garbage collection (a released canvas must never be drawn)
   function release(cv) { if (cv) { try { cv.width = 0; cv.height = 0; } catch (e) { /* nothing to release */ } } }
@@ -121,7 +123,7 @@ const Iso = (() => {
   // the megapixels a cache may keep: a phone's is smaller (the device limits all canvases together)
   // (a probe that failed — see probe() — halves it, again at the second failure)
   const cacheMpx = (desktop, phone) => (isCoarsePointer ? phone : desktop) * 1e6 / (1 + pressure);
-  const maxScale = (base) => (pressure ? base * 0.67 : base);
+  const maxScale = (base, phone) => { const b = isCoarsePointer && phone ? phone : base; return pressure ? b * 0.67 : b; };
   // a new canvas of w × h px with its 2D context, or null when the device refuses (it is released again)
   function newCanvas(w, h) {
     const img = document.createElement('canvas');
@@ -146,7 +148,12 @@ const Iso = (() => {
     frameNo++;
     const now = performance.now();
     budgetEnd = now + BAKE_MS;
-    if (now > nextProbe) { nextProbe = now + CACHE_PROBE_S * 1000; probe(); }
+    if (mainLostAt && now - mainLostAt > CANVAS_DEAD_MS) { mainLostAt = 0; if (!mainAlive()) replaceMain('context lost and not restored'); }
+    if (now > nextProbe) {
+      nextProbe = now + CACHE_PROBE_S * 1000;
+      if (c.isContextLost && c.isContextLost()) replaceMain('context lost');
+      probe();
+    }
   }
   // a canary: a big canvas (the size of the biggest look) is made, painted and read back; when the device cannot do that
   // the caches are emptied and kept smaller (the buildings are drawn again at once, a little coarser)
@@ -196,7 +203,7 @@ const Iso = (() => {
   }
   // the look for this zoom: made now if there is time (or nothing else to show), else another step's (or the alias's)
   function sprite(key, w, h, height, draw, sOverride, alias) {
-    const s = sOverride || Math.min(maxScale(SPRITE_MAX_SCALE), step(scale(), 4));
+    const s = sOverride || Math.min(maxScale(SPRITE_MAX_SCALE, SPRITE_MAX_SCALE_PHONE), step(scale(), 4));
     const full = key + '@' + s;
     const e = sprites.get(full);
     if (e) { sprites.delete(full); e.used = frameNo; sprites.set(full, e); return e; }
@@ -213,15 +220,66 @@ const Iso = (() => {
     if (alpha !== undefined) g.globalAlpha = 1;
   }
   function clearSprites() { for (const e of sprites.values()) release(e.img); sprites.clear(); latest.clear(); pixels = 0; }
-  // the page was hidden for a while: a phone may have taken the canvases' memory (the main canvas is drawn afresh every frame)
+  // ---------- the main canvas, the page hidden and shown (round 6 · group 4) ----------
+  // The owner's phone: after four or five switches to another app and back the picture went grey with a sad face, the
+  // menus and buttons (the DOM) still fine. The map's canvas had lost its context (the phone gives the GPU memory of a hidden page
+  // back and, when memory is short, does not hand it out again), and a lost canvas stays grey for good unless the page makes
+  // a new one. Headless Chrome cannot do that, so this is a hypothesis; what is done about it (SPEC.md › Playtest round 6 · group 4):
+  //   · the page hidden (or frozen): on a phone every cache is released at once — the big canvases are what the phone takes
+  //     back first, and a page that holds less is not the one it takes them from — the audio is paused (game.js);
+  //   · the page shown: the main canvas gets its size again (a new backing store) and is tested — the context's own word
+  //     (isContextLost) and a pixel painted and read back; a dead one is replaced by a new <canvas> in the same place
+  //     (onCanvas: render/map.js takes the new context, core/input.js binds the new element), the caches fill again as the
+  //     frames need them; the loop is started again (game.js);
+  //   · a `contextlost` of the main canvas that is not restored within CANVAS_DEAD_MS replaces it as well, and every
+  //     CACHE_PROBE_S the frame loop looks at it once more (a context lost without an event).
+  const canvasListeners = [];
+  let mainLostAt = 0;
+  function bindMain() {
+    cv.addEventListener('contextlost', (e) => { e.preventDefault(); mainLostAt = performance.now(); flushCaches('map canvas lost'); });
+    cv.addEventListener('contextrestored', () => { mainLostAt = 0; resize(); flushCaches('map canvas restored'); });
+  }
+  // is the main canvas drawable? (the context's own word, then a pixel painted and read back)
+  function mainAlive() {
+    try {
+      if (!cv.width || !cv.height) return false;
+      if (c.isContextLost && c.isContextLost()) return false;
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.fillStyle = '#010203'; c.fillRect(0, 0, 1, 1);
+      const d = c.getImageData(0, 0, 1, 1).data;
+      return d[0] === 1 && d[1] === 2 && d[2] === 3;
+    } catch (e) { return false; }
+  }
+  // a new <canvas> in the old one's place (same id, class and style); everything that holds the element or its context is told
+  function replaceMain(why) {
+    const old = cv, n = document.createElement('canvas');
+    n.id = old.id; n.className = old.className;
+    if (old.parentNode) old.parentNode.replaceChild(n, old); else document.body.insertBefore(n, document.body.firstChild);
+    try { old.width = 0; old.height = 0; } catch (e) { /* gone already */ }
+    cv = n;
+    c = n.getContext('2d', { alpha: false });
+    mainLostAt = 0; stats.replaced++;
+    bindMain();
+    resize();
+    for (const fn of canvasListeners) fn(cv);
+    if (typeof console !== 'undefined') console.info('Sky Hub: the map canvas was replaced (' + why + ')');
+  }
+  function onCanvas(fn) { canvasListeners.push(fn); }
   let hiddenAt = 0;
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) hiddenAt = performance.now();
-    else if (hiddenAt && performance.now() - hiddenAt > CACHE_FLUSH_HIDDEN_S * 1000) flushCaches('page was hidden');
-    if (!document.hidden) hiddenAt = 0;
-  });
-  cv.addEventListener('contextlost', (e) => { e.preventDefault(); flushCaches('map canvas lost'); });
-  cv.addEventListener('contextrestored', () => { resize(); flushCaches('map canvas restored'); });
+  // the page is hidden or frozen (every event may come more than once)
+  function pageHidden() {
+    if (!hiddenAt) hiddenAt = performance.now();
+    if (isCoarsePointer) flushCaches('page hidden');
+  }
+  // the page is shown or resumed: the canvas is made good again and every cache that may have lost its memory is emptied
+  function pageShown() {
+    const away = hiddenAt ? performance.now() - hiddenAt : 0;
+    hiddenAt = 0;
+    if (away > CACHE_FLUSH_HIDDEN_S * 1000 && !isCoarsePointer) flushCaches('page was hidden');
+    resize();
+    if (!mainAlive()) replaceMain('dead after the page was hidden');
+  }
+  bindMain();
 
   // a tile's diamond into a path (grown by `e` tiles on each side so neighbours overlap and no seam shows)
   function diamond(path, x, y, z, e) {
@@ -239,7 +297,7 @@ const Iso = (() => {
   resize();
 
   return {
-    cv, c, cam, P, resize, setLow, toWorld, toScreen, screenToMap, tileAt, mapToScreen, zoomMin, clampCam, panBy, zoomAt,
+    get cv() { return cv; }, get c() { return c; }, onCanvas, pageHidden, pageShown, mainAlive, replaceMain, cam, P, resize, setLow, toWorld, toScreen, screenToMap, tileAt, mapToScreen, zoomMin, clampCam, panBy, zoomAt,
     centerOn, scale, step, worldTransform, visibleRange, onScreen, frameStart, overBudget, sprite, drawSprite, clearSprites,
     release, usable, newCanvas, cacheMpx, maxScale, flushCaches, onFlush, stats,
     get frame() { return frameNo; }, get cachePixels() { return pixels; }, get cacheCount() { return sprites.size; },

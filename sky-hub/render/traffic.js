@@ -28,7 +28,7 @@ const Traffic = (() => {
   // ---------- the cache: a canvas per look and zoom step, its origin given in world px ----------
   const cache = new Map();
   let cachePx = 0;
-  function scaleNow() { return Math.min(Iso.maxScale(TRAFFIC_MAX_SCALE), Iso.step(Iso.scale(), 2)); }
+  function scaleNow() { return Math.min(Iso.maxScale(TRAFFIC_MAX_SCALE, TRAFFIC_MAX_SCALE_PHONE), Iso.step(Iso.scale(), 2)); }
   const frameOf = () => Iso.frame;
   // a look covering [−ox, w − ox] × [−oy, h − oy] world px round its origin
   function get(key, w, h, ox, oy, draw) {

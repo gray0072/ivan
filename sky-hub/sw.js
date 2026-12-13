@@ -16,7 +16,7 @@
 // e.g. "/ivan/lift-logic/offline.<version>": every app on the shared origin keeps its own and
 // deletes only its own old ones.
 
-const VERSION = "0fc1a58cfc94";
+const VERSION = "02c2a447e717";
 // Paths relative to this folder; './' is the page itself, ?v=N as the page links them.
 const FILES = [
   "./",
@@ -33,13 +33,13 @@ const FILES = [
   "art/flag-se.svg",
   "art/landscapes.js?v=1",
   "art/portraits.js?v=1",
-  "constants.js?v=22",
-  "core/audio.js?v=6",
+  "constants.js?v=23",
+  "core/audio.js?v=7",
   "core/cursor.js?v=1",
   "core/events.js?v=1",
   "core/i18n.js?v=3",
   "core/icons.js?v=1",
-  "core/input.js?v=1",
+  "core/input.js?v=2",
   "core/keepscroll.js?v=1",
   "core/notify.js?v=1",
   "core/settings.js?v=1",
@@ -65,7 +65,7 @@ const FILES = [
   "data/sites.js?v=6",
   "data/terminals.js?v=3",
   "data/weather.js?v=1",
-  "game.js?v=12",
+  "game.js?v=13",
   "icon-192.png?v=2",
   "icon-512.png?v=2",
   "icon-maskable-512.png?v=2",
@@ -75,8 +75,8 @@ const FILES = [
   "render/airport.js?v=8",
   "render/art.js?v=2",
   "render/ground.js?v=4",
-  "render/iso.js?v=5",
-  "render/map.js?v=8",
+  "render/iso.js?v=6",
+  "render/map.js?v=9",
   "render/palette.js?v=2",
   "render/people.js?v=1",
   "render/scenery.js?v=2",
@@ -84,7 +84,7 @@ const FILES = [
   "render/structures.js?v=4",
   "render/surround.js?v=2",
   "render/terminals.js?v=2",
-  "render/traffic.js?v=3",
+  "render/traffic.js?v=4",
   "render/vehicles.js?v=1",
   "sim/actions.js?v=11",
   "sim/airlines.js?v=7",
