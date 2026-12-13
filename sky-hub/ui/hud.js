@@ -108,7 +108,11 @@ const Hud = (() => {
     const down = game.day && game.phase === 'day' ? Systems.list().filter((k) => Systems.down(k)) : [];
     if (down.length) {
       parts.push('🔧 ' + (down.length === 1 ? tr('{name} down', { name: tr(DOMAINS[down[0]].name) }) : tr('{n} systems down', { n: down.length })));
-      for (const k of down) tips.push(tr('{name} down until {time}', { name: tr(Systems.def(k).name), time: Calendar.clock(Systems.down(k).until) }));
+      // (round 6 · group 2) each failure says what it means now and what helps (News.failureText); a tap opens the Ops centre
+      for (const k of down) {
+        const f = News.failureText(k);
+        tips.push(tr('{name} down until {time}: {now}', { name: tr(Systems.def(k).name), time: Calendar.clock(Systems.down(k).until), now: f ? f.now : '' }) + (f && f.help.length ? ' ' + f.help[0] : ''));
+      }
     }
     const sc = game.safety && game.safety.closed;
     if (sc) {
@@ -131,10 +135,25 @@ const Hud = (() => {
       parts.push('🌙 ' + tr('Curfew'));
       tips.push(tr('The town allows flights only {from}–{to}: make the neighbours happier', { from: Calendar.clock(c[0]), to: Calendar.clock(c[1]) }));
     }
+    // (round 6 · group 2) a long queue that cannot be cut by opening another desk (every one is open: the player's decision) stays
+    // here while it lasts instead of popping up every hour; the other long queues are the tray's tasks or the team's and the system's work
+    const qs = queues();
+    const only = !parts.length && qs.length;
+    if (qs.length) {
+      parts.push('⏳ ' + (qs.length === 1 ? tr('{which} queue', { which: tr(QUEUE_NAMES[qs[0].which]) }) : tr('{n} long queues', { n: qs.length })));
+      for (const q of qs) tips.push(tr('{which} queue {m} min in {name}: every desk is open, so more desks or a bigger terminal are needed', { which: tr(QUEUE_NAMES[q.which]), m: q.minutes, name: tr(bName(q.b)) }));
+    }
+    el('alertChip').dataset.go = only ? 'terminal:' + qs[0].b.id : 'ops';
     const text = parts.join(' · ');
     set('alertText', text);
     el('alertChip').hidden = !text;
     title('alertChip', tips.join(' · '));
+  }
+  // the long queues that need a decision, looked at once a second (it walks the terminals)
+  function queues() {
+    const now = Date.now();
+    if (!last.qAt || now - last.qAt > 1000) { last.qAt = now; last.q = game.day && game.phase === 'day' ? Passengers.longQueues() : []; }
+    return last.q;
   }
   // the weather of the hour by the clock: its icon and the temperature (none at night)
   const WX = [['ash', '🌋'], ['storm', '⛈️'], ['snow', '❄️'], ['fog', '🌫️'], ['rain', '🌧️']];

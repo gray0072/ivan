@@ -16,7 +16,7 @@
 // game.day.downMin. Used by sim/tasks.js, sim/pace.js, sim/month.js, sim/finance.js, sim/actions.js, sim/cheats.js and
 // the Ops centre. Events: levelSet { dom, from, to, how, cost, freed }, cantLevel { dom, to, reason }, systemDown { dom,
 // why: 'breakdown' | 'update' | 'power' | 'linked', until, by }, systemUp { dom }, powerCut { saved, systems },
-// drill { dom, cost }.
+// drill { dom, cost }. Round 6 · group 2: `failure` (what a system down means now) and `remedies` (what helps).
 
 const Systems = {
   level(dom) { return (game.domains && game.domains[dom]) || 0; },
@@ -229,6 +229,26 @@ const Systems = {
     GameEvents.emit('systemDown', { dom, why, until, by: null, linked });
     for (const k of linked) GameEvents.emit('systemDown', { dom: k, why: 'linked', until, by: dom, linked: [] });
     return true;
+  },
+  // (round 6 · group 2) what a system that is down means now, for the screens (ui/news.js failureText, the HUD's badge, the
+  // Ops centre): { dom, why, by, from, until, left (minutes to the repair), drill (%), tray (the share of its tasks that
+  // come to the player's tray: the staff's drill covers the rest, `route`), tasks (the service has tasks at all), linked
+  // (the services taken down with it), remedies } — null when it is up
+  failure(dom) {
+    const x = this.down(dom);
+    if (!x) return null;
+    const drill = this.drillOf(dom), d = game.day;
+    return { dom, why: x.why, by: x.by, from: x.from, until: x.until, left: Math.max(0, Math.round(x.until - game.clock)), drill: Math.round(drill),
+      tray: clamp(1 - drill / 100, 0, 1), tasks: DOMAINS[dom].tasks.length > 0,
+      linked: Object.keys(d.down).filter((k) => d.down[k].by === dom && game.clock < d.down[k].until), remedies: this.remedies(dom) };
+  },
+  // what the player can do about a failing system: a drill day (now: the next failure costs fewer tasks), IT's chief and
+  // morale (the next ones come more rarely and are fixed sooner); group 8 adds the repair service here ({ id: 'repair', … })
+  remedies(dom) {
+    const out = [], c = this.drillCheck(dom);
+    if (this.drillOf(dom) < 100) out.push({ id: 'drill', cost: c.cost, ok: c.ok, reason: c.reason });
+    out.push({ id: 'it', cost: 0, ok: true, reason: null });
+    return out;
   },
   // a power cut: every system down, unless the backup power station runs them
   powerCut(t) {

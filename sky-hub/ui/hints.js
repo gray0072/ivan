@@ -10,7 +10,7 @@
 //     (✖ skips that step for good), and it adds the loan when the money cannot pay the tool;
 //   · the firsts — the first offer, the first tray task, the first night report after a played day, the first new
 //     rank, the first time the tray overflows (teams, or Q before rank 2), the first time the money goes below zero
-//     (a loan): each shown once, for HINT_MS, with a button to the screen it is about.
+//     (a loan), round 6 · group 2: the first system failure and the first queue that stays long with every desk open: each shown once, for HINT_MS, with a button to the screen it is about.
 // What was shown is remembered in skyHub.settings.v1 (`hintsSeen`), and `hints: false` there turns them all off (the
 // First-game hints switch on the start screen and in the pause; switching them on again shows them all again, and
 // so does the hint's own "No more hints" switch them off). game.js calls Hints.update every frame and Hints.start
@@ -94,6 +94,21 @@ const Hints = (() => {
         ? { icon: '👷', text: tr('The tray is overflowing: hire a team for the busiest service and its tasks leave your tray.'), act: tr('Ops centre'), go: () => openScreen('finance', { tab: 'ops' }) }
         : { icon: '👷', text: tr('The tray is overflowing: Q does the oldest task. From rank {n} teams can take tasks off your tray.', { n: LEVEL_RANK[1] }) })
     },
+    // (round 6 · group 2) the first system failure: what it is, what it costs, what helps (the badge and the Ops centre say it again)
+    failure: {
+      still: () => !!game.day && game.phase === 'day' && Systems.list().some((k) => Systems.down(k)),
+      make: () => ({ icon: '🔧', text: tr('A system broke down. Its staff do the work by hand as far as their drill goes and the rest of its tasks come to your tray; it is mended by itself in a while. A drill day (Ops centre) makes the next breakdown cost less.'),
+        act: tr('Ops centre'), go: () => openScreen('finance', { tab: 'ops' }) })
+    },
+    // … and the first queue that stays long with every desk open (the red badge shows it; before this it was a pop-up every hour)
+    queue: {
+      still: () => !!game.day && game.phase === 'day' && Passengers.longQueues().length > 0,
+      make: () => {
+        const q = Passengers.longQueues()[0];
+        return { icon: '⏳', text: tr('A queue stays long and every desk of it is open: it needs more counters, lanes or booths, or a bigger terminal. The red badge in the bar shows where.'),
+          act: q ? tr('Open the terminal') : null, go: q ? () => Cards.open(q.b) : null };
+      }
+    },
     debt: {
       still: () => game.money < 0,
       make: () => (Loans.room() > 0
@@ -149,7 +164,7 @@ const Hints = (() => {
     stripTold = true;
     showAtOnce('strip');
   }
-  const FIRST_ORDER = ['poor', 'strip', 'task', 'fuel', 'offer', 'debt', 'overflow', 'rules', 'rank', 'team', 'trucks', 'night'];
+  const FIRST_ORDER = ['poor', 'strip', 'task', 'fuel', 'offer', 'debt', 'failure', 'queue', 'overflow', 'rules', 'rank', 'team', 'trucks', 'night'];
   function want(id) { if (on() && (!seen(id) || PER_GAME[id]) && queue.indexOf(id) < 0 && (!cur || cur.id !== id)) queue.push(id); }
   GameEvents.on('night', (e) => { if (e.report && e.report.day && e.report.day.flights) want('night'); });
   GameEvents.on('rank', (e) => { if (e.rank > e.from) { want('rank'); if (e.rank === LEVEL_RANK[1]) want('team'); } });
@@ -264,6 +279,8 @@ const Hints = (() => {
     if (game.phase === 'day' && game.day && FIRSTS.fuel.still() && game.day.tasks.some((k) => k.kind === 'turn')) want('fuel');
     if (FIRSTS.trucks.still()) want('trucks');
     if (game.money < 0) want('debt');
+    if (game.phase === 'day' && game.day && FIRSTS.failure.still()) want('failure');
+    if (game.phase === 'day' && game.day && FIRSTS.queue.still()) want('queue');
     if (FIRSTS.rules.still() && game.rank === 1 && !game.stats.firstFlight) want('rules');
     // a first on screen stays its time (or until it no longer applies: the offer answered)
     if (cur && cur.event) {

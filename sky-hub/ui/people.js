@@ -12,8 +12,8 @@
 // - the union talks' card (`openTalks`): the union's demand, the offer in half-percent steps (a slider and − / +),
 //   the chance the union takes it (People.chance) and what it costs a month → Offer → the union's answer;
 // - the notice on the map while a pair of candidates or a union's talks wait (non-blocking: a tap opens the card);
-// - session 3's events as news lines in the HUD (Hud.news): levels, chiefs, talks, strikes, holidays, the flu,
-//   vetting, training, drills, systems down and up, power cuts.
+// - (the news lines of session 3's events — levels, chiefs, talks, strikes, the flu, vetting, drills, systems down and up,
+//   power cuts — are in ui/news.js since round 6 · group 2).
 // game.js opens the card through openScreen('people').
 
 const PeopleUI = (() => {
@@ -285,32 +285,6 @@ const PeopleUI = (() => {
   });
   GameEvents.on('newGame', () => { seen.clear(); deptMsg = null; });
   GameEvents.on('loaded', () => { seen.clear(); deptMsg = null; });
-
-  // ---------- the news ----------
-  const on = (name, fn) => GameEvents.on(name, (e) => { if (typeof live === 'function' && live()) { const t = fn(e); if (t) Hud.news(t); } });
-  const sysName = (dom) => tr(Systems.def(dom).name);
-  const WHY = { breakdown: 'broke down', update: 'a failed update', power: 'a power cut', linked: 'taken down with {name}' };
-  on('levelSet', (e) => (state === 'playing' ? '⚙️ ' + tr('{service}: {name}', { service: tr(DOMAINS[e.dom].name), name: tr(DOMAINS[e.dom].levels[e.to].name) }) : null));
-  on('cantLevel', (e) => (state === 'playing' && e.reason ? e.reason : null));
-  on('chiefCandidates', (e) => (e.cands && e.cands.length ? '👔 ' + tr('Two candidates to lead {dept}', { dept: deptName(e.dept) }) : null));
-  on('chiefHired', (e) => '👔 ' + tr('{name} leads {dept}', { name: e.chief.name, dept: deptName(e.dept) }));
-  on('chiefLeft', (e) => '👋 ' + (e.why === 'retired' ? tr('{name} of {dept} retired', { name: e.chief.name, dept: deptName(e.dept) })
-    : e.why === 'poached' ? tr('{name} of {dept} left for another airport', { name: e.chief.name, dept: deptName(e.dept) })
-      : tr('{name} left {dept}', { name: e.chief.name, dept: deptName(e.dept) })));
-  on('talksDue', (e) => '✊ ' + tr('{union} asks {p} more pay', { union: union(e.talk.dept), p: pct(e.talk.demand) }));
-  on('talksAnswered', (e) => (e.auto ? '✊ ' + tr('{union}: no answer counts as a refusal', { union: union(e.talk.dept) }) + (e.strike ? ' · ' + tr('a strike tomorrow') : '') : null));
-  on('strikeStart', (e) => '✊ ' + tr('{dept} on strike: its tasks come to your tray', { dept: deptName(e.dept) }));
-  on('strikeEnd', (e) => '🤝 ' + tr('The strike of {dept} is over: pay +{p}', { dept: deptName(e.dept), p: pct(e.raise) }));
-  on('holidays', (e) => '🏖️ ' + tr('Summer holidays: {p} % of every team away', { p: Math.round(e.share * 100) }));
-  on('fluWave', (e) => '🤧 ' + tr('A flu wave: {p} % more off sick', { p: Math.round(e.share * 100) }));
-  on('vettingDone', (e) => '🔍 ' + tr('{dept}: the new staff are vetted and at work', { dept: deptName(e.dept) }));
-  on('trained', (e) => (state === 'playing' ? '🎓 ' + tr('{dept} trained', { dept: deptName(e.dept) }) : null));
-  on('drill', (e) => (state === 'playing' ? '🧯 ' + tr('{name}: a drill day', { name: sysName(e.dom) }) : null));
-  on('systemDown', (e) => (e.why === 'linked' || e.why === 'power') ? null : '🔧 ' + tr('{name} down: {why}, until {time}', {
-    name: sysName(e.dom), why: tr(WHY[e.why] || e.why, { name: e.by ? sysName(e.by) : '' }), time: Calendar.clock(e.until) }) +
-    (e.linked && e.linked.length ? ' · ' + tr('{n} more with it', { n: e.linked.length }) : ''));
-  on('systemUp', (e) => (Systems.level(e.dom) >= 2 ? '✅ ' + tr('{name} works again', { name: sysName(e.dom) }) : null));
-  on('powerCut', (e) => '⚡ ' + (e.saved ? tr('A power cut: the backup power station kept the systems going') : tr('A power cut: {n} systems down', { n: e.systems })));
 
   return { html, paint, click, open, render, openCands, openTalks, updateNotice, pending, look, back };
 })();

@@ -83,7 +83,7 @@ Pick it on the start screen, in the New game steps and on the bankruptcy screen;
 
 ## Sound
 
-All sounds are made by the game itself: jet and propeller engines by distance and zoom, the terminals' hum growing with the crowds, a ping for a new task, a chime when a flight boards, a tune for an airline's offer, a chord when a system starts and a sad trombone when one breaks down, a strike's whistle and coins at night. **Sound** On / Off is on the start screen and in the pause menu; the choice is remembered.
+All sounds are made by the game itself: jet and propeller engines by distance and zoom, the terminals' hum growing with the crowds, a ping for a new task, a chime when a flight boards, a tune for an airline's offer, a chord when a system starts and two soft low notes when one breaks down, a strike's whistle and coins at night. The airport running by itself stays quiet: a sound or a line of the same kind is not repeated within about 12 seconds (the repeats come as "+N more"), while accidents, money out and a system down always get through; a long queue that every open desk cannot cut shows as a red badge in the bar instead of a pop-up every hour. **Sound** On / Off is on the start screen and in the pause menu; the choice is remembered.
 
 ## Saved in the browser
 

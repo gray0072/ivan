@@ -761,6 +761,10 @@ table.lines.result { margin-top: 10px; }
 .opsMsg { margin: 10px 0 4px; padding: 7px 12px; border-radius: 10px; font-size: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .opsMsg.ok { background: rgba(102,209,122,0.12); color: #c8f0d0; }
 .opsMsg.bad { background: rgba(255,90,78,0.14); color: #ffb3ab; }
+/* (round 6 · group 2) a system that is down: what it means, until when, what helps */
+.opsFail { margin: 10px 0 4px; padding: 8px 12px; border-radius: 10px; border-left: 4px solid #ff5a4e; background: rgba(255,90,78,0.12); color: #ffd2cd; font-size: 14px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.opsFail b { color: #ffb3ab; }
+.opsFail small { color: #c8d6e3; font-size: 12.5px; }
 .svcList { display: flex; flex-direction: column; gap: 5px; margin-top: 10px; }
 .svc { border-radius: 12px; background: rgba(255,255,255,0.04); border: 1px solid transparent; }
 .svc.open { border-color: rgba(255,213,79,0.35); background: rgba(255,255,255,0.06); }

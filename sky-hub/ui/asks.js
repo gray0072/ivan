@@ -3,8 +3,8 @@
 // Sky Hub — the owner's ask line (SPEC.md › Airport growth: the owner's asks; › Screens › Game: "the owner's ask
 // line"): at the bottom of the map, over the build bar, one small strip per open ask (Asks.list(): one or two) —
 // 🎯, its text, a progress bar with its count ("2 / 3"), the owner's grant and ✖ to say no (a second tap confirms:
-// Actions.dismissAsk, the next ask opens). Written again every ASK_REFRESH_MS. The asks' news as banners: a new ask
-// (with a short chime), one done (with its grant), one that can no longer be done. game.js calls AskLine.update
+// Actions.dismissAsk, the next ask opens). Written again every ASK_REFRESH_MS. The asks' news lines (a new ask, one done with its grant, one that
+// can no longer be done) are in ui/news.js. game.js calls AskLine.update
 // every frame; the sounds are in ui/sounds.js. The later list (round 3 · LATE): a chip "Later (N)" under the asks
 // (#laterChip) opens a small panel (#laterPanel) with the postponed and the dismissed asks — text, grant, "Take"
 // (Actions.takeAsk; disabled with the reason while no ask place is free).
@@ -96,14 +96,8 @@ const AskLine = (() => {
   document.addEventListener('pointerdown', (e) => { if (sure && !e.target.closest('#askLine')) { sure = null; at = 0; } });
   GameEvents.on('newGame', () => { sure = null; laterOpen = false; lastHtml = ''; at = 0; });
   GameEvents.on('loaded', () => { sure = null; laterOpen = false; lastHtml = ''; at = 0; });
-
-  // ---------- the news ----------
-  const live = () => !preview && (state === 'playing' || state === 'screen');
-  GameEvents.on('askNew', (e) => { at = 0; if (live() && e.ask) Hud.news('🎯 ' + tr('The owner asks: {text}', { text: e.ask.text })); });
-  GameEvents.on('askDone', (e) => { at = 0; if (live() && e.ask) Hud.news('🎉 ' + tr('Done: {text} · +{money}', { text: e.ask.text, money: fmtMoney(e.grant || 0) })); });
-  // (round 3 · LATE) an ask that did not move for months goes to the later list and the next one opens
-  GameEvents.on('askLater', (e) => { at = 0; if (live() && e.ask) Hud.news('⏳ ' + tr('Put off for later: {text}', { text: e.ask.text })); });
-  GameEvents.on('askFailed',(e) => { at = 0; if (live() && e.ask) Hud.news('❌ ' + tr('Too late for: {text}', { text: e.ask.text })); });
+  // (the owner's lines in the HUD are in ui/news.js) a change of the asks is drawn at once
+  for (const ev of ['askNew', 'askDone', 'askLater', 'askFailed']) GameEvents.on(ev, () => { at = 0; });
 
   return { update };
 })();

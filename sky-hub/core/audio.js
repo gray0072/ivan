@@ -10,7 +10,8 @@
 // first gesture (ensureAudio). Played only by ui/sounds.js (game events → sounds) and the screens' clicks. Session 5:
 // a soft limiter after the master gain (many sounds at once never clip), the switch glides the gain (MUTE_FADE_S, no
 // click), the ambience goes quiet at once when the page is hidden (no frames then to fade it), and a fourth bed: the
-// baggage belts' rattle.
+// baggage belts' rattle. Round 6 · group 2: a system that fails is two soft low notes (Sfx.sysDown, 0.4 s) and one that comes
+// back two rising ones (Sfx.sysUp), the trombone is the bankruptcy's; what may play and when is core/notify.js.
 
 let audioCtx = null;
 let audioOut = null;
@@ -197,7 +198,7 @@ Sfx.missed = () => { tone(330, 260, 0.25, 'triangle', 0.05); };
 // ---------- session 3: people and systems ----------
 // a bright major chord as a system starts (or comes back up), a sad trombone sliding down as one breaks, a whistle
 // and a low chant for a strike, two soft knocks for the union at the door, a hum of a power cut, a soft bell for a
-// chief hired
+// chief hired (round 6 · group 2: a failing system is the softer Sfx.sysDown, the trombone is the bankruptcy's)
 Sfx.chord = () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.9, 'triangle', 0.045, i * 0.025)); tone(262, 262, 1, 'sine', 0.06); };
 Sfx.trombone = () => {
   // wah-wah-wah-waaah: three short falls and a long one with a wobble
@@ -212,6 +213,10 @@ Sfx.trombone = () => {
   osc.connect(flt).connect(g).connect(audioOut);
   osc.start(t0); lfo.start(t0); osc.stop(t0 + 1.25); lfo.stop(t0 + 1.25);
 };
+// (round 6 · group 2) a system that fails and one that comes back: the trombone (2.3 s, loud, and every failure of an
+// integrated system) was the most intrusive sound of the game; now two soft low notes falling, and two rising
+Sfx.sysDown = () => { tone(330, 294, 0.2, 'sine', 0.03); tone(262, 233, 0.26, 'sine', 0.03, 0.16); };
+Sfx.sysUp = () => { tone(440, 440, 0.14, 'sine', 0.025); tone(587, 587, 0.2, 'sine', 0.025, 0.1); };
 Sfx.strike = () => { tone(2600, 2500, 0.18, 'sine', 0.05); tone(2600, 2400, 0.3, 'sine', 0.05, 0.24); notes([196, 196, 233], 'sawtooth', 0.03, 0.22, 0.2); };
 Sfx.knock = () => { noise(0.06, 0.18, 'bandpass', 500, 400, 0, 3); noise(0.06, 0.18, 'bandpass', 500, 400, 0.16, 3); };
 Sfx.power = () => { tone(120, 40, 0.8, 'sawtooth', 0.06); noise(0.3, 0.08, 'lowpass', 400, 80); };

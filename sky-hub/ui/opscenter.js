@@ -10,7 +10,8 @@
 // refund, the jobs and the month's wages, IT and licence before and after), the payback, and — when the step frees
 // jobs — the choice Retrain or Fire with what each costs and does to morale, the unions and the Neighbours; then the
 // button that does it (Actions.setLevel). A Drill button for each system whose staff forgot the manual way, Drill all
-// at the top. ui/finance.js shows it (`html`, `click`); the cards link here with `focus(dom)`.
+// at the top; round 6 · group 2: a card for every system that is down (what it means now, until when, what helps).
+// ui/finance.js shows it (`html`, `click`); the cards link here with `focus(dom)`.
 
 const OpsCenter = (() => {
   const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
@@ -143,6 +144,19 @@ const OpsCenter = (() => {
     return Math.max(a, b);
   }
 
+  // the card of a failure
+  function failure(dom) {
+    const f = Systems.failure(dom), t = News.failureText(dom);
+    if (!f || !t) return '';
+    const drill = f.remedies.find((r) => r.id === 'drill');
+    const linked = f.linked.length ? tr('Taken down with it: {names}', { names: f.linked.map((x) => tr(DOMAINS[x].name)).join(', ') }) : '';
+    return '<div class="opsFail"><b>🔧 ' + esc(tr('{name} is down: {why}', { name: tr(Systems.def(dom).name), why: t.why })) + '</b>' +
+      '<span>' + esc(tr('Back at {time} ({m} min left): {now}', { time: Calendar.clock(f.until), m: f.left, now: t.now })) + '</span>' +
+      (linked ? '<span>' + esc(linked) + '</span>' : '') +
+      t.help.map((x) => '<small>' + esc(x) + '</small>').join('') +
+      (drill ? '<button class="mini act" data-ops="drill:' + dom + '"' + (drill.ok ? '' : ' disabled title="' + esc(drill.reason || '') + '"') + '>🧯 ' + esc(tr('Drill day')) + ' <small>' + fmtMoney(drill.cost) + '</small></button>' : '') + '</div>';
+  }
+
   function html() {
     const m = Finance.monthly(), ids = Systems.ids();
     const n = [0, 0, 0, 0];
@@ -162,6 +176,9 @@ const OpsCenter = (() => {
         esc(tr('Drill all ({n})', { n: need.length })) + ' · ' + fmtMoney(cost) + '</button><span class="fine">' +
         esc(tr('A drill day: the staff practise the manual way, so a breakdown costs less.')) + '</span></div>';
     }
+    // (round 6 · group 2) a system that is down: what it is, what it means for the player now, how long and what helps
+    // (Systems.failure; the repair service of a later group adds its own button to Systems.remedies)
+    for (const k of Systems.list().filter((x) => Systems.down(x))) h += failure(k);
     if (msg) h += '<p class="opsMsg ' + (msg.bad ? 'bad' : 'ok') + '">' + esc(msg.text) +
       (msg.dept ? ' <button class="btn small" data-ops="chief:' + msg.dept + '">' + esc(tr('Choose a chief')) + ' ▸</button>' : '') + '</p>';
     if (game.rank < LEVEL_RANK[1]) h += '<p class="fine">' + esc(tr('Teams open at rank {a}, systems at rank {b}, integrated systems at rank {c}. Until then the tray is yours.', { a: LEVEL_RANK[1], b: LEVEL_RANK[2], c: LEVEL_RANK[3] })) + '</p>';

@@ -9,7 +9,9 @@
 // bags checked in are sorted at the terminal's rate (its own baggage room, the baggage halls): a bag not sorted when
 // its flight pushes back is lost. Queues are groups [flight id, passengers, minute joined, arriving 0/1], first come
 // first served; a long queue makes a task for the player's hands (open a counter, a lane, a booth). Used by
-// sim/month.js (Day.step), sim/turnaround.js, sim/terminal.js (the crowds) and sim/market.js.
+// sim/month.js (Day.step), sim/turnaround.js, sim/terminal.js (the crowds) and sim/market.js. Events: queueLong { b, which,
+// minutes, capacity } (a long queue, once an hour of game time per queue; capacity: every desk is open already). `longQueues` lists
+// the queues that need the player (ui/hud.js).
 
 const Passengers = {
   // minutes a passenger joining a queue now would wait (99 when it is closed and people stand in it)
@@ -173,8 +175,23 @@ const Passengers = {
     s.long = s.long || {};
     if (w >= QUEUE_LONG_WAIT && !(s.long[which] > t)) {
       s.long[which] = t + 60;
-      GameEvents.emit('queueLong', { b, which, minutes: Math.round(w) });
+      GameEvents.emit('queueLong', { b, which, minutes: Math.round(w), capacity: Terminal.open(b, what) >= Terminal.usable(b, what) });
     }
+  },
+  // (round 6 · group 2) the queues that are long now AND cannot be cut by opening one more desk — every counter, lane or booth
+  // the terminal has is open already, so it is the player's to decide (more desks, a bigger terminal): [{ b, which, what, minutes }].
+  // A long queue with desks still to open is the tray's task or the team's or system's work: no sign for it (the HUD's badge, ui/hud.js)
+  longQueues() {
+    const out = [];
+    if (!game.day) return out;
+    for (const b of Terminal.list()) {
+      for (const [which, what] of [['checkin', 'counters'], ['security', 'lanes'], ['passport', 'booths']]) {
+        if (which === 'passport' && !Terminal.hasPassport(b)) continue;
+        const w = this.wait(b, which);
+        if (w >= QUEUE_LONG_WAIT && Terminal.open(b, what) >= Terminal.usable(b, what)) out.push({ b, which, what, minutes: Math.round(w) });
+      }
+    }
+    return out;
   },
   // passengers through to the gates: the shops in the time left before boarding, the car park
   through(b, f, x, t) {

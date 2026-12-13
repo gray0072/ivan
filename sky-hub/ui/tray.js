@@ -143,8 +143,11 @@ const Tray = (() => {
     else if (k.kind === 'greet') text = tr('Duty officer: the guests of {no} met, late', { no: (Flights.get(k.target) || {}).no || '' });
     else if (b && (k.kind === 'checkin' || k.kind === 'lane' || k.kind === 'booth')) text = tr('Duty officer opened a desk in {name}, late', { name: tr(bName(b)) });
     else text = tr('Duty officer dealt with it, late');
+    // (round 6 · group 2) the duty officer's late jobs: one line in NOTIFY_ROUTINE_GAP_S, the others counted in it ("+3 more")
+    const n = Notify.trayLine();
+    if (!n) return;
     fading('<span class="tRing"><span class="tIcon">👮</span></span><span class="tText"></span>', 'duty');
-    listEl.lastChild.querySelector('.tText').textContent = text;
+    listEl.lastChild.querySelector('.tText').textContent = Notify.withCount(text, n);
   });
 
   // ---------- doing a task ----------

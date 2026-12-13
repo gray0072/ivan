@@ -83,7 +83,7 @@ Välj den på startskärmen, i stegen för Nytt spel och på konkursskärmen; de
 
 ## Ljud
 
-Alla ljud skapas av spelet självt: jetmotorer och propellrar efter avstånd och zoom, terminalernas sorl som växer med folkmassorna, en signal för en ny uppgift, ett ding när ett flyg går ombord, en melodi för ett flygbolags erbjudande, ett ackord när ett system startar och en sorgsen trombon när ett går sönder, en strejkvissla och mynt på natten. **Ljud** På / Av finns på startskärmen och i pausmenyn; valet sparas.
+Alla ljud skapas av spelet självt: jetmotorer och propellrar efter avstånd och zoom, terminalernas sorl som växer med folkmassorna, en signal för en ny uppgift, ett ding när ett flyg går ombord, en melodi för ett flygbolags erbjudande, ett ackord när ett system startar och två mjuka låga toner när ett går sönder, en strejkvissla och mynt på natten. En flygplats som sköter sig själv är tyst: ett ljud eller en rad av samma sort upprepas inte oftare än var 12:e sekund (upprepningarna kommer som "+N till"), medan olyckor, utgifter och ett system som slås ut alltid kommer fram; en lång kö som inte går att korta när allt redan är öppet visas som en röd bricka i fältet i stället för en pop-up varje timme. **Ljud** På / Av finns på startskärmen och i pausmenyn; valet sparas.
 
 ## Sparas i webbläsaren
 

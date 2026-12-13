@@ -692,3 +692,9 @@ const NOISE_PREVIEW_NIGHT = 0.05;          // … with this share of them at nig
 const OWNED_LIGHTEN = 0.11;     // the airport's own land is drawn this much lighter (white at this alpha) than the rest, as in the New game's preview
 const SPEED_ON_TASK = 2;      // index into SPEEDS: a task in the tray slows a faster clock (4×) down to this (1×)
 const TIP_WARNINGS = 4;      // warnings the ghost's tip lists at most (it showed 2: a third hid the noise)
+// playtest round 6 · group 2: quieter, clearer notifications (core/notify.js, data/notify.js, ui/sounds.js, ui/news.js)
+const NOTIFY_ROUTINE_GAP_S = 12;   // real seconds: a routine sound (and a routine line of the same kind) is not repeated within this — the repeats are merged into "+N more" on the next line, the identical sound never plays twice in it
+const NOTIFY_ANY_GAP_S = 6;        // … and any two routine sounds are at least this far apart (a night's coins, a chord and a fanfare are not one noise); a decision (an offer, a task, the owner's ask) is not held by this, only by its own repeat
+const NOTIFY_TEXT_ANY_GAP_S = 6;   // … and any two routine lines on the screen (the news queues them, but past this the line is merged into its kind's count)
+const NOTIFY_CRITICAL_GAP_S = 1.5; // a critical sound (an accident, money out, a system down) is not repeated within this: three systems down in one moment are one sound
+const SYSDOWN_MAX_S = 0.6;         // the longest the system failure's sound may be (it was a 2.3 s sad trombone); tools/notify-check.js

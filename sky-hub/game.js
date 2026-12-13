@@ -198,8 +198,6 @@ function closeScreen() {
   Sfx.click();
 }
 
-const WHY = { runway: 'no runway slot', wind: 'crosswind', dark: 'no runway lights', stand: 'no stand' };
-const QUEUE_NAMES = { checkin: 'Check-in', security: 'Security', passport: 'Passport' };
 
 // ---------- the flow ----------
 // a save the browser refuses (the storage full or blocked) is said once, until one works again
@@ -342,7 +340,11 @@ $('confirmNo').addEventListener('click', () => { state = 'menu'; Screens.show('m
 $('pauseBtn').addEventListener('click', pauseGame);
 $('moneyChip').addEventListener('click', () => openScreen('finance'));
 $('airlinesBtn').addEventListener('click', () => openScreen('airlines'));
-$('alertChip').addEventListener('click', () => openScreen('finance', { tab: 'ops' }));
+// the red badge: the Ops centre, or — when only a long queue is in it — the terminal whose queue it is
+$('alertChip').addEventListener('click', () => {
+  const go = $('alertChip').dataset.go || 'ops', b = go.indexOf('terminal:') === 0 && run.byId.get(+go.slice(9));
+  if (b) Cards.open(b); else openScreen('finance', { tab: 'ops' });
+});
 document.querySelectorAll('#speeds button').forEach((b) => b.addEventListener('click', () => { userSpeed(+b.dataset.speed); Sfx.click(); }));
 BuildBar.onPick = (t) => { Placing.picked(t); if (t) { Month.toolPicked(); Cards.close(); if (startHold) setSpeed(lastSpeed || SPEED_DEFAULT); } };
 
@@ -355,7 +357,6 @@ GameEvents.on('cantBuild', (e) => {
   // the first time, how to make room (move the runway)
   if (e.reason === tr('Runway safety strip: nothing may stand here') || e.reason === tr('Approach zone: nothing tall here')) Hints.strip();
 });
-GameEvents.on('taskNew', () => { if (live() && Month.slowForTask()) Hud.banner('🐢 ' + tr('A task is waiting: back to normal speed')); });
 GameEvents.on('cheat', (e) => Hud.banner('🧪 ' + e.text));
 GameEvents.on('night', (e) => { if (!preview) { Hud.clearBanner(); if (Screens.current !== 'bankrupt') NightReport.show(e.report); save(); moveTonight(); } });
 // the card's "Move tonight": the night stops the clock and puts the building in hand
@@ -368,45 +369,13 @@ function moveTonight() {
   Placing.startMove(b);
   Hud.banner('🌙 ' + tr('The game is stopped for the move: pick a new place · Esc cancels · then press ▶ or Space'));
 }
-// the played day's news as short banners
-const live = () => !preview && (state === 'playing' || state === 'screen');
-const alName = (id) => (AIRLINES[id] ? Airlines.label(id) : id);
-GameEvents.on('flightDiverted', (e) => { if (live()) Hud.banner('↪️ ' + tr('{no} diverted: {why}', { no: e.f.no, why: tr(WHY[e.why] || e.why) })); });
-GameEvents.on('flightCancelled', (e) => { if (live()) Hud.banner('❌ ' + tr('{no} cancelled: {why}', { no: e.f.no, why: tr(WHY[e.why] || e.why) })); });
-GameEvents.on('queueLong', (e) => { if (live()) Hud.banner('⏳ ' + tr('{which} queue {m} min in {name}', { which: tr(QUEUE_NAMES[e.which] || e.which), m: Math.round(e.minutes), name: tr(bName(e.b)) })); });
-GameEvents.on('airlineJoined', (e) => { if (live()) Hud.banner('🤝 ' + tr('{name} flies here: {n} a day', { name: alName(e.id), n: e.flights })); });
-GameEvents.on('airlineLeft', (e) => { if (live()) Hud.banner('👋 ' + tr('{name} left the airport', { name: alName(e.id) })); });
-GameEvents.on('offer', (e) => { if (live() && e.offer) Hud.banner('✉️ ' + tr('{name} wants to fly here', { name: alName(e.offer.airline) })); });
-GameEvents.on('offerExpired', (e) => { if (live() && e.offer) Hud.banner(tr('{name} gave up waiting for an answer', { name: alName(e.offer.airline) })); });
-GameEvents.on('dawn', (e) => { if (live()) Hud.banner('🌅 ' + e.label); });
 GameEvents.on('loan', (e) => { if (live() && state === 'playing') Hud.banner(e.delta > 0 ? tr('Loan taken: +{money}', { money: fmtMoney(e.delta) }) : tr('Loan repaid: {money}', { money: fmtMoney(-e.delta) })); });
 GameEvents.on('brandOpened', () => { Cards.refresh(); });
-GameEvents.on('completed', (e) => {
-  if (preview || !e.b || !BUILDINGS[e.b.type] || !(e.b.type === 'terminal' || e.b.type === 'runway' || (BUILDINGS[e.b.type].nights || 0) > 0)) return;
-  Hud.banner('✅ ' + tr('{name} is ready', { name: tr(bName(e.b)) }));
-});
 GameEvents.on('placed', (e) => {
   if (!(e.nights > 0)) return;
   const name = tr(bName(e.b));
   Hud.banner('🏗️ ' + (e.nights === 1 ? tr('{name}: ready tomorrow night', { name }) : tr('{name}: ready in {n} nights', { name, n: e.nights })));
 });
-// session 4: the weather, the events, the town, Safety, the owner
-const WX_ICON = { snow: '❄️', frz: '🧊', rain: '🌧️', fog: '🌫️', storm: '⛈️', gale: '💨', wind: '💨', ash: '🌋' };
-GameEvents.on('weather', (e) => { if (live()) Hud.news((WX_ICON[e.kind] || '🌦️') + ' ' + tr('{time}: {text}', { time: Calendar.clock(e.from), text: e.text })); });
-GameEvents.on('event', (e) => { if (live() && e.ev) Hud.news((e.ev.icon || '📣') + ' ' + e.ev.text); });
-GameEvents.on('eventEnd', (e) => { if (live() && e.ev && e.text) Hud.news((e.ev.icon || '📣') + ' ' + e.text); });
-GameEvents.on('ploughed', (e) => { if (live()) Hud.news('🚜 ' + (e.by === 'depot' ? tr('The ploughs clear the runway: closed {m} min', { m: e.minutes }) : tr('A hired contractor clears the runway: closed {m} min', { m: e.minutes }))); });
-GameEvents.on('birdStrike', (e) => { if (live()) Hud.news('🐦 ' + tr('A bird strike: the repairs cost {money}', { money: fmtMoney(e.cost) })); });
-GameEvents.on('airprox', (e) => { if (live()) Hud.news('🚨 ' + tr('An airprox: the investigation costs {money}', { money: fmtMoney(e.cost) })); });
-GameEvents.on('safetyClosed', (e) => { if (live()) Hud.news('🚫 ' + tr('Safety closes {what}: {fix}', { what: e.what === 'runway' ? tr('a runway') : tr('a terminal\'s security'), fix: e.fix })); });
-GameEvents.on('safetyReopened', () => { if (live()) Hud.news('✅ ' + tr('Safety is satisfied: open again')); });
-GameEvents.on('curfew', (e) => { if (live()) Hud.news('🌙 ' + (e.on ? tr('The town limits night flights') : tr('The night curfew is lifted'))); });
-GameEvents.on('airlineMoved', (e) => {
-  if (!live()) return;
-  const t = run.byId.get(e.to);
-  Hud.news('🔀 ' + (e.also ? tr('{name} now flies from two terminals', { name: alName(e.id) }) : tr('{name} moved to {term}', { name: alName(e.id), term: t ? tr(bName(t)) : '' })));
-});
-GameEvents.on('checkpoint', (e) => { if (live() && e.kind === 'rank') Hud.news('💾 ' + tr('Checkpoint kept: the start of rank {n}', { n: e.rank })); });
 GameEvents.on('bankrupt', () => { if (!preview) setTimeout(showBankrupt, 400); });
 GameEvents.on('landBought', (e) => { if (e.count) Hud.banner(tr('Land bought: {n} tiles for {money}', { n: e.count, money: fmtMoney(e.cost) })); });
 GameEvents.on('bulldozed', (e) => { if (e.count && e.refund) Hud.banner(tr('Cleared: {money} back', { money: fmtMoney(e.refund) })); });

@@ -35,6 +35,7 @@ const TEXT_SV = {
   "A child got lost at security: call the parents": "Ett barn har kommit bort i säkerhetskontrollen: kalla på föräldrarna",
   "A child is lost at security — call the parents over the speakers": "Ett barn har kommit bort i säkerhetskontrollen — kalla på föräldrarna i högtalarna",
   "A cyber attack on the airport's systems: everything by hand for three hours": "En cyberattack mot flygplatsens system: allt för hand i tre timmar",
+  "A drill day (Ops centre) makes the staff surer of the manual way: fewer tasks come to your tray next time.": "En övningsdag (Driftcentralen) gör personalen säkrare på det manuella sättet: färre uppgifter hamnar i din lista nästa gång.", // context: help line under a failure; a drill day = practice of the manual way, not a fire drill
   "A drill day: the staff practise the manual way, so a breakdown costs less.": "En övningsdag: personalen övar det manuella sättet, så att ett haveri kostar mindre.",
   "A flock of birds by the runway: chase them away before a strike": "En flock fåglar vid banan: jaga bort dem innan en kollision",
   "A flu wave: {p} % more off sick": "En influensavåg: {p} % fler sjukskrivna",
@@ -56,6 +57,7 @@ const TEXT_SV = {
   "A power cut: the backup power station kept the systems going": "Strömavbrott: reservkraftverket höll systemen igång",
   "A power cut: the desks work slowly and the systems go down": "Strömavbrott: diskarna arbetar långsamt och systemen går ner",
   "A power cut: {n} systems down": "Strömavbrott: {n} system ur drift",
+  "A queue stays long and every desk of it is open: it needs more counters, lanes or booths, or a bigger terminal. The red badge in the bar shows where.": "En kö förblir lång fast allt är öppet: det behövs fler diskar, filer eller bås, eller en större terminal. Den röda märkningen i fältet visar var.", // context: first-time hint for a queue that cannot be cut by opening more desks
   "A runway only along the valley, its length limited; wind and fog, a harder approach (fewer flights an hour)": "En bana bara längs dalen, med begränsad längd; vind och dimma, en svårare inflygning (färre flyg i timmen)",
   "A second runway": "En andra bana",
   "A smaller energy bill, a greener score": "En lägre elräkning, ett grönare betyg",
@@ -63,6 +65,7 @@ const TEXT_SV = {
   "A strike is called for tomorrow": "En strejk är utlyst till i morgon",
   "A strike may follow ({p} %)": "Det kan bli strejk ({p} %)",
   "A system breaks down now and then; its staff do the work by hand meanwhile, as well as their drill lets them.": "Ett system går sönder då och då; under tiden gör dess personal jobbet för hand, så bra som deras övning tillåter.",
+  "A system broke down. Its staff do the work by hand as far as their drill goes and the rest of its tasks come to your tray; it is mended by itself in a while. A drill day (Ops centre) makes the next breakdown cost less.": "Ett system gick sönder. Personalen gör arbetet för hand så långt övningen räcker, och resten av uppgifterna hamnar i din uppgiftslista; det lagas av sig självt om en stund. En övningsdag (Driftcentralen) gör nästa driftstörning billigare.", // context: first-time hint after the first system failure
   "A system update failed: the system is down for a while": "En systemuppdatering misslyckades: systemet är ur drift en stund",
   "A task takes": "En uppgift tar",
   "A team walks out: its tasks come back to the tray until tonight": "Ett team går ut i strejk: dess uppgifter kommer tillbaka till dig fram till i kväll",
@@ -109,6 +112,7 @@ const TEXT_SV = {
   "August": "Augusti",
   "Away today": "Borta i dag",
   "Back": "Tillbaka",
+  "Back at {time} ({m} min left): {now}": "Åter i drift kl. {time} ({m} min kvar): {now}", // context: the failure card: when it is repaired and what it means meanwhile
   "Back from the old system": "Åter från det gamla systemet",
   "Back to the hands": "Gör det för hand igen", // context: button: give a service back to the player (the lowest level, By hand)
   "Back to: {name}": "Tillbaka till: {name}",
@@ -242,17 +246,26 @@ const TEXT_SV = {
   "Costa": "Costa",
   "Costs": "Kostnader",
   "Closed by crosswind": "Stängd av sidvind",
+  "Drill day": "Övningsdag", // context: button on the failure card: the staff practise the manual way (costs money)
   "Duty free": "Taxfree",
   "Food": "Mat",
+  "IT's chief and its morale make breakdowns rarer and shorter.": "IT-chefen och avdelningens moral gör driftstörningar mer sällsynta och kortare.", // context: help line under a failure
+  "Open the terminal": "Öppna terminalen", // context: hint button: opens the card of the terminal whose queue is long
+  "Taken down with it: {names}": "Slogs ut samtidigt: {names}", // context: the failure card: the integrated services that fell with it
   "for business": "för affärsresor",
   "for families": "för familjer",
   "for international flights": "för utrikesflyg",
   "for leisure": "för semesterresor",
   "Kids": "Barn",
   "Kiosks": "Kiosker",
+  "its work is done by hand, slower": "arbetet görs för hand, långsammare", // context: the rest of the sentence "<system> down … : <this>": a service with no tasks of its own
   "rent {rent} · spend ×{k}": "hyra {rent} · köp ×{k}",
   "Shops": "Butiker",
+  "the staff do its work by hand, slower": "personalen gör arbetet för hand, långsammare", // context: the staff know the manual way well (drill high): nothing comes to the tray
   "unit": "lokal",
+  "{name} down until {time} ({why}): {now}": "{name} ur drift till {time} ({why}): {now}", // context: the news line when a system fails: what, until when, why, and what it means now
+  "{name} down until {time}: {now}": "{name} ur drift till {time}: {now}", // context: tooltip of the red badge in the HUD for a system that is down
+  "{name} is down: {why}": "{name} ur drift: {why}", // context: heading of the failure card in the Ops centre
   "{n} % of the time": "{n} % av tiden",
   "Curfew": "Nattstopp",
   "Cyber attack": "Cyberattack",
@@ -698,6 +711,10 @@ const TEXT_SV = {
   "No new airline would come: see \"Who comes if…\" in Airlines": "Inget nytt flygbolag skulle komma: se \"Vem kommer om…\" under Flygbolag",
   "Not short now: it adds no flights until the airport fills up": "Inte en flaskhals nu: ger inga fler flygningar förrän flygplatsen fylls",
   "What each would earn and cost a month on a year's average traffic, and how long its price takes to come back (at double the traffic too). A building that adds only what is not short now earns nothing yet. The full list by rank: Development (D).": "Vad var och en skulle tjäna och kosta per månad vid årets snittrafik, och hur länge det tar att tjäna in priset (även vid dubbel trafik). En byggnad som bara ger det som inte är en flaskhals nu ger inget än. Hela listan per rang: Utveckling (D).",
+  "{n} long queues": "{n} lång kö|{n} långa köer", // context: the red badge in the HUD: several long queues
+  "{p} % of its tasks come to your tray, the staff do the rest by hand": "{p} % av uppgifterna hamnar i din uppgiftslista, personalen gör resten för hand", // context: the tray = the task list left of the map; by hand = without the system
+  "{which} queue": "{which}: kö", // context: the red badge in the HUD: a long queue of this kind (Check-in, Security or Passport); {which} is its name
+  "{which} queue {m} min in {name}: every desk is open, so more desks or a bigger terminal are needed": "{which}: {m} min kö i {name}. Allt är redan öppet: det behövs fler diskar, filer eller bås, eller en större terminal", // context: tooltip of the red badge: the queue cannot be cut by opening more desks
   "≈ {a} a month now, {b} in season": "≈ {a} i månaden nu, {b} i säsong",
   "≈ {a} a month": "≈ {a} i månaden",
   "The airport is short of what it would use: its flights may have no room, so the figures are cut and the extra flight of the discount is not counted": "Flygplatsen saknar det flygbolaget skulle använda: flygningarna kanske inte får plats, så siffrorna är skurna och den extra flygningen med rabatt räknas inte",
@@ -1105,8 +1122,6 @@ const TEXT_SV = {
   "{name} cut a flight": "{name} drog in ett flyg",
   "{name} demolished: +{money} back": "Rivet: {name} · +{money} tillbaka",
   "{name} down": "{name} ur drift",
-  "{name} down until {time}": "{name} ur drift till {time}",
-  "{name} down: {why}, until {time}": "{name} ur drift: {why}, till {time}",
   "{name} flies here: {n} a day": "{name} flyger hit: {n} om dagen",
   "{name} gave up waiting for an answer": "{name} tröttnade på att vänta på svar",
   "{name} is ready": "Klart: {name}",
@@ -1175,7 +1190,6 @@ const TEXT_SV = {
   "{union}: next talks {date}": "{union}: nästa förhandling {date}",
   "{union}: no answer counts as a refusal": "{union}: inget svar räknas som ett nej",
   "{what} at {at}": "{what} kl. {at}",
-  "{which} queue {m} min in {name}": "{which}: kö {m} min i {name}",
   "{y} y": "{y} år",
   "{y} y {m} mo": "{y} år {m} mån",
   "≈ every {n} h": "≈ en gång per {n} h",

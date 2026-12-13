@@ -35,6 +35,7 @@ const TEXT_RU = {
   "A child got lost at security: call the parents": "На досмотре потерялся ребёнок: позовите родителей",
   "A child is lost at security — call the parents over the speakers": "На досмотре потерялся ребёнок — позовите родителей по громкой связи",
   "A cyber attack on the airport's systems: everything by hand for three hours": "Кибератака на системы аэропорта: три часа всё вручную",
+  "A drill day (Ops centre) makes the staff surer of the manual way: fewer tasks come to your tray next time.": "День тренировки (Центр управления) укрепляет ручной способ: в следующий раз в ваш список попадёт меньше задач.", // context: help line under a failure; a drill day = practice of the manual way, not a fire drill
   "A drill day: the staff practise the manual way, so a breakdown costs less.": "День тренировки: персонал отрабатывает ручной способ, и поломка обходится дешевле.",
   "A flock of birds by the runway: chase them away before a strike": "Стая птиц у полосы: прогоните их, пока не случилось столкновение",
   "A flu wave: {p} % more off sick": "Волна гриппа: на больничном на {p} % больше людей",
@@ -56,6 +57,7 @@ const TEXT_RU = {
   "A power cut: the backup power station kept the systems going": "Отключение света: резервная электростанция удержала системы",
   "A power cut: the desks work slowly and the systems go down": "Отключение света: стойки работают медленно, системы отказывают",
   "A power cut: {n} systems down": "Отключение света: не работает {n} система|Отключение света: не работают {n} системы|Отключение света: не работают {n} систем",
+  "A queue stays long and every desk of it is open: it needs more counters, lanes or booths, or a bigger terminal. The red badge in the bar shows where.": "Очередь остаётся длинной, хотя всё открыто: нужны ещё стойки, линии или будки либо терминал побольше. Красный значок вверху показывает, где она.", // context: first-time hint for a queue that cannot be cut by opening more desks
   "A runway only along the valley, its length limited; wind and fog, a harder approach (fewer flights an hour)": "Полоса только вдоль долины, и длина её ограничена; ветер и туман, сложный заход (меньше рейсов в час)",
   "A second runway": "Вторая полоса",
   "A smaller energy bill, a greener score": "Меньше счёт за энергию, выше экологическая оценка",
@@ -63,6 +65,7 @@ const TEXT_RU = {
   "A strike is called for tomorrow": "На завтра объявлена забастовка",
   "A strike may follow ({p} %)": "Возможна забастовка ({p} %)",
   "A system breaks down now and then; its staff do the work by hand meanwhile, as well as their drill lets them.": "Система время от времени ломается; тогда её персонал работает вручную — так хорошо, как позволяет тренировка.",
+  "A system broke down. Its staff do the work by hand as far as their drill goes and the rest of its tasks come to your tray; it is mended by itself in a while. A drill day (Ops centre) makes the next breakdown cost less.": "Система вышла из строя. Её персонал делает работу вручную настолько, насколько позволяет тренировка, остальные задачи попадают в ваш список; через некоторое время её починят. День тренировки (Центр управления) удешевит следующий сбой.", // context: first-time hint after the first system failure
   "A system update failed: the system is down for a while": "Обновление системы не удалось: какое-то время она не работает",
   "A task takes": "Задача занимает",
   "A team walks out: its tasks come back to the tray until tonight": "Команда бастует: до ночи её задачи снова достаются вам",
@@ -109,6 +112,7 @@ const TEXT_RU = {
   "August": "Август",
   "Away today": "Отсутствуют сегодня",
   "Back": "Назад",
+  "Back at {time} ({m} min left): {now}": "Заработает в {time} (осталось {m} мин): {now}", // context: the failure card: when it is repaired and what it means meanwhile
   "Back from the old system": "Возврат за старую систему",
   "Back to the hands": "Вернуться к ручной работе", // context: button: give a service back to the player (the lowest level, By hand)
   "Back to: {name}": "Вернуться: {name}",
@@ -242,17 +246,26 @@ const TEXT_RU = {
   "Costa": "Коста",
   "Costs": "Расходы",
   "Closed by crosswind": "Закрыта из-за бокового ветра",
+  "Drill day": "День тренировки", // context: button on the failure card: the staff practise the manual way (costs money)
   "Duty free": "Дьюти-фри",
   "Food": "Еда",
+  "IT's chief and its morale make breakdowns rarer and shorter.": "Начальник ИТ и моральный дух его отдела делают сбои реже и короче.", // context: help line under a failure
+  "Open the terminal": "Открыть терминал", // context: hint button: opens the card of the terminal whose queue is long
+  "Taken down with it: {names}": "Вместе с ней отключились: {names}", // context: the failure card: the integrated services that fell with it
   "for business": "для деловых рейсов",
   "for families": "для семей",
   "for international flights": "для международных рейсов",
   "for leisure": "для отпускных рейсов",
   "Kids": "Детям",
   "Kiosks": "Киоски",
+  "its work is done by hand, slower": "работа делается вручную, медленнее", // context: the rest of the sentence "<system> down … : <this>": a service with no tasks of its own
   "rent {rent} · spend ×{k}": "аренда {rent} · траты ×{k}",
   "Shops": "Магазины",
+  "the staff do its work by hand, slower": "персонал делает работу вручную, медленнее", // context: the staff know the manual way well (drill high): nothing comes to the tray
   "unit": "помещение",
+  "{name} down until {time} ({why}): {now}": "{name}: сбой до {time} ({why}) — {now}", // context: the news line when a system fails: what, until when, why, and what it means now
+  "{name} down until {time}: {now}": "{name}: сбой до {time} — {now}", // context: tooltip of the red badge in the HUD for a system that is down
+  "{name} is down: {why}": "{name}: сбой — {why}", // context: heading of the failure card in the Ops centre
   "{n} % of the time": "{n} % времени",
   "Curfew": "Ночной запрет",
   "Cyber attack": "Кибератака",
@@ -698,6 +711,10 @@ const TEXT_RU = {
   "No new airline would come: see \"Who comes if…\" in Airlines": "Новая авиакомпания не придёт: смотрите «Кто придёт, если…» в Авиакомпаниях",
   "Not short now: it adds no flights until the airport fills up": "Сейчас не узкое место: новых рейсов не прибавит, пока аэропорт не заполнится",
   "What each would earn and cost a month on a year's average traffic, and how long its price takes to come back (at double the traffic too). A building that adds only what is not short now earns nothing yet. The full list by rank: Development (D).": "Сколько каждое вложение приносило бы и стоило в месяц при среднем за год трафике и за сколько окупится (и при двойном трафике). Постройка, которая добавляет то, чего сейчас хватает, пока ничего не приносит. Полный список по рангам: Развитие (D).",
+  "{n} long queues": "{n} длинная очередь|{n} длинные очереди|{n} длинных очередей", // context: the red badge in the HUD: several long queues
+  "{p} % of its tasks come to your tray, the staff do the rest by hand": "{p} % задач попадает в ваш список, остальное персонал делает вручную", // context: the tray = the task list left of the map; by hand = without the system
+  "{which} queue": "{which}: очередь", // context: the red badge in the HUD: a long queue of this kind (Check-in, Security or Passport); {which} is its name
+  "{which} queue {m} min in {name}: every desk is open, so more desks or a bigger terminal are needed": "{which}: очередь {m} мин — {name}. Всё уже открыто: нужны новые стойки, линии или будки либо терминал побольше", // context: tooltip of the red badge: the queue cannot be cut by opening more desks
   "≈ {a} a month now, {b} in season": "≈ {a} в месяц сейчас, {b} в сезон",
   "≈ {a} a month": "≈ {a} в месяц",
   "The airport is short of what it would use: its flights may have no room, so the figures are cut and the extra flight of the discount is not counted": "Аэропорту не хватает того, чем она пользуется: рейсам может не хватить места, поэтому цифры урезаны, а лишний рейс по скидке не учтён",
@@ -1105,8 +1122,6 @@ const TEXT_RU = {
   "{name} cut a flight": "{name}: на один рейс меньше",
   "{name} demolished: +{money} back": "Снесено: {name} · +{money} назад",
   "{name} down": "{name}: сбой",
-  "{name} down until {time}": "{name}: сбой до {time}",
-  "{name} down: {why}, until {time}": "{name} не работает: {why}, до {time}",
   "{name} flies here: {n} a day": "{name} летает к нам: {n} рейс в день|{name} летает к нам: {n} рейса в день|{name} летает к нам: {n} рейсов в день",
   "{name} gave up waiting for an answer": "Авиакомпания {name} не дождалась ответа",
   "{name} is ready": "Готово: {name}",
@@ -1175,7 +1190,6 @@ const TEXT_RU = {
   "{union}: next talks {date}": "{union}: следующие переговоры — {date}",
   "{union}: no answer counts as a refusal": "{union}: нет ответа — значит отказ",
   "{what} at {at}": "{what} в {at}",
-  "{which} queue {m} min in {name}": "{which}: очередь {m} мин — {name}",
   "{y} y": "{y} г.",
   "{y} y {m} mo": "{y} г. {m} мес.",
   "≈ every {n} h": "≈ раз в {n} ч",

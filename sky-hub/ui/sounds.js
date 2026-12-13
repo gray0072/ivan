@@ -12,63 +12,70 @@
 // a chime for the owner's asks (coins when one pays), a sad trombone when the owner fires the director, and the
 // thunder after a lightning flash over the map (Sky.flash) while a storm is on. Session 5: an engine fades with the
 // square of its distance (a far one is a murmur, not half as loud as one beside you), and the baggage belts rattle by
-// the people at the claims near the screen's centre, heard only zoomed in (BELT_MIN_ZOOM).
+// the people at the claims near the screen's centre, heard only zoomed in (BELT_MIN_ZOOM). Round 6 · group 2: every sound
+// asks core/notify.js first (the class of its event, data/notify.js): the airport running by itself never repeats the
+// identical sound within NOTIFY_ROUTINE_GAP_S nor plays two at once, a system that breaks is two soft low notes (Sfx.sysDown,
+// not the trombone, which is the bankruptcy's) and one that comes back two rising ones (Sfx.sysUp).
 
 const Sounds = (() => {
   const lastAt = {};
-  const once = (name, fn, gap = 0.08) => {
+  // (round 6 · group 2) every sound asks core/notify.js first: the class of its event (data/notify.js) decides — the airport
+  // running by itself never repeats the identical sound within NOTIFY_ROUTINE_GAP_S, never two at once, and a critical one
+  // (an accident, money out, a system down) always plays. `gap` is the older guard of the sound itself (seconds).
+  const once = (ev, name, fn, gap = 0.08, cls) => {
     const now = performance.now() / 1000;
     if (now - (lastAt[name] || 0) < gap) return;
+    if (!Notify.sound(ev, name, cls)) return;
     lastAt[name] = now;
     fn();
   };
-  GameEvents.on('placed', (e) => once('build', () => (e.nights > 0 || e.b.w * e.b.h >= 6 ? Sfx.bigBuild() : Sfx.build())));
-  GameEvents.on('lineBuilt', (e) => { if (e.count) once('pave', Sfx.pave); });
-  GameEvents.on('landBought', (e) => { if (e.count) once('land', Sfx.land); });
-  GameEvents.on('housesBought', (e) => { if (e.count) once('land', Sfx.land); });
-  GameEvents.on('bulldozed', (e) => { if (e.count) once('bulldoze', Sfx.bulldoze); });
-  GameEvents.on('demolished', () => once('bulldoze', Sfx.bulldoze));
-  GameEvents.on('cantBuild', () => once('error', Sfx.error, 0.3));
-  GameEvents.on('expandStarted', () => once('build', Sfx.bigBuild));
-  GameEvents.on('runwayExtendStarted', () => once('build', Sfx.bigBuild));
-  GameEvents.on('upgraded', () => once('upgrade', Sfx.upgrade));
-  GameEvents.on('deskBought', () => once('upgrade', Sfx.build));
-  GameEvents.on('completed', (e) => { if (e.b && e.b.type !== 'standC' && e.b.type !== 'parking' && e.b.type !== 'busStop' && e.b.type !== 'standE' && e.b.type !== 'standF') once('done', Sfx.done, 0.5); });
-  GameEvents.on('night', (e) => { if (e.report && (e.report.spent > 0 || e.report.income > 0)) Sfx.coins(Math.ceil((e.report.spent + e.report.income) / (20 * MIO))); });
-  GameEvents.on('cheat', () => once('cheat', Sfx.cheat));
-  GameEvents.on('taskNew', () => once('task', Sfx.task, 0.4));
-  GameEvents.on('taskExpired', () => once('missed', Sfx.missed, 0.5));
-  GameEvents.on('offer', () => once('offer', Sfx.offer, 1));
-  GameEvents.on('airlineJoined', () => once('done', Sfx.done, 0.5));
-  // session 3: people and systems (SPEC.md › Sound: a chord when a system starts, a sad trombone when one breaks)
-  GameEvents.on('levelSet', (e) => once('level', e.to >= 2 && e.to > e.from ? Sfx.chord : e.to > e.from ? Sfx.done : Sfx.click, 0.5));
-  GameEvents.on('systemDown', (e) => { if (e.why !== 'linked' && e.why !== 'power') once('down', Sfx.trombone, 2); });
-  GameEvents.on('systemUp', () => once('up', Sfx.chord, 2));
-  GameEvents.on('powerCut', (e) => once('power', e.saved ? Sfx.click : Sfx.power, 2));
-  GameEvents.on('strikeStart', () => once('strike', Sfx.strike, 2));
-  GameEvents.on('strikeEnd', () => once('done', Sfx.done, 0.5));
-  GameEvents.on('talksDue', () => once('knock', Sfx.knock, 1));
-  GameEvents.on('talksAnswered', (e) => { if (!e.auto) once('talks', e.accepted ? Sfx.done : Sfx.missed, 0.5); });
-  GameEvents.on('chiefCandidates', () => once('knock', Sfx.knock, 1));
-  GameEvents.on('chiefHired', () => once('bell', Sfx.bell, 0.5));
-  GameEvents.on('chiefLeft', () => once('missed', Sfx.missed, 0.5));
-  GameEvents.on('drill', () => once('upgrade', Sfx.upgrade, 0.5));
-  GameEvents.on('trained', () => once('upgrade', Sfx.upgrade, 0.5));
-  GameEvents.on('vettingDone', () => once('done', Sfx.done, 0.5));
+  GameEvents.on('placed', (e) => once('placed', 'build', () => (e.nights > 0 || e.b.w * e.b.h >= 6 ? Sfx.bigBuild() : Sfx.build())));
+  GameEvents.on('lineBuilt', (e) => { if (e.count) once('lineBuilt', 'pave', Sfx.pave); });
+  GameEvents.on('landBought', (e) => { if (e.count) once('landBought', 'land', Sfx.land); });
+  GameEvents.on('housesBought', (e) => { if (e.count) once('housesBought', 'land', Sfx.land); });
+  GameEvents.on('bulldozed', (e) => { if (e.count) once('bulldozed', 'bulldoze', Sfx.bulldoze); });
+  GameEvents.on('demolished', () => once('demolished', 'bulldoze', Sfx.bulldoze));
+  GameEvents.on('cantBuild', () => once('cantBuild', 'error', Sfx.error, 0.3));
+  GameEvents.on('expandStarted', () => once('expandStarted', 'build', Sfx.bigBuild));
+  GameEvents.on('runwayExtendStarted', () => once('runwayExtendStarted', 'build', Sfx.bigBuild));
+  GameEvents.on('upgraded', () => once('upgraded', 'upgrade', Sfx.upgrade));
+  GameEvents.on('deskBought', () => once('deskBought', 'upgrade', Sfx.build));
+  GameEvents.on('completed', (e) => { if (e.b && e.b.type !== 'standC' && e.b.type !== 'parking' && e.b.type !== 'busStop' && e.b.type !== 'standE' && e.b.type !== 'standF') once('completed', 'done', Sfx.done, 0.5); });
+  GameEvents.on('night', (e) => { if (e.report && (e.report.spent > 0 || e.report.income > 0) && Notify.sound('night', 'coins')) Sfx.coins(Math.ceil((e.report.spent + e.report.income) / (20 * MIO))); });
+  GameEvents.on('cheat', () => once('cheat', 'cheat', Sfx.cheat));
+  GameEvents.on('taskNew', () => once('taskNew', 'task', Sfx.task, 0.4));
+  GameEvents.on('taskExpired', () => once('taskExpired', 'missed', Sfx.missed, 0.5));
+  GameEvents.on('offer', () => once('offer', 'offer', Sfx.offer, 1));
+  GameEvents.on('airlineJoined', () => once('airlineJoined', 'done', Sfx.done, 0.5));
+  // session 3: people and systems (SPEC.md › Sound: a chord when a system starts; round 6 · group 2: a soft two-note fall when one breaks, two notes rising when it is back)
+  GameEvents.on('levelSet', (e) => once('levelSet', 'level', e.to >= 2 && e.to > e.from ? Sfx.chord : e.to > e.from ? Sfx.done : Sfx.click, 0.5));
+  GameEvents.on('systemDown', (e) => { if (e.why !== 'linked' && e.why !== 'power') once('systemDown', 'down', Sfx.sysDown, 2); });
+  GameEvents.on('systemUp', () => once('systemUp', 'up', Sfx.sysUp, 2));
+  GameEvents.on('powerCut', (e) => once('powerCut', 'power', e.saved ? Sfx.click : Sfx.power, 2, e.saved ? 'quiet' : undefined));
+  GameEvents.on('strikeStart', () => once('strikeStart', 'strike', Sfx.strike, 2));
+  GameEvents.on('strikeEnd', () => once('strikeEnd', 'done', Sfx.done, 0.5));
+  GameEvents.on('talksDue', () => once('talksDue', 'knock', Sfx.knock, 1));
+  GameEvents.on('talksAnswered', (e) => { if (!e.auto) once('talksAnswered', 'talks', e.accepted ? Sfx.done : Sfx.missed, 0.5, 'quiet'); });
+  GameEvents.on('chiefCandidates', () => once('chiefCandidates', 'knock', Sfx.knock, 1));
+  GameEvents.on('chiefHired', () => once('chiefHired', 'bell', Sfx.bell, 0.5));
+  GameEvents.on('chiefLeft', () => once('chiefLeft', 'missed', Sfx.missed, 0.5));
+  GameEvents.on('drill', () => once('drill', 'upgrade', Sfx.upgrade, 0.5));
+  GameEvents.on('trained', () => once('trained', 'upgrade', Sfx.upgrade, 0.5));
+  GameEvents.on('vettingDone', () => once('vettingDone', 'done', Sfx.done, 0.5));
   // session 4: growth, the weather, incidents
-  GameEvents.on('rank', (e) => { if (e.rank > e.from) once('fanfare', Sfx.fanfare, 3); });
-  GameEvents.on('title', () => once('fanfare', Sfx.fanfare, 3));   // "Airport of the decade" (round 3 · LATE)
-  GameEvents.on('record', () => once('done', Sfx.done, 1));
-  GameEvents.on('ploughed', () => once('plough', Sfx.plough, 4));
-  GameEvents.on('airprox', () => once('siren', Sfx.siren, 4));
-  GameEvents.on('birdStrike', () => once('siren', Sfx.siren, 4));
-  GameEvents.on('event', (e) => { if (e.ev && e.ev.id === 'medical') once('siren', Sfx.siren, 4); else if (e.ev && e.ev.kind === 'trouble') once('missed', Sfx.missed, 1); });
-  GameEvents.on('askNew', () => once('ask', Sfx.askChime, 1));
-  GameEvents.on('askDone', () => { once('ask', Sfx.askChime, 1); once('coins', () => Sfx.coins(3), 1); });
-  GameEvents.on('askFailed', () => once('missed', Sfx.missed, 1));
-  GameEvents.on('bankrupt', () => once('down', Sfx.trombone, 2));
-  GameEvents.on('safetyClosed', () => once('missed', Sfx.missed, 1));
-  GameEvents.on('resurfaced', () => once('upgrade', Sfx.upgrade, 0.5));
+  GameEvents.on('rank', (e) => { if (e.rank > e.from) once('rank', 'fanfare', Sfx.fanfare, 3); });
+  GameEvents.on('title', () => once('title', 'fanfare', Sfx.fanfare, 3));   // "Airport of the decade" (round 3 · LATE)
+  GameEvents.on('record', () => once('record', 'done', Sfx.done, 1));
+  GameEvents.on('ploughed', () => once('ploughed', 'plough', Sfx.plough, 4));
+  GameEvents.on('airprox', () => once('airprox', 'siren', Sfx.siren, 4));
+  GameEvents.on('birdStrike', () => once('birdStrike', 'siren', Sfx.siren, 4));
+  GameEvents.on('event', (e) => { if (e.ev && e.ev.id === 'medical') once('event', 'siren', Sfx.siren, 4, 'critical'); else if (e.ev && e.ev.kind === 'trouble') once('event', 'missed', Sfx.missed, 1); });
+  GameEvents.on('askNew', () => once('askNew', 'ask', Sfx.askChime, 1));
+  GameEvents.on('askDone', () => { once('askDone', 'ask', Sfx.askChime, 1); once('askDone', 'coins', () => Sfx.coins(3), 1); });
+  GameEvents.on('askFailed', () => once('askFailed', 'missed', Sfx.missed, 1));
+  GameEvents.on('bankrupt', () => once('bankrupt', 'down', Sfx.trombone, 2));
+  GameEvents.on('safetyClosed', () => once('safetyClosed', 'missed', Sfx.missed, 1, 'critical'));
+  GameEvents.on('resurfaced', () => once('resurfaced', 'upgrade', Sfx.upgrade, 0.5));
 
   // ---------- every frame ----------
   const boarding = new Set();
