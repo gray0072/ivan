@@ -18,12 +18,8 @@ const BuildBar = (() => {
   const NBSP_CH = '\u00A0';
 
   // ---------- a tool's words and numbers ----------
-  function toolName(t) {
-    // round 3 · U9: "1 800 m runway": the length is not a runway number, and it never breaks across lines
-    if (t.type === 'runway') return tr('{len} runway', { len: tr('{n} m', { n: fmtNum(t.len) }).replace(/ /g, NBSP_CH) });
-    if (t.type === 'terminal') return tr('{kind} terminal', { kind: trIn('terminal', TERMINAL_KINDS[t.kind].name) });
-    return tr(t.name || BUILDINGS[t.type].name);
-  }
+  // (round 6 · group 5) the name and the price come from sim/advice.js, which the Development screen and the advice share
+  function toolName(t) { return Advice.toolName(t); }
   function toolGives(t) {
     if (t.type === 'terminal') return tr(BUILDINGS.terminal.gives);
     return tr(t.gives || (BUILDINGS[t.type] && BUILDINGS[t.type].gives) || '');
@@ -55,15 +51,7 @@ const BuildBar = (() => {
     return nb(tr('rank {n}', { n: r }));
   }
   // the price of one placement (a drag tool: of one tile) at this country's prices
-  function toolPrice(t) {
-    if (t.type === 'runway') return BUILDINGS.runway.price[t.len] * priceMul();
-    if (t.type === 'terminal') return TERMINALS[t.kind][0].price * priceMul();
-    if (t.type === 'buyLand') return curSite().landPrice * countryDef().price;
-    if (t.type === 'reclaim') return RECLAIM_PRICE * priceMul();
-    if (t.type === 'buyHouses') return curSite().landPrice * countryDef().price * HOUSE_BUY_MUL;
-    if (t.type === 'bulldoze') return BULLDOZE_PRICE * priceMul();
-    return BUILDINGS[t.type].price * priceMul();
-  }
+  function toolPrice(t) { return Advice.toolPrice(t); }
   function priceText(t) {
     const m = fmtMoney(toolPrice(t));
     return t.drag ? tr('{money} a tile', { money: m }) : m;

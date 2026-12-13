@@ -1836,5 +1836,54 @@ const TEXT_RU = {
   "To clear a mistake or make room: it demolishes buildings and takes up paving, and clears forest for a fee. A building brings most of its money back.": "Чтобы исправить ошибку или освободить место: сносит здания, снимает покрытие и за плату расчищает лес. Здание возвращает большую часть денег.",
   "Flights inside the country, with ordinary fees and no passport control: the first terminal of most airports, and the cheapest way to start.": "Рейсы внутри страны с обычными сборами и без паспортного контроля: первый терминал большинства аэропортов и самый дешёвый старт.",
   "Flights abroad: passport control, fees 1.6 times higher and twice the spending in the shops, and the long-haul airlines fly only from here. It costs more and needs more staff: build it when passengers want to fly abroad.": "Рейсы за границу: паспортный контроль, сборы в 1,6 раза выше, траты в магазинах вдвое больше, и дальнемагистральные авиакомпании летают только отсюда. Он дороже и требует больше персонала: стройте, когда пассажиры хотят лететь за границу.",
-  "For low-cost airlines: cheap to build and with many gates, but the fees are half of a domestic terminal's, so it pays only with many passengers.": "Для лоукостеров: дёшево строить и много выходов, но сборы вдвое ниже, чем у внутреннего терминала, так что он окупается только при многих пассажирах."
+  "For low-cost airlines: cheap to build and with many gates, but the fees are half of a domestic terminal's, so it pays only with many passengers.": "Для лоукостеров: дёшево строить и много выходов, но сборы вдвое ниже, чем у внутреннего терминала, так что он окупается только при многих пассажирах.",
+  // round 6 · group 5: buying in bulk, the Development screen's best things to do and folds
+  // context: the button on a recommendation that opens the build tool
+  "Build it": "Построить",
+  "Every runway has it": "Есть на каждой полосе",
+  "Every contact stand has one": "Есть на каждой контактной стоянке",
+  "You have one and a second adds nothing": "Одно уже есть, второе ничего не добавит",
+  "You have a terminal of this kind of this size or bigger": "Терминал этого вида такого размера или больше уже есть",
+  "Holds back rank {n}": "Тормозит ранг {n}", // context: Development screen, a recommendation: what stops the airport from reaching the next rank
+  "Holds back growth": "Тормозит рост",
+  "Open the card": "Открыть карточку", // context: a button that opens a building's card on the map (the card with its buttons), not a playing card
+  "Answer {airline}'s offer": "Ответить на предложение: {airline}",
+  "Flights a day: {n}, about {money} a month": "Рейсов в день: {n}, около {money} в месяц",
+  "Flights a day: {n}": "Рейсов в день: {n}",
+  "Build: {name}": "Построить: {name}", // context: a recommendation: build this building
+  "The airport does not work without it": "Без этого аэропорт не работает",
+  "{what}: buy {n} more": "{what}: докупить {n}", // context: {what} is check-in counters, security lanes or passport booths
+  "{what}: {p} % of capacity at the busy hour, a queue forms": "{what}: {p} % мощности в час пик, образуется очередь",
+  "{what}: {p} % of capacity at the busy hour, getting full": "{what}: {p} % мощности в час пик, скоро станет тесно",
+  "{n} of {m} now": "{n} из {m} сейчас", // context: the money covers only {n} of the {m} desks it advises now
+  "Buy {n}": "Купить {n}", // context: a button: buy {n} desks, vehicles or bridges in a row
+  "the hall of {term} is {p} % full at the busy hour": "зал терминала «{term}» заполнен на {p} % в час пик", // context: the terminal's passenger hall, not a stand or a building
+  "Expand {term} to {size}": "Расширить {term} до «{size}»", // context: {size} is the next terminal size: small, medium or large
+  "Refit {term}: +{p} % capacity": "Модернизировать {term}: +{p} % к пропускной способности",
+  "the runway is full at {at}": "полоса загружена полностью в {at}",
+  "the runway is full at {at}, a large tower adds half as many movements again": "полоса загружена полностью в {at}, большая вышка даёт ещё половину движений",
+  "{n} passengers a day of this kind have nowhere to fly from": "{n} пассажир в день этого вида некуда лететь|{n} пассажира в день этого вида некуда лететь|{n} пассажиров в день этого вида некуда лететь",
+  "Flights are lost in the dark at {at}": "Рейсы теряются в темноте в {at}",
+  "The owner's ask: a reward of {money}": "Просьба владельца: награда {money}",
+  "{what}: the next system": "{what}: следующая система", // context: {what} is a service: check-in, security, baggage …
+  "Saves {money} a month in wages: pays back in {t}": "Экономит {money} в месяц на зарплатах: окупится за {t}",
+  "{what}: bought {n} of {m} for {money}": "{what}: куплено {n} из {m} за {money}", // context: after a bulk purchase; {what} is the thing bought (check-in counters, fuel trucks, jet bridges)
+  "{what}: bought {n} for {money}": "{what}: куплено {n} за {money}",
+  "Out of money: {k} more cost {rest}": "Деньги кончились: ещё {k} стоит {rest}|Деньги кончились: ещё {k} стоят {rest}|Деньги кончились: ещё {k} стоят {rest}",
+  "That is the most it can take": "Больше он вместить не может",
+  "{price} · affordable in about {t}": "{price} · хватит денег примерно через {t}",
+  "Best things to do now": "Лучшие дела на сейчас",
+  "Nothing urgent now: the airport has what it needs for its flights. The lists below show what else can be done.": "Срочного нет: у аэропорта есть всё, что нужно для рейсов. Списки ниже показывают, что ещё можно сделать.",
+  "Next, when the money is there: {name} ({price}, pays back in {t}); about {m} to save for.": "Дальше, когда будут деньги: {name} ({price}, окупится за {t}); копить примерно {m}.",
+  "Also pays back": "Тоже окупается", // context: Development screen, a folded list of what pays back but is not among the best three
+  "Not paying back": "Не окупается",
+  "Pays back only with more traffic, or once the airport is short of what it adds.": "Окупится только при большем трафике или когда аэропорту не хватит того, что это даёт.",
+  "Needed but earning nothing by itself, the tools, the services and the programmes.": "Нужное, но не приносящее денег само по себе, инструменты, службы и программы.",
+  "Not worth it now": "Сейчас не стоит",
+  "Locked until rank {n} · {name}": "Закрыто до ранга {n} · {name}",
+  "{n} contact stands have no jet bridge. Buy them in a row, the E and F stands first:": "{n} контактная стоянка без телетрапа. Купите их подряд, сначала стоянки E и F:|{n} контактные стоянки без телетрапа. Купите их подряд, сначала стоянки E и F:|{n} контактных стоянок без телетрапа. Купите их подряд, сначала стоянки E и F:",
+  "Buy all ({n})": "Купить все ({n})",
+  "Buy {n} of {m}": "Купить {n} из {m}",
+  "{k} more cost {rest}": "ещё {k} стоит {rest}|ещё {k} стоят {rest}|ещё {k} стоят {rest}",
+  "Jet bridges": "Телетрапы"
 };

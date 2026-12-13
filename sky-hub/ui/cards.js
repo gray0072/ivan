@@ -181,6 +181,8 @@ const Cards = (() => {
       if (c.level >= u.max) { html += '<p class="fine">✔ ' + tr(u.name) + lvl + '</p>'; continue; }
       // (playtest round 4 · D22) the refit says what a level gives: "Refit: +20 % capacity (0 / 2)"
       html += act('up:' + k, (k === 'refit' ? tr('Refit: +{p} % capacity', { p: Math.round(REFIT_K * 100) }) : tr(u.name)) + lvl, c.cost, c.ok, Lacks.text(c));
+      // (round 6 · group 5) the vehicles (fuel trucks, ploughs) are up to eight levels: ten at a time or all, the total on the button
+      if (u.max > BULK_SHOW_ROOM) html += TerminalCard.bulkRow((n) => upgradePlan(b, k, n), (n) => 'upn:' + k + ':' + (n === Infinity ? 'all' : n));
     }
     {
       // (round 5 · H6) the Move row is there while a new building is being built (it keeps its nights); a terminal growing or a
@@ -238,6 +240,11 @@ const Cards = (() => {
     else if (a.startsWith('extendbuy:')) r = Actions.extendRunway(b.id, +a.slice(10), true);
     else if (a === 'resurface') { r = Actions.resurface(b.id); if (r.ok) { Hud.banner('🔧 ' + tr('The runway is resurfaced: {money}', { money: fmtMoney(r.cost) })); render(); return; } }
     else if (a.startsWith('up:')) r = Actions.upgrade(b.id, a.slice(3));
+    else if (a.startsWith('upn:')) {
+      const [, key, c] = a.split(':');
+      r = Actions.upgradeMany(b.id, key, c === 'all' ? Infinity : +c);
+      if (r.ok) { Hud.banner(Lacks.bought(r, tr(BUILDINGS[b.type].upgrades[key].name))); render(); return; }
+    }
     if (r && r.ok) Hud.banner(a === 'expand' ? tr('The terminal grows: ready in {n} nights', { n: Construction.nightsLeft(b) })
       : a.startsWith('extend') ? tr('The runway is being lengthened: ready in {n} nights', { n: Construction.nightsLeft(b) })
         : tr('{name} bought', { name: tr(BUILDINGS[b.type].upgrades[a.slice(3)].name) }));

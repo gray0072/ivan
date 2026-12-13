@@ -101,6 +101,30 @@ const Terminal = {
     return { ok: true, reason: null, cost };
   },
 
+  // (round 6 · group 5: "Buy 10" / "Buy all" instead of 40 clicks) what buying `count` more of a desk kind comes to, without buying: count is a number or
+  // Infinity (all). → { ok (at least one can be bought), n (how many the money and the terminal's limit allow), wanted (the count asked, or what is left
+  // for "all"), room (still to buy up to the limit), unit, cost (of the n), rest (what the wanted ones that are not bought cost), stop: null | 'money' | 'max' |
+  // 'build' | 'no', reason, left (how many the money did not reach) }. The price of a desk is the same for each (DESK_PRICE × the country's prices), so the sums are exact.
+  buyPlan(b, what, count) {
+    if (!b || b.type !== 'terminal' || DESK_KINDS.indexOf(what) < 0) return { ok: false, n: 0, wanted: 0, room: 0, unit: 0, cost: 0, rest: 0, stop: 'no', reason: tr('No such thing') };
+    this.ensure(b);
+    const unit = Math.round(DESK_PRICE[what] * priceMul()), room = Math.max(0, this.max(b)[what] - b.desks[what]);
+    const ask = count === undefined || count === Infinity ? room : Math.max(0, Math.floor(count));
+    const out = { ok: false, n: 0, wanted: ask, room, unit, cost: 0, rest: 0, left: 0, stop: null, reason: null };
+    if (b.build && b.build.from === undefined) return Object.assign(out, { stop: 'build', rest: ask * unit, reason: tr('Wait until it is built') });
+    if (room <= 0) return Object.assign(out, { stop: 'max', reason: tr('Already at the most') });
+    const can = unit > 0 ? Math.max(0, Math.floor(Math.max(0, game.money) / unit)) : room;
+    out.n = Math.min(ask, room, can);
+    out.cost = out.n * unit;
+    out.left = Math.min(ask, room) - out.n;                  // the ones the terminal could still take but the money did not reach …
+    out.rest = out.left * unit;                              // … and what they cost
+    // what stopped it: the money (the terminal would have taken more), or the terminal's limit (the count asked was more than what is left)
+    out.stop = out.n >= ask ? null : can < Math.min(ask, room) ? 'money' : 'max';
+    out.ok = out.n > 0;
+    if (!out.ok) out.reason = out.stop === 'money' ? tr('Not enough money') : tr('Already at the most');
+    return out;
+  },
+
   // ── shop places and brands ──
   // the size of place i of a terminal: every third a kiosk, in a large terminal every fifth a big one (duty free)
   placeSize(b, i) {

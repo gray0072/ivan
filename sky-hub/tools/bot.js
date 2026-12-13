@@ -154,6 +154,7 @@ function play(o) {
   for (let i = 0; i < o.months; i++) {
     const line = JSON.parse(r('JSON.stringify(Bot.month())'));
     res.months.push(line);
+    if (typeof o.onMonth === 'function') o.onMonth(ctx, line, i + 1);     // (round 6 · group 5: a check looks at the airport after each month it plays: onMonth(ctx, line, monthsPlayed))
     if (o.verbose && !o.json) console.log(fmtLine(line));
     if (line.rank > lastRank) { lastRank = line.rank; lastRankMonth = line.m; }
     if (r('!!game.over')) { res.end = 'bankrupt'; break; }

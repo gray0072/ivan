@@ -114,5 +114,28 @@ const Stands = {
     const c = { C: 0, E: 0, F: 0 };
     for (const st of this.list()) c[st.code]++;
     return c;
+  },
+  // (round 6 · group 5) the jet bridges a terminal's contact stands still lack, bought in a row: the stands E and F first (the long-haul airlines need those), then C, the
+  // stand nearest the start of the list first. `count` a number or Infinity. → { ok (at least one), n, wanted, room (stands without a bridge), cost, rest, unit, stop: null |
+  // 'money' | 'max' | 'no', reason, ids (the stands it would equip, in order) }; a rank or another requirement that is not the money stops it at 0 with that reason
+  bridgePlan(termId, count) {
+    const order = { E: 0, F: 1, C: 2 };
+    const open = this.list().filter((s) => s.term === termId && !s.bridge).sort((a, b) => order[a.code] - order[b.code] || a.id - b.id);
+    const ask = count === undefined || count === Infinity ? open.length : Math.max(0, Math.floor(count));
+    const out = { ok: false, n: 0, wanted: ask, room: open.length, unit: 0, cost: 0, rest: 0, left: 0, stop: null, reason: null, ids: [] };
+    if (!open.length) return Object.assign(out, { stop: 'no', reason: tr('Already at the most') });
+    const first = upgradeCheck(open[0].b, 'bridge');
+    out.unit = Math.round(first.cost);
+    const hard = (first.needs || (first.reason ? [first.reason] : [])).filter((r) => !Lacks.isMoney(r));
+    if (hard.length && !first.ok) return Object.assign(out, { stop: 'no', reason: hard[0], needs: hard });
+    const take = Math.min(ask, open.length);
+    let spent = 0, rest = 0;
+    for (let i = 0; i < take; i++) {
+      const c = Math.round(upgradeCost(open[i].b, BUILDINGS[open[i].b.type].upgrades.bridge));
+      if (out.ids.length === i && game.money - spent >= c) { spent += c; out.ids.push(open[i].id); } else rest += c;
+    }
+    Object.assign(out, { n: out.ids.length, cost: spent, rest, left: take - out.ids.length, ok: out.ids.length > 0, stop: out.ids.length >= ask ? null : out.ids.length < take ? 'money' : 'max' });
+    if (!out.ok) out.reason = tr('Not enough money');
+    return out;
   }
 };

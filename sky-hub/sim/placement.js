@@ -751,6 +751,29 @@ function upgradeCheck(b, key) {
   return placeResult(true, cost, null, [], [], extra);
 }
 
+// (round 6 · group 5) what buying `count` levels of upgrade `key` in a row comes to (the fuel trucks, fire trucks and ploughs are levels of the card), without
+// buying: count a number or Infinity (all). The price of each level is its own (a refit's grows). → { ok (at least one), n, wanted, room (levels left), cost (of the n),
+// rest (the next levels the money did not reach, counted to `wanted`), unit (the first level's price), stop: null | 'money' | 'max' | 'no', reason, needs }; a requirement that is not
+// the money (the rank, the stand's place, "wait until it is built") stops it at 0 with that reason
+function upgradePlan(b, key, count) {
+  const u = b && BUILDINGS[b.type].upgrades && BUILDINGS[b.type].upgrades[key];
+  if (!u) return { ok: false, n: 0, wanted: 0, room: 0, unit: 0, cost: 0, rest: 0, stop: 'no', reason: tr('No such upgrade'), needs: null };
+  const c = upgradeCheck(b, key), level = c.level || 0, room = Math.max(0, u.max - level);
+  const ask = count === undefined || count === Infinity ? room : Math.max(0, Math.floor(count));
+  const out = { ok: false, n: 0, wanted: ask, room, unit: Math.round(c.cost), cost: 0, rest: 0, left: 0, stop: null, reason: null, needs: c.needs || null };
+  const hard = (c.needs || []).filter((r) => !Lacks.isMoney(r));
+  if (room <= 0 || b.build || (u.size !== undefined && b.size < u.size) || hard.length) return Object.assign(out, { stop: 'no', reason: hard.length ? hard[0] : c.reason, needs: hard.length ? hard : null });
+  let spent = 0, n = 0;
+  const price = (k) => Math.round((u.share ? TERMINALS[b.kind][b.size].price * u.share * (1 + (level + k) * 0.5) : u.price) * priceMul());
+  const take = Math.min(ask, room);
+  while (n < take && game.money - spent >= price(n)) { spent += price(n); n++; }
+  let rest = 0;
+  for (let k = n; k < take; k++) rest += price(k);
+  Object.assign(out, { n, cost: spent, rest, left: take - n, ok: n > 0, stop: n >= ask ? null : n < take ? 'money' : 'max' });
+  if (!out.ok) out.reason = out.stop === 'money' ? tr('Not enough money') : tr('Already at the most');
+  return out;
+}
+
 // ── moving a building (the card's Move) ──
 
 // the build-bar tool a building was made with (its type, a runway's length, a terminal's kind)

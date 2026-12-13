@@ -1,13 +1,16 @@
 'use strict';
 
 // Sky Hub — the Development screen (SPEC.md › Screens: "Development", key D or the rank in the HUD; it stops the game
-// while open): the progress to the next rank (the year's passengers against its threshold, what it opens), the
-// demand's bottlenecks (Market.summary(): the line and what is short), and every building, terminal size, service
-// level, runway and meter rank by rank (Ranks.opens(n)) — what is open with its price, nights and payback at today's
-// traffic and at double (Invest.of: red when it never pays back, "needed" for what earns nothing by itself), and what
-// is still locked and why (the rank and its passengers; the court blocking a new runway). A tap on an open building
-// closes the screen and picks it in the build bar; a service level opens the Ops centre. Also the payback block of the
-// Finance screen (`paybackHtml`: the quickest investments open now). game.js opens it through openScreen('development').
+// while open). From the top: the progress to the next rank (the year's passengers against its threshold, what it opens),
+// "Best things to do now" (round 6 · group 5: at most ADVICE_TOP recommendations from sim/advice.js — a bottleneck, what holds
+// the rank back, the owner's ask, the quickest payback — each with its price, one line of why and a button that does it or
+// jumps to it; the desks are bought on the spot), the demand's bottlenecks (Market.summary(): the line and what is short),
+// and then the rest folded away, closed by default: "Also pays back", "Not paying back" (at today's traffic and at double), "Other"
+// (what is needed and earns nothing by itself, the services, the programmes, the tools), "Not worth it now" (already enough, no
+// room, never pays back: each with its reason) and one fold for each rank still locked (its passengers a year and what it
+// opens). A tap on an open building closes the screen and picks it in the build bar; a service level opens the Ops centre.
+// The items, their groups and the advice are sim/advice.js (Node-testable); this file draws them. Also the payback block
+// of the Finance screen (`paybackHtml`: the quickest investments open now). game.js opens it through openScreen('development').
 
 const Development = (() => {
   const panel = document.getElementById('devPanel');
@@ -15,50 +18,12 @@ const Development = (() => {
   const UP_ICON = { lights: '💡', ils: '📡', bridge: '🌉' };
   const KIND_ICON = { level: '⚙️', runways: '🛬', meter: '🌿', final: '🏆', terminal: '🏢', programmes: '🏆' };
 
-  // ---------- an item's numbers ----------
-  // what rank n opens, each with what the screen shows: { kind, id, name, icon, tool, type, o, price, nights, perTile, inv }
-  function items(n) {
-    const out = [];
-    for (const it of Ranks.opens(n)) {
-      const e = { kind: it.kind, id: it.id, name: tr(it.name), icon: KIND_ICON[it.kind] || '', tool: null, type: null, o: null, price: 0, nights: 0, perTile: false, inv: null };
-      if (it.kind === 'tool') {
-        const t = TOOL_BY_ID[it.id];
-        if (t) {
-          e.tool = t.id; e.type = t.type; e.icon = (Cards.ICON[t.type]) || (t.type === 'runway' ? '🛬' : t.drag ? '🛣️' : '🏗️');
-          e.name = BuildBar.toolName(t);
-          e.price = BuildBar.toolPrice(t);
-          e.perTile = !!t.drag;
-          if (t.type === 'runway') { e.o = { len: t.len }; e.nights = BUILDINGS.runway.nights[t.len]; }
-          else if (BUILDINGS[t.type]) e.nights = BUILDINGS[t.type].nights || 0;
-          if (BUILDINGS[t.type] && BUILDINGS[t.type].snowOnly && !countryDef().snow) continue;
-        } else {
-          // an upgrade bought from a card: runway lights, ILS, a jet bridge
-          const up = (BUILDINGS.runway.upgrades[it.id] || BUILDINGS.standC.upgrades[it.id]);
-          e.icon = UP_ICON[it.id] || '🔧';
-          e.price = up ? up.price * priceMul() : 0;
-          e.upgrade = true;
-        }
-      } else if (it.kind === 'terminal') {
-        const kind = it.id.slice(0, -1), size = +it.id.slice(-1), T = TERMINALS[kind][size];
-        e.type = 'terminal'; e.o = { kind, size }; e.price = T.price * priceMul(); e.nights = T.nights || 0;
-        e.tool = size === 0 ? 'terminal' + kind[0].toUpperCase() + kind.slice(1) : null;
-        e.expand = size > 0;
-      }
-      out.push(e);
-    }
-    return out;
-  }
-  function invest(e) {
-    if (e.inv !== null || !e.type || e.perTile) return e.inv;
-    try {
-      // round 4 · B34: a bigger size of a kind that stands is a growth of that terminal (the price difference, the wages it adds), not a new one
-      const from = e.expand ? game.buildings.find((b) => b.type === 'terminal' && b.kind === e.o.kind && b.size === e.o.size - 1 && !b.build) : null;
-      if (from) { e.inv = Invest.expand(from); e.price = e.inv.price; e.grow = true; } else e.inv = Invest.of(e.type, e.o || undefined);
-    } catch (err) { e.inv = null; }
-    // CONTRACT: Invest.price('runway') reads BUILDINGS.runway.price as a number, but it is keyed by length
-    // ({ 1800, 2500, 3300 }), so a runway's price, cost and profit come out NaN; until the sim fixes it, no payback line
-    if (e.inv && !Number.isFinite(e.inv.profit)) e.inv = null;
-    return e.inv;
+  // ---------- the rows ----------
+  // an item's icon: the tool's own, an upgrade's, its kind's
+  function icon(e) {
+    if (e.tool && TOOL_BY_ID[e.tool]) { const t = TOOL_BY_ID[e.tool]; return Cards.ICON[t.type] || (t.type === 'runway' ? '🛬' : t.drag ? '🛣️' : '🏗️'); }
+    if (e.upgrade) return UP_ICON[e.id] || '🔧';
+    return KIND_ICON[e.kind] || '';
   }
   // "Pays back in 2 y 3 mo · at double 1 y" (red when never), or "Needed, not paid back"
   function paybackText(inv) {
@@ -80,6 +45,7 @@ const Development = (() => {
       (inv.more ? ' · ' + esc(tr('+{money} a month in wages and upkeep', { money: fmtMoney(inv.more) })) : '') + '</small>';
   }
 
+
   // ---------- the screen ----------
   function progressHtml() {
     const p = Ranks.progress(), cur = RANKS[p.rank - 1];
@@ -100,7 +66,7 @@ const Development = (() => {
     }
     h += '</div></div>';
     if (p.next) {
-      const chips = items(p.next).map((e) => '<span class="badge">' + e.icon + ' ' + esc(e.name) + '</span>').join('');
+      const chips = Advice.entriesOf(p.next).map((e) => '<span class="badge">' + icon(e) + ' ' + esc(e.name) + '</span>').join('');
       h += '<p class="devNext"><span class="muted">' + esc(tr('Rank {n} opens:', { n: p.next })) + '</span> ' + chips + '</p>';
     }
     return h;
@@ -119,9 +85,9 @@ const Development = (() => {
     if (s.short && s.short.length) h += '<div class="devShort">' + s.short.map((x) => '<span class="badge bad">' + esc(Market.shortLabel(x)) + '</span>').join('') + '</div>';
     return h;
   }
-  function itemHtml(e, n, locked) {
-    const inv = locked ? null : invest(e);
-    const pick = !locked && (e.tool || e.kind === 'level' || e.kind === 'programmes');
+  // one row of a list: an open item with its price, nights and payback (or the reason it is not worth it), a locked one with its rank
+  function itemHtml(r, locked) {
+    const e = r.e || r, inv = locked ? null : r.inv || null, pick = !locked && (e.tool || e.kind === 'level' || e.kind === 'programmes');
     let sub = '';
     if (e.price) sub += '🪙 ' + esc(e.perTile ? tr('{money} a tile', { money: fmtMoney(e.price) }) : fmtMoney(e.price));
     if (e.nights) sub += ' · ' + esc(e.nights === 1 ? tr('1 night') : tr('{n} nights', { n: e.nights }));
@@ -130,11 +96,10 @@ const Development = (() => {
     if (e.kind === 'level') sub = esc(tr('Finance › Ops centre'));
     if (e.kind === 'programmes') sub = esc(tr('Finance › Money · noise, green, staff, sponsorship, gala'));
     let why = '';
-    if (locked) why = '<small class="lock">🔒 ' + esc(tr('Opens at rank {n} · {name}', { n, name: tr(RANKS[n - 1].name) })) + '</small>';
-    else if (e.type === 'runway' && Meters.court()) why = '<small class="bad">⚖️ ' + esc(tr('The court blocks a new runway: the neighbours first')) + '</small>';
+    if (!locked && r.why && r.group === 'notworth') why = '<small class="bad">' + esc(r.why) + '</small>';
     // playtest A39: a length the map has no room for (the valley, the island) says so, open or locked
     // round 4b · I1: not even a second runway or a move fits → none; fits only with a move → say so
-    if (e.type === 'runway' && e.o) {
+    if (e.type === 'runway' && e.o && r.group !== 'notworth') {
       const how = Runways.reach(e.o.len);
       if (how === null) why += '<small class="bad">' + esc(tr('No room for {len} m on this map: it cannot be done here', { len: fmtNum(e.o.len) })) + '</small>';
       else if (how === 'move') why += '<small class="muted">' + esc(tr('Fits only where a runway stands now: move it first')) + '</small>';
@@ -142,27 +107,87 @@ const Development = (() => {
     const tag = pick ? 'button' : 'div';
     return '<' + tag + ' class="devItem' + (locked ? ' locked' : '') + (pick ? ' go' : '') + '"' +
       (pick ? (e.kind === 'level' ? ' data-ops="1"' : e.kind === 'programmes' ? ' data-programmes="1"' : ' data-tool="' + e.tool + '"') : '') + '>' +
-      '<span class="devIcon">' + e.icon + '</span><span class="devMain"><b>' + esc(e.name) + '</b>' +
-      (sub ? '<small>' + sub + '</small>' : '') + why + paybackText(inv) + '</span></' + tag + '>';
+      '<span class="devIcon">' + icon(e) + '</span><span class="devMain"><b>' + esc(e.name) + '</b>' +
+      (sub ? '<small>' + sub + '</small>' : '') + why + (r.group === 'notworth' ? '' : paybackText(inv)) + '</span></' + tag + '>';
   }
+
+  // ---------- best things to do now ----------
+  const REC_ICON = { offer: '✈️', fix: '🔧', rank: '🚧', ask: '🏆', pays: '🪙' };
+  let recs = [];                    // the recommendations on the screen (a button names its index)
+  function recHtml(r, i) {
+    const money = r.price > 0 ? esc(r.money === 'soon' ? tr('{price} · affordable in about {t}', { price: fmtMoney(r.price), t: Ranks.monthsText(r.months) }) : fmtMoney(r.price)) : '';
+    const dead = r.act.type === 'buy' && r.money !== 'now';
+    return '<div class="advCard ' + r.kind + '"><span class="advN">' + (i + 1) + '</span><div class="advMain"><b>' + REC_ICON[r.kind] + ' ' + esc(r.title) + '</b>' +
+      (r.where ? '<small class="muted">' + esc(r.where) + '</small>' : '') + '<small class="advWhy">' + esc(r.why) + '</small>' + (r.sub ? '<small class="muted">' + esc(r.sub) + '</small>' : '') + (money ? '<small class="advMoney' + (r.money === 'soon' ? ' mid' : '') + '">🪙 ' + money + '</small>' : '') + '</div>' +
+      '<button class="btn advGo' + (i === 0 ? ' primary' : '') + '" data-adv="' + i + '"' + (dead ? ' disabled' : '') + '><span>' + esc(r.button) + '</span>' +
+      (r.act.type === 'buy' && r.price > 0 ? '<small>' + esc(fmtMoney(r.price)) + '</small>' : '') + '</button></div>';
+  }
+  function bestHtml(view) {
+    recs = view.top;
+    let h = '<h3>' + esc(tr('Best things to do now')) + '</h3>';
+    if (!recs.length) h += '<p class="fine">' + esc(tr('Nothing urgent now: the airport has what it needs for its flights. The lists below show what else can be done.')) + '</p>';
+    else h += '<div class="advList">' + recs.map(recHtml).join('') + '</div>';
+    if (view.saving) {
+      const s = view.saving;
+      h += '<p class="fine advSave">' + esc(tr('Next, when the money is there: {name} ({price}, pays back in {t}); about {m} to save for.', { name: s.title.replace(/^[^:]*:\s*/, ''), price: fmtMoney(s.price), t: Invest.monthsText(s.pays), m: Number.isFinite(s.months) ? Ranks.monthsText(s.months) : '—' })) + '</p>';
+    }
+    return h;
+  }
+  // do what a recommendation's button says
+  function doRec(r) {
+    const a = r.act;
+    if (a.type === 'buy') {
+      const res = Actions.buyDesks(a.term, a.what, a.count);
+      if (res.ok) { Hud.banner(Lacks.bought(res, tr(a.what === 'counters' ? 'Check-in counters' : a.what === 'lanes' ? 'Security lanes' : 'Passport booths'))); Sfx.click(); } else { Hud.banner(Lacks.text(res) || res.reason); Sfx.error(); }
+      render();
+      return;
+    }
+    if (a.type === 'tool') { closeScreen(); if (!BuildBar.isOpen) BuildBar.toggle(); BuildBar.pick(a.tool, true); return; }
+    if (a.type === 'card') {
+      const b = run.byId.get(a.id);
+      closeScreen();
+      if (b) { Iso.centerOn(b.x + b.w / 2, b.y + b.h / 2, Iso.cam.zoom); BuildBar.pick(null); Cards.open(b); }
+      return;
+    }
+    if (a.type === 'ops') { openScreen('finance', { tab: 'ops', dom: a.dom }); return; }
+    if (a.type === 'screen') openScreen(a.name);
+  }
+
+  // ---------- the folded lists ----------
+  const openFolds = new Set();       // the folds the player opened stay open when the screen is drawn again
+  function fold(id, title, count, body, cls) {
+    return '<details class="devFold' + (cls ? ' ' + cls : '') + '" data-fold="' + id + '"' + (openFolds.has(id) ? ' open' : '') + '><summary><span>' + esc(title) + '</span><small>' + count + '</small></summary>' + body + '</details>';
+  }
+  const grid = (rows, locked) => '<div class="devGrid">' + rows.map((r) => itemHtml(r, locked)).join('') + '</div>';
+  function foldsHtml(g) {
+    let h = '';
+    const mk = (id, list) => list.map((r) => Object.assign(r, { group: id }));
+    if (g.pays.length) h += fold('pays', tr('Also pays back'), g.pays.length, grid(mk('pays', g.pays)));
+    if (g.notpay.length) h += fold('notpay', tr('Not paying back'), g.notpay.length, '<p class="fine">' + esc(tr('Pays back only with more traffic, or once the airport is short of what it adds.')) + '</p>' + grid(mk('notpay', g.notpay)));
+    if (g.other.length) h += fold('other', tr('Other'), g.other.length, '<p class="fine">' + esc(tr('Needed but earning nothing by itself, the tools, the services and the programmes.')) + '</p>' + grid(mk('other', g.other)));
+    if (g.notworth.length) h += fold('notworth', tr('Not worth it now'), g.notworth.length, grid(mk('notworth', g.notworth)));
+    for (const L of g.locked) {
+      const R = RANKS[L.rank - 1];
+      h += fold('lock' + L.rank, tr('Locked until rank {n} · {name}', { n: L.rank, name: tr(R.name) }), L.list.length + ' · ' + tr('{pax} passengers a year', { pax: fmtNum(Ranks.need(L.rank)) }), grid(L.list.map((e) => ({ e })), true), 'locked');
+    }
+    return h;
+  }
+
   function render() {
+    const view = Advice.view();
     let h = '<div class="scrHead"><h1>📈 ' + esc(tr('Development')) + '</h1><button class="x" data-act="close" aria-label="' + esc(tr('Close')) + '">✖</button></div>';
     h += progressHtml();
+    h += bestHtml(view);
     h += demandHtml();
     if (!(game.stats && game.stats.firstFlight)) h += '<p class="fine">' + esc(tr('The payback is shown after the first flight')) + '</p>';
-    for (let n = 1; n <= RANKS.length; n++) {
-      const list = items(n), locked = n > game.rank, R = RANKS[n - 1];
-      if (!list.length) continue;
-      h += '<h3 class="devHead' + (locked ? ' locked' : '') + '"><span class="rankN">' + n + '</span> ' + esc(tr(R.name)) +
-        '<small>' + (locked ? '🔒 ' + esc(tr('{pax} passengers a year', { pax: fmtNum(Ranks.need(n)) })) : '✔ ' + esc(tr('open'))) + '</small></h3>';
-      h += '<div class="devGrid">' + list.map((e) => itemHtml(e, n, locked)).join('') + '</div>';
-    }
+    h += foldsHtml(view.groups);
     setHtml(panel, h);
   }
   panel.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.act === 'close') { closeScreen(); return; }
+    if (b.dataset.adv !== undefined) { const r = recs[+b.dataset.adv]; if (r) doRec(r); return; }
     if (b.dataset.ops) { openScreen('finance', { tab: 'ops' }); return; }
     if (b.dataset.programmes) { openScreen('finance', { tab: 'money', focus: 'prog' }); return; }
     if (b.dataset.tool) {
@@ -172,27 +197,32 @@ const Development = (() => {
       BuildBar.pick(id, true);
     }
   });
+  // a fold opened or closed by the player is remembered (the event does not bubble: it is caught on the way down)
+  panel.addEventListener('toggle', (e) => {
+    const d = e.target;
+    if (!d || !d.matches || !d.matches('details[data-fold]')) return;
+    if (d.open) openFolds.add(d.dataset.fold); else openFolds.delete(d.dataset.fold);
+  }, true);
   function open() { render(); }
 
   // ---------- the Finance screen's payback block ----------
   // the investments open now (buildings, the terminals to build or to grow), the quickest to pay back first
   function paybackRows(max) {
     const out = [], seen = new Set();
-    for (let n = 1; n <= game.rank; n++) {
-      for (const e of items(n)) {
-        if (!e.type || e.perTile || e.upgrade) continue;
-        const key = e.type + ':' + JSON.stringify(e.o || {});
-        if (seen.has(key)) continue;
-        seen.add(key);
-        const inv = invest(e);
-        if (!inv || inv.need) continue;
-        out.push({ e, inv });
-      }
+    for (const e of Advice.entries()) {
+      if (e.rank > game.rank || !e.type || e.perTile || e.upgrade) continue;
+      const key = e.type + ':' + JSON.stringify(e.o || {});
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const inv = Advice.invest(e);
+      if (!inv || inv.need) continue;
+      out.push({ e: Object.assign({ icon: icon(e) }, e), inv });
     }
     // (round 4 · B2: what rests on an airline coming goes after what the airport already has the flights for)
     out.sort((a, b) => !!a.inv.now.cond - !!b.inv.now.cond || a.inv.now.months - b.inv.now.months || b.inv.profit - a.inv.profit);
     return out.slice(0, max || PAYBACK_ROWS);
   }
+
   function paybackHtml() {
     if (!(game.stats && game.stats.firstFlight)) return '<p class="muted">' + esc(tr('The payback is shown after the first flight')) + '</p>';
     const rows = paybackRows();

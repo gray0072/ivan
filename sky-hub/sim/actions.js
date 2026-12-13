@@ -231,6 +231,48 @@ const Actions = {
     GameEvents.emit('deskBought', { b, what, n: b.desks[what], cost: c.cost });
     return { ok: true, reason: null, cost: c.cost, n: b.desks[what] };
   },
+  // (round 6 · group 5: "Buy 10" / "Buy all") several desks at once: `count` a number or Infinity. As many as the money and the terminal's limit allow, in one purchase (one
+  // event, one booking): { ok (at least one bought), n, wanted, cost, left, rest, stop: null | 'money' | 'max', room (still to buy), unit } — a partial purchase says why it stopped
+  // (Terminal.buyPlan). Nothing is bought, and `cantBuild` says why, when not even one can be.
+  buyDesks(termId, what, count) {
+    const b = run.byId.get(termId), p = Terminal.buyPlan(b, what, count);
+    if (!p.ok) return this.fail('buyDesk', { reason: p.reason, cost: p.stop === 'money' ? p.unit : 0 });
+    Finance.spend('build', p.cost);
+    b.desks[what] += p.n;
+    b.value += p.cost;
+    GameEvents.emit('deskBought', { b, what, n: b.desks[what], bought: p.n, cost: p.cost });
+    return Object.assign(p, { ok: true, reason: null, room: p.room - p.n });
+  },
+  // several levels of a card's upgrade in a row (the fuel trucks, fire trucks, ploughs): the same rules (placement.js upgradePlan)
+  upgradeMany(id, key, count) {
+    const b = run.byId.get(id), p = upgradePlan(b, key, count);
+    if (!p.ok) return this.fail('upgrade', { reason: p.reason, cost: p.stop === 'money' ? p.unit : 0, needs: p.needs });
+    Finance.spend('build', p.cost);
+    b.up = b.up || {};
+    b.up[key] = (b.up[key] || 0) + p.n;
+    b.value += p.cost;
+    run.linksDirty = true;
+    GameEvents.emit('upgraded', { b, key, level: b.up[key], bought: p.n, cost: p.cost });
+    return Object.assign(p, { ok: true, reason: null, b, level: b.up[key], room: p.room - p.n });
+  },
+  // jet bridges on a terminal's contact stands, E and F first (Stands.bridgePlan)
+  bridges(termId, count) {
+    const p = Stands.bridgePlan(termId, count);
+    if (!p.ok) return this.fail('upgrade', { reason: p.reason, cost: p.stop === 'money' ? p.unit : 0, needs: p.needs });
+    let spent = 0;
+    for (const sid of p.ids) {
+      const b = run.byId.get(sid), c = upgradeCheck(b, 'bridge');
+      if (!c.ok) break;
+      Finance.spend('build', c.cost);
+      b.up = b.up || {};
+      b.up.bridge = (b.up.bridge || 0) + 1;
+      b.value += c.cost;
+      spent += c.cost;
+      GameEvents.emit('upgraded', { b, key: 'bridge', level: b.up.bridge, cost: c.cost });
+    }
+    run.linksDirty = true;
+    return Object.assign(p, { ok: true, reason: null, cost: spent, room: p.room - p.n });
+  },
   // a shop place's brand: a brand id, or null to close it (it fills again at a night)
   setShop(termId, place, brandId) {
     const b = run.byId.get(termId);

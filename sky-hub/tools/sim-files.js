@@ -27,7 +27,7 @@ const SIM = ['sim/state.js', 'sim/mapgen.js', 'sim/placement.js', 'sim/lacks.js'
   'sim/loans.js', 'sim/meters.js', 'sim/market.js', 'sim/airlines.js', 'sim/schedule.js', 'sim/runways.js', 'sim/stands.js',
   'sim/terminal.js', 'sim/passengers.js', 'sim/turnaround.js', 'sim/tasks.js', 'sim/flights.js', 'sim/pace.js',
   'sim/people.js', 'sim/systems.js', 'sim/weather.js', 'sim/events.js', 'sim/ranks.js', 'sim/asks.js', 'sim/debt.js',
-  'sim/checkpoints.js', 'sim/invest.js', 'sim/buildinfo.js', 'sim/programmes.js', 'sim/month.js', 'sim/actions.js', 'sim/cheats.js'];
+  'sim/checkpoints.js', 'sim/invest.js', 'sim/buildinfo.js', 'sim/advice.js', 'sim/programmes.js', 'sim/month.js', 'sim/actions.js', 'sim/cheats.js'];
 
 function files(opts) {
   const o = opts || {};

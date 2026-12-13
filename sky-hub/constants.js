@@ -707,3 +707,11 @@ const NOTIFY_CRITICAL_GAP_S = 1.5; // a critical sound (an accident, money out, 
 const SYSDOWN_MAX_S = 0.6;         // the longest the system failure's sound may be (it was a 2.3 s sad trombone); tools/notify-check.js
 // playtest round 6 · group 3: showing prices, reasons and benefits (sim/lacks.js, sim/buildinfo.js, ui/buildinfo.js, the terminal card's load)
 const LOAD_MID = 0.75;          // a terminal's resource (check-in, security, passport, hall, baggage) is amber from this share of its capacity at the busiest hour, red from SHORT_SHARE (sim/market.js)
+// playtest round 6 · group 5: buying in bulk (sim/terminal.js buyPlan, sim/placement.js upgradePlan, sim/actions.js buyDesks / upgradeMany / bridges) and the Development screen's advice (sim/advice.js)
+const BULK_SHOW_ROOM = 5;       // the card offers "Buy 10" / "Buy all" when more than this many of a thing can still be bought (a big airport; below it one by one is fine)
+const BULK_STEP = 10;           // "Buy 10": the number of desks, vehicles or bridges one button buys (fewer when the terminal's limit or the money stops it, and the result says so)
+const ADVICE_TOP = 3;           // "Best things to do now": how many recommendations the Development screen shows
+const ADVICE_SOON_MONTHS = 6;   // a recommendation the money does not cover is "soon" when this many months of what the airport earns (Loans.earnings) would; a dearer one is not recommended
+const ADVICE_PAYBACK_MAX = 60;  // months: a building is recommended for its payback only when it pays back within this (a slower one is listed as "also pays back")
+const ADVICE_LOAD_TARGET = 0.85; // desks to buy: as many as bring the busiest hour of a check-in, security or passport row down to this share of capacity
+const ADVICE_SCORE = { offer: 300, fix: 280, rank: 260, ask: 200, pays: 200 };   // the order of kinds in the advice: a waiting offer, a bottleneck fix, what holds the next rank, the owner's ask; a payback adds (100 − months) to 'pays' and −30 when it rests on an airline coming

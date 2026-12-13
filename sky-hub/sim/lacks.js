@@ -16,6 +16,7 @@
 //   Lacks.money(cost)            { cost, have, short, text } for a price the money does not pay, else null
 //   Lacks.text(res, opt)         the words for a refused result ('' when it is ok); opt.price === false leaves "costs X" off a non-money reason
 //   Lacks.list(res)              the same as an array of lines (every missing requirement)
+//   Lacks.bought(res, what)      (round 6 · group 5) the line after a bulk purchase (Actions.buyDesks / upgradeMany / bridges): "Check-in counters: bought 7 of 10 for 28 M. Out of money: 3 more cost 12 M"
 
 const Lacks = {
   isMoney(reason) { return reason === tr('Not enough money'); },
@@ -42,5 +43,14 @@ const Lacks = {
     if (!priced && cost > 0 && o.price !== false && out.length) out.push(tr('costs {price}', { price: fmtMoney(cost) }));
     return out;
   },
-  text(res, opt) { return this.list(res, opt).join(' · '); }
+  text(res, opt) { return this.list(res, opt).join(' · '); },
+  // what was bought in a row and why it stopped (res: a plan or the result of Actions.buyDesks / upgradeMany / bridges, with n, wanted, cost, left, rest, stop); `what` the thing in the player's language.
+  // The noun is never made plural here ( "{what}: bought {n}" ), so no language needs its own forms
+  bought(res, what) {
+    if (!res || !(res.n > 0)) return this.text(res);
+    const head = tr('{what}: bought {n} of {m} for {money}', { what, n: res.n, m: res.wanted, money: fmtMoney(res.cost) });
+    if (res.n >= res.wanted) return tr('{what}: bought {n} for {money}', { what, n: res.n, money: fmtMoney(res.cost) });
+    if (res.stop === 'money') return head + '. ' + tr('Out of money: {k} more cost {rest}', { k: res.left, rest: fmtMoney(res.rest) });
+    return head + '. ' + tr('That is the most it can take');
+  }
 };

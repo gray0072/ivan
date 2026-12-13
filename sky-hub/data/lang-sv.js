@@ -1836,5 +1836,54 @@ const TEXT_SV = {
   "To clear a mistake or make room: it demolishes buildings and takes up paving, and clears forest for a fee. A building brings most of its money back.": "För att rätta ett misstag eller skapa plats: det river byggnader och tar upp beläggning, och röjer skog mot en avgift. En byggnad ger det mesta av pengarna tillbaka.",
   "Flights inside the country, with ordinary fees and no passport control: the first terminal of most airports, and the cheapest way to start.": "Flyg inom landet, med vanliga avgifter och utan passkontroll: den första terminalen på de flesta flygplatser och det billigaste sättet att börja.",
   "Flights abroad: passport control, fees 1.6 times higher and twice the spending in the shops, and the long-haul airlines fly only from here. It costs more and needs more staff: build it when passengers want to fly abroad.": "Utrikesflyg: passkontroll, 1,6 gånger högre avgifter och dubbelt så stora utgifter i butikerna, och långdistansbolagen flyger bara härifrån. Den kostar mer och kräver mer personal: bygg den när passagerare vill flyga utomlands.",
-  "For low-cost airlines: cheap to build and with many gates, but the fees are half of a domestic terminal's, so it pays only with many passengers.": "För lågprisbolag: billig att bygga och med många gater, men avgifterna är hälften av en inrikesterminals, så den lönar sig bara med många passagerare."
+  "For low-cost airlines: cheap to build and with many gates, but the fees are half of a domestic terminal's, so it pays only with many passengers.": "För lågprisbolag: billig att bygga och med många gater, men avgifterna är hälften av en inrikesterminals, så den lönar sig bara med många passagerare.",
+  // round 6 · group 5: buying in bulk, the Development screen's best things to do and folds
+  // context: the button on a recommendation that opens the build tool
+  "Build it": "Bygg den",
+  "Every runway has it": "Finns på varje bana",
+  "Every contact stand has one": "Varje kontaktplats har en",
+  "You have one and a second adds nothing": "Du har en, och en till tillför ingenting",
+  "You have a terminal of this kind of this size or bigger": "Du har redan en terminal av det här slaget i den här storleken eller större",
+  "Holds back rank {n}": "Håller tillbaka rang {n}", // context: Development screen, a recommendation: what stops the airport from reaching the next rank
+  "Holds back growth": "Håller tillbaka tillväxten",
+  "Open the card": "Öppna kortet", // context: a button that opens a building's card on the map (the card with its buttons), not a playing card
+  "Answer {airline}'s offer": "Svara på erbjudandet från {airline}",
+  "Flights a day: {n}, about {money} a month": "Flyg per dag: {n}, cirka {money} i månaden",
+  "Flights a day: {n}": "Flyg per dag: {n}",
+  "Build: {name}": "Bygg: {name}", // context: a recommendation: build this building
+  "The airport does not work without it": "Flygplatsen fungerar inte utan det",
+  "{what}: buy {n} more": "{what}: köp {n} till", // context: {what} is check-in counters, security lanes or passport booths
+  "{what}: {p} % of capacity at the busy hour, a queue forms": "{what}: {p} % av kapaciteten vid rusningen, kö bildas",
+  "{what}: {p} % of capacity at the busy hour, getting full": "{what}: {p} % av kapaciteten vid rusningen, det börjar bli fullt",
+  "{n} of {m} now": "{n} av {m} nu", // context: the money covers only {n} of the {m} desks it advises now
+  "Buy {n}": "Köp {n}", // context: a button: buy {n} desks, vehicles or bridges in a row
+  "the hall of {term} is {p} % full at the busy hour": "hallen i {term} är {p} % full vid rusningen", // context: the terminal's passenger hall, not a stand or a building
+  "Expand {term} to {size}": "Bygg ut {term} till {size}", // context: {size} is the next terminal size: small, medium or large
+  "Refit {term}: +{p} % capacity": "Bygg om {term}: +{p} % kapacitet",
+  "the runway is full at {at}": "banan är full kl. {at}",
+  "the runway is full at {at}, a large tower adds half as many movements again": "banan är full kl. {at}, ett stort torn ger hälften så många rörelser till",
+  "{n} passengers a day of this kind have nowhere to fly from": "{n} passagerare per dag av det här slaget har ingenstans att flyga från",
+  "Flights are lost in the dark at {at}": "Flyg går förlorade i mörkret kl. {at}",
+  "The owner's ask: a reward of {money}": "Ägarens önskemål: en belöning på {money}",
+  "{what}: the next system": "{what}: nästa system", // context: {what} is a service: check-in, security, baggage …
+  "Saves {money} a month in wages: pays back in {t}": "Sparar {money} i månaden i löner: betalar sig på {t}",
+  "{what}: bought {n} of {m} for {money}": "{what}: köpte {n} av {m} för {money}", // context: after a bulk purchase; {what} is the thing bought (check-in counters, fuel trucks, jet bridges)
+  "{what}: bought {n} for {money}": "{what}: köpte {n} för {money}",
+  "Out of money: {k} more cost {rest}": "Pengarna tog slut: {k} till kostar {rest}",
+  "That is the most it can take": "Mer än så rymmer den inte",
+  "{price} · affordable in about {t}": "{price} · du har råd om cirka {t}",
+  "Best things to do now": "Det bästa att göra nu",
+  "Nothing urgent now: the airport has what it needs for its flights. The lists below show what else can be done.": "Inget brådskar nu: flygplatsen har det den behöver för sina flyg. Listorna nedan visar vad mer som går att göra.",
+  "Next, when the money is there: {name} ({price}, pays back in {t}); about {m} to save for.": "Nästa, när pengarna räcker: {name} ({price}, betalar sig på {t}); spara ungefär {m}.",
+  "Also pays back": "Betalar sig också", // context: Development screen, a folded list of what pays back but is not among the best three
+  "Not paying back": "Betalar sig inte",
+  "Pays back only with more traffic, or once the airport is short of what it adds.": "Betalar sig bara med mer trafik, eller när flygplatsen har brist på det den ger.",
+  "Needed but earning nothing by itself, the tools, the services and the programmes.": "Sådant som behövs men inte tjänar pengar i sig, verktygen, tjänsterna och programmen.",
+  "Not worth it now": "Inte värt det nu",
+  "Locked until rank {n} · {name}": "Låst till rang {n} · {name}",
+  "{n} contact stands have no jet bridge. Buy them in a row, the E and F stands first:": "{n} kontaktplatser saknar flygbrygga. Köp dem i följd, E- och F-platserna först:",
+  "Buy all ({n})": "Köp alla ({n})",
+  "Buy {n} of {m}": "Köp {n} av {m}",
+  "{k} more cost {rest}": "{k} till kostar {rest}",
+  "Jet bridges": "Flygbryggor"
 };

@@ -2,7 +2,9 @@
 
 // Sky Hub — the inside of the cards (SPEC.md › Screens: "The terminal's card (inside: counters, lanes, booths, shops,
 // capacity and the load at the peak)"): a terminal's check-in counters, security lanes and passport booths —
-// installed and open, − / + to close or open one (Actions.setOpen), Buy one more with its price (Actions.buyDesk) — the
+// installed and open, − / + to close or open one (Actions.setOpen), Buy one more with its price (Actions.buyDesk) and, when more than
+// BULK_SHOW_ROOM can still be bought (a big airport), Buy 10 and Buy all with the total on the button (Actions.buyDesks; also the jet
+// bridges of the contact stands, Actions.bridges, and a card's vehicles, Actions.upgradeMany: bulkRow) — the
 // queues now in minutes, today's busiest hour against its capacity, its shop places with their brands' signs
 // (BrandArt) and a picker of the brands that fit (Actions.setShop), its kind's charges (Actions.setCharges); a stand's
 // aircraft on it (or the flight it is kept for); a flight's card (an aircraft tapped on the map). ui/cards.js puts
@@ -40,6 +42,11 @@ const TerminalCard = (() => {
     // (round 6 · group 3) the jet bridges as they really are: bought on the stands next to this terminal, not a number of the terminal
     const next = Stands.list().filter((s) => s.term === b.id);
     if (next.length) h += row(tr('Contact stands'), tr('{n} · {m} with a jet bridge', { n: next.length, m: next.filter((s) => s.bridge).length }));
+    // (round 6 · group 5) a jet bridge for every contact stand at a big terminal: the E and F stands first (the long-haul airlines need those)
+    if (next.length && Construction.working(b) && BUILDINGS.standC.upgrades.bridge.unlock <= game.rank) {
+      const rowB = bulkRow((n) => Stands.bridgePlan(b.id, n), (n) => 'bridges:' + (n === Infinity ? 'all' : n));
+      if (rowB) h += '<p class="fine bulkHead">' + esc(tr('{n} contact stands have no jet bridge. Buy them in a row, the E and F stands first:', { n: Stands.bridgePlan(b.id, Infinity).room })) + '</p>' + rowB;
+    }
     const cap = terminalCapacity(b);
     h += row(tr('Passengers an hour'), fmtNum(cap) + (b.build ? ' / ' + fmtNum(T.paxHour) : ''));
     if (day && working) {
@@ -63,8 +70,12 @@ const TerminalCard = (() => {
         '<b class="openN">' + esc(tr('{n} open', { n: open })) + (use < inst ? ' <small>(' + esc(tr('{n} usable', { n: use })) + ')</small>' : '') + '</b>' +
         '<button class="mini" data-act="open:' + what + ':1"' + (day && open < use ? '' : ' disabled') + ' aria-label="' + esc(tr('Open one')) + '">+</button>' +
         '<span class="q ' + (wait <= QUEUE_BADGE_OK ? 'ok' : wait <= QUEUE_BADGE_BAD ? 'mid' : 'bad') + '">' + (day ? esc(tr('queue {m} min · {n} people', { m: wait, n: people })) : '') + '</span></div>';
-      if (inst < max[what]) h += '<button class="act" data-act="buy:' + what + '"' + (buy.ok ? '' : ' disabled') + '><span>' + esc(tr('Buy one more')) + '</span><small>' +
-        (buy.ok ? fmtMoney(buy.cost) : esc(Lacks.text(buy))) + '</small></button>';
+      if (inst < max[what]) {
+        h += '<button class="act" data-act="buy:' + what + '"' + (buy.ok ? '' : ' disabled') + '><span>' + esc(tr('Buy one more')) + '</span><small>' +
+          (buy.ok ? fmtMoney(buy.cost) : esc(Lacks.text(buy))) + '</small></button>';
+        // (round 6 · group 5) a big airport has dozens to buy: ten at a time or all of them, the total on the button
+        h += bulkRow((n) => Terminal.buyPlan(b, what, n), (n) => 'buyn:' + what + ':' + (n === Infinity ? 'all' : n));
+      }
       h += '</div>';
     }
     h += '</div>';
@@ -114,6 +125,22 @@ const TerminalCard = (() => {
       [['low', 'Low'], ['normal', 'Normal'], ['high', 'High']].map(([k, n]) => '<button class="btn toggle' + (k === lv ? ' on' : '') + '" data-act="charge:' + k + '">' + esc(tr(n)) + '</button>').join('') + '</div>';
     h += chargeText(b.kind);
     return h;
+  }
+
+  // (round 6 · group 5: "Buy 10 / Buy all, so as not to click 40 times") the row of bulk buttons under a one-by-one button: shown when more than BULK_SHOW_ROOM can still be bought.
+  // `plan(n)` is the sim's plan for n more (n a number or Infinity: Terminal.buyPlan, Stands.bridgePlan, upgradePlan), `act(n)` the data-act of its button. The label is "Buy 10" /
+  // "Buy all (14)" and the line under it the total price; when the money covers fewer it says "Buy 7 of 10" and what the rest costs; when it covers fewer than two it is dim and says what
+  // is short (Lacks), since one is the single button's. A terminal's limit under ten makes it one "Buy all" button.
+  function bulkRow(plan, act) {
+    const all = plan(Infinity);
+    if (!all || all.room <= BULK_SHOW_ROOM || all.stop === 'build' || all.stop === 'no') return '';
+    const btn = (n) => {
+      const p = n === Infinity ? all : plan(n), ask = n === Infinity ? p.room : n, reach = Math.min(ask, p.room), ok = p.n >= 2;
+      const label = p.n < reach && ok ? tr('Buy {n} of {m}', { n: p.n, m: reach }) : n === Infinity ? tr('Buy all ({n})', { n: ask }) : tr('Buy {n}', { n: ask });
+      const small = ok ? fmtMoney(p.cost) + (p.n < reach ? ' · ' + esc(tr('{k} more cost {rest}', { k: p.left, rest: fmtMoney(p.rest) })) : '') : esc(Lacks.text({ ok: false, reason: tr('Not enough money'), cost: reach * p.unit }));
+      return '<button class="act bulk" data-act="' + act(n) + '"' + (ok ? '' : ' disabled') + '><span>' + esc(label) + '</span><small>' + small + '</small></button>';
+    };
+    return '<div class="bulkRow">' + (all.room > BULK_STEP ? btn(BULK_STEP) : '') + btn(Infinity) + '</div>';
   }
 
   // (round 6 · group 3: "I want to see how loaded the terminal is, to know what to build next") the load at the busiest hour: one bar for the terminal (its
@@ -204,6 +231,15 @@ const TerminalCard = (() => {
     } else if (a.startsWith('buy:')) {
       r = Actions.buyDesk(b.id, a.slice(4));
       if (r.ok) Hud.banner(tr('Bought: {money}', { money: fmtMoney(r.cost) }));
+    } else if (a.startsWith('buyn:')) {
+      // Buy 10 / Buy all desks: one purchase, and the line says what was bought and why it stopped
+      const [, what, c] = a.split(':');
+      r = Actions.buyDesks(b.id, what, c === 'all' ? Infinity : +c);
+      if (r.ok) Hud.banner(Lacks.bought(r, tr(DESKS.find((d) => d[0] === what)[1])));
+    } else if (a.startsWith('bridges:')) {
+      const c = a.slice(8);
+      r = Actions.bridges(b.id, c === 'all' ? Infinity : +c);
+      if (r.ok) Hud.banner(Lacks.bought(r, tr('Jet bridges')));
     } else if (a.startsWith('shop:')) {
       const i = +a.slice(5);
       picker = picker === i ? -1 : i;
@@ -226,5 +262,5 @@ const TerminalCard = (() => {
   }
   function reset() { picker = -1; pickKind = 'all'; }
 
-  return { terminal, stand, flight, click, reset };
+  return { terminal, stand, flight, click, reset, bulkRow };
 })();

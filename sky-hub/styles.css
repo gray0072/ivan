@@ -1552,3 +1552,39 @@ table.lines.loanMoves td { color: #9fb0c3; }
 .loadAdvice.mid { background: rgba(255,204,102,0.14); color: #ffe2a8; }
 .loadAdvice.ok { color: #b9ecc4; }
 .qBadge span.ok { color: #8be39b; }
+/* round 6 · group 5: Buy 10 / Buy all, and the Development screen's best things to do and folded lists */
+.card .bulkRow { display: flex; gap: 6px; margin-top: 6px; }
+.card .bulkRow .act { flex: 1 1 0; min-width: 0; width: auto; }
+.card .desk .bulkRow .act { width: auto; }
+.card .bulkHead { margin: 8px 0 0; }
+.advList { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.advCard { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 14px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); }
+.advCard.fix { border-color: rgba(255,138,128,0.45); }
+.advCard.rank { border-color: rgba(255,213,79,0.45); }
+.advCard.offer, .advCard.ask { border-color: rgba(129,199,132,0.45); }
+.advN { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; background: #ffb300; color: #1b2733; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+.advMain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.advMain b { font-size: 15px; }
+.advMain small { font-size: 12px; color: #a9bacb; line-height: 1.35; }
+.advMain small.advWhy { color: #dfe8f0; }
+.advMain small.advMoney { color: #c8d6e3; }
+.advMain small.advMoney.mid { color: #ffcc80; }
+.advGo { flex: 0 0 auto; max-width: 42%; min-height: 36px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; white-space: normal; text-align: center; }
+.advGo small { font-size: 11px; font-weight: 400; opacity: 0.85; }
+.advGo[disabled] { opacity: 0.5; }
+.advSave { margin: 6px 0 0; }
+details.devFold { margin-top: 8px; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); }
+details.devFold > summary { display: flex; align-items: center; gap: 8px; padding: 8px 12px; cursor: pointer; list-style: none; font-weight: 600; font-size: 14px; }
+details.devFold > summary::-webkit-details-marker { display: none; }
+details.devFold > summary::before { content: ''; flex: 0 0 auto; width: 0; height: 0; border-left: 6px solid #9fb0c3; border-top: 5px solid transparent; border-bottom: 5px solid transparent; transition: transform 0.12s; }
+details.devFold[open] > summary::before { transform: rotate(90deg); }
+details.devFold > summary small { margin-left: auto; font-weight: 400; color: #9fb0c3; font-size: 12px; text-align: right; }
+details.devFold.locked > summary { color: #c8d6e3; font-weight: 500; }
+details.devFold > .devGrid { padding: 0 8px 8px; }
+details.devFold > p.fine { margin: 0 12px 6px; }
+@media (max-width: 520px) {
+  .advCard { flex-wrap: wrap; padding: 8px 10px; gap: 6px 8px; }
+  .advGo { flex: 1 1 100%; max-width: none; flex-direction: row; gap: 8px; }
+  details.devFold > summary { flex-wrap: wrap; padding: 8px 10px; }
+  details.devFold > summary small { margin-left: 14px; text-align: left; flex: 1 1 100%; }
+}
