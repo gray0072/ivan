@@ -5,18 +5,21 @@
 // Read by sim/placement.js, sim/construction.js, sim/finance.js, ui/cards.js and render/terminals.js.
 //
 // TERMINAL_KINDS[kind]: name, plot (w × h tiles at dir 0: w along the airside edge), fees (× the charges), shops (× what
-//   passengers spend), passport (a passport control is a must).
+//   passengers spend), passport (a passport control is a must), why (round 6 · group 3: when and why to build this kind, for the build bar's info panel).
 // TERMINALS[kind][size]: price (the small one includes preparing its plot), building (w × h tiles on the plot, the long
-//   side along the airside edge), gates, bridged (of them with a jet bridge), gatesE / gatesF (of the bridged ones for
-//   codes E and F), counters, security (lanes), passport (booths; lcc: 0 at start, up to passportMax), shops (places),
+//   side along the airside edge), gates, bridged (informative only: the sim does not read it; a stand's jet bridge is an upgrade of the stand), gatesE / gatesF
+//   (also informative only), counters, security (lanes), passport (booths; lcc: 0 at start, up to passportMax), shops (places),
 //   paxHour (passengers an hour at the peak), staff, unlock (rank), nights.
 
 const TERMINAL_KIND_ORDER = ['dom', 'intl', 'lcc'];
 
 const TERMINAL_KINDS = {
-  dom: { name: 'Domestic', plot: { w: 8, h: 3 }, fees: 1, shops: 1, passport: false },
-  intl: { name: 'International', plot: { w: 10, h: 5 }, fees: 1.6, shops: 2, passport: true },
-  lcc: { name: 'Low-cost', plot: { w: 8, h: 2 }, fees: 0.5, shops: 1.2, passport: false }
+  dom: { name: 'Domestic', plot: { w: 8, h: 3 }, fees: 1, shops: 1, passport: false,
+    why: 'Flights inside the country, with ordinary fees and no passport control: the first terminal of most airports, and the cheapest way to start.' },
+  intl: { name: 'International', plot: { w: 10, h: 5 }, fees: 1.6, shops: 2, passport: true,
+    why: 'Flights abroad: passport control, fees 1.6 times higher and twice the spending in the shops, and the long-haul airlines fly only from here. It costs more and needs more staff: build it when passengers want to fly abroad.' },
+  lcc: { name: 'Low-cost', plot: { w: 8, h: 2 }, fees: 0.5, shops: 1.2, passport: false,
+    why: 'For low-cost airlines: cheap to build and with many gates, but the fees are half of a domestic terminal\'s, so it pays only with many passengers.' }
 };
 
 const TERMINAL_SIZE_NAMES = ['Small', 'Medium', 'Large'];

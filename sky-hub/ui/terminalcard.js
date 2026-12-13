@@ -36,7 +36,10 @@ const TerminalCard = (() => {
   function terminal(b) {
     const T = terminalDef(b), working = Construction.working(b), day = !!game.day && game.phase === 'day';
     let h = row(tr('Kind'), trIn('terminal', TERMINAL_KINDS[b.kind].name) + ' · ' + trIn('size', TERMINAL_SIZE_NAMES[b.size]));
-    h += row(tr('Gates'), T.gates + (T.bridged ? ' · ' + tr('{n} with a jet bridge', { n: T.bridged }) : ''));
+    h += row(tr('Gates'), String(T.gates));
+    // (round 6 · group 3) the jet bridges as they really are: bought on the stands next to this terminal, not a number of the terminal
+    const next = Stands.list().filter((s) => s.term === b.id);
+    if (next.length) h += row(tr('Contact stands'), tr('{n} · {m} with a jet bridge', { n: next.length, m: next.filter((s) => s.bridge).length }));
     const cap = terminalCapacity(b);
     h += row(tr('Passengers an hour'), fmtNum(cap) + (b.build ? ' / ' + fmtNum(T.paxHour) : ''));
     if (day && working) {
@@ -44,6 +47,7 @@ const TerminalCard = (() => {
       h += row(tr('Today\'s busiest hour'), '<span class="' + (pk > cap ? 'bad' : pk > cap * 0.8 ? 'mid' : 'ok') + '">' + fmtNum(pk) + '</span> / ' + fmtNum(cap));
     }
     if (!working) return h;
+    h += loadHtml(b);
     // the desks
     const max = Terminal.max(b), crowd = day ? Terminal.crowd(b) : null;
     h += '<div class="desks">';
@@ -60,7 +64,7 @@ const TerminalCard = (() => {
         '<button class="mini" data-act="open:' + what + ':1"' + (day && open < use ? '' : ' disabled') + ' aria-label="' + esc(tr('Open one')) + '">+</button>' +
         '<span class="q ' + (wait <= QUEUE_BADGE_OK ? 'ok' : wait <= QUEUE_BADGE_BAD ? 'mid' : 'bad') + '">' + (day ? esc(tr('queue {m} min · {n} people', { m: wait, n: people })) : '') + '</span></div>';
       if (inst < max[what]) h += '<button class="act" data-act="buy:' + what + '"' + (buy.ok ? '' : ' disabled') + '><span>' + esc(tr('Buy one more')) + '</span><small>' +
-        (buy.ok ? fmtMoney(buy.cost) : esc(buy.reason || '')) + '</small></button>';
+        (buy.ok ? fmtMoney(buy.cost) : esc(Lacks.text(buy))) + '</small></button>';
       h += '</div>';
     }
     h += '</div>';
@@ -109,6 +113,25 @@ const TerminalCard = (() => {
     h += '<div class="row"><span>' + esc(tr('Charges ({kind})', { kind: trIn('terminal', TERMINAL_KINDS[b.kind].name).toLowerCase() })) + '</span></div><div class="seg">' +
       [['low', 'Low'], ['normal', 'Normal'], ['high', 'High']].map(([k, n]) => '<button class="btn toggle' + (k === lv ? ' on' : '') + '" data-act="charge:' + k + '">' + esc(tr(n)) + '</button>').join('') + '</div>';
     h += chargeText(b.kind);
+    return h;
+  }
+
+  // (round 6 · group 3: "I want to see how loaded the terminal is, to know what to build next") the load at the busiest hour: one bar for the terminal (its
+  // tightest resource) and one for each — check-in, security, passport control, the hall, the baggage — with the passengers an hour against what each can
+  // take, the tightest one marked, and one plain line on what to build or upgrade (Market.terminalLoad / terminalAdvice, the same figures as the bottleneck line)
+  function loadHtml(b) {
+    let L;
+    try { L = Market.terminalLoad(b); } catch (e) { return ''; }
+    const anyFlights = L.rows.some((r) => r.need > 0);
+    const pc = (r) => Math.round(r.ratio * 100);
+    const bar = (r) => '<div class="loadBar"><i class="' + r.state + '" style="width:' + Math.min(100, pc(r)) + '%"></i></div>';
+    let h = '<h3>' + esc(tr('Load at the busiest hour')) + '</h3>';
+    if (!anyFlights) return h + '<p class="fine">' + esc(tr('No flights use this terminal yet: nothing to load it.')) + '</p>';
+    h += '<div class="loadMain"><b class="' + L.state + '">' + esc(tr('{p} % full', { p: pc(L.worst) })) + '</b>' + bar(L.worst) + '<small>' + esc(tr('tightest: {what}', { what: L.worst.label.toLowerCase() })) + '</small></div>';
+    h += '<div class="loadRows">' + L.rows.map((r) => '<div class="loadRow' + (r === L.worst && r.state !== 'ok' ? ' worst' : '') + '"><span>' + esc(r.label) + '</span>' + bar(r) +
+      '<b class="' + r.state + '" title="' + esc(tr('{n} an hour at {h}:00, it takes {m}', { n: fmtNum(r.need), h: String(r.hour).padStart(2, '0'), m: fmtNum(r.cap) })) + '">' + pc(r) + ' %</b></div>').join('') + '</div>';
+    h += '<p class="loadAdvice ' + L.state + '">' + esc(Market.terminalAdvice(b, L)) + '</p>';
+    h += '<p class="fine">' + esc(tr('Passengers an hour at the busiest hour against what the terminal can take, by today\'s flights (or this month\'s schedule). Amber from {a} %, red above {b} %: a queue forms there.', { a: Math.round(LOAD_MID * 100), b: Math.round(SHORT_SHARE * 100) })) + '</p>';
     return h;
   }
 
@@ -198,7 +221,7 @@ const TerminalCard = (() => {
       const k = game.day && game.day.tasks.find((x) => x.kind === 'stand' && x.target === f.id);
       if (k) Tray.tapTask(k.id); else Hud.banner(tr('Drag the plane onto a stand'));
     } else return false;
-    if (r && !r.ok) { Hud.banner(r.reason); Sfx.error(); } else Sfx.click();
+    if (r && !r.ok) { Hud.banner(Lacks.text(r) || r.reason); Sfx.error(); } else Sfx.click();
     return true;
   }
   function reset() { picker = -1; pickKind = 'all'; }

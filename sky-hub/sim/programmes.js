@@ -43,7 +43,7 @@ const Programmes = {
     const lv = this.level(id);
     if (id === 'sponsor') { /* at the top it renews */ } else if (lv >= this.max(id)) return { ok: false, reason: tr('Done: the top level') };
     if (id === 'gala' && this.galaWait() > 0) return { ok: false, reason: tr('The next gala in {n} months', { n: this.galaWait() }) };
-    if (game.money < this.cost(id)) return { ok: false, reason: tr('Not enough money') };
+    if (game.money < this.cost(id)) return { ok: false, reason: tr('Not enough money'), cost: this.cost(id) };
     return { ok: true, reason: null };
   },
   buy(id) {

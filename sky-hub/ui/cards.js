@@ -61,7 +61,7 @@ const Cards = (() => {
   function expandHtml(b) {
     let html = '';
     const c = expandCheck(b), next = trIn('size', TERMINAL_SIZE_NAMES[b.size + 1]);
-    html += '<div class="acts expandTop">' + act('expand', tr('Expand to {size}', { size: next.toLowerCase() }) + ' · ' + tr('{n} nights', { n: c.nights }), c.cost, c.ok, c.reason, c.ok ? 'main' : '') + '</div>';
+    html += '<div class="acts expandTop">' + act('expand', tr('Expand to {size}', { size: next.toLowerCase() }) + ' · ' + tr('{n} nights', { n: c.nights }), c.cost, c.ok, Lacks.text(c), c.ok ? 'main' : '') + '</div>';
     // round 4 · B34: what the bigger size adds to the wages and the upkeep, and what it pays back (the price difference, not a new terminal's price)
     const iv = b.build ? null : Invest.expand(b);
     if (iv) {
@@ -117,6 +117,8 @@ const Cards = (() => {
     } else if (b.type === 'fuel' && !b.build) {
       html += fuelRows();
     }
+    // (round 6 · group 3) what it gives now and whether one more is needed (a car park: its income and costs)
+    html += BuildInfoUI.cardHtml(b);
     const staff = Finance.staff(b), wage = WAGE_MONTH * countryDef().wage;
     html += row(tr('Upkeep a month'), fmtMoney(Finance.upkeep(b)));
     if (staff) html += row(tr('Staff'), tr('{n} · wages {money} a month', { n: staff, money: fmtMoney(staff * wage) }));
@@ -134,11 +136,13 @@ const Cards = (() => {
       }
       html += '</div>';
     }
+    // (round 6 · group 3) a stand without a jet bridge says what the bridge would do, before its button
+    if (/^stand/.test(b.type) && !b.build && !(b.up && b.up.bridge)) html += '<div class="biCard">' + BuildInfoUI.bridgeHtml() + '</div>';
     // the buttons
     html += '<div class="acts">';
     if (b.type === 'runway' && !b.build && wear(b) >= WORN_SHOW) {
       const cost = Actions.resurfaceCost(b.id);
-      html += act('resurface', '🔧 ' + tr('Resurface'), cost, game.money >= cost, tr('Not enough money'), wear(b) >= 0.75 ? 'main' : '');
+      html += act('resurface', '🔧 ' + tr('Resurface'), cost, game.money >= cost, Lacks.text({ ok: false, reason: tr('Not enough money'), cost }), wear(b) >= 0.75 ? 'main' : '');
     }
     askMap = {};
     if (b.type === 'runway') {
@@ -156,7 +160,7 @@ const Cards = (() => {
         const noise = (r) => { const t = r && r.start ? extendNoiseText(b, len, r.start) : ''; return t ? '<p class="warn">⚠️ ' + t + '</p>' : ''; };
         if (cb && cb.ok && cb.buy && cb.buy.length) {
           const total = cb.cost + cb.land, ok = game.money >= total, id = 'extendbuy:' + len, q = ask(id, total);
-          html += act(id, q || tr('Buy {n} tiles and lengthen to {len} m', { n: cb.buy.length, len: fmtNum(len) }), total, ok, tr('Needs {money}', { money: fmtMoney(total) }), ok ? (q ? 'main sure' : 'main') : '') + noise(cb);
+          html += act(id, q || tr('Buy {n} tiles and lengthen to {len} m', { n: cb.buy.length, len: fmtNum(len) }), total, ok, Lacks.text({ ok: false, reason: tr('Not enough money'), cost: total }), ok ? (q ? 'main sure' : 'main') : '') + noise(cb);
           continue;
         }
         // (round 4b · I1) not even with land bought: say what is left — a second runway or a move — instead of a bare refusal
@@ -166,7 +170,7 @@ const Cards = (() => {
           why = how === 'new' ? tr('Cannot be lengthened here: build a second runway') : how === 'move' ? tr('Cannot be lengthened here: move this runway first') : tr('No room for {len} m on this map', { len: fmtNum(len) });
         }
         const id = 'extend:' + len, q = ask(id, c.cost);
-        html += act(id, q || tr('Lengthen to {len} m', { len: fmtNum(len) }), c.cost, c.ok, why, c.ok ? (q ? 'main sure' : 'main') : '') + (c.ok ? noise(c) : '');
+        html += act(id, q || tr('Lengthen to {len} m', { len: fmtNum(len) }), c.cost, c.ok, Lacks.text({ ok: false, reason: why, cost: c.cost, needs: c.needs }, { price: !!c.needs }), c.ok ? (q ? 'main sure' : 'main') : '') + (c.ok ? noise(c) : '');
       }
     }
     const ups = d.upgrades || {};
@@ -176,7 +180,7 @@ const Cards = (() => {
       const lvl = u.max > 1 ? ' (' + c.level + ' / ' + u.max + ')' : '';
       if (c.level >= u.max) { html += '<p class="fine">✔ ' + tr(u.name) + lvl + '</p>'; continue; }
       // (playtest round 4 · D22) the refit says what a level gives: "Refit: +20 % capacity (0 / 2)"
-      html += act('up:' + k, (k === 'refit' ? tr('Refit: +{p} % capacity', { p: Math.round(REFIT_K * 100) }) : tr(u.name)) + lvl, c.cost, c.ok, c.reason);
+      html += act('up:' + k, (k === 'refit' ? tr('Refit: +{p} % capacity', { p: Math.round(REFIT_K * 100) }) : tr(u.name)) + lvl, c.cost, c.ok, Lacks.text(c));
     }
     {
       // (round 5 · H6) the Move row is there while a new building is being built (it keeps its nights); a terminal growing or a

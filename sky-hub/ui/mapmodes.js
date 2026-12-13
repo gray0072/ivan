@@ -72,7 +72,9 @@ const MapModes = (() => {
       const w = game.day && game.phase === 'day' ? Terminal.crowd(b).waits : { checkin: 0, security: 0, passport: 0 };
       const parts = [['🧳', w.checkin], ['🛂', w.security]];
       if (Terminal.hasPassport(b)) parts.push(['🛃', w.passport]);
-      const html = parts.map(([i, m]) => '<span class="' + colour(m) + '">' + i + ' ' + tr('{m} min', { m: Math.round(m) }) + '</span>').join('');
+      let html = parts.map(([i, m]) => '<span class="' + colour(m) + '">' + i + ' ' + tr('{m} min', { m: Math.round(m) }) + '</span>').join('');
+      // (round 6 · group 3) the terminal's load at its busiest hour, with its queues: a glance says which one to expand
+      try { const L = Market.terminalLoad(b); if (L.rows.some((r) => r.need > 0)) html += '<span class="' + L.state + '" title="' + tr('Load at the busiest hour: {what}', { what: L.worst.label }) + '">📊 ' + Math.round(L.ratio * 100) + ' %</span>'; } catch (e) { /* no flights yet */ }
       if (e.dataset.h !== html) { e.dataset.h = html; e.innerHTML = html; }
     }
     for (const [id, e] of badges) if (!seen.has(id)) { e.remove(); badges.delete(id); }

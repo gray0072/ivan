@@ -46,7 +46,7 @@ const Calendar = {
   promoCost() { return Math.round(PROMO_COST * countryDef().price); },
   startPromo() {
     if (game.promo && game.month < game.promo.until) return { ok: false, reason: tr('A promotion is already running') };
-    if (game.money < this.promoCost()) return { ok: false, reason: tr('Not enough money') };
+    if (game.money < this.promoCost()) return { ok: false, reason: tr('Not enough money'), cost: this.promoCost() };
     game.promo = { from: game.month, until: game.month + PROMO_MONTHS };
     GameEvents.emit('promo', { promo: game.promo });
     return { ok: true, reason: null };
@@ -58,7 +58,7 @@ const Calendar = {
   campaignCheck() {
     if (game.rank < CAMPAIGN_RANK) return { ok: false, reason: tr('Locked: rank {n}', { n: CAMPAIGN_RANK }) };
     if (this.campaignOn()) return { ok: false, reason: tr('A campaign is already running') };
-    if (game.money < this.campaignCost()) return { ok: false, reason: tr('Not enough money') };
+    if (game.money < this.campaignCost()) return { ok: false, reason: tr('Not enough money'), cost: this.campaignCost() };
     return { ok: true, reason: null };
   },
   startCampaign() {

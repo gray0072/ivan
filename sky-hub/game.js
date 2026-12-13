@@ -352,7 +352,7 @@ BuildBar.onPick = (t) => { Placing.picked(t); if (t) { Month.toolPicked(); Cards
 GameEvents.on('cantBuild', (e) => {
   if (state !== 'playing' || !e.reason) return;
   // a refusal for money says how much is short and what the bank would lend (track C), the first time with the Finance hint
-  if (e.short > 0) { Hud.banner(lackText(e.short, true)); Hints.poor(e.short); } else Hud.banner(tr(e.detail || e.reason));
+  if (e.short > 0) { Hud.banner(lackText(e.short, true, e.cost)); Hints.poor(e.short); } else Hud.banner(tr(e.detail || e.reason));
   // refused by the runway's strip or approach zone (one tile or many: e.reason is the plain text, e.detail has the count):
   // the first time, how to make room (move the runway)
   if (e.reason === tr('Runway safety strip: nothing may stand here') || e.reason === tr('Approach zone: nothing tall here')) Hints.strip();

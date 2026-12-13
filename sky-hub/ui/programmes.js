@@ -27,7 +27,7 @@ const ProgrammesUI = (() => {
     return '<div class="progCard"><span class="progIcon">' + p.icon + '</span><div class="progMain"><b>' + esc(tr(p.name)) + '</b> <small>' + esc(sub) + '</small>' +
       '<div class="fine">' + esc(tr(p.text, { x: Programmes.step(id) })) + '</div>' +
       (info.effect ? '<div class="fine">' + esc(info.effect) + '</div>' : '') + pay +
-      (!c.ok && !top ? '<div class="fine">' + esc(c.reason) + '</div>' : '') + '</div>' +
+      (!c.ok && !top ? '<div class="fine">' + esc(Lacks.text(c, { price: false })) + '</div>' : '') + '</div>' +
       (top ? '<b class="progDone">' + esc(tr('Top level')) + '</b>' : '<button class="btn' + (c.ok ? ' default' : '') + '" data-prog="' + id + '"' + (c.ok ? '' : ' disabled') + '>' + esc(label) + '</button>') + '</div>';
   }
 

@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest?v=2">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <meta name="theme-color" content="#13202c">
-<link rel="stylesheet" href="styles.css?v=15">
+<link rel="stylesheet" href="styles.css?v=16">
 </head>
 <body>
 <canvas id="map"></canvas>
@@ -72,6 +72,7 @@
 <div id="card" class="card" hidden></div>
 
 <div id="buildbar" hidden>
+  <div id="toolInfo" hidden></div>
   <div class="barTop">
     <div class="tabs" id="tabs" role="tablist"></div>
     <button class="rot" id="rotBtn" data-i18n-title="Turn (T)" hidden>⟳</button>
@@ -229,12 +230,12 @@
 
 <script src="data/icons.js?v=7"></script>
 <script src="core/icons.js?v=1"></script>
-<script src="constants.js?v=21"></script>
+<script src="constants.js?v=22"></script>
 <script src="data/countries.js?v=5"></script>
 <script src="data/sites.js?v=6"></script>
 <script src="data/names.js?v=1"></script>
-<script src="data/buildings.js?v=4"></script>
-<script src="data/terminals.js?v=2"></script>
+<script src="data/buildings.js?v=5"></script>
+<script src="data/terminals.js?v=3"></script>
 <script src="data/ranks.js?v=6"></script>
 <script src="data/aircraft.js?v=1"></script>
 <script src="data/airlines.js?v=4"></script>
@@ -246,8 +247,8 @@
 <script src="data/asks.js?v=4"></script>
 <script src="data/programmes.js?v=1"></script>
 <script src="data/notify.js?v=1"></script>
-<script src="data/lang-ru.js?v=15"></script>
-<script src="data/lang-sv.js?v=15"></script>
+<script src="data/lang-ru.js?v=16"></script>
+<script src="data/lang-sv.js?v=16"></script>
 <script src="core/utils.js?v=1"></script>
 <script src="core/keepscroll.js?v=1"></script>
 <script src="core/events.js?v=1"></script>
@@ -261,14 +262,15 @@
 <script src="core/update.js?v=1"></script>
 <script src="sim/state.js?v=10"></script>
 <script src="sim/mapgen.js?v=2"></script>
-<script src="sim/placement.js?v=11"></script>
+<script src="sim/placement.js?v=12"></script>
+<script src="sim/lacks.js?v=1"></script>
 <script src="sim/facing.js?v=2"></script>
 <script src="sim/construction.js?v=3"></script>
 <script src="sim/finance.js?v=9"></script>
-<script src="sim/calendar.js?v=4"></script>
+<script src="sim/calendar.js?v=5"></script>
 <script src="sim/loans.js?v=4"></script>
 <script src="sim/meters.js?v=6"></script>
-<script src="sim/market.js?v=9"></script>
+<script src="sim/market.js?v=10"></script>
 <script src="sim/airlines.js?v=7"></script>
 <script src="sim/schedule.js?v=4"></script>
 <script src="sim/runways.js?v=4"></script>
@@ -285,12 +287,13 @@
 <script src="sim/events.js?v=3"></script>
 <script src="sim/ranks.js?v=6"></script>
 <script src="sim/asks.js?v=7"></script>
-<script src="sim/programmes.js?v=2"></script>
+<script src="sim/programmes.js?v=3"></script>
 <script src="sim/debt.js?v=4"></script>
 <script src="sim/checkpoints.js?v=3"></script>
 <script src="sim/invest.js?v=4"></script>
+<script src="sim/buildinfo.js?v=1"></script>
 <script src="sim/month.js?v=9"></script>
-<script src="sim/actions.js?v=10"></script>
+<script src="sim/actions.js?v=11"></script>
 <script src="sim/cheats.js?v=4"></script>
 <script src="art/landscapes.js?v=1"></script>
 <script src="art/emblems.js?v=1"></script>
@@ -312,20 +315,21 @@
 <script src="render/traffic.js?v=3"></script>
 <script src="render/map.js?v=8"></script>
 <script src="ui/screens.js?v=9"></script>
-<script src="ui/newgame.js?v=4"></script>
+<script src="ui/newgame.js?v=5"></script>
 <script src="ui/hud.js?v=9"></script>
 <script src="ui/nightreport.js?v=11"></script>
-<script src="ui/buildbar.js?v=8"></script>
-<script src="ui/terminalcard.js?v=4"></script>
-<script src="ui/cards.js?v=11"></script>
-<script src="ui/placing.js?v=9"></script>
+<script src="ui/buildbar.js?v=9"></script>
+<script src="ui/buildinfo.js?v=1"></script>
+<script src="ui/terminalcard.js?v=5"></script>
+<script src="ui/cards.js?v=12"></script>
+<script src="ui/placing.js?v=10"></script>
 <script src="ui/tray.js?v=6"></script>
-<script src="ui/mapmodes.js?v=2"></script>
+<script src="ui/mapmodes.js?v=3"></script>
 <script src="ui/airlines.js?v=7"></script>
-<script src="ui/people.js?v=5"></script>
-<script src="ui/opscenter.js?v=4"></script>
-<script src="ui/finance.js?v=10"></script>
-<script src="ui/programmes.js?v=3"></script>
+<script src="ui/people.js?v=6"></script>
+<script src="ui/opscenter.js?v=5"></script>
+<script src="ui/finance.js?v=11"></script>
+<script src="ui/programmes.js?v=4"></script>
 <script src="ui/development.js?v=7"></script>
 <script src="ui/ranks.js?v=7"></script>
 <script src="ui/asks.js?v=6"></script>

@@ -97,7 +97,7 @@ const Actions = {
     else if (tool.type === 'reclaim') GameEvents.emit('reclaimed', data);
     else if (tool.type === 'bulldoze') GameEvents.emit('bulldozed', Object.assign(data, { refund }));
     else GameEvents.emit('lineBuilt', data);
-    if (short) GameEvents.emit('cantBuild', { tool: toolId, reason: tr('Not enough money'), short: Math.max(1, Math.round(c.cost - spent)) });
+    if (short) GameEvents.emit('cantBuild', { tool: toolId, reason: tr('Not enough money'), short: Math.max(1, Math.round(c.cost - spent)), cost: Math.round(c.cost) });
     return { ok: count > 0, reason: short ? tr('Not enough money') : null, cost: spent, count, refund };
   },
   line(toolId, x0, y0, x1, y1) { return this.tiles(toolId, x0, y0, x1, y1); },
@@ -314,8 +314,8 @@ const Actions = {
   fail(tool, c) {
     // reason: the refusal itself (the same text for one tile or sixteen: the UI tells the strip's from the approach's by it);
     // detail: the same with its tile count ("…: 16 tiles") when there are several (round 5 · H3: the hint never matched it)
-    GameEvents.emit('cantBuild', { tool, reason: c.reason, detail: c.detail || c.reason, short: c.short || 0 });
-    return { ok: false, reason: c.reason, detail: c.detail || c.reason, cost: c.cost || 0, short: c.short || 0 };
+    GameEvents.emit('cantBuild', { tool, reason: c.reason, detail: c.detail || c.reason, short: c.short || 0, cost: c.cost || 0 });
+    return { ok: false, reason: c.reason, detail: c.detail || c.reason, cost: c.cost || 0, short: c.short || 0, needs: c.needs || null };
   }
 };
 

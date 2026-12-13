@@ -113,6 +113,8 @@ const BuildBar = (() => {
         Hud.banner('🔒 ' + (c.count === 2 ? tr('A second runway opens at rank {n} · {rank}', a) : c.count === 3 ? tr('A third runway opens at rank {n} · {rank}', a) : tr('A fourth runway opens at rank {n} · {rank}', a)) +
           (game.rank >= BUILDINGS.runway.unlock[t.len] ? ' · ' + tr('for a longer runway use Lengthen on its card') : ''));
       } else Hud.banner('🔒 ' + tr('{tool} opens at rank {n} · {rank}', { tool: toolName(t), n: r, rank: tr(RANKS[r - 1].name) }));
+      // (round 6 · group 3) the info panel says what the locked tool is for and when it opens, so that the rank is not the only thing a tap tells
+      BuildInfoUI.show(t, true, tr('Opens at rank {n} · {rank}', { n: r, rank: tr(RANKS[r - 1].name) }));
       Sfx.error();
       return;
     }
@@ -125,6 +127,7 @@ const BuildBar = (() => {
     }
     tool = id || null;
     if (t) tab = t.tab;
+    BuildInfoUI.show(t || null);     // (round 6 · group 3) why and when to build it, what it gives now
     if (fromClick) Sfx.click();
     refresh();
     BuildBar.onPick(tool);
@@ -180,12 +183,15 @@ const BuildBar = (() => {
       const price = locked ? '🔒 ' + lockText(t) : court ? '⚖️ ' + tr('court') : priceText(t);
       if (b.children[2].dataset.v !== price) { b.children[2].dataset.v = price; b.children[2].textContent = price; }
       b.classList.toggle('poor', court || (!locked && toolPrice(t) > game.money));
-      const title = name + ' — ' + toolGives(t) + (court ? ' · ' + tr('The neighbours took you to court: no new runway until they are happier') : '');
+      // (round 6 · group 3) the tooltip says what it is for, and what is lacking when it is locked or too dear
+      const lackM = !locked && !t.drag ? Lacks.money(toolPrice(t)) : null;
+      const title = name + ' — ' + toolGives(t) + (locked ? ' · ' + tr('Opens at rank {n}', { n: r }) : lackM ? ' · ' + lackM.text : '') + (court ? ' · ' + tr('The neighbours took you to court: no new runway until they are happier') : '');
       if (b.title !== title) b.title = title;
     }
     { const mv = typeof Placing !== 'undefined' && Placing.moving; document.getElementById('rotBtn').hidden = !oriented(tool ? TOOL_BY_ID[tool] : mv ? toolOfBuilding(mv) : null); }
     measure();
     fades();
+    BuildInfoUI.refresh();
   }
   // the bar's height for the cards and the ✔ ✖ above it (a CSS variable)
   function measure() {
@@ -214,7 +220,7 @@ const BuildBar = (() => {
   window.addEventListener('resize', fades);
 
   return {
-    build, pick, refresh, toolName, toolPrice, unlockRank, oriented,
+    build, pick, refresh, measure, toolName, toolPrice, unlockRank, oriented,
     toggle() { setOpen(!open); },
     // the tool a hint suggests glows (null: none); show() opens a hidden bar
     hint(id) { if (hinted !== (id || null)) { hinted = id || null; refresh(); } },

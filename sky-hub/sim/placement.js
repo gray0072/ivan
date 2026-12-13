@@ -689,9 +689,11 @@ function expandCheck(b) {
   const cost = (next.price - cur.price) * (1 + EXPAND_EXTRA) * priceMul();
   const extra = { to: b.size + 1, nights: next.nights };
   if (b.build) return placeResult(false, cost, tr('Wait until it is built'), [], [], extra);
-  const lock = lockedReason(next.unlock);
-  if (lock) return placeResult(false, cost, lock, [], [], extra);
-  if (game.money < cost) return placeResult(false, cost, tr('Not enough money'), [], [], extra);
+  // (round 6 · group 3) every missing requirement, not only the first: `needs` (Lacks.text says them with the price)
+  const lock = lockedReason(next.unlock), needs = [];
+  if (lock) needs.push(lock);
+  if (game.money < cost) needs.push(tr('Not enough money'));
+  if (needs.length) return placeResult(false, cost, needs[0], [], [], Object.assign(extra, { needs }));
   return placeResult(true, cost, null, [], [], extra);
 }
 
@@ -739,11 +741,13 @@ function upgradeCheck(b, key) {
   if (level >= u.max) return placeResult(false, cost, tr('Already at the most'), [], [], extra);
   if (b.build) return placeResult(false, cost, tr('Wait until it is built'), [], [], extra);
   if (u.size !== undefined && b.size < u.size) return placeResult(false, cost, tr('Only on a medium or large terminal'), [], [], extra);
-  const lock = lockedReason(u.unlock);
-  if (lock) return placeResult(false, cost, lock, [], [], extra);
-  if (u.after && !(b.up && b.up[u.after])) return placeResult(false, cost, tr('Needs {name} first', { name: tr(BUILDINGS[b.type].upgrades[u.after].name) }), [], [], extra);
-  if (u.contact && !isContactStand(b)) return placeResult(false, cost, tr('Only on a stand next to a terminal'), [], [], extra);
-  if (game.money < cost) return placeResult(false, cost, tr('Not enough money'), [], [], extra);
+  // (round 6 · group 3) every missing requirement in order — the rank, the upgrade it follows, the stand's place, the money — in `needs`
+  const needs = [], lock = lockedReason(u.unlock);
+  if (lock) needs.push(lock);
+  if (u.after && !(b.up && b.up[u.after])) needs.push(tr('Needs {name} first', { name: tr(BUILDINGS[b.type].upgrades[u.after].name) }));
+  if (u.contact && !isContactStand(b)) needs.push(tr('Only on a stand next to a terminal'));
+  if (game.money < cost) needs.push(tr('Not enough money'));
+  if (needs.length) return placeResult(false, cost, needs[0], [], [], Object.assign(extra, { needs }));
   return placeResult(true, cost, null, [], [], extra);
 }
 
@@ -860,8 +864,10 @@ function confirmKind(spend) {
 }
 
 // "Not enough money: 3 M short" and, with `loan`, what the bank would lend (a refusal's banner and the ghost's tip)
-function lackText(short, loan) {
+function lackText(short, loan, cost) {
   let s = tr('Not enough money: {money} short', { money: fmtMoney(short) });
+  // (round 6 · group 3) with the price: the player sees what it costs and what he has
+  if (cost > 0) s += ' · ' + tr('it costs {price}, you have {have}', { price: fmtMoney(cost), have: fmtMoney(Math.max(0, game.money)) });
   if (loan) { const a = loanAdvice(short); if (a) s += ' · ' + a; }
   return s;
 }

@@ -49,8 +49,8 @@ const OpsCenter = (() => {
     if (lv >= 2) {
       const d = Math.round(Systems.drillOf(dom)), c = Systems.drillCheck(dom);
       badge('🧯 ' + tr('Drill {p} %', { p: d }), d < 50 ? 'bad' : d < 80 ? 'mid' : 'ok');
-      if (d < 100) out.push('<button class="mini act" data-ops="drill:' + dom + '"' + (c.ok ? '' : ' disabled title="' + esc(c.reason || '') + '"') + '>' +
-        esc(tr('Drill')) + ' <small>' + fmtMoney(c.cost) + '</small></button>');
+      if (d < 100) out.push('<button class="mini act" data-ops="drill:' + dom + '"' + (c.ok ? '' : ' disabled title="' + esc(Lacks.text(c)) + '"') + '>' +
+        esc(tr('Drill')) + ' <small>' + (c.ok ? fmtMoney(c.cost) : esc(Lacks.text(c))) + '</small></button>');
     }
     if (lv >= 1 && People.has(dom)) {
       const dept = People.dept(dom);
@@ -133,7 +133,7 @@ const OpsCenter = (() => {
       const label = to > lv ? (to === 1 ? tr('Hire the team') : tr('Buy: {name}', { name: tr(L.name) })) : to === 0 ? tr('Back to the hands') : tr('Back to: {name}', { name: tr(L.name) });
       h += '<div class="btnRow left"><button class="btn ' + (c.ok ? 'primary' : '') + '" data-ops="do:' + dom + ':' + to + '"' + (c.ok ? '' : ' disabled') + '>' + esc(label) +
         ' · ' + (c.cost < 0 ? '+' + fmtMoney(-c.cost) : fmtMoney(c.cost)) + '</button>' +
-        (c.ok ? '' : '<span class="bad">' + esc(c.reason || '') + '</span>') + '</div>';
+        (c.ok ? '' : '<span class="bad">' + esc(Lacks.text(c)) + '</span>') + '</div>';
     }
     return h + '</div>';
   }
@@ -154,7 +154,7 @@ const OpsCenter = (() => {
       '<span>' + esc(tr('Back at {time} ({m} min left): {now}', { time: Calendar.clock(f.until), m: f.left, now: t.now })) + '</span>' +
       (linked ? '<span>' + esc(linked) + '</span>' : '') +
       t.help.map((x) => '<small>' + esc(x) + '</small>').join('') +
-      (drill ? '<button class="mini act" data-ops="drill:' + dom + '"' + (drill.ok ? '' : ' disabled title="' + esc(drill.reason || '') + '"') + '>🧯 ' + esc(tr('Drill day')) + ' <small>' + fmtMoney(drill.cost) + '</small></button>' : '') + '</div>';
+      (drill ? '<button class="mini act" data-ops="drill:' + dom + '"' + (drill.ok ? '' : ' disabled title="' + esc(Lacks.text(drill)) + '"') + '>🧯 ' + esc(tr('Drill day')) + ' <small>' + (drill.ok ? fmtMoney(drill.cost) : esc(Lacks.text(drill))) + '</small></button>' : '') + '</div>';
   }
 
   function html() {
@@ -174,7 +174,8 @@ const OpsCenter = (() => {
       const cost = need.reduce((s, k) => s + Systems.drillCheck(k).cost, 0);
       h += '<div class="btnRow left"><button class="btn" data-ops="drillAll"' + (game.money >= cost ? '' : ' disabled') + '>🧯 ' +
         esc(tr('Drill all ({n})', { n: need.length })) + ' · ' + fmtMoney(cost) + '</button><span class="fine">' +
-        esc(tr('A drill day: the staff practise the manual way, so a breakdown costs less.')) + '</span></div>';
+        esc(tr('A drill day: the staff practise the manual way, so a breakdown costs less.')) + '</span></div>' +
+        (Lacks.money(cost) ? '<p class="fine bad">' + esc(Lacks.money(cost).text) + '</p>' : '');
     }
     // (round 6 · group 2) a system that is down: what it is, what it means for the player now, how long and what helps
     // (Systems.failure; the repair service of a later group adds its own button to Systems.remedies)
@@ -208,7 +209,7 @@ const OpsCenter = (() => {
     if (k === 'how') { how = dom; Sfx.click(); return true; }
     if (k === 'do') {
       const to = +x, from = Systems.level(dom), r = Actions.setLevel(dom, to, how);
-      if (!r.ok) { msg = { text: r.reason || tr('Not possible now'), bad: true }; Sfx.error(); return true; }
+      if (!r.ok) { msg = { text: Lacks.text(r) || tr('Not possible now'), bad: true }; Sfx.error(); return true; }
       const L = DOMAINS[dom].levels[to];
       const text = to === 0 ? tr('{service}: back to your hands', { service: tr(DOMAINS[dom].name) })
         : tr('{service}: {name} from today', { service: tr(DOMAINS[dom].name), name: tr(L.name) });
@@ -219,13 +220,13 @@ const OpsCenter = (() => {
     }
     if (k === 'drill') {
       const r = Actions.drill(dom);
-      msg = r.ok ? { text: '🧯 ' + tr('{name}: the staff practised the manual way · {money}', { name: tr(Systems.def(dom).name), money: fmtMoney(r.cost) }) } : { text: r.reason, bad: true };
+      msg = r.ok ? { text: '🧯 ' + tr('{name}: the staff practised the manual way · {money}', { name: tr(Systems.def(dom).name), money: fmtMoney(r.cost) }) } : { text: Lacks.text(r) || r.reason, bad: true };
       if (!r.ok) Sfx.error();
       return true;
     }
     if (k === 'drillAll') {
       const r = Actions.drillAll();
-      msg = r.ok ? { text: '🧯 ' + tr('{n} drill days · {money}', { n: r.n, money: fmtMoney(r.cost) }) } : { text: r.reason, bad: true };
+      msg = r.ok ? { text: '🧯 ' + tr('{n} drill days · {money}', { n: r.n, money: fmtMoney(r.cost) }) } : { text: Lacks.text(r) || r.reason, bad: true };
       if (!r.ok) Sfx.error();
       return true;
     }

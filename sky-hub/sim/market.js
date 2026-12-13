@@ -113,20 +113,7 @@ const Market = {
     this.short(out, 'standF', null, on.F, () => sc.F, H0, H1);
     // each terminal: check-in, security, passport control, its passengers an hour, the bags
     for (const b of Terminal.list()) {
-      const kind = b.kind, ci = hours(), sec = hours(), pp = hours(), all = hours(), bags = hours();
-      for (const f of fl) {
-        if (f.term !== b.id) continue;
-        const [first, last] = PAX_ARRIVE[kind], span = first - last;
-        add(ci, f.std - first, f.std - last, f.booked * CHECKIN_SHARE[kind] * 60 / span);
-        add(sec, f.std - first + 10, f.std - last + 10, f.booked * 60 / span);
-        add(all, f.std - first, f.std - last, f.booked * 60 / span);
-        add(bags, f.std - first, f.std - last, f.booked * BAGS_PER_PAX[kind] * 60 / span);
-        if (f.intl) add(pp, f.std - first + 15, f.std - last + 15, f.booked * 60 / span);
-        if (f.eta !== null && f.eta !== undefined) {
-          add(all, f.eta + 10, f.eta + 40, f.paxArr * 2);
-          if (f.intl) add(pp, f.eta + 10, f.eta + 40, f.paxArr * 2);
-        }
-      }
+      const { ci, sec, pp, all, bags } = this.termHours(b, fl);
       this.short(out, 'counters', b.id, ci, () => Terminal.usable(b, 'counters') * DESK_RATE * 60, H0, H1);
       this.short(out, 'lanes', b.id, sec, () => Terminal.usable(b, 'lanes') * LANE_RATE * 60, H0, H1);
       if (Terminal.hasPassport(b)) this.short(out, 'booths', b.id, pp, () => Terminal.usable(b, 'booths') * BOOTH_RATE * 60, H0, H1);
@@ -135,6 +122,76 @@ const Market = {
     }
     for (const s of out) s.text = this.shortText(s);
     return out;
+  },
+  // (round 6 · group 3: pulled out of bottlenecks() unchanged, so that a terminal's card can show the same load) the passengers an hour at each of
+  // a terminal's resources, by hour of the day, for the flights `fl`: { ci check-in, sec security, pp passport, all the hall, bags }
+  termHours(b, fl) {
+    const kind = b.kind, hours = () => new Array(24).fill(0);
+    const add = (arr, a, z, n) => { for (let t = a; t < z; t += 15) { const h = Math.floor(t / 60); if (h >= 0 && h < 24) arr[h] += n * 15 / 60; } };
+    const ci = hours(), sec = hours(), pp = hours(), all = hours(), bags = hours();
+    for (const f of fl) {
+      if (f.term !== b.id) continue;
+      const [first, last] = PAX_ARRIVE[kind], span = first - last;
+      add(ci, f.std - first, f.std - last, f.booked * CHECKIN_SHARE[kind] * 60 / span);
+      add(sec, f.std - first + 10, f.std - last + 10, f.booked * 60 / span);
+      add(all, f.std - first, f.std - last, f.booked * 60 / span);
+      add(bags, f.std - first, f.std - last, f.booked * BAGS_PER_PAX[kind] * 60 / span);
+      if (f.intl) add(pp, f.std - first + 15, f.std - last + 15, f.booked * 60 / span);
+      if (f.eta !== null && f.eta !== undefined) {
+        add(all, f.eta + 10, f.eta + 40, f.paxArr * 2);
+        if (f.intl) add(pp, f.eta + 10, f.eta + 40, f.paxArr * 2);
+      }
+    }
+    return { ci, sec, pp, all, bags };
+  },
+  // (round 6 · group 3: "I want to see how loaded the terminal is, to know what to build next") how full a terminal is at its busiest hour, resource by
+  // resource, from the same flights and capacities as the bottleneck line: [{ res, label, need (passengers or bags an hour at the peak), cap, ratio,
+  // hour (the peak), state 'ok' | 'mid' | 'bad' (LOAD_MID / SHORT_SHARE) }] in the order check-in, security, passport, hall, baggage, plus
+  // { worst, ratio } the most loaded one; the load of the terminal is the worst of them
+  terminalLoad(b) {
+    const fl = this.flights().filter((f) => f.st !== 'diverted' && f.st !== 'cancelled'), H0 = Math.floor(DAY_START / 60), H1 = Math.ceil(DAY_END / 60);
+    const hs = this.termHours(b, fl), rows = [];
+    const row = (res, arr, cap, label) => {
+      let peak = 0, hour = -1;
+      for (let h = H0; h < H1; h++) if (arr[h] > peak) { peak = arr[h]; hour = h; }
+      const ratio = cap > 0 ? peak / cap : (peak > 0.5 ? 9 : 0);
+      rows.push({ res, label, need: Math.round(peak), cap: Math.round(cap), ratio, hour, state: ratio > SHORT_SHARE && peak > 0.5 ? 'bad' : ratio > LOAD_MID ? 'mid' : 'ok' });
+    };
+    row('counters', hs.ci, Terminal.usable(b, 'counters') * DESK_RATE * 60, tr('Check-in'));
+    row('lanes', hs.sec, Terminal.usable(b, 'lanes') * LANE_RATE * 60, tr('Security'));
+    if (Terminal.hasPassport(b)) row('booths', hs.pp, Terminal.usable(b, 'booths') * BOOTH_RATE * 60, tr('Passport control'));
+    row('terminal', hs.all, terminalCapacity(b), tr('Hall'));
+    row('bags', hs.bags, Passengers.bagRate(b) * 60, tr('Baggage'));
+    let worst = rows[0];
+    for (const r of rows) if (r.ratio > worst.ratio) worst = r;
+    return { rows, worst, ratio: worst.ratio, state: worst.state };
+  },
+  // what to build or upgrade for a terminal's load (the worst row of terminalLoad): one plain line — what is the tightest, and the way out that is open
+  // now: more desks (their price), else the terminal's next size (its price, or why not yet), else its refit, else another terminal of its kind
+  terminalAdvice(b, load) {
+    const L = load || this.terminalLoad(b), w = L.worst;
+    if (!w || L.state === 'ok') return tr('Not full: {p} % at the busiest hour. Nothing to add yet.', { p: Math.round(L.ratio * 100) });
+    const head = L.state === 'bad';
+    const buy = (what) => { const c = Terminal.buyCheck(b, what); return c.ok || (c.reason === tr('Not enough money') && Terminal.installed(b, what) < Terminal.max(b)[what]) ? c : null; };
+    let lead, way = null;
+    if (w.res === 'counters' || w.res === 'lanes' || w.res === 'booths') {
+      const c = buy(w.res), price = fmtMoney(Math.round(DESK_PRICE[w.res] * priceMul()));
+      if (w.res === 'counters') lead = c ? (head ? tr('Check-in is too small at the busy hour: buy more counters, {price} each', { price }) : tr('Check-in is getting full: buy more counters, {price} each', { price })) : tr('Check-in is the tightest and every counter is bought');
+      else if (w.res === 'lanes') lead = c ? (head ? tr('Security is too small at the busy hour: buy more lanes, {price} each', { price }) : tr('Security is getting full: buy more lanes, {price} each', { price })) : tr('Security is the tightest and every lane is bought');
+      else lead = c ? (head ? tr('Passport control is too small at the busy hour: buy more booths, {price} each', { price }) : tr('Passport control is getting full: buy more booths, {price} each', { price })) : tr('Passport control is the tightest and every booth is bought');
+      if (c) return lead;
+    } else if (w.res === 'bags') {
+      const hall = fmtMoney(Math.round(BUILDINGS.bagHall.price * priceMul())), sys = fmtMoney(Math.round(BUILDINGS.bagSystem.price * priceMul()));
+      return (head ? tr('Baggage is too slow at the busy hour', {}) : tr('Baggage is getting full', {})) + ': ' + tr('build a baggage hall ({hall}) or a sorting system ({sys})', { hall, sys });
+    } else lead = head ? tr('The hall is too small at the busy hour') : tr('The hall is getting full');
+    // the way out when the desks are all bought (or it is the hall): the next size, a refit, another terminal of its kind
+    if (b.size < 2 && !b.build) {
+      const c = expandCheck(b), size = trIn('size', TERMINAL_SIZE_NAMES[b.size + 1]).toLowerCase();
+      way = c.ok || c.reason === tr('Not enough money') ? tr('expand it to {size} ({price})', { size, price: fmtMoney(Math.round(c.cost)) }) : tr('expand it to {size} when it opens ({why})', { size, why: c.reason });
+    } else if (b.size >= 1 && !b.build && upgradeCheck(b, 'refit').level < REFIT_MAX) {
+      way = tr('refit it for +{p} % capacity ({price})', { p: Math.round(REFIT_K * 100), price: fmtMoney(Math.round(upgradeCheck(b, 'refit').cost)) });
+    } else way = tr('build another terminal of its kind');
+    return lead + ': ' + way;
   },
   // (playtest A4) what the played day itself shows and the closed-form capacity above cannot: aircraft queued at a runway's holding point,
   // aircraft that have landed and wait on the taxiway (no free stand, or no way to it), and the average delay of the day's departures

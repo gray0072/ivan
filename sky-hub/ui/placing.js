@@ -156,7 +156,7 @@ const Placing = (() => {
       html = (bull ? '🚜 ' : '') + '<b' + (c.ok ? '' : ' class="bad"') + '>' + esc(fmtMoney(c.cost)) + '</b> · ' + esc(tr('{n} tiles', { n: c.steps.length }));
       if (info) for (const s of bulldozeLines(info)) html += '<div class="warn">' + esc(s) + '</div>';
       if (!c.ok && c.reason) {
-        html += '<div class="bad">' + esc(c.short > 0 ? lackText(c.short) : c.detail || c.reason) + '</div>';
+        html += '<div class="bad">' + esc(c.short > 0 ? lackText(c.short, false, c.cost) : c.detail || c.reason) + '</div>';
         if (c.short > 0) { const a = loanAdvice(c.short); if (a) html += '<div class="warn">' + esc(a) + '</div>'; }
       } else if (c.warnings && c.warnings.length) html += c.warnings.slice(-2).map((w) => '<div class="warn">' + esc(w) + '</div>').join('');
       if (c.ok && !bull && game.money > 0) {
@@ -172,7 +172,7 @@ const Placing = (() => {
     let html;
     if (c.ok) html = '<b>' + esc(price) + '</b>';
     else if (c.short > 0) {
-      html = '<b>' + esc(price) + '</b> <span class="bad">' + esc(lackText(c.short)) + '</span>';
+      html = '<b>' + esc(price) + '</b> <span class="bad">' + esc(lackText(c.short, false, c.cost)) + '</span>';
       const a = loanAdvice(c.short);
       if (a) html += '<div class="warn">' + esc(a) + '</div>';
     } else html = '<span class="bad">' + esc(c.detail || c.reason || '') + '</span>';

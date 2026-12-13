@@ -1,0 +1,46 @@
+'use strict';
+
+// Sky Hub — what a button or an action lacks, said in one way everywhere (playtest round 6 · group 3: "the expand button
+// only says there is not enough money, not how much it costs"). A check of sim/ (placeCheck, expandCheck, upgradeCheck,
+// Terminal.buyCheck, Systems.check, People.trainCheck, Programmes.check, …) answers { ok, reason, cost, needs? }: `reason`
+// is the plain first reason (the bot and the tools compare it, so it stays "Not enough money" / "Locked: rank 3" …), `cost`
+// the price, `needs` (upgradeCheck, expandCheck) every missing requirement in order, not only the first. The screens never
+// show `reason` bare: they ask Lacks.text(res), which says
+//   "Needs 25 M: you have 4 M, 21 M short"                 the money, with the price and what is lacking
+//   "Locked: rank 3 · costs 25 M"                          any other reason, with the price it will cost
+//   "Locked: rank 3 · Needs 25 M: you have 4 M, 21 M short" several reasons, each in its place
+// Pure text from the state: no DOM, no sound. Used by ui/cards.js, ui/terminalcard.js, ui/placing.js, ui/finance.js,
+// ui/opscenter.js, ui/people.js, ui/programmes.js, ui/hud.js and the build bar (ui/buildinfo.js), and by tools/lacks-check.js.
+//
+//   Lacks.isMoney(reason)        is this the "Not enough money" reason
+//   Lacks.money(cost)            { cost, have, short, text } for a price the money does not pay, else null
+//   Lacks.text(res, opt)         the words for a refused result ('' when it is ok); opt.price === false leaves "costs X" off a non-money reason
+//   Lacks.list(res)              the same as an array of lines (every missing requirement)
+
+const Lacks = {
+  isMoney(reason) { return reason === tr('Not enough money'); },
+  // the price the money does not reach: "Needs 25 M: you have 4 M, 21 M short"
+  money(cost, have) {
+    const h = have === undefined ? (game ? game.money : 0) : have, c = Math.round(cost || 0), short = Math.max(0, c - Math.round(h));
+    if (!(short > 0)) return null;
+    return { cost: c, have: Math.round(h), short, text: tr('Needs {price}: you have {have}, {short} short', { price: fmtMoney(c), have: fmtMoney(Math.max(0, h)), short: fmtMoney(short) }) };
+  },
+  list(res, opt) {
+    if (!res || res.ok) return [];
+    const o = opt || {}, raw = res.needs && res.needs.length ? res.needs : [res.detail || res.reason || ''];
+    const cost = res.cost > 0 ? res.cost : 0, out = [];
+    let priced = false;
+    for (const r of raw) {
+      if (!r) continue;
+      if (this.isMoney(r)) {
+        const m = cost > 0 ? this.money(cost) : null;
+        out.push(m ? m.text : tr('Not enough money'));
+        priced = true;
+      } else out.push(r);
+    }
+    // a reason that is not the money still says what the thing costs, so that the price is never a secret
+    if (!priced && cost > 0 && o.price !== false && out.length) out.push(tr('costs {price}', { price: fmtMoney(cost) }));
+    return out;
+  },
+  text(res, opt) { return this.list(res, opt).join(' · '); }
+};

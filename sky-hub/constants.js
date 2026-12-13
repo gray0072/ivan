@@ -698,3 +698,5 @@ const NOTIFY_ANY_GAP_S = 6;        // … and any two routine sounds are at leas
 const NOTIFY_TEXT_ANY_GAP_S = 6;   // … and any two routine lines on the screen (the news queues them, but past this the line is merged into its kind's count)
 const NOTIFY_CRITICAL_GAP_S = 1.5; // a critical sound (an accident, money out, a system down) is not repeated within this: three systems down in one moment are one sound
 const SYSDOWN_MAX_S = 0.6;         // the longest the system failure's sound may be (it was a 2.3 s sad trombone); tools/notify-check.js
+// playtest round 6 · group 3: showing prices, reasons and benefits (sim/lacks.js, sim/buildinfo.js, ui/buildinfo.js, the terminal card's load)
+const LOAD_MID = 0.75;          // a terminal's resource (check-in, security, passport, hall, baggage) is amber from this share of its capacity at the busiest hour, red from SHORT_SHARE (sim/market.js)
