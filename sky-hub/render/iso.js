@@ -45,18 +45,21 @@ const Iso = (() => {
   function mapToScreen(u, v, z) { const [X, Y] = P(u, v, z); return toScreen(X, Y); }
   function mapW() { return game ? game.W : 120; }
   function mapH() { return game ? game.H : 120; }
-  // (round 5 · group 4) the whole screen stays inside the map plus its surroundings (SURROUND_TILES wide, render/surround.js):
-  // a screen's rectangle, in map tiles, reaches `reach(zoom)` from its centre along u and along v (its corners are the extremes),
-  // so the centre keeps that far from the margin's edge, and the farthest zoom is the one where it just fits the smaller side
+  // The farthest zoom: the whole map's diamond fits the screen (ZOOM_FIT, as before round 5 · group 4, restored in round 6 ·
+  // group 1: the bounding-square rule of group 4 stopped the zoom-out far too early and locked the camera to the centre).
+  // The camera's centre may go to every point of the map, so each corner shows at any zoom, and beyond the map's edge by as
+  // much as keeps the whole screen inside the surroundings (SURROUND_TILES wide, render/surround.js; the screen's rectangle
+  // reaches `reach1 / zoom` tiles from its centre along u and v); further out the haze the landscape fades into fills the
+  // screen, so a zoom-out is never refused for where the camera is — the camera moves instead (clampCam after every zoom).
   const reach1 = () => (W / 2 / TILE_HW + H / 2 / TILE_HH) / 2;      // at zoom 1
   function zoomMin() {
-    const side = Math.min(mapW(), mapH()) + 2 * SURROUND_TILES;
-    return Math.min(ZOOM_MAX, reach1() / (side / 2));
+    const ww = (mapW() + mapH()) * TILE_HW, wh = (mapW() + mapH()) * TILE_HH;
+    return Math.min(ZOOM_MAX, Math.min(W / ww, H / wh) * ZOOM_FIT);
   }
   function clampCam() {
     cam.zoom = clamp(cam.zoom, zoomMin(), ZOOM_MAX);
     const m = screenToMap(W / 2, H / 2), r = reach1() / cam.zoom, M = SURROUND_TILES;
-    const lim = (v, n) => { const lo = -M + r, hi = n + M - r; return lo > hi ? (lo + hi) / 2 : clamp(v, lo, hi); };
+    const lim = (v, n) => clamp(v, Math.min(0, -M + r), Math.max(n, n + M - r));
     const u = lim(m.u, mapW()), v = lim(m.v, mapH());
     if (u !== m.u || v !== m.v) [cam.x, cam.y] = P(u, v);
   }

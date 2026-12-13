@@ -180,7 +180,7 @@ const PeopleUI = (() => {
   }
   function render() {
     if (!view) return;
-    panel.innerHTML = view.kind === 'cands' ? candsHtml(view.dept) : talksHtml(view.dept);
+    setHtml(panel, view.kind === 'cands' ? candsHtml(view.dept) : talksHtml(view.dept));
     paintFaces(panel);
   }
   function show(kind, id, back) {

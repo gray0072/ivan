@@ -1440,8 +1440,15 @@ table.lines.loanMoves td { color: #9fb0c3; }
 .progIcon { font-size: 22px; line-height: 1; }
 .progMain { flex: 1; min-width: 0; }
 .progMain small { color: #9fb0c3; margin-left: 6px; }
-.progCard .btn { flex: none; min-height: 40px; }
+/* round 6 · group 1: the button may wrap and never makes the card wider than the screen; on a phone it goes under the text, full width */
+.progCard .btn { flex: 0 1 auto; max-width: 46%; min-height: 40px; padding: 6px 16px; white-space: normal; line-height: 1.2; overflow-wrap: anywhere; }
 .progDone { color: #8be39b; flex: none; }
+@media (max-width: 520px) {
+  .progCard { flex-wrap: wrap; row-gap: 8px; }
+  .progMain { flex: 1 1 0; }
+  .progCard .btn { flex: 1 1 100%; max-width: none; }
+  .progDone { flex: 1 1 100%; text-align: right; }
+}
 
 /* round 3 · U12: the season's badge by the date */
 .chip .season { margin-left: 6px; padding: 0 5px; border-radius: 8px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }

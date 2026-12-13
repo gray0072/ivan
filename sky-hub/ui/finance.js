@@ -105,14 +105,18 @@ const FinanceScreen = (() => {
     else if (tab === 'depts') h += PeopleUI.html();
     else if (tab === 'analytics') h += analytics();
     else h += money();
-    panel.innerHTML = h;
+    setHtml(panel, h);
     if (tab === 'depts') PeopleUI.paint(panel);
     // a tab row wider than the panel (Russian on a phone) fades at the edge it goes on past, as the build bar's tabs do
     const ft = panel.querySelector('.finTabs');
     if (ft) {
       const fade = () => { ft.classList.toggle('moreR', ft.scrollLeft + ft.clientWidth < ft.scrollWidth - 2); ft.classList.toggle('moreL', ft.scrollLeft > 2); };
       const on = ft.querySelector('.on');
-      if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      // (round 6 · group 1) only the strip scrolls, sideways: scrollIntoView also scrolled the whole panel up to the tabs
+      if (on) {
+        const a = on.getBoundingClientRect(), s = ft.getBoundingClientRect();
+        if (a.left < s.left) ft.scrollLeft -= s.left - a.left; else if (a.right > s.right) ft.scrollLeft += a.right - s.right;
+      }
       fade();
       ft.addEventListener('scroll', fade, { passive: true });
     }

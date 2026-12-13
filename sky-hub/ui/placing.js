@@ -70,7 +70,7 @@ const Placing = (() => {
     else if (asking) line = { tool: asking.d.tool, check: asking.check };
     else if (pending) ghost = ghostAt(pending.tool, pending.u, pending.v);
     else if (id && !toolOf(id).drag && hoverAt && !lastTouch) ghost = ghostAt(id, hoverAt.u, hoverAt.v);
-    return { tool: id, ghost, line, hover: lastTouch ? null : hover };
+    return { tool: id, ghost, line, hover: lastTouch ? null : hover, moving: moving ? moving.b : null };
   }
   // the noise a runway ghost would make (house units), for the noise legend; null with no runway ghost
   function ghostNoise() {

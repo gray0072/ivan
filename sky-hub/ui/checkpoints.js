@@ -49,7 +49,7 @@ const CheckpointsUI = (() => {
     h += '<div class="btnRow">' + (list.length ? '<button class="btn ' + (sure ? 'danger' : chosen ? 'default' : 'secondary') + '" data-act="load">' +
       esc(sure ? tr('Sure? Today\'s progress is lost') : tr('Load this checkpoint')) + '</button>' : '') +
       '<button class="btn ' + (chosen ? 'secondary' : 'default') + '" data-act="back">' + esc(tr('Back')) + '</button></div>';
-    saves.innerHTML = h;
+    setHtml(saves, h);
   }
   saves.addEventListener('click', (e) => {
     const b = e.target.closest('button');
@@ -85,7 +85,7 @@ const CheckpointsUI = (() => {
     h += '<p class="fine">' + esc(tr(DIFFICULTY_TEXT[diffPick])) + '</p>';
     h += '<div class="btnRow">' + (s.checkpoints.length ? '<button class="btn default" data-act="restore">' + esc(tr('Continue from here')) + '</button>' : '') +
       '<button class="btn' + (s.checkpoints.length ? ' secondary' : ' default') + '" data-act="new">' + esc(tr('Start over')) + '</button></div>';
-    bank.innerHTML = h;
+    setHtml(bank, h);
   }
   bank.addEventListener('click', (e) => {
     const b = e.target.closest('button');

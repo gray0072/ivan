@@ -9,6 +9,8 @@
 //     and the minimal airport use it, so a building is built with its doors on the right side without a tap on ⟳ / T);
 //   · Facing.note(type, fp, dir)                 the ghost's soft warning when it touches the pavement only with its back or flank;
 //   · Facing.standZone(fp) / Facing.apronZone(x, y)   the wrong places beside a terminal for a stand and for an apron tile;
+//   · Facing.standCells(type, self)              the free apron tiles a stand of that type (or the stand `self` being moved) can
+//     go on, as [x, y] — the tiles the map lights while a stand is placed or moved (round 6 · group 1);
 //   · Facing.padLinks(x, y)                      the sides of a taxiway or road tile where a building's pad joins it (what
 //     render/airport.js draws as the stub into the building; the same rule the placement checks use: the checker
 //     tools/connections-check.js compares them);
@@ -93,6 +95,29 @@ const Facing = {
       return tr('Wrong side of the terminal: stands go on its airside');
     }
     return null;
+  },
+  // (round 6 · group 1) the tiles a stand of `type` can be set down on now: every apron tile that belongs to some footprint that
+  // is wholly your apron, free (the stand `self` that is being moved does not count as in the way), outside the runways' safety
+  // strips and not on the wrong side of a terminal — the same tests as sim/placement.js' checkBuilding, without the money
+  standCells(type, self) {
+    const out = [], size = footprint(type, { dir: 0 }), seen = new Set();
+    const free = (x, y) => {
+      if (!inMap(x, y)) return false;
+      const i = idx(x, y);
+      return game.owned[i] && game.layer[i] === L_APRON && (!run.occ[i] || (self && run.occ[i] === self.id)) && !run.strip[i];
+    };
+    for (let y = 0; y < game.H; y++) for (let x = 0; x < game.W; x++) {
+      if (game.layer[idx(x, y)] !== L_APRON) continue;
+      const fp = { x, y, w: size.w, h: size.h, dir: 0 };
+      let ok = true;
+      for (let yy = y; yy < y + fp.h && ok; yy++) for (let xx = x; xx < x + fp.w; xx++) if (!free(xx, yy)) { ok = false; break; }
+      if (!ok || this.standZone(fp)) continue;
+      for (let yy = y; yy < y + fp.h; yy++) for (let xx = x; xx < x + fp.w; xx++) {
+        const k = idx(xx, yy);
+        if (!seen.has(k)) { seen.add(k); out.push([xx, yy]); }
+      }
+    }
+    return out;
   },
   // an apron tile on a terminal's landside (the road side): the reason, or null
   apronZone(x, y) {

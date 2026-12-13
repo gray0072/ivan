@@ -73,7 +73,7 @@ const RankCard = (() => {
     }
     h += '<div class="btnRow"><button class="btn default" data-act="close">' + esc(tr('Continue')) + '</button>' +
       '<button class="btn secondary" data-act="dev">📈 ' + esc(tr('Development')) + '</button></div>';
-    panel.innerHTML = h;
+    setHtml(panel, h);
   }
   panel.addEventListener('click', (e) => {
     const b = e.target.closest('button');

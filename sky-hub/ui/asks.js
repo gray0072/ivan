@@ -53,7 +53,7 @@ const AskLine = (() => {
     chip.hidden = !c;
     chip.classList.toggle('on', laterOpen);
     const p = laterOpen ? laterHtml(later, full) : '';
-    if (p !== lastPanel) { lastPanel = p; panel.innerHTML = p; }
+    if (p !== lastPanel) { lastPanel = p; setHtml(panel, p); }
     panel.hidden = !laterOpen;
   }
   chip.addEventListener('click', () => { laterOpen = !laterOpen; Sfx.click(); updateLater(true); });

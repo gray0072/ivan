@@ -125,7 +125,7 @@ const AirlinesScreen = (() => {
     let line = '', seg = '';
     try { line = Market.summary().line; seg = Market.unservedLine(); } catch (e) { line = ''; }
     if (line) h += '<h3>' + esc(tr('The market')) + '</h3><p class="marketLine">🚧 ' + esc(line) + '</p>' + (seg ? '<p class="marketLine segLine">👥 ' + esc(seg) + '</p>' : '');
-    panel.innerHTML = h;
+    setHtml(panel, h);
     paintLogos();
   }
 

@@ -518,6 +518,45 @@ function tests() {
   const saved = JSON.parse(JSON.stringify(game.events.chains));
   check('chains are saved with the game', saved.length === 1 && saved[0].kind === 'strike');
 
+  // (round 6 · group 1) the tiles lit while a stand is placed or moved are exactly those a stand can go on: Facing.standCells agrees
+  // with placeCheck / moveCheck on every tile of the map, for a stand C and a stand E, new and being moved
+  newGame({ country: 'se', site: 'capital', seed: 1, difficulty: 'medium' });
+  MinimalAirport.build(); Construction.finishAll();
+  game.money = 1e12; game.rank = 6;
+  const scApron = (x, y) => inMap(x, y) && game.layer[idx(x, y)] === L_APRON;
+  const scWrong = [], scLoose = [];
+  // a bigger apron: the airside rectangle of the terminal widened so the cells of the wrong side (flank) exist too
+  const scTerm = game.buildings.find((b) => b.type === 'terminal');
+  for (let d = 0; d < 4; d++) for (const [sx, sy] of sideTiles(scTerm, d)) for (let k = 0; k < 4; k++) {
+    const x = sx + SIDE_STEP[d][0] * k, y = sy + SIDE_STEP[d][1] * k;
+    if (inMap(x, y) && game.layer[idx(x, y)] === L_NONE && game.owned[idx(x, y)] && !run.occ[idx(x, y)]) { game.layer[idx(x, y)] = L_APRON; if (d !== scTerm.dir && k === 0) scWrong.push([x, y]); }
+  }
+  run.linksDirty = run.zonesDirty = true; updateLinks();
+  for (let y = 0; y < game.H; y++) for (let x = 0; x < game.W; x++) if (scApron(x, y)) scLoose.push([x, y]);
+  check('stand cells: the test field has apron beside the flank and the road side too', scLoose.length > 10 && scWrong.length > 0, [scLoose.length, scWrong.length]);
+  for (const type of ['standC', 'standE']) {
+    const scSize = footprint(type, { dir: 0 }), scWant = new Set();
+    for (let y = 0; y < game.H; y++) for (let x = 0; x < game.W; x++) {
+      if (placeCheck(type, { x, y }).ok) for (let yy = y; yy < y + scSize.h; yy++) for (let xx = x; xx < x + scSize.w; xx++) scWant.add(idx(xx, yy));
+    }
+    const scGot = new Set(Facing.standCells(type).map(([x, y]) => idx(x, y)));
+    const scExtra = [...scGot].filter((i) => !scWant.has(i)), scMissing = [...scWant].filter((i) => !scGot.has(i));
+    check('stand cells ' + type + ': the lit tiles are the free apron a stand can go on', scGot.size > 0 && !scExtra.length && !scMissing.length, [scGot.size, scWant.size, scExtra.length, scMissing.length]);
+    check('stand cells ' + type + ': no terminal tile and no wrong-side apron is lit', !game.buildings.some((b) => b.type === 'terminal' && [...scGot].some((i) => run.occ[i] === b.id)) && (type !== 'standC' || scWrong.every(([x, y]) => !scGot.has(idx(x, y)))), scWrong.length);
+  }
+  const scMover = Actions.place('standC', (() => { const c = Facing.standCells('standC'); return { x: c[0][0], y: c[0][1] }; })());
+  check('stand cells: a stand is placed to be moved', scMover.ok, scMover.reason);
+  {
+    const scB0 = scMover.b, scWant = new Set();
+    for (let y = 0; y < game.H; y++) for (let x = 0; x < game.W; x++) {
+      const m = moveCheck(scB0, { x, y });
+      if (m.ok || m.reason === 'It stands here already') scWant.add(idx(x, y));
+    }
+    const scGot = new Set(Facing.standCells('standC', scB0).map(([x, y]) => idx(x, y)));
+    check('stand cells: while a stand is moved its own tile counts as free', scGot.has(idx(scB0.x, scB0.y)) && !Facing.standCells('standC').some(([x, y]) => x === scB0.x && y === scB0.y), [scB0.x, scB0.y]);
+    check('stand cells: moving: the lit tiles are the ones moveCheck accepts', scGot.size === scWant.size && [...scGot].every((i) => scWant.has(i)), [scGot.size, scWant.size]);
+  }
+
   // the same seed, the same map
   const a = generateMap('gr', 'island', 11), b = generateMap('gr', 'island', 11);
   check('deterministic map', packBytes(a.terrain) === packBytes(b.terrain) && packBytes(a.layer) === packBytes(b.layer) && JSON.stringify(a.plot) === JSON.stringify(b.plot));

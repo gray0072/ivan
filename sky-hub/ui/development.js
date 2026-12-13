@@ -157,7 +157,7 @@ const Development = (() => {
         '<small>' + (locked ? '🔒 ' + esc(tr('{pax} passengers a year', { pax: fmtNum(Ranks.need(n)) })) : '✔ ' + esc(tr('open'))) + '</small></h3>';
       h += '<div class="devGrid">' + list.map((e) => itemHtml(e, n, locked)).join('') + '</div>';
     }
-    panel.innerHTML = h;
+    setHtml(panel, h);
   }
   panel.addEventListener('click', (e) => {
     const b = e.target.closest('button');

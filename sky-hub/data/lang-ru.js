@@ -650,7 +650,7 @@ const TEXT_RU = {
   "Passport booths": "Паспортные будки",
   "Passport control": "Паспортный контроль",
   "Passport queue {m} min — open a booth": "Очередь на паспортный контроль {m} мин — откройте будку",
-  "Pause (Esc)": "Пауза (Esc)",
+  "Menu (Esc)": "Меню (Esc)", // context: the HUD button that opens the pause menu (Continue, Finance, Saves, How to play, Main menu)
   "Pavement": "Покрытие", // context: the paved surfaces: taxiways, apron, roads
   "Payback": "Окупаемость",
   "Payback of investments": "Окупаемость вложений",
@@ -1063,6 +1063,7 @@ const TEXT_RU = {
   "saves {money} a month": "экономит {money} в месяц",
   "security": "досмотра",
   "short of: {list}": "не хватает: {list}",
+  "a hall is too small at its busy hours: expand that terminal or build another of its kind": "зал тесен в часы пик: расширьте этот терминал или постройте ещё один такого же типа",
   "strike": "забастовка",
   "system": "система",
   "taken down by {name}": "из-за сбоя: {name}",
@@ -1392,17 +1393,8 @@ const TEXT_RU = {
   "the airport works at {p} % efficiency": "аэропорт работает с эффективностью {p} %",
   "lowest now {v} of {min}": "худшее сейчас {v} из {min}",
   "now {v} of {min}": "сейчас {v} из {min}",
-  "Dom S": "Внутр. S",
-  "Dom M": "Внутр. M",
-  "Dom L": "Внутр. L",
-  "Intl S": "Межд. S",
-  "Intl M": "Межд. M",
-  "Intl L": "Межд. L",
-  "LCC S": "Лоукост S",
-  "LCC M": "Лоукост M",
-  "LCC L": "Лоукост L",
   "passport": "паспорт",
-  "space": "места в зале", // context: a bottleneck: room in the terminal hall
+  "hall capacity": "вместимость зала", // context: a bottleneck of one terminal: its hall cannot take the passengers of the busy hours (passengers an hour above what the hall holds); read as "short of: <terminal>: hall capacity 05–21"
   "domestic": "внутренние",
   "international": "международные",
   "low-cost": "лоукост",

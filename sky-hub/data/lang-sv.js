@@ -650,7 +650,7 @@ const TEXT_SV = {
   "Passport booths": "Passbås",
   "Passport control": "Passkontroll",
   "Passport queue {m} min — open a booth": "Passkö {m} min — öppna ett bås",
-  "Pause (Esc)": "Paus (Esc)",
+  "Menu (Esc)": "Meny (Esc)", // context: the HUD button that opens the pause menu (Continue, Finance, Saves, How to play, Main menu)
   "Pavement": "Beläggning", // context: the paved surfaces: taxiways, apron, roads
   "Payback": "Återbetalning",
   "Payback of investments": "Investeringarnas återbetalning",
@@ -1063,6 +1063,7 @@ const TEXT_SV = {
   "saves {money} a month": "sparar {money} i månaden",
   "security": "säkerhetskontroll",
   "short of: {list}": "det saknas: {list}",
+  "a hall is too small at its busy hours: expand that terminal or build another of its kind": "hallen är för trång på rusningstid: bygg ut terminalen eller bygg en till av samma slag",
   "strike": "strejk",
   "system": "system",
   "taken down by {name}": "utslaget av {name}",
@@ -1392,17 +1393,8 @@ const TEXT_SV = {
   "the airport works at {p} % efficiency": "flygplatsen arbetar med {p} % effektivitet",
   "lowest now {v} of {min}": "lägst nu {v} av {min}",
   "now {v} of {min}": "nu {v} av {min}",
-  "Dom S": "Inrikes S",
-  "Dom M": "Inrikes M",
-  "Dom L": "Inrikes L",
-  "Intl S": "Utrikes S",
-  "Intl M": "Utrikes M",
-  "Intl L": "Utrikes L",
-  "LCC S": "Lågpris S",
-  "LCC M": "Lågpris M",
-  "LCC L": "Lågpris L",
   "passport": "pass",
-  "space": "plats i hallen", // context: a bottleneck: room in the terminal hall
+  "hall capacity": "hallens kapacitet", // context: a bottleneck of one terminal: its hall cannot take the passengers of the busy hours (passengers an hour above what the hall holds); read as "short of: <terminal>: hall capacity 05–21"
   "domestic": "inrikes",
   "international": "utrikes",
   "low-cost": "lågpris",

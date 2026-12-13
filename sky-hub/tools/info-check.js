@@ -113,8 +113,8 @@ function tests() {
   ];
   for (const x of fake) x.text = Market.shortText(x);
   const line = Market.shortList(fake);
-  check('D21: the line names the terminal and joins its resources', /^C stands at 07:30; Dom S: space 06–09, passport 06–09$/.test(line) || (/Dom S: /.test(line) && /space 06–09/.test(line) && /passport 06–09/.test(line)), line);
-  check('D21: a resource is named once per terminal', (line.match(/space/g) || []).length === 1 && (line.match(/passport/g) || []).length === 1, line);
+  check('D21: the line names the terminal and joins its resources', /^C stands at 07:30; Small domestic terminal: hall capacity 06–09, passport 06–09$/.test(line), line);
+  check('D21: a resource is named once per terminal', (line.match(/hall capacity/g) || []).length === 1 && (line.match(/passport/g) || []).length === 1, line);
   const many = []; for (let i = 0; i < 7; i++) many.push({ res: 'terminal', term: T.id + 1000 + i, hours: [8], text: 'x' });
   check('D21: more than SHORT_LINE_MAX groups end with "+N more"', /\+\d+ more$/.test(Market.shortList(many)) && Market.shortGroups(many).length === 7, Market.shortList(many));
   const two = Market.shortGroups([{ res: 'terminal', term: T.id, hours: [8] }, { res: 'terminal', term: T.id + 1, hours: [9] }].map((x) => Object.assign(x, { text: '' })));

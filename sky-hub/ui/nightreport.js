@@ -235,7 +235,7 @@ const NightReport = (() => {
     h += noticeBlock(r.notices, esc);         // round 4 · B27/B28/B31
     // the body scrolls, the header and the buttons stay (styles.css): the Continue button is always in view
     h += '</div>' + (outlook.length ? '<ul class="nOutlook">' + outlook.map((s) => '<li>' + s + '</li>').join('') + '</ul>' : '') + '<div class="nFoot"><button class="btn small" data-act="finance">' + esc(tr('Finance')) + ' ▸</button><button class="btn small default" data-act="close">' + esc(tr('Continue')) + '</button></div>';
-    card.innerHTML = h;
+    setHtml(card, h);
     card.hidden = false;
     card.classList.toggle('withLetter', !!(L && !r.over));
     // a phone in portrait with tasks in the tray: only the header, the month's money and the buttons, a tap on the

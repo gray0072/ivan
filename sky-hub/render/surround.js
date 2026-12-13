@@ -5,8 +5,9 @@
 // colours of the ground now (the season's snow included) with a little grain, SURROUND_TILES tiles wide, fading into a
 // haze of the country's horizon colour. It is one small image (SURROUND_SCALE device px per world px: blurred on purpose,
 // and a megapixel or two), baked once per game, per step of snow and when the map's edge changes, and drawn first under
-// everything; the night tint of render/map.js covers it like the rest. It is a margin, not a place: render/iso.js keeps
-// the screen inside the map plus this margin. Released with Iso.release, emptied with the other caches (Iso.onFlush).
+// everything; the night tint of render/map.js covers it like the rest. It is a margin, not a place: it fades out completely at
+// its outer edge and the haze beyond it is the same colour, so a screen that reaches past it (zoomed out, round 6 · group 1) shows
+// no edge; render/iso.js keeps the screen inside the map plus this margin as far as the zoom allows. Released with Iso.release, emptied with the other caches (Iso.onFlush).
 // Used by render/map.js (every frame), game.js (reset on a new or loaded game).
 
 const Surround = (() => {

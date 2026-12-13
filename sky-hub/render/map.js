@@ -304,9 +304,15 @@ const MapView = (() => {
       outline(sel.x, sel.y, sel.w, sel.h, '#ffeb3b', 2.5);
     }
 
-    // (round 5 · group 3) with the apron or a stand in hand, the airside of every terminal is lit pale blue: that is where they go
-    if (tool && (tool.type === 'apron' || /^stand/.test(tool.type))) {
+    // (round 5 · group 3) with the apron in hand, the airside of every terminal is lit pale blue: that is where it goes
+    if (tool && tool.type === 'apron') {
       for (const t of game.buildings) if (t.type === 'terminal') fillTiles(sideTiles(t, t.dir).filter(([x, y]) => game.layer[idx(x, y)] !== L_APRON), 'rgba(90,200,255,0.3)');
+    }
+    // (round 6 · group 1) with a stand in hand (a new one or one being moved), the free apron it can go on is lit, not the terminals' sides
+    if (tool && /^stand/.test(tool.type)) {
+      updateLinks();
+      const moving = view.moving && view.moving.type === tool.type ? view.moving : null;
+      fillTiles(cached('standCells:' + tool.type + ':' + (moving ? moving.id : ''), () => Facing.standCells(tool.type, moving)), 'rgba(90,200,255,0.3)');
     }
     // the ghost's tiles, a line's tiles
     const g = view.ghost;

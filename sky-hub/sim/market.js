@@ -198,18 +198,19 @@ const Market = {
       if (demand > 0 && served < demand * FEW_FLIGHTS_SHARE) return head + ' · ' + tr('not enough airlines or flights: accept offers or build stands');
       return head + ' · ' + tr('nothing is short');
     }
-    return head + ' · ' + tr('short of: {list}', { list: this.shortList(short) });
+    // (round 6 · group 1) a hall that is too small says what to do about it
+    const hall = short.some((s) => s.term && s.res === 'terminal') ? ' · ' + tr('a hall is too small at its busy hours: expand that terminal or build another of its kind') : '';
+    return head + ' · ' + tr('short of: {list}', { list: this.shortList(short) }) + hall;
   },
-  // (playtest round 4 · D21) the short resources by terminal, the same resource once with its hours joined: "Intl M: passport 06–09; Dom L:
-  // space 05–21" — the runway and the stands (no terminal) first; at most SHORT_LINE_MAX groups, then "+N more"
+  // (playtest round 4 · D21) the short resources by terminal, the same resource once with its hours joined: "Small international terminal:
+  // passport 06–09; Large domestic terminal: hall capacity 05–21" — the runway and the stands (no terminal) first; at most SHORT_LINE_MAX
+  // groups, then "+N more". (Round 6 · group 1: the terminal is named in full, as on its card — "Dom S" and "space" were not understood.)
   termLabel(b) {
-    const i = Math.max(0, Math.min(2, b.size | 0));
-    const L = { dom: [tr('Dom S'), tr('Dom M'), tr('Dom L')], intl: [tr('Intl S'), tr('Intl M'), tr('Intl L')], lcc: [tr('LCC S'), tr('LCC M'), tr('LCC L')] };
-    return L[b.kind] ? L[b.kind][i] : tr('Terminal');
+    return TERMINALS[b.kind] && TERMINALS[b.kind][b.size] ? tr(TERMINALS[b.kind][b.size].name) : tr('Terminal');
   },
-  // the resource of a terminal in a word ("space", "passport")
+  // the resource of a terminal in a word ("hall capacity", "passport")
   resWord(res) {
-    return { counters: tr('check-in'), lanes: tr('security'), booths: tr('passport'), terminal: tr('space'), bags: tr('baggage') }[res] || '';
+    return { counters: tr('check-in'), lanes: tr('security'), booths: tr('passport'), terminal: tr('hall capacity'), bags: tr('baggage') }[res] || '';
   },
   // → [{ label, text }]: a group is the runway and the stands together, or one terminal with its resources
   shortGroups(short) {

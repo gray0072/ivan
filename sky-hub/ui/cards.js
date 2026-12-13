@@ -55,6 +55,22 @@ const Cards = (() => {
     return h;
   }
 
+  // (round 6 · group 1: "the Expand button is far down the card, found late") a terminal's Expand sits at the top of its card, under the
+  // title, with the price of the step, what the bigger size adds to the wages and the upkeep and what it pays back; the reason it cannot
+  // be bought yet is the small line on the button itself
+  function expandHtml(b) {
+    let html = '';
+    const c = expandCheck(b), next = trIn('size', TERMINAL_SIZE_NAMES[b.size + 1]);
+    html += '<div class="acts expandTop">' + act('expand', tr('Expand to {size}', { size: next.toLowerCase() }) + ' · ' + tr('{n} nights', { n: c.nights }), c.cost, c.ok, c.reason, c.ok ? 'main' : '') + '</div>';
+    // round 4 · B34: what the bigger size adds to the wages and the upkeep, and what it pays back (the price difference, not a new terminal's price)
+    const iv = b.build ? null : Invest.expand(b);
+    if (iv) {
+      const pb = !(game.stats && game.stats.firstFlight) ? '' : iv.now.pays ? (iv.now.cond ? tr('Pays back in {t}, if an airline comes', { t: Invest.monthsText(iv.now.months) }) : tr('Pays back in {t}', { t: Invest.monthsText(iv.now.months) })) : iv.why;
+      html += '<p class="fine">' + tr('+{money} a month in wages and upkeep', { money: fmtMoney(iv.more) }) + (pb ? ' · ' + pb : '') + '</p>';
+    }
+    return html;
+  }
+
   function render() {
     if (flight) { renderFlight(); return; }
     if (!b) return;
@@ -70,6 +86,7 @@ const Cards = (() => {
       else what = left === 1 ? tr('Under construction: ready tomorrow night') : tr('Under construction: ready in {n} nights', { n: left });
       html += '<div class="building">🏗️ ' + what + '<div class="bar"><div style="width:' + Math.round(f * 100) + '%"></div></div></div>';
     }
+    if (b.type === 'terminal' && b.size < 2) html += expandHtml(b);
     // the numbers
     if (b.type === 'terminal') {
       html += TerminalCard.terminal(b);
@@ -119,16 +136,6 @@ const Cards = (() => {
     }
     // the buttons
     html += '<div class="acts">';
-    if (b.type === 'terminal' && b.size < 2) {
-      const c = expandCheck(b), next = trIn('size', TERMINAL_SIZE_NAMES[b.size + 1]);
-      html += act('expand', tr('Expand to {size}', { size: next.toLowerCase() }) + ' · ' + tr('{n} nights', { n: c.nights }), c.cost, c.ok, c.reason, c.ok ? 'main' : '');
-      // round 4 · B34: what the bigger size adds to the wages and the upkeep, and what it pays back (the price difference, not a new terminal's price)
-      const iv = b.build ? null : Invest.expand(b);
-      if (iv) {
-        const pb = !(game.stats && game.stats.firstFlight) ? '' : iv.now.pays ? (iv.now.cond ? tr('Pays back in {t}, if an airline comes', { t: Invest.monthsText(iv.now.months) }) : tr('Pays back in {t}', { t: Invest.monthsText(iv.now.months) })) : iv.why;
-        html += '<p class="fine">' + tr('+{money} a month in wages and upkeep', { money: fmtMoney(iv.more) }) + (pb ? ' · ' + pb : '') + '</p>';
-      }
-    }
     if (b.type === 'runway' && !b.build && wear(b) >= WORN_SHOW) {
       const cost = Actions.resurfaceCost(b.id);
       html += act('resurface', '🔧 ' + tr('Resurface'), cost, game.money >= cost, tr('Not enough money'), wear(b) >= 0.75 ? 'main' : '');
@@ -187,12 +194,12 @@ const Cards = (() => {
     html += '<button class="act ' + (sure ? 'sure' : 'danger') + '" data-act="demolish"><span>' + (sure ? tr('Sure? Demolish') : tr('Demolish')) + '</span><small>' +
       tr('+{money} back', { money: fmtMoney(refund) }) + '</small></button>';
     html += '</div>';
-    if (html !== lastHtml) { card.innerHTML = html; lastHtml = html; }
+    if (html !== lastHtml) { setHtml(card, html); lastHtml = html; }
   }
   // an aircraft's card: its flight
   function renderFlight() {
     const html = '<h2>✈️ ' + flight.no + '<button class="x" data-act="close" aria-label="' + tr('Close') + '">✖</button></h2>' + TerminalCard.flight(flight);
-    if (html !== lastHtml) { card.innerHTML = html; lastHtml = html; }
+    if (html !== lastHtml) { setHtml(card, html); lastHtml = html; }
   }
 
   card.addEventListener('click', (e) => {

@@ -575,11 +575,13 @@ const LONG_PRESS_MS = 550;      // a finger held still this long opens the card 
 const ZOOM_MAX = 3;             // screen px per world px when closest (a stand fills a good part of the screen)
 // round 5 · group 4 (the map's surroundings): beyond the map's edge a blurred landscape like the territory's own
 // (render/surround.js) is drawn SURROUND_TILES tiles wide and fades into a haze; the camera and the farthest zoom
-// keep the whole screen inside the map plus that margin, so no empty background is ever shown
-const SURROUND_TILES = 22;      // the width of the surrounding landscape in tiles, and how far the screen may leave the map
+// keep the screen inside the map plus that margin where they can; round 6 · group 1: the farthest zoom is the old one
+// again (the whole map fits the screen) and the camera may go to every corner, the haze fills what is beyond the margin
+const ZOOM_FIT = 0.95;          // the farthest zoom shows the whole map at this share of the screen
+const SURROUND_TILES = 22;      // the width of the surrounding landscape in tiles, and how far the screen may leave the map when zoomed in
 const SURROUND_SCALE = 0.15, SURROUND_SCALE_PHONE = 0.1;       // device px per world px the surroundings are drawn at (low on purpose: blurred, cheap)
 const SURROUND_FADE_FROM = 0.4;  // the share of the margin where the landscape starts to fade into the haze …
-const SURROUND_FADE_MAX = 0.8;   // … and how much of the haze it has taken at the margin's outer edge
+const SURROUND_FADE_MAX = 1;     // … and how much of the haze it has taken at the margin's outer edge (all of it: the haze beyond is the same colour)
 const SURROUND_HAZE_MIX = 0.35;  // the haze: the country's horizon colour with this share of its grass
 const ZOOM_START = 0.75;        // a new game opens on the start plot at this zoom (a desktop)
 const ZOOM_START_PHONE = 0.5;   // … on a phone (pointer: coarse)
