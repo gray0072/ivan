@@ -354,6 +354,14 @@ const Advice = {
           why: tr('Saves {money} a month in wages: pays back in {t}', { money: fmtMoney(Math.round(p.now.saving)), t: Invest.monthsText(p.now.months) }), price: p.price, button: tr('Ops centre'), act: { type: 'ops', dom } });
       }
     }
+    // 7. (round 6 · group 8) the technical service: failures are frequent and the next level would cut them
+    if (TechService.open() && TechService.level() < SERVICE_LEVELS.length - 1 && Systems.list().length >= 2) {
+      const lv = TechService.level(), c = TechService.check(lv + 1), a = TechService.forecast(lv), b = TechService.forecast(lv + 1), h = TechService.history();
+      if (a.fails >= SERVICE_ADVICE_FAILS && h.n >= SERVICE_ADVICE_SEEN && (c.ok || moneyOnly(c)))
+        add({ id: 'service:' + (lv + 1), subject: 'service', kind: 'fix', title: lv ? tr('Technical service: level {n}', { n: lv + 1 }) : tr('Technical service: fewer breakdowns'), score: S.fix - 30,
+          why: tr('{n} breakdowns in the last {m} months; about {a} a year now, {b} with it, mended in {c} min instead of {d}', { n: h.n, m: h.months, a: Math.round(a.fails), b: Math.round(b.fails), c: b.fix, d: a.fix }),
+          price: Math.round(c.cost), button: tr('Ops centre'), act: { type: 'ops' } });
+    }
     return out;
   },
   // the best `max` (ADVICE_TOP) recommendations, one per subject, best first (ties by id, so the order is the same every time)

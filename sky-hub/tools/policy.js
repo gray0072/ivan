@@ -26,6 +26,7 @@ const STALL_MONTHS = 6, STALL_GROWTH = 0.05, STALL_UNSERVED = 0.25;   // (round 
 
 const Policy = {
   prof: 'sensible', acts: 0, minor: 0, taps: 0, log: [], stuck: {}, F: null, mid: 0, ph: 13, maxActs: 8,
+  useExpress: true,   // (round 6 · group 8) the express repair during the day (express())
   init(profile) {
     this.prof = profile || 'sensible';
     const P = game.plot;
@@ -49,7 +50,7 @@ const Policy = {
   // ── acting ──
   // (minor: a drag that comes with a placement — the paving, the land under it: tools/bot.js BUILD_MINOR, and not
   // counted against maxActs; a tap — a button on a card or a screen, no place to choose: BUILD_TAP, counted)
-  TAPS: /^(loan|desk|drills|houses|ploughs|lights|ils|bridge|refit|campaign|programme|reclaim|fire trucks|fuel truck|team|system|expand|resurface|lengthen)/,
+  TAPS: /^(loan|desk|drills|houses|ploughs|lights|ils|bridge|refit|campaign|programme|service|express|reclaim|fire trucks|fuel truck|team|system|expand|resurface|lengthen)/,
   note(what, r, minor) {
     if (minor) this.minor++; else { this.acts++; if (this.TAPS.test(what)) this.taps++; }
     this.log.push({ m: game.month, what, ok: !!(r && r.ok), why: r && !r.ok ? r.reason : undefined });
@@ -132,6 +133,18 @@ const Policy = {
     let drilled = 0;
     for (const dom of Systems.list()) if (Systems.drillOf(dom) < 70 && Systems.drillCheck(dom).ok && game.money > Systems.drillCheck(dom).cost + this.reserve()) { Systems.drill(dom); drilled++; }
     if (drilled) this.note('drills', { ok: true });
+  },
+  // (round 6 · group 8) during the day (tools/bot.js calls it with the hands): an express repair of a failure that sends many tasks to the tray and has long to run
+  express() {
+    if (!TechService.level() || this.prof === 'nohire') return;
+    for (const dom of Systems.list()) {
+      const x = Systems.down(dom);
+      if (!x || x.express || x.why === 'power' || x.why === 'linked') continue;
+      const f = Systems.failure(dom);
+      if (!f.tasks || f.tray < 0.3) continue;
+      const e = TechService.expressCheck(dom);
+      if (e.ok && e.save >= 30 && e.cost * 20 < game.money) this.note('express', Actions.expressRepair(dom));
+    }
   },
   money() {
     // losing money and short of the reserve: a loan to keep paying the wages while the traffic grows (never into debt
@@ -767,6 +780,11 @@ const Policy = {
         if (!p || !p.now.pays || p.now.months > 36) continue;
         const c = Systems.check(k, p.to, 'retrain');
         if (c.ok && this.afford(c.cost, true)) { this.note('system ' + k, Actions.buySystem(k, 'retrain')); break; }
+      }
+      // (round 6 · group 8) the technical service, by the advice's rule: the systems are expected to fail often (SERVICE_ADVICE_FAILS a year at the level it has) and have failed (SERVICE_ADVICE_SEEN)
+      if (TechService.open() && TechService.level() < SERVICE_LEVELS.length - 1 && Systems.list().length >= 2) {
+        const lv = TechService.level(), c = TechService.check(lv + 1), h = TechService.history();
+        if (TechService.forecast(lv).fails >= SERVICE_ADVICE_FAILS && h.n >= SERVICE_ADVICE_SEEN && c.ok && this.afford(c.cost + 6 * c.monthly.to, true)) this.note('service', Actions.setService(lv + 1));
       }
       // (session 4 · A2: with two systems a power cut takes both down: the backup power station keeps them running)
       if (Systems.list().length >= 2 && BUILDINGS.power.unlock <= game.rank && !game.buildings.some((b) => b.type === 'power') &&

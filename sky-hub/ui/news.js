@@ -40,7 +40,12 @@ const News = (() => {
         : tr('{p} % of its tasks come to your tray, the staff do the rest by hand', { p });
     const help = [];
     for (const r of f.remedies) {
-      if (r.id === 'drill') help.push(tr('A drill day (Ops centre) makes the staff surer of the manual way: fewer tasks come to your tray next time.'));
+      // (round 6 · group 8) the technical service: an express repair now (its price and what it saves), or the standing service
+      if (r.id === 'repair') {
+        if (r.ok) help.push(tr('An express repair brings it back at {time}, {n} min sooner, for {money} (Ops centre).', { time: Calendar.clock(r.until), n: r.save, money: fmtMoney(r.cost) }));
+      } else if (r.id === 'service') {
+        if (r.open) { const c = TechService.check(r.level + 1), fc = TechService.forecast(r.level), fn = TechService.forecast(r.level + 1); help.push(tr('The technical service, level {n} ({price}): breakdowns {a} → {b} a year, mended in {c} min instead of {d}.', { n: r.level + 1, price: fmtMoney(c.cost), a: Math.round(fc.fails), b: Math.round(fn.fails), c: fn.fix, d: fc.fix })); }
+      } else if (r.id === 'drill') help.push(tr('A drill day (Ops centre) makes the staff surer of the manual way: fewer tasks come to your tray next time.'));
       else if (r.id === 'it') help.push(tr('IT\'s chief and its morale make breakdowns rarer and shorter.'));
     }
     return { why, now, help, left: f.left, until: f.until, linked: f.linked };
@@ -111,8 +116,12 @@ const News = (() => {
     const t = failureText(e.dom);
     if (!t) return null;
     return '🔧 ' + tr('{name} down until {time} ({why}): {now}', { name: sysName(e.dom), time: Calendar.clock(e.until), why: t.why, now: t.now }) +
-      (e.linked && e.linked.length ? ' · ' + tr('{n} more with it', { n: e.linked.length }) : '');
+      (e.linked && e.linked.length ? ' · ' + tr('{n} more with it', { n: e.linked.length }) : '') +
+      (e.short > 0 ? ' · ' + tr('the technical service shortened it by {n} min', { n: Math.round(e.short) }) : '');   // (round 6 · group 8)
   });
+  on('repaired', (e) => '🛠️ ' + tr('{name}: express repair for {money}, back {n} min sooner', { name: sysName(e.dom), money: fmtMoney(e.cost), n: Math.round(e.save) }) +
+    (e.linked && e.linked.length ? ' · ' + tr('{n} more with it', { n: e.linked.length }) : ''));
+  on('serviceSet', (e) => (state === 'playing' ? '🔧 ' + (e.to ? tr('Technical service: {name}', { name: tr(SERVICE_LEVELS[e.to].name) }) : tr('Technical service closed')) : null));
   on('systemUp', (e) => (Systems.level(e.dom) >= 2 ? '✅ ' + tr('{name} works again', { name: sysName(e.dom) }) : null));
   on('powerCut', (e) => '⚡ ' + (e.saved ? tr('A power cut: the backup power station kept the systems going') : tr('A power cut: {n} systems down', { n: e.systems })));
 

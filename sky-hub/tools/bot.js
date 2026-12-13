@@ -62,6 +62,7 @@ function inContext() {
     },
     hands() {
       if (this.profile === 'donothing' || !game.day || game.phase !== 'day') return;
+      if (Policy.express && Policy.useExpress) Policy.express();
       while (this.done.length && this.done[0] < this.real - 60) this.done.shift();
       if (this.done.length >= this.PER_MIN || !game.day.tasks.length) return;
       const list = game.day.tasks.slice().sort((a, b) => a.t0 - b.t0);

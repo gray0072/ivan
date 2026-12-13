@@ -10,7 +10,7 @@
 // refund, the jobs and the month's wages, IT and licence before and after), the payback, and — when the step frees
 // jobs — the choice Retrain or Fire with what each costs and does to morale, the unions and the Neighbours; then the
 // button that does it (Actions.setLevel). A Drill button for each system whose staff forgot the manual way, Drill all
-// at the top; round 6 · group 2: a card for every system that is down (what it means now, until when, what helps).
+// at the top; round 6 · group 2: a card for every system that is down (what it means now, until when, what helps); round 6 · group 8: the technical service's row at the top of the list (its ladder 0–3, the breakdowns a year and the minutes a failure lasts before → after, the price, the crew and parts a month) and the failure card's Express repair button (price and minutes saved; a refusal says what is lacking).
 // ui/finance.js shows it (`html`, `click`); the cards link here with `focus(dom)`.
 
 const OpsCenter = (() => {
@@ -21,6 +21,7 @@ const OpsCenter = (() => {
   let target = null;        // the level picked in it
   let how = 'retrain';      // the jobs a step frees: 'retrain' | 'fire'
   let msg = null;           // { text, bad, dept } the last action's result
+  let svcTarget = null;     // (round 6 · group 8) the technical service's level picked in its row (null: the next one)
 
   const months = (m) => (m === Infinity || !(m < 1e6) ? null : m < 1 ? tr('under a month') : tr('{n} months', { n: Math.round(m) }));
   function paybackText(p, short) {
@@ -148,13 +149,60 @@ const OpsCenter = (() => {
   function failure(dom) {
     const f = Systems.failure(dom), t = News.failureText(dom);
     if (!f || !t) return '';
-    const drill = f.remedies.find((r) => r.id === 'drill');
+    const drill = f.remedies.find((r) => r.id === 'drill'), rep = f.remedies.find((r) => r.id === 'repair');
     const linked = f.linked.length ? tr('Taken down with it: {names}', { names: f.linked.map((x) => tr(DOMAINS[x].name)).join(', ') }) : '';
     return '<div class="opsFail"><b>🔧 ' + esc(tr('{name} is down: {why}', { name: tr(Systems.def(dom).name), why: t.why })) + '</b>' +
       '<span>' + esc(tr('Back at {time} ({m} min left): {now}', { time: Calendar.clock(f.until), m: f.left, now: t.now })) + '</span>' +
       (linked ? '<span>' + esc(linked) + '</span>' : '') +
       t.help.map((x) => '<small>' + esc(x) + '</small>').join('') +
+      // (round 6 · group 8) the express repair: what it costs and how many minutes it saves; a refusal says what is lacking
+      (rep ? '<button class="mini act" data-ops="repair:' + dom + '"' + (rep.ok ? '' : ' disabled title="' + esc(Lacks.text(rep)) + '"') + '>🛠️ ' + esc(tr('Express repair')) + ' <small>' + (rep.ok ? fmtMoney(rep.cost) + ' · ' + esc(tr('{n} min sooner', { n: rep.save })) : esc(Lacks.text(rep))) + '</small></button>' : '') +
       (drill ? '<button class="mini act" data-ops="drill:' + dom + '"' + (drill.ok ? '' : ' disabled title="' + esc(Lacks.text(drill)) + '"') + '>🧯 ' + esc(tr('Drill day')) + ' <small>' + (drill.ok ? fmtMoney(drill.cost) : esc(Lacks.text(drill))) + '</small></button>' : '') + '</div>';
+  }
+
+  // (round 6 · group 8) the technical service: a row like a service's (its level as a ladder, what it does in numbers), always open
+  const SVC_SHORT = ['None', 'Crew', 'Workshop', 'Round the clock'];
+  function serviceRow() {
+    const lv = TechService.level(), open = TechService.open(), to = svcTarget === null ? Math.min(SERVICE_LEVELS.length - 1, lv + 1) : svcTarget;
+    const hist = TechService.history(), n = Systems.list().length;
+    let steps = '';
+    for (let k = 0; k < SERVICE_LEVELS.length; k++) {
+      const lock = k > lv && !open;
+      steps += '<button class="step' + (k === lv ? ' on' : '') + (lock ? ' locked' : '') + (svcTarget === k && k !== lv ? ' picked' : '') + '" data-ops="svc:' + k + '" title="' + esc(tr(SERVICE_LEVELS[k].name)) + '">' +
+        '<span>' + k + '</span><small>' + esc(lock ? '🔒 ' + tr('rank {n}', { n: SERVICE_RANK }) : tr(SVC_SHORT[k])) + '</small></button>';
+    }
+    const badges = [];
+    if (lv) badges.push('<span class="badge ok">' + esc(tr('{n} jobs', { n: TechService.jobs(lv) })) + '</span>');
+    if (hist.months >= 2) badges.push('<span class="badge ' + (hist.n >= SERVICE_ADVICE_FAILS * hist.months / MONTHS_PER_YEAR ? 'mid' : 'ok') + '">' + esc(tr('{n} breakdown in {m} months|{n} breakdowns in {m} months', { n: hist.n, m: hist.months })) + '</span>');
+    let h = '<div class="svc open" data-dom="service"><div class="svcHead"><div class="svcName"><span class="svcIcon">🔧</span><span><b>' + esc(tr('Technical service')) + '</b><small>' + esc(tr(SERVICE_LEVELS[lv].name)) +
+      (lv ? ' · ' + esc(tr('{money} a month', { money: fmtMoney(TechService.monthly()) })) : '') + '</small></span></div>' +
+      '<div class="ladder" role="group">' + steps + '</div><div class="svcStatus">' + badges.join('') + '</div></div>';
+    h += '<div class="svcDetail"><p class="fine">' + esc(tr('Looks after the systems: preventive maintenance makes breakdowns and failed updates rarer, and a repair takes less time. Its crew can also mend a failure at once for a fee (Express repair).')) + '</p>';
+    if (!n) h += '<p class="fine">' + esc(tr('You have no system yet: the service looks after systems (rank {n}).', { n: LEVEL_RANK[2] })) + '</p>';
+    if (to !== lv && SERVICE_LEVELS[to]) {
+      const c = TechService.check(to), a = TechService.forecast(lv), b = TechService.forecast(to), f = [];
+      const fact = (k, v, cls) => f.push('<div><span>' + esc(k) + '</span><b' + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</b></div>');
+      h += '<h4>' + (to > lv ? '▲ ' : '▼ ') + esc(tr(SERVICE_LEVELS[to].name)) + '</h4><p class="fine">' + esc(tr(SERVICE_LEVELS[to].text)) + '</p>';
+      if (n) {
+        fact(tr('Breakdowns a year'), Math.round(a.fails) + ' → ' + Math.round(b.fails), b.fails < a.fails ? 'ok' : 'mid');
+        fact(tr('A failure lasts'), tr('{n} min', { n: a.fix }) + ' → ' + tr('{n} min', { n: b.fix }), b.fix < a.fix ? 'ok' : '');
+        fact(tr('Hours down a year'), Math.round(a.down) + ' → ' + Math.round(b.down), b.down < a.down ? 'ok' : '');
+      }
+      fact(tr('Running a month'), fmtMoney(c.monthly.from) + ' → ' + fmtMoney(c.monthly.to), c.monthly.to > c.monthly.from ? 'mid' : 'ok');
+      fact(tr('Jobs'), c.jobs.from + ' → ' + c.jobs.to);
+      fact(to > lv ? tr('Price') : tr('Back from the service'), fmtMoney(Math.abs(c.cost)));
+      fact(tr('Express repair'), tr('{money} a minute saved', { money: fmtMoney(Math.round(SERVICE_EXPRESS_PER_MIN * TechService.expressK(to) * countryDef().price)) }));
+      h += '<div class="facts">' + f.join('') + '</div>';
+      h += '<div class="btnRow left"><button class="btn ' + (c.ok ? 'primary' : '') + '" data-ops="svcDo:' + to + '"' + (c.ok ? '' : ' disabled') + '>' + esc(to > lv ? tr('Buy: {name}', { name: tr(SERVICE_LEVELS[to].name) }) : to === 0 ? tr('Close the service') : tr('Back to: {name}', { name: tr(SERVICE_LEVELS[to].name) })) +
+        ' · ' + (c.cost < 0 ? '+' + fmtMoney(-c.cost) : fmtMoney(c.cost)) + '</button>' + (c.ok ? '' : '<span class="bad">' + esc(Lacks.text(c)) + '</span>') + '</div>';
+    } else if (lv) {
+      const a = TechService.forecast(lv), z = TechService.forecast(0);
+      h += '<div class="facts"><div><span>' + esc(tr('Breakdowns a year')) + '</span><b class="ok">' + Math.round(z.fails) + ' → ' + Math.round(a.fails) + '</b></div>' +
+        '<div><span>' + esc(tr('A failure lasts')) + '</span><b class="ok">' + esc(tr('{n} min', { n: z.fix })) + ' → ' + esc(tr('{n} min', { n: a.fix })) + '</b></div>' +
+        '<div><span>' + esc(tr('Express repairs')) + '</span><b>' + TechService.state().express + '</b></div></div>' +
+        '<p class="fine">' + esc(tr('The top level: breakdowns are as rare and short as they get; some will always remain.')) + '</p>';
+    }
+    return h + '</div></div>';
   }
 
   function html() {
@@ -183,7 +231,7 @@ const OpsCenter = (() => {
     if (msg) h += '<p class="opsMsg ' + (msg.bad ? 'bad' : 'ok') + '">' + esc(msg.text) +
       (msg.dept ? ' <button class="btn small" data-ops="chief:' + msg.dept + '">' + esc(tr('Choose a chief')) + ' ▸</button>' : '') + '</p>';
     if (game.rank < LEVEL_RANK[1]) h += '<p class="fine">' + esc(tr('Teams open at rank {a}, systems at rank {b}, integrated systems at rank {c}. Until then the tray is yours.', { a: LEVEL_RANK[1], b: LEVEL_RANK[2], c: LEVEL_RANK[3] })) + '</p>';
-    h += '<div class="svcList">';
+    h += '<div class="svcList">' + serviceRow();
     for (const dom of ids) {
       const D = DOMAINS[dom], lv = Systems.level(dom), p = lv < 3 ? Systems.payback(dom) : null;
       const showPay = p && !Systems.locked(dom, p.to) && (p.to === 2 ? lv >= 1 : true);
@@ -224,6 +272,20 @@ const OpsCenter = (() => {
       if (!r.ok) Sfx.error();
       return true;
     }
+    if (k === 'svc') { svcTarget = +dom === TechService.level() ? null : +dom; msg = null; Sfx.click(); return true; }
+    if (k === 'svcDo') {
+      const r = Actions.setService(+dom);
+      if (!r.ok) { msg = { text: Lacks.text(r) || tr('Not possible now'), bad: true }; Sfx.error(); return true; }
+      msg = { text: '✅ ' + (r.to ? tr('Technical service: {name} from today', { name: tr(SERVICE_LEVELS[r.to].name) }) : tr('Technical service closed')) + (r.cost > 0 ? ' · ' + fmtMoney(r.cost) : r.cost < 0 ? ' · +' + fmtMoney(-r.cost) : ''), bad: false };
+      svcTarget = null;
+      return true;
+    }
+    if (k === 'repair') {
+      const r = Actions.expressRepair(dom);
+      msg = r.ok ? { text: '🛠️ ' + tr('{name}: express repair, back at {time} · {money}', { name: tr(Systems.def(dom).name), time: Calendar.clock(r.until), money: fmtMoney(r.cost) }) } : { text: Lacks.text(r) || r.reason, bad: true };
+      if (!r.ok) Sfx.error();
+      return true;
+    }
     if (k === 'drillAll') {
       const r = Actions.drillAll();
       msg = r.ok ? { text: '🧯 ' + tr('{n} drill days · {money}', { n: r.n, money: fmtMoney(r.cost) }) } : { text: Lacks.text(r) || r.reason, bad: true };
@@ -236,7 +298,7 @@ const OpsCenter = (() => {
 
   // open a service's row (a building's card links here)
   function focus(dom) { open = dom; target = null; how = 'retrain'; msg = null; }
-  function reset() { msg = null; }
+  function reset() { msg = null; svcTarget = null; }
   // the services a building belongs to (its card's link)
   const BY_TYPE = {
     standC: ['stands'], standE: ['stands'], standF: ['stands'], fuel: ['turnaround'], bagHall: ['baggage'], bagSystem: ['baggage'],

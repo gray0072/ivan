@@ -16,7 +16,7 @@
 // game.day.downMin. Used by sim/tasks.js, sim/pace.js, sim/month.js, sim/finance.js, sim/actions.js, sim/cheats.js and
 // the Ops centre. Events: levelSet { dom, from, to, how, cost, freed }, cantLevel { dom, to, reason }, systemDown { dom,
 // why: 'breakdown' | 'update' | 'power' | 'linked', until, by }, systemUp { dom }, powerCut { saved, systems },
-// drill { dom, cost }. Round 6 · group 2: `failure` (what a system down means now) and `remedies` (what helps).
+// drill { dom, cost }. Round 6 · group 2: `failure` (what a system down means now) and `remedies` (what helps). Round 6 · group 8: the technical service (sim/service.js) divides the chance of a breakdown and of a failed update (`mtbfK`, `dawn`) and shortens their repair (`fail`; a power cut is the grid's, untouched), `remedies` lists its express repair (`{ id: 'repair' }`) and the standing service (`{ id: 'service' }`), `night` logs the played day's failures.
 
 const Systems = {
   level(dom) { return (game.domains && game.domains[dom]) || 0; },
@@ -172,15 +172,16 @@ const Systems = {
     if (!list.length) return;
     const r = seededRandom(hashString('systems:' + game.seed + ':' + game.month)), trouble = diff().trouble;
     for (const k of list) {
-      if (r() < UPDATE_FAIL * trouble * People.perk('it', 'update')) d.sched.push({ at: DAY_START + Math.round(r() * 120), kind: 'update', dom: k });
+      if (r() < UPDATE_FAIL * trouble * People.perk('it', 'update') * TechService.failK()) d.sched.push({ at: DAY_START + Math.round(r() * 120), kind: 'update', dom: k });
     }
     if (r() < POWER_CUT_CHANCE * trouble) d.sched.push({ at: DAY_START + 60 + Math.round(r() * (DAY_END - DAY_START - 180)), kind: 'power' });
     d.sched.sort((a, b) => a.at - b.at);
   },
-  // the factor on the time between breakdowns: IT's chief and its morale
-  mtbfK() {
+  // the factor on the time between breakdowns: IT's chief and its morale, and the technical service's level (round 6 · group 8: its
+  // preventive maintenance divides the chance of a breakdown; `lv` another level, for the card's forecast)
+  mtbfK(lv) {
     const it = People.dept('it'), morale = it ? it.morale : MORALE_START;
-    return People.perk('it', 'mtbf') / (1 + Math.max(0, IT_LOW_MORALE - morale) / IT_LOW_MORALE);
+    return People.perk('it', 'mtbf') / (1 + Math.max(0, IT_LOW_MORALE - morale) / IT_LOW_MORALE) / TechService.failK(lv);
   },
   // every step of the played day: repairs, the scheduled troubles, random breakdowns, the minutes down
   step(t) {
@@ -213,8 +214,11 @@ const Systems = {
     if (!d || this.level(dom) < 2 || this.down(dom)) return false;
     t = t === undefined ? game.clock : t;
     if (!d.down) d.down = {};
-    const L = this.def(dom), until = t + (minutes || Math.round(L.fix * People.perk('it', 'fix')));
-    d.down[dom] = { why, from: t, until, by: null };
+    // (round 6 · group 8) the technical service shortens a breakdown and a failed update (not the grid's power cut)
+    const L = this.def(dom), base = minutes || Math.round(L.fix * People.perk('it', 'fix')), external = why === 'power' || why === 'cyber', fixK = external ? 1 : TechService.fixK();   // a power cut and a cyber attack come from outside: the service neither prevents nor shortens them
+    const length = Math.max(1, Math.round(base * fixK)), until = t + length, short = base - length;
+    d.down[dom] = { why, from: t, until, by: null, short, express: false };
+    if (!external) TechService.noteFail(length, short);
     const r = this.rec(dom);
     if (r) r.fails++;
     const linked = [];
@@ -226,8 +230,8 @@ const Systems = {
         linked.push(k);
       }
     }
-    GameEvents.emit('systemDown', { dom, why, until, by: null, linked });
-    for (const k of linked) GameEvents.emit('systemDown', { dom: k, why: 'linked', until, by: dom, linked: [] });
+    GameEvents.emit('systemDown', { dom, why, until, by: null, linked, short });
+    for (const k of linked) GameEvents.emit('systemDown', { dom: k, why: 'linked', until, by: dom, linked: [], short: 0 });
     return true;
   },
   // (round 6 · group 2) what a system that is down means now, for the screens (ui/news.js failureText, the HUD's badge, the
@@ -239,14 +243,18 @@ const Systems = {
     if (!x) return null;
     const drill = this.drillOf(dom), d = game.day;
     return { dom, why: x.why, by: x.by, from: x.from, until: x.until, left: Math.max(0, Math.round(x.until - game.clock)), drill: Math.round(drill),
-      tray: clamp(1 - drill / 100, 0, 1), tasks: DOMAINS[dom].tasks.length > 0,
+      tray: clamp(1 - drill / 100, 0, 1), tasks: DOMAINS[dom].tasks.length > 0, short: x.short || 0, express: !!x.express,
       linked: Object.keys(d.down).filter((k) => d.down[k].by === dom && game.clock < d.down[k].until), remedies: this.remedies(dom) };
   },
   // what the player can do about a failing system: a drill day (now: the next failure costs fewer tasks), IT's chief and
-  // morale (the next ones come more rarely and are fixed sooner); group 8 adds the repair service here ({ id: 'repair', … })
+  // morale (the next ones come more rarely and are fixed sooner); round 6 · group 8: the technical service (sim/service.js) —
+  // { id: 'repair', cost, ok, reason, save (minutes), until } an express repair of this failure now (a refusal says what is lacking),
+  // { id: 'service', level, next } the standing answer: preventive maintenance and quicker repairs for the next ones
   remedies(dom) {
-    const out = [], c = this.drillCheck(dom);
+    const out = [], c = this.drillCheck(dom), x = this.down(dom);
+    if (x && x.why !== 'power' && x.why !== 'cyber' && x.why !== 'linked') { const e = TechService.expressCheck(dom); out.push({ id: 'repair', cost: e.cost, ok: e.ok, reason: e.reason, save: e.save, until: e.until }); }
     if (this.drillOf(dom) < 100) out.push({ id: 'drill', cost: c.cost, ok: c.ok, reason: c.reason });
+    if (TechService.level() < SERVICE_LEVELS.length - 1) out.push({ id: 'service', level: TechService.level(), open: TechService.open() });
     out.push({ id: 'it', cost: 0, ok: true, reason: null });
     return out;
   },
@@ -262,6 +270,7 @@ const Systems = {
   // the night: the drill fades, the minutes down are kept → { down: { dom: minutes down today }, drill: { dom: % } }
   night() {
     const d = game.day, out = { down: {}, drill: {} };
+    TechService.night();
     for (const k of this.list()) {
       const r = this.rec(k);
       if (!r) continue;

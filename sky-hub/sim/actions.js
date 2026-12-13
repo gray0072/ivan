@@ -335,6 +335,9 @@ const Actions = {
     for (const k of Systems.list()) { const r = Systems.drill(k); if (r.ok) { n++; cost += r.cost; } }
     return n ? { ok: true, reason: null, n, cost } : { ok: false, reason: tr('No drill needed') };
   },
+  // round 6 · group 8: a level of the technical service (0..3, up or down), the express repair of a failure that has happened
+  setService(lv) { return TechService.setLevel(lv); },
+  expressRepair(dom) { return TechService.express(dom); },
   // training a team: skill up
   train(dept) { return People.train(dept); },
 

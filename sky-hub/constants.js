@@ -428,6 +428,15 @@ const UPDATE_FIX_MIN = 90;      // … it is down this many game minutes from ea
 const POWER_CUT_CHANCE = 0.08;  // the chance a month of a power cut during the played day (× trouble) …
 const POWER_CUT_MIN = 90;       // … every system down this long, unless a backup power station is built
 const IT_LOW_MORALE = 60;       // IT's morale below this makes breakdowns more frequent: × (1 + (this − morale) / this)
+// round 6 · group 8: the technical service (data/service.js, sim/service.js) — the levels' numbers are in the data file
+const SERVICE_RANK = 3;         // the rank that opens it (with the first systems)
+const SERVICE_CREW_MIN = 2;     // the least jobs of its crew
+const SERVICE_EXPRESS_MIN = 10; // an express repair brings the system back this many game minutes after the order …
+const SERVICE_EXPRESS_PER_MIN = 100000; // … for this much a minute saved (× the level's `express` × the price level) …
+const SERVICE_EXPRESS_FLOOR = 1.5 * MIO; // … and at least this (× the price level)
+const SERVICE_LOG_MONTHS = 12;  // the breakdowns of this many months back are counted for the advice and the card
+const SERVICE_ADVICE_FAILS = 10;// the advice to buy the next level of the service: the systems are expected to fail this many times a year (breakdowns and failed updates) at the level it has now …
+const SERVICE_ADVICE_SEEN = 3;  // … and this many failures have really happened in the last SERVICE_LOG_MONTHS months
 const PAYBACK_NEVER = 120;      // months: a system paying back slower than this "never pays back" on its card
 // (round 4 · B2/B3: sim/invest.js — what a building would earn is counted from the airlines that would come and the flights the airport turns away, over the year ahead, not from the last month)
 const INVEST_TURNS = 6;         // flights a day a stand or a gate turns at most

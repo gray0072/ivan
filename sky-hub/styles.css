@@ -811,6 +811,7 @@ button.badge { cursor: pointer; }
 .mini.act { height: 24px; padding: 0 9px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.2); background: #33495c; color: #fff; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .mini.act small { font-weight: 400; opacity: 0.8; }
 .mini.act[disabled] { opacity: 0.45; cursor: default; }
+.opsFail .mini.act { height: auto; min-height: 24px; padding: 4px 10px; text-align: left; line-height: 1.3; }   /* round 6 · group 8: the express repair's refusal is a sentence */
 .svcDetail { padding: 2px 12px 10px 48px; }
 .svcDetail h4 { margin: 4px 0 2px; font-size: 15px; }
 .svcDetail .facts { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }

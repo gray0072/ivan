@@ -1970,4 +1970,49 @@ const TEXT_RU = {
   "Level hills": "Разровнять холмы", // context: a build-bar tool: flattens hill tiles (not mountains) into flat ground
   "Flattens hills into ground you can build on, by the tile (not mountains); the land under them becomes yours": "Разравнивает холмы в ровную землю, на которой можно строить, по клеткам (горы не трогает); земля под ними становится вашей",
   "When a hill stands where a runway, an apron or a terminal should go, or under an approach and slows the landings: levelling turns it into flat ground you can build on. A tile in the middle of a ridge costs more than one at its edge; mountains stay.": "Когда холм стоит там, где нужны полоса, перрон или терминал, либо в зоне захода и замедляет посадки: разравнивание делает его ровной землёй, на которой можно строить. Клетка в середине гряды дороже, чем на краю; горы остаются.",
+  // ── round 6 · group 8: the technical service ──
+  "Technical service: level {n}": "Техническая служба: уровень {n}", // context: title of a recommendation on the Development screen; level = a step of the technical service
+  "Technical service: fewer breakdowns": "Техническая служба: меньше сбоев",
+  "{n} breakdowns in the last {m} months; about {a} a year now, {b} with it, mended in {c} min instead of {d}": "{n} сбоев за последние {m} мес.; сейчас около {a} в год, с ней {b}, чинятся за {c} мин вместо {d}|{n} сбоя за последние {m} мес.; сейчас около {a} в год, с ней {b}, чинятся за {c} мин вместо {d}|{n} сбоев за последние {m} мес.; сейчас около {a} в год, с ней {b}, чинятся за {c} мин вместо {d}", // context: a system breakdown = a failure of a computer system of the airport; 'it' = the technical service
+  "No system to look after yet": "Пока нечего обслуживать: нет ни одной системы", // context: why the technical service cannot be bought: it looks after the airport's systems
+  "It is working": "Она работает", // context: an express repair is asked for a system that is up
+  "A power cut ends when the grid is back": "Отключение электричества закончится, когда вернётся сеть",
+  "Mend {name} first, it takes this one down": "Сначала почините «{name}»: из-за неё не работает и эта система", // context: {name} is the system whose failure took this one down
+  "Needs the technical service": "Нужна техническая служба", // context: reason an express repair is refused
+  "The crew is already on its way": "Бригада уже едет",
+  "It is back in a few minutes anyway": "Она заработает через несколько минут и так",
+  "Systems break down often at higher ranks (about {a} times a year with yours). A technical service (Ops centre) cuts that to about {b} and mends them sooner, and its crew can mend a failure at once for a fee. The first level costs {price}.": "На высоких рангах системы ломаются часто (у вас примерно {a} раз в год). Техническая служба (Центр управления) снизит это до {b}, ускорит ремонт, а её бригада за плату починит сбой сразу. Первый уровень стоит {price}.", // context: first-time hint; 'break down' = a computer system of the airport fails
+  "An express repair brings it back at {time}, {n} min sooner, for {money} (Ops centre).": "Срочный ремонт вернёт её в {time}, на {n} мин раньше, за {money} (Центр управления).", // context: help line under a failure
+  "The technical service, level {n} ({price}): breakdowns {a} → {b} a year, mended in {c} min instead of {d}.": "Техническая служба, уровень {n} ({price}): сбоев {a} → {b} в год, ремонт {c} мин вместо {d}.", // context: help line under a failure
+  "the technical service shortened it by {n} min": "техническая служба сократила простой на {n} мин", // context: end of the news line about a system failure
+  "{name}: express repair for {money}, back {n} min sooner": "{name}: срочный ремонт за {money}, заработает на {n} мин раньше",
+  "Technical service: {name}": "Техническая служба: {name}", // context: {name} is a level's name
+  "Technical service closed": "Техническая служба закрыта",
+  "Express repair": "Срочный ремонт", // context: a button: the technical service's crew mends a failed system at once for a fee
+  "{n} min sooner": "на {n} мин раньше",
+  "{n} breakdown in {m} months|{n} breakdowns in {m} months": "{n} сбой за {m} мес.|{n} сбоя за {m} мес.|{n} сбоев за {m} мес.", // context: a badge: system failures over the last months
+  "Technical service": "Техническая служба", // context: the airport's repair and maintenance service for its computer systems (not the maintenance service of runways)
+  "Looks after the systems: preventive maintenance makes breakdowns and failed updates rarer, and a repair takes less time. Its crew can also mend a failure at once for a fee (Express repair).": "Следит за системами: профилактика делает сбои и неудачные обновления реже, а ремонт занимает меньше времени. Её бригада может и сразу починить сбой за плату (Срочный ремонт).",
+  "You have no system yet: the service looks after systems (rank {n}).": "У вас ещё нет систем: служба обслуживает системы (ранг {n}).",
+  "Breakdowns a year": "Сбоев в год", // context: a figure on the technical service card: breakdowns and failed updates a year, before → after
+  "A failure lasts": "Сбой длится", // context: minutes, before → after
+  "Hours down a year": "Часов простоя в год",
+  "Back from the service": "Вернётся от службы", // context: the money given back when the service goes to a lower level
+  "{money} a minute saved": "{money} за каждую сэкономленную минуту", // context: price of an express repair
+  "Close the service": "Закрыть службу",
+  "Express repairs": "Срочных ремонтов", // context: a count on the technical service card; also the name of an expense line
+  "The top level: breakdowns are as rare and short as they get; some will always remain.": "Высший уровень: сбоев меньше и они короче некуда; какие-то всё равно останутся.",
+  "Technical service: {name} from today": "Техническая служба: «{name}» с сегодняшнего дня",
+  "{name}: express repair, back at {time} · {money}": "{name}: срочный ремонт, заработает в {time} · {money}",
+  "No technical service": "Нет технической службы",
+  "Workshop with a spare-parts store": "Мастерская со складом запчастей", // context: level 2 of the technical service
+  "Round-the-clock repair service": "Круглосуточная ремонтная служба", // context: level 3 of the technical service
+  "A crew checks the systems on a schedule: fewer breakdowns, a little quicker mending": "Бригада проверяет системы по графику: сбоев меньше, ремонт чуть быстрее",
+  "Parts at hand and a workshop on site: the systems break down about half as often and are mended in two thirds of the time": "Запчасти под рукой и мастерская на месте: системы ломаются примерно вдвое реже, а чинятся за две трети времени",
+  "Engineers on every shift and a remote watch on the systems: breakdowns are rare and mended in half the time": "Инженеры в каждой смене и удалённый контроль систем: сбои редки, а чинятся вдвое быстрее",
+  "Crew": "Бригада", // context: short name of level 1 of the technical service, on a small button
+  "Workshop": "Мастерская", // context: short name of level 2 of the technical service, on a small button
+  "Round the clock": "Круглосуточно", // context: short name of level 3 of the technical service, on a small button
+  "The technical service: fewer breakdowns": "Техническая служба: меньше сбоев", // context: what rank 3 opens
+  "The clean-up after a cyber attack cannot be hurried": "Устранение последствий кибератаки не ускорить",
 };

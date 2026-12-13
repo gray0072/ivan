@@ -174,6 +174,7 @@ const Ranks = {
     for (let count = 1; count < RUNWAYS_MAX; count++) {
       if (runwayCountRank(count) === n) out.push({ kind: 'runways', id: 'runway' + (count + 1), name: count === 1 ? 'A second runway' : count === 2 ? 'A third runway' : 'A fourth runway' });
     }
+    if (n === SERVICE_RANK) out.push({ kind: 'level', id: 'service', name: 'The technical service: fewer breakdowns' });   // (round 6 · group 8)
     if (n === GREEN_RANK) out.push({ kind: 'meter', id: 'green', name: 'The Green score' });
     if (n === PROG_RANK) out.push({ kind: 'programmes', id: 'programmes', name: 'Grand programmes' });   // (playtest round 4 · D23: noise insulation, green, academy, sponsorship, the gala)
     if (n === FINALE_RANK) out.push({ kind: 'final', id: 'final', name: 'Airport of the year' });

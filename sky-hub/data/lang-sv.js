@@ -1970,4 +1970,49 @@ const TEXT_SV = {
   "Level hills": "Jämna kullar", // context: a build-bar tool: flattens hill tiles (not mountains) into flat ground
   "Flattens hills into ground you can build on, by the tile (not mountains); the land under them becomes yours": "Jämnar kullar till mark du kan bygga på, per ruta (inte berg); marken under dem blir din",
   "When a hill stands where a runway, an apron or a terminal should go, or under an approach and slows the landings: levelling turns it into flat ground you can build on. A tile in the middle of a ridge costs more than one at its edge; mountains stay.": "När en kulle står där en bana, ett förkläde eller en terminal ska ligga, eller under en inflygning och bromsar landningarna: utjämningen gör den till plan mark du kan bygga på. En ruta mitt i en ås kostar mer än en vid kanten; bergen står kvar.",
+  // ── round 6 · group 8: the technical service ──
+  "Technical service: level {n}": "Teknisk service: nivå {n}", // context: title of a recommendation on the Development screen; level = a step of the technical service
+  "Technical service: fewer breakdowns": "Teknisk service: färre haverier",
+  "{n} breakdowns in the last {m} months; about {a} a year now, {b} with it, mended in {c} min instead of {d}": "{n} haverier de senaste {m} månaderna; nu ungefär {a} om året, med den {b}, åtgärdas på {c} min i stället för {d}", // context: a system breakdown = a failure of a computer system of the airport; 'it' = the technical service
+  "No system to look after yet": "Inget system att sköta ännu", // context: why the technical service cannot be bought: it looks after the airport's systems
+  "It is working": "Det fungerar", // context: an express repair is asked for a system that is up
+  "A power cut ends when the grid is back": "Ett strömavbrott tar slut när elnätet är tillbaka",
+  "Mend {name} first, it takes this one down": "Laga {name} först, den tar ner det här systemet", // context: {name} is the system whose failure took this one down
+  "Needs the technical service": "Kräver den tekniska servicen", // context: reason an express repair is refused
+  "The crew is already on its way": "Teamet är redan på väg",
+  "It is back in a few minutes anyway": "Den är tillbaka om några minuter ändå",
+  "Systems break down often at higher ranks (about {a} times a year with yours). A technical service (Ops centre) cuts that to about {b} and mends them sooner, and its crew can mend a failure at once for a fee. The first level costs {price}.": "På högre rang går systemen ofta sönder (hos dig ungefär {a} gånger om året). En teknisk service (Driftcentralen) sänker det till omkring {b}, åtgärdar felen snabbare, och dess team kan laga ett fel direkt mot en avgift. Första nivån kostar {price}.", // context: first-time hint; 'break down' = a computer system of the airport fails
+  "An express repair brings it back at {time}, {n} min sooner, for {money} (Ops centre).": "En expressreparation får det att fungera igen {time}, {n} min tidigare, för {money} (Driftcentralen).", // context: help line under a failure
+  "The technical service, level {n} ({price}): breakdowns {a} → {b} a year, mended in {c} min instead of {d}.": "Den tekniska servicen, nivå {n} ({price}): haverier {a} → {b} om året, åtgärdas på {c} min i stället för {d}.", // context: help line under a failure
+  "the technical service shortened it by {n} min": "den tekniska servicen kortade det med {n} min", // context: end of the news line about a system failure
+  "{name}: express repair for {money}, back {n} min sooner": "{name}: expressreparation för {money}, tillbaka {n} min tidigare",
+  "Technical service: {name}": "Teknisk service: {name}", // context: {name} is a level's name
+  "Technical service closed": "Den tekniska servicen är nedlagd",
+  "Express repair": "Expressreparation", // context: a button: the technical service's crew mends a failed system at once for a fee
+  "{n} min sooner": "{n} min tidigare",
+  "{n} breakdown in {m} months|{n} breakdowns in {m} months": "{n} haveri på {m} månader|{n} haverier på {m} månader", // context: a badge: system failures over the last months
+  "Technical service": "Teknisk service", // context: the airport's repair and maintenance service for its computer systems (not the maintenance service of runways)
+  "Looks after the systems: preventive maintenance makes breakdowns and failed updates rarer, and a repair takes less time. Its crew can also mend a failure at once for a fee (Express repair).": "Sköter systemen: förebyggande underhåll gör haverier och misslyckade uppdateringar ovanligare, och en reparation tar kortare tid. Dess team kan också laga ett fel direkt mot en avgift (Expressreparation).",
+  "You have no system yet: the service looks after systems (rank {n}).": "Du har inget system än: servicen sköter system (rang {n}).",
+  "Breakdowns a year": "Haverier per år", // context: a figure on the technical service card: breakdowns and failed updates a year, before → after
+  "A failure lasts": "Ett fel varar", // context: minutes, before → after
+  "Hours down a year": "Timmar nere per år",
+  "Back from the service": "Tillbaka från servicen", // context: the money given back when the service goes to a lower level
+  "{money} a minute saved": "{money} per sparad minut", // context: price of an express repair
+  "Close the service": "Lägg ner servicen",
+  "Express repairs": "Expressreparationer", // context: a count on the technical service card; also the name of an expense line
+  "The top level: breakdowns are as rare and short as they get; some will always remain.": "Högsta nivån: haverierna är så sällsynta och korta de kan bli; några blir alltid kvar.",
+  "Technical service: {name} from today": "Teknisk service: {name} från och med i dag",
+  "{name}: express repair, back at {time} · {money}": "{name}: expressreparation, tillbaka {time} · {money}",
+  "No technical service": "Ingen teknisk service",
+  "Workshop with a spare-parts store": "Verkstad med reservdelslager", // context: level 2 of the technical service
+  "Round-the-clock repair service": "Reparationsservice dygnet runt", // context: level 3 of the technical service
+  "A crew checks the systems on a schedule: fewer breakdowns, a little quicker mending": "Ett team kontrollerar systemen enligt schema: färre haverier, lite snabbare reparation",
+  "Parts at hand and a workshop on site: the systems break down about half as often and are mended in two thirds of the time": "Reservdelar nära till hands och en verkstad på plats: systemen går sönder ungefär hälften så ofta och lagas på två tredjedelar av tiden",
+  "Engineers on every shift and a remote watch on the systems: breakdowns are rare and mended in half the time": "Ingenjörer på varje skift och fjärrövervakning av systemen: haverier är sällsynta och lagas på halva tiden",
+  "Crew": "Team", // context: short name of level 1 of the technical service, on a small button
+  "Workshop": "Verkstad", // context: short name of level 2 of the technical service, on a small button
+  "Round the clock": "Dygnet runt", // context: short name of level 3 of the technical service, on a small button
+  "The technical service: fewer breakdowns": "Teknisk service: färre haverier", // context: what rank 3 opens
+  "The clean-up after a cyber attack cannot be hurried": "Städningen efter en cyberattack går inte att skynda på",
 };

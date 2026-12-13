@@ -100,6 +100,12 @@ const Hints = (() => {
       make: () => ({ icon: '🔧', text: tr('A system broke down. Its staff do the work by hand as far as their drill goes and the rest of its tasks come to your tray; it is mended by itself in a while. A drill day (Ops centre) makes the next breakdown cost less.'),
         act: tr('Ops centre'), go: () => openScreen('finance', { tab: 'ops' }) })
     },
+    // (round 6 · group 8) the first failure after rank 3 with no technical service: what it does and where it is
+    service: {
+      still: () => !!game.day && game.phase === 'day' && TechService.open() && TechService.level() === 0 && Systems.list().some((k) => Systems.down(k)),
+      make: () => { const c = TechService.check(1), f = TechService.forecast(0), g = TechService.forecast(1); return { icon: '🔧', text: tr('Systems break down often at higher ranks (about {a} times a year with yours). A technical service (Ops centre) cuts that to about {b} and mends them sooner, and its crew can mend a failure at once for a fee. The first level costs {price}.', { a: Math.round(f.fails), b: Math.round(g.fails), price: fmtMoney(c.price) }),
+        act: tr('Ops centre'), go: () => openScreen('finance', { tab: 'ops' }) }; }
+    },
     // … and the first queue that stays long with every desk open (the red badge shows it; before this it was a pop-up every hour)
     queue: {
       still: () => !!game.day && game.phase === 'day' && Passengers.longQueues().length > 0,
@@ -164,7 +170,7 @@ const Hints = (() => {
     stripTold = true;
     showAtOnce('strip');
   }
-  const FIRST_ORDER = ['poor', 'strip', 'task', 'fuel', 'offer', 'debt', 'failure', 'queue', 'overflow', 'rules', 'rank', 'team', 'trucks', 'night'];
+  const FIRST_ORDER = ['poor', 'strip', 'task', 'fuel', 'offer', 'debt', 'failure', 'service', 'queue', 'overflow', 'rules', 'rank', 'team', 'trucks', 'night'];
   function want(id) { if (on() && (!seen(id) || PER_GAME[id]) && queue.indexOf(id) < 0 && (!cur || cur.id !== id)) queue.push(id); }
   GameEvents.on('night', (e) => { if (e.report && e.report.day && e.report.day.flights) want('night'); });
   GameEvents.on('rank', (e) => { if (e.rank > e.from) { want('rank'); if (e.rank === LEVEL_RANK[1]) want('team'); } });
@@ -280,6 +286,7 @@ const Hints = (() => {
     if (FIRSTS.trucks.still()) want('trucks');
     if (game.money < 0) want('debt');
     if (game.phase === 'day' && game.day && FIRSTS.failure.still()) want('failure');
+    if (game.phase === 'day' && game.day && FIRSTS.service.still()) want('service');
     if (game.phase === 'day' && game.day && FIRSTS.queue.still()) want('queue');
     if (FIRSTS.rules.still() && game.rank === 1 && !game.stats.firstFlight) want('rules');
     // a first on screen stays its time (or until it no longer applies: the offer answered)
