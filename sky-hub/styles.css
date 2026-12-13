@@ -416,6 +416,15 @@ html:not([lang="en"]) .tool .name { max-width: 104px; }
 .card .building .bar { margin-top: 5px; }
 .card .building .bar div { height: 100%; background: #ffb300; }
 .card .acts { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+/* round 6 · group 7: the plan of a lengthening on the map, in words (green new runway, amber land to buy, blue water to fill) and the sum under a one-click button */
+.card .buyTotal { margin: -2px 6px 2px; }
+.card .planKey { margin: 8px 0 0; }
+.card .planKey span { display: inline-block; margin-left: 6px; white-space: nowrap; }
+.card .planKey span::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 4px; border-radius: 2px; vertical-align: -1px; border: 1px solid rgba(255,255,255,0.7); }
+.card .planKey .kNew::before { background: rgba(80,220,100,0.8); }
+.card .planKey .kBuy::before { background: rgba(255,190,40,0.85); }
+.card .planKey .kWater::before { background: rgba(60,150,255,0.85); }
+#tip .buyLine { color: #ffd66b; }
 .card .act {
   display: flex; justify-content: space-between; align-items: center; gap: 8px;
   min-height: 36px; padding: 4px 12px;

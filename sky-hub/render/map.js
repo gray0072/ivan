@@ -117,6 +117,17 @@ const MapView = (() => {
       return { sale, never };
     });
   }
+  // (round 6 · group 7) the hills the Level hills tool can take (lit green) and the mountains it never can (red)
+  function hillLayers() {
+    return cached('hills', () => {
+      const hill = new Path2D(), mount = new Path2D();
+      for (let y = 0; y < game.H; y++) for (let x = 0; x < game.W; x++) {
+        const t = game.terrain[idx(x, y)];
+        if (t === T_HILL) Iso.diamond(hill, x, y); else if (t === T_MOUNTAIN) Iso.diamond(mount, x, y);
+      }
+      return { hill, mount };
+    });
+  }
   // the noise footprints by level, and the houses in them
   function noiseLayers() {
     return cached('noise', () => {
@@ -179,6 +190,28 @@ const MapView = (() => {
     fillTiles(z.strip, 'rgba(255,255,255,0.22)');
     fillTiles(z.tiles, ok ? 'rgba(80,220,100,0.5)' : 'rgba(240,70,60,0.5)');
   }
+  // (round 6 · group 7) what a runway plan takes with it: the land to buy in amber (outlined, so it shows without the colour) and the water beside it, blue when the plan
+  // fills it (the Reclaim price is in the total) and red when it blocks the runway (a refusal: fill it first)
+  function runwayPlanMarks(ch) {
+    const mark = (tiles, fill, line) => {
+      if (!tiles || !tiles.length) return;
+      const p = new Path2D();
+      for (const t of tiles) if (inMap(t[0], t[1])) Iso.diamond(p, t[0], t[1]);
+      c.fillStyle = fill; c.fill(p);
+      c.strokeStyle = line; c.lineWidth = 1.6 / Iso.cam.zoom; c.stroke(p);
+    };
+    mark(ch.buy, 'rgba(255,190,40,0.5)', 'rgba(255,214,90,0.95)');
+    mark(ch.water, ch.reclaim > 0 ? 'rgba(60,150,255,0.62)' : 'rgba(240,70,60,0.62)', ch.reclaim > 0 ? 'rgba(150,200,255,0.95)' : 'rgba(255,150,140,0.95)');
+  }
+  // (round 6 · group 7) the card's planned lengthening: the new runway's tiles (the old ones stay as they are), its strip, and the land to buy and the water to fill
+  function lengthenOverlay(ch, sel) {
+    const z = ch.zones, old = new Set();
+    eachTile(sel, (x, y, i) => old.add(i));
+    fillTiles(z.strip, 'rgba(255,255,255,0.18)');
+    fillTiles(z.tiles.filter(([x, y]) => inMap(x, y) && !old.has(idx(x, y))), ch.ok ? 'rgba(80,220,100,0.55)' : 'rgba(240,70,60,0.5)');
+    runwayPlanMarks(ch);
+  }
+
 
   // the stands a flight may take: free ones that fit green (the best one brighter), taken ones that fit red, the one
   // under the dragged plane bright. choose = { f, hover: stand id }
@@ -268,6 +301,11 @@ const MapView = (() => {
       c.fillStyle = 'rgba(255,230,120,0.16)'; c.fill(L.sale);
       c.fillStyle = 'rgba(200,40,40,0.16)'; c.fill(L.never);
     }
+    if (view.tool === 'levelHills') {
+      const H = hillLayers();
+      c.fillStyle = 'rgba(190,225,90,0.34)'; c.fill(H.hill);
+      c.fillStyle = 'rgba(200,40,40,0.16)'; c.fill(H.mount);
+    }
     if (view.noise || view.tool === 'buyHouses') {
       const N = noiseLayers(), cols = ['rgba(255,200,60,0.22)', 'rgba(255,150,40,0.3)', 'rgba(255,100,30,0.38)', 'rgba(240,50,30,0.45)'];
       N.levels.forEach((p, k) => { c.fillStyle = cols[k]; c.fill(p); });
@@ -303,6 +341,7 @@ const MapView = (() => {
         fillTiles(sideTiles(sel, (sel.dir + 2) % 4).filter(([x, y]) => game.layer[idx(x, y)] !== L_ROAD), 'rgba(200,200,200,0.35)');
       }
       outline(sel.x, sel.y, sel.w, sel.h, '#ffeb3b', 2.5);
+      if (sel.type === 'runway' && view.lengthen && view.lengthen.zones) lengthenOverlay(view.lengthen, sel);
     }
 
     // (round 5 · group 3) with the apron in hand, the airside of every terminal is lit pale blue: that is where it goes
@@ -322,6 +361,7 @@ const MapView = (() => {
       if (ch.zones) {
         if (ch.fp && ch.fp.len) ghostNoiseOverlay(ch.fp);
         runwayZonesOverlay(ch.zones, ch.ok);
+        runwayPlanMarks(ch);
       } else {
         // a terminal that stands but will not work yet (no apron, no road) is yellow, not green
         const warn = ch.ok && ch.lacks && ch.lacks.length;

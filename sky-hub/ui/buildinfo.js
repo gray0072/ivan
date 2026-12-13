@@ -39,6 +39,8 @@ const BuildInfoUI = (() => {
     if (info.pays) h += '<p class="biPays ' + (info.pays.pays ? 'ok' : 'bad') + '">💰 ' + esc(info.pays.text) + (info.pays.pays ? '' : '') + '</p>';
     return h;
   }
+  // the tools whose live lines are shown: a building or a terminal, and (round 6 · group 7) the Level hills tool (the other drag tools are not described live)
+  const hasLive = (t) => t.type === 'levelHills' || (!t.drag && (!!BUILDINGS[t.type] || t.type === 'terminal'));
   function safeInfo(t) {
     try { return BuildInfo.of(t.type, opt(t)); } catch (e) { return { now: [], more: null, pays: null, built: 0, queued: 0, cost: 0 }; }
   }
@@ -51,7 +53,7 @@ const BuildInfoUI = (() => {
     const n = nightsOf(t);
     if (n) parts.push(esc(n === 1 ? tr('1 night') : tr('{n} nights', { n })));
     else if (!t.drag && t.type !== 'bulldoze') parts.push(esc(tr('built at once')));
-    const info = t.drag || !BUILDINGS[t.type] && t.type !== 'terminal' ? null : safeInfo(t);
+    const info = hasLive(t) ? safeInfo(t) : null;
     if (info && info.cost > 0) parts.push(esc(tr('{money} a month to run', { money: fmtMoney(info.cost) })));
     const st = staffOf(t);
     if (st) parts.push(esc(tr('{n} staff', { n: st })));
@@ -69,7 +71,7 @@ const BuildInfoUI = (() => {
     let h = '<div class="biHead"><button class="biTitle" data-bi="fold" aria-expanded="' + (!folded) + '"><b>💡 ' + esc(name) + '</b><span>' + (folded ? '▸' : '▾') + '</span></button>' +
       '<button class="biX" data-bi="close" aria-label="' + esc(tr('Close')) + '">✖</button></div>';
     if (folded) return h;
-    const info = t.drag || (!BUILDINGS[t.type] && t.type !== 'terminal') ? { now: [], more: null, pays: null } : safeInfo(t);
+    const info = hasLive(t) ? safeInfo(t) : { now: [], more: null, pays: null };
     const sec = (title, body) => '<div class="biSec"><h4>' + esc(title) + '</h4>' + body + '</div>';
     h += '<div class="biBody">' + costLine(t, locked, rankText);
     const why = whyOf(t);
@@ -78,7 +80,7 @@ const BuildInfoUI = (() => {
     const live = liveHtml(info);
     if (live) {
       const built = info.built ? tr('{n} built', { n: info.built }) + (info.queued ? ' · ' + tr('{n} being built', { n: info.queued }) : '') : info.queued ? tr('{n} being built', { n: info.queued }) : tr('None built yet');
-      h += sec(tr('What it gives now') + ' · ' + built, live);
+      h += sec(tr('What it gives now') + (t.drag ? '' : ' · ' + built), live);
     }
     h += '</div></div>';
     return h;

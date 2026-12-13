@@ -35,6 +35,7 @@ const Advice = {
     if (t.type === 'terminal') return TERMINALS[t.kind][0].price * priceMul();
     if (t.type === 'buyLand') return curSite().landPrice * countryDef().price;
     if (t.type === 'reclaim') return RECLAIM_PRICE * priceMul();
+    if (t.type === 'levelHills') return HILLS_PRICE * priceMul();
     if (t.type === 'buyHouses') return curSite().landPrice * countryDef().price * HOUSE_BUY_MUL;
     if (t.type === 'bulldoze') return BULLDOZE_PRICE * priceMul();
     return BUILDINGS[t.type].price * priceMul();

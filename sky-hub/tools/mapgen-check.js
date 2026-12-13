@@ -108,14 +108,17 @@ function checkMap(country, site, seed) {
   let fit = 'none', fitPlan = null;
   if (rw) {
     Construction.finishAll();
-    const c = extendCheck(rw, 2500, { ignoreLand: true, ignoreMoney: true });
-    const fill = c.warnings.some((w) => /Embankment/.test(w));
+    let c = extendCheck(rw, 2500, { ignoreLand: true, ignoreMoney: true });
+    // (round 6 · group 7) water beside the runway must be filled first: with the Reclaim price counted (the card's one-click button) it is the old "embankment" case
+    const wet = !c.ok && c.soft && c.water && c.water.length > 0;
+    const c2 = wet ? extendCheck(rw, 2500, { ignoreLand: true, ignoreMoney: true, reclaim: true, ignoreLock: true }) : null;
+    const fill = c.warnings.some((w) => /Embankment/.test(w)) || wet;
     if (c.ok && !fill) {
       for (const [x, y] of c.zones.tiles.concat(c.zones.strip)) if (!game.owned[idx(x, y)]) Actions.tiles('buyLand', x, y, x, y);
       const fp = c.fp, r = Actions.extendRunway(rw.id, 2500);
       if (r.ok) { fit = 'lengthen'; fitPlan = fp; }
       else problems.push('2 500 m: land bought but lengthening failed: ' + r.reason);
-    } else fit = c.ok ? 'embankment' : 'none';
+    } else fit = c.ok || (c2 && c2.ok) ? 'embankment' : 'none';
   }
   return { problems, cost: m.cost, budget, fit, fitPlan, water, forest, mountains, town, ms: Date.now() - t0, hash: hashString(Store.packGame(Object.assign({}, game, { buildings: [], finance: null }))) };
 }

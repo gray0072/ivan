@@ -31,7 +31,7 @@ const NOTIFY_CLASS = {
   talksAnswered: 'routine', offerAnswered: 'quiet',
   // ── the player's own actions (the sound is the answer; a bulk of them is merged on the line) ──
   levelSet: ['quiet', 'routine'], drill: ['quiet', 'routine'], trained: ['quiet', 'routine'], chiefHired: ['quiet', 'routine'],
-  placed: 'quiet', lineBuilt: 'quiet', landBought: 'quiet', housesBought: 'quiet', reclaimed: 'quiet', bulldozed: 'quiet',
+  placed: 'quiet', lineBuilt: 'quiet', landBought: 'quiet', housesBought: 'quiet', reclaimed: 'quiet', hillsLevelled: 'quiet', bulldozed: 'quiet',
   demolished: 'quiet', cantBuild: 'quiet', cantLevel: 'quiet', moved: 'quiet', expandStarted: 'quiet', runwayExtendStarted: 'quiet',
   upgraded: 'quiet', deskBought: 'quiet', shopSet: 'quiet', charges: 'quiet', resurfaced: 'quiet', cheat: 'quiet', loan: 'quiet',
   programme: 'quiet', speed: 'quiet', restored: 'quiet',

@@ -115,13 +115,13 @@ const Runways = {
   reach(len) {
     const rws = game.buildings.filter((b) => b.type === 'runway');
     if (!rws.length || rws.some((b) => b.len >= len)) return 'have';
-    const key = game.month + ':' + len + ':' + game.buildings.length + ':' + rws.map((b) => b.id + b.len + b.x + b.y + (b.build ? 'b' : '')).join(',');
+    const key = game.month + ':' + run.terrainV + ':' + len + ':' + game.buildings.length + ':' + rws.map((b) => b.id + b.len + b.x + b.y + (b.build ? 'b' : '')).join(',');
     if (!run.reachCache || run.reachCache.game !== game) run.reachCache = { game, k: {} };
     const c = run.reachCache.k;
     if (c[key] === undefined) {
       const first = rws.filter((b) => !b.build).sort((a, b) => b.len - a.len);
       c[key] = !first.length ? 'have'
-        : first.some((b) => extendCheck(b, len, { buyLand: true, ignoreMoney: true, ignoreLock: true }).ok) ? 'lengthen'
+        : first.some((b) => extendCheck(b, len, { buyLand: true, reclaim: true, ignoreMoney: true, ignoreLock: true }).ok) ? 'lengthen'
           : runwayRoomFor(len, null) ? 'new'
             : first.some((b) => runwayRoomFor(len, b)) ? 'move' : null;
     }
@@ -133,7 +133,7 @@ const Runways = {
   roomForAnother() {
     const rws = game.buildings.filter((b) => b.type === 'runway');
     if (rws.length >= RUNWAYS_MAX) return null;
-    const key = 'another:' + game.month + ':' + game.buildings.length + ':' + rws.map((b) => b.id + b.len + b.x + b.y + b.axis).join(',');
+    const key = 'another:' + game.month + ':' + run.terrainV + ':' + game.buildings.length + ':' + rws.map((b) => b.id + b.len + b.x + b.y + b.axis).join(',');
     if (!run.reachCache || run.reachCache.game !== game) run.reachCache = { game, k: {} };
     const c = run.reachCache.k, len = RUNWAY_LENGTHS[0];
     if (c[key] === undefined) c[key] = runwayRoomFor(len, null) ? 'new' : rws.filter((b) => !b.build).some((b) => runwayRoomFor(len, b)) ? 'move' : null;
@@ -167,7 +167,7 @@ const Runways = {
   // movements an hour on runway b: the tower, the hills under its approaches, the valley
   movesHour(b) {
     // kept for the month (the hills do not move; a tower or a runway changes the count of buildings)
-    const key = game.month + ':' + b.id + ':' + b.len + ':' + game.buildings.length;
+    const key = game.month + ':' + run.terrainV + ':' + b.id + ':' + b.len + ':' + game.buildings.length;
     if (!run.movesCache || run.movesCache.game !== game) run.movesCache = { game, k: {} };
     const c = run.movesCache.k;
     if (c[b.id] && c[b.id][0] === key) return c[b.id][1];

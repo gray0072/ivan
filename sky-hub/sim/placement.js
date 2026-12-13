@@ -386,7 +386,7 @@ function placeCheck(toolId, o) {
   const tool = TOOL_BY_ID[toolId];
   if (!tool) return placeResult(false, 0, tr('No such tool'));
   updateLinks();
-  if (tool.type === 'runway') return checkRunway(tool.len, o);
+  if (tool.type === 'runway') return checkRunway(tool.len, o);     // (o.buy: the land and the water beside it are bought and filled with it)
   if (tool.type === 'terminal') return checkTerminal(tool.kind, o);
   if (tool.drag) return checkTiles(tool, tool.drag === 'line' ? lineTiles(o.x0, o.y0, o.x1, o.y1) : rectTiles(o.x0, o.y0, o.x1, o.y1));
   return checkBuilding(tool.type, o);
@@ -460,9 +460,15 @@ function terminalLacks(warnings) {
 }
 
 // a runway of `len` m by its centre and axis; opts: { self } a runway being lengthened (its own tiles and zones do not
-// count), { start: [sx, sy] } its first tile instead of the centre, { ignoreLand, ignoreMoney } for the tools
+// count), { start: [sx, sy] } its first tile instead of the centre, { ignoreLand, ignoreMoney } for the tools,
+// (round 6 · group 7) { buyLand } the land of the runway and its strip that is not yours is bought with it, { reclaim } the water within RUNWAY_STRIP of
+// it is filled with the Reclaim tool's price (rank RECLAIM_RANK unless ignoreLock); o.buy is both (the ghost, the card's one-click Move).
+// The result carries what is left to buy or fill whether it is ok or not: buy [[x, y]], land (their price), water [[x, y]] (the strip's water),
+// reclaim (what filling it costs when reclaim is on, else 0), total = cost + land + reclaim, soft (true when only land or water refuses it and
+// buying or filling would fix it)
 function checkRunway(len, o, opts) {
   opts = opts || {};
+  if (o && o.buy && !opts.buyLand) opts = Object.assign({}, opts, { buyLand: true, reclaim: true });
   const axis = o.axis === 'y' ? 'y' : 'x', n = RUNWAY_TILES[len], self = opts.self || null;
   const sx = opts.start ? opts.start[0] : axis === 'x' ? o.x - Math.floor(n / 2) : o.x;
   const sy = opts.start ? opts.start[1] : axis === 'y' ? o.y - Math.floor(n / 2) : o.y;
@@ -490,8 +496,8 @@ function checkRunway(len, o, opts) {
   const stripOf = (i) => run.strip[i] - (selfStrip.has(i) ? 1 : 0);
   const mine = (i) => self && run.occ[i] === self.id;
   for (const [x, y] of z.tiles) {
-    const g = groundCheck(x, y, 'pave', opts.ignoreLand || opts.buyLand);
-    if (g.reason) return fail(manyGround(g.reason, z.tiles, 'pave', opts.ignoreLand || opts.buyLand));
+    const g = groundCheck(x, y, 'pave', true);      // (the land is counted below, as one soft problem with the strip's)
+    if (g.reason) return fail(manyGround(g.reason, z.tiles, 'pave', true));
     const i = idx(x, y);
     if (mine(i)) continue;
     if (game.layer[i] !== L_NONE || run.occ[i]) return fail(many(tr('Something is already here'), z.tiles, (x2, y2) => { const j = idx(x2, y2); return !mine(j) && (game.layer[j] !== L_NONE || !!run.occ[j]); }));
@@ -499,11 +505,11 @@ function checkRunway(len, o, opts) {
     cost += g.extra;
     if (g.fill) fill += g.extra; else clear += g.extra;
   }
+  const water = [];
   for (const [x, y] of z.strip) {
     if (!inMap(x, y)) return fail(tr('Outside the map'));
     const i = idx(x, y), t = game.terrain[i];
     const terr = (x2, y2, v) => game.terrain[idx(x2, y2)] === v;
-    if (!opts.ignoreLand && !opts.buyLand && !game.owned[i]) return fail(many(tr('Not your land'), z.strip, (x2, y2) => !game.owned[idx(x2, y2)]));
     if (t === T_TOWN) return fail(many(tr('In the town'), z.strip, (x2, y2) => terr(x2, y2, T_TOWN)));
     if (t === T_MOUNTAIN) return fail(many(tr('Mountains'), z.strip, (x2, y2) => terr(x2, y2, T_MOUNTAIN)));
     if (t === T_HILL) return fail(many(tr('Hills'), z.strip, (x2, y2) => terr(x2, y2, T_HILL)));
@@ -511,6 +517,8 @@ function checkRunway(len, o, opts) {
       return fail(many(tr('Runway safety strip: nothing may stand here'), z.strip, (x2, y2) => { const j = idx(x2, y2); return (run.occ[j] && !mine(j)) || game.layer[j] === L_ROAD || game.layer[j] === L_FENCE || game.layer[j] === L_HIGHWAY; }));
     }
     if (t === T_FOREST) { const c = Math.round(FOREST_CLEAR_PRICE * priceMul()); cost += c; clear += c; }
+    // (round 6 · group 7) water beside the runway: fill it first (a runway that stands with water in its strip is grandfathered: only the strip it did not have counts)
+    if (t === T_WATER && !selfStrip.has(i)) water.push([x, y]);
   }
   let hills = 0;
   for (const [x, y] of z.approach) {
@@ -529,7 +537,7 @@ function checkRunway(len, o, opts) {
     // allows one axis only: no choice)
     let w = tr('Houses in its noise: about {n}', { n: units * 10 });
     if (!opts.noTurn && !self && !site.runwayAxis) {
-      const t = checkRunway(len, { x: o.x, y: o.y, axis: axis === 'x' ? 'y' : 'x' }, { ignoreMoney: true, noTurn: true, moving: opts.moving });
+      const t = checkRunway(len, { x: o.x, y: o.y, axis: axis === 'x' ? 'y' : 'x' }, { ignoreMoney: true, noTurn: true, moving: opts.moving, buyLand: opts.buyLand, reclaim: opts.reclaim, ignoreLock: opts.ignoreLock });
       if (t.ok) { if (t.noiseUnits < units * 0.8) w = tr('Houses in its noise: about {n} (turned: about {m})', { n: units * 10, m: t.noiseUnits * 10 }); }
       else w = t.reason === tr('Not your land') ? tr('Houses in its noise: about {n} (a turned runway needs more land)', { n: units * 10 }) : tr('Houses in its noise: about {n} (a turned runway does not fit here)', { n: units * 10 });
     }
@@ -539,10 +547,11 @@ function checkRunway(len, o, opts) {
     if (nl) warnings.push(nl);
   }
   // (playtest A40, opts.buyLand: the land the runway and its strip stand on that is not yours is bought with it — `buy` lists the tiles,
-  // `land` is their price, on top of `cost`; the runway to be lengthened asks for it as one button)
+  // `land` is their price, on top of `cost`; the runway to be lengthened asks for it as one button.) Round 6 · group 7: the tiles are listed
+  // (and priced) whether the refusal is for them or not, and so is the strip's water (`water`, filled at the Reclaim tool's price when opts.reclaim)
   let land = 0;
   const buy = [];
-  if (opts.buyLand) {
+  if (!opts.ignoreLand) {
     const seen = new Set();
     for (const [x, y] of z.tiles.concat(z.strip)) {
       if (!inMap(x, y)) continue;
@@ -552,8 +561,23 @@ function checkRunway(len, o, opts) {
     }
     land = Math.round(land);
   }
-  if (!opts.ignoreMoney && game.money < cost + land) return placeResult(false, cost, tr('Not enough money'), warnings, tiles, { fp, zones: z, land, buy, noiseUnits: units, short: Math.max(0, Math.round(cost + land - game.money)) });
-  return placeResult(true, cost, null, warnings, tiles, { fp, zones: z, land, buy, noiseUnits: units });
+  const lockWater = opts.reclaim && !opts.ignoreLock && game.rank < RECLAIM_RANK ? lockedReason(RECLAIM_RANK) : null;
+  const reclaimDue = water.length * Math.round(RECLAIM_PRICE * priceMul()), reclaim = opts.reclaim && !lockWater ? reclaimDue : 0;
+  const extras = { fp, zones: z, land, buy, water, reclaim, reclaimDue, reclaimLock: lockWater, noiseUnits: units };
+  const landBlocks = buy.length > 0 && !opts.buyLand, waterBlocks = water.length > 0 && !(opts.reclaim && !lockWater);
+  if (landBlocks || waterBlocks) {
+    const parts = [];
+    if (landBlocks) parts.push(buy.length > 1 ? tr('{reason}: {n} tiles', { reason: tr('Not your land'), n: buy.length }) : tr('Not your land'));
+    if (waterBlocks) {
+      parts.push((water.length > 1 ? tr('Water beside the runway: reclaim land first ({n} tiles)', { n: water.length }) : tr('Water beside the runway: reclaim land first')) + (lockWater ? ' · ' + lockWater : ''));
+    }
+    const reason = landBlocks ? tr('Not your land') : tr('Water beside the runway: reclaim land first');
+    return placeResult(false, cost, { reason, detail: parts.join(' · ') }, warnings, tiles, Object.assign(extras, { soft: true, total: cost + land + reclaimDue }));
+  }
+  const total = cost + land + reclaim;
+  extras.total = Math.round(total);
+  if (!opts.ignoreMoney && game.money < total) return placeResult(false, cost, tr('Not enough money'), warnings, tiles, Object.assign(extras, { short: Math.max(0, Math.round(total - game.money)) }));
+  return placeResult(true, cost, null, warnings, tiles, extras);
 }
 
 // (playtest round 4b · I1) is there a place anywhere on the map for a NEW runway of `len` m — the land bought with it, the money, the rank
@@ -584,7 +608,7 @@ function runwayRoomFor(len, without) {
     for (const axis of site.runwayAxis ? [site.runwayAxis] : ['x', 'y']) {
       for (let sy = 0; sy < H; sy++) for (let sx = 0; sx < W; sx++) {
         if (axis === 'x' ? !clean(sx, sy - S, sx + n - 1, sy + S) : !clean(sx - S, sy, sx + S, sy + n - 1)) continue;
-        if (checkRunway(len, { axis }, { start: [sx, sy], buyLand: true, ignoreMoney: true, ignoreLock: true, moving: true, noTurn: true }).ok) return true;
+        if (checkRunway(len, { axis }, { start: [sx, sy], buyLand: true, reclaim: true, ignoreMoney: true, ignoreLock: true, moving: true, noTurn: true }).ok) return true;
       }
     }
     return false;
@@ -596,6 +620,18 @@ function runwayRoomFor(len, without) {
       updateLinks();
     }
   }
+}
+
+// (round 6 · group 7) the price of levelling hill tile (x, y): HILLS_PRICE × the price level, up to (1 + HILLS_DEEP_K) times that in the middle of a ridge
+// (hills have one height in the map: how many of the 8 neighbours are hills or mountains stands for how deep the tile is)
+function levelPrice(x, y) {
+  let n = 0;
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    if (!dx && !dy) continue;
+    const nx = x + dx, ny = y + dy;
+    if (inMap(nx, ny) && (game.terrain[idx(nx, ny)] === T_HILL || game.terrain[idx(nx, ny)] === T_MOUNTAIN)) n++;
+  }
+  return Math.round(HILLS_PRICE * priceMul() * (1 + HILLS_DEEP_K * n / 8));
 }
 
 // what one tile of a line or a rectangle tool does: { cost, fill, clear, b } or { reason } (skipped) or { have } (done)
@@ -630,6 +666,13 @@ function tileStep(tool, x, y) {
       if (!near) return { reason: tr('Too far from your land') };
       const land = game.owned[i] ? 0 : landPrice(x, y);
       return { cost: Math.round(RECLAIM_PRICE * priceMul()) + land, land };
+    }
+    case 'levelHills': {
+      // (round 6 · group 7) a hill becomes flat ground you own; the land under it is bought with it; a mountain is never levelled
+      if (t === T_MOUNTAIN) return { reason: tr('Mountains cannot be levelled') };
+      if (t !== T_HILL) return { have: true };
+      const land = game.owned[i] ? 0 : landPrice(x, y);
+      return { cost: levelPrice(x, y) + land, land };
     }
     case 'buyHouses':
       if (t !== T_TOWN) return { have: true };
@@ -705,17 +748,22 @@ function extendCheck(b, len, opts) {
   if (b.build) return placeResult(false, 0, tr('Wait until it is built'));
   const add = RUNWAY_TILES[len] - RUNWAY_TILES[b.len];
   const ux = b.axis === 'x' ? 1 : 0, uy = 1 - ux;
-  let best = null, centred = null;
+  // (round 6 · group 7) the refusal that is shown is the one of the placement that is NEAREST to working, not the centred one (the owner bought land for one
+  // end and was told "Not your land" about the other): the cheapest that works, else the one the money alone stops, else the one with the fewest tiles
+  // still to buy or fill, else the centred one
+  const tot = (r) => r.cost + (r.land || 0) + (r.reclaim || 0);
+  let best = null, centred = null, poor = null, near = null;
   for (let k = 0; k <= add; k++) {
     const start = [b.x - k * ux, b.y - k * uy];
     const r = checkRunway(len, { axis: b.axis }, Object.assign({}, opts, { self: b, start }));
     r.start = start;
     const off = Math.abs(k - add / 2);
     if (!centred || off < centred.off) centred = Object.assign(r, { off });
-    const tot = r.cost + (r.land || 0);
-    if (r.ok && (!best || tot < best.cost + (best.land || 0) || (tot === best.cost + (best.land || 0) && off < best.off))) best = Object.assign(r, { off });
+    if (r.ok) { if (!best || tot(r) < tot(best) || (tot(r) === tot(best) && off < best.off)) best = Object.assign(r, { off }); continue; }
+    if (r.reason === tr('Not enough money')) { if (!poor || tot(r) < tot(poor)) poor = Object.assign(r, { off }); continue; }
+    if (r.soft) { const n = r.buy.length + r.water.length; if (!near || n < near.n || (n === near.n && off < near.off)) near = Object.assign(r, { off, n }); }
   }
-  const out = best || centred;
+  const out = best || poor || near || centred;
   out.nights = BUILDINGS.runway.nights[len];
   return out;
 }
@@ -868,9 +916,11 @@ function moveCheck(b, o) {
   let fill = 0;
   if (b.type === 'runway' && c.zones) for (const [x, y] of c.zones.tiles) if (inMap(x, y) && game.terrain[idx(x, y)] === T_WATER) fill += Math.round(FILL_PRICE * priceMul());
   const cost = fee + fill;
-  if (c.ok && c.fp.x === b.x && c.fp.y === b.y && (c.fp.dir || 0) === (b.dir || 0) && (c.fp.axis || b.axis) === b.axis) return Object.assign(c, { ok: false, cost, reason: tr('It stands here already') });
-  if (c.ok && game.money < cost) return Object.assign(c, { ok: false, cost, reason: tr('Not enough money'), short: Math.round(cost - game.money) });
-  return Object.assign(c, { cost });
+  // (round 6 · group 7) o.buy: the land and the water beside the runway at the new place are bought and filled with the move; `total` is all of it
+  const total = cost + (c.land || 0) + (c.soft ? c.reclaimDue : c.reclaim || 0);
+  if (c.ok && c.fp.x === b.x && c.fp.y === b.y && (c.fp.dir || 0) === (b.dir || 0) && (c.fp.axis || b.axis) === b.axis) return Object.assign(c, { ok: false, cost, total, reason: tr('It stands here already') });
+  if (c.ok && game.money < total) return Object.assign(c, { ok: false, cost, total, reason: tr('Not enough money'), short: Math.round(total - game.money) });
+  return Object.assign(c, { cost, total });
 }
 
 // ── what a newcomer needs to know about the money (playtest track C) ──
@@ -904,6 +954,39 @@ function spendQuestion(spend) {
   if (left < CONFIRM_KEEP * price) return tr('Build for {money}? Only {left} would be left', { money: fmtMoney(spend), left: fmtMoney(Math.max(0, left)) });
   return '';
 }
+// (round 6 · group 7) what a runway's one-click purchase takes with it, as lines for the ghost's tip and the card: the land to buy and the water beside the runway to fill,
+// each with its tiles and its price (c: a checkRunway / extendCheck / moveCheck result; the water's price is the one that would be paid, filled or not)
+function runwayBuyLines(c) {
+  const out = [];
+  if (c && c.buy && c.buy.length) out.push(tr('Land to buy: {n} tiles, {money}', { n: c.buy.length, money: fmtMoney(c.land) }));
+  if (c && c.water && c.water.length) out.push(tr('Water beside the runway to fill: {n} tiles, {money}', { n: c.water.length, money: fmtMoney(c.reclaim > 0 ? c.reclaim : c.reclaimDue || 0) }));
+  return out;
+}
+// the one-click label's middle: "Buy 24 tiles", "Reclaim 4 tiles", "Buy 24 tiles, reclaim 4" ('' with nothing to buy or fill)
+function runwayBuyWords(c) {
+  const land = c && c.buy ? c.buy.length : 0, water = c && c.reclaim > 0 && c.water ? c.water.length : 0;
+  if (land && water) return tr('Buy {n} tiles, reclaim {m}', { n: land, m: water });
+  if (land) return tr('Buy {n} tiles', { n: land });
+  if (water) return tr('Reclaim {m} tiles', { m: water });
+  return '';
+}
+// "Land 36 M + reclaiming 28 M + the runway 12 M = 76 M" under a one-click button ('' when it has only the runway's own price)
+function runwayTotalLine(c, what) {
+  const parts = [];
+  if (c.land > 0) parts.push(tr('Land {money}', { money: fmtMoney(c.land) }));
+  if (c.reclaim > 0) parts.push(tr('reclaiming {money}', { money: fmtMoney(c.reclaim) }));
+  if (!parts.length) return '';
+  parts.push(what + ' ' + fmtMoney(c.cost));
+  return parts.join(' + ') + ' = ' + fmtMoney(c.cost + c.land + c.reclaim);
+}
+// (the water beside a runway that stands, for its card: it works as it did, a new one would need the land filled) — '' with none; a runway is "grandfathered"
+function runwayWaterLine(b) {
+  const z = runwayZones(b.axis, b.x, b.y, RUNWAY_TILES[b.len]);
+  let n = 0;
+  for (const [x, y] of z.strip) if (inMap(x, y) && game.terrain[idx(x, y)] === T_WATER) n++;
+  return n ? tr('Water beside the runway: {n} tiles. It works as it is; a new runway would need that land filled first', { n }) : '';
+}
+
 // the bank's offer for a gap: '' when it cannot lend
 function loanAdvice(short) {
   const room = typeof Loans !== 'undefined' && game ? Loans.room() : 0;

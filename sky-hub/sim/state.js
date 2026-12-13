@@ -40,6 +40,7 @@ const run = {
   paceWhy: 'empty',               // why (PACE_WHY of sim/pace.js)
   busyUntil: 0,                   // the game minute the busy pace lingers to after the tray empties
   dayAcc: 0,                      // game minutes of the day not yet stepped (sim/month.js steps DAY_STEP at a time)
+  terrainV: 0,                    // bumped when the terrain changes (hills levelled, water filled, houses bought): the reach and movements caches follow (not saved)
   netVersion: 0,                  // bumped whenever the links are recomputed: the taxi paths and stands are worked out again
   frac: {},                       // the fractions of small money flows not yet booked (sim/finance.js flow)
   vehicles: [],                   // the apron vehicles out now (sim/turnaround.js Vehicles; not saved)

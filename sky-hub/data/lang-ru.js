@@ -1496,7 +1496,6 @@ const TEXT_RU = {
   "Movements an hour": "Движений в час",
   "Closed in a strong wind from": "Закрыта при сильном ветре с направлений",
   "In a gale also from": "В шторм ещё с направлений",
-  "Buy {n} tiles and lengthen to {len} m": "Купить {n} клеток и удлинить до {len} м",
   "No room for {len} m on this map: it cannot be done here": "На этой карте нет места для {len} м: здесь это невыполнимо",
   "Runway closed by crosswind": "Полоса закрыта боковым ветром",
   "Runways closed by crosswind": "Полосы закрыты боковым ветром",
@@ -1943,4 +1942,32 @@ const TEXT_RU = {
   "discount {p} % until {date}, then +{n} flights": "скидка {p} % до {date}, затем +{n} рейсов",
   "{name} now flies the {type} here": "{name} теперь летает сюда на {type}",
   "Others come later: {list}": "Остальные придут позже: {list}", // context: the cargo terminal info panel; {list} is airline names with what each still needs, e.g. "Bluebird (fire category 7: yours is 6)"
+  "Water beside the runway: reclaim land first": "Вода рядом с полосой: сначала намойте землю", // context: the refusal when a runway's safety strip would have water in it; "reclaim" is the Reclaim land tool
+  "Water beside the runway: reclaim land first ({n} tiles)": "Вода рядом с полосой: сначала намойте землю ({n} клетка)|Вода рядом с полосой: сначала намойте землю ({n} клетки)|Вода рядом с полосой: сначала намойте землю ({n} клеток)",
+  "Land to buy: {n} tiles, {money}": "Земля к покупке: {n} клетка, {money}|Земля к покупке: {n} клетки, {money}|Земля к покупке: {n} клеток, {money}",
+  "Water beside the runway to fill: {n} tiles, {money}": "Вода у полосы, которую надо засыпать: {n} клетка, {money}|Вода у полосы, которую надо засыпать: {n} клетки, {money}|Вода у полосы, которую надо засыпать: {n} клеток, {money}",
+  "Buy {n} tiles, reclaim {m}": "Купить {n} клетку, намыть {m}|Купить {n} клетки, намыть {m}|Купить {n} клеток, намыть {m}", // context: the start of a one-click button: "Buy 24 tiles, reclaim 4 and lengthen to 2 500 m"
+  "Buy {n} tiles": "Купить {n} клетку|Купить {n} клетки|Купить {n} клеток", // context: the start of a one-click button: "Buy 24 tiles and lengthen to 2 500 m"
+  "Reclaim {m} tiles": "Намыть {m} клетку|Намыть {m} клетки|Намыть {m} клеток", // context: the start of a one-click button: "Reclaim 4 tiles and lengthen to 2 500 m"; reclaiming = filling water with ground
+  "{what} and lengthen to {len} m": "{what} и удлинить до {len} м", // context: {what} is "Buy 24 tiles", "Reclaim 4 tiles" or both
+  "Land {money}": "Земля {money}", // context: a part of the sum under a one-click button: "Land 36 M + reclaiming 28 M + lengthening 12 M = 76 M"
+  "reclaiming {money}": "намыв {money}",
+  "lengthening": "удлинение", // context: a part of the sum: the price of the longer runway itself
+  "On the map for {len} m:": "На карте для {len} м:",
+  "new runway": "новая полоса", // context: legend colour on the map: the part of the runway that will be built
+  "land to buy": "земля к покупке", // context: legend colour on the map
+  "water to fill": "вода для засыпки", // context: legend colour on the map: water beside the runway that the purchase fills with ground
+  "Water beside the runway: {n} tiles. It works as it is; a new runway would need that land filled first": "Вода рядом с полосой: {n} клетка. Полоса работает как есть, но для новой пришлось бы сначала намыть эту землю|Вода рядом с полосой: {n} клетки. Полоса работает как есть, но для новой пришлось бы сначала намыть эту землю|Вода рядом с полосой: {n} клеток. Полоса работает как есть, но для новой пришлось бы сначала намыть эту землю",
+  "Mountains cannot be levelled": "Горы разровнять нельзя",
+  "Land bought: {n} tiles": "Куплено земли: {n} клетка|Куплено земли: {n} клетки|Куплено земли: {n} клеток",
+  "Water filled: {n} tiles": "Засыпано воды: {n} клетка|Засыпано воды: {n} клетки|Засыпано воды: {n} клеток",
+  "Hills on the map: {n} tiles, {m} of them on your land; a mountain is never levelled": "Холмов на карте: {n} клеток, из них {m} на вашей земле; гору разровнять нельзя",
+  "A hill tile costs {a} to {b} (more in the middle of a ridge), and the land under it if it is not yours": "Клетка холма стоит от {a} до {b} (дороже в середине гряды), плюс земля под ней, если она не ваша",
+  "{name}: {n} hill tiles under its approaches slow it to {now} movements an hour; levelled, {after}": "{name}: {n} клеток холмов в зоне захода — {now} движений в час; после выравнивания {after}", // context: a runway name, then how many movements an hour it makes now and would make after the hills under its approaches are levelled
+  "Yes: hills are under your approaches: drag the tool over them (the tiles are lit while you do)": "Да: холмы лежат в зоне захода: проведите инструментом по ним (клетки подсвечены)",
+  "Only when a hill is in your way: a runway or a terminal that does not fit, or a longer runway that stops at a ridge": "Только если холм мешает: полоса или терминал не помещаются, либо более длинная полоса упирается в гряду",
+  "No: there are no hills on this map": "Нет: на этой карте нет холмов",
+  "Level hills": "Разровнять холмы", // context: a build-bar tool: flattens hill tiles (not mountains) into flat ground
+  "Flattens hills into ground you can build on, by the tile (not mountains); the land under them becomes yours": "Разравнивает холмы в ровную землю, на которой можно строить, по клеткам (горы не трогает); земля под ними становится вашей",
+  "When a hill stands where a runway, an apron or a terminal should go, or under an approach and slows the landings: levelling turns it into flat ground you can build on. A tile in the middle of a ridge costs more than one at its edge; mountains stay.": "Когда холм стоит там, где нужны полоса, перрон или терминал, либо в зоне захода и замедляет посадки: разравнивание делает его ровной землёй, на которой можно строить. Клетка в середине гряды дороже, чем на краю; горы остаются.",
 };

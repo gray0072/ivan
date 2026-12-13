@@ -287,6 +287,28 @@ const BuildInfo = {
       case 'reclaim':
         L.push(tr('A tile of new ground costs {money}, and the water next to your land is the only place it can go', { money: M(RECLAIM_PRICE * priceMul()) }));
         break;
+      case 'levelHills': {
+        // (round 6 · group 7) the hills on the map, what a tile costs, and what the hills under the runways' approaches take now
+        let all = 0, mine = 0;
+        for (let i = 0; i < game.terrain.length; i++) if (game.terrain[i] === T_HILL) { all++; if (game.owned[i]) mine++; }
+        L.push(tr('Hills on the map: {n} tiles, {m} of them on your land; a mountain is never levelled', { n: fmtNum(all), m: fmtNum(mine) }));
+        L.push(tr('A hill tile costs {a} to {b} (more in the middle of a ridge), and the land under it if it is not yours', { a: M(HILLS_PRICE * priceMul()), b: M(HILLS_PRICE * priceMul() * (1 + HILLS_DEEP_K)) }));
+        let worst = null;
+        for (const b of Runways.list()) {
+          const z = runwayZones(b.axis, b.x, b.y, RUNWAY_TILES[b.len]);
+          let hill = 0, mount = 0;
+          for (const [x, y] of z.approach) { if (!inMap(x, y)) continue; const t = game.terrain[idx(x, y)]; if (t === T_HILL) hill++; else if (t === T_MOUNTAIN) mount++; }
+          if (!hill) continue;
+          const now = Runways.movesHour(b), after = now * runwayHillsK(mount) / runwayHillsK(hill + mount);
+          if (!worst || after - now > worst.after - worst.now) worst = { b, hill, now, after };
+        }
+        if (worst) {
+          L.push(tr('{name}: {n} hill tiles under its approaches slow it to {now} movements an hour; levelled, {after}', { name: Runways.label(worst.b), n: worst.hill, now: Math.round(worst.now), after: Math.round(worst.after) }));
+          yes(tr('Yes: hills are under your approaches: drag the tool over them (the tiles are lit while you do)'));
+        } else if (all) maybe(tr('Only when a hill is in your way: a runway or a terminal that does not fit, or a longer runway that stops at a ridge'));
+        else no(tr('No: there are no hills on this map'));
+        break;
+      }
       default: break;
     }
     // what it pays back (a building with an income)

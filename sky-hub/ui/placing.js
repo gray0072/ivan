@@ -45,10 +45,11 @@ const Placing = (() => {
   // the placement of tool t with the pointer at the map point (u, v): { o, check }
   function ghostAt(id, u, v) {
     const t = toolOf(id);
-    const key = (moving ? 'mv' + moving.b.id : '') + id + ':' + Math.floor(u * 2) + ':' + Math.floor(v * 2) + ':' + dir + (auto ? 'a' : 'm') + ':' + axis + ':' + MapView.version + ':' + Math.round(game.money / 1000);
+    const key = (moving ? 'mv' + moving.b.id : '') + id + ':' + Math.floor(u * 2) + ':' + Math.floor(v * 2) + ':' + dir + (auto ? 'a' : 'm') + ':' + axis + ':' + MapView.version + ':' + Math.round(game.money / 1000) + ':' + game.rank;
     if (ghostCache && ghostCache.key === key) return ghostCache.ghost;
     let o;
-    if (t.type === 'runway') o = { x: Math.floor(u), y: Math.floor(v), axis };
+    // (round 6 · group 7) a runway's ghost buys the land and fills the water beside it with the click (o.buy): the tip says how much
+    if (t.type === 'runway') o = { x: Math.floor(u), y: Math.floor(v), axis, buy: true };
     else {
       // (round 5 · group 3) a building with a front is turned to the taxiway, apron or road it touches, wherever the pointer is
       const best = auto && BuildBar.oriented(t) ? Facing.best(t.type, t.kind, u, v, dir) : null, d = best ? best.dir : dir;
@@ -125,10 +126,11 @@ const Placing = (() => {
   }
   // a single building (a click on the map, not a line): asked about when it costs a lot (a runway, a terminal); '' = build it
   function questionOne(c) {
-    if (!c || !c.ok || !(c.cost > 0)) return '';
-    const kind = confirmKind(c.cost), p = Math.round(c.cost / Math.max(1, game.money) * 100);
-    if (kind === 'share') return tr('Build for {money}? ({p} % of your money)', { money: fmtMoney(c.cost), p });
-    if (kind === 'keep') return tr('Build for {money}? Only {left} would be left', { money: fmtMoney(c.cost), left: fmtMoney(Math.max(0, game.money - c.cost)) });
+    const all = c ? (c.total || c.cost) : 0;
+    if (!c || !c.ok || !(all > 0)) return '';
+    const kind = confirmKind(all), p = Math.round(all / Math.max(1, game.money) * 100);
+    if (kind === 'share') return tr('Build for {money}? ({p} % of your money)', { money: fmtMoney(all), p });
+    if (kind === 'keep') return tr('Build for {money}? Only {left} would be left', { money: fmtMoney(all), left: fmtMoney(Math.max(0, game.money - all)) });
     return '';
   }
   function showAsk(text) {
@@ -168,14 +170,17 @@ const Placing = (() => {
     return html;
   }
   function ghostTip(c, t, v) {
-    const price = moving && !c.cost ? tr('Move: free') : fmtMoney(c.cost);
+    const all = c.total || c.cost;
+    const price = moving && !all ? tr('Move: free') : fmtMoney(all);
     let html;
     if (c.ok) html = '<b>' + esc(price) + '</b>';
     else if (c.short > 0) {
-      html = '<b>' + esc(price) + '</b> <span class="bad">' + esc(lackText(c.short, false, c.cost)) + '</span>';
+      html = '<b>' + esc(price) + '</b> <span class="bad">' + esc(lackText(c.short, false, all)) + '</span>';
       const a = loanAdvice(c.short);
       if (a) html += '<div class="warn">' + esc(a) + '</div>';
     } else html = '<span class="bad">' + esc(c.detail || c.reason || '') + '</span>';
+    // (round 6 · group 7) a runway that takes land and water with it says what, first: the amber tiles are bought, the blue ones filled
+    if (c.zones && (c.ok || c.soft || c.short > 0)) for (const s of runwayBuyLines(c)) html += '<div class="warn buyLine">' + esc(s) + '</div>';
     // a terminal that stands but will not work yet: yellow, and what it lacks
     if (c.ok && c.lacks && c.lacks.length) html += '<div class="crit">' + esc(tr('This terminal will not work yet: {list}', { list: c.lacks.join(', ') })) + '</div>';
     // (what a terminal lacks is said once, in the red line above)
@@ -249,9 +254,17 @@ const Placing = (() => {
       else {
         const w = (r.warnings || []).filter((s) => !/^(Clearing|Embankment|Money for)/.test(s));
         if (w.length) Hud.banner('⚠️ ' + w[0]);
+        else if (r.bought || r.filled) Hud.banner(buyBanner(r));
       }
     }
     return r;
+  }
+  // (round 6 · group 7) the line after a runway took land and water with it: "Land bought: 24 tiles · Water filled: 4 tiles · 76 M"
+  function buyBanner(r) {
+    const parts = [];
+    if (r.bought) parts.push(tr('Land bought: {n} tiles', { n: r.bought }));
+    if (r.filled) parts.push(tr('Water filled: {n} tiles', { n: r.filled }));
+    return '🏷️ ' + parts.join(' · ') + ' · ' + fmtMoney(r.cost);
   }
   // a line or a rectangle: asked about first when it costs a lot, else built at once
   function applyDrag(d) {

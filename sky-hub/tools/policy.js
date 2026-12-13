@@ -165,10 +165,11 @@ const Policy = {
       if (rw.len >= 3300) continue;
       const L = rw.len < 2500 ? 2500 : 3300;
       if (BUILDINGS.runway.unlock[L] > game.rank) continue;
-      const c = this.dry(() => extendCheck(rw, L));
-      if (!c.ok || !this.afford(c.cost + this.landCost(this.need(c)))) continue;
+      // (round 6 · group 7) the water beside the longer runway is filled in the same click (the Reclaim price, from its rank): the card's one-click button
+      const c = this.dry(() => extendCheck(rw, L, { reclaim: true }));
+      if (!c.ok || !this.afford(c.cost + (c.reclaim || 0) + this.landCost(this.need(c)))) continue;
       this.buy(this.need(c));
-      const r = this.note('lengthen ' + L, Actions.extendRunway(rw.id, L));
+      const r = this.note('lengthen ' + L, Actions.extendRunway(rw.id, L, true));
       if (r.ok) return;
     }
   },
@@ -710,12 +711,12 @@ const Policy = {
     if (!rw || rw.build || rw.len >= len) return;
     const L = rw.len < 2500 ? 2500 : 3300;
     if (BUILDINGS.runway.unlock[L] > game.rank) return this.want('runway ' + L, 'rank');
-    const c = this.dry(() => extendCheck(rw, L));
+    const c = this.dry(() => extendCheck(rw, L, { reclaim: true }));      // (round 6 · group 7: with the water beside it filled, as the card's one-click button does)
     if (!c.ok) return this.want('runway ' + L, c.reason);
     const land = this.landCost(this.need(c));
-    if (!this.afford(c.cost + land, true)) return this.want('runway ' + L, 'money');
+    if (!this.afford(c.cost + (c.reclaim || 0) + land, true)) return this.want('runway ' + L, 'money');
     this.buy(this.need(c));
-    const r = this.note('lengthen ' + L, Actions.extendRunway(rw.id, L));
+    const r = this.note('lengthen ' + L, Actions.extendRunway(rw.id, L, true));
     return r.ok ? this.got('runway ' + L) : this.want('runway ' + L, r.reason);
   },
   fire(cat) {

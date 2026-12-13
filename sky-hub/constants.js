@@ -53,6 +53,12 @@ const RECLAIM_PRICE = 14 * MIO;
 const RECLAIM_RANK = 3;
 const RECLAIM_REACH = 4;
 const FILL_PRICE = 6 * MIO;     // the embankment: per water tile filled under a runway, a taxiway, an apron or a road
+// round 6 · group 7: the Level hills tool (the Other tab, rank HILLS_RANK): a hill tile (not a mountain) becomes flat ground you own, for HILLS_PRICE × the price level;
+// a tile in the middle of a ridge costs up to HILLS_DEEP_K more (the share of its 8 neighbours that are hills or mountains: the hills have one height in the map, depth stands for it).
+// Water beside a runway (within RUNWAY_STRIP of it) is not allowed: the runway's one-click purchase reclaims it at RECLAIM_PRICE (from rank RECLAIM_RANK, any distance from the land)
+const HILLS_PRICE = 4 * MIO;
+const HILLS_DEEP_K = 1;
+const HILLS_RANK = 2;
 const BULLDOZE_PRICE = 0.05 * MIO;      // per tile the bulldozer clears of a paved layer or a fence
 const LAND_WATER_SHARE = 0.5;   // a water tile costs this share of the site's land price
 const HOUSE_BUY_MUL = 4;        // a house tile in a noise footprint costs this × the land price × (0.5 + its density)

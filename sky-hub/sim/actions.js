@@ -22,6 +22,7 @@ const Actions = {
     if (!c.ok) return this.fail(toolId, c);
     let b;
     if (tool.type === 'runway') {
+      takeLand(c);          // (round 6 · group 7) o.buy: the land and the water beside the runway are bought and filled with it
       b = addBuilding({ type: 'runway', x: c.fp.x, y: c.fp.y, w: c.fp.w, h: c.fp.h, dir: 0, axis: c.fp.axis, len: tool.len,
         value: Math.round(BUILDINGS.runway.price[tool.len] * priceMul()), since: game.month });
       prepareRunwayGround(c.zones);
@@ -37,9 +38,10 @@ const Actions = {
     }
     Finance.spend('build', c.cost);
     const nights = tool.type === 'runway' ? BUILDINGS.runway.nights[tool.len] : tool.type === 'terminal' ? TERMINALS[tool.kind][0].nights : BUILDINGS[tool.type].nights;
-    GameEvents.emit('placed', { b, cost: c.cost, nights, tool: toolId });
+    const all = c.cost + (c.land || 0) + (c.reclaim || 0);
+    GameEvents.emit('placed', { b, cost: all, nights, tool: toolId });
     Construction.start(b, nights);
-    return { ok: true, reason: null, cost: c.cost, b, warnings: c.warnings, lacks: c.lacks || [] };
+    return { ok: true, reason: null, cost: all, b, warnings: c.warnings, lacks: c.lacks || [], bought: c.buy ? c.buy.length : 0, filled: c.reclaim > 0 ? c.water.length : 0 };
   },
 
   // a line (taxiway, road, fence, bulldozer: an L) or a rectangle (apron, buyLand, buyHouses), as far as the money goes
@@ -66,10 +68,18 @@ const Actions = {
           game.terrain[i] = T_GRASS; game.elev[i] = 0; game.dens[i] = 0; game.owned[i] = 1;
           Finance.spend('build', s.cost - (s.land || 0));
           if (s.land) Finance.spend('land', s.land);
+          run.terrainV++;
+          break;
+        case 'levelHills':
+          game.terrain[i] = T_GRASS; game.elev[i] = 0; game.dens[i] = 0; game.owned[i] = 1;
+          Finance.spend('build', s.cost - (s.land || 0));
+          if (s.land) Finance.spend('land', s.land);
+          run.terrainV++;
           break;
         case 'buyHouses':
           game.terrain[i] = T_GRASS; game.dens[i] = 0; game.owned[i] = 1;
           Finance.spend('land', s.cost);
+          run.terrainV++;
           break;
         case 'bulldoze':
           if (s.b) {
@@ -95,6 +105,7 @@ const Actions = {
     if (tool.type === 'buyLand') GameEvents.emit('landBought', data);
     else if (tool.type === 'buyHouses') { run.zonesDirty = true; GameEvents.emit('housesBought', data); }
     else if (tool.type === 'reclaim') GameEvents.emit('reclaimed', data);
+    else if (tool.type === 'levelHills') { run.zonesDirty = true; GameEvents.emit('hillsLevelled', data); }
     else if (tool.type === 'bulldoze') GameEvents.emit('bulldozed', Object.assign(data, { refund }));
     else GameEvents.emit('lineBuilt', data);
     if (short) GameEvents.emit('cantBuild', { tool: toolId, reason: tr('Not enough money'), short: Math.max(1, Math.round(c.cost - spent)), cost: Math.round(c.cost) });
@@ -121,6 +132,7 @@ const Actions = {
     if (!c.ok) return this.fail('move', c);
     const from = { x: b.x, y: b.y, w: b.w, h: b.h };
     eachTile(b, (x, y, i) => { if (run.occ[i] === b.id) run.occ[i] = 0; });
+    if (b.type === 'runway') takeLand(c);          // (round 6 · group 7) o.buy: the land and the water beside the runway at the new place
     b.x = c.fp.x; b.y = c.fp.y; b.w = c.fp.w; b.h = c.fp.h;
     // (a moved runway keeps its pavement's age: a free move must not be a free resurfacing)
     if (b.type === 'runway') b.axis = c.fp.axis; else b.dir = c.fp.dir || 0;
@@ -131,8 +143,9 @@ const Actions = {
     if (c.cost > 0) Finance.spend('build', c.cost);
     mapChanged(from.x, from.y, from.x + from.w - 1, from.y + from.h - 1);
     mapChanged(b.x, b.y, b.x + b.w - 1, b.y + b.h - 1);
-    GameEvents.emit('moved', { b, from, cost: c.cost });
-    return { ok: true, reason: null, cost: c.cost, b, warnings: c.warnings, moveWarnings: c.moveWarnings || [] };
+    const all = c.cost + (c.land || 0) + (c.reclaim || 0);
+    GameEvents.emit('moved', { b, from, cost: all });
+    return { ok: true, reason: null, cost: all, b, warnings: c.warnings, moveWarnings: c.moveWarnings || [] };
   },
 
   // the terminal card's Expand: the next size on the same plot, built in nights; half capacity meanwhile
@@ -151,15 +164,10 @@ const Actions = {
   // the runway card's Lengthen: to `len` m where there is room (one end or both)
   // (playtest A40: `buy` — the land under the longer runway and its strip that is not yours is bought with it, one button)
   extendRunway(id, len, buy) {
-    const b = run.byId.get(id), c = extendCheck(b, len, buy ? { buyLand: true } : undefined);
+    const b = run.byId.get(id), c = extendCheck(b, len, buy ? { buyLand: true, reclaim: true } : undefined);
     if (!c.ok) return this.fail('extendRunway', c);
     const from = { fromLen: b.len, fromX: b.x, fromY: b.y };
-    if (c.buy && c.buy.length) {
-      for (const [x, y] of c.buy) game.owned[idx(x, y)] = 1;
-      Finance.spend('land', c.land);
-      mapChanged(Math.min(...c.buy.map((p) => p[0])), Math.min(...c.buy.map((p) => p[1])), Math.max(...c.buy.map((p) => p[0])), Math.max(...c.buy.map((p) => p[1])));
-      GameEvents.emit('landBought', { tool: 'buyLand', count: c.buy.length, cost: c.land, short: false });
-    }
+    takeLand(c);          // (round 6 · group 7) the land and the water beside the longer runway, in the same action
     Finance.spend('build', c.cost);
     b.x = c.fp.x; b.y = c.fp.y; b.w = c.fp.w; b.h = c.fp.h; b.len = len;
     b.since = game.month;           // new pavement
@@ -169,7 +177,7 @@ const Actions = {
     run.zonesDirty = true; run.linksDirty = true;
     GameEvents.emit('runwayExtendStarted', { b, from: from.fromLen, to: len, cost: c.cost, nights: c.nights });
     Construction.start(b, c.nights, from);
-    return { ok: true, reason: null, cost: c.cost + (c.land || 0), b };
+    return { ok: true, reason: null, cost: c.cost + (c.land || 0) + (c.reclaim || 0), b, bought: c.buy ? c.buy.length : 0, filled: c.reclaim > 0 ? c.water.length : 0 };
   },
 
   // an upgrade from the card: runway lights, ILS, fire trucks, ploughs, fuel trucks, a jet bridge
@@ -356,12 +364,33 @@ const Actions = {
   fail(tool, c) {
     // reason: the refusal itself (the same text for one tile or sixteen: the UI tells the strip's from the approach's by it);
     // detail: the same with its tile count ("…: 16 tiles") when there are several (round 5 · H3: the hint never matched it)
-    GameEvents.emit('cantBuild', { tool, reason: c.reason, detail: c.detail || c.reason, short: c.short || 0, cost: c.cost || 0 });
-    return { ok: false, reason: c.reason, detail: c.detail || c.reason, cost: c.cost || 0, short: c.short || 0, needs: c.needs || null };
+    // (round 6 · group 7: a runway's refusal for money names the whole price, the land and the water beside it with the runway: `total`)
+    const cost = c.total || c.cost || 0;
+    GameEvents.emit('cantBuild', { tool, reason: c.reason, detail: c.detail || c.reason, short: c.short || 0, cost });
+    return { ok: false, reason: c.reason, detail: c.detail || c.reason, cost, short: c.short || 0, needs: c.needs || null };
   }
 };
 
 // ── helpers that change the game (only Actions call them) ──
+
+// (round 6 · group 7) what a runway's one-click purchase takes with it: every tile of c.buy becomes yours (the land's price), and the water beside the
+// runway (c.water, when c.reclaim says it is paid for) becomes flat ground at the Reclaim tool's price. One booking each, one event each; nothing when c has neither
+function takeLand(c) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const grow = (x, y) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); };
+  if (c.buy && c.buy.length) {
+    for (const [x, y] of c.buy) { game.owned[idx(x, y)] = 1; grow(x, y); }
+    Finance.spend('land', c.land);
+    GameEvents.emit('landBought', { tool: 'buyLand', count: c.buy.length, cost: c.land, short: false });
+  }
+  if (c.reclaim > 0 && c.water && c.water.length) {
+    for (const [x, y] of c.water) { const i = idx(x, y); game.terrain[i] = T_GRASS; game.elev[i] = 0; game.dens[i] = 0; game.owned[i] = 1; grow(x, y); }
+    Finance.spend('build', c.reclaim);
+    run.terrainV++;
+    GameEvents.emit('reclaimed', { tool: 'reclaim', count: c.water.length, cost: c.reclaim, short: false });
+  }
+  if (x0 !== Infinity) mapChanged(x0, y0, x1, y1);
+}
 
 function addBuilding(props) {
   const id = nextId();

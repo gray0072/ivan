@@ -496,6 +496,7 @@ function loop(now) {
   Traffic.tick(dt, state === 'playing' && run.speed > 0);
   const v = state === 'playing' ? Placing.view() : { tool: null, ghost: null, line: null, hover: null };
   v.selected = Cards.building;
+  v.lengthen = Cards.preview;          // (round 6 · group 7) the card's planned lengthening: the new tiles, the land to buy, the water to fill
   const mv = MapModes.view(), tv = state === 'playing' ? Tray.view() : {};
   v.noise = mv.noise && inGame;
   v.roofless = mv.roofless && inGame;

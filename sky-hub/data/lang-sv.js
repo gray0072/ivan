@@ -1496,7 +1496,6 @@ const TEXT_SV = {
   "Movements an hour": "Rörelser i timmen",
   "Closed in a strong wind from": "Stängd vid kraftig vind från",
   "In a gale also from": "Vid storm även från",
-  "Buy {n} tiles and lengthen to {len} m": "Köp {n} rutor och förläng till {len} m",
   "No room for {len} m on this map: it cannot be done here": "Det finns inte plats för {len} m på den här kartan: det går inte att göra här",
   "Runway closed by crosswind": "Bana stängd av sidvind",
   "Runways closed by crosswind": "Banor stängda av sidvind",
@@ -1943,4 +1942,32 @@ const TEXT_SV = {
   "discount {p} % until {date}, then +{n} flights": "rabatt {p} % till {date}, sedan +{n} flygningar",
   "{name} now flies the {type} here": "{name} flyger nu {type} hit",
   "Others come later: {list}": "De andra kommer senare: {list}", // context: the cargo terminal info panel; {list} is airline names with what each still needs, e.g. "Bluebird (fire category 7: yours is 6)"
+  "Water beside the runway: reclaim land first": "Vatten bredvid banan: utvinn mark först", // context: the refusal when a runway's safety strip would have water in it; "reclaim" is the Reclaim land tool
+  "Water beside the runway: reclaim land first ({n} tiles)": "Vatten bredvid banan: utvinn mark först ({n} ruta)|Vatten bredvid banan: utvinn mark först ({n} rutor)",
+  "Land to buy: {n} tiles, {money}": "Mark att köpa: {n} ruta, {money}|Mark att köpa: {n} rutor, {money}",
+  "Water beside the runway to fill: {n} tiles, {money}": "Vatten bredvid banan att fylla: {n} ruta, {money}|Vatten bredvid banan att fylla: {n} rutor, {money}",
+  "Buy {n} tiles, reclaim {m}": "Köp {n} ruta, utvinn {m}|Köp {n} rutor, utvinn {m}", // context: the start of a one-click button: "Buy 24 tiles, reclaim 4 and lengthen to 2 500 m"
+  "Buy {n} tiles": "Köp {n} ruta|Köp {n} rutor", // context: the start of a one-click button: "Buy 24 tiles and lengthen to 2 500 m"
+  "Reclaim {m} tiles": "Utvinn {m} ruta|Utvinn {m} rutor", // context: the start of a one-click button: "Reclaim 4 tiles and lengthen to 2 500 m"; reclaiming = filling water with ground
+  "{what} and lengthen to {len} m": "{what} och förläng till {len} m", // context: {what} is "Buy 24 tiles", "Reclaim 4 tiles" or both
+  "Land {money}": "Mark {money}", // context: a part of the sum under a one-click button: "Land 36 M + reclaiming 28 M + lengthening 12 M = 76 M"
+  "reclaiming {money}": "utvinning {money}",
+  "lengthening": "förlängning", // context: a part of the sum: the price of the longer runway itself
+  "On the map for {len} m:": "På kartan för {len} m:",
+  "new runway": "ny bana", // context: legend colour on the map: the part of the runway that will be built
+  "land to buy": "mark att köpa", // context: legend colour on the map
+  "water to fill": "vatten att fylla", // context: legend colour on the map: water beside the runway that the purchase fills with ground
+  "Water beside the runway: {n} tiles. It works as it is; a new runway would need that land filled first": "Vatten bredvid banan: {n} ruta. Banan fungerar som den är, men en ny bana skulle kräva att marken fylls först|Vatten bredvid banan: {n} rutor. Banan fungerar som den är, men en ny bana skulle kräva att marken fylls först",
+  "Mountains cannot be levelled": "Berg går inte att jämna ut",
+  "Land bought: {n} tiles": "Mark köpt: {n} ruta|Mark köpt: {n} rutor",
+  "Water filled: {n} tiles": "Vatten fyllt: {n} ruta|Vatten fyllt: {n} rutor",
+  "Hills on the map: {n} tiles, {m} of them on your land; a mountain is never levelled": "Kullar på kartan: {n} rutor, {m} av dem på din mark; ett berg jämnas aldrig ut",
+  "A hill tile costs {a} to {b} (more in the middle of a ridge), and the land under it if it is not yours": "En kullruta kostar {a} till {b} (mer mitt i en ås), plus marken under den om den inte är din",
+  "{name}: {n} hill tiles under its approaches slow it to {now} movements an hour; levelled, {after}": "{name}: {n} kullrutor under inflygningen ger {now} rörelser i timmen; utjämnade {after}", // context: a runway name, then how many movements an hour it makes now and would make after the hills under its approaches are levelled
+  "Yes: hills are under your approaches: drag the tool over them (the tiles are lit while you do)": "Ja: kullar ligger under inflygningarna: dra verktyget över dem (rutorna är upplysta)",
+  "Only when a hill is in your way: a runway or a terminal that does not fit, or a longer runway that stops at a ridge": "Bara när en kulle är i vägen: en bana eller terminal som inte får plats, eller en längre bana som tar slut vid en ås",
+  "No: there are no hills on this map": "Nej: det finns inga kullar på den här kartan",
+  "Level hills": "Jämna kullar", // context: a build-bar tool: flattens hill tiles (not mountains) into flat ground
+  "Flattens hills into ground you can build on, by the tile (not mountains); the land under them becomes yours": "Jämnar kullar till mark du kan bygga på, per ruta (inte berg); marken under dem blir din",
+  "When a hill stands where a runway, an apron or a terminal should go, or under an approach and slows the landings: levelling turns it into flat ground you can build on. A tile in the middle of a ridge costs more than one at its edge; mountains stay.": "När en kulle står där en bana, ett förkläde eller en terminal ska ligga, eller under en inflygning och bromsar landningarna: utjämningen gör den till plan mark du kan bygga på. En ruta mitt i en ås kostar mer än en vid kanten; bergen står kvar.",
 };
