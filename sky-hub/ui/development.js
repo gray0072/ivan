@@ -129,7 +129,10 @@ const Development = (() => {
     else h += '<div class="advList">' + recs.map(recHtml).join('') + '</div>';
     if (view.saving) {
       const s = view.saving;
-      h += '<p class="fine advSave">' + esc(tr('Next, when the money is there: {name} ({price}, pays back in {t}); about {m} to save for.', { name: s.title.replace(/^[^:]*:\s*/, ''), price: fmtMoney(s.price), t: Invest.monthsText(s.pays), m: Number.isFinite(s.months) ? Ranks.monthsText(s.months) : '—' })) + '</p>';
+      // round 7 · A4: when the months to save are not known the clause is dropped (it read "about —")
+      const p = { name: s.title.replace(/^[^:]*:\s*/, ''), price: fmtMoney(s.price), t: Invest.monthsText(s.pays) };
+      h += '<p class="fine advSave">' + esc(Number.isFinite(s.months) ? tr('Next, when the money is there: {name} ({price}, pays back in {t}); about {m} to save for.', Object.assign(p, { m: Ranks.monthsText(s.months) }))
+        : tr('Next, when the money is there: {name} ({price}, pays back in {t}).', p)) + '</p>';
     }
     return h;
   }

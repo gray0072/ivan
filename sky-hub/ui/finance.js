@@ -60,25 +60,25 @@ const FinanceScreen = (() => {
   const SEASON_KIND_TEXT = { peak: 'a peak month: a rush of flights', quiet: 'a quiet month: fewer flights', normal: 'an ordinary month' };
   function season() {
     const o = Calendar.outlook(), n = Calendar.note(), mx = Math.max(...o.map((x) => x.k));
-    const mname = (mo) => tr(Calendar.monthName(mo));
-    let h = '<h3>' + esc(tr('Season')) + '</h3><p class="seasonLine"><b>' + esc(tr('{month}: demand ×{k}', { month: mname(game.month), k: n.now.k.toFixed(1) })) + '</b> · ' + esc(tr(SEASON_KIND_TEXT[n.now.kind])) + '</p>';
+    const mname = (mo, form) => Calendar.monthIn(mo, form);
+    let h = '<h3>' + esc(tr('Season')) + '</h3><p class="seasonLine"><b>' + esc(tr('{month}: demand ×{k}', { month: mname(game.month), k: fmtNum(n.now.k, 1) })) + '</b> · ' + esc(tr(SEASON_KIND_TEXT[n.now.kind])) + '</p>';
     // round 3 · U5: what the demand is made of — the season, a running campaign and a running promotion
     const base = Calendar.baseSeason(), pOn = Calendar.promoOn(), cOn0 = Calendar.campaignOn();
-    if (pOn || cOn0) h += '<p class="seasonLine fine">' + esc('×' + [tr('{k} season', { k: base.toFixed(1) })].concat(cOn0 ? [tr('{k} campaign', { k: CAMPAIGN_DEMAND })] : [], pOn ? [tr('{k} promotion', { k: PROMO_DEMAND })] : []).join(' × ')) + '</p>';
-    if (n.ahead) h += '<p class="seasonLine">' + esc(n.ahead.kind === 'peak' ? tr('{month} brings the rush: demand ×{k}', { month: mname(n.ahead.month), k: n.ahead.k.toFixed(1) })
-      : n.ahead.kind === 'quiet' ? tr('Quiet months from {month}: demand ×{k}', { month: mname(n.ahead.month), k: n.ahead.k.toFixed(1) })
-      : tr('From {month} the demand is back to ordinary', { month: mname(n.ahead.month) })) + '</p>';
+    if (pOn || cOn0) h += '<p class="seasonLine fine">' + esc('×' + [tr('{k} season', { k: fmtNum(base, 1) })].concat(cOn0 ? [tr('{k} campaign', { k: fmtDec(CAMPAIGN_DEMAND) })] : [], pOn ? [tr('{k} promotion', { k: fmtDec(PROMO_DEMAND) })] : []).join(' × ')) + '</p>';
+    if (n.ahead) h += '<p class="seasonLine">' + esc(n.ahead.kind === 'peak' ? tr('{month} brings the rush: demand ×{k}', { month: mname(n.ahead.month, 'loc'), k: fmtNum(n.ahead.k, 1) })
+      : n.ahead.kind === 'quiet' ? tr('Quiet months from {month}: demand ×{k}', { month: mname(n.ahead.month, 'loc'), k: fmtNum(n.ahead.k, 1) })
+      : tr('From {month} the demand is back to ordinary', { month: mname(n.ahead.month, 'gen') })) + '</p>';
     h += '<svg class="chart bars season" viewBox="0 0 240 46">' + o.map((x, i) => {
       const hgt = Math.max(2, 26 * x.k / mx), kind = Calendar.kindOf(x.rel);
       return '<rect x="' + (2 + i * 20) + '" y="' + (30 - hgt).toFixed(1) + '" width="16" height="' + hgt.toFixed(1) + '" rx="2" fill="' + (kind === 'peak' ? '#d18f00' : kind === 'quiet' ? '#4fa3e0' : '#8796a5') + '"' + (i === 0 ? ' stroke="#fff"' : '') + '><title>' +
-        esc(tr(MONTH_NAMES[x.m]) + ' ×' + x.k.toFixed(1)) + '</title></rect><text x="' + (10 + i * 20) + '" y="42" text-anchor="middle">' + esc(tr(MONTH_NAMES[x.m]).slice(0, 3)) + '</text>';
+        esc(tr(MONTH_NAMES[x.m]) + ' ×' + fmtNum(x.k, 1)) + '</title></rect><text x="' + (10 + i * 20) + '" y="42" text-anchor="middle">' + esc(tr(MONTH_NAMES[x.m]).slice(0, 3)) + '</text>';
     }).join('') + '</svg>';
     const p = game.promo, on = Calendar.promoOn(), high = !on && Calendar.baseSeason() >= PROMO_SEASON_MAX;
-    h += '<div class="btnRow"><button class="btn" data-promo="1"' + (on || high ? ' disabled' : '') + ' title="' + esc(tr('Stacks with the marketing campaign')) + '">' + esc(on ? tr('Promotion runs until {month}', { month: mname(p.until) }) : tr('Off-season promotion: {money} a month for {n} months, demand ×{x}', { money: fmtMoney(Calendar.promoCost()), n: PROMO_MONTHS, x: PROMO_DEMAND })) + '</button>' + (high ? '<span class="fine">' + esc(tr('Not now: the demand is already high')) + '</span>' : '') + '</div>' + needLine(on || high ? null : Calendar.promoCost());
+    h += '<div class="btnRow"><button class="btn" data-promo="1"' + (on || high ? ' disabled' : '') + ' title="' + esc(tr('Stacks with the marketing campaign')) + '">' + esc(on ? tr('Promotion runs until {month}', { month: mname(p.until, 'gen') }) : tr('Off-season promotion: {money} a month for {n} months, demand ×{x}', { money: fmtMoney(Calendar.promoCost()), n: PROMO_MONTHS, x: PROMO_DEMAND })) + '</button>' + (high ? '<span class="fine">' + esc(tr('Not now: the demand is already high')) + '</span>' : '') + '</div>' + needLine(on || high ? null : Calendar.promoCost());
     // round 2 · T2: the marketing campaign — more demand for money, from rank CAMPAIGN_RANK
     if (game.rank >= CAMPAIGN_RANK) {
       const cOn = Calendar.campaignOn(), c = game.campaign;
-      h += '<div class="btnRow"><button class="btn" data-campaign="1"' + (cOn ? ' disabled' : '') + '>' + esc(cOn ? tr('Campaign runs until {month}', { month: mname(c.until) })
+      h += '<div class="btnRow"><button class="btn" data-campaign="1"' + (cOn ? ' disabled' : '') + '>' + esc(cOn ? tr('Campaign runs until {month}', { month: mname(c.until, 'gen') })
         : tr('Marketing campaign: {money} a month for {n} months, demand ×{x}', { money: fmtMoney(Calendar.campaignCost()), n: CAMPAIGN_MONTHS, x: CAMPAIGN_DEMAND })) + '</button></div>' + needLine(cOn ? null : Calendar.campaignCost());
     }
     return h;
@@ -210,7 +210,7 @@ const FinanceScreen = (() => {
     let h = '<div id="finLoan" class="loanBlock"><h3>' + esc(tr('Loan')) + '</h3><div class="facts loanFacts">' +
       '<div><span>' + esc(tr('Borrowed')) + '</span><b>' + fmtMoney(L.loan) + '</b></div>' +
       '<div><span>' + esc(tr('Limit')) + '</span><b>' + fmtMoney(L.limit) + '</b></div>' +
-      '<div><span>' + esc(tr('Interest')) + '</span><b>' + tr('{p} % a year', { p: (L.rate * 100).toFixed(1).replace(/\.0$/, '') }) + ' · ' + fmtMoney(L.interest) + ' ' + esc(tr('a month')) + '</b></div>' +
+      '<div><span>' + esc(tr('Interest')) + '</span><b>' + tr('{p} % a year', { p: fmtDec(L.rate * 100) }) + ' · ' + fmtMoney(L.interest) + ' ' + esc(tr('a month')) + '</b></div>' +
       '<div title="' + esc(tr('Debt service: the loan interest as a share of what the airport earns before it')) + '"><span>' + esc(tr('Debt service of earnings')) + '</span><b class="' + cls + '">' + Math.round(share * 100) + ' %</b></div></div>' +
       '<p class="fine">' + esc(tr('Debt service: green under {a} %, amber up to {b} %, red above.', { a: Math.round(LOAN_SERVICE_WARN * 50), b: Math.round(LOAN_SERVICE_WARN * 100) })) + '</p>' +
       '<div class="btnRow">' + takeBtn(LOAN_STEP, tr('Take {money}', { money: fmtMoney(LOAN_STEP) })) + takeBtn(LOAN_BIG_STEP, tr('Take {money}', { money: fmtMoney(LOAN_BIG_STEP) })) +
@@ -218,19 +218,19 @@ const FinanceScreen = (() => {
       (L.room > 0 ? '' : '<p class="fine bad">' + esc(tr('The bank lends nothing more now: the loan has reached its limit of {money}.', { money: fmtMoney(L.limit) })) + '</p>');
     // round 4 · B29: what "the most" would make of the loan, in years of what the airport earns a year
     if (L.room > 0) h += '<p class="fine">' + esc(L.yearsMax === Infinity ? tr('The airport earns nothing yet to pay a loan back from.')
-      : tr('Taking the most makes the loan {x} years of what the airport earns a year (now {y}).', { x: L.yearsMax.toFixed(1), y: isFinite(L.years) ? L.years.toFixed(1) : '—' })) + '</p>';
+      : tr('Taking the most makes the loan {x} years of what the airport earns a year (now {y}).', { x: fmtNum(L.yearsMax, 1), y: isFinite(L.years) ? fmtNum(L.years, 1) : '—' })) + '</p>';
     if (L.loan > 0) h += '<div class="btnRow">' + repayBtn(LOAN_STEP, tr('Repay {money}', { money: fmtMoney(LOAN_STEP) })) + repayBtn(LOAN_BIG_STEP, tr('Repay {money}', { money: fmtMoney(LOAN_BIG_STEP) })) +
       repayBtn('max', can > 0 ? tr('Repay all possible: {money}', { money: fmtMoney(can) }) : tr('Repay all (no cash)')) + '</div>';
     // round 4 · B28: why the rate moves (Loans.rate: from rank LOAN_LEVERAGE_RANK it rises with the loan in years of the airport's income)
-    const lv = L.leverage, pct = (x) => (x * 100).toFixed(1).replace(/\.0$/, '');
-    h += '<p class="fine">' + esc(lv.active ? tr("The rate rises when the loan is over {n} × a year's income: you are at {x} ×.", { n: lv.free, x: lv.years.toFixed(1) })
+    const lv = L.leverage, pct = (x) => fmtDec(x * 100);
+    h += '<p class="fine">' + esc(lv.active ? tr("The rate rises when the loan is over {n} × a year's income: you are at {x} ×.", { n: lv.free, x: fmtNum(lv.years, 1) })
       : tr("From rank {r} the rate rises when the loan is over {n} × a year's income; with this loan it would be {p} % a year.", { r: lv.rank, n: lv.free, p: pct(lv.rateAtRank) })) + '</p>';
     // round 4 · second pass, G6: a loan near the limit pays more still
-    if (lv.active) h += '<p class="fine">' + esc(tr("A loan above {p} % of the bank's limit costs more still: up to × {x} the rate at the limit.", { p: Math.round(LOAN_ZONE_FROM * 100), x: (1 + LOAN_ZONE_K).toFixed(1) })) + '</p>';
+    if (lv.active) h += '<p class="fine">' + esc(tr("A loan above {p} % of the bank's limit costs more still: up to × {x} the rate at the limit.", { p: Math.round(LOAN_ZONE_FROM * 100), x: fmtNum(1 + LOAN_ZONE_K, 1) })) + '</p>';
     // round 4 · B30: the limit moves with what the airport earned over the year; a loan above it is not called in
     if (L.over > 0) h += '<p class="fine bad">' + esc(tr('The loan is {money} over the limit: the bank lends nothing more, and calls nothing in.', { money: fmtMoney(L.over) })) + '</p>';
     else if (L.fell > 0) h += '<p class="fine mid">' + esc(tr('The limit is {money} lower than its best this year (what the airport earns fell): that much less room.', { money: fmtMoney(L.fell) })) + '</p>';
-    return h + '<p class="fine">' + esc(tr('The bank lends up to a share of what is built plus {n} months of what the airport earns, but never more than {y} years of a year\'s earnings.', { n: LOAN_PROFIT_MONTHS, y: diff().loanYears })) + '</p>' +
+    return h + '<p class="fine">' + esc(tr('The bank lends up to a share of what is built plus {n} months of what the airport earns, but never more than {y} years of a year\'s earnings.', { n: LOAN_PROFIT_MONTHS, y: fmtDec(diff().loanYears), count: diff().loanYears })) + '</p>' +
       // (round 4 · second pass, G2/G6: the grants are not earnings; the first loan is only the start)
       '<p class="fine">' + esc(tr("The owner's and the state's grants do not count as earnings. The first loan is only the start: the next terminals take more, and the limit grows as the airport earns.")) + '</p></div>';
   }
@@ -268,7 +268,7 @@ const FinanceScreen = (() => {
     const rs = (e) => (e ? Finance.ops(e) : 0), rc = early ? rs(prev) : null, rp = rs(prev);
     const cell = (v) => (v === null ? '<td class="muted">—</td>' : '<td class="' + (v >= 0 ? 'ok' : 'bad') + '">' + (v >= 0 ? '+' : '−') + fmtMoney(Math.abs(v)) + '</td>');
     h += '<table class="lines result"><tr class="total"><td>' + esc(tr('Result of running the airport')) + '</td>' + cell(rc) + (prev ? cell(rp) : '<td></td>') + '</tr></table>';
-    h += '<p class="fine">' + esc(tr('The result is the income less the costs without building, land, systems bought and the loan: what running the airport earned.')) + '</p>';
+    h += '<p class="fine">' + esc(tr('The result is the income less the costs without building, land, systems and programmes bought, grants and the loan: what running the airport earned. The night report calls it \"Earned this month\".')) + '</p>';
     h += '<p class="fine">' + esc(early ? tr('The day has not been played yet: the column is last month as an estimate. At the night the month is counted from the played day, and the upkeep and wages are paid.')
       : tr('This month: the played day so far, 0 where nothing has happened yet. At the night the other days of the month are counted like it, and the upkeep and wages are paid.')) + '</p>';
     h += grantLine();

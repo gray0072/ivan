@@ -153,7 +153,7 @@ const NewGame = (() => {
           '<span class="muted">' + esc(tr(DIFFICULTY_TEXT[d])) + '</span>' +
           (need.loan > 0 ? '<span class="con">' + esc(tr('You will need a loan of about {money} before the first flight', { money: fmtMoney(need.loan) })) + '</span>' +
             // (round 4 · second pass, G6: the first loan is only the start — a bot borrows 190–200 M by rank 3)
-            '<span class="muted">' + esc(tr('Later you will borrow much more for the next terminals: the bank lends by what the airport earns, up to {y} years of it', { y: DIFFICULTY[d].loanYears })) + '</span>' : '') +
+            '<span class="muted">' + esc(tr('Later you will borrow much more for the next terminals: the bank lends by what the airport earns, up to {y} years of it', { y: fmtDec(DIFFICULTY[d].loanYears) })) + '</span>' : '') +
           '</button>';
       }).join('') + '</div>';
     } else {

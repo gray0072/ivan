@@ -62,6 +62,11 @@ const res = play({
     // G2: the owner's grants and the public-service grant are not what the airport earned (the bank's limit, the Result row), but the outlook of the money counts the recurring one
     const gi = j('[Finance.ops({ in: { landing: 10, grant: 5, pso: 3, loan: 7 }, out: { wages: 2, build: 9 } }), Finance.ops({ in: { landing: 10, grant: 5, pso: 3 }, out: { wages: 2 } }, true)]');
     check(gi[0] === 8 && gi[1] === 11, 'finance: Finance.ops leaves out the owner\'s grants and the public-service grant (counted back only for the outlook of the money)', gi);
+    // (round 7 · A8) the night report's lines add up: the loan repaid is not a cost, the loan taken not income; income − costs = the result (Finance.ops), and the rest moves the money
+    const op = j('Finance.opsParts({ in: { landing: 10, grant: 5, loan: 70, refund: 2 }, out: { wages: 2, build: 9, repay: 40, programmes: 3 } })');
+    check(op.income === 10 && op.costs === 2 && op.ops === 8 && op.built === 12 && op.gifts === 7 && op.loanIn === 70 && op.loanOut === 40, 'night report: income, costs, result, what was built, grants and the loan\'s moves are told apart', op);
+    check(op.income - op.costs + op.gifts - op.built + op.loanIn - op.loanOut === (10 + 5 + 70 + 2) - (2 + 9 + 40 + 3), 'night report: result + grants − built + loan taken − loan repaid = the change of the money', op);
+    check(j('Finance.ops({ in: { landing: 10, loan: 70 }, out: { wages: 2, repay: 40 } })') === 8, 'night report: the Finance screen\'s Result row is the same number (a loan repaid is not a cost)');
     // G1: "short" for a card is the nights' bottleneck lines of the year, not today's: three nights of twelve make it, one does not, and today's line alone (with a year behind) does not
     const sy = (hist, now) => r(`(() => { game.stats.shortHist = ${JSON.stringify(hist)}; run.investShort = { key: game.month + ':' + game.phase + ':' + game.clock + ':' + game.buildings.length, list: ${JSON.stringify(now ? [{ res: 'runway', term: null }] : [])} }; return Invest.shortYear((s) => s.res === 'runway'); })()`);
     const nights = (n) => Array.from({ length: 12 }, (_, i) => (i >= 12 - n ? [['runway', 0]] : []));

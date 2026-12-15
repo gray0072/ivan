@@ -45,7 +45,7 @@ const AirlinesScreen = (() => {
   function offerHtml(o) {
     const a = AIRLINES[o.airline], t = o.term && run.byId.get(o.term);
     let h = '<div class="offer"><div class="offerHead">' + logo(o.airline, 56) + '<div><h2>' + esc(label(o.airline)) + '</h2><p class="muted">' + esc(kindName(o.airline)) +
-      ' · ' + esc(tr('asks until {date}', { date: Calendar.label(o.until) })) + '</p></div></div>';
+      ' · ' + esc(tr('asks until {date}', { date: Calendar.label(o.until, 'gen') })) + '</p></div></div>';
     h += '<div class="facts">' +
       '<div><span>' + esc(tr('Flights a day')) + '</span><b>' + o.flights + '</b></div>' +
       '<div><span>' + esc(tr('Aircraft')) + '</span><b>' + esc(typeName(o.type)) + '</b></div>' +
@@ -76,10 +76,10 @@ const AirlinesScreen = (() => {
         if (best.far === k) tags.push(tr('Most money in 5 years'));
         if (best.flights === k && ev[k].after > ev.accept.after) tags.push(tr('Most flights later'));
       }
-      h += '<div class="term' + (k === 'accept' ? ' first' : '') + '"><button class="btn' + (k === 'accept' ? ' default' : '') + '" data-offer="' + k + '">' + esc(t.old ? tr('Discount for {y} years', { y: Math.round(t.months / 12) }) + ' (' + tr('+1 flight, −{p} % fees', { p: Math.round(t.cut * 100) }) + ')' : names[k]) + '</button><ul>' +
+      h += '<div class="term' + (k === 'accept' ? ' first' : '') + '"><button class="btn' + (k === 'accept' ? ' primary' : '') + '" data-offer="' + k + '">' + esc(t.old ? tr('Discount for {y} years', { y: Math.round(t.months / 12) }) + ' (' + tr('+1 flight, −{p} % fees', { p: Math.round(t.cut * 100) }) + ')' : names[k]) + '</button><ul>' +
         '<li>' + esc(tr('{n} flight a day now|{n} flights a day now', { n: t.flights })) + '</li>' +
         '<li>' + esc(t.cut ? tr('Fees −{p} % for {m} months', { p: Math.round(t.cut * 100), m: t.months }) : tr('Full fees')) + '</li>' +
-        (t.bonus ? '<li>' + esc(tr('When it ends: +{n} flights a day ({t} in all)', { n: t.bonus, t: t.flights + t.bonus })) + '</li>' : '');
+        (t.bonus ? '<li>' + esc(tr('When it ends: +{n} flight a day ({t} in all)|When it ends: +{n} flights a day ({t} in all)', { n: t.bonus, t: t.flights + t.bonus })) + '</li>' : '');
       if (v) {
         h += '<li class="money">' + esc(tr('Takes in: {a} in {h1} months, {b} in {h2} months, {c} in {h3} months', { a: fmtMoney(v.total[H[0]]), h1: H[0], b: fmtMoney(v.total[H[1]]), h2: H[1], c: fmtMoney(v.total[H[2]]), h3: H[2] })) + '</li>';
         if (k !== 'accept') h += '<li class="vs">' + esc(tr('Against full fees: {a} in {h1} months, {b} in {h2} months, {c} in {h3} months', { a: sign(v.vs[H[0]]), h1: H[0], b: sign(v.vs[H[1]]), h2: H[1], c: sign(v.vs[H[2]]), h3: H[2] })) + '</li>';
@@ -113,7 +113,7 @@ const AirlinesScreen = (() => {
       h += '<div class="alList">';
       for (const id of ids.filter((x) => filter === 'all' || AIRLINES[x].kind === filter).sort((x, y) => game.airlines[y].flights - game.airlines[x].flights)) {
         const al = game.airlines[id], t = al.term && run.byId.get(al.term);
-        const disc = al.disc && game.month < al.disc.until ? ' · ' + (al.disc.bonus ? tr('discount {p} % until {date}, then +{n} flights', { p: Math.round(al.disc.share * 100), date: Calendar.label(al.disc.until), n: al.disc.bonus }) : tr('discount {p} % until {date}', { p: Math.round(al.disc.share * 100), date: Calendar.label(al.disc.until) })) : '';
+        const disc = al.disc && game.month < al.disc.until ? ' · ' + (al.disc.bonus ? tr('discount {p} % until {date}, then +{n} flight|discount {p} % until {date}, then +{n} flights', { p: Math.round(al.disc.share * 100), date: Calendar.label(al.disc.until, 'gen'), n: al.disc.bonus }) : tr('discount {p} % until {date}', { p: Math.round(al.disc.share * 100), date: Calendar.label(al.disc.until, 'gen') })) : '';
         const why = Airlines.moodWhy(id);   // (playtest round 4 · D44: the cause beside the mood)
         h += '<div class="al">' + logo(id, 40) + '<div class="alMain"><b>' + esc(label(id)) + '</b><span class="muted">' + esc(kindName(id)) + ' · ' +
           esc(typeName(al.type)) + (t ? ' · ' + esc(tr(bName(t))) : '') + esc(disc) + (al.fallback ? ' ⚠️' : '') + '</span>' +

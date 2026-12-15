@@ -38,5 +38,8 @@ const NOTIFY_CLASS = {
   // ── no sound and no line ──
   newGame: 'quiet', loaded: 'quiet', mapChanged: 'quiet', money: 'quiet',
   flightDeparted: 'quiet', flightLanded: 'quiet', pushback: 'quiet', standAssigned: 'quiet', flightAtStand: 'quiet',
-  boardingStart: 'quiet', deiced: 'quiet', counterOpened: 'quiet', brandOpened: 'quiet'
+  boardingStart: 'quiet', deiced: 'quiet', counterOpened: 'quiet', brandOpened: 'quiet',
+  // ── sounds of the screen files that no sim event stands behind (ui/sounds.js once('<key>', '<sound>', fn, gap)) ──
+  chime: 'routine',   // the boarding chime of a plane near the camera: the airport running by itself
+  thunder: 'quiet'    // the roll after a lightning flash: the weather's own show, with its own 2 s guard
 };

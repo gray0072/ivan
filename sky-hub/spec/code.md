@@ -801,3 +801,12 @@ The rules, the numbers, the measurements and the owner's remark are in SPEC.md (
 - **Bot (`tools/policy.js`, `tools/bot.js`).** `services()` buys the next level by the advice's rule when it can pay it and 6 months of its running cost (`afford`, a loan allowed); `express()` (called from the bot's hands every step while `Policy.useExpress`) orders an express repair when a failure sends 30 % or more of its tasks to the tray, 30 minutes or more are left and the price is under 5 % of the money. `service` and `express` are taps (`TAPS`).
 - **Checks.** `tools/failures-check.js` (the rates, the repair time, the express repair, the money, determinism, an old save, the advice; `--play`; `--measure`), `tools/shots-service.js`; `tools/sim-files.js` loads the two new files. `Notify` needs nothing new beyond the two events in `data/notify.js`.
 - **Texts.** About 45 in `data/lang-ru.js` / `lang-sv.js` (the block at the end; the plural of the breakdowns badge with `|`).
+
+## Playtest round 7 · group A (2026-12-15)
+
+- **Keyboard default.** `.default` is what `Screens.pressDefault` presses; a spending button is `primary` (same look). `tools/default-check.js`.
+- **Sounds.** `once(ev, name, fn, gap, cls)` in `ui/sounds.js`; `data/notify.js` has `chime` and `thunder` (keys with no sim event); `tools/notify-check.js` reads every `once(` call; a class is not "stale" when a `once(` uses it.
+- **Texts of data/.** `BuildInfo.whyParams(type)` (sim/buildinfo.js) → the {params} of a building's `why` (standE, cargo), read by `ui/buildinfo.js` `whyOf`; `tools/data-texts-check.js`.
+- **Asks.** `Asks.met(l)`, `Asks.payLater()` (called from `Asks.check(true)`, i.e. at the night), `Asks.laterList()` rows carry `met`; `askDone` has `later: true` for such a grant (`ui/news.js`, the night report's "asks" rows too).
+- **Dates and numbers.** `Calendar.monthIn(month, form)`, `Calendar.label(month, form)` with `form` 'gen' | 'loc' (table keys "May [gen]", "May [loc]" through `trIn`); `fmtDec(v, dec = 1)` in `core/i18n.js` (one decimal in the language's mark, none when whole). Plural keys with `|` for "{n} place of {m} let", "+{n} flight", "{n} staff", "mood settles {n} point" (a param `count` picks the form when `n` is a signed string or another number comes first).
+- **Money of the month.** `Finance.opsParts(e, withPso)` → { income, costs, ops, built, gifts, loanIn, loanOut }; `Finance.ops` is its `ops`; `ui/nightreport.js` shows these parts.

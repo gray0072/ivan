@@ -26,7 +26,8 @@ const Advice = {
   toolName(t) {
     // round 3 · U9: "1 800 m runway": the length is not a runway number, and it never breaks across lines
     if (t.type === 'runway') return tr('{len} runway', { len: tr('{n} m', { n: fmtNum(t.len) }).replace(/ /g, '\u00A0') });
-    if (t.type === 'terminal') return tr('{kind} terminal', { kind: trIn('terminal', TERMINAL_KINDS[t.kind].name) });
+    // round 7 · A7: one whole text per kind ("{kind} terminal" gave "Лоукост терминал" next to "лоукост-терминал")
+    if (t.type === 'terminal') return t.kind === 'lcc' ? tr('Low-cost terminal') : t.kind === 'intl' ? tr('International terminal') : tr('Domestic terminal');
     return tr(t.name || BUILDINGS[t.type].name);
   },
   // the price of one placement (a drag tool: of one tile) at this country's prices

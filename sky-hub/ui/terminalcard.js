@@ -169,8 +169,9 @@ const TerminalCard = (() => {
     let h = row(tr('Shops and cafés bring you'), '<span class="ok">+' + esc(tr('{money} a month', { money: fmtMoney(s.rent + s.spend) })) + '</span>');
     h += row('· ' + tr('Rent paid by the tenants'), esc(fmtMoney(s.rent)));
     h += row('· ' + tr('Their customers add'), s.pax > 0 ? esc(fmtMoney(s.spend)) : '—');
-    h += '<p class="fine">' + esc(s.pax > 0 ? tr('{n} places of {m} let. The rent comes whatever the crowd; the rest needs passengers ({p} a day pass here). It costs you nothing: no fit-out, no wages, no upkeep.', { n: s.filled, m: s.places, p: fmtNum(s.pax) })
-      : tr('{n} places of {m} let. The rent comes whatever the crowd; the rest needs passengers. It costs you nothing: no fit-out, no wages, no upkeep.', { n: s.filled, m: s.places })) + '</p>';
+    // (round 7 · A7: "Сдано 2 мест из 2") the count is a plural of its own, the rest of the sentence a text of its own
+    h += '<p class="fine">' + esc(tr('{n} place of {m} let|{n} places of {m} let', { n: s.filled, m: s.places }) + '. ' + (s.pax > 0 ? tr('The rent comes whatever the crowd; the rest needs passengers ({p} a day pass here). It costs you nothing: no fit-out, no wages, no upkeep.', { p: fmtNum(s.pax) })
+      : tr('The rent comes whatever the crowd; the rest needs passengers. It costs you nothing: no fit-out, no wages, no upkeep.'))) + '</p>';
     return h;
   }
   // … and what the charges of its kind do (sim/terminal.js chargeInfo): the fees, the demand and the airlines' mood now and one step lower and higher
@@ -185,7 +186,7 @@ const TerminalCard = (() => {
       const up = CHARGE_ORDER.indexOf(s.level) > CHARGE_ORDER.indexOf(c.level), parts = [];
       parts.push('<span class="' + cls(s.feesPct, true) + '">' + esc(c.flights ? tr('fees {pct} % ({money} a month)', { pct: sg(s.feesPct) + Math.abs(s.feesPct), money: money(s.fees) }) : tr('fees {pct} %', { pct: sg(s.feesPct) + Math.abs(s.feesPct) })) + '</span>');
       parts.push('<span class="' + cls(s.demandPct, true) + '">' + esc(tr('demand {pct} % ({n} passengers a day)', { pct: sg(s.demandPct) + Math.abs(s.demandPct), n: sg(s.demandPax) + fmtNum(Math.abs(s.demandPax)) })) + '</span>');
-      if (s.mood) parts.push('<span class="' + cls(s.mood, true) + '">' + esc(tr('airlines\' mood settles {n} points', { n: sg(s.mood) + Math.abs(s.mood) })) + '</span>');
+      if (s.mood) parts.push('<span class="' + cls(s.mood, true) + '">' + esc(tr('airlines\' mood settles {n} point|airlines\' mood settles {n} points', { n: sg(s.mood) + Math.abs(s.mood), count: Math.abs(s.mood) })) + '</span>');
       h += '<p class="fine"><b>' + esc(up ? tr('Raise to {level}', { level: tr(lvName[s.level]) }) : tr('Lower to {level}', { level: tr(lvName[s.level]) })) + ':</b> ' + parts.join(' · ') + '. ' +
         esc(up ? tr('A new airline would start at mood {n} (under {g} airlines stop growing, under {l} they cut flights).', { n: s.start, g: GROW_MOOD, l: LEAVE_MOOD })
           : tr('A new airline would start at mood {n}.', { n: s.start })) + '</p>';

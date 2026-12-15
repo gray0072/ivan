@@ -39,10 +39,10 @@ const AskLine = (() => {
   function laterHtml(later, full) {
     let h = '<div class="laterHead"><b>' + esc(tr('Put off for later')) + '</b><button class="x" data-lclose="1" title="' + esc(tr('Close')) + '">✖</button></div>';
     h += later.map((l) => '<div class="laterRow"><div class="laterMain"><span class="askText" title="' + esc(l.text) + '">' + esc(l.text) + '</span>' +
-      '<small>' + esc(l.dismissed ? tr('Skipped by you') : tr('Put off by the owner')) + '</small></div>' +
+      '<small' + (l.met ? ' class="ok"' : '') + '>' + esc(l.met ? tr('Done already: the owner pays tonight') : l.dismissed ? tr('Skipped by you') : tr('Put off by the owner')) + '</small></div>' +
       '<b class="askGrant" title="' + esc(tr("The owner's grant")) + '">🪙 +' + esc(fmtMoney(l.grant)) + '</b>' +
-      '<button class="btn laterTake" data-take="' + esc(l.id) + '"' + (full ? ' disabled' : '') + '>' + esc(tr('Take')) + '</button></div>').join('');
-    if (full) h += '<p class="fine">' + esc(tr('Finish or skip one of the open asks first')) + '</p>';
+      (l.met ? '' : '<button class="btn laterTake" data-take="' + esc(l.id) + '"' + (full ? ' disabled' : '') + '>' + esc(tr('Take')) + '</button>') + '</div>').join('');
+    if (full && later.some((l) => !l.met)) h += '<p class="fine">' + esc(tr('Finish or skip one of the open asks first')) + '</p>';
     return h;
   }
   function updateLater(on) {

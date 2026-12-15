@@ -12,7 +12,7 @@ const ProgrammesUI = (() => {
     const id = p.id, lv = Programmes.level(id), max = Programmes.max(id), c = Programmes.check(id), cost = Programmes.cost(id);
     const top = id !== 'sponsor' && lv >= max;
     let sub = tr('Level {n} / {max}', { n: lv, max });
-    if (id === 'sponsor' && lv) sub += ' · ' + tr('until {month}', { month: Calendar.label(Programmes.state().sponsor.until) });
+    if (id === 'sponsor' && lv) sub += ' · ' + tr('until {month}', { month: Calendar.label(Programmes.state().sponsor.until, 'gen') });
     if (id === 'gala') sub = tr('Galas held: {n} / {max}', { n: lv, max });
     const label = id === 'gala' ? tr('Hold the gala: {money}', { money: fmtMoney(cost) })
       : id === 'sponsor' && lv >= max ? tr('Renew: {money}', { money: fmtMoney(cost) })
@@ -28,7 +28,7 @@ const ProgrammesUI = (() => {
       '<div class="fine">' + esc(tr(p.text, { x: Programmes.step(id) })) + '</div>' +
       (info.effect ? '<div class="fine">' + esc(info.effect) + '</div>' : '') + pay +
       (!c.ok && !top ? '<div class="fine">' + esc(Lacks.text(c, { price: false })) + '</div>' : '') + '</div>' +
-      (top ? '<b class="progDone">' + esc(tr('Top level')) + '</b>' : '<button class="btn' + (c.ok ? ' default' : '') + '" data-prog="' + id + '"' + (c.ok ? '' : ' disabled') + '>' + esc(label) + '</button>') + '</div>';
+      (top ? '<b class="progDone">' + esc(tr('Top level')) + '</b>' : '<button class="btn' + (c.ok ? ' primary' : '') + '" data-prog="' + id + '"' + (c.ok ? '' : ' disabled') + '>' + esc(label) + '</button>') + '</div>';
   }
 
   function html() {
@@ -36,7 +36,7 @@ const ProgrammesUI = (() => {
     if (!Programmes.open()) return h + '<p class="fine">' + esc(tr('Grand programmes open at rank {n}: noise insulation, a green programme, a staff academy, sponsorship and a yearly gala.', { n: PROG_RANK })) + '</p></div>';
     h += '<div class="progList">' + Programmes.list().map(card).join('') + '</div>';
     const pr = Programmes.prestige();
-    h += '<p class="fine">' + esc(pr.title ? tr('Prestige: the title "Airport of the decade" since {month}.', { month: Calendar.label(pr.title.month) })
+    h += '<p class="fine">' + esc(pr.title ? tr('Prestige: the title "Airport of the decade" since {month}.', { month: Calendar.label(pr.title.month, 'gen') })
       : tr('Prestige: {n} of {max} galas towards the title "Airport of the decade".', { n: pr.galas, max: pr.need })) + ' ' +
       esc(tr('A level costs {n} months of what the airport earns, and more with every level.', { n: PROG_COST_MONTHS })) + '</p>';
     return h + '</div>';

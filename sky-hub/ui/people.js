@@ -86,11 +86,11 @@ const PeopleUI = (() => {
       '<div><span>' + esc(tr('Away today')) + '</span><b class="' + (away >= 0.2 ? 'bad' : away >= 0.1 ? 'mid' : '') + '">' + Math.round(away * 100) + ' %</b></div></div></div>';
     // vetting, the union, strikes
     const notes = [];
-    if (!People.ready(id)) notes.push('<span class="badge mid">🔍 ' + esc(tr('New staff vetted until {date}: they do not count yet', { date: Calendar.label(d.vetting) })) + '</span>');
+    if (!People.ready(id)) notes.push('<span class="badge mid">🔍 ' + esc(tr('New staff vetted until {date}: they do not count yet', { date: Calendar.label(d.vetting, 'gen') })) + '</span>');
     const t = People.talk(id), s = game.people.strike;
     if (s && s.dept === id && People.striking(id)) notes.push('<span class="badge bad">✊ ' + esc(tr('On strike until the night: {p} more asked', { p: pct(s.demand) })) + '</span>');
     else if (game.people.strikeNext && game.people.strikeNext.dept === id) notes.push('<span class="badge mid">✊ ' + esc(tr('A strike is called for tomorrow')) + '</span>');
-    if (t) notes.push('<button class="btn small default" data-ppl="talks:' + id + '">✊ ' + esc(tr('{union} asks {p} more: answer by {date}', { union: union(id), p: pct(t.demand), date: Calendar.label(t.until) })) + ' ▸</button>');
+    if (t) notes.push('<button class="btn small default" data-ppl="talks:' + id + '">✊ ' + esc(tr('{union} asks {p} more: answer by {date}', { union: union(id), p: pct(t.demand), date: Calendar.label(t.until, 'gen') })) + ' ▸</button>');
     else notes.push('<span class="muted">' + esc(tr('{union}: next talks {date}', { union: union(id), date: Calendar.label(d.union.next) })) + '</span>');
     const tc = People.trainCheck(id);
     if (w.jobs && d.skill < SKILL_MAX) notes.push('<button class="btn small" data-ppl="train:' + id + '"' + (tc.ok ? '' : ' disabled') + '>🎓 ' + esc(tr('Train')) + ' · ' + fmtMoney(tc.cost) + '</button>' + (tc.ok ? '' : '<span class="bad">' + esc(Lacks.text(tc, { price: false })) + '</span>'));
@@ -164,7 +164,7 @@ const PeopleUI = (() => {
     if (view.offer === undefined || view.offer === null) view.offer = t.demand;
     const o = view.offer, ch = People.chance(id, o);
     h += '<p>' + esc(tr('The union of {dept} ({n} jobs, morale {m}) asks for {p} more pay. Answer by {date}; no answer counts as a refusal.', {
-      dept: deptName(id), n: jobs, m: Math.round(d.morale), p: pct(t.demand), date: Calendar.label(t.until) })) + '</p>';
+      dept: deptName(id), n: jobs, m: Math.round(d.morale), p: pct(t.demand), date: Calendar.label(t.until, 'gen') })) + '</p>';
     const max = t.demand + OFFER_OVER, steps = Math.round(max / OFFER_STEP);
     h += '<div class="offerBox"><div class="offerTop"><span>' + esc(tr('Your offer')) + '</span><b class="offerP">' + pct(o) + '</b></div>' +
       '<div class="offerCtl"><button class="mini" data-off="-1" aria-label="' + esc(tr('Less')) + '">−</button><input type="range" id="offerRange" min="0" max="' + steps + '" step="1" value="' + Math.round(o / OFFER_STEP) + '">' +

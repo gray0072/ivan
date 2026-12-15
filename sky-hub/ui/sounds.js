@@ -84,7 +84,7 @@ const Sounds = (() => {
   function thunder() {
     const w = game.day && game.phase === 'day' ? Weather.now(Month.now()) : null;
     const f = w && w.storm > 0.05 ? Sky.flash(performance.now() / 1000, w.storm) : 0;
-    if (f > 0.6 && flashWas <= 0.6) once('thunder', () => Sfx.thunder(0.4 + Math.random() * 0.8), 2);
+    if (f > 0.6 && flashWas <= 0.6) once('thunder', 'thunder', () => Sfx.thunder(0.4 + Math.random() * 0.8), 2);
     flashWas = f;
   }
   function update(playing) {
@@ -104,7 +104,7 @@ const Sounds = (() => {
       // a chime as boarding starts
       if (f.tr && f.tr.board !== null && !boarding.has(f.id)) {
         boarding.add(f.id);
-        if (d < hear * 0.6) once('chime', Sfx.chime, 3);
+        if (d < hear * 0.6) once('chime', 'chime', Sfx.chime, 3);
       }
     }
     let people = 0, claim = 0;

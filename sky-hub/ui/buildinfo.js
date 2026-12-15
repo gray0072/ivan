@@ -18,7 +18,7 @@ const BuildInfoUI = (() => {
   function opt(t) { return t.type === 'runway' ? { len: t.len } : t.type === 'terminal' ? { kind: t.kind } : {}; }
   function whyOf(t) {
     if (t.type === 'terminal') return tr(TERMINAL_KINDS[t.kind].why) + ' ' + tr(BUILDINGS.terminal.why);
-    return tr(t.why || (BUILDINGS[t.type] && BUILDINGS[t.type].why) || '');
+    return tr(t.why || (BUILDINGS[t.type] && BUILDINGS[t.type].why) || '', BuildInfo.whyParams(t.type));   // round 7 · A5: runway lengths from data/aircraft.js
   }
   function nightsOf(t) {
     if (t.type === 'runway') return BUILDINGS.runway.nights[t.len];

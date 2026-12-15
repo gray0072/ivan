@@ -86,7 +86,7 @@ const News = (() => {
 
   // ---------- the owner's asks ----------
   GameEvents.on('askNew', (e) => { if (live() && e.ask) news('🎯 ' + tr('The owner asks: {text}', { text: e.ask.text }), 'askNew'); });
-  GameEvents.on('askDone', (e) => { if (live() && e.ask) news('🎉 ' + tr('Done: {text} · +{money}', { text: e.ask.text, money: fmtMoney(e.grant || 0) }), 'askDone'); });
+  GameEvents.on('askDone', (e) => { if (live() && e.ask) news('🎉 ' + (e.later ? tr('The owner is pleased, this is done already: {text} · +{money}', { text: e.ask.text, money: fmtMoney(e.grant || 0) }) : tr('Done: {text} · +{money}', { text: e.ask.text, money: fmtMoney(e.grant || 0) })), 'askDone'); });
   // (round 3 · LATE) an ask that did not move for months goes to the later list and the next one opens
   GameEvents.on('askLater', (e) => { if (live() && e.ask) news('⏳ ' + tr('Put off for later: {text}', { text: e.ask.text }), 'askLater'); });
   GameEvents.on('askFailed', (e) => { if (live() && e.ask) news('❌ ' + tr('Too late for: {text}', { text: e.ask.text }), 'askFailed'); });

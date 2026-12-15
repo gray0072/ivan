@@ -12,7 +12,7 @@
 // FINALE_RANK the owner asks something new from the airport as it is (data/asks.js ASK_ENDLESS: an open entry then
 // carries its own `def`), so the list is never empty. paxYear / flights asks marked `scale` are the goal × the site's
 // share (Ranks.k). Used by sim/month.js, Actions (dismissAsk, takeAsk) and the HUD's ask line (`list()`, `laterList()`).
-// Events: askNew { ask }, askDone { ask, grant }, askFailed { ask }, askLater { ask }.
+// Events: askNew { ask }, askDone { ask, grant, later? } (later: a put-off ask found done at the night, round 7 · A6), askFailed { ask }, askLater { ask }.
 
 const Asks = {
   state() {
@@ -51,10 +51,10 @@ const Asks = {
       return { id: a.id, text: this.text(a), prog: p.prog, progText: p.text, grant: this.grant(a), since: o.since, how: p.done ? [] : this.how(a) };
     }).filter(Boolean);
   },
-  // the postponed and the dismissed asks, to take again: [{ id, text, grant, dismissed, since }]
+  // the postponed and the dismissed asks, to take again: [{ id, text, grant, dismissed, since, met }] (met: done already, paid at the night)
   laterList() {
     const s = this.state();
-    return s.later.map((l) => { const a = this.def(l.id); return a ? { id: a.id, text: this.text(a), grant: this.grant(a), dismissed: !!l.dismissed, since: l.month } : null; }).filter(Boolean);
+    return s.later.map((l) => { const a = this.def(l.id); return a ? { id: a.id, text: this.text(a), grant: this.grant(a), dismissed: !!l.dismissed, since: l.month, met: this.met(l) } : null; }).filter(Boolean);
   },
 
   // ── the checks ──
@@ -393,7 +393,30 @@ const Asks = {
         GameEvents.emit('askFailed', { ask: { id: a.id, text: this.text(a) } });
       } else if (this.stale(a, o, p)) this.postpone(o, a);
     }
+    if (night) for (const o of this.payLater()) out.push(o);
     this.fill();
+    return out;
+  },
+  // (round 7 · A6, rule 15 of docs/game-ui.md) a postponed or skipped ask whose goal is met by now is paid at the night, with its news line, and leaves the later list:
+  // the player did the thing while the ask was put away, so the owner is pleased and the list does not keep a row with a disabled "Take". The months-long goals (a meter, the moods)
+  // count their months only in an open ask, so they are not paid from here
+  met(l) {
+    const a = this.def(l.id);
+    if (!a || a.goal.kind === 'moods' || a.goal.kind === 'meter') return false;
+    const p = this.progress(a, null);
+    return !!p.done && !p.failed && this.feasible(a);
+  },
+  payLater() {
+    const s = this.state(), out = [];
+    for (const l of s.later.slice()) {
+      if (!this.met(l)) continue;
+      const a = this.def(l.id), grant = this.grant(a);
+      Finance.earn('grant', grant);
+      s.done[a.id] = { month: game.month, grant };
+      s.later = s.later.filter((x) => x !== l);
+      out.push({ id: a.id, grant, later: true });
+      GameEvents.emit('askDone', { ask: { id: a.id, text: this.text(a) }, grant, later: true });
+    }
     return out;
   },
   // the player says no to an ask: it is skipped (it can be taken again from the later list), the next one opens

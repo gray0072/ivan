@@ -55,7 +55,7 @@ const OpsCenter = (() => {
     }
     if (lv >= 1 && People.has(dom)) {
       const dept = People.dept(dom);
-      if (!People.ready(dom)) badge('🔍 ' + tr('Vetting until {date}', { date: Calendar.label(dept.vetting) }), 'mid');
+      if (!People.ready(dom)) badge('🔍 ' + tr('Vetting until {date}', { date: Calendar.label(dept.vetting, 'gen') }), 'mid');
       const away = People.away(dom);
       if (lv === 1 && away >= 0.1) {
         const july = Calendar.of(game.month).m === HOLIDAY_MONTH;

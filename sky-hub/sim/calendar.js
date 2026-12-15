@@ -11,10 +11,16 @@ const Calendar = {
     return { m: k % MONTHS_PER_YEAR, year: 1 + Math.floor(k / MONTHS_PER_YEAR) };
   },
   monthName(month) { return MONTH_NAMES[this.of(month).m]; },
-  // "May · year 3" in the current language
-  label(month) {
+  // (round 7 · A7) the month's name in the form the sentence needs: 'gen' — "until May", "from May" (Russian: до мая, с мая), 'loc' — "in May" (в мае);
+  // no form: the plain name. English keeps one form; a table without the entry "May [gen]" falls back to the plain name (trIn)
+  monthIn(month, form) {
+    const n = MONTH_NAMES[this.of(month).m];
+    return form ? trIn(form, n) : tr(n);
+  },
+  // "May · year 3" in the current language; `form`: 'gen' for "until {date}" (до мая · год 3), see monthIn
+  label(month, form) {
     const c = this.of(month);
-    return tr('{month} · year {year}', { month: tr(MONTH_NAMES[c.m]), year: c.year });
+    return tr('{month} · year {year}', { month: this.monthIn(month, form), year: c.year });
   },
   season(month) {
     const m = this.of(month).m;

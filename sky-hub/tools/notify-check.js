@@ -249,12 +249,26 @@ function unit() {
   }
   const missing = [...emitted].filter((e) => !classes[e]);
   check('every GameEvents.emit of sim/ is classified in data/notify.js', missing.length === 0, missing);
-  const stale = Object.keys(classes).filter((e) => !emitted.has(e));
-  check('no class for an event that is never emitted', stale.length === 0, stale);
   // the sounds the screen files play: every sound of ui/sounds.js is declared with an event's class
+  const soundsSrc = read('ui/sounds.js');
   const bad = [];
-  for (const m of read('ui/sounds.js').matchAll(/GameEvents\.on\('([A-Za-z]+)'/g)) if (!classes[m[1]]) bad.push(m[1]);
+  for (const m of soundsSrc.matchAll(/GameEvents\.on\('([A-Za-z]+)'/g)) if (!classes[m[1]]) bad.push(m[1]);
   check('every event ui/sounds.js listens to is classified', bad.length === 0, bad);
+  // (round 7 · A2) every call of once(ev, name, fn[, gap[, cls]]) in ui/sounds.js has this form: a string event with a class,
+  // a string sound name, then the function (the old once(name, fn, gap) threw "fn is not a function" at every boarding chime)
+  const onceKeys = new Set(), badOnce = [];
+  for (const m of soundsSrc.matchAll(/\bonce\(\s*([^\n]*)/g)) {
+    const line = m[1];
+    if (/^ev,\s*name,/.test(line)) continue;   // the definition: const once = (ev, name, fn, …) =>
+    const f = line.match(/^'([A-Za-z]+)',\s*'([A-Za-z]+)',\s*(\(|[A-Za-z][\w.]*\s*[,)]|e\.)/);
+    if (!f) { badOnce.push(m[0].slice(0, 60)); continue; }
+    onceKeys.add(f[1]);
+    if (!classes[f[1]]) badOnce.push(f[1] + ' has no class');
+  }
+  check('every once( call of ui/sounds.js is once(\'event\', \'sound\', fn, …) with a classified event', badOnce.length === 0 && onceKeys.size > 20, badOnce);
+  // (round 7 · A2) a class for an event nothing emits and nothing plays is stale (a sound-only key of once( is not)
+  const stale = Object.keys(classes).filter((e) => !emitted.has(e) && !onceKeys.has(e));
+  check('no class for an event that is never emitted', stale.length === 0, stale);
   // ── the failure's sound (owner's remark: "too intrusive") ──
   const audio = read('core/audio.js');
   const tb = audio.match(/Sfx\.sysDown = .*\n/);

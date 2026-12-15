@@ -1520,6 +1520,7 @@ table.lines.loanMoves td { color: #9fb0c3; }
 #laterPanel .laterRow { display: flex; align-items: center; gap: 6px; padding: 4px 0; border-top: 1px solid rgba(255,255,255,0.08); }
 #laterPanel .laterMain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 #laterPanel .laterMain small { color: #9fb0c3; font-size: 10.5px; }
+#laterPanel .laterMain small.ok { color: #7fd18b; }   /* round 7 · A6: a put-off ask that is done already, paid at the night */
 #laterPanel .askText { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
 #laterPanel .laterTake { flex: 0 0 auto; min-height: 28px; padding: 2px 12px; font-size: 12px; }
 #laterPanel .fine { margin: 4px 0 0; font-size: 11px; color: #ffb3ab; }

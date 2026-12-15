@@ -7,6 +7,7 @@
 //      missing" lines (Asks.how: no undefined / NaN, never throws). The A380 is asked exactly where a 3 300 m runway fits, and an airline that flies it exists in every country.
 //   2. The A380 chain, built by hand: with a 3 300 m runway, an F stand and fire category 10 faked into the airport, the first airline of the type
 //      (Emirates, Qatar) brings the A380 — also one that was already here with a 777 (it upgrades at the night) — and its flight is scheduled.
+//   2b. (round 7 · A6) a put-off ask (postponed by the owner or skipped by the player) whose goal is met is paid at the night with its news line and leaves the later list; not by the hour.
 //   3. Played: the bot plays to rank 6 on a few sites; at the end every ask is listed as done / failed / open (with Asks.how, what it still needs) / postponed / impossible here, with the
 //      month it was done. An open ask of the airline or aircraft kind (cargo, long-haul, first A380 flight) must say what it lacks, or be ready to be done.
 // Prints a table (asks x sites) and each failed check; exits 1 on a failure.
@@ -103,6 +104,27 @@ for (const a of asks) {
     }
   }
   console.log('A380 airlines by country: ' + sub.join(' | '));
+}
+
+// ── 2b. (round 7 · A6) a put-off ask whose goal is met is paid at the night and leaves the later list ──
+{
+  const cx = load({ minimal: true }), r = (q) => cx.run(q), j = (q) => JSON.parse(cx.run('JSON.stringify(' + q + ')'));
+  r('I18N.set("en", false)');
+  r('newGame({ country: "se", site: "capital", seed: 3, difficulty: "medium" }); MinimalAirport.build(); Construction.finishAll();');
+  // the ask "first" is met when the first flight has landed; "runway3" (a third runway) is not met here
+  r('game.asks = { open: [], done: { first: { month: 0, grant: 0, skipped: true, postponed: true }, runway3: { month: 0, grant: 0, skipped: true, dismissed: true } }, later: [{ id: "first", month: 0 }, { id: "runway3", month: 0, dismissed: true }], endless: 0 }; game.stats.firstFlight = true; globalThis.SEEN = []; GameEvents.on("askDone", (e) => SEEN.push(e));');
+  const before = j('({ money: game.money, list: Asks.laterList().map((l) => ({ id: l.id, met: l.met })) })');
+  check(before.list.find((l) => l.id === 'first').met === true && before.list.find((l) => l.id === 'runway3').met === false, 'the later list knows which asks are already done', before.list);
+  r('Asks.check(false)');
+  check(j('Asks.state().later.length') === 2, 'an hourly check does not pay a put-off ask (only the night does)');
+  const pays = j('Asks.check(true)');
+  const after = j('({ money: game.money, later: Asks.state().later.map((l) => l.id), done: Asks.state().done.first, seen: SEEN.map((e) => ({ id: e.ask.id, later: e.later, grant: e.grant })) })');
+  check(pays.length === 1 && pays[0].id === 'first' && pays[0].later === true && pays[0].grant > 0, 'at the night the met put-off ask pays its grant', pays);
+  check(after.later.length === 1 && after.later[0] === 'runway3', 'it leaves the later list, the one not met stays', after.later);
+  check(after.done && after.done.grant > 0 && !after.done.skipped, 'it is recorded as done with the grant', after.done);
+  check(after.seen.length === 1 && after.seen[0].later === true, 'one askDone event with later: true (the news line "The owner is pleased")', after.seen);
+  check(Math.round(after.money - before.money) >= pays[0].grant, 'the grant is in the money', { before: before.money, after: after.money, grant: pays[0].grant });
+  check(j('Asks.check(true)').length === 0, 'it is paid once');
 }
 
 if (STATIC) { done(); }

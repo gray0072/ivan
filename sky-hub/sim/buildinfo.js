@@ -25,6 +25,14 @@ const BuildInfo = {
   },
   // the types of which a second one adds nothing (every one of them is counted once: sim/market.js, sim/finance.js propertyOf, sim/systems.js …)
   ONE_IS_ENOUGH: ['busStop', 'rail', 'cargo', 'deice', 'power', 'towerS'],
+  // (round 7 · A5) the params of a building's static `why` (data/buildings.js): the runway lengths and the fire category in it come from
+  // data/aircraft.js, never typed into the text (a 777 needs the 3 300 m runway, not 2 500). `{len}` in the text is "2 500 m", unbreakable
+  whyParams(type) {
+    const len = (id) => tr('{n} m', { n: fmtNum(AIRCRAFT[id].runway) }).replace(/\s/g, '\u00A0');
+    if (type === 'standE') return { rwSmall: len('b789'), rwBig: len('b77w'), fire: AIRCRAFT.b789.fire };
+    if (type === 'cargo') return { rwC: len('atr72f'), rwE: len('b763f'), rwF: len('b748f') };
+    return undefined;
+  },
   // a short list of aircraft names: "A320neo, 737-800, ATR 72-600 and 3 more"
   names(ids, max) {
     const list = ids.map((id) => AIRCRAFT[id].name.replace(/^(Airbus|Boeing|Embraer|Bombardier|De Havilland) /, ''));

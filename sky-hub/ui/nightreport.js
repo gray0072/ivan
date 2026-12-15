@@ -47,7 +47,7 @@ const NightReport = (() => {
   // A block of its own, under the owner's letter: [{ html, act? }]
   function noticeBlock(list, esc) {
     if (!list || !list.length) return '';
-    const pct = (x) => (x * 100).toFixed(1).replace(/\.0$/, '');
+    const pct = (x) => fmtDec(x * 100);
     return '<div class="warns">' + list.map((n) => {
       if (n.kind === 'runout') {
         return '<p>⚠️ ' + esc(n.seasonal ? tr("At last year's pace the money runs out in {month}.", { month: n.label }) : tr('At this pace the money runs out in {month}.', { month: n.label })) + ' ' +
@@ -59,14 +59,19 @@ const NightReport = (() => {
     }).join('') + '</div>';
   }
 
-  function top(lines, n) {
-    return Object.keys(lines || {}).filter((k) => lines[k] > 0).sort((a, b) => lines[b] - lines[a]).slice(0, n);
+  function top(lines, n, skip) {
+    return Object.keys(lines || {}).filter((k) => lines[k] > 0 && !(skip && skip[k])).sort((a, b) => lines[b] - lines[a]).slice(0, n);
   }
+  // (round 7 · A8) the lines that are not income or costs of running the airport: the loan's moves, grants, refunds, what was built (Finance.opsParts is the one definition)
+  const NOT_IN = { loan: 1, refund: 1, cheat: 1, grant: 1, pso: 1 }, NOT_OUT = { repay: 1, build: 1, land: 1, systems: 1, programmes: 1 };
   function show(r) {
     const esc = (s) => String(s).replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch]));
     let h = '<h3>🌙 ' + esc(tr('{label} is over', { label: r.label })) + '<button class="x" data-act="close" aria-label="' + esc(tr('Close')) + '">✖</button></h3>';
-    // what a folded card (a phone in portrait with the tray full) shows: the month's change and the money
-    h += '<div class="nSum"><span>' + esc(tr('The month')) + ' <b class="' + (r.change >= 0 ? 'up' : 'down') + '">' + (r.change === undefined ? '' : signed(r.change)) + '</b></span><span>' +
+    // (round 7 · A8) the month's result is what running the airport earned, income less costs, the loan's moves and what was built apart (Finance.opsParts, the same number as the
+    // Finance screen's "Result of running the airport"); before, the loan repaid was a cost, and the lines did not add up
+    const OP = r.income !== undefined ? Finance.opsParts(r) : null;
+    // what a folded card (a phone in portrait with the tray full) shows: the month's result and the money
+    h += '<div class="nSum"><span>' + esc(tr('Earned this month')) + ' <b class="' + (OP && OP.ops < 0 ? 'down' : 'up') + '">' + (OP ? signed(OP.ops) : '') + '</b></span><span>' +
       esc(tr('Money')) + ' <b>🪙 ' + fmtMoney(r.money) + '</b></span></div><div class="nBody">';
     // the played day
     if (r.day && r.day.flights) {
@@ -99,16 +104,16 @@ const NightReport = (() => {
     // the money
     if (r.income !== undefined) {
       h += '<div class="sep"></div>';
-      h += row(tr('Income'), '+' + fmtMoney(r.income), 'good');
-      for (const k of top(r.in, 2)) h += row('· ' + lineName(k), fmtMoney(r.in[k]), 'sub');
-      h += row(tr('Costs'), '−' + fmtMoney(r.spent), 'bad');
-      for (const k of top(r.out, 2)) h += row('· ' + lineName(k), fmtMoney(r.out[k]), 'sub');
-      // the month's result is the running of the airport: building, land, systems and the loan's moves are not in it
-      const keep = (o, skip) => Object.keys(o || {}).reduce((a, k) => a + (skip.indexOf(k) >= 0 ? 0 : o[k] || 0), 0);
-      const ops = keep(r.in, ['loan', 'refund', 'cheat']) - keep(r.out, ['build', 'land', 'systems', 'repay']);
-      h += row(tr('The month'), signed(ops), ops >= 0 ? 'good' : 'bad');
-      const built = (r.out.build || 0) + (r.out.land || 0) + (r.out.systems || 0);
-      if (built > 0) h += row('· ' + tr('Building and systems, not counted'), '−' + fmtMoney(built), 'sub');
+      h += row(tr('Income'), '+' + fmtMoney(OP.income), 'good');
+      for (const k of top(r.in, 2, NOT_IN)) h += row('· ' + lineName(k), fmtMoney(r.in[k]), 'sub');
+      h += row(tr('Costs'), '−' + fmtMoney(OP.costs), 'bad');
+      for (const k of top(r.out, 2, NOT_OUT)) h += row('· ' + lineName(k), fmtMoney(r.out[k]), 'sub');
+      h += row(tr('Earned this month'), signed(OP.ops), OP.ops >= 0 ? 'good' : 'bad');
+      // what moved the money besides it, line by line, so that earned + these = the change of the money
+      if (OP.gifts) h += row('· ' + tr('Grants and refunds, not counted'), signed(OP.gifts), 'sub');
+      if (OP.built > 0) h += row('· ' + tr('Building, systems and programmes, not counted'), '−' + fmtMoney(OP.built), 'sub');
+      if (OP.loanIn > 0) h += row('· ' + tr('Loan taken'), '+' + fmtMoney(OP.loanIn), 'sub');
+      if (OP.loanOut > 0) h += row('· ' + tr('Loan repaid'), '−' + fmtMoney(OP.loanOut), 'sub');
     }
     h += row(tr('Money'), '🪙 ' + fmtMoney(r.money));
     if (r.loan) h += row(tr('Loan'), fmtMoney(r.loan));
@@ -129,7 +134,7 @@ const NightReport = (() => {
     const items = [];
     if (r.over) items.push('<b class="bad">📰 ' + esc(tr('The owner fired the director')) + '</b>');
     if (r.rank && r.rank.rank > r.rank.from) items.push('<b class="gold">🏆 ' + esc(tr('Rank {n} · {name}', { n: r.rank.rank, name: tr(r.rank.name) })) + '</b>');
-    for (const a of r.asks || []) { const d = Asks.def(a.id); if (d) items.push('🎉 ' + esc(tr('Done: {text} · +{money}', { text: Asks.text(d), money: fmtMoney(a.grant) }))); }
+    for (const a of r.asks || []) { const d = Asks.def(a.id); if (d) items.push('🎉 ' + esc(tr(a.later ? 'The owner is pleased, this is done already: {text} · +{money}' : 'Done: {text} · +{money}', { text: Asks.text(d), money: fmtMoney(a.grant) }))); }
     for (const ev of r.event || []) items.push((ev.icon || '📣') + ' ' + esc(tr(ev.name)) + (ev.kind === 'peak' ? ' · ' + esc(tr('more passengers this month')) : ''));
     if ((r.letters || []).indexOf('complaints') >= 0) {
       items.push('✉️ ' + esc(tr('The neighbours complain about the noise and the traffic')));
@@ -196,10 +201,10 @@ const NightReport = (() => {
     const outlook = [];       // round 3 · U4: the season and the weather are never cut off by the 9-line limit below
     // the season: the coming month's demand, and the change two months ahead (a seasonal country only)
     if (!r.over && Calendar.seasonal()) {
-      const n = Calendar.note(), mn = (mo) => tr(Calendar.monthName(mo));
-      if (n.ahead && n.ahead.kind === 'peak') outlook.push('☀️ ' + esc(tr('{month} brings the rush: demand ×{k}', { month: mn(n.ahead.month), k: n.ahead.k.toFixed(1) })));
-      else if (n.ahead && n.ahead.kind === 'quiet') outlook.push('🍂 ' + esc(tr('Quiet months from {month}: demand ×{k}', { month: mn(n.ahead.month), k: n.ahead.k.toFixed(1) })));
-      else if (n.now.kind !== 'normal') outlook.push((n.now.kind === 'peak' ? '☀️ ' : '🍂 ') + esc(tr('{label}: demand ×{k}', { label: r.next, k: n.now.k.toFixed(1) })));
+      const n = Calendar.note(), mn = (mo, form) => Calendar.monthIn(mo, form);
+      if (n.ahead && n.ahead.kind === 'peak') outlook.push('☀️ ' + esc(tr('{month} brings the rush: demand ×{k}', { month: mn(n.ahead.month, 'loc'), k: fmtNum(n.ahead.k, 1) })));
+      else if (n.ahead && n.ahead.kind === 'quiet') outlook.push('🍂 ' + esc(tr('Quiet months from {month}: demand ×{k}', { month: mn(n.ahead.month, 'loc'), k: fmtNum(n.ahead.k, 1) })));
+      else if (n.now.kind !== 'normal') outlook.push((n.now.kind === 'peak' ? '☀️ ' : '🍂 ') + esc(tr('{label}: demand ×{k}', { label: r.next, k: fmtNum(n.now.k, 1) })));
     }
     // next month's weather
     if (!r.over) {

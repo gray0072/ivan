@@ -81,14 +81,14 @@ const Hud = (() => {
     let text = '', kind = '';
     if (Calendar.seasonal()) {
       const n = Calendar.note();
-      if (n.now.kind !== 'normal') { kind = n.now.kind; text = (kind === 'peak' ? '▲×' : '▼×') + n.now.k.toFixed(1); }
+      if (n.now.kind !== 'normal') { kind = n.now.kind; text = (kind === 'peak' ? '▲×' : '▼×') + fmtNum(n.now.k, 1); }
       if (seasonMonth !== game.month) {
         const first = seasonMonth === null;
         seasonMonth = game.month;
         if (!first && n.ahead && n.ahead.in === 1 && typeof live === 'function' && live()) {
-          const mo = tr(Calendar.monthName(n.ahead.month)), k = n.ahead.k.toFixed(1);
-          news((n.ahead.kind === 'peak' ? '☀️ ' : n.ahead.kind === 'quiet' ? '🍂 ' : '📅 ') + (n.ahead.kind === 'peak' ? tr('{month} brings the rush: demand ×{k}', { month: mo, k })
-            : n.ahead.kind === 'quiet' ? tr('Quiet months from {month}: demand ×{k}', { month: mo, k }) : tr('From {month} the demand is back to ordinary', { month: mo })));
+          const mo = (form) => Calendar.monthIn(n.ahead.month, form), k = fmtNum(n.ahead.k, 1);
+          news((n.ahead.kind === 'peak' ? '☀️ ' : n.ahead.kind === 'quiet' ? '🍂 ' : '📅 ') + (n.ahead.kind === 'peak' ? tr('{month} brings the rush: demand ×{k}', { month: mo('loc'), k })
+            : n.ahead.kind === 'quiet' ? tr('Quiet months from {month}: demand ×{k}', { month: mo('loc'), k }) : tr('From {month} the demand is back to ordinary', { month: mo('gen') })));
         }
       }
     }

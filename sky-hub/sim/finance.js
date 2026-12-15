@@ -161,12 +161,17 @@ const Finance = {
   // without what was built or bought (round 4 · B34: the Finance screen's "Result of running the airport", the owner's letters, the money's outlook)
   // (round 4 · second pass, G2: without the owner's grants and the state's public-service grant — gifts that end, not what the airport earned: the bank's limit and the Result row
   // counted them, and a loan taken on a grant lost its limit when the grant ended; Debt.outlook counts the recurring public-service grant back in, the money does come)
-  ops(e, withPso) {
+  ops(e, withPso) { return this.opsParts(e, withPso).ops; },
+  // (round 7 · A8) the same result in its parts, for the screens that show them: { income, costs, ops (= income − costs), built (what was built or bought: not in the result),
+  // gifts (the owner's and the state's grants, refunds, cheats: not in it), loanIn, loanOut (the loan's moves: neither income nor cost) }. Income − costs = ops by construction,
+  // so the night report's lines add up and the Finance screen's "Result of running the airport" is the same number
+  opsParts(e, withPso) {
     const skipIn = { loan: 1, refund: 1, cheat: 1, grant: 1, pso: !withPso }, skipOut = { repay: 1, build: 1, land: 1, systems: 1, programmes: 1 };
-    let s = 0;
-    for (const k in e.in || {}) if (!skipIn[k]) s += e.in[k] || 0;
-    for (const k in e.out || {}) if (!skipOut[k]) s -= e.out[k] || 0;
-    return s;
+    const p = { income: 0, costs: 0, ops: 0, built: 0, gifts: 0, loanIn: 0, loanOut: 0 };
+    for (const k in e.in || {}) { const v = e.in[k] || 0; if (!skipIn[k]) p.income += v; else if (k === 'loan') p.loanIn += v; else p.gifts += v; }
+    for (const k in e.out || {}) { const v = e.out[k] || 0; if (!skipOut[k]) p.costs += v; else if (k === 'repay') p.loanOut += v; else p.built += v; }
+    p.ops = p.income - p.costs;
+    return p;
   },
   // what the airport earned a month lately: the mean of the last three closed months' income without the money borrowed, refunds,
   // cheats and the owner's grants (the marketing campaign's price)

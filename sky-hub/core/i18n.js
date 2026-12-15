@@ -133,6 +133,12 @@ function fmtNum(v, dec = 0) {
   return (neg && (+s) !== 0 ? '−' : '') + int + (frac ? u.dec + frac : '');
 }
 
+// (round 7 · A7) one decimal in the language's mark, none when the number is whole: 4.5 → "4,5" (Russian, Swedish), 6 → "6" — for years, multipliers and rates in a text
+function fmtDec(v, dec = 1) {
+  const r = Math.round(v * Math.pow(10, dec)) / Math.pow(10, dec);
+  return fmtNum(r, Number.isInteger(r) ? 0 : dec);
+}
+
 // money, no currency: under 10 000 whole ("4 700"), then thousands ("35 k"), then millions ("120 M", "1.5 M" under 10 M)
 function fmtMoney(v) {
   const u = MONEY_UNITS[I18N.lang] || MONEY_UNITS.en;

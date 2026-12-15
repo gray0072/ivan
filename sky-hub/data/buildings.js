@@ -63,7 +63,7 @@ const BUILDINGS = {
     upgrades: { bridge: { name: 'Jet bridge', price: 25 * MIO, unlock: 3, max: 1, staff: 1, contact: true, gives: 'Boards and unloads faster, no stairs truck' } } },
   standE: { name: 'Stand E', tab: 'apron', price: 10 * MIO, w: 2, h: 2, oriented: false, tall: false, nights: 0, unlock: 3,
     upkeep: 0.03, staff: 0, onApron: true, needs: ['taxi'], gives: 'A place for a 787, a 777 or an A330',
-    why: 'Build it when an airline with wide-body aircraft (787, 777, A330) wants to come: they do not land without an E stand, a 2 500 m runway and fire category 9. More of them when the E stands are short at the busy hours.',
+    why: 'Build it when an airline with wide-body aircraft (787, 777, A330) wants to come: they do not land without an E stand, a long enough runway ({rwSmall} for a 787 or an A330, {rwBig} for a 777) and fire category {fire}. More of them when the E stands are short at the busy hours.',
     upgrades: { bridge: { name: 'Jet bridge', price: 25 * MIO, unlock: 3, max: 1, staff: 1, contact: true, gives: 'Boards and unloads faster; the long-haul airlines need one' } } },
   standF: { name: 'Stand F', tab: 'apron', price: 18 * MIO, w: 2, h: 2, oriented: false, tall: false, nights: 0, unlock: 5,
     upkeep: 0.03, staff: 0, onApron: true, needs: ['taxi'], gives: 'A place for an A380',
@@ -119,7 +119,7 @@ const BUILDINGS = {
 
   cargo: { name: 'Cargo terminal', tab: 'terminals', price: 200 * MIO, w: 6, h: 4, oriented: true, joins: { front: 'apron', back: 'road' }, tall: true, nights: 4, unlock: 3,
     upkeep: 0.03, staff: 20, needs: ['road', 'apron'], gives: 'Lets cargo airlines come; rent from the forwarders',
-    why: 'Cargo airlines fly only to an airport with a cargo terminal. Build it when you want freighters (they pay by the tonne), after the passengers\' basics work: its rent alone does not pay for it, the freighters\' fees do. Small freighters (an ATR 72F, a 737F) need only a C stand and an 1 800 m runway, a 767F an E stand and 2 500 m; the big 747-8F needs an F stand and 3 300 m. Freight flights at night make noise.' },
+    why: 'Cargo airlines fly only to an airport with a cargo terminal. Build it when you want freighters (they pay by the tonne), after the passengers\' basics work: its rent alone does not pay for it, the freighters\' fees do. Small freighters (an ATR 72F, a 737F) need only a C stand and a {rwC} runway, a 767F an E stand and {rwE}; the big 747-8F needs an F stand and {rwF}. Freight flights at night make noise.' },
   hotel: { name: 'Hotel', tab: 'other', price: 150 * MIO, w: 2, h: 2, oriented: false, joins: { any: 'road' }, tall: true, nights: 4, unlock: 3,
     upkeep: 0.02, staff: 0, needs: ['road'], gives: 'Rent every month, more with more passengers',
     why: 'A building that earns rent and a share of what passengers spend, month by month: a way to put spare money to work once the airport is busy.' },
