@@ -47,6 +47,14 @@ Large parts of the rules live in `docs/`, one file per area. **When a task touch
 - **Code is organised into folders by meaning** (`lib/`, `core/`, `data/`, `art/`, `sim/`, `render/`, `ui/`; `world-aviation/` is the reference): data separate from code, logic that doesn't draw, play sounds or show messages but emits game events, shared state in one place, a thin main loop, a header comment on every file, plain scripts (not ES modules) loaded in dependency order. → [docs/code-layout.md](docs/code-layout.md)
 - **Version query strings on asset links.** Every `<link>`/`<script src>` referencing a local CSS/JS file must include a `?v=N` query string (e.g. `styles.css?v=2`), and that version must be bumped whenever the referenced file changes, so players don't need to clear their browser cache to see updates.
 
+## A batch of tasks
+
+When the user sends several tasks or fixes at once (a list, a playtest's findings), always work this way, without being asked again:
+
+- **Plan from simple to hard**: group related tasks so each group has a clear scope; write a short plan (the groups, in order) and then start at once, without waiting for an answer.
+- **Work through the groups one after another**, yourself or with agents, so your own context is not overloaded; agents that touch the same files (the language tables, `index.html`) run one at a time.
+- **One commit per group**: fewer commits, each logical and with a clear scope, its tests run before it.
+
 ## Projects
 
 Every project lives in its own folder at the repo root, named in kebab-case (part of the public URL: never renamed once published), with its `SPEC.md`, `index.html`, `styles.css`, `constants.js`, the main loop, its code folders, three READMEs, the icons, the manifest, `sw.js` and a screenshot. **Creating a project: read [docs/new-project.md](docs/new-project.md)** — the full layout and the steps (the spec agreed first, the gallery card, the root READMEs and `SPEC.md`). **A game's card** (the gallery and the root READMEs) carries its English name in every language, a description of at most 50 words, one to four tags from the list in `assets/gallery-lang.js` and its release date — the date of the game's first commit, under its old folder name too (`<time class="released" datetime="YYYY-MM-DD">`). **The games go from newest to oldest**: a new game's card goes first. `node tools/readme-games.js` writes the READMEs' games table from the gallery and checks these limits → [docs/new-project.md](docs/new-project.md#the-games-card).
