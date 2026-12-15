@@ -11,10 +11,14 @@
 //   · the firsts — the first offer, the first tray task, the first night report after a played day, the first new
 //     rank, the first time the tray overflows (teams, or Q before rank 2), the first time the money goes below zero
 //     (a loan), round 6 · group 2: the first system failure and the first queue that stays long with every desk open: each shown once, for HINT_MS, with a button to the screen it is about.
-// What was shown is remembered in skyHub.settings.v1 (`hintsSeen`), and `hints: false` there turns them all off (the
-// First-game hints switch on the start screen and in the pause; switching them on again shows them all again, and
-// so does the hint's own "No more hints" switch them off). game.js calls Hints.update every frame and Hints.start
-// when a game starts or continues.
+// Round 7 · group B (docs/game-ui.md rules 12 and 14): the stage hints come in every game — what was seen is kept in the game's save
+// (`game.ui.hintsSeen`; an older save takes the device's old `hintsSeen` of skyHub.settings.v1 once), and a hint counts as seen only after it
+// was on screen HINT_SEEN_MS (or its ✖ or its button was pressed); one cut short by a screen goes back to the front of the queue. One window
+// at a time: a hint waits, hidden and with its time stopped, while a building's card, the night report, a confirm bar, a question, the meters'
+// pop-up, the map modes' menu, the later list or an ask's detail is open, and a new one does not open meanwhile; the hint and the owner's asks
+// never cover each other (body.hintOver puts the asks out of sight while the hint lies over them). `hints: false` in the settings turns them
+// all off (the First-game hints switch on the start screen and in the pause; switching them on again shows them all again, and so does the
+// hint's own "No more hints" switch them off). game.js calls Hints.update every frame and Hints.start when a game starts or continues.
 
 const Hints = (() => {
   const box = document.getElementById('hint');
@@ -25,17 +29,18 @@ const Hints = (() => {
 
   // ---------- the setting ----------
   const on = () => Settings.get('hints') !== false;
-  const seenMap = () => Settings.get('hintsSeen') || {};
-  const seen = (id) => !!seenMap()[id];
-  function mark(id) {
-    if (seen(id)) return;
-    const s = Object.assign({}, seenMap());
-    s[id] = 1;
-    Settings.set('hintsSeen', s);
+  // (round 7 · group B) what this game has seen: game.ui.hintsSeen (null in a save from before: the device's list, once)
+  function seenMap() {
+    if (!game) return {};
+    if (!game.ui) game.ui = { hintsSeen: null, tucked: [] };
+    if (!game.ui.hintsSeen) game.ui.hintsSeen = Object.assign({}, Settings.get('hintsSeen') || {});
+    return game.ui.hintsSeen;
   }
+  const seen = (id) => !!seenMap()[id];
+  function mark(id) { if (game) seenMap()[id] = 1; }
   function setOn(v) {
     Settings.set('hints', !!v);
-    if (v) Settings.set('hintsSeen', {});
+    if (v) { Settings.set('hintsSeen', {}); if (game) { seenMap(); game.ui.hintsSeen = {}; } }
     queue.length = 0;
     hide();
     sync();
@@ -85,13 +90,14 @@ const Hints = (() => {
     },
     // session 4 · A2: rank 2 opens the people: the owner asks for the first team, and the second terminal wants a loan
     team: {
-      still: () => game.rank >= LEVEL_RANK[1] && !(game.people && People.teams().length),
-      make: () => ({ icon: '👷', text: tr('Rank 2: hire your first team (Finance, Departments) and its tasks leave your tray. A loan (Finance) pays for the second terminal.'), act: tr('Departments'), go: () => openScreen('finance', { tab: 'depts' }) })
+      still: () => game.rank >= LEVEL_RANK[1] && !(game.people && People.teams().length) && !!Systems.busiest(),
+      // (round 7 · group B) it names the busiest service and its button lands on that service's Hire (it opened the empty Departments tab before)
+      make: () => { const b = Systems.busiest(); return { icon: '👷', text: tr('Teams are open: hire one for {service} and its tasks leave your tray. A loan (Finance) pays for the second terminal.', { service: b ? tr(DOMAINS[b.dom].name) : '' }), act: tr('Hire a team'), go: () => OpsCenter.openHire() }; }
     },
     overflow: {
       still: trayFull,
       make: () => (game.rank >= LEVEL_RANK[1]
-        ? { icon: '👷', text: tr('The tray is overflowing: hire a team for the busiest service and its tasks leave your tray.'), act: tr('Ops centre'), go: () => openScreen('finance', { tab: 'ops' }) }
+        ? { icon: '👷', text: tr('The tray is overflowing: hire a team for the busiest service and its tasks leave your tray.'), act: tr('Ops centre'), go: () => OpsCenter.openHire() }
         : { icon: '👷', text: tr('The tray is overflowing: Q does the oldest task. From rank {n} teams can take tasks off your tray.', { n: LEVEL_RANK[1] }) })
     },
     // (round 6 · group 2) the first system failure: what it is, what it costs, what helps (the badge and the Ops centre say it again)
@@ -103,8 +109,8 @@ const Hints = (() => {
     // (round 6 · group 8) the first failure after rank 3 with no technical service: what it does and where it is
     service: {
       still: () => !!game.day && game.phase === 'day' && TechService.open() && TechService.level() === 0 && Systems.list().some((k) => Systems.down(k)),
-      make: () => { const c = TechService.check(1), f = TechService.forecast(0), g = TechService.forecast(1); return { icon: '🔧', text: tr('Systems break down often at higher ranks (about {a} times a year with yours). A technical service (Ops centre) cuts that to about {b} and mends them sooner, and its crew can mend a failure at once for a fee. The first level costs {price}.', { a: Math.round(f.fails), b: Math.round(g.fails), price: fmtMoney(c.price) }),
-        act: tr('Ops centre'), go: () => openScreen('finance', { tab: 'ops' }) }; }
+      make: () => { const c = TechService.check(1), f = TechService.forecast(0), g = TechService.forecast(1); return { icon: '🛠️', text: tr('Systems break down often at higher ranks (about {a} times a year with yours). A technical service (Ops centre) cuts that to about {b} and mends them sooner, and its engineers can mend a failure at once for a fee. The first level costs {price}.', { a: Math.round(f.fails), b: Math.round(g.fails), price: fmtMoney(c.price) }),
+        act: tr('Ops centre'), go: () => openScreen('finance', { tab: 'ops', dom: 'service' }) }; }
     },
     // … and the first queue that stays long with every desk open (the red badge shows it; before this it was a pop-up every hour)
     queue: {
@@ -170,7 +176,7 @@ const Hints = (() => {
     stripTold = true;
     showAtOnce('strip');
   }
-  const FIRST_ORDER = ['poor', 'strip', 'task', 'fuel', 'offer', 'debt', 'failure', 'service', 'queue', 'overflow', 'rules', 'rank', 'team', 'trucks', 'night'];
+  const FIRST_ORDER = ['poor', 'strip', 'task', 'fuel', 'offer', 'debt', 'failure', 'service', 'queue', 'overflow', 'rules', 'team', 'rank', 'trucks', 'night'];   // round 7 · group B: the first team before the rank's general hint
   function want(id) { if (on() && (!seen(id) || PER_GAME[id]) && queue.indexOf(id) < 0 && (!cur || cur.id !== id)) queue.push(id); }
   GameEvents.on('night', (e) => { if (e.report && e.report.day && e.report.day.flights) want('night'); });
   GameEvents.on('rank', (e) => { if (e.rank > e.from) { want('rank'); if (e.rank === LEVEL_RANK[1]) want('team'); } });
@@ -232,13 +238,20 @@ const Hints = (() => {
     cur = null;
     box.hidden = true;
     BuildBar.hint(null);
+    document.body.classList.remove('hintOver');
+  }
+  // (round 7 · group B, rule 12) another window is open over the map: a hint waits for it to close
+  const open = (id) => { const e = document.getElementById(id); return !!e && !e.hidden; };
+  function busy() {
+    return !!Cards.building || open('nightCard') || open('confirmBar') || open('askBox') || open('hudPop') || open('modeMenu') || open('laterPanel') ||
+      (typeof AskLine !== 'undefined' && AskLine.detailOpen);
   }
   box.addEventListener('click', (e) => {
     const b = e.target.closest('[data-hact]');
     if (!b || !cur) return;
     const h = cur;
-    if (b.dataset.hact === 'go' && h.go) { if (h.event) hide(); h.go(); }
-    else if (b.dataset.hact === 'x') { mark(h.id); hide(); Sfx.click(); }
+    if (b.dataset.hact === 'go' && h.go) { if (h.event) { if (!PER_GAME[h.id]) mark(h.id); hide(); } h.go(); }
+    else if (b.dataset.hact === 'x') { if (!PER_GAME[h.id]) mark(h.id); hide(); Sfx.click(); }
     else if (b.dataset.hact === 'off') { setOn(false); Sfx.click(); }
   });
   // under the banner while one shows over the same place (a phone in portrait), else under the HUD
@@ -259,12 +272,27 @@ const Hints = (() => {
     // (round 5 · H4) a phone shows one block of text at a time: the ghost's tip (and the ghost being placed) first, then the
     // banner, then the hint — which waits, unseen, and its time does not run meanwhile (update)
     const small = phone() && (Placing.busy || document.getElementById('tip').style.display === 'block' || parseFloat(getComputedStyle(bn).opacity) > 0.02);
-    box.classList.toggle('veiled', small || (!!n && n.left < hh.right && n.right > hh.left && top + hh.height + 4 > n.top));
+    const veil = small || busy() || (!!n && n.left < hh.right && n.right > hh.left && top + hh.height + 4 > n.top);
+    box.classList.toggle('veiled', veil);
+    // (round 7 · group B) the owner's asks under the hint step out of sight while it shows (visibility only: they keep their place, so this is measured the same every frame)
+    const over = !veil && ['askLine', 'laterChip'].some((id) => {
+      const e = document.getElementById(id);
+      if (!e || e.hidden) return false;
+      const r = e.getBoundingClientRect(), b = box.getBoundingClientRect();
+      return r.width > 0 && r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top;
+    });
+    document.body.classList.toggle('hintOver', over);
   }
 
   // ---------- every frame ----------
   function update(playing) {
-    if (!playing || !game || !on()) { lastFrame = 0; document.body.classList.remove('hinting'); if (cur || !box.hidden) { cur = null; box.hidden = true; BuildBar.hint(null); } return; }
+    if (!playing || !game || !on()) {
+      lastFrame = 0; document.body.classList.remove('hinting'); document.body.classList.remove('hintOver');
+      // (round 7 · group B) a screen opened over a stage hint that was not read yet: it goes back to the front of the queue and comes again after
+      if (cur && cur.event && game && on() && !cur.marked && queue.indexOf(cur.id) < 0) queue.unshift(cur.id);
+      if (cur || !box.hidden) { cur = null; box.hidden = true; BuildBar.hint(null); }
+      return;
+    }
     const now = performance.now();
     box.classList.toggle('under', !!Cards.building);
     if (!box.hidden) place();
@@ -274,6 +302,11 @@ const Hints = (() => {
     if (cur && cur.id === 'rules' && BuildBar.tool !== cur.toolAt) { hide(); return; }
     // a first that waits behind the tip, the banner or the night card is not on screen: its time does not run
     if (cur && cur.event && box.classList.contains('veiled') && lastFrame) cur.until += now - lastFrame;
+    // (round 7 · group B) … and it counts as seen once it was on screen HINT_SEEN_MS
+    else if (cur && cur.event && !box.hidden && lastFrame && !cur.marked) {
+      cur.shown = (cur.shown || 0) + now - lastFrame;
+      if (cur.shown >= HINT_SEEN_MS) { cur.marked = true; if (!PER_GAME[cur.id]) mark(cur.id); }
+    }
     lastFrame = now;
     if (now - checkAt < HINT_CHECK_MS || now < startAt) return;
     checkAt = now;
@@ -298,13 +331,14 @@ const Hints = (() => {
       return;
     }
     if (now < gapUntil) return;
+    // (round 7 · group B, rule 12) nothing new opens over another window: the queue waits
+    if (queue.length && (busy() || (phone() && Placing.busy))) return;
     // what needs the hands now first
     queue.sort((a, b) => FIRST_ORDER.indexOf(a) - FIRST_ORDER.indexOf(b));
     while (queue.length) {
       const id = queue.shift();
       if ((seen(id) && !PER_GAME[id]) || !FIRSTS[id].still()) continue;
-      if (!PER_GAME[id]) mark(id);
-      show(Object.assign({ id, event: true, toolAt: BuildBar.tool, until: now + (FIRSTS[id].ms || HINT_MS) }, FIRSTS[id].make()));
+      show(Object.assign({ id, event: true, shown: 0, marked: false, toolAt: BuildBar.tool, until: now + (FIRSTS[id].ms || HINT_MS) }, FIRSTS[id].make()));
       place();
       return;
     }

@@ -121,7 +121,7 @@ const News = (() => {
   });
   on('repaired', (e) => '🛠️ ' + tr('{name}: express repair for {money}, back {n} min sooner', { name: sysName(e.dom), money: fmtMoney(e.cost), n: Math.round(e.save) }) +
     (e.linked && e.linked.length ? ' · ' + tr('{n} more with it', { n: e.linked.length }) : ''));
-  on('serviceSet', (e) => (state === 'playing' ? '🔧 ' + (e.to ? tr('Technical service: {name}', { name: tr(SERVICE_LEVELS[e.to].name) }) : tr('Technical service closed')) : null));
+  on('serviceSet', (e) => (state === 'playing' ? '🛠️ ' + (e.to ? tr('Technical service: {name}', { name: tr(SERVICE_LEVELS[e.to].name) }) : tr('Technical service closed')) : null));
   on('systemUp', (e) => (Systems.level(e.dom) >= 2 ? '✅ ' + tr('{name} works again', { name: sysName(e.dom) }) : null));
   on('powerCut', (e) => '⚡ ' + (e.saved ? tr('A power cut: the backup power station kept the systems going') : tr('A power cut: {n} systems down', { n: e.systems })));
 

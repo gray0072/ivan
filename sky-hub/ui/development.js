@@ -23,6 +23,7 @@ const Development = (() => {
   function icon(e) {
     if (e.tool && TOOL_BY_ID[e.tool]) { const t = TOOL_BY_ID[e.tool]; return Cards.ICON[t.type] || (t.type === 'runway' ? '🛬' : t.drag ? '🛣️' : '🏗️'); }
     if (e.upgrade) return UP_ICON[e.id] || '🔧';
+    if (e.id === 'service') return '🛠️';      // (round 7 · group B) the technical service; 🔧 is the runways' maintenance
     return KIND_ICON[e.kind] || '';
   }
   // "Pays back in 2 y 3 mo · at double 1 y" (red when never), or "Needed, not paid back"
@@ -106,7 +107,7 @@ const Development = (() => {
     }
     const tag = pick ? 'button' : 'div';
     return '<' + tag + ' class="devItem' + (locked ? ' locked' : '') + (pick ? ' go' : '') + '"' +
-      (pick ? (e.kind === 'level' ? ' data-ops="1"' : e.kind === 'programmes' ? ' data-programmes="1"' : ' data-tool="' + e.tool + '"') : '') + '>' +
+      (pick ? (e.kind === 'level' ? ' data-ops="' + esc(e.id) + '"' : e.kind === 'programmes' ? ' data-programmes="1"' : ' data-tool="' + e.tool + '"') : '') + '>' +
       '<span class="devIcon">' + icon(e) + '</span><span class="devMain"><b>' + esc(e.name) + '</b>' +
       (sub ? '<small>' + sub + '</small>' : '') + why + (r.group === 'notworth' ? '' : paybackText(inv)) + '</span></' + tag + '>';
   }
@@ -152,7 +153,7 @@ const Development = (() => {
       if (b) { Iso.centerOn(b.x + b.w / 2, b.y + b.h / 2, Iso.cam.zoom); BuildBar.pick(null); Cards.open(b); }
       return;
     }
-    if (a.type === 'ops') { openScreen('finance', { tab: 'ops', dom: a.dom }); return; }
+    if (a.type === 'ops') { openScreen('finance', { tab: 'ops', dom: a.dom, step: a.step }); return; }     // (round 7 · group B) the row and its step
     if (a.type === 'screen') openScreen(a.name);
   }
 
@@ -191,7 +192,7 @@ const Development = (() => {
     if (!b) return;
     if (b.dataset.act === 'close') { closeScreen(); return; }
     if (b.dataset.adv !== undefined) { const r = recs[+b.dataset.adv]; if (r) doRec(r); return; }
-    if (b.dataset.ops) { openScreen('finance', { tab: 'ops' }); return; }
+    if (b.dataset.ops) { if (b.dataset.ops === 'level1') OpsCenter.openHire(); else openScreen('finance', { tab: 'ops' }); return; }
     if (b.dataset.programmes) { openScreen('finance', { tab: 'money', focus: 'prog' }); return; }
     if (b.dataset.tool) {
       const id = b.dataset.tool;
@@ -240,5 +241,7 @@ const Development = (() => {
     return h + '</table>';
   }
 
-  return { open, render, paybackHtml, paybackRows };
+  // (round 7 · group B) the same way to a place for the owner's asks' "Show me" (ui/asks.js): { type: 'tool' | 'card' | 'ops' | 'screen', … }
+  const go = (act) => doRec({ act });
+  return { open, render, go, paybackHtml, paybackRows };
 })();

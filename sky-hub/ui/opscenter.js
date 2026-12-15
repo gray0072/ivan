@@ -11,7 +11,11 @@
 // jobs — the choice Retrain or Fire with what each costs and does to morale, the unions and the Neighbours; then the
 // button that does it (Actions.setLevel). A Drill button for each system whose staff forgot the manual way, Drill all
 // at the top; round 6 · group 2: a card for every system that is down (what it means now, until when, what helps); round 6 · group 8: the technical service's row at the top of the list (its ladder 0–3, the breakdowns a year and the minutes a failure lasts before → after, the price, the crew and parts a month) and the failure card's Express repair button (price and minutes saved; a refusal says what is lacking).
-// ui/finance.js shows it (`html`, `click`); the cards link here with `focus(dom)`.
+// Round 7 · group B (the son: "a team can be hired only at rank 3"): before rank LEVEL_RANK[1] one card ("From rank 2 you hire teams here") and the services
+// with their tasks a day, no ladders; from then, while no team is hired, a callout on top names the busiest service (Systems.busiest) with its price and a
+// button that opens it at step 1; step 1 of a service still by hand reads "Hire · <price>"; a locked step is a padlock with its level's name and the ranks
+// are one line above the list; the technical service is hidden before SERVICE_RANK, then the LAST row, folded to one line while there is no system.
+// ui/finance.js shows it (`html`, `click`); the cards link here with `focus(dom, step)`, the calls to hire the first team with `openHire()`.
 
 const OpsCenter = (() => {
   const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
@@ -80,8 +84,12 @@ const OpsCenter = (() => {
     for (let k = 0; k < 4; k++) {
       const lock = k !== lv && Systems.locked(dom, k);
       const cls = (k === lv ? ' on' : '') + (lock ? ' locked' : '') + (open === dom && target === k && k !== lv ? ' picked' : '');
-      h += '<button class="step' + cls + '" data-ops="lv:' + dom + ':' + k + '" title="' + esc(tr(DOMAINS[dom].levels[k].name)) + '">' +
-        '<span>' + k + '</span><small>' + esc(lock ? '🔒 ' + tr('rank {n}', { n: LEVEL_RANK[k] }) : tr(LEVEL_NAMES[k])) + '</small></button>';
+      // (round 7 · group B) a locked step is a padlock (its level and rank in the title; the ranks are one line above the list); step 1 of a service
+      // still by hand says "Hire" and what the recruiting costs
+      const hire = k === 1 && lv === 0 && !lock;
+      const label = lock ? '🔒' : hire ? tr('Hire · {money}', { money: fmtMoney(Systems.check(dom, 1).cost) }) : tr(LEVEL_NAMES[k]);
+      h += '<button class="step' + cls + (hire ? ' hire' : '') + '" data-ops="lv:' + dom + ':' + k + '" title="' + esc(tr(DOMAINS[dom].levels[k].name) + (lock ? ' · ' + lock : '')) + '">' +
+        '<span>' + k + '</span><small>' + esc(label) + '</small></button>';
     }
     return h + '</div>';
   }
@@ -140,10 +148,7 @@ const OpsCenter = (() => {
   }
 
   // (playtest round 4 · D47) the jobs a day of a service: the last played day's, or today's so far when it is more
-  function jobsOf(dom) {
-    const a = (game.stats && game.stats.jobs && game.stats.jobs[dom]) || 0, b = (game.day && game.day.st && game.day.st.jobs && game.day.st.jobs[dom]) || 0;
-    return Math.max(a, b);
-  }
+  const jobsOf = (dom) => Systems.jobsADay(dom);
 
   // the card of a failure
   function failure(dom) {
@@ -160,25 +165,28 @@ const OpsCenter = (() => {
       (drill ? '<button class="mini act" data-ops="drill:' + dom + '"' + (drill.ok ? '' : ' disabled title="' + esc(Lacks.text(drill)) + '"') + '>🧯 ' + esc(tr('Drill day')) + ' <small>' + (drill.ok ? fmtMoney(drill.cost) : esc(Lacks.text(drill))) + '</small></button>' : '') + '</div>';
   }
 
-  // (round 6 · group 8) the technical service: a row like a service's (its level as a ladder, what it does in numbers), always open
-  const SVC_SHORT = ['None', 'Crew', 'Workshop', 'Round the clock'];
+  // (round 6 · group 8) the technical service: a row like a service's (its level as a ladder, what it does in numbers), open
+  // (round 7 · group B) not shown before SERVICE_RANK; the last row of the list, folded to one line while the airport has no system; icon 🛠️ (🔧 is the runways' maintenance)
   function serviceRow() {
+    if (!TechService.open()) return '';
     const lv = TechService.level(), open = TechService.open(), to = svcTarget === null ? Math.min(SERVICE_LEVELS.length - 1, lv + 1) : svcTarget;
     const hist = TechService.history(), n = Systems.list().length;
+    if (!n && !lv) return '<div class="svc folded" data-dom="service"><div class="svcHead"><div class="svcName"><span class="svcIcon">🛠️</span><span><b>' + esc(tr('Technical service')) + '</b><small>' +
+      esc(tr('Looks after the systems; you have none yet.')) + '</small></span></div></div></div>';
     let steps = '';
     for (let k = 0; k < SERVICE_LEVELS.length; k++) {
       const lock = k > lv && !open;
       steps += '<button class="step' + (k === lv ? ' on' : '') + (lock ? ' locked' : '') + (svcTarget === k && k !== lv ? ' picked' : '') + '" data-ops="svc:' + k + '" title="' + esc(tr(SERVICE_LEVELS[k].name)) + '">' +
-        '<span>' + k + '</span><small>' + esc(lock ? '🔒 ' + tr('rank {n}', { n: SERVICE_RANK }) : tr(SVC_SHORT[k])) + '</small></button>';
+        '<span>' + k + '</span><small>' + esc(lock ? '🔒 ' + tr('rank {n}', { n: SERVICE_RANK }) : tr(SERVICE_LEVELS[k].short)) + '</small></button>';
     }
     const badges = [];
     if (lv) badges.push('<span class="badge ok">' + esc(tr('{n} jobs', { n: TechService.jobs(lv) })) + '</span>');
     if (hist.months >= 2) badges.push('<span class="badge ' + (hist.n >= SERVICE_ADVICE_FAILS * hist.months / MONTHS_PER_YEAR ? 'mid' : 'ok') + '">' + esc(tr('{n} breakdown in {m} months|{n} breakdowns in {m} months', { n: hist.n, m: hist.months })) + '</span>');
-    let h = '<div class="svc open" data-dom="service"><div class="svcHead"><div class="svcName"><span class="svcIcon">🔧</span><span><b>' + esc(tr('Technical service')) + '</b><small>' + esc(tr(SERVICE_LEVELS[lv].name)) +
+    let h = '<div class="svc open" data-dom="service"><div class="svcHead"><div class="svcName"><span class="svcIcon">🛠️</span><span><b>' + esc(tr('Technical service')) + '</b><small>' + esc(tr(SERVICE_LEVELS[lv].name)) +
       (lv ? ' · ' + esc(tr('{money} a month', { money: fmtMoney(TechService.monthly()) })) : '') + '</small></span></div>' +
-      '<div class="ladder" role="group">' + steps + '</div><div class="svcStatus">' + badges.join('') + '</div></div>';
-    h += '<div class="svcDetail"><p class="fine">' + esc(tr('Looks after the systems: preventive maintenance makes breakdowns and failed updates rarer, and a repair takes less time. Its crew can also mend a failure at once for a fee (Express repair).')) + '</p>';
-    if (!n) h += '<p class="fine">' + esc(tr('You have no system yet: the service looks after systems (rank {n}).', { n: LEVEL_RANK[2] })) + '</p>';
+      '<div class="ladder svcLadder" role="group">' + steps + '</div><div class="svcStatus">' + badges.join('') + '</div></div>';
+    h += '<div class="svcDetail"><p class="fine">' + esc(tr('Looks after the systems: preventive maintenance makes breakdowns and failed updates rarer, and a repair takes less time. Its engineers can also mend a failure at once for a fee (Express repair).')) + '</p>';
+    if (!n) h += '<p class="fine">' + esc(tr('Looks after the systems; you have none yet.')) + '</p>';
     if (to !== lv && SERVICE_LEVELS[to]) {
       const c = TechService.check(to), a = TechService.forecast(lv), b = TechService.forecast(to), f = [];
       const fact = (k, v, cls) => f.push('<div><span>' + esc(k) + '</span><b' + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</b></div>');
@@ -205,11 +213,34 @@ const OpsCenter = (() => {
     return h + '</div></div>';
   }
 
+  // (round 7 · group B) before teams open: one card and the services with their tasks a day (the busiest first), no ladders and no padlocks
+  function early(ids) {
+    const rows = ids.map((k, i) => ({ k, i, n: jobsOf(k), t: DOMAINS[k].tasks.length > 0 })).sort((a, b) => b.n - a.n || a.i - b.i);
+    let h = '<div class="opsCallout"><b>👷 ' + esc(tr('From rank {n} you hire teams here. Until then the tasks are yours.', { n: LEVEL_RANK[1] })) + '</b></div>';
+    h += '<div class="svcList early">';
+    for (const r of rows) {
+      const D = DOMAINS[r.k];
+      h += '<div class="svc" data-dom="' + r.k + '"><div class="svcHead"><div class="svcName"><span class="svcIcon">' + D.icon + '</span><span><b>' + esc(tr(D.name)) + '</b><small>' +
+        esc(!r.t ? tr('Nobody: done as it comes') : r.n >= 1 ? tr('tasks a day by hand: ≈ {n}', { n: r.n }) : tr('You, from the tray')) + '</small></span></div></div></div>';
+    }
+    return h + '</div>';
+  }
+  // (round 7 · group B) teams are open and none is hired: the busiest service, its price and the way to its step 1
+  function callout() {
+    if (Systems.ids().some((k) => Systems.level(k) >= 1)) return '';
+    const b = Systems.busiest();
+    if (!b) return '';
+    const p = { service: tr(DOMAINS[b.dom].name), price: fmtMoney(Systems.check(b.dom, 1).cost), n: b.n };
+    return '<div class="opsCallout go"><span>👷 ' + esc(b.n >= 1 ? tr('Teams are open: hire one for {service} — {price}, its tasks leave your tray (≈ {n} a day).', p)
+      : tr('Teams are open: hire one for {service} — {price}, its tasks leave your tray.', p)) + '</span>' +
+      '<button class="btn small primary" data-ops="hire:' + b.dom + '">' + esc(tr('Hire a team')) + ' ▸</button></div>';
+  }
   function html() {
     const m = Finance.monthly(), ids = Systems.ids();
+    if (game.rank < LEVEL_RANK[1]) return early(ids);
     const n = [0, 0, 0, 0];
     for (const k of ids) n[Systems.level(k)]++;
-    let h = '<div class="facts">' +
+    let h = callout() + '<div class="facts">' +
       '<div><span>' + esc(tr('By hand · people · systems')) + '</span><b>' + n[0] + ' · ' + n[1] + ' · ' + (n[2] + n[3]) + '</b></div>' +
       '<div><span>' + esc(tr('Departments a month')) + '</span><b>' + fmtMoney(m.teams) + '</b></div>' +
       '<div><span>' + esc(tr('IT and licences a month')) + '</span><b>' + fmtMoney(m.it + m.licences) + '</b></div>' +
@@ -230,8 +261,10 @@ const OpsCenter = (() => {
     for (const k of Systems.list().filter((x) => Systems.down(x))) h += failure(k);
     if (msg) h += '<p class="opsMsg ' + (msg.bad ? 'bad' : 'ok') + '">' + esc(msg.text) +
       (msg.dept ? ' <button class="btn small" data-ops="chief:' + msg.dept + '">' + esc(tr('Choose a chief')) + ' ▸</button>' : '') + '</p>';
-    if (game.rank < LEVEL_RANK[1]) h += '<p class="fine">' + esc(tr('Teams open at rank {a}, systems at rank {b}, integrated systems at rank {c}. Until then the tray is yours.', { a: LEVEL_RANK[1], b: LEVEL_RANK[2], c: LEVEL_RANK[3] })) + '</p>';
-    h += '<div class="svcList">' + serviceRow();
+    // (round 7 · group B) the levels a later rank opens: one line, not a padlock with its rank on every row
+    if (game.rank < LEVEL_RANK[2]) h += '<p class="fine opsLater">🔒 ' + esc(tr('Systems open at rank {a}, integrated systems at rank {b}.', { a: LEVEL_RANK[2], b: LEVEL_RANK[3] })) + '</p>';
+    else if (game.rank < LEVEL_RANK[3]) h += '<p class="fine opsLater">🔒 ' + esc(tr('Integrated systems open at rank {n}.', { n: LEVEL_RANK[3] })) + '</p>';
+    h += '<div class="svcList">';
     for (const dom of ids) {
       const D = DOMAINS[dom], lv = Systems.level(dom), p = lv < 3 ? Systems.payback(dom) : null;
       const showPay = p && !Systems.locked(dom, p.to) && (p.to === 2 ? lv >= 1 : true);
@@ -244,7 +277,7 @@ const OpsCenter = (() => {
         ladder(dom) + '<div class="svcStatus">' + status(dom) + '</div></div>' +
         (open === dom ? detail(dom) : '') + '</div>';
     }
-    return h + '</div>';
+    return h + serviceRow() + '</div>';
   }
 
   // a button of the tab → true when it was one of ours (the caller renders again)
@@ -252,6 +285,7 @@ const OpsCenter = (() => {
     const a = b.dataset.ops;
     if (!a) return false;
     const [k, dom, x] = a.split(':');
+    if (k === 'hire') { focus(dom, 1); Sfx.click(); return true; }
     if (k === 'open') { if (open === dom) open = null; else { open = dom; target = null; how = 'retrain'; } Sfx.click(); return true; }
     if (k === 'lv') { const lv = +x; open = dom; target = lv === Systems.level(dom) ? null : lv; how = 'retrain'; msg = null; Sfx.click(); return true; }
     if (k === 'how') { how = dom; Sfx.click(); return true; }
@@ -296,9 +330,21 @@ const OpsCenter = (() => {
     return false;
   }
 
-  // open a service's row (a building's card links here)
-  function focus(dom) { open = dom; target = null; how = 'retrain'; msg = null; }
-  function reset() { msg = null; svcTarget = null; }
+  // open a service's row (a building's card links here); `step` picks a step of its ladder (by default step 1 of a service still by hand,
+  // when its team can be hired: the calls to hire land on the Hire button); the screen scrolls to the row (takeScroll)
+  let scrollTo = null;
+  function focus(dom, step) {
+    open = dom; how = 'retrain'; msg = null; scrollTo = dom;
+    const lv = Systems.level(dom), to = step !== undefined && step !== null ? +step : lv === 0 ? 1 : null;
+    target = to !== null && to !== lv && DOMAINS[dom] && DOMAINS[dom].levels[to] && !Systems.locked(dom, to) ? to : null;
+  }
+  function takeScroll() { const d = scrollTo; scrollTo = null; return d; }
+  // (round 7 · group B) every call to hire the first team (the hint, the rank card, Departments, the overflow hint) lands here: the busiest service at its step 1
+  function openHire(dom) {
+    const b = dom ? { dom } : Systems.busiest();
+    openScreen('finance', b ? { tab: 'ops', dom: b.dom, step: 1 } : { tab: 'ops' });
+  }
+  function reset() { msg = null; svcTarget = null; scrollTo = null; }
   // the services a building belongs to (its card's link)
   const BY_TYPE = {
     standC: ['stands'], standE: ['stands'], standF: ['stands'], fuel: ['turnaround'], bagHall: ['baggage'], bagSystem: ['baggage'],
@@ -312,5 +358,5 @@ const OpsCenter = (() => {
     return list;
   }
 
-  return { html, click, focus, reset, servicesOf, LEVEL_NAMES };
+  return { html, click, focus, takeScroll, openHire, reset, servicesOf, LEVEL_NAMES };
 })();

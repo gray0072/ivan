@@ -36,7 +36,7 @@ function tests() {
   check('the fuel ask opens as the airport works, before any flight', !!fuelAsk && !game.stats.firstFlight, Asks.state().open.map((o) => o.id));
   check('… it took the place of another ask, which waits its turn', Asks.state().open.length === ASKS_ACTIVE && Asks.state().open.map((o) => o.id).join() === 'first,fuel', Asks.state().open.map((o) => o.id));
   check('… next to the first ask', Asks.state().open.some((o) => o.id === 'first'));
-  check('… and says it is a truck of your own', /first fuel truck/.test(Asks.text(Asks.def('fuel'))) && /pays you/.test(Asks.text(Asks.def('fuel'))), Asks.text(Asks.def('fuel')));
+  check('… and says it is a truck of your own', /first fuel truck/.test(Asks.text(Asks.def('fuel'))) && /pays you/.test(Asks.why(Asks.def('fuel'))), Asks.text(Asks.def('fuel')) + ' / ' + Asks.why(Asks.def('fuel')));   // round 7 · group B: the why is in the detail
 
   // ── no farm: the supplier's truck, no fee, no wait, no fine ──
   check('no airport trucks without a farm', Turnaround.trucks() === 0, Turnaround.trucks());

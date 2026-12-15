@@ -280,6 +280,11 @@ const Hud = (() => {
     pop.style.left = Math.max(8, Math.min(Math.round(chip.left), window.innerWidth - pop.offsetWidth - 8)) + 'px';
     if (typeof Sfx !== 'undefined') Sfx.click();
   }
+  // (round 7 · group B) an ask's "Show me": the meters' pop-up open at its meter (what it gives, its causes, how to raise it)
+  function showMeter(key) {
+    popMeter = key;
+    if (popFor !== 'meters') popToggle('meters'); else { delete last.pop; popUpdate(); }
+  }
   el('paceChip').addEventListener('click', () => popToggle('pace'));
   el('metersChip').addEventListener('click', () => popToggle('meters'));
   document.addEventListener('pointerdown', (e) => { if (popFor && !e.target.closest('#hudPop, #paceChip, #metersChip')) popClose(); });
@@ -328,5 +333,5 @@ const Hud = (() => {
     refresh();
   }
 
-  return { update, refresh, banner, news, clearBanner, noiseLegend, setVisible, closePop: popClose };
+  return { update, refresh, banner, news, clearBanner, noiseLegend, setVisible, showMeter, closePop: popClose };
 })();

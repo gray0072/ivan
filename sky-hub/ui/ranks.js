@@ -4,7 +4,7 @@
 // the airport, what opened, a save checkpoint, the record time to this rank"): a festive
 // panel over the map (it stops the game) with confetti, the rank's number and name, the local paper's front page —
 // its masthead, the date and the town, the headline (Ranks.news) and a line on the year's passengers —, what the rank
-// opens (Ranks.opens), the time it took (months and real time played, Ranks.recordText) with "a new record" when it
+// opens (Ranks.opens; the services' levels are buttons to the Ops centre, round 7 · group B), the time it took (months and real time played, Ranks.recordText) with "a new record" when it
 // beat this difficulty's best, and the checkpoint the next dawn keeps; rank 6 is the final: "Airport of the year", and
 // the game goes on. Buttons: Continue, Development. Opened on the `rank` event (the night's or Shift+1…6) a moment
 // later (RANK_CARD_DELAY_MS: the record and the night report first) through openScreen('rank').
@@ -16,6 +16,7 @@ const RankCard = (() => {
   // a tool's own icon (the cards'), an upgrade's by what it is, else the kind's
   const UPGRADE_ICON = { lights: '💡', ils: '📡', bridge: '🌉' };
   function iconOf(o) {
+    if (o.id === 'service') return '🛠️';     // (round 7 · group B) the technical service; 🔧 is the runways' maintenance
     if (o.kind !== 'tool') return ICON[o.kind] || '';
     const t = BUILD_TOOLS.find((x) => x.id === o.id);
     return UPGRADE_ICON[o.id] || (t && Cards.ICON[t.type]) || ICON.tool;
@@ -52,7 +53,9 @@ const RankCard = (() => {
     const opens = (data.opens || []).filter((o) => o.kind !== 'final');
     if (opens.length) {
       h += '<p class="label">' + esc(tr('Now open')) + '</p><div class="opens">' +
-        opens.map((o) => '<span class="badge">' + iconOf(o) + ' ' + esc(nameOf(o)) + '</span>').join('') + '</div>';
+        // (round 7 · group B) the services' levels are a way to the Ops centre: the teams to the busiest service's Hire button
+        opens.map((o) => o.kind === 'level' ? '<button class="badge go" data-act="ops" data-lv="' + esc(o.id) + '">' + iconOf(o) + ' ' + esc(nameOf(o)) + ' ▸</button>'
+          : '<span class="badge">' + iconOf(o) + ' ' + esc(nameOf(o)) + '</span>').join('') + '</div>';
     }
     // (playtest round 4 · D7: this site's threshold, not the capital's 30 million: 27 in Spain, 15 in the north, about 7 in the valley)
     if (data.final) h += '<p class="tagline">' + esc(tr('{pax} passengers a year: the country\'s gateway to the world. The game goes on as long as you like.', { pax: Ranks.paxText(Ranks.need(6)) })) + '</p>';
@@ -81,6 +84,7 @@ const RankCard = (() => {
     if (b.dataset.act === 'close') closeScreen();
     if (b.dataset.act === 'dev') openScreen('development');
     if (b.dataset.act === 'loan') openScreen('finance', { focus: 'loan' });
+    if (b.dataset.act === 'ops') { if (b.dataset.lv === 'level1') OpsCenter.openHire(); else openScreen('finance', { tab: 'ops' }); }
   });
 
   // a new rank: the card a moment later (the record comes right after the rank, the night report with it)

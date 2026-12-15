@@ -2,47 +2,83 @@
 
 // Sky Hub — the owner's ask line (SPEC.md › Airport growth: the owner's asks; › Screens › Game: "the owner's ask
 // line"): at the bottom of the map, over the build bar, one small strip per open ask (Asks.list(): one or two) —
-// 🎯, its text, a progress bar with its count ("2 / 3"), the owner's grant and ✖ to say no (a second tap confirms:
-// Actions.dismissAsk, the next ask opens). Written again every ASK_REFRESH_MS. The asks' news lines (a new ask, one done with its grant, one that
-// can no longer be done) are in ui/news.js. game.js calls AskLine.update
-// every frame; the sounds are in ui/sounds.js. The later list (round 3 · LATE): a chip "Later (N)" under the asks
-// (#laterChip) opens a small panel (#laterPanel) with the postponed and the dismissed asks — text, grant, "Take"
-// (Actions.takeAsk; disabled with the reason while no ask place is free).
+// 🎯, its short title, a progress bar with its count ("2 / 3") — the first ask's five basics as icons with ticks —, the
+// owner's grant and ✖. Written again every ASK_REFRESH_MS. Round 7 · group B (docs/game-ui.md rules 5 and 15):
+//   · ✖ folds an ask away to the chip "🎯 The owner's asks: N ▸" (game.ui.tucked; the chip brings them all back) — it no
+//     longer says no to it;
+//   · a tap on an ask opens its detail under it: why (data/asks.js), how to do it in at most three lines (Asks.how, or the
+//     data's how line; the first ask: what is missing), "Show me" that goes to the place (Asks.target: a tool picked, a
+//     building's card, the Ops centre at the service and its step, a screen, the meters' pop-up, a map mode, the grand
+//     programmes) and "Give up this ask" — a second tap confirms (Actions.dismissAsk: it goes to the later list, the next
+//     one opens). While a detail is open the hints wait (ui/hints.js, AskLine.detailOpen).
+// The asks' news lines (a new ask, one done with its grant, one that can no longer be done) are in ui/news.js. game.js
+// calls AskLine.update every frame; the sounds are in ui/sounds.js. The later list (round 3 · LATE): a chip "Later (N)"
+// under the asks (#laterChip) opens a small panel (#laterPanel) with the postponed and the given-up asks — text, grant,
+// "Take" (Actions.takeAsk; disabled with the reason while no ask place is free).
 
 const AskLine = (() => {
   const box = document.getElementById('askLine');
   const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
-  let at = 0, lastHtml = '', sure = null, howOpen = null;   // howOpen: the ask whose "what is missing" lines are shown in full (a tap on them)
+  let at = 0, lastHtml = '', sure = null, detail = null;   // sure: the ask whose "Give up" waits for its second tap; detail: the ask whose detail is open
   const chip = document.getElementById('laterChip'), panel = document.getElementById('laterPanel');
   let laterOpen = false, lastChip = '', lastPanel = '';
   // the list folded to one chip (desktop: a compact corner list; the choice is remembered in the settings)
   let folded = null;        // read from the settings at the first look (they load after this file)
-
+  // the asks folded away one by one with their ✖ (kept in the game: game.ui.tucked)
+  function tucked() {
+    if (!game.ui) game.ui = { hintsSeen: null, tucked: [] };
+    if (!game.ui.tucked) game.ui.tucked = [];
+    return game.ui.tucked;
+  }
+  // the first ask's five basics as icons: done ✔, under construction ⏳, built but not working ⚠️, missing dimmed
+  const PART_ICON = { terminal: '🏢', stand: '🅿️', runway: '🛬', tower: '🗼', fire: '🚒' };
+  const PART_MARK = { done: '✔', building: '⏳', broken: '⚠️', missing: '' };
+  const PART_NAME = { terminal: 'terminal', stand: 'stands', runway: 'runway', tower: 'control tower', fire: 'fire station' };
+  function partsHtml(parts) {
+    return '<span class="askParts">' + parts.map((p) => '<span class="part ' + p.state + '" title="' + esc(tr(PART_NAME[p.key])) + '">' + PART_ICON[p.key] +
+      (PART_MARK[p.state] ? '<i>' + PART_MARK[p.state] + '</i>' : '') + '</span>').join('') + '</span>';
+  }
+  // the detail of an ask: why, how (at most three lines), Show me, Give up
+  function detailHtml(a) {
+    const lines = [];
+    if (a.why) lines.push(a.why);
+    if (a.parts && a.progText) lines.push(a.progText);
+    const how = (a.how || []).length ? a.how : a.howText ? [a.howText] : [];
+    for (const l of how) if (lines.length < 3) lines.push(l);
+    return '<div class="askDetail">' + lines.map((l) => '<p>' + esc(l) + '</p>').join('') + '<div class="askActs">' +
+      (a.target ? '<button class="btn small primary" data-go="' + esc(a.id) + '">' + esc(tr('Show me')) + ' ▸</button>' : '') +
+      '<button class="askGiveUp' + (sure === a.id ? ' sure' : '') + '" data-giveup="' + esc(a.id) + '">' + esc(sure === a.id ? tr('Sure? Give it up') : tr('Give up this ask')) + '</button></div></div>';
+  }
   function html(list) {
     if (folded === null) folded = Settings.get('asksFolded') === true;
+    const tk = tucked(), shown = folded ? [] : list.filter((a) => tk.indexOf(a.id) < 0), hidden = list.length - shown.length;
     box.classList.toggle('folded', folded);
-    // the fold chip is the LAST child (CSS `order: -1` puts it first on screen, so :nth-child rules over the asks hold)
-    const fold = '<button class="askFold" data-fold="1" title="' + esc(folded ? tr('Show the owner\'s asks') : tr('Hide the owner\'s asks')) + '">🎯 ' +
-      esc(tr('The owner\'s asks: {n}', { n: list.length })) + ' ' + (folded ? '▸' : '▾') + '</button>';
-    return list.map((a) => {
+    if (detail && !shown.some((a) => a.id === detail)) detail = null;
+    // the fold chip is the LAST child (CSS `order: -1` puts it first on screen, so :nth-child rules over the asks hold); with asks folded away it shows on every screen
+    const fold = '<button class="askFold' + (hidden ? ' tucked' : '') + '" data-fold="1" title="' + esc(hidden ? tr('Show the owner\'s asks') : tr('Hide the owner\'s asks')) + '">🎯 ' +
+      esc(tr('The owner\'s asks: {n}', { n: hidden || list.length })) + ' ' + (hidden ? '▸' : '▾') + '</button>';
+    return shown.map((a) => {
       const p = Math.round(clamp(a.prog || 0, 0, 1) * 100);
-      const no = sure === a.id, how = a.how && a.how.length ? a.how : null;
-      return '<div class="ask" data-ask="' + esc(a.id) + '"><span class="askIcon">🎯</span>' +
-        '<div class="askMain"><span class="askText" title="' + esc(a.text) + '">' + esc(a.text) + '</span>' +
-        '<span class="askProg"><span class="bar"><span style="width:' + p + '%"></span></span>' + (a.progText ? '<small' + (a.progText.length > 12 ? ' class="long"' : '') + '>' + esc(a.progText) + '</small>' : '') + '</span>' +
-        (how ? '<small class="askHow' + (howOpen === a.id ? ' wide' : '') + '" data-how="' + esc(a.id) + '" title="' + esc(how.join('. ')) + '">' + esc(howOpen === a.id ? how.join('. ') : how[0]) + '</small>' : '') + '</div>' +
+      const how = a.how && a.how.length ? a.how : null;
+      const prog = a.parts ? partsHtml(a.parts)
+        : '<span class="bar"><span style="width:' + p + '%"></span></span>' + (a.progText ? '<small' + (a.progText.length > 12 ? ' class="long"' : '') + '>' + esc(a.progText) + '</small>' : '');
+      return '<div class="ask' + (detail === a.id ? ' open' : '') + '" data-ask="' + esc(a.id) + '"><span class="askIcon">🎯</span>' +
+        '<div class="askMain" data-open="' + esc(a.id) + '"><span class="askText" title="' + esc(a.text) + '">' + esc(a.text) + '</span>' +
+        '<span class="askProg">' + prog + '</span>' +
+        (how && detail !== a.id ? '<small class="askHow">' + esc(how[0]) + '</small>' : '') + '</div>' +
         '<b class="askGrant" title="' + esc(tr("The owner's grant")) + '">🪙 +' + esc(fmtMoney(a.grant)) + '</b>' +
-        '<button class="askNo' + (no ? ' sure' : '') + '" data-no="' + esc(a.id) + '" title="' + esc(tr('Not this one')) + '">' + (no ? esc(tr('Skip?')) : '✖') + '</button></div>';
+        '<button class="askNo" data-tuck="' + esc(a.id) + '" title="' + esc(tr('Fold it away: the chip brings it back')) + '">✖</button>' +
+        (detail === a.id ? detailHtml(a) : '') + '</div>';
     }).join('') + fold;
   }
   // the later list: the chip and (open) the panel; written again only when their text changes
   function laterHtml(later, full) {
     let h = '<div class="laterHead"><b>' + esc(tr('Put off for later')) + '</b><button class="x" data-lclose="1" title="' + esc(tr('Close')) + '">✖</button></div>';
     h += later.map((l) => '<div class="laterRow"><div class="laterMain"><span class="askText" title="' + esc(l.text) + '">' + esc(l.text) + '</span>' +
-      '<small' + (l.met ? ' class="ok"' : '') + '>' + esc(l.met ? tr('Done already: the owner pays tonight') : l.dismissed ? tr('Skipped by you') : tr('Put off by the owner')) + '</small></div>' +
+      '<small' + (l.met ? ' class="ok"' : '') + '>' + esc(l.met ? tr('Done already: the owner pays tonight') : l.dismissed ? tr('Given up by you') : tr('Put off by the owner')) + '</small></div>' +
       '<b class="askGrant" title="' + esc(tr("The owner's grant")) + '">🪙 +' + esc(fmtMoney(l.grant)) + '</b>' +
       (l.met ? '' : '<button class="btn laterTake" data-take="' + esc(l.id) + '"' + (full ? ' disabled' : '') + '>' + esc(tr('Take')) + '</button>') + '</div>').join('');
-    if (full && later.some((l) => !l.met)) h += '<p class="fine">' + esc(tr('Finish or skip one of the open asks first')) + '</p>';
+    if (full && later.some((l) => !l.met)) h += '<p class="fine">' + esc(tr('Finish or give up one of the open asks first')) + '</p>';
     return h;
   }
   function updateLater(on) {
@@ -70,7 +106,7 @@ const AskLine = (() => {
   document.addEventListener('pointerdown', (e) => { if (laterOpen && !e.target.closest('#laterPanel, #laterChip')) { laterOpen = false; updateLater(true); } });
 
   function update(playing) {
-    if (!playing || !game || game.over) { box.hidden = true; chip.hidden = true; panel.hidden = true; laterOpen = false; at = 0; return; }
+    if (!playing || !game || game.over) { box.hidden = true; chip.hidden = true; panel.hidden = true; laterOpen = false; detail = null; sure = null; at = 0; return; }
     const now = performance.now();
     if (now - at < ASK_REFRESH_MS) return;
     at = now;
@@ -80,27 +116,52 @@ const AskLine = (() => {
     box.hidden = !h;
     updateLater(true);
   }
+  const redraw = () => { lastHtml = ''; at = 0; update(true); };
+  // "Show me": the place of the act (the same ways as the Development screen's advice, and three of its own)
+  function go(act) {
+    if (!act) return;
+    if (act.type === 'meter') Hud.showMeter(act.key);
+    else if (act.type === 'mode') { if (MapModes.mode !== act.mode) MapModes.set(act.mode); }
+    else if (act.type === 'prog') openScreen('finance', { tab: 'money', focus: 'prog' });
+    else Development.go(act);
+  }
   box.addEventListener('click', (e) => {
-    const hw = e.target.closest('[data-how]');
-    if (hw) { howOpen = howOpen === hw.dataset.how ? null : hw.dataset.how; lastHtml = ''; at = 0; Sfx.click(); update(true); return; }
-    if (e.target.closest('[data-fold]')) { folded = !folded; Settings.set('asksFolded', folded); lastHtml = ''; at = 0; Sfx.click(); update(true); return; }
-    const b = e.target.closest('[data-no]');
-    // a short screen shows the first ask as one chip (styles.css): a tap on its text opens or closes the others
-    if (!b) { if (e.target.closest('.askMain') && box.children.length > 2) box.classList.toggle('open'); return; }
-    const id = b.dataset.no;
-    if (sure !== id) { sure = id; at = 0; Sfx.click(); update(true); return; }
-    sure = null;
-    const r = Actions.dismissAsk(id);
-    if (r && !r.ok) Hud.banner(r.reason);
-    else Sfx.click();
-    at = 0; update(true);
+    if (e.target.closest('[data-fold]')) {
+      const tk = tucked();
+      if (folded || tk.length) { folded = false; tk.length = 0; } else folded = true;
+      Settings.set('asksFolded', folded); detail = null; Sfx.click(); redraw(); return;
+    }
+    const t = e.target.closest('[data-tuck]');
+    if (t) { const tk = tucked(); if (tk.indexOf(t.dataset.tuck) < 0) tk.push(t.dataset.tuck); if (detail === t.dataset.tuck) detail = null; sure = null; Sfx.click(); redraw(); return; }
+    const g = e.target.closest('[data-go]');
+    if (g) {
+      const a = Asks.list().find((x) => x.id === g.dataset.go);
+      detail = null; sure = null; redraw();
+      if (a && a.target) go(a.target); else Sfx.error();
+      return;
+    }
+    const u = e.target.closest('[data-giveup]');
+    if (u) {
+      const id = u.dataset.giveup;
+      if (sure !== id) { sure = id; Sfx.click(); redraw(); return; }
+      sure = null; detail = null;
+      const r = Actions.dismissAsk(id);
+      if (r && !r.ok) Hud.banner(r.reason); else Sfx.click();
+      redraw();
+      return;
+    }
+    if (e.target.closest('.askDetail')) return;
+    const m = e.target.closest('[data-open]');
+    if (m) { detail = detail === m.dataset.open ? null : m.dataset.open; sure = null; Sfx.click(); redraw(); return; }
+    // a short screen shows the first ask as one chip with "+1" (styles.css): a tap beside its text opens or closes the others
+    if (e.target.closest('.ask') && box.children.length > 2) box.classList.toggle('open');
   });
-  // a tap elsewhere takes the "Skip?" back
-  document.addEventListener('pointerdown', (e) => { if (sure && !e.target.closest('#askLine')) { sure = null; at = 0; } });
-  GameEvents.on('newGame', () => { sure = null; laterOpen = false; lastHtml = ''; at = 0; });
-  GameEvents.on('loaded', () => { sure = null; laterOpen = false; lastHtml = ''; at = 0; });
+  // a tap elsewhere closes the detail and takes the "Give up?" back
+  document.addEventListener('pointerdown', (e) => { if ((sure || detail) && !e.target.closest('#askLine')) { sure = null; detail = null; at = 0; lastHtml = ''; } });
+  GameEvents.on('newGame', () => { sure = null; detail = null; laterOpen = false; lastHtml = ''; at = 0; });
+  GameEvents.on('loaded', () => { sure = null; detail = null; laterOpen = false; lastHtml = ''; at = 0; });
   // (the owner's lines in the HUD are in ui/news.js) a change of the asks is drawn at once
   for (const ev of ['askNew', 'askDone', 'askLater', 'askFailed']) GameEvents.on(ev, () => { at = 0; });
 
-  return { update };
+  return { update, get detailOpen() { return !!detail && !box.hidden; } };
 })();

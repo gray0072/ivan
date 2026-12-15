@@ -13,6 +13,9 @@
 // carries its own `def`), so the list is never empty. paxYear / flights asks marked `scale` are the goal × the site's
 // share (Ranks.k). Used by sim/month.js, Actions (dismissAsk, takeAsk) and the HUD's ask line (`list()`, `laterList()`).
 // Events: askNew { ask }, askDone { ask, grant, later? } (later: a put-off ask found done at the night, round 7 · A6), askFailed { ask }, askLater { ask }.
+// Round 7 · group B: an ask's detail on the ask line — its why, how to do it (`how`, else the data's how line) and where "Show me" goes (`target`:
+// { type: 'tool' | 'card' | 'ops' | 'screen' | 'meter' | 'mode' | 'prog', … }); the first ask's parts (`parts`: the five basics, done / building / broken / missing,
+// shown as icons with ticks on a phone); an ask marked `now` (the first team) takes a place as soon as its rank comes, like the fuel ask at 'works'.
 
 const Asks = {
   state() {
@@ -35,11 +38,14 @@ const Asks = {
     return g.n;
   },
   // the ask's line: its text through tr() with its number
-  text(a) {
+  params(a) {
     const g = a.goal, gn = this.goalN(a);
-    const n = gn !== undefined ? gn : g.len !== undefined ? fmtNum(g.len) : g.min !== undefined ? g.min : g.cat !== undefined ? g.cat : '';
-    return tr(a.text, { n });
+    return { n: gn !== undefined ? gn : g.len !== undefined ? fmtNum(g.len) : g.min !== undefined ? g.min : g.cat !== undefined ? g.cat : '' };
   },
+  text(a) { return tr(a.text, this.params(a)); },
+  // (round 7 · group B) the detail's longer reason and its how line from the data ('' when it has none)
+  why(a) { return a.why ? tr(a.why, this.params(a)) : ''; },
+  howText(a) { return a.how ? tr(a.how, this.params(a)) : ''; },
   grant(a) { return a.abs !== undefined ? a.abs : Math.round(a.grant * MIO * countryDef().price); },
   // the open asks for the HUD: [{ id, text, prog (0..1), progText, grant, since }]
   list() {
@@ -48,7 +54,8 @@ const Asks = {
       const a = this.defOf(o);
       if (!a) return null;
       const p = this.progress(a, o);
-      return { id: a.id, text: this.text(a), prog: p.prog, progText: p.text, grant: this.grant(a), since: o.since, how: p.done ? [] : this.how(a) };
+      return { id: a.id, text: this.text(a), prog: p.prog, progText: p.text, grant: this.grant(a), since: o.since, how: p.done ? [] : this.how(a),
+        why: this.why(a), howText: this.howText(a), target: p.done ? null : this.target(a), parts: a.goal.kind === 'firstFlight' && !p.done ? this.parts() : null };
     }).filter(Boolean);
   },
   // the postponed and the dismissed asks, to take again: [{ id, text, grant, dismissed, since, met }] (met: done already, paid at the night)
@@ -105,6 +112,53 @@ const Asks = {
       } else out.missing.push(tr(K.no));
     }
     return out;
+  },
+  // (round 7 · group B) the five basics of a working airport, each 'done' | 'building' | 'broken' (built, but it cannot work yet) | 'missing': [{ key, state }]
+  parts() {
+    const works = Market.works(), out = [];
+    for (const key of ['terminal', 'stand', 'runway', 'tower', 'fire']) {
+      if (works.missing.indexOf(key) < 0) { out.push({ key, state: 'done' }); continue; }
+      const types = key === 'terminal' ? ['terminal'] : key === 'stand' ? Object.keys(STAND_TYPES) : key === 'runway' ? ['runway'] : key === 'tower' ? ['towerS', 'towerL'] : ['fire'];
+      const bs = game.buildings.filter((b) => types.indexOf(b.type) >= 0);
+      out.push({ key, state: bs.some((b) => !b.build) ? 'broken' : bs.some((b) => b.build) ? 'building' : 'missing' });
+    }
+    return out;
+  },
+  // (round 7 · group B, docs/game-ui.md rule 5) where the ask's "Show me" goes (data/asks.js `show`): an act of the same kinds as the advice's (sim/advice.js),
+  // plus 'meter' (the meters' pop-up at a meter), 'mode' (a map mode) and 'prog' (the grand programmes); null when there is nowhere to go now
+  target(a) {
+    const sh = a.show || {};
+    if (sh.first) {
+      const TOOL = { terminal: 'terminalDom', stand: 'standC', runway: 'runway1800', tower: 'towerS', fire: 'fire' }, p = this.parts().find((x) => x.state === 'missing');
+      return p ? { type: 'tool', tool: TOOL[p.key] } : null;
+    }
+    if (sh.card) { const b = this.cardOf(sh); if (b) return { type: 'card', id: b.id }; }
+    if (sh.tool === 'runway') { const rws = Runways.list(); return { type: 'tool', tool: 'runway' + (rws.length ? Math.max(...rws.map((r) => r.len)) : 1800) }; }
+    if (sh.tool) return TOOL_BY_ID[sh.tool] ? { type: 'tool', tool: sh.tool } : null;
+    if (sh.ops) return Object.assign({ type: 'ops' }, this.opsAt(sh.ops));
+    if (sh.screen) return { type: 'screen', name: sh.screen };
+    if (sh.meter) return { type: 'meter', key: sh.meter };
+    if (sh.mode) return { type: 'mode', mode: sh.mode };
+    if (sh.prog) return { type: 'prog' };
+    return null;
+  },
+  // the building whose card a target opens: the longest runway (with `up`: the first without that upgrade), a contact stand without a jet bridge, the biggest terminal, or the first of a type
+  cardOf(sh) {
+    const built = (b) => !b.build;
+    if (sh.card === 'runway') {
+      const rws = Runways.list().filter(built);
+      if (sh.up) return rws.find((b) => !(b.up && b.up[sh.up])) || null;
+      return rws.sort((x, y) => y.len - x.len)[0] || null;
+    }
+    if (sh.card === 'stand') { const st = Stands.list().find((x) => x.contact && !x.bridge); return st ? st.b : null; }
+    if (sh.card === 'terminal') return Terminal.list().filter(built).sort((x, y) => y.size - x.size || x.id - y.id)[0] || null;
+    return game.buildings.find((b) => b.type === sh.card && built(b)) || null;
+  },
+  // the Ops centre's row for a level: a team → the busiest service by hand; a system → a service with a team; integrated → a service with a system: { dom, step } or {}
+  opsAt(lv) {
+    if (lv === 1) { const b = Systems.busiest(); return b ? { dom: b.dom, step: 1 } : {}; }
+    const dom = Systems.ids().find((k) => Systems.level(k) === lv - 1 && !Systems.locked(k, lv));
+    return dom ? { dom, step: lv } : {};
   },
   // the ask line's progress for the first flight
   firstFlightProgress() {
@@ -325,11 +379,15 @@ const Asks = {
   fill() {
     const s = this.state(), free = () => s.open.length < ASKS_ACTIVE;
     // (round 5 · group 2) an ask that comes with the working airport (the fuel ask: `when: 'works'`) takes a place even when both are taken: the newest ask nobody
-    // has made progress on goes back to the pool (it opens again, in its order, when a place is free)
-    if (!free()) {
-      const w = ASKS.find((a) => a.when === 'works' && this.opens(a));
-      const back = w && s.open.slice().reverse().find((o) => !o.def && o.id !== 'first' && ASK_STALE_EXEMPT.indexOf(o.id) < 0 && !(o.best > 0) && !(o.run > 0) && !ASKS.some((a) => a.when === 'works' && a.id === o.id));
-      if (back) s.open = s.open.filter((x) => x !== back);
+    // has made progress on goes back to the pool (it opens again, in its order, when a place is free); round 7 · group B: so does an ask marked `now` (the first team, at rank 2),
+    // which may push back one with progress too (a count of the airport, kept while it waits) — never one counting its months (run: those count only while open)
+    const pushy = (a) => !!a && (a.when === 'works' || !!a.now);
+    for (let i = 0; i < 2 && !free(); i++) {
+      const w = ASKS.find((a) => pushy(a) && this.opens(a));
+      const back = w && s.open.slice().reverse().find((o) => !o.def && o.id !== 'first' && ASK_STALE_EXEMPT.indexOf(o.id) < 0 && (w.now || !(o.best > 0)) && !(o.run > 0) && !pushy(this.def(o.id)));
+      if (!back) break;
+      s.open = s.open.filter((x) => x !== back);
+      if (pushy(w)) this.open(w);
     }
     for (const a of ASKS) {
       if (!free()) return;
@@ -353,7 +411,7 @@ const Asks = {
   take(id) {
     const s = this.state();
     if (!s.later.some((l) => l.id === id)) return { ok: false, reason: tr('No such ask') };
-    if (s.open.length >= ASKS_ACTIVE) return { ok: false, reason: tr('Finish or skip one of the open asks first') };
+    if (s.open.length >= ASKS_ACTIVE) return { ok: false, reason: tr('Finish or give up one of the open asks first') };
     this.reopen(id);
     return { ok: true, reason: null };
   },

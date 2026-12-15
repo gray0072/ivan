@@ -30,6 +30,9 @@
 //   { months, max } (sim/debt.js), safety { closed, risks, airprox } (sim/meters.js), over (bankrupt) | null,
 //   stats.ranks { n: { month, played, cheat } }, stats.played (real seconds), stats.types { type: departures },
 //   stats.finale; day.wx (the day's weather), day.ev (its event)
+//   — round 7 · group B —
+//   ui: { hintsSeen: { id: 1 } (the stage hints this game has shown, ui/hints.js; null in an older save: the device's list is taken once),
+//         tucked: [ask id] (the owner's asks folded away to their chip, ui/asks.js) } — kept for the screens, the sim never reads it
 // }
 let game = null;
 
@@ -214,7 +217,8 @@ function newGame(opts) {
     month: 0, clock: DAY_START, phase: 'day',
     rank: 1, paxYear: 0, cheated: false,
     buildings: [], nextId: 1,
-    finance: { cur: { in: {}, out: {} }, history: [] }
+    finance: { cur: { in: {}, out: {} }, history: [] },
+    ui: { hintsSeen: {}, tucked: [] }       // round 7 · group B: a new game shows every stage hint again
   });
   migrateGame(game);
   reindex();

@@ -1,7 +1,7 @@
 'use strict';
 
 // Sky Hub — the people on screen (SPEC.md › Hands, people, automation; › Screens: "Finance" with "Departments"):
-// - the Departments tab of the Finance screen (`html`, `click`): each department (People.list(): a team, a system's
+// - the Departments tab of the Finance screen (`html`, `click`; empty: a line and "Hire a team: <the busiest service>", round 7 · group B): each department (People.list(): a team, a system's
 //   operators, IT) with its chief's portrait (PortraitArt, spec/code.md › "A chief's portrait"), name, age, mood, two
 //   strengths and one weakness — or the pair of candidates waiting —, its jobs, morale, fatigue and skill, the wages
 //   a month (the jobs, the chief, the union's raises so far), who is away today, the vetting of new staff, the union's
@@ -100,6 +100,13 @@ const PeopleUI = (() => {
   let deptMsg = null;
   function html() {
     const ids = People.list();
+    // (round 7 · group B) no department yet: no row of zeros, one line and the way to the Ops centre's busiest service (step 1, its Hire button)
+    if (!ids.length) {
+      if (game.rank < LEVEL_RANK[1]) return '<p class="muted">' + esc(tr('No departments yet. Teams open at rank {n}: then hire one in the Ops centre.', { n: LEVEL_RANK[1] })) + '</p>';
+      const b = Systems.busiest();
+      return '<p class="muted">' + esc(tr('No departments yet: hire a team in the Ops centre.')) + '</p>' +
+        (b ? '<div class="btnRow left"><button class="btn primary" data-ppl="hire:' + b.dom + '">' + esc(tr('Hire a team: {service}', { service: tr(DOMAINS[b.dom].name) })) + ' ▸</button></div>' : '');
+    }
     let h = '';
     const W = People.wages();
     h += '<div class="facts">' +
@@ -108,8 +115,6 @@ const PeopleUI = (() => {
       '<div><span>' + esc(tr('Jobs')) + '</span><b>' + W.jobs + '</b></div>' +
       '<div><span>' + esc(tr('Wages a month')) + '</span><b>' + fmtMoney(W.total) + '</b></div></div>';
     if (deptMsg) h += '<p class="opsMsg ' + (deptMsg.bad ? 'bad' : 'ok') + '">' + esc(deptMsg.text) + '</p>';
-    if (!ids.length) return h + '<p class="muted">' + esc(game.rank < LEVEL_RANK[1] ? tr('No departments yet. Teams open at rank {n}: then hire one in the Ops centre.', { n: LEVEL_RANK[1] })
-      : tr('No departments yet: hire a team in the Ops centre.')) + '</p>';
     const order = Systems.ids().concat(['it']);
     h += '<div class="deptList">';
     for (const id of ids.slice().sort((a, b) => order.indexOf(a) - order.indexOf(b))) h += deptHtml(id, W);
@@ -120,6 +125,7 @@ const PeopleUI = (() => {
     const a = b.dataset.ppl;
     if (!a) return false;
     const [k, id] = a.split(':');
+    if (k === 'hire') { OpsCenter.openHire(id); return false; }      // (round 7 · group B) the screen is drawn again by openScreen
     if (k === 'cands') { openCands(id, 'depts'); return true; }
     if (k === 'talks') { openTalks(id, 'depts'); return true; }
     if (k === 'train') {

@@ -16,7 +16,7 @@
 // game.day.downMin. Used by sim/tasks.js, sim/pace.js, sim/month.js, sim/finance.js, sim/actions.js, sim/cheats.js and
 // the Ops centre. Events: levelSet { dom, from, to, how, cost, freed }, cantLevel { dom, to, reason }, systemDown { dom,
 // why: 'breakdown' | 'update' | 'power' | 'linked', until, by }, systemUp { dom }, powerCut { saved, systems },
-// drill { dom, cost }. Round 6 · group 2: `failure` (what a system down means now) and `remedies` (what helps). Round 6 · group 8: the technical service (sim/service.js) divides the chance of a breakdown and of a failed update (`mtbfK`, `dawn`) and shortens their repair (`fail`; a power cut is the grid's, untouched), `remedies` lists its express repair (`{ id: 'repair' }`) and the standing service (`{ id: 'service' }`), `night` logs the played day's failures.
+// drill { dom, cost }. Round 7 · group B: `jobsADay` (a service's tasks a day) and `busiest` (the service to hand to the first team). Round 6 · group 2: `failure` (what a system down means now) and `remedies` (what helps). Round 6 · group 8: the technical service (sim/service.js) divides the chance of a breakdown and of a failed update (`mtbfK`, `dawn`) and shortens their repair (`fail`; a power cut is the grid's, untouched), `remedies` lists its express repair (`{ id: 'repair' }`) and the standing service (`{ id: 'service' }`), `night` logs the played day's failures.
 
 const Systems = {
   level(dom) { return (game.domains && game.domains[dom]) || 0; },
@@ -158,6 +158,25 @@ const Systems = {
   effAll() {
     const ids = this.ids();
     return ids.reduce((s, k) => s + this.eff(k), 0) / ids.length;
+  },
+
+  // ── (round 7 · group B) the tasks a day of a service, and the service to hand to a team first ──
+  // the last played day's jobs of a service, or today's so far when that is more (playtest round 4 · D47: the Ops centre's "tasks a day by hand ≈ N")
+  jobsADay(dom) {
+    const a = (game.stats && game.stats.jobs && game.stats.jobs[dom]) || 0, b = (game.day && game.day.st && game.day.st.jobs && game.day.st.jobs[dom]) || 0;
+    return Math.max(a, b);
+  },
+  // the service still by hand, with tray tasks, whose team can be hired now, that has the most tasks a day: { dom, n } (n is 0 before a day was played;
+  // ties go by the order of the list), or null when no team can be hired (before rank LEVEL_RANK[1], or every such service has one). The Ops centre's callout,
+  // the team hint, the rank card, Departments and the advice all name this one
+  busiest() {
+    let best = null;
+    for (const k of this.ids()) {
+      if (this.level(k) !== 0 || !DOMAINS[k].tasks.length || this.locked(k, 1)) continue;
+      const n = this.jobsADay(k);
+      if (!best || n > best.n) best = { dom: k, n };
+    }
+    return best;
   },
 
   // ── breakdowns on the played day ──

@@ -32,7 +32,7 @@ for (const l of ['ru', 'sv']) {
 
 const DATA_FILES = ['countries', 'sites', 'buildings', 'terminals', 'ranks', 'domains', 'people', 'weather', 'events', 'asks', 'programmes', 'service'];
 // fields that hold a sentence or a name the player reads, in some table of the data
-const TEXT_FIELDS = new Set(['name', 'why', 'gives', 'text', 'pros', 'cons', 'climate', 'special', 'demandText', 'opens', 'news', 'end', 'like', 'tag', 'dept', 'union', 'hint', 'title', 'label', 'desc', 'button', 'note', 'effect']);
+const TEXT_FIELDS = new Set(['name', 'why', 'gives', 'text', 'pros', 'cons', 'climate', 'special', 'demandText', 'opens', 'news', 'end', 'like', 'tag', 'dept', 'union', 'hint', 'title', 'label', 'desc', 'button', 'note', 'effect', 'how', 'short']);   // round 7 · group B: the asks' how lines, the technical service's ladder names
 const STAY = new Set(['ILS', 'IT']);   // acronyms of the same spelling in every language
 
 let fails = 0, warns = 0;

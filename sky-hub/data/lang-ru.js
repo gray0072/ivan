@@ -23,7 +23,7 @@ const TEXT_RU = {
   "A 1 800 m runway, a small domestic terminal, C stands, a tower, firefighters, everything by hand": "Полоса 1 800 м, малый внутренний терминал, стоянки C, вышка, пожарные, всё вручную",
   "A 2 500 m runway, ILS, small international and low-cost terminals, teams, buses": "Полоса 2 500 м, ILS, малые международный и лоукост-терминалы, команды, автобусы",
   "A 3 300 m runway, a second runway, a large tower, a medium international terminal, the train, the green score": "Полоса 3 300 м, вторая полоса, большая вышка, средний международный терминал, поезд, экологическая оценка",
-  "A Green score of {n} for three months": "Экологическая оценка {n} три месяца подряд",
+  "Green {n}+ for three months": "Экология от {n} три месяца подряд", // context: an owner's ask: the Green score at {n} or more
   "A VIP flight today: a handling fee and a lot of attention": "Сегодня VIP-рейс: сбор за обслуживание и много внимания",
   "A big concert": "Большой концерт",
   "A big concert in town: fans fly in this month": "Большой концерт в городе: в этом месяце прилетают фанаты",
@@ -157,7 +157,7 @@ const TEXT_RU = {
   "Buy houses": "Выкупить дома",
   "Buy land": "Купить землю",
   "Buy one more": "Купить ещё",
-  "Buy runway lights: flights in the dark": "Купите огни полосы: рейсы в темноте",
+  "Buy runway lights": "Купите огни полосы",
   "Buy your first system": "Купите первую систему",
   "Buy: {name}": "Купить: {name}",
   "By hand": "Вручную", // context: the lowest level of a service: the player does its tasks; the ladder is By hand · People (a team) · System · Integrated
@@ -349,7 +349,7 @@ const TEXT_RU = {
   "Fire category": "Пожарная категория", // context: the airport's fire-fighting category (6 to 10): it sets the biggest aircraft it may serve
   "Fire category +1; long-haul planes need a high one": "Пожарная категория +1; дальним самолётам нужна высокая",
   "Fire category 6; more trucks up to category 10": "Пожарная категория 6; с новыми машинами — до категории 10",
-  "Fire category {n} before the long-haul flights come": "Пожарная категория {n} до прихода дальних рейсов",
+  "Fire category {n} before long-haul flights": "Пожарная категория {n} до дальних рейсов",
   "Fire chief and dispatchers": "Начальник пожарной охраны и диспетчеры",
   "Fire service": "Пожарная служба",
   "Fire station": "Пожарная станция",
@@ -379,17 +379,17 @@ const TEXT_RU = {
   "Gales on about 1 day": "Шторм примерно 1 день",
   "Gales on about {n} days": "Шторм примерно {n} день|Шторм примерно {n} дня|Шторм примерно {n} дней",
   "Gates": "Выходы", // context: the boarding gates of a terminal (how many flights it can board at once)
-  "Get a snow plough depot with {n} ploughs before the winter": "Заведите до зимы депо с {n} снегоочистителем|Заведите до зимы депо с {n} снегоочистителями|Заведите до зимы депо с {n} снегоочистителями",
+  "{n} snow ploughs before the winter": "{n} снегоочиститель до зимы|{n} снегоочистителя до зимы|{n} снегоочистителей до зимы",
   "Give a stand a jet bridge": "Поставьте у стоянки телетрап",
   "Glycol recovery": "Сбор гликоля",
   "Grass": "Трава",
   "Greece": "Греция",
   "Green {g} ★": "Экология {g} ★",
   "Ground handling": "Наземное обслуживание", // context: the department (the people) that does the Turnaround service: fuel trucks, carts, ramp work
-  "Grow a terminal to its large size": "Вырастите терминал до большого размера",
+  "Expand a terminal to large": "Расширьте терминал до большого",
   "Grow by ranks": "Растите по рангам",
   "Growing to {size}: ready in {n} nights. It works at half its old capacity meanwhile.": "Растёт до размера «{size}»: готов через {n} ночь. Пока он работает вполовину прежней мощности.|Растёт до размера «{size}»: готов через {n} ночи. Пока он работает вполовину прежней мощности.|Растёт до размера «{size}»: готов через {n} ночей. Пока он работает вполовину прежней мощности.",
-  "Half a year with no airline below {n}": "Полгода ни одной авиакомпании с настроением ниже {n}",
+  "All airlines {n}+ for six months": "Все авиакомпании от {n} полгода подряд", // context: an owner's ask: every airline's mood at {n} or more for six months
   "Half speed (1)": "Медленно (1)",
   "Hard": "Сложная", // context: the difficulty level (Easy · Medium · Hard); a site's badge is "Tricky map"
   "Tricky map": "Хитрая карта",
@@ -537,7 +537,7 @@ const TEXT_RU = {
   "Near the capital": "У столицы",
   "Needed, not paid back": "Нужно, но не окупается",
   "Needs {name} first": "Сначала нужно: {name}",
-  "Neighbours at {n} or more for three months": "Оценка соседей {n} или выше три месяца подряд",
+  "Neighbours {n}+ for three months": "Соседи от {n} три месяца подряд", // context: an owner's ask: the Neighbours score at {n} or more
   "Neighbours −{n}: jobs lost in the town": "Соседи −{n}: город теряет рабочие места",
   "Network carrier": "Сетевой перевозчик",
   "Network": "Сетевые",
@@ -604,7 +604,6 @@ const TEXT_RU = {
   "Not enough money": "Не хватает денег",
   "Not now": "Не сейчас",
   "Not possible now": "Сейчас нельзя",
-  "Not this one": "Не эту",
   "Not your land": "Не ваша земля",
   "Nothing to do here": "Здесь нечего делать",
   "Nothing to do: time runs fast": "Делать нечего: время идёт быстро",
@@ -647,7 +646,7 @@ const TEXT_RU = {
   "Green": "Экология", // context: one of the five scores: the airport's environmental (green) score
   "Passengers a year": "Пассажиров в год",
   "Passengers an hour": "Пассажиров в час",
-  "Passengers at {n} or more for three months": "Оценка пассажиров {n} или выше три месяца подряд",
+  "Passengers {n}+ for three months": "Пассажиры от {n} три месяца подряд", // context: an owner's ask: the Passengers score at {n} or more
   "Passengers by month": "Пассажиры по месяцам",
   "Passengers this month": "Пассажиров в этом месяце",
   "Passport": "Паспортный контроль", // context: the passport control (the border check of international passengers)
@@ -772,7 +771,7 @@ const TEXT_RU = {
   "Runway safety strip: nothing may stand here": "Полоса безопасности ВПП: здесь ничего нельзя ставить",
   "Runway {len} m": "Полоса {len} м",
   "Runways & taxiways": "Полосы и рулёжки",
-  "Safety at {n} or more for a year": "Безопасность {n} или выше целый год",
+  "Safety {n}+ for a year": "Безопасность от {n} целый год", // context: an owner's ask: the Safety score at {n} or more
   "Safety closes {what}: {fix}": "Безопасность закрывает {what}: {fix}",
   "Safety is low: {fix}": "Безопасность низкая: {fix}",
   "Safety is satisfied: open again": "Требования безопасности выполнены: снова открыто",
@@ -795,11 +794,10 @@ const TEXT_RU = {
   "Shore": "Берег", // context: terrain type: the water's edge
   "Short of money? Finance (🪙) gives a loan.": "Не хватает денег? В Финансах (🪙) дают кредит.",
   "Short runways in the mountains, crosswind": "Короткие полосы в горах, боковой ветер",
-  "Show me": "Показать", // context: hint button: opens the build bar with the tool the hint is about
+  "Show me": "Показать", // context: button of a hint or an owner's ask: goes to the place (picks the tool, opens the card or the screen)
   "Show me others": "Показать других",
   "Ski season demand in winter, domestic flights": "Зимний горнолыжный спрос, внутренние рейсы",
   "Skill": "Навык", // context: a team's skill level, raised by training (Train)
-  "Skip?": "Пропустить?",
   "Skips the maintenance: the systems break down more often.": "Пропускает обслуживание: системы ломаются чаще.",
   "Slow to mend a breakdown: it takes half as long again.": "Медленно чинит: поломка устраняется в полтора раза дольше.",
   "Small": "Малый",
@@ -863,7 +861,6 @@ const TEXT_RU = {
   "Taxiway": "Рулёжка",
   "Teams and systems": "Команды и системы",
   "Teams for every service": "Команды для всех служб",
-  "Teams open at rank {a}, systems at rank {b}, integrated systems at rank {c}. Until then the tray is yours.": "Команды откроются на ранге {a}, системы — на ранге {b}, интегрированные системы — на ранге {c}. До тех пор все задачи делаете вы.",
   "Terminal": "Терминал",
   "Terminal service": "Обслуживание в терминале",
   "Terminals": "Терминалы",
@@ -1229,7 +1226,7 @@ const TEXT_RU = {
   "terminal": "терминал",
   "stand": "стоянка",
   "Missing: {list}": "Не хватает: {list}",
-  "Open the airport: build the basics and receive the first flight": "Откройте аэропорт: постройте всё основное и примите первый рейс",
+  "Open the airport": "Откройте аэропорт",
   "not enough airlines or flights: accept offers or build stands": "не хватает авиакомпаний или рейсов: принимайте предложения или стройте стоянки",
   "Your first task is in the tray on the left: tap it before its ring runs out. For a landing plane the green stands light up: tap one, or drag the plane onto one.": "Ваша первая задача в списке слева: нажмите на неё, пока не опустело кольцо. Для самолёта на посадке зелёные стоянки подсвечены: нажмите на одну или перетащите самолёт на неё.",
   "Paused: pick a tool below and build, the clock waits for you": "Пауза: выберите инструмент внизу и стройте, время ждёт вас",
@@ -1256,10 +1253,10 @@ const TEXT_RU = {
   "The passengers are turning away: queues, delays and lost flights; fix the bottlenecks": "Пассажиры отворачиваются: очереди, задержки и потерянные рейсы; устраните узкие места",
   "The airlines are unhappy and may leave: look at their moods in Airlines": "Авиакомпании недовольны и могут уйти: посмотрите их настроение в разделе «Авиакомпании»",
   "Build a third runway": "Постройте третью полосу",
-  "Passengers at {n} or more for a year": "Оценка пассажиров {n} или выше целый год",
+  "Passengers {n}+ for a year": "Пассажиры от {n} целый год",
   "Carry {n} million passengers a year": "Перевозите {n} млн пассажиров в год",
-  "A Green score of {n} for six months": "Экологическая оценка {n} шесть месяцев подряд",
-  "Safety at {n} or more for two years": "Безопасность {n} или выше два года подряд",
+  "Green {n}+ for six months": "Экология от {n} шесть месяцев подряд",
+  "Safety {n}+ for two years": "Безопасность от {n} два года подряд",
   // session 4 playtest · A2: the season, the promotion, the loan, the guests, the lost flights
   "A promotion is already running": "Акция уже идёт",
   "The guests of {no} are at the stand — go and meet them": "Гости рейса {no} уже на стоянке: встретьте их",
@@ -1277,7 +1274,7 @@ const TEXT_RU = {
   "Take the most: {money}": "Взять максимум: {money}",
   "Repay all possible: {money}": "Вернуть сколько можно: {money}",
   "Promotion started: demand ×{x} for {n} months": "Акция началась: спрос ×{x} на {n} месяц|Акция началась: спрос ×{x} на {n} месяца|Акция началась: спрос ×{x} на {n} месяцев",
-  "Rank 2: hire your first team (Finance, Departments) and its tasks leave your tray. A loan (Finance) pays for the second terminal.": "Ранг 2: наймите первую команду (Финансы, Отделы): она заберёт задачи службы себе. Кредит (Финансы) оплатит второй терминал.",
+  "Teams are open: hire one for {service} and its tasks leave your tray. A loan (Finance) pays for the second terminal.": "Команды открыты: наймите команду для службы «{service}», и её задачи уйдут из вашего списка. Кредит (Финансы) оплатит второй терминал.",
   "Earned this month": "Заработано за месяц",
   "Grants and refunds, not counted": "Гранты и возвраты — не в счёт",
   "Building, systems and programmes, not counted": "Стройка, системы и программы — не в счёт",
@@ -1353,7 +1350,7 @@ const TEXT_RU = {
   "Passengers whose bags were late queue at the desk: go and apologise": "Пассажиры, чей багаж задержался, стоят у стойки: подойдите и извинитесь",
   "Only on a medium or large terminal": "Только в среднем или большом терминале",
   // round 3 · LATE: the grand programmes, the later asks
-  "Finish or skip one of the open asks first": "Сначала выполните или пропустите одну из открытых просьб",
+  "Finish or give up one of the open asks first": "Сначала выполните одну из открытых просьб или откажитесь от неё",
   "No such programme": "Нет такой программы",
   "Done: the top level": "Готово: высший уровень",
   "The next gala in {n} months": "Следующий гала-вечер через {n} мес.",
@@ -1382,7 +1379,7 @@ const TEXT_RU = {
   "Demand +{x} % for five years (buy again to renew and raise)": "Спрос +{x} % на пять лет (купите снова, чтобы продлить и повысить)",
   "Airport of the year gala": "Гала-вечер «Аэропорт года»",
   "A yearly gala: the airlines and passengers are delighted; every gala is a point of prestige": "Ежегодный гала-вечер: авиакомпании и пассажиры в восторге; каждый вечер даёт очко престижа",
-  "Raise the grand programmes to {n} levels in total": "Поднимите большие программы до {n} уровней в сумме",
+  "Grand programmes: {n} levels in all": "Большие программы: {n} уровень в сумме|Большие программы: {n} уровня в сумме|Большие программы: {n} уровней в сумме",
   "Closed by crosswind about {n} % of the time (the other axis: about {m} %)": "Закрыта из-за бокового ветра около {n} % времени (другая ось: около {m} %)",
   "Houses in its noise: about {n} (turned: about {m})": "Домов в зоне шума: около {n} (если повернуть: около {m})",
   "Rank {rank} in about {t} at this pace": "Ранг {rank} примерно через {t} при таком темпе",
@@ -1405,7 +1402,7 @@ const TEXT_RU = {
   "Later: {n}": "Позже: {n}",
   "Put off for later": "Отложено на потом",
   "Take": "Взять", // context: button: take a postponed owner's ask back among the open ones
-  "Skipped by you": "Вы отказались",
+  "Given up by you": "Вы отказались",
   "Put off by the owner": "Владелец отложил",
   "Done already: the owner pays tonight": "Уже сделано: владелец заплатит ночью",
   "The owner is pleased, this is done already: {text} · +{money}": "Владелец доволен, это уже сделано: {text} · +{money}",
@@ -1620,7 +1617,7 @@ const TEXT_RU = {
   "Build {n} of {m} tiles for {money}? ({p} % of your money)": "Построить {n} из {m} клеток за {money}? ({p} % ваших денег)",
   "Buy {n} of {m} tiles for {money}? ({p} % of your money)": "Купить {n} из {m} клеток за {money}? ({p} % ваших денег)",
   "Later you will borrow more: the loan has a ceiling set by your years of earnings.": "Позже вы возьмёте больше: потолок кредита зависит от доходов за годы.",
-  "Get your first fuel truck: build a fuel farm, it comes with one, and every refuelling then pays you": "Заведите свой первый топливозаправщик: постройте топливный склад, в нём уже есть один, и каждая заправка начнёт приносить вам деньги",
+  "Get your first fuel truck": "Заведите первый топливозаправщик",
   "Send the supplier's fuel truck and the baggage carts to {no}": "Отправьте топливозаправщик поставщика и багажные тележки к {no}",
   "Send the supplier's fuel truck to {no}": "Отправьте топливозаправщик поставщика к {no}",
   "Snow on the runway: {mm} mm — send a contractor's ploughs": "Снег на полосе: {mm} мм — отправьте плуги подрядчика",
@@ -2010,9 +2007,9 @@ const TEXT_RU = {
   "A power cut ends when the grid is back": "Отключение электричества закончится, когда вернётся сеть",
   "Mend {name} first, it takes this one down": "Сначала почините «{name}»: из-за неё не работает и эта система", // context: {name} is the system whose failure took this one down
   "Needs the technical service": "Нужна техническая служба", // context: reason an express repair is refused
-  "The crew is already on its way": "Бригада уже едет",
+  "The engineers are already on their way": "Инженеры уже едут", // context: an express repair already ordered
   "It is back in a few minutes anyway": "Она заработает через несколько минут и так",
-  "Systems break down often at higher ranks (about {a} times a year with yours). A technical service (Ops centre) cuts that to about {b} and mends them sooner, and its crew can mend a failure at once for a fee. The first level costs {price}.": "На высоких рангах системы ломаются часто (у вас примерно {a} раз в год). Техническая служба (Центр управления) снизит это до {b}, ускорит ремонт, а её бригада за плату починит сбой сразу. Первый уровень стоит {price}.", // context: first-time hint; 'break down' = a computer system of the airport fails
+  "Systems break down often at higher ranks (about {a} times a year with yours). A technical service (Ops centre) cuts that to about {b} and mends them sooner, and its engineers can mend a failure at once for a fee. The first level costs {price}.": "На высоких рангах системы ломаются часто (у вас примерно {a} раз в год). Техническая служба (Центр управления) снизит это до {b}, ускорит ремонт, а её инженеры за плату починят сбой сразу. Первый уровень стоит {price}.", // context: first-time hint; 'break down' = a computer system of the airport fails
   "An express repair brings it back at {time}, {n} min sooner, for {money} (Ops centre).": "Срочный ремонт вернёт её в {time}, на {n} мин раньше, за {money} (Центр управления).", // context: help line under a failure
   "The technical service, level {n} ({price}): breakdowns {a} → {b} a year, mended in {c} min instead of {d}.": "Техническая служба, уровень {n} ({price}): сбоев {a} → {b} в год, ремонт {c} мин вместо {d}.", // context: help line under a failure
   "the technical service shortened it by {n} min": "техническая служба сократила простой на {n} мин", // context: end of the news line about a system failure
@@ -2023,8 +2020,8 @@ const TEXT_RU = {
   "{n} min sooner": "на {n} мин раньше",
   "{n} breakdown in {m} months|{n} breakdowns in {m} months": "{n} сбой за {m} мес.|{n} сбоя за {m} мес.|{n} сбоев за {m} мес.", // context: a badge: system failures over the last months
   "Technical service": "Техническая служба", // context: the airport's repair and maintenance service for its computer systems (not the maintenance service of runways)
-  "Looks after the systems: preventive maintenance makes breakdowns and failed updates rarer, and a repair takes less time. Its crew can also mend a failure at once for a fee (Express repair).": "Следит за системами: профилактика делает сбои и неудачные обновления реже, а ремонт занимает меньше времени. Её бригада может и сразу починить сбой за плату (Срочный ремонт).",
-  "You have no system yet: the service looks after systems (rank {n}).": "У вас ещё нет систем: служба обслуживает системы (ранг {n}).",
+  "Looks after the systems: preventive maintenance makes breakdowns and failed updates rarer, and a repair takes less time. Its engineers can also mend a failure at once for a fee (Express repair).": "Следит за системами: профилактика делает сбои и неудачные обновления реже, а ремонт занимает меньше времени. Её инженеры могут и сразу починить сбой за плату (Срочный ремонт).",
+  "Looks after the systems; you have none yet.": "Следит за системами; у вас их пока нет.", // context: the technical service's row in the Ops centre while the airport has no computer system
   "Breakdowns a year": "Сбоев в год", // context: a figure on the technical service card: breakdowns and failed updates a year, before → after
   "A failure lasts": "Сбой длится", // context: minutes, before → after
   "Hours down a year": "Часов простоя в год",
@@ -2038,12 +2035,55 @@ const TEXT_RU = {
   "No technical service": "Нет технической службы",
   "Workshop with a spare-parts store": "Мастерская со складом запчастей", // context: level 2 of the technical service
   "Round-the-clock repair service": "Круглосуточная ремонтная служба", // context: level 3 of the technical service
-  "A crew checks the systems on a schedule: fewer breakdowns, a little quicker mending": "Бригада проверяет системы по графику: сбоев меньше, ремонт чуть быстрее",
+  "Engineers on call check the systems on a schedule: fewer breakdowns, a little quicker mending": "Дежурные инженеры проверяют системы по графику: сбоев меньше, ремонт чуть быстрее", // context: level 1 of the technical service (the repairs of the airport's computer systems)
   "Parts at hand and a workshop on site: the systems break down about half as often and are mended in two thirds of the time": "Запчасти под рукой и мастерская на месте: системы ломаются примерно вдвое реже, а чинятся за две трети времени",
   "Engineers on every shift and a remote watch on the systems: breakdowns are rare and mended in half the time": "Инженеры в каждой смене и удалённый контроль систем: сбои редки, а чинятся вдвое быстрее",
-  "Crew": "Бригада", // context: short name of level 1 of the technical service, on a small button
   "Workshop": "Мастерская", // context: short name of level 2 of the technical service, on a small button
   "Round the clock": "Круглосуточно", // context: short name of level 3 of the technical service, on a small button
   "The technical service: fewer breakdowns": "Техническая служба: меньше сбоев", // context: what rank 3 opens
   "The clean-up after a cyber attack cannot be hurried": "Устранение последствий кибератаки не ускорить",
+  "On-call repairs": "Дежурный ремонт", // context: level 1 of the technical service (repairs of the airport's computer systems), its name and its small ladder button; not a team
+  "Hire · {money}": "Нанять · {money}", // context: step 1 of a service's ladder in the Ops centre: hire its team for this recruiting cost
+  "From rank {n} you hire teams here. Until then the tasks are yours.": "С ранга {n} здесь нанимают команды. А пока все задачи делаете вы.",
+  "Teams are open: hire one for {service} — {price}, its tasks leave your tray (≈ {n} a day).": "Команды открыты: наймите команду для службы «{service}» — {price}, её задачи уйдут из вашего списка (≈ {n} в день).",
+  "Teams are open: hire one for {service} — {price}, its tasks leave your tray.": "Команды открыты: наймите команду для службы «{service}» — {price}, её задачи уйдут из вашего списка.",
+  "Hire a team": "Нанять команду", // context: a button that opens the Ops centre at the service whose team to hire
+  "Systems open at rank {a}, integrated systems at rank {b}.": "Системы откроются на ранге {a}, интегрированные системы — на ранге {b}.",
+  "Integrated systems open at rank {n}.": "Интегрированные системы откроются на ранге {n}.",
+  "Hire a team: {service}": "Нанять команду: {service}",
+  "Hire your first team: {service}": "Наймите первую команду: {service}", // context: title of a recommendation on the Development screen
+  "−{n} task a day off your tray · then {money} a month|−{n} tasks a day off your tray · then {money} a month": "−{n} задача в день из вашего списка · дальше {money} в месяц|−{n} задачи в день из вашего списка · дальше {money} в месяц|−{n} задач в день из вашего списка · дальше {money} в месяц", // context: why to hire a team: the tasks it takes off the player and its wages
+  "Build the basics and receive the first flight": "Постройте всё основное и примите первый рейс",
+  "A fuel farm comes with one, and every refuelling then pays you": "Топливный склад приходит с одним заправщиком, и каждая заправка начнёт приносить вам деньги",
+  "Flights can then land and leave in the dark": "Тогда рейсы смогут садиться и взлетать в темноте",
+  "Snow closes the runway: a depot's ploughs clear it": "Снег закрывает полосу: снегоочистители из депо расчищают её",
+  "No airline's mood below {n} for six months in a row": "Настроение ни одной авиакомпании не ниже {n} полгода подряд",
+  "Long-haul jets need it: have it before they come": "Она нужна дальнемагистральным самолётам: получите её до их прихода",
+  "The build guide (top right) shows each step and lights up its tool": "Подсказка справа вверху показывает каждый шаг и подсвечивает нужный инструмент",
+  "Pick the fuel farm and set it by the apron": "Выберите топливный склад и поставьте его у перрона",
+  "An airline sends an offer every few months: accept it": "Авиакомпании присылают предложения раз в несколько месяцев: принимайте их",
+  "Open the runway's card and buy its lights": "Откройте карточку полосы и купите огни",
+  "Build a snow depot, then buy ploughs on its card": "Постройте снегоуборочное депо и купите снегоочистители в его карточке",
+  "In the Ops centre pick the busiest service and hire its team": "В Центре управления выберите самую загруженную службу и наймите ей команду",
+  "Airlines shows what each airline needs to come": "На экране «Авиакомпании» видно, что нужно каждой, чтобы прилететь",
+  "Open the runway's card and lengthen it": "Откройте карточку полосы и удлините её",
+  "Flights on time, short queues and fair fees: Airlines shows each mood": "Рейсы вовремя, короткие очереди и честные сборы: настроение каждой — на экране «Авиакомпании»",
+  "Pick the low-cost terminal and place it": "Выберите лоукост-терминал и поставьте его",
+  "In the Ops centre hire a team for each busy service": "В Центре управления наймите команду каждой загруженной службе",
+  "In the Ops centre a service with a team takes step 2: a system": "В Центре управления служба с командой переходит на шаг 2: система",
+  "Open the card of a stand at the terminal and buy a jet bridge": "Откройте карточку стоянки у терминала и купите телетрап",
+  "Open the fire station's card: every fire truck adds a category": "Откройте карточку пожарной станции: каждая пожарная машина добавляет категорию",
+  "The meter shows what lifts it": "Шкала показывает, что её поднимает", // context: an owner's ask about a score: its Show me opens the score in the HUD with its causes
+  "Less noise over houses lifts it: the Noise map shows where": "Её поднимает меньше шума над домами: карта «Шум» показывает где",
+  "Pick a runway and place it clear of the first one's strip": "Выберите полосу и поставьте её вне зоны безопасности первой",
+  "More airlines and flights: accept offers and add stands": "Больше авиакомпаний и рейсов: принимайте предложения и стройте стоянки",
+  "Pick the railway station and join it to a road": "Выберите железнодорожную станцию и подведите к ней дорогу",
+  "Pick a runway and place it clear of the others' strips": "Выберите полосу и поставьте её вне зон безопасности других",
+  "Open the terminal's card and expand it": "Откройте карточку терминала и расширьте его",
+  "In the Ops centre a service with a system takes step 3": "В Центре управления служба с системой переходит на шаг 3",
+  "More flights: terminals, runways and airlines": "Больше рейсов: терминалы, полосы и авиакомпании",
+  "Buy more levels of the grand programmes": "Покупайте новые уровни больших программ",
+  "Fold it away: the chip brings it back": "Свернуть: кнопка «Просьбы владельца» вернёт её", // context: the ✖ of an owner's ask: it folds the ask away, it does not refuse it
+  "Give up this ask": "Отказаться от просьбы", // context: in the detail of an owner's ask; a second tap confirms
+  "Sure? Give it up": "Точно отказаться?",
 };

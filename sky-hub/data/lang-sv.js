@@ -23,7 +23,7 @@ const TEXT_SV = {
   "A 1 800 m runway, a small domestic terminal, C stands, a tower, firefighters, everything by hand": "En bana på 1 800 m, en liten inrikesterminal, C-platser, ett torn, brandkår, allt för hand",
   "A 2 500 m runway, ILS, small international and low-cost terminals, teams, buses": "En bana på 2 500 m, ILS, små utrikes- och lågpristerminaler, team, bussar",
   "A 3 300 m runway, a second runway, a large tower, a medium international terminal, the train, the green score": "En bana på 3 300 m, en andra bana, ett stort torn, en mellanstor utrikesterminal, tåget, det gröna betyget",
-  "A Green score of {n} for three months": "Grönt betyg på {n} i tre månader",
+  "Green {n}+ for three months": "Miljö {n}+ i tre månader", // context: an owner's ask: the Green score at {n} or more
   "A VIP flight today: a handling fee and a lot of attention": "Ett VIP-flyg i dag: en hanteringsavgift och mycket uppmärksamhet",
   "A big concert": "En stor konsert",
   "A big concert in town: fans fly in this month": "En stor konsert i stan: fansen flyger in den här månaden",
@@ -157,7 +157,7 @@ const TEXT_SV = {
   "Buy houses": "Köp hus",
   "Buy land": "Köp mark",
   "Buy one more": "Köp en till",
-  "Buy runway lights: flights in the dark": "Köp banljus: flyg i mörker",
+  "Buy runway lights": "Köp banljus",
   "Buy your first system": "Köp ditt första system",
   "Buy: {name}": "Köp: {name}",
   "By hand": "För hand", // context: the lowest level of a service: the player does its tasks; the ladder is By hand · People (a team) · System · Integrated
@@ -349,7 +349,7 @@ const TEXT_SV = {
   "Fire category": "Brandkategori", // context: the airport's fire-fighting category (6 to 10): it sets the biggest aircraft it may serve
   "Fire category +1; long-haul planes need a high one": "Brandkategori +1; långdistansplan kräver en hög",
   "Fire category 6; more trucks up to category 10": "Brandkategori 6; fler brandbilar upp till kategori 10",
-  "Fire category {n} before the long-haul flights come": "Brandkategori {n} innan långdistansflygen kommer",
+  "Fire category {n} before long-haul flights": "Brandkategori {n} före långdistansflyg",
   "Fire chief and dispatchers": "Brandchef och larmoperatörer",
   "Fire service": "Brandförsvar",
   "Fire station": "Brandstation",
@@ -379,17 +379,17 @@ const TEXT_SV = {
   "Gales on about 1 day": "Storm omkring 1 dag",
   "Gales on about {n} days": "Storm omkring {n} dagar",
   "Gates": "Gater", // context: the boarding gates of a terminal (how many flights it can board at once)
-  "Get a snow plough depot with {n} ploughs before the winter": "Skaffa en snöplogsdepå med {n} plog före vintern|Skaffa en snöplogsdepå med {n} plogar före vintern",
+  "{n} snow ploughs before the winter": "{n} snöplog före vintern|{n} snöplogar före vintern",
   "Give a stand a jet bridge": "Ge en uppställningsplats en flygbrygga",
   "Glycol recovery": "Glykolåtervinning",
   "Grass": "Gräs",
   "Greece": "Grekland",
   "Green {g} ★": "Grönt {g} ★",
   "Ground handling": "Markservice", // context: the department (the people) that does the Turnaround service: fuel trucks, carts, ramp work
-  "Grow a terminal to its large size": "Låt en terminal växa till stor",
+  "Expand a terminal to large": "Bygg ut en terminal till stor",
   "Grow by ranks": "Väx i rang",
   "Growing to {size}: ready in {n} nights. It works at half its old capacity meanwhile.": "Växer till {size}: klart om {n} natt. Under tiden arbetar den med halva sin gamla kapacitet.|Växer till {size}: klart om {n} nätter. Under tiden arbetar den med halva sin gamla kapacitet.",
-  "Half a year with no airline below {n}": "Ett halvår utan något flygbolag under {n}",
+  "All airlines {n}+ for six months": "Alla flygbolag {n}+ i sex månader", // context: an owner's ask: every airline's mood at {n} or more for six months
   "Half speed (1)": "Halv fart (1)",
   "Hard": "Svår", // context: the difficulty level (Easy · Medium · Hard); a site's badge is "Tricky map"
   "Tricky map": "Knepig karta",
@@ -537,7 +537,7 @@ const TEXT_SV = {
   "Near the capital": "Nära huvudstaden",
   "Needed, not paid back": "Behövs, men betalar sig inte",
   "Needs {name} first": "Kräver {name} först",
-  "Neighbours at {n} or more for three months": "Grannar på {n} eller mer i tre månader",
+  "Neighbours {n}+ for three months": "Grannar {n}+ i tre månader", // context: an owner's ask: the Neighbours score at {n} or more
   "Neighbours −{n}: jobs lost in the town": "Grannar −{n}: jobb försvinner i staden",
   "Network carrier": "Nätverksbolag",
   "Network": "Nätverk",
@@ -604,7 +604,6 @@ const TEXT_SV = {
   "Not enough money": "Inte tillräckligt med pengar",
   "Not now": "Inte nu",
   "Not possible now": "Inte möjligt nu",
-  "Not this one": "Inte det här",
   "Not your land": "Inte din mark",
   "Nothing to do here": "Inget att göra här",
   "Nothing to do: time runs fast": "Inget att göra: tiden går fort",
@@ -647,7 +646,7 @@ const TEXT_SV = {
   "Green": "Miljö", // context: one of the five scores: the airport's environmental (green) score
   "Passengers a year": "Passagerare om året",
   "Passengers an hour": "Passagerare i timmen",
-  "Passengers at {n} or more for three months": "Passagerare på {n} eller mer i tre månader",
+  "Passengers {n}+ for three months": "Passagerare {n}+ i tre månader", // context: an owner's ask: the Passengers score at {n} or more
   "Passengers by month": "Passagerare per månad",
   "Passengers this month": "Passagerare den här månaden",
   "Passport": "Passkontroll", // context: the passport control (the border check of international passengers)
@@ -772,7 +771,7 @@ const TEXT_SV = {
   "Runway safety strip: nothing may stand here": "Banans skyddszon: inget får stå här",
   "Runway {len} m": "Bana {len} m",
   "Runways & taxiways": "Banor och taxibanor",
-  "Safety at {n} or more for a year": "Säkerhet på {n} eller mer i ett år",
+  "Safety {n}+ for a year": "Säkerhet {n}+ i ett år", // context: an owner's ask: the Safety score at {n} or more
   "Safety closes {what}: {fix}": "Säkerheten stänger {what}: {fix}",
   "Safety is low: {fix}": "Säkerheten är låg: {fix}",
   "Safety is satisfied: open again": "Säkerheten är nöjd: öppet igen",
@@ -795,11 +794,10 @@ const TEXT_SV = {
   "Shore": "Strand", // context: terrain type: the water's edge
   "Short of money? Finance (🪙) gives a loan.": "Ont om pengar? Ekonomi (🪙) ger ett lån.",
   "Short runways in the mountains, crosswind": "Korta banor bland bergen, sidvind",
-  "Show me": "Visa mig", // context: hint button: opens the build bar with the tool the hint is about
+  "Show me": "Visa mig", // context: button of a hint or an owner's ask: goes to the place (picks the tool, opens the card or the screen)
   "Show me others": "Visa andra",
   "Ski season demand in winter, domestic flights": "Skidsäsongens efterfrågan på vintern, inrikesflyg",
   "Skill": "Skicklighet", // context: a team's skill level, raised by training (Train)
-  "Skip?": "Hoppa över?",
   "Skips the maintenance: the systems break down more often.": "Hoppar över underhållet: systemen går sönder oftare.",
   "Slow to mend a breakdown: it takes half as long again.": "Långsam med haverier: det tar hälften så lång tid till.",
   "Small": "Liten",
@@ -863,7 +861,6 @@ const TEXT_SV = {
   "Taxiway": "Taxibana",
   "Teams and systems": "Team och system",
   "Teams for every service": "Team för varje tjänst",
-  "Teams open at rank {a}, systems at rank {b}, integrated systems at rank {c}. Until then the tray is yours.": "Team öppnas på rang {a}, system på rang {b}, integrerade system på rang {c}. Fram till dess gör du alla uppgifter själv.",
   "Terminal": "Terminal",
   "Terminal service": "Terminalservice",
   "Terminals": "Terminaler",
@@ -1229,7 +1226,7 @@ const TEXT_SV = {
   "terminal": "terminal",
   "stand": "uppställningsplats",
   "Missing: {list}": "Saknas: {list}",
-  "Open the airport: build the basics and receive the first flight": "Öppna flygplatsen: bygg grunderna och ta emot det första flyget",
+  "Open the airport": "Öppna flygplatsen",
   "not enough airlines or flights: accept offers or build stands": "för få flygbolag eller flyg: tacka ja till erbjudanden eller bygg uppställningsplatser",
   "Your first task is in the tray on the left: tap it before its ring runs out. For a landing plane the green stands light up: tap one, or drag the plane onto one.": "Din första uppgift ligger i uppgiftslistan till vänster: tryck på den innan ringen tar slut. För ett landande flygplan lyser de gröna uppställningsplatserna: tryck på en, eller dra planet till en.",
   "Paused: pick a tool below and build, the clock waits for you": "Paus: välj ett verktyg nedanför och bygg, klockan väntar på dig",
@@ -1256,10 +1253,10 @@ const TEXT_SV = {
   "The passengers are turning away: queues, delays and lost flights; fix the bottlenecks": "Passagerarna vänder sig bort: köer, förseningar och förlorade flygningar; åtgärda flaskhalsarna",
   "The airlines are unhappy and may leave: look at their moods in Airlines": "Flygbolagen är missnöjda och kan lämna: se deras humör under Flygbolag",
   "Build a third runway": "Bygg en tredje bana",
-  "Passengers at {n} or more for a year": "Passagerare på {n} eller mer i ett år",
+  "Passengers {n}+ for a year": "Passagerare {n}+ i ett år",
   "Carry {n} million passengers a year": "Befordra {n} miljoner passagerare om året",
-  "A Green score of {n} for six months": "Grönt betyg på {n} i sex månader",
-  "Safety at {n} or more for two years": "Säkerhet på {n} eller mer i två år",
+  "Green {n}+ for six months": "Miljö {n}+ i sex månader",
+  "Safety {n}+ for two years": "Säkerhet {n}+ i två år",
   // session 4 playtest · A2: the season, the promotion, the loan, the guests, the lost flights
   "A promotion is already running": "En kampanj pågår redan",
   "The guests of {no} are at the stand — go and meet them": "Gästerna från {no} står vid uppställningsplatsen – gå och möt dem",
@@ -1277,7 +1274,7 @@ const TEXT_SV = {
   "Take the most: {money}": "Låna så mycket som möjligt: {money}",
   "Repay all possible: {money}": "Betala tillbaka så mycket som möjligt: {money}",
   "Promotion started: demand ×{x} for {n} months": "Kampanjen har startat: efterfrågan ×{x} i {n} månader",
-  "Rank 2: hire your first team (Finance, Departments) and its tasks leave your tray. A loan (Finance) pays for the second terminal.": "Rang 2: anställ ditt första team (Ekonomi, Avdelningar) så tar det över tjänstens uppgifter. Ett lån (Ekonomi) betalar den andra terminalen.",
+  "Teams are open: hire one for {service} and its tasks leave your tray. A loan (Finance) pays for the second terminal.": "Team är öppna: anställ ett för {service} så lämnar dess uppgifter uppgiftslistan. Ett lån (Ekonomi) betalar den andra terminalen.",
   "Earned this month": "Intjänat i månaden",
   "Grants and refunds, not counted": "Bidrag och återbetalningar räknas inte",
   "Building, systems and programmes, not counted": "Byggen, system och program räknas inte",
@@ -1353,7 +1350,7 @@ const TEXT_SV = {
   "Passengers whose bags were late queue at the desk: go and apologise": "Passagerare vars bagage var sent köar vid disken: gå dit och be om ursäkt",
   "Only on a medium or large terminal": "Bara i en mellanstor eller stor terminal",
   // round 3 · LATE: the grand programmes, the later asks
-  "Finish or skip one of the open asks first": "Slutför eller hoppa över en av de öppna önskemålen först",
+  "Finish or give up one of the open asks first": "Slutför eller ge upp ett av de öppna önskemålen först",
   "No such programme": "Inget sådant program",
   "Done: the top level": "Klart: den högsta nivån",
   "The next gala in {n} months": "Nästa gala om {n} mån.",
@@ -1382,7 +1379,7 @@ const TEXT_SV = {
   "Demand +{x} % for five years (buy again to renew and raise)": "Efterfrågan +{x} % i fem år (köp igen för att förnya och höja)",
   "Airport of the year gala": "Galan Årets flygplats",
   "A yearly gala: the airlines and passengers are delighted; every gala is a point of prestige": "En årlig gala: flygbolag och passagerare är förtjusta; varje gala ger en prestigepoäng",
-  "Raise the grand programmes to {n} levels in total": "Höj de stora programmen till totalt {n} nivåer",
+  "Grand programmes: {n} levels in all": "Stora program: {n} nivåer totalt",
   "Closed by crosswind about {n} % of the time (the other axis: about {m} %)": "Stängd av sidvind ungefär {n} % av tiden (den andra axeln: ungefär {m} %)",
   "Houses in its noise: about {n} (turned: about {m})": "Hus i bullret: ungefär {n} (vänd: ungefär {m})",
   "Rank {rank} in about {t} at this pace": "Rang {rank} om ungefär {t} i denna takt",
@@ -1405,7 +1402,7 @@ const TEXT_SV = {
   "Later: {n}": "Senare: {n}",
   "Put off for later": "Uppskjutet till senare",
   "Take": "Ta", // context: button: take a postponed owner's ask back among the open ones
-  "Skipped by you": "Du tackade nej",
+  "Given up by you": "Du gav upp det",
   "Put off by the owner": "Ägaren sköt upp den",
   "Done already: the owner pays tonight": "Redan gjort: ägaren betalar i natt",
   "The owner is pleased, this is done already: {text} · +{money}": "Ägaren är nöjd, det är redan gjort: {text} · +{money}",
@@ -1620,7 +1617,7 @@ const TEXT_SV = {
   "Build {n} of {m} tiles for {money}? ({p} % of your money)": "Bygga {n} av {m} rutor för {money}? ({p} % av dina pengar)",
   "Buy {n} of {m} tiles for {money}? ({p} % of your money)": "Köpa {n} av {m} rutor för {money}? ({p} % av dina pengar)",
   "Later you will borrow more: the loan has a ceiling set by your years of earnings.": "Senare lånar du mer: lånet har ett tak som sätts av dina års intäkter.",
-  "Get your first fuel truck: build a fuel farm, it comes with one, and every refuelling then pays you": "Skaffa din första tankbil: bygg en bränsledepå, en bil ingår, och varje tankning ger dig sedan pengar",
+  "Get your first fuel truck": "Skaffa din första tankbil",
   "Send the supplier's fuel truck and the baggage carts to {no}": "Skicka leverantörens tankbil och bagagevagnarna till {no}",
   "Send the supplier's fuel truck to {no}": "Skicka leverantörens tankbil till {no}",
   "Snow on the runway: {mm} mm — send a contractor's ploughs": "Snö på banan: {mm} mm — skicka entreprenörens plogar",
@@ -2010,9 +2007,9 @@ const TEXT_SV = {
   "A power cut ends when the grid is back": "Ett strömavbrott tar slut när elnätet är tillbaka",
   "Mend {name} first, it takes this one down": "Laga {name} först, den tar ner det här systemet", // context: {name} is the system whose failure took this one down
   "Needs the technical service": "Kräver den tekniska servicen", // context: reason an express repair is refused
-  "The crew is already on its way": "Teamet är redan på väg",
+  "The engineers are already on their way": "Ingenjörerna är redan på väg", // context: an express repair already ordered
   "It is back in a few minutes anyway": "Den är tillbaka om några minuter ändå",
-  "Systems break down often at higher ranks (about {a} times a year with yours). A technical service (Ops centre) cuts that to about {b} and mends them sooner, and its crew can mend a failure at once for a fee. The first level costs {price}.": "På högre rang går systemen ofta sönder (hos dig ungefär {a} gånger om året). En teknisk service (Driftcentralen) sänker det till omkring {b}, åtgärdar felen snabbare, och dess team kan laga ett fel direkt mot en avgift. Första nivån kostar {price}.", // context: first-time hint; 'break down' = a computer system of the airport fails
+  "Systems break down often at higher ranks (about {a} times a year with yours). A technical service (Ops centre) cuts that to about {b} and mends them sooner, and its engineers can mend a failure at once for a fee. The first level costs {price}.": "På högre rang går systemen ofta sönder (hos dig ungefär {a} gånger om året). En teknisk service (Driftcentralen) sänker det till omkring {b}, åtgärdar felen snabbare, och dess ingenjörer kan laga ett fel direkt mot en avgift. Första nivån kostar {price}.", // context: first-time hint; 'break down' = a computer system of the airport fails
   "An express repair brings it back at {time}, {n} min sooner, for {money} (Ops centre).": "En expressreparation får det att fungera igen {time}, {n} min tidigare, för {money} (Driftcentralen).", // context: help line under a failure
   "The technical service, level {n} ({price}): breakdowns {a} → {b} a year, mended in {c} min instead of {d}.": "Den tekniska servicen, nivå {n} ({price}): haverier {a} → {b} om året, åtgärdas på {c} min i stället för {d}.", // context: help line under a failure
   "the technical service shortened it by {n} min": "den tekniska servicen kortade det med {n} min", // context: end of the news line about a system failure
@@ -2023,8 +2020,8 @@ const TEXT_SV = {
   "{n} min sooner": "{n} min tidigare",
   "{n} breakdown in {m} months|{n} breakdowns in {m} months": "{n} haveri på {m} månader|{n} haverier på {m} månader", // context: a badge: system failures over the last months
   "Technical service": "Teknisk service", // context: the airport's repair and maintenance service for its computer systems (not the maintenance service of runways)
-  "Looks after the systems: preventive maintenance makes breakdowns and failed updates rarer, and a repair takes less time. Its crew can also mend a failure at once for a fee (Express repair).": "Sköter systemen: förebyggande underhåll gör haverier och misslyckade uppdateringar ovanligare, och en reparation tar kortare tid. Dess team kan också laga ett fel direkt mot en avgift (Expressreparation).",
-  "You have no system yet: the service looks after systems (rank {n}).": "Du har inget system än: servicen sköter system (rang {n}).",
+  "Looks after the systems: preventive maintenance makes breakdowns and failed updates rarer, and a repair takes less time. Its engineers can also mend a failure at once for a fee (Express repair).": "Sköter systemen: förebyggande underhåll gör haverier och misslyckade uppdateringar ovanligare, och en reparation tar kortare tid. Dess ingenjörer kan också laga ett fel direkt mot en avgift (Expressreparation).",
+  "Looks after the systems; you have none yet.": "Sköter systemen; du har inga än.", // context: the technical service's row in the Ops centre while the airport has no computer system
   "Breakdowns a year": "Haverier per år", // context: a figure on the technical service card: breakdowns and failed updates a year, before → after
   "A failure lasts": "Ett fel varar", // context: minutes, before → after
   "Hours down a year": "Timmar nere per år",
@@ -2038,12 +2035,55 @@ const TEXT_SV = {
   "No technical service": "Ingen teknisk service",
   "Workshop with a spare-parts store": "Verkstad med reservdelslager", // context: level 2 of the technical service
   "Round-the-clock repair service": "Reparationsservice dygnet runt", // context: level 3 of the technical service
-  "A crew checks the systems on a schedule: fewer breakdowns, a little quicker mending": "Ett team kontrollerar systemen enligt schema: färre haverier, lite snabbare reparation",
+  "Engineers on call check the systems on a schedule: fewer breakdowns, a little quicker mending": "Ingenjörer i beredskap kontrollerar systemen enligt schema: färre haverier, lite snabbare reparation", // context: level 1 of the technical service (the repairs of the airport's computer systems)
   "Parts at hand and a workshop on site: the systems break down about half as often and are mended in two thirds of the time": "Reservdelar nära till hands och en verkstad på plats: systemen går sönder ungefär hälften så ofta och lagas på två tredjedelar av tiden",
   "Engineers on every shift and a remote watch on the systems: breakdowns are rare and mended in half the time": "Ingenjörer på varje skift och fjärrövervakning av systemen: haverier är sällsynta och lagas på halva tiden",
-  "Crew": "Team", // context: short name of level 1 of the technical service, on a small button
   "Workshop": "Verkstad", // context: short name of level 2 of the technical service, on a small button
   "Round the clock": "Dygnet runt", // context: short name of level 3 of the technical service, on a small button
   "The technical service: fewer breakdowns": "Teknisk service: färre haverier", // context: what rank 3 opens
   "The clean-up after a cyber attack cannot be hurried": "Städningen efter en cyberattack går inte att skynda på",
+  "On-call repairs": "Jourreparationer", // context: level 1 of the technical service (repairs of the airport's computer systems), its name and its small ladder button; not a team
+  "Hire · {money}": "Anställ · {money}", // context: step 1 of a service's ladder in the Ops centre: hire its team for this recruiting cost
+  "From rank {n} you hire teams here. Until then the tasks are yours.": "Från rang {n} anställer du team här. Till dess gör du uppgifterna själv.",
+  "Teams are open: hire one for {service} — {price}, its tasks leave your tray (≈ {n} a day).": "Team är öppna: anställ ett för {service} — {price}, dess uppgifter lämnar uppgiftslistan (≈ {n} om dagen).",
+  "Teams are open: hire one for {service} — {price}, its tasks leave your tray.": "Team är öppna: anställ ett för {service} — {price}, dess uppgifter lämnar uppgiftslistan.",
+  "Hire a team": "Anställ ett team", // context: a button that opens the Ops centre at the service whose team to hire
+  "Systems open at rank {a}, integrated systems at rank {b}.": "System öppnas på rang {a}, integrerade system på rang {b}.",
+  "Integrated systems open at rank {n}.": "Integrerade system öppnas på rang {n}.",
+  "Hire a team: {service}": "Anställ ett team: {service}",
+  "Hire your first team: {service}": "Anställ ditt första team: {service}", // context: title of a recommendation on the Development screen
+  "−{n} task a day off your tray · then {money} a month|−{n} tasks a day off your tray · then {money} a month": "−{n} uppgift om dagen i uppgiftslistan · sedan {money} i månaden|−{n} uppgifter om dagen i uppgiftslistan · sedan {money} i månaden", // context: why to hire a team: the tasks it takes off the player and its wages
+  "Build the basics and receive the first flight": "Bygg grunderna och ta emot det första flyget",
+  "A fuel farm comes with one, and every refuelling then pays you": "En bränsledepå har en med sig, och varje tankning ger dig sedan pengar",
+  "Flights can then land and leave in the dark": "Då kan flyg landa och lyfta i mörker",
+  "Snow closes the runway: a depot's ploughs clear it": "Snö stänger banan: depåns plogar röjer den",
+  "No airline's mood below {n} for six months in a row": "Inget flygbolags humör under {n} sex månader i rad",
+  "Long-haul jets need it: have it before they come": "Långdistansjetplan behöver den: ha den innan de kommer",
+  "The build guide (top right) shows each step and lights up its tool": "Byggguiden (uppe till höger) visar varje steg och tänder dess verktyg",
+  "Pick the fuel farm and set it by the apron": "Välj bränsledepån och ställ den vid plattformen",
+  "An airline sends an offer every few months: accept it": "Ett flygbolag skickar ett erbjudande med några månaders mellanrum: tacka ja",
+  "Open the runway's card and buy its lights": "Öppna banans kort och köp dess ljus",
+  "Build a snow depot, then buy ploughs on its card": "Bygg en snödepå och köp plogar på dess kort",
+  "In the Ops centre pick the busiest service and hire its team": "I Driftcentralen väljer du den mest belastade tjänsten och anställer dess team",
+  "Airlines shows what each airline needs to come": "Flygbolag visar vad varje bolag behöver för att komma",
+  "Open the runway's card and lengthen it": "Öppna banans kort och förläng den",
+  "Flights on time, short queues and fair fees: Airlines shows each mood": "Flyg i tid, korta köer och rimliga avgifter: Flygbolag visar varje humör",
+  "Pick the low-cost terminal and place it": "Välj lågpristerminalen och placera den",
+  "In the Ops centre hire a team for each busy service": "I Driftcentralen anställer du ett team för varje belastad tjänst",
+  "In the Ops centre a service with a team takes step 2: a system": "I Driftcentralen tar en tjänst med team steg 2: ett system",
+  "Open the card of a stand at the terminal and buy a jet bridge": "Öppna kortet för en uppställningsplats vid terminalen och köp en flygbrygga",
+  "Open the fire station's card: every fire truck adds a category": "Öppna brandstationens kort: varje brandbil höjer kategorin ett steg",
+  "The meter shows what lifts it": "Mätaren visar vad som höjer den", // context: an owner's ask about a score: its Show me opens the score in the HUD with its causes
+  "Less noise over houses lifts it: the Noise map shows where": "Mindre buller över hus höjer den: bullerkartan visar var",
+  "Pick a runway and place it clear of the first one's strip": "Välj en bana och placera den utanför den förstas skyddszon",
+  "More airlines and flights: accept offers and add stands": "Fler flygbolag och flyg: tacka ja till erbjudanden och bygg uppställningsplatser",
+  "Pick the railway station and join it to a road": "Välj järnvägsstationen och anslut den till en väg",
+  "Pick a runway and place it clear of the others' strips": "Välj en bana och placera den utanför de andras skyddszoner",
+  "Open the terminal's card and expand it": "Öppna terminalens kort och bygg ut den",
+  "In the Ops centre a service with a system takes step 3": "I Driftcentralen tar en tjänst med system steg 3",
+  "More flights: terminals, runways and airlines": "Fler flyg: terminaler, banor och flygbolag",
+  "Buy more levels of the grand programmes": "Köp fler nivåer i de stora programmen",
+  "Fold it away: the chip brings it back": "Fäll undan: knappen Ägarens önskemål tar tillbaka det", // context: the ✖ of an owner's ask: it folds the ask away, it does not refuse it
+  "Give up this ask": "Ge upp önskemålet", // context: in the detail of an owner's ask; a second tap confirms
+  "Sure? Give it up": "Säker? Ge upp det",
 };

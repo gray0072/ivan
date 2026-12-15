@@ -119,7 +119,7 @@ const TechService = {
     else if (x.why === 'cyber') out.reason = tr('The clean-up after a cyber attack cannot be hurried');
     else if (x.why === 'linked') out.reason = tr('Mend {name} first, it takes this one down', { name: tr(Systems.def(x.by).name) });
     else if (!this.level()) out.reason = tr('Needs the technical service');
-    else if (x.express) out.reason = tr('The crew is already on its way');
+    else if (x.express) out.reason = tr('The engineers are already on their way');
     else if (out.save < 5) out.reason = tr('It is back in a few minutes anyway');
     else if (game.money < out.cost) out.reason = tr('Not enough money');
     out.ok = !out.reason;

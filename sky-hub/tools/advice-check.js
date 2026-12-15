@@ -13,6 +13,8 @@
 // printed and checked: deterministic (twice the same, and the same again in a second game of the same seed), the state unchanged by asking, at most ADVICE_TOP and not empty,
 // each affordable now or within ADVICE_SOON_MONTHS of earnings, a 'pays' one really pays back within ADVICE_PAYBACK_MAX (the card's own numbers), a 'rank' one is backed by a real
 // bottleneck (a full runway, a full hall, passengers of a kind with no terminal), its tool is open at this rank and its card or terminal exists, a desk purchase can be done in full.
+// Round 7 · group B: at rank 2 with no team the first team is advised (the busiest service by hand, "−N tasks a day", the Ops centre at its step 1), once with the owner's
+// "Hire your first team" ask (one card for both); after the first team a team only for a service with ADVICE_TEAM_TASKS tasks a day or more.
 // The groups of the screen: nothing twice, nothing locked in an open group, a "not worth it" row has its reason, nothing that never pays back is advised.
 // Prints each failed check and a count; exits 1 on any failure.
 //
@@ -267,6 +269,26 @@ check(second && JSON.stringify(second.top) === JSON.stringify(snaps[MOMENTS[0]].
   const poor = synth('Invest.short = () => [{ res: "runway", term: null, hours: [7, 8, 9], need: 40, have: 30 }]; Runways.roomForAnother = () => "new"; game.money = 1 * MIO;');
   const pt = J(poor, 'Advice.top().map((r) => r.id)');
   check(!pt.some((id) => id === 'runway' || id === 'towerL'), 'a poor airport is not advised to build a runway or a large tower', pt);
+}
+
+// (round 7 · group B) the first team: rank 2, no team, the stands busiest by hand
+{
+  const ctx = load({ minimal: true });
+  ctx.run('I18N.set("en", false); newGame({ country: "se", site: "capital", seed: 3, difficulty: "medium" }); MinimalAirport.build(); Construction.finishAll(); game.rank = 2; game.money = 50 * MIO; game.stats.firstFlight = true; game.stats.jobs = { stands: 9, turnaround: 6, checkin: 3 };');
+  const top = J(ctx, 'Advice.top()'), t = top.find((r) => r.id.indexOf('team:') === 0);
+  check(!!t && t.act.type === 'ops' && t.act.dom === 'stands' && t.act.step === 1 && t.kind === 'fix', 'rank 2 with no team: the first team for the busiest service (stands) is advised, the Ops centre at its step 1', top.map((r) => [r.id, r.title, r.why]));
+  check(!!t && /9 tasks/.test(t.why) && t.price > 0, 'its line says the tasks a day it takes off the tray and the price', t && [t.why, t.price]);
+  ctx.run('game.asks = { open: [{ id: "team", since: 0, moved: 0, best: 0, run: 0 }], done: {}, later: [], endless: 0 };');
+  const both = J(ctx, 'Advice.top().map((r) => r.subject)');
+  check(both.filter((x) => x === 'team').length === 1, 'with the owner\'s "Hire your first team" open it is still one card', both);
+  ctx.run('game.domains.stands = 1; game.stats.jobs = { stands: 9, turnaround: 3, checkin: 2 };');
+  const later = J(ctx, 'Advice.candidates().map((r) => r.id)');
+  check(!later.some((id) => id.indexOf('team:') === 0), 'after the first team a service with fewer than ADVICE_TEAM_TASKS tasks a day is not advised', later);
+  ctx.run('game.stats.jobs = { stands: 9, turnaround: 8, checkin: 2 };');
+  const busy = J(ctx, 'Advice.candidates().find((r) => r.id.indexOf("team:") === 0)');
+  check(!!busy && busy.act.dom === 'turnaround', '… one with ADVICE_TEAM_TASKS or more is', busy && busy.id);
+  ctx.run('game.rank = 1; game.domains.stands = 0;');
+  check(!J(ctx, 'Advice.candidates().some((r) => r.id.indexOf("team:") === 0)'), 'at rank 1 no team is advised');
 }
 
 // the money rule on a poor airport: nothing is advised that is neither affordable nor soon

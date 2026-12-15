@@ -156,7 +156,7 @@ const stat = {};
   const res = j('Actions.expressRepair("checkin")');
   check(res.ok && j('game.money') === before - e3.cost, 'the express repair spends its price', [before - j('game.money'), e3.cost]);
   check(j('game.day.down.checkin.until') === Math.round(8 * 60 + min) && linked.every((k) => j('game.day.down[' + JSON.stringify(k) + '].until') <= 8 * 60 + min), 'the system and its linked ones are back ' + min + ' min after the order');
-  check(j('Actions.expressRepair("checkin")').ok === false && /on its way/.test(j('TechService.expressCheck("checkin")').reason), 'a second order is refused: the crew is on its way');
+  check(j('Actions.expressRepair("checkin")').ok === false && /on their way/.test(j('TechService.expressCheck("checkin")').reason), 'a second order is refused: the engineers are on their way');
   check(j('game.service.express') === 1 && j('game.service.spent') === e3.cost, 'the service counts its express repairs');
   r('game.clock = 8 * 60 + 11; Systems.step(game.clock);');
   check(j('Systems.down("checkin")') === null, 'it is up after the time');

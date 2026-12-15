@@ -174,7 +174,7 @@ function panKeys(dt) {
   if (dx || dy) Iso.panBy(-dx * PAN_KEY_SPEED * dt, -dy * PAN_KEY_SPEED * dt);
 }
 // the big screens: the game stops while one is open
-// opts (Finance): { tab: 'money' | 'ops' | 'depts' | 'analytics', dom: a service of the Ops centre to open }
+// opts (Finance): { tab: 'money' | 'ops' | 'depts' | 'analytics', dom: a service of the Ops centre to open, step: the step of its ladder to pick }
 function openScreen(name, opts) {
   if (state !== 'playing' && state !== 'screen') return;
   ensureAudio();

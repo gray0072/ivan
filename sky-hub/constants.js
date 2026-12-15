@@ -721,6 +721,7 @@ const HINT_RULES_MS = 10000;    // round 5 · H5: the ground rules' hint stays t
 // bought in numbers (stands, car parks, bus stops) and the line / rectangle tools (taxiway, apron, road, fence, land, bulldozer)
 const PLACE_KEEP_TOOLS = ['standC', 'standE', 'standF', 'parking', 'busStop'];
 const PLACE_GRACE_MS = 20000;   // …and a new airport's clock (Month.held) still waits this long after it, for the next tool to be found
+const HINT_SEEN_MS = 3000;      // round 7 · group B: a stage hint counts as seen (in this game) only after it was on screen this long; shorter, it comes back
 const HINT_GAP_MS = 1200;       // the pause between one hint going and the next one coming
 const HINT_CHECK_MS = 250;      // the hints look at the game this often
 const BELT_FULL_CROWD = 60;     // people at the baggage claims near the screen's centre at which the belts are loudest
@@ -757,4 +758,5 @@ const ADVICE_TOP = 3;           // "Best things to do now": how many recommendat
 const ADVICE_SOON_MONTHS = 6;   // a recommendation the money does not cover is "soon" when this many months of what the airport earns (Loans.earnings) would; a dearer one is not recommended
 const ADVICE_PAYBACK_MAX = 60;  // months: a building is recommended for its payback only when it pays back within this (a slower one is listed as "also pays back")
 const ADVICE_LOAD_TARGET = 0.85; // desks to buy: as many as bring the busiest hour of a check-in, security or passport row down to this share of capacity
+const ADVICE_TEAM_TASKS = 5;    // round 7 · group B: after the first team, a team is advised only for a service still by hand with this many tasks a day
 const ADVICE_SCORE = { offer: 300, fix: 280, rank: 260, ask: 200, pays: 200 };   // the order of kinds in the advice: a waiting offer, a bottleneck fix, what holds the next rank, the owner's ask; a payback adds (100 − months) to 'pays' and −30 when it rests on an airline coming

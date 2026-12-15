@@ -11,7 +11,7 @@
 // duty officer). Session 4: the new lines (property, transit, VIP and medical flights, the owner's grants; energy, ploughs
 // and de-icing, incidents) come with FINANCE_IN / FINANCE_OUT, and the Money tab ends with the payback of investments
 // (ui/development.js: the quickest open now, at today's traffic and at double). game.js opens it through
-// openScreen('finance', { tab, dom }); F and the money open the Money tab.
+// openScreen('finance', { tab, dom, step }); F and the money open the Money tab.
 
 const FinanceScreen = (() => {
   const panel = document.getElementById('financePanel');
@@ -307,7 +307,7 @@ const FinanceScreen = (() => {
     if (!b || b.disabled) return;
     if (b.dataset.act === 'close') { closeScreen(); return; }
     if (b.dataset.tab) { tab = b.dataset.tab; OpsCenter.reset(); Sfx.click(); render(); panel.scrollTop = 0; return; }
-    if (tab === 'ops') { if (OpsCenter.click(b)) { if (state === 'screen' && Screens.current === 'finance') render(); } return; }
+    if (tab === 'ops') { if (OpsCenter.click(b)) { if (state === 'screen' && Screens.current === 'finance') { render(); scrollRow(); } } return; }
     if (tab === 'depts') { if (PeopleUI.click(b)) { if (state === 'screen' && Screens.current === 'finance') render(); } return; }
     let r = null;
     if (b.dataset.promo) { r = Actions.startPromo(); if (r.ok) Hud.banner(tr('Promotion started: demand ×{x} for {n} months', { x: PROMO_DEMAND, n: PROMO_MONTHS })); }
@@ -320,11 +320,16 @@ const FinanceScreen = (() => {
     render();
   });
 
-  // opts: { tab, dom, focus } — the tab to show (Money by default), a service of the Ops centre to open, and 'loan': scroll to the
-  // loan block and flash it (the debt letter's Take a loan, the rank 2 card's tip)
+  // the Ops centre's row it asked for (OpsCenter.focus): scrolled to the top of the panel with its detail under it (round 7 · group B: the calls to hire land on the row)
+  function scrollRow() {
+    const dom = OpsCenter.takeScroll(), row = dom && panel.querySelector('.svc[data-dom="' + dom + '"]');
+    if (row) requestAnimationFrame(() => row.scrollIntoView({ block: 'start' }));
+  }
+  // opts: { tab, dom, step, focus } — the tab to show (Money by default), a service of the Ops centre to open (and the step of its ladder to pick: by
+  // default step 1 of a service still by hand), and 'loan': scroll to the loan block and flash it (the debt letter's Take a loan, the rank 2 card's tip)
   function open(opts) {
     tab = (opts && opts.tab) || 'money';
-    if (opts && opts.dom) OpsCenter.focus(opts.dom); else OpsCenter.reset();
+    if (opts && opts.dom) OpsCenter.focus(opts.dom, opts.step); else OpsCenter.reset();
     render();
     if (opts && opts.focus === 'loan' && tab === 'money') {
       const box = panel.querySelector('#finLoan');
@@ -334,10 +339,7 @@ const FinanceScreen = (() => {
       const box = panel.querySelector('#finProg');
       if (box) requestAnimationFrame(() => box.scrollIntoView({ block: 'start' }));
     }
-    if (opts && opts.dom) {
-      const row = panel.querySelector('.svc[data-dom="' + opts.dom + '"]');
-      if (row) requestAnimationFrame(() => row.scrollIntoView({ block: 'center' }));
-    }
+    if (opts && opts.dom) scrollRow();
   }
 
   return { open, render, get tab() { return tab; } };

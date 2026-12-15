@@ -7,6 +7,9 @@
 //      missing" lines (Asks.how: no undefined / NaN, never throws). The A380 is asked exactly where a 3 300 m runway fits, and an airline that flies it exists in every country.
 //   2. The A380 chain, built by hand: with a 3 300 m runway, an F stand and fire category 10 faked into the airport, the first airline of the type
 //      (Emirates, Qatar) brings the A380 — also one that was already here with a 777 (it upgrades at the night) — and its flight is scheduled.
+//   1c. (round 7 · group B) every ask and every endless template has a title of at most six words, a how line and a "Show me" target of a known kind (data/asks.js
+//      `show`); Asks.target gives a valid act on an empty airport, on the minimal one and on a grown one (the tool exists, the card's building stands, the Ops centre's
+//      service can take that level); the first ask's parts; the ask marked `now` (the first team) takes a place at rank 2 even when two rank 1 asks with progress hold both.
 //   2b. (round 7 · A6) a put-off ask (postponed by the owner or skipped by the player) whose goal is met is paid at the night with its news line and leaves the later list; not by the hour.
 //   3. Played: the bot plays to rank 6 on a few sites; at the end every ask is listed as done / failed / open (with Asks.how, what it still needs) / postponed / impossible here, with the
 //      month it was done. An open ask of the airline or aircraft kind (cargo, long-haul, first A380 flight) must say what it lacks, or be ready to be done.
@@ -73,6 +76,59 @@ const dropOk = new Set(['runwayLen', 'type', 'airlines', 'fireBefore']);
 for (const a of asks) {
   const no = Object.keys(grid[a.id]).filter((k) => grid[a.id][k] === '-');
   if (no.length) check(dropOk.has(a.kind), 'ask ' + a.id + ' is dropped on ' + no.length + ' maps only for a map reason (' + a.kind + ')', no.slice(0, 4));
+}
+
+// ── 1c. (round 7 · group B) the asks' detail: title, how, Show me ──
+{
+  const cx = load({ minimal: true }), r = (q) => cx.run(q), j = (q) => JSON.parse(cx.run('JSON.stringify(' + q + ')'));
+  r('I18N.set("en", false)');
+  const KINDS = ['first', 'tool', 'card', 'ops', 'screen', 'meter', 'mode', 'prog'];
+  const defs = j('ASKS.concat(ASK_ENDLESS.map((t, i) => Object.assign({ id: "endless-" + t.kind }, t))).map((a) => ({ id: a.id, text: a.text, how: a.how, show: a.show }))');
+  for (const a of defs) {
+    const words = a.text.split(/\s+/).length;
+    check(words <= 6, 'ask ' + a.id + ': a title of at most six words', a.text);
+    check(typeof a.how === 'string' && a.how.length > 0, 'ask ' + a.id + ' has a how line');
+    check(!!a.show && Object.keys(a.show).some((k) => KINDS.indexOf(k) >= 0), 'ask ' + a.id + ' has a Show me target of a known kind', a.show);
+  }
+  const acts = (label) => {
+    const out = j(`ASKS.map((a) => { let t = null, err = null; try { t = Asks.target(a); } catch (e) { err = String(e && e.message || e); } return { id: a.id, t, err }; })`);
+    for (const x of out) {
+      if (x.err) { check(false, 'Asks.target(' + x.id + ') throws ' + label, x.err); continue; }
+      const t = x.t;
+      if (!t) continue;
+      let ok = ['tool', 'card', 'ops', 'screen', 'meter', 'mode', 'prog'].indexOf(t.type) >= 0;
+      if (t.type === 'tool') ok = ok && j('!!TOOL_BY_ID[' + JSON.stringify(t.tool) + ']');
+      if (t.type === 'card') ok = ok && j('!!run.byId.get(' + t.id + ')');
+      if (t.type === 'ops' && t.dom) ok = ok && j('!Systems.locked(' + JSON.stringify(t.dom) + ', ' + t.step + ')');
+      if (t.type === 'screen') ok = ok && ['airlines', 'development', 'finance'].indexOf(t.name) >= 0;
+      if (!ok) check(false, 'Asks.target(' + x.id + ') ' + label + ' is a valid act', t);
+    }
+    return out;
+  };
+  r('newGame({ country: "se", site: "capital", seed: 3, difficulty: "medium" })');
+  const empty = acts('on an empty site');
+  check(JSON.stringify(empty.find((x) => x.id === 'first').t) === JSON.stringify({ type: 'tool', tool: 'terminalDom' }), 'on an empty site the first ask shows the domestic terminal tool', empty.find((x) => x.id === 'first').t);
+  check(j('Asks.parts().every((p) => p.state === "missing")'), 'on an empty site every basic part is missing', j('Asks.parts()'));
+  r('MinimalAirport.build(); Construction.finishAll();');
+  const mini = acts('on the minimal airport');
+  check(j('Asks.parts().every((p) => p.state === "done")'), 'on the minimal airport every basic part is done', j('Asks.parts()'));
+  check(mini.find((x) => x.id === 'lights').t.type === 'card' && mini.find((x) => x.id === 'runway2500').t.type === 'card', 'the runway asks open the runway\'s card', mini.filter((x) => /lights|runway2500/.test(x.id)));
+  check(mini.find((x) => x.id === 'fuel').t.tool === 'fuel', 'the fuel ask picks the fuel farm tool');
+  // rank 2: the team ask takes a place at once, its target is the busiest service at step 1
+  r('game.asks = { open: [], done: { first: { month: 0, grant: 1 } }, later: [], endless: 0 }; Asks.fill();');
+  const before = j('Asks.state().open.map((o) => o.id)');
+  // (both holders with progress made: the team ask still comes — a count of the airport waits without loss)
+  r('for (const o of Asks.state().open) o.best = 0.5; game.rank = 2; Asks.fill();');
+  const after = j('Asks.state().open.map((o) => o.id)');
+  check(before.length === 2 && before.indexOf('team') < 0, 'at rank 1 two rank 1 asks hold both places', before);
+  check(after.indexOf('team') >= 0 && after.length === 2, 'rank 2: the first team ask takes a place at once', after);
+  const team = j('Asks.target(Asks.def("team"))'), busy = j('Systems.busiest()');
+  check(team && team.type === 'ops' && busy && team.dom === busy.dom && team.step === 1, 'the team ask shows the busiest service at step 1', { team, busy });
+  acts('at rank 2');
+  r('game.rank = 5; for (const k of Systems.ids()) game.domains[k] = 1; game.domains.checkin = 2;');
+  const sys = j('Asks.target(Asks.def("system"))'), integ = j('Asks.target(Asks.def("integrated"))');
+  check(sys.type === 'ops' && sys.step === 2 && !!sys.dom, 'the system ask shows a service with a team at step 2', sys);
+  check(integ.type === 'ops' && integ.dom === 'checkin' && integ.step === 3, 'the integrated ask shows the service with a system at step 3', integ);
 }
 
 // ── 2. the A380 chain, by hand ──

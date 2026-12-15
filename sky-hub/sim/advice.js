@@ -16,6 +16,7 @@
 //   · what holds back the next rank (the runway full and the rank for another one is open, the hall full, the passengers of a kind with no terminal: Ranks.holdup's reasons) — the
 //     only recommendations that need not pay back                                                         (kind 'rank')
 //   · the owner's open ask that a building, an upgrade, a service or an airline does                      (kind 'ask'; its grant is the reward)
+//   · (round 7 · group B) the first team (and a later one that takes many tasks off the tray): the busiest service still by hand   (kind 'fix'; the Ops centre at its step 1)
 //   · what pays back within ADVICE_PAYBACK_MAX months (Invest.of / Invest.expand, a system's Systems.payback), the quickest first   (kind 'pays')
 // A recommendation is made only when the money covers it now or in ADVICE_SOON_MONTHS months of what the airport earns (`money` says which); a dearer one is not advised (the
 // quickest of them is `saving`). Never a building that never pays back unless it is a 'rank' one. Deterministic: the state alone decides, ties go by id; no random numbers, no DOM,
@@ -201,14 +202,17 @@ const Advice = {
         return t ? { price: this.toolPrice(t), act: { type: 'tool', tool: t.id }, button: tr('Build it') } : null;
       }
       case 'level': {
+        // (round 7 · group B) a team: the busiest service by hand; a higher level: the cheapest step — the button opens that row at that step
+        const busy = g.lv === 1 ? Systems.busiest() : null;
+        if (busy) return { price: Systems.check(busy.dom, 1).cost, act: { type: 'ops', dom: busy.dom, step: 1 }, button: tr('Hire a team') };
         let best = null;
         for (const dom of Systems.ids()) {
           const to = Math.min(g.lv, Systems.level(dom) + 1);
           if (Systems.level(dom) >= g.lv || Systems.locked(dom, to)) continue;
           const c = Systems.check(dom, to);
-          if (c && c.cost > 0 && (!best || c.cost < best.cost)) best = c;
+          if (c && c.cost > 0 && (!best || c.cost < best.c.cost)) best = { c, dom, to };
         }
-        return best ? { price: best.cost, act: { type: 'ops' }, button: tr('Ops centre') } : null;
+        return best ? { price: best.c.cost, act: { type: 'ops', dom: best.dom, step: best.to }, button: tr('Ops centre') } : null;
       }
     }
     return null;
@@ -327,7 +331,9 @@ const Advice = {
       if (!a || Asks.progress(a, o).done) continue;
       const way = this.askWay(a.goal);
       if (!way) continue;
-      add({ id: 'ask:' + a.id, subject: 'ask:' + a.id, kind: 'ask', title: Asks.text(a), score: S.ask + 50 * Math.min(1, way.price > 0 ? Asks.grant(a) / way.price : 1),
+      // (round 7 · group B) an ask for teams is the same thing as the team advice (7a): one card, the better of the two
+      const subj = a.goal.kind === 'level' && a.goal.lv === 1 ? 'team' : 'ask:' + a.id;
+      add({ id: 'ask:' + a.id, subject: subj, kind: 'ask', title: Asks.text(a), score: S.ask + 50 * Math.min(1, way.price > 0 ? Asks.grant(a) / way.price : 1),
         why: tr('The owner\'s ask: a reward of {money}', { money: fmtMoney(Asks.grant(a)) }), price: way.price, button: way.button, act: way.act });
     }
 
@@ -352,7 +358,18 @@ const Advice = {
         try { p = Systems.payback(dom); } catch (err) { p = null; }
         if (!p || !p.now.pays || p.now.months > ADVICE_PAYBACK_MAX || Systems.locked(dom, p.to)) continue;
         add({ id: 'sys:' + dom, subject: 'sys:' + dom, kind: 'pays', where: '', title: tr('{what}: the next system', { what: tr(DOMAINS[dom].name) }), score: S.pays + 100 - p.now.months, pays: p.now.months,
-          why: tr('Saves {money} a month in wages: pays back in {t}', { money: fmtMoney(Math.round(p.now.saving)), t: Invest.monthsText(p.now.months) }), price: p.price, button: tr('Ops centre'), act: { type: 'ops', dom } });
+          why: tr('Saves {money} a month in wages: pays back in {t}', { money: fmtMoney(Math.round(p.now.saving)), t: Invest.monthsText(p.now.months) }), price: p.price, button: tr('Ops centre'), act: { type: 'ops', dom, step: p.to } });
+      }
+    }
+    // 7a. (round 7 · group B: "Best things to do now" never named the first team) a service still by hand that fills the tray: hire its team — the busiest one (Systems.busiest),
+    // the first team above everything but an offer and the bottlenecks, a later one only when it takes ADVICE_TEAM_TASKS or more tasks a day off the tray
+    {
+      const busy = Systems.busiest(), first = !Systems.ids().some((k) => Systems.level(k) >= 1);
+      if (busy && busy.n >= 1 && (first || busy.n >= ADVICE_TEAM_TASKS)) {
+        const c = Systems.check(busy.dom, 1), name = tr(DOMAINS[busy.dom].name);
+        if (c.ok || moneyOnly(c)) add({ id: 'team:' + busy.dom, subject: 'team', kind: 'fix', title: first ? tr('Hire your first team: {service}', { service: name }) : tr('Hire a team: {service}', { service: name }),
+          score: first ? S.fix - 5 : S.pays + 40 + Math.min(40, busy.n), price: Math.round(c.cost),
+          why: tr('−{n} task a day off your tray · then {money} a month|−{n} tasks a day off your tray · then {money} a month', { n: busy.n, money: fmtMoney(c.monthly.to) }), button: tr('Hire a team'), act: { type: 'ops', dom: busy.dom, step: 1 } });
       }
     }
     // 7. (round 6 · group 8) the technical service: failures are frequent and the next level would cut them
