@@ -20,9 +20,9 @@ const TEXT_RU = {
   "2 000 places: parking income": "2 000 мест: доход от парковки",
   "300 places: parking income": "300 мест: доход от парковки",
   "<b>Space</b> stops time · <b>1–4</b> speeds · <b>B</b> the build bar · <b>T</b> turns · <b>Q</b> the oldest task · <b>A</b> airlines · <b>F</b> money · <b>S</b> services · <b>D</b> development · <b>N</b> noise · <b>R</b> roofless · <b>Esc</b> back or pause. Right or middle drag and the arrows move the map, the wheel zooms.": "<b>Пробел</b> останавливает время · <b>1–4</b> — скорости · <b>B</b> — панель стройки · <b>T</b> — поворот · <b>Q</b> — самая старая задача · <b>A</b> — авиакомпании · <b>F</b> — деньги · <b>S</b> — службы · <b>D</b> — развитие · <b>N</b> — шум · <b>R</b> — без крыш · <b>Esc</b> — назад или пауза. Правая или средняя кнопка и стрелки двигают карту, колесо меняет масштаб.",
-  "A 1 800 m runway, a small domestic terminal, C stands, a tower, firefighters, everything by hand": "Полоса 1 800 м, малый внутренний терминал, стоянки C, вышка, пожарные, всё вручную",
-  "A 2 500 m runway, ILS, small international and low-cost terminals, teams, buses": "Полоса 2 500 м, ILS, малые международный и лоукост-терминалы, команды, автобусы",
-  "A 3 300 m runway, a second runway, a large tower, a medium international terminal, the train, the green score": "Полоса 3 300 м, вторая полоса, большая вышка, средний международный терминал, поезд, экологическая оценка",
+  "A {rw} runway, a small domestic terminal, C stands, a tower, firefighters, everything by hand": "Полоса {rw}, малый внутренний терминал, стоянки C, вышка, пожарные, всё вручную",
+  "A {rw} runway, ILS (landing in fog), small international and low-cost terminals, teams, buses": "Полоса {rw}, ILS (посадка в туман), малые международный и лоукост-терминалы, команды, автобусы",
+  "A {rw} runway, a second runway, a large tower, a medium international terminal, the train, the green score": "Полоса {rw}, вторая полоса, большая вышка, средний международный терминал, поезд, экологическая оценка",
   "Green {n}+ for three months": "Экология от {n} три месяца подряд", // context: an owner's ask: the Green score at {n} or more
   "A VIP flight today: a handling fee and a lot of attention": "Сегодня VIP-рейс: сбор за обслуживание и много внимания",
   "A big concert": "Большой концерт",
@@ -244,7 +244,7 @@ const TEXT_RU = {
   "Drill day": "День тренировки", // context: button on the failure card: the staff practise the manual way (costs money)
   "Duty free": "Дьюти-фри",
   "Food": "Еда",
-  "IT's chief and its morale make breakdowns rarer and shorter.": "Начальник ИТ и моральный дух его отдела делают сбои реже и короче.", // context: help line under a failure
+  "IT's chief and its morale make breakdowns rarer and shorter.": "Начальник компьютерщиков и их настроение делают сбои реже и короче.", // context: help line under a failure
   "Open the terminal": "Открыть терминал", // context: hint button: opens the card of the terminal whose queue is long
   "Taken down with it: {names}": "Вместе с ней отключились: {names}", // context: the failure card: the integrated services that fell with it
   "for business": "для деловых рейсов",
@@ -262,7 +262,6 @@ const TEXT_RU = {
   "{name} down until {time}: {now}": "{name}: сбой до {time} — {now}", // context: tooltip of the red badge in the HUD for a system that is down
   "{name} is down: {why}": "{name}: сбой — {why}", // context: heading of the failure card on the Services screen
   "{n} % of the time": "{n} % времени",
-  "Curfew": "Ночной запрет",
   "Cyber attack": "Кибератака",
   "De-icing": "Противообледенительная обработка",
   "De-icing crew": "Бригада противообледенительной обработки",
@@ -359,7 +358,7 @@ const TEXT_RU = {
   "Forest": "Лес",
   "Free": "Свободна",
   "Freezing rain: every departure needs de-icing": "Ледяной дождь: каждому вылету нужна противообледенительная обработка",
-  "From rank 2 a team with a chief takes a service's tasks off your tray, for wages (👷 Services). From rank 3 a system does the work with fewer people, for a licence, and breaks down now and then.": "С ранга 2 команда с начальником берёт задачи службы на себя за зарплату (👷 Службы). С ранга 3 работу делает система с меньшим числом людей — за лицензию, и время от времени она ломается.",
+  "From rank {a} a team with a chief takes a service's tasks off your tray, for wages (👷 Services). From rank {b} a system does the work with fewer people, for a licence, and breaks down now and then.": "С ранга {a} команда с начальником берёт задачи службы на себя за зарплату (👷 Службы). С ранга {b} работу делает система с меньшим числом людей — за лицензию, и время от времени она ломается.",
   "Frost — de-ice {no} before it leaves": "Мороз — проведите противообледенительную обработку {no} перед вылетом",
   "Fuel": "Топливо",
   "Fuel farm": "Топливный склад",
@@ -410,8 +409,8 @@ const TEXT_RU = {
   "Houses in a noise footprint: happier neighbours, the land is yours": "Дома в зоне шума: соседи довольнее, земля ваша",
   "Houses in its noise: about {n}": "Домов в зоне её шума: около {n}",
   "How to play": "Как играть",
-  "IT jobs": "Места в IT",
-  "IT staff": "IT-персонал",
+  "IT jobs": "Места компьютерщиков",
+  "IT staff": "Компьютерщики",
   "Iceland": "Исландия",
   "In the red at most": "Дольше всего в минусе",
   "In the town": "В городе",
@@ -574,7 +573,6 @@ const TEXT_RU = {
   "No tasks done yet today.": "Сегодня ещё не выполнено ни одной задачи.",
   "No team to train": "Нет команды для обучения",
   "No terminal of its own kind: it flies from another one and is less happy": "Нет терминала её вида: она летает из другого и менее довольна",
-  "Nobody: done as it comes": "Никто: идёт само собой", // context: a service without tasks of its own (baggage, parking): nobody does it by hand, it just goes on
   "Noise": "Шум",
   "None": "Нет",
   "Normal": "Обычные", // context: level of the airport's charges for a terminal: Low · Normal · High
@@ -613,7 +611,6 @@ const TEXT_RU = {
   "Open": "Открыть",
   "Open a low-cost terminal": "Откройте лоукост-терминал",
   "Open one": "Открыть одну",
-  "Opens at rank {n} · {name}": "Откроется на ранге {n} · {name}",
   "Other": "Прочее",
   "Outside the map": "За пределами карты",
   "Owner's grants": "Премии владельца", // context: income line: the money the owner pays for fulfilled asks
@@ -1047,7 +1044,6 @@ const TEXT_RU = {
   "team": "команда",
   "terminal space": "места в терминале",
   "the runway": "полосы",
-  "under a month": "меньше месяца",
   "vetting": "проверка",
   "{a} in · {d} out": "прилёт {a} · вылет {d}",
   "{brand} opened a shop": "Открылся магазин {brand}",
@@ -1165,7 +1161,6 @@ const TEXT_RU = {
   "{service}: {name}": "{service}: {name}",
   "{service}: {name} from today": "{service}: с сегодняшнего дня — {name}",
   "{time}: {text}": "{time}: {text}",
-  "{tool} opens at rank {n} · {rank}": "{tool}: откроется на ранге {n} · {rank}",
   "{type} does not fit a {code} stand": "{type} не помещается на стоянку {code}",
   "{union} asks {p} more pay": "{union}: просит прибавку {p}",
   "{union} asks {p} more: answer by {date}": "{union}: просит прибавку {p}, ответьте до {date}",
@@ -1194,7 +1189,6 @@ const TEXT_RU = {
   "+{n} at rank {k}": "+{n} на ранге {k}", // context: the build bar's chip at the end of a tab: N more tools open at rank K
   "What rank {n} opens: Development (D)": "Что откроет ранг {n}: Развитие (D)",
   "About {money} in a year, at full fees": "Около {money} за год, на полных сборах", // context: the first airline offer: what accepting it brings in a year
-  "{kinds} — from rank {n}": "{kinds} — с ранга {n}", // context: Airlines, "Who comes if…": kinds of airlines (their names, joined by commas) that can come only from a later rank
   "runway": "полоса",
   "tower": "вышка",
   "fire station": "пожарная часть",
@@ -1294,8 +1288,7 @@ const TEXT_RU = {
   "a large control tower adds movements": "большая диспетчерская вышка добавит движений в час",
   "there is room for another runway only if you move one of the runways": "место для ещё одной полосы есть, только если перенести одну из полос",
   "there is no room for another runway on this map": "на этой карте нет места для ещё одной полосы",
-  "No terminal of the {kind} kind: its passengers have nowhere to fly from. One costs {price}, you have {money}, the bank gives {room}": "Нет терминала вида «{kind}»: его пассажирам неоткуда лететь. Он стоит {price}, у вас {money}, банк даст {room}",
-  "No terminal of the {kind} kind: its passengers have nowhere to fly from. One costs {price}, you have {money}, the bank gives no more": "Нет терминала вида «{kind}»: его пассажирам неоткуда лететь. Он стоит {price}, у вас {money}, банк больше не даст",
+  "No terminal of the {kind} kind: its passengers have nowhere to fly from.": "Нет терминала вида «{kind}»: его пассажирам неоткуда лететь.",
   "Offers come about every {n} months, and the airlines here add flights only while nothing is full": "Предложения приходят примерно раз в {n} месяц, а авиакомпании, что уже здесь, добавляют рейсы, только пока ничто не загружено полностью|Предложения приходят примерно раз в {n} месяца, а авиакомпании, что уже здесь, добавляют рейсы, только пока ничто не загружено полностью|Предложения приходят примерно раз в {n} месяцев, а авиакомпании, что уже здесь, добавляют рейсы, только пока ничто не загружено полностью",
   "Closed by crosswind about {n} % of the time; the runways are parallel, so the airport is closed just as often": "Закрыта из-за бокового ветра около {n} % времени; полосы параллельны, поэтому аэропорт закрыт так же часто",
   "Closed by crosswind about {n} % of the time (the airport with all its runways: about {m} %)": "Закрыта из-за бокового ветра около {n} % времени (аэропорт со всеми полосами: около {m} %)",
@@ -1384,7 +1377,6 @@ const TEXT_RU = {
   // playtest round 4 · track D: information for the player and the late game
   "{type} does not fit an {code} stand": "{type} не помещается на стоянку {code}",
   "an {code} stand": "стоянка {code}",
-  "(rank {n})": "(ранг {n})",
   "Airlines hold back: the duty officer did {p} % of the jobs (limit {max} %). Do the tasks yourself, or hire a team": "Авиакомпании сдерживаются: дежурный сделал {p} % работ (предел {max} %). Делайте задачи сами или наймите команду",
   "No new airline asks: the duty officer did {p} % of the jobs (limit {max} %). Do the tasks yourself, or hire a team": "Новых просьб от авиакомпаний нет: дежурный сделал {p} % работ (предел {max} %). Делайте задачи сами или наймите команду",
   "Waiting: too many late tasks": "Ждёт: слишком много опоздавших задач",
@@ -1575,8 +1567,8 @@ const TEXT_RU = {
   "On Hard the start money is a little short of the smallest airport: you will need a loan of about {money} before the first flight (🪙 Money, Take a loan).": "На сложном уровне стартовых денег чуть не хватает на самый маленький аэропорт: до первого рейса понадобится кредит около {money} («🪙 Деньги», «Взять кредит»).",
   "The ground rules": "Основные правила",
   "<b>Wind</b>: a runway across the main wind is closed on windy days; its card shows the crosswind. Along the wind where the map lets you.": "<b>Ветер</b>: полоса поперёк главного ветра закрыта в ветреные дни; на её карточке виден боковой ветер. Вдоль ветра, где позволяет карта.",
-  "<b>Approach zone</b>: 15 tiles beyond each end of a runway where nothing tall may stand (tower, terminal, hotel); hills there mean fewer landings.": "<b>Зона захода</b>: 15 клеток за каждым концом полосы, где нельзя ставить ничего высокого (вышку, терминал, отель); холмы там — меньше посадок.",
-  "<b>Safety strip</b>: 2 tiles on each side of a runway stay empty (taxiways may cross). Put the runway at the edge of your plot, along its long side, so the terminal has room; Move on its card is free.": "<b>Полоса безопасности</b>: по 2 клетки с каждой стороны полосы остаются пустыми (рулёжки могут пересекать). Ставьте полосу у края участка, вдоль его длинной стороны, чтобы хватило места терминалу; «Переместить» на её карточке бесплатно.",
+  "<b>Approach zone</b>: {n} tiles beyond each end of a runway where nothing tall may stand (tower, terminal, hotel); hills there mean fewer landings.": "<b>Зона захода</b>: {n} клеток за каждым концом полосы, где нельзя ставить ничего высокого (вышку, терминал, отель); холмы там — меньше посадок.",
+  "<b>Safety strip</b>: {k} tiles on each side of a runway stay empty (taxiways may cross). Put the runway at the edge of your plot, along its long side, so the terminal has room; Move on its card is free.": "<b>Полоса безопасности</b>: по {k} клетки с каждой стороны полосы остаются пустыми (рулёжки могут пересекать). Ставьте полосу у края участка, вдоль его длинной стороны, чтобы хватило места терминалу; «Переместить» на её карточке бесплатно.",
   "<b>Noise</b>: houses under the approach cost you Neighbours points; the 👂 map (N) shows where, and the runway's ghost shows the houses it would reach.": "<b>Шум</b>: дома под заходом стоят вам очков «Соседей»; карта 👂 (N) показывает, где, а призрак полосы — сколько домов она заденет.",
   "<b>Land</b>: you can build only on your own land (lighter, outlined); Buy land in the Other tab adds tiles next to it, and it is never part of a loan.": "<b>Земля</b>: строить можно только на своей земле (более светлой, в рамке); «Купить землю» во вкладке «Другое» добавляет клетки рядом, и она никогда не входит в кредит.",
   "The night: the day's flights are over": "Ночь: рейсы дня закончились",
@@ -1744,9 +1736,7 @@ const TEXT_RU = {
   "expand it to {size} ({price})": "расширьте его до «{size}» ({price})",
   "refit it for +{p} % capacity ({price})": "переоборудуйте его: +{p} % мощности ({price})",
   "build another terminal of its kind": "постройте ещё один терминал такого вида",
-  "it costs {price}, you have {have}": "это стоит {price}, у вас {have}",
   "Opens at rank {n} · {rank}": "Откроется на ранге {n} · {rank}",
-  "Opens at rank {n}": "Откроется на ранге {n}",
   "Do you need more?": "Нужно ли ещё?",
   "built at once": "строится сразу",
   "{money} a month to run": "{money} в месяц на содержание",
@@ -1802,12 +1792,12 @@ const TEXT_RU = {
   "A terminal sorts only a few bags a minute itself. Build a hall when baggage is short at the busy hours: bags pile up and flights wait for them.": "Терминал сам сортирует лишь несколько мест багажа в минуту. Стройте зал, когда в часы пик багажа не хватает: чемоданы копятся и рейсы их ждут.",
   "Sorts as many bags as almost four baggage halls": "Сортирует столько же багажа, сколько почти четыре багажных зала",
   "For a big airport: one sorting system takes the place of almost four baggage halls and their land. It does nothing else, so build it when halls would take too much room.": "Для большого аэропорта: одна система заменяет почти четыре багажных зала и их землю. Больше она ничего не делает, так что стройте, когда залы заняли бы слишком много места.",
-  "Systems (rank 3) and the desks stop in a power cut, and it happens now and then. One station saves the airport that day: build it before you rely on systems.": "Системы (ранг 3) и стойки останавливаются при отключении электричества, а это случается время от времени. Одна станция спасает аэропорт в тот день: стройте до того, как начнёте полагаться на системы.",
-  "A way to cut the terminals' energy bill and to raise the Green score from rank 4. It pays back slowly: build it when the money is spare.": "Способ снизить счёт терминалов за энергию и поднять Экологию с ранга 4. Окупается медленно: стройте, когда деньги свободны.",
+  "The systems and the desks stop in a power cut, and it happens now and then. One station saves the airport that day: build it before you rely on systems.": "Системы и стойки останавливаются при отключении электричества, а это случается время от времени. Одна станция спасает аэропорт в тот день: стройте до того, как начнёте полагаться на системы.",
+  "A way to cut the terminals' energy bill and to raise the Green score. It pays back slowly: build it when the money is spare.": "Способ снизить счёт терминалов за энергию и поднять Экологию. Окупается медленно: стройте, когда деньги свободны.",
   "Passengers who drive need a place for the car, and each car pays a fee for its stay. Build one beside the first terminal; add more when cars outnumber the places.": "Пассажирам на машинах нужно место, и каждая машина платит сбор за стоянку. Стройте одну рядом с первым терминалом; добавляйте, когда машин больше, чем мест.",
   "The same for a big airport: 2 000 places on a small plot. Build it when the small car parks are full every day.": "То же для большого аэропорта: 2 000 мест на малой площади. Стройте, когда малые парковки заполнены каждый день.",
   "A share of the tickets, fewer cars, happier neighbours": "Доля билетов, меньше машин, довольные соседи",
-  "Some of the passengers come by bus: the airport takes a share of each ticket, fewer cars come, the neighbours and Green are happier and demand grows by 2 %. One stop is enough: build it once, from rank 2.": "Часть пассажиров приезжает автобусом: аэропорт получает долю каждого билета, машин меньше, соседи и Экология довольнее, а спрос растёт на 2 %. Одной остановки хватает: стройте один раз, с ранга 2.",
+  "Some of the passengers come by bus: the airport takes a share of each ticket, fewer cars come, the neighbours and Green are happier and demand grows by {p} %. One stop is enough: build it once.": "Часть пассажиров приезжает автобусом: аэропорт получает долю каждого билета, машин меньше, соседи и Экология довольнее, а спрос растёт на {p} %. Одной остановки хватает: стройте один раз.",
   "A share of the tickets, fewer cars, happier neighbours and a greener airport": "Доля билетов, меньше машин, довольные соседи и более зелёный аэропорт",
   "The big version of the bus stop: a quarter of the passengers come by train, and Neighbours and Green gain the most. It costs a great deal, so it is for a late-game airport. One station is enough.": "Большая версия автобусной остановки: четверть пассажиров приезжает поездом, а Соседи и Экология выигрывают больше всего. Стоит очень дорого, так что это для аэропорта поздней игры. Одной станции хватает.",
   "Lets cargo airlines come; rent from the forwarders": "Пускает грузовые авиакомпании; аренда от экспедиторов",
@@ -1867,10 +1857,8 @@ const TEXT_RU = {
   "Pays back only with more traffic, or once the airport is short of what it adds.": "Окупится только при большем трафике или когда аэропорту не хватит того, что это даёт.",
   "Needed but earning nothing by itself, the tools, the services and the programmes.": "Нужное, но не приносящее денег само по себе, инструменты, службы и программы.",
   "Not worth it now": "Сейчас не стоит",
-  "Locked until rank {n} · {name}": "Закрыто до ранга {n} · {name}",
   "Buy all ({n})": "Купить все ({n})",
   "Jet bridges": "Телетрапы",
-  "unlocks at rank {n}": "открывается на ранге {n}", // context: tail of a what-is-missing line, after a dot: "Needs an F stand: you have E · unlocks at rank 5"
   "Needs a runway of {m} m: yours is {have} m": "Нужна полоса {m} м: у вас {have} м",
   "no room for it on this map": "на этой карте для неё нет места",
   "Needs a {code} stand": "Нужна стоянка {code}", // context: a C stand (English "a", before a consonant sound)
@@ -1889,8 +1877,6 @@ const TEXT_RU = {
   "{name} brings the {type} at the end of the month": "{name} пришлёт {type} в конце месяца", // context: an airline that is already here swaps to a bigger aircraft at the night of the month change
   "Then {names} must come: an offer comes every few months": "Затем должна прийти {names}: предложение приходит раз в несколько месяцев", // context: {names} are airline names, as a list
   "Needs fire category {n}: yours is {have}; every fire truck adds one, up to {max}": "Нужна пожарная категория {n}: у вас {have}; каждая пожарная машина добавляет единицу, до {max}",
-  "Needs rank {n} for runway {k}": "Для полосы №{k} нужен ранг {n}",
-  "Unlocks at rank {n}": "Открывается на ранге {n}",
   "Build a stand first: a jet bridge is bought on its card": "Сначала постройте стоянку: телетрап покупают на её карточке",
   "A freighter pays for one flight: {list}": "Грузовой самолёт платит за один рейс: {list}", // context: {list}: aircraft names with prices, e.g. "ATR 72-600F 9 M, 737-800BCF 27 M"
   "Cargo airlines that could come at once: {n}, {names}": "Грузовых авиакомпаний, которые могут прийти сразу: {n} ({names})",
@@ -2054,7 +2040,7 @@ const TEXT_RU = {
   "{n} team|{n} teams": "{n} команда|{n} команды|{n} команд",
   "{n} system|{n} systems": "{n} система|{n} системы|{n} систем", // context: computer systems that run services
   "wages {money} a month": "зарплаты {money} в месяц",
-  "IT and licences {money} a month": "IT и лицензии {money} в месяц",
+  "IT and licences {money} a month": "Компьютерщики и лицензии {money} в месяц",
   "Talks: +{p} pay": "Переговоры: +{p} к зарплате", // context: the union asks for a raise: a button that opens the talks
   "Does not pay back: it earns nothing back yet": "Не окупается: пока ничего не приносит",
   "The grand programmes open at rank {n}.": "Большие программы откроются на ранге {n}.",
@@ -2100,7 +2086,6 @@ const TEXT_RU = {
   "more": "ещё", // context: a link on a phone that unfolds the rest of the build tool panel
   "Short: the supplier's truck fuelled {n} a day": "Не хватает: заправщик поставщика заправил {n} в день", // context: beside the fuel trucks buy button
   "Enough: your trucks fuelled every flight": "Хватает: ваши заправщики заправили все рейсы", // context: beside the fuel trucks buy button
-  "{size} — from rank {n} ({price})": "{size} — с ранга {n} ({price})", // context: a grey line at the bottom of a terminal card: the next size, locked; {size} is Medium / Large
   "{pax} / {need} passengers a year → rank {n} · {name} in ≈ {t}": "{pax} / {need} пассажиров в год → ранг {n} · {name} через ≈ {t}", // context: the Development header: the year's passengers against the next rank's threshold
   "{pax} / {need} passengers a year → rank {n} · {name}": "{pax} / {need} пассажиров в год → ранг {n} · {name}", // context: the Development header
   "Save for this, it holds the rank back: {name} ({price}); about {m} to save for.": "Копите на это, оно держит ранг: {name} ({price}); копить примерно {m}.", // context: Development, under the best things to do
@@ -2123,4 +2108,25 @@ const TEXT_RU = {
   "a new airline": "новая авиакомпания", // context: a column of the charges table: the mood a new airline starts at
   "Mood: under {g} the airlines stop growing (red), under {l} they cut flights. Shops, parking, rent and fuel do not follow the charges.": "Настроение: ниже {g} авиакомпании перестают расти (красное), ниже {l} убирают рейсы. Магазины, парковка, аренда и топливо от сборов не зависят.", // context: under the charges table
   "the lights, on the runway card": "огни — на карточке полосы", // context: the way out of "runway lights (dark at …)" in the bottlenecks
+  "Skill {a} → {b}: tasks {q} % quicker, {r} % fewer mistakes, morale +{m}": "Навык {a} → {b}: задачи на {q} % быстрее, ошибок на {r} % меньше, настроение +{m}", // context: under the Train button of a team: what the training changes
+  "A hill: level it for {money}|Hills: {n} tiles, level them for {money}": "Холм: {n} клетка, срыть за {money}|Холмы: {n} клетки, срыть за {money}|Холмы: {n} клеток, срыть за {money}", // context: a building on hills: what levelling them costs (the Level hills tool)
+  "Water: fill {n} tile for {money}|Water: fill {n} tiles for {money}": "Вода: засыпать {n} клетку за {money}|Вода: засыпать {n} клетки за {money}|Вода: засыпать {n} клеток за {money}", // context: a building on water: what filling it costs (the Reclaim land tool)
+  "Prepare the ground and build": "Подготовить землю и построить", // context: the act of a building's ghost that buys land, levels hills and fills water with it
+  "Buy the land and build": "Купить землю и построить",
+  "Level and build": "Срыть холм и построить", // context: level the hills under it, then build
+  "Fill {n} tile and build|Fill {n} tiles and build": "Засыпать {n} клетку и построить|Засыпать {n} клетки и построить|Засыпать {n} клеток и построить", // context: fill the water under it, then build
+  "The night curfew: no flights now, only {span}": "Ночной запрет: сейчас рейсов нет, только {span}", // context: tooltip of the curfew chip in the HUD in the closed hours; {span} like 06:30–22:00
+  "Noise (N)": "Шум (N)", // context: the noise map mode and its key
+  "{n} flight diverted (≈ {money} lost)|{n} flights diverted (≈ {money} lost)": "{n} рейс ушёл на запасной (≈ {money} потеряно)|{n} рейса ушли на запасной (≈ {money} потеряно)|{n} рейсов ушли на запасной (≈ {money} потеряно)", // context: one summary line for many flights sent to another airport
+  "{n} flight diverted|{n} flights diverted": "{n} рейс ушёл на запасной|{n} рейса ушли на запасной|{n} рейсов ушли на запасной",
+  "{name} was down {from}–{to}": "{name}: был сбой {from}–{to}", // context: a system failure already over when its news line shows
+  "By itself (no tasks)": "Само (без задач)", // context: step 0 of a service that makes no tasks for the player (baggage, parking): it goes on by itself
+  "≈ {n} task a day leaves your tray|≈ {n} tasks a day leave your tray": "≈ {n} задача в день уйдёт из вашего списка|≈ {n} задачи в день уйдут из вашего списка|≈ {n} задач в день уйдут из вашего списка", // context: under Hire: the tasks the team will do instead of the player
+  "Hills levelled: {n} tiles": "Срыто холмов: {n} клетка|Срыто холмов: {n} клетки|Срыто холмов: {n} клеток",
+  "No runway slot": "Нет окна на полосе", // context: the head of a summary of diverted flights: the runway was busy
+  "Crosswind": "Боковой ветер", // context: the head of a summary of diverted flights
+  "No runway lights": "Нет огней полосы", // context: the head of a summary of diverted flights: dark, no lights
+  "No stand": "Нет стоянки", // context: the head of a summary of diverted flights
+  "IT": "Компьютерщики", // context: the IT department: the people who keep the computer systems running
+  "ILS (landing in fog)": "ILS (посадка в туман)", // context: the runway upgrade that lets planes land in fog (Instrument Landing System)
 };

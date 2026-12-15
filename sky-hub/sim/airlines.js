@@ -136,11 +136,11 @@ const Airlines = {
     return 0;
   },
   // what blocks an airline, one plain line for every missing thing, in the Lacks style: what it needs, what the airport has, and from which rank it can be built:
-  // "Needs a runway of 3 300 m: yours is 2 500 m · unlocks at rank 4", "Needs an F stand: you have E · unlocks at rank 5". [{ what, text }]
+  // "Needs a runway of 3 300 m: yours is 2 500 m · Opens at rank 4 · National", "Needs an F stand: you have E · Opens at rank 5 · International" (Lacks.rank). [{ what, text }]
   blockers(id) { return this.blockList(this.needs(id)); },
   blockList(needs) {
     return needs.map((n) => {
-      const r = this.unlockRank(n), late = r > game.rank, rk = late ? tr('unlocks at rank {n}', { n: r }) : '';
+      const r = this.unlockRank(n), late = r > game.rank, rk = late ? Lacks.rank(r) : '';
       let t;
       switch (n.what) {
         case 'runway': {
@@ -164,7 +164,7 @@ const Airlines = {
       return { what: n.what, rank: r, text: rk ? t + ' · ' + rk : t };
     });
   },
-  // the whole line for a row: "Needs a runway of 3 300 m: yours is 2 500 m · unlocks at rank 4. Needs an F stand: …"
+  // the whole line for a row: "Needs a runway of 3 300 m: yours is 2 500 m · Opens at rank 4 · National. Needs an F stand: …"
   blockText(needs) { return this.blockList(needs).map((b) => b.text).join('. '); },
 
   // ── the airlines flying here ──
@@ -306,7 +306,7 @@ const Airlines = {
     if (!(d > AIRLINE_OFFER_DUTY_MAX)) return null;
     const growth = d > AIRLINE_DUTY_MAX, pct = Math.max(1, Math.round(d * 100)), limit = Math.round((growth ? AIRLINE_DUTY_MAX : AIRLINE_OFFER_DUTY_MAX) * 100);
     // (teams open at LEVEL_RANK[1]: before it the way out is only the player's own hands)
-    const rank = game.rank >= LEVEL_RANK[1] ? '' : ' ' + tr('(rank {n})', { n: LEVEL_RANK[1] });
+    const rank = game.rank >= LEVEL_RANK[1] ? '' : ' (' + Lacks.rankShort(LEVEL_RANK[1]) + ')';
     const text = (growth ? tr('Airlines hold back: the duty officer did {p} % of the jobs (limit {max} %). Do the tasks yourself, or hire a team', { p: pct, max: limit })
       : tr('No new airline asks: the duty officer did {p} % of the jobs (limit {max} %). Do the tasks yourself, or hire a team', { p: pct, max: limit })) + rank;
     return { pct, growth, offers: true, limit, text };

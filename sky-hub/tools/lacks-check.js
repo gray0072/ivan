@@ -11,7 +11,10 @@
 //     requirement of an upgrade (lock, the other upgrade first, a contact stand, the money), not only the first one;
 //   · the machine reason stays "Not enough money" (the bot and the tools compare it);
 //   · Market.terminalLoad / terminalAdvice (the terminal card's load bars) give a ratio per resource, the worst one, a state and a hint;
-//   · BuildInfo.carPark (the car park card) gives places, income and costs from the same sim numbers.
+//   · BuildInfo.carPark (the car park card) gives places, income and costs from the same sim numbers;
+//   · (round 7 · Ж) one helper each: Lacks.rank / rankShort / locked / lockRank ("Opens at rank 3 · City", "rank 3"; a lock reason said in the long
+//     form, in Russian too), lackText in the words of Lacks.money, fmtMonths (the one duration formatter); the old wordings are gone from sim/ and
+//     ui/; People.trainText says what a training changes before the press.
 // Prints each failed check and a count; exits 1 on any failure.
 //
 //   node sky-hub/tools/lacks-check.js
@@ -120,13 +123,13 @@ r('game.money = 5 * MIO');
 t = r('lackText(5 * MIO, false, 80 * MIO)');
 check(/short/.test(t) && /80/.test(t), 'lackText names the price', t);
 t = r('lackText(5 * MIO, false)');
-check(/^Not enough money: .* short/.test(t), 'lackText without a price keeps its old wording', t);
+check(/^Needs 10\D?M: you have 5\D?M, 5\D?M short/.test(t), 'lackText without a price says it in the one wording of Lacks.money (round 7 · Ж)', t);
 
 // a non-money reason still names the price
 t = r('Lacks.text({ ok: false, reason: tr("Locked: rank {n}", { n: 4 }), cost: 1500 * MIO }, {})');
-check(/Locked: rank 4/.test(t) && /1\D?500\sM/.test(t), 'a locked item says the rank and the price', t);
+check(/^Opens at rank 4 · National/.test(t) && /1\D?500\sM/.test(t), 'a locked item says the rank (Lacks.rank, the long form) and the price', t);
 t = r('Lacks.text({ ok: false, reason: tr("Locked: rank {n}", { n: 4 }), cost: 1500 * MIO }, { price: false })');
-check(/Locked: rank 4/.test(t) && !/1\D?500\sM/.test(t), 'price:false leaves the price off', t);
+check(/^Opens at rank 4 · National$/.test(t), 'price:false leaves the price off', t);
 check(r('Lacks.text({ ok: true })') === '', 'an ok result has no words');
 
 // ── 4. the terminal's load ──
@@ -147,6 +150,32 @@ if (park !== undefined) {
   check(cp.places > 0 && cp.upkeep >= 0 && typeof cp.income === 'number' && typeof cp.net === 'number', 'carPark: places, income, upkeep, net', cp);
   check(Math.abs(cp.net - (cp.income - cp.upkeep - cp.wages)) < 2, 'carPark: net is income less upkeep and wages', cp);
 } else console.log('skip car park (the minimal airport has none)');
+
+// ── 6. round 7 · Ж (docs/game-ui.md rule 6): one helper each for "opens at rank N", the money short and the durations ──
+check(r('Lacks.rank(3)') === 'Opens at rank 3 · City' && r('Lacks.rankShort(3)') === 'rank 3', 'Lacks.rank / rankShort: the long and the short form', [r('Lacks.rank(3)'), r('Lacks.rankShort(3)')]);
+check(r('Lacks.lockRank(Lacks.locked(4))') === 4 && r('Lacks.lockRank("Locked: rank x")') === 0 && r('Lacks.lockRank("Not your land")') === 0, 'Lacks.lockRank reads the rank of a lock reason, nothing else');
+r('I18N.set("ru", false)');
+check(r('Lacks.lockRank(Lacks.locked(5))') === 5 && /5/.test(r('Lacks.text({ ok: false, reason: Lacks.locked(5) })')) && r('Lacks.text({ ok: false, reason: Lacks.locked(5) })') === r('Lacks.rank(5)'), 'in Russian too: a lock reason is said in the long form', r('Lacks.text({ ok: false, reason: Lacks.locked(5) })'));
+r('I18N.set("en", false)');
+// no screen or sim file says "rank N" its own way: the wordings the helpers replaced are gone from the code
+{
+  const fs = require('fs'), path = require('path'), dir = path.join(__dirname, '..');
+  const old = ['unlocks at rank {n}', 'Unlocks at rank {n}', '(rank {n})', 'Locked until rank {n}', 'from rank {n} ({price})', '{kinds} — from rank {n}', '{tool} opens at rank {n}', 'Needs rank {n} for runway', 'it costs {price}, you have {have}'];
+  const hits = [], TR = 't' + "r('";   // (split so tools/i18n-check.js does not read this line as a text)
+  for (const d of ['sim', 'ui']) for (const f of fs.readdirSync(path.join(dir, d))) { const s = fs.readFileSync(path.join(dir, d, f), 'utf8'); for (const o of old) if (s.includes(TR + o)) hits.push(d + '/' + f + ': ' + o); }
+  check(!hits.length, 'the old "rank N" and money-short wordings are gone from sim/ and ui/', hits);
+}
+check(r('fmtMonths(27)') === '2 y 3 mo' && r('fmtMonths(0.2, true)') === '1 mo' && r('fmtMonths(PAYBACK_NEVER + 1, true)') === 'never' && r('fmtMonths(150)') === '12 y 6 mo' && r('fmtMonths(11.6)') === '1 y',
+  'fmtMonths: one formatter of durations (a payback says never past PAYBACK_NEVER; 11.6 months is 1 y, not "12 mo")', [r('fmtMonths(27)'), r('fmtMonths(0.2, true)'), r('fmtMonths(11.6)')]);
+check(r('typeof Invest.monthsText') === 'undefined' && r('typeof Ranks.monthsText') === 'undefined', 'the old formatters are gone (Invest.monthsText, Ranks.monthsText)');
+// Train and Hire say their effect before the press
+r('game.rank = 5');
+const dom = r('Systems.ids().find((k) => DOMAINS[k].tasks.length && !Systems.locked(k, 1))');
+if (dom) {
+  r('game.money = 1e12; Actions.hireTeam("' + dom + '")');
+  const g = j('People.trainGain("' + dom + '")'), t = r('People.trainText("' + dom + '")');
+  check(g && g.to === Math.min(100, g.from + r('TRAIN_SKILL')) && g.quicker > 0 && g.morale === r('TRAIN_MORALE') && /^Skill \d+ → \d+: tasks \d+ % quicker, \d+ % fewer mistakes, morale \+\d+$/.test(t), 'Train: the skill, the speed, the mistakes and the morale before the press', t);
+} else check(false, 'a service with tasks for the training check');
 
 console.log('\n' + (fails.length ? fails.length + ' check(s) FAILED: ' + fails.join('; ') : 'all checks passed'));
 process.exit(fails.length ? 1 : 0);

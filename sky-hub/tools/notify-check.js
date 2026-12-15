@@ -18,6 +18,9 @@
 // lines (a missed task, the duty officer's job) are counted from their events through the same Notify rules.
 // Run the unit part after changes to core/notify.js, data/notify.js, ui/sounds.js, ui/news.js, NOTIFY_* in constants.js
 // and a new GameEvents.emit in sim/.
+// Round 7 · З (rule 11 of docs/game-ui.md): З1 a run of diversions is one summary line (critical from DIVERT_MASS), one alone keeps its
+// own line; З2 a failure line waiting in the HUD's queue asks still() — the same, the past tense, or dropped; З3 no ⏸ in PACE_ICON; З4 the
+// curfew's own chip and its tap to the noise map; З5 the phone's asks fold under an open card.
 
 const fs = require('fs'), path = require('path');
 const { load, root } = require('./sim-files');
@@ -266,9 +269,52 @@ function unit() {
     if (!classes[f[1]]) badOnce.push(f[1] + ' has no class');
   }
   check('every once( call of ui/sounds.js is once(\'event\', \'sound\', fn, …) with a classified event', badOnce.length === 0 && onceKeys.size > 20, badOnce);
-  // (round 7 · A2) a class for an event nothing emits and nothing plays is stale (a sound-only key of once( is not)
-  const stale = Object.keys(classes).filter((e) => !emitted.has(e) && !onceKeys.has(e));
+  // (round 7 · A2) a class for an event nothing emits and nothing plays is stale (a sound-only key of once( is not, nor a line of ui/news.js
+  // that no single sim event stands behind: round 7 · З's divertMass)
+  const newsSrc = read('ui/news.js'), lineKeys = new Set([...newsSrc.matchAll(/'([A-Za-z]+)'/g)].map((m) => m[1]));
+  const stale = Object.keys(classes).filter((e) => !emitted.has(e) && !onceKeys.has(e) && !lineKeys.has(e));
   check('no class for an event that is never emitted', stale.length === 0, stale);
+  // ── round 7 · З (docs/game-ui.md rule 11): a mass event is one summary line; a line about a state already over is past or dropped ──
+  R("newGame({ country: 'se', site: 'capital', seed: 1, difficulty: 'medium' }); game.phase = 'day';" +
+    "Notify.reset(); Notify.sink = Hud; REC.lines.length = 0; T = 5000;");
+  R("for (let i = 0; i < 36; i++) { game.clock = 18 * 60 + 5 + i; GameEvents.emit('flightDiverted', { f: { no: 'XQ ' + (600 + i) }, why: 'wind' }); }");
+  let lines = JSON.parse(R('JSON.stringify(REC.lines.map((l) => l.text))'));
+  check('З1 36 diversions in a row: one line about the first flight while it lasts, the rest counted', lines.length === 1 && /XQ 600 diverted: crosswind/.test(lines[0]) && R('News.burst.n') === 36, lines);
+  R("game.clock = 18 * 60 + 41 + DIVERT_BURST_MIN + 1; GameEvents.emit('flightLanded', { f: {} });");
+  lines = JSON.parse(R('JSON.stringify(REC.lines.map((l) => l.text))'));
+  check('З1 … a quiet spell ends the run: one summary "💨 Crosswind 18:00–19:00: 36 flights diverted (≈ … lost)"', lines.length === 2 && /^💨 Crosswind 18:00–19:00: 36 flights diverted/.test(lines[1]) && !R('News.burst'), lines);
+  check('З1 … a critical line (DIVERT_MASS or more): never held back by the throttle', R("Notify.classOf('divertMass', 'text')") === 'critical' && R('DIVERT_MASS') <= 36);
+  R("REC.lines.length = 0; T = 6000; game.clock = 20 * 60; GameEvents.emit('flightDiverted', { f: { no: 'AB 1' }, why: 'stand' }); GameEvents.emit('night', {});");
+  lines = JSON.parse(R('JSON.stringify(REC.lines.map((l) => l.text))'));
+  check('З1 one diversion alone: its own line and no summary (the night ends the run)', lines.length === 1 && /AB 1 diverted/.test(lines[0]), lines);
+  // a failure line that waits in the HUD's queue: when it shows and the system is up again it is in the past tense, and dropped after its day
+  R("var Q = []; Notify.sink = { banner: (s) => Q.push({ s }), news: (s, still) => Q.push({ s, still }) }; Notify.reset(); game.phase = 'day'; game.clock = 5 * 60 + 34;" +
+    "if (!game.day.down) game.day.down = {}; game.day.down.checkin = { until: 7 * 60 + 4, why: 'breakdown' }; Systems.level = ((lv) => (d) => (d === 'checkin' ? 2 : lv(d)))(Systems.level);" +
+    "Systems.failure = ((f) => (d) => (d === 'checkin' ? { why: 'breakdown', tray: 0.24, tasks: 3, remedies: [], left: 90, until: 7 * 60 + 4, linked: [] } : f(d)))(Systems.failure);" +
+    "GameEvents.emit('systemDown', { dom: 'checkin', why: 'breakdown', until: 7 * 60 + 4, linked: [], short: 0 });");
+  const q0 = R('Q.length') === 1 && R('typeof Q[0].still') === 'function';
+  check('З2 a system down: its line carries still() for the HUD\'s queue', q0, R('JSON.stringify(Q.map((x) => x.s))'));
+  if (q0) {
+    check('З2 … asked while it is down: the same line', R('Q[0].still()') === R('Q[0].s'));
+    R('game.clock = 9 * 60;');
+    const past = R('Q[0].still()');
+    check('З2 … asked when it is up again: "… was down 05:34–07:04"', /was down 05:34–07:04/.test(past), past);
+    R('game.month += 1;');
+    check('З2 … asked on another day: dropped', R('Q[0].still()') === '');
+  }
+  // the pace chip has no ⏸ (the speed's ⏸ beside it is the pause)
+  check('З3 the pace chip never shows ⏸ (PACE_ICON)', !Object.values(JSON.parse(R('JSON.stringify(PACE_ICON)'))).includes('⏸'));
+  // the curfew is not in the alert badge: a chip of its own (ui/hud.js), neutral, red only in the closed hours, a tap shows the noise map (game.js)
+  const hud = read('ui/hud.js'), gameJs = read('game.js');
+  const alertsFn = (hud.match(/function alerts\(\) \{[\s\S]*?\n  \}\n/) || [''])[0];
+  check('З4 the curfew is not among the alerts, it has its own chip that turns red only in the closed hours', !/curfew/i.test(alertsFn) && /function curfew\(\)/.test(hud) && /classList\.toggle\('closed', closed\)/.test(hud));
+  check('З4 … and its tap opens the noise map, not Services', /curfewChip'\)\.addEventListener\('click', \(\) => \{ if \(MapModes\.mode !== 'noise'\) MapModes\.set\('noise'\)/.test(gameJs));
+  // the phone's asks under an open card: folded to their chip at the bottom left, the chip closes the card (the pictures and the overlap measure: tools/shots-overlap.js)
+  const asksJs = read('ui/asks.js'), css = read('styles.css');
+  check('З5 a phone with a card open: the ask plates fold to their chip (AskLine cover, body.asksCover), its tap closes the card',
+    /const c = small\(\) && !!\(Cards\.building \|\| Cards\.flight\)/.test(asksJs) && /shown = folded \|\| cover \? \[\]/.test(asksJs) && /if \(cover\) \{ Cards\.close\(\)/.test(asksJs) &&
+    /body\.asksCover #notices \{[^}]*left:/.test(css) && /body\.asksCover #offerNotice, body\.asksCover #peopleNotice/.test(css));
+  check('З5 … and beside the build bar\'s folded chip, never over it (body.barFolded)', /classList\.toggle\('barFolded', shown && !open\)/.test(read('ui/buildbar.js')) && /body\.barFolded #notices \{ max-width: calc\(50vw - 78px/.test(css));
   // ── the failure's sound (owner's remark: "too intrusive") ──
   const audio = read('core/audio.js');
   const tb = audio.match(/Sfx\.sysDown = .*\n/);

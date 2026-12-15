@@ -54,7 +54,8 @@ const Placing = (() => {
       // (round 5 · group 3) a building with a front is turned to the taxiway, apron or road it touches, wherever the pointer is
       const best = auto && BuildBar.oriented(t) ? Facing.best(t.type, t.kind, u, v, dir) : null, d = best ? best.dir : dir;
       const fp = t.type === 'terminal' ? footprint('terminal', { kind: t.kind, dir: d }) : footprint(t.type, { dir: BUILDINGS[t.type].oriented ? d : 0 });
-      o = best ? { x: best.o.x, y: best.o.y, dir: d } : { x: Math.floor(u - fp.w / 2 + 0.5), y: Math.floor(v - fp.h / 2 + 0.5), dir: BuildBar.oriented(t) ? d : 0 };
+      // (round 7 · Ж) as a runway's: the land under it is bought, its hills levelled, its water filled with the click (o.buy) — the tip says so
+      o = best ? { x: best.o.x, y: best.o.y, dir: d, buy: true } : { x: Math.floor(u - fp.w / 2 + 0.5), y: Math.floor(v - fp.h / 2 + 0.5), dir: BuildBar.oriented(t) ? d : 0, buy: true };
       if (BuildBar.oriented(t)) effDir = d;
     }
     const check = moving ? moveCheck(moving.b, o) : placeCheck(id, o);
@@ -157,8 +158,9 @@ const Placing = (() => {
     if (c.steps && c.steps.length) {
       html = (bull ? '🚜 ' : '') + '<b' + (c.ok ? '' : ' class="bad"') + '>' + esc(fmtMoney(c.cost)) + '</b> · ' + esc(tr('{n} tiles', { n: c.steps.length }));
       if (info) for (const s of bulldozeLines(info)) html += '<div class="warn">' + esc(s) + '</div>';
+      for (const s of lineGround(c)) html += '<div class="warn buyLine">' + esc(s) + '</div>';
       if (!c.ok && c.reason) {
-        html += '<div class="bad">' + esc(c.short > 0 ? lackText(c.short, false, c.cost) : c.detail || c.reason) + '</div>';
+        html += '<div class="bad">' + esc(c.short > 0 ? lackText(c.short, false, c.cost) : Lacks.text({ ok: false, reason: c.reason, detail: c.detail }, { price: false })) + '</div>';
         if (c.short > 0) { const a = loanAdvice(c.short); if (a) html += '<div class="warn">' + esc(a) + '</div>'; }
       } else if (c.warnings && c.warnings.length) html += c.warnings.slice(-2).map((w) => '<div class="warn">' + esc(w) + '</div>').join('');
       if (c.ok && !bull && game.money > 0) {
@@ -166,19 +168,30 @@ const Placing = (() => {
         if (spending(c) >= CONFIRM_FLOOR * countryDef().price && p >= CONFIRM_SHARE * 100) html += '<div class="warn">' + esc(tr('{p} % of your money', { p })) + '</div>';
       }
       if (toolId === 'apron') { const h = apronHint(); if (h) html += '<div class="warn">' + esc(h) + '</div>'; }
-    } else if (c.reason) html = '<span class="bad">' + esc(c.detail || c.reason) + '</span>';
+    } else if (c.reason) html = '<span class="bad">' + esc(Lacks.text({ ok: false, reason: c.reason, detail: c.detail }, { price: false })) + '</span>';
     return html;
+  }
+  // (round 7 · Ж) the land a drawn paving buys and the hills it levels on its way: "Land to buy: 6 tiles, 3 M", "Hills: 2 tiles, level them for 9 M"
+  function lineGround(c) {
+    const buy = [], hills = [];
+    let land = 0, level = 0;
+    for (const s of c.steps || []) { if (s.land) { buy.push([s.x, s.y]); land += s.land; } if (s.level) { hills.push([s.x, s.y]); level += s.level; } }
+    return buy.length || hills.length ? groundLines({ buy, land, hills, level, water: [] }) : [];
   }
   function ghostTip(c, t, v) {
     const all = c.total || c.cost;
     const price = moving && !all ? tr('Move: free') : fmtMoney(all);
+    const fx = c.fix && c.fix.go ? c.fix : null;
     let html;
-    if (c.ok) html = '<b>' + esc(price) + '</b>';
+    // (round 7 · Ж, rule 4) a building that takes its ground with it says the act first: "Level and build · 24 M", then each part with its price
+    if (c.ok && fx) html = '<b>' + esc(fx.head + ' · ' + price) + '</b>' + fx.lines.map((s) => '<div class="warn buyLine">' + esc(s) + '</div>').join('');
+    else if (c.ok) html = '<b>' + esc(price) + '</b>';
     else if (c.short > 0) {
       html = '<b>' + esc(price) + '</b> <span class="bad">' + esc(lackText(c.short, false, all)) + '</span>';
       const a = loanAdvice(c.short);
       if (a) html += '<div class="warn">' + esc(a) + '</div>';
-    } else html = '<span class="bad">' + esc(c.detail || c.reason || '') + '</span>';
+    } else html = '<span class="bad">' + esc(Lacks.text({ ok: false, reason: c.reason, detail: c.detail }, { price: false })) + '</span>';
+    if (!c.ok && c.fix && c.short > 0) html += c.fix.lines.map((s) => '<div class="warn buyLine">' + esc(s) + '</div>').join('');
     // (round 6 · group 7) a runway that takes land and water with it says what, first: the amber tiles are bought, the blue ones filled
     if (c.zones && (c.ok || c.soft || c.short > 0)) for (const s of runwayBuyLines(c)) html += '<div class="warn buyLine">' + esc(s) + '</div>';
     // a terminal that stands but will not work yet: yellow, and what it lacks
@@ -254,7 +267,7 @@ const Placing = (() => {
       else {
         const w = (r.warnings || []).filter((s) => !/^(Clearing|Embankment|Money for)/.test(s));
         if (w.length) Hud.banner('⚠️ ' + w[0]);
-        else if (r.bought || r.filled) Hud.banner(buyBanner(r));
+        else if (r.bought || r.filled || r.levelled) Hud.banner(buyBanner(r));
       }
     }
     return r;
@@ -263,14 +276,15 @@ const Placing = (() => {
   function buyBanner(r) {
     const parts = [];
     if (r.bought) parts.push(tr('Land bought: {n} tiles', { n: r.bought }));
+    if (r.levelled) parts.push(tr('Hills levelled: {n} tiles', { n: r.levelled }));
     if (r.filled) parts.push(tr('Water filled: {n} tiles', { n: r.filled }));
     return '🏷️ ' + parts.join(' · ') + ' · ' + fmtMoney(r.cost);
   }
   // a line or a rectangle: asked about first when it costs a lot, else built at once
   function applyDrag(d) {
     const c = placeCheck(d.tool, d), q = question(d.tool, c);
-    if (q) { asking = { d: { tool: d.tool, x0: d.x0, y0: d.y0, x1: d.x1, y1: d.y1 }, check: c, text: q }; showAsk(q); Sfx.click(); return { ok: false, asked: true }; }
-    return Actions.tiles(d.tool, d.x0, d.y0, d.x1, d.y1);
+    if (q) { asking = { d: { tool: d.tool, x0: d.x0, y0: d.y0, x1: d.x1, y1: d.y1, buy: true }, check: c, text: q }; showAsk(q); Sfx.click(); return { ok: false, asked: true }; }
+    return Actions.tiles(d.tool, d.x0, d.y0, d.x1, d.y1, true);
   }
   function clear() {
     drag = null;
@@ -288,7 +302,7 @@ const Placing = (() => {
       $('confirmBar').hidden = true;
       $('askBox').hidden = true;
       if (a.one) place(a.one.tool, a.one.o);
-      else Actions.tiles(a.d.tool, a.d.x0, a.d.y0, a.d.x1, a.d.y1);
+      else Actions.tiles(a.d.tool, a.d.x0, a.d.y0, a.d.x1, a.d.y1, true);
       return;
     }
     if (!pending) return;
@@ -351,7 +365,7 @@ const Placing = (() => {
     if (asking) { asking = null; $('confirmBar').hidden = true; $('askBox').hidden = true; }
     const m = Iso.screenToMap(x, y), tile = Iso.tileAt(x, y);
     if (t.drag) {
-      if (tile) applyDrag({ tool: id, x0: tile.x, y0: tile.y, x1: tile.x, y1: tile.y });
+      if (tile) applyDrag({ tool: id, x0: tile.x, y0: tile.y, x1: tile.x, y1: tile.y, buy: true });
       return true;
     }
     if (moving) {
@@ -379,7 +393,7 @@ const Placing = (() => {
       if (asking) { asking = null; $('confirmBar').hidden = true; $('askBox').hidden = true; }
       const m = Iso.screenToMap(x, y);
       const tx = clamp(Math.floor(m.u), 0, game.W - 1), ty = clamp(Math.floor(m.v), 0, game.H - 1);
-      drag = { tool: id, x0: tx, y0: ty, x1: tx, y1: ty, check: null };
+      drag = { tool: id, x0: tx, y0: ty, x1: tx, y1: ty, check: null, buy: true };     // (round 7 · Ж: a paving takes its land and hills)
       drag.check = placeCheck(id, drag);
       return 'line';
     }

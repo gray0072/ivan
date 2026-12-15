@@ -14,8 +14,8 @@
 //   2. a translation is not the English itself when the text is a sentence (4+ words);
 //   3. a translation carries the same {placeholders} as its key (a reworded English text with a new {param} and the old
 //      translation without it is the usual stale pair) — for every key of the tables, not only the data's;
-//   4. (warning, never fails) a data text with a number typed into it ("a 2 500 m runway"): rule 7 of docs/game-ui.md, the
-//      number comes from the data (a {param}, see BuildInfo.whyParams).
+//   4. a data text with a number typed into it ("a 2 500 m runway", "from rank 2"): rule 7 of docs/game-ui.md, the number comes
+//      from the data (a {param}: BuildInfo.whyParams, Ranks.opensText). A warning until round 7 · Ж moved the last ones; a failure now.
 
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const { load, root } = require('./sim-files');
@@ -73,9 +73,9 @@ for (const l of ['ru', 'sv']) for (const [k, v] of Object.entries(tables[l])) {
   if (ph(k) !== ph(v)) fail(l + ' placeholders differ: ' + JSON.stringify(k.slice(0, 70)) + ' → ' + JSON.stringify(String(v).slice(0, 70)));
 }
 
-// 4: a number typed into a data text (a warning)
+// 4: a number typed into a data text (round 7 · Ж: a failure; it was a warning until the last ones were moved to the data)
 for (const t of seen) {
-  if (/\d[\d\s ]*\s?(m|km|%)\b|\b(rank|level) \d/i.test(t)) { warns++; console.log('warn  number typed into ' + where.get(t) + ': ' + JSON.stringify(t.slice(0, 80))); }
+  if (/\d[\d\s ]*\s?(m|km|%)\b|\b(rank|level) \d/i.test(t)) fail('number typed into ' + where.get(t) + ': ' + JSON.stringify(t.slice(0, 80)));
 }
 
 // the table keys no JS file mentions any more (informational)

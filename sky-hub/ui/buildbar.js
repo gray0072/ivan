@@ -49,7 +49,7 @@ const BuildBar = (() => {
   }
   const nb = (s) => s.replace(/ /g, NBSP_CH);
   // the short text of a lock on a button (round 7 · group G: a tool the runway COUNT locks is no longer a grey button — see runwayMode)
-  function lockText(t) { return nb(tr('rank {n}', { n: unlockRank(t) })); }
+  function lockText(t) { return nb(Lacks.rankShort(unlockRank(t))); }
   // (round 7 · group G) a runway tool while the next runway is not open yet: null when it is an ordinary tool; { lengthen: the runway to lengthen
   // to its length } when the rank opens its length and a runway is shorter (a tap opens that runway's card); { hide: true } else (its length is
   // built already, or it waits for the next runway's rank too — the tab's one chip "2nd runway: rank N" says so)
@@ -150,9 +150,9 @@ const BuildBar = (() => {
         const a = { n: r, rank: tr(RANKS[r - 1].name) };
         Hud.banner('🔒 ' + (c.count === 2 ? tr('A second runway opens at rank {n} · {rank}', a) : c.count === 3 ? tr('A third runway opens at rank {n} · {rank}', a) : tr('A fourth runway opens at rank {n} · {rank}', a)) +
           (game.rank >= BUILDINGS.runway.unlock[t.len] ? ' · ' + tr('for a longer runway use Lengthen on its card') : ''));
-      } else Hud.banner('🔒 ' + tr('{tool} opens at rank {n} · {rank}', { tool: toolName(t), n: r, rank: tr(RANKS[r - 1].name) }));
+      } else Hud.banner('🔒 ' + toolName(t) + ': ' + Lacks.rank(r));
       // (round 6 · group 3) the info panel says what the locked tool is for and when it opens, so that the rank is not the only thing a tap tells
-      BuildInfoUI.show(t, true, tr('Opens at rank {n} · {rank}', { n: r, rank: tr(RANKS[r - 1].name) }));
+      BuildInfoUI.show(t, true, Lacks.rank(r));
       Sfx.error();
       return;
     }
@@ -229,7 +229,7 @@ const BuildBar = (() => {
       b.classList.toggle('poor', !lengthen && (court || (!locked && toolPrice(t) > game.money)));
       // (round 6 · group 3) the tooltip says what it is for, and what is lacking when it is locked or too dear
       const lackM = !locked && !t.drag ? Lacks.money(toolPrice(t)) : null;
-      const title = name + ' — ' + toolGives(t) + (lengthen ? ' · ' + tr('for a longer runway use Lengthen on its card') : locked ? ' · ' + tr('Opens at rank {n}', { n: r }) : lackM ? ' · ' + lackM.text : '') + (court && !lengthen ? ' · ' + tr('The neighbours took you to court: no new runway until they are happier') : '');
+      const title = name + ' — ' + toolGives(t) + (lengthen ? ' · ' + tr('for a longer runway use Lengthen on its card') : locked ? ' · ' + Lacks.rank(r) : lackM ? ' · ' + lackM.text : '') + (court && !lengthen ? ' · ' + tr('The neighbours took you to court: no new runway until they are happier') : '');
       if (b.title !== title) b.title = title;
     }
     // (round 7 · group G) the chips: only the open tab's; the runways' says which runway waits for which rank, the others how many tools the nearest later rank adds
@@ -266,6 +266,7 @@ const BuildBar = (() => {
     open = on;
     bar.hidden = !(shown && open);
     document.getElementById('barShow').hidden = !(shown && !open);
+    document.body.classList.toggle('barFolded', shown && !open);   // (round 7 · Ж+З) the asks keep clear of the chip in the middle (styles.css)
     if (!on && tool) pick(null);
     measure();
   }

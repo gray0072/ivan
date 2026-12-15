@@ -7,8 +7,9 @@
 // the price, `needs` (upgradeCheck, expandCheck) every missing requirement in order, not only the first. The screens never
 // show `reason` bare: they ask Lacks.text(res), which says
 //   "Needs 25 M: you have 4 M, 21 M short"                 the money, with the price and what is lacking
-//   "Locked: rank 3 · costs 25 M"                          any other reason, with the price it will cost
-//   "Locked: rank 3 · Needs 25 M: you have 4 M, 21 M short" several reasons, each in its place
+//   "Opens at rank 3 · City · costs 25 M"                  any other reason, with the price it will cost (a "Locked: rank 3" reason
+//                                                          is said in the long form of Lacks.rank, round 7 · Ж)
+//   "Opens at rank 3 · City · Needs 25 M: you have 4 M, 21 M short" several reasons, each in its place
 // Pure text from the state: no DOM, no sound. Used by ui/cards.js, ui/terminalcard.js, ui/placing.js, ui/finance.js,
 // ui/opscenter.js, ui/people.js, ui/programmes.js, ui/hud.js and the build bar (ui/buildinfo.js), and by tools/lacks-check.js.
 //
@@ -20,6 +21,21 @@
 
 const Lacks = {
   isMoney(reason) { return reason === tr('Not enough money'); },
+  // (round 7 · Ж, rule 6) "opens at rank N" said one way everywhere: rank(n) the long form with the rank's name, "Opens at rank 3 · City"
+  // (a refusal, a locked tool's panel, a fold of Development); rankShort(n) the short one, "rank 3" (a ladder chip, a tool's chip, a list
+  // "Long-haul carrier — rank 3"); locked(n) the plain reason a check returns ("Locked: rank 3", compared by the bot and the tools),
+  // which list() / text() turn into the long form
+  rank(n) { return RANKS[n - 1] ? tr('Opens at rank {n} · {rank}', { n, rank: tr(RANKS[n - 1].name) }) : this.rankShort(n); },
+  rankShort(n) { return tr('rank {n}', { n }); },
+  locked(n) { return tr('Locked: rank {n}', { n }); },
+  // the rank N of a locked() reason, else 0
+  lockRank(r) {
+    if (typeof r !== 'string') return 0;
+    const t = this.locked('\u0001'), i = t.indexOf('\u0001'), tail = t.length - i - 1;
+    if (i < 0 || r.length <= i + tail || !r.startsWith(t.slice(0, i)) || !r.endsWith(t.slice(i + 1))) return 0;
+    const n = +r.slice(i, r.length - tail);
+    return n > 0 ? n : 0;
+  },
   // the price the money does not reach: "Needs 25 M: you have 4 M, 21 M short"
   money(cost, have) {
     const h = have === undefined ? (game ? game.money : 0) : have, c = Math.round(cost || 0), short = Math.max(0, c - Math.round(h));
@@ -37,7 +53,7 @@ const Lacks = {
         const m = cost > 0 ? this.money(cost) : null;
         out.push(m ? m.text : tr('Not enough money'));
         priced = true;
-      } else out.push(r);
+      } else out.push(this.lockRank(r) ? this.rank(this.lockRank(r)) : r);
     }
     // a reason that is not the money still says what the thing costs, so that the price is never a secret
     if (!priced && cost > 0 && o.price !== false && out.length) out.push(tr('costs {price}', { price: fmtMoney(cost) }));

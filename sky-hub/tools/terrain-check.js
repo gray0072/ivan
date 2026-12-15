@@ -12,6 +12,9 @@
 //   H1  the Level hills tool: a rect tool of the Other tab from rank HILLS_RANK, the price per tile grows in a ridge, the land under it is bought with it,
 //       a mountain is refused, the tiles become flat grass you own, Runways.reach and the lengthening that a hill refused now work, the movements an hour
 //       come back; the caches follow (run.terrainV); a save and a load keep it; two plays of the same seed agree to the byte
+//   G1  (round 7 · Ж) a building on a hill, on water or half off the plot is refused with the way out and its price ("A hill: level it for …",
+//       "Water: fill N tiles for …", "Land to buy: N tiles, …", a locked part with the rank it opens at); with o.buy (the ghost's click) it is built
+//       and the ground taken with it for the price the check said; a taxiway drawn off the plot buys its land (Actions.tiles(…, buy))
 // Prints each failed check and a count; exits 1 on any failure.
 //
 //   node sky-hub/tools/terrain-check.js
@@ -133,7 +136,7 @@ function tests() {
     check('W1 … and the price of filling it is the Reclaim tool\'s price per tile', wet.cc.reclaimDue === n * price, [wet.cc.reclaimDue, n * price]);
     // before the rank of reclaiming: the one-click says so; at the rank: ok with the total
     const lock = checkRunway(1800, { axis: wet.ax }, { start: [wet.x, wet.y], ignoreLand: true, ignoreMoney: true, reclaim: true });
-    check('W1 the one-click before rank ' + RECLAIM_RANK + ': refused, and it says the rank', !lock.ok && lock.soft && lock.reclaimLock === 'Locked: rank ' + RECLAIM_RANK && /Locked: rank/.test(lock.detail), lock.detail);
+    check('W1 the one-click before rank ' + RECLAIM_RANK + ': refused, and it says the rank', !lock.ok && lock.soft && lock.reclaimLock === 'Locked: rank ' + RECLAIM_RANK && /Opens at rank/.test(lock.detail), lock.detail);
     game.rank = RECLAIM_RANK;
     const go = checkRunway(1800, { axis: wet.ax }, { start: [wet.x, wet.y], ignoreLand: true, ignoreMoney: true, reclaim: true });
     check('W1 at rank ' + RECLAIM_RANK + ' the one-click is ok: the total is the runway + the water', go.ok && go.reclaim === n * price && go.total === Math.round(go.cost + go.reclaim), [go.ok, go.reclaim, go.total]);
@@ -240,6 +243,76 @@ function tests() {
   fresh('se', 'capital', 1);
   const none = BuildInfo.of('levelHills', {});
   check('H1 … with no hill in the way it says so (only when a hill is in your way / no hills)', !!none.more && none.more.need !== true, none.more);
+
+  // ── G1 (round 7 · Ж, rule 4): every building, terminal and drawn paving takes its ground with it; a refusal names the way out ──
+  // a place for a car park (2 × 2) whose footprint passes every other check and has what `pred` asks of its tiles
+  const gSpot = (pred) => {
+    for (let y = 1; y < game.H - 3; y++) for (let x = 1; x < game.W - 3; x++) {
+      const ts = rectTiles(x, y, x + 1, y + 1);
+      if (ts.some(([a, b]) => { const i = idx(a, b), t = game.terrain[i]; return t === T_TOWN || t === T_MOUNTAIN || game.layer[i] !== L_NONE || run.occ[i] || run.strip[i] || run.approach[i]; })) continue;
+      if (pred(ts)) return { x, y, ts };
+    }
+    return null;
+  };
+  const gTerr = (ts, v) => ts.filter(([a, b]) => game.terrain[idx(a, b)] === v).length;
+  fresh('no', 'valley', 6); game.rank = 5;
+  const hs = gSpot((ts) => gTerr(ts, T_HILL) > 0 && !gTerr(ts, T_WATER));
+  check('G1 (no.valley seed 6 has a hill where a car park could stand)', !!hs);
+  if (hs) {
+    const c0 = placeCheck('parking', { x: hs.x, y: hs.y });
+    check('G1 a car park on a hill, without o.buy: refused softly, the reason plain, the detail the price of levelling (never a bare "Hills")', !c0.ok && c0.soft && (c0.reason === 'Hills' || c0.reason === 'Not your land') && /level (it|them) for /.test(c0.detail), c0);
+    check('G1 … with the whole price (the car park, the land, the hills) and the act\'s words', c0.total === Math.round(c0.cost + c0.fix.land + c0.fix.level) && /and build$/.test(c0.fix.head), [c0.total, c0.fix && c0.fix.head]);
+    game.rank = HILLS_RANK - 1;
+    const cl = placeCheck('parking', { x: hs.x, y: hs.y, buy: true });
+    check('G1 … below rank ' + HILLS_RANK + ' even o.buy is refused, and the detail says the rank levelling opens at', !cl.ok && !cl.soft && /Opens at rank \d · /.test(cl.detail), cl.detail);
+    game.rank = 5;
+    const c1 = placeCheck('parking', { x: hs.x, y: hs.y, buy: true }), m0 = game.money, lv = [];
+    GameEvents.on('hillsLevelled', (e) => lv.push(e));
+    const r1 = Actions.place('parking', { x: hs.x, y: hs.y, buy: true });
+    check('G1 with o.buy (the ghost\'s click): built, the land bought and the hills levelled, for the price the check said', c1.ok && r1.ok && Math.round(m0 - game.money) === c1.total && r1.cost === c1.total && r1.levelled === c1.fix.hills.length, [c1.total, m0 - game.money, r1.cost]);
+    check('G1 … the tiles are flat ground you own, one event', hs.ts.every(([a, b]) => game.terrain[idx(a, b)] !== T_HILL && game.owned[idx(a, b)] === 1) && lv.length === 1, lv.length);
+  }
+  fresh('se', 'capital', 1); game.rank = 5;
+  const ws = gSpot((ts) => gTerr(ts, T_WATER) > 0 && !gTerr(ts, T_HILL));
+  check('G1 (se.capital seed 1 has water where a car park could stand)', !!ws);
+  if (ws) {
+    const w0 = placeCheck('parking', { x: ws.x, y: ws.y });
+    check('G1 a car park on water: "Water: fill N tiles for …" (never a bare "Can\'t build on water")', !w0.ok && w0.soft && /Water: fill \d+ tiles? for /.test(w0.detail), w0.detail);
+    const wn = gTerr(ws.ts, T_WATER), w1 = placeCheck('parking', { x: ws.x, y: ws.y, buy: true });
+    check('G1 … with o.buy: ok, the water filled at the Reclaim price', w1.ok && w1.fix.fill === wn * Math.round(RECLAIM_PRICE * priceMul()) && (w1.fix.head === 'Fill ' + wn + ' tiles and build' || w1.fix.head === 'Prepare the ground and build' || w1.fix.head === 'Fill 1 tile and build'), [w1.reason, w1.fix && w1.fix.head]);
+    game.rank = RECLAIM_RANK - 1;
+    const wl = placeCheck('parking', { x: ws.x, y: ws.y, buy: true });
+    check('G1 … below rank ' + RECLAIM_RANK + ': refused with the rank filling opens at — the water alone, its reason first (no land line burying it)', !wl.ok && /^Water: fill \d+ tiles? for .* · Opens at rank \d · /.test(wl.detail) && wl.reason === 'Can\'t build on water' && !/Land to buy/.test(wl.detail), [wl.reason, wl.detail]);
+    game.rank = 5;
+    const r2 = Actions.place('parking', { x: ws.x, y: ws.y, buy: true });
+    check('G1 … built: no water left under it', r2.ok && !gTerr(ws.ts, T_WATER), r2.reason);
+  }
+  // land: a building half off the plot, and a drawn taxiway
+  fresh('se', 'capital', 1); game.rank = 5;
+  const ls = gSpot((ts) => !gTerr(ts, T_WATER) && !gTerr(ts, T_HILL) && ts.some(([a, b]) => !game.owned[idx(a, b)]) && ts.some(([a, b]) => game.owned[idx(a, b)]));
+  check('G1 (a place half on the plot)', !!ls);
+  if (ls) {
+    const l0 = placeCheck('parking', { x: ls.x, y: ls.y });
+    check('G1 off the plot: "Land to buy: N tiles, price" (never a bare "Not your land")', !l0.ok && l0.reason === 'Not your land' && /^Land to buy: \d+ tiles?, /.test(l0.detail) && l0.fix.head === 'Buy the land and build', l0.detail);
+    const r3 = Actions.place('parking', { x: ls.x, y: ls.y, buy: true });
+    check('G1 … the one click buys it and builds', r3.ok && r3.bought > 0 && ls.ts.every(([a, b]) => game.owned[idx(a, b)] === 1), r3);
+    // a taxiway drawn from the plot out of it: without buy the tiles off the plot are skipped, with it they are bought
+    let lx = -1, ly = -1;
+    for (let y = 2; y < game.H - 2 && lx < 0; y++) for (let x = 2; x < game.W - 6 && lx < 0; x++) {
+      const row = lineTiles(x, y, x + 4, y);
+      if (row.every(([a, b]) => game.terrain[idx(a, b)] === T_GRASS && game.layer[idx(a, b)] === L_NONE && !run.occ[idx(a, b)] && !run.strip[idx(a, b)]) && row.some(([a, b]) => !game.owned[idx(a, b)])) { lx = x; ly = y; }
+    }
+    check('G1 (a grass row that leaves the plot)', lx >= 0);
+    if (lx >= 0) {
+      const off = lineTiles(lx, ly, lx + 4, ly).filter(([a, b]) => !game.owned[idx(a, b)]).length;
+      const t0 = placeCheck('taxiway', { x0: lx, y0: ly, x1: lx + 4, y1: ly });
+      check('G1 a taxiway without buy: the tiles off the plot are skipped', t0.skipped.length === off, [t0.skipped.length, off]);
+      const t1 = placeCheck('taxiway', { x0: lx, y0: ly, x1: lx + 4, y1: ly, buy: true });
+      check('G1 … with buy: every tile a step, the land in the price', t1.ok && t1.steps.length === 5 && t1.steps.filter((s) => s.land > 0).length === off, t1.steps.length);
+      const mt = game.money, r4 = Actions.tiles('taxiway', lx, ly, lx + 4, ly, true);
+      check('G1 … drawn: paved and owned, for the price the check said', r4.ok && r4.bought === off && Math.round(mt - game.money) === Math.round(t1.cost) && lineTiles(lx, ly, lx + 4, ly).every(([a, b]) => game.owned[idx(a, b)] === 1 && game.layer[idx(a, b)] === L_TAXIWAY), [r4, mt - game.money, t1.cost]);
+    }
+  }
 
   // save and load, determinism
   const play = () => {

@@ -87,7 +87,7 @@ const AirlinesScreen = (() => {
     // (round 7 · Д+Е, rule 9: "compare in a table") what each deal takes in over 1, 3 and 5 years and the flights a day once it ends, the best of each column ★
     if (ev) {
       const cell = (v, on) => '<td' + (on ? ' class="best"' : '') + '>' + v + (on ? ' ★' : '') + '</td>';
-      h += '<table class="offerTbl"><tr><th></th>' + H.map((m) => '<th>' + esc(Ranks.monthsText(m)) + '</th>').join('') + '<th>' + esc(tr('flights later')) + '</th></tr>' +
+      h += '<table class="offerTbl"><tr><th></th>' + H.map((m) => '<th>' + esc(fmtMonths(m)) + '</th>').join('') + '<th>' + esc(tr('flights later')) + '</th></tr>' +
         keys.map((k) => { const t = T[k], v = ev[k], name = k === 'accept' ? tr('Full fees') : t.old ? tr('Discount for {y} years', { y: Math.round(t.months / 12) }) : names[k];
           return '<tr><td>' + esc(name) + '</td>' + cell(fmtMoney(v.total[H[0]]), keys.length > 1 && best.first === k) + cell(fmtMoney(v.total[H[1]]), keys.length > 1 && best.long === k) +
             cell(fmtMoney(v.total[H[2]]), keys.length > 1 && best.far === k) + cell(String(t.flights + (t.bonus || 0)), keys.length > 1 && best.flights === k && v.after > ev.accept.after) + '</tr>'; }).join('') + '</table>' +
@@ -147,7 +147,7 @@ const AirlinesScreen = (() => {
         esc(w.kinds.map((k) => tr((AIRLINE_KINDS[k] || {}).name || '')).join(', ')) + '</span></div>' + '<div class="need">' + esc(w.text) + '</div></div>';
       if (who.more > 0) h += '<p class="fine">' + esc(tr('and {n} more', { n: who.more })) + '</p>';
       // (round 7 · group G) the kinds that wait for what opens two ranks ahead or more: one line a rank
-      for (const L of who.later) h += '<p class="fine whoLater">🔒 ' + esc(tr('{kinds} — from rank {n}', { kinds: L.kinds.map((k) => tr(AIRLINE_KINDS[k].name)).join(', '), n: L.rank })) + '</p>';
+      for (const L of who.later) h += '<p class="fine whoLater">🔒 ' + esc(L.kinds.map((k) => tr(AIRLINE_KINDS[k].name)).join(', ') + ' — ' + Lacks.rankShort(L.rank)) + '</p>';
       h += '</div>';
     }
     // the market in one line (round 7 · Д+Е, rule 6: the bottlenecks live in Development; this line leads there)

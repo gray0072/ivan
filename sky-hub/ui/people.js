@@ -96,7 +96,8 @@ const PeopleUI = (() => {
     if (t) notes.push('<button class="btn small default" data-ppl="talks:' + id + '">✊ ' + esc(tr('{union} asks {p} more: answer by {date}', { union: union(id), p: pct(t.demand), date: Calendar.label(t.until, 'gen') })) + ' ▸</button>');
     else notes.push('<span class="muted">' + esc(tr('{union}: next talks {date}', { union: union(id), date: Calendar.label(d.union.next) })) + '</span>');
     const tc = People.trainCheck(id);
-    if (w.jobs && d.skill < SKILL_MAX) notes.push('<button class="btn small" data-ops="train:' + id + '"' + (tc.ok ? '' : ' disabled') + '>🎓 ' + esc(tr('Train')) + ' · ' + fmtMoney(tc.cost) + '</button>' + (tc.ok ? '' : '<span class="bad">' + esc(Lacks.text(tc, { price: false })) + '</span>'));
+    // (round 7 · Ж) what the training changes, before the press
+    if (w.jobs && d.skill < SKILL_MAX) notes.push('<button class="btn small" data-ops="train:' + id + '"' + (tc.ok ? '' : ' disabled') + '>🎓 ' + esc(tr('Train')) + ' · ' + fmtMoney(tc.cost) + '</button>' + '<small class="muted">' + esc(People.trainText(id)) + '</small>' + (tc.ok ? '' : '<span class="bad">' + esc(Lacks.text(tc, { price: false })) + '</span>'));
     h += '<div class="deptNotes">' + notes.join('') + '</div>';
     return h + '</div></div>';
   }

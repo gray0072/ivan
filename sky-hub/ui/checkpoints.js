@@ -28,7 +28,7 @@ const CheckpointsUI = (() => {
     if (!list.some((c) => c.id === picked)) picked = list[0].id;
     return '<div class="cpList">' + list.map((c) => {
       const money = '<b class="' + (c.money < 0 ? 'bad' : '') + '">🪙 ' + esc(fmtMoney(c.money)) + '</b>';
-      const bits = [esc(c.kind === 'rank' ? c.label : tr('rank {n}', { n: c.rank })), money];
+      const bits = [esc(c.kind === 'rank' ? c.label : Lacks.rankShort(c.rank)), money];
       if (c.loan) bits.push(esc(tr('loan {money}', { money: fmtMoney(c.loan) })));
       if (c.id === healthyId && list.some((x) => x.money < 0 || x.debt)) bits.push('<span class="ok">' + esc(tr('before the first red month')) + '</span>');
       if (c.debt) bits.push('<span class="bad">' + esc(c.debt === 1 ? tr('1 month in the red') : tr('{n} months in the red', { n: c.debt })) + '</span>');

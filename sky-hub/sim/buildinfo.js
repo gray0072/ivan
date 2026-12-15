@@ -31,6 +31,7 @@ const BuildInfo = {
     const len = (id) => tr('{n} m', { n: fmtNum(AIRCRAFT[id].runway) }).replace(/\s/g, '\u00A0');
     if (type === 'standE') return { rwSmall: len('b789'), rwBig: len('b77w'), fire: AIRCRAFT.b789.fire };
     if (type === 'cargo') return { rwC: len('atr72f'), rwE: len('b763f'), rwF: len('b748f') };
+    if (type === 'busStop') return { p: Math.round((TRANSIT_ATTRACT.busStop - 1) * 100) };      // (round 7 · Ж, rule 7: the demand it adds, from constants.js)
     return undefined;
   },
   // a short list of aircraft names: "A320neo, 737-800, ATR 72-600 and 3 more"
@@ -332,7 +333,7 @@ const BuildInfo = {
         if (iv && iv.now) {
           // a payback longer than PAYBACK_NEVER months is "never" on the Development screen; here the real figure is said when the building does earn more than it costs
           const slow = !iv.now.pays && iv.profit > 0 && isFinite(iv.now.months);
-          out.pays = { months: iv.now.months, pays: iv.now.pays, text: iv.now.pays ? tr('Pays back in {t}', { t: Invest.monthsText(iv.now.months) }) : slow ? tr('Leaves {money} a month after its running costs: the price comes back only in about {n} years', { money: M(iv.profit), n: Math.round(iv.now.months / 12) }) : (iv.why || tr('Never pays back')), income: iv.income, profit: iv.profit };
+          out.pays = { months: iv.now.months, pays: iv.now.pays, text: iv.now.pays ? tr('Pays back in {t}', { t: fmtMonths(iv.now.months, true) }) : slow ? tr('Leaves {money} a month after its running costs: the price comes back only in about {n} years', { money: M(iv.profit), n: Math.round(iv.now.months / 12) }) : (iv.why || tr('Never pays back')), income: iv.income, profit: iv.profit };
         }
       }
     } catch (e) { out.pays = null; }

@@ -61,6 +61,7 @@ const Hud = (() => {
     const lows = [m.airlines, m.passengers, m.staff, m.neighbours, m.safety].concat(green ? [m.green] : []).map((v) => Meters.stars(v === null || v === undefined ? 60 : v));
     el('metersChip').classList.toggle('low', Math.min.apply(null, lows) <= 2);
     alerts();
+    curfew();
     hudBottom();
     popUpdate();
     // an offer waiting: the Airlines button glows
@@ -74,7 +75,7 @@ const Hud = (() => {
       const st = game.people && game.people.strike;
       sv.classList.toggle('dot', !!((st && People.striking(st.dept)) || (game.day && game.phase === 'day' && Systems.list().some((d) => Systems.down(d))) || PeopleUI.pending()));
     }
-    // (round 5 · H2) while the clock waits for the builder no speed is lit: the pace chip says ⏸ and why
+    // (round 5 · H2) while the clock waits for the builder no speed is lit: the pace chip says ✋ (round 7 · З: not ⏸, the speed's own sign) and why
     const sp = Month.held() ? 'held' : String(run.speed);
     if (last.speed !== sp) {
       last.speed = sp;
@@ -139,11 +140,6 @@ const Hud = (() => {
         tips.push(sp ? tr('A strong crosswind closes {n} of {total} runways until {time}', { n, total, time: Calendar.clock(sp.to) }) : tr('A strong crosswind closes {n} of {total} runways', { n, total }));
       }
     }
-    if (game.meters && game.meters.neighbours !== null && Meters.curfew()) {
-      const c = Meters.curfew();
-      parts.push('🌙 ' + tr('Curfew'));
-      tips.push(tr('The town allows flights only {from}–{to}: make the neighbours happier', { from: Calendar.clock(c[0]), to: Calendar.clock(c[1]) }));
-    }
     // (round 6 · group 2) a long queue that cannot be cut by opening another desk (every one is open: the player's decision) stays
     // here while it lasts instead of popping up every hour; the other long queues are the tray's tasks or the team's and the system's work
     const qs = queues();
@@ -158,6 +154,19 @@ const Hud = (() => {
     set('alertText', text);
     el('alertChip').hidden = !text;
     title('alertChip', tips.join(' · '));
+  }
+  // (round 7 · З, docs/game-ui.md rule 11) the night curfew is not an alert all day: a neutral chip "🌙 Flights 06:30–22:00", red only in the hours
+  // it closes flights (the day's hours outside the window); a tap shows the noise map (game.js), where the neighbours' trouble is
+  function curfew() {
+    const c = game.meters && game.meters.neighbours !== null ? Meters.curfew() : null;
+    el('curfewChip').hidden = !c;
+    if (!c) return;
+    const now = Month.now(), closed = !!game.day && game.phase === 'day' && (now < c[0] || now >= c[1]);
+    const span = Calendar.clock(c[0]) + '–' + Calendar.clock(c[1]);
+    set('curfewWord', tr('Flights'));
+    set('curfewTime', span);
+    if (last.curfewClosed !== closed) { last.curfewClosed = closed; el('curfewChip').classList.toggle('closed', closed); }
+    title('curfewChip', (closed ? tr('The night curfew: no flights now, only {span}', { span }) : tr('The town allows flights only {from}–{to}: make the neighbours happier', { from: Calendar.clock(c[0]), to: Calendar.clock(c[1]) })) + ' · ' + tr('Noise (N)'));
   }
   // the long queues that need a decision, looked at once a second (it walks the terminals)
   function queues() {
@@ -304,7 +313,7 @@ const Hud = (() => {
 
   // a line at once (an answer to the player's own action: it replaces whatever shows)
   let showing = false;
-  const queue = [];
+  const queue = [];         // { text, still } the news waiting for the line
   function banner(text) {
     const b = el('banner');
     b.textContent = text;
@@ -313,14 +322,25 @@ const Hud = (() => {
     clearTimeout(banner.t);
     banner.t = setTimeout(() => {
       showing = false;
-      if (queue.length) banner(queue.shift()); else b.style.opacity = '0';
+      const t = next();
+      if (t) banner(t); else b.style.opacity = '0';
     }, queue.length ? NEWS_MS : BANNER_MS);
   }
-  // the news (session 3's events, several at one dawn): one after the other, the oldest dropped past NEWS_QUEUE
-  function news(text) {
+  // (round 7 · З, rule 11) the next waiting line as it reads now: a line whose state is over (a system up again) is written in the past by its
+  // `still()` or dropped ('')
+  function next() {
+    while (queue.length) {
+      const q = queue.shift(), t = q.still ? q.still() : q.text;
+      if (t) return t;
+    }
+    return '';
+  }
+  // the news (session 3's events, several at one dawn): one after the other, the oldest dropped past NEWS_QUEUE; `still` (optional) gives
+  // the line's text when it finally shows
+  function news(text, still) {
     if (!showing) { banner(text); return; }
-    if (queue.indexOf(text) >= 0) return;
-    queue.push(text);
+    if (queue.some((q) => q.text === text)) return;
+    queue.push({ text, still: still || null });
     if (queue.length > NEWS_QUEUE) queue.shift();
   }
   // the banner taken away at once (the night report replaces the day's last news)

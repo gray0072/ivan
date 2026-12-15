@@ -756,6 +756,10 @@ table.lines.result { margin-top: 10px; }
 /* ---------- session 3: the people and the systems ---------- */
 .chip.alert { background: rgba(160, 30, 30, 0.92); border-color: #ff8a80; font-size: 13px; font-weight: 600; cursor: pointer; animation: alertPulse 1.6s ease-in-out infinite; }
 @keyframes alertPulse { 50% { background: rgba(120, 20, 20, 0.92); } }
+/* round 7 · З: the curfew's chip — neutral by day, red only in the hours it closes flights */
+.chip.curfew { font-size: 13px; color: #c8d6e3; gap: 4px; cursor: pointer; }
+.chip.curfew b { color: #e8eef5; font-weight: 600; }
+.chip.curfew.closed { background: rgba(160, 30, 30, 0.92); border-color: #ff8a80; color: #fff; }
 #trayTeams { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 6px; padding: 4px 6px; border-radius: 12px;
   background: rgba(13, 27, 42, 0.8); border: 1px solid rgba(255,255,255,0.1); font-size: 11px; color: #9fb0c3; pointer-events: auto; }
 #trayTeams .ttLabel { margin-right: 2px; }
@@ -893,6 +897,7 @@ html:not([lang="en"]) .meterRow { grid-template-columns: 66px 1fr 24px; }
   .chip .ico { font-size: 14px; }
   .rankText { min-width: 56px; }
   .chip.pace .paceText { display: none; }
+  .chip.curfew .cfWord { display: none; }   /* round 7 · З: "🌙 06:30–22:00" on a phone */
   .speeds button { height: 26px; min-width: 28px; font-size: 12px; }
   .round { width: 34px; height: 34px; font-size: 16px; }
   .tool { width: 70px; }
@@ -1402,6 +1407,22 @@ button.chip.pace, button.chip.meters { font-family: inherit; }
   .askFold { align-self: flex-end; }
 }
 @media (pointer: coarse) { .askFold { height: 32px; } }
+/* (round 7 · Ж+З) a phone or a short window with a card open (ui/asks.js body.asksCover): the asks are one chip at the bottom left, clear of the card and of the
+   folded build bar's chip in the middle; the offer, the people notice and the later chip wait for the card to close */
+body.asksCover #notices { left: calc(8px + env(safe-area-inset-left)); right: auto; transform: none; align-items: flex-start; bottom: calc(var(--barH, 0px) + 10px + env(safe-area-inset-bottom)); }
+body.asksCover #askLine { width: auto; max-width: calc(50vw - 80px); }
+body.asksCover .askFold { display: inline-block; align-self: flex-start; }
+body.asksCover #offerNotice, body.asksCover #peopleNotice, body.asksCover #laterChip, body.asksCover #laterPanel { display: none; }
+/* the build bar folded to its chip in the middle (ui/buildbar.js body.barFolded): the asks and the offer stay beside it, never over it */
+@media (max-height: 640px) {
+  body.barFolded #notices { max-width: calc(50vw - 78px - env(safe-area-inset-right)); }
+  body.barFolded #askLine { max-width: 100%; }
+}
+/* a phone in portrait: the list stands above the chip; under a card (a sheet from the bottom) it waits unseen */
+@media (min-height: 641px) and (max-width: 760px) {
+  body.barFolded #notices { bottom: calc(60px + env(safe-area-inset-bottom)); }
+  body.asksCover #notices { display: none; }
+}
 
 /* the rank 2 card: the loan tip (session 4 playtest · A2) */
 .rankTip { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 10px; margin: 10px 0 4px; padding: 8px 10px; border-radius: 10px; background: rgba(255,179,0,0.12); font-size: 13px; text-align: left; }

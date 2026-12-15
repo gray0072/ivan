@@ -337,11 +337,6 @@ const Invest = {
     };
     const now = at(1), dbl = at(2);
     return { type: 'terminal', name: next.name, price, more: Math.round(more), income: now.income, cost: now.cost, profit: now.profit, now, double: dbl, need: false, why: this.whyText(now, dbl) };
-  },
-  // "3 years 4 months" / "never"
-  monthsText(m) {
-    if (!isFinite(m) || m > PAYBACK_NEVER) return tr('never');
-    const y = Math.floor(m / 12), r = Math.round(m % 12);
-    return y ? (r ? tr('{y} y {m} mo', { y, m: r }) : tr('{y} y', { y })) : tr('{m} mo', { m: Math.max(1, r) });
   }
+  // (round 7 · Ж) the "3 y 4 mo" / "never" of a payback is fmtMonths(m, true) in core/i18n.js
 };

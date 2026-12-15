@@ -39,13 +39,17 @@ const I18N = {
     for (const fn of this.listeners) fn(this.lang);
   },
   onChange(fn) { this.listeners.push(fn); },
+  // (round 7 · Ж, rule 7) the {params} of a static text: [data-i18n-params="name"] takes them from params[name]() — numbers and
+  // ranks from constants.js, filled at each language change (ui/screens.js registers How to play's)
+  params: {},
   // the static text in index.html: every [data-i18n] element keeps its English inner HTML as the key;
   // [data-i18n-title] does the same for the title attribute
   applyDom() {
     if (typeof document === 'undefined') return;
     document.querySelectorAll('[data-i18n]').forEach((n) => {
       if (n.dataset.i18nKey === undefined) n.dataset.i18nKey = n.innerHTML.trim();
-      n.innerHTML = tr(n.dataset.i18nKey);
+      const f = n.dataset.i18nParams && this.params[n.dataset.i18nParams];
+      n.innerHTML = tr(n.dataset.i18nKey, f ? f() : undefined);
     });
     document.querySelectorAll('[data-i18n-title]').forEach((n) => {
       n.title = tr(n.dataset.i18nTitle);
@@ -146,6 +150,15 @@ function fmtCount(v) {
   if (a < 10000) return sign + fmtNum(a);
   if (a < 999500) return sign + fmtNum(Math.round(a / 100) * 100);
   return sign + fmtDec(a / 1e6, a < 1e8 ? 1 : 0) + NBSP + u.m;
+}
+
+// (round 7 · Ж, rule 6) the one formatter of a duration in months: "2 y 3 mo", "1 y", "5 mo" (no "1 months"). `never` (a payback): at least
+// "1 mo", and "never" past PAYBACK_NEVER months; without it 0 months stays "0 mo" (a record). Anything not finite is "never".
+function fmtMonths(m, never) {
+  if (!isFinite(m) || (never && m > PAYBACK_NEVER)) return tr('never');
+  m = Math.max(never ? 1 : 0, Math.round(m));
+  const y = Math.floor(m / 12), r = m % 12;
+  return y ? (r ? tr('{y} y {m} mo', { y, m: r }) : tr('{y} y', { y })) : tr('{m} mo', { m: r });
 }
 
 // money, no currency, always with a unit (round 7 · Д+Е, rule 8: a bare "570" or "4 333" read as millions): 0 is "0", under 1 000 "< 1 k", under 10 000

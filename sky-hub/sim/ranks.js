@@ -13,6 +13,11 @@
 
 const Ranks = {
   def(n) { return RANKS[(n || game.rank) - 1] || null; },
+  // (round 7 · Ж, rule 7) a rank's `opens` in the player's language with {rw}, the runway length it opens, from the data
+  opensText(n) {
+    const r = RANKS[n - 1], u = BUILDINGS.runway.unlock, len = Object.keys(u).find((l) => u[l] === n);
+    return r ? tr(r.opens, { rw: len ? tr('{n} m', { n: fmtNum(+len) }).replace(/\s/g, ' ') : '' }) : '';
+  },
   next() { return RANKS[game.rank] || null; },
   // the site's and the country's share of the thresholds (`rankK` in data/sites.js and data/countries.js): a site with
   // little demand or a capped runway reaches a rank on fewer passengers (session 5 · A1)
@@ -76,21 +81,16 @@ const Ranks = {
     if (!nx) return '';
     const m = this.eta();
     if (m === null && !(game.paxYear > 0)) return '';   // nothing has flown yet
-    if (m !== null) return tr('Rank {rank} in about {t} at this pace', { rank: nx.n, t: this.monthsText(Math.max(1, m)) });
+    if (m !== null) return tr('Rank {rank} in about {t} at this pace', { rank: nx.n, t: fmtMonths(Math.max(1, m)) });
     const g = this.growth();
     if (g !== null) {
       const mg = this.eta(g);
-      if (mg !== null) return tr('Rank {rank} in about {t}, if the growth continues', { rank: nx.n, t: this.monthsText(Math.max(1, mg)) });
+      if (mg !== null) return tr('Rank {rank} in about {t}, if the growth continues', { rank: nx.n, t: fmtMonths(Math.max(1, mg)) });
       return tr('Rank {rank} is far off: the passengers a year are growing, but slowly', { rank: nx.n });
     }
     return tr('At this pace rank {rank} does not come: the passengers a year are not growing', { rank: nx.n });
   },
-  // round 3 · U13: months as the spec's "2 y 3 mo" (no "1 months"): the rank estimate and the records
-  monthsText(m) {
-    m = Math.max(0, Math.round(m));
-    const y = Math.floor(m / 12), r = m % 12;
-    return y ? (r ? tr('{y} y {m} mo', { y, m: r }) : tr('{y} y', { y })) : tr('{m} mo', { m });
-  },
+  // (round 3 · U13: months as the spec's "2 y 3 mo", no "1 months") — fmtMonths(m) in core/i18n.js, the one formatter of durations (round 7 · Ж)
   // what holds the growth back now, in a sentence, or '' : a full runway whose next one is locked by the rank, a full
   // terminal whose next size is locked, a kind of passengers with no terminal of its kind to carry them
   holdup() {
@@ -144,11 +144,9 @@ const Ranks = {
       if (game.buildings.some((b) => b.type === 'terminal' && b.kind === k)) continue;
       const kind = trIn('terminal', TERMINAL_KINDS[k].name).toLowerCase();
       // (round 4b · I8) the money: a terminal costs what it costs — say what is missing and what the bank gives, so a long wait is not a mystery
-      const price = TERMINALS[k][0].price * priceMul(), room = Loans.room();
-      if (game.money < price) {
-        return room > 0 ? tr('No terminal of the {kind} kind: its passengers have nowhere to fly from. One costs {price}, you have {money}, the bank gives {room}', { kind, price: fmtMoney(price), money: fmtMoney(Math.max(0, game.money)), room: fmtMoney(room) })
-          : tr('No terminal of the {kind} kind: its passengers have nowhere to fly from. One costs {price}, you have {money}, the bank gives no more', { kind, price: fmtMoney(price), money: fmtMoney(Math.max(0, game.money)) });
-      }
+      // (round 7 · Ж, rule 6: the money short in the one wording of Lacks.money, and the bank's offer, as the build banner says it)
+      const price = TERMINALS[k][0].price * priceMul();
+      if (game.money < price) return tr('No terminal of the {kind} kind: its passengers have nowhere to fly from.', { kind }) + ' ' + lackText(price - Math.max(0, game.money), true, price);
       return tr('No terminal of the {kind} kind: its passengers have nowhere to fly from, build one', { kind });
     }
     return '';
@@ -239,6 +237,6 @@ const Ranks = {
     if (!e || typeof e !== 'object') return String(e || '');
     const min = Math.round((e.played || 0) / 60);
     // round 3 · U13: "2 y 3 mo · 41 min" (the spec's form; under a minute: "<1 min")
-    return this.monthsText(e.months) + ' · ' + (min >= 60 ? tr('{h} h {m} min', { h: Math.floor(min / 60), m: min % 60 }) : tr('{m} min', { m: min < 1 ? '<1' : min }));
+    return fmtMonths(e.months) + ' · ' + (min >= 60 ? tr('{h} h {m} min', { h: Math.floor(min / 60), m: min % 60 }) : tr('{m} min', { m: min < 1 ? '<1' : min }));
   }
 };

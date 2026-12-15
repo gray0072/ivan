@@ -13,6 +13,8 @@
 // Used by game.js, ui/hud.js, ui/opscenter.js (`live`, `News.failureText`).
 
 const WHY = { runway: 'no runway slot', wind: 'crosswind', dark: 'no runway lights', stand: 'no stand' };
+// (round 7 · З) the head of a mass diversion's summary, by its cause
+const DIVERT_HEAD = { runway: 'No runway slot', wind: 'Crosswind', dark: 'No runway lights', stand: 'No stand' };
 const QUEUE_NAMES = { checkin: 'Check-in', security: 'Security', passport: 'Passport' };
 
 const News = (() => {
@@ -25,7 +27,7 @@ const News = (() => {
   const sysName = (dom) => tr(Systems.def(dom).name);
   const SYS_WHY = { breakdown: 'broke down', update: 'a failed update', power: 'a power cut', linked: 'taken down with {name}' };
   const banner = (s, ev, key) => Notify.banner(s, ev, key);
-  const news = (s, ev, key) => Notify.news(s, ev, key);
+  const news = (s, ev, key, still) => Notify.news(s, ev, key, still);
   if (typeof Hud !== 'undefined') Notify.sink = Hud;
 
   // what a system's failure means (Systems.failure) and what helps, in words: { why, now, help: [lines] }
@@ -53,7 +55,35 @@ const News = (() => {
 
   // ---------- the played day ----------
   GameEvents.on('taskNew', () => { if (live() && Month.slowForTask()) banner('🐢 ' + tr('A task is waiting: back to normal speed'), 'taskNew'); });
-  GameEvents.on('flightDiverted', (e) => { if (live()) banner('↪️ ' + tr('{no} diverted: {why}', { no: e.f.no, why: tr(WHY[e.why] || e.why) }), 'flightDiverted'); });
+  // (round 7 · З, docs/game-ui.md rule 11) the diversions of one cause in a row (each within DIVERT_BURST_MIN game minutes of the last) are one
+  // line: the first flight's as it comes, the rest counted and said in one summary when the run ends (another cause, a quiet spell, the night) —
+  // "💨 Crosswind 18:00–19:00: 36 flights diverted (≈ 12 M lost)", critical from DIVERT_MASS flights
+  let burst = null;          // { why, from, to, n }
+  function flushBurst() {
+    const b = burst;
+    burst = null;
+    if (!b || b.n < 2 || !live()) return;
+    const h0 = Math.floor(b.from / 60) * 60, h1 = Math.floor(b.to / 60) * 60 + 60;
+    const lost = Math.round(b.n * Math.max(0, Invest.perFlight()));
+    const text = (b.why === 'wind' ? '💨 ' : '↪️ ') + tr(DIVERT_HEAD[b.why] || 'Diverted') + ' ' + Calendar.clock(h0) + '–' + Calendar.clock(h1) + ': ' +
+      (lost > 0 ? tr('{n} flight diverted (≈ {money} lost)|{n} flights diverted (≈ {money} lost)', { n: b.n, money: fmtMoney(lost) }) : tr('{n} flight diverted|{n} flights diverted', { n: b.n }));
+    news(text, b.n >= DIVERT_MASS ? 'divertMass' : 'flightDiverted', 'divert:sum');
+  }
+  GameEvents.on('flightDiverted', (e) => {
+    if (!live()) return;
+    const t = game.clock;
+    if (burst && burst.why === e.why && t - burst.to <= DIVERT_BURST_MIN) { burst.n++; burst.to = t; return; }
+    flushBurst();
+    burst = { why: e.why, from: t, to: t, n: 1 };
+    banner('↪️ ' + tr('{no} diverted: {why}', { no: e.f.no, why: tr(WHY[e.why] || e.why) }), 'flightDiverted');
+  });
+  // the run ends: a quiet spell (looked at as the flights move), the night
+  const quiet = () => { if (burst && game.clock - burst.to > DIVERT_BURST_MIN) flushBurst(); };
+  GameEvents.on('flightLanded', quiet);
+  GameEvents.on('flightDeparted', quiet);
+  GameEvents.on('night', flushBurst);
+  GameEvents.on('newGame', () => { burst = null; });
+  GameEvents.on('loaded', () => { burst = null; });
   GameEvents.on('flightCancelled', (e) => { if (live()) banner('❌ ' + tr('{no} cancelled: {why}', { no: e.f.no, why: tr(WHY[e.why] || e.why) }), 'flightCancelled'); });
   // (a long queue has no line: the HUD's badge, and the tray's task when the hands have it, say it while it lasts)
   GameEvents.on('airlineJoined', (e) => { if (live()) banner('🤝 ' + tr('{name} flies here: {n} a day', { name: alName(e.id), n: e.flights }), 'airlineJoined'); });
@@ -111,13 +141,18 @@ const News = (() => {
   on('drill', (e) => (state === 'playing' ? '🧯 ' + tr('{name}: a drill day', { name: sysName(e.dom) }) : null));
   // (round 6 · group 2) a system down: what it is, until when, what it means for the player now and where to look; the badge
   // in the HUD and the Ops centre say it again for as long as it lasts, and what helps
-  on('systemDown', (e) => {
-    if (e.why === 'linked' || e.why === 'power') return null;
+  // (round 7 · З, rule 11) the line may wait behind others in the HUD's queue: when it shows and the system works again, it is said in the
+  // past ("🔧 Check-in system was down 05:34–07:04"), and not at all once the day it was down in is over
+  GameEvents.on('systemDown', (e) => {
+    if (!live() || e.why === 'linked' || e.why === 'power') return;
     const t = failureText(e.dom);
-    if (!t) return null;
-    return '🔧 ' + tr('{name} down until {time} ({why}): {now}', { name: sysName(e.dom), time: Calendar.clock(e.until), why: t.why, now: t.now }) +
+    if (!t) return;
+    const from = game.clock, month = game.month;
+    const text = '🔧 ' + tr('{name} down until {time} ({why}): {now}', { name: sysName(e.dom), time: Calendar.clock(e.until), why: t.why, now: t.now }) +
       (e.linked && e.linked.length ? ' · ' + tr('{n} more with it', { n: e.linked.length }) : '') +
       (e.short > 0 ? ' · ' + tr('the technical service shortened it by {n} min', { n: Math.round(e.short) }) : '');   // (round 6 · group 8)
+    news(text, 'systemDown', undefined, () => (game.month !== month || game.phase !== 'day' ? ''
+      : Systems.down(e.dom) ? text : '🔧 ' + tr('{name} was down {from}–{to}', { name: sysName(e.dom), from: Calendar.clock(from), to: Calendar.clock(e.until) })));
   });
   on('repaired', (e) => '🛠️ ' + tr('{name}: express repair for {money}, back {n} min sooner', { name: sysName(e.dom), money: fmtMoney(e.cost), n: Math.round(e.save) }) +
     (e.linked && e.linked.length ? ' · ' + tr('{n} more with it', { n: e.linked.length }) : ''));
@@ -125,6 +160,6 @@ const News = (() => {
   on('systemUp', (e) => (Systems.level(e.dom) >= 2 ? '✅ ' + tr('{name} works again', { name: sysName(e.dom) }) : null));
   on('powerCut', (e) => '⚡ ' + (e.saved ? tr('A power cut: the backup power station kept the systems going') : tr('A power cut: {n} systems down', { n: e.systems })));
 
-  return { live, failureText };
+  return { live, failureText, flushBurst, get burst() { return burst; } };
 })();
 const live = News.live;

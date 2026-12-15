@@ -41,7 +41,7 @@ const BUILDINGS = {
     why: 'Build it first: nothing flies without a runway. Build a longer one when airlines with bigger aircraft want to come, and a second one when the first is full at the busy hours.',
     upgrades: {
       lights: { name: 'Runway lights', price: 15 * MIO, unlock: 1, max: 1, staff: 1, gives: 'Flights in the dark' },
-      ils: { name: 'ILS', price: 15 * MIO, unlock: 2, max: 1, staff: 1, after: 'lights', gives: 'Landings in fog' }
+      ils: { name: 'ILS (landing in fog)', price: 15 * MIO, unlock: 2, max: 1, staff: 1, after: 'lights', gives: 'Landings in fog' }
     }
   },
   taxiway: { name: 'Taxiway', tab: 'runways', layer: 'taxiway', price: 1 * MIO, nights: 0, unlock: 1, upkeep: LAYER_UPKEEP, staff: 0,
@@ -99,10 +99,10 @@ const BUILDINGS = {
     why: 'For a big airport: one sorting system takes the place of almost four baggage halls and their land. It does nothing else, so build it when halls would take too much room.' },
   power: { name: 'Backup power station', tab: 'services', price: 30 * MIO, w: 2, h: 1, oriented: false, joins: { any: 'road' }, tall: false, nights: 1, unlock: 3,
     upkeep: 0.03, staff: 2, needs: ['road'], gives: 'The systems keep working in a power cut',
-    why: 'Systems (rank 3) and the desks stop in a power cut, and it happens now and then. One station saves the airport that day: build it before you rely on systems.' },
+    why: 'The systems and the desks stop in a power cut, and it happens now and then. One station saves the airport that day: build it before you rely on systems.' },
   solar: { name: 'Solar field', tab: 'services', price: 40 * MIO, w: 4, h: 4, oriented: false, tall: false, nights: 1, unlock: 4,
     upkeep: 0.02, staff: 0, needs: [], gives: 'A smaller energy bill, a greener score',
-    why: 'A way to cut the terminals\' energy bill and to raise the Green score from rank 4. It pays back slowly: build it when the money is spare.' },
+    why: 'A way to cut the terminals\' energy bill and to raise the Green score. It pays back slowly: build it when the money is spare.' },
 
   parking: { name: 'Car park', tab: 'roads', price: 4 * MIO, w: 2, h: 2, oriented: false, joins: { any: 'road' }, tall: false, nights: 0, unlock: 1,
     upkeep: 0.05, staff: 1, needs: ['road'], gives: '300 places: parking income',
@@ -112,7 +112,7 @@ const BUILDINGS = {
     why: 'The same for a big airport: 2 000 places on a small plot. Build it when the small car parks are full every day.' },
   busStop: { name: 'Bus stop', tab: 'roads', price: 10 * MIO, w: 1, h: 1, oriented: true, joins: { front: 'road' }, tall: false, nights: 0, unlock: 2,
     upkeep: 0.03, staff: 0, needs: ['road'], gives: 'A share of the tickets, fewer cars, happier neighbours',
-    why: 'Some of the passengers come by bus: the airport takes a share of each ticket, fewer cars come, the neighbours and Green are happier and demand grows by 2 %. One stop is enough: build it once, from rank 2.' },
+    why: 'Some of the passengers come by bus: the airport takes a share of each ticket, fewer cars come, the neighbours and Green are happier and demand grows by {p} %. One stop is enough: build it once.' },
   rail: { name: 'Railway station', tab: 'roads', price: 1500 * MIO, w: 6, h: 2, oriented: true, joins: { front: 'road' }, tall: true, nights: 8, unlock: 4,
     upkeep: 0.02, staff: 12, needs: ['road'], gives: 'A share of the tickets, fewer cars, happier neighbours and a greener airport',
     why: 'The big version of the bus stop: a quarter of the passengers come by train, and Neighbours and Green gain the most. It costs a great deal, so it is for a late-game airport. One station is enough.' },

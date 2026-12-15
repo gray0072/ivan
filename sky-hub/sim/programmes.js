@@ -39,7 +39,7 @@ const Programmes = {
   // can it be bought: { ok, reason }
   check(id) {
     if (!this.def(id)) return { ok: false, reason: tr('No such programme') };
-    if (!this.open()) return { ok: false, reason: tr('Locked: rank {n}', { n: PROG_RANK }) };
+    if (!this.open()) return { ok: false, reason: Lacks.locked(PROG_RANK) };
     const lv = this.level(id);
     if (id === 'sponsor') { /* at the top it renews */ } else if (lv >= this.max(id)) return { ok: false, reason: tr('Done: the top level') };
     if (id === 'gala' && this.galaWait() > 0) return { ok: false, reason: tr('The next gala in {n} months', { n: this.galaWait() }) };
@@ -102,7 +102,7 @@ const Programmes = {
       what = tr('Morale'); to = '+' + PROG_ACADEMY_MORALE;
     } else if (id === 'sponsor') {
       const dem = Market.demand().total / this.demandK(), extra = dem * PROG_SPONSOR_DEMAND, gain = Finance.earned() * PROG_SPONSOR_DEMAND;
-      effect = tr('About {n} more passengers a day want to fly, for {t}', { n: fmtNum(Math.round(extra / 10) * 10), t: Ranks.monthsText(PROG_SPONSOR_MONTHS) });
+      effect = tr('About {n} more passengers a day want to fly, for {t}', { n: fmtNum(Math.round(extra / 10) * 10), t: fmtMonths(PROG_SPONSOR_MONTHS) });
       const months = gain > 0 ? cost / gain : Infinity;
       money = months <= PROG_SPONSOR_MONTHS ? { kind: 'pays', months, gain } : { kind: 'never', months, gain };
       what = tr('Passengers a day'); to = '+' + fmtNum(Math.round(extra / 10) * 10);

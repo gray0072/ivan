@@ -9,15 +9,16 @@
 // it at 6–7 h of real time, at 30 M in ≈ 5 h (docs/balance.md).
 // Session 5 · A1: the `pax` here are the capital's; a site's and a country's `rankK` scale them (Ranks.need(n), RANK_K_WEIGHT).
 // Read by sim/ (ranks, cheats), ui/hud.js, the rank card and the tools.
+// (Round 7 · Ж, rule 7) `opens` names no number: {rw} is the runway length the rank opens (BUILDINGS.runway.unlock), filled by Ranks.opensText(n).
 
 const RANKS = [
-  { n: 1, name: 'Airfield', pax: 0, opens: 'A 1 800 m runway, a small domestic terminal, C stands, a tower, firefighters, everything by hand',
+  { n: 1, name: 'Airfield', pax: 0, opens: 'A {rw} runway, a small domestic terminal, C stands, a tower, firefighters, everything by hand',
     news: '{name} opens its gates: an airfield on the edge of town' },
-  { n: 2, name: 'Regional', pax: 250000, opens: 'A 2 500 m runway, ILS, small international and low-cost terminals, teams, buses',
+  { n: 2, name: 'Regional', pax: 250000, opens: 'A {rw} runway, ILS (landing in fog), small international and low-cost terminals, teams, buses',
     news: '{pax} passengers: {name} is now a regional airport' },
   { n: 3, name: 'City', pax: 1000000, opens: 'Medium domestic and low-cost terminals, E stands, jet bridges, the first systems, a hotel, cargo, a multi-storey car park',
     news: '{pax} passengers a year: the whole city flies from {name}' },
-  { n: 4, name: 'National', pax: 5000000, opens: 'A 3 300 m runway, a second runway, a large tower, a medium international terminal, the train, the green score',
+  { n: 4, name: 'National', pax: 5000000, opens: 'A {rw} runway, a second runway, a large tower, a medium international terminal, the train, the green score',
     news: '{name} becomes one of the country\'s great airports: {pax} a year' },
   { n: 5, name: 'International', pax: 15000000, opens: 'Large terminals of every kind, F stands (A380), integrated systems, a third runway',
     news: '{pax} passengers: the world lands at {name}' },

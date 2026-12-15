@@ -17,7 +17,7 @@ for (const t of BUILD_TOOLS) TOOL_BY_ID[t.id] = t;
 
 const SIDE_STEP = [[0, -1], [1, 0], [0, 1], [-1, 0]];   // dir → the step out of that side
 
-function lockedReason(rank) { return game.rank < rank ? tr('Locked: rank {n}', { n: rank }) : null; }
+function lockedReason(rank) { return game.rank < rank ? Lacks.locked(rank) : null; }
 
 // the rank that opens the runway after `count` built ones (RUNWAY_COUNT_RANK; on a tight site the second one opens earlier:
 // RUNWAY2_RANK_TIGHT)
@@ -332,16 +332,18 @@ function buildingWarnings(b) {
 // ── the ground under one tile ──
 
 // can this tile take `kind` ('building' | 'pave' — runway, taxiway, apron, road: water is filled — | 'fence')?
-// → { reason } or { extra, fill, clear }: the terrain's extra cost (embankment, forest, rock)
-function groundCheck(x, y, kind, ignoreLand) {
+// → { reason } or { extra, fill, clear }: the terrain's extra cost (embankment, forest, rock). `soft` (round 7 · Ж): a hill, and water
+// under a building, are not refused here — groundFix() counts them with the land, as what is levelled or filled with the building
+function groundCheck(x, y, kind, ignoreLand, soft) {
   if (!inMap(x, y)) return { reason: tr('Outside the map') };
   const i = idx(x, y), t = game.terrain[i];
   if (!ignoreLand && !game.owned[i]) return { reason: tr('Not your land') };
   if (t === T_TOWN) return { reason: tr('In the town') };
   if (t === T_MOUNTAIN) return { reason: tr('Mountains') };
-  if (t === T_HILL) return { reason: tr('Hills') };
+  if (t === T_HILL) return soft ? { extra: 0, fill: 0, clear: 0 } : { reason: tr('Hills') };
   if (game.layer[i] === L_HIGHWAY) return { reason: tr('The highway is here') };
   if (t === T_WATER) {
+    if (soft && kind !== 'pave') return { extra: 0, fill: 0, clear: 0 };
     if (kind !== 'pave') return { reason: tr('Can\'t build on water') };
     return { extra: Math.round(FILL_PRICE * priceMul()), fill: 1, clear: 0 };
   }
@@ -361,6 +363,74 @@ function many(reason, tiles, bad) {
 // the same for the ground's own reasons (groundCheck)
 function manyGround(reason, tiles, kind, ignoreLand) {
   return many(reason, tiles, (x, y) => groundCheck(x, y, kind, ignoreLand).reason === reason);
+}
+
+// (round 7 · Ж, docs/game-ui.md rule 4: a refusal names the way out) the ground a building or a terminal needs made ready on its footprint:
+// the land to buy (`buy`, `land` their price), the hills to level (`hills`, `level`: the Level hills tool's price, from HILLS_RANK) and the
+// water to fill (`water`, `fill`: the Reclaim tool's price, from RECLAIM_RANK) — null when it needs nothing. `go`: `take` (the ghost's o.buy,
+// as a runway's one-click purchase since round 6 · group 7) and nothing locked, so it is done with the building (takeGround in sim/actions.js);
+// else the refusal's `reason` (the plain first one: the bot and the checks compare it) and `lines` (each part with its price, and the rank
+// a locked part opens at). `extra` = land + level + fill; `head` the action's words ("Buy the land and build", "Level and build", …).
+function groundFix(tiles, take) {
+  const buy = [], hills = [], water = [], seen = new Set();
+  let land = 0, level = 0;
+  for (const [x, y] of tiles) {
+    if (!inMap(x, y)) continue;
+    const i = idx(x, y);
+    if (seen.has(i)) continue;
+    seen.add(i);
+    const t = game.terrain[i];
+    if (!game.owned[i]) { buy.push([x, y]); land += landPrice(x, y); }
+    if (t === T_HILL) { hills.push([x, y]); level += levelPrice(x, y); } else if (t === T_WATER) water.push([x, y]);
+  }
+  if (!buy.length && !hills.length && !water.length) return null;
+  const fill = water.length * Math.round(RECLAIM_PRICE * priceMul());
+  const lockHills = hills.length && game.rank < HILLS_RANK ? Lacks.locked(HILLS_RANK) : null;
+  const lockWater = water.length && game.rank < RECLAIM_RANK ? Lacks.locked(RECLAIM_RANK) : null;
+  const f = { buy, land: Math.round(land), hills, level: Math.round(level), water, fill, lockHills, lockWater };
+  f.extra = f.land + f.level + f.fill;
+  f.go = !!take && !lockHills && !lockWater;
+  f.reason = buy.length ? tr('Not your land') : hills.length ? tr('Hills') : tr('Can\'t build on water');
+  f.lines = groundLines(f);
+  f.head = groundHead(f);
+  return f;
+}
+// what a groundFix takes, a line a part: "Land to buy: 6 tiles, 3 M", "A hill: level it for 4 M" ("Hills: 4 tiles, level them for 18 M"),
+// "Water: fill 2 tiles for 28 M"; a locked part ends with the rank it opens at (Lacks.rank)
+function groundLines(f) {
+  const out = [];
+  if (f.buy.length) out.push(tr('Land to buy: {n} tiles, {money}', { n: f.buy.length, money: fmtMoney(f.land) }));
+  if (f.hills.length) out.push(tr('A hill: level it for {money}|Hills: {n} tiles, level them for {money}', { n: f.hills.length, money: fmtMoney(f.level) }) + (f.lockHills ? ' · ' + Lacks.text({ ok: false, reason: f.lockHills }) : ''));
+  if (f.water.length) out.push(tr('Water: fill {n} tile for {money}|Water: fill {n} tiles for {money}', { n: f.water.length, money: fmtMoney(f.fill) }) + (f.lockWater ? ' · ' + Lacks.text({ ok: false, reason: f.lockWater }) : ''));
+  return out;
+}
+// a refusal for the hills among `tiles` (a runway and its strip, a drawn line): what levelling them costs (the Level hills tool) and, before
+// HILLS_RANK, the rank it opens at — { reason: "Hills", detail: "Hills: 12 tiles, level them for 60 M" }
+function hillsRefusal(tiles) {
+  const f = groundFix(tiles.filter(([x, y]) => inMap(x, y) && game.terrain[idx(x, y)] === T_HILL), false);
+  if (!f) return tr('Hills');
+  return { reason: tr('Hills'), detail: groundLines({ buy: [], hills: f.hills, level: f.level, water: [], lockHills: f.lockHills }).join(' · ') };
+}
+// the words of the one click that does it all: the action the player takes, by what the ground needs
+function groundHead(f) {
+  const kinds = (f.buy.length ? 1 : 0) + (f.hills.length ? 1 : 0) + (f.water.length ? 1 : 0);
+  if (kinds > 1) return tr('Prepare the ground and build');
+  if (f.buy.length) return tr('Buy the land and build');
+  if (f.hills.length) return tr('Level and build');
+  return tr('Fill {n} tile and build|Fill {n} tiles and build', { n: f.water.length });
+}
+// the refusal or the extras of a building's ground (checkBuilding, checkTerminal): { refuse } a placeResult when it cannot go on, else
+// { extra } the price of the ground taken with it
+function groundStep(f, cost, warnings, tiles, extras) {
+  if (!f) return { extra: 0 };
+  // a part not open yet is the one blocker: said alone, first (the land to buy would only bury it)
+  const lock = f.lockHills || f.lockWater;
+  if (!f.go && lock) {
+    const only = groundLines({ buy: [], hills: f.lockHills ? f.hills : [], level: f.level, water: f.lockWater ? f.water : [], fill: f.fill, lockHills: f.lockHills, lockWater: f.lockWater });
+    return { refuse: placeResult(false, cost, { reason: f.lockHills ? tr('Hills') : tr('Can\'t build on water'), detail: only.join(' · ') }, warnings, tiles, Object.assign(extras, { fix: f, soft: false, total: Math.round(cost + f.extra) })) };
+  }
+  if (!f.go) return { refuse: placeResult(false, cost, { reason: f.reason, detail: f.lines.join(' · ') }, warnings, tiles, Object.assign(extras, { fix: f, soft: !f.lockHills && !f.lockWater, total: Math.round(cost + f.extra) })) };
+  return { extra: f.extra };
 }
 
 function placeResult(ok, cost, reason, warnings, tiles, extra) {
@@ -388,7 +458,7 @@ function placeCheck(toolId, o) {
   updateLinks();
   if (tool.type === 'runway') return checkRunway(tool.len, o);     // (o.buy: the land and the water beside it are bought and filled with it)
   if (tool.type === 'terminal') return checkTerminal(tool.kind, o);
-  if (tool.drag) return checkTiles(tool, tool.drag === 'line' ? lineTiles(o.x0, o.y0, o.x1, o.y1) : rectTiles(o.x0, o.y0, o.x1, o.y1));
+  if (tool.drag) return checkTiles(tool, tool.drag === 'line' ? lineTiles(o.x0, o.y0, o.x1, o.y1) : rectTiles(o.x0, o.y0, o.x1, o.y1), !!o.buy);
   return checkBuilding(tool.type, o);
 }
 
@@ -409,8 +479,8 @@ function checkBuilding(type, o, opts) {
       if (!game.owned[i]) return placeResult(false, cost, many(tr('Not your land'), tiles, (x, y) => !game.owned[idx(x, y)]), [], tiles, { fp });
       if (game.layer[i] !== L_APRON) return placeResult(false, cost, many(tr('Stands go on the apron'), tiles, (x, y) => game.layer[idx(x, y)] !== L_APRON), [], tiles, { fp });
     } else {
-      const g = groundCheck(x, y, 'building');
-      if (g.reason) return placeResult(false, cost, manyGround(g.reason, tiles, 'building'), [], tiles, { fp });
+      const g = groundCheck(x, y, 'building', true, true);       // (round 7 · Ж: the land, a hill, water are counted by groundFix below)
+      if (g.reason) return placeResult(false, cost, manyGround(g.reason, tiles, 'building', true), [], tiles, { fp });
       if (game.layer[i] !== L_NONE) return placeResult(false, cost, many(tr('Something is already here'), tiles, (x2, y2) => game.layer[idx(x2, y2)] !== L_NONE || !!run.occ[idx(x2, y2)]), [], tiles, { fp });
       cost += g.extra; clear += g.extra;
     }
@@ -424,8 +494,12 @@ function checkBuilding(type, o, opts) {
   // … and a building that meets its pavement with its flank or back says so (turn it): a note, not a refusal
   const note = Facing.note(type, fp, dir);
   if (note) warnings.push(note);
-  if (!(opts && opts.ignoreMoney) && game.money < cost) return placeResult(false, cost, tr('Not enough money'), warnings, tiles, { fp });
-  return placeResult(true, cost, null, warnings, tiles, { fp });
+  // (round 7 · Ж) the land to buy, the hills to level, the water to fill: done with the building (o.buy) or the refusal says what and for how much
+  const fix = d.onApron ? null : groundFix(tiles, (o && o.buy) || (opts && opts.buyLand)), gs = groundStep(fix, cost, warnings, tiles, { fp });
+  if (gs.refuse) return gs.refuse;
+  const total = Math.round(cost + gs.extra), ext = { fp, fix, total };
+  if (!(opts && opts.ignoreMoney) && game.money < total) return placeResult(false, cost, tr('Not enough money'), warnings, tiles, Object.assign(ext, { short: Math.max(0, Math.round(total - game.money)) }));
+  return placeResult(true, cost, null, warnings, tiles, ext);
 }
 
 // a terminal's whole plot (contracts § 1): the building at size 0, the rest its reserve
@@ -438,8 +512,8 @@ function checkTerminal(kind, o, opts) {
   if (lock) return placeResult(false, cost, lock, [], tiles, { fp });
   if (tiles.length < fp.w * fp.h) return placeResult(false, cost, tr('Outside the map'), [], tiles, { fp });
   for (const [x, y] of tiles) {
-    const i = idx(x, y), g = groundCheck(x, y, 'building');
-    if (g.reason) return placeResult(false, cost, manyGround(g.reason, tiles, 'building'), [], tiles, { fp });
+    const i = idx(x, y), g = groundCheck(x, y, 'building', true, true);       // (round 7 · Ж: the land, a hill, water: groundFix below)
+    if (g.reason) return placeResult(false, cost, manyGround(g.reason, tiles, 'building', true), [], tiles, { fp });
     if (game.layer[i] !== L_NONE || run.occ[i]) return placeResult(false, cost, many(tr('Something is already here'), tiles, (x2, y2) => game.layer[idx(x2, y2)] !== L_NONE || !!run.occ[idx(x2, y2)]), [], tiles, { fp });
     if (run.strip[i]) return placeResult(false, cost, many(tr('Runway safety strip: nothing may stand here'), tiles, (x2, y2) => !!run.strip[idx(x2, y2)]), [], tiles, { fp });
     if (run.approach[i]) return placeResult(false, cost, many(tr('Approach zone: nothing tall here'), tiles, (x2, y2) => !!run.approach[idx(x2, y2)]), [], tiles, { fp });
@@ -447,8 +521,11 @@ function checkTerminal(kind, o, opts) {
   }
   const warnings = extrasWarnings(0, opts && opts.moving ? 0 : clear).concat(needsWarnings('terminal', fp, dir));
   const lacks = terminalLacks(warnings);
-  if (!(opts && opts.ignoreMoney) && game.money < cost) return placeResult(false, cost, tr('Not enough money'), warnings, tiles, { fp, lacks });
-  return placeResult(true, cost, null, warnings, tiles, { fp, lacks });
+  const fix = groundFix(tiles, (o && o.buy) || (opts && opts.buyLand)), gs = groundStep(fix, cost, warnings, tiles, { fp, lacks });
+  if (gs.refuse) return gs.refuse;
+  const total = Math.round(cost + gs.extra), ext = { fp, lacks, fix, total };
+  if (!(opts && opts.ignoreMoney) && game.money < total) return placeResult(false, cost, tr('Not enough money'), warnings, tiles, Object.assign(ext, { short: Math.max(0, Math.round(total - game.money)) }));
+  return placeResult(true, cost, null, warnings, tiles, ext);
 }
 // what a terminal on its plot lacks to work at all, as short phrases (the ghost says "This terminal will not work yet: …")
 function terminalLacks(warnings) {
@@ -497,6 +574,7 @@ function checkRunway(len, o, opts) {
   const mine = (i) => self && run.occ[i] === self.id;
   for (const [x, y] of z.tiles) {
     const g = groundCheck(x, y, 'pave', true);      // (the land is counted below, as one soft problem with the strip's)
+    if (g.reason === tr('Hills')) return fail(hillsRefusal(z.tiles.concat(z.strip)));      // (round 7 · Ж: with the price of levelling them)
     if (g.reason) return fail(manyGround(g.reason, z.tiles, 'pave', true));
     const i = idx(x, y);
     if (mine(i)) continue;
@@ -512,7 +590,7 @@ function checkRunway(len, o, opts) {
     const terr = (x2, y2, v) => game.terrain[idx(x2, y2)] === v;
     if (t === T_TOWN) return fail(many(tr('In the town'), z.strip, (x2, y2) => terr(x2, y2, T_TOWN)));
     if (t === T_MOUNTAIN) return fail(many(tr('Mountains'), z.strip, (x2, y2) => terr(x2, y2, T_MOUNTAIN)));
-    if (t === T_HILL) return fail(many(tr('Hills'), z.strip, (x2, y2) => terr(x2, y2, T_HILL)));
+    if (t === T_HILL) return fail(hillsRefusal(z.tiles.concat(z.strip)));
     if ((run.occ[i] && !mine(i)) || game.layer[i] === L_ROAD || game.layer[i] === L_FENCE || game.layer[i] === L_HIGHWAY) {
       return fail(many(tr('Runway safety strip: nothing may stand here'), z.strip, (x2, y2) => { const j = idx(x2, y2); return (run.occ[j] && !mine(j)) || game.layer[j] === L_ROAD || game.layer[j] === L_FENCE || game.layer[j] === L_HIGHWAY; }));
     }
@@ -569,7 +647,7 @@ function checkRunway(len, o, opts) {
     const parts = [];
     if (landBlocks) parts.push(buy.length > 1 ? tr('{reason}: {n} tiles', { reason: tr('Not your land'), n: buy.length }) : tr('Not your land'));
     if (waterBlocks) {
-      parts.push((water.length > 1 ? tr('Water beside the runway: reclaim land first ({n} tiles)', { n: water.length }) : tr('Water beside the runway: reclaim land first')) + (lockWater ? ' · ' + lockWater : ''));
+      parts.push((water.length > 1 ? tr('Water beside the runway: reclaim land first ({n} tiles)', { n: water.length }) : tr('Water beside the runway: reclaim land first')) + (lockWater ? ' · ' + Lacks.rank(RECLAIM_RANK) : ''));
     }
     const reason = landBlocks ? tr('Not your land') : tr('Water beside the runway: reclaim land first');
     return placeResult(false, cost, { reason, detail: parts.join(' · ') }, warnings, tiles, Object.assign(extras, { soft: true, total: cost + land + reclaimDue }));
@@ -634,19 +712,22 @@ function levelPrice(x, y) {
   return Math.round(HILLS_PRICE * priceMul() * (1 + HILLS_DEEP_K * n / 8));
 }
 
-// what one tile of a line or a rectangle tool does: { cost, fill, clear, b } or { reason } (skipped) or { have } (done)
-function tileStep(tool, x, y) {
+// what one tile of a line or a rectangle tool does: { cost, fill, clear, b, land, level } or { reason } (skipped) or { have } (done).
+// (round 7 · Ж) `take` (the drawn line's o.buy): a paving or a fence buys the land under it (`land`) and levels a hill (`level`, from HILLS_RANK)
+function tileStep(tool, x, y, take) {
   const i = idx(x, y), lay = game.layer[i], t = game.terrain[i];
   switch (tool.type) {
     case 'taxiway': case 'apron': case 'road': case 'fence': {
       const want = { taxiway: L_TAXIWAY, apron: L_APRON, road: L_ROAD, fence: L_FENCE }[tool.type];
       if (lay === want) return { have: true };
       if (tool.type === 'apron') { const zone = Facing.apronZone(x, y); if (zone) return { reason: zone }; }
-      const g = groundCheck(x, y, tool.type === 'fence' ? 'fence' : 'pave');
+      const hill = !!take && t === T_HILL && game.rank >= HILLS_RANK;
+      const g = groundCheck(x, y, tool.type === 'fence' ? 'fence' : 'pave', !!take, hill);
       if (g.reason) return g;
       if (lay !== L_NONE || run.occ[i]) return { reason: tr('Something is already here') };
       if ((tool.type === 'road' || tool.type === 'fence') && run.strip[i]) return { reason: tr('Runway safety strip: nothing may stand here') };
-      return { cost: Math.round(BUILDINGS[tool.type].price * priceMul()) + g.extra, fill: g.fill ? g.extra : 0, clear: g.clear ? g.extra : 0 };
+      const land = take && !game.owned[i] ? landPrice(x, y) : 0, level = hill ? levelPrice(x, y) : 0;
+      return { cost: Math.round(BUILDINGS[tool.type].price * priceMul()) + g.extra + land + level, fill: g.fill ? g.extra : 0, clear: g.clear ? g.extra : 0, land, level };
     }
     case 'buyLand':
       if (game.owned[i]) return { have: true };
@@ -691,25 +772,31 @@ function tileStep(tool, x, y) {
 
 // a line or a rectangle: the tiles it changes (`steps`, in order, built as far as the money goes), the tiles it
 // cannot (`skipped`: [x, y, reason]) and its whole cost
-function checkTiles(tool, tiles) {
+function checkTiles(tool, tiles, take) {
   const lock = lockedReason(tool.unlock || (BUILDINGS[tool.type] && BUILDINGS[tool.type].unlock) || 1);
   const steps = [], skipped = [], seen = new Set();
   let cost = 0, fill = 0, clear = 0;
   if (lock) return placeResult(false, 0, lock, [], tiles, { steps, skipped: tiles.map(([x, y]) => [x, y, lock]) });
   for (const [x, y] of tiles) {
-    const s = tileStep(tool, x, y);
+    const s = tileStep(tool, x, y, take);
     if (s.have) continue;
     if (s.reason) { skipped.push([x, y, s.reason]); continue; }
     if (s.b) { if (seen.has(s.b.id)) continue; seen.add(s.b.id); }
-    steps.push({ x, y, cost: s.cost, b: s.b || null, land: s.land || 0 });
+    steps.push({ x, y, cost: s.cost, b: s.b || null, land: s.land || 0, level: s.level || 0 });
     cost += s.cost; fill += s.fill || 0; clear += s.clear && tool.type !== 'bulldoze' ? s.clear : 0;
   }
   const out = placeResult(false, cost, null, extrasWarnings(fill, clear), steps.map((s) => [s.x, s.y]), { steps, skipped });
   if (!steps.length) {
     out.reason = skipped.length ? skipped[0][2] : tr('Nothing to do here');
     // the reason of the first skipped tile and how many tiles share it
-    const n = skipped.filter((s) => s[2] === out.reason).length;
+    const same = skipped.filter((s) => s[2] === out.reason), n = same.length;
     out.detail = n > 1 ? tr('{reason}: {n} tiles', { reason: out.reason, n }) : out.reason;
+    // (round 7 · Ж, rule 4) the land and the hills say their price and the way out (the hills: the rank that opens levelling)
+    if (out.reason === tr('Hills')) out.detail = hillsRefusal(same.map((s) => [s[0], s[1]])).detail || out.detail;
+    else if (out.reason === tr('Not your land')) {
+      const f = groundFix(same.map((s) => [s[0], s[1]]), false);
+      if (f) out.detail = groundLines({ buy: f.buy, land: f.land, hills: [], water: [] }).join(' · ');
+    }
     return out;
   }
   if (game.money < steps[0].cost) { out.reason = tr('Not enough money'); out.short = Math.max(0, Math.round(cost - game.money)); return out; }
@@ -917,7 +1004,8 @@ function moveCheck(b, o) {
   if (b.type === 'runway' && c.zones) for (const [x, y] of c.zones.tiles) if (inMap(x, y) && game.terrain[idx(x, y)] === T_WATER) fill += Math.round(FILL_PRICE * priceMul());
   const cost = fee + fill;
   // (round 6 · group 7) o.buy: the land and the water beside the runway at the new place are bought and filled with the move; `total` is all of it
-  const total = cost + (c.land || 0) + (c.soft ? c.reclaimDue : c.reclaim || 0);
+  // (round 7 · Ж) a building's or a terminal's ground (groundFix: land, hills, water) likewise
+  const total = cost + (c.land || 0) + (c.soft ? c.reclaimDue || 0 : c.reclaim || 0) + (c.fix ? c.fix.extra : 0);
   if (c.ok && c.fp.x === b.x && c.fp.y === b.y && (c.fp.dir || 0) === (b.dir || 0) && (c.fp.axis || b.axis) === b.axis) return Object.assign(c, { ok: false, cost, total, reason: tr('It stands here already') });
   if (c.ok && game.money < total) return Object.assign(c, { ok: false, cost, total, reason: tr('Not enough money'), short: Math.round(total - game.money) });
   return Object.assign(c, { cost, total });
@@ -936,11 +1024,11 @@ function confirmKind(spend) {
   return null;
 }
 
-// "Not enough money: 3 M short" and, with `loan`, what the bank would lend (a refusal's banner and the ghost's tip)
+// "Needs 25 M: you have 4 M, 21 M short" (Lacks.money, the one wording of money short — round 7 · Ж, rule 6) and, with `loan`, what the
+// bank would lend (a refusal's banner and the ghost's tip); `cost` the whole price (without it: the money + the gap)
 function lackText(short, loan, cost) {
-  let s = tr('Not enough money: {money} short', { money: fmtMoney(short) });
-  // (round 6 · group 3) with the price: the player sees what it costs and what he has
-  if (cost > 0) s += ' · ' + tr('it costs {price}, you have {have}', { price: fmtMoney(cost), have: fmtMoney(Math.max(0, game.money)) });
+  const price = cost > 0 ? cost : Math.max(0, game.money) + short, m = Lacks.money(price, price - short);
+  let s = m ? m.text : tr('Not enough money');
   if (loan) { const a = loanAdvice(short); if (a) s += ' · ' + a; }
   return s;
 }

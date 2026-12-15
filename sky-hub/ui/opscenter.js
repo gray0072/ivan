@@ -32,7 +32,10 @@ const OpsCenter = (() => {
   let msg = null;           // { text, bad, dept } the last action's result
   let svcTarget = null;     // (round 6 · group 8) the technical service's level picked in its row (null: the next one)
 
-  const months = (m) => (m === Infinity || !(m < 1e6) ? null : m < 1 ? tr('under a month') : tr('{n} months', { n: Math.round(m) }));
+  // (round 7 · Ж, rule 6) a level's name on the ladder and the building's card: step 0 of a service that makes no tasks (the baggage, the car parks)
+  // is not "By hand" — it goes by itself
+  const levelName = (dom, k) => (k === 0 && !DOMAINS[dom].tasks.length ? tr('By itself (no tasks)') : tr(LEVEL_NAMES[k]));
+  const months = (m) => (m === Infinity || !(m < 1e6) ? null : fmtMonths(m, true));      // (round 7 · Ж: the one formatter, "2 y 3 mo")
   function paybackText(p, short) {
     if (!p) return '';
     const a = months(p.now.months), b = months(p.double.months);
@@ -102,7 +105,10 @@ const OpsCenter = (() => {
     if (lv === 0) {
       if (Systems.locked(dom, 1)) return '';
       const c = Systems.check(dom, 1);
+      // (round 7 · Ж) what the team takes off the tray, before the press
+      const n = DOMAINS[dom].tasks.length ? jobsOf(dom) : 0;
       return '<button class="' + cls + '" data-ops="do:' + dom + ':1"' + (c.ok ? '' : ' disabled') + '>👷 ' + esc(tr('Hire · {money}', { money: fmtMoney(c.cost) })) + '</button>' +
+        (n > 0 ? '<small class="svcEff">' + esc(tr('≈ {n} task a day leaves your tray|≈ {n} tasks a day leave your tray', { n: Math.round(n) })) + '</small>' : '') +
         (c.ok ? '' : '<small class="bad">' + esc(Lacks.text(c, { price: false })) + '</small>');
     }
     const d = Math.round(Systems.drillOf(dom));
@@ -118,6 +124,7 @@ const OpsCenter = (() => {
     if (lv === 1 && People.has(dom) && People.dept(dom).skill < SKILL_MAX) {
       const c = People.trainCheck(dom);
       return '<button class="' + cls + '" data-ops="train:' + dom + '"' + (c.ok ? '' : ' disabled') + '>🎓 ' + esc(tr('Train · {money}', { money: fmtMoney(c.cost) })) + '</button>' +
+        '<small class="svcEff">' + esc(People.trainText(dom)) + '</small>' +       // (round 7 · Ж: its effect before the press)
         (c.ok ? '' : '<small class="bad">' + esc(Lacks.text(c, { price: false })) + '</small>');
     }
     return '';
@@ -135,7 +142,8 @@ const OpsCenter = (() => {
       '<button class="svcName" data-ops="open:' + dom + '" aria-expanded="' + isOpen + '"><span class="svcIcon">' + D.icon + '</span><span><b>' + esc(tr(D.name)) + '</b><small>' +
       esc(who(dom)) + ' · ' + esc(tr('efficiency {p} %', { p: Math.round(Systems.eff(dom) * 100) })) + '</small>' +
       // (D47) the load by hand: which service to hand over first
-      (lv === 0 && D.tasks.length && jobsOf(dom) >= 1 ? '<small class="pb">✋ ' + esc(tr('tasks a day by hand: ≈ {n}', { n: jobsOf(dom) })) + '</small>' : '') + '</span><i class="chev">▸</i></button>' +
+      // (round 7 · Ж: while Hire is the row's action, the tasks it takes off the tray are said under its button instead)
+      (lv === 0 && D.tasks.length && jobsOf(dom) >= 1 && Systems.locked(dom, 1) ? '<small class="pb">✋ ' + esc(tr('tasks a day by hand: ≈ {n}', { n: jobsOf(dom) })) + '</small>' : '') + '</span><i class="chev">▸</i></button>' +
       '<div class="svcAct">' + action(dom, first) + '</div><div class="svcStatus">' + status(dom, true) + PeopleUI.inline(dom) + '</div></div>';
     if (msg && msg.dom === dom) h += msgHtml();
     if (isOpen) {
@@ -159,7 +167,7 @@ const OpsCenter = (() => {
   // who does the work now
   function who(dom) {
     const lv = Systems.level(dom), L = Systems.def(dom, lv);
-    if (!lv) return DOMAINS[dom].tasks.length ? tr('You, from the tray') : tr('Nobody: done as it comes');
+    if (!lv) return DOMAINS[dom].tasks.length ? tr('You, from the tray') : tr('By itself (no tasks)');
     const jobs = People.jobsAt(dom, lv);
     return tr(L.name) + ' · ' + (jobs === 1 ? tr('1 job') : tr('{n} jobs', { n: jobs }));
   }
@@ -173,7 +181,7 @@ const OpsCenter = (() => {
       // (round 7 · group B) a locked step is a padlock (its level and rank in the title; the ranks are one line above the list); step 1 of a service
       // still by hand says "Hire" and what the recruiting costs
       const hire = k === 1 && lv === 0 && !lock;
-      const label = lock ? '🔒' : hire ? tr('Hire · {money}', { money: fmtMoney(Systems.check(dom, 1).cost) }) : tr(LEVEL_NAMES[k]);
+      const label = lock ? '🔒' : hire ? tr('Hire · {money}', { money: fmtMoney(Systems.check(dom, 1).cost) }) : levelName(dom, k);
       h += '<button class="step' + cls + (hire ? ' hire' : '') + '" data-ops="lv:' + dom + ':' + k + '" title="' + esc(tr(DOMAINS[dom].levels[k].name) + (lock ? ' · ' + lock : '')) + '">' +
         '<span>' + k + '</span><small>' + esc(label) + '</small></button>';
     }
@@ -205,6 +213,9 @@ const OpsCenter = (() => {
     } else {
       const c = Systems.check(dom, to, how), L = D.levels[to];
       h += '<h4>' + (to > lv ? '▲ ' : '▼ ') + esc(tr(LEVEL_NAMES[to])) + ': ' + esc(tr(L.name)) + '</h4>';
+      // (round 7 · Ж, rule 1) a team's gain first: the tasks a day it takes off the tray
+      const off = to === 1 && lv === 0 && DOMAINS[dom].tasks.length ? Math.round(jobsOf(dom)) : 0;
+      if (off > 0) h += '<p class="ok svcGain">👷 ' + esc(tr('≈ {n} task a day leaves your tray|≈ {n} tasks a day leave your tray', { n: off })) + '</p>';
       const f = [];
       const fact = (k, v, cls) => f.push('<div><span>' + esc(k) + '</span><b' + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</b></div>');
       if (c.price) fact(tr('Price'), fmtMoney(c.price));
@@ -263,7 +274,7 @@ const OpsCenter = (() => {
     for (let k = 0; k < SERVICE_LEVELS.length; k++) {
       const lock = k > lv && !open;
       steps += '<button class="step' + (k === lv ? ' on' : '') + (lock ? ' locked' : '') + (svcTarget === k && k !== lv ? ' picked' : '') + '" data-ops="svc:' + k + '" title="' + esc(tr(SERVICE_LEVELS[k].name)) + '">' +
-        '<span>' + k + '</span><small>' + esc(lock ? '🔒 ' + tr('rank {n}', { n: SERVICE_RANK }) : tr(SERVICE_LEVELS[k].short)) + '</small></button>';
+        '<span>' + k + '</span><small>' + esc(lock ? '🔒 ' + Lacks.rankShort(SERVICE_RANK) : tr(SERVICE_LEVELS[k].short)) + '</small></button>';
     }
     const badges = [];
     if (lv) badges.push('<span class="badge ok">' + esc(tr('{n} jobs', { n: TechService.jobs(lv) })) + '</span>');
@@ -307,7 +318,7 @@ const OpsCenter = (() => {
     for (const r of rows) {
       const D = DOMAINS[r.k];
       h += '<div class="svc" data-dom="' + r.k + '"><div class="svcHead"><div class="svcName"><span class="svcIcon">' + D.icon + '</span><span><b>' + esc(tr(D.name)) + '</b><small>' +
-        esc(!r.t ? tr('Nobody: done as it comes') : r.n >= 1 ? tr('tasks a day by hand: ≈ {n}', { n: r.n }) : tr('You, from the tray')) + '</small></span></div></div></div>';
+        esc(!r.t ? tr('By itself (no tasks)') : r.n >= 1 ? tr('tasks a day by hand: ≈ {n}', { n: r.n }) : tr('You, from the tray')) + '</small></span></div></div></div>';
     }
     return h + '</div>';
   }
@@ -441,5 +452,5 @@ const OpsCenter = (() => {
     return list;
   }
 
-  return { html, click, focus, takeScroll, openHire, reset, arrange, teamToggled, servicesOf, LEVEL_NAMES };
+  return { html, click, focus, takeScroll, openHire, reset, arrange, teamToggled, servicesOf, levelName, LEVEL_NAMES };
 })();

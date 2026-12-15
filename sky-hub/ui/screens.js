@@ -22,6 +22,10 @@ const DIFFICULTY_TEXT = {
 // (round 5 · H9) said wherever the start loan is: the 20-odd M of the start is only the beginning
 const LOAN_LATER = 'Later you will borrow more: the loan has a ceiling set by your years of earnings.';
 
+// (round 7 · Ж, docs/game-ui.md rule 7) the numbers of How to play's static texts (index.html, data-i18n-params), from constants.js
+I18N.params.helpTeams = () => ({ a: LEVEL_RANK[1], b: LEVEL_RANK[2] });
+I18N.params.helpZones = () => ({ n: APPROACH_LEN, k: RUNWAY_STRIP });
+
 const Screens = (() => {
   const overlay = document.getElementById('overlay');
   const panels = {

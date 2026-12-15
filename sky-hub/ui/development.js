@@ -42,10 +42,10 @@ const Development = (() => {
     const now = inv.now, dbl = inv.double;
     const profit = (inv.profit >= 0 ? '+' : '−') + fmtMoney(Math.abs(inv.profit));
     // (round 4 · B2: a payback that rests on an airline coming — or is quicker than INVEST_MIN_MONTHS — says so)
-    let h = now.pays ? esc(now.cond ? tr('Pays back in {t}, if an airline comes', { t: Invest.monthsText(now.months) }) : tr('Pays back in {t}', { t: Invest.monthsText(now.months) }))
+    let h = now.pays ? esc(now.cond ? tr('Pays back in {t}, if an airline comes', { t: fmtMonths(now.months, true) }) : tr('Pays back in {t}', { t: fmtMonths(now.months, true) }))
       : '<b class="' + (now.gated && !(dbl && dbl.pays) ? 'mid' : 'bad') + '">' + esc(inv.why || tr('Never pays back')) + '</b>';
     // the second figure only when it says something new (the same months twice is noise)
-    if (dbl && (now.pays || dbl.pays) && !(now.pays && dbl.pays && Invest.monthsText(dbl.months) === Invest.monthsText(now.months))) h += ' · ' + esc(tr('at double traffic {t}', { t: Invest.monthsText(dbl.months) }));
+    if (dbl && (now.pays || dbl.pays) && !(now.pays && dbl.pays && fmtMonths(dbl.months, true) === fmtMonths(now.months, true))) h += ' · ' + esc(tr('at double traffic {t}', { t: fmtMonths(dbl.months, true) }));
     // round 4 · B3: the figures are of a year on average, not of the month the screen is opened in; a growth also says what it adds to the wages and the upkeep
     // round 4 · second pass, G1: a building that earns through flights starts slowly (the airlines come by degrees, the staff is paid from the first day): the first year's figure
     const first = now.first !== null && now.first !== undefined && now.flights > 0 ? ' · ' + esc(tr('first year {money} a month', { money: (now.first >= 0 ? '+' : '−') + fmtMoney(Math.abs(now.first)) })) : '';
@@ -66,7 +66,7 @@ const Development = (() => {
       let pax = fmtCount(p.pax);
       if (p.need >= 1e6 && p.pax >= 1e5) { let d = 1; while (d < 3 && Math.round(p.pax / 1e6 * Math.pow(10, d)) >= Math.round(p.need / 1e6 * Math.pow(10, d)) && p.pax < p.need) d++; pax = fmtDec(p.pax / 1e6, d); }
       const m = Ranks.eta(), pr = { pax, need: fmtCount(p.need), n: p.next, name: tr(p.nextName) };
-      h += '<small>' + esc(m !== null && game.paxYear > 0 ? tr('{pax} / {need} passengers a year → rank {n} · {name} in ≈ {t}', Object.assign(pr, { t: Ranks.monthsText(Math.max(1, m)) }))
+      h += '<small>' + esc(m !== null && game.paxYear > 0 ? tr('{pax} / {need} passengers a year → rank {n} · {name} in ≈ {t}', Object.assign(pr, { t: fmtMonths(Math.max(1, m)) }))
         : tr('{pax} / {need} passengers a year → rank {n} · {name}', pr)) + '</small>';
     } else h += '<small>' + esc(tr('The top rank: the Airport of the year. The game goes on as long as you like.')) + '</small>';
     // (session 5 · A1: the estimate at today's pace and what holds the growth back)
@@ -152,7 +152,7 @@ const Development = (() => {
   const REC_ICON = { offer: '✈️', fix: '🔧', rank: '🚧', ask: '🏆', pays: '🪙' };
   let recs = [];                    // the recommendations on the screen (a button names its index)
   function recHtml(r, i) {
-    const money = r.price > 0 ? esc(r.money === 'soon' ? tr('{price} · affordable in about {t}', { price: fmtMoney(r.price), t: Ranks.monthsText(r.months) }) : fmtMoney(r.price)) : '';
+    const money = r.price > 0 ? esc(r.money === 'soon' ? tr('{price} · affordable in about {t}', { price: fmtMoney(r.price), t: fmtMonths(r.months) }) : fmtMoney(r.price)) : '';
     const dead = r.act.type === 'buy' && r.money !== 'now';
     return '<div class="advCard ' + r.kind + '"><span class="advN">' + (i + 1) + '</span><div class="advMain"><b>' + REC_ICON[r.kind] + ' ' + esc(r.title) + '</b>' +
       (r.where ? '<small class="muted">' + esc(r.where) + '</small>' : '') + '<small class="advWhy">' + esc(r.why) + '</small>' + (r.sub ? '<small class="muted">' + esc(r.sub) + '</small>' : '') + (money ? '<small class="advMoney' + (r.money === 'soon' ? ' mid' : '') + '">🪙 ' + money + '</small>' : '') + '</div>' +
@@ -167,11 +167,11 @@ const Development = (() => {
     if (view.saving) {
       const s = view.saving;
       // round 7 · A4: when the months to save are not known the clause is dropped (it read "about —")
-      const p = { name: s.title.replace(/^[^:]*:\s*/, ''), price: fmtMoney(s.price), t: Invest.monthsText(s.pays) };
+      const p = { name: s.title.replace(/^[^:]*:\s*/, ''), price: fmtMoney(s.price), t: fmtMonths(s.pays, true) };
       // (round 7 · Д+Е) what holds the rank back and costs more than the money: the thing to save for
-      if (s.kind === 'rank') h += '<p class="fine advSave mid">🚧 ' + esc(Number.isFinite(s.months) ? tr('Save for this, it holds the rank back: {name} ({price}); about {m} to save for.', Object.assign(p, { m: Ranks.monthsText(s.months) }))
+      if (s.kind === 'rank') h += '<p class="fine advSave mid">🚧 ' + esc(Number.isFinite(s.months) ? tr('Save for this, it holds the rank back: {name} ({price}); about {m} to save for.', Object.assign(p, { m: fmtMonths(s.months) }))
         : tr('Save for this, it holds the rank back: {name} ({price}).', p)) + '</p>';
-      else h += '<p class="fine advSave">' + esc(Number.isFinite(s.months) ? tr('Next, when the money is there: {name} ({price}, pays back in {t}); about {m} to save for.', Object.assign(p, { m: Ranks.monthsText(s.months) }))
+      else h += '<p class="fine advSave">' + esc(Number.isFinite(s.months) ? tr('Next, when the money is there: {name} ({price}, pays back in {t}); about {m} to save for.', Object.assign(p, { m: fmtMonths(s.months) }))
         : tr('Next, when the money is there: {name} ({price}, pays back in {t}).', p)) + '</p>';
     }
     return h;
@@ -211,8 +211,7 @@ const Development = (() => {
     if (g.other.length) h += fold('other', tr('Other'), g.other.length, '<p class="fine">' + esc(tr('Needed but earning nothing by itself, the tools, the services and the programmes.')) + '</p>' + grid(mk('other', g.other)));
     if (g.notworth.length) h += fold('notworth', tr('Not worth it now'), g.notworth.length, grid(mk('notworth', g.notworth)));
     for (const L of g.locked) {
-      const R = RANKS[L.rank - 1];
-      h += fold('lock' + L.rank, tr('Locked until rank {n} · {name}', { n: L.rank, name: tr(R.name) }), L.list.length + ' · ' + tr('{pax} passengers a year', { pax: fmtNum(Ranks.need(L.rank)) }), grid(L.list.map((e) => ({ e })), true), 'locked');
+      h += fold('lock' + L.rank, Lacks.rank(L.rank), L.list.length + ' · ' + tr('{pax} passengers a year', { pax: fmtNum(Ranks.need(L.rank)) }), grid(L.list.map((e) => ({ e })), true), 'locked');
     }
     return h;
   }

@@ -52,7 +52,7 @@ const Cards = (() => {
     }
     h += '<p class="fine">' + tr('When all your trucks are busy the supplier\'s truck fuels the plane at once: nothing is fined, you only miss the fee.') + '</p>';
     if (i.canBuy && i.earn > 0 && i.bought < BUILDINGS.fuel.upgrades.trucks.max) {
-      h += '<p class="fine">' + tr('Another truck: {price}, and {cost} a month in wages and upkeep; it earns up to {earn} a month.', { price: fmtMoney(i.price), cost: fmtMoney(i.costMonth), earn: fmtMoney(i.earn) }) + (i.months ? ' ' + tr('It pays back in {t}.', { t: Invest.monthsText(i.months) }) : '') + '</p>';
+      h += '<p class="fine">' + tr('Another truck: {price}, and {cost} a month in wages and upkeep; it earns up to {earn} a month.', { price: fmtMoney(i.price), cost: fmtMoney(i.costMonth), earn: fmtMoney(i.earn) }) + (i.months ? ' ' + tr('It pays back in {t}.', { t: fmtMonths(i.months, true) }) : '') + '</p>';
     }
     return h;
   }
@@ -73,7 +73,7 @@ const Cards = (() => {
     const next = TERMINALS[b.kind][b.size + 1];
     if (!next || game.rank >= next.unlock) return '';
     const c = expandCheck(b);
-    return '<p class="fine locked">🔒 ' + tr('{size} — from rank {n} ({price})', { size: trIn('size', TERMINAL_SIZE_NAMES[b.size + 1]), n: next.unlock, price: fmtMoney(Math.round(c.cost)) }) + '</p>';
+    return '<p class="fine locked">🔒 ' + trIn('size', TERMINAL_SIZE_NAMES[b.size + 1]) + ' — ' + Lacks.rankShort(next.unlock) + ' (' + fmtMoney(Math.round(c.cost)) + ')' + '</p>';
   }
   function expandHtml(b) {
     let html = '';
@@ -82,7 +82,7 @@ const Cards = (() => {
     // round 4 · B34: what the bigger size adds to the wages and the upkeep, and what it pays back (the price difference, not a new terminal's price)
     const iv = b.build ? null : Invest.expand(b);
     if (iv) {
-      const pb = !(game.stats && game.stats.firstFlight) ? '' : iv.now.pays ? (iv.now.cond ? tr('Pays back in {t}, if an airline comes', { t: Invest.monthsText(iv.now.months) }) : tr('Pays back in {t}', { t: Invest.monthsText(iv.now.months) })) : iv.why;
+      const pb = !(game.stats && game.stats.firstFlight) ? '' : iv.now.pays ? (iv.now.cond ? tr('Pays back in {t}, if an airline comes', { t: fmtMonths(iv.now.months, true) }) : tr('Pays back in {t}', { t: fmtMonths(iv.now.months, true) })) : iv.why;
       html += '<p class="fine">' + tr('+{money} a month in wages and upkeep', { money: fmtMoney(iv.more) }) + (pb ? ' · ' + pb : '') + '</p>';
     }
     return html;
@@ -149,7 +149,7 @@ const Cards = (() => {
       for (const k of svcs) {
         const lv = Systems.level(k), down = Systems.down(k), strike = lv === 1 && People.striking(k);
         html += '<button class="svcLink" data-act="ops:' + k + '"><span>' + DOMAINS[k].icon + ' ' + tr(DOMAINS[k].name) + '</span><small' + (down || strike ? ' class="bad"' : '') + '>' +
-          (strike ? '✊ ' + tr('On strike') : down ? '🔧 ' + tr('Down') : tr(OpsCenter.LEVEL_NAMES[lv])) + ' ▸</small></button>';
+          (strike ? '✊ ' + tr('On strike') : down ? '🔧 ' + tr('Down') : OpsCenter.levelName(k, lv)) + ' ▸</small></button>';
       }
       html += '</div>';
     }

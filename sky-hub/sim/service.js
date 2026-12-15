@@ -47,7 +47,7 @@ const TechService = {
     for (let lv = to + 1; lv <= from; lv++) out.refund += Math.round(SERVICE_LEVELS[lv].price * pm * DEMOLISH_REFUND);
     out.cost = out.price - out.refund;
     if (to > from) {
-      if (!this.open()) out.reason = tr('Locked: rank {n}', { n: SERVICE_RANK });
+      if (!this.open()) out.reason = Lacks.locked(SERVICE_RANK);
       else if (!Systems.list().length) out.reason = tr('No system to look after yet');
     }
     if (!out.reason && out.cost > 0 && game.money < out.cost) out.reason = tr('Not enough money');

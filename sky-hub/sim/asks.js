@@ -241,7 +241,7 @@ const Asks = {
     }
     return true;
   },
-  // (round 6 · group 6: "I do not understand how to do the first A380 flight") what an ask still needs, step by step, in the Lacks style: ['Needs an F stand: you have E · unlocks at rank 5', …];
+  // (round 6 · group 6: "I do not understand how to do the first A380 flight") what an ask still needs, step by step, in the Lacks style: ['Needs an F stand: you have E · Opens at rank 5 · International', …];
   // [] when the goal is plain (build a thing, hire a team) or there is nothing left to do but wait. The cargo, long-haul and A380 asks name what blocks the airline they wait for
   how(a) {
     const g = a.goal, lines = (needs) => Airlines.blockList(needs).map((b) => b.text);
@@ -282,17 +282,17 @@ const Asks = {
       }
       case 'runways': {
         const n = Runways.list().length;
-        return n >= g.n || runwayCountRank(n) <= game.rank ? [] : [tr('Needs rank {n} for runway {k}', { n: runwayCountRank(n), k: n + 1 })];
+        return n >= g.n || runwayCountRank(n) <= game.rank ? [] : [Lacks.rank(runwayCountRank(n))];
       }
       case 'upgrade': {
         const up = ['standC', 'standE', 'standF', 'runway', 'fire', 'fuel', 'snowDepot'].map((k) => BUILDINGS[k] && BUILDINGS[k].upgrades && BUILDINGS[k].upgrades[g.key]).find(Boolean);
-        if (up && up.unlock > game.rank) return [tr('Unlocks at rank {n}', { n: up.unlock })];
+        if (up && up.unlock > game.rank) return [Lacks.rank(up.unlock)];
         if (g.key === 'bridge' && !Stands.list().length) return [tr('Build a stand first: a jet bridge is bought on its card')];
         return [];
       }
       case 'build': {
         const B = BUILDINGS[g.type];
-        return B && B.unlock > game.rank ? [tr('Unlocks at rank {n}', { n: B.unlock })] : [];
+        return B && B.unlock > game.rank ? [Lacks.rank(B.unlock)] : [];
       }
     }
     return [];

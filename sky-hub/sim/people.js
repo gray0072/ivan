@@ -318,13 +318,26 @@ const People = {
     if (game.money < cost) return { ok: false, reason: tr('Not enough money'), cost };
     return { ok: true, reason: null, cost };
   },
+  // (round 7 · Ж) what a training changes, said before the press: { from, to } the skill, `quicker` % off a task's time, `right` points more of the
+  // good choices (Infinity-free: the same formula as work()), `morale` +TRAIN_MORALE — null when there is nothing to train
+  trainGain(id) {
+    const d = this.dept(id);
+    if (!d || d.skill >= SKILL_MAX) return null;
+    const a = d.skill, b = Math.min(SKILL_MAX, a + TRAIN_SKILL), k = (s) => 1.3 - 0.6 * s / 100;
+    return { from: Math.round(a), to: Math.round(b), quicker: Math.round((1 - k(b) / k(a)) * 100), right: Math.round((b - a) / 4), morale: TRAIN_MORALE };
+  },
+  // the words of trainGain: "Skill 50 → 65: tasks 12 % quicker, 4 % fewer mistakes, morale +3" ('' with nothing to train)
+  trainText(id) {
+    const g = this.trainGain(id);
+    return g ? tr('Skill {a} → {b}: tasks {q} % quicker, {r} % fewer mistakes, morale +{m}', { a: g.from, b: g.to, q: g.quicker, r: g.right, m: g.morale }) : '';
+  },
   train(id) {
     const c = this.trainCheck(id);
     if (!c.ok) return c;
     Finance.spend('training', c.cost);
     const d = this.dept(id);
     d.skill = Math.min(SKILL_MAX, d.skill + TRAIN_SKILL);
-    d.bonus += 3; d.morale = clamp(d.morale + 3, 0, 100);
+    d.bonus += TRAIN_MORALE; d.morale = clamp(d.morale + TRAIN_MORALE, 0, 100);
     this.updateMeter();
     GameEvents.emit('trained', { dept: id, cost: c.cost });
     return c;

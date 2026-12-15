@@ -289,7 +289,7 @@ const Advice = {
           const inv = Invest.expand(b), pays = !!inv && inv.now.pays && inv.now.months <= ADVICE_PAYBACK_MAX;
           add(Object.assign({ id: 'expand:' + b.id, subject: 'expand:' + b.id, kind: pays ? 'pays' : 'rank', score: pays ? paysScore(inv.now.months) : S.rank + 5, pays: pays ? inv.now.months : null, gain: inv ? inv.profit : 0,
             title: tr('Expand {term} to {size}', { term: this.where(b), size: trIn('size', TERMINAL_SIZE_NAMES[b.size + 1]).toLowerCase() }),
-            why: (pays ? tr('Pays back in {t}', { t: Invest.monthsText(inv.now.months) }) : this.holds()) + ': ' + what, price: Math.round(exp.cost) }, cardAct(b)));
+            why: (pays ? tr('Pays back in {t}', { t: fmtMonths(inv.now.months, true) }) : this.holds()) + ': ' + what, price: Math.round(exp.cost) }, cardAct(b)));
         } else if (ref && ref.level < REFIT_MAX && moneyOnly(ref)) {
           add(Object.assign({ id: 'refit:' + b.id, subject: 'expand:' + b.id, kind: 'rank', score: S.rank, title: tr('Refit {term}: +{p} % capacity', { term: this.where(b), p: Math.round(REFIT_K * 100) }),
             why: this.holds() + ': ' + what, price: Math.round(ref.cost) }, cardAct(b)));
@@ -352,7 +352,7 @@ const Advice = {
         add(Object.assign({ id: 'pays:' + e.key, subject: from ? 'expand:' + from.id : e.type === 'terminal' ? 'terminal:' + e.o.kind + ':' + e.o.size : e.key, kind: 'pays', sub, pays: inv.now.months,
           title: from ? tr('Expand {term} to {size}', { term: this.where(from), size: trIn('size', TERMINAL_SIZE_NAMES[e.o.size]).toLowerCase() }) : tr('Build: {name}', { name: e.name }),
           score: paysScore(inv.now.months) - (inv.now.cond ? 30 : 0), price: Math.round(e.price), gain: inv.profit || 0,
-          why: inv.now.cond ? tr('Pays back in {t}, if an airline comes', { t: Invest.monthsText(inv.now.months) }) : tr('Pays back in {t}', { t: Invest.monthsText(inv.now.months) }) },
+          why: inv.now.cond ? tr('Pays back in {t}, if an airline comes', { t: fmtMonths(inv.now.months, true) }) : tr('Pays back in {t}', { t: fmtMonths(inv.now.months, true) }) },
         from ? cardAct(from) : { button: tr('Build it'), act: { type: 'tool', tool: e.tool } }));
       }
       for (const dom of Systems.ids()) {
@@ -361,7 +361,7 @@ const Advice = {
         try { p = Systems.payback(dom); } catch (err) { p = null; }
         if (!p || !p.now.pays || p.now.months > ADVICE_PAYBACK_MAX || Systems.locked(dom, p.to)) continue;
         add({ id: 'sys:' + dom, subject: 'sys:' + dom, kind: 'pays', where: '', title: tr('{what}: the next system', { what: tr(DOMAINS[dom].name) }), score: paysScore(p.now.months), pays: p.now.months, gain: p.now.saving || 0,
-          why: tr('Saves {money} a month in wages: pays back in {t}', { money: fmtMoney(Math.round(p.now.saving)), t: Invest.monthsText(p.now.months) }), price: p.price, button: tr('Services'), act: { type: 'ops', dom, step: p.to } });
+          why: tr('Saves {money} a month in wages: pays back in {t}', { money: fmtMoney(Math.round(p.now.saving)), t: fmtMonths(p.now.months, true) }), price: p.price, button: tr('Services'), act: { type: 'ops', dom, step: p.to } });
       }
     }
     // 7a. (round 7 · group B: "Best things to do now" never named the first team) a service still by hand that fills the tray: hire its team — the busiest one (Systems.busiest),
@@ -415,7 +415,7 @@ const Advice = {
     }
     if (!best) return null;
     return { id: 'save:' + best.e.key, subject: 'save', kind: 'pays', title: tr('Build: {name}', { name: best.e.name }), sub: '', price: Math.round(best.e.price), pays: best.inv.now.months, money: null, months: this.afford(best.e.price).months,
-      why: tr('Pays back in {t}', { t: Invest.monthsText(best.inv.now.months) }), button: tr('Build it'), act: { type: 'tool', tool: best.e.tool } };
+      why: tr('Pays back in {t}', { t: fmtMonths(best.inv.now.months, true) }), button: tr('Build it'), act: { type: 'tool', tool: best.e.tool } };
   },
   view(passed) { const top = this.top(ADVICE_TOP, passed); return { top, saving: top.some((r) => r.kind === 'rank') ? null : this.saving(), groups: this.groups() }; }
 };

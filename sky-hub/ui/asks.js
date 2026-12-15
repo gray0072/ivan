@@ -15,6 +15,10 @@
 // calls AskLine.update every frame; the sounds are in ui/sounds.js. The later list (round 3 · LATE): a chip "Later (N)"
 // under the asks (#laterChip) opens a small panel (#laterPanel) with the postponed and the given-up asks — text, grant,
 // "Take" (Actions.takeAsk; disabled with the reason while no ask place is free).
+// Round 7 · Ж+З (a phone at 844 × 390: the plate lay over the bottom of an open card and the "Construction" chip): on a phone or a short window
+// (up to 640 high: the asks sit at the bottom right there), while a building's
+// or a flight's card is open, the plates fold to their chip "🎯 The owner's asks: N ▸" at the bottom left (body.asksCover, styles.css; the offer
+// and the people notices step away too) — a tap on it closes the card and the asks come back.
 
 const AskLine = (() => {
   const box = document.getElementById('askLine');
@@ -24,6 +28,9 @@ const AskLine = (() => {
   let laterOpen = false, lastChip = '', lastPanel = '';
   // the list folded to one chip (desktop: a compact corner list; the choice is remembered in the settings)
   let folded = null;        // read from the settings at the first look (they load after this file)
+  // (round 7 · Ж+З) a phone or a short window (the asks at the bottom right, where a card opens) with a card open: the plates fold to their chip
+  let cover = false;
+  const small = () => isCoarsePointer || window.innerHeight <= 640 || window.innerWidth < 760;
   // the asks folded away one by one with their ✖ (kept in the game: game.ui.tucked)
   function tucked() {
     if (!game.ui) game.ui = { hintsSeen: null, tucked: [] };
@@ -52,11 +59,11 @@ const AskLine = (() => {
   }
   function html(list) {
     if (folded === null) folded = Settings.get('asksFolded') === true;
-    const tk = tucked(), shown = folded ? [] : list.filter((a) => tk.indexOf(a.id) < 0), hidden = list.length - shown.length;
+    const tk = tucked(), shown = folded || cover ? [] : list.filter((a) => tk.indexOf(a.id) < 0), hidden = list.length - shown.length;
     box.classList.toggle('folded', folded);
     if (detail && !shown.some((a) => a.id === detail)) detail = null;
     // the fold chip is the LAST child (CSS `order: -1` puts it first on screen, so :nth-child rules over the asks hold); with asks folded away it shows on every screen
-    const fold = '<button class="askFold' + (hidden ? ' tucked' : '') + '" data-fold="1" title="' + esc(hidden ? tr('Show the owner\'s asks') : tr('Hide the owner\'s asks')) + '">🎯 ' +
+    const fold = '<button class="askFold' + (hidden ? ' tucked' : '') + (cover ? ' cover' : '') + '" data-fold="1" title="' + esc(hidden ? tr('Show the owner\'s asks') : tr('Hide the owner\'s asks')) + '">🎯 ' +
       esc(tr('The owner\'s asks: {n}', { n: hidden || list.length })) + ' ' + (hidden ? '▸' : '▾') + '</button>';
     return shown.map((a) => {
       const p = Math.round(clamp(a.prog || 0, 0, 1) * 100);
@@ -107,7 +114,9 @@ const AskLine = (() => {
   document.addEventListener('pointerdown', (e) => { if (laterOpen && !e.target.closest('#laterPanel, #laterChip')) { laterOpen = false; updateLater(true); } });
 
   function update(playing) {
-    if (!playing || !game || game.over) { box.hidden = true; chip.hidden = true; panel.hidden = true; laterOpen = false; detail = null; sure = null; at = 0; return; }
+    if (!playing || !game || game.over) { if (cover) { cover = false; document.body.classList.remove('asksCover'); } box.hidden = true; chip.hidden = true; panel.hidden = true; laterOpen = false; detail = null; sure = null; at = 0; return; }
+    const c = small() && !!(Cards.building || Cards.flight);
+    if (c !== cover) { cover = c; at = 0; document.body.classList.toggle('asksCover', c); if (c) detail = null; }
     const now = performance.now();
     if (now - at < ASK_REFRESH_MS) return;
     at = now;
@@ -128,6 +137,7 @@ const AskLine = (() => {
   }
   box.addEventListener('click', (e) => {
     if (e.target.closest('[data-fold]')) {
+      if (cover) { Cards.close(); Sfx.click(); redraw(); return; }   // the card goes, the asks come back as they were
       const tk = tucked();
       if (folded || tk.length) { folded = false; tk.length = 0; } else folded = true;
       Settings.set('asksFolded', folded); detail = null; Sfx.click(); redraw(); return;
@@ -164,5 +174,5 @@ const AskLine = (() => {
   // (the owner's lines in the HUD are in ui/news.js) a change of the asks is drawn at once
   for (const ev of ['askNew', 'askDone', 'askLater', 'askFailed']) GameEvents.on(ev, () => { at = 0; });
 
-  return { update, get detailOpen() { return !!detail && !box.hidden; } };
+  return { update, get detailOpen() { return !!detail && !box.hidden; }, get cover() { return cover; } };
 })();

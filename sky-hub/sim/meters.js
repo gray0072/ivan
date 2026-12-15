@@ -138,7 +138,7 @@ const Meters = {
   // what would raise Neighbours: [text] — buying the houses under the noise (rank 3), a bus stop +3, the railway +8, the noise programme (rank 5);
   // what the rank has not opened yet says its rank
   neighboursRaise(n) {
-    const out = [], built = (t) => game.buildings.some((b) => b.type === t), rk = (u) => (game.rank >= u ? '' : ' ' + tr('(rank {n})', { n: u }));
+    const out = [], built = (t) => game.buildings.some((b) => b.type === t), rk = (u) => (game.rank >= u ? '' : ' (' + Lacks.rankShort(u) + ')');
     n = n || this.neighboursTarget();
     if (n.houses > 0) out.push(tr('buy the houses under the noise', {}) + rk(TOOL_BY_ID.buyHouses.unlock));
     if (!built('busStop')) out.push(tr('a bus stop +{n}', { n: NEIGH_TRANSIT.busStop }) + rk(BUILDINGS.busStop.unlock));
@@ -171,7 +171,7 @@ const Meters = {
       for (const id of People.list()) { const d = People.dept(id); if (d && (!low || d.morale < low.d.morale)) low = { id, d }; }
       return { gives: tr('Morale of the teams: absences, strikes and how fast they work'),
         parts: low ? tr('the lowest morale: {dept} {v}', { dept: tr(People.name(low.id)), v: r(low.d.morale) }) : '',
-        raise: tr('Fair pay in the talks, no layoffs, a chief for every team') + (Programmes.level('academy') < Programmes.max('academy') ? ', ' + tr('a staff academy') + (game.rank >= PROG_RANK ? '' : ' ' + tr('(rank {n})', { n: PROG_RANK })) : '') };
+        raise: tr('Fair pay in the talks, no layoffs, a chief for every team') + (Programmes.level('academy') < Programmes.max('academy') ? ', ' + tr('a staff academy') + (game.rank >= PROG_RANK ? '' : ' (' + Lacks.rankShort(PROG_RANK) + ')') : '') };
     }
     if (key === 'neighbours') {
       const n = this.neighboursTarget(), raise = this.neighboursRaise(n);
@@ -192,7 +192,7 @@ const Meters = {
       if (g.prog) parts.push(tr('programme +{n}', { n: r(g.prog) }));
       if (g.energy >= 1) parts.push(tr('energy −{n}', { n: r(g.energy) }));
       return { gives: tr('A greener airport: the owner asks for it'), parts: parts.length ? tr('now: {list}', { list: list(parts) }) : '',
-        raise: tr('Solar fields, a bus stop or the train, the green programme') + (game.rank >= PROG_RANK ? '' : ' ' + tr('(rank {n})', { n: PROG_RANK })) };
+        raise: tr('Solar fields, a bus stop or the train, the green programme') + (game.rank >= PROG_RANK ? '' : ' (' + Lacks.rankShort(PROG_RANK) + ')') };
     }
     return { gives: '', parts: '', raise: '' };
   },

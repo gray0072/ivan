@@ -42,7 +42,7 @@ const Systems = {
     const D = DOMAINS[dom];
     if (!D || !D.levels[to]) return tr('No such level');
     if (D.snowOnly && !countryDef().snow) return tr('Only in countries with snow');
-    if (to > this.level(dom) && game.rank < LEVEL_RANK[to]) return tr('Locked: rank {n}', { n: LEVEL_RANK[to] });
+    if (to > this.level(dom) && game.rank < LEVEL_RANK[to]) return Lacks.locked(LEVEL_RANK[to]);
     return null;
   },
   // what going to level `to` costs and does: { ok, reason, from, to, price, hire, severance, retrain, refund, cost,

@@ -27,7 +27,7 @@ const ProgrammesUI = (() => {
     if (!top) { try { info = Programmes.info(id); } catch (e) { /* the row still shows its text */ } }
     const mo = info.money;
     // (round 7 · group В) a programme that earns nothing said "its price would take Infinity y": the clause goes when the months are not finite
-    const pay = top || mo.kind === 'score' ? '' : mo.kind === 'pays' ? '<small class="ok">' + esc(tr('Pays back in {t} at best: more passengers, if the airport can serve them', { t: Ranks.monthsText(mo.months) })) + '</small>'
+    const pay = top || mo.kind === 'score' ? '' : mo.kind === 'pays' ? '<small class="ok">' + esc(tr('Pays back in {t} at best: more passengers, if the airport can serve them', { t: fmtMonths(mo.months) })) + '</small>'
       : mo.kind === 'none' ? ''
         // (round 7 · Д+Е: "+4 333 a month · its price would come back in 384 y 7 mo") the gain with its unit, and no centuries
         : '<small class="bad">' + esc(mo.gain > 0 ? tr('Does not pay back: at best +{money} a month', { money: fmtMoney(mo.gain) }) : tr('Does not pay back: it earns nothing back yet')) + '</small>';

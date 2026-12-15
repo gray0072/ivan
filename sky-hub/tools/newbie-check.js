@@ -165,7 +165,7 @@ function tests() {
   const tw = MinimalAirport.plan().find((s) => s.tool === 'towerS');
   const pcs = placeCheck('towerS', tw.o);
   check('a refusal for money carries the shortfall, the reason text is unchanged', !pcs.ok && pcs.reason === tr('Not enough money') && pcs.short > 0, pcs);
-  check('the shortfall text: money and the bank', /^Not enough money: .* short/.test(lackText(5 * MIO, false)) && /bank would lend/.test(lackText(5 * MIO, true)), lackText(5 * MIO, true));
+  check('the shortfall text: money and the bank', /^Needs .*: you have .* short/.test(lackText(5 * MIO, false)) && /bank would lend/.test(lackText(5 * MIO, true)), lackText(5 * MIO, true));
   check('the bank would lend only … when the room is small', loanAdvice(1e12) === '' || /only/.test(loanAdvice(1e12)), loanAdvice(1e12));
 
   // ── C13 / C14: what the airport lacks, in words ──
@@ -268,7 +268,7 @@ function tests() {
   check('H3: a tower in the approach zone: the plain reason', evs[evs.length - 1].reason === APPR, evs[evs.length - 1]);
   const [fx0, fy0] = at(22, 22);
   Actions.place('fire', { x: fx0, y: fy0 });
-  check('H3: off your land: "Not your land" (not a strip reason), count in detail', evs[evs.length - 1].reason === tr('Not your land') && /tiles$/.test(evs[evs.length - 1].detail), evs[evs.length - 1]);
+  check('H3: off your land: "Not your land" (not a strip reason), the tiles and their price in detail', evs[evs.length - 1].reason === tr('Not your land') && /^Land to buy: \d+ tiles, /.test(evs[evs.length - 1].detail), evs[evs.length - 1]);
 
   // ── round 5 · H7: "no road" says what to do ──
   check('H7: a terminal without a road is told to draw one to the highway', /terminal: .*no road \(draw one to the highway\)/.test(gr.broken.join(' ')), gr.broken);

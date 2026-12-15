@@ -41,5 +41,7 @@ const NOTIFY_CLASS = {
   boardingStart: 'quiet', deiced: 'quiet', counterOpened: 'quiet', brandOpened: 'quiet',
   // ── sounds of the screen files that no sim event stands behind (ui/sounds.js once('<key>', '<sound>', fn, gap)) ──
   chime: 'routine',   // the boarding chime of a plane near the camera: the airport running by itself
-  thunder: 'quiet'    // the roll after a lightning flash: the weather's own show, with its own 2 s guard
+  thunder: 'quiet',   // the roll after a lightning flash: the weather's own show, with its own 2 s guard
+  // ── lines of the screen files that no single sim event stands behind ──
+  divertMass: 'critical'   // (round 7 · З) ui/news.js: DIVERT_MASS or more flights diverted for one cause in a row, one summary line
 };

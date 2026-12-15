@@ -62,7 +62,7 @@ const Calendar = {
   campaignOn(month) { const p = game.campaign, mo = month === undefined ? game.month : month; return !!p && mo >= p.from && mo < p.until; },
   campaignCost() { return Math.max(Math.round(CAMPAIGN_MIN * countryDef().price), Math.round(Finance.earned() * CAMPAIGN_SHARE)); },
   campaignCheck() {
-    if (game.rank < CAMPAIGN_RANK) return { ok: false, reason: tr('Locked: rank {n}', { n: CAMPAIGN_RANK }) };
+    if (game.rank < CAMPAIGN_RANK) return { ok: false, reason: Lacks.locked(CAMPAIGN_RANK) };
     if (this.campaignOn()) return { ok: false, reason: tr('A campaign is already running') };
     if (game.money < this.campaignCost()) return { ok: false, reason: tr('Not enough money'), cost: this.campaignCost() };
     return { ok: true, reason: null };

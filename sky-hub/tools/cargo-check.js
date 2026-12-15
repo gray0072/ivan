@@ -56,7 +56,7 @@ for (const c of countries) {
     if (a.needs.some((n) => n.startsWith('runway'))) check(/1.800/.test(t) && /[0-9].[0-9]{3} m/.test(t), c + ': ' + a.id + ' names the runway it needs and the one the airport has', t);
     if (a.needs.some((n) => n.startsWith('stand'))) check(/stand/.test(t) && /you have C/.test(t), c + ': ' + a.id + ' names the stand', t);
     const late = a.needs.filter((n) => n.startsWith('stand F') || n.startsWith('runway 3300'));
-    if (late.length) check(/unlocks at rank [45]/.test(t), c + ': ' + a.id + ' says when what it needs unlocks', t);
+    if (late.length) check(/Opens at rank [45] · /.test(t), c + ': ' + a.id + ' says when what it needs unlocks', t);
     check(a.row && a.row.text === Airlines_blockText(a), c + ': the "Who comes if…" row of ' + a.id + ' is the same text', a.row && a.row.text);
   }
   // 3. the money
