@@ -163,13 +163,15 @@ function tests() {
   for (const p of PROGRAMMES) inf[p.id] = Programmes.info(p.id);
   check('D23: every programme says what a level does for this airport', PROGRAMMES.every((p) => p.id === 'green' && game.meters.green === null ? true : inf[p.id].effect.length > 8), inf);
   check('D23: noise insulation shows Neighbours now, settling and with the level', /Neighbours: \d+ now, settling at \d+; with this level at \d+/.test(inf.noise.effect), inf.noise.effect);
-  check('D23: only the sponsorship is an investment', inf.sponsor.money.kind !== 'score' && inf.noise.money.kind === 'score' && inf.gala.money.kind === 'score' && inf.academy.money.kind === 'score', inf);
+  check('D23: only the sponsorship is an investment', inf.sponsor.money.kind !== 'score' && (inf.noise.money.kind === 'score' || inf.noise.money.kind === 'none') && inf.gala.money.kind === 'score' && inf.academy.money.kind === 'score', inf);
   check('D23: the sponsorship shows its payback (or that it never comes back)', (inf.sponsor.money.kind === 'pays' || inf.sponsor.money.kind === 'never') && inf.sponsor.money.months > 0, inf.sponsor);
 
   // ── D24, D44: Neighbours' parts and ways up, the meters' causes ──
   const nb = Meters.neighboursTarget();
   const parts = Meters.neighboursParts(nb);
-  check('D24: Neighbours parts: "Noise −X, cars −Y, jobs +Z"', /^(Noise −\d+)?(, )?(cars −\d+)?(, )?(jobs \+\d+)?/.test(parts) && parts.length > 0, [parts, nb]);
+  check('D24: Neighbours parts: "🔊 noise −X · 🚗 cars −Y · 💼 jobs +Z" (round 7 · Д+Е: icons, joined by " · ")', /^(🔊 noise −\d+|🚗 cars −\d+|💼 jobs \+\d+|🚌 bus or train \+\d+)( · (🚗 cars −\d+|💼 jobs \+\d+|🚌 bus or train \+\d+))*$/.test(parts), [parts, nb]);
+  // round 7 · Д+Е: the noise programme with no house under the noise says so and is not an offer
+  check('Д+Е: noise insulation with no house under the noise says it changes nothing', !(nb.noise > 0.5) ? inf.noise.money.kind === 'none' && /No houses under the noise/.test(inf.noise.to) : inf.noise.money.kind === 'score', inf.noise);
   const raise = Meters.neighboursRaise(nb);
   check('D24: ways up name the bus stop (+3) and the railway (+8), the rank of what is locked', raise.some((x) => /bus stop \+3/.test(x)) && raise.some((x) => /railway \+8/.test(x)), raise);
   game.rank = 1;

@@ -368,7 +368,9 @@ const Terminal = {
     const i = CHARGE_ORDER.indexOf(level), steps = [];
     if (i > 0) steps.push(step(CHARGE_ORDER[i - 1]));
     if (i < CHARGE_ORDER.length - 1) steps.push(step(CHARGE_ORDER[i + 1]));
-    return { kind, level, flights: flights.length, pax: Math.round(pax), fees, perPax: Math.round((PAX_FEE + SECURITY_FEE) * K * CHARGE_LEVELS[level] * price),
+    // (round 7 · Д+Е, rule 9) every level side by side for the card's and Money's table: the current one with zeros
+    const all = CHARGE_ORDER.map(step);
+    return { kind, level, flights: flights.length, pax: Math.round(pax), fees, all, perPax: Math.round((PAX_FEE + SECURITY_FEE) * K * CHARGE_LEVELS[level] * price),
       per: { type: a320.name, fee: Math.round(a320.mtow * LANDING_FEE_PER_T * K * CHARGE_LEVELS[level] * price) }, steps, moodNow, airlines: own.length };
   },
   // the kids' favourites in a terminal: Passengers points

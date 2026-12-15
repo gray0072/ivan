@@ -310,7 +310,7 @@ const Placing = (() => {
 
   // the card's Move: b is in hand until it is set down (a click, or ✔ on a touch screen) or Esc
   function doMove(o) {
-    const b = moving.b, name = tr(bName(b));
+    const b = moving.b, name = bTitle(b);
     const r = Actions.move(b.id, o);
     if (r.ok) {
       // (round 4b · I5) what the move broke (a contact stand now remote, a runway no taxiway reaches) is said with it

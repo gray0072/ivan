@@ -33,6 +33,8 @@
 //   — round 7 · group B —
 //   ui: { hintsSeen: { id: 1 } (the stage hints this game has shown, ui/hints.js; null in an older save: the device's list is taken once),
 //         tucked: [ask id] (the owner's asks folded away to their chip, ui/asks.js),
+//         whySeen: { tool id: 1 } (round 7 · Д+Е: the build tools whose "Why and when" the player has read, folded since; ui/buildinfo.js),
+//         passed: { advice id: n } (round 7 · Д+Е: how many visits of Development an advice was shown and not taken; from ADVICE_PASS_MAX it is folded, ui/development.js),
 //         servicesSeen: true once the 👷 Services screen was opened (round 7 · group В: its HUD button glows until then; absent = not yet, ui/services.js) }
 //         — kept for the screens, the sim never reads it
 // }
@@ -96,6 +98,20 @@ function bName(b) {
   if (b.type === 'terminal') return TERMINALS[b.kind][b.size].name;
   if (b.type === 'runway') return runwayName(b.len);
   return bDef(b).name;
+}
+// (round 7 · Д+Е, rule 6: "the terminal's number when there are more of one kind") a terminal's number among the working terminals of its kind and
+// size, by the order they were built: '#2' when more than one of them stands, '' otherwise (and for every other building)
+function bNumber(b) {
+  if (!b || b.type !== 'terminal' || typeof Terminal === 'undefined') return '';
+  const same = Terminal.list().filter((t) => t.kind === b.kind && t.size === b.size).sort((p, q) => p.id - q.id);
+  const i = same.indexOf(b);
+  return same.length > 1 && i >= 0 ? '#' + (i + 1) : '';
+}
+// the building's name as the player reads it, translated, with its number: "Small domestic terminal #2" — every mention of a terminal (its card,
+// the advice, Development, the news, the asks, the load lines, the airlines) goes through it, so the numbers agree everywhere
+function bTitle(b) {
+  const n = bNumber(b);
+  return tr(bName(b)) + (n ? ' ' + n : '');
 }
 function buildingAt(x, y) { return inMap(x, y) ? run.byId.get(run.occ[idx(x, y)]) || null : null; }
 function nextId() { return game.nextId++; }

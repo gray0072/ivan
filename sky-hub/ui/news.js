@@ -64,7 +64,7 @@ const News = (() => {
   GameEvents.on('dawn', (e) => { if (live()) banner('🌅 ' + e.label, 'dawn'); });
   GameEvents.on('completed', (e) => {
     if (preview || !e.b || !BUILDINGS[e.b.type] || !(e.b.type === 'terminal' || e.b.type === 'runway' || (BUILDINGS[e.b.type].nights || 0) > 0)) return;
-    banner('✅ ' + tr('{name} is ready', { name: tr(bName(e.b)) }), 'completed');
+    banner('✅ ' + tr('{name} is ready', { name: bTitle(e.b) }), 'completed');
   });
   // session 4: the weather, the events, the town, Safety, the owner
   const WX_ICON = { snow: '❄️', frz: '🧊', rain: '🌧️', fog: '🌫️', storm: '⛈️', gale: '💨', wind: '💨', ash: '🌋' };
@@ -80,7 +80,7 @@ const News = (() => {
   GameEvents.on('airlineMoved', (e) => {
     if (!live()) return;
     const t = run.byId.get(e.to);
-    news('🔀 ' + (e.also ? tr('{name} now flies from two terminals', { name: alName(e.id) }) : tr('{name} moved to {term}', { name: alName(e.id), term: t ? tr(bName(t)) : '' })), 'airlineMoved');
+    news('🔀 ' + (e.also ? tr('{name} now flies from two terminals', { name: alName(e.id) }) : tr('{name} moved to {term}', { name: alName(e.id), term: t ? bTitle(t) : '' })), 'airlineMoved');
   });
   GameEvents.on('checkpoint', (e) => { if (live() && e.kind === 'rank') news('💾 ' + tr('Checkpoint kept: the start of rank {n}', { n: e.rank }), 'checkpoint'); });
 

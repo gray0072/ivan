@@ -269,8 +269,19 @@ const BuildBar = (() => {
     if (!on && tool) pick(null);
     measure();
   }
-  document.getElementById('barHide').addEventListener('click', () => { setOpen(false); Sfx.click(); });
-  document.getElementById('barShow').addEventListener('click', () => { setOpen(true); Sfx.click(); });
+  document.getElementById('barHide').addEventListener('click', () => { autoFolded = false; setOpen(false); Sfx.click(); });
+  document.getElementById('barShow').addEventListener('click', () => { autoFolded = false; setOpen(true); Sfx.click(); });
+  // (round 7 · Д+Е: "on a phone at rank 5 the map is a quarter of the screen") a phone: the bar folds while a card or a screen is open and comes back after
+  // (unless a tool is in hand), and it starts folded once a game is at rank BAR_FOLD_RANK — B or the Build button bring it back. game.js calls it every frame
+  let autoFolded = false, rankFoldedFor = null;
+  const small = () => isCoarsePointer || window.innerHeight < 520 || window.innerWidth < 760;
+  function auto(busy) {
+    if (!shown || !game) return;
+    if (!small()) { if (autoFolded) { autoFolded = false; setOpen(true); } return; }
+    if (rankFoldedFor !== game && game.rank >= BAR_FOLD_RANK) { rankFoldedFor = game; if (open && !tool) setOpen(false); }
+    if (busy && open && !tool) { autoFolded = true; setOpen(false); }
+    else if (!busy && autoFolded) { autoFolded = false; setOpen(true); }
+  }
   window.addEventListener('resize', measure);
   // a tab row wider than the screen fades out at the edge it goes on past (styles.css .moreL / .moreR): a tab cut in
   // half with no sign of more looked like a bug
@@ -284,13 +295,14 @@ const BuildBar = (() => {
 
   return {
     build, pick, refresh, measure, toolName, toolPrice, unlockRank, oriented,
-    toggle() { setOpen(!open); },
+    toggle() { autoFolded = false; setOpen(!open); },
+    auto,
     // (round 7 · group G) the tab shown, e.g. the Terminals tab at the start of a game, while the guide's first step is the terminal
     setTab(id) { if (BUILD_TABS.some((x) => x.id === id) && tab !== id) { tab = id; refresh(); } },
     get tab() { return tab; },
     // the tool a hint suggests glows (null: none); show() opens a hidden bar
     hint(id) { if (hinted !== (id || null)) { hinted = id || null; refresh(); } },
-    show() { if (!open) setOpen(true); },
+    show() { autoFolded = false; if (!open) setOpen(true); },
     onPick: () => {},
     get tool() { return tool; },
     get isOpen() { return open; },

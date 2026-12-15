@@ -41,7 +41,7 @@ const Tray = (() => {
     const now = performance.now();
     if (now - teamsAt < 500) return;
     teamsAt = now;
-    const chips = [], alerts = [];
+    const alerts = [];
     for (const dom of Systems.ids()) {
       const D = DOMAINS[dom], lv = Systems.level(dom);
       if (!D.tasks.length || !lv) continue;
@@ -51,18 +51,14 @@ const Tray = (() => {
       else if (lv === 1 && !People.ready(dom)) { word = tr('vetting'); cls = 'mid'; }
       else word = lv === 1 ? tr('team') : tr('system');
       const chip = '<span class="tt ' + cls + '" title="' + tr(D.name) + ': ' + tr(Systems.def(dom).name) + '">' + D.icon + '<small>' + word + '</small></span>';
-      chips.push(chip);
       if (cls === 'bad') alerts.push(chip);
     }
-    // (playtest round 4 · D46) one chip with today's number — "Done for you: 736" — that opens the list of services on a tap; a service on
-    // strike or down stays in view next to it
-    const n = game.day && game.day.st ? game.day.st.tasks.team : 0;
-    const h = chips.length ? '<button class="ttSum' + (teamsOpen ? ' on' : '') + '" title="' + tr('Tasks the teams and systems did today: tap for the list') + '"><span class="ttLabel">' + tr('Done for you:') + '</span> <b>' + fmtNum(n) + '</b></button>' +
-      (teamsOpen ? chips.join('') : alerts.join('')) : '';
+    // (round 7 · Д+Е) only a service on strike or down stays in view: the chip "Done for you: N" left the HUD (who did today's tasks is in Money › Charts,
+    // the services are on the Services screen)
+    const h = alerts.join('');
     if (h !== teamsHtml) { teamsHtml = h; teamsEl.innerHTML = h; teamsEl.hidden = !h; }
   }
-  let teamsOpen = false;
-  teamsEl.addEventListener('click', (e) => { if (!e.target.closest('.ttSum')) return; teamsOpen = !teamsOpen; teamsAt = 0; teams(); Sfx.click(); });
+
 
   // ---------- every frame ----------
   function update(playing) {
@@ -84,7 +80,8 @@ const Tray = (() => {
       c.el.hidden = n >= show;
       n++;
       const L = Tasks.label(k);
-      if (c.lastText !== L.text) { c.lastText = L.text; c.text.textContent = L.text; c.icon.textContent = L.icon; }
+      // (round 7 · Д+Е) the card says the short form ("⛽ Fuel SK 526"), the whole sentence is its tooltip
+      if (c.lastText !== L.short) { c.lastText = L.short; c.text.textContent = L.short; c.icon.textContent = L.icon; c.el.title = L.text; }
       const sh = Math.round(L.share * 100) / 100;
       if (c.lastShare !== sh) {
         c.lastShare = sh;
@@ -141,7 +138,7 @@ const Tray = (() => {
     else if (k.kind === 'deice') text = tr('Duty officer: {no} de-iced, late', { no: (Flights.get(k.target) || {}).no || '' });
     else if (k.kind === 'board') text = tr('Duty officer: boarding called for {no}, late', { no: (Flights.get(k.target) || {}).no || '' });
     else if (k.kind === 'greet') text = tr('Duty officer: the guests of {no} met, late', { no: (Flights.get(k.target) || {}).no || '' });
-    else if (b && (k.kind === 'checkin' || k.kind === 'lane' || k.kind === 'booth')) text = tr('Duty officer opened a desk in {name}, late', { name: tr(bName(b)) });
+    else if (b && (k.kind === 'checkin' || k.kind === 'lane' || k.kind === 'booth')) text = tr('Duty officer opened a desk in {name}, late', { name: bTitle(b) });
     else text = tr('Duty officer dealt with it, late');
     // (round 6 · group 2) the duty officer's late jobs: one line in NOTIFY_ROUTINE_GAP_S, the others counted in it ("+3 more")
     const n = Notify.trayLine();

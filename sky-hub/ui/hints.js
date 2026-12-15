@@ -244,7 +244,8 @@ const Hints = (() => {
   const open = (id) => { const e = document.getElementById(id); return !!e && !e.hidden; };
   function busy() {
     return !!Cards.building || open('nightCard') || open('confirmBar') || open('askBox') || open('hudPop') || open('modeMenu') || open('laterPanel') ||
-      (typeof AskLine !== 'undefined' && AskLine.detailOpen);
+      (typeof AskLine !== 'undefined' && AskLine.detailOpen) ||
+      (phone() && typeof BuildInfoUI !== 'undefined' && BuildInfoUI.open);   // (round 7 · Д+Е) a phone: the build tool's panel, unfolded, is the one text block
   }
   box.addEventListener('click', (e) => {
     const b = e.target.closest('[data-hact]');

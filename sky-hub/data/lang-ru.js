@@ -154,7 +154,6 @@ const TEXT_RU = {
   "Buy fire trucks up to the category the aircraft need": "Купите пожарные машины до категории, которая нужна самолётам",
   "Buy houses": "Выкупить дома",
   "Buy land": "Купить землю",
-  "Buy one more": "Купить ещё",
   "Buy runway lights": "Купите огни полосы",
   "Buy your first system": "Купите первую систему",
   "Buy: {name}": "Купить: {name}",
@@ -290,7 +289,6 @@ const TEXT_RU = {
   "Discount asked": "Просит скидку", // context: the discount on the charges an airline asks for to come
   "Diverted": "Ушёл на запасной",
   "Domestic": "Внутренний",
-  "Done for you:": "Делают за вас:",
   "Done: {text} · +{money}": "Выполнено: {text} · +{money}",
   "Down": "Не работает", // context: a system or service that is out of order (broken down)
   "Down until {time}: {why}": "Не работает до {time}: {why}",
@@ -439,7 +437,6 @@ const TEXT_RU = {
   "July": "Июль",
   "June": "Июнь",
   "Keys": "Клавиши",
-  "Kind": "Вид",
   "Kiosks and self bag drop": "Киоски и самостоятельная сдача багажа",
   "Land and houses": "Земля и дома",
   "Land bought: {n} tiles for {money}": "Земля куплена: {n} клетка за {money}|Земля куплена: {n} клетки за {money}|Земля куплена: {n} клеток за {money}",
@@ -927,7 +924,6 @@ const TEXT_RU = {
   "Thunderstorms on about 1 day": "Грозы примерно 1 день",
   "Thunderstorms on about {n} days": "Грозы примерно {n} день|Грозы примерно {n} дня|Грозы примерно {n} дней",
   "To let": "Сдаётся", // context: a free place in a terminal that a brand can rent
-  "Today's busiest hour": "Самый загруженный час сегодня",
   "Today's tasks: who did them": "Задачи сегодня: кто их выполнил",
   "Too late for: {text}": "Поздно: {text}",
   "Total": "Итого",
@@ -1161,7 +1157,6 @@ const TEXT_RU = {
   "{n} · wages {money} a month": "{n} · зарплата {money} в месяц",
   "{n} · {p} % on time": "{n} · {p} % вовремя",
   "{pax} of {need} passengers a year to become {name}": "Пассажиров в год: {pax} из {need} до ранга «{name}»",
-  "{pax} of {need} passengers a year to become {n} · {name}": "Пассажиров в год: {pax} из {need} до ранга {n} · {name}",
   "{pax} passengers a year": "{pax} пассажиров в год",
   "{p} % a year": "{p} % годовых",
   "{p} % away": "отсутствуют {p} %",
@@ -1409,7 +1404,6 @@ const TEXT_RU = {
   "low-cost": "лоукост",
   "charter": "чартеры",
   "Not served a day: {list}": "Не обслужено за день: {list}",
-  "Noise −{n}": "Шум −{n}",
   "cars −{n}": "машины −{n}",
   "jobs +{n}": "рабочие места +{n}",
   "bus or train +{n}": "автобус или поезд +{n}",
@@ -1466,11 +1460,9 @@ const TEXT_RU = {
   "Efficiency: how well the services do their work, on average (by hand lowest, then teams, then systems). With the played day it sets the month: the airlines' moods and the fines.": "Эффективность: насколько хорошо службы делают свою работу в среднем (вручную хуже всего, затем команды, затем системы). Вместе с сыгранным днём она задаёт месяц: настроение авиакомпаний и штрафы.",
   "tasks a day by hand: ≈ {n}": "задач в день вручную: ≈ {n}",
   "Pays back in {t} at best: more passengers, if the airport can serve them": "Окупится за {t} в лучшем случае: больше пассажиров, если аэропорт сможет их обслужить",
-  "Does not pay back: +{money} a month at best, its price would take {t}": "Не окупается: +{money} в месяц в лучшем случае, цена вернулась бы за {t}",
   "Every programme but the sponsorship buys a score, not money.": "Все программы, кроме спонсорства, покупают баллы, а не деньги.",
   "{pax} passengers a year: the country's gateway to the world. The game goes on as long as you like.": "{pax} пассажиров в год: ворота страны в мир. Игра продолжается сколько захотите.",
   "Installed desks are built; only the open ones work, and each open hour is paid (the \"Desks open\" cost line in 🪙 Money). Open one before a queue forms.": "Установленные стойки построены; работают только открытые, и каждый открытый час оплачивается (строка расходов «Открытые стойки» в разделе «🪙 Деньги»). Откройте стойку до того, как соберётся очередь.",
-  "Tasks the teams and systems did today: tap for the list": "Задачи, которые сегодня сделали команды и системы: нажмите, чтобы увидеть список",
   "Duty officer: {no} to an {code} stand, late": "Дежурный: {no} на стоянку {code}, с опозданием",
   "{pax} passengers: {name} is now a regional airport": "{pax} пассажиров: {name} — теперь региональный аэропорт",
   "{pax} passengers a year: the whole city flies from {name}": "{pax} пассажиров в год: весь город летает из аэропорта {name}",
@@ -1632,16 +1624,6 @@ const TEXT_RU = {
   "{n} place of {m} let|{n} places of {m} let": "Сдано {n} место из {m}|Сдано {n} места из {m}|Сдано {n} мест из {m}",
   "The rent comes whatever the crowd; the rest needs passengers ({p} a day pass here). It costs you nothing: no fit-out, no wages, no upkeep.": "Аренда идёт при любой толпе; остальное зависит от пассажиров ({p} в день проходят здесь). Вам это ничего не стоит: ни отделки, ни зарплат, ни содержания.",
   "The rent comes whatever the crowd; the rest needs passengers. It costs you nothing: no fit-out, no wages, no upkeep.": "Аренда идёт при любой толпе; остальное зависит от пассажиров. Вам это ничего не стоит: ни отделки, ни зарплат, ни содержания.",
-  "{level} now: the fees of these flights come to about {money} a month ({pax} a departing passenger, {land} for an {type} landing). Shops, parking, rent and fuel do not follow the charges, and neither does how satisfied the passengers are.": "Сейчас «{level}»: сборы с этих рейсов около {money} в месяц ({pax} с вылетающего пассажира, {land} за посадку {type}). Магазины, парковка, аренда и топливо от сборов не зависят, как и довольство пассажиров.",
-  "{level} now. No flights use these terminals yet: the fees are counted once airlines fly here. Shops, parking, rent and fuel do not follow the charges.": "Сейчас «{level}». Эти терминалы пока не используют рейсы: сборы посчитаются, когда авиакомпании начнут летать сюда. Магазины, парковка, аренда и топливо от сборов не зависят.",
-  "fees {pct} % ({money} a month)": "сборы {pct} % ({money} в месяц)",
-  "fees {pct} %": "сборы {pct} %",
-  "demand {pct} % ({n} passengers a day)": "спрос {pct} % ({n} пассажиров в день)",
-  "airlines' mood settles {n} point|airlines' mood settles {n} points": "настроение авиакомпаний сдвинется на {n} пункт|настроение авиакомпаний сдвинется на {n} пункта|настроение авиакомпаний сдвинется на {n} пунктов",
-  "Raise to {level}": "Поднять до «{level}»",
-  "Lower to {level}": "Снизить до «{level}»",
-  "A new airline would start at mood {n} (under {g} airlines stop growing, under {l} they cut flights).": "Новая авиакомпания начнёт с настроения {n} (ниже {g} авиакомпании перестают расти, ниже {l} сокращают рейсы).",
-  "A new airline would start at mood {n}.": "Новая авиакомпания начнёт с настроения {n}.",
   "Send the fuel truck and the baggage carts to {no}": "Отправьте топливозаправщик и багажные тележки к {no}",
   "Send the fuel truck to {no}": "Отправьте топливозаправщик к {no}",
   "Its front faces away from the {what}: turn it (⟳ or T)": "Фасадом он смотрит не на {what}: поверните (⟳ или T)",
@@ -1760,7 +1742,6 @@ const TEXT_RU = {
   "The hall is too small at the busy hour": "Зал в час пик слишком мал",
   "The hall is getting full": "Зал заполняется",
   "expand it to {size} ({price})": "расширьте его до «{size}» ({price})",
-  "expand it to {size} when it opens ({why})": "расширьте его до «{size}», когда это откроется ({why})",
   "refit it for +{p} % capacity ({price})": "переоборудуйте его: +{p} % мощности ({price})",
   "build another terminal of its kind": "постройте ещё один терминал такого вида",
   "it costs {price}, you have {have}": "это стоит {price}, у вас {have}",
@@ -1887,10 +1868,7 @@ const TEXT_RU = {
   "Needed but earning nothing by itself, the tools, the services and the programmes.": "Нужное, но не приносящее денег само по себе, инструменты, службы и программы.",
   "Not worth it now": "Сейчас не стоит",
   "Locked until rank {n} · {name}": "Закрыто до ранга {n} · {name}",
-  "{n} contact stands have no jet bridge. Buy them in a row, the E and F stands first:": "{n} контактная стоянка без телетрапа. Купите их подряд, сначала стоянки E и F:|{n} контактные стоянки без телетрапа. Купите их подряд, сначала стоянки E и F:|{n} контактных стоянок без телетрапа. Купите их подряд, сначала стоянки E и F:",
   "Buy all ({n})": "Купить все ({n})",
-  "Buy {n} of {m}": "Купить {n} из {m}",
-  "{k} more cost {rest}": "ещё {k} стоит {rest}|ещё {k} стоят {rest}|ещё {k} стоят {rest}",
   "Jet bridges": "Телетрапы",
   "unlocks at rank {n}": "открывается на ранге {n}", // context: tail of a what-is-missing line, after a dot: "Needs an F stand: you have E · unlocks at rank 5"
   "Needs a runway of {m} m: yours is {have} m": "Нужна полоса {m} м: у вас {have} м",
@@ -1936,16 +1914,10 @@ const TEXT_RU = {
   "Partnership for {y} years": "Партнёрство на {y} года|Партнёрство на {y} года|Партнёрство на {y} лет", // context: button: a deeper fees cut that runs {y} years (2 or 4)
   "A discount cuts the airline's fees for two years and brings one more flight a day at once. The money is for this airport as it is now.": "Скидка снижает сборы авиакомпании на два года и сразу даёт ещё один рейс в день. Суммы даны для аэропорта таким, какой он сейчас.", // context: help text of an offer made before the three-term offers (an old save)
   "Pick what you want first. A discount costs you fees now and pays back with the flights the airline adds when the deal ends; full fees give the most money at first. The figures are for this airport as it is now.": "Выберите, что вам нужнее сначала. Скидка стоит вам сборов сейчас, а окупается рейсами, которые авиакомпания добавит, когда сделка закончится; полные сборы дают больше всего денег вначале. Суммы даны для аэропорта таким, какой он сейчас.",
-  "Most money in the first year": "Больше всего денег в первый год", // context: a small tag on an offer term
-  "Most money in 5 years": "Больше всего денег за 5 лет", // context: a small tag on an offer term
-  "Most money in 3 years": "Больше всего денег за 3 года", // context: a small tag on an offer term
-  "Most flights later": "Больше всего рейсов потом", // context: a small tag on an offer term
   "{n} flight a day now|{n} flights a day now": "{n} рейс в день сразу|{n} рейса в день сразу|{n} рейсов в день сразу",
   "Fees −{p} % for {m} months": "Сборы −{p} % на {m} мес.", // context: {m} is the length of the discount in months
   "Full fees": "Полные сборы",
   "When it ends: +{n} flight a day ({t} in all)|When it ends: +{n} flights a day ({t} in all)": "Когда закончится: +{n} рейс в день (всего {t})|Когда закончится: +{n} рейса в день (всего {t})|Когда закончится: +{n} рейсов в день (всего {t})",
-  "Takes in: {a} in {h1} months, {b} in {h2} months, {c} in {h3} months": "Принесёт: {a} за {h1} мес., {b} за {h2} мес., {c} за {h3} мес.", // context: money the airport takes in from this airline over 12 and 36 months
-  "Against full fees: {a} in {h1} months, {b} in {h2} months, {c} in {h3} months": "К полным сборам: {a} за {h1} мес., {b} за {h2} мес., {c} за {h3} мес.", // context: {a}, {b} are signed amounts, e.g. −12 M
   "discount {p} % until {date}, then +{n} flight|discount {p} % until {date}, then +{n} flights": "скидка {p} % до {date}, затем +{n} рейс|скидка {p} % до {date}, затем +{n} рейса|скидка {p} % до {date}, затем +{n} рейсов",
   "{name} now flies the {type} here": "{name} теперь летает сюда на {type}",
   "Others come later: {list}": "Остальные придут позже: {list}", // context: the cargo terminal info panel; {list} is airline names with what each still needs, e.g. "Bluebird (fire category 7: yours is 6)"
@@ -2094,4 +2066,61 @@ const TEXT_RU = {
   "Services: teams, systems, departments (S)": "Службы: команды, системы, отделы (S)", // context: the tooltip of the HUD button that opens the Services screen
   "System · {money}": "Система · {money}", // context: a button on a service's row: step 2 of its ladder, a computer system for this price
   "Integrated · {money}": "Интеграция · {money}", // context: a button on a service's row: step 3 of its ladder, an integrated system for this price
+  "No: the halls are not full: {n} a day wait for flights, not for room": "Нет: залы не полны — {n} человек в день ждут рейсов, а не места", // context: the build tool panel of a terminal: why a new terminal is not needed although passengers are left behind
+  "Served {s} of {d} a day": "Обслужено {s} из {d} в день", // context: passengers a day: served of the demand, the head of the bottleneck list
+  "another runway": "ещё одна полоса", // context: a way out of a bottleneck, after an arrow: "runway 07–09 → another runway"
+  "more stands": "больше стоянок", // context: a way out of a bottleneck, after an arrow
+  "more E or F stands": "больше стоянок E или F", // context: a way out of a bottleneck, after an arrow: stands for wide-body aircraft
+  "more F stands": "больше стоянок F", // context: a way out of a bottleneck, after an arrow
+  "a taxiway to the apron": "рулёжка к перрону", // context: a way out of a bottleneck, after an arrow
+  "more counters": "больше стоек", // context: a way out of a bottleneck, after an arrow: check-in counters
+  "more lanes": "больше линий досмотра", // context: a way out of a bottleneck, after an arrow: security lanes
+  "more booths": "больше будок", // context: a way out of a bottleneck, after an arrow: passport booths
+  "a baggage hall": "багажный зал", // context: a way out of a bottleneck, after an arrow
+  "expand it": "расширить", // context: a way out of a bottleneck, after an arrow: make the terminal bigger
+  "a refit": "модернизация", // context: a way out of a bottleneck, after an arrow: the terminal refit upgrade
+  "a second terminal of its kind": "второй терминал этого вида", // context: a way out of a bottleneck, after an arrow
+  "{kind}: {n} passengers a day wait for flights, not for room": "{kind}: {n} пассажиров в день ждут рейсов, а не места", // context: {kind} is domestic / international / low-cost / charter; no airline flies more, the terminal is not full
+  "{kind}: {n} passengers a day, no terminal of their kind": "{kind}: {n} пассажиров в день, а терминала их вида нет", // context: {kind} is domestic / international / low-cost / charter
+  "noise −{n}": "шум −{n}", // context: a part of the Neighbours score, after a 🔊 icon
+  "No houses under the noise now: it would change nothing": "Сейчас под шумом нет домов: это ничего не изменит", // context: the noise insulation programme when no house is under the noise
+  "Stand for {no}": "Стоянка для {no}", // context: a short task card in the tray: choose a stand for flight {no}
+  "Fuel and bags {no}": "Топливо и багаж {no}", // context: a short task card in the tray: send the fuel truck and the baggage carts to flight {no}
+  "Fuel {no}": "Заправка {no}", // context: a short task card in the tray: send the fuel truck to flight {no}
+  "De-ice {no}": "Антиобледенение {no}", // context: a short task card in the tray
+  "Boarding {no}": "Посадка {no}", // context: a short task card in the tray: call boarding for flight {no}
+  "Guests of {no}": "Гости рейса {no}", // context: a short task card in the tray: meet the VIP guests of flight {no}
+  "Ploughs: {mm} mm": "Снегоуборка: {mm} мм", // context: a short task card in the tray: snow on the runway
+  "Check-in {m} min": "Регистрация {m} мин", // context: a short task card in the tray: the check-in queue is {m} minutes, open a counter
+  "Security {m} min": "Досмотр {m} мин", // context: a short task card in the tray: the security queue
+  "Passport {m} min": "Паспорта {m} мин", // context: a short task card in the tray: the passport queue
+  "flights later": "рейсов потом", // context: a column of the airline offer table: flights a day once the deal ends
+  "★ the most in its column": "★ — больше всего в своём столбце", // context: under the airline offer table
+  "{n} bottleneck|{n} bottlenecks": "{n} узкое место|{n} узких места|{n} узких мест",
+  "more": "ещё", // context: a link on a phone that unfolds the rest of the build tool panel
+  "Short: the supplier's truck fuelled {n} a day": "Не хватает: заправщик поставщика заправил {n} в день", // context: beside the fuel trucks buy button
+  "Enough: your trucks fuelled every flight": "Хватает: ваши заправщики заправили все рейсы", // context: beside the fuel trucks buy button
+  "{size} — from rank {n} ({price})": "{size} — с ранга {n} ({price})", // context: a grey line at the bottom of a terminal card: the next size, locked; {size} is Medium / Large
+  "{pax} / {need} passengers a year → rank {n} · {name} in ≈ {t}": "{pax} / {need} пассажиров в год → ранг {n} · {name} через ≈ {t}", // context: the Development header: the year's passengers against the next rank's threshold
+  "{pax} / {need} passengers a year → rank {n} · {name}": "{pax} / {need} пассажиров в год → ранг {n} · {name}", // context: the Development header
+  "Save for this, it holds the rank back: {name} ({price}); about {m} to save for.": "Копите на это, оно держит ранг: {name} ({price}); копить примерно {m}.", // context: Development, under the best things to do
+  "Save for this, it holds the rank back: {name} ({price}).": "Копите на это, оно держит ранг: {name} ({price}).", // context: Development, under the best things to do
+  "How the loan works": "Как устроен кредит", // context: a fold on the Money screen under the loan buttons
+  "What each level does": "Что даёт каждый уровень", // context: a fold on the Money screen: the charges Low / Normal / High compared
+  "the list: Development (D)": "список — в Развитии (D)", // context: the map legend of the Bottlenecks mode
+  "Neighbours {v}/100": "Соседи {v}/100", // context: the night report: the Neighbours score
+  "helps: {list}": "помогут: {list}", // context: the night report: what would raise the Neighbours score
+  "Does not pay back: at best +{money} a month": "Не окупается: в лучшем случае +{money} в месяц", // context: the Grand programmes: the sponsorship
+  "{n} E or F stand without a jet bridge: the long-haul airlines need one|{n} E or F stands without a jet bridge: the long-haul airlines need one": "{n} стоянка E или F без телетрапа: он нужен дальнемагистральным авиакомпаниям|{n} стоянки E или F без телетрапа: он нужен дальнемагистральным авиакомпаниям|{n} стоянок E или F без телетрапа: он нужен дальнемагистральным авиакомпаниям", // context: beside the jet bridges buy button on a terminal card
+  "Build another: {name}": "Построить ещё: {name}", // context: the best action on a terminal card: another terminal of its kind
+  "Enough: {p} % at the busy hour": "Хватает: {p} % в час пик", // context: beside a desk buy button: how full the check-in / security / passport is
+  "Short by {n}: {p} % at the busy hour": "Не хватает {n}: {p} % в час пик", // context: beside a desk buy button: {n} desks are missing
+  "Getting full: {p} % at the busy hour": "Почти полно: {p} % в час пик", // context: beside a desk buy button
+  "money a month": "деньги в месяц", // context: a column of the charges table
+  "demand": "спрос", // context: a column of the charges table: how many passengers want to fly
+  "airlines' mood": "настроение авиакомпаний", // context: a column of the charges table
+  "No flights use these terminals yet: the fees are counted once airlines fly here. Under {g} in mood the airlines stop growing, under {l} they cut flights.": "Рейсов из этих терминалов пока нет: сборы посчитаются, когда прилетят авиакомпании. При настроении ниже {g} авиакомпании перестают расти, ниже {l} — убирают рейсы.", // context: under the charges table
+  "a new airline": "новая авиакомпания", // context: a column of the charges table: the mood a new airline starts at
+  "Mood: under {g} the airlines stop growing (red), under {l} they cut flights. Shops, parking, rent and fuel do not follow the charges.": "Настроение: ниже {g} авиакомпании перестают расти (красное), ниже {l} убирают рейсы. Магазины, парковка, аренда и топливо от сборов не зависят.", // context: under the charges table
+  "the lights, on the runway card": "огни — на карточке полосы", // context: the way out of "runway lights (dark at …)" in the bottlenecks
 };

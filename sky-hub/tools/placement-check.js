@@ -34,12 +34,14 @@ function tests() {
 
   // ── formats ──
   I18N.set('en', false);
-  check('fmtMoney 4 700', fmtMoney(4700) === '4' + nb + '700', fmtMoney(4700));
+  // round 7 · Д+Е (rule 8): never a bare number — under 1 000 '< 1 k', under 10 000 thousands with one decimal
+  check('fmtMoney 4 700', fmtMoney(4700) === '4.7' + nb + 'k', fmtMoney(4700));
+  check('fmtMoney 570', fmtMoney(570).replace(/\s/g, ' ') === '< 1 k', fmtMoney(570));
   check('fmtMoney 35 k', fmtMoney(35400) === '35' + nb + 'k', fmtMoney(35400));
   check('fmtMoney 120 M', fmtMoney(120e6) === '120' + nb + 'M', fmtMoney(120e6));
   check('fmtMoney 1.5 M', fmtMoney(1.5e6) === '1.5' + nb + 'M', fmtMoney(1.5e6));
   check('fmtMoney 1 500 M', fmtMoney(1500e6) === '1' + nb + '500' + nb + 'M', fmtMoney(1500e6));
-  check('fmtMoney negative', fmtMoney(-4700) === '−4' + nb + '700', fmtMoney(-4700));
+  check('fmtMoney negative', fmtMoney(-4700) === '−4.7' + nb + 'k', fmtMoney(-4700));
   check('fmtMoney 999 600 → 1 M', fmtMoney(999600) === '1' + nb + 'M', fmtMoney(999600));
   I18N.set('ru', false);
   check('fmtMoney ru', fmtMoney(35000) === '35' + nb + 'тыс.' && fmtMoney(120e6) === '120' + nb + 'млн' && fmtMoney(1.5e6) === '1,5' + nb + 'млн', [fmtMoney(35000), fmtMoney(120e6), fmtMoney(1.5e6)]);

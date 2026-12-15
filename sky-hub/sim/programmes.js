@@ -88,6 +88,8 @@ const Programmes = {
       const b = r(clamp(n.target + n.noise - n1, 0, 100));
       effect = tr('Neighbours: {now} now, settling at {a}; with this level at {b}', { now: r(m.neighbours), a: r(n.target), b });
       what = tr('Neighbours'); from = r(n.target); to = String(b);
+      // (round 7 · Д+Е) no house under the noise: the level would change nothing, and the screen says so instead of "73 → 73"
+      if (!(n.noise > 0.5)) { from = null; to = tr('No houses under the noise now: it would change nothing'); money = { kind: 'none' }; }
     } else if (id === 'green') {
       what = tr('Green');
       if (m.green !== null && m.green !== undefined) {

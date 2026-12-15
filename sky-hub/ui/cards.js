@@ -4,9 +4,10 @@
 // what it does, its numbers (a terminal: kind, size, gates and jet bridges, counters, security lanes, passport booths,
 // shop places, passengers an hour; a runway: length, designators, lights, crosswind; a stand: its code, contact or
 // remote), upkeep and staff a month, the warnings of sim/placement.js ("Not connected to a runway", "No road"…), under
-// construction "Ready in N nights" with a bar, and the buttons: Expand (a terminal to its next size), Lengthen (a
-// runway), each upgrade (lights, ILS, fire trucks, ploughs, fuel trucks, a jet bridge) with its price or why not, and
-// Demolish with the refund (a second tap confirms). Its zone shows on the map while it is open (render/map.js).
+// construction "Ready in N nights" with a bar, and the buttons: Expand (a terminal to its next size; a size the rank does
+// not open yet is a grey line at the bottom), Lengthen (a runway), each upgrade (lights, ILS, a jet bridge) with its price or
+// why not, the vehicles (fire trucks, ploughs, fuel trucks) as one buy button each (TerminalCard.buyStep, round 7 · Д+Е), Move,
+// and Demolish with the refund behind ⋯ (a second tap confirms). Its zone shows on the map while it is open (render/map.js).
 // Session 2: a terminal's inside (counters, lanes, booths open and bought, queues, the busiest hour, shops and their
 // brands, charges) and a stand's aircraft come from ui/terminalcard.js, and an aircraft tapped on the map opens a
 // flight's card (openFlight). Session 3: the services a building belongs to (stands, baggage, check-in…) with their
@@ -16,7 +17,7 @@
 
 const Cards = (() => {
   const card = document.getElementById('card');
-  let b = null, lastHtml = '', sure = false, flight = null;
+  let b = null, lastHtml = '', sure = false, flight = null, more = false;   // more: the ⋯ of the card is open (Demolish behind it, round 7 · Д+Е)
   let sureAct = null, askMap = {};     // round 4b · I4: the Lengthen button that asked "Build for X?" and waits for its second tap; the questions of the buttons now
   let previewLen = 0, previews = {};   // round 6 · group 7: the length whose plan the map shows (the one under the pointer, else the first open one) and every length's plan, as the buttons computed them
 
@@ -56,13 +57,28 @@ const Cards = (() => {
     return h;
   }
 
-  // (round 6 · group 1: "the Expand button is far down the card, found late") a terminal's Expand sits at the top of its card, under the
-  // title, with the price of the step, what the bigger size adds to the wages and the upkeep and what it pays back; the reason it cannot
-  // be bought yet is the small line on the button itself
+  // (round 7 · Д+Е, rule 13) the need beside a vehicle's buy button: the fuel trucks against what the supplier's truck had to fuel
+  function vehicleNeed(b, k) {
+    if (b.type !== 'fuel' || k !== 'trucks') return {};
+    const s = Turnaround.fuelInfo().last;
+    if (!s) return {};
+    const lost = Math.round(s.lost / DAYS_PER_MONTH);
+    return lost > 0 ? { need: tr('Short: the supplier\'s truck fuelled {n} a day', { n: fmtNum(lost) }), cls: 'mid' } : { need: tr('Enough: your trucks fuelled every flight'), cls: 'ok' };
+  }
+
+  // a terminal's Expand with the price of the step, what the bigger size adds to the wages and the upkeep and what it pays back. Round 7 · Д+Е (rules 1, 2):
+  // the best action of the card's top block when the hall is full (TerminalCard.best), otherwise among the card's buttons; a size the rank does not open yet is
+  // only a grey line at the bottom: "Large — from rank 5 (1 740 M)" (expandLocked)
+  function expandLocked(b) {
+    const next = TERMINALS[b.kind][b.size + 1];
+    if (!next || game.rank >= next.unlock) return '';
+    const c = expandCheck(b);
+    return '<p class="fine locked">🔒 ' + tr('{size} — from rank {n} ({price})', { size: trIn('size', TERMINAL_SIZE_NAMES[b.size + 1]), n: next.unlock, price: fmtMoney(Math.round(c.cost)) }) + '</p>';
+  }
   function expandHtml(b) {
     let html = '';
     const c = expandCheck(b), next = trIn('size', TERMINAL_SIZE_NAMES[b.size + 1]);
-    html += '<div class="acts expandTop">' + act('expand', tr('Expand to {size}', { size: next.toLowerCase() }) + ' · ' + tr('{n} nights', { n: c.nights }), c.cost, c.ok, Lacks.text(c), c.ok ? 'main' : '') + '</div>';
+    html += act('expand', tr('Expand to {size}', { size: next.toLowerCase() }) + ' · ' + tr('{n} nights', { n: c.nights }), c.cost, c.ok, Lacks.text(c));
     // round 4 · B34: what the bigger size adds to the wages and the upkeep, and what it pays back (the price difference, not a new terminal's price)
     const iv = b.build ? null : Invest.expand(b);
     if (iv) {
@@ -76,7 +92,7 @@ const Cards = (() => {
     if (flight) { renderFlight(); return; }
     if (!b) return;
     const d = BUILDINGS[b.type];
-    let html = '<h2>' + (ICON[b.type] || '') + ' ' + tr(bName(b)) + '<button class="x" data-act="close" aria-label="' + tr('Close') + '">✖</button></h2>';
+    let html = '<h2>' + (ICON[b.type] || '') + ' ' + bTitle(b) + '<button class="x" data-act="close" aria-label="' + tr('Close') + '">✖</button></h2>';
     html += '<p class="sub">' + tr(d.gives) + '</p>';
     // under construction
     if (b.build) {
@@ -87,7 +103,6 @@ const Cards = (() => {
       else what = left === 1 ? tr('Under construction: ready tomorrow night') : tr('Under construction: ready in {n} nights', { n: left });
       html += '<div class="building">🏗️ ' + what + '<div class="bar"><div style="width:' + Math.round(f * 100) + '%"></div></div></div>';
     }
-    if (b.type === 'terminal' && b.size < 2) html += expandHtml(b);
     // the numbers
     if (b.type === 'terminal') {
       html += TerminalCard.terminal(b);
@@ -181,17 +196,20 @@ const Cards = (() => {
         html += act(id, q || tr('Lengthen to {len} m', { len: fmtNum(len) }), c.cost, c.ok, Lacks.text({ ok: false, reason: why, cost: c.cost, needs: c.needs }, { price: !!c.needs }), c.ok ? (q ? 'main sure' : 'main') : '') + (c.ok ? noise(c) : '');
       }
     }
-    const ups = d.upgrades || {};
+    const ups = d.upgrades || {}, best = b.type === 'terminal' ? TerminalCard.best : null;
     for (const k in ups) {
       const u = ups[k], c = upgradeCheck(b, k);
       if (u.size !== undefined && b.size < u.size) continue;   // (the refit waits for a bigger size)
+      if (k === 'refit' && best && best.kind === 'refit') continue;   // (it is the card's best action, at the top)
       const lvl = u.max > 1 ? ' (' + c.level + ' / ' + u.max + ')' : '';
       if (c.level >= u.max) { html += '<p class="fine">✔ ' + tr(u.name) + lvl + '</p>'; continue; }
+      // (round 7 · Д+Е, rule 13) the vehicles (fire trucks, fuel trucks, ploughs) are one button, the biggest step the money allows, the need beside it
+      if (u.max > 1 && k !== 'refit') { html += TerminalCard.buyStep((n) => upgradePlan(b, k, n), (n) => 'upn:' + k + ':' + (n === Infinity ? 'all' : n), Object.assign({ head: tr(u.name) + lvl }, vehicleNeed(b, k))); continue; }
       // (playtest round 4 · D22) the refit says what a level gives: "Refit: +20 % capacity (0 / 2)"
       html += act('up:' + k, (k === 'refit' ? tr('Refit: +{p} % capacity', { p: Math.round(REFIT_K * 100) }) : tr(u.name)) + lvl, c.cost, c.ok, Lacks.text(c));
-      // (round 6 · group 5) the vehicles (fuel trucks, ploughs) are up to eight levels: ten at a time or all, the total on the button
-      if (u.max > BULK_SHOW_ROOM) html += TerminalCard.bulkRow((n) => upgradePlan(b, k, n), (n) => 'upn:' + k + ':' + (n === Infinity ? 'all' : n));
     }
+    // a terminal's next size: a button when the rank opens it (unless it is the best action, at the top)
+    if (b.type === 'terminal' && b.size < 2 && game.rank >= TERMINALS[b.kind][b.size + 1].unlock && !(best && best.kind === 'expand')) html += expandHtml(b);
     {
       // (round 5 · H6) the Move row is there while a new building is being built (it keeps its nights); a terminal growing or a
       // runway being lengthened says "Wait until it is built"
@@ -204,8 +222,13 @@ const Cards = (() => {
           tr('the game stops at night') + '</small></button>';
       }
     }
+    html += '</div>';
+    // (round 7 · Д+Е, rule 2) the size the rank does not open yet: a grey line at the bottom
+    if (b.type === 'terminal' && b.size < 2) html += expandLocked(b);
+    // (round 7 · Д+Е) Demolish apart from Move, behind ⋯: a thumb going for Move never lands on it
     const refund = Math.round(b.value * DEMOLISH_REFUND);
-    html += '<button class="act ' + (sure ? 'sure' : 'danger') + '" data-act="demolish"><span>' + (sure ? tr('Sure? Demolish') : tr('Demolish')) + '</span><small>' +
+    html += '<div class="acts moreActs"><button class="act moreBtn" data-act="more" aria-expanded="' + more + '"><span>⋯ ' + tr('More') + '</span></button>';
+    if (more) html += '<button class="act ' + (sure ? 'sure' : 'danger') + '" data-act="demolish"><span>' + (sure ? tr('Sure? Demolish') : tr('Demolish')) + '</span><small>' +
       tr('+{money} back', { money: fmtMoney(refund) }) + '</small></button>';
     html += '</div>';
     // (round 6 · group 7) what the map shows for the plan, in words: green = the new runway, amber = land to buy, blue = water to fill
@@ -241,9 +264,12 @@ const Cards = (() => {
     if (a.startsWith('ops:')) { openScreen('services', { dom: a.slice(4) }); return; }
     if (TerminalCard.click(a, b, flight)) { if (a === 'chooseStand') close(); else render(); return; }
     if (!b) return;
+    if (a === 'more') { more = !more; sure = false; render(); Sfx.click(); return; }
+    // (round 7 · Д+Е) the card's best action can be a tool: a baggage hall, another terminal of its kind
+    if (a.startsWith('tool:')) { close(); if (!BuildBar.isOpen) BuildBar.toggle(); BuildBar.pick(a.slice(5), true); return; }
     if (a === 'demolish') {
       if (!sure) { sure = true; render(); return; }
-      const name = tr(bName(b));
+      const name = bTitle(b);
       const r = Actions.demolish(b.id);
       if (r.ok) Hud.banner(tr('{name} demolished: +{money} back', { name, money: fmtMoney(r.refund) }));
       close();
@@ -277,7 +303,7 @@ const Cards = (() => {
     render();
   });
 
-  function open(building) { b = building; flight = null; sure = false; sureAct = null; lastHtml = ''; previewLen = 0; previews = {}; TerminalCard.reset(); card.hidden = false; render(); }
+  function open(building) { b = building; flight = null; sure = false; more = false; sureAct = null; lastHtml = ''; previewLen = 0; previews = {}; TerminalCard.reset(); card.hidden = false; render(); }
   function openFlight(f) { flight = f; b = null; sure = false; lastHtml = ''; card.hidden = false; render(); }
   function close() { b = null; flight = null; sure = false; sureAct = null; card.hidden = true; }
   function refresh() {

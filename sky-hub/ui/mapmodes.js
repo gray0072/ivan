@@ -3,7 +3,7 @@
 // Sky Hub — the map's modes (SPEC.md › Screens › Game: "Map modes: noise, queues, bottlenecks, roofless"): one of
 // Noise (key N: the runways' noise footprints, session 1), Queues (a badge over each terminal with its check-in,
 // security and passport waits in minutes, green / amber / red) and Bottlenecks (the places of the bottleneck line
-// outlined on the map, its line in a legend: Market.summary().line), picked from the 🗺️ button's little menu; and the
+// outlined on the map, one line in a legend: served of demand, how many, and the list's place — Development; round 7 · Д+Е), picked from the 🗺️ button's little menu; and the
 // roofless view (key R, its own button) on top of any of them: the terminals drawn with their roof off, the crowds
 // inside. The badges are page elements placed over the map every frame. game.js reads MapModes.view() for the map.
 
@@ -54,7 +54,8 @@ const MapModes = (() => {
       const now = performance.now() / 1000;
       if (now - shortT > BOTTLENECK_REFRESH_S) {
         shortT = now;
-        try { const s = Market.summary(); short = s.short; line = s.line; } catch (e) { short = []; line = ''; }
+        // (round 7 · Д+Е, rule 6) the places are outlined on the map; the legend is one line, the list lives in Development (D)
+        try { const s = Market.summary(), B = Market.blocks(); short = s.short; line = B.head + ' · ' + (B.none || tr('{n} bottleneck|{n} bottlenecks', { n: B.count }) + ' · ' + tr('the list: Development (D)')); } catch (e) { short = []; line = ''; }
         const L = el('bottleLegend');
         if (L.textContent !== '🚧 ' + line) L.textContent = '🚧 ' + line;
         L.hidden = false;
@@ -72,7 +73,9 @@ const MapModes = (() => {
       const w = game.day && game.phase === 'day' ? Terminal.crowd(b).waits : { checkin: 0, security: 0, passport: 0 };
       const parts = [['🧳', w.checkin], ['🛂', w.security]];
       if (Terminal.hasPassport(b)) parts.push(['🛃', w.passport]);
-      let html = parts.map(([i, m]) => '<span class="' + colour(m) + '">' + i + ' ' + tr('{m} min', { m: Math.round(m) }) + '</span>').join('');
+      // (round 7 · Д+Е) the terminal's number when two of its kind and size stand, as on its card and in the advice
+      const no = bNumber(b);
+      let html = (no ? '<b class="qNo">' + no + '</b>' : '') + parts.map(([i, m]) => '<span class="' + colour(m) + '">' + i + ' ' + tr('{m} min', { m: Math.round(m) }) + '</span>').join('');
       // (round 6 · group 3) the terminal's load at its busiest hour, with its queues: a glance says which one to expand
       try { const L = Market.terminalLoad(b); if (L.rows.some((r) => r.need > 0)) html += '<span class="' + L.state + '" title="' + tr('Load at the busiest hour: {what}', { what: L.worst.label }) + '">📊 ' + Math.round(L.ratio * 100) + ' %</span>'; } catch (e) { /* no flights yet */ }
       if (e.dataset.h !== html) { e.dataset.h = html; e.innerHTML = html; }

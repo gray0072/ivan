@@ -126,13 +126,14 @@ const Meters = {
     return { target: clamp(NEIGH_BASE - noise - cars + jobs + transit, 0, 100), noise, cars, jobs, transit, houses };
   },
   // (playtest round 4 · D24) Neighbours' parts as a line: "Noise −12, cars −5, jobs +3, bus stop +3" (n: neighboursTarget(); zeros left out)
+  // (round 7 · Д+Е) each part with its icon, joined by " · ": "🔊 noise −40 · 🚗 cars −15 · 💼 jobs +15 · 🚌 bus or train +3"
   neighboursParts(n) {
     const out = [], r = Math.round;
-    if (r(n.noise) > 0) out.push(tr('Noise −{n}', { n: r(n.noise) }));
-    if (r(n.cars) > 0) out.push(tr('cars −{n}', { n: r(n.cars) }));
-    if (r(n.jobs) > 0) out.push(tr('jobs +{n}', { n: r(n.jobs) }));
-    if (r(n.transit) > 0) out.push(tr('bus or train +{n}', { n: r(n.transit) }));
-    return out.join(', ');
+    if (r(n.noise) > 0) out.push('🔊 ' + tr('noise −{n}', { n: r(n.noise) }));
+    if (r(n.cars) > 0) out.push('🚗 ' + tr('cars −{n}', { n: r(n.cars) }));
+    if (r(n.jobs) > 0) out.push('💼 ' + tr('jobs +{n}', { n: r(n.jobs) }));
+    if (r(n.transit) > 0) out.push('🚌 ' + tr('bus or train +{n}', { n: r(n.transit) }));
+    return out.join(' · ');
   },
   // what would raise Neighbours: [text] — buying the houses under the noise (rank 3), a bus stop +3, the railway +8, the noise programme (rank 5);
   // what the rank has not opened yet says its rank

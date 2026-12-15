@@ -139,12 +139,25 @@ function fmtDec(v, dec = 1) {
   return fmtNum(r, Number.isInteger(r) ? 0 : dec);
 }
 
-// money, no currency: under 10 000 whole ("4 700"), then thousands ("35 k"), then millions ("120 M", "1.5 M" under 10 M)
+// (round 7 · Д+Е, rule 8) a count a child can read — passengers, people, cars: exact under 10 000, then to the hundred ("10 700"), from a million in millions with one
+// decimal ("1.5 M", "14.7 M"; the money's unit word of the language)
+function fmtCount(v) {
+  const u = MONEY_UNITS[I18N.lang] || MONEY_UNITS.en, a = Math.abs(v), sign = v < 0 && Math.round(a) ? '−' : '';
+  if (a < 10000) return sign + fmtNum(a);
+  if (a < 999500) return sign + fmtNum(Math.round(a / 100) * 100);
+  return sign + fmtDec(a / 1e6, a < 1e8 ? 1 : 0) + NBSP + u.m;
+}
+
+// money, no currency, always with a unit (round 7 · Д+Е, rule 8: a bare "570" or "4 333" read as millions): 0 is "0", under 1 000 "< 1 k", under 10 000
+// thousands with one decimal ("4.7 k"), then thousands ("35 k"), then millions ("120 M", "1.5 M" under 10 M)
 function fmtMoney(v) {
   const u = MONEY_UNITS[I18N.lang] || MONEY_UNITS.en;
   const neg = v < 0, a = Math.abs(v);
   const sign = neg && Math.round(a) !== 0 ? '−' : '';
-  if (a < 10000) return sign + fmtNum(a);
+  if (Math.round(a) === 0) return '0';
+  if (a < 1000) return (neg ? '> −1' : '< 1') + NBSP + u.k;
+  if (a < 9950) return sign + fmtDec(a / 1000, 1) + NBSP + u.k;
+  if (a < 10000) return sign + fmtNum(10) + NBSP + u.k;
   if (a < 999500) return sign + fmtNum(Math.round(a / 1000)) + NBSP + u.k;
   const m = a / 1e6;
   const oneDec = m < 10 && Math.round(m * 10) % 10 !== 0;

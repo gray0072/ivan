@@ -4,7 +4,7 @@
 // offer (game.offer: the airline's logo, its kind, the flights a day it wants on which aircraft, the charges it would
 // pay, the three terms → Accept / a discount / a partnership / Not now; round 7 · group G: the first offer before rank 2 is one deal, Accept and its year), who flies here (logo, kind, flights a
 // day, aircraft, mood, its terminal, a discount running), "Who comes if…" (Airlines.whoComes(): what each next one
-// lacks; round 7 · group G: only the airlines whose blockers open at this rank or the next, the later kinds one line a rank) and the market's bottleneck line (Market.summary().line). Also the small notice on the map when an offer
+// lacks; round 7 · group G: only the airlines whose blockers open at this rank or the next, the later kinds one line a rank) and the market in one line that leads to Development's bottlenecks (Market.blocks, round 7 · Д+Е). Also the small notice on the map when an offer
 // arrives, which opens this screen. game.js opens it through openScreen('airlines').
 
 const AirlinesScreen = (() => {
@@ -49,7 +49,7 @@ const AirlinesScreen = (() => {
     h += '<div class="facts">' +
       '<div><span>' + esc(tr('Flights a day')) + '</span><b>' + o.flights + '</b></div>' +
       '<div><span>' + esc(tr('Aircraft')) + '</span><b>' + esc(typeName(o.type)) + '</b></div>' +
-      '<div><span>' + esc(tr('Terminal')) + '</span><b>' + esc(t ? tr(bName(t)) : tr('none needed')) + (o.fallback ? ' ⚠️' : '') + '</b></div>' +
+      '<div><span>' + esc(tr('Terminal')) + '</span><b>' + esc(t ? bTitle(t) : tr('none needed')) + (o.fallback ? ' ⚠️' : '') + '</b></div>' +
       '<div><span>' + esc(tr('Charges')) + '</span><b>' + esc(tr(CHARGE_NAMES[o.charges] || 'Normal')) + '</b></div></div>';
     if (o.fallback) h += '<p class="warn">⚠️ ' + esc(tr('No terminal of its own kind: it flies from another one and is less happy')) + '</p>';
     // round 4 · B32: what each answer brings a month (a rough figure: the airline's flights at this airport's income per flight, less what they cost), now and in its season
@@ -64,7 +64,7 @@ const AirlinesScreen = (() => {
         '<div class="btnRow"><button class="btn secondary" data-offer="no">' + esc(tr('Not now')) + '</button></div></div>';
     }
     if (ev && ev.full) h += '<p class="warn">' + esc(tr('The airport is short of what it would use: its flights may have no room, so the figures are cut and the flights a deal adds are not counted')) + '</p>';
-    // (round 6 · group 6) the terms to choose from: what each gives now and later, in the airport's own money; the best of each column is marked
+    // (round 6 · group 6) the terms to choose from: what each gives now and later, in the airport's own money; round 7 · Д+Е: the sums in one table under the terms
     const T = Airlines.terms(o), keys = Object.keys(T), H = OFFER_HORIZONS;
     const best = {};
     if (ev) {
@@ -76,24 +76,24 @@ const AirlinesScreen = (() => {
       : tr('Pick what you want first. A discount costs you fees now and pays back with the flights the airline adds when the deal ends; full fees give the most money at first. The figures are for this airport as it is now.')) + '</p>';
     h += '<div class="offerTerms">';
     for (const k of keys) {
-      const t = T[k], v = ev && ev[k], tags = [];
-      if (ev && keys.length > 1) {
-        if (best.first === k) tags.push(tr('Most money in the first year'));
-        if (best.long === k) tags.push(tr('Most money in 3 years'));
-        if (best.far === k) tags.push(tr('Most money in 5 years'));
-        if (best.flights === k && ev[k].after > ev.accept.after) tags.push(tr('Most flights later'));
-      }
+      const t = T[k];
       h += '<div class="term' + (k === 'accept' ? ' first' : '') + '"><button class="btn' + (k === 'accept' ? ' primary' : '') + '" data-offer="' + k + '">' + esc(t.old ? tr('Discount for {y} years', { y: Math.round(t.months / 12) }) + ' (' + tr('+1 flight, −{p} % fees', { p: Math.round(t.cut * 100) }) + ')' : names[k]) + '</button><ul>' +
         '<li>' + esc(tr('{n} flight a day now|{n} flights a day now', { n: t.flights })) + '</li>' +
         '<li>' + esc(t.cut ? tr('Fees −{p} % for {m} months', { p: Math.round(t.cut * 100), m: t.months }) : tr('Full fees')) + '</li>' +
         (t.bonus ? '<li>' + esc(tr('When it ends: +{n} flight a day ({t} in all)|When it ends: +{n} flights a day ({t} in all)', { n: t.bonus, t: t.flights + t.bonus })) + '</li>' : '');
-      if (v) {
-        h += '<li class="money">' + esc(tr('Takes in: {a} in {h1} months, {b} in {h2} months, {c} in {h3} months', { a: fmtMoney(v.total[H[0]]), h1: H[0], b: fmtMoney(v.total[H[1]]), h2: H[1], c: fmtMoney(v.total[H[2]]), h3: H[2] })) + '</li>';
-        if (k !== 'accept') h += '<li class="vs">' + esc(tr('Against full fees: {a} in {h1} months, {b} in {h2} months, {c} in {h3} months', { a: sign(v.vs[H[0]]), h1: H[0], b: sign(v.vs[H[1]]), h2: H[1], c: sign(v.vs[H[2]]), h3: H[2] })) + '</li>';
-      }
-      h += '</ul>' + (tags.length ? '<span class="chipT">' + tags.map(esc).join(' · ') + '</span>' : '') + '</div>';
+      h += '</ul></div>';
     }
-    h += '</div><div class="btnRow"><button class="btn secondary" data-offer="no">' + esc(tr('Not now')) + '</button></div></div>';
+    h += '</div>';
+    // (round 7 · Д+Е, rule 9: "compare in a table") what each deal takes in over 1, 3 and 5 years and the flights a day once it ends, the best of each column ★
+    if (ev) {
+      const cell = (v, on) => '<td' + (on ? ' class="best"' : '') + '>' + v + (on ? ' ★' : '') + '</td>';
+      h += '<table class="offerTbl"><tr><th></th>' + H.map((m) => '<th>' + esc(Ranks.monthsText(m)) + '</th>').join('') + '<th>' + esc(tr('flights later')) + '</th></tr>' +
+        keys.map((k) => { const t = T[k], v = ev[k], name = k === 'accept' ? tr('Full fees') : t.old ? tr('Discount for {y} years', { y: Math.round(t.months / 12) }) : names[k];
+          return '<tr><td>' + esc(name) + '</td>' + cell(fmtMoney(v.total[H[0]]), keys.length > 1 && best.first === k) + cell(fmtMoney(v.total[H[1]]), keys.length > 1 && best.long === k) +
+            cell(fmtMoney(v.total[H[2]]), keys.length > 1 && best.far === k) + cell(String(t.flights + (t.bonus || 0)), keys.length > 1 && best.flights === k && v.after > ev.accept.after) + '</tr>'; }).join('') + '</table>' +
+        '<p class="fine">' + esc(tr('★ the most in its column')) + '</p>';
+    }
+    h += '<div class="btnRow"><button class="btn secondary" data-offer="no">' + esc(tr('Not now')) + '</button></div></div>';
     return h;
   }
 
@@ -123,7 +123,7 @@ const AirlinesScreen = (() => {
         const disc = al.disc && game.month < al.disc.until ? ' · ' + (al.disc.bonus ? tr('discount {p} % until {date}, then +{n} flight|discount {p} % until {date}, then +{n} flights', { p: Math.round(al.disc.share * 100), date: Calendar.label(al.disc.until, 'gen'), n: al.disc.bonus }) : tr('discount {p} % until {date}', { p: Math.round(al.disc.share * 100), date: Calendar.label(al.disc.until, 'gen') })) : '';
         const why = Airlines.moodWhy(id);   // (playtest round 4 · D44: the cause beside the mood)
         h += '<div class="al">' + logo(id, 40) + '<div class="alMain"><b>' + esc(label(id)) + '</b><span class="muted">' + esc(kindName(id)) + ' · ' +
-          esc(typeName(al.type)) + (t ? ' · ' + esc(tr(bName(t))) : '') + esc(disc) + (al.fallback ? ' ⚠️' : '') + '</span>' +
+          esc(typeName(al.type)) + (t ? ' · ' + esc(bTitle(t)) : '') + esc(disc) + (al.fallback ? ' ⚠️' : '') + '</span>' +
           (why ? '<span class="moodWhy">' + esc(tr('Mood: {why}', { why })) + '</span>' : '') + '</div>' +
           '<div class="alNum"><b>' + Airlines.flightsToday(id) + '</b><span class="muted">' + esc(tr('a day')) + '</span></div>' + mood(al.mood) + '</div>';
       }
@@ -150,10 +150,11 @@ const AirlinesScreen = (() => {
       for (const L of who.later) h += '<p class="fine whoLater">🔒 ' + esc(tr('{kinds} — from rank {n}', { kinds: L.kinds.map((k) => tr(AIRLINE_KINDS[k].name)).join(', '), n: L.rank })) + '</p>';
       h += '</div>';
     }
-    // the market: what is short and who is not served
-    let line = '', seg = '';
-    try { line = Market.summary().line; seg = Market.unservedLine(); } catch (e) { line = ''; }
-    if (line) h += '<h3>' + esc(tr('The market')) + '</h3><p class="marketLine">🚧 ' + esc(line) + '</p>' + (seg ? '<p class="marketLine segLine">👥 ' + esc(seg) + '</p>' : '');
+    // the market in one line (round 7 · Д+Е, rule 6: the bottlenecks live in Development; this line leads there)
+    let B = null;
+    try { B = Market.blocks(); } catch (e) { B = null; }
+    if (B) h += '<h3>' + esc(tr('The market')) + '</h3><p class="marketLine">🚧 ' + esc(B.head + ' · ' + (B.none || tr('{n} bottleneck|{n} bottlenecks', { n: B.count }))) +
+      ' <button class="btn small" data-act="blocks">' + esc(tr('Development')) + ' ▸</button></p>';
     setHtml(panel, h);
     paintLogos();
   }
@@ -162,6 +163,7 @@ const AirlinesScreen = (() => {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.act === 'close') { closeScreen(); return; }
+    if (b.dataset.act === 'blocks') { openScreen('development', { focus: 'blocks' }); return; }
     if (b.dataset.kf) { filter = b.dataset.kf; Sfx.click(); render(); return; }
     if (b.dataset.offer) {
       const o = game.offer, r = Actions.answerOffer(b.dataset.offer);

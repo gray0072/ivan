@@ -1,12 +1,12 @@
 'use strict';
 
 // Sky Hub — the inside of the cards (SPEC.md › Screens: "The terminal's card (inside: counters, lanes, booths, shops,
-// capacity and the load at the peak)"): a terminal's check-in counters, security lanes and passport booths —
-// installed and open, − / + to close or open one (Actions.setOpen), Buy one more with its price (Actions.buyDesk) and, when more than
-// BULK_SHOW_ROOM can still be bought (a big airport), Buy 10 and Buy all with the total on the button (Actions.buyDesks; also the jet
-// bridges of the contact stands, Actions.bridges, and a card's vehicles, Actions.upgradeMany: bulkRow) — the
-// queues now in minutes, today's busiest hour against its capacity, its shop places with their brands' signs
-// (BrandArt) and a picker of the brands that fit (Actions.setShop), its kind's charges (Actions.setCharges); a stand's
+// capacity and the load at the peak)"): a terminal's best action now (Market.terminalBest, round 7 · Д+Е), its load at the
+// busiest hour, its check-in counters, security lanes and passport booths — installed and open, − / + to close or open one
+// (Actions.setOpen) and one buy button each, the biggest step the money allows (buyStep: Buy all / Buy 10 / Buy 1, Actions.buyDesks;
+// also the jet bridges of the E and F stands, Actions.bridges, and a card's vehicles, Actions.upgradeMany) with the need beside it — the
+// queues now in minutes, its shop places with their brands' signs (BrandArt) and a picker of the brands that fit
+// (Actions.setShop) and its kind's charges as a table (Actions.setCharges, feesTable; Money uses it too), both folded; a stand's
 // aircraft on it (or the flight it is kept for); a flight's card (an aircraft tapped on the map). ui/cards.js puts
 // these into its card and passes the buttons' clicks here.
 
@@ -35,34 +35,34 @@ const TerminalCard = (() => {
     return Math.max(...h);
   }
 
+  // (round 7 · Д+Е, rule 1) the terminal's card from the top: the one best action now (Market.terminalBest), the load bars, the desks with one buy button
+  // each (rule 13) and the need beside it, the jet bridges of the E and F stands, then the shops and the charges folded; the bigger size, Move and
+  // Demolish are ui/cards.js's (at the bottom: the locked size a grey line, Demolish behind ⋯)
+  let lastBest = null;
+  const folds = new Set();   // the folds of the card the player opened (the shops, the charges): kept while the game runs
+  function fold(id, head, body) {
+    const on = folds.has(id);
+    return '<button class="cardFold' + (on ? ' on' : '') + '" data-act="fold:' + id + '" aria-expanded="' + on + '"><span>' + head + '</span><b>' + (on ? '▾' : '▸') + '</b></button>' + (on ? '<div class="cardFoldBody">' + body + '</div>' : '');
+  }
   function terminal(b) {
     const T = terminalDef(b), working = Construction.working(b), day = !!game.day && game.phase === 'day';
-    let h = row(tr('Kind'), trIn('terminal', TERMINAL_KINDS[b.kind].name) + ' · ' + trIn('size', TERMINAL_SIZE_NAMES[b.size]));
-    h += row(tr('Gates'), String(T.gates));
-    // (round 6 · group 3) the jet bridges as they really are: bought on the stands next to this terminal, not a number of the terminal
-    const next = Stands.list().filter((s) => s.term === b.id);
-    if (next.length) h += row(tr('Contact stands'), tr('{n} · {m} with a jet bridge', { n: next.length, m: next.filter((s) => s.bridge).length }));
-    // (round 6 · group 5) a jet bridge for every contact stand at a big terminal: the E and F stands first (the long-haul airlines need those)
-    if (next.length && Construction.working(b) && BUILDINGS.standC.upgrades.bridge.unlock <= game.rank) {
-      const rowB = bulkRow((n) => Stands.bridgePlan(b.id, n), (n) => 'bridges:' + (n === Infinity ? 'all' : n));
-      if (rowB) h += '<p class="fine bulkHead">' + esc(tr('{n} contact stands have no jet bridge. Buy them in a row, the E and F stands first:', { n: Stands.bridgePlan(b.id, Infinity).room })) + '</p>' + rowB;
+    let h = '';
+    lastBest = null;
+    let L = null;
+    if (working) { try { L = Market.terminalLoad(b); } catch (e) { L = null; } }
+    if (working && L) { lastBest = Market.terminalBest(b, L); h += bestHtml(b, lastBest); }
+    if (!working) {
+      h += row(tr('Gates'), String(T.gates));
+      return h + row(tr('Passengers an hour'), fmtNum(terminalCapacity(b)) + (b.build ? ' / ' + fmtNum(T.paxHour) : ''));
     }
-    const cap = terminalCapacity(b);
-    h += row(tr('Passengers an hour'), fmtNum(cap) + (b.build ? ' / ' + fmtNum(T.paxHour) : ''));
-    if (day && working) {
-      const pk = peak(b);
-      h += row(tr('Today\'s busiest hour'), '<span class="' + (pk > cap ? 'bad' : pk > cap * 0.8 ? 'mid' : 'ok') + '">' + fmtNum(pk) + '</span> / ' + fmtNum(cap));
-    }
-    if (!working) return h;
-    h += loadHtml(b);
-    // the desks
+    if (L) h += loadHtml(b, L);
+    // the desks: installed and open, − / +, the queue now, and one buy button with the need beside it
     const max = Terminal.max(b), crowd = day ? Terminal.crowd(b) : null;
     h += '<div class="desks">';
     for (const [what, label, q] of DESKS) {
       if (!max[what] && what === 'booths') continue;
       if (what === 'booths' && !Terminal.hasPassport(b) && !Terminal.installed(b, 'booths') && !max.booths) continue;
       const inst = Terminal.installed(b, what), use = Terminal.usable(b, what), open = day ? Terminal.open(b, what) : 0;
-      const buy = Terminal.buyCheck(b, what);
       const wait = crowd ? Math.round(crowd.waits[q] || 0) : 0, people = crowd ? crowd[q] : 0;
       h += '<div class="desk"><div class="deskHead"><span>' + esc(tr(label)) + '</span><small>' +
         esc(tr('{i} of {m} installed', { i: inst, m: max[what] })) + '</small></div>';
@@ -70,96 +70,139 @@ const TerminalCard = (() => {
         '<b class="openN">' + esc(tr('{n} open', { n: open })) + (use < inst ? ' <small>(' + esc(tr('{n} usable', { n: use })) + ')</small>' : '') + '</b>' +
         '<button class="mini" data-act="open:' + what + ':1"' + (day && open < use ? '' : ' disabled') + ' aria-label="' + esc(tr('Open one')) + '">+</button>' +
         '<span class="q ' + (wait <= QUEUE_BADGE_OK ? 'ok' : wait <= QUEUE_BADGE_BAD ? 'mid' : 'bad') + '">' + (day ? esc(tr('queue {m} min · {n} people', { m: wait, n: people })) : '') + '</span></div>';
-      if (inst < max[what]) {
-        h += '<button class="act" data-act="buy:' + what + '"' + (buy.ok ? '' : ' disabled') + '><span>' + esc(tr('Buy one more')) + '</span><small>' +
-          (buy.ok ? fmtMoney(buy.cost) : esc(Lacks.text(buy))) + '</small></button>';
-        // (round 6 · group 5) a big airport has dozens to buy: ten at a time or all of them, the total on the button
-        h += bulkRow((n) => Terminal.buyPlan(b, what, n), (n) => 'buyn:' + what + ':' + (n === Infinity ? 'all' : n));
-      }
+      if (inst < max[what]) h += buyStep((n) => Terminal.buyPlan(b, what, n), (n) => 'buyn:' + what + ':' + (n === Infinity ? 'all' : n), deskNeed(b, what, L));
       h += '</div>';
     }
     h += '</div>';
     if (!day) h += '<p class="fine">' + esc(tr('Desks open and close during the played day.')) + '</p>';
     // (playtest round 4 · D44) installed against open, and why an open desk is paid for
     h += '<p class="fine">' + esc(tr('Installed desks are built; only the open ones work, and each open hour is paid (the "Desks open" cost line in 🪙 Money). Open one before a queue forms.')) + '</p>';
-    // the shops
+    // (round 7 · Д+Е) the jet bridges: below the desks, only the E and F stands (where they open the long-haul flights; a C stand's own card sells its bridge)
+    const next = Stands.list().filter((s) => s.term === b.id);
+    if (next.length) h += row(tr('Contact stands'), tr('{n} · {m} with a jet bridge', { n: next.length, m: next.filter((s) => s.bridge).length }));
+    if (next.length && BUILDINGS.standC.upgrades.bridge.unlock <= game.rank) {
+      const lack = Stands.bridgePlan(b.id, Infinity).room;
+      if (lack) h += buyStep((n) => Stands.bridgePlan(b.id, n), (n) => 'bridges:' + (n === Infinity ? 'all' : n),
+        { head: tr('Jet bridges'), need: tr('{n} E or F stand without a jet bridge: the long-haul airlines need one|{n} E or F stands without a jet bridge: the long-haul airlines need one', { n: lack }), cls: 'mid' });
+    }
+    // the shops, folded: the head says what they bring
     Terminal.ensure(b);
     if (b.shops.length) {
-      h += '<h3>' + esc(tr('Shops and cafés')) + '</h3>' + shopsSummary(b) + '<div class="shops">';
-      b.shops.forEach((id, i) => {
-        const br = id && BRANDS[id];
-        const img = br && typeof BrandArt !== 'undefined' ? '<img alt="" src="' + BrandArt.url(br, 150, 34) + '" width="110" height="25">' : '<span class="toLet">' + esc(tr('To let')) + '</span>';
-        h += '<button class="shop' + (picker === i ? ' on' : '') + '" data-act="shop:' + i + '">' + img + '<small>' + esc(tr(SIZE_NAMES[Terminal.placeSize(b, i)])) + '</small></button>';
-        if (picker === i) {
-          // (round 5 · J5) every brand with what it pays and earns (the best earners first), a chip for each kind in the list
-          const all = Terminal.brandsFor(b, i, true).filter((x) => x !== id), kinds = Object.keys(BRAND_KIND_NAMES).filter((k) => all.some((x) => BRANDS[x].kind === k));
-          if (pickKind !== 'all' && kinds.indexOf(pickKind) < 0) pickKind = 'all';
-          const list = all.filter((x) => pickKind === 'all' || BRANDS[x].kind === pickKind);
-          h += '<div class="brandPick">';
-          h += '<p class="fine pickNote">' + esc(id ? tr('Another tenant: it pays its own rent, and its customers spend their own way. You pay nothing either way.') : tr('A tenant pays you rent every month, and its customers add to what passengers spend with you. You pay nothing: no fit-out, no wages, no upkeep.')) + '</p>';
-          if (kinds.length > 1) h += '<div class="brandKinds">' + [['all', tr('All')]].concat(kinds.map((k) => [k, tr(BRAND_KIND_NAMES[k])]))
-            .map(([k, n]) => '<button class="chipK' + (pickKind === k ? ' on' : '') + '" data-act="bkind:' + k + '">' + esc(n) + '</button>').join('') + '</div>';
-          // (round 5 · group 2) what each one brings you a month, in money: its rent (the tenant pays you) + what its customers add to your takings; against the brand there now
-          const now = id ? Terminal.brandMoney(b, i, id) : null;
-          h += list.map((x) => {
-            const br = BRANDS[x], m = Terminal.brandMoney(b, i, x), note = Terminal.brandNote(b, i, x);
-            const flow = Terminal.flowOf(b).length > 0;
-            let vs = '';
-            if (now) { const d = m.total - now.total; vs = '<small class="' + (d >= 0 ? 'ok' : 'bad') + '">' + esc(d >= 0 ? tr('{money} a month more than {name}', { money: fmtMoney(d), name: Terminal.brandName(id) }) : tr('{money} a month less than {name}', { money: fmtMoney(-d), name: Terminal.brandName(id) })) + '</small>'; }
-            return '<button class="brand" data-act="brand:' + i + ':' + x + '" title="' + esc(Terminal.brandName(x) + ' · ' + tr('spend ×{k}', { k: fmtNum(br.spend, 2) })) + '">' +
-              (typeof BrandArt !== 'undefined' ? '<img alt="" src="' + BrandArt.url(br, 150, 34) + '" width="110" height="25">' : '') +
-              '<span class="bInfo"><b>' + esc(Terminal.brandName(x)) + '</b><small class="ok"><b>+' + esc(tr('{money} a month to you', { money: fmtMoney(m.total) })) + '</b></small>' +
-              '<small>' + esc(flow ? tr('{rent} rent paid by the tenant + about {spend} from its customers', { rent: fmtMoney(m.rent), spend: fmtMoney(m.spend) }) : tr('{rent} rent paid by the tenant; its customers add more once passengers come', { rent: fmtMoney(m.rent) })) + '</small>' + vs +
-              (br.fit !== 'all' ? '<small class="bFit">' + esc(tr(BRAND_FIT_NAMES[br.fit])) + '</small>' : '') + (note ? '<small class="bNote">' + esc(note) + '</small>' : '') + '</span></button>';
-          }).join('');
-          if (id) h += '<button class="brand close" data-act="brand:' + i + ':-">' + esc(tr('Close the place')) + '</button>';
-          if (!list.length) h += '<p class="fine">' + esc(tr('No other brand fits this place')) + '</p>';
-          h += '</div>';
-        }
-      });
-      h += '</div>';
+      const sm = Terminal.shopsMoney(b);
+      const head = esc(tr('Shops and cafés')) + ' · <small>' + esc(sm.filled ? '+' + tr('{money} a month', { money: fmtMoney(sm.rent + sm.spend) }) : tr('{n} place of {m} let|{n} places of {m} let', { n: sm.filled, m: sm.places })) + '</small>';
+      h += fold('shops', head, shopsHtml(b));
     }
-    // the charges of its kind
-    const lv = game.charges[b.kind];
-    h += '<div class="row"><span>' + esc(tr('Charges ({kind})', { kind: trIn('terminal', TERMINAL_KINDS[b.kind].name).toLowerCase() })) + '</span></div><div class="seg">' +
-      [['low', 'Low'], ['normal', 'Normal'], ['high', 'High']].map(([k, n]) => '<button class="btn toggle' + (k === lv ? ' on' : '') + '" data-act="charge:' + k + '">' + esc(tr(n)) + '</button>').join('') + '</div>';
-    h += chargeText(b.kind);
+    // the charges of its kind, folded: a table of the three levels (rule 9)
+    const lv = game.charges[b.kind], lvName = { low: 'Low', normal: 'Normal', high: 'High' };
+    h += fold('fees', esc(tr('Charges ({kind})', { kind: trIn('terminal', TERMINAL_KINDS[b.kind].name).toLowerCase() })) + ' · <small>' + esc(tr(lvName[lv])) + '</small>',
+      feesTable(b.kind, (k) => 'data-act="charge:' + k + '"'));
     return h;
   }
+  // the best action of terminalBest as the card's first block: the load line and one button (or a green line when nothing is short)
+  function bestHtml(b, B) {
+    if (!B || B.kind === 'none') return '';
+    if (B.kind === 'ok') return '<p class="bestNow ok">✔ ' + esc(B.why) + '</p>';
+    const LBL = { counters: 'Check-in counters', lanes: 'Security lanes', booths: 'Passport booths' };
+    let label = '', act = '', small = '', poor = false;
+    if (B.kind === 'desks') { label = tr('{what}: buy {n} more', { what: tr(LBL[B.res]), n: B.n }); act = 'buyn:' + B.res + ':' + B.n; }
+    else if (B.kind === 'bags') { label = tr('Build: {name}', { name: tr(BUILDINGS.bagHall.name) }); act = 'tool:bagHall'; }
+    else if (B.kind === 'expand') { label = tr('Expand to {size}', { size: trIn('size', TERMINAL_SIZE_NAMES[b.size + 1]).toLowerCase() }) + ' · ' + tr('{n} nights', { n: TERMINALS[b.kind][b.size + 1].nights }); act = 'expand'; }
+    else if (B.kind === 'refit') { label = tr('Refit: +{p} % capacity', { p: Math.round(REFIT_K * 100) }); act = 'up:refit'; }
+    else {
+      // (the tool opens even without the money — its panel says what is short — but the button is not the yellow one then, and says the price against the money)
+      const t = toolOfBuilding(b), price = t ? BuildBar.toolPrice(t) : 0;
+      label = tr('Build another: {name}', { name: t ? BuildBar.toolName(t) : tr('Terminal') }); act = t ? 'tool:' + t.id : '';
+      poor = !!t && game.money < price;
+      small = !t ? '' : poor ? esc(Lacks.text({ ok: false, reason: tr('Not enough money'), cost: price })) : fmtMoney(price);
+    }
+    if (B.kind !== 'another') small = B.ok ? fmtMoney(B.cost) : esc(Lacks.text(B.lack || { ok: false, reason: tr('Not enough money'), cost: B.cost }));
+    const ok = B.kind === 'another' ? !!act : B.ok;
+    return '<div class="bestNow ' + (Market.terminalLoad(b).state) + '"><p>' + esc(B.why) + '</p>' + (act ? '<button class="act' + (poor ? '' : ' main') + '" data-act="' + act + '"' + (ok ? '' : ' disabled') + '><span>' + esc(label) + '</span><small>' + small + '</small></button>' : '') + '</div>';
+  }
+  // the need beside a desk's buy button: "Enough: 72 % at the busy hour" / "Short by 4: 104 % at the busy hour" (the load row of its kind)
+  function deskNeed(b, what, L) {
+    const r = L && L.rows.find((x) => x.res === what);
+    if (!r || !(r.need > 0)) return null;
+    const p = Math.round(r.ratio * 100), RATE = { counters: DESK_RATE, lanes: LANE_RATE, booths: BOOTH_RATE };
+    if (r.state === 'ok') return { need: tr('Enough: {p} % at the busy hour', { p }), cls: 'ok' };
+    const n = Math.max(1, Math.ceil(r.need / (RATE[what] * 60 * ADVICE_LOAD_TARGET)) - Terminal.usable(b, what));
+    return r.state === 'bad' ? { need: tr('Short by {n}: {p} % at the busy hour', { n, p }), cls: 'bad' } : { need: tr('Getting full: {p} % at the busy hour', { p }), cls: 'mid' };
+  }
 
-  // (round 6 · group 5: "Buy 10 / Buy all, so as not to click 40 times") the row of bulk buttons under a one-by-one button: shown when more than BULK_SHOW_ROOM can still be bought.
-  // `plan(n)` is the sim's plan for n more (n a number or Infinity: Terminal.buyPlan, Stands.bridgePlan, upgradePlan), `act(n)` the data-act of its button. The label is "Buy 10" /
-  // "Buy all (14)" and the line under it the total price; when the money covers fewer it says "Buy 7 of 10" and what the rest costs; when it covers fewer than two it is dim and says what
-  // is short (Lacks), since one is the single button's. A terminal's limit under ten makes it one "Buy all" button.
-  function bulkRow(plan, act) {
+  // (round 7 · Д+Е, rule 13: "a repeated act is one button") wherever several of a thing can be bought — desks, jet bridges, a card's vehicles — ONE button, the biggest
+  // step the money allows: "Buy all (N)" when it covers all that is left, else "Buy 10" when it covers ten, else "Buy 1" (dim with what is short when not even one); the
+  // need or the load beside it (o.need, o.cls) and an optional head (o.head: the thing's name). `plan(n)` is the sim's plan for n more (n a number or Infinity:
+  // Terminal.buyPlan, Stands.bridgePlan, upgradePlan), `act(n)` the data-act of its button. Used by this card and ui/cards.js (the vehicles). The advice recommends only
+  // what is short (sim/advice.js); this button is always there.
+  function buyStep(plan, act, o) {
+    o = o || {};
     const all = plan(Infinity);
-    if (!all || all.room <= BULK_SHOW_ROOM || all.stop === 'build' || all.stop === 'no') return '';
-    const btn = (n) => {
-      const p = n === Infinity ? all : plan(n), ask = n === Infinity ? p.room : n, reach = Math.min(ask, p.room), ok = p.n >= 2;
-      const label = p.n < reach && ok ? tr('Buy {n} of {m}', { n: p.n, m: reach }) : n === Infinity ? tr('Buy all ({n})', { n: ask }) : tr('Buy {n}', { n: ask });
-      const small = ok ? fmtMoney(p.cost) + (p.n < reach ? ' · ' + esc(tr('{k} more cost {rest}', { k: p.left, rest: fmtMoney(p.rest) })) : '') : esc(Lacks.text({ ok: false, reason: tr('Not enough money'), cost: reach * p.unit }));
-      return '<button class="act bulk" data-act="' + act(n) + '"' + (ok ? '' : ' disabled') + '><span>' + esc(label) + '</span><small>' + small + '</small></button>';
-    };
-    return '<div class="bulkRow">' + (all.room > BULK_STEP ? btn(BULK_STEP) : '') + btn(Infinity) + '</div>';
+    if (!all || !(all.room > 0) || (all.stop === 'no' && !all.reason)) return '';
+    const hard = all.stop === 'build' || all.stop === 'no';
+    let n = 1, p;
+    if (!hard && all.room > 1 && all.n >= all.room) { n = Infinity; p = all; }
+    else if (!hard && all.room > BULK_STEP && plan(BULK_STEP).n >= BULK_STEP) { n = BULK_STEP; p = plan(BULK_STEP); }
+    else p = plan(1);
+    const ok = !hard && p.n >= 1;
+    const label = n === Infinity ? tr('Buy all ({n})', { n: all.room }) : tr('Buy {n}', { n });
+    const why = hard ? Lacks.text({ ok: false, reason: all.reason, needs: all.needs }) : Lacks.text({ ok: false, reason: tr('Not enough money'), cost: p.unit || all.unit });
+    const small = ok ? fmtMoney(p.cost) : esc(why);
+    return '<div class="buyStep"><button class="act bulk" data-act="' + act(n) + '"' + (ok ? '' : ' disabled') + '><span>' + (o.head ? '<b>' + esc(o.head) + '</b> · ' : '') + esc(label) + '</span><small>' + small + '</small></button>' +
+      (o.need ? '<small class="need ' + (o.cls || '') + '">' + esc(o.need).replace(/ %/g, '&nbsp;%') + '</small>' : '') + '</div>';
   }
 
   // (round 6 · group 3: "I want to see how loaded the terminal is, to know what to build next") the load at the busiest hour: one bar for the terminal (its
   // tightest resource) and one for each — check-in, security, passport control, the hall, the baggage — with the passengers an hour against what each can
-  // take, the tightest one marked, and one plain line on what to build or upgrade (Market.terminalLoad / terminalAdvice, the same figures as the bottleneck line)
-  function loadHtml(b) {
-    let L;
-    try { L = Market.terminalLoad(b); } catch (e) { return ''; }
+  // take, the tightest one marked (Market.terminalLoad). Round 7 · Д+Е: the one line of what to do is the card's first block (bestHtml), not repeated here
+  function loadHtml(b, L) {
     const anyFlights = L.rows.some((r) => r.need > 0);
     const pc = (r) => Math.round(r.ratio * 100);
     const bar = (r) => '<div class="loadBar"><i class="' + r.state + '" style="width:' + Math.min(100, pc(r)) + '%"></i></div>';
-    let h = '<h3>' + esc(tr('Load at the busiest hour')) + '</h3>';
+    // (the explanation of the bars is the heading's tooltip: the card's text is short)
+    let h = '<h3 title="' + esc(tr('Passengers an hour at the busiest hour against what the terminal can take, by today\'s flights (or this month\'s schedule). Amber from {a} %, red above {b} %: a queue forms there.', { a: Math.round(LOAD_MID * 100), b: Math.round(SHORT_SHARE * 100) })) + '">' + esc(tr('Load at the busiest hour')) + '</h3>';
     if (!anyFlights) return h + '<p class="fine">' + esc(tr('No flights use this terminal yet: nothing to load it.')) + '</p>';
     h += '<div class="loadMain"><b class="' + L.state + '">' + esc(tr('{p} % full', { p: pc(L.worst) })) + '</b>' + bar(L.worst) + '<small>' + esc(tr('tightest: {what}', { what: L.worst.label.toLowerCase() })) + '</small></div>';
     h += '<div class="loadRows">' + L.rows.map((r) => '<div class="loadRow' + (r === L.worst && r.state !== 'ok' ? ' worst' : '') + '"><span>' + esc(r.label) + '</span>' + bar(r) +
       '<b class="' + r.state + '" title="' + esc(tr('{n} an hour at {h}:00, it takes {m}', { n: fmtNum(r.need), h: String(r.hour).padStart(2, '0'), m: fmtNum(r.cap) })) + '">' + pc(r) + ' %</b></div>').join('') + '</div>';
-    h += '<p class="loadAdvice ' + L.state + '">' + esc(Market.terminalAdvice(b, L)) + '</p>';
-    h += '<p class="fine">' + esc(tr('Passengers an hour at the busiest hour against what the terminal can take, by today\'s flights (or this month\'s schedule). Amber from {a} %, red above {b} %: a queue forms there.', { a: Math.round(LOAD_MID * 100), b: Math.round(SHORT_SHARE * 100) })) + '</p>';
     return h;
+  }
+
+  // the shop places with their brands' signs and the picker of the brands that fit
+  function shopsHtml(b) {
+    let h = shopsSummary(b) + '<div class="shops">';
+    b.shops.forEach((id, i) => {
+      const br = id && BRANDS[id];
+      const img = br && typeof BrandArt !== 'undefined' ? '<img alt="" src="' + BrandArt.url(br, 150, 34) + '" width="110" height="25">' : '<span class="toLet">' + esc(tr('To let')) + '</span>';
+      h += '<button class="shop' + (picker === i ? ' on' : '') + '" data-act="shop:' + i + '">' + img + '<small>' + esc(tr(SIZE_NAMES[Terminal.placeSize(b, i)])) + '</small></button>';
+      if (picker === i) h += brandPick(b, i, id);
+    });
+    return h + '</div>';
+  }
+  // (round 5 · J5) every brand with what it pays and earns (the best earners first), a chip for each kind in the list
+  function brandPick(b, i, id) {
+    const all = Terminal.brandsFor(b, i, true).filter((x) => x !== id), kinds = Object.keys(BRAND_KIND_NAMES).filter((k) => all.some((x) => BRANDS[x].kind === k));
+    if (pickKind !== 'all' && kinds.indexOf(pickKind) < 0) pickKind = 'all';
+    const list = all.filter((x) => pickKind === 'all' || BRANDS[x].kind === pickKind);
+    let h = '<div class="brandPick">';
+    h += '<p class="fine pickNote">' + esc(id ? tr('Another tenant: it pays its own rent, and its customers spend their own way. You pay nothing either way.') : tr('A tenant pays you rent every month, and its customers add to what passengers spend with you. You pay nothing: no fit-out, no wages, no upkeep.')) + '</p>';
+    if (kinds.length > 1) h += '<div class="brandKinds">' + [['all', tr('All')]].concat(kinds.map((k) => [k, tr(BRAND_KIND_NAMES[k])]))
+      .map(([k, n]) => '<button class="chipK' + (pickKind === k ? ' on' : '') + '" data-act="bkind:' + k + '">' + esc(n) + '</button>').join('') + '</div>';
+    // (round 5 · group 2) what each one brings you a month, in money: its rent (the tenant pays you) + what its customers add to your takings; against the brand there now
+    const now = id ? Terminal.brandMoney(b, i, id) : null;
+    h += list.map((x) => {
+      const br = BRANDS[x], m = Terminal.brandMoney(b, i, x), note = Terminal.brandNote(b, i, x);
+      const flow = Terminal.flowOf(b).length > 0;
+      let vs = '';
+      if (now) { const d = m.total - now.total; vs = '<small class="' + (d >= 0 ? 'ok' : 'bad') + '">' + esc(d >= 0 ? tr('{money} a month more than {name}', { money: fmtMoney(d), name: Terminal.brandName(id) }) : tr('{money} a month less than {name}', { money: fmtMoney(-d), name: Terminal.brandName(id) })) + '</small>'; }
+      return '<button class="brand" data-act="brand:' + i + ':' + x + '" title="' + esc(Terminal.brandName(x) + ' · ' + tr('spend ×{k}', { k: fmtNum(br.spend, 2) })) + '">' +
+        (typeof BrandArt !== 'undefined' ? '<img alt="" src="' + BrandArt.url(br, 150, 34) + '" width="110" height="25">' : '') +
+        '<span class="bInfo"><b>' + esc(Terminal.brandName(x)) + '</b><small class="ok"><b>+' + esc(tr('{money} a month to you', { money: fmtMoney(m.total) })) + '</b></small>' +
+        '<small>' + esc(flow ? tr('{rent} rent paid by the tenant + about {spend} from its customers', { rent: fmtMoney(m.rent), spend: fmtMoney(m.spend) }) : tr('{rent} rent paid by the tenant; its customers add more once passengers come', { rent: fmtMoney(m.rent) })) + '</small>' + vs +
+        (br.fit !== 'all' ? '<small class="bFit">' + esc(tr(BRAND_FIT_NAMES[br.fit])) + '</small>' : '') + (note ? '<small class="bNote">' + esc(note) + '</small>' : '') + '</span></button>';
+    }).join('');
+    if (id) h += '<button class="brand close" data-act="brand:' + i + ':-">' + esc(tr('Close the place')) + '</button>';
+    if (!list.length) h += '<p class="fine">' + esc(tr('No other brand fits this place')) + '</p>';
+    return h + '</div>';
   }
 
   // (round 5 · group 2) what the shops of a terminal bring you a month: the tenants' rent and what their customers add to the takings
@@ -174,23 +217,24 @@ const TerminalCard = (() => {
       : tr('The rent comes whatever the crowd; the rest needs passengers. It costs you nothing: no fit-out, no wages, no upkeep.'))) + '</p>';
     return h;
   }
-  // … and what the charges of its kind do (sim/terminal.js chargeInfo): the fees, the demand and the airlines' mood now and one step lower and higher
-  function chargeText(kind) {
-    const c = Terminal.chargeInfo(kind), sg = (n) => (n > 0 ? '+' : n < 0 ? '−' : '±'), money = (n) => sg(n) + fmtMoney(Math.abs(n));
+  // (round 7 · Д+Е, rule 9: "compare in a table, not in a sentence") what the charges of a kind do (sim/terminal.js chargeInfo): the three levels side by side — the
+  // fees a month (the current level's sum, the others' difference), the demand and the airlines' mood against now, and the mood a new airline would start at —
+  // the current level marked. `btn(level)` gives the attributes of a level's button (the card's data-act, Money's data-charge), or null for plain names
+  function feesTable(kind, btn) {
+    const c = Terminal.chargeInfo(kind), sg = (n) => (n > 0 ? '+' : n < 0 ? '−' : '±');
     const lvName = { low: 'Low', normal: 'Normal', high: 'High' };
-    let h = '<p class="fine">' + esc(c.flights ? tr('{level} now: the fees of these flights come to about {money} a month ({pax} a departing passenger, {land} for an {type} landing). Shops, parking, rent and fuel do not follow the charges, and neither does how satisfied the passengers are.',
-      { level: tr(lvName[c.level]), money: fmtMoney(c.fees[c.level]), pax: fmtMoney(c.perPax), land: fmtMoney(c.per.fee), type: c.per.type })
-      : tr('{level} now. No flights use these terminals yet: the fees are counted once airlines fly here. Shops, parking, rent and fuel do not follow the charges.', { level: tr(lvName[c.level]) })) + '</p>';
-    const cls = (n, good) => (n === 0 ? '' : (n > 0) === good ? 'ok' : 'bad');
-    for (const s of c.steps) {
-      const up = CHARGE_ORDER.indexOf(s.level) > CHARGE_ORDER.indexOf(c.level), parts = [];
-      parts.push('<span class="' + cls(s.feesPct, true) + '">' + esc(c.flights ? tr('fees {pct} % ({money} a month)', { pct: sg(s.feesPct) + Math.abs(s.feesPct), money: money(s.fees) }) : tr('fees {pct} %', { pct: sg(s.feesPct) + Math.abs(s.feesPct) })) + '</span>');
-      parts.push('<span class="' + cls(s.demandPct, true) + '">' + esc(tr('demand {pct} % ({n} passengers a day)', { pct: sg(s.demandPct) + Math.abs(s.demandPct), n: sg(s.demandPax) + fmtNum(Math.abs(s.demandPax)) })) + '</span>');
-      if (s.mood) parts.push('<span class="' + cls(s.mood, true) + '">' + esc(tr('airlines\' mood settles {n} point|airlines\' mood settles {n} points', { n: sg(s.mood) + Math.abs(s.mood), count: Math.abs(s.mood) })) + '</span>');
-      h += '<p class="fine"><b>' + esc(up ? tr('Raise to {level}', { level: tr(lvName[s.level]) }) : tr('Lower to {level}', { level: tr(lvName[s.level]) })) + ':</b> ' + parts.join(' · ') + '. ' +
-        esc(up ? tr('A new airline would start at mood {n} (under {g} airlines stop growing, under {l} they cut flights).', { n: s.start, g: GROW_MOOD, l: LEAVE_MOOD })
-          : tr('A new airline would start at mood {n}.', { n: s.start })) + '</p>';
+    const cls = (n) => (n > 0 ? 'ok' : n < 0 ? 'bad' : '');
+    let h = '<table class="feesTbl"><tr><th></th><th>' + esc(tr('money a month')) + '</th><th>' + esc(tr('demand')) + '</th><th>' + esc(tr('airlines\' mood')) + '</th><th>' + esc(tr('a new airline')) + '</th></tr>';
+    for (const s of c.all) {
+      const on = s.level === c.level, name = esc(tr(lvName[s.level]));
+      const money = !c.flights ? '—' : on ? fmtMoney(c.fees[s.level]) : '<span class="' + cls(s.fees) + '">' + sg(s.fees) + fmtMoney(Math.abs(s.fees)) + '</span>';
+      const dem = on ? '—' : '<span class="' + cls(s.demandPct) + '">' + sg(s.demandPct) + Math.abs(s.demandPct) + ' %</span>';
+      const mood = on ? '—' : '<span class="' + cls(s.mood) + '">' + sg(s.mood) + Math.abs(s.mood) + '</span>', start = '<span class="' + (s.start < GROW_MOOD ? 'bad' : '') + '">' + s.start + '</span>';
+      h += '<tr' + (on ? ' class="on"' : '') + '><td>' + (btn ? '<button class="btn toggle' + (on ? ' on' : '') + '" ' + btn(s.level) + '>' + name + '</button>' : '<b>' + name + '</b>') + '</td><td>' + money + '</td><td>' + dem + '</td><td>' + mood + '</td><td>' + start + '</td></tr>';
     }
+    h += '</table>';
+    h += '<p class="fine">' + esc(c.flights ? tr('Mood: under {g} the airlines stop growing (red), under {l} they cut flights. Shops, parking, rent and fuel do not follow the charges.', { g: GROW_MOOD, l: LEAVE_MOOD })
+      : tr('No flights use these terminals yet: the fees are counted once airlines fly here. Under {g} in mood the airlines stop growing, under {l} they cut flights.', { g: GROW_MOOD, l: LEAVE_MOOD })) + '</p>';
     return h;
   }
 
@@ -241,6 +285,11 @@ const TerminalCard = (() => {
       const c = a.slice(8);
       r = Actions.bridges(b.id, c === 'all' ? Infinity : +c);
       if (r.ok) Hud.banner(Lacks.bought(r, tr('Jet bridges')));
+    } else if (a.startsWith('fold:')) {
+      const k = a.slice(5);
+      if (folds.has(k)) folds.delete(k); else folds.add(k);
+      Sfx.click();
+      return true;
     } else if (a.startsWith('shop:')) {
       const i = +a.slice(5);
       picker = picker === i ? -1 : i;
@@ -263,5 +312,5 @@ const TerminalCard = (() => {
   }
   function reset() { picker = -1; pickKind = 'all'; }
 
-  return { terminal, stand, flight, click, reset, bulkRow };
+  return { terminal, stand, flight, click, reset, buyStep, feesTable, get best() { return lastBest; } };
 })();

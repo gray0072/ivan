@@ -196,27 +196,28 @@ const FinanceScreen = (() => {
       '<div><span>' + esc(tr('Limit')) + '</span><b>' + fmtMoney(L.limit) + '</b></div>' +
       '<div><span>' + esc(tr('Interest')) + '</span><b>' + tr('{p} % a year', { p: fmtDec(L.rate * 100) }) + ' · ' + fmtMoney(L.interest) + ' ' + esc(tr('a month')) + '</b></div>' +
       '<div title="' + esc(tr('Debt service: the loan interest as a share of what the airport earns before it')) + '"><span>' + esc(tr('Debt service of earnings')) + '</span><b class="' + cls + '">' + Math.round(share * 100) + ' %</b></div></div>' +
-      '<p class="fine">' + esc(tr('Debt service: green under {a} %, amber up to {b} %, red above.', { a: Math.round(LOAN_SERVICE_WARN * 50), b: Math.round(LOAN_SERVICE_WARN * 100) })) + '</p>' +
       '<div class="btnRow">' + takeBtn(LOAN_STEP, tr('Take {money}', { money: fmtMoney(LOAN_STEP) })) + takeBtn(LOAN_BIG_STEP, tr('Take {money}', { money: fmtMoney(LOAN_BIG_STEP) })) +
       takeBtn('max', tr('Take the most: {money}', { money: fmtMoney(L.room) })) + '</div>' +
       (L.room > 0 ? '' : '<p class="fine bad">' + esc(tr('The bank lends nothing more now: the loan has reached its limit of {money}.', { money: fmtMoney(L.limit) })) + '</p>');
+    // (round 7 · Д+Е, rule 1) the warnings stay in sight; how the loan works is folded under its buttons
+    let how = '<p class="fine">' + esc(tr('Debt service: green under {a} %, amber up to {b} %, red above.', { a: Math.round(LOAN_SERVICE_WARN * 50), b: Math.round(LOAN_SERVICE_WARN * 100) })) + '</p>';
     // round 4 · B29: what "the most" would make of the loan, in years of what the airport earns a year
-    if (L.room > 0) h += '<p class="fine">' + esc(L.yearsMax === Infinity ? tr('The airport earns nothing yet to pay a loan back from.')
+    if (L.room > 0) how += '<p class="fine">' + esc(L.yearsMax === Infinity ? tr('The airport earns nothing yet to pay a loan back from.')
       : tr('Taking the most makes the loan {x} years of what the airport earns a year (now {y}).', { x: fmtNum(L.yearsMax, 1), y: isFinite(L.years) ? fmtNum(L.years, 1) : '—' })) + '</p>';
     if (L.loan > 0) h += '<div class="btnRow">' + repayBtn(LOAN_STEP, tr('Repay {money}', { money: fmtMoney(LOAN_STEP) })) + repayBtn(LOAN_BIG_STEP, tr('Repay {money}', { money: fmtMoney(LOAN_BIG_STEP) })) +
       repayBtn('max', can > 0 ? tr('Repay all possible: {money}', { money: fmtMoney(can) }) : tr('Repay all (no cash)')) + '</div>';
     // round 4 · B28: why the rate moves (Loans.rate: from rank LOAN_LEVERAGE_RANK it rises with the loan in years of the airport's income)
     const lv = L.leverage, pct = (x) => fmtDec(x * 100);
-    h += '<p class="fine">' + esc(lv.active ? tr("The rate rises when the loan is over {n} × a year's income: you are at {x} ×.", { n: lv.free, x: fmtNum(lv.years, 1) })
+    how += '<p class="fine">' + esc(lv.active ? tr("The rate rises when the loan is over {n} × a year's income: you are at {x} ×.", { n: lv.free, x: fmtNum(lv.years, 1) })
       : tr("From rank {r} the rate rises when the loan is over {n} × a year's income; with this loan it would be {p} % a year.", { r: lv.rank, n: lv.free, p: pct(lv.rateAtRank) })) + '</p>';
     // round 4 · second pass, G6: a loan near the limit pays more still
-    if (lv.active) h += '<p class="fine">' + esc(tr("A loan above {p} % of the bank's limit costs more still: up to × {x} the rate at the limit.", { p: Math.round(LOAN_ZONE_FROM * 100), x: fmtNum(1 + LOAN_ZONE_K, 1) })) + '</p>';
+    if (lv.active) how += '<p class="fine">' + esc(tr("A loan above {p} % of the bank's limit costs more still: up to × {x} the rate at the limit.", { p: Math.round(LOAN_ZONE_FROM * 100), x: fmtNum(1 + LOAN_ZONE_K, 1) })) + '</p>';
     // round 4 · B30: the limit moves with what the airport earned over the year; a loan above it is not called in
     if (L.over > 0) h += '<p class="fine bad">' + esc(tr('The loan is {money} over the limit: the bank lends nothing more, and calls nothing in.', { money: fmtMoney(L.over) })) + '</p>';
     else if (L.fell > 0) h += '<p class="fine mid">' + esc(tr('The limit is {money} lower than its best this year (what the airport earns fell): that much less room.', { money: fmtMoney(L.fell) })) + '</p>';
-    return h + '<p class="fine">' + esc(tr('The bank lends up to a share of what is built plus {n} months of what the airport earns, but never more than {y} years of a year\'s earnings.', { n: LOAN_PROFIT_MONTHS, y: fmtDec(diff().loanYears), count: diff().loanYears })) + '</p>' +
+    return h + fold('loanHow', tr('How the loan works'), how + '<p class="fine">' + esc(tr('The bank lends up to a share of what is built plus {n} months of what the airport earns, but never more than {y} years of a year\'s earnings.', { n: LOAN_PROFIT_MONTHS, y: fmtDec(diff().loanYears), count: diff().loanYears })) + '</p>' +
       // (round 4 · second pass, G2/G6: the grants are not earnings; the first loan is only the start)
-      '<p class="fine">' + esc(tr("The owner's and the state's grants do not count as earnings. The first loan is only the start: the next terminals take more, and the limit grows as the airport earns.")) + '</p></div>';
+      '<p class="fine">' + esc(tr("The owner's and the state's grants do not count as earnings. The first loan is only the start: the next terminals take more, and the limit grows as the airport earns.")) + '</p>') + '</div>';
   }
   // round 4 · B31: the state's grant to a small remote airport and when it ends
   function grantLine() {
@@ -239,7 +240,8 @@ const FinanceScreen = (() => {
       const p = Finance.opsParts(prev), sign = p.ops >= 0 ? '+' : '−';
       h += '<p class="finSum"><b>' + esc(tr('{month}: income {a} − costs {b} = {c}', { month: Calendar.monthIn(prev.month), a: fmtMoney(p.income), b: fmtMoney(p.costs), c: sign + fmtMoney(Math.abs(p.ops)) })) + '</b>';
       const lasts = Math.max(1, Math.floor(game.money / -p.ops));
-      if (p.ops < 0 && game.money > 0) h += ' · <span class="bad">' + esc(tr('the money lasts {n} month at this pace|the money lasts {n} months at this pace', { n: lasts })) + '</span>';
+      // (round 7 · Д+Е) red only when it is short (under MONEY_LASTS_WARN months), plain otherwise
+      if (p.ops < 0 && game.money > 0) h += ' · <span class="' + (lasts < MONEY_LASTS_WARN ? 'bad' : 'muted') + '">' + esc(tr('the money lasts {n} month at this pace|the money lasts {n} months at this pace', { n: lasts })) + '</span>';
       h += '</p>';
     } else h += '<p class="finSum muted">' + esc(tr('The first month is counted at the night.')) + '</p>';
     if (Debt.months()) h += '<p class="finSum bad">' + esc(tr('Months in the red')) + ': ' + Debt.months() + ' / ' + Debt.limit() + '</p>';
@@ -263,7 +265,10 @@ const FinanceScreen = (() => {
         '</span><div class="seg">' +
         LEVELS.map(([k, n]) => '<button class="btn toggle' + (k === lv ? ' on' : '') + '" data-charge="' + kind + ':' + k + '">' + esc(tr(n)) + '</button>').join('') + '</div></div>';
     }
-    return h + '<p class="fine">' + esc(tr('Low: draws airlines and growth, earns less · High: more money now, but the airlines grow unhappy: under {g} in mood they stop growing, under {l} they cut flights, and fewer passengers come. In a season of full flights it is a lever; while the airport is growing it holds the growth back.', { g: GROW_MOOD, l: LEAVE_MOOD })) + '</p></div>';
+    // (round 7 · Д+Е, rule 9) what each level does, side by side, for every kind that has a terminal (the terminal card shows its own kind's)
+    const kinds = TERMINAL_KIND_ORDER.filter((k) => Terminal.list().some((b) => b.kind === k));
+    const what = '<p class="fine">' + esc(tr('Low: draws airlines and growth, earns less · High: more money now, but the airlines grow unhappy: under {g} in mood they stop growing, under {l} they cut flights, and fewer passengers come. In a season of full flights it is a lever; while the airport is growing it holds the growth back.', { g: GROW_MOOD, l: LEAVE_MOOD })) + '</p>';
+    return h + '</div>' + fold('feesHow', tr('What each level does'), what + kinds.map((k) => '<h4>' + esc(trIn('terminal', TERMINAL_KINDS[k].name)) + '</h4>' + TerminalCard.feesTable(k, null)).join(''));
   }
   function money() {
     const prev = game.finance.history[game.finance.history.length - 1];

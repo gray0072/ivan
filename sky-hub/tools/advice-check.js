@@ -46,7 +46,7 @@ const J = (ctx, c) => JSON.parse(ctx.run('JSON.stringify(' + c + ')'));
   const st = () => J(A, '(() => { const b = run.byId.get(' + id + '); return { money: game.money, counters: b.desks.counters, lanes: b.desks.lanes, value: b.value }; })()');
   const unit = J(A, 'Math.round(DESK_PRICE.counters * priceMul())');
   const max = J(A, 'Terminal.max(run.byId.get(' + id + ')).counters'), s0 = st(), room = max - s0.counters;
-  check(room > 10 && room > J(A, 'BULK_SHOW_ROOM'), 'a large terminal has more than ' + 10 + ' counters left to buy', { max, installed: s0.counters, room });
+  check(room > 10, 'a large terminal has more than ' + 10 + ' counters left to buy', { max, installed: s0.counters, room });
 
   const p10 = J(A, 'Terminal.buyPlan(run.byId.get(' + id + '), "counters", 10)');
   check(p10.ok && p10.n === 10 && p10.cost === 10 * unit && p10.stop === null && p10.left === 0, 'Buy 10: the plan sums to 10 × the price', { n: p10.n, cost: p10.cost, unit });
@@ -135,10 +135,12 @@ const J = (ctx, c) => JSON.parse(ctx.run('JSON.stringify(' + c + ')'));
   const rl = J(G, 'Actions.upgradeMany(' + gid + ', "refit", 2)');
   check(!rl.ok && J(G, 'game.money') === mg && /Locked/.test(rl.reason || ''), 'a refit that waits for its rank buys nothing and says the rank', rl.reason);
 
-  // jet bridges
+  // jet bridges (round 7 · Д+Е: the terminal's row buys them for the E and F stands only — a C stand's bridge is its own card's)
   const H = fresh();
   H.run('game.rank = 2');
   const hid = J(H, 'Terminal.list()[0].id');
+  check(J(H, 'Stands.bridgePlan(' + hid + ', Infinity).room') === 0, 'jet bridges: C stands only — the terminal offers none', J(H, 'Stands.bridgePlan(' + hid + ', Infinity)'));
+  H.run('(() => { const ids = Stands.list().filter((s) => s.contact && s.term === ' + hid + ').map((s) => s.id); for (const b of game.buildings) if (ids.indexOf(b.id) >= 0) b.type = "standE"; Stands.cache = null; })()');
   const contact = J(H, 'Stands.list().filter((s) => s.contact && s.term === ' + hid + ').length');
   const pb2 = J(H, 'Stands.bridgePlan(' + hid + ', Infinity)');
   check(contact >= 1 && !pb2.ok && pb2.stop === 'no' && /rank/i.test(pb2.reason || ''), 'jet bridges at rank 2 wait for their rank', { contact, reason: pb2.reason });
@@ -147,13 +149,13 @@ const J = (ctx, c) => JSON.parse(ctx.run('JSON.stringify(' + c + ')'));
   check(pb3.ok && pb3.n === contact && pb3.cost === contact * bp, 'jet bridges: Buy all = one per contact stand × the price', { n: pb3.n, contact, cost: pb3.cost });
   const m1 = J(H, 'game.money'), rb = J(H, 'Actions.bridges(' + hid + ', Infinity)');
   check(rb.ok && J(H, 'game.money') === m1 - contact * bp && J(H, 'Stands.list().filter((s) => s.term === ' + hid + ' && s.bridge).length') === contact, 'jet bridges bought on every contact stand', { n: rb.n });
-  // E and F first: three contact stands given as C, F, E are planned as E, F, C
+  // E and F first: three contact stands given as C, F, E are planned as E, F (the C left to its own card)
   const K = fresh();
   K.run('game.rank = 9');
   const kid = J(K, 'Terminal.list()[0].id');
   K.run('(() => { const real = Stands.list().filter((s) => s.contact && s.term === ' + kid + '); globalThis.__codes = ["C", "F", "E"]; const fake = real.slice(0, 3).map((s, i) => Object.assign({}, s, { code: __codes[i] })); Stands.list = () => fake; })()');
   const order = J(K, 'Stands.bridgePlan(' + kid + ', Infinity).ids.map((id) => Stands.list().find((s) => s.id === id).code)');
-  check(order.join('') === 'EFC', 'jet bridges: the E and F stands come first', order);
+  check(order.join('') === 'EF', 'jet bridges: the E and F stands only, E first', order);
 }
 
 // ───────────────────────── part 2: the advice ─────────────────────────
@@ -168,7 +170,7 @@ function look(ctx, n) {
   const top = j('Advice.top()');
   const again = j('Advice.top()');
   const view = j('(() => { const v = Advice.view(); return { top: v.top, saving: v.saving, g: { pays: v.groups.pays.map((x) => x.e.key), notpay: v.groups.notpay.map((x) => x.e.key), other: v.groups.other.map((x) => x.e.key), notworth: v.groups.notworth.map((x) => ({ k: x.e.key, why: x.why })), locked: v.groups.locked.map((x) => x.list.map((e) => e.key)) } }; })()');
-  const out = { month: n, top, again, view, state0: s0, state1: state(), money: j('game.money'), rank: j('game.rank'), earn: j('Loans.earnings()') };
+  const out = { month: n, top, again, view, state0: s0, state1: state(), money: j('game.money'), rank: j('game.rank'), earn: j('Loans.earnings()'), hold: j('Advice.candidates().some((r) => r.kind === "rank")'), paysMax: j('ADVICE_SCORE.pays + ADVICE_PAYS_BONUS'), fix: j('ADVICE_SCORE.fix') };
   // the checks that need the sim: each recommendation against the numbers
   out.facts = top.map((r) => {
     const f = { id: r.id, kind: r.kind };
@@ -196,7 +198,12 @@ function judge(s, label) {
   C(JSON.stringify(s.top) === JSON.stringify(s.again) && JSON.stringify(s.view.top) === JSON.stringify(s.top), 'asking twice gives the same recommendations in the same order');
   C(s.state0 === s.state1, 'asking changes nothing in the game');
   C(new Set(tops.map((r) => r.subject)).size === tops.length, 'one recommendation per thing');
-  C(tops.every((r, i) => i === 0 || tops[i - 1].score >= r.score), 'best first');
+  // best first; round 7 · Д+Е: the rank's hold-up (kind 'rank') goes first when the money covers it, and is always among them when one is advised
+  const rest = tops.filter((r, i) => !(r.kind === 'rank' && (i === 0 || i === tops.length - 1)));
+  C(rest.every((r, i) => i === 0 || rest[i - 1].score >= r.score), 'best first (the hold-up apart)');
+  C(!s.hold || tops.some((r) => r.kind === 'rank'), 'the rank\'s hold-up is among them', s.hold);
+  C(!tops.some((r, i) => i > 0 && r.kind === 'rank' && r.money === 'now' && tops[0].kind !== 'offer' && tops[0].kind !== 'rank'), 'an affordable hold-up is the first', tops.map((r) => r.kind));
+  C(!tops.some((r) => r.kind === 'pays' && (r.score > s.paysMax || s.paysMax >= s.fix)), 'a payback never scores above a fix', tops.filter((r) => r.kind === 'pays').map((r) => r.score));
   const soonMonths = 6;
   C(tops.every((r) => r.money === 'now' ? r.price <= s.money + 1 : r.money === 'soon' && r.price > s.money && s.earn > 0 && Math.ceil((r.price - s.money) / s.earn) <= soonMonths), 'each is affordable now or within ' + soonMonths + ' months of earnings', tops.map((r) => [r.id, r.money, Math.round(r.price / 1e6)]));
   C(tops.every((r) => r.kind !== 'pays' || (r.pays !== null && r.pays <= 60)), 'a payback recommendation pays back within 60 months', tops.filter((r) => r.kind === 'pays').map((r) => r.pays));

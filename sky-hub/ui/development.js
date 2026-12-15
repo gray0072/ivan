@@ -13,6 +13,9 @@
 // home here (the Money screen's table is gone, it links to the fold "Also pays back"), and from PROG_RANK the header has "Grand programmes ▸", the way
 // to their screen (ui/programmes.js). game.js opens it through openScreen('development', opts)
 // (opts.fold: a fold to open and scroll to — the build bar's chip "🔒 +N at rank K" opens 'lock' + K).
+// Round 7 · Д+Е: the header is one rounded line ("14.7 / 15 M passengers a year → rank 5 in ≈ 1 mo"), the rank's hold-up is always among the best things
+// to do (first when affordable, else "save for"), a payback passed over ADVICE_PASS_MAX visits drops to the folds (game.ui.passed), and the bottlenecks are
+// printed once, as rows with their way out (Market.blocks; openScreen('development', { focus: 'blocks' }) scrolls to them).
 // Round 7 · group G (docs/game-ui.md rule 3): "Rank N opens:" shows at most DEV_NEXT_CHIPS chips — what matters most first (a terminal, stands, the
 // teams and systems, a runway) — and the rest folded behind "and N more ▸".
 
@@ -52,19 +55,27 @@ const Development = (() => {
 
 
   // ---------- the screen ----------
-  function progressHtml() {
+  function progressHtml(view) {
     const p = Ranks.progress(), cur = RANKS[p.rank - 1];
     let h = '<div class="devRank"><span class="rankN big">' + p.rank + '</span><div class="devRankMain">';
     h += '<b>' + esc(tr(cur.name)) + '</b>';
     if (p.next) {
       h += '<div class="bar big"><div style="width:' + (p.share * 100).toFixed(1) + '%"></div></div>';
-      h += '<small>' + esc(tr('{pax} of {need} passengers a year to become {n} · {name}', { pax: fmtNum(p.pax), need: fmtNum(p.need), n: p.next, name: tr(p.nextName) })) + '</small>';
+      // (round 7 · Д+Е, rule 8) one line, rounded: "14.7 / 15 M passengers a year → rank 5 in ≈ 1 mo"; the other estimates (growth, not growing) below it
+      // the count against the threshold in one unit: "14.7 / 15 M", "0.99 / 1 M" (a second decimal while the first would round up to the threshold); under 100 000 the count itself
+      let pax = fmtCount(p.pax);
+      if (p.need >= 1e6 && p.pax >= 1e5) { let d = 1; while (d < 3 && Math.round(p.pax / 1e6 * Math.pow(10, d)) >= Math.round(p.need / 1e6 * Math.pow(10, d)) && p.pax < p.need) d++; pax = fmtDec(p.pax / 1e6, d); }
+      const m = Ranks.eta(), pr = { pax, need: fmtCount(p.need), n: p.next, name: tr(p.nextName) };
+      h += '<small>' + esc(m !== null && game.paxYear > 0 ? tr('{pax} / {need} passengers a year → rank {n} · {name} in ≈ {t}', Object.assign(pr, { t: Ranks.monthsText(Math.max(1, m)) }))
+        : tr('{pax} / {need} passengers a year → rank {n} · {name}', pr)) + '</small>';
     } else h += '<small>' + esc(tr('The top rank: the Airport of the year. The game goes on as long as you like.')) + '</small>';
     // (session 5 · A1: the estimate at today's pace and what holds the growth back)
     // round 3 · U13: the hold-up and the next runway also at the top rank (the game goes on)
-    const eta = Ranks.etaText(), hold = Ranks.holdup();
+    // round 7 · Д+Е (rule 6, one home): the hold-up is said here only when "Best things to do now" does not carry it (a recommendation or "save for")
+    const eta = Ranks.eta() === null ? Ranks.etaText() : '', hold = Ranks.holdup();
+    const carried = view && (view.top.some((r) => r.kind === 'rank') || (view.saving && view.saving.kind === 'rank'));
     if (eta) h += '<small class="muted">' + esc(eta) + '</small>';
-    if (hold) h += '<small class="bad">🚧 ' + esc(hold) + '</small>';
+    if (hold && !carried) h += '<small class="bad">🚧 ' + esc(hold) + '</small>';
     if (!p.next) {
       const rw = game.buildings.filter((b) => b.type === 'runway').length;
       if (rw >= 1 && rw < RUNWAYS_MAX && runwayCountRank(rw) <= game.rank && !hold) h += '<small class="muted">🛬 ' + esc(tr('{name} is open: build it beside the others for more flights', { name: tr(rw === 1 ? 'A second runway' : rw === 2 ? 'A third runway' : 'A fourth runway') })) + '</small>';
@@ -97,18 +108,18 @@ const Development = (() => {
     if (rest.length === 1) { top.push(rest[0]); rest.length = 0; }
     return { top: top.map((x) => x.e), rest: rest.map((x) => x.e) };
   }
+  // (round 7 · Д+Е, rules 6 and 9) the bottlenecks' one home: "Served N of M a day", then a row a place — what is tight and when → the way out — and the passengers
+  // who wait for flights rather than room (Market.blocks); Airlines and the map's Bottlenecks mode say one line and point here
   function demandHtml() {
-    let s = null;
-    try { s = Market.summary(); } catch (e) { s = null; }
-    if (!s) return '';
-    let h = '<h3>' + esc(tr('Demand and bottlenecks')) + '</h3><p class="marketLine">🚧 ' + esc(s.line) + '</p>';
-    // (playtest round 4 · D20) the passengers nobody flies, by kind: which terminal to build next
-    const seg = Market.unservedLine();
-    if (seg) h += '<p class="marketLine segLine">👥 ' + esc(seg) + '</p>';
+    let B = null;
+    try { B = Market.blocks(); } catch (e) { B = null; }
+    if (!B) return '';
+    let h = '<h3 id="devBlocks">' + esc(tr('Demand and bottlenecks')) + '</h3><p class="marketLine"><b>' + esc(B.head) + '</b>' + (B.none ? ' · ' + esc(B.none) : '') + '</p>';
+    if (B.rows.length) h += '<ul class="devBlocks">' + B.rows.map((r) => '<li><span class="bad">' + esc((r.label ? r.label + ': ' : '') + r.text) + '</span>' + (r.way ? ' <b>→ ' + esc(r.way) + '</b>' : '') + '</li>').join('') + '</ul>';
+    if (B.wait.length) h += '<ul class="devBlocks wait">' + B.wait.map((w) => '<li>👥 ' + esc(w) + '</li>').join('') + '</ul>';
     // (playtest round 4 · D17) why the airlines are not coming or growing
     const hold = Airlines.holdBack();
     if (hold) h += '<p class="marketLine holdBack">🚧 ' + esc(hold.text) + '</p>';
-    if (s.short && s.short.length) h += '<div class="devShort">' + s.short.map((x) => '<span class="badge bad">' + esc(Market.shortLabel(x)) + '</span>').join('') + '</div>';
     return h;
   }
   // one row of a list: an open item with its price, nights and payback (or the reason it is not worth it), a locked one with its rank
@@ -157,7 +168,10 @@ const Development = (() => {
       const s = view.saving;
       // round 7 · A4: when the months to save are not known the clause is dropped (it read "about —")
       const p = { name: s.title.replace(/^[^:]*:\s*/, ''), price: fmtMoney(s.price), t: Invest.monthsText(s.pays) };
-      h += '<p class="fine advSave">' + esc(Number.isFinite(s.months) ? tr('Next, when the money is there: {name} ({price}, pays back in {t}); about {m} to save for.', Object.assign(p, { m: Ranks.monthsText(s.months) }))
+      // (round 7 · Д+Е) what holds the rank back and costs more than the money: the thing to save for
+      if (s.kind === 'rank') h += '<p class="fine advSave mid">🚧 ' + esc(Number.isFinite(s.months) ? tr('Save for this, it holds the rank back: {name} ({price}); about {m} to save for.', Object.assign(p, { m: Ranks.monthsText(s.months) }))
+        : tr('Save for this, it holds the rank back: {name} ({price}).', p)) + '</p>';
+      else h += '<p class="fine advSave">' + esc(Number.isFinite(s.months) ? tr('Next, when the money is there: {name} ({price}, pays back in {t}); about {m} to save for.', Object.assign(p, { m: Ranks.monthsText(s.months) }))
         : tr('Next, when the money is there: {name} ({price}, pays back in {t}).', p)) + '</p>';
     }
     return h;
@@ -203,12 +217,14 @@ const Development = (() => {
     return h;
   }
 
+  // (round 7 · Д+Е) the paybacks shown at a visit and not taken: counted in game.ui.passed (ADVICE_PASS_MAX visits → left to the folds)
+  const passed = () => { if (!game.ui) game.ui = { hintsSeen: null, tucked: [] }; return (game.ui.passed = game.ui.passed || {}); };
   function render() {
-    const view = Advice.view();
+    const view = Advice.view(passed());
     // (round 7 · group В) the grand programmes are a screen of their own: their way in is up here, from the rank that opens them
     let h = '<div class="scrHead"><h1>📈 ' + esc(tr('Development')) + '</h1>' + (Programmes.open() ? '<button class="btn small" data-programmes="1">🏆 ' + esc(tr('Grand programmes')) + ' ▸</button>' : '') +
       '<button class="x" data-act="close" aria-label="' + esc(tr('Close')) + '">✖</button></div>';
-    h += progressHtml();
+    h += progressHtml(view);
     h += bestHtml(view);
     h += demandHtml();
     if (!(game.stats && game.stats.firstFlight)) h += '<p class="fine">' + esc(tr('The payback is shown after the first flight')) + '</p>';
@@ -219,7 +235,7 @@ const Development = (() => {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.act === 'close') { closeScreen(); return; }
-    if (b.dataset.adv !== undefined) { const r = recs[+b.dataset.adv]; if (r) doRec(r); return; }
+    if (b.dataset.adv !== undefined) { const r = recs[+b.dataset.adv]; if (r) { delete passed()[r.id]; doRec(r); } return; }
     if (b.dataset.ops) { if (b.dataset.ops === 'level1') OpsCenter.openHire(); else openScreen('services'); return; }
     if (b.dataset.programmes) { openScreen('programmes'); return; }
     if (b.dataset.tool) {
@@ -240,6 +256,10 @@ const Development = (() => {
     const id = opts && opts.fold;
     if (id) openFolds.add(id);
     render();
+    const p = passed();
+    for (const r of recs) if (r.kind === 'pays') p[r.id] = (p[r.id] || 0) + 1;
+    // (round 7 · Д+Е) Airlines' and the map's bottleneck line lead to the block
+    if (opts && opts.focus === 'blocks') { const e = panel.querySelector('#devBlocks'); if (e) requestAnimationFrame(() => e.scrollIntoView({ block: 'start' })); }
     const d = id && panel.querySelector('details[data-fold="' + id + '"]');
     if (d) requestAnimationFrame(() => d.scrollIntoView({ block: 'start' }));
   }

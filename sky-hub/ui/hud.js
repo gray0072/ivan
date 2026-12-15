@@ -127,7 +127,7 @@ const Hud = (() => {
     if (sc) {
       const b = run.byId.get(sc.id);
       parts.push('🚫 ' + (sc.what === 'runway' ? tr('Runway closed') : tr('Security closed')));
-      tips.push(tr('{name} closed by Safety: {fix}', { name: b ? tr(bName(b)) : '', fix: Meters.fixText(sc.why) }));
+      tips.push(tr('{name} closed by Safety: {fix}', { name: b ? bTitle(b) : '', fix: Meters.fixText(sc.why) }));
     }
     // playtest A35: a crosswind has runways closed now (and until when: the spell's end)
     if (game.day && game.phase === 'day') {
@@ -150,7 +150,7 @@ const Hud = (() => {
     const only = !parts.length && qs.length;
     if (qs.length) {
       parts.push('⏳ ' + (qs.length === 1 ? tr('{which} queue', { which: tr(QUEUE_NAMES[qs[0].which]) }) : tr('{n} long queues', { n: qs.length })));
-      for (const q of qs) tips.push(tr('{which} queue {m} min in {name}: every desk is open, so more desks or a bigger terminal are needed', { which: tr(QUEUE_NAMES[q.which]), m: q.minutes, name: tr(bName(q.b)) }));
+      for (const q of qs) tips.push(tr('{which} queue {m} min in {name}: every desk is open, so more desks or a bigger terminal are needed', { which: tr(QUEUE_NAMES[q.which]), m: q.minutes, name: bTitle(q.b) }));
     }
     // (round 7 · group В) a strike or a failure opens the Services screen at that service's row
     el('alertChip').dataset.go = only ? 'terminal:' + qs[0].b.id : s && People.striking(s.dept) ? 'ops:' + s.dept : down.length ? 'ops:' + down[0] : 'ops';

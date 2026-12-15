@@ -3,8 +3,9 @@
 // Sky Hub — what a building is for, on screen (playtest round 6 · group 3: "show when and why to build a building and what it gives now; once it is built,
 // whether more is needed"). One place for it: the static "why and when" of data/buildings.js and the live lines of sim/buildinfo.js, drawn
 //  - as the info panel of the build bar (#toolInfo, inside #buildbar above the tabs): it shows for the tool in hand — and for a locked one a tap has
-//    just been refused — with the price (and what is lacking, via Lacks), the nights, the running cost, why and when to build it, what it gives now and
-//    whether one more is needed; a tap on its title folds it to one line, ✖ puts it away until the next pick;
+//    just been refused — with the price (and what is lacking, via Lacks), the nights, the running cost, then whether one more is needed (round 7 · Д+Е:
+//    the decision first), what it gives now, and why and when to build it (folded once read: game.ui.whySeen); on a phone the price and the verdict, the
+//    rest behind "more ▸"; a tap on its title folds it to one line, ✖ puts it away until the next pick;
 //  - on a building's card (ui/cards.js: BuildInfoUI.cardHtml): what it gives now and whether one more is needed, a car park's income and costs, a jet
 //    bridge's effect.
 // The panel redraws only when its text changes. Used by ui/buildbar.js (show / hide / refresh) and ui/cards.js.
@@ -13,6 +14,7 @@ const BuildInfoUI = (() => {
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const panel = document.getElementById('toolInfo');
   let shown = null, folded = false, hidden = false, last = '', at = 0, cardAt = 0, cardKey = '', cardOut = '';
+  let whyOpen = false, moreOpen = false, whyFor = null;   // round 7 · Д+Е: the folded "why" opened, the phone's "more" opened, the tool whose "why" was on screen
 
   // the data a tool stands for: its type, its option and its static text
   function opt(t) { return t.type === 'runway' ? { len: t.len } : t.type === 'terminal' ? { kind: t.kind } : {}; }
@@ -31,14 +33,18 @@ const BuildInfoUI = (() => {
   }
   const li = (s, cls) => '<li' + (cls ? ' class="' + cls + '"' : '') + '>' + esc(s) + '</li>';
 
-  // the live lines of a type: the "gives now" list, the "need more?" verdict, the payback
-  function liveHtml(info) {
+  // the live lines of a type, apart (round 7 · Д+Е, rule 1): the "need more?" verdict first, then the "gives now" list and the payback — no payback when the
+  // verdict is No (a "Pays back in 3 months" under "Not yet" was a contradiction)
+  function verdictHtml(info) {
+    return info.more ? '<p class="biMore ' + (info.more.need === true ? 'yes' : info.more.need === false ? 'no' : 'maybe') + '">' + esc(tr('Do you need more?')) + ' ' + esc(info.more.text) + '</p>' : '';
+  }
+  function nowHtml(info) {
     let h = '';
     if (info.now.length) h += '<ul class="biNow">' + info.now.map((s) => li(s)).join('') + '</ul>';
-    if (info.more) h += '<p class="biMore ' + (info.more.need === true ? 'yes' : info.more.need === false ? 'no' : 'maybe') + '">' + esc(tr('Do you need more?')) + ' ' + esc(info.more.text) + '</p>';
-    if (info.pays) h += '<p class="biPays ' + (info.pays.pays ? 'ok' : 'bad') + '">💰 ' + esc(info.pays.text) + (info.pays.pays ? '' : '') + '</p>';
+    if (info.pays && !(info.more && info.more.need === false)) h += '<p class="biPays ' + (info.pays.pays ? 'ok' : 'bad') + '">💰 ' + esc(info.pays.text) + '</p>';
     return h;
   }
+  function liveHtml(info) { return verdictHtml(info) + nowHtml(info); }
   // the tools whose live lines are shown: a building or a terminal, and (round 6 · group 7) the Level hills tool (the other drag tools are not described live)
   const hasLive = (t) => t.type === 'levelHills' || (!t.drag && (!!BUILDINGS[t.type] || t.type === 'terminal'));
   function safeInfo(t) {
@@ -66,6 +72,12 @@ const BuildInfoUI = (() => {
     if (need.length) h += '<p class="biNeed">' + esc(need.join(' · ')) + '</p>';
     return h;
   }
+  // (round 7 · Д+Е, rule 1) the panel from the top: the price · nights line, "Do you need more?" with its reason, what it gives now; the generic "Why and when"
+  // paragraph is open the first time a tool is shown in a game, then folded behind its title (game.ui.whySeen, kept in the save). On a phone (a short or narrow
+  // screen) only the name, the price line and the verdict, the rest behind "more ▸"
+  const smallScreen = () => innerHeight <= 520 || innerWidth <= 520;
+  function whySeen(id) { return !!(game && game.ui && game.ui.whySeen && game.ui.whySeen[id]); }
+  function markWhy(id) { if (!id || !game || !game.ui) return; game.ui.whySeen = game.ui.whySeen || {}; game.ui.whySeen[id] = 1; }
   function renderTool(t, locked, rankText) {
     const name = BuildBar.toolName(t);
     let h = '<div class="biHead"><button class="biTitle" data-bi="fold" aria-expanded="' + (!folded) + '"><b>💡 ' + esc(name) + '</b><span>' + (folded ? '▸' : '▾') + '</span></button>' +
@@ -73,14 +85,17 @@ const BuildInfoUI = (() => {
     if (folded) return h;
     const info = hasLive(t) ? safeInfo(t) : { now: [], more: null, pays: null };
     const sec = (title, body) => '<div class="biSec"><h4>' + esc(title) + '</h4>' + body + '</div>';
-    h += '<div class="biBody">' + costLine(t, locked, rankText);
-    const why = whyOf(t);
+    h += '<div class="biBody">' + costLine(t, locked, rankText) + verdictHtml(info);
+    if (smallScreen() && !moreOpen) return h + '<button class="biLink" data-bi="more">' + esc(tr('more')) + ' ▸</button></div>';
+    const why = whyOf(t), now = nowHtml(info);
     h += '<div class="biCols">';
-    if (why) h += sec(tr('Why and when to build it'), '<p>' + esc(why) + '</p>');
-    const live = liveHtml(info);
-    if (live) {
+    if (now || hasLive(t)) {
       const built = info.built ? tr('{n} built', { n: info.built }) + (info.queued ? ' · ' + tr('{n} being built', { n: info.queued }) : '') : info.queued ? tr('{n} being built', { n: info.queued }) : tr('None built yet');
-      h += sec(tr('What it gives now') + (t.drag ? '' : ' · ' + built), live);
+      if (now || !t.drag) h += sec(tr('What it gives now') + (t.drag ? '' : ' · ' + built), now);
+    }
+    if (why) {
+      if (!whySeen(t.id) || whyOpen) { h += sec(tr('Why and when to build it'), '<p>' + esc(why) + '</p>'); whyFor = t.id; }
+      else h += '<button class="biLink" data-bi="why">' + esc(tr('Why and when to build it')) + ' ▸</button>';
     }
     h += '</div></div>';
     return h;
@@ -94,6 +109,9 @@ const BuildInfoUI = (() => {
   }
   // show the tool t (a BUILD_TOOLS entry; `locked`: the rank text when it is not open yet) or put the panel away (t = null)
   function show(t, locked, rankText) {
+    // the "why" that was on screen counts as read once the panel moves to another tool or goes away
+    if (whyFor && (!t || t.id !== whyFor)) { markWhy(whyFor); whyFor = null; }
+    if (!t || !shown || shown.t.id !== t.id) { whyOpen = false; moreOpen = false; }
     shown = t ? { t, locked: !!locked, rankText: rankText || '' } : null;
     if (t) hidden = false;
     refresh(true);
@@ -110,9 +128,11 @@ const BuildInfoUI = (() => {
     const b = e.target.closest('[data-bi]');
     if (!b) return;
     if (b.dataset.bi === 'fold') folded = !folded;
-    else if (b.dataset.bi === 'close') hidden = true;
+    else if (b.dataset.bi === 'close') { hidden = true; if (whyFor) { markWhy(whyFor); whyFor = null; } }
+    else if (b.dataset.bi === 'why') whyOpen = true;
+    else if (b.dataset.bi === 'more') moreOpen = true;
     Sfx.click();
-    refresh();
+    refresh(true);
   });
 
   // ---------- a building's card ----------
@@ -160,5 +180,5 @@ const BuildInfoUI = (() => {
     return h;
   }
 
-  return { show, refresh, cardHtml, bridgeHtml, carParkHtml, whyOf, get shown() { return shown; } };
+  return { show, refresh, cardHtml, bridgeHtml, carParkHtml, whyOf, get shown() { return shown; }, get open() { return !!shown && !hidden && !folded && !!panel && !panel.hidden; } };
 })();

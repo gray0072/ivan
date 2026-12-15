@@ -1,0 +1,111 @@
+#!/usr/bin/env node
+'use strict';
+
+// Sky Hub — the cards' one decision and one buy button (playtest round 7 · group Д+Е), held against the sim:
+//   · numbers a child reads (core/i18n.js): fmtMoney says "< 1 k" under a thousand and one decimal under ten thousand, fmtCount gives a count exactly under
+//     10 000, to the hundred under a million, then "1.5 M" — in English and Russian;
+//   · a terminal is called the same everywhere (bTitle, sim/state.js): its kind's name alone when it is the only one, "… #1" / "… #2" when there are two;
+//   · the one buy button (TerminalCard.buyStep, ui/terminalcard.js — rule 13): "Buy all (N)" when the money covers all that is left, else "Buy 10" when it covers
+//     ten, else "Buy 1" — dim with the price when not even one, dim with the reason when a rank or a requirement stops it, nothing when there is no room — on a
+//     made-up plan and on the real Terminal.buyPlan;
+//   · the jet bridges' row (Stands.bridgePlan) counts only the E and F stands;
+//   · the terminal card's best action (Market.terminalBest) is one of its kinds with its reason, and buys only what is short;
+//   · Development's bottlenecks (Market.blocks): a head, each row with a text and a way out, and no "wait for flights, not for room" line for a kind whose
+//     terminal is short;
+//   · the tray's short form of a task (Tasks.label(k).short) is at most four words, the whole sentence its `text`.
+// Prints each check and a count; exits 1 on any failure.
+//
+//   node sky-hub/tools/cards-check.js
+// Run it after changing core/i18n.js (fmtMoney, fmtCount), sim/state.js (bTitle), ui/terminalcard.js (buyStep), sim/stands.js (bridgePlan), sim/market.js
+// (terminalBest, blocks) or sim/tasks.js (label).
+
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const { load, root } = require('./sim-files');
+
+const fails = [];
+const check = (ok, what, detail) => { if (!ok) fails.push(what); console.log((ok ? 'ok   ' : 'FAIL ') + what + (detail === undefined ? '' : ' ' + JSON.stringify(detail))); };
+
+const ctx = load({ minimal: true });
+vm.runInContext(fs.readFileSync(path.join(root, 'ui/terminalcard.js'), 'utf8'), ctx, { filename: 'ui/terminalcard.js' });
+// the numbers' spaces are no-break spaces in the page: read them as plain ones
+const r = (c) => ctx.run(c), j = (c) => JSON.parse(ctx.run('JSON.stringify(' + c + ')').replace(/[\u00a0\u202f]/g, ' '));
+r('I18N.set("en", false); newGame({ country: "se", site: "capital", seed: 7, difficulty: "medium" }); MinimalAirport.build(); Construction.finishAll();');
+
+// ── 1. numbers ──
+const money = j('[0, 400, -400, 1500, 9940, 12345, 2.5e6].map(fmtMoney)');
+check(JSON.stringify(money) === JSON.stringify(['0', '< 1 k', '> −1 k', '1.5 k', '9.9 k', '12 k', '2.5 M']), 'fmtMoney: "< 1 k", one decimal under 10 k', money);
+const count = j('[7, 1234, 12345, 987654, 1.5e6, 14.7e6].map(fmtCount)');
+check(JSON.stringify(count) === JSON.stringify(['7', '1 234', '12 300', '987 700', '1.5 M', '14.7 M']), 'fmtCount: exact under 10 000, to the hundred, then millions', count);
+r('I18N.set("ru", false)');
+const ru = j('[400, 1500, 2.5e6].map(fmtMoney).concat([12345, 1.5e6].map(fmtCount))');
+check(ru[0] === '< 1 тыс.' && ru[1] === '1,5 тыс.' && ru[2] === '2,5 млн' && ru[3] === '12 300' && ru[4] === '1,5 млн', 'the same in Russian (decimal comma, тыс., млн)', ru);
+r('I18N.set("en", false)');
+
+// ── 2. one name for a terminal ──
+const one = j('Terminal.list().map(bTitle)');
+check(one.length === 1 && !/#/.test(one[0]), 'the only terminal of its kind has no number', one);
+r('(() => { const t = Terminal.list()[0]; addBuilding({ type: "terminal", kind: t.kind, size: t.size, x: t.x, y: t.y + 40, w: t.w, h: t.h, dir: 0, value: 1 }); Construction.finishAll(); })()');
+const two = j('Terminal.list().map(bTitle)');
+check(two.length === 2 && /#1$/.test(two[0]) && /#2$/.test(two[1]) && two[0].replace(' #1', '') === two[1].replace(' #2', ''), 'two of a kind: "… #1" and "… #2"', two);
+check(j('Market.termLabel(Terminal.list()[1])') === two[1], 'the bottlenecks name it the same (Market.termLabel)');
+r('(() => { const b = Terminal.list()[1]; game.buildings.splice(game.buildings.indexOf(b), 1); run.byId.delete(b.id); run.netVersion++; })()');
+
+// ── 3. the one buy button ──
+// a made-up plan: room 20 at 1 M each, the money decides
+r(`var fakePlan = (room, unit, stop, reason) => (n) => { const want = n === Infinity ? room : Math.min(n, room), can = stop ? 0 : Math.min(want, Math.floor(game.money / unit));
+  return { ok: can > 0, n: can, room, unit, cost: can * unit, stop: stop || (can < want ? 'money' : null), reason: stop ? reason : can ? null : 'Not enough money', needs: stop ? [reason] : null }; };
+  var step = (p) => { const h = TerminalCard.buyStep(p, (n) => 'x:' + (n === Infinity ? 'all' : n)); const m = /data-act="([^"]*)"( disabled)?><span>(.*?)<\\/span><small>(.*?)<\\/small>/.exec(h); return m ? { act: m[1], off: !!m[2], label: m[3], small: m[4] } : null; };`);
+const at = (m, room, stop, reason) => j('(game.money = ' + m + ', step(fakePlan(' + room + ', MIO' + (stop ? ', ' + JSON.stringify(stop) + ', ' + JSON.stringify(reason) : '') + ')))');
+let s = at('25 * MIO', 20);
+check(s && s.act === 'x:all' && !s.off && /Buy all \(20\)/.test(s.label), 'money for all: "Buy all (20)"', s);
+s = at('12 * MIO', 20);
+check(s && s.act === 'x:' + j('BULK_STEP') && !s.off, 'money for ten: "Buy ' + j('BULK_STEP') + '"', s);
+s = at('3 * MIO', 20);
+check(s && s.act === 'x:1' && !s.off && /Buy 1/.test(s.label), 'money for three: "Buy 1"', s);
+s = at('0.5 * MIO', 20);
+check(s && s.act === 'x:1' && s.off && /1 M/.test(s.small), 'no money: "Buy 1" dim, with the price', s);
+s = at('99 * MIO', 20, 'no', 'From rank 3');
+check(s && s.off && /rank 3/.test(s.small), 'a requirement stops it: dim, with the reason', s);
+check(j('(game.money = 99 * MIO, TerminalCard.buyStep(fakePlan(0, MIO), (n) => "x"))') === '', 'no room: no button');
+s = at('25 * MIO', 1);
+check(s && s.act === 'x:1' && !s.off, 'one left: "Buy 1", not "Buy all (1)"', s);
+// the real plan of the counters
+r('var T0 = Terminal.list()[0]; game.rank = 4; T0.size = 2; Terminal.ensure(T0);');
+const real = j('(game.money = 1e12, step((n) => Terminal.buyPlan(T0, "counters", n)))');
+const room = j('Terminal.max(T0).counters - T0.desks.counters');
+check(room > 1 && real && real.act === 'x:all' && real.label.indexOf('(' + room + ')') > 0, 'the real counters: money for all → "Buy all (' + room + ')"', real);
+const poor = j('(game.money = Math.round(DESK_PRICE.counters * priceMul() * 3.5), step((n) => Terminal.buyPlan(T0, "counters", n)))');
+check(poor && poor.act === 'x:1' && !poor.off, 'the real counters: money for three → "Buy 1"', poor);
+
+// ── 4. jet bridges: E and F stands only ──
+const br = j('(game.money = 1e12, (() => { const p = Stands.bridgePlan(T0.id, Infinity); const codes = Stands.list().filter((x) => p.ids.indexOf(x.id) >= 0).map((x) => x.code); return { room: p.room, codes, c: Stands.list().filter((x) => x.term === T0.id && x.code === "C" && !x.bridge).length }; })())');
+check(br.codes.every((c) => c === 'E' || c === 'F') && br.room === br.codes.length, 'the jet bridges\' row takes no C stand', br);
+check(br.room === 0, 'C stands only: no jet bridges\' row', br);
+// make one contact stand an E stand: the row counts it, and only it
+const br2 = j('(() => { const c = Stands.list().filter((x) => x.term === T0.id && x.contact); c[0].b.type = "standE"; Stands.cache = null; const p = Stands.bridgePlan(T0.id, Infinity); const out = { room: p.room, codes: Stands.list().filter((x) => p.ids.indexOf(x.id) >= 0).map((x) => x.code) }; c[0].b.type = "standC"; Stands.cache = null; return out; })()');
+check(br2.room === 1 && br2.codes.join() === 'E', 'one E stand among C stands: the row counts that one', br2);
+
+// ── 5. the best action and the bottlenecks, through a day of flights ──
+r('game.money = 900 * MIO; Month.skip(); if (game.offer) Actions.answerOffer("accept"); Month.skip(); while (game.phase === "day" && game.clock < 20 * 60) Day.runTo(Math.min(20 * 60, game.clock + 30));');
+const KINDS = ['none', 'ok', 'desks', 'bags', 'expand', 'refit', 'another'];
+for (const b of j('Terminal.list().map((b) => b.id)')) {
+  const best = j('Market.terminalBest(run.byId.get(' + b + '))'), load = j('Market.terminalLoad(run.byId.get(' + b + '))');
+  check(KINDS.indexOf(best.kind) >= 0 && (best.kind === 'none' || typeof best.why === 'string' && best.why.length > 4), 'terminal ' + b + ': one best action with its reason', best);
+  if (best.kind === 'desks') check(load.res && load.res[best.res] && load.res[best.res].ratio >= 1 - 1e-9 || best.res === load.worst, 'terminal ' + b + ': it buys only the desk that is short', { best, worst: load.worst });
+}
+const B = j('Market.blocks()');
+check(typeof B.head === 'string' && /of/.test(B.head) && Array.isArray(B.rows) && Array.isArray(B.wait), 'Market.blocks: a head, rows and wait lines', B.head);
+check(B.rows.every((x) => x.text && x.way), 'every bottleneck row has a text and a way out', B.rows);
+check(B.rows.every((x) => !x.way || x.text.toLowerCase().indexOf(x.way.toLowerCase()) < 0), 'no way out only repeats its row', B.rows);
+const shortKinds = j('Market.summary().short.filter((x) => x.term).map((x) => run.byId.get(x.term).kind)');
+const waitWrong = B.wait.filter((w) => /not for room/.test(w) && shortKinds.some((k) => w.indexOf(j('TERMINAL_KINDS[' + JSON.stringify(k) + '].name ? tr(TERMINAL_KINDS[' + JSON.stringify(k) + '].name).toLowerCase() : ""')) === 0));
+check(waitWrong.length === 0, 'no "wait for flights, not for room" for a kind whose terminal is short', waitWrong);
+check(B.wait.every((w) => !/\d \d\d[1-9]/.test(w.replace(/\d+ \d\d0 passengers/, ''))), 'the waiting counts are rounded to the hundred', B.wait);
+
+// ── 6. the tray's short form ──
+const tasks = j('(() => { const out = []; for (const f of game.day ? game.day.flights : []) { for (const kind of ["stand", "turn", "deice", "board", "greet"]) { const L = Tasks.label({ kind, target: f.id, t0: game.clock, due: game.clock + 10 }); out.push({ short: L.short, text: L.text }); } if (out.length >= 10) break; } return out; })()');
+check(tasks.length > 0, 'there are flights to label', tasks.length);
+check(tasks.every((t) => t.short && t.short.split(/\s+/).length <= 4 && t.text.length > t.short.length), 'a task\'s short form is at most four words, the sentence its tooltip', tasks.filter((t) => !t.short || t.short.split(/\s+/).length > 4).slice(0, 3));
+
+console.log(fails.length ? fails.length + ' FAILED: ' + fails.join('; ') : 'all ' + 'checks passed');
+process.exit(fails.length ? 1 : 0);

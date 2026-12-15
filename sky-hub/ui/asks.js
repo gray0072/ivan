@@ -42,10 +42,11 @@ const AskLine = (() => {
   function detailHtml(a) {
     const lines = [];
     if (a.why) lines.push(a.why);
-    if (a.parts && a.progText) lines.push(a.progText);
     const how = (a.how || []).length ? a.how : a.howText ? [a.howText] : [];
     for (const l of how) if (lines.length < 3) lines.push(l);
-    return '<div class="askDetail">' + lines.map((l) => '<p>' + esc(l) + '</p>').join('') + '<div class="askActs">' +
+    // (round 7 · Д+Е) the basics are the icons with their names, not a sentence repeating the icons above ("Missing: no terminal, no stands…")
+    const names = a.parts ? '<p class="askPartNames">' + a.parts.map((p) => '<span class="part ' + p.state + '">' + PART_ICON[p.key] + (PART_MARK[p.state] ? '<i>' + PART_MARK[p.state] + '</i>' : '') + ' ' + esc(tr(PART_NAME[p.key])) + '</span>').join(' ') + '</p>' : '';
+    return '<div class="askDetail">' + names + lines.map((l) => '<p>' + esc(l) + '</p>').join('') + '<div class="askActs">' +
       (a.target ? '<button class="btn small primary" data-go="' + esc(a.id) + '">' + esc(tr('Show me')) + ' ▸</button>' : '') +
       '<button class="askGiveUp' + (sure === a.id ? ' sure' : '') + '" data-giveup="' + esc(a.id) + '">' + esc(sure === a.id ? tr('Sure? Give it up') : tr('Give up this ask')) + '</button></div></div>';
   }

@@ -3,7 +3,8 @@
 // Sky Hub — what to do now (playtest round 6 · group 5: "the Development menu has a lot that does not pay back and lines that are not needed; I do not understand what I can
 // really do now and what helps and how: fold what is extra, and put the 3 best actions for now at the top, like recommendations"). The Development screen reads this:
 //
-//   Advice.view()      → { top: [rec…] (at most ADVICE_TOP), saving: rec | null (the next thing worth saving for), groups: { pays, notpay, other, notworth, locked } }
+//   Advice.view(passed) → { top: [rec…] (at most ADVICE_TOP; the rank's hold-up always among them, a payback passed over ADVICE_PASS_MAX times left out),
+//                        saving: rec | null (the next thing worth saving for: the hold-up the money does not reach, else the quickest payback), groups: { pays, notpay, other, notworth, locked } }
 //   Advice.top(n)      the recommendations alone
 //   Advice.groups()    every item of every rank sorted into the screen's groups
 //   Advice.entries()   every item of every rank as the screen lists it (what Ranks.opens names), with its price and payback (`inv`, lazily: Advice.invest(e))
@@ -168,10 +169,7 @@ const Advice = {
 
   // ── the recommendations ──
   // a terminal's name with its number when two of one kind and size stand ("Small domestic terminal #2")
-  where(b) {
-    const label = Market.termLabel(b), same = Terminal.list().filter((t) => Market.termLabel(t) === label).sort((a, c) => a.id - c.id);
-    return same.length > 1 ? label + ' #' + (same.indexOf(b) + 1) : label;
-  },
+  where(b) { return bTitle(b); },
   // "Holds back rank 3" / "Holds back growth" (at the last rank)
   holds() { const nx = Ranks.next(); return nx ? tr('Holds back rank {n}', { n: nx.n }) : tr('Holds back growth'); },
   // a candidate with the money said: null when neither the money nor a few months' earnings cover its price
@@ -219,8 +217,12 @@ const Advice = {
   },
   // every candidate (one subject can have several; top() keeps the best): [rec]
   candidates() {
-    const out = [], S = ADVICE_SCORE;
-    const add = (r) => { const x = this.make(r); if (x) out.push(x); };
+    const out = [], S = ADVICE_SCORE, held = [];
+    // (round 7 · Д+Е) what holds the rank back and the money does not reach even soon: kept for "save for" (saving)
+    const add = (r) => { const x = this.make(r); if (x) out.push(x); else if (r.kind === 'rank') held.push(Object.assign({ sub: '', where: '', pays: null }, r, { money: null, months: this.afford(r.price).months })); };
+    this.held = held;
+    // (round 7 · Д+Е) a payback adds at most ADVICE_PAYS_BONUS to its score: a quick small car park never beats a real fix or the rank's hold-up; equal scores go by money a month
+    const paysScore = (months) => S.pays + Math.min(ADVICE_PAYS_BONUS, 100 - months);
     const firstFlight = !!(game.stats && game.stats.firstFlight);
     let short = [];
     try { short = Invest.short(); } catch (e) { short = []; }
@@ -285,7 +287,7 @@ const Advice = {
         const exp = b.size < 2 ? expandCheck(b) : null, ref = b.size >= 1 ? upgradeCheck(b, 'refit') : null;
         if (exp && moneyOnly(exp)) {
           const inv = Invest.expand(b), pays = !!inv && inv.now.pays && inv.now.months <= ADVICE_PAYBACK_MAX;
-          add(Object.assign({ id: 'expand:' + b.id, subject: 'expand:' + b.id, kind: pays ? 'pays' : 'rank', score: pays ? S.pays + 100 - inv.now.months : S.rank + 5, pays: pays ? inv.now.months : null,
+          add(Object.assign({ id: 'expand:' + b.id, subject: 'expand:' + b.id, kind: pays ? 'pays' : 'rank', score: pays ? paysScore(inv.now.months) : S.rank + 5, pays: pays ? inv.now.months : null, gain: inv ? inv.profit : 0,
             title: tr('Expand {term} to {size}', { term: this.where(b), size: trIn('size', TERMINAL_SIZE_NAMES[b.size + 1]).toLowerCase() }),
             why: (pays ? tr('Pays back in {t}', { t: Invest.monthsText(inv.now.months) }) : this.holds()) + ': ' + what, price: Math.round(exp.cost) }, cardAct(b)));
         } else if (ref && ref.level < REFIT_MAX && moneyOnly(ref)) {
@@ -300,7 +302,8 @@ const Advice = {
       const at = hoursOf((s) => s.res === 'runway'), rws = Runways.list();
       if (rws.length && rws.length < RUNWAYS_MAX && runwayCountRank(rws.length) <= game.rank && !Runways.idle().length && Runways.roomForAnother() === 'new') {
         const t = TOOL_BY_ID['runway' + Math.max(...rws.map((r) => r.len))];
-        if (t) add(Object.assign({ id: 'runway', subject: 'runway', kind: 'rank', score: S.rank, price: this.toolPrice(t),
+        // (round 7 · Д+Е: the hold-up is always advised now, so its tool must be open) a longest-length tool its rank does not open yet is not advised
+        if (t && this.toolRank(t) <= game.rank) add(Object.assign({ id: 'runway', subject: 'runway', kind: 'rank', score: S.rank, price: this.toolPrice(t),
           title: tr('Build: {name}', { name: tr(rws.length === 1 ? 'A second runway' : rws.length === 2 ? 'A third runway' : 'A fourth runway') }), why: this.holds() + ': ' + tr('the runway is full at {at}', { at }) }, buildAct(t)));
       }
       if (!game.buildings.some((b) => b.type === 'towerL') && BUILDINGS.towerL.unlock <= game.rank) {
@@ -348,7 +351,7 @@ const Advice = {
         const from = e.expand && e.grow ? this.growFrom(e) : null;
         add(Object.assign({ id: 'pays:' + e.key, subject: from ? 'expand:' + from.id : e.type === 'terminal' ? 'terminal:' + e.o.kind + ':' + e.o.size : e.key, kind: 'pays', sub, pays: inv.now.months,
           title: from ? tr('Expand {term} to {size}', { term: this.where(from), size: trIn('size', TERMINAL_SIZE_NAMES[e.o.size]).toLowerCase() }) : tr('Build: {name}', { name: e.name }),
-          score: S.pays + 100 - inv.now.months - (inv.now.cond ? 30 : 0), price: Math.round(e.price),
+          score: paysScore(inv.now.months) - (inv.now.cond ? 30 : 0), price: Math.round(e.price), gain: inv.profit || 0,
           why: inv.now.cond ? tr('Pays back in {t}, if an airline comes', { t: Invest.monthsText(inv.now.months) }) : tr('Pays back in {t}', { t: Invest.monthsText(inv.now.months) }) },
         from ? cardAct(from) : { button: tr('Build it'), act: { type: 'tool', tool: e.tool } }));
       }
@@ -357,7 +360,7 @@ const Advice = {
         let p = null;
         try { p = Systems.payback(dom); } catch (err) { p = null; }
         if (!p || !p.now.pays || p.now.months > ADVICE_PAYBACK_MAX || Systems.locked(dom, p.to)) continue;
-        add({ id: 'sys:' + dom, subject: 'sys:' + dom, kind: 'pays', where: '', title: tr('{what}: the next system', { what: tr(DOMAINS[dom].name) }), score: S.pays + 100 - p.now.months, pays: p.now.months,
+        add({ id: 'sys:' + dom, subject: 'sys:' + dom, kind: 'pays', where: '', title: tr('{what}: the next system', { what: tr(DOMAINS[dom].name) }), score: paysScore(p.now.months), pays: p.now.months, gain: p.now.saving || 0,
           why: tr('Saves {money} a month in wages: pays back in {t}', { money: fmtMoney(Math.round(p.now.saving)), t: Invest.monthsText(p.now.months) }), price: p.price, button: tr('Services'), act: { type: 'ops', dom, step: p.to } });
       }
     }
@@ -382,21 +385,28 @@ const Advice = {
     }
     return out;
   },
-  // the best `max` (ADVICE_TOP) recommendations, one per subject, best first (ties by id, so the order is the same every time)
-  top(max) {
-    const seen = new Set(), out = [];
-    const list = this.candidates().sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-    for (const r of list) {
-      if (seen.has(r.subject)) continue;
-      seen.add(r.subject);
-      out.push(r);
-      if (out.length >= (max || ADVICE_TOP)) break;
-    }
+  // the best `max` (ADVICE_TOP) recommendations, one per subject, best first (ties by money a month, then by id, so the order is the same every time).
+  // Round 7 · Д+Е: what holds the rank back (kind 'rank', the hold-up Development's header names) is always among them — first when the money covers it now;
+  // `passed` ({ id: visits }, the screen's game.ui.passed) drops a payback the player was shown ADVICE_PASS_MAX times and did not take to the folds
+  top(max, passed) {
+    const seen = new Set(), out = [], n = max || ADVICE_TOP;
+    const list = this.candidates().filter((r) => !(r.kind === 'pays' && passed && (passed[r.id] || 0) >= ADVICE_PASS_MAX))
+      .sort((a, b) => b.score - a.score || (b.gain || 0) - (a.gain || 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    const one = [];
+    for (const r of list) { if (seen.has(r.subject)) continue; seen.add(r.subject); one.push(r); }
+    const hold = one.find((r) => r.kind === 'rank');
+    if (hold && hold.money === 'now' && one[0].kind !== 'offer') { one.splice(one.indexOf(hold), 1); one.unshift(hold); }
+    for (const r of one) { out.push(r); if (out.length >= n) break; }
+    if (hold && out.indexOf(hold) < 0) out[out.length - 1] = hold;
     return out;
   },
   // the next thing worth saving for: the quickest payback the money does not reach even in ADVICE_SOON_MONTHS (null with none)
   saving() {
     if (!(game.stats && game.stats.firstFlight)) return null;
+    // (round 7 · Д+Е) the rank's hold-up the money does not reach is the thing to save for (candidates() keeps it in this.held)
+    if (!this.held) this.candidates();
+    const hold = (this.held || []).slice().sort((a, b) => b.score - a.score)[0];
+    if (hold) return Object.assign({}, hold, { id: 'save:' + hold.id, subject: 'save' });
     let best = null;
     for (const { e, inv } of this.groups().pays) {
       if (inv.now.months > ADVICE_PAYBACK_MAX || !(e.price > 0) || this.afford(e.price).state || !e.tool) continue;
@@ -407,5 +417,5 @@ const Advice = {
     return { id: 'save:' + best.e.key, subject: 'save', kind: 'pays', title: tr('Build: {name}', { name: best.e.name }), sub: '', price: Math.round(best.e.price), pays: best.inv.now.months, money: null, months: this.afford(best.e.price).months,
       why: tr('Pays back in {t}', { t: Invest.monthsText(best.inv.now.months) }), button: tr('Build it'), act: { type: 'tool', tool: best.e.tool } };
   },
-  view() { return { top: this.top(), saving: this.saving(), groups: this.groups() }; }
+  view(passed) { const top = this.top(ADVICE_TOP, passed); return { top, saving: top.some((r) => r.kind === 'rank') ? null : this.saving(), groups: this.groups() }; }
 };

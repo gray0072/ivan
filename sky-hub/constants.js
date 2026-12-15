@@ -752,14 +752,19 @@ const SYSDOWN_MAX_S = 0.6;         // the longest the system failure's sound may
 // playtest round 6 · group 3: showing prices, reasons and benefits (sim/lacks.js, sim/buildinfo.js, ui/buildinfo.js, the terminal card's load)
 const LOAD_MID = 0.75;          // a terminal's resource (check-in, security, passport, hall, baggage) is amber from this share of its capacity at the busiest hour, red from SHORT_SHARE (sim/market.js)
 // playtest round 6 · group 5: buying in bulk (sim/terminal.js buyPlan, sim/placement.js upgradePlan, sim/actions.js buyDesks / upgradeMany / bridges) and the Development screen's advice (sim/advice.js)
-const BULK_SHOW_ROOM = 5;       // the card offers "Buy 10" / "Buy all" when more than this many of a thing can still be bought (a big airport; below it one by one is fine)
-const BULK_STEP = 10;           // "Buy 10": the number of desks, vehicles or bridges one button buys (fewer when the terminal's limit or the money stops it, and the result says so)
+const BULK_STEP = 10;           // the middle step of the one buy button (round 7 · Д+Е, rule 13): "Buy all (N)" when the money covers all, else "Buy 10" when it covers this many, else "Buy 1"
 const ADVICE_TOP = 3;           // "Best things to do now": how many recommendations the Development screen shows
 const ADVICE_SOON_MONTHS = 6;   // a recommendation the money does not cover is "soon" when this many months of what the airport earns (Loans.earnings) would; a dearer one is not recommended
 const ADVICE_PAYBACK_MAX = 60;  // months: a building is recommended for its payback only when it pays back within this (a slower one is listed as "also pays back")
 const ADVICE_LOAD_TARGET = 0.85; // desks to buy: as many as bring the busiest hour of a check-in, security or passport row down to this share of capacity
 const ADVICE_TEAM_TASKS = 5;    // round 7 · group B: after the first team, a team is advised only for a service still by hand with this many tasks a day
-const ADVICE_SCORE = { offer: 300, fix: 280, rank: 260, ask: 200, pays: 200 };   // the order of kinds in the advice: a waiting offer, a bottleneck fix, what holds the next rank, the owner's ask; a payback adds (100 − months) to 'pays' and −30 when it rests on an airline coming
+const ADVICE_SCORE = { offer: 300, fix: 280, rank: 260, ask: 200, pays: 200 };   // the order of kinds in the advice: a waiting offer, a bottleneck fix, what holds the next rank, the owner's ask; a payback adds (100 − months), at most ADVICE_PAYS_BONUS, to 'pays' and −30 when it rests on an airline coming
+const ADVICE_PAYS_BONUS = 70;   // round 7 · Д+Е: a payback adds at most this to ADVICE_SCORE.pays (a quick car park was 295 and beat a bottleneck fix of 280 and the rank's hold-up of 260)
+const ADVICE_PASS_MAX = 2;      // round 7 · Д+Е: a payback shown on this many visits of Development and not taken is left to the folds (game.ui.passed)
+const MONEY_LASTS_WARN = 6;      // round 7 · Д+Е: Money's "the money lasts N months at this pace" is red under this many months, plain from it
+const WIND_TIP_SHARE = 0.05;    // round 7 · Д+Е: the night report's crosswind tip only when the crosswind took this share of the day's flights …
+const WIND_TIP_MIN = 10;         // … or this many of them
+const BAR_FOLD_RANK = 3;         // round 7 · Д+Е: on a phone the build bar starts folded from this rank (B or the Build button bring it back)
 // playtest round 7 · group G: show a thing when it can matter (docs/game-ui.md rule 3)
 const DEV_NEXT_CHIPS = 4;       // Development's "Rank N opens:" shows this many chips (the most important first), the rest behind "and N more ▸"
 const ANALYTICS_RANK = 2;       // Finance's Analytics tab shows from this rank …

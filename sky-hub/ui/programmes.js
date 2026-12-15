@@ -28,15 +28,16 @@ const ProgrammesUI = (() => {
     const mo = info.money;
     // (round 7 · group В) a programme that earns nothing said "its price would take Infinity y": the clause goes when the months are not finite
     const pay = top || mo.kind === 'score' ? '' : mo.kind === 'pays' ? '<small class="ok">' + esc(tr('Pays back in {t} at best: more passengers, if the airport can serve them', { t: Ranks.monthsText(mo.months) })) + '</small>'
-      : '<small class="bad">' + esc(Number.isFinite(mo.months) && mo.gain > 0 ? tr('Does not pay back: +{money} a month at best, its price would take {t}', { money: fmtMoney(mo.gain), t: Ranks.monthsText(mo.months) })
-        : tr('Does not pay back: it earns nothing back yet')) + '</small>';
+      : mo.kind === 'none' ? ''
+        // (round 7 · Д+Е: "+4 333 a month · its price would come back in 384 y 7 mo") the gain with its unit, and no centuries
+        : '<small class="bad">' + esc(mo.gain > 0 ? tr('Does not pay back: at best +{money} a month', { money: fmtMoney(mo.gain) }) : tr('Does not pay back: it earns nothing back yet')) + '</small>';
     const now = top ? '' : info.from === null || info.from === undefined ? esc(info.to) : esc(info.from) + ' → <b>' + esc(info.to) + '</b>';
     const why = !c.ok && !top ? (Lacks.isMoney(c.reason) ? tr('Not enough money: {money} short', { money: fmtMoney(Math.max(0, cost - game.money)) }) : Lacks.text(c, { price: false })) : '';
     return '<tr><td class="progName"><span class="progIcon">' + p.icon + '</span><span><b>' + esc(tr(p.name)) + '</b><small>' + esc(sub) + '</small></span></td>' +
       '<td class="progGives"><span>' + esc(tr(p.text, { x: Programmes.step(id) })) + '</span>' + pay + '</td>' +
       '<td class="progNow">' + (info.what ? '<small>' + esc(info.what) + '</small>' : '') + now + '</td>' +
       '<td class="progBuy">' + (top ? '<b class="progDone">' + esc(tr('Top level')) + '</b>'
-        : '<button class="btn' + (c.ok ? ' primary' : '') + '" data-prog="' + id + '"' + (c.ok ? '' : ' disabled') + '>' + esc(label) + '</button>' + (why ? '<small class="bad">' + esc(why) + '</small>' : '')) + '</td></tr>';
+        : '<button class="btn' + (c.ok && mo.kind !== 'none' ? ' primary' : '') + '" data-prog="' + id + '"' + (c.ok ? '' : ' disabled') + '>' + esc(label) + '</button>' + (why ? '<small class="bad">' + esc(why) + '</small>' : '')) + '</td></tr>';
   }
 
   function render() {

@@ -1,7 +1,8 @@
 'use strict';
 
-// Sky Hub — round 6 · group 5's screens, a steps file for tools/cdp.js: the terminal card of a large terminal with Buy 10 / Buy all under the one-by-one button (the check-in
-// counters), the result of Buy 10, of Buy all when the money covers only part, the jet bridges' row and a fuel farm's trucks; and the Development screen — "Best things to do
+// Sky Hub — round 6 · group 5's screens, a steps file for tools/cdp.js: the terminal card of a large terminal with its one buy button per desk kind (round 7 · Д+Е, rule 13:
+// "Buy all (N)" when the money covers all, else "Buy 10", else "Buy 1" — the check-in counters), the result of each step, the button when the money covers only three, the
+// jet bridges' row (E and F stands only) and a fuel farm's trucks; and the Development screen — "Best things to do
 // now" at the top, then the folds closed, then opened — on a desktop (1280 × 720) and a phone in portrait (390 × 844), in English and (LANGS=en,ru,sv) in the other languages. After
 // every picture it logs the elements whose text runs out of its box. Look at every picture.
 //
@@ -75,8 +76,12 @@ module.exports = async (api) => {
     await scrollTo('#card .desks');
     await snap('10-card-desks');
     const bar = () => ev(`(() => { const b = document.querySelector('#banner, .banner'); return b ? b.textContent.trim() : ''; })()`);
-    // Buy 10
-    log(p('buy10') + ': ' + await ev(`(() => { const b = document.querySelector('[data-act="buyn:counters:10"]'); if (!b) return 'no button'; b.click(); return Terminal.list()[0].desks.counters + ' counters'; })()`));
+    // the counters' one button (money for all: "Buy all"); with money for ten and a bit: "Buy 10"
+    const btn = `document.querySelector('#card [data-act^="buyn:counters:"]')`;
+    log(p('step-rich') + ': ' + await ev(`(() => { const b = ${btn}; return b ? b.dataset.act + ' · ' + b.textContent : 'no button'; })()`));
+    await ev(`game.money = Math.round(DESK_PRICE.counters * priceMul() * 10.5); Cards.refresh(); 1`);
+    await sleep(300);
+    log(p('buy10') + ': ' + await ev(`(() => { const b = ${btn}; if (!b || b.dataset.act !== 'buyn:counters:10') return 'not Buy 10: ' + (b && b.dataset.act); b.click(); return Terminal.list()[0].desks.counters + ' counters'; })()`));
     await sleep(400);
     log(p('banner') + ': ' + await bar());
     await scrollTo('#card .desks');
@@ -85,20 +90,20 @@ module.exports = async (api) => {
     await ev(`game.money = Math.round(DESK_PRICE.counters * priceMul() * 3.5); Cards.refresh(); 1`);
     await sleep(400);
     await snap('12-money-for-3');
-    log(p('buyall-poor') + ': ' + await ev(`(() => { const b = document.querySelector('[data-act="buyn:counters:all"]'); if (!b) return 'no button'; return b.disabled ? 'disabled: ' + b.textContent : 'enabled: ' + b.textContent; })()`));
+    log(p('step-poor') + ': ' + await ev(`(() => { const b = ${btn}; if (!b) return 'no button'; return b.dataset.act + (b.disabled ? ' disabled: ' : ' enabled: ') + b.textContent; })()`));
     await ev(`game.money = 900 * MIO; Cards.refresh(); 1`);
     await sleep(300);
-    log(p('buyall') + ': ' + await ev(`(() => { const b = document.querySelector('[data-act="buyn:counters:all"]'); if (!b) return 'no button'; b.click(); return Terminal.list()[0].desks.counters + ' of ' + Terminal.max(Terminal.list()[0]).counters; })()`));
+    log(p('buyall') + ': ' + await ev(`(() => { const b = ${btn}; if (!b || b.dataset.act !== 'buyn:counters:all') return 'not Buy all: ' + (b && b.dataset.act); b.click(); return Terminal.list()[0].desks.counters + ' of ' + Terminal.max(Terminal.list()[0]).counters; })()`));
     await sleep(400);
     log(p('banner2') + ': ' + await bar());
     await scrollTo('#card .desks');
     await snap('13-after-buy-all');
-    // the jet bridges' row (three contact stands: no row; with the E and F stands added it shows when more than BULK_SHOW_ROOM lack one)
-    await ev(`(() => { const t = Terminal.list()[0]; const fake = Stands.list().filter((s) => s.contact).slice(); window.__real = Stands.list; const many = []; for (let i = 0; i < 8; i++) many.push(Object.assign({}, fake[i % fake.length], { id: 9000 + i, bridge: false })); Stands.list = () => many; Cards.refresh(); })(); 1`);
+    // the jet bridges' row: only E and F contact stands take a bridge (round 7 · Д+Е) — make the contact stands E and F for the picture
+    await ev(`(() => { const c = Stands.list().filter((s) => s.contact); window.__types = c.map((s) => [s, s.b.type]); c.forEach((s, i) => { s.b.type = i % 2 ? 'standF' : 'standE'; }); Stands.cache = null; Cards.refresh(); })(); 1`);
     await sleep(400);
-    await scrollTo('#card .bulkHead');
+    await scrollTo('#card [data-act^="bridges:"]');
     await snap('20-card-bridges');
-    await ev(`Stands.list = window.__real; Cards.close(); 1`);
+    await ev(`(() => { for (const [s, t] of window.__types) s.b.type = t; Stands.cache = null; Cards.close(); })(); 1`);
     // the fuel farm's trucks
     await ev(`Cards.open(game.buildings.find((b) => b.type === 'fuel')); 1`);
     await sleep(500);

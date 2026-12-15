@@ -387,7 +387,7 @@ GameEvents.on('brandOpened', () => { Cards.refresh(); });
 GameEvents.on('placed', (e) => {
   endStartHold();
   if (!(e.nights > 0)) return;
-  const name = tr(bName(e.b));
+  const name = bTitle(e.b);
   Hud.banner('🏗️ ' + (e.nights === 1 ? tr('{name}: ready tomorrow night', { name }) : tr('{name}: ready in {n} nights', { name, n: e.nights })));
 });
 GameEvents.on('bankrupt', () => { if (!preview) setTimeout(showBankrupt, 400); });
@@ -500,6 +500,7 @@ function loop(now) {
     if (uiT > 0.3) { uiT = 0; BuildBar.refresh(); Cards.refresh(); if (MapModes.mode === 'noise') Hud.noiseLegend(true); }
   }
   const inGame = state === 'playing' || state === 'paused' || state === 'screen';
+  if (inGame && !preview) BuildBar.auto(state === 'screen' || !!Cards.building || !!Cards.flight);   // (round 7 · Д+Е) a phone folds the bar under a card or a screen
   Tray.update(inGame && !preview);
   MapModes.update(inGame && !preview);
   AirlinesScreen.updateNotice(state === 'playing' && !preview);

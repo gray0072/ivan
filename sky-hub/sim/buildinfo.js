@@ -278,12 +278,18 @@ const BuildInfo = {
         break;
       case 'terminal': {
         const kind = opt.kind || 'dom', un = Market.unservedByKind()[kind] || 0, have = Terminal.list().filter((b) => b.kind === kind);
-        L.push(tr('Passengers a day who want to fly from a terminal of this kind and cannot now: {n}', { n: fmtNum(Math.round(un / 100) * 100) }));
+        // (round 7 · Д+Е: "10 700 want to fly" beside "Needed? No") the passengers no seat is flown for wait for flights when the halls are not full: a new terminal
+        // would not take them, so the line says which it is
+        const unN = fmtNum(Math.round(un / 100) * 100);
         if (have.length) {
           const worst = have.reduce((w, b) => { const l = Market.terminalLoad(b); return !w || l.ratio > w.l.ratio ? { b, l } : w; }, null);
           L.push(tr('You have {n} of this kind; the fullest is at {p} % of its capacity at the busiest hour', { n: have.length, p: Math.round(worst.l.ratio * 100) }));
-          if (worst.l.state === 'bad') yes(tr('Yes: it is too small at the busy hours: expand it or build another')); else no(tr('Not yet: the one you have is not full'));
-        }
+          if (worst.l.state === 'bad') {
+            if (un >= SEG_UNSERVED_MIN) L.push(tr('Passengers a day who want to fly from a terminal of this kind and cannot now: {n}', { n: unN }));
+            yes(tr('Yes: it is too small at the busy hours: expand it or build another'));
+          } else if (un >= SEG_UNSERVED_MIN) no(tr('No: the halls are not full: {n} a day wait for flights, not for room', { n: unN }));
+          else no(tr('Not yet: the one you have is not full'));
+        } else L.push(tr('Passengers a day who want to fly from a terminal of this kind and cannot now: {n}', { n: unN }));
         break;
       }
       case 'buyLand':

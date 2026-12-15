@@ -73,6 +73,26 @@ const NightReport = (() => {
     // what a folded card (a phone in portrait with the tray full) shows: the month's result and the money
     h += '<div class="nSum"><span>' + esc(tr('Earned this month')) + ' <b class="' + (OP && OP.ops < 0 ? 'down' : 'up') + '">' + (OP ? signed(OP.ops) : '') + '</b></span><span>' +
       esc(tr('Money')) + ' <b>🪙 ' + fmtMoney(r.money) + '</b></span></div><div class="nBody">';
+    // (round 7 · Д+Е, rule 1) the money first: what the month earned and the money now, then where it came from and went (on a phone in landscape it is in sight
+    // without scrolling)
+    if (OP) {
+      h += row(tr('Earned this month'), signed(OP.ops), OP.ops >= 0 ? 'good' : 'bad');
+      h += row(tr('Money'), '🪙 ' + fmtMoney(r.money));
+      if (r.loan) h += row(tr('Loan'), fmtMoney(r.loan));
+      h += row('· ' + tr('Income'), '+' + fmtMoney(OP.income), 'sub');
+      for (const k of top(r.in, 2, NOT_IN)) h += row('&nbsp;&nbsp;· ' + lineName(k), fmtMoney(r.in[k]), 'sub');
+      h += row('· ' + tr('Costs'), '−' + fmtMoney(OP.costs), 'sub');
+      for (const k of top(r.out, 2, NOT_OUT)) h += row('&nbsp;&nbsp;· ' + lineName(k), fmtMoney(r.out[k]), 'sub');
+      // what moved the money besides it, line by line, so that earned + these = the change of the money
+      if (OP.gifts) h += row('· ' + tr('Grants and refunds, not counted'), signed(OP.gifts), 'sub');
+      if (OP.built > 0) h += row('· ' + tr('Building, systems and programmes, not counted'), '−' + fmtMoney(OP.built), 'sub');
+      if (OP.loanIn > 0) h += row('· ' + tr('Loan taken'), '+' + fmtMoney(OP.loanIn), 'sub');
+      if (OP.loanOut > 0) h += row('· ' + tr('Loan repaid'), '−' + fmtMoney(OP.loanOut), 'sub');
+      h += '<div class="sep"></div>';
+    } else {
+      h += row(tr('Money'), '🪙 ' + fmtMoney(r.money));
+      if (r.loan) h += row(tr('Loan'), fmtMoney(r.loan));
+    }
     // the played day
     if (r.day && r.day.flights) {
       const d = r.day, moves = d.offBlock + d.diverted + d.cancelled;
@@ -87,6 +107,8 @@ const NightReport = (() => {
         const lostN = d.diverted + d.cancelled, byRunway = (d.lost && d.lost.runway) || 0, byStand = (d.lost && d.lost.stand) || 0, byWind = (d.lost && d.lost.wind) || 0;
         if (byRunway * 2 >= lostN && byRunway > 0) { if (Runways.list().length < RUNWAYS_MAX) h += row('💡 ' + tr('Another runway would take these flights'), '', 'sub cta'); }
         else if (byStand * 2 >= lostN && byStand > 0) h += row('💡 ' + tr('More stands would take these flights'), '', 'sub cta');
+        // (round 7 · Д+Е) the crosswind tip only when the loss is real: WIND_TIP_SHARE of the day's flights or WIND_TIP_MIN of them ("67 % of the losses" were 2 of 223)
+        else if (!(byWind >= WIND_TIP_MIN || byWind >= d.flights * WIND_TIP_SHARE)) { /* a few flights: no tip */ }
         else if (byWind * 5 >= lostN * 2 && curSite().runwayAxis) {
           // round 4b · I2: the valley has one axis only: no second axis to promise
           h += row('💡 ' + tr('{p} % of the losses are crosswind: in the valley a runway runs only along it, so no other runway helps; this comes with the site', { p: Math.round(byWind / lostN * 100) }), '', 'sub cta');
@@ -100,23 +122,7 @@ const NightReport = (() => {
         }
       }
     }
-    if (r.pax) h += row(tr('Passengers this month'), fmtNum(r.pax));
-    // the money
-    if (r.income !== undefined) {
-      h += '<div class="sep"></div>';
-      h += row(tr('Income'), '+' + fmtMoney(OP.income), 'good');
-      for (const k of top(r.in, 2, NOT_IN)) h += row('· ' + lineName(k), fmtMoney(r.in[k]), 'sub');
-      h += row(tr('Costs'), '−' + fmtMoney(OP.costs), 'bad');
-      for (const k of top(r.out, 2, NOT_OUT)) h += row('· ' + lineName(k), fmtMoney(r.out[k]), 'sub');
-      h += row(tr('Earned this month'), signed(OP.ops), OP.ops >= 0 ? 'good' : 'bad');
-      // what moved the money besides it, line by line, so that earned + these = the change of the money
-      if (OP.gifts) h += row('· ' + tr('Grants and refunds, not counted'), signed(OP.gifts), 'sub');
-      if (OP.built > 0) h += row('· ' + tr('Building, systems and programmes, not counted'), '−' + fmtMoney(OP.built), 'sub');
-      if (OP.loanIn > 0) h += row('· ' + tr('Loan taken'), '+' + fmtMoney(OP.loanIn), 'sub');
-      if (OP.loanOut > 0) h += row('· ' + tr('Loan repaid'), '−' + fmtMoney(OP.loanOut), 'sub');
-    }
-    h += row(tr('Money'), '🪙 ' + fmtMoney(r.money));
-    if (r.loan) h += row(tr('Loan'), fmtMoney(r.loan));
+    if (r.pax) h += row(tr('Passengers this month'), fmtCount(r.pax));   // (round 7 · Д+Е, rule 8) "1.5 M", not "1 528 500"
     // track C: an airport that cannot work (no tower, a terminal with no road …) says why, above the news
     if (r.notOpen) h += '<p class="notOpen">⚠️ ' + esc(r.notOpen) + '</p>';
     // the meters
@@ -125,10 +131,11 @@ const NightReport = (() => {
         const x = r.meters[k];
         if (!x || x.value === null || x.value === undefined) return '';
         const ch = Math.round(x.change || 0);
+        if (!ch) return '';     // (round 7 · Д+Е) only the meters that moved: the HUD shows them all
         return '<span class="meter">' + label + ' ★' + x.stars + (ch ? ' <i class="' + (ch > 0 ? 'up' : 'down') + '">' + (ch > 0 ? '▲' : '▼') + '</i>' : '') + '</span>';
       };
-      h += '<div class="meters">' + m('airlines', '✈️') + m('passengers', '👥') + (game.people && People.list().length ? m('staff', '👷') : '') +
-        m('neighbours', '🏘️') + m('safety', '🦺') + m('green', '🌿') + '</div>';
+      const ms = m('airlines', '✈️') + m('passengers', '👥') + (game.people && People.list().length ? m('staff', '👷') : '') + m('neighbours', '🏘️') + m('safety', '🦺') + m('green', '🌿');
+      if (ms) h += '<div class="meters">' + ms + '</div>';
     }
     // session 4: the rank, the end, the asks, the event, the town and Safety (first: they matter most)
     const items = [];
@@ -140,9 +147,10 @@ const NightReport = (() => {
       items.push('✉️ ' + esc(tr('The neighbours complain about the noise and the traffic')));
       // (playtest round 4 · D24) what the complaint is made of and what to do; below the court's limit, why no new runway can be built
       if (r.neighbours) {
+        // (round 7 · Д+Е) "Neighbours 35/100: 🔊 noise −40 · 🚗 cars −15 · 💼 jobs +15 → helps: …"
         const parts = Meters.neighboursParts(r.neighbours), raise = Meters.neighboursRaise(r.neighbours).slice(0, 2);
-        const how = raise.length ? tr('To raise it: {list}', { list: raise.join(', ') }) : '';
-        if (parts || how) items.push('· ' + esc([parts, how].filter(Boolean).join(' · ')));
+        const v = game.meters.neighbours !== null && game.meters.neighbours !== undefined ? Math.round(game.meters.neighbours) : null;
+        if (parts || raise.length) items.push('· ' + esc((v !== null ? tr('Neighbours {v}/100', { v }) + (parts ? ': ' : '') : '') + parts + (raise.length ? ' → ' + tr('helps: {list}', { list: raise.join(', ') }) : '')));
       }
       if (Meters.court()) items.push('⚖️ ' + esc(tr('Below {n} the court forbids a new runway', { n: NEIGH_COURT })));
     }
@@ -179,8 +187,10 @@ const NightReport = (() => {
     const down = r.systems && r.systems.down ? Object.keys(r.systems.down) : [];
     if (down.length) items.push('🔧 ' + esc(tr('Systems down today: {list}', { list: down.map((k) => tr(DOMAINS[k].name) + ' ' + tr('{n} min', { n: Math.round(r.systems.down[k]) })).join(', ') })));
     // (playtest round 4 · D24: after the strikes and the systems down, so a long list of finished buildings does not push them out)
-    for (const c of r.completed) items.push('✅ ' + esc(tr('{name} is ready', { name: tr(c.name) })));
-    for (const c of r.building.slice(0, 3)) items.push('🏗️ ' + esc(tr('{name}: {n} nights left', { name: tr(c.name), n: c.left })));
+    // (round 7 · Д+Е) a terminal with its number when two of a kind stand (bTitle)
+    const nm = (c) => { const b = run.byId.get(c.id); return b ? bTitle(b) : tr(c.name); };
+    for (const c of r.completed) items.push('✅ ' + esc(tr('{name} is ready', { name: nm(c) })));
+    for (const c of r.building.slice(0, 3)) items.push('🏗️ ' + esc(tr('{name}: {n} nights left', { name: nm(c), n: c.left })));
     if (r.offer) items.push('✉️ ' + esc(tr('{name} wants to fly here', { name: name(r.offer.airline) })));
     // the rest: airlines that grew or cut a flight (one line: "+5 grew, −8 cut a flight"; one or two airlines by name), the brands' new shops
     if (r.airlines) {
