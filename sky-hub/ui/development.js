@@ -8,9 +8,10 @@
 // and then the rest folded away, closed by default: "Also pays back", "Not paying back" (at today's traffic and at double), "Other"
 // (what is needed and earns nothing by itself, the services, the programmes, the tools), "Not worth it now" (already enough, no
 // room, never pays back: each with its reason) and one fold for each rank still locked (its passengers a year and what it
-// opens). A tap on an open building closes the screen and picks it in the build bar; a service level opens the Ops centre.
-// The items, their groups and the advice are sim/advice.js (Node-testable); this file draws them. Also the payback block
-// of the Finance screen (`paybackHtml`: the quickest investments open now). game.js opens it through openScreen('development', opts)
+// opens). A tap on an open building closes the screen and picks it in the build bar; a service level opens the Services screen.
+// The items, their groups and the advice are sim/advice.js (Node-testable); this file draws them. Round 7 · group В: the payback of investments has its one
+// home here (the Money screen's table is gone, it links to the fold "Also pays back"), and from PROG_RANK the header has "Grand programmes ▸", the way
+// to their screen (ui/programmes.js). game.js opens it through openScreen('development', opts)
 // (opts.fold: a fold to open and scroll to — the build bar's chip "🔒 +N at rank K" opens 'lock' + K).
 // Round 7 · group G (docs/game-ui.md rule 3): "Rank N opens:" shows at most DEV_NEXT_CHIPS chips — what matters most first (a terminal, stands, the
 // teams and systems, a runway) — and the rest folded behind "and N more ▸".
@@ -118,8 +119,8 @@ const Development = (() => {
     if (e.nights) sub += ' · ' + esc(e.nights === 1 ? tr('1 night') : tr('{n} nights', { n: e.nights }));
     if (e.expand) sub += (sub ? ' · ' : '') + esc(tr('Expand a terminal'));
     if (e.upgrade) sub += (sub ? ' · ' : '') + esc(tr('from a card'));
-    if (e.kind === 'level') sub = esc(tr('Finance › Ops centre'));
-    if (e.kind === 'programmes') sub = esc(tr('Finance › Money · noise, green, staff, sponsorship, gala'));
+    if (e.kind === 'level') sub = '👷 ' + esc(tr('Services'));
+    if (e.kind === 'programmes') sub = esc(tr('Noise, green, staff, sponsorship, gala'));
     let why = '';
     if (!locked && r.why && r.group === 'notworth') why = '<small class="bad">' + esc(r.why) + '</small>';
     // playtest A39: a length the map has no room for (the valley, the island) says so, open or locked
@@ -177,7 +178,8 @@ const Development = (() => {
       if (b) { Iso.centerOn(b.x + b.w / 2, b.y + b.h / 2, Iso.cam.zoom); BuildBar.pick(null); Cards.open(b); }
       return;
     }
-    if (a.type === 'ops') { openScreen('finance', { tab: 'ops', dom: a.dom, step: a.step }); return; }     // (round 7 · group B) the row and its step
+    if (a.type === 'ops') { openScreen('services', a.dom ? { dom: a.dom, step: a.step } : null); return; }     // (round 7 · group B) the row and its step
+    if (a.type === 'prog') { openScreen('programmes'); return; }
     if (a.type === 'screen') openScreen(a.name);
   }
 
@@ -203,7 +205,9 @@ const Development = (() => {
 
   function render() {
     const view = Advice.view();
-    let h = '<div class="scrHead"><h1>📈 ' + esc(tr('Development')) + '</h1><button class="x" data-act="close" aria-label="' + esc(tr('Close')) + '">✖</button></div>';
+    // (round 7 · group В) the grand programmes are a screen of their own: their way in is up here, from the rank that opens them
+    let h = '<div class="scrHead"><h1>📈 ' + esc(tr('Development')) + '</h1>' + (Programmes.open() ? '<button class="btn small" data-programmes="1">🏆 ' + esc(tr('Grand programmes')) + ' ▸</button>' : '') +
+      '<button class="x" data-act="close" aria-label="' + esc(tr('Close')) + '">✖</button></div>';
     h += progressHtml();
     h += bestHtml(view);
     h += demandHtml();
@@ -216,8 +220,8 @@ const Development = (() => {
     if (!b) return;
     if (b.dataset.act === 'close') { closeScreen(); return; }
     if (b.dataset.adv !== undefined) { const r = recs[+b.dataset.adv]; if (r) doRec(r); return; }
-    if (b.dataset.ops) { if (b.dataset.ops === 'level1') OpsCenter.openHire(); else openScreen('finance', { tab: 'ops' }); return; }
-    if (b.dataset.programmes) { openScreen('finance', { tab: 'money', focus: 'prog' }); return; }
+    if (b.dataset.ops) { if (b.dataset.ops === 'level1') OpsCenter.openHire(); else openScreen('services'); return; }
+    if (b.dataset.programmes) { openScreen('programmes'); return; }
     if (b.dataset.tool) {
       const id = b.dataset.tool;
       closeScreen();
@@ -240,39 +244,7 @@ const Development = (() => {
     if (d) requestAnimationFrame(() => d.scrollIntoView({ block: 'start' }));
   }
 
-  // ---------- the Finance screen's payback block ----------
-  // the investments open now (buildings, the terminals to build or to grow), the quickest to pay back first
-  function paybackRows(max) {
-    const out = [], seen = new Set();
-    for (const e of Advice.entries()) {
-      if (e.rank > game.rank || !e.type || e.perTile || e.upgrade) continue;
-      const key = e.type + ':' + JSON.stringify(e.o || {});
-      if (seen.has(key)) continue;
-      seen.add(key);
-      const inv = Advice.invest(e);
-      if (!inv || inv.need) continue;
-      out.push({ e: Object.assign({ icon: icon(e) }, e), inv });
-    }
-    // (round 4 · B2: what rests on an airline coming goes after what the airport already has the flights for)
-    out.sort((a, b) => !!a.inv.now.cond - !!b.inv.now.cond || a.inv.now.months - b.inv.now.months || b.inv.profit - a.inv.profit);
-    return out.slice(0, max || PAYBACK_ROWS);
-  }
-
-  function paybackHtml() {
-    if (!(game.stats && game.stats.firstFlight)) return '<p class="muted">' + esc(tr('The payback is shown after the first flight')) + '</p>';
-    const rows = paybackRows();
-    if (!rows.length) return '<p class="muted">' + esc(tr('Nothing to pay back yet.')) + '</p>';
-    let h = '<table class="lines payTable"><tr><th></th><th>' + esc(tr('Price')) + '</th><th>' + esc(tr('A month')) + '</th><th>' + esc(tr('Pays back')) + '</th><th>' + esc(tr('At double')) + '</th></tr>';
-    for (const { e, inv } of rows) {
-      const m = (x) => (x && x.pays ? esc(Invest.monthsText(x.months)) + (x.cond ? '<small class="muted"> ' + esc(tr('if an airline comes')) + '</small>' : '')
-        : x && x.gated ? '<span class="muted">' + esc(tr('not short now')) + '</span>' : '<b class="bad">' + esc(tr('never')) + '</b>');
-      h += '<tr><td>' + e.icon + ' ' + esc(e.name) + '</td><td>' + fmtMoney(e.price) + '</td><td class="' + (inv.profit >= 0 ? 'ok' : 'bad') + '">' +
-        (inv.profit >= 0 ? '+' : '−') + fmtMoney(Math.abs(inv.profit)) + '</td><td>' + m(inv.now) + '</td><td>' + m(inv.double) + '</td></tr>';
-    }
-    return h + '</table>';
-  }
-
-  // (round 7 · group B) the same way to a place for the owner's asks' "Show me" (ui/asks.js): { type: 'tool' | 'card' | 'ops' | 'screen', … }
+  // (round 7 · group B) the same way to a place for the owner's asks' "Show me" (ui/asks.js): { type: 'tool' | 'card' | 'ops' | 'prog' | 'screen', … }
   const go = (act) => doRec({ act });
-  return { open, render, go, paybackHtml, paybackRows };
+  return { open, render, go };
 })();

@@ -4,7 +4,7 @@
 // the airport, what opened, a save checkpoint, the record time to this rank"): a festive
 // panel over the map (it stops the game) with confetti, the rank's number and name, the local paper's front page —
 // its masthead, the date and the town, the headline (Ranks.news) and a line on the year's passengers —, what the rank
-// opens (Ranks.opens; the services' levels are buttons to the Ops centre, round 7 · group B), the time it took (months and real time played, Ranks.recordText) with "a new record" when it
+// opens (Ranks.opens; the services' levels are buttons to the Services screen, round 7 · group B; the grand programmes to theirs, group В), the time it took (months and real time played, Ranks.recordText) with "a new record" when it
 // beat this difficulty's best, and the checkpoint the next dawn keeps; rank 6 is the final: "Airport of the year", and
 // the game goes on. Buttons: Continue, Development. Opened on the `rank` event (the night's or Shift+1…6) a moment
 // later (RANK_CARD_DELAY_MS: the record and the night report first) through openScreen('rank').
@@ -53,8 +53,9 @@ const RankCard = (() => {
     const opens = (data.opens || []).filter((o) => o.kind !== 'final');
     if (opens.length) {
       h += '<p class="label">' + esc(tr('Now open')) + '</p><div class="opens">' +
-        // (round 7 · group B) the services' levels are a way to the Ops centre: the teams to the busiest service's Hire button
+        // (round 7 · group B) the services' levels are a way to the Services screen: the teams to the busiest service's Hire button; (group В) the programmes to their screen
         opens.map((o) => o.kind === 'level' ? '<button class="badge go" data-act="ops" data-lv="' + esc(o.id) + '">' + iconOf(o) + ' ' + esc(nameOf(o)) + ' ▸</button>'
+          : o.kind === 'programmes' ? '<button class="badge go" data-act="prog">' + iconOf(o) + ' ' + esc(nameOf(o)) + ' ▸</button>'
           : '<span class="badge">' + iconOf(o) + ' ' + esc(nameOf(o)) + '</span>').join('') + '</div>';
     }
     // (playtest round 4 · D7: this site's threshold, not the capital's 30 million: 27 in Spain, 15 in the north, about 7 in the valley)
@@ -72,7 +73,7 @@ const RankCard = (() => {
       const need = price * (1 + LOAN_TIP_RESERVE), want = Math.min(L.room, Math.max(LOAN_STEP, Math.ceil(Math.max(0, need - game.money) / LOAN_STEP) * LOAN_STEP));
       // round 3 · U6: only when the money does not cover the terminal (and a reserve for its road and stands)
       if (L.room > 0 && game.money < need) h += '<div class="rankTip"><span>🏦 ' + esc(tr('A small terminal costs {price}. Take a loan of about {money} before you build it: the bank lends up to {limit}.', { price: fmtMoney(price), money: fmtMoney(want), limit: fmtMoney(L.limit) })) + '</span>' +
-        '<button class="btn small" data-act="loan">' + esc(tr('Finance')) + ' ▸</button></div>';
+        '<button class="btn small" data-act="loan">🪙 ' + esc(tr('Money')) + ' ▸</button></div>';
     }
     h += '<div class="btnRow"><button class="btn default" data-act="close">' + esc(tr('Continue')) + '</button>' +
       '<button class="btn secondary" data-act="dev">📈 ' + esc(tr('Development')) + '</button></div>';
@@ -84,7 +85,8 @@ const RankCard = (() => {
     if (b.dataset.act === 'close') closeScreen();
     if (b.dataset.act === 'dev') openScreen('development');
     if (b.dataset.act === 'loan') openScreen('finance', { focus: 'loan' });
-    if (b.dataset.act === 'ops') { if (b.dataset.lv === 'level1') OpsCenter.openHire(); else openScreen('finance', { tab: 'ops' }); }
+    if (b.dataset.act === 'ops') { if (b.dataset.lv === 'level1') OpsCenter.openHire(); else openScreen('services'); }
+    if (b.dataset.act === 'prog') openScreen('programmes');
   });
 
   // a new rank: the card a moment later (the record comes right after the rank, the night report with it)

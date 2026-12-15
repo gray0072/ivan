@@ -1,8 +1,9 @@
 'use strict';
 
-// Sky Hub — the people on screen (SPEC.md › Hands, people, automation; › Screens: "Finance" with "Departments"):
-// - the Departments tab of the Finance screen (`html`, `click`; empty: a line and "Hire a team: <the busiest service>", round 7 · group B): each department (People.list(): a team, a system's
-//   operators, IT) with its chief's portrait (PortraitArt, spec/code.md › "A chief's portrait"), name, age, mood, two
+// Sky Hub — the people on screen (SPEC.md › Hands, people, automation; › Screens: "Services"):
+// - a department's card (`card`; round 7 · group В: it was the Departments tab of the Finance screen, now each card is under its service's row of the
+//   Services screen, behind "More about the team", and `inline` is the row's short line — the chief and the team's mood, the talks, the candidates):
+//   each department (People.list(): a team, a system's operators, IT; called by its service's name, its own name the subtitle) with its chief's portrait (PortraitArt, spec/code.md › "A chief's portrait"), name, age, mood, two
 //   strengths and one weakness — or the pair of candidates waiting —, its jobs, morale, fatigue and skill, the wages
 //   a month (the jobs, the chief, the union's raises so far), who is away today, the vetting of new staff, the union's
 //   next talks (or the talks waiting, or a strike), Train;
@@ -20,7 +21,7 @@ const PeopleUI = (() => {
   const panel = document.getElementById('peoplePanel');
   const notice = document.getElementById('peopleNotice');
   const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
-  let view = null;          // { kind: 'cands' | 'talks', dept, back: null | 'ops' | 'depts', offer, result }
+  let view = null;          // { kind: 'cands' | 'talks', dept, back: null | 'services' (its row there), offer, result }
   const seen = new Set();   // notices opened (dept:kind:month made)
 
   // ---------- the portraits ----------
@@ -50,7 +51,8 @@ const PeopleUI = (() => {
   const traitLi = (t, good) => '<li class="' + (good ? 'good' : 'weak') + '">' + (good ? '✔ ' : '✖ ') + esc(tr(CHIEF_TRAITS[t] ? CHIEF_TRAITS[t].text : t)) + '</li>';
   const moodFace = (m) => (m > 0.4 ? '😀' : m > 0 ? '🙂' : m > -0.4 ? '😐' : '😠');
   const deptName = (id) => tr(People.name(id));
-  const serviceOf = (id) => (id === 'it' ? tr('The systems') : DOMAINS[id] ? DOMAINS[id].icon + ' ' + tr(DOMAINS[id].name) : id);
+  // (round 7 · group В) the department's own name, the subtitle under its service's name
+  const unitOf = (id) => (id === 'it' ? tr('The systems\' staff') : tr(People.unit(id)));
   const union = (id) => tr((People.def(id) || {}).union || 'The union');
   const pct = (x) => (Math.round(x * 1000) / 10).toString().replace(/\.0$/, '') + ' %';
 
@@ -65,7 +67,8 @@ const PeopleUI = (() => {
     let h = '<div class="dept" data-dept="' + id + '"><div class="deptFace">';
     if (c) h += faceHtml(c, mood, FACE_SIZE);
     else h += '<div class="noFace">👔?</div>';
-    h += '</div><div class="deptMain"><div class="deptTitle"><b>' + esc(deptName(id)) + '</b><small>' + esc(serviceOf(id)) +
+    // (round 7 · group В, rule 6) the service's name is the name; the department's own one ("Stand planning") and its level are the subtitle
+    h += '</div><div class="deptMain"><div class="deptTitle"><b>' + esc(deptName(id)) + '</b><small>' + esc(unitOf(id)) +
       (lv !== null ? ' · ' + esc(tr(DOMAINS[id].levels[lv].name)) : '') + '</small></div>';
     // the chief
     if (c) {
@@ -93,47 +96,29 @@ const PeopleUI = (() => {
     if (t) notes.push('<button class="btn small default" data-ppl="talks:' + id + '">✊ ' + esc(tr('{union} asks {p} more: answer by {date}', { union: union(id), p: pct(t.demand), date: Calendar.label(t.until, 'gen') })) + ' ▸</button>');
     else notes.push('<span class="muted">' + esc(tr('{union}: next talks {date}', { union: union(id), date: Calendar.label(d.union.next) })) + '</span>');
     const tc = People.trainCheck(id);
-    if (w.jobs && d.skill < SKILL_MAX) notes.push('<button class="btn small" data-ppl="train:' + id + '"' + (tc.ok ? '' : ' disabled') + '>🎓 ' + esc(tr('Train')) + ' · ' + fmtMoney(tc.cost) + '</button>' + (tc.ok ? '' : '<span class="bad">' + esc(Lacks.text(tc, { price: false })) + '</span>'));
+    if (w.jobs && d.skill < SKILL_MAX) notes.push('<button class="btn small" data-ops="train:' + id + '"' + (tc.ok ? '' : ' disabled') + '>🎓 ' + esc(tr('Train')) + ' · ' + fmtMoney(tc.cost) + '</button>' + (tc.ok ? '' : '<span class="bad">' + esc(Lacks.text(tc, { price: false })) + '</span>'));
     h += '<div class="deptNotes">' + notes.join('') + '</div>';
     return h + '</div></div>';
   }
-  let deptMsg = null;
-  function html() {
-    const ids = People.list();
-    // (round 7 · group B) no department yet: no row of zeros, one line and the way to the Ops centre's busiest service (step 1, its Hire button)
-    if (!ids.length) {
-      if (game.rank < LEVEL_RANK[1]) return '<p class="muted">' + esc(tr('No departments yet. Teams open at rank {n}: then hire one in the Ops centre.', { n: LEVEL_RANK[1] })) + '</p>';
-      const b = Systems.busiest();
-      return '<p class="muted">' + esc(tr('No departments yet: hire a team in the Ops centre.')) + '</p>' +
-        (b ? '<div class="btnRow left"><button class="btn primary" data-ppl="hire:' + b.dom + '">' + esc(tr('Hire a team: {service}', { service: tr(DOMAINS[b.dom].name) })) + ' ▸</button></div>' : '');
-    }
-    let h = '';
-    const W = People.wages();
-    h += '<div class="facts">' +
-      '<div><span>' + esc(tr('Staff')) + '</span><b>★ ' + Meters.stars(game.meters.staff === undefined ? 60 : game.meters.staff) + '</b></div>' +
-      '<div><span>' + esc(tr('Departments')) + '</span><b>' + ids.length + '</b></div>' +
-      '<div><span>' + esc(tr('Jobs')) + '</span><b>' + W.jobs + '</b></div>' +
-      '<div><span>' + esc(tr('Wages a month')) + '</span><b>' + fmtMoney(W.total) + '</b></div></div>';
-    if (deptMsg) h += '<p class="opsMsg ' + (deptMsg.bad ? 'bad' : 'ok') + '">' + esc(deptMsg.text) + '</p>';
-    const order = Systems.ids().concat(['it']);
-    h += '<div class="deptList">';
-    for (const id of ids.slice().sort((a, b) => order.indexOf(a) - order.indexOf(b))) h += deptHtml(id, W);
-    return h + '</div>';
+  // (round 7 · group В) one department's card, for its service's row of the Services screen
+  function card(id) { return People.has(id) ? deptHtml(id, People.wages()) : ''; }
+  // (round 7 · group В) the department in one line of its service's folded row: the chief and the team's mood, the union's talks, the candidates (buttons to their cards)
+  function inline(id) {
+    if (!People.has(id)) return '';
+    const d = People.dept(id), c = d.chief, t = People.talk(id), out = [];
+    const face = moodFace(People.mood(id));
+    out.push('<span class="badge deptIn" title="' + esc(tr('Morale')) + ' ' + Math.round(d.morale) + '">' + (c ? '👔 ' + esc(c.name) + ' ' : '') + face + '</span>');
+    if (t) out.push('<button class="badge mid" data-ppl="talks:' + id + '">✊ ' + esc(tr('Talks: +{p} pay', { p: pct(t.demand) })) + ' ▸</button>');
+    if (!c && People.candidates(id).length) out.push('<button class="badge mid" data-ppl="cands:' + id + '">👔 ' + esc(tr('Choose a chief')) + ' ▸</button>');
+    return out.join('');
   }
   function paint(root) { paintFaces(root); }
   function click(b) {
     const a = b.dataset.ppl;
     if (!a) return false;
     const [k, id] = a.split(':');
-    if (k === 'hire') { OpsCenter.openHire(id); return false; }      // (round 7 · group B) the screen is drawn again by openScreen
-    if (k === 'cands') { openCands(id, 'depts'); return true; }
-    if (k === 'talks') { openTalks(id, 'depts'); return true; }
-    if (k === 'train') {
-      const r = Actions.train(id);
-      deptMsg = r.ok ? { text: '🎓 ' + tr('{dept} trained: skill +{n} · {money}', { dept: deptName(id), n: TRAIN_SKILL, money: fmtMoney(r.cost) }) } : { text: Lacks.text(r) || r.reason, bad: true };
-      if (!r.ok) Sfx.error();
-      return true;
-    }
+    if (k === 'cands') { openCands(id, 'services'); return true; }
+    if (k === 'talks') { openTalks(id, 'services'); return true; }
     return false;
   }
 
@@ -141,7 +126,7 @@ const PeopleUI = (() => {
   function candsHtml(id) {
     const list = People.candidates(id);
     let h = '<div class="scrHead"><h1>👔 ' + esc(tr('A chief for {dept}', { dept: deptName(id) })) + '</h1><button class="x" data-act="close" aria-label="' + esc(tr('Close')) + '">✖</button></div>';
-    h += '<p class="muted candIntro">' + esc(serviceOf(id)) + ' · ' + esc(tr('Two candidates: each brings two strengths and one weakness. The team works without a chief too, only without the perks.')) + '</p>';
+    h += '<p class="muted candIntro">' + esc(unitOf(id)) + ' · ' + esc(tr('Two candidates: each brings two strengths and one weakness. The team works without a chief too, only without the perks.')) + '</p>';
     if (view.result) h += '<p class="opsMsg ok">' + esc(view.result) + '</p>';
     if (list.length < 2) {
       h += '<p class="muted">' + esc(view.result ? '' : tr('No candidates now: a new pair comes tomorrow.')) + '</p>';
@@ -198,11 +183,11 @@ const PeopleUI = (() => {
   function openCands(id, back) { show('cands', id, back); }
   function openTalks(id, back) { show('talks', id, back); }
   function open() { render(); }
-  // leaving the card: back to the tab it came from, else to the game
+  // leaving the card: back to the service's row of the Services screen it came from, else to the game
   function back() {
-    const b = view && view.back;
+    const b = view && view.back, id = view && view.dept;
     view = null;
-    if (b) openScreen('finance', { tab: b === 'ops' ? 'ops' : 'depts' }); else closeScreen();
+    if (b) openScreen('services', { dom: id }); else closeScreen();
   }
   panel.addEventListener('click', (e) => {
     const b = e.target.closest('button');
@@ -264,7 +249,7 @@ const PeopleUI = (() => {
     }
     return null;
   }
-  // a count for the Finance tabs' badges
+  // a count for the Services button's badge (ui/hud.js)
   function pending() {
     if (!game || !game.people) return 0;
     let n = game.people.talks.length;
@@ -289,8 +274,8 @@ const PeopleUI = (() => {
     const k = notice.dataset.kind, id = notice.dataset.dept;
     if (k === 'talks') openTalks(id); else if (k === 'cands') openCands(id);
   });
-  GameEvents.on('newGame', () => { seen.clear(); deptMsg = null; });
-  GameEvents.on('loaded', () => { seen.clear(); deptMsg = null; });
+  GameEvents.on('newGame', () => { seen.clear(); });
+  GameEvents.on('loaded', () => { seen.clear(); });
 
-  return { html, paint, click, open, render, openCands, openTalks, updateNotice, pending, look, back };
+  return { card, inline, paint, click, open, render, openCands, openTalks, updateNotice, pending, look, back };
 })();

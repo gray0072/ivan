@@ -42,10 +42,10 @@ const News = (() => {
     for (const r of f.remedies) {
       // (round 6 · group 8) the technical service: an express repair now (its price and what it saves), or the standing service
       if (r.id === 'repair') {
-        if (r.ok) help.push(tr('An express repair brings it back at {time}, {n} min sooner, for {money} (Ops centre).', { time: Calendar.clock(r.until), n: r.save, money: fmtMoney(r.cost) }));
+        if (r.ok) help.push(tr('An express repair brings it back at {time}, {n} min sooner, for {money} (👷 Services).', { time: Calendar.clock(r.until), n: r.save, money: fmtMoney(r.cost) }));
       } else if (r.id === 'service') {
         if (r.open) { const c = TechService.check(r.level + 1), fc = TechService.forecast(r.level), fn = TechService.forecast(r.level + 1); help.push(tr('The technical service, level {n} ({price}): breakdowns {a} → {b} a year, mended in {c} min instead of {d}.', { n: r.level + 1, price: fmtMoney(c.cost), a: Math.round(fc.fails), b: Math.round(fn.fails), c: fn.fix, d: fc.fix })); }
-      } else if (r.id === 'drill') help.push(tr('A drill day (Ops centre) makes the staff surer of the manual way: fewer tasks come to your tray next time.'));
+      } else if (r.id === 'drill') help.push(tr('A drill day (👷 Services) makes the staff surer of the manual way: fewer tasks come to your tray next time.'));
       else if (r.id === 'it') help.push(tr('IT\'s chief and its morale make breakdowns rarer and shorter.'));
     }
     return { why, now, help, left: f.left, until: f.until, linked: f.linked };

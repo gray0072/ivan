@@ -16,7 +16,7 @@
 //   · what holds back the next rank (the runway full and the rank for another one is open, the hall full, the passengers of a kind with no terminal: Ranks.holdup's reasons) — the
 //     only recommendations that need not pay back                                                         (kind 'rank')
 //   · the owner's open ask that a building, an upgrade, a service or an airline does                      (kind 'ask'; its grant is the reward)
-//   · (round 7 · group B) the first team (and a later one that takes many tasks off the tray): the busiest service still by hand   (kind 'fix'; the Ops centre at its step 1)
+//   · (round 7 · group B) the first team (and a later one that takes many tasks off the tray): the busiest service still by hand   (kind 'fix'; the Services screen at its step 1)
 //   · what pays back within ADVICE_PAYBACK_MAX months (Invest.of / Invest.expand, a system's Systems.payback), the quickest first   (kind 'pays')
 // A recommendation is made only when the money covers it now or in ADVICE_SOON_MONTHS months of what the airport earns (`money` says which); a dearer one is not advised (the
 // quickest of them is `saving`). Never a building that never pays back unless it is a 'rank' one. Deterministic: the state alone decides, ties go by id; no random numbers, no DOM,
@@ -212,7 +212,7 @@ const Advice = {
           const c = Systems.check(dom, to);
           if (c && c.cost > 0 && (!best || c.cost < best.c.cost)) best = { c, dom, to };
         }
-        return best ? { price: best.c.cost, act: { type: 'ops', dom: best.dom, step: best.to }, button: tr('Ops centre') } : null;
+        return best ? { price: best.c.cost, act: { type: 'ops', dom: best.dom, step: best.to }, button: tr('Services') } : null;
       }
     }
     return null;
@@ -358,7 +358,7 @@ const Advice = {
         try { p = Systems.payback(dom); } catch (err) { p = null; }
         if (!p || !p.now.pays || p.now.months > ADVICE_PAYBACK_MAX || Systems.locked(dom, p.to)) continue;
         add({ id: 'sys:' + dom, subject: 'sys:' + dom, kind: 'pays', where: '', title: tr('{what}: the next system', { what: tr(DOMAINS[dom].name) }), score: S.pays + 100 - p.now.months, pays: p.now.months,
-          why: tr('Saves {money} a month in wages: pays back in {t}', { money: fmtMoney(Math.round(p.now.saving)), t: Invest.monthsText(p.now.months) }), price: p.price, button: tr('Ops centre'), act: { type: 'ops', dom, step: p.to } });
+          why: tr('Saves {money} a month in wages: pays back in {t}', { money: fmtMoney(Math.round(p.now.saving)), t: Invest.monthsText(p.now.months) }), price: p.price, button: tr('Services'), act: { type: 'ops', dom, step: p.to } });
       }
     }
     // 7a. (round 7 · group B: "Best things to do now" never named the first team) a service still by hand that fills the tray: hire its team — the busiest one (Systems.busiest),
@@ -378,7 +378,7 @@ const Advice = {
       if (a.fails >= SERVICE_ADVICE_FAILS && h.n >= SERVICE_ADVICE_SEEN && (c.ok || moneyOnly(c)))
         add({ id: 'service:' + (lv + 1), subject: 'service', kind: 'fix', title: lv ? tr('Technical service: level {n}', { n: lv + 1 }) : tr('Technical service: fewer breakdowns'), score: S.fix - 30,
           why: tr('{n} breakdowns in the last {m} months; about {a} a year now, {b} with it, mended in {c} min instead of {d}', { n: h.n, m: h.months, a: Math.round(a.fails), b: Math.round(b.fails), c: b.fix, d: a.fix }),
-          price: Math.round(c.cost), button: tr('Ops centre'), act: { type: 'ops' } });
+          price: Math.round(c.cost), button: tr('Services'), act: { type: 'ops' } });
     }
     return out;
   },

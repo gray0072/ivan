@@ -1,7 +1,7 @@
 /* Sky Hub — every style of the page: the map canvas, the HUD, the build bar, the cards, the tip and banners, the task
    tray, the map modes' menu and badges, the night report, the offer notice, and the screens (the start menu, New
-   game, the pause, the confirm, Airlines, Finance with its tabs — Money, the Ops centre, Departments, Analytics — and
-   the people's cards: a pair of chief candidates, a union's talks). Dark translucent panels over the map, safe-area aware. */
+   game, the pause, the confirm, Airlines, Money, Services, the Grand programmes (round 7 · group В: Finance
+   had tabs — Money, the Ops centre, Departments, Analytics), Development and the people's cards: a pair of chief candidates, a union's talks). Dark translucent panels over the map, safe-area aware. */
 
 html, body {
   margin: 0;
@@ -1464,21 +1464,9 @@ table.lines.loanMoves td { color: #9fb0c3; }
 #offerNotice .later { margin-left: 4px; padding: 2px 6px; font-style: normal; font-size: 12px; color: #9fb0c3; border-radius: 10px; }
 #offerNotice .later:hover { color: #fff; background: rgba(255,255,255,0.12); }
 
-/* round 3 · LATE: the grand programmes on the Finance screen's Money tab (ui/programmes.js) */
-.progList { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
-.progCard { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,0.05); }
+/* round 3 · LATE: the grand programmes (ui/programmes.js); round 7 · group В: a screen of their own with one table (rules in the block of group В below) */
 .progIcon { font-size: 22px; line-height: 1; }
-.progMain { flex: 1; min-width: 0; }
-.progMain small { color: #9fb0c3; margin-left: 6px; }
-/* round 6 · group 1: the button may wrap and never makes the card wider than the screen; on a phone it goes under the text, full width */
-.progCard .btn { flex: 0 1 auto; max-width: 46%; min-height: 40px; padding: 6px 16px; white-space: normal; line-height: 1.2; overflow-wrap: anywhere; }
 .progDone { color: #8be39b; flex: none; }
-@media (max-width: 520px) {
-  .progCard { flex-wrap: wrap; row-gap: 8px; }
-  .progMain { flex: 1 1 0; }
-  .progCard .btn { flex: 1 1 100%; max-width: none; }
-  .progDone { flex: 1 1 100%; text-align: right; }
-}
 
 /* round 3 · U12: the season's badge by the date */
 .chip .season { margin-left: 6px; padding: 0 5px; border-radius: 8px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -1669,10 +1657,69 @@ body.hintOver #askLine, body.hintOver #laterChip { visibility: hidden; }
 .devNext details.devMore { display: contents; }
 .devNext details.devMore > summary { list-style: none; cursor: pointer; color: #9ec9ee; font-size: 12px; padding: 2px 6px; }
 .devNext details.devMore > summary::-webkit-details-marker { display: none; }
-/* Finance: the grand programmes' fold */
-details.progFold { margin-top: 12px; }
-details.progFold > .progList, details.progFold > p.fine { margin-left: 8px; margin-right: 8px; }
 /* the first airline offer: one deal */
 .offerTerms.simple { grid-template-columns: minmax(200px, 320px); }
 .offerTerms.simple .money { margin: 0; color: #ffe082; font-size: 14px; font-variant-numeric: tabular-nums; }
 .who .whoLater { margin: 4px 0 0; }
+
+/* ---------- round 7 · group В: the menus regrouped (docs/game-ui.md rules 1, 3, 5, 6) ---------- */
+/* the HUD's 👷 Services button: a red dot while a strike, a failure, talks or candidates wait there */
+.round.dot { position: relative; }
+.round.dot::before { content: ''; position: absolute; top: -1px; right: -1px; width: 10px; height: 10px; border-radius: 50%; background: #ff5a4e; border: 2px solid #0d1b2a; }
+/* Services: the summary line, the rows (name · one action · state), unfolded the ladder, the detail and the team's card */
+.svcSum { margin: 8px 0 2px; font-size: 13px; color: #c8d6e3; }
+.svcHead .svcName { width: 100%; }
+.svcName > span:nth-child(2) { display: flex; flex-direction: column; min-width: 0; }
+.svcName .chev { margin-left: auto; padding-left: 6px; font-style: normal; color: #9fb0c3; transition: transform 0.12s; flex: 0 0 auto; }
+.svc.open .svcName .chev { transform: rotate(90deg); }
+.svcAct { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.svcAct small { font-size: 11px; max-width: 220px; line-height: 1.25; }
+.svcAct .btn.small { min-height: 34px; white-space: nowrap; }
+@media (pointer: coarse) { .svcAct .btn.small { min-height: 40px; } }
+.svcOpen { padding: 2px 12px 10px 48px; }
+.svcOpen .svcDetail { padding: 0; }
+.svcSteps { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 2px 0 6px; }
+.svcOpen > p.pb { margin: 2px 0 4px; }
+.deptIn { white-space: nowrap; }
+details.teamFold { margin-top: 8px; border-top: 1px solid rgba(255,255,255,0.08); }
+details.teamFold > summary { cursor: pointer; padding: 8px 0 4px; color: #9ec9ee; font-size: 13px; font-weight: 600; list-style: none; }
+details.teamFold > summary::-webkit-details-marker { display: none; }
+details.teamFold > summary { display: flex; align-items: center; gap: 8px; }
+details.teamFold > summary::before { content: ''; flex: 0 0 auto; width: 0; height: 0; border-left: 6px solid #9ec9ee; border-top: 5px solid transparent; border-bottom: 5px solid transparent; transition: transform 0.12s; }
+details.teamFold[open] > summary::before { transform: rotate(90deg); }
+details.teamFold > .dept { margin-top: 4px; }
+.svcOpen > .dept { margin-top: 2px; }
+/* Money: the month in one line, the folds of the books and the charts; a table of last month only before the day is played */
+.finSum { margin: 8px 0 4px; font-size: 14px; }
+.finSum.bad { color: #ffb3ab; }
+details.finFold { margin-top: 10px; }
+details.finFold > *:not(summary) { margin-left: 12px; margin-right: 12px; }
+details.finFold > table.lines { width: calc(100% - 24px); }
+details.finFold > :last-child { margin-bottom: 10px; }
+/* Grand programmes: one line of the price and the money, a compact table */
+.progHead { margin: 8px 0 6px; font-size: 14px; }
+table.progTable { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.progTable th { font-size: 11px; color: #8fa3b6; font-weight: 600; text-align: left; padding: 2px 6px; }
+table.progTable td { padding: 6px; border-top: 1px solid rgba(255,255,255,0.08); vertical-align: middle; }
+table.progTable td small { display: block; font-size: 11.5px; line-height: 1.3; }
+.progName { display: flex; align-items: center; gap: 8px; min-width: 170px; }
+.progName small { color: #9fb0c3; }
+.progGives span { color: #c8d6e3; }
+.progNow { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.progNow small { color: #8fa3b6; }
+.progBuy { text-align: right; }
+.progBuy .btn { min-height: 40px; padding: 6px 14px; white-space: normal; line-height: 1.2; }
+.progBuy small.bad { margin-top: 3px; }
+@media (max-width: 760px), (max-height: 520px) {
+  .svcOpen { padding-left: 12px; }
+  .svcHead { grid-template-columns: 1fr auto; }
+  .progName { min-width: 140px; }
+}
+@media (max-width: 520px) {
+  .svcHead { grid-template-columns: 1fr; }
+  table.progTable, table.progTable tbody, table.progTable tr, table.progTable td { display: block; width: auto; }
+  table.progTable tr:first-child { display: none; }
+  table.progTable tr { padding: 6px 0; border-top: 1px solid rgba(255,255,255,0.08); }
+  table.progTable td { border: 0; padding: 2px 0; }
+  .progBuy { text-align: left; }
+}

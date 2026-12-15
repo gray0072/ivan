@@ -3,14 +3,14 @@
 // Sky Hub — the main loop and the flow: the start menu (a saved airport or a preview map behind it), New game, a
 // confirm before a new game overwrites a save, playing, the pause, the big screens (Airlines, Finance: the game stops
 // while they are open); the map's gestures (taps build, choose a stand or open a card, drags draw lines, drag a plane
-// to a stand or pan, two fingers pan and zoom, the wheel zooms) and the keys (Space, 1–4, B, N, R, A, F, Q, T, Esc,
+// to a stand or pan, two fingers pan and zoom, the wheel zooms) and the keys (Space, 1–4, B, N, R, A, F, S, D, Q, T, Esc,
 // the arrows, Shift+letter cheats through sim/cheats.js); the autosave every few seconds, when hidden and on
 // pagehide; the game's events turned into banners and the night report (session 3's people and systems news come
-// from ui/people.js); the screens Airlines, Finance (with its tabs Money, Ops centre, Departments, Analytics) and the
-// people's cards (a pair of chief candidates, a union's talks). Each frame: Month.update(dt), the HUD, the
+// from ui/people.js); the screens Airlines, Money (`finance`), Services (round 7 · group В: the Ops centre and the Departments, the 👷 button and S),
+// the Grand programmes and the people's cards (a pair of chief candidates, a union's talks). Each frame: Month.update(dt), the HUD, the
 // tray, the map modes, the sounds, the map (render/map.js) with the traffic, the ghost (ui/placing.js) and the plane
 // being dragged (ui/tray.js). Session 4: the Development screen (D, or the rank in the HUD), the new rank's card, the
-// owner's ask line, the pause's Finance and Saves, the bankruptcy screen when the owner fires the director (or a saved
+// owner's ask line, the pause's Saves, the bankruptcy screen when the owner fires the director (or a saved
 // game that is over) with the way back from a checkpoint or a new start, and the weather's, the events', the town's
 // and Safety's news. Session 5: How to play as its own screen (from the start menu and the pause), the pause's Pace
 // (the pace now and the speed to go on at) and the First-game hints switch, the hints (ui/hints.js) every frame, the
@@ -113,7 +113,7 @@ function onKey(e) {
   if (Screens.current) {
     if (e.target && e.target.tagName === 'INPUT' && e.code !== 'Escape') return;
     if (state === 'screen' && !e.ctrlKey && !e.metaKey && !e.altKey && ((e.code === 'KeyA' && Screens.current === 'airlines') || (e.code === 'KeyF' && Screens.current === 'finance') ||
-      (e.code === 'KeyD' && Screens.current === 'development'))) { closeScreen(); return; }
+      (e.code === 'KeyD' && Screens.current === 'development') || (e.code === 'KeyS' && Screens.current === 'services'))) { closeScreen(); return; }
     if (ARROWS[e.code]) { e.preventDefault(); Screens.moveFocus(...ARROWS[e.code]); }
     else if (e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); Screens.pressDefault(); }
     else if (e.code === 'Escape') {
@@ -166,6 +166,7 @@ function onKey(e) {
     case 'KeyA': openScreen('airlines'); return;
     case 'KeyF': openScreen('finance'); return;
     case 'KeyD': openScreen('development'); return;
+    case 'KeyS': if (ServicesScreen.shown()) openScreen('services'); return;
     case 'KeyT': Placing.rotate(); return;
   }
 }
@@ -175,8 +176,9 @@ function panKeys(dt) {
   if (dx || dy) Iso.panBy(-dx * PAN_KEY_SPEED * dt, -dy * PAN_KEY_SPEED * dt);
 }
 // the big screens: the game stops while one is open
-// opts (Finance): { tab: 'money' | 'ops' | 'depts' | 'analytics', dom: a service of the Ops centre to open, step: the step of its ladder to pick };
-// (Development) { fold: 'lock4' — a fold to open and scroll to (the build bar's chip of later ranks) }
+// opts (Money, 'finance'): { focus: 'loan' }; (Services) { dom: a service's row to unfold and scroll to, step: the step of its ladder to pick };
+// (Development) { fold: 'lock4' — a fold to open and scroll to (the build bar's chip of later ranks) }. Round 7 · group В: the Finance screen's tabs are
+// gone — an old call with { tab: 'ops' | 'depts' } opens the Services screen, { focus: 'prog' } the Grand programmes
 function openScreen(name, opts) {
   if (state !== 'playing' && state !== 'screen') return;
   ensureAudio();
@@ -184,12 +186,16 @@ function openScreen(name, opts) {
   Placing.clear();
   Tray.cancel();
   Hud.closePop();           // round 3 · U2
+  if (name === 'finance' && opts && (opts.tab === 'ops' || opts.tab === 'depts')) { name = 'services'; opts = opts.dom ? { dom: opts.dom, step: opts.step } : null; }
+  if (name === 'finance' && opts && opts.focus === 'prog') { name = 'programmes'; opts = null; }
   state = 'screen';
   Screens.show(name);
   if (name === 'airlines') AirlinesScreen.open();
   else if (name === 'people') PeopleUI.open();
   else if (name === 'development') Development.open(opts);
   else if (name === 'rank') RankCard.open();
+  else if (name === 'services') ServicesScreen.open(opts);
+  else if (name === 'programmes') ProgrammesUI.open();
   else FinanceScreen.open(opts);
   Sfx.click();
 }
@@ -336,7 +342,6 @@ $('pauseSpeeds').addEventListener('click', (e) => {
 });
 $('resumeBtn').addEventListener('click', resume);
 $('pauseMenuBtn').addEventListener('click', toMenu);
-$('pauseFinanceBtn').addEventListener('click', () => { resume(); openScreen('finance'); });
 $('savesBtn').addEventListener('click', () => { CheckpointsUI.openSaves(); Sfx.click(); });
 $('rankChip').addEventListener('click', () => openScreen('development'));
 $('confirmYes').addEventListener('click', openNewGame);
@@ -344,10 +349,11 @@ $('confirmNo').addEventListener('click', () => { state = 'menu'; Screens.show('m
 $('pauseBtn').addEventListener('click', pauseGame);
 $('moneyChip').addEventListener('click', () => openScreen('finance'));
 $('airlinesBtn').addEventListener('click', () => openScreen('airlines'));
-// the red badge: the Ops centre, or — when only a long queue is in it — the terminal whose queue it is
+$('servicesBtn').addEventListener('click', () => openScreen('services'));
+// the red badge: the Services screen (at the service on strike or down), or — when only a long queue is in it — the terminal whose queue it is
 $('alertChip').addEventListener('click', () => {
   const go = $('alertChip').dataset.go || 'ops', b = go.indexOf('terminal:') === 0 && run.byId.get(+go.slice(9));
-  if (b) Cards.open(b); else openScreen('finance', { tab: 'ops' });
+  if (b) Cards.open(b); else openScreen('services', go.indexOf('ops:') === 0 ? { dom: go.slice(4) } : null);
 });
 document.querySelectorAll('#speeds button').forEach((b) => b.addEventListener('click', () => { userSpeed(+b.dataset.speed); Sfx.click(); }));
 BuildBar.onPick = (t) => { Placing.picked(t); if (t) { Month.toolPicked(); Cards.close(); } };
@@ -537,6 +543,8 @@ function boot() {
     Hints.refresh();
     if (Screens.current === 'airlines') AirlinesScreen.render();
     if (Screens.current === 'finance') FinanceScreen.render();
+    if (Screens.current === 'services') ServicesScreen.render();
+    if (Screens.current === 'programmes') ProgrammesUI.render();
     if (Screens.current === 'people') PeopleUI.render();
     if (Screens.current === 'development') Development.render();
     if (Screens.current === 'rank') RankCard.render();

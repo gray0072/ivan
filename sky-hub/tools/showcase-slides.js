@@ -102,7 +102,7 @@ module.exports = {
     { name: '04-rank2-regional', take: (h) => airport(h, saves.ranks[2], { at: 18 * 60 + 3, zoom: 1.35, leave: 15 }) },
     // rank 3: a city airport, teams doing the work, the Ops centre
     { name: '05-rank3-ops-centre', take: (h) => airport(h, saves.ranks[3], { from: 8 * 60, to: 10 * 60, zoom: 0.8,
-      js: `openScreen('finance', { tab: 'ops' });` }) },
+      js: `openScreen('services');` }) },
     // rank 4: a national airport with two runways
     { name: '06-rank4-two-runways', take: (h) => airport(h, saves.ranks[4], { from: 14 * 60, to: 17 * 60, zoom: 0.55,
       focus: `(() => { const r = Runways.list(); return [r.reduce((s, b) => s + b.x + b.w / 2, 0) / r.length, r.reduce((s, b) => s + b.y + b.h / 2, 0) / r.length]; })()` }) },

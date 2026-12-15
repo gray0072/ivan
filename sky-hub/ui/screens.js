@@ -6,8 +6,8 @@
 // them: the arrows move the focus between the visible buttons, Space / Enter press the focused or the default one.
 // game.js wires the buttons to the flow; ui/newgame.js is the New game panel shown through `show('newGame')`, and
 // the big screens of the game (ui/airlines.js, ui/finance.js, ui/people.js's cards) are panels here too, shown through
-// `show('airlines')`, `show('finance')`, `show('people')`. Session 4: the records are objects (months and real time to
-// each rank, Ranks.recordText), the pause has Finance and Saves, and the panels of ui/development.js, ui/ranks.js and
+// `show('airlines')`, `show('finance')` (🪙 Money), `show('services')`, `show('programmes')` (round 7 · group В), `show('people')`. Session 4: the records are objects (months and real time to
+// each rank, Ranks.recordText), the pause has Saves (round 7 · group В: no Finance, the money chip is on the HUD), and the panels of ui/development.js, ui/ranks.js and
 // ui/checkpoints.js (`development`, `rank`, `saves`, `bankrupt`). Session 5: How to play is its own panel (`help`, from
 // the menu and the pause), the pause shows the Pace (its icon, PACE_ICON, and why, Month.paceInfo) with the speed to go on at, and
 // the First-game hints switch (ui/hints.js) sits beside Sound on both.
@@ -31,6 +31,8 @@ const Screens = (() => {
     confirm: document.getElementById('confirmPanel'),
     airlines: document.getElementById('airlinesPanel'),
     finance: document.getElementById('financePanel'),
+    services: document.getElementById('servicesPanel'),
+    programmes: document.getElementById('progPanel'),
     people: document.getElementById('peoplePanel'),
     development: document.getElementById('devPanel'),
     rank: document.getElementById('rankPanel'),
@@ -146,7 +148,7 @@ const Screens = (() => {
     const c = game && COUNTRIES[game.country] ? game.country : 'se', s = game && game.site ? game.site : 'capital';
     const need = startLoan(c, s, 'hard');
     document.getElementById('helpLoan').textContent = need.loan > 0
-      ? tr('On Hard the start money is a little short of the smallest airport: you will need a loan of about {money} before the first flight (Finance 🪙, Take a loan).', { money: fmtMoney(need.loan) }) + ' ' + tr(LOAN_LATER) : '';
+      ? tr('On Hard the start money is a little short of the smallest airport: you will need a loan of about {money} before the first flight (🪙 Money, Take a loan).', { money: fmtMoney(need.loan) }) + ' ' + tr(LOAN_LATER) : '';
   }
   // `saved` is the readable save to lose, or null for an unreadable one
   function confirmNew(saved) {

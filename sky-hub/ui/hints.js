@@ -92,25 +92,25 @@ const Hints = (() => {
     team: {
       still: () => game.rank >= LEVEL_RANK[1] && !(game.people && People.teams().length) && !!Systems.busiest(),
       // (round 7 · group B) it names the busiest service and its button lands on that service's Hire (it opened the empty Departments tab before)
-      make: () => { const b = Systems.busiest(); return { icon: '👷', text: tr('Teams are open: hire one for {service} and its tasks leave your tray. A loan (Finance) pays for the second terminal.', { service: b ? tr(DOMAINS[b.dom].name) : '' }), act: tr('Hire a team'), go: () => OpsCenter.openHire() }; }
+      make: () => { const b = Systems.busiest(); return { icon: '👷', text: tr('Teams are open: hire one for {service} and its tasks leave your tray. A loan (🪙 Money) pays for the second terminal.', { service: b ? tr(DOMAINS[b.dom].name) : '' }), act: tr('Hire a team'), go: () => OpsCenter.openHire() }; }
     },
     overflow: {
       still: trayFull,
       make: () => (game.rank >= LEVEL_RANK[1]
-        ? { icon: '👷', text: tr('The tray is overflowing: hire a team for the busiest service and its tasks leave your tray.'), act: tr('Ops centre'), go: () => OpsCenter.openHire() }
+        ? { icon: '👷', text: tr('The tray is overflowing: hire a team for the busiest service and its tasks leave your tray.'), act: tr('Hire a team'), go: () => OpsCenter.openHire() }
         : { icon: '👷', text: tr('The tray is overflowing: Q does the oldest task. From rank {n} teams can take tasks off your tray.', { n: LEVEL_RANK[1] }) })
     },
     // (round 6 · group 2) the first system failure: what it is, what it costs, what helps (the badge and the Ops centre say it again)
     failure: {
       still: () => !!game.day && game.phase === 'day' && Systems.list().some((k) => Systems.down(k)),
-      make: () => ({ icon: '🔧', text: tr('A system broke down. Its staff do the work by hand as far as their drill goes and the rest of its tasks come to your tray; it is mended by itself in a while. A drill day (Ops centre) makes the next breakdown cost less.'),
-        act: tr('Ops centre'), go: () => openScreen('finance', { tab: 'ops' }) })
+      make: () => ({ icon: '🔧', text: tr('A system broke down. Its staff do the work by hand as far as their drill goes and the rest of its tasks come to your tray; it is mended by itself in a while. A drill day (👷 Services) makes the next breakdown cost less.'),
+        act: tr('Services'), go: () => { const d = Systems.list().find((k) => Systems.down(k)); openScreen('services', d ? { dom: d } : null); } })
     },
     // (round 6 · group 8) the first failure after rank 3 with no technical service: what it does and where it is
     service: {
       still: () => !!game.day && game.phase === 'day' && TechService.open() && TechService.level() === 0 && Systems.list().some((k) => Systems.down(k)),
-      make: () => { const c = TechService.check(1), f = TechService.forecast(0), g = TechService.forecast(1); return { icon: '🛠️', text: tr('Systems break down often at higher ranks (about {a} times a year with yours). A technical service (Ops centre) cuts that to about {b} and mends them sooner, and its engineers can mend a failure at once for a fee. The first level costs {price}.', { a: Math.round(f.fails), b: Math.round(g.fails), price: fmtMoney(c.price) }),
-        act: tr('Ops centre'), go: () => openScreen('finance', { tab: 'ops', dom: 'service' }) }; }
+      make: () => { const c = TechService.check(1), f = TechService.forecast(0), g = TechService.forecast(1); return { icon: '🛠️', text: tr('Systems break down often at higher ranks (about {a} times a year with yours). A technical service (👷 Services) cuts that to about {b} and mends them sooner, and its engineers can mend a failure at once for a fee. The first level costs {price}.', { a: Math.round(f.fails), b: Math.round(g.fails), price: fmtMoney(c.price) }),
+        act: tr('Services'), go: () => openScreen('services', { dom: 'service' }) }; }
     },
     // … and the first queue that stays long with every desk open (the red badge shows it; before this it was a pop-up every hour)
     queue: {
@@ -124,8 +124,8 @@ const Hints = (() => {
     debt: {
       still: () => game.money < 0,
       make: () => (Loans.room() > 0
-        ? { icon: '🪙', text: tr('The money is below zero: take a loan in Finance to pay the wages, and drop what does not pay. Months in the red bring the owner\'s letters.'), act: tr('Finance'), go: () => openScreen('finance', { focus: 'loan' }) }
-        : { icon: '🪙', text: tr('The money is below zero and the loan is at its limit: sell or cut what does not pay (Finance shows the lines). Months in the red bring the owner\'s letters.'), act: tr('Finance'), go: () => openScreen('finance', { focus: 'loan' }) })
+        ? { icon: '🪙', text: tr('The money is below zero: take a loan (🪙 Money) to pay the wages, and drop what does not pay. Months in the red bring the owner\'s letters.'), act: tr('Money'), go: () => openScreen('finance', { focus: 'loan' }) }
+        : { icon: '🪙', text: tr('The money is below zero and the loan is at its limit: sell or cut what does not pay (🪙 Money shows the lines). Months in the red bring the owner\'s letters.'), act: tr('Money'), go: () => openScreen('finance', { focus: 'loan' }) })
     }
   };
   // track C: the first time in a game the money cannot pay what the player tries to build (a refusal, or a tool picked
@@ -133,8 +133,8 @@ const Hints = (() => {
   let poorAt = null, poorTold = false;
   FIRSTS.poor = {
     still: () => !!poorAt && game.money <= poorAt.money && !game.loan,
-    make: () => ({ icon: '🪙', text: tr('Not enough money: {money} short. The bank lends it: open Finance and take a loan (at {p} % a year), then build on.', { money: fmtMoney(poorAt.short), p: Math.round(LOAN_RATE * 100) }) + (phone() ? '' : ' ' + tr(LOAN_LATER)),
-      act: tr('Finance'), go: () => openScreen('finance', { focus: 'loan' }) })
+    make: () => ({ icon: '🪙', text: tr('Not enough money: {money} short. The bank lends it: open 🪙 Money and take a loan (at {p} % a year), then build on.', { money: fmtMoney(poorAt.short), p: Math.round(LOAN_RATE * 100) }) + (phone() ? '' : ' ' + tr(LOAN_LATER)),
+      act: tr('Money'), go: () => openScreen('finance', { focus: 'loan' }) })
   };
   // … and the first refusal of a building by the runway's strip or approach zone: move the runway (its card's Move is free)
   let stripTold = false;
@@ -185,7 +185,7 @@ const Hints = (() => {
   function step(id, icon, text, tool) {
     let t = text;
     const T = tool && TOOL_BY_ID[tool];
-    if (T && BuildBar.toolPrice(T) > game.money) t += ' ' + tr('Short of money? Finance (🪙) gives a loan.');
+    if (T && BuildBar.toolPrice(T) > game.money) t += ' ' + tr('Short of money? 🪙 Money gives a loan.');
     return { id: 'build.' + id, icon, text: t, tool, act: T ? tr('Show me') : null, go: T ? () => { BuildBar.show(); BuildBar.pick(tool, true); } : null };
   }
   function guide() {

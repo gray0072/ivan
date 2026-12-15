@@ -90,19 +90,19 @@ module.exports = async (api) => {
     await shot(p('21-runway-card'));
     await ev(`Cards.close(); 1`);
 
-    // ── 30: Finance at rank 1; 31: rank 5 programmes ──
+    // ── 30: Money at rank 1 (no tabs, no programmes, no Charts yet); 31: the Grand programmes at rank 5 ──
     await ev(`(() => { game.rank = 1; openScreen('finance'); return 1; })()`);
     await sleep(500);
-    const ft = await ev(`JSON.stringify({ tabs: [...document.querySelectorAll('#financePanel .finTabs button')].map((b) => b.dataset.tab), prog: !!document.getElementById('finProg') })`);
+    const ft = await ev(`JSON.stringify({ tabs: document.querySelectorAll('#financePanel .finTabs button').length, prog: !!document.querySelector('#financePanel .progTable'), charts: !!document.querySelector('#financePanel details[data-fold="charts"]') })`);
     log(p('finance rank 1') + ': ' + ft);
-    { const o = JSON.parse(ft); if (o.tabs.indexOf('depts') >= 0 || o.tabs.indexOf('analytics') >= 0 || o.prog) fail('finance at rank 1 shows an empty tab or the programmes', ft); }
+    { const o = JSON.parse(ft); if (o.tabs || o.prog || o.charts) fail('Money at rank 1 shows tabs, the programmes or the Charts', ft); }
     await shot(p('30-finance-rank1'));
-    await ev(`(() => { closeScreen(); game.rank = 5; game.money = 1 * MIO; openScreen('finance'); const d = document.getElementById('finProg'); if (d) d.scrollIntoView({ block: 'start' }); return 1; })()`);
+    await ev(`(() => { closeScreen(); game.rank = 5; game.money = 1 * MIO; openScreen('programmes'); return 1; })()`);
     await sleep(500);
-    const fp = await ev(`JSON.stringify({ tabs: [...document.querySelectorAll('#financePanel .finTabs button')].map((b) => b.dataset.tab), open: (document.getElementById('finProg') || {}).open, sum: (document.querySelector('#finProg > summary') || {}).textContent })`);
+    const fp = await ev(`JSON.stringify({ screen: Screens.current, rows: document.querySelectorAll('#progPanel .progTable td.progName').length, n: Programmes.list().length, head: (document.querySelector('#progPanel .progHead') || {}).textContent, def: document.querySelectorAll('#progPanel .default').length })`);
     log(p('finance rank 5') + ': ' + fp);
-    if (JSON.parse(fp).open !== false) fail('the programmes are not folded while none is affordable', fp);
-    await shot(p('31-finance-rank5-programmes'));
+    { const o = JSON.parse(fp); if (o.screen !== 'programmes' || o.rows !== o.n || o.def) fail('the Grand programmes screen: its own screen, one row a programme, no keyboard default', fp); }
+    await shot(p('31-programmes-rank5'));
     await ev(`closeScreen(); 1`);
 
     // ── 40, 50: the first offer, Airlines at rank 1 ──

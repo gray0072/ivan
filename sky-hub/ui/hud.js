@@ -26,7 +26,7 @@ const Hud = (() => {
     if (!last.costAt || now - last.costAt > 3000) { last.costAt = now; last.cost = Finance.monthly().total; }
     const low = game.money >= 0 && game.money < last.cost;
     el('moneyChip').classList.toggle('low', low);
-    title('moneyChip', low ? tr('Less than a month of upkeep and wages is left: {money}', { money: fmtMoney(last.cost) }) : tr('Finance (F)'));
+    title('moneyChip', low ? tr('Less than a month of upkeep and wages is left: {money}', { money: fmtMoney(last.cost) }) : tr('Money (F)'));
     set('date', Calendar.label());
     season();
     set('clock', game.phase === 'night' ? '🌙' : Calendar.clock(Month.now()));
@@ -65,6 +65,15 @@ const Hud = (() => {
     popUpdate();
     // an offer waiting: the Airlines button glows
     el('airlinesBtn').classList.toggle('glow', !!game.offer);
+    // (round 7 · group В) the Services button: from the rank that opens the teams, glowing until its screen is first opened in this game; a red dot while a
+    // strike, a system down, the union's talks or a pair of chief candidates wait there (the old Finance tabs' badges)
+    const sv = el('servicesBtn'), svOn = ServicesScreen.shown();
+    if (sv.hidden === svOn) sv.hidden = !svOn;
+    if (svOn) {
+      sv.classList.toggle('glow', ServicesScreen.glows());
+      const st = game.people && game.people.strike;
+      sv.classList.toggle('dot', !!((st && People.striking(st.dept)) || (game.day && game.phase === 'day' && Systems.list().some((d) => Systems.down(d))) || PeopleUI.pending()));
+    }
     // (round 5 · H2) while the clock waits for the builder no speed is lit: the pace chip says ⏸ and why
     const sp = Month.held() ? 'held' : String(run.speed);
     if (last.speed !== sp) {
@@ -97,13 +106,13 @@ const Hud = (() => {
     if (last.seasonKind !== kind) { last.seasonKind = kind; b.classList.toggle('peak', kind === 'peak'); b.classList.toggle('quiet', kind === 'quiet'); }
     title('seasonBadge', kind ? tr(SEASON_TEXT[kind]) : '');
   }
-  // the strike and the systems down now: a red badge (a button: the Ops centre) naming the services it hits
+  // the strike and the systems down now: a red badge (a button: the Services screen at that service) naming the services it hits
   function alerts() {
     const parts = [], tips = [];
     const s = game.people && game.people.strike;
     if (s && People.striking(s.dept)) {
       parts.push('✊ ' + tr('{dept} on strike', { dept: tr(People.name(s.dept)) }));
-      tips.push(tr('{dept} on strike until the night: its tasks come to your tray ({service})', { dept: tr(People.name(s.dept)), service: DOMAINS[s.dept] ? tr(DOMAINS[s.dept].name) : '' }));
+      tips.push(tr('{dept} on strike: its tasks come to your tray', { dept: tr(People.name(s.dept)) }));
     }
     const down = game.day && game.phase === 'day' ? Systems.list().filter((k) => Systems.down(k)) : [];
     if (down.length) {
@@ -143,7 +152,8 @@ const Hud = (() => {
       parts.push('⏳ ' + (qs.length === 1 ? tr('{which} queue', { which: tr(QUEUE_NAMES[qs[0].which]) }) : tr('{n} long queues', { n: qs.length })));
       for (const q of qs) tips.push(tr('{which} queue {m} min in {name}: every desk is open, so more desks or a bigger terminal are needed', { which: tr(QUEUE_NAMES[q.which]), m: q.minutes, name: tr(bName(q.b)) }));
     }
-    el('alertChip').dataset.go = only ? 'terminal:' + qs[0].b.id : 'ops';
+    // (round 7 · group В) a strike or a failure opens the Services screen at that service's row
+    el('alertChip').dataset.go = only ? 'terminal:' + qs[0].b.id : s && People.striking(s.dept) ? 'ops:' + s.dept : down.length ? 'ops:' + down[0] : 'ops';
     const text = parts.join(' · ');
     set('alertText', text);
     el('alertChip').hidden = !text;

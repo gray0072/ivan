@@ -59,17 +59,17 @@ module.exports = async (api) => {
     await press('#alertChip');
     await sleep(500);
     await shot(p + '02-failure-ops-no-service');
-    log('card: ' + await ev(`(document.querySelector('#financePanel .opsFail') || {}).textContent`));
+    log('card: ' + await ev(`(document.querySelector('#servicesPanel .opsFail') || {}).textContent`));
     // ---------- the service row: level 1 → 2 ----------
-    await scrollTo('#financePanel .svc[data-dom="service"]');
+    await scrollTo('#servicesPanel .svc[data-dom="service"]');
     await shot(p + '03-service-row');
-    log('row: ' + await ev(`(document.querySelector('#financePanel .svc[data-dom="service"]') || {}).textContent`));
-    await press('#financePanel [data-ops="svc:2"]');
+    log('row: ' + await ev(`(document.querySelector('#servicesPanel .svc[data-dom="service"]') || {}).textContent`));
+    await press('#servicesPanel [data-ops="svc:2"]');
     await sleep(300);
     await shot(p + '04-service-level2-picked');
-    await press('#financePanel [data-ops="svcDo:2"]');
+    await press('#servicesPanel [data-ops="svcDo:2"]');
     await sleep(400);
-    log('bought: ' + await ev(`TechService.level() + ' · ' + (document.querySelector('#financePanel .opsMsg') || {}).textContent`));
+    log('bought: ' + await ev(`TechService.level() + ' · ' + (document.querySelector('#servicesPanel .opsMsg') || {}).textContent`));
     await shot(p + '05-service-bought');
     // ---------- the failure card with the express repair; a new failure shortened by the service ----------
     await ev(`closeScreen(); 1`);
@@ -79,17 +79,17 @@ module.exports = async (api) => {
     await shot(p + '06-news-shortened');
     await press('#alertChip');
     await sleep(500);
-    await scrollTo('#financePanel .opsFail');
+    await scrollTo('#servicesPanel .opsFail');
     await shot(p + '07-failure-with-express');
-    log('card: ' + await ev(`(document.querySelector('#financePanel .opsFail') || {}).textContent`));
-    await press('#financePanel .opsFail [data-ops^="repair:"]');
+    log('card: ' + await ev(`(document.querySelector('#servicesPanel .opsFail') || {}).textContent`));
+    await press('#servicesPanel .opsFail [data-ops^="repair:"]');
     await sleep(500);
     await shot(p + '08-after-express');
-    log('after: ' + await ev(`JSON.stringify(Systems.down('security')) + ' · ' + (document.querySelector('#financePanel .opsMsg') || {}).textContent`));
+    log('after: ' + await ev(`JSON.stringify(Systems.down('security')) + ' · ' + (document.querySelector('#servicesPanel .opsMsg') || {}).textContent`));
     // ---------- the level-3 card (nothing more to buy) ----------
-    await ev(`(() => { game.money += 500 * MIO; Actions.setService(3); closeScreen(); openScreen('finance', { tab: 'ops' }); return 1; })()`);
+    await ev(`(() => { game.money += 500 * MIO; Actions.setService(3); closeScreen(); openScreen('services'); return 1; })()`);
     await sleep(500);
-    await scrollTo('#financePanel .svc[data-dom="service"]');
+    await scrollTo('#servicesPanel .svc[data-dom="service"]');
     await shot(p + '09-service-top');
     await ev(`closeScreen(); 1`);
   }

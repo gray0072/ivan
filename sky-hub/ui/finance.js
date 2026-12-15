@@ -1,7 +1,7 @@
 'use strict';
 
-// Sky Hub — the Finance screen (SPEC.md › Screens: "Finance", key F or the money in the HUD; it stops the game while
-// open): the money and the loan; income and costs by line (FINANCE_IN / FINANCE_OUT) for this month so far (the played
+// Sky Hub — the 🪙 Money screen (its panel and screen id stay `finance`; SPEC.md › Screens: "Money", key F or the money in the HUD; it stops the game
+// while open): the money and the loan; income and costs by line (FINANCE_IN / FINANCE_OUT) for this month so far (the played
 // day: the other days are counted at the night) and for the last month; what the airport costs a month now (upkeep
 // and wages); a small chart of the money at the end of each month (CHART_MONTHS); the charges Low / Normal / High for
 // each kind of terminal (Actions.setCharges); the loan (Loans.info(): Take / Repay by LOAN_STEP, the limit, the
@@ -12,25 +12,31 @@
 // and de-icing, incidents) come with FINANCE_IN / FINANCE_OUT, and the Money tab ends with the payback of investments
 // (ui/development.js: the quickest open now, at today's traffic and at double). game.js opens it through
 // openScreen('finance', { tab, dom, step }); F and the money open the Money tab. Round 7 · group G (docs/game-ui.md rule 3): a tab with nothing in it
-// yet is not shown — Departments until the first team (People.list()), Analytics until rank ANALYTICS_RANK or the ANALYTICS_FLIGHT_MONTH-th month of flights;
-// a tab asked for while hidden opens its neighbour (Departments → the Ops centre, Analytics → Money).
+// yet is not shown. Round 7 · group В (the menus regrouped; rules 1, 3, 6): the screen is 🪙 Money only — the Ops centre and the Departments are the
+// Services screen (ui/services.js), the grand programmes a screen of their own (ui/programmes.js), the payback table lives in Development only (a link
+// here). From the top: one summary line of the last month ("March: income − costs = result · money lasts N months", Finance.opsParts), the loan, the fees
+// by kind, the season with the promotion and the campaign; then folded: Income, Costs (the tables; before the day is played only last month's column,
+// not a column of zeros), and Charts (the money by month and the old Analytics, from rank ANALYTICS_RANK or the ANALYTICS_FLIGHT_MONTH-th month of flights).
+// openScreen('finance', { focus: 'loan' }) scrolls to the loan and flashes it.
 
 const FinanceScreen = (() => {
   const panel = document.getElementById('financePanel');
   const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   const LEVELS = [['low', 'Low'], ['normal', 'Normal'], ['high', 'High']];
 
-  function lines(order, cur, prev, sign, skip) {
+  // cols: { a: this month's column, b: last month's } (round 7 · group В: before the day is played only last month's, in the first month only this one's)
+  const td2 = (cols, x, y) => (cols.a ? '<td>' + x + '</td>' : '') + (cols.b ? '<td>' + y + '</td>' : '');
+  function lines(order, cur, prev, sign, skip, cols) {
     let h = '', sc = 0, sp = 0;
     for (const k of order) {
       if (k === skip) continue;       // round 3 · U5: the loan's own moves are not income or costs (loanMoves() shows them under the totals)
-      const a = cur[k] || 0, b = prev ? prev[k] || 0 : 0;
+      const a = cols.a ? cur[k] || 0 : 0, b = cols.b && prev ? prev[k] || 0 : 0;
       sc += a; sp += b;
       if (!a && !b) continue;
-      h += '<tr><td>' + esc(tr(FINANCE_NAMES[k] || k)) + '</td><td>' + fmtMoney(a) + '</td><td>' + fmtMoney(b) + '</td></tr>';
+      h += '<tr><td>' + esc(tr(FINANCE_NAMES[k] || k)) + '</td>' + td2(cols, fmtMoney(a), fmtMoney(b)) + '</tr>';
     }
     if (!h) h = '<tr><td class="muted" colspan="3">' + esc(tr('Nothing yet')) + '</td></tr>';
-    h += '<tr class="total"><td>' + esc(tr('Total')) + '</td><td>' + sign + fmtMoney(sc) + '</td><td>' + sign + fmtMoney(sp) + '</td></tr>';
+    h += '<tr class="total"><td>' + esc(tr('Total')) + '</td>' + td2(cols, sign + fmtMoney(sc), sign + fmtMoney(sp)) + '</tr>';
     return h;
   }
   // the money at the end of each month, a line over a zero line
@@ -92,53 +98,17 @@ const FinanceScreen = (() => {
     return m ? '<p class="fine bad">' + esc(m.text) + '</p>' : '';
   }
 
-  // ---------- the tabs ----------
-  const TABS = [['money', '🪙', 'Money'], ['ops', '⚙️', 'Ops centre'], ['depts', '👔', 'Departments'], ['analytics', '📊', 'Analytics']];
-  let tab = 'money';
-  // (round 7 · group G) whether a tab has something to show yet
-  function tabOpen(k) {
-    if (k === 'depts') return People.list().length > 0;
-    if (k === 'analytics') {
-      const ff = game.stats && game.stats.firstFlight;
-      return game.rank >= ANALYTICS_RANK || (!!ff && game.month - ff.month + 1 >= ANALYTICS_FLIGHT_MONTH);
-    }
-    return true;
+  // ---------- the folds (round 7 · group В): Income, Costs, Charts; the player's open / close is kept while the game runs ----------
+  const openFolds = new Set();
+  // (round 7 · group G) whether the charts have something to show yet
+  function chartsOpen() {
+    const ff = game.stats && game.stats.firstFlight;
+    return game.rank >= ANALYTICS_RANK || (!!ff && game.month - ff.month + 1 >= ANALYTICS_FLIGHT_MONTH);
   }
-  const FALLBACK = { depts: 'ops', analytics: 'money' };
-  function tabsHtml() {
-    const alert = (k) => {
-      if (k === 'depts') { const n = PeopleUI.pending(); return n ? '<i class="tabN">' + n + '</i>' : ''; }
-      if (k === 'ops') {
-        const s = game.people && game.people.strike, bad = (s && People.striking(s.dept)) || (game.day && game.phase === 'day' && Systems.list().some((d) => Systems.down(d)));
-        return bad ? '<i class="tabN">!</i>' : '';
-      }
-      return '';
-    };
-    return '<div class="finTabs" role="tablist">' + TABS.filter(([k]) => tabOpen(k)).map(([k, ico, name]) => '<button class="' + (k === tab ? 'on' : '') + '" data-tab="' + k + '" role="tab" title="' + esc(tr(name)) + '" aria-label="' + esc(tr(name)) + '">' +
-      '<span>' + ico + '</span><span class="tl"> ' + esc(tr(name)) + '</span>' + alert(k) + '</button>').join('') + '</div>';
-  }
+  const fold = (id, title, body) => '<details class="devFold finFold" data-fold="' + id + '"' + (openFolds.has(id) ? ' open' : '') + '><summary><span>' + esc(title) + '</span></summary>' + body + '</details>';
   function render() {
-    if (!tabOpen(tab)) tab = FALLBACK[tab] || 'money';
-    let h = '<div class="scrHead"><h1>🪙 ' + esc(tr('Finance')) + '</h1><button class="x" data-act="close" aria-label="' + esc(tr('Close')) + '">✖</button></div>' + tabsHtml();
-    if (tab === 'ops') h += OpsCenter.html();
-    else if (tab === 'depts') h += PeopleUI.html();
-    else if (tab === 'analytics') h += analytics();
-    else h += money();
+    const h = '<div class="scrHead"><h1>🪙 ' + esc(tr('Money')) + '</h1><button class="x" data-act="close" aria-label="' + esc(tr('Close')) + '">✖</button></div>' + money();
     setHtml(panel, h);
-    if (tab === 'depts') PeopleUI.paint(panel);
-    // a tab row wider than the panel (Russian on a phone) fades at the edge it goes on past, as the build bar's tabs do
-    const ft = panel.querySelector('.finTabs');
-    if (ft) {
-      const fade = () => { ft.classList.toggle('moreR', ft.scrollLeft + ft.clientWidth < ft.scrollWidth - 2); ft.classList.toggle('moreL', ft.scrollLeft > 2); };
-      const on = ft.querySelector('.on');
-      // (round 6 · group 1) only the strip scrolls, sideways: scrollIntoView also scrolled the whole panel up to the tabs
-      if (on) {
-        const a = on.getBoundingClientRect(), s = ft.getBoundingClientRect();
-        if (a.left < s.left) ft.scrollLeft -= s.left - a.left; else if (a.right > s.right) ft.scrollLeft += a.right - s.right;
-      }
-      fade();
-      ft.addEventListener('scroll', fade, { passive: true });
-    }
   }
 
   // ---------- Analytics: a few small charts ----------
@@ -205,11 +175,12 @@ const FinanceScreen = (() => {
 
   // ---------- Money ----------
   // round 3 · U5: the loan taken and repaid is not income or a cost: its own small table under the totals
-  function loanMoves(cur, prev) {
-    const a = cur.in.loan || 0, b = prev && prev.in ? prev.in.loan || 0 : 0, c = cur.out.repay || 0, d = prev && prev.out ? prev.out.repay || 0 : 0;
+  function loanMoves(cur, prev, cols) {
+    const a = cols.a ? cur.in.loan || 0 : 0, b = cols.b && prev && prev.in ? prev.in.loan || 0 : 0, c = cols.a ? cur.out.repay || 0 : 0, d = cols.b && prev && prev.out ? prev.out.repay || 0 : 0;
     if (!(a || b || c || d)) return '';
-    return '<table class="lines loanMoves">' + (a || b ? '<tr><td>' + esc(tr('Loan taken')) + '</td><td>' + fmtMoney(a) + '</td><td>' + fmtMoney(b) + '</td></tr>' : '') +
-      (c || d ? '<tr><td>' + esc(tr('Loan repaid')) + '</td><td>' + fmtMoney(c) + '</td><td>' + fmtMoney(d) + '</td></tr>' : '') + '</table>' +
+    const td = (x, y) => td2(cols, fmtMoney(x), fmtMoney(y));
+    return '<table class="lines loanMoves' + (cols.a && cols.b ? '' : ' one') + '">' + (a || b ? '<tr><td>' + esc(tr('Loan taken')) + '</td>' + td(a, b) + '</tr>' : '') +
+      (c || d ? '<tr><td>' + esc(tr('Loan repaid')) + '</td>' + td(c, d) + '</tr>' : '') + '</table>' +
       '<p class="fine">' + esc(tr('The loan is not counted in the totals above.')) + '</p>';
   }
   // the loan: Take / Repay by a step, by a big step or all; the debt service against what the airport earns (session 4 · A2).
@@ -260,39 +231,23 @@ const FinanceScreen = (() => {
     return '<p class="fine mid">' + esc(fi.farm ? tr('Fuel fee not earned last month: {money}. All your fuel trucks were busy, so the supplier\'s truck fuelled those flights (no fine). Another truck costs {price}.', { money: fmtMoney(miss), price: fmtMoney(fi.price) })
       : tr('Fuel fee not earned last month: {money}. Without a fuel farm the supplier\'s truck fuels every flight. A farm costs {price}.', { money: fmtMoney(miss), price: fmtMoney(fi.price) })) + '</p>';
   }
-  function money() {
-    const prev = game.finance.history[game.finance.history.length - 1];
-    const cur = game.finance.cur, L = Loans.info(), m = Finance.monthly();
-    let h = '<div class="facts big"><div><span>' + esc(tr('Money')) + '</span><b class="' + (game.money < 0 ? 'bad' : '') + '">' + fmtMoney(game.money) + '</b></div>' +
-      '<div><span>' + esc(tr('Loan')) + '</span><b>' + fmtMoney(L.loan) + '</b></div>' +
-      '<div><span>' + esc(tr('Upkeep and wages a month')) + '</span><b>' + fmtMoney(m.total) + '</b></div>' +
-      '<div><span>' + esc(tr('Passengers a year')) + '</span><b>' + fmtNum(game.paxYear || 0) + '</b></div>' +
-      (Debt.months() ? '<div><span>' + esc(tr('Months in the red')) + '</span><b class="bad">' + Debt.months() + ' / ' + Debt.limit() + '</b></div>' : '') + '</div>';
-    h += '<div class="finGrid"><div>';
-    // round 4 · B34: after the dawn the played day has not begun: the column shows last month as an estimate, not a row of zeros
-    const early = !!prev && (game.phase === 'night' || Month.dayFraction() < FINANCE_ESTIMATE_DAY);
-    const now = early ? prev : cur;
-    const head = '<tr><th></th><th>' + esc(early ? tr('Estimate') : tr('This month')) + '</th><th>' + esc(prev ? Calendar.label(prev.month) : tr('Last month')) + '</th></tr>';
-    h += '<h3>' + esc(tr('Income')) + '</h3><table class="lines' + (early ? ' est' : '') + '">' + head + lines(FINANCE_IN, now.in, prev && prev.in, '+', 'loan') + '</table>';
-    h += fuelNote();
-    h += '<h3>' + esc(tr('Costs')) + '</h3><table class="lines' + (early ? ' est' : '') + '">' + head + lines(FINANCE_OUT, now.out, prev && prev.out, '−', 'repay') + '</table>' + loanMoves(cur, prev);
-    // round 4 · B34: the totals above include building (and the loan is left out): the result of running the airport is its own line
-    // (this month's column has only the played day, with no upkeep or wages yet: its result is shown only as the estimate)
-    const rs = (e) => (e ? Finance.ops(e) : 0), rc = early ? rs(prev) : null, rp = rs(prev);
-    const cell = (v) => (v === null ? '<td class="muted">—</td>' : '<td class="' + (v >= 0 ? 'ok' : 'bad') + '">' + (v >= 0 ? '+' : '−') + fmtMoney(Math.abs(v)) + '</td>');
-    h += '<table class="lines result"><tr class="total"><td>' + esc(tr('Result of running the airport')) + '</td>' + cell(rc) + (prev ? cell(rp) : '<td></td>') + '</tr></table>';
-    h += '<p class="fine">' + esc(tr('The result is the income less the costs without building, land, systems and programmes bought, grants and the loan: what running the airport earned. The night report calls it \"Earned this month\".')) + '</p>';
-    h += '<p class="fine">' + esc(early ? tr('The day has not been played yet: the column is last month as an estimate. At the night the month is counted from the played day, and the upkeep and wages are paid.')
-      : tr('This month: the played day so far, 0 where nothing has happened yet. At the night the other days of the month are counted like it, and the upkeep and wages are paid.')) + '</p>';
-    h += grantLine();
-    h += '</div><div>';
-    h += '<h3>' + esc(tr('Money by month')) + '</h3>' + chart();
-    h += loanBlock(L);
-    h += ProgrammesUI.html();   // (round 3 · LATE: the grand programmes, ui/programmes.js; playtest round 4 · D23: up here, after the loan and before the season and the charges)
-    h += season();
-    // the charges
-    h += '<h3>' + esc(tr('Charges')) + '</h3><div class="charges">';
-    // round 4 · B33: the mood of the airlines that use each kind of terminal, next to its charges (High pulls it down, under GROW_MOOD they stop growing)
+  // (round 7 · group В) the month in one line: "March: income 273 M − costs 80 M = +193 M · money lasts 4 months at this pace" (Finance.opsParts: the same
+  // figures as the night report's "Earned this month")
+  function summary(prev) {
+    let h = '';
+    if (prev) {
+      const p = Finance.opsParts(prev), sign = p.ops >= 0 ? '+' : '−';
+      h += '<p class="finSum"><b>' + esc(tr('{month}: income {a} − costs {b} = {c}', { month: Calendar.monthIn(prev.month), a: fmtMoney(p.income), b: fmtMoney(p.costs), c: sign + fmtMoney(Math.abs(p.ops)) })) + '</b>';
+      const lasts = Math.max(1, Math.floor(game.money / -p.ops));
+      if (p.ops < 0 && game.money > 0) h += ' · <span class="bad">' + esc(tr('the money lasts {n} month at this pace|the money lasts {n} months at this pace', { n: lasts })) + '</span>';
+      h += '</p>';
+    } else h += '<p class="finSum muted">' + esc(tr('The first month is counted at the night.')) + '</p>';
+    if (Debt.months()) h += '<p class="finSum bad">' + esc(tr('Months in the red')) + ': ' + Debt.months() + ' / ' + Debt.limit() + '</p>';
+    return h + grantLine();
+  }
+  // the fees by kind of terminal (round 4 · B33: the mood of the airlines that use each kind next to its charges)
+  function charges() {
+    let h = '<h3>' + esc(tr('Charges')) + '</h3><div class="charges">';
     const moodOf = (kind) => {
       let s = 0, n = 0;
       for (const id of Object.keys(game.airlines)) {
@@ -308,29 +263,49 @@ const FinanceScreen = (() => {
         '</span><div class="seg">' +
         LEVELS.map(([k, n]) => '<button class="btn toggle' + (k === lv ? ' on' : '') + '" data-charge="' + kind + ':' + k + '">' + esc(tr(n)) + '</button>').join('') + '</div></div>';
     }
-    h += '<p class="fine">' + esc(tr('Low: draws airlines and growth, earns less · High: more money now, but the airlines grow unhappy: under {g} in mood they stop growing, under {l} they cut flights, and fewer passengers come. In a season of full flights it is a lever; while the airport is growing it holds the growth back.', { g: GROW_MOOD, l: LEAVE_MOOD })) + '</p></div>';
-    h += '</div></div>';
-    h += '<h3>' + esc(tr('Payback of investments')) + '</h3>' + Development.paybackHtml();
-    h += '<p class="fine">' + esc(tr('What each would earn and cost a month on a year\'s average traffic, and how long its price takes to come back (at double the traffic too). A building that adds only what is not short now earns nothing yet. The full list by rank: Development (D).')) + '</p>';
+    return h + '<p class="fine">' + esc(tr('Low: draws airlines and growth, earns less · High: more money now, but the airlines grow unhappy: under {g} in mood they stop growing, under {l} they cut flights, and fewer passengers come. In a season of full flights it is a lever; while the airport is growing it holds the growth back.', { g: GROW_MOOD, l: LEAVE_MOOD })) + '</p></div>';
+  }
+  function money() {
+    const prev = game.finance.history[game.finance.history.length - 1];
+    const cur = game.finance.cur, L = Loans.info();
+    let h = summary(prev);
+    h += loanBlock(L);
+    h += '<div class="finGrid"><div>' + charges() + '</div><div>' + season() + '</div></div>';
+    // the books, folded: before the day is played (round 4 · B34: FINANCE_ESTIMATE_DAY) the column of this month is all zeros — round 7 · group В: hidden, not explained
+    const early = !!prev && (game.phase === 'night' || Month.dayFraction() < FINANCE_ESTIMATE_DAY);
+    const cols = { a: !early, b: !!prev }, two = cols.a && cols.b, one = two ? '' : ' one';
+    const head = '<tr><th></th>' + td2(cols, esc(tr('This month')), esc(prev ? Calendar.label(prev.month) : '')).replace(/td>/g, 'th>') + '</tr>';
+    const tbl = (order, now, last, sign, skip) => '<table class="lines' + one + '">' + head + lines(order, now, last, sign, skip, cols) + '</table>';
+    const m = Finance.monthly();
+    h += fold('in', tr('Income'), tbl(FINANCE_IN, cur.in, prev && prev.in, '+', 'loan') + fuelNote());
+    let costs = '<p class="fine">' + esc(tr('Upkeep and wages a month')) + ': <b>' + fmtMoney(m.total) + '</b></p>' + tbl(FINANCE_OUT, cur.out, prev && prev.out, '−', 'repay') + loanMoves(cur, prev, cols);
+    // round 4 · B34: the totals above include building (and the loan is left out): the result of running the airport is its own line
+    const rs = (e) => (e ? Finance.ops(e) : 0);
+    const cell = (v) => '<td class="' + (v >= 0 ? 'ok' : 'bad') + '">' + (v >= 0 ? '+' : '−') + fmtMoney(Math.abs(v)) + '</td>';
+    if (prev) costs += '<table class="lines result' + one + '"><tr class="total"><td>' + esc(tr('Result of running the airport')) + '</td>' + (cols.a ? '<td class="muted">—</td>' : '') + cell(rs(prev)) + '</tr></table>';
+    costs += '<p class="fine">' + esc(tr('The result is the income less the costs without building, land, systems and programmes bought, grants and the loan: what running the airport earned. The night report calls it \"Earned this month\".')) + '</p>';
+    if (cols.a) costs += '<p class="fine">' + esc(tr('This month: the played day so far, 0 where nothing has happened yet. At the night the other days of the month are counted like it, and the upkeep and wages are paid.')) + '</p>';
+    h += fold('out', tr('Costs'), costs);
+    if (chartsOpen()) h += fold('charts', tr('Charts'), '<h3>' + esc(tr('Money by month')) + '</h3>' + chart() + analytics());
+    // (round 7 · group В, rule 6) the payback of investments has one home: Development
+    h += '<div class="btnRow left"><button class="btn small" data-act="dev">' + esc(tr('What pays back')) + ' › ' + esc(tr('Development')) + '</button></div>';
     return h;
   }
 
-  // (round 7 · group G) the grand programmes' fold: the player's own open / close is kept (a toggle event also comes from a fold drawn open)
-  panel.addEventListener('click', (e) => {
-    const sm = e.target.closest('#finProg > summary');
-    if (sm) ProgrammesUI.toggled(!sm.parentElement.open);
-  });
+  // a fold opened or closed by the player is remembered (the event does not bubble: it is caught on the way down)
+  panel.addEventListener('toggle', (e) => {
+    const d = e.target;
+    if (!d || !d.matches || !d.matches('details[data-fold]')) return;
+    if (d.open) openFolds.add(d.dataset.fold); else openFolds.delete(d.dataset.fold);
+  }, true);
   panel.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b || b.disabled) return;
     if (b.dataset.act === 'close') { closeScreen(); return; }
-    if (b.dataset.tab) { tab = b.dataset.tab; OpsCenter.reset(); Sfx.click(); render(); panel.scrollTop = 0; return; }
-    if (tab === 'ops') { if (OpsCenter.click(b)) { if (state === 'screen' && Screens.current === 'finance') { render(); scrollRow(); } } return; }
-    if (tab === 'depts') { if (PeopleUI.click(b)) { if (state === 'screen' && Screens.current === 'finance') render(); } return; }
+    if (b.dataset.act === 'dev') { openScreen('development', { fold: 'pays' }); return; }
     let r = null;
     if (b.dataset.promo) { r = Actions.startPromo(); if (r.ok) Hud.banner(tr('Promotion started: demand ×{x} for {n} months', { x: PROMO_DEMAND, n: PROMO_MONTHS })); }
     if (b.dataset.campaign) { r = Actions.startCampaign(); if (r.ok) Hud.banner(tr('Campaign started: demand ×{x} for {n} months', { x: CAMPAIGN_DEMAND, n: CAMPAIGN_MONTHS })); }
-    if (b.dataset.prog) { r = ProgrammesUI.click(b); if (r.ok) Hud.banner(r.banner); }   // (round 3 · LATE)
     if (b.dataset.charge) { const [kind, lv] = b.dataset.charge.split(':'); r = Actions.setCharges(kind, lv); }
     if (b.dataset.loan && b.dataset.loan.startsWith('take')) { const a = b.dataset.loan.split(':')[1]; r = Actions.takeLoan(a === 'max' ? Loans.room() : +a || undefined); if (r.ok) Hud.banner(tr('Loan taken: +{money}', { money: fmtMoney(r.amount) })); }
     if (b.dataset.loan && b.dataset.loan.startsWith('repay')) { const a = b.dataset.loan.split(':')[1]; r = Actions.repayLoan(a === 'max' ? game.loan : +a || undefined); if (r.ok) Hud.banner(tr('Loan repaid: {money}', { money: fmtMoney(r.amount) })); }
@@ -338,28 +313,14 @@ const FinanceScreen = (() => {
     render();
   });
 
-  // the Ops centre's row it asked for (OpsCenter.focus): scrolled to the top of the panel with its detail under it (round 7 · group B: the calls to hire land on the row)
-  function scrollRow() {
-    const dom = OpsCenter.takeScroll(), row = dom && panel.querySelector('.svc[data-dom="' + dom + '"]');
-    if (row) requestAnimationFrame(() => row.scrollIntoView({ block: 'start' }));
-  }
-  // opts: { tab, dom, step, focus } — the tab to show (Money by default), a service of the Ops centre to open (and the step of its ladder to pick: by
-  // default step 1 of a service still by hand), and 'loan': scroll to the loan block and flash it (the debt letter's Take a loan, the rank 2 card's tip)
+  // opts: { focus: 'loan' } scrolls to the loan block and flashes it (the debt letter's Take a loan, the rank 2 card's tip, the hints)
   function open(opts) {
-    tab = (opts && opts.tab) || 'money';
-    if (opts && opts.dom) OpsCenter.focus(opts.dom, opts.step); else OpsCenter.reset();
-    if (opts && opts.focus === 'prog') ProgrammesUI.reveal();
     render();
-    if (opts && opts.focus === 'loan' && tab === 'money') {
+    if (opts && opts.focus === 'loan') {
       const box = panel.querySelector('#finLoan');
       if (box) { box.classList.add('flash'); requestAnimationFrame(() => box.scrollIntoView({ block: 'center' })); }
     }
-    if (opts && opts.focus === 'prog' && tab === 'money') {     // (playtest round 4 · D23: Development's "Grand programmes")
-      const box = panel.querySelector('#finProg');
-      if (box) requestAnimationFrame(() => box.scrollIntoView({ block: 'start' }));
-    }
-    if (opts && opts.dom) scrollRow();
   }
 
-  return { open, render, get tab() { return tab; } };
+  return { open, render };
 })();

@@ -11,7 +11,7 @@
 // longer reason, shown in the ask's detail), how (what to do, one short line for the detail when Asks.how has nothing more exact), show
 // (where the detail's "Show me" goes, Asks.target: { tool } a build tool picked; { card, tool? } the card of a building of that kind — 'runway'
 // (the longest; with up: the first without that upgrade), 'stand' (a contact stand without a jet bridge), 'terminal' (the biggest), any
-// building type — or the tool when there is none; { ops: lv } the Ops centre at the service that would take that level, at its step; { screen }
+// building type — or the tool when there is none; { ops: lv } the Services screen at the service that would take that level, at its step; { screen }
 // a screen; { meter } the meters' pop-up at that meter; { mode } a map mode; { prog: true } the grand programmes; { first: true } the tool
 // of the first basic part the airport lacks), rank (it opens from this rank), after (an ask id: it opens only once that one is done or
 // skipped), when ('works': it opens only once the airport works, Market.works), now (it takes a place as soon as it can open, putting back
@@ -40,13 +40,13 @@ const ASKS = [
   { id: 'three', rank: 1, grant: 8, text: 'Have {n} airlines flying here', how: 'An airline sends an offer every few months: accept it', show: { screen: 'airlines' }, goal: { kind: 'airlines', n: 3 } },
   { id: 'lights', rank: 1, grant: 5, text: 'Buy runway lights', why: 'Flights can then land and leave in the dark', how: 'Open the runway\'s card and buy its lights', show: { card: 'runway', up: 'lights' }, goal: { kind: 'upgrade', key: 'lights' } },
   { id: 'ploughs', rank: 1, grant: 8, snowOnly: true, text: '{n} snow ploughs before the winter', why: 'Snow closes the runway: a depot\'s ploughs clear it', how: 'Build a snow depot, then buy ploughs on its card', show: { card: 'snowDepot', tool: 'snowDepot' }, goal: { kind: 'ploughs', n: 2 } },
-  { id: 'team', rank: 2, now: true, grant: 8, text: 'Hire your first team', how: 'In the Ops centre pick the busiest service and hire its team', show: { ops: 1 }, goal: { kind: 'level', lv: 1, n: 1 } },
+  { id: 'team', rank: 2, now: true, grant: 8, text: 'Hire your first team', how: 'In 👷 Services pick the busiest service and hire its team', show: { ops: 1 }, goal: { kind: 'level', lv: 1, n: 1 } },
   { id: 'intl', rank: 2, grant: 20, text: 'Attract the first international airline', how: 'Airlines shows what each airline needs to come', show: { screen: 'airlines' }, goal: { kind: 'airlines', n: 1, intl: true } },
   { id: 'runway2500', rank: 2, grant: 20, text: 'Lengthen a runway to {n} m', how: 'Open the runway\'s card and lengthen it', show: { card: 'runway' }, goal: { kind: 'runwayLen', len: 2500 } },
   { id: 'moods', rank: 2, grant: 25, text: 'All airlines {n}+ for six months', why: 'No airline\'s mood below {n} for six months in a row', how: 'Flights on time, short queues and fair fees: Airlines shows each mood', show: { screen: 'airlines' }, goal: { kind: 'moods', min: 50, months: 6 } },
   { id: 'lcc', rank: 2, grant: 15, text: 'Open a low-cost terminal', how: 'Pick the low-cost terminal and place it', show: { tool: 'terminalLcc' }, goal: { kind: 'build', type: 'terminal', tkind: 'lcc', n: 1 } },
-  { id: 'teams5', rank: 2, grant: 15, text: 'Have {n} services run by teams', how: 'In the Ops centre hire a team for each busy service', show: { ops: 1 }, goal: { kind: 'level', lv: 1, n: 5 } },
-  { id: 'system', rank: 3, grant: 20, text: 'Buy your first system', how: 'In the Ops centre a service with a team takes step 2: a system', show: { ops: 2 }, goal: { kind: 'level', lv: 2, n: 1 } },
+  { id: 'teams5', rank: 2, grant: 15, text: 'Have {n} services run by teams', how: 'In 👷 Services hire a team for each busy service', show: { ops: 1 }, goal: { kind: 'level', lv: 1, n: 5 } },
+  { id: 'system', rank: 3, grant: 20, text: 'Buy your first system', how: 'In 👷 Services a service with a team takes step 2: a system', show: { ops: 2 }, goal: { kind: 'level', lv: 2, n: 1 } },
   { id: 'bridge', rank: 3, grant: 10, text: 'Give a stand a jet bridge', how: 'Open the card of a stand at the terminal and buy a jet bridge', show: { card: 'stand', tool: 'standC' }, goal: { kind: 'upgrade', key: 'bridge' } },
   { id: 'fire9', rank: 3, grant: 40, text: 'Fire category {n} before long-haul flights', why: 'Long-haul jets need it: have it before they come', how: 'Open the fire station\'s card: every fire truck adds a category', show: { card: 'fire', tool: 'fire' }, goal: { kind: 'fireBefore', cat: 9, akind: 'longhaul' } },
   { id: 'stars', rank: 3, grant: 30, text: 'Passengers {n}+ for three months', how: 'The meter shows what lifts it', show: { meter: 'passengers' }, goal: { kind: 'meter', key: 'passengers', min: 75, months: 3 } },
@@ -60,7 +60,7 @@ const ASKS = [
   { id: 'runway3', rank: 5, grant: 250, text: 'Build a third runway', how: 'Pick a runway and place it clear of the others\' strips', show: { tool: 'runway' }, goal: { kind: 'runways', n: 3 } },
   { id: 'a380', rank: 5, grant: 200, text: 'The first A380 flight', how: 'Airlines shows what each airline needs to come', show: { screen: 'airlines' }, goal: { kind: 'type', type: 'a388' } },
   { id: 'large', rank: 5, grant: 200, text: 'Expand a terminal to large', how: 'Open the terminal\'s card and expand it', show: { card: 'terminal' }, goal: { kind: 'build', type: 'terminal', size: 2, n: 1 } },
-  { id: 'integrated', rank: 5, grant: 100, text: 'Link a service with integrated systems', how: 'In the Ops centre a service with a system takes step 3', show: { ops: 3 }, goal: { kind: 'level', lv: 3, n: 1 } },
+  { id: 'integrated', rank: 5, grant: 100, text: 'Link a service with integrated systems', how: 'In 👷 Services a service with a system takes step 3', show: { ops: 3 }, goal: { kind: 'level', lv: 3, n: 1 } },
   { id: 'safety', rank: 5, grant: 150, text: 'Safety {n}+ for a year', how: 'The meter shows what lifts it', show: { meter: 'safety' }, goal: { kind: 'meter', key: 'safety', min: 80, months: 12 } },
   { id: 'flights300', rank: 6, grant: 300, text: '{n} flights a day', how: 'More airlines and flights: accept offers and add stands', show: { screen: 'airlines' }, goal: { kind: 'flights', n: 300, scale: true } },
   // after the final (session 5 · A1): goals for the endless play

@@ -58,8 +58,8 @@ module.exports = async (api) => {
     await press('#alertChip');
     await sleep(500);
     await shot(p + '02-failure-ops');
-    log('card: ' + await ev(`(document.querySelector('#financePanel .opsFail') || {}).textContent`));
-    await press('#financePanel .opsFail [data-ops^="drill:"]');
+    log('card: ' + await ev(`(document.querySelector('#servicesPanel .opsFail') || {}).textContent`));
+    await press('#servicesPanel .opsFail [data-ops^="drill:"]');
     await sleep(300);
     await shot(p + '03-after-drill');
     await ev(`closeScreen(); 1`);

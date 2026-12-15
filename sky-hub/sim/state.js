@@ -32,7 +32,9 @@
 //   stats.finale; day.wx (the day's weather), day.ev (its event)
 //   — round 7 · group B —
 //   ui: { hintsSeen: { id: 1 } (the stage hints this game has shown, ui/hints.js; null in an older save: the device's list is taken once),
-//         tucked: [ask id] (the owner's asks folded away to their chip, ui/asks.js) } — kept for the screens, the sim never reads it
+//         tucked: [ask id] (the owner's asks folded away to their chip, ui/asks.js),
+//         servicesSeen: true once the 👷 Services screen was opened (round 7 · group В: its HUD button glows until then; absent = not yet, ui/services.js) }
+//         — kept for the screens, the sim never reads it
 // }
 let game = null;
 

@@ -8,7 +8,7 @@
 //     longer says no to it;
 //   · a tap on an ask opens its detail under it: why (data/asks.js), how to do it in at most three lines (Asks.how, or the
 //     data's how line; the first ask: what is missing), "Show me" that goes to the place (Asks.target: a tool picked, a
-//     building's card, the Ops centre at the service and its step, a screen, the meters' pop-up, a map mode, the grand
+//     building's card, the Services screen at the service and its step, a screen, the meters' pop-up, a map mode, the grand
 //     programmes) and "Give up this ask" — a second tap confirms (Actions.dismissAsk: it goes to the later list, the next
 //     one opens). While a detail is open the hints wait (ui/hints.js, AskLine.detailOpen).
 // The asks' news lines (a new ask, one done with its grant, one that can no longer be done) are in ui/news.js. game.js
@@ -122,7 +122,7 @@ const AskLine = (() => {
     if (!act) return;
     if (act.type === 'meter') Hud.showMeter(act.key);
     else if (act.type === 'mode') { if (MapModes.mode !== act.mode) MapModes.set(act.mode); }
-    else if (act.type === 'prog') openScreen('finance', { tab: 'money', focus: 'prog' });
+    else if (act.type === 'prog') openScreen('programmes');
     else Development.go(act);
   }
   box.addEventListener('click', (e) => {

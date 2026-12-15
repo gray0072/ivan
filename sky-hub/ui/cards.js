@@ -10,7 +10,7 @@
 // Session 2: a terminal's inside (counters, lanes, booths open and bought, queues, the busiest hour, shops and their
 // brands, charges) and a stand's aircraft come from ui/terminalcard.js, and an aircraft tapped on the map opens a
 // flight's card (openFlight). Session 3: the services a building belongs to (stands, baggage, check-in…) with their
-// level, each a link to its row in the Ops centre. Session 4: a runway's pavement wear (Safety's worn pavements: the
+// level, each a link to its row in the Services screen. Session 4: a runway's pavement wear (Safety's worn pavements: the
 // months since it was built or resurfaced against SAFETY_WEAR_MONTHS), why it is closed now, and Resurface
 // (Actions.resurface) once it is worn past WORN_SHOW. game.js opens it on a tap (or a long press) and refreshes it while it is open.
 
@@ -238,7 +238,7 @@ const Cards = (() => {
     if (!btn || (!b && !flight) || btn.disabled) return;
     const a = btn.dataset.act;
     if (a === 'close') { close(); return; }
-    if (a.startsWith('ops:')) { openScreen('finance', { tab: 'ops', dom: a.slice(4) }); return; }
+    if (a.startsWith('ops:')) { openScreen('services', { dom: a.slice(4) }); return; }
     if (TerminalCard.click(a, b, flight)) { if (a === 'chooseStand') close(); else render(); return; }
     if (!b) return;
     if (a === 'demolish') {

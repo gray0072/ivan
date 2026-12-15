@@ -1,7 +1,7 @@
 'use strict';
 
-// Sky Hub — the Ops centre, a tab of the Finance screen (SPEC.md › Screens: "Finance" with "Ops centre"; › Hands,
-// people, automation): every service of the ladder in one list (Systems.ids(): snow and de-icing only where it snows)
+// Sky Hub — the services' list of the Services screen (round 7 · group В: it was the Ops centre, a tab of the Finance screen; SPEC.md › Screens:
+// "Services"; › Hands, people, automation): every service of the ladder in one list (Systems.ids(): snow and de-icing only where it snows)
 // — its level as a step control (0 By hand · 1 People · 2 System · 3 Integrated; a locked step says the rank that
 // opens it), who does the work now and its share of the month's efficiency, its status (on strike, a strike called for
 // tomorrow, a system down and until when, the drill %, the vetting of new staff, people away today, no chief yet) and
@@ -15,7 +15,12 @@
 // with their tasks a day, no ladders; from then, while no team is hired, a callout on top names the busiest service (Systems.busiest) with its price and a
 // button that opens it at step 1; step 1 of a service still by hand reads "Hire · <price>"; a locked step is a padlock with its level's name and the ranks
 // are one line above the list; the technical service is hidden before SERVICE_RANK, then the LAST row, folded to one line while there is no system.
-// ui/finance.js shows it (`html`, `click`); the cards link here with `focus(dom, step)`, the calls to hire the first team with `openHire()`.
+// Round 7 · group В (the menus regrouped; docs/game-ui.md rules 1, 5, 6): the Ops centre and the Departments are one list. The four tiles are one line on top;
+// the rows go in the order of "needs you" (`arrange`: down now, a strike, talks or candidates waiting, tasks by hand, the lowest efficiency), each folded to
+// its name, level, efficiency, ONE action (Hire / System / Integrated / Drill / Train) and its department inline (PeopleUI.inline: the chief and the
+// team's mood, talks, candidates); a tap unfolds the ladder with its prices, the detail and the department's card behind "More about the team"
+// (PeopleUI.card); the IT department is a row of its own, the technical service the last one.
+// ui/services.js shows it (`html`, `click`); the cards link here with `focus(dom, step)`, the calls to hire the first team with `openHire()`.
 
 const OpsCenter = (() => {
   const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
@@ -40,8 +45,13 @@ const OpsCenter = (() => {
       ' (' + esc(p.double.saving > 0 ? tr('saves {money} a month', { money: fmtMoney(p.double.saving) }) : tr('costs {money} a month more', { money: fmtMoney(-p.double.saving) })) + ')';
   }
 
-  // the badges of a service's state now
-  function status(dom) {
+  // the badges of a service's state now; `head`: the folded row's (round 7 · group В: the drill is its action button there, the chief is the department's
+  // inline badge), else the unfolded row's extra (the drill's %)
+  function status(dom, head) {
+    if (!head) {
+      const lv = Systems.level(dom), d = Math.round(Systems.drillOf(dom));
+      return lv >= 2 ? '<span class="badge ' + (d < 50 ? 'bad' : d < 80 ? 'mid' : 'ok') + '">🧯 ' + esc(tr('Drill {p} %', { p: d })) + '</span>' : '';
+    }
     const lv = Systems.level(dom), out = [];
     const badge = (text, cls, act) => out.push(act ? '<button class="badge ' + cls + '" data-ops="' + act + '">' + esc(text) + '</button>' : '<span class="badge ' + cls + '">' + esc(text) + '</span>');
     if (lv >= 1 && People.striking(dom)) badge('✊ ' + tr('On strike'), 'bad');
@@ -51,12 +61,6 @@ const OpsCenter = (() => {
       const why = dn.why === 'linked' ? tr(WHY_DOWN.linked, { name: tr(DOMAINS[dn.by] ? DOMAINS[dn.by].name : '') }) : tr(WHY_DOWN[dn.why] || dn.why);
       badge('🔧 ' + tr('Down until {time}: {why}', { time: Calendar.clock(dn.until), why }), 'bad');
     }
-    if (lv >= 2) {
-      const d = Math.round(Systems.drillOf(dom)), c = Systems.drillCheck(dom);
-      badge('🧯 ' + tr('Drill {p} %', { p: d }), d < 50 ? 'bad' : d < 80 ? 'mid' : 'ok');
-      if (d < 100) out.push('<button class="mini act" data-ops="drill:' + dom + '"' + (c.ok ? '' : ' disabled title="' + esc(Lacks.text(c)) + '"') + '>' +
-        esc(tr('Drill')) + ' <small>' + (c.ok ? fmtMoney(c.cost) : esc(Lacks.text(c))) + '</small></button>');
-    }
     if (lv >= 1 && People.has(dom)) {
       const dept = People.dept(dom);
       if (!People.ready(dom)) badge('🔍 ' + tr('Vetting until {date}', { date: Calendar.label(dept.vetting, 'gen') }), 'mid');
@@ -65,9 +69,91 @@ const OpsCenter = (() => {
         const july = Calendar.of(game.month).m === HOLIDAY_MONTH;
         badge((july ? '🏖️ ' : '🤒 ') + tr('{p} % away', { p: Math.round(away * 100) }), away >= 0.2 ? 'bad' : 'mid');
       }
-      if (!dept.chief) badge('👔 ' + tr('No chief'), 'mid', 'chief:' + dom);
     }
     return out.join('');
+  }
+
+  // ---------- round 7 · group В: the Services screen's rows (ui/services.js draws the screen around html()) ----------
+  // The order of "needs you": a system down, a strike now, a strike called, the union's talks or the chief's candidates waiting, the tasks by hand (the most first),
+  // then the lowest efficiency. Worked out when the screen opens (`arrange`) and kept while it is open, so a row does not jump away under the finger.
+  let order = null;
+  function need(dom) {
+    const lv = Systems.level(dom);
+    let s = (1 - Systems.eff(dom)) * 100;
+    if (lv === 0 && DOMAINS[dom].tasks.length) s += 1000 + jobsOf(dom) * 10;
+    if (People.has(dom) && (People.talk(dom) || (!People.dept(dom).chief && People.candidates(dom).length))) s += 1e5;
+    if (game.people.strikeNext && game.people.strikeNext.dept === dom) s += 2e5;
+    if (lv >= 1 && People.striking(dom)) s += 3e5;
+    if (Systems.down(dom)) s += 1e6;
+    return s;
+  }
+  function arrange() {
+    order = Systems.ids().map((k, i) => ({ k, i, s: need(k) })).sort((a, b) => b.s - a.s || a.i - b.i).map((x) => x.k);
+  }
+  function rows() {
+    const ids = Systems.ids();
+    if (!order) arrange();
+    return order.filter((k) => ids.indexOf(k) >= 0).concat(ids.filter((k) => order.indexOf(k) < 0));
+  }
+  // the ONE action of a folded row: Hire (it hires at once: nothing to choose), System / Integrated (the row unfolds at that step: retrain or let go is
+  // chosen there), Drill (the manual way of a system's staff), Train (a team's skill while systems are locked); `first`: the top row's is the primary one
+  function action(dom, first) {
+    const lv = Systems.level(dom), cls = 'btn small svcGo' + (first ? ' primary' : '');
+    if (lv === 0) {
+      if (Systems.locked(dom, 1)) return '';
+      const c = Systems.check(dom, 1);
+      return '<button class="' + cls + '" data-ops="do:' + dom + ':1"' + (c.ok ? '' : ' disabled') + '>👷 ' + esc(tr('Hire · {money}', { money: fmtMoney(c.cost) })) + '</button>' +
+        (c.ok ? '' : '<small class="bad">' + esc(Lacks.text(c, { price: false })) + '</small>');
+    }
+    const d = Math.round(Systems.drillOf(dom));
+    if (lv >= 2 && d < 100) {
+      const c = Systems.drillCheck(dom);
+      return '<button class="' + cls + '" data-ops="drill:' + dom + '"' + (c.ok ? '' : ' disabled') + '>🧯 ' + esc(tr('Drill {money} · manual way {p} %', { money: fmtMoney(c.cost), p: d })) + '</button>' +
+        (c.ok ? '' : '<small class="bad">' + esc(Lacks.text(c, { price: false })) + '</small>');
+    }
+    if (lv < 3 && !Systems.locked(dom, lv + 1)) {
+      const c = Systems.check(dom, lv + 1);
+      return '<button class="' + cls + '" data-ops="lv:' + dom + ':' + (lv + 1) + '">' + esc(lv === 1 ? tr('System · {money}', { money: fmtMoney(c.cost) }) : tr('Integrated · {money}', { money: fmtMoney(c.cost) })) + ' ▸</button>';
+    }
+    if (lv === 1 && People.has(dom) && People.dept(dom).skill < SKILL_MAX) {
+      const c = People.trainCheck(dom);
+      return '<button class="' + cls + '" data-ops="train:' + dom + '"' + (c.ok ? '' : ' disabled') + '>🎓 ' + esc(tr('Train · {money}', { money: fmtMoney(c.cost) })) + '</button>' +
+        (c.ok ? '' : '<small class="bad">' + esc(Lacks.text(c, { price: false })) + '</small>');
+    }
+    return '';
+  }
+  const msgHtml = () => '<p class="opsMsg ' + (msg.bad ? 'bad' : 'ok') + '">' + esc(msg.text) +
+    (msg.dept ? ' <button class="btn small" data-ops="chief:' + msg.dept + '">' + esc(tr('Choose a chief')) + ' ▸</button>' : '') + '</p>';
+  const teamOpen = new Set();       // the rows whose "More about the team" the player opened
+  function teamToggled(dom, on) { if (on) teamOpen.add(dom); else teamOpen.delete(dom); }
+  // a service's row: folded, its name, level and efficiency, the one action and its department inline; unfolded, the ladder with its prices, the detail
+  // and the department's card behind "More about the team"
+  function row(dom, first) {
+    const D = DOMAINS[dom], lv = Systems.level(dom), isOpen = open === dom;
+    const p = lv < 3 ? Systems.payback(dom) : null, showPay = p && !Systems.locked(dom, p.to) && (p.to === 2 ? lv >= 1 : true);
+    let h = '<div class="svc' + (isOpen ? ' open' : '') + '" data-dom="' + dom + '"><div class="svcHead">' +
+      '<button class="svcName" data-ops="open:' + dom + '" aria-expanded="' + isOpen + '"><span class="svcIcon">' + D.icon + '</span><span><b>' + esc(tr(D.name)) + '</b><small>' +
+      esc(who(dom)) + ' · ' + esc(tr('efficiency {p} %', { p: Math.round(Systems.eff(dom) * 100) })) + '</small>' +
+      // (D47) the load by hand: which service to hand over first
+      (lv === 0 && D.tasks.length && jobsOf(dom) >= 1 ? '<small class="pb">✋ ' + esc(tr('tasks a day by hand: ≈ {n}', { n: jobsOf(dom) })) + '</small>' : '') + '</span><i class="chev">▸</i></button>' +
+      '<div class="svcAct">' + action(dom, first) + '</div><div class="svcStatus">' + status(dom, true) + PeopleUI.inline(dom) + '</div></div>';
+    if (msg && msg.dom === dom) h += msgHtml();
+    if (isOpen) {
+      h += '<div class="svcOpen"><div class="svcSteps">' + ladder(dom) + status(dom, false) + '</div>' +
+        (showPay ? '<p class="fine pb">💰 ' + paybackText(p, true) + '</p>' : '') + detail(dom);
+      if (People.has(dom)) h += '<details class="teamFold" data-team="' + dom + '"' + (teamOpen.has(dom) ? ' open' : '') + '><summary>' + esc(tr('More about the team')) + '</summary>' + PeopleUI.card(dom) + '</details>';
+      h += '</div>';
+    }
+    return h + '</div>';
+  }
+  // the IT department (the systems' staff): no ladder, its card
+  function itRow() {
+    if (!People.has('it')) return '';
+    const isOpen = open === 'it', jobs = People.jobs('it');
+    return '<div class="svc' + (isOpen ? ' open' : '') + '" data-dom="it"><div class="svcHead"><button class="svcName" data-ops="open:it" aria-expanded="' + isOpen + '"><span class="svcIcon">⚙</span><span><b>' +
+      esc(tr(People.name('it'))) + '</b><small>' + esc(tr('The systems\' staff') + ' · ' + (jobs === 1 ? tr('1 job') : tr('{n} jobs', { n: jobs }))) + '</small></span><i class="chev">▸</i></button>' +
+      '<div class="svcAct"></div><div class="svcStatus">' + PeopleUI.inline('it') + '</div></div>' +
+      (msg && msg.dom === 'it' ? msgHtml() : '') + (isOpen ? '<div class="svcOpen">' + PeopleUI.card('it') + '</div>' : '') + '</div>';
   }
 
   // who does the work now
@@ -240,44 +326,34 @@ const OpsCenter = (() => {
     if (game.rank < LEVEL_RANK[1]) return early(ids);
     const n = [0, 0, 0, 0];
     for (const k of ids) n[Systems.level(k)]++;
-    let h = callout() + '<div class="facts">' +
-      '<div><span>' + esc(tr('By hand · people · systems')) + '</span><b>' + n[0] + ' · ' + n[1] + ' · ' + (n[2] + n[3]) + '</b></div>' +
-      '<div><span>' + esc(tr('Departments a month')) + '</span><b>' + fmtMoney(m.teams) + '</b></div>' +
-      '<div><span>' + esc(tr('IT and licences a month')) + '</span><b>' + fmtMoney(m.it + m.licences) + '</b></div>' +
-      '<div><span>' + esc(tr('Efficiency')) + '</span><b>' + Math.round(Systems.effAll() * 100) + ' %</b></div></div>';
-    // (playtest round 4 · D44) what the efficiency is: the services' average, half of the month's score
-    h += '<p class="fine">' + esc(tr('Efficiency: how well the services do their work, on average (by hand lowest, then teams, then systems). With the played day it sets the month: the airlines\' moods and the fines.')) + '</p>';
-    // drill all
-    const need = Systems.list().filter((k) => Systems.drillOf(k) < 100);
-    if (need.length) {
-      const cost = need.reduce((s, k) => s + Systems.drillCheck(k).cost, 0);
-      h += '<div class="btnRow left"><button class="btn" data-ops="drillAll"' + (game.money >= cost ? '' : ' disabled') + '>🧯 ' +
-        esc(tr('Drill all ({n})', { n: need.length })) + ' · ' + fmtMoney(cost) + '</button><span class="fine">' +
-        esc(tr('A drill day: the staff practise the manual way, so a breakdown costs less.')) + '</span></div>' +
-        (Lacks.money(cost) ? '<p class="fine bad">' + esc(Lacks.money(cost).text) + '</p>' : '');
-    }
+    // (round 7 · group В) the four tiles of the Ops centre are one line on top: how the services are run, their efficiency and what the people cost
+    // (a count of nought is left out: "0 teams · 0 systems" at rank 2 said nothing)
+    const sum = [n[0] ? tr('{n} by hand', { n: n[0] }) : '', n[1] ? tr('{n} team|{n} teams', { n: n[1] }) : '', n[2] + n[3] ? tr('{n} system|{n} systems', { n: n[2] + n[3] }) : '',
+      tr('efficiency {p} %', { p: Math.round(Systems.effAll() * 100) })].filter(Boolean);
+    if (m.teams) sum.push(tr('wages {money} a month', { money: fmtMoney(m.teams) }));
+    if (m.it + m.licences) sum.push(tr('IT and licences {money} a month', { money: fmtMoney(m.it + m.licences) }));
+    const call = callout();
+    let h = '<p class="svcSum">' + esc(sum.join(' · ')) + '</p>' + call;
     // (round 6 · group 2) a system that is down: what it is, what it means for the player now, how long and what helps
     // (Systems.failure; the repair service of a later group adds its own button to Systems.remedies)
     for (const k of Systems.list().filter((x) => Systems.down(x))) h += failure(k);
-    if (msg) h += '<p class="opsMsg ' + (msg.bad ? 'bad' : 'ok') + '">' + esc(msg.text) +
-      (msg.dept ? ' <button class="btn small" data-ops="chief:' + msg.dept + '">' + esc(tr('Choose a chief')) + ' ▸</button>' : '') + '</p>';
+    if (msg && !msg.dom) h += msgHtml();
+    // drill all
+    const drills = Systems.list().filter((k) => Systems.drillOf(k) < 100);
+    if (drills.length > 1) {
+      const cost = drills.reduce((s, k) => s + Systems.drillCheck(k).cost, 0);
+      h += '<div class="btnRow left"><button class="btn" data-ops="drillAll"' + (game.money >= cost ? '' : ' disabled') + '>🧯 ' +
+        esc(tr('Drill all ({n})', { n: drills.length })) + ' · ' + fmtMoney(cost) + '</button><span class="fine">' +
+        esc(tr('A drill day: the staff practise the manual way, so a breakdown costs less.')) + '</span></div>' +
+        (Lacks.money(cost) ? '<p class="fine bad">' + esc(Lacks.money(cost).text) + '</p>' : '');
+    }
     // (round 7 · group B) the levels a later rank opens: one line, not a padlock with its rank on every row
     if (game.rank < LEVEL_RANK[2]) h += '<p class="fine opsLater">🔒 ' + esc(tr('Systems open at rank {a}, integrated systems at rank {b}.', { a: LEVEL_RANK[2], b: LEVEL_RANK[3] })) + '</p>';
     else if (game.rank < LEVEL_RANK[3]) h += '<p class="fine opsLater">🔒 ' + esc(tr('Integrated systems open at rank {n}.', { n: LEVEL_RANK[3] })) + '</p>';
-    h += '<div class="svcList">';
-    for (const dom of ids) {
-      const D = DOMAINS[dom], lv = Systems.level(dom), p = lv < 3 ? Systems.payback(dom) : null;
-      const showPay = p && !Systems.locked(dom, p.to) && (p.to === 2 ? lv >= 1 : true);
-      h += '<div class="svc' + (open === dom ? ' open' : '') + '" data-dom="' + dom + '">' +
-        '<div class="svcHead"><button class="svcName" data-ops="open:' + dom + '"><span class="svcIcon">' + D.icon + '</span><span><b>' + esc(tr(D.name)) + '</b><small>' +
-        esc(who(dom)) + ' · ' + esc(tr('efficiency {p} %', { p: Math.round(Systems.eff(dom) * 100) })) + '</small>' +
-        // (D47) the load by hand: which service to hand over first
-        (lv === 0 && D.tasks.length && jobsOf(dom) >= 1 ? '<small class="pb">✋ ' + esc(tr('tasks a day by hand: ≈ {n}', { n: jobsOf(dom) })) + '</small>' : '') +
-        (showPay ? '<small class="pb">💰 ' + paybackText(p, true) + '</small>' : '') + '</span></button>' +
-        ladder(dom) + '<div class="svcStatus">' + status(dom) + '</div></div>' +
-        (open === dom ? detail(dom) : '') + '</div>';
-    }
-    return h + serviceRow() + '</div>';
+    h += '<div class="svcList">' + rows().map((dom, i) => row(dom, i === 0 && !call)).join('') + itRow() + serviceRow() + '</div>';
+    // (playtest round 4 · D44) what the efficiency is: the services' average, half of the month's score — under the list, not above it
+    h += '<p class="fine">' + esc(tr('Efficiency: how well the services do their work, on average (by hand lowest, then teams, then systems). With the played day it sets the month: the airlines\' moods and the fines.')) + '</p>';
+    return h;
   }
 
   // a button of the tab → true when it was one of ours (the caller renders again)
@@ -296,14 +372,21 @@ const OpsCenter = (() => {
       const text = to === 0 ? tr('{service}: back to your hands', { service: tr(DOMAINS[dom].name) })
         : tr('{service}: {name} from today', { service: tr(DOMAINS[dom].name), name: tr(L.name) });
       const needChief = People.has(dom) && !People.dept(dom).chief && People.candidates(dom).length ? dom : null;
-      msg = { text: '✅ ' + text + (r.cost > 0 ? ' · ' + fmtMoney(r.cost) : r.cost < 0 ? ' · +' + fmtMoney(-r.cost) : '') + (from === 0 && to >= 1 && DOMAINS[dom].tasks.length ? ' · ' + tr('its tasks leave your tray') : ''), bad: false, dept: needChief };
+      msg = { text: '✅ ' + text + (r.cost > 0 ? ' · ' + fmtMoney(r.cost) : r.cost < 0 ? ' · +' + fmtMoney(-r.cost) : '') + (from === 0 && to >= 1 && DOMAINS[dom].tasks.length ? ' · ' + tr('its tasks leave your tray') : ''), bad: false, dept: needChief, dom };
       target = null;
       return true;
     }
     if (k === 'drill') {
       const r = Actions.drill(dom);
-      msg = r.ok ? { text: '🧯 ' + tr('{name}: the staff practised the manual way · {money}', { name: tr(Systems.def(dom).name), money: fmtMoney(r.cost) }) } : { text: Lacks.text(r) || r.reason, bad: true };
+      msg = r.ok ? { text: '🧯 ' + tr('{name}: the staff practised the manual way · {money}', { name: tr(Systems.def(dom).name), money: fmtMoney(r.cost) }), dom } : { text: Lacks.text(r) || r.reason, bad: true, dom };
       if (!r.ok) Sfx.error();
+      return true;
+    }
+    // (round 7 · group В) a team's training: the folded row's action and the button of the department's card
+    if (k === 'train') {
+      const r = Actions.train(dom);
+      msg = r.ok ? { text: '🎓 ' + tr('{dept} trained: skill +{n} · {money}', { dept: tr(People.name(dom)), n: TRAIN_SKILL, money: fmtMoney(r.cost) }), dom } : { text: Lacks.text(r) || r.reason, bad: true, dom };
+      if (!r.ok) Sfx.error(); else Sfx.click();
       return true;
     }
     if (k === 'svc') { svcTarget = +dom === TechService.level() ? null : +dom; msg = null; Sfx.click(); return true; }
@@ -339,10 +422,10 @@ const OpsCenter = (() => {
     target = to !== null && to !== lv && DOMAINS[dom] && DOMAINS[dom].levels[to] && !Systems.locked(dom, to) ? to : null;
   }
   function takeScroll() { const d = scrollTo; scrollTo = null; return d; }
-  // (round 7 · group B) every call to hire the first team (the hint, the rank card, Departments, the overflow hint) lands here: the busiest service at its step 1
+  // (round 7 · group B) every call to hire the first team (the hint, the rank card, the advice, the overflow hint) lands here: the busiest service at its step 1
   function openHire(dom) {
     const b = dom ? { dom } : Systems.busiest();
-    openScreen('finance', b ? { tab: 'ops', dom: b.dom, step: 1 } : { tab: 'ops' });
+    openScreen('services', b ? { dom: b.dom, step: 1 } : null);
   }
   function reset() { msg = null; svcTarget = null; scrollTo = null; }
   // the services a building belongs to (its card's link)
@@ -358,5 +441,5 @@ const OpsCenter = (() => {
     return list;
   }
 
-  return { html, click, focus, takeScroll, openHire, reset, servicesOf, LEVEL_NAMES };
+  return { html, click, focus, takeScroll, openHire, reset, arrange, teamToggled, servicesOf, LEVEL_NAMES };
 })();

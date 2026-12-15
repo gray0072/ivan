@@ -991,7 +991,7 @@ function runwayWaterLine(b) {
 function loanAdvice(short) {
   const room = typeof Loans !== 'undefined' && game ? Loans.room() : 0;
   if (!(room > 0)) return '';
-  return short <= room ? tr('the bank would lend {money}: Finance', { money: fmtMoney(room) }) : tr('the bank would lend only {money}: Finance', { money: fmtMoney(room) });
+  return short <= room ? tr('the bank would lend {money}: 🪙 Money', { money: fmtMoney(room) }) : tr('the bank would lend only {money}: 🪙 Money', { money: fmtMoney(room) });
 }
 // the price of what the smallest airport buys in `country` at `site` (× its prices), without the ground's extras
 function firstAirportCost(country, site) {

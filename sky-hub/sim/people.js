@@ -31,7 +31,10 @@ const People = {
   has(id) { return !!game.people.depts[id]; },
   dept(id) { return game.people.depts[id] || null; },
   def(id) { return id === 'it' ? DEPT_IT : DOMAINS[id]; },
-  name(id) { const d = this.def(id); return d ? d.dept : id; },
+  // (round 7 · group В, docs/game-ui.md rule 6) a department is called by its service's name everywhere ("Stands", "Turnaround"); its own name
+  // ("Stand planning", "Ground handling") is only the subtitle of its card (`unit`)
+  name(id) { const d = this.def(id); return d ? d.name : id; },
+  unit(id) { const d = this.def(id); return d ? d.dept : id; },
   // the departments of teams (level 1): those that can strike
   teams() { return this.list().filter((id) => id !== 'it' && (game.domains[id] || 0) === 1); },
 

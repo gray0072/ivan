@@ -64,31 +64,30 @@ module.exports = async (api) => {
       return true;
     };
     const scrollTo = async (sel) => ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (e) e.scrollIntoView({ block: 'start' }); return !!e; })()`);
-    const status = async () => log(name + ' → ' + await ev(`(() => { const m = document.querySelector('#financePanel .opsMsg, #peoplePanel .opsMsg'); return (m ? m.textContent : '') + ' · state ' + state + ' · ' + (Screens.current || '') + ' · levels ' + JSON.stringify(game.domains); })()`));
+    const status = async () => log(name + ' → ' + await ev(`(() => { const m = document.querySelector('#servicesPanel .opsMsg, #peoplePanel .opsMsg'); return (m ? m.textContent : '') + ' · state ' + state + ' · ' + (Screens.current || '') + ' · levels ' + JSON.stringify(game.domains); })()`));
 
-    // ---------- rank 1: the Ops centre locked ----------
-    await press('#moneyChip');
-    await press('#financePanel [data-tab="ops"]');
+    // ---------- rank 1: the Services screen before the teams (its HUD button is hidden; opened from the console) ----------
+    await ev(`openScreen('services'); 1`);
     await sleep(300);
     await shot(p + '01-ops-rank1');
 
     // ---------- rank 2: teams hired through the ladder ----------
-    await ev(`game.rank = 2; FinanceScreen.render(); 1`);
+    await ev(`game.rank = 2; ServicesScreen.render(); 1`);
     for (const dom of ['stands', 'turnaround', 'checkin']) {
-      await press(`#financePanel [data-ops="lv:${dom}:1"]`);
-      await press(`#financePanel [data-ops="do:${dom}:1"]`);
+      await press(`#servicesPanel [data-ops="lv:${dom}:1"]`);
+      await press(`#servicesPanel [data-ops="do:${dom}:1"]`);
     }
     await status();
-    await press('#financePanel [data-ops="lv:security:1"]');
+    await press('#servicesPanel [data-ops="lv:security:1"]');
     await sleep(200);
-    await scrollTo('#financePanel .svc[data-dom="stands"]');
+    await scrollTo('#servicesPanel .svc[data-dom="stands"]');
     await shot(p + '02-ops-rank2');
 
-    // ---------- the Departments tab and a pair of candidates ----------
-    await press('#financePanel [data-tab="depts"]');
+    // ---------- a department under its service (More about the team) and a pair of candidates ----------
+    await ev(`(() => { const d = document.querySelector('#servicesPanel .svc[data-dom="stands"] details[data-team]'); if (d) d.open = true; return 1; })()`);
     await sleep(300);
     await shot(p + '03-departments-no-chiefs');
-    await press('#financePanel [data-ppl="cands:stands"]');
+    await press('#servicesPanel [data-ppl="cands:stands"]');
     await sleep(400);
     await shot(p + '04-candidates');
     await press('#peoplePanel [data-pick="0"]');
@@ -97,38 +96,37 @@ module.exports = async (api) => {
     await status();
     await press('#peoplePanel [data-act="back"]');
     // the others from the console: a chief for each, then the Departments with their portraits
-    await ev(`for (const id of People.list()) if (!People.dept(id).chief && People.candidates(id).length) Actions.hireChief(id, 1); FinanceScreen.render(); 1`);
+    await ev(`for (const id of People.list()) if (!People.dept(id).chief && People.candidates(id).length) Actions.hireChief(id, 1); ServicesScreen.render(); 1`);
     await sleep(300);
     await shot(p + '06-departments');
 
     // ---------- rank 3: a system's payback, the Retrain / Fire choice ----------
-    await ev(`game.rank = 3; game.people.traffic = { flights: 60, pax: 7000, intl: 1500 }; FinanceScreen.render(); 1`);
-    await press('#financePanel [data-tab="ops"]');
-    await press('#financePanel [data-ops="lv:checkin:2"]');
+    await ev(`game.rank = 3; game.people.traffic = { flights: 60, pax: 7000, intl: 1500 }; ServicesScreen.render(); 1`);
+    await press('#servicesPanel [data-ops="lv:checkin:2"]');
     await sleep(200);
-    await scrollTo('#financePanel .svc[data-dom="checkin"]');
+    await scrollTo('#servicesPanel .svc[data-dom="checkin"]');
     await shot(p + '07-ops-rank3-payback');
-    await press('#financePanel [data-ops="how:fire"]');
+    await press('#servicesPanel [data-ops="how:fire"]');
     await sleep(200);
-    await scrollTo('#financePanel .svc[data-dom="checkin"] .hows');
+    await scrollTo('#servicesPanel .svc[data-dom="checkin"] .hows');
     await shot(p + '08-retrain-or-fire');
-    await press('#financePanel [data-ops="how:retrain"]');
-    await press('#financePanel [data-ops="do:checkin:2"]');
+    await press('#servicesPanel [data-ops="how:retrain"]');
+    await press('#servicesPanel [data-ops="do:checkin:2"]');
     await sleep(200);
     await status();
     // the turnaround's system too (it breaks down below), let go
-    await press('#financePanel [data-ops="lv:turnaround:2"]');
-    await press('#financePanel [data-ops="how:fire"]');
-    await press('#financePanel [data-ops="do:turnaround:2"]');
+    await press('#servicesPanel [data-ops="lv:turnaround:2"]');
+    await press('#servicesPanel [data-ops="how:fire"]');
+    await press('#servicesPanel [data-ops="do:turnaround:2"]');
     await status();
-    await ev(`document.getElementById('financePanel').scrollTop = 0; 1`);
+    await ev(`document.getElementById('servicesPanel').scrollTop = 0; 1`);
     await sleep(200);
     await shot(p + '09-ops-rank3');
 
-    // ---------- Analytics ----------
-    await press('#financePanel [data-tab="analytics"]');
+    // ---------- the Charts fold of the Money screen ----------
+    await ev(`(() => { closeScreen(); openScreen('finance'); const d = document.querySelector('#financePanel details[data-fold="charts"]'); if (d) { d.open = true; d.scrollIntoView(); } return 1; })()`);
     await sleep(300);
-    await shot(p + '10-analytics');
+    await shot(p + '10-charts');
     await press('#financePanel [data-act="close"]');
 
     // ---------- union talks: the notice, the card, the offer ----------
@@ -177,9 +175,9 @@ module.exports = async (api) => {
     // the breakdown's effect in the Ops centre: down, the drill and Drill all
     await press('#alertChip');
     await sleep(300);
-    await scrollTo('#financePanel .svc[data-dom="turnaround"]');
+    await scrollTo('#servicesPanel .svc[data-dom="turnaround"]');
     await shot(p + '18-ops-down');
-    await press('#financePanel [data-ops="drillAll"]');
+    await press('#servicesPanel [data-ops="drillAll"]');
     await status();
     await press('#financePanel [data-act="close"]');
 
