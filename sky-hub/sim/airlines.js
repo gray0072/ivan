@@ -271,6 +271,9 @@ const Airlines = {
     return { accept: { flights: o.flights, cut: 0, months: 0, bonus: 0, mood: MOOD_START.accept },
       discount: { flights: o.flights + 1, cut: o.discount, months: o.months || OFFER_DISCOUNT_MONTHS, bonus: 0, mood: MOOD_START.discount, old: true } };
   },
+  // (round 7 · group G, the owner's decision: the first decision of the game is one deal) the airport's first offer before rank LEVEL_RANK[1] is shown as one
+  // deal — Accept at full fees and what it brings in a year; the three terms come from the second offer or that rank (the answer still takes any term)
+  simpleOffer(o) { return !!o && game.rank < LEVEL_RANK[1] && (game.offersMade || 0) <= 1; },
   // the player's answer: 'accept' (its flights at today's charges), 'discount' (the fees cut for two years, the extra flights when it ends), 'partner' (a deeper cut for three years, more flights at the end),
   // 'no' (it asks again at the earliest in OFFER_DECLINED_MONTHS)
   answer(choice) {
@@ -342,8 +345,27 @@ const Airlines = {
   // each kind, then the nearest of the rest: WHO_NEXT_MAX in all], more: how many are left out }
   // (playtest round 5 · J3) plus `groups`: those that can come now by kind (WHO_NOW_ORDER), [{ kind, items: [{ id, name, also, text }] }], a company's
   // arms (SAS national and long-haul) as one item under the first of its kinds, `also` the kinds of the others; `nowCount` the companies in all
+  // (round 7 · group G, docs/game-ui.md rule 3) `later`: the kinds whose every airline waits for what opens two ranks ahead or more are not listed one by one but
+  // as one line per rank, [{ rank, kinds: [kind] }] ("Long-haul, Cargo — from rank 3"); `next` and `more` count only the airlines whose blockers open at this
+  // rank or the next one
   whoGroups() {
-    const all = this.whoComes(), now = all.filter((w) => !w.needs.length), rest = all.filter((w) => w.needs.length), next = [];
+    const all = this.whoComes(), now = all.filter((w) => !w.needs.length), next = [];
+    const rankOf = (w) => w.needs.reduce((r, n) => Math.max(r, this.unlockRank(n)), 0);
+    const rest = all.filter((w) => w.needs.length && rankOf(w) <= game.rank + 1);
+    const far = {};
+    for (const w of all) {
+      if (!w.needs.length || rankOf(w) <= game.rank + 1 || rest.some((x) => x.kind === w.kind)) continue;
+      const r = rankOf(w);
+      if (!far[w.kind] || r < far[w.kind]) far[w.kind] = r;
+    }
+    const later = [];
+    for (const k of WHO_KIND_ORDER) {
+      if (!far[k]) continue;
+      let L = later.find((x) => x.rank === far[k]);
+      if (!L) later.push(L = { rank: far[k], kinds: [] });
+      L.kinds.push(k);
+    }
+    later.sort((a, b) => a.rank - b.rank);
     for (const k of WHO_KIND_ORDER) { const w = rest.find((x) => x.kind === k); if (w) next.push(w); }
     for (const w of rest) { if (next.length >= WHO_NEXT_MAX) break; if (next.indexOf(w) < 0) next.push(w); }
     const groups = [], seen = {};
@@ -365,7 +387,7 @@ const Airlines = {
       if (last && last.text === w.text) { last.ids.push(w.id); last.labels.push(w.label); if (last.kinds.indexOf(w.kind) < 0) last.kinds.push(w.kind); }
       else rows.push({ id: w.id, ids: [w.id], labels: [w.label], kinds: [w.kind], text: w.text });
     }
-    return { now, nowCount, groups, next, rows, more: rest.length - next.length };
+    return { now, nowCount, groups, next, rows, more: rest.length - next.length, later };
   },
 
   // an airline whose terminal is short moves to another one that fits it and is not (a new terminal fills up)

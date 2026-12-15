@@ -10,7 +10,10 @@
 // room, never pays back: each with its reason) and one fold for each rank still locked (its passengers a year and what it
 // opens). A tap on an open building closes the screen and picks it in the build bar; a service level opens the Ops centre.
 // The items, their groups and the advice are sim/advice.js (Node-testable); this file draws them. Also the payback block
-// of the Finance screen (`paybackHtml`: the quickest investments open now). game.js opens it through openScreen('development').
+// of the Finance screen (`paybackHtml`: the quickest investments open now). game.js opens it through openScreen('development', opts)
+// (opts.fold: a fold to open and scroll to — the build bar's chip "🔒 +N at rank K" opens 'lock' + K).
+// Round 7 · group G (docs/game-ui.md rule 3): "Rank N opens:" shows at most DEV_NEXT_CHIPS chips — what matters most first (a terminal, stands, the
+// teams and systems, a runway) — and the rest folded behind "and N more ▸".
 
 const Development = (() => {
   const panel = document.getElementById('devPanel');
@@ -67,10 +70,31 @@ const Development = (() => {
     }
     h += '</div></div>';
     if (p.next) {
-      const chips = Advice.entriesOf(p.next).map((e) => '<span class="badge">' + icon(e) + ' ' + esc(e.name) + '</span>').join('');
-      h += '<p class="devNext"><span class="muted">' + esc(tr('Rank {n} opens:', { n: p.next })) + '</span> ' + chips + '</p>';
+      const { top, rest } = nextChips(Advice.entriesOf(p.next));
+      const chip = (e) => '<span class="badge">' + icon(e) + ' ' + esc(e.name) + '</span>';
+      h += '<div class="devNext"><span class="muted">' + esc(tr('Rank {n} opens:', { n: p.next })) + '</span> ' + top.map(chip).join('') +
+        (rest.length ? '<details class="devMore" data-fold="next' + p.next + '"' + (openFolds.has('next' + p.next) ? ' open' : '') + '><summary' + (openFolds.has('next' + p.next) ? ' hidden' : '') + '>' + esc(tr('and {n} more', { n: rest.length })) + ' ▸</summary>' + rest.map(chip).join('') + '</details>' : '') + '</div>';
     }
     return h;
+  }
+  // (round 7 · group G) what the next rank opens, the most important first: one of each kind that matters (a terminal size, stands, the teams or systems,
+  // a runway) in that order, then the others by that order; at most DEV_NEXT_CHIPS shown, the rest folded
+  function chipRank(e) {
+    if (e.kind === 'terminal') return 0;
+    if (e.type === 'standE' || e.type === 'standF') return 1;
+    if (e.kind === 'level') return 2;
+    if (e.kind === 'runways' || e.type === 'runway' || e.kind === 'final') return 3;
+    return 4;
+  }
+  function nextChips(list) {
+    const sorted = list.map((e, i) => ({ e, i, r: chipRank(e) })).sort((a, b) => a.r - b.r || a.i - b.i);
+    const top = [], seen = new Set();
+    for (const x of sorted) if (x.r < 4 && !seen.has(x.r) && top.length < DEV_NEXT_CHIPS) { seen.add(x.r); top.push(x); }
+    for (const x of sorted) if (top.length < DEV_NEXT_CHIPS && top.indexOf(x) < 0) top.push(x);
+    // a single one left over is shown rather than folded behind "and 1 more"
+    const rest = sorted.filter((x) => top.indexOf(x) < 0);
+    if (rest.length === 1) { top.push(rest[0]); rest.length = 0; }
+    return { top: top.map((x) => x.e), rest: rest.map((x) => x.e) };
   }
   function demandHtml() {
     let s = null;
@@ -205,9 +229,16 @@ const Development = (() => {
   panel.addEventListener('toggle', (e) => {
     const d = e.target;
     if (!d || !d.matches || !d.matches('details[data-fold]')) return;
+    if (d.classList.contains('devMore') && d.open) d.querySelector('summary').hidden = true;    // "and N more ▸" gives way to the chips it unfolds
     if (d.open) openFolds.add(d.dataset.fold); else openFolds.delete(d.dataset.fold);
   }, true);
-  function open() { render(); }
+  function open(opts) {
+    const id = opts && opts.fold;
+    if (id) openFolds.add(id);
+    render();
+    const d = id && panel.querySelector('details[data-fold="' + id + '"]');
+    if (d) requestAnimationFrame(() => d.scrollIntoView({ block: 'start' }));
+  }
 
   // ---------- the Finance screen's payback block ----------
   // the investments open now (buildings, the terminals to build or to grow), the quickest to pay back first

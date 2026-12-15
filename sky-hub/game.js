@@ -20,8 +20,9 @@ let state = 'menu';       // 'menu' | 'newGame' | 'confirm' | 'playing' | 'pause
 let preview = false;      // the game on screen is only the menu's background (never saved)
 let lastSpeed = SPEED_DEFAULT;
 let saveT = 0;
-// a new game waits, paused, until the first tool is picked or a speed key pressed: the player reads the first hint
-// instead of watching the days and the money run (the pace chip in the HUD says so: Month.waitWhy)
+// a new game waits, paused, until the first building is placed or a speed key pressed: the player reads the first hint
+// instead of watching the days and the money run (the pace chip in the HUD says so: Month.waitWhy). Round 7 · group G: it used to
+// end at the first tool picked, and a tool put back while browsing the tabs let the clock run (05:00 → 09:32 with nothing built)
 let startHold = false;
 function holdStart(on) { startHold = on; run.startHold = on; }
 // the Shift+letter cheats (sim/cheats.js) answer only in a page opened with ?cheats (the console's Cheats.* always work):
@@ -174,7 +175,8 @@ function panKeys(dt) {
   if (dx || dy) Iso.panBy(-dx * PAN_KEY_SPEED * dt, -dy * PAN_KEY_SPEED * dt);
 }
 // the big screens: the game stops while one is open
-// opts (Finance): { tab: 'money' | 'ops' | 'depts' | 'analytics', dom: a service of the Ops centre to open, step: the step of its ladder to pick }
+// opts (Finance): { tab: 'money' | 'ops' | 'depts' | 'analytics', dom: a service of the Ops centre to open, step: the step of its ladder to pick };
+// (Development) { fold: 'lock4' — a fold to open and scroll to (the build bar's chip of later ranks) }
 function openScreen(name, opts) {
   if (state !== 'playing' && state !== 'screen') return;
   ensureAudio();
@@ -186,7 +188,7 @@ function openScreen(name, opts) {
   Screens.show(name);
   if (name === 'airlines') AirlinesScreen.open();
   else if (name === 'people') PeopleUI.open();
-  else if (name === 'development') Development.open();
+  else if (name === 'development') Development.open(opts);
   else if (name === 'rank') RankCard.open();
   else FinanceScreen.open(opts);
   Sfx.click();
@@ -259,7 +261,9 @@ NewGame.onStart = (o) => {
   startPlaying();
   holdStart(true);
   Hints.start();
-  Hud.banner(tr('Build a runway and a first terminal: pick a tool below'));
+  // (round 7 · group G) the guide's first step is the terminal: the banner says so and the bar opens on its tab (it said "a runway and a terminal" over the Runways tab)
+  BuildBar.setTab('terminals');
+  Hud.banner(tr('Start with a terminal: pick the domestic terminal below'));
 };
 NewGame.onCancel = () => { state = 'menu'; Screens.show('menu'); };
 function pauseGame() {
@@ -346,7 +350,10 @@ $('alertChip').addEventListener('click', () => {
   if (b) Cards.open(b); else openScreen('finance', { tab: 'ops' });
 });
 document.querySelectorAll('#speeds button').forEach((b) => b.addEventListener('click', () => { userSpeed(+b.dataset.speed); Sfx.click(); }));
-BuildBar.onPick = (t) => { Placing.picked(t); if (t) { Month.toolPicked(); Cards.close(); if (startHold) setSpeed(lastSpeed || SPEED_DEFAULT); } };
+BuildBar.onPick = (t) => { Placing.picked(t); if (t) { Month.toolPicked(); Cards.close(); } };
+// (round 7 · group G) the first thing built ends the start's pause (the clock still waits while the tool stays in hand: Month.held)
+function endStartHold() { if (startHold && !preview && state === 'playing') setSpeed(lastSpeed || SPEED_DEFAULT); }
+GameEvents.on('lineBuilt', endStartHold);
 
 // ---------- what the logic reports ----------
 GameEvents.on('cantBuild', (e) => {
@@ -372,6 +379,7 @@ function moveTonight() {
 GameEvents.on('loan', (e) => { if (live() && state === 'playing') Hud.banner(e.delta > 0 ? tr('Loan taken: +{money}', { money: fmtMoney(e.delta) }) : tr('Loan repaid: {money}', { money: fmtMoney(-e.delta) })); });
 GameEvents.on('brandOpened', () => { Cards.refresh(); });
 GameEvents.on('placed', (e) => {
+  endStartHold();
   if (!(e.nights > 0)) return;
   const name = tr(bName(e.b));
   Hud.banner('🏗️ ' + (e.nights === 1 ? tr('{name}: ready tomorrow night', { name }) : tr('{name}: ready in {n} nights', { name, n: e.nights })));

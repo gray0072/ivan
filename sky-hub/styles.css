@@ -1657,3 +1657,22 @@ details.devFold > p.fine { margin: 0 12px 6px; }
 @media (pointer: coarse) { .askGiveUp { min-height: 34px; } }
 /* a hint and the asks never cover each other (ui/hints.js measures them): the asks step out of sight while the hint lies over them */
 body.hintOver #askLine, body.hintOver #laterChip { visibility: hidden; }
+
+/* round 7 · group G: show a thing when it can matter (docs/game-ui.md rule 3) */
+/* the build bar's last chip in a tab: what later ranks open there ("🔒 +3 at rank 4", "🔒 2nd runway: rank 4"); a tap opens Development at that rank */
+.toolMore { flex: 0 0 auto; align-self: center; min-height: 40px; padding: 4px 12px; border: 1px dashed rgba(255,255,255,0.22); border-radius: 14px; background: transparent; color: #9fb0c3; font-size: 11px; white-space: nowrap; cursor: pointer; }
+.toolMore:hover { color: #fff; background: rgba(255,255,255,0.08); }
+/* a runway length the rank opens while the next runway does not: it is done on the runway's card */
+.tool.lengthen canvas { opacity: 0.6; }
+.tool.lengthen .price { color: #9ec9ee; }
+/* Development: "Rank N opens:" — the rest behind "and N more ▸" */
+.devNext details.devMore { display: contents; }
+.devNext details.devMore > summary { list-style: none; cursor: pointer; color: #9ec9ee; font-size: 12px; padding: 2px 6px; }
+.devNext details.devMore > summary::-webkit-details-marker { display: none; }
+/* Finance: the grand programmes' fold */
+details.progFold { margin-top: 12px; }
+details.progFold > .progList, details.progFold > p.fine { margin-left: 8px; margin-right: 8px; }
+/* the first airline offer: one deal */
+.offerTerms.simple { grid-template-columns: minmax(200px, 320px); }
+.offerTerms.simple .money { margin: 0; color: #ffe082; font-size: 14px; font-variant-numeric: tabular-nums; }
+.who .whoLater { margin: 4px 0 0; }

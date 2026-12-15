@@ -760,3 +760,7 @@ const ADVICE_PAYBACK_MAX = 60;  // months: a building is recommended for its pay
 const ADVICE_LOAD_TARGET = 0.85; // desks to buy: as many as bring the busiest hour of a check-in, security or passport row down to this share of capacity
 const ADVICE_TEAM_TASKS = 5;    // round 7 · group B: after the first team, a team is advised only for a service still by hand with this many tasks a day
 const ADVICE_SCORE = { offer: 300, fix: 280, rank: 260, ask: 200, pays: 200 };   // the order of kinds in the advice: a waiting offer, a bottleneck fix, what holds the next rank, the owner's ask; a payback adds (100 − months) to 'pays' and −30 when it rests on an airline coming
+// playtest round 7 · group G: show a thing when it can matter (docs/game-ui.md rule 3)
+const DEV_NEXT_CHIPS = 4;       // Development's "Rank N opens:" shows this many chips (the most important first), the rest behind "and N more ▸"
+const ANALYTICS_RANK = 2;       // Finance's Analytics tab shows from this rank …
+const ANALYTICS_FLIGHT_MONTH = 3; // … or from this month of flights (the month of the first flight is the 1st): a chart of one or two bars says nothing

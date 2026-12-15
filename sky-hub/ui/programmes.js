@@ -3,7 +3,9 @@
 // Sky Hub — the grand programmes block of the Finance screen's Money tab (round 3 · LATE; SPEC.md › Airport growth: grand
 // programmes; the rules in sim/programmes.js, the table in data/programmes.js): one card per programme — its level, what a
 // level does, the price of the next one and a button — and the prestige line of the galas. ui/finance.js puts `html()` into
-// the Money tab and sends the clicks of its buttons (data-prog) to `click()`.
+// the Money tab and sends the clicks of its buttons (data-prog) to `click()`. Round 7 · group G (docs/game-ui.md rule 3): nothing before PROG_RANK (the
+// rank card and Development's fold of that rank announce it), and from then a fold, closed while no programme is affordable (the player's own
+// open / close is kept while the screen lives; `reveal()` opens it for Development's and the asks' "Grand programmes").
 
 const ProgrammesUI = (() => {
   const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
@@ -31,16 +33,23 @@ const ProgrammesUI = (() => {
       (top ? '<b class="progDone">' + esc(tr('Top level')) + '</b>' : '<button class="btn' + (c.ok ? ' primary' : '') + '" data-prog="' + id + '"' + (c.ok ? '' : ' disabled') + '>' + esc(label) + '</button>') + '</div>';
   }
 
+  let foldOpen = null;              // the player's own choice of the fold (null: open only while a programme is affordable)
   function html() {
-    let h = '<div id="finProg"><h3>' + esc(tr('Grand programmes')) + '</h3>';
-    if (!Programmes.open()) return h + '<p class="fine">' + esc(tr('Grand programmes open at rank {n}: noise insulation, a green programme, a staff academy, sponsorship and a yearly gala.', { n: PROG_RANK })) + '</p></div>';
+    if (!Programmes.open()) return '';
+    const can = Programmes.list().some((p) => Programmes.check(p.id).ok), on = foldOpen === null ? can : foldOpen;
+    const least = Math.min(...Programmes.list().map((p) => Programmes.cost(p.id)));
+    let h = '<details id="finProg" class="devFold progFold"' + (on ? ' open' : '') + '><summary><span>' + esc(tr('Grand programmes')) + '</span>' +
+      (can ? '' : '<small>' + esc(tr('None affordable yet: from {money}, you have {have}', { money: fmtMoney(least), have: fmtMoney(Math.max(0, game.money)) })) + '</small>') + '</summary>';
     h += '<div class="progList">' + Programmes.list().map(card).join('') + '</div>';
     const pr = Programmes.prestige();
     h += '<p class="fine">' + esc(pr.title ? tr('Prestige: the title "Airport of the decade" since {month}.', { month: Calendar.label(pr.title.month, 'gen') })
       : tr('Prestige: {n} of {max} galas towards the title "Airport of the decade".', { n: pr.galas, max: pr.need })) + ' ' +
       esc(tr('A level costs {n} months of what the airport earns, and more with every level.', { n: PROG_COST_MONTHS })) + '</p>';
-    return h + '</div>';
+    return h + '</details>';
   }
+  // the fold opened or closed by the player (ui/finance.js passes the toggle on); reveal(): opened for a call that leads here
+  function toggled(open) { foldOpen = open; }
+  function reveal() { foldOpen = true; }
 
   // a click on a programme's button → { ok, reason, banner } or null when it is not ours
   function click(b) {
@@ -55,5 +64,5 @@ const ProgrammesUI = (() => {
     setTimeout(() => { if (!preview && (state === 'playing' || state === 'screen')) Hud.news('🏆 ' + tr('Airport of the decade: the title is yours!')); }, 0);
   });
 
-  return { html, click };
+  return { html, click, toggled, reveal };
 })();

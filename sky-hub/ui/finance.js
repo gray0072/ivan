@@ -11,7 +11,9 @@
 // duty officer). Session 4: the new lines (property, transit, VIP and medical flights, the owner's grants; energy, ploughs
 // and de-icing, incidents) come with FINANCE_IN / FINANCE_OUT, and the Money tab ends with the payback of investments
 // (ui/development.js: the quickest open now, at today's traffic and at double). game.js opens it through
-// openScreen('finance', { tab, dom, step }); F and the money open the Money tab.
+// openScreen('finance', { tab, dom, step }); F and the money open the Money tab. Round 7 · group G (docs/game-ui.md rule 3): a tab with nothing in it
+// yet is not shown — Departments until the first team (People.list()), Analytics until rank ANALYTICS_RANK or the ANALYTICS_FLIGHT_MONTH-th month of flights;
+// a tab asked for while hidden opens its neighbour (Departments → the Ops centre, Analytics → Money).
 
 const FinanceScreen = (() => {
   const panel = document.getElementById('financePanel');
@@ -93,6 +95,16 @@ const FinanceScreen = (() => {
   // ---------- the tabs ----------
   const TABS = [['money', '🪙', 'Money'], ['ops', '⚙️', 'Ops centre'], ['depts', '👔', 'Departments'], ['analytics', '📊', 'Analytics']];
   let tab = 'money';
+  // (round 7 · group G) whether a tab has something to show yet
+  function tabOpen(k) {
+    if (k === 'depts') return People.list().length > 0;
+    if (k === 'analytics') {
+      const ff = game.stats && game.stats.firstFlight;
+      return game.rank >= ANALYTICS_RANK || (!!ff && game.month - ff.month + 1 >= ANALYTICS_FLIGHT_MONTH);
+    }
+    return true;
+  }
+  const FALLBACK = { depts: 'ops', analytics: 'money' };
   function tabsHtml() {
     const alert = (k) => {
       if (k === 'depts') { const n = PeopleUI.pending(); return n ? '<i class="tabN">' + n + '</i>' : ''; }
@@ -102,10 +114,11 @@ const FinanceScreen = (() => {
       }
       return '';
     };
-    return '<div class="finTabs" role="tablist">' + TABS.map(([k, ico, name]) => '<button class="' + (k === tab ? 'on' : '') + '" data-tab="' + k + '" role="tab" title="' + esc(tr(name)) + '" aria-label="' + esc(tr(name)) + '">' +
+    return '<div class="finTabs" role="tablist">' + TABS.filter(([k]) => tabOpen(k)).map(([k, ico, name]) => '<button class="' + (k === tab ? 'on' : '') + '" data-tab="' + k + '" role="tab" title="' + esc(tr(name)) + '" aria-label="' + esc(tr(name)) + '">' +
       '<span>' + ico + '</span><span class="tl"> ' + esc(tr(name)) + '</span>' + alert(k) + '</button>').join('') + '</div>';
   }
   function render() {
+    if (!tabOpen(tab)) tab = FALLBACK[tab] || 'money';
     let h = '<div class="scrHead"><h1>🪙 ' + esc(tr('Finance')) + '</h1><button class="x" data-act="close" aria-label="' + esc(tr('Close')) + '">✖</button></div>' + tabsHtml();
     if (tab === 'ops') h += OpsCenter.html();
     else if (tab === 'depts') h += PeopleUI.html();
@@ -302,6 +315,11 @@ const FinanceScreen = (() => {
     return h;
   }
 
+  // (round 7 · group G) the grand programmes' fold: the player's own open / close is kept (a toggle event also comes from a fold drawn open)
+  panel.addEventListener('click', (e) => {
+    const sm = e.target.closest('#finProg > summary');
+    if (sm) ProgrammesUI.toggled(!sm.parentElement.open);
+  });
   panel.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b || b.disabled) return;
@@ -330,6 +348,7 @@ const FinanceScreen = (() => {
   function open(opts) {
     tab = (opts && opts.tab) || 'money';
     if (opts && opts.dom) OpsCenter.focus(opts.dom, opts.step); else OpsCenter.reset();
+    if (opts && opts.focus === 'prog') ProgrammesUI.reveal();
     render();
     if (opts && opts.focus === 'loan' && tab === 'money') {
       const box = panel.querySelector('#finLoan');

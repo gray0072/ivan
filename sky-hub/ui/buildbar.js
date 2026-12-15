@@ -7,6 +7,11 @@
 // price. A tool that faces a way (a terminal, an oriented building) or a runway shows ⟳ (key T). The bar hides and
 // shows (key B). ui/placing.js reads BuildBar.tool and is told about a pick through BuildBar.onPick. Session 5: the
 // first-game hints (ui/hints.js) make the tool they suggest and its tab glow (BuildBar.hint(id)).
+// Round 7 · group G (docs/game-ui.md rule 3, "show a thing when it can matter"): a tab shows the open tools and those of the
+// NEXT rank (grey, 🔒 rank N); the tools of later ranks are hidden and the tab ends with one chip "🔒 +N at rank K" (K the nearest
+// of them; a tap opens Development at that rank's fold). A hinted tool is never hidden. With a runway built and the next runway
+// not open yet, a length tool the rank opens says "Lengthen: on its card" (a tap opens the card of the runway to lengthen), the
+// others are hidden, and one chip says "🔒 2nd runway: rank 4".
 
 const BuildBar = (() => {
   const bar = document.getElementById('buildbar');
@@ -14,7 +19,7 @@ const BuildBar = (() => {
   let tab = 'runways', tool = null, open = true, shown = false, hinted = null;
   let builtFor = '';
   let segAt = 0, segCache = null;
-  const buttons = {};
+  const buttons = {}, mores = {};
   const NBSP_CH = '\u00A0';
 
   // ---------- a tool's words and numbers ----------
@@ -42,14 +47,32 @@ const BuildBar = (() => {
     const n = runwayCountRank(count);
     return n > BUILDINGS.runway.unlock[t.len] ? { n, count: Math.min(count + 1, RUNWAYS_MAX) } : null;
   }
-  // the short text of a lock on a button and in the banner of a tap
-  function lockText(t) {
-    const r = unlockRank(t), count = t.type === 'runway' ? game.buildings.filter((b) => b.type === 'runway').length : 0;
-    // round 3 · U9: with a runway built every runway tool says which runway it would be ("2nd: rank 5"), the first one just its rank
-    const nb = (s) => s.replace(/ /g, NBSP_CH);
-    if (count >= 1) return nb(count === 1 ? tr('2nd: rank {n}', { n: r }) : count === 2 ? tr('3rd: rank {n}', { n: r }) : tr('4th: rank {n}', { n: r }));
-    return nb(tr('rank {n}', { n: r }));
+  const nb = (s) => s.replace(/ /g, NBSP_CH);
+  // the short text of a lock on a button (round 7 · group G: a tool the runway COUNT locks is no longer a grey button — see runwayMode)
+  function lockText(t) { return nb(tr('rank {n}', { n: unlockRank(t) })); }
+  // (round 7 · group G) a runway tool while the next runway is not open yet: null when it is an ordinary tool; { lengthen: the runway to lengthen
+  // to its length } when the rank opens its length and a runway is shorter (a tap opens that runway's card); { hide: true } else (its length is
+  // built already, or it waits for the next runway's rank too — the tab's one chip "2nd runway: rank N" says so)
+  function runwayMode(t) {
+    if (!game || t.type !== 'runway') return null;
+    const c = runwayCountLock(t);
+    if (!c || game.rank >= c.n) return null;
+    if (game.rank >= BUILDINGS.runway.unlock[t.len]) {
+      const shorter = game.buildings.filter((b) => b.type === 'runway' && b.len < t.len && !b.build).sort((a, b) => b.len - a.len)[0];
+      if (shorter) return { lengthen: shorter };
+    }
+    return { hide: true };
   }
+  // (round 7 · group G) the next runway the rank has not opened: { n: its rank, count: 2 | 3 | 4 } or null
+  function nextRunwayLock() {
+    if (!game) return null;
+    const count = game.buildings.filter((b) => b.type === 'runway').length;
+    if (count < 1 || count >= RUNWAYS_MAX) return null;
+    const n = runwayCountRank(count);
+    return n > game.rank ? { n, count: count + 1 } : null;
+  }
+  // (round 7 · group G) a tool of a rank two or more ahead is not shown (one chip per tab counts them); a hinted tool always is
+  function farAhead(t) { return game.rank + 1 < unlockRank(t) && hinted !== t.id; }
   // the price of one placement (a drag tool: of one tile) at this country's prices
   function toolPrice(t) { return Advice.toolPrice(t); }
   function priceText(t) {
@@ -77,6 +100,15 @@ const BuildBar = (() => {
       toolsEl.appendChild(b);
       buttons[t.id] = b;
     }
+    // (round 7 · group G) each tab's last chip: what later ranks open there, "🔒 +N at rank K"
+    for (const T of BUILD_TABS) {
+      const m = document.createElement('button');
+      m.className = 'toolMore';
+      m.dataset.more = T.id;
+      m.hidden = true;
+      toolsEl.appendChild(m);
+      mores[T.id] = m;
+    }
     refresh();
   }
   tabsEl.addEventListener('click', (e) => {
@@ -87,6 +119,9 @@ const BuildBar = (() => {
     refresh();
   });
   toolsEl.addEventListener('click', (e) => {
+    const m = e.target.closest('[data-more]');
+    // (round 7 · group G) the chip of later ranks: Development, at the fold of that rank (what it opens, with the prices and the passengers it needs)
+    if (m) { Sfx.click(); openScreen('development', { fold: 'lock' + m.dataset.rank }); return; }
     const b = e.target.closest('[data-tool]');
     if (b) pick(tool === b.dataset.tool ? null : b.dataset.tool, true);
   });
@@ -94,6 +129,21 @@ const BuildBar = (() => {
   function pick(id, fromClick) {
     const t = id ? TOOL_BY_ID[id] : null;
     if (id && !t) id = null;          // round 3 · U11: an unknown tool id (an old hint, a stale card) is no tool, not an error every frame
+    // (round 7 · group G) a length the rank opens, while the next runway does not: lengthening is done on the runway's card
+    const rm = t && runwayMode(t);
+    if (rm && rm.lengthen) {
+      const b = rm.lengthen;
+      if (tool) { tool = null; BuildBar.onPick(null); }
+      BuildInfoUI.show(null);
+      Iso.centerOn(b.x + b.w / 2, b.y + b.h / 2, Iso.cam.zoom);
+      Cards.open(b);
+      // the card's Lengthen button of this length (or the first one) in view
+      const btn = document.querySelector('#card [data-act="extend:' + t.len + '"], #card [data-act="extendbuy:' + t.len + '"]') || document.querySelector('#card [data-act^="extend"]');
+      if (btn) requestAnimationFrame(() => btn.scrollIntoView({ block: 'nearest' }));
+      if (fromClick) Sfx.click();
+      refresh();
+      return;
+    }
     if (t && game && game.rank < unlockRank(t)) {
       const r = unlockRank(t), c = runwayCountLock(t);
       if (c && game.rank < c.n) {
@@ -148,9 +198,14 @@ const BuildBar = (() => {
         if (top && open.length > 1 && seg[top] >= SEG_MARK_MIN) segTop = top;
       }
     }
+    const far = {}, rwLock = tab === 'runways' ? nextRunwayLock() : null;
     for (const id in buttons) {
       const b = buttons[id], t = TOOL_BY_ID[id];
-      const r = unlockRank(t), locked = game.rank < r;
+      const rm = runwayMode(t), lengthen = !!(rm && rm.lengthen);
+      const r = unlockRank(t), locked = game.rank < r && !lengthen;
+      // (round 7 · group G) what is two ranks or more away, and a runway the next runway's rank waits for, is not shown
+      const away = t.tab === tab && hinted !== id && ((rm && rm.hide) || (!rm && farAhead(t)));
+      if (away && !(rm && rm.hide)) (far[r] = far[r] || []).push(id);
       const nd = b.children[3];
       const left = t.type === 'terminal' && seg && !locked ? seg[t.kind] : 0;
       if (nd) {
@@ -159,7 +214,8 @@ const BuildBar = (() => {
         nd.title = txt ? tr('Not served a day: {n} passengers want to fly from a terminal of this kind', { n: fmtNum(Math.round(left / 100) * 100) }) : '';
         b.classList.toggle('wanted', !!txt && segTop === t.kind);
       }
-      b.hidden = t.tab !== tab;
+      b.hidden = t.tab !== tab || away;
+      b.classList.toggle('lengthen', lengthen);
       b.classList.toggle('on', tool === id);
       b.classList.toggle('hinted', hinted === id && tool !== id);
       b.classList.toggle('locked', locked);
@@ -168,13 +224,32 @@ const BuildBar = (() => {
       if (b.children[1].textContent !== name) b.children[1].textContent = name;
       // (playtest round 4 · D24) the neighbours' court forbids a new runway (Neighbours below NEIGH_COURT): the button says so, with the way out
       const court = t.type === 'runway' && !locked && game.buildings.some((o) => o.type === 'runway') && Meters.court();
-      const price = locked ? '🔒 ' + lockText(t) : court ? '⚖️ ' + tr('court') : priceText(t);
+      const price = lengthen ? tr('Lengthen: on its card') : locked ? '🔒 ' + lockText(t) : court ? '⚖️ ' + tr('court') : priceText(t);
       if (b.children[2].dataset.v !== price) { b.children[2].dataset.v = price; b.children[2].textContent = price; }
-      b.classList.toggle('poor', court || (!locked && toolPrice(t) > game.money));
+      b.classList.toggle('poor', !lengthen && (court || (!locked && toolPrice(t) > game.money)));
       // (round 6 · group 3) the tooltip says what it is for, and what is lacking when it is locked or too dear
       const lackM = !locked && !t.drag ? Lacks.money(toolPrice(t)) : null;
-      const title = name + ' — ' + toolGives(t) + (locked ? ' · ' + tr('Opens at rank {n}', { n: r }) : lackM ? ' · ' + lackM.text : '') + (court ? ' · ' + tr('The neighbours took you to court: no new runway until they are happier') : '');
+      const title = name + ' — ' + toolGives(t) + (lengthen ? ' · ' + tr('for a longer runway use Lengthen on its card') : locked ? ' · ' + tr('Opens at rank {n}', { n: r }) : lackM ? ' · ' + lackM.text : '') + (court && !lengthen ? ' · ' + tr('The neighbours took you to court: no new runway until they are happier') : '');
       if (b.title !== title) b.title = title;
+    }
+    // (round 7 · group G) the chips: only the open tab's; the runways' says which runway waits for which rank, the others how many tools the nearest later rank adds
+    for (const k in mores) {
+      const m = mores[k];
+      let txt = '', rk = 0;
+      if (k === tab && rwLock) {
+        rk = rwLock.n;
+        txt = rwLock.count === 2 ? tr('2nd runway: rank {n}', { n: rk }) : rwLock.count === 3 ? tr('3rd runway: rank {n}', { n: rk }) : tr('4th runway: rank {n}', { n: rk });
+      } else if (k === tab) {
+        const ranks = Object.keys(far).map(Number).sort((a, c) => a - c);
+        if (ranks.length) { rk = ranks[0]; txt = tr('+{n} at rank {k}', { n: far[rk].length, k: rk }); }
+      }
+      m.hidden = !txt;
+      if (txt) {
+        txt = '🔒 ' + nb(txt);
+        if (m.dataset.v !== txt) { m.dataset.v = txt; m.textContent = txt; }
+        m.dataset.rank = rk;
+        m.title = tr('What rank {n} opens: Development (D)', { n: rk });
+      }
     }
     { const mv = typeof Placing !== 'undefined' && Placing.moving; document.getElementById('rotBtn').hidden = !oriented(tool ? TOOL_BY_ID[tool] : mv ? toolOfBuilding(mv) : null); }
     measure();
@@ -210,6 +285,9 @@ const BuildBar = (() => {
   return {
     build, pick, refresh, measure, toolName, toolPrice, unlockRank, oriented,
     toggle() { setOpen(!open); },
+    // (round 7 · group G) the tab shown, e.g. the Terminals tab at the start of a game, while the guide's first step is the terminal
+    setTab(id) { if (BUILD_TABS.some((x) => x.id === id) && tab !== id) { tab = id; refresh(); } },
+    get tab() { return tab; },
     // the tool a hint suggests glows (null: none); show() opens a hidden bar
     hint(id) { if (hinted !== (id || null)) { hinted = id || null; refresh(); } },
     show() { if (!open) setOpen(true); },

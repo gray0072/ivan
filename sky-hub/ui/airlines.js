@@ -2,9 +2,9 @@
 
 // Sky Hub — the Airlines screen (SPEC.md › Screens: "Airlines", key A; it stops the game while open): the waiting
 // offer (game.offer: the airline's logo, its kind, the flights a day it wants on which aircraft, the charges it would
-// pay, the discount it asks → Accept / With a discount for 2 years / Not now), who flies here (logo, kind, flights a
+// pay, the three terms → Accept / a discount / a partnership / Not now; round 7 · group G: the first offer before rank 2 is one deal, Accept and its year), who flies here (logo, kind, flights a
 // day, aircraft, mood, its terminal, a discount running), "Who comes if…" (Airlines.whoComes(): what each next one
-// lacks) and the market's bottleneck line (Market.summary().line). Also the small notice on the map when an offer
+// lacks; round 7 · group G: only the airlines whose blockers open at this rank or the next, the later kinds one line a rank) and the market's bottleneck line (Market.summary().line). Also the small notice on the map when an offer
 // arrives, which opens this screen. game.js opens it through openScreen('airlines').
 
 const AirlinesScreen = (() => {
@@ -56,6 +56,13 @@ const AirlinesScreen = (() => {
     let ev = null;
     try { ev = Invest.offer(o); } catch (e) { ev = null; }
     const sign = (n) => (n < 0 ? '−' : '+') + fmtMoney(Math.abs(n));
+    // (round 7 · group G) the first offer of the game, before rank LEVEL_RANK[1]: one deal, Accept and one line of what it brings in a year
+    if (Airlines.simpleOffer(o)) {
+      const year = ev && ev.accept && ev.accept.total[MONTHS_PER_YEAR];
+      return h + '<div class="offerTerms simple"><div class="term first"><button class="btn primary" data-offer="accept">' + esc(tr('Accept')) + '</button>' +
+        (year ? '<p class="money">' + esc(tr('About {money} in a year, at full fees', { money: sign(year) })) + '</p>' : '') + '</div></div>' +
+        '<div class="btnRow"><button class="btn secondary" data-offer="no">' + esc(tr('Not now')) + '</button></div></div>';
+    }
     if (ev && ev.full) h += '<p class="warn">' + esc(tr('The airport is short of what it would use: its flights may have no room, so the figures are cut and the flights a deal adds are not counted')) + '</p>';
     // (round 6 · group 6) the terms to choose from: what each gives now and later, in the airport's own money; the best of each column is marked
     const T = Airlines.terms(o), keys = Object.keys(T), H = OFFER_HORIZONS;
@@ -126,7 +133,7 @@ const AirlinesScreen = (() => {
     // (playtest round 4 · D19) the airlines that can come now, then the nearest one of each kind with what it lacks
     // (round 5 · J3) the ones that can come now by kind, a company's arms as one name; (J2) the next ones carry their kind's tag when the name is shared
     const who = Airlines.whoGroups();
-    if (who.now.length || who.next.length) {
+    if (who.now.length || who.next.length || who.later.length) {
       h += '<h3>' + esc(tr('Who comes if…')) + '</h3><div class="alList who">';
       if (who.now.length) {
         const wait = who.now.some((w) => w.wait);
@@ -139,6 +146,8 @@ const AirlinesScreen = (() => {
       for (const w of who.rows) h += '<div class="al">' + logo(w.id, 32) + '<div class="alMain"><b>' + esc(w.labels.join(', ')) + '</b><span class="muted">' +
         esc(w.kinds.map((k) => tr((AIRLINE_KINDS[k] || {}).name || '')).join(', ')) + '</span></div>' + '<div class="need">' + esc(w.text) + '</div></div>';
       if (who.more > 0) h += '<p class="fine">' + esc(tr('and {n} more', { n: who.more })) + '</p>';
+      // (round 7 · group G) the kinds that wait for what opens two ranks ahead or more: one line a rank
+      for (const L of who.later) h += '<p class="fine whoLater">🔒 ' + esc(tr('{kinds} — from rank {n}', { kinds: L.kinds.map((k) => tr(AIRLINE_KINDS[k].name)).join(', '), n: L.rank })) + '</p>';
       h += '</div>';
     }
     // the market: what is short and who is not served
