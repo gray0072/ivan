@@ -100,7 +100,7 @@ const Facing = {
         if (at > t.size) return Stands.closedWhy(t, at);
         continue;
       }
-      return tr('Wrong side of the terminal: stands go on its airside');
+      return tr('Wrong side of the terminal: stands go on its plane side');
     }
     return null;
   },
@@ -131,7 +131,7 @@ const Facing = {
   apronZone(x, y) {
     for (const t of game.buildings) {
       if (t.type !== 'terminal') continue;
-      if (sideTiles(t, (t.dir + 2) % 4).some(([sx, sy]) => sx === x && sy === y)) return tr('The terminal\'s road side: the apron goes on its airside');
+      if (sideTiles(t, (t.dir + 2) % 4).some(([sx, sy]) => sx === x && sy === y)) return tr('The terminal\'s road side: the apron goes on its plane side');
     }
     return null;
   },

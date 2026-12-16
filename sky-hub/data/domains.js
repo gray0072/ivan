@@ -32,10 +32,10 @@ const DOMAINS = {
       { name: 'Stand allocation system', staff: 1, price: 20 * MIO, month: 90000, delay: 0.5, right: 0.97, eff: 0.92, it: 1, mtbf: 70, fix: 60, reach: 5 },
       { name: 'A-CDM (shared times)', staff: 1, price: 60 * MIO, month: 250000, delay: 0.25, right: 0.99, eff: 0.97, it: 3, mtbf: 110, fix: 45, reach: 8 }
     ] },
-  turnaround: { name: 'Turnaround', icon: '⛽', tasks: ['turn'], dept: 'Ground handling', union: "The ramp workers' union",
+  turnaround: { name: 'Turnaround', icon: '⛽', tasks: ['turn'], dept: 'Ground handling', union: "The apron workers' union",
     outfit: 'hivis', unit: 'flights', per: 12, levels: [
       { name: 'By hand', eff: 0.6 },
-      { name: 'Ramp team', staff: 6, price: 0, month: 0, delay: 1.5, right: 0.9, eff: 0.8 },
+      { name: 'Apron team', staff: 6, price: 0, month: 0, delay: 1.5, right: 0.9, eff: 0.8 },
       { name: 'Turnaround planning system', staff: 2, price: 30 * MIO, month: 120000, delay: 0.5, right: 0.97, eff: 0.9, it: 1, mtbf: 70, fix: 60, reach: 4 },
       { name: 'Connected apron', staff: 2, price: 70 * MIO, month: 300000, delay: 0.25, right: 0.99, eff: 0.96, it: 3, mtbf: 100, fix: 45, reach: 7 }
     ] },
@@ -74,12 +74,12 @@ const DOMAINS = {
       { name: 'Weather-based clearing plan', staff: 2, price: 12 * MIO, month: 60000, delay: 1.5, right: 0.97, eff: 0.9, it: 1, mtbf: 90, fix: 60, reach: 4 },
       { name: 'Self-driving ploughs', staff: 1, price: 50 * MIO, month: 250000, delay: 0.5, right: 1, eff: 0.96, it: 2, mtbf: 100, fix: 50, reach: 7 }
     ] },
-  deice: { name: 'De-icing', icon: '🧊', tasks: ['deice'], snowOnly: true, dept: 'De-icing', union: "The ramp workers' union",
+  deice: { name: 'De-icing', icon: '🧊', tasks: ['deice'], snowOnly: true, dept: 'De-icing', union: "The apron workers' union",
     outfit: 'hivis', unit: 'flights', per: 35, levels: [
       { name: 'By hand', eff: 0.6 },
       { name: 'De-icing crew', staff: 4, price: 0, month: 0, delay: 1.5, right: 0.92, eff: 0.8 },
-      { name: 'De-icing pad sequencing', staff: 2, price: 20 * MIO, month: 90000, delay: 0.5, right: 0.97, eff: 0.9, it: 1, mtbf: 80, fix: 60, reach: 4 },
-      { name: 'Glycol recovery', staff: 2, price: 50 * MIO, month: 200000, delay: 0.25, right: 0.99, eff: 0.96, it: 2, mtbf: 110, fix: 50, reach: 6 }
+      { name: 'De-icing queue planner', staff: 2, price: 20 * MIO, month: 90000, delay: 0.5, right: 0.97, eff: 0.9, it: 1, mtbf: 80, fix: 60, reach: 4 },
+      { name: 'Glycol recovery (de-icing fluid reused)', staff: 2, price: 50 * MIO, month: 200000, delay: 0.25, right: 0.99, eff: 0.96, it: 2, mtbf: 110, fix: 50, reach: 6 }
     ] },
   info: { name: 'Information', icon: '📢', tasks: ['child', 'board'], dept: 'Information', union: "The terminal staff's union",
     outfit: 'casual', unit: 'pax', per: 3000, levels: [

@@ -339,7 +339,7 @@ const Airlines = {
     // (teams open at LEVEL_RANK[1]: before it the way out is only the player's own hands)
     const rank = game.rank >= LEVEL_RANK[1] ? '' : ' (' + Lacks.rankShort(LEVEL_RANK[1]) + ')';
     const text = (growth ? tr('Airlines hold back: the duty officer did {p} % of the jobs (limit {max} %). Do the tasks yourself, or hire a team', { p: pct, max: limit })
-      : tr('No new airline asks: the duty officer did {p} % of the jobs (limit {max} %). Do the tasks yourself, or hire a team', { p: pct, max: limit })) + rank;
+      : tr('No new offers: the duty officer did {p} % of the tasks (limit {max} %). Do the tasks yourself, or hire a team', { p: pct, max: limit })) + rank;
     return { pct, growth, offers: true, limit, text, kind: 'duty' };
   },
   // (round 8) the busiest of the aircraft's room at the busy hour — the stands of each code the airport has and the runways, the Load mode's figures —

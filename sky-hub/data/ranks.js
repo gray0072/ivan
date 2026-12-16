@@ -18,10 +18,10 @@ const RANKS = [
     news: '{pax} passengers: {name} is now a regional airport' },
   { n: 3, name: 'City', pax: 1000000, opens: 'Medium domestic and low-cost terminals, E stands, jet bridges, the first systems, a hotel, cargo, a multi-storey car park',
     news: '{pax} passengers a year: the whole city flies from {name}' },
-  { n: 4, name: 'National', pax: 5000000, opens: 'A {rw} runway, a second runway, a large tower, a medium international terminal, the train, the green score',
+  { n: 4, name: 'National', pax: 5000000, opens: 'A {rw} runway, a second runway, a large tower, a medium international terminal, the train, the Green score',
     news: '{name} becomes one of the country\'s great airports: {pax} a year' },
   { n: 5, name: 'International', pax: 15000000, opens: 'Large terminals of every kind, F stands (A380), integrated systems, a third runway',
     news: '{pax} passengers: the world lands at {name}' },
   { n: 6, name: 'World hub', pax: 30000000, opens: 'The final: Airport of the year, a fourth runway, then endless play',
-    news: '{name} is the Airport of the Year: {pax} passengers and counting' }
+    news: '{name} is the Airport of the year: {pax} passengers and counting' }
 ];

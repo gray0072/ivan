@@ -6,7 +6,7 @@
 //       the tiles of the placement that is NEAREST to working (not of the centred one), with the price; the one-click buys exactly those tiles and
 //       lengthens in one action (the land, the runway, one booking each); a refused purchase (no money) changes nothing
 //   L2  the same one-click for a new runway (o.buy) and for a moved one: the land outside the plot is bought with the placement
-//   W1  water beside a runway (within RUNWAY_STRIP) refuses a new, a moved and a lengthened runway: "Water beside the runway: reclaim land first (N tiles)",
+//   W1  water beside a runway (within RUNWAY_STRIP) refuses a new, a moved and a lengthened runway: "Water beside the runway: fill it in first (N tiles)",
 //       with the tiles (`water`); the one-click fills it at the Reclaim price from rank RECLAIM_RANK (before: the refusal says the rank); a runway that stands
 //       with water in its strip is grandfathered (its card says so, a lengthening counts only the new strip's water)
 //   H1  the Level hills tool: a rect tool of the Other tab from rank HILLS_RANK, the price per tile grows in a ridge, the land under it is bought with it,
@@ -130,7 +130,7 @@ function tests() {
   check('W1 a spot beside water (a lake or a coast)', !!wet);
   if (wet) {
     const n = wet.cc.water.length;
-    check('W1 a runway with water in its strip is refused: "Water beside the runway: reclaim land first (N tiles)"', wet.cc.reason === 'Water beside the runway: reclaim land first' && wet.cc.detail === 'Water beside the runway: reclaim land first (' + n + ' tiles)', wet.cc.detail);
+    check('W1 a runway with water in its strip is refused: "Water beside the runway: fill it in first (N tiles)"', wet.cc.reason === 'Water beside the runway: fill it in first' && wet.cc.detail === 'Water beside the runway: fill it in first (' + n + (n === 1 ? ' tile)' : ' tiles)'), wet.cc.detail);
     check('W1 … the tiles are listed for the ghost, and they are water inside the strip', wet.cc.water.every(([x, y]) => game.terrain[idx(x, y)] === T_WATER) && n === waterIn(runwayZones(wet.ax, wet.x, wet.y, 36)).length, n);
     const price = Math.round(RECLAIM_PRICE * priceMul());
     check('W1 … and the price of filling it is the Reclaim tool\'s price per tile', wet.cc.reclaimDue === n * price, [wet.cc.reclaimDue, n * price]);

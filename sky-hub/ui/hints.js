@@ -60,7 +60,7 @@ const Hints = (() => {
   const FIRSTS = {
     offer: {
       still: () => !!(game.offer && AIRLINES[game.offer.airline]),
-      make: () => ({ icon: '✉️', text: tr('An airline wants to fly here: open its offer at the bottom and accept it. Its flights start today.'), act: tr('Open'), go: () => openScreen('airlines') })
+      make: () => ({ icon: '✉️', text: tr('An airline wants to fly here: open its offer at the bottom and accept it. Its first flights come today if there is time, else tomorrow.'), act: tr('Open'), go: () => openScreen('airlines') })
     },
     task: {
       still: () => !!(game.day && game.phase === 'day' && game.day.tasks.length),
@@ -77,7 +77,7 @@ const Hints = (() => {
     // (round 5 · group 2) the first "send the fuel truck" task with no fuel farm: where the truck comes from, and what a farm of your own does
     fuel: {
       still: () => !game.buildings.some((b) => b.type === 'fuel' && !b.build) && !!game.day && game.phase === 'day',
-      make: () => ({ icon: '⛽', text: tr("There is no fuel farm yet, so the supplier's truck fuels the planes and the fuel fee is not yours. A fuel farm (Services) comes with a truck of your own: then every refuelling pays you."),
+      make: () => ({ icon: '⛽', text: tr("There is no fuel farm yet, so the supplier's truck fuels the planes and the fuel fee is not yours. A fuel farm (the Ground services tab) comes with a truck of your own: then every refuelling pays you."),
         act: tr('Show me'), go: () => { BuildBar.show(); BuildBar.pick('fuel', true); } })
     },
     // … and when all the airport's trucks were busy often enough: the supplier's truck took the fee, another truck of your own earns it
@@ -156,9 +156,9 @@ const Hints = (() => {
     ms: HINT_RULES_MS,
     still: () => game.buildings.some((b) => b.type === 'runway'),
     make: () => ({ icon: '🧭', text: phone()
-      ? [tr('Keep clear: 2 tiles beside the runway and 15 beyond its ends.'), tr('Build on your own land.')].join('\n')
-      : [tr('Wind: along the main wind; across it a runway closes on windy days.'), tr('Approach zone: nothing tall (tower, terminal) in the 15 tiles beyond each end.'),
-        tr('Safety strip: 2 tiles on each side stay empty.'), tr('Noise: houses under the approach cost Neighbours points (N shows them).'), tr('Land: build only on your own, lighter land; Buy land adds more.')].join('\n') })
+      ? [tr('Keep clear: {n} tiles beside the runway and {a} beyond its ends.', { n: RUNWAY_STRIP, a: APPROACH_LEN }), tr('Build on your own land.')].join('\n')
+      : [tr('Wind: along the main wind; across it a runway closes on windy days.'), tr('Approach zone: nothing tall (tower, terminal) in the {n} tiles beyond each end.', { n: APPROACH_LEN }),
+        tr('Safety strip: {n} tiles on each side stay empty.', { n: RUNWAY_STRIP }), tr('Noise: houses under the approach cost Neighbours points (N shows them).'), tr('Land: build only on your own, lighter land; Buy land adds more.')].join('\n') })
   };
   // the next thing the player orders ends the rules' hint: the build guide's next step takes its place
   const ordered = () => { if (cur && cur.id === 'rules') { hide(); } };
@@ -202,16 +202,16 @@ const Hints = (() => {
     // then the road, the tower, the fire station — whatever order the player really built in, the guide asks for the first thing missing
     const terms = B.filter((b) => b.type === 'terminal');
     if (!terms.length) return step('terminal', '🏢', tr('First a terminal: pick the domestic terminal and set it in the middle of your plot, its front towards the long edge where the runway will go. ⟳ or T turns it.'), 'terminalDom');
-    const noApron = tr('No apron on the airside'), noRoad = tr('No road'), farRoad = tr('The road does not reach the highway'), unlinked = tr('Not connected to a runway');
+    const noApron = tr('No apron on the plane side'), noRoad = tr('No road'), farRoad = tr('The road does not reach the highway'), unlinked = tr('Not connected to a runway');
     const tw = terms.map((t) => needsWarnings('terminal', t, t.dir, t));
     if (tw.every((w) => w.indexOf(noApron) >= 0)) {
       return game.layer.indexOf(L_APRON) < 0
         ? step('apron', '🏗️', tr('Now the apron, beside the terminal: drag a rectangle against its front, on the blue strip.'), 'apron')
-        : step('airside', '🏗️', tr('The terminal\'s airside must touch the apron: pour the apron up to it.'), 'apron');
+        : step('airside', '🏗️', tr('The terminal\'s plane side must touch the apron: pour the apron up to it.'), 'apron');
     }
     const stands = B.filter((b) => STAND_TYPES[b.type]);
     if (!stands.length) return step('stands', '🅿️', tr('Put stands on the apron: each one parks a plane. Three are a good start.'), 'standC');
-    if (!B.some((b) => b.type === 'runway')) return step('runway', '🛬', tr('Now the runway: pick the 1 800 m runway and put it at the edge of your plot, along its long side, inside the outline, past the apron. The ghost shows the noise it would make over houses.'), 'runway1800');
+    if (!B.some((b) => b.type === 'runway')) return step('runway', '🛬', tr('Now the runway: pick the {len} runway and put it at the edge of your plot, along its long side, inside the outline, past the apron. The ghost shows the noise it would make over houses.', { len: tr('{n} m', { n: fmtNum(RUNWAY_LENGTHS[0]) }) }), 'runway1800');
     if (game.layer.indexOf(L_TAXIWAY) < 0) return step('taxiway', '🛣️', tr('Now a taxiway from the runway to the apron: drag it from the side of the runway to where the planes will park.'), 'taxiway');
     if (stands.every((b) => needsWarnings(b.type, b, b.dir, b).indexOf(unlinked) >= 0) || tw.every((w) => w.indexOf(unlinked) >= 0)) {
       return step('link', '🛣️', tr('The apron is not joined to the runway: draw a taxiway between them.'), 'taxiway');

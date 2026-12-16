@@ -137,7 +137,7 @@ const FinanceScreen = (() => {
   function analytics() {
     const hist = game.finance.history.slice(-ANALYTICS_MONTHS);
     let h = '';
-    if (!hist.length) h += '<p class="muted">' + esc(tr('The charts grow month by month: the first one closes at the night.')) + '</p>';
+    if (!hist.length) h += '<p class="muted">' + esc(tr('The charts grow month by month: the first one closes at night.')) + '</p>';
     else {
       const labels = hist.map((e) => Calendar.label(e.month)), short = hist.map((e) => tr(MONTH_NAMES[Calendar.of(e.month).m]).slice(0, 3));
       // the running money: without building, loans, refunds and cheats (a month of building would dwarf the rest)
@@ -195,17 +195,17 @@ const FinanceScreen = (() => {
       '<div><span>' + esc(tr('Borrowed')) + '</span><b>' + fmtMoney(L.loan) + '</b></div>' +
       '<div><span>' + esc(tr('Limit')) + '</span><b>' + fmtMoney(L.limit) + '</b></div>' +
       '<div><span>' + esc(tr('Interest')) + '</span><b>' + tr('{p} % a year', { p: fmtDec(L.rate * 100) }) + ' · ' + fmtMoney(L.interest) + ' ' + esc(tr('a month')) + '</b></div>' +
-      '<div title="' + esc(tr('Debt service: the loan interest as a share of what the airport earns before it')) + '"><span>' + esc(tr('Debt service of earnings')) + '</span><b class="' + cls + '">' + Math.round(share * 100) + ' %</b></div></div>' +
+      '<div title="' + esc(tr('Interest share: the loan interest as a share of what the airport earns before it')) + '"><span>' + esc(tr('Interest share of earnings')) + '</span><b class="' + cls + '">' + Math.round(share * 100) + ' %</b></div></div>' +
       '<div class="btnRow">' + takeBtn(LOAN_STEP, tr('Take {money}', { money: fmtMoney(LOAN_STEP) })) + takeBtn(LOAN_BIG_STEP, tr('Take {money}', { money: fmtMoney(LOAN_BIG_STEP) })) +
       takeBtn('max', tr('Take the most: {money}', { money: fmtMoney(L.room) })) + '</div>' +
       (L.room > 0 ? '' : '<p class="fine bad">' + esc(tr('The bank lends nothing more now: the loan has reached its limit of {money}.', { money: fmtMoney(L.limit) })) + '</p>');
     // (round 7 · Д+Е, rule 1) the warnings stay in sight; how the loan works is folded under its buttons
-    let how = '<p class="fine">' + esc(tr('Debt service: green under {a} %, amber up to {b} %, red above.', { a: Math.round(LOAN_SERVICE_WARN * 50), b: Math.round(LOAN_SERVICE_WARN * 100) })) + '</p>';
+    let how = '<p class="fine">' + esc(tr('Interest share: green under {a} %, amber up to {b} %, red above.', { a: Math.round(LOAN_SERVICE_WARN * 50), b: Math.round(LOAN_SERVICE_WARN * 100) })) + '</p>';
     // round 4 · B29: what "the most" would make of the loan, in years of what the airport earns a year
     if (L.room > 0) how += '<p class="fine">' + esc(L.yearsMax === Infinity ? tr('The airport earns nothing yet to pay a loan back from.')
       : tr('Taking the most makes the loan {x} years of what the airport earns a year (now {y}).', { x: fmtNum(L.yearsMax, 1), y: isFinite(L.years) ? fmtNum(L.years, 1) : '—' })) + '</p>';
     if (L.loan > 0) h += '<div class="btnRow">' + repayBtn(LOAN_STEP, tr('Repay {money}', { money: fmtMoney(LOAN_STEP) })) + repayBtn(LOAN_BIG_STEP, tr('Repay {money}', { money: fmtMoney(LOAN_BIG_STEP) })) +
-      repayBtn('max', can > 0 ? tr('Repay all possible: {money}', { money: fmtMoney(can) }) : tr('Repay all (no cash)')) + '</div>';
+      repayBtn('max', can > 0 ? tr('Repay all possible: {money}', { money: fmtMoney(can) }) : tr('Repay all: {money} short', { money: fmtMoney(L.loan) })) + '</div>';
     // round 4 · B28: why the rate moves (Loans.rate: from rank LOAN_LEVERAGE_RANK it rises with the loan in years of the airport's income)
     const lv = L.leverage, pct = (x) => fmtDec(x * 100);
     how += '<p class="fine">' + esc(lv.active ? tr("The rate rises when the loan is over {n} × a year's income: you are at {x} ×.", { n: lv.free, x: fmtNum(lv.years, 1) })
@@ -267,7 +267,7 @@ const FinanceScreen = (() => {
     }
     // (round 7 · Д+Е, rule 9) what each level does, side by side, for every kind that has a terminal (the terminal card shows its own kind's)
     const kinds = TERMINAL_KIND_ORDER.filter((k) => Terminal.list().some((b) => b.kind === k));
-    const what = '<p class="fine">' + esc(tr('Low: draws airlines and growth, earns less · High: more money now, but the airlines grow unhappy: under {g} in mood they stop growing, under {l} they cut flights, and fewer passengers come. In a season of full flights it is a lever; while the airport is growing it holds the growth back.', { g: GROW_MOOD, l: LEAVE_MOOD })) + '</p>';
+    const what = '<p class="fine">' + esc(tr('Low: draws airlines and growth, earns less · High: more money now, but the airlines grow unhappy: under {g} in mood they stop growing, under {l} they cut flights, and fewer passengers come. In a season of full flights high fees bring money; while the airport is growing they hold the growth back.', { g: GROW_MOOD, l: LEAVE_MOOD })) + '</p>';
     return h + '</div>' + fold('feesHow', tr('What each level does'), what + kinds.map((k) => '<h4>' + esc(trIn('terminal', TERMINAL_KINDS[k].name)) + '</h4>' + TerminalCard.feesTable(k, null)).join(''));
   }
   function money() {
@@ -289,7 +289,7 @@ const FinanceScreen = (() => {
     const cell = (v) => '<td class="' + (v >= 0 ? 'ok' : 'bad') + '">' + (v >= 0 ? '+' : '−') + fmtMoney(Math.abs(v)) + '</td>';
     if (prev) costs += '<table class="lines result' + one + '"><tr class="total"><td>' + esc(tr('Result of running the airport')) + '</td>' + (cols.a ? '<td class="muted">—</td>' : '') + cell(rs(prev)) + '</tr></table>';
     costs += '<p class="fine">' + esc(tr('The result is the income less the costs without building, land, systems and programmes bought, grants and the loan: what running the airport earned. The night report calls it \"Earned this month\".')) + '</p>';
-    if (cols.a) costs += '<p class="fine">' + esc(tr('This month: the played day so far, 0 where nothing has happened yet. At the night the other days of the month are counted like it, and the upkeep and wages are paid.')) + '</p>';
+    if (cols.a) costs += '<p class="fine">' + esc(tr('This month: the played day so far, 0 where nothing has happened yet. At night the other days of the month are counted like it, and the upkeep and wages are paid.')) + '</p>';
     h += fold('out', tr('Costs'), costs);
     if (chartsOpen()) h += fold('charts', tr('Charts'), '<h3>' + esc(tr('Money by month')) + '</h3>' + chart() + analytics());
     // (round 7 · group В, rule 6) the payback of investments has one home: Development

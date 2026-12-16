@@ -7,7 +7,7 @@
 //   A4   Market.queue(): "runway X: N waiting, average delay Y min", the delay line, the taxiway-hold line — and nothing at a calm day
 //   A5   Ranks.growth / etaText: a growing airport gets "in about N months, if the growth continues", never "not growing"
 //   A36  Meters.lost: ash, wind and gale cost LOST_SKY_K of the usual meter points, fog its full price
-//   A38  the hills warning with its numbers, and the runway card's "Movements an hour"
+//   A38  the hills warning with its numbers, and the runway card's "Take-offs and landings an hour"
 //   A39  Runways.canReach and Asks.feasible: a valley that cannot hold 2 500 m drops the owner's ask for it
 //   A40  Actions.extendRunway(id, len, true) buys the land the lengthening needs and lengthens
 //   Round 4b (track I):
@@ -106,7 +106,7 @@ function tests() {
   // ── A38: the hills warning ──
   fresh('se', 'capital', 1);
   const hw = hillsWarning(8);
-  check('A38 the hills warning has tiles, per cent and movements', /8 tiles, about −\d+ % \(\d+ movements an hour\)/.test(hw), hw);
+  check('A38 the hills warning has tiles, per cent and movements', /8 tiles, about −\d+ % \(\d+ take-offs and landings an hour\)/.test(hw), hw);
   check('A38 more hills, fewer movements', runwayHillsK(8) < runwayHillsK(2) && runwayHillsK(1000) >= RUNWAY_HILL_MIN);
 
   // ── A39 / A40: a valley with no room for 2 500 m, and lengthening with land bought ──

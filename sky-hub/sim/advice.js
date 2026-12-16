@@ -343,7 +343,7 @@ const Advice = {
       if (!game.buildings.some((b) => b.type === 'towerL') && BUILDINGS.towerL.unlock <= game.rank) {
         const t = TOOL_BY_ID.towerL;
         add(Object.assign({ id: 'towerL', subject: 'towerL', kind: 'rank', score: S.rank + 2, price: this.toolPrice(t), title: tr('Build: {name}', { name: this.toolName(t) }),
-          why: this.holds() + ': ' + tr('the runway is full at {at}, a large tower adds half as many movements again', { at }) }, buildAct(t)));
+          why: this.holds() + ': ' + tr('the runway is full at {at}, a large tower adds half as many take-offs and landings again', { at }) }, buildAct(t)));
       }
     }
     if (firstFlight) {

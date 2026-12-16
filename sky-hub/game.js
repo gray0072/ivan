@@ -395,7 +395,7 @@ GameEvents.on('placed', (e) => {
   Hud.banner('🏗️ ' + (e.nights === 1 ? tr('{name}: ready tomorrow night', { name }) : tr('{name}: ready in {n} nights', { name, n: e.nights })));
 });
 GameEvents.on('bankrupt', () => { if (!preview) setTimeout(showBankrupt, 400); });
-GameEvents.on('landBought', (e) => { if (e.count) Hud.banner(tr('Land bought: {n} tiles for {money}', { n: e.count, money: fmtMoney(e.cost) })); });
+GameEvents.on('landBought', (e) => { if (e.count) Hud.banner(tr('Land bought: {n} tile for {money}|Land bought: {n} tiles for {money}', { n: e.count, money: fmtMoney(e.cost) })); });
 GameEvents.on('bulldozed', (e) => { if (e.count && e.refund) Hud.banner(tr('Cleared: {money} back', { money: fmtMoney(e.refund) })); });
 
 // ---------- the page hidden, frozen, shown (round 6 · group 4: on a phone the picture went grey after a few switches to another

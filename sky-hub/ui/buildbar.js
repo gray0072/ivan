@@ -27,7 +27,7 @@ const BuildBar = (() => {
   function toolName(t) { return Advice.toolName(t); }
   function toolGives(t) {
     if (t.type === 'terminal') return tr(BUILDINGS.terminal.gives);
-    return tr(t.gives || (BUILDINGS[t.type] && BUILDINGS[t.type].gives) || '');
+    return BuildInfo.gives(t.type, t.gives || (BUILDINGS[t.type] && BUILDINGS[t.type].gives) || '');
   }
   // the rank that opens the tool now (a second runway waits for its own rank)
   function unlockRank(t) {

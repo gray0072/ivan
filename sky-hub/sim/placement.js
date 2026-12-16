@@ -175,7 +175,7 @@ function needsWarnings(type, fp, dir, self) {
       if (!ringTiles(fp).some(([x, y]) => game.layer[idx(x, y)] === L_APRON)) out.push(tr('No apron next to it'));
     } else if (need === 'airside') {
       const air = sideTiles(fp, dir);
-      if (!air.some(([x, y]) => game.layer[idx(x, y)] === L_APRON)) out.push(tr('No apron on the airside'));
+      if (!air.some(([x, y]) => game.layer[idx(x, y)] === L_APRON)) out.push(tr('No apron on the plane side'));
       else if (!air.some(([x, y]) => run.taxiLinked[idx(x, y)])) out.push(tr('Not connected to a runway'));
     } else if (need === 'landside') {
       const w = roadState(sideTiles(fp, (dir + 2) % 4));
@@ -295,7 +295,7 @@ function runwayHillsK(hills) { return Math.max(RUNWAY_HILL_MIN, 1 - RUNWAY_HILL_
 function hillsWarning(hills) {
   const k = runwayHillsK(hills), tower = game.buildings.some((o) => o.type === 'towerL' && !o.build) ? TOWER_L_X : 1;
   const m = RUNWAY_MOVES_HOUR * tower * k * (game.site === 'valley' ? VALLEY_RUNWAY_X : 1);
-  return tr('Hills under the approach: {n} tiles, about −{p} % ({m} movements an hour)', { n: hills, p: Math.round((1 - k) * 100), m: Math.round(m) });
+  return tr('Hills under the approach: {n} tiles, about −{p} % ({m} take-offs and landings an hour)', { n: hills, p: Math.round((1 - k) * 100), m: Math.round(m) });
 }
 
 // what `units` house units under the noise take off Neighbours at a small and a busy airport (the ghost's and the card's line), or ''
@@ -423,7 +423,7 @@ function groundFix(tiles, take) {
 // "Water: fill 2 tiles for 28 M"; a locked part ends with the rank it opens at (Lacks.rank)
 function groundLines(f) {
   const out = [];
-  if (f.buy.length) out.push(tr('Land to buy: {n} tiles, {money}', { n: f.buy.length, money: fmtMoney(f.land) }));
+  if (f.buy.length) out.push(tr('Land to buy: {n} tile, {money}|Land to buy: {n} tiles, {money}', { n: f.buy.length, money: fmtMoney(f.land) }));
   if (f.hills.length) out.push(tr('A hill: level it for {money}|Hills: {n} tiles, level them for {money}', { n: f.hills.length, money: fmtMoney(f.level) }) + (f.lockHills ? ' · ' + Lacks.text({ ok: false, reason: f.lockHills }) : ''));
   if (f.water.length) out.push(tr('Water: fill {n} tile for {money}|Water: fill {n} tiles for {money}', { n: f.water.length, money: fmtMoney(f.fill) }) + (f.lockWater ? ' · ' + Lacks.text({ ok: false, reason: f.lockWater }) : ''));
   return out;
@@ -586,7 +586,7 @@ function checkTerminal(kind, o, opts) {
 // what a terminal on its plot lacks to work at all, as short phrases (the ghost says "This terminal will not work yet: …")
 function terminalLacks(warnings) {
   const out = [];
-  for (const [w, s] of [['No apron on the airside', 'no apron'], ['Not connected to a runway', 'no taxiway to a runway'], ['No road', 'no road (draw one to the highway)'], ['The road does not reach the highway', 'the road does not reach the highway']]) {
+  for (const [w, s] of [['No apron on the plane side', 'no apron'], ['Not connected to a runway', 'no taxiway to a runway'], ['No road', 'no road (draw one to the highway)'], ['The road does not reach the highway', 'the road does not reach the highway']]) {
     if (warnings.indexOf(tr(w)) >= 0) out.push(tr(s));
   }
   return out;
@@ -703,9 +703,9 @@ function checkRunway(len, o, opts) {
     const parts = [];
     if (landBlocks) parts.push(buy.length > 1 ? tr('{reason}: {n} tiles', { reason: tr('Not your land'), n: buy.length }) : tr('Not your land'));
     if (waterBlocks) {
-      parts.push((water.length > 1 ? tr('Water beside the runway: reclaim land first ({n} tiles)', { n: water.length }) : tr('Water beside the runway: reclaim land first')) + (lockWater ? ' · ' + Lacks.rank(RECLAIM_RANK) : ''));
+      parts.push((water.length > 1 ? tr('Water beside the runway: fill it in first ({n} tile)|Water beside the runway: fill it in first ({n} tiles)', { n: water.length }) : tr('Water beside the runway: fill it in first')) + (lockWater ? ' · ' + Lacks.rank(RECLAIM_RANK) : ''));
     }
-    const reason = landBlocks ? tr('Not your land') : tr('Water beside the runway: reclaim land first');
+    const reason = landBlocks ? tr('Not your land') : tr('Water beside the runway: fill it in first');
     return placeResult(false, cost, { reason, detail: parts.join(' · ') }, warnings, tiles, Object.assign(extras, { soft: true, total: cost + land + reclaimDue }));
   }
   const total = cost + land + reclaim;
@@ -987,7 +987,7 @@ function growing(b) { return !!b.build && (b.build.from !== undefined || !!b.bui
 function moveBlock(b) {
   if (growing(b)) return tr('Wait until it is built');
   if (game.phase === 'day' && game.day) {
-    if (b.type === 'runway' || b.type === 'terminal') { if (aircraftAbout()) return tr('Aircraft are about: move it when none are on the airport, or at night'); }
+    if (b.type === 'runway' || b.type === 'terminal') { if (aircraftAbout()) return tr('Aircraft are at the airport: move it when none are there, or at night'); }
     else {
       const st = game.day.stands && game.day.stands[b.id];
       if (st && (st.occ || st.res)) return tr('An aircraft is on it: move it later');
@@ -1108,23 +1108,23 @@ function spendQuestion(spend) {
 // each with its tiles and its price (c: a checkRunway / extendCheck / moveCheck result; the water's price is the one that would be paid, filled or not)
 function runwayBuyLines(c) {
   const out = [];
-  if (c && c.buy && c.buy.length) out.push(tr('Land to buy: {n} tiles, {money}', { n: c.buy.length, money: fmtMoney(c.land) }));
-  if (c && c.water && c.water.length) out.push(tr('Water beside the runway to fill: {n} tiles, {money}', { n: c.water.length, money: fmtMoney(c.reclaim > 0 ? c.reclaim : c.reclaimDue || 0) }));
+  if (c && c.buy && c.buy.length) out.push(tr('Land to buy: {n} tile, {money}|Land to buy: {n} tiles, {money}', { n: c.buy.length, money: fmtMoney(c.land) }));
+  if (c && c.water && c.water.length) out.push(tr('Water beside the runway to fill: {n} tile, {money}|Water beside the runway to fill: {n} tiles, {money}', { n: c.water.length, money: fmtMoney(c.reclaim > 0 ? c.reclaim : c.reclaimDue || 0) }));
   return out;
 }
 // the one-click label's middle: "Buy 24 tiles", "Reclaim 4 tiles", "Buy 24 tiles, reclaim 4" ('' with nothing to buy or fill)
 function runwayBuyWords(c) {
   const land = c && c.buy ? c.buy.length : 0, water = c && c.reclaim > 0 && c.water ? c.water.length : 0;
-  if (land && water) return tr('Buy {n} tiles, reclaim {m}', { n: land, m: water });
-  if (land) return tr('Buy {n} tiles', { n: land });
-  if (water) return tr('Reclaim {m} tiles', { m: water });
+  if (land && water) return tr('Buy {n} tiles, fill {m}', { n: land, m: water });
+  if (land) return tr('Buy {n} tile|Buy {n} tiles', { n: land });
+  if (water) return tr('Fill {m} tile|Fill {m} tiles', { m: water });
   return '';
 }
 // "Land 36 M + reclaiming 28 M + the runway 12 M = 76 M" under a one-click button ('' when it has only the runway's own price)
 function runwayTotalLine(c, what) {
   const parts = [];
   if (c.land > 0) parts.push(tr('Land {money}', { money: fmtMoney(c.land) }));
-  if (c.reclaim > 0) parts.push(tr('reclaiming {money}', { money: fmtMoney(c.reclaim) }));
+  if (c.reclaim > 0) parts.push(tr('filling {money}', { money: fmtMoney(c.reclaim) }));
   if (!parts.length) return '';
   parts.push(what + ' ' + fmtMoney(c.cost));
   return parts.join(' + ') + ' = ' + fmtMoney(c.cost + c.land + c.reclaim);
@@ -1134,7 +1134,7 @@ function runwayWaterLine(b) {
   const z = runwayZones(b.axis, b.x, b.y, RUNWAY_TILES[b.len]);
   let n = 0;
   for (const [x, y] of z.strip) if (inMap(x, y) && game.terrain[idx(x, y)] === T_WATER) n++;
-  return n ? tr('Water beside the runway: {n} tiles. It works as it is; a new runway would need that land filled first', { n }) : '';
+  return n ? tr('Water beside the runway: {n} tile. It works as it is; a new runway would need that water filled first|Water beside the runway: {n} tiles. It works as it is; a new runway would need that water filled first', { n }) : '';
 }
 
 // the bank's offer for a gap: '' when it cannot lend

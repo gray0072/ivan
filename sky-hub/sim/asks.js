@@ -253,7 +253,7 @@ const Asks = {
       case 'moods': case 'meter': {
         // (playtest round 4 · D18: the months in a row, and where the meter stands now — the HUD's stars go in halves, 4 stars is 69–81)
         const r = frac((o && o.run) || 0, g.months), now = this.meterNow(g);
-        if (now !== null && !r.done) r.text += ' · ' + (g.kind === 'moods' ? tr('lowest now {v} of {min}', { v: now, min: g.min }) : tr('now {v} of {min} ({a} ★ → {b} ★)', { v: now, min: g.min, a: fmtDec(Meters.stars(now)), b: fmtDec(Meters.stars(g.min)) }));   // (final pass, rule 8: the HUD's stars beside the 0–100)
+        if (now !== null && !r.done) r.text += ' · ' + (g.kind === 'moods' ? tr('lowest now {v}, needed {min}', { v: now, min: g.min }) : tr('now {v} of {min} ({a} ★ → {b} ★)', { v: now, min: g.min, a: fmtDec(Meters.stars(now)), b: fmtDec(Meters.stars(g.min)) }));   // (final pass, rule 8: the HUD's stars beside the 0–100)
         return r;
       }
       case 'fireBefore': {
@@ -315,7 +315,7 @@ const Asks = {
       case 'firstFlight': {
         // (final pass) the five basics stand: the sixth step, the first flight
         if (!Market.works().ok) return [];
-        return [game.offer ? tr('Now accept the airline\'s offer (Airlines): its first flight comes the next day')
+        return [game.offer ? tr('Now accept the airline\'s offer (Airlines): its first flights come today if there is time, else tomorrow')
           : Object.keys(game.airlines).length ? tr('An airline is on its way: its first flight lands soon') : tr('Now wait for an airline\'s offer: it comes soon')];
       }
       case 'type': {

@@ -125,7 +125,7 @@ function tests() {
   r = placeCheck('terminalDom', tc);
   check('terminal ghost warns: no road', r.ok && r.warnings.includes('No road') && r.warnings.includes('Not connected to a runway'), r);
   r = placeCheck('terminalDom', Object.assign({}, tc, { dir: (face + 2) % 4 }));
-  check('terminal facing away: no apron on the airside', r.ok && r.warnings.includes('No apron on the airside'), r.warnings);
+  check('terminal facing away: no apron on the plane side', r.ok && r.warnings.includes('No apron on the plane side'), r.warnings);
   r = Actions.place('terminalDom', tc);
   check('terminal placed', r.ok && r.b.build && r.b.build.nights === 2 && r.cost === 60 * MIO, r);
   const term = r.b;

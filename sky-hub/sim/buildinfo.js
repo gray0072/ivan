@@ -32,8 +32,19 @@ const BuildInfo = {
     if (type === 'standE') return { rwSmall: len('b789'), rwBig: len('b77w'), fire: AIRCRAFT.b789.fire };
     if (type === 'cargo') return { rwC: len('atr72f'), rwE: len('b763f'), rwF: len('b748f') };
     if (type === 'busStop') return { p: Math.round((TRANSIT_ATTRACT.busStop - 1) * 100) };      // (round 7 · Ж, rule 7: the demand it adds, from constants.js)
+    // (round 9 · group 2, rule 7) the fire categories a long-haul airline needs, the train's share, a car park's places
+    if (type === 'fire') return BuildInfo.wideFire();
+    if (type === 'rail') return { p: Math.round(TRANSIT_SHARE.rail * 100) };
+    if (PARKING_PLACES[type]) return { n: fmtNum(PARKING_PLACES[type]) };
     return undefined;
   },
+  // the fire categories of the widebodies (every long-haul type is one): { a: the lowest, b: the highest }
+  wideFire() {
+    const f = Object.values(AIRCRAFT).filter((a) => a.code !== 'C' && a.seats > 0).map((a) => a.fire);
+    return { a: Math.min(...f), b: Math.max(...f) };
+  },
+  // a tool's "gives" line in the current language, with its numbers (a car park's places)
+  gives(type, text) { return tr(text, PARKING_PLACES[type] ? { n: fmtNum(PARKING_PLACES[type]) } : undefined); },
   // a short list of aircraft names: "A320neo, 737-800, ATR 72-600 and 3 more"
   names(ids, max) {
     const list = ids.map((id) => AIRCRAFT[id].name.replace(/^(Airbus|Boeing|Embraer|Bombardier|De Havilland) /, ''));
@@ -113,10 +124,10 @@ const BuildInfo = {
         const rank = Math.max(0, ...Object.keys(AIRCRAFT).filter((id) => AIRCRAFT[id].runway <= len).map((id) => AIRCRAFT[id].runway));
         const newTypes = Object.keys(AIRCRAFT).filter((id) => AIRCRAFT[id].runway <= len && AIRCRAFT[id].runway > (Airlines.longestRunway() || 0) && !AIRCRAFT[id].cargo);
         L.push(tr('{len} m: aircraft up to {names} can land', { len: fmtNum(len), names: this.names(Object.keys(AIRCRAFT).filter((id) => AIRCRAFT[id].runway === rank && !AIRCRAFT[id].cargo), 4) }));
-        if (rws.length) L.push(tr('Your runways carry {n} movements an hour together; the longest is {len} m', { n: Math.round(Runways.capacity()), len: fmtNum(Airlines.longestRunway()) }));
+        if (rws.length) L.push(tr('Your runways carry {n} take-offs and landings an hour together; the longest is {len} m', { n: Math.round(Runways.capacity()), len: fmtNum(Airlines.longestRunway()) }));
         if (rws.length && newTypes.length) L.push(tr('A new kind of aircraft it lets in: {names}', { names: this.names(newTypes, 4) }));
         const h = this.shortHours((s) => s.res === 'runway');
-        if (rws.length) { if (h) yes(tr('Yes: the runway is full at {at}: a second runway adds as many movements', { at: h })); else no(tr('No: the runway has room at the busy hours')); }
+        if (rws.length) { if (h) yes(tr('Yes: the runway is full at {at}: a second runway adds as many take-offs and landings', { at: h })); else no(tr('No: the runway has room at the busy hours')); }
         break;
       }
       case 'taxiway': {
@@ -124,7 +135,7 @@ const BuildInfo = {
         let tiles = 0;
         for (let i = 0; i < game.layer.length; i++) if (game.layer[i] === L_TAXIWAY) tiles++;
         L.push(tr('{n} taxiway tiles, {k} of {m} stands are joined to a runway', { n: tiles, k: joined, m: stands.length }));
-        L.push(tr('A taxiway does not add movements: the runway does. It only has to join every stand to a runway, and a plane waits at the runway when it is full'));
+        L.push(tr('A taxiway does not add take-offs and landings: the runway does. It only has to join every stand to a runway, and a plane waits at the runway when it is full'));
         if (stands.length > joined) yes(tr('Yes: {n} stands have no taxiway to a runway: no flight can use them', { n: stands.length - joined }));
         else if (stands.length) no(tr('No: every stand is joined to a runway'));
         break;
@@ -168,12 +179,12 @@ const BuildInfo = {
       case 'towerS': case 'towerL': {
         const rws = Runways.list().length, base = RUNWAY_MOVES_HOUR;
         if (type === 'towerS') {
-          L.push(tr('No flights without a tower: it clears {n} movements an hour on each runway', { n: base }));
-          if (built) no(tr('No: one tower serves the whole airport; a large one adds movements')); else yes(tr('Yes: nothing flies without it'));
+          L.push(tr('No flights without a tower: it clears {n} take-offs and landings an hour on each runway', { n: base }));
+          if (built) no(tr('No: one tower serves the whole airport; a large one adds take-offs and landings')); else yes(tr('Yes: nothing flies without it'));
         } else {
           const have = Runways.capacity(), after = have * (game.buildings.some((b) => b.type === 'towerL' && !b.build) ? 1 : TOWER_L_X);
-          L.push(tr('Movements an hour on each runway × {x}: from {a} to {b}', { x: TOWER_L_X, a: base, b: Math.round(base * TOWER_L_X) }));
-          if (rws && !built) L.push(tr('With your {n} runways: from {a} to {b} movements an hour', { n: rws, a: Math.round(have), b: Math.round(after) }));
+          L.push(tr('Take-offs and landings an hour on each runway × {x}: from {a} to {b}', { x: TOWER_L_X, a: base, b: Math.round(base * TOWER_L_X) }));
+          if (rws && !built) L.push(tr('With your {n} runways: from {a} to {b} take-offs and landings an hour', { n: rws, a: Math.round(have), b: Math.round(after) }));
           const h = this.shortHours((s) => s.res === 'runway');
           if (built) no(tr('No: one large tower works for every runway'));
           else if (h) yes(tr('Yes: the runway is full at {at}; a large tower adds half as much again before you need a second runway', { at: h }));
@@ -184,7 +195,7 @@ const BuildInfo = {
       case 'fire': {
         const cat = fireCategory(), need = Meters.fireNeed(), max = FIRE_CATEGORY_BASE + BUILDINGS.fire.upgrades.trucks.max;
         L.push(tr('Fire category {n} now (a station gives {b}, each truck +1, up to {m}); your biggest aircraft needs {k}', { n: cat, b: FIRE_CATEGORY_BASE, m: max, k: need }));
-        if (cat >= need) no(tr('No: the category is enough for the aircraft that fly here; a long-haul airline needs 9 or 10'));
+        if (cat >= need) no(tr('No: the category is enough for the aircraft that fly here; a long-haul airline needs {a} or {b}', BuildInfo.wideFire()));
         else yes(tr('Yes: {n} more trucks would reach category {k}', { n: need - cat, k: need }));
         if (!built) out.more = { need: true, text: tr('Yes: nothing flies without a fire station') };
         break;
@@ -203,7 +214,7 @@ const BuildInfo = {
       }
       case 'snowDepot': {
         const d = game.buildings.find((b) => b.type === 'snowDepot' && !b.build), pl = d ? (d.up && d.up.ploughs) || 0 : 0;
-        L.push(tr('Clears a 1 800 m runway in {a} min for {p} a time; a contractor does it in {b} min for {q}', { a: Math.round(PLOUGH_MIN / (1 + PLOUGH_PER * pl)), p: M(PLOUGH_COST * countryDef().price), b: PLOUGH_HIRED_MIN, q: M(PLOUGH_HIRED_COST * countryDef().price) }));
+        L.push(tr('Clears a {len} runway in {a} min for {p} a time; a contractor does it in {b} min for {q}', { len: tr('{n} m', { n: fmtNum(RUNWAY_LENGTHS[0]) }), a: Math.round(PLOUGH_MIN / (1 + PLOUGH_PER * pl)), p: M(PLOUGH_COST * countryDef().price), b: PLOUGH_HIRED_MIN, q: M(PLOUGH_HIRED_COST * countryDef().price) }));
         if (built) { if (pl < 2) maybe(tr('A second plough makes the snow risk count as fixed and clears faster')); else no(tr('No: the ploughs are enough')); }
         break;
       }
@@ -284,7 +295,7 @@ const BuildInfo = {
         const unN = fmtNum(Math.round(un / 100) * 100);
         if (have.length) {
           const worst = have.reduce((w, b) => { const l = Market.terminalLoad(b); return !w || l.ratio > w.l.ratio ? { b, l } : w; }, null);
-          L.push(tr('You have {n} of this kind; the fullest is at {p} % of its capacity at the busiest hour', { n: have.length, p: Math.round(worst.l.ratio * 100) }));
+          L.push(tr('You have {n} of this kind; the fullest is at {p} % of its capacity at the busy hour', { n: have.length, p: Math.round(worst.l.ratio * 100) }));
           // (final pass: "Yes: it is too small: expand it or build another" while one of the kind stood empty) the verdict names the terminal and its real way out,
           // the card's (Market.terminalBest): another of the kind with room → not now; its own expansion or refit → that first; else yes
           const room = Market.terminalRoom(kind, worst.b), best = worst.l.state === 'bad' ? Market.terminalBest(worst.b, worst.l) : null;
@@ -336,8 +347,8 @@ const BuildInfo = {
           if (!worst || after - now > worst.after - worst.now) worst = { b, hill, now, after };
         }
         if (worst) {
-          L.push(tr('{name}: {n} hill tiles under its approaches slow it to {now} movements an hour; levelled, {after}', { name: Runways.label(worst.b), n: worst.hill, now: Math.round(worst.now), after: Math.round(worst.after) }));
-          yes(tr('Yes: hills are under your approaches: drag the tool over them (the tiles are lit while you do)'));
+          L.push(tr('{name}: {n} hill tiles under its approaches slow it to {now} take-offs and landings an hour; levelled, {after}', { name: Runways.label(worst.b), n: worst.hill, now: Math.round(worst.now), after: Math.round(worst.after) }));
+          yes(tr('Yes, hills are under your approaches: drag the tool over them (the tiles are lit while you do)'));
         } else if (all) maybe(tr('Only when a hill is in your way: a runway or a terminal that does not fit, or a longer runway that stops at a ridge'));
         else no(tr('No: there are no hills on this map'));
         break;

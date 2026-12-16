@@ -87,7 +87,7 @@ const Cards = (() => {
     }
     // (round 8) the bigger size opens more of the apron's edge to contact stands
     const E = Terminal.edgeInfo(b);
-    if (E.next > E.open && !b.build) html += '<p class="fine">' + tr('Opens {n} more contact stand place at the terminal|Opens {n} more contact stand places at the terminal', { n: E.next - E.open }) + '</p>';
+    if (E.next > E.open && !b.build) html += '<p class="fine">' + tr('Makes room for {n} more contact stand at the terminal|Makes room for {n} more contact stands at the terminal', { n: E.next - E.open }) + '</p>';
     return html;
   }
 
@@ -96,13 +96,13 @@ const Cards = (() => {
     if (!b) return;
     const d = BUILDINGS[b.type];
     let html = '<h2>' + (ICON[b.type] || '') + ' ' + bTitle(b) + '<button class="x" data-act="close" aria-label="' + tr('Close') + '">✖</button></h2>';
-    html += '<p class="sub">' + tr(d.gives) + '</p>';
+    html += '<p class="sub">' + BuildInfo.gives(b.type, d.gives) + '</p>';
     // under construction
     if (b.build) {
       const left = Construction.nightsLeft(b), f = Construction.stage(b, Month.dayFraction()) || 0;
       let what;
       if (b.build.from !== undefined) what = tr('Growing to {size}: ready in {n} nights. It works at half its old capacity meanwhile.', { size: trIn('size', TERMINAL_SIZE_NAMES[b.size]).toLowerCase(), n: left });
-      else if (b.build.fromLen) what = tr('Being lengthened to {len} m: ready in {n} nights', { len: fmtNum(b.len), n: left });
+      else if (b.build.fromLen) what = tr('Being lengthened to {len} m: ready in {n} night|Being lengthened to {len} m: ready in {n} nights', { len: fmtNum(b.len), n: left });
       else what = left === 1 ? tr('Under construction: ready tomorrow night') : tr('Under construction: ready in {n} nights', { n: left });
       html += '<div class="building">🏗️ ' + what + '<div class="bar"><div style="width:' + Math.round(f * 100) + '%"></div></div></div>';
     }
@@ -113,7 +113,7 @@ const Cards = (() => {
       const [lo, hi] = Airport.designators(b.axis);
       html += row(tr('Length'), tr('{len} m', { len: fmtNum(b.len) }));
       html += row(tr('Runway'), lo + ' / ' + hi);
-      html += row(tr('Movements an hour'), String(Math.round(Runways.movesHour(b))));
+      html += row(tr('Take-offs and landings an hour'), String(Math.round(Runways.movesHour(b))));
       html += row(tr('Closed by crosswind'), tr('{n} % of the time', { n: Math.round(crosswindClosed(b.axis) * 100) }));
       // playtest A35: which winds close it — the rose's directions across it, and the ones a gale adds
       const dirs = crosswindDirs(b.axis), more = crosswindDirs(b.axis, CROSSWIND_SIN_GALE).filter((k) => dirs.indexOf(k) < 0);
@@ -306,8 +306,8 @@ const Cards = (() => {
       r = Actions.upgradeMany(b.id, key, c === 'all' ? Infinity : +c);
       if (r.ok) { Hud.banner(Lacks.bought(r, tr(BUILDINGS[b.type].upgrades[key].name))); render(); return; }
     }
-    if (r && r.ok) Hud.banner(a === 'expand' ? tr('The terminal grows: ready in {n} nights', { n: Construction.nightsLeft(b) })
-      : a.startsWith('extend') ? tr('The runway is being lengthened: ready in {n} nights', { n: Construction.nightsLeft(b) })
+    if (r && r.ok) Hud.banner(a === 'expand' ? tr('The terminal grows: ready in {n} night|The terminal grows: ready in {n} nights', { n: Construction.nightsLeft(b) })
+      : a.startsWith('extend') ? tr('The runway is being lengthened: ready in {n} night|The runway is being lengthened: ready in {n} nights', { n: Construction.nightsLeft(b) })
         : tr('{name} bought', { name: tr(BUILDINGS[b.type].upgrades[a.slice(3)].name) }));
     render();
   });

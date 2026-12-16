@@ -141,7 +141,7 @@ const MapModes = (() => {
     if (now - loadT > BOTTLENECK_REFRESH_S) {
       loadT = now;
       try { loads = Load.all(); } catch (e) { loads = []; }
-      setLegend('load', phone() ? tr('📊 Load at the busiest hour · tap a building') : tr('📊 Load at the busiest hour: green fine · amber filling up · red short — tap a building'));
+      setLegend('load', phone() ? tr('📊 Load at the busy hour · tap a building') : tr('📊 Load at the busy hour: green fine · amber filling up · red short — tap a building'));
     }
     const seen = new Set();
     for (const L of loads) {

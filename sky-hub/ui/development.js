@@ -68,7 +68,7 @@ const Development = (() => {
       const m = Ranks.eta(), pr = { pax, need: fmtCount(p.need), n: p.next, name: tr(p.nextName) };
       h += '<small>' + esc(m !== null && game.paxYear > 0 ? tr('{pax} / {need} passengers a year → rank {n} · {name} in ≈ {t}', Object.assign(pr, { t: fmtMonths(Math.max(1, m)) }))
         : tr('{pax} / {need} passengers a year → rank {n} · {name}', pr)) + '</small>';
-    } else h += '<small>' + esc(tr('The top rank: the Airport of the year. The game goes on as long as you like.')) + '</small>';
+    } else h += '<small>' + esc(tr('The top rank: World hub. The game goes on as long as you like.')) + '</small>';
     // (session 5 · A1: the estimate at today's pace and what holds the growth back)
     // round 3 · U13: the hold-up and the next runway also at the top rank (the game goes on)
     // round 7 · Д+Е (rule 6, one home): the hold-up is said here only when "Best things to do now" does not carry it (a recommendation or "save for")
@@ -214,7 +214,7 @@ const Development = (() => {
     const mk = (id, list) => list.map((r) => Object.assign(r, { group: id }));
     if (g.pays.length) h += fold('pays', tr('Also pays back'), g.pays.length, grid(mk('pays', g.pays)));
     if (g.notpay.length) h += fold('notpay', tr('Not paying back'), g.notpay.length, '<p class="fine">' + esc(tr('Pays back only with more traffic, or once the airport is short of what it adds.')) + '</p>' + grid(mk('notpay', g.notpay)));
-    if (g.other.length) h += fold('other', tr('Other'), g.other.length, '<p class="fine">' + esc(tr('Needed but earning nothing by itself, the tools, the services and the programmes.')) + '</p>' + grid(mk('other', g.other)));
+    if (g.other.length) h += fold('other', tr('Other'), g.other.length, '<p class="fine">' + esc(tr('Needed, but earn nothing by themselves: tools, services and programmes.')) + '</p>' + grid(mk('other', g.other)));
     if (g.notworth.length) h += fold('notworth', tr('Not worth it now'), g.notworth.length, grid(mk('notworth', g.notworth)));
     for (const L of g.locked) {
       h += fold('lock' + L.rank, Lacks.rank(L.rank), L.list.length + ' · ' + tr('{pax} passengers a year', { pax: fmtNum(Ranks.need(L.rank)) }), grid(L.list.map((e) => ({ e })), true), 'locked');

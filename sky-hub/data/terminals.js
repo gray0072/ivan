@@ -20,7 +20,7 @@ const TERMINAL_KINDS = {
   intl: { name: 'International', plot: { w: 10, h: 5 }, fees: 1.6, shops: 2, passport: true,
     why: 'Flights abroad: passport control, fees 1.6 times higher and twice the spending in the shops, and the long-haul airlines fly only from here. It costs more and needs more staff: build it when passengers want to fly abroad.' },
   lcc: { name: 'Low-cost', plot: { w: 8, h: 2 }, fees: 0.5, shops: 1.2, passport: false,
-    why: 'For low-cost airlines: cheap to build and with many gates, but the fees are half of a domestic terminal\'s, so it pays only with many passengers.' }
+    why: 'For low-cost airlines: cheap to build and it takes more passengers an hour, but the fees are half of a domestic terminal\'s, so it pays only with many passengers.' }
 };
 
 const TERMINAL_SIZE_NAMES = ['Small', 'Medium', 'Large'];

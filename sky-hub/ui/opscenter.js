@@ -258,7 +258,7 @@ const OpsCenter = (() => {
       const fact = (k, v, cls) => f.push('<div><span>' + esc(k) + '</span><b' + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</b></div>');
       if (c.price) fact(tr('Price'), fmtMoney(c.price));
       if (c.hire) fact(tr('Recruiting'), fmtMoney(c.hire));
-      if (c.refund) fact(tr('Back from the old system'), '+' + fmtMoney(c.refund), 'ok');
+      if (c.refund) fact(tr('Refund for the old system'), '+' + fmtMoney(c.refund), 'ok');
       fact(tr('Jobs'), c.jobs.from + ' → ' + c.jobs.to);
       fact(tr('Running a month'), fmtMoney(c.monthly.from) + ' → ' + fmtMoney(c.monthly.to), c.monthly.to > c.monthly.from ? 'mid' : 'ok');
       if (to >= 2) {
@@ -278,13 +278,13 @@ const OpsCenter = (() => {
       const p = Systems.payback(dom);
       if (to >= 2 && p && p.to === to) h += '<p class="payback">💰 ' + paybackText(p) + '</p>';
       else if (to >= 2 && lv === 0) {
-        h += '<p class="fine">' + esc(tr('Straight from the hands: nobody knows the manual way yet (drill {p} %).', { p: DRILL_FROM_HANDS })) + '</p>';
+        h += '<p class="fine">' + esc(tr('Straight from manual work to a system: nobody knows the manual way yet (drill {p} %).', { p: DRILL_FROM_HANDS })) + '</p>';
         if (p) h += '<p class="payback">💰 ' + paybackText(p) + ' — ' + esc(tr('against a team')) + '</p>';
       }
       if (c.freed > 0 && !Systems.locked(dom, to)) h += choice(dom, to);
       if (to === 0 && People.has(dom) && People.dept(dom).chief) h += '<p class="fine">' + esc(tr('The chief leaves too, with {n} months of salary.', { n: CHIEF_SEVERANCE_MONTHS })) + '</p>';
       if (to >= 2 && !Systems.locked(dom, to)) h += '<p class="fine">' + esc(tr('A system breaks down now and then; its staff do the work by hand meanwhile, as well as their drill lets them.')) + '</p>';
-      const label = to > lv ? (to === 1 ? tr('Hire the team') : tr('Buy: {name}', { name: tr(L.name) })) : to === 0 ? tr('Back to the hands') : tr('Back to: {name}', { name: tr(L.name) });
+      const label = to > lv ? (to === 1 ? tr('Hire the team') : tr('Buy: {name}', { name: tr(L.name) })) : to === 0 ? tr('Do it by hand again') : tr('Back to: {name}', { name: tr(L.name) });
       h += '<div class="btnRow left"><button class="btn ' + (c.ok ? 'primary' : '') + '" data-ops="do:' + dom + ':' + to + '"' + (c.ok ? '' : ' disabled') + '>' + esc(label) +
         ' · ' + (c.cost < 0 ? '+' + fmtMoney(-c.cost) : fmtMoney(c.cost)) + '</button>' +
         (c.ok ? '' : '<span class="bad">' + esc(Lacks.text(c)) + '</span>') + '</div>';
@@ -347,7 +347,7 @@ const OpsCenter = (() => {
       }
       fact(tr('Running a month'), fmtMoney(c.monthly.from) + ' → ' + fmtMoney(c.monthly.to), c.monthly.to > c.monthly.from ? 'mid' : 'ok');
       fact(tr('Jobs'), c.jobs.from + ' → ' + c.jobs.to);
-      fact(to > lv ? tr('Price') : tr('Back from the service'), fmtMoney(Math.abs(c.cost)));
+      fact(to > lv ? tr('Price') : tr('Money back'), fmtMoney(Math.abs(c.cost)));
       fact(tr('Express repair'), tr('{money} a minute saved', { money: fmtMoney(Math.round(SERVICE_EXPRESS_PER_MIN * TechService.expressK(to) * countryDef().price)) }));
       h += '<div class="facts">' + f.join('') + '</div>';
       h += '<div class="btnRow left"><button class="btn ' + (c.ok ? 'primary' : '') + '" data-ops="svcDo:' + to + '"' + (c.ok ? '' : ' disabled') + '>' + esc(to > lv ? tr('Buy: {name}', { name: tr(SERVICE_LEVELS[to].name) }) : to === 0 ? tr('Close the service') : tr('Back to: {name}', { name: tr(SERVICE_LEVELS[to].name) })) +
@@ -465,7 +465,7 @@ const OpsCenter = (() => {
       const to = +x, from = Systems.level(dom), r = Actions.setLevel(dom, to, how);
       if (!r.ok) { msg = { text: Lacks.text(r) || tr('Not possible now'), bad: true }; Sfx.error(); return true; }
       const L = DOMAINS[dom].levels[to];
-      const text = to === 0 ? tr('{service}: back to your hands', { service: tr(DOMAINS[dom].name) })
+      const text = to === 0 ? tr('{service}: back to you, by hand', { service: tr(DOMAINS[dom].name) })
         : tr('{service}: {name} from today', { service: tr(DOMAINS[dom].name), name: tr(L.name) });
       const needChief = People.has(dom) && !People.dept(dom).chief && People.candidates(dom).length ? dom : null;
       msg = { text: '✅ ' + text + (r.cost > 0 ? ' · ' + fmtMoney(r.cost) : r.cost < 0 ? ' · +' + fmtMoney(-r.cost) : '') + (from === 0 && to >= 1 && DOMAINS[dom].tasks.length ? ' · ' + tr('its tasks leave your tray') : ''), bad: false, dept: needChief, dom };

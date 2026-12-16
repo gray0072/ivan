@@ -48,8 +48,8 @@ function tests() {
   check('an inbound flight does not block', moveBlock(rw) === null);
   const f = flight('turn');
   game.day.flights.push(f);
-  check('an aircraft at a stand blocks runway and terminal', /^Aircraft are about/.test(moveBlock(rw)) && /^Aircraft are about/.test(moveBlock(term)), [moveBlock(rw), moveBlock(term)]);
-  check('the reason says when to move it', /at night/.test(moveBlock(rw)) && /none are on the airport/.test(moveBlock(rw)), moveBlock(rw));
+  check('an aircraft at a stand blocks runway and terminal', /^Aircraft are at the airport/.test(moveBlock(rw)) && /^Aircraft are at the airport/.test(moveBlock(term)), [moveBlock(rw), moveBlock(term)]);
+  check('the reason says when to move it', /at night/.test(moveBlock(rw)) && /when none are there/.test(moveBlock(rw)), moveBlock(rw));
   check('"Move tonight" is offered', moveWaitsForNight(rw) && moveWaitsForNight(term));
   const std = game.buildings.find((b) => b.type === 'standC');
   check('a stand is blocked only by its own aircraft', moveBlock(std) === null, moveBlock(std));

@@ -69,7 +69,7 @@ const YEAR_PEAKS = { 11: { id: 'christmas', name: 'Christmas', icon: '🎄', dem
 const EVENT_CHAINS = {
   strike: { steps: [
     { days: 1, at: [9, 12], text: 'After the strike the union asks for a word: meet its representative', meter: 'staff', done: 4, missed: -4 },
-    { days: 1, at: [10, 15], text: 'Journalists ask how the airport will keep the peace: give them a short statement', meter: 'passengers', done: 3, missed: -3 }] },
+    { days: 1, at: [10, 15], text: 'Journalists ask how the airport will avoid new strikes: give them a short statement', meter: 'passengers', done: 3, missed: -3 }] },
   handlers: { like: 'strike' },
   vip: { steps: [
     { days: 0, at: [90, 90], text: 'The VIP is leaving: see the guest off at the stand', meter: 'airlines', done: 4, missed: -3 },

@@ -158,7 +158,7 @@ const Placing = (() => {
     const info = bull ? bulldozeInfo(c) : null;
     let html = '';
     if (c.steps && c.steps.length) {
-      html = (bull ? '🚜 ' : '') + '<b' + (c.ok ? '' : ' class="bad"') + '>' + esc(fmtMoney(c.cost)) + '</b> · ' + esc(tr('{n} tiles', { n: c.steps.length }));
+      html = (bull ? '🚜 ' : '') + '<b' + (c.ok ? '' : ' class="bad"') + '>' + esc(fmtMoney(c.cost)) + '</b> · ' + esc(tr('{n} tile|{n} tiles', { n: c.steps.length }));
       if (info) for (const s of bulldozeLines(info)) html += '<div class="warn">' + esc(s) + '</div>';
       for (const s of lineGround(c)) html += '<div class="warn buyLine">' + esc(s) + '</div>';
       if (toolId === 'buyHouses') for (const s of housesLines(c)) html += '<div class="warn buyLine">' + esc(s) + '</div>';
@@ -211,7 +211,7 @@ const Placing = (() => {
     // a terminal that stands but will not work yet: yellow, and what it lacks
     if (c.ok && c.lacks && c.lacks.length) html += '<div class="crit">' + esc(tr('This terminal will not work yet: {list}', { list: c.lacks.join(', ') })) + '</div>';
     // (what a terminal lacks is said once, in the red line above)
-    const said = c.ok && c.lacks && c.lacks.length ? [tr('No apron on the airside'), tr('Not connected to a runway'), tr('No road'), tr('The road does not reach the highway')] : [];
+    const said = c.ok && c.lacks && c.lacks.length ? [tr('No apron on the plane side'), tr('Not connected to a runway'), tr('No road'), tr('The road does not reach the highway')] : [];
     const w = (c.warnings || []).filter((s) => (!/^(Clearing|Embankment)/.test(s) || c.ok) && said.indexOf(s) < 0);
     for (const s of w.slice(0, TIP_WARNINGS)) html += '<div class="warn">' + esc(s) + '</div>';
     // a runway: where to put it
@@ -226,7 +226,7 @@ const Placing = (() => {
     const b = (g.o.x - F.ox) * F.bx + (g.o.y - F.oy) * F.by;
     if (axis === P.axis && b <= RUNWAY_STRIP + 1) return '';
     // (round 5 · group 3) with a terminal and its apron standing the runway goes beyond the apron, on the terminal's airside
-    if (game.buildings.some((o) => o.type === 'terminal')) return tr('Best on the airside, at the edge of your plot past the apron, along the terminal\'s front: keep the apron out of its safety strip');
+    if (game.buildings.some((o) => o.type === 'terminal')) return tr('Best on the plane side, at the edge of your plot past the apron, along the terminal\'s front: keep the apron out of its safety strip');
     return tr('Best at the edge of your plot, along its long side: the buildings go on the other side');
   }
   function updateTip(v, playing) {
@@ -289,9 +289,9 @@ const Placing = (() => {
   // (round 6 · group 7) the line after a runway took land and water with it: "Land bought: 24 tiles · Water filled: 4 tiles · 76 M"
   function buyBanner(r) {
     const parts = [];
-    if (r.bought) parts.push(tr('Land bought: {n} tiles', { n: r.bought }));
-    if (r.levelled) parts.push(tr('Hills levelled: {n} tiles', { n: r.levelled }));
-    if (r.filled) parts.push(tr('Water filled: {n} tiles', { n: r.filled }));
+    if (r.bought) parts.push(tr('Land bought: {n} tile|Land bought: {n} tiles', { n: r.bought }));
+    if (r.levelled) parts.push(tr('Hills levelled: {n} tile|Hills levelled: {n} tiles', { n: r.levelled }));
+    if (r.filled) parts.push(tr('Water filled: {n} tile|Water filled: {n} tiles', { n: r.filled }));
     return '🏷️ ' + parts.join(' · ') + ' · ' + fmtMoney(r.cost);
   }
   // a line or a rectangle: asked about first when it costs a lot, else built at once

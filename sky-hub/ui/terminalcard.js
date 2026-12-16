@@ -53,7 +53,6 @@ const TerminalCard = (() => {
     if (working) { try { L = Load.terminal(b); } catch (e) { L = null; } }
     if (working && L) { lastBest = Market.terminalBest(b, L); h += bestHtml(b, lastBest, L); }
     if (!working) {
-      h += row(tr('Gates'), String(T.gates));
       return h + row(tr('Passengers an hour'), fmtNum(terminalCapacity(b)) + (b.build ? ' / ' + fmtNum(T.paxHour) : ''));
     }
     if (L) h += loadHtml(b, L);
@@ -84,7 +83,7 @@ const TerminalCard = (() => {
     // (round 8) how much of the edge its size opens to contact stands, and what the next size adds
     const E = Terminal.edgeInfo(b);
     h += row(tr('Apron at the terminal'), tr('{n} of {m} places open', { n: E.open, m: E.all }));
-    if (E.next > E.open) h += '<p class="fine">' + esc(E.nextSize === 1 ? tr('Medium size: {n} of {m} open', { n: E.next, m: E.all }) : tr('Large size: all {m} open', { m: E.all })) + '</p>';
+    if (E.next > E.open) h += '<p class="fine">' + esc(E.nextSize === 1 ? tr('At medium size: {n} of {m} open', { n: E.next, m: E.all }) : tr('At large size: all {m} open', { m: E.all })) + '</p>';
     if (next.length && BUILDINGS.standC.upgrades.bridge.unlock <= game.rank) {
       const lack = Stands.bridgePlan(b.id, Infinity).room;
       if (lack) h += buyStep((n) => Stands.bridgePlan(b.id, n), (n) => 'bridges:' + (n === Infinity ? 'all' : n),
@@ -94,7 +93,7 @@ const TerminalCard = (() => {
     Terminal.ensure(b);
     if (b.shops.length) {
       const sm = Terminal.shopsMoney(b);
-      const head = esc(tr('Shops and cafés')) + ' · <small>' + esc(sm.filled ? '+' + tr('{money} a month', { money: fmtMoney(sm.rent + sm.spend) }) : tr('{n} place of {m} let|{n} places of {m} let', { n: sm.filled, m: sm.places })) + '</small>';
+      const head = esc(tr('Shops and cafés')) + ' · <small>' + esc(sm.filled ? '+' + tr('{money} a month', { money: fmtMoney(sm.rent + sm.spend) }) : tr('{n} of {m} places rented', { n: sm.filled, m: sm.places })) + '</small>';
       h += fold('shops', head, shopsHtml(b));
     }
     // the charges of its kind, folded: a table of the three levels (rule 9)
@@ -173,7 +172,7 @@ const TerminalCard = (() => {
     const pc = (r) => Math.min(LOAD_PCT_MAX, Math.round(r.ratio * 100));   // (round 7 · М: the cap of the Load map mode, so the two figures agree)
     const bar = (r) => '<div class="loadBar"><i class="' + r.state + '" style="width:' + Math.min(100, pc(r)) + '%"></i></div>';
     // (the explanation of the bars is the heading's tooltip: the card's text is short)
-    let h = '<h3 title="' + esc(tr('Passengers an hour at the busiest hour against what the terminal can take, by today\'s flights (or this month\'s schedule). Amber from {a} %, red above {b} %: a queue forms there.', { a: Math.round(LOAD_MID * 100), b: Math.round(SHORT_SHARE * 100) })) + '">' + esc(tr('Load at the busiest hour')) + '</h3>';
+    let h = '<h3 title="' + esc(tr('Passengers an hour at the busy hour against what the terminal can take, by today\'s flights (or this month\'s schedule). Amber from {a} %, red above {b} %: a queue forms there.', { a: Math.round(LOAD_MID * 100), b: Math.round(SHORT_SHARE * 100) })) + '">' + esc(tr('Load at the busy hour')) + '</h3>';
     if (!anyFlights) return h + '<p class="fine">' + esc(tr('No flights use this terminal yet: nothing to load it.')) + '</p>';
     h += '<div class="loadMain"><b class="' + L.state + '">' + esc(tr('{p} % full', { p: pc(L.worst) })) + '</b>' + bar(L.worst) + '<small>' + esc(tr('tightest: {what}', { what: L.worst.label.toLowerCase() })) + '</small></div>';
     h += '<div class="loadRows">' + L.rows.map((r) => '<div class="loadRow' + (r === L.worst && r.state !== 'ok' ? ' worst' : '') + '"><span>' + esc(r.label) + '</span>' + bar(r) +
@@ -214,7 +213,7 @@ const TerminalCard = (() => {
         '<small>' + esc(flow ? tr('{rent} rent paid by the tenant + about {spend} from its customers', { rent: fmtMoney(m.rent), spend: fmtMoney(m.spend) }) : tr('{rent} rent paid by the tenant; its customers add more once passengers come', { rent: fmtMoney(m.rent) })) + '</small>' + vs +
         (br.fit !== 'all' ? '<small class="bFit">' + esc(tr(BRAND_FIT_NAMES[br.fit])) + '</small>' : '') + (note ? '<small class="bNote">' + esc(note) + '</small>' : '') + '</span></button>';
     }).join('');
-    if (id) h += '<button class="brand close" data-act="brand:' + i + ':-">' + esc(tr('Close the place')) + '</button>';
+    if (id) h += '<button class="brand close" data-act="brand:' + i + ':-">' + esc(tr('Close the shop')) + '</button>';
     if (!list.length) h += '<p class="fine">' + esc(tr('No other brand fits this place')) + '</p>';
     return h + '</div>';
   }
@@ -227,8 +226,8 @@ const TerminalCard = (() => {
     h += row('· ' + tr('Rent paid by the tenants'), esc(fmtMoney(s.rent)));
     h += row('· ' + tr('Their customers add'), s.pax > 0 ? esc(fmtMoney(s.spend)) : '—');
     // (round 7 · A7: "Сдано 2 мест из 2") the count is a plural of its own, the rest of the sentence a text of its own
-    h += '<p class="fine">' + esc(tr('{n} place of {m} let|{n} places of {m} let', { n: s.filled, m: s.places }) + '. ' + (s.pax > 0 ? tr('The rent comes whatever the crowd; the rest needs passengers ({p} a day pass here). It costs you nothing: no fit-out, no wages, no upkeep.', { p: fmtNum(s.pax) })
-      : tr('The rent comes whatever the crowd; the rest needs passengers. It costs you nothing: no fit-out, no wages, no upkeep.'))) + '</p>';
+    h += '<p class="fine">' + esc(tr('{n} of {m} places rented', { n: s.filled, m: s.places }) + '. ' + (s.pax > 0 ? tr('The rent comes however many passengers there are; the rest needs passengers ({p} a day pass here). It costs you nothing: no fit-out, no wages, no upkeep.', { p: fmtNum(s.pax) })
+      : tr('The rent comes however many passengers there are; the rest needs passengers. It costs you nothing: no fit-out, no wages, no upkeep.'))) + '</p>';
     return h;
   }
   // (round 7 · Д+Е, rule 9: "compare in a table, not in a sentence") what the charges of a kind do (sim/terminal.js chargeInfo): the three levels side by side — the

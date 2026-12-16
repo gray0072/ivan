@@ -336,7 +336,7 @@ const Actions = {
     return c ? { ok: true, reason: null, chief: c } : { ok: false, reason: tr('No such candidate') };
   },
   // neither candidate: another pair at the next dawn
-  passChiefs(dept) { return People.passChiefs(dept) ? { ok: true, reason: null } : { ok: false, reason: tr('No candidates to pass') }; },
+  passChiefs(dept) { return People.passChiefs(dept) ? { ok: true, reason: null } : { ok: false, reason: tr('No candidates to turn down') }; },
   // the answer to a union's talks: the raise offered (0.03 = 3 %) → { ok, accepted, chance, strike }
   answerUnion(dept, offer) { return People.answer(dept, offer); },
   // a drill day for a system (or every system that needs one)

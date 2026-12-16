@@ -45,7 +45,7 @@ const RankCard = (() => {
     if (data.final) h += '<p class="fine">' + esc(tr('Rank {n} · {name}', { n: data.rank, name: tr(r.name) })) + '</p>';
     h += '</div>';
     // the local paper
-    h += '<div class="paper"><div class="mast"><span>' + esc(tr('Local News')) + '</span></div>' +
+    h += '<div class="paper"><div class="mast"><span>' + esc(tr('Local news')) + '</span></div>' +
       '<div class="dateline"><span>' + esc(Calendar.label(st ? st.month : game.month)) + '</span><span>' + esc(town) + '</span></div>' +
       '<h2>' + esc(data.news || Ranks.news(data.rank)) + '</h2>' +
       '<p>' + esc(tr('{name} ({code}) counted {pax} passengers in the last twelve months.', { name: game.name, code: game.code, pax: fmtNum(game.paxYear || 0) })) + '</p></div>';

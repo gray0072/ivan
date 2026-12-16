@@ -1,6 +1,6 @@
 # Sky Hub — playtest round 9 (2026-12-16): the findings
 
-Part of [SPEC.md](../SPEC.md): read its core first. **Status: group 1 done (2026-12-16, with the owner's note on the speed); groups 2–5 to do.** Four test agents played the game after round 8 and reported what is unclear, illogical or broken; this file keeps their findings with the evidence, so the work can go group by group. When a group is done, write what was changed and why under it (as in `playtest-8.md`) and mark its items done.
+Part of [SPEC.md](../SPEC.md): read its core first. **Status: groups 1 and 2 done (2026-12-16; group 1 with the owner's note on the speed); groups 3–5 to do.** Four test agents played the game after round 8 and reported what is unclear, illogical or broken; this file keeps their findings with the evidence, so the work can go group by group. When a group is done, write what was changed and why under it (as in `playtest-8.md`) and mark its items done.
 
 Who tested:
 
@@ -69,6 +69,26 @@ Checked: `tools/edge-check.js`, `placement-check.js`, `flights-check.js` (A39 no
 63. **Jargon for a 10-year-old:** L91 "An airprox" → "A near miss in the air"; "movements" (L1282, 1459, 1614, 1638, 1641, 1642, 1908, 2176; L1478, 1764, 1765) → "take-offs and landings"; "airside" (L1605, 1606, 1611, 901, 531) → "the plane side"; L71 "the ramp stops" → "work on the apron stops"; L370 "Glycol recovery" → "+ (de-icing fluid reused)"; L266 "De-icing pad sequencing" → "De-icing queue planner".
 
 Also: the first flight "starts today" (`ui/hints.js:63`, L90) against "comes the next day" (`sim/asks.js:309`); the first flight landed at 07:30 the same day — say "Its first flights come today if there is time, else tomorrow" in both. L244 has no `tr()` caller: drop it.
+
+### Group 2 — what was changed (done 2026-12-16)
+
+About 240 texts in the three languages; the table headers of `data/lang-ru.js` and `data/lang-sv.js` list the terms now fixed.
+
+- **54.** The build bar's tab is "Ground services" / «Наземные службы» / "Markservice"; the 👷 screen stays "Services". The fuel farm hint names the tab.
+- **55.** "No new offers: the duty officer did {p} % of the tasks…".
+- **56.** The terminal card under construction has no "Gates" row; the low-cost terminal's text says it takes more passengers an hour (its `paxHour` is 1.5 × a domestic one's) instead of "many gates".
+- **57.** From the data: the safety strip and the approach (`RUNWAY_STRIP`, `APPROACH_LEN`) in the rules hint, the first runway's length (`RUNWAY_LENGTHS[0]`) in the guide and the snow depot, the long-haul fire categories (`BuildInfo.wideFire()`: the widebodies' lowest and highest), the train's share (`TRANSIT_SHARE.rail`), a car park's places (`PARKING_PLACES`, `BuildInfo.gives`).
+- **58.** English keys with the one form ("ready in 1 night", "1 tile", "1 system down", "the next gala in 1 month"); the Russian forms of the aircraft waiting, the busy trucks, the flights fuelled, the airlines, the trucks, the refuellings, the failures, the years; the colon form where one text holds several numbers («Клеток перрона: {n}; стоянок на нём: {k}…»); Swedish "1 anställd", "1 byggd", "+{n} flyg", "1 haveri", "i 1 månad".
+- **59.** One word per thing: "busy hour" / «час пик» / "rusningstimmen"; «сбой»; «вид» терминала; "fill in water" (the tool "Reclaim land" is now "Fill in water") / «засыпать» / "fyll ut"; «разровнять»; «топливный склад»; «снегоочиститель»; «премии, дотации»; «удалённые стоянки»; "the Green score" / «шкала «Экология»» / "Miljö"; "no free runway time" (the two keys merged); "Local news"; "Airport of the year"; the top rank is World hub.
+- **60.** The Russian list, including «багажная служба не справляется», «тормозит ранг», «моральный дух», «Можно в минусе не больше», «Копия сохранения создана», «места (стоянок, полосы или терминала)… суммы», «паспортного контроля», «места в зале», «пассажирам этого вида некуда лететь: {n} в день», «вкладка «Прочее»», «за парковку», «маркетинговой», «Точно снести?», «Начальник службы «{dept}»», the month in the 'loc' form in the night report («деньги кончатся в мае · год 3»), the calques, «Что сделать сейчас», «Площадка от обледенения», «пропускной способности».
+- **61.** The Swedish list: du / din, "uppgiftslistan", "plattform", "uppställningsplats" and "avisningsplattan", en / ett, the grammar, "Återbetalning för…", "Pengar tillbaka", "Återbetalningstid", "plattformsbussar", "Sparade spel", "Årtiondets", "Uppskjutet", "Kaféer", "vid rang", "kl. {at}", "flyg", "lågsäsongsrabatt" for the promotion, ”…”.
+- **62.** The English list ("Do it by hand again", "Refund for the old system", "Money back", "Interest share of earnings", "at night", "Stand fees", "Repay all: {money} short", "… airline", "The passengers choose other airports", …).
+- **63.** "A near miss in the air", "take-offs and landings", "the plane side", "work on the apron stops", "Apron team", "Glycol recovery (de-icing fluid reused)", "De-icing queue planner".
+- The first flight: "Its first flights come today if there is time, else tomorrow" in the hint and in the first ask. L244 has a caller (`ui/news.js:58`, with `\'`): kept, with «моральный дух».
+
+Not done: the Swedish rank "Stad" (a noun among adjectives) and the "flygning(ar)" outside the listed lines.
+
+Checked: `node tools/i18n-check.js sky-hub` (all translated), `data-texts-check`, the Node checks of group 1 (the tests that quoted the old texts now quote the new ones: `connections-check`, `placement-check`, `terrain-check`, `flights-check`, `info-check`, `newbie-check`), `tools/shots-lang.js` on the desktop in RU and SV.
 
 ## Group 3 — the newcomer's clarity
 

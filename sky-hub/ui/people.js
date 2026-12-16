@@ -165,7 +165,7 @@ const PeopleUI = (() => {
       '<div><span>' + esc(tr('Wages a month')) + '</span><b>' + fmtMoney(monthNow) + ' → ' + fmtMoney(Math.round(monthNow * (1 + o))) + '</b></div>' +
       '<div><span>' + esc(tr('Strike if refused')) + '</span><b class="mid">' + Math.round(STRIKE_REFUSED * diff().trouble * People.perk(id, 'strike') * 100) + ' %</b></div></div>' +
       '<div class="chanceBar"><div style="width:' + Math.round(ch * 100) + '%"></div></div></div>';
-    h += '<p class="fine talksNote">' + esc(tr('On strike the team does almost none of its work: its tasks come to your tray for the whole day, and the strike ends at the night with the demand given.')) + '</p>';
+    h += '<p class="fine talksNote">' + esc(tr('On strike the team does almost none of its work: its tasks come to your tray for the whole day, and the strike ends at night with the demand given.')) + '</p>';
     h += '<div class="btnRow"><button class="btn primary" data-act="offer">' + esc(tr('Offer {p}', { p: pct(o) })) + '</button>' +
       '<button class="btn secondary" data-act="back">' + esc(tr('Later')) + '</button></div>';
     return h;

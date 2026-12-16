@@ -6,7 +6,7 @@
 // the three never disagree. Nothing new is measured: the numbers are the bottleneck line's (sim/market.js — the same flights, the same hours,
 // the same capacities) and the car park's card (BuildInfo.carPark); the fuel farm's is the same closed form for its trucks. No DOM, no drawing.
 //
-//   Load.of(b)       → { pct (0–LOAD_PCT_MAX), part ('passport control', 'movements', 'C stands' …: what is tightest), detail (a sentence with the
+//   Load.of(b)       → { pct (0–LOAD_PCT_MAX), part ('passport control', 'take-offs and landings', 'C stands' …: what is tightest), detail (a sentence with the
 //                       figures), state 'ok' | 'mid' | 'bad' (amber from LOAD_MID, red above SHORT_SHARE — the terminal card's and the bottlenecks'
 //                       scale), ratio } for a building with a load, else null
 //   Load.all()       → [{ b, pct, part, detail, state, ratio }] the map's labels: every working terminal, runway and fuel farm, and one label for each
@@ -51,7 +51,7 @@ const Load = {
   // every runway together (the flights take whichever is free): movements at the busiest hour against what the runways and the tower allow
   runway() {
     const p = this.peak(Market.moveHours()), cap = Runways.capacity();
-    return this.make(p.peak, cap, tr('movements'), tr('{n} movements an hour at {h}, the runways take {m}', { n: Math.round(p.peak), h: this.hh(p.hour), m: Math.round(cap) }), p.hour);
+    return this.make(p.peak, cap, tr('take-offs and landings'), tr('{n} take-offs and landings an hour at {h}, the runways take {m}', { n: Math.round(p.peak), h: this.hh(p.hour), m: Math.round(cap) }), p.hour);
   },
   ofRunway(b) {
     if (Runways.idle().indexOf(b) >= 0) return { pct: 0, ratio: 0, part: tr('no taxiway'), detail: tr('{name} has no taxiway to a stand', { name: Runways.label(b) }), state: 'bad' };

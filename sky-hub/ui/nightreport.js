@@ -50,7 +50,7 @@ const NightReport = (() => {
     const pct = (x) => fmtDec(x * 100);
     return '<div class="warns">' + list.map((n) => {
       if (n.kind === 'runout') {
-        return '<p>⚠️ ' + esc(n.seasonal ? tr("At last year's pace the money runs out in {month}.", { month: n.label }) : tr('At this pace the money runs out in {month}.', { month: n.label })) + ' ' +
+        return '<p>⚠️ ' + esc(n.seasonal ? tr("At last year's pace the money runs out in {month}.", { month: Calendar.label(n.month, 'loc') }) : tr('At this pace the money runs out in {month}.', { month: Calendar.label(n.month, 'loc') })) + ' ' +
           (n.room > 0 ? '<button class="btn small" data-act="loan">' + esc(tr('Take a loan')) + ' ▸</button>' : esc(Debt.noLoanText(n.canSell !== false))) + '</p>';
       }
       if (n.kind === 'rate') return '<p>⚠️ ' + esc(tr('Rank {n} is close: the loan interest will rise from {a} % to {b} % a year, {money} more a month.', { n: n.rank, a: pct(n.from), b: pct(n.to), money: fmtMoney(n.monthly) })) + '</p>';
@@ -170,7 +170,7 @@ const NightReport = (() => {
     }
     const idleRw = Runways.idle();       // round 4b · I6: a runway that carries no flights
     if (idleRw.length) items.push('🚧 ' + esc(tr('{name} has no taxiway to a stand: no flights use it', { name: Runways.label(idleRw[0]) })));
-    if ((r.letters || []).indexOf('passengersFall') >= 0) items.push('📉 ' + esc(tr('The passengers are turning away: queues, delays and lost flights; fix the bottlenecks')));
+    if ((r.letters || []).indexOf('passengersFall') >= 0) items.push('📉 ' + esc(tr('The passengers choose other airports: queues, delays and lost flights; fix the bottlenecks')));
     if ((r.letters || []).indexOf('airlinesFall') >= 0) items.push('📉 ' + esc(tr('The airlines are unhappy and may leave: look at their moods in Airlines')));
     if (game.meters.neighbours !== null && Meters.curfew()) { const c = Meters.curfew(); items.push('🌙 ' + esc(tr('Night curfew: flights only {from}–{to}', { from: Calendar.clock(c[0]), to: Calendar.clock(c[1]) }))); }
     if (r.risks && game.meters.safety < SAFETY_WARN) {
@@ -194,7 +194,7 @@ const NightReport = (() => {
     // (round 7 · Д+Е) a terminal with its number when two of a kind stand (bTitle)
     const nm = (c) => { const b = run.byId.get(c.id); return b ? bTitle(b) : tr(c.name); };
     for (const c of r.completed) items.push('✅ ' + esc(tr('{name} is ready', { name: nm(c) })));
-    for (const c of r.building.slice(0, 3)) items.push('🏗️ ' + esc(tr('{name}: {n} nights left', { name: nm(c), n: c.left })));
+    for (const c of r.building.slice(0, 3)) items.push('🏗️ ' + esc(tr('{name}: {n} night left|{name}: {n} nights left', { name: nm(c), n: c.left })));
     if (r.offer) items.push('✉️ ' + esc(tr('{name} wants to fly here', { name: name(r.offer.airline) })));
     // the rest: airlines that grew or cut a flight (one line: "+5 grew, −8 cut a flight"; one or two airlines by name), the brands' new shops
     if (r.airlines) {
@@ -232,7 +232,7 @@ const NightReport = (() => {
       h += '<div class="letter"><b>✉️ ' + esc(tr('A letter from the owner')) + '</b><p>' + esc(letterText(L)) + '</p>';
       // round 4 · B25: what is missing and when the plus comes
       if (L.kind === 'count' || L.kind === 'grace') {
-        h += '<p class="muted">' + esc(tr('Short: {money}.', { money: fmtMoney(L.short) }) + ' ' + (L.plusLabel ? tr('By the season the plus comes in {month}.', { month: L.plusLabel }) : tr('No month with a plus is in sight at this pace.'))) + '</p>';
+        h += '<p class="muted">' + esc(tr('Short: {money}.', { money: fmtMoney(L.short) }) + ' ' + (L.plusLabel ? tr('By the season the plus comes in {month}.', { month: Calendar.label(L.plus, 'loc') }) : tr('No month with a plus is in sight at this pace.'))) + '</p>';
       }
       // session 4 · A2: the bank is the first way out; round 4 · B17: with the bank at its limit the letter says it is not
       if (L.room > 0) h += '<p class="bank">🏦 ' + esc(tr('The bank would lend you {money}.', { money: fmtMoney(L.room) })) + ' <button class="btn small" data-act="loan">' + esc(tr('Take a loan')) + ' ▸</button></p>';

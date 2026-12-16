@@ -146,7 +146,7 @@ const Weather = {
       snow: tr('Snow is coming: the runways will need the ploughs'),
       frz: tr('Freezing rain: every departure needs de-icing'),
       fog: tr('Fog: without ILS the runway closes'),
-      storm: tr('A thunderstorm: the ramp stops while lightning is overhead'),
+      storm: tr('A thunderstorm: work on the apron stops while lightning is overhead'),
       gale: tr('A gale: a crosswind closes the runway sooner'),
       ash: tr('Volcanic ash: the sky is closed'),
       rain: tr('Rain')

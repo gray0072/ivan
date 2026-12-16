@@ -126,7 +126,7 @@ const Ranks = {
           const ways = curSite().runwayAxis ? tr('beside the existing ones (short, parallel or offset), or on land you buy') : tr('beside the existing ones (short, parallel or offset), on the other axis, or on land you buy');
           return count === 1 ? tr('The runway is full at {at}: build a second one {ways}', { at, ways }) : tr('The runways are full at {at}: build another one {ways}', { at, ways });
         }
-        const tower = !game.buildings.some((b) => b.type === 'towerL') && BUILDINGS.towerL.unlock <= game.rank ? ' · ' + tr('a large control tower adds movements') : '';
+        const tower = !game.buildings.some((b) => b.type === 'towerL') && BUILDINGS.towerL.unlock <= game.rank ? ' · ' + tr('a large control tower adds take-offs and landings') : '';
         return room === 'move' ? head + ': ' + tr('there is room for another runway only if you move one of the runways') + tower
           : head + ': ' + tr('there is no room for another runway on this map') + tower;
       }

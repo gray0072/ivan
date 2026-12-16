@@ -14,9 +14,9 @@
 // 10:40 — Backup servers would keep the others going"), the systems back at one moment one line, a cyber attack's systems no lines of their own.
 // Used by game.js, ui/hud.js, ui/opscenter.js (`live`, `News.failureText`).
 
-const WHY = { runway: 'no runway slot', wind: 'crosswind', dark: 'no runway lights', stand: 'no stand' };
+const WHY = { runway: 'no free runway time', wind: 'crosswind', dark: 'no runway lights', stand: 'no stand' };
 // (round 7 · З) the head of a mass diversion's summary, by its cause
-const DIVERT_HEAD = { runway: 'No runway slot', wind: 'Crosswind', dark: 'No runway lights', stand: 'No stand' };
+const DIVERT_HEAD = { runway: 'No free runway time', wind: 'Crosswind', dark: 'No runway lights', stand: 'No stand' };
 const QUEUE_NAMES = { checkin: 'Check-in', security: 'Security', passport: 'Passport' };
 
 const News = (() => {
@@ -117,7 +117,7 @@ const News = (() => {
   GameEvents.on('eventEnd', (e) => { if (live() && e.ev && e.text) news((e.ev.icon || '📣') + ' ' + e.text, 'eventEnd', 'eventEnd:' + e.ev.id); });
   GameEvents.on('ploughed', (e) => { if (live()) news('🚜 ' + (e.by === 'depot' ? tr('The ploughs clear the runway: closed {m} min', { m: e.minutes }) : tr('A hired contractor clears the runway: closed {m} min', { m: e.minutes })), 'ploughed'); });
   GameEvents.on('birdStrike', (e) => { if (live()) news('🐦 ' + tr('A bird strike: the repairs cost {money}', { money: fmtMoney(e.cost) }), 'birdStrike'); });
-  GameEvents.on('airprox', (e) => { if (live()) news('🚨 ' + tr('An airprox: the investigation costs {money}', { money: fmtMoney(e.cost) }), 'airprox'); });
+  GameEvents.on('airprox', (e) => { if (live()) news('🚨 ' + tr('A near miss in the air: the investigation costs {money}', { money: fmtMoney(e.cost) }), 'airprox'); });
   GameEvents.on('safetyClosed', (e) => { if (live()) news('🚫 ' + tr('Safety closes {what}: {fix}', { what: e.what === 'runway' ? tr('a runway') : tr('a terminal\'s security'), fix: e.fix }), 'safetyClosed'); });
   GameEvents.on('safetyReopened', () => { if (live()) news('✅ ' + tr('Safety is satisfied: open again'), 'safetyReopened'); });
   GameEvents.on('curfew', (e) => { if (live()) news('🌙 ' + (e.on ? tr('The town limits night flights') : tr('The night curfew is lifted')), 'curfew'); });
@@ -183,7 +183,7 @@ const News = (() => {
   on('backupSet', (e) => (state === 'playing' ? '💾 ' + (e.on ? tr('Backup servers: on from today') : tr('Backup servers switched off')) : null));   // (round 7 · Л)
   // (round 7 · Л) the systems back at one moment are one line
   on('systemUp', (e) => (Systems.level(e.dom) < 2 || e.i > 0 ? null : e.n > 1 ? '✅ ' + tr('{n} services work again', { n: e.n }) : '✅ ' + tr('{name} works again', { name: sysName(e.dom) })));
-  on('powerCut', (e) => '⚡ ' + (e.saved ? tr('A power cut: the backup power station kept the systems going') : tr('A power cut: {n} systems down', { n: e.systems })));
+  on('powerCut', (e) => '⚡ ' + (e.saved ? tr('A power cut: the backup power station kept the systems going') : tr('A power cut: {n} system down|A power cut: {n} systems down', { n: e.systems })));
 
   return { live, failureText, flushBurst, get burst() { return burst; } };
 })();

@@ -134,7 +134,7 @@ function inContext() {
     tryStand('a stand off the corner (in front of nothing)', at(-1), true);
     tryStand('a stand off the far corner', at(air.length), true);
     // a stand beside the flank needs apron there
-    const wrong = tr('Wrong side of the terminal: stands go on its airside');
+    const wrong = tr('Wrong side of the terminal: stands go on its plane side');
     for (const [nm, list] of [['the flank', flankA], ['the other flank', flankB], ['the road side', land]]) {
       const [x, y] = list[Math.floor(list.length / 2)];
       apronAt(x, y);
@@ -142,7 +142,7 @@ function inContext() {
     }
     // an apron tile: on the road side refused, on the flank fine
     const ar = placeCheck('apron', { x0: land[0][0], y0: land[0][1], x1: land[0][0], y1: land[0][1] });
-    check('terminal dir ' + d + ' · an apron tile on the road side is refused', !ar.ok && ar.reason === tr('The terminal\'s road side: the apron goes on its airside'), [ar.ok, ar.reason]);
+    check('terminal dir ' + d + ' · an apron tile on the road side is refused', !ar.ok && ar.reason === tr('The terminal\'s road side: the apron goes on its plane side'), [ar.ok, ar.reason]);
     const af = placeCheck('apron', { x0: flankA[0][0], y0: flankA[0][1], x1: flankA[0][0], y1: flankA[0][1] });
     check('terminal dir ' + d + ' · an apron tile on the flank is fine', af.ok, [af.reason]);
   }

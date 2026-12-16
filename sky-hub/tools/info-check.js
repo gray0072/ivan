@@ -57,7 +57,7 @@ function tests() {
   check('D17: at rank 2 no rank in the sentence', !/\(rank/.test(Airlines.holdBack().text), Airlines.holdBack().text);
   game.stats.dutyAvg = 0.04;
   h = Airlines.holdBack();
-  check('D17: 4 % → only the newcomers wait (limit 3 %)', h && !h.growth && /No new airline asks/.test(h.text) && /limit 3 %/.test(h.text), h);
+  check('D17: 4 % → only the newcomers wait (limit 3 %)', h && !h.growth && /No new offers: the duty officer/.test(h.text) && /limit 3 %/.test(h.text), h);
   game.stats.dutyAvg = 0.02;
   check('D17: 2 % → nothing held back', Airlines.holdBack() === null);
   game.stats.dutyAvg = 0.5;
