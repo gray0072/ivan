@@ -58,7 +58,7 @@ const TEXT_SV = {
   "A power cut: the backup power station kept the systems going": "Strömavbrott: reservkraftverket höll systemen igång",
   "A power cut: the desks work slowly and the systems go down": "Strömavbrott: diskarna arbetar långsamt och systemen går ner",
   "A power cut: {n} system down|A power cut: {n} systems down": "Strömavbrott: {n} system ur drift",
-  "A queue stays long and every desk of it is open: it needs more counters, lanes or booths, or a bigger terminal. The red badge in the bar shows where.": "En kö förblir lång fast allt är öppet: det behövs fler diskar, filer eller bås, eller en större terminal. Det röda märket högst upp visar var.", // context: first-time hint for a queue that cannot be cut by opening more desks
+  "A queue stays long and every desk of it is open: it needs more counters, lanes or booths, or a bigger terminal. The red badge at the top left shows where.": "En kö förblir lång fast allt är öppet: det behövs fler diskar, filer eller bås, eller en större terminal. Det röda märket uppe till vänster visar var.", // context: first-time hint for a queue that cannot be cut by opening more desks
   "A runway only along the valley, its length limited; wind and fog, a harder approach (fewer flights an hour)": "En bana bara längs dalen, med begränsad längd; vind och dimma, en svårare inflygning (färre flyg i timmen)",
   "A second runway": "En andra bana",
   "A smaller energy bill, a greener score": "En lägre elräkning, ett grönare betyg",
@@ -1239,8 +1239,8 @@ const TEXT_SV = {
   "Promotion started: demand ×{x} for {n} months": "Lågsäsongsrabatten har startat: efterfrågan ×{x} i {n} månad|Lågsäsongsrabatten har startat: efterfrågan ×{x} i {n} månader",
   "Teams are open: hire one for {service} and its tasks leave your tray. A loan (🪙 Money) pays for the second terminal.": "Team är öppna: anställ ett för {service} så lämnar dess uppgifter uppgiftslistan. Ett lån (🪙 Pengar) betalar den andra terminalen.",
   "Earned this month": "Intjänat i månaden",
-  "Grants and refunds, not counted": "Bidrag och återbetalningar räknas inte",
-  "Building, systems and programmes, not counted": "Byggen, system och program räknas inte",
+  "Grants and refunds": "Bidrag och återbetalningar",
+  "Building, systems and programmes": "Byggen, system och program",
   "{label}: demand ×{k}": "{label}: efterfrågan ×{k}",
   "The bank would lend you {money}.": "Banken skulle låna ut {money} till dig.",
   "Take a loan": "Ta ett lån",
@@ -1465,7 +1465,7 @@ const TEXT_SV = {
   "some runways are closed": "en del banor är stängda",
   "Strong crosswind until {to}: {what}": "Kraftig sidvind till {to}: {what}",
   "Take-offs and landings an hour": "Starter och landningar i timmen",
-  "Closed in a strong wind from": "Stängd vid kraftig vind från",
+  "Closed only in a strong wind from": "Stängd bara vid kraftig vind från",
   "In a gale also from": "Vid storm även från",
   "No room for {len} m on this map: it cannot be done here": "Det finns inte plats för {len} m på den här kartan: det går inte att göra här",
   "Runway closed by crosswind": "Bana stängd av sidvind",
@@ -1748,7 +1748,7 @@ const TEXT_SV = {
   "tightest: {what}": "trängst: {what}",
   "{n} an hour at {h}:00, it takes {m}": "{n} i timmen kl. {h}:00, den tar {m}",
   "Passengers an hour at the busy hour against what the terminal can take, by today's flights (or this month's schedule). Amber from {a} %, red above {b} %: a queue forms there.": "Passagerare i timmen i rusningstimmen mot vad terminalen klarar, efter dagens flyg (eller månadens tidtabell). Gult från {a} %, rött över {b} %: där bildas kö.",
-  "Build it first: nothing flies without a runway. Build a longer one when airlines with bigger aircraft want to come, and a second one when the first is full at the busy hours.": "Bygg den först: inget flyger utan bana. Bygg en längre när flygbolag med större flygplan vill komma, och en andra när den första är full under rusningstimmarna.",
+  "Nothing flies without a runway. Build a longer one when airlines with bigger aircraft want to come, and a second one when the first is full at the busy hours.": "Inget flyger utan bana. Bygg en längre när flygbolag med större flygplan vill komma, och en andra när den första är full under rusningstimmarna.",
   "Links the stands to a runway: a stand with no taxiway to one carries no flights": "Kopplar uppställningsplatserna till en bana: en plats utan taxibana dit får inga flyg",
   "Draw it from the apron to the runway right after them: a stand that no taxiway joins to a runway is never used. A second taxiway does not add flights.": "Dra den från plattformen till banan direkt efter dem: en uppställningsplats som ingen taxibana kopplar till en bana används aldrig. En andra taxibana ger inga fler flyg.",
   "Stands are built on the apron: pave it on the terminal's plane side before the stands. Pave more when it runs out of free tiles for new stands.": "Uppställningsplatserna byggs på plattformen: asfaltera den på terminalens sida mot planen före platserna. Asfaltera mer när de lediga rutorna för nya platser tar slut.",
@@ -2284,4 +2284,21 @@ const TEXT_SV = {
   "The tasks are done: back to {n}×": "Uppgifterna är klara: tillbaka till {n}×",
   "Ground services": "Markservice", // context: the build bar's tab with the fuel farm, the fire station and the other service buildings (not the 👷 Services screen)
   "IT's chief and its morale make breakdowns rarer and shorter.": "IT-chefen och avdelningens moral gör haverier ovanligare och kortare.", // context: help line under a failure
+  "Works once the next steps of the build guide are done": "Fungerar när byggguidens nästa steg är klara",
+  "Needed to open the airport": "Behövs för att öppna flygplatsen", // context: a part of the first airport: it pays nothing by itself, it is needed
+  "{n} when it is built": "{n} när den är byggd",
+  "Upkeep a month once built": "Underhåll i månaden när den är byggd",
+  "Staff once built": "Personal när den är byggd",
+  "No: one is being built; it gives category {n}": "Nej: en byggs redan; den ger kategori {n}",
+  "Working now: {n} of {m} (a stand works once a taxiway joins it to a runway)": "I drift nu: {n} av {m} (en uppställningsplats fungerar när en taxibana kopplar den till en bana)",
+  "Turn every hint off? Hints in the pause menu turns them on again.": "Stänga av alla tips? Tips i pausmenyn slår på dem igen.",
+  "Keep the hints": "Behåll tipsen",
+  "Turn them off": "Stäng av dem",
+  "Hints are off: Hints in the pause menu turns them on again": "Tipsen är avstängda: Tips i pausmenyn slår på dem igen",
+  "White band: the safety strip, keep it clear · orange to red: its noise · red houses: the neighbours who hear it": "Vitt band: skyddszonen, håll den fri · orange till rött: bullret · röda hus: grannarna som hör det",
+  "Short of room for its flights ({what}): the figures are cut": "Det saknas plats för dess flyg ({what}): siffrorna är nedskurna", // context: one line above an airline offer's buttons; {what} names what is short: the runway, C stands, a terminal's security
+  "What to build": "Vad du ska bygga",
+  "Not in this month's result:": "Ingår inte i månadens resultat:",
+  "On each map the white outline is the land you start with": "På varje karta är den vita ramen marken du börjar med",
+  "Fire category {n} now (a station gives {b}, each truck +1, up to {m})": "Brandkategori {n} nu (en station ger {b}, varje bil +1, högst {m})",
 };

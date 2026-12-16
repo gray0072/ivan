@@ -1,6 +1,6 @@
 # Sky Hub — playtest round 9 (2026-12-16): the findings
 
-Part of [SPEC.md](../SPEC.md): read its core first. **Status: groups 1 and 2 done (2026-12-16; group 1 with the owner's note on the speed); groups 3–5 to do.** Four test agents played the game after round 8 and reported what is unclear, illogical or broken; this file keeps their findings with the evidence, so the work can go group by group. When a group is done, write what was changed and why under it (as in `playtest-8.md`) and mark its items done.
+Part of [SPEC.md](../SPEC.md): read its core first. **Status: groups 1–3 done (2026-12-16; group 1 with the owner's note on the speed); groups 4 and 5 to do.** Four test agents played the game after round 8 and reported what is unclear, illogical or broken; this file keeps their findings with the evidence, so the work can go group by group. When a group is done, write what was changed and why under it (as in `playtest-8.md`) and mark its items done.
 
 Who tested:
 
@@ -112,6 +112,28 @@ Checked: `node tools/i18n-check.js sky-hub` (all translated), `data-texts-check`
 40. **New game:** the site preview's white outline is not explained ("white outline: your land"); the difficulty is chosen on the start screen and again in step 3; "Closed in a strong wind from N NE E S SW W" next to "8 % of the time" reads as a contradiction ("from these directions, in strong wind only").
 
 Also: the red alert chip lies over the first tray card at 1440 × 900, and the hint says "The red badge in the bar shows where" while it is in no bar (→ "at the top left"; see item 49).
+### Group 3 — what was changed (done 2026-12-16)
+
+- **23.** `ui/placing.js` `onHover`: a pointer over anything but `#map` (and no drag) hides the ghost and its tip.
+- **24.** While the build guide leads (rank 1, no airline, the airport not working: `guiding()`), the warnings its next steps clear ("No apron on the plane side", "Not connected to a runway", "No road", "The road does not reach the highway") and the terminal's lacks become one calm line, "Works once the next steps of the build guide are done"; no lacks banner after placing.
+- **25.** The first airport's parts (`FIRST_PARTS` in `constants.js`) say "🧱 Needed to open the airport" in the build panel instead of a payback while the airport is not open; the runway's text starts "Nothing flies without a runway.".
+- **26.** The fire station and the snow depot (`FRONT_LOOKS_ONLY`) get no facing note; for other buildings "turn it" only when a turned footprint fits on free ground. A station or tower under construction counts ("No: one is being built; it gives category 6"); its card says "6 when it is built", "Upkeep a month once built" and "Staff once built". With no aircraft yet the fire line ends without "your biggest aircraft needs 0".
+- **27.** The stands' panel adds "Working now: {n} of {m} (a stand works once a taxiway joins it to a runway)" when fewer work than are built.
+- **28.** "No more hints" asks first ("Keep the hints" / "Turn them off"); after that a banner says how to turn them on again.
+- **29.** The runway's tip ends with the legend: the white safety strip, the orange-to-red noise, the red houses.
+- **30.** The offer's warning names what is short ("the runway", "C stands", "domestic terminal: hall") with a "What to build ▸" button.
+- **31, 32.** Airlines hides "No airline yet…" while an offer is open; Development's advice for the airlines ask only with an open offer.
+- **33.** Services: the callout's price is "80 k + 180 k a month"; the ladder steps show their names (no second price); the open service's own Hire button is the only one; passport control only with an international terminal or a level. Money's charges only for the kinds with a terminal (built or being built).
+- **34.** The night report's income and costs get an "Other" line for the rest; "Not in this month's result:" stands above "Grants and refunds", "Building, systems and programmes", "Loan taken", "Loan repaid".
+- **35.** `PACE_LOOKAHEAD` 10 → 5 game minutes: "a task is coming" only just before it; the "back to normal speed" banner has no "+N more". Not done: more kinds of tasks early (a design change, left for later).
+- **36.** Continue with nothing built keeps the start hold, opens the Terminals tab and says "Start with a terminal: pick the domestic terminal below".
+- **37.** The meters show "–" until the first flight (the HUD, its pop-up and the night report).
+- **38.** The stands' icon is 🛩️ in the asks, the hints and the cards.
+- **39.** The ask line wraps (two lines at most) and its parts wrap under it; the badge keeps its place.
+- **40.** New game: "On each map the white outline is the land you start with"; the start screen's difficulty box is hidden (step 3 chooses it); the runway card says "Closed only in a strong wind from".
+- Also: the queue hint says "The red badge at the top left shows where."
+
+Checked: the Node checks (`tools/*-check.js`, the tests that quoted the changed texts updated), `i18n-check` (all translated), `data-texts-check`, `tools/shots-round9.js` on the desktop in English (the tip over the map and the bar, the guide's calm line, the runway legend and panel, the fire card, the meters, the hints question, Services, Money, the night report).
 
 ## Group 4 — layout and graphics
 

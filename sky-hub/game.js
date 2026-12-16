@@ -240,6 +240,13 @@ function continueGame() {
   if (game.over) { showBankrupt(); return; }
   startPlaying();
   Hints.start();
+  // (round 9 · 36) a game left before its first building goes on as a new one does: the start hold, the Terminals tab, the same banner
+  if (!game.buildings.length) {
+    holdStart(true);
+    BuildBar.setTab('terminals');
+    Hud.banner(tr('Start with a terminal: pick the domestic terminal below'));
+    return;
+  }
   Hud.banner(tr('⏸ Paused where you left off: press ▶ or Space'));
 }
 function askNew() {

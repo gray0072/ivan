@@ -510,7 +510,7 @@ function spotFor(toolId) {
     for (let dir = 0; dir < 4; dir++) {
       // (it works there: nothing it needs is missing, it faces its pavement; a clearing of a few trees is fine, a hill to level or water to fill is not)
       const c = checkBuilding(tool.type, { x, y, dir }, { ignoreMoney: true });
-      if (c.ok && c.fp && !needsWarnings(tool.type, c.fp, c.fp.dir).length && !Facing.note(tool.type, c.fp, c.fp.dir)
+      if (c.ok && c.fp && !needsWarnings(tool.type, c.fp, c.fp.dir).length && !Facing.wrongWay(tool.type, c.fp, c.fp.dir)
         && !(c.total > BUILDINGS[tool.type].price * priceMul() * SPOT_EXTRA_MAX)) { best = { x, y, dir, d }; break; }
     }
   }

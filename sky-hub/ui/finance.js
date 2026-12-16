@@ -258,7 +258,9 @@ const FinanceScreen = (() => {
       }
       return n ? Math.round(s / n) : null;
     };
-    for (const kind of TERMINAL_KIND_ORDER) {
+    // (round 9 · 33) the charges of the kinds that have a terminal (built or being built); the domestic one while there is none
+    const has = TERMINAL_KIND_ORDER.filter((k) => game.buildings.some((b) => b.type === 'terminal' && b.kind === k));
+    for (const kind of has.length ? has : [TERMINAL_KIND_ORDER[0]]) {
       const lv = game.charges[kind], mood = moodOf(kind);
       h += '<div class="chRow"><span>' + esc(trIn('terminal', TERMINAL_KINDS[kind].name)) +
         (mood === null ? '' : ' <small class="mood ' + (mood >= GROW_MOOD ? 'ok' : mood >= LEAVE_MOOD + 10 ? 'mid' : 'bad') + '" title="' + esc(tr('The airlines here: their mood. Below {g} they stop growing, below {l} they cut flights.', { g: GROW_MOOD, l: LEAVE_MOOD })) + '">' + esc(tr('mood {n}', { n: mood })) + '</small>') +

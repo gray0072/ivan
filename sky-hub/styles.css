@@ -1013,7 +1013,7 @@ button.chip.rank { font-family: inherit; color: #fff; text-align: left; }
 .askIcon { font-size: 16px; flex: 0 0 auto; }
 .askMain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .askText { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.askProg { display: flex; align-items: center; gap: 6px; }
+.askProg { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .askProg .bar { flex: 1; height: 4px; max-width: 170px; }
 .askProg .bar span { display: block; height: 100%; border-radius: 2px; background: #9fd3ff; }
 .askProg small { font-size: 11px; color: #9fb0c3; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -1021,8 +1021,9 @@ button.chip.rank { font-family: inherit; color: #fff; text-align: left; }
 .askProg { flex-wrap: wrap; }
 .askProg small.long { flex: 1 1 100%; min-width: 0; white-space: normal; line-height: 1.25; overflow-wrap: anywhere; }
 /* (round 6 · group 6) what the ask still needs, step by step: the first step in one line, a tap shows all of them */
-.askHow { font-size: 11px; line-height: 1.25; color: #ffcc80; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
-.askHow.wide { white-space: normal; overflow-wrap: anywhere; }
+/* (round 9 · 39) it wraps, up to two lines: "Now accept the airline's offer (Airlin…" was cut */
+.askHow { font-size: 11px; line-height: 1.25; color: #ffcc80; white-space: normal; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; cursor: pointer; }
+.askHow.wide { white-space: normal; overflow-wrap: anywhere; display: block; }
 .askGrant { flex: 0 0 auto; color: #ffd54f; font-size: 12px; white-space: nowrap; }
 .askNo { flex: 0 0 auto; height: 26px; min-width: 26px; padding: 0 8px; border: 0; border-radius: 13px; background: rgba(255,255,255,0.08); color: #9fb0c3; font-size: 11px; cursor: pointer; }
 .askNo:hover { color: #fff; }
@@ -1172,7 +1173,7 @@ button.devItem:hover, button.devItem:focus-visible { border-color: rgba(255,213,
 #hint p { margin: 0; color: #e8eef5; white-space: pre-line; }
 #hint .hActs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 6px; }
 #hint .btn.small { min-height: 28px; padding: 0 12px; font-size: 12px; }
-#hint .hOff { border: 0; padding: 2px 0; background: none; color: #8fa3b6; font-size: 11px; text-decoration: underline; cursor: pointer; }
+#hint .hOff { margin-left: auto; border: 0; padding: 2px 0; background: none; color: #8fa3b6; font-size: 11px; text-decoration: underline; cursor: pointer; }
 #hint .hOff:hover { color: #fff; }
 #hint .x { flex: 0 0 auto; width: 24px; height: 24px; font-size: 11px; }
 /* the tool a hint suggests, and its tab */
@@ -1720,7 +1721,8 @@ details.devFold > p.fine { margin: 0 12px 6px; }
 .askGiveUp.sure { padding: 4px 10px; border-radius: 12px; background: #c62828; color: #fff; text-decoration: none; font-weight: 600; }
 .ask.open { border-color: rgba(255,213,79,0.6); }
 /* the first ask's basics: an icon each, ✔ done, ⏳ being built, ⚠️ built but not working, dimmed missing */
-.askParts { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; }
+/* (round 9 · 39) the parts wrap inside the pill instead of running under the grant (the "+10 M" lay over the ✈) */
+.askParts { display: inline-flex; flex-wrap: wrap; max-width: 100%; gap: 4px 6px; align-items: center; font-size: 14px; }
 .askParts .part { position: relative; display: inline-flex; align-items: center; }
 .askParts .part.missing { opacity: 0.4; }
 .askParts .part i { font-style: normal; font-size: 10px; margin-left: 1px; }
@@ -1835,3 +1837,6 @@ table.progTable td small { display: block; font-size: 11.5px; line-height: 1.3; 
 .askPartNames .part.missing { opacity: 0.55; }
 .askPartNames .part i { font-style: normal; font-size: 10px; margin-left: 1px; }
 .finFold h4 { margin: 8px 0 0; font-size: 13px; color: #cfe3f5; }
+
+/* (round 9 · 40) the start menu's difficulty row is not shown: the New game's step 3 chooses it */
+.menuDiffBox[hidden] { display: none; }

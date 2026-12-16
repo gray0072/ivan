@@ -8,6 +8,7 @@
 //   · Facing.best(type, kind, cx, cy, fallback)  the dir that turns a building's front to the pavement it touches (the ghost
 //     and the minimal airport use it, so a building is built with its doors on the right side without a tap on ⟳ / T);
 //   · Facing.note(type, fp, dir)                 the ghost's soft warning when it touches the pavement only with its back or flank;
+//   · Facing.wrongWay(type, fp, dir)             the spot finder's strict test: the front meets nothing, another side of the footprint would
 //   · Facing.standZone(fp) / Facing.apronZone(x, y)   the wrong places beside a terminal for a stand and for an apron tile;
 //   · Facing.standCells(type, self)              the free apron tiles a stand of that type (or the stand `self` being moved) can
 //     go on, as [x, y] — the tiles the map lights while a stand is placed or moved (round 6 · group 1);
@@ -65,13 +66,29 @@ const Facing = {
     }
     return best;
   },
+  // the spot finder's strict test (sim/placement.js): its front meets nothing while another side of the same footprint would
+  wrongWay(type, fp, dir) {
+    const j = this.joins(type);
+    if (!j || !j.front || this.count(fp, dir, j.front) > 0) return false;
+    return [0, 1, 2, 3].some((d) => d !== dir && this.count(fp, d, j.front) > 0);
+  },
   // the ghost's note: a building that meets its pavement only with its flank or its back ('' when its front is right or it meets
   // nothing yet)
   note(type, fp, dir) {
     const j = this.joins(type);
     if (!j || !j.front) return '';
+    if (FRONT_LOOKS_ONLY.indexOf(type) >= 0) return '';      // (round 9 · 26) it works whichever way it faces
     if (this.count(fp, dir, j.front) > 0) return '';
-    const others = [0, 1, 2, 3].filter((d) => d !== dir && (this.count(fp, d, j.front) > 0));
+    // (round 9 · 26) a turn changes the footprint (3 × 2 → 2 × 3): only a turn whose own footprint, about the same centre, would face
+    // the pavement and stand on free ground is worth saying
+    const cx = fp.x + fp.w / 2, cy = fp.y + fp.h / 2;
+    const others = [0, 1, 2, 3].filter((d) => {
+      if (d === dir) return false;
+      const sz = footprint(type, { dir: d }), f2 = { x: Math.floor(cx - sz.w / 2 + 0.5), y: Math.floor(cy - sz.h / 2 + 0.5), w: sz.w, h: sz.h };
+      if (f2.x < 0 || f2.y < 0 || f2.x + f2.w > game.W || f2.y + f2.h > game.H) return false;
+      if (rectTiles(f2.x, f2.y, f2.x + f2.w - 1, f2.y + f2.h - 1).some(([x, y]) => game.layer[idx(x, y)] !== L_NONE || (run.occ[idx(x, y)] && !(x >= fp.x && x < fp.x + fp.w && y >= fp.y && y < fp.y + fp.h)))) return false;
+      return this.count(f2, d, j.front) > 0;
+    });
     if (!others.length) return '';
     return tr('Its front faces away from the {what}: turn it (⟳ or T)', { what: j.front === 'road' ? tr('road') : j.front === 'apron' ? tr('apron') : tr('taxiway or apron') });
   },

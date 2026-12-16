@@ -165,7 +165,12 @@ const BuildInfo = {
         L.push(tr('A stand of code {code} parks: {names}', { code, names: this.names(types, 5) + (at < 2 ? ' ' + tr('(and the smaller ones)') : '') }));
         L.push(at >= 1 ? tr('A jet bridge on it (an upgrade of its card, {price}) boards and unloads faster; the long-haul airlines need one on an E or F stand', { price: M(BUILDINGS.standC.upgrades.bridge.price * priceMul()) }) : tr('A jet bridge on it (an upgrade of its card, {price}) boards and unloads faster', { price: M(BUILDINGS.standC.upgrades.bridge.price * priceMul()) }));
         const fl = this.flightsOf((a) => a.code === code);
-        L.push(tr('Your stands: {c} C · {e} E · {f} F. Flights a day of aircraft of code {code} here: {n}', { c: sc.C, e: sc.E, f: sc.F, code, n: fl }));
+        // (round 9 · 27) the stands built, as the panel's "built" count; how many work when fewer do (no taxiway to a runway yet)
+        const bc = { C: 0, E: 0, F: 0 };
+        for (const b of game.buildings) if (STAND_TYPES[b.type] && Construction.working(b)) bc[b.type.slice(-1)]++;
+        L.push(tr('Your stands: {c} C · {e} E · {f} F. Flights a day of aircraft of code {code} here: {n}', { c: bc.C, e: bc.E, f: bc.F, code, n: fl }));
+        const work = sc.C + sc.E + sc.F, all = bc.C + bc.E + bc.F;
+        if (work < all) L.push(tr('Working now: {n} of {m} (a stand works once a taxiway joins it to a runway)', { n: work, m: all }));
         const names = STAND_CODES.slice(0, at + 1).map((x) => 'stand' + x);
         const h = this.shortHours((s) => names.indexOf(s.res) >= 0);
         if (h) yes(tr('Yes: stands are short at {at}', { at: h }));
@@ -180,7 +185,7 @@ const BuildInfo = {
         const rws = Runways.list().length, base = RUNWAY_MOVES_HOUR;
         if (type === 'towerS') {
           L.push(tr('No flights without a tower: it clears {n} take-offs and landings an hour on each runway', { n: base }));
-          if (built) no(tr('No: one tower serves the whole airport; a large one adds take-offs and landings')); else yes(tr('Yes: nothing flies without it'));
+          if (built || c.queued) no(tr('No: one tower serves the whole airport; a large one adds take-offs and landings')); else yes(tr('Yes: nothing flies without it'));
         } else {
           const have = Runways.capacity(), after = have * (game.buildings.some((b) => b.type === 'towerL' && !b.build) ? 1 : TOWER_L_X);
           L.push(tr('Take-offs and landings an hour on each runway × {x}: from {a} to {b}', { x: TOWER_L_X, a: base, b: Math.round(base * TOWER_L_X) }));
@@ -194,10 +199,13 @@ const BuildInfo = {
       }
       case 'fire': {
         const cat = fireCategory(), need = Meters.fireNeed(), max = FIRE_CATEGORY_BASE + BUILDINGS.fire.upgrades.trucks.max;
-        L.push(tr('Fire category {n} now (a station gives {b}, each truck +1, up to {m}); your biggest aircraft needs {k}', { n: cat, b: FIRE_CATEGORY_BASE, m: max, k: need }));
-        if (cat >= need) no(tr('No: the category is enough for the aircraft that fly here; a long-haul airline needs {a} or {b}', BuildInfo.wideFire()));
+        if (need > 0) L.push(tr('Fire category {n} now (a station gives {b}, each truck +1, up to {m}); your biggest aircraft needs {k}', { n: cat, b: FIRE_CATEGORY_BASE, m: max, k: need }));
+        else L.push(tr('Fire category {n} now (a station gives {b}, each truck +1, up to {m})', { n: cat, b: FIRE_CATEGORY_BASE, m: max }));
+        // (round 9 · 26) a station still built counts: no "nothing flies without" and no trucks counted from category 0
+        if (!built && c.queued) no(tr('No: one is being built; it gives category {n}', { n: FIRE_CATEGORY_BASE }));
+        else if (cat >= need) no(tr('No: the category is enough for the aircraft that fly here; a long-haul airline needs {a} or {b}', BuildInfo.wideFire()));
         else yes(tr('Yes: {n} more trucks would reach category {k}', { n: need - cat, k: need }));
-        if (!built) out.more = { need: true, text: tr('Yes: nothing flies without a fire station') };
+        if (!built && !c.queued) out.more = { need: true, text: tr('Yes: nothing flies without a fire station') };
         break;
       }
       case 'fuel': {
@@ -366,6 +374,11 @@ const BuildInfo = {
         }
       }
     } catch (e) { out.pays = null; }
+    // (round 9 · 25) a part of the first airport (the "Open the airport" ask: CONST first ask's tools) pays nothing by itself
+    // before the airport works: it is needed, not an investment
+    if (FIRST_PARTS.indexOf(type) >= 0 && game.rank <= 1 && !game.buildings.some((b) => b.type === type && Construction.working(b)) && !Market.works().ok) {
+      out.pays = { months: Infinity, pays: true, need: true, text: tr('Needed to open the airport') };
+    }
     return out;
   }
 };

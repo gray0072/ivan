@@ -111,7 +111,7 @@ const DAY_WEIGHT = 0.5;         // the played day's result sets this share of th
 const DAY_SCORE_MIN = 0.25;     // the played day's score counts at least this much (a disastrous day does not divide by 0)
 const DAY_SCORE_W = { tasks: 0.3, onTime: 0.35, queues: 0.2, bags: 0.15 };   // what makes the day's score
 const QUEUE_OK_MIN = 10;        // minutes of queue a passenger takes calmly (the day's queue score falls above it)
-const PACE_LOOKAHEAD = 10;      // game minutes ahead a task for the player's hands keeps the busy pace …
+const PACE_LOOKAHEAD = 5;       // game minutes ahead a task for the player's hands keeps the busy pace … (round 9 · 35: 10 → 5, "A task is coming" stood 20 s with nothing to do)
 const PACE_COOLDOWN = 4;        // … and after the tray empties (the player sees what the tap did; no whiplash) (round 2 · T1: 5 → 4 with idle 6 → 4 s an hour: rank 6 ≈ 25 min sooner; 3 broke Hard — the tasks came in a faster pace)
 const AUTO_SLOW_TASKS = 3;      // Easy: with this many tasks in the tray the game slows down …
 const AUTO_SLOW_X = 2;          // … to this × the real seconds of a game hour
@@ -763,6 +763,10 @@ const MINIMAL_AIRPORT = {       // the smallest airport that works (tools/minima
   tools: { runway1800: 1, standC: 3, towerS: 1, fire: 1, terminalDom: 1, parking: 1 },
   tiles: { taxiway: 2, apron: 8, road: 13 }
 };
+// (round 9 · 25) the parts of the first airport (the "Open the airport" ask): before it works their panel says "Needed to open the airport", not a payback
+// (round 9 · 26) buildings whose front changes nothing in the game (the fire station and the snow depot work facing any way): no "turn it" note
+const FRONT_LOOKS_ONLY = ['fire', 'snowDepot'];
+const FIRST_PARTS = ['runway', 'terminal', 'standC', 'towerS', 'fire'];
 const FIRST_RESERVE = 10 * MIO; // the cash the first months of upkeep need after the smallest airport is built (× the country's prices): the start loan covers the gap plus this
 const CONFIRM_SHARE = 0.25;     // a line, a rectangle or a purchase that costs more than this share of the money asks "Build for X?" first
 const CONFIRM_KEEP = 10 * MIO;  // … or leaves less than this (× the country's prices) in the bank (round 5 · H8: was 15, above all the cash of a Hard start: every stroke of 3–5 M asked "Only X would be left") …

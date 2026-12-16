@@ -65,7 +65,13 @@ const AirlinesScreen = (() => {
         '<div class="btnRow"><button class="btn secondary" data-offer="no">' + esc(tr('Not now')) + '</button></div></div>';
     }
     // (final pass, rule 1: two paragraphs stood above the buttons) one short line when the airport is short of room; the explanations are folded under the table
-    if (ev && ev.full) h += '<p class="warn short">⚠️ ' + esc(tr('Short of room for its flights: the figures are cut')) + '</p>';
+    // (round 9 · 30) what is short, by name (the runway, C stands, a terminal's security …), and the way to the bottlenecks
+    if (ev && ev.full) {
+      const what = (ev.shortWhat || []).map((x) => x.res === 'runway' ? tr('the runway') : /^stand[CEF]$/.test(x.res) ? tr('{code} stands', { code: x.res.slice(-1) })
+        : (x.term && run.byId.get(x.term) ? Market.termLabel(run.byId.get(x.term)) + ': ' : '') + (Market.resWord(x.res) || x.res)).filter(Boolean);
+      h += '<p class="warn short">⚠️ ' + esc(what.length ? tr('Short of room for its flights ({what}): the figures are cut', { what: what.join(', ') }) : tr('Short of room for its flights: the figures are cut')) +
+        ' <button class="btn small" data-act="blocks">' + esc(tr('What to build')) + ' ▸</button></p>';
+    }
     // (round 6 · group 6) the terms to choose from: what each gives now and later, in the airport's own money; round 7 · Д+Е: the sums in one table under the terms
     const T = Airlines.terms(o), keys = Object.keys(T), H = OFFER_HORIZONS;
     const best = {};
@@ -110,7 +116,7 @@ const AirlinesScreen = (() => {
     // who flies here
     const ids = Object.keys(game.airlines);
     h += '<h3>' + esc(tr('Flying here')) + (ids.length ? ' (' + ids.length + ')' : '') + '</h3>';
-    if (!ids.length) h += '<p class="muted">' + esc(tr('No airline yet. The first offer comes once the airport works: a terminal, a stand, a runway, a tower and a fire station.')) + '</p>';
+    if (!ids.length && !game.offer) h += '<p class="muted">' + esc(tr('No airline yet. The first offer comes once the airport works: a terminal, a stand, a runway, a tower and a fire station.')) + '</p>';
     else {
       // (round 5 · J4) a filter by kind (chips with their counts) once the list is long
       const counts = {};

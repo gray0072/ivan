@@ -134,7 +134,7 @@ const NewGame = (() => {
           '<span class="pro">+ ' + esc(tr(S.pros)) + '</span><span class="con">− ' + esc(tr(S.cons)) + '</span>' +
           '<span class="btnRow"></span>' +
           '</div>';
-      }).join('') + '</div>';
+      }).join('') + '</div>' + '<p class="fine ngLegend">' + esc(tr('On each map the white outline is the land you start with')) + '</p>';    // (round 9 · 40)
       body.querySelectorAll('.pick[data-site]').forEach((card) => {
         const row = card.querySelector('.btnRow');
         const s = card.dataset.site;

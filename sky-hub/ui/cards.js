@@ -22,7 +22,7 @@ const Cards = (() => {
   let previewLen = 0, previews = {};   // round 6 · group 7: the length whose plan the map shows (the one under the pointer, else the first open one) and every length's plan, as the buttons computed them
 
   const ICON = {
-    runway: '🛬', terminal: '🏢', standC: '🅿️', standE: '🅿️', standF: '🅿️', towerS: '🗼', towerL: '🗼', fire: '🚒',
+    runway: '🛬', terminal: '🏢', standC: '🛩️', standE: '🛩️', standF: '🛩️', towerS: '🗼', towerL: '🗼', fire: '🚒',
     fuel: '⛽', snowDepot: '❄️', deice: '❄️', bagHall: '🧳', bagSystem: '🧳', power: '⚡', solar: '☀️', parking: '🚗',
     parkingL: '🚗', busStop: '🚌', rail: '🚆', cargo: '📦', hotel: '🏨', offices: '🏢'
   };
@@ -117,7 +117,7 @@ const Cards = (() => {
       html += row(tr('Closed by crosswind'), tr('{n} % of the time', { n: Math.round(crosswindClosed(b.axis) * 100) }));
       // playtest A35: which winds close it — the rose's directions across it, and the ones a gale adds
       const dirs = crosswindDirs(b.axis), more = crosswindDirs(b.axis, CROSSWIND_SIN_GALE).filter((k) => dirs.indexOf(k) < 0);
-      html += row(tr('Closed in a strong wind from'), dirs.map(compassName).join(' '));
+      html += row(tr('Closed only in a strong wind from'), dirs.map(compassName).join(' '));
       if (more.length) html += row(tr('In a gale also from'), more.map(compassName).join(' '));
       html += row(tr('Lights'), b.up && b.up.lights ? (b.up.ils ? tr('Lights and ILS') : tr('Lights')) : tr('None'));
       if (!b.build) {
@@ -135,15 +135,23 @@ const Cards = (() => {
       if (b.up && b.up.bridge) html += row(tr('Jet bridge'), tr('Yes'));
       html += TerminalCard.stand(b);
     } else if (b.type === 'fire') {
-      html += row(tr('Fire category'), String(FIRE_CATEGORY_BASE + ((b.up && b.up.trucks) || 0)));
+      const cat = String(FIRE_CATEGORY_BASE + ((b.up && b.up.trucks) || 0));
+      html += row(tr('Fire category'), Construction.working(b) ? cat : tr('{n} when it is built', { n: cat }));    // (round 9 · 26)
     } else if (b.type === 'fuel' && !b.build) {
       html += fuelRows();
     }
     // (round 6 · group 3) what it gives now and whether one more is needed (a car park: its income and costs)
     html += BuildInfoUI.cardHtml(b);
     const staff = Finance.staff(b), wage = WAGE_MONTH * countryDef().wage;
-    html += row(tr('Upkeep a month'), fmtMoney(Finance.upkeep(b)));
-    if (staff) html += row(tr('Staff'), tr('{n} · wages {money} a month', { n: staff, money: fmtMoney(staff * wage) }));
+    // (round 9 · 26) a building not working yet: the upkeep and the staff it will have (the tool said them), not 0
+    if (!Construction.working(b)) {
+      const st = b.type === 'terminal' ? TERMINALS[b.kind][b.size].staff : (BUILDINGS[b.type].staff || 0);
+      html += row(tr('Upkeep a month once built'), fmtMoney(b.value * (BUILDINGS[b.type].upkeep || 0) / MONTHS_PER_YEAR));
+      if (st) html += row(tr('Staff once built'), tr('{n} · wages {money} a month', { n: st, money: fmtMoney(st * wage) }));
+    } else {
+      html += row(tr('Upkeep a month'), fmtMoney(Finance.upkeep(b)));
+      if (staff) html += row(tr('Staff'), tr('{n} · wages {money} a month', { n: staff, money: fmtMoney(staff * wage) }));
+    }
     // the warnings
     for (const w of buildingWarnings(b)) html += '<p class="warn">⚠️ ' + w + '</p>';
     if (b.type === 'runway') for (const w of runwayNoiseLines(b)) html += '<p class="warn">⚠️ ' + w + '</p>';    // round 4b · I4

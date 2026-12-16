@@ -25,6 +25,7 @@ const Hints = (() => {
   const box = document.getElementById('hint');
   let cur = null;           // on screen: { id, icon, text, act, go, tool, event, until }
   let html = '';
+  let askOff = false;        // (round 9 · 28) "No more hints" pressed: the card asks before every hint goes
   let checkAt = 0, gapUntil = 0, startAt = 0, lastFrame = 0;
   const queue = [];         // the firsts waiting to show (ids)
 
@@ -124,7 +125,7 @@ const Hints = (() => {
       still: () => !!game.day && game.phase === 'day' && Passengers.longQueues().length > 0,
       make: () => {
         const q = Passengers.longQueues()[0];
-        return { icon: '⏳', text: tr('A queue stays long and every desk of it is open: it needs more counters, lanes or booths, or a bigger terminal. The red badge in the bar shows where.'),
+        return { icon: '⏳', text: tr('A queue stays long and every desk of it is open: it needs more counters, lanes or booths, or a bigger terminal. The red badge at the top left shows where.'),
           act: q ? tr('Open the terminal') : null, go: q ? () => Cards.open(q.b) : null };
       }
     },
@@ -210,7 +211,7 @@ const Hints = (() => {
         : step('airside', '🏗️', tr('The terminal\'s plane side must touch the apron: pour the apron up to it.'), 'apron');
     }
     const stands = B.filter((b) => STAND_TYPES[b.type]);
-    if (!stands.length) return step('stands', '🅿️', tr('Put stands on the apron: each one parks a plane. Three are a good start.'), 'standC');
+    if (!stands.length) return step('stands', '🛩️', tr('Put stands on the apron: each one parks a plane. Three are a good start.'), 'standC');
     if (!B.some((b) => b.type === 'runway')) return step('runway', '🛬', tr('Now the runway: pick the {len} runway and put it at the edge of your plot, along its long side, inside the outline, past the apron. The ghost shows the noise it would make over houses.', { len: tr('{n} m', { n: fmtNum(RUNWAY_LENGTHS[0]) }) }), 'runway1800');
     if (game.layer.indexOf(L_TAXIWAY) < 0) return step('taxiway', '🛣️', tr('Now a taxiway from the runway to the apron: drag it from the side of the runway to where the planes will park.'), 'taxiway');
     if (stands.every((b) => needsWarnings(b.type, b, b.dir, b).indexOf(unlinked) >= 0) || tw.every((w) => w.indexOf(unlinked) >= 0)) {
@@ -230,8 +231,12 @@ const Hints = (() => {
   // ---------- on screen ----------
   const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   function show(h) {
+    if (!cur || cur.id !== h.id) askOff = false;
     cur = h;
-    const s = '<span class="hIcon">' + h.icon + '</span><div class="hMain"><p>' + esc(h.text) + '</p><div class="hActs">' +
+    const s = askOff
+      ? '<span class="hIcon">' + h.icon + '</span><div class="hMain"><p>' + esc(tr('Turn every hint off? Hints in the pause menu turns them on again.')) + '</p><div class="hActs">' +
+        '<button class="btn small" data-hact="offNo">' + esc(tr('Keep the hints')) + '</button><button class="hOff" data-hact="offYes">' + esc(tr('Turn them off')) + '</button></div></div>'
+      : '<span class="hIcon">' + h.icon + '</span><div class="hMain"><p>' + esc(h.text) + '</p><div class="hActs">' +
       (h.act ? '<button class="btn small" data-hact="go">' + esc(h.act) + '</button>' : '') +
       '<button class="hOff" data-hact="off">' + esc(tr('No more hints')) + '</button></div></div>' +
       '<button class="x" data-hact="x" aria-label="' + esc(tr('Close')) + '">✖</button>';
@@ -261,7 +266,9 @@ const Hints = (() => {
     const h = cur;
     if (b.dataset.hact === 'go' && h.go) { if (h.event) { if (!PER_GAME[h.id]) mark(h.id); hide(); } h.go(); }
     else if (b.dataset.hact === 'x') { if (!PER_GAME[h.id]) mark(h.id); hide(); Sfx.click(); }
-    else if (b.dataset.hact === 'off') { setOn(false); Sfx.click(); }
+    else if (b.dataset.hact === 'off') { askOff = true; show(h); Sfx.click(); }
+    else if (b.dataset.hact === 'offNo') { askOff = false; show(h); Sfx.click(); }
+    else if (b.dataset.hact === 'offYes') { askOff = false; setOn(false); Hud.banner(tr('Hints are off: Hints in the pause menu turns them on again')); Sfx.click(); }
   });
   // under the banner while one shows over the same place (a phone in portrait), else under the HUD
   function place() {

@@ -38,7 +38,7 @@ const BUILDINGS = {
     unlock: { 1800: 1, 2500: 2, 3300: 4 },
     upkeep: 0.03, staff: 4, needs: [],
     gives: 'Where planes land and take off; the longer, the bigger the planes',
-    why: 'Build it first: nothing flies without a runway. Build a longer one when airlines with bigger aircraft want to come, and a second one when the first is full at the busy hours.',
+    why: 'Nothing flies without a runway. Build a longer one when airlines with bigger aircraft want to come, and a second one when the first is full at the busy hours.',
     upgrades: {
       lights: { name: 'Runway lights', price: 15 * MIO, unlock: 1, max: 1, staff: 1, gives: 'Flights in the dark' },
       ils: { name: 'ILS (landing in fog)', price: 15 * MIO, unlock: 2, max: 1, staff: 1, after: 'lights', gives: 'Landings in fog' }

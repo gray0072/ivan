@@ -38,7 +38,7 @@ const AskLine = (() => {
     return game.ui.tucked;
   }
   // the first ask's five basics as icons: done ✔, under construction ⏳, built but not working ⚠️, missing dimmed
-  const PART_ICON = { terminal: '🏢', stand: '🅿️', runway: '🛬', tower: '🗼', fire: '🚒', flight: '✈' };   // (final pass: the sixth, the first flight)
+  const PART_ICON = { terminal: '🏢', stand: '🛩️', runway: '🛬', tower: '🗼', fire: '🚒', flight: '✈' };   // (final pass: the sixth, the first flight)
   const PART_MARK = { done: '✔', building: '⏳', broken: '⚠️', missing: '' };
   const PART_NAME = { terminal: 'terminal', stand: 'stands', runway: 'runway', tower: 'control tower', fire: 'fire station', flight: 'first flight' };
   function partsHtml(parts) {

@@ -286,10 +286,16 @@ const Invest = {
     for (let i = 0; i < MONTHS_PER_YEAR; i++) peak = Math.max(peak, Airlines.seasonK(id, game.month + i));
     // when the airport is short of what the airline uses (the runway, a stand of its code, its terminal; the nights of the last year, not only today's) its flights may have no
     // room: the figures are cut (INVEST_FULL_SHARE of the flights count) and the discount's extra flight is not counted; with room the airline's flights grow by INVEST_GROWTH over the year
+    // (round 9 · 30) what is short is kept (`hits`: { res, term }), so the offer can name it
     let full = false;
+    const hits = [];
     try {
       const code = AIRCRAFT[o.type].code;
-      full = this.shortYear((s) => s.res === 'runway' || s.res === 'stand' + code || (!!s.term && !!t && s.term === t.b.id));
+      full = this.shortYear((s) => {
+        const m = s.res === 'runway' || s.res === 'stand' + code || (!!s.term && !!t && s.term === t.b.id);
+        if (m && !hits.some((x) => x.res === s.res && x.term === s.term)) hits.push({ res: s.res, term: s.term });
+        return m;
+      });
     } catch (e) { full = false; }
     const g = full ? INVEST_FULL_SHARE : INVEST_GROWTH;
     const val = (n, disc, k) => Math.max(1, Math.round(n * k * g)) * per * (1 - share * disc) * DAYS_PER_MONTH;
@@ -312,7 +318,7 @@ const Invest = {
     // an offer of an old save (one more flight at once): the extra flight counts only when there is room
     if (T.discount && T.discount.old && full) { out.discount.flights = T.accept.flights; out.discount.now = Math.round(val(T.accept.flights, T.discount.cut, season)); out.discount.peak = Math.round(val(T.accept.flights, T.discount.cut, peak)); }
     for (const k of Object.keys(out)) { out[k].vs = {}; for (const H of OFFER_HORIZONS) out[k].vs[H] = out[k].total[H] - out.accept.total[H]; }
-    out.seasonal = peak - season > 0.05; out.full = full;
+    out.seasonal = peak - season > 0.05; out.full = full; out.shortWhat = full ? hits : [];
     return out;
   },
   // growing terminal b to its next size (round 4 · B34): the price difference (+ EXPAND_EXTRA), the wages and the upkeep the bigger size adds, and

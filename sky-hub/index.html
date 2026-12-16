@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest?v=2">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <meta name="theme-color" content="#13202c">
-<link rel="stylesheet" href="styles.css?v=30">
+<link rel="stylesheet" href="styles.css?v=31">
 </head>
 <body>
 <canvas id="map"></canvas>
@@ -103,7 +103,8 @@
     <div class="btnRow">
       <button class="btn big" id="newBtn" data-i18n>New game</button>
     </div>
-    <div class="menuDiffBox">
+    <!-- (round 9 · 40) the difficulty is chosen once, in the New game's step 3 -->
+    <div class="menuDiffBox" hidden>
       <p class="label" data-i18n>Difficulty</p>
       <div class="btnRow" id="menuDiff"></div>
       <p class="fine" id="menuDiffText"></p>
@@ -234,13 +235,13 @@
   </div>
 </div>
 
-<script src="data/icons.js?v=11"></script>
+<script src="data/icons.js?v=12"></script>
 <script src="core/icons.js?v=1"></script>
-<script src="constants.js?v=37"></script>
+<script src="constants.js?v=38"></script>
 <script src="data/countries.js?v=5"></script>
 <script src="data/sites.js?v=6"></script>
 <script src="data/names.js?v=1"></script>
-<script src="data/buildings.js?v=11"></script>
+<script src="data/buildings.js?v=12"></script>
 <script src="data/terminals.js?v=5"></script>
 <script src="data/ranks.js?v=8"></script>
 <script src="data/aircraft.js?v=2"></script>
@@ -254,12 +255,12 @@
 <script src="data/programmes.js?v=1"></script>
 <script src="data/service.js?v=2"></script>
 <script src="data/notify.js?v=8"></script>
-<script src="data/lang-ru.js?v=34"></script>
-<script src="data/lang-sv.js?v=34"></script>
+<script src="data/lang-ru.js?v=35"></script>
+<script src="data/lang-sv.js?v=35"></script>
 <script src="core/utils.js?v=1"></script>
 <script src="core/keepscroll.js?v=1"></script>
 <script src="core/events.js?v=1"></script>
-<script src="core/notify.js?v=2"></script>
+<script src="core/notify.js?v=3"></script>
 <script src="core/i18n.js?v=6"></script>
 <script src="core/storage.js?v=2"></script>
 <script src="core/settings.js?v=1"></script>
@@ -269,9 +270,9 @@
 <script src="core/update.js?v=1"></script>
 <script src="sim/state.js?v=19"></script>
 <script src="sim/mapgen.js?v=2"></script>
-<script src="sim/placement.js?v=20"></script>
+<script src="sim/placement.js?v=21"></script>
 <script src="sim/lacks.js?v=3"></script>
-<script src="sim/facing.js?v=4"></script>
+<script src="sim/facing.js?v=5"></script>
 <script src="sim/construction.js?v=3"></script>
 <script src="sim/finance.js?v=14"></script>
 <script src="sim/calendar.js?v=7"></script>
@@ -298,10 +299,10 @@
 <script src="sim/programmes.js?v=7"></script>
 <script src="sim/debt.js?v=4"></script>
 <script src="sim/checkpoints.js?v=3"></script>
-<script src="sim/invest.js?v=7"></script>
-<script src="sim/buildinfo.js?v=10"></script>
+<script src="sim/invest.js?v=8"></script>
+<script src="sim/buildinfo.js?v=11"></script>
 <script src="sim/load.js?v=3"></script>
-<script src="sim/advice.js?v=14"></script>
+<script src="sim/advice.js?v=15"></script>
 <script src="sim/month.js?v=10"></script>
 <script src="sim/actions.js?v=18"></script>
 <script src="sim/cheats.js?v=5"></script>
@@ -325,29 +326,29 @@
 <script src="render/traffic.js?v=4"></script>
 <script src="render/map.js?v=11"></script>
 <script src="ui/screens.js?v=11"></script>
-<script src="ui/newgame.js?v=7"></script>
-<script src="ui/hud.js?v=19"></script>
-<script src="ui/nightreport.js?v=20"></script>
+<script src="ui/newgame.js?v=8"></script>
+<script src="ui/hud.js?v=20"></script>
+<script src="ui/nightreport.js?v=21"></script>
 <script src="ui/buildbar.js?v=15"></script>
-<script src="ui/buildinfo.js?v=5"></script>
+<script src="ui/buildinfo.js?v=6"></script>
 <script src="ui/terminalcard.js?v=16"></script>
-<script src="ui/cards.js?v=20"></script>
-<script src="ui/placing.js?v=16"></script>
+<script src="ui/cards.js?v=21"></script>
+<script src="ui/placing.js?v=17"></script>
 <script src="ui/tray.js?v=8"></script>
 <script src="ui/mapmodes.js?v=7"></script>
-<script src="ui/airlines.js?v=15"></script>
+<script src="ui/airlines.js?v=16"></script>
 <script src="ui/people.js?v=11"></script>
-<script src="ui/opscenter.js?v=13"></script>
+<script src="ui/opscenter.js?v=14"></script>
 <script src="ui/services.js?v=1"></script>
-<script src="ui/finance.js?v=17"></script>
+<script src="ui/finance.js?v=18"></script>
 <script src="ui/programmes.js?v=10"></script>
 <script src="ui/development.js?v=19"></script>
 <script src="ui/ranks.js?v=11"></script>
-<script src="ui/asks.js?v=13"></script>
+<script src="ui/asks.js?v=14"></script>
 <script src="ui/news.js?v=12"></script>
 <script src="ui/checkpoints.js?v=7"></script>
 <script src="ui/sounds.js?v=8"></script>
-<script src="ui/hints.js?v=15"></script>
-<script src="game.js?v=21"></script>
+<script src="ui/hints.js?v=16"></script>
+<script src="game.js?v=22"></script>
 </body>
 </html>

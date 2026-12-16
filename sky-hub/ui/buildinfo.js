@@ -41,7 +41,7 @@ const BuildInfoUI = (() => {
   function nowHtml(info) {
     let h = '';
     if (info.now.length) h += '<ul class="biNow">' + info.now.map((s) => li(s)).join('') + '</ul>';
-    if (info.pays && !(info.more && info.more.need === false)) h += '<p class="biPays ' + (info.pays.pays ? 'ok' : 'bad') + '">💰 ' + esc(info.pays.text) + '</p>';
+    if (info.pays && !(info.more && info.more.need === false)) h += '<p class="biPays ' + (info.pays.need ? 'mid' : info.pays.pays ? 'ok' : 'bad') + '">' + (info.pays.need ? '🧱 ' : '💰 ') + esc(info.pays.text) + '</p>';
     return h;
   }
   function liveHtml(info) { return verdictHtml(info) + nowHtml(info); }

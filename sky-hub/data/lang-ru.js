@@ -58,7 +58,7 @@ const TEXT_RU = {
   "A power cut: the backup power station kept the systems going": "Отключение света: резервная электростанция удержала системы",
   "A power cut: the desks work slowly and the systems go down": "Отключение света: стойки работают медленно, системы отказывают",
   "A power cut: {n} system down|A power cut: {n} systems down": "Отключение света: не работает {n} система|Отключение света: не работают {n} системы|Отключение света: не работают {n} систем",
-  "A queue stays long and every desk of it is open: it needs more counters, lanes or booths, or a bigger terminal. The red badge in the bar shows where.": "Очередь остаётся длинной, хотя всё открыто: нужны ещё стойки, линии или будки либо терминал побольше. Красный значок вверху показывает, где она.", // context: first-time hint for a queue that cannot be cut by opening more desks
+  "A queue stays long and every desk of it is open: it needs more counters, lanes or booths, or a bigger terminal. The red badge at the top left shows where.": "Очередь остаётся длинной, хотя всё открыто: нужны ещё стойки, линии или будки либо терминал побольше. Красный значок вверху слева показывает, где она.", // context: first-time hint for a queue that cannot be cut by opening more desks
   "A runway only along the valley, its length limited; wind and fog, a harder approach (fewer flights an hour)": "Полоса только вдоль долины, и длина её ограничена; ветер и туман, сложный заход (меньше рейсов в час)",
   "A second runway": "Вторая полоса",
   "A smaller energy bill, a greener score": "Меньше счёт за энергию, выше экологическая оценка",
@@ -1239,8 +1239,8 @@ const TEXT_RU = {
   "Promotion started: demand ×{x} for {n} months": "Акция началась: спрос ×{x} на {n} месяц|Акция началась: спрос ×{x} на {n} месяца|Акция началась: спрос ×{x} на {n} месяцев",
   "Teams are open: hire one for {service} and its tasks leave your tray. A loan (🪙 Money) pays for the second terminal.": "Команды открыты: наймите команду для службы «{service}», и её задачи уйдут из вашего списка. Кредит (🪙 Деньги) оплатит второй терминал.",
   "Earned this month": "Заработано за месяц",
-  "Grants and refunds, not counted": "Премии, дотации и возвраты — не в счёт",
-  "Building, systems and programmes, not counted": "Стройка, системы и программы — не в счёт",
+  "Grants and refunds": "Премии, дотации и возвраты",
+  "Building, systems and programmes": "Стройка, системы и программы",
   "{label}: demand ×{k}": "{label}: спрос ×{k}",
   "The bank would lend you {money}.": "Банк дал бы вам в долг {money}.",
   "Take a loan": "Взять кредит",
@@ -1465,7 +1465,7 @@ const TEXT_RU = {
   "some runways are closed": "часть полос закрыта",
   "Strong crosswind until {to}: {what}": "Сильный боковой ветер до {to}: {what}",
   "Take-offs and landings an hour": "Взлётов и посадок в час",
-  "Closed in a strong wind from": "Закрыта при сильном ветре с направлений",
+  "Closed only in a strong wind from": "Закрыта только при сильном ветре с направлений",
   "In a gale also from": "В шторм ещё с направлений",
   "No room for {len} m on this map: it cannot be done here": "На этой карте нет места для {len} м: здесь это невыполнимо",
   "Runway closed by crosswind": "Полоса закрыта боковым ветром",
@@ -1748,7 +1748,7 @@ const TEXT_RU = {
   "tightest: {what}": "теснее всего: {what}",
   "{n} an hour at {h}:00, it takes {m}": "{n} в час в {h}:00, вмещает {m}",
   "Passengers an hour at the busy hour against what the terminal can take, by today's flights (or this month's schedule). Amber from {a} %, red above {b} %: a queue forms there.": "Сколько пассажиров в час приходит в час пик и сколько терминал может принять, по сегодняшним рейсам (или расписанию этого месяца). Жёлтый от {a} %, красный выше {b} %: там образуется очередь.",
-  "Build it first: nothing flies without a runway. Build a longer one when airlines with bigger aircraft want to come, and a second one when the first is full at the busy hours.": "Стройте её первой: без полосы ничего не летает. Более длинную стройте, когда придут авиакомпании с большими самолётами, а вторую, когда первая заполнена в часы пик.",
+  "Nothing flies without a runway. Build a longer one when airlines with bigger aircraft want to come, and a second one when the first is full at the busy hours.": "Без полосы ничего не летает. Более длинную стройте, когда придут авиакомпании с большими самолётами, а вторую, когда первая заполнена в часы пик.",
   "Links the stands to a runway: a stand with no taxiway to one carries no flights": "Соединяет стоянки с полосой: на стоянке без рулёжки до полосы рейсов нет",
   "Draw it from the apron to the runway right after them: a stand that no taxiway joins to a runway is never used. A second taxiway does not add flights.": "Проложите её от перрона до полосы сразу после них: стоянка, не соединённая с полосой рулёжкой, не используется. Вторая рулёжка рейсов не добавляет.",
   "Stands are built on the apron: pave it on the terminal's plane side before the stands. Pave more when it runs out of free tiles for new stands.": "Стоянки строят на перроне: заасфальтируйте его со стороны терминала к самолётам до стоянок. Добавляйте, когда свободные клетки под новые стоянки кончатся.",
@@ -2284,4 +2284,21 @@ const TEXT_RU = {
   "The tasks are done: back to {n}×": "Задачи выполнены: снова {n}×",
   "Ground services": "Наземные службы", // context: the build bar's tab with the fuel farm, the fire station and the other service buildings (not the 👷 Services screen)
   "IT's chief and its morale make breakdowns rarer and shorter.": "Начальник компьютерщиков и их моральный дух делают сбои реже и короче.", // context: help line under a failure
+  "Works once the next steps of the build guide are done": "Заработает, когда будут сделаны следующие шаги подсказки по стройке",
+  "Needed to open the airport": "Нужно, чтобы открыть аэропорт", // context: a part of the first airport: it pays nothing by itself, it is needed
+  "{n} when it is built": "{n}, когда построят",
+  "Upkeep a month once built": "Содержание в месяц после постройки",
+  "Staff once built": "Сотрудники после постройки",
+  "No: one is being built; it gives category {n}": "Нет: одна уже строится, она даст категорию {n}",
+  "Working now: {n} of {m} (a stand works once a taxiway joins it to a runway)": "Работают сейчас: {n} из {m} (стоянка работает, когда рулёжка соединит её с полосой)",
+  "Turn every hint off? Hints in the pause menu turns them on again.": "Выключить все подсказки? Включить их снова можно в меню паузы («Подсказки»).",
+  "Keep the hints": "Оставить подсказки",
+  "Turn them off": "Выключить",
+  "Hints are off: Hints in the pause menu turns them on again": "Подсказки выключены: включить их снова можно в меню паузы («Подсказки»)",
+  "White band: the safety strip, keep it clear · orange to red: its noise · red houses: the neighbours who hear it": "Белая полоса — полоса безопасности, держите её свободной · от оранжевого к красному — шум · красные дома — соседи, которые его слышат",
+  "Short of room for its flights ({what}): the figures are cut": "Для её рейсов не хватает места ({what}): суммы урезаны", // context: one line above an airline offer's buttons; {what} names what is short: the runway, C stands, a terminal's security
+  "What to build": "Что построить",
+  "Not in this month's result:": "Не входит в итог месяца:",
+  "On each map the white outline is the land you start with": "На каждой карте белая рамка — земля, с которой вы начинаете",
+  "Fire category {n} now (a station gives {b}, each truck +1, up to {m})": "Сейчас категория пожарной защиты {n} (станция даёт {b}, каждая машина +1, максимум {m})",
 };

@@ -125,7 +125,8 @@ const OpsCenter = (() => {
     order = Systems.ids().map((k, i) => ({ k, i, s: need(k) })).sort((a, b) => b.s - a.s || a.i - b.i).map((x) => x.k);
   }
   function rows() {
-    const ids = Systems.ids();
+    // (round 9 · 33) a service that can have no task yet is not listed: passport control without a terminal with booths
+    const ids = Systems.ids().filter((k) => k !== 'passport' || Systems.level(k) > 0 || Terminal.list().some((b) => Terminal.hasPassport(b)));
     if (!order) arrange();
     return order.filter((k) => ids.indexOf(k) >= 0).concat(ids.filter((k) => order.indexOf(k) < 0));
   }
@@ -135,6 +136,7 @@ const OpsCenter = (() => {
     const lv = Systems.level(dom), cls = 'btn small svcGo' + (first ? ' primary' : '');
     if (lv === 0) {
       if (Systems.locked(dom, 1)) return '';
+      if (open === dom) return '';      // (round 9 · 33) the open row hires with its own button, under what it costs
       const c = Systems.check(dom, 1);
       // (round 7 · Ж) what the team takes off the tray, before the press
       const n = DOMAINS[dom].tasks.length ? jobsOf(dom) : 0;
@@ -217,7 +219,7 @@ const OpsCenter = (() => {
       // (round 7 · group B) a locked step is a padlock (its level and rank in the title; the ranks are one line above the list); step 1 of a service
       // still by hand says "Hire" and what the recruiting costs
       const hire = k === 1 && lv === 0 && !lock;
-      const label = lock ? '🔒' : hire ? tr('Hire · {money}', { money: fmtMoney(Systems.check(dom, 1).cost) }) : levelName(dom, k);
+      const label = lock ? '🔒' : levelName(dom, k);      // (round 9 · 33: the price is on the one Hire button under the steps)
       h += '<button class="step' + cls + (hire ? ' hire' : '') + '" data-ops="lv:' + dom + ':' + k + '" title="' + esc(tr(DOMAINS[dom].levels[k].name) + (lock ? ' · ' + lock : '')) + '">' +
         // (final pass: "Система" ran into "Интегрированная" on a phone) the top step has a short word too; a phone shows it, the full name is in the title
         // and in the open step's header
@@ -409,7 +411,8 @@ const OpsCenter = (() => {
     if (Systems.ids().some((k) => Systems.level(k) >= 1)) return '';
     const b = Systems.busiest();
     if (!b) return '';
-    const p = { service: tr(DOMAINS[b.dom].name), price: fmtMoney(Systems.check(b.dom, 1).cost), n: b.n };
+    // (round 9 · 33) the recruiting and the wages after it
+    const c1 = Systems.check(b.dom, 1), p = { service: tr(DOMAINS[b.dom].name), price: fmtMoney(c1.cost) + (c1.monthly ? ' + ' + tr('{money} a month', { money: fmtMoney(c1.monthly.to) }) : ''), n: b.n };
     return '<div class="opsCallout go"><span>👷 ' + esc(b.n >= 1 ? tr('Teams are open: hire one for {service} — {price}, its tasks leave your tray (≈ {n} a day).', p)
       : tr('Teams are open: hire one for {service} — {price}, its tasks leave your tray.', p)) + '</span>' +
       '<button class="btn small primary" data-ops="hire:' + b.dom + '">' + esc(tr('Hire a team')) + ' ▸</button></div>';

@@ -47,7 +47,9 @@ const Hud = (() => {
     title('paceChip', tr(pi.text));
     // the meters
     const m = game.meters || {};
-    const st = (v) => String(Meters.stars(v === null || v === undefined ? 60 : v));
+    // (round 9 · 37) no stars before the first flight: there is nothing to rate yet
+    const early = !(game.stats && game.stats.firstFlight);
+    const st = (v) => (early ? '–' : String(Meters.stars(v === null || v === undefined ? 60 : v)));
     set('mAir', st(m.airlines));
     set('mPax', st(m.passengers));
     set('mStaff', st(m.staff));
@@ -59,7 +61,7 @@ const Hud = (() => {
     title('metersChip', tr('Airlines {a} ★ · Passengers {p} ★ · Staff {s} ★ · Neighbours {n} ★ · Safety {f} ★', { a: st(m.airlines), p: st(m.passengers), s: st(m.staff), n: st(m.neighbours), f: st(m.safety) }) +
       (green ? ' · ' + tr('Green {g} ★', { g: st(m.green) }) : '') + ' ' + tr('(of 5)'));
     const lows = [m.airlines, m.passengers, m.staff, m.neighbours, m.safety].concat(green ? [m.green] : []).map((v) => Meters.stars(v === null || v === undefined ? 60 : v));
-    el('metersChip').classList.toggle('low', Math.min.apply(null, lows) <= 2);
+    el('metersChip').classList.toggle('low', !early && Math.min.apply(null, lows) <= 2);
     alerts();
     curfew();
     hudBottom();
@@ -260,7 +262,8 @@ const Hud = (() => {
     // their points, a note and what the meter does
     popActs = [];
     return METER_ROWS.filter((r) => r[0] !== 'green' || green).map((r) => {
-      const v = m[r[0]], s = Meters.stars(v === null || v === undefined ? 60 : v), on = popMeter === r[0];
+      const early = !(game.stats && game.stats.firstFlight);     // (round 9 · 37)
+      const v = early ? null : m[r[0]], s = early ? '–' : Meters.stars(v === null || v === undefined ? 60 : v), on = popMeter === r[0];
       return '<div class="popM' + (on ? ' on' : '') + '"><div class="popRow" data-meter="' + r[0] + '"><span class="popIco">' + r[1] + '</span><span class="popName">' + tr(r[2]) + '</span><b class="' + (s <= 2 ? 'bad' : s >= 4 ? 'ok' : '') + '">' +
         s + ' ★ <small>' + (v === null || v === undefined ? '' : Math.round(v)) + '</small></b><span class="popArr">' + (on ? '▾' : '▸') + '</span></div>' + (on ? meterMore(r[0]) : '') + '</div>';
     }).join('');

@@ -82,12 +82,20 @@ const NightReport = (() => {
       h += row(tr('Money'), '🪙 ' + fmtMoney(r.money));
       if (r.loan) h += row(tr('Loan'), fmtMoney(r.loan));
       h += row('· ' + tr('Income'), '+' + fmtMoney(OP.income), 'sub');
-      for (const k of top(r.in, 2, NOT_IN)) h += row('&nbsp;&nbsp;· ' + lineName(k), fmtMoney(r.in[k]), 'sub');
+      // (round 9 · 34) the two biggest lines and the rest as "Other", so the lines add up to the sum above them
+      const parts = (lines, keys, sum) => {
+        let o = '', got = 0;
+        for (const k of keys) { o += row('&nbsp;&nbsp;· ' + lineName(k), fmtMoney(lines[k]), 'sub'); got += lines[k]; }
+        if (keys.length && sum - got > Math.max(1, sum * 0.01)) o += row('&nbsp;&nbsp;· ' + tr('Other'), fmtMoney(sum - got), 'sub');
+        return o;
+      };
+      h += parts(r.in, top(r.in, 2, NOT_IN), OP.income);
       h += row('· ' + tr('Costs'), '−' + fmtMoney(OP.costs), 'sub');
-      for (const k of top(r.out, 2, NOT_OUT)) h += row('&nbsp;&nbsp;· ' + lineName(k), fmtMoney(r.out[k]), 'sub');
-      // what moved the money besides it, line by line, so that earned + these = the change of the money
-      if (OP.gifts) h += row('· ' + tr('Grants and refunds, not counted'), signed(OP.gifts), 'sub');
-      if (OP.built > 0) h += row('· ' + tr('Building, systems and programmes, not counted'), '−' + fmtMoney(OP.built), 'sub');
+      h += parts(r.out, top(r.out, 2, NOT_OUT), OP.costs);
+      // what moved the money besides it, line by line, so that earned + these = the change of the money (round 9 · 34: under one heading)
+      if (OP.gifts || OP.built > 0 || OP.loanIn > 0 || OP.loanOut > 0) h += row(tr('Not in this month\'s result:'), '', 'sub');
+      if (OP.gifts) h += row('· ' + tr('Grants and refunds'), signed(OP.gifts), 'sub');
+      if (OP.built > 0) h += row('· ' + tr('Building, systems and programmes'), '−' + fmtMoney(OP.built), 'sub');
       if (OP.loanIn > 0) h += row('· ' + tr('Loan taken'), '+' + fmtMoney(OP.loanIn), 'sub');
       if (OP.loanOut > 0) h += row('· ' + tr('Loan repaid'), '−' + fmtMoney(OP.loanOut), 'sub');
       h += '<div class="sep"></div>';
@@ -128,7 +136,7 @@ const NightReport = (() => {
     // track C: an airport that cannot work (no tower, a terminal with no road …) says why, above the news
     if (r.notOpen) h += '<p class="notOpen">⚠️ ' + esc(r.notOpen) + '</p>';
     // the meters
-    if (r.meters) {
+    if (r.meters && game.stats && game.stats.firstFlight) {      // (round 9 · 37: no stars before the first flight)
       const m = (k, label) => {
         const x = r.meters[k];
         if (!x || x.value === null || x.value === undefined) return '';

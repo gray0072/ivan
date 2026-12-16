@@ -208,16 +208,27 @@ const Placing = (() => {
     if (!c.ok && c.fix && c.short > 0) html += c.fix.lines.map((s) => '<div class="warn buyLine">' + esc(s) + '</div>').join('');
     // (round 6 · group 7) a runway that takes land and water with it says what, first: the amber tiles are bought, the blue ones filled
     if (c.zones && (c.ok || c.soft || c.short > 0)) for (const s of runwayBuyLines(c)) html += '<div class="warn buyLine">' + esc(s) + '</div>';
+    // (round 9 · 24) while the build guide leads the first airport, what its next steps bring (the apron, the runway, a taxiway,
+    // the road) is not a warning: one calm line instead of the yellow ones
+    const early = guiding(), next = nextSteps();
+    const ahead = early ? (c.warnings || []).filter((s) => next.indexOf(s) >= 0).concat(c.lacks || []) : [];
     // a terminal that stands but will not work yet: yellow, and what it lacks
-    if (c.ok && c.lacks && c.lacks.length) html += '<div class="crit">' + esc(tr('This terminal will not work yet: {list}', { list: c.lacks.join(', ') })) + '</div>';
+    if (c.ok && c.lacks && c.lacks.length && !early) html += '<div class="crit">' + esc(tr('This terminal will not work yet: {list}', { list: c.lacks.join(', ') })) + '</div>';
+    if (c.ok && ahead.length) html += '<div class="hintLine">' + esc(tr('Works once the next steps of the build guide are done')) + '</div>';
     // (what a terminal lacks is said once, in the red line above)
-    const said = c.ok && c.lacks && c.lacks.length ? [tr('No apron on the plane side'), tr('Not connected to a runway'), tr('No road'), tr('The road does not reach the highway')] : [];
+    const said = (c.ok && c.lacks && c.lacks.length) || early ? next : [];
     const w = (c.warnings || []).filter((s) => (!/^(Clearing|Embankment)/.test(s) || c.ok) && said.indexOf(s) < 0);
     for (const s of w.slice(0, TIP_WARNINGS)) html += '<div class="warn">' + esc(s) + '</div>';
     // a runway: where to put it
     if (t && t.type === 'runway' && !moving && v) { const h = runwayAdvice(v); if (h) html += '<div class="hintLine">' + esc(h) + '</div>'; }
+    // (round 9 · 29) what the ghost's colours mean
+    if (t && t.type === 'runway') html += '<div class="hintLine">' + esc(tr('White band: the safety strip, keep it clear · orange to red: its noise · red houses: the neighbours who hear it')) + '</div>';
     return html;
   }
+  // (round 9 · 24) the build guide leads (ui/hints.js guide(): rank 1, no airline, the airport not working yet)
+  function guiding() { return game.rank <= 1 && !Object.keys(game.airlines || {}).length && !Market.works().ok; }
+  // the warnings the guide's next steps clear
+  function nextSteps() { return [tr('No apron on the plane side'), tr('Not connected to a runway'), tr('No road'), tr('The road does not reach the highway')]; }
   // the first runway: the plot's edge, along its long side (the start plot's frame: b = 0 is the runway's side) —
   // said while the ghost is somewhere else (track C: a runway through the middle of the plot leaves no room for the rest)
   function runwayAdvice(g) {
@@ -277,9 +288,10 @@ const Placing = (() => {
       // (round 5) a runway, a terminal, a tower, a fire station, a fuel farm … is set down once: the hand is empty again;
       // a stand, a car park or a bus stop stays in it for the next one (PLACE_KEEP_TOOLS)
       if (PLACE_KEEP_TOOLS.indexOf(id) < 0 && BuildBar.tool === id) { setDownAt = performance.now(); BuildBar.pick(null); }
-      if (r.lacks && r.lacks.length) Hud.banner('⚠️ ' + tr('This terminal will not work yet: {list}', { list: r.lacks.join(', ') }));
+      const early = guiding(), next = nextSteps();
+      if (r.lacks && r.lacks.length && !early) Hud.banner('⚠️ ' + tr('This terminal will not work yet: {list}', { list: r.lacks.join(', ') }));
       else {
-        const w = (r.warnings || []).filter((s) => !/^(Clearing|Embankment|Money for)/.test(s));
+        const w = (r.warnings || []).filter((s) => !/^(Clearing|Embankment|Money for)/.test(s) && !(early && next.indexOf(s) >= 0));
         if (w.length) Hud.banner('⚠️ ' + w[0]);
         else if (r.bought || r.filled || r.levelled) Hud.banner(buyBanner(r));
       }
@@ -367,6 +379,11 @@ const Placing = (() => {
   // ---------- the map's gestures (from game.js) ----------
   function onHover(x, y) {
     lastTouch = false;
+    // (round 9 · 23) the pointer over a panel, a tool button or the hint card is not over the map: no ghost, no tip there
+    if (x !== null && !drag && typeof document !== 'undefined' && document.elementFromPoint) {
+      const el = document.elementFromPoint(x, y);
+      if (el && el.id !== 'map') x = y = null;
+    }
     pointer = x === null ? null : { x, y };
     hover = x === null ? null : Iso.tileAt(x, y);
     hoverAt = x === null ? null : Iso.screenToMap(x, y);

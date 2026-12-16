@@ -61,8 +61,10 @@ const Notify = (() => {
   }
   // the line with its count: "… · +3 more" when three like it were held back
   const withCount = (s, n) => (n > 1 ? s + ' · ' + tr('+{n} more', { n: n - 1 }) : s);
+  // (round 9 · 35) lines whose repeats are not counted: "A task is waiting: back to normal speed · +2 more" read as two more tasks
+  const NO_COUNT = { taskNew: 1 };
   function line(kind, s, ev, key, still) {
-    const n = text(ev, key);
+    const n0 = text(ev, key), n = n0 && NO_COUNT[ev] ? 1 : n0;
     if (!n || !S.sink) return;
     S.sink[kind](withCount(s, n), still ? () => { const t = still(); return t ? withCount(t, n) : ''; } : undefined);
   }

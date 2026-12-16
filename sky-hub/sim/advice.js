@@ -196,7 +196,8 @@ const Advice = {
         const b = BUILDINGS.runway.upgrades[key] ? Runways.list().find((r) => !(r.up && r.up[key]) && !r.build) : (Stands.list().find((s) => s.contact && !s.bridge) || {}).b;
         return b ? { price: up.price * priceMul(), act: { type: 'card', id: b.id }, button: tr('Open the card') } : null;
       }
-      case 'airlines': return { price: 0, act: { type: 'screen', name: 'airlines' }, button: tr('Airlines') };
+      // (round 9 · 32) only an offer waiting brings an airline: without one the Airlines screen has nothing to do
+      case 'airlines': return game.offer ? { price: 0, act: { type: 'screen', name: 'airlines' }, button: tr('Airlines') } : null;
       case 'runways': {
         const rws = Runways.list();
         if (!rws.length || rws.length >= g.n || runwayCountRank(rws.length) > game.rank) return null;
