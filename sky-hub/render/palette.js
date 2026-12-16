@@ -66,7 +66,7 @@ const PALETTES = (() => {
       snowCap: '#f2f5f8', town: '#8f9a86', roadEdge: '#7d7a74', trees: ['shrub'],
       houseWalls: ['#c8382c', '#2f6fb3', '#f0ece2', '#e2b83f', '#3a8f6b', '#e8e4dc'], houseRoofs: ['#b93b2c', '#2e6f9e', '#34373b', '#3f8a4f'],
       houseTrim: '#f4f1ea', blockWalls: ['#e9e2d2', '#c9d3d8', '#e2b83f', '#b9573f'], accent: '#c8382c',
-      snowGround: '#eef2f6', lava: '#2d2b2c', lawn: '#7ea65a', dryGrass: '#9a9a6a', sand: '#3d3b3a',
+      snowGround: '#eef2f6', lava: '#45403b', lawn: '#7ea65a', dryGrass: '#9a9a6a', sand: '#3d3b3a',
       style: 'iceland', steep: 1.1, snowShare: [0.3, 0.45, 0.6], flatRoofs: 0.05, sky: ['#7d9bb8', '#e2e8ec']
     },
     // Spain: dry grass, ochre fields, olives, cypresses and palms, white and cream houses under terracotta

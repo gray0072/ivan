@@ -30,7 +30,8 @@ const MapModes = (() => {
   function readHud(now) {
     if (now - hudT < HUD_RECTS_S) return;
     hudT = now;
-    hudRects = [...document.querySelectorAll('#hud .hudRow > *, #tray, #askLine, #laterChip, #modeLegend')]
+    // (round 9 · 43) the tray's cards, not the tray: it stands full height and empty
+    hudRects = [...document.querySelectorAll('#hud .hudRow > *, #trayList > .task, #trayTeams, #askLine, #laterChip, #modeLegend')]
       .filter((e) => !e.hidden && e.getClientRects().length).map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
   }
   function clearOfHud(e) {
@@ -39,6 +40,17 @@ const MapModes = (() => {
     const under = hudRects.some((h) => l < h.right && r > h.left && t < h.bottom && b > h.top);
     const v = under ? 'hidden' : '';
     if (e.style.visibility !== v) e.style.visibility = v;
+    return !under;
+  }
+  // (round 9 · 43) labels over each other: the one that matters more (red, then amber) stays, the other steps out of sight
+  function unstack(list) {
+    const rank = (e) => (e.dataset.state === 'bad' ? 0 : e.dataset.state === 'mid' ? 1 : 2), kept = [];
+    list.sort((a, b) => rank(a) - rank(b));
+    for (const e of list) {
+      const box = { l: e._x - e._w / 2, r: e._x + e._w / 2, t: e._y - e._h, b: e._y };
+      if (kept.some((k) => box.l < k.r && box.r > k.l && box.t < k.b && box.b > k.t)) { e.style.visibility = 'hidden'; continue; }
+      kept.push(box);
+    }
   }
 
   function set(m) {
@@ -143,21 +155,22 @@ const MapModes = (() => {
       try { loads = Load.all(); } catch (e) { loads = []; }
       setLegend('load', phone() ? tr('📊 Load at the busy hour · tap a building') : tr('📊 Load at the busy hour: green fine · amber filling up · red short — tap a building'));
     }
-    const seen = new Set();
+    const seen = new Set(), shown = [];
     for (const L of loads) {
       if (!run.byId.has(L.b.id)) continue;
       seen.add(L.b.id);
       const e = badge(L.b, 'button', 'qBadge lBadge');
-      const no = bNumber(L.b), stand = !!STAND_TYPES[L.b.type];
-      // the part beside the figure: the stands' code always, the tightest part of the others once they fill up
-      const part = L.part && (stand || L.state !== 'ok' || L.empty) ? '<small>' + esc(L.part) + '</small>' : '';
+      const no = bNumber(L.b), stand = !!STAND_TYPES[L.b.type], named = stand || L.b.type === 'runway' || /^tower/.test(L.b.type);
+      // the part beside the figure: the stands' code, the runway's and the tower's part always (round 9 · 43: "📊 17 %" alone named nothing), the tightest part of the others once they fill up
+      const part = L.part && (named || L.state !== 'ok' || L.empty) ? '<small>' + esc(L.part) + '</small>' : '';
       const fig = '<span class="' + L.state + '">' + (stand ? '' : '📊 ') + L.pct + NBSP + '%</span>';
       const html = (no ? '<b class="qNo">' + no + '</b>' : '') + (stand ? part + fig : fig + part);
       if (e.dataset.h !== html) { e.dataset.h = html; e.innerHTML = html; }
       if (e.title !== L.detail) e.title = L.detail || '';
       if (e.dataset.state !== L.state) e.dataset.state = L.state;
-      clearOfHud(e);
+      if (clearOfHud(e)) shown.push(e);
     }
+    unstack(shown);
     drop(seen);
   }
 

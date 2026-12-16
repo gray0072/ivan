@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest?v=2">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <meta name="theme-color" content="#13202c">
-<link rel="stylesheet" href="styles.css?v=31">
+<link rel="stylesheet" href="styles.css?v=32">
 </head>
 <body>
 <canvas id="map"></canvas>
@@ -68,7 +68,7 @@
 <div id="askBox" hidden></div>
 <div id="confirmBar" hidden>
   <button id="placeOk" class="btn default" data-i18n-title="Build here">✔</button>
-  <button id="placeRot" class="btn secondary" data-i18n-title="Turn (T)">⟳</button>
+  <button id="placeRot" class="btn secondary" data-i18n-title="Turn (T)">↻</button>
   <button id="placeNo" class="btn secondary" data-i18n-title="Cancel">✖</button>
 </div>
 
@@ -78,7 +78,7 @@
   <div id="toolInfo" hidden></div>
   <div class="barTop">
     <div class="tabs" id="tabs" role="tablist"></div>
-    <button class="rot" id="rotBtn" data-i18n-title="Turn (T)" hidden>⟳</button>
+    <button class="rot" id="rotBtn" data-i18n-title="Turn (T)" hidden>↻</button>
     <button class="hide" id="barHide" data-i18n-title="Hide the build bar (B)">▾</button>
   </div>
   <div class="tools" id="tools"></div>
@@ -205,7 +205,7 @@
       <div><b data-i18n>Keys</b>
         <p data-i18n><b>Space</b> stops time · <b>1–4</b> speeds · <b>B</b> the build bar · <b>T</b> turns · <b>Q</b> the oldest task · <b>A</b> airlines · <b>F</b> money · <b>S</b> services · <b>D</b> development · <b>N</b> noise · <b>R</b> roofless · <b>Esc</b> back or pause. Right or middle drag and the arrows move the map, the wheel zooms.</p></div>
       <div><b data-i18n>Phone and tablet</b>
-        <p data-i18n>Tap to build or open a card; hold for a card. Drag one finger to draw a line or move the map, pinch two to zoom. A big building first stands as a ghost: ⟳ turns it, ✔ builds it. Drag a plane from the tray onto a stand.</p></div>
+        <p data-i18n>Tap to build or open a card; hold for a card. Drag one finger to draw a line or move the map, pinch two to zoom. A big building first stands as a ghost: ↻ turns it, ✔ builds it. Drag a plane from the tray onto a stand.</p></div>
       <div><b data-i18n>🗺️ Map modes</b>
         <p data-i18n>👂 <b>Noise</b>: where the runways are loud over houses · ⏳ <b>Queues</b>: the waits in each terminal · 📊 <b>Load</b>: how full each building is at the busy hour · 🚧 <b>Bottlenecks</b>: what the busy hours lack · 🏢 <b>Roofless</b>: the terminals and the service buildings from inside.</p></div>
       <div><b data-i18n>🐢 🐇 Pace</b>
@@ -235,7 +235,7 @@
   </div>
 </div>
 
-<script src="data/icons.js?v=12"></script>
+<script src="data/icons.js?v=13"></script>
 <script src="core/icons.js?v=1"></script>
 <script src="constants.js?v=38"></script>
 <script src="data/countries.js?v=5"></script>
@@ -255,8 +255,8 @@
 <script src="data/programmes.js?v=1"></script>
 <script src="data/service.js?v=2"></script>
 <script src="data/notify.js?v=8"></script>
-<script src="data/lang-ru.js?v=35"></script>
-<script src="data/lang-sv.js?v=35"></script>
+<script src="data/lang-ru.js?v=36"></script>
+<script src="data/lang-sv.js?v=36"></script>
 <script src="core/utils.js?v=1"></script>
 <script src="core/keepscroll.js?v=1"></script>
 <script src="core/events.js?v=1"></script>
@@ -272,7 +272,7 @@
 <script src="sim/mapgen.js?v=2"></script>
 <script src="sim/placement.js?v=21"></script>
 <script src="sim/lacks.js?v=3"></script>
-<script src="sim/facing.js?v=5"></script>
+<script src="sim/facing.js?v=6"></script>
 <script src="sim/construction.js?v=3"></script>
 <script src="sim/finance.js?v=14"></script>
 <script src="sim/calendar.js?v=7"></script>
@@ -310,7 +310,7 @@
 <script src="art/emblems.js?v=1"></script>
 <script src="art/brands.js?v=2"></script>
 <script src="art/portraits.js?v=1"></script>
-<script src="render/palette.js?v=2"></script>
+<script src="render/palette.js?v=3"></script>
 <script src="render/art.js?v=2"></script>
 <script src="render/scenery.js?v=2"></script>
 <script src="render/structures.js?v=4"></script>
@@ -319,23 +319,23 @@
 <script src="render/vehicles.js?v=1"></script>
 <script src="render/people.js?v=1"></script>
 <script src="render/sky.js?v=1"></script>
-<script src="render/iso.js?v=6"></script>
-<script src="render/ground.js?v=4"></script>
+<script src="render/iso.js?v=7"></script>
+<script src="render/ground.js?v=5"></script>
 <script src="render/surround.js?v=2"></script>
 <script src="render/airport.js?v=10"></script>
 <script src="render/traffic.js?v=4"></script>
 <script src="render/map.js?v=11"></script>
 <script src="ui/screens.js?v=11"></script>
 <script src="ui/newgame.js?v=8"></script>
-<script src="ui/hud.js?v=20"></script>
+<script src="ui/hud.js?v=21"></script>
 <script src="ui/nightreport.js?v=21"></script>
-<script src="ui/buildbar.js?v=15"></script>
+<script src="ui/buildbar.js?v=16"></script>
 <script src="ui/buildinfo.js?v=6"></script>
 <script src="ui/terminalcard.js?v=16"></script>
 <script src="ui/cards.js?v=21"></script>
-<script src="ui/placing.js?v=17"></script>
+<script src="ui/placing.js?v=18"></script>
 <script src="ui/tray.js?v=8"></script>
-<script src="ui/mapmodes.js?v=7"></script>
+<script src="ui/mapmodes.js?v=8"></script>
 <script src="ui/airlines.js?v=16"></script>
 <script src="ui/people.js?v=11"></script>
 <script src="ui/opscenter.js?v=14"></script>
@@ -344,11 +344,11 @@
 <script src="ui/programmes.js?v=10"></script>
 <script src="ui/development.js?v=19"></script>
 <script src="ui/ranks.js?v=11"></script>
-<script src="ui/asks.js?v=14"></script>
+<script src="ui/asks.js?v=15"></script>
 <script src="ui/news.js?v=12"></script>
-<script src="ui/checkpoints.js?v=7"></script>
+<script src="ui/checkpoints.js?v=8"></script>
 <script src="ui/sounds.js?v=8"></script>
-<script src="ui/hints.js?v=16"></script>
+<script src="ui/hints.js?v=17"></script>
 <script src="game.js?v=22"></script>
 </body>
 </html>

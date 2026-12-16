@@ -6,7 +6,7 @@
 // the loading gate of the fuel farm, the airside of a terminal) — or { any } for one that joins on every side (a car park, a
 // hotel, a tower). The kinds: 'air' (a taxiway or an apron tile), 'apron' (an apron tile), 'road' (a road or the highway).
 //   · Facing.best(type, kind, cx, cy, fallback)  the dir that turns a building's front to the pavement it touches (the ghost
-//     and the minimal airport use it, so a building is built with its doors on the right side without a tap on ⟳ / T);
+//     and the minimal airport use it, so a building is built with its doors on the right side without a tap on ↻ / T);
 //   · Facing.note(type, fp, dir)                 the ghost's soft warning when it touches the pavement only with its back or flank;
 //   · Facing.wrongWay(type, fp, dir)             the spot finder's strict test: the front meets nothing, another side of the footprint would
 //   · Facing.standZone(fp) / Facing.apronZone(x, y)   the wrong places beside a terminal for a stand and for an apron tile;
@@ -90,7 +90,7 @@ const Facing = {
       return this.count(f2, d, j.front) > 0;
     });
     if (!others.length) return '';
-    return tr('Its front faces away from the {what}: turn it (⟳ or T)', { what: j.front === 'road' ? tr('road') : j.front === 'apron' ? tr('apron') : tr('taxiway or apron') });
+    return tr('Its front faces away from the {what}: turn it (↻ or T)', { what: j.front === 'road' ? tr('road') : j.front === 'apron' ? tr('apron') : tr('taxiway or apron') });
   },
 
   // ── stands and aprons beside a terminal ──

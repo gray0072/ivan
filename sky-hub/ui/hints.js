@@ -202,7 +202,7 @@ const Hints = (() => {
     // (round 5 · group 3) the order the game asks for: the terminal, the apron against its front, the stands, the runway, the taxiway,
     // then the road, the tower, the fire station — whatever order the player really built in, the guide asks for the first thing missing
     const terms = B.filter((b) => b.type === 'terminal');
-    if (!terms.length) return step('terminal', '🏢', tr('First a terminal: pick the domestic terminal and set it in the middle of your plot, its front towards the long edge where the runway will go. ⟳ or T turns it.'), 'terminalDom');
+    if (!terms.length) return step('terminal', '🏢', tr('First a terminal: pick the domestic terminal and set it in the middle of your plot, its front towards the long edge where the runway will go. ↻ or T turns it.'), 'terminalDom');
     const noApron = tr('No apron on the plane side'), noRoad = tr('No road'), farRoad = tr('The road does not reach the highway'), unlinked = tr('Not connected to a runway');
     const tw = terms.map((t) => needsWarnings('terminal', t, t.dir, t));
     if (tw.every((w) => w.indexOf(noApron) >= 0)) {

@@ -1,6 +1,6 @@
 # Sky Hub — playtest round 9 (2026-12-16): the findings
 
-Part of [SPEC.md](../SPEC.md): read its core first. **Status: groups 1–3 done (2026-12-16; group 1 with the owner's note on the speed); groups 4 and 5 to do.** Four test agents played the game after round 8 and reported what is unclear, illogical or broken; this file keeps their findings with the evidence, so the work can go group by group. When a group is done, write what was changed and why under it (as in `playtest-8.md`) and mark its items done.
+Part of [SPEC.md](../SPEC.md): read its core first. **Status: groups 1–4 done (2026-12-16; group 1 with the owner's note on the speed); group 5 to do.** Four test agents played the game after round 8 and reported what is unclear, illogical or broken; this file keeps their findings with the evidence, so the work can go group by group. When a group is done, write what was changed and why under it (as in `playtest-8.md`) and mark its items done.
 
 Who tested:
 
@@ -150,6 +150,24 @@ Checked: the Node checks (`tools/*-check.js`, the tests that quoted the changed 
 51. **Panels at 0.985 alpha** let the HUD and the asks show through as ghost text ("Стройка" behind the terminal card, the ask behind the night report). *Change:* opaque `#0d1b2a` in `.card` (`styles.css:415`), `.panel` (`:515`), `#nightCard` (`:1275`).
 52. **The pause on 844 × 390 and 667 × 375:** Sound and Hints are below the fold. *Change:* two columns at `max-height: 520px`, as `#menu` does.
 53. **Graphics:** Iceland's lava fields are flat black blocks that read as missing tiles (dark grey-brown with speckles, moss, some relief); after a zoom jump (2.6 → 1.5) the terminal, car park, tower and fire station stay blurry 2–4 s (`BAKE_MS` 7 ms, `render/iso.js:150,209`: bake at least one drawing a frame; measured in SwiftShader); beyond the map edge large blurry pixel blocks on phones; at 23:09 at rank 6 every stand is empty (aircraft could stay overnight); the Greek island's mountain tops are white in July — snow or bare rock?; long single names ("Lågpristerminal", «Лоукост-терминал») touch the tool tiles' edges.
+### Group 4 — what was changed (done 2026-12-16)
+
+- **41.** ↻ (drawn, in `tools/icons/mono.js`) instead of ⟳ everywhere; `tools/icons-build.js` now looks at U+27C0–27FF too, so `--check` catches such a sign.
+- **42.** At ≤ 520 px the HUD's right row wraps to the right and the speed buttons are narrower (30 px; the touch extender still gives 40 px): ⏸ stays in view with 👷.
+- **43.** A phone's mode legend sits just above the open build bar (the +56 px is for the folded bar's chip only); the labels hide against the tray's cards, not the empty full-height tray; labels over each other: the red, then the amber one stays (`unstack` in `ui/mapmodes.js`); the runway's and the tower's labels always name their part ("4 % take-offs and landings").
+- **44.** The bankruptcy screen's buttons stick to its bottom (`.bankGo`, as the rank card's); on a narrow phone the third fact takes the whole row.
+- **45.** Touch: the charges' toggles, `.svcLink` and every `summary` are 40 px tall; button badges, the advice's go, Give up, the build panel's ✖ and links, the night card's meters and links reach 40 px with the invisible `::after`.
+- **46.** The rank card's sticky buttons: solid from 10 px with a top padding; the confetti under the words.
+- **47.** New game's site step on a low screen: the preview 96 px high, Choose in view at 844 × 390.
+- **48.** On a low screen (≤ 520 px) an open airline offer folds the asks into the 🎯 chip; a tap on it shows them until the offer goes.
+- **49.** `--hudB` counts every chip of the HUD (the red alert that wrapped below its box), at once when the alert comes or goes: the tray starts under it.
+- **50.** Services: the action column has one width (230 px) on the desktop; on a narrow phone the ladder's steps share the row (44 px at least).
+- **51.** The cards, the panels and the night card are opaque (`#0d1b2a`).
+- **52.** The pause in two columns at ≤ 620 px high: Sound and Hints in view.
+- **53.** Iceland's lava is dark grey-brown with lighter rock and moss; at least one building look is made each frame even when the ground took the drawing budget (the blur after a zoom jump); a long tool name breaks inside its tile. Not done: the blurry blocks beyond the map's edge on phones, the aircraft that could stay overnight, the Greek island's white tops.
+- Also: the bot's spot finder keeps its own strict facing test (`Facing.wrongWay`), so the softer note of group 3 (26) does not change where the bot builds.
+
+Checked: `tools/shots-round9g4.js` (390 × 844, 844 × 390, 1440 × 900 in English: the HUD, Services, the bankruptcy screen, the Load mode with the bar open, the rank card, an offer with the asks folded, the pause, the site step, the alert and the tray, Iceland), `render-cache-check`, `camera-check`, `menus-check`, `default-check`, `i18n-check`, `icons-build --check` for every game.
 
 ## Group 5 — balance
 

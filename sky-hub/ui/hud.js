@@ -157,6 +157,7 @@ const Hud = (() => {
     el('alertChip').dataset.go = only ? 'terminal:' + qs[0].b.id : s && People.striking(s.dept) ? 'ops:' + s.dept : down.length ? 'ops:' + down[0] : sc ? 'meter:safety' : 'ops';   // (round 7 · К) a Safety closure: the meters' pop-up at Safety
     const text = parts.join(' · ');
     set('alertText', text);
+    if (el('alertChip').hidden !== !text) hudAt = 0;      // (round 9 · 49) the tray moves at once when the alert comes or goes
     el('alertChip').hidden = !text;
     title('alertChip', tips.join(' · '));
   }
@@ -240,7 +241,10 @@ const Hud = (() => {
     hudAt = now;
     const h = el('hud').getBoundingClientRect();
     if (!h.height) return;
-    const v = Math.round(h.bottom) + 'px';
+    // (round 9 · 49) a chip that wrapped below the HUD's box (the red alert) counts too: the tray starts under it
+    let bottom = h.bottom;
+    for (const c of el('hud').querySelectorAll('.hudRow > *')) if (!c.hidden) { const r = c.getBoundingClientRect(); if (r.height && r.bottom > bottom) bottom = r.bottom; }
+    const v = Math.round(bottom) + 'px';
     if (last.hudB !== v) { last.hudB = v; document.documentElement.style.setProperty('--hudB', v); }
   }
   // ---------- the popup of the meters and the pace ----------

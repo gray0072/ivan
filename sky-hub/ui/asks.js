@@ -113,10 +113,13 @@ const AskLine = (() => {
   // a tap elsewhere closes the panel
   document.addEventListener('pointerdown', (e) => { if (laterOpen && !e.target.closest('#laterPanel, #laterChip')) { laterOpen = false; updateLater(true); } });
 
+  let offerPeek = false;
   function update(playing) {
     if (!playing || !game || game.over) { if (cover) { cover = false; document.body.classList.remove('asksCover'); } box.hidden = true; chip.hidden = true; panel.hidden = true; laterOpen = false; detail = null; sure = null; at = 0; return; }
     // (final pass: the plates lay over the Load mode's labels on a phone) a map mode with its labels folds them the same way
-    const c = small() && !!(Cards.building || Cards.flight || MapModes.mode);
+    // (round 9 · 48) on a low screen an open airline offer folds them too: the offer and the asks left a strip of map; a tap on the chip shows them until the offer goes
+    if (!game.offer) offerPeek = false;
+    const c = small() && !!(Cards.building || Cards.flight || MapModes.mode || (window.innerHeight <= 520 && game.offer && !offerPeek));
     if (c !== cover) { cover = c; at = 0; document.body.classList.toggle('asksCover', c); if (c) detail = null; }
     const now = performance.now();
     if (now - at < ASK_REFRESH_MS) return;
@@ -141,7 +144,7 @@ const AskLine = (() => {
   }
   box.addEventListener('click', (e) => {
     if (e.target.closest('[data-fold]')) {
-      if (cover) { if (Cards.building || Cards.flight) { Cards.close(); Sfx.click(); } else if (MapModes.mode) MapModes.set(MapModes.mode); redraw(); return; }   // the card (or the map mode) goes, the asks come back as they were
+      if (cover) { if (Cards.building || Cards.flight) { Cards.close(); Sfx.click(); } else if (MapModes.mode) MapModes.set(MapModes.mode); else offerPeek = true; redraw(); return; }   // the card (or the map mode) goes, the asks come back as they were
       const tk = tucked();
       if (folded || tk.length) { folded = false; tk.length = 0; } else folded = true;
       Settings.set('asksFolded', folded); detail = null; Sfx.click(); redraw(); return;

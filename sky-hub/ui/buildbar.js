@@ -4,7 +4,7 @@
 // Services · Roads & parking · Other) and a button per tool of data/buildings.js' BUILD_TOOLS: its little picture
 // (render/airport.js, from track B's drawings), its name and its price (per tile for the drag tools); a tool the rank
 // has not opened is grey with 🔒 and the rank, and a tap says which rank opens it; one the money cannot pay has a red
-// price. A tool that faces a way (a terminal, an oriented building) or a runway shows ⟳ (key T). The bar hides and
+// price. A tool that faces a way (a terminal, an oriented building) or a runway shows ↻ (key T). The bar hides and
 // shows (key B). ui/placing.js reads BuildBar.tool and is told about a pick through BuildBar.onPick. Session 5: the
 // first-game hints (ui/hints.js) make the tool they suggest and its tab glow (BuildBar.hint(id)).
 // Round 7 · group G (docs/game-ui.md rule 3, "show a thing when it can matter"): a tab shows the open tools and those of the

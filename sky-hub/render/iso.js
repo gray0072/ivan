@@ -114,7 +114,7 @@ const Iso = (() => {
   // CACHE_FLUSH_HIDDEN_S and the page coming back empty every cache (flushCaches) so everything is drawn again.)
   const sprites = new Map();          // key@step → { img, ox, oy, s, px, used, alias }
   const latest = new Map();           // key → the last entry made at any step (shown scaled while the right one waits)
-  let pixels = 0, budgetEnd = 0, frameNo = 0, pressure = 0, nextProbe = 0;
+  let pixels = 0, budgetEnd = 0, frameNo = 0, pressure = 0, nextProbe = 0, madeAt = -1;
   const stats = { made: 0, dropped: 0, flushed: 0, failed: 0, replaced: 0 };
   const flushers = [];                // the other caches (the ground's chunks, the traffic's looks): functions that empty them
   // a canvas's pixels are given back now, not at the next garbage collection (a released canvas must never be drawn)
@@ -208,7 +208,9 @@ const Iso = (() => {
     const e = sprites.get(full);
     if (e) { sprites.delete(full); e.used = frameNo; sprites.set(full, e); return e; }
     const old = latest.get(alias || key);
-    if (old && overBudget()) { old.used = frameNo; return old; }
+    // (round 9 · 53) at least one look a frame is made even when the chunks took the budget: after a zoom jump the buildings stayed blurry 2–4 s
+    if (old && overBudget() && madeAt === frameNo) { old.used = frameNo; return old; }
+    madeAt = frameNo;
     return make(key, s, w, h, height, draw, alias);
   }
   // draws a sprite with its footprint's top corner at the map point (u, v)

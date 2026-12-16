@@ -2,7 +2,7 @@
 
 // Sky Hub — placing what the build bar holds (SPEC.md › Building: free-form construction, as City Builder): the ghost under the pointer
 // (green where it can stand, yellow where it stands but will not work yet, red where not, the price or the reason next
-// to it, every warning under it), turned with ⟳ / T (a terminal or an oriented building by its front, a runway by its
+// to it, every warning under it), turned with ↻ / T (a terminal or an oriented building by its front, a runway by its
 // axis); a tap or a click builds; a drag draws a line (taxiway, road, fence: an L from the first tile) or a rectangle
 // (apron, land, houses, the bulldozer) with its total price, built as far as the money goes; on a touch screen a big
 // building first stands as a ghost, moved by a tap, then ✔ / ✖. Track C: a line or a rectangle that costs more than
@@ -15,7 +15,7 @@
 const Placing = (() => {
   const $ = (id) => document.getElementById(id);
   let dir = 0, axis = 'x';
-  let auto = true, effDir = 0;   // (round 5 · group 3) the turn follows the pavement the ghost touches until ⟳ / T is pressed; effDir is the one shown
+  let auto = true, effDir = 0;   // (round 5 · group 3) the turn follows the pavement the ghost touches until ↻ / T is pressed; effDir is the one shown
   let hover = null, hoverAt = null, pointer = null, lastTouch = isCoarsePointer;
   let drag = null;          // { tool, x0, y0, x1, y1, check }
   let pending = null;       // { tool, u, v } a ghost waiting for ✔ on a touch screen

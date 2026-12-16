@@ -120,7 +120,8 @@ const Ground = (() => {
       case T_HILL: return pal.hill;
       case T_MOUNTAIN: return pal.mountain;
       case T_TOWN: return pal.town;
-      case T_ROCK: return pal.lava || pal.rock;
+      // (round 9 · 53) the lava field speckled with lighter rock and moss: flat black read as missing tiles
+      case T_ROCK: return !pal.lava ? pal.rock : h < 0.62 ? pal.lava : h < 0.86 ? Art_mix(pal.lava, '#6a6258', 0.45) : Art_mix(pal.lava, pal.lawn || pal.grass, 0.4);
       default: return h < 0.5 ? pal.grass : h < 0.85 ? pal.grass2 : Art_mix(pal.grass, pal.grass2, 0.5);
     }
   }

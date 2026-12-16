@@ -83,7 +83,7 @@ const CheckpointsUI = (() => {
     h += '<h3>' + esc(tr('Difficulty')) + '</h3><div class="btnRow left">' + DIFFICULTY_ORDER.map((d) =>
       '<button class="btn toggle' + (d === diffPick ? ' on' : '') + '" data-bdiff="' + d + '">' + esc(tr(DIFFICULTY_NAMES[d])) + '</button>').join('') + '</div>';
     h += '<p class="fine">' + esc(tr(DIFFICULTY_TEXT[diffPick])) + '</p>';
-    h += '<div class="btnRow">' + (s.checkpoints.length ? '<button class="btn default" data-act="restore">' + esc(tr('Continue from here')) + '</button>' : '') +
+    h += '<div class="btnRow bankGo">' + (s.checkpoints.length ? '<button class="btn default" data-act="restore">' + esc(tr('Continue from here')) + '</button>' : '') +
       '<button class="btn' + (s.checkpoints.length ? ' secondary' : ' default') + '" data-act="new">' + esc(tr('Start over')) + '</button></div>';
     setHtml(bank, h);
   }

@@ -580,7 +580,7 @@ What the screens read (session 4): the HUD's ask line `Asks.list()`, the rank's 
 
 ## The map and the UI (session 1 · C)
 
-Files: `render/iso.js` (`Iso`: the camera, screen ↔ map), `render/ground.js` (the terrain in cached chunks per zoom bucket), `render/surround.js` (the blurred landscape round the map, round 5 · group 4), `render/airport.js` (runways with markings, taxiways, aprons, stands, roads, fences; B's sprites cached per zoom bucket in depth order), `render/map.js` (the frame: ground, airport, ghost, lines, zones, noise mode, the night tint), `ui/screens.js` (start, pause, confirm), `ui/newgame.js` (the four steps), `ui/hud.js`, `ui/buildbar.js`, `ui/placing.js` (the ghost, the drags, the touch ✔ / ⟳ / ✖), `ui/cards.js` (the building card), `ui/sounds.js`; `game.js` wires them.
+Files: `render/iso.js` (`Iso`: the camera, screen ↔ map), `render/ground.js` (the terrain in cached chunks per zoom bucket), `render/surround.js` (the blurred landscape round the map, round 5 · group 4), `render/airport.js` (runways with markings, taxiways, aprons, stands, roads, fences; B's sprites cached per zoom bucket in depth order), `render/map.js` (the frame: ground, airport, ghost, lines, zones, noise mode, the night tint), `ui/screens.js` (start, pause, confirm), `ui/newgame.js` (the four steps), `ui/hud.js`, `ui/buildbar.js`, `ui/placing.js` (the ghost, the drags, the touch ✔ / ↻ / ✖), `ui/cards.js` (the building card), `ui/sounds.js`; `game.js` wires them.
 
 Recipes (the browser console):
 - Start a game: `newGame({country:'se', site:'capital', seed:1, difficulty:'medium', name:'X', code:'XXX'}); preview=false; showGame(); startPlaying()`

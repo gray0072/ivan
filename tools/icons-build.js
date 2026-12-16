@@ -16,7 +16,7 @@ const repo = path.resolve(__dirname, '..');
 const MONO = require('./icons/mono.js');
 const COLOR_DIR = path.join(__dirname, 'icons', 'color');
 const CDN = 'https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/';
-const GLYPH = /[←-⇿⌀-⏿①-⓿■-➿⤀-⧿⬀-⯿]|[\u{1F000}-\u{1FAFF}]/gu;
+const GLYPH = /[←-⇿⌀-⏿①-⓿■-➿⟀-⟿⤀-⧿⬀-⯿]|[\u{1F000}-\u{1FAFF}]/gu;
 const SKIP_DIRS = new Set(['lib', 'tools', 'node_modules', 'supabase']);
 const SKIP_FILES = new Set(['icons.js', 'icons-data.js', 'geodata.js', 'state-values.js']);
 
