@@ -264,6 +264,28 @@ function noiseHouses() {
   return { tiles, houses: Math.round(houses / 100) };
 }
 
+// (round 7 · К) what buying the house tiles `tiles` ([x, y]) does: { tiles, houses (about how many: the density summed ÷ 10), loud (of them under
+// the noise now), pts (the Neighbours points the noise would stop taking off at today's traffic) }. A quiet house changes no meter: Neighbours counts
+// only the houses under the noise (sim/meters.js neighboursTarget), so buying the town away from it is neutral — it buys land, not happiness
+function housesEffect(tiles) {
+  updateZones();
+  let n = 0, dens = 0, loud = 0;
+  for (const [x, y] of tiles) {
+    if (!inMap(x, y)) continue;
+    const i = idx(x, y);
+    if (game.terrain[i] !== T_TOWN) continue;
+    n++; dens += game.dens[i];
+    if (run.noise[i] > 0) loud += game.dens[i];
+  }
+  let pts = 0;
+  if (loud > 0) {
+    let all = 0;
+    for (let i = 0; i < run.noise.length; i++) if (run.noise[i] > 0 && game.terrain[i] === T_TOWN) all += game.dens[i];
+    const t = Meters.traffic(), k = Programmes.noiseK();
+    pts = (Meters.noisePoints(all / 100, t.flights, t.night) - Meters.noisePoints((all - loud) / 100, t.flights, t.night)) * k;
+  }
+  return { tiles: n, houses: Math.max(n ? 1 : 0, Math.round(dens / 10)), loud: loud > 0 ? Math.max(1, Math.round(loud / 10)) : 0, pts };
+}
 // the share of its movements an hour a runway keeps with `hills` hill or mountain tiles under its approaches (playtest A38:
 // Runways.movesHourRaw and the warning below take it from here)
 function runwayHillsK(hills) { return Math.max(RUNWAY_HILL_MIN, 1 - RUNWAY_HILL_X * hills); }
@@ -756,8 +778,8 @@ function tileStep(tool, x, y, take) {
       return { cost: levelPrice(x, y) + land, land };
     }
     case 'buyHouses':
+      // (round 7 · К) any house on the map, not only under the noise: one price everywhere (the land × HOUSE_BUY_MUL × its density)
       if (t !== T_TOWN) return { have: true };
-      if (!(run.noise[i] > 0)) return { reason: tr('Only houses in a noise footprint') };
       return { cost: Math.round(landPrice(x, y) * HOUSE_BUY_MUL * (0.5 + game.dens[i] / 100)) };
     case 'bulldoze': {
       const b = buildingAt(x, y);

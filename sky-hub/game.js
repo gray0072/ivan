@@ -353,7 +353,7 @@ $('servicesBtn').addEventListener('click', () => openScreen('services'));
 // the red badge: the Services screen (at the service on strike or down), or — when only a long queue is in it — the terminal whose queue it is
 $('alertChip').addEventListener('click', () => {
   const go = $('alertChip').dataset.go || 'ops', b = go.indexOf('terminal:') === 0 && run.byId.get(+go.slice(9));
-  if (b) Cards.open(b); else openScreen('services', go.indexOf('ops:') === 0 ? { dom: go.slice(4) } : null);
+  if (b) Cards.open(b); else if (go.indexOf('meter:') === 0) Hud.showMeter(go.slice(6)); else openScreen('services', go.indexOf('ops:') === 0 ? { dom: go.slice(4) } : null);   // (round 7 · К) a Safety closure: the meters' pop-up
 });
 // (round 7 · З) the curfew's chip shows the noise map: the houses whose neighbours closed the nights
 $('curfewChip').addEventListener('click', () => { if (MapModes.mode !== 'noise') MapModes.set('noise'); else Sfx.click(); });

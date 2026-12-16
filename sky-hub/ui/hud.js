@@ -149,7 +149,7 @@ const Hud = (() => {
       for (const q of qs) tips.push(tr('{which} queue {m} min in {name}: every desk is open, so more desks or a bigger terminal are needed', { which: tr(QUEUE_NAMES[q.which]), m: q.minutes, name: bTitle(q.b) }));
     }
     // (round 7 · group В) a strike or a failure opens the Services screen at that service's row
-    el('alertChip').dataset.go = only ? 'terminal:' + qs[0].b.id : s && People.striking(s.dept) ? 'ops:' + s.dept : down.length ? 'ops:' + down[0] : 'ops';
+    el('alertChip').dataset.go = only ? 'terminal:' + qs[0].b.id : s && People.striking(s.dept) ? 'ops:' + s.dept : down.length ? 'ops:' + down[0] : sc ? 'meter:safety' : 'ops';   // (round 7 · К) a Safety closure: the meters' pop-up at Safety
     const text = parts.join(' · ');
     set('alertText', text);
     el('alertChip').hidden = !text;
@@ -251,39 +251,75 @@ const Hud = (() => {
     }
     const m = game.meters || {};
     const green = m.green !== null && m.green !== undefined && game.rank >= GREEN_RANK;
-    // (playtest round 4 · D44) each meter: its number (the stars go in halves: 4 ★ is 69–81), a tap opens what it gives, the causes of
-    // its last month and how to raise it
+    // (playtest round 4 · D44) each meter: its number (the stars go in halves: 4 ★ is 69–81); a tap opens it (round 7 · К, Meters.explain):
+    // "To raise it" first, one button each to the place of the act, then a grey line for the nearest locked one, the table of its parts with
+    // their points, a note and what the meter does
+    popActs = [];
     return METER_ROWS.filter((r) => r[0] !== 'green' || green).map((r) => {
       const v = m[r[0]], s = Meters.stars(v === null || v === undefined ? 60 : v), on = popMeter === r[0];
-      let more = '';
-      if (on) {
-        let w = { gives: '', parts: '', raise: '' };
-        try { w = Meters.why(r[0]); } catch (e) { w = { gives: '', parts: '', raise: '' }; }
-        more = '<div class="popMore">' + (w.gives ? '<p>' + w.gives + '</p>' : '') + (w.parts ? '<p><b>' + w.parts + '</b></p>' : '') +
-          (w.raise ? '<p>' + tr('To raise it: {list}', { list: w.raise }) + '</p>' : '') + '</div>';
-      }
       return '<div class="popM' + (on ? ' on' : '') + '"><div class="popRow" data-meter="' + r[0] + '"><span class="popIco">' + r[1] + '</span><span class="popName">' + tr(r[2]) + '</span><b class="' + (s <= 2 ? 'bad' : s >= 4 ? 'ok' : '') + '">' +
-        s + ' ★ <small>' + (v === null || v === undefined ? '' : Math.round(v)) + '</small></b></div>' + more + '</div>';
+        s + ' ★ <small>' + (v === null || v === undefined ? '' : Math.round(v)) + '</small></b><span class="popArr">' + (on ? '▾' : '▸') + '</span></div>' + (on ? meterMore(r[0]) : '') + '</div>';
     }).join('');
   }
-  let popMeter = '';
+  const escP = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  // a part's points: "−13", "+3", "0" (rounded away from zero, so a part worth 0.5 shows 1)
+  const ptsText = (p) => { const n = Math.round(Math.abs(p)); return n === 0 ? '0' : (p < 0 ? '−' : '+') + n; };
+  function meterMore(key) {
+    let e;
+    try { e = Meters.explain(key); } catch (err) { return ''; }
+    let h = '<div class="popMore">';
+    if (e.raise.length) {
+      h += '<p class="popH">' + escP(tr('To raise it')) + '</p><div class="popGo">';
+      for (const f of e.raise) { popActs.push(f.act); h += '<button class="btn small" data-mgo="' + (popActs.length - 1) + '">' + escP(f.text) + ' ▸</button>'; }
+      h += '</div>';
+    }
+    if (e.lock) h += '<p class="popLock">🔒 ' + escP(e.lock.text + ' — ' + Lacks.rankShort(e.lock.rank)) + '</p>';
+    if (e.parts.length) {
+      h += '<table class="popParts">' + e.parts.map((p) => '<tr' + (Math.abs(p.pts) < METER_PART_MIN ? ' class="zero"' : '') + '><td>' + p.icon + '</td><td>' + escP(p.text) +
+        (p.done ? ' <small>' + escP(tr('(all done)')) + '</small>' : '') + '</td><td class="' + (p.pts <= -METER_PART_MIN ? 'bad' : p.pts >= METER_PART_MIN ? 'ok' : '') + '">' + ptsText(p.pts) + '</td></tr>').join('') + '</table>';
+    }
+    if (e.note) h += '<p class="popNote">' + escP(e.note) + '</p>';
+    // (a meter that moves at the night: where its parts take it, when that is not where it stands)
+    const v = game.meters[key];
+    if (e.toward !== null && v !== null && v !== undefined && Math.abs(e.toward - v) >= 3) h += '<p class="popNote">' + escP(tr('Every night it moves toward {n}', { n: e.toward })) + (e.toward < v ? ' ▼' : ' ▲') + '</p>';
+    if (e.gives) h += '<p class="popGives">' + escP(e.gives) + '</p>';
+    return h + '</div>';
+  }
+  let popMeter = '', popActs = [], popScroll = false;
+  // an action's button: the pop-up goes (one window at a time) and the place of the act opens — a tool, a card, a Services row, a map mode, the programmes
+  function goAct(a) {
+    popClose();
+    if (!a) return;
+    if (a.type === 'mode') { if (MapModes.mode !== a.mode) MapModes.set(a.mode); else Sfx.click(); return; }
+    Development.go(a);
+    Sfx.click();
+  }
   pop.addEventListener('click', (e) => {
+    const go = e.target.closest('[data-mgo]');
+    if (go) { goAct(popActs[+go.dataset.mgo]); return; }
     const row = e.target.closest('[data-meter]');
     if (!row) return;
     popMeter = popMeter === row.dataset.meter ? '' : row.dataset.meter;
     delete last.pop;
+    popScroll = !!popMeter;
     popUpdate();
     if (typeof Sfx !== 'undefined') Sfx.click();
   });
   function popUpdate() {
     if (!popFor) return;
     if (!game) { popClose(); return; }
+    // an open meter is worked out at most twice a second (Meters.explain walks the map and the teams)
+    const now = Date.now();
+    if (last.pop !== undefined && popFor === 'meters' && popMeter && now - (last.popAt || 0) < 500) return;
+    last.popAt = now;
     const h = popHtml(popFor);
     if (last.pop !== h) {
       last.pop = h; pop.innerHTML = h;
       const left = parseInt(pop.style.left, 10);      // (a meter opened inside the popup widens it: keep it on the screen)
       if (left > 8 && left + pop.offsetWidth > window.innerWidth - 8) pop.style.left = Math.max(8, window.innerWidth - pop.offsetWidth - 8) + 'px';
     }
+    // (round 7 · К) the meter just opened is brought into view inside the pop-up (a phone's pop-up scrolls)
+    if (popScroll) { popScroll = false; const on = pop.querySelector('.popM.on'); if (on) pop.scrollTop = Math.max(0, on.offsetTop - 4); }
   }
   function popClose() { popFor = ''; pop.hidden = true; }
   function popToggle(kind) {
@@ -291,17 +327,21 @@ const Hud = (() => {
     popFor = kind;
     delete last.pop;
     pop.hidden = false;
-    popUpdate();
     const chip = el(kind === 'pace' ? 'paceChip' : 'metersChip').getBoundingClientRect();
     // a narrow screen wraps the HUD into rows: the popup goes under all of them, not over the speed buttons
     const hudB = window.innerWidth <= 520 ? el('hud').getBoundingClientRect().bottom : 0;
-    pop.style.top = Math.round(Math.max(chip.bottom, hudB) + 6) + 'px';
+    const top = Math.round(Math.max(chip.bottom, hudB) + 6);
+    pop.style.top = top + 'px';
+    pop.style.maxHeight = Math.max(160, window.innerHeight - top - 8) + 'px';      // (round 7 · К) it scrolls instead of leaving the screen
+    popUpdate();
     pop.style.left = Math.max(8, Math.min(Math.round(chip.left), window.innerWidth - pop.offsetWidth - 8)) + 'px';
     if (typeof Sfx !== 'undefined') Sfx.click();
   }
   // (round 7 · group B) an ask's "Show me": the meters' pop-up open at its meter (what it gives, its causes, how to raise it)
+  // (round 7 · К) the night report's meters and its Safety and Neighbours lines, and the alert chip of a Safety closure, land here too
   function showMeter(key) {
     popMeter = key;
+    popScroll = true;
     if (popFor !== 'meters') popToggle('meters'); else { delete last.pop; popUpdate(); }
   }
   el('paceChip').addEventListener('click', () => popToggle('pace'));

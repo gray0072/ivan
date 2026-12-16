@@ -296,9 +296,18 @@ const BuildInfo = {
       case 'buyLand':
         L.push(tr('A tile costs {money} here; you own {n} tiles', { money: M(curSite().landPrice * countryDef().price), n: fmtNum(game.owned.reduce((s, v) => s + (v ? 1 : 0), 0)) }));
         break;
-      case 'buyHouses':
-        L.push(tr('About {n} houses are under the noise of your runways now', { n: fmtNum(noiseHouses().houses * 10) }));
+      case 'buyHouses': {
+        // (round 7 · К) any house can be bought; what it gives: the land, and Neighbours only for the houses under the noise
+        const nb = Meters.neighboursTarget(), lo = curSite().landPrice * countryDef().price * HOUSE_BUY_MUL;
+        L.push(tr('Gives: the land becomes yours and the people move away; Neighbours rises only for houses under the noise'));
+        L.push(tr('A house tile costs {a} to {b}, by how built up it is', { a: M(lo * 0.5), b: M(lo * 1.5) }));
+        if (nb.noise >= METER_PART_MIN) L.push(tr('About {n} houses are under the noise of your runways now', { n: fmtNum(nb.houses * 10) }));
+        if (nb.noise >= HOUSES_YES_PTS) {
+          yes(tr('Yes: the noise over houses takes {n} Neighbours point: buy the red ones on the map|Yes: the noise over houses takes {n} Neighbours points: buy the red ones on the map', { n: Math.round(nb.noise) }));
+        } else if (nb.noise >= METER_PART_MIN) maybe(tr('Not much now: the noise over houses takes only {n} Neighbours point|Not much now: the noise over houses takes only {n} Neighbours points', { n: Math.round(nb.noise) }));
+        else maybe(tr('Only when the town stands where you want to build: no noise over houses costs you points now'));
         break;
+      }
       case 'reclaim':
         L.push(tr('A tile of new ground costs {money}, and the water next to your land is the only place it can go', { money: M(RECLAIM_PRICE * priceMul()) }));
         break;

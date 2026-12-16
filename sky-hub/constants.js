@@ -61,7 +61,8 @@ const HILLS_DEEP_K = 1;
 const HILLS_RANK = 2;
 const BULLDOZE_PRICE = 0.05 * MIO;      // per tile the bulldozer clears of a paved layer or a fence
 const LAND_WATER_SHARE = 0.5;   // a water tile costs this share of the site's land price
-const HOUSE_BUY_MUL = 4;        // a house tile in a noise footprint costs this × the land price × (0.5 + its density)
+const HOUSE_BUY_MUL = 4;        // a house tile costs this × the land price × (0.5 + its density) (round 7 · К: any house, under the noise or not)
+const HOUSES_YES_PTS = 3;       // (round 7 · К) Buy houses' panel says "Yes" from this many Neighbours points the noise over houses takes
 const LAYER_UPKEEP = 0.03;      // upkeep of a paved tile (taxiway, apron, road, fence): share of its price a year
 const FINANCE_HISTORY = 120;    // months of books kept
 const CHEAT_MONEY = 100 * MIO;  // Shift+M
@@ -340,6 +341,7 @@ const CHARGE_MOOD = { low: 2, normal: 0, high: -11 };   // its mood a month by t
 const DISCOUNT_MOOD = 2;        // a month while its discount runs
 const METER_EMA = { airlines: 0.1, passengers: 0.05 };  // weight of one departure in the moods and the Passengers meter
 const MONTH_MOOD_EMA = 0.3;     // weight of the month's efficiency in the moods at the night
+const MOOD_EFF = [30, 65];      // the mood an airline settles at each month: [0] + [1] × the month's efficiency (0..1), before the fees (round 7 · К: the meters' pop-up counts the points the efficiency costs from it)
 const GROW_MOOD = 65;           // an airline this happy grows by a flight a day when there is demand and room
 const LEAVE_MOOD = 35;          // below this for LEAVE_MONTHS (× its patience × the difficulty's) it cuts a flight a month
 const LEAVE_MONTHS = 2;
@@ -577,6 +579,9 @@ const GREEN_SOLAR = 8;          // points per solar field (up to 3)
 const GREEN_TRANSIT = { busStop: 5, rail: 15 };
 const GREEN_ENERGY_K = 2;       // points off per M of energy a month (up to GREEN_ENERGY_MAX)
 const GREEN_ENERGY_MAX = 20;
+const GREEN_DEICE = 5;          // points for glycol recovery (de-icing integrated)
+const METER_RAISE_MAX = 4;      // (round 7 · К) the meters' pop-up: at most this many "To raise it" actions under a meter …
+const METER_PART_MIN = 0.5;     // … and a part counts (is listed, gets an action) from this many points
 
 // ── money of session 4 (sim/finance.js lines energy, winter, property, transit, grant, pso) ──
 const ENERGY_PER_PAXHOUR = 500; // a terminal's energy a month per passenger an hour of its size (× the price level) …

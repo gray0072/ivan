@@ -178,10 +178,11 @@ function tests() {
   check('D24: a locked way says its rank', Meters.neighboursRaise(nb).some((x) => /\(rank \d\)/.test(x)), Meters.neighboursRaise(nb));
   game.rank = 5;
   for (const k of ['airlines', 'passengers', 'staff', 'neighbours', 'safety', 'green']) {
-    const y = Meters.why(k);
+    const y = Meters.explain(k);
     check('D44: meter ' + k + ' says what it gives', typeof y.gives === 'string' && y.gives.length > 10, y);
   }
-  check('D44: Neighbours: the thresholds in what it gives', /40/.test(Meters.why('neighbours').gives) && /35/.test(Meters.why('neighbours').gives) && /30/.test(Meters.why('neighbours').gives), Meters.why('neighbours').gives);
+  const ng = Meters.explain('neighbours').gives;
+  check('D44: Neighbours: the thresholds in what it gives', /40/.test(ng) && /35/.test(ng) && /30/.test(ng), ng);
 
   // ── D44, D47: the Passengers causes and the day's jobs of a service ──
   Cheats.rank(2); game.money += 1000 * MIO;

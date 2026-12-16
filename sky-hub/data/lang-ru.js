@@ -406,7 +406,6 @@ const TEXT_RU = {
   "Hot summers, mild winters": "Жаркое лето, мягкая зима",
   "Hotel": "Отель",
   "Hotel, offices, forwarders": "Отель, офисы, экспедиторы",
-  "Houses in a noise footprint: happier neighbours, the land is yours": "Дома в зоне шума: соседи довольнее, земля ваша",
   "Houses in its noise: about {n}": "Домов в зоне её шума: около {n}",
   "How to play": "Как играть",
   "IT jobs": "Места компьютерщиков",
@@ -605,7 +604,6 @@ const TEXT_RU = {
   "On strike until the night: {p} more asked": "Бастует до ночи: требует прибавку {p}",
   "On the stand": "На стоянке",
   "Once the airport works, airlines offer to fly here: open the offer at the bottom (or ✈️ Airlines) and accept. Each brings flights every day and pays charges.": "Когда аэропорт заработает, авиакомпании предложат летать к вам: откройте предложение внизу (или ✈️ Авиакомпании) и примите его. Каждая приносит рейсы каждый день и платит сборы.",
-  "Only houses in a noise footprint": "Только дома в зоне шума",
   "Only in countries with snow": "Только в снежных странах",
   "Only on a stand next to a terminal": "Только на стоянке рядом с терминалом",
   "Open": "Открыть",
@@ -1405,29 +1403,18 @@ const TEXT_RU = {
   "noise insulation": "шумоизоляция",
   "Airlines ask to fly here and grow while they are happy": "Авиакомпании просятся сюда и растут, пока довольны",
   "the unhappiest: {name} {v}": "самая недовольная: {name} {v}",
-  "Fewer delays, a terminal of their kind, stands at the terminal, fair fees": "Меньше задержек, терминал их типа, стоянки у терминала, честные сборы",
   "delays": "задержки",
   "queues": "очереди",
   "the baggage claim": "выдача багажа",
   "missed flights": "опоздания на рейс",
   "The more the passengers like it here, the more of them want to fly": "Чем больше пассажирам здесь нравится, тем больше их хочет лететь",
-  "last month: {list}": "за прошлый месяц: {list}",
-  "Open desks before the queues, keep flights on time, use stands at the terminal, sort the bags": "Открывайте стойки до очередей, держите рейсы вовремя, ставьте самолёты у терминала, разбирайте багаж",
   "Morale of the teams: absences, strikes and how fast they work": "Моральный дух команд: больничные, забастовки и скорость работы",
   "the lowest morale: {dept} {v}": "хуже всего моральный дух: {dept} {v}",
-  "Fair pay in the talks, no layoffs, a chief for every team": "Честная зарплата на переговорах, без увольнений, начальник в каждой команде",
-  "a staff academy": "академия персонала",
   "Below {a} the town complains, below {b} it limits night flights, below {c} the court forbids a new runway": "Ниже {a} город жалуется, ниже {b} ограничивает ночные рейсы, ниже {c} суд запрещает новую полосу",
-  "now: {list}": "сейчас: {list}",
-  "fire cover": "пожарное прикрытие",
   "birds": "птицы",
   "worn runways": "изношенные полосы",
   "Below {a} a warning, below {b} a runway or a security check is closed": "Ниже {a} предупреждение, ниже {b} закрывают полосу или досмотр",
-  "solar +{n}": "солнечные поля +{n}",
-  "programme +{n}": "программа +{n}",
-  "energy −{n}": "энергия −{n}",
   "A greener airport: the owner asks for it": "Более зелёный аэропорт: этого просит владелец",
-  "Solar fields, a bus stop or the train, the green programme": "Солнечные поля, автобусная остановка или поезд, зелёная программа",
   "Neighbours: {now} now, settling at {a}; with this level at {b}": "Соседи: сейчас {now}, устоятся на {a}; с этим уровнем на {b}",
   "Green: {now} now, settling at {a}; with this level at {b}": "Экология: сейчас {now}, устоится на {a}; с этим уровнем — {b}",
   "Staff {now}: the morale of every team +{n}": "Персонал {now}: моральный дух каждой команды +{n}",
@@ -1807,7 +1794,6 @@ const TEXT_RU = {
   "Only rent, nothing else: it brings no passengers and no flights, and it pays back very slowly. Build it only with spare money and nothing better to build.": "Только аренда и ничего больше: пассажиров и рейсов оно не приводит и окупается очень медленно. Стройте только при свободных деньгах, когда нет ничего лучше.",
   "Nothing flies without a terminal, and every airline needs a terminal of its kind. Build the next one, or expand the one you have, when its busy hours are full and passengers go unserved.": "Без терминала ничего не летает, и каждой авиакомпании нужен терминал её вида. Стройте следующий или расширяйте имеющийся, когда в часы пик он полон и пассажиры остаются необслуженными.",
   "When the plot is too small for the runway, the apron or another terminal: land is bought tile by tile, next to yours, and is never part of a loan.": "Когда участок мал для полосы, перрона или ещё одного терминала: землю покупают по клеткам рядом со своей, и она никогда не входит в кредит.",
-  "When the noise over houses costs you Neighbours points: buy the houses under it. The land becomes yours, and the noise has no one to disturb.": "Когда шум над домами отнимает очки Соседей: выкупите дома под ним. Земля станет вашей, и шуму будет некого беспокоить.",
   "When the only free space is water next to your land: it fills the water with ground you can build on. Costly, so buy land first where there is any.": "Когда свободное место только вода рядом с вашей землёй: она засыпается землёй, на которой можно строить. Дорого, поэтому сначала покупайте землю, где она есть.",
   "To clear a mistake or make room: it demolishes buildings and takes up paving, and clears forest for a fee. A building brings most of its money back.": "Чтобы исправить ошибку или освободить место: сносит здания, снимает покрытие и за плату расчищает лес. Здание возвращает большую часть денег.",
   "Flights inside the country, with ordinary fees and no passport control: the first terminal of most airports, and the cheapest way to start.": "Рейсы внутри страны с обычными сборами и без паспортного контроля: первый терминал большинства аэропортов и самый дешёвый старт.",
@@ -2129,4 +2115,62 @@ const TEXT_RU = {
   "No stand": "Нет стоянки", // context: the head of a summary of diverted flights
   "IT": "Компьютерщики", // context: the IT department: the people who keep the computer systems running
   "ILS (landing in fog)": "ILS (посадка в туман)", // context: the runway upgrade that lets planes land in fog (Instrument Landing System)
+  // round 7 · К: the meters' pop-up (what a score is made of, how to raise it) and Buy houses
+  "Any houses, by the tile: the land becomes yours; under the noise, happier neighbours": "Любые дома, по клетке: земля станет вашей; под шумом — соседи довольнее",
+  "When the noise over houses costs you Neighbours points, buy the houses under it: the noise has no one left to disturb. When the town stands where you want to build, buy those houses: the land becomes yours. Quiet houses change no meter.": "Когда шум над домами отнимает очки Соседей, выкупите дома под ним: шуму некого будет беспокоить. Когда город стоит там, где вы хотите строить, выкупите эти дома: земля станет вашей. Тихие дома не меняют ни одну шкалу.",
+  "Gives: the land becomes yours and the people move away; Neighbours rises only for houses under the noise": "Даёт: земля станет вашей, жители переедут; Соседи растут только за дома под шумом",
+  "A house tile costs {a} to {b}, by how built up it is": "Клетка с домами стоит от {a} до {b}, смотря как плотно застроена",
+  "Yes: the noise over houses takes {n} Neighbours point: buy the red ones on the map|Yes: the noise over houses takes {n} Neighbours points: buy the red ones on the map": "Да: шум над домами отнимает {n} очко Соседей — выкупите красные дома на карте|Да: шум над домами отнимает {n} очка Соседей — выкупите красные дома на карте|Да: шум над домами отнимает {n} очков Соседей — выкупите красные дома на карте",
+  "Only when the town stands where you want to build: no noise over houses costs you points now": "Только если город стоит там, где вы хотите строить: сейчас шум над домами не отнимает очков",
+  "{service}: {level}": "{service}: {level}", // context: the next step of a service in the meters' pop-up: the service's name and the name of its next level (a system), e.g. "Birds: Bird radar"
+  "See what holds the flights up": "Посмотреть, что задерживает рейсы", // context: a button that shows the Bottlenecks map mode
+  "not their terminal": "не свой терминал", // context: a part of the Airlines score: airlines flying from a terminal not of their kind
+  "fees": "сборы", // context: a part of the Airlines score: the charges the airport takes (Low · Normal · High)
+  "services work at {p} %": "службы работают на {p} %", // context: a part of the Airlines score: the month's efficiency of the airport's services
+  "Stands at the terminal": "Стоянки у терминала", // context: a button: build stands next to a terminal (no apron bus)
+  "Lower the fees: {name}": "Снизить сборы: {name}", // context: a button that opens a terminal's card at its charges
+  "No airline flies here yet": "Пока ни одна авиакомпания сюда не летает",
+  "shops and cafés": "магазины и кафе",
+  "Counted from the first departures of a day": "Считается по первым вылетам за день",
+  "More desks: {name}": "Больше стоек: {name}", // context: a button that opens a terminal's card to buy check-in counters, security lanes or passport booths
+  "tiredness": "усталость", // context: a part of the Staff score: how tired the teams are
+  "pay deals and training": "договоры о зарплате и обучение", // context: a part of the Staff score: what the union talks, strikes, layoffs and training did to morale
+  "chiefs": "начальники", // context: a part of the Staff score: what the teams' chiefs add to morale
+  "staff academy": "академия персонала",
+  "Hire a chief for {dept}": "Нанять начальника: {dept}",
+  "Train {dept}: morale +{n}": "Обучить: {dept} — дух +{n}",
+  "Answer the union of {dept}": "Ответить профсоюзу: {dept}",
+  "Staff academy: morale +{n}": "Академия персонала: дух +{n}",
+  "No teams yet: the tasks are yours": "Команд пока нет: задачи ваши",
+  "noise over {n} house|noise over {n} houses": "шум над {n} домом|шум над {n} домами|шум над {n} домами", // context: a part of the Neighbours score
+  "cars on the roads": "машины на дорогах",
+  "jobs at the airport": "работа в аэропорту", // context: a part of the Neighbours score: the town likes the jobs the airport gives
+  "bus or train": "автобус или поезд",
+  "Buy the houses under the noise": "Выкупить дома под шумом",
+  "See the noise on the map": "Посмотреть шум на карте",
+  "A bus stop: +{n}": "Автобусная остановка: +{n}",
+  "The railway: +{n}": "Железная дорога: +{n}",
+  "fire category {a}/{b}": "пожарная категория {a} из {b}", // context: a part of the Safety score: the fire category the airport has / the one its biggest aircraft needs
+  "fire category {a}": "пожарная категория {a}",
+  "snow and ice": "снег и лёд",
+  "security misses": "промахи досмотра", // context: a part of the Safety score: what the security screening lets through
+  "Fire trucks: category {a} → {b}": "Пожарные машины: категория {a} → {b}",
+  "A fire station": "Пожарная станция",
+  "Snow ploughs: {a} → {b}": "Снегоочистители: {a} → {b}",
+  "A snow depot with ploughs": "Снежное депо со снегоочистителями",
+  "Resurface: {name}": "Обновить покрытие: {name}",
+  "solar fields": "солнечные электростанции",
+  "glycol recovery": "сбор гликоля",
+  "energy": "энергия", // context: a part of the Green score: the energy the airport uses
+  "Solar fields: +{n} each": "Солнечные электростанции: +{n} за каждую",
+  "Green programme: +{n}": "Зелёная программа: +{n}",
+  "To raise it": "Как поднять", // context: the head of the actions under a score in the meters' pop-up
+  "(all done)": "(всё сделано)", // context: beside a part of a score that nothing more can cut
+  "How to raise it": "Как поднять", // context: a link in the night report to the score's row of the meters' pop-up
+  "Gives: the land is yours, about {n} house moves away|Gives: the land is yours, about {n} houses move away": "Даёт: земля ваша, переедет около {n} дома|Даёт: земля ваша, переедут около {n} домов|Даёт: земля ваша, переедут около {n} домов",
+  "Neighbours: no change, no noise over these houses": "Соседи: без изменений, над этими домами нет шума",
+  "Neighbours: +{n}, the noise over {h} house goes|Neighbours: +{n}, the noise over {h} houses goes": "Соседи: +{n}, шум над {h} домом уйдёт|Соседи: +{n}, шум над {h} домами уйдёт|Соседи: +{n}, шум над {h} домами уйдёт",
+  "Neighbours: less than +1 now, few flights over {h} house|Neighbours: less than +1 now, few flights over {h} houses": "Соседи: меньше +1 сейчас, над {h} домом мало рейсов|Соседи: меньше +1 сейчас, над {h} домами мало рейсов|Соседи: меньше +1 сейчас, над {h} домами мало рейсов",
+  "Every night it moves toward {n}": "Каждую ночь движется к {n}", // context: in the meters' pop-up: the score moves a little every night toward this value, set by its parts
+  "Not much now: the noise over houses takes only {n} Neighbours point|Not much now: the noise over houses takes only {n} Neighbours points": "Пока немного: шум над домами отнимает всего {n} очко Соседей|Пока немного: шум над домами отнимает всего {n} очка Соседей|Пока немного: шум над домами отнимает всего {n} очков Соседей",
 };

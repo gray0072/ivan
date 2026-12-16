@@ -457,7 +457,7 @@ const Airlines = {
         if (best && best !== al.type && list.indexOf(best) >= 0 && list.indexOf(best) < list.indexOf(al.type)) { GameEvents.emit('airlineUpgraded', { id, from: al.type, to: best }); al.type = best; }
       }
       if (al.term2) { const b2 = run.byId.get(al.term2); if (!b2 || b2.type !== 'terminal' || b2.id === al.term || Terminal.kindsFor(id).indexOf(b2.kind) < 0) al.term2 = null; }
-      let target = 30 + 65 * eff;
+      let target = MOOD_EFF[0] + MOOD_EFF[1] * eff;
       target += this.chargeMood(id, game.charges[t ? t.b.kind : 'dom']);
       if (al.disc && game.month < al.disc.until) target += DISCOUNT_MOOD * 3;
       if (al.fallback) target -= MOOD_FALLBACK;

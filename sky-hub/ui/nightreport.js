@@ -66,6 +66,8 @@ const NightReport = (() => {
   const NOT_IN = { loan: 1, refund: 1, cheat: 1, grant: 1, pso: 1 }, NOT_OUT = { repay: 1, build: 1, land: 1, systems: 1, programmes: 1 };
   function show(r) {
     const esc = (s) => String(s).replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch]));
+    // (round 7 · К) "How to raise it ▸": the meter's row of the meters' pop-up (what it is made of, an action for each part)
+    const meterLink = (k) => '<button class="link" data-act="meter" data-meter="' + k + '">' + esc(tr('How to raise it')) + ' ▸</button>';
     let h = '<h3>🌙 ' + esc(tr('{label} is over', { label: r.label })) + '<button class="x" data-act="close" aria-label="' + esc(tr('Close')) + '">✖</button></h3>';
     // (round 7 · A8) the month's result is what running the airport earned, income less costs, the loan's moves and what was built apart (Finance.opsParts, the same number as the
     // Finance screen's "Result of running the airport"); before, the loan repaid was a cost, and the lines did not add up
@@ -132,7 +134,8 @@ const NightReport = (() => {
         if (!x || x.value === null || x.value === undefined) return '';
         const ch = Math.round(x.change || 0);
         if (!ch) return '';     // (round 7 · Д+Е) only the meters that moved: the HUD shows them all
-        return '<span class="meter">' + label + ' ★' + x.stars + (ch ? ' <i class="' + (ch > 0 ? 'up' : 'down') + '">' + (ch > 0 ? '▲' : '▼') + '</i>' : '') + '</span>';
+        // (round 7 · К) a meter is a link to its row of the meters' pop-up: what it is made of and what raises it
+        return '<button class="meter" data-act="meter" data-meter="' + k + '">' + label + ' ★' + x.stars + (ch ? ' <i class="' + (ch > 0 ? 'up' : 'down') + '">' + (ch > 0 ? '▲' : '▼') + '</i>' : '') + '</button>';
       };
       const ms = m('airlines', '✈️') + m('passengers', '👥') + (game.people && People.list().length ? m('staff', '👷') : '') + m('neighbours', '🏘️') + m('safety', '🦺') + m('green', '🌿');
       if (ms) h += '<div class="meters">' + ms + '</div>';
@@ -150,7 +153,7 @@ const NightReport = (() => {
         // (round 7 · Д+Е) "Neighbours 35/100: 🔊 noise −40 · 🚗 cars −15 · 💼 jobs +15 → helps: …"
         const parts = Meters.neighboursParts(r.neighbours), raise = Meters.neighboursRaise(r.neighbours).slice(0, 2);
         const v = game.meters.neighbours !== null && game.meters.neighbours !== undefined ? Math.round(game.meters.neighbours) : null;
-        if (parts || raise.length) items.push('· ' + esc((v !== null ? tr('Neighbours {v}/100', { v }) + (parts ? ': ' : '') : '') + parts + (raise.length ? ' → ' + tr('helps: {list}', { list: raise.join(', ') }) : '')));
+        if (parts || raise.length) items.push('· ' + esc((v !== null ? tr('Neighbours {v}/100', { v }) + (parts ? ': ' : '') : '') + parts + (raise.length ? ' → ' + tr('helps: {list}', { list: raise.join(', ') }) : '')) + ' ' + meterLink('neighbours'));
       }
       if (Meters.court()) items.push('⚖️ ' + esc(tr('Below {n} the court forbids a new runway', { n: NEIGH_COURT })));
     }
@@ -171,7 +174,7 @@ const NightReport = (() => {
     if (game.meters.neighbours !== null && Meters.curfew()) { const c = Meters.curfew(); items.push('🌙 ' + esc(tr('Night curfew: flights only {from}–{to}', { from: Calendar.clock(c[0]), to: Calendar.clock(c[1]) }))); }
     if (r.risks && game.meters.safety < SAFETY_WARN) {
       const worst = Object.keys(r.risks).sort((a, b) => r.risks[b] - r.risks[a])[0];
-      if (worst && r.risks[worst] > 0) items.push('🦺 ' + esc(tr('Safety is low: {fix}', { fix: Meters.fixText(worst) })));
+      if (worst && r.risks[worst] > 0) items.push('🦺 ' + esc(tr('Safety is low: {fix}', { fix: Meters.fixText(worst) })) + ' ' + meterLink('safety'));
     }
     // the airlines and the brands
     for (const id of joined) items.push('🤝 ' + esc(tr('{name} came', { name: name(id) })));
@@ -268,6 +271,7 @@ const NightReport = (() => {
     clearTimeout(timer);
     if (b.dataset.act === 'finance' && typeof openScreen === 'function') openScreen('finance');
     else if (b.dataset.act === 'loan' && typeof openScreen === 'function') openScreen('finance', { focus: 'loan' });
+    else if (b.dataset.act === 'meter') Hud.showMeter(b.dataset.meter);     // (round 7 · К) the card goes first: one window at a time
   });
   // keep it while the pointer is on it
   // (a mouse only: a finger "leaves" the card the moment it lifts, and the card would close after every tap)

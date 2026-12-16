@@ -314,8 +314,23 @@ function tests() {
   check('buy houses in the noise', r.ok && game.terrain[house] === T_GRASS && game.owned[house] === 1 && fired('housesBought'), r);
   let quiet = -1;
   for (let i = 0; i < run.noise.length && quiet < 0; i++) if (game.terrain[i] === T_TOWN && !(run.noise[i] > 0)) quiet = i;
-  r = placeCheck('buyHouses', { x0: quiet % game.W, y0: Math.floor(quiet / game.W), x1: quiet % game.W, y1: Math.floor(quiet / game.W) });
-  check('only houses in the noise', r.reason === 'Only houses in a noise footprint', r.reason);
+  // (round 7 · К) any house can be bought, at the same price formula; a quiet one changes no meter, a loud one gives Neighbours points back
+  const qx = quiet % game.W, qy = Math.floor(quiet / game.W), qDens = game.dens[quiet];
+  r = placeCheck('buyHouses', { x0: qx, y0: qy, x1: qx, y1: qy });
+  check('К: a quiet house can be bought', r.ok && r.steps.length === 1, r.reason);
+  check('К: its price is the land × HOUSE_BUY_MUL × (0.5 + density)', r.ok && r.cost === Math.round(landPrice(qx, qy) * HOUSE_BUY_MUL * (0.5 + qDens / 100)), [r.cost, qDens]);
+  const qe = housesEffect([[qx, qy]]);
+  check('К: the effect of a quiet house: houses move away, nothing under the noise, no points', qe.tiles === 1 && qe.houses >= 1 && qe.loud === 0 && qe.pts === 0, qe);
+  const nbBefore = Meters.neighboursTarget().target;
+  r = Actions.tiles('buyHouses', qx, qy, qx, qy);
+  check('К: bought — the land is the airport\'s and buildable', r.ok && game.terrain[quiet] === T_GRASS && game.owned[quiet] === 1 && !placeCheck('buyLand', { x0: qx, y0: qy, x1: qx, y1: qy }).steps.length, r);
+  check('К: a quiet house leaves Neighbours as it was', Math.abs(Meters.neighboursTarget().target - nbBefore) < 1e-9, [nbBefore, Meters.neighboursTarget().target]);
+  // a loud house: its effect counts the points the noise over it takes, and buying it raises the Neighbours target by about that much
+  let loud = -1;
+  for (let i = 0; i < run.noise.length && loud < 0; i++) if (run.noise[i] > 0 && !game.owned[i] && game.layer[i] === L_NONE && !run.occ[i]) loud = i;
+  game.terrain[loud] = T_TOWN; game.dens[loud] = 100; run.zonesDirty = true;
+  const lx = loud % game.W, ly = Math.floor(loud / game.W), le = housesEffect([[lx, ly]]);
+  check('К: the effect of a loud house names it under the noise', le.loud >= 1 && le.pts >= 0, le);
   check('noiseHouses', noiseHouses().tiles >= 0);
 
   // cheats

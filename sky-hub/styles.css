@@ -191,6 +191,11 @@ input { font-family: inherit; -webkit-user-select: text; user-select: text; }
 #nightCard .sep { height: 1px; margin: 5px 0; background: rgba(255,255,255,0.1); }
 #nightCard .meters { display: flex; gap: 14px; margin: 5px 0 2px; }
 #nightCard .meter i { font-style: normal; font-size: 10px; }
+/* (round 7 · К) a meter of the report and "How to raise it ▸" are links to the meters' pop-up */
+#nightCard button.meter, #nightCard button.link { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+#nightCard button.meter { padding: 1px 6px; border-radius: 8px; background: rgba(255,255,255,0.06); }
+#nightCard button.link { color: #8fd3ff; text-decoration: underline; text-underline-offset: 2px; }
+@media (pointer: coarse) { #nightCard button.meter, #nightCard button.link { min-height: 32px; } }
 #nightCard .btn.small { min-height: 28px; padding: 0 12px; font-size: 12px; margin-top: 2px; }
 .up { color: #8be39b; }
 .down { color: #ff8a80; }
@@ -1221,6 +1226,24 @@ button.devItem:hover, button.devItem:focus-visible { border-color: rgba(255,213,
 .popRow b { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .popRow b.ok { color: #8be39b; }
 .popRow b.bad { color: #ff8a80; }
+/* (round 7 · К) an open meter: "To raise it" buttons first, a grey locked line, the table of its parts, a note, what it does; the pop-up scrolls */
+#hudPop { overflow-y: auto; overscroll-behavior: contain; }
+.popArr { flex: 0 0 auto; width: 12px; color: #8fa3b6; font-size: 11px; }
+.popMore .popH { margin: 4px 0 3px; color: #ffcc80; font-weight: 600; }
+.popGo { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+.popGo .btn.small { min-height: 30px; padding: 3px 10px; font-size: 12px; text-align: left; white-space: normal; line-height: 1.25; }
+.popMore .popLock { color: #8fa3b6; }
+.popParts { border-collapse: collapse; margin: 6px 0 2px; width: 100%; font-size: 12px; }
+.popParts td { padding: 1px 4px 1px 0; vertical-align: top; }
+.popParts td:first-child { width: 20px; text-align: center; }
+.popParts td:last-child { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; }
+.popParts td.bad { color: #ff8a80; }
+.popParts td.ok { color: #8be39b; }
+.popParts tr.zero { color: #7f93a6; }
+.popParts small { color: #8fa3b6; }
+.popMore .popNote { color: #ffe08a; }
+.popMore .popGives { color: #8fa3b6; }
+@media (pointer: coarse) { .popGo .btn.small { min-height: 40px; } }
 button.chip.pace, button.chip.meters { font-family: inherit; }
 
 /* the night report: the header and the buttons stay, the body scrolls; with the owner's letter the header is red */

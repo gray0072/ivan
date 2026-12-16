@@ -406,7 +406,6 @@ const TEXT_SV = {
   "Hot summers, mild winters": "Heta somrar, milda vintrar",
   "Hotel": "Hotell",
   "Hotel, offices, forwarders": "Hotell, kontor, speditörer",
-  "Houses in a noise footprint: happier neighbours, the land is yours": "Hus i bullerzonen: nöjdare grannar, och marken blir din",
   "Houses in its noise: about {n}": "Hus i dess buller: omkring {n}",
   "How to play": "Så spelar du",
   "IT jobs": "IT-jobb",
@@ -605,7 +604,6 @@ const TEXT_SV = {
   "On strike until the night: {p} more asked": "Strejkar till natten: kräver {p} mer",
   "On the stand": "På uppställningsplatsen",
   "Once the airport works, airlines offer to fly here: open the offer at the bottom (or ✈️ Airlines) and accept. Each brings flights every day and pays charges.": "När flygplatsen fungerar erbjuder sig flygbolag att flyga hit: öppna erbjudandet längst ner (eller ✈️ Flygbolag) och acceptera. Varje bolag ger flyg varje dag och betalar avgifter.",
-  "Only houses in a noise footprint": "Bara hus i en bullerzon",
   "Only in countries with snow": "Bara i länder med snö",
   "Only on a stand next to a terminal": "Bara på en uppställningsplats intill en terminal",
   "Open": "Öppna",
@@ -1405,29 +1403,18 @@ const TEXT_SV = {
   "noise insulation": "bullerisolering",
   "Airlines ask to fly here and grow while they are happy": "Flygbolag ber att få flyga hit och växer så länge de är nöjda",
   "the unhappiest: {name} {v}": "den missnöjdaste: {name} {v}",
-  "Fewer delays, a terminal of their kind, stands at the terminal, fair fees": "Färre förseningar, en terminal av deras slag, uppställningsplatser vid terminalen, rimliga avgifter",
   "delays": "förseningar",
   "queues": "köer",
   "the baggage claim": "bagageutlämningen",
   "missed flights": "missade flygningar",
   "The more the passengers like it here, the more of them want to fly": "Ju mer passagerarna trivs här, desto fler vill flyga",
-  "last month: {list}": "förra månaden: {list}",
-  "Open desks before the queues, keep flights on time, use stands at the terminal, sort the bags": "Öppna diskar före köerna, håll flygen i tid, använd uppställningsplatser vid terminalen, sortera bagaget",
   "Morale of the teams: absences, strikes and how fast they work": "Teamens moral: frånvaro, strejker och hur snabbt de arbetar",
   "the lowest morale: {dept} {v}": "lägst moral: {dept} {v}",
-  "Fair pay in the talks, no layoffs, a chief for every team": "Rättvis lön i förhandlingarna, inga uppsägningar, en chef för varje team",
-  "a staff academy": "en personalakademi",
   "Below {a} the town complains, below {b} it limits night flights, below {c} the court forbids a new runway": "Under {a} klagar staden, under {b} begränsas nattflygen, under {c} förbjuder domstolen en ny bana",
-  "now: {list}": "nu: {list}",
-  "fire cover": "brandskydd",
   "birds": "fåglar",
   "worn runways": "slitna banor",
   "Below {a} a warning, below {b} a runway or a security check is closed": "Under {a} en varning, under {b} stängs en bana eller en säkerhetskontroll",
-  "solar +{n}": "sol +{n}",
-  "programme +{n}": "program +{n}",
-  "energy −{n}": "energi −{n}",
   "A greener airport: the owner asks for it": "En grönare flygplats: ägaren ber om det",
-  "Solar fields, a bus stop or the train, the green programme": "Solfält, en busshållplats eller tåget, det gröna programmet",
   "Neighbours: {now} now, settling at {a}; with this level at {b}": "Grannar: {now} nu, lägger sig på {a}; med den här nivån på {b}",
   "Green: {now} now, settling at {a}; with this level at {b}": "Grönt: {now} nu, lägger sig på {a}; med den här nivån på {b}",
   "Staff {now}: the morale of every team +{n}": "Personal {now}: varje teams moral +{n}",
@@ -1807,7 +1794,6 @@ const TEXT_SV = {
   "Only rent, nothing else: it brings no passengers and no flights, and it pays back very slowly. Build it only with spare money and nothing better to build.": "Bara hyra, inget annat: det ger inga passagerare och inga flyg, och det betalar sig mycket långsamt. Bygg det bara med pengar över och inget bättre att bygga.",
   "Nothing flies without a terminal, and every airline needs a terminal of its kind. Build the next one, or expand the one you have, when its busy hours are full and passengers go unserved.": "Inget flyger utan terminal, och varje flygbolag kräver en terminal av sitt slag. Bygg nästa, eller bygg ut den du har, när den är full under rusningstimmarna och passagerare blir utan service.",
   "When the plot is too small for the runway, the apron or another terminal: land is bought tile by tile, next to yours, and is never part of a loan.": "När tomten är för liten för banan, plattformen eller en terminal till: mark köps ruta för ruta, intill din egen, och ingår aldrig i ett lån.",
-  "When the noise over houses costs you Neighbours points: buy the houses under it. The land becomes yours, and the noise has no one to disturb.": "När bullret över husen kostar dig Grannar-poäng: köp husen under det. Marken blir din, och bullret har ingen att störa.",
   "When the only free space is water next to your land: it fills the water with ground you can build on. Costly, so buy land first where there is any.": "När det enda lediga utrymmet är vatten intill din mark: det fylls med mark du kan bygga på. Dyrt, så köp mark först där det finns.",
   "To clear a mistake or make room: it demolishes buildings and takes up paving, and clears forest for a fee. A building brings most of its money back.": "För att rätta ett misstag eller skapa plats: det river byggnader och tar upp beläggning, och röjer skog mot en avgift. En byggnad ger det mesta av pengarna tillbaka.",
   "Flights inside the country, with ordinary fees and no passport control: the first terminal of most airports, and the cheapest way to start.": "Flyg inom landet, med vanliga avgifter och utan passkontroll: den första terminalen på de flesta flygplatser och det billigaste sättet att börja.",
@@ -2129,4 +2115,62 @@ const TEXT_SV = {
   "No stand": "Ingen uppställningsplats", // context: the head of a summary of diverted flights
   "IT": "IT-avdelningen", // context: the IT department: the people who keep the computer systems running
   "ILS (landing in fog)": "ILS (landning i dimma)", // context: the runway upgrade that lets planes land in fog (Instrument Landing System)
+  // round 7 · К: the meters' pop-up (what a score is made of, how to raise it) and Buy houses
+  "Any houses, by the tile: the land becomes yours; under the noise, happier neighbours": "Vilka hus som helst, ruta för ruta: marken blir din; under bullret blir grannarna gladare",
+  "When the noise over houses costs you Neighbours points, buy the houses under it: the noise has no one left to disturb. When the town stands where you want to build, buy those houses: the land becomes yours. Quiet houses change no meter.": "När bullret över husen kostar dig Grannar-poäng, köp husen under det: bullret har ingen kvar att störa. När staden står där du vill bygga, köp de husen: marken blir din. Tysta hus ändrar ingen mätare.",
+  "Gives: the land becomes yours and the people move away; Neighbours rises only for houses under the noise": "Ger: marken blir din och folket flyttar; Grannar stiger bara för hus under bullret",
+  "A house tile costs {a} to {b}, by how built up it is": "En ruta med hus kostar {a} till {b}, efter hur tätt bebyggd den är",
+  "Yes: the noise over houses takes {n} Neighbours point: buy the red ones on the map|Yes: the noise over houses takes {n} Neighbours points: buy the red ones on the map": "Ja: bullret över husen tar {n} Grannar-poäng: köp de röda på kartan|Ja: bullret över husen tar {n} Grannar-poäng: köp de röda på kartan",
+  "Only when the town stands where you want to build: no noise over houses costs you points now": "Bara när staden står där du vill bygga: inget buller över hus kostar dig poäng nu",
+  "{service}: {level}": "{service}: {level}", // context: the next step of a service in the meters' pop-up: the service's name and the name of its next level (a system), e.g. "Birds: Bird radar"
+  "See what holds the flights up": "Se vad som håller upp flygen", // context: a button that shows the Bottlenecks map mode
+  "not their terminal": "fel terminal", // context: a part of the Airlines score: airlines flying from a terminal not of their kind
+  "fees": "avgifter", // context: a part of the Airlines score: the charges the airport takes (Low · Normal · High)
+  "services work at {p} %": "tjänsterna arbetar på {p} %", // context: a part of the Airlines score: the month's efficiency of the airport's services
+  "Stands at the terminal": "Uppställningsplatser vid terminalen", // context: a button: build stands next to a terminal (no apron bus)
+  "Lower the fees: {name}": "Sänk avgifterna: {name}", // context: a button that opens a terminal's card at its charges
+  "No airline flies here yet": "Inget flygbolag flyger hit än",
+  "shops and cafés": "butiker och kaféer",
+  "Counted from the first departures of a day": "Räknas från dagens första avgångar",
+  "More desks: {name}": "Fler diskar: {name}", // context: a button that opens a terminal's card to buy check-in counters, security lanes or passport booths
+  "tiredness": "trötthet", // context: a part of the Staff score: how tired the teams are
+  "pay deals and training": "löneavtal och utbildning", // context: a part of the Staff score: what the union talks, strikes, layoffs and training did to morale
+  "chiefs": "chefer", // context: a part of the Staff score: what the teams' chiefs add to morale
+  "staff academy": "personalakademi",
+  "Hire a chief for {dept}": "Anställ en chef: {dept}",
+  "Train {dept}: morale +{n}": "Utbilda {dept}: moral +{n}",
+  "Answer the union of {dept}": "Svara facket: {dept}",
+  "Staff academy: morale +{n}": "Personalakademi: moral +{n}",
+  "No teams yet: the tasks are yours": "Inga team än: uppgifterna är dina",
+  "noise over {n} house|noise over {n} houses": "buller över {n} hus|buller över {n} hus", // context: a part of the Neighbours score
+  "cars on the roads": "bilar på vägarna",
+  "jobs at the airport": "jobb på flygplatsen", // context: a part of the Neighbours score: the town likes the jobs the airport gives
+  "bus or train": "buss eller tåg",
+  "Buy the houses under the noise": "Köp husen under bullret",
+  "See the noise on the map": "Se bullret på kartan",
+  "A bus stop: +{n}": "En busshållplats: +{n}",
+  "The railway: +{n}": "Järnvägen: +{n}",
+  "fire category {a}/{b}": "brandkategori {a}/{b}", // context: a part of the Safety score: the fire category the airport has / the one its biggest aircraft needs
+  "fire category {a}": "brandkategori {a}",
+  "snow and ice": "snö och is",
+  "security misses": "missar i säkerhetskontrollen", // context: a part of the Safety score: what the security screening lets through
+  "Fire trucks: category {a} → {b}": "Brandbilar: kategori {a} → {b}",
+  "A fire station": "En brandstation",
+  "Snow ploughs: {a} → {b}": "Snöplogar: {a} → {b}",
+  "A snow depot with ploughs": "Ett snödepå med plogar",
+  "Resurface: {name}": "Belägg om: {name}",
+  "solar fields": "solcellsparker",
+  "glycol recovery": "glykolåtervinning",
+  "energy": "energi", // context: a part of the Green score: the energy the airport uses
+  "Solar fields: +{n} each": "Solcellsparker: +{n} var",
+  "Green programme: +{n}": "Grönt program: +{n}",
+  "To raise it": "Så höjer du den", // context: the head of the actions under a score in the meters' pop-up
+  "(all done)": "(allt gjort)", // context: beside a part of a score that nothing more can cut
+  "How to raise it": "Så höjer du den", // context: a link in the night report to the score's row of the meters' pop-up
+  "Gives: the land is yours, about {n} house moves away|Gives: the land is yours, about {n} houses move away": "Ger: marken är din, ungefär {n} hus flyttar|Ger: marken är din, ungefär {n} hus flyttar",
+  "Neighbours: no change, no noise over these houses": "Grannar: ingen ändring, inget buller över de här husen",
+  "Neighbours: +{n}, the noise over {h} house goes|Neighbours: +{n}, the noise over {h} houses goes": "Grannar: +{n}, bullret över {h} hus försvinner|Grannar: +{n}, bullret över {h} hus försvinner",
+  "Neighbours: less than +1 now, few flights over {h} house|Neighbours: less than +1 now, few flights over {h} houses": "Grannar: mindre än +1 nu, få flyg över {h} hus|Grannar: mindre än +1 nu, få flyg över {h} hus",
+  "Every night it moves toward {n}": "Varje natt rör den sig mot {n}", // context: in the meters' pop-up: the score moves a little every night toward this value, set by its parts
+  "Not much now: the noise over houses takes only {n} Neighbours point|Not much now: the noise over houses takes only {n} Neighbours points": "Inte mycket nu: bullret över husen tar bara {n} Grannar-poäng|Inte mycket nu: bullret över husen tar bara {n} Grannar-poäng",
 };

@@ -45,8 +45,9 @@ const BuildInfoUI = (() => {
     return h;
   }
   function liveHtml(info) { return verdictHtml(info) + nowHtml(info); }
-  // the tools whose live lines are shown: a building or a terminal, and (round 6 · group 7) the Level hills tool (the other drag tools are not described live)
-  const hasLive = (t) => t.type === 'levelHills' || (!t.drag && (!!BUILDINGS[t.type] || t.type === 'terminal'));
+  // the tools whose live lines are shown: a building or a terminal, and (round 6 · group 7) the Level hills tool, (round 7 · К) Buy houses (the other drag
+  // tools are not described live)
+  const hasLive = (t) => t.type === 'levelHills' || t.type === 'buyHouses' || (!t.drag && (!!BUILDINGS[t.type] || t.type === 'terminal'));
   function safeInfo(t) {
     try { return BuildInfo.of(t.type, opt(t)); } catch (e) { return { now: [], more: null, pays: null, built: 0, queued: 0, cost: 0 }; }
   }

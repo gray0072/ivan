@@ -159,6 +159,7 @@ const Placing = (() => {
       html = (bull ? '🚜 ' : '') + '<b' + (c.ok ? '' : ' class="bad"') + '>' + esc(fmtMoney(c.cost)) + '</b> · ' + esc(tr('{n} tiles', { n: c.steps.length }));
       if (info) for (const s of bulldozeLines(info)) html += '<div class="warn">' + esc(s) + '</div>';
       for (const s of lineGround(c)) html += '<div class="warn buyLine">' + esc(s) + '</div>';
+      if (toolId === 'buyHouses') for (const s of housesLines(c)) html += '<div class="warn buyLine">' + esc(s) + '</div>';
       if (!c.ok && c.reason) {
         html += '<div class="bad">' + esc(c.short > 0 ? lackText(c.short, false, c.cost) : Lacks.text({ ok: false, reason: c.reason, detail: c.detail }, { price: false })) + '</div>';
         if (c.short > 0) { const a = loanAdvice(c.short); if (a) html += '<div class="warn">' + esc(a) + '</div>'; }
@@ -170,6 +171,17 @@ const Placing = (() => {
       if (toolId === 'apron') { const h = apronHint(); if (h) html += '<div class="warn">' + esc(h) + '</div>'; }
     } else if (c.reason) html = '<span class="bad">' + esc(Lacks.text({ ok: false, reason: c.reason, detail: c.detail }, { price: false })) + '</span>';
     return html;
+  }
+  // (round 7 · К) what buying these houses gives: "Gives: the land is yours, about 14 houses move away" and the Neighbours line — the points the
+  // noise over them took, or that quiet houses change nothing (sim/placement.js housesEffect)
+  function housesLines(c) {
+    const e = housesEffect((c.steps || []).map((s) => [s.x, s.y]));
+    if (!e.tiles) return [];
+    const out = [tr('Gives: the land is yours, about {n} house moves away|Gives: the land is yours, about {n} houses move away', { n: e.houses })];
+    if (!e.loud) out.push(tr('Neighbours: no change, no noise over these houses'));
+    else if (e.pts >= METER_PART_MIN) out.push(tr('Neighbours: +{n}, the noise over {h} house goes|Neighbours: +{n}, the noise over {h} houses goes', { n: Math.round(e.pts), h: e.loud, count: e.loud }));
+    else out.push(tr('Neighbours: less than +1 now, few flights over {h} house|Neighbours: less than +1 now, few flights over {h} houses', { h: e.loud, count: e.loud }));
+    return out;
   }
   // (round 7 · Ж) the land a drawn paving buys and the hills it levels on its way: "Land to buy: 6 tiles, 3 M", "Hills: 2 tiles, level them for 9 M"
   function lineGround(c) {
