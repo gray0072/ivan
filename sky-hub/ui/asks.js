@@ -18,7 +18,7 @@
 // Round 7 · Ж+З (a phone at 844 × 390: the plate lay over the bottom of an open card and the "Construction" chip): on a phone or a short window
 // (up to 640 high: the asks sit at the bottom right there), while a building's
 // or a flight's card is open, the plates fold to their chip "🎯 The owner's asks: N ▸" at the bottom left (body.asksCover, styles.css; the offer
-// and the people notices step away too) — a tap on it closes the card and the asks come back.
+// and the people notices step away too) — a tap on it closes the card and the asks come back. Final pass: a map mode (its labels) folds them too; a tap ends the mode.
 
 const AskLine = (() => {
   const box = document.getElementById('askLine');
@@ -38,9 +38,9 @@ const AskLine = (() => {
     return game.ui.tucked;
   }
   // the first ask's five basics as icons: done ✔, under construction ⏳, built but not working ⚠️, missing dimmed
-  const PART_ICON = { terminal: '🏢', stand: '🅿️', runway: '🛬', tower: '🗼', fire: '🚒' };
+  const PART_ICON = { terminal: '🏢', stand: '🅿️', runway: '🛬', tower: '🗼', fire: '🚒', flight: '✈' };   // (final pass: the sixth, the first flight)
   const PART_MARK = { done: '✔', building: '⏳', broken: '⚠️', missing: '' };
-  const PART_NAME = { terminal: 'terminal', stand: 'stands', runway: 'runway', tower: 'control tower', fire: 'fire station' };
+  const PART_NAME = { terminal: 'terminal', stand: 'stands', runway: 'runway', tower: 'control tower', fire: 'fire station', flight: 'first flight' };
   function partsHtml(parts) {
     return '<span class="askParts">' + parts.map((p) => '<span class="part ' + p.state + '" title="' + esc(tr(PART_NAME[p.key])) + '">' + PART_ICON[p.key] +
       (PART_MARK[p.state] ? '<i>' + PART_MARK[p.state] + '</i>' : '') + '</span>').join('') + '</span>';
@@ -115,12 +115,16 @@ const AskLine = (() => {
 
   function update(playing) {
     if (!playing || !game || game.over) { if (cover) { cover = false; document.body.classList.remove('asksCover'); } box.hidden = true; chip.hidden = true; panel.hidden = true; laterOpen = false; detail = null; sure = null; at = 0; return; }
-    const c = small() && !!(Cards.building || Cards.flight);
+    // (final pass: the plates lay over the Load mode's labels on a phone) a map mode with its labels folds them the same way
+    const c = small() && !!(Cards.building || Cards.flight || MapModes.mode);
     if (c !== cover) { cover = c; at = 0; document.body.classList.toggle('asksCover', c); if (c) detail = null; }
     const now = performance.now();
     if (now - at < ASK_REFRESH_MS) return;
     at = now;
     const list = Asks.list();
+    // (final pass) an ask done, put off or failed leaves the folded list: the chip counts only what it hides, and an ask taken back opens unfolded
+    const tk = tucked();
+    for (let i = tk.length - 1; i >= 0; i--) if (!list.some((a) => a.id === tk[i])) tk.splice(i, 1);
     const h = list.length ? html(list) : '';
     if (h !== lastHtml) { lastHtml = h; box.innerHTML = h; }
     box.hidden = !h;
@@ -137,7 +141,7 @@ const AskLine = (() => {
   }
   box.addEventListener('click', (e) => {
     if (e.target.closest('[data-fold]')) {
-      if (cover) { Cards.close(); Sfx.click(); redraw(); return; }   // the card goes, the asks come back as they were
+      if (cover) { if (Cards.building || Cards.flight) { Cards.close(); Sfx.click(); } else if (MapModes.mode) MapModes.set(MapModes.mode); redraw(); return; }   // the card (or the map mode) goes, the asks come back as they were
       const tk = tucked();
       if (folded || tk.length) { folded = false; tk.length = 0; } else folded = true;
       Settings.set('asksFolded', folded); detail = null; Sfx.click(); redraw(); return;

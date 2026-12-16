@@ -34,8 +34,8 @@ const FINANCE_OUT = ['wages', 'teams', 'it', 'licences', 'service', 'backup', 'r
 const FINANCE_NAMES = {
   landing: 'Landing fees', pax: 'Passenger fees', security: 'Security fees', shops: 'Shops and cafés', parking: 'Parking',
   cargo: 'Cargo', fuel: 'Fuel', stands: 'Stand parking', rent: 'Rent from brands', refund: 'Refunds', loan: 'Loan taken',
-  cheat: 'Cheats', wages: 'Wages (buildings)', teams: 'Wages (departments)', it: 'IT staff', licences: 'System licences', service: 'Technical service', backup: 'Backup servers', repairs: 'Express repairs',
-  upkeep: 'Upkeep', desks: 'Desks open (agents, screeners)', fines: 'Fines to airlines', interest: 'Loan interest',
+  cheat: 'Cheats', wages: 'Wages', teams: 'Wages of the teams', it: 'IT staff', licences: 'System licences', service: 'Technical service', backup: 'Backup servers', repairs: 'Express repairs',
+  upkeep: 'Upkeep', desks: 'Desks and lanes open', fines: 'Fines to airlines', interest: 'Loan interest',
   repay: 'Loan repaid', build: 'Building', land: 'Land and houses', systems: 'Systems bought', hiring: 'Recruiting',
   retraining: 'Retraining', severance: 'Severance pay', drills: 'Drills', training: 'Training',
   property: 'Hotel, offices, forwarders', transit: 'Bus and train tickets', special: 'VIP and medical flights', grant: "Owner's grants", pso: 'Public service grant',

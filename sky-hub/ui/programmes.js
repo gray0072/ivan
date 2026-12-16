@@ -32,7 +32,7 @@ const ProgrammesUI = (() => {
         // (round 7 · Д+Е: "+4 333 a month · its price would come back in 384 y 7 mo") the gain with its unit, and no centuries
         : '<small class="bad">' + esc(mo.gain > 0 ? tr('Does not pay back: at best +{money} a month', { money: fmtMoney(mo.gain) }) : tr('Does not pay back: it earns nothing back yet')) + '</small>';
     const now = top ? '' : info.from === null || info.from === undefined ? esc(info.to) : esc(info.from) + ' → <b>' + esc(info.to) + '</b>';
-    const why = !c.ok && !top ? (Lacks.isMoney(c.reason) ? tr('Not enough money: {money} short', { money: fmtMoney(Math.max(0, cost - game.money)) }) : Lacks.text(c, { price: false })) : '';
+    const why = !c.ok && !top ? Lacks.text(Object.assign({}, c, { cost }), { price: false }) : '';   // (final pass, rule 6: "Needs X: you have Y, Z short" as everywhere)
     return '<tr><td class="progName"><span class="progIcon">' + p.icon + '</span><span><b>' + esc(tr(p.name)) + '</b><small>' + esc(sub) + '</small></span></td>' +
       '<td class="progGives"><span>' + esc(tr(p.text, { x: Programmes.step(id) })) + '</span>' + pay + '</td>' +
       '<td class="progNow">' + (info.what ? '<small>' + esc(info.what) + '</small>' : '') + now + '</td>' +

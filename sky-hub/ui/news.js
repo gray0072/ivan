@@ -160,7 +160,7 @@ const News = (() => {
     const svc = e.short > 0 ? ' · ' + tr('the technical service shortened it by {n} min', { n: Math.round(e.short) }) : '';   // (round 6 · group 8)
     const text = n > 1
       ? '🔧 ' + tr('The integrated systems are down: {n} services by hand until {time}', { n, time: Calendar.clock(e.until) }) +
-        (Redundancy.open() && !Redundancy.on() ? ' — ' + tr('Backup servers would keep the others going') : '') + svc
+        (Redundancy.offered() ? ' — ' + tr('Backup servers would keep the others going') : '') + svc
       : '🔧 ' + tr('{name} down until {time} ({why}): {now}', { name: sysName(e.dom), time: Calendar.clock(e.until), why: t.why, now: t.now }) + svc;
     const past = () => (n > 1 ? '🔧 ' + tr('The integrated systems were down {from}–{to}: {n} services', { n, from: Calendar.clock(from), to: Calendar.clock(e.until) })
       : '🔧 ' + tr('{name} was down {from}–{to}', { name: sysName(e.dom), from: Calendar.clock(from), to: Calendar.clock(e.until) }));

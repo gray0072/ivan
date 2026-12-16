@@ -24,6 +24,8 @@ const Cheats = {
     game.cheated = true;
     Ranks.up(n, true);
     if (game.rank >= GREEN_RANK && game.meters.green === null) game.meters.green = GREEN_BASE;
+    // (final pass) the asks of the new rank take their places at once, as after a rank's night (Month: Ranks.night, then Asks.check fills): the first team at rank 2
+    Asks.fill();
     return this.done(tr('Cheat: rank {n} · {name}', { n, name: tr(RANKS[n - 1].name) }));
   },
   skipMonth() {

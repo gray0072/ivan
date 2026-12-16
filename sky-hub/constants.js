@@ -445,6 +445,7 @@ const DRILL_FIX_CUT = 0.15;     // a breakdown or a failed update is mended this
 const REDUND_RANK = 3;          // backup servers open with the technical service and the first systems
 const REDUND_PRICE = 40 * MIO;  // one purchase for every system (× the price level) …
 const REDUND_MONTH = 50000;     // … and this a month for each system it doubles (× the price level; at least one)
+const REDUND_MIN_SYSTEMS = 2; // offered (bought, advised, named as a remedy) once the airport has this many systems: with one there is nothing to keep going
 const REDUND_FAIL = 0.6;        // × the chance of a breakdown and of a failed update: the backup takes over
 const REDUND_ADVICE_STOPS = 20; // advised (and bought by the bot) when it would cut the services stopped a year by failures by this many (an integrated failure stops each integrated service) …
 const STRIKE_RISK_MORALE = 50;  // round 7 · Л: a team's strike risk on the Services screen is "medium" under this morale (a strike can come under STRIKE_MORALE: "high") …
@@ -501,7 +502,7 @@ const DUTY_AVG_K = 0.5;         // session 4 · A2: … the day's share averaged
 // of the rest, WHO_NEXT_MAX lines in all — the long-haul airlines used to sit at position 24 behind the ones that could come now
 // playtest round 5 · J3: … by kind, in WHO_NOW_ORDER, at most WHO_NOW_NAMES names in a kind's line (then "and n more"); J4: the Airlines screen's
 // list of the airlines flying here gets a filter by kind once more than AL_FILTER_MIN of them fly
-const WHO_NEXT_MAX = 8, WHO_NOW_NAMES = 6, AL_FILTER_MIN = 6;
+const WHO_NEXT_MAX = 8, WHO_NOW_NAMES = 3, AL_FILTER_MIN = 6;   // (final pass: nine names at rank 1, six of them business jets) three names a kind, then "and N more"
 const WHO_KIND_ORDER = ['longhaul', 'cargo', 'lcc', 'charter', 'network', 'national', 'regional', 'business'];
 const WHO_NOW_ORDER = ['national', 'regional', 'network', 'lcc', 'charter', 'longhaul', 'cargo', 'business'];
 const FEW_FLIGHTS_SHARE = 0.7;  // the market line says "not enough airlines or flights" when nothing is short and the flights carry less than this share of the demand (sim/market.js line)
@@ -705,6 +706,7 @@ const TRAY_SHOW = 7;            // … on a larger screen
 const TRAY_DRAG_SLOP = 10;      // screen px a finger moves on a tray card before it drags the plane out of it
 const STAND_PICK_RADIUS = 18;   // screen px round an aircraft that picks it up for a drag (at least)
 const BOTTLENECK_REFRESH_S = 1; // real seconds between the bottleneck map's refreshes (Market.bottlenecks is not cheap)
+const DESK_OPEN_HINT_MIN = 5;   // (final pass) a terminal card's desk line says "open one more" instead of "enough" from a queue this long (minutes) with a desk closed
 const QUEUE_BADGE_OK = 8;       // a queue badge is green up to this many minutes, amber up to QUEUE_BADGE_BAD, red past it
 const QUEUE_BADGE_BAD = 15;
 const CHART_MONTHS = 24;        // months on the Finance screen's money chart
@@ -765,6 +767,7 @@ const NOTIFY_TEXT_ANY_GAP_S = 6;   // … and any two routine lines on the scree
 const NOTIFY_CRITICAL_GAP_S = 1.5; // a critical sound (an accident, money out, a system down) is not repeated within this: three systems down in one moment are one sound
 const SYSDOWN_MAX_S = 0.6;         // the longest the system failure's sound may be (it was a 2.3 s sad trombone); tools/notify-check.js
 // playtest round 6 · group 3: showing prices, reasons and benefits (sim/lacks.js, sim/buildinfo.js, ui/buildinfo.js, the terminal card's load)
+const LCC_FIRST_BOOTHS = 2;    // (final pass) the passport booths a low-cost terminal with none is advised to buy, so the foreign low-cost airlines can fly from it
 const LOAD_MID = 0.75;          // a terminal's resource (check-in, security, passport, hall, baggage) is amber from this share of its capacity at the busiest hour, red from SHORT_SHARE (sim/market.js)
 // round 7 · М: the Load map mode (sim/load.js, ui/mapmodes.js) — every building's load on that one scale (green, amber from LOAD_MID, red above SHORT_SHARE)
 const LOAD_PCT_MAX = 300;       // a load is shown as at most this many % (a terminal with no desk open would be "900 %")

@@ -115,7 +115,7 @@ const Hints = (() => {
     },
     // (round 7 · Л) the first integrated failure that stops the others with it, while no backup servers are bought: what they would do and where they are
     backup: {
-      still: () => !!game.day && game.phase === 'day' && Redundancy.open() && !Redundancy.on() && Systems.list().some((k) => Systems.down(k) && Systems.down(k).why === 'linked'),
+      still: () => !!game.day && game.phase === 'day' && Redundancy.offered() && Systems.list().some((k) => Systems.down(k) && Systems.down(k).why === 'linked'),
       make: () => { const n = Systems.list().filter((k) => Systems.down(k)).length; return { icon: '💾', text: tr('One integrated system failed and stopped {n} services at once. Backup servers (👷 Services, {price}) take over when a system fails: breakdowns are rarer and a failure stops only its own service.', { n, price: fmtMoney(Redundancy.price()) }),
         act: tr('Backup servers'), go: () => openScreen('services', { dom: 'backup' }) }; }
     },
@@ -140,7 +140,7 @@ const Hints = (() => {
   let poorAt = null, poorTold = false;
   FIRSTS.poor = {
     still: () => !!poorAt && game.money <= poorAt.money && !game.loan,
-    make: () => ({ icon: '🪙', text: tr('Not enough money: {money} short. The bank lends it: open 🪙 Money and take a loan (at {p} % a year), then build on.', { money: fmtMoney(poorAt.short), p: Math.round(LOAN_RATE * 100) }) + (phone() ? '' : ' ' + tr(LOAN_LATER)),
+    make: () => ({ icon: '🪙', text: tr('{lack}. The bank lends it: open 🪙 Money and take a loan (at {p} % a year), then build on.', { lack: Lacks.money(poorAt.money + poorAt.short, poorAt.money).text, p: Math.round(LOAN_RATE * 100) }) + (phone() ? '' : ' ' + tr(LOAN_LATER)),
       act: tr('Money'), go: () => openScreen('finance', { focus: 'loan' }) })
   };
   // … and the first refusal of a building by the runway's strip or approach zone: move the runway (its card's Move is free)
@@ -246,6 +246,7 @@ const Hints = (() => {
     box.hidden = true;
     BuildBar.hint(null);
     document.body.classList.remove('hintOver');
+    document.querySelectorAll('.underHint').forEach((e) => e.classList.remove('underHint'));
   }
   // (round 7 · group B, rule 12) another window is open over the map: a hint waits for it to close
   const open = (id) => { const e = document.getElementById(id); return !!e && !e.hidden; };
@@ -290,12 +291,20 @@ const Hints = (() => {
       return r.width > 0 && r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top;
     });
     document.body.classList.toggle('hintOver', over);
+    // (final pass: the offer plate lay over the hint's bottom on a phone) the offer and the people notices under the hint wait out of sight too, each on its own
+    for (const id of ['offerNotice', 'peopleNotice']) {
+      const e = document.getElementById(id);
+      if (!e) continue;
+      const r = e.getBoundingClientRect(), b = box.getBoundingClientRect();
+      e.classList.toggle('underHint', !veil && !e.hidden && r.width > 0 && r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top);
+    }
   }
 
   // ---------- every frame ----------
   function update(playing) {
     if (!playing || !game || !on()) {
       lastFrame = 0; document.body.classList.remove('hinting'); document.body.classList.remove('hintOver');
+      document.querySelectorAll('.underHint').forEach((e) => e.classList.remove('underHint'));
       // (round 7 · group B) a screen opened over a stage hint that was not read yet: it goes back to the front of the queue and comes again after
       if (cur && cur.event && game && on() && !cur.marked && queue.indexOf(cur.id) < 0) queue.unshift(cur.id);
       if (cur || !box.hidden) { cur = null; box.hidden = true; BuildBar.hint(null); }

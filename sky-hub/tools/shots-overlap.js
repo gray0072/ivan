@@ -59,7 +59,7 @@ module.exports = async (api) => {
     await shot(sz + '-b-card');
     await ev(`Cards.close(); 1`);
     await sleep(600);
-    await ev(`Hud.banner(tr('Not enough money: {money} short', { money: fmtMoney(5e8) })); 1`);
+    await ev(`Hud.banner(Lacks.money(game.money + 5e8).text); 1`);
     await sleep(500);
     log(sz + ' banner: ' + await ev(MEASURE));
     await shot(sz + '-c-banner');

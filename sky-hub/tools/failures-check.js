@@ -231,7 +231,26 @@ function outages(ctx, months) {
   check(!j('Redundancy.on()') && j('game.service.backup') === 0, 'an old save has no backup servers');
   r('game.rank = 2;');
   check(!j('Redundancy.check(true)').ok && /rank 3/.test(j('Redundancy.check(true)').reason), 'locked before rank ' + j('REDUND_RANK'), j('Redundancy.check(true).reason'));
-  check(airport(92, 'medium', {}).run('Redundancy.check(true).reason') === 'No system to look after yet', 'no system, no backup');
+  check(airport(92, 'medium', {}).run('Redundancy.check(true).reason') === 'Needs 2 systems: you have 0', 'no system, no backup');
+  // (final pass) one condition everywhere: with one system the backup is not sold, not named as a remedy, not advised
+  {
+    const o = airport(96, 'medium', { checkin: 2 }), jo = (q) => JSON.parse(o.run('JSON.stringify(' + q + ')'));
+    o.run('game.rank = 3; game.service.level = 1; game.month = 3; Day.begin(); game.clock = 9 * 60; Systems.fail("checkin", "breakdown", 60, game.clock);');
+    check(!jo('Redundancy.offered()') && jo('Redundancy.check(true).reason') === 'Needs 2 systems: you have 1', 'one system: the backup is not offered, its refusal counts the systems', jo('Redundancy.check(true).reason'));
+    check(jo('Systems.remedies("checkin").every((x) => x.id !== "backup")'), 'one system: its failure does not name the backup as a remedy', jo('Systems.remedies("checkin").map((x) => x.id)'));
+    o.run('Systems.setLevel("security", 2, "retrain");');
+    check(jo('Redundancy.offered()') && jo('Systems.remedies("checkin").some((x) => x.id === "backup")'), 'two systems: offered, and named for the failure');
+  }
+  // (final pass) bought, then every system stepped down: it bills nothing and can still be switched off (its row stays while it is on)
+  {
+    const o = airport(97, 'medium', LV13), jo = (q) => JSON.parse(o.run('JSON.stringify(' + q + ')'));
+    o.run('Actions.setBackup(true); for (const k of Systems.ids()) while (Systems.level(k) > 1) { if (!Actions.setLevel(k, Systems.level(k) - 1).ok) break; }');
+    const st = jo('({ n: Systems.list().length, on: Redundancy.on(), monthly: Redundancy.monthly(), books: Finance.monthly().backup || 0, off: Redundancy.check(false).ok, offered: Redundancy.offered() })');
+    check(st.n === 0 && st.on && st.monthly === 0 && st.books === 0, 'bought, then no system left: it bills nothing', st);
+    check(st.off && !st.offered, 'and it can be switched off (the row shows while it is on), not offered again', st);
+    o.run('Systems.setLevel("checkin", 2, "retrain");');
+    check(jo('Redundancy.monthly()') === Math.round(jo('REDUND_MONTH') * jo('countryDef().price')), 'one system again: one system\'s month');
+  }
   // the advice: an integrated airport with failures seen
   const a = airport(93, 'medium', LV13), ja = (q) => JSON.parse(a.run('JSON.stringify(' + q + ')'));
   const hasB = () => ja('Advice.candidates().some((x) => x.id === "backup")');

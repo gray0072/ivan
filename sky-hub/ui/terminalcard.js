@@ -103,6 +103,12 @@ const TerminalCard = (() => {
   function bestHtml(b, B, L) {
     if (!B || B.kind === 'none') return '';
     if (B.kind === 'ok') return '<p class="bestNow ok">✔ ' + esc(B.why) + '</p>';
+    // (final pass) no airline flies from it, or another of its kind has room: the way is the airlines' offers, not another building
+    if (B.kind === 'empty' || B.kind === 'room') {
+      const other = B.noPassport && run.byId.get(B.term);
+      return '<div class="bestNow ' + (B.kind === 'empty' ? 'mid' : L.state) + '"><p>' + esc(B.why) + '</p><button class="act main" data-act="' + (other ? 'card:' + other.id : 'screen:airlines') + '"><span>' +
+        esc(other ? tr('Open: {name}', { name: bTitle(other) }) : tr('Airlines')) + ' ▸</span></button></div>';
+    }
     const LBL = { counters: 'Check-in counters', lanes: 'Security lanes', booths: 'Passport booths' };
     let label = '', act = '', small = '', poor = false;
     if (B.kind === 'desks') { label = tr('{what}: buy {n} more', { what: tr(LBL[B.res]), n: B.n }); act = 'buyn:' + B.res + ':' + B.n; }
@@ -125,6 +131,9 @@ const TerminalCard = (() => {
     const r = L && L.rows.find((x) => x.res === what);
     if (!r || !(r.need > 0)) return null;
     const p = Math.round(r.ratio * 100), RATE = { counters: DESK_RATE, lanes: LANE_RATE, booths: BOOTH_RATE };
+    // (final pass: "Enough" beside a queue of 6 min with 3 of 5 lanes open) a queue now with closed desks: open one, not "enough"
+    const W = { counters: 'checkin', lanes: 'security', booths: 'passport' }[what], wait = game.day && game.phase === 'day' ? Terminal.crowd(b).waits[W] || 0 : 0;
+    if (r.state === 'ok' && wait >= DESK_OPEN_HINT_MIN && Terminal.open(b, what) < Terminal.usable(b, what)) return { need: tr('A queue now: open one more (+)'), cls: 'mid' };
     if (r.state === 'ok') return { need: tr('Enough: {p} % at the busy hour', { p }), cls: 'ok' };
     const n = Math.max(1, Math.ceil(r.need / (RATE[what] * 60 * ADVICE_LOAD_TARGET)) - Terminal.usable(b, what));
     return r.state === 'bad' ? { need: tr('Short by {n}: {p} % at the busy hour', { n, p }), cls: 'bad' } : { need: tr('Getting full: {p} % at the busy hour', { p }), cls: 'mid' };

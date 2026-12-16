@@ -787,7 +787,7 @@ const Policy = {
         if (TechService.forecast(lv).fails >= SERVICE_ADVICE_FAILS && h.n >= SERVICE_ADVICE_SEEN && c.ok && this.afford(c.cost + 6 * c.monthly.to, true)) this.note('service', Actions.setService(lv + 1));
       }
       // (round 7 · Л) the backup servers, by the advice's rule: they would cut the services stopped a year by REDUND_ADVICE_STOPS (an integrated failure stops every integrated one) and failures were seen
-      if (Redundancy.open() && !Redundancy.on() && Systems.list().length >= 2) {
+      if (Redundancy.offered()) {
         const c = Redundancy.check(true), e = Redundancy.effect(), h = TechService.history();
         if (e.a.stops - e.b.stops >= REDUND_ADVICE_STOPS && h.n >= SERVICE_ADVICE_SEEN && c.ok && this.afford(c.cost + 6 * c.monthly.to, true)) this.note('backup', Actions.setBackup(true));
       }

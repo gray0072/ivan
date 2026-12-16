@@ -135,6 +135,9 @@ const Ranks = {
       // (playtest round 4 · D22) the way out that is open now: a refit of a medium or large terminal (REFIT_RANK) and another terminal of the kind
       const p = { kind: trIn('terminal', TERMINAL_KINDS[b.kind].name).toLowerCase(), at: Market.hoursText(s.hours), n: TERMINALS[b.kind][b.size + 1].unlock, p: Math.round(REFIT_K * 100) };
       const refit = b.size >= BUILDINGS.terminal.upgrades.refit.size && game.rank >= REFIT_RANK && ((b.up && b.up.refit) || 0) < REFIT_MAX;
+      // (final pass) another terminal of its kind with room: the airlines go there first, so "build another one" is not the way
+      const room = Market.terminalRoom(b.kind, b);
+      if (room && !refit) return tr('The {kind} terminal is full at {at}: {room}', Object.assign({ room: Market.roomText(room) }, p));
       return refit ? tr('The {kind} terminal is full at {at}: a bigger one opens at rank {n}, or refit it (+{p} % capacity a level), or build another one of this kind', p)
         : tr('The {kind} terminal is full at {at}: a bigger one opens at rank {n}, or build another one of this kind', p);
     }

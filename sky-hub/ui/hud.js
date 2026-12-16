@@ -161,7 +161,8 @@ const Hud = (() => {
   // (round 7 · З, docs/game-ui.md rule 11) the night curfew is not an alert all day: a neutral chip "🌙 Flights 06:30–22:00", red only in the hours
   // it closes flights (the day's hours outside the window); a tap shows the noise map (game.js), where the neighbours' trouble is
   function curfew() {
-    const c = game.meters && game.meters.neighbours !== null ? Meters.curfew() : null;
+    // (final pass: two 🌙 stacked at night, the pace chip's and this one) at night the pace chip says it is night: this one waits for the day
+    const c = game.meters && game.meters.neighbours !== null && !(game.phase && game.phase !== 'day') ? Meters.curfew() : null;
     el('curfewChip').hidden = !c;
     if (!c) return;
     const now = Month.now(), closed = !!game.day && game.phase === 'day' && (now < c[0] || now >= c[1]);
@@ -324,12 +325,14 @@ const Hud = (() => {
     // (round 7 · К) the meter just opened is brought into view inside the pop-up (a phone's pop-up scrolls)
     if (popScroll) { popScroll = false; const on = pop.querySelector('.popM.on'); if (on) pop.scrollTop = Math.max(0, on.offsetTop - 4); }
   }
-  function popClose() { popFor = ''; pop.hidden = true; }
+  // (final pass, rule 12: the meters' pop-up lay over the offer plate) while it is open the offer and the people notices wait out of sight (body.popOpen)
+  function popClose() { popFor = ''; pop.hidden = true; document.body.classList.remove('popOpen'); }
   function popToggle(kind) {
     if (popFor === kind) { popClose(); return; }
     popFor = kind;
     delete last.pop;
     pop.hidden = false;
+    document.body.classList.add('popOpen');
     const chip = el(kind === 'pace' ? 'paceChip' : 'metersChip').getBoundingClientRect();
     // a narrow screen wraps the HUD into rows: the popup goes under all of them, not over the speed buttons
     const hudB = window.innerWidth <= 520 ? el('hud').getBoundingClientRect().bottom : 0;

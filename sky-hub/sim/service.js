@@ -166,13 +166,16 @@ const TechService = {
 const Redundancy = {
   on() { return !!(game.service && game.service.backup); },
   open() { return game.rank >= REDUND_RANK; },
+  // (final pass) the one condition under which it is sold, advised, named as a remedy and hinted: open, not bought, REDUND_MIN_SYSTEMS systems or more —
+  // the Services row shows it then (and, once bought, always, so it can be switched off)
+  offered() { return this.open() && !this.on() && Systems.list().length >= REDUND_MIN_SYSTEMS; },
   failK(on) { return (on === undefined ? this.on() : on) ? REDUND_FAIL : 1; },
   price() { return Math.round(REDUND_PRICE * countryDef().price); },
   // its month for `n` systems (today's by default)
   monthlyAt(on, n) {
-    if (!on) return 0;
     n = n === undefined ? Systems.list().length : n;
-    return Math.round(REDUND_MONTH * Math.max(1, n) * countryDef().price);
+    if (!on || !n) return 0;   // (final pass: with no system left it doubles nothing and bills nothing)
+    return Math.round(REDUND_MONTH * n * countryDef().price);
   },
   monthly() { return this.monthlyAt(this.on()); },
   // switching it on or off → { ok, reason, from, to, price, refund, cost, monthly: { from, to } }
@@ -183,7 +186,7 @@ const Redundancy = {
     out.cost = out.price - out.refund;
     if (to) {
       if (!this.open()) out.reason = Lacks.locked(REDUND_RANK);
-      else if (!Systems.list().length) out.reason = tr('No system to look after yet');
+      else if (Systems.list().length < REDUND_MIN_SYSTEMS) out.reason = tr('Needs {n} systems: you have {have}', { n: REDUND_MIN_SYSTEMS, have: Systems.list().length });
     }
     if (!out.reason && out.cost > 0 && game.money < out.cost) out.reason = tr('Not enough money');
     out.ok = !out.reason;

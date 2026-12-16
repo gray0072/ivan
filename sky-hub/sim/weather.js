@@ -262,7 +262,7 @@ const Weather = {
       if (n >= 1) out.push({ kind, days: n, text: n === 1 ? tr(one) : tr(many, { n }) });
     };
     if (c.temp + S.temp <= 2) add('snow', c.snow * S.snow, 'Snow on about 1 day: ploughs and de-icing', 'Snow on about {n} days: ploughs and de-icing');
-    add('fog', c.fog * S.fog, 'Fog on about 1 day: ILS keeps the runway open', 'Fog on about {n} days: ILS keeps the runway open');
+    add('fog', c.fog * S.fog, 'Fog on about 1 day: ILS (landing in fog) keeps the runway open', 'Fog on about {n} days: ILS (landing in fog) keeps the runway open');
     add('gale', (W.gale[m] || 0) * S.wind, 'Gales on about 1 day', 'Gales on about {n} days');
     add('storm', (W.thunder[m] || 0) * S.thunder, 'Thunderstorms on about 1 day', 'Thunderstorms on about {n} days');
     add('heat', W.heat[m] || 0, 'Heat on about 1 day', 'Heat on about {n} days');

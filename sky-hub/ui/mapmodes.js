@@ -23,6 +23,23 @@ const MapModes = (() => {
   let short = [], shortT = -1e9, line = '';
   let loads = [], loadT = -1e9;
   const badges = new Map(); // building id → element (the Queues or the Load mode's)
+  // (final pass: on a phone the labels slid under the HUD's chips, half hidden) the boxes of the HUD's chips, the tray, the asks and the legend,
+  // read every HUD_RECTS_S; a label whose box meets one of them steps out of sight until the map moves it clear
+  const HUD_RECTS_S = 0.3;
+  let hudRects = [], hudT = -1e9;
+  function readHud(now) {
+    if (now - hudT < HUD_RECTS_S) return;
+    hudT = now;
+    hudRects = [...document.querySelectorAll('#hud .hudRow > *, #tray, #askLine, #laterChip, #modeLegend')]
+      .filter((e) => !e.hidden && e.getClientRects().length).map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
+  }
+  function clearOfHud(e) {
+    if (e.dataset.wh !== e.dataset.h) { e.dataset.wh = e.dataset.h; e._w = e.offsetWidth; e._h = e.offsetHeight; }
+    const l = e._x - e._w / 2, r = e._x + e._w / 2, t = e._y - e._h, b = e._y;
+    const under = hudRects.some((h) => l < h.right && r > h.left && t < h.bottom && b > h.top);
+    const v = under ? 'hidden' : '';
+    if (e.style.visibility !== v) e.style.visibility = v;
+  }
 
   function set(m) {
     mode = mode === m ? null : m;
@@ -71,6 +88,7 @@ const MapModes = (() => {
   function update(playing) {
     labels.hidden = !playing;
     if (!playing || !game) { clearBadges(); legend.hidden = true; return; }
+    if (mode === 'queues' || mode === 'load') readHud(performance.now() / 1000);
     if (mode === 'queues') queues();
     if (mode === 'load') load();
     if (mode === 'bottlenecks') {
@@ -92,6 +110,7 @@ const MapModes = (() => {
     }
     const [x, y] = Iso.mapToScreen(b.x + b.w / 2, b.y + b.h / 2, Airport.height(b, null) + 8);
     e.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px) translate(-50%, -100%)';
+    e._x = x; e._y = y;
     return e;
   }
   function drop(seen) { for (const [id, e] of badges) if (!seen.has(id)) { e.remove(); badges.delete(id); } }
@@ -110,6 +129,7 @@ const MapModes = (() => {
       let html = (no ? '<b class="qNo">' + no + '</b>' : '');
       html += q.length ? q.map(([i, m]) => '<span class="' + colour(m) + '">' + i + ' ' + tr('{m} min', { m: Math.round(m) }) + '</span>').join('') : '<span class="ok">' + esc(tr('no queue')) + '</span>';
       if (e.dataset.h !== html) { e.dataset.h = html; e.innerHTML = html; }
+      clearOfHud(e);
     }
     drop(seen);
     const pp = list.some((b) => Terminal.hasPassport(b));
@@ -130,12 +150,13 @@ const MapModes = (() => {
       const e = badge(L.b, 'button', 'qBadge lBadge');
       const no = bNumber(L.b), stand = !!STAND_TYPES[L.b.type];
       // the part beside the figure: the stands' code always, the tightest part of the others once they fill up
-      const part = L.part && (stand || L.state !== 'ok') ? '<small>' + esc(L.part) + '</small>' : '';
+      const part = L.part && (stand || L.state !== 'ok' || L.empty) ? '<small>' + esc(L.part) + '</small>' : '';
       const fig = '<span class="' + L.state + '">' + (stand ? '' : '📊 ') + L.pct + NBSP + '%</span>';
       const html = (no ? '<b class="qNo">' + no + '</b>' : '') + (stand ? part + fig : fig + part);
       if (e.dataset.h !== html) { e.dataset.h = html; e.innerHTML = html; }
       if (e.title !== L.detail) e.title = L.detail || '';
       if (e.dataset.state !== L.state) e.dataset.state = L.state;
+      clearOfHud(e);
     }
     drop(seen);
   }

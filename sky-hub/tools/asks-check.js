@@ -111,7 +111,19 @@ for (const a of asks) {
   check(j('Asks.parts().every((p) => p.state === "missing")'), 'on an empty site every basic part is missing', j('Asks.parts()'));
   r('MinimalAirport.build(); Construction.finishAll();');
   const mini = acts('on the minimal airport');
-  check(j('Asks.parts().every((p) => p.state === "done")'), 'on the minimal airport every basic part is done', j('Asks.parts()'));
+  check(j('Asks.parts().filter((p) => p.key !== "flight").every((p) => p.state === "done")'), 'on the minimal airport every basic part is done', j('Asks.parts()'));
+  // (final pass: five ticks and no reward) the sixth step, the first flight: missing with an offer to accept, Show me opens Airlines, the how line says so; an airline
+  // on its way: building; flown: the ask is done
+  {
+    r('game.offer = null; game.airlines = {};');
+    const p0 = j('Asks.parts().find((p) => p.key === "flight").state'), h0 = j('Asks.how(Asks.def("first"))');
+    r('Airlines.offer && Airlines.offer(); if (!game.offer) game.offer = { id: "oT", airline: Object.keys(AIRLINES)[0], flights: 2, type: Airlines.types(Object.keys(AIRLINES)[0])[0], until: game.month + 3 };');
+    const p1 = j('Asks.parts().find((p) => p.key === "flight").state'), t1 = j('Asks.target(Asks.def("first"))'), h1 = j('Asks.how(Asks.def("first"))');
+    check(p0 === 'missing' && p1 === 'missing' && t1 && t1.type === 'screen' && t1.name === 'airlines' && /offer/.test(h1[0] || '') && /offer/.test(h0[0] || ''), 'the five basics stand: the sixth step, the first flight, says accept the offer and Show me opens Airlines', { p0, p1, t1, h0, h1 });
+    r('game.offer = null; game.airlines[Object.keys(AIRLINES)[0]] = { flights: 2, mood: 60 };');
+    check(j('Asks.parts().find((p) => p.key === "flight").state') === 'building', 'an airline on its way: the first flight is coming');
+    r('game.airlines = {};');
+  }
   check(mini.find((x) => x.id === 'lights').t.type === 'card' && mini.find((x) => x.id === 'runway2500').t.type === 'card', 'the runway asks open the runway\'s card', mini.filter((x) => /lights|runway2500/.test(x.id)));
   check(mini.find((x) => x.id === 'fuel').t.tool === 'fuel', 'the fuel ask picks the fuel farm tool');
   // rank 2: the team ask takes a place at once, its target is the busiest service at step 1
@@ -126,6 +138,13 @@ for (const a of asks) {
   check(team && team.type === 'ops' && busy && team.dom === busy.dom && team.step === 1, 'the team ask shows the busiest service at step 1', { team, busy });
   acts('at rank 2');
   r('game.rank = 5; for (const k of Systems.ids()) game.domains[k] = 1; game.domains.checkin = 2;');
+  // (final pass: the A380 ask's Show me opened Airlines while fire category 10 was missing) an aircraft or airline goal goes to its first missing part
+  {
+    const miss = j('Asks.missing(Asks.def("a380"))'), t = j('Asks.target(Asks.def("a380"))'), want = j('Asks.needTarget(Asks.missing(Asks.def("a380"))[0])');
+    const fire = j('Asks.needTarget({ what: "fire", need: 10 })'), fireId = j('(game.buildings.find((b) => b.type === "fire") || {}).id');
+    check(miss.length > 0 && JSON.stringify(t) === JSON.stringify(want) && t.type !== 'screen', 'the A380 ask shows its first missing part, not Airlines', { miss, t });
+    check(fire && fire.type === 'card' && fire.id === fireId, 'a missing fire category opens the fire station\'s card (its trucks)', fire);
+  }
   const sys = j('Asks.target(Asks.def("system"))'), integ = j('Asks.target(Asks.def("integrated"))');
   check(sys.type === 'ops' && sys.step === 2 && !!sys.dom, 'the system ask shows a service with a team at step 2', sys);
   check(integ.type === 'ops' && integ.dom === 'checkin' && integ.step === 3, 'the integrated ask shows the service with a system at step 3', integ);

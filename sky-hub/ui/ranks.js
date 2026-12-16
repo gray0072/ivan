@@ -50,7 +50,9 @@ const RankCard = (() => {
       '<h2>' + esc(data.news || Ranks.news(data.rank)) + '</h2>' +
       '<p>' + esc(tr('{name} ({code}) counted {pax} passengers in the last twelve months.', { name: game.name, code: game.code, pax: fmtNum(game.paxYear || 0) })) + '</p></div>';
     // what opened
-    const opens = (data.opens || []).filter((o) => o.kind !== 'final');
+    // (final pass: the teams were the 7th chip of 7, nothing said they are the new thing to do) the first teams are a line with its button under the chips
+    const teams = (data.opens || []).find((o) => o.kind === 'level' && o.id === 'level1');
+    const opens = (data.opens || []).filter((o) => o.kind !== 'final' && o !== teams);
     if (opens.length) {
       h += '<p class="label">' + esc(tr('Now open')) + '</p><div class="opens">' +
         // (round 7 · group B) the services' levels are a way to the Services screen: the teams to the busiest service's Hire button; (group В) the programmes to their screen
@@ -58,6 +60,7 @@ const RankCard = (() => {
           : o.kind === 'programmes' ? '<button class="badge go" data-act="prog">' + iconOf(o) + ' ' + esc(nameOf(o)) + ' ▸</button>'
           : '<span class="badge">' + iconOf(o) + ' ' + esc(nameOf(o)) + '</span>').join('') + '</div>';
     }
+    if (teams) h += '<div class="rankTip"><span>👷 ' + esc(tr('Now you can hire teams: their tasks leave your tray.')) + '</span><button class="btn small primary" data-act="ops" data-lv="level1">' + esc(tr('Hire a team')) + ' ▸</button></div>';
     // (playtest round 4 · D7: this site's threshold, not the capital's 30 million: 27 in Spain, 15 in the north, about 7 in the valley)
     if (data.final) h += '<p class="tagline">' + esc(tr('{pax} passengers a year: the country\'s gateway to the world. The game goes on as long as you like.', { pax: Ranks.paxText(Ranks.need(6)) })) + '</p>';
     // the time it took, the record, the checkpoint
@@ -102,6 +105,8 @@ const RankCard = (() => {
   function show() {
     if (!pending || !game || game.over) return;
     if (state !== 'playing' && state !== 'screen') { timer = setTimeout(show, 1000); return; }
+    // (final pass, rule 12: one window at a time) the rank's night report is read first: the card waits until it closes (by itself or by the player)
+    if (NightReport.visible) { timer = setTimeout(show, 500); return; }
     data = pending; pending = null;
     openScreen('rank');
   }

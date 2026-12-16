@@ -116,7 +116,8 @@ const Development = (() => {
     if (!B) return '';
     let h = '<h3 id="devBlocks">' + esc(tr('Demand and bottlenecks')) + '</h3><p class="marketLine"><b>' + esc(B.head) + '</b>' + (B.none ? ' · ' + esc(B.none) : '') + '</p>';
     // (round 7 · М) each row's load at the busiest hour, the figure of the Load map mode and of the terminal's card (sim/load.js)
-    if (B.rows.length) h += '<ul class="devBlocks">' + B.rows.map((r) => '<li>' + (r.pct !== undefined ? '<b class="devPct ' + r.state + '">' + r.pct + NBSP + '%' + '</b> ' : '') + '<span class="bad">' + esc((r.label ? r.label + ': ' : '') + r.text) + '</span>' + (r.way ? ' <b>→ ' + esc(r.way) + '</b>' : '') + '</li>').join('') + '</ul>';
+    // (final pass: "огней полосы (темно в 20–00)" stood alone) the rows name what is short, so the list has its lead, "Short of:"
+    if (B.rows.length) h += '<p class="fine devShortOf">' + esc(tr('Short of:')) + '</p><ul class="devBlocks">' + B.rows.map((r) => '<li>' + (r.pct !== undefined ? '<b class="devPct ' + r.state + '">' + r.pct + NBSP + '%' + '</b> ' : '') + '<span class="bad">' + esc((r.label ? r.label + ': ' : '') + r.text) + '</span>' + (r.way ? ' <b>→ ' + esc(r.way) + '</b>' : '') + '</li>').join('') + '</ul>';
     if (B.wait.length) h += '<ul class="devBlocks wait">' + B.wait.map((w) => '<li>👥 ' + esc(w) + '</li>').join('') + '</ul>';
     // (playtest round 4 · D17) why the airlines are not coming or growing
     const hold = Airlines.holdBack();

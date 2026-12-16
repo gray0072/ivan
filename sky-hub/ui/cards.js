@@ -267,6 +267,9 @@ const Cards = (() => {
     if (a === 'more') { more = !more; sure = false; render(); Sfx.click(); return; }
     // (round 7 · Д+Е) the card's best action can be a tool: a baggage hall, another terminal of its kind
     if (a.startsWith('tool:')) { close(); if (!BuildBar.isOpen) BuildBar.toggle(); BuildBar.pick(a.slice(5), true); return; }
+    // (final pass) … or a screen: Airlines, when a terminal of its kind has room or it stands empty
+    if (a.startsWith('screen:')) { close(); openScreen(a.slice(7)); return; }
+    if (a.startsWith('card:')) { close(); Development.go({ type: 'card', id: +a.slice(5) }); return; }
     if (a === 'demolish') {
       if (!sure) { sure = true; render(); return; }
       const name = bTitle(b);

@@ -672,6 +672,11 @@ html:not([lang="en"]) .tool .name { max-width: 104px; }
 .offer .btn .worth.bad { color: #ff6b5e; opacity: 1; }
 /* (round 6 · group 6) the terms of an offer: one block each, stacked on a phone, side by side on a wide screen */
 .termsHelp { margin: 8px 0 0; }
+/* (final pass) the offer's explanations folded under its table: "How to choose" */
+details.termsHelp > summary { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; color: #9fb0c3; font-size: 13px; }
+details.termsHelp > summary::-webkit-details-marker { display: none; }
+details.termsHelp > summary::before { content: ''; width: 0; height: 0; border-left: 6px solid #9fb0c3; border-top: 5px solid transparent; border-bottom: 5px solid transparent; transition: transform 0.12s; }
+details.termsHelp[open] > summary::before { transform: rotate(90deg); }
 .offerTerms { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin-top: 8px; }
 .offerTerms .term { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); }
 .offerTerms .term .btn { width: 100%; text-align: center; }
@@ -815,7 +820,8 @@ table.lines.result { margin-top: 10px; }
 .ladder .step { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 70px; height: 40px; padding: 0 2px; border: 1px solid transparent; border-radius: 10px;
   background: none; color: #c8d6e3; cursor: pointer; line-height: 1.1; }
 .ladder .step span { font-size: 14px; font-weight: 800; }
-.ladder .step small { font-size: 10px; white-space: nowrap; }
+.ladder .step small { font-size: 10px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.ladder .step small.lvShort { display: none; }
 .ladder .step:hover, .ladder .step:focus-visible { background: rgba(255,255,255,0.08); outline: none; }
 .ladder .step.on { background: #ffb300; color: #1b2733; }
 .ladder .step.picked { border-color: #ffd54f; background: rgba(255,213,79,0.15); color: #fff; }
@@ -926,7 +932,9 @@ html:not([lang="en"]) .meterRow { grid-template-columns: 66px 1fr 24px; }
   .pick { font-size: 12px; }
   .pick .title { font-size: 14px; }
   #banner { top: calc(var(--hudB, calc(40px + env(safe-area-inset-top))) + 6px); font-size: 13px; }
-  #noiseLegend, #modeLegend { top: calc(var(--hudB, calc(40px + env(safe-area-inset-top))) + 46px); font-size: 12px; }
+  #noiseLegend { top: calc(var(--hudB, calc(40px + env(safe-area-inset-top))) + 46px); font-size: 12px; }
+  /* (final pass: in the middle of the map it lay over the labels) a phone's mode legend is one line at the bottom edge, over the build bar's chip */
+  #modeLegend { top: auto; bottom: calc(var(--barH, 0px) + 56px + env(safe-area-inset-bottom)); font-size: 12px; max-width: 72vw; padding: 4px 12px; }
   .chip.meters { font-size: 12px; }
   .chip .clock { margin-left: 2px; }
   #tray { width: 196px; }
@@ -941,6 +949,8 @@ html:not([lang="en"]) .meterRow { grid-template-columns: 66px 1fr 24px; }
   .svcStatus { grid-column: 1 / -1; justify-content: flex-start; }
   .svcDetail { padding-left: 12px; }
   .ladder .step { width: 56px; height: 36px; }
+  .ladder .step small.lvFull { display: none; }
+  .ladder .step small.lvShort { display: inline; }
   .deptList { grid-template-columns: 1fr; }
   .finTabs button { height: 32px; padding: 0 10px; font-size: 13px; }
   #trayTeams .tt:not(.bad):not(.mid) small { display: none; }
@@ -1722,6 +1732,7 @@ details.devFold > p.fine { margin: 0 12px 6px; }
 @media (pointer: coarse) { .askGiveUp { min-height: 34px; } }
 /* a hint and the asks never cover each other (ui/hints.js measures them): the asks step out of sight while the hint lies over them */
 body.hintOver #askLine, body.hintOver #laterChip { visibility: hidden; }
+#offerNotice.underHint, #peopleNotice.underHint, body.popOpen #offerNotice, body.popOpen #peopleNotice, body.nightOpen #offerNotice, body.nightOpen #peopleNotice { visibility: hidden; }   /* (final pass) a notice under the hint waits until it closes */
 
 /* round 7 · group G: show a thing when it can matter (docs/game-ui.md rule 3) */
 /* the build bar's last chip in a tab: what later ranks open there ("🔒 +3 at rank 4", "🔒 2nd runway: rank 4"); a tap opens Development at that rank */

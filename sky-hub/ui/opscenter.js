@@ -83,7 +83,8 @@ const OpsCenter = (() => {
   function status(dom, head) {
     if (!head) {
       const lv = Systems.level(dom), d = Math.round(Systems.drillOf(dom));
-      return lv >= 2 ? '<span class="badge ' + (d < 50 ? 'bad' : d < 80 ? 'mid' : 'ok') + '">🧯 ' + esc(tr('Drill {p} %', { p: d })) + '</span>' : '';
+      // (final pass: the drill said twice in one row) below 100 % the row's action button says it already
+      return lv >= 2 && d >= 100 ? '<span class="badge ok">🧯 ' + esc(tr('Drill {p} %', { p: d })) + '</span>' : '';
     }
     const lv = Systems.level(dom), out = [];
     const badge = (text, cls, act) => out.push(act ? '<button class="badge ' + cls + '" data-ops="' + act + '">' + esc(text) + '</button>' : '<span class="badge ' + cls + '">' + esc(text) + '</span>');
@@ -138,7 +139,8 @@ const OpsCenter = (() => {
       // (round 7 · Ж) what the team takes off the tray, before the press
       const n = DOMAINS[dom].tasks.length ? jobsOf(dom) : 0;
       return '<button class="' + cls + '" data-ops="do:' + dom + ':1"' + (c.ok ? '' : ' disabled') + '>👷 ' + esc(tr('Hire · {money}', { money: fmtMoney(c.cost) })) + '</button>' +
-        (n > 0 ? '<small class="svcEff">' + esc(tr('≈ {n} task a day leaves your tray|≈ {n} tasks a day leave your tray', { n: Math.round(n) })) + '</small>' : '') +
+        // (final pass: said twice) the row open at step 1 says it in its detail, above the big Hire button
+        (n > 0 && !(open === dom && target === 1) ? '<small class="svcEff">' + esc(tr('≈ {n} task a day leaves your tray|≈ {n} tasks a day leave your tray', { n: Math.round(n) })) + '</small>' : '') +
         (c.ok ? '' : '<small class="bad">' + esc(Lacks.text(c, { price: false })) + '</small>');
     }
     const d = Math.round(Systems.drillOf(dom));
@@ -179,7 +181,7 @@ const OpsCenter = (() => {
     if (msg && msg.dom === dom) h += msgHtml();
     if (isOpen) {
       // (round 7 · Л) an integrated system that stops the others: the way to the backup servers (rule 5)
-      const rk = lv >= 3 ? Systems.risk(dom) : null, toBackup = rk && rk.atOnce > 1 && Redundancy.open() && !Redundancy.on();
+      const rk = lv >= 3 ? Systems.risk(dom) : null, toBackup = rk && rk.atOnce > 1 && Redundancy.offered();
       h += '<div class="svcOpen"><div class="svcSteps">' + ladder(dom) + status(dom, false) + '</div>' +
         (toBackup ? '<p class="fine">💾 ' + esc(tr('Backup servers keep the others going when one fails.')) + ' <button class="btn small" data-ops="go:backup">' + esc(tr('Backup servers')) + ' ▸</button></p>' : '') +
         (showPay ? '<p class="fine pb">💰 ' + paybackText(p, true) + '</p>' : '') + detail(dom);
@@ -217,7 +219,9 @@ const OpsCenter = (() => {
       const hire = k === 1 && lv === 0 && !lock;
       const label = lock ? '🔒' : hire ? tr('Hire · {money}', { money: fmtMoney(Systems.check(dom, 1).cost) }) : levelName(dom, k);
       h += '<button class="step' + cls + (hire ? ' hire' : '') + '" data-ops="lv:' + dom + ':' + k + '" title="' + esc(tr(DOMAINS[dom].levels[k].name) + (lock ? ' · ' + lock : '')) + '">' +
-        '<span>' + k + '</span><small>' + esc(label) + '</small></button>';
+        // (final pass: "Система" ran into "Интегрированная" on a phone) the top step has a short word too; a phone shows it, the full name is in the title
+        // and in the open step's header
+        '<span>' + k + '</span>' + (k === 3 && !lock && !hire ? '<small class="lvFull">' + esc(label) + '</small><small class="lvShort">' + esc(tr('Integr.')) + '</small>' : '<small>' + esc(label) + '</small>') + '</button>';
     }
     return h + '</div>';
   }
@@ -361,7 +365,7 @@ const OpsCenter = (() => {
   // (round 7 · Л) the backup servers (sim/service.js `Redundancy`): one purchase for every system — a row after the technical service from REDUND_RANK once
   // the airport has two systems. Folded: what it changes in one line and Buy; unfolded: the facts without → with, what it does not help, Switch off
   function backupRow() {
-    if (!Redundancy.open() || Systems.list().length < 2) return '';
+    if (!Redundancy.on() && !Redundancy.offered()) return '';   // (final pass: once bought it stays, so it can be switched off with fewer systems)
     const on = Redundancy.on(), isOpen = open === 'backup', e = Redundancy.effect(), a = e.a, b = e.b, c = Redundancy.check(!on);
     const fl = (x) => (x >= 1 ? String(Math.round(x)) : '< 1');
     // the arrow keeps to its figures when the line wraps ("12 services →\n1" in the first pictures)
@@ -433,14 +437,15 @@ const OpsCenter = (() => {
     if (drills.length > 1) {
       const cost = drills.reduce((s, k) => s + Systems.drillCheck(k).cost, 0);
       h += '<div class="btnRow left"><button class="btn" data-ops="drillAll"' + (game.money >= cost ? '' : ' disabled') + '>🧯 ' +
-        esc(tr('Drill all ({n})', { n: drills.length })) + ' · ' + fmtMoney(cost) + '</button><span class="fine">' +
-        esc(tr('A drill day: the staff practise the manual way, so a breakdown sends fewer tasks to your tray and is mended a little sooner.')) + '</span></div>' +
+        esc(tr('Drill all ({n})', { n: drills.length })) + ' · ' + fmtMoney(cost) + '</button></div>' +
         (Lacks.money(cost) ? '<p class="fine bad">' + esc(Lacks.money(cost).text) + '</p>' : '');
     }
     // (round 7 · group B) the levels a later rank opens: one line, not a padlock with its rank on every row
     if (game.rank < LEVEL_RANK[2]) h += '<p class="fine opsLater">🔒 ' + esc(tr('Systems open at rank {a}, integrated systems at rank {b}.', { a: LEVEL_RANK[2], b: LEVEL_RANK[3] })) + '</p>';
     else if (game.rank < LEVEL_RANK[3]) h += '<p class="fine opsLater">🔒 ' + esc(tr('Integrated systems open at rank {n}.', { n: LEVEL_RANK[3] })) + '</p>';
     h += '<div class="svcList">' + rows().map((dom, i) => row(dom, i === 0 && !call)).join('') + itRow() + serviceRow() + backupRow() + '</div>';
+    // (final pass, rule 1: a sentence above the list on every visit) what a drill is, under the list with the other explanation
+    if (drills.length > 1) h += '<p class="fine">🧯 ' + esc(tr('A drill day: the staff practise the manual way, so a breakdown sends fewer tasks to your tray and is mended a little sooner.')) + '</p>';
     // (playtest round 4 · D44) what the efficiency is: the services' average, half of the month's score — under the list, not above it
     h += '<p class="fine">' + esc(tr('Efficiency: how well the services do their work, on average (by hand lowest, then teams, then systems). With the played day it sets the month: the airlines\' moods and the fines.')) + '</p>';
     return h;

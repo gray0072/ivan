@@ -303,7 +303,7 @@ const Systems = {
   remedies(dom) {
     const out = [], c = this.drillCheck(dom), x = this.down(dom);
     const by = x && x.why === 'linked' ? x.by : dom, shared = this.level(by) >= 3 && this.list().filter((k) => this.level(k) >= 3).length > 1;
-    const bk = Redundancy.open() && !Redundancy.on() ? { id: 'backup', shared, price: Redundancy.price() } : null;
+    const bk = Redundancy.offered() ? { id: 'backup', shared, price: Redundancy.price() } : null;
     if (x && x.why !== 'power' && x.why !== 'cyber' && x.why !== 'linked') { const e = TechService.expressCheck(dom); out.push({ id: 'repair', cost: e.cost, ok: e.ok, reason: e.reason, save: e.save, until: e.until }); }
     if (bk && shared) out.push(bk);
     if (this.drillOf(dom) < 100) out.push({ id: 'drill', cost: c.cost, ok: c.ok, reason: c.reason });

@@ -179,6 +179,30 @@ const Market = {
     for (const r of rows) if (r.ratio > worst.ratio) worst = r;
     return { rows, worst, ratio: worst.ratio, state: worst.state };
   },
+  // (final pass: "build another terminal of this kind" while one of the kind stood empty) how many airlines fly from a terminal (its own or the second half of a split one)
+  airlinesAt(b) { return Object.keys(game.airlines).filter((id) => game.airlines[id].term === b.id || game.airlines[id].term2 === b.id).length; },
+  // another working terminal of `kind` (not `except`) that has room — below LOAD_MID at its busiest hour —, the emptiest first: { b, pct, airlines } or null.
+  // New airlines of the kind go to the one with the fewest airlines (Terminal.forAirline) and a growing one moves there (Airlines.move), so while it
+  // stands no advice says "build another of this kind": the card, Development, the tool panel and the advice read it here
+  terminalRoom(kind, except) {
+    let best = null;
+    for (const t of Terminal.list()) {
+      if (t === except || t.kind !== kind || !Construction.working(t)) continue;
+      let r = 0;
+      try { r = this.terminalLoad(t).ratio; } catch (e) { continue; }
+      if (r >= LOAD_MID) continue;
+      // (a low-cost terminal without passport booths takes no foreign low-cost airline: it is "room" for a full one with booths only once it has some)
+      const noPassport = !!except && Terminal.hasPassport(except) && !Terminal.hasPassport(t);
+      if (!best || (best.noPassport && !noPassport) || (best.noPassport === noPassport && r < best.ratio)) best = { b: t, ratio: r, pct: Math.round(r * 100), airlines: this.airlinesAt(t), noPassport };
+    }
+    return best;
+  },
+  // the room of `kind` said in one line: "Small domestic terminal #2 stands empty: no airline flies from it, new ones of this kind go there first"
+  roomText(room) {
+    if (room.noPassport) return tr('{name} has no passport booths, so the foreign airlines cannot fly from it: buy booths on its card', { name: bTitle(room.b) });
+    return room.airlines ? tr('{name} has room ({p} % at the busy hour): new airlines of this kind go there first', { name: bTitle(room.b), p: room.pct })
+      : tr('{name} stands empty: no airline flies from it, new ones of this kind go there first', { name: bTitle(room.b) });
+  },
   // what to build or upgrade for a terminal's load (the worst row of terminalLoad): one plain line — what is the tightest, and the way out that is open
   // now: more desks (their price), else the terminal's next size (its price, or why not yet), else its refit, else another terminal of its kind
   terminalAdvice(b, load) {
@@ -186,7 +210,7 @@ const Market = {
     if (!w || L.state === 'ok') return tr('Not full: {p} % at the busiest hour. Nothing to add yet.', { p: Math.round(L.ratio * 100) });
     const head = L.state === 'bad';
     const buy = (what) => { const c = Terminal.buyCheck(b, what); return c.ok || (c.reason === tr('Not enough money') && Terminal.installed(b, what) < Terminal.max(b)[what]) ? c : null; };
-    let lead, way = null;
+    let lead, way = null, own = false;
     if (w.res === 'counters' || w.res === 'lanes' || w.res === 'booths') {
       const c = buy(w.res), price = fmtMoney(Math.round(DESK_PRICE[w.res] * priceMul()));
       if (w.res === 'counters') lead = c ? (head ? tr('Check-in is too small at the busy hour: buy more counters, {price} each', { price }) : tr('Check-in is getting full: buy more counters, {price} each', { price })) : tr('Check-in is the tightest and every counter is bought');
@@ -203,17 +227,37 @@ const Market = {
     const ex = b.size < 2 && !b.build ? expandCheck(b) : null, rf = b.size >= 1 && !b.build ? upgradeCheck(b, 'refit') : null;
     if (ex && open(ex)) way = tr('expand it to {size} ({price})', { size: trIn('size', TERMINAL_SIZE_NAMES[b.size + 1]).toLowerCase(), price: fmtMoney(Math.round(ex.cost)) });
     else if (rf && rf.level < REFIT_MAX && open(rf)) way = tr('refit it for +{p} % capacity ({price})', { p: Math.round(REFIT_K * 100), price: fmtMoney(Math.round(rf.cost)) });
-    else way = tr('build another terminal of its kind');
-    return lead + ': ' + way;
+    else {
+      // (final pass) a terminal of its kind with room comes before "build another": accept the offers, the new airlines go there
+      const room = this.terminalRoom(b.kind, b);
+      way = room ? this.roomText(room) + (room.noPassport ? '' : ' — ' + tr('accept their offers in Airlines')) : tr('build another terminal of its kind');
+      own = !!room;   // the room line names the other terminal: a sentence of its own ("…every booth is bought. Small low-cost terminal has no…")
+    }
+    return lead + (own ? '. ' : ': ') + way;
   },
   // (round 7 · Д+Е, rule 1: "the decision first") the one best thing to do for a terminal now, from its load at the busiest hour — the action its card shows
   // under the title, the same way out as terminalAdvice (whose line is `why`) and the advice's count of desks: → { kind: 'none' (no flights) | 'ok' (not full) |
   // 'desks' (res, n: as many as bring the busiest hour down to ADVICE_LOAD_TARGET, or what the money covers) | 'bags' (a baggage hall) | 'expand' | 'refit' |
-  // 'another' (a second terminal of its kind), cost, ok (it can be done now), lack (the check to say what is short), why }
+  // 'another' (a second terminal of its kind) | (final pass) 'room' (term: another of its kind with room — the offers go there) | 'empty' (no airline flies from it),
+  // cost, ok (it can be done now), lack (the check to say what is short), why }
   terminalBest(b, load) {
     let L;
     try { L = load || this.terminalLoad(b); } catch (e) { return { kind: 'none', why: '' }; }
-    if (!L.rows.some((r) => r.need > 0)) return { kind: 'none', why: '' };
+    if (!L.rows.some((r) => r.need > 0)) {
+      // (final pass) a working airport's terminal no airline flies from: say so, and where the airlines come from
+      if (game.stats && game.stats.firstFlight && !this.airlinesAt(b) && Construction.working(b)) {
+        // a low-cost terminal with no passport booths: the foreign low-cost airlines cannot come — its best action is the booths
+        if (b.kind === 'lcc' && !Terminal.hasPassport(b)) {
+          const p = Terminal.buyPlan(b, 'booths', LCC_FIRST_BOOTHS);
+          if (p.room > 0 && p.stop !== 'build') {
+            const n = p.n >= 1 ? p.n : Math.min(LCC_FIRST_BOOTHS, p.room);
+            return { kind: 'desks', res: 'booths', n, cost: n * p.unit, ok: p.n >= 1, lack: { ok: false, reason: tr('Not enough money'), cost: n * p.unit }, why: tr('No airline flies from here: the foreign low-cost airlines need passport booths') };
+          }
+        }
+        return { kind: 'empty', why: tr('No airline flies from here yet: new airlines of this kind come here first — accept their offers in Airlines') };
+      }
+      return { kind: 'none', why: '' };
+    }
     const w = L.worst, why = this.terminalAdvice(b, L);
     if (L.state === 'ok') return { kind: 'ok', why };
     const moneyOnly = (c) => c.ok || (c.needs || [c.reason]).every((r) => Lacks.isMoney(r));
@@ -234,7 +278,8 @@ const Market = {
       const c = upgradeCheck(b, 'refit');
       if (c.level < REFIT_MAX && moneyOnly(c)) return { kind: 'refit', cost: Math.round(c.cost), ok: c.ok, lack: c, why };
     }
-    return { kind: 'another', why };
+    const room = this.terminalRoom(b.kind, b);
+    return room ? { kind: 'room', term: room.b.id, noPassport: room.noPassport, why } : { kind: 'another', why };
   },
   // (playtest A4) what the played day itself shows and the closed-form capacity above cannot: aircraft queued at a runway's holding point,
   // aircraft that have landed and wait on the taxiway (no free stand, or no way to it), and the average delay of the day's departures
@@ -301,20 +346,24 @@ const Market = {
     const head = tr('Served {s} of {d} a day', { s: fmtCount(s.served), d: fmtCount(s.demand) });
     const PLAIN = { runway: tr('another runway'), standC: tr('more stands'), standE: tr('more E or F stands'), standF: tr('more F stands'), lights: tr('the lights, on the runway card'), noTaxi: tr('a taxiway to the apron') };
     const DESK = { counters: tr('more counters'), lanes: tr('more lanes'), booths: tr('more booths'), bags: tr('a baggage hall') };
-    const HALL = { expand: tr('expand it'), refit: tr('a refit'), another: tr('a second terminal of its kind') };
+    const HALL = { expand: tr('expand it'), refit: tr('a refit'), another: tr('a second terminal of its kind'), room: tr('airlines to the emptier one of its kind') };
     const rows = [];
     // (round 7 · М) each row with its load at the busiest hour from sim/load.js — the Load map mode's figure and the terminal card's, one home
     const pct = (L) => (L ? { pct: L.pct, state: L.state } : {});
     const fl = this.flights().filter((f) => f.st !== 'diverted' && f.st !== 'cancelled');
     const plainLoad = (res) => { try { return res === 'runway' ? Load.runway() : /^stand[CEF]$/.test(res) ? Load.stands(res.slice(5), fl) : null; } catch (e) { return null; } };
-    for (const x of short.filter((x) => !x.term)) rows.push(Object.assign({ label: '', text: x.text, way: PLAIN[x.res] || '' }, pct(plainLoad(x.res))));
+    // (final pass) a runway's queue with no delay ("4 waiting, average delay 0 min") has nothing to do: not a row
+    for (const x of short.filter((x) => !x.term && !(x.res === 'queue' && !(x.need > 0)))) rows.push(Object.assign({ label: '', text: x.text, way: PLAIN[x.res] || '' }, pct(plainLoad(x.res))));
     const ids = [];
     for (const x of short) if (x.term && ids.indexOf(x.term) < 0) ids.push(x.term);
     for (const id of ids) {
       const b = run.byId.get(id), mine = short.filter((x) => x.term === id), ways = [];
+      // (final pass: "→ more booths" with every booth bought) a desk kind with none left to buy, and the hall, take the terminal's way out (terminalBest)
+      let best = null;
+      const hallWay = () => { if (!best) best = this.terminalBest(b); return best.kind === 'room' && best.noPassport ? tr('passport booths at the emptier one of its kind') : HALL[best.kind] || HALL.another; };
       for (const x of mine) {
         let w = DESK[x.res];
-        if (x.res === 'terminal' && b) { const k = this.terminalBest(b).kind; w = HALL[k] || HALL.another; }
+        if (b && (x.res === 'terminal' || (x.res !== 'bags' && DESK[x.res] && Terminal.installed(b, x.res) >= Terminal.max(b)[x.res]))) w = hallWay();
         if (w && ways.indexOf(w) < 0) ways.push(w);
       }
       rows.push(Object.assign({ label: b ? this.termLabel(b) : tr('Terminal'), text: mine.map((x) => this.resWord(x.res) + ' ' + this.hoursText(x.hours)).join(', '), way: ways.join(' / '), term: id }, pct(b ? Load.of(b) : null)));

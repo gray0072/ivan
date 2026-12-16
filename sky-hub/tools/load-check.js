@@ -11,7 +11,11 @@
 //     each code one label each; no other building gets one (the cargo terminal, the bus stop, the railway have no capacity);
 //   · every value is a whole number from 0 to LOAD_PCT_MAX (300) %, its state is ok / mid / bad on the scale LOAD_MID / SHORT_SHARE, its detail is a sentence;
 //   · a terminal's load is its card's (Market.terminalLoad: the same % and state), and Development's bottleneck rows (Market.blocks) carry the same figure;
-//   · the runways and the stands are red exactly when the bottleneck line names them (one analysis, two views).
+//   · the runways and the stands are red exactly when the bottleneck line names them (one analysis, two views);
+//   · (final pass: "build another terminal of this kind" while one of the kind stood empty) a terminal no airline flies from says "no airlines" on its label
+//     and its card says why (no airline, or no passport booths for the foreign low-cost ones); no card, Development row, advice or tool panel says to build
+//     another terminal of a kind while one of that kind has room (Market.terminalRoom); a bottleneck row never says "more booths" (counters, lanes) when
+//     every one is bought.
 // Prints the loads of each moment and each failed check; exits 1 on any failure.
 //
 //   node sky-hub/tools/load-check.js        (about 2 minutes: the bot plays to rank 5)
@@ -24,6 +28,30 @@ const fails = [];
 const check = (ok, what, detail) => { if (!ok) fails.push(what); if (!ok || process.argv.includes('-v')) console.log((ok ? 'ok   ' : 'FAIL ') + what + (detail === undefined ? '' : ' ' + JSON.stringify(detail))); };
 const J = (ctx, c) => JSON.parse(ctx.run('JSON.stringify(' + c + ')'));
 
+// (final pass) what the terminal advice says against the room of each kind → [problems] (runs in the game's context)
+function rooms() {
+  const out = [], DESK = { counters: tr('more counters'), lanes: tr('more lanes'), booths: tr('more booths') };
+  for (const b of Terminal.list()) {
+    if (!Construction.working(b)) continue;
+    const B = Market.terminalBest(b), L = Load.of(b), room = Market.terminalRoom(b.kind, b);
+    if (!Market.airlinesAt(b) && L && !(L.part === tr('no airlines'))) out.push(bTitle(b) + ': no airline, label ' + L.part);
+    if (!Market.airlinesAt(b) && B.kind !== 'empty' && B.kind !== 'desks' && B.kind !== 'none') out.push(bTitle(b) + ': no airline, best ' + B.kind);
+    if (B.kind === 'another' && room) out.push(bTitle(b) + ': build another while ' + bTitle(room.b) + ' has room');
+    if (/build another terminal of its kind/.test(B.why) && room) out.push(bTitle(b) + ': its why says build another');
+  }
+  for (const r of Market.blocks().rows) {
+    const b = r.term && run.byId.get(r.term);
+    if (b) for (const k of Object.keys(DESK)) if (r.way.indexOf(DESK[k]) >= 0 && Terminal.installed(b, k) >= Terminal.max(b)[k]) out.push(r.label + ': ' + DESK[k] + ' with every one bought');
+  }
+  for (const k of ['dom', 'intl', 'lcc']) {
+    if (!Market.terminalRoom(k)) continue;
+    const t = BUILD_TOOLS.find((x) => x.type === 'terminal' && x.kind === k), name = tr('Build: {name}', { name: Advice.toolName(t) });
+    if (Advice.top().some((r) => r.title === name)) out.push('advice: ' + name + ' while one of the kind has room');
+    const more = BuildInfo.of('terminal', { kind: k }).more;
+    if (more && more.need === true) out.push('tool panel ' + k + ': ' + more.text);
+  }
+  return out;
+}
 // what the game says about its loads at this moment (runs in the game's context)
 function look() {
   const all = Load.all();
@@ -94,7 +122,11 @@ const res = play({ country: 'se', site: 'capital', difficulty: 'medium', profile
   onMonth(ctx, line, n) {
     last = ctx;
     const rank = ctx.run('game.rank');
-    if (rank >= 3 && !seenRank[rank]) { seenRank[rank] = true; for (const k of judge(J(ctx, '(' + look.toString() + ')()'), 'rank ' + rank + ' first dawn')) kinds.add(k); }
+    if (rank >= 3 && !seenRank[rank]) {
+      seenRank[rank] = true; for (const k of judge(J(ctx, '(' + look.toString() + ')()'), 'rank ' + rank + ' first dawn')) kinds.add(k);
+      const pr = J(ctx, '(' + rooms.toString() + ')()');
+      check(!pr.length, 'rank ' + rank + ': the terminal advice agrees with the room of each kind (empty ones named, no "build another" while one has room)', pr);
+    }
   } });
 if (last) for (const k of judge(J(last, '(' + look.toString() + ')()'), 'the last month')) kinds.add(k);
 console.log('     the bot: ' + res.end + ', ' + Math.round((Date.now() - t0) / 1000) + ' s; kinds with a load: ' + [...kinds].join(', '));

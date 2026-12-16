@@ -141,6 +141,9 @@ const Advice = {
     const have = BuildInfo.count(e.type, e.o || {});
     if (BuildInfo.ONE_IS_ENOUGH.indexOf(e.type) >= 0 && have.built + have.queued > 0) return { group: 'notworth', why: tr('You have one and a second adds nothing') };
     if (e.expand && !this.growFrom(e) && game.buildings.some((b) => b.type === 'terminal' && b.kind === e.o.kind && b.size >= e.o.size)) return { group: 'notworth', why: tr('You have a terminal of this kind of this size or bigger') };
+    // (final pass: "Build: Small domestic terminal" advised while one of the kind stood empty) a new terminal of a kind that has one with room is not worth it
+    // now: the airlines of the kind go to that one first — the reason the card and the tool panel give too (Market.terminalRoom)
+    if (e.type === 'terminal' && !e.expand && e.o) { const room = Market.terminalRoom(e.o.kind); if (room) return { group: 'notworth', why: Market.roomText(room) }; }
     const inv = this.invest(e);
     if (!(game.stats && game.stats.firstFlight) || !inv) return { group: 'other' };
     if (inv.need) {
@@ -298,6 +301,35 @@ const Advice = {
       }
     }
 
+    // 3b. (final pass: a passport control at 152 % with every booth bought had no card) a terminal short at its busiest hour with nothing left to buy there:
+    // its own way out from the card (Market.terminalBest) — the next size, a refit, or another terminal of its kind when none of the kind has room
+    for (const b of Terminal.list()) {
+      if (b.build) continue;
+      let L, B;
+      try { L = Market.terminalLoad(b); } catch (e) { continue; }
+      const w = L.worst;
+      if (L.state !== 'bad' || !w || !RATE[w.res] || Terminal.installed(b, w.res) < Terminal.max(b)[w.res]) continue;
+      try { B = Market.terminalBest(b, L); } catch (e) { continue; }
+      if (B.kind === 'expand' || B.kind === 'refit') {
+        add(Object.assign({ id: B.kind + ':' + b.id, subject: 'expand:' + b.id, kind: 'fix', score: S.fix - 25, price: B.cost, where: this.where(b),
+          title: B.kind === 'expand' ? tr('Expand {term} to {size}', { term: this.where(b), size: trIn('size', TERMINAL_SIZE_NAMES[b.size + 1]).toLowerCase() }) : tr('Refit {term}: +{p} % capacity', { term: this.where(b), p: Math.round(REFIT_K * 100) }),
+          why: B.why }, cardAct(b)));
+      } else if (B.kind === 'room' && B.noPassport) {
+        // the emptier low-cost terminal of the kind has no passport booths: its booths let the foreign airlines move there
+        const o = run.byId.get(B.term), p = o ? Terminal.buyPlan(o, 'booths', LCC_FIRST_BOOTHS) : null;
+        if (p && p.room > 0 && p.stop !== 'build') {
+          const n = p.n >= 1 ? p.n : Math.min(LCC_FIRST_BOOTHS, p.room);
+          add({ id: 'desks:' + o.id + ':booths', subject: 'term:' + o.id + ':booths', kind: 'fix', title: tr('{what}: buy {n} more', { what: LABEL.booths, n }), where: this.where(o), score: S.fix - 25, price: n * p.unit,
+            why: tr('{name}: {p} % at the busy hour and every booth bought; with booths here its foreign airlines can move', { name: this.where(b), p: Math.round(L.ratio * 100) }),
+            button: tr('Buy {n}', { n }), act: { type: 'buy', term: o.id, what: 'booths', count: n } });
+        }
+      } else if (B.kind === 'another') {
+        const t = BUILD_TOOLS.find((x) => x.type === 'terminal' && x.kind === b.kind);
+        if (t && this.toolRank(t) <= game.rank) add(Object.assign({ id: 'another:' + b.kind, subject: 'terminal:' + b.kind + ':0', kind: 'fix', score: S.fix - 40, price: this.toolPrice(t), where: this.where(b),
+          title: tr('Build: {name}', { name: this.toolName(t) }), why: B.why }, buildAct(t)));
+      }
+    }
+
     // 4. what holds the next rank back: the runway is full and there is room and the rank for another, a larger tower; a kind of passengers with no terminal
     if (firstFlight && short.some((s) => s.res === 'runway')) {
       const at = hoursOf((s) => s.res === 'runway'), rws = Runways.list();
@@ -350,7 +382,8 @@ const Advice = {
         let sub = '';
         try { const m = BuildInfo.of(e.type, e.o || {}).more; sub = m && m.need ? m.text : ''; } catch (err) { sub = ''; }
         const from = e.expand && e.grow ? this.growFrom(e) : null;
-        add(Object.assign({ id: 'pays:' + e.key, subject: from ? 'expand:' + from.id : e.type === 'terminal' ? 'terminal:' + e.o.kind + ':' + e.o.size : e.key, kind: 'pays', sub, pays: inv.now.months,
+        // (final pass: two car parks took two of the three places) one subject per family: the car parks are one
+        add(Object.assign({ id: 'pays:' + e.key, subject: from ? 'expand:' + from.id : e.type === 'terminal' ? 'terminal:' + e.o.kind + ':' + e.o.size : PARKING_PLACES[e.type] ? 'parking' : e.key, kind: 'pays', sub, pays: inv.now.months,
           title: from ? tr('Expand {term} to {size}', { term: this.where(from), size: trIn('size', TERMINAL_SIZE_NAMES[e.o.size]).toLowerCase() }) : tr('Build: {name}', { name: e.name }),
           score: paysScore(inv.now.months) - (inv.now.cond ? 30 : 0), price: Math.round(e.price), gain: inv.profit || 0,
           why: inv.now.cond ? tr('Pays back in {t}, if an airline comes', { t: fmtMonths(inv.now.months, true) }) : tr('Pays back in {t}', { t: fmtMonths(inv.now.months, true) }) },
@@ -386,7 +419,7 @@ const Advice = {
     }
     // 7b. (round 7 · Л) the backup servers: they would cut the services stopped a year by REDUND_ADVICE_STOPS or more (an integrated failure stops every
     // integrated service) and failures were really seen; the button opens their row
-    if (Redundancy.open() && !Redundancy.on() && Systems.list().length >= 2) {
+    if (Redundancy.offered()) {
       const c = Redundancy.check(true), e = Redundancy.effect(), h = TechService.history();
       if (e.a.stops - e.b.stops >= REDUND_ADVICE_STOPS && h.n >= SERVICE_ADVICE_SEEN && (c.ok || moneyOnly(c)))
         add({ id: 'backup', subject: 'backup', kind: 'fix', title: tr('Backup servers: fewer services stopped'), score: S.fix - 30,

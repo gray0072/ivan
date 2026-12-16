@@ -95,7 +95,7 @@ const BuildBar = (() => {
       b.dataset.tool = t.id;
       b.dataset.tab = t.tab;
       b.appendChild(Airport.toolPicture(t, 44, 36));
-      // (the terminals' third line, "👥 7 900": reserved so the bar does not change its height when it appears)
+      // (the terminals' third line, "👥 7 900 wait": reserved so the bar does not change its height when it appears)
       b.insertAdjacentHTML('beforeend', '<span class="name"></span><span class="price"></span>' + (t.type === 'terminal' ? '<span class="need"></span>' : ''));
       toolsEl.appendChild(b);
       buttons[t.id] = b;
@@ -209,7 +209,8 @@ const BuildBar = (() => {
       const nd = b.children[3];
       const left = t.type === 'terminal' && seg && !locked ? seg[t.kind] : 0;
       if (nd) {
-        const txt = left >= SEG_MARK_MIN ? '👥 ' + fmtNum(Math.round(left / 100) * 100) : '';
+        // (final pass: "👥 2 900" said nothing on a phone, where there is no tooltip) the figure with its word
+        const txt = left >= SEG_MARK_MIN ? tr('👥 {n} wait', { n: fmtNum(Math.round(left / 100) * 100) }) : '';
         if (nd.textContent !== txt) nd.textContent = txt;
         nd.title = txt ? tr('Not served a day: {n} passengers want to fly from a terminal of this kind', { n: fmtNum(Math.round(left / 100) * 100) }) : '';
         b.classList.toggle('wanted', !!txt && segTop === t.kind);

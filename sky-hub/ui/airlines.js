@@ -63,7 +63,8 @@ const AirlinesScreen = (() => {
         (year ? '<p class="money">' + esc(tr('About {money} in a year, at full fees', { money: sign(year) })) + '</p>' : '') + '</div></div>' +
         '<div class="btnRow"><button class="btn secondary" data-offer="no">' + esc(tr('Not now')) + '</button></div></div>';
     }
-    if (ev && ev.full) h += '<p class="warn">' + esc(tr('The airport is short of what it would use: its flights may have no room, so the figures are cut and the flights a deal adds are not counted')) + '</p>';
+    // (final pass, rule 1: two paragraphs stood above the buttons) one short line when the airport is short of room; the explanations are folded under the table
+    if (ev && ev.full) h += '<p class="warn short">⚠️ ' + esc(tr('Short of room for its flights: the figures are cut')) + '</p>';
     // (round 6 · group 6) the terms to choose from: what each gives now and later, in the airport's own money; round 7 · Д+Е: the sums in one table under the terms
     const T = Airlines.terms(o), keys = Object.keys(T), H = OFFER_HORIZONS;
     const best = {};
@@ -72,8 +73,9 @@ const AirlinesScreen = (() => {
       best.first = top((x) => x.total[H[0]]); best.long = top((x) => x.total[H[1]]); best.far = top((x) => x.total[H[2]]); best.flights = top((x) => x.after);
     }
     const names = { accept: tr('Accept at full fees'), discount: tr('Discount for {y} years', { y: Math.round(T.discount ? T.discount.months / 12 : 2) }), partner: T.partner ? tr('Partnership for {y} years', { y: Math.round(T.partner.months / 12) }) : '' };
-    h += '<p class="fine termsHelp">' + esc(T.discount && T.discount.old ? tr('A discount cuts the airline\'s fees for two years and brings one more flight a day at once. The money is for this airport as it is now.')
-      : tr('Pick what you want first. A discount costs you fees now and pays back with the flights the airline adds when the deal ends; full fees give the most money at first. The figures are for this airport as it is now.')) + '</p>';
+    const help = '<details class="termsHelp"><summary>' + esc(tr('How to choose')) + '</summary><p class="fine">' + esc(T.discount && T.discount.old ? tr('A discount cuts the airline\'s fees for two years and brings one more flight a day at once. The money is for this airport as it is now.')
+      : tr('Pick what you want first. A discount costs you fees now and pays back with the flights the airline adds when the deal ends; full fees give the most money at first. The figures are for this airport as it is now.')) + '</p>' +
+      (ev && ev.full ? '<p class="fine">' + esc(tr('The airport is short of what it would use: its flights may have no room, so the figures are cut and the flights a deal adds are not counted')) + '</p>' : '') + '</details>';
     h += '<div class="offerTerms">';
     for (const k of keys) {
       const t = T[k];
@@ -93,6 +95,7 @@ const AirlinesScreen = (() => {
             cell(fmtMoney(v.total[H[2]]), keys.length > 1 && best.far === k) + cell(String(t.flights + (t.bonus || 0)), keys.length > 1 && best.flights === k && v.after > ev.accept.after) + '</tr>'; }).join('') + '</table>' +
         '<p class="fine">' + esc(tr('★ the most in its column')) + '</p>';
     }
+    h += help;
     h += '<div class="btnRow"><button class="btn secondary" data-offer="no">' + esc(tr('Not now')) + '</button></div></div>';
     return h;
   }

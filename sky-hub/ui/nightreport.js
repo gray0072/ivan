@@ -282,6 +282,8 @@ const NightReport = (() => {
   function hide() { card.hidden = true; clearTimeout(timer); }
   // round 3 · U3: Enter and Space press the card's Continue (game.js onKey); Space never stops the time behind the card
   function dismiss() { if (card.hidden) return false; hide(); Sfx.click(); return true; }
+  // (final pass, rule 12: the offer plate peeped out from under the night report) while the report is up the offer and the people notices wait out of sight (body.nightOpen)
+  new MutationObserver(() => document.body.classList.toggle('nightOpen', !card.hidden)).observe(card, { attributes: true, attributeFilter: ['hidden'] });
 
   return { show, hide, dismiss, get visible() { return !card.hidden; } };
 })();

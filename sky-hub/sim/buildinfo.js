@@ -285,9 +285,18 @@ const BuildInfo = {
         if (have.length) {
           const worst = have.reduce((w, b) => { const l = Market.terminalLoad(b); return !w || l.ratio > w.l.ratio ? { b, l } : w; }, null);
           L.push(tr('You have {n} of this kind; the fullest is at {p} % of its capacity at the busiest hour', { n: have.length, p: Math.round(worst.l.ratio * 100) }));
-          if (worst.l.state === 'bad') {
+          // (final pass: "Yes: it is too small: expand it or build another" while one of the kind stood empty) the verdict names the terminal and its real way out,
+          // the card's (Market.terminalBest): another of the kind with room → not now; its own expansion or refit → that first; else yes
+          const room = Market.terminalRoom(kind, worst.b), best = worst.l.state === 'bad' ? Market.terminalBest(worst.b, worst.l) : null;
+          if (worst.l.state === 'bad' && room) no(tr('Not now: {room}', { room: Market.roomText(room) }));
+          else if (worst.l.state === 'bad') {
             if (un >= SEG_UNSERVED_MIN) L.push(tr('Passengers a day who want to fly from a terminal of this kind and cannot now: {n}', { n: unN }));
-            yes(tr('Yes: it is too small at the busy hours: expand it or build another'));
+            const p = Math.round(worst.l.ratio * 100), name = bTitle(worst.b);
+            const way = !best ? '' : best.kind === 'expand' ? tr('expand it to {size} ({price})', { size: trIn('size', TERMINAL_SIZE_NAMES[worst.b.size + 1]).toLowerCase(), price: M(best.cost) })
+              : best.kind === 'refit' ? tr('refit it for +{p} % capacity ({price})', { p: Math.round(REFIT_K * 100), price: M(best.cost) })
+                : best.kind === 'desks' ? { counters: tr('more counters'), lanes: tr('more lanes'), booths: tr('more booths') }[best.res] : '';
+            if (way) maybe(tr('Maybe: {name} is full ({p} % at the busy hour), but its card has a cheaper way: {way}', { name, p, way }));
+            else yes(tr('Yes: {name} is full ({p} % at the busy hour) and cannot grow more now', { name, p }));
           } else if (un >= SEG_UNSERVED_MIN) no(tr('No: the halls are not full: {n} a day wait for flights, not for room', { n: unN }));
           else no(tr('Not yet: the one you have is not full'));
         } else L.push(tr('Passengers a day who want to fly from a terminal of this kind and cannot now: {n}', { n: unN }));

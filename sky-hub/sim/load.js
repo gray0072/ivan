@@ -40,7 +40,11 @@ const Load = {
   ofTerminal(b) {
     const L = this.terminal(b), w = L.worst;
     const pct = clamp(Math.round(L.ratio * 100), 0, LOAD_PCT_MAX);
-    if (!L.rows.some((r) => r.need > 0)) return { pct: 0, ratio: 0, part: '', detail: tr('No flights use this terminal yet: nothing to load it.'), state: 'ok' };
+    // (final pass) "0 %" alone read as "all is well": a terminal no airline flies from says so on its label (`empty`: the label shows its part even when green)
+    if (!L.rows.some((r) => r.need > 0)) {
+      const none = !!(game.stats && game.stats.firstFlight) && !Market.airlinesAt(b);   // (before the first flight every terminal has none: "No flights yet")
+      return { pct: 0, ratio: 0, part: none ? tr('no airlines') : '', empty: none, detail: none ? tr('No airline flies from this terminal: new airlines of its kind come here first.') : tr('No flights use this terminal yet: nothing to load it.'), state: 'ok' };
+    }
     return { pct, ratio: L.ratio, part: w.label.toLowerCase(), state: L.state,
       detail: w.label + ': ' + tr('{n} an hour at {h}:00, it takes {m}', { n: fmtNum(w.need), h: String(Math.max(0, w.hour)).padStart(2, '0'), m: fmtNum(w.cap) }) };
   },

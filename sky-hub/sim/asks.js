@@ -122,15 +122,22 @@ const Asks = {
       const bs = game.buildings.filter((b) => types.indexOf(b.type) >= 0);
       out.push({ key, state: bs.some((b) => !b.build) ? 'broken' : bs.some((b) => b.build) ? 'building' : 'missing' });
     }
+    // (final pass: five ticks and no reward) the sixth step is the first flight: an offer to accept (missing), an airline on its way (building)
+    out.push({ key: 'flight', state: game.stats && game.stats.firstFlight ? 'done' : works.ok && !game.offer && Object.keys(game.airlines).length ? 'building' : 'missing' });
     return out;
   },
   // (round 7 · group B, docs/game-ui.md rule 5) where the ask's "Show me" goes (data/asks.js `show`): an act of the same kinds as the advice's (sim/advice.js),
   // plus 'meter' (the meters' pop-up at a meter), 'mode' (a map mode) and 'prog' (the grand programmes); null when there is nowhere to go now
   target(a) {
     const sh = a.show || {};
+    // (final pass: the A380 ask's Show me opened Airlines while fire category 10 was missing) an airline or aircraft goal goes to the place of its first
+    // missing part (the card that sells the fire truck, lengthens the runway …); Airlines only when nothing is missing
+    const miss = this.missing(a);
+    if (miss.length) { const t = this.needTarget(miss[0]); if (t) return t; }
     if (sh.first) {
       const TOOL = { terminal: 'terminalDom', stand: 'standC', runway: 'runway1800', tower: 'towerS', fire: 'fire' }, p = this.parts().find((x) => x.state === 'missing');
-      return p ? { type: 'tool', tool: TOOL[p.key] } : null;
+      if (p && TOOL[p.key]) return { type: 'tool', tool: TOOL[p.key] };
+      return Market.works().ok && game.offer ? { type: 'screen', name: 'airlines' } : null;   // (final pass) the basics stand: the offer
     }
     if (sh.card) { const b = this.cardOf(sh); if (b) return { type: 'card', id: b.id }; }
     if (sh.tool === 'runway') { const rws = Runways.list(); return { type: 'tool', tool: 'runway' + (rws.length ? Math.max(...rws.map((r) => r.len)) : 1800) }; }
@@ -140,6 +147,45 @@ const Asks = {
     if (sh.meter) return { type: 'meter', key: sh.meter };
     if (sh.mode) return { type: 'mode', mode: sh.mode };
     if (sh.prog) return { type: 'prog' };
+    return null;
+  },
+  // what an airline or aircraft goal still lacks, for the easiest airline that would do it (the same pick as how()): [{ what, need }] ([] for other goals)
+  missing(a) {
+    const g = a.goal;
+    const easiest = (ids, needsOf) => {
+      let best = null;
+      for (const id of ids) {
+        const n = needsOf(id), rank = n.reduce((r, x) => Math.max(r, Airlines.unlockRank(x)), 0);
+        if (!best || n.length < best.n.length || (n.length === best.n.length && rank < best.rank)) best = { id, n, rank };
+      }
+      return best;
+    };
+    if (g.kind === 'type') {
+      const ids = Object.keys(AIRLINES).filter((id) => Airlines.flies(id) && Airlines.types(id).indexOf(g.type) >= 0);
+      if (!ids.length) return [];
+      const here = ids.filter((id) => game.airlines[id]);
+      return easiest(here.length ? here : ids, (id) => Airlines.needsFor(id, g.type)).n;
+    }
+    if (g.kind === 'airlines' && (g.akind || g.intl) && this.airlines(g) < g.n) {
+      const ids = Object.keys(AIRLINES).filter((id) => Airlines.flies(id) && !game.airlines[id] && (!g.akind || AIRLINES[id].kind === g.akind) && (!g.intl || Airlines.intl(id)));
+      return ids.length ? easiest(ids, (id) => Airlines.needs(id)).n : [];
+    }
+    return [];
+  },
+  // the place where a missing part is had: the runway's card (Lengthen), the stand tool of its code, the fire station's card (its trucks), a terminal or
+  // cargo tool, the low-cost terminal's card (its passport booths), a contact stand's card (its jet bridge); null when it opens at a later rank
+  needTarget(n) {
+    if (Airlines.unlockRank(n) > game.rank) return null;
+    const card = (b) => (b ? { type: 'card', id: b.id } : null);
+    switch (n.what) {
+      case 'runway': return card(this.cardOf({ card: 'runway' })) || (TOOL_BY_ID['runway' + n.need] ? { type: 'tool', tool: 'runway' + n.need } : null);
+      case 'stand': return TOOL_BY_ID['stand' + n.need] ? { type: 'tool', tool: 'stand' + n.need } : null;
+      case 'fire': return card(this.cardOf({ card: 'fire' })) || { type: 'tool', tool: 'fire' };
+      case 'cargo': return { type: 'tool', tool: 'cargo' };
+      case 'terminal': return { type: 'tool', tool: n.need === 'lcc' ? 'terminalLcc' : n.need === 'intl' ? 'terminalIntl' : 'terminalDom' };
+      case 'passport': return card(Terminal.list().find((b) => !b.build && !Terminal.hasPassport(b)));
+      case 'bridges': return card(this.cardOf({ card: 'stand' }));
+    }
     return null;
   },
   // the building whose card a target opens: the longest runway (with `up`: the first without that upgrade), a contact stand without a jet bridge, the biggest terminal, or the first of a type
@@ -199,7 +245,7 @@ const Asks = {
       case 'moods': case 'meter': {
         // (playtest round 4 · D18: the months in a row, and where the meter stands now — the HUD's stars go in halves, 4 stars is 69–81)
         const r = frac((o && o.run) || 0, g.months), now = this.meterNow(g);
-        if (now !== null && !r.done) r.text += ' · ' + (g.kind === 'moods' ? tr('lowest now {v} of {min}', { v: now, min: g.min }) : tr('now {v} of {min}', { v: now, min: g.min }));
+        if (now !== null && !r.done) r.text += ' · ' + (g.kind === 'moods' ? tr('lowest now {v} of {min}', { v: now, min: g.min }) : tr('now {v} of {min} ({a} ★ → {b} ★)', { v: now, min: g.min, a: fmtDec(Meters.stars(now)), b: fmtDec(Meters.stars(g.min)) }));   // (final pass, rule 8: the HUD's stars beside the 0–100)
         return r;
       }
       case 'fireBefore': {
@@ -255,6 +301,12 @@ const Asks = {
     };
     const wait = (ids) => tr('Everything is ready: wait for an offer from {names} (one comes every few months)', { names: ids.slice(0, 3).map((id) => Airlines.label(id)).join(', ') });
     switch (g.kind) {
+      case 'firstFlight': {
+        // (final pass) the five basics stand: the sixth step, the first flight
+        if (!Market.works().ok) return [];
+        return [game.offer ? tr('Now accept the airline\'s offer (Airlines): its first flight comes the next day')
+          : Object.keys(game.airlines).length ? tr('An airline is on its way: its first flight lands soon') : tr('Now wait for an airline\'s offer: it comes soon')];
+      }
       case 'type': {
         const t = g.type, ids = Object.keys(AIRLINES).filter((id) => Airlines.flies(id) && Airlines.types(id).indexOf(t) >= 0);
         if (!ids.length) return [tr('No airline flies the {type} to this country', { type: AIRCRAFT[t].name })];
