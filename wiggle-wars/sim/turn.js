@@ -7,7 +7,7 @@
 // the active worm: walk, aim, jump, pick a weapon, a fuse, a target, fire.
 //
 // match.turn = { team, worm, phase, t, timer, weapon, fuse, power, charging, used, shotsLeft,
-//   target, plankAngle, double, lowgrav, hurt, moved, settleT, quiet, dying, ticked, timerStopped, ai }
+//   target, plankAngle, double, lowgrav, hurt, moved, settleT, quiet, still, dying, ticked, timerStopped, ai }
 
 const Turn = (() => {
   function nextWorm(team) {
@@ -37,7 +37,7 @@ const Turn = (() => {
     match.turn = {
       team: ti, worm, phase: 'intro', t: 0, timer: match.turnTime, weapon: defaultWeapon(team), fuse: team.fuse || 3,
       power: 0, charging: false, used: false, shotsLeft: null, target: null, plankAngle: 0,
-      double: false, lowgrav: false, hurt: false, moved: false, settleT: 0, quiet: 0, dying: null,
+      double: false, lowgrav: false, hurt: false, moved: false, settleT: 0, quiet: 0, still: 0, dying: null,
       ticked: Math.ceil(match.turnTime), timerStopped: false, ai: null
     };
     worm.aim = worm.aim || 0;
@@ -140,7 +140,9 @@ const Turn = (() => {
         break;
       case 'retreat':
         t.timer -= dt;
+        t.still = quiet() ? t.still + dt : 0; // Control.walk / jump reset it too
         if (t.timer <= 0 || t.hurt || !w.alive) toSettle();
+        else if (t.still >= RETREAT_QUIET) { t.phase = 'deaths'; t.dying = null; t.t = 0; } // already settled
         break;
       case 'settle':
         t.settleT += dt;
@@ -222,9 +224,9 @@ const Control = {
     const t = match.turn, w = t.worm;
     if (w.state !== 'idle' || t.charging) return;
     if (!w.grounded) return;
-    if (w.facing !== dir) { w.facing = dir; t.moved = true; }
+    if (w.facing !== dir) { w.facing = dir; t.moved = true; t.still = 0; }
     if (Physics.walk(w, dir, dt)) {
-      t.moved = true;
+      t.moved = true; t.still = 0;
       if (!w.walkSound || w.walkSound < 0) { w.walkSound = 0.22; GameEvents.emit('step', { demo: match.mode === 'demo' }); }
       w.walkSound -= dt;
     }
@@ -239,7 +241,7 @@ const Control = {
     if (!this.ready()) return;
     const t = match.turn, w = t.worm;
     if (w.state !== 'idle' || t.charging) return;
-    if (Physics.jump(w, back)) { t.moved = true; GameEvents.emit('jump', { back, demo: match.mode === 'demo' }); }
+    if (Physics.jump(w, back)) { t.moved = true; t.still = 0; GameEvents.emit('jump', { back, demo: match.mode === 'demo' }); }
   },
   select(id) {
     if (!this.canFire() || match.turn.charging || match.turn.shotsLeft !== null) return false;
@@ -305,6 +307,7 @@ const Control = {
     t.used = true;
     t.phase = 'retreat';
     t.timer = def.retreat || RETREAT_TIME;
+    t.still = 0;
   },
   jet(up, side) {
     const w = activeWorm();

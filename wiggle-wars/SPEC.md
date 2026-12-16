@@ -51,11 +51,11 @@ Taken from other games to make it better than the genre's classic:
 
 ## Turns
 
-1. **Turn start:** the next team in turn (teams alternate; inside a team its living worms take turns in order), its next worm. The camera goes to it, a bouncing arrow over it until it moves, the banner names it. Wind is rolled (`WIND_MAX` × the setting: Off 0, Normal 1, Strong 1.8, × −1 … 1). A crate may parachute in (Crates: Some 35 %, Many 70 % chance per turn).
+1. **Turn start:** the next team in turn (teams alternate; inside a team its living worms take turns in order), its next worm. The camera goes to it, a bouncing arrow over it until it moves, the banner names it; the timer starts after `TURN_INTRO` (0.3 s). Wind is rolled (`WIND_MAX` × the setting: Off 0, Normal 1, Strong 1.8, × −1 … 1). A crate may parachute in (Crates: Some 35 %, Many 70 % chance per turn).
 2. **Playing:** the timer counts down from the turn time; the worm walks, jumps, aims, picks a weapon and uses it. The last 5 seconds tick. Time running out ends the turn (a shot being charged is lost).
-3. **Retreat:** after a weapon that ends the turn the worm may still walk and jump for `RETREAT_TIME` (3 s; 5 s after a dropped weapon) but can't fire.
-4. **Settling:** the turn waits until nothing moves: no shot in the air, no lit fuse, no worm flying or falling, no crate falling, no mine counting down (at most `SETTLE_MAX` 12 s).
-5. **Turn end:** worms at 0 health blow up one by one (then settle again); a team with no worm left loses; both gone at once is a draw. Then sudden death if it is due and the next turn.
+3. **Retreat:** after a weapon that ends the turn the worm may still walk and jump for `RETREAT_TIME` (3 s; 5 s after a dropped weapon) but can't fire. The retreat ends early once everything is still (as in Settling) and the worm hasn't walked or jumped for `RETREAT_QUIET` (0.8 s), so a player who stays put doesn't wait out the clock.
+4. **Settling:** the turn waits until nothing moves: no shot in the air, no lit fuse, no worm flying or falling, no crate falling (a crate still under its parachute and a flying grave don't count: they go on into the next turn), no mine counting down (at most `SETTLE_MAX` 12 s).
+5. **Turn end:** worms at 0 health blow up one by one, `DEATH_DELAY` (0.35 s) after the camera turns to each (then settle again); a team with no worm left loses; both gone at once is a draw. Then sudden death if it is due and the next turn.
 
 - **Sudden death** (after the set number of rounds — a round is every team having had a turn): the water rises `SD_RISE` (28 px) after every turn.
 - In hot seat the banner says whose turn it is; there is no hidden information, the device is simply passed on. A CPU team moves by itself, the human's controls are hidden meanwhile.

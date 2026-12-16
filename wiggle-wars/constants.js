@@ -28,7 +28,7 @@ const FALL_DMG = 0.12;            // …by this much per px/s over it
 const BOUNCE = 0.3;               // a thrown worm's restitution off walls
 const LAND_SPEED = 90;            // a thrown worm slower than this on a floor lands
 const DEATH_BLAST = { r: 25, dmg: 10 }; // a worm at 0 health blowing up at the turn's end
-const DEATH_DELAY = 0.7;          // s between the camera reaching a dying worm and the bang
+const DEATH_DELAY = 0.35;         // s between the camera turning to a dying worm and the bang
 const KNOCK = 9;                  // px/s of push per point of damage
 const KNOCK_LIFT = 0.45;          // the push's extra upward part
 const HEALTH_OPTIONS = [50, 100, 150, 200];
@@ -42,10 +42,11 @@ const CHARGE_TIME = 1.6;          // s from no power to full
 const TURN_OPTIONS = [30, 45, 60, 90];
 const RETREAT_TIME = 3;           // s to move after a shot
 const RETREAT_DROP = 5;           // s to run after dropping dynamite or a mine
+const RETREAT_QUIET = 0.8;        // the retreat ends early once all is still and the worm hasn't moved this long
 const SETTLE_MAX = 12;            // the longest the game waits for things to stop
 const SETTLE_QUIET = 0.35;        // s everything must have been still
 const TICK_FROM = 5;              // the last seconds of a turn tick
-const TURN_INTRO = 0.6;           // s at a turn's start before the timer runs
+const TURN_INTRO = 0.3;           // s at a turn's start before the timer runs
 const SD_RISE = 28;               // px the water rises after each turn in sudden death
 const SD_OPTIONS = [0, 8, 12, 20]; // rounds before sudden death (0 = never)
 

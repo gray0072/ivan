@@ -141,7 +141,8 @@ const Objects = (() => {
 
   // nothing moving or ticking
   function quiet() {
-    return match.objects.every((o) => o.grounded && !(o.type === 'mine' && o.fuse !== undefined && o.fuse !== null) &&
+    // a crate under its parachute drifts down for many seconds, a grave is only a marker: they don't hold the turn
+    return match.objects.every((o) => (o.grounded || o.parachute || o.type === 'grave') && !(o.type === 'mine' && o.fuse !== undefined && o.fuse !== null) &&
       !(o.type === 'mine' && o.armed > 0 && !o.grounded));
   }
 
