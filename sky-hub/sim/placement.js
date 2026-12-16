@@ -495,6 +495,9 @@ function checkBuilding(type, o, opts) {
   const lock = lockedReason(d.unlock);
   if (lock) return placeResult(false, cost, lock, [], tiles, { fp });
   if (tiles.length < fp.w * fp.h) return placeResult(false, cost, tr('Outside the map'), [], tiles, { fp });
+  // (round 5 · group 3) a stand beside a terminal's flank or road side faces nothing; (round 8) one on the part of its airside edge the terminal's size has
+  // not opened waits for that size: refused with the reason before the apron is asked for (paving there would not help)
+  if (d.onApron) { const zone = Facing.standZone(fp); if (zone) return placeResult(false, cost, zone, [], tiles, { fp }); }
   for (const [x, y] of tiles) {
     const i = idx(x, y);
     if (d.onApron) {
@@ -510,8 +513,6 @@ function checkBuilding(type, o, opts) {
     if (run.strip[i]) return placeResult(false, cost, many(tr('Runway safety strip: nothing may stand here'), tiles, (x2, y2) => !!run.strip[idx(x2, y2)]), [], tiles, { fp });
     if (d.tall && run.approach[i]) return placeResult(false, cost, many(tr('Approach zone: nothing tall here'), tiles, (x2, y2) => !!run.approach[idx(x2, y2)]), [], tiles, { fp });
   }
-  // (round 5 · group 3) a stand beside a terminal's flank or road side faces nothing: refused with the reason
-  if (d.onApron) { const zone = Facing.standZone(fp); if (zone) return placeResult(false, cost, zone, [], tiles, { fp }); }
   const warnings = extrasWarnings(fill, opts && opts.moving ? 0 : clear).concat(needsWarnings(type, fp, dir));
   // … and a building that meets its pavement with its flank or back says so (turn it): a note, not a refusal
   const note = Facing.note(type, fp, dir);
@@ -963,9 +964,15 @@ function moveBlock(b) {
 }
 // (playtest round 4b · I5) what a move silently breaks, said before and after it: the stands next to a terminal that lose it (the
 // contact stands become remote ones), and a runway set down where no taxiway joins it to a stand
-function contactStandsAt(fp, dir) {
+// (round 8: `t` the terminal — only the stands on the part of the edge its size opens count, a stand left on a closed part takes no aircraft)
+function contactStandsAt(fp, dir, t) {
   const side = new Set(sideTiles(fp, dir).map(([x, y]) => idx(x, y)));
-  return game.buildings.filter((s) => STAND_TYPES[s.type] && !s.build && (() => { let hit = false; eachTile(s, (x, y, i) => { if (side.has(i)) hit = true; }); return hit; })());
+  const at = t ? Object.assign({}, fp, { dir, kind: t.kind }) : null, size = t ? Terminal.edgeSize(t) : null;
+  return game.buildings.filter((s) => STAND_TYPES[s.type] && !s.build && (() => {
+    let hit = false, open = true;
+    eachTile(s, (x, y, i) => { if (side.has(i)) { hit = true; if (at && !s.edgeOld && !Terminal.edgeOpenAt(at, Terminal.edgePos(at, x, y), size)) open = false; } });
+    return hit && open;
+  })());
 }
 // does a taxiway or apron path join the runway tiles `seed` (tile indexes) to a stand? (the stands' own tiles are not crossed)
 function joinsAStand(seed) {
@@ -987,7 +994,7 @@ function joinsAStand(seed) {
 function moveWarnings(b, c) {
   const out = [];
   if (b.type === 'terminal') {
-    const was = contactStandsAt(b, b.dir).length, now = contactStandsAt(c.fp, c.fp.dir || 0).length;
+    const was = contactStandsAt(b, b.dir, b).length, now = contactStandsAt(c.fp, c.fp.dir || 0, b).length;
     if (now < was) out.push(tr('Contact stands that would become remote ones (apron buses): {n}', { n: was - now }));
   } else if (b.type === 'runway' && c.zones) {
     const now = c.zones.tiles.filter(([x, y]) => inMap(x, y)).map(([x, y]) => idx(x, y)), old = [];

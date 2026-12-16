@@ -47,6 +47,18 @@ const Market = {
     for (const k of Object.keys(TRANSIT_SHARE)) if (game.buildings.some((b) => b.type === k && !b.build)) s += TRANSIT_SHARE[k];
     return Math.min(0.45, s);
   },
+  // (round 8) the share of the departing passengers who drive and park: DRIVER_SHARE of their terminal's kind, weighted by the seats of the
+  // flights the analysis looks at, less the bus and the train — the one figure of the car park's card, its payback and the Load mode (the
+  // played day counts each passenger at its own terminal: sim/passengers.js)
+  driverShare() {
+    let w = 0, s = 0;
+    for (const f of this.flights()) {
+      const b = f.term && run.byId.get(f.term), n = (AIRCRAFT[f.type] && AIRCRAFT[f.type].seats) || 0;
+      if (!b || DRIVER_SHARE[b.kind] === undefined || !n) continue;
+      w += n; s += n * DRIVER_SHARE[b.kind];
+    }
+    return (w ? s / w : DRIVER_SHARE.dom) * (1 - this.transitShare());
+  },
   // seats a day the airlines fly in a segment (this month, or `month`: round 4 · B3, the payback looks a year ahead)
   seats(seg, month) {
     let s = 0;
@@ -67,7 +79,8 @@ const Market = {
   works() {
     const missing = [];
     if (!Terminal.list().some((b) => !needsWarnings('terminal', b, b.dir, b).length)) missing.push('terminal');
-    if (!Stands.list().length) missing.push('stand');
+    // (round 8) a stand closed only because its terminal is still built is there: the terminal is what is missing (it opens the stand)
+    if (!Stands.list().length && !Stands.waiting().length) missing.push('stand');
     if (!Runways.list().length) missing.push('runway');
     if (!game.buildings.some((b) => (b.type === 'towerS' || b.type === 'towerL') && !b.build)) missing.push('tower');
     if (!fireCategory()) missing.push('fire');

@@ -2260,4 +2260,20 @@ const TEXT_RU = {
   "Open: {name}": "Открыть: {name}", // context: a button that opens a building's card
   "A queue now: open one more (+)": "Сейчас очередь: откройте ещё одну (+)", // context: beside a desk buy button when a desk stands closed and a queue forms: open it with +
   "first flight": "первый рейс", // context: the sixth part of the first owner's ask: the first flight
+  "Opens when the terminal has grown: no aircraft comes here until then": "Откроется, когда терминал достроят до нового размера: до тех пор самолёты сюда не ставят", // context: a stand in front of a terminal that is being expanded
+  "Opens with the terminal: no aircraft comes here until it is built": "Откроется вместе с терминалом: пока он строится, самолёты сюда не ставят", // context: a stand in front of a terminal still under construction
+  "This part of the apron opens when the terminal grows to medium": "Эта часть перрона откроется, когда терминал станет средним", // context: a stand refused at the closed end of a small terminal's airside edge
+  "This part of the apron opens when the terminal grows to large": "Эта часть перрона откроется, когда терминал станет большим", // context: a stand refused at the closed end of a terminal's airside edge
+  "Closed": "Закрыта", // context: a stand's state on its card: it takes no aircraft (feminine: стоянка)
+  "Opens {n} more contact stand place at the terminal|Opens {n} more contact stand places at the terminal": "Откроет ещё {n} место для контактной стоянки у терминала|Откроет ещё {n} места для контактных стоянок у терминала|Откроет ещё {n} мест для контактных стоянок у терминала", // context: under a terminal's Expand button
+  "Apron at the terminal": "Перрон у терминала", // context: a row of the terminal's card: how many places of its airside edge are open to contact stands
+  "{n} of {m} places open": "открыто мест: {n} из {m}", // context: the places of a terminal's airside edge open to contact stands
+  "Medium size: {n} of {m} open": "Средний размер: откроется {n} из {m}", // context: what a terminal's medium size opens of its airside edge
+  "Large size: all {m} open": "Большой размер: откроются все {m}", // context: what a terminal's large size opens of its airside edge
+  "No new airline asks: the {code} stands are full at the busy hour ({p} %, limit {max} %). Build more {code} stands": "Новые авиакомпании не просятся: стоянки {code} в час пик заполнены ({p} %, предел {max} %). Постройте ещё стоянок {code}",
+  "Airlines ask half as often: the {code} stands are at {p} % at the busy hour (from {max} %). Build more {code} stands": "Авиакомпании просятся вдвое реже: стоянки {code} в час пик загружены на {p} % (с {max} %). Постройте ещё стоянок {code}",
+  "No new airline asks: the runways are full at the busy hour ({p} %, limit {max} %). Build another runway": "Новые авиакомпании не просятся: полосы в час пик заполнены ({p} %, предел {max} %). Постройте ещё одну полосу",
+  "Airlines ask half as often: the runways are at {p} % at the busy hour (from {max} %). Build another runway": "Авиакомпании просятся вдвое реже: полосы в час пик загружены на {p} % (с {max} %). Постройте ещё одну полосу",
+  "Waiting: the stands are full": "Ждёт: стоянки заполнены", // context: an airline that could come now, but no offer comes while the stands are full
+  "Waiting: the runways are full": "Ждёт: полосы заполнены", // context: an airline that could come now, but no offer comes while the runways are full
 };

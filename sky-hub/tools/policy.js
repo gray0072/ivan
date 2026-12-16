@@ -17,7 +17,8 @@
 //
 // Profiles: sensible; donothing (the minimal airport, then nothing: no offers, no tasks — tools/bot.js); nohire (never a
 // team or a system); onlylcc / onlydom / onlyintl (new terminals of that kind only; offers only from airlines that use
-// it, once it exists).
+// it, once it exists); greedy (round 8: sensible, but accepts every offer it can take, room or not — a child's game:
+// the stands and the terminals fill past what they take).
 
 const LCC_SHARE_MIN = 0.3;   // (round 3 · BAL) … and the low-cost demand left must be at least this share of the international + charter demand left
 const LCC_WAIT_MONTHS = 2;   // (round 3 · BAL) months a terminal waits for money before the director takes the cheap low-cost one
@@ -363,7 +364,7 @@ const Policy = {
     return Math.max.apply(null, hours) / Math.max(1, terminalCapacity(b));
   },
   standsFree() {
-    const n = Stands.list().length, fl = Market.flights().length;
+    const n = Stands.list().length + Stands.waiting().length, fl = Market.flights().length;
     return n - fl / 6;
   },
   unservedFlights() { let p = 0; for (const k of ['dom', 'intl', 'lcc', 'charter']) p += Market.unserved(k); return p / 150; },
@@ -452,8 +453,10 @@ const Policy = {
     if (r && r.ok) this.stands('C', 2);
     return !!(r && r.ok);
   },
-  // n stands of a code: contact ones in front of the terminals first, then remote ones across the runway
-  stands(code, n) {
+  // n stands of a code: contact ones in front of the terminals first, then remote ones across the runway (round 8: `contactOnly` — the jet bridges' stand —
+  // only in front of a terminal: a size opens only the middle of its edge, and a remote E stand built for a bridge it can never have was money thrown away
+  // every month)
+  stands(code, n, contactOnly) {
     const tool = 'stand' + code, big = code !== 'C';
     if (BUILDINGS[tool].unlock > game.rank) return this.want('stand ' + code, 'rank');
     let done = 0;
@@ -498,6 +501,7 @@ const Policy = {
       if (r === null) return this.want('stand ' + code, 'money');
       if (r) done++;
     }
+    if (contactOnly) { if (done) this.got('stand ' + code); else this.want('stand ' + code, 'no room'); return; }
     // remote: across the runway, near the middle first
     const rw = this.runway();
     if (done < n && rw) {
@@ -716,7 +720,7 @@ const Policy = {
   },
   allowAirline(id) {
     const k = Airlines.termKind(id);
-    if (!k) return this.prof === 'sensible' || this.prof === 'nohire';
+    if (!k) return this.prof === 'sensible' || this.prof === 'nohire' || this.prof === 'greedy';
     return this.allowKind(k);
   },
   lengthen(len) {
@@ -743,7 +747,7 @@ const Policy = {
   bridges() {
     if (BUILDINGS.standC.upgrades.bridge.unlock > game.rank) return;
     let st = Stands.list().filter((s) => s.contact && !s.bridge && s.code !== 'C');
-    if (!st.length) { this.stands('E', 1); st = Stands.list().filter((s) => s.contact && !s.bridge && s.code !== 'C'); }
+    if (!st.length) { this.stands('E', 1, true); st = Stands.list().filter((s) => s.contact && !s.bridge && s.code !== 'C'); }
     for (const s of st.slice(0, 2)) { const c = upgradeCheck(s.b, 'bridge'); if (c.ok && this.afford(c.cost, true)) this.note('bridge', Actions.upgrade(s.b.id, 'bridge')); }
   },
   cargo() {
@@ -769,7 +773,7 @@ const Policy = {
       // a team only while the airport earns its wages (a small airport losing money keeps doing it by hand) — unless the airlines
       // hold back for the duty officer's share (Airlines.holdBack: the game says "hire a team"): since round 4 · G2 the earnings leave out
       // the owner's grants, a young airport's are ~0, and without the team no airline asks again (is.capital went bankrupt at rank 2)
-      if (Loans.earnings() < wages * 1.5 && game.rank < 3 && !Airlines.holdBack()) continue;
+      if (Loans.earnings() < wages * 1.5 && game.rank < 3 && !((Airlines.holdBack() || {}).kind === 'duty')) continue;
       if (c.ok && this.afford((c.cost || 0) + wages * 2, true)) { this.note('team ' + k, Actions.hireTeam(k)); hired++; }
     }
     if (game.rank >= 3 && !this.saving) {
@@ -861,7 +865,7 @@ const Policy = {
     if (this.prof === 'donothing') return null;
     if (AIRLINES[o.airline].kind === 'business' && (game.rank < 3 || this.standsFree() < 4)) return 'no';
     // no room for it (its terminal, its stands or the runway short): not now — unless it is the first airline
-    if (Object.keys(game.airlines).length) {
+    if (Object.keys(game.airlines).length && this.prof !== 'greedy') {
       const t = Terminal.forAirline(o.airline), code = AIRCRAFT[o.type].code;
       const short = Market.bottlenecks();
       if (short.some((s) => s.res === 'runway' || s.res === 'stand' + code || (t && s.term === t.b.id && (s.res === 'terminal' || s.hours.length > 4)))) return 'no';

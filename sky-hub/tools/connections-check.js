@@ -122,8 +122,15 @@ function inContext() {
       }
     };
     tryStand('a stand in front of the middle', at(Math.floor(air.length / 2)), true);
-    tryStand('a stand at the near edge', at(0), true);
-    tryStand('a stand at the far edge', at(air.length - 1), true);
+    // (round 8) a small terminal opens only the middle of its airside edge to contact stands: the ends wait for the large size; grown, they take one
+    const tb = game.buildings.find((x) => x.type === 'terminal' && x.x === L.b.x && x.y === L.b.y), was = tb ? tb.size : 0;
+    if (tb) { tb.size = 0; tb.build = null; }
+    tryStand('a stand at the near edge of a small terminal', at(0), false, tb ? Stands.closedWhy(tb, 2) : '');
+    tryStand('a stand at the far edge of a small terminal', at(air.length - 1), false, tb ? Stands.closedWhy(tb, 2) : '');
+    if (tb) tb.size = 2;
+    tryStand('a stand at the near edge of a large terminal', at(0), true);
+    tryStand('a stand at the far edge of a large terminal', at(air.length - 1), true);
+    if (tb) tb.size = was;
     tryStand('a stand off the corner (in front of nothing)', at(-1), true);
     tryStand('a stand off the far corner', at(air.length), true);
     // a stand beside the flank needs apron there

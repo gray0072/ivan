@@ -70,7 +70,7 @@ const BuildInfo = {
   carPark(b) {
     const type = b.type, places = PARKING_PLACES[type], total = Market.places(), price = countryDef().price;
     const cars = places / PARK_DAYS, allCars = total / PARK_DAYS;
-    const drivers = this.depPax() * 0.3 * (1 - Market.transitShare());      // as Invest.income counts it
+    const drivers = this.depPax() * Market.driverShare();      // as Invest.income counts it
     const lastAll = this.lastIn('parking');
     const share = total > 0 ? places / total : 1;
     // the estimate when nothing was booked yet: the cars that fit, by the fee

@@ -334,8 +334,9 @@ const Hud = (() => {
     pop.hidden = false;
     document.body.classList.add('popOpen');
     const chip = el(kind === 'pace' ? 'paceChip' : 'metersChip').getBoundingClientRect();
-    // a narrow screen wraps the HUD into rows: the popup goes under all of them, not over the speed buttons
-    const hudB = window.innerWidth <= 520 ? el('hud').getBoundingClientRect().bottom : 0;
+    // a narrow screen wraps the HUD into rows: the popup goes under all of them, not over the speed buttons; (round 8) a phone in landscape
+    // wraps the chips of the left row (the alert, the curfew) under the meters: the popup goes under that row too, not over the red alert
+    const hudB = window.innerWidth <= 520 ? el('hud').getBoundingClientRect().bottom : el('metersChip').parentNode.getBoundingClientRect().bottom;
     const top = Math.round(Math.max(chip.bottom, hudB) + 6);
     pop.style.top = top + 'px';
     pop.style.maxHeight = Math.max(160, window.innerHeight - top - 8) + 'px';      // (round 7 · К) it scrolls instead of leaving the screen

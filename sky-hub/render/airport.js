@@ -304,6 +304,12 @@ const Airport = (() => {
     g.font = '700 ' + (b.w > 1 ? 22 : 13) + 'px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillStyle = yl; g.fillText(code, 0, 0);
     g.restore();
+    // (round 8) a stand on a part of a terminal's edge its size has not opened (or at a terminal still built) takes no aircraft: a cross over it
+    const edge = b.id && typeof Stands !== 'undefined' ? Stands.edge(b) : null;
+    if (edge && !edge.open) {
+      const c1 = P(x0 + 0.2, y0 + 0.2), c2 = P(x1 - 0.2, y1 - 0.2), c3 = P(x1 - 0.2, y0 + 0.2), c4 = P(x0 + 0.2, y1 - 0.2);
+      g.strokeStyle = '#ffb02e'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(c1[0], c1[1]); g.lineTo(c2[0], c2[1]); g.moveTo(c3[0], c3[1]); g.lineTo(c4[0], c4[1]); g.stroke();
+    }
   }
   // a jet bridge: a grey tube from the terminal's side to the stand's nose (an object, drawn with the buildings)
   function drawBridge(g, b) {

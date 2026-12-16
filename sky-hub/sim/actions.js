@@ -144,6 +144,7 @@ const Actions = {
     if (b.type === 'runway') takeLand(c);          // (round 6 · group 7) o.buy: the land and the water beside the runway at the new place
     else takeGround(c.fix);                        // (round 7 · Ж) a building's: its land, hills and water at the new place
     b.x = c.fp.x; b.y = c.fp.y; b.w = c.fp.w; b.h = c.fp.h;
+    delete b.edgeOld;                              // (round 8) an old save's stand on a closed part of a terminal's edge follows the rule once moved
     // (a moved runway keeps its pavement's age: a free move must not be a free resurfacing)
     if (b.type === 'runway') b.axis = c.fp.axis; else b.dir = c.fp.dir || 0;
     eachTile(b, (x, y, i) => { run.occ[i] = b.id; });

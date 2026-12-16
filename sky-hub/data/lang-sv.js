@@ -2260,4 +2260,20 @@ const TEXT_SV = {
   "Open: {name}": "Öppna: {name}", // context: a button that opens a building's card
   "A queue now: open one more (+)": "Kö nu: öppna en till (+)", // context: beside a desk buy button when a desk stands closed and a queue forms: open it with +
   "first flight": "första flyget", // context: the sixth part of the first owner's ask: the first flight
+  "Opens when the terminal has grown: no aircraft comes here until then": "Öppnar när terminalen har byggts ut: inga flygplan ställs här förrän dess", // context: a stand in front of a terminal that is being expanded
+  "Opens with the terminal: no aircraft comes here until it is built": "Öppnar med terminalen: inga flygplan ställs här förrän den är byggd", // context: a stand in front of a terminal still under construction
+  "This part of the apron opens when the terminal grows to medium": "Den här delen av plattformen öppnar när terminalen växer till medelstor", // context: a stand refused at the closed end of a small terminal's airside edge
+  "This part of the apron opens when the terminal grows to large": "Den här delen av plattformen öppnar när terminalen växer till stor", // context: a stand refused at the closed end of a terminal's airside edge
+  "Closed": "Stängd", // context: a stand's state on its card: it takes no aircraft (feminine: стоянка)
+  "Opens {n} more contact stand place at the terminal|Opens {n} more contact stand places at the terminal": "Öppnar {n} plats till för en kontaktplats vid terminalen|Öppnar {n} platser till för kontaktplatser vid terminalen", // context: under a terminal's Expand button
+  "Apron at the terminal": "Plattform vid terminalen", // context: a row of the terminal's card: how many places of its airside edge are open to contact stands
+  "{n} of {m} places open": "{n} av {m} platser öppna", // context: the places of a terminal's airside edge open to contact stands
+  "Medium size: {n} of {m} open": "Medelstor: {n} av {m} öppna", // context: what a terminal's medium size opens of its airside edge
+  "Large size: all {m} open": "Stor: alla {m} öppna", // context: what a terminal's large size opens of its airside edge
+  "No new airline asks: the {code} stands are full at the busy hour ({p} %, limit {max} %). Build more {code} stands": "Inga nya flygbolag frågar: {code}-platserna är fulla under rusningstimmen ({p} %, gräns {max} %). Bygg fler {code}-platser",
+  "Airlines ask half as often: the {code} stands are at {p} % at the busy hour (from {max} %). Build more {code} stands": "Flygbolagen frågar hälften så ofta: {code}-platserna är på {p} % under rusningstimmen (från {max} %). Bygg fler {code}-platser",
+  "No new airline asks: the runways are full at the busy hour ({p} %, limit {max} %). Build another runway": "Inga nya flygbolag frågar: banorna är fulla under rusningstimmen ({p} %, gräns {max} %). Bygg en bana till",
+  "Airlines ask half as often: the runways are at {p} % at the busy hour (from {max} %). Build another runway": "Flygbolagen frågar hälften så ofta: banorna är på {p} % under rusningstimmen (från {max} %). Bygg en bana till",
+  "Waiting: the stands are full": "Väntar: uppställningsplatserna är fulla", // context: an airline that could come now, but no offer comes while the stands are full
+  "Waiting: the runways are full": "Väntar: banorna är fulla", // context: an airline that could come now, but no offer comes while the runways are full
 };

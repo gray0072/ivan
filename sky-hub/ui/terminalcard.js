@@ -81,6 +81,10 @@ const TerminalCard = (() => {
     // (round 7 · Д+Е) the jet bridges: below the desks, only the E and F stands (where they open the long-haul flights; a C stand's own card sells its bridge)
     const next = Stands.list().filter((s) => s.term === b.id);
     if (next.length) h += row(tr('Contact stands'), tr('{n} · {m} with a jet bridge', { n: next.length, m: next.filter((s) => s.bridge).length }));
+    // (round 8) how much of the edge its size opens to contact stands, and what the next size adds
+    const E = Terminal.edgeInfo(b);
+    h += row(tr('Apron at the terminal'), tr('{n} of {m} places open', { n: E.open, m: E.all }));
+    if (E.next > E.open) h += '<p class="fine">' + esc(E.nextSize === 1 ? tr('Medium size: {n} of {m} open', { n: E.next, m: E.all }) : tr('Large size: all {m} open', { m: E.all })) + '</p>';
     if (next.length && BUILDINGS.standC.upgrades.bridge.unlock <= game.rank) {
       const lack = Stands.bridgePlan(b.id, Infinity).room;
       if (lack) h += buyStep((n) => Stands.bridgePlan(b.id, n), (n) => 'bridges:' + (n === Infinity ? 'all' : n),

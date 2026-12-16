@@ -85,6 +85,9 @@ const Cards = (() => {
       const pb = !(game.stats && game.stats.firstFlight) ? '' : iv.now.pays ? (iv.now.cond ? tr('Pays back in {t}, if an airline comes', { t: fmtMonths(iv.now.months, true) }) : tr('Pays back in {t}', { t: fmtMonths(iv.now.months, true) })) : iv.why;
       html += '<p class="fine">' + tr('+{money} a month in wages and upkeep', { money: fmtMoney(iv.more) }) + (pb ? ' · ' + pb : '') + '</p>';
     }
+    // (round 8) the bigger size opens more of the apron's edge to contact stands
+    const E = Terminal.edgeInfo(b);
+    if (E.next > E.open && !b.build) html += '<p class="fine">' + tr('Opens {n} more contact stand place at the terminal|Opens {n} more contact stand places at the terminal', { n: E.next - E.open }) + '</p>';
     return html;
   }
 
@@ -125,7 +128,10 @@ const Cards = (() => {
       }
     } else if (/^stand/.test(b.type)) {
       html += row(tr('Code'), b.type.slice(-1));
-      html += row(tr('Stand'), isContactStand(b) ? tr('Contact (next to a terminal)') : tr('Remote'));
+      // (round 8) a stand on a part of a terminal's edge its size has not opened, or at a terminal still built, says why it takes no aircraft
+      const edge = Stands.edge(b);
+      html += row(tr('Stand'), edge && !edge.open ? '<span class="bad">' + tr('Closed') + '</span>' : isContactStand(b) ? tr('Contact (next to a terminal)') : tr('Remote'));
+      if (edge && !edge.open) html += '<p class="warn">🚧 ' + edge.why + '</p>';
       if (b.up && b.up.bridge) html += row(tr('Jet bridge'), tr('Yes'));
       html += TerminalCard.stand(b);
     } else if (b.type === 'fire') {

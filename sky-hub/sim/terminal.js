@@ -18,6 +18,35 @@ const Terminal = {
   // its size's numbers (a growing terminal: its old size's)
   def(b) { return TERMINALS[b.kind][b.build && b.build.from !== undefined ? b.build.from : b.size]; },
   growing(b) { return !!(b.build && b.build.from !== undefined); },
+
+  // ── (round 8) the apron at the airside edge: the contact stands a size opens ──
+  // The owner: "a small terminal has every stand of its side at once, and when it grows the jet bridges look fine but there is not one stand more".
+  // The tiles just outside the plot's airside edge carry the contact stands; a size opens the middle TERMINALS[kind][size].edge of them (a small
+  // terminal half, a medium two more, a large all). Pure geometry on the terminal's own fields (no `game`: an old save's migration uses it too).
+  // the size whose part of the edge is open now: null while a new terminal is built (no aircraft comes to it), the old size while it grows
+  edgeSize(t) { return t.build ? (t.build.from !== undefined ? t.build.from : null) : t.size; },
+  edgeLen(t) { return t.dir === 0 || t.dir === 2 ? t.w : t.h; },
+  // the place of tile (x, y) along the airside edge of terminal t (0 … edgeLen − 1), −1 when it is not on that edge
+  edgePos(t, x, y) {
+    const d = t.dir;
+    if (d === 0 || d === 2) return y === (d === 0 ? t.y - 1 : t.y + t.h) && x >= t.x && x < t.x + t.w ? x - t.x : -1;
+    return x === (d === 3 ? t.x - 1 : t.x + t.w) && y >= t.y && y < t.y + t.h ? y - t.y : -1;
+  },
+  // the tiles of the edge open at a size: [from, to) along it, the middle ones
+  edgeSpan(t, size) {
+    if (size === null || size === undefined) return [0, 0];
+    const L = this.edgeLen(t), n = Math.min(L, TERMINALS[t.kind][size].edge || L), a = Math.floor((L - n) / 2);
+    return [a, a + n];
+  },
+  edgeOpenAt(t, pos, size) { const [a, z] = this.edgeSpan(t, size); return pos >= a && pos < z; },
+  // the smallest size whose edge takes the place `pos` (0 small … 2 large)
+  edgeSizeFor(t, pos) { for (let s = 0; s < 2; s++) if (this.edgeOpenAt(t, pos, s)) return s; return 2; },
+  // the terminal card's line: { open (places open now), all, size (the size open now, null while built), next (places at the next size), nextSize }
+  edgeInfo(t) {
+    const L = this.edgeLen(t), now = this.edgeSize(t), span = (s) => { const [a, z] = this.edgeSpan(t, s); return z - a; };
+    const nextSize = t.size < 2 ? t.size + 1 : null;
+    return { open: now === null ? 0 : span(now), all: L, size: now, next: nextSize === null ? null : span(nextSize), nextSize };
+  },
   // the most of each it can have now: { counters, lanes, booths }
   max(b) {
     const d = TERMINALS[b.kind][b.size], k = refitK(b);

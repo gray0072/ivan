@@ -104,6 +104,8 @@ const Asks = {
         const t = done[0], lacks = terminalLacks(needsWarnings('terminal', t, t.dir, t));
         out.broken.push(tr('terminal: {list}', { list: lacks.length ? lacks.join(', ') : tr('not working') }));
       } else if (key === 'stand' && done.length) {      // stands, but none joined to a runway (before any runway the "no runway" says it)
+        // (round 8) … or stands at a terminal still built: they open with it, and the terminal's own line says when
+        if (done.some((b) => { const e = Stands.edge(b); return e && !e.open && e.built; })) continue;
         if (game.buildings.some((b) => b.type === 'runway')) out.broken.push(tr('stands: no taxiway to a runway'));
       } else if (under.length) {
         const left = Math.min.apply(null, under.map((b) => b.build.left));

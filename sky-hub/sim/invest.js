@@ -199,7 +199,7 @@ const Invest = {
     switch (type) {
       case 'runway': return { flights: 0, income: 0 };
       case 'parking': case 'parkingL': {
-        const drivers = dep * 0.3 * (1 - Market.transitShare()) / DAYS_PER_MONTH;
+        const drivers = dep * Market.driverShare() / DAYS_PER_MONTH;
         const cars = Math.min(PARKING_PLACES[type] / PARK_DAYS, Math.max(0, drivers - Market.places() / PARK_DAYS));
         return { flights: 0, income: cars * PARKING_FEE * price * DAYS_PER_MONTH };
       }

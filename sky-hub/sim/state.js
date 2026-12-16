@@ -217,6 +217,20 @@ function migrateGame(g) {
   if (g.meters.neighbours === undefined) g.meters.neighbours = METERS_START.neighbours;
   if (g.meters.green === undefined) g.meters.green = (g.rank || 1) >= GREEN_RANK ? GREEN_BASE : null;
   for (const b of g.buildings) if (b.type === 'runway' && b.since === undefined) b.since = 0;
+  // round 8: a terminal's size opens only the middle of its airside edge to contact stands (Stands.edge); the stands an older save already has on
+  // the rest stay open (b.edgeOld), so a game in progress loses none
+  if (!g.edgeRule) {
+    g.edgeRule = 1;
+    const terms = g.buildings.filter((t) => t.type === 'terminal');
+    for (const b of g.buildings) {
+      if (!STAND_TYPES[b.type]) continue;
+      for (const t of terms) {
+        const on = [];
+        for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) { const p = Terminal.edgePos(t, x, y); if (p >= 0) on.push(p); }
+        if (on.length && !on.every((p) => Terminal.edgeOpenAt(t, p, t.size))) b.edgeOld = true;
+      }
+    }
+  }
   retireAirlines(g);                 // round 5
   Facing.migrate(g);                 // round 5 · group 3: the fuel farm gained a front
   return g;

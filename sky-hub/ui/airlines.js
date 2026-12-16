@@ -140,7 +140,7 @@ const AirlinesScreen = (() => {
       h += '<h3>' + esc(tr('Who comes if…')) + '</h3><div class="alList who">';
       if (who.now.length) {
         const wait = who.now.some((w) => w.wait);
-        h += '<div class="al nowLine"><div class="alMain"><b>' + esc(wait ? tr('Waiting: too many late tasks') : tr('Can come now')) + ' (' + who.nowCount + ')</b>' +
+        h += '<div class="al nowLine"><div class="alMain"><b>' + esc(wait ? Airlines.waitText() || tr('Waiting: too many late tasks') : tr('Can come now')) + ' (' + who.nowCount + ')</b>' +
           who.groups.map((g) => '<span class="nowKind"><i>' + esc(groupName(g.kind)) + '</i> ' + esc(g.items.slice(0, WHO_NOW_NAMES).map((it) => it.text).join(', ') +
             (g.items.length > WHO_NOW_NAMES ? ' ' + tr('and {n} more', { n: g.items.length - WHO_NOW_NAMES }) : '')) + '</span>').join('') +
           '<small class="muted">' + esc(tr('Offers come about every {n} months, and the airlines here add flights only while nothing is full', { n: AIRLINE_OFFER_MONTHS })) + '</small></div></div>';

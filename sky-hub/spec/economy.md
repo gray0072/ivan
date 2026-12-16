@@ -25,7 +25,7 @@ The smallest working airport costs about 220 M (a 1 800 m runway, a taxiway, an 
 | Security fee | about 50 per passenger | |
 | Stand | after the first hour, per hour | a long stay takes up the place |
 | Shops and cafés | the airport's share of the passenger's spending × the free time after security × the terminal's kind; **plus the rent** paid by a brand tenant (the brand costs the player nothing) | a fast security check brings money twice |
-| Parking, car rental | drivers among the passengers, as far as the places go | buses and the train reduce it |
+| Parking, car rental | drivers among the passengers, as far as the places go (round 8: `DRIVER_SHARE` 12 % of the departing passengers of a domestic terminal, 8 % international, 6 % low-cost — was 30 / 20 / 12 %; a car stays `PARK_DAYS` (3) days and pays `PARKING_FEE` 600 × the price level, was 300, so the car parks earn about as much per passenger as before; `Market.driverShare()` is the one figure of the car park's card, its payback and the Load mode) | buses and the train reduce it |
 | Rent | hotel, offices, cargo terminal | slow but sure |
 | Fuel fee | `FUEL_FEE_PER_T` × tonnes × the price of fuel for each fuelling by **your own** fuel truck; when yours are busy (or there is no depot), the supplier's truck fuels: no fine, but the fee is not earned | the depot and the trucks pay back through the fee |
 | Buses and the train | a share of the tickets | |

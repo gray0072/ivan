@@ -91,7 +91,15 @@ const Facing = {
     for (const t of game.buildings) {
       if (t.type !== 'terminal') continue;
       const sides = this.touchSide(t, fp);
-      if (!sides.length || sides.indexOf(t.dir) >= 0) continue;
+      if (!sides.length) continue;
+      if (sides.indexOf(t.dir) >= 0) {
+        // (round 8) on the airside: only on the part of the edge the terminal's size opens (a terminal being built or grown: the size it will have)
+        const on = [];
+        for (let y = fp.y; y < fp.y + fp.h; y++) for (let x = fp.x; x < fp.x + fp.w; x++) { const p = Terminal.edgePos(t, x, y); if (p >= 0) on.push(p); }
+        const at = on.length ? Math.max(...on.map((p) => Terminal.edgeSizeFor(t, p))) : 0;
+        if (at > t.size) return Stands.closedWhy(t, at);
+        continue;
+      }
       return tr('Wrong side of the terminal: stands go on its airside');
     }
     return null;

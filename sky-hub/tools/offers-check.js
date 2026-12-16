@@ -28,7 +28,11 @@ const QUICK = args.includes('--quick');
 const COUNTRY = opt('--country', 'se'), SITE = opt('--site', 'capital'), AT = +opt('--at', QUICK ? 24 : 30);
 const TOL = +opt('--tol', 0.5), FLOOR = 2e6, MONTHS = 40, SHARE_TOL = +opt('--share-tol', 0.2);
 const SNAPS = QUICK ? [18, 30] : [18, 24, 36, 48];
+const SET = {}; args.forEach((a, i) => { if (a === '--set' && args[i + 1]) { const k = args[i + 1].indexOf('='); SET[args[i + 1].slice(0, k)] = args[i + 1].slice(k + 1); } });   // a tuning trial (tools/sim-files.js overrides)
 const BRANCH = (opt('--branch', QUICK ? '14,16' : '14,16,18')).split(',').map(Number);   // the months the card is held against played branches
+// (round 8: the airlines now leave a short terminal whatever their mood, so the bot's terminals are full more often early on) … and, while none of those had room
+// for an offer, these later ones
+const BRANCH_MORE = [24, 30, 36, 42];
 
 const fails = [];
 const check = (ok, what, detail) => { if (!ok) fails.push(what); console.log((ok ? 'ok   ' : 'FAIL ') + what + (detail === undefined ? '' : ' ' + JSON.stringify(detail))); };
@@ -170,10 +174,10 @@ function oldOffer(ctx) {
 }
 
 play({
-  country: COUNTRY, site: SITE, seed: 1, difficulty: 'medium', profile: 'sensible', months: Math.max(AT, ...SNAPS, ...BRANCH), until: 7, limit: 900, json: true,
+  country: COUNTRY, site: SITE, seed: 1, difficulty: 'medium', profile: 'sensible', overrides: SET, months: Math.max(AT, ...SNAPS, ...BRANCH, ...BRANCH_MORE), until: 7, limit: 900, json: true,
   onMonth(ctx, line, n) {
     if (SNAPS.indexOf(n) >= 0) { if (n === SNAPS[0]) terms(ctx); choice(ctx, 'month ' + n); }
-    if (BRANCH.indexOf(n) >= 0) { console.log('the card against the branches, ' + COUNTRY + '.' + SITE + ' at ' + ctx.run('Calendar.label(game.month)') + ' (rank ' + ctx.run('game.rank') + ')'); branches(ctx, ctx.run('Calendar.label(game.month)')); }
+    if (BRANCH.indexOf(n) >= 0 || (BRANCH_MORE.indexOf(n) >= 0 && !ran)) { console.log('the card against the branches, ' + COUNTRY + '.' + SITE + ' at ' + ctx.run('Calendar.label(game.month)') + ' (rank ' + ctx.run('game.rank') + ')'); branches(ctx, ctx.run('Calendar.label(game.month)')); }
   },
   onEnd(ctx) {
     oldOffer(ctx);

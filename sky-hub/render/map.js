@@ -346,7 +346,19 @@ const MapView = (() => {
 
     // (round 5 · group 3) with the apron in hand, the airside of every terminal is lit pale blue: that is where it goes
     if (tool && tool.type === 'apron') {
-      for (const t of game.buildings) if (t.type === 'terminal') fillTiles(sideTiles(t, t.dir).filter(([x, y]) => game.layer[idx(x, y)] !== L_APRON), 'rgba(90,200,255,0.3)');
+      for (const t of game.buildings) if (t.type === 'terminal') fillTiles(sideTiles(t, t.dir).filter(([x, y]) => game.layer[idx(x, y)] !== L_APRON && Terminal.edgeOpenAt(t, Terminal.edgePos(t, x, y), t.size)), 'rgba(90,200,255,0.3)');
+    }
+    // (round 8) with the apron or a stand in hand, the part of a terminal's edge its size has not opened is amber: no contact stand goes there yet
+    if (tool && (tool.type === 'apron' || /^stand/.test(tool.type))) {
+      for (const t of game.buildings) {
+        if (t.type !== 'terminal') continue;
+        const shut = sideTiles(t, t.dir).filter(([x, y]) => !Terminal.edgeOpenAt(t, Terminal.edgePos(t, x, y), t.size));
+        fillTiles(shut, 'rgba(255,120,20,0.42)');
+        // … crossed out, so it never reads as sand
+        c.strokeStyle = 'rgba(255,200,120,0.9)'; c.lineWidth = 1.6 / Iso.cam.zoom; c.beginPath();
+        for (const [x, y] of shut) { const a1 = Iso.P(x + 0.25, y + 0.25), a2 = Iso.P(x + 0.75, y + 0.75), b1 = Iso.P(x + 0.75, y + 0.25), b2 = Iso.P(x + 0.25, y + 0.75); c.moveTo(a1[0], a1[1]); c.lineTo(a2[0], a2[1]); c.moveTo(b1[0], b1[1]); c.lineTo(b2[0], b2[1]); }
+        c.stroke();
+      }
     }
     // (round 6 · group 1) with a stand in hand (a new one or one being moved), the free apron it can go on is lit, not the terminals' sides
     if (tool && /^stand/.test(tool.type)) {

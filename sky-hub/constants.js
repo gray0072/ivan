@@ -256,9 +256,11 @@ const STAND_FREE_MIN = 60;      // parking at the stand is free this long …
 const STAND_FEE_HOUR = 800;     // … then this an hour (× the aircraft's mtow / 80)
 const CHARGE_LEVELS = { low: 0.75, normal: 1, high: 1.3 };   // × every fee by the level set for a terminal kind
 const CHARGE_ORDER = ['low', 'normal', 'high'];
-const DRIVER_SHARE = { dom: 0.3, intl: 0.2, lcc: 0.12 };     // departing passengers who drive and park
+// (round 8: was 0.3 / 0.2 / 0.12 — a 30 M airport wanted 36 000 places, 18 multi-storey car parks, and every car park the bot built burned at 300 % in
+// the Load mode; now ≈ 9 000 places at 30 M, ≈ 1 small car park at rank 2, a multi-storey at rank 3–4: the most drop off, take a taxi or a bus)
+const DRIVER_SHARE = { dom: 0.12, intl: 0.08, lcc: 0.06 };   // departing passengers who drive and park
 const PARK_DAYS = 3;            // days a driver's car stays (the places a car park needs)
-const PARKING_FEE = 300;        // a stay in the car park
+const PARKING_FEE = 600;        // a stay in the car park (round 8: was 300, with DRIVER_SHARE cut to a real share it keeps the car parks' income per passenger near the old one)
 const PARKING_PLACES = { parking: 300, parkingL: 2000 };
 const FUEL_FEE_PER_T = 25;      // the fuel farm's throughput fee per tonne of MTOW fuelled (only a truck of the farm earns it; the supplier's own truck, which comes when all of them are busy or there is no farm, takes it instead: nothing is fined, the fee is missed — round 5 · group 2)
 const FUEL_LOG_MONTHS = 12;     // months of game.stats.fuelLog kept (the refuellings by the airport's trucks and the supplier's, the fee missed)
@@ -495,6 +497,11 @@ const HUB_K = 0.5;
 const HUB_EXP = 0.8;
 const AIRLINE_GROW_SHARE = 0.12;// a happy airline with demand and room grows by this share of its flights a month (at least 1)
 const AIRLINE_DUTY_MAX = 0.05;  // … but none grows after days when more than this share of the day's jobs went to the duty officer (session 4 · A2: 0.05 of all the jobs, averaged — was 0.1 of the tray's, one day)
+// (round 8, the owner: "do not offer new airlines so eagerly when the stands are already loaded 120–150 %") the aircraft room at the busiest hour — the stands of
+// each code and the runways, the Load mode's figures (sim/load.js) — against the offers: from OFFER_SLOW_LOAD they come half as often, from OFFER_STOP_LOAD none
+const AIRLINE_MOVES_MONTH = 2;   // (round 8) airlines a month that leave a short terminal for one of their kinds with room, happy or not (the growing ones move anyway)
+const OFFER_SLOW_LOAD = 1.2;
+const OFFER_STOP_LOAD = 1.5;
 const AIRLINE_OFFER_DUTY_MAX = 0.03; // session 4 · A2: … and no new airline asks above this (a newcomer reads the airport's name)
 const DUTY_AVG_K = 0.5;         // session 4 · A2: … the day's share averaged with the earlier days' (game.stats.dutyAvg) by this weight
 // playtest round 4 · D19: "Who comes if…" (Airlines.whoGroups, the Airlines screen) names the airlines that can come now in one line (at most

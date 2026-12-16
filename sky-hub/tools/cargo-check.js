@@ -24,7 +24,8 @@
 const { load } = require('./sim-files');
 
 const STATIC = process.argv.includes('--static'), CARGO_CARD_TOL = 0.5;
-const CARGO_FIRST_MONTHS = 14, CARGO_EARLY = 3, CARGO_PAYBACK_MIN = 18, CARGO_PAYBACK_MAX = 60, CARGO_PAYBACK_MAX5 = 36;
+// (round 8: 14 → 18 — the terminal is now bought at month 48 instead of 52, three airlines lacking nothing else sooner, and the first cargo airline still comes at month 66, as before)
+const CARGO_FIRST_MONTHS = 18, CARGO_EARLY = 3, CARGO_PAYBACK_MIN = 18, CARGO_PAYBACK_MAX = 60, CARGO_PAYBACK_MAX5 = 36;
 const fails = [];
 const check = (ok, what, detail) => { if (!ok) fails.push(what); console.log((ok ? 'ok   ' : 'FAIL ') + what + (detail === undefined ? '' : ' ' + JSON.stringify(detail))); };
 
@@ -110,11 +111,13 @@ function played() {
     country: 'se', site: 'capital', seed: 1, difficulty: 'medium', profile: 'sensible', months: 100, until: 7, limit: 560, json: true,
     onMonth(ctx, line, n) {
       const j = (q) => JSON.parse(ctx.run('JSON.stringify(' + q + ')'));
+      // (round 8) the bot does not buy the terminal on its own before the check does (with the apron opened by the size the bot built it itself before the three airlines were ready)
+      if (log.at === null) ctx.run('if (!Policy.ownCargo) { Policy.ownCargo = Policy.cargo; Policy.cargo = () => {}; }');
       // bought when at least three cargo airlines lack nothing but the terminal (a 2 500 m runway, an E stand, fire category 8: the airport of rank 3–4), as a player who read the card would
       if (log.at === null && j('game.rank') >= 3 && n >= 20 && j('Invest.cargoIncome().n') >= 3 && !j('game.buildings.some((b) => b.type === "cargo")')) {
         ctx.run('game.money += 600e6;');
         const card = j('(() => { const x = Invest.of("cargo"), i = Invest.cargoIncome(); return { price: x.price, income: x.income, cost: x.cost, months: x.now && x.now.months, ids: i.ids, n: i.n, rank: game.rank }; })()');
-        ctx.run('Policy.saving = false; Policy.cargo();');
+        ctx.run('Policy.saving = false; Policy.cargo = Policy.ownCargo; Policy.cargo();');
         if (j('game.buildings.some((b) => b.type === "cargo")')) { log.at = n; log.card = card; }
       }
     },
