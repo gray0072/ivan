@@ -54,9 +54,11 @@ const ASKS = [
   { id: 'cargo', rank: 3, grant: 40, text: 'Attract a cargo airline', how: 'Airlines shows what each airline needs to come', show: { screen: 'airlines' }, goal: { kind: 'airlines', n: 1, akind: 'cargo' } },
   { id: 'neighbours', rank: 3, grant: 30, text: 'Neighbours {n}+ for three months', how: 'Less noise over houses lifts it: the Noise map shows where', show: { mode: 'noise' }, goal: { kind: 'meter', key: 'neighbours', min: 60, months: 3 } },
   { id: 'runway2', rank: 4, grant: 150, text: 'Build a second runway', how: 'Pick a runway and place it clear of the first one\'s strip', show: { tool: 'runway' }, goal: { kind: 'runways', n: 2 } },
-  { id: 'flights100', rank: 4, grant: 100, text: '{n} flights a day', how: 'More airlines and flights: accept offers and add stands', show: { screen: 'airlines' }, goal: { kind: 'flights', n: 100 } },
+  // (round 9 · 14) scaled by the site like flights300: on no.valley flights300 was 70 and this one stayed 100
+  { id: 'flights100', rank: 4, grant: 100, text: '{n} flights a day', how: 'More airlines and flights: accept offers and add stands', show: { screen: 'airlines' }, goal: { kind: 'flights', n: 100, scale: true } },
   { id: 'green', rank: 4, grant: 50, text: 'Green {n}+ for three months', how: 'The meter shows what lifts it', show: { meter: 'green' }, goal: { kind: 'meter', key: 'green', min: 60, months: 3 } },
-  { id: 'rail', rank: 4, grant: 200, text: 'Bring the train to the airport', how: 'Pick the railway station and join it to a road', show: { tool: 'rail' }, goal: { kind: 'build', type: 'rail', n: 1 } },
+  // (round 9 · 13) the train at rank 5 with a grant of half its price (it was done in 0 of 21 games at rank 4 with 200)
+  { id: 'rail', rank: 5, grant: 750, text: 'Bring the train to the airport', how: 'Pick the railway station and join it to a road', show: { tool: 'rail' }, goal: { kind: 'build', type: 'rail', n: 1 } },
   { id: 'runway3', rank: 5, grant: 250, text: 'Build a third runway', how: 'Pick a runway and place it clear of the others\' strips', show: { tool: 'runway' }, goal: { kind: 'runways', n: 3 } },
   { id: 'a380', rank: 5, grant: 200, text: 'The first A380 flight', how: 'Airlines shows what each airline needs to come', show: { screen: 'airlines' }, goal: { kind: 'type', type: 'a388' } },
   { id: 'large', rank: 5, grant: 200, text: 'Expand a terminal to large', how: 'Open the terminal\'s card and expand it', show: { card: 'terminal' }, goal: { kind: 'build', type: 'terminal', size: 2, n: 1 } },
@@ -67,8 +69,8 @@ const ASKS = [
   { id: 'stars90', rank: 6, grant: 400, text: 'Passengers {n}+ for a year', how: 'The meter shows what lifts it', show: { meter: 'passengers' }, goal: { kind: 'meter', key: 'passengers', min: 90, months: 12 } },
   { id: 'pax40', rank: 6, grant: 500, text: 'Carry {n} million passengers a year', how: 'More flights: terminals, runways and airlines', show: { screen: 'airlines' }, goal: { kind: 'paxYear', n: 40, scale: true } },
   { id: 'airlines25', rank: 6, grant: 400, text: 'Have {n} airlines flying here', how: 'An airline sends an offer every few months: accept it', show: { screen: 'airlines' }, goal: { kind: 'airlines', n: 25 } },
-  { id: 'green80', rank: 6, grant: 400, text: 'Green {n}+ for six months', how: 'The meter shows what lifts it', show: { meter: 'green' }, goal: { kind: 'meter', key: 'green', min: 80, months: 6 } },
-  { id: 'safety90', rank: 6, grant: 600, text: 'Safety {n}+ for two years', how: 'The meter shows what lifts it', show: { meter: 'safety' }, goal: { kind: 'meter', key: 'safety', min: 90, months: 24 } },
+  { id: 'green80', rank: 6, grant: 400, text: 'Green {n}+ for six months', how: 'The meter shows what lifts it', show: { meter: 'green' }, goal: { kind: 'meter', key: 'green', min: 70, months: 6 } },   // (round 9 · 13: 80 was never reached, ≤ 76 with 3 programme levels)
+  { id: 'safety90', rank: 6, grant: 600, text: 'Safety {n}+ for two years', how: 'The meter shows what lifts it', show: { meter: 'safety' }, goal: { kind: 'meter', key: 'safety', min: 85, months: 24 } },   // (round 9 · 13: Safety stops at 80–84)
   { id: 'pax60', rank: 6, grant: 1000, text: 'Carry {n} million passengers a year', how: 'More flights: terminals, runways and airlines', show: { screen: 'airlines' }, goal: { kind: 'paxYear', n: 60, scale: true } }
 ];
 

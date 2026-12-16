@@ -184,7 +184,7 @@ function look(ctx, n) {
     if (r.id === 'runway') f.short = j('Invest.short().some((s) => s.res === "runway")');
     if (r.id === 'towerL') f.short = j('Invest.short().some((s) => s.res === "runway")');
     if (r.id.indexOf('kind:') === 0) f.left = j('Market.unservedByKind()[' + JSON.stringify(r.id.slice(5)) + ']');
-    if (r.id.indexOf('expand:') === 0 || r.id.indexOf('refit:') === 0) f.hall = j('(() => { const L = Market.terminalLoad(run.byId.get(' + r.id.split(':')[1] + ')); const h = L.rows.find((x) => x.res === "terminal"); return h ? h.state : null; })()');
+    if (r.id.indexOf('expand:') === 0 || r.id.indexOf('refit:') === 0) f.hall = j('(() => { const L = Market.terminalLoad(run.byId.get(' + r.id.split(':')[1] + ')); const h = L.rows.find((x) => x.res === "terminal"); if (h && h.state === "bad") return "bad"; /* (round 9 · 10) or the terminal is short at its busiest hour with all of its worst part bought (sim/advice.js 3b) */ if (L.state === "bad" && L.worst && L.worst.res !== "bags") return "bad:" + L.worst.res; return h ? h.state : null; })()');
     return f;
   });
   return out;
@@ -216,7 +216,7 @@ function judge(s, label) {
     if (f.buy) C(f.buy.ok && f.buy.n === r.act.count && f.buy.cost <= s.money, 'the desks it buys can be bought in full: ' + r.id, f.buy);
     if (f.short !== undefined) C(f.short === true, 'a full runway backs it: ' + r.id);
     if (f.left !== undefined) C(f.left >= 600, 'passengers with no terminal back it: ' + r.id, f.left);
-    if (f.hall !== undefined) C(f.hall === 'bad', 'a full hall backs it: ' + r.id, f.hall);
+    if (f.hall !== undefined) C(/^bad/.test(f.hall || ''), 'a full hall (or a terminal short with its worst part all bought) backs it: ' + r.id, f.hall);
     if (r.kind === 'rank') C(['runway', 'towerL'].indexOf(r.id) >= 0 || r.id.indexOf('kind:') === 0 || r.id.indexOf('expand:') === 0 || r.id.indexOf('refit:') === 0, 'a rank recommendation is one of the holdups: ' + r.id);
   });
   // the groups

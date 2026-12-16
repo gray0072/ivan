@@ -2301,4 +2301,5 @@ const TEXT_SV = {
   "Not in this month's result:": "Ingår inte i månadens resultat:",
   "On each map the white outline is the land you start with": "På varje karta är den vita ramen marken du börjar med",
   "Fire category {n} now (a station gives {b}, each truck +1, up to {m})": "Brandkategori {n} nu (en station ger {b}, varje bil +1, högst {m})",
+  "{n} month back|{n} months back": "{n} månad bakåt|{n} månader bakåt", // context: a checkpoint: how many played months ago it was
 };

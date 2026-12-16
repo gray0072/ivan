@@ -113,8 +113,9 @@ const Programmes = {
     return { effect, money, what, from, to };
   },
   // the levels of the lasting programmes and the galas held (the owner's endless ask), and their top
-  total() { const s = this.state(); return (s.levels.noise || 0) + (s.levels.green || 0) + (s.levels.academy || 0) + s.gala.n; },
-  totalMax() { return PROG_LEVELS.noise + PROG_LEVELS.green + PROG_LEVELS.academy + PROG_LEVELS.gala; },
+  // (round 9 · 22) the sponsorship in force counts too: the endless ask says "levels in all"
+  total() { const s = this.state(); return (s.levels.noise || 0) + (s.levels.green || 0) + (s.levels.academy || 0) + this.level('sponsor') + s.gala.n; },
+  totalMax() { return PROG_LEVELS.noise + PROG_LEVELS.green + PROG_LEVELS.academy + PROG_LEVELS.sponsor + PROG_LEVELS.gala; },
   // prestige: the galas held; the title "Airport of the decade" at PROG_LEVELS.gala of them
   prestige() { const s = this.state(); return { galas: s.gala.n, need: PROG_LEVELS.gala, title: s.title }; }
 };

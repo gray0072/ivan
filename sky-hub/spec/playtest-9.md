@@ -1,6 +1,6 @@
 # Sky Hub — playtest round 9 (2026-12-16): the findings
 
-Part of [SPEC.md](../SPEC.md): read its core first. **Status: groups 1–4 done (2026-12-16; group 1 with the owner's note on the speed); group 5 to do.** Four test agents played the game after round 8 and reported what is unclear, illogical or broken; this file keeps their findings with the evidence, so the work can go group by group. When a group is done, write what was changed and why under it (as in `playtest-8.md`) and mark its items done.
+Part of [SPEC.md](../SPEC.md): read its core first. **Status: groups 1–5 done (2026-12-16; group 1 with the owner's note on the speed); what was not done is listed under each group.** Four test agents played the game after round 8 and reported what is unclear, illogical or broken; this file keeps their findings with the evidence, so the work can go group by group. When a group is done, write what was changed and why under it (as in `playtest-8.md`) and mark its items done.
 
 Who tested:
 
@@ -181,6 +181,21 @@ Checked: `tools/shots-round9g4.js` (390 × 844, 844 × 390, 1440 × 900 in Engli
 20. **Late grants are tiny:** rank 6 grants of 300–1 000 M × price are 0.3–1 month of earnings (se.capital 850–1 200 M a month); a programme level costs 3–8 B. *Change:* from rank 5 grants in months of `Finance.earned` (e.g. 2), like `ASK_ENDLESS_GRANT`.
 21. **The start's pace:** the first flight at 5 min of real time (the target fails; rank 2 23 min, rank 3 45 min, the busiest minute 8 pass); the newcomer reached rank 2 in 7 minutes of clock time. *Change:* check the targets; the first offer ready sooner or a shorter first build.
 22. **Records by difficulty only** (`sim/ranks.js`): no.valley's 48–54 months beat any capital. *Change:* key them by country.site.difficulty. Also `Programmes.total()` leaves out the sponsor while the endless ask says "levels in all".
+### Group 5 — what was changed (done 2026-12-16)
+
+- **13.** The train's ask at rank 5 with a grant of 750 M (half its price; it was rank 4 and 200); green80 → 70 and safety90 → 85; the low-cost terminal's ask only where low-cost passengers are `ASK_LCC_SHARE` (10 %) of the demand; the first A380 flight is asked for only once an airline that flies it is here (`Asks.opens`). Not done: the bot does not learn the F stand or the train (`tools/policy.js`); the dead `fireBefore` branch stays.
+- **14.** flights100 is scaled by the site (`scale: true`), so it is never above flights300 there.
+- **15.** The bankruptcy screen's checkpoints say how far back they go ("3 months back"). Not done: the "stalled" advice line and a cost for the careless style (design changes).
+- **18.** `PARKING_FEE` 600 → 500 (400 was measured below; it put the offer card of `offers-check` out of its band).
+- **19.** `OFFICES_RENT` 0.55 → 1.5 M a month; `PROG_SPONSOR_DEMAND` 0.04 → 0.06.
+- **20.** From rank `ASK_LATE_RANK` (5) an ask's grant is at least `ASK_LATE_GRANT_MONTHS` (2) months of `Finance.earned()`.
+- **22.** `Programmes.total()` and `totalMax()` count the sponsorship in force. Not done: the records by country and site (a change of the saved records and the start screen).
+- Not done: **16** (a loan term and a lower cap: a design change that moves the Hard balance), **17** and **21** (measured below, no change). `people-check` (the busiest minute 9 in a strike month, the tray with teams 0.58 of the hands' load) and `cargo-check` (the first cargo airline 22–24 months after the terminal) fail as they did before group 3: they need more tasks taken by the teams and an earlier cargo offer.
+
+`tools/balance.js --quick` before → after (Sweden and Greece, Medium, the sensible bot, seed 1): rank 6 in 4.1 / 3.5 / 4.9 / 5.1 / 4.8 h → 4.8 / 3.5 / 4.8 / 4.9 / 5.3 h (gr.capital, gr.island, se.capital, se.coast, se.north; the median 4.8 h both); Hard 1.14–1.33 × → 1.13–1.21 × Medium; the first flight 5 min and the busiest minute 9 in both (the two targets that fail, with "each terminal kind the best somewhere": domestic nowhere). Never pays back: the office block 5 of 5 games → 0 (59 months); the car park's median payback 2 → 4 months, the multi-storey's 12 → 18 (at 400; the fee kept is 500, between). Late asks: the A380 put off in 7 games → not opened; Safety 85 done in 2 (0); flights300 in 1 (0); the train still put off (the bot does not build it).
+
+Checked: the Node checks (`tools/*-check.js`; `notify-check` now knows the asks folded beside an offer of group 4, `advice-check` accepts a refit backed by a terminal short with its worst part all bought, the rule of group 1 · 10), `i18n-check`, `data-texts-check`.
+
 
 ### Months / real hours to each rank on Medium
 

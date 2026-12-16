@@ -260,7 +260,7 @@ const CHARGE_ORDER = ['low', 'normal', 'high'];
 // the Load mode; now ≈ 9 000 places at 30 M, ≈ 1 small car park at rank 2, a multi-storey at rank 3–4: the most drop off, take a taxi or a bus)
 const DRIVER_SHARE = { dom: 0.12, intl: 0.08, lcc: 0.06 };   // departing passengers who drive and park
 const PARK_DAYS = 3;            // days a driver's car stays (the places a car park needs)
-const PARKING_FEE = 600;        // a stay in the car park (round 8: was 300, with DRIVER_SHARE cut to a real share it keeps the car parks' income per passenger near the old one)
+const PARKING_FEE = 500;        // a stay in the car park (round 8: was 300, with DRIVER_SHARE cut to a real share it keeps the car parks' income per passenger near the old one; round 9 · 18: 600 → 500, it paid back in 2 months; 400 put the offer card of offers-check out of its band)
 const PARKING_PLACES = { parking: 300, parkingL: 2000 };
 const FUEL_FEE_PER_T = 25;      // the fuel farm's throughput fee per tonne of MTOW fuelled (only a truck of the farm earns it; the supplier's own truck, which comes when all of them are busy or there is no farm, takes it instead: nothing is fined, the fee is missed — round 5 · group 2)
 const FUEL_LOG_MONTHS = 12;     // months of game.stats.fuelLog kept (the refuellings by the airport's trucks and the supplier's, the fee missed)
@@ -298,7 +298,8 @@ const PROG_LEVELS = { noise: 5, green: 5, academy: 5, sponsor: 5, gala: 10 };
 const PROG_COST_MONTHS = 3, PROG_MIN = 20 * MIO;
 const PROG_GROWTH = { noise: 1.35, green: 1.35, academy: 1.35, sponsor: 1.4, gala: 1.15 };
 const PROG_NOISE_CUT = 0.15, PROG_GREEN_PTS = 10, PROG_ACADEMY_MORALE = 3;
-const PROG_SPONSOR_DEMAND = 0.04, PROG_SPONSOR_MONTHS = 60;
+const PROG_SPONSOR_DEMAND = 0.06,   // (round 9 · 19: 0.04 paid back in 75 months against its 60)
+      PROG_SPONSOR_MONTHS = 60;
 const PROG_GALA_GAP = 12, PROG_GALA_MOOD = 8, PROG_GALA_PAX = 6;
 // round 3 · LATE: the owner's asks do not block each other (sim/asks.js): an ask of rank ASK_STALE_RANK or more whose progress has not moved for
 // ASK_STALE_MONTHS is postponed to the "later" list and the next one opens; a postponed ask comes back by itself after ASK_RETRY_MONTHS when
@@ -310,6 +311,8 @@ const SPOT_REACH = 4;           // (round 9) the asks' Show me looks for a free 
 const SPOT_EXTRA_MAX = 1.25;    // … that costs at most this × its price (a few trees to clear, not a hill to level)
 const ASK_RETRY_MAX = 2;       // (round 9) an ask postponed this many times no longer comes back by itself: only when the player takes it from the later list
 const ASK_ENDLESS_MORE = 1.2;   // an endless ask wants this × the passengers a year / flights a day / airlines now (at least +1 airline, +10 flights)
+const ASK_LATE_RANK = 5, ASK_LATE_GRANT_MONTHS = 2;   // (round 9 · 20) an ask of this rank or later pays at least this many months of what the airport earns (Finance.earned)
+const ASK_LCC_SHARE = 0.1;      // (round 9 · 13) the low-cost terminal is asked for only where low-cost passengers are this share of the demand
 const ASK_ENDLESS_GRANT = 4;    // … and pays this many months of what the airport earns lately
 // the Passengers meter after a day of lost flights: all the lost flights of a day take at most METER_LOST_DAY points together (sim/meters.js lost)
 const METER_LOST_FLIGHT = 1.5, METER_LOST_DAY = 25;
@@ -613,7 +616,7 @@ const ENERGY_COOL_K = 0.08;
 const SOLAR_SAVING = 0.35 * MIO;// a solar field's energy a month (× the price level), at most the bill
 const HOTEL_RENT = 0.5 * MIO;   // a hotel's rent a month (× the price level) …
 const HOTEL_PER_PAX = 60;       // … + this per departing passenger a day
-const OFFICES_RENT = 0.55 * MIO;// an office block's rent a month
+const OFFICES_RENT = 1.5 * MIO; // an office block's rent a month (round 9 · 19: 0.55 paid its 80 M back in about 190 months)
 const CARGO_RENT = 0.8 * MIO;   // a cargo terminal's rent from the forwarders a month (round 6 · group 6: was 0.4; the building costs 1.4 M a month to run, with 20 staff)
 const TRANSIT_SHARE = { busStop: 0.12, rail: 0.25 };   // departing passengers who come by bus / by train …
 const TICKET_SHARE = { busStop: 8, rail: 30 };         // … and the airport's share of each ticket

@@ -29,6 +29,9 @@ const CheckpointsUI = (() => {
     return '<div class="cpList">' + list.map((c) => {
       const money = '<b class="' + (c.money < 0 ? 'bad' : '') + '">🪙 ' + esc(fmtMoney(c.money)) + '</b>';
       const bits = [esc(c.kind === 'rank' ? c.label : Lacks.rankShort(c.rank)), money];
+      // (round 9 · 15) how far back it goes: the months lost
+      const back = game ? game.month - c.month : 0;
+      if (back > 0) bits.push(esc(tr('{n} month back|{n} months back', { n: back })));
       if (c.loan) bits.push(esc(tr('loan {money}', { money: fmtMoney(c.loan) })));
       if (c.id === healthyId && list.some((x) => x.money < 0 || x.debt)) bits.push('<span class="ok">' + esc(tr('before the first red month')) + '</span>');
       if (c.debt) bits.push('<span class="bad">' + esc(c.debt === 1 ? tr('1 month in the red') : tr('{n} months in the red', { n: c.debt })) + '</span>');

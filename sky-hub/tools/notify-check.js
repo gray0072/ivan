@@ -312,8 +312,8 @@ function unit() {
   // the phone's asks under an open card: folded to their chip at the bottom left, the chip closes the card (the pictures and the overlap measure: tools/shots-overlap.js)
   const asksJs = read('ui/asks.js'), css = read('styles.css');
   // (final pass) a map mode with its labels folds them too, and the chip's tap ends the mode
-  check('З5 a phone with a card open (or a map mode): the ask plates fold to their chip (AskLine cover, body.asksCover), its tap closes the card (or ends the mode)',
-    /const c = small\(\) && !!\(Cards\.building \|\| Cards\.flight \|\| MapModes\.mode\)/.test(asksJs) && /shown = folded \|\| cover \? \[\]/.test(asksJs) && /if \(cover\) \{ if \(Cards\.building \|\| Cards\.flight\) \{ Cards\.close\(\)/.test(asksJs) && /MapModes\.set\(MapModes\.mode\)/.test(asksJs) &&
+  check('З5 a phone with a card open (or a map mode, or an offer on a low screen: round 9 · 48): the ask plates fold to their chip (AskLine cover, body.asksCover), its tap closes the card (or ends the mode)',
+    /const c = small\(\) && !!\(Cards\.building \|\| Cards\.flight \|\| MapModes\.mode \|\| \(window\.innerHeight <= 520 && game\.offer && !offerPeek\)\)/.test(asksJs) && /else offerPeek = true/.test(asksJs) && /shown = folded \|\| cover \? \[\]/.test(asksJs) && /if \(cover\) \{ if \(Cards\.building \|\| Cards\.flight\) \{ Cards\.close\(\)/.test(asksJs) && /MapModes\.set\(MapModes\.mode\)/.test(asksJs) &&
     /body\.asksCover #notices \{[^}]*left:/.test(css) && /body\.asksCover #offerNotice, body\.asksCover #peopleNotice/.test(css));
   check('З5 … and beside the build bar\'s folded chip, never over it (body.barFolded)', /classList\.toggle\('barFolded', shown && !open\)/.test(read('ui/buildbar.js')) && /body\.barFolded #notices \{ max-width: calc\(50vw - 78px/.test(css));
   // ── the failure's sound (owner's remark: "too intrusive") ──

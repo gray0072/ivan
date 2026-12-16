@@ -2301,4 +2301,5 @@ const TEXT_RU = {
   "Not in this month's result:": "Не входит в итог месяца:",
   "On each map the white outline is the land you start with": "На каждой карте белая рамка — земля, с которой вы начинаете",
   "Fire category {n} now (a station gives {b}, each truck +1, up to {m})": "Сейчас категория пожарной защиты {n} (станция даёт {b}, каждая машина +1, максимум {m})",
+  "{n} month back|{n} months back": "{n} месяц назад|{n} месяца назад|{n} месяцев назад", // context: a checkpoint: how many played months ago it was
 };

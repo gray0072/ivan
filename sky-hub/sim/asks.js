@@ -46,7 +46,12 @@ const Asks = {
   // (round 7 · group B) the detail's longer reason and its how line from the data ('' when it has none)
   why(a) { return a.why ? tr(a.why, this.params(a)) : ''; },
   howText(a) { return a.how ? tr(a.how, this.params(a)) : ''; },
-  grant(a) { return a.abs !== undefined ? a.abs : Math.round(a.grant * MIO * countryDef().price); },
+  // (round 9 · 20) from rank ASK_LATE_RANK at least ASK_LATE_GRANT_MONTHS months of what the airport earns: a rank-6 grant of 300 M was a third of a month there
+  grant(a) {
+    if (a.abs !== undefined) return a.abs;
+    const base = Math.round(a.grant * MIO * countryDef().price);
+    return a.rank >= ASK_LATE_RANK ? Math.max(base, Math.round(Finance.earned() * ASK_LATE_GRANT_MONTHS / MIO) * MIO) : base;
+  },
   // the open asks for the HUD: [{ id, text, prog (0..1), progText, grant, since }]
   list() {
     const s = this.state();
@@ -414,6 +419,9 @@ const Asks = {
     if (a.snowOnly && !countryDef().snow) return false;
     if (a.goal.kind === 'fireBefore' && Airlines.flying().some((id) => AIRLINES[id].kind === a.goal.akind)) return false;
     if (a.goal.kind === 'meter' && a.goal.key === 'green' && game.meters.green === null) return false;
+    // (round 9 · 13) a low-cost terminal only where low-cost passengers are ASK_LCC_SHARE of the demand or more; the A380 once an airline that flies it is here
+    if (a.goal.kind === 'build' && a.goal.tkind === 'lcc') { const d = Market.demand(); if (!(d.total > 0) || d.seg.lcc / d.total < ASK_LCC_SHARE) return false; }
+    if (a.goal.kind === 'type' && !Object.keys(game.airlines).some((id) => Airlines.types(id).indexOf(a.goal.type) >= 0)) return false;
     return true;
   },
   open(a, extra) {

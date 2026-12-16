@@ -16,7 +16,7 @@
 // e.g. "/ivan/lift-logic/offline.<version>": every app on the shared origin keeps its own and
 // deletes only its own old ones.
 
-const VERSION = "21d7f4ef8f1e";
+const VERSION = "da6c068ab859";
 // Paths relative to this folder; './' is the page itself, ?v=N as the page links them.
 const FILES = [
   "./",
@@ -33,7 +33,7 @@ const FILES = [
   "art/flag-se.svg",
   "art/landscapes.js?v=1",
   "art/portraits.js?v=1",
-  "constants.js?v=38",
+  "constants.js?v=39",
   "core/audio.js?v=7",
   "core/cursor.js?v=1",
   "core/events.js?v=1",
@@ -48,15 +48,15 @@ const FILES = [
   "core/utils.js?v=1",
   "data/aircraft.js?v=2",
   "data/airlines.js?v=6",
-  "data/asks.js?v=7",
+  "data/asks.js?v=8",
   "data/brands.js?v=3",
   "data/buildings.js?v=12",
   "data/countries.js?v=5",
   "data/domains.js?v=5",
   "data/events.js?v=3",
   "data/icons.js?v=13",
-  "data/lang-ru.js?v=36",
-  "data/lang-sv.js?v=36",
+  "data/lang-ru.js?v=37",
+  "data/lang-sv.js?v=37",
   "data/names.js?v=1",
   "data/notify.js?v=8",
   "data/people.js?v=1",
@@ -90,7 +90,7 @@ const FILES = [
   "sim/actions.js?v=18",
   "sim/advice.js?v=15",
   "sim/airlines.js?v=14",
-  "sim/asks.js?v=15",
+  "sim/asks.js?v=16",
   "sim/buildinfo.js?v=11",
   "sim/calendar.js?v=7",
   "sim/cheats.js?v=5",
@@ -113,7 +113,7 @@ const FILES = [
   "sim/passengers.js?v=5",
   "sim/people.js?v=5",
   "sim/placement.js?v=21",
-  "sim/programmes.js?v=7",
+  "sim/programmes.js?v=8",
   "sim/ranks.js?v=11",
   "sim/runways.js?v=5",
   "sim/schedule.js?v=5",
@@ -131,7 +131,7 @@ const FILES = [
   "ui/buildbar.js?v=16",
   "ui/buildinfo.js?v=6",
   "ui/cards.js?v=21",
-  "ui/checkpoints.js?v=8",
+  "ui/checkpoints.js?v=9",
   "ui/development.js?v=19",
   "ui/finance.js?v=18",
   "ui/hints.js?v=17",
