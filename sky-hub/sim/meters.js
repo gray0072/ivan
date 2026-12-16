@@ -300,7 +300,8 @@ const Meters = {
       add('cars', [bus, rail]);
       grow.push(bus, rail);
     } else if (key === 'safety') {
-      const s = this.safety(), rk = this.risks(), need = this.fireNeed(), have = fireCategory(), snow = !!countryDef().snow;
+      // (round 9 · 11: at dawn the day's departing passengers are 0, so the parts read security 0 while the meter had 3.5) the risks with the last full day's traffic, kept by the night
+      const s = this.safety(), rk = this.risks(s.traffic || undefined), need = this.fireNeed(), have = fireCategory(), snow = !!countryDef().snow;
       toward = clamp(SAFETY_BASE - rk.fire - rk.birds - rk.snow - rk.pavement - rk.security, 0, 100);
       gives = tr('Below {a} a warning, below {b} a runway or a security check is closed', { a: SAFETY_WARN, b: SAFETY_MIN });
       parts.push(P('fire', '🚒', need ? tr('fire category {a}/{b}', { a: have, b: need }) : tr('fire category {a}', { a: have }), -rk.fire),
@@ -452,7 +453,7 @@ const Meters = {
     out.neighbours = n;
     // safety
     const s = this.safety(), r = this.risks(t);
-    s.risks = r;
+    s.risks = r; s.traffic = t;
     const sum = r.fire + r.birds + r.snow + r.pavement + r.security;
     m.safety = Math.round(clamp(m.safety + (SAFETY_BASE - sum - m.safety) * ema, 0, 100) * 10) / 10;
     const worst = Object.keys(r).sort((a, b) => r[b] - r[a])[0];

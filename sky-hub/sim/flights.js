@@ -29,9 +29,18 @@ const Flights = {
   onGround(f) { return f.st === 'hold' || f.st === 'taxiIn' || f.st === 'turn' || f.st === 'push' || f.st === 'holdShort'; },
   // × every fee of a flight: its terminal kind's, the charge level set for it, its discount, the country's prices
   // (round 5 · group 2: `level` asks what it would be at another charge level: the terminal card's "if raised / lowered")
+  // (round 9 · 2) the base fee is the airline's own kind's: a domestic or low-cost airline in an international terminal (its own is full or missing) paid the
+  // international fees (× 1.6 against × 1 / × 0.5), so building only international terminals was the best plan; the charge level is the terminal's, which the player sets
   chargeK(f, level) {
     const b = f.term && run.byId.get(f.term), kind = b ? b.kind : 'dom';
-    return TERMINAL_KINDS[kind].fees * CHARGE_LEVELS[level || game.charges[kind]] * Airlines.feeK(f.al) * countryDef().price;
+    return TERMINAL_KINDS[this.feeKind(f)].fees * CHARGE_LEVELS[level || game.charges[kind]] * Airlines.feeK(f.al) * countryDef().price;
+  },
+  // the terminal kind whose base fee a flight pays: its airline's own (cargo and business aviation: the terminal's, or domestic)
+  feeKind(f) {
+    const own = f.al && AIRLINES[f.al] ? Airlines.termKind(f.al) : null;
+    if (own) return own;
+    const b = f.term && run.byId.get(f.term);
+    return b ? b.kind : 'dom';
   },
   heavy(f) { return AIRCRAFT[f.type].mtow > 150; },
   rollMin(f) { return this.heavy(f) ? ROLL_MIN_TILES.heavy : AIRCRAFT[f.type].engines === 'prop' ? ROLL_MIN_TILES.prop : ROLL_MIN_TILES.jet; },

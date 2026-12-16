@@ -220,6 +220,8 @@ const Market = {
   // now: more desks (their price), else the terminal's next size (its price, or why not yet), else its refit, else another terminal of its kind
   terminalAdvice(b, load) {
     const L = load || this.terminalLoad(b), w = L.worst;
+    // (round 9 · 10: an empty low-cost terminal without booths read "Not full: 0 % … Nothing to add yet" while its card asked for booths) the card's reason first
+    if (!L.rows.some((r) => r.need > 0)) { const B = this.terminalBest(b, L); if (B.why) return B.why; }
     if (!w || L.state === 'ok') return tr('Not full: {p} % at the busiest hour. Nothing to add yet.', { p: Math.round(L.ratio * 100) });
     const head = L.state === 'bad';
     const buy = (what) => { const c = Terminal.buyCheck(b, what); return c.ok || (c.reason === tr('Not enough money') && Terminal.installed(b, what) < Terminal.max(b)[what]) ? c : null; };

@@ -129,6 +129,8 @@ const Placing = (() => {
   function questionOne(c) {
     const all = c ? (c.total || c.cost) : 0;
     if (!c || !c.ok || !(all > 0)) return '';
+    // (round 9 · 5: the fuel farm was built for 15 M beside no paving and did not work, without a word) a building that cannot work where it stands is asked about
+    if ((c.warnings || []).indexOf(tr('No taxiway or apron next to it: draw a taxiway to it')) >= 0) return tr('Build it anyway for {money}? It will not work: {why}', { money: fmtMoney(all), why: tr('No taxiway or apron next to it: draw a taxiway to it') });
     const kind = confirmKind(all), p = Math.round(all / Math.max(1, game.money) * 100);
     if (kind === 'share') return tr('Build for {money}? ({p} % of your money)', { money: fmtMoney(all), p });
     if (kind === 'keep') return tr('Build for {money}? Only {left} would be left', { money: fmtMoney(all), left: fmtMoney(Math.max(0, game.money - all)) });

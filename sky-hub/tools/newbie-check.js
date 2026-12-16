@@ -200,6 +200,15 @@ function tests() {
   check('half speed stays half speed', !Month.slowForTask() && run.speed === 1);
   Month.setSpeed(3);
   check('2× is slowed to 1× too (it is faster than SPEED_ON_TASK)', Month.slowForTask() && run.speed === SPEED_ON_TASK);
+  // (round 9, the owner) the speed before the task comes back once the tray is empty; a speed chosen meanwhile cancels it, a pause waits
+  run.speedBack = null; Month.setSpeed(4); Month.slowForTask();
+  if (game.day) { game.day.tasks.push({ id: -1 }); Month.speedBackCheck(); check('a task still in the tray: the clock stays at 1×', run.speed === SPEED_ON_TASK && run.speedBack === 4); game.day.tasks.pop(); }
+  Month.setSpeed(0); Month.speedBackCheck();
+  check('paused meanwhile: it waits', run.speed === 0 && run.speedBack === 4);
+  Month.setSpeed(SPEED_ON_TASK); Month.speedBackCheck();
+  check('the tray empty: the speed before the task comes back', run.speed === 4 && run.speedBack === null, run.speed);
+  Month.slowForTask(); Month.setSpeed(3); Month.speedBackCheck();
+  check('a speed chosen meanwhile cancels it', run.speed === 3 && run.speedBack === null, run.speed);
 
   // ── C37: the runway's noise, in points ──
   check('noisePoints: more flights, more points; capped', Meters.noisePoints(10, 120, 0.05) > Meters.noisePoints(10, 30, 0.05) && Meters.noisePoints(1e6, 1e6, 1) === NEIGH_NOISE_MAX);

@@ -187,7 +187,11 @@ const Development = (() => {
       render();
       return;
     }
-    if (a.type === 'tool') { closeScreen(); if (!BuildBar.isOpen) BuildBar.toggle(); BuildBar.pick(a.tool, true); return; }
+    if (a.type === 'tool') {
+      closeScreen(); if (!BuildBar.isOpen) BuildBar.toggle(); BuildBar.pick(a.tool, true);
+      if (a.at) { const T = TOOL_BY_ID[a.tool], s = T ? footprint(T.type, { dir: a.at.dir }) : { w: 1, h: 1 }; Iso.centerOn(a.at.x + s.w / 2, a.at.y + s.h / 2, Iso.cam.zoom); }   // (round 9 · 5: the free place in view)
+      return;
+    }
     if (a.type === 'card') {
       const b = run.byId.get(a.id);
       closeScreen();

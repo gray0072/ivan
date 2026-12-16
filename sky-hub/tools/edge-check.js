@@ -178,7 +178,7 @@ R(START + ' Cheats.rank(3); Month.skip(); game.offer = null; Cheats.offer(); Act
   check(s.cSlow && s.cSlow.code === 'C' && !s.cSlow.stop, 'past OFFER_SLOW_LOAD: crowd on the C stands, not stopped', s);
   check(s.slowKind === 'crowd' && /half as often/.test(s.hSlow), 'holdBack says the airlines ask half as often', s.hSlow);
   check(!s.early && s.late, 'an offer comes only after 2 × AIRLINE_OFFER_MONTHS', { early: s.early, late: s.late });
-  check(s.offers && /No new airline asks: the C stands are full/.test(s.hStop), 'past OFFER_STOP_LOAD: no new airline asks, with the stands named', s.hStop);
+  check(s.offers && /No offers from airlines whose aircraft need C stands/.test(s.hStop), 'past OFFER_STOP_LOAD: no offers from the C airlines, with the stands named', s.hStop);
   check(s.none, 'maybeOffer gives no offer', s.none);
   check(s.who.length === 0 || s.who.every((t) => t === 'Waiting: the stands are full'), '"Who comes if…" says the stands are full', s.who);
 }

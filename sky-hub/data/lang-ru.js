@@ -1182,7 +1182,7 @@ const TEXT_RU = {
   "Lengthen: on its card": "Удлинить: на карточке", // context: a runway tool in the build bar while the next runway is locked: the longer length is made on the runway's card
   "+{n} at rank {k}": "+{n} на ранге {k}", // context: the build bar's chip at the end of a tab: N more tools open at rank K
   "What rank {n} opens: Development (D)": "Что откроет ранг {n}: Развитие (D)",
-  "About {money} in a year, at full fees": "Около {money} за год, на полных сборах", // context: the first airline offer: what accepting it brings in a year
+  "About {money} a year from its flights, before the airport's upkeep and wages": "Около {money} в год от её рейсов, до вычета содержания аэропорта и зарплат", // context: the first airline offer: what accepting it brings in a year
   "runway": "полоса",
   "tower": "вышка",
   "fire station": "пожарная часть",
@@ -1974,7 +1974,7 @@ const TEXT_RU = {
   "No airline's mood below {n} for six months in a row": "Настроение ни одной авиакомпании не ниже {n} полгода подряд",
   "Long-haul jets need it: have it before they come": "Она нужна дальнемагистральным самолётам: получите её до их прихода",
   "The build guide (top right) shows each step and lights up its tool": "Подсказка справа вверху показывает каждый шаг и подсвечивает нужный инструмент",
-  "Pick the fuel farm and set it by the apron": "Выберите топливный склад и поставьте его у перрона",
+  "Set the fuel farm beside the apron or a taxiway. No room there? Draw a taxiway out to a free place first": "Поставьте топливный склад у перрона или рулёжки. Места нет? Сначала проведите рулёжку к свободному месту",
   "An airline sends an offer every few months: accept it": "Авиакомпании присылают предложения раз в несколько месяцев: принимайте их",
   "Open the runway's card and buy its lights": "Откройте карточку полосы и купите огни",
   "Build a snow depot, then buy ploughs on its card": "Постройте снегоуборочное депо и купите снегоочистители в его карточке",
@@ -2270,10 +2270,16 @@ const TEXT_RU = {
   "{n} of {m} places open": "открыто мест: {n} из {m}", // context: the places of a terminal's airside edge open to contact stands
   "Medium size: {n} of {m} open": "Средний размер: откроется {n} из {m}", // context: what a terminal's medium size opens of its airside edge
   "Large size: all {m} open": "Большой размер: откроются все {m}", // context: what a terminal's large size opens of its airside edge
-  "No new airline asks: the {code} stands are full at the busy hour ({p} %, limit {max} %). Build more {code} stands": "Новые авиакомпании не просятся: стоянки {code} в час пик заполнены ({p} %, предел {max} %). Постройте ещё стоянок {code}",
-  "Airlines ask half as often: the {code} stands are at {p} % at the busy hour (from {max} %). Build more {code} stands": "Авиакомпании просятся вдвое реже: стоянки {code} в час пик загружены на {p} % (с {max} %). Постройте ещё стоянок {code}",
-  "No new airline asks: the runways are full at the busy hour ({p} %, limit {max} %). Build another runway": "Новые авиакомпании не просятся: полосы в час пик заполнены ({p} %, предел {max} %). Постройте ещё одну полосу",
-  "Airlines ask half as often: the runways are at {p} % at the busy hour (from {max} %). Build another runway": "Авиакомпании просятся вдвое реже: полосы в час пик загружены на {p} % (с {max} %). Постройте ещё одну полосу",
+  "No offers from airlines whose aircraft need {code} stands: they are full at the busy hour ({p} %, limit {max} %). Build more {code} stands": "Нет предложений от авиакомпаний, которым нужны стоянки {code}: в час пик они заполнены ({p} %, предел {max} %). Постройте ещё стоянки {code}",
+  "Airlines whose aircraft need {code} stands make offers half as often: the stands are at {p} % at the busy hour (from {max} %). Build more {code} stands": "Авиакомпании, которым нужны стоянки {code}, предлагают вдвое реже: в час пик стоянки загружены на {p} % (с {max} %). Постройте ещё стоянки {code}",
+  "No new offers: the runways are full at the busy hour ({p} %, limit {max} %). Build another runway": "Новых предложений нет: полосы в час пик заполнены ({p} %, предел {max} %). Постройте ещё одну полосу",
+  "Offers come half as often: the runways are at {p} % at the busy hour (from {max} %). Build another runway": "Предложения приходят вдвое реже: полосы в час пик загружены на {p} % (с {max} %). Постройте ещё одну полосу",
   "Waiting: the stands are full": "Ждёт: стоянки заполнены", // context: an airline that could come now, but no offer comes while the stands are full
   "Waiting: the runways are full": "Ждёт: полосы заполнены", // context: an airline that could come now, but no offer comes while the runways are full
+  "No taxiway or apron next to it: draw a taxiway to it": "Рядом нет ни рулёжки, ни перрона: проведите к нему рулёжку",
+  "Build it anyway for {money}? It will not work: {why}": "Всё равно построить за {money}? Работать не будет: {why}",
+  "The large {kind} terminal is full at {at}: refit it (+{p} % capacity a level) or build another one of this kind": "Большой терминал ({kind}) заполнен в {at}: модернизируйте его (+{p} % пропускной способности за уровень) или постройте ещё один такого вида",
+  "The large {kind} terminal is full at {at}: build another one of this kind": "Большой терминал ({kind}) заполнен в {at}: постройте ещё один такого вида",
+  "Too early to tell when rank {rank} comes: the estimate needs a few months of flights": "Когда наступит ранг {rank}, пока рано судить: для оценки нужно несколько месяцев рейсов",
+  "The tasks are done: back to {n}×": "Задачи выполнены: снова {n}×",
 };

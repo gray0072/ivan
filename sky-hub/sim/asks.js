@@ -143,6 +143,12 @@ const Asks = {
     }
     if (sh.card) { const b = this.cardOf(sh); if (b) return { type: 'card', id: b.id }; }
     if (sh.tool === 'runway') { const rws = Runways.list(); return { type: 'tool', tool: 'runway' + (rws.length ? Math.max(...rws.map((r) => r.len)) : 1800) }; }
+    // (round 9 · 5) a building that works beside a taxiway or the apron (the fuel farm, the snow depot): its tool and the nearest free place where it works
+    // (spotFor), or, with none on the land as it is, the taxiway tool — the ask's how line says to draw one out to a free place first
+    if (sh.tool && TOOL_BY_ID[sh.tool] && BUILDINGS[TOOL_BY_ID[sh.tool].type] && !BUILDINGS[TOOL_BY_ID[sh.tool].type].onApron && (BUILDINGS[TOOL_BY_ID[sh.tool].type].needs || []).indexOf('taxi') >= 0) {
+      const at = spotFor(sh.tool);
+      return at ? { type: 'tool', tool: sh.tool, at } : { type: 'tool', tool: 'taxiway' };
+    }
     if (sh.tool) return TOOL_BY_ID[sh.tool] ? { type: 'tool', tool: sh.tool } : null;
     if (sh.ops) return Object.assign({ type: 'ops' }, this.opsAt(sh.ops));
     if (sh.screen) return { type: 'screen', name: sh.screen };
@@ -282,6 +288,9 @@ const Asks = {
     const g = a.goal;
     switch (g.kind) {
       case 'runwayLen': return Runways.canReach(g.len);
+      // (round 9 · 4) a second or third runway only where one more fits (Runways.roomForAnother: as the runways stand, or after moving one): on the north and the valley
+      // maps "Build a second runway" stayed open with no room for it
+      case 'runways': return Runways.list().length >= g.n || !!Runways.roomForAnother();
       // (round 6 · group 6) … and an airline that flies this type to this country exists (the A380 of Emirates, Qatar: not in every country's list)
       case 'type': return !AIRCRAFT[g.type] || (Runways.canReach(AIRCRAFT[g.type].runway) && Object.keys(AIRLINES).some((id) => Airlines.flies(id) && Airlines.types(id).indexOf(g.type) >= 0));
       case 'airlines': case 'fireBefore':
@@ -447,12 +456,14 @@ const Asks = {
       if (!free()) return;
       if (this.opens(a)) this.open(a);
     }
+    // (round 9 · 3) after the finale the owner's new asks come first: the postponed ones came back every ASK_RETRY_MONTHS into both places, and no endless ask
+    // opened in 100+ months; (a stuck ask in one slot, nothing fresh for the other: the owner asks for something new)
+    while (free() && game.rank >= FINALE_RANK && s.open.length < ASKS_ACTIVE) { if (!this.endless()) break; }
+    // … and an ask postponed ASK_RETRY_MAX times comes back only when the player takes it from the later list
     for (const l of s.later.slice()) {
       if (!free()) return;
-      if (!l.dismissed && game.month - l.month >= ASK_RETRY_MONTHS && this.def(l.id)) this.reopen(l.id);
+      if (!l.dismissed && game.month - l.month >= ASK_RETRY_MONTHS && (s.postponed && s.postponed[l.id] || 0) < ASK_RETRY_MAX && this.def(l.id)) this.reopen(l.id);
     }
-    // (a stuck ask in one slot, nothing fresh for the other: the owner asks for something new)
-    while (free() && game.rank >= FINALE_RANK && s.open.length < ASKS_ACTIVE) { if (!this.endless()) break; }
   },
   // a postponed or dismissed ask opens again
   reopen(id) {
@@ -479,6 +490,8 @@ const Asks = {
     const s = this.state();
     s.open = s.open.filter((x) => x !== o);
     s.done[a.id] = { month: game.month, grant: 0, skipped: true, postponed: true };
+    if (!s.postponed) s.postponed = {};
+    s.postponed[a.id] = (s.postponed[a.id] || 0) + 1;
     if (!o.def) s.later.push({ id: a.id, month: game.month });
     GameEvents.emit('askLater', { ask: { id: a.id, text: this.text(a) } });
   },
@@ -489,7 +502,8 @@ const Asks = {
     for (const o of s.open.slice()) {
       const a = this.defOf(o);
       if (!a) { s.open = s.open.filter((x) => x !== o); continue; }
-      if (!o.def && !this.feasible(a)) { s.open = s.open.filter((x) => x !== o); s.done[a.id] = { month: game.month, grant: 0, skipped: true, impossible: true }; continue; }
+      // (round 9 · 4: dropped without a mark in `done`, so it opens again once it can be done — land bought, filled or levelled may make room)
+      if (!o.def && !this.feasible(a)) { s.open = s.open.filter((x) => x !== o); continue; }
       if (night && (a.goal.kind === 'moods' || a.goal.kind === 'meter')) this.monthRun(a, o);
       const p = this.progress(a, o);
       if (p.done) {

@@ -308,7 +308,8 @@ const Advice = {
       let L, B;
       try { L = Market.terminalLoad(b); } catch (e) { continue; }
       const w = L.worst;
-      if (L.state !== 'bad' || !w || !RATE[w.res] || Terminal.installed(b, w.res) < Terminal.max(b)[w.res]) continue;
+      // (round 9 · 10: a large low-cost terminal at 222 % whose hall was the limit had no card, while the empty one beside it lacked its booths) the hall counts too
+      if (L.state !== 'bad' || !w || w.res === 'bags' || (RATE[w.res] && Terminal.installed(b, w.res) < Terminal.max(b)[w.res])) continue;
       try { B = Market.terminalBest(b, L); } catch (e) { continue; }
       if (B.kind === 'expand' || B.kind === 'refit') {
         add(Object.assign({ id: B.kind + ':' + b.id, subject: 'expand:' + b.id, kind: 'fix', score: S.fix - 25, price: B.cost, where: this.where(b),

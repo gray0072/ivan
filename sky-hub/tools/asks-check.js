@@ -125,7 +125,8 @@ for (const a of asks) {
     r('game.airlines = {};');
   }
   check(mini.find((x) => x.id === 'lights').t.type === 'card' && mini.find((x) => x.id === 'runway2500').t.type === 'card', 'the runway asks open the runway\'s card', mini.filter((x) => /lights|runway2500/.test(x.id)));
-  check(mini.find((x) => x.id === 'fuel').t.tool === 'fuel', 'the fuel ask picks the fuel farm tool');
+  // (round 9 · 5) the fuel farm at a free place where it works, or the taxiway tool when the land as it is has none (the minimal airport)
+  { const t = mini.find((x) => x.id === 'fuel').t; check((t.tool === 'fuel' && t.at) || t.tool === 'taxiway', 'the fuel ask picks the fuel farm at a free place, or the taxiway', t); }
   // rank 2: the team ask takes a place at once, its target is the busiest service at step 1
   r('game.asks = { open: [], done: { first: { month: 0, grant: 1 } }, later: [], endless: 0 }; Asks.fill();');
   const before = j('Asks.state().open.map((o) => o.id)');

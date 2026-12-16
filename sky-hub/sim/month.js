@@ -141,10 +141,24 @@ const Month = {
   setSpeed(i) { run.speed = clamp(i | 0, 0, SPEEDS.length - 1); GameEvents.emit('speed', { speed: run.speed }); },
   // a task came to the tray while the clock runs faster than SPEED_ON_TASK (4×: its deadline is under 2 real seconds,
   // and an unanswered task goes to the duty officer): back to that speed; true when it slowed the game down (track C)
+  // (round 9, the owner: "the speed keeps falling to 1× and does not come back after the task") the speed it had is kept in run.speedBack and comes back
+  // with speedBackCheck once the tray is empty
   slowForTask() {
     if (!game || SPEEDS[run.speed] <= SPEEDS[SPEED_ON_TASK]) return false;
+    if (run.speedBack === null || run.speedBack === undefined) run.speedBack = run.speed;
     this.setSpeed(SPEED_ON_TASK);
     return true;
+  },
+  // every frame: the tray is empty (or the day is over) and the clock still runs at SPEED_ON_TASK → the speed before the task comes back; a speed the player chose
+  // meanwhile (anything but SPEED_ON_TASK and the pause) cancels it, and a pause (a screen open, ⏸) only waits
+  speedBackCheck() {
+    const back = run.speedBack;
+    if (back === null || back === undefined || !game) return;
+    if (run.speed !== SPEED_ON_TASK) { if (run.speed) run.speedBack = null; return; }
+    if (game.phase === 'day' && game.day && game.day.tasks.length) return;
+    run.speedBack = null;
+    this.setSpeed(back);
+    GameEvents.emit('speedBack', { speed: back });
   },
   // 0..1 through the played day
   dayFraction() { return clamp((this.now() - DAY_START) / (DAY_END - DAY_START), 0, 1); },
@@ -154,6 +168,7 @@ const Month = {
   // dt real seconds since the last frame
   update(dt) {
     if (!game || game.over) return;
+    this.speedBackCheck();
     const s = this.speed();
     if (game.phase === 'day' && !game.day) Day.begin(game.clock);
     if (!s || !(dt > 0)) { if (game.phase === 'day') Pace.update(); return; }

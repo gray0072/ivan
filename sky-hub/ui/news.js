@@ -62,6 +62,8 @@ const News = (() => {
 
   // ---------- the played day ----------
   GameEvents.on('taskNew', () => { if (live() && Month.slowForTask()) banner('🐢 ' + tr('A task is waiting: back to normal speed'), 'taskNew'); });
+  // (round 9) the tray is empty again: the speed the player had comes back
+  GameEvents.on('speedBack', (e) => { if (live()) banner('🐇 ' + tr('The tasks are done: back to {n}×', { n: SPEEDS[e.speed] }), 'speedBack'); });
   // (round 7 · З, docs/game-ui.md rule 11) the diversions of one cause in a row (each within DIVERT_BURST_MIN game minutes of the last) are one
   // line: the first flight's as it comes, the rest counted and said in one summary when the run ends (another cause, a quiet spell, the night) —
   // "💨 Crosswind 18:00–19:00: 36 flights diverted (≈ 12 M lost)", critical from DIVERT_MASS flights
@@ -105,7 +107,12 @@ const News = (() => {
   });
   // session 4: the weather, the events, the town, Safety, the owner
   const WX_ICON = { snow: '❄️', frz: '🧊', rain: '🌧️', fog: '🌫️', storm: '⛈️', gale: '💨', wind: '💨', ash: '🌋' };
-  GameEvents.on('weather', (e) => { if (live()) news((WX_ICON[e.kind] || '🌦️') + ' ' + tr('{time}: {text}', { time: Calendar.clock(e.from), text: e.text }), 'weather', 'weather:' + e.kind); });
+  // (round 9 · 12: "Strong crosswind until 22:00" stayed on screen at 05:35 the next month) the line goes once its weather is over, or on another day
+  GameEvents.on('weather', (e) => {
+    if (!live()) return;
+    const text = (WX_ICON[e.kind] || '🌦️') + ' ' + tr('{time}: {text}', { time: Calendar.clock(e.from), text: e.text }), month = game.month;
+    news(text, 'weather', 'weather:' + e.kind, () => (game.month !== month || game.phase !== 'day' || (e.to && game.clock >= e.to) ? '' : text));
+  });
   GameEvents.on('event', (e) => { if (live() && e.ev) news((e.ev.icon || '📣') + ' ' + e.ev.text, 'event', 'event:' + e.ev.id); });
   GameEvents.on('eventEnd', (e) => { if (live() && e.ev && e.text) news((e.ev.icon || '📣') + ' ' + e.text, 'eventEnd', 'eventEnd:' + e.ev.id); });
   GameEvents.on('ploughed', (e) => { if (live()) news('🚜 ' + (e.by === 'depot' ? tr('The ploughs clear the runway: closed {m} min', { m: e.minutes }) : tr('A hired contractor clears the runway: closed {m} min', { m: e.minutes })), 'ploughed'); });
@@ -114,8 +121,12 @@ const News = (() => {
   GameEvents.on('safetyClosed', (e) => { if (live()) news('🚫 ' + tr('Safety closes {what}: {fix}', { what: e.what === 'runway' ? tr('a runway') : tr('a terminal\'s security'), fix: e.fix }), 'safetyClosed'); });
   GameEvents.on('safetyReopened', () => { if (live()) news('✅ ' + tr('Safety is satisfied: open again'), 'safetyReopened'); });
   GameEvents.on('curfew', (e) => { if (live()) news('🌙 ' + (e.on ? tr('The town limits night flights') : tr('The night curfew is lifted')), 'curfew'); });
+  // (round 9 · 1: at most one line an airline in MOVE_NEWS_MONTHS: the moves are on the Airlines screen)
+  const movedNews = {};
   GameEvents.on('airlineMoved', (e) => {
     if (!live()) return;
+    if (movedNews[e.id] !== undefined && game.month - movedNews[e.id] < MOVE_NEWS_MONTHS && movedNews[e.id] <= game.month) return;
+    movedNews[e.id] = game.month;
     const t = run.byId.get(e.to);
     news('🔀 ' + (e.also ? tr('{name} now flies from two terminals', { name: alName(e.id) }) : tr('{name} moved to {term}', { name: alName(e.id), term: t ? bTitle(t) : '' })), 'airlineMoved');
   });

@@ -107,6 +107,7 @@ function setSpeed(i) {
 // a speed or Space pressed by the player: also lets the clock run while a tool is in hand (Month.held)
 function userSpeed(i) {
   if (Month.held() && i > 0) run.holdOff = true;
+  run.speedBack = null;     // (round 9) the player's own speed: the one before a task does not come back over it
   setSpeed(i);
 }
 function onKey(e) {
@@ -262,6 +263,7 @@ NewGame.onStart = (o) => {
   showGame();
   Month.setSpeed(0);
   lastSpeed = SPEED_DEFAULT;
+  run.speedBack = null;
   MapModes.reset();
   save();
   startPlaying();

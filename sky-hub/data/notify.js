@@ -34,7 +34,7 @@ const NOTIFY_CLASS = {
   placed: 'quiet', lineBuilt: 'quiet', landBought: 'quiet', housesBought: 'quiet', reclaimed: 'quiet', hillsLevelled: 'quiet', bulldozed: 'quiet',
   demolished: 'quiet', cantBuild: 'quiet', cantLevel: 'quiet', moved: 'quiet', expandStarted: 'quiet', runwayExtendStarted: 'quiet',
   upgraded: 'quiet', deskBought: 'quiet', shopSet: 'quiet', charges: 'quiet', resurfaced: 'quiet', cheat: 'quiet', loan: 'quiet',
-  programme: 'quiet', speed: 'quiet', restored: 'quiet',
+  programme: 'quiet', speed: 'quiet', restored: 'quiet', speedBack: 'routine',
   // ── no sound and no line ──
   newGame: 'quiet', loaded: 'quiet', mapChanged: 'quiet', money: 'quiet',
   flightDeparted: 'quiet', flightLanded: 'quiet', pushback: 'quiet', standAssigned: 'quiet', flightAtStand: 'quiet',

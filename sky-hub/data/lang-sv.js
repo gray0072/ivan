@@ -1182,7 +1182,7 @@ const TEXT_SV = {
   "Lengthen: on its card": "Förläng: på kortet", // context: a runway tool in the build bar while the next runway is locked: the longer length is made on the runway's card
   "+{n} at rank {k}": "+{n} vid rang {k}", // context: the build bar's chip at the end of a tab: N more tools open at rank K
   "What rank {n} opens: Development (D)": "Vad rang {n} öppnar: Utveckling (D)",
-  "About {money} in a year, at full fees": "Omkring {money} på ett år, med full avgift", // context: the first airline offer: what accepting it brings in a year
+  "About {money} a year from its flights, before the airport's upkeep and wages": "Omkring {money} om året från dess flyg, före flygplatsens underhåll och löner", // context: the first airline offer: what accepting it brings in a year
   "runway": "bana",
   "tower": "torn",
   "fire station": "brandstation",
@@ -1974,7 +1974,7 @@ const TEXT_SV = {
   "No airline's mood below {n} for six months in a row": "Inget flygbolags humör under {n} sex månader i rad",
   "Long-haul jets need it: have it before they come": "Långdistansjetplan behöver den: ha den innan de kommer",
   "The build guide (top right) shows each step and lights up its tool": "Byggguiden (uppe till höger) visar varje steg och tänder dess verktyg",
-  "Pick the fuel farm and set it by the apron": "Välj bränsledepån och ställ den vid plattformen",
+  "Set the fuel farm beside the apron or a taxiway. No room there? Draw a taxiway out to a free place first": "Ställ bränsledepån vid plattformen eller en taxibana. Ingen plats där? Dra först en taxibana ut till en ledig plats",
   "An airline sends an offer every few months: accept it": "Ett flygbolag skickar ett erbjudande med några månaders mellanrum: tacka ja",
   "Open the runway's card and buy its lights": "Öppna banans kort och köp dess ljus",
   "Build a snow depot, then buy ploughs on its card": "Bygg en snödepå och köp plogar på dess kort",
@@ -2270,10 +2270,16 @@ const TEXT_SV = {
   "{n} of {m} places open": "{n} av {m} platser öppna", // context: the places of a terminal's airside edge open to contact stands
   "Medium size: {n} of {m} open": "Medelstor: {n} av {m} öppna", // context: what a terminal's medium size opens of its airside edge
   "Large size: all {m} open": "Stor: alla {m} öppna", // context: what a terminal's large size opens of its airside edge
-  "No new airline asks: the {code} stands are full at the busy hour ({p} %, limit {max} %). Build more {code} stands": "Inga nya flygbolag frågar: {code}-platserna är fulla under rusningstimmen ({p} %, gräns {max} %). Bygg fler {code}-platser",
-  "Airlines ask half as often: the {code} stands are at {p} % at the busy hour (from {max} %). Build more {code} stands": "Flygbolagen frågar hälften så ofta: {code}-platserna är på {p} % under rusningstimmen (från {max} %). Bygg fler {code}-platser",
-  "No new airline asks: the runways are full at the busy hour ({p} %, limit {max} %). Build another runway": "Inga nya flygbolag frågar: banorna är fulla under rusningstimmen ({p} %, gräns {max} %). Bygg en bana till",
-  "Airlines ask half as often: the runways are at {p} % at the busy hour (from {max} %). Build another runway": "Flygbolagen frågar hälften så ofta: banorna är på {p} % under rusningstimmen (från {max} %). Bygg en bana till",
+  "No offers from airlines whose aircraft need {code} stands: they are full at the busy hour ({p} %, limit {max} %). Build more {code} stands": "Inga erbjudanden från flygbolag som behöver {code}-platser: de är fulla under rusningstimmen ({p} %, gräns {max} %). Bygg fler {code}-platser",
+  "Airlines whose aircraft need {code} stands make offers half as often: the stands are at {p} % at the busy hour (from {max} %). Build more {code} stands": "Flygbolag som behöver {code}-platser hör av sig hälften så ofta: platserna är på {p} % under rusningstimmen (från {max} %). Bygg fler {code}-platser",
+  "No new offers: the runways are full at the busy hour ({p} %, limit {max} %). Build another runway": "Inga nya erbjudanden: banorna är fulla under rusningstimmen ({p} %, gräns {max} %). Bygg en bana till",
+  "Offers come half as often: the runways are at {p} % at the busy hour (from {max} %). Build another runway": "Erbjudanden kommer hälften så ofta: banorna är på {p} % under rusningstimmen (från {max} %). Bygg en bana till",
   "Waiting: the stands are full": "Väntar: uppställningsplatserna är fulla", // context: an airline that could come now, but no offer comes while the stands are full
   "Waiting: the runways are full": "Väntar: banorna är fulla", // context: an airline that could come now, but no offer comes while the runways are full
+  "No taxiway or apron next to it: draw a taxiway to it": "Ingen taxibana eller plattform intill: dra en taxibana dit",
+  "Build it anyway for {money}? It will not work: {why}": "Bygga ändå för {money}? Den kommer inte att fungera: {why}",
+  "The large {kind} terminal is full at {at}: refit it (+{p} % capacity a level) or build another one of this kind": "Den stora terminalen ({kind}) är full {at}: bygg om den (+{p} % kapacitet per nivå) eller bygg en till av samma slag",
+  "The large {kind} terminal is full at {at}: build another one of this kind": "Den stora terminalen ({kind}) är full {at}: bygg en till av samma slag",
+  "Too early to tell when rank {rank} comes: the estimate needs a few months of flights": "För tidigt att säga när rang {rank} kommer: uppskattningen behöver några månaders flyg",
+  "The tasks are done: back to {n}×": "Uppgifterna är klara: tillbaka till {n}×",
 };

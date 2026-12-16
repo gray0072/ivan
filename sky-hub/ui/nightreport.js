@@ -164,8 +164,9 @@ const NightReport = (() => {
     const fx = r.day && r.day.fuel;
     if (fx && (fx.noFarm > 0 || fx.lost > 0)) {
       const fi = Turnaround.fuelInfo(), pay = fi.months ? ' ' + tr('It pays back in {t}.', { t: fmtMonths(fi.months, true) }) : '';
-      if (fi.farm) items.push('⛽ ' + esc(tr('All your fuel trucks were busy {n} times in the played day: the supplier\'s truck fuelled those flights. No fine, but about {money} a month of fuel fees was not earned. Another truck costs {price}.', { n: fx.lost, money: fmtMoney(Math.round(fx.missed * DAYS_PER_MONTH)), price: fmtMoney(fi.price) }) + pay));
-      else items.push('⛽ ' + esc(tr('No fuel farm: the supplier\'s truck fuelled {n} flights in the played day and the fuel fee, about {money} a month, was not yours. A fuel farm costs {price}.', { n: fx.noFarm, money: fmtMoney(Math.round(fx.missedNoFarm * DAYS_PER_MONTH)), price: fmtMoney(fi.price) }) + pay));
+      // (round 9 · 7: the month the farm was finished said "busy 0 times … about 0 not earned": the played day had no farm yet, and now one stands — nothing to say)
+      if (fx.lost > 0) items.push('⛽ ' + esc(tr('All your fuel trucks were busy {n} times in the played day: the supplier\'s truck fuelled those flights. No fine, but about {money} a month of fuel fees was not earned. Another truck costs {price}.', { n: fx.lost, money: fmtMoney(Math.round(fx.missed * DAYS_PER_MONTH)), price: fmtMoney(fi.price) }) + pay));
+      else if (!fi.farm) items.push('⛽ ' + esc(tr('No fuel farm: the supplier\'s truck fuelled {n} flights in the played day and the fuel fee, about {money} a month, was not yours. A fuel farm costs {price}.', { n: fx.noFarm, money: fmtMoney(Math.round(fx.missedNoFarm * DAYS_PER_MONTH)), price: fmtMoney(fi.price) }) + pay));
     }
     const idleRw = Runways.idle();       // round 4b · I6: a runway that carries no flights
     if (idleRw.length) items.push('🚧 ' + esc(tr('{name} has no taxiway to a stand: no flights use it', { name: Runways.label(idleRw[0]) })));

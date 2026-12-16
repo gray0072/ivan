@@ -43,6 +43,7 @@ let game = null;
 const run = {
   W: 0, H: 0,
   speed: SPEED_DEFAULT,           // index into SPEEDS
+  speedBack: null,                // (round 9) the speed a task in the tray slowed down from: it comes back once the tray is empty (Month.speedBackCheck; not saved)
   pace: 'empty',                  // 'busy' | 'idle' | 'empty' (HOUR_SECONDS), set by sim/pace.js every frame of the day
   paceWhy: 'empty',               // why (PACE_WHY of sim/pace.js)
   busyUntil: 0,                   // the game minute the busy pace lingers to after the tray empties

@@ -306,6 +306,9 @@ const PROG_GALA_GAP = 12, PROG_GALA_MOOD = 8, PROG_GALA_PAX = 6;
 // Playtest round 4 · D18: from rank 1, not 4 (an early ask like the snow ploughs sat in one of the two slots for three years) — except the
 // ids in ASK_STALE_EXEMPT: the opening of the airport waits as long as it takes.
 const ASK_STALE_RANK = 1, ASK_STALE_MONTHS = 12, ASK_RETRY_MONTHS = 12, ASK_STALE_EXEMPT = ['first'];
+const SPOT_REACH = 4;           // (round 9) the asks' Show me looks for a free place for a building this many tiles from a taxiway or the apron at most …
+const SPOT_EXTRA_MAX = 1.25;    // … that costs at most this × its price (a few trees to clear, not a hill to level)
+const ASK_RETRY_MAX = 2;       // (round 9) an ask postponed this many times no longer comes back by itself: only when the player takes it from the later list
 const ASK_ENDLESS_MORE = 1.2;   // an endless ask wants this × the passengers a year / flights a day / airlines now (at least +1 airline, +10 flights)
 const ASK_ENDLESS_GRANT = 4;    // … and pays this many months of what the airport earns lately
 // the Passengers meter after a day of lost flights: all the lost flights of a day take at most METER_LOST_DAY points together (sim/meters.js lost)
@@ -455,7 +458,7 @@ const STRIKE_RISK_TALKS = 2;    // … or when its union's talks are this many m
 const PAYBACK_NEVER = 120;      // months: a system paying back slower than this "never pays back" on its card
 // (round 4 · B2/B3: sim/invest.js — what a building would earn is counted from the airlines that would come and the flights the airport turns away, over the year ahead, not from the last month)
 const INVEST_TURNS = 6;         // flights a day a stand or a gate turns at most
-const INVEST_FLIGHT = 36000;    // a typical flight's income before the first month closes (× the price level)
+const INVEST_FLIGHT = 31000;    // a typical flight's income before the first month closes (× the price level; round 9: 36 000 → 31 000, the bot's first year earned 24–37 k a flight)
 const INVEST_NEWCOMERS = 3;     // airlines a new kind of terminal, a stand or a runway lets come that the payback counts (a few offers, not the whole Who-comes-if list) …
 const INVEST_GROWTH = 1.4;      // … × what they grow to over a year (an airline adds a flight now and then once it is here)
 const INVEST_STAFF_SHARE = 0.3; // the share of the departments' wages that follows the flights (more flights, more people): taken off a flight's income
@@ -499,7 +502,10 @@ const AIRLINE_GROW_SHARE = 0.12;// a happy airline with demand and room grows by
 const AIRLINE_DUTY_MAX = 0.05;  // … but none grows after days when more than this share of the day's jobs went to the duty officer (session 4 · A2: 0.05 of all the jobs, averaged — was 0.1 of the tray's, one day)
 // (round 8, the owner: "do not offer new airlines so eagerly when the stands are already loaded 120–150 %") the aircraft room at the busiest hour — the stands of
 // each code and the runways, the Load mode's figures (sim/load.js) — against the offers: from OFFER_SLOW_LOAD they come half as often, from OFFER_STOP_LOAD none
-const AIRLINE_MOVES_MONTH = 2;   // (round 8) airlines a month that leave a short terminal for one of their kinds with room, happy or not (the growing ones move anyway)
+const MOVE_NEWS_MONTHS = 12;     // (round 9) months between two news lines about one airline's moves
+const AIRLINE_HOME_ROOM = 0.6;   // (round 9) … and only to a terminal whose flights a day, its own with them, stay within this share of what the terminal takes
+const AIRLINE_HOME_MONTHS = 6;  // (round 9) months after its last move before an airline in a terminal not of its kind goes back to its own kind with room
+const AIRLINE_MOVES_MONTH = 2;  // (round 8) airlines a month that leave a short terminal for one of their kinds with room, happy or not (the growing ones move anyway)
 const OFFER_SLOW_LOAD = 1.2;
 const OFFER_STOP_LOAD = 1.5;
 const AIRLINE_OFFER_DUTY_MAX = 0.03; // session 4 · A2: … and no new airline asks above this (a newcomer reads the airport's name)

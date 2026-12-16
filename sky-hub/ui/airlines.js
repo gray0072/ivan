@@ -57,10 +57,11 @@ const AirlinesScreen = (() => {
     try { ev = Invest.offer(o); } catch (e) { ev = null; }
     const sign = (n) => (n < 0 ? '−' : '+') + fmtMoney(Math.abs(n));
     // (round 7 · group G) the first offer of the game, before rank LEVEL_RANK[1]: one deal, Accept and one line of what it brings in a year
+    // (round 9 · 9: "+78 M a year" read as the night report's Earned, which is after the upkeep and the wages: the line says what it counts)
     if (Airlines.simpleOffer(o)) {
       const year = ev && ev.accept && ev.accept.total[MONTHS_PER_YEAR];
       return h + '<div class="offerTerms simple"><div class="term first"><button class="btn primary" data-offer="accept">' + esc(tr('Accept')) + '</button>' +
-        (year ? '<p class="money">' + esc(tr('About {money} in a year, at full fees', { money: sign(year) })) + '</p>' : '') + '</div></div>' +
+        (year ? '<p class="money">' + esc(tr('About {money} a year from its flights, before the airport\'s upkeep and wages', { money: sign(year) })) + '</p>' : '') + '</div></div>' +
         '<div class="btnRow"><button class="btn secondary" data-offer="no">' + esc(tr('Not now')) + '</button></div></div>';
     }
     // (final pass, rule 1: two paragraphs stood above the buttons) one short line when the airport is short of room; the explanations are folded under the table
@@ -139,7 +140,8 @@ const AirlinesScreen = (() => {
     if (who.now.length || who.next.length || who.later.length) {
       h += '<h3>' + esc(tr('Who comes if…')) + '</h3><div class="alList who">';
       if (who.now.length) {
-        const wait = who.now.some((w) => w.wait);
+        // (round 9 · 6: full stands hold back only the airlines of their code, so the block waits only when every airline in it does)
+        const wait = who.now.every((w) => w.wait);
         h += '<div class="al nowLine"><div class="alMain"><b>' + esc(wait ? Airlines.waitText() || tr('Waiting: too many late tasks') : tr('Can come now')) + ' (' + who.nowCount + ')</b>' +
           who.groups.map((g) => '<span class="nowKind"><i>' + esc(groupName(g.kind)) + '</i> ' + esc(g.items.slice(0, WHO_NOW_NAMES).map((it) => it.text).join(', ') +
             (g.items.length > WHO_NOW_NAMES ? ' ' + tr('and {n} more', { n: g.items.length - WHO_NOW_NAMES }) : '')) + '</span>').join('') +

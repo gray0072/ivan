@@ -88,6 +88,9 @@ const Ranks = {
       if (mg !== null) return tr('Rank {rank} in about {t}, if the growth continues', { rank: nx.n, t: fmtMonths(Math.max(1, mg)) });
       return tr('Rank {rank} is far off: the passengers a year are growing, but slowly', { rank: nx.n });
     }
+    // (round 9 · 8: one month after the first flight it said "does not come: not growing" — growth() needs RANK_ETA log months to tell)
+    const log = (game.stats && game.stats.paxYearLog) || [], pm = (game.stats && game.stats.paxMonths) || [];
+    if (log.length < 4 && pm.length < 6) return tr('Too early to tell when rank {rank} comes: the estimate needs a few months of flights', { rank: nx.n });
     return tr('At this pace rank {rank} does not come: the passengers a year are not growing', { rank: nx.n });
   },
   // (round 3 · U13: months as the spec's "2 y 3 mo", no "1 months") — fmtMonths(m) in core/i18n.js, the one formatter of durations (round 7 · Ж)
@@ -131,7 +134,16 @@ const Ranks = {
     for (const s of short) {
       if (s.res !== 'terminal') continue;
       const b = game.buildings.find((o) => o.id === s.term);
-      if (!b || !TERMINALS[b.kind][b.size + 1] || TERMINALS[b.kind][b.size + 1].unlock <= game.rank) continue;
+      if (!b) continue;
+      // (round 9 · 10: "nothing holds rank 6 back" while the large terminals were at 203 % and 222 %) a full large terminal: its refit, the room of its kind, or another one
+      if (!TERMINALS[b.kind][b.size + 1]) {
+        const q = { kind: trIn('terminal', TERMINAL_KINDS[b.kind].name).toLowerCase(), at: Market.hoursText(s.hours), p: Math.round(REFIT_K * 100) };
+        const refit = game.rank >= REFIT_RANK && ((b.up && b.up.refit) || 0) < REFIT_MAX, room = Market.terminalRoom(b.kind, b);
+        if (room && !refit) return tr('The {kind} terminal is full at {at}: {room}', Object.assign({ room: Market.roomText(room) }, q));
+        return refit ? tr('The large {kind} terminal is full at {at}: refit it (+{p} % capacity a level) or build another one of this kind', q)
+          : tr('The large {kind} terminal is full at {at}: build another one of this kind', q);
+      }
+      if (TERMINALS[b.kind][b.size + 1].unlock <= game.rank) continue;
       // (playtest round 4 · D22) the way out that is open now: a refit of a medium or large terminal (REFIT_RANK) and another terminal of the kind
       const p = { kind: trIn('terminal', TERMINAL_KINDS[b.kind].name).toLowerCase(), at: Market.hoursText(s.hours), n: TERMINALS[b.kind][b.size + 1].unlock, p: Math.round(REFIT_K * 100) };
       const refit = b.size >= BUILDINGS.terminal.upgrades.refit.size && game.rank >= REFIT_RANK && ((b.up && b.up.refit) || 0) < REFIT_MAX;

@@ -117,7 +117,8 @@ function tests() {
   check('A39 the owner\'s ask for 2 500 m is not feasible and does not open', !Asks.feasible(ask) && !Asks.opens(ask), ask && ask.id);
   Asks.state().open.push({ id: ask.id, since: 0 });
   Asks.check();
-  check('A39 an open ask that cannot be done is dropped as skipped', !Asks.state().open.some((o) => o.id === ask.id) && Asks.state().done[ask.id] && Asks.state().done[ask.id].impossible, Asks.state());
+  // (round 9 · 4: dropped without a mark, so it opens again once the map has room — land bought, filled or levelled)
+  check('A39 an open ask that cannot be done is dropped, and opens again only when it can be done', !Asks.state().open.some((o) => o.id === ask.id) && !Asks.state().done[ask.id] && !Asks.opens(ask), Asks.state());
   fresh('se', 'capital', 1);
   game.rank = 9;
   check('A39 an ordinary site: 2 500 m fits and the ask is feasible', Runways.canReach(3300) && Asks.feasible(ask));

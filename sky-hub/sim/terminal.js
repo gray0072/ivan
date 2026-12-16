@@ -105,8 +105,13 @@ const Terminal = {
   // the terminal building for an airline here → { b, fallback } or null (none fits: an international flight with no
   // passport control anywhere)
   forAirline(alId) {
-    const intl = Airlines.intl(alId), own = Airlines.termKind(alId);
-    for (const kind of this.kindsFor(alId)) {
+    const intl = Airlines.intl(alId), own = Airlines.termKind(alId), kinds = this.kindsFor(alId);
+    // (round 9 · 1) an airline keeps the terminal it flies from while that one still fits it (working, one of its kinds, passport control when it needs it):
+    // one moved to another kind because its own was short used to be pulled back the next month and pushed out again, every month (137 moves in 100 months);
+    // it goes back to its own kind only through Airlines.moveHome, once a terminal of that kind has room
+    const al = game.airlines[alId], cur = al && al.term && run.byId.get(al.term);
+    if (cur && cur.type === 'terminal' && Construction.working(cur) && kinds.indexOf(cur.kind) >= 0 && (!intl || this.hasPassport(cur))) return { b: cur, fallback: cur.kind !== own };
+    for (const kind of kinds) {
       const list = this.list().filter((b) => b.kind === kind && (!intl || this.hasPassport(b)));
       if (list.length) {
         // several of one kind: the one with the fewest airlines in it
@@ -373,7 +378,8 @@ const Terminal = {
   chargeInfoNow(kind) {
     const level = game.charges[kind], M = DAYS_PER_MONTH, price = countryDef().price, K = TERMINAL_KINDS[kind].fees;
     const flights = Market.flights().filter((f) => { const b = f.term && run.byId.get(f.term); return b && b.kind === kind && f.st !== 'diverted' && f.st !== 'cancelled'; });
-    const base = (f) => { const A = AIRCRAFT[f.type]; return (A.mtow * LANDING_FEE_PER_T + f.booked * (PAX_FEE + SECURITY_FEE) + (f.freight || 0) * CARGO_FEE_PER_T) * K * Airlines.feeK(f.al) * price * M; };
+    // (round 9 · 2: each flight pays its own airline kind's base fee, Flights.feeKind)
+    const base = (f) => { const A = AIRCRAFT[f.type]; return (A.mtow * LANDING_FEE_PER_T + f.booked * (PAX_FEE + SECURITY_FEE) + (f.freight || 0) * CARGO_FEE_PER_T) * TERMINAL_KINDS[Flights.feeKind(f)].fees * Airlines.feeK(f.al) * price * M; };
     let sum = 0, pax = 0;
     for (const f of flights) { sum += base(f); pax += f.booked; }
     const fees = {};

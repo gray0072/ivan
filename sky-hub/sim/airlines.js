@@ -216,16 +216,28 @@ const Airlines = {
     // than an airline already here (AIRLINE_OFFER_DUTY_MAX below AIRLINE_DUTY_MAX)
     if ((game.stats.dutyAvg || 0) > AIRLINE_OFFER_DUTY_MAX) return null;
     // (round 8) no room for more aircraft at the busy hour: from OFFER_SLOW_LOAD an offer comes half as often, from OFFER_STOP_LOAD none (crowd)
-    const cr = this.crowd();
+    // (round 9 · 6: here only the runways, and only where another runway fits; the stands hold back only the airlines whose aircraft need that code: candidates)
+    const cr = this.crowdRunway();
     if (cr && (cr.stop || game.month < game.offerNext + AIRLINE_OFFER_MONTHS)) return null;
     return this.makeOffer();
   },
+  // (round 9 · 6) may an airline flying `type` be offered now, by the load of the stands its code needs: past OFFER_STOP_LOAD no, past OFFER_SLOW_LOAD only
+  // every other offer period (one full F stand used to stop every offer, C airlines too); `memo` caches a code's load over one call of candidates()
+  standsRoom(type, memo) {
+    const code = AIRCRAFT[type] && AIRCRAFT[type].code;
+    if (!code) return true;
+    if (!(code in memo)) { try { memo[code] = Stands.counts()[code] ? Load.stands(code, memo.fl || (memo.fl = Load.fl())).ratio : 0; } catch (e) { memo[code] = 0; } }
+    const r = memo[code];
+    if (r >= OFFER_STOP_LOAD) return false;
+    return !(r >= OFFER_SLOW_LOAD && game.month < game.offerNext + AIRLINE_OFFER_MONTHS);
+  },
   // the airlines that could be offered now, each with its weight
   candidates() {
-    const out = [], first = !Object.keys(game.airlines).length;
+    const out = [], first = !Object.keys(game.airlines).length, memo = {};
     for (const id of Object.keys(AIRLINES)) {
       if (game.airlines[id] || !this.flies(id) || (game.declined[id] || 0) > game.month) continue;
       if (!this.canCome(id)) continue;
+      if (!first && !this.standsRoom(this.typeFor(id), memo)) continue;
       const a = AIRLINES[id], k = this.kind(id), seg = this.seg(id);
       let w = k.share * (a.share === undefined ? 1 : a.share) * (this.home(id) ? 2 : 1);   // (an airline's own `share` over its kind's)
       if (seg) {
@@ -317,10 +329,10 @@ const Airlines = {
       if (!c) return null;
       const limit = Math.round((c.stop ? OFFER_STOP_LOAD : OFFER_SLOW_LOAD) * 100), P = { p: c.pct, max: limit, code: c.code };
       const text = c.code
-        ? (c.stop ? tr('No new airline asks: the {code} stands are full at the busy hour ({p} %, limit {max} %). Build more {code} stands', P)
-          : tr('Airlines ask half as often: the {code} stands are at {p} % at the busy hour (from {max} %). Build more {code} stands', P))
-        : (c.stop ? tr('No new airline asks: the runways are full at the busy hour ({p} %, limit {max} %). Build another runway', P)
-          : tr('Airlines ask half as often: the runways are at {p} % at the busy hour (from {max} %). Build another runway', P));
+        ? (c.stop ? tr('No offers from airlines whose aircraft need {code} stands: they are full at the busy hour ({p} %, limit {max} %). Build more {code} stands', P)
+          : tr('Airlines whose aircraft need {code} stands make offers half as often: the stands are at {p} % at the busy hour (from {max} %). Build more {code} stands', P))
+        : (c.stop ? tr('No new offers: the runways are full at the busy hour ({p} %, limit {max} %). Build another runway', P)
+          : tr('Offers come half as often: the runways are at {p} % at the busy hour (from {max} %). Build another runway', P));
       return { pct: c.pct, growth: false, offers: c.stop, slow: !c.stop, limit, text, kind: 'crowd', code: c.code };
     }
     const growth = d > AIRLINE_DUTY_MAX, pct = Math.max(1, Math.round(d * 100)), limit = Math.round((growth ? AIRLINE_DUTY_MAX : AIRLINE_OFFER_DUTY_MAX) * 100);
@@ -332,20 +344,25 @@ const Airlines = {
   },
   // (round 8) the busiest of the aircraft's room at the busy hour — the stands of each code the airport has and the runways, the Load mode's figures —
   // when it reaches OFFER_SLOW_LOAD: { ratio, pct, code ('C', 'E', 'F'; null for the runways), stop (OFFER_STOP_LOAD) }, else null
-  crowd() {
+  // (round 9 · 6: the runways count only where another runway fits, Runways.roomForAnother — where none does, holding the offers back stalled the game at rank 5
+  // for 100+ months with nothing the player could build; `runwaysOnly` for maybeOffer, which leaves the stands to candidates)
+  crowd(runwaysOnly) {
     let worst = null;
     try {
-      const fl = Load.fl(), have = Stands.counts();
-      for (const c of STAND_CODES) {
-        if (!have[c]) continue;
-        const L = Load.stands(c, fl);
-        if (!worst || L.ratio > worst.ratio) worst = { ratio: L.ratio, code: c };
+      if (!runwaysOnly) {
+        const fl = Load.fl(), have = Stands.counts();
+        for (const c of STAND_CODES) {
+          if (!have[c]) continue;
+          const L = Load.stands(c, fl);
+          if (!worst || L.ratio > worst.ratio) worst = { ratio: L.ratio, code: c };
+        }
       }
-      if (Runways.list().length) { const L = Load.runway(); if (!worst || L.ratio > worst.ratio) worst = { ratio: L.ratio, code: null }; }
+      if (Runways.list().length && Runways.roomForAnother()) { const L = Load.runway(); if (!worst || L.ratio > worst.ratio) worst = { ratio: L.ratio, code: null }; }
     } catch (e) { return null; }
     if (!worst || !(worst.ratio >= OFFER_SLOW_LOAD)) return null;
     return Object.assign(worst, { pct: Math.round(worst.ratio * 100), stop: worst.ratio >= OFFER_STOP_LOAD });
   },
+  crowdRunway() { return this.crowd(true); },
   // the line of the airlines that could come now but wait (whoComes' `wait`): the duty officer's share, or the stands or the runways full
   waitText(hold) {
     const h = hold === undefined ? this.holdBack() : hold;
@@ -355,12 +372,20 @@ const Airlines = {
   // "Who comes if…": every airline that flies to this country and is not here, with what it lacks (those that can come
   // first): [{ id, name, kind, needs, wait, text }] (`wait`: it could come, but the duty officer's share keeps its offer away)
   whoComes() {
-    const hold = this.holdBack(), out = [], wait = !!(hold && hold.offers), waitText = this.waitText(hold);
+    const hold = this.holdBack(), out = [], duty = !!(hold && hold.offers && hold.kind === 'duty'), rw = this.crowdRunway(), memo = {};
+    // (round 9 · 6) the stands hold back only the airlines whose aircraft need that code (standsRoom), the runways all of them
+    const waitOf = (id) => {
+      if (duty) return tr('Waiting: too many late tasks');
+      if (rw && rw.stop) return tr('Waiting: the runways are full');
+      const type = this.typeFor(id), code = type && AIRCRAFT[type].code;
+      if (code) { this.standsRoom(type, memo); if (memo[code] >= OFFER_STOP_LOAD) return tr('Waiting: the stands are full'); }
+      return null;
+    };
     for (const id of Object.keys(AIRLINES)) {
       if (game.airlines[id] || !this.flies(id)) continue;
-      const needs = this.needs(id), now = !needs.length;
-      out.push({ id, name: AIRLINES[id].name, label: this.label(id), kind: AIRLINES[id].kind, needs, wait: now && wait,
-        text: now ? (wait ? waitText : tr('Can come now')) : this.blockText(needs) });
+      const needs = this.needs(id), now = !needs.length, w = now ? waitOf(id) : null;
+      out.push({ id, name: AIRLINES[id].name, label: this.label(id), kind: AIRLINES[id].kind, needs, wait: !!w,
+        text: now ? (w || tr('Can come now')) : this.blockText(needs) });
     }
     out.sort((a, b) => a.needs.length - b.needs.length || (a.id < b.id ? -1 : 1));
     return out;
@@ -454,6 +479,9 @@ const Airlines = {
     }
     // (session 4 · A2: only to a terminal where the others fly less than where it is now, or a bigger one — an airline
     // alone in its terminal and still short gains nothing from an empty one of the same size: it splits instead)
+    // (round 9 · 1, second pass: an airline moved out of its full terminal came back the next month through this move and was pushed out again — 50 such
+    // round trips in 100 months) no move to another terminal sooner than AIRLINE_HOME_MONTHS after the last one
+    if (game.month - (al.movedAt === undefined ? -99 : al.movedAt) < AIRLINE_HOME_MONTHS) return noSplit ? false : this.split(id, short, load, cap);
     const mine = al.term2 ? al.flights / 2 : al.flights;
     const others = (b) => load(b) - (b.id === al.term || b.id === al.term2 ? mine : 0);
     const cur = run.byId.get(al.term);
@@ -463,7 +491,23 @@ const Airlines = {
     if (!ok.length) return noSplit ? false : this.split(id, short, load, cap);
     ok.sort((a, b) => (a.kind !== own) - (b.kind !== own) || kinds.indexOf(a.kind) - kinds.indexOf(b.kind) || a.id - b.id);
     const from = al.term;
-    al.term = ok[0].id; al.fallback = ok[0].kind !== own;
+    al.term = ok[0].id; al.fallback = ok[0].kind !== own; al.movedAt = game.month;
+    GameEvents.emit('airlineMoved', { id, from, to: al.term });
+    return true;
+  },
+  // (round 9 · 1) an airline in a terminal not of its kind back to one of its own kind with room for all its flights: not short at the busy hour, its flights within
+  // AIRLINE_HOME_ROOM of what the terminal takes (less than a move's 80 %: the busy hour fills sooner than the day's count says), and not sooner than AIRLINE_HOME_MONTHS after its last move (so a home that fills again does not send it back and forth)
+  moveHome(id, short) {
+    const al = game.airlines[id], own = this.termKind(id);
+    if (!al || !al.term || !own || game.month - (al.movedAt === undefined ? -99 : al.movedAt) < AIRLINE_HOME_MONTHS) return false;
+    const intl = this.intl(id);
+    const load = (b) => Object.keys(game.airlines).reduce((s, x) => { const a = game.airlines[x]; return s + (a.term === b.id ? (a.term2 ? a.flights / 2 : a.flights) : 0) + (a.term2 === b.id ? a.flights / 2 : 0); }, 0);
+    const ok = Terminal.list().filter((b) => b.kind === own && b.id !== al.term && (!intl || Terminal.hasPassport(b)) && !short.some((s) => s.term === b.id)
+      && load(b) + al.flights <= terminalCapacity(b) * 12 / 150 * AIRLINE_HOME_ROOM);
+    if (!ok.length) return false;
+    ok.sort((a, b) => load(a) - load(b) || a.id - b.id);
+    const from = al.term;
+    al.term = ok[0].id; al.fallback = false; al.movedAt = game.month;
     GameEvents.emit('airlineMoved', { id, from, to: al.term });
     return true;
   },
@@ -556,8 +600,10 @@ const Airlines = {
     // (round 8, the owner: "the airlines do not move by themselves to an empty terminal") an airline whose own terminal is short moves to one of its kinds with
     // room whatever its mood or the hands — an unhappy one, unhappy because its terminal is full, stayed there; the growing ones move below. At most
     // AIRLINE_MOVES_MONTH a month, the biggest first; only a move to a terminal with room, never a split between two (that is for the growing ones)
+    // (round 9 · 1) an airline in a terminal not of its kind goes home once a terminal of its own kind has room (Terminal.forAirline keeps it where it is until then)
+    for (const id of Object.keys(game.airlines)) { const al = game.airlines[id]; if (al.fallback && al.term && !al.term2) this.moveHome(id, short); }
     let moved = 0;
-    const stuck = Object.keys(game.airlines).filter((id) => { const al = game.airlines[id]; return al.term && short.some((s) => s.term === al.term) && !(calm && al.mood >= GROW_MOOD); })
+    const stuck =Object.keys(game.airlines).filter((id) => { const al = game.airlines[id]; return al.term && short.some((s) => s.term === al.term) && !(calm && al.mood >= GROW_MOOD); })
       .sort((a, b) => game.airlines[b].flights - game.airlines[a].flights || (a < b ? -1 : 1));
     for (const id of stuck) { if (moved >= AIRLINE_MOVES_MONTH) break; if (this.move(id, short, true)) moved++; }
     const grow = !calm ? [] : Object.keys(game.airlines).filter((id) => {

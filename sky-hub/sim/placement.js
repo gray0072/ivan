@@ -168,7 +168,9 @@ function needsWarnings(type, fp, dir, self) {
       const own = d.onApron ? rectTiles(fp.x, fp.y, fp.x + fp.w - 1, fp.y + fp.h - 1) : [];
       const ring = ringTiles(fp);
       const linked = own.some(([x, y]) => run.taxiLinked[idx(x, y)]) || ring.some(([x, y]) => run.taxiLinked[idx(x, y)]);
-      if (!linked) out.push(tr('Not connected to a runway'));
+      // (round 9 · 5) a building beside no paving at all (the fuel farm, the fire station) says what to draw, not "a runway": the newcomer read it as "move the runway"
+      const paved = d.onApron || ring.some(([x, y]) => game.layer[idx(x, y)] === L_TAXIWAY || game.layer[idx(x, y)] === L_APRON);
+      if (!linked) out.push(paved ? tr('Not connected to a runway') : tr('No taxiway or apron next to it: draw a taxiway to it'));
     } else if (need === 'apron') {
       if (!ringTiles(fp).some(([x, y]) => game.layer[idx(x, y)] === L_APRON)) out.push(tr('No apron next to it'));
     } else if (need === 'airside') {
@@ -482,6 +484,37 @@ function placeCheck(toolId, o) {
   if (tool.type === 'terminal') return checkTerminal(tool.kind, o);
   if (tool.drag) return checkTiles(tool, tool.drag === 'line' ? lineTiles(o.x0, o.y0, o.x1, o.y1) : rectTiles(o.x0, o.y0, o.x1, o.y1), !!o.buy);
   return checkBuilding(tool.type, o);
+}
+
+// (round 9 · 5: "set the fuel farm by the apron" had no free place on the minimal airport, and the newcomer tried every tile) the nearest place to the paving
+// where a building of tool `toolId` stands on land already yours and works at once (no warning): { x, y, dir } or null — the asks' Show me goes there,
+// and with null the ask says to draw a taxiway out first. Only the tiles within SPOT_REACH of a taxiway or the apron are tried
+function spotFor(toolId) {
+  const tool = TOOL_BY_ID[toolId];
+  if (!game || !tool || tool.drag || tool.type === 'runway' || tool.type === 'terminal') return null;
+  updateLinks();
+  const near = new Uint8Array(game.W * game.H);
+  for (let y = 0; y < game.H; y++) for (let x = 0; x < game.W; x++) {
+    if (!run.taxiLinked[idx(x, y)]) continue;
+    for (let dy = -SPOT_REACH; dy <= SPOT_REACH; dy++) for (let dx = -SPOT_REACH; dx <= SPOT_REACH; dx++) {
+      const u = x + dx, v = y + dy;
+      if (u >= 0 && v >= 0 && u < game.W && v < game.H) near[idx(u, v)] = 1;
+    }
+  }
+  const T = game.buildings.find((b) => b.type === 'terminal'), cx = T ? T.x + T.w / 2 : game.W / 2, cy = T ? T.y + T.h / 2 : game.H / 2;
+  let best = null;
+  for (let y = 0; y < game.H; y++) for (let x = 0; x < game.W; x++) {
+    if (!near[idx(x, y)]) continue;
+    const d = Math.hypot(x - cx, y - cy);
+    if (best && d >= best.d) continue;
+    for (let dir = 0; dir < 4; dir++) {
+      // (it works there: nothing it needs is missing, it faces its pavement; a clearing of a few trees is fine, a hill to level or water to fill is not)
+      const c = checkBuilding(tool.type, { x, y, dir }, { ignoreMoney: true });
+      if (c.ok && c.fp && !needsWarnings(tool.type, c.fp, c.fp.dir).length && !Facing.note(tool.type, c.fp, c.fp.dir)
+        && !(c.total > BUILDINGS[tool.type].price * priceMul() * SPOT_EXTRA_MAX)) { best = { x, y, dir, d }; break; }
+    }
+  }
+  return best && { x: best.x, y: best.y, dir: best.dir };
 }
 
 // a building on its footprint (not a runway, a terminal or a tile layer)
