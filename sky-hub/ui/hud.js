@@ -399,7 +399,7 @@ const Hud = (() => {
 
   function setVisible(on) {
     el('hud').hidden = !on;
-    if (!on) { el('noiseLegend').hidden = true; el('bottleLegend').hidden = true; clearBanner(); popClose(); }
+    if (!on) { el('noiseLegend').hidden = true; el('modeLegend').hidden = true; clearBanner(); popClose(); }
     refresh();
   }
 

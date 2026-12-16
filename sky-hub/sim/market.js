@@ -82,13 +82,8 @@ const Market = {
   bottlenecks() {
     const fl = this.flights().filter((f) => f.st !== 'diverted' && f.st !== 'cancelled');
     const H0 = Math.floor(DAY_START / 60), H1 = Math.ceil(DAY_END / 60), out = [];
-    const hours = () => new Array(24).fill(0);
-    const add = (arr, a, z, n) => { for (let t = a; t < z; t += 15) { const h = Math.floor(t / 60); if (h >= 0 && h < 24) arr[h] += n * 15 / 60; } };
-    // the runway: movements an hour (session 4: of every flight planned — one cancelled or diverted for want of a slot
-    // still wanted the runway, so a full runway shows short and the airlines stop growing onto it)
-    const moves = hours();
-    for (const f of this.flights()) { if (f.eta !== null) moves[Math.floor(f.eta / 60)]++; moves[Math.floor(f.std / 60)]++; }
-    this.short(out, 'runway', null, moves, () => Runways.capacity(), H0, H1);
+    // the runway: movements an hour (moveHours)
+    this.short(out, 'runway', null, this.moveHours(), () => Runways.capacity(), H0, H1);
     out.push(...this.queue());
     // (round 4b · I6) a runway no taxiway joins to a stand carries no flights and adds no capacity: named, not counted as a full runway
     for (const b of Runways.idle()) out.push({ res: 'noTaxi', term: null, hours: [], need: 0, have: 0, text: tr('{name} has no taxiway to a stand', { name: Runways.label(b) }) });
@@ -100,17 +95,9 @@ const Market = {
         out.push({ res: 'lights', term: null, hours: dark, need: 0, have: 0 });
       }
     }
-    // the stands by code: an aircraft needs a stand of its code or bigger
-    const on = { C: hours(), E: hours(), F: hours() };
-    for (const f of fl) {
-      if (f.eta === null || f.eta === undefined) continue;
-      const code = AIRCRAFT[f.type].code;
-      for (const c of STAND_CODES) if (STAND_CODES.indexOf(c) <= STAND_CODES.indexOf(code)) add(on[c], f.eta + TAXI_STD, f.std, 1);
-    }
-    const sc = Stands.counts();
-    this.short(out, 'standC', null, on.C, () => sc.C + sc.E + sc.F, H0, H1);
-    this.short(out, 'standE', null, on.E, () => sc.E + sc.F, H0, H1);
-    this.short(out, 'standF', null, on.F, () => sc.F, H0, H1);
+    // the stands by code: an aircraft needs a stand of its code or bigger (standHours, standCap)
+    const on = this.standHours(fl);
+    for (const c of STAND_CODES) this.short(out, 'stand' + c, null, on[c], () => this.standCap(c), H0, H1);
     // each terminal: check-in, security, passport control, its passengers an hour, the bags
     for (const b of Terminal.list()) {
       const { ci, sec, pp, all, bags } = this.termHours(b, fl);
@@ -122,6 +109,32 @@ const Market = {
     }
     for (const s of out) s.text = this.shortText(s);
     return out;
+  },
+  // (round 7 · М: pulled out of bottlenecks() unchanged, so that the Load map mode (sim/load.js) shows the same numbers) the runway's movements by hour
+  // of the day — of every flight planned (session 4: one cancelled or diverted for want of a slot still wanted the runway, so a full runway shows short
+  // and the airlines stop growing onto it)
+  moveHours() {
+    const moves = new Array(24).fill(0);
+    for (const f of this.flights()) { if (f.eta !== null) moves[Math.floor(f.eta / 60)]++; moves[Math.floor(f.std / 60)]++; }
+    return moves;
+  },
+  // … the aircraft on the stands by hour, for each stand code: { C, E, F } (an aircraft needs a stand of its code or bigger, so a code E aircraft counts in C
+  // and E); `fl` the flights neither diverted nor cancelled
+  standHours(fl) {
+    const hours = () => new Array(24).fill(0);
+    const add = (arr, a, z, n) => { for (let t = a; t < z; t += 15) { const h = Math.floor(t / 60); if (h >= 0 && h < 24) arr[h] += n * 15 / 60; } };
+    const on = { C: hours(), E: hours(), F: hours() };
+    for (const f of fl) {
+      if (f.eta === null || f.eta === undefined) continue;
+      const code = AIRCRAFT[f.type].code;
+      for (const c of STAND_CODES) if (STAND_CODES.indexOf(c) <= STAND_CODES.indexOf(code)) add(on[c], f.eta + TAXI_STD, f.std, 1);
+    }
+    return on;
+  },
+  // … the stands an aircraft of code `c` can use (its code or bigger)
+  standCap(c) {
+    const sc = Stands.counts();
+    return STAND_CODES.slice(STAND_CODES.indexOf(c)).reduce((s, k) => s + sc[k], 0);
   },
   // (round 6 · group 3: pulled out of bottlenecks() unchanged, so that a terminal's card can show the same load) the passengers an hour at each of
   // a terminal's resources, by hour of the day, for the flights `fl`: { ci check-in, sec security, pp passport, all the hall, bags }
@@ -279,7 +292,8 @@ const Market = {
     return { demand: Math.round(d.total), served, seg, short, attract: this.attract(), line: this.line(d.total, served, short) };
   },
   // (round 7 · Д+Е, rules 6 and 9: the bottlenecks have one home, Development's block) the bottlenecks as rows, each with its way out: → { head ("Served 23 100 of
-  // 50 800 a day"), rows: [{ label (a terminal, or '' for the runway and the stands), text ("passport 10:30–19:30"), way ("more booths") }], wait: [a line for
+  // 50 800 a day"), rows: [{ label (a terminal, or '' for the runway and the stands), text ("passport 10:30–19:30"), way ("more booths"), pct, state (its load,
+  // Load.of — none for the lights, a taxiway or the day's queues) }], wait: [a line for
   // each kind of passengers no seat is flown for: "domestic: 16 500 passengers a day wait for flights, not for room" when its halls are not full, or "… no terminal of
   // their kind"], none: the line when nothing is short, count }
   blocks() {
@@ -289,7 +303,11 @@ const Market = {
     const DESK = { counters: tr('more counters'), lanes: tr('more lanes'), booths: tr('more booths'), bags: tr('a baggage hall') };
     const HALL = { expand: tr('expand it'), refit: tr('a refit'), another: tr('a second terminal of its kind') };
     const rows = [];
-    for (const x of short.filter((x) => !x.term)) rows.push({ label: '', text: x.text, way: PLAIN[x.res] || '' });
+    // (round 7 · М) each row with its load at the busiest hour from sim/load.js — the Load map mode's figure and the terminal card's, one home
+    const pct = (L) => (L ? { pct: L.pct, state: L.state } : {});
+    const fl = this.flights().filter((f) => f.st !== 'diverted' && f.st !== 'cancelled');
+    const plainLoad = (res) => { try { return res === 'runway' ? Load.runway() : /^stand[CEF]$/.test(res) ? Load.stands(res.slice(5), fl) : null; } catch (e) { return null; } };
+    for (const x of short.filter((x) => !x.term)) rows.push(Object.assign({ label: '', text: x.text, way: PLAIN[x.res] || '' }, pct(plainLoad(x.res))));
     const ids = [];
     for (const x of short) if (x.term && ids.indexOf(x.term) < 0) ids.push(x.term);
     for (const id of ids) {
@@ -299,7 +317,7 @@ const Market = {
         if (x.res === 'terminal' && b) { const k = this.terminalBest(b).kind; w = HALL[k] || HALL.another; }
         if (w && ways.indexOf(w) < 0) ways.push(w);
       }
-      rows.push({ label: b ? this.termLabel(b) : tr('Terminal'), text: mine.map((x) => this.resWord(x.res) + ' ' + this.hoursText(x.hours)).join(', '), way: ways.join(' / '), term: id });
+      rows.push(Object.assign({ label: b ? this.termLabel(b) : tr('Terminal'), text: mine.map((x) => this.resWord(x.res) + ' ' + this.hoursText(x.hours)).join(', '), way: ways.join(' / '), term: id }, pct(b ? Load.of(b) : null)));
     }
     // the passengers no seat is flown for: for want of flights (their halls are not full) or of a terminal of their kind
     const KIND = { dom: 'dom', intl: 'intl', charter: 'intl', lcc: 'lcc' }, wait = [];

@@ -757,6 +757,9 @@ const NOTIFY_CRITICAL_GAP_S = 1.5; // a critical sound (an accident, money out, 
 const SYSDOWN_MAX_S = 0.6;         // the longest the system failure's sound may be (it was a 2.3 s sad trombone); tools/notify-check.js
 // playtest round 6 · group 3: showing prices, reasons and benefits (sim/lacks.js, sim/buildinfo.js, ui/buildinfo.js, the terminal card's load)
 const LOAD_MID = 0.75;          // a terminal's resource (check-in, security, passport, hall, baggage) is amber from this share of its capacity at the busiest hour, red from SHORT_SHARE (sim/market.js)
+// round 7 · М: the Load map mode (sim/load.js, ui/mapmodes.js) — every building's load on that one scale (green, amber from LOAD_MID, red above SHORT_SHARE)
+const LOAD_PCT_MAX = 300;       // a load is shown as at most this many % (a terminal with no desk open would be "900 %")
+const LOAD_FUEL_DRIVE_MIN = 6;  // game minutes a fuel truck drives to a stand and back, added to each fuelling in the fuel farm's load
 // playtest round 6 · group 5: buying in bulk (sim/terminal.js buyPlan, sim/placement.js upgradePlan, sim/actions.js buyDesks / upgradeMany / bridges) and the Development screen's advice (sim/advice.js)
 const BULK_STEP = 10;           // the middle step of the one buy button (round 7 · Д+Е, rule 13): "Buy all (N)" when the money covers all, else "Buy 10" when it covers this many, else "Buy 1"
 const ADVICE_TOP = 3;           // "Best things to do now": how many recommendations the Development screen shows

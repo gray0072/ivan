@@ -485,7 +485,7 @@ const TEXT_SV = {
   "Maintenance crew": "Underhållslag",
   "Maintenance on time: the systems break down less often.": "Underhåll i tid: systemen går sönder mer sällan.",
   "Many tasks: slowed down (Easy)": "Många uppgifter: inbromsat (Lätt)",
-  "Map modes: noise, queues, bottlenecks": "Kartlägen: buller, köer, flaskhalsar",
+  "Map modes: noise, queues, load, bottlenecks": "Kartlägen: buller, köer, belastning, flaskhalsar",
   "March": "Mars",
   "May": "Maj",
   "Medical landing": "Sjukvårdslandning",
@@ -1173,7 +1173,7 @@ const TEXT_SV = {
   "🏆 Records": "🏆 Rekord",
   "🏢 Roofless: the buildings from inside (R)": "🏢 Utan tak: byggnaderna inifrån (R)",
   "🐢 🐇 Pace": "🐢 🐇 Tempo",
-  "👂 <b>Noise</b>: where the runways are loud over houses · ⏳ <b>Queues</b>: the waits in each terminal · 🚧 <b>Bottlenecks</b>: what the busy hours lack · 🏢 <b>Roofless</b>: the terminals and the service buildings from inside.": "👂 <b>Buller</b>: där banorna låter över husen · ⏳ <b>Köer</b>: väntan i varje terminal · 🚧 <b>Flaskhalsar</b>: vad de tätaste timmarna saknar · 🏢 <b>Utan tak</b>: terminaler och servicebyggnader inifrån.",
+  "👂 <b>Noise</b>: where the runways are loud over houses · ⏳ <b>Queues</b>: the waits in each terminal · 📊 <b>Load</b>: how full each building is at the busiest hour · 🚧 <b>Bottlenecks</b>: what the busy hours lack · 🏢 <b>Roofless</b>: the terminals and the service buildings from inside.": "👂 <b>Buller</b>: där banorna låter över husen · ⏳ <b>Köer</b>: väntan i varje terminal · 📊 <b>Belastning</b>: hur fullt varje byggnad är under den mest belastade timmen · 🚧 <b>Flaskhalsar</b>: vad de tätaste timmarna saknar · 🏢 <b>Utan tak</b>: terminaler och servicebyggnader inifrån.",
   "👂 Noise: no houses in the footprint": "👂 Buller: inga hus i bullerzonen",
   "👂 Noise: no runway yet": "👂 Buller: ingen bana än",
   "👂 Noise: {n} town tiles hit, about {h} houses": "👂 Buller: {n} stadsruta drabbad, omkring {h} hus|👂 Buller: {n} stadsrutor drabbade, omkring {h} hus",
@@ -1748,7 +1748,6 @@ const TEXT_SV = {
   "Costs {price}, and {month} a month with one more member of staff": "Kostar {price}, och {month} i månaden med en anställd till",
   "It earns nothing by itself: a stand next to a terminal is a contact stand without it (no apron bus, no walk for the passengers); the bridge only speeds the boarding up. It is worth buying for the long-haul airlines.": "Den tjänar inget själv: en uppställningsplats vid en terminal är en kontaktplats även utan den (ingen plattformsbuss, ingen promenad för passagerarna); bryggan snabbar bara på ombordstigningen. Den är värd att köpa för långdistansbolagen.",
   "The bank lends nothing more now: the loan has reached its limit of {money}.": "Banken lånar inte ut mer nu: lånet har nått sin gräns på {money}.",
-  "Load at the busiest hour: {what}": "Belastning under den mest belastade timmen: {what}",
   "Contact stands": "Kontaktplatser", // context: aircraft stands right next to the terminal, where passengers walk to the plane (no bus)
   "{n} · {m} with a jet bridge": "{n} · {m} med flygbrygga",
   "Load at the busiest hour": "Belastning under den mest belastade timmen",
@@ -2173,4 +2172,23 @@ const TEXT_SV = {
   "Neighbours: less than +1 now, few flights over {h} house|Neighbours: less than +1 now, few flights over {h} houses": "Grannar: mindre än +1 nu, få flyg över {h} hus|Grannar: mindre än +1 nu, få flyg över {h} hus",
   "Every night it moves toward {n}": "Varje natt rör den sig mot {n}", // context: in the meters' pop-up: the score moves a little every night toward this value, set by its parts
   "Not much now: the noise over houses takes only {n} Neighbours point|Not much now: the noise over houses takes only {n} Neighbours points": "Inte mycket nu: bullret över husen tar bara {n} Grannar-poäng|Inte mycket nu: bullret över husen tar bara {n} Grannar-poäng",
+  // round 7 · М: the Load map mode
+  "📊 Load at the busiest hour · tap a building": "📊 Belastning under den mest belastade timmen · tryck på en byggnad",
+  "⏳ Queues now, minutes: 🧳 check-in · 🛂 security": "⏳ Köer nu, minuter: 🧳 incheckning · 🛂 säkerhetskontroll",
+  "⏳ Queues now, minutes: 🧳 check-in · 🛂 security · 🛃 passport control": "⏳ Köer nu, minuter: 🧳 incheckning · 🛂 säkerhetskontroll · 🛃 passkontroll",
+  "Load": "Belastning", // context: a map mode: how full each building is at the busiest hour, in %
+  "no queue": "ingen kö", // context: a terminal's badge in the Queues map mode: nobody waits now
+  "📊 Load at the busiest hour: green fine · amber filling up · red short — tap a building": "📊 Belastning under den mest belastade timmen: grönt räcker · gult fylls · rött räcker inte — tryck på en byggnad",
+  "No flights yet: nothing to load it.": "Inga flyg än: inget belastar den.",
+  "movements": "starter och landningar", // context: the tightest part of a runway or the tower in the Load map mode: take-offs and landings an hour
+  "{n} movements an hour at {h}, the runways take {m}": "{n} starter och landningar i timmen kl. {h}, banorna klarar {m}",
+  "no taxiway": "ingen taxibana", // context: a runway's label in the Load map mode: no taxiway joins it to a stand
+  "{code} stands": "{code}-platser", // context: the stands of a code (C, E, F) in the Load map mode
+  "At {h}: {n} aircraft on {m} stands of code {code} or bigger": "Kl. {h}: {n} flygplan på {m} platser av kod {code} eller större",
+  "cars": "bilar", // context: the tightest part of a car park in the Load map mode
+  "{n} cars a day want a place, the car parks hold {m}": "{n} bilar om dagen vill ha en plats, parkeringarna rymmer {m}",
+  "fuel trucks": "tankbilar", // context: the tightest part of the fuel farm in the Load map mode: its trucks
+  "At {h} the planes need {m} min of fuelling an hour": "Kl. {h} behöver planen {m} min tankning i timmen",
+  "{n} fuel truck has {m} min|{n} fuel trucks have {m} min": "{n} tankbil har {m} min|{n} tankbilar har {m} min",
+  "{n} bags an hour at {h}, the baggage takes {m}": "{n} väskor i timmen kl. {h}, bagagehanteringen klarar {m}",
 };

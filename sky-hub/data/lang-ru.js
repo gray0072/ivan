@@ -485,7 +485,7 @@ const TEXT_RU = {
   "Maintenance crew": "Ремонтная бригада",
   "Maintenance on time: the systems break down less often.": "Обслуживание вовремя: системы ломаются реже.",
   "Many tasks: slowed down (Easy)": "Много задач: время замедлено (Лёгкая)",
-  "Map modes: noise, queues, bottlenecks": "Режимы карты: шум, очереди, узкие места",
+  "Map modes: noise, queues, load, bottlenecks": "Режимы карты: шум, очереди, загрузка, узкие места",
   "March": "Март",
   "May": "Май",
   "Medical landing": "Медицинская посадка",
@@ -1173,7 +1173,7 @@ const TEXT_RU = {
   "🏆 Records": "🏆 Рекорды",
   "🏢 Roofless: the buildings from inside (R)": "🏢 Без крыш: здания изнутри (R)",
   "🐢 🐇 Pace": "🐢 🐇 Темп",
-  "👂 <b>Noise</b>: where the runways are loud over houses · ⏳ <b>Queues</b>: the waits in each terminal · 🚧 <b>Bottlenecks</b>: what the busy hours lack · 🏢 <b>Roofless</b>: the terminals and the service buildings from inside.": "👂 <b>Шум</b>: где полосы шумят над домами · ⏳ <b>Очереди</b>: ожидание в каждом терминале · 🚧 <b>Узкие места</b>: чего не хватает в часы пик · 🏢 <b>Без крыш</b>: терминалы и служебные здания изнутри.",
+  "👂 <b>Noise</b>: where the runways are loud over houses · ⏳ <b>Queues</b>: the waits in each terminal · 📊 <b>Load</b>: how full each building is at the busiest hour · 🚧 <b>Bottlenecks</b>: what the busy hours lack · 🏢 <b>Roofless</b>: the terminals and the service buildings from inside.": "👂 <b>Шум</b>: где полосы шумят над домами · ⏳ <b>Очереди</b>: ожидание в каждом терминале · 📊 <b>Загрузка</b>: насколько заполнено каждое здание в самый напряжённый час · 🚧 <b>Узкие места</b>: чего не хватает в часы пик · 🏢 <b>Без крыш</b>: терминалы и служебные здания изнутри.",
   "👂 Noise: no houses in the footprint": "👂 Шум: в зоне шума нет домов",
   "👂 Noise: no runway yet": "👂 Шум: полосы пока нет",
   "👂 Noise: {n} town tiles hit, about {h} houses": "👂 Шум: задето клеток города — {n}, домов — около {h}",
@@ -1748,7 +1748,6 @@ const TEXT_RU = {
   "Costs {price}, and {month} a month with one more member of staff": "Стоит {price}, и {month} в месяц с ещё одним сотрудником",
   "It earns nothing by itself: a stand next to a terminal is a contact stand without it (no apron bus, no walk for the passengers); the bridge only speeds the boarding up. It is worth buying for the long-haul airlines.": "Сам по себе он ничего не зарабатывает: стоянка рядом с терминалом и без него контактная (без перронного автобуса, без пешей прогулки); телетрап лишь ускоряет посадку. Его стоит покупать ради дальнемагистральных авиакомпаний.",
   "The bank lends nothing more now: the loan has reached its limit of {money}.": "Банк больше ничего не даст: кредит достиг предела в {money}.",
-  "Load at the busiest hour: {what}": "Загрузка в самый напряжённый час: {what}",
   "Contact stands": "Контактные стоянки", // context: aircraft stands right next to the terminal, where passengers walk to the plane (no bus)
   "{n} · {m} with a jet bridge": "{n} · с телетрапом: {m}",
   "Load at the busiest hour": "Загрузка в самый напряжённый час",
@@ -2173,4 +2172,23 @@ const TEXT_RU = {
   "Neighbours: less than +1 now, few flights over {h} house|Neighbours: less than +1 now, few flights over {h} houses": "Соседи: меньше +1 сейчас, над {h} домом мало рейсов|Соседи: меньше +1 сейчас, над {h} домами мало рейсов|Соседи: меньше +1 сейчас, над {h} домами мало рейсов",
   "Every night it moves toward {n}": "Каждую ночь движется к {n}", // context: in the meters' pop-up: the score moves a little every night toward this value, set by its parts
   "Not much now: the noise over houses takes only {n} Neighbours point|Not much now: the noise over houses takes only {n} Neighbours points": "Пока немного: шум над домами отнимает всего {n} очко Соседей|Пока немного: шум над домами отнимает всего {n} очка Соседей|Пока немного: шум над домами отнимает всего {n} очков Соседей",
+  // round 7 · М: the Load map mode
+  "📊 Load at the busiest hour · tap a building": "📊 Загрузка в час пик · нажмите на здание",
+  "⏳ Queues now, minutes: 🧳 check-in · 🛂 security": "⏳ Очереди сейчас, минуты: 🧳 регистрация · 🛂 досмотр",
+  "⏳ Queues now, minutes: 🧳 check-in · 🛂 security · 🛃 passport control": "⏳ Очереди сейчас, минуты: 🧳 регистрация · 🛂 досмотр · 🛃 паспортный контроль",
+  "Load": "Загрузка", // context: a map mode: how full each building is at the busiest hour, in %
+  "no queue": "без очереди", // context: a terminal's badge in the Queues map mode: nobody waits now
+  "📊 Load at the busiest hour: green fine · amber filling up · red short — tap a building": "📊 Загрузка в самый напряжённый час: зелёный — хватает · жёлтый — заполняется · красный — не хватает. Нажмите на здание",
+  "No flights yet: nothing to load it.": "Рейсов пока нет: загружать нечем.",
+  "movements": "взлёты и посадки", // context: the tightest part of a runway or the tower in the Load map mode: take-offs and landings an hour
+  "{n} movements an hour at {h}, the runways take {m}": "В {h} взлётов и посадок за час: {n}, полосы принимают {m}",
+  "no taxiway": "нет рулёжки", // context: a runway's label in the Load map mode: no taxiway joins it to a stand
+  "{code} stands": "стоянки {code}", // context: the stands of a code (C, E, F) in the Load map mode
+  "At {h}: {n} aircraft on {m} stands of code {code} or bigger": "В {h}: самолётов — {n}, стоянок {code} и больше — {m}",
+  "cars": "машины", // context: the tightest part of a car park in the Load map mode
+  "{n} cars a day want a place, the car parks hold {m}": "Машин в день, которым нужно место: {n}, парковки вмещают {m}",
+  "fuel trucks": "топливозаправщики", // context: the tightest part of the fuel farm in the Load map mode: its trucks
+  "At {h} the planes need {m} min of fuelling an hour": "В {h} самолётам нужно {m} мин заправки за час",
+  "{n} fuel truck has {m} min|{n} fuel trucks have {m} min": "у {n} заправщика есть {m} мин|у {n} заправщиков есть {m} мин|у {n} заправщиков есть {m} мин",
+  "{n} bags an hour at {h}, the baggage takes {m}": "В {h} багажа за час: {n}, багажная служба справляется с {m}",
 };

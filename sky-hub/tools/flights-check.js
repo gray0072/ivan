@@ -241,7 +241,7 @@ function tests() {
   game.money = 1e12;
   check('I8 enough money: the short hold-up text', /^No terminal of the international kind: its passengers have nowhere to fly from, build one$/.test(Ranks.holdup()), Ranks.holdup());
   game.money = 15 * MIO; game.loan = 0;
-  check('I8 not enough: price, money and what the bank gives', /One costs .*, you have 15\s+M, the bank gives \d+/.test(Ranks.holdup()) || /the bank gives no more/.test(Ranks.holdup()), Ranks.holdup());
+  check('I8 not enough: price, money and what the bank gives', /Needs 120\s+M: you have 15\s+M, 105\s+M short/.test(Ranks.holdup()) && /bank/.test(Ranks.holdup()), Ranks.holdup());
   Market.bottlenecks = realBn; Market.unserved = realUn;
 
   // ── I7: the rank estimate reads the year's passengers, not the last three months against the three before ──

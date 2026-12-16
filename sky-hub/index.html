@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest?v=2">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <meta name="theme-color" content="#13202c">
-<link rel="stylesheet" href="styles.css?v=27">
+<link rel="stylesheet" href="styles.css?v=28">
 </head>
 <body>
 <canvas id="map"></canvas>
@@ -40,7 +40,7 @@
     <button class="round" id="roofBtn" data-i18n-title="Roofless: the buildings from inside (R)">
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 9.5 12 4l9 5.5-1.2 1.6L12 6.4l-7.8 4.7z" opacity="0.45"/><path d="M4.5 13h15v7.5h-15zM6.5 15v3.5h3V15zm8 0v3.5h3V15z" fill-rule="evenodd"/></svg>
     </button>
-    <button class="round" id="modeBtn" data-i18n-title="Map modes: noise, queues, bottlenecks">🗺️</button>
+    <button class="round" id="modeBtn" data-i18n-title="Map modes: noise, queues, load, bottlenecks">🗺️</button>
     <button class="round" id="pauseBtn" data-i18n-title="Menu (Esc)">☰</button>
   </div>
 </div>
@@ -50,6 +50,7 @@
 <div id="modeMenu" hidden>
   <button data-mode="noise"><span>👂</span> <span data-i18n>Noise</span> <small>N</small></button>
   <button data-mode="queues"><span>⏳</span> <span data-i18n>Queues</span></button>
+  <button data-mode="load"><span>📊</span> <span data-i18n>Load</span></button>
   <button data-mode="bottlenecks"><span>🚧</span> <span data-i18n>Bottlenecks</span></button>
   <button data-mode="roofless"><span>🏢</span> <span data-i18n>Roofless</span> <small>R</small></button>
 </div>
@@ -61,7 +62,7 @@
 <div id="hint" hidden></div>
 <div id="tip"></div>
 <div id="noiseLegend" hidden></div>
-<div id="bottleLegend" hidden></div>
+<div id="modeLegend" hidden></div>
 <div id="nightCard" hidden></div>
 
 <div id="askBox" hidden></div>
@@ -203,7 +204,7 @@
       <div><b data-i18n>Phone and tablet</b>
         <p data-i18n>Tap to build or open a card; hold for a card. Drag one finger to draw a line or move the map, pinch two to zoom. A big building first stands as a ghost: ⟳ turns it, ✔ builds it. Drag a plane from the tray onto a stand.</p></div>
       <div><b data-i18n>🗺️ Map modes</b>
-        <p data-i18n>👂 <b>Noise</b>: where the runways are loud over houses · ⏳ <b>Queues</b>: the waits in each terminal · 🚧 <b>Bottlenecks</b>: what the busy hours lack · 🏢 <b>Roofless</b>: the terminals and the service buildings from inside.</p></div>
+        <p data-i18n>👂 <b>Noise</b>: where the runways are loud over houses · ⏳ <b>Queues</b>: the waits in each terminal · 📊 <b>Load</b>: how full each building is at the busiest hour · 🚧 <b>Bottlenecks</b>: what the busy hours lack · 🏢 <b>Roofless</b>: the terminals and the service buildings from inside.</p></div>
       <div><b data-i18n>🐢 🐇 Pace</b>
         <p data-i18n>Time runs slowly (🐢) while you have tasks and fast (🐇) when there is nothing to do; the day's end (🌙) and the wait for the first flights (⏳) pass quickly. The more the airport runs itself, the faster the months go.</p></div>
     </div>
@@ -233,7 +234,7 @@
 
 <script src="data/icons.js?v=11"></script>
 <script src="core/icons.js?v=1"></script>
-<script src="constants.js?v=32"></script>
+<script src="constants.js?v=33"></script>
 <script src="data/countries.js?v=5"></script>
 <script src="data/sites.js?v=6"></script>
 <script src="data/names.js?v=1"></script>
@@ -251,8 +252,8 @@
 <script src="data/programmes.js?v=1"></script>
 <script src="data/service.js?v=2"></script>
 <script src="data/notify.js?v=6"></script>
-<script src="data/lang-ru.js?v=28"></script>
-<script src="data/lang-sv.js?v=28"></script>
+<script src="data/lang-ru.js?v=29"></script>
+<script src="data/lang-sv.js?v=29"></script>
 <script src="core/utils.js?v=1"></script>
 <script src="core/keepscroll.js?v=1"></script>
 <script src="core/events.js?v=1"></script>
@@ -274,7 +275,7 @@
 <script src="sim/calendar.js?v=7"></script>
 <script src="sim/loans.js?v=4"></script>
 <script src="sim/meters.js?v=9"></script>
-<script src="sim/market.js?v=11"></script>
+<script src="sim/market.js?v=12"></script>
 <script src="sim/airlines.js?v=11"></script>
 <script src="sim/schedule.js?v=5"></script>
 <script src="sim/runways.js?v=5"></script>
@@ -297,6 +298,7 @@
 <script src="sim/checkpoints.js?v=3"></script>
 <script src="sim/invest.js?v=6"></script>
 <script src="sim/buildinfo.js?v=7"></script>
+<script src="sim/load.js?v=1"></script>
 <script src="sim/advice.js?v=10"></script>
 <script src="sim/month.js?v=9"></script>
 <script src="sim/actions.js?v=15"></script>
@@ -322,22 +324,22 @@
 <script src="render/map.js?v=10"></script>
 <script src="ui/screens.js?v=11"></script>
 <script src="ui/newgame.js?v=7"></script>
-<script src="ui/hud.js?v=15"></script>
+<script src="ui/hud.js?v=16"></script>
 <script src="ui/nightreport.js?v=17"></script>
 <script src="ui/buildbar.js?v=13"></script>
 <script src="ui/buildinfo.js?v=5"></script>
-<script src="ui/terminalcard.js?v=12"></script>
+<script src="ui/terminalcard.js?v=13"></script>
 <script src="ui/cards.js?v=17"></script>
 <script src="ui/placing.js?v=14"></script>
 <script src="ui/tray.js?v=7"></script>
-<script src="ui/mapmodes.js?v=4"></script>
+<script src="ui/mapmodes.js?v=5"></script>
 <script src="ui/airlines.js?v=12"></script>
 <script src="ui/people.js?v=10"></script>
 <script src="ui/opscenter.js?v=10"></script>
 <script src="ui/services.js?v=1"></script>
 <script src="ui/finance.js?v=16"></script>
 <script src="ui/programmes.js?v=9"></script>
-<script src="ui/development.js?v=15"></script>
+<script src="ui/development.js?v=16"></script>
 <script src="ui/ranks.js?v=9"></script>
 <script src="ui/asks.js?v=12"></script>
 <script src="ui/news.js?v=8"></script>

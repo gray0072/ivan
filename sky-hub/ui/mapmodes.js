@@ -1,20 +1,28 @@
 'use strict';
 
-// Sky Hub — the map's modes (SPEC.md › Screens › Game: "Map modes: noise, queues, bottlenecks, roofless"): one of
-// Noise (key N: the runways' noise footprints, session 1), Queues (a badge over each terminal with its check-in,
-// security and passport waits in minutes, green / amber / red) and Bottlenecks (the places of the bottleneck line
-// outlined on the map, one line in a legend: served of demand, how many, and the list's place — Development; round 7 · Д+Е), picked from the 🗺️ button's little menu; and the
-// roofless view (key R, its own button) on top of any of them: the terminals drawn with their roof off, the crowds
-// inside. The badges are page elements placed over the map every frame. game.js reads MapModes.view() for the map.
+// Sky Hub — the map's modes (SPEC.md › Screens › Game: "Map modes: noise, queues, load, bottlenecks, roofless"): one of
+// Noise (key N: the runways' noise footprints, session 1), Queues (a badge over each terminal with the check-in, security and passport
+// waits now in minutes — only the ones that are queuing, green / amber / red — and a one-line legend of the icons), Load (round 7 · М: a
+// label over every building with a load — the terminals, the runways, the stands of each code, the car parks, the fuel farm, the baggage
+// halls, the tower — its load at the busiest hour in %, green / amber / red, and its tightest part when it is filling up; a tap opens the
+// building's card; the figures are sim/load.js's, the same as on the terminal's card and in Development) and Bottlenecks (the places of the
+// bottleneck line outlined on the map, one line in a legend: served of demand, how many, and the list's place — Development; round 7 · Д+Е),
+// picked from the 🗺️ button's little menu; and the roofless view (key R, its own button) on top of any of them: the terminals drawn with
+// their roof off, the crowds inside. The badges are page elements placed over the map every frame. game.js reads MapModes.view() for the map.
 
 const MapModes = (() => {
   const el = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   const labels = el('mapLabels');
   const menu = el('modeMenu');
-  let mode = null;          // null | 'noise' | 'queues' | 'bottlenecks'
+  const legend = el('modeLegend');
+  // (as ui/hints.js and ui/tray.js) a phone gets the legends' short form: one line under the HUD, not two over the labels
+  const phone = () => isCoarsePointer || window.innerHeight < 520 || window.innerWidth < 760;
+  let mode = null;          // null | 'noise' | 'queues' | 'load' | 'bottlenecks'
   let roofless = false;
   let short = [], shortT = -1e9, line = '';
-  const badges = new Map(); // terminal id → element
+  let loads = [], loadT = -1e9;
+  const badges = new Map(); // building id → element (the Queues or the Load mode's)
 
   function set(m) {
     mode = mode === m ? null : m;
@@ -27,12 +35,17 @@ const MapModes = (() => {
     el('roofBtn').classList.toggle('on', roofless);
     menu.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode || (b.dataset.mode === 'roofless' && roofless)));
     Hud.noiseLegend(mode === 'noise');
-    if (mode !== 'queues') clearBadges();
-    if (mode !== 'bottlenecks') el('bottleLegend').hidden = true;
-    shortT = -1e9;
+    clearBadges();
+    if (mode !== 'bottlenecks' && mode !== 'queues' && mode !== 'load') legend.hidden = true;
+    shortT = -1e9; loadT = -1e9;
   }
   function clearBadges() { for (const b of badges.values()) b.remove(); badges.clear(); }
   function reset() { mode = null; roofless = false; menu.hidden = true; sync(); }
+  function setLegend(cls, text) {
+    if (legend.className !== cls) legend.className = cls;
+    if (legend.textContent !== text) legend.textContent = text;
+    legend.hidden = false;
+  }
 
   el('modeBtn').addEventListener('click', (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; Sfx.click(); });
   menu.addEventListener('click', (e) => {
@@ -43,44 +56,88 @@ const MapModes = (() => {
   });
   document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !e.target.closest('#modeMenu, #modeBtn')) menu.hidden = true; });
   el('roofBtn').addEventListener('click', toggleRoofless);
+  // (round 7 · М) a tap on a building's load label opens its card
+  labels.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-card]');
+    const b = t && run.byId.get(+t.dataset.card);
+    if (!b) return;
+    BuildBar.pick(null);
+    Cards.open(b);
+    Sfx.click();
+  });
 
   // ---------- every frame ----------
   const colour = (m) => (m <= QUEUE_BADGE_OK ? 'ok' : m <= QUEUE_BADGE_BAD ? 'mid' : 'bad');
   function update(playing) {
     labels.hidden = !playing;
-    if (!playing || !game) { clearBadges(); el('bottleLegend').hidden = true; return; }
+    if (!playing || !game) { clearBadges(); legend.hidden = true; return; }
     if (mode === 'queues') queues();
+    if (mode === 'load') load();
     if (mode === 'bottlenecks') {
       const now = performance.now() / 1000;
       if (now - shortT > BOTTLENECK_REFRESH_S) {
         shortT = now;
         // (round 7 · Д+Е, rule 6) the places are outlined on the map; the legend is one line, the list lives in Development (D)
         try { const s = Market.summary(), B = Market.blocks(); short = s.short; line = B.head + ' · ' + (B.none || tr('{n} bottleneck|{n} bottlenecks', { n: B.count }) + ' · ' + tr('the list: Development (D)')); } catch (e) { short = []; line = ''; }
-        const L = el('bottleLegend');
-        if (L.textContent !== '🚧 ' + line) L.textContent = '🚧 ' + line;
-        L.hidden = false;
+        setLegend('bottle', '🚧 ' + line);
       }
     }
   }
+  // a badge over building b (made once, moved every frame); `tag` a button for a label that opens the card
+  function badge(b, tag, cls) {
+    let e = badges.get(b.id);
+    if (!e) {
+      e = document.createElement(tag); e.className = cls; labels.appendChild(e); badges.set(b.id, e);
+      if (tag === 'button') { e.type = 'button'; e.dataset.card = b.id; }
+    }
+    const [x, y] = Iso.mapToScreen(b.x + b.w / 2, b.y + b.h / 2, Airport.height(b, null) + 8);
+    e.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px) translate(-50%, -100%)';
+    return e;
+  }
+  function drop(seen) { for (const [id, e] of badges) if (!seen.has(id)) { e.remove(); badges.delete(id); } }
+  // the Queues mode: the waits now, only those that are queuing (round 7 · М: the load moved to its own mode)
   function queues() {
-    const seen = new Set();
-    for (const b of Terminal.list()) {
+    const seen = new Set(), list = Terminal.list();
+    for (const b of list) {
       seen.add(b.id);
-      let e = badges.get(b.id);
-      if (!e) { e = document.createElement('div'); e.className = 'qBadge'; labels.appendChild(e); badges.set(b.id, e); }
-      const [x, y] = Iso.mapToScreen(b.x + b.w / 2, b.y + b.h / 2, Airport.height(b, null) + 8);
-      e.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px) translate(-50%, -100%)';
+      const e = badge(b, 'div', 'qBadge');
       const w = game.day && game.phase === 'day' ? Terminal.crowd(b).waits : { checkin: 0, security: 0, passport: 0 };
       const parts = [['🧳', w.checkin], ['🛂', w.security]];
       if (Terminal.hasPassport(b)) parts.push(['🛃', w.passport]);
+      const q = parts.filter(([, m]) => Math.round(m) >= 1);
       // (round 7 · Д+Е) the terminal's number when two of its kind and size stand, as on its card and in the advice
       const no = bNumber(b);
-      let html = (no ? '<b class="qNo">' + no + '</b>' : '') + parts.map(([i, m]) => '<span class="' + colour(m) + '">' + i + ' ' + tr('{m} min', { m: Math.round(m) }) + '</span>').join('');
-      // (round 6 · group 3) the terminal's load at its busiest hour, with its queues: a glance says which one to expand
-      try { const L = Market.terminalLoad(b); if (L.rows.some((r) => r.need > 0)) html += '<span class="' + L.state + '" title="' + tr('Load at the busiest hour: {what}', { what: L.worst.label }) + '">📊 ' + Math.round(L.ratio * 100) + ' %</span>'; } catch (e) { /* no flights yet */ }
+      let html = (no ? '<b class="qNo">' + no + '</b>' : '');
+      html += q.length ? q.map(([i, m]) => '<span class="' + colour(m) + '">' + i + ' ' + tr('{m} min', { m: Math.round(m) }) + '</span>').join('') : '<span class="ok">' + esc(tr('no queue')) + '</span>';
       if (e.dataset.h !== html) { e.dataset.h = html; e.innerHTML = html; }
     }
-    for (const [id, e] of badges) if (!seen.has(id)) { e.remove(); badges.delete(id); }
+    drop(seen);
+    const pp = list.some((b) => Terminal.hasPassport(b));
+    setLegend('queues', pp ? tr('⏳ Queues now, minutes: 🧳 check-in · 🛂 security · 🛃 passport control') : tr('⏳ Queues now, minutes: 🧳 check-in · 🛂 security'));
+  }
+  // the Load mode: every building's load at the busiest hour (sim/load.js), worked out once every BOTTLENECK_REFRESH_S
+  function load() {
+    const now = performance.now() / 1000;
+    if (now - loadT > BOTTLENECK_REFRESH_S) {
+      loadT = now;
+      try { loads = Load.all(); } catch (e) { loads = []; }
+      setLegend('load', phone() ? tr('📊 Load at the busiest hour · tap a building') : tr('📊 Load at the busiest hour: green fine · amber filling up · red short — tap a building'));
+    }
+    const seen = new Set();
+    for (const L of loads) {
+      if (!run.byId.has(L.b.id)) continue;
+      seen.add(L.b.id);
+      const e = badge(L.b, 'button', 'qBadge lBadge');
+      const no = bNumber(L.b), stand = !!STAND_TYPES[L.b.type];
+      // the part beside the figure: the stands' code always, the tightest part of the others once they fill up
+      const part = L.part && (stand || L.state !== 'ok') ? '<small>' + esc(L.part) + '</small>' : '';
+      const fig = '<span class="' + L.state + '">' + (stand ? '' : '📊 ') + L.pct + NBSP + '%</span>';
+      const html = (no ? '<b class="qNo">' + no + '</b>' : '') + (stand ? part + fig : fig + part);
+      if (e.dataset.h !== html) { e.dataset.h = html; e.innerHTML = html; }
+      if (e.title !== L.detail) e.title = L.detail || '';
+      if (e.dataset.state !== L.state) e.dataset.state = L.state;
+    }
+    drop(seen);
   }
 
   // what render/map.js needs: { noise, roofless, bottlenecks }

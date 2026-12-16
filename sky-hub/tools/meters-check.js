@@ -21,7 +21,7 @@ function tests() {
   const check = (name, cond, detail) => results.push({ name, ok: !!cond, detail: cond ? '' : (detail === undefined ? '' : JSON.stringify(detail)) });
   I18N.set('en', false);
   const KEYS = ['airlines', 'passengers', 'staff', 'neighbours', 'safety', 'green'];
-  const MODES = ['noise', 'queues', 'bottlenecks'];
+  const MODES = ['noise', 'queues', 'load', 'bottlenecks'];
   // the service each part of a meter is cut by, for the parts that may be "done" (nothing left once it is integrated)
   const SVC = { birds: 'birds', security: 'security', snow: 'snow', pavement: 'maintenance', bags: 'baggage', claim: 'baggage', eff: null };
   const placeOk = (a) => {

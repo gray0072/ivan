@@ -115,7 +115,8 @@ const Development = (() => {
     try { B = Market.blocks(); } catch (e) { B = null; }
     if (!B) return '';
     let h = '<h3 id="devBlocks">' + esc(tr('Demand and bottlenecks')) + '</h3><p class="marketLine"><b>' + esc(B.head) + '</b>' + (B.none ? ' · ' + esc(B.none) : '') + '</p>';
-    if (B.rows.length) h += '<ul class="devBlocks">' + B.rows.map((r) => '<li><span class="bad">' + esc((r.label ? r.label + ': ' : '') + r.text) + '</span>' + (r.way ? ' <b>→ ' + esc(r.way) + '</b>' : '') + '</li>').join('') + '</ul>';
+    // (round 7 · М) each row's load at the busiest hour, the figure of the Load map mode and of the terminal's card (sim/load.js)
+    if (B.rows.length) h += '<ul class="devBlocks">' + B.rows.map((r) => '<li>' + (r.pct !== undefined ? '<b class="devPct ' + r.state + '">' + r.pct + NBSP + '%' + '</b> ' : '') + '<span class="bad">' + esc((r.label ? r.label + ': ' : '') + r.text) + '</span>' + (r.way ? ' <b>→ ' + esc(r.way) + '</b>' : '') + '</li>').join('') + '</ul>';
     if (B.wait.length) h += '<ul class="devBlocks wait">' + B.wait.map((w) => '<li>👥 ' + esc(w) + '</li>').join('') + '</ul>';
     // (playtest round 4 · D17) why the airlines are not coming or growing
     const hold = Airlines.holdBack();

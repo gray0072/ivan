@@ -49,8 +49,9 @@ const TerminalCard = (() => {
     let h = '';
     lastBest = null;
     let L = null;
-    if (working) { try { L = Market.terminalLoad(b); } catch (e) { L = null; } }
-    if (working && L) { lastBest = Market.terminalBest(b, L); h += bestHtml(b, lastBest); }
+    // (round 7 · М) the load from its one home, sim/load.js: the Load map mode and Development's rows show the same figure
+    if (working) { try { L = Load.terminal(b); } catch (e) { L = null; } }
+    if (working && L) { lastBest = Market.terminalBest(b, L); h += bestHtml(b, lastBest, L); }
     if (!working) {
       h += row(tr('Gates'), String(T.gates));
       return h + row(tr('Passengers an hour'), fmtNum(terminalCapacity(b)) + (b.build ? ' / ' + fmtNum(T.paxHour) : ''));
@@ -99,7 +100,7 @@ const TerminalCard = (() => {
     return h;
   }
   // the best action of terminalBest as the card's first block: the load line and one button (or a green line when nothing is short)
-  function bestHtml(b, B) {
+  function bestHtml(b, B, L) {
     if (!B || B.kind === 'none') return '';
     if (B.kind === 'ok') return '<p class="bestNow ok">✔ ' + esc(B.why) + '</p>';
     const LBL = { counters: 'Check-in counters', lanes: 'Security lanes', booths: 'Passport booths' };
@@ -117,7 +118,7 @@ const TerminalCard = (() => {
     }
     if (B.kind !== 'another') small = B.ok ? fmtMoney(B.cost) : esc(Lacks.text(B.lack || { ok: false, reason: tr('Not enough money'), cost: B.cost }));
     const ok = B.kind === 'another' ? !!act : B.ok;
-    return '<div class="bestNow ' + (Market.terminalLoad(b).state) + '"><p>' + esc(B.why) + '</p>' + (act ? '<button class="act' + (poor ? '' : ' main') + '" data-act="' + act + '"' + (ok ? '' : ' disabled') + '><span>' + esc(label) + '</span><small>' + small + '</small></button>' : '') + '</div>';
+    return '<div class="bestNow ' + L.state + '"><p>' + esc(B.why) + '</p>' + (act ? '<button class="act' + (poor ? '' : ' main') + '" data-act="' + act + '"' + (ok ? '' : ' disabled') + '><span>' + esc(label) + '</span><small>' + small + '</small></button>' : '') + '</div>';
   }
   // the need beside a desk's buy button: "Enough: 72 % at the busy hour" / "Short by 4: 104 % at the busy hour" (the load row of its kind)
   function deskNeed(b, what, L) {
@@ -156,7 +157,7 @@ const TerminalCard = (() => {
   // take, the tightest one marked (Market.terminalLoad). Round 7 · Д+Е: the one line of what to do is the card's first block (bestHtml), not repeated here
   function loadHtml(b, L) {
     const anyFlights = L.rows.some((r) => r.need > 0);
-    const pc = (r) => Math.round(r.ratio * 100);
+    const pc = (r) => Math.min(LOAD_PCT_MAX, Math.round(r.ratio * 100));   // (round 7 · М: the cap of the Load map mode, so the two figures agree)
     const bar = (r) => '<div class="loadBar"><i class="' + r.state + '" style="width:' + Math.min(100, pc(r)) + '%"></i></div>';
     // (the explanation of the bars is the heading's tooltip: the card's text is short)
     let h = '<h3 title="' + esc(tr('Passengers an hour at the busiest hour against what the terminal can take, by today\'s flights (or this month\'s schedule). Amber from {a} %, red above {b} %: a queue forms there.', { a: Math.round(LOAD_MID * 100), b: Math.round(SHORT_SHARE * 100) })) + '">' + esc(tr('Load at the busiest hour')) + '</h3>';

@@ -242,11 +242,19 @@ button.chip:hover { background: rgba(30, 50, 70, 0.92); }
 }
 .qBadge span { font-weight: 700; font-variant-numeric: tabular-nums; }
 .qBadge .qNo { color: #cfe3f5; }
-#bottleLegend {
+/* round 7 · М: the Load mode's labels — a tap opens the building's card; the border takes the load's colour */
+.qBadge.lBadge { align-items: baseline; gap: 5px; font: inherit; font-size: 12px; color: #e8eef5; pointer-events: auto; cursor: pointer; }
+.qBadge.lBadge small { font-size: 11px; color: #c8d6e3; }
+.qBadge.lBadge[data-state="mid"] { border-color: rgba(255, 204, 102, 0.75); }
+.qBadge.lBadge[data-state="bad"] { border-color: rgba(255, 90, 78, 0.85); }
+.qBadge.lBadge:hover { background: rgba(30, 52, 76, 0.95); }
+/* the one-line legend of the Queues, Load and Bottlenecks modes */
+#modeLegend {
   position: fixed; left: 50%; top: calc(var(--hudB, calc(48px + env(safe-area-inset-top))) + 54px); transform: translateX(-50%);
   max-width: min(760px, 86vw); padding: 6px 14px; border-radius: 16px; background: rgba(13, 27, 42, 0.9);
-  border: 1px solid rgba(255, 82, 82, 0.6); font-size: 13px; text-align: center; pointer-events: none; z-index: 11;
+  border: 1px solid rgba(255, 255, 255, 0.22); font-size: 13px; text-align: center; pointer-events: none; z-index: 11;
 }
+#modeLegend.bottle { border-color: rgba(255, 82, 82, 0.6); }
 
 /* ---------- the task tray ---------- */
 #tray {
@@ -918,7 +926,7 @@ html:not([lang="en"]) .meterRow { grid-template-columns: 66px 1fr 24px; }
   .pick { font-size: 12px; }
   .pick .title { font-size: 14px; }
   #banner { top: calc(var(--hudB, calc(40px + env(safe-area-inset-top))) + 6px); font-size: 13px; }
-  #noiseLegend, #bottleLegend { top: calc(var(--hudB, calc(40px + env(safe-area-inset-top))) + 46px); font-size: 12px; }
+  #noiseLegend, #modeLegend { top: calc(var(--hudB, calc(40px + env(safe-area-inset-top))) + 46px); font-size: 12px; }
   .chip.meters { font-size: 12px; }
   .chip .clock { margin-left: 2px; }
   #tray { width: 196px; }
@@ -948,7 +956,7 @@ html:not([lang="en"]) .meterRow { grid-template-columns: 66px 1fr 24px; }
   #hud { flex-direction: column; }
   .hudRow.right { align-self: flex-end; }
   .card { top: auto; bottom: calc(var(--barH, 0px) + 8px + env(safe-area-inset-bottom)); left: calc(8px + env(safe-area-inset-left)); right: calc(8px + env(safe-area-inset-right)); width: auto; max-height: 52vh; }
-  #noiseLegend, #bottleLegend { white-space: normal; max-width: 90vw; text-align: center; }
+  #noiseLegend, #modeLegend { white-space: normal; max-width: 90vw; text-align: center; }
   #tray { width: 168px; }
   /* the banner beside the tray, not over its cards */
   #banner { left: auto; right: calc(8px + env(safe-area-inset-right)); transform: none; max-width: calc(100vw - 232px); }
@@ -1797,6 +1805,10 @@ table.progTable td small { display: block; font-size: 11.5px; line-height: 1.3; 
 /* round 7 · Д+Е: Development's bottleneck rows (one home of the bottlenecks), the offer's deals as a table, the first ask's basics by name */
 .devBlocks { margin: 4px 0 6px; padding-left: 18px; font-size: 14px; line-height: 1.45; }
 .devBlocks li b { color: #ffd54f; font-weight: 600; }
+.devBlocks li b.devPct { font-variant-numeric: tabular-nums; }   /* round 7 · М: the row's load, the Load map mode's figure */
+.devBlocks li b.devPct.ok { color: #8be39b; }
+.devBlocks li b.devPct.mid { color: #ffcc66; }
+.devBlocks li b.devPct.bad { color: #ff8a80; }
 .devBlocks.wait { list-style: none; padding-left: 4px; color: #cfe3f5; }
 .offerTbl { width: 100%; border-collapse: collapse; margin: 8px 0 2px; font-size: 13px; font-variant-numeric: tabular-nums; }
 .offerTbl th { font-weight: 400; color: #8fa3b6; text-align: right; padding: 3px 6px; }
