@@ -348,6 +348,8 @@ const Actions = {
   // round 6 · group 8: a level of the technical service (0..3, up or down), the express repair of a failure that has happened
   setService(lv) { return TechService.setLevel(lv); },
   expressRepair(dom) { return TechService.express(dom); },
+  // round 7 · Л: the backup servers on or off
+  setBackup(on) { return Redundancy.set(on); },
   // training a team: skill up
   train(dept) { return People.train(dept); },
 

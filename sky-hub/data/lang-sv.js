@@ -35,8 +35,6 @@ const TEXT_SV = {
   "A child got lost at security: call the parents": "Ett barn har kommit bort i säkerhetskontrollen: kalla på föräldrarna",
   "A child is lost at security — call the parents over the speakers": "Ett barn har kommit bort i säkerhetskontrollen — kalla på föräldrarna i högtalarna",
   "A cyber attack on the airport's systems: everything by hand for three hours": "En cyberattack mot flygplatsens system: allt för hand i tre timmar",
-  "A drill day (👷 Services) makes the staff surer of the manual way: fewer tasks come to your tray next time.": "En övningsdag (👷 Tjänster) gör personalen säkrare på det manuella sättet: färre uppgifter hamnar i din lista nästa gång.", // context: help line under a failure; a drill day = practice of the manual way, not a fire drill
-  "A drill day: the staff practise the manual way, so a breakdown costs less.": "En övningsdag: personalen övar det manuella sättet, så att ett haveri kostar mindre.",
   "A flock of birds by the runway: chase them away before a strike": "En flock fåglar vid banan: jaga bort dem innan en kollision",
   "A flu wave: {p} % more off sick": "En influensavåg: {p} % fler sjukskrivna",
   "A fuel shortage: the trucks wait for the tanker": "Bränslebrist: tankbilarna väntar på leveransen",
@@ -132,7 +130,6 @@ const TEXT_SV = {
   "Borrowed": "Lånat",
   "Bottlenecks": "Flaskhalsar",
   "Bought: {money}": "Köpt: {money}",
-  "Breaks down": "Går sönder",
   "Bring the train to the airport": "Dra tåget till flygplatsen",
   "Build": "Bygg",
   "Build a control tower: no flights without one. Keep it out of the runway's approach.": "Bygg ett flygledartorn: inga flyg utan det. Håll det utanför banans inflygningszon.",
@@ -1167,7 +1164,6 @@ const TEXT_SV = {
   "{what} at {at}": "{what} kl. {at}",
   "{y} y": "{y} år",
   "{y} y {m} mo": "{y} år {m} mån",
-  "≈ every {n} h": "≈ en gång per {n} h",
   "⏸ Paused": "⏸ Pausat",
   "⏸ Paused where you left off: press ▶ or Space": "⏸ Pausat där du slutade: tryck på ▶ eller Mellanslag",
   "🏆 Records": "🏆 Rekord",
@@ -2191,4 +2187,50 @@ const TEXT_SV = {
   "At {h} the planes need {m} min of fuelling an hour": "Kl. {h} behöver planen {m} min tankning i timmen",
   "{n} fuel truck has {m} min|{n} fuel trucks have {m} min": "{n} tankbil har {m} min|{n} tankbilar har {m} min",
   "{n} bags an hour at {h}, the baggage takes {m}": "{n} väskor i timmen kl. {h}, bagagehanteringen klarar {m}",
+  // round 7 · Л: the risk of failures, the backup servers, the strike risk
+  "Backup servers": "Reservservrar", // context: a purchase on the Services screen: a second set of servers for the airport's computer systems, so one failure stops only its own service
+  "Backup servers ({price}, 👷 Services) would keep the other services going: one failure stops only its own, and breakdowns are rarer ({a} → {b} a year).": "Reservservrar ({price}, 👷 Tjänster) skulle hålla igång de andra tjänsterna: ett haveri stoppar bara sin egen, och haverierna blir färre ({a} → {b} per år).",
+  "Backup servers ({price}, 👷 Services) take over when a system fails: breakdowns {a} → {b} a year.": "Reservservrar ({price}, 👷 Tjänster) tar över när ett system går sönder: haverier {a} → {b} per år.",
+  "A drill day (👷 Services) makes the staff surer of the manual way: fewer tasks come to your tray and it is mended a little sooner next time.": "En övningsdag (👷 Tjänster) gör personalen säkrare på det manuella sättet: färre uppgifter hamnar i din lista nästa gång, och systemet lagas lite snabbare.", // context: help line under a failure; a drill day = practice of the manual way, not a fire drill
+  "The integrated systems are down: {n} services by hand until {time}": "De integrerade systemen ligger nere: {n} tjänst för hand till {time}|De integrerade systemen ligger nere: {n} tjänster för hand till {time}", // context: a news line: one failure of an integrated system stopped several services at once
+  "Backup servers would keep the others going": "Reservservrar skulle hålla igång de andra",
+  "The integrated systems were down {from}–{to}: {n} services": "De integrerade systemen låg nere {from}–{to}: {n} tjänst|De integrerade systemen låg nere {from}–{to}: {n} tjänster",
+  "Backup servers: on from today": "Reservservrar: igång från i dag",
+  "Backup servers switched off": "Reservservrarna avstängda",
+  "{n} services work again": "{n} tjänst fungerar igen|{n} tjänster fungerar igen",
+  "last: today {time}": "senast: i dag {time}", // context: a system's row on the Services screen: when it last broke down
+  "last: {n} month ago|last: {n} months ago": "senast: för {n} månad sedan|senast: för {n} månader sedan", // context: a system's row: its last breakdown, a game month is one played day
+  "last: none yet": "senast: inget än",
+  "Breakdowns: ≈ {n} a year": "Haverier: ≈ {n} per år", // context: a system's row on the Services screen: how often it is expected to break down
+  "Breakdowns: less than one a year": "Haverier: färre än ett per år",
+  "one stops {n} services at once": "ett stoppar {n} tjänst på en gång|ett stoppar {n} tjänster på en gång", // context: an integrated system: one of its breakdowns stops every integrated service
+  "Its service stops ≈ {n} times a year: a failure of any integrated system stops it too.": "Tjänsten stannar ≈ {n} gånger per år: ett haveri i vilket integrerat system som helst stoppar den också.",
+  "Strike risk: low": "Strejkrisk: låg",
+  "Strike risk: medium": "Strejkrisk: medel",
+  "Strike risk: high": "Strejkrisk: hög",
+  "a strike is called for tomorrow": "strejk utlyst till i morgon",
+  "morale {n}": "moral {n}", // context: a team's morale, 0–100, next to its strike risk
+  "the union's talks are waiting": "facket väntar på förhandlingar",
+  "talks in {n} month|talks in {n} months": "förhandlingar om {n} månad|förhandlingar om {n} månader", // context: the union's next pay talks
+  "talks due now": "förhandlingar nu",
+  "less than one": "färre än ett", // context: breakdowns a year on the ladder detail
+  "A failure stops": "Ett haveri stoppar", // context: a figure on the ladder detail of the integrated step
+  "only this service": "bara den här tjänsten",
+  "{n} services at once": "{n} tjänst på en gång|{n} tjänster på en gång",
+  "Taken down with it: {n} more services": "Stoppade samtidigt: {n} tjänst till|Stoppade samtidigt: {n} tjänster till",
+  "A drill day: the staff practise the manual way, so a breakdown sends fewer tasks to your tray and is mended a little sooner.": "En övningsdag: personalen övar det manuella sättet, så ett haveri skickar färre uppgifter till din lista och lagas lite snabbare.",
+  "Backup servers keep the others going when one fails.": "Reservservrar håller igång de andra när ett system går sönder.",
+  "Breakdowns a year {a} → {b} · one failure stops {x} services → 1": "Haverier per år {a} → {b} · ett haveri stoppar {x} tjänst → 1|Haverier per år {a} → {b} · ett haveri stoppar {x} tjänster → 1",
+  "Breakdowns a year {a} → {b}": "Haverier per år {a} → {b}",
+  "On · {money} a month": "Igång · {money} i månaden", // context: the backup servers bought: their cost a month
+  "Buy · {money}": "Köp · {money}",
+  "Services one failure stops": "Tjänster som ett haveri stoppar",
+  "Services stopped a year": "Tjänststopp per år", // context: how many times a year a service stops because of a system failure, all services together
+  "Without them → with them, for your systems now:": "Utan dem → med dem, för dina system nu:",
+  "A second set of servers takes over when a system fails: breakdowns and failed updates are rarer, and an integrated system's failure stops only its own service. A power cut and a cyber attack are not helped.": "En andra uppsättning servrar tar över när ett system går sönder: haverier och misslyckade uppdateringar blir färre, och ett haveri i ett integrerat system stoppar bara sin egen tjänst. Mot strömavbrott och cyberattacker hjälper de inte.",
+  "Switch off": "Stäng av",
+  "Backup servers: fewer services stopped": "Reservservrar: färre tjänststopp",
+  "One failure stops {x} services at once now, then only its own · services stopped a year {a} → {b}": "Ett haveri stoppar {x} tjänst på en gång nu, sedan bara sin egen · tjänststopp per år {a} → {b}|Ett haveri stoppar {x} tjänster på en gång nu, sedan bara sin egen · tjänststopp per år {a} → {b}",
+  "Breakdowns a year {a} → {b}, then {money} a month": "Haverier per år {a} → {b}, sedan {money} i månaden",
+  "One integrated system failed and stopped {n} services at once. Backup servers (👷 Services, {price}) take over when a system fails: breakdowns are rarer and a failure stops only its own service.": "Ett integrerat system gick sönder och stoppade {n} tjänst på en gång. Reservservrar (👷 Tjänster, {price}) tar över när ett system går sönder: haverierna blir färre och ett haveri stoppar bara sin egen tjänst.|Ett integrerat system gick sönder och stoppade {n} tjänster på en gång. Reservservrar (👷 Tjänster, {price}) tar över när ett system går sönder: haverierna blir färre och ett haveri stoppar bara sin egen tjänst.", // context: first-time hint after the first integrated failure that stopped other services
 };

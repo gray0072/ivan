@@ -11,13 +11,14 @@
 //     minutes for a price per minute saved; an integrated failure's linked systems come back with their cause.
 // game.service = { level, since (month), saved (game minutes of repair the service has cut, with the express ones), express (how
 // many express repairs), spent (the express repairs' money), log: [{ m, n (breakdowns and failed updates), min (their minutes) }] for
-// the last SERVICE_LOG_MONTHS months } — made at the first look (an old save has none). `forecast(level)` is the expectation the card
+// the last SERVICE_LOG_MONTHS months, backup (round 7 · Л: the backup servers bought, 0 | 1, `Redundancy` below), backupSince } — made at the first look (an old
+// save has none; one without `backup` has none bought). `forecast(level)` is the expectation the card
 // shows (breakdowns a year, minutes to mend) and tools/failures-check.js holds against many played months. No DOM, no sound.
 // Used by sim/systems.js (the rates, the repairs, the remedies), sim/finance.js (the wages), sim/advice.js, sim/actions.js, ui/opscenter.js,
 // ui/news.js, ui/hints.js and tools/policy.js. Events: serviceSet { from, to, cost }, repaired { dom, cost, save, linked }.
 
 const TechService = {
-  fresh() { return { level: 0, since: null, saved: 0, express: 0, spent: 0, log: [] }; },
+  fresh() { return { level: 0, since: null, saved: 0, express: 0, spent: 0, log: [], backup: 0 }; },
   state() { if (!game.service) game.service = this.fresh(); return game.service; },
   level() { return game.service ? game.service.level | 0 : 0; },
   def(lv) { return SERVICE_LEVELS[lv === undefined ? this.level() : lv]; },
@@ -70,20 +71,37 @@ const TechService = {
   // { fails (breakdowns + failed updates a year), breakdowns, updates, fix (the minutes a failure lasts on average), down (hours down a year, the failures alone) }
   // The breakdowns are those of Systems.step: a chance DAY_STEP / (mtbf × the factor) × trouble per system, none while a system is down
   // (a renewal process: λ / (1 + λ × the hours a failure lasts) an hour); the failed updates are those of Systems.dawn.
-  forecast(lv, n) {
+  // Round 7 · Л: `red` (the backup servers, Redundancy; the airport's by default) divides the chances too, the drill shortens a repair (Systems.drillFix), and the
+  // expectation adds what the player feels: `by` { dom: its own failures a year }, `stops` (services stopped a year: an integrated system's failure stops every
+  // integrated one without the backup) and `atOnce` (the most services one failure stops).
+  forecast(lv, n, red) {
     lv = lv === undefined ? this.level() : lv;
+    red = red === undefined ? Redundancy.on() : !!red;
     const list = n === undefined ? Systems.list() : Systems.list().slice(0, n), trouble = diff().trouble, hours = (DAY_END - DAY_START) / 60;
-    const fitK = People.perk('it', 'fix'), fx = this.fixK(lv), fk = this.failK(lv), mk = Systems.mtbfK(lv);
-    let lam = 0, fixSum = 0;
+    const fitK = People.perk('it', 'fix'), fx = this.fixK(lv), fk = this.failK(lv) * Redundancy.failK(red), mk = Systems.mtbfK(lv, red);
+    let lam = 0, fixSum = 0, drillK = 0;
     for (const k of list) {
-      const L = Systems.def(k), l = trouble / (L.mtbf * mk);
-      lam += l; fixSum += l * L.fix * fitK * fx;
+      const L = Systems.def(k), l = trouble / (L.mtbf * mk), dk = Systems.drillFix(k);
+      lam += l; fixSum += l * L.fix * fitK * fx * dk; drillK += dk;
     }
     const d = lam > 0 ? fixSum / lam : 0;                 // minutes
-    const brk = lam * hours / (1 + lam * d / 60);          // breakdowns a played day
-    const upd = list.length * UPDATE_FAIL * trouble * People.perk('it', 'update') * fk;
-    const fix = brk + upd > 0 ? (brk * d + upd * UPDATE_FIX_MIN * fx) / (brk + upd) : 0;
-    return { fails: (brk + upd) * MONTHS_PER_YEAR, breakdowns: brk * MONTHS_PER_YEAR, updates: upd * MONTHS_PER_YEAR, fix: Math.round(fix), down: (brk + upd) * MONTHS_PER_YEAR * fix / 60 };
+    const block = 1 + lam * d / 60;                        // (one trouble at a time: no breakdown while one is being mended)
+    const brk = lam * hours / block;                       // breakdowns a played day
+    // the failed updates: each system's own chance — but integrated systems without the backup fall together, so a second failed update of the same
+    // morning finds them already down: the set fails as one (1 − (1 − p)^k)
+    const integ = red ? 0 : list.filter((k) => Systems.level(k) >= 3).length, shared = integ > 1, by = {};
+    const upd1 = UPDATE_FAIL * trouble * People.perk('it', 'update') * fk, updSet = shared ? 1 - Math.pow(1 - upd1, integ) : 0;
+    const upd = (list.length - (shared ? integ : 0)) * upd1 + updSet;
+    const fix = brk + upd > 0 ? (brk * d + upd * UPDATE_FIX_MIN * fx * (list.length ? drillK / list.length : 1)) / (brk + upd) : 0;
+    let stops = 0;
+    for (const k of list) {
+      const one = shared && Systems.level(k) >= 3;
+      const own = (trouble / (Systems.def(k).mtbf * mk) * hours / block + (one ? updSet / integ : upd1)) * MONTHS_PER_YEAR;
+      by[k] = own;
+      stops += own * (one ? integ : 1);
+    }
+    return { fails: (brk + upd) * MONTHS_PER_YEAR, breakdowns: brk * MONTHS_PER_YEAR, updates: upd * MONTHS_PER_YEAR, fix: Math.round(fix), down: (brk + upd) * MONTHS_PER_YEAR * fix / 60,
+      by, stops, atOnce: list.length ? Math.max(1, integ) : 0, integ, block, upd1 };
   },
   // the breakdowns and failed updates of the last `months` months of the log, and the minutes they took (the played months only)
   history(months) {
@@ -137,4 +155,51 @@ const TechService = {
     GameEvents.emit('repaired', { dom, cost: c.cost, save: c.save, linked });
     return Object.assign({}, c, { linked });
   }
+};
+
+// ── round 7 · Л: backup servers (the owner: "the integrated one goes down and all 13 are down at once — add redundancy to lower the chance of a failure") ──
+// One purchase for every system, from REDUND_RANK, with a monthly sum for each system it doubles (REDUND_*, constants.js): a breakdown and a failed update
+// are rarer (× REDUND_FAIL: the backup takes over), and an integrated system's failure stops only its own service (Systems.fail takes no linked ones).
+// A power cut and a cyber attack are not helped. Switched off, it gives back DEMOLISH_REFUND of its price. game.service.backup: 0 | 1 (an old save has none:
+// 0) and backupSince (the month). Used by sim/systems.js (the rates, the shared failure), sim/finance.js (its month), the forecast above, sim/advice.js,
+// sim/actions.js, the Services screen's row (ui/opscenter.js), ui/news.js, ui/hints.js and tools/policy.js. Event: backupSet { on, cost }.
+const Redundancy = {
+  on() { return !!(game.service && game.service.backup); },
+  open() { return game.rank >= REDUND_RANK; },
+  failK(on) { return (on === undefined ? this.on() : on) ? REDUND_FAIL : 1; },
+  price() { return Math.round(REDUND_PRICE * countryDef().price); },
+  // its month for `n` systems (today's by default)
+  monthlyAt(on, n) {
+    if (!on) return 0;
+    n = n === undefined ? Systems.list().length : n;
+    return Math.round(REDUND_MONTH * Math.max(1, n) * countryDef().price);
+  },
+  monthly() { return this.monthlyAt(this.on()); },
+  // switching it on or off → { ok, reason, from, to, price, refund, cost, monthly: { from, to } }
+  check(on) {
+    const from = this.on(), to = !!on, out = { ok: false, reason: null, from, to, price: 0, refund: 0, cost: 0, monthly: { from: this.monthlyAt(from), to: this.monthlyAt(to) } };
+    if (to === from) { out.reason = tr('Already at this level'); return out; }
+    if (to) out.price = this.price(); else out.refund = Math.round(this.price() * DEMOLISH_REFUND);
+    out.cost = out.price - out.refund;
+    if (to) {
+      if (!this.open()) out.reason = Lacks.locked(REDUND_RANK);
+      else if (!Systems.list().length) out.reason = tr('No system to look after yet');
+    }
+    if (!out.reason && out.cost > 0 && game.money < out.cost) out.reason = tr('Not enough money');
+    out.ok = !out.reason;
+    return out;
+  },
+  set(on) {
+    const c = this.check(on);
+    if (!c.ok) return c;
+    const s = TechService.state();
+    if (c.price) Finance.spend('systems', c.price);
+    if (c.refund) Finance.earn('refund', c.refund);
+    s.backup = c.to ? 1 : 0;
+    if (c.to) s.backupSince = game.month;
+    GameEvents.emit('backupSet', { on: c.to, cost: c.cost });
+    return c;
+  },
+  // what it changes for this airport now: { a, b } the forecasts without and with it (TechService.forecast at the service's level)
+  effect() { return { a: TechService.forecast(undefined, undefined, false), b: TechService.forecast(undefined, undefined, true) }; }
 };

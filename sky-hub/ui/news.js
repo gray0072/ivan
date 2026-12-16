@@ -10,6 +10,8 @@
 // data/notify.js): a routine line of one kind shows at most once in NOTIFY_ROUTINE_GAP_S and the repeats come as
 // "+N more"; a long queue is no line at all (the red badge of the HUD shows it while it lasts and a decision is
 // needed, Passengers.longQueues); a system's failure says what it means and what helps (`failureText`).
+// Round 7 · Л (rule 11): an integrated failure that stops several services is one line ("The integrated systems are down: 13 services by hand until
+// 10:40 — Backup servers would keep the others going"), the systems back at one moment one line, a cyber attack's systems no lines of their own.
 // Used by game.js, ui/hud.js, ui/opscenter.js (`live`, `News.failureText`).
 
 const WHY = { runway: 'no runway slot', wind: 'crosswind', dark: 'no runway lights', stand: 'no stand' };
@@ -47,7 +49,12 @@ const News = (() => {
         if (r.ok) help.push(tr('An express repair brings it back at {time}, {n} min sooner, for {money} (👷 Services).', { time: Calendar.clock(r.until), n: r.save, money: fmtMoney(r.cost) }));
       } else if (r.id === 'service') {
         if (r.open) { const c = TechService.check(r.level + 1), fc = TechService.forecast(r.level), fn = TechService.forecast(r.level + 1); help.push(tr('The technical service, level {n} ({price}): breakdowns {a} → {b} a year, mended in {c} min instead of {d}.', { n: r.level + 1, price: fmtMoney(c.cost), a: Math.round(fc.fails), b: Math.round(fn.fails), c: fn.fix, d: fc.fix })); }
-      } else if (r.id === 'drill') help.push(tr('A drill day (👷 Services) makes the staff surer of the manual way: fewer tasks come to your tray next time.'));
+      } else if (r.id === 'backup') {
+        // (round 7 · Л) the backup servers: for a shared failure what they keep going, else how much rarer the breakdowns are
+        const e = Redundancy.effect();
+        help.push(r.shared ? tr('Backup servers ({price}, 👷 Services) would keep the other services going: one failure stops only its own, and breakdowns are rarer ({a} → {b} a year).', { price: fmtMoney(r.price), a: Math.round(e.a.fails), b: Math.round(e.b.fails) })
+          : tr('Backup servers ({price}, 👷 Services) take over when a system fails: breakdowns {a} → {b} a year.', { price: fmtMoney(r.price), a: Math.round(e.a.fails), b: Math.round(e.b.fails) }));
+      } else if (r.id === 'drill') help.push(tr('A drill day (👷 Services) makes the staff surer of the manual way: fewer tasks come to your tray and it is mended a little sooner next time.'));
       else if (r.id === 'it') help.push(tr('IT\'s chief and its morale make breakdowns rarer and shorter.'));
     }
     return { why, now, help, left: f.left, until: f.until, linked: f.linked };
@@ -143,21 +150,28 @@ const News = (() => {
   // in the HUD and the Ops centre say it again for as long as it lasts, and what helps
   // (round 7 · З, rule 11) the line may wait behind others in the HUD's queue: when it shows and the system works again, it is said in the
   // past ("🔧 Check-in system was down 05:34–07:04"), and not at all once the day it was down in is over
+  // (round 7 · Л, rule 11) an integrated failure that takes the others with it is ONE line: how many services, until when, and what would have kept the
+  // others going (the backup servers) — not a line about the first system "· 12 more with it"; a cyber attack's systems are the event's own line
   GameEvents.on('systemDown', (e) => {
-    if (!live() || e.why === 'linked' || e.why === 'power') return;
+    if (!live() || e.why === 'linked' || e.why === 'power' || e.why === 'cyber') return;
     const t = failureText(e.dom);
     if (!t) return;
-    const from = game.clock, month = game.month;
-    const text = '🔧 ' + tr('{name} down until {time} ({why}): {now}', { name: sysName(e.dom), time: Calendar.clock(e.until), why: t.why, now: t.now }) +
-      (e.linked && e.linked.length ? ' · ' + tr('{n} more with it', { n: e.linked.length }) : '') +
-      (e.short > 0 ? ' · ' + tr('the technical service shortened it by {n} min', { n: Math.round(e.short) }) : '');   // (round 6 · group 8)
-    news(text, 'systemDown', undefined, () => (game.month !== month || game.phase !== 'day' ? ''
-      : Systems.down(e.dom) ? text : '🔧 ' + tr('{name} was down {from}–{to}', { name: sysName(e.dom), from: Calendar.clock(from), to: Calendar.clock(e.until) })));
+    const from = game.clock, month = game.month, n = 1 + (e.linked ? e.linked.length : 0);
+    const svc = e.short > 0 ? ' · ' + tr('the technical service shortened it by {n} min', { n: Math.round(e.short) }) : '';   // (round 6 · group 8)
+    const text = n > 1
+      ? '🔧 ' + tr('The integrated systems are down: {n} services by hand until {time}', { n, time: Calendar.clock(e.until) }) +
+        (Redundancy.open() && !Redundancy.on() ? ' — ' + tr('Backup servers would keep the others going') : '') + svc
+      : '🔧 ' + tr('{name} down until {time} ({why}): {now}', { name: sysName(e.dom), time: Calendar.clock(e.until), why: t.why, now: t.now }) + svc;
+    const past = () => (n > 1 ? '🔧 ' + tr('The integrated systems were down {from}–{to}: {n} services', { n, from: Calendar.clock(from), to: Calendar.clock(e.until) })
+      : '🔧 ' + tr('{name} was down {from}–{to}', { name: sysName(e.dom), from: Calendar.clock(from), to: Calendar.clock(e.until) }));
+    news(text, 'systemDown', undefined, () => (game.month !== month || game.phase !== 'day' ? '' : Systems.down(e.dom) ? text : past()));
   });
   on('repaired', (e) => '🛠️ ' + tr('{name}: express repair for {money}, back {n} min sooner', { name: sysName(e.dom), money: fmtMoney(e.cost), n: Math.round(e.save) }) +
     (e.linked && e.linked.length ? ' · ' + tr('{n} more with it', { n: e.linked.length }) : ''));
   on('serviceSet', (e) => (state === 'playing' ? '🛠️ ' + (e.to ? tr('Technical service: {name}', { name: tr(SERVICE_LEVELS[e.to].name) }) : tr('Technical service closed')) : null));
-  on('systemUp', (e) => (Systems.level(e.dom) >= 2 ? '✅ ' + tr('{name} works again', { name: sysName(e.dom) }) : null));
+  on('backupSet', (e) => (state === 'playing' ? '💾 ' + (e.on ? tr('Backup servers: on from today') : tr('Backup servers switched off')) : null));   // (round 7 · Л)
+  // (round 7 · Л) the systems back at one moment are one line
+  on('systemUp', (e) => (Systems.level(e.dom) < 2 || e.i > 0 ? null : e.n > 1 ? '✅ ' + tr('{n} services work again', { n: e.n }) : '✅ ' + tr('{name} works again', { name: sysName(e.dom) })));
   on('powerCut', (e) => '⚡ ' + (e.saved ? tr('A power cut: the backup power station kept the systems going') : tr('A power cut: {n} systems down', { n: e.systems })));
 
   return { live, failureText, flushBurst, get burst() { return burst; } };

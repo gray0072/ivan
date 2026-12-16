@@ -12,14 +12,21 @@
 //   · the service's own money: set-up price, refund for a lower level, the crew and parts in Finance.monthly and the night's books;
 //   · determinism (the same months twice give the same failures), an old save without `service` loads, saves and loads again;
 //   · the Advice entry (frequent failures and no service → the Technical service is advised; a service at the top, or no failures seen → not);
+//   · (round 7 · Л) every service integrated (13 in Sweden): an integrated failure stops all 13 at once without the backup servers and only its own with
+//     them, their failures a year and services stopped a year agree with the forecast and fall by REDUND_FAIL; the drill shortens a repair by
+//     DRILL_FIX_CUT; the backup's price, month, books, refund, rank lock, an old save, the remedies (the backup first for a shared failure), a row's
+//     risk (Systems.risk), the last stop, the advice (integrated and failing → advised; two plain systems → not), a team's strike risk;
 //   · with --play: the bot plays a game to rank 5 and must buy the service and see fewer failures a month than the game without it;
 //   · with --measure [country site seed difficulty]: one bot game to rank 6 with the failures counted per rank (what SPEC.md "Playtest round 6 ·
 //     group 8" quotes): per game month, by system, minutes, the tasks they sent to the tray.
 // Prints each failed check and a count; exits 1 on any failure. About 3 minutes without --play (a played day of the systems takes 0.1 s).
 //
 //   node sky-hub/tools/failures-check.js [--play] [--months 300]
-//   node sky-hub/tools/failures-check.js --measure se capital 1 medium [--no-service] [--no-failures]
-// Run it after changing sim/service.js, sim/systems.js (fail, step, dawn, remedies), data/service.js, data/domains.js (mtbf / fix), UPDATE_FAIL, SERVICE_*, the Advice entry.
+//   node sky-hub/tools/failures-check.js --measure se capital 1 medium [--no-service] [--no-failures] [--no-backup] [--integrate]
+// (round 7 · Л: the measure also counts the outages — every service a failure, a power cut or a cyber attack stops at one moment —, how many stop at once,
+// how long, and the tray tasks while 3 or more are down; --integrate makes every service integrated at rank 5, as the owner's son did; a last line
+// `MEASURE {json}` for a script that adds several games up)
+// Run it after changing sim/service.js, sim/systems.js (fail, step, dawn, remedies, risk), data/service.js, data/domains.js (mtbf / fix), UPDATE_FAIL, SERVICE_*, REDUND_*, DRILL_*, the Advice entries.
 
 const { load } = require('./sim-files');
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(k); return i >= 0 && args[i + 1] !== undefined ? args[i + 1] : d; };
@@ -119,6 +126,134 @@ const stat = {};
   b.run('game.service.level = 3');
   const pa = play(a, 100, 1), pb = play(b, 100, 1);
   check(pb.fails < pa.fails * 0.6 && pb.fails > 0, 'integrated systems: level 3 takes the failures from ' + pa.fails + ' to ' + pb.fails);
+}
+
+// ── 3b. (round 7 · Л) the owner's son's airport: every service integrated (13 in Sweden) — the outages, the backup servers, the drill ──
+const LV13 = { stands: 3, turnaround: 3, baggage: 3, checkin: 3, security: 3, passport: 3, snow: 3, deice: 3, info: 3, parking: 3, birds: 3, maintenance: 3, fire: 3 };
+// plays `months` days and counts the outages: every systemDown of one moment is one outage (its cause and the services it stops)
+function outages(ctx, months) {
+  return JSON.parse(ctx.run('JSON.stringify((' + ((months) => {
+    const out = { n: 0, stopped: 0, max: 0, min: 0, fails: 0, power: 0, list: [] };
+    let cur = null;
+    const h = GameEvents.on('systemDown', (e) => {
+      if (cur && cur.m === game.month && cur.t === game.clock) { cur.n++; return; }
+      cur = { m: game.month, t: game.clock, why: e.why, n: 1, min: Math.round(e.until - game.clock) };
+      out.list.push(cur);
+    });
+    for (let i = 0; i < months; i++) {
+      game.month = 1 + i; Day.begin();
+      for (let t = DAY_START; t <= DAY_END; t += DAY_STEP) { game.clock = t; Systems.step(t); }
+      Systems.night();
+    }
+    GameEvents.off('systemDown', h);
+    for (const o of out.list) {
+      if (o.why === 'power') { out.power++; continue; }
+      out.n++; out.fails++; out.stopped += o.n; out.max = Math.max(out.max, o.n); out.min += o.min;
+    }
+    out.min = out.n ? out.min / out.n : 0;
+    delete out.list;
+    return out;
+  }).toString() + ')(' + months + '))'));
+}
+{
+  const M13 = Math.min(MONTHS, 60);   // (13 systems fail often: 60 months × 3 seeds is ~ 270 outages each way)
+  console.log('-- 13 integrated systems (Sweden, rank 5): ' + M13 + ' months × ' + SEEDS.length + ' seeds, without and with the backup servers');
+  const R = {};
+  for (const bk of [0, 1]) {
+    const s = { n: 0, stopped: 0, max: 0, min: 0, power: 0, fc: null };
+    for (const seed of SEEDS) {
+      const ctx = airport(seed, 'medium', LV13);
+      ctx.run('game.service.backup = ' + bk + '; for (const k of Systems.list()) game.systems[k].drill = 0;');
+      const fc = JSON.parse(ctx.run('JSON.stringify(TechService.forecast())'));
+      const o = outages(ctx, M13);
+      s.n += o.n; s.stopped += o.stopped; s.max = Math.max(s.max, o.max); s.min += o.min / SEEDS.length; s.power += o.power; s.fc = fc;
+    }
+    const years = M13 * SEEDS.length / 12;
+    R[bk] = { fails: s.n / years, stopped: s.stopped / years, max: s.max, min: s.min, fc: s.fc, power: s.power / years };
+    console.log('   ' + (bk ? 'with the backup:   ' : 'without a backup:  ') + R[bk].fails.toFixed(1) + ' failures a year (forecast ' + s.fc.fails.toFixed(1) + '), ' +
+      R[bk].stopped.toFixed(0) + ' services stopped a year (forecast ' + s.fc.stops.toFixed(0) + '), at most ' + s.max + ' at once (forecast ' + s.fc.atOnce + '), ' + R[bk].min.toFixed(0) + ' min each');
+  }
+  check(R[0].max === 13 && R[0].fc.atOnce === 13, 'without a backup an integrated failure stops all 13 services at once', R[0].max);
+  check(R[1].max === 1 && R[1].fc.atOnce === 1, 'with the backup servers a failure stops only its own service', R[1].max);
+  check(near(R[0].fails, R[0].fc.fails, 0.12) && near(R[1].fails, R[1].fc.fails, 0.12), 'the forecast of failures a year holds, without and with (±12 %)', [R[0].fails, R[0].fc.fails, R[1].fails, R[1].fc.fails]);
+  check(near(R[0].stopped, R[0].fc.stops, 0.15) && near(R[1].stopped, R[1].fc.stops, 0.15), 'the forecast of services stopped a year holds (±15 %)', [R[0].stopped, R[0].fc.stops, R[1].stopped, R[1].fc.stops]);
+  const K = load({}).run('REDUND_FAIL'), ratio = R[1].fails / R[0].fails;
+  check(ratio > K * 0.85 && ratio < K * 1.3, 'the backup: failures × ' + ratio.toFixed(2) + ' (factor ' + K + ')');
+  check(R[1].stopped < R[0].stopped / 8, 'the backup: services stopped a year ' + R[0].stopped.toFixed(0) + ' → ' + R[1].stopped.toFixed(0));
+  check(R[1].fails > 1, 'failures remain with the backup (' + R[1].fails.toFixed(1) + ' a year)');
+  // the drill shortens a repair: the same months with the staff fully drilled every month and with none
+  const cut = load({}).run('DRILL_FIX_CUT');
+  const dr = (pct) => {
+    const ctx = airport(81, 'medium', LV2);
+    ctx.run('Systems.night = ((f) => function () { const o = f.apply(this, arguments); for (const k of Systems.list()) game.systems[k].drill = ' + pct + '; return o; })(Systems.night); for (const k of Systems.list()) game.systems[k].drill = ' + pct + ';');
+    const p = play(ctx, MONTHS, 1);
+    return p.fails ? p.minutes / p.fails : 0;
+  };
+  const m0 = dr(0), m1 = dr(100);
+  check(near(m1 / m0, 1 - cut, 0.04), 'the drill shortens a repair: ' + m0.toFixed(0) + ' → ' + m1.toFixed(0) + ' min (× ' + (m1 / m0).toFixed(2) + ', factor ' + (1 - cut) + ')');
+}
+
+// ── 3c. (round 7 · Л) the backup servers' money, the risk on the rows, the remedies, the strike risk ──
+{
+  const ctx = airport(91, 'medium', LV13);
+  const r = (c) => ctx.run(c), j = (c) => JSON.parse(ctx.run('JSON.stringify(' + c + ')'));
+  const pm = j('countryDef().price');
+  const c = j('Redundancy.check(true)');
+  check(c.ok && c.price === Math.round(j('REDUND_PRICE') * pm) && c.monthly.to === Math.round(j('REDUND_MONTH') * 13 * pm), 'the backup: its price and its month for 13 systems', c);
+  const e = j('Redundancy.effect()');
+  check(e.a.atOnce === 13 && e.b.atOnce === 1 && e.b.fails < e.a.fails && e.b.stops < e.a.stops / 8, 'its effect: at once 13 → 1, failures ' + e.a.fails.toFixed(0) + ' → ' + e.b.fails.toFixed(0) + ', services stopped a year ' + e.a.stops.toFixed(0) + ' → ' + e.b.stops.toFixed(0));
+  const rk = j('Systems.risk("checkin")');
+  check(rk && rk.atOnce === 13 && rk.stopped > rk.fails * 5 && rk.last === null, 'a row\'s risk: its own failures, stopped with the others, 13 at once, no last yet', rk);
+  check(j('Systems.risk("checkin")') && j('Systems.risk("nope")') === null, 'no risk for a service that is not a system');
+  // a shared failure: the remedies put the backup first after the repair and the drill, the record keeps the last stop
+  r('game.month = 3; Day.begin(); game.clock = 9 * 60; Systems.fail("checkin", "breakdown", 60, game.clock);');
+  const rem = j('Systems.remedies("checkin").map((x) => x.id)'), remL = j('Systems.remedies("stands").map((x) => x.id)');
+  check(rem.indexOf('backup') >= 0 && rem.indexOf('backup') < rem.indexOf('service'), 'an integrated failure: the backup is offered before the technical service', rem);
+  check(remL.indexOf('backup') >= 0, 'and on a system it took down with it', remL);
+  check(j('game.systems.stands.last.m') === 3 && j('game.systems.checkin.last.t') === 540, 'the last stop is kept for the failed system and the ones it took down');
+  // bought: money, the month's books, a failure stops one service
+  const m0 = j('game.money');
+  r('Actions.setBackup(true)');
+  check(j('Redundancy.on()') && j('game.money') === m0 - c.price && j('Finance.monthly().backup') === c.monthly.to, 'bought: its price paid, its month in the monthly costs');
+  check(j('Systems.remedies("checkin").every((x) => x.id !== "backup")'), 'bought: not offered again');
+  r('game.day.down = {}; Systems.fail("security", "breakdown", 60, game.clock);');
+  check(j('Object.keys(game.day.down).length') === 1, 'bought: a failure of an integrated system stops only its own service');
+  const pay = j('(() => { const m = Finance.monthly().backup; game.money = 5e10; const e = Finance.closeMonth(); return { m, out: e.out.backup }; })()');
+  check(pay.m > 0 && pay.out === pay.m, 'the month\'s books carry the backup servers', pay);
+  const off = j('Redundancy.check(false)');
+  check(off.ok && off.refund === Math.round(c.price * j('DEMOLISH_REFUND')), 'switched off: part of the price back', off);
+  // save and load, an old save
+  const save = JSON.parse(r('JSON.stringify(game)'));
+  r('setGame(JSON.parse(' + JSON.stringify(JSON.stringify(save)) + '))');
+  check(j('Redundancy.on()'), 'a save with the backup loads with it');
+  delete save.service.backup;
+  r('setGame(JSON.parse(' + JSON.stringify(JSON.stringify(save)) + '))');
+  check(!j('Redundancy.on()') && j('game.service.backup') === 0, 'an old save has no backup servers');
+  r('game.rank = 2;');
+  check(!j('Redundancy.check(true)').ok && /rank 3/.test(j('Redundancy.check(true)').reason), 'locked before rank ' + j('REDUND_RANK'), j('Redundancy.check(true).reason'));
+  check(airport(92, 'medium', {}).run('Redundancy.check(true).reason') === 'No system to look after yet', 'no system, no backup');
+  // the advice: an integrated airport with failures seen
+  const a = airport(93, 'medium', LV13), ja = (q) => JSON.parse(a.run('JSON.stringify(' + q + ')'));
+  const hasB = () => ja('Advice.candidates().some((x) => x.id === "backup")');
+  check(!hasB(), 'no failures seen yet: the backup is not advised');
+  a.run('for (let i = 0; i < 6; i++) game.service.log.push({ m: i, n: 3, min: 150 });');
+  check(hasB(), 'integrated systems failing: the backup servers are advised');
+  const rec = ja('Advice.candidates().find((x) => x.id === "backup")');
+  check(rec.kind === 'fix' && rec.act.type === 'ops' && rec.act.dom === 'backup' && /13/.test(rec.why), 'its text names the 13 at once, its button opens its row', rec);
+  a.run('game.service.backup = 1;');
+  check(!hasB(), 'bought: not advised');
+  const b = airport(94, 'medium', { stands: 2, checkin: 2 });
+  b.run('for (let i = 0; i < 6; i++) game.service.log.push({ m: i, n: 3, min: 150 });');
+  check(!JSON.parse(b.run('JSON.stringify(Advice.candidates().some((x) => x.id === "backup"))')), 'two plain systems (rank 3-like): the backup is not advised — not a no-brainer');
+  // the strike risk of a team
+  const t = airport(95, 'medium', { stands: 1, checkin: 1 }), jt = (q) => JSON.parse(t.run('JSON.stringify(' + q + ')'));
+  t.run('game.people.depts.stands.morale = 80; game.people.depts.stands.union.next = game.month + 10;');
+  check(jt('People.strikeRisk("stands").level') === 'low', 'a happy team far from its talks: strike risk low');
+  t.run('game.people.depts.stands.union.next = game.month + 1;');
+  check(jt('People.strikeRisk("stands").why') === 'soon' && jt('People.strikeRisk("stands").level') === 'medium', 'talks next month: medium');
+  t.run('game.people.depts.stands.morale = 30;');
+  check(jt('People.strikeRisk("stands").level') === 'high', 'morale under the strike line: high');
+  check(jt('People.strikeRisk("it")') === null, 'IT is no team: no strike risk');
 }
 
 // ── 4. determinism ──
@@ -276,16 +411,32 @@ function measure() {
   const bot = require('./bot.js');
   const i = args.indexOf('--measure');
   const [country, site, seed, difficulty] = [args[i + 1] || 'se', args[i + 2] || 'capital', +(args[i + 3] || 1), args[i + 4] || 'medium'];
+  const MASS = 3;
+  // --integrate: the owner's son's airport — at rank LEVEL_RANK[3] every service goes integrated at once (paid by a gift, so the bot's money is as it was)
+  const INTEGRATE = `GameEvents.on('rank', (e) => { if (e.rank < LEVEL_RANK[3] || e.from >= LEVEL_RANK[3]) return;
+      for (const k of Systems.ids()) { const c = Systems.check(k, 3, 'retrain'); if (c.cost > 0) game.money += c.cost; Systems.setLevel(k, 3, 'retrain'); } });`;
+  // (round 7 · Л) an outage is every systemDown of one moment (a breakdown with the integrated ones it takes, a power cut, a cyber attack): how many
+  // services it stops at once, how long, and the tray tasks that come while MASS or more services are down
   const hooks = `
-    globalThis.FM = { downs: [], trayFail: {}, tray: {}, mins: {} };
-    GameEvents.on('systemDown', (e) => { FM.downs.push({ m: game.month, rank: game.rank, dom: e.dom, why: e.why, min: Math.round(e.until - game.clock), lv: Systems.level(e.dom), linked: (e.linked || []).length, sv: TechService.level() }); });
-    GameEvents.on('taskNew', (e) => { const k = game.rank, dom = TASK_DOMAIN[e.task.kind]; FM.tray[k] = (FM.tray[k] || 0) + 1; if (dom && Systems.level(dom) >= 2 && Systems.down(dom)) FM.trayFail[k] = (FM.trayFail[k] || 0) + 1; });
+    globalThis.FM = { downs: [], trayFail: {}, tray: {}, mins: {}, outs: [], trayMass: {} };
+    GameEvents.on('systemDown', (e) => {
+      FM.downs.push({ m: game.month, rank: game.rank, dom: e.dom, why: e.why, min: Math.round(e.until - game.clock), lv: Systems.level(e.dom), linked: (e.linked || []).length, sv: TechService.level() });
+      const o = FM.outs[FM.outs.length - 1];
+      if (o && o.m === game.month && o.t === game.clock) { o.n++; o.min = Math.max(o.min, Math.round(e.until - game.clock)); if (o.why === 'linked') o.why = e.why; }
+      else FM.outs.push({ m: game.month, t: game.clock, rank: game.rank, why: e.why, n: 1, min: Math.round(e.until - game.clock), integ: Systems.list().filter((k) => Systems.level(k) >= 3).length,
+        bk: typeof Redundancy !== 'undefined' && Redundancy.on() ? 1 : 0 });
+    });
+    GameEvents.on('taskNew', (e) => { const k = game.rank, dom = TASK_DOMAIN[e.task.kind]; FM.tray[k] = (FM.tray[k] || 0) + 1; if (dom && Systems.level(dom) >= 2 && Systems.down(dom)) FM.trayFail[k] = (FM.trayFail[k] || 0) + 1;
+      if (dom && Systems.level(dom) >= 2 && Systems.down(dom) && Systems.list().filter((x) => Systems.down(x)).length >= ${MASS}) FM.trayMass[k] = (FM.trayMass[k] || 0) + 1; });
     ${args.includes('--no-failures') ? 'Systems.fail = () => false;' : ''}
-    ${args.includes('--no-service') ? 'TechService.setLevel = () => ({ ok: false, reason: "off" });' : ''}`;
+    ${args.includes('--no-service') ? 'TechService.setLevel = () => ({ ok: false, reason: "off" });' : ''}
+    ${args.includes('--no-backup') ? 'if (typeof Redundancy !== "undefined") Redundancy.set = () => ({ ok: false, reason: "off" });' : ''}
+    ${args.includes('--integrate') ? INTEGRATE : ''}`;
   const months = [];
   let FM = null;
   const res = bot.play({ country, site, seed, difficulty, profile: 'sensible', months: 200, until: 6, limit: 1500, json: true, init: hooks,
-    onMonth: (ctx, line) => months.push({ m: line.m, rank: line.rank, lost: line.lost, money: line.money, perMin: line.perMin, duty: line.duty, systems: +ctx.run('Systems.list().length'), sv: +ctx.run('TechService.level()') }),
+    onMonth: (ctx, line) => months.push({ m: line.m, rank: line.rank, lost: line.lost, money: line.money, perMin: line.perMin, duty: line.duty, systems: +ctx.run('Systems.list().length'), integ: +ctx.run('Systems.list().filter((k) => Systems.level(k) >= 3).length'), sv: +ctx.run('TechService.level()'),
+      bk: +ctx.run('typeof Redundancy !== "undefined" && Redundancy.on() ? 1 : 0') }),
     onEnd: (ctx) => { FM = JSON.parse(ctx.run('JSON.stringify(FM)')); } });
   console.log('game ' + country + '.' + site + ' seed ' + seed + ' ' + difficulty + ': ' + res.end + ', rank 6 at ' + (res.ranks[6] ? (res.ranks[6].real / 3600).toFixed(2) + ' h' : '-'));
   console.log('rank  months  systems  fails/month  (breakdown, update, power)  mean min  tasks to tray by failure / all tasks  service level at the end of the rank');
@@ -301,4 +452,20 @@ function measure() {
   for (const x of FM.downs) if (x.why !== 'linked' && x.rank >= 4 && x.rank <= 5) { byDom[x.dom] = byDom[x.dom] || { n: 0, min: 0 }; byDom[x.dom].n++; byDom[x.dom].min += x.min; }
   console.log('ranks 4-5 by system: ' + Object.keys(byDom).map((k) => k + ' ' + byDom[k].n + ' (' + Math.round(byDom[k].min / byDom[k].n) + ' min)').join(', '));
   console.log('lost flights a day (diverted + cancelled): ' + [3, 4, 5, 6].map((k) => { const ms = months.filter((x) => x.rank === k); return k + ': ' + (ms.length ? (ms.reduce((s, x) => s + x.lost, 0) / ms.length).toFixed(1) : '-'); }).join(', '));
+  // (round 7 · Л) the outages that stop MASS or more services at once: how often, how many, how long, the tasks they throw at the tray
+  console.log('rank  months  integrated  backup  outages/month  of them ' + MASS + '+ at once/month  services stopped (mean, max)  mean min  tasks while ' + MASS + '+ down / all');
+  const sum = {};
+  for (let k = 3; k <= 6; k++) {
+    const ms = months.filter((x) => x.rank === k), o = FM.outs.filter((x) => x.rank === k), big = o.filter((x) => x.n >= MASS);
+    if (!ms.length) continue;
+    const r = { months: ms.length, integ: ms.reduce((s, x) => s + x.integ, 0) / ms.length, bk: ms[ms.length - 1].bk, outs: o.length / ms.length, mass: big.length / ms.length,
+      n: big.length ? big.reduce((s, x) => s + x.n, 0) / big.length : 0, max: o.reduce((m, x) => Math.max(m, x.n), 0), min: big.length ? big.reduce((s, x) => s + x.min, 0) / big.length : 0,
+      trayMass: FM.trayMass[k] || 0, tray: FM.tray[k] || 0, why: big.reduce((a, x) => { a[x.why] = (a[x.why] || 0) + 1; return a; }, {}) };
+    sum[k] = r;
+    console.log(String(k).padEnd(6) + String(r.months).padEnd(8) + r.integ.toFixed(1).padEnd(12) + String(r.bk).padEnd(8) + r.outs.toFixed(2).padEnd(15) + r.mass.toFixed(2).padEnd(26) +
+      (r.n.toFixed(1) + ', ' + r.max).padEnd(29) + r.min.toFixed(0).padEnd(10) + r.trayMass + ' / ' + r.tray + '  ' + JSON.stringify(r.why));
+  }
+  console.log('MEASURE ' + JSON.stringify({ game: country + '.' + site + '.' + seed + '.' + difficulty, r6: res.ranks[6] ? res.ranks[6].real / 3600 : null, end: res.end, ranks: sum,
+    fails45: (() => { const ms = months.filter((x) => x.rank === 4 || x.rank === 5), d = FM.downs.filter((x) => (x.rank === 4 || x.rank === 5) && x.why !== 'linked'); return ms.length ? d.length / ms.length : null; })(),
+    stopped45: (() => { const ms = months.filter((x) => x.rank === 4 || x.rank === 5), d = FM.downs.filter((x) => x.rank === 4 || x.rank === 5); return ms.length ? d.length / ms.length : null; })() }));
 }

@@ -18,6 +18,7 @@
 //     only recommendations that need not pay back                                                         (kind 'rank')
 //   · the owner's open ask that a building, an upgrade, a service or an airline does                      (kind 'ask'; its grant is the reward)
 //   · (round 7 · group B) the first team (and a later one that takes many tasks off the tray): the busiest service still by hand   (kind 'fix'; the Services screen at its step 1)
+//   · (round 6 · group 8) the technical service's next level, (round 7 · Л) the backup servers, when the systems' failures are frequent   (kind 'fix'; the Services screen)
 //   · what pays back within ADVICE_PAYBACK_MAX months (Invest.of / Invest.expand, a system's Systems.payback), the quickest first   (kind 'pays')
 // A recommendation is made only when the money covers it now or in ADVICE_SOON_MONTHS months of what the airport earns (`money` says which); a dearer one is not advised (the
 // quickest of them is `saving`). Never a building that never pays back unless it is a 'rank' one. Deterministic: the state alone decides, ties go by id; no random numbers, no DOM,
@@ -382,6 +383,16 @@ const Advice = {
         add({ id: 'service:' + (lv + 1), subject: 'service', kind: 'fix', title: lv ? tr('Technical service: level {n}', { n: lv + 1 }) : tr('Technical service: fewer breakdowns'), score: S.fix - 30,
           why: tr('{n} breakdowns in the last {m} months; about {a} a year now, {b} with it, mended in {c} min instead of {d}', { n: h.n, m: h.months, a: Math.round(a.fails), b: Math.round(b.fails), c: b.fix, d: a.fix }),
           price: Math.round(c.cost), button: tr('Services'), act: { type: 'ops' } });
+    }
+    // 7b. (round 7 · Л) the backup servers: they would cut the services stopped a year by REDUND_ADVICE_STOPS or more (an integrated failure stops every
+    // integrated service) and failures were really seen; the button opens their row
+    if (Redundancy.open() && !Redundancy.on() && Systems.list().length >= 2) {
+      const c = Redundancy.check(true), e = Redundancy.effect(), h = TechService.history();
+      if (e.a.stops - e.b.stops >= REDUND_ADVICE_STOPS && h.n >= SERVICE_ADVICE_SEEN && (c.ok || moneyOnly(c)))
+        add({ id: 'backup', subject: 'backup', kind: 'fix', title: tr('Backup servers: fewer services stopped'), score: S.fix - 30,
+          why: e.a.atOnce > 1 ? tr('One failure stops {x} services at once now, then only its own · services stopped a year {a} → {b}', { x: e.a.atOnce, count: e.a.atOnce, a: Math.round(e.a.stops), b: Math.round(e.b.stops) })
+            : tr('Breakdowns a year {a} → {b}, then {money} a month', { a: Math.round(e.a.fails), b: Math.round(e.b.fails), money: fmtMoney(c.monthly.to) }),
+          price: Math.round(c.cost), button: tr('Services'), act: { type: 'ops', dom: 'backup' } });
     }
     return out;
   },

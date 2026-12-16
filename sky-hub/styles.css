@@ -1757,6 +1757,11 @@ body.hintOver #askLine, body.hintOver #laterChip { visibility: hidden; }
 .svcOpen .svcDetail { padding: 0; }
 .svcSteps { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 2px 0 6px; }
 .svcOpen > p.pb { margin: 2px 0 4px; }
+/* round 7 · Л: a service's risk under its name (a system's breakdowns, a team's strike risk) */
+.svcName small.risk { color: #c8d6e3; }
+.svcName small.risk.mid { color: #ffcc66; }
+.svcName small.risk.bad, .svcName small.risk b.bad { color: #ff8a80; }
+.svcName small.risk b { font-weight: 600; white-space: nowrap; }
 .deptIn { white-space: nowrap; }
 details.teamFold { margin-top: 8px; border-top: 1px solid rgba(255,255,255,0.08); }
 details.teamFold > summary { cursor: pointer; padding: 8px 0 4px; color: #9ec9ee; font-size: 13px; font-weight: 600; list-style: none; }

@@ -10,7 +10,8 @@
 //     (✖ skips that step for good), and it adds the loan when the money cannot pay the tool;
 //   · the firsts — the first offer, the first tray task, the first night report after a played day, the first new
 //     rank, the first time the tray overflows (teams, or Q before rank 2), the first time the money goes below zero
-//     (a loan), round 6 · group 2: the first system failure and the first queue that stays long with every desk open: each shown once, for HINT_MS, with a button to the screen it is about.
+//     (a loan), round 6 · group 2: the first system failure and the first queue that stays long with every desk open: each shown once, for HINT_MS, with a button to the screen it is about;
+//     round 7 · Л: the first integrated failure that stops the others while no backup servers are bought (its button opens their row).
 // Round 7 · group B (docs/game-ui.md rules 12 and 14): the stage hints come in every game — what was seen is kept in the game's save
 // (`game.ui.hintsSeen`; an older save takes the device's old `hintsSeen` of skyHub.settings.v1 once), and a hint counts as seen only after it
 // was on screen HINT_SEEN_MS (or its ✖ or its button was pressed); one cut short by a screen goes back to the front of the queue. One window
@@ -112,6 +113,12 @@ const Hints = (() => {
       make: () => { const c = TechService.check(1), f = TechService.forecast(0), g = TechService.forecast(1); return { icon: '🛠️', text: tr('Systems break down often at higher ranks (about {a} times a year with yours). A technical service (👷 Services) cuts that to about {b} and mends them sooner, and its engineers can mend a failure at once for a fee. The first level costs {price}.', { a: Math.round(f.fails), b: Math.round(g.fails), price: fmtMoney(c.price) }),
         act: tr('Services'), go: () => openScreen('services', { dom: 'service' }) }; }
     },
+    // (round 7 · Л) the first integrated failure that stops the others with it, while no backup servers are bought: what they would do and where they are
+    backup: {
+      still: () => !!game.day && game.phase === 'day' && Redundancy.open() && !Redundancy.on() && Systems.list().some((k) => Systems.down(k) && Systems.down(k).why === 'linked'),
+      make: () => { const n = Systems.list().filter((k) => Systems.down(k)).length; return { icon: '💾', text: tr('One integrated system failed and stopped {n} services at once. Backup servers (👷 Services, {price}) take over when a system fails: breakdowns are rarer and a failure stops only its own service.', { n, price: fmtMoney(Redundancy.price()) }),
+        act: tr('Backup servers'), go: () => openScreen('services', { dom: 'backup' }) }; }
+    },
     // … and the first queue that stays long with every desk open (the red badge shows it; before this it was a pop-up every hour)
     queue: {
       still: () => !!game.day && game.phase === 'day' && Passengers.longQueues().length > 0,
@@ -176,7 +183,7 @@ const Hints = (() => {
     stripTold = true;
     showAtOnce('strip');
   }
-  const FIRST_ORDER = ['poor', 'strip', 'task', 'fuel', 'offer', 'debt', 'failure', 'service', 'queue', 'overflow', 'rules', 'team', 'rank', 'trucks', 'night'];   // round 7 · group B: the first team before the rank's general hint
+  const FIRST_ORDER = ['poor', 'strip', 'task', 'fuel', 'offer', 'debt', 'failure', 'backup', 'service', 'queue', 'overflow', 'rules', 'team', 'rank', 'trucks', 'night'];   // round 7 · group B: the first team before the rank's general hint
   function want(id) { if (on() && (!seen(id) || PER_GAME[id]) && queue.indexOf(id) < 0 && (!cur || cur.id !== id)) queue.push(id); }
   GameEvents.on('night', (e) => { if (e.report && e.report.day && e.report.day.flights) want('night'); });
   GameEvents.on('rank', (e) => { if (e.rank > e.from) { want('rank'); if (e.rank === LEVEL_RANK[1]) want('team'); } });
@@ -320,6 +327,7 @@ const Hints = (() => {
     if (FIRSTS.trucks.still()) want('trucks');
     if (game.money < 0) want('debt');
     if (game.phase === 'day' && game.day && FIRSTS.failure.still()) want('failure');
+    if (game.phase === 'day' && game.day && FIRSTS.backup.still()) want('backup');
     if (game.phase === 'day' && game.day && FIRSTS.service.still()) want('service');
     if (game.phase === 'day' && game.day && FIRSTS.queue.still()) want('queue');
     if (FIRSTS.rules.still() && game.rank === 1 && !game.stats.firstFlight) want('rules');

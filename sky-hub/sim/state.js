@@ -24,7 +24,7 @@
 //   day: the played day (sim/month.js Day.begin: flights, stands, terminals' queues, runway slots, tasks, its stats),
 //   — session 3 —
 //   people: the departments, chiefs and their candidates, the unions' talks, a strike (sim/people.js People.fresh),
-//   systems: { domain: { since, drill, fails, downMin, how } } for the services at level 2–3 (sim/systems.js)
+//   systems: { domain: { since, drill, fails, downMin, how, last } } for the services at level 2–3 (sim/systems.js; round 7 · Л: `last` { m, t } the last stop, absent in an old save)
 //   — session 4 —
 //   uid (the checkpoints' game), snowCover 0..1 (the ground's snow), events (sim/events.js), asks (sim/asks.js), debt
 //   { months, max } (sim/debt.js), safety { closed, risks, airprox } (sim/meters.js), over (bankrupt) | null,
@@ -193,6 +193,7 @@ function migrateGame(g) {
   if (!g.people) g.people = People.fresh();
   if (!g.systems) g.systems = {};
   if (!g.service) g.service = TechService.fresh();   // round 6 · group 8: the technical service
+  if (!g.service.backup) g.service.backup = 0;        // round 7 · Л: the backup servers, none in an old save
   if (g.day) {
     for (const k of ['away', 'down', 'downMin']) if (!g.day[k]) g.day[k] = {};
     if (!g.day.sched) g.day.sched = [];

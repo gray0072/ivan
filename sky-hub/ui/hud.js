@@ -119,9 +119,12 @@ const Hud = (() => {
     if (down.length) {
       parts.push('🔧 ' + (down.length === 1 ? tr('{name} down', { name: tr(DOMAINS[down[0]].name) }) : tr('{n} systems down', { n: down.length })));
       // (round 6 · group 2) each failure says what it means now and what helps (News.failureText); a tap opens the Ops centre
+      // (round 7 · Л) a system taken down by an integrated one is told with its cause, not again on its own
       for (const k of down) {
+        if (Systems.down(k).why === 'linked' && down.indexOf(Systems.down(k).by) >= 0) continue;
         const f = News.failureText(k);
-        tips.push(tr('{name} down until {time}: {now}', { name: tr(Systems.def(k).name), time: Calendar.clock(Systems.down(k).until), now: f ? f.now : '' }) + (f && f.help.length ? ' ' + f.help[0] : ''));
+        tips.push(tr('{name} down until {time}: {now}', { name: tr(Systems.def(k).name), time: Calendar.clock(Systems.down(k).until), now: f ? f.now : '' }) +
+          (f && f.linked.length ? ' · ' + tr('{n} more with it', { n: f.linked.length }) : '') + (f && f.help.length ? ' ' + f.help[0] : ''));
       }
     }
     const sc = game.safety && game.safety.closed;

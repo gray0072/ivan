@@ -50,7 +50,7 @@ const Policy = {
   // ── acting ──
   // (minor: a drag that comes with a placement — the paving, the land under it: tools/bot.js BUILD_MINOR, and not
   // counted against maxActs; a tap — a button on a card or a screen, no place to choose: BUILD_TAP, counted)
-  TAPS: /^(loan|desk|drills|houses|ploughs|lights|ils|bridge|refit|campaign|programme|service|express|reclaim|fire trucks|fuel truck|team|system|expand|resurface|lengthen)/,
+  TAPS: /^(loan|desk|drills|houses|ploughs|lights|ils|bridge|refit|campaign|programme|service|backup|express|reclaim|fire trucks|fuel truck|team|system|expand|resurface|lengthen)/,
   note(what, r, minor) {
     if (minor) this.minor++; else { this.acts++; if (this.TAPS.test(what)) this.taps++; }
     this.log.push({ m: game.month, what, ok: !!(r && r.ok), why: r && !r.ok ? r.reason : undefined });
@@ -785,6 +785,11 @@ const Policy = {
       if (TechService.open() && TechService.level() < SERVICE_LEVELS.length - 1 && Systems.list().length >= 2) {
         const lv = TechService.level(), c = TechService.check(lv + 1), h = TechService.history();
         if (TechService.forecast(lv).fails >= SERVICE_ADVICE_FAILS && h.n >= SERVICE_ADVICE_SEEN && c.ok && this.afford(c.cost + 6 * c.monthly.to, true)) this.note('service', Actions.setService(lv + 1));
+      }
+      // (round 7 · Л) the backup servers, by the advice's rule: they would cut the services stopped a year by REDUND_ADVICE_STOPS (an integrated failure stops every integrated one) and failures were seen
+      if (Redundancy.open() && !Redundancy.on() && Systems.list().length >= 2) {
+        const c = Redundancy.check(true), e = Redundancy.effect(), h = TechService.history();
+        if (e.a.stops - e.b.stops >= REDUND_ADVICE_STOPS && h.n >= SERVICE_ADVICE_SEEN && c.ok && this.afford(c.cost + 6 * c.monthly.to, true)) this.note('backup', Actions.setBackup(true));
       }
       // (session 4 · A2: with two systems a power cut takes both down: the backup power station keeps them running)
       if (Systems.list().length >= 2 && BUILDINGS.power.unlock <= game.rank && !game.buildings.some((b) => b.type === 'power') &&

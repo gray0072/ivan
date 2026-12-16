@@ -28,13 +28,13 @@ const DAY_KINDS = ['landing', 'pax', 'security', 'shops', 'parking', 'cargo', 'f
 // the lines of income and of costs a month that come from running the airport (for the Finance screen's order)
 const FINANCE_IN = ['landing', 'pax', 'security', 'shops', 'parking', 'cargo', 'fuel', 'stands', 'rent', 'property', 'transit',
   'special', 'grant', 'pso', 'refund', 'loan', 'cheat'];
-const FINANCE_OUT = ['wages', 'teams', 'it', 'licences', 'service', 'repairs', 'upkeep', 'energy', 'desks', 'winter', 'fines', 'incidents', 'interest',
+const FINANCE_OUT = ['wages', 'teams', 'it', 'licences', 'service', 'backup', 'repairs', 'upkeep', 'energy', 'desks', 'winter', 'fines', 'incidents', 'interest',
   'repay', 'build', 'land', 'systems', 'hiring', 'retraining', 'severance', 'drills', 'training', 'promo', 'campaign', 'programmes'];
 // the lines' English names (pass them through tr())
 const FINANCE_NAMES = {
   landing: 'Landing fees', pax: 'Passenger fees', security: 'Security fees', shops: 'Shops and cafés', parking: 'Parking',
   cargo: 'Cargo', fuel: 'Fuel', stands: 'Stand parking', rent: 'Rent from brands', refund: 'Refunds', loan: 'Loan taken',
-  cheat: 'Cheats', wages: 'Wages (buildings)', teams: 'Wages (departments)', it: 'IT staff', licences: 'System licences', service: 'Technical service', repairs: 'Express repairs',
+  cheat: 'Cheats', wages: 'Wages (buildings)', teams: 'Wages (departments)', it: 'IT staff', licences: 'System licences', service: 'Technical service', backup: 'Backup servers', repairs: 'Express repairs',
   upkeep: 'Upkeep', desks: 'Desks open (agents, screeners)', fines: 'Fines to airlines', interest: 'Loan interest',
   repay: 'Loan repaid', build: 'Building', land: 'Land and houses', systems: 'Systems bought', hiring: 'Recruiting',
   retraining: 'Retraining', severance: 'Severance pay', drills: 'Drills', training: 'Training',
@@ -115,8 +115,9 @@ const Finance = {
     }
     for (const k in lines) { lines[k].upkeep = Math.round(lines[k].upkeep); lines[k].wages = Math.round(lines[k].wages); }
     const people = People.wages(), licences = Systems.licences(), service = TechService.monthly();   // (round 6 · group 8: the technical service's crew and parts)
-    return { upkeep: Math.round(upkeep), wages: Math.round(wages), staff, total: Math.round(upkeep + wages + people.total + licences + service), lines,
-      teams: people.teams, it: people.it, licences, service, jobs: people.jobs, people };
+    const backup = Redundancy.monthly();   // (round 7 · Л: the backup servers)
+    return { upkeep: Math.round(upkeep), wages: Math.round(wages), staff, total: Math.round(upkeep + wages + people.total + licences + service + backup), lines,
+      teams: people.teams, it: people.it, licences, service, backup, jobs: people.jobs, people };
   },
   // the terminals' energy a month now (heating below 15 °C, cooling above 20 °C), less the solar fields' (at most the
   // bill): { gross, solar, net }
@@ -195,6 +196,7 @@ const Finance = {
     this.spend('it', m.it);
     this.spend('licences', m.licences);
     this.spend('service', m.service);
+    this.spend('backup', m.backup);
     const cur = game.finance.cur;
     const sum = (o) => Object.values(o).reduce((s, v) => s + v, 0);
     // (round 4 · B3: `flights` — the departures of the month's played day, for the income per flight over a year, sim/invest.js)

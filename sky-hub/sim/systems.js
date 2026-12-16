@@ -17,6 +17,10 @@
 // the Ops centre. Events: levelSet { dom, from, to, how, cost, freed }, cantLevel { dom, to, reason }, systemDown { dom,
 // why: 'breakdown' | 'update' | 'power' | 'linked', until, by }, systemUp { dom }, powerCut { saved, systems },
 // drill { dom, cost }. Round 7 · group B: `jobsADay` (a service's tasks a day) and `busiest` (the service to hand to the first team). Round 6 · group 2: `failure` (what a system down means now) and `remedies` (what helps). Round 6 · group 8: the technical service (sim/service.js) divides the chance of a breakdown and of a failed update (`mtbfK`, `dawn`) and shortens their repair (`fail`; a power cut is the grid's, untouched), `remedies` lists its express repair (`{ id: 'repair' }`) and the standing service (`{ id: 'service' }`), `night` logs the played day's failures.
+// Round 7 · Л (the owner: "the integrated one goes down and all 13 are down at once"): the backup servers (sim/service.js `Redundancy`) make breakdowns and failed
+// updates rarer and keep an integrated failure to its own service (`fail` takes no linked ones), `remedies` lists them (`{ id: 'backup', shared }`); the drill
+// shortens a breakdown and a failed update (`drillFix`); the record keeps `last` ({ m, t }: the last time the service stopped) and `risk(dom)` is a system's
+// row on the Services screen: its failures a year, the times its service stops, how many one failure stops.
 
 const Systems = {
   level(dom) { return (game.domains && game.domains[dom]) || 0; },
@@ -191,16 +195,36 @@ const Systems = {
     if (!list.length) return;
     const r = seededRandom(hashString('systems:' + game.seed + ':' + game.month)), trouble = diff().trouble;
     for (const k of list) {
-      if (r() < UPDATE_FAIL * trouble * People.perk('it', 'update') * TechService.failK()) d.sched.push({ at: DAY_START + Math.round(r() * 120), kind: 'update', dom: k });
+      if (r() < UPDATE_FAIL * trouble * People.perk('it', 'update') * TechService.failK() * Redundancy.failK()) d.sched.push({ at: DAY_START + Math.round(r() * 120), kind: 'update', dom: k });
     }
     if (r() < POWER_CUT_CHANCE * trouble) d.sched.push({ at: DAY_START + 60 + Math.round(r() * (DAY_END - DAY_START - 180)), kind: 'power' });
     d.sched.sort((a, b) => a.at - b.at);
   },
   // the factor on the time between breakdowns: IT's chief and its morale, and the technical service's level (round 6 · group 8: its
   // preventive maintenance divides the chance of a breakdown; `lv` another level, for the card's forecast)
-  mtbfK(lv) {
+  mtbfK(lv, red) {
     const it = People.dept('it'), morale = it ? it.morale : MORALE_START;
-    return People.perk('it', 'mtbf') / (1 + Math.max(0, IT_LOW_MORALE - morale) / IT_LOW_MORALE) / TechService.failK(lv);
+    return People.perk('it', 'mtbf') / (1 + Math.max(0, IT_LOW_MORALE - morale) / IT_LOW_MORALE) / TechService.failK(lv) / Redundancy.failK(red);   // (round 7 · Л: and the backup servers, `red` another state)
+  },
+  // (round 7 · Л) a breakdown or a failed update is mended sooner when the staff know the fallback: × (1 − DRILL_FIX_CUT × the drill)
+  drillFix(dom) { return 1 - DRILL_FIX_CUT * this.drillOf(dom) / 100; },
+  // (round 7 · Л) the risk of one system for the Services screen: { fails (its own breakdowns and failed updates a year), stopped (times a year its
+  // service stops: with the other integrated systems' failures too, when there is no backup), atOnce (services one of its failures stops), last ({ m, t }
+  // the last time it stopped, or null) } — null for a service that is not a system
+  risk(dom) {
+    if (this.level(dom) < 2) return null;
+    const f = TechService.forecast(), own = f.by[dom] || 0, r = this.rec(dom);
+    const shared = this.level(dom) >= 3 && f.integ > 1;
+    const stopped = shared ? this.list().filter((k) => this.level(k) >= 3).reduce((s, k) => s + (f.by[k] || 0), 0) : own;
+    return { fails: own, stopped, atOnce: shared ? f.integ : 1, last: r && r.last ? r.last : null };
+  },
+  // (round 7 · Л) the breakdowns and failed updates a year of a service's system at level `lv` (2–3), with the technical service and the backup the airport
+  // has: the ladder's detail before it is bought (the forecast's own number once it is)
+  failsAt(dom, lv) {
+    const L = this.def(dom, lv);
+    if (!L || !L.mtbf) return 0;
+    const f = TechService.forecast(), trouble = diff().trouble, hours = (DAY_END - DAY_START) / 60;
+    return (trouble / (L.mtbf * this.mtbfK()) * hours / (f.block || 1) + f.upd1) * MONTHS_PER_YEAR;
   },
   // every step of the played day: repairs, the scheduled troubles, random breakdowns, the minutes down
   step(t) {
@@ -208,7 +232,9 @@ const Systems = {
     if (!d) return;
     if (!d.down) d.down = {};
     if (!d.downMin) d.downMin = {};
-    for (const k of Object.keys(d.down)) if (t >= d.down[k].until) { delete d.down[k]; GameEvents.emit('systemUp', { dom: k }); }
+    // (round 7 · Л) the systems back at one moment say so together: `n` of them, this one the `i`-th (ui/news.js makes one line of them)
+    const up = Object.keys(d.down).filter((k) => t >= d.down[k].until);
+    up.forEach((k, i) => { delete d.down[k]; GameEvents.emit('systemUp', { dom: k, n: up.length, i }); });
     while (d.sched && d.sched.length && d.sched[0].at <= t) {
       const s = d.sched.shift();
       if (s.kind === 'power') this.powerCut(t);
@@ -234,18 +260,21 @@ const Systems = {
     t = t === undefined ? game.clock : t;
     if (!d.down) d.down = {};
     // (round 6 · group 8) the technical service shortens a breakdown and a failed update (not the grid's power cut)
+    // (round 7 · Л) and the drill: staff who know the fallback restart it sooner
     const L = this.def(dom), base = minutes || Math.round(L.fix * People.perk('it', 'fix')), external = why === 'power' || why === 'cyber', fixK = external ? 1 : TechService.fixK();   // a power cut and a cyber attack come from outside: the service neither prevents nor shortens them
-    const length = Math.max(1, Math.round(base * fixK)), until = t + length, short = base - length;
+    const drilled = external ? base : Math.round(base * this.drillFix(dom));
+    const length = Math.max(1, Math.round(drilled * fixK)), until = t + length, short = drilled - length;   // `short`: what the technical service took off
     d.down[dom] = { why, from: t, until, by: null, short, express: false };
     if (!external) TechService.noteFail(length, short);
     const r = this.rec(dom);
-    if (r) r.fails++;
+    if (r) { r.fails++; r.last = { m: game.month, t: Math.round(t) }; }      // (round 7 · Л: the Services row's "last: …")
     const linked = [];
-    if (this.level(dom) >= 3 && why !== 'power') {
+    // (round 7 · Л) the backup servers keep the other integrated systems going: the failure stops only its own service
+    if (this.level(dom) >= 3 && why !== 'power' && !Redundancy.on()) {
       for (const k of this.list()) {
         if (k === dom || this.level(k) < 3 || this.down(k)) continue;
         d.down[k] = { why: 'linked', from: t, until, by: dom };
-        if (this.rec(k)) this.rec(k).fails++;
+        if (this.rec(k)) { this.rec(k).fails++; this.rec(k).last = { m: game.month, t: Math.round(t) }; }
         linked.push(k);
       }
     }
@@ -268,12 +297,18 @@ const Systems = {
   // what the player can do about a failing system: a drill day (now: the next failure costs fewer tasks), IT's chief and
   // morale (the next ones come more rarely and are fixed sooner); round 6 · group 8: the technical service (sim/service.js) —
   // { id: 'repair', cost, ok, reason, save (minutes), until } an express repair of this failure now (a refusal says what is lacking),
-  // { id: 'service', level, next } the standing answer: preventive maintenance and quicker repairs for the next ones
+  // { id: 'service', level, next } the standing answer: preventive maintenance and quicker repairs for the next ones;
+  // round 7 · Л: { id: 'backup', shared, price } the backup servers — right after the repair for an integrated failure that takes the others with it (the
+  // HUD badge's tip reads the first help), for a lone one after the technical service, once the airport has its first level (one remedy at a time to read)
   remedies(dom) {
     const out = [], c = this.drillCheck(dom), x = this.down(dom);
+    const by = x && x.why === 'linked' ? x.by : dom, shared = this.level(by) >= 3 && this.list().filter((k) => this.level(k) >= 3).length > 1;
+    const bk = Redundancy.open() && !Redundancy.on() ? { id: 'backup', shared, price: Redundancy.price() } : null;
     if (x && x.why !== 'power' && x.why !== 'cyber' && x.why !== 'linked') { const e = TechService.expressCheck(dom); out.push({ id: 'repair', cost: e.cost, ok: e.ok, reason: e.reason, save: e.save, until: e.until }); }
+    if (bk && shared) out.push(bk);
     if (this.drillOf(dom) < 100) out.push({ id: 'drill', cost: c.cost, ok: c.ok, reason: c.reason });
     if (TechService.level() < SERVICE_LEVELS.length - 1) out.push({ id: 'service', level: TechService.level(), open: TechService.open() });
+    if (bk && !shared && TechService.level() >= 1) out.push(bk);
     out.push({ id: 'it', cost: 0, ok: true, reason: null });
     return out;
   },

@@ -35,8 +35,6 @@ const TEXT_RU = {
   "A child got lost at security: call the parents": "На досмотре потерялся ребёнок: позовите родителей",
   "A child is lost at security — call the parents over the speakers": "На досмотре потерялся ребёнок — позовите родителей по громкой связи",
   "A cyber attack on the airport's systems: everything by hand for three hours": "Кибератака на системы аэропорта: три часа всё вручную",
-  "A drill day (👷 Services) makes the staff surer of the manual way: fewer tasks come to your tray next time.": "День тренировки (👷 Службы) укрепляет ручной способ: в следующий раз в ваш список попадёт меньше задач.", // context: help line under a failure; a drill day = practice of the manual way, not a fire drill
-  "A drill day: the staff practise the manual way, so a breakdown costs less.": "День тренировки: персонал отрабатывает ручной способ, и поломка обходится дешевле.",
   "A flock of birds by the runway: chase them away before a strike": "Стая птиц у полосы: прогоните их, пока не случилось столкновение",
   "A flu wave: {p} % more off sick": "Волна гриппа: на больничном на {p} % больше людей",
   "A fuel shortage: the trucks wait for the tanker": "Нехватка топлива: заправщики ждут подвоза",
@@ -132,7 +130,6 @@ const TEXT_RU = {
   "Borrowed": "Взято в долг",
   "Bottlenecks": "Узкие места",
   "Bought: {money}": "Куплено: {money}",
-  "Breaks down": "Ломается",
   "Bring the train to the airport": "Проведите поезд в аэропорт",
   "Build": "Стройка",
   "Build a control tower: no flights without one. Keep it out of the runway's approach.": "Постройте диспетчерскую вышку: без неё рейсов нет. Не ставьте её в зону захода полосы.",
@@ -1167,7 +1164,6 @@ const TEXT_RU = {
   "{what} at {at}": "{what} в {at}",
   "{y} y": "{y} г.",
   "{y} y {m} mo": "{y} г. {m} мес.",
-  "≈ every {n} h": "≈ раз в {n} ч",
   "⏸ Paused": "⏸ Пауза",
   "⏸ Paused where you left off: press ▶ or Space": "⏸ Пауза там, где вы остановились: нажмите ▶ или Пробел",
   "🏆 Records": "🏆 Рекорды",
@@ -2191,4 +2187,50 @@ const TEXT_RU = {
   "At {h} the planes need {m} min of fuelling an hour": "В {h} самолётам нужно {m} мин заправки за час",
   "{n} fuel truck has {m} min|{n} fuel trucks have {m} min": "у {n} заправщика есть {m} мин|у {n} заправщиков есть {m} мин|у {n} заправщиков есть {m} мин",
   "{n} bags an hour at {h}, the baggage takes {m}": "В {h} багажа за час: {n}, багажная служба справляется с {m}",
+  // round 7 · Л: the risk of failures, the backup servers, the strike risk
+  "Backup servers": "Резервные серверы", // context: a purchase on the Services screen: a second set of servers for the airport's computer systems, so one failure stops only its own service
+  "Backup servers ({price}, 👷 Services) would keep the other services going: one failure stops only its own, and breakdowns are rarer ({a} → {b} a year).": "Резервные серверы ({price}, 👷 Службы) не дали бы остановиться остальным службам: сбой остановит только свою, и сбоев станет меньше ({a} → {b} в год).",
+  "Backup servers ({price}, 👷 Services) take over when a system fails: breakdowns {a} → {b} a year.": "Резервные серверы ({price}, 👷 Службы) подхватывают работу при сбое системы: сбоев {a} → {b} в год.",
+  "A drill day (👷 Services) makes the staff surer of the manual way: fewer tasks come to your tray and it is mended a little sooner next time.": "День тренировки (👷 Службы) укрепляет ручной способ: в следующий раз в ваш список попадёт меньше задач, и систему починят чуть быстрее.", // context: help line under a failure; a drill day = practice of the manual way, not a fire drill
+  "The integrated systems are down: {n} services by hand until {time}": "Интегрированные системы не работают: {n} служба вручную до {time}|Интегрированные системы не работают: {n} службы вручную до {time}|Интегрированные системы не работают: {n} служб вручную до {time}", // context: a news line: one failure of an integrated system stopped several services at once
+  "Backup servers would keep the others going": "Резервные серверы не дали бы остановиться остальным",
+  "The integrated systems were down {from}–{to}: {n} services": "Интегрированные системы не работали {from}–{to}: {n} служба|Интегрированные системы не работали {from}–{to}: {n} службы|Интегрированные системы не работали {from}–{to}: {n} служб",
+  "Backup servers: on from today": "Резервные серверы: работают с сегодняшнего дня",
+  "Backup servers switched off": "Резервные серверы отключены",
+  "{n} services work again": "{n} служба снова работает|{n} службы снова работают|{n} служб снова работают",
+  "last: today {time}": "последний: сегодня в {time}", // context: a system's row on the Services screen: when it last broke down
+  "last: {n} month ago|last: {n} months ago": "последний: {n} месяц назад|последний: {n} месяца назад|последний: {n} месяцев назад", // context: a system's row: its last breakdown, a game month is one played day
+  "last: none yet": "последний: ещё не было",
+  "Breakdowns: ≈ {n} a year": "Сбоев: ≈ {n} в год", // context: a system's row on the Services screen: how often it is expected to break down
+  "Breakdowns: less than one a year": "Сбоев: меньше одного в год",
+  "one stops {n} services at once": "один сбой останавливает {n} службу сразу|один сбой останавливает {n} службы сразу|один сбой останавливает {n} служб сразу", // context: an integrated system: one of its breakdowns stops every integrated service
+  "Its service stops ≈ {n} times a year: a failure of any integrated system stops it too.": "Служба останавливается ≈ {n} раз в год: её останавливает и сбой любой другой интегрированной системы.",
+  "Strike risk: low": "Риск забастовки: низкий",
+  "Strike risk: medium": "Риск забастовки: средний",
+  "Strike risk: high": "Риск забастовки: высокий",
+  "a strike is called for tomorrow": "забастовка объявлена на завтра",
+  "morale {n}": "моральный дух {n}", // context: a team's morale, 0–100, next to its strike risk
+  "the union's talks are waiting": "профсоюз ждёт переговоров",
+  "talks in {n} month|talks in {n} months": "переговоры через {n} месяц|переговоры через {n} месяца|переговоры через {n} месяцев", // context: the union's next pay talks
+  "talks due now": "переговоры уже пора начинать",
+  "less than one": "меньше одного", // context: breakdowns a year on the ladder detail
+  "A failure stops": "Сбой останавливает", // context: a figure on the ladder detail of the integrated step
+  "only this service": "только эту службу",
+  "{n} services at once": "{n} службу сразу|{n} службы сразу|{n} служб сразу",
+  "Taken down with it: {n} more services": "Вместе с ней остановилась ещё {n} служба|Вместе с ней остановились ещё {n} службы|Вместе с ней остановились ещё {n} служб",
+  "A drill day: the staff practise the manual way, so a breakdown sends fewer tasks to your tray and is mended a little sooner.": "День тренировки: персонал отрабатывает ручной способ, и при сбое в ваш список попадает меньше задач, а систему чинят чуть быстрее.",
+  "Backup servers keep the others going when one fails.": "Резервные серверы не дают остановиться остальным, когда одна система ломается.",
+  "Breakdowns a year {a} → {b} · one failure stops {x} services → 1": "Сбоев в год {a} → {b} · один сбой останавливает {x} службу → 1|Сбоев в год {a} → {b} · один сбой останавливает {x} службы → 1|Сбоев в год {a} → {b} · один сбой останавливает {x} служб → 1",
+  "Breakdowns a year {a} → {b}": "Сбоев в год {a} → {b}",
+  "On · {money} a month": "Работают · {money} в месяц", // context: the backup servers bought: their cost a month
+  "Buy · {money}": "Купить · {money}",
+  "Services one failure stops": "Служб останавливает один сбой",
+  "Services stopped a year": "Остановок служб в год", // context: how many times a year a service stops because of a system failure, all services together
+  "Without them → with them, for your systems now:": "Без них → с ними, для ваших систем сейчас:",
+  "A second set of servers takes over when a system fails: breakdowns and failed updates are rarer, and an integrated system's failure stops only its own service. A power cut and a cyber attack are not helped.": "Второй комплект серверов подхватывает работу, когда система ломается: сбоев и неудачных обновлений меньше, а сбой интегрированной системы останавливает только её службу. От отключения электричества и кибератаки они не спасают.",
+  "Switch off": "Отключить",
+  "Backup servers: fewer services stopped": "Резервные серверы: меньше остановок служб",
+  "One failure stops {x} services at once now, then only its own · services stopped a year {a} → {b}": "Сейчас один сбой останавливает {x} службу сразу, потом — только свою · остановок служб в год {a} → {b}|Сейчас один сбой останавливает {x} службы сразу, потом — только свою · остановок служб в год {a} → {b}|Сейчас один сбой останавливает {x} служб сразу, потом — только свою · остановок служб в год {a} → {b}",
+  "Breakdowns a year {a} → {b}, then {money} a month": "Сбоев в год {a} → {b}, потом {money} в месяц",
+  "One integrated system failed and stopped {n} services at once. Backup servers (👷 Services, {price}) take over when a system fails: breakdowns are rarer and a failure stops only its own service.": "Одна интегрированная система сломалась и остановила сразу {n} службу. Резервные серверы (👷 Службы, {price}) подхватывают работу при сбое: сбоев меньше, и сбой останавливает только свою службу.|Одна интегрированная система сломалась и остановила сразу {n} службы. Резервные серверы (👷 Службы, {price}) подхватывают работу при сбое: сбоев меньше, и сбой останавливает только свою службу.|Одна интегрированная система сломалась и остановила сразу {n} служб. Резервные серверы (👷 Службы, {price}) подхватывают работу при сбое: сбоев меньше, и сбой останавливает только свою службу.", // context: first-time hint after the first integrated failure that stopped other services
 };

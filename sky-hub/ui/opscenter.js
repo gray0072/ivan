@@ -20,6 +20,11 @@
 // its name, level, efficiency, ONE action (Hire / System / Integrated / Drill / Train) and its department inline (PeopleUI.inline: the chief and the
 // team's mood, talks, candidates); a tap unfolds the ladder with its prices, the detail and the department's card behind "More about the team"
 // (PeopleUI.card); the IT department is a row of its own, the technical service the last one.
+// Round 7 · Л (the owner: "show the chance of a failure on the staff and the systems; now only the efficiency is shown"): every system's row says its
+// breakdowns a year and the last one, an integrated one how many services one failure stops (`riskLine`, Systems.risk), a team its strike risk when it is
+// medium or high (low too when unfolded; People.strikeRisk); the ladder's detail shows a system's breakdowns a year and, for the integrated step, how
+// many services one failure will stop; a shared failure is one card (the systems it took down are in their cause's card, counted past three) with a
+// link to the backup servers, which have their own row after the technical service (`backupRow`, from REDUND_RANK with two systems: without → with).
 // ui/services.js shows it (`html`, `click`); the cards link here with `focus(dom, step)`, the calls to hire the first team with `openHire()`.
 
 const OpsCenter = (() => {
@@ -46,6 +51,31 @@ const OpsCenter = (() => {
       ' (' + esc(p.now.saving > 0 ? tr('saves {money} a month', { money: fmtMoney(p.now.saving) }) : tr('costs {money} a month more', { money: fmtMoney(-p.now.saving) })) + ')' +
       ' · ' + dbl + ' ' + esc(tr('at double traffic')) +
       ' (' + esc(p.double.saving > 0 ? tr('saves {money} a month', { money: fmtMoney(p.double.saving) }) : tr('costs {money} a month more', { money: fmtMoney(-p.double.saving) })) + ')';
+  }
+
+  // (round 7 · Л, the owner: "show the chance of a failure on the staff and the systems; now only the efficiency is shown") the risk of a service, under its
+  // name: a system's breakdowns a year (its own, Systems.risk), the last one and — for an integrated system with others and no backup — how many services one
+  // failure stops; a team's strike risk (People.strikeRisk: on the folded row only when medium or high). `full`: the unfolded row's, with what it means
+  function riskLine(dom, full) {
+    const lv = Systems.level(dom);
+    if (lv >= 2) {
+      const r = Systems.risk(dom);
+      if (!r) return '';
+      const n = Math.round(r.fails), last = r.last ? (r.last.m === game.month ? tr('last: today {time}', { time: Calendar.clock(r.last.t) })
+        : tr('last: {n} month ago|last: {n} months ago', { n: game.month - r.last.m })) : tr('last: none yet');
+      let h = '<small class="risk">🔧 ' + esc(n >= 1 ? tr('Breakdowns: ≈ {n} a year', { n }) : tr('Breakdowns: less than one a year')) + ' · ' + esc(last) +
+        (r.atOnce > 1 ? ' · <b class="bad">' + esc(tr('one stops {n} services at once', { n: r.atOnce })) + '</b>' : '') + '</small>';
+      if (full && r.atOnce > 1) h += '<small class="risk">' + esc(tr('Its service stops ≈ {n} times a year: a failure of any integrated system stops it too.', { n: Math.round(r.stopped) })) + '</small>';
+      return h;
+    }
+    if (lv === 1) {
+      const s = People.strikeRisk(dom);
+      if (!s || (!full && s.level === 'low')) return '';
+      const why = s.why === 'called' ? tr('a strike is called for tomorrow') : s.why === 'morale' ? tr('morale {n}', { n: s.morale }) : s.why === 'talks' ? tr('the union\'s talks are waiting')
+        : s.why === 'soon' ? (s.months ? tr('talks in {n} month|talks in {n} months', { n: s.months }) : tr('talks due now')) : '';
+      return '<small class="risk ' + (s.level === 'high' ? 'bad' : s.level === 'medium' ? 'mid' : '') + '">✊ ' + esc(s.level === 'high' ? tr('Strike risk: high') : s.level === 'medium' ? tr('Strike risk: medium') : tr('Strike risk: low')) + (why ? ' · ' + esc(why) : '') + '</small>';
+    }
+    return '';
   }
 
   // the badges of a service's state now; `head`: the folded row's (round 7 · group В: the drill is its action button there, the chief is the department's
@@ -143,11 +173,15 @@ const OpsCenter = (() => {
       esc(who(dom)) + ' · ' + esc(tr('efficiency {p} %', { p: Math.round(Systems.eff(dom) * 100) })) + '</small>' +
       // (D47) the load by hand: which service to hand over first
       // (round 7 · Ж: while Hire is the row's action, the tasks it takes off the tray are said under its button instead)
-      (lv === 0 && D.tasks.length && jobsOf(dom) >= 1 && Systems.locked(dom, 1) ? '<small class="pb">✋ ' + esc(tr('tasks a day by hand: ≈ {n}', { n: jobsOf(dom) })) + '</small>' : '') + '</span><i class="chev">▸</i></button>' +
+      (lv === 0 && D.tasks.length && jobsOf(dom) >= 1 && Systems.locked(dom, 1) ? '<small class="pb">✋ ' + esc(tr('tasks a day by hand: ≈ {n}', { n: jobsOf(dom) })) + '</small>' : '') +
+      riskLine(dom, isOpen) + '</span><i class="chev">▸</i></button>' +      // (round 7 · Л) its breakdowns or its strike risk
       '<div class="svcAct">' + action(dom, first) + '</div><div class="svcStatus">' + status(dom, true) + PeopleUI.inline(dom) + '</div></div>';
     if (msg && msg.dom === dom) h += msgHtml();
     if (isOpen) {
+      // (round 7 · Л) an integrated system that stops the others: the way to the backup servers (rule 5)
+      const rk = lv >= 3 ? Systems.risk(dom) : null, toBackup = rk && rk.atOnce > 1 && Redundancy.open() && !Redundancy.on();
       h += '<div class="svcOpen"><div class="svcSteps">' + ladder(dom) + status(dom, false) + '</div>' +
+        (toBackup ? '<p class="fine">💾 ' + esc(tr('Backup servers keep the others going when one fails.')) + ' <button class="btn small" data-ops="go:backup">' + esc(tr('Backup servers')) + ' ▸</button></p>' : '') +
         (showPay ? '<p class="fine pb">💰 ' + paybackText(p, true) + '</p>' : '') + detail(dom);
       if (People.has(dom)) h += '<details class="teamFold" data-team="' + dom + '"' + (teamOpen.has(dom) ? ' open' : '') + '><summary>' + esc(tr('More about the team')) + '</summary>' + PeopleUI.card(dom) + '</details>';
       h += '</div>';
@@ -223,7 +257,17 @@ const OpsCenter = (() => {
       if (c.refund) fact(tr('Back from the old system'), '+' + fmtMoney(c.refund), 'ok');
       fact(tr('Jobs'), c.jobs.from + ' → ' + c.jobs.to);
       fact(tr('Running a month'), fmtMoney(c.monthly.from) + ' → ' + fmtMoney(c.monthly.to), c.monthly.to > c.monthly.from ? 'mid' : 'ok');
-      if (to >= 2) { fact(tr('IT jobs'), String(L.it || 0)); fact(tr('Breaks down'), tr('≈ every {n} h', { n: L.mtbf })); }
+      if (to >= 2) {
+        fact(tr('IT jobs'), String(L.it || 0));
+        // (round 7 · Л) the risk in the player's terms: breakdowns a year of this system at that level (with the technical service and the backup the
+        // airport has), and for the integrated step how many services one failure will stop
+        const own = Systems.failsAt(dom, to);
+        fact(tr('Breakdowns a year'), own >= 1 ? '≈ ' + Math.round(own) : tr('less than one'));
+        if (to === 3) {
+          const k = Systems.list().filter((x) => x !== dom && Systems.level(x) >= 3).length + 1, red = Redundancy.on();
+          fact(tr('A failure stops'), red || k < 2 ? tr('only this service') : tr('{n} services at once', { n: k }), red || k < 2 ? 'ok' : 'bad');
+        }
+      }
       fact(tr('Efficiency'), Math.round(D.levels[lv].eff * 100) + ' → ' + Math.round(L.eff * 100) + ' %');
       if (to >= 1 && L.delay !== undefined) fact(tr('A task takes'), tr('{n} min', { n: L.delay }));
       h += '<div class="facts">' + f.join('') + '</div>';
@@ -252,13 +296,17 @@ const OpsCenter = (() => {
     const f = Systems.failure(dom), t = News.failureText(dom);
     if (!f || !t) return '';
     const drill = f.remedies.find((r) => r.id === 'drill'), rep = f.remedies.find((r) => r.id === 'repair');
-    const linked = f.linked.length ? tr('Taken down with it: {names}', { names: f.linked.map((x) => tr(DOMAINS[x].name)).join(', ') }) : '';
+    // (round 7 · Л) a shared failure is one card: up to three names, then the count
+    const linked = !f.linked.length ? '' : f.linked.length <= 3 ? tr('Taken down with it: {names}', { names: f.linked.map((x) => tr(DOMAINS[x].name)).join(', ') })
+      : tr('Taken down with it: {n} more services', { n: f.linked.length });
+    const bk = f.remedies.find((r) => r.id === 'backup' && r.shared);
     return '<div class="opsFail"><b>🔧 ' + esc(tr('{name} is down: {why}', { name: tr(Systems.def(dom).name), why: t.why })) + '</b>' +
       '<span>' + esc(tr('Back at {time} ({m} min left): {now}', { time: Calendar.clock(f.until), m: f.left, now: t.now })) + '</span>' +
       (linked ? '<span>' + esc(linked) + '</span>' : '') +
       t.help.map((x) => '<small>' + esc(x) + '</small>').join('') +
       // (round 6 · group 8) the express repair: what it costs and how many minutes it saves; a refusal says what is lacking
       (rep ? '<button class="mini act" data-ops="repair:' + dom + '"' + (rep.ok ? '' : ' disabled title="' + esc(Lacks.text(rep)) + '"') + '>🛠️ ' + esc(tr('Express repair')) + ' <small>' + (rep.ok ? fmtMoney(rep.cost) + ' · ' + esc(tr('{n} min sooner', { n: rep.save })) : esc(Lacks.text(rep))) + '</small></button>' : '') +
+      (bk ? '<button class="mini act" data-ops="go:backup">💾 ' + esc(tr('Backup servers')) + ' <small>' + fmtMoney(bk.price) + '</small> ▸</button>' : '') +
       (drill ? '<button class="mini act" data-ops="drill:' + dom + '"' + (drill.ok ? '' : ' disabled title="' + esc(Lacks.text(drill)) + '"') + '>🧯 ' + esc(tr('Drill day')) + ' <small>' + (drill.ok ? fmtMoney(drill.cost) : esc(Lacks.text(drill))) + '</small></button>' : '') + '</div>';
   }
 
@@ -310,6 +358,36 @@ const OpsCenter = (() => {
     return h + '</div></div>';
   }
 
+  // (round 7 · Л) the backup servers (sim/service.js `Redundancy`): one purchase for every system — a row after the technical service from REDUND_RANK once
+  // the airport has two systems. Folded: what it changes in one line and Buy; unfolded: the facts without → with, what it does not help, Switch off
+  function backupRow() {
+    if (!Redundancy.open() || Systems.list().length < 2) return '';
+    const on = Redundancy.on(), isOpen = open === 'backup', e = Redundancy.effect(), a = e.a, b = e.b, c = Redundancy.check(!on);
+    const fl = (x) => (x >= 1 ? String(Math.round(x)) : '< 1');
+    // the arrow keeps to its figures when the line wraps ("12 services →\n1" in the first pictures)
+    const gist = (a.atOnce > 1 ? tr('Breakdowns a year {a} → {b} · one failure stops {x} services → 1', { a: fl(a.fails), b: fl(b.fails), x: a.atOnce, count: a.atOnce })
+      : tr('Breakdowns a year {a} → {b}', { a: fl(a.fails), b: fl(b.fails) })).replace(/ → /g, ' → ');
+    let h = '<div class="svc' + (isOpen ? ' open' : '') + '" data-dom="backup"><div class="svcHead"><button class="svcName" data-ops="open:backup" aria-expanded="' + isOpen + '"><span class="svcIcon">💾</span><span><b>' +
+      esc(tr('Backup servers')) + '</b><small>' + esc(on ? tr('On · {money} a month', { money: fmtMoney(Redundancy.monthly()) }) : gist) + '</small></span><i class="chev">▸</i></button>' +
+      '<div class="svcAct">' + (on ? '' : '<button class="btn small svcGo" data-ops="bkDo:1"' + (c.ok ? '' : ' disabled') + '>💾 ' + esc(tr('Buy · {money}', { money: fmtMoney(c.cost) })) + '</button>' +
+        (c.ok ? '' : '<small class="bad">' + esc(Lacks.text(c, { price: false })) + '</small>')) + '</div><div class="svcStatus"></div></div>';
+    if (msg && msg.dom === 'backup') h += msgHtml();
+    if (isOpen) {
+      const f = [], fact = (k, v, cls) => f.push('<div><span>' + esc(k) + '</span><b' + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</b></div>');
+      fact(tr('Breakdowns a year'), fl(a.fails) + ' → ' + fl(b.fails), 'ok');
+      if (a.atOnce > 1) fact(tr('Services one failure stops'), a.atOnce + ' → 1', 'ok');
+      fact(tr('Services stopped a year'), fl(a.stops) + ' → ' + fl(b.stops), 'ok');
+      fact(tr('Running a month'), fmtMoney(0) + ' → ' + fmtMoney(Redundancy.monthlyAt(true)), 'mid');
+      if (!on) fact(tr('Price'), fmtMoney(c.price));
+      h += '<div class="svcOpen"><div class="svcDetail"><p class="fine">' + esc(tr('Without them → with them, for your systems now:')) + '</p><div class="facts">' + f.join('') + '</div>' +
+        '<p class="fine">' + esc(tr('A second set of servers takes over when a system fails: breakdowns and failed updates are rarer, and an integrated system\'s failure stops only its own service. A power cut and a cyber attack are not helped.')) + '</p>' +
+        (on ? '<div class="btnRow left"><button class="btn" data-ops="bkDo:0">' + esc(tr('Switch off')) + ' · +' + fmtMoney(c.refund) + '</button></div>'
+          : '<div class="btnRow left"><button class="btn ' + (c.ok ? 'primary' : '') + '" data-ops="bkDo:1"' + (c.ok ? '' : ' disabled') + '>' + esc(tr('Buy: {name}', { name: tr('Backup servers') })) + ' · ' + fmtMoney(c.cost) + '</button>' +
+            (c.ok ? '' : '<span class="bad">' + esc(Lacks.text(c)) + '</span>') + '</div>') + '</div></div>';
+    }
+    return h + '</div>';
+  }
+
   // (round 7 · group B) before teams open: one card and the services with their tasks a day (the busiest first), no ladders and no padlocks
   function early(ids) {
     const rows = ids.map((k, i) => ({ k, i, n: jobsOf(k), t: DOMAINS[k].tasks.length > 0 })).sort((a, b) => b.n - a.n || a.i - b.i);
@@ -347,7 +425,8 @@ const OpsCenter = (() => {
     let h = '<p class="svcSum">' + esc(sum.join(' · ')) + '</p>' + call;
     // (round 6 · group 2) a system that is down: what it is, what it means for the player now, how long and what helps
     // (Systems.failure; the repair service of a later group adds its own button to Systems.remedies)
-    for (const k of Systems.list().filter((x) => Systems.down(x))) h += failure(k);
+    // (round 7 · Л) a system an integrated one took down is in its cause's card
+    for (const k of Systems.list().filter((x) => Systems.down(x) && !(Systems.down(x).why === 'linked' && Systems.down(Systems.down(x).by)))) h += failure(k);
     if (msg && !msg.dom) h += msgHtml();
     // drill all
     const drills = Systems.list().filter((k) => Systems.drillOf(k) < 100);
@@ -355,13 +434,13 @@ const OpsCenter = (() => {
       const cost = drills.reduce((s, k) => s + Systems.drillCheck(k).cost, 0);
       h += '<div class="btnRow left"><button class="btn" data-ops="drillAll"' + (game.money >= cost ? '' : ' disabled') + '>🧯 ' +
         esc(tr('Drill all ({n})', { n: drills.length })) + ' · ' + fmtMoney(cost) + '</button><span class="fine">' +
-        esc(tr('A drill day: the staff practise the manual way, so a breakdown costs less.')) + '</span></div>' +
+        esc(tr('A drill day: the staff practise the manual way, so a breakdown sends fewer tasks to your tray and is mended a little sooner.')) + '</span></div>' +
         (Lacks.money(cost) ? '<p class="fine bad">' + esc(Lacks.money(cost).text) + '</p>' : '');
     }
     // (round 7 · group B) the levels a later rank opens: one line, not a padlock with its rank on every row
     if (game.rank < LEVEL_RANK[2]) h += '<p class="fine opsLater">🔒 ' + esc(tr('Systems open at rank {a}, integrated systems at rank {b}.', { a: LEVEL_RANK[2], b: LEVEL_RANK[3] })) + '</p>';
     else if (game.rank < LEVEL_RANK[3]) h += '<p class="fine opsLater">🔒 ' + esc(tr('Integrated systems open at rank {n}.', { n: LEVEL_RANK[3] })) + '</p>';
-    h += '<div class="svcList">' + rows().map((dom, i) => row(dom, i === 0 && !call)).join('') + itRow() + serviceRow() + '</div>';
+    h += '<div class="svcList">' + rows().map((dom, i) => row(dom, i === 0 && !call)).join('') + itRow() + serviceRow() + backupRow() + '</div>';
     // (playtest round 4 · D44) what the efficiency is: the services' average, half of the month's score — under the list, not above it
     h += '<p class="fine">' + esc(tr('Efficiency: how well the services do their work, on average (by hand lowest, then teams, then systems). With the played day it sets the month: the airlines\' moods and the fines.')) + '</p>';
     return h;
@@ -373,6 +452,7 @@ const OpsCenter = (() => {
     if (!a) return false;
     const [k, dom, x] = a.split(':');
     if (k === 'hire') { focus(dom, 1); Sfx.click(); return true; }
+    if (k === 'go') { focus(dom); Sfx.click(); return true; }        // (round 7 · Л) a link to a row: unfolded and scrolled to
     if (k === 'open') { if (open === dom) open = null; else { open = dom; target = null; how = 'retrain'; } Sfx.click(); return true; }
     if (k === 'lv') { const lv = +x; open = dom; target = lv === Systems.level(dom) ? null : lv; how = 'retrain'; msg = null; Sfx.click(); return true; }
     if (k === 'how') { how = dom; Sfx.click(); return true; }
@@ -406,6 +486,13 @@ const OpsCenter = (() => {
       if (!r.ok) { msg = { text: Lacks.text(r) || tr('Not possible now'), bad: true }; Sfx.error(); return true; }
       msg = { text: '✅ ' + (r.to ? tr('Technical service: {name} from today', { name: tr(SERVICE_LEVELS[r.to].name) }) : tr('Technical service closed')) + (r.cost > 0 ? ' · ' + fmtMoney(r.cost) : r.cost < 0 ? ' · +' + fmtMoney(-r.cost) : ''), bad: false };
       svcTarget = null;
+      return true;
+    }
+    // (round 7 · Л) the backup servers on (bkDo:1) or off (bkDo:0)
+    if (k === 'bkDo') {
+      const r = Actions.setBackup(dom === '1');
+      if (!r.ok) { msg = { text: Lacks.text(r) || tr('Not possible now'), bad: true, dom: 'backup' }; Sfx.error(); return true; }
+      msg = { text: '✅ ' + (r.to ? tr('Backup servers: on from today') : tr('Backup servers switched off')) + (r.cost > 0 ? ' · ' + fmtMoney(r.cost) : r.cost < 0 ? ' · +' + fmtMoney(-r.cost) : ''), bad: false, dom: 'backup' };
       return true;
     }
     if (k === 'repair') {

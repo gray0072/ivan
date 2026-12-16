@@ -440,6 +440,15 @@ const SERVICE_EXPRESS_FLOOR = 1.5 * MIO; // … and at least this (× the price 
 const SERVICE_LOG_MONTHS = 12;  // the breakdowns of this many months back are counted for the advice and the card
 const SERVICE_ADVICE_FAILS = 10;// the advice to buy the next level of the service: the systems are expected to fail this many times a year (breakdowns and failed updates) at the level it has now …
 const SERVICE_ADVICE_SEEN = 3;  // … and this many failures have really happened in the last SERVICE_LOG_MONTHS months
+// round 7 · Л: the drill shortens an outage, and backup servers (sim/service.js `Redundancy`) — the owner: "the integrated one goes down and all 13 are down at once"
+const DRILL_FIX_CUT = 0.15;     // a breakdown or a failed update is mended this share sooner when its staff are fully drilled (× the drill %): they know the fallback and restart it faster
+const REDUND_RANK = 3;          // backup servers open with the technical service and the first systems
+const REDUND_PRICE = 40 * MIO;  // one purchase for every system (× the price level) …
+const REDUND_MONTH = 50000;     // … and this a month for each system it doubles (× the price level; at least one)
+const REDUND_FAIL = 0.6;        // × the chance of a breakdown and of a failed update: the backup takes over
+const REDUND_ADVICE_STOPS = 20; // advised (and bought by the bot) when it would cut the services stopped a year by failures by this many (an integrated failure stops each integrated service) …
+const STRIKE_RISK_MORALE = 50;  // round 7 · Л: a team's strike risk on the Services screen is "medium" under this morale (a strike can come under STRIKE_MORALE: "high") …
+const STRIKE_RISK_TALKS = 2;    // … or when its union's talks are this many months away or nearer
 const PAYBACK_NEVER = 120;      // months: a system paying back slower than this "never pays back" on its card
 // (round 4 · B2/B3: sim/invest.js — what a building would earn is counted from the airlines that would come and the flights the airport turns away, over the year ahead, not from the last month)
 const INVEST_TURNS = 6;         // flights a day a stand or a gate turns at most

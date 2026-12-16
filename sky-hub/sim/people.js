@@ -237,6 +237,21 @@ const People = {
     GameEvents.emit('strikeStart', { dept: id, why, demand: p.strike.demand });
     return true;
   },
+  // (round 7 · Л) a team's risk of a strike for the Services screen, from what the sim decides a strike by: { level: 'low' | 'medium' | 'high', why:
+  // 'called' (a strike tomorrow), 'morale' (under STRIKE_MORALE a strike may come any month; under STRIKE_RISK_MORALE it is close), 'talks' (the union's
+  // talks wait: a refusal may bring a strike), 'soon' (they come in `months`, at most STRIKE_RISK_TALKS), morale, months } — null for a department
+  // that is not a team (a system's operators, IT) or one on strike now
+  strikeRisk(id) {
+    const p = game.people, d = this.dept(id);
+    if (!d || this.teams().indexOf(id) < 0 || this.striking(id)) return null;
+    const morale = Math.round(d.morale), months = Math.max(0, d.union.next - game.month);
+    if (p.strikeNext && p.strikeNext.dept === id) return { level: 'high', why: 'called', morale, months };
+    if (d.morale < STRIKE_MORALE) return { level: 'high', why: 'morale', morale, months };
+    if (this.talk(id)) return { level: 'medium', why: 'talks', morale, months };
+    if (d.morale < STRIKE_RISK_MORALE) return { level: 'medium', why: 'morale', morale, months };
+    if (months <= STRIKE_RISK_TALKS) return { level: 'medium', why: 'soon', morale, months };
+    return { level: 'low', why: null, morale, months };
+  },
   // the team most likely to strike: one of the two biggest (`tasks`: of those with tray tasks, when there are any)
   strikeTarget(key, tasks) {
     let t = this.teams();

@@ -47,7 +47,13 @@ const Tray = (() => {
       if (!D.tasks.length || !lv) continue;
       let word, cls = '';
       if (lv === 1 && People.striking(dom)) { word = tr('strike'); cls = 'bad'; }
-      else if (lv >= 2 && Systems.down(dom)) { word = tr('down'); cls = 'bad'; }
+      else if (lv >= 2 && Systems.down(dom)) {
+        // (round 7 · Л) a shared failure is one chip: the systems taken down with an integrated one ride on its chip as "+N"
+        const x = Systems.down(dom);
+        if (x.why === 'linked' && Systems.down(x.by)) continue;
+        const more = Systems.ids().filter((k) => { const y = Systems.down(k); return y && y.why === 'linked' && y.by === dom; }).length;
+        word = tr('down') + (more ? ' +' + more : ''); cls = 'bad';
+      }
       else if (lv === 1 && !People.ready(dom)) { word = tr('vetting'); cls = 'mid'; }
       else word = lv === 1 ? tr('team') : tr('system');
       const chip = '<span class="tt ' + cls + '" title="' + tr(D.name) + ': ' + tr(Systems.def(dom).name) + '">' + D.icon + '<small>' + word + '</small></span>';
