@@ -14,7 +14,10 @@
 // game that is over) with the way back from a checkpoint or a new start, and the weather's, the events', the town's
 // and Safety's news. Session 5: How to play as its own screen (from the start menu and the pause), the pause's Pace
 // (the pace now and the speed to go on at) and the First-game hints switch, the hints (ui/hints.js) every frame, the
-// ambience silenced when the page hides. The rules live in sim/, the screens in ui/.
+// ambience silenced when the page hides. The cost of a frame (2026-12-17, spec/code.md › "The frame loop's cost"): a phone runs
+// at most FPS_PHONE frames a second (FPS_GESTURE while touched), the map at ⏸ is redrawn only for the hands and at
+// MAP_PAUSED_MS, the HUD is written at HUD_REFRESH_MS, the autosave runs every AUTOSAVE_SECONDS; ?perf shows the frame meter
+// (ui/perfmeter.js). The rules live in sim/, the screens in ui/.
 
 let state = 'menu';       // 'menu' | 'newGame' | 'confirm' | 'playing' | 'paused' | 'screen'
 let preview = false;      // the game on screen is only the menu's background (never saved)
@@ -213,7 +216,9 @@ function closeScreen() {
 let saveFailed = false;
 function save() {
   if (!game || preview) return;
-  if (Store.saveGame(game)) { saveFailed = false; return; }
+  const t0 = performance.now(), ok = Store.saveGame(game);
+  PerfMeter.save(performance.now() - t0);
+  if (ok) { saveFailed = false; return; }
   if (!saveFailed) { saveFailed = true; Hud.banner('⚠️ ' + tr('Progress cannot be saved: the browser storage is full or blocked')); }
 }
 function setPlayingUi(on) {
@@ -442,7 +447,18 @@ document.addEventListener('freeze', onHidden);
 document.addEventListener('resume', onShown);
 
 // ---------- the main loop ----------
-let lastT = performance.now(), uiT = 0, slowT = 0;
+// (perf, 2026-12-17) the hands: the last touch, click, key or wheel. While they are busy (GESTURE_MS after it, or an arrow
+// key held) a phone runs at FPS_GESTURE instead of FPS_PHONE, the map is redrawn every frame at ⏸ and the HUD is written at once
+let inputAt = 0;
+for (const name of ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'keydown']) window.addEventListener(name, () => { inputAt = performance.now(); }, { capture: true, passive: true });
+function handsBusy(now) {
+  if (now - inputAt < GESTURE_MS) return true;
+  for (const code in ARROWS) if (Input.keys[code]) return true;
+  return false;
+}
+// the shortest time between two frames run (0: every frame the screen asks for — a desktop)
+function frameCapMs(now) { return isCoarsePointer ? 1000 / (handsBusy(now) ? FPS_GESTURE : FPS_PHONE) : 0; }
+let lastT = performance.now(), uiT = 0, slowT = 0, hudAt = 0;
 // the simpler drawing and the way back: the map's drawing cost (ms, smoothed), how long it has been cheap, how often
 // the game went simple (each time it waits twice as long to go back)
 let drawMs = 0, goodT = 0, lowTimes = 0;
@@ -458,8 +474,13 @@ function panelCovers() {
   return r.width >= window.innerWidth * 0.9 && r.height >= window.innerHeight * 0.9;
 }
 function mapDue(now) {
-  if (state === 'playing') { mapState = state; return true; }
   if (state !== mapState) { mapState = state; mapAt = 0; coverAt = 0; }
+  if (state === 'playing') {
+    // (perf) at ⏸ nothing on the map moves: it follows the hands at once and is otherwise redrawn at MAP_PAUSED_MS (it was
+    // redrawn every frame, and a paused game cost as much as a running one)
+    if (run.speed > 0 || !mapAt || handsBusy(now) || now - mapAt >= MAP_PAUSED_MS) { mapAt = now; return true; }
+    return false;
+  }
   if (now - coverAt > 250) { coverAt = now; covered = panelCovers(); }
   if (covered && mapAt) return false;
   if (now - mapAt < MAP_IDLE_MS) return false;
@@ -483,14 +504,22 @@ function stopLoop() {
 function loop(now) {
   rafId = requestAnimationFrame(loop);
   lastFrameAt = performance.now();
+  PerfMeter.request(now);
+  // (perf) a phone runs at most FPS_PHONE frames a second (FPS_GESTURE while the hands are busy): a 90 or 120 Hz screen
+  // asked for 90–120, each a whole map. A skipped request does nothing, the next frame's dt covers the time
+  const capMs = frameCapMs(now);
+  if (capMs && now - lastT < capMs - FRAME_CAP_SLACK_MS) return;
+  const t0 = lastFrameAt;
   const raw = Math.max(0, now - lastT) / 1000;
   const dt = Math.min(0.1, raw);
   lastT = now;
   // a weak device: frames slow for a while → fewer pixels; and back to full once the drawing would be cheap enough
-  // (a gap of more than FRAME_GAP_MAX_S is a page that was hidden or frozen, not a slow frame)
+  // (a gap of more than FRAME_GAP_MAX_S is a page that was hidden or frozen, not a slow frame; with a frame cap a frame is
+  // slow only well past the capped frame time: a 33 ms frame at 30 fps turned the simple drawing on)
+  const slowMs = capMs ? Math.max(SLOW_FRAME_MS, capMs * SLOW_FRAME_CAP_K) : SLOW_FRAME_MS;
   if (raw > FRAME_GAP_MAX_S) { /* not counted */ }
   else if (!Iso.low) {
-    slowT = raw * 1000 > SLOW_FRAME_MS ? slowT + raw : Math.max(0, slowT - raw);
+    slowT = raw * 1000 > slowMs ? slowT + raw : Math.max(0, slowT - raw);
     if (slowT > SLOW_FRAMES_S && state === 'playing') { setLowDraw(true); lowTimes++; }
   } else if (state === 'playing') {
     const f = fullDpr();
@@ -506,7 +535,9 @@ function loop(now) {
     if (saveT > AUTOSAVE_SECONDS) { saveT = 0; save(); }
   }
   if (state === 'playing' || state === 'paused' || state === 'screen') {
-    Hud.update();
+    // (perf) the HUD walks the meters, the alerts and the wind for every write: four times a second, and at once after the hands
+    const hn = performance.now();
+    if (hn - hudAt >= HUD_REFRESH_MS || inputAt > hudAt) { hudAt = hn; Hud.update(); }
     uiT += dt;
     if (uiT > 0.3) { uiT = 0; BuildBar.refresh(); Cards.refresh(); if (MapModes.mode === 'noise') Hud.noiseLegend(true); }
   }
@@ -531,15 +562,18 @@ function loop(now) {
   v.drag = tv.drag || null;
   v.day = !inGame;
   if (mapDue(now)) {
-    const t0 = performance.now();
+    const m0 = performance.now();
     MapView.draw(v);
-    if (state === 'playing') drawMs += (performance.now() - t0 - drawMs) * 0.05;
+    const ms = performance.now() - m0;
+    if (state === 'playing') drawMs += (ms - drawMs) * 0.05;
+    PerfMeter.map(ms);
   }
   Placing.updateTip(v, state === 'playing');
   // a tool picked or a building being placed: the small screens drop the goals, the offer and the finished tasks
   // from over the map (styles.css body.building)
   const bld = state === 'playing' && !!(BuildBar.tool || Placing.busy || Placing.moving);
   if (document.body.classList.contains('building') !== bld) document.body.classList.toggle('building', bld);
+  PerfMeter.frame(performance.now() - t0, capMs);
 }
 
 function boot() {

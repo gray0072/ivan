@@ -686,7 +686,8 @@ const CACHE_PROBE_S = 10;       // every this many seconds a big canvas is made,
 const BAKE_MS = 7;              // the most time one frame spends drawing chunk images (the rest wait a frame)
 const NEAR_LAND = 4;            // tiles of scenery around the airport's land drawn one by one, so a tree in front of a
                                 // building hides it right (the farther scenery is baked into the ground)
-const AUTOSAVE_SECONDS = 5;     // the game is saved this often while played
+const AUTOSAVE_SECONDS = 30;    // the game is saved this often while played (and at the pause, the night, a hidden page and the menu;
+                                // (perf, 2026-12-17) it was 5 s: a 400 KB save at rank 5 cost a hitch every 5 s on a phone)
 const BANNER_MS = 2800;         // how long a banner line stays
 const NIGHT_CARD_MS = 10000;    // how long the night report card stays in its corner (longer while the pointer is on it)
 const NIGHT_LIT_AT = 0.5;       // darker than this share of the night (Sky.light's `night`) the buildings show their night drawings
@@ -698,6 +699,14 @@ const LOW_BACK_MS = 9;
 const LOW_BACK_S = 20;
 const LOW_BACK_TIMES = 4;       // … at most doubled this many times (20 s, 40 s, 80 s, 160 s, 320 s)
 const MAP_IDLE_MS = 100;        // the map under a menu, the pause or a screen that does not cover it is redrawn this often (10 fps); under one that covers it, not at all
+// (perf, 2026-12-17: the phone grew warm and its battery ran down at rank 5; the measures are in spec/code.md › "The frame loop's cost")
+const FPS_PHONE = 30;            // a phone (pointer: coarse) runs the frame loop at most this many times a second while nobody touches the screen …
+const FPS_GESTURE = 60;          // … and at most this many during a touch, a pan or a pinch and GESTURE_MS after it
+const GESTURE_MS = 400;          // how long after the last touch, click, key or wheel the hands count as busy (the phone's faster frames, the map redrawn at ⏸)
+const FRAME_CAP_SLACK_MS = 3;    // a frame request this much earlier than the capped frame time still runs a frame (the screen's frames jitter)
+const MAP_PAUSED_MS = 100;       // at ⏸ (speed 0) nothing moves: the map is redrawn this often (the weather, the pulsing marks), and at once while the hands are busy
+const HUD_REFRESH_MS = 250;      // the HUD is written this often, and at once after a touch, a click or a key
+const SLOW_FRAME_CAP_K = 1.4;    // with a frame cap a frame is slow past this many capped frame times (and past SLOW_FRAME_MS): 47 ms at 30 fps
 // session 2: the living airport (render/traffic.js), the tray and the screens
 const AIRCRAFT_HEADINGS = 32;   // an aircraft's drawing is cached at this many headings (per zoom step)
 const VEHICLE_HEADINGS = 16;    // … a vehicle's and a car's

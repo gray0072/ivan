@@ -16,7 +16,7 @@
 // e.g. "/ivan/lift-logic/offline.<version>": every app on the shared origin keeps its own and
 // deletes only its own old ones.
 
-const VERSION = "da6c068ab859";
+const VERSION = "1941102616b6";
 // Paths relative to this folder; './' is the page itself, ?v=N as the page links them.
 const FILES = [
   "./",
@@ -33,7 +33,7 @@ const FILES = [
   "art/flag-se.svg",
   "art/landscapes.js?v=1",
   "art/portraits.js?v=1",
-  "constants.js?v=39",
+  "constants.js?v=40",
   "core/audio.js?v=7",
   "core/cursor.js?v=1",
   "core/events.js?v=1",
@@ -66,7 +66,7 @@ const FILES = [
   "data/sites.js?v=6",
   "data/terminals.js?v=5",
   "data/weather.js?v=1",
-  "game.js?v=22",
+  "game.js?v=23",
   "icon-192.png?v=2",
   "icon-512.png?v=2",
   "icon-maskable-512.png?v=2",
@@ -125,7 +125,7 @@ const FILES = [
   "sim/terminal.js?v=10",
   "sim/turnaround.js?v=6",
   "sim/weather.js?v=5",
-  "styles.css?v=32",
+  "styles.css?v=33",
   "ui/airlines.js?v=16",
   "ui/asks.js?v=15",
   "ui/buildbar.js?v=16",
@@ -142,6 +142,7 @@ const FILES = [
   "ui/nightreport.js?v=21",
   "ui/opscenter.js?v=14",
   "ui/people.js?v=11",
+  "ui/perfmeter.js?v=1",
   "ui/placing.js?v=18",
   "ui/programmes.js?v=10",
   "ui/ranks.js?v=11",

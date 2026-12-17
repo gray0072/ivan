@@ -5,6 +5,7 @@ Part of [SPEC.md](../SPEC.md): read its core first. The bot director, the balanc
 ## Testing and balance
 
 - `sim/` is deterministic from the seed and has no DOM: the whole game runs in Node.
+- **What a frame costs** (2026-12-17): `tools/perf-check.js` (a steps file for `tools/cdp.js`, about 2 minutes with `--limit 240`; `RANK=`, `SEC=`, `SETTLE=`, `CASES=1x,4x,paused,paused-touched,pause-menu,zoomed-out,zoomed-in`) loads the bot's airport of a rank in a phone's viewport and prints for each case a ROW (frames and frame requests a second, the loop's JS a frame and a second, the map's redraws and their cost, the renderer's task time, the CPU of Chrome's processes) and a PARTS line (the drawing's and the UI's parts a frame, their worst call), then the autosave's time and size. It works on a game from before the frame meter too, so run it before (`git stash`) and after a change to the drawing, the loop or the HUD and compare. On a real phone open the game with `?perf` (the frame meter, `ui/perfmeter.js`). The measures and what was changed: spec/code.md › "The frame loop's cost".
 - **The bot director** (`tools/bot.js`) plays with human hands (5 tasks per real minute after a 3-second reaction) from an empty site to rank 6 in every country and on every site, on three difficulties, and writes the report `docs/balance.md`: the real minutes at ▶ to each rank, the money (minimum, debt), the load on hands, what does not pay back.
 - **Balance targets** (Medium difficulty, sensible play):
   - the first flight within 5–10 minutes of play;
