@@ -16,7 +16,7 @@
 // e.g. "/ivan/lift-logic/offline.<version>": every app on the shared origin keeps its own and
 // deletes only its own old ones.
 
-const VERSION = "fb94e275cdea";
+const VERSION = "4172c40a81b1";
 // Paths relative to this folder; './' is the page itself, ?v=N as the page links them.
 const FILES = [
   "./",
@@ -125,12 +125,12 @@ const FILES = [
   "sim/terminal.js?v=10",
   "sim/turnaround.js?v=6",
   "sim/weather.js?v=5",
-  "styles.css?v=34",
+  "styles.css?v=35",
   "ui/airlines.js?v=16",
   "ui/asks.js?v=15",
   "ui/buildbar.js?v=16",
   "ui/buildinfo.js?v=6",
-  "ui/cards.js?v=21",
+  "ui/cards.js?v=22",
   "ui/checkpoints.js?v=9",
   "ui/development.js?v=19",
   "ui/finance.js?v=18",
@@ -149,7 +149,7 @@ const FILES = [
   "ui/screens.js?v=11",
   "ui/services.js?v=1",
   "ui/sounds.js?v=8",
-  "ui/terminalcard.js?v=16",
+  "ui/terminalcard.js?v=17",
   "ui/tray.js?v=8",
 ];
 // false for the root gallery: its scope contains every game's folder, which belong to the games'

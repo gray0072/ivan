@@ -7,7 +7,7 @@
 // construction "Ready in N nights" with a bar, and the buttons: Expand (a terminal to its next size; a size the rank does
 // not open yet is a grey line at the bottom), Lengthen (a runway), each upgrade (lights, ILS, a jet bridge) with its price or
 // why not, the vehicles (fire trucks, ploughs, fuel trucks) as one buy button each (TerminalCard.buyStep, round 7 · Д+Е), Move,
-// and Demolish with the refund behind ⋯ (a second tap confirms). Its zone shows on the map while it is open (render/map.js).
+// and Demolish with the refund set off below (a second tap confirms; round 10: no ⋯ More in front of it). Its zone shows on the map while it is open (render/map.js).
 // Session 2: a terminal's inside (counters, lanes, booths open and bought, queues, the busiest hour, shops and their
 // brands, charges) and a stand's aircraft come from ui/terminalcard.js, and an aircraft tapped on the map opens a
 // flight's card (openFlight). Session 3: the services a building belongs to (stands, baggage, check-in…) with their
@@ -17,7 +17,7 @@
 
 const Cards = (() => {
   const card = document.getElementById('card');
-  let b = null, lastHtml = '', sure = false, flight = null, more = false;   // more: the ⋯ of the card is open (Demolish behind it, round 7 · Д+Е)
+  let b = null, lastHtml = '', sure = false, flight = null;
   let sureAct = null, askMap = {};     // round 4b · I4: the Lengthen button that asked "Build for X?" and waits for its second tap; the questions of the buttons now
   let previewLen = 0, previews = {};   // round 6 · group 7: the length whose plan the map shows (the one under the pointer, else the first open one) and every length's plan, as the buttons computed them
 
@@ -239,12 +239,11 @@ const Cards = (() => {
     html += '</div>';
     // (round 7 · Д+Е, rule 2) the size the rank does not open yet: a grey line at the bottom
     if (b.type === 'terminal' && b.size < 2) html += expandLocked(b);
-    // (round 7 · Д+Е) Demolish apart from Move, behind ⋯: a thumb going for Move never lands on it
+    // (round 7 · Д+Е) Demolish apart from Move, set off below it: a thumb going for Move never lands on it. Round 10: no ⋯ More in front of it — it
+    // held only Demolish; the second tap ("Sure? Demolish") still confirms
     const refund = Math.round(b.value * DEMOLISH_REFUND);
-    html += '<div class="acts moreActs"><button class="act moreBtn" data-act="more" aria-expanded="' + more + '"><span>⋯ ' + tr('More') + '</span></button>';
-    if (more) html += '<button class="act ' + (sure ? 'sure' : 'danger') + '" data-act="demolish"><span>' + (sure ? tr('Sure? Demolish') : tr('Demolish')) + '</span><small>' +
-      tr('+{money} back', { money: fmtMoney(refund) }) + '</small></button>';
-    html += '</div>';
+    html += '<div class="acts moreActs"><button class="act ' + (sure ? 'sure' : 'danger') + '" data-act="demolish"><span>' + (sure ? tr('Sure? Demolish') : tr('Demolish')) + '</span><small>' +
+      tr('+{money} back', { money: fmtMoney(refund) }) + '</small></button></div>';
     // (round 6 · group 7) what the map shows for the plan, in words: green = the new runway, amber = land to buy, blue = water to fill
     const pv = b.type === 'runway' ? plan() : null;
     if (pv && ((pv.check.buy && pv.check.buy.length) || (pv.check.water && pv.check.water.length))) {
@@ -278,7 +277,6 @@ const Cards = (() => {
     if (a.startsWith('ops:')) { openScreen('services', { dom: a.slice(4) }); return; }
     if (TerminalCard.click(a, b, flight)) { if (a === 'chooseStand') close(); else render(); return; }
     if (!b) return;
-    if (a === 'more') { more = !more; sure = false; render(); Sfx.click(); return; }
     // (round 7 · Д+Е) the card's best action can be a tool: a baggage hall, another terminal of its kind
     if (a.startsWith('tool:')) { close(); if (!BuildBar.isOpen) BuildBar.toggle(); BuildBar.pick(a.slice(5), true); return; }
     // (final pass) … or a screen: Airlines, when a terminal of its kind has room or it stands empty
@@ -320,8 +318,11 @@ const Cards = (() => {
     render();
   });
 
-  function open(building) { b = building; flight = null; sure = false; more = false; sureAct = null; lastHtml = ''; previewLen = 0; previews = {}; TerminalCard.reset(); card.hidden = false; render(); }
-  function openFlight(f) { flight = f; b = null; sure = false; lastHtml = ''; card.hidden = false; render(); }
+  // (round 10) a phone folds the build bar under a card (game.js, BuildBar.auto): folded here, before the card is first drawn, so the card does not show
+  // above the bar for a frame and then drop to the bottom of the screen; and a card opened starts at its top, not at the scroll of the card before
+  function fold() { if (typeof BuildBar !== 'undefined') BuildBar.auto(true); }
+  function open(building) { b = building; flight = null; sure = false; sureAct = null; lastHtml = ''; previewLen = 0; previews = {}; TerminalCard.reset(); fold(); card.hidden = false; card.scrollTop = 0; render(); }
+  function openFlight(f) { flight = f; b = null; sure = false; lastHtml = ''; fold(); card.hidden = false; card.scrollTop = 0; render(); }
   function close() { b = null; flight = null; sure = false; sureAct = null; card.hidden = true; }
   function refresh() {
     if (flight) { if (!game.day || Flights.get(flight.id) !== flight || Flights.over(flight)) close(); else render(); return; }

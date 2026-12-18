@@ -3,7 +3,7 @@
 // Sky Hub — the inside of the cards (SPEC.md › Screens: "The terminal's card (inside: counters, lanes, booths, shops,
 // capacity and the load at the peak)"): a terminal's best action now (Market.terminalBest, round 7 · Д+Е), its load at the
 // busiest hour, its check-in counters, security lanes and passport booths — installed and open, − / + to close or open one
-// (Actions.setOpen) and one buy button each, the biggest step the money allows (buyStep: Buy all / Buy 10 / Buy 1, Actions.buyDesks;
+// (Actions.setOpen) and their buy buttons, Buy 1 first and the biggest step the money allows beside it (buyStep: Buy 1 + Buy all / Buy 10, Actions.buyDesks;
 // also the jet bridges of the E and F stands, Actions.bridges, and a card's vehicles, Actions.upgradeMany) with the need beside it — the
 // queues now in minutes, its shop places with their brands' signs (BrandArt) and a picker of the brands that fit
 // (Actions.setShop) and its kind's charges as a table (Actions.setCharges, feesTable; Money uses it too), both folded; a stand's
@@ -142,25 +142,24 @@ const TerminalCard = (() => {
     return r.state === 'bad' ? { need: tr('Short by {n}: {p} % at the busy hour', { n, p }), cls: 'bad' } : { need: tr('Getting full: {p} % at the busy hour', { p }), cls: 'mid' };
   }
 
-  // (round 7 · Д+Е, rule 13: "a repeated act is one button") wherever several of a thing can be bought — desks, jet bridges, a card's vehicles — ONE button, the biggest
-  // step the money allows: "Buy all (N)" when it covers all that is left, else "Buy 10" when it covers ten, else "Buy 1" (dim with what is short when not even one); the
-  // need or the load beside it (o.need, o.cls) and an optional head (o.head: the thing's name). `plan(n)` is the sim's plan for n more (n a number or Infinity:
-  // Terminal.buyPlan, Stands.bridgePlan, upgradePlan), `act(n)` the data-act of its button. Used by this card and ui/cards.js (the vehicles). The advice recommends only
-  // what is short (sim/advice.js); this button is always there.
+  // (round 7 · Д+Е, rule 13: "a repeated act is one button") wherever several of a thing can be bought — desks, jet bridges, a card's vehicles — one row of buy
+  // buttons. Round 10: "Buy 1" is always there and always first (dim with what is short when not even one); beside it the biggest step the money allows, "Buy all (N)"
+  // when it covers all that is left, else "Buy 10" when it covers ten. The need or the load beside them (o.need, o.cls) and an optional head (o.head: the thing's name,
+  // on Buy 1). `plan(n)` is the sim's plan for n more (n a number or Infinity: Terminal.buyPlan, Stands.bridgePlan, upgradePlan), `act(n)` the data-act of a button.
+  // Used by this card and ui/cards.js (the vehicles). The advice recommends only what is short (sim/advice.js); Buy 1 is always there.
   function buyStep(plan, act, o) {
     o = o || {};
     const all = plan(Infinity);
     if (!all || !(all.room > 0) || (all.stop === 'no' && !all.reason)) return '';
     const hard = all.stop === 'build' || all.stop === 'no';
-    let n = 1, p;
-    if (!hard && all.room > 1 && all.n >= all.room) { n = Infinity; p = all; }
-    else if (!hard && all.room > BULK_STEP && plan(BULK_STEP).n >= BULK_STEP) { n = BULK_STEP; p = plan(BULK_STEP); }
-    else p = plan(1);
-    const ok = !hard && p.n >= 1;
-    const label = n === Infinity ? tr('Buy all ({n})', { n: all.room }) : tr('Buy {n}', { n });
-    const why = hard ? Lacks.text({ ok: false, reason: all.reason, needs: all.needs }) : Lacks.text({ ok: false, reason: tr('Not enough money'), cost: p.unit || all.unit });
-    const small = ok ? fmtMoney(p.cost) : esc(why);
-    return '<div class="buyStep"><button class="act bulk" data-act="' + act(n) + '"' + (ok ? '' : ' disabled') + '><span>' + (o.head ? '<b>' + esc(o.head) + '</b> · ' : '') + esc(label) + '</span><small>' + small + '</small></button>' +
+    const one = plan(1), ok = !hard && one.n >= 1;
+    let big = 0, bp = null;
+    if (ok && all.room > 1 && all.n >= all.room) { big = Infinity; bp = all; }
+    else if (ok && all.room > BULK_STEP && plan(BULK_STEP).n >= BULK_STEP) { big = BULK_STEP; bp = plan(BULK_STEP); }
+    const why = hard ? Lacks.text({ ok: false, reason: all.reason, needs: all.needs }) : Lacks.text({ ok: false, reason: tr('Not enough money'), cost: one.unit || all.unit });
+    const btn = (n, p, on, small) => '<button class="act bulk" data-act="' + act(n) + '"' + (on ? '' : ' disabled') + '><span>' + (n === 1 && o.head ? '<b>' + esc(o.head) + '</b> · ' : '') +
+      esc(n === Infinity ? tr('Buy all ({n})', { n: all.room }) : tr('Buy {n}', { n })) + '</span><small>' + small + '</small></button>';
+    return '<div class="buyStep">' + btn(1, one, ok, ok ? fmtMoney(one.cost) : esc(why)) + (big ? btn(big, bp, true, fmtMoney(bp.cost)) : '') +
       (o.need ? '<small class="need ' + (o.cls || '') + '">' + esc(o.need).replace(/ %/g, '&nbsp;%') + '</small>' : '') + '</div>';
   }
 

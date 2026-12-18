@@ -5,9 +5,9 @@
 //   · numbers a child reads (core/i18n.js): fmtMoney says "< 1 k" under a thousand and one decimal under ten thousand, fmtCount gives a count exactly under
 //     10 000, to the hundred under a million, then "1.5 M" — in English and Russian;
 //   · a terminal is called the same everywhere (bTitle, sim/state.js): its kind's name alone when it is the only one, "… #1" / "… #2" when there are two;
-//   · the one buy button (TerminalCard.buyStep, ui/terminalcard.js — rule 13): "Buy all (N)" when the money covers all that is left, else "Buy 10" when it covers
-//     ten, else "Buy 1" — dim with the price when not even one, dim with the reason when a rank or a requirement stops it, nothing when there is no room — on a
-//     made-up plan and on the real Terminal.buyPlan;
+//   · the buy row (TerminalCard.buyStep, ui/terminalcard.js — rule 13, round 10): "Buy 1" always first — dim with the price when not even one, dim with the
+//     reason when a rank or a requirement stops it —, beside it "Buy all (N)" when the money covers all that is left, else "Buy 10" when it covers ten, else
+//     nothing; no row when there is no room — on a made-up plan and on the real Terminal.buyPlan;
 //   · the jet bridges' row (Stands.bridgePlan) counts only the E and F stands;
 //   · the terminal card's best action (Market.terminalBest) is one of its kinds with its reason, and buys only what is short;
 //   · Development's bottlenecks (Market.blocks): a head, each row with a text and a way out, and no "wait for flights, not for room" line for a kind whose
@@ -50,32 +50,34 @@ check(two.length === 2 && /#1$/.test(two[0]) && /#2$/.test(two[1]) && two[0].rep
 check(j('Market.termLabel(Terminal.list()[1])') === two[1], 'the bottlenecks name it the same (Market.termLabel)');
 r('(() => { const b = Terminal.list()[1]; game.buildings.splice(game.buildings.indexOf(b), 1); run.byId.delete(b.id); run.netVersion++; })()');
 
-// ── 3. the one buy button ──
+// ── 3. the buy row: Buy 1 first, the bigger step beside it ──
 // a made-up plan: room 20 at 1 M each, the money decides
 r(`var fakePlan = (room, unit, stop, reason) => (n) => { const want = n === Infinity ? room : Math.min(n, room), can = stop ? 0 : Math.min(want, Math.floor(game.money / unit));
   return { ok: can > 0, n: can, room, unit, cost: can * unit, stop: stop || (can < want ? 'money' : null), reason: stop ? reason : can ? null : 'Not enough money', needs: stop ? [reason] : null }; };
-  var step = (p) => { const h = TerminalCard.buyStep(p, (n) => 'x:' + (n === Infinity ? 'all' : n)); const m = /data-act="([^"]*)"( disabled)?><span>(.*?)<\\/span><small>(.*?)<\\/small>/.exec(h); return m ? { act: m[1], off: !!m[2], label: m[3], small: m[4] } : null; };`);
+  var step = (p) => { const h = TerminalCard.buyStep(p, (n) => 'x:' + (n === Infinity ? 'all' : n)); const re = /data-act="([^"]*)"( disabled)?><span>(.*?)<\\/span><small>(.*?)<\\/small>/g, out = []; let m;
+    while ((m = re.exec(h))) out.push({ act: m[1], off: !!m[2], label: m[3], small: m[4] });
+    return out.length ? Object.assign(out[0], { big: out[1] || null, count: out.length }) : null; };`);
 const at = (m, room, stop, reason) => j('(game.money = ' + m + ', step(fakePlan(' + room + ', MIO' + (stop ? ', ' + JSON.stringify(stop) + ', ' + JSON.stringify(reason) : '') + ')))');
 let s = at('25 * MIO', 20);
-check(s && s.act === 'x:all' && !s.off && /Buy all \(20\)/.test(s.label), 'money for all: "Buy all (20)"', s);
+check(s && s.act === 'x:1' && !s.off && s.big && s.big.act === 'x:all' && /Buy all \(20\)/.test(s.big.label), 'money for all: "Buy 1" + "Buy all (20)"', s);
 s = at('12 * MIO', 20);
-check(s && s.act === 'x:' + j('BULK_STEP') && !s.off, 'money for ten: "Buy ' + j('BULK_STEP') + '"', s);
+check(s && s.act === 'x:1' && !s.off && s.big && s.big.act === 'x:' + j('BULK_STEP'), 'money for ten: "Buy 1" + "Buy ' + j('BULK_STEP') + '"', s);
 s = at('3 * MIO', 20);
-check(s && s.act === 'x:1' && !s.off && /Buy 1/.test(s.label), 'money for three: "Buy 1"', s);
+check(s && s.act === 'x:1' && !s.off && /Buy 1/.test(s.label) && s.count === 1, 'money for three: "Buy 1" alone', s);
 s = at('0.5 * MIO', 20);
-check(s && s.act === 'x:1' && s.off && /1 M/.test(s.small), 'no money: "Buy 1" dim, with the price', s);
+check(s && s.act === 'x:1' && s.off && /1 M/.test(s.small) && s.count === 1, 'no money: "Buy 1" dim, with the price', s);
 s = at('99 * MIO', 20, 'no', 'From rank 3');
-check(s && s.off && /rank 3/.test(s.small), 'a requirement stops it: dim, with the reason', s);
+check(s && s.off && /rank 3/.test(s.small) && s.count === 1, 'a requirement stops it: dim, with the reason', s);
 check(j('(game.money = 99 * MIO, TerminalCard.buyStep(fakePlan(0, MIO), (n) => "x"))') === '', 'no room: no button');
 s = at('25 * MIO', 1);
-check(s && s.act === 'x:1' && !s.off, 'one left: "Buy 1", not "Buy all (1)"', s);
+check(s && s.act === 'x:1' && !s.off && s.count === 1, 'one left: "Buy 1", not "Buy all (1)"', s);
 // the real plan of the counters
 r('var T0 = Terminal.list()[0]; game.rank = 4; T0.size = 2; Terminal.ensure(T0);');
 const real = j('(game.money = 1e12, step((n) => Terminal.buyPlan(T0, "counters", n)))');
 const room = j('Terminal.max(T0).counters - T0.desks.counters');
-check(room > 1 && real && real.act === 'x:all' && real.label.indexOf('(' + room + ')') > 0, 'the real counters: money for all → "Buy all (' + room + ')"', real);
+check(room > 1 && real && real.act === 'x:1' && real.big && real.big.act === 'x:all' && real.big.label.indexOf('(' + room + ')') > 0, 'the real counters: money for all → "Buy 1" + "Buy all (' + room + ')"', real);
 const poor = j('(game.money = Math.round(DESK_PRICE.counters * priceMul() * 3.5), step((n) => Terminal.buyPlan(T0, "counters", n)))');
-check(poor && poor.act === 'x:1' && !poor.off, 'the real counters: money for three → "Buy 1"', poor);
+check(poor && poor.act === 'x:1' && !poor.off && poor.count === 1, 'the real counters: money for three → "Buy 1" alone', poor);
 
 // ── 4. jet bridges: E and F stands only ──
 const br = j('(game.money = 1e12, (() => { const p = Stands.bridgePlan(T0.id, Infinity); const codes = Stands.list().filter((x) => p.ids.indexOf(x.id) >= 0).map((x) => x.code); return { room: p.room, codes, c: Stands.list().filter((x) => x.term === T0.id && x.code === "C" && !x.bridge).length }; })())');

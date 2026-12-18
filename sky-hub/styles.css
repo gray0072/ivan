@@ -1659,7 +1659,6 @@ table.lines.loanMoves td { color: #9fb0c3; }
 .feesTbl tr.on td { background: rgba(255,255,255,0.06); }
 .feesTbl .btn.toggle { min-height: 32px; padding: 2px 10px; }
 .card .moreActs { margin-top: 18px; flex-direction: row; flex-wrap: wrap; }
-.card .act.moreBtn { flex: 0 0 auto; width: auto; background: transparent; color: #9fb0c3; }
 .card .moreActs .act.danger, .card .moreActs .act.sure { flex: 1 1 auto; }
 .card p.locked { color: #8fa3b6; margin-top: 10px; }
 .advList { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
