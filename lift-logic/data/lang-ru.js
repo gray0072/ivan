@@ -1508,5 +1508,5 @@ const TEXT_RU = {
   "The lifts are now the most productive staff in the building.": "Лифты теперь самые продуктивные сотрудники в здании.",
   "Shoppers reach the shops faster, and the car park is calm.": "Покупатели быстрее добираются до магазинов, а на парковке спокойно.",
   "Our visitors spend their time on the view, not in the queue.": "Наши гости тратят время на вид, а не на очередь.",
-  "A hundred and two floors, and the lifts keep up with New York.": "Сто два этажа, и лифты не отстают от Нью-Йорка.",
+  "New York is always in a hurry, and today the lifts kept up.": "Нью-Йорк всегда спешит, и сегодня лифты не отставали.",
 };

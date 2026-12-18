@@ -35,7 +35,7 @@ const BUILDINGS = [
     idea: 'Own blocks with inputs, changing lifts, news from outside', wall: '#efe3cc', trim: '#8a5a2b', sky: '#a9d4f0', paper: 'Le Petit Ascenseur',
     rooms: { 1: 'Ground', 2: 'Brasserie', 3: 'Viewing deck', 4: 'Summit' } },
   { id: 'empire', chapter: 8, ready: true, name: 'Empire State Building, New York', floors: 102, lift: 'sky', style: 'tower',
-    client: { name: 'Mr. Russo', look: 'super', line: 'A hundred and two floors, and every New Yorker is in a hurry.', interview: 'A hundred and two floors, and the lifts keep up with New York.' },
+    client: { name: 'Mr. Russo', look: 'super', line: 'A hundred and two floors, and every New Yorker is in a hurry.', interview: 'New York is always in a hurry, and today the lifts kept up.' },
     idea: 'Zones, express trips, sorting, SCAN', wall: '#e9e0cf', trim: '#6d5a3f', sky: '#bcd7ee', paper: 'The Empire Express',
     rooms: { 1: 'Lobby', 86: 'Observatory', 102: 'Top deck' } },
   { id: 'burj', chapter: 9, ready: false, name: 'Burj Khalifa, Dubai', floors: 160, idea: 'Two-deck cabins, choose your floor first', style: 'tower' },

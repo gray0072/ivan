@@ -1508,5 +1508,5 @@ const TEXT_SV = {
   "The lifts are now the most productive staff in the building.": "Hissarna är nu de mest produktiva anställda i huset.",
   "Shoppers reach the shops faster, and the car park is calm.": "Kunderna når butikerna snabbare, och parkeringen är lugn.",
   "Our visitors spend their time on the view, not in the queue.": "Våra besökare lägger tiden på utsikten, inte i kön.",
-  "A hundred and two floors, and the lifts keep up with New York.": "Hundratvå våningar, och hissarna hänger med i New York.",
+  "New York is always in a hurry, and today the lifts kept up.": "New York har alltid bråttom, och i dag hängde hissarna med.",
 };
