@@ -164,6 +164,7 @@ const StructureArt = (() => {
   }
 
   // ---------- fire station: the apron in front, four red bays, the office and the hose tower ----------
+  const FIRE_BAY_ORDER = [0, 2, 1, 3];   // the bays the trucks take, the first truck first
   function fire(S, pal, v, o) {
     const open = o && o.open, ins = (o && o.inside) || {};
     S.ground(0, 0, 3, 0.82, pal.concrete);
@@ -192,14 +193,13 @@ const StructureArt = (() => {
     S.box(2.16, 0.82, 2.86, 1.86, 0, m(11.5), '#c62828', { top: '#6d7378', faces: { all: (w) => w.windows(w.s0, w.s1, m(0.5), m(11), Math.round(w.len / 0.14), 3, '#7d9db2', { lit: 0.8 }) } });
     S.box(2.32, 1.36, 2.72, 1.74, m(11.5), m(19), '#b71c1c', { top: '#5b6168', faces: { all: (w) => w.windows(w.s0, w.s1, m(16), m(18.5), 2, 1, '#7d9db2', { lit: 1 }) } });
     S.box(0.9, 1.2, 1.3, 1.45, m(9), m(10.2), '#b0b7be');
-    S.vehicle(0.45, 0.4, 'b', -1, 'fire');
-    S.vehicle(1.39, 0.4, 'b', -1, 'fire');
-    if (v % 2) S.vehicle(1.86, 0.4, 'b', -1, 'fire');
+    // (round 10) the trucks the station has (o.engines, render/airport.js), parked on the apron in front of their bays: none before the first is bought
+    for (let i = 0; i < Math.min(4, (o && o.engines) || 0); i++) S.vehicle(0.45 + FIRE_BAY_ORDER[i] * 0.47, 0.4, 'b', -1, 'fire');
     S.lamp(0.1, 0.1, 7); S.lamp(2.9, 0.1, 7);
   }
 
-  // the fire station with its roof off: the engines in their bays (one each of the first four: the station's own two and
-  // the bought trucks), the doors open, the lockers and hose reels, the office with the watch room (o.inside.engines, .crew)
+  // the fire station with its roof off: the engines in their bays (one for each bought truck, up to the four bays; round 10:
+  // as many as the station has, none before the first is bought), the doors open, the lockers and hose reels, the office with the watch room (o.inside.engines, .crew)
   function fireOpen(S, pal, v, ins) {
     const bays = [0.27, 0.74, 1.21, 1.68].map((a) => [a, a + 0.36]);
     cutWalls(S, 0.16, 0.82, 2.16, 1.86, m(6), '#ebe7de', (w) => { w.windows(w.s0, w.s1, m(2), m(5), Math.max(2, Math.round(w.len / 0.25)), 1, GLASS); w.band(m(5.2), m(6), '#c62828'); }, { f: bays });
@@ -208,8 +208,7 @@ const StructureArt = (() => {
       floor(S, 0.19, 0.85, 2.13, 1.83, '#a9a79f');
       floor(S, 2.19, 0.85, 2.83, 1.83, '#cdb89a');
       for (const [a0, a1] of bays) S.groundLine([[a0, 0.86], [a1, 0.86], [a1, 1.8], [a0, 1.8], [a0, 0.86]], 0.6, '#f2c230');
-      const order = [0, 2, 1, 3];
-      for (let i = 0; i < Math.min(4, ins.engines || 0); i++) { const [a0, a1] = bays[order[i]]; S.vehicle((a0 + a1) / 2, 1.28, 'b', -1, 'fire'); }
+      for (let i = 0; i < Math.min(4, ins.engines || 0); i++) { const [a0, a1] = bays[FIRE_BAY_ORDER[i]]; S.vehicle((a0 + a1) / 2, 1.28, 'b', -1, 'fire'); }
       // lockers along the back wall, hose reels on the side wall
       for (let i = 0; i < 6; i++) S.box(0.26 + i * 0.3, 1.74, 0.46 + i * 0.3, 1.82, 0, m(2.2), '#7a8a96', { top: '#9aa6b0', faces: { f: (w) => w.rect(w.s0 + 0.01, w.s1 - 0.01, m(0.4), m(2), '#5b6a76') } });
       S.cyl(0.24, 1.3, 0.05, 0, m(1.3), '#c62828', { top: '#e05555' });

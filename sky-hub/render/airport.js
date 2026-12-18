@@ -332,8 +332,11 @@ const Airport = (() => {
   function artOpts(b, stage, night) {
     const o = { w: b.w, h: b.h, dir: b.dir || 0, palette: Ground.palette(), variant: b.variant || 0, stage: stage === undefined ? null : stage, night: !!night, snow: Ground.snow };
     if (b.type === 'terminal') { o.kind = b.kind; o.size = b.size || 0; o.from = b.build && b.build.from !== undefined ? b.build.from : null; }
+    if (b.type === 'fire') o.engines = fireEngines(b);    // (round 10) the trucks it has, on the apron in front (a ghost or a new station: none)
     return o;
   }
+  // (round 10) the fire trucks a station has: the ones bought (BUILDINGS.fire.upgrades.trucks), at most its four bays
+  function fireEngines(b) { return Math.min(4, (b.up && b.up.trucks) || 0); }
   function artHeight(type, o) {
     if (!hasArt(type)) return 40;
     try { return type === 'terminal' ? TerminalArt.height(o) : StructureArt.height(type, o); } catch (e) { return 40; }
@@ -356,7 +359,7 @@ const Airport = (() => {
     const q = stage === null || stage === undefined ? null : Math.round(stage * 12) / 12;
     const o = artOpts(b, q, night);
     const key = 'b:' + game.country + ':' + b.type + ':' + (o.kind || '') + (o.size || 0) + ':' + o.w + 'x' + o.h + ':' + o.dir + ':' + o.variant + ':' +
-      (q === null ? '-' : q) + ':' + (o.from === null || o.from === undefined ? '-' : o.from) + (night ? ':n' : '');
+      (q === null ? '-' : q) + ':' + (o.from === null || o.from === undefined ? '-' : o.from) + (o.engines !== undefined ? ':e' + o.engines : '') + (night ? ':n' : '');
     return Iso.sprite(o.snow ? key + ':s' + o.snow : key, b.w, b.h, artHeight(b.type, o) + 4, (g) => {
       if (hasArt(b.type)) { if (b.type === 'terminal') TerminalArt.draw(g, o); else StructureArt.draw(g, b.type, o); }
       else fallbackBox(g, b.w, b.h, b.type);
@@ -385,8 +388,8 @@ const Airport = (() => {
   }
   // ---------- a service building with its roof off (round 5 · group 4) ----------
   // what the sim has inside it now, drawn by StructureArt (o.open) and walked by render/traffic.js: the crew is the building's staff
-  // (Finance.staff), `on` the airport working in the played day; then per type the fire engines the station was given (2 and one for each
-  // bought truck, 4 bays), the fuel trucks at home (the farm's own less those the day's fuelling keeps busy now), a shortage of fuel (the event),
+  // (Finance.staff), `on` the airport working in the played day; then per type the fire engines the station has (one for each bought
+  // truck, 4 bays; round 10: none before the first is bought), the fuel trucks at home (the farm's own less those the day's fuelling keeps busy now), a shortage of fuel (the event),
   // the controllers at their screens (by the tower's staff), the ploughs the depot has (one and each bought, 3 bays), the belts' bags while a baggage cart is out and a jam
   // (the event), the cargo flights on the apron, the generators running in a power cut
   function insideOf(b) {
@@ -394,7 +397,7 @@ const Airport = (() => {
     const o = { on, crew: Math.min(crew, 40) };
     const ev = typeof Events !== 'undefined' && Events.today ? Events.today() : null, evOn = (id) => !!(ev && ev.id === id && ev.on && !ev.over);
     switch (b.type) {
-      case 'fire': o.engines = Math.min(4, 2 + (up.trucks || 0)); break;
+      case 'fire': o.engines = fireEngines(b); break;
       case 'fuel': {
         const n = Turnaround.trucks(), busy = game.day && game.day.trucks ? game.day.trucks.slice(0, n).filter((t) => t > game.clock).length : 0;
         o.trucks = Math.max(0, n - busy); o.shortage = evOn('fuel');
