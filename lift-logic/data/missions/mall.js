@@ -143,7 +143,7 @@ if <not <(current floor) = ((0) − (my number))>> then
       { from: [1, -1, -2], to: 4, perMin: 18, t0: 120, t1: 160, who: [['shopper', 2], ['teen', 1]] },
       { from: 4, to: PARK, perMin: 6, t0: 170, t1: 300, who: 'shopper' }
     ]),
-    stars: [{ k: 'share', p: 0.9 }, { k: 'story', id: 'prankStopsMax', n: 4, text: "At most {n} stops for Tommy's buttons", params: { n: 4 } }, { k: 'avgWait', s: 18 }],
+    stars: [{ k: 'share', p: 0.9 }, { k: 'story', id: 'prankStopsMax', n: 4, text: "At most {n} stops for Tommy's buttons", params: { n: 4 } }, { k: 'avgWait', s: 19.5 }],
     newBlocks: [], concept: 'exam', fact: 'firstEscalator',
     hints: ['Everything at once: the nearest working lift takes the call, a nearly full lift passes by, Tommy\'s buttons get cancelled, and at 9:59 the lifts wait at the entrances.']
   }

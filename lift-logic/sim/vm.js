@@ -24,6 +24,7 @@ const VM = (() => {
     run.busyLoops = {};
     run.varsRead = {};
     run.varsSet = {};
+    run.ran = {};
     run.threadSeq = 0;
     run.hats = {};
     run.procs = {};
@@ -61,6 +62,7 @@ const VM = (() => {
       frames: [{ list: entry.script.blocks, i: 1, loop: null }], turns: 0, bornAt: run.t
     };
     L.threads.push(th);
+    run.ran[hat.op] = true;
     if (ev && ev.started) ev.started.push(th);
     return th;
   }
@@ -185,6 +187,8 @@ const VM = (() => {
   // ---------- one block ----------
   function exec(th, b) {
     const L = th.lift, a = b.args || [];
+    // the blocks that ran this day (the "uses" stars)
+    run.ran[b.op] = true;
     switch (b.op) {
       case 'goto': case 'goExpress': {
         const f = floorArg(th, b, 0);
@@ -268,7 +272,10 @@ const VM = (() => {
       case 'stopHere': {
         if (th.hat.op !== 'onPass') { fail(th, b, '"stop here" works only inside "when I\'m about to pass floor"'); return; }
         const f = th.params.floor;
-        if (!Lift.stopHere(L, f)) { fail(th, b, 'Too late to stop at floor {n}', { n: f }, true); }
+        if (!Lift.canStopAt(L, f)) { fail(th, b, 'This lift doesn\'t stop at floor {n}', { n: f }); return; }
+        const res = Lift.stopHere(L, f);
+        if (res === 'late') fail(th, b, 'Too late to stop at floor {n}', { n: f }, true);
+        else if (res === 'emergency') fail(th, b, 'No stop at floor {n}: the lift is on its way to an emergency', { n: f }, true);
         return;
       }
       case 'setArrow': {
@@ -278,9 +285,13 @@ const VM = (() => {
         return;
       }
       case 'holdDoors': {
+        // N s more than the doors stay open anyway: counted from the moment they are fully open, after the
+        // least dwell (so "hold doors (3)" at the arrival really keeps them open 3 s longer)
         const s = Math.max(0, toNum(evalValue(th, a[0])));
-        L.holdUntil = Math.max(L.holdUntil, run.t + s);
         if (L.doorPhase === 'closing') Lift.reopen(L);
+        if (L.doorPhase === 'closed') { L.holdUntil = Math.max(L.holdUntil, run.t + s); return; }
+        const open = L.doorPhase === 'open' ? L.openSince : run.t + (1 - L.doors) * DOOR_TIME;
+        L.holdUntil = Math.max(L.holdUntil, Math.max(run.t, open + DWELL_MIN) + s);
         return;
       }
       case 'closeDoors': L.closeAsap = true; L.holdUntil = 0; return;
@@ -396,6 +407,7 @@ const VM = (() => {
   function evalValue(th, v) {
     if (v === null || v === undefined) return '';
     if (typeof v !== 'object') return v;
+    run.ran[v.op] = true;
     const L = th ? th.lift : run.lifts[0], a = v.args || [];
     const n = (k) => toNum(evalValue(th, a[k]));
     const val = (k) => evalValue(th, a[k]);

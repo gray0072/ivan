@@ -28,7 +28,7 @@ put floor (floor) first in plan`;
 
 when I arrive at floor (floor)
 if <(floor) = (2)> then
-  hold doors 9 seconds`;
+  hold doors 4 seconds`;
   addSolutions({
     '4-1': basic + onTheWay + code,
     '4-2': `when call button pressed (floor) (direction)
@@ -71,7 +71,7 @@ if <(plan length) = (0)> then
 
 when I arrive at floor (floor)
 if <(floor) = (1)> then
-  hold doors 10 seconds`,
+  hold doors 6 seconds`,
     '4-8': basic + code,
     '4-9': basic + bedStraight + code + physio
   });

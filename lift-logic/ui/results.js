@@ -51,6 +51,7 @@ const Results = (() => {
       row(tr('Energy'), st.energy + ' ⚡', eng ? eng.energy + ' ⚡' : undefined) +
       row(tr('Blocks'), String(st.blocks), eng ? String(eng.blocks) : undefined) +
       (st.gaveUp ? row(tr('Gave up'), String(st.gaveUp)) : '') +
+      (st.furious ? row(tr('Furious'), '😠 ' + st.furious) : '') +
       (medal ? '<tr><td colspan="3" class="medal">' + tr('🏅 You beat the engineer!') + '</td></tr>' : '');
 
     chart(st);

@@ -38,6 +38,13 @@ const Lift = {
     return (i >= L.zone[0] && i <= L.zone[1]) || i === L.zoneLobby;
   },
 
+  // is there a floor this lift can stop at above (up) or below (down) where it stands
+  canGo(L, dir) {
+    const here = Lift.here(L), s = dir === 'up' ? 1 : -1;
+    for (let i = here + s; i >= 0 && i < run.floors.length; i += s) if (Lift.canStopAt(L, run.floors[i])) return true;
+    return false;
+  },
+
   // the arrow lamps: set by the program for this stop; an empty lift answering a call of one direction
   // shows that direction; else the way to the next floor of the plan, none with an empty plan. The lamp
   // is lit as the doors open and stays for the whole stop (with none, everyone waiting gets on)
@@ -62,16 +69,20 @@ const Lift = {
   planRemove(L, label) { L.plan = L.plan.filter((f) => f !== label); },
   planClear(L) { L.plan = []; },
 
-  // `stop here` from `when I'm about to pass floor`: possible while the lift can still brake for it
+  // `stop here` from `when I'm about to pass floor`: possible while the lift can still brake for it, at a
+  // floor it may stop at (its zone), and never on the way to an emergency (the doctor's floor comes first).
+  // Gives 'ok', 'late' or 'emergency'
   stopHere(L, label) {
     const i = floorIndex(label);
-    if (!L.moving || i < 0) return false;
+    if (!L.moving || i < 0 || !Lift.canStopAt(L, label)) return 'late';
     const d = i - L.pos;
-    if (Math.sign(d) !== Math.sign(L.v) && Math.abs(d) > 1e-6) return false;
+    if (Math.sign(d) !== Math.sign(L.v) && Math.abs(d) > 1e-6) return 'late';
     const brake = L.v * L.v / (2 * L.accel);
-    if (Math.abs(d) < brake - 0.02) return false;
+    if (Math.abs(d) < brake - 0.02) return 'late';
+    const t = Lift.target(L);
+    if (t !== undefined && t !== label && hasFloor(t) && run.hall[floorIndex(t)].emergency) return 'emergency';
     Lift.planFirst(L, label);
-    return true;
+    return 'ok';
   },
 
   pressInside(L, label) {
@@ -179,6 +190,8 @@ const Lift = {
     if (v * s < 0) {
       v -= Math.sign(v) * Math.min(Math.abs(v), a * dt);
     } else {
+      // braking a step late, the lift rolls a hair past its floor and creeps back (the missions' timing is
+      // balanced on this motion: keep it)
       const stopV = Math.sqrt(2 * a * Math.abs(d));
       let sp = Math.abs(v);
       if (sp > stopV + a * dt * 1.01) { sp = Math.max(0, sp - a * dt); L.late = true; }
@@ -193,21 +206,23 @@ const Lift = {
     const dist = Math.abs(to - old);
     L.energy += dist * ENERGY_PER_FLOOR;
     run.energy += dist * ENERGY_PER_FLOOR;
-    // floors crossed without stopping (for the Inspector)
+    // floors crossed without stopping (for the Inspector); never the floor it is driving to, even when it
+    // rolls past it braking late (it comes back and stops there)
     const lo = Math.min(old, to), hi = Math.max(old, to);
     for (let k = Math.ceil(lo + 1e-6); k <= Math.floor(hi - 1e-6); k++) {
-      if (k === ti && arrived) continue;
+      if (k === ti) continue;
       logEvent('pass', { lift: L.n, floor: floorLabel(k) });
     }
     L.pos = to;
     if (arrived) { L.v = 0; Lift.arrive(L, false); return; }
     L.v = v;
     // the braking point of the nearest floor ahead the lift can still stop at (a fast lift needs more than
-    // one floor to brake), when it is not the target: `when I'm about to pass floor` (never on an express trip)
+    // one floor to brake; a lift of a zone skips the floors it never stops at), when it is not the target:
+    // `when I'm about to pass floor` (never on an express trip)
     if (v !== 0 && L.express === null) {
       const dir = Math.sign(v), brake = v * v / (2 * a);
       let nf = dir > 0 ? Math.floor(L.pos + 1e-6) + 1 : Math.ceil(L.pos - 1e-6) - 1;
-      while (nf >= 0 && nf < run.floors.length && Math.abs(nf - L.pos) < brake - 0.02) nf += dir;
+      while (nf >= 0 && nf < run.floors.length && (Math.abs(nf - L.pos) < brake - 0.02 || !Lift.canStopAt(L, run.floors[nf]))) nf += dir;
       if (nf >= 0 && nf < run.floors.length && nf !== ti && (ti - nf) * dir > 0) {
         const gap = Math.abs(nf - L.pos);
         const key = L.tripId + ':' + nf;
@@ -234,9 +249,11 @@ const Lift = {
     L.arrowOverride = null;
     L.holdUntil = 0;
     L.closeAsap = false;
-    // an empty lift answering a call of one direction shows that direction for this stop
+    // an empty lift answering a call of one direction shows that direction for this stop (never a way it
+    // can't go: the summit lift at its bottom floor doesn't show ▼ for the pillar lift's call)
     const h = run.hall[i];
-    L.callDir = !L.riders.length && h.up !== h.down ? (h.up ? 'up' : 'down') : null;
+    const cd = !L.riders.length && h.up !== h.down ? (h.up ? 'up' : 'down') : null;
+    L.callDir = cd && Lift.canGo(L, cd) ? cd : null;
     L.stopArrow = null;
     if (!auto) L.stops++;
     L.curStop = { lift: L.n, floor: label, t: run.t, said: [], auto, boarded: 0, alighted: 0, refused: {} };
@@ -276,7 +293,9 @@ const Lift = {
     for (const p of L.riders) Lift.pressInside(L, p.to);
   },
 
-  // the floor the doors are open at was put in the plan again: it counts as reached
+  // the floor the doors are open at was put in the plan again: it counts as reached; closing doors open
+  // again only for someone who would get on (else a program that keeps adding this floor for a call the
+  // lift can't take would hold it there all day)
   mergePlan(L) {
     const label = Lift.floor(L);
     if (L.plan.indexOf(label) < 0) return;
@@ -287,7 +306,8 @@ const Lift = {
       h.emergency = false;
       logEvent('emergencyServed', { floor: label, waited: run.t - h.emergencyT });
     }
-    if (L.doorPhase === 'closing') Lift.reopen(L);
+    // (with the arrow the stop will show when they open again: none with nothing else to do)
+    if (L.doorPhase === 'closing' && Lift.someoneBoards(L, L.arrowOverride || Lift.planArrow(L))) Lift.reopen(L);
   },
 
   reopen(L) {
@@ -309,9 +329,10 @@ const Lift = {
   // a slow walker who has not reached the doors yet
   walking(p) { return !!p.walk && (p.reach === null || run.t < p.reach); },
 
-  // would a waiting person get on now (for the doors' light curtain)
-  someoneBoards(L) {
-    const i = Lift.here(L), a = Lift.arrow(L), room = L.cap - Lift.load(L);
+  // would a waiting person get on now (for the doors' light curtain), or with the arrow `a`
+  someoneBoards(L, a) {
+    const i = Lift.here(L), room = L.cap - Lift.load(L);
+    if (!a) a = Lift.arrow(L);
     for (const p of People.waitingAt(i)) {
       if ((a === 'none' || p.dir === a || p.emergency) && p.size <= room && Lift.canStopAt(L, p.to) && !L.curStop.refused[p.id] && !Lift.walking(p)) return true;
     }

@@ -3,7 +3,7 @@
 // Lift Logic — the numbers of a run (delivered, gave up, waits, energy, blocks, empty trips…) and the stars
 // it earns. A mission has three star conditions; the first is the goal and passes the mission, each of the
 // other two adds a star. A condition is one test or a list of tests that must all hold. Wait and energy
-// limits are scaled by the difficulty; block limits never are. Returns text keys with params; ui/ translates
+// limits are scaled by the difficulty (so is an emergency's time); block limits and ride times never are. Returns text keys with params; ui/ translates
 // them. Used by ui/results.js, game.js and tools/missions-check.js.
 
 const Stats = {
@@ -41,19 +41,23 @@ const Stats = {
       const ok = stops.filter((s) => s.said.some((t) => new RegExp('(^|[^0-9-])' + s.floor + '($|[^0-9])').test(t))).length;
       return { ok: stops.length > 0 && ok === stops.length, value: ok + ' / ' + stops.length };
     },
-    // the variable `stops` holds the number of stops at the end
-    countStops(r) {
+    // the variable `stops` holds the number of stops at the end; the name is matched without case and
+    // spaces, and may be one of the mission's `names` (the word in Russian or Swedish)
+    countStops(r, c) {
+      const norm = (s) => String(s).toLowerCase().replace(/[\s_-]+/g, '');
+      const names = ((c && c.names) || ['stops']).map(norm);
+      const find = (o) => { for (const k in o) if (names.indexOf(norm(k)) >= 0) return k; return null; };
       const L = r.lifts[0];
-      const v = Object.prototype.hasOwnProperty.call(L.vars, 'stops') ? L.vars.stops : r.vars.stops;
+      const mine = find(L.vars), all = find(r.vars);
+      const v = mine !== null ? L.vars[mine] : all !== null ? r.vars[all] : undefined;
       return { ok: Number(v) === L.stops && L.stops > 0, value: String(v === undefined ? '—' : v) + ' / ' + L.stops };
     },
-    // every emergency was reached within its limit
+    // every emergency was reached within its limit (scaled by the difficulty in Stars.scaled)
     emergencies(r, c) {
       const served = r.log.filter((e) => e.type === 'emergencyServed');
       const all = r.log.filter((e) => e.type === 'emergency').length;
       const worst = served.reduce((m, e) => Math.max(m, e.waited), 0);
-      const limit = c.s * r.diff.limits;
-      return { ok: served.length === all && worst <= limit, value: fmtNum(worst) + ' s' };
+      return { ok: served.length === all && worst <= c.s + 1e-9, value: fmtNum(worst) + ' s' };
     },
     // the people of a given character were all delivered
     delivered(r, c) {
@@ -66,12 +70,13 @@ const Stats = {
     wrongWayMax(r, c) { return { ok: r.counters.wrongWay <= c.n, value: String(r.counters.wrongWay) }; },
     // the full lift stopped for calls it could not take at most n times
     fullStopsMax(r, c) { return { ok: r.counters.fullStops <= c.n, value: String(r.counters.fullStops) }; },
-    // the longest ride of a given character, from getting on to getting off (a bed goes straight there)
+    // the longest ride of a given character, from getting on to getting off (a bed goes straight there);
+    // a ride is the lift's speed, the same on every difficulty
     rideMax(r, c) {
       const ps = r.people.filter((p) => p.who === c.who && p.state === 'done');
       const worst = ps.reduce((m, p) => Math.max(m, p.tOff - p.tBoard), 0);
       const all = r.people.filter((p) => p.who === c.who).length;
-      return { ok: all > 0 && ps.length === all && worst <= c.s * r.diff.limits + 1e-9, value: fmtNum(worst) + ' s' };
+      return { ok: all > 0 && ps.length === all && worst <= c.s + 1e-9, value: fmtNum(worst) + ' s' };
     },
     // slow walkers left behind by doors that closed while they were on their way
     leftBehindMax(r, c) { return { ok: r.counters.leftBehind <= c.n, value: String(r.counters.leftBehind) }; },
@@ -91,14 +96,16 @@ const Stats = {
       Prog.walk(r.program, (b) => { if (b.op === 'call' && own.some((o) => o.name === b.name)) used = true; });
       return { ok: used, value: used ? '✓' : '✗' };
     },
-    // the program uses one of the given blocks (the lesson of the mission)
+    // the program uses one of the given blocks (the lesson of the mission), and it ran during the day
     uses(r, c) {
-      const ops = Prog.ops(r.program);
-      const ok = c.ops.some((op) => ops.indexOf(op) >= 0);
+      const ok = c.ops.some((op) => !!(r.ran && r.ran[op]));
       return { ok, value: ok ? '✓' : '✗' };
     }
   }
 };
+
+// the story tests whose time limit scales with the difficulty
+const STORY_SCALED = { emergencies: true };
 
 const Stars = {
   // { key, params } of a single test, for the mission card and the results
@@ -106,8 +113,9 @@ const Stars = {
     switch (c.k) {
       case 'all': return { key: 'Deliver everyone' };
       case 'share': return { key: 'Deliver at least {p}% of the people', params: { p: Math.round(c.p * 100) } };
-      case 'noGaveUp': return { key: 'Nobody gives up' };
-      case 'gaveUpMax': return { key: 'At most {n} give up', params: { n: c.n } };
+      // a furious rider (a trip too long for the stairs) counts as one who gave up
+      case 'noGaveUp': return { key: 'Nobody gives up or gets furious' };
+      case 'gaveUpMax': return { key: 'At most {n} give up or get furious', params: { n: c.n } };
       case 'avgWait': return { key: 'Average wait ≤ {s} s', params: { s: c.s } };
       case 'maxWait': return { key: 'Longest wait ≤ {s} s', params: { s: c.s } };
       case 'energy': return { key: 'Energy ≤ {e} ⚡', params: { e: c.e } };
@@ -118,12 +126,14 @@ const Stars = {
       default: return { key: c.k };
     }
   },
-  // the limit of a test at a difficulty (waits and time scale; energy only gets looser — the engineer's
-  // energy is often the least possible; blocks never scale)
+  // the limit of a test at a difficulty (waits and time scale, an emergency's time too, shown so in the
+  // test's text; energy only gets looser — the engineer's energy is often the least possible; blocks and
+  // ride times never scale)
   scaled(c, diff) {
     const k = (DIFFICULTY[diff] || DIFFICULTY.medium).limits;
     const o = Object.assign({}, c);
-    if (c.s !== undefined && c.k !== 'story') o.s = Math.round(c.s * k * 10) / 10;
+    if (c.s !== undefined && (c.k !== 'story' || STORY_SCALED[c.id])) o.s = Math.round(c.s * k * 10) / 10;
+    if (c.k === 'story' && c.params && c.params.s !== undefined) o.params = Object.assign({}, c.params, { s: o.s });
     if (c.e !== undefined) o.e = Math.round(c.e * Math.max(1, k));
     return o;
   },

@@ -33,6 +33,8 @@ const out = vm.runInContext(`(() => {
   const only = ${JSON.stringify(only)};
   const report = [];
   const exams = {};
+  // the red marks of a run (a short flash — "too late to stop", "on its way to an emergency" — is not a mistake)
+  const marks = (run) => Object.values(run.errors).filter((e) => !e.flash);
   for (const m of MISSIONS) if (m.kind === 'exam' && SOLUTIONS[m.id]) exams[m.chapter] = m.id;
   for (const m of MISSIONS) {
     if (only.length && !only.includes(m.id)) continue;
@@ -48,9 +50,9 @@ const out = vm.runInContext(`(() => {
       const st = res.stats;
       r.diffs[d] = { stars: res.judged.stars, lines: res.judged.lines.map((l) => l.parts.map((p) => (p.ok ? '✓ ' : '✗ ') + p.key.replace(/\\{(\\w+)\\}/g, (a, k) => (p.params || {})[k]) + ' [' + p.value + ']').join(' + ')),
         avgWait: +st.avgWait.toFixed(1), maxWait: +st.maxWait.toFixed(1), energy: st.energy, blocks: st.blocks,
-        delivered: st.delivered + '/' + st.total, gaveUp: st.gaveUp, furious: st.furious, time: Math.round(st.time), errors: Object.keys(res.run.errors).length,
+        delivered: st.delivered + '/' + st.total, gaveUp: st.gaveUp, furious: st.furious, time: Math.round(st.time), errors: marks(res.run).length,
         notes: Inspector.notes(res.run).map((n) => n.key) };
-      if (Object.keys(res.run.errors).length) r.problems.push(d + ': the reference has errors: ' + JSON.stringify(Object.values(res.run.errors).map((e) => e.msg)));
+      if (marks(res.run).length) r.problems.push(d + ': the reference has errors: ' + JSON.stringify(marks(res.run).map((e) => e.msg)));
     }
     if (r.diffs.medium.stars < 3) r.problems.push('the reference gets ' + r.diffs.medium.stars + ' stars on Medium');
     if (r.diffs.easy.stars < 3) r.problems.push('the reference gets ' + r.diffs.easy.stars + ' stars on Easy');

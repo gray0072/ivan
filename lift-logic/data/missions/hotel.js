@@ -39,7 +39,7 @@ when call button pressed (floor) (direction) #lock`,
     brief: ['The concierge wants to know how many stops the lift makes today.', 'Make a variable called "stops" and count every arrival.'],
     goal: 'Serve the guests and count the stops in the variable "stops".',
     flows: HOTEL_DAY(2, 1.5, 0.6, 140),
-    stars: [[{ k: 'all' }, { k: 'story', id: 'countStops', text: 'The variable "stops" counts every stop' }], { k: 'avgWait', s: 24 }, { k: 'blocks', n: 6 }],
+    stars: [[{ k: 'all' }, { k: 'story', id: 'countStops', names: ['stops', 'остановки', 'остановок', 'stopp', 'stoppen'], text: 'The variable "stops" counts every stop' }], { k: 'avgWait', s: 24 }, { k: 'blocks', n: 6 }],
     newBlocks: ['onArrive', 'setVar', 'changeVar', 'showVar', 'hideVar'], concept: 'variable', fact: 'counterStops',
     hints: ['Variables: "Make a variable" and call it stops. Then "when I arrive at floor" → "change stops by 1". "show variable" puts it on the screen.']
   },

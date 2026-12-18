@@ -155,7 +155,7 @@ add floor (floor) to plan`,
       { from: 'any', to: 'any', perMin: 0.9, t0: 0, t1: 280, who: [['nurse', 3], ['doctor', 1]] },
       { from: [5, 6, 7, 8, 9, 10], to: 1, perMin: 0.3, t0: 0, t1: 280, who: 'visitor' }
     ],
-    stars: [[{ k: 'share', p: 0.9 }, { k: 'story', id: 'emergencies', s: 30, text: 'Every emergency is reached within {s} s', params: { s: 30 } }], { k: 'energy', e: 152 }, { k: 'avgWait', s: 32 }],
+    stars: [[{ k: 'share', p: 0.9 }, { k: 'story', id: 'emergencies', s: 30, text: 'Every emergency is reached within {s} s', params: { s: 30 } }], { k: 'energy', e: 152 }, { k: 'avgWait', s: 33.5 }],
     newBlocks: [], concept: 'exam', fact: 'governor',
     hints: ['Use everything: emergencies first, beds straight there, time for slow patients at floor 2 — and no trips for nothing.']
   }

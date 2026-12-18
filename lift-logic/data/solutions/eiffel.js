@@ -60,8 +60,8 @@ if <<(alarm) = (1)> and <not <(current floor) = (top floor)>>> then
   add floor (top floor) to plan`;
   addSolutions({
     '7-1': `when call button pressed (floor) (direction)
-add floor (floor) to plan` + buttons + onTheWay + holdGround(15),
-    '7-2': calls + buttons + onTheWay + holdGround(6),
+add floor (floor) to plan` + buttons + onTheWay + holdGround(11),
+    '7-2': calls + buttons + onTheWay + holdGround(2),
     '7-3': look + `
 
 when ▶ clicked
@@ -71,9 +71,9 @@ forever
   wait (1) seconds
 
 when doors close
-look for calls` + buttons + holdGround(5),
-    '7-4': calls + buttons + onTheWay + holdGround(5) + tickets,
-    '7-5': calls + buttons + onTheWay + holdGround(4) + `
+look for calls` + buttons + holdGround(1),
+    '7-4': calls + buttons + onTheWay + holdGround(1) + tickets,
+    '7-5': calls + buttons + onTheWay + `
 
 when weather changes (weather)
 if <(weather) = [windy]> then
@@ -103,8 +103,8 @@ if <<(load %) < (50)> and <(s) > (0)>> then
 when I arrive at floor (floor)
 if <(floor) = (1)> then
   wait up to (6) seconds`,
-    '7-8': twins + buttons + onTheWay + holdGround(8),
-    '7-9': twins + buttons + onTheWay + holdGround(4) + `
+    '7-8': twins + buttons + onTheWay + holdGround(4),
+    '7-9': twins + buttons + onTheWay + holdGround(1) + `
 
 when message from building [closing soon]
 ` + evacuate + stayUp
