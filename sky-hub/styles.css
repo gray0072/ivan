@@ -244,7 +244,7 @@ button.chip:hover { background: rgba(30, 50, 70, 0.92); }
 .qBadge span { font-weight: 700; font-variant-numeric: tabular-nums; }
 .qBadge .qNo { color: #cfe3f5; }
 /* round 7 · М: the Load mode's labels — a tap opens the building's card; the border takes the load's colour */
-.qBadge.lBadge { align-items: baseline; gap: 5px; font: inherit; font-size: 12px; color: #e8eef5; pointer-events: auto; cursor: pointer; }
+.qBadge.lBadge { align-items: baseline; gap: 5px; font: inherit; font-size: 12px; color: #e8eef5; pointer-events: auto; cursor: pointer; touch-action: none; }   /* (round 10) a drag from a label pans the map: the browser does not take the gesture */
 .qBadge.lBadge small { font-size: 11px; color: #c8d6e3; }
 .qBadge.lBadge[data-state="mid"] { border-color: rgba(255, 204, 102, 0.75); }
 .qBadge.lBadge[data-state="bad"] { border-color: rgba(255, 90, 78, 0.85); }

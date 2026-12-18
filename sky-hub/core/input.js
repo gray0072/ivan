@@ -3,7 +3,8 @@
 // Sky Hub — mouse, touch and keyboard turned into map gestures (copied from city-builder and extended): hover, tap, a
 // drag (a line or a rectangle being drawn, or a pan — the game decides), right or middle drag to pan, two-finger pan
 // and pinch, the wheel zoom, a long press (a finger held still: the card), the keys held for panning, and fullscreen
-// on phones. game.js and ui/placing.js fill Input.handlers and read Input.keys.
+// on phones. game.js and ui/placing.js fill Input.handlers and read Input.keys. Round 10: a label over the map (the Load mode's,
+// ui/mapmodes.js) hands its pointerdown to Input.relay, so a drag that starts on it pans the map; a tap stays the label's own click.
 
 const isCoarsePointer = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 
@@ -25,7 +26,8 @@ const Input = (() => {
   const handlers = {};
   const keys = {};          // e.code → held
   const pointers = new Map();
-  let mode = null;          // null | 'pending' | 'line' | 'pan' | 'pinch' | 'done'
+  let mode = null;          // null | 'pending' | 'relay' | 'line' | 'pan' | 'pinch' | 'done'
+  let panEnd = -1e9;        // when the last pan ended (performance.now): a label's click right after it is the end of the drag, not a tap
   let pinch = null;
   let canvas = null;
   let pressTimer = 0;
@@ -41,14 +43,16 @@ const Input = (() => {
   }
   function stopPress() { clearTimeout(pressTimer); pressTimer = 0; }
 
-  function down(e) {
+  function down(e, relayed) {
+    if (!canvas) return;
     const p = pos(e);
     const touch = e.pointerType !== 'mouse';
-    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* already gone */ }
+    // (a relayed pointer is not captured by the canvas: its click must still reach the label)
+    if (!relayed) { try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* already gone */ } }
     pointers.set(e.pointerId, { x: p.x, y: p.y, sx: p.x, sy: p.y, touch });
     stopPress();
     if (pointers.size === 1) {
-      mode = !touch && e.button !== 0 ? 'pan' : 'pending';
+      mode = !touch && e.button !== 0 ? 'pan' : relayed ? 'relay' : 'pending';
       if (touch && mode === 'pending') {
         pressTimer = setTimeout(() => {
           pressTimer = 0;
@@ -76,6 +80,9 @@ const Input = (() => {
       mode = call('dragStart', pt.sx, pt.sy, pt.touch) === 'line' ? 'line' : 'pan';
       if (mode === 'pan') call('pan', p.x - pt.sx, p.y - pt.sy);
       else call('dragMove', p.x, p.y);
+    } else if (mode === 'relay' && Math.hypot(p.x - pt.sx, p.y - pt.sy) > TAP_SLOP) {
+      mode = 'pan';
+      call('pan', p.x - pt.sx, p.y - pt.sy);
     } else if (mode === 'pan') {
       call('pan', dx, dy);
     } else if (mode === 'line') {
@@ -92,6 +99,7 @@ const Input = (() => {
     if (!pt) return;
     pointers.delete(e.pointerId);
     stopPress();
+    if (mode === 'pan' || mode === 'pinch') panEnd = performance.now();
     if (!cancelled) {
       if (mode === 'pending') call('tap', pt.x, pt.y, pt.touch);
       else if (mode === 'line') call('dragEnd', pt.x, pt.y);
@@ -136,5 +144,10 @@ const Input = (() => {
   // a drag in progress (a line being drawn) is dropped, e.g. when the game pauses
   function reset() { pointers.clear(); mode = null; stopPress(); }
 
-  return { handlers, keys, attach, reset, get dragging() { return mode === 'line'; } };
+  // (round 10) a label over the map passes its pointerdown here: a drag from it pans (or, with a second finger, pinches) the map
+  function relay(e) { down(e, true); }
+  // true for a click that ends a pan or a pinch (the label under the finger moved with the map): the label ignores it
+  function justPanned() { return mode === 'pan' || mode === 'pinch' || performance.now() - panEnd < 400; }
+
+  return { handlers, keys, attach, reset, relay, justPanned, wheel: onCanvas.wheel, get dragging() { return mode === 'line'; } };
 })();

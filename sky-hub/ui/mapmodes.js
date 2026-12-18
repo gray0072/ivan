@@ -85,8 +85,13 @@ const MapModes = (() => {
   });
   document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !e.target.closest('#modeMenu, #modeBtn')) menu.hidden = true; });
   el('roofBtn').addEventListener('click', toggleRoofless);
-  // (round 7 · М) a tap on a building's load label opens its card
+  // (round 7 · М) a tap on a building's load label opens its card. Round 10: a drag that starts on a label pans the map (core/input.js Input.relay),
+  // the wheel over it zooms the map, and the click that ends such a drag opens nothing
+  labels.addEventListener('pointerdown', (e) => { if (e.target.closest('[data-card]')) Input.relay(e); });
+  labels.addEventListener('wheel', (e) => { if (e.target.closest('[data-card]')) Input.wheel(e); }, { passive: false });
+  labels.addEventListener('contextmenu', (e) => e.preventDefault());
   labels.addEventListener('click', (e) => {
+    if (Input.justPanned()) return;
     const t = e.target.closest('[data-card]');
     const b = t && run.byId.get(+t.dataset.card);
     if (!b) return;
