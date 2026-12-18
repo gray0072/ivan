@@ -268,7 +268,7 @@ const CONCEPTS = {
   groups: { title: 'Waiting a little', text: 'Sometimes waiting a few seconds more makes everything faster: the next people are just coming.', like: 'Holding the bus for a friend running to the stop.' },
   // ---------- chapter 5 ----------
   agents: { title: 'Many lifts, one program', text: 'Each lift runs its own copy of the program. "my number" tells a copy which lift it is in.', like: 'Twins with the same homework, each doing it at their own desk.' },
-  nearest: { title: 'The nearest one', text: 'Every lift compares how far it is with how far the other one is. Only the nearer one takes the call.', like: 'The nearest player runs for the ball.' },
+  nearest: { title: 'The nearest one', text: 'Every lift compares how far it is with how far the other one is — a busy lift, with a long plan, counts as further away. Only the nearer one takes the call.', like: 'The nearest player runs for the ball.' },
   messages: { title: 'Messages', text: '"broadcast" sends a message to every lift, "when I receive" listens for it. Lifts can tell each other what they did.', like: 'Shouting "Mine!" when you catch the ball.' },
   upPeak: { title: 'Rush hour', text: 'In the morning everybody starts in the lobby. Lifts that go back down to wait there are ready for the next wave.', like: 'Taxis waiting at the station.' },
   lunch: { title: 'Busy floors', text: 'At lunch one floor is busier than all the others. Waiting near it saves the trips there.', like: 'Standing next to the kitchen door at a party.' },

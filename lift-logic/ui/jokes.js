@@ -75,7 +75,8 @@ const Jokes = (() => {
       '<h2 class="headline">' + escapeHtml(head) + '</h2>' +
       '<div class="paperCols"><div>' + lines.map((l) => '<p><i>“' + escapeHtml(l.text) + '”</i> — ' + escapeHtml(l.name) + '</p>').join('') + '</div>' +
       '<div><p><b>' + escapeHtml(tr(b.client.name)) + ':</b> ' + escapeHtml(tr('"Lifty is the best thing that happened to this building."')) + '</p>' +
-      (next ? '<p class="fine">' + tr('Tomorrow\'s forecast: big things at {b}.', { b: tr(next.name) }) + '</p>' : '') + '</div></div>';
+      // a building that is not built yet is not teased: it is still under construction
+      (next ? '<p class="fine">' + (next.ready ? tr('Tomorrow\'s forecast: big things at {b}.', { b: tr(next.name) }) : tr('{b} is still being built. To be continued…', { b: tr(next.name) })) + '</p>' : '') + '</div></div>';
   }
 
   return { forRun, paper };

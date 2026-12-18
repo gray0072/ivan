@@ -1,8 +1,8 @@
 'use strict';
 
-// Lift Logic — help in a mission. 💡 Hint 1 (any time): the idea in words. Hint 2 (after runs that did not pass
-// — how many depends on the difficulty — or three minutes): the blocks the engineer used light up in the
-// palette and the solution's shape is shown as empty outlines. Hint 3 (after more runs, asks first): the
+// Lift Logic — help in a mission. 💡 Hint 1 (any time): the idea in words, the first line of the mission's hints.
+// Hint 2 (after runs that did not pass — how many depends on the difficulty — or three minutes): the other hint
+// lines, the blocks the engineer used light up in the palette and the solution's shape is shown as empty outlines. Hint 3 (after more runs, asks first): the
 // engineer's solution, which can be loaded — the mission then gets at most ★★ until it is changed into an
 // own program. Also the guided start of the first missions: a finger points at what to tap next.
 // Used by game.js and ui/results.js.
@@ -21,7 +21,7 @@ const Hints = (() => {
     if (!m) return;
     const parts = [];
     parts.push('<p class="label">' + tr('Hint 1') + '</p>');
-    for (const h of m.hints || []) parts.push('<p>' + escapeHtml(tr(h)) + '</p>');
+    if (m.hints && m.hints.length) parts.push('<p>' + escapeHtml(tr(m.hints[0])) + '</p>');
     const c = CONCEPTS[m.concept];
     if (c) parts.push('<div class="concept small"><b>' + tr('Grandpa Gears:') + ' ' + escapeHtml(tr(c.title)) + '</b><p>' + escapeHtml(tr(c.text)) + '</p></div>');
     const buttons = [];
@@ -33,15 +33,16 @@ const Hints = (() => {
     Slots.info(tr('Hints'), parts.join(''), buttons);
   }
 
-  // the blocks of the solution light up, and its shape shows as outlines
+  // the other hint lines; the blocks of the solution light up, and its shape shows as outlines
   function hint2() {
     const sol = solution();
-    if (!sol) return;
+    const more = (m.hints || []).slice(1).map((h) => '<p>' + escapeHtml(tr(h)) + '</p>').join('');
+    if (!sol) { if (more) Slots.info(tr('Hint 2'), more, [{ label: tr('OK'), cls: 'default' }]); return; }
     Palette.highlight(Prog.ops(sol).filter((op) => op !== 'var' && op !== 'param'));
     const wrap = document.createElement('div');
     wrap.className = 'shapeView';
     for (const s of sol.scripts) { const st = BlockView.stack(s.blocks); st.classList.add('outline'); wrap.appendChild(st); }
-    Slots.info(tr('Hint 2'), '<p>' + tr('The blocks you need are lit in the palette. This is the shape of the engineer\'s program:') + '</p>', [{ label: tr('OK'), cls: 'default' }]);
+    Slots.info(tr('Hint 2'), more + '<p>' + tr('The blocks you need are lit in the palette. This is the shape of the engineer\'s program:') + '</p>', [{ label: tr('OK'), cls: 'default' }]);
     document.querySelector('#slotBody .infoText').appendChild(wrap);
   }
 

@@ -17,7 +17,7 @@ const Results = (() => {
     if (records[key] === undefined) {
       records[key] = null;
       if (SOLUTIONS[m.id]) {
-        try { const res = simulate(m, Prog.parse(SOLUTIONS[m.id]), d); records[key] = res.stats; } catch (e) { records[key] = null; }
+        try { const res = simulate(m, Prog.parse(SOLUTIONS[m.id]), d); records[key] = Object.assign({ stars: res.judged.stars }, res.stats); } catch (e) { records[key] = null; }
       }
     }
     return records[key];
@@ -44,7 +44,9 @@ const Results = (() => {
 
     // the numbers and the engineer's
     const row = (label, mine, theirs) => '<tr><td>' + label + '</td><td><b>' + mine + '</b></td><td>' + (theirs === undefined ? '' : theirs) + '</td></tr>';
+    // the engineer's stars too: on Hard even the engineer's program may not get ★★★
     $('resultTable').innerHTML = '<tr><th></th><th>' + tr('You') + '</th><th>' + (eng ? tr('Engineer') : '') + '</th></tr>' +
+      row(tr('Stars'), stars + ' ★', eng ? eng.stars + ' ★' : undefined) +
       row(tr('Delivered'), st.delivered + ' / ' + st.total, eng ? eng.delivered + ' / ' + eng.total : undefined) +
       row(tr('Average wait'), fmtNum(st.avgWait) + ' s', eng ? fmtNum(eng.avgWait) + ' s' : undefined) +
       row(tr('Longest wait'), fmtNum(st.maxWait) + ' s', eng ? fmtNum(eng.maxWait) + ' s' : undefined) +
@@ -58,7 +60,7 @@ const Results = (() => {
     notes(r);
     const jokes = opts.cheated || r.stopped ? [] : Jokes.forRun(r, stars);
     $('resultJokes').innerHTML = jokes.map((j) => '<p><span class="jicon">' + j.icon + '</span><i>“' + escapeHtml(j.text) + '”</i>' + (j.name ? ' <span class="jwho">— ' + escapeHtml(j.name) + '</span>' : '') + '</p>').join('');
-    $('resultCard').innerHTML = saved.card ? museumCard(saved.card, true) : '';
+    $('resultCard').innerHTML = (saved.card ? museumCard(saved.card, true) : '') + (judged.pass && !MISSIONS[MISSIONS.indexOf(m) + 1] ? endCard(m) : '');
     $('resultCheat').hidden = !opts.cheated;
     $('resultHint').hidden = !capped;
     const next = nextMission(m);
@@ -102,6 +104,7 @@ const Results = (() => {
     $('resultNotes').innerHTML = list.length ? '<p class="label">' + tr('The Inspector') + '</p>' + list.map((n, k) => {
       const params = Object.assign({}, n.params);
       if (n.params.msg) params.msg = tr(n.params.msg, n.params.msgParams);
+      if (n.params.star) params.star = tr(n.params.star, n.params.starParams);
       let extra = '';
       if (d !== 'hard' && n.tip) extra += '<div class="tip">' + escapeHtml(tr(n.tip, params)) + '</div>';
       if (d === 'easy' && n.block && BLOCK[n.block]) extra += '<div class="tip">' + tr('Try the block:') + ' <span class="miniBlock k-' + BLOCK[n.block].cat + '">' + escapeHtml(tr(BLOCK[n.block].text).replace(/%\d/g, '…')) + '</span></div>';
@@ -109,6 +112,14 @@ const Results = (() => {
         (n.t !== null && n.t !== undefined ? '<button class="btn small" data-show="' + k + '">' + tr('Show me') + '</button>' : '') + '</div>';
     }).join('') : '';
     $('resultNotes').querySelectorAll('[data-show]').forEach((b) => b.addEventListener('click', () => Runner.showMe(list[+b.dataset.show].t)));
+  }
+
+  // the last mission that is built: the story goes on later
+  function endCard(m) {
+    const b = BUILDINGS.find((x) => x.chapter === m.chapter + 1);
+    return '<div class="mcard won"><div class="mIcon">🚧</div><div><p class="label">' + tr('To be continued…') + '</p><b>' +
+      escapeHtml(b ? tr('{b} is still being built.', { b: tr(b.name) }) : tr('You have played every mission there is.')) + '</b><p>' +
+      escapeHtml(tr('Until then: try for ★★★ in every mission, on every difficulty, and beat the engineer for a 🏅.')) + '</p></div></div>';
   }
 
   function museumCard(id, won) {

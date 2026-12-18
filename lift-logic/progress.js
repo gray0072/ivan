@@ -41,9 +41,11 @@ const Progress = (() => {
     if (m.n === 1 || p.open) return true;
     return passed(m.chapter + '-' + (m.n - 1));
   }
-  // the next mission to play: the first open one not passed yet, else the last one played
+  // the next mission to play: the first open one not passed yet, else the first one without ★★★ on any
+  // difficulty, else the last one played
   function next() {
     for (const m of MISSIONS) if (missionOpen(m) && !passed(m.id)) return m;
+    for (const m of MISSIONS) if (missionOpen(m) && best(m.id) < 3) return m;
     return MISSION[p.last] || MISSIONS[0];
   }
   function total() { return MISSIONS.reduce((s, m) => s + best(m.id), 0); }

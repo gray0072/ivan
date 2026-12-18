@@ -15,7 +15,7 @@ Developer/agent spec for the `lift-logic` project. Repo-wide conventions live in
 - A lift standing idle with its doors closed opens for a call at its own floor (or a cabin button for it), as real lifts do; that stop does not fire `when I arrive at floor` and does not count as a stop.
 - The arrow: set by the program for the stop; else an **empty lift answering a call of one direction shows that direction for the whole stop**; else the way to the next floor of the plan; none with an empty plan (then everyone gets on).
 - When the doors close, whoever was left behind presses again, and **a call still lit at that floor is announced again** (`when call button pressed` fires once more), so an event-driven program never loses a call it was told about while it could not take it.
-- A run ends when everyone is delivered or gone and the lifts stand still with the doors closed (a last `say` still runs), or `END_GRACE` s later when a program keeps a lift moving.
+- A run ends when everyone is delivered or gone and the lifts stand still with the doors closed and an empty plan (a last `say` still runs; a lift about to drive off keeps the day going, and its trip counts), or `END_GRACE` s later when a program keeps a lift moving.
 - On Hard the energy limits of the stars don't get stricter (the engineer's energy is often the least possible); waits do.
 - Missions and solutions are written in a small text notation (`Prog.parse`, see `sim/program.js`): one block per line, two spaces of indent inside a C block, `( )` values and reporters, `< >` conditions, `[ ]` dropdowns and variables, `_` an empty slot, `#lock` a locked block.
 - Changes to the first mission list: Tiny Lift is The Forever Lift on four floors in at most 6 blocks; The Patrol takes everyone up to the gym; Up First, Then Down and No Zig-Zag judge rides the wrong way first; Suitcases judges stops of a full lift for nothing.
@@ -39,6 +39,10 @@ Developer/agent spec for the `lift-logic` project. Repo-wide conventions live in
 - **The day's events:** a mission's `events: [{ t, weather, msg, text }]` — a new `weather` (`windy` / `calm`) fires `when weather changes` with the input `weather`, a `msg` fires `when message from building [msg]` (the messages: `wind warning`, `closing soon`, `fireworks`); `text` is shown as a banner. While windy, white streaks blow across the sky.
 - Star tests added: `noErrors` (no block got a red mark; a flash like "too late to stop" is no mark), `uses` (the lesson's block ran during the day — `run.ran`, every block the VM ran or evaluated and every hat that started: tickets, the weather, express, a call of an own block), `ownInput` (an own block with an input, used).
 - **"Nobody gives up" counts the furious too** (someone whose trip is too long for the stairs and who stays): its text says "Nobody gives up or gets furious" (`gaveUpMax`: "At most n give up or get furious"), and the results show a 😠 row.
+- **The day of a difficulty:** the flows are drawn at Medium's rate, so Medium's day is the same on every run of a seed; Easy keeps a share (`flow`, 80 %) of those people, drawn from a separate random stream, and Hard adds 20 % more from a third one. So an Easy day is a thinned Medium day — never a harder one — and a Hard day is Medium's plus extra people. Fixed flows (`fixed: true`) and schedules don't change.
+- **Patience on Hard** is × 0.85 but never below `PATIENCE_MIN_HARD` (40 s) — unless the character's own patience is lower (the pizza courier stays at 25 s).
+- **Failed stars in the Inspector:** every failed part of a star that is the goal, a share or a story test gets a note "Not met yet: "star" — value" with a tip and a block (the block only from its chapter on); a failed run never says "Nothing to complain about": when no pattern fits, the note is "Close! … is not met yet".
+- **The end of the story so far:** after the last built mission (8-9) the results show a "To be continued…" card (the next building is still being built), the newspaper says so instead of the forecast of a building that is not ready, and **Continue** goes to the first open mission not passed, else the first without ★★★, else the last one played.
 - **The variable of Counting Guests** (`countStops`): its name is matched without case and spaces, and may be one of the star's `names` ("stops", "остановки", "stopp"…), so a player in Russian or Swedish can use their own word.
 
 ## Idea
@@ -226,10 +230,10 @@ Drag and drop of small blocks is hard with a finger, so the editor is **tap firs
 
 ## Hints and help
 
-- **💡 Hint 1** (any time): the idea in words ("The lift only needs to come when someone calls. Which block can check a call?").
-- **💡 Hint 2** (after one run that did not pass, or 3 minutes): the blocks needed light up in the palette, and a sketch of the solution's shape (the blocks as empty outlines).
+- **💡 Hint 1** (any time): the idea in words — the first line of the mission's `hints` ("The lift only needs to come when someone calls. Which block can check a call?").
+- **💡 Hint 2** (after runs that did not pass — 1 / 2 / 3 by difficulty — or 3 minutes): the other lines of `hints` (how to build it, block by block), the blocks needed light up in the palette, and a sketch of the solution's shape (the blocks as empty outlines). A hint followed word for word must work: the checker's reference solutions are written from them.
 - **💡 Hint 3** (after two runs that did not pass, asks first): the engineer's solution is shown and can be loaded. The mission can then still be passed, but gets at most ★★ (a small 💡 next to its stars) until ★★★ is earned with an own program: changing the loaded solution by at least a few blocks, or starting empty, counts as own (`OWN_PROGRAM_MIN_DIFF` blocks differ from the reference).
-- **The Inspector** (`sim/inspector.js`, after each run): looks at the run's log and picks up to three notes from a list of patterns, each with "Show me": the longest wait and what the lift did meanwhile, a floor called many times and never served, a lift that went somewhere and came back empty, a full lift that stopped for a call, two lifts that went to the same call, a loop with no wait, a variable never read, the energy spent on empty trips. On Easy the note also names the block that would help.
+- **The Inspector** (`sim/inspector.js`, after each run): looks at the run's log and picks up to three notes from a list of patterns, each with "Show me": the longest wait and what the lift did meanwhile, a floor called many times and never served, a lift that went somewhere and came back empty, a full lift that stopped for a call, two lifts that went to the same call, a loop with no wait, a variable never read, the energy spent on empty trips; and a note for every failed star (see "Rules settled while building"). On Easy the note also names the block that would help.
 - **Guided start**: the first three missions show a finger that points at what to tap (ScratchJr-like); it disappears as soon as the player does it.
 - **Concept cards** of Grandpa Gears, kept in the Museum to read again.
 
@@ -268,8 +272,8 @@ Stars are kept per difficulty; the building's next mission opens when one is pas
 | 5 | Talking Lift | Build | Say the floor at every stop: `say`. |
 | 6 | Moving Day | Build | The grandson carries 5 boxes up: `repeat`. The boxes wait in a pile on the street; he takes one, rides up, puts it on the pile upstairs and rides back down empty-handed. |
 | 7 | The Forever Lift | Build | Neighbours come at any time: go up and down `forever`. |
-| 8 | Tiny Lift | Tiny | Mission 7 in at most 4 blocks. |
-| 9 | Grandma's Birthday | Exam | 12 guests arrive, some leave early; 4 floors. |
+| 8 | Tiny Lift | Tiny | Mission 7 in at most 6 blocks. |
+| 9 | Grandma's Birthday | Exam | About a dozen guests arrive, some leave early; 4 floors. |
 
 **2. Maple School** — 5 floors, one standard lift. *Conditions, sensing, comparisons.*
 
@@ -279,10 +283,10 @@ Stars are kept per difficulty; the building's next mission opens when one is pas
 | 2 | The Patrol | Build | Check every floor in a loop, go where called. |
 | 3 | Inside Buttons | Build | Take the kids where they pressed: `button pressed inside?`. |
 | 4 | Don't Move for Nothing | Beat (energy) | `wait until` a call: no empty trips. |
-| 5 | Wrong Way | Fix | A `<` that should be `>`: the lift skips the top floor. |
+| 5 | Wrong Way | Fix | Going down, the program adds 1 instead of taking 1 away: the lift never comes down. |
 | 6 | The Bell Rings | Build | Break time: every floor calls at once. |
 | 7 | Up First, Then Down | Build | Serve the ▲ calls going up, the ▼ ones going down (a first sweep). |
-| 8 | Tiny Sweep | Tiny | Mission 7 in few blocks with `repeat until`. |
+| 8 | Tiny Sweep | Tiny | Up and down stopping at every floor, with `repeat until`, in at most 16 blocks (the star needs `repeat until`). |
 | 9 | Last Day of School | Exam | A long busy day with the bell three times. |
 
 **3. Grand Sunrise Hotel** — 8 floors, one lift with a plan. *Events, the plan, variables, collective control.*
@@ -292,7 +296,7 @@ Stars are kept per difficulty; the building's next mission opens when one is pas
 | 1 | Ring the Bell | Fill | `when call button pressed` → `add floor to plan`. The lift starts to serve itself. |
 | 2 | Room Service | Build | Add the cabin calls too: a complete simple lift in two scripts. |
 | 3 | Counting Guests | Build | A variable counts the stops; the concierge checks it at the end. |
-| 4 | Suitcases | Build | Bellboys fill the lift: `full?` — don't stop for calls when full, come back for them later. |
+| 4 | Suitcases | Build | Two waves of bellboys fill the lift from the lobby: `full?` — in `when doors close`, take the floors of calls out of the plan while full and put them back when there is room. |
 | 5 | Lost Calls | Fix | Calls pressed while the lift stands there are forgotten. |
 | 6 | On the Way | Build | `when I'm about to pass floor` + `stop here`: pick people up on the way (the big "aha"). |
 | 7 | No Zig-Zag | Beat | Put a floor first or last in the plan by direction, so the lift doesn't go 1 → 8 → 2. |
@@ -346,7 +350,7 @@ Stars are kept per difficulty; the building's next mission opens when one is pas
 | # | Name | Kind | What it is about |
 |---|---|---|---|
 | 1 | Bonjour, Paris! | Build | One pillar lift on three floors, long trips: hold the doors on the ground to fill the cabin; energy counts. |
-| 2 | Change at the Second | Build | A pillar lift and a summit lift with one program: each takes only calls in its range (`bottom floor` / `top floor`), not ▲ at its top nor ▼ at its bottom; no block may go wrong. |
+| 2 | Change at the Deck | Build | A pillar lift and a summit lift with one program: each takes only calls in its range (`bottom floor` / `top floor`), not ▲ at its top nor ▼ at its bottom; no block may go wrong. |
 | 3 | My First Block | Build | The bells ring in the ticket office (`bellBroken`), four lifts: `define look for calls`, used in a loop and in `when doors close`. |
 | 4 | Tickets, Please | Build | `tickets to (4)`: the summit lift waits on the deck while summit visitors are coming, else at the top. |
 | 5 | Wind at the Top | Build | `when weather changes`: the summit closes, a crowd walks to the summit lifts 20 s later — be there first. |
@@ -448,17 +452,17 @@ A first pass is therefore ≈ 20–23 h for a ten-year-old with some ★★★ h
 
 | | Easy (default) | Medium | Hard |
 |---|---|---|---|
-| Patience | × 1.5 | × 1 | × 0.7 |
+| Patience | × 1.5 | × 1 | × 0.85, not below 40 s (`PATIENCE_MIN_HARD`) unless the character's own is lower |
 | Star limits (wait; energy only looser) | × 1.25 looser | × 1 | × 0.9 stricter (waits) |
-| Passengers in flows | × 0.8 | × 1 | × 1.2 |
+| Passengers in flows | Medium's day, 80 % of it kept | × 1 | Medium's day + 20 % more |
 | Hint 2 / Hint 3 | after 1 / 2 runs that did not pass | after 2 / 3 | after 3 / 4 |
 | Inspector | names the block that helps | the idea | the moment only |
 
-Picked on the start screen, in the pause menu and on the results screen (pre-selected); remembered as `liftLogic.difficulty`. The block limits of Tiny missions don't change with it.
+Picked on the start screen, in the pause menu and on the results screen (pre-selected); remembered as `liftLogic.difficulty`. The block limits of Tiny missions don't change with it. The Engineer's record on the results is for the difficulty played and shows its stars too: on Hard the reference gets ★★★ in about 40 % of the missions (it always passes), so ★★★ there may need a better program than the engineer's.
 
 ## Balancing (`tools/missions-check.js`)
 
-Every mission has a reference solution in `data/solutions/` (also used by Hint 3 and the Engineer's record). The checker loads the `sim/` files in Node, runs every solution on its mission at every difficulty and reports: passes or not, the stars it gets, its numbers, how close each star limit is. It fails when a reference doesn't get ★★★ on Easy or Medium, when it has a block error (a red mark; a short flash like "too late to stop" is not one), when an empty program passes, when a "naïve" program (the previous chapter's exam solution) already gets ★★★ — so each mission really needs its new idea — and, for a fix mission, when its buggy starting program already gets ★★★ (the naïve check is skipped there). The previous mission's solution getting ★★★ too is only printed as a warning (`?`): a chapter's solutions often build on each other. A beat mission whose numbers must not depend on luck uses flows with `fixed: true` (the same traffic on every difficulty). Star limits are written in the mission data, not computed at run time; the tool prints proposed ones (★★★ ≈ the reference × 1.1, ★★ ≈ × 1.4).
+Every mission has a reference solution in `data/solutions/` (also used by Hint 3 and the Engineer's record). The checker loads the `sim/` files in Node, runs every solution on its mission at every difficulty and reports: passes or not, the stars it gets, its numbers, how close each star limit is. It fails when a reference doesn't get ★★★ on Easy or Medium, when it doesn't pass on Hard, when it gets fewer stars on Easy than on Medium, when it has a block error (a red mark; a short flash like "too late to stop" is not one), when an empty program passes, when a "naïve" program (the previous chapter's exam solution) already gets ★★★ — so each mission really needs its new idea — and, for a fix mission, when its buggy starting program already gets ★★★ (the naïve check is skipped there). For an exam it also fails when the solution of mission 2 or 3 of its chapter already gets ★★★. A mission with `planMax` (a tiny plan) is also tried with the program of 6-2 (the own list). Warnings (`?`): the previous mission's solution gets ★★★ too (a chapter's solutions often build on each other), a reference that is the same text as an earlier mission's solution, and Easy closer to a star limit than Medium by more than 0.1. A beat mission whose numbers must not depend on luck uses flows with `fixed: true` (the same traffic on every difficulty). Star limits are written in the mission data, not computed at run time; the tool prints proposed ones (★★★ ≈ the reference × 1.1, ★★ ≈ × 1.4).
 
 ## Controls
 

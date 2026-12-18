@@ -2,8 +2,25 @@
 
 // Lift Logic — the Inspector: after a run it reads the run's log and picks up to three notes about concrete
 // moments ("Mia waited 74 s on floor 4 — your lift passed floor 4 three times without stopping"), each with
-// the time to replay to ("Show me"), an idea (Medium) and the block that would help (Easy). Returns text
-// keys with params; ui/results.js translates them. Used by ui/results.js and tools/missions-check.js.
+// the time to replay to ("Show me"), an idea (Medium) and the block that would help (Easy). A goal or a story
+// star that was not met always gets a note, so a failed run never reads "nothing to complain about". Returns
+// text keys with params; ui/results.js translates them. Used by ui/results.js and tools/missions-check.js.
+
+// the idea and the block for a story star that was not met
+const STORY_TIPS = {
+  sayStops: { tip: 'After every "go to floor", say the floor with "current floor".', block: 'say' },
+  countStops: { tip: 'Count in "when I arrive at floor": change the variable by 1.', block: 'changeVar' },
+  noWrongWay: { tip: 'Pick up people in the order of the floors on the way.', block: 'goto' },
+  wrongWayMax: { tip: 'The arrow tells people which way the lift will go next.', block: 'setArrow' },
+  fullStopsMax: { tip: 'A full lift can skip the calls and come back later.', block: 'full' },
+  emergencies: { tip: 'An emergency goes first in the plan.', block: 'planFirst' },
+  rideMax: { tip: 'With a bed on board, go straight to its floor.', block: 'loadPct' },
+  leftBehindMax: { tip: '"hold doors" gives slow walkers time to reach the lift.', block: 'holdDoors' },
+  nobodyStopsMax: { tip: 'Let only one lift go to each call.', block: 'floorOf' },
+  prankStopsMax: { tip: '"cancel buttons inside" clears the buttons of a prankster.', block: 'cancelButtons' },
+  ownInput: { tip: 'Make a block with an input, and use it in a script.', block: null },
+  uses: { tip: 'The star wants the new block of this mission — and it has to run during the day.', block: null }
+};
 
 const Inspector = {
   notes(r) {
@@ -86,9 +103,29 @@ const Inspector = {
         break;
       }
     }
-    // a person who comes up for a joke later
+    // a goal or a story star that was not met (a red mark has its own note above)
+    const failed = [];
+    for (const cond of r.mission.stars) {
+      for (const c0 of Array.isArray(cond) ? cond : [cond]) {
+        const c = Stars.scaled(c0, r.difficulty);
+        const res = Stars.test(c, Stats.compute(r), r);
+        if (!res.ok) failed.push({ c, value: res.value, label: Stars.label(c) });
+      }
+    }
+    for (const f of failed) {
+      const story = f.c.k === 'story' && f.c.id !== 'noErrors';
+      if (!story && f.c.k !== 'all' && f.c.k !== 'share') continue;
+      // before chapter 4 the arrow can't be set: the order of the floors is the idea
+      const t = story ? STORY_TIPS[f.c.id === 'wrongWayMax' && r.mission.chapter < 4 ? 'noWrongWay' : f.c.id] || {} : {};
+      const block = t.block && BLOCK[t.block] && BLOCK[t.block].ch <= r.mission.chapter ? t.block : undefined;
+      out.push({ key: 'Not met yet: "{star}" — {value}.', params: { star: f.label.key, starParams: f.label.params, value: f.value }, t: null, w: story ? 88 : 80,
+        tip: t.tip, block });
+    }
+    // nothing to say: only when every star line holds
     if (!out.length) {
-      out.push({ key: 'Nothing to complain about. The lift ran like clockwork!', params: {}, t: null, w: 0 });
+      if (!failed.length) out.push({ key: 'Nothing to complain about. The lift ran like clockwork!', params: {}, t: null, w: 0 });
+      else out.push({ key: 'Close! "{star}" is not met yet: {value}.', params: { star: failed[0].label.key, starParams: failed[0].label.params, value: failed[0].value }, t: null, w: 0,
+        tip: 'Watch the run and look for the moment that costs the most time.' });
     }
     out.sort((a, b) => b.w - a.w);
     return out.slice(0, 3);
