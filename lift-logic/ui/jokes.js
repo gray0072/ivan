@@ -10,7 +10,12 @@
 // language switch). Texts in data/jokes.js. Used by ui/results.js.
 
 const Jokes = (() => {
-  function pick(list, h) { return list[h % list.length]; }
+  // the entry at h, or the next one not in avoid (the keys of lines already shown: the newspaper never repeats
+  // the results' lines)
+  function pickFrom(list, h, avoid) {
+    for (let i = 0; i < list.length; i++) { const e = list[(h + i) % list.length]; if (!avoid || !avoid.has(Array.isArray(e) ? e[1] : e)) return e; }
+    return list[h % list.length];
+  }
   // the lines a run can have: Grandpa Gears, the client and any neighbour speak anywhere; a character (Grandma
   // Rosa, Tommy, a bellboy, a kid…) only on a day they are in. A list with no such line keeps them all
   function fits(list, r) {
@@ -26,14 +31,17 @@ const Jokes = (() => {
   }
   function line(entry, params, m) {
     const w = who(entry[0], m);
-    return { icon: w.icon, name: w.name, text: tr(entry[1], params) };
+    return { icon: w.icon, name: w.name, text: tr(entry[1], params), key: entry[1] };
   }
 
-  // [{ icon, name, text }] for a finished run: two lines, three for the newspaper (count). A failed run gets no
-  // happy line: only a rough trait and a moment of the day, never the good-run or the building's praise
-  function forRun(r, stars, pass = true, count = 2) {
+  // [{ icon, name, text, key }] for a finished run: two lines, three for the newspaper (count), which passes the
+  // keys of the results' lines as avoid. A failed run gets no happy line: only a rough trait and a moment of the
+  // day, never the good-run or the building's praise
+  function forRun(r, stars, pass = true, count = 2, avoid = null) {
     const m = r.mission, st = Stats.compute(r);
     const h = hashOf(m.id, st.delivered, st.gaveUp, Math.round(st.avgWait * 10), st.energy, st.blocks);
+    const pick = (list, k) => pickFrom(list, k, avoid);
+    const JOKES_MOMENT = (k, hh) => pick(MOMENTS[k], hh >>> 5);
     const out = [];
     const longest = st.waits.reduce((a, b) => (!a || b.wait > a.wait ? b : a), null);
     const gave = r.people.find((p) => p.state === 'gaveup' || p.furious);
@@ -69,29 +77,38 @@ const Jokes = (() => {
     else if (pass && BUILDING_LINES[m.building]) out.push(line(pick(BUILDING_LINES[m.building], h >>> 3), {}, m));
     // the newspaper's third line: the building's own (another one than above), else a good-run line
     if (count >= 3 && pass) {
-      const own = (BUILDING_LINES[m.building] || []).map((e) => line(e, {}, m)).filter((l) => !out.some((o) => o.text === l.text));
-      const more = own.length ? own : fits(JOKES.good, r).map((e) => line(e, {}, m)).filter((l) => !out.some((o) => o.text === l.text));
-      if (more.length) out.push(more[(h >>> 7) % more.length]);
+      const fresh = (l) => !out.some((o) => o.text === l.text) && !(avoid && avoid.has(l.key));
+      const own = (BUILDING_LINES[m.building] || []).map((e) => line(e, {}, m)).filter(fresh);
+      const more = own.length ? own : fits(JOKES.good, r).map((e) => line(e, {}, m)).filter(fresh);
+      // another speaker than the lines above, where there is one
+      const other = more.filter((l) => !out.some((o) => o.name === l.name));
+      const from = other.length ? other : more;
+      if (from.length) out.push(from[(h >>> 7) % from.length]);
     }
     return out;
   }
-  function JOKES_MOMENT(k, h) { return pick(MOMENTS[k], h >>> 5); }
 
   // the newspaper's front page after an exam
   function paper(r) {
     const m = r.mission, b = BUILDING[m.building], st = Stats.compute(r);
     const h = hashOf(m.id, st.delivered, st.energy);
-    const head = tr(pick(HEADLINES, h), { n: st.delivered, b: tr(b.name).toUpperCase() });
-    const lines = forRun(r, 3, true, 3);
+    const fitsDay = { noStairs: st.gaveUp === 0 && st.furious === 0, team: r.lifts.length > 1 };
+    fitsDay.noEmpty = fitsDay.noStairs && r.counters.nobodyStops === 0;
+    const heads = HEADLINES.filter((x) => !x.when || fitsDay[x.when]);
+    const head = tr(heads[h % heads.length].t, { n: st.delivered, b: tr(b.name).toUpperCase() });
+    // not the lines the results just showed (with whatever stars they had)
+    const shown = new Set();
+    for (const s of [1, 2, 3]) for (const l of forRun(r, s, true)) shown.add(l.key);
+    const lines = forRun(r, 3, true, 3, shown);
     const star = happiest(r);
     const next = BUILDINGS.find((x) => x.chapter === b.chapter + 1);
     return '<div class="paperName">' + escapeHtml(tr(b.paper || b.name)) + '</div>' +
       '<div class="paperDate">' + tr('Special edition') + ' · ' + escapeHtml(tr(m.name)) + '</div>' +
       '<h2 class="headline">' + escapeHtml(head) + '</h2>' +
       '<div class="paperCols"><div>' + lines.map((l) => '<p><i>' + escapeHtml(quote(l.text)) + '</i>' + (l.name ? ' — ' + escapeHtml(l.name) : '') + '</p>').join('') + '</div>' +
-      '<div>' + (star ? '<canvas class="paperPhoto" width="480" height="300"></canvas><p class="paperCaption">' + escapeHtml(tr('Lifty and {name}', { name: tr(star.name) })) + '</p>' : '') + '<p><b>' + escapeHtml(tr(b.client.name)) + ':</b> ' + escapeHtml(tr('"Lifty is the best thing that happened to this building."')) + '</p>' +
+      '<div>' + (star ? '<canvas class="paperPhoto" width="480" height="300"></canvas><p class="paperCaption">' + escapeHtml(tr('Lifty and {name}', { name: tr(star.name) })) + '</p>' : '') + (b.client.interview ? '<p><b>' + escapeHtml(tr(b.client.name)) + ':</b> ' + escapeHtml(quote(tr(b.client.interview))) + '</p>' : '') +
       // a building that is not built yet is not teased: it is still under construction
-      (next ? '<p class="fine">' + (next.ready ? tr('Tomorrow\'s forecast: big things at {b}.', { b: tr(next.name) }) : tr('{b} is still being built. To be continued…', { b: tr(next.name) })) + '</p>' : '') + '</div></div>';
+      (next ? '<p class="fine">' + (next.ready ? tr('Tomorrow\'s forecast: big things at {b}.', { b: tr(next.name) }) : tr('Next: {b}. It is still being built. To be continued…', { b: tr(next.name) })) + '</p>' : '') + '</div></div>';
   }
 
   // the happiest passenger of the day: delivered after the shortest wait (the first of them)

@@ -55,7 +55,7 @@ Välj den på startskärmen, i menyn eller på resultatskärmen; den sparas. Stj
 
 - **Lätt:** människorna är 50 % tålmodigare och kommer lite mer sällan; stjärnornas väntegränser är 25 % mildare; inspektören nämner också blocket som skulle hjälpa; tipsen öppnas tidigt.
 - **Medel:** dagen som den är tänkt.
-- **Svår:** människorna är otåligare (× 0,85, men de väntar minst 40 s) och kommer oftare; väntegränserna är 10 % strängare; inspektören visar bara ögonblicket; tipsen öppnas senare.
+- **Svår:** människorna är otåligare (× 0,85, men de väntar minst 40 s, om inte deras eget tålamod är kortare) och kommer oftare; väntegränserna är 10 % strängare; inspektören visar bara ögonblicket; tipsen öppnas senare.
 
 ## Ljud och musik
 

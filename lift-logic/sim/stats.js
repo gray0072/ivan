@@ -39,7 +39,7 @@ const Stats = {
     sayStops(r) {
       const stops = r.stopsLog.filter((s) => !s.auto);
       const ok = stops.filter((s) => s.said.some((t) => new RegExp('(^|[^0-9-])' + s.floor + '($|[^0-9])').test(t))).length;
-      return { ok: stops.length > 0 && ok === stops.length, value: ok + ' / ' + stops.length };
+      return { ok: stops.length > 0 && ok === stops.length, value: ok + '\u00a0/\u00a0' + stops.length };
     },
     // the variable `stops` holds the number of stops at the end; the name is matched without case and
     // spaces, and may be one of the mission's `names` (the word in Russian or Swedish)
@@ -50,7 +50,7 @@ const Stats = {
       const L = r.lifts[0];
       const mine = find(L.vars), all = find(r.vars);
       const v = mine !== null ? L.vars[mine] : all !== null ? r.vars[all] : undefined;
-      return { ok: Number(v) === L.stops && L.stops > 0, value: String(v === undefined ? '—' : v) + ' / ' + L.stops };
+      return { ok: Number(v) === L.stops && L.stops > 0, value: String(v === undefined ? '—' : v) + '\u00a0/\u00a0' + L.stops };
     },
     // every emergency was reached within its limit (scaled by the difficulty in Stars.scaled)
     emergencies(r, c) {
@@ -63,7 +63,7 @@ const Stats = {
     delivered(r, c) {
       const ps = r.people.filter((p) => p.who === c.who);
       const ok = ps.length > 0 && ps.every((p) => p.state === 'done');
-      return { ok, value: ps.filter((p) => p.state === 'done').length + ' / ' + ps.length };
+      return { ok, value: ps.filter((p) => p.state === 'done').length + '\u00a0/\u00a0' + ps.length };
     },
     // the lift never rode anyone the wrong way first
     noWrongWay(r) { return { ok: r.counters.wrongWay === 0, value: String(r.counters.wrongWay) }; },
@@ -139,8 +139,8 @@ const Stars = {
   },
   test(c, st, r) {
     switch (c.k) {
-      case 'all': return { ok: st.total > 0 && st.delivered === st.total, value: st.delivered + ' / ' + st.total };
-      case 'share': return { ok: st.delivered >= Math.ceil(st.total * c.p), value: st.delivered + ' / ' + st.total };
+      case 'all': return { ok: st.total > 0 && st.delivered === st.total, value: st.delivered + '\u00a0/\u00a0' + st.total };
+      case 'share': return { ok: st.delivered >= Math.ceil(st.total * c.p), value: st.delivered + '\u00a0/\u00a0' + st.total };
       case 'noGaveUp': return { ok: st.gaveUp === 0 && st.furious === 0, value: String(st.gaveUp + st.furious) };
       case 'gaveUpMax': return { ok: st.gaveUp + st.furious <= c.n, value: String(st.gaveUp + st.furious) };
       case 'avgWait': return { ok: st.avgWait <= c.s + 1e-9, value: fmtSec(st.avgWait) };

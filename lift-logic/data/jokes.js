@@ -10,7 +10,7 @@ const JOKES = {
   gaveUp: [
     ['neighbour', '{name} took the stairs. Says thanks for the workout.'],
     ['gears', '{name} walked. The stairs are getting more customers than the lift.'],
-    ['neighbour', '{name}: "I\'ve seen snails with a better timetable."'],
+    ['neighbour', '{name} says even snails keep a better timetable.'],
     ['client', 'Someone left a note: "Dear lift, I walked. Love, {name}."'],
     ['gears', 'We lost {name} to the stairs. A sad day for lifts everywhere.'],
     ['neighbour', '{name} is now fitter than ever, thanks to your lift.']
@@ -20,7 +20,7 @@ const JOKES = {
     ['neighbour', '{name} waited so long, they learned to knit.'],
     ['gears', '{name} waited {s} seconds on floor {f}. That\'s a lot of elevator music.'],
     ['client', '{name} waited on floor {f} so long, the potted plant grew a new leaf.'],
-    ['neighbour', '{name}: "I pressed the button. I pressed it again. I\'m still pressing it."']
+    ['neighbour', '{name} pressed the button. Then again. And is still pressing it.']
   ],
   emptyTrips: [
     ['gears', 'The lift went sightseeing. Alone. {n} times.'],
@@ -35,7 +35,7 @@ const JOKES = {
   ],
   prank: [
     ['prankster', 'Tommy pressed every button. The lift said: no.'],
-    ['prankster', 'Tommy: "Best. Lift. Ever. It stopped EVERYWHERE!"'],
+    ['prankster', 'Best. Lift. Ever. It stopped EVERYWHERE!'],
     ['gears', 'A boy pressed all the buttons. Some lifts just learn to ignore him.']
   ],
   wrongWay: [
@@ -103,13 +103,14 @@ const BUILDING_LINES = {
   empire: [['super', 'A hundred and two floors and nobody yelled at me. A miracle.'], ['office', 'Lobby to the 70th before my coffee cooled down.'], ['tourist', 'I saw all of New York from the top. Then I saw it again on the way down.'], ['super', 'Even the pigeons on 86 say the lifts are fast today.']]
 };
 
-// the newspaper's headlines: {n} delivered, {b} the building
+// the newspaper's headlines: {n} delivered, {b} the building. when: only on a day that fits it (ui/jokes.js):
+// noStairs — nobody gave up or got furious; team — more than one lift; noEmpty — that, and no stop for nobody
 const HEADLINES = [
-  'LIFT DELIVERS {n} PEOPLE, NOBODY TAKES THE STAIRS',
-  'NEW LIFT BRAIN AMAZES {b}',
-  'RECORD DAY: {n} RIDES AND NOT ONE GRUMBLE',
-  'LOCAL LIFT "SMARTER THAN MOST OF US", SAYS NEIGHBOUR',
-  'STAIRS REPORT RECORD LOW VISITORS',
-  'LIFTS WORK AS A TEAM AT {b}',
-  'NOT ONE EMPTY STOP: {n} HAPPY RIDERS'
+  { t: 'LIFT DELIVERS {n} PEOPLE, NOBODY TAKES THE STAIRS', when: 'noStairs' },
+  { t: 'NEW LIFT BRAIN AMAZES {b}' },
+  { t: 'RECORD DAY: {n} RIDES AND NOT ONE GRUMBLE', when: 'noStairs' },
+  { t: 'LOCAL LIFT “SMARTER THAN MOST OF US”, SAYS NEIGHBOUR' },
+  { t: 'STAIRS REPORT RECORD LOW VISITORS', when: 'noStairs' },
+  { t: '{b}: LIFTS WORK AS A TEAM', when: 'team' },
+  { t: 'NOT ONE EMPTY STOP: {n} HAPPY RIDERS', when: 'noEmpty' }
 ];

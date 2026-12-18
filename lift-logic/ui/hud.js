@@ -74,9 +74,12 @@ const Hud = (() => {
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { t.hidden = true; }, ms);
   }
+  function hideToast() { clearTimeout(toastTimer); $('toast').hidden = true; }
+  // over the building view, wherever it is (on top in portrait, on the left in landscape), never over the palette
   function banner(text, ms = 1800) {
-    const b = $('banner');
+    const b = $('banner'), s = $('stage').getBoundingClientRect();
     b.textContent = text;
+    if (s.width > 0) { b.style.left = (s.left + s.width / 2) + 'px'; b.style.top = (s.top + 8) + 'px'; b.style.maxWidth = (s.width - 16) + 'px'; } else { b.style.left = b.style.top = b.style.maxWidth = ''; }
     b.hidden = false;
     clearTimeout(bannerTimer);
     bannerTimer = setTimeout(() => { b.hidden = true; }, ms);
@@ -116,5 +119,5 @@ const Hud = (() => {
   function closeCard() { $('card').hidden = true; }
   $('card').addEventListener('click', closeCard);
 
-  return { update, targets, blockCount, toast, banner, personCard, cabinCard, closeCard };
+  return { update, targets, blockCount, toast, hideToast, banner, personCard, cabinCard, closeCard };
 })();

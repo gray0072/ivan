@@ -38,12 +38,13 @@ const BuildingView = (() => {
     ctx.fillStyle = '#9e9e9e';
     ctx.fillRect(0, g.baseY + 4, st.w, Math.max(4, g.ground * 0.35));
 
-    // the floors
+    // the floors (a room's name ends before the minimap)
+    const labelW = st.w - g.roomsX - (g.totalH > g.view + g.fh * 0.5 ? 24 : 0);
     for (let i = 0; i < g.n; i++) {
       const y = g.floorY(i);
       if (y > st.h || y + g.fh < 0) continue;
       const label = run.floors[i];
-      Art.interior(ctx, b, label, run.floors[g.n - 1], g.roomsX, y, st.w - g.roomsX, g.fh);
+      Art.interior(ctx, b, label, run.floors[g.n - 1], g.roomsX, y, st.w - g.roomsX, g.fh, labelW);
       ctx.fillStyle = i % 2 ? shade(b.wall, -0.06) : shade(b.wall, -0.1);
       ctx.fillRect(g.numW, y, g.landW, g.fh);
       ctx.fillStyle = shade(b.trim, 0.2);
@@ -157,6 +158,7 @@ const BuildingView = (() => {
       const q = run.queues[i];
       const y = g.floorY(i) + g.fh - 3;
       const gap = Math.min(g.fh * 0.34, (g.queueX - g.numW - 8) / Math.max(1, q.length));
+      let tagLeft = Infinity; // the left edge of the last tag drawn: a tag that would overlap it is left out
       q.forEach((p, k) => {
         const tx = g.queueX - k * gap;
         const pos = st.pos[p.id] || (st.pos[p.id] = { x: g.numW + 6, y, person: p });
@@ -173,9 +175,13 @@ const BuildingView = (() => {
           ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
           const tag = floorText(p.to);
           const tw = Math.max(fs * 1.6, ctx.measureText(tag).width + 6);
-          roundRect(ctx, pos.x - tw / 2, y - g.fh * 0.86 - fs, tw, fs + 2, 3); ctx.fill();
+          if (pos.x + tw / 2 > tagLeft - 1) return;
+          tagLeft = pos.x - tw / 2;
+          // inside its own floor, never over the feet of the queue above
+          const top = Math.max(y - g.fh * 0.86 - fs, g.floorY(i) + 1);
+          roundRect(ctx, pos.x - tw / 2, top, tw, fs + 2, 3); ctx.fill();
           ctx.fillStyle = p.dir === 'up' ? '#2e7d32' : '#c62828';
-          ctx.fillText(tag, pos.x, y - g.fh * 0.86 + 1);
+          ctx.fillText(tag, pos.x, top + fs + 1);
         }
       });
     }

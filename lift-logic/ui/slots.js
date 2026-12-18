@@ -231,7 +231,7 @@ const Slots = (() => {
     p.innerHTML = html;
     body.appendChild(p);
     const row = document.createElement('div');
-    row.className = 'choices';
+    row.className = 'choices boxActions';
     for (const b of buttons || [{ label: tr('OK'), cls: 'default' }]) row.appendChild(button(b.label, b.cls || 'toggle', () => { hide(); if (b.fn) b.fn(); }));
     body.appendChild(row);
   }

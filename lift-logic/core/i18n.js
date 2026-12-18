@@ -104,13 +104,24 @@ function pluralForm(forms, n) {
 // a name in a program the game gives the player (a variable, a list, an own block, a message of a start program
 // or of the engineer's solution): the tables hold it as "best [name]", so a short word like "next" or "at" never
 // mixes with a text of the screens; a name with no entry stays as it is
-function trName(n) {
-  if (I18N.lang === 'en' || typeof n !== 'string') return n;
-  const t = I18N.tables()[I18N.lang], k = n + ' [name]';
+function trNameIn(lang, n) {
+  if (lang === 'en' || typeof n !== 'string') return n;
+  const t = I18N.tables()[lang], k = n + ' [name]';
   return t && Object.prototype.hasOwnProperty.call(t, k) ? t[k] : n;
 }
-// a program from the mission's data with its names in the player's language
-function localProgram(p) { return p && typeof Prog !== 'undefined' ? Prog.rename(p, trName) : p; }
+function trName(n) { return trNameIn(I18N.lang, n); }
+// a program from the mission's data with its names in the player's language (or in the one given)
+function localProgram(p, lang) {
+  const l = lang || I18N.lang;
+  return p && typeof Prog !== 'undefined' ? Prog.rename(p, (n) => trNameIn(l, n)) : p;
+}
+// how far a program is from a mission's engineer solution: the smallest difference to that solution in any
+// language, so a solution loaded in one language (or saved before the names were translated) never counts as
+// an own program in another (ui/hints.js, the ★★ cap after hint 3; tools/hint3-check.js)
+function ownDiff(prog, id) {
+  const sol = Prog.parse(SOLUTIONS[id]);
+  return Math.min(...['en', 'ru', 'sv'].map((l) => Prog.diff(prog, localProgram(sol, l))));
+}
 
 // a quote in the language's own marks: “…” in English, «…» in Russian, ”…” in Swedish
 function quote(s) {

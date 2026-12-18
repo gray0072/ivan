@@ -49,7 +49,7 @@ const Results = (() => {
     // the engineer's stars too: on Hard even the engineer's program may not get ★★★
     $('resultTable').innerHTML = '<tr><th></th><th>' + tr('You') + '</th><th>' + (eng ? tr('Engineer') : '') + '</th></tr>' +
       row(tr('Stars'), stars + ' ★', eng ? eng.stars + ' ★' : undefined) +
-      row(tr('Delivered'), st.delivered + ' / ' + st.total, eng ? eng.delivered + ' / ' + eng.total : undefined) +
+      row(tr('Delivered'), st.delivered + '\u00a0/\u00a0' + st.total, eng ? eng.delivered + '\u00a0/\u00a0' + eng.total : undefined) +
       row(tr('Average wait'), fmtSec(st.avgWait), eng ? fmtSec(eng.avgWait) : undefined) +
       row(tr('Longest wait'), fmtSec(st.maxWait), eng ? fmtSec(eng.maxWait) : undefined) +
       row(tr('Energy'), st.energy + ' ⚡', eng ? eng.energy + ' ⚡' : undefined) +
@@ -67,8 +67,13 @@ const Results = (() => {
     $('resultHint').hidden = !capped;
     const next = nextMission(m);
     $('nextBtn').hidden = !judged.pass || !next;
-    $('nextBtn').classList.toggle('default', judged.pass);
+    $('nextBtn').classList.toggle('default', judged.pass && !!next);
     $('editBtn').classList.toggle('default', !judged.pass);
+    // after the last mission there is no Next: the map is the way on
+    $('resultMapBtn').classList.toggle('default', judged.pass && !next);
+    $('resultMapBtn').classList.toggle('secondary', !(judged.pass && !next));
+    // a toast of the editor ("needs an event block…") does not stay over the results
+    Hud.hideToast();
     Screens.show('result');
     if (judged.pass) { Sfx.pass(); for (let i = 0; i < stars; i++) setTimeout(() => Sfx.star(i), 300 + i * 300); } else Sfx.fail();
     if (judged.pass && m.kind === 'exam' && !opts.cheated) { fireworks.start(); }
@@ -121,7 +126,7 @@ const Results = (() => {
   function endCard(m) {
     const b = BUILDINGS.find((x) => x.chapter === m.chapter + 1);
     return '<div class="mcard won"><div class="mIcon">🚧</div><div><p class="label">' + tr('To be continued…') + '</p><b>' +
-      escapeHtml(b ? tr('{b} is still being built.', { b: tr(b.name) }) : tr('You have played every mission there is.')) + '</b><p>' +
+      escapeHtml(b ? tr('Next: {b}. It is still being built.', { b: tr(b.name) }) : tr('You have played every mission there is.')) + '</b><p>' +
       escapeHtml(tr('Until then: try for ★★★ in every mission, on every difficulty, and beat the engineer for a 🏅.')) + '</p></div></div>';
   }
 

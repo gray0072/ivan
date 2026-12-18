@@ -77,41 +77,53 @@ const Hints = (() => {
       p.lists = sol.lists.slice();
     });
   }
-  // a mission with hint 3 used gets ★★★ only with an own program
+  // a mission with hint 3 used gets ★★★ only with an own program; the solution counts in every language, so a
+  // solution loaded in one language (or saved before the names were translated) is not "own" in another
   function capped(prog) {
     if (!m || !Progress.usedHint3(m.id, Screens.difficulty)) return false;
-    const sol = solution();
-    return !sol || Prog.diff(prog, sol) < OWN_PROGRAM_MIN_DIFF;
+    return !SOLUTIONS[m.id] || ownDiff(prog, m.id) < OWN_PROGRAM_MIN_DIFF;
   }
 
   return { begin, failed, open, capped, solution, get fails() { return fails; } };
 })();
 
-// the guided start: a finger pointing at what to tap, gone as soon as it is done
+// the guided start: a finger pointing at what to tap, gone as soon as it is done. A step is 'slot' (the next
+// empty slot), 'chip:<category>', 'pal:<op>' (that block in the palette; its chip while the sheet is closed; done
+// once the program has it) or 'run' (never while a slot is still empty: the finger shows the slot first)
 const Guide = (() => {
   const finger = document.getElementById('finger');
   let steps = [], on = false;
   const PLANS = {
     '1-1': ['slot', 'slot', 'run'],
-    '1-2': ['chip:lift', 'run'],
-    '1-3': ['chip:lift', 'run']
+    '1-2': ['chip:lift', 'pal:goto', 'slot', 'run'],
+    '1-3': ['chip:lift', 'pal:goto', 'slot', 'run']
   };
   function begin(m) {
     steps = (PLANS[m.id] || []).slice();
     on = !!m.guided || steps.length > 0;
     if (Progress.passed(m.id)) steps = [];
   }
+  const emptySlot = () => document.querySelector('#world .slot.empty');
+  const chip = (cat) => document.querySelector('#chips [data-cat="' + cat + '"]');
+  function palBlock(op) {
+    const sheet = document.getElementById('sheet');
+    if (sheet.hidden) return chip(BLOCK[op].cat);
+    for (const w of document.querySelectorAll('#sheetList .pal')) if (w._b && w._b.op === op) return w.firstChild;
+    return chip(BLOCK[op].cat);
+  }
   function target() {
     const s = steps[0];
     if (!s) return null;
-    if (s === 'slot') return document.querySelector('#world .slot.empty');
-    if (s === 'run') return document.getElementById('runBtn');
-    if (s.startsWith('chip:')) return document.querySelector('#chips [data-cat="' + s.slice(5) + '"]');
+    if (s === 'slot') return emptySlot();
+    if (s === 'run') return emptySlot() || document.getElementById('runBtn');
+    if (s.startsWith('chip:')) return chip(s.slice(5));
+    if (s.startsWith('pal:')) return palBlock(s.slice(4));
     return null;
   }
   // every frame: the finger follows its target; the step is done when the target is gone or used
   function frame(state) {
     if (!steps.length || state !== 'edit' || Screens.current || Slots.isOpen()) { finger.hidden = true; return; }
+    while (steps.length && steps[0].startsWith('pal:') && Prog.ops(Editor.prog).includes(steps[0].slice(4))) steps.shift();
     let t = target();
     while (steps.length && steps[0] === 'slot' && !t) { steps.shift(); t = target(); }
     if (!t) { finger.hidden = true; return; }

@@ -55,7 +55,7 @@ Pick it on the start screen, in the pause menu or on the results screen; it is r
 
 - **Easy:** people are 50 % more patient and come a little less often; the wait limits of the stars are 25 % looser; the Inspector also names the block that would help; hints open early.
 - **Medium:** the day as it is meant to be.
-- **Hard:** people are less patient (× 0.85, but they wait at least 40 s) and come more often; the wait limits are 10 % stricter; the Inspector only shows the moment; hints open later.
+- **Hard:** people are less patient (× 0.85, but they wait at least 40 s, unless their own patience is shorter) and come more often; the wait limits are 10 % stricter; the Inspector only shows the moment; hints open later.
 
 ## Sound and music
 

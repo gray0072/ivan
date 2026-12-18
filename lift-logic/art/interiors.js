@@ -6,8 +6,10 @@
 // State Building's art deco offices and observatories, the lobby on the ground floor and the ballroom, gym,
 // canteen, food court or cinema where a building has one. Used by render/building.js.
 
-Art.interior = function (ctx, b, label, top, x, y, w, h) {
+// labelW: how wide a room's name may be from x (less than w where the minimap covers the right edge)
+Art.interior = function (ctx, b, label, top, x, y, w, h, labelW) {
   const style = b.style;
+  Art.labelEnd = x + (labelW || w);
   ctx.save();
   ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
   // wall and floor line
@@ -195,11 +197,18 @@ Art.lobby = function (ctx, style, x, y, w, h, u, b) {
   if (room) Art.roomLabel(ctx, tr(room), x, y, u, false);
 };
 
-// a room's name at the top left of its floor, on a pill over the room's things, so they never cross it
+// a room's name at the top left of its floor, on a pill over the room's things, so they never cross it; a name
+// longer than the room (a narrow phone, the minimap at the right edge) gets a smaller font, then an ellipsis
 Art.roomLabel = function (ctx, text, x, y, u, dark) {
-  const fs = Math.round(clamp(9 * u, 10, 13));
-  ctx.font = 'bold ' + fs + 'px "Segoe UI", Arial, sans-serif';
+  let fs = Math.round(clamp(9 * u, 10, 13));
+  const room = (Art.labelEnd || Infinity) - x - 6;
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.font = 'bold ' + fs + 'px "Segoe UI", Arial, sans-serif';
+  while (fs > 9 && ctx.measureText(text).width + 10 > room) { fs--; ctx.font = 'bold ' + fs + 'px "Segoe UI", Arial, sans-serif'; }
+  if (ctx.measureText(text).width + 10 > room) {
+    while (text.length > 2 && ctx.measureText(text + '…').width + 10 > room) text = text.slice(0, -1);
+    text = text.trimEnd() + '…';
+  }
   const w = ctx.measureText(text).width + 10;
   ctx.fillStyle = dark ? 'rgba(10,20,35,0.6)' : 'rgba(255,255,255,0.78)';
   roundRect(ctx, x + 3, y + 3, w, fs + 5, 4); ctx.fill();

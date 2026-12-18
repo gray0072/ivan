@@ -46,7 +46,7 @@ for (const n of vm.runInContext(`(() => { const out = new Set(); for (const m of
   return [...out]; })()`, ctx)) if (n.length > 1) add(n + ' [name]', 'a name in a start program or a solution');
 for (const b of data.BUILDINGS) {
   add(b.name, 'building ' + b.id); add(b.idea, 'building ' + b.id); add(b.paper, 'building ' + b.id);
-  if (b.client) add(b.client.line, 'building ' + b.id);
+  if (b.client) { add(b.client.line, 'building ' + b.id); add(b.client.interview, 'building ' + b.id + ': the newspaper'); }
   for (const r of Object.values(b.rooms || {})) add(r, 'building ' + b.id + ': room');
 }
 for (const m of data.MISSIONS) {
@@ -60,7 +60,7 @@ add('define', 'blocks: an own block\'s hat');
 for (const k in data.FACTS) { add(data.FACTS[k].title, 'fact ' + k); add(data.FACTS[k].text, 'fact ' + k); }
 for (const k in data.CONCEPTS) for (const f of ['title', 'text', 'like']) add(data.CONCEPTS[k][f], 'concept ' + k);
 for (const group of [data.JOKES, data.MOMENTS, data.BUILDING_LINES]) for (const k in group) for (const l of group[k]) add(l[1], 'jokes: ' + k);
-for (const h of data.HEADLINES) add(h, 'jokes: headline');
+for (const h of data.HEADLINES) add(h.t, 'jokes: headline');
 
 // texts in the code that go through a variable: the star labels, the Inspector, the VM's messages, the screens' tables
 for (const [file, re] of [

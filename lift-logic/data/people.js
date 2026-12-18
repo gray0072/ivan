@@ -1,6 +1,6 @@
 'use strict';
 
-// Lift Logic — the characters: their names (the same in every language), patience in seconds at Medium,
+// Lift Logic — the characters: their names (translated by tr(): a local form in Russian and Swedish), patience in seconds at Medium,
 // places taken in the cabin, how slowly they get on and off, their look and their lines. Read by
 // sim/people.js (patience, size, habits), art/people.js (the look) and the person card (the lines).
 //
