@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest?v=3">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
 <meta name="theme-color" content="#1b2a3a">
-<link rel="stylesheet" href="styles.css?v=5">
+<link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
 
@@ -25,6 +25,7 @@
   <div id="stage">
     <canvas id="view"></canvas>
     <div id="chipsHud">
+      <span class="hchip eyes" id="hEyes" hidden>👁 <span data-i18n>Lift's eyes: buttons only</span></span>
       <span class="hchip" id="hClock" data-i18n-title="Clock"></span>
       <span class="hchip" id="hDone" data-i18n-title="Delivered"></span>
       <span class="hchip" id="hWait" data-i18n-title="Waiting now"></span>
@@ -86,13 +87,12 @@
     <div class="btnRow" id="menuDiff"></div>
     <p class="fine" id="menuDiffText"></p>
     <div class="btnRow small">
-      <span data-i18n>Sound</span>
-      <button class="btn toggle" data-sound="on" data-i18n>On</button>
-      <button class="btn toggle" data-sound="off" data-i18n>Off</button>
-      <span class="sep"></span>
-      <span data-i18n>Music</span>
-      <button class="btn toggle" data-music="on" data-i18n>On</button>
-      <button class="btn toggle" data-music="off" data-i18n>Off</button>
+      <span class="grp"><span data-i18n>Sound</span>
+        <button class="btn toggle" data-sound="on" data-i18n>On</button>
+        <button class="btn toggle" data-sound="off" data-i18n>Off</button></span>
+      <span class="grp"><span data-i18n>Music</span>
+        <button class="btn toggle" data-music="on" data-i18n>On</button>
+        <button class="btn toggle" data-music="off" data-i18n>Off</button></span>
     </div>
     <div class="btnRow small"><button class="btn secondary" id="helpBtn" data-i18n>How to play</button></div>
     <div id="help" hidden>
@@ -105,16 +105,15 @@
   </div>
 
   <div id="mapPanel" class="panel wide" hidden>
-    <h1 data-i18n>Buildings</h1>
+    <div class="panelTop"><button class="btn small secondary" id="mapBack" data-i18n>Back</button><h1 data-i18n>Buildings</h1><span></span></div>
     <p class="fine" id="mapTotal"></p>
     <div class="buildings" id="buildingList"></div>
-    <div class="btnRow"><button class="btn secondary" id="mapBack" data-i18n>Back</button></div>
   </div>
 
   <div id="buildingPanel" class="panel wide" hidden>
+    <div class="panelTop"><button class="btn small secondary" id="buildingBack" data-i18n>Back</button></div>
     <div class="clientRow"><canvas id="clientFace" width="84" height="84"></canvas><div><h1 id="bName"></h1><p class="quote" id="bLine"></p><p class="fine" id="bIdea"></p></div></div>
     <div class="missionPath" id="missionPath"></div>
-    <div class="btnRow"><button class="btn secondary" id="buildingBack" data-i18n>Back</button></div>
   </div>
 
   <div id="briefPanel" class="panel" hidden>
@@ -125,6 +124,7 @@
     <div class="starList" id="briefStars"></div>
     <div id="briefNew"></div>
     <div id="briefConcept"></div>
+    <div class="actions">
     <div id="briefChoice" class="btnRow small" hidden>
       <button class="btn toggle on" id="startLast" data-i18n>Start from your last program</button>
       <button class="btn toggle" id="startEmpty" data-i18n>Start empty</button>
@@ -132,6 +132,7 @@
     <div class="btnRow">
       <button class="btn default big" id="briefStart" data-i18n>Start</button>
       <button class="btn secondary" id="briefBack" data-i18n>Back</button>
+    </div>
     </div>
   </div>
 
@@ -148,13 +149,12 @@
     <p class="label" data-i18n>Difficulty</p>
     <div class="btnRow" id="pauseDiff"></div>
     <div class="btnRow small">
-      <span data-i18n>Sound</span>
-      <button class="btn toggle" data-sound="on" data-i18n>On</button>
-      <button class="btn toggle" data-sound="off" data-i18n>Off</button>
-      <span class="sep"></span>
-      <span data-i18n>Music</span>
-      <button class="btn toggle" data-music="on" data-i18n>On</button>
-      <button class="btn toggle" data-music="off" data-i18n>Off</button>
+      <span class="grp"><span data-i18n>Sound</span>
+        <button class="btn toggle" data-sound="on" data-i18n>On</button>
+        <button class="btn toggle" data-sound="off" data-i18n>Off</button></span>
+      <span class="grp"><span data-i18n>Music</span>
+        <button class="btn toggle" data-music="on" data-i18n>On</button>
+        <button class="btn toggle" data-music="off" data-i18n>Off</button></span>
     </div>
   </div>
 
@@ -172,7 +172,7 @@
     <p class="fine" id="resultHint" hidden data-i18n>💡 With the engineer's solution a mission gets at most ★★ — change it into your own for ★★★.</p>
     <p class="label" data-i18n>Difficulty</p>
     <div class="btnRow" id="resultDiff"></div>
-    <div class="btnRow">
+    <div class="btnRow actions">
       <button class="btn" id="nextBtn" data-i18n>Next</button>
       <button class="btn" id="editBtn" data-i18n>Edit</button>
       <button class="btn secondary" id="retryBtn" data-i18n>Retry</button>
@@ -181,17 +181,17 @@
   </div>
 
   <div id="museumPanel" class="panel wide" hidden>
-    <h1 data-i18n>🏛️ Lift Museum</h1>
+    <div class="panelTop"><button class="btn small secondary" id="museumBack" data-i18n>Back</button><h1 data-i18n>🏛️ Lift Museum</h1><span></span></div>
     <p class="fine" id="museumCount"></p>
-    <div class="museum" id="museumGrid"></div>
+    <div id="museumGrid"></div>
     <h2 data-i18n>Grandpa Gears' cards</h2>
+    <p class="fine" id="conceptCount"></p>
     <div class="museum" id="conceptGrid"></div>
-    <div class="btnRow"><button class="btn secondary" id="museumBack" data-i18n>Back</button></div>
   </div>
 
   <div id="paperPanel" class="panel" hidden>
     <div class="paper" id="paper"></div>
-    <div class="btnRow"><button class="btn default" id="paperBack" data-i18n>Continue</button></div>
+    <div class="btnRow actions"><button class="btn default" id="paperBack" data-i18n>Continue</button></div>
   </div>
 </div>
 
@@ -237,9 +237,9 @@
 <script src="data/solutions/eiffel.js?v=3"></script>
 <script src="data/solutions/empire.js?v=1"></script>
 <script src="data/facts.js?v=4"></script>
-<script src="data/jokes.js?v=3"></script>
-<script src="data/lang-ru.js?v=7"></script>
-<script src="data/lang-sv.js?v=7"></script>
+<script src="data/jokes.js?v=4"></script>
+<script src="data/lang-ru.js?v=8"></script>
+<script src="data/lang-sv.js?v=8"></script>
 <script src="core/i18n.js?v=1"></script>
 <script src="core/utils.js?v=2"></script>
 <script src="core/events.js?v=1"></script>
@@ -260,27 +260,27 @@
 <script src="sim/inspector.js?v=2"></script>
 <script src="progress.js?v=4"></script>
 <script src="art/people.js?v=3"></script>
-<script src="art/cabins.js?v=2"></script>
-<script src="art/interiors.js?v=3"></script>
+<script src="art/cabins.js?v=3"></script>
+<script src="art/interiors.js?v=4"></script>
 <script src="art/buildings.js?v=1"></script>
-<script src="render/view.js?v=2"></script>
-<script src="render/walkers.js?v=1"></script>
-<script src="render/building.js?v=4"></script>
-<script src="render/minimap.js?v=1"></script>
+<script src="render/view.js?v=3"></script>
+<script src="render/walkers.js?v=2"></script>
+<script src="render/building.js?v=5"></script>
+<script src="render/minimap.js?v=2"></script>
 <script src="ui/blockview.js?v=2"></script>
-<script src="ui/hud.js?v=2"></script>
+<script src="ui/hud.js?v=3"></script>
 <script src="ui/slots.js?v=3"></script>
-<script src="ui/editor.js?v=4"></script>
+<script src="ui/editor.js?v=5"></script>
 <script src="ui/palette.js?v=4"></script>
 <script src="ui/textview.js?v=1"></script>
-<script src="ui/hints.js?v=2"></script>
-<script src="ui/runbar.js?v=2"></script>
-<script src="ui/jokes.js?v=4"></script>
-<script src="ui/results.js?v=3"></script>
-<script src="ui/museum.js?v=1"></script>
+<script src="ui/hints.js?v=3"></script>
+<script src="ui/runbar.js?v=3"></script>
+<script src="ui/jokes.js?v=5"></script>
+<script src="ui/results.js?v=4"></script>
+<script src="ui/museum.js?v=2"></script>
 <script src="ui/screens.js?v=4"></script>
 <script src="ui/sounds.js?v=2"></script>
-<script src="ui/fireworks.js?v=1"></script>
-<script src="game.js?v=4"></script>
+<script src="ui/fireworks.js?v=2"></script>
+<script src="game.js?v=5"></script>
 </body>
 </html>

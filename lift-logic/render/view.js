@@ -23,19 +23,31 @@ const View = (() => {
     canvas.height = Math.round(st.h * st.scale);
   }
 
+  // the height of the HUD chips over the bottom of the view (ui/hud.js measures it when the chips change):
+  // the ground strip is made that tall, so the chips never cover a floor
+  function setHud(px) { st.hudH = px; }
+
   // the geometry of the building on screen for this frame
   function layout() {
     if (!run) return null;
     const n = run.floors.length, lifts = run.lifts.length;
-    const ground = Math.min(26, st.h * 0.07), top = 16;
+    const ground = Math.max(Math.min(26, st.h * 0.07), (st.hudH || 26) + 4);
+    // the sky over the roof shrinks first when a building only just doesn't fit
+    const top = (st.h - ground - 16) / n >= FLOOR_PX_MIN ? 16 : clamp(st.h - ground - n * FLOOR_PX_MIN, 4, 16);
     const fit = (st.h - ground - top) / n;
     const fh = clamp(fit, FLOOR_PX_MIN, FLOOR_PX_MAX) * st.zoom;
     const numW = 30;
-    const sw = clamp(fh * 0.95, 36, 64);
-    const free = st.w - numW - lifts * sw;
+    // the plan's flags stand in a gutter on the right of each shaft (from chapter 3, when the plan is taught)
+    const fw = run.mission.chapter >= 3 ? 18 : 0;
+    // the shafts narrow on a small phone, so the last one stays on screen next to a landing of at least 96 px
+    const sw = clamp(Math.min(fh * 0.95, (st.w - numW - 104) / lifts - fw), 36, 64);
+    const colW = sw + fw;
+    const free = st.w - numW - lifts * colW;
     const landW = clamp(free * 0.45, 96, 340);
     const shaftX = numW + landW;
-    const roomsX = shaftX + lifts * sw;
+    const roomsX = shaftX + lifts * colW;
+    // the first place of a landing's queue: left of the call buttons (render/building.js draws them at shaftX - 9)
+    const queueX = shaftX - 18 - fh * 0.24;
     const totalH = n * fh;
     const view = st.h - ground - top;
     // scrolling: the followed lift in the middle, unless the player scrolled
@@ -50,8 +62,8 @@ const View = (() => {
       camY = st.camY;
     } else st.camY = 0;
     const baseY = st.h - ground + camY; // the bottom of floor index 0
-    return { n, fh, numW, sw, landW, shaftX, roomsX, ground, baseY, top, totalH, view,
-      floorY: (i) => baseY - (i + 1) * fh, shaftLeft: (k) => shaftX + k * sw };
+    return { n, fh, numW, sw, fw, colW, landW, shaftX, roomsX, queueX, ground, baseY, top, totalH, view,
+      floorY: (i) => baseY - (i + 1) * fh, shaftLeft: (k) => shaftX + k * colW };
   }
 
   // ---------- input ----------
@@ -114,5 +126,5 @@ const View = (() => {
   function reset() { st.leaving = []; st.words = []; st.pos = {}; st.manual = false; st.follow = 1; }
 
   window.addEventListener('resize', resize);
-  return { canvas, ctx, st, resize, layout, word, reset };
+  return { canvas, ctx, st, resize, layout, word, reset, setHud };
 })();

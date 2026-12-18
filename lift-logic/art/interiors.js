@@ -111,12 +111,7 @@ Art.interior = function (ctx, b, label, top, x, y, w, h) {
       }
     }
   }
-  if (room && (label !== 1 || b.id === 'eiffel')) {
-    ctx.fillStyle = room === 'Car park' || room === 'Cinema' || room === 'Observatory' || room === 'Top deck' ? 'rgba(255,255,255,0.8)' : 'rgba(0,0,0,0.45)';
-    ctx.font = 'bold ' + Math.round(clamp(9 * u, 9, 13)) + 'px "Segoe UI", Arial, sans-serif';
-    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-    ctx.fillText(tr(room), x + 6, y + 4);
-  }
+  if (room && (label !== 1 || b.id === 'eiffel')) Art.roomLabel(ctx, tr(room), x, y, u, room === 'Car park' || room === 'Cinema' || room === 'Observatory' || room === 'Top deck');
   ctx.restore();
 };
 
@@ -197,10 +192,17 @@ Art.lobby = function (ctx, style, x, y, w, h, u, b) {
     ctx.fillStyle = '#66bb6a'; ctx.beginPath(); ctx.arc(x + w - 65 * u, y + 22 * u, 9 * u, 0, Math.PI * 2); ctx.fill();
   }
   const room = (b.rooms || {})[1];
-  if (room) {
-    ctx.fillStyle = 'rgba(0,0,0,0.45)';
-    ctx.font = 'bold ' + Math.round(clamp(9 * u, 9, 13)) + 'px "Segoe UI", Arial, sans-serif';
-    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-    ctx.fillText(tr(room), x + 6, y + 4);
-  }
+  if (room) Art.roomLabel(ctx, tr(room), x, y, u, false);
+};
+
+// a room's name at the top left of its floor, on a pill over the room's things, so they never cross it
+Art.roomLabel = function (ctx, text, x, y, u, dark) {
+  const fs = Math.round(clamp(9 * u, 10, 13));
+  ctx.font = 'bold ' + fs + 'px "Segoe UI", Arial, sans-serif';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  const w = ctx.measureText(text).width + 10;
+  ctx.fillStyle = dark ? 'rgba(10,20,35,0.6)' : 'rgba(255,255,255,0.78)';
+  roundRect(ctx, x + 3, y + 3, w, fs + 5, 4); ctx.fill();
+  ctx.fillStyle = dark ? '#ffffff' : '#3b4252';
+  ctx.fillText(text, x + 8, y + 3 + (fs + 5) / 2 + 0.5);
 };

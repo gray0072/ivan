@@ -444,8 +444,8 @@ const Editor = (() => {
     }
     const slot = target.closest && target.closest('.slot');
     if (slot && slot._slot) {
-      const blk = slot.closest('.blk');
-      st.sel = blk && blk._b ? blk._b.id : null;
+      // the slot's editor opens with no block selected: else the block's bar would stay over its neighbours after
+      st.sel = null;
       render();
       Slots.open(slot._slot, scriptOf(slot));
       return;

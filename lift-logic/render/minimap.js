@@ -13,7 +13,7 @@ const Minimap = (() => {
 
   function draw(g) {
     box = null;
-    if (!run || g.totalH <= g.view + 1) return;
+    if (!run || g.totalH <= g.view + g.fh * 0.5) return;
     const { ctx, st } = View;
     const x = st.w - W - 4, top = g.top, h = g.view;
     box = { x, top, h, n: g.n };
@@ -35,7 +35,7 @@ const Minimap = (() => {
     }
     // the lifts
     for (const L of run.lifts) {
-      ctx.fillStyle = L.working ? COLORS[(L.n - 1) % COLORS.length] : '#7c8a99';
+      ctx.fillStyle = L.working ? color(L) : '#7c8a99';
       ctx.beginPath(); ctx.arc(x + W - 5, top + h - (L.pos + 0.5) * h / g.n, 3, 0, Math.PI * 2); ctx.fill();
     }
   }
@@ -49,5 +49,8 @@ const Minimap = (() => {
     return true;
   }
 
-  return { draw, tap };
+  // a lift's own colour: its dot here, its letter over the cabin and its plan's flags (render/building.js)
+  function color(L) { return COLORS[(L.n - 1) % COLORS.length]; }
+
+  return { draw, tap, color };
 })();

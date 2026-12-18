@@ -19,7 +19,10 @@ const Hud = (() => {
     $('hGone').hidden = !run.gaveUp;
     $('hGone').textContent = '🚶 ' + run.gaveUp;
     $('hEnergy').textContent = '⚡ ' + Math.round(run.energy);
+    $('hEyes').hidden = !View.st.eyes;
   }
+  // the building view keeps a ground strip as tall as the chips, so they never cover a floor
+  if (window.ResizeObserver) new ResizeObserver(() => View.setHud($('chipsHud').offsetHeight)).observe($('chipsHud'));
 
   // the three star targets: ✓ while the run meets them (as far as can be told before the end)
   function targets(m, live) {
@@ -103,7 +106,7 @@ const Hud = (() => {
       (!L.working ? '<div class="warn">' + tr('Out of order') + '</div>' : L.failing ? '<div class="warn">' + tr('Going out of order soon') + '</div>' : '') +
       '<div>' + tr('Floor {f}, {d}', { f: Lift.floor(L), d: tr(Lift.direction(L)) }) + '</div>' +
       '<div>' + tr('Plan: {p}', { p: L.plan.length ? L.plan.join(', ') : tr('empty') }) + '</div>' +
-      '<div>' + tr('Load {p}% ({n} people)', { p: Lift.loadPct(L), n: L.riders.length }) + '</div>' +
+      '<div>' + (L.riders.length === 1 ? tr('Load {p}% (1 person)', { p: Lift.loadPct(L) }) : tr('Load {p}% ({n} people)', { p: Lift.loadPct(L), n: L.riders.length })) + '</div>' +
       '<div>' + tr('Buttons inside: {b}', { b: L.cabin.size ? [...L.cabin].join(', ') : '—' }) + '</div>' +
       (vars ? '<div>' + vars + '</div>' : '');
     placeCard(x, y);

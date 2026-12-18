@@ -39,7 +39,9 @@ const Results = (() => {
     $('resultTitle').textContent = judged.pass ? (stars === 3 ? tr('Perfect!') : tr('Mission passed!')) : tr('Not yet…');
     $('resultStars').innerHTML = [0, 1, 2].map((i) => '<span class="star' + (i < stars ? ' on' : '') + '" style="animation-delay:' + (0.25 + i * 0.3) + 's">★</span>').join('');
     $('resultBest').hidden = !saved.better || stars === 0;
-    $('resultLines').innerHTML = judged.lines.map((l, i) => '<div class="sline ' + (l.ok ? 'ok' : 'no') + '"><span class="mark">' + (l.ok ? '✓' : '✗') + '</span><span>' +
+    // a failed run: the higher stars cannot count, so their lines are grey with a dash, never a green ✓
+    const off = (i) => !judged.pass && i > 0;
+    $('resultLines').innerHTML = judged.lines.map((l, i) => '<div class="sline ' + (off(i) ? 'off' : l.ok ? 'ok' : 'no') + '"><span class="mark">' + (off(i) ? '–' : l.ok ? '✓' : '✗') + '</span><span>' +
       l.parts.map((p) => escapeHtml(tr(p.key, p.params)) + ' <b>' + escapeHtml(p.value) + '</b>').join(' + ') + '</span><span class="snum">' + '★'.repeat(i + 1) + '</span></div>').join('');
 
     // the numbers and the engineer's
@@ -58,7 +60,7 @@ const Results = (() => {
 
     chart(st);
     notes(r);
-    const jokes = opts.cheated || r.stopped ? [] : Jokes.forRun(r, stars);
+    const jokes = opts.cheated || r.stopped ? [] : Jokes.forRun(r, stars, judged.pass);
     $('resultJokes').innerHTML = jokes.map((j) => '<p><span class="jicon">' + j.icon + '</span><i>“' + escapeHtml(j.text) + '”</i>' + (j.name ? ' <span class="jwho">— ' + escapeHtml(j.name) + '</span>' : '') + '</p>').join('');
     $('resultCard').innerHTML = (saved.card ? museumCard(saved.card, true) : '') + (judged.pass && !MISSIONS[MISSIONS.indexOf(m) + 1] ? endCard(m) : '');
     $('resultCheat').hidden = !opts.cheated;
@@ -73,7 +75,7 @@ const Results = (() => {
     // the newspaper after an exam's first pass
     if (judged.pass && m.kind === 'exam' && !opts.cheated && !Progress.hasPaper(m.id)) {
       Progress.addPaper(m.id, true);
-      setTimeout(() => { if (Screens.current === 'result') { $('paper').innerHTML = Jokes.paper(r); Screens.show('paper'); } }, 2600);
+      setTimeout(() => { if (Screens.current === 'result') { $('paper').innerHTML = Jokes.paper(r); Jokes.photo($('paper').querySelector('canvas'), r); Screens.show('paper'); } }, 2600);
     }
   }
 

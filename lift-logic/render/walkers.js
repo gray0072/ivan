@@ -47,7 +47,7 @@ const Walkers = (() => {
     if (k >= 0) {
       const er = errands[k];
       if (!er.done) finish(er);
-      st.pos[p.id] = { x: er.x !== undefined ? er.x : View.layout().shaftX - 24, y: 0, person: p };
+      st.pos[p.id] = { x: er.x !== undefined ? er.x : View.layout().queueX, y: 0, person: p };
       errands.splice(k, 1);
     }
     if (c.errand === 'boxes' && p.ti > p.fi && piles[p.fi] > 0) piles[p.fi]--;
@@ -136,7 +136,7 @@ const Walkers = (() => {
       const L = run.lifts[w.lift - 1];
       const u = (run.t - w.t0) / Math.max(0.05, w.dur);
       if (!L || u >= 1 || u < 0 || L.moving || w.person.state !== 'riding') return false;
-      const x0 = w.x0 !== null ? w.x0 : g.shaftX - 24;
+      const x0 = w.x0 !== null ? w.x0 : g.queueX;
       const x = lerp(x0, cabinX(g, w.lift), u), y = lerp(landY(g, w.fi), g.baseY - L.pos * g.fh - 5, u);
       if (y > -g.fh && y < st.h + g.fh) Art.person(ctx, x, y, lerp(size, inSize, u), w.person, { grey: st.eyes, walk: run.t * 14 });
       return true;

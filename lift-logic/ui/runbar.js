@@ -79,6 +79,7 @@ const Runner = (() => {
   }
   // the Inspector's "Show me": the same day again, fast up to just before the moment, then ×1
   function showMe(t) {
+    fireworks.stop(true);
     Screens.hide();
     go({ replay: true });
     Run.finish(Math.max(0, t - SHOW_ME_BEFORE));

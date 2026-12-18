@@ -45,7 +45,7 @@ Art.cabin = function (ctx, x, y, w, h, L, opts = {}) {
 };
 
 // the display: floor number and arrow on a dark panel
-Art.display = function (ctx, cx, y, label, arrow, size, letter) {
+Art.display = function (ctx, cx, y, label, arrow, size, letter, letterColor) {
   const w = size * 2.4, h = size * 1.15;
   ctx.fillStyle = '#16212e';
   roundRect(ctx, cx - w / 2, y - h, w, h, 3);
@@ -56,10 +56,15 @@ Art.display = function (ctx, cx, y, label, arrow, size, letter) {
   ctx.textBaseline = 'middle';
   ctx.fillText(String(label), cx + size * 0.35, y - h / 2 + 1);
   if (arrow === 'up' || arrow === 'down') Art.triangle(ctx, cx - size * 0.62, y - h / 2, size * 0.32, arrow === 'up', '#7CFC9A');
+  // the lift's letter in its own colour, on a dark tab over the display
   if (letter) {
-    ctx.fillStyle = '#9fb0c3';
-    ctx.font = 'bold ' + Math.round(size * 0.55) + 'px "Segoe UI", Arial, sans-serif';
-    ctx.fillText(letter, cx, y - h - size * 0.4);
+    const fs = Math.max(11, Math.round(size * 0.8));
+    ctx.fillStyle = '#16212e';
+    roundRect(ctx, cx - fs * 0.55, y - h - fs - 2, fs * 1.1, fs + 2, 3);
+    ctx.fill();
+    ctx.fillStyle = letterColor || '#dbe6f0';
+    ctx.font = 'bold ' + fs + 'px "Segoe UI", Arial, sans-serif';
+    ctx.fillText(letter, cx, y - h - fs / 2 - 0.5);
   }
 };
 

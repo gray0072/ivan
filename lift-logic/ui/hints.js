@@ -44,6 +44,12 @@ const Hints = (() => {
     for (const s of sol.scripts) { const st = BlockView.stack(s.blocks); st.classList.add('outline'); wrap.appendChild(st); }
     Slots.info(tr('Hint 2'), more + '<p>' + tr('The blocks you need are lit in the palette. This is the shape of the engineer\'s program:') + '</p>', [{ label: tr('OK'), cls: 'default' }]);
     document.querySelector('#slotBody .infoText').appendChild(wrap);
+    fitWidth(wrap);
+  }
+  // a program wider than the sheet is shown smaller, so it never runs off the right edge
+  function fitWidth(wrap) {
+    const k = wrap.clientWidth / Math.max(1, wrap.scrollWidth);
+    if (k < 1) wrap.style.zoom = String(Math.max(0.45, k));
   }
 
   function ask3() {
@@ -58,6 +64,7 @@ const Hints = (() => {
     for (const s of sol.scripts) wrap.appendChild(BlockView.stack(s.blocks));
     Slots.info(tr('The engineer\'s solution'), '', [{ label: tr('Load it'), cls: 'default', fn: () => load(sol) }, { label: tr('Close') }]);
     document.querySelector('#slotBody .infoText').appendChild(wrap);
+    fitWidth(wrap);
   }
   function load(sol) {
     loaded = sol;

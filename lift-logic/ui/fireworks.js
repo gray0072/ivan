@@ -2,7 +2,8 @@
 
 // Lift Logic — the fireworks show after an exam is passed, on its own transparent canvas above the
 // results screen. start() runs it until stop(); after stop() the sparks already in the air
-// finish falling, then the loop shuts itself down. Used by ui/results.js and game.js.
+// finish falling, then the loop shuts itself down; stop(true) clears the sky at once (a mission or a replay
+// starts under it). Used by ui/results.js, ui/runbar.js and game.js.
 const fireworks = (() => {
   const rand = (a, b) => a + Math.random() * (b - a);
   const cv = document.getElementById('fx');
@@ -133,7 +134,7 @@ const fireworks = (() => {
       requestAnimationFrame(frame);
     }
   }
-  function stop() { running = false; }
+  function stop(now) { running = false; if (now) { rockets.length = 0; sparks.length = 0; } }
 
   return { start, stop };
 })();

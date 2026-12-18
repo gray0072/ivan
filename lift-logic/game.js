@@ -11,6 +11,7 @@ let mission = null;
 // ---------- the flow ----------
 function startMission(m, prog) {
   ensureAudio();
+  fireworks.stop(true);
   enterFullscreen();
   mission = m;
   Progress.setLast(m.id);
@@ -80,8 +81,8 @@ $('nextBtn').addEventListener('click', () => {
   leaveMission('menu');
   Screens.openBrief(MISSIONS[i + 1]);
 });
-$('editBtn').addEventListener('click', () => { fireworks.stop(); Screens.hide(); Runner.preview(); });
-$('retryBtn').addEventListener('click', () => { fireworks.stop(); Screens.hide(); Runner.go(); });
+$('editBtn').addEventListener('click', () => { fireworks.stop(true); Screens.hide(); Runner.preview(); });
+$('retryBtn').addEventListener('click', () => { fireworks.stop(true); Screens.hide(); Runner.go(); });
 $('resultMapBtn').addEventListener('click', () => { fireworks.stop(); Screens.buildingId = mission.building; leaveMission('building'); });
 $('paperBack').addEventListener('click', () => Screens.show('result'));
 // the code tools
@@ -93,9 +94,10 @@ $('textBtn').addEventListener('click', () => TextView.open());
 $('chips').addEventListener('click', () => Guide.done('chip'));
 Editor.onChange(() => { if (mission) Progress.saveProgram(mission.id, Editor.prog); Hud.blockCount(); });
 
-// a wide screen puts the building, the palette and the scripts side by side
+// a wide screen puts the building, the palette and the scripts side by side: a desktop, a tablet and a phone held
+// sideways (on a phone in landscape the stacked layout leaves the code too little room)
 function layoutMode() {
-  const wide = window.innerWidth >= 860 && window.innerWidth > window.innerHeight * 1.1;
+  const wide = window.innerWidth >= 640 && window.innerWidth > window.innerHeight * 1.1;
   if (document.body.classList.contains('wide') !== wide) {
     document.body.classList.toggle('wide', wide);
     if (mission) Palette.setup(mission);

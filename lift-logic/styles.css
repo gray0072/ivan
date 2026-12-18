@@ -12,6 +12,11 @@ html, body {
 }
 html.cursor-hidden, html.cursor-hidden * { cursor: none !important; }
 canvas { display: block; touch-action: none; }
+/* dark scrollbars on the dark theme */
+* { scrollbar-color: #3b5268 transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #3b5268; border-radius: 5px; border: 2px solid transparent; background-clip: padding-box; }
 button { font-family: inherit; touch-action: manipulation; }
 [hidden] { display: none !important; }
 #fx { position: fixed; inset: 0; pointer-events: none; z-index: 60; width: 100%; height: 100%; }
@@ -36,9 +41,10 @@ button { font-family: inherit; touch-action: manipulation; }
 
 #stage { grid-area: stage; position: relative; overflow: hidden; background: #cfe6f5; }
 #view { position: absolute; inset: 0; width: 100%; height: 100%; }
-#chipsHud { position: absolute; bottom: 4px; right: calc(6px + env(safe-area-inset-right)); display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; max-width: 70%; pointer-events: none; }
+#chipsHud { position: absolute; bottom: 4px; right: calc(6px + env(safe-area-inset-right)); display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; max-width: calc(100% - 40px); pointer-events: none; }
 .hchip { padding: 3px 8px; border-radius: 12px; background: rgba(13,27,42,0.78); font-size: 12px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .hchip.bad { background: rgba(150,30,30,0.85); }
+.hchip.eyes { background: #ffb300; color: #1b2733; }
 #card { position: absolute; z-index: 5; max-width: 240px; padding: 8px 10px; border-radius: 10px; background: rgba(13,27,42,0.94); border: 1px solid rgba(255,255,255,0.18); font-size: 13px; line-height: 1.4; box-shadow: 0 6px 20px rgba(0,0,0,0.4); }
 #card .quote { color: #ffe082; font-style: italic; margin-top: 4px; }
 #card .warn { color: #ffd23f; font-weight: bold; }
@@ -73,7 +79,7 @@ button { font-family: inherit; touch-action: manipulation; }
 #blockCount.over { color: #ff6b5e; }
 
 /* the palette sheet: slides up over the scripts on a phone */
-#sheet { position: absolute; left: 0; right: 0; bottom: 0; height: 64%; z-index: 6; background: #24384d; border-radius: 14px 14px 0 0; box-shadow: 0 -6px 24px rgba(0,0,0,0.45); display: flex; flex-direction: column; transition: opacity 0.15s; }
+#sheet { position: absolute; left: 0; right: 0; bottom: 0; height: max(64%, min(100%, 260px)); z-index: 6; background: #24384d; border-radius: 14px 14px 0 0; box-shadow: 0 -6px 24px rgba(0,0,0,0.45); display: flex; flex-direction: column; transition: opacity 0.15s; }
 #sheet.dragging { opacity: 0; pointer-events: none; }
 .sheetHead { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px 4px; }
 .sheetHead b { font-size: 15px; }
@@ -159,12 +165,15 @@ button { font-family: inherit; touch-action: manipulation; }
 .textIn { width: 100%; box-sizing: border-box; height: 48px; margin: 8px 0; padding: 0 12px; border-radius: 10px; border: 0; font-size: 20px; }
 .infoText { font-size: 15px; line-height: 1.5; color: #dfe8f0; }
 .infoText p { margin: 8px 0; }
-.shapeView { display: flex; flex-direction: column; gap: 14px; margin: 10px 0; overflow-x: auto; }
+.shapeView { display: flex; flex-direction: column; gap: 14px; margin: 10px 0; overflow-x: auto; align-items: flex-start; }
 .stack.outline .w, .stack.outline .slot, .stack.outline .param { visibility: hidden; }
 .stack.outline .blk > .row, .stack.outline .s-c > .foot, .stack.outline .s-c > .mouth { background: transparent; border-color: var(--c); border-style: dashed; border-width: 2px; }
 .stack.outline .s-c > .mouth { border-left: 16px dashed rgba(255,255,255,0.35); }
+/* the values and conditions inside it are outlines too, not filled */
+.stack.outline .s-reporter { background: transparent; border: 2px dashed var(--c); }
+.stack.outline .s-boolean { background: var(--c); opacity: 0.3; }
 .textBox { max-width: 720px; }
-#textCode { margin: 6px 0; padding: 10px; border-radius: 10px; background: #0d1b2a; font: 13px/1.5 Consolas, 'Courier New', monospace; color: #c9e3ff; overflow-x: auto; white-space: pre; -webkit-user-select: text; user-select: text; }
+#textCode { margin: 6px 0; padding: 10px; border-radius: 10px; background: #0d1b2a; font: 13px/1.5 Consolas, 'Courier New', monospace; color: #c9e3ff; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
 #textCode .ln.run { background: rgba(255,230,100,0.25); color: #fff; }
 
 /* ---------- toasts, banners, the guide ---------- */
@@ -177,10 +186,18 @@ button { font-family: inherit; touch-action: manipulation; }
 
 /* ---------- the screens ---------- */
 #overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; background: linear-gradient(160deg, #1b2a3a 0%, #24405c 60%, #2c5576 100%); z-index: 20; overflow-y: auto; }
-.panel { width: 540px; max-width: 100%; max-height: 100%; overflow-y: auto; margin: auto; padding: 18px 22px; border-radius: 18px; background: rgba(13, 27, 42, 0.94); border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 10px 40px rgba(0,0,0,0.5); text-align: center; box-sizing: border-box; }
+.panel { --px: 22px; --py: 18px; width: 540px; max-width: 100%; max-height: 100%; overflow-y: auto; margin: auto; padding: var(--py) var(--px); border-radius: 18px; background: rgba(13, 27, 42, 0.94); border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 10px 40px rgba(0,0,0,0.5); text-align: center; box-sizing: border-box; }
 .panel.wide { width: 860px; }
 .panel h1 { margin: 6px 0 10px; font-size: 25px; }
 .panel h2 { font-size: 18px; margin: 18px 0 8px; }
+/* a panel's top bar with Back stays in view while the panel scrolls; so does its bar of actions at the bottom */
+.panelTop { position: sticky; top: calc(-1 * var(--py)); z-index: 3; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; margin: calc(-1 * var(--py)) calc(-1 * var(--px)) 6px; padding: calc(var(--py) - 6px) var(--px) 8px; background: #0f1c2b; border-bottom: 1px solid rgba(255,255,255,0.07); border-radius: 18px 18px 0 0; }
+.panelTop > :first-child { justify-self: start; }
+.panelTop h1 { margin: 0; }
+.actions { position: sticky; bottom: calc(-1 * var(--py)); z-index: 3; margin: 12px calc(-1 * var(--px)) calc(-1 * var(--py)); padding: 8px var(--px) calc(var(--py) - 4px); background: #0f1c2b; border-top: 1px solid rgba(255,255,255,0.08); border-radius: 0 0 18px 18px; }
+.actions .btnRow { margin-top: 4px; }
+.actions .btn:not(.big) { padding: 0 14px; }
+.btnRow.actions { margin-top: 12px; }
 #logo { width: 150px; height: 125px; margin: 8px auto 0; }
 .logoText { margin: 0; font-size: clamp(34px, 8vw, 50px) !important; font-weight: 900; letter-spacing: 1px; background: linear-gradient(100deg, #7cc4ff 0%, #ffd54f 55%, #ff8a65 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .tagline { color: #c8d6e3; margin: 4px 0 16px; line-height: 1.45; }
@@ -188,7 +205,7 @@ button { font-family: inherit; touch-action: manipulation; }
 .fine { font-size: 12px; color: #8fa3b6; margin: 6px 0; line-height: 1.4; }
 .btnRow { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; align-items: center; }
 .btnRow.small { font-size: 13px; color: #9fb0c3; }
-.btnRow .sep { width: 10px; }
+.btnRow .grp { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; margin: 0 6px; }
 .btnCol { display: flex; flex-direction: column; gap: 8px; max-width: 300px; margin: 0 auto; }
 .btn { min-height: 40px; padding: 0 20px; border: 1px solid rgba(255,255,255,0.2); border-radius: 20px; background: #33495c; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
 .btn:hover, .btn:focus-visible { background: #3f5a71; outline: none; }
@@ -259,12 +276,15 @@ button { font-family: inherit; touch-action: manipulation; }
 .sline .mark { flex: 0 0 18px; font-weight: 800; }
 .sline.ok .mark { color: #7CFC9A; }
 .sline.no .mark { color: #ff6b5e; }
+/* a failed run: the higher stars cannot count, so their lines are grey */
+.sline.off { opacity: 0.45; }
+.sline.off .mark { color: #8296a8; }
 .starList .sline .snum { order: -1; margin-left: 0; width: 40px; }
 .newBlocks { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; margin: 6px 0 10px; }
 .concept { display: flex; gap: 10px; text-align: left; padding: 10px 12px; margin: 10px 0; border-radius: 14px; background: rgba(255,224,130,0.1); border: 1px solid rgba(255,224,130,0.35); font-size: 14px; line-height: 1.4; }
 .concept p { margin: 4px 0; }
 .concept .gears { font-size: 30px; }
-.concept.small { font-size: 13px; }
+.concept.small { font-size: 13px; flex-direction: column; gap: 2px; }
 
 .bigStars { font-size: 50px; letter-spacing: 6px; line-height: 1.1; }
 .bigStars .star.on { display: inline-block; animation: pop 0.5s both; }
@@ -294,11 +314,18 @@ button { font-family: inherit; touch-action: manipulation; }
 .museum { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin: 10px 0; }
 .mtile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 92px; padding: 8px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.07); color: #fff; font-size: 12px; font-weight: 600; cursor: pointer; }
 .mtile.locked { opacity: 0.35; cursor: default; border-style: dashed; }
+.mgroup { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 14px 0 4px; padding-bottom: 3px; border-bottom: 1px solid rgba(255,255,255,0.1); text-align: left; font-size: 15px; }
+.mgroup span { font-size: 13px; color: #9fb0c3; font-weight: 600; flex: 0 0 auto; }
+.mgroup.none { color: #8296a8; font-weight: 600; margin: 6px 0; }
 .paper { background: #f5efe0; color: #222; padding: 16px 18px; border-radius: 6px; font-family: Georgia, 'Times New Roman', serif; text-align: left; box-shadow: 0 6px 24px rgba(0,0,0,0.5); }
 .paperName { text-align: center; font-size: 26px; font-weight: 900; border-bottom: 3px double #222; padding-bottom: 4px; }
 .paperDate { text-align: center; font-size: 12px; border-bottom: 1px solid #222; padding: 3px 0; margin-bottom: 8px; }
 .headline { font-size: 22px; line-height: 1.15; margin: 8px 0; text-align: center; text-transform: uppercase; }
 .paperCols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; font-size: 14px; }
+.paperCols p { margin: 0 0 10px; }
+/* the photo: the lift and the happiest passenger, printed in sepia */
+.paperPhoto { display: block; width: 100%; max-width: 240px; height: auto; margin: 0 auto 4px; border: 1px solid #555; filter: sepia(0.75) contrast(1.05); }
+.paperCaption { font-size: 12px; font-style: italic; text-align: center; color: #444; margin: 0 0 10px; }
 .paper .fine { color: #555; }
 
 /* the language switcher (the gallery's style) */
@@ -319,12 +346,30 @@ body.wide #sheet { position: relative; height: auto; width: 330px; flex: 0 0 330
 body.wide #sheetClose { display: none; }
 body.wide .grip { cursor: default; }
 body.wide .grip::after { display: none; }
+/* a phone held sideways, a small tablet: a narrower palette and more room for the scripts */
+@media (max-width: 900px) {
+  body.wide #app { grid-template-columns: 40% 60%; }
+  body.wide #sheet { width: 220px; flex-basis: 220px; }
+  body.wide .palette { padding: 4px 8px 12px; }
+  body.wide .rb { min-width: 38px; padding: 0 6px; }
+  body.wide .rb.run { padding: 0 10px; gap: 4px; }
+  body.wide .hchip { padding: 2px 6px; font-size: 11px; }
+}
+/* a low screen (a phone held sideways): the start menu without the big logo, so Continue is in view */
+@media (max-height: 500px) {
+  #logo, .tagline { display: none; }
+  .logoText { font-size: 30px !important; margin: 4px 0 8px; }
+  .btn.big { min-height: 44px; font-size: 16px; }
+  .panel h1 { margin: 2px 0 6px; font-size: 21px; }
+  .label { margin: 8px 0 4px; }
+  .clientRow canvas { width: 52px; height: 52px; }
+}
 
 /* ---------- small screens ---------- */
 @media (max-width: 420px) {
   .rb { min-width: 36px; padding: 0 6px; }
   .rb.run { padding: 0 12px; }
-  .panel { padding: 14px 12px; }
+  .panel { --px: 12px; --py: 14px; }
   .panel h1 { font-size: 22px; }
   .paperCols { grid-template-columns: 1fr; }
 }

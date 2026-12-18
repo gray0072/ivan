@@ -22,8 +22,9 @@ const Jokes = (() => {
     return { icon: w.icon, name: w.name, text: tr(entry[1], params) };
   }
 
-  // [{ icon, name, text }] for a finished run
-  function forRun(r, stars) {
+  // [{ icon, name, text }] for a finished run: two lines, three for the newspaper (count). A failed run gets no
+  // happy line: only a rough trait and a moment of the day, never the good-run or the building's praise
+  function forRun(r, stars, pass = true, count = 2) {
     const m = r.mission, st = Stats.compute(r);
     const h = hashOf(m.id, st.delivered, st.gaveUp, Math.round(st.avgWait * 10), st.energy, st.blocks);
     const out = [];
@@ -37,9 +38,9 @@ const Jokes = (() => {
     else if (st.pranks > 0) first = line(pick(JOKES.prank, h), {}, m);
     else if (st.wrongWay >= JOKE.wrongWay) first = line(pick(JOKES.wrongWay, h), { n: st.wrongWay }, m);
     else if (st.says >= JOKE.says) first = line(pick(JOKES.says, h), { n: st.says }, m);
-    else if (stars >= 3) first = line(pick(JOKES.perfect, h), {}, m);
-    else first = line(pick(JOKES.good, h), {}, m);
-    out.push(first);
+    else if (pass && stars >= 3) first = line(pick(JOKES.perfect, h), {}, m);
+    else if (pass) first = line(pick(JOKES.good, h), {}, m);
+    if (first) out.push(first);
     // a moment of the day, else the building's own line
     const has = (who) => r.people.some((p) => p.who === who && p.state === 'done');
     const served = r.log.filter((e) => e.type === 'emergencyServed');
@@ -58,7 +59,13 @@ const Jokes = (() => {
     else if (r.log.some((e) => e.type === 'buildingMsg')) moment = JOKES_MOMENT('closing', h);
     else if (r.people.some((p) => p.legs > 0 && p.state === 'done')) { moment = JOKES_MOMENT('transfer', h); params = { n: r.people.filter((p) => p.legs > 0).length }; }
     if (moment) out.push(line(moment, params, m));
-    else if (BUILDING_LINES[m.building]) out.push(line(pick(BUILDING_LINES[m.building], h >>> 3), {}, m));
+    else if (pass && BUILDING_LINES[m.building]) out.push(line(pick(BUILDING_LINES[m.building], h >>> 3), {}, m));
+    // the newspaper's third line: the building's own (another one than above), else a good-run line
+    if (count >= 3 && pass) {
+      const own = (BUILDING_LINES[m.building] || []).map((e) => line(e, {}, m)).filter((l) => !out.some((o) => o.text === l.text));
+      const more = own.length ? own : JOKES.good.map((e) => line(e, {}, m)).filter((l) => !out.some((o) => o.text === l.text));
+      if (more.length) out.push(more[(h >>> 7) % more.length]);
+    }
     return out;
   }
   function JOKES_MOMENT(k, h) { return pick(MOMENTS[k], h >>> 5); }
@@ -68,16 +75,39 @@ const Jokes = (() => {
     const m = r.mission, b = BUILDING[m.building], st = Stats.compute(r);
     const h = hashOf(m.id, st.delivered, st.energy);
     const head = tr(pick(HEADLINES, h), { n: st.delivered, b: tr(b.name).toUpperCase() });
-    const lines = forRun(r, 3);
+    const lines = forRun(r, 3, true, 3);
+    const star = happiest(r);
     const next = BUILDINGS.find((x) => x.chapter === b.chapter + 1);
     return '<div class="paperName">' + escapeHtml(tr(b.paper || b.name)) + '</div>' +
       '<div class="paperDate">' + tr('Special edition') + ' · ' + escapeHtml(tr(m.name)) + '</div>' +
       '<h2 class="headline">' + escapeHtml(head) + '</h2>' +
-      '<div class="paperCols"><div>' + lines.map((l) => '<p><i>“' + escapeHtml(l.text) + '”</i> — ' + escapeHtml(l.name) + '</p>').join('') + '</div>' +
-      '<div><p><b>' + escapeHtml(tr(b.client.name)) + ':</b> ' + escapeHtml(tr('"Lifty is the best thing that happened to this building."')) + '</p>' +
+      '<div class="paperCols"><div>' + lines.map((l) => '<p><i>“' + escapeHtml(l.text) + '”</i>' + (l.name ? ' — ' + escapeHtml(l.name) : '') + '</p>').join('') + '</div>' +
+      '<div>' + (star ? '<canvas class="paperPhoto" width="480" height="300"></canvas><p class="paperCaption">' + escapeHtml(tr('Lifty and {name}', { name: star.name })) + '</p>' : '') + '<p><b>' + escapeHtml(tr(b.client.name)) + ':</b> ' + escapeHtml(tr('"Lifty is the best thing that happened to this building."')) + '</p>' +
       // a building that is not built yet is not teased: it is still under construction
       (next ? '<p class="fine">' + (next.ready ? tr('Tomorrow\'s forecast: big things at {b}.', { b: tr(next.name) }) : tr('{b} is still being built. To be continued…', { b: tr(next.name) })) + '</p>' : '') + '</div></div>';
   }
 
-  return { forRun, paper };
+  // the happiest passenger of the day: delivered after the shortest wait (the first of them)
+  function happiest(r) {
+    let best = null;
+    for (const p of r.people) if (p.state === 'done' && p.tBoard !== null && (!best || p.tBoard - p.t0 < best.tBoard - best.t0)) best = p;
+    return best;
+  }
+  // the newspaper's photo: the lift and the happiest passenger in front of it, smiling
+  function photo(canvas, r) {
+    const p = happiest(r);
+    if (!canvas || !p) return;
+    const ctx = canvas.getContext('2d'), w = canvas.width, h = canvas.height, b = BUILDING[r.mission.building];
+    ctx.fillStyle = b.wall || '#e8dcc8'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = shade(b.trim || '#8d6e63', 0.2); ctx.fillRect(0, h - 26, w, 26);
+    const L0 = r.lifts[0];
+    const cw = 150, ch = 200, cx = 70, cy = h - 26 - ch;
+    ctx.fillStyle = '#2c3440'; ctx.fillRect(cx - 10, cy - 40, cw + 20, ch + 40);
+    Art.cabin(ctx, cx, cy, cw, ch, { look: L0.look, riders: [], doors: 1 }, {});
+    Art.display(ctx, cx + cw / 2, cy - 6, p.to, 'none', 26, '');
+    Art.person(ctx, cx + cw + 80, h - 26, 190, p, { mood: 0, item: null });
+    ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 6; ctx.strokeRect(3, 3, w - 6, h - 6);
+  }
+
+  return { forRun, paper, photo };
 })();

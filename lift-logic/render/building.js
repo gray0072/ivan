@@ -55,18 +55,16 @@ const BuildingView = (() => {
       ctx.font = 'bold ' + Math.round(clamp(g.fh * 0.36, 11, 18)) + 'px ' + FONT;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(floorText(label), g.numW / 2, y + g.fh / 2);
-      // the call buttons, by the first shaft
-      const h = run.hall[i];
-      Art.callButtons(ctx, g.shaftX - 9, y + g.fh * 0.45, clamp(g.fh * 0.09, 3, 6), h.up, h.down, i < g.n - 1, i > 0, h.emergency);
     }
     // the roof
     const roofY = g.floorY(g.n - 1);
     ctx.fillStyle = shade(b.trim, -0.15);
     ctx.fillRect(0, roofY - 6, st.w, 6);
 
-    // the shafts
+    // the shafts, each with the gutter of its plan's flags on the right
     for (const L of run.lifts) {
       const x = g.shaftLeft(L.n - 1);
+      if (g.fw) { ctx.fillStyle = '#3b4655'; ctx.fillRect(x + g.sw, roofY, g.fw, g.baseY - roofY); }
       ctx.fillStyle = '#2c3440';
       ctx.fillRect(x, roofY, g.sw, g.baseY - roofY);
       ctx.fillStyle = '#3a4452';
@@ -84,6 +82,13 @@ const BuildingView = (() => {
 
     Walkers.drawBack(g);
     drawQueues(g, dt);
+    // the call buttons, by the first shaft: over the queue, so a lit button is never hidden
+    for (let i = 0; i < g.n; i++) {
+      const y = g.floorY(i);
+      if (y > st.h || y + g.fh < 0) continue;
+      const h = run.hall[i];
+      Art.callButtons(ctx, g.shaftX - 9, y + g.fh * 0.45, clamp(g.fh * 0.09, 3, 6), h.up, h.down, i < g.n - 1, i > 0, h.emergency);
+    }
 
     // the cabins (without the riders still walking in)
     const walkingIn = Walkers.inside();
@@ -94,7 +99,10 @@ const BuildingView = (() => {
       Art.cabin(ctx, x + 3, y + 4, g.sw - 6, g.fh - 6, L, { grey: st.eyes || !L.working, hide: walkingIn });
       if (!L.working || L.failing) outOfOrder(x, y, g, L.working);
       if (run.lifts.length > 1 && st.follow === L.n) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 2, g.sw - 2, g.fh - 2); }
-      Art.display(ctx, x + g.sw / 2, y + 3, Lift.floor(L), L.moving ? Lift.direction(L) : arrowShown(L), clamp(g.fh * 0.22, 8, 13), run.lifts.length > 1 ? L.letter : '');
+      // the display with the lift's letter over it; at the top floor it slides down onto the cabin, so the letter stays on screen
+      const ds = clamp(g.fh * 0.22, 12, 15), letter = run.lifts.length > 1 ? L.letter : '';
+      const dTop = ds * 1.15 + (letter ? Math.max(11, Math.round(ds * 0.8)) + 2 : 0) + 1;
+      Art.display(ctx, x + g.sw / 2, Math.max(y + 3, dTop), Lift.floor(L), L.moving ? Lift.direction(L) : arrowShown(L), ds, letter, Minimap.color(L));
       drawPlan(g, L, x);
       if (L.say) bubble(x + g.sw / 2, y - clamp(g.fh * 0.3, 12, 20), L.say.text);
     }
@@ -102,14 +110,13 @@ const BuildingView = (() => {
     Walkers.drawFront(g, dt);
     drawLeaving(g, dt);
     drawWords(g, dt);
-    drawMonitors();
-    Minimap.draw(g);
-    if (st.eyes) {
-      ctx.fillStyle = 'rgba(10,20,35,0.78)';
-      roundRect(ctx, 8, 8, 196, 24, 12); ctx.fill();
-      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 12px ' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.fillText(tr('Lift\'s eyes: buttons only'), 18, 20);
+    // a tall building scrolled up: its lower floors go under a band at the bottom, where the HUD chips sit
+    if (g.baseY > st.h - g.ground + 1) {
+      ctx.fillStyle = 'rgba(19,32,45,0.92)';
+      ctx.fillRect(0, st.h - g.ground, st.w, g.ground);
     }
+    drawMonitors(g);
+    Minimap.draw(g);
   }
 
   // a lift out of order: yellow and black stripes over the cabin and a sign; a lift about to break: a ⚠
@@ -129,7 +136,7 @@ const BuildingView = (() => {
     }
     ctx.restore();
     ctx.fillStyle = 'rgba(0,0,0,0.7)';
-    const fs = Math.round(clamp(g.fh * 0.17, 7, 10));
+    const fs = Math.round(clamp(g.fh * 0.17, 10, 12));
     ctx.font = 'bold ' + fs + 'px ' + FONT;
     const text = tr('Out of order');
     const tw = ctx.measureText(text).width + 8;
@@ -149,9 +156,9 @@ const BuildingView = (() => {
     for (let i = 0; i < g.n; i++) {
       const q = run.queues[i];
       const y = g.floorY(i) + g.fh - 3;
-      const gap = Math.min(g.fh * 0.34, (g.landW - 30) / Math.max(1, q.length));
+      const gap = Math.min(g.fh * 0.34, (g.queueX - g.numW - 8) / Math.max(1, q.length));
       q.forEach((p, k) => {
-        const tx = g.shaftX - 24 - k * gap;
+        const tx = g.queueX - k * gap;
         const pos = st.pos[p.id] || (st.pos[p.id] = { x: g.numW + 6, y, person: p });
         pos.x += (tx - pos.x) * Math.min(1, dt * 8);
         pos.y = y;
@@ -161,11 +168,12 @@ const BuildingView = (() => {
         Art.person(ctx, pos.x, y, g.fh * 0.78, p, { grey: st.eyes, mood: p.mood, walk: Math.abs(tx - pos.x) > 1 ? run.t * 12 : 0 });
         if (!st.eyes) {
           ctx.fillStyle = 'rgba(255,255,255,0.85)';
-          const fs = Math.round(clamp(g.fh * 0.2, 8, 11));
+          const fs = Math.round(clamp(g.fh * 0.2, 10, 12));
           ctx.font = 'bold ' + fs + 'px ' + FONT;
           ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
           const tag = floorText(p.to);
-          roundRect(ctx, pos.x - fs * 0.8, y - g.fh * 0.86 - fs, fs * 1.6, fs + 2, 3); ctx.fill();
+          const tw = Math.max(fs * 1.6, ctx.measureText(tag).width + 6);
+          roundRect(ctx, pos.x - tw / 2, y - g.fh * 0.86 - fs, tw, fs + 2, 3); ctx.fill();
           ctx.fillStyle = p.dir === 'up' ? '#2e7d32' : '#c62828';
           ctx.fillText(tag, pos.x, y - g.fh * 0.86 + 1);
         }
@@ -174,19 +182,20 @@ const BuildingView = (() => {
     for (const id of Object.keys(st.pos)) if (!seen[id]) delete st.pos[id];
   }
 
+  // the plan: a numbered flag at each floor of it, in the lift's own gutter and its colour (the minimap's);
+  // the next stop in the full colour, the later ones lighter
   function drawPlan(g, L, x) {
-    if (run.mission.chapter < 3) return;
-    const right = x + g.sw + 2;
+    if (!g.fw) return;
+    const fx = x + g.sw + 2, c = Minimap.color(L);
     L.plan.forEach((f, k) => {
       const i = floorIndex(f);
       if (i < 0) return;
-      const y = g.floorY(i) + g.fh * 0.22;
-      const fx = right;
-      ctx.fillStyle = '#5d4037'; ctx.fillRect(fx, y, 2, g.fh * 0.5);
-      ctx.fillStyle = k === 0 ? '#ff7043' : '#ffb74d';
-      ctx.beginPath(); ctx.moveTo(fx + 2, y); ctx.lineTo(fx + 20, y + 5); ctx.lineTo(fx + 2, y + 11); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.font = 'bold 9px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(String(k + 1), fx + 9, y + 5.5);
+      const y = g.floorY(i) + g.fh * 0.5 - 8;
+      ctx.fillStyle = '#5d4037'; ctx.fillRect(fx, y, 2, 18);
+      ctx.fillStyle = k === 0 ? c : shade(c, 0.45);
+      ctx.beginPath(); ctx.moveTo(fx + 2, y); ctx.lineTo(fx + 15, y); ctx.lineTo(fx + 12, y + 7); ctx.lineTo(fx + 15, y + 14); ctx.lineTo(fx + 2, y + 14); ctx.fill();
+      ctx.fillStyle = '#13202d'; ctx.font = 'bold ' + (k < 9 ? 11 : 9) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(k + 1), fx + 8, y + 7.5);
     });
   }
 
@@ -209,7 +218,7 @@ const BuildingView = (() => {
     for (const l of st.leaving) {
       const i = floorIndex(l.floor);
       const y = g.floorY(i) + g.fh - 3;
-      const x0 = l.x0 !== undefined ? l.x0 : l.toStairs ? g.shaftX - 24 : g.shaftLeft(l.lift - 1) + g.sw / 2;
+      const x0 = l.x0 !== undefined ? l.x0 : l.toStairs ? g.queueX : g.shaftLeft(l.lift - 1) + g.sw / 2;
       const x = x0 + l.dir * l.t * g.fh * 1.6;
       Art.person(ctx, x, y, g.fh * 0.78, l.person, { grey: st.eyes, mood: l.toStairs ? 3 : 0, alpha: clamp(1.6 - l.t, 0, 1), walk: l.t * 14, item: l.item });
     }
@@ -232,11 +241,12 @@ const BuildingView = (() => {
     }
   }
 
-  function drawMonitors() {
+  // in the ground strip on the left (the HUD chips sit on the right), more of them stacked upwards
+  function drawMonitors(g) {
     const names = Object.keys(run.monitors || {});
     if (!names.length) return;
     const L = run.lifts[st.follow - 1] || run.lifts[0];
-    let y = st.h - 34;
+    let y = st.h - g.ground / 2 - 11;
     ctx.font = 'bold 12px ' + FONT;
     for (const n of names) {
       const v = VM.toStr(VM.peek(n, L));
@@ -278,7 +288,7 @@ const BuildingView = (() => {
     View.word(tr('Wait for me!'), 0, 0, '#ffcc80');
     const w = st.words[st.words.length - 1];
     w.floor = e.person.from;
-    w.x = View.layout().shaftX - 30;
+    w.x = View.layout().queueX - 6;
   });
   GameEvents.on('transfer', (e) => {
     View.word(tr('Change lifts!'), 0, 0, '#b3e5fc');
@@ -289,7 +299,7 @@ const BuildingView = (() => {
     View.word(tr('Grr!'), 0, 0, '#ff5252');
     const w = st.words[st.words.length - 1];
     w.floor = e.person.from;
-    w.x = View.layout().shaftX - 30;
+    w.x = View.layout().queueX - 6;
   });
 
   return { draw };
