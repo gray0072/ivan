@@ -26,27 +26,19 @@ if <not <(current floor) = (1)>> then
 
 when I arrive at floor (floor)
 change [stops] by 1`,
-    '3-4': `when call button pressed (floor) (direction)
-if <not <full?>> then
-  add floor (floor) to plan
-
-when button pressed inside (floor)
-add floor (floor) to plan
+    // full: the floors only called (nobody inside pressed them) leave the plan; room again: the lit calls come back
+    '3-4': basic + `
 
 when doors close
-if <not <full?>> then
-  set [f] to 1
-  repeat 8
+set [f] to 1
+repeat 8
+  if <full?> then
+    if <not <button (f) pressed inside?>> then
+      remove floor (f) from plan
+  else
     if <call on floor (f) [any]?> then
       add floor (f) to plan
-    change [f] by 1
-
-when I'm idle
-set [g] to 1
-repeat 8
-  if <call on floor (g) [any]?> then
-    add floor (g) to plan
-  change [g] by 1`,
+  change [f] by 1`,
     '3-5': basic,
     '3-6': basic + onTheWay,
     '3-7': basic + onTheWay,

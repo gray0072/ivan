@@ -63,8 +63,10 @@ const JOKE = {
 
 // ---------- difficulty ----------
 const DIFFICULTY_ORDER = ['easy', 'medium', 'hard'];
+const PATIENCE_MIN_HARD = 40;   // s: Hard cuts patience, but not below this (nor below a character's own Medium patience)
+// patience × it; star limits (waits) × it; flow: Easy keeps this share of Medium's people, Hard adds this much more
 const DIFFICULTY = {
   easy:   { patience: 1.5, limits: 1.25, flow: 0.8, hint2: 1, hint3: 2 },
   medium: { patience: 1.0, limits: 1.0,  flow: 1.0, hint2: 2, hint3: 3 },
-  hard:   { patience: 0.7, limits: 0.9,  flow: 1.2, hint2: 3, hint3: 4 }
+  hard:   { patience: 0.85, limits: 0.9,  flow: 1.2, hint2: 3, hint3: 4 }
 };

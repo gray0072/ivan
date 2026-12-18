@@ -34,9 +34,10 @@ addMissions('hospital', [
       { t: 130, who: 'bed', from: 9, to: 1 }, { t: 170, who: 'bed', from: 1, to: 9 }, { t: 205, who: 'bed', from: 10, to: 1 }
     ],
     flows: HOSP_DAY(1.53, 1.19, 230),
-    stars: [[{ k: 'share', p: 0.9 }, { k: 'story', id: 'rideMax', who: 'bed', s: 18, text: 'Every bed rides at most {s} s', params: { s: 18 } }], { k: 'avgWait', s: 29 }, { k: 'maxWait', s: 75 }],
+    stars: [[{ k: 'share', p: 0.9 }, { k: 'story', id: 'rideMax', who: 'bed', s: 21, text: 'Every bed rides at most {s} s', params: { s: 21 } }], { k: 'avgWait', s: 29 }, { k: 'maxWait', s: 75 }],
     newBlocks: [], concept: 'andNot', fact: 'bedLift',
-    hints: ['A bed takes half of the lift: then "load %" is 50 or more. With a bed on board, put the floor pressed inside first in the plan; and in "when I\'m about to pass floor" stop only when the load is below 50.']
+    hints: ['A bed takes half of the lift: then "load %" is 50 or more. With a bed on board, go straight to the floor pressed inside, and don\'t stop on the way.',
+      'In "when button pressed inside": if "load %" < 50 add the floor, else put it first in the plan. In "when I\'m about to pass floor": stop only when the load is below 50 and someone waits there or pressed it.']
   },
   {
     kind: 'build', name: 'Slow Steps',
@@ -48,7 +49,7 @@ addMissions('hospital', [
     ]),
     stars: [[{ k: 'share', p: 0.9 }, { k: 'story', id: 'leftBehindMax', n: 1, text: 'At most {n} patient is left behind at the doors', params: { n: 1 } }], { k: 'avgWait', s: 34 }, { k: 'maxWait', s: 65 }],
     newBlocks: ['holdDoors', 'closeDoors', 'doorway'], concept: 'doors', fact: 'doorDelay',
-    hints: ['"hold doors" keeps the doors open longer. When the lift arrives at floor 2, hold the doors for a few seconds.']
+    hints: ['"hold doors" keeps the doors open longer. When the lift arrives at floor 2, hold the doors for a few seconds — try 4.']
   },
   {
     kind: 'beat', name: 'Who Waited Longest?',
@@ -74,7 +75,8 @@ when button pressed inside (floor)
 add floor (floor) to plan`,
     stars: [{ k: 'share', p: 0.9 }, { k: 'maxWait', s: 75 }, { k: 'avgWait', s: 25 }],
     newBlocks: ['waitTime', 'distance', 'min', 'max'], concept: 'fairness', fact: 'sabbath',
-    hints: ['"waiting time on floor" says how long a call has been lit. Look at every floor and remember the one with the longest time — go there.']
+    hints: ['"waiting time on floor" says how long a call has been lit. Look at every floor and remember the one with the longest time — go there.',
+      'When the plan is empty: a variable f goes from 1 to 10; if the waiting time on floor f is more than "longest", set longest to it and best to f. Then add best to the plan.']
   },
   {
     kind: 'build', name: 'Arrows Matter',
@@ -129,7 +131,7 @@ add floor (floor) to plan`,
     ],
     stars: [{ k: 'share', p: 0.9 }, { k: 'avgWait', s: 17 }, { k: 'maxWait', s: 60 }],
     newBlocks: [], concept: 'groups', fact: 'buffers',
-    hints: ['When the lift stands in the lobby, hold the doors a few seconds more: the rest of the group is coming.']
+    hints: ['When the lift stands in the lobby, hold the doors longer — about 6 seconds: the rest of the group is coming.']
   },
   {
     kind: 'tiny', name: 'Tiny Hospital',
@@ -139,7 +141,7 @@ add floor (floor) to plan`,
     flows: HOSP_DAY(1.27, 1.02, 200),
     stars: [[{ k: 'share', p: 0.9 }, { k: 'story', id: 'emergencies', s: 40, text: 'Every emergency is reached within {s} s', params: { s: 40 } }], { k: 'blocks', n: 6 }, { k: 'avgWait', s: 24 }],
     newBlocks: [], concept: 'tiny', fact: 'stairlift',
-    hints: ['Three scripts of two blocks: calls into the plan, buttons into the plan, emergencies first in the plan.']
+    hints: ['Calls, buttons and emergencies: each needs one hat and one block under it.', 'Three scripts of two blocks: calls into the plan, buttons into the plan, emergencies first in the plan.']
   },
   {
     kind: 'exam', name: 'Night Shift',

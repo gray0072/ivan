@@ -113,7 +113,14 @@ forever
     '6-6': nearest + `
 
 ` + buttons + onTheWay + entrances,
-    '6-7': nearest + `
+    // the fix itself: "distance" in place of the minus, nothing else changed
+    '6-7': `when call button pressed (floor) (direction)
+set [best] to 1
+for each [k] from (2) to (lifts in group)
+  if <(distance from (floor) to (floor of lift (k))) < (distance from (floor) to (floor of lift (best)))> then
+    set [best] to (k)
+if <(best) = (my number)> then
+  add floor (floor) to plan
 
 ` + buttons + park,
     '6-8': nearestWorking + `

@@ -21,7 +21,7 @@ addMissions('eiffel', [
   {
     kind: 'build', name: 'Bonjour, Paris!',
     brief: ['Bienvenue! The pillar lifts of the Eiffel Tower are slow and the trips are long: the ground, the brasserie (2), the viewing deck (3).', 'A lift that leaves the ground half empty wastes a long trip. But nobody likes to wait either.'],
-    goal: 'Take the visitors up and down. Fill the long trips well.',
+    goal: 'Take the visitors up and down. Fill the lift before each long trip.',
     floors: 3, clock: 9 * 60 + 30,
     lifts: [{ type: 'pillar', at: 1 }],
     flows: [
@@ -30,10 +30,10 @@ addMissions('eiffel', [
     ],
     stars: [{ k: 'share', p: 0.9 }, { k: 'energy', e: 59 }, { k: 'avgWait', s: 24 }],
     newBlocks: [], concept: 'longTrips', fact: 'eiffelBuilt',
-    hints: ['Each trip up takes a long time. When the lift stops on the ground, "hold doors" a few seconds more, so more visitors get on before it leaves.']
+    hints: ['Each trip up takes a long time. When the lift stops on the ground, "hold doors" longer — try 10 seconds — so more visitors get on before it leaves.']
   },
   {
-    kind: 'build', name: 'Change at the Second',
+    kind: 'build', name: 'Change at the Deck',
     brief: ['Now the whole tower: the pillar lift goes from the ground to the viewing deck (3), the summit lift from the deck to the top (4).', 'Visitors to the summit change lifts on floor 3. Both lifts run the same program — and each can only reach its own floors.'],
     goal: 'Serve the whole tower with two lifts that never ask for a floor they can\'t reach.',
     clock: 10 * 60, lifts: [PILLAR(), SUMMIT()],
@@ -51,7 +51,7 @@ addMissions('eiffel', [
     flows: TOWER_DAY(7, 5, 240),
     stars: [{ k: 'share', p: 0.9 }, { k: 'story', id: 'uses', ops: ['call'], text: 'Use a block of your own' }, { k: 'avgWait', s: 17 }],
     newBlocks: [], ownBlocks: true, concept: 'ownBlock', fact: 'gustave',
-    hints: ['In My Blocks, "Make a block" and call it "look for calls". Under its define hat: for each floor from "bottom floor" to "top floor", add the floor to the plan if a call is lit there that this lift can take.', 'Then use your block in a "forever" loop (with a short wait) and in "when doors close".']
+    hints: ['In My Blocks, "Make a block" and call it "look for calls". Under its define hat: for each floor from "bottom floor" to "top floor", add the floor to the plan if a call is lit there that this lift can take.', 'Then use your block in a "forever" loop — wait until the plan is empty, look for calls, wait 1 second — and in "when doors close".']
   },
   {
     kind: 'build', name: 'Tickets, Please',
@@ -67,7 +67,8 @@ addMissions('eiffel', [
     ],
     stars: [{ k: 'share', p: 0.9 }, { k: 'story', id: 'uses', ops: ['tickets'], text: 'Read the tickets' }, { k: 'avgWait', s: 25 }],
     newBlocks: ['tickets'], concept: 'tickets', fact: 'eiffelTickets',
-    hints: ['"tickets to (4)" counts the visitors at the entrance with a summit ticket. When the summit lift has nothing to do and "tickets to (4)" is more than 0, send it down to floor 3 to wait for them.']
+    hints: ['"tickets to (4)" counts the visitors at the entrance with a summit ticket. When the summit lift has nothing to do and summit visitors are coming, send it down to floor 3 to wait for them; else let it wait at the top.',
+      '"when I\'m idle" runs only once, so use "every (2) seconds": if this is the summit lift (bottom floor = 3) and its plan is empty, go to floor 3 when "tickets to (4)" is more than 0, else to floor 4.']
   },
   {
     kind: 'build', name: 'Wind at the Top',
@@ -86,9 +87,10 @@ addMissions('eiffel', [
       { from: 4, to: 1, perMin: 30, t0: 120, t1: 160, via: 3, who: 'tourist' },
       { from: 1, to: 4, perMin: 3, t0: 210, t1: 260, via: 3, who: 'tourist' }
     ],
-    stars: [{ k: 'share', p: 0.9 }, { k: 'story', id: 'uses', ops: ['onWeather'], text: 'React to the weather' }, { k: 'maxWait', s: 55 }],
+    stars: [{ k: 'share', p: 0.9 }, { k: 'story', id: 'uses', ops: ['onWeather'], text: 'React to the weather' }, { k: 'avgWait', s: 19 }],
     newBlocks: ['onWeather'], concept: 'outside', fact: 'eiffelWind',
-    hints: ['"when weather changes" runs when the wind comes; its input "weather" is "windy" or "calm". Then send the summit lifts up to floor 4 at once, and the pillar lifts to floor 3, where the crowd will change lifts.']
+    hints: ['When the wind comes, the summit lifts should go up at once and wait there, so the crowd gets down fast.',
+      '"when weather changes" runs when the wind comes; its input "weather" is "windy" or "calm". If windy: put the top floor first in the plan and set a variable; in "when I\'m idle" go back to the top while it is set.']
   },
   {
     kind: 'tiny', name: 'Blocks With Inputs',
@@ -135,9 +137,10 @@ if <(floor) = (1)> then
     goal: 'Beat the engineer\'s average wait.',
     clock: 10 * 60, lifts: [PILLAR(), PILLAR(2), SUMMIT(), SUMMIT(4)],
     flows: TOWER_DAY(8, 6, 300).map((f) => Object.assign({ fixed: true }, f)),
-    stars: [{ k: 'share', p: 0.9 }, { k: 'avgWait', s: 18 }, [{ k: 'avgWait', s: 17.2 }, { k: 'energy', e: 240 }]],
+    stars: [{ k: 'share', p: 0.9 }, { k: 'avgWait', s: 18 }, [{ k: 'avgWait', s: 15 }, { k: 'energy', e: 240 }]],
     newBlocks: [], concept: 'engineer', fact: 'eiffelVisitors',
-    hints: ['Put together what you know: each lift takes only its own calls, stops on the way, holds the doors on the ground, and the summit lifts read the tickets.']
+    hints: ['Put together what you know: each lift takes only its own calls, the nearer lift of its pair goes, and on the ground a lift waits a little for a fuller cabin before the long trip.',
+      'Stop on the way too. On the ground, a block like "wait up to (s) seconds" from The Sightseer Loop holds the doors while the cabin is less than half full. The lift of the pair is lift 2 for lift 1, 1 for 2, 4 for 3 and 3 for 4.']
   },
   {
     kind: 'exam', name: 'Bastille Day',
@@ -149,7 +152,7 @@ if <(floor) = (1)> then
       { from: 4, to: 1, perMin: 24, t0: 200, t1: 240, via: 3, who: 'tourist' },
       { from: [2, 3, 3], to: 1, perMin: 16, t0: 196, t1: 236, who: 'tourist' }
     ]),
-    stars: [{ k: 'share', p: 0.9 }, { k: 'avgWait', s: 19 }, { k: 'maxWait', s: 55 }],
+    stars: [{ k: 'share', p: 0.9 }, { k: 'avgWait', s: 19 }, [{ k: 'maxWait', s: 55 }, { k: 'story', id: 'uses', ops: ['onBuildingMsg'], text: 'Listen to the building\'s announcement' }]],
     newBlocks: ['onBuildingMsg'], concept: 'exam', fact: 'eiffelFireworks',
     hints: ['"when message from building [closing soon]" runs when the announcement comes: send the summit lifts up and the pillar lifts to the deck, and keep them there — the crowd is coming down.']
   }

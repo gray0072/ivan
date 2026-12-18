@@ -21,19 +21,21 @@ addMissions('office', [
     goal: 'Share the work: each call should get only one lift.',
     lifts: TWO_LIFTS,
     flows: OFFICE_DAY(3, 3, 2, 200),
-    stars: [{ k: 'share', p: 0.9 }, { k: 'emptyMax', n: 3 }, { k: 'avgWait', s: 20 }],
+    stars: [{ k: 'share', p: 0.9 }, { k: 'emptyMax', n: 4 }, { k: 'avgWait', s: 20 }],
     newBlocks: ['myNumber', 'liftsInGroup'], concept: 'agents', fact: 'groupControl',
-    hints: ['"my number" is 1 in lift A and 2 in lift B. Let lift 1 take the ▲ calls and lift 2 the ▼ calls.']
+    hints: ['"my number" is 1 in lift A and 2 in lift B. Let lift 1 take the ▲ calls and lift 2 the ▼ calls.', 'The "direction" of a call is the word up or down: if my number = 1 and direction = up, add the floor. Stopping on the way still helps.']
   },
   {
     kind: 'build', name: 'The Nearest One Goes',
     brief: ['Splitting by direction works, but sometimes the far lift goes while the near one sleeps.', 'Each lift can see where the other one is.'],
     goal: 'The lift that is nearer to the call takes it.',
     lifts: TWO_LIFTS,
-    flows: OFFICE_DAY(2.5, 2.5, 2, 200),
-    stars: [{ k: 'share', p: 0.9 }, { k: 'avgWait', s: 17 }, { k: 'story', id: 'nobodyStopsMax', n: 10, text: 'At most {n} stops where nobody gets on or off', params: { n: 10 } }],
+    // much traffic between the floors: splitting by direction often sends the far lift
+    flows: OFFICE_DAY(2, 2, 3, 200),
+    stars: [{ k: 'share', p: 0.9 }, { k: 'avgWait', s: 9 }, { k: 'story', id: 'nobodyStopsMax', n: 3, text: 'At most {n} stops where nobody gets on or off', params: { n: 3 } }],
     newBlocks: ['floorOf', 'dirOf', 'planLenOf', 'loadOf'], concept: 'nearest', fact: 'destinationDispatch',
-    hints: ['"distance from (current floor) to (floor)" is how far I am. "floor of lift (…)" tells where the other one is — the other lift is 3 − my number.']
+    hints: ['"distance from (current floor) to (floor)" is how far I am. "floor of lift (…)" tells where the other one is — the other lift is 3 − my number.',
+      'If both are equally far, let lift 1 go. A busy lift is further away than it looks: add its "plan length" × 2 to its distance.']
   },
   {
     kind: 'build', name: 'Talk to Each Other',
@@ -41,9 +43,10 @@ addMissions('office', [
     goal: 'When a lift has served a floor, the other one drops it from its plan.',
     lifts: TWO_LIFTS,
     flows: OFFICE_DAY(3, 3, 2.5, 200),
-    stars: [{ k: 'share', p: 0.9 }, { k: 'emptyMax', n: 4 }, { k: 'avgWait', s: 16 }],
+    stars: [{ k: 'share', p: 0.9 }, { k: 'emptyMax', n: 5 }, { k: 'avgWait', s: 16 }],
     newBlocks: ['broadcast', 'broadcastWait', 'onReceive'], concept: 'messages', fact: 'placebo',
-    hints: ['Both lifts add every call. When one arrives at a floor, it puts the floor into a variable for all lifts and broadcasts a message; the other removes that floor from its plan.']
+    hints: ['Both lifts add every call. When one arrives at a floor, it tells the other one, and the other one removes that floor from its plan.',
+      'When I arrive: put the floor into a variable for all lifts and broadcast a message. When I receive it: remove that floor from my plan — but not if someone inside me pressed its button.']
   },
   {
     kind: 'beat', name: 'Morning Rush',
@@ -88,7 +91,8 @@ addMissions('office', [
     ],
     stars: [{ k: 'share', p: 0.9 }, { k: 'avgWait', s: 12.5 }, { k: 'maxWait', s: 50 }],
     newBlocks: ['onClock', 'clock', 'clockHour', 'onEvery'], concept: 'clock', fact: 'fireStairs',
-    hints: ['"when clock is 17:00" runs once at five. Let it set a variable for all lifts, and in "when I\'m idle" look at it: before five go to the lobby, after five go up.']
+    hints: ['Before five the lifts wait in the lobby, after five up among the offices. The clock tells them when.',
+      '"when clock is 17:00" runs once at five: let it set a variable for all lifts. In "when I\'m idle" look at it: before five go to the lobby, after five go up.']
   },
   {
     kind: 'fix', name: 'The Twins',
@@ -104,7 +108,7 @@ when button pressed inside (floor)
 add floor (floor) to plan`,
     stars: [{ k: 'share', p: 0.9 }, { k: 'avgWait', s: 20 }, { k: 'emptyMax', n: 3 }],
     newBlocks: [], concept: 'bug4', fact: 'twinLifts',
-    hints: ['Both lifts compare lift 1 with lift 2 — so both get the same answer. Each lift should compare itself with the other one.']
+    hints: ['Both lifts compare lift 1 with lift 2 — so both get the same answer. Each lift should compare itself with the other one.', 'And when both are equally far? Then nobody goes. Let lift 1 take the call on a tie.']
   },
   {
     kind: 'build', name: 'Three Lifts',
@@ -131,7 +135,7 @@ add floor (floor) to plan`,
       { from: 1, to: 8, perMin: 1.5, t0: 190, t1: 230, who: 'cook' },
       { from: 'upper', to: 1, perMin: 11, t0: 400, t1: 470, who: [['office', 8], ['boss', 1]] }
     ],
-    stars: [{ k: 'share', p: 0.9 }, { k: 'noGaveUp' }, { k: 'avgWait', s: 20 }],
+    stars: [{ k: 'share', p: 0.9 }, { k: 'noGaveUp' }, [{ k: 'avgWait', s: 13 }, { k: 'maxWait', s: 50 }]],
     newBlocks: [], concept: 'exam', fact: 'muzak',
     hints: ['The nearest lift takes the call, the lifts tell each other, and the clock decides where they wait: the lobby in the morning, floor 8 at lunch, up high after five.']
   }

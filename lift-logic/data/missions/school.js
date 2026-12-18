@@ -39,12 +39,12 @@ forever #lock
   },
   {
     kind: 'build', name: 'Inside Buttons',
-    brief: ['Lessons change: kids go from any floor to any floor.', 'The lift has to take them where they pressed the button inside.'],
+    brief: ['Lessons change: kids go from any floor to any floor.', 'The lift has to take each of them to the floor they pressed inside.'],
     goal: 'Take everyone where they want to go.',
     flows: [{ from: 'any', to: 'any', perMin: 4, t0: 0, t1: 160, who: [['kid', 5], ['teacher', 1]] }],
     stars: [{ k: 'all' }, { k: 'avgWait', s: 12 }, { k: 'energy', e: 80 }],
     newBlocks: ['buttonIn', 'or', 'and', 'not'], concept: 'sensing', fact: 'speedNormal',
-    hints: ['Stop at a floor when someone calls there OR someone inside pressed its button. The "or" block joins two conditions.']
+    hints: ['Stop at a floor when someone calls there OR someone inside pressed its button.', 'The "or" block joins two conditions: "call on floor (f)?" or "button (f) pressed inside?".']
   },
   {
     kind: 'beat', name: 'Don\'t Move for Nothing',
@@ -67,7 +67,7 @@ forever
   },
   {
     kind: 'fix', name: 'Wrong Way',
-    brief: ['Our new sweep program goes up nicely…', 'but then it never comes down again! The teachers on the lower floors are waiting.'],
+    brief: ['Our new up-and-down program goes up nicely…', 'but then it never comes down again! The teachers on the lower floors are waiting.'],
     goal: 'Fix the program so the lift goes up and down.',
     schedule: TEACHERS_AFTER_SCHOOL(0),
     stars: [{ k: 'all' }, { k: 'avgWait', s: 31 }, { k: 'blocks', n: 16 }],
@@ -93,7 +93,7 @@ forever
     })(),
     stars: [{ k: 'all' }, { k: 'avgWait', s: 18 }, { k: 'maxWait', s: 42 }],
     newBlocks: ['lt', 'gt', 'random'], concept: 'rush', fact: 'weightSensor',
-    hints: ['Eight kids fit in the lift. Go where the calls are, and drop everyone off where they pressed.']
+    hints: ['Eight kids fit in the lift. Go where the calls are, and take everyone to the floor they pressed inside.']
   },
   {
     kind: 'build', name: 'Up First, Then Down',
@@ -102,14 +102,14 @@ forever
     flows: [{ from: 'any', to: 'any', perMin: 5, t0: 0, t1: 170, who: [['kid', 5], ['teacher', 2]] }],
     stars: [{ k: 'all' }, { k: 'avgWait', s: 13 }, { k: 'story', id: 'wrongWayMax', n: 3, text: 'At most {n} people ride the wrong way first', params: { n: 3 } }],
     newBlocks: ['myDir', 'doorsOpen'], concept: 'sweep', fact: 'collective',
-    hints: ['Check floors 1 to 5 for ▲ calls and inside buttons, then 4 down to 2 for ▼ calls and inside buttons.']
+    hints: ['Go up checking the ▲ calls, then come down checking the ▼ calls. At every floor check the button inside too.', 'Floors 1 to 4: a ▲ call or the button inside. Floor 5: any call or the button. Then floors 4 down to 2: a ▼ call or the button.']
   },
   {
     kind: 'tiny', name: 'Tiny Sweep',
-    brief: ['Grandpa Gears wrote the sweep in 47 blocks.', 'He bets you can\'t do it in 16. A lift that stops at every floor is fine today.'],
-    goal: 'Go up and down stopping at every floor, in at most 16 blocks.',
+    brief: ['Grandpa Gears\' sweep has more than 40 blocks.', 'He bets you can\'t do it in 16 with "repeat until". A lift that stops at every floor is fine today.'],
+    goal: 'Go up and down stopping at every floor with "repeat until", in at most 16 blocks.',
     schedule: TEACHERS_AFTER_SCHOOL(1),
-    stars: [[{ k: 'all' }, { k: 'blocks', n: 16 }], { k: 'avgWait', s: 16 }, { k: 'maxWait', s: 38 }],
+    stars: [[{ k: 'all' }, { k: 'blocks', n: 16 }, { k: 'story', id: 'uses', ops: ['repeatUntil'], text: 'Use "repeat until"' }], { k: 'avgWait', s: 16 }, { k: 'maxWait', s: 38 }],
     concept: 'repeatUntil', fact: 'escalator',
     hints: ['"go to floor ((current floor) + (1))" goes one floor up. Repeat it until the current floor is the top floor.']
   },

@@ -47,7 +47,7 @@ if <<(my number) = (1)> and <(direction) = up>> then
 if <<(my number) = (2)> and <(direction) = down>> then
   add floor (floor) to plan
 
-` + buttons,
+` + buttons + onTheWay,
     '5-2': nearest + onTheWay,
     '5-3': `#shared served
 when call button pressed (floor) (direction)

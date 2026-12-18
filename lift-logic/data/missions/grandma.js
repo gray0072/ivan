@@ -88,7 +88,7 @@ addMissions('grandma', [
     flows: [{ from: 'any', to: 'any', perMin: 3.2, t0: 0, t1: 180, who: [['neighbour', 4], ['kid', 1], ['rosa', 0]] }],
     stars: [{ k: 'all' }, { k: 'avgWait', s: 20 }, { k: 'maxWait', s: 40 }],
     newBlocks: ['forever'], concept: 'forever', fact: 'paternoster',
-    hints: ['Nobody knows when the neighbours come. A lift that goes 1, 2, 3, 4, 3, 2 and again forever passes everyone.']
+    hints: ['Nobody knows when the neighbours come. A lift that goes 1, 2, 3, 4, 3, 2 and round again, forever, reaches everyone.']
   },
   {
     kind: 'tiny', name: 'Tiny Lift',
@@ -99,11 +99,11 @@ addMissions('grandma', [
     seed: 77,
     stars: [[{ k: 'all' }, { k: 'blocks', n: 6 }], { k: 'avgWait', s: 24 }, { k: 'maxWait', s: 48 }],
     concept: 'tiny', fact: 'smallest',
-    hints: ['Does the lift really need to stop on the way down? People going down can also get on when it passes going up.']
+    hints: ['Does the lift really need to stop on the way down? Going up, it stops at every floor anyway: people going down can get on there and ride up first.']
   },
   {
     kind: 'exam', name: 'Grandma\'s Birthday',
-    brief: ['It\'s my birthday! Twelve guests are coming up to my flat on floor 4.', 'Some of them leave early. And the neighbours still need the lift too.'],
+    brief: ['It\'s my birthday! About a dozen guests are coming up to my flat on floor 4.', 'Some of them leave early. And the neighbours still need the lift too.'],
     goal: 'Get the party going: deliver the guests and the neighbours.',
     floors: 4, lifts: [{ type: 'old', at: 1 }],
     schedule: [
@@ -117,6 +117,6 @@ addMissions('grandma', [
     ],
     stars: [{ k: 'share', p: 0.9 }, { k: 'noGaveUp' }, { k: 'avgWait', s: 20 }],
     concept: 'exam', fact: 'oldest',
-    hints: ['Most guests go from 1 to 4. People going up can wait at 1; on the way down stop at 3 and 2 for the neighbours.']
+    hints: ['Most guests go from 1 to 4: go straight up from 1 to 4. On the way down, stop at 3 and 2 for the neighbours.']
   }
 ]);

@@ -68,7 +68,7 @@ const Run = {
     // still runs), or after END_GRACE s when a program keeps them going
     if (!run.pending.length && !run.chains.length && !run.timeline.length && !People.active()) {
       if (run.quietSince === null) run.quietSince = run.t;
-      const still = run.lifts.every((L) => !L.moving && L.doorPhase === 'closed');
+      const still = run.lifts.every((L) => !L.moving && L.doorPhase === 'closed' && !L.plan.length && L.express === null);
       if (still || run.t - run.quietSince >= END_GRACE) Run.end('done');
     } else {
       run.quietSince = null;

@@ -33,7 +33,8 @@ addMissions('empire', [
     flows: ESB_DAY([[2, 30]], 4, 1, 1, 240),
     stars: [{ k: 'share', p: 0.8 }, { k: 'avgWait', s: 65 }, { k: 'maxWait', s: 195 }],
     newBlocks: [], concept: 'roundTrip', fact: 'empireBuilt',
-    hints: ['A round trip from the lobby to floor 30 and back takes a long time. Stop on the way for everyone going your way, and when there is nothing to do, wait in the lobby — that is where the people come in.']
+    hints: ['A round trip from the lobby to floor 30 and back takes a long time. Don\'t make it longer than it must be.',
+      'Stop on the way for everyone going your way, and when there is nothing to do, wait in the lobby — that is where the people come in.']
   },
   {
     kind: 'build', name: 'Zones',
@@ -53,7 +54,8 @@ addMissions('empire', [
     flows: ESB_DAY([[2, 30], [31, 55], [56, 80]], 7, 2, 1, 240),
     stars: [{ k: 'share', p: 0.9 }, { k: 'story', id: 'uses', ops: ['goExpress'], text: 'Make express trips' }, { k: 'avgWait', s: 25 }],
     newBlocks: ['goExpress'], concept: 'express', fact: 'empireSpeed',
-    hints: ['"go express to floor" drives at the express speed and stops nowhere on the way. Use it from the lobby up to the lowest floor of the zone ("my zone lowest"), and when the lift has nothing to do high up, express back to the lobby.']
+    hints: ['"go express to floor" drives at the express speed and stops nowhere on the way. Use it from the lobby up to the lowest floor anyone pressed, and when the lift has nothing to do high up, express back to the lobby.',
+      'Make a block "express up": go through the plan with "for each", keep the smallest floor above 1 ("min"), and go express there. Use it in "when doors close" when the lift is in the lobby and its plan is not empty.']
   },
   {
     kind: 'build', name: 'Sort the Plan',
@@ -82,7 +84,8 @@ addMissions('empire', [
     ],
     stars: [{ k: 'share', p: 0.9 }, { k: 'avgWait', s: 18 }, { k: 'maxWait', s: 40 }],
     newBlocks: [], concept: 'scan', fact: 'elevatorParadox',
-    hints: ['Keep a variable "dir": 1 going up, −1 going down. Going up, the next floor is the first one in your sorted list that is not below the lift; going down, the last one not above it. Nothing that way? Turn around.']
+    hints: ['Keep a variable "dir": 1 going up, −1 going down. Going up, the next floor is the first one in your sorted list that is not below the lift; going down, the last one not above it. Nothing that way? Turn around.',
+      'Drive with "go to floor (next)": it waits until the lift has stopped and the doors have closed. A floor added to the plan while the doors are still open turns the arrow, and the people there stay behind.']
   },
   {
     kind: 'build', name: 'Observatory',
@@ -92,7 +95,8 @@ addMissions('empire', [
     flows: VISITORS(9, 6, 240),
     stars: [{ k: 'share', p: 0.9 }, { k: 'story', id: 'noErrors', text: 'No block goes wrong' }, { k: 'avgWait', s: 25 }],
     newBlocks: [], concept: 'transfer', fact: 'empireObservatory',
-    hints: ['The express lifts can stop only in the lobby and on 86 — go there express. The top lift serves 86 and 102: when tickets to 102 are waiting in the lobby, have it wait on 86.']
+    hints: ['The express lifts can stop only in the lobby and on 86 — go there express. The top lift serves 86 and 102: when people with tickets to 102 wait in the lobby, have it wait on 86.',
+      '"when I\'m idle" runs only once, so let the top lift look "every (2) seconds": if its plan is empty, it is on 102 and "tickets to (102)" is more than 0, add 86 to the plan.']
   },
   {
     kind: 'fix', name: 'Overlapping Zones',
@@ -127,7 +131,8 @@ if <not <(current floor) = (1)>> then
     kind: 'beat', name: 'Engineer\'s Challenge',
     brief: ['Sixty floors, three zones, a whole working day in a few minutes: in, between, out.', 'The engineer\'s program is quick. Is yours quicker?'],
     goal: 'Beat the engineer\'s average wait.',
-    floors: 60, clock: 8 * 60, clockRate: 1, lifts: [ZONE(2, 20), ZONE(21, 40), ZONE(41, 60)],
+    // the clock runs 3 minutes per second: in until 14:00, between until 17:00, then everybody home
+    floors: 60, clock: 8 * 60, clockRate: 3, lifts: [ZONE(2, 20), ZONE(21, 40), ZONE(41, 60)],
     flows: ESB_DAY(Z3, 14, 0, 2, 120).concat(ESB_DAY(Z3, 0, 14, 2, 300, 180)).concat(ESB_DAY(Z3, 3, 3, 3, 180, 120)).map((f) => Object.assign({ fixed: true }, f)),
     stars: [{ k: 'share', p: 0.9 }, { k: 'avgWait', s: 34 }, [{ k: 'avgWait', s: 32 }, { k: 'story', id: 'noErrors', text: 'No block goes wrong' }]],
     newBlocks: [], concept: 'engineer', fact: 'empireRace',
@@ -136,14 +141,15 @@ if <not <(current floor) = (1)>> then
   {
     kind: 'exam', name: 'New Year\'s Eve',
     brief: ['December 31st. The offices go home, the tourists come for the view — and at the end the observatory closes for the night.', 'Two office zones, an express to 86 and the little lift to the top deck. Make it a happy new year!'],
-    goal: 'Get the offices home and the tourists up — and down again when the observatory closes.',
+    goal: 'Get the office workers home and the tourists up — and down again when the observatory closes.',
     clock: 17 * 60, lifts: [ZONE(2, 40), ZONE(41, 80), ZONE(86, 86), { type: 'standard', zone: [86, 102], at: 86 }],
     events: [{ t: 200, msg: 'closing soon', text: 'The observatory closes in a few minutes — everyone please come down!' }],
     flows: ESB_DAY([[2, 40], [41, 80]], 1.5, 5, 0.5, 200).concat(VISITORS(6, 3, 200)).concat([
       { from: [86, 86, 102], to: 1, perMin: 16, t0: 215, t1: 255, via: VIA_86, who: 'tourist' }
     ]),
-    stars: [{ k: 'share', p: 0.9 }, { k: 'avgWait', s: 54 }, { k: 'maxWait', s: 215 }],
+    stars: [{ k: 'share', p: 0.9 }, [{ k: 'avgWait', s: 54 }, { k: 'story', id: 'noErrors', text: 'No block goes wrong' }], [{ k: 'maxWait', s: 215 }, { k: 'story', id: 'uses', ops: ['onBuildingMsg'], text: 'Listen to the building\'s announcement' }]],
     newBlocks: [], concept: 'exam', fact: 'empireLights',
-    hints: ['Each lift only its zone, express through the empty floors, the top lift waits on 86 when tickets to 102 are in the lobby — and when the observatory closes, send the express lift up to fetch everyone.']
+    hints: ['Each lift only its zone, express through the empty floors, the top lift waits on 86 while people with tickets to 102 come in.',
+      'And when the observatory closes ("when message from building [closing soon]"), send the express lift up to 86 to fetch everyone.']
   }
 ]);

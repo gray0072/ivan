@@ -20,25 +20,45 @@ const People = {
       if (e.after) run.chains.push(entry);
       else run.pending.push(entry);
     }
-    const flowShare = run.diff.flow;
-    for (const f of m.flows || []) {
-      const rate = (f.perMin / 60) * (f.fixed ? 1 : flowShare);
-      if (rate <= 0) continue;
+    // the flows: Medium's day is drawn first, the same on every difficulty; Easy keeps a share of its people
+    // (`flow` < 1, picked by a stream of its own), Hard adds more drawn by another stream (`flow` > 1) — so
+    // Easy's day is always a part of Medium's and Medium's a part of Hard's. A `fixed` flow is the same on all.
+    const share = run.diff.flow;
+    const keepRnd = seededRandom((run.seed ^ 0x5bd1e995) >>> 0), moreRnd = seededRandom((run.seed ^ 0x27d4eb2f) >>> 0);
+    const draw = (f, rate, r, keep) => {
       let t = f.t0 || 0;
       for (;;) {
-        t += -Math.log(1 - rnd()) / rate;
+        t += -Math.log(1 - r()) / rate;
         if (t > f.t1) break;
-        const from = People.pickFloor(f.from, null, rnd);
-        const to = People.pickFloor(f.to, from, rnd);
+        const from = People.pickFloor(f.from, null, r);
+        const to = People.pickFloor(f.to, from, r);
         if (from === null || to === null || from === to) continue;
-        const who = People.pickWho(f.who, rnd);
+        const who = People.pickWho(f.who, r);
+        if (keep && !keep()) continue;
         // a trip that changes lifts on the way: `via` a floor (or a rule: via(from, to) → floor or null)
         const via = typeof f.via === 'function' ? f.via(from, to) : f.via;
         run.pending.push({ seq: seq++, t, from, to, who, emergency: !!f.emergency, via: via !== undefined && via !== null && via !== from && via !== to ? via : undefined });
       }
+    };
+    const extra = [];
+    for (const f of m.flows || []) {
+      const rate = f.perMin / 60;
+      if (rate <= 0) continue;
+      const thin = !f.fixed && share < 1;
+      draw(f, rate, rnd, thin ? () => keepRnd() < share : null);
+      if (!f.fixed && share > 1) extra.push(f);
     }
+    for (const f of extra) draw(f, (f.perMin / 60) * (share - 1), moreRnd, null);
     run.pending.sort((a, b) => a.t - b.t || a.seq - b.seq);
     run.total = run.pending.length + run.chains.length;
+  },
+
+  // patience at this difficulty: Hard cuts it, but never below PATIENCE_MIN_HARD s (nor above Medium's), so
+  // a kid on Hard still outlasts a round trip of the lift
+  patience(p) {
+    const d = run.diff;
+    const v = p * d.patience;
+    return d.patience < 1 ? Math.max(v, Math.min(p, PATIENCE_MIN_HARD)) : v;
   },
 
   // a floor from a flow's description: a label, a list of labels, 'any', 'upper' (not the lobby), 'lobby'
@@ -89,7 +109,7 @@ const People = {
       id: run.people.length + 1, key: e.id || null, who: e.who, name: e.name || People.pickName(e.who),
       from: e.from, to: leg, dest: e.to, fi, ti, dir: ti > fi ? 'up' : 'down', waitAcc: 0, legs: 0,
       t0: run.t, size: e.size || c.size, board: c.board, prank: !!c.prank,
-      patience: (e.patience || c.patience) * run.diff.patience * (run.cheatPatience ? 1e6 : 1),
+      patience: People.patience(e.patience || c.patience) * (run.cheatPatience ? 1e6 : 1),
       state: 'waiting', mood: 0, lift: 0, tBoard: null, tOff: null, furious: false, emergency: !!e.emergency,
       firstMove: 0, wrongWay: false, story: e.story || null, walk: c.walk || 0, reach: null
     };

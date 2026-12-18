@@ -50,6 +50,12 @@ if <<not <(floor) < (bottom floor)>> and <not <(floor) > (top floor)>>> then
       set [twin] to (((my number) + (1)) − ((2) × (((my number) + (1)) mod (2))))
       if <not <((distance from (floor of lift (twin)) to (floor)) + (plan length of lift (twin))) < ((distance from (current floor) to (floor)) + (plan length))>> then
         add floor (floor) to plan`;
+  // a block that holds the doors while the cabin is less than half full, for at most s seconds
+  const waitUpTo = `define wait up to (s) seconds
+if <<(load %) < (50)> and <(s) > (0)>> then
+  hold doors (1) seconds
+  wait (1) seconds
+  wait up to ((s) − (1)) seconds`;
   // an announcement or the wind: the summit lifts go up, the pillar lifts to the deck, and they stay there
   const evacuate = `put floor (top floor) first in plan
 set [alarm] to (1)`;
@@ -92,18 +98,21 @@ forever
   check floor ((bottom floor) + (1))
   check floor (top floor)
   wait (1) seconds` + buttons,
-    '7-7': `define wait up to (s) seconds
-if <<(load %) < (50)> and <(s) > (0)>> then
-  hold doors (1) seconds
-  wait (1) seconds
-  wait up to ((s) − (1)) seconds
+    '7-7': waitUpTo + `
 
 ` + calls + buttons + `
 
 when I arrive at floor (floor)
 if <(floor) = (1)> then
   wait up to (6) seconds`,
-    '7-8': twins + buttons + onTheWay + holdGround(4),
+    // the nearer lift of the pair, stops on the way, and a fuller cabin before the long trip up
+    '7-8': waitUpTo + `
+
+` + twins + buttons + onTheWay + `
+
+when I arrive at floor (floor)
+if <(floor) = (1)> then
+  wait up to (6) seconds`,
     '7-9': twins + buttons + onTheWay + holdGround(1) + `
 
 when message from building [closing soon]
