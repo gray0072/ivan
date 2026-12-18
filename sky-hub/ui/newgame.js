@@ -176,9 +176,16 @@ const NewGame = (() => {
     st.code = suggestCode(st.name, st.country);
     st.codeEdited = false;
   }
+  // (round 10) every step starts at its top: the scroll of the step before is not kept
+  function toTop() {
+    const panel = document.getElementById('newGamePanel'), overlay = document.getElementById('overlay');
+    panel.scrollTop = 0;
+    if (overlay) overlay.scrollTop = 0;
+  }
   function go(step) {
     st.step = step;
     render();
+    toTop();
     Sfx.click();
   }
 

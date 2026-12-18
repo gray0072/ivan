@@ -19,8 +19,9 @@ html, body {
   -webkit-tap-highlight-color: transparent;
 }
 html.cursor-hidden, html.cursor-hidden * { cursor: none !important; }
-canvas { display: block; touch-action: none; }
-#map { position: fixed; inset: 0; }
+canvas { display: block; }
+/* (round 10) only the map takes every gesture: a picture on a screen or a card (a country's land, a site's map, a logo, a face) lets a finger scroll the panel */
+#map { position: fixed; inset: 0; touch-action: none; }
 button { font-family: inherit; touch-action: manipulation; }
 input { font-family: inherit; -webkit-user-select: text; user-select: text; }
 [hidden] { display: none !important; }

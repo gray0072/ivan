@@ -53,7 +53,7 @@ Who it is for: a child of 10 or older who reads well, and an adult. The child pl
 
 ## Starting the game
 
-The "New game" screen has four steps, each on one screen, with a **Back** button:
+The "New game" screen has four steps, each on one screen, with a **Back** button; each step, forward or back, opens at its top, and a finger scrolls the list over the pictures as over the text (round 10):
 
 1. **Country** — cards with a flag, a picture of the landscape, the climate and one line on what makes the country special; the badge "Good for a first game" on Sweden and Spain and "A tougher start" on Iceland and Greece (the `first` field in `data/countries.js`: `easy` / `tough`, the others have none).
 2. **Site** — the sites of this country, each with a map preview on top and a line of pros and cons. The **Another map** button regenerates the map of the same site (a new seed). The badge of a hard site is "Tricky map" (the `hard` field in `data/sites.js`; it used to be "Hard", which people confused with the difficulty), the hint: "A trickier map than the others, at any difficulty level".
