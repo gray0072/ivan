@@ -27,7 +27,14 @@ const Inspector = {
     r = r || run;
     const out = [];
     const end = r.tEnd !== null && r.tEnd !== undefined ? r.tEnd : r.t;
-    const passes = r.log.filter((e) => e.type === 'pass');
+    // floors passed without stopping, by a lift that could have stopped there (a zone lift's dark floors don't count)
+    // (the run's own floors: the global run may be gone by now)
+    const canStop = (L, label) => {
+      if (!L || !L.zone) return true;
+      const i = r.floors.indexOf(Number(label));
+      return i >= 0 && ((i >= L.zone[0] && i <= L.zone[1]) || i === L.zoneLobby);
+    };
+    const passes = r.log.filter((e) => e.type === 'pass' && canStop(r.lifts[e.lift - 1], e.floor));
     const person = (id) => r.people.find((p) => p.id === id);
 
     // a block that went wrong
@@ -49,14 +56,14 @@ const Inspector = {
     if (gave.length) {
       const p = gave[0];
       const n = passes.filter((e) => e.floor === p.from && e.t >= p.t0 && e.t <= p.tOff).length;
-      out.push({ key: n ? '{name} gave up on floor {f} after {s} s — your lift passed floor {f} {n} times without stopping.' : '{name} gave up on floor {f} after {s} s.',
+      out.push({ key: n ? '{name} gave up on floor {f} after {s} s. Your lift passed that floor once without stopping.|{name} gave up on floor {f} after {s} s. Your lift passed that floor {n} times without stopping.' : '{name} gave up on floor {f} after {s} s.',
         params: { name: p.name, f: p.from, s: Math.round((p.tOff || end) - p.t0), n }, t: p.t0 + Math.min(p.patience, (p.tOff || end) - p.t0), floor: p.from, w: 90,
         tip: 'Did your lift ever check floor {f}?', block: r.mission.chapter >= 3 ? 'onPass' : 'callOn' });
     }
     // still waiting at the end
     const waiting = r.people.filter((p) => p.state === 'waiting' && !p.furious);
     if (waiting.length && r.endReason === 'time') {
-      out.push({ key: '{n} people were still waiting when the day ended.', params: { n: waiting.length }, t: end - 5, floor: waiting[0].from, w: 85,
+      out.push({ key: '{n} person was still waiting when the day ended.|{n} people were still waiting when the day ended.', params: { n: waiting.length }, t: end - 5, floor: waiting[0].from, w: 85,
         tip: 'Every floor with a lit call button needs a visit.', block: r.mission.chapter >= 3 ? 'onCall' : 'callOn' });
     }
     // the longest wait
@@ -67,7 +74,7 @@ const Inspector = {
       const avg = boarded.reduce((s, q) => s + q.tBoard - q.t0, 0) / boarded.length;
       if (w > 25 && w > avg * 1.6) {
         const n = passes.filter((e) => e.floor === p.from && e.t >= p.t0 && e.t <= p.tBoard).length;
-        out.push({ key: n ? '{name} waited {s} s on floor {f} — your lift passed floor {f} {n} times without stopping.' : '{name} waited {s} s on floor {f}.',
+        out.push({ key: n ? '{name} waited {s} s on floor {f}. Your lift passed that floor once without stopping.|{name} waited {s} s on floor {f}. Your lift passed that floor {n} times without stopping.' : '{name} waited {s} s on floor {f}.',
           params: { name: p.name, f: p.from, s: Math.round(w), n }, t: p.t0 + w * 0.6, floor: p.from, w: 70 + Math.min(20, w / 10),
           tip: n ? 'Your lift can stop where it passes, if someone is waiting there.' : 'Was the lift somewhere far away? Maybe it could wait nearer to where people come.',
           block: n ? (r.mission.chapter >= 3 ? 'onPass' : 'callOn') : (r.mission.chapter >= 3 ? 'onIdle' : 'waitUntil') });
@@ -88,7 +95,7 @@ const Inspector = {
     // the full lift stopped for nothing
     if (r.counters.fullStops >= 1) {
       const e = r.log.find((x) => x.type === 'refused');
-      out.push({ key: 'The full lift stopped {n} times for people it could not take.', params: { n: r.counters.fullStops }, t: e ? e.t - 3 : 0, floor: e ? e.floor : null, w: 55,
+      out.push({ key: 'The full lift stopped once for people it could not take.|The full lift stopped {n} times for people it could not take.', params: { n: r.counters.fullStops }, t: e ? e.t - 3 : 0, floor: e ? e.floor : null, w: 55,
         tip: 'A full lift can skip the calls and come back later.', block: 'full' });
     }
     // the wrong way first

@@ -32,7 +32,7 @@ addMissions('office', [
     lifts: TWO_LIFTS,
     // much traffic between the floors: splitting by direction often sends the far lift
     flows: OFFICE_DAY(2, 2, 3, 200),
-    stars: [{ k: 'share', p: 0.9 }, { k: 'avgWait', s: 9 }, { k: 'story', id: 'nobodyStopsMax', n: 3, text: 'At most {n} stops where nobody gets on or off', params: { n: 3 } }],
+    stars: [{ k: 'share', p: 0.9 }, { k: 'avgWait', s: 9 }, { k: 'story', id: 'nobodyStopsMax', n: 3, text: 'At most {n} stop where nobody gets on or off|At most {n} stops where nobody gets on or off', params: { n: 3 } }],
     newBlocks: ['floorOf', 'dirOf', 'planLenOf', 'loadOf'], concept: 'nearest', fact: 'destinationDispatch',
     hints: ['"distance from (current floor) to (floor)" is how far I am. "floor of lift (…)" tells where the other one is — the other lift is 3 − my number.',
       'If both are equally far, let lift 1 go. A busy lift is further away than it looks: add its "plan length" × 2 to its distance.']
@@ -58,7 +58,7 @@ addMissions('office', [
       { from: 1, to: 'upper', perMin: 10, fixed: true, t0: 0, t1: 200, who: [['office', 8], ['boss', 1]] },
       { from: 'upper', to: 'upper', perMin: 1, fixed: true, t0: 0, t1: 200, who: 'office' }
     ],
-    stars: [{ k: 'share', p: 0.9 }, { k: 'avgWait', s: 8.5 }, { k: 'story', id: 'nobodyStopsMax', n: 3, text: 'At most {n} stops where nobody gets on or off', params: { n: 3 } }],
+    stars: [{ k: 'share', p: 0.9 }, { k: 'avgWait', s: 8.5 }, { k: 'story', id: 'nobodyStopsMax', n: 3, text: 'At most {n} stop where nobody gets on or off|At most {n} stops where nobody gets on or off', params: { n: 3 } }],
     newBlocks: [], concept: 'upPeak', fact: 'express',
     hints: ['"when I\'m idle" → go back to the lobby. In the lobby hold the doors a few seconds, so more people get on.']
   },

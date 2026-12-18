@@ -5,7 +5,9 @@
 // tr() through a variable (blocks, missions, people, buildings, the Museum, the jokes, the star and Inspector
 // texts, the VM's messages) and the static ones of index.html (data-i18n, data-i18n-title). Checks that
 // data/lang-ru.js and data/lang-sv.js have each one, that a translation keeps the {params} and the %1 slots,
-// and lists the keys no longer used.
+// and lists the keys no longer used. Also the people's names, the clients' and the names in the programs the game
+// gives (a start program, the engineer's solution: "best [name]", read by trName), and that a Russian text
+// never keeps a character's English name where the table has a Russian one ("Grandma Rosa" in a sentence).
 //
 // Usage: node lift-logic/tools/texts-check.js          report, exit 1 when something is missing
 //        node lift-logic/tools/texts-check.js --json   print every text as a JSON list
@@ -18,7 +20,8 @@ vm.createContext(ctx);
 const load = (f) => vm.runInContext(read(f), ctx, { filename: f });
 ['constants.js', 'data/blocks.js', 'data/lifts.js', 'data/people.js', 'data/buildings.js', 'data/missions/missions.js'].forEach(load);
 for (const id of vm.runInContext('BUILDINGS.map((b) => b.id)', ctx)) if (fs.existsSync(path.join(root, 'data/missions', id + '.js'))) load('data/missions/' + id + '.js');
-['data/facts.js', 'data/jokes.js'].forEach(load);
+for (const id of vm.runInContext('BUILDINGS.map((b) => b.id)', ctx)) if (fs.existsSync(path.join(root, 'data/solutions', id + '.js'))) load('data/solutions/' + id + '.js');
+['data/facts.js', 'data/jokes.js', 'core/utils.js', 'core/events.js', 'sim/program.js'].forEach(load);
 
 const keys = new Map();
 const add = (k, where) => { if (typeof k === 'string' && k.trim() && !keys.has(k)) keys.set(k, where); };
@@ -31,6 +34,16 @@ for (const k in data.PARAM_NAMES) add(data.PARAM_NAMES[k], 'blocks: input');
 add('stopped', 'sensing: my direction');
 for (const b of data.BLOCKS) { if (!b.hidden) add(b.text, 'block ' + b.op); if (b.text2) add(b.text2, 'block ' + b.op); }
 for (const k in data.PEOPLE) for (const f of ['line', 'happy', 'angry']) add(data.PEOPLE[k][f], 'people: ' + k);
+// the names: a character's own, a pool's, the clients'
+const names = new Set();
+for (const k in data.PEOPLE) for (const n of [data.PEOPLE[k].name, ...(data.PEOPLE[k].names || [])]) if (n) names.add(n);
+for (const b of data.BUILDINGS) if (b.client) names.add(b.client.name);
+for (const n of names) add(n, 'people: a name');
+// the names in the programs the game gives the player (one letter, like f or k, stays as it is)
+for (const n of vm.runInContext(`(() => { const out = new Set(); for (const m of MISSIONS) for (const src of [m.start, SOLUTIONS[m.id]]) { if (!src) continue;
+  const p = Prog.parse(src); p.vars.concat(p.lists).forEach((v) => out.add(v.name));
+  Prog.walk(p, (b) => { if (b.op === 'define') out.add(b.name); const d = BLOCK[b.op]; if (d && d.slots) d.slots.forEach((s, k) => { if (s === 'msg' && typeof b.args[k] === 'string') out.add(b.args[k]); }); }); }
+  return [...out]; })()`, ctx)) if (n.length > 1) add(n + ' [name]', 'a name in a start program or a solution');
 for (const b of data.BUILDINGS) {
   add(b.name, 'building ' + b.id); add(b.idea, 'building ' + b.id); add(b.paper, 'building ' + b.id);
   if (b.client) add(b.client.line, 'building ' + b.id);
@@ -91,12 +104,20 @@ for (const l of ['ru', 'sv']) {
   tables[l] = c.__t;
 }
 let bad = 0;
-const marks = (s) => (s.match(/\{\w+\}|%\d/g) || []).sort().join(' ');
+// the {params} and %slots of a text, each once (a plural text has them in every form)
+const marks = (s) => [...new Set(s.match(/\{\w+\}|%\d/g) || [])].sort().join(' ');
 for (const [k, where] of keys) for (const l of Object.keys(tables)) {
   const t = tables[l];
   if (!Object.prototype.hasOwnProperty.call(t, k)) { bad++; console.log(`missing in ${l}: ${JSON.stringify(k)}  (${where})`); continue; }
   if (marks(t[k]) !== marks(k)) { bad++; console.log(`${l}: the {params} / %slots differ: ${JSON.stringify(k)} → ${JSON.stringify(t[k])}`); }
 }
 for (const l of Object.keys(tables)) for (const k in tables[l]) if (!keys.has(k)) console.log(`${l}: not used any more: ${JSON.stringify(k)}`);
+// a Russian text with a character's English name, where the table gives the name in Russian
+for (const n of names) {
+  const ru = tables.ru[n];
+  if (!ru || ru === n) continue;
+  const re = new RegExp('(^|[^A-Za-z])' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^A-Za-z])');
+  for (const k in tables.ru) if (k !== n && re.test(tables.ru[k])) { bad++; console.log(`ru: the English name ${JSON.stringify(n)} (${ru}) in: ${JSON.stringify(tables.ru[k]).slice(0, 120)}`); }
+}
 console.log(`${keys.size} texts; ${bad ? bad + ' problems' : 'all translated'}`);
 process.exit(bad ? 1 : 0);

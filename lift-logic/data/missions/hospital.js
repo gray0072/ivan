@@ -47,7 +47,7 @@ addMissions('hospital', [
       { from: 2, to: [1, 5, 6, 7, 8, 9, 10], perMin: 1.1, t0: 0, t1: 220, who: 'patient' },
       { from: [1, 9, 10], to: 2, perMin: 0.68, t0: 0, t1: 200, who: 'nurse' }
     ]),
-    stars: [[{ k: 'share', p: 0.9 }, { k: 'story', id: 'leftBehindMax', n: 1, text: 'At most {n} patient is left behind at the doors', params: { n: 1 } }], { k: 'avgWait', s: 34 }, { k: 'maxWait', s: 65 }],
+    stars: [[{ k: 'share', p: 0.9 }, { k: 'story', id: 'leftBehindMax', n: 1, text: 'At most {n} patient is left behind at the doors|At most {n} patients are left behind at the doors', params: { n: 1 } }], { k: 'avgWait', s: 34 }, { k: 'maxWait', s: 65 }],
     newBlocks: ['holdDoors', 'closeDoors', 'doorway'], concept: 'doors', fact: 'doorDelay',
     hints: ['"hold doors" keeps the doors open longer. When the lift arrives at floor 2, hold the doors for a few seconds — try 4.']
   },
@@ -92,7 +92,7 @@ add floor (floor) to plan`,
       }
       return s;
     })(),
-    stars: [[{ k: 'share', p: 0.9 }, { k: 'story', id: 'wrongWayMax', n: 1, text: 'At most {n} people ride the wrong way first', params: { n: 1 } }], { k: 'avgWait', s: 20 }, { k: 'maxWait', s: 40 }],
+    stars: [[{ k: 'share', p: 0.9 }, { k: 'story', id: 'wrongWayMax', n: 1, text: 'At most {n} person rides the wrong way first|At most {n} people ride the wrong way first', params: { n: 1 } }], { k: 'avgWait', s: 20 }, { k: 'maxWait', s: 40 }],
     newBlocks: ['setArrow'], concept: 'arrow', fact: 'hallLanterns',
     hints: ['When the lift arrives with an empty plan, the arrow is off and everybody gets on. "set arrow to up" lets only those going up on.']
   },
@@ -131,7 +131,7 @@ add floor (floor) to plan`,
     ],
     stars: [{ k: 'share', p: 0.9 }, { k: 'avgWait', s: 17 }, { k: 'maxWait', s: 60 }],
     newBlocks: [], concept: 'groups', fact: 'buffers',
-    hints: ['When the lift stands in the lobby, hold the doors longer — about 6 seconds: the rest of the group is coming.']
+    hints: ['When the lift stands at the entrance, hold the doors longer — about 6 seconds: the rest of the group is coming.']
   },
   {
     kind: 'tiny', name: 'Tiny Hospital',

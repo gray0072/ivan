@@ -63,7 +63,10 @@ const I18N = {
   }
 };
 
-// the text in the current language, with {name} filled in from params
+// the text in the current language, with {name} filled in from params. A text with a count has its plural
+// forms split by '|': English "one|other", Russian "one|few|many", Swedish "one|other"; the form is picked by
+// params.n (else the first number among the params). A number that is not whole gets the language's decimal
+// mark (12.5 → "12,5").
 function tr(s, params) {
   if (s === null || s === undefined) return '';
   let out = String(s);
@@ -71,6 +74,45 @@ function tr(s, params) {
     const t = I18N.tables()[I18N.lang];
     if (t && Object.prototype.hasOwnProperty.call(t, out)) out = t[out];
   }
-  if (params) out = out.replace(/\{(\w+)\}/g, (all, k) => (params[k] !== undefined ? params[k] : all));
+  if (out.indexOf('|') >= 0) out = pluralForm(out.split('|'), pluralCount(params));
+  if (params) out = out.replace(/\{(\w+)\}/g, (all, k) => (params[k] === undefined ? all
+    : typeof params[k] === 'number' && !Number.isInteger(params[k]) ? fmtNum(params[k]) : params[k]));
   return out;
+}
+
+// the number a plural text is chosen by: params.n, else the first param that is a number
+function pluralCount(params) {
+  if (!params) return NaN;
+  const num = (v) => (typeof v === 'number' ? v : typeof v === 'string' && /^\s*[−-]?\d+([.,]\d+)?\s*$/.test(v) ? parseFloat(v.replace('−', '-').replace(',', '.')) : NaN);
+  if (params.n !== undefined && !isNaN(num(params.n))) return num(params.n);
+  for (const k in params) if (!isNaN(num(params[k]))) return num(params[k]);
+  return NaN;
+}
+
+// the form of a plural text for the number, by the language's rule; a missing form falls back to the last one
+function pluralForm(forms, n) {
+  let i;
+  const a = Math.abs(n);
+  if (isNaN(a)) i = forms.length - 1;
+  else if (I18N.lang === 'ru' && forms.length >= 3) {
+    const d = a % 10, h = a % 100;
+    i = a !== Math.floor(a) ? 1 : d === 1 && h !== 11 ? 0 : d >= 2 && d <= 4 && (h < 12 || h > 14) ? 1 : 2;
+  } else i = a === 1 ? 0 : 1;
+  return forms[Math.min(i, forms.length - 1)];
+}
+
+// a name in a program the game gives the player (a variable, a list, an own block, a message of a start program
+// or of the engineer's solution): the tables hold it as "best [name]", so a short word like "next" or "at" never
+// mixes with a text of the screens; a name with no entry stays as it is
+function trName(n) {
+  if (I18N.lang === 'en' || typeof n !== 'string') return n;
+  const t = I18N.tables()[I18N.lang], k = n + ' [name]';
+  return t && Object.prototype.hasOwnProperty.call(t, k) ? t[k] : n;
+}
+// a program from the mission's data with its names in the player's language
+function localProgram(p) { return p && typeof Prog !== 'undefined' ? Prog.rename(p, trName) : p; }
+
+// a quote in the language's own marks: “…” in English, «…» in Russian, ”…” in Swedish
+function quote(s) {
+  return I18N.lang === 'ru' ? '«' + s + '»' : I18N.lang === 'sv' ? '”' + s + '”' : '“' + s + '”';
 }

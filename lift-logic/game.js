@@ -70,7 +70,7 @@ $('clearBtn').addEventListener('click', () => {
     { label: tr('Clear'), cls: 'default', fn: () => {
       Screens.hide();
       if (Runner.state === 'running') Runner.stop();
-      const start = mission.start ? Prog.parse(mission.start) : Prog.empty();
+      const start = mission.start ? localProgram(Prog.parse(mission.start)) : Prog.empty();
       Editor.change(() => { const p = Editor.prog; p.scripts = start.scripts; p.vars = start.vars; p.lists = start.lists; }, true);
     } }, { label: tr('Cancel') }]);
 });

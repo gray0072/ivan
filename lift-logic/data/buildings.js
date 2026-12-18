@@ -19,7 +19,7 @@ const BUILDINGS = [
     rooms: { 1: 'Lobby', 8: 'Ballroom' } },
   { id: 'hospital', chapter: 4, ready: true, name: 'St. Hope Hospital', floors: 10, lift: 'bed', style: 'hospital',
     client: { name: 'Dr. Patel', look: 'doctor', line: 'In a hospital every second counts. Every single one.' },
-    idea: 'Boolean logic, priorities, fairness', wall: '#e6f2f5', trim: '#3f8fa3', sky: '#d4ecf7', paper: 'The St. Hope Bulletin',
+    idea: 'And, or, not; who goes first; fairness', wall: '#e6f2f5', trim: '#3f8fa3', sky: '#d4ecf7', paper: 'The St. Hope Bulletin',
     rooms: { 1: 'Entrance', 2: 'Physiotherapy', 4: 'Surgery', 9: 'Wards', 10: 'Wards' } },
   { id: 'office', chapter: 5, ready: true, name: 'Glass Tower', floors: 16, lift: 'fast', style: 'office',
     client: { name: 'Mr. Bigwig', look: 'boss', line: 'Two lifts, sixteen floors, zero excuses.' },
@@ -37,7 +37,7 @@ const BUILDINGS = [
     client: { name: 'Mr. Russo', look: 'super', line: 'A hundred and two floors, and every New Yorker is in a hurry.' },
     idea: 'Zones, express trips, sorting, SCAN', wall: '#e9e0cf', trim: '#6d5a3f', sky: '#bcd7ee', paper: 'The Empire Express',
     rooms: { 1: 'Lobby', 86: 'Observatory', 102: 'Top deck' } },
-  { id: 'burj', chapter: 9, ready: false, name: 'Burj Khalifa, Dubai', floors: 160, idea: 'Double-deck, destination dispatch', style: 'tower' },
+  { id: 'burj', chapter: 9, ready: false, name: 'Burj Khalifa, Dubai', floors: 160, idea: 'Two-deck cabins, choose your floor first', style: 'tower' },
   { id: 'skyhook', chapter: 10, ready: false, name: 'Skyhook, the space elevator', floors: 5, idea: 'Everything together', style: 'space' }
 ];
 

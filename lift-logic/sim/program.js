@@ -48,6 +48,21 @@ const Prog = (() => {
     };
     for (const s of p.scripts) s.blocks.forEach((b) => visitBlock(b, s.blocks));
   }
+  // a copy of the program with its own names (variables, lists, messages, own blocks) passed through fn: a start
+  // program or the engineer's solution shown in the player's language (core/i18n.js localProgram)
+  function rename(p, fn) {
+    const q = clone(p);
+    const nm = (n) => (typeof n === 'string' ? fn(n) || n : n);
+    for (const v of q.vars) v.name = nm(v.name);
+    for (const l of q.lists) l.name = nm(l.name);
+    walk(q, (b) => {
+      if (b.op === 'var' || b.op === 'list') b.args[0] = nm(b.args[0]);
+      if (b.op === 'define' || b.op === 'call') b.name = nm(b.name);
+      const d = BLOCK[b.op];
+      if (d && d.slots) d.slots.forEach((s, k) => { if (s === 'var' || s === 'list' || s === 'msg') b.args[k] = nm(b.args[k]); });
+    });
+    return q;
+  }
   function count(p) {
     let n = 0;
     walk(p, (b) => { if (b.op !== 'param' && b.op !== 'paramB') n++; });
@@ -298,7 +313,7 @@ const Prog = (() => {
     return fillJs(d.js, b);
   }
   function ident(name) {
-    const s = String(name || '_').replace(/[^\w$]+/g, '_');
+    const s = String(name || '_').replace(/[^\p{L}\p{N}_$]+/gu, '_');
     return /^\d/.test(s) ? '_' + s : s;
   }
   function fillJs(tpl, b) {
@@ -345,5 +360,5 @@ const Prog = (() => {
     return lines;
   }
 
-  return { newId, empty, clone, renew, walk, count, find, ops, diff, parse, toText, tokens };
+  return { newId, empty, clone, renew, walk, rename, count, find, ops, diff, parse, toText, tokens };
 })();

@@ -25,7 +25,7 @@ addMissions('mall', [
     flows: MALL_DAY(6, 2, 1.5, 220),
     stars: [{ k: 'share', p: 0.9 }, { k: 'avgWait', s: 9 }, { k: 'maxWait', s: 30 }],
     newBlocks: ['mod', 'round', 'join'], concept: 'negative', fact: 'basements',
-    hints: ['People come from all three car park levels and the street, so a lift sent back to the lobby often drives for nothing — let an idle lift stay where it is.',
+    hints: ['People come from all three car park levels and the street, so a lift sent back to the entrance often drives for nothing — let an idle lift stay where it is.',
       'Floors below the street have negative numbers: −1, −2, −3. The nearest lift takes the call (a busy one counts as further away), and the lifts stop on the way.']
   },
   {
@@ -59,7 +59,7 @@ addMissions('mall', [
       return s;
     })(),
     flows: [{ from: 1, to: SHOPS, perMin: 0.6, t0: 0, t1: 240, who: 'teen' }],
-    stars: [{ k: 'share', p: 0.9 }, { k: 'story', id: 'fullStopsMax', n: 3, text: 'A full lift stops for nothing at most {n} times', params: { n: 3 } }, { k: 'avgWait', s: 16 }],
+    stars: [{ k: 'share', p: 0.9 }, { k: 'story', id: 'fullStopsMax', n: 3, text: 'A full lift stops for nothing at most once|A full lift stops for nothing at most {n} times', params: { n: 3 } }, { k: 'avgWait', s: 16 }],
     newBlocks: [], concept: 'room', fact: 'cartWalkways',
     hints: ['"load %" says how full the lift is. A cart needs 20 % of the room, so a lift more than 80 % full has no room for one.',
       'In "when I\'m about to pass floor", stop for a call only when the load is 80 % or less (a button inside: always). When the doors close with room left, add the floors with a lit call again.']
@@ -71,7 +71,7 @@ addMissions('mall', [
     lifts: MALL_LIFTS,
     schedule: [TOMMY(15, 1), TOMMY(60, -2), TOMMY(105, 1), TOMMY(150, -1), TOMMY(195, -3)],
     flows: MALL_DAY(4, 2, 1.5, 220),
-    stars: [{ k: 'share', p: 0.9 }, { k: 'story', id: 'prankStopsMax', n: 4, text: "At most {n} stops for Tommy's buttons", params: { n: 4 } }, { k: 'avgWait', s: 13 }],
+    stars: [{ k: 'share', p: 0.9 }, { k: 'story', id: 'prankStopsMax', n: 4, text: "At most {n} stop for Tommy's buttons|At most {n} stops for Tommy's buttons", params: { n: 4 } }, { k: 'avgWait', s: 13 }],
     newBlocks: ['buttonsCount', 'cancelButtons', 'forEach'], concept: 'antiNuisance', fact: 'antiNuisance',
     hints: ['"buttons pressed inside" counts the lit buttons. Many buttons and an almost empty lift? That is Tommy: take those floors out of the plan and "cancel buttons inside" — the real riders press their floor again.',
       'In "when doors close": if more than 3 buttons are lit and "load %" < 50, go "for each f from −3 to 5" (skip 0) and remove f from the plan where its button is lit and nobody calls there; then "cancel buttons inside".']
@@ -148,7 +148,7 @@ if <not <(current floor) = ((0) − (my number))>> then
       { from: [1, -1, -2], to: 4, perMin: 18, t0: 120, t1: 160, who: [['shopper', 2], ['teen', 1]] },
       { from: 4, to: PARK, perMin: 6, t0: 170, t1: 300, who: 'shopper' }
     ]),
-    stars: [{ k: 'share', p: 0.9 }, { k: 'story', id: 'prankStopsMax', n: 4, text: "At most {n} stops for Tommy's buttons", params: { n: 4 } }, { k: 'avgWait', s: 16 }],
+    stars: [{ k: 'share', p: 0.9 }, { k: 'story', id: 'prankStopsMax', n: 4, text: "At most {n} stop for Tommy's buttons|At most {n} stops for Tommy's buttons", params: { n: 4 } }, { k: 'avgWait', s: 16 }],
     newBlocks: [], concept: 'exam', fact: 'firstEscalator',
     hints: ['Everything at once: the nearest working lift takes the call, a nearly full lift passes by, Tommy\'s buttons get cancelled, and at 9:59 the lifts wait at the entrances.']
   }

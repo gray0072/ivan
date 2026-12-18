@@ -50,8 +50,8 @@ const Results = (() => {
     $('resultTable').innerHTML = '<tr><th></th><th>' + tr('You') + '</th><th>' + (eng ? tr('Engineer') : '') + '</th></tr>' +
       row(tr('Stars'), stars + ' ★', eng ? eng.stars + ' ★' : undefined) +
       row(tr('Delivered'), st.delivered + ' / ' + st.total, eng ? eng.delivered + ' / ' + eng.total : undefined) +
-      row(tr('Average wait'), fmtNum(st.avgWait) + ' s', eng ? fmtNum(eng.avgWait) + ' s' : undefined) +
-      row(tr('Longest wait'), fmtNum(st.maxWait) + ' s', eng ? fmtNum(eng.maxWait) + ' s' : undefined) +
+      row(tr('Average wait'), fmtSec(st.avgWait), eng ? fmtSec(eng.avgWait) : undefined) +
+      row(tr('Longest wait'), fmtSec(st.maxWait), eng ? fmtSec(eng.maxWait) : undefined) +
       row(tr('Energy'), st.energy + ' ⚡', eng ? eng.energy + ' ⚡' : undefined) +
       row(tr('Blocks'), String(st.blocks), eng ? String(eng.blocks) : undefined) +
       (st.gaveUp ? row(tr('Gave up'), String(st.gaveUp)) : '') +
@@ -61,7 +61,7 @@ const Results = (() => {
     chart(st);
     notes(r);
     const jokes = opts.cheated || r.stopped ? [] : Jokes.forRun(r, stars, judged.pass);
-    $('resultJokes').innerHTML = jokes.map((j) => '<p><span class="jicon">' + j.icon + '</span><i>“' + escapeHtml(j.text) + '”</i>' + (j.name ? ' <span class="jwho">— ' + escapeHtml(j.name) + '</span>' : '') + '</p>').join('');
+    $('resultJokes').innerHTML = jokes.map((j) => '<p><span class="jicon">' + j.icon + '</span><i>' + escapeHtml(quote(j.text)) + '</i>' + (j.name ? ' <span class="jwho">— ' + escapeHtml(j.name) + '</span>' : '') + '</p>').join('');
     $('resultCard').innerHTML = (saved.card ? museumCard(saved.card, true) : '') + (judged.pass && !MISSIONS[MISSIONS.indexOf(m) + 1] ? endCard(m) : '');
     $('resultCheat').hidden = !opts.cheated;
     $('resultHint').hidden = !capped;
@@ -92,7 +92,7 @@ const Results = (() => {
     if (!ws.length) { el.innerHTML = ''; return; }
     const max = Math.max(10, ...ws.map((w) => w.wait));
     el.innerHTML = '<div class="bars">' + ws.map((w, k) => '<span class="bar' + (w.state === 'gaveup' || w.furious ? ' bad' : '') + '" data-k="' + k + '" style="height:' +
-      Math.max(4, Math.round(100 * w.wait / max)) + '%" title="' + escapeHtml(w.name + ': ' + fmtNum(w.wait) + ' s') + '"></span>').join('') + '</div>' +
+      Math.max(4, Math.round(100 * w.wait / max)) + '%" title="' + escapeHtml(tr(w.name) + ': ' + fmtSec(w.wait)) + '"></span>').join('') + '</div>' +
       '<p class="fine">' + tr('Each bar is one person\'s wait. Tap a bar to see that moment.') + '</p>';
     el.querySelectorAll('.bar').forEach((b) => b.addEventListener('click', () => {
       const w = ws[+b.dataset.k];
@@ -105,6 +105,7 @@ const Results = (() => {
     const list = r.stopped ? [] : Inspector.notes(r);
     $('resultNotes').innerHTML = list.length ? '<p class="label">' + tr('The Inspector') + '</p>' + list.map((n, k) => {
       const params = Object.assign({}, n.params);
+      if (n.params.name) params.name = tr(n.params.name);
       if (n.params.msg) params.msg = tr(n.params.msg, n.params.msgParams);
       if (n.params.star) params.star = tr(n.params.star, n.params.starParams);
       let extra = '';

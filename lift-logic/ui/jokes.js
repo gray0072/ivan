@@ -11,11 +11,18 @@
 
 const Jokes = (() => {
   function pick(list, h) { return list[h % list.length]; }
+  // the lines a run can have: Grandpa Gears, the client and any neighbour speak anywhere; a character (Grandma
+  // Rosa, Tommy, a bellboy, a kid…) only on a day they are in. A list with no such line keeps them all
+  function fits(list, r) {
+    const there = (w) => w === 'gears' || w === 'client' || w === 'neighbour' || r.people.some((p) => p.who === w);
+    const ok = list.filter((e) => there(e[0]));
+    return ok.length ? ok : list;
+  }
   function who(w, m) {
-    if (w === 'gears') return { icon: '👴', name: 'Grandpa Gears' };
-    if (w === 'client') return { icon: '💬', name: BUILDING[m.building].client.name };
+    if (w === 'gears') return { icon: '👴', name: tr('Grandpa Gears') };
+    if (w === 'client') return { icon: '💬', name: tr(BUILDING[m.building].client.name) };
     const c = PEOPLE[w] || PEOPLE.neighbour;
-    return { icon: '💬', name: c.name || '' };
+    return { icon: '💬', name: c.name ? tr(c.name) : '' };
   }
   function line(entry, params, m) {
     const w = who(entry[0], m);
@@ -31,15 +38,15 @@ const Jokes = (() => {
     const longest = st.waits.reduce((a, b) => (!a || b.wait > a.wait ? b : a), null);
     const gave = r.people.find((p) => p.state === 'gaveup' || p.furious);
     let first = null;
-    if (gave) first = line(pick(JOKES.gaveUp, h), { name: gave.name }, m);
-    else if (longest && longest.wait >= JOKE.longWait) first = line(pick(JOKES.longWait, h), { name: longest.name, s: Math.round(longest.wait), f: longest.from }, m);
-    else if (st.emptyTrips >= JOKE.emptyTrips) first = line(pick(JOKES.emptyTrips, h), { n: st.emptyTrips }, m);
-    else if (st.fullStops >= JOKE.fullPass) first = line(pick(JOKES.fullPass, h), {}, m);
-    else if (st.pranks > 0) first = line(pick(JOKES.prank, h), {}, m);
-    else if (st.wrongWay >= JOKE.wrongWay) first = line(pick(JOKES.wrongWay, h), { n: st.wrongWay }, m);
-    else if (st.says >= JOKE.says) first = line(pick(JOKES.says, h), { n: st.says }, m);
-    else if (pass && stars >= 3) first = line(pick(JOKES.perfect, h), {}, m);
-    else if (pass) first = line(pick(JOKES.good, h), {}, m);
+    if (gave) first = line(pick(fits(JOKES.gaveUp, r), h), { name: tr(gave.name) }, m);
+    else if (longest && longest.wait >= JOKE.longWait) first = line(pick(fits(JOKES.longWait, r), h), { name: tr(longest.name), s: Math.round(longest.wait), f: longest.from }, m);
+    else if (st.emptyTrips >= JOKE.emptyTrips) first = line(pick(fits(JOKES.emptyTrips, r), h), { n: st.emptyTrips }, m);
+    else if (st.fullStops >= JOKE.fullPass) first = line(pick(fits(JOKES.fullPass, r), h), {}, m);
+    else if (st.pranks > 0) first = line(pick(fits(JOKES.prank, r), h), {}, m);
+    else if (st.wrongWay >= JOKE.wrongWay) first = line(pick(fits(JOKES.wrongWay, r), h), { n: st.wrongWay }, m);
+    else if (st.says >= JOKE.says) first = line(pick(fits(JOKES.says, r), h), { n: st.says }, m);
+    else if (pass && stars >= 3) first = line(pick(fits(JOKES.perfect, r), h), {}, m);
+    else if (pass) first = line(pick(fits(JOKES.good, r), h), {}, m);
     if (first) out.push(first);
     // a moment of the day, else the building's own line
     const has = (who) => r.people.some((p) => p.who === who && p.state === 'done');
@@ -63,7 +70,7 @@ const Jokes = (() => {
     // the newspaper's third line: the building's own (another one than above), else a good-run line
     if (count >= 3 && pass) {
       const own = (BUILDING_LINES[m.building] || []).map((e) => line(e, {}, m)).filter((l) => !out.some((o) => o.text === l.text));
-      const more = own.length ? own : JOKES.good.map((e) => line(e, {}, m)).filter((l) => !out.some((o) => o.text === l.text));
+      const more = own.length ? own : fits(JOKES.good, r).map((e) => line(e, {}, m)).filter((l) => !out.some((o) => o.text === l.text));
       if (more.length) out.push(more[(h >>> 7) % more.length]);
     }
     return out;
@@ -81,8 +88,8 @@ const Jokes = (() => {
     return '<div class="paperName">' + escapeHtml(tr(b.paper || b.name)) + '</div>' +
       '<div class="paperDate">' + tr('Special edition') + ' · ' + escapeHtml(tr(m.name)) + '</div>' +
       '<h2 class="headline">' + escapeHtml(head) + '</h2>' +
-      '<div class="paperCols"><div>' + lines.map((l) => '<p><i>“' + escapeHtml(l.text) + '”</i>' + (l.name ? ' — ' + escapeHtml(l.name) : '') + '</p>').join('') + '</div>' +
-      '<div>' + (star ? '<canvas class="paperPhoto" width="480" height="300"></canvas><p class="paperCaption">' + escapeHtml(tr('Lifty and {name}', { name: star.name })) + '</p>' : '') + '<p><b>' + escapeHtml(tr(b.client.name)) + ':</b> ' + escapeHtml(tr('"Lifty is the best thing that happened to this building."')) + '</p>' +
+      '<div class="paperCols"><div>' + lines.map((l) => '<p><i>' + escapeHtml(quote(l.text)) + '</i>' + (l.name ? ' — ' + escapeHtml(l.name) : '') + '</p>').join('') + '</div>' +
+      '<div>' + (star ? '<canvas class="paperPhoto" width="480" height="300"></canvas><p class="paperCaption">' + escapeHtml(tr('Lifty and {name}', { name: tr(star.name) })) + '</p>' : '') + '<p><b>' + escapeHtml(tr(b.client.name)) + ':</b> ' + escapeHtml(tr('"Lifty is the best thing that happened to this building."')) + '</p>' +
       // a building that is not built yet is not teased: it is still under construction
       (next ? '<p class="fine">' + (next.ready ? tr('Tomorrow\'s forecast: big things at {b}.', { b: tr(next.name) }) : tr('{b} is still being built. To be continued…', { b: tr(next.name) })) + '</p>' : '') + '</div></div>';
   }

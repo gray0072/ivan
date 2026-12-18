@@ -142,7 +142,8 @@ const Screens = (() => {
       card.appendChild(cv);
       const info = document.createElement('div');
       const ms = buildingMissions(b.id);
-      const cond = !b.ready ? tr('🚧 Under construction — coming in an update') : !open ? tr('🔒 Pass the exam of the building before') : '';
+      const before = BUILDINGS.find((x) => x.chapter === b.chapter - 1);
+      const cond = !b.ready ? tr('🚧 Under construction — coming in an update') : !open ? tr('🔒 Pass the {b} exam first', { b: before ? tr(before.name) : '' }) : '';
       info.innerHTML = '<b>' + b.chapter + '. ' + escapeHtml(tr(b.name)) + '</b><span class="fine">' + escapeHtml(tr(b.idea)) + '</span>' +
         (ms.length ? '<span class="starsSmall">★ ' + Progress.buildingStars(b.id) + ' / ' + ms.length * 3 + '</span>' : '') +
         (cond ? '<span class="cond">' + cond + '</span>' : '');
@@ -157,7 +158,7 @@ const Screens = (() => {
   function renderBuilding(id) {
     const b = BUILDING[id];
     $('bName').textContent = tr(b.name);
-    $('bLine').textContent = '“' + tr(b.client.line) + '” — ' + tr(b.client.name);
+    $('bLine').textContent = quote(tr(b.client.line)) + ' — ' + tr(b.client.name);
     $('bIdea').textContent = tr('You learn: {idea}', { idea: tr(b.idea) });
     Art.portrait($('clientFace'), b.client.look);
     const path = $('missionPath');
@@ -231,7 +232,7 @@ const Screens = (() => {
   $('briefStart').addEventListener('click', () => {
     const m = brief;
     let prog = Progress.program(m.id);
-    if (!prog && m.start) prog = Prog.parse(m.start);
+    if (!prog && m.start) prog = localProgram(Prog.parse(m.start));
     if (!prog && !$('briefChoice').hidden && $('startLast').classList.contains('on')) prog = Prog.renew(lastOfBuilding(m));
     call('start', m, prog || Prog.parse('when ▶ clicked'));
   });

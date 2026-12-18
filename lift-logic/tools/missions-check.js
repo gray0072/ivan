@@ -63,7 +63,7 @@ const out = vm.runInContext(`(() => {
     for (const d of DIFFICULTY_ORDER) {
       const res = simulate(m, prog, d);
       const st = res.stats;
-      r.diffs[d] = { stars: res.judged.stars, lines: res.judged.lines.map((l) => l.parts.map((p) => (p.ok ? '✓ ' : '✗ ') + p.key.replace(/\\{(\\w+)\\}/g, (a, k) => (p.params || {})[k]) + ' [' + p.value + ']').join(' + ')),
+      r.diffs[d] = { stars: res.judged.stars, lines: res.judged.lines.map((l) => l.parts.map((p) => (p.ok ? '✓ ' : '✗ ') + p.key.split('|').pop().replace(/\\{(\\w+)\\}/g, (a, k) => (p.params || {})[k]) + ' [' + p.value + ']').join(' + ')),
         avgWait: +st.avgWait.toFixed(1), maxWait: +st.maxWait.toFixed(1), energy: st.energy, blocks: st.blocks,
         delivered: st.delivered + '/' + st.total, gaveUp: st.gaveUp, furious: st.furious, time: Math.round(st.time), errors: marks(res.run).length,
         notes: Inspector.notes(res.run).map((n) => n.key) };

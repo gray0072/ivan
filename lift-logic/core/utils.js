@@ -36,10 +36,16 @@ function fmtClock(min) {
   min = ((Math.floor(min) % 1440) + 1440) % 1440;
   return String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0');
 }
-// a number for a stat: one decimal when it has one
+// a number for a stat: one decimal when it has one, with the language's decimal mark (a comma in Russian and
+// Swedish; a point where there is no language, as in the tools)
 function fmtNum(v) {
   if (typeof v !== 'number' || !isFinite(v)) return String(v);
-  return Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : v.toFixed(1);
+  const s = Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : v.toFixed(1);
+  return typeof I18N !== 'undefined' && I18N.lang !== 'en' ? s.replace('.', ',') : s;
+}
+// seconds for a stat: "14.4 s", "14,4 с", "14,4 s"
+function fmtSec(v) {
+  return typeof tr === 'function' ? tr('{s} s', { s: fmtNum(v) }) : fmtNum(v) + ' s';
 }
 
 // amt < 0 darkens toward black, amt > 0 lightens toward white

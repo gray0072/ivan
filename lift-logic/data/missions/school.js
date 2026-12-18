@@ -100,7 +100,7 @@ forever
     brief: ['A real lift goes all the way up, then all the way down.', 'On the way up it stops for ▲ calls, on the way down for ▼ calls.'],
     goal: 'Serve the ▲ calls going up and the ▼ calls going down.',
     flows: [{ from: 'any', to: 'any', perMin: 5, t0: 0, t1: 170, who: [['kid', 5], ['teacher', 2]] }],
-    stars: [{ k: 'all' }, { k: 'avgWait', s: 13 }, { k: 'story', id: 'wrongWayMax', n: 3, text: 'At most {n} people ride the wrong way first', params: { n: 3 } }],
+    stars: [{ k: 'all' }, { k: 'avgWait', s: 13 }, { k: 'story', id: 'wrongWayMax', n: 3, text: 'At most {n} person rides the wrong way first|At most {n} people ride the wrong way first', params: { n: 3 } }],
     newBlocks: ['myDir', 'doorsOpen'], concept: 'sweep', fact: 'collective',
     hints: ['Go up checking the ▲ calls, then come down checking the ▼ calls. At every floor check the button inside too.', 'Floors 1 to 4: a ▲ call or the button inside. Floor 5: any call or the button. Then floors 4 down to 2: a ▼ call or the button.']
   },

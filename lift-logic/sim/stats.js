@@ -57,7 +57,7 @@ const Stats = {
       const served = r.log.filter((e) => e.type === 'emergencyServed');
       const all = r.log.filter((e) => e.type === 'emergency').length;
       const worst = served.reduce((m, e) => Math.max(m, e.waited), 0);
-      return { ok: served.length === all && worst <= c.s + 1e-9, value: fmtNum(worst) + ' s' };
+      return { ok: served.length === all && worst <= c.s + 1e-9, value: fmtSec(worst) };
     },
     // the people of a given character were all delivered
     delivered(r, c) {
@@ -76,7 +76,7 @@ const Stats = {
       const ps = r.people.filter((p) => p.who === c.who && p.state === 'done');
       const worst = ps.reduce((m, p) => Math.max(m, p.tOff - p.tBoard), 0);
       const all = r.people.filter((p) => p.who === c.who).length;
-      return { ok: all > 0 && ps.length === all && worst <= c.s + 1e-9, value: fmtNum(worst) + ' s' };
+      return { ok: all > 0 && ps.length === all && worst <= c.s + 1e-9, value: fmtSec(worst) };
     },
     // slow walkers left behind by doors that closed while they were on their way
     leftBehindMax(r, c) { return { ok: r.counters.leftBehind <= c.n, value: String(r.counters.leftBehind) }; },
@@ -115,12 +115,12 @@ const Stars = {
       case 'share': return { key: 'Deliver at least {p}% of the people', params: { p: Math.round(c.p * 100) } };
       // a furious rider (a trip too long for the stairs) counts as one who gave up
       case 'noGaveUp': return { key: 'Nobody gives up or gets furious' };
-      case 'gaveUpMax': return { key: 'At most {n} give up or get furious', params: { n: c.n } };
+      case 'gaveUpMax': return { key: 'At most {n} gives up or gets furious|At most {n} give up or get furious', params: { n: c.n } };
       case 'avgWait': return { key: 'Average wait ≤ {s} s', params: { s: c.s } };
       case 'maxWait': return { key: 'Longest wait ≤ {s} s', params: { s: c.s } };
       case 'energy': return { key: 'Energy ≤ {e} ⚡', params: { e: c.e } };
-      case 'blocks': return { key: 'At most {n} blocks', params: { n: c.n } };
-      case 'emptyMax': return { key: c.n ? 'At most {n} empty trips' : 'No empty trips', params: { n: c.n } };
+      case 'blocks': return { key: 'At most {n} block|At most {n} blocks', params: { n: c.n } };
+      case 'emptyMax': return { key: c.n ? 'At most {n} empty trip|At most {n} empty trips' : 'No empty trips', params: { n: c.n } };
       case 'within': return { key: 'Everyone delivered within {s} s', params: { s: c.s } };
       case 'story': return { key: c.text, params: c.params || {} };
       default: return { key: c.k };
@@ -143,12 +143,12 @@ const Stars = {
       case 'share': return { ok: st.delivered >= Math.ceil(st.total * c.p), value: st.delivered + ' / ' + st.total };
       case 'noGaveUp': return { ok: st.gaveUp === 0 && st.furious === 0, value: String(st.gaveUp + st.furious) };
       case 'gaveUpMax': return { ok: st.gaveUp + st.furious <= c.n, value: String(st.gaveUp + st.furious) };
-      case 'avgWait': return { ok: st.avgWait <= c.s + 1e-9, value: fmtNum(st.avgWait) + ' s' };
-      case 'maxWait': return { ok: st.maxWait <= c.s + 1e-9, value: fmtNum(st.maxWait) + ' s' };
+      case 'avgWait': return { ok: st.avgWait <= c.s + 1e-9, value: fmtSec(st.avgWait) };
+      case 'maxWait': return { ok: st.maxWait <= c.s + 1e-9, value: fmtSec(st.maxWait) };
       case 'energy': return { ok: st.energy <= c.e, value: st.energy + ' ⚡' };
       case 'blocks': return { ok: st.blocks <= c.n, value: String(st.blocks) };
       case 'emptyMax': return { ok: st.emptyTrips <= (c.n || 0), value: String(st.emptyTrips) };
-      case 'within': return { ok: st.delivered === st.total && st.time <= c.s + 1e-9, value: fmtNum(st.time) + ' s' };
+      case 'within': return { ok: st.delivered === st.total && st.time <= c.s + 1e-9, value: fmtSec(st.time) };
       case 'story': return Stats.story[c.id](r, c);
       default: return { ok: false, value: '?' };
     }

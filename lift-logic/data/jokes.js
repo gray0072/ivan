@@ -19,7 +19,7 @@ const JOKES = {
     ['neighbour', '{name} waited {s} seconds. Finished a book. Started the sequel.'],
     ['neighbour', '{name} waited so long, they learned to knit.'],
     ['gears', '{name} waited {s} seconds on floor {f}. That\'s a lot of elevator music.'],
-    ['client', '{name} grew a beard waiting on floor {f}. Even though it\'s a kid.'],
+    ['client', '{name} waited on floor {f} so long, the potted plant grew a new leaf.'],
     ['neighbour', '{name}: "I pressed the button. I pressed it again. I\'m still pressing it."']
   ],
   emptyTrips: [
@@ -88,7 +88,7 @@ const MOMENTS = {
   prankster: [['prankster', 'I pressed ALL the buttons and the lift just… ignored me. Not fair!'], ['gears', 'Tommy has met his match: a lift that can count.']],
   wind: [['tourist', 'The wind blew my hat off at the top. The lift was faster than the hat.'], ['gears', 'A storm at the top, and every visitor came down dry. Well done.']],
   closing: [['client', 'Everybody down in time for the show. Bravo, Lifty!'], ['tourist', 'They closed the top, and the lift was already waiting for us. Magic!']],
-  transfer: [['tourist', 'I changed lifts halfway up, and the second one was already there.'], ['gears', '{n} people changed lifts today. Nobody got lost. Mostly.']]
+  transfer: [['tourist', 'I changed lifts halfway up, and the second one was already there.'], ['gears', '{n} person changed lifts today. Nobody got lost. Mostly.|{n} people changed lifts today. Nobody got lost. Mostly.']]
 };
 
 // lines that belong to a building (its people and places)

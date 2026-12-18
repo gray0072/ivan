@@ -15,7 +15,8 @@ const Hints = (() => {
   function diff() { return DIFFICULTY[Screens.difficulty]; }
   function can2() { return fails >= diff().hint2 || (Date.now() - since) / 60000 >= HINT2_MINUTES; }
   function can3() { return fails >= diff().hint3; }
-  function solution() { return SOLUTIONS[m.id] ? Prog.parse(SOLUTIONS[m.id]) : null; }
+  // the engineer's solution, its names in the player's language
+  function solution() { return SOLUTIONS[m.id] ? localProgram(Prog.parse(SOLUTIONS[m.id])) : null; }
 
   function open() {
     if (!m) return;
@@ -26,9 +27,9 @@ const Hints = (() => {
     if (c) parts.push('<div class="concept small"><b>' + tr('Grandpa Gears:') + ' ' + escapeHtml(tr(c.title)) + '</b><p>' + escapeHtml(tr(c.text)) + '</p></div>');
     const buttons = [];
     if (can2()) buttons.push({ label: tr('💡 Hint 2'), fn: hint2 });
-    else parts.push('<p class="fine">' + tr('Hint 2 opens after {n} runs that did not pass, or in a few minutes.', { n: diff().hint2 }) + '</p>');
+    else parts.push('<p class="fine">' + tr('Hint 2 opens after {n} run that did not pass, or in a few minutes.|Hint 2 opens after {n} runs that did not pass, or in a few minutes.', { n: diff().hint2 }) + '</p>');
     if (can3()) buttons.push({ label: tr('💡 Hint 3'), fn: ask3 });
-    else if (can2()) parts.push('<p class="fine">' + tr('Hint 3 opens after {n} runs that did not pass.', { n: diff().hint3 }) + '</p>');
+    else if (can2()) parts.push('<p class="fine">' + tr('Hint 3 opens after {n} run that did not pass.|Hint 3 opens after {n} runs that did not pass.', { n: diff().hint3 }) + '</p>');
     buttons.push({ label: tr('OK'), cls: 'default' });
     Slots.info(tr('Hints'), parts.join(''), buttons);
   }

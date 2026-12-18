@@ -93,10 +93,12 @@ const Hud = (() => {
     const c = PEOPLE[p.who] || PEOPLE.neighbour;
     const waited = Math.round(run.t - p.t0);
     const moods = ['🙂', '😐', '😟', '😠'];
-    $('card').innerHTML = '<b>' + escapeHtml(p.name) + ' ' + moods[p.mood] + '</b>' +
+    // a rider (or someone already there) says the happy line, an unhappy one the angry line
+    const said = p.mood >= 2 ? c.angry : p.tBoard !== null && p.tBoard !== undefined && c.happy ? c.happy : c.line;
+    $('card').innerHTML = '<b>' + escapeHtml(tr(p.name)) + ' ' + moods[p.mood] + '</b>' +
       '<div>' + tr('Floor {a} → floor {b}', { a: p.from, b: p.to }) + '</div>' +
       '<div>' + tr('Waiting {s} s', { s: waited }) + (p.furious ? ' · ' + tr('furious!') : '') + '</div>' +
-      '<div class="quote">“' + escapeHtml(tr(p.mood >= 2 ? c.angry : c.line)) + '”</div>' +
+      '<div class="quote">' + escapeHtml(quote(tr(said))) + '</div>' +
       (View.st.eyes ? '<div class="fine">' + tr('The lift can\'t see this person — only the button they pressed.') + '</div>' : '');
     placeCard(x, y);
   }
@@ -106,7 +108,7 @@ const Hud = (() => {
       (!L.working ? '<div class="warn">' + tr('Out of order') + '</div>' : L.failing ? '<div class="warn">' + tr('Going out of order soon') + '</div>' : '') +
       '<div>' + tr('Floor {f}, {d}', { f: Lift.floor(L), d: tr(Lift.direction(L)) }) + '</div>' +
       '<div>' + tr('Plan: {p}', { p: L.plan.length ? L.plan.join(', ') : tr('empty') }) + '</div>' +
-      '<div>' + (L.riders.length === 1 ? tr('Load {p}% (1 person)', { p: Lift.loadPct(L) }) : tr('Load {p}% ({n} people)', { p: Lift.loadPct(L), n: L.riders.length })) + '</div>' +
+      '<div>' + tr('Load {p}% ({n} person)|Load {p}% ({n} people)', { p: Lift.loadPct(L), n: L.riders.length }) + '</div>' +
       '<div>' + tr('Buttons inside: {b}', { b: L.cabin.size ? [...L.cabin].join(', ') : '—' }) + '</div>' +
       (vars ? '<div>' + vars + '</div>' : '');
     placeCard(x, y);

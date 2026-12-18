@@ -35,7 +35,7 @@ when call button pressed (floor) (direction) #lock`,
     hints: ['Two scripts: one starts with "when call button pressed", one with "when button pressed inside". Both add their floor to the plan.']
   },
   {
-    kind: 'build', name: 'Counting Guests',
+    kind: 'build', name: 'Counting Stops',
     brief: ['The concierge wants to know how many stops the lift makes today.', 'Make a variable called "stops" and count every arrival.'],
     goal: 'Serve the guests and count the stops in the variable "stops".',
     flows: HOTEL_DAY(2, 1.5, 0.6, 140),
@@ -96,7 +96,7 @@ add floor (floor) to plan`,
     brief: ['The lift went 1 → 8 → 2 → 7 this morning. The guests got seasick.', 'Put the floors in a better order!'],
     goal: 'Serve everyone with a short average wait.',
     flows: HOTEL_DAY(3, 3, 1.5, 160),
-    stars: [{ k: 'all' }, { k: 'story', id: 'wrongWayMax', n: 2, text: 'At most {n} people ride the wrong way first', params: { n: 2 } }, { k: 'avgWait', s: 21 }],
+    stars: [{ k: 'all' }, { k: 'story', id: 'wrongWayMax', n: 2, text: 'At most {n} person rides the wrong way first|At most {n} people ride the wrong way first', params: { n: 2 } }, { k: 'avgWait', s: 21 }],
     newBlocks: [], concept: 'order', fact: 'oneTwoChimes',
     hints: ['Stopping on the way already helps a lot. A new floor that lies between the lift and the first floor of the plan can also go first in the plan.', 'Read "item (1) of plan" only when "plan length" is more than 0: an empty plan has no item 1.']
   },
