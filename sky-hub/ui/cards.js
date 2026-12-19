@@ -24,7 +24,7 @@ const Cards = (() => {
   const ICON = {
     runway: '🛬', terminal: '🏢', standC: '🛩️', standE: '🛩️', standF: '🛩️', towerS: '🗼', towerL: '🗼', fire: '🚒',
     fuel: '⛽', snowDepot: '❄️', deice: '❄️', bagHall: '🧳', bagSystem: '🧳', power: '⚡', solar: '☀️', parking: '🚗',
-    parkingL: '🚗', busStop: '🚌', rail: '🚆', cargo: '📦', hotel: '🏨', offices: '🏢'
+    parkingL: '🚗', busStop: '🚌', rail: '🚆', cargo: '📦', hotel: '🏨', offices: '🏢', tunnel: '🛣️'
   };
   // a runway's pavement: 0 new … 1 worn out (sim/meters.js risks: from the month it was built or resurfaced)
   const wear = (r) => clamp((game.month - (r.since || 0)) / SAFETY_WEAR_MONTHS, 0, 1);
@@ -139,6 +139,9 @@ const Cards = (() => {
       html += row(tr('Fire category'), Construction.working(b) ? cat : tr('{n} when it is built', { n: cat }));    // (round 9 · 26)
     } else if (b.type === 'fuel' && !b.build) {
       html += fuelRows();
+    } else if (b.type === 'tunnel') {
+      html += row(tr('Under the ground'), tr('{n} tile|{n} tiles', { n: b.len }));
+      html += row(tr('Roads at its ends'), tr('{n} of 2', { n: tunnelRoadEnds(b) }));
     }
     // (round 6 · group 3) what it gives now and whether one more is needed (a car park: its income and costs)
     html += BuildInfoUI.cardHtml(b);
@@ -224,6 +227,12 @@ const Cards = (() => {
     }
     // a terminal's next size: a button when the rank opens it (unless it is the best action, at the top)
     if (b.type === 'terminal' && b.size < 2 && game.rank >= TERMINALS[b.kind][b.size + 1].unlock && !(best && best.kind === 'expand')) html += expandHtml(b);
+    // a road tunnel: one tile more under the ground (the new tile paid) or one less (nothing back); Move below takes any length by a drag
+    if (b.type === 'tunnel') {
+      const up = tunnelResizeCheck(b, 1), down = tunnelResizeCheck(b, -1);
+      html += act('tunLonger', tr('Longer: +1 tile'), up.cost, up.ok, Lacks.text(up));
+      html += '<button class="act" data-act="tunShorter"' + (down.ok ? '' : ' disabled') + '><span>' + tr('Shorter: −1 tile') + '</span><small>' + (down.ok ? tr('no money back') : Lacks.text(down)) + '</small></button>';
+    }
     {
       // (round 5 · H6) the Move row is there while a new building is being built (it keeps its nights); a terminal growing or a
       // runway being lengthened says "Wait until it is built"
@@ -291,6 +300,13 @@ const Cards = (() => {
       return;
     }
     if (a === 'move') { const mb = b; close(); Placing.startMove(mb); Sfx.click(); return; }
+    if (a === 'tunLonger' || a === 'tunShorter') {
+      // (a refusal: its banner comes from the cantBuild event, game.js)
+      const r = Actions.resizeTunnel(b.id, a === 'tunLonger' ? 1 : -1);
+      if (r.ok) { Hud.banner(tr('Road tunnel: {n} tile under the ground|Road tunnel: {n} tiles under the ground', { n: b.len }) + (r.cost > 0 ? ' · ' + fmtMoney(r.cost) : '')); Sfx.click(); }
+      sure = false; render();
+      return;
+    }
     if (a === 'moveNight') {
       run.moveTonight = run.moveTonight === b.id ? null : b.id;
       if (run.moveTonight) Hud.banner(tr('Tonight the game stops and you pick a new place for it'));

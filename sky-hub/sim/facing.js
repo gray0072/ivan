@@ -171,6 +171,8 @@ const Facing = {
       if (!inMap(x + dx, y + dy)) continue;
       const b = buildingAt(x + dx, y + dy);
       if (!b || b.type === 'runway') continue;
+      // a road tunnel: a road joins it only from the tile just outside one of its ends, along its axis
+      if (b.type === 'tunnel') { if (kind === 'road' && tunnelEnds(b).some((e) => e.ox === x && e.oy === y)) out.push([dx, dy]); continue; }
       // the side of the building this tile is on: the step from the building to the tile is (−dx, −dy)
       const d = SIDE_STEP.findIndex(([sx, sy]) => sx === -dx && sy === -dy);
       if (this.accepts(b, kind, d)) out.push([dx, dy]);

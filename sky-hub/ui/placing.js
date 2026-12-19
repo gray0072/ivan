@@ -9,12 +9,15 @@
 // CONFIRM_SHARE of the money (or leaves too little, or a bulldozer that takes down buildings worth more than
 // CONFIRM_DEMOLISH) is not built at once but asked about: "Build for X? (Y % of your money)" with ✔ / ✖ (Enter / Esc); a
 // refusal for money says how much is short and what the bank would lend; the bulldozer says what it takes down and
-// what comes back; the card's Move (free) picks a building up and sets it down with the ghost. Everything goes through
+// what comes back; the card's Move (free) picks a building up and sets it down with the ghost. A road tunnel is dragged from one end
+// to the other (its length; a tap is one tile under the ground, across the taxiway there by itself; ↻ / T turns it); in hand from
+// its card, a drag gives it a new length (the new tiles paid, nothing back for fewer). Everything goes through
 // sim/actions.js after sim/placement.js' placeCheck. game.js passes the map gestures here and draws `Placing.view()`.
 
 const Placing = (() => {
   const $ = (id) => document.getElementById(id);
   let dir = 0, axis = 'x';
+  let tAxis = 'x', tAuto = true;   // a road tunnel's axis; tAuto: it goes across the taxiway under the pointer until ↻ / T is pressed
   let auto = true, effDir = 0;   // (round 5 · group 3) the turn follows the pavement the ghost touches until ↻ / T is pressed; effDir is the one shown
   let hover = null, hoverAt = null, pointer = null, lastTouch = isCoarsePointer;
   let drag = null;          // { tool, x0, y0, x1, y1, check }
@@ -29,7 +32,7 @@ const Placing = (() => {
   const curId = () => (moving ? moving.tool : BuildBar.tool);
   function isBig(t) {
     if (!t || t.drag) return false;
-    if (t.type === 'runway' || t.type === 'terminal') return true;
+    if (t.type === 'runway' || t.type === 'terminal' || t.type === 'tunnel') return true;
     const d = BUILDINGS[t.type];
     return d.w * d.h > 1;
   }
@@ -39,18 +42,24 @@ const Placing = (() => {
     const t = toolOf(id);
     if (!t) return;
     if (t.type === 'runway') axis = curSite().runwayAxis || game.plot.axis || 'x';
+    else if (t.type === 'tunnel') { tAxis = 'x'; tAuto = true; }
     else if (BuildBar.oriented(t)) { dir = effDir = Facing.fallback(t.type); auto = true; }
   }
 
   // the placement of tool t with the pointer at the map point (u, v): { o, check }
   function ghostAt(id, u, v) {
     const t = toolOf(id);
-    const key = (moving ? 'mv' + moving.b.id : '') + id + ':' + Math.floor(u * 2) + ':' + Math.floor(v * 2) + ':' + dir + (auto ? 'a' : 'm') + ':' + axis + ':' + MapView.version + ':' + Math.round(game.money / 1000) + ':' + game.rank;
+    const key = (moving ? 'mv' + moving.b.id : '') + id + ':' + Math.floor(u * 2) + ':' + Math.floor(v * 2) + ':' + dir + (auto ? 'a' : 'm') + ':' + axis + ':' + tAxis + (tAuto ? 'a' : 'm') + ':' + MapView.version + ':' + Math.round(game.money / 1000) + ':' + game.rank;
     if (ghostCache && ghostCache.key === key) return ghostCache.ghost;
     let o;
     // (round 6 · group 7) a runway's ghost buys the land and fills the water beside it with the click (o.buy): the tip says how much
     if (t.type === 'runway') o = { x: Math.floor(u), y: Math.floor(v), axis, buy: true };
-    else {
+    // a road tunnel by the tile under the pointer, the middle of it: one tile under the ground (a moved one keeps its length), across the
+    // taxiway there by itself (a drag sets both ends: spanGhost)
+    else if (t.type === 'tunnel') {
+      const x = Math.floor(u), y = Math.floor(v);
+      o = { x, y, axis: tAuto && !moving ? tunnelAxisAt(x, y, tAxis) : tAxis, len: moving ? moving.b.len : 1, buy: true };
+    } else {
       // (round 5 · group 3) a building with a front is turned to the taxiway, apron or road it touches, wherever the pointer is
       const best = auto && BuildBar.oriented(t) ? Facing.best(t.type, t.kind, u, v, dir) : null, d = best ? best.dir : dir;
       const fp = t.type === 'terminal' ? footprint('terminal', { kind: t.kind, dir: d }) : footprint(t.type, { dir: BUILDINGS[t.type].oriented ? d : 0 });
@@ -63,11 +72,19 @@ const Placing = (() => {
     ghostCache = { key, ghost };
     return ghost;
   }
+  // a road tunnel dragged from one end to the other (a new one, or one in hand from its card's Move: a new length) → { tool, o, check, fp }
+  function spanGhost(d) {
+    const o = { x0: d.x0, y0: d.y0, x1: d.x1, y1: d.y1, buy: true };
+    const check = moving ? moveCheck(moving.b, o) : placeCheck(d.tool, o);
+    return { tool: d.tool, o, check, fp: check.fp };
+  }
+  const isSpan = (id) => { const t = toolOf(id); return !!t && !!t.span; };
 
   function view() {
     const id = curId();
     let ghost = null, line = null;
-    if (drag) line = { tool: drag.tool, check: drag.check };
+    if (drag && drag.span) ghost = drag.ghost;
+    else if (drag) line = { tool: drag.tool, check: drag.check };
     else if (asking && asking.one) ghost = { tool: asking.one.tool, o: asking.one.o, check: asking.check, fp: asking.check.fp };
     else if (asking) line = { tool: asking.d.tool, check: asking.check };
     else if (pending) ghost = ghostAt(pending.tool, pending.u, pending.v);
@@ -223,6 +240,8 @@ const Placing = (() => {
     if (t && t.type === 'runway' && !moving && v) { const h = runwayAdvice(v); if (h) html += '<div class="hintLine">' + esc(h) + '</div>'; }
     // (round 9 · 29) what the ghost's colours mean
     if (t && t.type === 'runway') html += '<div class="hintLine">' + esc(tr('White band: the safety strip, keep it clear · orange to red: its noise · red houses: the neighbours who hear it')) + '</div>';
+    // a road tunnel: its length, and how to change it
+    if (t && t.type === 'tunnel' && c.fp && c.fp.len >= 1) html += '<div class="hintLine">' + esc(tr('Under the ground: {n} tile|Under the ground: {n} tiles', { n: c.fp.len }) + ' · ' + tr('drag from one end to the other for another length')) + '</div>';
     return html;
   }
   // (round 9 · 24) the build guide leads (ui/hints.js guide(): rank 1, no airline, the airport not working yet)
@@ -342,6 +361,10 @@ const Placing = (() => {
     if (t.type === 'runway') {
       if (curSite().runwayAxis) { Hud.banner(tr('In the valley a runway runs only along it')); return true; }
       axis = axis === 'x' ? 'y' : 'x';
+    } else if (t.type === 'tunnel') {
+      // the axis the ghost shows (it may have turned across a taxiway by itself) turns, and stays so
+      const shown = ghostCache && ghostCache.ghost.tool === t.id && ghostCache.ghost.fp ? ghostCache.ghost.fp.axis : tAxis;
+      tAxis = shown === 'x' ? 'y' : 'x'; tAuto = false;
     } else { dir = (effDir + 1) % 4; auto = false; }
     ghostCache = null;
     Sfx.click();
@@ -366,7 +389,9 @@ const Placing = (() => {
     const t = toolOfBuilding(b);
     if (!t) return;
     moving = { b, tool: t.id };
-    if (t.type === 'runway') axis = b.axis; else { dir = effDir = b.dir || 0; auto = true; }
+    if (t.type === 'runway') axis = b.axis;
+    else if (t.type === 'tunnel') { tAxis = b.axis; tAuto = false; }
+    else { dir = effDir = b.dir || 0; auto = true; }
     $('rotBtn').hidden = !BuildBar.oriented(t);
     Hud.banner(tr('Pick a new place for it: free · Esc cancels'));
     if (lastTouch) {
@@ -419,6 +444,15 @@ const Placing = (() => {
   }
   function onDragStart(x, y, touch) {
     lastTouch = touch;
+    if (isSpan(curId())) {
+      if (asking) { asking = null; $('confirmBar').hidden = true; $('askBox').hidden = true; }
+      pending = null; $('confirmBar').hidden = true;
+      const m = Iso.screenToMap(x, y);
+      const tx = clamp(Math.floor(m.u), 0, game.W - 1), ty = clamp(Math.floor(m.v), 0, game.H - 1);
+      drag = { tool: curId(), x0: tx, y0: ty, x1: tx, y1: ty, span: true, ghost: null };
+      drag.ghost = spanGhost(drag);
+      return 'line';
+    }
     const id = BuildBar.tool, t = toolOf(id);
     if (t && t.drag) {
       if (asking) { asking = null; $('confirmBar').hidden = true; $('askBox').hidden = true; }
@@ -437,13 +471,34 @@ const Placing = (() => {
     const tx = clamp(Math.floor(m.u), 0, game.W - 1), ty = clamp(Math.floor(m.v), 0, game.H - 1);
     if (tx === drag.x1 && ty === drag.y1) return;
     drag.x1 = tx; drag.y1 = ty;
+    if (drag.span) { drag.ghost = spanGhost(drag); return; }
     drag.check = placeCheck(drag.tool, drag);
   }
   function onDragEnd() {
     if (!drag) return;
     const d = drag;
     drag = null;
+    if (d.span) { applySpan(d); return; }
     applyDrag(d);
+  }
+  // a road tunnel let go after a drag: built (or the one in hand set down), asked about first when it costs a lot; a drag that ends on
+  // its first tile is a tap there (one tile under the ground)
+  function applySpan(d) {
+    if (d.x0 === d.x1 && d.y0 === d.y1) {
+      const m = { u: d.x0 + 0.5, v: d.y0 + 0.5 };
+      if (lastTouch) { pending = { tool: d.tool, u: m.u, v: m.v }; ghostCache = null; $('confirmBar').hidden = false; $('placeRot').hidden = false; return; }
+      const g = ghostAt(d.tool, m.u, m.v);
+      if (moving) { doMove(g.o); return; }
+      const q = questionOne(g.check);
+      if (q) { asking = { one: { tool: d.tool, o: g.o }, check: g.check, text: q }; showAsk(q); Sfx.click(); return; }
+      place(d.tool, g.o);
+      return;
+    }
+    const g = d.ghost || spanGhost(d);
+    if (moving) { doMove(g.o); return; }       // (a refusal: its banner comes from the cantBuild event, game.js)
+    const q = questionOne(g.check);
+    if (q) { asking = { one: { tool: d.tool, o: g.o }, check: g.check, text: q }; showAsk(q); Sfx.click(); return; }
+    place(d.tool, g.o);
   }
   function onCancel() { drag = null; }
 

@@ -5,7 +5,7 @@
 // concrete slabs, fences), the runways with real markings (threshold bars, the designators from the axis' heading with
 // map north up — x runs NW–SE, so 14 / 32, y NE–SW, 05 / 23 —, touchdown and aiming-point marks, the dashed
 // centreline, the edges, the edge lights once bought) and their construction (graded earth, then asphalt laid along),
-// the painted stands C / E / F with their lead-in lines and jet bridges, and the buildings and terminals from track B's
+// the painted stands C / E / F with their lead-in lines and jet bridges, the road tunnels' ends (ramps down into their mouths), and the buildings and terminals from track B's
 // drawings (render/structures.js, render/terminals.js; a plain box of the footprint while a drawing is missing), each
 // cached per zoom step (render/iso.js). Also the build bar's little pictures of each tool, and (session 2) a
 // terminal without its roof for the roofless mode — `interiorSprite(b, stage, night)`: TerminalArt.interior with its
@@ -311,6 +311,43 @@ const Airport = (() => {
       g.strokeStyle = '#ffb02e'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(c1[0], c1[1]); g.lineTo(c2[0], c2[1]); g.moveTo(c3[0], c3[1]); g.lineTo(c4[0], c4[1]); g.stroke();
     }
   }
+  // a road tunnel, flat on the ground like a runway (everything over the tiles between its ends — a taxiway, a building, cars — is drawn
+  // after it): at each end the road runs down a ramp between two concrete walls into the dark mouth under the headwall; the tiles
+  // between the ends are not drawn. b: a tunnel or a footprint { x, y, axis, len }
+  function drawTunnel(g, b) {
+    const pal = Ground.palette();
+    for (const e of tunnelEnds(b)) {
+      // a point of the end's tile: s from its outer edge (0) to its inner edge (1), t across it (−0.5 … 0.5 from the middle)
+      const at = (s, t, z) => {
+        const u = e.dx ? (e.dx > 0 ? e.x + s : e.x + 1 - s) : e.x + 0.5 + t;
+        const v = e.dy ? (e.dy > 0 ? e.y + s : e.y + 1 - s) : e.y + 0.5 + t;
+        return P(u, v, z || 0);
+      };
+      const quad = (pts, fill) => {
+        g.beginPath(); pts.forEach(([s, t, z], k) => { const p = at(s, t, z); if (k) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); });
+        g.closePath(); g.fillStyle = fill; g.fill();
+      };
+      const hw = 0.3, wall = 0.4;
+      // the concrete of the cutting, then the road down it: asphalt at the top, darker as it goes down
+      quad([[0, -wall, 0], [1, -wall, 0], [1, wall, 0], [0, wall, 0]], pal.roadEdge || '#a8a28c');
+      quad([[0, -hw, 0], [0.45, -hw, 0], [0.45, hw, 0], [0, hw, 0]], pal.asphalt || '#46494e');
+      quad([[0.45, -hw, 0], [0.82, -hw, 0], [0.82, hw, 0], [0.45, hw, 0]], '#33363a');
+      // the mouth under the headwall
+      quad([[0.82, -hw, 0], [1, -hw, 0], [1, hw, 0], [0.82, hw, 0]], '#141518');
+      // the walls along the ramp, rising from the ground at the top to the headwall, and the headwall across the mouth
+      g.lineCap = 'round';
+      g.strokeStyle = '#d9d4c8'; g.lineWidth = 1.6;
+      for (const t of [-hw - 0.04, hw + 0.04]) { const a = at(0.15, t, 0), c = at(0.88, t, 3); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(c[0], c[1]); g.stroke(); }
+      const h1 = at(0.88, -wall, 4), h2 = at(0.88, wall, 4), h3 = at(0.88, -wall, 0), h4 = at(0.88, wall, 0);
+      g.beginPath(); g.moveTo(h3[0], h3[1]); g.lineTo(h1[0], h1[1]); g.lineTo(h2[0], h2[1]); g.lineTo(h4[0], h4[1]); g.closePath();
+      g.fillStyle = '#c9c3b6'; g.fill();
+      g.strokeStyle = '#8f897c'; g.lineWidth = 0.8; g.stroke();
+      // the road's centre dashes down to the mouth
+      const d1 = at(0.05, 0, 0), d2 = at(0.78, 0, 0);
+      g.setLineDash([4, 4]); g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(d1[0], d1[1]); g.lineTo(d2[0], d2[1]); g.stroke(); g.setLineDash([]);
+    }
+  }
   // a jet bridge: a grey tube from the terminal's side to the stand's nose (an object, drawn with the buildings)
   function drawBridge(g, b) {
     const nose = standNose(b), [sx, sy] = SIDE_STEP[nose];
@@ -483,6 +520,18 @@ const Airport = (() => {
       g.stroke(lines); g.setLineDash([]);
       return img;
     }
+    // a road tunnel: its two ends, and a taxiway over the tile between them
+    if (tool.type === 'tunnel') {
+      w = 3; h = 1; top = 6; fit();
+      for (let x = 0; x < 3; x++) tileFill(x, 0, pal.grass);
+      const p = new Path2D(), line = new Path2D();
+      band(p, 1, 0, [[0, 1], [0, -1]], 0.3, 0);
+      g.fillStyle = pal.asphalt; g.fill(p);
+      centreLines(line, 1, 0, [[0, 1], [0, -1]], 0);
+      g.strokeStyle = pal.taxiLine || '#f2c230'; g.lineWidth = 2; g.stroke(line);
+      drawTunnel(g, { x: 0, y: 0, axis: 'x', len: 1 });
+      return img;
+    }
     if (/^stand/.test(tool.type)) {
       const n = BUILDINGS[tool.type].w;
       w = n; h = n; top = 6; fit();
@@ -509,6 +558,6 @@ const Airport = (() => {
     return img;
   }
 
-  return { drawLayers, drawRunway, runwayLights, runwayMarks, drawStand, drawBridge, sprite, height, artOpts, artHeight, toolPicture, designators, standNose,
+  return { drawLayers, drawRunway, runwayLights, runwayMarks, drawStand, drawTunnel, drawBridge, sprite, height, artOpts, artHeight, toolPicture, designators, standNose,
     interiorOpts, interiorKey, interiorSprite, insideOf, hasInterior };
 })();

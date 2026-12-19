@@ -7,6 +7,7 @@
 const ICONS = {
   mono: {
     "→": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path fill=\"none\" stroke=\"#000\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M4.5 12h14M13 5.5l6.5 6.5-6.5 6.5\"/></svg>",
+    "↓": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path fill=\"none\" stroke=\"#000\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M12 4.5v14M5.5 13l6.5 6.5 6.5-6.5\"/></svg>",
     "↻": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path fill=\"none\" stroke=\"#000\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M19.5 12a7.5 7.5 0 1 1-2.4-5.5L20 9.2M20 4v5.2h-5.2\"/></svg>",
     "⏸": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path fill=\"#000\" d=\"M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z\"/></svg>",
     "▲": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path fill=\"#000\" d=\"M12 5 21 19H3z\"/></svg>",

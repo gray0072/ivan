@@ -74,6 +74,11 @@ const RUNWAY_STRIP = 2;         // tiles on each side of a runway kept free: not
 const APPROACH_LEN = 15;        // tiles beyond each runway end where nothing tall may stand
 const APPROACH_HALF = 2;        // the approach zone is 2 · 2 + 1 = 5 tiles wide
 const RUNWAYS_MAX = 4;
+// a road tunnel (the Roads tab): two ends (portals) on the map and 1..TUNNEL_LEN_MAX tiles under the ground between them, free for
+// anything (a taxiway, an apron, a runway, a building); its price is BUILDINGS.tunnel.price for one tile under the ground and
+// TUNNEL_TILE_PRICE for each further one; made longer later, it costs the difference; made shorter, nothing comes back
+const TUNNEL_LEN_MAX = 8;       // tiles under the ground at most: a runway and both safety strips (2 · RUNWAY_STRIP + 1) and a taxiway each side
+const TUNNEL_TILE_PRICE = 2 * MIO;      // each tile under the ground after the first
 const RUNWAY_COUNT_RANK = [1, 4, 5, 6];   // the rank that opens the first, the second, the third and the fourth runway (session 4 · A2: the
                                        // third at rank 5, was 6 — Arlanda and Helsinki-Vantaa fly three at ≈ 20–27 M a year; round 2 · T2:
                                        // the fourth at rank 6 — the post-finale growth, Heathrow-style busy hubs have four)

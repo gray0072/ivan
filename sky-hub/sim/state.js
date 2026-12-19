@@ -122,14 +122,32 @@ function nextId() { return game.nextId++; }
 function footprint(type, o) {
   o = o || {};
   if (type === 'runway') { const n = RUNWAY_TILES[o.len]; return o.axis === 'y' ? { w: 1, h: n } : { w: n, h: 1 }; }
+  if (type === 'tunnel') { const n = (o.len || 1) + 2; return o.axis === 'y' ? { w: 1, h: n } : { w: n, h: 1 }; }
   const d = type === 'terminal' ? TERMINAL_KINDS[o.kind].plot : BUILDINGS[type];
   const swap = (o.dir === 1 || o.dir === 3) && (type === 'terminal' || BUILDINGS[type].oriented);
   return swap ? { w: d.h, h: d.w } : { w: d.w, h: d.h };
 }
 
-// every tile of a building: fn(x, y, i)
+// every tile of a building: fn(x, y, i) — a road tunnel's two ends only: the tiles between them are under the ground, free for anything
 function eachTile(b, fn) {
+  if (b.type === 'tunnel') { for (const e of tunnelEnds(b)) fn(e.x, e.y, idx(e.x, e.y)); return; }
   for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) fn(x, y, idx(x, y));
+}
+// a road tunnel's ends: [{ x, y, ox, oy, dx, dy }] — the end's tile, the tile just outside it along the axis (where its road comes
+// in: the only side a road joins it) and the step (dx, dy) from the end inwards, under the ground. b: a tunnel or a footprint
+// { x, y, axis, len }
+function tunnelEnds(b) {
+  const ax = b.axis === 'y' ? 0 : 1, ay = 1 - ax, n = (b.len || 1) + 1;
+  return [
+    { x: b.x, y: b.y, ox: b.x - ax, oy: b.y - ay, dx: ax, dy: ay },
+    { x: b.x + n * ax, y: b.y + n * ay, ox: b.x + (n + 1) * ax, oy: b.y + (n + 1) * ay, dx: -ax, dy: -ay }
+  ];
+}
+// the tiles under the ground between a tunnel's ends, as [x, y]
+function tunnelUnder(b) {
+  const ax = b.axis === 'y' ? 0 : 1, ay = 1 - ax, out = [];
+  for (let k = 1; k <= (b.len || 1); k++) out.push([b.x + k * ax, b.y + k * ay]);
+  return out;
 }
 
 // rebuilds the run's indexes from the game (a new game, a load)

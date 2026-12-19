@@ -10,7 +10,8 @@
 // o by tool:  a runway — { x, y, axis: 'x' | 'y' } its centre tile;  a terminal — { x, y, dir } the plot's top corner;
 //             a building — { x, y, dir } its top corner (dir only for oriented ones);  a line tool (taxiway, road,
 //             fence, bulldoze) — { x0, y0, x1, y1 }, an L from the first tile, the longer side first;  a rect tool
-//             (apron, buyLand, buyHouses) — { x0, y0, x1, y1 } the rectangle's corners.
+//             (apron, buyLand, buyHouses) — { x0, y0, x1, y1 } the rectangle's corners;  a road tunnel — { x0, y0, x1, y1 } its
+//             two ends, or one tile (or { x, y }) with { axis, len } for the middle of a tunnel `len` tiles long (tunnelSpan).
 
 const TOOL_BY_ID = {};
 for (const t of BUILD_TOOLS) TOOL_BY_ID[t.id] = t;
@@ -128,7 +129,8 @@ function updateZones() {
   run.zonesDirty = false;
 }
 
-function floodFill(out, seeds, pass) {
+// `jumps` (optional): a Map tile → [tiles] reached from it as if they were its neighbours (the road through a tunnel)
+function floodFill(out, seeds, pass, jumps) {
   out.fill(0);
   const q = [];
   for (const i of seeds) { out[i] = 1; q.push(i); }
@@ -140,7 +142,24 @@ function floodFill(out, seeds, pass) {
       const j = idx(nx, ny);
       if (!out[j] && pass(j)) { out[j] = 1; q.push(j); }
     }
+    const far = jumps && jumps.get(i);
+    if (far) for (const j of far) if (!out[j] && pass(j)) { out[j] = 1; q.push(j); }
   }
+}
+// the road through the tunnels: the tile outside one end → the tile outside the other (a Map of tile indexes, both ways). A road reaches
+// a tunnel only along its axis, at its ends: the tiles under the ground and the ends' sides are not linked
+function tunnelJumps() {
+  const out = new Map();
+  for (const b of game.buildings) {
+    if (b.type !== 'tunnel' || b.build) continue;
+    const [a, c] = tunnelEnds(b);
+    if (!inMap(a.ox, a.oy) || !inMap(c.ox, c.oy)) continue;
+    const i = idx(a.ox, a.oy), j = idx(c.ox, c.oy);
+    if (!out.has(i)) out.set(i, []);
+    if (!out.has(j)) out.set(j, []);
+    out.get(i).push(j); out.get(j).push(i);
+  }
+  return out;
 }
 function updateLinks() {
   updateZones();
@@ -149,7 +168,7 @@ function updateLinks() {
   for (const b of game.buildings) if (b.type === 'runway') eachTile(b, (x, y, i) => runwayTiles.push(i));
   for (let i = 0; i < game.layer.length; i++) if (game.layer[i] === L_HIGHWAY) highway.push(i);
   floodFill(run.taxiLinked, runwayTiles, (j) => game.layer[j] === L_TAXIWAY || game.layer[j] === L_APRON);
-  floodFill(run.roadLinked, highway, (j) => game.layer[j] === L_ROAD);
+  floodFill(run.roadLinked, highway, (j) => game.layer[j] === L_ROAD, tunnelJumps());
   run.linksDirty = false;
   run.netVersion++;               // the taxi paths and the stands are worked out again (sim/runways.js Taxi)
 }
@@ -350,6 +369,11 @@ function buildingWarnings(b) {
     if (hills) out.push(hillsWarning(hills));
     return out;
   }
+  // a road tunnel: a road at each end (the tile just outside it, along its axis), else it carries no car
+  if (b.type === 'tunnel') {
+    const road = tunnelRoadEnds(b);
+    return road === 2 ? [] : road === 1 ? [tr('A road at one end only: draw one to the other end too')] : [tr('No road at its ends yet: draw a road to each end')];
+  }
   return needsWarnings(b.type, b, b.dir, b);
 }
 
@@ -482,6 +506,7 @@ function placeCheck(toolId, o) {
   updateLinks();
   if (tool.type === 'runway') return checkRunway(tool.len, o);     // (o.buy: the land and the water beside it are bought and filled with it)
   if (tool.type === 'terminal') return checkTerminal(tool.kind, o);
+  if (tool.type === 'tunnel') return checkTunnel(o);
   if (tool.drag) return checkTiles(tool, tool.drag === 'line' ? lineTiles(o.x0, o.y0, o.x1, o.y1) : rectTiles(o.x0, o.y0, o.x1, o.y1), !!o.buy);
   return checkBuilding(tool.type, o);
 }
@@ -590,6 +615,102 @@ function terminalLacks(warnings) {
     if (warnings.indexOf(tr(w)) >= 0) out.push(tr(s));
   }
   return out;
+}
+
+// ── a road tunnel ──
+
+// the price of a tunnel `len` tiles long under the ground, at this country's prices
+function tunnelPrice(len) { return (BUILDINGS.tunnel.price + Math.max(0, (len | 0) - 1) * TUNNEL_TILE_PRICE) * priceMul(); }
+// how many of a tunnel's ends (b or a footprint) have a road or the highway on the tile just outside them, along its axis — the only
+// place a road joins a tunnel: 0, 1 or 2
+function tunnelRoadEnds(b) {
+  return tunnelEnds(b).filter((e) => inMap(e.ox, e.oy) && (game.layer[idx(e.ox, e.oy)] === L_ROAD || game.layer[idx(e.ox, e.oy)] === L_HIGHWAY)).length;
+}
+// the axis a tunnel takes under tile (x, y) by itself: across the taxiway (or the road, the runway) that runs there, else `fallback`
+function tunnelAxisAt(x, y, fallback) {
+  if (!inMap(x, y)) return fallback;
+  const paved = (u, v) => {
+    if (!inMap(u, v)) return false;
+    const l = game.layer[idx(u, v)], b = buildingAt(u, v);
+    return l === L_TAXIWAY || l === L_APRON || l === L_ROAD || (!!b && b.type === 'runway');
+  };
+  if (!paved(x, y)) return fallback;
+  const alongX = paved(x - 1, y) || paved(x + 1, y), alongY = paved(x, y - 1) || paved(x, y + 1);
+  if (alongX && !alongY) return 'y';
+  if (alongY && !alongX) return 'x';
+  return fallback;
+}
+// a tunnel's place from what the player did → { x, y, axis, len } (x, y its first end; len may be out of range: checkTunnel says so).
+// o: { x0, y0, x1, y1 } a drag from one end to the other (the longer side sets the axis); the same tile twice (a tap) or { x, y } is the
+// middle of a tunnel `o.len` (1) tiles long under the ground along `o.axis`
+function tunnelSpan(o) {
+  if (o.x0 !== undefined && (o.x0 !== o.x1 || o.y0 !== o.y1)) {
+    const dx = o.x1 - o.x0, dy = o.y1 - o.y0, axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+    const n = axis === 'x' ? Math.abs(dx) : Math.abs(dy);
+    return { x: axis === 'x' ? Math.min(o.x0, o.x1) : o.x0, y: axis === 'y' ? Math.min(o.y0, o.y1) : o.y0, axis, len: n - 1 };
+  }
+  const cx = o.x0 !== undefined ? o.x0 : o.x, cy = o.y0 !== undefined ? o.y0 : o.y;
+  const axis = o.axis === 'y' ? 'y' : 'x', len = Math.max(1, o.len | 0), back = Math.floor((len + 1) / 2);
+  return { x: axis === 'x' ? cx - back : cx, y: axis === 'y' ? cy - back : cy, axis, len };
+}
+// a road tunnel (o as tunnelSpan's; o.buy: the land under its ends is bought, a hill levelled, water filled, as a building's). Its two
+// ends stand like a road (not on a runway's safety strip, on empty ground or on a road, which they take over); the tiles between them
+// are not checked: anything may be there or come later. opts: { self } the tunnel being moved or made longer or shorter (its own ends
+// are free, and it pays only for the tiles beyond what it was bought for: made shorter, nothing comes back), { ignoreMoney, moving }
+function checkTunnel(o, opts) {
+  opts = opts || {};
+  const s = tunnelSpan(o), self = opts.self || null;
+  const size = footprint('tunnel', s), fp = { x: s.x, y: s.y, w: size.w, h: size.h, axis: s.axis, len: s.len, dir: 0 };
+  const ends = tunnelEnds(fp), tiles = ends.map((e) => [e.x, e.y]);
+  let cost = self ? Math.max(0, tunnelPrice(s.len) - self.value) : tunnelPrice(s.len);
+  const fail = (reason) => placeResult(false, cost, reason, [], tiles, { fp });
+  const lock = lockedReason(BUILDINGS.tunnel.unlock);
+  if (lock) return fail(lock);
+  if (s.len < 1) return fail(tr('A tunnel needs at least one tile between its ends'));
+  if (s.len > TUNNEL_LEN_MAX) return fail(tr('A tunnel is at most {n} tiles long under the ground', { n: TUNNEL_LEN_MAX }));
+  if (!inMap(fp.x, fp.y) || !inMap(fp.x + fp.w - 1, fp.y + fp.h - 1)) return fail(tr('Outside the map'));
+  const mine = (i) => self && run.occ[i] === self.id;
+  let clear = 0;
+  for (const [x, y] of tiles) {
+    const i = idx(x, y), g = groundCheck(x, y, 'building', true, true);     // (the land, a hill, water: groundFix below, as a building's)
+    if (g.reason) return fail(manyGround(g.reason, tiles, 'building', true));
+    if (mine(i)) continue;
+    if ((game.layer[i] !== L_NONE && game.layer[i] !== L_ROAD) || run.occ[i]) return fail(many(tr('Something is already here'), tiles, (x2, y2) => { const j = idx(x2, y2); return !mine(j) && ((game.layer[j] !== L_NONE && game.layer[j] !== L_ROAD) || !!run.occ[j]); }));
+    if (run.strip[i]) return fail(many(tr('Runway safety strip: nothing may stand here'), tiles, (x2, y2) => !!run.strip[idx(x2, y2)]));
+    if (!opts.moving) { cost += g.extra; clear += g.extra; }      // (a move clears its new place for nothing)
+  }
+  const road = tunnelRoadEnds(fp);
+  const warnings = extrasWarnings(0, opts.moving ? 0 : clear);
+  if (!road) warnings.push(tr('No road at its ends yet: draw a road to each end'));
+  else if (road === 1) warnings.push(tr('A road at one end only: draw one to the other end too'));
+  const fix = groundFix(tiles, (o && o.buy) || opts.buyLand), gs = groundStep(fix, cost, warnings, tiles, { fp, under: tunnelUnder(fp) });
+  if (gs.refuse) return gs.refuse;
+  const total = Math.round(cost + gs.extra), ext = { fp, fix, total, under: tunnelUnder(fp) };
+  if (!opts.ignoreMoney && game.money < total) return placeResult(false, cost, tr('Not enough money'), warnings, tiles, Object.assign(ext, { short: Math.max(0, Math.round(total - game.money)) }));
+  return placeResult(true, cost, null, warnings, tiles, ext);
+}
+
+// why a tunnel's end cannot stand on tile (x, y) (the card's Longer / Shorter: the land must be yours already, no hill, no water) — null when it can
+function tunnelEndRefusal(x, y) {
+  const g = groundCheck(x, y, 'building');
+  if (g.reason) return g.reason;
+  const i = idx(x, y);
+  if ((game.layer[i] !== L_NONE && game.layer[i] !== L_ROAD) || run.occ[i]) return tr('Something is already here');
+  if (run.strip[i]) return tr('Runway safety strip: nothing may stand here');
+  return null;
+}
+// the tunnel card's Longer (delta 1: an end goes out one tile) or Shorter (-1: an end comes in), at either end, without doing it (a
+// cheap look for the card's buttons; Actions.resizeTunnel checks it in full and picks the end) → placeResult with the cost: the new
+// tile, or 0
+function tunnelResizeCheck(b, delta) {
+  const [a, e] = tunnelEnds(b), len = b.len + (delta > 0 ? 1 : -1), cost = Math.max(0, tunnelPrice(len) - b.value), k = delta > 0 ? -1 : 1;
+  if (len < 1) return placeResult(false, 0, tr('A tunnel needs at least one tile between its ends'));
+  if (len > TUNNEL_LEN_MAX) return placeResult(false, cost, tr('A tunnel is at most {n} tiles long under the ground', { n: TUNNEL_LEN_MAX }));
+  const r = tunnelEndRefusal(e.x + k * e.dx, e.y + k * e.dy) && tunnelEndRefusal(a.x + k * a.dx, a.y + k * a.dy);
+  if (r) return placeResult(false, cost, r);
+  if (delta < 0) return placeResult(true, 0, null);
+  if (game.money < cost) return placeResult(false, cost, tr('Not enough money'));
+  return placeResult(true, cost, null);
 }
 
 // a runway of `len` m by its centre and axis; opts: { self } a runway being lengthened (its own tiles and zones do not
@@ -1054,6 +1175,7 @@ function moveCheck(b, o) {
     updateLinks();
     if (b.type === 'runway') c = checkRunway(b.len, o, { ignoreMoney: true, moving: true });
     else if (b.type === 'terminal') c = checkTerminal(b.kind, o, { ignoreMoney: true, moving: true });
+    else if (b.type === 'tunnel') c = checkTunnel(o, { ignoreMoney: true, moving: true, self: b });
     else c = checkBuilding(b.type, o, { ignoreMoney: true, moving: true });
   } finally {
     game.buildings.splice(at, 0, b);
@@ -1064,11 +1186,12 @@ function moveCheck(b, o) {
   // the ground is cleared for nothing; the one extra a move can cost is a new embankment (a runway on water tiles)
   let fill = 0;
   if (b.type === 'runway' && c.zones) for (const [x, y] of c.zones.tiles) if (inMap(x, y) && game.terrain[idx(x, y)] === T_WATER) fill += Math.round(FILL_PRICE * priceMul());
-  const cost = fee + fill;
+  // a tunnel made longer pays for its new tiles under the ground (checkTunnel's cost; made shorter, nothing comes back)
+  const cost = fee + fill + (b.type === 'tunnel' ? c.cost || 0 : 0);
   // (round 6 · group 7) o.buy: the land and the water beside the runway at the new place are bought and filled with the move; `total` is all of it
   // (round 7 · Ж) a building's or a terminal's ground (groundFix: land, hills, water) likewise
   const total = cost + (c.land || 0) + (c.soft ? c.reclaimDue || 0 : c.reclaim || 0) + (c.fix ? c.fix.extra : 0);
-  if (c.ok && c.fp.x === b.x && c.fp.y === b.y && (c.fp.dir || 0) === (b.dir || 0) && (c.fp.axis || b.axis) === b.axis) return Object.assign(c, { ok: false, cost, total, reason: tr('It stands here already') });
+  if (c.ok && c.fp.x === b.x && c.fp.y === b.y && (c.fp.dir || 0) === (b.dir || 0) && (c.fp.axis || b.axis) === b.axis && (c.fp.len || b.len) === b.len) return Object.assign(c, { ok: false, cost, total, reason: tr('It stands here already') });
   if (c.ok && game.money < total) return Object.assign(c, { ok: false, cost, total, reason: tr('Not enough money'), short: Math.round(total - game.money) });
   return Object.assign(c, { cost, total });
 }

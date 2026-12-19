@@ -8,7 +8,8 @@
 // kerb outside, and in the roofless mode in the terminal's zones (render/terminals.js TerminalArt.zones) — queues at
 // check-in, security and passports, waiting at the gates and the baggage claim —, passengers walking between a
 // walk-out stand and the terminal while they board or get off, ground crew beside each aircraft on its stand; cars on
-// the access road from the highway to each terminal, more with more people. Everything is cached per heading and zoom
+// the access road from the highway to each terminal, more with more people (through a road tunnel: in at one end, out at the
+// other, not drawn under the ground). Everything is cached per heading and zoom
 // step (AIRCRAFT_HEADINGS, VEHICLE_HEADINGS; a small cache of its own, TRAFFIC_CACHE_MPX), culled off the screen, the
 // crowds and cars capped and cut on a weak device (Iso.low). Ground things go into render/map.js's back-to-front list
 // as small objects; aircraft in the air are drawn on top. Also picks the aircraft under a pointer (a drag to a stand).
@@ -276,12 +277,24 @@ const Traffic = (() => {
     if (roads.v === version) return roads.list;
     const out = [];
     const isRoad = (i) => game.layer[i] === L_ROAD || game.layer[i] === L_HIGHWAY;
+    // the road through a tunnel: from the tile outside one end to the tile outside the other, under the ground between its ends
+    const jumps = new Map();
+    for (const b of game.buildings) {
+      if (b.type !== 'tunnel' || b.build) continue;
+      const [a, c] = tunnelEnds(b);
+      if (!inMap(a.ox, a.oy) || !inMap(c.ox, c.oy)) continue;
+      const ia = idx(a.ox, a.oy), ic = idx(c.ox, c.oy);
+      if (!jumps.has(ia)) jumps.set(ia, []);
+      if (!jumps.has(ic)) jumps.set(ic, []);
+      jumps.get(ia).push({ to: ic, near: a, far: c });
+      jumps.get(ic).push({ to: ia, near: c, far: a });
+    }
     for (const T of game.buildings) {
       if (T.type !== 'terminal') continue;
       const start = sideTiles(T, (T.dir + 2) % 4).map(([x, y]) => idx(x, y)).filter(isRoad);
       if (!start.length) continue;
       // breadth-first to a highway tile on the map's edge
-      const prev = new Int32Array(game.W * game.H).fill(-2);
+      const prev = new Int32Array(game.W * game.H).fill(-2), via = new Map();     // via: a tile reached through a tunnel → that jump
       const q = [];
       for (const i of start) { prev[i] = -1; q.push(i); }
       let end = -1;
@@ -295,10 +308,20 @@ const Traffic = (() => {
           if (prev[j] !== -2 || !isRoad(j)) continue;
           prev[j] = i; q.push(j);
         }
+        for (const J of jumps.get(i) || []) {
+          if (prev[J.to] !== -2 || !isRoad(J.to)) continue;
+          prev[J.to] = i; via.set(J.to, J); q.push(J.to);
+        }
       }
       if (end < 0) continue;
+      // [u, v, z, under]: `under` marks the points inside a tunnel — a car between two of them is under the ground, not drawn
       const pts = [];
-      for (let i = end; i >= 0; i = prev[i]) pts.push([i % game.W + 0.5, Math.floor(i / game.W) + 0.5, game.terrain[i] === T_WATER && game.layer[i] === L_HIGHWAY ? 5 : 0]);
+      for (let i = end; i >= 0; i = prev[i]) {
+        pts.push([i % game.W + 0.5, Math.floor(i / game.W) + 0.5, game.terrain[i] === T_WATER && game.layer[i] === L_HIGHWAY ? 5 : 0, 0]);
+        const J = via.get(i);
+        // walked back from the highway: this tile came out of the tunnel's far end, the previous one went in at its near end
+        if (J) pts.push([J.far.x + 0.5, J.far.y + 0.5, 0, 1], [J.near.x + 0.5, J.near.y + 0.5, 0, 1]);
+      }
       // off the map's edge a little, and into the kerb
       const a = pts[0], b2 = pts[1] || a;
       pts.unshift([a[0] + (a[0] - b2[0]) * 2, a[1] + (a[1] - b2[1]) * 2, 0]);
@@ -316,7 +339,7 @@ const Traffic = (() => {
       const du = p[k][0] - p[k - 1][0], dv = p[k][1] - p[k - 1][1], l = Math.hypot(du, dv);
       if (s <= l || k === p.length - 1) {
         const f = l ? clamp(s / l, 0, 1) : 0, h = Math.atan2(dv, du);
-        return { u: p[k - 1][0] + du * f - Math.sin(h) * side, v: p[k - 1][1] + dv * f + Math.cos(h) * side, z: p[k - 1][2], hdg: h };
+        return { u: p[k - 1][0] + du * f - Math.sin(h) * side, v: p[k - 1][1] + dv * f + Math.cos(h) * side, z: p[k - 1][2], hdg: h, under: !!(p[k - 1][3] && p[k][3]) };
       }
       s -= l;
     }
@@ -429,7 +452,7 @@ const Traffic = (() => {
         if (!p) continue;
         const hdg = inbound ? p.hdg : p.hdg + Math.PI;
         const pos = inbound ? p : along(path, s, -0.13);
-        if (!onScreenAt(pos.u, pos.v, pos.z, 10)) continue;
+        if (pos.under || !onScreenAt(pos.u, pos.v, pos.z, 10)) continue;      // (in a tunnel: under the ground)
         const type = hash2(k, seed, inbound ? 3 : 4) < 0.18 ? 'taxi' : 'car', variant = Math.floor(hash2(k, seed, inbound ? 5 : 6) * 8);
         const u = pos.u, v = pos.v, z = pos.z;
         add(u - 0.05, v - 0.05, u + 0.05, v + 0.05, () => {

@@ -2,7 +2,8 @@
 
 // Sky Hub — the only entry the UI calls to change the airport: place a building, a runway or a terminal, draw a line
 // or a rectangle (taxiways, roads, fences, the bulldozer; apron, land, houses), demolish (DEMOLISH_REFUND of its value
-// back), move a building (free: MOVE_SHARE is 0), expand a terminal, lengthen a runway, buy an upgrade from a card. Each asks sim/placement.js first, pays
+// back), move a building (free: MOVE_SHARE is 0), expand a terminal, lengthen a runway, make a road tunnel longer or shorter (a move of
+// its ends: the new tiles paid, nothing back), buy an upgrade from a card. Each asks sim/placement.js first, pays
 // through sim/finance.js, starts the work in sim/construction.js, returns { ok, reason, cost, … } and emits an event
 // (placed, lineBuilt, landBought, housesBought, bulldozed, demolished, moved, expandStarted, runwayExtendStarted, upgraded;
 // cantBuild { tool, reason } when it cannot). Session 2 adds the played day's hands — do a task of the tray (one tap
@@ -31,6 +32,10 @@ const Actions = {
       b = addBuilding({ type: 'terminal', kind: tool.kind, size: 0, x: c.fp.x, y: c.fp.y, w: c.fp.w, h: c.fp.h, dir: c.fp.dir,
         value: Math.round(TERMINALS[tool.kind][0].price * priceMul()) });
       Terminal.ensure(b);
+      prepareGround(c.tiles);
+    } else if (tool.type === 'tunnel') {
+      takeRoadUnder(c.tiles);      // (a road on an end's tile becomes the tunnel's ramp)
+      b = addBuilding({ type: 'tunnel', x: c.fp.x, y: c.fp.y, w: c.fp.w, h: c.fp.h, dir: 0, axis: c.fp.axis, len: c.fp.len, value: Math.round(tunnelPrice(c.fp.len)) });
       prepareGround(c.tiles);
     } else {
       b = addBuilding({ type: tool.type, x: c.fp.x, y: c.fp.y, w: c.fp.w, h: c.fp.h, dir: c.fp.dir,
@@ -147,16 +152,50 @@ const Actions = {
     delete b.edgeOld;                              // (round 8) an old save's stand on a closed part of a terminal's edge follows the rule once moved
     // (a moved runway keeps its pavement's age: a free move must not be a free resurfacing)
     if (b.type === 'runway') b.axis = c.fp.axis; else b.dir = c.fp.dir || 0;
+    // a tunnel moved, made longer or shorter: its axis and length; what it paid stays its value (made shorter, nothing comes back)
+    if (b.type === 'tunnel') { b.axis = c.fp.axis; b.len = c.fp.len; b.value += Math.max(0, c.cost - moveFee(b)); takeRoadUnder(c.tiles); }
     eachTile(b, (x, y, i) => { run.occ[i] = b.id; });
     if (b.type === 'runway') { prepareRunwayGround(c.zones); run.zonesDirty = true; }
     else if (!BUILDINGS[b.type] || !BUILDINGS[b.type].onApron) prepareGround(c.tiles);
     run.linksDirty = true;
     if (c.cost > 0) Finance.spend('build', c.cost);
-    mapChanged(from.x, from.y, from.x + from.w - 1, from.y + from.h - 1);
-    mapChanged(b.x, b.y, b.x + b.w - 1, b.y + b.h - 1);
+    const m = b.type === 'tunnel' ? 1 : 0;           // (a tunnel: the roads at its old and new ends redraw their links)
+    mapChanged(from.x - m, from.y - m, from.x + from.w - 1 + m, from.y + from.h - 1 + m);
+    mapChanged(b.x - m, b.y - m, b.x + b.w - 1 + m, b.y + b.h - 1 + m);
     const all = c.cost + (c.land || 0) + (c.reclaim || 0) + (c.fix && c.fix.go ? c.fix.extra : 0);
     GameEvents.emit('moved', { b, from, cost: all });
     return { ok: true, reason: null, cost: all, b, warnings: c.warnings, moveWarnings: c.moveWarnings || [] };
+  },
+
+  // the tunnel card's Longer / Shorter: one tile more or one less under the ground, as a move of its ends (moveCheck): a longer one pays
+  // for the new tile, a shorter one gets nothing back. It changes at the end that keeps its roads joined (Longer: an end on a straight
+  // road takes the road's next tile, at a corner it would lose it; Shorter: an end may come in only onto a free tile, and the tile it
+  // leaves becomes road when a road came to that end, so the road still reaches it), the far end when both do
+  resizeTunnel(id, delta) {
+    const b = run.byId.get(id);
+    if (!b || b.type !== 'tunnel') return { ok: false, reason: tr('No such building'), cost: 0 };
+    const [a, e] = tunnelEnds(b), len = b.len + (delta > 0 ? 1 : -1), k = delta > 0 ? -1 : 1;     // k: out (−1) or in (1) along the end's inward step
+    const paved = (x, y) => inMap(x, y) && (game.layer[idx(x, y)] === L_ROAD || game.layer[idx(x, y)] === L_HIGHWAY);
+    // the ends' tiles that become road when the end leaves them (Shorter only)
+    const refill = delta < 0 ? [a, e].filter((t) => paved(t.ox, t.oy)).map((t) => [t.x, t.y]) : [];
+    const roadAt = (x, y) => paved(x, y) || refill.some(([u, v]) => u === x && v === y);
+    const tries = [[a.x, a.y, e.x + k * e.dx, e.y + k * e.dy], [a.x + k * a.dx, a.y + k * a.dy, e.x, e.y]];
+    let best = null, c = null;
+    for (const [x0, y0, x1, y1] of tries) {
+      c = moveCheck(b, { x0, y0, x1, y1 });
+      if (!c.ok) continue;
+      const roads = tunnelEnds(c.fp).filter((t) => roadAt(t.ox, t.oy)).length;
+      if (!best || roads > best.roads) best = { o: { x0, y0, x1, y1 }, roads };
+    }
+    if (!best) return this.fail('resizeTunnel', c);
+    const r = this.move(id, best.o);
+    if (r.ok) {
+      for (const [x, y] of refill) {
+        const i = idx(x, y);
+        if (run.occ[i] !== b.id && game.layer[i] === L_NONE) { game.layer[i] = L_ROAD; mapChanged(x - 1, y - 1, x + 1, y + 1); }
+      }
+    }
+    return Object.assign(r, { len });
   },
 
   // the terminal card's Expand: the next size on the same plot, built in nights; half capacity meanwhile
@@ -442,8 +481,13 @@ function addBuilding(props) {
   eachTile(b, (x, y, i) => { run.occ[i] = b.id; });
   run.linksDirty = true;
   if (b.type === 'runway') run.zonesDirty = true;
-  mapChanged(b.x, b.y, b.x + b.w - 1, b.y + b.h - 1);
+  const m = b.type === 'tunnel' ? 1 : 0;           // (a tunnel: the roads at its ends draw their link into it)
+  mapChanged(b.x - m, b.y - m, b.x + b.w - 1 + m, b.y + b.h - 1 + m);
   return b;
+}
+// a road on the tiles of a tunnel's ends is taken up: the end is the tunnel's own ramp
+function takeRoadUnder(tiles) {
+  for (const [x, y] of tiles) { const i = idx(x, y); if (game.layer[i] === L_ROAD) game.layer[i] = L_NONE; }
 }
 // takes b off the map, gives DEMOLISH_REFUND of its value back → the refund
 function removeBuilding(b) {
@@ -454,7 +498,8 @@ function removeBuilding(b) {
   if (b.type === 'runway') run.zonesDirty = true;
   const refund = Math.round(b.value * DEMOLISH_REFUND);
   Finance.earn('refund', refund);
-  mapChanged(b.x, b.y, b.x + b.w - 1, b.y + b.h - 1);
+  const m = b.type === 'tunnel' ? 1 : 0;
+  mapChanged(b.x - m, b.y - m, b.x + b.w - 1 + m, b.y + b.h - 1 + m);
   GameEvents.emit('demolished', { b, refund });
   return refund;
 }

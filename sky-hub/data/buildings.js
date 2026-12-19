@@ -20,6 +20,8 @@
 //   contact (a stand next to a terminal's airside only), gives } }.
 // A tile layer (taxiway, apron, road, fence) has `layer` and a price per tile.
 // A runway's price, nights and unlock are by length (m); its footprint is RUNWAY_TILES[len] × 1 along its axis.
+// A road tunnel's footprint is (len + 2) × 1 along its axis (`axis`, `len` the tiles under the ground), but it takes only its two ends
+// (eachTile): the tiles between are free for anything; its price is for len 1, TUNNEL_TILE_PRICE more for each further tile.
 
 const BUILD_TABS = [
   { id: 'runways', name: 'Runways & taxiways' },
@@ -53,6 +55,9 @@ const BUILDINGS = {
   road: { name: 'Road', tab: 'roads', layer: 'road', price: 0.3 * MIO, nights: 0, unlock: 1, upkeep: LAYER_UPKEEP, staff: 0,
     gives: 'Links the terminals and the car parks to the highway',
     why: 'The terminal, the tower, the fuel farm, the baggage halls and the car parks work only with a road to the highway: draw it early, from the highway to the terminal.' },
+  tunnel: { name: 'Road tunnel', tab: 'roads', price: 5 * MIO, oriented: false, tall: false, nights: 0, unlock: 1, upkeep: LAYER_UPKEEP, staff: 0, needs: [],
+    gives: 'Takes a road under a taxiway, an apron or anything else',
+    why: 'When a road must cross a taxiway: drag from one end to the other, then build the taxiway over the tiles between the ends. Draw a road to each end: a road joins the tunnel only at its ends.' },
   fence: { name: 'Fence', tab: 'other', layer: 'fence', price: 0.05 * MIO, nights: 0, unlock: 1, upkeep: LAYER_UPKEEP, staff: 0,
     gives: 'Marks the airside border; no effect on flights or safety yet',
     why: 'Only for looks: it draws the border of the airside. It changes nothing in the game, and every tile costs upkeep, so it is optional.' },
@@ -136,7 +141,7 @@ const BUILDINGS = {
 
 // the build bar's buttons, tab by tab, in order. drag: 'line' (an L from the first tile, like City Builder),
 // 'rect' (a rectangle), none = one placement (a runway by its centre and axis, a terminal plot or a building by its
-// top corner and dir)
+// top corner and dir); span: a road tunnel — a drag from one end to the other, or a tap for one tile under the ground
 const BUILD_TOOLS = [
   { id: 'runway1800', tab: 'runways', type: 'runway', len: 1800 },
   { id: 'runway2500', tab: 'runways', type: 'runway', len: 2500 },
@@ -161,6 +166,7 @@ const BUILD_TOOLS = [
   { id: 'power', tab: 'services', type: 'power' },
   { id: 'solar', tab: 'services', type: 'solar' },
   { id: 'road', tab: 'roads', type: 'road', drag: 'line' },
+  { id: 'tunnel', tab: 'roads', type: 'tunnel', span: true },
   { id: 'parking', tab: 'roads', type: 'parking' },
   { id: 'parkingL', tab: 'roads', type: 'parkingL' },
   { id: 'busStop', tab: 'roads', type: 'busStop' },

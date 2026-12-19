@@ -2302,4 +2302,23 @@ const TEXT_SV = {
   "On each map the white outline is the land you start with": "På varje karta är den vita ramen marken du börjar med",
   "Fire category {n} now (a station gives {b}, each truck +1, up to {m})": "Brandkategori {n} nu (en station ger {b}, varje bil +1, högst {m})",
   "{n} month back|{n} months back": "{n} månad bakåt|{n} månader bakåt", // context: a checkpoint: how many played months ago it was
+  "Road tunnel": "Vägtunnel", // context: a build tool and its building: a road that goes under the ground for a few tiles, so a taxiway can cross over it
+  "Takes a road under a taxiway, an apron or anything else": "Leder en väg under en taxibana, en plattform eller något annat",
+  "When a road must cross a taxiway: drag from one end to the other, then build the taxiway over the tiles between the ends. Draw a road to each end: a road joins the tunnel only at its ends.": "När en väg måste korsa en taxibana: dra från den ena änden till den andra och bygg sedan taxibanan över rutorna mellan ändarna. Dra en väg till varje ände: en väg ansluter till tunneln bara vid dess ändar.",
+  "A tunnel needs at least one tile between its ends": "En tunnel behöver minst en ruta mellan sina ändar",
+  "A tunnel is at most {n} tiles long under the ground": "En tunnel är högst {n} rutor lång under marken",
+  "No road at its ends yet: draw a road to each end": "Ingen väg vid ändarna än: dra en väg till varje ände",
+  "A road at one end only: draw one to the other end too": "En väg bara vid ena änden: dra en till den andra änden också",
+  "{price} for one tile under the ground, {more} for each further tile, up to {n} tiles": "{price} för en ruta under marken, {more} för varje ruta till, upp till {n} rutor",
+  "A road joins it only at its ends. The tiles between the ends stay free: a taxiway, an apron or a runway can go over them": "En väg ansluter till den bara vid ändarna. Rutorna mellan ändarna förblir fria: en taxibana, en plattform eller en bana kan gå över dem",
+  "Your road tunnels: {n}": "Dina vägtunnlar: {n}",
+  "Under the ground: {n} tile|Under the ground: {n} tiles": "Under marken: {n} ruta|Under marken: {n} rutor",
+  "drag from one end to the other for another length": "dra från ena änden till den andra för en annan längd",
+  "Under the ground": "Under marken", // context: a row of the road tunnel's card: how many tiles of it are under the ground
+  "Roads at its ends": "Vägar vid ändarna", // context: a row of the road tunnel's card: at how many of its two ends a road joins it
+  "{n} of 2": "{n} av 2",
+  "Longer: +1 tile": "Längre: +1 ruta", // context: a button on the road tunnel's card
+  "Shorter: −1 tile": "Kortare: −1 ruta", // context: a button on the road tunnel's card
+  "no money back": "inga pengar tillbaka", // context: under the road tunnel's Shorter button: making it shorter gives no money back
+  "Road tunnel: {n} tile under the ground|Road tunnel: {n} tiles under the ground": "Vägtunnel: {n} ruta under marken|Vägtunnel: {n} rutor under marken",
 };

@@ -159,6 +159,12 @@ const BuildInfo = {
       case 'fence':
         L.push(tr('A fence has no effect on flights, safety or the passengers in the game yet: it draws the airside border and costs upkeep'));
         break;
+      case 'tunnel':
+        // (one tile under the ground is its price; each further tile costs TUNNEL_TILE_PRICE more, up to TUNNEL_LEN_MAX)
+        L.push(tr('{price} for one tile under the ground, {more} for each further tile, up to {n} tiles', { price: M(tunnelPrice(1)), more: M(TUNNEL_TILE_PRICE * priceMul()), n: TUNNEL_LEN_MAX }));
+        L.push(tr('A road joins it only at its ends. The tiles between the ends stay free: a taxiway, an apron or a runway can go over them'));
+        if (built) L.push(tr('Your road tunnels: {n}', { n: c.built }));
+        break;
       case 'standC': case 'standE': case 'standF': {
         const code = type.slice(-1), at = STAND_CODES.indexOf(code), sc = Stands.counts();
         const types = this.typesByCode(code).filter((id) => !AIRCRAFT[id].cargo);

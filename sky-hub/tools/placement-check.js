@@ -6,7 +6,8 @@
 // the runway safety strip, the approach zone, a rank lock, snow countries only, not enough money, stands on the apron,
 // the valley's axis), lines in an L and rectangles built as far as the money goes, land and houses bought, the
 // warnings of a building's card (not connected to a runway, no road, no apron on the airside), building in nights,
-// a terminal's growth at half capacity, a runway lengthened, demolishing and the bulldozer with their refunds, the
+// a terminal's growth at half capacity, a runway lengthened, a road tunnel under a taxiway (its ends only taken, the road linked
+// through it, longer paid and shorter not refunded, moved with a new length), demolishing and the bulldozer with their refunds, the
 // upgrades, the monthly upkeep and wages, the month clock (night and dawn), the cheats, the settings, and a save →
 // load round trip giving the same game (a broken save loading as none, foreign keys untouched).
 // Prints each failed check and a count; exits 1 on any failure.
@@ -572,6 +573,76 @@ function tests() {
     const scGot = new Set(Facing.standCells('standC', scB0).map(([x, y]) => idx(x, y)));
     check('stand cells: while a stand is moved its own tile counts as free', scGot.has(idx(scB0.x, scB0.y)) && !Facing.standCells('standC').some(([x, y]) => x === scB0.x && y === scB0.y), [scB0.x, scB0.y]);
     check('stand cells: moving: the lit tiles are the ones moveCheck accepts', scGot.size === scWant.size && [...scGot].every((i) => scWant.has(i)), [scGot.size, scWant.size]);
+  }
+
+  // ── a road tunnel under a taxiway ──
+  {
+    newGame({ country: 'se', site: 'capital', seed: 1, difficulty: 'medium' });
+    game.money = 1000 * MIO;
+    updateLinks();
+    const tm = mid(), at = (b) => L(tm, b), tile = (b) => idx(...at(b)), span = (b0, b1) => ({ x0: at(b0)[0], y0: at(b0)[1], x1: at(b1)[0], y1: at(b1)[1] });
+    let t = Actions.tiles('taxiway', ...L(tm - 3, 8), ...L(tm + 3, 8));
+    check('tunnel: a taxiway to cross', t.ok, t);
+    const across = game.plot.frame.bx ? 'x' : 'y';
+    check('tunnel: by itself it turns across the taxiway', tunnelAxisAt(...at(8), across === 'x' ? 'y' : 'x') === across, [tunnelAxisAt(...at(8), 'x'), across]);
+    t = placeCheck('tunnel', Object.assign(span(8, 8), { axis: across }));
+    check('tunnel: a tap is one tile under the ground, the tapped tile in the middle', t.ok && t.fp.len === 1 && t.under.length === 1 && idx(...t.under[0]) === tile(8), t);
+    t = placeCheck('tunnel', Object.assign(span(8, 8), { axis: across === 'x' ? 'y' : 'x' }));
+    check('tunnel: along the taxiway its ends stand on it', !t.ok && t.reason === 'Something is already here', t.reason);
+    t = placeCheck('tunnel', span(7, 8));
+    check('tunnel: no tile between the ends refused', !t.ok && t.reason === 'A tunnel needs at least one tile between its ends', t.reason);
+    t = placeCheck('tunnel', span(2, 3 + TUNNEL_LEN_MAX));
+    check('tunnel: the longest is fine', t.ok && t.fp.len === TUNNEL_LEN_MAX, t.reason);
+    t = placeCheck('tunnel', span(2, 4 + TUNNEL_LEN_MAX));
+    check('tunnel: too long refused', !t.ok && t.reason === 'A tunnel is at most {n} tiles long under the ground'.replace('{n}', TUNNEL_LEN_MAX), t.reason);
+    t = placeCheck('tunnel', span(8, 10));
+    check('tunnel: an end on the taxiway refused', !t.ok && t.reason === 'Something is already here', t.reason);
+    // the roads first, to both sides of the taxiway: they do not meet
+    t = Actions.tiles('road', ...at(game.plot.ph - 1), ...at(9));
+    check('tunnel: a road from the highway up to the taxiway', t.ok, t);
+    t = Actions.tiles('road', ...at(7), ...at(3));
+    check('tunnel: a road on the other side', t.ok, t);
+    updateLinks();
+    check('tunnel: without it the far road is not linked', run.roadLinked[tile(9)] === 1 && run.roadLinked[tile(6)] === 0, [run.roadLinked[tile(9)], run.roadLinked[tile(6)]]);
+    let money = game.money;
+    t = Actions.place('tunnel', span(7, 9));
+    const tun = t.b;
+    check('tunnel: built at once over the road ends, its price', t.ok && tun && !tun.build && tun.len === 1 && game.money === money - Math.round(tunnelPrice(1)) && tun.value === Math.round(tunnelPrice(1)), [t.reason, money - game.money]);
+    check('tunnel: it takes its ends only, the taxiway stays between them', buildingAt(...at(7)) === tun && buildingAt(...at(9)) === tun && !buildingAt(...at(8)) && game.layer[tile(8)] === L_TAXIWAY && game.layer[tile(7)] === L_NONE && game.layer[tile(9)] === L_NONE, [game.layer[tile(7)], game.layer[tile(8)], game.layer[tile(9)]]);
+    updateLinks();
+    check('tunnel: the road goes through it', run.roadLinked[tile(6)] === 1 && run.roadLinked[tile(3)] === 1 && !run.roadLinked[tile(7)], [run.roadLinked[tile(6)], run.roadLinked[tile(3)]]);
+    check('tunnel: the taxiway is still one', run.taxiLinked !== undefined && game.layer[idx(...L(tm - 3, 8))] === L_TAXIWAY);
+    check('tunnel: roads at both ends, no warning', buildingWarnings(tun).length === 0 && tunnelRoadEnds(tun) === 2, buildingWarnings(tun));
+    // a road beside an end, not along the axis, does not join it
+    check('tunnel: a road joins only along the axis', Facing.padLinks(...at(6)).length === 1 && Facing.padLinks(...L(tm + 1, 7)).length === 0, Facing.padLinks(...at(6)));
+    // longer: the new tile paid; shorter: nothing back
+    const v0 = tun.value;
+    money = game.money;
+    let up = tunnelResizeCheck(tun, 1);
+    t = Actions.resizeTunnel(tun.id, 1);
+    check('tunnel: longer by a tile, the tile paid', up.ok && t.ok && tun.len === 2 && game.money === money - Math.round(tunnelPrice(2) - v0) && tun.value === Math.round(tunnelPrice(2)), [up.reason, t.reason, money - game.money, tun.value]);
+    money = game.money;
+    t = Actions.resizeTunnel(tun.id, -1);
+    check('tunnel: shorter, no money back, its value kept', t.ok && tun.len === 1 && game.money === money && tun.value === Math.round(tunnelPrice(2)), [t.reason, game.money - money]);
+    updateLinks();
+    check('tunnel: longer and shorter keep both roads joined', tunnelRoadEnds(tun) === 2 && run.roadLinked[tile(3)] === 1, [tunnelRoadEnds(tun), run.roadLinked[tile(3)]]);
+    t = Actions.resizeTunnel(tun.id, 1);
+    check('tunnel: longer again up to what it was bought for: free', t.ok && tun.len === 2 && game.money === money, [t.reason, money - game.money]);
+    t = Actions.resizeTunnel(tun.id, -1);
+    const down = tunnelResizeCheck(tun, -1);
+    check('tunnel: not shorter than one tile', tun.len === 1 && !down.ok && down.reason === 'A tunnel needs at least one tile between its ends', down.reason);
+    // moved and drawn longer (a drag with it in hand) somewhere else: the extra tiles paid; turned (another axis)
+    money = game.money;
+    const far = L(tm + 6, 4), far2 = L(tm + 6, 8);
+    t = Actions.move(tun.id, { x0: far[0], y0: far[1], x1: far2[0], y1: far2[1] });
+    check('tunnel: moved and made 3 tiles long', t.ok && tun.len === 3 && game.money === money - Math.round(tunnelPrice(3) - tunnelPrice(2)) && !buildingAt(...at(7)) && buildingAt(...far) === tun, [t.reason, money - game.money]);
+    updateLinks();
+    check('tunnel: moved away, the road is cut again', run.roadLinked[tile(6)] === 0, run.roadLinked[tile(6)]);
+    reindex();
+    check('tunnel: the indexes rebuilt keep its ends only', buildingAt(...far) === tun && buildingAt(...far2) === tun && !buildingAt(...L(tm + 6, 6)));
+    money = game.money;
+    t = Actions.demolish(tun.id);
+    check('tunnel: demolished, 10 % of what it cost back', t.ok && t.refund === Math.round(tun.value * DEMOLISH_REFUND) && !buildingAt(...far), t);
   }
 
   // the same seed, the same map

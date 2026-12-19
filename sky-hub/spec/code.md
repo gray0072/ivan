@@ -182,7 +182,9 @@ b = {                       // a building, a runway, a stand or a terminal plot 
   build,                    // null = built; { nights, left } under construction; + { from } a terminal growing from that size;
                             // + { fromLen, fromX, fromY } a runway being lengthened (its old part works and is drawn whole)
   up,                       // bought upgrades: { lights: 1, ils: 1, trucks: 3, ploughs: 2, bridge: 1 }
-  axis, len,                // a runway: 'x' | 'y', 1800 | 2500 | 3300 (tiles: RUNWAY_TILES[len] along the axis × 1)
+  axis, len,                // a runway: 'x' | 'y', 1800 | 2500 | 3300 (tiles: RUNWAY_TILES[len] along the axis × 1);
+                            // a road tunnel: 'x' | 'y', 1..TUNNEL_LEN_MAX tiles under the ground (footprint len+2 × 1,
+                            // eachTile gives only its two ends; tunnelEnds(b), tunnelUnder(b))
   kind, size,               // a terminal: 'dom' | 'intl' | 'lcc', 0 | 1 | 2 (while growing, size is the new size)
   desks, shops              // a terminal (session 2): { counters, lanes, booths, size } installed (half of its size's most when
                             // built; Actions.buyDesk adds); shops: [brand id | null] by shop place (Terminal.placeSize)

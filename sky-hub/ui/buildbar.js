@@ -79,7 +79,7 @@ const BuildBar = (() => {
     const m = fmtMoney(toolPrice(t));
     return t.drag ? tr('{money} a tile', { money: m }) : m;
   }
-  function oriented(t) { return !!t && (t.type === 'runway' || t.type === 'terminal' || !!(BUILDINGS[t.type] && BUILDINGS[t.type].oriented)); }
+  function oriented(t) { return !!t && (t.type === 'runway' || t.type === 'terminal' || t.type === 'tunnel' || !!(BUILDINGS[t.type] && BUILDINGS[t.type].oriented)); }
   function available(t) { return !(BUILDINGS[t.type] && BUILDINGS[t.type].snowOnly && !countryDef().snow); }
 
   // ---------- the bar ----------

@@ -2302,4 +2302,23 @@ const TEXT_RU = {
   "On each map the white outline is the land you start with": "На каждой карте белая рамка — земля, с которой вы начинаете",
   "Fire category {n} now (a station gives {b}, each truck +1, up to {m})": "Сейчас категория пожарной защиты {n} (станция даёт {b}, каждая машина +1, максимум {m})",
   "{n} month back|{n} months back": "{n} месяц назад|{n} месяца назад|{n} месяцев назад", // context: a checkpoint: how many played months ago it was
+  "Road tunnel": "Дорожный тоннель", // context: a build tool and its building: a road that goes under the ground for a few tiles, so a taxiway can cross over it
+  "Takes a road under a taxiway, an apron or anything else": "Пропускает дорогу под рулёжкой, перроном или чем угодно ещё",
+  "When a road must cross a taxiway: drag from one end to the other, then build the taxiway over the tiles between the ends. Draw a road to each end: a road joins the tunnel only at its ends.": "Когда дороге нужно пересечь рулёжку: протяните тоннель от одного конца до другого, затем постройте рулёжку над клетками между концами. Подведите дорогу к каждому концу: дорога соединяется с тоннелем только на концах.",
+  "A tunnel needs at least one tile between its ends": "Между концами тоннеля нужна хотя бы одна клетка",
+  "A tunnel is at most {n} tiles long under the ground": "Под землёй тоннель не длиннее {n} клеток",
+  "No road at its ends yet: draw a road to each end": "К концам ещё нет дороги: подведите дорогу к каждому концу",
+  "A road at one end only: draw one to the other end too": "Дорога только у одного конца: подведите её и к другому",
+  "{price} for one tile under the ground, {more} for each further tile, up to {n} tiles": "{price} за одну клетку под землёй, {more} за каждую следующую, до {n} клеток",
+  "A road joins it only at its ends. The tiles between the ends stay free: a taxiway, an apron or a runway can go over them": "Дорога соединяется с ним только на концах. Клетки между концами остаются свободными: над ними можно построить рулёжку, перрон или полосу",
+  "Your road tunnels: {n}": "Ваших дорожных тоннелей: {n}",
+  "Under the ground: {n} tile|Under the ground: {n} tiles": "Под землёй: {n} клетка|Под землёй: {n} клетки|Под землёй: {n} клеток",
+  "drag from one end to the other for another length": "другая длина — протяните от одного конца до другого",
+  "Under the ground": "Под землёй", // context: a row of the road tunnel's card: how many tiles of it are under the ground
+  "Roads at its ends": "Дороги у концов", // context: a row of the road tunnel's card: at how many of its two ends a road joins it
+  "{n} of 2": "{n} из 2",
+  "Longer: +1 tile": "Длиннее: +1 клетка", // context: a button on the road tunnel's card
+  "Shorter: −1 tile": "Короче: −1 клетка", // context: a button on the road tunnel's card
+  "no money back": "деньги не возвращаются", // context: under the road tunnel's Shorter button: making it shorter gives no money back
+  "Road tunnel: {n} tile under the ground|Road tunnel: {n} tiles under the ground": "Дорожный тоннель: {n} клетка под землёй|Дорожный тоннель: {n} клетки под землёй|Дорожный тоннель: {n} клеток под землёй",
 };

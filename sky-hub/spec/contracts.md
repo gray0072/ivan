@@ -13,6 +13,7 @@ Part of [SPEC.md](../SPEC.md), written by the integrator ([plan.md](plan.md)). W
 |---|---|---|---|---|
 | `runway` | a runway, `len` 1800 / 2500 / 3300 m = 36 / 50 / 66 tiles × 1 tile; drawn by `render/airport.js`, not a sprite | len × 1 | axis x or y | — |
 | `taxiway`, `apron`, `road`, `fence` | tile layers, drawn by `render/airport.js` | 1 × 1 | — | — |
+| `tunnel` | a road tunnel, `len` 1…8 tiles under the ground between its two ends; takes only its ends (`eachTile`, `tunnelEnds`), the tiles between are free; drawn flat by `render/airport.js` (`drawTunnel`), not a sprite (added 2026-12-19) | (len + 2) × 1 | axis x or y | — |
 | `standC` / `standE` / `standF` | painted stands on the apron, drawn by `render/airport.js` | 1 × 1 / 2 × 2 / 2 × 2 | — | — |
 | `towerS` / `towerL` | control tower, small / large | 1 × 1 / 2 × 2 | — | yes |
 | `fire` | fire station | 3 × 2 | yes | — |

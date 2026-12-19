@@ -1,7 +1,7 @@
 'use strict';
 
-// Sky Hub — one frame of the map: the board under the map, the ground (render/ground.js), the runways and the painted
-// stands (render/airport.js), the dark of the night by the clock (dusk round the country's sunset and sunrise of the
+// Sky Hub — one frame of the map: the board under the map, the ground (render/ground.js), the runways, the painted
+// stands and the road tunnels' ends (render/airport.js: flat, under everything that stands over a tunnel), the dark of the night by the clock (dusk round the country's sunset and sunrise of the
 // month; the night between two months is dark), the overlays that stay bright (the airport's land outlined, the land
 // for sale while buying, the Noise map, the runways' safety strips and approach zones while placing something that
 // cares, the ghost's tiles, a line's or a rectangle's tiles, the card's building and its zone), then every building,
@@ -281,6 +281,7 @@ const MapView = (() => {
       if (!inView(b)) continue;
       if (b.type === 'runway') { Airport.drawRunway(c, b, Construction.stage(b, dayFrac)); Airport.runwayMarks(c, b); }
       else if (/^stand/.test(b.type)) Airport.drawStand(c, b);
+      else if (b.type === 'tunnel') Airport.drawTunnel(c, b);
     }
 
     // the light of the hour: the tint over the ground (the buildings have their own night drawings)
@@ -312,7 +313,7 @@ const MapView = (() => {
       c.fillStyle = 'rgba(220,20,60,0.62)'; c.fill(N.houses);
     }
     const tool = view.tool ? TOOL_BY_ID[view.tool] : null;
-    const caresZones = tool && (tool.type === 'runway' || tool.type === 'terminal' || (BUILDINGS[tool.type] && (BUILDINGS[tool.type].tall || BUILDINGS[tool.type].w)));
+    const caresZones = tool && (tool.type === 'runway' || tool.type === 'terminal' || tool.type === 'tunnel' || (BUILDINGS[tool.type] && (BUILDINGS[tool.type].tall || BUILDINGS[tool.type].w)));
     if (caresZones) {
       const Z = zoneLayers();
       c.fillStyle = 'rgba(255,255,255,0.13)'; c.fill(Z.strip);
@@ -340,6 +341,7 @@ const MapView = (() => {
         fillTiles(sideTiles(sel, sel.dir).filter(([x, y]) => game.layer[idx(x, y)] !== L_APRON), 'rgba(90,200,255,0.4)');
         fillTiles(sideTiles(sel, (sel.dir + 2) % 4).filter(([x, y]) => game.layer[idx(x, y)] !== L_ROAD), 'rgba(200,200,200,0.35)');
       }
+      if (sel.type === 'tunnel') fillTiles(tunnelUnder(sel), 'rgba(90,200,255,0.3)');      // (the road under the ground)
       outline(sel.x, sel.y, sel.w, sel.h, '#ffeb3b', 2.5);
       if (sel.type === 'runway' && view.lengthen && view.lengthen.zones) lengthenOverlay(view.lengthen, sel);
     }
@@ -380,6 +382,11 @@ const MapView = (() => {
         fillTiles(ch.tiles, !ch.ok ? 'rgba(240,70,60,0.48)' : warn ? 'rgba(255,160,20,0.62)' : 'rgba(80,220,100,0.42)');
         // a stand's ghost shows its nose: the lead-in line and the stop bar towards the terminal it will face
         if (tool && /^stand/.test(tool.type) && ch.fp) Airport.drawStand(c, { type: tool.type, x: ch.fp.x, y: ch.fp.y, w: ch.fp.w, h: ch.fp.h });
+        // a road tunnel's ghost: the road under the ground pale blue between its ends, and the ends themselves
+        if (tool && tool.type === 'tunnel' && ch.fp && ch.fp.len >= 1) {
+          if (ch.under) fillTiles(ch.under, 'rgba(90,200,255,0.3)');
+          c.save(); c.globalAlpha = ch.ok ? 0.85 : 0.5; Airport.drawTunnel(c, ch.fp); c.restore();
+        }
         if (tool && tool.type === 'terminal' && ch.fp) {
           fillTiles(sideTiles(ch.fp, ch.fp.dir), 'rgba(90,200,255,0.45)');
           fillTiles(sideTiles(ch.fp, (ch.fp.dir + 2) % 4), 'rgba(210,210,210,0.4)');
@@ -413,7 +420,7 @@ const MapView = (() => {
     const list = [];
     const inside = new Map();       // building id → its people (the roofless mode: terminals and the service buildings)
     for (const b of game.buildings) {
-      if (!inView(b) || b.type === 'runway') continue;
+      if (!inView(b) || b.type === 'runway' || b.type === 'tunnel') continue;
       if (/^stand/.test(b.type)) {
         if (b.up && b.up.bridge && !Traffic.hasBridge(b.id)) obj(list, b.x, b.y, b.x + b.w, b.y + b.h, () => Airport.drawBridge(c, b));
         continue;
@@ -447,7 +454,7 @@ const MapView = (() => {
     }
 
     // the ghost's drawing
-    if (g && g.check && g.fp && tool && tool.type !== 'runway' && !/^stand/.test(tool.type)) {
+    if (g && g.check && g.fp && tool && tool.type !== 'runway' && tool.type !== 'tunnel' && !/^stand/.test(tool.type)) {
       const fp = g.check.fp;
       const fake = { type: tool.type, kind: tool.kind, size: 0, x: fp.x, y: fp.y, w: fp.w, h: fp.h, dir: fp.dir || 0, variant: 0 };
       Iso.drawSprite(c, Airport.sprite(fake, null, lit), fp.x, fp.y, g.check.ok ? 0.78 : 0.45);
