@@ -227,7 +227,7 @@ const Policy = {
       if (!fine) continue;
       let c = this.dry(() => placeCheck(tool, o));
       // (round 2 · T2) water in the way of the plot: reclaimed (rank RECLAIM_RANK) when the money is there, then checked again
-      if (!c.ok && /water/i.test(c.reason || '') && this.reclaimFor(a0, w, h, b0)) c = this.dry(() => placeCheck(tool, o));
+      if (!c.ok && /water/i.test(c.reason || '') && this.reclaimFor(a0, w, h, b0, term ? 5 : b0)) c = this.dry(() => placeCheck(tool, o));
       if (!c.ok) continue;
       const near = a0 < m ? a0 + w - 1 : a0;
       // (only a terminal gets a taxiway in front, along its whole reserve and on to the middle: paved before a fuel farm or a hall is placed it
@@ -245,17 +245,17 @@ const Policy = {
     }
     return this.want(what, 'no room');
   },
-  // the water tiles of a landside plot (columns a0 … a0 + w − 1, rows b0 … b0 + h − 1, b0 = 7 or a terminal's 8) turned into land with the Reclaim tool, as far as the
+  // the water tiles of a landside plot (columns a0 … a0 + w − 1, rows b0 … b0 + h − 1, b0 = 7 or a terminal's 8, from row top: a terminal's from 5, its apron reserve) turned into land with the Reclaim tool, as far as the
   // money goes (the reach of the tool is a few tiles from the land you own: a few passes, each pushes the shore out) → true when the plot is dry
-  reclaimFor(a0, w, h, b0) {
-    b0 = b0 || 7;
+  reclaimFor(a0, w, h, b0, top) {
+    b0 = b0 || 7; top = top === undefined ? b0 : top;
     if (game.rank < RECLAIM_RANK || this.prof === 'donothing' || this.reclaimBad === game.month) return false;
-    const wet = () => { let n = 0; for (let a = a0; a < a0 + w; a++) for (let b = b0; b < b0 + h; b++) { const i = this.at(a, b); if (i >= 0 && game.terrain[i] === T_WATER) n++; } return n; };
+    const wet = () => { let n = 0; for (let a = a0; a < a0 + w; a++) for (let b = top; b < b0 + h; b++) { const i = this.at(a, b); if (i >= 0 && game.terrain[i] === T_WATER) n++; } return n; };
     let n = wet();
     if (!n) return false;
     const per = RECLAIM_PRICE * priceMul() + curSite().landPrice * countryDef().price;
     if (!this.afford(n * per + 100 * MIO * priceMul(), true)) return false;
-    const r = this.span(a0, b0, a0 + w - 1, b0 + h - 1);
+    const r = this.span(a0, top, a0 + w - 1, b0 + h - 1);
     for (let pass = 0; pass < 6 && n; pass++) {
       const res = Actions.tiles('reclaim', r.x0, r.y0, r.x1, r.y1);
       // (round 2 · T1: a refused pass — out of reach, too dear — is not an action of the player's, and not tried again this month:

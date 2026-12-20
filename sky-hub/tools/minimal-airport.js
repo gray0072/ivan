@@ -9,8 +9,8 @@
 //
 //   b 0..4   the runway (b = 2) and its safety strip; the taxiway crosses the strip at a = mid and runs on to b = 5
 //   b 5..7   the terminal's apron reserve (2026-12-20, RES_ROWS): the apron at b = 6..7 (a = mid−1 … mid+2; stands at b = 7, the row next to the
-//            building, where a small terminal opens its four middle tiles); the taxiway on along b = 5 to the fire station (a = mid+5 … mid+7,
-//            b = 5..6) beside the reserve
+//            building, where a small terminal opens its four middle tiles); the taxiway on along b = 5 to the fire station beside the reserve
+//            (a = mid+5 … mid+6, b = 5..7, turned with its doors to the reserve: two columns, so a terminal fits at a = mid+7 as before)
 //   b 8..9   the domestic terminal's plot (a = mid−3 … mid+4), its airside towards the runway; the tower at (mid+6, 9)
 //   b 10..   the road along the landside to the highway, the car park (a = mid−2 … mid−1, b = 11..12)
 //
@@ -31,6 +31,8 @@ const MinimalAirport = {
     };
     // the dir facing −b (towards the runway): SIDE_STEP[dir] = (−bx, −by)
     const face = SIDE_STEP.findIndex(([dx, dy]) => dx === -F.bx && dy === -F.by);
+    // the dir facing −a (towards the terminal's reserve, from the fire station on its right)
+    const left = SIDE_STEP.findIndex(([dx, dy]) => dx === -F.ax && dy === -F.ay);
     const pt = (a, b) => { const t = tile(a, b); return { x: t[0], y: t[1] }; };
     const span = (a0, b0, a1, b1) => { const p = tile(a0, b0), q = tile(a1, b1); return { x0: p[0], y0: p[1], x1: q[0], y1: q[1] }; };
     const last = P.ph - 1;
@@ -43,7 +45,7 @@ const MinimalAirport = {
       { what: 'runway', tool: 'runway1800', o: Object.assign(pt(mid, 2), { axis: P.axis }) },
       { what: 'taxiway', tool: 'taxiway', o: span(mid, 3, mid, 5) },
       { what: 'taxiway', tool: 'taxiway', o: span(mid + 1, 5, mid + 4, 5) },
-      { what: 'fire', tool: 'fire', o: Object.assign(corner(mid + 5, mid + 7, 5, 6), { dir: face }) },
+      { what: 'fire', tool: 'fire', o: Object.assign(corner(mid + 5, mid + 6, 5, 7), { dir: left }) },
       { what: 'road', tool: 'road', o: span(mid - 4, 10, mid + 6, 10) },
       { what: 'road', tool: 'road', o: span(mid + 6, 11, mid + 6, last) },
       { what: 'parking', tool: 'parking', o: corner(mid - 2, mid - 1, 11, 12) },
