@@ -555,7 +555,9 @@ function checkBuilding(type, o, opts) {
   if (tiles.length < fp.w * fp.h) return placeResult(false, cost, tr('Outside the map'), [], tiles, { fp });
   // (round 5 · group 3) a stand beside a terminal's flank or road side faces nothing; (round 8) one on the part of its airside edge the terminal's size has
   // not opened waits for that size: refused with the reason before the apron is asked for (paving there would not help)
-  if (d.onApron) { const zone = Facing.standZone(fp); if (zone) return placeResult(false, cost, zone, [], tiles, { fp }); }
+  if (d.onApron) { const zone = Facing.standZone(fp, type); if (zone) return placeResult(false, cost, zone, [], tiles, { fp }); }
+  // (2026-12-20) a terminal's apron reserve takes only the apron, taxiways and stands
+  else { const res = tiles.filter(([x, y]) => Terminal.reserveAt(x, y)); if (res.length) return placeResult(false, cost, many(RESERVE_ONLY(), tiles, (x, y) => !!Terminal.reserveAt(x, y)), [], tiles, { fp }); }
   for (const [x, y] of tiles) {
     const i = idx(x, y);
     if (d.onApron) {
@@ -583,6 +585,10 @@ function checkBuilding(type, o, opts) {
   return placeResult(true, cost, null, warnings, tiles, ext);
 }
 
+// (2026-12-20) the refusal of anything but the apron, a taxiway or a stand on a terminal's apron reserve
+function RESERVE_ONLY() { return tr('The terminal\'s apron reserve: only the apron, taxiways and stands go here'); }
+// the reserve of a terminal of `kind` at the footprint fp (dir): its tiles [x, y], every one (some may be off the map)
+function reserveOfFp(kind, fp) { return Terminal.resTiles({ kind, x: fp.x, y: fp.y, w: fp.w, h: fp.h, dir: fp.dir }).map(([x, y]) => [x, y]); }
 // a terminal's whole plot (contracts § 1): the building at size 0, the rest its reserve
 function checkTerminal(kind, o, opts) {
   const dir = (o.dir | 0) & 3, size = footprint('terminal', { kind, dir });
@@ -599,12 +605,29 @@ function checkTerminal(kind, o, opts) {
     if (run.strip[i]) return placeResult(false, cost, many(tr('Runway safety strip: nothing may stand here'), tiles, (x2, y2) => !!run.strip[idx(x2, y2)]), [], tiles, { fp });
     if (run.approach[i]) return placeResult(false, cost, many(tr('Approach zone: nothing tall here'), tiles, (x2, y2) => !!run.approach[idx(x2, y2)]), [], tiles, { fp });
     cost += g.extra; clear += g.extra;
+    if (Terminal.reserveAt(x, y)) return placeResult(false, cost, many(RESERVE_ONLY(), tiles, (x2, y2) => !!Terminal.reserveAt(x2, y2)), [], tiles, { fp });
+  }
+  // (2026-12-20) the apron reserve in front of it: RES_ROWS rows of ground for the apron and the stands — no building but a stand, no road, no runway's
+  // strip, not another terminal's reserve; its land is bought with the plot (a hill levelled, water filled, forest cleared as for the plot)
+  const res = reserveOfFp(kind, fp), self = opts && opts.self;
+  if (res.some(([x, y]) => !inMap(x, y))) return placeResult(false, cost, tr('Outside the map'), [], tiles, { fp, res });
+  for (const [x, y] of res) {
+    const i = idx(x, y), lay = game.layer[i], b = buildingAt(x, y), other = Terminal.reserveAt(x, y);
+    const bad = (why, test) => placeResult(false, cost, many(why, res, test), [], res, { fp, res });
+    if ((b && !STAND_TYPES[b.type] && b !== self) || (lay !== L_NONE && lay !== L_APRON && lay !== L_TAXIWAY)) return bad(tr('The apron reserve in front of it must be free: only the apron, taxiways and stands may stand there'), (x2, y2) => { const b2 = buildingAt(x2, y2), l2 = game.layer[idx(x2, y2)]; return (b2 && !STAND_TYPES[b2.type] && b2 !== self) || (l2 !== L_NONE && l2 !== L_APRON && l2 !== L_TAXIWAY); });
+    if (other && other !== self) return bad(tr('Another terminal\'s apron reserve is here'), (x2, y2) => { const o2 = Terminal.reserveAt(x2, y2); return !!o2 && o2 !== self; });
+    if (run.strip[i]) return bad(tr('Runway safety strip: the terminal\'s apron reserve cannot lie on it'), (x2, y2) => !!run.strip[idx(x2, y2)]);
+    if (lay === L_NONE) {
+      const g = groundCheck(x, y, 'building', true, true);
+      if (g.reason) return placeResult(false, cost, manyGround(g.reason, res, 'building', true), [], res, { fp, res });
+      cost += g.extra; clear += g.extra;
+    }
   }
   const warnings = extrasWarnings(0, opts && opts.moving ? 0 : clear).concat(needsWarnings('terminal', fp, dir));
   const lacks = terminalLacks(warnings);
-  const fix = groundFix(tiles, (o && o.buy) || (opts && opts.buyLand)), gs = groundStep(fix, cost, warnings, tiles, { fp, lacks });
+  const fix = groundFix(tiles.concat(res.filter(([x, y]) => game.layer[idx(x, y)] === L_NONE)), (o && o.buy) || (opts && opts.buyLand)), gs = groundStep(fix, cost, warnings, tiles, { fp, lacks, res });
   if (gs.refuse) return gs.refuse;
-  const total = Math.round(cost + gs.extra), ext = { fp, lacks, fix, total };
+  const total = Math.round(cost + gs.extra), ext = { fp, lacks, fix, total, res };
   if (!(opts && opts.ignoreMoney) && game.money < total) return placeResult(false, cost, tr('Not enough money'), warnings, tiles, Object.assign(ext, { short: Math.max(0, Math.round(total - game.money)) }));
   return placeResult(true, cost, null, warnings, tiles, ext);
 }
@@ -677,6 +700,7 @@ function checkTunnel(o, opts) {
     if (mine(i)) continue;
     if ((game.layer[i] !== L_NONE && game.layer[i] !== L_ROAD) || run.occ[i]) return fail(many(tr('Something is already here'), tiles, (x2, y2) => { const j = idx(x2, y2); return !mine(j) && ((game.layer[j] !== L_NONE && game.layer[j] !== L_ROAD) || !!run.occ[j]); }));
     if (run.strip[i]) return fail(many(tr('Runway safety strip: nothing may stand here'), tiles, (x2, y2) => !!run.strip[idx(x2, y2)]));
+    if (Terminal.reserveAt(x, y)) return fail(many(RESERVE_ONLY(), tiles, (x2, y2) => !!Terminal.reserveAt(x2, y2)));
     if (!opts.moving) { cost += g.extra; clear += g.extra; }      // (a move clears its new place for nothing)
   }
   const road = tunnelRoadEnds(fp);
@@ -697,6 +721,7 @@ function tunnelEndRefusal(x, y) {
   const i = idx(x, y);
   if ((game.layer[i] !== L_NONE && game.layer[i] !== L_ROAD) || run.occ[i]) return tr('Something is already here');
   if (run.strip[i]) return tr('Runway safety strip: nothing may stand here');
+  if (Terminal.reserveAt(x, y)) return RESERVE_ONLY();
   return null;
 }
 // the tunnel card's Longer (delta 1: an end goes out one tile) or Shorter (-1: an end comes in), at either end, without doing it (a
@@ -757,6 +782,7 @@ function checkRunway(len, o, opts) {
     if (mine(i)) continue;
     if (game.layer[i] !== L_NONE || run.occ[i]) return fail(many(tr('Something is already here'), z.tiles, (x2, y2) => { const j = idx(x2, y2); return !mine(j) && (game.layer[j] !== L_NONE || !!run.occ[j]); }));
     if (stripOf(i)) return fail(many(tr('Runway safety strip: nothing may stand here'), z.tiles, (x2, y2) => { const j = idx(x2, y2); return !mine(j) && !!stripOf(j); }));
+    if (Terminal.reserveAt(x, y)) return fail(many(RESERVE_ONLY(), z.tiles, (x2, y2) => !!Terminal.reserveAt(x2, y2)));
     cost += g.extra;
     if (g.fill) fill += g.extra; else clear += g.extra;
   }
@@ -898,6 +924,9 @@ function tileStep(tool, x, y, take) {
       const want = { taxiway: L_TAXIWAY, apron: L_APRON, road: L_ROAD, fence: L_FENCE }[tool.type];
       if (lay === want) return { have: true };
       if (tool.type === 'apron') { const zone = Facing.apronZone(x, y); if (zone) return { reason: zone }; }
+      // (2026-12-20) a terminal's apron reserve: no road or fence; the apron may be laid over a taxiway there (the gates' stands need it)
+      if ((tool.type === 'road' || tool.type === 'fence') && Terminal.reserveAt(x, y)) return { reason: RESERVE_ONLY() };
+      if (tool.type === 'apron' && lay === L_TAXIWAY && !run.occ[i] && Terminal.reserveAt(x, y)) return { cost: Math.round(BUILDINGS.apron.price * priceMul()), fill: 0, clear: 0, land: 0, level: 0 };
       const hill = !!take && t === T_HILL && game.rank >= HILLS_RANK;
       const g = groundCheck(x, y, tool.type === 'fence' ? 'fence' : 'pave', !!take, hill);
       if (g.reason) return g;
@@ -1032,11 +1061,10 @@ function extendCheck(b, len, opts) {
   return out;
 }
 
-// is stand b a contact stand: one of its tiles just outside a terminal's airside?
+// is stand b a contact stand: on a terminal's apron reserve where the terminal's size lets it stand (2026-12-20)?
 function isContactStand(b) {
-  const mine = new Set();
-  eachTile(b, (x, y, i) => mine.add(i));
-  return game.buildings.some((t) => t.type === 'terminal' && sideTiles(t, t.dir).some(([x, y]) => mine.has(idx(x, y))));
+  const e = Stands.edge(b);
+  return !!(e && (e.open || e.built));
 }
 
 // the price of upgrade u of building b: its own, or (a terminal's refit) a share of the terminal's price at its size, dearer by half
@@ -1120,12 +1148,12 @@ function moveBlock(b) {
 // contact stands become remote ones), and a runway set down where no taxiway joins it to a stand
 // (round 8: `t` the terminal — only the stands on the part of the edge its size opens count, a stand left on a closed part takes no aircraft)
 function contactStandsAt(fp, dir, t) {
-  const side = new Set(sideTiles(fp, dir).map(([x, y]) => idx(x, y)));
-  const at = t ? Object.assign({}, fp, { dir, kind: t.kind }) : null, size = t ? Terminal.edgeSize(t) : null;
+  const at = Object.assign({}, fp, { dir, kind: t.kind }), size = Terminal.edgeSize(t);
   return game.buildings.filter((s) => STAND_TYPES[s.type] && !s.build && (() => {
-    let hit = false, open = true;
-    eachTile(s, (x, y, i) => { if (side.has(i)) { hit = true; if (at && !s.edgeOld && !Terminal.edgeOpenAt(at, Terminal.edgePos(at, x, y), size)) open = false; } });
-    return hit && open;
+    const cells = [];
+    let n = 0;
+    eachTile(s, (x, y) => { n++; const r = Terminal.resAt(at, x, y); if (r) cells.push(r); });
+    return cells.length === n && (!!s.edgeOld || Terminal.standFits(at, cells, size, STAND_TYPES[s.type]));
   })());
 }
 // does a taxiway or apron path join the runway tiles `seed` (tile indexes) to a stand? (the stands' own tiles are not crossed)

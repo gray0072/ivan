@@ -402,7 +402,7 @@ const Airlines = {
     const fl = game.day ? game.day.flights.filter((f) => f.al === id) : [];
     const late = fl.filter((f) => f.adelay > ONTIME_MIN).length;
     if (late) why.push(tr('{n} late flight today|{n} late flights today', { n: late }));
-    if (tp.contact && fl.some((f) => { const st = Stands.get(f.standWas || f.stand); return st && !st.contact; })) why.push(tr('remote stands'));
+    if (tp.contact && fl.some((f) => Stands.penalty(f, Stands.get(f.standWas || f.stand)))) why.push(tr('remote stands'));
     if (fl.some((f) => f.lostBags)) why.push(tr('lost bags'));
     if (!why.length && game.stats && game.stats.eff !== undefined && game.stats.eff < 0.75) why.push(tr('the airport works at {p} % efficiency', { p: Math.round(game.stats.eff * 100) }));
     return why.slice(0, 3).join(', ');

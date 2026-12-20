@@ -33,12 +33,25 @@ const check = (ok, what, detail) => { if (!ok) fails.push(what); console.log((ok
 function fresh() {
   const ctx = load({ minimal: true });
   ctx.run('I18N.set("en", false); newGame({ country: "se", site: "capital", seed: 7, difficulty: "medium" }); MinimalAirport.build(); Construction.finishAll(); game.rank = 9; game.money = 5000 * MIO;');
-  // the minimal airport's domestic terminal grown to its large size (the card of a big airport: many desks to buy)
-  ctx.run('(() => { const b = Terminal.list()[0]; b.size = 2; b.build = null; Terminal.ensure(b); })()');
+  // the minimal airport's domestic terminal grown to its large size (the card of a big airport: many desks to buy); its stands off the lanes into
+  // the gates, as a growth does (Construction.done)
+  ctx.run('(() => { const b = Terminal.list()[0]; b.size = 2; b.build = null; Terminal.ensure(b); Reserve.arrange(b); })()');
   ctx.run('globalThis.__ev = []; for (const k of ["deskBought", "upgraded", "cantBuild"]) GameEvents.on(k, (d) => __ev.push([k, d.bought || 1, d.cost || 0]));');
   return ctx;
 }
 const J = (ctx, c) => JSON.parse(ctx.run('JSON.stringify(' + c + ')'));
+// (2026-12-20) a real E stand at the head of a gate of terminal `t` (the two far rows of its two columns, the first gate whose head is free), on fresh
+// apron → its id, or the reason it was refused
+const HEAD_E = (t) => `(() => { const t = ${t};
+  for (const g of TERMINAL_KINDS[t.kind].gates) {
+    const cells = [];
+    for (const p of [g, g + 1]) for (const d of [1, 2]) { const q = Terminal.resPoint(t, p + 0.5, d + 0.5); cells.push([Math.floor(q[0]), Math.floor(q[1])]); }
+    if (cells.some(([x, y]) => run.occ[idx(x, y)])) continue;
+    for (const [x, y] of cells) if (game.layer[idx(x, y)] !== L_APRON) Actions.tiles('apron', x, y, x, y);
+    const r = Actions.place('standE', { x: Math.min(...cells.map((c) => c[0])), y: Math.min(...cells.map((c) => c[1])) });
+    return r.ok ? r.b.id : r.reason;
+  }
+  return 'no free gate head'; })()`;
 
 {
   const A = fresh();
@@ -140,8 +153,11 @@ const J = (ctx, c) => JSON.parse(ctx.run('JSON.stringify(' + c + ')'));
   H.run('game.rank = 2');
   const hid = J(H, 'Terminal.list()[0].id');
   check(J(H, 'Stands.bridgePlan(' + hid + ', Infinity).room') === 0, 'jet bridges: C stands only — the terminal offers none', J(H, 'Stands.bridgePlan(' + hid + ', Infinity)'));
-  H.run('(() => { const ids = Stands.list().filter((s) => s.contact && s.term === ' + hid + ').map((s) => s.id); for (const b of game.buildings) if (ids.indexOf(b.id) >= 0) b.type = "standE"; Stands.cache = null; })()');
-  const contact = J(H, 'Stands.list().filter((s) => s.contact && s.term === ' + hid + ').length');
+  // (2026-12-20) an E stand at the head of a gate (placed at rank 9, then back to rank 2)
+  const eid = J(H, '(game.rank = 9, ' + HEAD_E('run.byId.get(' + hid + ')') + ')');
+  H.run('game.rank = 2');
+  const contact = J(H, 'Stands.list().filter((s) => s.contact && s.term === ' + hid + ' && s.code !== "C").length');
+  if (typeof eid !== 'number') check(false, 'an E stand at the head of a gate', eid);
   const pb2 = J(H, 'Stands.bridgePlan(' + hid + ', Infinity)');
   check(contact >= 1 && !pb2.ok && pb2.stop === 'no' && /rank/i.test(pb2.reason || ''), 'jet bridges at rank 2 wait for their rank', { contact, reason: pb2.reason });
   H.run('game.rank = 3; (() => { const t = Terminal.list()[0]; t.size = 2; })()');

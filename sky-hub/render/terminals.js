@@ -9,14 +9,15 @@
 // to a storey of glass at the back and low at the front, the doors, the check-in islands, the security lanes, the
 // passport booths, the baggage claim, the shops with their brands' signs, the lounge, the playground, the gates with
 // their seats) and `zones`, where the renderer stands its crowds — both from one plan, so they agree; and snow.
-//   domestic (dom, plot 8 × 3)       light wood and glass, a low hall under a dark gable roof; S a pavilion with
-//                                    walk-out gates, M a long hall with four bridges, L the hall and a glazed
-//                                    concourse with twelve bridges
-//   international (intl, 10 × 5)     a big glass hall under silver vaults, piers with bridges, flags at the kerb;
-//                                    S a glass box with one bridge, M a tall hall with a short pier, L a long hall
-//                                    with three long piers filling the plot, the apron painted between them
+//   domestic (dom, plot 8 × 2)       light wood and glass, a low hall under a dark gable roof; S a pavilion with
+//                                    walk-out gates, M a long hall, L the hall over the whole plot
+//   international (intl, 10 × 3)     a big glass hall under silver vaults, flags at the kerb; S a glass box with a
+//                                    walk-out gate, M a tall hall, L a long hall over the whole plot
 //   low-cost (lcc, 8 × 2)            a plain hangar box, white cladding under barrel bays, an orange fascia and
 //                                    yellow sign panels, walk-out gates with painted lanes, no bridges
+// (2026-12-20, the owner: "a large terminal draws its own galleries and jet bridges, and the stands have their own jet bridges too") no terminal
+// draws a jet bridge or a pier of its own any more: the stands' bridges and a large terminal's piers grow with the stands built on its apron
+// reserve (render/traffic.js, sim/terminal.js piers), and the plots are shallower (the reserve, RES_ROWS rows, lies outside them).
 // A model in its own frame (render/art.js › scene): `a` along the airside edge (0..W), `b` from the airside (0)
 // to the landside (H). Owner: session 1 · track B; interior, zones and snow session 2 · art track.
 //
@@ -40,7 +41,7 @@
 const TerminalArt = (() => {
   const { shade, mix } = Art;
   const m = (x) => x * Art.ZM;
-  const PLOTS = { dom: { w: 8, h: 3 }, intl: { w: 10, h: 5 }, lcc: { w: 8, h: 2 } };
+  const PLOTS = { dom: { w: 8, h: 2 }, intl: { w: 10, h: 3 }, lcc: { w: 8, h: 2 } };
   const KERB = 0.32;
   const CARS = ['#f2c230', '#2f6fb3', '#e9ebee', '#3b4148', '#c8382c', '#9aa3ab', '#2f8f5a', '#f4f4f0'];
   const DOOR = '#2f3a44', CANOPY_POST = '#6b727a';
@@ -52,37 +53,16 @@ const TerminalArt = (() => {
   // the building's footprints on its plot (dir 0), the main hall first
   function rects(kind, size) {
     const bL = PLOTS[kind].h - KERB;
-    if (kind === 'dom') return [[[3, 1.68, 5, bL]], [[2, 1.1, 6, bL]], [[0.3, 1.1, 7.7, bL], [0.6, 0.42, 7.4, 1.1]]][size];
-    if (kind === 'intl') {
-      if (size === 0) return [[3.8, 3.48, 6.2, bL]];
-      if (size === 1) return [[2.5, 2.98, 7.5, bL], [4.55, 2.28, 5.45, 2.98]];
-      const out = [[0.4, 2.98, 9.6, bL]];
-      for (const pc of PIERS) out.push([pc - 0.45, 0.55, pc + 0.45, 2.98], [pc - 0.62, 0.18, pc + 0.62, 0.55]);
-      return out;
-    }
+    if (kind === 'dom') return [[[3, 0.68, 5, bL]], [[2, 0.1, 6, bL]], [[0.3, 0.1, 7.7, bL]]][size];
+    if (kind === 'intl') return [[[3.8, 1.48, 6.2, bL]], [[2.5, 0.48, 7.5, bL]], [[0.4, 0.12, 9.6, bL]]][size];
     return [[[3, 0.68, 5, bL]], [[2, 0.28, 6, bL]], [[0.2, 0.12, 7.8, bL]]][size];
   }
-  const PIERS = [1.7, 5.0, 8.3];
   const bounds = (rs) => rs.reduce((b, r) => [Math.min(b[0], r[0]), Math.min(b[1], r[1]), Math.max(b[2], r[2]), Math.max(b[3], r[3])], [1e9, 1e9, -1e9, -1e9]);
 
   // ---------- the parts every terminal has ----------
   // wood boards on a wall
   const boards = (col) => (w) => { for (let s = w.s0 + 0.05; s < w.s1 - 0.01; s += 0.05) w.rect(s - 0.003, s + 0.003, w.z0, w.z1, shade(col, -0.12)); };
   const ribs = (w) => { for (let s = w.s0 + 0.05; s < w.s1 - 0.01; s += 0.05) w.rect(s - 0.004, s + 0.004, w.z0, w.z1, LCC.rib); };
-  // a jet bridge out of a wall: along b (from bFace towards the airside, sgn −1) or along a (from aFace, sgn ±1)
-  function bridgeB(S, a, bFace, len) {
-    const b0 = bFace - len;
-    S.box(a - 0.05, b0 + 0.06, a + 0.05, bFace, m(3.4), m(5.4), '#dfe3e6', { late: true, top: '#c9ced3', faces: { all: (w) => w.band(m(4.2), m(4.8), '#8ea4b3') } });
-    S.box(a - 0.08, b0 - 0.02, a + 0.08, b0 + 0.06, m(3.1), m(6), '#b9c0c6', { late: true, top: '#a9b0b6' });
-    S.box(a - 0.015, b0 + 0.01, a + 0.015, b0 + 0.04, 0, m(3.1), '#6b727a', { late: true });
-  }
-  function bridgeA(S, b, aFace, len, sgn) {
-    const a1 = aFace + sgn * len, lo = Math.min(aFace, a1 - sgn * 0.06), hi = Math.max(aFace, a1 - sgn * 0.06);
-    S.box(lo, b - 0.05, hi, b + 0.05, m(3.4), m(5.4), '#dfe3e6', { late: true, top: '#c9ced3', faces: { all: (w) => w.band(m(4.2), m(4.8), '#8ea4b3') } });
-    const r0 = Math.min(a1 - sgn * 0.06, a1 + sgn * 0.02), r1 = Math.max(a1 - sgn * 0.06, a1 + sgn * 0.02);
-    S.box(r0, b - 0.08, r1, b + 0.08, m(3.1), m(6), '#b9c0c6', { late: true, top: '#a9b0b6' });
-    S.box(a1 - sgn * 0.04 - 0.015, b - 0.015, a1 - sgn * 0.04 + 0.015, b + 0.015, 0, m(3.1), '#6b727a', { late: true });
-  }
   // the entrance canopy over the pavement, on posts
   function canopy(S, a0, a1, bFace, depth, z, color) {
     S.box(a0, bFace, a1, bFace + depth, z, z + m(0.6), color, { late: true, top: shade(color, 0.06), faces: { all: (w) => { if (S.night) w.rect(w.s0, w.s1, z - 0.1, z + 0.3, '!#fff1c8'); } } });
@@ -141,7 +121,7 @@ const TerminalArt = (() => {
   }
   // where the walk-out gates' walkways cross the reserve
   function walkways(kind, size) {
-    if (kind === 'dom') return size === 0 ? [3.5, 4.5] : size === 1 ? [3.0, 5.0] : [];
+    if (kind === 'dom') return size === 0 ? [3.5, 4.5] : [];
     if (kind === 'intl') return size === 0 ? [4.4] : [];
     return size === 0 ? [3.4, 4.0, 4.6] : size === 1 ? [2.5, 3.5, 4.5, 5.5] : [];
   }
@@ -154,7 +134,7 @@ const TerminalArt = (() => {
     for (const r of R) S.ground(r[0] - 0.06, r[1] - 0.06, r[2] + 0.06, r[3], ctx.pal.concrete);
     if (size === 0) {
       const h = m(7);
-      if (!ctx.open) S.box(3, 1.68, 5, bL, 0, h, wood, {
+      if (!ctx.open) S.box(3, 0.68, 5, bL, 0, h, wood, {
         top: roof,
         faces: {
           k: (w) => { boards(wood)(w); w.glass(3.4, 4.6, 0, h - 1, gl); w.rect(3.86, 4.14, 0, m(3), DOOR); },
@@ -162,43 +142,32 @@ const TerminalArt = (() => {
           all: (w) => { boards(wood)(w); w.glass(w.s0 + 0.2, w.s1 - 0.2, m(2.2), h - 1.2, gl); }
         }
       });
-      if (!ctx.open) S.gable(2.9, 1.58, 5.1, bL + 0.12, h, m(2.4), roof, wood, 'a');
-      if (!ctx.old) { for (const a of walkways('dom', 0)) walkway(S, a, 1.62); }
+      if (!ctx.open) S.gable(2.9, 0.58, 5.1, bL + 0.12, h, m(2.4), roof, wood, 'a');
+      if (!ctx.old) { for (const a of walkways('dom', 0)) walkway(S, a, 0.62); }
     } else if (size === 1) {
       const h = m(9);
-      if (!ctx.open) S.box(2, 1.1, 6, bL, 0, h, wood, {
+      if (!ctx.open) S.box(2, 0.1, 6, bL, 0, h, wood, {
         top: roof,
         faces: {
           k: (w) => { boards(wood)(w); w.glass(2.4, 5.6, 0, h - 1.2, gl); for (const a of [3.2, 4.0, 4.8]) w.rect(a - 0.12, a + 0.12, 0, m(3), DOOR); },
-          f: (w) => { boards(wood)(w); w.glass(2.15, 5.85, m(4), h - 1, gl); gateDoors([3.0, 5.0])(w); },
+          f: (w) => { boards(wood)(w); w.glass(2.15, 5.85, m(4), h - 1, gl); gateDoors([2.5, 3.5, 4.5, 5.5])(w); },
           all: (w) => { boards(wood)(w); w.glass(w.s0 + 0.2, w.s1 - 0.2, m(2.5), h - 1.4, gl); }
         }
       });
-      if (!ctx.open) S.gable(1.94, 1.04, 6.06, bL + 0.06, h, m(2.8), roof, wood, 'a');
-      if (!ctx.old) {
-        if (!ctx.open) canopy(S, 2.5, 5.5, bL + 0.06, 0.18, m(4.4), woodD);
-        for (const a of [2.5, 3.6, 4.4, 5.5]) bridgeB(S, a, 1.1, 0.4);
-        for (const a of walkways('dom', 1)) walkway(S, a, 1.04);
-      }
+      if (!ctx.open) S.gable(1.94, 0.04, 6.06, bL + 0.06, h, m(2.8), roof, wood, 'a');
+      if (!ctx.old && !ctx.open) canopy(S, 2.5, 5.5, bL + 0.06, 0.18, m(4.4), woodD);
     } else {
-      const h = m(11), hc = m(8);
-      if (!ctx.open) S.box(0.3, 1.1, 7.7, bL, 0, h, wood, {
+      const h = m(11);
+      if (!ctx.open) S.box(0.3, 0.1, 7.7, bL, 0, h, wood, {
         top: roof,
         faces: {
           k: (w) => { boards(wood)(w); w.glass(0.8, 7.2, 0, h - 1.4, gl); for (let a = 1.6; a < 7; a += 1.2) w.rect(a - 0.12, a + 0.12, 0, m(3), DOOR); },
+          f: (w) => { boards(wood)(w); w.glass(0.5, 7.5, m(4), h - 1.2, gl); w.band(m(4) - 0.6, m(4), woodD); gateDoors([1.5, 2.5, 5.5, 6.5])(w); },
           all: (w) => { boards(wood)(w); w.glass(w.s0 + 0.2, w.s1 - 0.2, m(2.5), h - 1.6, gl); }
         }
       });
-      if (!ctx.open) S.gable(0.24, 1.04, 7.76, bL + 0.06, h, m(3.4), roof, wood, 'a');
-      if (!ctx.open) S.box(0.6, 0.42, 7.4, 1.1, 0, hc, glass, {
-        top: roof,
-        faces: { all: (w) => { w.glass(w.s0, w.s1, 0, hc - 0.6, Object.assign({}, gl, { step: 0.2 })); w.band(hc - 0.8, hc, woodD); } }
-      });
-      if (!ctx.open) S.box(0.54, 0.36, 7.46, 1.1, hc, hc + m(0.8), woodD, { top: '#a9a59c', roof: (t) => { for (let a = 1.2; a < 7; a += 1.2) t.flat(a - 0.18, 0.55, a + 0.18, 0.9, '#8d8a84'); } });
-      if (!ctx.old) {
-        if (!ctx.open) canopy(S, 0.8, 7.2, bL + 0.06, 0.18, m(4.6), woodD);
-        for (let i = 0; i < 12; i++) bridgeB(S, 0.95 + i * (6.1 / 11), 0.42, 0.36);
-      }
+      if (!ctx.open) S.gable(0.24, 0.04, 7.76, bL + 0.06, h, m(3.4), roof, wood, 'a');
+      if (!ctx.old && !ctx.open) canopy(S, 0.8, 7.2, bL + 0.06, 0.18, m(4.6), woodD);
     }
     if (!ctx.old) kerbCars(S, size, PLOTS.dom.w, bL);
   }
@@ -208,14 +177,6 @@ const TerminalArt = (() => {
     const bL = PLOTS.intl.h - KERB, { glass, mull, roof, base, canopy: cc } = INTL;
     const gl = { fill: glass, mull, step: 0.16, rows: 2 };
     const R = rects('intl', size);
-    if (size === 2 && !ctx.old) {
-      // the apron between the piers, with the stands' lead-in lines
-      S.ground(0, 0, 10, 2.98, ctx.pal.apron);
-      for (const pc of PIERS) for (const b of [0.85, 1.35, 1.85, 2.4]) for (const sgn of [-1, 1]) {
-        const a0 = pc + sgn * 0.85, a1 = pc + sgn * 1.55;
-        if (a1 > 0.05 && a1 < 9.95) S.groundLine([[a0, b], [a1, b]], 0.6, '#f2c230');
-      }
-    }
     for (const r of R) S.ground(r[0] - 0.06, r[1] - 0.06, r[2] + 0.06, r[3], ctx.pal.concrete);
     const hall = (a0, b0, a1, h, rise, doors) => {
       if (ctx.open) return;
@@ -228,31 +189,18 @@ const TerminalArt = (() => {
       });
       S.vault(a0 - 0.06, b0 - 0.06, a1 + 0.06, bL + 0.06, h, rise, roof, mull, 'a');
     };
-    const pier = (a0, b0, a1, b1, h) => ctx.open || S.box(a0, b0, a1, b1, 0, h, base, { top: roof, faces: { all: (w) => { w.glass(w.s0, w.s1, m(1), h - 0.6, gl); w.band(h - 0.8, h, mull); } }, roof: (t) => t.flat(a0 + 0.25, b0 + 0.05, a1 - 0.25, b1 - 0.05, '#bcd3e0') });
     if (size === 0) {
-      hall(3.8, 3.48, 6.2, m(11), m(4), [4.7, 5.3]);
-      if (!ctx.old) { bridgeB(S, 5.4, 3.48, 0.4); walkway(S, 4.4, 3.42); if (!ctx.open) canopy(S, 4.2, 5.8, bL + 0.06, 0.16, m(4.4), cc); flags(S, [3.95, 6.05], bL + 0.05); }
+      hall(3.8, 1.48, 6.2, m(11), m(4), [4.7, 5.3]);
+      if (!ctx.old) { walkway(S, 4.4, 1.42); walkway(S, 5.6, 1.42); if (!ctx.open) canopy(S, 4.2, 5.8, bL + 0.06, 0.16, m(4.4), cc); flags(S, [3.95, 6.05], bL + 0.05); }
     } else if (size === 1) {
-      hall(2.5, 2.98, 7.5, m(16), m(6), [4.0, 5.0, 6.0]);
-      pier(4.55, 2.28, 5.45, 2.98, m(9));
+      hall(2.5, 0.48, 7.5, m(16), m(6), [4.0, 5.0, 6.0]);
       if (!ctx.old) {
-        bridgeB(S, 4.78, 2.28, 0.38); bridgeB(S, 5.22, 2.28, 0.38);
-        bridgeA(S, 2.62, 4.55, 0.38, -1); bridgeA(S, 2.62, 5.45, 0.38, 1);
-        for (const a of [3.0, 3.75, 6.25, 7.0]) bridgeB(S, a, 2.98, 0.38);
         if (!ctx.open) canopy(S, 3.0, 7.0, bL + 0.06, 0.16, m(4.6), cc);
         flags(S, [2.65, 7.35], bL + 0.05);
       }
     } else {
-      hall(0.4, 2.98, 9.6, m(21), m(8), [2, 3.5, 5, 6.5, 8]);
-      for (const pc of PIERS) {
-        pier(pc - 0.45, 0.55, pc + 0.45, 2.98, m(10));
-        if (!ctx.open) {
-          S.box(pc - 0.62, 0.18, pc + 0.62, 0.55, 0, m(10.5), base, { top: roof, faces: { all: (w) => { w.glass(w.s0, w.s1, m(1), m(10), gl); } } });
-          S.vault(pc - 0.64, 0.16, pc + 0.64, 0.57, m(10.5), m(2.4), roof, mull, 'a');
-        }
-        if (!ctx.old) for (const b of [0.85, 1.35, 1.85, 2.4]) { bridgeA(S, b, pc - 0.45, 0.38, -1); bridgeA(S, b, pc + 0.45, 0.38, 1); }
-      }
-      if (!ctx.old) { if (!ctx.open) canopy(S, 1.0, 9.0, bL + 0.06, 0.16, m(5), cc); flags(S, [0.6, 9.4], bL + 0.05); S.mast(3.35, 0.25, 24); S.mast(6.65, 0.25, 24); }
+      hall(0.4, 0.12, 9.6, m(21), m(8), [2, 3.5, 5, 6.5, 8]);
+      if (!ctx.old) { if (!ctx.open) canopy(S, 1.0, 9.0, bL + 0.06, 0.16, m(5), cc); flags(S, [0.6, 9.4], bL + 0.05); }
     }
     if (!ctx.old) kerbCars(S, size, PLOTS.intl.w, bL);
   }
@@ -346,24 +294,11 @@ const TerminalArt = (() => {
   // the gates along the airside walls: { ri (the rect), side, a0..a1 at b (or b0..b1 at a for a pier's side), n or
   // at: [positions], depth (room for the seats inward), len (the longest bench) }
   function gateEdges(kind, size) {
-    if (kind === 'dom') return [[{ ri: 0, side: 'f', a0: 3.1, a1: 4.9, b: 1.68, n: 4 }], [{ ri: 0, side: 'f', a0: 2.1, a1: 5.9, b: 1.1, n: 10 }], [{ ri: 1, side: 'f', a0: 0.7, a1: 7.3, b: 0.42, n: 24, depth: 0.5 }]][size];
+    if (kind === 'dom') return [[{ ri: 0, side: 'f', a0: 3.1, a1: 4.9, b: 0.68, n: 4 }], [{ ri: 0, side: 'f', a0: 2.1, a1: 5.9, b: 0.1, n: 10 }], [{ ri: 0, side: 'f', a0: 0.5, a1: 7.5, b: 0.1, n: 24, depth: 0.5 }]][size];
     if (kind === 'lcc') return [[{ ri: 0, side: 'f', a0: 3.1, a1: 4.9, b: 0.68, n: 6 }], [{ ri: 0, side: 'f', a0: 2.1, a1: 5.9, b: 0.28, n: 16 }], [{ ri: 0, side: 'f', a0: 0.3, a1: 7.7, b: 0.12, n: 36 }]][size];
-    if (size === 0) return [{ ri: 0, side: 'f', a0: 3.9, a1: 6.1, b: 3.48, n: 4 }];
-    if (size === 1) {
-      return [
-        { ri: 0, side: 'f', a0: 2.6, a1: 4.45, b: 2.98, n: 4 }, { ri: 0, side: 'f', a0: 5.55, a1: 7.4, b: 2.98, n: 4 },
-        { ri: 1, side: 'f', a0: 4.6, a1: 5.4, b: 2.28, at: [4.78, 5.22], depth: 0.3 },
-        { ri: 1, side: 'l', a: 4.55, b0: 2.6, b1: 2.92, at: [2.78], depth: 0.25, len: 0.2 }, { ri: 1, side: 'r', a: 5.45, b0: 2.6, b1: 2.92, at: [2.78], depth: 0.25, len: 0.2 }
-      ];
-    }
-    const out = [];
-    PIERS.forEach((pc, k) => {
-      out.push({ ri: 1 + 2 * k, side: 'l', a: pc - 0.45, b0: 0.6, b1: 2.95, at: [0.85, 1.35, 1.85, 2.4], depth: 0.3 });
-      out.push({ ri: 1 + 2 * k, side: 'r', a: pc + 0.45, b0: 0.6, b1: 2.95, at: [0.85, 1.35, 1.85, 2.4], depth: 0.3 });
-      out.push({ ri: 2 + 2 * k, side: 'f', a0: pc - 0.5, a1: pc + 0.5, b: 0.18, n: 2, depth: 0.3 });
-    });
-    out.push({ ri: 0, side: 'f', a0: 2.3, a1: 4.4, b: 2.98, n: 1 }, { ri: 0, side: 'f', a0: 5.6, a1: 7.7, b: 2.98, n: 1 });
-    return out;
+    if (size === 0) return [{ ri: 0, side: 'f', a0: 3.9, a1: 6.1, b: 1.48, n: 4 }];
+    if (size === 1) return [{ ri: 0, side: 'f', a0: 2.6, a1: 7.4, b: 0.48, n: 12, depth: 0.5 }];
+    return [{ ri: 0, side: 'f', a0: 0.5, a1: 9.5, b: 0.12, n: 32, depth: 0.6 }];
   }
   // { installed, open } from the options, clamped to the places: half installed and all of it open by default
   function count(x, max, def) {
@@ -518,11 +453,6 @@ const TerminalArt = (() => {
       const h = g.len / 2 + 0.03, d = Math.min(g.depth, 0.3);
       if (g.along) floor([g.wa - h, Math.min(g.wb, g.wb + g.inB * d), g.wa + h, Math.max(g.wb, g.wb + g.inB * d)], C.carpet, 0.5);
       else floor([Math.min(g.wa, g.wa + g.inA * d), g.wb - h, Math.max(g.wa, g.wa + g.inA * d), g.wb + h], C.carpet, 0.5);
-    }
-    // the moving walkways down the piers
-    if (kind === 'intl' && P.size === 2) for (const pc of PIERS) for (const da of [-0.05, 0.05]) {
-      floor([pc + da - 0.022, 0.62, pc + da + 0.022, 2.94], '#5b6168', 0.5);
-      S.groundLine([[pc + da, 0.64, 0.6], [pc + da, 2.92, 0.6]], 0.4, L('#9aa3ab'), [2, 2]);
     }
 
     // ----- the walls: the far ones a storey of glass, the near ones low; open where two parts of the hall meet -----
@@ -729,7 +659,7 @@ const TerminalArt = (() => {
     }
     // the hall's own seats when its gates are elsewhere (a concourse, piers): rows with planters between
     const hallGates = P.gates.filter((g) => g.ri === 0).length;
-    if (!hallGates || kind === 'intl' && P.size === 2) {
+    if (!hallGates) {
       const r = P.airside, d = r[3] - r[1];
       if (d > 0.14) {
         const n = Math.max(1, Math.round((r[2] - r[0]) / 0.7));
@@ -741,8 +671,6 @@ const TerminalArt = (() => {
         }
       }
     }
-    // the corridor of the domestic concourse and the piers' ends: a strip of walkway floor
-    if (kind === 'dom' && P.size === 2) floor([0.7, 0.95, 7.3, 1.06], C.walk, 0.5);
 
     S.indoor(wasIn);
     S.role(wasRole);

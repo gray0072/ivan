@@ -102,22 +102,22 @@ const Facing = {
     for (let d = 0; d < 4; d++) if (sideTiles(t, d).some(([x, y]) => mine.has(idx(x, y)))) sides.push(d);
     return sides;
   },
-  // a stand at fp beside a terminal's flank or landside (not in front of its airside) can face no terminal: the reason, or null.
-  // A stand that touches the airside is a contact stand whatever else it touches
-  standZone(fp) {
+  // a stand of `type` at fp beside a terminal's flank or landside (not in front of its airside) can face no terminal: the reason, or null.
+  // (round 8; 2026-12-20) one on a terminal's apron reserve goes only where the terminal's size lets it (a terminal being built or grown: the size it will
+  // have): the middle of the first row at small and medium, a gate at large (sim/terminal.js standFits), and wholly inside the reserve
+  standZone(fp, type) {
+    const code = STAND_TYPES[type] || 'C';
     for (const t of game.buildings) {
       if (t.type !== 'terminal') continue;
-      const sides = this.touchSide(t, fp);
-      if (!sides.length) continue;
-      if (sides.indexOf(t.dir) >= 0) {
-        // (round 8) on the airside: only on the part of the edge the terminal's size opens (a terminal being built or grown: the size it will have)
-        const on = [];
-        for (let y = fp.y; y < fp.y + fp.h; y++) for (let x = fp.x; x < fp.x + fp.w; x++) { const p = Terminal.edgePos(t, x, y); if (p >= 0) on.push(p); }
-        const at = on.length ? Math.max(...on.map((p) => Terminal.edgeSizeFor(t, p))) : 0;
-        if (at > t.size) return Stands.closedWhy(t, at);
+      const cells = [];
+      for (let y = fp.y; y < fp.y + fp.h; y++) for (let x = fp.x; x < fp.x + fp.w; x++) { const r = Terminal.resAt(t, x, y); if (r) cells.push(r); }
+      if (cells.length) {
+        if (cells.length < fp.w * fp.h) return tr('Partly on the terminal\'s apron reserve: a stand goes wholly inside it or outside it');
+        const why = Terminal.standWhy(t, cells, code);
+        if (why) return why;
         continue;
       }
-      return tr('Wrong side of the terminal: stands go on its plane side');
+      if (this.touchSide(t, fp).length) return tr('Wrong side of the terminal: stands go on its plane side');
     }
     return null;
   },
@@ -136,7 +136,7 @@ const Facing = {
       const fp = { x, y, w: size.w, h: size.h, dir: 0 };
       let ok = true;
       for (let yy = y; yy < y + fp.h && ok; yy++) for (let xx = x; xx < x + fp.w; xx++) if (!free(xx, yy)) { ok = false; break; }
-      if (!ok || this.standZone(fp)) continue;
+      if (!ok || this.standZone(fp, type)) continue;
       for (let yy = y; yy < y + fp.h; yy++) for (let xx = x; xx < x + fp.w; xx++) {
         const k = idx(xx, yy);
         if (!seen.has(k)) { seen.add(k); out.push([xx, yy]); }

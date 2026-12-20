@@ -38,7 +38,7 @@ const Meters = {
     const wait = f.checked > 0 ? f.waitSum / f.checked : 0, st = Stands.get(f.standWas || f.stand), b = f.term && run.byId.get(f.term);
     return {
       queue: Math.max(0, wait - QUEUE_OK_MIN) * 1.5,
-      walk: st && !st.contact ? REMOTE_WALK : 0,
+      walk: Stands.penalty(f, st) ? REMOTE_WALK : 0,          // (2026-12-20: a bus gate's flight walks no more than at a contact stand)
       bags: f.lostBags ? LOST_BAG_PAX * Math.min(3, f.lostBags / 5 + 1) : 0,
       delay: Math.max(0, f.delay - ONTIME_MIN) * 0.4,
       claim: f.arrWait && f.paxArr ? Math.max(0, f.arrWait / f.paxArr - 15) * 0.8 : 0,
@@ -68,14 +68,14 @@ const Meters = {
     const tp = Airlines.temper(f.al);
     if (al.fallback) target -= MOOD_FALLBACK;
     const st = Stands.get(f.standWas || f.stand);
-    if (tp.contact && st && !st.contact) target -= MOOD_CONTACT;
+    if (tp.contact && Stands.penalty(f, st)) target -= MOOD_CONTACT;
     if (f.lostBags) target -= 5;
     // (round 7 · К) the played day's tally of what the airlines took mood points off for (the meters' pop-up, after the night)
     if (game.day) {
       const a = game.day.aw || (game.day.aw = { n: 0, delay: 0, walk: 0, bags: 0, fall: 0 });
       a.n++;
       a.delay += Math.max(0, f.adelay - ONTIME_MIN) * 0.8;
-      if (tp.contact && st && !st.contact) a.walk += MOOD_CONTACT;
+      if (tp.contact && Stands.penalty(f, st)) a.walk += MOOD_CONTACT;
       if (f.lostBags) a.bags += 5;
       if (al.fallback) a.fall += MOOD_FALLBACK;
     }

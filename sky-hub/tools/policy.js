@@ -8,8 +8,9 @@
 // The layout grows in the start plot's frame (game.plot.frame, like tools/minimal-airport.js): a along the plot, b across
 // it from the runway's side (the runway at b = 2, its strip b = 0..4) to the highway (b = ph):
 //   b = 4        a parallel taxiway, with links to the runway at b = 3
-//   b = 5..6     the apron in front of the terminals: C stands at b = 6 (b = 5 is their lane), E / F stands 2 × 2
-//   b = 7..      the terminals in a row along a, their airside towards the runway, each with a road to the highway
+//   b = 5..7     the terminals' apron reserves (RES_ROWS): their stands where each size lets them stand (Terminal.standFits) — the
+//                row next to the building at small and medium, the gates at large; in front of the other buildings remote stands at b = 6
+//   b = 7..      the other buildings of the row (b = 8.. the terminals), along a, their airside towards the runway, each with a road to the highway
 //   b = 0, −1..−2  the far side: a parallel taxiway at b = 0 and the remote stands (C at b = −1, E / F at b = −2..−1)
 //   b = −6       a second runway (rank 4), linked to the far side by taxiways at the link columns
 // Land is bought where a plan needs it; a plan is tried dry first (Policy.dry: all land owned, money enough), so a spot
@@ -76,8 +77,8 @@ const Policy = {
     game.owned = new Uint8Array(own.length).fill(1); game.money = 1e15;
     try { return fn(); } finally { game.owned = own; game.money = money; }
   },
-  // the tiles a check needs owned: its own and, for a runway, its strip
-  need(c) { return (c.tiles || []).concat(c.zones ? (c.zones.tiles || []).concat(c.zones.strip || []) : []); },
+  // the tiles a check needs owned: its own, for a runway its strip, for a terminal its apron reserve
+  need(c) { return (c.tiles || []).concat(c.zones ? (c.zones.tiles || []).concat(c.zones.strip || []) : []).concat(c.res || []); },
   landCost(tiles) { let c = 0; for (const [x, y] of tiles) if (inMap(x, y) && !game.owned[idx(x, y)]) c += landPrice(x, y); return c; },
   buy(tiles) {
     const rows = {};
@@ -207,7 +208,7 @@ const Policy = {
       this.note('fuel truck', Actions.upgrade(farm.id, 'trucks'));
     }
   },
-  // a building in the landside row (b = 7..7+h−1) with the apron in front (b = 5..6), the taxiway at b = 4 to the
+  // a building in the landside row (b = 7..7+h−1; a terminal b = 8..8+h−1, its apron reserve b = 5..7 in front) with the taxiway at b = 4 to the
   // middle, and a road behind it to the highway: the first a0 from the middle out where it fits → the result
   // (outer: from the row's far ends inwards — the cargo terminal and the baggage buildings leave the middle, near the
   // first terminal, to the terminals)
@@ -215,49 +216,46 @@ const Policy = {
     const m = this.mid, cands = [];
     for (let k = 0; k < 56; k++) { cands.push(m - 4 - w - k); cands.push(m + 7 + k); }
     if (outer) cands.reverse();
+    const term = type === 'terminal', b0 = term ? 8 : 7;
     for (const a0 of cands) {
-      const o = Object.assign(this.corner(a0, a0 + w - 1, 7, 7 + h - 1), { dir: this.face });
+      const o = Object.assign(this.corner(a0, a0 + w - 1, b0, b0 + h - 1), { dir: this.face });
       let fine = true;
-      for (let a = a0; a < a0 + w && fine; a++) for (const b of [4, 5, 6]) if (!this.free(a, b, [L_APRON, L_TAXIWAY])) fine = false;
+      for (let a = a0; a < a0 + w && fine; a++) for (let b = 4; b < b0; b++) if (!this.free(a, b, [L_APRON, L_TAXIWAY])) fine = false;
       if (!fine) continue;
       const hb = this.highwayB(a0 + 1);
-      for (let b = 7 + h; b < hb && fine; b++) if (!this.free(a0 + 1, b, [L_ROAD])) fine = false;
+      for (let b = b0 + h; b < hb && fine; b++) if (!this.free(a0 + 1, b, [L_ROAD])) fine = false;
       if (!fine) continue;
       let c = this.dry(() => placeCheck(tool, o));
       // (round 2 · T2) water in the way of the plot: reclaimed (rank RECLAIM_RANK) when the money is there, then checked again
-      if (!c.ok && /water/i.test(c.reason || '') && this.reclaimFor(a0, w, h)) c = this.dry(() => placeCheck(tool, o));
+      if (!c.ok && /water/i.test(c.reason || '') && this.reclaimFor(a0, w, h, b0)) c = this.dry(() => placeCheck(tool, o));
       if (!c.ok) continue;
       const near = a0 < m ? a0 + w - 1 : a0;
-      // (only a terminal gets apron and taxiway in front: paved before a fuel farm or a hall is placed they could stand
-      // in its way, and the land and the paving would be paid for nothing)
-      const term = type === 'terminal';
-      const cost = c.cost + this.landCost(c.tiles) + (term ? (2 * 2 * BUILDINGS.apron.price + (Math.abs(near - m) + 2) * BUILDINGS.taxiway.price) * priceMul() : 0);
+      // (only a terminal gets a taxiway in front, along its whole reserve and on to the middle: paved before a fuel farm or a hall is placed it
+      // could stand in its way, and the land and the paving would be paid for nothing; the stands pave their own apron)
+      const far = a0 < m ? a0 : a0 + w - 1;
+      const cost = c.cost + this.landCost(this.need(c)) + (term ? (Math.abs(far - m) + 1) * BUILDINGS.taxiway.price * priceMul() : 0);
       if (!this.afford(cost + (extra || 0), true)) return this.want(what, 'money');
-      this.buy(c.tiles);
-      // the apron only in front of its nearest two columns (the stands add theirs), the taxiway to it
-      const a1 = near === a0 ? a0 + 1 : near - 1;
-      if (term) {
-        this.lay('taxiway', Math.min(near, a1, m), 4, Math.max(near, a1, m), 4);
-        this.lay('apron', Math.min(near, a1), 5, Math.max(near, a1), 6);
-      }
+      this.buy(this.need(c));
+      if (term) this.lay('taxiway', Math.min(far, m), 4, Math.max(far, m), 4);
       const r = this.note(what, Actions.place(tool, o));
-      this.lay('road', a0 + 1, 7 + h, a0 + 1, hb - 1);
+      this.lay('road', a0 + 1, b0 + h, a0 + 1, hb - 1);
       if (!r.ok) return this.want(what, r.reason);
       this.got(what);
       return r;
     }
     return this.want(what, 'no room');
   },
-  // the water tiles of a landside plot (columns a0 … a0 + w − 1, rows 7 … 7 + h − 1) turned into land with the Reclaim tool, as far as the
+  // the water tiles of a landside plot (columns a0 … a0 + w − 1, rows b0 … b0 + h − 1, b0 = 7 or a terminal's 8) turned into land with the Reclaim tool, as far as the
   // money goes (the reach of the tool is a few tiles from the land you own: a few passes, each pushes the shore out) → true when the plot is dry
-  reclaimFor(a0, w, h) {
+  reclaimFor(a0, w, h, b0) {
+    b0 = b0 || 7;
     if (game.rank < RECLAIM_RANK || this.prof === 'donothing' || this.reclaimBad === game.month) return false;
-    const wet = () => { let n = 0; for (let a = a0; a < a0 + w; a++) for (let b = 7; b < 7 + h; b++) { const i = this.at(a, b); if (i >= 0 && game.terrain[i] === T_WATER) n++; } return n; };
+    const wet = () => { let n = 0; for (let a = a0; a < a0 + w; a++) for (let b = b0; b < b0 + h; b++) { const i = this.at(a, b); if (i >= 0 && game.terrain[i] === T_WATER) n++; } return n; };
     let n = wet();
     if (!n) return false;
     const per = RECLAIM_PRICE * priceMul() + curSite().landPrice * countryDef().price;
     if (!this.afford(n * per + 100 * MIO * priceMul(), true)) return false;
-    const r = this.span(a0, 7, a0 + w - 1, 6 + h);
+    const r = this.span(a0, b0, a0 + w - 1, b0 + h - 1);
     for (let pass = 0; pass < 6 && n; pass++) {
       const res = Actions.tiles('reclaim', r.x0, r.y0, r.x1, r.y1);
       // (round 2 · T1: a refused pass — out of reach, too dear — is not an action of the player's, and not tried again this month:
@@ -453,27 +451,65 @@ const Policy = {
     if (r && r.ok) this.stands('C', 2);
     return !!(r && r.ok);
   },
-  // n stands of a code: contact ones in front of the terminals first, then remote ones across the runway (round 8: `contactOnly` — the jet bridges' stand —
-  // only in front of a terminal: a size opens only the middle of its edge, and a remote E stand built for a bridge it can never have was money thrown away
-  // every month)
+  // n stands of a code: contact ones on the terminals' reserves first, then remote ones across the runway (round 8: `contactOnly` — the jet bridges'
+  // stand — only at a terminal: a size opens only part of its reserve, and a remote E stand built for a bridge it can never have was money thrown away
+  // every month). (2026-12-20) A contact stand goes where the terminal's size lets it (Terminal.standFits): the row next to the building at small and
+  // medium (the middle of it), the gates at large (E / F at a gate's head); the apron under it and behind it to the taxiway at b = 4 (at a gate:
+  // its lane) is paved with it
   stands(code, n, contactOnly) {
-    const tool = 'stand' + code, big = code !== 'C';
+    const tool = 'stand' + code, big = code !== 'C', W = big ? 2 : 1;
     if (BUILDINGS[tool].unlock > game.rank) return this.want('stand ' + code, 'rank');
     let done = 0;
     const terms = Terminal.list().slice().sort((a, b) => (b.kind === 'intl') - (a.kind === 'intl'));
     const near = [];
+    // a contact stand at terminal t with its top-left cell (a, b) in the frame → true, false (no), null (no money)
+    const tryContact = (t, a, b) => {
+      const size = Terminal.edgeSize(t);
+      if (size === null) return false;
+      const cells = [];
+      for (let da = 0; da < W; da++) for (let db = 0; db < W; db++) {
+        if (!this.free(a + da, b - db, [L_APRON, L_TAXIWAY])) return false;
+        const p = this.T(a + da, b - db), r = Terminal.resAt(t, p[0], p[1]);
+        if (!r) return false;
+        cells.push(r);
+      }
+      if (!Terminal.standFits(t, cells, size, code)) return false;
+      // its way in: at a large terminal's gate the lane beside it (a C stand turns to the pier, its tail to the lane), else the columns behind it
+      let lane = null;
+      if (size === 2 && !big) for (const da of [-1, 1]) { const p = this.T(a + da, b), r = Terminal.resAt(t, p[0], p[1]); if (r && Terminal.lane(t, r.pos)) lane = a + da; }
+      const o = big ? this.corner(a, a + 1, b - 1, b) : this.pt(a, b);
+      const c = this.dry(() => placeCheck(tool, o));
+      if (!c.ok && c.reason !== tr('Stands go on the apron') && c.reason !== tr('Not your land')) return false;
+      if (!this.afford(BUILDINGS[tool].price * priceMul() + (6 + 3 * W) * BUILDINGS.apron.price * priceMul(), true)) return null;
+      this.lay('taxiway', a, 4, a + W - 1, 4);
+      this.lay('apron', a, 5, a + W - 1, b);
+      if (lane !== null) { this.lay('taxiway', lane, 4, lane, 4); this.lay('apron', lane, 5, lane, 7); }
+      return this.put(tool, o, 'stand ' + code).ok;
+    };
     for (const t of terms) {
-      // the terminal's a-range in the frame
-      const as = [];
-      for (let a = -40; a < 100; a++) { const i = this.at(a, 7); if (i >= 0 && run.occ[i] === t.id) as.push(a); }
       if (big && t.kind === 'dom') continue;
+      // the terminal's a-range in the frame (its plot at b = 8), and its reserve's places nearest the building and the middle first
+      const as = [];
+      for (let a = -40; a < 100; a++) { const i = this.at(a, 8); if (i >= 0 && run.occ[i] === t.id) as.push(a); }
+      if (!as.length) continue;
       for (const a of as) near.push(a);
+      const mid = (as[0] + as[as.length - 1]) / 2, list = [];
+      for (const a of as) for (const b of [7, 6, 5]) list.push([a, b]);
+      list.sort((p, q) => q[1] - p[1] || Math.abs(p[0] + (W - 1) / 2 - mid) - Math.abs(q[0] + (W - 1) / 2 - mid));
+      for (const [a, b] of list) {
+        if (done >= n) break;
+        const r = tryContact(t, a, b);
+        if (r === null) return this.want('stand ' + code, 'money');
+        if (r) done++;
+      }
     }
+    // a remote stand: across the runway (side −1), or in front of a building of the row that is no terminal (side 1, b = 5..6, off every reserve)
     const tryAt = (a, side) => {
       if (side > 0) {
         const cells = big ? [[a, 5], [a + 1, 5], [a, 6], [a + 1, 6]] : [[a, 6]];
         if (!cells.every(([x, y]) => this.free(x, y, [L_APRON]))) return false;
         if (!big && !this.free(a, 5, [L_APRON])) return false;
+        if ([a, a + W - 1].some((x) => { const p = this.T(x, 6), q = this.T(x, 5); return Terminal.reserveAt(p[0], p[1]) || Terminal.reserveAt(q[0], q[1]); })) return false;
         if (!this.free(a, 4, [L_TAXIWAY]) || (big && !this.free(a + 1, 4, [L_TAXIWAY]))) return false;
         const o = big ? this.corner(a, a + 1, 5, 6) : this.pt(a, 6);
         const c = this.dry(() => placeCheck(tool, o));
@@ -495,12 +531,6 @@ const Policy = {
       const r = this.put(tool, o, 'stand ' + code);
       return r.ok;
     };
-    for (const a of near) {
-      if (done >= n) break;
-      const r = tryAt(a, 1);
-      if (r === null) return this.want('stand ' + code, 'money');
-      if (r) done++;
-    }
     if (contactOnly) { if (done) this.got('stand ' + code); else this.want('stand ' + code, 'no room'); return; }
     // remote: across the runway, near the middle first
     const rw = this.runway();

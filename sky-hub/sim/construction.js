@@ -25,7 +25,9 @@ const Construction = {
     b.build = null;
     run.linksDirty = true;
     if (b.type === 'runway') run.zonesDirty = true;
-    GameEvents.emit('completed', { b, kind: kind || 'new' });
+    // (2026-12-20) a terminal grown to large: the stands of its first row on the lanes between its gates move into the gates (sim/reserve.js)
+    const arranged = b.type === 'terminal' && kind === 'expand' && b.size === 2 ? Reserve.arrange(b) : null;
+    GameEvents.emit('completed', { b, kind: kind || 'new', arranged });
   },
   finish(b) {
     if (!b.build) return;

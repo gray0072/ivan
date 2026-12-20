@@ -1077,6 +1077,9 @@ button.devItem:hover, button.devItem:focus-visible { border-color: rgba(255,213,
 .devMain .bad { color: #ff8a80; }
 .payTable td:first-child { white-space: normal; }
 /* the new rank's card */
+.panel.changes { width: 520px; }
+.panel.changes ul { margin: 8px 0 10px; padding-left: 20px; text-align: left; }
+.panel.changes li { margin: 4px 0; }
 .panel.rankCard { position: relative; width: 520px; overflow-x: hidden; background: radial-gradient(ellipse at 50% 0%, rgba(255,179,0,0.22), rgba(255,179,0,0) 60%), #0f1f30; border-color: rgba(255,213,79,0.5); }
 .rankCard > *:not(.confetti) { position: relative; z-index: 1; }
 .rankCard > .confetti { z-index: 0; }
@@ -1511,7 +1514,10 @@ table.lines.loanMoves td { color: #9fb0c3; }
 #nightCard .nBody { scrollbar-gutter: stable; padding-right: 4px; }
 .panel.rankCard .btnRow { position: sticky; bottom: -20px; z-index: 2; margin: 10px -24px -20px; padding: 10px 24px 14px; background: linear-gradient(180deg, rgba(15,31,48,0), #0f1f30 10px); padding-top: 14px; }
 @media (max-height: 450px) {
-  .panel.rankCard { padding-top: 10px; }
+  .panel.changes { width: 520px; }
+.panel.changes ul { margin: 8px 0 10px; padding-left: 20px; text-align: left; }
+.panel.changes li { margin: 4px 0; }
+.panel.rankCard { padding-top: 10px; }
   .rankCard .rankTop .label, .rankCard .paper p, .rankCard .paper .dateline { display: none; }
   .rankCard .paper { margin: 4px auto; padding: 4px 12px 6px; transform: none; }
   .rankCard .paper .mast span { font-size: 15px; }

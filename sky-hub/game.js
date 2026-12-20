@@ -198,6 +198,7 @@ function openScreen(name, opts) {
   else if (name === 'people') PeopleUI.open();
   else if (name === 'development') Development.open(opts);
   else if (name === 'rank') RankCard.open();
+  else if (name === 'changes') ChangesCard.open();
   else if (name === 'services') ServicesScreen.open(opts);
   else if (name === 'programmes') ProgrammesUI.open();
   else FinanceScreen.open(opts);

@@ -118,6 +118,17 @@ const Traffic = (() => {
     const fwd = [Math.cos(h), Math.sin(h)], right = [-Math.sin(h), Math.cos(h)];
     return { u: st.u + (fwd[0] * d.y + right[0] * d.x) / TILE_M, v: st.v + (fwd[1] * d.y + right[1] * d.x) / TILE_M, z: d.z };
   }
+  // (2026-12-20) where a contact stand's people go in: its gate's door — on the terminal's front (the edge of its plot), on the side of its gate's
+  // pier (a C stand in a large terminal's gate, facing the pier), or at the pier's head (an E / F stand there) — beside the aircraft's nose on its left
+  function gatePoint(st) {
+    const T = run.byId.get(st.term);
+    if (!T) return null;
+    const e = Stands.edge(st.b), pier = e && e.gate >= 0 && T.kind !== 'lcc' && Terminal.edgeSize(T) === 2;
+    const half = st.b.w / 2, h = st.hdg, nose = [Math.cos(h), Math.sin(h)], left = [Math.sin(h), -Math.cos(h)];
+    // along the nose: the front's line a little out on the apron, the pier's wall, or the pier's head; across it: the door's side, none at a head
+    const head = pier && st.code !== 'C', fwd = half - (pier && !head ? PIER_HALF + 0.03 : head ? 0.04 : 0.1), side = head ? 0.12 : half * 0.86;
+    return { u: st.u + nose[0] * fwd + left[0] * side, v: st.v + nose[1] * fwd + left[1] * side, pier };
+  }
   function bridges() {
     if (!has('AircraftArt') || !has('VehicleArt')) return [];
     const list = Stands.list();
@@ -125,20 +136,46 @@ const Traffic = (() => {
     const out = [];
     for (const st of list) {
       if (!st.bridge) continue;
-      const T = run.byId.get(st.term);
-      if (!T) continue;
-      const [sx, sy] = SIDE_STEP[T.dir];
-      const half = st.b.w / 2, h = st.hdg;
-      const left = [Math.sin(h), -Math.cos(h)];
-      let u = st.u + left[0] * half * 0.86, v = st.v + left[1] * half * 0.86;
-      // onto the edge line, a little out on the apron
-      if (sx) u = (sx > 0 ? T.x + T.w : T.x) + sx * 0.1;
-      else v = (sy > 0 ? T.y + T.h : T.y) + sy * 0.1;
+      const p = gatePoint(st);
+      if (!p) continue;
       const rest = doorAt(st, TYPICAL[st.code]);
-      out.push({ st, u, v, rest, restHdg: Math.atan2(rest.v - v, rest.u - u), restLen: Math.hypot(rest.u - u, rest.v - v) });
+      out.push({ st, u: p.u, v: p.v, rest, restHdg: Math.atan2(rest.v - p.v, rest.u - p.u), restLen: Math.hypot(rest.u - p.u, rest.v - p.v) });
     }
     bridgeGeo = { v: run.netVersion, n: list.length, list: out };
     return out;
+  }
+
+  // ---------- the piers of the large terminals (2026-12-20) ----------
+  // One a gate with a stand in it (sim/terminal.js Terminal.piers): a glazed corridor on the line between the gate's two columns, from the terminal's
+  // front out to its farthest stand; cut in tiles, each its own box in the back-to-front list. Cached until the network or the stands change.
+  const PIER_HALF = 0.12, PIER_Z = 6;
+  const PIER_COL = { dom: { wall: '#c99a62', glass: '#86aec4', roof: '#6c7277' }, intl: { wall: '#9fb8c8', glass: '#7fb0cc', roof: '#dde3e8' } };
+  let pierGeo = { v: -1, k: '', list: [] };
+  function piers() {
+    const list = Stands.list(), key = list.length + ':' + Stands.edgeKey();
+    if (pierGeo.v === run.netVersion && pierGeo.k === key) return pierGeo.list;
+    const out = [];
+    for (const T of game.buildings) {
+      if (T.type !== 'terminal' || T.build) continue;
+      for (const p of Terminal.piers(T)) {
+        for (let d = 0; d < p.len; d++) {
+          // the segment's corners in the reserve's frame (a along the edge, d out), as a map box
+          const c1 = Terminal.resPoint(T, p.a - PIER_HALF, d - (d === 0 ? 0.05 : 0)), c2 = Terminal.resPoint(T, p.a + PIER_HALF, d + 1 - (d === p.len - 1 ? 0.04 : 0));
+          out.push({ kind: T.kind, u0: Math.min(c1[0], c2[0]), v0: Math.min(c1[1], c2[1]), u1: Math.max(c1[0], c2[0]), v1: Math.max(c1[1], c2[1]), end: d === p.len - 1 });
+        }
+      }
+    }
+    pierGeo = { v: run.netVersion, k: key, list: out };
+    return out;
+  }
+  function drawPier(c, g) {
+    const C = PIER_COL[g.kind] || PIER_COL.intl, z = PIER_Z * Art.ZM;
+    const dark = (col) => (lit ? Art.shade(col, -0.45) : col);
+    Art.box(c, g.u0, g.v0, g.u1, g.v1, 0, z, dark(C.wall), dark(C.roof));
+    // a band of glass on the two faces we see, lit from inside at night
+    const gl = lit ? '#ffe08a' : C.glass, z0 = z * 0.35, z1 = z * 0.8;
+    Art.onLeft(c, g.v1 + 0.001, g.u0 + 0.02, g.u1 - 0.02, z0, z1, gl);
+    Art.onRight(c, g.u1 + 0.001, g.v0 + 0.02, g.v1 - 0.02, z0, z1, lit ? gl : Art.shade(gl, -0.15));
   }
   // a bridge now: { hdg, length (tiles, fully out), extended 0..1, z (the door's sill, m) }
   function bridgeState(g, t) {
@@ -353,6 +390,11 @@ const Traffic = (() => {
     const t = Month.now(), zoom = Iso.cam.zoom;
     const R = 0.06;
     const pt = (u, v, draw) => add(u - R, v - R, u + R, v + R, draw);
+    // the piers of the large terminals
+    for (const g of piers()) {
+      if (!onScreenAt((g.u0 + g.u1) / 2, (g.v0 + g.v1) / 2, 0, 60)) continue;
+      add(g.u0, g.v0, g.u1, g.v1, () => drawPier(o.c, g));
+    }
     // the jet bridges (folded at night)
     for (const g of bridges()) {
       if (!onScreenAt(g.u, g.v, 0, 40)) continue;
@@ -417,9 +459,10 @@ const Traffic = (() => {
     if (!off && !on) return;
     const T = run.byId.get(st.term);
     if (!T) return;
-    const door = doorAt(st, f.type), [sx, sy] = SIDE_STEP[T.dir];
+    const door = doorAt(st, f.type), gp = gatePoint(st), [sx, sy] = SIDE_STEP[T.dir];
     let gu = st.u, gv = st.v;
-    if (sx) gu = sx > 0 ? T.x + T.w - 0.15 : T.x + 0.15; else gv = sy > 0 ? T.y + T.h - 0.15 : T.y + 0.15;
+    if (gp && gp.pier) { gu = gp.u; gv = gp.v; }
+    else if (sx) gu = sx > 0 ? T.x + T.w - 0.15 : T.x + 0.15; else gv = sy > 0 ? T.y + T.h - 0.15 : T.y + 0.15;
     const n = Math.round(WALKERS_MAX * (Iso.low ? LOW_TRAFFIC_SHARE : 1)), kinds = KINDS[T.kind] || KINDS.dom;
     const seed = hashString(f.id);
     for (let i = 0; i < n; i++) {

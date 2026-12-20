@@ -7,9 +7,11 @@
 // plot's frame (game.plot.frame, sim/mapgen.js): a along the plot, b across it from the runway's side (b = 0) to the
 // highway (b = ph):
 //
-//   b 0..4   the runway (b = 2) and its safety strip; the taxiway crosses the strip at a = mid
-//   b 5..6   the apron (a = mid−1 … mid+2; stands at b = 6) and the fire station (a = mid+3 … mid+5)
-//   b 7..9   the domestic terminal's plot (a = mid−3 … mid+4), its airside towards the runway; the tower at (mid+6, 9)
+//   b 0..4   the runway (b = 2) and its safety strip; the taxiway crosses the strip at a = mid and runs on to b = 5
+//   b 5..7   the terminal's apron reserve (2026-12-20, RES_ROWS): the apron at b = 6..7 (a = mid−1 … mid+2; stands at b = 7, the row next to the
+//            building, where a small terminal opens its four middle tiles); the taxiway on along b = 5 to the fire station (a = mid+5 … mid+7,
+//            b = 5..6) beside the reserve
+//   b 8..9   the domestic terminal's plot (a = mid−3 … mid+4), its airside towards the runway; the tower at (mid+6, 9)
 //   b 10..   the road along the landside to the highway, the car park (a = mid−2 … mid−1, b = 11..12)
 //
 // A plain script with one global, MinimalAirport: tools/sim-files.js loads it into the Node context (`{ minimal: true }`);
@@ -33,14 +35,15 @@ const MinimalAirport = {
     const span = (a0, b0, a1, b1) => { const p = tile(a0, b0), q = tile(a1, b1); return { x0: p[0], y0: p[1], x1: q[0], y1: q[1] }; };
     const last = P.ph - 1;
     return [
-      { what: 'terminal', tool: 'terminalDom', o: Object.assign(corner(mid - 3, mid + 4, 7, 9), { dir: face }) },
-      { what: 'apron', tool: 'apron', o: span(mid - 1, 5, mid + 2, 6) },
-      { what: 'stand', tool: 'standC', o: pt(mid - 1, 6) },
-      { what: 'stand', tool: 'standC', o: pt(mid, 6) },
-      { what: 'stand', tool: 'standC', o: pt(mid + 1, 6) },
+      { what: 'terminal', tool: 'terminalDom', o: Object.assign(corner(mid - 3, mid + 4, 8, 9), { dir: face }) },
+      { what: 'apron', tool: 'apron', o: span(mid - 1, 6, mid + 2, 7) },
+      { what: 'stand', tool: 'standC', o: pt(mid - 1, 7) },
+      { what: 'stand', tool: 'standC', o: pt(mid, 7) },
+      { what: 'stand', tool: 'standC', o: pt(mid + 1, 7) },
       { what: 'runway', tool: 'runway1800', o: Object.assign(pt(mid, 2), { axis: P.axis }) },
-      { what: 'taxiway', tool: 'taxiway', o: span(mid, 3, mid, 4) },
-      { what: 'fire', tool: 'fire', o: Object.assign(corner(mid + 3, mid + 5, 5, 6), { dir: face }) },
+      { what: 'taxiway', tool: 'taxiway', o: span(mid, 3, mid, 5) },
+      { what: 'taxiway', tool: 'taxiway', o: span(mid + 1, 5, mid + 4, 5) },
+      { what: 'fire', tool: 'fire', o: Object.assign(corner(mid + 5, mid + 7, 5, 6), { dir: face }) },
       { what: 'road', tool: 'road', o: span(mid - 4, 10, mid + 6, 10) },
       { what: 'road', tool: 'road', o: span(mid + 6, 11, mid + 6, last) },
       { what: 'parking', tool: 'parking', o: corner(mid - 2, mid - 1, 11, 12) },

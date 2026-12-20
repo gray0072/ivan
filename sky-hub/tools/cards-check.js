@@ -29,6 +29,18 @@ const ctx = load({ minimal: true });
 vm.runInContext(fs.readFileSync(path.join(root, 'ui/terminalcard.js'), 'utf8'), ctx, { filename: 'ui/terminalcard.js' });
 // the numbers' spaces are no-break spaces in the page: read them as plain ones
 const r = (c) => ctx.run(c), j = (c) => JSON.parse(ctx.run('JSON.stringify(' + c + ')').replace(/[\u00a0\u202f]/g, ' '));
+// (2026-12-20) a real E stand at the head of a gate of terminal `t` (the two far rows of its two columns, the first gate whose head is free), on fresh
+// apron → its id, or the reason it was refused
+const HEAD_E = (t) => `(() => { const t = ${t};
+  for (const g of TERMINAL_KINDS[t.kind].gates) {
+    const cells = [];
+    for (const p of [g, g + 1]) for (const d of [1, 2]) { const q = Terminal.resPoint(t, p + 0.5, d + 0.5); cells.push([Math.floor(q[0]), Math.floor(q[1])]); }
+    if (cells.some(([x, y]) => run.occ[idx(x, y)])) continue;
+    for (const [x, y] of cells) if (game.layer[idx(x, y)] !== L_APRON) Actions.tiles('apron', x, y, x, y);
+    const r = Actions.place('standE', { x: Math.min(...cells.map((c) => c[0])), y: Math.min(...cells.map((c) => c[1])) });
+    return r.ok ? r.b.id : r.reason;
+  }
+  return 'no free gate head'; })()`;
 r('I18N.set("en", false); newGame({ country: "se", site: "capital", seed: 7, difficulty: "medium" }); MinimalAirport.build(); Construction.finishAll();');
 
 // ── 1. numbers ──
@@ -72,7 +84,7 @@ check(j('(game.money = 99 * MIO, TerminalCard.buyStep(fakePlan(0, MIO), (n) => "
 s = at('25 * MIO', 1);
 check(s && s.act === 'x:1' && !s.off && s.count === 1, 'one left: "Buy 1", not "Buy all (1)"', s);
 // the real plan of the counters
-r('var T0 = Terminal.list()[0]; game.rank = 4; T0.size = 2; Terminal.ensure(T0);');
+r('var T0 = Terminal.list()[0]; game.rank = 4; T0.size = 2; Terminal.ensure(T0); Reserve.arrange(T0);');
 const real = j('(game.money = 1e12, step((n) => Terminal.buyPlan(T0, "counters", n)))');
 const room = j('Terminal.max(T0).counters - T0.desks.counters');
 check(room > 1 && real && real.act === 'x:1' && real.big && real.big.act === 'x:all' && real.big.label.indexOf('(' + room + ')') > 0, 'the real counters: money for all → "Buy 1" + "Buy all (' + room + ')"', real);
@@ -83,8 +95,9 @@ check(poor && poor.act === 'x:1' && !poor.off && poor.count === 1, 'the real cou
 const br = j('(game.money = 1e12, (() => { const p = Stands.bridgePlan(T0.id, Infinity); const codes = Stands.list().filter((x) => p.ids.indexOf(x.id) >= 0).map((x) => x.code); return { room: p.room, codes, c: Stands.list().filter((x) => x.term === T0.id && x.code === "C" && !x.bridge).length }; })())');
 check(br.codes.every((c) => c === 'E' || c === 'F') && br.room === br.codes.length, 'the jet bridges\' row takes no C stand', br);
 check(br.room === 0, 'C stands only: no jet bridges\' row', br);
-// make one contact stand an E stand: the row counts it, and only it
-const br2 = j('(() => { const c = Stands.list().filter((x) => x.term === T0.id && x.contact); c[0].b.type = "standE"; Stands.cache = null; const p = Stands.bridgePlan(T0.id, Infinity); const out = { room: p.room, codes: Stands.list().filter((x) => p.ids.indexOf(x.id) >= 0).map((x) => x.code) }; c[0].b.type = "standC"; Stands.cache = null; return out; })()');
+// one E stand at the head of a gate among the C stands: the row counts it, and only it (then it goes again)
+const eid = j(HEAD_E('T0'));
+const br2 = j('(() => { const p = Stands.bridgePlan(T0.id, Infinity); const out = { e: ' + JSON.stringify(eid) + ', room: p.room, codes: Stands.list().filter((x) => p.ids.indexOf(x.id) >= 0).map((x) => x.code) }; if (typeof out.e === "number") Actions.demolish(out.e); return out; })()');
 check(br2.room === 1 && br2.codes.join() === 'E', 'one E stand among C stands: the row counts that one', br2);
 
 // ── 5. the best action and the bottlenecks, through a day of flights ──

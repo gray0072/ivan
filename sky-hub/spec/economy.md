@@ -12,7 +12,7 @@ Part of [SPEC.md](../SPEC.md): read its core first. Money, the starting budget, 
 
 | | Easy | Medium | Hard |
 |---|---|---|---|
-| Starting budget | 450 M | 300 M | 225 M |
+| Starting budget | 450 M | 300 M | 230 M |
 
 The smallest working airport costs about 220 M (a 1 800 m runway, a taxiway, an apron for 3 C stands, a small domestic terminal, a small tower, a fire station, an access road, a car park), so on Medium there is a reserve for the first months of wages. On Hard the starting money is a little short: a loan of 10–20 M is needed before the first flight (`startLoan`: see "Starting the game"; the difficulty card and "How to play" say so in advance, and a refusal for money when building is "Not enough money: N M short · the bank would lend M M"; the first such refusal is a hint with a button to Finance). A low-cost terminal instead of a domestic one does not help: it opens from rank 2.
 

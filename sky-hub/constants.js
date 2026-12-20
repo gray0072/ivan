@@ -44,6 +44,7 @@ const MOVE_BUSY_STATES = ['approach', 'hold', 'taxiIn', 'turn', 'push', 'holdSho
 // (a large one) or must wait for the rank of its next size
 const REFIT_RANK = 4;
 const REFIT_K = 0.2, REFIT_MAX = 2, REFIT_PRICE = 0.3;
+const RES_ROWS = 3;             // (2026-12-20) rows of apron reserve just outside a terminal's airside edge: only the apron, taxiways and stands go there (sim/terminal.js)
 const EXPAND_EXTRA = 0.2;       // growing a terminal (or lengthening a runway) costs the price difference + this share of it
 const FOREST_CLEAR_PRICE = 0.2 * MIO;   // per forest tile cleared (by building on it or by the bulldozer)
 const ROCK_CLEAR_PRICE = 0.1 * MIO;     // per lava-rock tile levelled under a building
@@ -95,11 +96,12 @@ const CROSSWIND_AXIS_GAP = 0.03;// playtest A35: two axes closed within this sha
 const CROSSWIND_WARN = 0.10;   // a runway axis closed by a crosswind this share of the time (sim/placement.js crosswindClosed: 5–15 % across the maps, a quarter of the axes pass 10 %) gets a warning
 const CROSSWIND_GAIN = 0.02;   // final playtest · 6: a second runway's ghost on the other axis below CROSSWIND_WARN still says what the two axes make when they cut the closing by this share of the time
 
-// ── difficulty ── (SPEC.md › Difficulty; budget is × the country's price level, so a country starts as hard as another)
+// ── difficulty ── (SPEC.md › Difficulty; budget is × the country's price level, so a country starts as hard as another; 2026-12-20: Hard 225 → 230 M,
+// the minimal airport 228 → 233 M with the taxiway along the apron reserve to the fire station: the same few M short, the same small start loan)
 const DIFFICULTY = {
   easy:   { budget: 450 * MIO, loanMul: 1.5,  demand: 1.1, patience: 1.5, trouble: 0.6, weather: 0.7, taskTime: 1.5,  debtMonths: 6, autoSlow: true,  loanYears: 8 },
   medium: { budget: 300 * MIO, loanMul: 1,    demand: 1,   patience: 1,   trouble: 1,   weather: 1,   taskTime: 1,    debtMonths: 4, autoSlow: false, loanYears: 6 },
-  hard:   { budget: 225 * MIO, loanMul: 1.25,    demand: 0.9, patience: 0.7, trouble: 1.4, weather: 1.3, taskTime: 0.75, debtMonths: 3, autoSlow: false, loanYears: 4.5 }
+  hard:   { budget: 230 * MIO, loanMul: 1.25,    demand: 0.9, patience: 0.7, trouble: 1.4, weather: 1.3, taskTime: 0.75, debtMonths: 3, autoSlow: false, loanYears: 4.5 }
 };
 // (round 4 · B29: loanYears — the bank lends at most this many years of what the airport earns a year, however much it has built: the value of what was
 // built with borrowed money used to raise the limit by itself, and a loan taken always to the limit grew to 4 B at 13 M passengers)
@@ -193,6 +195,8 @@ const DEBOARD_PER_PAX = 0.05;   // game minutes per passenger leaving the aircra
 const BOARD_PER_PAX = 0.07;     // … getting on
 const BRIDGE_X = 0.6;
 const BUS_MIN = 4;              // game minutes an apron bus adds at a remote stand, each way
+const BUS_SEATS = 70;           // (2026-12-20) passengers an apron bus takes: a full A320 needs three, drawn one after another
+const BUS_MAX = 3;              // … at most this many buses for one flight each way
 const SVC_SHARE = 0.55;         // cleaning and catering take this share of the type's turnaround minutes
 const BOARD_LEAD = 30;          // boarding begins at the latest this many minutes before departure
 const BOARD_CALL_GAP = 15;      // session 4 · A2: a departure this close to another needs a boarding call by hand (task board)
@@ -778,7 +782,7 @@ const MUTE_FADE_S = 0.03;       // the master gain glides to its new level in ab
 // playtest track C: the first minutes (sim/placement.js firstAirportCost / startLoan, sim/month.js held, ui/placing.js confirms)
 const MINIMAL_AIRPORT = {       // the smallest airport that works (tools/minimal-airport.js): tools bought and tiles drawn
   tools: { runway1800: 1, standC: 3, towerS: 1, fire: 1, terminalDom: 1, parking: 1 },
-  tiles: { taxiway: 2, apron: 8, road: 13 }
+  tiles: { taxiway: 7, apron: 8, road: 13 }       // (2026-12-20: the taxiway on to the apron at the reserve's first row and to the fire station)
 };
 // (round 9 · 25) the parts of the first airport (the "Open the airport" ask): before it works their panel says "Needed to open the airport", not a payback
 // (round 9 · 26) buildings whose front changes nothing in the game (the fire station and the snow depot work facing any way): no "turn it" note

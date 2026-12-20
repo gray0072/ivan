@@ -32,18 +32,18 @@ const Stands = {
       const e = this.edge(b);
       if (e && !e.open) continue;
       const term = e ? e.t : null;
-      // the way in: the network tile beside it that is not a stand (the aircraft comes in from there, nose first)
-      let entry = -1;
-      for (const [x, y] of ringTiles(b)) {
-        const i = idx(x, y);
-        if (Taxi.passable(i) && !Taxi.blocked(i)) {
-          // prefer the side away from the terminal
-          if (entry < 0 || (term && this.awayFrom(term, x, y))) entry = i;
-        }
-      }
       const u = b.x + b.w / 2, v = b.y + b.h / 2;
       // (round 5 · group 3) the nose of every stand, contact or remote, points the way `nose` says: one rule for the sim and the picture
       const ns = SIDE_STEP[this.nose(b)], hdg = Math.atan2(ns[1], ns[0]);
+      // the way in: the network tile beside it that is not a stand (the aircraft comes in from there, nose first): a contact stand's behind its tail
+      // (2026-12-20: a gate's stand is entered from its lane), else away from the terminal
+      let entry = -1, best = -1;
+      for (const [x, y] of ringTiles(b)) {
+        const i = idx(x, y);
+        if (!Taxi.passable(i) || Taxi.blocked(i)) continue;
+        const behind = term && ((x + 0.5 - u) * ns[0] + (y + 0.5 - v) * ns[1]) < 0 ? 2 : 0, away = term && this.awayFrom(term, x, y) ? 1 : 0;
+        if (behind + away > best) { best = behind + away; entry = i; }
+      }
       out.push({ id: b.id, b, code, contact: !!term, term: term ? term.id : null, bridge: !!(term && b.up && b.up.bridge), u, v, hdg, tiles, entry });
     }
     this.cache = out; this.version = run.netVersion; this.count = game.buildings.length; this.key = key;
@@ -53,32 +53,40 @@ const Stands = {
   // what is missing — Market.works() and what an airline lacks (Airlines.bestStand) count them
   waiting() { return game.buildings.filter((b) => { if (!STAND_TYPES[b.type] || b.build) return false; const e = this.edge(b); return !!(e && !e.open && e.built); }); },
   edgeKey() { return game.buildings.filter((t) => t.type === 'terminal').map((t) => t.id + ':' + Terminal.edgeSize(t)).join(','); },
-  // (round 8) a stand on a terminal's airside edge: { t (the terminal), open, at (the size whose edge takes it), built (closed only because the terminal
-  // is still built), why (the sentence of its card and of the placement's refusal) } — null for a stand at no terminal's edge. A size opens the middle of
-  // its edge (Terminal.edgeSpan); a stand on the part it has not opened, or at a terminal not yet built, carries no flights. An old save's stand that stood
-  // there before the rule (b.edgeOld, sim/state.js) stays open.
+  // (round 8; 2026-12-20 the apron reserve) a stand on a terminal's reserve: { t (the terminal), open, built (closed only because the terminal is still built
+  // or grows to the size that opens it), why (the sentence of its card and of the placement's refusal), cells ([{ pos, d }] in the reserve), gate (the
+  // large terminal's gate it stands in, −1 none) } — null for a stand on no reserve. A stand only partly on a reserve is closed. An old save's stand that
+  // stood there before the rule (b.edgeOld, sim/state.js) stays open.
   edge(b) {
     for (const t of game.buildings) {
       if (t.type !== 'terminal') continue;
-      const on = [];
-      eachTile(b, (x, y) => { const p = Terminal.edgePos(t, x, y); if (p >= 0) on.push(p); });
-      if (!on.length) continue;
-      const at = Math.max(...on.map((p) => Terminal.edgeSizeFor(t, p))), now = Terminal.edgeSize(t);
-      const open = !!b.edgeOld || (now !== null && on.every((p) => Terminal.edgeOpenAt(t, p, now)));
-      return { t, open, at, built: !open && at <= t.size, why: open ? null : this.closedWhy(t, at) };
+      const cells = [];
+      let n = 0;
+      eachTile(b, (x, y) => { n++; const r = Terminal.resAt(t, x, y); if (r) cells.push(r); });
+      if (!cells.length) continue;
+      const code = STAND_TYPES[b.type], now = Terminal.edgeSize(t), whole = cells.length === n;
+      const fitsNow = whole && Terminal.standFits(t, cells, now, code), fitsAt = whole && Terminal.standFits(t, cells, t.size, code);
+      const open = !!b.edgeOld || fitsNow;
+      const why = open ? null : !whole ? tr('Partly on the terminal\'s apron reserve: a stand goes wholly inside it or outside it') : fitsAt ? this.closedWhy(t) : Terminal.standWhy(t, cells, code);
+      return { t, open, built: !open && fitsAt, why, cells, gate: t.size === 2 ? Terminal.gateOf(t, cells[0].pos) : -1 };
     }
     return null;
   },
-  // why the edge of terminal t is closed where a size `at` opens it: the terminal still built, or a size it has not reached (with the rank it opens at)
-  closedWhy(t, at) {
-    if (at <= t.size && t.build) return t.build.from !== undefined ? tr('Opens when the terminal has grown: no aircraft comes here until then') : tr('Opens with the terminal: no aircraft comes here until it is built');
-    const lock = TERMINALS[t.kind][at].unlock > game.rank ? ' (' + Lacks.rankShort(TERMINALS[t.kind][at].unlock) + ')' : '';
-    return (at === 1 ? tr('This part of the apron opens when the terminal grows to medium') : tr('This part of the apron opens when the terminal grows to large')) + lock;
+  // why a stand the terminal's size lets stand is closed: the terminal still built, or growing to that size
+  closedWhy(t) {
+    return t.build && t.build.from !== undefined ? tr('Opens when the terminal has grown: no aircraft comes here until then') : tr('Opens with the terminal: no aircraft comes here until it is built');
   },
-  // the side a stand's nose points to (a dir, SIDE_STEP): towards the nearest terminal along the line of its airside, so a stand in
-  // front of the middle, the edge or the corner of a terminal all face it the same way (a plane parks nose-in to the terminal's
-  // front); with no terminal yet, away from the runway's side of the plot (where the terminal will stand)
+  // the side a stand's nose points to (a dir, SIDE_STEP): towards the nearest terminal along the line of its airside, so a stand in front of the middle,
+  // the edge or the corner of a terminal all face it the same way (a plane parks nose-in to the terminal's front); with no terminal yet, away from the
+  // runway's side of the plot (where the terminal will stand). 2026-12-20: a C stand in a large terminal's gate faces its gate's pier, sideways (it comes
+  // in from the lane beside it).
   nose(b) {
+    const e = this.edge(b);
+    if (e && e.open && e.gate >= 0 && STAND_TYPES[b.type] === 'C') {
+      const g = TERMINAL_KINDS[e.t.kind].gates[e.gate], first = e.cells[0].pos === g;
+      const t = e.t, along = t.dir === 0 || t.dir === 2 ? 1 : 2;      // the dir of +pos: x for dir 0 / 2, y for 1 / 3
+      return first ? along : (along + 2) % 4;
+    }
     let best = null, bd = Infinity;
     for (const t of game.buildings) {
       if (t.type !== 'terminal') continue;
@@ -93,6 +101,18 @@ const Stands = {
     return (x + 0.5 - cx) * s[0] + (y + 0.5 - cy) * s[1] > 0;
   },
   get(id) { return this.list().find((s) => s.id === id) || null; },
+  // (2026-12-20) the bus gates: a terminal's flights at remote stands, up to its size's `busGates` at once, board from a gate room by bus with no
+  // penalty for the remote stand (the airline's mood, the passengers' walk: sim/meters.js). Decided when the stand is given (assign): f.busGate
+  busGates(t) { return t && t.type === 'terminal' ? TERMINALS[t.kind][Terminal.edgeSize(t) === null ? t.size : Terminal.edgeSize(t)].busGates || 0 : 0; },
+  busGateFree(f) {
+    const t = f.term && run.byId.get(f.term), n = this.busGates(t);
+    if (!n) return false;
+    let used = 0;
+    for (const g of game.day.flights) if (g !== f && g.busGate && g.term === f.term && !Flights.over(g) && !g.offBlock) used++;
+    return used < n;
+  },
+  // a remote stand with no penalty: its flight holds a bus gate
+  penalty(f, st) { return !!(st && !st.contact && !f.busGate); },
   fits(st, type) { return STAND_CODES.indexOf(st.code) >= STAND_CODES.indexOf(AIRCRAFT[type].code); },
   state(id) {
     const d = game.day;
@@ -125,6 +145,7 @@ const Stands = {
     const s = this.state(st.id);
     if (s.occ !== f.id) s.res = f.id;
     f.stand = st.id;
+    f.busGate = !st.contact && this.busGateFree(f);
     GameEvents.emit('standAssigned', { f, stand: st.id });
     return true;
   },

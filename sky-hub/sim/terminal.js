@@ -19,33 +19,105 @@ const Terminal = {
   def(b) { return TERMINALS[b.kind][b.build && b.build.from !== undefined ? b.build.from : b.size]; },
   growing(b) { return !!(b.build && b.build.from !== undefined); },
 
-  // ── (round 8) the apron at the airside edge: the contact stands a size opens ──
-  // The owner: "a small terminal has every stand of its side at once, and when it grows the jet bridges look fine but there is not one stand more".
-  // The tiles just outside the plot's airside edge carry the contact stands; a size opens the middle TERMINALS[kind][size].edge of them (a small
-  // terminal half, a medium two more, a large all). Pure geometry on the terminal's own fields (no `game`: an old save's migration uses it too).
-  // the size whose part of the edge is open now: null while a new terminal is built (no aircraft comes to it), the old size while it grows
+  // ── the apron reserve: where a terminal's contact stands stand (round 8; 2026-12-20, the owner: "a large terminal has too few stands, and its drawn
+  // jet bridges beside the stands' own bridges look wrong") ──
+  // RES_ROWS rows of tiles just outside the plot's airside edge belong to the terminal: only the apron, taxiways and stands go there. A small and a medium
+  // terminal open the middle TERMINALS[kind][size].edge tiles of the row next to the building (d = 0: C stands, an E / F stand also on the row behind it);
+  // a large one opens its gates on every row: two columns each (TERMINAL_KINDS[kind].gates), C stands along a pier between the two columns, an E / F stand
+  // at the pier's head (d = 1..2); the columns between the gates are lanes the aircraft taxi along, no stand there. Pure geometry on the terminal's own
+  // fields (no `game`: an old save's migration uses it too).
+  // the size whose part of the reserve is open now: null while a new terminal is built (no aircraft comes to it), the old size while it grows
   edgeSize(t) { return t.build ? (t.build.from !== undefined ? t.build.from : null) : t.size; },
   edgeLen(t) { return t.dir === 0 || t.dir === 2 ? t.w : t.h; },
-  // the place of tile (x, y) along the airside edge of terminal t (0 … edgeLen − 1), −1 when it is not on that edge
-  edgePos(t, x, y) {
-    const d = t.dir;
-    if (d === 0 || d === 2) return y === (d === 0 ? t.y - 1 : t.y + t.h) && x >= t.x && x < t.x + t.w ? x - t.x : -1;
-    return x === (d === 3 ? t.x - 1 : t.x + t.w) && y >= t.y && y < t.y + t.h ? y - t.y : -1;
+  // the reserve's tile (x, y): { pos (0 … edgeLen − 1 along the edge), d (0 next to the building … RES_ROWS − 1) }, or null
+  resAt(t, x, y) {
+    const dr = t.dir;
+    let pos, d;
+    if (dr === 0) { pos = x - t.x; d = t.y - 1 - y; } else if (dr === 2) { pos = x - t.x; d = y - t.y - t.h; }
+    else if (dr === 3) { pos = y - t.y; d = t.x - 1 - x; } else { pos = y - t.y; d = x - t.x - t.w; }
+    return pos >= 0 && pos < this.edgeLen(t) && d >= 0 && d < RES_ROWS ? { pos, d } : null;
   },
-  // the tiles of the edge open at a size: [from, to) along it, the middle ones
+  // the map point of the reserve's frame: a tiles along the edge, d tiles out from it (both fractional)
+  resPoint(t, a, d) {
+    const dr = t.dir;
+    if (dr === 0) return [t.x + a, t.y - d];
+    if (dr === 2) return [t.x + a, t.y + t.h + d];
+    if (dr === 3) return [t.x - d, t.y + a];
+    return [t.x + t.w + d, t.y + a];
+  },
+  // every tile of the reserve: [x, y, pos, d] (some may be off the map)
+  resTiles(t) {
+    const out = [], L = this.edgeLen(t);
+    for (let d = 0; d < RES_ROWS; d++) for (let p = 0; p < L; p++) { const [u, v] = this.resPoint(t, p + 0.5, d + 0.5); out.push([Math.floor(u), Math.floor(v), p, d]); }
+    return out;
+  },
+  // (old name) the place of tile (x, y) along the reserve's first row, −1 elsewhere
+  edgePos(t, x, y) { const r = this.resAt(t, x, y); return r && r.d === 0 ? r.pos : -1; },
+  // the tiles of the first row open at a small or medium size: [from, to) along it, the middle ones
   edgeSpan(t, size) {
     if (size === null || size === undefined) return [0, 0];
     const L = this.edgeLen(t), n = Math.min(L, TERMINALS[t.kind][size].edge || L), a = Math.floor((L - n) / 2);
     return [a, a + n];
   },
-  edgeOpenAt(t, pos, size) { const [a, z] = this.edgeSpan(t, size); return pos >= a && pos < z; },
-  // the smallest size whose edge takes the place `pos` (0 small … 2 large)
-  edgeSizeFor(t, pos) { for (let s = 0; s < 2; s++) if (this.edgeOpenAt(t, pos, s)) return s; return 2; },
-  // the terminal card's line: { open (places open now), all, size (the size open now, null while built), next (places at the next size), nextSize }
+  // the gate of a column along the edge (its index in TERMINAL_KINDS[kind].gates), −1 for a lane
+  gateOf(t, pos) { return TERMINAL_KINDS[t.kind].gates.findIndex((g) => pos === g || pos === g + 1); },
+  lane(t, pos) { return this.gateOf(t, pos) < 0; },
+  // the contact stand places of a size: the first row's open tiles at small and medium, six a gate at large
+  places(t, size) { if (size === null || size === undefined) return 0; if (size < 2) { const [a, z] = this.edgeSpan(t, size); return z - a; } return TERMINAL_KINDS[t.kind].gates.length * 2 * RES_ROWS; },
+  // does a stand of code `code` on the reserve's cells [{ pos, d }] stand where size `size` lets it? (every cell must be in the reserve)
+  standFits(t, cells, size, code) {
+    if (size === null || size === undefined || !cells.length) return false;
+    const big = code !== 'C';
+    if (size < 2) {
+      const [a, z] = this.edgeSpan(t, size);
+      return cells.some((c) => c.d === 0) && cells.every((c) => c.pos >= a && c.pos < z && c.d <= (big ? 1 : 0));
+    }
+    if (cells.some((c) => this.lane(t, c.pos))) return false;
+    if (!big) return true;
+    const g = this.gateOf(t, cells[0].pos);
+    return cells.every((c) => c.d >= 1 && this.gateOf(t, c.pos) === g);
+  },
+  // why a stand of `code` on those cells is not open at the terminal's size (t.size: the size it is built or grown to), or null
+  standWhy(t, cells, code) {
+    if (this.standFits(t, cells, t.size, code)) return null;
+    for (let s = t.size + 1; s <= 2; s++) if (this.standFits(t, cells, s, code)) {
+      const lock = TERMINALS[t.kind][s].unlock > game.rank ? ' (' + Lacks.rankShort(TERMINALS[t.kind][s].unlock) + ')' : '';
+      return (s === 1 ? tr('This part of the apron opens when the terminal grows to medium') : tr('This part of the apron opens when the terminal grows to large')) + lock;
+    }
+    // (no size opens it) a lane of the large size's gates, a wide-body off a gate's head, a stand off the first row of a smaller size
+    if (cells.some((c) => this.lane(t, c.pos))) return tr('A lane between the gates: the aircraft taxi here to the stands, keep it free');
+    if (t.size === 2 && code !== 'C') return tr('A wide-body stand goes at the head of a gate: the two far rows of the two columns of a gate');
+    return tr('Here only next to the building: a terminal of this size opens the row nearest to it');
+  },
+  // the terminal card's line: { open (places open now), all (at the large size), size (the size open now, null while built), next (places at the next
+  // size), nextSize }
   edgeInfo(t) {
-    const L = this.edgeLen(t), now = this.edgeSize(t), span = (s) => { const [a, z] = this.edgeSpan(t, s); return z - a; };
-    const nextSize = t.size < 2 ? t.size + 1 : null;
-    return { open: now === null ? 0 : span(now), all: L, size: now, next: nextSize === null ? null : span(nextSize), nextSize };
+    const now = this.edgeSize(t), nextSize = t.size < 2 ? t.size + 1 : null;
+    return { open: now === null ? 0 : this.places(t, now), all: this.places(t, 2), size: now, next: nextSize === null ? null : this.places(t, nextSize), nextSize };
+  },
+  // the reserves on the map: a tile → the terminal whose reserve it is (cached on the terminals' places)
+  resMap() {
+    const terms = game.buildings.filter((b) => b.type === 'terminal'), key = game.W + ':' + terms.map((t) => t.id + ',' + t.x + ',' + t.y + ',' + t.dir + ',' + t.kind).join(';');
+    if (this.rk === key && this.rm) return this.rm;
+    const m = new Int32Array(game.W * game.H);
+    for (const t of terms) for (const [x, y] of this.resTiles(t)) if (inMap(x, y) && !m[idx(x, y)]) m[idx(x, y)] = t.id;
+    this.rk = key; this.rm = m;
+    return m;
+  },
+  reserveAt(x, y) { if (!inMap(x, y)) return null; const id = this.resMap()[idx(x, y)]; return id ? run.byId.get(id) || null : null; },
+  // the piers of a large terminal: one a gate with a stand in it, from the building to its farthest C stand (or to the head with an E / F stand):
+  // [{ k, a (the line along the edge between the gate's two columns), len (tiles out from the edge) }]. A low-cost terminal has none (its people walk).
+  piers(t) {
+    if (t.kind === 'lcc' || this.edgeSize(t) !== 2) return [];
+    const len = TERMINAL_KINDS[t.kind].gates.map(() => 0);
+    for (const st of Stands.list()) {
+      if (st.term !== t.id) continue;
+      let k = -1, far = 0;
+      for (const i of st.tiles) { const r = this.resAt(t, i % game.W, Math.floor(i / game.W)); if (r) { k = this.gateOf(t, r.pos); far = Math.max(far, r.d); } }
+      if (k < 0) continue;
+      len[k] = Math.max(len[k], st.code === 'C' ? far + 1 : 1);
+    }
+    return TERMINAL_KINDS[t.kind].gates.map((g, k) => ({ k, a: g + 1, len: len[k] })).filter((p) => p.len > 0);
   },
   // the most of each it can have now: { counters, lanes, booths }
   max(b) {

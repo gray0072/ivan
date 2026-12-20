@@ -2321,4 +2321,25 @@ const TEXT_RU = {
   "Shorter: −1 tile": "Короче: −1 клетка", // context: a button on the road tunnel's card
   "no money back": "деньги не возвращаются", // context: under the road tunnel's Shorter button: making it shorter gives no money back
   "Road tunnel: {n} tile under the ground|Road tunnel: {n} tiles under the ground": "Дорожный тоннель: {n} клетка под землёй|Дорожный тоннель: {n} клетки под землёй|Дорожный тоннель: {n} клеток под землёй",
+  "Partly on the terminal's apron reserve: a stand goes wholly inside it or outside it": "Частично на резерве перрона терминала: стоянка ставится целиком внутри или целиком снаружи", // context: a refusal: a stand placed across the edge of the three rows of apron a terminal keeps in front of it
+  "The terminal's apron reserve: only the apron, taxiways and stands go here": "Резерв перрона терминала: здесь только перрон, рулёжки и стоянки", // context: a refusal: the three rows of apron in front of a terminal are kept for its stands
+  "The apron reserve in front of it must be free: only the apron, taxiways and stands may stand there": "Резерв перрона перед ним должен быть свободен: там могут быть только перрон, рулёжки и стоянки", // context: a refusal when placing a terminal
+  "Another terminal's apron reserve is here": "Здесь резерв перрона другого терминала", // context: a refusal when placing a terminal
+  "Runway safety strip: the terminal's apron reserve cannot lie on it": "Полоса безопасности ВПП: резерв перрона терминала не может на ней лежать", // context: a refusal when placing a terminal
+  "A lane between the gates: the aircraft taxi here to the stands, keep it free": "Проезд между гейтами: здесь самолёты рулят к стоянкам, держите его свободным", // context: why a stand cannot go here: at a large terminal the apron is split into gates (two columns with a pier between) and lanes
+  "A wide-body stand goes at the head of a gate: the two far rows of the two columns of a gate": "Стоянка для широкофюзеляжного самолёта ставится в голове гейта: два дальних ряда двух колонок гейта", // context: why an E or F stand cannot go here at a large terminal
+  "Here only next to the building: a terminal of this size opens the row nearest to it": "Здесь только у здания: терминал такого размера открывает ближний к нему ряд", // context: why a stand cannot go here at a small or medium terminal
+  "What changed in your airport": "Что изменилось в вашем аэропорту", // context: the title of a card shown once when an older save is loaded
+  "The terminals now keep three rows of apron in front of them for their stands. A large terminal opens gates there: up to 12 stands, 18 at an international one, along piers.": "Терминалы теперь держат перед собой три ряда перрона для своих стоянок. Большой терминал открывает там гейты: до 12 стоянок, у международного до 18, вдоль пирсов.",
+  "{n} terminal is shallower on the plane side: that ground is now its apron reserve.|{n} terminals are shallower on the plane side: that ground is now their apron reserve.": "{n} терминал стал мельче со стороны самолётов: эта земля теперь его резерв перрона.|{n} терминала стали мельче со стороны самолётов: эта земля теперь их резерв перрона.|{n} терминалов стали мельче со стороны самолётов: эта земля теперь их резерв перрона.",
+  "Sold, because they stood on a reserve: {list}.": "Продано, потому что стояло на резерве: {list}.",
+  "Road and fence tiles taken up from the reserves: {n}.": "Клеток дорог и ограды убрано с резервов: {n}.",
+  "Paid back in full: {money}.": "Возвращено полностью: {money}.",
+  "Stands moved to where the terminal's size lets them stand, the apron under them paved for free: {n}.": "Стоянок перенесено туда, где их разрешает размер терминала, перрон под ними замощён бесплатно: {n}.",
+  "Stands that found no free place keep working where they are: {n}.": "Стоянок, которым не нашлось свободного места, продолжают работать на своих местах: {n}.",
+  "The game is paused. Check the roads and the taxiways to your terminals, then press ▶.": "Игра на паузе. Проверьте дороги и рулёжки к терминалам, затем нажмите ▶.",
+  "{n} stand moved off the lanes into the gates of {name}|{n} stands moved off the lanes into the gates of {name}": "{n} стоянка перенесена с проездов в гейты терминала {name}|{n} стоянки перенесены с проездов в гейты терминала {name}|{n} стоянок перенесено с проездов в гейты терминала {name}", // context: a news line when a terminal has grown to large
+  "Bus gates": "Автобусные гейты", // context: a row of the terminal's card: gate rooms from which passengers ride an apron bus to a remote stand
+  "{n} at once: flights at remote stands board by bus with no penalty": "{n} одновременно: рейсы на удалённых стоянках садятся автобусом без штрафа",
+  "None yet: {n} at the next size": "Пока нет: {n} при следующем размере",
 };

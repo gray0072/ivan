@@ -59,7 +59,7 @@ function tests() {
   newGame({ country: 'no', site: 'capital', seed: 1, difficulty: 'medium' });
   check('budget × country price', game.money === 360 * MIO, game.money);
   newGame({ country: 'se', site: 'capital', seed: 1, difficulty: 'hard' });
-  check('budget hard', game.money === 225 * MIO, game.money);
+  check('budget hard', game.money === 230 * MIO, game.money);
   newGame({ country: 'se', site: 'capital', seed: 1, difficulty: 'easy' });
   check('budget easy', game.money === 450 * MIO, game.money);
   check('name and code', game.name.length > 3 && /^[A-Z]{3}$/.test(game.code), [game.name, game.code]);
@@ -69,7 +69,7 @@ function tests() {
   const lt = lineTiles(0, 0, 5, 2);
   check('lineTiles: an L, the longer side first', lt.length === 8 && lt[5][0] === 5 && lt[5][1] === 0 && lt[7][1] === 2, lt);
   check('rectTiles', rectTiles(3, 3, 1, 2).length === 6);
-  check('footprint swaps at dir 1', footprint('terminal', { kind: 'dom', dir: 1 }).w === 3 && footprint('terminal', { kind: 'dom', dir: 1 }).h === 8);
+  check('footprint swaps at dir 1', footprint('terminal', { kind: 'dom', dir: 1 }).w === 2 && footprint('terminal', { kind: 'dom', dir: 1 }).h === 8);
   check('footprint of a runway', footprint('runway', { len: 2500, axis: 'y' }).h === 50);
 
   // ── placement on a fresh start plot ──
@@ -114,15 +114,15 @@ function tests() {
   game.money = money0;
 
   // a stand without a taxiway, a terminal without a road
-  r = Actions.tiles('apron', ...L(m - 1, 5), ...L(m + 2, 6));
+  r = Actions.tiles('apron', ...L(m - 1, 6), ...L(m + 2, 7));
   check('apron rectangle', r.ok && r.count === 8 && fired('lineBuilt'), r);
   check('apron cost', r.cost === 8 * 3 * MIO, r.cost);
-  r = Actions.place('standC', P(m, 6));
+  r = Actions.place('standC', P(m, 7));
   check('stand on the apron', r.ok && r.b && !r.b.build, r);
   const stand = r.b;
   check('stand warns: not connected', buildingWarnings(stand).includes('Not connected to a runway'), buildingWarnings(stand));
   const face = SIDE_STEP.findIndex(([dx, dy]) => dx === -game.plot.frame.bx && dy === -game.plot.frame.by);
-  const tc = (() => { const p = L(m - 3, 7), q = L(m + 4, 9); return { x: Math.min(p[0], q[0]), y: Math.min(p[1], q[1]), dir: face }; })();
+  const tc = (() => { const p = L(m - 3, 8), q = L(m + 4, 9); return { x: Math.min(p[0], q[0]), y: Math.min(p[1], q[1]), dir: face }; })();
   r = placeCheck('terminalDom', tc);
   check('terminal ghost warns: no road', r.ok && r.warnings.includes('No road') && r.warnings.includes('Not connected to a runway'), r);
   r = placeCheck('terminalDom', Object.assign({}, tc, { dir: (face + 2) % 4 }));
@@ -130,7 +130,14 @@ function tests() {
   r = Actions.place('terminalDom', tc);
   check('terminal placed', r.ok && r.b.build && r.b.build.nights === 2 && r.cost === 60 * MIO, r);
   const term = r.b;
-  check('terminal covers its plot', buildingAt(...L(m + 4, 9)) === term && buildingAt(...L(m - 3, 7)) === term);
+  check('terminal covers its plot', buildingAt(...L(m + 4, 9)) === term && buildingAt(...L(m - 3, 8)) === term && !buildingAt(...L(m - 3, 7)));
+  // (2026-12-20) its apron reserve, RES_ROWS rows in front of the plot: no road, no building but a stand; the land under it bought with the terminal
+  r = placeCheck('road', { x0: L(m - 3, 5)[0], y0: L(m - 3, 5)[1], x1: L(m - 3, 5)[0], y1: L(m - 3, 5)[1] });
+  check('no road on the apron reserve', !r.ok && r.reason === RESERVE_ONLY(), r.reason);
+  r = placeCheck('towerS', P(m - 3, 6));
+  check('no building on the apron reserve', !r.ok && r.reason === RESERVE_ONLY(), r.reason);
+  check('the reserve\'s land is bought with the terminal', [5, 6, 7].every((b) => game.owned[idx(...L(m - 3, b))] && game.owned[idx(...L(m + 4, b))]));
+  check('the reserve belongs to the terminal', Terminal.reserveAt(...L(m - 3, 5)) === term && Terminal.reserveAt(...L(m + 4, 7)) === term && !Terminal.reserveAt(...L(m + 5, 7)) && !Terminal.reserveAt(...L(m, 4)));
   r = placeCheck('road', { x0: L(m, 8)[0], y0: L(m, 8)[1], x1: L(m, 8)[0], y1: L(m, 8)[1] });
   check('the reserve stays free', !r.ok && r.reason === 'Something is already here', r.reason);
   check('terminal building rect inside its plot', [0, 1, 2, 3].every((d) => [0, 1, 2].every((s) => {
@@ -148,8 +155,8 @@ function tests() {
   check('Runway safety strip', r.reason === 'Runway safety strip: nothing may stand here', r.reason);
   r = placeCheck('road', (() => { const p = L(m + 10, 4); return { x0: p[0], y0: p[1], x1: p[0], y1: p[1] }; })());
   check('no road in the strip', !r.ok && r.reason === 'Runway safety strip: nothing may stand here', r.reason);
-  r = Actions.tiles('taxiway', ...L(m, 3), ...L(m, 4));
-  check('taxiway across the strip', r.ok && r.count === 2 && r.cost === 2 * MIO, r);
+  r = Actions.tiles('taxiway', ...L(m, 3), ...L(m, 5));
+  check('taxiway across the strip', r.ok && r.count === 3 && r.cost === 3 * MIO, r);
   check('stand connected now', buildingWarnings(stand).length === 0, buildingWarnings(stand));
   r = placeCheck('runway1800', P(m, 2, { axis: game.plot.axis }));
   check('second runway locked', r.reason === 'Locked: rank 4', r.reason);
@@ -270,7 +277,8 @@ function tests() {
   check('ILS at rank 2', r.ok, r.reason);
   r = upgradeCheck(rw, 'lights');
   check('Already at the most', r.reason === 'Already at the most', r.reason);
-  r = Actions.place('fire', (() => { const p = L(m + 3, 5), q = L(m + 5, 6); return { x: Math.min(p[0], q[0]), y: Math.min(p[1], q[1]), dir: face }; })());
+  Actions.tiles('taxiway', ...L(m + 1, 5), ...L(m + 4, 5));
+  r = Actions.place('fire', (() => { const p = L(m + 5, 5), q = L(m + 7, 6); return { x: Math.min(p[0], q[0]), y: Math.min(p[1], q[1]), dir: face }; })());
   check('fire station', r.ok && buildingWarnings(r.b).length === 0, [r.reason, r.b && buildingWarnings(r.b)]);
   const fire = r.b;
   Construction.finishAll();
@@ -363,7 +371,7 @@ function tests() {
   // a minimal airport, saved and loaded
   newGame({ country: 'fi', site: 'capital', seed: 7 });
   const mini = MinimalAirport.build();
-  check('minimal airport', mini.ok && mini.cost <= 230 * MIO, mini);
+  check('minimal airport', mini.ok && mini.cost <= 235 * MIO, mini);      // (2026-12-20: +5 M of taxiway to the apron reserve's first row and the fire station)
   Month.skip();
   localStorage.setItem('other.key', 'keep');
   check('save', Store.saveGame(game) && Store.hasGame());

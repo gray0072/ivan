@@ -40,6 +40,7 @@ const Screens = (() => {
     people: document.getElementById('peoplePanel'),
     development: document.getElementById('devPanel'),
     rank: document.getElementById('rankPanel'),
+    changes: document.getElementById('changesPanel'),
     saves: document.getElementById('savesPanel'),
     bankrupt: document.getElementById('bankruptPanel'),
     help: document.getElementById('helpPanel')

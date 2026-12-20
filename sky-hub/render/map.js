@@ -156,6 +156,24 @@ const MapView = (() => {
     });
   }
 
+  // a terminal's apron reserve by what a stand may do there (sim/terminal.js standFits): open, later (crossed), a lane (grey)
+  function reserveOverlay(t, alpha) {
+    const open = [], later = [], lanes = [];
+    for (const [x, y, pos, d] of Terminal.resTiles(t)) {
+      if (!inMap(x, y)) continue;
+      const cell = [{ pos, d }];
+      if (Terminal.standFits(t, cell, t.size, 'C')) open.push([x, y]);
+      else if (t.size === 2 && Terminal.lane(t, pos)) lanes.push([x, y]);
+      else later.push([x, y]);
+    }
+    fillTiles(open, 'rgba(90,200,255,' + alpha + ')');
+    fillTiles(lanes, 'rgba(225,225,225,' + (alpha + 0.05) + ')');
+    fillTiles(later, 'rgba(255,120,20,' + (alpha + 0.1) + ')');
+    // … crossed out, so it never reads as sand
+    c.strokeStyle = 'rgba(255,200,120,0.9)'; c.lineWidth = 1.6 / Iso.cam.zoom; c.beginPath();
+    for (const [x, y] of later) { const a1 = Iso.P(x + 0.25, y + 0.25), a2 = Iso.P(x + 0.75, y + 0.75), b1 = Iso.P(x + 0.75, y + 0.25), b2 = Iso.P(x + 0.25, y + 0.75); c.moveTo(a1[0], a1[1]); c.lineTo(a2[0], a2[1]); c.moveTo(b1[0], b1[1]); c.lineTo(b2[0], b2[1]); }
+    c.stroke();
+  }
   function fillTiles(tiles, fill) {
     if (!tiles || !tiles.length) return;
     const p = new Path2D();
@@ -338,7 +356,7 @@ const MapView = (() => {
         c.fillStyle = 'rgba(255,130,40,0.18)'; c.fill(zn.p);
         fillTiles(zn.z.strip, 'rgba(255,255,255,0.16)');
       } else if (sel.type === 'terminal') {
-        fillTiles(sideTiles(sel, sel.dir).filter(([x, y]) => game.layer[idx(x, y)] !== L_APRON), 'rgba(90,200,255,0.4)');
+        reserveOverlay(sel, 0.4);
         fillTiles(sideTiles(sel, (sel.dir + 2) % 4).filter(([x, y]) => game.layer[idx(x, y)] !== L_ROAD), 'rgba(200,200,200,0.35)');
       }
       if (sel.type === 'tunnel') fillTiles(tunnelUnder(sel), 'rgba(90,200,255,0.3)');      // (the road under the ground)
@@ -346,22 +364,9 @@ const MapView = (() => {
       if (sel.type === 'runway' && view.lengthen && view.lengthen.zones) lengthenOverlay(view.lengthen, sel);
     }
 
-    // (round 5 · group 3) with the apron in hand, the airside of every terminal is lit pale blue: that is where it goes
-    if (tool && tool.type === 'apron') {
-      for (const t of game.buildings) if (t.type === 'terminal') fillTiles(sideTiles(t, t.dir).filter(([x, y]) => game.layer[idx(x, y)] !== L_APRON && Terminal.edgeOpenAt(t, Terminal.edgePos(t, x, y), t.size)), 'rgba(90,200,255,0.3)');
-    }
-    // (round 8) with the apron or a stand in hand, the part of a terminal's edge its size has not opened is amber: no contact stand goes there yet
-    if (tool && (tool.type === 'apron' || /^stand/.test(tool.type))) {
-      for (const t of game.buildings) {
-        if (t.type !== 'terminal') continue;
-        const shut = sideTiles(t, t.dir).filter(([x, y]) => !Terminal.edgeOpenAt(t, Terminal.edgePos(t, x, y), t.size));
-        fillTiles(shut, 'rgba(255,120,20,0.42)');
-        // … crossed out, so it never reads as sand
-        c.strokeStyle = 'rgba(255,200,120,0.9)'; c.lineWidth = 1.6 / Iso.cam.zoom; c.beginPath();
-        for (const [x, y] of shut) { const a1 = Iso.P(x + 0.25, y + 0.25), a2 = Iso.P(x + 0.75, y + 0.75), b1 = Iso.P(x + 0.75, y + 0.25), b2 = Iso.P(x + 0.25, y + 0.75); c.moveTo(a1[0], a1[1]); c.lineTo(a2[0], a2[1]); c.moveTo(b1[0], b1[1]); c.lineTo(b2[0], b2[1]); }
-        c.stroke();
-      }
-    }
+    // (round 5 · group 3; 2026-12-20 the apron reserve) with the apron or a stand in hand, every terminal's reserve is lit: blue where its size lets a stand
+    // stand now, amber and crossed where a stand opens only with a bigger size, grey on a large terminal's lanes (the aircraft taxi there, no stand)
+    if (tool && (tool.type === 'apron' || /^stand/.test(tool.type))) for (const t of game.buildings) if (t.type === 'terminal') reserveOverlay(t, 0.3);
     // (round 6 · group 1) with a stand in hand (a new one or one being moved), the free apron it can go on is lit, not the terminals' sides
     if (tool && /^stand/.test(tool.type)) {
       updateLinks();

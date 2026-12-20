@@ -2321,4 +2321,25 @@ const TEXT_SV = {
   "Shorter: −1 tile": "Kortare: −1 ruta", // context: a button on the road tunnel's card
   "no money back": "inga pengar tillbaka", // context: under the road tunnel's Shorter button: making it shorter gives no money back
   "Road tunnel: {n} tile under the ground|Road tunnel: {n} tiles under the ground": "Vägtunnel: {n} ruta under marken|Vägtunnel: {n} rutor under marken",
+  "Partly on the terminal's apron reserve: a stand goes wholly inside it or outside it": "Delvis på terminalens plattformsreserv: en uppställningsplats står helt innanför eller helt utanför", // context: a refusal: a stand placed across the edge of the three rows of apron a terminal keeps in front of it
+  "The terminal's apron reserve: only the apron, taxiways and stands go here": "Terminalens plattformsreserv: här går bara plattform, taxibanor och uppställningsplatser", // context: a refusal: the three rows of apron in front of a terminal are kept for its stands
+  "The apron reserve in front of it must be free: only the apron, taxiways and stands may stand there": "Plattformsreserven framför den måste vara fri: där får bara plattform, taxibanor och uppställningsplatser finnas", // context: a refusal when placing a terminal
+  "Another terminal's apron reserve is here": "Här ligger en annan terminals plattformsreserv", // context: a refusal when placing a terminal
+  "Runway safety strip: the terminal's apron reserve cannot lie on it": "Banans säkerhetsområde: terminalens plattformsreserv får inte ligga där", // context: a refusal when placing a terminal
+  "A lane between the gates: the aircraft taxi here to the stands, keep it free": "En fil mellan gaterna: här taxar flygplanen till platserna, håll den fri", // context: why a stand cannot go here: at a large terminal the apron is split into gates (two columns with a pier between) and lanes
+  "A wide-body stand goes at the head of a gate: the two far rows of the two columns of a gate": "En plats för widebody står längst ut i en gate: de två yttre raderna i gatens två kolumner", // context: why an E or F stand cannot go here at a large terminal
+  "Here only next to the building: a terminal of this size opens the row nearest to it": "Här bara intill byggnaden: en terminal av den här storleken öppnar raden närmast den", // context: why a stand cannot go here at a small or medium terminal
+  "What changed in your airport": "Vad som ändrats på din flygplats", // context: the title of a card shown once when an older save is loaded
+  "The terminals now keep three rows of apron in front of them for their stands. A large terminal opens gates there: up to 12 stands, 18 at an international one, along piers.": "Terminalerna har nu tre rader plattform framför sig för sina uppställningsplatser. En stor terminal öppnar gater där: upp till 12 platser, 18 vid en internationell, längs pirar.",
+  "{n} terminal is shallower on the plane side: that ground is now its apron reserve.|{n} terminals are shallower on the plane side: that ground is now their apron reserve.": "{n} terminal är grundare på flygsidan: den marken är nu dess plattformsreserv.|{n} terminaler är grundare på flygsidan: den marken är nu deras plattformsreserv.",
+  "Sold, because they stood on a reserve: {list}.": "Sålt, eftersom det stod på en reserv: {list}.",
+  "Road and fence tiles taken up from the reserves: {n}.": "Väg- och stängselrutor borttagna från reserverna: {n}.",
+  "Paid back in full: {money}.": "Återbetalt i sin helhet: {money}.",
+  "Stands moved to where the terminal's size lets them stand, the apron under them paved for free: {n}.": "Uppställningsplatser flyttade dit terminalens storlek tillåter dem, plattformen under dem lagd gratis: {n}.",
+  "Stands that found no free place keep working where they are: {n}.": "Uppställningsplatser som inte fick någon ledig plats fortsätter arbeta där de står: {n}.",
+  "The game is paused. Check the roads and the taxiways to your terminals, then press ▶.": "Spelet är pausat. Kontrollera vägarna och taxibanorna till dina terminaler och tryck sedan på ▶.",
+  "{n} stand moved off the lanes into the gates of {name}|{n} stands moved off the lanes into the gates of {name}": "{n} uppställningsplats flyttad från filerna till gaterna vid {name}|{n} uppställningsplatser flyttade från filerna till gaterna vid {name}", // context: a news line when a terminal has grown to large
+  "Bus gates": "Bussgater", // context: a row of the terminal's card: gate rooms from which passengers ride an apron bus to a remote stand
+  "{n} at once: flights at remote stands board by bus with no penalty": "{n} samtidigt: flyg på fjärrplatser går ombord med buss utan avdrag",
+  "None yet: {n} at the next size": "Inga än: {n} vid nästa storlek",
 };

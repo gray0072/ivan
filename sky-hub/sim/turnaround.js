@@ -65,7 +65,7 @@ const Turnaround = {
       const A = AIRCRAFT[f.type];
       if (this.pax(f) && !bridge) Vehicles.visit('stairs', f, t, f.std - 2);
       if (this.pax(f) && !f.biz) Vehicles.visit('catering', f, t + 3, Math.max(t + 6, f.tr.svc));
-      if (remote && f.paxArr && this.pax(f)) Vehicles.visit('paxBus', f, t + 1, off);
+      if (remote && f.paxArr && this.pax(f)) Vehicles.buses(f, t + 1, off, f.paxArr);
       if (f.cargo) Vehicles.visit('loader', f, t + 2, f.tr.bagsEnd);
       if (A.length > 50) Vehicles.visit('gpu', f, t + 1, f.std - 3);
     }
@@ -105,7 +105,7 @@ const Turnaround = {
       }
       const k = this.bridge(f) ? BRIDGE_X : 1, remote = this.remote(f) && f.booked > 0;
       tr.boardEnd = t + f.booked * BOARD_PER_PAX * k + (remote ? BUS_MIN : 0);
-      if (remote && this.pax(f)) Vehicles.visit('paxBus', f, t, tr.boardEnd);
+      if (remote && this.pax(f)) Vehicles.buses(f, t, tr.boardEnd, f.booked);
     }
     if (tr.board !== null && tr.ready === null && t >= tr.boardEnd) {
       const left = Passengers.queued(f);
@@ -321,6 +321,12 @@ const Vehicles = {
   visit(type, f, tArrive, tLeave) {
     const p = this.plan(type, f);
     if (p) this.add(type, f, p, tArrive, Math.max(tArrive, tLeave), {});
+  },
+  // (2026-12-20, the owner: "the buses to the stands must be seen") the apron buses of a remote stand: one for each BUS_SEATS passengers (at most BUS_MAX),
+  // one after another — each comes, takes its share at the door and drives back to the terminal while the next one comes
+  buses(f, t0, t1, pax) {
+    const n = clamp(Math.ceil((pax || 0) / BUS_SEATS), 1, BUS_MAX), step = Math.max(1, (t1 - t0) / n);
+    for (let k = 0; k < n; k++) this.visit('paxBus', f, t0 + k * step, Math.min(t1, t0 + (k + 1) * step));
   },
   // the push tug at the pushback: it pushes with the aircraft, then drives back
   push(f, t) {

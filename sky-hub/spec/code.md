@@ -46,6 +46,7 @@ Plain scripts, loaded in this order (contracts § 4); every top-level name below
 | `sim/runways.js` | `Runways`, `Taxi`, `Track` |
 | `sim/stands.js` | `Stands`, `STAND_CODES`, `STAND_TYPES` |
 | `sim/terminal.js` | `Terminal`, `DESK_KINDS` |
+| `sim/reserve.js` | `Reserve` (2026-12-20: the stands of a grown terminal moved into its gates, an older save's terminals made shallower and their reserves cleared) |
 | `sim/passengers.js` | `Passengers` |
 | `sim/turnaround.js` | `Turnaround`, `Vehicles` |
 | `sim/tasks.js` | `Tasks`, `TASK_ICONS` |

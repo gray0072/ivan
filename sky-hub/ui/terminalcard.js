@@ -84,6 +84,9 @@ const TerminalCard = (() => {
     const E = Terminal.edgeInfo(b);
     h += row(tr('Apron at the terminal'), tr('{n} of {m} places open', { n: E.open, m: E.all }));
     if (E.next > E.open) h += '<p class="fine">' + esc(E.nextSize === 1 ? tr('At medium size: {n} of {m} open', { n: E.next, m: E.all }) : tr('At large size: all {m} open', { m: E.all })) + '</p>';
+    // (2026-12-20) the bus gates: flights at remote stands that board by bus from a gate room, with no penalty for the remote stand
+    const bg = Stands.busGates(b), bgNext = b.size < 2 ? TERMINALS[b.kind][b.size + 1].busGates || 0 : 0;
+    if (bg || bgNext) h += row(tr('Bus gates'), bg ? tr('{n} at once: flights at remote stands board by bus with no penalty', { n: bg }) : tr('None yet: {n} at the next size', { n: bgNext }));
     if (next.length && BUILDINGS.standC.upgrades.bridge.unlock <= game.rank) {
       const lack = Stands.bridgePlan(b.id, Infinity).room;
       if (lack) h += buyStep((n) => Stands.bridgePlan(b.id, n), (n) => 'bridges:' + (n === Infinity ? 'all' : n),

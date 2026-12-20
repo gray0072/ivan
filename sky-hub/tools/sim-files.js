@@ -25,7 +25,7 @@ const DATA = ['data/countries.js', 'data/sites.js', 'data/names.js', 'data/build
 const CORE = ['core/utils.js', 'core/events.js', 'core/i18n.js', 'core/storage.js', 'core/settings.js'];
 const SIM = ['sim/state.js', 'sim/mapgen.js', 'sim/placement.js', 'sim/lacks.js', 'sim/facing.js', 'sim/construction.js', 'sim/finance.js', 'sim/calendar.js',
   'sim/loans.js', 'sim/meters.js', 'sim/market.js', 'sim/airlines.js', 'sim/schedule.js', 'sim/runways.js', 'sim/stands.js',
-  'sim/terminal.js', 'sim/passengers.js', 'sim/turnaround.js', 'sim/tasks.js', 'sim/flights.js', 'sim/pace.js',
+  'sim/terminal.js', 'sim/reserve.js', 'sim/passengers.js', 'sim/turnaround.js', 'sim/tasks.js', 'sim/flights.js', 'sim/pace.js',
   'sim/people.js', 'sim/systems.js', 'sim/service.js', 'sim/weather.js', 'sim/events.js', 'sim/ranks.js', 'sim/asks.js', 'sim/debt.js',
   'sim/checkpoints.js', 'sim/invest.js', 'sim/buildinfo.js', 'sim/load.js', 'sim/advice.js', 'sim/programmes.js', 'sim/month.js', 'sim/actions.js', 'sim/cheats.js'];
 

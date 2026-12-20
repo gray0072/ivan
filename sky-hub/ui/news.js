@@ -104,6 +104,8 @@ const News = (() => {
   GameEvents.on('completed', (e) => {
     if (preview || !e.b || !BUILDINGS[e.b.type] || !(e.b.type === 'terminal' || e.b.type === 'runway' || (BUILDINGS[e.b.type].nights || 0) > 0)) return;
     banner('✅ ' + tr('{name} is ready', { name: bTitle(e.b) }), 'completed');
+    // (2026-12-20) a terminal grown to large: the stands on its lanes went into its gates
+    if (e.arranged && e.arranged.moved) news('🛩️ ' + tr('{n} stand moved off the lanes into the gates of {name}|{n} stands moved off the lanes into the gates of {name}', { n: e.arranged.moved, name: bTitle(e.b) }), 'completed', 'arranged:' + e.b.id);
   });
   // session 4: the weather, the events, the town, Safety, the owner
   const WX_ICON = { snow: '❄️', frz: '🧊', rain: '🌧️', fog: '🌫️', storm: '⛈️', gale: '💨', wind: '💨', ash: '🌋' };
