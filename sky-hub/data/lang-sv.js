@@ -2074,6 +2074,7 @@ const TEXT_SV = {
   "helps: {list}": "hjälper: {list}", // context: the night report: what would raise the Neighbours score
   "Does not pay back: at best +{money} a month": "Lönar sig inte: i bästa fall +{money} i månaden", // context: the Grand programmes: the sponsorship
   "{n} E or F stand without a jet bridge: the long-haul airlines need one|{n} E or F stands without a jet bridge: the long-haul airlines need one": "{n} E- eller F-plats utan flygbrygga: långdistansbolagen behöver en|{n} E- eller F-platser utan flygbrygga: långdistansbolagen behöver en", // context: beside the jet bridges buy button on a terminal card
+  "{n} contact stand without a jet bridge|{n} contact stands without a jet bridge": "{n} kontaktplats utan flygbrygga|{n} kontaktplatser utan flygbrygga", // context: beside the jet bridges buy button on a terminal card, when every E and F stand has one
   "Build another: {name}": "Bygg en till: {name}", // context: the best action on a terminal card: another terminal of its kind
   "Enough: {p} % at the busy hour": "Räcker: {p} % i rusningstimmen", // context: beside a desk buy button: how full the check-in / security / passport is
   "Short by {n}: {p} % at the busy hour": "{n} för få: {p} % i rusningstimmen", // context: beside a desk buy button: {n} desks are missing

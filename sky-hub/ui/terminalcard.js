@@ -4,7 +4,7 @@
 // capacity and the load at the peak)"): a terminal's best action now (Market.terminalBest, round 7 · Д+Е), its load at the
 // busiest hour, its check-in counters, security lanes and passport booths — installed and open, − / + to close or open one
 // (Actions.setOpen) and their buy buttons, Buy 1 first and the biggest step the money allows beside it (buyStep: Buy 1 + Buy all / Buy 10, Actions.buyDesks;
-// also the jet bridges of the E and F stands, Actions.bridges, and a card's vehicles, Actions.upgradeMany) with the need beside it — the
+// also the jet bridges of its contact stands, Actions.bridges, and a card's vehicles, Actions.upgradeMany) with the need beside it — the
 // queues now in minutes, its shop places with their brands' signs (BrandArt) and a picker of the brands that fit
 // (Actions.setShop) and its kind's charges as a table (Actions.setCharges, feesTable; Money uses it too), both folded; a stand's
 // aircraft on it (or the flight it is kept for); a flight's card (an aircraft tapped on the map). ui/cards.js puts
@@ -36,7 +36,7 @@ const TerminalCard = (() => {
   }
 
   // (round 7 · Д+Е, rule 1) the terminal's card from the top: the one best action now (Market.terminalBest), the load bars, the desks with one buy button
-  // each (rule 13) and the need beside it, the jet bridges of the E and F stands, then the shops and the charges folded; the bigger size, Move and
+  // each (rule 13) and the need beside it, the jet bridges of its contact stands, then the shops and the charges folded; the bigger size, Move and
   // Demolish are ui/cards.js's (at the bottom: the locked size a grey line, Demolish behind ⋯)
   let lastBest = null;
   const folds = new Set();   // the folds of the card the player opened (the shops, the charges): kept while the game runs
@@ -77,7 +77,7 @@ const TerminalCard = (() => {
     if (!day) h += '<p class="fine">' + esc(tr('Desks open and close during the played day.')) + '</p>';
     // (playtest round 4 · D44) installed against open, and why an open desk is paid for
     h += '<p class="fine">' + esc(tr('Installed desks are built; only the open ones work, and each open hour is paid (the "Desks open" cost line in 🪙 Money). Open one before a queue forms.')) + '</p>';
-    // (round 7 · Д+Е) the jet bridges: below the desks, only the E and F stands (where they open the long-haul flights; a C stand's own card sells its bridge)
+    // (round 7 · Д+Е) the jet bridges: below the desks; (2026-12-20) for every contact stand, the E and F stands first (they open the long-haul flights)
     const next = Stands.list().filter((s) => s.term === b.id);
     if (next.length) h += row(tr('Contact stands'), tr('{n} · {m} with a jet bridge', { n: next.length, m: next.filter((s) => s.bridge).length }));
     // (round 8) how much of the edge its size opens to contact stands, and what the next size adds
@@ -88,9 +88,11 @@ const TerminalCard = (() => {
     const bg = Stands.busGates(b), bgNext = b.size < 2 ? TERMINALS[b.kind][b.size + 1].busGates || 0 : 0;
     if (bg || bgNext) h += row(tr('Bus gates'), bg ? tr('{n} at once: flights at remote stands board by bus with no penalty', { n: bg }) : tr('None yet: {n} at the next size', { n: bgNext }));
     if (next.length && BUILDINGS.standC.upgrades.bridge.unlock <= game.rank) {
-      const lack = Stands.bridgePlan(b.id, Infinity).room;
+      const lack = Stands.bridgePlan(b.id, Infinity).room, lackEF = next.filter((s) => !s.bridge && s.code !== 'C').length;
+      // (2026-12-20, the owner: "buy all the jet bridges at once if the money is there, or show when it is not") "Buy all (N)" is always beside Buy 1 here
       if (lack) h += buyStep((n) => Stands.bridgePlan(b.id, n), (n) => 'bridges:' + (n === Infinity ? 'all' : n),
-        { head: tr('Jet bridges'), need: tr('{n} E or F stand without a jet bridge: the long-haul airlines need one|{n} E or F stands without a jet bridge: the long-haul airlines need one', { n: lack }), cls: 'mid' });
+        { head: tr('Jet bridges'), all: true, need: lackEF ? tr('{n} E or F stand without a jet bridge: the long-haul airlines need one|{n} E or F stands without a jet bridge: the long-haul airlines need one', { n: lackEF })
+          : tr('{n} contact stand without a jet bridge|{n} contact stands without a jet bridge', { n: lack }), cls: lackEF ? 'mid' : '' });
     }
     // the shops, folded: the head says what they bring
     Terminal.ensure(b);
@@ -148,7 +150,8 @@ const TerminalCard = (() => {
   // (round 7 · Д+Е, rule 13: "a repeated act is one button") wherever several of a thing can be bought — desks, jet bridges, a card's vehicles — one row of buy
   // buttons. Round 10: "Buy 1" is always there and always first (dim with what is short when not even one); beside it the biggest step the money allows, "Buy all (N)"
   // when it covers all that is left, else "Buy 10" when it covers ten. The need or the load beside them (o.need, o.cls) and an optional head (o.head: the thing's name,
-  // on Buy 1). `plan(n)` is the sim's plan for n more (n a number or Infinity: Terminal.buyPlan, Stands.bridgePlan, upgradePlan), `act(n)` the data-act of a button.
+  // on Buy 1). o.all (the jet bridges): "Buy all (N)" is shown whenever more than one is left, dim with what the whole costs against the money when it does not
+  // reach (a "Buy 10" the money covers stays between them). `plan(n)` is the sim's plan for n more (n a number or Infinity: Terminal.buyPlan, Stands.bridgePlan, upgradePlan), `act(n)` the data-act of a button.
   // Used by this card and ui/cards.js (the vehicles). The advice recommends only what is short (sim/advice.js); Buy 1 is always there.
   function buyStep(plan, act, o) {
     o = o || {};
@@ -159,10 +162,13 @@ const TerminalCard = (() => {
     let big = 0, bp = null;
     if (ok && all.room > 1 && all.n >= all.room) { big = Infinity; bp = all; }
     else if (ok && all.room > BULK_STEP && plan(BULK_STEP).n >= BULK_STEP) { big = BULK_STEP; bp = plan(BULK_STEP); }
+    // o.all: "Buy all" stays when the money does not reach it, dim, with the whole price against the money
+    const allOff = o.all && !hard && all.room > 1 && big !== Infinity ? Lacks.money(all.cost + all.rest) : null;
     const why = hard ? Lacks.text({ ok: false, reason: all.reason, needs: all.needs }) : Lacks.text({ ok: false, reason: tr('Not enough money'), cost: one.unit || all.unit });
     const btn = (n, p, on, small) => '<button class="act bulk" data-act="' + act(n) + '"' + (on ? '' : ' disabled') + '><span>' + (n === 1 && o.head ? '<b>' + esc(o.head) + '</b> · ' : '') +
       esc(n === Infinity ? tr('Buy all ({n})', { n: all.room }) : tr('Buy {n}', { n })) + '</span><small>' + small + '</small></button>';
     return '<div class="buyStep">' + btn(1, one, ok, ok ? fmtMoney(one.cost) : esc(why)) + (big ? btn(big, bp, true, fmtMoney(bp.cost)) : '') +
+      (allOff ? btn(Infinity, all, false, esc(allOff.text)) : '') +
       (o.need ? '<small class="need ' + (o.cls || '') + '">' + esc(o.need).replace(/ %/g, '&nbsp;%') + '</small>' : '') + '</div>';
   }
 

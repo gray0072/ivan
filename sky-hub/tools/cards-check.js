@@ -8,7 +8,8 @@
 //   · the buy row (TerminalCard.buyStep, ui/terminalcard.js — rule 13, round 10): "Buy 1" always first — dim with the price when not even one, dim with the
 //     reason when a rank or a requirement stops it —, beside it "Buy all (N)" when the money covers all that is left, else "Buy 10" when it covers ten, else
 //     nothing; no row when there is no room — on a made-up plan and on the real Terminal.buyPlan;
-//   · the jet bridges' row (Stands.bridgePlan) counts only the E and F stands;
+//   · the jet bridges' row (Stands.bridgePlan) counts every contact stand, the E and F stands first (2026-12-20), and its "Buy all (N)" (buyStep's o.all)
+//     is always there — dim with the whole price against the money when it does not reach;
 //   · the terminal card's best action (Market.terminalBest) is one of its kinds with its reason, and buys only what is short;
 //   · Development's bottlenecks (Market.blocks): a head, each row with a text and a way out, and no "wait for flights, not for room" line for a kind whose
 //     terminal is short;
@@ -65,10 +66,22 @@ r('(() => { const b = Terminal.list()[1]; game.buildings.splice(game.buildings.i
 // ── 3. the buy row: Buy 1 first, the bigger step beside it ──
 // a made-up plan: room 20 at 1 M each, the money decides
 r(`var fakePlan = (room, unit, stop, reason) => (n) => { const want = n === Infinity ? room : Math.min(n, room), can = stop ? 0 : Math.min(want, Math.floor(game.money / unit));
-  return { ok: can > 0, n: can, room, unit, cost: can * unit, stop: stop || (can < want ? 'money' : null), reason: stop ? reason : can ? null : 'Not enough money', needs: stop ? [reason] : null }; };
-  var step = (p) => { const h = TerminalCard.buyStep(p, (n) => 'x:' + (n === Infinity ? 'all' : n)); const re = /data-act="([^"]*)"( disabled)?><span>(.*?)<\\/span><small>(.*?)<\\/small>/g, out = []; let m;
+  return { ok: can > 0, n: can, room, unit, cost: can * unit, rest: (want - can) * unit, stop: stop || (can < want ? 'money' : null), reason: stop ? reason : can ? null : 'Not enough money', needs: stop ? [reason] : null }; };
+  var step = (p, o) => { const h = TerminalCard.buyStep(p, (n) => 'x:' + (n === Infinity ? 'all' : n), o); const re = /data-act="([^"]*)"( disabled)?><span>(.*?)<\\/span><small>(.*?)<\\/small>/g, out = []; let m;
     while ((m = re.exec(h))) out.push({ act: m[1], off: !!m[2], label: m[3], small: m[4] });
-    return out.length ? Object.assign(out[0], { big: out[1] || null, count: out.length }) : null; };`);
+    return out.length ? Object.assign(out[0], { big: out[1] || null, last: out.length > 1 ? out[out.length - 1] : null, count: out.length }) : null; };`);
+// o.all (the jet bridges): "Buy all" stays, dim with the whole price, when the money does not reach it
+const atAll = (m, room) => j('(game.money = ' + m + ', step(fakePlan(' + room + ', MIO), { all: true }))');
+let sa = atAll('25 * MIO', 20);
+check(sa && sa.count === 2 && sa.big.act === 'x:all' && !sa.big.off, 'o.all, money for all: "Buy 1" + "Buy all (20)"', sa);
+sa = atAll('12 * MIO', 20);
+check(sa && sa.count === 3 && sa.big.act === 'x:' + j('BULK_STEP') && !sa.big.off && sa.last.act === 'x:all' && sa.last.off && /Buy all \(20\)/.test(sa.last.label) && /20 M/.test(sa.last.small) && /8 M short/.test(sa.last.small),
+  'o.all, money for ten: "Buy 1" + "Buy 10" + "Buy all (20)" dim, "Needs 20 M: you have 12 M, 8 M short"', sa);
+sa = atAll('3 * MIO', 4);
+check(sa && sa.count === 2 && !sa.off && sa.big.act === 'x:all' && sa.big.off && /1 M short/.test(sa.big.small), 'o.all, money for three of four: "Buy all (4)" dim, 1 M short', sa);
+sa = atAll('0.5 * MIO', 4);
+check(sa && sa.count === 2 && sa.off && sa.big.off && /4 M/.test(sa.big.small), 'o.all, no money: both dim, "Buy all" with the whole price', sa);
+check(j('(game.money = 99 * MIO, step(fakePlan(20, MIO, "no", "From rank 3"), { all: true }))').count === 1, 'o.all, a requirement stops it: "Buy 1" alone with the reason');
 const at = (m, room, stop, reason) => j('(game.money = ' + m + ', step(fakePlan(' + room + ', MIO' + (stop ? ', ' + JSON.stringify(stop) + ', ' + JSON.stringify(reason) : '') + ')))');
 let s = at('25 * MIO', 20);
 check(s && s.act === 'x:1' && !s.off && s.big && s.big.act === 'x:all' && /Buy all \(20\)/.test(s.big.label), 'money for all: "Buy 1" + "Buy all (20)"', s);
@@ -91,14 +104,13 @@ check(room > 1 && real && real.act === 'x:1' && real.big && real.big.act === 'x:
 const poor = j('(game.money = Math.round(DESK_PRICE.counters * priceMul() * 3.5), step((n) => Terminal.buyPlan(T0, "counters", n)))');
 check(poor && poor.act === 'x:1' && !poor.off && poor.count === 1, 'the real counters: money for three → "Buy 1" alone', poor);
 
-// ── 4. jet bridges: E and F stands only ──
-const br = j('(game.money = 1e12, (() => { const p = Stands.bridgePlan(T0.id, Infinity); const codes = Stands.list().filter((x) => p.ids.indexOf(x.id) >= 0).map((x) => x.code); return { room: p.room, codes, c: Stands.list().filter((x) => x.term === T0.id && x.code === "C" && !x.bridge).length }; })())');
-check(br.codes.every((c) => c === 'E' || c === 'F') && br.room === br.codes.length, 'the jet bridges\' row takes no C stand', br);
-check(br.room === 0, 'C stands only: no jet bridges\' row', br);
-// one E stand at the head of a gate among the C stands: the row counts it, and only it (then it goes again)
+// ── 4. jet bridges: every contact stand, E and F first ──
+const br = j('(game.money = 1e12, (() => { const p = Stands.bridgePlan(T0.id, Infinity); const codes = p.ids.map((id) => Stands.list().find((x) => x.id === id).code); return { room: p.room, codes, c: Stands.list().filter((x) => x.term === T0.id && x.code === "C" && !x.bridge).length }; })())');
+check(br.room > 0 && br.room === br.codes.length && br.room === br.c, 'C stands only: the jet bridges\' row takes every C stand', br);
+// one E stand at the head of a gate among the C stands: the row counts it too, and puts it first (then it goes again)
 const eid = j(HEAD_E('T0'));
-const br2 = j('(() => { const p = Stands.bridgePlan(T0.id, Infinity); const out = { e: ' + JSON.stringify(eid) + ', room: p.room, codes: Stands.list().filter((x) => p.ids.indexOf(x.id) >= 0).map((x) => x.code) }; if (typeof out.e === "number") Actions.demolish(out.e); return out; })()');
-check(br2.room === 1 && br2.codes.join() === 'E', 'one E stand among C stands: the row counts that one', br2);
+const br2 = j('(() => { const p = Stands.bridgePlan(T0.id, Infinity); const out = { e: ' + JSON.stringify(eid) + ', room: p.room, codes: p.ids.map((id) => Stands.list().find((x) => x.id === id).code) }; if (typeof out.e === "number") Actions.demolish(out.e); return out; })()');
+check(br2.room === br.room + 1 && br2.codes[0] === 'E' && br2.codes.slice(1).every((c) => c === 'C'), 'one E stand among C stands: the row counts it and takes it first', br2);
 
 // ── 5. the best action and the bottlenecks, through a day of flights ──
 r('game.money = 900 * MIO; Month.skip(); if (game.offer) Actions.answerOffer("accept"); Month.skip(); while (game.phase === "day" && game.clock < 20 * 60) Day.runTo(Math.min(20 * 60, game.clock + 30));');

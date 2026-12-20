@@ -9,6 +9,7 @@
 //   · the money caps it: a partial purchase buys as many as it can pay, says "7 of 10" and what the rest costs, and none is bought (nothing changes, the refusal names the price) when not even one is affordable;
 //   · a terminal still being built, a kind a terminal has none of, an upgrade that waits for its rank, a jet bridge at rank 1: nothing is bought, the reason is the rank or the build;
 //   · vehicles (a fuel farm's trucks, up to 8): n levels cost n times the price, a refit's price grows with its level exactly as buying them one by one; jet bridges go to the E and F stands first.
+//     (2026-12-20) The jet bridges go to every contact stand of the terminal, C stands too, the E and F ones first.
 // Part 2, the advice (sim/advice.js): the bot plays Sweden's capital (Medium, seed 1) to month 60 and at months 12, 30 and 60 (`--quick`: 12 and 30) the three recommendations are
 // printed and checked: deterministic (twice the same, and the same again in a second game of the same seed), the state unchanged by asking, at most ADVICE_TOP and not empty,
 // each affordable now or within ADVICE_SOON_MONTHS of earnings, a 'pays' one really pays back within ADVICE_PAYBACK_MAX (the card's own numbers), a 'rank' one is backed by a real
@@ -148,15 +149,16 @@ const HEAD_E = (t) => `(() => { const t = ${t};
   const rl = J(G, 'Actions.upgradeMany(' + gid + ', "refit", 2)');
   check(!rl.ok && J(G, 'game.money') === mg && /Locked/.test(rl.reason || ''), 'a refit that waits for its rank buys nothing and says the rank', rl.reason);
 
-  // jet bridges (round 7 · Д+Е: the terminal's row buys them for the E and F stands only — a C stand's bridge is its own card's)
+  // jet bridges (2026-12-20: the terminal's row buys them for every contact stand, the E and F stands first)
   const H = fresh();
   H.run('game.rank = 2');
   const hid = J(H, 'Terminal.list()[0].id');
-  check(J(H, 'Stands.bridgePlan(' + hid + ', Infinity).room') === 0, 'jet bridges: C stands only — the terminal offers none', J(H, 'Stands.bridgePlan(' + hid + ', Infinity)'));
+  const cOnly = J(H, 'Stands.list().filter((s) => s.contact && s.term === ' + hid + ').length');
+  check(cOnly > 0 && J(H, 'Stands.bridgePlan(' + hid + ', Infinity).room') === cOnly, 'jet bridges: C stands only — the terminal offers one for each', { cOnly, plan: J(H, 'Stands.bridgePlan(' + hid + ', Infinity)') });
   // (2026-12-20) an E stand at the head of a gate (placed at rank 9, then back to rank 2)
   const eid = J(H, '(game.rank = 9, ' + HEAD_E('run.byId.get(' + hid + ')') + ')');
   H.run('game.rank = 2');
-  const contact = J(H, 'Stands.list().filter((s) => s.contact && s.term === ' + hid + ' && s.code !== "C").length');
+  const contact = J(H, 'Stands.list().filter((s) => s.contact && s.term === ' + hid + ').length');
   if (typeof eid !== 'number') check(false, 'an E stand at the head of a gate', eid);
   const pb2 = J(H, 'Stands.bridgePlan(' + hid + ', Infinity)');
   check(contact >= 1 && !pb2.ok && pb2.stop === 'no' && /rank/i.test(pb2.reason || ''), 'jet bridges at rank 2 wait for their rank', { contact, reason: pb2.reason });
@@ -165,13 +167,13 @@ const HEAD_E = (t) => `(() => { const t = ${t};
   check(pb3.ok && pb3.n === contact && pb3.cost === contact * bp, 'jet bridges: Buy all = one per contact stand × the price', { n: pb3.n, contact, cost: pb3.cost });
   const m1 = J(H, 'game.money'), rb = J(H, 'Actions.bridges(' + hid + ', Infinity)');
   check(rb.ok && J(H, 'game.money') === m1 - contact * bp && J(H, 'Stands.list().filter((s) => s.term === ' + hid + ' && s.bridge).length') === contact, 'jet bridges bought on every contact stand', { n: rb.n });
-  // E and F first: three contact stands given as C, F, E are planned as E, F (the C left to its own card)
+  // E and F first: three contact stands given as C, F, E are planned as E, F, C
   const K = fresh();
   K.run('game.rank = 9');
   const kid = J(K, 'Terminal.list()[0].id');
   K.run('(() => { const real = Stands.list().filter((s) => s.contact && s.term === ' + kid + '); globalThis.__codes = ["C", "F", "E"]; const fake = real.slice(0, 3).map((s, i) => Object.assign({}, s, { code: __codes[i] })); Stands.list = () => fake; })()');
   const order = J(K, 'Stands.bridgePlan(' + kid + ', Infinity).ids.map((id) => Stands.list().find((s) => s.id === id).code)');
-  check(order.join('') === 'EF', 'jet bridges: the E and F stands only, E first', order);
+  check(order.join('') === 'EFC', 'jet bridges: E first, then F, then C', order);
 }
 
 // ───────────────────────── part 2: the advice ─────────────────────────

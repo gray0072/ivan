@@ -162,11 +162,13 @@ const Stands = {
     for (const st of this.list()) c[st.code]++;
     return c;
   },
-  // (round 6 · group 5) the jet bridges a terminal's contact stands still lack, bought in a row. Round 7 · Д+Е: the E and F stands only (the long-haul airlines need
-  // those; a C stand's bridge only speeds the boarding up and is bought on its own card), the stand nearest the start of the list first. `count` a number or Infinity. → { ok (at least one), n, wanted, room (stands without a bridge), cost, rest, unit, stop: null |
-  // 'money' | 'max' | 'no', reason, ids (the stands it would equip, in order) }; a rank or another requirement that is not the money stops it at 0 with that reason
+  // (round 6 · group 5) the jet bridges a terminal's contact stands still lack, bought in a row. Round 7 · Д+Е had it take the E and F stands only; (2026-12-20, the
+  // owner: "buying the jet bridges one by one, a stand at a time, is tiring") every contact stand again, the E and F stands first (the long-haul airlines need those),
+  // then the C stands, the stand nearest the start of the list first. `count` a number or Infinity. → { ok (at least one), n, wanted, room (stands without a bridge),
+  // cost, rest, unit, stop: null | 'money' | 'max' | 'no', reason, ids (the stands it would equip, in order) }; a rank or another requirement that is not the money
+  // stops it at 0 with that reason
   bridgePlan(termId, count) {
-    const order = { E: 0, F: 1 };
+    const order = { E: 0, F: 1, C: 2 };
     const open = this.list().filter((s) => s.term === termId && !s.bridge && order[s.code] !== undefined).sort((a, b) => order[a.code] - order[b.code] || a.id - b.id);
     const ask = count === undefined || count === Infinity ? open.length : Math.max(0, Math.floor(count));
     const out = { ok: false, n: 0, wanted: ask, room: open.length, unit: 0, cost: 0, rest: 0, left: 0, stop: null, reason: null, ids: [] };

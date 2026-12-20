@@ -2,7 +2,7 @@
 
 // Sky Hub — round 6 · group 5's screens, a steps file for tools/cdp.js: the terminal card of a large terminal with its one buy button per desk kind (round 7 · Д+Е, rule 13:
 // "Buy all (N)" when the money covers all, else "Buy 10", else "Buy 1" — the check-in counters), the result of each step, the button when the money covers only three, the
-// jet bridges' row (E and F stands only) and a fuel farm's trucks; and the Development screen — "Best things to do
+// jet bridges' row (every contact stand, 2026-12-20: "Buy all" with the money, then dim with what is short) and a fuel farm's trucks; and the Development screen — "Best things to do
 // now" at the top, then the folds closed, then opened — on a desktop (1280 × 720) and a phone in portrait (390 × 844), in English and (LANGS=en,ru,sv) in the other languages. After
 // every picture it logs the elements whose text runs out of its box. Look at every picture.
 //
@@ -39,7 +39,7 @@ const SETUP = (lang) => `(() => {
   preview = false; showGame(); startPlaying(); Month.setSpeed(0);
   MinimalAirport.build(); Construction.finishAll();
   game.money += 900 * MIO; game.rank = 4;
-  const t = Terminal.list()[0]; t.size = 2; t.build = null; Terminal.ensure(t);
+  const t = Terminal.list()[0]; t.size = 2; t.build = null; Terminal.ensure(t); Reserve.arrange(t);   // (the stands into the gates: three contact stands for the jet bridges' row)
   addBuilding({ type: 'fuel', x: 2, y: 2, w: 3, h: 2, dir: 0, value: 15 * MIO });
   Month.skip();
   if (game.offer) Actions.answerOffer('accept');
@@ -98,12 +98,19 @@ module.exports = async (api) => {
     log(p('banner2') + ': ' + await bar());
     await scrollTo('#card .desks');
     await snap('13-after-buy-all');
-    // the jet bridges' row: only E and F contact stands take a bridge (round 7 · Д+Е) — make the contact stands E and F for the picture
-    await ev(`(() => { const c = Stands.list().filter((s) => s.contact); window.__types = c.map((s) => [s, s.b.type]); c.forEach((s, i) => { s.b.type = i % 2 ? 'standF' : 'standE'; }); Stands.cache = null; Cards.refresh(); })(); 1`);
+    // the jet bridges' row: every contact stand (2026-12-20); with the money "Buy all (N)", with money for two it stays, dim with what is short
+    const bridgesRow = `(() => [...document.querySelectorAll('#card [data-act^="bridges:"]')].map((b) => b.dataset.act + (b.disabled ? ' disabled: ' : ' enabled: ') + b.textContent).join(' | ') || 'no row')()`;
+    await ev(`Cards.refresh(); 1`);
     await sleep(400);
     await scrollTo('#card [data-act^="bridges:"]');
     await snap('20-card-bridges');
-    await ev(`(() => { for (const [s, t] of window.__types) s.b.type = t; Stands.cache = null; Cards.close(); })(); 1`);
+    log(p('bridges-rich') + ': ' + await ev(bridgesRow));
+    await ev(`game.money = Math.round(BUILDINGS.standC.upgrades.bridge.price * priceMul() * 2.5); Cards.refresh(); 1`);
+    await sleep(400);
+    await scrollTo('#card [data-act^="bridges:"]');
+    await snap('21-card-bridges-poor');
+    log(p('bridges-poor') + ': ' + await ev(bridgesRow));
+    await ev(`game.money = 900 * MIO; Cards.close(); 1`);
     // the fuel farm's trucks
     await ev(`Cards.open(game.buildings.find((b) => b.type === 'fuel')); 1`);
     await sleep(500);

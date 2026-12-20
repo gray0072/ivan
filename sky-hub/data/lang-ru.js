@@ -2074,6 +2074,7 @@ const TEXT_RU = {
   "helps: {list}": "помогут: {list}", // context: the night report: what would raise the Neighbours score
   "Does not pay back: at best +{money} a month": "Не окупается: в лучшем случае +{money} в месяц", // context: the Grand programmes: the sponsorship
   "{n} E or F stand without a jet bridge: the long-haul airlines need one|{n} E or F stands without a jet bridge: the long-haul airlines need one": "{n} стоянка E или F без телетрапа: он нужен дальнемагистральным авиакомпаниям|{n} стоянки E или F без телетрапа: он нужен дальнемагистральным авиакомпаниям|{n} стоянок E или F без телетрапа: он нужен дальнемагистральным авиакомпаниям", // context: beside the jet bridges buy button on a terminal card
+  "{n} contact stand without a jet bridge|{n} contact stands without a jet bridge": "{n} контактная стоянка без телетрапа|{n} контактные стоянки без телетрапа|{n} контактных стоянок без телетрапа", // context: beside the jet bridges buy button on a terminal card, when every E and F stand has one
   "Build another: {name}": "Построить ещё: {name}", // context: the best action on a terminal card: another terminal of its kind
   "Enough: {p} % at the busy hour": "Хватает: {p} % в час пик", // context: beside a desk buy button: how full the check-in / security / passport is
   "Short by {n}: {p} % at the busy hour": "Не хватает {n}: {p} % в час пик", // context: beside a desk buy button: {n} desks are missing
