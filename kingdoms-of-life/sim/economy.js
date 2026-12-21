@@ -1,7 +1,7 @@
 'use strict';
 
 // Kingdoms of Life — the day and the week (spec/adventure.md › Day and week, spec/life.md). endDay: the sources and
-// the colonies give atoms, the colony processes run (sim/processes.js, session 2), the hunters move (session 5), the
+// the colonies give atoms, the colony processes run (sim/processes.js), the hunters move (session 5), the
 // day counter goes on, the Leaders get their move points back, a new week starts every DAYS_PER_WEEK days, and the
 // catastrophe comes on G.catDay (sim/chapter.js, session 5). A later file adds itself to a hook by defining the
 // function the hook names (runProcesses, moveHunters, catastrophe): until then the hook does nothing.
@@ -34,14 +34,16 @@ function endDay() {
   let week = null;
   if ((G.day - 1) % DAYS_PER_WEEK === 0) week = startWeek();
   if (!G.after && G.day >= G.catDay && typeof catastrophe === 'function') catastrophe();
-  const out = { day: G.day, inc, made, week };
+  const out = { day: G.day, inc, made, week };   // made: runProcesses() → { made, o2, short }
   GameEvents.emit('dayEnd', out);
   return out;
 }
 
-// a new week: neutrals grow, the Nests get their growth, the hunters come out from HUNTER_START_WEEK
+// a new week: the last week's breathing takes its oxygen (sim/processes.js), neutrals grow, the Nests get their
+// growth (sim/colony.js nestGrowth: half in a settlement), the hunters come out from HUNTER_START_WEEK
 function startWeek() {
   const week = weekOf(G.day);
+  const breath = typeof breatheWeek === 'function' ? breatheWeek() : null;
   for (const n of G.neutrals) {
     if (n.boss) continue;
     for (const s of n.army) s.n = Math.ceil(s.n * (1 + NEUTRAL_GROWTH));
@@ -51,12 +53,11 @@ function startWeek() {
     for (const k in c.b) {
       const t = BUILDINGS[k] && BUILDINGS[k].tier;
       if (!t || !c.b[k]) continue;
-      const g = UNITS[baseUnitOf(G.kingdom, t)].growth;
-      c.avail[t] = (c.avail[t] || 0) + (c.capital ? g : Math.ceil(g / 2));
+      c.avail[t] = (c.avail[t] || 0) + nestGrowth(c, t);
     }
   }
   const mutation = typeof mutationOfWeek === 'function' ? mutationOfWeek() : null;
-  const out = { week, mutation };
+  const out = { week, mutation, breath };
   GameEvents.emit('weekStart', out);
   return out;
 }

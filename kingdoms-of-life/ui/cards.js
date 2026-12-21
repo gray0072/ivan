@@ -1,8 +1,9 @@
 'use strict';
 
 // Kingdoms of Life — the cards of the map (docs/game-ui.md: the decision first, every refusal with its way out):
-// an object, a neutral, a biome (long press), a Leader, the capital, and the HUD's cards — the catastrophe and what it
-// will do to each biome, the stock of atoms and molecules with the day's income, the planet's oxygen — and the menu.
+// an object, a neutral, a biome (long press), a Leader, a blueprint (until the assembly screen), and the HUD's cards —
+// the catastrophe and what it will do to each biome, the stock of atoms and molecules with the day's income, the
+// planet's oxygen and the week's balance — and the menu (with the science mode). The capital is ui/colony.js.
 // Each is a view of UI (ui/windows.js): its picture is drawn by art/ into a small canvas after it opens. Go buttons
 // plan the Leader's path and start the move through Play (game.js). Used by game.js and ui/hud.js.
 
@@ -146,25 +147,20 @@ const Cards = (() => {
       '<span>' + tr('Instinct') + ' <b>' + l.ins + '</b></span><span>' + tr('Move') + ' <b>' + Txt.mp(l.mp) + ' / ' + leaderMaxMp(l) + '</b></span>' +
       '<span>' + tr('Experience') + ' <b>' + l.exp + ' / ' + (LEADER_EXP[l.level] || '—') + '</b></span></div>';
     html += '<h3>' + tr('Army') + '</h3>' + armyHtml(l.army);
-    if (col) html += '<div class="decide"><button class="btn" data-act="capital">' + tr('Capital') + '</button></div>';
-    return { html, actions: { capital: () => UI.open('capital', { col }) }, onOpen: drawPics };
+    if (col) html += '<div class="decide"><button class="btn" data-act="capital">' + tr('Open the capital') + '</button></div>';
+    return { html, actions: { capital: () => UI.open('colony', { col }) }, onOpen: drawPics };
   };
 
-  // ── the capital ──
-  UI.views.capital = ({ col }) => {
-    const p = pic((c, s) => Art.colony(col, c, s / 2, s / 2 + 4, s * 0.95, KINGDOMS[G.kingdom].color));
-    let html = head(p, tr('Capital'), Txt.biome(biomeAt(col.x, col.y)));
-    html += line(tr('+{n} C a day from the water.', { n: CENTRE_C[col.b.centre - 1] }), 'ok');
-    html += '<h3>' + tr('Buildings') + '</h3><ul class="list">';
-    for (const k in col.b) {
-      const t = BUILDINGS[k].tier;
-      html += '<li><b>' + Txt.building(k) + '</b>' + (k === 'centre' ? ' · ' + tr('level {n}', { n: col.b[k] }) : '') +
-        (t ? ' · ' + tr('{n} {unit} to hire', { n: col.avail[t] || 0, unit: Txt.unit(baseUnitOf(G.kingdom, t)) }) : '') + '</li>';
-    }
-    html += '</ul>' + line(tr('The capital stands in the Warm Shallows: they will vanish in the {cat}. Spread out!', { cat: tr(chapterData().cat.name).toLowerCase() }), 'warn');
-    html += grey(tr('Building and hiring come in a later version.'));
-    html += goBlock(col.x, col.y);
-    return { html, actions: goActions, onOpen: drawPics };
+  // ── a blueprint of the Blueprint Book (the assembly screen replaces it in session 3) ──
+  UI.views.blueprint = ({ mol }) => {
+    const m = MOLECULES[mol], known = G.bp.known.includes(mol), done = G.bp.assembled.includes(mol);
+    let html = '<h2>' + tr('Blueprint: {name}', { name: Txt.mol(mol) }) + '</h2><p class="formula">' + Txt.formula(m.formula) + '</p>';
+    html += line(m.kind === 'building' ? tr('Assemble it to open the {b}.', { b: Txt.building(m.opens) }) : tr('An artifact for the Leader: {bonus}.', { bonus: tr(m.bonusText) }), done ? 'ok' : 'lead');
+    html += line(tr('Assembly costs {atoms}.', { atoms: Txt.atoms(m.cost) }));
+    html += line(tr(m.does), 'fact');
+    if (done) html += line(tr('Assembled: the {b} is open.', { b: Txt.building(m.opens || 'centre') }), 'ok');
+    else if (known) html += grey(tr('Assembling molecules comes in a later version.'));
+    return { html };
   };
 
   // ── the catastrophe: what will happen to each biome ──
@@ -192,31 +188,52 @@ const Cards = (() => {
         (inc[a] ? '+' + fmtNum(inc[a]) + ' ' + tr('a day') : '') + '</td></tr>';
     }
     html += '<tr><td>' + Txt.atom('H') + ' ' + Txt.atom('O') + ' ' + tr('Hydrogen and oxygen') + '</td><td class="num">∞</td><td class="grey">' + tr('from water') + '</td></tr>';
+    const after = Object.assign({}, G.stock);
+    for (const a in inc) after[a] = (after[a] || 0) + inc[a];
+    const made = planProcesses(after).made;
     for (const k in STOCK_MOLECULES) {
-      if (k === 'dna' && !G.stock.dna && !G.bp.known.includes('nucleotide')) continue;
-      html += '<tr><td>' + Txt.molIcon(k) + ' ' + tr(STOCK_MOLECULES[k].name) + ' <small class="grey">' + tr(STOCK_MOLECULES[k].role) + '</small></td><td class="num">' + fmtNum(G.stock[k]) + '</td><td></td></tr>';
+      if (!HUD.molMatters(k)) continue;
+      html += '<tr><td><button class="link" data-act="mol" data-k="' + k + '">' + Txt.molName(k) + '</button> <small class="grey">' + tr(STOCK_MOLECULES[k].role) + '</small></td><td class="num">' + fmtNum(G.stock[k]) + '</td><td class="num ok">' +
+        (made[k] ? tr('+{n} tonight', { n: made[k] }) : '') + '</td></tr>';
     }
     html += '</tbody></table>';
     if (!G.objects.some((o) => o.t === 'source' && o.owner === 'player')) html += line(tr('Capture atom sources on the map: stand on a rock with an atom ball.'), 'lead');
     html += line(tr('Life is built from atoms: carbon makes the skeleton of every molecule, nitrogen is in proteins and DNA, phosphorus in DNA.'), 'fact');
-    return { html };
+    return { html, actions: { mol: (b) => UI.open('molecule', { k: b.dataset.k }) } };
   };
 
-  // ── planet O₂ ──
+  // ── planet O₂: the air, the week's balance, what big creatures need ──
   UI.views.air = () => {
-    let html = '<h2>' + tr('Planet oxygen: {n} %', { n: fmtDec(G.o2) }) + '</h2>';
-    html += line(tr('Today the air is 78 % nitrogen, 21 % oxygen and 1 % other gases. In the Ordovician there was only about {n} % oxygen.', { n: fmtDec(chapterData().o2Start) }));
+    const w = G.o2Week || { photo: 0, breath: 0 }, breath = breathingOfWeek();
+    let html = '<h2>' + tr('Planet oxygen: {n} %', { n: fmtDec(G.o2, 2) }) + '</h2>';
+    html += '<table class="tbl"><tbody>' +
+      '<tr><td>' + tr('Photosynthesis this week') + '</td><td class="num ok">+' + fmtDec(w.photo, 2) + '&nbsp;%</td></tr>' +
+      '<tr><td>' + tr('Breathing at the end of the week') + ' <small class="grey">' + tr('{n} big creature|{n} big creatures', { n: breathers() }) + '</small></td><td class="num warn">' + (breath ? '−' : '') + fmtDec(breath, 2) + '&nbsp;%</td></tr>';
+    if (G.o2Last) html += '<tr><td class="grey">' + tr('Last week') + '</td><td class="num grey">' + o2Delta(G.o2Last.photo + G.o2Last.breath) + '&nbsp;%</td></tr>';
+    html += '</tbody></table>';
+    const need = Object.keys(O2_NEED).map((t) => tr('level {t} — {n} %', { t, n: O2_NEED[t] })).join(', ');
+    html += line(tr('Big creatures need oxygen: {list}.', { list: need }), G.o2 < O2_NEED[4] ? 'warn' : '');
+    html += '<h3>' + tr('What air is made of') + '</h3><div class="air">' +
+      '<span class="airN" style="flex:78">' + tr('nitrogen 78 %') + '</span><span class="airO" style="flex:21">' + tr('oxygen 21 %') + '</span><span class="airR" style="flex:2"></span></div>';
+    html += line(tr('Today the air is 78 % nitrogen, 21 % oxygen and 1 % other gases. In the Ordovician there was only about {n} % oxygen.', { n: fmtDec(chapterData().o2Start) }), 'fact');
     html += line(tr('Photosynthesis adds oxygen, breathing uses it. Big creatures need more oxygen.'), 'fact');
     return { html };
   };
+  // a change of O₂ with its sign: "+0.53", "−0.10"
+  function o2Delta(d) { return (d > 0 ? '+' : '') + fmtDec(d, 2); }
 
   // ── the menu ──
   UI.views.menu = () => {
+    const sci = Settings.get('science');
     let html = '<h2>' + tr('Menu') + '</h2><div class="menuBtns">' +
       '<button class="btn primary" data-act="close" data-default>' + tr('Continue') + '</button>' +
       '<button class="btn" data-act="toStart">' + tr('Save and go to the start screen') + '</button></div>';
+    html += '<h3>' + tr('Science mode') + '</h3><div class="diffPick sci" role="group">' +
+      '<button data-act="sci" data-v="basic" aria-pressed="' + (sci !== 'advanced') + '">' + tr('Basic') + '</button>' +
+      '<button data-act="sci" data-v="advanced" aria-pressed="' + (sci === 'advanced') + '">' + tr('Advanced') + '</button></div>';
+    html += line(sci === 'advanced' ? tr('Reactions as equations with the atoms counted on each side (grades 6–7).') : tr('Reactions in words and pictures (grades 4–5).'), 'grey');
     html += line(tr('The game saves itself after every day.'), 'grey');
-    return { html, actions: { toStart: () => { UI.close(); Play.toStart(); } } };
+    return { html, actions: { toStart: () => { UI.close(); Play.toStart(); }, sci: (b) => { Settings.set('science', b.dataset.v); UI.refresh(); } } };
   };
 
   return { drawPics };

@@ -189,7 +189,10 @@ const Render = (() => {
     // the fog over everything, drawn smoothed from its small cache
     const f0 = Camera.toScreen(-1, -1), fs = T / FOG_CACHE_PX;
     ctx.drawImage(fog, f0.x, f0.y, fog.width * fs, fog.height * fs);
-    for (const n of G.neutrals) if (vis(n.x, n.y)) drawNeutralLabel(n, T);
+    // the labels keep clear of the bottom panels (the Leader and End day): one under a panel moves above its neutral
+    const tools = typeof document !== 'undefined' && document.getElementById('tools');
+    const avoid = tools && !tools.hidden ? [tools.getBoundingClientRect()] : [];
+    for (const n of G.neutrals) if (vis(n.x, n.y)) drawNeutralLabel(n, T, avoid);
     if (flash) {
       const p = Camera.toScreen(flash.x, flash.y), k = (now - flash.t0) / 450;
       ctx.strokeStyle = 'rgba(255,255,255,' + (1 - k) + ')'; ctx.lineWidth = 3;
@@ -244,9 +247,10 @@ const Render = (() => {
     Art.unit(n.army[0].u, ctx, p.x, p.y, T * (n.boss ? 0.95 : 0.8), { flip: true });
   }
 
-  // the label under a neutral: its rough count and how strong it is against the selected Leader
-  function drawNeutralLabel(n, T) {
-    const p = Camera.toScreen(n.x + 0.5, n.y + 0.92);
+  // the label under a neutral: its rough count and how strong it is against the selected Leader (above it when a
+  // bottom panel would cover it)
+  function drawNeutralLabel(n, T, avoid) {
+    let p = Camera.toScreen(n.x + 0.5, n.y + 0.92);
     const st = strengthOf(n, selLeader());
     const cnt = '≈' + aboutCount(armyCount(n.army));
     const word = tr(st.word);
@@ -255,6 +259,8 @@ const Render = (() => {
     ctx.font = '600 11px "Segoe UI", Arial, sans-serif';
     const w2 = T >= 44 ? ctx.measureText(word).width : 0;
     const w = w1 + (w2 ? w2 + 8 : 0) + 12, h = 19;
+    const hit = (q) => (avoid || []).some((r) => q.x + w / 2 > r.left - 4 && q.x - w / 2 < r.right + 4 && q.y + h / 2 > r.top - 4 && q.y - h / 2 < r.bottom + 4);
+    if (hit(p)) p = Camera.toScreen(n.x + 0.5, n.y + 0.08);
     const bg = st.tone === 'weak' ? '#1e6b34' : st.tone === 'equal' ? '#8a6d12' : '#9c2a2a';
     ctx.fillStyle = bg; ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 1.2;
     roundRect(p.x - w / 2, p.y - h / 2, w, h, 9); ctx.fill(); ctx.stroke();

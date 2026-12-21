@@ -94,7 +94,7 @@ const Play = (() => {
     const p = planPath(l, t.x, t.y);
     Render.invalidatePath();
     if (obj) { UI.open('object', { obj }); return; }
-    if (col) { UI.open('capital', { col }); return; }
+    if (col) { UI.open('colony', { col }); return; }
     if (!p) UI.toast(tr('No way there'));
   }
   function longPress(x, y) {
@@ -112,7 +112,15 @@ const Play = (() => {
     Save.save();
     const parts = [];
     for (const k of STOCK_ATOMS) if (r.inc[k]) parts.push('+' + r.inc[k] + '&nbsp;' + Txt.atom(k));
-    UI.toast(tr('Day {n}', { n: r.day }) + (parts.length ? ': ' + parts.join(' ') : ''));
+    const made = r.made ? r.made.made : {}, mols = [];
+    for (const k in made) if (made[k]) mols.push('+' + made[k] + '&nbsp;' + Txt.molIcon(k));
+    UI.toast(tr('Day {n}', { n: r.day }) + (parts.length ? ': ' + parts.join(' ') : '') + (mols.length ? ' · ' + mols.join(' ') : ''));
+    // what was short overnight: one line (docs/game-ui.md rule 11), the colony window has the way out
+    if (r.made && r.made.short.length) {
+      const s0 = r.made.short[0];
+      UI.toast(tr('{b} was short of {atoms}.', { b: Txt.building(s0.key), atoms: s0.atoms.map((a) => Txt.atom(a)).join(' ') }) +
+        (r.made.short.length > 1 ? ' ' + tr('And {n} more.', { n: r.made.short.length - 1 }) : ''), 'warn');
+    }
     HUD.update();
     Render.invalidatePath();
   }
@@ -147,7 +155,7 @@ const Play = (() => {
   }
 
   const CHEATS = { KeyR: 'resources', KeyW: 'nextWeek', KeyM: 'revealMap', KeyL: 'levelUp', KeyK: 'allBlueprints', KeyO: 'oxygen',
-    KeyC: 'later', KeyV: 'later', KeyB: 'later', KeyA: 'later', Digit1: 'later', Digit2: 'later', Digit3: 'later', Digit4: 'later', Digit5: 'later', Digit6: 'later' };
+    KeyY: 'assembleKnown', KeyB: 'buildAll', KeyC: 'later', KeyV: 'later', KeyA: 'later', Digit1: 'later', Digit2: 'later', Digit3: 'later', Digit4: 'later', Digit5: 'later', Digit6: 'later' };
   function cheat(code) {
     const f = CHEATS[code];
     if (!f) return;
@@ -173,6 +181,7 @@ GameEvents.on('blueprint', ({ mol }) => {
   UI.queue({ html: '<h3>' + tr('Blueprint found: {name}', { name: Txt.mol(mol) }) + '</h3><p class="formula">' + Txt.formula(m.formula) + '</p><p>' +
     (m.kind === 'building' ? tr('Assemble it to open the {b}.', { b: Txt.building(m.opens) }) : tr('An artifact for the Leader: {bonus}.', { bonus: tr(m.bonusText) })) +
     '</p><p class="grey">' + tr('Assembling molecules comes in a later version.') + '</p>' });
+  HUD.update();
 });
 GameEvents.on('visited', ({ res }) => {
   if (!res) return;
@@ -181,6 +190,10 @@ GameEvents.on('visited', ({ res }) => {
   else if (res.kind === 'spring') UI.toast(tr('Gene Spring: +{n} {stat}', { n: res.n, stat: tr(STAT_NAMES[res.stat]) }), 'good');
   else if (res.kind === 'current') UI.toast(tr('The current carried your Leader far away.'));
   else if (res.kind === 'whirlpool') UI.toast(tr('The whirlpool threw your Leader out at its pair.'));
+});
+GameEvents.on('hired', ({ unit, n, to }) => UI.toast(tr('Hired {n} {unit}', { n, unit: Txt.unit(unit) }) + ' — ' + (to.leader ? tr('to the army') : tr('to the garrison')), 'good'));
+GameEvents.on('weekStart', ({ breath }) => {
+  if (breath && breath.breath < 0) UI.toast(tr('Breathing took {n} % of the planet\'s oxygen this week.', { n: fmtDec(-breath.breath, 2) }));
 });
 GameEvents.on('levelUp', ({ leader, stat }) => UI.toast(tr('{name} reached level {n}: +1 {stat}', { name: tr(leader.name), n: leader.level, stat: tr(STAT_NAMES[stat]) }), 'good'));
 GameEvents.on('weekStart', ({ week }) => {
@@ -208,9 +221,11 @@ GameEvents.on('weekStart', ({ week }) => {
   $('endDay').addEventListener('click', Play.endDay);
   $('leaderBtn').addEventListener('click', Play.nextLeaderBtn);
   $('hudChips').addEventListener('click', (e) => {
+    const m = e.target.closest('[data-mol]');
+    if (m) { UI.open('molecule', { k: m.dataset.mol }); return; }
     const b = e.target.closest('.chip');
     if (!b) return;
-    const view = { cDay: 'threat', cCat: 'threat', cSurv: 'threat', cStock: 'stock', cO2: 'air' }[b.id];
+    const view = { cDay: 'threat', cCat: 'threat', cSurv: 'threat', cStock: 'stock', cMol: 'stock', cO2: 'air' }[b.id];
     if (view) UI.open(view);
   });
   $('menuBtn').addEventListener('click', () => UI.open('menu'));

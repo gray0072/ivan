@@ -63,7 +63,7 @@ function newGame({ kingdom, difficulty, chapter = 1, seed } = {}) {
     day: 1, catDay: 1 + ch.cat.days[diff], after: false,
     map: { w: md.w, h: md.h, b: [], seen: [] },
     objects: [], neutrals: [], leaders: [], sel: 0, colonies: [],
-    stock: {}, o2: ch.o2Start,
+    stock: {}, o2: ch.o2Start, o2Week: { photo: 0, breath: 0 }, o2Last: null, lastDay: null,
     evo: {}, bp: { known: ['glucose'], assembled: [] },
     atlas: {}, hints: {}, battle: null, result: null,
     cheated: false, stats: { steps: 0, captured: 0, blueprints: 0, snow: 0 }
@@ -111,6 +111,9 @@ function loadGame(obj) {
   G = obj;
   if (!G.stats) G.stats = {};
   for (const l of G.leaders) if (l.plan === undefined) l.plan = null;
+  if (!G.o2Week) G.o2Week = { photo: 0, breath: 0 };
+  if (G.o2Last === undefined) G.o2Last = null;
+  if (G.lastDay === undefined) G.lastDay = null;
   return G;
 }
 

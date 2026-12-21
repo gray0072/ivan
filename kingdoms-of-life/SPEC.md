@@ -2,7 +2,7 @@
 
 Spec of the game `kingdoms-of-life`. Shared repo rules live in the root `SPEC.md` and `AGENTS.md`; only this game is here. A Russian copy is in [SPEC_RU.md](SPEC_RU.md) (not kept in sync).
 
-> **Status (2026-12-21): spec agreed; prototype session 1 done — the map, the Leader, fog, atom sources, day and week, the start screen, saving, cheats, English and Russian, chapter 1 data and checks. Open `index.html`.** All numbers are a first draft; the final values will be in `constants.js` and `data/` after balancing with the bot.
+> **Status (2026-12-21): spec agreed; prototype session 1 done — the map, the Leader, fog, atom sources, day and week, the start screen, saving, cheats, English and Russian, chapter 1 data and checks; session 2 done — the capital window, the colony processes and the flow diagram, Sugar, Protein, DNA, planet O₂, Nests and hiring, the garrison, the Metabolism Exchange, the Leader Incubator, the science mode. Open `index.html`.** All numbers are a first draft; the final values will be in `constants.js` and `data/` after balancing with the bot.
 
 ## How to read the spec
 

@@ -48,16 +48,17 @@ The colony screen follows the rules of [docs/game-ui.md](../../docs/game-ui.md).
 
 | Building | What it gives | Opens with |
 |---|---|---|
-| Colony Centre 1–3 | +20 / 30 / 40 C a day from the water; buildings cannot be of a higher level than the centre | there from the start (level 1) |
-| Algae Garden 1–3 | photosynthesis: 3 / 6 / 9 Sugar a day; only in a biome with light | the glucose blueprint |
+| Colony Centre 1–3 | +50 / 80 / 110 C a day from the water; buildings cannot be of a higher level than the centre | there from the start (level 1) |
+| Algae Garden 1–3 | photosynthesis: 3 / 6 / 9 Sugar a day × the light (the capital in the Warm Shallows: 5 / 9 / 14); only in a biome with light | the glucose blueprint |
 | Protein Factory 1–3 | 3 / 6 / 9 Protein a day | the glycine blueprint |
 | Gene Vault 1–3 | 1 / 2 / 3 DNA a day | the DNA link blueprint |
-| Nest of level 1–5 | hiring creatures of the level, weekly growth; the Evolution button opens variants of the developed form for DNA ([evolution.md](evolution.md)) | Nests 1 and 2 are there from the start |
+| Nest of level 1–5 | hiring creatures of the level, weekly growth (and one week's growth when it is built); the Evolution button opens variants of the developed form for DNA ([evolution.md](evolution.md)) | Nests 1 and 2 are there from the start; Nest 3 with Colony Centre 1, Nest 4 with 2, Nest 5 with 3 |
 | Metabolism Exchange | trades atoms and molecules at a rate | Colony Centre 2 |
-| Leader Incubator | a second Leader | Colony Centre 2 |
+| Leader Incubator | a second Leader (30 Sugar + 30 Protein), hatched with no army in the colony (next to it when a Leader stands there) | Colony Centre 2 |
 
-- Buildings cost Sugar + C (the numbers are in `data/buildings.js`). One building a day per colony.
-- **Hiring** follows rule 13 of game-ui: "Hire all (N)" when the Protein and Sugar cover it, otherwise as many as they cover. Creatures go to the army of the Leader standing in the colony, or to the garrison.
+- Buildings cost Sugar + C, mostly C (the numbers are in `data/buildings.js`; level 1 of the garden, the factory and the vault: 5 + 30, 10 + 30, 15 + 50). One building a day per colony.
+- **Hiring** follows rule 13 of game-ui: "Hire all (N)" when the Protein and Sugar cover it, otherwise as many as they cover ("Hire 7"). Creatures go to the army of the Leader standing in the colony (the selected one first), or to the garrison when there is none or its army has no free slot. Levels 4–5 need planet O₂ ("Needs O₂ 12 %, now 11.4 %. Photosynthesis raises oxygen: grow the Algae Garden.").
+- **The garrison:** a Leader standing in the colony moves a whole stack between its army and the garrison with one button (→ / ←); it keeps at least one stack, and each side holds up to 5 stacks.
 - **The capital's garrison** is the creatures that stand in it without a Leader. In the catastrophe the capital is checked like a settlement ([world.md](world.md)).
 
 ## Settlements

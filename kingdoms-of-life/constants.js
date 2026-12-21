@@ -59,15 +59,25 @@ const STRENGTH_WORDS = [
 ];
 
 // ── economy (spec/life.md) ──
-const CENTRE_C = [20, 30, 40];          // C a day from the water, by the Colony Centre's level
+const CENTRE_C = [50, 80, 110];          // C a day from the water, by the Colony Centre's level
 const SETTLE_C = 10;                    // C a day from a settlement
 const SETTLE_MIN = 10;                  // creatures a settlement needs (and keeps after a catastrophe)
 const SETTLE_SUGAR = 10;                // Sugar to found a settlement
 const SNOW_SHARE = 0.25;                // the share of the dead's C and N that sinks as Marine Snow
-const O2_PER_SUGAR = 0.05;              // % planet O₂ per sugar made by photosynthesis
-const O2_PER_BREATH = 0.005;            // % planet O₂ a week per creature of levels 3–5
-const TRADE_RATE = 2;                   // the Metabolism Exchange gives 1 for this many
+const O2_PER_SUGAR = 0.015;             // % planet O₂ per sugar made by photosynthesis
+const O2_PER_BREATH = 0.01;             // % planet O₂ a week per creature of levels 3–5
+const TRADE_RATE = 2;                   // the Metabolism Exchange gives this many times less value than it takes
+// the value of one of each thing at the Metabolism Exchange, in carbon atoms: an atom by its rarity, a molecule by the
+// atoms of its recipe (data/processes.js: sugar 6 C, protein 2 C + 1 N, DNA 10 C + 5 N + 1 P)
+const TRADE_VALUE = { C: 1, N: 2, P: 6, sugar: 6, protein: 4, dna: 26 };
+const TRADE_GOODS = ['C', 'N', 'P', 'sugar', 'protein'];   // what the Exchange trades (DNA is not traded)
 const PROCESS_SHARE = true;             // short of atoms, each process gets its share of the capacity (spec/life.md)
+const BIOCHEM_BONUS = [0, 0.15, 0.3, 0.5];   // the Biochemistry skill's level (0–3): processes where its Leader stands × (1 + this)
+// photosynthesis by the biome's light (BIOMES[…].light 0–3); a biome's own `photo` (the Warm Shallows × 1.5) replaces it
+const PHOTO_BY_LIGHT = [0, 0.5, 0.75, 1];
+const O2_MIN = 5, O2_MAX = 35;          // planet O₂ stays within these %
+const O2_BREATH_TIERS = 3;              // creatures of this tier and up breathe noticeably (O2_PER_BREATH each a week)
+const LEADER_HIRE = { sugar: 30, protein: 30 };   // the Leader Incubator hatches a second Leader for this
 
 // ── evolution (spec/evolution.md) ──
 const EVO_COST = { 1: [3, 5], 2: [5, 8], 3: [8, 12], 4: [14, 21], 5: [24, 36] };   // DNA: first and second variant

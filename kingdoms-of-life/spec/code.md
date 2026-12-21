@@ -6,7 +6,7 @@
 
 - Plain scripts, no modules, loaded in this order by `index.html`: `data/icons.js`, `core/icons.js`, `constants.js`, `data/*.js`, `core/*.js`, `sim/*.js`, `art/*.js`, `render/*.js`, `ui/*.js`, `game.js`. Every `?v=N` bumped when its file changes.
 - `sim/` never touches the DOM, a canvas, audio or `tr()` output for the screen: it changes `G` and emits events through `GameEvents` (`core/events.js`). So `tools/sim-load.js` can load `constants.js`, `data/`, `core/utils.js`, `core/rng.js`, `core/events.js` and `sim/` into a Node `vm` and play whole chapters (the bot, the checks).
-- A refusal is never a bare `false`. Functions that may refuse return `{ ok: false, why: 'English text with {params}', params, missing: { C: 5, sugar: 2 }, go: { kind, id } }` or `{ ok: true, ... }`. `why` is passed through `tr()` by the UI; `go` is where the way out is (a tile, a colony, a nest, a blueprint) — [docs/game-ui.md](../../docs/game-ui.md) rules 4–5.
+- A refusal is never a bare `false`. Functions that may refuse return `{ ok: false, why: 'English text with {params}', params, missing: { C: 5, sugar: 2 }, go: { kind, id } }` or `{ ok: true, ... }`. `why` is passed through `tr()` by the UI (`Txt.why(r)`: params that are ids — `b`, `mol`, `src`, `biome`, `unit`, `atom`, `dir`, `cost` / `missing` — become translated names, atom balls and molecule icons); `go` is where the way out is (a tile, a colony, a nest, a blueprint) — [docs/game-ui.md](../../docs/game-ui.md) rules 4–5.
 - Every tuning number lives in `constants.js` (sizes, costs, rates, difficulty tables); content lists live in `data/`.
 - Every file starts with a header comment: what it is, who uses it.
 
@@ -32,6 +32,9 @@ G = {
                 garrison: [stack…], builtDay: 0 } ],
   stock: { C, N, P, sugar, protein, dna },
   o2,                           // planet O₂ in %
+  o2Week: { photo, breath },    // O₂ added by photosynthesis this week (breath is filled at the week's end)
+  o2Last: null | { photo, breath },         // last week's balance, for the O₂ card
+  lastDay: null | { made, used, o2, short: [{ col, key, made, cap, atoms }] },  // last night's processes, for the HUD and the flow
   evo: { 1: { env: false, combat: false }, … },  // opened variants of each tier of the player's kingdom
   bp: { known: [moleculeId…], assembled: [moleculeId…] },  // blueprints found / molecules assembled at least once
   atlas: { cardId: day },       // opened atlas cards
@@ -93,8 +96,8 @@ A neutral that guards an object stands next to it (never on it; tools/map-check.
 | `sim/path.js` | `stepCost(leader, x, y, diag)`, `walkable(leader, x, y)`, `guardOf(obj)`, `findPath(leader, tx, ty)` → `{ steps: [{x,y,cost,day,today}], total, days, target }` or null (only over seen tiles; a neutral or a guarded object as the target ends next to the neutral) |
 | `sim/leader.js` | `planPath(leader, x, y)` / `currentPath(leader)` (the plan in `leader.plan`), `moveStep(leader)` → `{ ok, stop, why, res, tired }` (one tile; stops on reveal / object / zone), `visit(leader, obj)` → `res: { kind, … }`, `gainExp`, `levelUp` (a random +1 stat, emits `levelUp`), `nextLeader()` |
 | `sim/economy.js` | `dailyIncome()`, `endDay()` → income, then the hooks `runProcesses`, `moveHunters`, `catastrophe`, `mutationOfWeek` when those functions exist; `startWeek()` (neutrals grow, nests grow, hunters wake) |
-| `sim/processes.js` | `runProcesses()` → `{ made: { sugar, protein, dna }, short: [...] }`, O₂ change |
-| `sim/colony.js` | `canBuild(col, key)`, `build(col, key)`, `canHire(col, tier, v, n)`, `hire(...)`, `transfer(...)` |
+| `sim/processes.js` | `processCap(col, key)` (perLevel × light of the biome × Biochemistry), `processList()`, `planProcesses(stock)` → `{ list: [{ col, key, proc, cap, from, makes, made, short }], need, used, made }` without changing anything (short atoms are shared in proportion), `runProcesses()` → `{ made, o2, short: [{ col, key, proc, made, cap, atoms, way }] }` (takes the atoms, adds the molecules and O₂, sets `G.lastDay`); `addO2(d, kind)`, `breathers()`, `breathingOfWeek()`, `breatheWeek()` (at the week's start); `wayToAtom(atom, col)` → `{ why, params, go }` (the nearest seen free source, the Colony Centre, the Exchange, or explore) |
+| `sim/colony.js` | `capital()`, `colonyById(id)`, `shortOf(cost)`, `buildCost(col, key)`, `buildingOpen(col, key)` → `{ ok }` or `{ lock: 'assemble' \| 'find' \| 'centre' }`, `canBuild(col, key)` / `build(col, key)` (one building a day), `nestUnit(tier)`, `nestGrowth(col, tier)`, `unitCost(u, n)`, `maxHire(col, tier)`, `canHire(col, tier, n)` / `hire(col, tier, n)` (to the Leader in the colony, else the garrison; the O₂ gate for tiers 4–5), `leadersIn(col)`, `canTransfer` / `transfer(col, leader, 'toGarrison' \| 'toArmy', i)` (whole stacks), `tradeLot(give, get)`, `maxLots`, `canTrade` / `trade(col, give, get, lots)`, `canHireLeader(col)` / `hireLeader(col)`. Every `can*` returns `{ ok: true, … }` or a refusal |
 | `sim/settlement.js` | `canSettle(leader, stacks)`, `settle(leader, stacks)` |
 | `sim/evolution.js` | `canEvolve(tier, kind)`, `evolve(tier, kind)`, `mutationOfWeek()` |
 | `sim/molecules.js` | `canAssemble(id)`, `assemble(id, placed)` (checks the placed atoms against the model) |
@@ -112,14 +115,14 @@ A neutral that guards an object stands next to it (never on it; tools/map-check.
 
 ## Events (`GameEvents.emit(type, data)`)
 
-`moved {leader, from, jump}`, `revealed {tiles}`, `visited {leader, obj, res}`, `captured {obj, leader}`, `blueprint {mol, leader}`, `levelUp {leader, stat}`, `uiOpen {name}`, `uiClose {}`, `battleStart {}`, `battleTurn {}`, `battleEnd {won, losses}`, `dayEnd {day}`, `weekStart {week, mutation}`, `built {colony, key}`, `hired {colony, unit, n}`, `assembled {mol}`, `evolved {tier, kind}`, `settled {colony}`, `settlementLost {colony}`, `hunterMoved {neutral}`, `catastrophe {}`, `chapterEnd {result}`, `atlas {card}`, `hint {id}`, `refused {why, params}`. The UI listens; with no listeners the sim runs silent.
+`moved {leader, from, jump}`, `revealed {tiles}`, `visited {leader, obj, res}`, `captured {obj, leader}`, `blueprint {mol, leader}`, `levelUp {leader, stat}`, `uiOpen {name}`, `uiClose {}`, `battleStart {}`, `battleTurn {}`, `battleEnd {won, losses}`, `dayEnd {day}`, `weekStart {week, mutation, breath}`, `built {colony, key, level}`, `hired {colony, unit, n, to}`, `transferred {colony, leader, dir, stack}`, `traded {colony, give, get, n}`, `leaderHired {colony, leader}`, `assembled {mol}`, `evolved {tier, kind}`, `settled {colony}`, `settlementLost {colony}`, `hunterMoved {neutral}`, `catastrophe {}`, `chapterEnd {result}`, `atlas {card}`, `hint {id}`, `refused {why, params}`. The UI listens; with no listeners the sim runs silent.
 
 ## Screen and windows (`ui/`)
 
 - The map is one full-screen canvas (`#map`), sized to the window with the device pixel ratio capped at 2 (`MAX_DPR`). It is redrawn only when `Render.dirty()` is called (a move, a pan, an animation frame); at rest no frames are drawn.
 - Over it, DOM: `#hud` (top bar: day and countdown, the survival counter, atoms and molecules, planet O₂), `#tools` (bottom-right buttons: End day, Next Leader, Blueprints, Atlas, Threat map, Menu), `#win` (the one open window), `#pop` (a queued small card: an atlas card, a hint), `#toast`.
-- **One window at a time** (`ui/windows.js`): `UI.open(name, data)` closes the open window first; `UI.queue(popup)` waits until no window is open. A window has its decision at the top ([docs/game-ui.md](../../docs/game-ui.md)). A view is `UI.views[name] = (data) => ({ html, actions, cls })`; a `[data-act]` button calls `actions[act](button)`. Also `UI.close()`, `UI.closeAll()`, `UI.isOpen()`, `UI.refresh()`, `UI.toast(text, tone)`, `UI.pressDefault()` (Space/Enter).
-- Files: `ui/text.js` (`Txt.*`: formulas with subscripts, atom balls, conditions, names of units, biomes, molecules, buildings), `ui/windows.js`, `ui/hud.js` (`HUD.update()`, `HUD.show(on)`), `ui/cards.js` (views `object`, `neutral`, `biome`, `leader`, `capital`, `threat`, `stock`, `air`, `menu`), `ui/start.js` (`Start.show()`, `hide()`, `visible()`, `pressDefault()`; the view `confirmNew`).
+- **One window at a time** (`ui/windows.js`): `UI.open(name, data)` closes the open window first (the window's `.body` scrolls inside the panel, the close button stays; `UI.refresh()` keeps the scroll, a new `open` starts at the top); `UI.queue(popup)` waits until no window is open. A window has its decision at the top ([docs/game-ui.md](../../docs/game-ui.md)). A view is `UI.views[name] = (data) => ({ html, actions, cls })`; a `[data-act]` button calls `actions[act](button)`. Also `UI.close()`, `UI.closeAll()`, `UI.isOpen()`, `UI.refresh()`, `UI.toast(text, tone)`, `UI.pressDefault()` (Space/Enter).
+- Files: `ui/text.js` (`Txt.*`: formulas with subscripts, atom balls, conditions, names of units, biomes, molecules, buildings; `Txt.why(r)`, `Txt.reaction(proc)` by the science mode), `ui/windows.js`, `ui/hud.js` (`HUD.update()`, `HUD.show(on)`, `HUD.molMatters(k)`; a tap on a molecule opens `molecule`, on O₂ opens `air`), `ui/cards.js` (views `object`, `neutral`, `biome`, `leader`, `blueprint` (a stub until session 3), `threat`, `stock`, `air`, `menu` with the science mode), `ui/colony.js` (views `colony` (alias `capital`; `{ col }`, the capital by default) and `molecule` (`{ k }`); `ColonyUI.go(go)` follows a refusal's way out: a tile → the camera and a planned path, a building → the row flashes, a blueprint → its card), `ui/start.js` (`Start.show()`, `hide()`, `visible()`, `pressDefault()`; the view `confirmNew`).
 - The battle draws on the same canvas (`render/battle.js`) while `G.battle` is set, with its own buttons (`ui/battleui.js`).
 - Phone first: designed and checked at 873 × 393 (Poco X3 Pro, landscape); every hit area ≥ 40 px; panels never cover each other's buttons. Desktop works with the mouse and the keys in [tech.md](tech.md).
 
@@ -127,6 +130,6 @@ A neutral that guards an object stands next to it (never on it; tools/map-check.
 
 - `?cheats` turns on the Shift-key cheats; `Cheats.*` works from the console always.
 - `tools/sim-load.js` — `const ctx = require('./sim-load')(); ctx.run("newGame({ kingdom: 'sea', difficulty: 'hard', seed: 1 }); G.stock")` loads the sim in Node for the checks and the bot.
-- `tools/data-check.js` (`--list` prints the missing Russian entries), `tools/map-check.js` (prints the maps as ASCII; `--quiet`).
+- `tools/data-check.js` (`--list` prints the missing Russian entries; also every English refusal text in `sim/`), `tools/map-check.js` (prints the maps as ASCII; `--quiet`), `tools/economy-check.js` (42 days of the capital on each difficulty, per week; `--quiet`, `--lime`).
 - `tools/shots.js` — a `tools/cdp.js` steps file: phone 873 × 393, English and Russian, a screenshot of each screen; `SHOTS=name,…` to pick.
 - Recipes for putting the game into a state go into [tech.md](tech.md) › Recipes as they appear.

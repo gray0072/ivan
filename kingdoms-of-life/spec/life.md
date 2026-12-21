@@ -14,7 +14,7 @@ The economy of the game is real metabolism. It has three floors: **atoms → mol
 
 | Atom | Where from in chapter 1 | Needed for | Atlas fact |
 |---|---|---|---|
-| **C** carbon | carbon dioxide from water: the capital +20 / 30 / 40 C a day (by the level of the Colony Centre), a settlement +10; sources Limestone Rock and Volcanic CO₂ Vent (+15 each) | the base of all molecules of life | all molecules of life are built on a carbon skeleton |
+| **C** carbon | carbon dioxide from water: the capital +50 / 80 / 110 C a day (by the level of the Colony Centre), a settlement +10; sources Limestone Rock and Volcanic CO₂ Vent (+15 each) | the base of all molecules of life | all molecules of life are built on a carbon skeleton |
 | **N** nitrogen | Upwelling (+8 N, +2 P), Nitrogen Bacteria on the Muddy Floor (+6 N) | protein, DNA | the air holds more nitrogen than anything else (78 %), but plants and animals cannot take it directly: bacteria and lightning do it |
 | **P** phosphorus | Phosphorite Rock in the Depths (+3 P), Upwelling | DNA | the sea has little phosphorus, so life is thicker where currents bring it |
 | H, O | water: the sea has as much as you want | everything | water is H₂O: one oxygen atom and two hydrogen atoms |
@@ -37,9 +37,11 @@ Three molecules, three roles. Each is made by its own **process** — a colony b
 | **Protein** | the body: creatures are built from it | **Protein synthesis** (Protein Factory) | a protein is a chain of amino acids; the simplest is glycine C₂H₅NO₂ | 2 C + 1 N → 1 protein |
 | **DNA** | genes, the recipe of the body: evolution | **DNA synthesis** (Gene Vault) | a DNA link (nucleotide) is a sugar, a phosphate (P) and a nitrogen base (N); for example C₁₀H₁₄N₅O₆P | 10 C + 5 N + 1 P → 1 DNA |
 
-- Processes work **by themselves, once a day**, as far as the atoms and the building's capacity allow (levels 1–3: 3 / 6 / 9 sugar or protein, 1 / 2 / 3 DNA). If there are not enough atoms for everything, each process gets a share equal to its share of the capacity, so none stops completely.
-- **A shortage is shown with the way out of it** ([docs/game-ui.md](../../docs/game-ui.md)): "Protein Factory idle: no N. Capture the Upwelling — 6 tiles to the east." A tap leads to the source on the map.
-- The colony screen shows the whole path as a **flow chart**: "C +50 → Photosynthesis → Sugar +6 · C, N → Protein +3 · C, N, P → DNA +1".
+- Processes work **by themselves, once a day** (after the day's income), as far as the atoms and the building's capacity allow (levels 1–3: 3 / 6 / 9 sugar or protein, 1 / 2 / 3 DNA). Photosynthesis also depends on the light of the biome (`PHOTO_BY_LIGHT`: much × 1, medium × 0.75, little × 0.5, none — no garden), and the Warm Shallows give × 1.5: the capital's garden makes 5 / 9 / 14 sugar. The Biochemistry skill of a Leader standing in the colony adds 15 / 30 / 50 %.
+- If there are not enough atoms for everything, every process that needs the short atom gets the same share of what there is (rounded down), so none stops completely while there is some; the atoms left over go one molecule at a time to the process closest to its next one.
+- **Why C is plentiful and N is not:** at level 1 the whole chain takes 46 C a day (garden 30, protein 6, DNA 10), less than the capital's 50 C, so the starting stock and the leftovers pay for the buildings (their price is mostly C). N is the first real limit: the chain at level 1 takes 8 N a day, exactly what the Upwelling gives, and at level 2 twice that — the child then looks for Nitrogen Bacteria or trades. Sugar limits growth: hiring the week's creatures and building compete for it, so raising the Algae Garden pays. `tools/economy-check.js` plays this out week by week.
+- **A shortage is shown with the way out of it** ([docs/game-ui.md](../../docs/game-ui.md)): "Protein Factory idle: no N. Capture the Upwelling: 10 tiles to the north-east." A tap draws the path to the nearest seen source of the atom not yet captured; with none seen, "Explore the map to find a source of N"; for C, "Raise the Colony Centre"; with the Exchange built, "Trade for N".
+- The colony screen shows the whole path for tonight as a **flow chart**: "+50 C a day → C → Algae Garden → Sugar +5 · C N → Protein Factory → Protein +3 · C N P → Gene Vault → DNA +1", a short process outlined in orange with "of 3: short of N".
 - The numbers in the game are portions, not billions of molecules. But **the atom proportions in each recipe are real**: sugar needs 6 C because glucose has 6 carbon atoms. `tools/data-check.js` checks each recipe against its formula.
 
 ## Floor 3. What is built from molecules
@@ -62,7 +64,7 @@ After a battle the dead creatures of both sides sink to the bottom, and **Marine
 ## Planet O₂
 
 - The HUD has a **planet O₂** scale in percent. At the start of chapter 1 it is about 11 % (scientists' estimates differ; today the air holds 21 %). A tap on the scale opens "What air is made of": nitrogen 78 %, oxygen 21 %, the rest 1 %.
-- **Photosynthesis adds, respiration uses.** Each sugar made by photosynthesis adds `O2_PER_SUGAR` (draft: +0.05 %). Once a week the respiration of all the kingdom's creatures takes `O2_PER_BREATH` for each creature of levels 3–5 (draft: −0.005 %). Chemosynthesis gives no oxygen. The week's total is written next to the scale: "+0.6 % this week: photosynthesis +0.9, respiration −0.3".
+- **Photosynthesis adds, respiration uses.** Each sugar made by photosynthesis adds `O2_PER_SUGAR` (+0.015 %: one garden of level 1 in the shallows, 35 sugar a week, gives about +0.5 % a week). At the end of each week the respiration of the kingdom's creatures of levels 3–5 (armies and garrisons) takes `O2_PER_BREATH` each (−0.01 %). Chemosynthesis gives no oxygen. O₂ stays within 5–35 %. The HUD chip shows the week's balance so far ("O₂ 11.5 % +0.45": photosynthesis made minus the breathing still to come); its card has the week's photosynthesis, the breathing at the week's end with the number of big creatures, last week's total, the needs of big creatures and what air is made of. With these rates the planet reaches 12 % (level 4) in week 2 and 13 % (level 5) in week 4 on Medium.
 - **A big creature needs oxygen.** Large creatures of levels 4–5 have an O₂ minimum (the field `o2` in the data): 12 % for level 4, 13 % for level 5. Small and single-celled creatures have no threshold. While oxygen is short, the nest says: "Needs O₂ 12 %, now 11.4 %. Photosynthesis raises oxygen: build another Algae Garden."
 - **Planet O₂ and stagnant water are different things.** The scale is the oxygen of the air and the ocean as a whole. The ◌ condition "stagnant water" marks places where the water does not mix (mud, smokers), and there is little oxygen there however much the planet has.
 - This is the real story: the rise of oxygen is linked to the appearance of large animals, and the giant dragonflies of the Carboniferous lived with oxygen at about 30 %. Chapter 3 starts with high oxygen. The catastrophe of chapter 2 is an ocean without oxygen: ◌ appears in the biomes.
@@ -70,3 +72,6 @@ After a battle the dead creatures of both sides sink to the bottom, and **Marine
 ## Metabolism Exchange (market)
 
 A building of the capital. It trades atoms and molecules at a rate worse than the colony's own processes (`TRADE_RATE`): a fallback when something is short. The name is a pun: in Russian "обмен веществ" ("exchange of substances") means metabolism.
+
+- Each good has a value in carbon atoms (`TRADE_VALUE`): C 1, N 2, P 6, Sugar 6, Protein 4 — a molecule is worth the atoms of its recipe. The Exchange gives goods worth `TRADE_RATE` = 2 times less than it takes: 12 C for 1 Sugar, 1 Sugar for 3 C. DNA is not traded.
+- The child picks "Give" and "Get"; the buttons are one lot ("Get 1 🍬 for 12 C") and the most the stock allows (rule 13).

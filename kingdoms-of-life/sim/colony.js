@@ -1,0 +1,243 @@
+'use strict';
+
+// Kingdoms of Life — a colony's buildings, Nests and hiring, the garrison, the Metabolism Exchange and the Leader
+// Incubator (spec/adventure.md › Capital, › Settlements; spec/life.md › Metabolism Exchange; docs/game-ui.md rules
+// 4 and 13). Rules:
+//   - one building a day per colony (col.builtDay); a level costs Sugar + C (data/buildings.js); no building may be of
+//     a higher level than the Colony Centre; a process building opens once its molecule is assembled from its
+//     blueprint (G.bp.assembled; until the assembly screen comes, only Cheats.assembleKnown() assembles); a Nest of
+//     tier 3–5 opens with a Colony Centre level; a settlement builds only `settlement: true` buildings (session 5);
+//   - a Nest holds creatures to hire (col.avail[tier]): its weekly growth arrives at the start of each week
+//     (economy.js startWeek) and once when it is built; a creature costs Protein + Sugar (data/units.js cost); big
+//     creatures need planet O₂ (UNITS[…].o2); hired creatures join the army of a Leader standing in the colony, or the
+//     garrison when there is none or its army has no free slot;
+//   - a Leader standing in the colony moves whole stacks between its army and the garrison, keeping at least one;
+//   - the Exchange gives goods worth TRADE_RATE times less than it takes (TRADE_VALUE);
+//   - the Incubator hatches a second Leader (LEADERS_MAX) for LEADER_HIRE, with no army, in the colony (next to it
+//     when a Leader stands there).
+// Every can… returns { ok: true, … } or a refusal { ok: false, why, params, missing, go } (spec/code.md › Ground
+// rules); params hold ids, ui/text.js Txt.why renders them. No DOM: emits `built`, `hired`, `refused`.
+// Used by ui/colony.js, sim/cheats.js and tools/economy-check.js.
+
+function refuse(why, params, extra) { return Object.assign({ ok: false, why, params: params || {} }, extra || {}); }
+
+// a cost against the stock: { C: 5 } of what is short, or null when it is all there
+function shortOf(cost) {
+  const m = {};
+  for (const k in cost) { const need = Math.ceil(cost[k] - 1e-9); if (need > (G.stock[k] || 0)) m[k] = need - (G.stock[k] || 0); }
+  return Object.keys(m).length ? m : null;
+}
+function pay(cost) { for (const k in cost) G.stock[k] -= Math.ceil(cost[k] - 1e-9); }
+
+function colonyById(id) { return G.colonies.find((c) => c.id === id) || null; }
+function capital() { return G.colonies.find((c) => c.capital) || G.colonies[0]; }
+
+// the level a building would be built to next, and its price
+function nextLevel(col, key) { return (col.b[key] || 0) + 1; }
+function buildCost(col, key) { const L = BUILDINGS[key].levels[nextLevel(col, key) - 1]; return L ? { sugar: L.sugar, C: L.C } : null; }
+
+// is a building open in this game at all (its molecule assembled, its Colony Centre level) — the refusal when not
+function buildingOpen(col, key) {
+  const B = BUILDINGS[key], o = B.opens;
+  if (o.mol && !G.bp.assembled.includes(o.mol)) {
+    if (G.bp.known.includes(o.mol)) return refuse('Assemble the {mol} blueprint to open it.', { mol: o.mol }, { go: { kind: 'blueprint', id: o.mol }, lock: 'assemble' });
+    const obj = G.objects.find((x) => x.t === 'blueprint' && x.mol === o.mol);
+    if (obj && isSeen(obj.x, obj.y)) return refuse('Find the {mol} blueprint on the map to open it.', { mol: o.mol }, { go: { kind: 'tile', x: obj.x, y: obj.y, id: obj.id }, lock: 'find' });
+    return refuse('Opens with the {mol} blueprint: explore the map to find it.', { mol: o.mol }, { go: null, lock: 'find' });
+  }
+  if (o.centre && (col.b.centre || 0) < o.centre) return refuse('Needs the Colony Centre at level {n}.', { n: o.centre }, { go: { kind: 'build', key: 'centre' }, lock: 'centre' });
+  return { ok: true };
+}
+
+// can the colony build (or raise) this building now → { ok, level, cost } or a refusal
+function canBuild(col, key) {
+  const B = BUILDINGS[key];
+  if (!B) return refuse('Unknown building.');
+  const lvl = nextLevel(col, key);
+  if (lvl > B.levels.length) return refuse('The {b} is at its top level.', { b: key }, { top: true });
+  if (!col.capital && (!B.settlement || (B.tier && B.tier > 2))) return refuse('A settlement cannot build the {b}.', { b: key });
+  if (col.capital && B.onlySettlement) return refuse('The {b} grows only in a settlement at the Black Smokers.', { b: key });
+  const open = buildingOpen(col, key);
+  if (!open.ok) return open;
+  if (B.process && !processFits(B.process, col)) {
+    const P = PROCESSES[B.process];
+    return P.light ? refuse('Needs light: the {biome} is too dark.', { biome: biomeAt(col.x, col.y) })
+      : refuse('Only in the {biome}.', { biome: P.biome });
+  }
+  if (key !== 'centre' && B.levels.length > 1 && lvl > (col.b.centre || 1)) {
+    return refuse('Raise the Colony Centre to level {n} first.', { n: lvl }, { go: { kind: 'build', key: 'centre' }, lock: 'centre' });
+  }
+  const cost = buildCost(col, key);
+  if (col.builtDay === G.day) return refuse('One building a day: you can build again tomorrow.', {}, { go: { kind: 'endDay' }, today: true, level: lvl, cost });
+  const missing = shortOf(cost);
+  if (missing) {
+    const a = missing.C && !missing.sugar ? 'C' : 'sugar';
+    const go = a === 'C' ? wayToAtom('C', col).go : sugarWay(col);
+    return refuse('Needs {cost}: short of {missing}.', { cost, missing }, { missing, go, level: lvl, cost });
+  }
+  return { ok: true, level: lvl, cost };
+}
+
+// where more sugar comes from: the Algae Garden (build or raise it), else the Exchange
+function sugarWay(col) {
+  if (col.b.exchange) return { kind: 'exchange' };
+  return { kind: 'build', key: 'garden' };
+}
+
+function build(col, key) {
+  const r = canBuild(col, key);
+  if (!r.ok) { GameEvents.emit('refused', r); return r; }
+  pay(r.cost);
+  col.b[key] = r.level;
+  col.builtDay = G.day;
+  const t = BUILDINGS[key].tier;
+  if (t && r.level === 1) col.avail[t] = (col.avail[t] || 0) + nestGrowth(col, t);
+  GameEvents.emit('built', { colony: col, key, level: r.level });
+  return r;
+}
+
+// ── Nests and hiring ──
+
+// the creature a Nest of the tier raises now: the base form until evolution (session 5) opens the developed one
+function nestUnit(tier) {
+  const base = baseUnitOf(G.kingdom, tier), e = G.evo[tier] || {};
+  if (e.env || e.combat) return { u: UNITS[base].dev, v: e.env ? 'env' : 'combat' };
+  return { u: base, v: null };
+}
+function nestGrowth(col, tier) {
+  const g = UNITS[nestUnit(tier).u].growth;
+  return col.capital ? g : Math.ceil(g / 2);
+}
+function unitCost(u, n) { const c = UNITS[u].cost; return { protein: Math.ceil(c.protein * n - 1e-9), sugar: Math.ceil(c.sugar * n - 1e-9) }; }
+
+// how many of a Nest's creatures the stock can pay for now (≤ what the Nest holds)
+function maxHire(col, tier) {
+  const { u } = nestUnit(tier), c = UNITS[u].cost, have = col.avail[tier] || 0;
+  return Math.max(0, Math.min(have, Math.floor((G.stock.protein + 1e-9) / c.protein), Math.floor((G.stock.sugar + 1e-9) / c.sugar)));
+}
+
+// can the colony hire n creatures of a tier → { ok, u, v, n, cost, to } or a refusal
+function canHire(col, tier, n) {
+  const key = 'nest' + tier, { u, v } = nestUnit(tier), U = UNITS[u];
+  if (!col.b[key]) {
+    const o = canBuild(col, key);
+    return refuse('Build the {b} first.', { b: key }, { go: o.ok || !o.lock ? { kind: 'build', key } : o.go, lock: 'nest' });
+  }
+  if (U.o2 && G.o2 < U.o2) {
+    return refuse('Needs O₂ {need} %, now {now} %. Photosynthesis raises oxygen: grow the Algae Garden.', { need: U.o2, now: Math.floor(G.o2 * 10) / 10 }, { go: { kind: 'build', key: 'garden' }, o2: true });
+  }
+  const have = col.avail[tier] || 0;
+  if (!have) return refuse('No {unit} left in the Nest: new ones hatch at the start of the week.', { unit: u }, { go: { kind: 'endDay' }, empty: true });
+  n = n === undefined ? have : Math.min(n, have);
+  const cost = unitCost(u, n), missing = shortOf(cost);
+  if (missing) {
+    const one = unitCost(u, 1), m1 = shortOf(one);
+    return refuse('One {unit} costs {cost}: short of {missing}.', { unit: u, cost: one, missing: m1 || missing }, { missing: m1 || missing, go: missing.protein ? { kind: 'build', key: 'protein' } : sugarWay(col) });
+  }
+  return { ok: true, u, v, n, cost, to: hireTarget(col, u, v) };
+}
+
+// where hired creatures go: the army of a Leader standing in the colony (the selected one first) if it has room
+function leadersIn(col) {
+  const here = G.leaders.filter((l) => l.x === col.x && l.y === col.y);
+  const sel = selLeader();
+  return here.includes(sel) ? [sel, ...here.filter((l) => l !== sel)] : here;
+}
+function hireTarget(col, u, v) {
+  for (const l of leadersIn(col)) if (l.army.some((s) => s.u === u && s.v === v) || l.army.length < ARMY_SLOTS) return { leader: l.id };
+  return { garrison: true };
+}
+
+function hire(col, tier, n) {
+  const r = canHire(col, tier, n);
+  if (!r.ok) { GameEvents.emit('refused', r); return r; }
+  pay(r.cost);
+  col.avail[tier] -= r.n;
+  const stack = makeStack(r.u, r.n, r.v);
+  const l = r.to.leader && G.leaders.find((x) => x.id === r.to.leader);
+  if (!l || !addStack(l.army, stack)) { addStack(col.garrison, stack); r.to = { garrison: true }; }
+  GameEvents.emit('hired', { colony: col, unit: r.u, n: r.n, to: r.to });
+  return r;
+}
+
+// ── the garrison ──
+
+// moves the whole stack i of a Leader's army to the garrison (dir 'toGarrison') or of the garrison to the army
+function canTransfer(col, leader, dir, i) {
+  if (!leader || leader.x !== col.x || leader.y !== col.y) return refuse('A Leader must stand in the colony.', {}, { go: { kind: 'tile', x: col.x, y: col.y } });
+  const from = dir === 'toGarrison' ? leader.army : col.garrison, to = dir === 'toGarrison' ? col.garrison : leader.army;
+  const s = from[i];
+  if (!s) return refuse('Nothing to move.');
+  if (dir === 'toGarrison' && leader.army.length <= 1) return refuse('A Leader keeps at least one stack.');
+  if (!to.some((x) => x.u === s.u && x.v === s.v) && to.length >= ARMY_SLOTS) {
+    return refuse(dir === 'toGarrison' ? 'The garrison has {n} stacks: no free place.' : 'The army has {n} stacks: no free place.', { n: ARMY_SLOTS });
+  }
+  return { ok: true, stack: s };
+}
+function transfer(col, leader, dir, i) {
+  const r = canTransfer(col, leader, dir, i);
+  if (!r.ok) return r;
+  const from = dir === 'toGarrison' ? leader.army : col.garrison, to = dir === 'toGarrison' ? col.garrison : leader.army;
+  from.splice(i, 1);
+  addStack(to, r.stack);
+  GameEvents.emit('transferred', { colony: col, leader, dir, stack: r.stack });
+  return r;
+}
+
+// ── the Metabolism Exchange ──
+
+// how much of `get` one trade step gives for how much of `give`: the smallest whole lot (give as little as possible
+// for 1 of get, or 1 of give for many of get) → { give, get } amounts
+function tradeLot(give, get) {
+  const vg = TRADE_VALUE[give], vt = TRADE_VALUE[get] * TRADE_RATE;
+  if (vt >= vg) return { give: Math.ceil(vt / vg), get: 1 };
+  return { give: 1, get: Math.floor(vg / vt) };
+}
+// how many lots the stock allows
+function maxLots(give, get) { return Math.floor((G.stock[give] || 0) / tradeLot(give, get).give); }
+
+function canTrade(col, give, get, lots = 1) {
+  if (!col.b.exchange) return refuse('Build the {b} first.', { b: 'exchange' }, { go: { kind: 'build', key: 'exchange' } });
+  if (give === get || !TRADE_GOODS.includes(give) || !TRADE_GOODS.includes(get)) return refuse('Pick two different goods.');
+  const lot = tradeLot(give, get), need = lot.give * lots;
+  if ((G.stock[give] || 0) < need) return refuse('Needs {cost}: short of {missing}.', { cost: { [give]: need }, missing: { [give]: need - (G.stock[give] || 0) } }, { missing: { [give]: need - (G.stock[give] || 0) } });
+  return { ok: true, give: need, get: lot.get * lots };
+}
+function trade(col, give, get, lots = 1) {
+  const r = canTrade(col, give, get, lots);
+  if (!r.ok) return r;
+  G.stock[give] -= r.give;
+  G.stock[get] = (G.stock[get] || 0) + r.get;
+  GameEvents.emit('traded', { colony: col, give, get, n: r.get });
+  return r;
+}
+
+// ── the Leader Incubator ──
+
+// the free tile next to a colony for a new Leader (passable, no Leader, neutral or object), nearest first
+function freeTileNear(col) {
+  for (let r = 1; r <= 3; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+    const x = col.x + dx, y = col.y + dy;
+    if (passable(x, y) && !leaderAt(x, y) && !neutralAt(x, y) && !objectAt(x, y) && !zoneAt(x, y)) return { x, y };
+  }
+  return { x: col.x, y: col.y };
+}
+function canHireLeader(col) {
+  if (!col.b.incubator) return refuse('Build the {b} first.', { b: 'incubator' }, { go: { kind: 'build', key: 'incubator' } });
+  if (G.leaders.length >= LEADERS_MAX) return refuse('You already have {n} Leaders: that is the most in a chapter.', { n: LEADERS_MAX });
+  const missing = shortOf(LEADER_HIRE);
+  if (missing) return refuse('Needs {cost}: short of {missing}.', { cost: LEADER_HIRE, missing }, { missing, go: missing.protein ? { kind: 'build', key: 'protein' } : sugarWay(col) });
+  return { ok: true, cost: LEADER_HIRE };
+}
+function hireLeader(col) {
+  const r = canHireLeader(col);
+  if (!r.ok) return r;
+  pay(r.cost);
+  const p = leaderAt(col.x, col.y) ? freeTileNear(col) : { x: col.x, y: col.y };
+  const l = newLeader(p.x, p.y, []);
+  G.leaders.push(l);
+  reveal(l.x, l.y, leaderSight(l));
+  GameEvents.emit('leaderHired', { colony: col, leader: l });
+  return Object.assign(r, { leader: l });
+}

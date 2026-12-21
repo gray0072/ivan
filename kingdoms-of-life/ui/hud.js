@@ -2,8 +2,9 @@
 
 // Kingdoms of Life — the top bar and the tool buttons (spec/code.md › Screen and windows, spec/world.md › The
 // catastrophe). The top bar: the day and week, the countdown to the catastrophe, the atoms C N P and the molecules
-// Sugar, Protein and DNA (DNA only once it can matter: some in the stock or its blueprint known), the planet O₂, the
-// survival counter (once there is a settlement) and the menu. Each chip opens its card. The tool buttons
+// Sugar, Protein and DNA (a chip of their own, each molecule its own tap target; DNA only once it can matter: some in
+// the stock, its blueprint known or the Gene Vault built), the planet O₂ with the week's balance so far, the survival
+// counter (once there is a settlement) and the menu. Each chip opens its card; an atom short last night is marked. The tool buttons
 // (bottom-right): the selected Leader with its move points, End day. HUD.update() rewrites them from G.
 // Used by game.js.
 
@@ -23,14 +24,20 @@ const HUD = (() => {
       tr('{cat} in {n} days', { cat: tr(ch.cat.name), n: left }), 'cat' + (left <= CAT_WARN_DAYS[0] ? ' warn' : '')));
     const sc = survivalCount();
     if (sc.list.length) parts.push(chip('cSurv', '<b>' + sc.will + '/' + sc.needed + '</b><small>' + tr('biomes') + '</small>', tr('Will survive'), 'surv'));
-    let stock = STOCK_ATOMS.map((a) => '<span class="st">' + Txt.atom(a) + '<b>' + fmtNum(G.stock[a]) + '</b></span>').join('');
-    stock += '<span class="sep"></span>';
-    for (const k of Object.keys(STOCK_MOLECULES)) {
-      if (k === 'dna' && !G.stock.dna && !G.bp.known.includes('nucleotide')) continue;
-      stock += '<span class="st"><span class="ico">' + Txt.molIcon(k) + '</span><b>' + fmtNum(G.stock[k]) + '</b></span>';
-    }
+    // atoms short last night are marked; a molecule is its own tap target (its card: where it comes from and goes)
+    const short = new Set(G.lastDay ? G.lastDay.short.flatMap((x) => x.atoms) : []);
+    let stock = STOCK_ATOMS.map((a) => '<span class="st' + (short.has(a) ? ' short' : '') + '">' + Txt.atom(a) + '<b>' + fmtNum(G.stock[a]) + '</b></span>').join('');
     parts.push(chip('cStock', stock, tr('Atoms and molecules'), 'stock'));
-    parts.push(chip('cO2', '<b>O<sub>2</sub></b><b>' + fmtDec(G.o2) + '&nbsp;%</b>', tr('Planet oxygen'), 'o2'));
+    let mols = '';
+    for (const k of Object.keys(STOCK_MOLECULES)) {
+      if (!molMatters(k)) continue;
+      mols += '<span class="st" data-mol="' + k + '"><span class="ico">' + Txt.molIcon(k) + '</span><b>' + fmtNum(G.stock[k]) + '</b></span>';
+    }
+    if (mols) parts.push(chip('cMol', mols, tr('Molecules of life'), 'stock mols'));
+    // planet O₂ and the week's balance so far: photosynthesis made, breathing still to come at the week's end
+    const w = G.o2Week || { photo: 0, breath: 0 }, bal = Math.round((w.photo - breathingOfWeek()) * 100) / 100;
+    parts.push(chip('cO2', '<b>O<sub>2</sub>&nbsp;' + fmtDec(G.o2) + '&nbsp;%</b>' + (bal ? '<small class="' + (bal > 0 ? 'up' : 'down') + '">' + (bal > 0 ? '+' : '') + fmtDec(bal, 2) + '</small>' : ''),
+      tr('Planet oxygen'), 'o2'));
     $('hudChips').innerHTML = parts.join('');
 
     // the tools: the Leader with its move points, End day
@@ -54,7 +61,14 @@ const HUD = (() => {
     Art.leader(G.kingdom, c, s / 2 + 2, s / 2 + 2, s * 0.95);
   }
 
+  // a molecule of life is shown once it can matter: Sugar and Protein from the start (hiring), DNA once there is some
+  // or its blueprint is known
+  function molMatters(k) {
+    if (k === 'dna') return G.stock.dna > 0 || G.bp.known.includes('nucleotide') || G.colonies.some((c) => c.b.genes);
+    return true;
+  }
+
   function show(on) { $('hud').hidden = !on; $('tools').hidden = !on; if (on) { iconKey = ''; update(); } }
 
-  return { update, show };
+  return { update, show, molMatters };
 })();

@@ -2,7 +2,8 @@
 
 // Kingdoms of Life — one window at a time, a queue of small pop-ups, and toasts (docs/game-ui.md rules 11–12,
 // spec/code.md › Screen and windows). UI.open(name, data) closes the open window first and shows the view
-// UI.views[name](data) → { html, actions, cls } in #win; a [data-act] button calls actions[act](button). UI.queue(p)
+// UI.views[name](data) → { html, actions, cls } in #win (its body scrolls inside the panel, the close button stays in
+// the corner; UI.refresh() keeps the scroll); a [data-act] button calls actions[act](button). UI.queue(p)
 // shows a small card { html, actions } in #pop when no window is open, else waits. UI.toast(text) shows a short line
 // at the bottom (TOAST_MS), at most three at once; the same text again only renews it. Space / Enter press the
 // window's [data-default] button — always a safe one (rule 10). Used by every ui/ file and game.js.
@@ -22,17 +23,20 @@ const UI = (() => {
     };
   }
 
-  function open(name, data) {
+  function open(name, data, keepScroll) {
     const v = views[name] && views[name](data || {});
     if (!v) return;
     if (currentPop) hidePop(true);
     const win = $('win');
     win.className = 'win ' + (v.cls || '');
+    // the close button stays in the panel's corner; the body scrolls inside the panel (a phone's short screen)
+    const keep = keepScroll && current && current.name === name ? win.querySelector('.body') : null, top = keep ? keep.scrollTop : 0;
     win.innerHTML = '<div class="panel" role="dialog">' +
-      '<button class="x" data-act="close" aria-label="' + tr('Close') + '">✕</button>' + v.html + '</div>';
+      '<button class="x" data-act="close" aria-label="' + tr('Close') + '">✕</button><div class="body">' + v.html + '</div></div>';
+    if (top) win.querySelector('.body').scrollTop = top;
     wire(win, Object.assign({ close }, v.actions || {}));
     win.hidden = false;
-    current = { name, data, refresh: () => open(name, data) };
+    current = { name, data, refresh: () => open(name, data, true) };
     if (v.onOpen) v.onOpen(win);
     GameEvents.emit('uiOpen', { name });
   }

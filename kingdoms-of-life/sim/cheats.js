@@ -3,7 +3,8 @@
 // Kingdoms of Life — the debug cheats (spec/tech.md › Cheats). game.js calls them on Shift + a key only in a page
 // opened with ?cheats; from the console Cheats.* always work. Each marks the game as cheated (its stars and records do
 // not count) and returns its banner: an English text, or { text, params } (shown through tr()). Cheats of later sessions (catastrophe,
-// win the battle, build everything, the atlas, start chapter N) answer that they are not in this version yet.
+// win the battle, the atlas, start chapter N) answer that they are not in this version yet. Shift+Y (assemble every
+// known blueprint) is the only way to open a process building until the assembly screen comes in session 3.
 
 const Cheats = {
   mark() { if (G) G.cheated = true; },
@@ -49,6 +50,27 @@ const Cheats = {
     G.o2 += 2;
     return 'Cheat: +2 % planet O₂';
   },
-  // Shift+C, V, B, A, 1–6: later sessions
+  // Shift+Y: assemble every known blueprint at no cost (the dev path until the assembly screen, session 3)
+  assembleKnown() {
+    this.mark();
+    for (const id of G.bp.known) if (!G.bp.assembled.includes(id)) G.bp.assembled.push(id);
+    return 'Cheat: every known blueprint assembled';
+  },
+  // Shift+B: build everything in the capital, each building at its top level (Nests get their week's growth)
+  buildAll() {
+    this.mark();
+    const col = G.colonies.find((c) => c.capital) || G.colonies[0];
+    for (const k in BUILDINGS) {
+      const B = BUILDINGS[k];
+      if (B.onlySettlement) continue;
+      const had = col.b[k] || 0;
+      col.b[k] = B.levels.length;
+      if (B.opens.mol && !G.bp.assembled.includes(B.opens.mol)) G.bp.assembled.push(B.opens.mol);
+      if (B.opens.mol && !G.bp.known.includes(B.opens.mol)) G.bp.known.push(B.opens.mol);
+      if (B.tier && !had) col.avail[B.tier] = (col.avail[B.tier] || 0) + nestGrowth(col, B.tier);
+    }
+    return 'Cheat: everything built in the capital';
+  },
+  // Shift+C, V, A, 1–6: later sessions
   later() { return 'This cheat comes in a later version'; }
 };

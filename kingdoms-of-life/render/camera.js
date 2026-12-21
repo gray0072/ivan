@@ -7,6 +7,7 @@
 
 const CAM_MARGIN = 1.5;      // tiles the camera may show past the map's edge (visual only)
 const CAM_TOP_PX = 48;       // the HUD's height: the camera centres a Leader in the free part below it
+const CAM_BOTTOM_PX = 64;    // the bottom panels' height: the map's bottom edge can scroll above them
 
 const Camera = {
   x: 0, y: 0, zoom: 1, W: 1, H: 1, glide: null,
@@ -38,7 +39,8 @@ const Camera = {
     const mw = G.map.w * TILE_PX, mh = G.map.h * TILE_PX, m = CAM_MARGIN * TILE_PX;
     const hw = this.W / 2 / this.zoom, hh = this.H / 2 / this.zoom, top = CAM_TOP_PX / this.zoom;
     this.x = mw + 2 * m <= hw * 2 ? mw / 2 : clamp(this.x, hw - m, mw - hw + m);
-    this.y = mh + 2 * m <= hh * 2 - top ? mh / 2 - top / 2 : clamp(this.y, hh - m - top, mh - hh + m);
+    const bot = CAM_BOTTOM_PX / this.zoom;
+    this.y = mh + 2 * m <= hh * 2 - top - bot ? mh / 2 - top / 2 + bot / 2 : clamp(this.y, hh - m - top, mh - hh + m + bot);
   },
   // the world point that puts tile (tx, ty) in the free part of the screen
   targetFor(tx, ty) { return { x: (tx + 0.5) * TILE_PX, y: (ty + 0.5) * TILE_PX - CAM_TOP_PX / 2 / this.zoom }; },
@@ -50,7 +52,7 @@ const Camera = {
   // is the tile well inside the screen (not under the HUD or near an edge)
   inView(tx, ty, marginTiles = 1.5) {
     const p = this.toScreen(tx + 0.5, ty + 0.5), m = marginTiles * this.tilePx();
-    return p.x > m && p.x < this.W - m && p.y > CAM_TOP_PX + m * 0.6 && p.y < this.H - m;
+    return p.x > m && p.x < this.W - m && p.y > CAM_TOP_PX + m * 0.6 && p.y < this.H - m - CAM_BOTTOM_PX * 0.5;
   },
   // advances a glide; true while it is moving
   update(now) {

@@ -6,6 +6,7 @@
 
 - **Touch** (a phone in landscape): a tap on a tile shows the path and what it costs, a second tap goes. A tap on a Leader, a colony or an object opens its card. A drag moves the map, two fingers pan and zoom. A long press gives a hint about an object or a biome.
 - **Buttons at the bottom:** End day, Next Leader, Blueprints, Atlas, Threat map, menu. The Start button turns on fullscreen on a phone.
+- **The menu** has the science mode (Basic / Advanced), saved in `kingdomsOfLife.settings.v1`.
 - **Battle:** a tap on a hex moves, a tap on an enemy attacks. The side to strike from depends on which part of the enemy was tapped; the damage forecast shows before the attack. Buttons: Wait, Defend, Instinct, Auto battle, Retreat.
 - **Molecule assembly:** balls are dragged onto places; a tap on a ball puts it into all matching places.
 - **Computer:** the mouse works as touch, the wheel zooms, the arrows move the map. Keys work by position on the keyboard and also in the Russian layout: **E** end day, **H** next Leader, **B** blueprints, **A** atlas, **T** threat map, **Esc** back / pause. In battle: **W** wait, **D** defend, **I** instinct, **Q** auto battle. In dialogs Space / Enter press the safe button and never one that spends resources ([docs/game-ui.md](../../docs/game-ui.md), rule 10).
@@ -39,7 +40,8 @@ Keyboard only, Shift + key, only on a page with `?cheats`. Each cheat shows a ba
 | `Shift+V` | win the current battle |
 | `Shift+L` | +1 Leader level |
 | `Shift+M` | reveal the whole map |
-| `Shift+B` | build everything in the colony |
+| `Shift+B` | build everything in the capital, each building at its top level |
+| `Shift+Y` | assemble every known blueprint (the only way to open a process building until the assembly screen, session 3) |
 | `Shift+K` | all blueprints of the chapter |
 | `Shift+O` | +2 % planet O₂ |
 | `Shift+A` | the whole atlas |
@@ -89,7 +91,7 @@ kingdoms-of-life/
 ├── render/  camera.js, adventure.js (map, fog, path, threat), battle.js
 ├── ui/      text.js, screens.js (start, Earth, kingdom choice), hud.js, colony.js, leader.js, blueprints.js,
 │            assembly.js (molecule assembly), battleui.js, atlas.js, results.js, mentor.js, dialogs.js, sounds.js
-├── tools/   data-check.js, battle-check.js, map-check.js, bot.js, shots.js
+├── tools/   data-check.js, economy-check.js, battle-check.js, map-check.js, bot.js, shots.js, sim-load.js
 ├── docs/    balance.md (the bot's report)
 ├── README.md, README_RU.md, README_SV.md, icon.svg, icon-maskable.svg, PNG, manifest.webmanifest, sw.js, screenshot.png
 ```
@@ -101,8 +103,9 @@ kingdoms-of-life/
 | `tools/data-check.js` | every formula and equation is balanced; the number of atoms in a molecule model equals its formula; a process recipe matches the formula's proportions; no creature appears before its era; in every kingdom levels 1–2 give ❄ and ⬇, and one form can get ⬇ ◌ (after the catastrophe all biomes are reachable); every creature, molecule and concept has an atlas card; every text has a Russian translation |
 | `tools/battle-check.js` | thousands of auto battles: level against level at equal price, kingdoms and variants against each other; report in `docs/balance.md` |
 | `tools/map-check.js` | prints each map as ASCII; every passable tile is reachable from the capital; the rim is rock; one thing a tile, all on water; every biome has a settlement site; a source of C, N and P, a C source near the capital; guards stand next to what they guard; the Lair holds the boss; warns about objects shut behind neutrals at the start (later: enough tolerable biomes to reach K + 1) |
+| `tools/economy-check.js` | plays the capital for 42 days on each difficulty (glycine on day 1, the Upwelling on day 2, the DNA link blueprint on day 3; `--lime` adds the Limestone Rock): assembles blueprints as their atoms come, builds the garden, the factory and the vault as soon as possible, then the next building, hires everything; prints per week the stock, O₂, what was made, what was short, the buildings, the army; fails when on Medium the first DNA comes after day 8 or a molecule of the chain is never made. Run it after changing a price, a capacity, the income or the starting stock |
 | `tools/bot.js` | plays the chapter without a browser on each difficulty: does it settle K biomes before the catastrophe, and with what margin |
-| `tools/shots.js` | screenshots of the screens at 873 × 393 (the Poco X3 Pro in landscape), in English and Russian, through `tools/cdp.js` ([docs/testing.md](../../docs/testing.md)) |
+| `tools/shots.js` | screenshots of the screens at 873 × 393 (the Poco X3 Pro in landscape), in English and Russian, through `tools/cdp.js` ([docs/testing.md](../../docs/testing.md)): the start, the map, the cards, the colony window in six states (start, a few buildings, scrolled, short of Sugar, everything built with O₂ too low, Advanced), the molecule card, the O₂ card, the menu |
 
 ## Recipes
 
@@ -114,6 +117,13 @@ Lines for the browser console (or `ev()` in a `tools/cdp.js` steps file) that pu
 | A clean start (this game only) | `Object.keys(localStorage).filter((k) => k.startsWith('kingdomsOfLife.')).forEach((k) => localStorage.removeItem(k)); location.reload()` |
 | The whole map seen | `Cheats.revealMap(); Render.reset()` |
 | Rich | `Cheats.resources(); HUD.update()` |
+| The colony window | `UI.open('colony')` (the capital; `UI.open('molecule', { k: 'sugar' })`, `UI.open('air')`, `UI.open('blueprint', { mol: 'glycine' })`) |
+| Blueprints assembled (until session 3) | `G.bp.known.push('glycine', 'nucleotide'); Cheats.assembleKnown()` |
+| The chain built | after the line above: `{ const col = G.colonies[0]; for (let d = 0; d < 6; d++) { for (const k of ['garden', 'protein', 'genes']) if (!col.b[k] && build(col, k).ok) break; endDay(); } } HUD.update()` |
+| Everything built | `Cheats.buildAll(); Cheats.resources(); HUD.update(); UI.open('colony')` |
+| Build, hire, move, trade in Node | `build(G.colonies[0], 'garden')`, `hire(G.colonies[0], 1, 12)`, `transfer(G.colonies[0], selLeader(), 'toGarrison', 0)`, `trade(G.colonies[0], 'C', 'sugar', 1)`, `hireLeader(G.colonies[0])` — each returns `{ ok }` or a refusal `{ ok: false, why, params, go }` |
+| Tonight's processes without running them | `planProcesses(G.stock)` (`runProcesses()` runs them) |
+| The science mode | `Settings.set('science', 'advanced'); UI.refresh()` (`'basic'`) |
 | The next week (neutrals grow, hunters wake from week 2) | `Cheats.nextWeek(); HUD.update(); Render.dirty()` |
 | A Leader level up | `Cheats.levelUp()` |
 | Walk somewhere | `Play.goTo(6, 13)` twice (the first call plans and shows the path, the second walks it); `planPath(selLeader(), x, y); Render.invalidatePath()` only shows it |
@@ -127,7 +137,7 @@ Lines for the browser console (or `ev()` in a `tools/cdp.js` steps file) that pu
 ## Prototype plan (sessions)
 
 1. **Frame and map** (done). Chapter 1 data, the schematic map, camera, gestures, the Leader (path, movement, fog), atom sources, day and week, the start screen, saving, cheats, `tr()` and the Russian table.
-2. **Colony chemistry.** The capital screen, processes and the flow diagram, Sugar, Protein, DNA, planet O₂, Nests, hiring, growth, the Metabolism market.
+2. **Colony chemistry** (done). The capital screen (`ui/colony.js`), processes and the flow diagram (`sim/processes.js`), Sugar, Protein, DNA, planet O₂ and its week's balance, Nests, hiring, growth, the garrison, the Metabolism Exchange, the Leader Incubator (`sim/colony.js`), the science mode in the menu, `tools/economy-check.js`. Until session 3 a process building opens only through `Cheats.assembleKnown()` (Shift+Y): the colony window's best action at the start is "Assemble the glucose blueprint", and its button opens the blueprint's card ("comes in a later version").
 3. **Blueprints.** The Blueprint Book, the assembly screen in two modes, building molecules and artifact molecules.
 4. **Battle.** Field, turn order, damage, pH, food chain, instincts, neutral rules, auto battle and quick battle, Marine Snow; `battle-check.js`.
 5. **Evolution and the era.** Variants, "who can live where", settlements, hunters, mutation of the week, catastrophe, result and stars, the Earth screen; atlas, mentors, tutorial; `bot.js`.

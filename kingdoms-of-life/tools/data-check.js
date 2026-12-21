@@ -4,14 +4,15 @@
 // Kingdoms of Life — checks the data tables (spec/tech.md › Checks, spec/molecules.md › Checks):
 //   - every molecule model (or all its blocks) has exactly the atoms of its formula, each block's model its own
 //     formula, every bond joins two atoms of the model; the assembly cost is the formula's C, N, P;
-//   - every process recipe has the atom proportions of its molecule's formula (recipeOf);
+//   - every process recipe has the atom proportions of its molecule's formula (recipeOf); every equation written in
+//     formulas is balanced;
 //   - every creature has its fields; its era overlaps its chapter's era, or it is flagged (`later`, `kinEra`);
 //     a developed form names its base and the base names it back; variants name adaptations of the right kind;
 //   - in every kingdom of chapter 1, tiers 1–2 give both cold and depth, and one form can get depth + stagnant
 //     (so after the glaciation all five biomes where life remains are reachable, spec/world.md);
 //   - every kingdom's instincts exist; buildings open with molecules that exist; sources name real atoms;
-//   - every text of the data tables shown through tr() has an entry in data/lang-ru.js (--list prints the missing
-//     ones as table lines to paste).
+//   - every text of the data tables shown through tr(), and every refusal and way out written in sim/ (refuse('…'),
+//     why: '…', the directions), has an entry in data/lang-ru.js (--list prints the missing ones as lines to paste).
 // Usage: node kingdoms-of-life/tools/data-check.js [--list]   — exits 1 on any failure.
 
 const load = require('./sim-load');
@@ -68,6 +69,26 @@ for (const [id, p] of Object.entries(D.PROCESSES)) {
   // glycine is one amino acid: 2 C + 1 N is exactly its formula; the DNA link: 10 C 5 N 1 P; glucose: 6 C
   if (!same(want, p.from)) err('process ' + id + ': recipe ' + JSON.stringify(p.from) + ' ≠ ' + m.formula + ' (' + JSON.stringify(want) + ')');
   if (!D.BUILDINGS[p.building]) err('process ' + id + ': building ' + p.building + ' unknown');
+}
+
+// ── process equations written as formulas are balanced (the same atoms on each side); words are skipped ──
+function sideAtoms(side) {
+  const out = {};
+  for (const term of side.split('+')) {
+    const m = term.trim().match(/^(\d*)([A-Z][A-Za-z0-9]*)$/);
+    if (!m) return null;
+    const f = parseFormula(m[2]), k = m[1] ? +m[1] : 1;
+    for (const a in f) out[a] = (out[a] || 0) + k * f[a];
+  }
+  return out;
+}
+let equations = 0;
+for (const [id, p] of Object.entries(D.PROCESSES)) {
+  const plain = p.equation.replace(/[₀-₉]/g, (c) => String(c.charCodeAt(0) - 0x2080)), sides = plain.split('→');
+  const l = sides.length === 2 && sideAtoms(sides[0]), r = sides.length === 2 && sideAtoms(sides[1]);
+  if (!l || !r) continue;
+  equations++;
+  if (!same(l, r)) err('process ' + id + ': equation not balanced: ' + show(l) + ' → ' + show(r));
 }
 
 // ── creatures ──
@@ -138,6 +159,15 @@ Object.values(D.STAT_NAMES).forEach(add);
 for (const c of Object.values(D.CHAPTERS)) { add(c.name); add(c.eraName); add(c.cat.name); add(c.cat.why); add(c.cat.fact); }
 for (const w of D.STRENGTH_WORDS) { add(w.word); add(w.full); }
 D.DIFFICULTIES.forEach((d) => add(d[0].toUpperCase() + d.slice(1)));
+// the refusals and ways out of sim/ (`refuse('…'`, `why: '…'`, the directions of sim/processes.js dirWord): ui/text.js
+// Txt.why passes them through tr(), which tools/i18n-check.js cannot see
+const fs = require('fs'), path = require('path');
+for (const f of fs.readdirSync(path.join(load.root, 'sim'))) {
+  const src = fs.readFileSync(path.join(load.root, 'sim', f), 'utf8');
+  for (const m of src.matchAll(/(?:refuse\(|why: )'((?:\\'|[^'])+)'/g)) add(m[1].replace(/\\'/g, "'"));
+  for (const m of src.matchAll(/'(to the (?:north|south|east|west)(?:-(?:east|west))?)'/g)) add(m[1]);
+  for (const m of src.matchAll(/\? '((?:\\'|[^'])+\.)' : '((?:\\'|[^'])+\.)'/g)) { add(m[1]); add(m[2]); }
+}
 const missing = [...texts].filter((s) => !Object.prototype.hasOwnProperty.call(D.TEXT_RU, s));
 if (missing.length) {
   err(missing.length + ' data texts have no Russian entry' + (process.argv.includes('--list') ? '' : ' (--list prints them)'));
@@ -146,4 +176,4 @@ if (missing.length) {
 
 const units = Object.keys(D.UNITS).length, mols = Object.keys(D.MOLECULES).length;
 if (errors.length) { for (const e of errors) console.log('FAIL ' + e); console.log(errors.length + ' failure(s)'); process.exit(1); }
-console.log('data-check: ok — ' + units + ' creatures, ' + mols + ' molecules, ' + texts.size + ' data texts translated');
+console.log('data-check: ok — ' + units + ' creatures, ' + mols + ' molecules, ' + equations + ' balanced equations, ' + texts.size + ' texts translated');

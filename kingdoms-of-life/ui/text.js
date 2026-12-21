@@ -2,7 +2,9 @@
 
 // Kingdoms of Life — shared bits of text and HTML for the screens (docs/game-ui.md rule 6: one thing, one name, one
 // helper): a formula with subscripts, an atom ball, the icons of conditions, the names from the data tables through
-// tr(), a number of move points, a count of days. Used by ui/hud.js, ui/cards.js, ui/start.js and game.js.
+// tr(), a number of move points, a count of days, a refusal or a way out from sim/ (Txt.why: its params are ids),
+// the reaction of a process in the science mode (Basic: words; Advanced: the equation and its atom count).
+// Used by ui/hud.js, ui/cards.js, ui/colony.js, ui/start.js and game.js.
 
 const Txt = {
   // 'C6H12O6' → C<sub>6</sub>H<sub>12</sub>O<sub>6</sub>
@@ -12,9 +14,9 @@ const Txt = {
     const A = ATOMS[a];
     return '<span class="atomBall" style="background:' + A.color + ';color:' + A.text + '">' + a + '</span>';
   },
-  // a list of atoms { C: 6, N: 1 } → "6 C, 1 N" with balls
+  // a list of atoms and molecules { C: 6, N: 1, sugar: 5 } → "6 C 1 N 5 🍬" with balls and icons
   atoms(obj) {
-    const parts = Object.keys(obj).filter((k) => obj[k]).map((k) => '<span class="nowrap">' + fmtNum(obj[k]) + '&nbsp;' + (ATOMS[k] ? Txt.atom(k) : esc(tr(STOCK_MOLECULES[k] ? STOCK_MOLECULES[k].name : k))) + '</span>');
+    const parts = Object.keys(obj).filter((k) => obj[k]).map((k) => '<span class="nowrap">' + fmtNum(obj[k]) + '&nbsp;' + (ATOMS[k] ? Txt.atom(k) : STOCK_MOLECULES[k] ? Txt.molIcon(k) : esc(tr(k))) + '</span>');
     return parts.length ? parts.join(' ') : tr('free');
   },
   // the icons of a list of conditions ('—' when there are none)
@@ -28,5 +30,62 @@ const Txt = {
   mp(n) { return fmtDec(Math.round(n * 10) / 10); },
   days(n) { return tr('{n} day|{n} days', { n }); },
   // the icon of a molecule of life in the HUD and the cards
-  molIcon(k) { return { sugar: '🍬', protein: '💪', dna: '🧬' }[k] || ''; }
+  molIcon(k) { return { sugar: '🍬', protein: '💪', dna: '🧬' }[k] || ''; },
+  // a molecule of life with its icon and name: "🍬 Sugar"
+  molName(k) { return Txt.molIcon(k) + '&nbsp;' + esc(tr(STOCK_MOLECULES[k].name)); },
+
+  // a refusal or a way out from sim/ — { why, params } with ids in params — as HTML in the current language
+  why(r) {
+    if (!r || !r.why) return '';
+    const p = {};
+    for (const k in r.params || {}) {
+      const v = r.params[k];
+      if (k === 'b') p[k] = Txt.building(v);
+      else if (k === 'mol') p[k] = Txt.mol(v);
+      else if (k === 'src') p[k] = tr(SOURCE_KINDS[v].name);
+      else if (k === 'biome') p[k] = Txt.biome(v);
+      else if (k === 'unit') p[k] = Txt.unit(v);
+      else if (k === 'dir') p[k] = tr(v);
+      else if (k === 'atom') p[k] = Txt.atom(v);
+      else if (k === 'cost' || k === 'missing') p[k] = Txt.atoms(v);
+      else if (typeof v === 'number') p[k] = k === 'n' ? v : fmtDec(v);
+      else p[k] = esc(v);
+    }
+    return tr(r.why, p);
+  },
+
+  // a formula or an equation written with subscript digits → the atoms of each side, or null when it is words
+  sideAtoms(side) {
+    const out = {};
+    for (const term of side.split('+')) {
+      const m = term.trim().match(/^(\d*)([A-Z][A-Za-z0-9]*)$/);
+      if (!m) return null;
+      const k = m[1] ? +m[1] : 1;
+      for (const a of m[2].matchAll(/([A-Z][a-z]?)(\d*)/g)) out[a[1]] = (out[a[1]] || 0) + k * (a[2] ? +a[2] : 1);
+    }
+    return out;
+  },
+  equationAtoms(eq) {
+    const plain = eq.replace(/[₀-₉]/g, (c) => String(c.charCodeAt(0) - 0x2080));
+    const sides = plain.split('→');
+    if (sides.length !== 2) return null;
+    const l = Txt.sideAtoms(sides[0]), r = Txt.sideAtoms(sides[1]);
+    return l && r ? { l, r } : null;
+  },
+  // the reaction of a process: Basic — the picture in words; Advanced — the equation, the atom count on each side and
+  // the game's recipe ("6 C → 1 C₆H₁₂O₆")
+  reaction(proc) {
+    const P = PROCESSES[proc];
+    if (Settings.get('science') !== 'advanced') return esc(tr(P.words));
+    const m = MOLECULES[P.recipeOf];
+    const recipe = Object.keys(P.from).map((a) => P.from[a] + '&nbsp;' + a).join(' + ') + ' → 1&nbsp;' + Txt.formula(m.formula);
+    const n = Txt.equationAtoms(P.equation);
+    let html = '<span class="eq">' + esc(P.equation) + '</span>';
+    if (n) {
+      const same = Object.keys(n.l).every((a) => n.l[a] === n.r[a]);
+      const list = Object.keys(n.l).map((a) => n.l[a] + '&nbsp;' + a).join(', ');
+      html += ' <span class="cnt">— ' + (same ? tr('{list} on each side', { list }) : tr('left {l}, right {r}', { l: list, r: Object.keys(n.r).map((a) => n.r[a] + '&nbsp;' + a).join(', ') })) + '</span>';
+    } else html = '<span class="eq">' + esc(tr(P.equation)) + '</span>';
+    return html + ' <span class="cnt">· ' + tr('recipe: {r}', { r: recipe }) + '</span>';
+  }
 };
