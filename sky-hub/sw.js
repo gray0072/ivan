@@ -16,7 +16,7 @@
 // e.g. "/ivan/lift-logic/offline.<version>": every app on the shared origin keeps its own and
 // deletes only its own old ones.
 
-const VERSION = "ea33270fac45";
+const VERSION = "8e6befd0f09e";
 // Paths relative to this folder; './' is the page itself, ?v=N as the page links them.
 const FILES = [
   "./",
@@ -55,8 +55,8 @@ const FILES = [
   "data/domains.js?v=5",
   "data/events.js?v=3",
   "data/icons.js?v=14",
-  "data/lang-ru.js?v=40",
-  "data/lang-sv.js?v=40",
+  "data/lang-ru.js?v=41",
+  "data/lang-sv.js?v=41",
   "data/names.js?v=1",
   "data/notify.js?v=8",
   "data/people.js?v=1",
@@ -73,7 +73,7 @@ const FILES = [
   "icon.svg?v=2",
   "manifest.webmanifest?v=2",
   "render/aircraft.js?v=2",
-  "render/airport.js?v=12",
+  "render/airport.js?v=13",
   "render/art.js?v=2",
   "render/ground.js?v=5",
   "render/iso.js?v=7",
@@ -84,8 +84,8 @@ const FILES = [
   "render/sky.js?v=1",
   "render/structures.js?v=5",
   "render/surround.js?v=2",
-  "render/terminals.js?v=3",
-  "render/traffic.js?v=6",
+  "render/terminals.js?v=4",
+  "render/traffic.js?v=7",
   "render/vehicles.js?v=1",
   "sim/actions.js?v=19",
   "sim/advice.js?v=15",
@@ -112,7 +112,7 @@ const FILES = [
   "sim/pace.js?v=6",
   "sim/passengers.js?v=5",
   "sim/people.js?v=5",
-  "sim/placement.js?v=23",
+  "sim/placement.js?v=24",
   "sim/programmes.js?v=8",
   "sim/ranks.js?v=11",
   "sim/reserve.js?v=1",
@@ -131,7 +131,7 @@ const FILES = [
   "ui/asks.js?v=15",
   "ui/buildbar.js?v=17",
   "ui/buildinfo.js?v=6",
-  "ui/cards.js?v=23",
+  "ui/cards.js?v=24",
   "ui/changes.js?v=1",
   "ui/checkpoints.js?v=9",
   "ui/development.js?v=19",
@@ -151,7 +151,7 @@ const FILES = [
   "ui/screens.js?v=12",
   "ui/services.js?v=1",
   "ui/sounds.js?v=8",
-  "ui/terminalcard.js?v=19",
+  "ui/terminalcard.js?v=20",
   "ui/tray.js?v=8",
 ];
 // false for the root gallery: its scope contains every game's folder, which belong to the games'

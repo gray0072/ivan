@@ -2343,4 +2343,5 @@ const TEXT_RU = {
   "Bus gates": "Автобусные гейты", // context: a row of the terminal's card: gate rooms from which passengers ride an apron bus to a remote stand
   "{n} at once: flights at remote stands board by bus with no penalty": "{n} одновременно: рейсы на удалённых стоянках садятся автобусом без штрафа",
   "None yet: {n} at the next size": "Пока нет: {n} при следующем размере",
+  "A low-cost terminal has no jet bridges: its passengers walk to the aircraft": "У лоукост-терминала нет телетрапов: пассажиры идут к самолёту пешком", // context: why a stand at a low-cost terminal cannot get a jet bridge
 };

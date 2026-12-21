@@ -18,10 +18,13 @@
 // (2026-12-20, the owner: "a large terminal draws its own galleries and jet bridges, and the stands have their own jet bridges too") no terminal
 // draws a jet bridge or a pier of its own any more: the stands' bridges and a large terminal's piers grow with the stands built on its apron
 // reserve (render/traffic.js, sim/terminal.js piers), and the plots are shallower (the reserve, RES_ROWS rows, lies outside them).
+// (2026-12-21) A small or medium terminal whose stands have jet bridges draws a front gallery (`front`): a low glazed corridor along its airside
+// edge over the span of the bridges, joined to the hall by short links where the hall stands back on its lawn — the bridges stand against its face.
 // A model in its own frame (render/art.js › scene): `a` along the airside edge (0..W), `b` from the airside (0)
 // to the landside (H). Owner: session 1 · track B; interior, zones and snow session 2 · art track.
 //
-//   TerminalArt.draw(c, o)     o = { kind, size, w, h, dir, palette, stage, from, night, variant, snow }
+//   TerminalArt.draw(c, o)     o = { kind, size, w, h, dir, palette, stage, from, night, variant, snow, front }; front: [a0, a1] along the
+//                              airside edge (this frame) the front gallery spans, or null (render/traffic.js frontSpan)
 //   TerminalArt.height(o)      px above the ground the drawing reaches (the roofless view stays under it)
 //   TerminalArt.interior(c, o) the roofless view: o as draw, plus counters / lanes / booths: { installed, open }
 //                              (default half installed, all open; lcc booths 0), shops: [brand descriptor or id |
@@ -80,7 +83,7 @@ const TerminalArt = (() => {
   }
 
   // the plot: the reserve lawn and its fence, the kerb, the sign board (all 'fixed': there while the terminal is built)
-  function plot(S, kind, size, pal) {
+  function plot(S, kind, size, pal, front) {
     const { w: W, h: H } = PLOTS[kind], bL = H - KERB, B = bounds(rects(kind, size));
     const was = S.role('fixed');
     S.ground(0, 0, W, bL, pal.lawn);
@@ -94,7 +97,7 @@ const TerminalArt = (() => {
       const e = 0.04, gaps = walkways(kind, size).map((a) => [a - 0.09, a + 0.09]);
       // the airside fence, broken where a walkway or a bridge crosses it
       let a = e;
-      const stops = gaps.concat(B[1] < 0.35 ? [[B[0] - 0.02, B[2] + 0.02]] : []).sort((p, q) => p[0] - q[0]);
+      const stops = gaps.concat(B[1] < 0.35 ? [[B[0] - 0.02, B[2] + 0.02]] : [], front ? [[front[0] - 0.02, front[1] + 0.02]] : []).sort((p, q) => p[0] - q[0]);
       const seg = [];
       for (const [g0, g1] of stops) { if (g0 > a + 0.05) seg.push([a, g0]); a = Math.max(a, g1); }
       if (a < W - e - 0.05) seg.push([a, W - e]);
@@ -265,6 +268,33 @@ const TerminalArt = (() => {
   }
 
   const BUILD = { dom, intl, lcc };
+
+  // ---------- the front gallery of a small or medium terminal (2026-12-21) ----------
+  // Along the airside edge over [a0, a1] (b 0 … FRONT_D, the depth of a large terminal's pier, render/traffic.js PIER_HALF), as tall as a pier, in the
+  // kind's materials. A hall whose wall stands at the edge (b0 ≤ FRONT_D) gets only the wings past its ends; one standing back on its lawn gets the whole
+  // gallery and links to its wall (one at a short hall, one near each end of a long one). `size` is the size whose hall stands (the old one while it
+  // grows); `skip` the rects of the new parts being built round it, which no piece may enter.
+  const FRONT_D = 0.24, FRONT_Z = 6;
+  const FRONT_COL = { dom: { wall: DOM.wood, glass: DOM.glass, mull: DOM.woodD, roof: DOM.roof }, intl: { wall: INTL.base, glass: INTL.glass, mull: INTL.mull, roof: INTL.roof },
+    lcc: { wall: LCC.wall, glass: '#7fa7c2', mull: '#5b6168', roof: LCC.roof } };
+  function frontGallery(S, kind, size, front, skip) {
+    const [ha0, hb0, ha1] = rects(kind, size)[0], C = FRONT_COL[kind], h = m(FRONT_Z);
+    const gl = { fill: C.glass, mull: C.mull, step: 0.12, rows: 1 };
+    const piece = (a0, b0, a1, b1) => {
+      if (a1 - a0 < 0.02 || b1 - b0 < 0.02) return;
+      if (skip && skip.some((r) => a0 < r[2] && a1 > r[0] && b0 < r[3] && b1 > r[1])) return;
+      S.box(a0, b0, a1, b1, 0, h, C.wall, { top: C.roof, faces: { all: (w) => { if (w.len > 0.1) w.glass(w.s0 + 0.02, w.s1 - 0.02, h * 0.3, h * 0.82, gl); } } });
+    };
+    const [lo, hi] = front;
+    if (hb0 <= FRONT_D) {
+      if (lo < ha0) piece(lo, 0, Math.min(hi, ha0), FRONT_D);
+      if (hi > ha1) piece(Math.max(lo, ha1), 0, hi, FRONT_D);
+      return;
+    }
+    const links = ha1 - ha0 > 3 ? [ha0 + 0.4, ha1 - 0.4] : [(ha0 + ha1) / 2];
+    piece(Math.min(lo, links[0] - 0.12), 0, Math.max(hi, links[links.length - 1] + 0.12), FRONT_D);
+    for (const a of links) piece(a - 0.12, FRONT_D, a + 0.12, hb0);
+  }
 
   // ---------- the roofless terminal (spec/contracts.md § 7) ----------
   // The places of each size (SPEC.md › Sizes; data/terminals.js TERMINALS when it is loaded): check-in counters,
@@ -688,7 +718,8 @@ const TerminalArt = (() => {
     o = o || {};
     // CONTRACT: the plot comes from the kind (contracts § 1); o.w / o.h are the same numbers, swapped at dir 1, 3
     const S = Art.scene({ dir, W: P0.w, H: P0.h, stage: o.stage, night: o.night, variant: o.variant || 0, snow: o.snow, snowGround: pal.snowGround });
-    plot(S, kind, size, pal);
+    const front = Array.isArray(o.front) && o.front.length === 2 && o.front[1] > o.front[0] ? o.front : null;
+    plot(S, kind, size, pal, front);
     if (growing) {
       // the old building stays as it was (its inside shown in the roofless view); the new parts are built round it
       S.role('fixed');
@@ -699,10 +730,12 @@ const TerminalArt = (() => {
       S.dirt();
       BUILD[kind](S, size, { pal });
       S.cut(null);
+      if (front && o.from < 2) { S.role('fixed'); frontGallery(S, kind, o.from, front, rects(kind, size)); S.role('struct'); }
       if (open) furnish(S, plan(kind, o.from, o), o, pal, 'fixed');
     } else {
       S.dirt();
       BUILD[kind](S, size, { pal, open });
+      if (front && size < 2) frontGallery(S, kind, size, front, null);
       if (open) furnish(S, plan(kind, size, o), o, pal, 'struct');
     }
     return S;

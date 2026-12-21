@@ -20,11 +20,12 @@
 // 6. The offers: no crowd with the stands light; the C stands past OFFER_SLOW_LOAD → "Airlines ask half as often", offers only every
 //    2 × AIRLINE_OFFER_MONTHS; past OFFER_STOP_LOAD → none (maybeOffer null), holdBack kind 'crowd', "Who comes if…" says "Waiting: the stands are full".
 // 7. An unhappy airline in a short terminal moves to an empty one of its kind at night (AIRLINE_MOVES_MONTH), a happy one in a terminal with room stays.
+// 8. (2026-12-21) A jet bridge: allowed on a domestic terminal's stand, refused on a low-cost one's with the reason (bridgeBarred), Buy all buys none there.
 // Prints each failed check; exits 1 on any failure.
 //
 //   node sky-hub/tools/edge-check.js          (a few seconds)
 // Run it after changing sim/stands.js (edge, list, nose), sim/terminal.js (the reserve), sim/reserve.js, sim/facing.js (standZone), data/terminals.js
-// (edge, gates), the offers (Airlines.maybeOffer, crowd, holdBack) or Airlines.month's moves.
+// (edge, gates), the offers (Airlines.maybeOffer, crowd, holdBack), Airlines.month's moves or the jet bridge's upgradeCheck.
 
 const { load } = require('./sim-files');
 
@@ -259,6 +260,24 @@ R(START + ' Cheats.rank(3); Month.skip(); game.offer = null; Cheats.offer(); Act
     check(s.shortBefore, 'the first terminal is short with the airline\'s flights', s);
     check(s.now === s.t2 || s.term2 === s.t2, 'the unhappy airline moved (or split) to the empty terminal of its kind', s);
   }
+}
+
+// ── 8. (2026-12-21) no jet bridge at a low-cost terminal: its stand's bridge is refused with the reason, Buy all offers none; a domestic one's is sold ──
+console.log('-- 8. jet bridges by kind --');
+R(START + ' Cheats.rank(3);');
+{
+  const s = J(`(() => {
+    const t = game.buildings.find((b) => b.type === 'terminal');
+    const dom = Stands.list().find((st) => st.term === t.id);
+    const domOk = upgradeCheck(dom.b, 'bridge').ok;
+    t.kind = 'lcc'; run.netVersion++;
+    const lc = upgradeCheck(dom.b, 'bridge'), plan = Stands.bridgePlan(t.id, Infinity), act = Actions.bridges(t.id, Infinity);
+    t.kind = 'dom'; run.netVersion++;
+    return { domOk, lcc: lc.ok, reason: lc.reason, plan: plan.n, act: !!act.ok, bridges: game.buildings.filter((b) => b.up && b.up.bridge).length };
+  })()`);
+  check(s.domOk, 'a stand at a domestic terminal may have a jet bridge', s);
+  check(!s.lcc && /low-cost terminal has no jet bridges/.test(s.reason || ''), 'a stand at a low-cost terminal is refused a jet bridge, with the reason', s);
+  check(s.plan === 0 && !s.act && s.bridges === 0, 'the terminal card\'s Buy all buys none at a low-cost terminal', s);
 }
 
 console.log('\n' + (fails.length ? fails.length + ' FAIL' : 'all ok'));

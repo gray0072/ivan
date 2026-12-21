@@ -171,7 +171,7 @@ const Cards = (() => {
       html += '</div>';
     }
     // (round 6 · group 3) a stand without a jet bridge says what the bridge would do, before its button
-    if (/^stand/.test(b.type) && !b.build && !(b.up && b.up.bridge)) html += '<div class="biCard">' + BuildInfoUI.bridgeHtml() + '</div>';
+    if (/^stand/.test(b.type) && !b.build && !(b.up && b.up.bridge) && !bridgeBarred(b)) html += '<div class="biCard">' + BuildInfoUI.bridgeHtml() + '</div>';
     // the buttons
     html += '<div class="acts">';
     if (b.type === 'runway' && !b.build && wear(b) >= WORN_SHOW) {
@@ -217,6 +217,7 @@ const Cards = (() => {
     for (const k in ups) {
       const u = ups[k], c = upgradeCheck(b, k);
       if (u.size !== undefined && b.size < u.size) continue;   // (the refit waits for a bigger size)
+      if (k === 'bridge' && !c.level && bridgeBarred(b)) continue;   // (2026-12-21) no jet bridge at a low-cost terminal
       if (k === 'refit' && best && best.kind === 'refit') continue;   // (it is the card's best action, at the top)
       const lvl = u.max > 1 ? ' (' + c.level + ' / ' + u.max + ')' : '';
       if (c.level >= u.max) { html += '<p class="fine">✔ ' + tr(u.name) + lvl + '</p>'; continue; }

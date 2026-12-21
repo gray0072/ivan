@@ -111,7 +111,11 @@ const Traffic = (() => {
   // ---------- jet bridges ----------
   // where a stand's bridge stands: its rotunda just outside the terminal's airside edge, beside the aircraft's nose on
   // its left (the door side), and its rest heading. Cached until the network changes.
-  let bridgeGeo = { v: -1, n: -1, list: [] };
+  // (2026-12-21) It sorts in the back-to-front list from a point BRIDGE_SORT tiles from the rotunda towards the aircraft: the rotunda's own point stood
+  // 0.03 tile off a pier's wall, its box overlapped the pier's, and the order fell back to the sum of the corners — a bridge behind a pier came out
+  // over it, one in front of it was hidden under it.
+  const BRIDGE_SORT = 0.1;
+  let bridgeGeo = { src: null, list: [] };
   const TYPICAL = { C: 'a320', E: 'a330', F: 'a388' };
   function doorAt(st, type) {
     const d = AircraftArt.door(type), h = st.hdg;
@@ -119,49 +123,77 @@ const Traffic = (() => {
     return { u: st.u + (fwd[0] * d.y + right[0] * d.x) / TILE_M, v: st.v + (fwd[1] * d.y + right[1] * d.x) / TILE_M, z: d.z };
   }
   // (2026-12-20) where a contact stand's people go in: its gate's door — on the terminal's front (the edge of its plot), on the side of its gate's
-  // pier (a C stand in a large terminal's gate, facing the pier), or at the pier's head (an E / F stand there) — beside the aircraft's nose on its left
+  // pier (a C stand in a large terminal's gate, facing the pier), or at the pier's head (an E / F stand there) — beside the aircraft's nose on its left.
+  // (2026-12-21) On the front it stands just off the plot's edge, against the face of the front gallery (TerminalArt's `front`, frontSpan below).
   function gatePoint(st) {
     const T = run.byId.get(st.term);
     if (!T) return null;
     const e = Stands.edge(st.b), pier = e && e.gate >= 0 && T.kind !== 'lcc' && Terminal.edgeSize(T) === 2;
     const half = st.b.w / 2, h = st.hdg, nose = [Math.cos(h), Math.sin(h)], left = [Math.sin(h), -Math.cos(h)];
     // along the nose: the front's line a little out on the apron, the pier's wall, or the pier's head; across it: the door's side, none at a head
-    const head = pier && st.code !== 'C', fwd = half - (pier && !head ? PIER_HALF + 0.03 : head ? 0.04 : 0.1), side = head ? 0.12 : half * 0.86;
-    return { u: st.u + nose[0] * fwd + left[0] * side, v: st.v + nose[1] * fwd + left[1] * side, pier };
+    const head = pier && st.code !== 'C', fwd = half - (pier && !head ? PIER_HALF + 0.03 : head ? 0.04 : 0.03), side = head ? 0.12 : half * 0.86;
+    return { u: st.u + nose[0] * fwd + left[0] * side, v: st.v + nose[1] * fwd + left[1] * side, pier, nose };
   }
   function bridges() {
     if (!has('AircraftArt') || !has('VehicleArt')) return [];
     const list = Stands.list();
-    if (bridgeGeo.v === run.netVersion && bridgeGeo.n === list.length && bridgeGeo.list.every((g) => g.st === Stands.get(g.st.id))) return bridgeGeo.list;
+    // (2026-12-21) Stands.list() hands out the same array until a stand, a link or a terminal's open size changes (a bridge bought bumps the links too)
+    if (bridgeGeo.src === list) return bridgeGeo.list;
     const out = [];
     for (const st of list) {
       if (!st.bridge) continue;
       const p = gatePoint(st);
       if (!p) continue;
       const rest = doorAt(st, TYPICAL[st.code]);
-      out.push({ st, u: p.u, v: p.v, rest, restHdg: Math.atan2(rest.v - p.v, rest.u - p.u), restLen: Math.hypot(rest.u - p.u, rest.v - p.v) });
+      out.push({ st, u: p.u, v: p.v, su: p.u - p.nose[0] * BRIDGE_SORT, sv: p.v - p.nose[1] * BRIDGE_SORT, rest, restHdg: Math.atan2(rest.v - p.v, rest.u - p.u), restLen: Math.hypot(rest.u - p.u, rest.v - p.v) });
     }
-    bridgeGeo = { v: run.netVersion, n: list.length, list: out };
+    bridgeGeo = { src: list, list: out };
     return out;
+  }
+  // (2026-12-21) The front gallery of a small or medium terminal: the span of its airside edge its jet bridges stand along, [a0, a1] in TerminalArt's
+  // frame (a along the airside edge, turned with dir: the reserve's `a` at dir 0, 1, mirrored at 2, 3), or null with no bridge there. A small or
+  // medium hall is shorter than the edge its size opens and stands back from it on its lawn (render/terminals.js rects), so a bridge on the plot's
+  // edge stood on the grass joined to nothing; TerminalArt draws a glazed gallery along the edge over this span, joined to the hall.
+  function frontSpan(T) {
+    if (!T || T.type !== 'terminal' || !T.id || !game || Terminal.edgeSize(T) === null || Terminal.edgeSize(T) >= 2) return null;
+    let lo = Infinity, hi = -Infinity;
+    for (const g of bridges()) {
+      if (g.st.term !== T.id) continue;
+      const a = T.dir === 0 || T.dir === 2 ? g.u - T.x : g.v - T.y;
+      lo = Math.min(lo, a); hi = Math.max(hi, a);
+    }
+    if (lo > hi) return null;
+    const L = Terminal.edgeLen(T), r = (x) => Math.round(Math.max(0.04, Math.min(L - 0.04, x)) * 100) / 100;
+    const s = [r(lo - 0.16), r(hi + 0.16)];
+    return T.dir >= 2 ? [r(L - s[1]), r(L - s[0])] : s;
   }
 
   // ---------- the piers of the large terminals (2026-12-20) ----------
   // One a gate with a stand in it (sim/terminal.js Terminal.piers): a glazed corridor on the line between the gate's two columns, from the terminal's
-  // front out to its farthest stand; cut in tiles, each its own box in the back-to-front list. Cached until the network or the stands change.
+  // airside wall out to its farthest stand; cut in tiles, each its own box in the back-to-front list. Cached until the network or the stands change.
+  // (2026-12-21: "the gallery is drawn over the terminal") The first segment is drawn from the hall's wall, which stands a little inside the plot
+  // (render/terminals.js rects: the lawn strip at b < b0), but it sorts from the plot's edge: a sort box reaching into the plot overlapped the
+  // terminal's own, the order fell back to the sum of the corners, and a pier behind the hall (dir 0, 3) far along its edge came out over its roof.
   const PIER_HALF = 0.12, PIER_Z = 6;
   const PIER_COL = { dom: { wall: '#c99a62', glass: '#86aec4', roof: '#6c7277' }, intl: { wall: '#9fb8c8', glass: '#7fb0cc', roof: '#dde3e8' } };
   let pierGeo = { v: -1, k: '', list: [] };
+  // how far inside the plot the large hall's airside wall stands (tiles)
+  const wallIn = (kind) => (has('TerminalArt') ? TerminalArt.rects(kind, 2)[0][1] : 0);
   function piers() {
     const list = Stands.list(), key = list.length + ':' + Stands.edgeKey();
     if (pierGeo.v === run.netVersion && pierGeo.k === key) return pierGeo.list;
     const out = [];
+    const box = (c1, c2) => ({ u0: Math.min(c1[0], c2[0]), v0: Math.min(c1[1], c2[1]), u1: Math.max(c1[0], c2[0]), v1: Math.max(c1[1], c2[1]) });
     for (const T of game.buildings) {
       if (T.type !== 'terminal' || T.build) continue;
       for (const p of Terminal.piers(T)) {
         for (let d = 0; d < p.len; d++) {
-          // the segment's corners in the reserve's frame (a along the edge, d out), as a map box
-          const c1 = Terminal.resPoint(T, p.a - PIER_HALF, d - (d === 0 ? 0.05 : 0)), c2 = Terminal.resPoint(T, p.a + PIER_HALF, d + 1 - (d === p.len - 1 ? 0.04 : 0));
-          out.push({ kind: T.kind, u0: Math.min(c1[0], c2[0]), v0: Math.min(c1[1], c2[1]), u1: Math.max(c1[0], c2[0]), v1: Math.max(c1[1], c2[1]), end: d === p.len - 1 });
+          // the segment's corners in the reserve's frame (a along the edge, d out), as a map box: drawn (from the wall) and sorted (from the edge)
+          const d1 = d + 1 - (d === p.len - 1 ? 0.04 : 0), c2 = Terminal.resPoint(T, p.a + PIER_HALF, d1);
+          const g = box(Terminal.resPoint(T, p.a - PIER_HALF, d === 0 ? -wallIn(T.kind) : d), c2);
+          g.sort = box(Terminal.resPoint(T, p.a - PIER_HALF, d), c2);
+          g.kind = T.kind; g.end = d === p.len - 1;
+          out.push(g);
         }
       }
     }
@@ -393,12 +425,12 @@ const Traffic = (() => {
     // the piers of the large terminals
     for (const g of piers()) {
       if (!onScreenAt((g.u0 + g.u1) / 2, (g.v0 + g.v1) / 2, 0, 60)) continue;
-      add(g.u0, g.v0, g.u1, g.v1, () => drawPier(o.c, g));
+      add(g.sort.u0, g.sort.v0, g.sort.u1, g.sort.v1, () => drawPier(o.c, g));
     }
     // the jet bridges (folded at night)
     for (const g of bridges()) {
       if (!onScreenAt(g.u, g.v, 0, 40)) continue;
-      pt(g.u, g.v, () => drawBridge(o.c, g, t));
+      pt(g.su, g.sv, () => drawBridge(o.c, g, t));
     }
     if (!game.day || game.phase !== 'day') { carsOnly(add, o); return; }
     // the aircraft on the ground
@@ -579,6 +611,6 @@ const Traffic = (() => {
   // a stand whose jet bridge is drawn here (a working stand); others keep render/airport.js's plain one
   function hasBridge(id) { return bridges().some((g) => g.st.id === id); }
 
-  return { objects, airShadows, air, drawInside, pick, ghost, tick, clear, flights, livery, planeSprite, hasBridge,
+  return { objects, airShadows, air, drawInside, pick, ghost, tick, clear, flights, livery, planeSprite, hasBridge, frontSpan,
     get time() { return animT; }, get lit() { return lit; } };
 })();

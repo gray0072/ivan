@@ -368,7 +368,11 @@ const Airport = (() => {
   // the drawing's options for a building b (or a ghost: { type, kind, x, y, w, h, dir }) with stage and night
   function artOpts(b, stage, night) {
     const o = { w: b.w, h: b.h, dir: b.dir || 0, palette: Ground.palette(), variant: b.variant || 0, stage: stage === undefined ? null : stage, night: !!night, snow: Ground.snow };
-    if (b.type === 'terminal') { o.kind = b.kind; o.size = b.size || 0; o.from = b.build && b.build.from !== undefined ? b.build.from : null; }
+    if (b.type === 'terminal') {
+      o.kind = b.kind; o.size = b.size || 0; o.from = b.build && b.build.from !== undefined ? b.build.from : null;
+      // (2026-12-21) the front gallery along the jet bridges of a small or medium terminal (render/traffic.js frontSpan)
+      o.front = typeof Traffic !== 'undefined' && Traffic.frontSpan ? Traffic.frontSpan(b) : null;
+    }
     if (b.type === 'fire') o.engines = fireEngines(b);    // (round 10) the trucks it has, on the apron in front (a ghost or a new station: none)
     return o;
   }
@@ -396,7 +400,7 @@ const Airport = (() => {
     const q = stage === null || stage === undefined ? null : Math.round(stage * 12) / 12;
     const o = artOpts(b, q, night);
     const key = 'b:' + game.country + ':' + b.type + ':' + (o.kind || '') + (o.size || 0) + ':' + o.w + 'x' + o.h + ':' + o.dir + ':' + o.variant + ':' +
-      (q === null ? '-' : q) + ':' + (o.from === null || o.from === undefined ? '-' : o.from) + (o.engines !== undefined ? ':e' + o.engines : '') + (night ? ':n' : '');
+      (q === null ? '-' : q) + ':' + (o.from === null || o.from === undefined ? '-' : o.from) + (o.engines !== undefined ? ':e' + o.engines : '') + (o.front ? ':f' + o.front.join('-') : '') + (night ? ':n' : '');
     return Iso.sprite(o.snow ? key + ':s' + o.snow : key, b.w, b.h, artHeight(b.type, o) + 4, (g) => {
       if (hasArt(b.type)) { if (b.type === 'terminal') TerminalArt.draw(g, o); else StructureArt.draw(g, b.type, o); }
       else fallbackBox(g, b.w, b.h, b.type);
@@ -462,7 +466,7 @@ const Airport = (() => {
     if (typeof TerminalArt === 'undefined' || !TerminalArt.interior) return sprite(b, stage, night);
     const q = stage === null || stage === undefined ? null : Math.round(stage * 12) / 12;
     const o = interiorOpts(b, night, q);
-    const key = 'in:' + game.country + ':' + interiorKey(b, o) + ':' + o.variant + ':' + (q === null ? '-' : q) + (night ? ':n' : '');
+    const key = 'in:' + game.country + ':' + interiorKey(b, o) + ':' + o.variant + ':' + (q === null ? '-' : q) + (o.front ? ':f' + o.front.join('-') : '') + (night ? ':n' : '');
     return Iso.sprite(o.snow ? key + ':s' + o.snow : key, b.w, b.h, artHeight('terminal', o) + 4, (g) => TerminalArt.interior(g, o), undefined, key);
   }
 

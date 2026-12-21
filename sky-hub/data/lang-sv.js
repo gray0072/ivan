@@ -2343,4 +2343,5 @@ const TEXT_SV = {
   "Bus gates": "Bussgater", // context: a row of the terminal's card: gate rooms from which passengers ride an apron bus to a remote stand
   "{n} at once: flights at remote stands board by bus with no penalty": "{n} samtidigt: flyg på fjärrplatser går ombord med buss utan avdrag",
   "None yet: {n} at the next size": "Inga än: {n} vid nästa storlek",
+  "A low-cost terminal has no jet bridges: its passengers walk to the aircraft": "En lågpristerminal har inga flygbryggor: passagerarna går till flygplanet", // context: why a stand at a low-cost terminal cannot get a jet bridge
 };

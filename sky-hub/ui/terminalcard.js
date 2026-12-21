@@ -87,7 +87,7 @@ const TerminalCard = (() => {
     // (2026-12-20) the bus gates: flights at remote stands that board by bus from a gate room, with no penalty for the remote stand
     const bg = Stands.busGates(b), bgNext = b.size < 2 ? TERMINALS[b.kind][b.size + 1].busGates || 0 : 0;
     if (bg || bgNext) h += row(tr('Bus gates'), bg ? tr('{n} at once: flights at remote stands board by bus with no penalty', { n: bg }) : tr('None yet: {n} at the next size', { n: bgNext }));
-    if (next.length && BUILDINGS.standC.upgrades.bridge.unlock <= game.rank) {
+    if (next.length && b.kind !== 'lcc' && BUILDINGS.standC.upgrades.bridge.unlock <= game.rank) {     // (2026-12-21: a low-cost terminal has none)
       const lack = Stands.bridgePlan(b.id, Infinity).room, lackEF = next.filter((s) => !s.bridge && s.code !== 'C').length;
       // (2026-12-20, the owner: "buy all the jet bridges at once if the money is there, or show when it is not") "Buy all (N)" is always beside Buy 1 here
       if (lack) h += buyStep((n) => Stands.bridgePlan(b.id, n), (n) => 'bridges:' + (n === Infinity ? 'all' : n),

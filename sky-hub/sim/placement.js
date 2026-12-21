@@ -1066,6 +1066,12 @@ function isContactStand(b) {
   const e = Stands.edge(b);
   return !!(e && (e.open || e.built));
 }
+// (2026-12-21) why stand b can never have a jet bridge, or null: a low-cost terminal has none (spec/building.md › Kinds: its people walk to the aircraft,
+// and it draws no pier to hang one on) — its stands' cards and the terminal's card do not offer one
+function bridgeBarred(b) {
+  const e = b && STAND_TYPES[b.type] ? Stands.edge(b) : null;
+  return e && e.t.kind === 'lcc' ? tr('A low-cost terminal has no jet bridges: its passengers walk to the aircraft') : null;
+}
 
 // the price of upgrade u of building b: its own, or (a terminal's refit) a share of the terminal's price at its size, dearer by half
 // for each level bought
@@ -1086,6 +1092,7 @@ function upgradeCheck(b, key) {
   if (lock) needs.push(lock);
   if (u.after && !(b.up && b.up[u.after])) needs.push(tr('Needs {name} first', { name: tr(BUILDINGS[b.type].upgrades[u.after].name) }));
   if (u.contact && !isContactStand(b)) needs.push(tr('Only on a stand next to a terminal'));
+  if (key === 'bridge' && bridgeBarred(b)) needs.push(bridgeBarred(b));
   if (game.money < cost) needs.push(tr('Not enough money'));
   if (needs.length) return placeResult(false, cost, needs[0], [], [], Object.assign(extra, { needs }));
   return placeResult(true, cost, null, [], [], extra);
