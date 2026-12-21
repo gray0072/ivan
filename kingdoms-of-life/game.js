@@ -8,8 +8,11 @@
 // + and − zoom, Space / Enter the safe default; Shift + a letter cheats only with ?cheats), the Leader's walk step by
 // step (one sim/leader.js step every STEP_MS, animated by render/adventure.js), the game's events turned into toasts
 // and pop-ups, and the saves (after every day, on hiding the page, on closing). A walk that ends next to a neutral
-// opens the confirm card of the battle (or the weak neutral swims away); during a battle the taps, the keys and the
-// frames go to ui/battle.js, and a game loaded mid-battle goes back into it. The rules live in sim/, the screens in
+// opens the confirm card of the battle (or the weak neutral swims away), one that ends on a free settlement site opens
+// its card (found a settlement); a path planned through a biome some stacks cannot live in says what it costs and the
+// way out; a hunter that swam up to a Leader in the night opens its forced battle; the week's start is one window
+// (the mutation of the week, ui/evolution.js); during a battle the taps, the keys and the frames go to ui/battle.js,
+// and a game loaded mid-battle goes back into it. The rules live in sim/, the screens in
 // ui/. There is no frame loop at rest: render/adventure.js draws on demand.
 
 const CHEATS_ON = /[?&]cheats(=|&|$)/.test(location.search);
@@ -29,6 +32,22 @@ const Play = (() => {
     HUD.show(true);
     Render.dirty();
     if (G.battle) BattleUI.resume();
+    else hunterAttack();
+  }
+  // a hunter swam up to a Leader in the night: its battle cannot be put off (sim/hunters.js)
+  function hunterAttack() {
+    const a = pendingHunterAttack();
+    if (!a) return false;
+    Camera.centerOn(a.n.x, a.n.y, true);
+    UI.open('fight', { n: a.n, forced: true });
+    return true;
+  }
+  // the camera on a tile, with the tap ring (a toast that leads to its place)
+  function showTile(x, y) {
+    if (BattleUI.on) return;
+    UI.closeAll(true);
+    Camera.centerOn(x, y, true);
+    Render.tapRing(x, y);
   }
   function newGame(kingdom, difficulty) {
     Save.clear();
@@ -78,6 +97,8 @@ const Play = (() => {
   // a walk ended next to a neutral: it swims away from a much stronger army, or the battle's confirm card opens
   function arrive(l) {
     const n = zoneAt(l.x, l.y);
+    const site = siteAt(l.x, l.y);
+    if (!n && site && !colonyAt(l.x, l.y)) { UI.open('object', { obj: site }); return; }
     if (!n || G.battle) return;
     if (fleesFrom(n, l)) {
       letFlee(n);
@@ -114,9 +135,26 @@ const Play = (() => {
     if (!passable(t.x, t.y)) { UI.open('biome', { x: t.x, y: t.y }); return; }
     const p = planPath(l, t.x, t.y);
     Render.invalidatePath();
-    if (obj) { UI.open('object', { obj }); return; }
     if (col) { UI.open('colony', { col }); return; }
+    if (obj) { UI.open('object', { obj }); return; }
     if (!p) UI.toast(tr('No way there'));
+    else travelNote(l, p);
+  }
+
+  // a path through a biome some stacks of the army cannot live in (spec/evolution.md › Travel): what it costs there and
+  // the way out — the Nest whose Evolution gives the condition (a toast that leads to it)
+  function travelNote(l, p) {
+    const st = p.steps.find((s) => !armyCanLive(l.army, condAt(s.x, s.y)));
+    if (!st) return;
+    const cond = condAt(st.x, st.y), biome = biomeAt(st.x, st.y), bad = l.army.filter((s) => !canLive(s, cond));
+    const k = ECOLOGY_MOVE_MULT[l.skills.ecology || 0];
+    let text = tr('{units} cannot live in the {biome} {cond}:', { units: bad.map((s) => Txt.stack(s)).join(', '), biome: Txt.biome(biome), cond: Txt.cond(cond) }) + ' ' +
+      (k > 1 ? tr('the way there costs × {k}, and in a battle there they get {s} Speed and {d} Defence.', { k: fmtDec(k), s: '−' + -NOTOL_SPEED, d: '−' + -NOTOL_DEF })
+        : tr('in a battle there they get {s} Speed and {d} Defence.', { s: '−' + -NOTOL_SPEED, d: '−' + -NOTOL_DEF }));
+    const w = wayToLive(cond);
+    if (w && w.kind === 'evolve') text += ' ' + tr('Open the variant in the {b}\'s Evolution.', { b: Txt.building('nest' + w.tier) });
+    else if (w) text += ' ' + tr('Hire {unit} in the {b}.', { unit: Txt.stack({ u: w.u, v: w.v }), b: Txt.building('nest' + w.tier) });
+    UI.toast(text, 'warn', w ? () => ColonyUI.go(w.kind === 'evolve' ? { kind: 'evolve', tier: w.tier } : { kind: 'build', key: 'nest' + w.tier }) : () => UI.open('biome', { x: st.x, y: st.y }));
   }
   function longPress(x, y) {
     if (!G || Start.visible || BattleUI.on) return;
@@ -144,6 +182,7 @@ const Play = (() => {
     }
     HUD.update();
     Render.invalidatePath();
+    hunterAttack();
   }
 
   function nextLeaderBtn() {
@@ -192,7 +231,7 @@ const Play = (() => {
     if (!BattleUI.on) { HUD.update(); Render.reset(); }
   }
 
-  return { start, newGame, continueGame, toStart, goTo, tap, longPress, endDay, nextLeaderBtn, key, onFrame, arrive, get walking() { return walking; } };
+  return { start, newGame, continueGame, toStart, goTo, tap, longPress, endDay, nextLeaderBtn, key, onFrame, arrive, showTile, hunterAttack, get walking() { return walking; } };
 })();
 
 // ---------- the game's events → messages ----------
@@ -219,15 +258,19 @@ GameEvents.on('visited', ({ res }) => {
   else if (res.kind === 'whirlpool') UI.toast(tr('The whirlpool threw your Leader out at its pair.'));
 });
 GameEvents.on('hired', ({ unit, n, to }) => UI.toast(tr('Hired {n} {unit}', { n, unit: Txt.unit(unit) }) + ' — ' + (to.leader ? tr('to the army') : tr('to the garrison')), 'good'));
-GameEvents.on('weekStart', ({ breath }) => {
-  if (breath && breath.breath < 0) UI.toast(tr('Breathing took {n} % of the planet\'s oxygen this week.', { n: fmtDec(-breath.breath, 2) }));
-});
+
 GameEvents.on('skill', ({ leader, skill, level }) => UI.toast(tr('{name} learned {skill} {lvl}', { name: tr(leader.name), skill: tr(SKILLS[skill].name), lvl: ['I', 'II', 'III'][level - 1] }), 'good'));
 GameEvents.on('levelUp', ({ leader, stat }) => UI.toast(tr('{name} reached level {n}: +1 {stat}', { name: tr(leader.name), n: leader.level, stat: tr(STAT_NAMES[stat]) }), 'good'));
-GameEvents.on('weekStart', ({ week }) => {
-  let text = tr('Week {n} begins: neutrals grew stronger.', { n: week });
-  if (week === HUNTER_START_WEEK && G.neutrals.some((n) => n.hunter)) text += ' ' + tr('Hunters came out!');
-  UI.toast(text, 'warn');
+// a new week: one window (the mutation of the week, the hunters, the neutrals, the breathing)
+GameEvents.on('weekStart', (out) => EvoUI.weekPopup(out));
+GameEvents.on('evolved', ({ tier, unit, kind }) => UI.toast(tr('Evolution! The {b} raises {unit} now.', { b: Txt.building('nest' + tier), unit: Txt.stack({ u: unit, v: kind }) }), 'good'));
+GameEvents.on('settled', ({ colony }) => UI.toast(tr('A settlement in the {biome}: +{n} C a day.', { biome: Txt.biome(biomeAt(colony.x, colony.y)), n: SETTLE_C }), 'good'));
+// the hunters' night: each line leads to its place
+GameEvents.on('sourceLost', ({ obj }) => UI.toast(tr('A hunter took your {src}: beat it to get it back.', { src: tr(obj.name) }), 'warn', () => Play.showTile(obj.x, obj.y)));
+GameEvents.on('hunterRaid', (r) => {
+  const where = { biome: Txt.biome(r.biome), unit: Txt.unit(r.unit) };
+  if (r.won) UI.toast(tr('Your settlement in the {biome} beat a hunter ({unit}).', where), 'good', () => { const c = colonyById(r.colony); Play.showTile(r.x, r.y); if (c) UI.open('colony', { col: c }); });
+  else UI.toast(tr('A hunter ({unit}) destroyed your settlement in the {biome}.', where), 'warn', () => Play.showTile(r.x, r.y));
 });
 
 // ---------- boot ----------
@@ -254,7 +297,7 @@ GameEvents.on('weekStart', ({ week }) => {
     if (m) { UI.open('molecule', { k: m.dataset.mol }); return; }
     const b = e.target.closest('.chip');
     if (!b) return;
-    const view = { cDay: 'threat', cCat: 'threat', cSurv: 'threat', cStock: 'stock', cMol: 'stock', cO2: 'air' }[b.id];
+    const view = { cDay: 'threat', cCat: 'threat', cSurv: 'survival', cStock: 'stock', cMol: 'stock', cO2: 'air' }[b.id];
     if (view) UI.open(view);
   });
   $('menuBtn').addEventListener('click', () => UI.open('menu'));

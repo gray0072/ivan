@@ -22,7 +22,7 @@
 
 One step, with no separate building:
 
-1. A Nest's card has an **Evolution** button: open a variant of the developed form for **DNA**. The second variant costs 1.5 times as much as the first.
+1. A Nest's card has an **Evolution** button: open a variant of the developed form for **DNA**. The second variant costs 1.5 times as much as the first (whichever kind was opened first: the price is by order, not by kind). The panel shows both variants side by side — what each changes (the conditions it tolerates and the biomes it can live in now and after the catastrophe, or its combat numbers) — the price, and a table of the base form against both variants. The Genetics skill of the best Leader takes its share off. The Nest of the level must be built in some colony; the O₂ gate of levels 4–5 still applies to hiring.
 2. After the first evolution the Nest raises **only the developed form** (in its opened variants). The developed form costs 30 % more than the base form. So a level has at most two kinds of stacks.
 3. **Stacks that are already alive do not change.** An adult trilobite does not become cold tolerant: new generations change. Stacks of different variants are different populations of one species, and they do not merge in an army.
 
@@ -38,7 +38,7 @@ Point 3 is a real lesson: evolution happens in populations from generation to ge
 
 ## Mutation of the week: chance and selection
 
-In nature **mutations are random, and the environment chooses**. In the game the player chooses, but there is chance too: at the start of every week there is a **mutation of the week**. A random variant not yet opened, of any level, costs half the DNA this week ("Mutation! Trilobites have a gene for cold tolerance: open it for 2 DNA instead of 3"). Mutations of the week start from the second week of chapter 1. The atlas card "Mutations and selection" explains honestly: "In nature nobody chooses genes. They change by chance, and the environment decides who survives. In the game you choose, but the catastrophe will still test you."
+In nature **mutations are random, and the environment chooses**. In the game the player chooses, but there is chance too: at the start of every week there is a **mutation of the week**. A random variant not yet opened, of any level (a level whose Nest is built is preferred, so the offer can be used; never a form of a later era), costs half the DNA this week (rounded up; the pop-up at the week's start names it, and the Nest's Evolution button shows 🎲) ("Mutation! Trilobites have a gene for cold tolerance: open it for 2 DNA instead of 3"). Mutations of the week start from the second week of chapter 1. The atlas card "Mutations and selection" explains honestly: "In nature nobody chooses genes. They change by chance, and the environment decides who survives. In the game you choose, but the catastrophe will still test you."
 
 ## Oxygen and size
 
@@ -46,7 +46,7 @@ Large creatures need planet O₂ (the field `o2`, [life.md](life.md)). While the
 
 ## A creature's era
 
-A creature is available only if it lived within the era of the chapter (the field `era` in `data/units.js`; chapter 1 is the Cambrian and Ordovician, 540–445 million years ago). A chapter covers a whole era, so Cambrian and Ordovician creatures meet in it; the atlas says so. If a developed form appeared later, a grey line takes its place: "Jaekelopterus appears in the Devonian — chapter 2". This keeps a kingdom's line true to the real history of life. `data-check.js` checks it.
+A creature is available only if it lived within the era of the chapter (the field `era` in `data/units.js`; chapter 1 is the Cambrian and Ordovician, 540–445 million years ago). A chapter covers a whole era, so Cambrian and Ordovician creatures meet in it; the atlas says so. If a developed form appeared later, a grey line takes its place: "Jaekelopterus lived later, 400 million years ago: it comes in chapter 2" (on the Nest's row and in the evolution panel; `canEvolve` refuses with `lock: 'era'`). This keeps a kingdom's line true to the real history of life. `data-check.js` checks it.
 
 ## Adaptations
 

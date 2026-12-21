@@ -3,7 +3,9 @@
 // Kingdoms of Life — the battle screens (spec/battle.md, docs/game-ui.md), phone first (873 × 393 in landscape):
 //   - the confirm card `fight` ({ n }): the neutral, the estimate of a few quick battles ("Expected: victory, you lose
 //     about 4 of 28"), then Fight / Quick battle / Back (Back is the keyboard default: rule 10); without an army or
-//     too far away, the refusal and its way out;
+//     too far away, the refusal and its way out; `forced: true` — a hunter attacks (sim/hunters.js): no Back, and
+//     closing the card starts the battle;
+// Toasts wait while a battle is on screen (UI.hold: a new level reached in it, the week's window) and show after its result.
 //   - the battle itself: the field on the canvas (render/battle.js) and the side panel #battle: the order bar, who acts,
 //     the one line of what to do or the forecast of a tapped enemy ("Damage 12–18, killed: 2–3 · Strikes back 4–6"
 //     with the reasons: acid dissolves limestone × 1.5, a predator and its prey × 1.25 — the learning moment), the
@@ -32,6 +34,7 @@ const BattleUI = (() => {
   function begin(neutral, quick) {
     const r = startBattle(selLeader(), neutral);
     if (!r.ok) { UI.toast(Txt.why(r), 'warn'); return r; }
+    UI.hold(true);
     Save.save();
     if (quick) {
       const res = quickResolve();
@@ -46,18 +49,19 @@ const BattleUI = (() => {
   function enter(b) {
     B = b; on = true;
     preview = null; insMode = null; msg = null; askRetreat = false; aiAt = 0; pendingResult = null;
-    UI.closeAll();
+    UI.closeAll(true);
     HUD.show(false);
     $('battle').hidden = false;
     BattleRender.show(B, viewState);
     refresh();
   }
-  function resume() { if (G && G.battle) enter(G.battle); }
+  function resume() { if (G && G.battle) { UI.hold(true); enter(G.battle); } }
   function leave() {
     on = false; B = null;
     $('battle').hidden = true;
     BattleRender.hide();
     HUD.show(true);
+    UI.hold(false);
   }
 
   // what the field shows now (render/battle.js)
@@ -340,15 +344,19 @@ const BattleUI = (() => {
 })();
 
 // ── the confirm card: fight, quick battle or back ──
-UI.views.fight = ({ n }) => {
-  const l = selLeader(), can = canFight(l, n);
+UI.views.fight = ({ n, forced }) => {
+  const fa = forced && pendingHunterAttack();
+  const l = fa ? fa.l : selLeader();
+  if (fa) G.sel = G.leaders.indexOf(l);
+  const can = canFight(l, n);
+  const st0 = { started: false };
   const p = Cards.pic((c, s) => Art.unit(n.army[0].u, c, s / 2, s / 2, s * 0.9, { flip: true }));
   const u = UNITS[n.army[0].u];
-  let html = '<div class="cardHead">' + p + '<div><h2>' + Txt.unit(n.army[0].u) + ' · ' + tr('about {n}', { n: aboutCount(armyCount(n.army)) }) + '</h2><p class="sub">' +
+  let html = '<div class="cardHead">' + p + '<div><h2>' + (forced ? tr('A hunter attacks!') + ' ' : '') + Txt.unit(n.army[0].u) + ' · ' + tr('about {n}', { n: aboutCount(armyCount(n.army)) }) + '</h2><p class="sub">' +
     tr('Level {n}', { n: u.tier }) + ' · ' + Txt.biome(biomeAt(n.x, n.y)) + '</p></div></div>';
   const actions = {
-    fight: () => { UI.close(); BattleUI.begin(n, false); },
-    quick: () => { UI.close(); BattleUI.begin(n, true); },
+    fight: () => { st0.started = true; UI.close(); BattleUI.begin(n, false); },
+    quick: () => { st0.started = true; UI.close(); BattleUI.begin(n, true); },
     capital: () => UI.open('colony', { col: capital() }),
     go: () => { UI.close(); Play.goTo(n.x, n.y); }
   };
@@ -357,6 +365,14 @@ UI.views.fight = ({ n }) => {
       (can.go && can.go.kind === 'colony' ? '<button class="btn primary" data-act="capital">' + tr('Open the capital') + '</button>' : '') +
       (can.go && can.go.kind === 'tile' ? '<button class="btn primary" data-act="go">' + tr('Go next to it') + '</button>' : '') +
       '<button class="btn" data-act="close" data-default>' + tr('Back') + '</button></div>';
+  } else if (forced) {
+    const st = strengthOf(n, l), e = st.est;
+    const exp = e.wins === e.runs ? tr('Expected: victory. You lose about {n} of {m}.', { n: e.lossN, m: e.count }) :
+      e.wins === 0 ? tr('Expected: defeat. They are stronger than your army.') : tr('Hard to say: you win {w} of {r} tries.', { w: e.wins, r: e.runs });
+    html += '<p class="warn">' + tr('{name} stood on its way, and it attacked in the night. In the battle you can still retreat.', { name: esc(tr(l.name)) }) + '</p>';
+    html += '<p class="tone-' + st.tone + '"><b>' + exp + '</b></p>';
+    html += '<div class="decide"><button class="btn primary" data-act="fight" data-default>' + tr('Fight') + '</button>' +
+      '<button class="btn" data-act="quick">' + tr('Quick battle') + '</button></div>';
   } else {
     const st = strengthOf(n, l), e = st.est;
     const exp = e.wins === e.runs ? tr('Expected: victory. You lose about {n} of {m}.', { n: e.lossN, m: e.count }) :
@@ -373,7 +389,9 @@ UI.views.fight = ({ n }) => {
   if (guarded) html += '<p>' + tr('Guards: {what}.', { what: guarded.t === 'source' ? tr(SOURCE_KINDS[guarded.kind].name) : guarded.t === 'blueprint' ? tr('Blueprint: {name}', { name: Txt.mol(guarded.mol) }) : tr(OBJECT_TYPES[guarded.t].name) }) + '</p>';
   if (n.boss) html += '<p class="warn">' + tr('The Master of the Era. Beat it for the ATP blueprint and a star.') + '</p>';
   html += '<p class="fact">' + tr(u.fact) + '</p>';
-  return { html, actions, onOpen: Cards.drawPics };
+  // a forced battle cannot be put off: closing its card starts it
+  const onClose = forced && can.ok ? () => { if (!st0.started && G.neutrals.includes(n)) { st0.started = true; setTimeout(() => BattleUI.begin(n, false), 0); } } : null;
+  return { html, actions, onOpen: Cards.drawPics, onClose };
 };
 
 // ── the result: decision first (Continue), then who died, experience, Marine Snow, one fact ──
@@ -410,6 +428,7 @@ UI.views.battleResult = ({ res, quick }) => {
     const next = toCapital ? { name: 'colony', data: { col: capital() } } : null;
     if (l && l.picks && l.picks.length) setTimeout(() => UI.open('skill', { l, back: next }), 0);
     else if (next) setTimeout(() => UI.open(next.name, next.data), 0);
+    UI.hold(false);
   };
   return {
     html, cls: 'resultWin', onClose: after,

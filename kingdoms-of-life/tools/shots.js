@@ -9,7 +9,10 @@
 // piece, Basic and Advanced, finished by a real touch drag, the big molecules built from blocks) and the Leader card
 // with its artifact molecules; the battle (session 4): the confirm card, the field at the start, a swim marked by a
 // real tap, the attack preview with its pH reason, an instinct refused for want of Sugar, the auto battle mid-way,
-// the result of a win and of a loss (quick battle) and the skill choice. A steps file for tools/cdp.js
+// the result of a win and of a loss (quick battle) and the skill choice; session 5a: the Nests with their Evolution
+// buttons, the evolution panel before and after, a path into a biome the army cannot live in (warning toast), the
+// settlement site card and the settlement window, the survival counter and its list, the week-2 pop-up with the
+// mutation of the week, a hunter on the map with its way, its card, a forced hunter battle and a raid's toast. A steps file for tools/cdp.js
 // (docs/testing.md); it starts from a clean save of this game only (kingdomsOfLife.* keys). Look at every PNG.
 //
 //   node --experimental-websocket tools/cdp.js kingdoms-of-life/tools/shots.js <out-dir>
@@ -207,6 +210,67 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
     await ev(`BattleUI.begin(G.neutrals.find((n) => n.id === 'gEq2'), true); true`);
     await sleep(300);
     await snap('battle-loss-' + lang);
+    await ev(`UI.closeAll(); true`);
+  }
+
+  // ── session 5a: evolution, who can live where, settlements, hunters, the mutation of the week ──
+  const at = (x, y) => `(() => { const l = selLeader(); l.x = ${x}; l.y = ${y}; l.plan = null; reveal(${x}, ${y}, 3); Camera.centerOn(${x}, ${y}, true); Render.reset(); Render.invalidatePath(); HUD.update(); return true; })()`;
+  const toRow = (sel) => ev(`(() => { const r = document.querySelector('#win ${sel}'); if (r) r.scrollIntoView({ block: 'center' }); return !!r; })()`);
+  for (const lang of ['en', 'ru']) {
+    await fresh(lang);
+    // the Nests with their Evolution buttons, the evolution panel, and after opening the cold variant
+    await ev(`(() => { Cheats.buildAll(); G.stock.dna = 20; G.stock.sugar = 100; G.stock.protein = 100; HUD.update(); UI.open('colony'); return true; })()`);
+    await toRow('[data-row^="nest1"]'); await snap('evo-nests-' + lang);
+    await ev(`UI.open('evolve', { tier: 1 }); true`);
+    await snap('evo-panel-' + lang);
+    await scroll(2000); await snap('evo-panel-bottom-' + lang);
+    await ev(`document.querySelector('#win [data-act="evolve"][data-kind="env"]').click(); true`);
+    await sleep(300);
+    await snap('evo-after-' + lang);
+    await ev(`UI.open('colony'); true`);
+    await toRow('[data-row^="nest1"]'); await snap('evo-nests-after-' + lang);
+    // a way into the Cold Sea with trilobites that cannot live there: the orange path and the warning toast
+    await ev(`(() => { UI.closeAll(); Cheats.revealMap(); ${at(6, 8)}; return true; })()`);
+    await sleep(300);
+    await ev(`(() => { const p = Camera.toScreen(8.5, 5.5); Play.tap(p.x, p.y); return true; })()`);
+    await sleep(300);
+    await snap('travel-warn-' + lang);
+    // the settlement site in the Cold Sea, the Leader on it with cold Asaphus: the founding card, then the settlement
+    await ev(`(() => { UI.closeAll(); const s = objectById('siteCold1'), g = guardOf(s); if (g) G.neutrals.splice(G.neutrals.indexOf(g), 1);
+      selLeader().army.push(makeStack('asaphus', 14, 'env')); ${at(10, 1)}; UI.open('object', { obj: s }); return true; })()`);
+    await snap('site-card-' + lang);
+    await ev(`document.querySelector('#win [data-act="settle"]').click(); true`);
+    await sleep(300);
+    await snap('settlement-' + lang);
+    await scroll(2000); await snap('settlement-bottom-' + lang);
+    // the survival counter in the HUD and its list
+    await ev(`UI.closeAll(); true`);
+    await snap('map-survival-' + lang);
+    await ev(`UI.open('survival'); true`);
+    await snap('survival-' + lang);
+    // week 2: the mutation of the week, then the hunters with their ways and tags
+    await ev(`(() => { UI.closeAll(); for (const id of ['srcLime', 'srcUp']) objectById(id).owner = 'player'; Cheats.nextWeek(); HUD.update(); Render.reset(); return true; })()`);
+    await sleep(400);
+    await snap('week-popup-' + lang);
+    await ev(`(() => { UI.closeAll(); const h = activeHunters().find((n) => hunterPlan(n)) || activeHunters()[0]; Camera.centerOn(h.x, h.y, true); Render.reset(); return h.id; })()`);
+    await sleep(500);
+    await snap('map-hunter-' + lang);
+    await ev(`UI.open('neutral', { n: activeHunters().find((n) => hunterPlan(n)) || activeHunters()[0] }); true`);
+    await snap('card-hunter-' + lang);
+    // a Leader on a hunter's way: the night's forced battle
+    await ev(`(() => { UI.closeAll(); const h = activeHunters().find((n) => hunterPlan(n) && hunterPlan(n).steps.length > 1); const st = hunterPlan(h).steps[1];
+      for (const s of selLeader().army) s.n = Math.max(s.n, 20); ${at('st.x', 'st.y')}; Play.endDay(); return h.id; })()`);
+    await sleep(500);
+    await snap('hunter-attack-' + lang);
+    await ev(`document.querySelector('#win [data-act="quick"]').click(); true`);
+    await waitFor(`UI.name === 'battleResult'`, 8000);
+    await ev(`UI.closeAll(); true`);
+    // a hunter next to a weak settlement: the silent battle and its toast that leads to the place
+    await ev(`(() => { UI.closeAll(); const c = G.colonies.find((x) => !x.capital); c.garrison = [makeStack('asaphus', 2, 'env')]; const h = activeHunters()[0] || G.neutrals.find((n) => n.hunter);
+      h.guards = null; h.active = true; h.x = c.x + 1; h.y = c.y + 1; ${at(4, 11)}; Camera.centerOn(c.x, c.y + 2, true); Play.endDay(); return h.id; })()`);
+    await sleep(500);
+    await snap('hunter-raid-' + lang);
+    log('after the raid: ' + await ev(`JSON.stringify({ settlements: G.colonies.length, log: G.hunterLog })`));
     await ev(`UI.closeAll(); true`);
   }
 };

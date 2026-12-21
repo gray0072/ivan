@@ -1,11 +1,11 @@
 'use strict';
 
 // Kingdoms of Life — the day and the week (spec/adventure.md › Day and week, spec/life.md). endDay: the sources and
-// the colonies give atoms, the colony processes run (sim/processes.js), the hunters move (session 5), the
-// day counter goes on, the Leaders get their move points back, a new week starts every DAYS_PER_WEEK days, and the
-// catastrophe comes on G.catDay (sim/chapter.js, session 5). A later file adds itself to a hook by defining the
-// function the hook names (runProcesses, moveHunters, catastrophe): until then the hook does nothing.
-// No DOM: emits `dayEnd`, `weekStart`. Used by game.js (End day), the cheats and the tools.
+// the colonies give atoms, the colony processes run (sim/processes.js), the hunters move (sim/hunters.js), the
+// day counter goes on, the Leaders get their move points back, a new week starts every DAYS_PER_WEEK days (the
+// mutation of the week: sim/evolution.js), and the catastrophe comes on G.catDay (sim/chapter.js, session 5b). A later
+// file adds itself to a hook by defining the function the hook names (runProcesses, moveHunters, mutationOfWeek,
+// catastrophe): until then the hook does nothing. No DOM: emits `dayEnd`, `weekStart`. Used by game.js (End day), the cheats and the tools.
 
 // the atoms the player gets each day: { C, N, P } and the list of where they come from
 function dailyIncome() {
@@ -28,13 +28,14 @@ function endDay() {
   const { inc } = dailyIncome();
   for (const k in inc) G.stock[k] += inc[k];
   const made = typeof runProcesses === 'function' ? runProcesses() : null;
-  if (typeof moveHunters === 'function') moveHunters();
+  const hunters = typeof moveHunters === 'function' ? moveHunters() : null;
   G.day++;
   for (const l of G.leaders) l.mp = leaderMaxMp(l);
   let week = null;
   if ((G.day - 1) % DAYS_PER_WEEK === 0) week = startWeek();
   if (!G.after && G.day >= G.catDay && typeof catastrophe === 'function') catastrophe();
-  const out = { day: G.day, inc, made, week };   // made: runProcesses() → { made, o2, short }
+  // made: runProcesses() → { made, o2, short }; hunters: moveHunters() → what they did ({ kind: 'source' | 'raid' | 'attack' … })
+  const out = { day: G.day, inc, made, week, hunters };
   GameEvents.emit('dayEnd', out);
   return out;
 }

@@ -12,6 +12,9 @@
 //     formulas is balanced;
 //   - every creature has its fields; its era overlaps its chapter's era, or it is flagged (`later`, `kinEra`);
 //     a developed form names its base and the base names it back; variants name adaptations of the right kind;
+//   - evolution: EVO_COST has a first and a second price for levels 1–5 (second = round(first × 1.5)); a developed
+//     form costs about its base × DEV_COST_MULT, keeps the base's tolerances, and its environment variant adds a new
+//     one (an adaptation of its chapter);
 //   - in every kingdom of chapter 1, tiers 1–2 give both cold and depth, and one form can get depth + stagnant
 //     (so after the glaciation all five biomes where life remains are reachable, spec/world.md);
 //   - every kingdom's instincts exist; buildings open with molecules that exist; sources name real atoms;
@@ -180,6 +183,29 @@ for (const k of ch1.kingdoms) {
   for (let t = 1; t <= 5; t++) if (ids.filter((id) => D.UNITS[id].tier === t).length !== 2) err(k + ': tier ' + t + ' should have a base and a developed form');
   for (const i of D.KINGDOMS[k].instincts) if (!D.INSTINCTS[i] || D.INSTINCTS[i].kingdom !== k) err(k + ': instinct ' + i + ' missing');
   if (!D.KINGDOMS[k].leaderNames.length) err(k + ': no Leader names');
+}
+
+// ── evolution (spec/evolution.md): the DNA prices, the developed form's price and tolerances ──
+{
+  const EVO = ctx.run('EVO_COST'), MULT = ctx.run('DEV_COST_MULT');
+  for (let t = 1; t <= 5; t++) {
+    const c = EVO[t];
+    if (!c || c.length !== 2 || !(c[0] > 0)) { err('EVO_COST[' + t + '] should be [first, second]'); continue; }
+    if (c[1] !== Math.round(c[0] * 1.5)) err('EVO_COST[' + t + ']: the second variant costs ' + c[1] + ', not round(' + c[0] + ' × 1.5)');
+    if (t > 1 && !(c[0] > EVO[t - 1][0])) err('EVO_COST[' + t + ']: a higher level should cost more DNA');
+  }
+  for (const [id, u] of Object.entries(D.UNITS)) {
+    if (u.form !== 'base' || !D.UNITS[u.dev]) continue;
+    const d = D.UNITS[u.dev];
+    for (const m of Object.keys(u.cost)) {
+      const want = u.cost[m] * MULT;
+      if (Math.abs((d.cost[m] || 0) - want) > Math.max(0.06, want * 0.05)) err(u.dev + ': costs ' + d.cost[m] + ' ' + m + ', not about ' + id + ' × ' + MULT + ' = ' + want);
+    }
+    for (const c of u.tol) if (!d.tol.includes(c)) err(u.dev + ': loses the tolerance ' + c + ' of ' + id);
+    const e = d.variants && D.ADAPTATIONS[d.variants.env];
+    if (e && d.tol.includes(e.tol)) err(u.dev + ': its environment variant adds ' + e.tol + ', which it tolerates already');
+    if (e && !d.later && e.chapter > (D.KINGDOMS[u.kingdom] ? D.KINGDOMS[u.kingdom].chapter : 1)) err(u.dev + ': its environment variant ' + d.variants.env + ' belongs to a later chapter');
+  }
 }
 
 // ── buildings, sources, chapters ──

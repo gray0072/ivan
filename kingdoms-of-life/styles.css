@@ -323,6 +323,34 @@ sub { font-size: 0.72em; line-height: 0; }
 .skillBtn { flex: 1 1 200px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 64px; text-align: left; }
 .skillBtn small { font-size: 13px; color: #c9d8e4; }
 
+/* ---------- evolution, survival, settlements (session 5a) ---------- */
+.win.evoWin .panel { width: 680px; }
+.evoPick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0 8px; }
+.evoCard { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.14); }
+.evoCard b { font-size: 16px; }
+.evoCard .what { font-size: 14px; color: #dce9f3; flex: 1 1 auto; }
+.evoCard .btn { align-self: flex-start; }
+.evoCard.open { border-color: rgba(95,214,155,0.55); background: rgba(47,163,107,0.12); }
+.evoCard.mut { border-color: #ffd54a; background: rgba(255,213,74,0.1); }
+.mutTag { color: #ffd54a; font-weight: 700; font-size: 13px; }
+.evoTbl th { font-size: 13px; font-weight: 600; text-align: right; padding: 2px 4px; color: #dce9f3; }
+.evoTbl th:first-child { text-align: left; }
+.evoTbl td.ok { font-weight: 700; }
+.cardHead .farrow { margin: 0 -6px; }
+.btn.small.evo { background: rgba(255,255,255,0.06); white-space: nowrap; }
+.btn.small.evo.mut { border-color: #ffd54a; background: rgba(255,213,74,0.16); }
+.settlePick { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+.stackPick { display: inline-flex; align-items: center; gap: 6px; padding: 2px 12px 2px 4px; color: #eef5fb; font-size: 15px; }
+.stackPick canvas { width: 30px; height: 30px; }
+.stackPick:disabled { opacity: 0.7; }
+.stackPick small { font-size: 12px; }
+.decide.best.warn { background: rgba(255,152,0,0.1); border-color: rgba(255,183,77,0.45); }
+.chip.surv { flex-direction: column; align-items: center; justify-content: center; gap: 0; line-height: 1.1; }
+.chip.surv small { font-size: 10px; white-space: nowrap; }
+.chip.surv b { font-size: 15px; }
+.chip.surv.short b { color: #ffcc80; }
+.chip.surv.done b { color: #8ee69f; }
+
 /* ---------- the pop-up, toasts, banner ---------- */
 #pop { position: fixed; left: max(10px, env(safe-area-inset-left)); bottom: 10px; z-index: 15; max-width: min(420px, calc(100vw - 300px)); }
 .popCard { padding: 10px 14px; border-radius: 16px; background: rgba(12,28,44,0.97); border: 1px solid #6ea6e6; box-shadow: 0 6px 24px rgba(0,0,0,0.5); }
@@ -341,6 +369,8 @@ sub { font-size: 0.72em; line-height: 0; }
 .toast.good { border-color: #5fd69b; }
 .toast.warn { border-color: #ffb74d; }
 .toast.out { opacity: 0; }
+.toast.tap { pointer-events: auto; cursor: pointer; min-height: 40px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.toast .toGo { color: #6ea6e6; font-weight: 700; }
 #banner {
   position: fixed; top: 52px; left: 50%; transform: translateX(-50%); z-index: 30; padding: 8px 16px; border-radius: 12px;
   background: #6a1b9a; color: #fff; font-weight: 700; pointer-events: none;

@@ -21,15 +21,27 @@ const Txt = {
     const A = ATOMS[a];
     return '<span class="atomBall" style="background:' + A.color + ';color:' + A.text + '">' + a + '</span>';
   },
-  // a list of atoms and molecules { C: 6, N: 1, sugar: 5 } → "6 C 1 N 5 🍬" with balls and icons
+  // a list of atoms and molecules { C: 6, N: 1, sugar: 5 } → "6 C 1 N 5 🍬" with balls and icons; a price per creature
+  // may have one decimal (a developed form: 1.3 🍬)
   atoms(obj) {
-    const parts = Object.keys(obj).filter((k) => obj[k]).map((k) => '<span class="nowrap">' + fmtNum(obj[k]) + '&nbsp;' + (ATOMS[k] ? Txt.atom(k) : STOCK_MOLECULES[k] ? Txt.molIcon(k) : esc(tr(k))) + '</span>');
+    const parts = Object.keys(obj).filter((k) => obj[k]).map((k) => '<span class="nowrap">' + fmtDec(obj[k]) + '&nbsp;' + (ATOMS[k] ? Txt.atom(k) : STOCK_MOLECULES[k] ? Txt.molIcon(k) : esc(tr(k))) + '</span>');
     return parts.length ? parts.join(' ') : tr('free');
   },
   // the icons of a list of conditions ('—' when there are none)
   cond(list) { return list && list.length ? list.map((c) => CONDITIONS[c].icon).join(' ') : '—'; },
   condWords(list) { return list && list.length ? list.map((c) => CONDITIONS[c].icon + ' ' + tr(CONDITIONS[c].name)).join(', ') : tr('no special conditions'); },
   unit(id) { return tr(UNITS[id].name); },
+  // the adaptation of a developed form's variant ('env' | 'combat'): "Cold Tolerance"
+  variant(u, v) { const U = UNITS[u]; return U.variants && U.variants[v] ? tr(ADAPTATIONS[U.variants[v]].name) : ''; },
+  // the mark of a variant after a name: the condition an environment variant tolerates (❄), ⚔ for a combat one
+  vmark(u, v) {
+    const U = UNITS[u];
+    if (!v || !U.variants) return '';
+    if (v === 'env') { const c = ADAPTATIONS[U.variants.env].tol; return CONDITIONS[c] ? CONDITIONS[c].icon : ''; }
+    return '⚔';
+  },
+  // a stack's creature with its variant's mark: "Asaphus ❄", "Asaphus ⚔" (stacks of two variants are two populations)
+  stack(s) { const m = Txt.vmark(s.u, s.v); return Txt.unit(s.u) + (m ? '&nbsp;' + m : ''); },
   biome(id) { return tr(BIOMES[id].name); },
   mol(id) { return tr(MOLECULES[id].name); },
   building(id) { return tr(BUILDINGS[id].name); },
@@ -52,7 +64,8 @@ const Txt = {
       else if (k === 'src') p[k] = tr(SOURCE_KINDS[v].name);
       else if (k === 'biome') p[k] = Txt.biome(v);
       else if (k === 'unit') p[k] = Txt.unit(v);
-      else if (k === 'dir') p[k] = tr(v);
+      else if (k === 'dir' || k === 'era') p[k] = tr(v);
+      else if (k === 'cond') p[k] = Txt.cond(v);
       else if (k === 'atom' || k === 'got') p[k] = ATOMS[v] ? Txt.atom(v) : esc(tr(v));
       else if (k === 'block' || k === 'name') p[k] = esc(tr(v));
       else if (k === 'cost' || k === 'missing') p[k] = Txt.atoms(v);

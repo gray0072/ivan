@@ -1,6 +1,6 @@
 'use strict';
 
-// Kingdoms of Life — the colony window (the capital; settlements in session 5) and the cards of the molecules of life
+// Kingdoms of Life — the colony window (the capital and the settlements) and the cards of the molecules of life
 // (spec/adventure.md › Capital, spec/life.md; docs/game-ui.md). Phone first (873 × 393): the body scrolls inside the
 // panel, the close button stays. Top down:
 //   1. the one best action now with its button (rule 1): build the next process, assemble its blueprint, hire, the
@@ -9,14 +9,18 @@
 //      (sim/processes.js planProcesses on the stock plus the day's income), with what is short, why, and its Go; the
 //      reactions below it in the science mode (Basic: words; Advanced: the equation and its atom count);
 //   3. the buildings that can be built now (one a day) with their price and Build button;
-//   4. the Nests with their Hire button (rule 13: "Hire all (N)", else the most the stock allows);
+//   4. the Nests with their Hire button (rule 13: "Hire all (N)", else the most the stock allows; one row per opened
+//      variant of the developed form) and their Evolution button (ui/evolution.js, the view `evolve`);
 //   5. the army of a Leader standing here and the garrison, a whole stack moved with one button;
 //   6. the Metabolism Exchange and the Leader Incubator once built;
 //   7. at the bottom, grey one-liners: what cannot be built yet, with its price and what is missing (rule 2) — only
 //      what the next step opens (rule 3).
+// A settlement's window (session 5a) is shorter: first whether its garrison lives through the catastrophe (and the way
+// out when not), then its garrison (a Leader standing there moves stacks in and out; a settlement keeps SETTLE_MIN
+// creatures that can live there), the buildings a settlement may have and its Nests (half the growth).
 // A Go of a refusal runs ColonyUI.go: a tile (the path is drawn and the map shows it), a building (its row, flashed),
 // a blueprint (the assembly screen, back to where it came from), the Exchange (its row), the Leader card, the Blueprint
-// Book, End day. Used by game.js, ui/cards.js, ui/hud.js, ui/blueprints.js and ui/assembly.js.
+// Book, End day, a Nest's Evolution, a colony's window. Used by game.js, ui/cards.js, ui/hud.js, ui/blueprints.js and ui/assembly.js.
 
 const ColonyUI = (() => {
   let pick = { give: 'C', get: 'sugar' };    // the Exchange's picked goods
@@ -44,7 +48,8 @@ const ColonyUI = (() => {
   }
   function goLabel(go) {
     return go.kind === 'tile' ? tr('Show on the map') : go.kind === 'build' ? tr('To the building') : go.kind === 'blueprint' ? tr('Assemble') :
-      go.kind === 'exchange' ? tr('To the Exchange') : go.kind === 'endDay' ? tr('End day') : go.kind === 'leader' ? tr('Leader card') : tr('Go');
+      go.kind === 'exchange' ? tr('To the Exchange') : go.kind === 'endDay' ? tr('End day') : go.kind === 'leader' ? tr('Leader card') :
+        go.kind === 'evolve' ? tr('Evolution') : go.kind === 'colony' ? tr('Open') : tr('Go');
   }
   const costHtml = (cost) => Txt.atoms(cost);
 
@@ -79,6 +84,12 @@ const ColonyUI = (() => {
       }
       if (r.missing) return { text: tr('Next: the {b}.', { b: Txt.building(k) }) + ' ' + Txt.why(r), btn: r.go ? goLabel(r.go) : null, go: r.go };
       break;
+    }
+    // the mutation of the week, when the DNA is there
+    const m = G.mutation;
+    if (m && isMutation(m.tier, m.kind) && canEvolve(m.tier, m.kind).ok) {
+      const u = devOf(m.tier), c = evoCost(m.tier, m.kind);
+      return { text: tr('Mutation of the week: open {unit} for {n} instead of {full}.', { unit: Txt.stack({ u, v: m.kind }), n: Txt.atoms({ dna: c.dna }), full: c.full }), btn: '🧬 ' + tr('Evolution'), act: 'evolve', tier: m.tier };
     }
     // hire: the highest Nest the stock pays for
     for (let t = 5; t >= 1; t--) {
@@ -163,7 +174,8 @@ const ColonyUI = (() => {
     const ok = [], later = [];
     for (const key in BUILDINGS) {
       const B = BUILDINGS[key], r = canBuild(col, key), lvl = nextLevel(col, key);
-      if (r.top || B.onlySettlement || (!col.capital && !B.settlement)) continue;
+      if (r.top || (col.capital && B.onlySettlement) || (!col.capital && (!B.settlement || (B.tier && B.tier > 2)))) continue;
+      if (!col.capital && B.process && !processFits(B.process, col)) continue;
       if (r.ok || r.today) {
         ok.push('<div class="row" data-row="b-' + key + '"><div class="rowMain"><b>' + bName(key, lvl) + '</b><small>' + effect(col, key, lvl) + '</small></div>' +
           '<span class="price">' + costHtml(r.cost) + '</span>' +
@@ -182,39 +194,55 @@ const ColonyUI = (() => {
   }
 
   // ── the Nests ──
+  // the Evolution button of a Nest (a 🎲 on it while the mutation of the week is this tier's), nothing once both
+  // variants are open or the developed form belongs to a later era (its grey line is in the row)
+  function evoBtn(t) {
+    if (evoLater(t) || evoOpened(t).length === 2) return '';
+    const mut = G.mutation && G.mutation.tier === t && isMutation(t, G.mutation.kind);
+    return '<button class="btn small evo' + (mut ? ' mut' : '') + '" data-act="evolve" data-tier="' + t + '">' + (mut ? '🎲' : '🧬') + ' ' + tr('Evolution') + '</button>';
+  }
   function nestRows(col) {
     let html = '';
     const lead = leadersIn(col)[0];
     for (let t = 1; t <= 5; t++) {
       if (!col.b['nest' + t]) continue;
-      const { u } = nestUnit(t), U = UNITS[u], have = col.avail[t] || 0, n = maxHire(col, t);
-      const r = canHire(col, t, n || 1);
-      const to = r.ok ? (r.to.leader ? tr('to {name}\'s army', { name: esc(tr(lead ? lead.name : '')) }) : tr('to the garrison')) : '';
-      html += '<div class="row" data-row="nest' + t + '">' + unitPic(u, 40) + '<div class="rowMain"><b>' + Txt.unit(u) + ' · ' + tr('level {n}', { n: t }) + '</b>' +
-        '<small>' + tr('{n} in the Nest', { n: have }) + ' · ' + tr('each {cost}', { cost: costHtml(U.cost) }) + (to ? ' · ' + to : '') + '</small>' +
-        (r.ok ? '' : '<small class="' + (r.o2 ? 'warn' : 'grey') + '">' + Txt.why(r) + '</small>') + '</div>' +
-        (r.ok ? '<button class="btn primary" data-act="hire" data-tier="' + t + '" data-n="' + n + '">' + hireLabel(col, t, n) + '</button>' : goBtn(r.go)) + '</div>';
+      const have = col.avail[t] || 0, later = evoLater(t);
+      nestUnits(t).forEach(({ u, v }, k) => {
+        const U = UNITS[u], n = maxHire(col, t, v);
+        const r = canHire(col, t, n || 1, v);
+        const to = r.ok ? (r.to.leader ? tr('to {name}\'s army', { name: esc(tr(lead ? lead.name : '')) }) : tr('to the garrison')) : '';
+        html += '<div class="row" data-row="nest' + t + (k ? '-' + v : '') + '">' + unitPic(u, 40) + '<div class="rowMain"><b>' + Txt.stack({ u, v }) + ' · ' + tr('level {n}', { n: t }) + '</b>' +
+          '<small>' + tr('{n} in the Nest', { n: have }) + ' · ' + tr('each {cost}', { cost: costHtml(U.cost) }) + (to ? ' · ' + to : '') + '</small>' +
+          (r.ok ? '' : '<small class="' + (r.o2 ? 'warn' : 'grey') + '">' + Txt.why(r) + '</small>') +
+          (later && k === 0 ? '<small class="grey">' + Txt.why(canEvolve(t, 'env')) + '</small>' : '') + '</div>' +
+          (k === 0 ? evoBtn(t) : '') +
+          (r.ok ? '<button class="btn primary" data-act="hire" data-tier="' + t + '" data-n="' + n + '"' + (v ? ' data-v="' + v + '"' : '') + '>' + hireLabel(col, t, n) + '</button>' : goBtn(r.go)) + '</div>';
+      });
     }
     return html;
   }
 
   // ── the army and the garrison ──
-  function stackRow(s, act, i, ok) {
-    return '<div class="srow">' + unitPic(s.u, 32) + '<b>' + s.n + '</b><span>' + Txt.unit(s.u) + '</span>' +
+  // a stack in the army or the garrison; in a settlement a stack that cannot live there is marked with what it needs
+  function stackRow(s, act, i, ok, cond) {
+    const bad = cond && !canLive(s, cond);
+    return '<div class="srow">' + unitPic(s.u, 32) + '<b>' + s.n + '</b><span>' + Txt.stack(s) + (bad ? ' <small class="warn">' + tr('needs {c}', { c: Txt.cond(cond.filter((c) => !tolOf(s).includes(c))) }) + '</small>' : '') + '</span>' +
       '<button class="btn small" data-act="' + act + '" data-i="' + i + '"' + (ok ? '' : ' disabled') + '>' + (act === 'toGarrison' ? '→' : '←') + '</button></div>';
   }
   function garrisonHtml(col) {
     const l = leadersIn(col)[0];
     if (!l && !col.garrison.length) return '';
-    let html = '<h3>' + tr('Army and garrison') + '</h3>';
+    const cond = col.capital ? null : condAt(col.x, col.y);
+    let html = '<h3>' + (col.capital ? tr('Army and garrison') : tr('Garrison')) + '</h3>';
     if (!l) {
-      html += '<div class="garr">' + col.garrison.map((s) => '<div class="srow">' + unitPic(s.u, 32) + '<b>' + s.n + '</b><span>' + Txt.unit(s.u) + '</span></div>').join('') + '</div>';
+      html += '<div class="garr">' + col.garrison.map((s) => '<div class="srow">' + unitPic(s.u, 32) + '<b>' + s.n + '</b><span>' + Txt.stack(s) + '</span></div>').join('') + '</div>';
       return html + '<p class="grey">' + tr('A Leader standing in the colony can take them into its army.') + '</p>';
     }
     html += '<div class="twoCols"><div><small class="grey">' + tr('Army of {name}', { name: esc(tr(l.name)) }) + '</small>' +
-      l.army.map((s, i) => stackRow(s, 'toGarrison', i, canTransfer(col, l, 'toGarrison', i).ok)).join('') + '</div>' +
+      l.army.map((s, i) => stackRow(s, 'toGarrison', i, canTransfer(col, l, 'toGarrison', i).ok, cond)).join('') + '</div>' +
       '<div><small class="grey">' + tr('Garrison') + '</small>' +
-      (col.garrison.length ? col.garrison.map((s, i) => stackRow(s, 'toArmy', i, canTransfer(col, l, 'toArmy', i).ok)).join('') : '<p class="grey">' + tr('Nobody yet.') + '</p>') + '</div></div>';
+      (col.garrison.length ? col.garrison.map((s, i) => stackRow(s, 'toArmy', i, canTransfer(col, l, 'toArmy', i).ok, cond)).join('') : '<p class="grey">' + tr('Nobody yet.') + '</p>') + '</div></div>';
+    if (!col.capital) html += '<p class="grey">' + tr('A settlement keeps at least {n} creatures that can live here.', { n: SETTLE_MIN }) + '</p>';
     return html;
   }
 
@@ -246,9 +274,21 @@ const ColonyUI = (() => {
         : '<span class="grey">' + Txt.why(r) + '</span>' + goBtn(r.go)) + '</div>';
   }
 
+  // ── a settlement: will it live through the catastrophe, its garrison, its few buildings ──
+  function settlementTop(col) {
+    const f = colonyFate(col), cat = tr(chapterData().cat.name).toLowerCase();
+    if (G.after) return '<div class="decide best"><span class="lead">' + tr('{n} creatures live here.', { n: f.n }) + '</span></div>';
+    if (f.survives) return '<div class="decide best"><span class="lead ok">✓ ' + tr('Will live through the {cat}: {n} creatures can live in {c}.', { cat, n: f.n, c: Txt.cond(f.cond) }) + '</span></div>';
+    if (f.cond === null) return '<div class="decide best warn"><span class="lead warn">' + tr('The {biome} vanishes in the {cat}: nobody survives here. Settle a biome that stays too.', { biome: Txt.biome(f.biome), cat }) + '</span>' + goBtn({ kind: 'survival' }, tr('Will survive')) + '</div>';
+    const w = wayToLive(f.cond);
+    return '<div class="decide best warn"><span class="lead warn">' + tr('Will not live through the {cat}: the {biome} becomes {c}, and only {n} of {m} creatures here tolerate it.', { cat, biome: Txt.biome(f.biome), c: Txt.cond(f.cond), n: f.n, m: SETTLE_MIN }) + '</span>' +
+      (w ? goBtn(w.kind === 'evolve' ? { kind: 'evolve', tier: w.tier } : { kind: 'build', key: 'nest' + w.tier }, w.kind === 'evolve' ? tr('Evolution') : tr('Hire {unit}', { unit: Txt.stack({ u: w.u, v: w.v }) })) : '') + '</div>';
+  }
+
   // ── the window ──
   UI.views.colony = ({ col }) => {
     col = col || capital();
+    if (!col.capital) return settlementView(col);
     const p = pic((c, s) => Art.colony(col, c, s / 2, s / 2 + 3, s * 0.95, KINGDOMS[G.kingdom].color), 44);
     const b = best(col, tonight().plan), flowHtml = flow(col, b.atom);
     let html = '<div class="cardHead">' + p + '<div><h2>' + (col.capital ? tr('Capital') : tr('Settlement')) + '</h2><p class="sub">' +
@@ -269,7 +309,8 @@ const ColonyUI = (() => {
     const refresh = () => { UI.refresh(); HUD.update(); Render.dirty(); };
     const actions = {
       build: (btn) => { const r = build(col, btn.dataset.key); if (r.ok) UI.toast(tr('Built: {b}', { b: bName(btn.dataset.key, r.level) }), 'good'); else UI.toast(Txt.why(r), 'warn'); Save.save(); refresh(); },
-      hire: (btn) => { const r = hire(col, +btn.dataset.tier, +btn.dataset.n); if (!r.ok) UI.toast(Txt.why(r), 'warn'); Save.save(); refresh(); },
+      hire: (btn) => { const r = hire(col, +btn.dataset.tier, +btn.dataset.n, btn.dataset.v || null); if (!r.ok) UI.toast(Txt.why(r), 'warn'); Save.save(); refresh(); },
+      evolve: (btn) => UI.open('evolve', { tier: +btn.dataset.tier, back: { name: 'colony', data: { col } } }),
       toGarrison: (btn) => { const r = transfer(col, leadersIn(col)[0], 'toGarrison', +btn.dataset.i); if (!r.ok) UI.toast(Txt.why(r), 'warn'); refresh(); },
       toArmy: (btn) => { const r = transfer(col, leadersIn(col)[0], 'toArmy', +btn.dataset.i); if (!r.ok) UI.toast(Txt.why(r), 'warn'); refresh(); },
       pick: (btn) => { pick[btn.dataset.side] = btn.dataset.k; UI.refresh(); },
@@ -288,6 +329,30 @@ const ColonyUI = (() => {
   };
   UI.views.capital = UI.views.colony;
 
+  function settlementView(col) {
+    const p = pic((c, s) => Art.colony(col, c, s / 2, s / 2 + 3, s * 0.95, KINGDOMS[G.kingdom].color), 44);
+    let html = '<div class="cardHead">' + p + '<div><h2>' + tr('Settlement') + '</h2><p class="sub">' + Txt.biome(biomeAt(col.x, col.y)) +
+      (condAt(col.x, col.y) && condAt(col.x, col.y).length ? ' ' + Txt.cond(condAt(col.x, col.y)) : '') + ' · ' + tr('+{n} C a day', { n: SETTLE_C }) + '</p></div></div>';
+    html += settlementTop(col);
+    html += garrisonHtml(col);
+    const rows = buildRows(col);
+    if (rows.ok.length) html += '<h3>' + tr('Build') + ' <span class="hint">' + (col.builtDay === G.day ? tr('built today: the next one tomorrow') : tr('one building a day')) + '</span></h3>' + rows.ok.join('');
+    const nests = nestRows(col);
+    if (nests) html += '<h3>' + tr('Nests') + ' <span class="hint">' + tr('half the growth of the capital') + '</span></h3>' + nests;
+    if (rows.later.length) html += '<h3>' + tr('Not yet') + '</h3>' + rows.later.join('');
+    const refresh = () => { UI.refresh(); HUD.update(); Render.dirty(); };
+    const back = { name: 'colony', data: { col } };
+    const actions = {
+      build: (btn) => { const r = build(col, btn.dataset.key); if (r.ok) UI.toast(tr('Built: {b}', { b: bName(btn.dataset.key, r.level) }), 'good'); else UI.toast(Txt.why(r), 'warn'); Save.save(); refresh(); },
+      hire: (btn) => { const r = hire(col, +btn.dataset.tier, +btn.dataset.n, btn.dataset.v || null); if (!r.ok) UI.toast(Txt.why(r), 'warn'); Save.save(); refresh(); },
+      evolve: (btn) => UI.open('evolve', { tier: +btn.dataset.tier, back }),
+      toGarrison: (btn) => { const r = transfer(col, leadersIn(col)[0], 'toGarrison', +btn.dataset.i); if (!r.ok) UI.toast(Txt.why(r), 'warn'); Save.save(); refresh(); },
+      toArmy: (btn) => { const r = transfer(col, leadersIn(col)[0], 'toArmy', +btn.dataset.i); if (!r.ok) UI.toast(Txt.why(r), 'warn'); Save.save(); refresh(); },
+      go: (btn) => go(JSON.parse(btn.dataset.go), back)
+    };
+    return { html, cls: 'wide colonyWin setWin', actions, onOpen: (win) => drawPics(win) };
+  }
+
   // ── a Go: where the way out of a refusal is; `back` is the window to return to from the assembly screen ──
   function go(g, back) {
     if (!g) return;
@@ -298,7 +363,10 @@ const ColonyUI = (() => {
       const p = planPath(l, g.x, g.y);
       Render.invalidatePath();
       UI.toast(p ? tr('The path is drawn: tap the place again to go.') : tr('No way there yet: explore the map to find a way.'));
-    } else if (g.kind === 'build' || g.kind === 'exchange') {
+    } else if (g.kind === 'evolve') UI.open('evolve', { tier: g.tier, back });
+    else if (g.kind === 'colony') UI.open('colony', { col: colonyById(g.id) || capital() });
+    else if (g.kind === 'survival') UI.open('survival');
+    else if (g.kind === 'build' || g.kind === 'exchange') {
       flashKey = g.kind === 'exchange' ? 'exchange' : g.key.startsWith('nest') && capital().b[g.key] ? g.key : 'b-' + g.key;
       UI.open('colony', { col: capital() });
     } else if (g.kind === 'blueprint') UI.open('blueprint', { mol: g.id, back });
@@ -333,5 +401,5 @@ const ColonyUI = (() => {
     return { html, actions: { colony: () => UI.open('colony', { col: capital() }) } };
   };
 
-  return { go, goLabel, drawPics };
+  return { go, goLabel, goBtn, drawPics };
 })();

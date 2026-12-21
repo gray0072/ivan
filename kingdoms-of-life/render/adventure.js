@@ -2,8 +2,10 @@
 
 // Kingdoms of Life — drawing the adventure map (spec/tech.md › Prototype graphics, › Performance): a schematic
 // top-down sea — biome colours with a subtle pattern, the borders between biomes, the fog of war with soft edges,
-// the colonies, the objects, the selected Leader's path (green today, grey later, with its cost), the neutrals with a
-// rough count and a strength word, the Leaders as flags with a gentle step animation. The ground is cached in an
+// the colonies (a settlement hides its site), the objects, the selected Leader's path (green today, grey later, orange
+// through a biome some of its stacks cannot live in, with its cost), the neutrals with a rough count and a strength
+// word, the hunters with a red "Hunter" tag and their way for tomorrow as a red dashed arrow (sim/hunters.js
+// hunterPlan), the Leaders as flags with a gentle step animation. The ground is cached in an
 // offscreen canvas (GROUND_CACHE_PX a tile) and the fog in a small one (FOG_CACHE_PX a tile, drawn smoothed); a frame
 // is drawn only when something changed (Render.dirty()), never at rest. The device pixel ratio is at most MAX_DPR. On
 // a phone the caches are released while the page is hidden and the canvas is tested (and replaced if dead) when it
@@ -183,8 +185,9 @@ const Render = (() => {
       const l = leaderAt(c.x, c.y), p = centre(c.x, c.y), dx = l && leaderPos(l, now).t >= 1 ? -T * SHARE_SHIFT : 0;
       Art.colony(c, ctx, p.x + dx, p.y, T, KINGDOMS[G.kingdom].color);
     }
-    for (const ob of G.objects) if (vis(ob.x, ob.y)) { const p = centre(ob.x, ob.y); Art.object(ob, ctx, p.x, p.y, T); }
+    for (const ob of G.objects) if (vis(ob.x, ob.y) && !(ob.t === 'site' && colonyAt(ob.x, ob.y))) { const p = centre(ob.x, ob.y); Art.object(ob, ctx, p.x, p.y, T); }
     drawPath(currentPlanPath(), T);
+    for (const n of G.neutrals) if (n.hunter && n.active && !n.guards && vis(n.x, n.y)) drawHunterWay(n, T);
     for (const n of G.neutrals) if (vis(n.x, n.y)) drawNeutral(n, T);
     G.leaders.forEach((l, i) => {
       const p0 = leaderPos(l, now), p = centre(p0.x, p0.y);
@@ -202,6 +205,7 @@ const Render = (() => {
     const tools = typeof document !== 'undefined' && document.getElementById('tools');
     const avoid = tools && !tools.hidden ? [tools.getBoundingClientRect()] : [];
     for (const n of G.neutrals) if (vis(n.x, n.y)) drawNeutralLabel(n, T, avoid);
+    for (const n of G.neutrals) if (n.hunter && vis(n.x, n.y)) drawHunterTag(n, T);
     if (flash) {
       const p = Camera.toScreen(flash.x, flash.y), k = (now - flash.t0) / 450;
       ctx.strokeStyle = 'rgba(255,255,255,' + (1 - k) + ')'; ctx.lineWidth = 3;
@@ -217,7 +221,8 @@ const Render = (() => {
     ctx.lineCap = 'round';
     p.steps.forEach((st, i) => {
       const c = Camera.toScreen(st.x + 0.5, st.y + 0.5);
-      const col = st.today ? '#6cf07a' : '#c3ccd6';
+      const notol = !armyCanLive(l.army, condAt(st.x, st.y));
+      const col = st.today ? (notol ? '#ffb74d' : '#6cf07a') : (notol ? '#d8b48a' : '#c3ccd6');
       ctx.strokeStyle = 'rgba(10,20,30,0.55)'; ctx.lineWidth = Math.max(5, T * 0.13);
       ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(c.x, c.y); ctx.stroke();
       ctx.strokeStyle = col; ctx.lineWidth = Math.max(2.5, T * 0.07);
@@ -254,6 +259,44 @@ const Render = (() => {
       ctx.setLineDash([]);
     }
     Art.unit(n.army[0].u, ctx, p.x, p.y, T * (n.boss ? 0.95 : 0.8), { flip: true });
+  }
+
+  // a hunter's way for tomorrow: a red dashed line through its steps with an arrowhead (cached by the state it reads)
+  let wayKey = '', ways = {};
+  function hunterWay(n) {
+    const key = [G.day, G.neutrals.map((x) => x.id + x.x + ',' + x.y).join(';'), G.leaders.map((l) => l.x + ',' + l.y).join(';'), G.colonies.length,
+      G.objects.filter((o) => o.owner === 'player').length].join('|');
+    if (key !== wayKey) { wayKey = key; ways = {}; }
+    if (!(n.id in ways)) ways[n.id] = hunterPlan(n);
+    return ways[n.id];
+  }
+  function drawHunterWay(n, T) {
+    const p = hunterWay(n);
+    if (!p || !p.steps.length) return;
+    const pts = [Camera.toScreen(n.x + 0.5, n.y + 0.5), ...p.steps.map((s) => Camera.toScreen(s.x + 0.5, s.y + 0.5))];
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(40,0,0,0.55)'; ctx.lineWidth = Math.max(5, T * 0.12);
+    ctx.beginPath(); pts.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y))); ctx.stroke();
+    ctx.strokeStyle = '#ff5252'; ctx.lineWidth = Math.max(2.5, T * 0.06); ctx.setLineDash([T * 0.14, T * 0.1]);
+    ctx.beginPath(); pts.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y))); ctx.stroke();
+    ctx.setLineDash([]);
+    const a = pts[pts.length - 2], b = pts[pts.length - 1], an = Math.atan2(b.y - a.y, b.x - a.x), h = Math.max(9, T * 0.24);
+    ctx.fillStyle = '#ff5252'; ctx.strokeStyle = 'rgba(40,0,0,0.8)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(b.x + Math.cos(an) * h * 0.5, b.y + Math.sin(an) * h * 0.5);
+    ctx.lineTo(b.x + Math.cos(an + 2.5) * h, b.y + Math.sin(an + 2.5) * h); ctx.lineTo(b.x + Math.cos(an - 2.5) * h, b.y + Math.sin(an - 2.5) * h);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  // the red tag over a hunter: "Hunter" (asleep until its week: dimmed)
+  function drawHunterTag(n, T) {
+    const p = Camera.toScreen(n.x + 0.5, n.y - 0.02), text = tr('Hunter');
+    ctx.font = '700 11px "Segoe UI", Arial, sans-serif';
+    const w = ctx.measureText(text).width + 12, h = 16;
+    ctx.globalAlpha = n.active ? 1 : 0.7;
+    ctx.fillStyle = '#c62828'; ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1;
+    roundRect(p.x - w / 2, p.y - h / 2, w, h, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(text, p.x, p.y + 1);
+    ctx.globalAlpha = 1;
   }
 
   // the label under a neutral: its rough count and how strong it is against the selected Leader (above it when a

@@ -4,8 +4,11 @@
 // spec/code.md › Screen and windows). UI.open(name, data) closes the open window first and shows the view
 // UI.views[name](data) → { html, actions, cls } in #win (its body scrolls inside the panel, the close button stays in
 // the corner; UI.refresh() keeps the scroll); a [data-act] button calls actions[act](button). UI.queue(p)
-// shows a small card { html, btns, actions } in #pop when no window is open, else waits (btns: buttons beside OK). UI.toast(text) shows a short line
-// at the bottom (TOAST_MS), at most three at once; the same text again only renews it. Space / Enter press the
+// shows a small card { html, btns, actions } in #pop when no window is open, else waits (btns: buttons beside OK). UI.toast(text, kind, onTap) shows
+// a short line at the bottom (TOAST_MS), at most three at once; the same text again only renews it; with onTap the
+// line is a button that leads to the place it talks about (docs/game-ui.md rule 5). UI.hold(true) keeps the
+// toasts and the queued pop-ups back while a battle is on screen (a new level reached in it, the week's window);
+// UI.hold(false) shows them. UI.closeAll(true) closes what is open but keeps the queue. Space / Enter press the
 // window's [data-default] button — always a safe one (rule 10) — else go back. A window opened with
 // data.back = { name, data } returns there when it is closed (the close button, Esc, UI.back()): the assembly screen
 // back to the colony or the Blueprint Book. A view's onClose runs when its window is closed (not when another window
@@ -67,7 +70,7 @@ const UI = (() => {
   // a small card that waits until the screen is free
   function queue(p) { waiting.push(p); flush(); }
   function flush() {
-    if (current || currentPop || !waiting.length) return;
+    if (current || currentPop || held || !waiting.length) return;
     const p = waiting.shift(), pop = $('pop');
     pop.innerHTML = '<div class="popCard">' + p.html + '<div class="popBtns">' + (p.btns || '') + '<button class="btn primary" data-act="ok" data-default>' + tr('OK') + '</button></div></div>';
     const acts = { ok: () => hidePop() };
@@ -84,13 +87,23 @@ const UI = (() => {
     if (!keep) setTimeout(flush, 0);
   }
 
-  function toast(text, kind) {
+  let held = null;
+  function hold(on) {
+    if (on) { if (!held) held = []; return; }
+    const list = held || [];
+    held = null;
+    for (const t of list) toast(t[0], t[1], t[2]);
+    setTimeout(flush, 0);
+  }
+  function toast(text, kind, onTap) {
+    if (held) { held.push([text, kind, onTap]); return; }
     const box = $('toast');
     for (const el of box.children) if (el.dataset.text === text) { el.remove(); break; }
     const el = document.createElement('div');
-    el.className = 'toast ' + (kind || '');
+    el.className = 'toast ' + (kind || '') + (onTap ? ' tap' : '');
     el.dataset.text = text;
-    el.innerHTML = text;
+    el.innerHTML = text + (onTap ? ' <span class="toGo">→</span>' : '');
+    if (onTap) el.addEventListener('click', () => { el.remove(); onTap(); });
     box.appendChild(el);
     while (box.children.length > 3) box.firstChild.remove();
     setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, TOAST_MS);
@@ -108,8 +121,8 @@ const UI = (() => {
   function refresh() { if (current) current.refresh(); }
 
   return {
-    views, open, close, back, queue, toast, pressDefault, refresh,
+    views, open, close, back, queue, toast, hold, pressDefault, refresh,
     isOpen: () => !!current || !!currentPop, get name() { return current ? current.name : null; },
-    closeAll() { close(); if (currentPop) hidePop(); waiting.length = 0; }
+    closeAll(keepQueue) { close(); if (currentPop) hidePop(!!keepQueue); if (!keepQueue) waiting.length = 0; }
   };
 })();

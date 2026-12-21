@@ -60,7 +60,7 @@ function newGame({ kingdom, difficulty, chapter = 1, seed } = {}) {
     map: { w: md.w, h: md.h, b: [], seen: [] },
     objects: [], neutrals: [], leaders: [], sel: 0, colonies: [],
     stock: {}, o2: ch.o2Start, o2Week: { photo: 0, breath: 0 }, o2Last: null, lastDay: null,
-    evo: {}, bp: { known: ['glucose'], assembled: [], store: {} },
+    evo: {}, mutation: null, hunterAttack: null, settledN: 0, bp: { known: ['glucose'], assembled: [], store: {} },
     atlas: {}, hints: {}, battle: null, result: null,
     cheated: false, stats: { steps: 0, captured: 0, blueprints: 0, snow: 0, battles: 0, won: 0, lost: 0 }
   };
@@ -112,6 +112,9 @@ function loadGame(obj) {
   if (G.o2Last === undefined) G.o2Last = null;
   if (G.lastDay === undefined) G.lastDay = null;
   if (!G.bp.store) G.bp.store = {};
+  if (G.mutation === undefined) G.mutation = null;
+  if (G.hunterAttack === undefined) G.hunterAttack = null;
+  if (G.settledN === undefined) G.settledN = G.colonies.filter((c) => !c.capital).length;
   return G;
 }
 

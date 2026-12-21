@@ -332,6 +332,7 @@ function startBattle(leader, neutral) {
   const can = canFight(leader, neutral);
   if (!can.ok) return can;
   G.battle = makeBattle(battleOpts(leader, neutral, Rng.int(1, 0x7ffffffe), true));
+  if (G.hunterAttack && G.hunterAttack.n === neutral.id) G.hunterAttack = null;
   G.battle.silent = false;
   G.stats.battles = (G.stats.battles || 0) + 1;
   GameEvents.emit('battleStart', { battle: G.battle });

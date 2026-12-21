@@ -74,6 +74,9 @@ function visit(leader, obj) {
       leader[obj.stat] += SPRING_BONUS;
       res = { stop: true, kind: 'spring', stat: obj.stat, n: SPRING_BONUS };
     }
+  } else if (obj.t === 'site') {
+    // a free settlement site: the walk ends here when it was the target; the screen offers to found a settlement
+    if (!colonyAt(obj.x, obj.y)) res = { stop: false, kind: 'site' };
   } else if (obj.t === 'current' || obj.t === 'whirlpool') {
     const to = obj.t === 'current' ? obj.to : objectById(obj.pair);
     if (to && passable(to.x, to.y) && !neutralAt(to.x, to.y) && !leaderAt(to.x, to.y)) {

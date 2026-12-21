@@ -1,0 +1,152 @@
+'use strict';
+
+// Kingdoms of Life — the screens of evolution and survival (spec/evolution.md, spec/world.md › The catastrophe;
+// docs/game-ui.md), phone first (873 × 393):
+//   - `evolve` ({ tier, back }): a Nest's Evolution. The decision first: the two variants of the developed form side by
+//     side, each with what it changes (the condition it tolerates and where that lets it live now and after the
+//     catastrophe, or its combat change), its DNA and its Open button (a refusal names the figure and the way out);
+//     the mutation of the week marked. Below: a table of the base form against both variants (rule 9), one fact line
+//     about the real animal, and the lesson "living creatures do not change, new generations do". A developed form
+//     of a later era shows its grey line instead;
+//   - `survival` ({}): the HUD's counter "Will survive: X of K" opened — each settlement, whether its garrison lives
+//     through the catastrophe and, when not, what it needs and the way to it; the biomes that stay;
+//   - EvoUI.weekPopup(out): the window of a new week (a queued pop-up, one at a time): the mutation of the week with
+//     its way to the Nest, the hunters coming out, the neutrals grown, the breathing of the week.
+// Used by ui/colony.js (the Nest rows' Evolution button), ui/hud.js (the survival chip), game.js (the week's start).
+
+const EvoUI = (() => {
+  const unitPic = (u, size) => Cards.pic((c, s) => Art.unit(u, c, s / 2, s / 2, s * 0.9), size);
+
+  // the biomes a creature of a variant can live in now / after the catastrophe that the base form cannot
+  function newPlaces(base, dev, v) {
+    const now = [], after = [];
+    for (const b in BIOMES) {
+      if (BIOMES[b].impassable) continue;
+      if (canLive(dev, v, BIOMES[b].cond) && !canLive(base, null, BIOMES[b].cond)) now.push(b);
+      const ca = condAfter(b);
+      if (ca !== null && canLive(dev, v, ca) && !canLive(base, null, ca)) after.push(b);
+    }
+    return { now, after };
+  }
+
+  // what a variant changes, in a line or two
+  function changeText(tier, kind) {
+    const base = baseUnitOf(G.kingdom, tier), dev = UNITS[base].dev, A = ADAPTATIONS[UNITS[dev].variants[kind]];
+    if (kind === 'combat') return esc(tr(A.text));
+    const c = CONDITIONS[A.tol], p = newPlaces(base, dev, 'env');
+    let t = tr('Tolerates {c}.', { c: c.icon + ' ' + tr(c.name).toLowerCase() });
+    if (p.now.length) t += ' ' + tr('Can live in: {list}.', { list: p.now.map(Txt.biome).join(', ') });
+    if (p.after.length && !G.after) t += ' ' + tr('Survives the {cat} in: {list}.', { cat: tr(chapterData().cat.name).toLowerCase(), list: p.after.map(Txt.biome).join(', ') });
+    return t;
+  }
+
+  // the numbers of a form and variant for the table
+  function numbers(u, v) {
+    const U = UNITS[u], A = v === 'combat' && U.variants ? ADAPTATIONS[U.variants.combat] : null;
+    return { att: U.att, def: U.def + (A && A.def || 0), hp: U.hp, speed: Math.max(U.speed ? 1 : 0, U.speed + (A && A.speed || 0)), tol: v ? tolOf(u, v) : U.tol, cost: U.cost };
+  }
+
+  // one variant's card: its name, what it changes, its price and its button (or why not)
+  function variantCard(tier, kind) {
+    const base = baseUnitOf(G.kingdom, tier), dev = UNITS[base].dev, A = ADAPTATIONS[UNITS[dev].variants[kind]];
+    const open = (G.evo[tier] || {})[kind], r = open ? null : canEvolve(tier, kind), c = evoCost(tier, kind);
+    let html = '<div class="evoCard' + (open ? ' open' : '') + (c.mutation && !open ? ' mut' : '') + '">';
+    html += '<b>' + Txt.vmark(dev, kind) + ' ' + esc(tr(A.name)) + '</b>';
+    if (c.mutation && !open) html += '<small class="mutTag">🎲 ' + tr('Mutation of the week: half the DNA!') + '</small>';
+    html += '<span class="what">' + changeText(tier, kind) + '</span>';
+    if (open) html += '<span class="ok">✓ ' + tr('Open: the Nest raises them.') + '</span>';
+    else if (r.ok) html += '<button class="btn primary" data-act="evolve" data-kind="' + kind + '">' + tr('Open for {cost}', { cost: Txt.atoms(r.cost) }) +
+      (c.mutation ? ' <s class="grey">' + c.full + '</s>' : '') + '</button>';
+    else html += '<span class="grey">' + Txt.why(r) + '</span>' + (r.go ? ColonyUI.goBtn(r.go) : '');
+    return html + '</div>';
+  }
+
+  UI.views.evolve = (data) => {
+    const tier = data.tier, base = baseUnitOf(G.kingdom, tier), dev = UNITS[base].dev, D = UNITS[dev];
+    const head = '<div class="cardHead">' + unitPic(base, 44) + '<span class="farrow">→</span>' + unitPic(dev, 44) + '<div><h2>' +
+      tr('{b}: evolution', { b: Txt.building('nest' + tier) }) + '</h2><p class="sub">' + Txt.unit(base) + ' → ' + Txt.unit(dev) +
+      ' · ' + tr('you have {n}', { n: Txt.atoms({ dna: G.stock.dna || 0 }) }) + '</p></div></div>';
+    let html = head;
+    const later = evoLater(tier);
+    if (later) {
+      html += '<p class="grey">' + Txt.why(canEvolve(tier, 'env')) + '</p><p class="fact">' + tr(D.fact) + '</p>';
+      return { html, cls: 'wide evoWin', onOpen: Cards.drawPics };
+    }
+    const opened = evoOpened(tier);
+    html += '<p class="lead">' + (opened.length ? tr('The Nest raises {unit} now. The second variant costs more.', { unit: Txt.unit(dev) })
+      : tr('Choose a variant: then the Nest raises {dev} instead of {base}.', { base: Txt.unit(base), dev: Txt.unit(dev) })) + '</p>';
+    html += '<div class="evoPick">' + variantCard(tier, 'env') + variantCard(tier, 'combat') + '</div>';
+    // the base form against both variants (docs/game-ui.md rule 9)
+    const cols = [{ u: base, v: null, t: Txt.unit(base) }, { u: dev, v: 'env', t: Txt.stack({ u: dev, v: 'env' }) }, { u: dev, v: 'combat', t: Txt.stack({ u: dev, v: 'combat' }) }];
+    const nums = cols.map((c) => numbers(c.u, c.v));
+    const row = (name, f) => '<tr><td>' + name + '</td>' + nums.map((n, i) => '<td class="num' + (i && f(n) !== f(nums[0]) ? ' ok' : '') + '">' + f(n) + '</td>').join('') + '</tr>';
+    html += '<table class="tbl evoTbl"><thead><tr><th></th>' + cols.map((c, i) => '<th>' + c.t + (i ? '' : ' <small class="grey">' + tr('now') + '</small>') + '</th>').join('') + '</tr></thead><tbody>' +
+      row(tr('Attack'), (n) => n.att) + row(tr('Defence'), (n) => n.def) + row(tr('Health'), (n) => n.hp) + row(tr('Speed'), (n) => n.speed) +
+      row(tr('Tolerates'), (n) => Txt.cond(n.tol)) + row(tr('Price'), (n) => Txt.atoms(n.cost)) + '</tbody></table>';
+    html += '<p class="fact">' + tr(D.fact) + '</p>';
+    html += '<p class="grey">' + tr('Creatures already alive stay as they are: only the new ones that hatch change. Evolution works in populations, generation after generation.') + '</p>';
+    const actions = {
+      evolve: (b) => {
+        const r = evolve(tier, b.dataset.kind);
+        if (!r.ok) UI.toast(Txt.why(r), 'warn');
+        Save.save(); HUD.update(); UI.refresh();
+      },
+      go: (b) => ColonyUI.go(JSON.parse(b.dataset.go), { name: 'evolve', data })
+    };
+    return { html, cls: 'wide evoWin', actions, onOpen: Cards.drawPics };
+  };
+
+  // ── the survival counter: each settlement through the catastrophe ──
+  UI.views.survival = () => {
+    const sc = survivalCount(), cat = chapterData().cat, left = daysLeft(), catName = tr(cat.name).toLowerCase();
+    let html = '<h2>' + tr('Will survive: {n} of {k} biomes', { n: sc.will, k: sc.needed }) + '</h2>';
+    html += '<p class="lead">' + tr('After the {cat} (in {n} days) life must remain in {k} biomes: found settlements there with creatures that can live in them.', { cat: catName, n: left, k: sc.needed }) + '</p>';
+    const acts = {
+      col: (b) => UI.open('colony', { col: colonyById(b.dataset.id) }),
+      go: (b) => ColonyUI.go(JSON.parse(b.dataset.go), { name: 'survival' }),
+      threat: () => UI.open('threat')
+    };
+    if (sc.list.length) {
+      html += '<div class="survList">';
+      for (const e of sc.list) {
+        const col = colonyById(e.colony);
+        let what;
+        if (e.ok) what = '<span class="ok">✓ ' + tr('{n} creatures live through it', { n: e.n }) + '</span>';
+        else if (e.cond === null) what = '<span class="warn">' + tr('vanishes: nobody survives here') + '</span>';
+        else {
+          const w = wayToLive(e.cond);
+          what = '<span class="warn">' + tr('needs {c}: only {n} of {m} creatures tolerate it', { c: Txt.cond(e.cond), n: e.n, m: SETTLE_MIN }) + '</span>' +
+            (w ? ColonyUI.goBtn(w.kind === 'evolve' ? { kind: 'evolve', tier: w.tier } : { kind: 'colony', id: col.id }, w.kind === 'evolve' ? tr('Evolution') : tr('Open')) : '');
+        }
+        html += '<div class="row"><div class="rowMain"><b>' + Txt.biome(e.biome) + '</b><small>' + what + '</small></div>' +
+          '<button class="btn small" data-act="col" data-id="' + e.colony + '">' + tr('Open') + '</button></div>';
+      }
+      html += '</div>';
+    } else html += '<p class="warn">' + tr('No settlements yet.') + '</p>';
+    html += '<h3>' + tr('Biomes that stay after the {cat}', { cat: catName }) + '</h3><p>' +
+      biomesAfter().map((b) => Txt.biome(b) + (condAfter(b).length ? '&nbsp;' + Txt.cond(condAfter(b)) : '')).join(' · ') + '</p>';
+    html += '<div class="decide"><button class="btn" data-act="threat">' + tr('Threat map') + '</button></div>';
+    return { html, cls: 'wide', actions: acts };
+  };
+
+  // ── a new week: one window (queued) ──
+  function weekPopup(out) {
+    if (!out || out.week < 2) return;
+    let html = '<h3>' + tr('Week {n}', { n: out.week }) + '</h3>';
+    const m = out.mutation;
+    const acts = {};
+    let btns = '';
+    if (m) {
+      html += '<p><b>🎲 ' + tr('Mutation in the {b}: a gene for {a}.', { b: Txt.building('nest' + m.tier), a: Txt.vmark(m.u, m.kind) + ' ' + esc(tr(ADAPTATIONS[m.adaptation].name)) }) + '</b> ' +
+        tr('This week {unit} costs {n} instead of {full}.', { unit: Txt.stack({ u: m.u, v: m.kind }), n: Txt.atoms({ dna: m.dna }), full: m.full }) + '</p>';
+      btns += '<button class="btn" data-act="evo">🧬 ' + tr('Evolution') + '</button>';
+      acts.evo = () => UI.open('evolve', { tier: m.tier });
+    }
+    if (out.week === HUNTER_START_WEEK && G.neutrals.some((n) => n.hunter)) html += '<p class="warn">' + tr('Hunters came out! Each night they swim towards your sources and settlements: their way is drawn on the map.') + '</p>';
+    html += '<p>' + tr('Neutrals grew stronger.') + (out.breath && out.breath.breath < 0 ? ' ' + tr('Breathing took {n} % of the planet\'s oxygen this week.', { n: fmtDec(-out.breath.breath, 2) }) : '') + '</p>';
+    if (m) html += '<p class="fact">' + tr('In nature nobody chooses genes: they change by chance, and the environment decides who survives.') + '</p>';
+    UI.queue({ html, btns, actions: acts });
+  }
+
+  return { weekPopup, changeText };
+})();

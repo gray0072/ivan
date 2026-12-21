@@ -6,12 +6,16 @@
 //   - one building a day per colony (col.builtDay); a level costs Sugar + C (data/buildings.js); no building may be of
 //     a higher level than the Colony Centre; a process building opens once its molecule is assembled from its
 //     blueprint (G.bp.assembled: sim/blueprints.js assemble, the assembly screen); a Nest of
-//     tier 3–5 opens with a Colony Centre level; a settlement builds only `settlement: true` buildings (session 5);
+//     tier 3–5 opens with a Colony Centre level; a settlement builds only `settlement: true` buildings (a process that
+//     fits its biome, Nests 1–2 with half the growth: sim/settlement.js founds it);
+//   - a Nest raises its tier's base form until evolution opens a variant of the developed form (sim/evolution.js),
+//     then only the developed form in its opened variants (nestUnits; hire picks one with `v`);
 //   - a Nest holds creatures to hire (col.avail[tier]): its weekly growth arrives at the start of each week
 //     (economy.js startWeek) and once when it is built; a creature costs Protein + Sugar (data/units.js cost); big
 //     creatures need planet O₂ (UNITS[…].o2); hired creatures join the army of a Leader standing in the colony, or the
 //     garrison when there is none or its army has no free slot;
-//   - a Leader standing in the colony moves whole stacks between its army and the garrison, keeping at least one;
+//   - a Leader standing in the colony moves whole stacks between its army and the garrison, keeping at least one; a
+//     settlement keeps at least SETTLE_MIN creatures that can live in its biome;
 //   - the Exchange gives goods worth TRADE_RATE times less than it takes (TRADE_VALUE);
 //   - the Incubator hatches a second Leader (LEADERS_MAX) for LEADER_HIRE, with no army, in the colony (next to it
 //     when a Leader stands there).
@@ -98,11 +102,17 @@ function build(col, key) {
 
 // ── Nests and hiring ──
 
-// the creature a Nest of the tier raises now: the base form until evolution (session 5) opens the developed one
-function nestUnit(tier) {
+// the creatures a Nest of the tier raises now: the base form until evolution (sim/evolution.js) opens a variant of the
+// developed form, then the developed form in each opened variant (env first) → [{ u, v }]
+function nestUnits(tier) {
   const base = baseUnitOf(G.kingdom, tier), e = G.evo[tier] || {};
-  if (e.env || e.combat) return { u: UNITS[base].dev, v: e.env ? 'env' : 'combat' };
-  return { u: base, v: null };
+  const out = ['env', 'combat'].filter((k) => e[k]).map((k) => ({ u: UNITS[base].dev, v: k }));
+  return out.length ? out : [{ u: base, v: null }];
+}
+// one of them: the variant v when the Nest raises it, else the first
+function nestUnit(tier, v) {
+  const list = nestUnits(tier);
+  return list.find((x) => x.v === v) || list[0];
 }
 function nestGrowth(col, tier) {
   const g = UNITS[nestUnit(tier).u].growth;
@@ -111,14 +121,14 @@ function nestGrowth(col, tier) {
 function unitCost(u, n) { const c = UNITS[u].cost; return { protein: Math.ceil(c.protein * n - 1e-9), sugar: Math.ceil(c.sugar * n - 1e-9) }; }
 
 // how many of a Nest's creatures the stock can pay for now (≤ what the Nest holds)
-function maxHire(col, tier) {
-  const { u } = nestUnit(tier), c = UNITS[u].cost, have = col.avail[tier] || 0;
+function maxHire(col, tier, v) {
+  const { u } = nestUnit(tier, v), c = UNITS[u].cost, have = col.avail[tier] || 0;
   return Math.max(0, Math.min(have, Math.floor((G.stock.protein + 1e-9) / c.protein), Math.floor((G.stock.sugar + 1e-9) / c.sugar)));
 }
 
 // can the colony hire n creatures of a tier → { ok, u, v, n, cost, to } or a refusal
-function canHire(col, tier, n) {
-  const key = 'nest' + tier, { u, v } = nestUnit(tier), U = UNITS[u];
+function canHire(col, tier, n, variant) {
+  const key = 'nest' + tier, { u, v } = nestUnit(tier, variant), U = UNITS[u];
   if (!col.b[key]) {
     const o = canBuild(col, key);
     return refuse('Build the {b} first.', { b: key }, { go: o.ok || !o.lock ? { kind: 'build', key } : o.go, lock: 'nest' });
@@ -148,8 +158,8 @@ function hireTarget(col, u, v) {
   return { garrison: true };
 }
 
-function hire(col, tier, n) {
-  const r = canHire(col, tier, n);
+function hire(col, tier, n, v) {
+  const r = canHire(col, tier, n, v);
   if (!r.ok) { GameEvents.emit('refused', r); return r; }
   pay(r.cost);
   col.avail[tier] -= r.n;
@@ -169,6 +179,10 @@ function canTransfer(col, leader, dir, i) {
   const s = from[i];
   if (!s) return refuse('Nothing to move.');
   if (dir === 'toGarrison' && leader.army.length <= 1) return refuse('A Leader keeps at least one stack.');
+  if (dir === 'toArmy' && !col.capital) {
+    const cond = condAt(col.x, col.y), left = col.garrison.filter((x, k) => k !== i && canLive(x, cond)).reduce((a, x) => a + x.n, 0);
+    if (left < SETTLE_MIN) return refuse('A settlement keeps at least {n} creatures that can live here.', { n: SETTLE_MIN });
+  }
   if (!to.some((x) => x.u === s.u && x.v === s.v) && to.length >= ARMY_SLOTS) {
     return refuse(dir === 'toGarrison' ? 'The garrison has {n} stacks: no free place.' : 'The army has {n} stacks: no free place.', { n: ARMY_SLOTS });
   }

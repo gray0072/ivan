@@ -1,7 +1,8 @@
 'use strict';
 
 // Kingdoms of Life — the cards of the map (docs/game-ui.md: the decision first, every refusal with its way out):
-// an object, a neutral, a biome (long press), a Leader (its stats with the bonus of its molecules, its army, its
+// an object (a settlement site: who can live there and, with the Leader standing on it, the stacks to leave and the
+// Found button), a neutral (a hunter: where it swims tomorrow), a biome (long press), a Leader (its stats with the bonus of its molecules, its army, its
 // artifact molecules: ui/blueprints.js), and the HUD's cards — the catastrophe and what it will do to each biome, the
 // stock of atoms and molecules with the day's income, the planet's oxygen and the week's balance — and the menu (with
 // the science mode and the Blueprint Book). The capital is ui/colony.js; the Blueprint Book ui/blueprints.js; the
@@ -40,6 +41,8 @@ const Cards = (() => {
       '<span class="cost">' + tr('{n} move points', { n: Txt.mp(p.total) }) + ' · ' + when + '</span></div>';
   }
   const goActions = { go: (b) => { UI.close(); Play.goTo(+b.dataset.x, +b.dataset.y); } };
+  // the stacks picked to found a settlement (by Leader and site; the default: every stack that can live there but one)
+  let settlePick = { key: '', idx: [] };
   // is the selected Leader next to this neutral (a battle can start)
   function near(n) { const l = selLeader(); return Math.max(Math.abs(l.x - n.x), Math.abs(l.y - n.y)) <= 1; }
 
@@ -83,11 +86,20 @@ const Cards = (() => {
       const pr = objectById(obj.pair);
       body += line(tr('Throws a Leader out in the {b}.', { b: Txt.biome(biomeAt(pr.x, pr.y)) }));
     } else if (obj.t === 'site') {
-      body += line(tr(T.what));
-      const cond = condAt(obj.x, obj.y), who = whoCanLive(selLeader().army, cond);
-      body += line(tr('Conditions here: {c}.', { c: Txt.condWords(cond) }));
-      body += line(who.length ? tr('Can live here: {list}.', { list: who.map((s) => Txt.unit(s.u)).join(', ') }) : tr('Nobody in the army can live here yet.'), who.length ? 'ok' : 'warn');
-      body += grey(tr('Founding settlements comes in a later version.'));
+      const l = selLeader(), cond = condAt(obj.x, obj.y), who = whoCanLive(l.army, cond), col = colonyAt(obj.x, obj.y);
+      if (col) {
+        title = tr('Settlement');
+        decision = '<div class="decide"><button class="btn primary" data-act="colony">' + tr('Open') + '</button></div>';
+      } else if (l.x === obj.x && l.y === obj.y && !guard) {
+        title = tr('Found a settlement');
+        decision = settleBlock(l, obj, cond);
+      }
+      if (!col) body += line(tr('Conditions here: {c}.', { c: Txt.condWords(cond) }));
+      if (!col && !(l.x === obj.x && l.y === obj.y)) {
+        body += line(who.length ? tr('Can live here: {list}.', { list: who.map((s) => Txt.stack(s)).join(', ') }) : tr('Nobody in the army can live here yet.'), who.length ? 'ok' : 'warn');
+        if (!who.length) { const r = noSettlers(biome, cond); body += line(Txt.why(r), 'grey') + (r.go ? '<div class="decide">' + wayBtn(r.go) + '</div>' : ''); }
+      }
+      body += line(tr('A settlement: leave at least {n} creatures that can live here and pay {cost}. It gives {c} a day and counts as a biome with life.', { n: SETTLE_MIN, cost: Txt.atoms({ sugar: SETTLE_SUGAR }), c: Txt.atoms({ C: SETTLE_C }) }), 'grey');
     } else if (obj.t === 'lair') {
       body += line(tr(T.what));
     }
@@ -96,9 +108,48 @@ const Cards = (() => {
       decision = line(tr('Guarded by {name}: about {n}, {word}.', { name: Txt.unit(guard.army[0].u), n: aboutCount(armyCount(guard.army)), word: tr(st.full) }), 'warn') +
         (near(guard) ? '<div class="decide"><button class="btn primary" data-act="fight">' + tr('Fight the guard') + '</button></div>' : goBlock(guard.x, guard.y, tr('Go next to the guard')));
     }
-    const acts = Object.assign({ fight: () => UI.open('fight', { n: guard }) }, goActions);
+    const data = { obj };
+    const acts = Object.assign({
+      fight: () => UI.open('fight', { n: guard }),
+      colony: () => UI.open('colony', { col: colonyAt(obj.x, obj.y) }),
+      pick: (b) => { const i = +b.dataset.i, k = settlePick.idx.indexOf(i); if (k >= 0) settlePick.idx.splice(k, 1); else settlePick.idx.push(i); UI.refresh(); },
+      settle: () => {
+        const r = settle(selLeader(), settlePick.idx);
+        if (!r.ok) { UI.toast(Txt.why(r), 'warn'); return; }
+        settlePick = { key: '', idx: [] };
+        Save.save(); HUD.update(); Render.reset();
+        UI.open('colony', { col: r.colony });
+      },
+      way: (b) => ColonyUI.go(JSON.parse(b.dataset.go), { name: 'object', data })
+    }, goActions);
     return { html: head(p, title, sub) + decision + body, actions: acts, onOpen: drawPics };
   };
+
+  // a refusal's way out on a map card (its `go` would be taken for the card's own Go to a tile)
+  const wayBtn = (g) => ColonyUI.goBtn(g).replace('data-act="go"', 'data-act="way"');
+
+  // the founding of a settlement: the stacks to leave (toggles: those that can live here; the others say what they
+  // need), then Found with its price, or the refusal and its way out
+  function settleBlock(l, obj, cond) {
+    const key = l.id + ':' + obj.id + ':' + l.army.map((s) => s.u + s.v + s.n).join(',');
+    if (settlePick.key !== key) settlePick = { key, idx: defaultSettlers(l) };
+    if (!settlerStacks(l).length) {
+      const r = noSettlers(biomeAt(obj.x, obj.y), cond);
+      return '<p class="warn">' + Txt.why(r) + '</p>' + (r.go ? '<div class="decide">' + wayBtn(r.go) + '</div>' : '');
+    }
+    let html = '<p>' + tr('Leave the creatures that can live here (at least {n}):', { n: SETTLE_MIN }) + '</p><div class="settlePick">';
+    l.army.forEach((s, i) => {
+      const ok = canLive(s, cond), on = settlePick.idx.includes(i);
+      html += '<button class="pickBtn stackPick" data-act="pick" data-i="' + i + '" aria-pressed="' + on + '"' + (ok ? '' : ' disabled') + '>' +
+        pic((c, sz) => Art.unit(s.u, c, sz / 2, sz / 2, sz * 0.9), 30) + '<b>' + s.n + '</b> ' + Txt.stack(s) +
+        (ok ? '' : ' <small class="warn">' + tr('needs {c}', { c: Txt.cond(cond.filter((c) => !tolOf(s).includes(c))) }) + '</small>') + '</button>';
+    });
+    html += '</div>';
+    const r = canSettle(l, settlePick.idx);
+    if (r.ok) html += '<div class="decide"><button class="btn primary" data-act="settle">' + tr('Found the settlement') + '</button><span class="cost">' + Txt.atoms(r.cost) + ' · ' + tr('{n} creatures stay', { n: r.n }) + '</span></div>';
+    else html += '<div class="decide"><span class="warn">' + Txt.why(r) + '</span>' + (r.go ? wayBtn(r.go) : '') + '</div>';
+    return html;
+  }
 
   // ── a neutral ──
   UI.views.neutral = ({ n }) => {
@@ -107,12 +158,22 @@ const Cards = (() => {
     const guarded = n.guards ? objectById(n.guards) : null;
     let body = line('<b class="tone-' + st.tone + '">' + tr('About {n}', { n: aboutCount(armyCount(n.army)) }) + ' · ' + tr(st.full) + '</b>');
     if (n.boss) body += line(tr('The Master of the Era. Beat it for the ATP blueprint and a star.'), 'warn');
-    else if (n.hunter) body += line(n.active ? tr('A hunter: it roams towards your sources and settlements.') : tr('A hunter: it starts to roam in week {n}.', { n: HUNTER_START_WEEK }), 'warn');
+    else if (n.hunter) body += line(hunterLine(n), 'warn');
     if (guarded) body += line(tr('Guards: {what}.', { what: guarded.t === 'source' ? tr(SOURCE_KINDS[guarded.kind].name) : guarded.t === 'blueprint' ? tr('Blueprint: {name}', { name: Txt.mol(guarded.mol) }) : tr(OBJECT_TYPES[guarded.t].name) }));
     body += line(tr(u.fact), 'fact');
     const go = near(n) ? '<div class="decide"><button class="btn primary" data-act="fight">' + tr('Fight') + '</button></div>' : goBlock(n.x, n.y, tr('Go next to it'));
     return { html: head(p, Txt.unit(n.army[0].u), Txt.biome(biomeAt(n.x, n.y))) + go + body, actions: Object.assign({ fight: () => UI.open('fight', { n }) }, goActions), onOpen: drawPics };
   };
+
+  // where a hunter swims: tomorrow's target, or that it waits
+  function hunterLine(n) {
+    if (!n.active) return tr('A hunter: it starts to roam in week {n}.', { n: HUNTER_START_WEEK });
+    if (n.guards) return tr('A hunter: it took your source and guards it now. Beat it to get the source back.');
+    const p = hunterPlan(n);
+    if (!p) return tr('A hunter: none of your sources or settlements is near, so it waits.');
+    const what = p.target.kind === 'colony' ? tr('your settlement in the {biome}', { biome: Txt.biome(biomeAt(p.target.x, p.target.y)) }) : tr('your {src}', { src: tr(SOURCE_KINDS[objectById(p.target.id).kind].name) });
+    return p.dist <= p.steps.length ? tr('A hunter: tonight it reaches {what}.', { what }) : tr('A hunter: it swims towards {what}, {n} steps away.', { what, n: p.dist });
+  }
 
   // ── a biome (long press on a tile) ──
   UI.views.biome = ({ x, y }) => {
@@ -124,7 +185,7 @@ const Cards = (() => {
       const cond = condAt(x, y), after = condAfter(id), army = selLeader().army;
       body += line(tr('Conditions: {c}.', { c: Txt.condWords(cond) }));
       const who = whoCanLive(army, cond);
-      body += line(who.length === army.length ? tr('Your whole army can live here.') : who.length ? tr('Can live here: {list}.', { list: who.map((s) => Txt.unit(s.u)).join(', ') }) : tr('Nobody in your army can live here: crossing costs × {k}.', { k: fmtDec(NOTOL_MOVE_MULT) }), who.length === army.length ? 'ok' : 'warn');
+      body += line(who.length === army.length ? tr('Your whole army can live here.') : who.length ? tr('Can live here: {list}.', { list: who.map((s) => Txt.stack(s)).join(', ') }) : tr('Nobody in your army can live here: crossing costs × {k}.', { k: fmtDec(NOTOL_MOVE_MULT) }), who.length === army.length ? 'ok' : 'warn');
       body += line(tr('Move cost: {n}.', { n: fmtDec(B.move) }) + ' ' + tr(B.gives));
       const cat = chapterData().cat;
       body += line(after === null ? tr('After the {cat}: vanishes.', { cat: tr(cat.name).toLowerCase() }) :
@@ -139,7 +200,7 @@ const Cards = (() => {
     return '<div class="army">' + army.map((s, i) => {
       const u = UNITS[s.u];
       return '<div class="stack">' + pic((c, sz) => Art.unit(s.u, c, sz / 2, sz / 2, sz * 0.9), 48) +
-        '<b>' + s.n + '</b><span>' + Txt.unit(s.u) + '</span><small>' + tr('Level {n}', { n: u.tier }) + (u.tol.length ? ' · ' + Txt.cond(tolOf(s)) : '') + '</small></div>';
+        '<b>' + s.n + '</b><span>' + Txt.stack(s) + '</span><small>' + tr('Level {n}', { n: u.tier }) + (tolOf(s).length ? ' · ' + Txt.cond(tolOf(s)) : '') + '</small></div>';
     }).join('') + '</div>';
   }
   // a stat with the bonus of the Leader's molecules: "Defence 1 +2"

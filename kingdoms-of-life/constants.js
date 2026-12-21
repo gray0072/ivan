@@ -25,7 +25,8 @@ const START_BUILDINGS = { centre: 1, nest1: 1, nest2: 1 };                    //
 // ── time ──
 const DAYS_PER_WEEK = 7;
 const HUNTER_START_WEEK = 2;            // hunters come out from this week
-const FOOD_CHAIN_WEEK = 2;              // the food-chain rule and the mutation of the week switch on (later sessions)
+const FOOD_CHAIN_WEEK = 2;              // the food-chain rule switches on in battle from this week
+const MUTATION_START_WEEK = 2;          // the mutation of the week comes from this week (spec/evolution.md)
 const CAT_WARN_DAYS = [7, 1];           // the mentor's warnings before the catastrophe (session 5)
 
 // ── the map and the Leader ──
@@ -47,8 +48,8 @@ const CURRENT_STOP = true;              // a Current carries the Leader to its e
 // ── neutrals and hunters (spec/adventure.md) ──
 const NEUTRAL_GROWTH = 0.10;            // neutrals grow by this share every week
 const FLEE_RATIO = 4;                   // a neutral weaker than the army by this ratio steps out of the way (battle session)
-const HUNTER_STEPS = 4;                 // tiles a hunter moves a day
-const HUNTER_RANGE = 10;                // tiles: a hunter goes for the nearest player's settlement or source within this
+const HUNTER_STEPS = 3;                 // tiles a hunter moves a day (8 directions, any biome)
+const HUNTER_RANGE = 10;                // steps: a hunter goes for the nearest player's settlement or source within this
 // the strength word over a neutral: its power ÷ the army's power, the upper bound of each word (`word` on the map,
 // `full` in its card)
 const STRENGTH_WORDS = [

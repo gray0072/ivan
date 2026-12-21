@@ -2,8 +2,10 @@
 
 // Kingdoms of Life — who can live where (spec/evolution.md › The main rule): a creature can live in a biome if it
 // tolerates all the biome's conditions. What a stack tolerates is its species' `tol` plus the condition of its
-// environment variant (data/adaptations.js). Used for travel (sim/path.js), settling (session 5), the catastrophe
-// (survivesAfter, survivalCount) and the cards (who in the army can live here). No DOM.
+// environment variant (data/adaptations.js). Used for travel (sim/path.js: a stack that cannot live in a biome pays
+// more to cross it and fights worse there, sim/combat.js), settling (sim/settlement.js: only creatures that can live
+// in the biome stay), the catastrophe (colonyFate, survivingBiomes, survivalCount — the HUD's counter and the
+// selection of session 5b) and the cards (who in the army can live here, the way to a creature that can). No DOM.
 
 // the conditions a stack tolerates (a unit id with a variant works too)
 function tolOf(stack, variant) {
@@ -36,16 +38,47 @@ function condAfter(biome) {
   return biome in ch ? ch[biome] : BIOMES[biome].cond;
 }
 
-// would the colony's garrison keep at least SETTLE_MIN creatures after the catastrophe
-function survivesAfter(col) {
-  const cond = condAfter(biomeAt(col.x, col.y));
-  const n = col.garrison.filter((s) => canLive(s, cond)).reduce((a, s) => a + s.n, 0);
-  return n >= SETTLE_MIN;
+// what the catastrophe does to a colony's garrison (spec/world.md › On the day of the catastrophe) → { biome, cond
+// (after; null when the biome vanishes), live: [stack…], die: [stack…], n (creatures left), survives (n ≥ SETTLE_MIN) }.
+// Session 5b's catastrophe applies it: the `die` stacks are removed, a colony that does not survive is lost.
+function colonyFate(col) {
+  const biome = biomeAt(col.x, col.y), cond = condAfter(biome);
+  const live = col.garrison.filter((s) => canLive(s, cond)), die = col.garrison.filter((s) => !canLive(s, cond));
+  const n = live.reduce((a, s) => a + s.n, 0);
+  return { biome, cond, live, die, n, survives: n >= SETTLE_MIN };
 }
+// would the colony's garrison keep at least SETTLE_MIN creatures after the catastrophe
+function survivesAfter(col) { return colonyFate(col).survives; }
+
+// the biomes where life would remain if the catastrophe came today: those of the settlements (not the capital,
+// whose biome vanishes in chapter 1 — it is checked like a settlement by colonyFate) that survive
+function survivingBiomes() {
+  return [...new Set(G.colonies.filter((c) => !c.capital && survivesAfter(c)).map((c) => biomeAt(c.x, c.y)))];
+}
+
+// the biomes that stay after the chapter's catastrophe (the places worth settling), in BIOMES order
+function biomesAfter() { return Object.keys(chapterData().cat.changes).filter((b) => condAfter(b) !== null); }
 
 // the survival counter of the HUD: settlements whose garrisons would survive today, and K (spec/world.md)
 function survivalCount() {
-  const list = G.colonies.filter((c) => !c.capital).map((c) => ({ colony: c.id, biome: biomeAt(c.x, c.y), ok: survivesAfter(c) }));
-  const biomes = new Set(list.filter((e) => e.ok).map((e) => e.biome));
-  return { will: biomes.size, needed: chapterData().K[G.difficulty], list };
+  const list = G.colonies.filter((c) => !c.capital).map((c) => { const f = colonyFate(c); return { colony: c.id, biome: f.biome, ok: f.survives, cond: f.cond, n: f.n }; });
+  return { will: survivingBiomes().length, needed: chapterData().K[G.difficulty], list };
+}
+
+// the nearest way to a creature of the player's kingdom that can live with these conditions → { tier, kind: 'hire' |
+// 'evolve', u, v } or null: the lowest tier whose base form
+// (while its Nest still raises it), its open variants, or a variant to open tolerates them all. Used by the refusals
+// of settling and travel ("open the variant in the Level 1 Nest's Evolution") and the survival list.
+function wayToLive(cond) {
+  if (cond === null) return null;
+  for (let t = 1; t <= 5; t++) {
+    const base = baseUnitOf(G.kingdom, t);
+    if (!base) continue;
+    const open = nestUnits(t);
+    const hit = open.find((x) => canLive(x.u, x.v, cond));
+    if (hit) return { tier: t, kind: 'hire', u: hit.u, v: hit.v };
+    const dev = UNITS[base].dev, later = UNITS[dev].later && UNITS[dev].later > G.chapter;
+    if (!later) for (const k of ['env', 'combat']) if (!(G.evo[t] || {})[k] && canLive(dev, k, cond)) return { tier: t, kind: 'evolve', u: dev, v: k };
+  }
+  return null;
 }

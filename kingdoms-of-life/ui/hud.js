@@ -4,7 +4,7 @@
 // catastrophe). The top bar: the day and week, the countdown to the catastrophe, the atoms C N P and the molecules
 // Sugar, Protein and DNA (a chip of their own, each molecule its own tap target; DNA only once it can matter: some in
 // the stock, its blueprint known or the Gene Vault built), the planet O₂ with the week's balance so far, the survival
-// counter (once there is a settlement) and the menu. Each chip opens its card; an atom short last night is marked. The tool buttons
+// counter "Will survive: X of K" (always; a tap opens the list, ui/evolution.js) and the menu. Each chip opens its card; an atom short last night is marked. The tool buttons
 // (bottom-right): the selected Leader with its move points, the Blueprint Book (a dot while a found blueprint can be
 // assembled), End day. HUD.update() rewrites them from G.
 // Used by game.js.
@@ -24,7 +24,7 @@ const HUD = (() => {
     parts.push(chip('cCat', '<span class="ico">' + ch.cat.icon + '</span><b>' + left + '</b><small>' + tr('day|days', { n: left }) + '</small>',
       tr('{cat} in {n} days', { cat: tr(ch.cat.name), n: left }), 'cat' + (left <= CAT_WARN_DAYS[0] ? ' warn' : '')));
     const sc = survivalCount();
-    if (sc.list.length) parts.push(chip('cSurv', '<b>' + sc.will + '/' + sc.needed + '</b><small>' + tr('biomes') + '</small>', tr('Will survive'), 'surv'));
+    parts.push(chip('cSurv', '<small>' + tr('Will survive') + '</small><b>' + sc.will + '/' + sc.needed + '</b>', tr('Will survive: {n} of {k} biomes', { n: sc.will, k: sc.needed }), 'surv' + (sc.will < sc.needed ? ' short' : ' done')));
     // atoms short last night are marked; a molecule is its own tap target (its card: where it comes from and goes)
     const short = new Set(G.lastDay ? G.lastDay.short.flatMap((x) => x.atoms) : []);
     let stock = STOCK_ATOMS.map((a) => '<span class="st' + (short.has(a) ? ' short' : '') + '">' + Txt.atom(a) + '<b>' + fmtNum(G.stock[a]) + '</b></span>').join('');
