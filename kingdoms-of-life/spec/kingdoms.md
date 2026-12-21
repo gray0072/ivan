@@ -1,0 +1,85 @@
+# 7. Kingdoms and creatures
+
+> Part of [SPEC.md](../SPEC.md). A Russian copy: [kingdoms_RU.md](kingdoms_RU.md) (not kept in sync). All numbers are a draft for `battle-check.js` and the bot. The facts have had a first check; each one gets a source when the atlas is written.
+
+## Kingdoms
+
+| Kingdom | Chapter | Kingdom trait | Play style |
+|---|---|---|---|
+| **Arthropods** | 1 | Chitin: −20 % damage from shots | tough, a lot of armour |
+| **Sea Dwellers** (molluscs, echinoderms, the first fish) | 1 | Swimmers: +2 Leader movement points a day | fast on the map, limestone shells |
+| **Microworld** (single-celled life) | 1 | Division: at the start of a round, stacks of levels 1–2 bring back 10 % of those lost in this battle | a swarm: cheap, many, no need for planet O₂ |
+| Flora | 2 | Photosynthesis in the Nests: Nests also give Sugar | defence, healing |
+| Fungi | 2 | Decay: Marine Snow (humus on land) gives twice as many atoms | they return resources |
+| Reptiles | 4 | Scales: tolerate drought | strong and expensive |
+| Warm-blooded | 6 | Warm blood: tolerate severe cold | team play |
+
+The prototype has the first three. The others are listed so that the data structure is built for them from the start.
+
+## Level template
+
+The base form. The developed form is about 25 % stronger and 30 % more expensive. Each creature differs from the template through its own feature.
+
+| Level | Attack | Defence | Damage | Health | Speed | Growth per week | Price |
+|---|---|---|---|---|---|---|---|
+| 1 | 3 | 3 | 1–2 | 5 | 5 | 12 | 1 Protein, 1 Sugar |
+| 2 | 5 | 5 | 2–4 | 12 | 5 | 8 | 2 Protein, 2 Sugar |
+| 3 | 8 | 7 | 4–7 | 25 | 6 | 5 | 4 Protein, 3 Sugar |
+| 4 | 11 | 11 | 8–14 | 55 | 6 | 3 | 10 Protein, 6 Sugar |
+| 5 | 16 | 15 | 18–30 | 140 | 7 | 1 | 25 Protein, 15 Sugar |
+
+**Legend:**
+- **Body:** neutral, limestone, acidic ([battle.md](battle.md)).
+- **Tolerates:** ❄ cold, ⬇ depth, ◌ stagnant water. It applies to both forms unless an arrow is shown; the environment variant adds its own condition.
+- **Link** in the food chain: 1 producers … 4 top predators, D — decomposers.
+- **O₂** — the minimum planet O₂; only large creatures of levels 4–5 need it.
+
+**Data rule:** in every kingdom, levels 1–2 give both ❄ and ⬇, and one of the forms can get ⬇ ◌. So after the glaciation all five biomes where life can remain are reachable ([world.md](world.md)). `tools/data-check.js` checks this.
+
+## Arthropods
+
+| Lvl | Base → developed | Link | Body | Tolerates | O₂ | Feature | Variant: environment / combat |
+|---|---|---|---|---|---|---|---|
+| 1 | Trilobite → Asaphus kowalewskii (Ordovician, found near Saint Petersburg, eyes on stalks) | 2 | neutral | — | — | rolls up: Defend gives +60 % instead of +30 % | Cold Tolerance / Limestone Shell (trilobites really had a shell of calcite) |
+| 2 | Chasmataspis (Ordovician, a relative of horseshoe crabs and sea scorpions) → horseshoe crab Lunataspis (end of the Ordovician; blue blood: copper instead of iron) | 2 | neutral | ◌ | — | fast (Speed 7) → a tough "living fossil" | Deep Dwelling / Spines (tail spine) |
+| 3 | Sea scorpion → Megalograptus | 3 | neutral | — | — | grasping claws: the target does not strike back | Thrifty Breathing / Keen Eyes |
+| 4 | Anomalocaris (Cambrian) → Aegirocassis (Ordovician, 2 m, a relative; filters water like a whale) | 4 → 2 | neutral | — | 12 % | predator, two strikes → huge health | Deep Dwelling / Camouflage |
+| 5 | Pentecopterus → Jaekelopterus (Devonian, 2.5 m: not yet in chapter 1) | 4 | neutral | — | 13 % | a strike hits two hexes in a row | Cold Tolerance / Spines |
+
+## Sea Dwellers
+
+| Lvl | Base → developed | Link | Body | Tolerates | O₂ | Feature | Variant: environment / combat |
+|---|---|---|---|---|---|---|---|
+| 1 | Pikaia (a chordate, a relative of our ancestors) → conodont (tooth-like elements in the mouth) | 2 → 3 | neutral | — | — | fast and weak | Cold Tolerance / Swift Movement |
+| 2 | Sea urchin → starfish (regrows its arms) | 2 → 3 | limestone | ⬇ | — | spines (like Spines) → regenerates 10 % health a turn | Thrifty Breathing / Venom |
+| 3 | Arandaspis → Astraspis (jawless fish in armour) | 2 | neutral | — | — | armour: +3 Defence | Cold Tolerance / Keen Eyes |
+| 4 | Orthoceras → Actinoceras (bigger, with a heavy straight shell) | 3 | limestone | ⬇ | 12 % | jet propulsion: jumps over stacks and obstacles | Thrifty Breathing / Camouflage |
+| 5 | Endoceras → Endoceras giganteum (shell longer than 3 m — one of the largest predators of the Ordovician) | 4 | limestone | ⬇ | 13 % | tentacles: hits two adjacent enemies | Cold Tolerance / Spines |
+
+## Microworld
+
+The ones studied at school: bacteria, Chlamydomonas, Volvox, amoeba, Paramecium. Many of them are known from living species: the atlas says that their ancient relatives already lived then. Microworld does not need planet O₂.
+
+| Lvl | Base → developed | Link | Body | Tolerates | Feature | Variant: environment / combat |
+|---|---|---|---|---|---|---|
+| 1 | Bacterium (decomposer) → sulfur bacterium (at the smokers it makes sugar from hydrogen sulfide; gives off sulfuric acid) | D → 1 | neutral → acidic | ◌ | cheap, very many | Deep Dwelling / Camouflage |
+| 2 | Chlamydomonas → Volvox (a ball of thousands of cells) | 1 | neutral | — | flagella: Speed 7 → a lot of health | Cold Tolerance / Swift Movement |
+| 3 | Amoeba → Arcella (an amoeba with a house) | 2 | neutral | ◌ | "eats whole": +50 % damage to stacks with less than half health | Deep Dwelling / Acid Secretion (the amoeba's food vacuole really is acidic) |
+| 4 | Paramecium → Stentor (regrows from a small piece) | 2 | neutral | — | shooter (trichocysts — threads it fires) → shooter that brings back 10 % of its lost a turn | Thrifty Breathing / Keen Eyes |
+| 5 | Cyanobacterial mat → stromatolite (the oldest traces of life, 3.5 billion years) | 1 | neutral | ◌ | slow (Speed 2) → does not move, each turn spawns a stack of bacteria next to it; in a Leader's army +1 Sugar a day | Cold Tolerance / Limestone Shell (stromatolites really lay down limestone) |
+
+## Wild creatures of chapter 1 (neutrals only)
+
+| Creature | Link | Feature |
+|---|---|---|
+| Jellyfish | 3 | stinging cells: Venom |
+| Hallucigenia (Cambrian) | 2 | spines on its back: Spines |
+| Wiwaxia (Cambrian) | 2 | armour of scales: +4 Defence |
+| Stromatoporoid (a reef-building sponge) | 2 | does not move; guards settlement sites and blueprints |
+| Bacteriophage (a virus) | — | damage × 2 against Microworld; cannot live without a cell — atlas card "What a virus is" |
+
+Creatures of the chapter's other kingdoms can also be neutrals, but only of kingdoms already built: until session 6 (Microworld), the wild ones and the second of the two kingdoms.
+
+**Hunters of chapter 1:** a pack of conodonts, sea scorpions, jellyfish — from those not in the player's kingdom.
+
+**Master of the Era of chapter 1 — the Great Anomalocaris** in the Equatorial Sea. One huge stack (link 4): two strikes a turn, every 3 rounds a "Lunge" — an attack across the whole field. Reward — the ATP blueprint and ★.

@@ -63,11 +63,17 @@ Calm idle life strategy about a programmer's life from the first day of universi
 
 Airport economy game in free play, built from an empty field: six countries (Sweden, Norway, Finland, Iceland, Spain, Greece) with their sites (near the capital, coast, island, mountain valley, north), maps generated from a seed; building on a grid as in City Builder (runways, taxiways, aprons, stands C / E / F, towers, roads, land bought) under an isometric Canvas 2D map with the countries' palettes, the real sun and weather; three kinds of terminal (domestic, international, low-cost) in three sizes, each growing on the plot of its large size; a played day per month (flight by flight, with approach, taxi, turnaround and apron vehicles, queues at check-in, security, passports and baggage claim) and a night that books the rest; a task tray by hand, then teams with chiefs, unions and strikes, then systems and integrated systems with licences, IT, breakdowns and drills; real airlines (simplified liveries, tempers from their public business models) with offers and "Who comes if…", real shop chains, the bottleneck line, charges, loans and payback; six ranks from Airfield to World hub, the owner's asks, weather and events by country, debt, bankruptcy and checkpoints; a deterministic headless sim with a bot for the balance; saved every few seconds and resumed on the same minute; playable in English, Russian or Swedish. Full spec: [`sky-hub/SPEC.md`](sky-hub/SPEC.md).
 
+### kingdoms-of-life
+
+In design (spec agreed, no code yet). An educational turn-based strategy in the style of Heroes of Might and Magic 3 for school grades 4–7: a kingdom of life led through six eras of Earth and their mass extinctions; atoms from the environment become sugar, protein and DNA in the colony's processes, creatures are built from them and evolve adaptations, settle the biomes they can live in and survive the catastrophe that changes those biomes; map finds are molecule blueprints assembled by hand. Full spec: [`kingdoms-of-life/SPEC.md`](kingdoms-of-life/SPEC.md).
+
 ## Project structure
 
 ```
 /
 ├── index.html              # root gallery page, links to every project
+├── kingdoms-of-life/       # in design: SPEC.md, SPEC_RU.md, spec/*.md (and *_RU.md copies) only, no code yet
+├── chnops/                 # a game idea for later: SPEC.md, SPEC_RU.md only
 ├── README.md                # repo documentation (English)
 ├── README_RU.md              # repo documentation (Russian)
 ├── README_SV.md              # repo documentation (Swedish)

@@ -1,0 +1,110 @@
+# Kingdoms of Life — SPEC
+
+Spec of the game `kingdoms-of-life`. Shared repo rules live in the root `SPEC.md` and `AGENTS.md`; only this game is here. A Russian copy is in [SPEC_RU.md](SPEC_RU.md) (not kept in sync).
+
+> **Status (2026-12-21): spec agreed, no code yet.** All numbers are a first draft; the final values will be in `constants.js` and `data/` after balancing with the bot.
+
+## How to read the spec
+
+Top down. This file is the overall picture on one page. The files in `spec/` hold the details, in order; each builds on the ones before it.
+
+| # | File | About |
+|---|---|---|
+| 1 | [spec/world.md](spec/world.md) | the world: eras, biomes and their conditions, catastrophes, the goal of a chapter and of the whole game |
+| 2 | [spec/life.md](spec/life.md) | the chemistry of life: atoms → molecules → creatures, colony processes, planet O₂ |
+| 3 | [spec/molecules.md](spec/molecules.md) | molecule blueprints: assembly by hand, building molecules and artifact molecules |
+| 4 | [spec/evolution.md](spec/evolution.md) | evolution: who can live where, forms and variants, mutations, selection |
+| 5 | [spec/adventure.md](spec/adventure.md) | the map, Leaders, the capital and settlements, objects, neutrals, day and week |
+| 6 | [spec/battle.md](spec/battle.md) | battle: the field, damage, acids and bases, the food chain, instincts |
+| 7 | [spec/kingdoms.md](spec/kingdoms.md) | tables: the three kingdoms of the prototype, creatures, wild ones, the Master of the Era |
+| 8 | [spec/learning.md](spec/learning.md) | the school curriculum (Lgr22) and where it is in the game; science mode, atlas, mentors, tutorial |
+| 9 | [spec/tech.md](spec/tech.md) | controls, difficulty, cheats, saving, languages, graphics, code, checks, prototype plan |
+
+## The picture of the game
+
+> **Life is chemistry.** From the atoms of its environment it builds molecules, from molecules it builds bodies, and DNA lets bodies change. When the environment changes, those who changed in time survive.
+
+```
+   ENVIRONMENT: biomes with conditions (light, cold, depth, oxygen)
+     │                                              ▲
+     │ sources give atoms                           │ a catastrophe changes conditions
+     ▼                                              │
+   ATOMS  C · N · P        (H and O from water)     │
+     │                                              │
+     │ colony processes — real reactions            │
+     │ (each opens by assembling its molecule)      │
+     ▼                                              │
+   MOLECULES OF LIFE                                │
+     Sugar — energy    Protein — body   DNA — genes │
+     │                                  │           │
+     │ Protein + Sugar                  │ DNA       │
+     ▼                                  ▼           │
+   CREATURES  ◄─────────────────  EVOLUTION         │
+     │                    new forms and adaptations │
+     │                                              │
+     └─► settle the biomes they tolerate ───────────┘
+             catastrophe → the adapted survive
+```
+
+Every creature in the game is literally made of what the player gathered and processed:
+- a stack of trilobites is protein (the body) and sugar (energy for growth);
+- cold-tolerant trilobites are also DNA spent on a new gene;
+- the decision to take them to the cold sea and found a settlement there is what saves the kingdom when the glaciation comes.
+
+**Finds on the map are molecule blueprints.** The child assembles a molecule by hand from atom balls. A key molecule opens a process: for example, assembled glycine opens the Protein Factory. An artifact molecule gives the Leader a bonus, and the bonus is what the molecule does in living things: chitin gives defence, vitamin A gives keen sight.
+
+## The seven laws of the game
+
+The child learns them while playing. Each law is a card in the atlas that opens when the law works for the first time.
+
+1. **Atoms do not disappear.** Atoms go into molecules, and dead creatures sink to the bottom as "marine snow", where their atoms can be gathered again.
+2. **The body is made of protein, energy comes from sugar, change comes from DNA.** These are the three molecules of life; the whole economy rests on them.
+3. **Photosynthesis needs light, the body needs breathing.** The colony makes sugar and oxygen from light, and the Leader spends sugar in battle to get strength.
+4. **A big body needs oxygen.** Large creatures appear when the planet has enough oxygen. The player's photosynthesis adds oxygen, the creatures' breathing uses it.
+5. **You can live only where you tolerate the conditions.** Cold, depth, stagnant water — each condition has its own adaptation, and evolution gives adaptations.
+6. **A predator is stronger than its prey. Acid dissolves limestone, a base neutralises acid.** Battle rules that are visible in the damage forecast; the same limestone rule returns in chapter 3, when acidic water starts to dissolve shells.
+7. **The environment changes — the adapted survive.** A catastrophe changes the conditions of the biomes. The more diverse the kingdom, the better its chances.
+
+## Goal
+
+- **The goal of a chapter is to survive the catastrophe.** From the first day the countdown is visible ("❄ Glaciation in: 42 days") and so is the threat map: what will happen to each biome. The chapter is passed if after the catastrophe life remains in at least **K biomes** (K depends on difficulty).
+- **The goal of the game is to lead life through six eras and settle the whole Earth.** At the end of each era comes its real catastrophe: the Ordovician glaciation, the Devonian ocean without oxygen, the Permian volcanoes, the Triassic volcanoes, the asteroid, the ice age. The Earth screen fills with life chapter after chapter.
+- **There are no computer opponents.** Pressure comes from the time left before the catastrophe, from neutrals that guard sources, blueprints and settlement sites, and from roaming hunters with one simple movement rule.
+
+## How a chapter goes
+
+1. The mentor gives the glucose blueprint. The child assembles the first molecule and builds the Algae Garden: the colony starts making sugar.
+2. The Leader captures atom sources (C, N, P) and finds blueprints. The capital assembles their molecules and builds processes and nests, and hires creatures.
+3. The threat map shows: "the shallows will dry up, the muddy floor will freeze, the depths will not change". The player decides where to spread.
+4. Creatures evolve for DNA. The new form gets a variant: an environment adaptation (survive the cold) or a combat adaptation (spines).
+5. The Leader defeats the guards and founds settlements in different biomes, leaving there creatures that tolerate the local conditions.
+6. The catastrophe comes. The result shows who survived and why. The atlas grows, and an era is added on the Earth screen.
+
+## Prototype
+
+- Chapter 1 "First Seas" (Cambrian – Ordovician, catastrophe: glaciation) on one hand-made map.
+- Schematic graphics.
+- Languages: English and Russian.
+- Kingdoms: Arthropods and Sea Dwellers; Microworld is added in the last session of the prototype.
+- After the prototype: sound, real graphics, Swedish, the other chapters. The structure of the code and data is built for all of this from the start.
+- The plan by sessions is in [spec/tech.md](spec/tech.md).
+
+## Decisions (agreed with the user 2026-12-21)
+
+1. **Name:** *Kingdoms of Life*, folder `kingdoms-of-life`, keys `kingdomsOfLife.*`.
+2. **Direction A + B:** mechanics — kingdoms of life, chemistry as the economy, evolution as development; story — six eras with catastrophes.
+3. **No computer opponents.**
+4. **Chemistry lives where it happens in nature:**
+   - in the colony processes (photosynthesis, chemosynthesis, protein and DNA synthesis);
+   - in planet O₂;
+   - in the acids and bases of creatures' bodies;
+   - in breathing, which gives instincts their strength;
+   - in the causes of catastrophes.
+
+   There are no reaction spells.
+5. **Finds are molecule blueprints** that are assembled by hand: building molecules open processes, artifact molecules give the Leader a bonus that matches their real role.
+6. **The hero is the Leader** (in Russian *Вожак*), up to two per chapter. In battle the Leader uses the instincts of its kingdom.
+7. **The mentor** is one of four scientists, picked at random in each new game.
+8. **Audience:** grades 4–7 of the Swedish school, starting with grade 4. The reference is the Lgr22 curriculum. Science mode: Basic (pictures and words) and Advanced (formulas, atom counts, valence).
+9. **Languages of the prototype:** English and Russian; Swedish later, with the school terms.
+10. **The CHNOPS idea** is a separate game for the future: [../chnops/SPEC.md](../chnops/SPEC.md). Its core — assembling a molecule by hand — Kingdoms of Life took into its blueprints.

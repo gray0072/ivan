@@ -1,0 +1,93 @@
+# 8. What the game teaches: curriculum, atlas, mentors, tutorial
+
+> Part of [SPEC.md](../SPEC.md). A Russian copy: [learning_RU.md](learning_RU.md) (not kept in sync).
+
+## Who it is for
+
+A pupil in **grades 4–7 of the Swedish school** (10–13 years old). At first the game is made for grade 4; as the child grows, it opens more science through the **Advanced** science mode. The reference is the core content of the Swedish curriculum **Lgr22** in chemistry and biology (*centralt innehåll*, kemi and biologi).
+
+## What from the curriculum, and where in the game
+
+### Grades 4–6 (Lgr22, åk 4–6)
+
+| Curriculum | Where in the game |
+|---|---|
+| **Kemi:** the structure of matter in simple particle models (*enkla partikelmodeller*) | atoms are balls, molecules are ball models, assembly from blueprints ([molecules.md](molecules.md)) |
+| **Kemi:** acidic and basic substances (*surt eller basiskt*) | the pH of creatures in battle, the colours of the red cabbage indicator ([battle.md](battle.md)) |
+| **Kemi:** the properties of air and what it is made of | the planet O₂ scale, the card "What air is made of", nitrogen in air ([life.md](life.md)) |
+| **Kemi:** the properties of water and its cycle | H and O from water; on land (chapter 2) water becomes a resource; the water cycle in chapter 2 |
+| **Kemi:** photosynthesis and combustion as chemical reactions in nature | the Algae Garden; respiration as the "burning" of sugar in cells — the energy of instincts |
+| **Kemi:** fossil and renewable fuels, climate | chapter 3: coal is the forests of the Carboniferous; chapter 3: volcanic CO₂ and warming |
+| **Kemi:** what food is made of, nutrients | Sugar (a carbohydrate) and Protein — two of the three molecules of the economy |
+| **Bio:** what life is and how the theory of evolution explains its development | the whole campaign: six eras, the kingdoms' lines, a creature's era |
+| **Bio:** biological diversity, adaptations of organisms to their environment | biome conditions and adaptations, the catastrophe ([evolution.md](evolution.md)) |
+| **Bio:** food chains and the cycle of matter; how environmental factors act | food chain links in battle, Marine Snow, biome conditions |
+| **Bio:** photosynthesis and cellular respiration (*fotosyntes och cellandning*) | the pair "Algae Garden — Leader's instincts" |
+| **Bio:** how to identify and group organisms, the names of species | the atlas by group (kingdom → group → species), real species names |
+
+### Grades 7–9 (Lgr22, åk 7–9) — the Advanced mode and later chapters
+
+| Curriculum | Where in the game |
+|---|---|
+| **Kemi:** the structure of matter, its cycle and indestructibility (*oförstörbarhet*); elements, molecules, reactions, atoms | atom counts in equations, recipe proportions, assembly by valence, Marine Snow |
+| **Kemi:** measuring pH | pH in battle, the acid water of chapter 3 |
+| **Kemi:** the properties of the carbon atom and its cycle | C in every molecule, photosynthesis and respiration, Marine Snow |
+| **Kemi:** carbohydrates, proteins, fats | Sugar and Protein; fat in chapter 6 (warm fur and storage) |
+| **Bio:** the origin and development of life, the mechanisms of evolution, heredity, heredity and environment | DNA, variants, populations, the mutation of the week and selection |
+| **Bio:** populations and available resources | a shortage of N and P limits growth |
+| **Bio:** viruses and bacteria; cells | Microworld, the bacteriophage |
+
+Source: the Skolverket proposal for kursplaner kemi and biologi (2019-12-13), which became Lgr22. Check it against the current text on skolverket.se before translating: in November 2026 the new Lgr28 curricula are out for consultation.
+
+## Science mode
+
+In the settings (`kingdomsOfLife.settings.v1`), can be changed at any time:
+
+| | Basic (default, grades 4–5) | Advanced (grades 6–7) |
+|---|---|---|
+| Reactions | picture and words: "light + carbon dioxide + water → sugar + oxygen" | equation and atom count on the left and the right |
+| Molecule assembly | the places are coloured in the atoms' colours | grey places with the number of bonds |
+| Process recipes | "sugar from carbon" | "6 C → 1 C₆H₁₂O₆" |
+| Atlas | a short fact | a short fact and a "More" paragraph |
+
+## How to write texts for a 10-year-old
+
+- A mentor hint is at most two short sentences. An atlas fact is at most 25 words in the Basic mode.
+- One new word at a time, with a picture at once: "Photosynthesis — this is how algae make sugar from light".
+- Round numbers with a unit ([docs/game-ui.md](../../docs/game-ui.md), rule 8).
+- Science words match the school words in each language. For Swedish (later): *fotosyntes, cellandning, näringskedja, anpassning, partikelmodell, surt, basiskt*.
+
+## Atlas of Life
+
+- **Sections:** Creatures (by group: kingdom → group → species), Molecules, Atoms, Biomes, Catastrophes, Laws (the seven laws of the game, [../SPEC.md](../SPEC.md)) and Concepts (acids and bases, food chain, photosynthesis, cellular respiration, mutations and selection, virus, the cycle of matter).
+- **Card:** a picture (a ball model for a molecule), the name, a short fact, a time line ("lived 470–445 million years ago"), relatives, "in the game" (what it does).
+- **Opens** at the first meeting: a battle, hiring, an assembly, a source, a catastrophe. A concept or a law opens the moment it first works in the game. A new card briefly pops up at the bottom (one window at a time, [docs/game-ui.md](../../docs/game-ui.md)) and waits in the atlas marked "new".
+- **Counter** — on the Earth screen and in the chapter: "Chapter atlas: 23 / 40".
+- **Experiments at home** — on some cards, marked "with an adult": chalk and vinegar (acid dissolves limestone — the chalk fizzes), a red cabbage indicator, blowing through a straw into the cabbage indicator (breath has CO₂, which makes water acidic — the indicator turns red: this links respiration and pH), yeast with sugar inflates a balloon on a bottle (fermentation gives CO₂ too).
+- The facts are kept in `data/atlas.js`. Each has an English comment with its source, so it can be checked.
+
+## Mentors
+
+At the start of a new game one of four mentors is chosen at random; it can be changed in the settings. The hints are the same for all of them (the same keys in `data/hints.js`). The portrait, the greeting and short lines about their own science differ.
+
+| EN (primary) | RU | Science | Likes to talk about |
+|---|---|---|---|
+| Dr. Ada Ammon | доктор Ада Аммон | palaeontologist | fossils, eras, extinct creatures |
+| Professor Otto Oxy | профессор Отто Окси | chemist | atoms, molecules, acids and bases |
+| Dr. Mira Micro | доктор Мира Микро | microbiologist | cells, bacteria, viruses |
+| Dr. Leo Lava | доктор Лео Лава | geologist | volcanoes, climate, catastrophes |
+
+## Tutorial in chapter 1
+
+Stage hints come in every new game and count as seen only after they were on screen long enough ([docs/game-ui.md](../../docs/game-ui.md), rule 14). All hints can be switched off.
+
+| When | What the player does | What they learn |
+|---|---|---|
+| Day 1 | listens to the mentor: the picture "atoms → molecules → creatures"; assembles the first molecule, glucose; builds the Algae Garden | atoms, molecule, photosynthesis |
+| Days 1–2 | takes the Leader to the Limestone Rock, the first battle with jellyfish | atom source, battle, damage forecast |
+| Days 2–3 | picks up the glycine blueprint, assembles it, builds the Protein Factory; captures the Deep Water Upwelling (N) | Protein is the body, nitrogen |
+| Days 3–4 | hires trilobites; opens the threat map | catastrophe, biome conditions |
+| Days 5–7 | wins the DNA unit blueprint, builds the Gene Vault, opens the cold-tolerant variant in Nest 1 | DNA, adaptation |
+| Week 2 | founds the first settlement in the Cold Sea; the counter "Will survive: 1 of 3" | settling, "who can live where" |
+| Week 2 | the food chain in battle, the mutation of the week and the hunters switch on — one explanation for each | predator and prey, mutations and selection |
+| Later | hints on events: the first pH, the first food chain, the first oxygen threshold, the first hunter, the first mutation of the week, 7 days before the catastrophe | the laws of the game |

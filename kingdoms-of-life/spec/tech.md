@@ -1,0 +1,116 @@
+# 9. Technical: controls, difficulty, code, plan
+
+> Part of [SPEC.md](../SPEC.md). A Russian copy: [tech_RU.md](tech_RU.md) (not kept in sync).
+
+## Controls
+
+- **Touch** (a phone in landscape): a tap on a tile shows the path and what it costs, a second tap goes. A tap on a Leader, a colony or an object opens its card. A drag moves the map, two fingers pan and zoom. A long press gives a hint about an object or a biome.
+- **Buttons at the bottom:** End day, Next Leader, Blueprints, Atlas, Threat map, menu. The Start button turns on fullscreen on a phone.
+- **Battle:** a tap on a hex moves, a tap on an enemy attacks. The side to strike from depends on which part of the enemy was tapped; the damage forecast shows before the attack. Buttons: Wait, Defend, Instinct, Auto battle, Retreat.
+- **Molecule assembly:** balls are dragged onto places; a tap on a ball puts it into all matching places.
+- **Computer:** the mouse works as touch, the wheel zooms, the arrows move the map. Keys work by position on the keyboard and also in the Russian layout: **E** end day, **H** next Leader, **B** blueprints, **A** atlas, **T** threat map, **Esc** back / pause. In battle: **W** wait, **D** defend, **I** instinct, **Q** auto battle. In dialogs Space / Enter press the safe button and never one that spends resources ([docs/game-ui.md](../../docs/game-ui.md), rule 10).
+
+## Difficulty
+
+| | Easy | Medium | Hard |
+|---|---|---|---|
+| Days before the catastrophe (chapter 1) | 56 | 42 | 35 |
+| Biomes with life needed (K) | 2 | 3 | 4 |
+| Neutrals' strength | × 0.7 | × 1 | × 1.3 |
+| Starting atoms and molecules | × 1.5 | × 1 | × 0.75 |
+| Hunters on the map | 1 | 2 | 3 |
+| Undo the Leader's last move (until it reveals something new or starts a battle) | yes | yes | no |
+
+The difficulty is chosen on the start screen, in "New game" and on the chapter result screen (the current one is preselected). The choice is remembered (`kingdomsOfLife.difficulty`). The **science mode** (Basic / Advanced, [learning.md](learning.md)) is a separate setting and does not depend on the difficulty.
+
+## Sound
+
+The prototype has no sounds, but the place for them is there from the start. The logic reports events (`core/events.js`), the file `ui/sounds.js` will subscribe to them, and all sounds will go through one shared volume control (`core/audio.js`). The **Sound On / Off** switch (`kingdomsOfLife.sound`) comes with the first sounds.
+
+## Cheats
+
+Keyboard only, Shift + key, only on a page with `?cheats`. Each cheat shows a banner and marks the game as cheated: the stars and records of such a game do not count.
+
+| Keys | What it does |
+|---|---|
+| `Shift+R` | +100 C, +30 N, +10 P, +50 Sugar, +50 Protein, +20 DNA |
+| `Shift+W` | next week |
+| `Shift+C` | catastrophe now |
+| `Shift+V` | win the current battle |
+| `Shift+L` | +1 Leader level |
+| `Shift+M` | reveal the whole map |
+| `Shift+B` | build everything in the colony |
+| `Shift+K` | all blueprints of the chapter |
+| `Shift+O` | +2 % planet O₂ |
+| `Shift+A` | the whole atlas |
+| `Shift+1…6` | start chapter N |
+
+## Saving
+
+- Keys: `kingdomsOfLife.game.v1` (the current game), `kingdomsOfLife.checkpoints.v1` (the start of each week and chapter), `kingdomsOfLife.progress.v1` (stars, atlas, completed chapters), `kingdomsOfLife.settings.v1` (science mode, mentor, hints), `kingdomsOfLife.difficulty`, `kingdomsOfLife.sound`, `kingdomsOfLife.lang`. All keys start with `kingdomsOfLife.`.
+- The game saves after every day and battle, on minimising and on closing. A game opened again shows **Continue**.
+- Cloud saving comes later, per [docs/cloud-save.md](../../docs/cloud-save.md).
+
+## Languages, app, graphics
+
+- **Languages:** English (primary) and Russian from the prototype; Swedish later. All texts go through `tr()`, the tables `data/lang-ru.js` (at once) and `data/lang-sv.js` (later). The switcher **EN · RU · SV** (SV comes with Swedish). Formulas are not translated. Species names are translated (as in school books). Run `node tools/i18n-check.js kingdoms-of-life` before every commit ([docs/languages.md](../../docs/languages.md)).
+- **App:** a PWA that works offline (`manifest.webmanifest` with the `id` `/ivan/kingdoms-of-life/`, icons, `sw.js` from `tools/sw-build.js`, `update.js`).
+- **Prototype graphics — schematic:**
+  - the map seen from above, tiles in the biome's colour;
+  - a Leader is a flag with the kingdom's emblem;
+  - a creature is a simple silhouette by body type (cell, segmented, shell, fish, starfish) with a pH dot, its level digit and the number in the stack;
+  - molecules are ball models in the standard atom colours;
+  - objects are icons.
+
+  All drawings live in `art/` behind one API (`Art.unit(id, ctx, x, y, size)`, `Art.molecule(id, ctx, …)`), so they can later be replaced with real ones without touching `render/` and `sim/`.
+- **Performance:** the target phone is the Poco X3 Pro. The game is turn-based, so a frame is drawn only when something changes: a path, a battle animation, a map pan, a dragged ball. At rest no frames are drawn. Map layers (ground, fog, objects) are cached in offscreen canvases.
+- **Phone and tablet:** landscape first; the battle field and the assembly screen fit fully on 844 × 390; the hit area of every button is at least 40 px.
+
+## Code and files
+
+The project is self-contained. Layout per [docs/code-layout.md](../../docs/code-layout.md): data is separate from code; the logic (`sim/`) does not draw and reports events, so a battle and a whole chapter can run in Node without a browser, for the checks and the bot.
+
+```
+kingdoms-of-life/
+├── SPEC.md, SPEC_RU.md (Russian copy), spec/*.md (and *_RU.md copies), index.html, styles.css, constants.js, game.js
+├── data/    atoms.js (C H O N P S: ball colour, valence, fact), molecules.js (formula, model, blocks, price, what it
+│            opens or which bonus), processes.js (recipes), biomes.js (conditions, light, movement), kingdoms.js (trait,
+│            instincts, Leader names), units.js (forms, variants, tolerates, link, pH, O₂, era), adaptations.js,
+│            skills.js, buildings.js, objects.js, neutrals.js, chapters.js (era, biomes before and after the catastrophe,
+│            countdown, K, Master of the Era, hunters), maps/ch1.js, atlas.js, hints.js, mentors.js, lang-ru.js, icons.js
+├── core/    utils.js, rng.js (seeded randomness), events.js, storage.js, i18n.js, settings.js, audio.js, input.js
+│            (tap, drag, pinch), update.js, icons.js
+├── sim/     state.js, map.js (tiles, biomes, fog), path.js, leader.js, levels.js, colony.js, processes.js (atoms →
+│            molecules, planet O₂), settlement.js, habitat.js (who can live where), evolution.js (forms, variants,
+│            mutation of the week), molecules.js (blueprints, assembly check), economy.js (day, week, growth),
+│            objects.js, hunters.js, battle.js, combat.js (damage, pH, food chain), battleai.js, instincts.js,
+│            chapter.js (countdown, catastrophe, result), atlas.js, save.js, cheats.js
+├── art/     units.js, leaders.js, molecules.js (ball models), objects.js, colony.js
+├── render/  camera.js, adventure.js (map, fog, path, threat), battle.js
+├── ui/      text.js, screens.js (start, Earth, kingdom choice), hud.js, colony.js, leader.js, blueprints.js,
+│            assembly.js (molecule assembly), battleui.js, atlas.js, results.js, mentor.js, dialogs.js, sounds.js
+├── tools/   data-check.js, battle-check.js, map-check.js, bot.js, shots.js
+├── docs/    balance.md (the bot's report)
+├── README.md, README_RU.md, README_SV.md, icon.svg, icon-maskable.svg, PNG, manifest.webmanifest, sw.js, screenshot.png
+```
+
+## Checks
+
+| Tool | What it checks |
+|---|---|
+| `tools/data-check.js` | every formula and equation is balanced; the number of atoms in a molecule model equals its formula; a process recipe matches the formula's proportions; no creature appears before its era; in every kingdom levels 1–2 give ❄ and ⬇, and one form can get ⬇ ◌ (after the catastrophe all biomes are reachable); every creature, molecule and concept has an atlas card; every text has a Russian translation |
+| `tools/battle-check.js` | thousands of auto battles: level against level at equal price, kingdoms and variants against each other; report in `docs/balance.md` |
+| `tools/map-check.js` | everything on the chapter map is reachable; every biome has a settlement site; there are enough N and P sources; there are enough tolerable biomes to reach K + 1 |
+| `tools/bot.js` | plays the chapter without a browser on each difficulty: does it settle K biomes before the catastrophe, and with what margin |
+| `tools/shots.js` | screenshots of the screens at 844 × 390 (RU) and on a computer (EN) through `tools/cdp.js` ([docs/testing.md](../../docs/testing.md)) |
+
+## Prototype plan (sessions)
+
+1. **Frame and map.** Chapter 1 data, the schematic map, camera, gestures, the Leader (path, movement, fog), atom sources, day and week, the start screen, saving, cheats, `tr()` and the Russian table.
+2. **Colony chemistry.** The capital screen, processes and the flow diagram, Sugar, Protein, DNA, planet O₂, Nests, hiring, growth, the Metabolism market.
+3. **Blueprints.** The Blueprint Book, the assembly screen in two modes, building molecules and artifact molecules.
+4. **Battle.** Field, turn order, damage, pH, food chain, instincts, neutral rules, auto battle and quick battle, Marine Snow; `battle-check.js`.
+5. **Evolution and the era.** Variants, "who can live where", settlements, hunters, mutation of the week, catastrophe, result and stars, the Earth screen; atlas, mentors, tutorial; `bot.js`.
+6. **Microworld and polish.** The third kingdom, balance, phone, PWA, READMEs in three languages, the gallery card, screenshots.
+
+**After the prototype:** real graphics; Swedish; chapters 2–6 and the kingdoms Flora, Fungi, Reptiles, Warm-blooded; sound; free play; cloud saving.

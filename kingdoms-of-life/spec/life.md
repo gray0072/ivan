@@ -1,0 +1,72 @@
+# 2. The chemistry of life: atoms, molecules, processes
+
+> Part of [SPEC.md](../SPEC.md). A Russian copy: [life_RU.md](life_RU.md) (not kept in sync).
+
+The economy of the game is real metabolism. It has three floors: **atoms → molecules → creatures**. Reactions here are not magic; they are how the colony makes molecules.
+
+## How chemistry is shown
+
+- **An atom is a coloured ball with a symbol**, as in school ball-and-stick model kits. The colours are standard: C black, H white, O red, N blue, P orange, S yellow.
+- **A molecule is a ball model:** water is one red ball and two white ones. The formula (H₂O) is shown on the card next to the model.
+- **Reaction equations and atom counts** ("18 O on the left — 18 O on the right") are shown only in the **Advanced** science mode (grades 6–7). In the **Basic** mode (grades 4–5) a reaction is shown as a picture and words: "Light + carbon dioxide + water → sugar + oxygen". The mode is chosen in the settings; details in [learning.md](learning.md).
+
+## Floor 1. Atoms
+
+| Atom | Where from in chapter 1 | Needed for | Atlas fact |
+|---|---|---|---|
+| **C** carbon | carbon dioxide from water: the capital +20 / 30 / 40 C a day (by the level of the Colony Centre), a settlement +10; sources Limestone Rock and Volcanic CO₂ Vent (+15 each) | the base of all molecules of life | all molecules of life are built on a carbon skeleton |
+| **N** nitrogen | Upwelling (+8 N, +2 P), Nitrogen Bacteria on the Muddy Floor (+6 N) | protein, DNA | the air holds more nitrogen than anything else (78 %), but plants and animals cannot take it directly: bacteria and lightning do it |
+| **P** phosphorus | Phosphorite Rock in the Depths (+3 P), Upwelling | DNA | the sea has little phosphorus, so life is thicker where currents bring it |
+| H, O | water: the sea has as much as you want | everything | water is H₂O: one oxygen atom and two hydrogen atoms |
+| S | in chapter 1 only at the Black Smokers, not stored; a resource from chapter 3 (volcanoes) | special proteins, acid rain | — |
+
+**Starting stock** (Medium): 60 C, 20 N, 5 P, 20 sugar, 20 protein, 0 DNA. On the other difficulties it is multiplied ([tech.md](tech.md)).
+
+- A **source** is captured by standing on it (usually a neutral guards it). From then on it gives atoms every day until a hunter takes it back.
+- H and O are not counted in the sea: the HUD says "H, O — from water ∞". On land (chapter 2) water becomes a resource, and the child feels at once why moving onto land was hard.
+- The shortage is real, as in a living ocean: much carbon, less nitrogen, very little phosphorus.
+
+## Floor 2. Molecules of life and processes
+
+Three molecules, three roles. Each is made by its own **process** — a colony building. A process opens when the player once **assembles its key molecule by hand from a blueprint** (see [molecules.md](molecules.md)). After that the building makes it by itself.
+
+| Molecule | Role in the game | Process (building) | What happens in nature | In the game, from atoms |
+|---|---|---|---|---|
+| **Sugar** (glucose C₆H₁₂O₆) | energy: creatures' growth, buildings, the Leader's instincts | **Photosynthesis** (Algae Garden); only in a biome with light | 6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂ | 6 C → 1 sugar; the oxygen goes into the planet's water and air |
+| | | **Chemosynthesis** (Vent Bacteria); only at the Black Smokers | 6CO₂ + 24H₂S + 6O₂ → C₆H₁₂O₆ + 24S + 18H₂O (bacteria get energy by oxidising hydrogen sulfide) | 6 C → 1 sugar without light; the smoker gives the hydrogen sulfide |
+| **Protein** | the body: creatures are built from it | **Protein synthesis** (Protein Factory) | a protein is a chain of amino acids; the simplest is glycine C₂H₅NO₂ | 2 C + 1 N → 1 protein |
+| **DNA** | genes, the recipe of the body: evolution | **DNA synthesis** (Gene Vault) | a DNA link (nucleotide) is a sugar, a phosphate (P) and a nitrogen base (N); for example C₁₀H₁₄N₅O₆P | 10 C + 5 N + 1 P → 1 DNA |
+
+- Processes work **by themselves, once a day**, as far as the atoms and the building's capacity allow (levels 1–3: 3 / 6 / 9 sugar or protein, 1 / 2 / 3 DNA). If there are not enough atoms for everything, each process gets a share equal to its share of the capacity, so none stops completely.
+- **A shortage is shown with the way out of it** ([docs/game-ui.md](../../docs/game-ui.md)): "Protein Factory idle: no N. Capture the Upwelling — 6 tiles to the east." A tap leads to the source on the map.
+- The colony screen shows the whole path as a **flow chart**: "C +50 → Photosynthesis → Sugar +6 · C, N → Protein +3 · C, N, P → DNA +1".
+- The numbers in the game are portions, not billions of molecules. But **the atom proportions in each recipe are real**: sugar needs 6 C because glucose has 6 carbon atoms. `tools/data-check.js` checks each recipe against its formula.
+
+## Floor 3. What is built from molecules
+
+| What | From what | Why |
+|---|---|---|
+| A creature | Protein (body) + Sugar (energy for growth) | prices in [kingdoms.md](kingdoms.md) |
+| Evolution: a new form and variants | DNA | new genes ([evolution.md](evolution.md)) |
+| A building | Sugar + C | the energy of building and a carbon "frame" |
+| The Leader's instinct in battle | Sugar | muscle energy comes from **cellular respiration**: sugar + oxygen → carbon dioxide + water (C₆H₁₂O₆ + 6O₂ → 6CO₂ + 6H₂O) |
+| A settlement | settler creatures + Sugar | [adventure.md](adventure.md) |
+| A molecule from a blueprint | the atoms of its formula | [molecules.md](molecules.md) |
+
+Photosynthesis and respiration are a pair that the game makes visible: the colony makes sugar and oxygen from light, and the Leader in battle spends sugar and oxygen to get strength.
+
+## Marine Snow: atoms do not disappear
+
+After a battle the dead creatures of both sides sink to the bottom, and **Marine Snow** appears on the battle tile. It holds part of their atoms (`SNOW_SHARE`, about 25 % of the carbon and nitrogen of their protein); any Leader can gather it. The first gathering opens the atlas card "Atoms do not disappear" about the cycle of matter. This is a real thing: marine snow is the main food of the deep sea.
+
+## Planet O₂
+
+- The HUD has a **planet O₂** scale in percent. At the start of chapter 1 it is about 11 % (scientists' estimates differ; today the air holds 21 %). A tap on the scale opens "What air is made of": nitrogen 78 %, oxygen 21 %, the rest 1 %.
+- **Photosynthesis adds, respiration uses.** Each sugar made by photosynthesis adds `O2_PER_SUGAR` (draft: +0.05 %). Once a week the respiration of all the kingdom's creatures takes `O2_PER_BREATH` for each creature of levels 3–5 (draft: −0.005 %). Chemosynthesis gives no oxygen. The week's total is written next to the scale: "+0.6 % this week: photosynthesis +0.9, respiration −0.3".
+- **A big creature needs oxygen.** Large creatures of levels 4–5 have an O₂ minimum (the field `o2` in the data): 12 % for level 4, 13 % for level 5. Small and single-celled creatures have no threshold. While oxygen is short, the nest says: "Needs O₂ 12 %, now 11.4 %. Photosynthesis raises oxygen: build another Algae Garden."
+- **Planet O₂ and stagnant water are different things.** The scale is the oxygen of the air and the ocean as a whole. The ◌ condition "stagnant water" marks places where the water does not mix (mud, smokers), and there is little oxygen there however much the planet has.
+- This is the real story: the rise of oxygen is linked to the appearance of large animals, and the giant dragonflies of the Carboniferous lived with oxygen at about 30 %. Chapter 3 starts with high oxygen. The catastrophe of chapter 2 is an ocean without oxygen: ◌ appears in the biomes.
+
+## Metabolism Exchange (market)
+
+A building of the capital. It trades atoms and molecules at a rate worse than the colony's own processes (`TRADE_RATE`): a fallback when something is short. The name is a pun: in Russian "обмен веществ" ("exchange of substances") means metabolism.

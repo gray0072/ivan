@@ -1,0 +1,78 @@
+# 1. The world: eras, biomes, catastrophes, goal
+
+> Part of [SPEC.md](../SPEC.md). A Russian copy: [world_RU.md](world_RU.md) (not kept in sync).
+
+## Eras (chapters of the campaign)
+
+| Chapter | Era | World | New in chemistry | New kingdoms | Catastrophe at the end |
+|---|---|---|---|---|---|
+| 1. First Seas | Cambrian – Ordovician, 540–445 million years ago | sea only | atoms C, N, P; water gives H and O for free | Arthropods, Sea Dwellers, Microworld | **Ordovician glaciation:** cold, the sea retreats |
+| 2. Onto Land | Silurian – Devonian | land appears | on land water is a resource; oxygen from the air | Flora, Fungi | **Late Devonian extinction:** little oxygen in the ocean |
+| 3. Forests and Giants | Carboniferous – Permian | forests, swamps | more oxygen than today (giant dragonflies); S | — | **Permian extinction:** volcanoes, CO₂, acidic water dissolves shells |
+| 4. Dawn of the Reptiles | Triassic | the supercontinent Pangaea, deserts | drought: water is the most precious | Reptiles | **Triassic extinction:** volcanoes, heat |
+| 5. Age of Dinosaurs | Jurassic – Cretaceous | continents drift apart | — | — | **asteroid:** dust blocks the sun, photosynthesis stops |
+| 6. Age of Mammals | Cenozoic | the whole Earth, the poles | — | Warm-blooded | **ice age** |
+
+Each catastrophe is a change in the **chemistry and physics of the environment** that is easy to explain: less heat, less oxygen, more CO₂ and acid, no light. So each chapter teaches its own topic: what oxygen is, acidity, photosynthesis, climate.
+
+## Biomes and conditions
+
+The map of a chapter is divided into **biomes**. A biome has **conditions** — what a creature must tolerate to live there — and **properties** — what the biome gives.
+
+| Condition | What it means | Adaptation to tolerate it |
+|---|---|---|
+| ❄ Cold | water colder than 5 °C | Cold Tolerance |
+| ⬇ Depth | dark, cold and high pressure | Deep Dwelling |
+| ◌ Stagnant water | the water does not mix, it holds little oxygen, however much the planet has | Thrifty Breathing |
+| Acidic water (chapter 3) | pH below normal, shells dissolve | Acid Resistance |
+| Land (chapter 2) | must breathe air and carry weight | lungs and legs (new forms) |
+| Drought (chapter 4) | little water | Water Saving |
+
+### Biomes of chapter 1
+
+| Biome | Conditions | Move costs | Light | What it gives | After the glaciation |
+|---|---|---|---|---|---|
+| Warm Shallows | — | 1 | much | photosynthesis × 1.5; the capital is here | **vanishes:** the sea retreats |
+| Ancient Reef | — | 1.5 | much | photosynthesis; limestone (C); obstacles in battle | **vanishes:** the sea retreats |
+| Equatorial Sea | — | 1 | much | far away and guarded; the Lair of the Master of the Era | **does not change:** it stayed warm near the equator |
+| Muddy Floor | ◌ | 1.5 | little | the mud is rich in N and P | **becomes ❄ without ◌:** cold water mixes and carries oxygen |
+| Cold Sea | ❄ | 1 | medium | cold water holds more oxygen | does not change (❄) |
+| Depths | ⬇ | 1.5 | none | phosphorites (P) | does not change (⬇) |
+| Black Smokers | ⬇ ◌ | 1.5 | none | chemosynthesis: sugar without light | does not change (⬇ ◌): heat from below |
+
+- The move cost is for stacks that can live in the biome. Those that cannot pay 1.5 times more ([evolution.md](evolution.md)).
+- In chapter 1 the reef is built by stromatoporoid sponges and the first corals. The atlas adds: "In the Cambrian, archaeocyaths built reefs, but by the Ordovician they were extinct."
+- The mud after the glaciation is a real fact: in the late Ordovician the cold ocean mixed better, and it held more oxygen.
+
+This is the main tension of the chapter. **The shallows are rich but doomed**: there is light and sugar, and the capital is there. **The cold and the depths are poor but safe**: the kingdom must spread there, and that needs adaptations. **The Equatorial Sea** saves life without adaptations, but it is far away and the strongest neutrals guard it.
+
+After the glaciation life can remain in five biomes: Equatorial Sea (no conditions), Cold Sea (❄), Muddy Floor (❄), Depths (⬇), Black Smokers (⬇ ◌). In every kingdom levels 1–2 give both ❄ and ⬇, and one form gives ⬇ ◌ ([kingdoms.md](kingdoms.md)), so on every difficulty K + 1 can be reached. `tools/map-check.js` checks this.
+
+## The catastrophe
+
+- **The countdown is always visible** in the top bar: "❄ Glaciation in: 12 days". 7 days and 1 day before the catastrophe the mentor gives a warning.
+- **The threat map** (a button in the HUD) shows each biome in a colour: red — will vanish, yellow — the conditions will change (with a label "becomes ❄"), green — will not change. A long press on a biome explains what will happen to it and which adaptation saves it.
+- **The survival counter** is always visible in the HUD next to the countdown: "Will survive: 1 of 3 biomes". It counts the settlements whose garrisons would survive if the catastrophe came today. A tap opens a list: which settlement will not survive and what it needs ("Muddy Floor: needs ❄"). In the middle of the chapter, if the counter is below K, the mentor gives a separate warning. So the child does not learn about a loss only on the last day.
+- **On the day of the catastrophe:**
+  1. The conditions of the biomes change by the chapter's data (`data/chapters.js`). A vanished biome becomes impassable — ice or land.
+  2. The garrison of each settlement is checked. Stacks that cannot live in the new conditions die.
+  3. A settlement survives if at least `SETTLE_MIN` creatures remain in it.
+  4. **The capital** is checked the same way. In chapter 1 it stands in the shallows and dies with them; this is intended: "your home will die — spread out".
+  5. Only settlements count. The Leaders' armies do not count and do not die: a Leader standing in a vanished biome moves to the nearest passable tile.
+- **We are ready:** if the player thinks the kingdom is prepared, the button **Await the catastrophe** skips the remaining days (hunters keep moving). There is no need to wait by hand.
+
+## Result of the chapter
+
+- **Biomes with life** are the different biomes where at least one settlement survived.
+- The chapter is passed if the biomes with life are at least **K** (Easy 2, Medium 3, Hard 4).
+- **Stars:** ★ chapter passed; ★★ K + 1 or more biomes with life; ★★★ the Master of the Era is defeated.
+- **Result screen:** first the result ("Life survived in 3 of 4 possible biomes ★★"). Then each settlement: who survived, who died and why ("Cold Sea: 14 Asaphus survived — they tolerate cold"). Then a fact about the real extinction ("In the Ordovician glaciation about 85 % of species of sea animals died out"). Last, the new atlas cards.
+- **Not passed** is not the end of the game: "3 biomes needed, 2 survived. On the Muddy Floor the garrison did not tolerate cold." Buttons **Restart the week** (the checkpoint at the start of the week) and **Restart the chapter**.
+
+## The goal of the game and the Earth screen
+
+- The Earth screen is a ribbon of six eras and a globe. After each passed chapter the globe fills with the colour of life in the places this era settled: seas, coasts, forests, deserts, continents, poles.
+- The Earth screen shows the stars for each chapter and the share of the atlas opened. From here the next chapter starts, or passed chapters are replayed for stars.
+- After chapter 6 comes the finale "Life on the whole Earth" and the whole path of life: from one cell to the whole planet.
+- **What carries over between chapters:** the atlas, the stars and the overall progress. Leaders and colonies belong to each chapter: the chapter sets the starting army and the Leader's level.
+- **Free play** (after the campaign): a random map; the player picks the kingdom, the catastrophe and the size. The goal is the same: survive the catastrophe.
