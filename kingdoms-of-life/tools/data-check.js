@@ -1,0 +1,149 @@
+#!/usr/bin/env node
+'use strict';
+
+// Kingdoms of Life — checks the data tables (spec/tech.md › Checks, spec/molecules.md › Checks):
+//   - every molecule model (or all its blocks) has exactly the atoms of its formula, each block's model its own
+//     formula, every bond joins two atoms of the model; the assembly cost is the formula's C, N, P;
+//   - every process recipe has the atom proportions of its molecule's formula (recipeOf);
+//   - every creature has its fields; its era overlaps its chapter's era, or it is flagged (`later`, `kinEra`);
+//     a developed form names its base and the base names it back; variants name adaptations of the right kind;
+//   - in every kingdom of chapter 1, tiers 1–2 give both cold and depth, and one form can get depth + stagnant
+//     (so after the glaciation all five biomes where life remains are reachable, spec/world.md);
+//   - every kingdom's instincts exist; buildings open with molecules that exist; sources name real atoms;
+//   - every text of the data tables shown through tr() has an entry in data/lang-ru.js (--list prints the missing
+//     ones as table lines to paste).
+// Usage: node kingdoms-of-life/tools/data-check.js [--list]   — exits 1 on any failure.
+
+const load = require('./sim-load');
+const ctx = load();
+const D = ctx.run('({ ATOMS, STOCK_MOLECULES, BIOMES, CONDITIONS, KINGDOMS, INSTINCTS, UNITS, ADAPTATIONS, SKILLS, PROCESSES, BUILDINGS, MOLECULES, OBJECT_TYPES, SOURCE_KINDS, STAT_NAMES, CHAPTERS, STRENGTH_WORDS, TEXT_RU, DIFFICULTIES })');
+const errors = [];
+const err = (s) => errors.push(s);
+
+// ── formulas and models ──
+function parseFormula(f) {
+  const out = {};
+  for (const m of f.matchAll(/([A-Z][a-z]?)(\d*)/g)) if (m[1]) out[m[1]] = (out[m[1]] || 0) + (m[2] ? +m[2] : 1);
+  return out;
+}
+function countModel(model) {
+  const out = {};
+  for (const a of model.atoms) out[a[0]] = (out[a[0]] || 0) + 1;
+  model.bonds.forEach(([i, j, o], k) => {
+    if (!model.atoms[i] || !model.atoms[j] || i === j) err('bond ' + k + ' joins ' + i + '–' + j + ': not two atoms of the model');
+    if (![1, 2, 3].includes(o)) err('bond ' + k + ' has order ' + o);
+  });
+  return out;
+}
+const same = (a, b) => { const ks = new Set([...Object.keys(a), ...Object.keys(b)]); for (const k of ks) if ((a[k] || 0) !== (b[k] || 0)) return false; return true; };
+const show = (o) => Object.keys(o).map((k) => k + o[k]).join('');
+
+for (const [id, m] of Object.entries(D.MOLECULES)) {
+  const f = parseFormula(m.formula);
+  for (const k in f) if (!D.ATOMS[k]) err(id + ': unknown atom ' + k);
+  let got = {};
+  if (m.model) got = countModel(m.model);
+  else if (m.blocks) {
+    for (const b of m.blocks) {
+      const bf = parseFormula(b.formula), bc = countModel(b.model);
+      if (!same(bf, bc)) err(id + ' block ' + b.id + ': model ' + show(bc) + ' ≠ formula ' + b.formula);
+      for (const k in bc) got[k] = (got[k] || 0) + bc[k];
+    }
+  } else err(id + ': no model and no blocks');
+  if (!same(got, f)) err(id + ': model has ' + show(got) + ', formula ' + m.formula);
+  const cost = {};
+  for (const k of ['C', 'N', 'P']) if (f[k]) cost[k] = f[k];
+  if (id === 'h2s') { if (Object.keys(m.cost).length) err('h2s: should be free (the smoker gives the sulfur)'); }
+  else if (!same(cost, m.cost)) err(id + ': cost ' + JSON.stringify(m.cost) + ', the formula\'s C N P are ' + JSON.stringify(cost));
+  if (m.kind === 'building' && !D.BUILDINGS[m.opens]) err(id + ': opens unknown building ' + m.opens);
+  if (m.kind === 'artifact' && !m.bonus) err(id + ': artifact without a bonus');
+}
+
+// ── process recipes: the proportions of the formula (C:N:P) ──
+for (const [id, p] of Object.entries(D.PROCESSES)) {
+  const m = D.MOLECULES[p.recipeOf];
+  if (!m) { err('process ' + id + ': recipeOf ' + p.recipeOf + ' unknown'); continue; }
+  const f = parseFormula(m.formula), want = {};
+  for (const k of ['C', 'N', 'P']) if (f[k]) want[k] = f[k];
+  // glycine is one amino acid: 2 C + 1 N is exactly its formula; the DNA link: 10 C 5 N 1 P; glucose: 6 C
+  if (!same(want, p.from)) err('process ' + id + ': recipe ' + JSON.stringify(p.from) + ' ≠ ' + m.formula + ' (' + JSON.stringify(want) + ')');
+  if (!D.BUILDINGS[p.building]) err('process ' + id + ': building ' + p.building + ' unknown');
+}
+
+// ── creatures ──
+const FIELDS = ['kingdom', 'tier', 'form', 'name', 'era', 'link', 'body', 'tol', 'o2', 'att', 'def', 'dmg', 'hp', 'speed', 'growth', 'cost', 'shots', 'traits', 'shape', 'fact'];
+const ch1 = D.CHAPTERS[1];
+for (const [id, u] of Object.entries(D.UNITS)) {
+  for (const f of FIELDS) if (u[f] === undefined) err(id + ': no ' + f);
+  if (u.kingdom !== 'wild' && !D.KINGDOMS[u.kingdom]) err(id + ': unknown kingdom ' + u.kingdom);
+  for (const c of u.tol || []) if (!D.CONDITIONS[c]) err(id + ': tolerates unknown ' + c);
+  if (!['neutral', 'limestone', 'acidic'].includes(u.body)) err(id + ': body ' + u.body);
+  const ch = D.KINGDOMS[u.kingdom] ? D.CHAPTERS[D.KINGDOMS[u.kingdom].chapter] : ch1;
+  if (ch) {
+    const overlap = u.era[0] > ch.era[1] && u.era[1] < ch.era[0];
+    if (!overlap && !u.later && !u.kinEra) err(id + ': era ' + u.era.join('–') + ' Ma is outside its chapter (' + ch.era.join('–') + ') and not flagged later/kinEra');
+    if (u.later && overlap) err(id + ': flagged later but its era overlaps the chapter');
+  }
+  if (u.form === 'base') {
+    const d = D.UNITS[u.dev];
+    if (!d || d.base !== id || d.tier !== u.tier || d.kingdom !== u.kingdom) err(id + ': developed form ' + u.dev + ' does not link back');
+  }
+  if (u.form === 'dev') {
+    if (!u.variants) err(id + ': developed form without variants');
+    else {
+      const e = D.ADAPTATIONS[u.variants.env], c = D.ADAPTATIONS[u.variants.combat];
+      if (!e || e.kind !== 'env') err(id + ': env variant ' + u.variants.env + ' is not an environment adaptation');
+      if (!c || c.kind !== 'combat') err(id + ': combat variant ' + u.variants.combat + ' is not a combat adaptation');
+    }
+    if (!['descendant', 'relative', 'group'].includes(u.rel)) err(id + ': rel ' + u.rel);
+  }
+  if (u.tier >= 4 && u.kingdom !== 'micro' && u.kingdom !== 'wild' && u.o2 !== (ctx.run('O2_NEED')[u.tier])) err(id + ': a large creature of tier ' + u.tier + ' needs o2 ' + ctx.run('O2_NEED')[u.tier]);
+}
+
+// ── every kingdom of chapter 1: tiers 1–2 give cold and depth; a form can get depth + stagnant ──
+function tolsOf(id) {
+  const u = D.UNITS[id], out = [u.tol.slice()];
+  if (u.variants) out.push([...u.tol, D.ADAPTATIONS[u.variants.env].tol]);
+  return out;
+}
+for (const k of ch1.kingdoms) {
+  const ids = Object.keys(D.UNITS).filter((id) => D.UNITS[id].kingdom === k);
+  const low = ids.filter((id) => D.UNITS[id].tier <= 2).flatMap(tolsOf);
+  for (const c of ['cold', 'depth']) if (!low.some((t) => t.includes(c))) err(k + ': tiers 1–2 never tolerate ' + c);
+  if (!ids.flatMap(tolsOf).some((t) => t.includes('depth') && t.includes('stagnant'))) err(k + ': no form can get depth + stagnant');
+  for (let t = 1; t <= 5; t++) if (ids.filter((id) => D.UNITS[id].tier === t).length !== 2) err(k + ': tier ' + t + ' should have a base and a developed form');
+  for (const i of D.KINGDOMS[k].instincts) if (!D.INSTINCTS[i] || D.INSTINCTS[i].kingdom !== k) err(k + ': instinct ' + i + ' missing');
+  if (!D.KINGDOMS[k].leaderNames.length) err(k + ': no Leader names');
+}
+
+// ── buildings, sources, chapters ──
+for (const [id, b] of Object.entries(D.BUILDINGS)) if (b.opens.mol && !D.MOLECULES[b.opens.mol]) err('building ' + id + ': opens with unknown molecule ' + b.opens.mol);
+for (const [id, s] of Object.entries(D.SOURCE_KINDS)) { if (!D.ATOMS[s.atom]) err('source ' + id + ': atom ' + s.atom); for (const k in s.extra) if (!D.ATOMS[k]) err('source ' + id + ': extra ' + k); }
+for (const b in ch1.cat.changes) if (!D.BIOMES[b]) err('chapter 1 changes unknown biome ' + b);
+if (!D.UNITS[ch1.boss] || !D.UNITS[ch1.boss].boss) err('chapter 1 boss ' + ch1.boss + ' is not a boss unit');
+for (const h of ch1.hunters) if (!D.UNITS[h.u]) err('hunter ' + h.u + ' unknown');
+
+// ── the texts of the data tables shown through tr(): each needs a Russian entry ──
+const texts = new Set();
+const add = (s) => { if (typeof s === 'string' && s) texts.add(s); };
+for (const t of [D.ATOMS, D.STOCK_MOLECULES]) for (const a of Object.values(t)) { add(a.name); add(a.fact); add(a.role); }
+for (const b of Object.values(D.BIOMES)) { add(b.name); add(b.gives); }
+for (const c of Object.values(D.CONDITIONS)) { add(c.name); add(c.what); }
+for (const k of Object.values(D.KINGDOMS)) { add(k.name); add(k.style); add(k.trait.name); add(k.trait.text); k.leaderNames.forEach(add); }
+for (const t of [D.INSTINCTS, D.ADAPTATIONS, D.SKILLS, D.BUILDINGS, D.OBJECT_TYPES, D.SOURCE_KINDS]) for (const x of Object.values(t)) { add(x.name); add(x.text); add(x.what); add(x.fact); }
+for (const p of Object.values(D.PROCESSES)) { add(p.name); add(p.words); }
+for (const m of Object.values(D.MOLECULES)) { add(m.name); add(m.does); add(m.bonusText); (m.blocks || []).forEach((b) => add(b.name)); }
+for (const u of Object.values(D.UNITS)) { add(u.name); add(u.fact); }
+Object.values(D.STAT_NAMES).forEach(add);
+for (const c of Object.values(D.CHAPTERS)) { add(c.name); add(c.eraName); add(c.cat.name); add(c.cat.why); add(c.cat.fact); }
+for (const w of D.STRENGTH_WORDS) { add(w.word); add(w.full); }
+D.DIFFICULTIES.forEach((d) => add(d[0].toUpperCase() + d.slice(1)));
+const missing = [...texts].filter((s) => !Object.prototype.hasOwnProperty.call(D.TEXT_RU, s));
+if (missing.length) {
+  err(missing.length + ' data texts have no Russian entry' + (process.argv.includes('--list') ? '' : ' (--list prints them)'));
+  if (process.argv.includes('--list')) for (const s of missing) console.log('  ' + JSON.stringify(s) + ': "",');
+}
+
+const units = Object.keys(D.UNITS).length, mols = Object.keys(D.MOLECULES).length;
+if (errors.length) { for (const e of errors) console.log('FAIL ' + e); console.log(errors.length + ' failure(s)'); process.exit(1); }
+console.log('data-check: ok — ' + units + ' creatures, ' + mols + ' molecules, ' + texts.size + ' data texts translated');

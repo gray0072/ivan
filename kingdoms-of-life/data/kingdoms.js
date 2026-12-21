@@ -1,0 +1,59 @@
+'use strict';
+
+// Kingdoms of Life — the kingdoms of life and their Leaders' instincts (spec/kingdoms.md › Kingdoms, spec/battle.md ›
+// The Leader's instincts). A kingdom has its trait (one number per effect), the three instincts it opens at Leader
+// levels 1, 3 and 6, a flag colour and emblem for the map, and the Leader names (proper names, shown through tr() so a
+// language may spell them its own way). `chapter` is when the kingdom appears; only chapter 1's are playable in the
+// prototype (PLAYABLE_KINGDOMS in constants.js). Instinct numbers are a draft for session 4 (sim/instincts.js).
+// Used by sim/state.js (names, trait), sim/path.js (the Swimmers' move points), render/, the start screen and the cards.
+
+const KINGDOMS = {
+  arthropods: {
+    name: 'Arthropods', chapter: 1, color: '#ff7a3d', emblem: 'trilobite',
+    trait: { name: 'Chitin', text: '−20 % damage from shots', shotDamage: 0.8 },
+    style: 'Tough, a lot of armour',
+    instincts: ['rollUp', 'moult', 'ambush'],
+    leaderNames: ['Carapax', 'Pincer', 'Antenna', 'Segmenta', 'Chitina', 'Mandible', 'Spiny', 'Clawdia']
+  },
+  sea: {
+    name: 'Sea Dwellers', chapter: 1, color: '#ffd54a', emblem: 'shell',
+    trait: { name: 'Swimmers', text: '+2 Leader move points a day', leaderMove: 2 },
+    style: 'Fast on the map, limestone shells',
+    instincts: ['siltCloud', 'shoal', 'jetDash'],
+    leaderNames: ['Marina', 'Finn', 'Pearl', 'Coral', 'Tentacla', 'Bubbles', 'Nautila', 'Urchin']
+  },
+  micro: {
+    name: 'Microworld', chapter: 1, color: '#c77dff', emblem: 'cell',
+    trait: { name: 'Division', text: 'at the start of a round, stacks of levels 1–2 bring back 10 % of those lost in this battle', regrowTiers: [1, 2], regrow: 0.1 },
+    style: 'A swarm: cheap, many, no need for planet O₂',
+    instincts: ['growthBurst', 'cyst', 'acidBurst'],
+    leaderNames: ['Cilia', 'Flagella', 'Vacuola', 'Plasma', 'Spora', 'Nucleo', 'Mitto', 'Ribo']
+  },
+  // later chapters: listed so the structure is built for them (spec/kingdoms.md)
+  flora: { name: 'Flora', chapter: 2, color: '#66bb6a', emblem: 'leaf', trait: { name: 'Photosynthesis in the Nests', text: 'Nests also give Sugar' }, instincts: [], leaderNames: [] },
+  fungi: { name: 'Fungi', chapter: 2, color: '#a1887f', emblem: 'mushroom', trait: { name: 'Decay', text: 'Marine Snow gives twice as many atoms', snowMult: 2 }, instincts: [], leaderNames: [] },
+  reptiles: { name: 'Reptiles', chapter: 4, color: '#8bc34a', emblem: 'scale', trait: { name: 'Scales', text: 'tolerate drought', tol: ['drought'] }, instincts: [], leaderNames: [] },
+  warm: { name: 'Warm-blooded', chapter: 6, color: '#ef5350', emblem: 'paw', trait: { name: 'Warm blood', text: 'tolerate severe cold', tol: ['severeCold'] }, instincts: [], leaderNames: [] }
+};
+
+// the Leader's instincts: level = the Leader level it opens at, sugar = its price in battle (spec/battle.md)
+const INSTINCTS = {
+  rollUp: { kingdom: 'arthropods', level: 1, sugar: 2, name: 'Roll Up', target: 'own', defPct: 100, until: 'ownTurn',
+    text: 'A stack gets +100 % Defence until its own turn.' },
+  moult: { kingdom: 'arthropods', level: 3, sugar: 4, name: 'Moult', target: 'own', heal: 20, healPerIns: 6,
+    text: 'A stack sheds its shell and heals 20 + 6 × Instinct Health.' },
+  ambush: { kingdom: 'arthropods', level: 6, sugar: 6, name: 'Ambush', target: 'own', actNow: true,
+    text: 'A stack acts right now, out of turn.' },
+  siltCloud: { kingdom: 'sea', level: 1, sugar: 2, name: 'Silt Cloud', target: 'enemyShooters', shotMult: 0.5, rounds: 2,
+    text: 'Stir up the mud: enemy shooters shoot at half damage for 2 rounds.' },
+  shoal: { kingdom: 'sea', level: 3, sugar: 4, name: 'Shoal', target: 'own', tiers: [1, 2], extraTurn: true,
+    text: 'A level 1–2 stack acts once more.' },
+  jetDash: { kingdom: 'sea', level: 6, sugar: 6, name: 'Jet Dash', target: 'own', teleport: true,
+    text: 'Move one of your stacks to any free hex.' },
+  growthBurst: { kingdom: 'micro', level: 1, sugar: 2, name: 'Growth Burst', target: 'own', tiers: [1, 2], growPct: 15,
+    text: 'A level 1–2 stack gets +15 % creatures.' },
+  cyst: { kingdom: 'micro', level: 3, sugar: 4, name: 'Cyst', target: 'own', immune: 1,
+    text: 'A stack cannot be harmed for 1 round, but does not act.' },
+  acidBurst: { kingdom: 'micro', level: 6, sugar: 6, name: 'Acid Burst', target: 'hex', radius: 1, dmg: 15, dmgPerIns: 6, acid: true,
+    text: 'Acid damage to a hex and the six around it: 15 + 6 × Instinct.' }
+};

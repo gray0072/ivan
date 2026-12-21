@@ -1,0 +1,151 @@
+'use strict';
+
+// Kingdoms of Life — procedural glyphs of the map objects and the colonies (spec/tech.md › Prototype graphics:
+// schematic). Every drawing is centred at (cx, cy) and fits a tile of size s (CSS px), drawn with simple shapes and
+// strong outlines so it reads at phone size. No font glyphs on the canvas (docs/icons.md): an atom is a ball with its
+// letter. Real art replaces these later behind the same API: Art.object(obj, ctx, cx, cy, s), Art.colony(...),
+// Art.atomBall(...). Used by render/adventure.js and ui/cards.js (the picture of a card).
+
+var Art = typeof Art !== 'undefined' ? Art : {};
+
+(function () {
+  const OUT = 'rgba(10,20,30,0.85)';
+
+  function circle(ctx, x, y, r, fill, stroke, lw) {
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); }
+  }
+
+  // an atom: a ball in its school colour with its letter
+  Art.atomBall = function (atom, ctx, x, y, r) {
+    const a = ATOMS[atom] || { color: '#999', text: '#000' };
+    // a small soft highlight up-left, so the letter stays readable
+    const g = ctx.createRadialGradient(x - r * 0.5, y - r * 0.55, r * 0.05, x - r * 0.3, y - r * 0.3, r * 1.1);
+    g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(0.18, a.color); g.addColorStop(1, a.color);
+    circle(ctx, x, y, r, g, OUT, Math.max(1, r * 0.14));
+    ctx.fillStyle = a.text;
+    ctx.font = '700 ' + Math.round(r * 1.15) + 'px "Segoe UI", Arial, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(atom, x, y + r * 0.06);
+  };
+
+  // a small pennant in a colour (a captured source, a colony)
+  function pennant(ctx, x, y, h, color) {
+    ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1.2, h * 0.08);
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - h); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x, y - h); ctx.lineTo(x + h * 0.7, y - h * 0.78); ctx.lineTo(x, y - h * 0.56); ctx.closePath();
+    ctx.fillStyle = color; ctx.fill(); ctx.lineWidth = Math.max(1, h * 0.06); ctx.stroke();
+  }
+
+  const DRAW = {
+    source(o, ctx, x, y, s) {
+      // a rock with the atom it gives on top
+      ctx.beginPath();
+      ctx.moveTo(x - s * 0.4, y + s * 0.3); ctx.lineTo(x - s * 0.3, y - s * 0.02); ctx.lineTo(x - s * 0.08, y - s * 0.12);
+      ctx.lineTo(x + s * 0.18, y - s * 0.06); ctx.lineTo(x + s * 0.4, y + s * 0.3); ctx.closePath();
+      ctx.fillStyle = o.kind === 'limestone' ? '#efe6cf' : o.kind === 'phosphorite' ? '#b08a5a' : o.kind === 'co2vent' ? '#6b5f58' : '#8fa3a8';
+      ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.04); ctx.stroke();
+      if (o.kind === 'upwelling' || o.kind === 'co2vent') {
+        // rising bubbles
+        circle(ctx, x - s * 0.24, y - s * 0.28, s * 0.05, 'rgba(255,255,255,0.8)');
+        circle(ctx, x - s * 0.3, y - s * 0.4, s * 0.035, 'rgba(255,255,255,0.7)');
+      }
+      Art.atomBall(o.atom, ctx, x + s * 0.02, y - s * 0.16, s * 0.2);
+      if (o.owner === 'player') pennant(ctx, x + s * 0.28, y + s * 0.22, s * 0.42, KINGDOMS[G.kingdom].color);
+    },
+    blueprint(o, ctx, x, y, s) {
+      // a scroll with a little ball model on it
+      ctx.fillStyle = '#f6edd2'; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.04);
+      ctx.beginPath(); ctx.rect(x - s * 0.3, y - s * 0.22, s * 0.6, s * 0.44); ctx.fill(); ctx.stroke();
+      circle(ctx, x - s * 0.3, y, s * 0.07, '#e4d6ad', OUT, Math.max(1, s * 0.03));
+      circle(ctx, x + s * 0.3, y, s * 0.07, '#e4d6ad', OUT, Math.max(1, s * 0.03));
+      const m = MOLECULES[o.mol];
+      const atoms = m && m.model ? [...new Set(m.model.atoms.map((a) => a[0]))] : ['C', 'N', 'P'];
+      ctx.strokeStyle = '#555'; ctx.lineWidth = Math.max(1, s * 0.025);
+      ctx.beginPath(); ctx.moveTo(x - s * 0.14, y + s * 0.04); ctx.lineTo(x + s * 0.14, y - s * 0.04); ctx.stroke();
+      const pts = [[-0.14, 0.04], [0, 0], [0.14, -0.04]];
+      pts.forEach(([dx, dy], i) => circle(ctx, x + dx * s, y + dy * s, s * 0.065, ATOMS[atoms[i % atoms.length]].color, OUT, Math.max(0.8, s * 0.02)));
+    },
+    snow(o, ctx, x, y, s) {
+      for (let i = 0; i < 9; i++) {
+        const a = i * 2.4, r = s * (0.08 + 0.04 * (i % 3)) + i * s * 0.012;
+        circle(ctx, x + Math.cos(a) * r, y + Math.sin(a) * r * 0.8, s * (0.045 + 0.015 * (i % 2)), 'rgba(255,255,255,0.95)', 'rgba(60,80,100,0.6)', 1);
+      }
+    },
+    fossil(o, ctx, x, y, s) {
+      // a stone disc with a trilobite imprint
+      circle(ctx, x, y, s * 0.3, '#c9bfa8', OUT, Math.max(1, s * 0.04));
+      ctx.strokeStyle = '#7d705a'; ctx.lineWidth = Math.max(1, s * 0.035);
+      ctx.beginPath(); ctx.ellipse(x, y, s * 0.12, s * 0.19, 0, 0, Math.PI * 2); ctx.stroke();
+      for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(x - s * 0.11, y + i * s * 0.05); ctx.lineTo(x + s * 0.11, y + i * s * 0.05); ctx.stroke(); }
+      if (o.used && o.used.length) { ctx.fillStyle = 'rgba(0,0,0,0.25)'; circle(ctx, x, y, s * 0.3, 'rgba(0,0,0,0.25)'); }
+    },
+    spring(o, ctx, x, y, s) {
+      // a glowing spring with a double helix
+      const g = ctx.createRadialGradient(x, y, 1, x, y, s * 0.38);
+      g.addColorStop(0, 'rgba(180,255,230,0.95)'); g.addColorStop(1, 'rgba(80,220,200,0)');
+      circle(ctx, x, y, s * 0.38, g);
+      ctx.lineWidth = Math.max(1.2, s * 0.045);
+      for (const [c, ph] of [['#7e57c2', 0], ['#26a69a', Math.PI]]) {
+        ctx.strokeStyle = c; ctx.beginPath();
+        for (let t = 0; t <= 1.001; t += 0.05) { const px = x + Math.sin(t * Math.PI * 3 + ph) * s * 0.12, py = y - s * 0.26 + t * s * 0.52; t ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+        ctx.stroke();
+      }
+      if (o.used && o.used.length) circle(ctx, x, y, s * 0.3, 'rgba(0,0,0,0.25)');
+    },
+    current(o, ctx, x, y, s) {
+      const a = Math.atan2(o.to.y - o.y, o.to.x - o.x);
+      ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(2, s * 0.09); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      for (const dx of [-0.22, 0, 0.22]) {
+        ctx.beginPath(); ctx.moveTo((dx - 0.1) * s, -0.18 * s); ctx.lineTo((dx + 0.08) * s, 0); ctx.lineTo((dx - 0.1) * s, 0.18 * s); ctx.stroke();
+      }
+      ctx.restore();
+    },
+    whirlpool(o, ctx, x, y, s) {
+      ctx.strokeStyle = '#e8fbff'; ctx.lineWidth = Math.max(1.5, s * 0.06); ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let t = 0; t <= 1.001; t += 0.02) { const r = s * 0.36 * t, an = t * Math.PI * 5; const px = x + Math.cos(an) * r, py = y + Math.sin(an) * r * 0.8; t ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+      ctx.stroke();
+      circle(ctx, x, y, s * 0.06, '#0d2a3a');
+    },
+    site(o, ctx, x, y, s) {
+      // a ring of stones: a place for a settlement
+      ctx.setLineDash([s * 0.08, s * 0.06]);
+      circle(ctx, x, y, s * 0.3, 'rgba(255,255,255,0.15)', '#fff8d6', Math.max(1.5, s * 0.05));
+      ctx.setLineDash([]);
+      ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1.2, s * 0.04);
+      ctx.beginPath(); ctx.moveTo(x, y + s * 0.12); ctx.lineTo(x, y - s * 0.22); ctx.stroke();
+      ctx.fillStyle = '#fff8d6';
+      ctx.beginPath(); ctx.moveTo(x, y - s * 0.22); ctx.lineTo(x + s * 0.2, y - s * 0.15); ctx.lineTo(x, y - s * 0.08); ctx.closePath(); ctx.fill(); ctx.stroke();
+    },
+    lair(o, ctx, x, y, s) {
+      // a dark cave mouth with red eyes
+      ctx.fillStyle = '#4a3b34'; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.04);
+      ctx.beginPath(); ctx.moveTo(x - s * 0.44, y + s * 0.34); ctx.quadraticCurveTo(x - s * 0.36, y - s * 0.42, x, y - s * 0.42);
+      ctx.quadraticCurveTo(x + s * 0.36, y - s * 0.42, x + s * 0.44, y + s * 0.34); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#120c0a';
+      ctx.beginPath(); ctx.ellipse(x, y + s * 0.08, s * 0.24, s * 0.26, 0, Math.PI, 0); ctx.lineTo(x + s * 0.24, y + s * 0.34); ctx.lineTo(x - s * 0.24, y + s * 0.34); ctx.closePath(); ctx.fill();
+      circle(ctx, x - s * 0.08, y + s * 0.02, s * 0.045, '#ff3b30');
+      circle(ctx, x + s * 0.08, y + s * 0.02, s * 0.045, '#ff3b30');
+    }
+  };
+
+  Art.object = function (o, ctx, x, y, s) { const f = DRAW[o.t]; if (f) f(o, ctx, x, y, s); };
+
+  // a colony: a reef dome in the kingdom's colour; the capital has a bigger dome and a flag
+  Art.colony = function (col, ctx, x, y, s, color) {
+    const r = s * (col.capital ? 0.42 : 0.34);
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.beginPath(); ctx.ellipse(x, y + r * 0.75, r * 1.05, r * 0.32, 0, 0, Math.PI * 2); ctx.fill();
+    const g = ctx.createLinearGradient(x, y - r, x, y + r);
+    g.addColorStop(0, '#fff3e0'); g.addColorStop(1, color);
+    ctx.fillStyle = g; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1.2, s * 0.045);
+    ctx.beginPath(); ctx.moveTo(x - r, y + r * 0.7); ctx.quadraticCurveTo(x - r, y - r * 0.9, x, y - r * 0.9);
+    ctx.quadraticCurveTo(x + r, y - r * 0.9, x + r, y + r * 0.7); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // little round openings
+    for (const [dx, dy] of [[-0.45, 0.25], [0.05, 0.05], [0.45, 0.3], [-0.1, 0.45]]) circle(ctx, x + dx * r, y + dy * r, r * 0.12, 'rgba(40,30,20,0.55)');
+    if (col.capital) pennant(ctx, x, y - r * 0.85, s * 0.42, color);
+  };
+})();

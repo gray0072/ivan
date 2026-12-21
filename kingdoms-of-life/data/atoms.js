@@ -1,0 +1,29 @@
+'use strict';
+
+// Kingdoms of Life — the atoms (spec/life.md › Floor 1). The ball colours are the standard ones of school model kits;
+// valence is the number of bonds shown in the Advanced assembly mode; `stored` atoms are counted in the stock (H and O
+// come free from the sea in chapter 1; S is not stored until chapter 3). Names and facts are English, shown through
+// tr(). Used by sim/molecules.js (later), the HUD, the cards, the assembly screen and tools/data-check.js.
+
+const ATOMS = {
+  C: { name: 'Carbon', color: '#2b2b2b', text: '#ffffff', valence: 4, stored: true,
+    fact: 'All molecules of life are built on a carbon skeleton.' },
+  H: { name: 'Hydrogen', color: '#f4f4f4', text: '#222222', valence: 1, stored: false,
+    fact: 'Water is H₂O: one oxygen atom and two hydrogen atoms.' },
+  O: { name: 'Oxygen', color: '#e53935', text: '#ffffff', valence: 2, stored: false,
+    fact: 'Water is H₂O: one oxygen atom and two hydrogen atoms.' },
+  N: { name: 'Nitrogen', color: '#3d6fe0', text: '#ffffff', valence: 3, stored: true,
+    fact: 'The air is 78 % nitrogen, but plants and animals cannot take it directly: bacteria and lightning do it.' },
+  P: { name: 'Phosphorus', color: '#ff9800', text: '#222222', valence: 5, stored: true,
+    fact: 'The sea has little phosphorus, so life is thicker where currents bring it.' },
+  S: { name: 'Sulfur', color: '#fdd835', text: '#222222', valence: 2, stored: false,
+    fact: 'Black smokers breathe out hydrogen sulfide, H₂S.' }
+};
+// the atoms of the stock, in the HUD's order
+const STOCK_ATOMS = ['C', 'N', 'P'];
+// the molecules of life in the stock (spec/life.md › Floor 2), in the HUD's order
+const STOCK_MOLECULES = {
+  sugar: { name: 'Sugar', role: 'energy', color: '#f2c14e' },
+  protein: { name: 'Protein', role: 'body', color: '#e57373' },
+  dna: { name: 'DNA', role: 'genes', color: '#9575cd' }
+};

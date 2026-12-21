@@ -1,0 +1,111 @@
+'use strict';
+
+// Kingdoms of Life — every gameplay tuning number (AGENTS.md › Game constants). Content lists (creatures, molecules,
+// biomes, the map) live in data/. All numbers are a first draft (spec/*.md), to be balanced with the bot. Loaded right
+// after the Icons engine, before data/, core/, sim/, render/, ui/ and game.js; read by all of them and by the tools.
+
+// ── save and settings ──
+const SAVE_VERSION = 1;                 // G.v; a save of a newer version is not read
+const SETTINGS_DEFAULTS = { science: 'basic', mentor: null, hints: true };
+const PLAYABLE_KINGDOMS = ['arthropods', 'sea'];   // the start screen's choice (Microworld comes in session 6)
+
+// ── difficulty (spec/tech.md › Difficulty); days before the catastrophe and K are per chapter (data/chapters.js) ──
+const DIFFICULTY = {
+  easy:   { neutral: 0.7, start: 1.5, hunters: 1, undo: true },
+  medium: { neutral: 1.0, start: 1.0, hunters: 2, undo: true },
+  hard:   { neutral: 1.3, start: 0.75, hunters: 3, undo: false }
+};
+const DIFFICULTIES = ['easy', 'medium', 'hard'];
+
+// ── the start of a chapter (spec/life.md, spec/adventure.md) ──
+const START_STOCK = { C: 60, N: 20, P: 5, sugar: 20, protein: 20, dna: 0 };   // Medium; × DIFFICULTY.start
+const START_ARMY = [{ tier: 1, n: 20 }, { tier: 2, n: 8 }];                     // base forms of the kingdom
+const START_BUILDINGS = { centre: 1, nest1: 1, nest2: 1 };                    // the capital's buildings
+
+// ── time ──
+const DAYS_PER_WEEK = 7;
+const HUNTER_START_WEEK = 2;            // hunters come out from this week
+const FOOD_CHAIN_WEEK = 2;              // the food-chain rule and the mutation of the week switch on (later sessions)
+const CAT_WARN_DAYS = [7, 1];           // the mentor's warnings before the catastrophe (session 5)
+
+// ── the map and the Leader ──
+const LEADER_SIGHT = 4;                 // tiles of sight (fog of war)
+const LEADER_MOVE = 12;                 // move points a day
+const DIAG_COST = 1.4;                  // a diagonal step costs × this
+const NOTOL_MOVE_MULT = 1.5;            // a biome a stack of the army cannot live in costs × this to cross
+const ECOLOGY_MOVE_MULT = [1.5, 1.25, 1, 1];   // that multiplier by the Ecology skill's level (0–3)
+const ECOLOGY_MOVE_BONUS = 2;           // Ecology III: + move points a day
+const ARMY_SLOTS = 5;                   // stacks in a Leader's army
+const MOLECULE_SLOTS = 4;               // artifact molecules a Leader carries
+const LEADERS_MAX = 2;                  // Leaders per chapter
+const LEADER_START = { level: 1, att: 1, def: 1, ins: 1 };
+const LEADER_EXP = [0, 100, 250, 500, 900, 1400, 2100, 3000, 4200, 6000];   // experience needed for level 1, 2, 3…
+const SPRING_BONUS = 1;                 // a Gene Spring: + this to one stat, once per Leader
+const CURRENT_STOP = true;              // a Current carries the Leader to its end and stops it there
+
+// ── neutrals and hunters (spec/adventure.md) ──
+const NEUTRAL_GROWTH = 0.10;            // neutrals grow by this share every week
+const FLEE_RATIO = 4;                   // a neutral weaker than the army by this ratio steps out of the way (battle session)
+const HUNTER_STEPS = 4;                 // tiles a hunter moves a day
+const HUNTER_RANGE = 10;                // tiles: a hunter goes for the nearest player's settlement or source within this
+// the strength word over a neutral: its power ÷ the army's power, the upper bound of each word (`word` on the map,
+// `full` in its card)
+const STRENGTH_WORDS = [
+  { max: 0.5, word: 'very weak', full: 'much weaker than your army', tone: 'weak' },
+  { max: 0.85, word: 'weaker', full: 'weaker than your army', tone: 'weak' },
+  { max: 1.2, word: 'equal', full: 'about as strong as your army', tone: 'equal' },
+  { max: 2, word: 'stronger', full: 'stronger than your army', tone: 'strong' },
+  { max: Infinity, word: 'very strong', full: 'much stronger than your army', tone: 'strong' }
+];
+
+// ── economy (spec/life.md) ──
+const CENTRE_C = [20, 30, 40];          // C a day from the water, by the Colony Centre's level
+const SETTLE_C = 10;                    // C a day from a settlement
+const SETTLE_MIN = 10;                  // creatures a settlement needs (and keeps after a catastrophe)
+const SETTLE_SUGAR = 10;                // Sugar to found a settlement
+const SNOW_SHARE = 0.25;                // the share of the dead's C and N that sinks as Marine Snow
+const O2_PER_SUGAR = 0.05;              // % planet O₂ per sugar made by photosynthesis
+const O2_PER_BREATH = 0.005;            // % planet O₂ a week per creature of levels 3–5
+const TRADE_RATE = 2;                   // the Metabolism Exchange gives 1 for this many
+const PROCESS_SHARE = true;             // short of atoms, each process gets its share of the capacity (spec/life.md)
+
+// ── evolution (spec/evolution.md) ──
+const EVO_COST = { 1: [3, 5], 2: [5, 8], 3: [8, 12], 4: [14, 21], 5: [24, 36] };   // DNA: first and second variant
+const DEV_COST_MULT = 1.3;              // the developed form costs × this
+const DEV_STAT_MULT = 1.25;             // and is about this much stronger
+const MUTATION_DISCOUNT = 0.5;          // the mutation of the week costs × this
+
+// ── the level template of creatures (spec/kingdoms.md); data/units.js holds each creature's own numbers ──
+const TIER_TEMPLATE = {
+  1: { att: 3, def: 3, dmg: [1, 2], hp: 5, speed: 5, growth: 12, cost: { protein: 1, sugar: 1 } },
+  2: { att: 5, def: 5, dmg: [2, 4], hp: 12, speed: 5, growth: 8, cost: { protein: 2, sugar: 2 } },
+  3: { att: 8, def: 7, dmg: [4, 7], hp: 25, speed: 6, growth: 5, cost: { protein: 4, sugar: 3 } },
+  4: { att: 11, def: 11, dmg: [8, 14], hp: 55, speed: 6, growth: 3, cost: { protein: 10, sugar: 6 } },
+  5: { att: 16, def: 15, dmg: [18, 30], hp: 140, speed: 7, growth: 1, cost: { protein: 25, sugar: 15 } }
+};
+const O2_NEED = { 4: 12, 5: 13 };       // % planet O₂ a large creature of the level needs
+
+// ── battle (session 4; here so the data tables can name them) ──
+const BATTLE_W = 9, BATTLE_H = 7;
+const EXP_DIV = 2;                      // experience = the beaten's total Health ÷ this
+const SHOTS_DEFAULT = 8;
+
+// ── input and camera ──
+const LONG_PRESS_MS = 550;              // a finger held still this long: the card of the tile
+const TAP_SLOP = 10;                    // px a finger may move and still tap
+const WHEEL_ZOOM = 0.0016;              // zoom per wheel delta unit
+const CURSOR_HIDE_MS = 2000;            // the mouse cursor hides in fullscreen after this still
+const TILE_PX = 48;                     // CSS px of a tile at zoom 1
+const ZOOM_MIN = 0.55, ZOOM_MAX = 2.2;
+const ZOOM_START_PHONE = 1, ZOOM_START = 1.15;
+const KEY_PAN_PX = 60;                  // px an arrow key moves the map
+const MAX_DPR = 2;                      // the canvas pixel ratio is at most this
+const SHARE_SHIFT = 0.2;                // a Leader on its colony's tile: both drawn this share of a tile aside
+const GROUND_CACHE_PX = 64;             // px of a tile in the cached ground layer
+const FOG_CACHE_PX = 4;                 // px of a tile in the fog layer (drawn smoothed: soft edges)
+
+// ── animation and messages ──
+const STEP_MS = 150;                    // a Leader's step on the map
+const CAMERA_GLIDE_MS = 300;            // the camera's glide to a Leader
+const TOAST_MS = 2600;                  // a toast stays this long
+const BANNER_MS = 2200;                 // a cheat's banner

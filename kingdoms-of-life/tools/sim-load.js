@@ -1,0 +1,44 @@
+'use strict';
+
+// Kingdoms of Life — the game's logic for the Node tools: constants.js, data/, the core files without a DOM and sim/,
+// in the order index.html loads them (spec/code.md › Ground rules), in one `vm` context with an in-memory
+// localStorage. The top-level consts and lets (G, UNITS, MAPS …) are shared by every script of the context, as in the
+// page; reach them with ctx.run('G.day'). A new data/ or sim/ file is added here and to index.html in the same change.
+//
+//   const ctx = require('./sim-load')();
+//   ctx.run("newGame({ kingdom: 'sea', difficulty: 'hard', seed: 1 }); endDay(); G.stock");
+//
+// Used by tools/data-check.js, tools/map-check.js and (later) tools/battle-check.js and tools/bot.js.
+
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const root = path.resolve(__dirname, '..');
+
+const FILES = [
+  'constants.js',
+  'data/atoms.js', 'data/biomes.js', 'data/kingdoms.js', 'data/units.js', 'data/adaptations.js', 'data/skills.js',
+  'data/processes.js', 'data/buildings.js', 'data/molecules.js', 'data/objects.js', 'data/maps/ch1.js', 'data/chapters.js',
+  'data/lang-ru.js',
+  'core/utils.js', 'core/rng.js', 'core/events.js', 'core/i18n.js', 'core/storage.js',
+  'sim/state.js', 'sim/map.js', 'sim/habitat.js', 'sim/army.js', 'sim/path.js', 'sim/leader.js', 'sim/economy.js',
+  'sim/save.js', 'sim/cheats.js'
+];
+
+function load() {
+  const ctx = { console };
+  vm.createContext(ctx);
+  vm.runInContext('var localStorage;', ctx);
+  for (const f of FILES) {
+    if (f === 'core/storage.js') {
+      vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx, { filename: f });
+      vm.runInContext('localStorage = Store.memory();', ctx);
+      continue;
+    }
+    vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx, { filename: f });
+  }
+  ctx.run = (code) => vm.runInContext(code, ctx);
+  return ctx;
+}
+
+module.exports = load;
+module.exports.FILES = FILES;
+module.exports.root = root;

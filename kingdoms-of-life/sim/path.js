@@ -1,0 +1,89 @@
+'use strict';
+
+// Kingdoms of Life — a Leader's path on the map (spec/adventure.md › Map, spec/evolution.md › Travel). 8 directions;
+// a diagonal costs × DIAG_COST and never cuts the corner of an impassable tile; a step costs the biome's `move`, × the
+// travel penalty (NOTOL_MOVE_MULT, smaller with Ecology) when a stack of the army cannot live there. A path goes only
+// over seen tiles; a neutral's tile is never entered; a neutral's zone may be entered, but the move ends there (and
+// from inside a zone a Leader can only step out of it). Each step is marked with the day it is walked: day 0 is today
+// (the Leader's move points left), then a full day's points each. An object a neutral guards is not entered until the
+// guard is beaten (session 4): a path to it, like a path to a neutral, ends next to the guard. No DOM. Used by sim/leader.js, render/ and ui/.
+
+const DIRS8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+
+// the cost of stepping onto (x, y); diag — a diagonal step
+function stepCost(leader, x, y, diag) {
+  let c = BIOMES[biomeAt(x, y)].move;
+  if (!armyCanLive(leader.army, condAt(x, y))) c *= ECOLOGY_MOVE_MULT[leader.skills.ecology || 0];
+  return diag ? c * DIAG_COST : c;
+}
+
+// can a Leader stand on (x, y) on its way (passable, seen, no neutral, no other Leader, not an object whose guard
+// still stands: the guard must be beaten first — the battle comes in session 4)
+function walkable(leader, x, y) {
+  if (!passable(x, y) || !isSeen(x, y) || neutralAt(x, y)) return false;
+  const other = leaderAt(x, y);
+  if (other && other !== leader) return false;
+  return !guardOf(objectAt(x, y));
+}
+
+// the neutral that guards an object, or null
+function guardOf(obj) { return obj ? G.neutrals.find((n) => n.guards === obj.id) || null : null; }
+
+// the cheapest path to (tx, ty) → { steps: [{ x, y, cost, day, today }], total, days, target } or null.
+// A neutral's tile as the target: the path ends on the best tile next to it.
+function findPath(leader, tx, ty) {
+  if (!inMap(tx, ty) || (tx === leader.x && ty === leader.y)) return null;
+  // a neutral, or an object it guards: the path ends next to the neutral
+  const goalNeutral = neutralAt(tx, ty) || (isSeen(tx, ty) ? guardOf(objectAt(tx, ty)) : null);
+  if (!goalNeutral && !walkable(leader, tx, ty)) return null;
+  const gx = goalNeutral ? goalNeutral.x : tx, gy = goalNeutral ? goalNeutral.y : ty;
+  const w = G.map.w, n = w * G.map.h;
+  const dist = new Float64Array(n).fill(Infinity), prev = new Int32Array(n).fill(-1), done = new Uint8Array(n);
+  const start = idx(leader.x, leader.y), startZone = zoneAt(leader.x, leader.y);
+  dist[start] = 0;
+  const open = [start];
+  const isGoal = (x, y) => goalNeutral ? Math.abs(x - gx) <= 1 && Math.abs(y - gy) <= 1 && walkable(leader, x, y) : x === tx && y === ty;
+  let found = -1;
+  while (open.length) {
+    // the open list is small (a 32 × 24 map): a linear pick of the nearest is enough
+    let bi = 0;
+    for (let i = 1; i < open.length; i++) if (dist[open[i]] < dist[open[bi]]) bi = i;
+    const cur = open[bi];
+    open.splice(bi, 1);
+    if (done[cur]) continue;
+    done[cur] = 1;
+    const cx = cur % w, cy = (cur - cx) / w;
+    if (cur !== start && isGoal(cx, cy)) { found = cur; break; }
+    // the move ends on entering a zone: no step goes on from a zone tile (except from the start)
+    if (cur !== start && zoneAt(cx, cy)) continue;
+    for (const [dx, dy] of DIRS8) {
+      const nx = cx + dx, ny = cy + dy;
+      if (!walkable(leader, nx, ny)) continue;
+      const diag = dx !== 0 && dy !== 0;
+      if (diag && (!passable(cx + dx, cy) || !passable(cx, cy + dy))) continue;
+      // from inside a neutral's zone a Leader can only step out of it
+      if (cur === start && startZone) { const z = zoneAt(nx, ny); if (z === startZone) continue; }
+      const ni = idx(nx, ny);
+      const d = dist[cur] + stepCost(leader, nx, ny, diag);
+      if (d < dist[ni] - 1e-9) { dist[ni] = d; prev[ni] = cur; open.push(ni); }
+    }
+  }
+  if (found < 0) return null;
+  const tiles = [];
+  for (let i = found; i !== start; i = prev[i]) tiles.push(i);
+  tiles.reverse();
+  // the day of each step: today's points first, then a full day's
+  const steps = [];
+  let left = leader.mp, day = 0, px = leader.x, py = leader.y, total = 0;
+  const full = leaderMaxMp(leader);
+  for (const i of tiles) {
+    const x = i % w, y = (i - x) / w;
+    const cost = stepCost(leader, x, y, x !== px && y !== py);
+    if (cost > left + 1e-9) { day++; left = full; }
+    left -= cost;
+    total += cost;
+    steps.push({ x, y, cost, day, today: day === 0 });
+    px = x; py = y;
+  }
+  return { steps, total, days: day + 1, target: { x: tx, y: ty } };
+}

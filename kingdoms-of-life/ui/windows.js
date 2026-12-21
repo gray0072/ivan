@@ -1,0 +1,95 @@
+'use strict';
+
+// Kingdoms of Life — one window at a time, a queue of small pop-ups, and toasts (docs/game-ui.md rules 11–12,
+// spec/code.md › Screen and windows). UI.open(name, data) closes the open window first and shows the view
+// UI.views[name](data) → { html, actions, cls } in #win; a [data-act] button calls actions[act](button). UI.queue(p)
+// shows a small card { html, actions } in #pop when no window is open, else waits. UI.toast(text) shows a short line
+// at the bottom (TOAST_MS), at most three at once; the same text again only renews it. Space / Enter press the
+// window's [data-default] button — always a safe one (rule 10). Used by every ui/ file and game.js.
+
+const UI = (() => {
+  const views = {};
+  let current = null, currentPop = null;
+  const waiting = [];
+  const $ = (id) => document.getElementById(id);
+
+  function wire(box, actions) {
+    box.onclick = (e) => {
+      const b = e.target.closest('[data-act]');
+      if (!b || b.disabled || !box.contains(b)) return;
+      const f = actions && actions[b.dataset.act];
+      if (f) f(b); else if (b.dataset.act === 'close') close();
+    };
+  }
+
+  function open(name, data) {
+    const v = views[name] && views[name](data || {});
+    if (!v) return;
+    if (currentPop) hidePop(true);
+    const win = $('win');
+    win.className = 'win ' + (v.cls || '');
+    win.innerHTML = '<div class="panel" role="dialog">' +
+      '<button class="x" data-act="close" aria-label="' + tr('Close') + '">✕</button>' + v.html + '</div>';
+    wire(win, Object.assign({ close }, v.actions || {}));
+    win.hidden = false;
+    current = { name, data, refresh: () => open(name, data) };
+    if (v.onOpen) v.onOpen(win);
+    GameEvents.emit('uiOpen', { name });
+  }
+
+  function close() {
+    const win = $('win');
+    if (!current) return;
+    win.hidden = true; win.innerHTML = '';
+    current = null;
+    GameEvents.emit('uiClose', {});
+    setTimeout(flush, 0);
+  }
+
+  // a small card that waits until the screen is free
+  function queue(p) { waiting.push(p); flush(); }
+  function flush() {
+    if (current || currentPop || !waiting.length) return;
+    const p = waiting.shift(), pop = $('pop');
+    pop.innerHTML = '<div class="popCard">' + p.html + '<div class="popBtns"><button class="btn primary" data-act="ok" data-default>' + tr('OK') + '</button></div></div>';
+    wire(pop, Object.assign({ ok: () => hidePop() }, p.actions || {}));
+    pop.hidden = false;
+    currentPop = p;
+  }
+  function hidePop(keep) {
+    const pop = $('pop');
+    pop.hidden = true; pop.innerHTML = '';
+    if (keep && currentPop) waiting.unshift(currentPop);
+    currentPop = null;
+    if (!keep) setTimeout(flush, 0);
+  }
+
+  function toast(text, kind) {
+    const box = $('toast');
+    for (const el of box.children) if (el.dataset.text === text) { el.remove(); break; }
+    const el = document.createElement('div');
+    el.className = 'toast ' + (kind || '');
+    el.dataset.text = text;
+    el.innerHTML = text;
+    box.appendChild(el);
+    while (box.children.length > 3) box.firstChild.remove();
+    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, TOAST_MS);
+  }
+
+  // Space / Enter: the safe default button of what is on top
+  function pressDefault() {
+    const top = current ? $('win') : currentPop ? $('pop') : null;
+    const b = top && top.querySelector('[data-default]:not([disabled])');
+    if (b) { b.click(); return true; }
+    if (current) { close(); return true; }
+    return false;
+  }
+
+  function refresh() { if (current) current.refresh(); }
+
+  return {
+    views, open, close, queue, toast, pressDefault, refresh,
+    isOpen: () => !!current || !!currentPop, get name() { return current ? current.name : null; },
+    closeAll() { close(); if (currentPop) hidePop(); waiting.length = 0; }
+  };
+})();

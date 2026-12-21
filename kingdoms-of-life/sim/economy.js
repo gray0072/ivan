@@ -1,0 +1,62 @@
+'use strict';
+
+// Kingdoms of Life — the day and the week (spec/adventure.md › Day and week, spec/life.md). endDay: the sources and
+// the colonies give atoms, the colony processes run (sim/processes.js, session 2), the hunters move (session 5), the
+// day counter goes on, the Leaders get their move points back, a new week starts every DAYS_PER_WEEK days, and the
+// catastrophe comes on G.catDay (sim/chapter.js, session 5). A later file adds itself to a hook by defining the
+// function the hook names (runProcesses, moveHunters, catastrophe): until then the hook does nothing.
+// No DOM: emits `dayEnd`, `weekStart`. Used by game.js (End day), the cheats and the tools.
+
+// the atoms the player gets each day: { C, N, P } and the list of where they come from
+function dailyIncome() {
+  const inc = { C: 0, N: 0, P: 0 }, from = [];
+  for (const o of G.objects) {
+    if (o.t !== 'source' || o.owner !== 'player') continue;
+    inc[o.atom] += o.amount;
+    for (const k in o.extra) inc[k] += o.extra[k];
+    from.push({ name: o.name, atom: o.atom, n: o.amount });
+  }
+  for (const c of G.colonies) {
+    const n = c.capital ? CENTRE_C[(c.b.centre || 1) - 1] : SETTLE_C;
+    inc.C += n;
+    from.push({ name: c.capital ? 'Capital' : 'Settlement', atom: 'C', n });
+  }
+  return { inc, from };
+}
+
+function endDay() {
+  const { inc } = dailyIncome();
+  for (const k in inc) G.stock[k] += inc[k];
+  const made = typeof runProcesses === 'function' ? runProcesses() : null;
+  if (typeof moveHunters === 'function') moveHunters();
+  G.day++;
+  for (const l of G.leaders) l.mp = leaderMaxMp(l);
+  let week = null;
+  if ((G.day - 1) % DAYS_PER_WEEK === 0) week = startWeek();
+  if (!G.after && G.day >= G.catDay && typeof catastrophe === 'function') catastrophe();
+  const out = { day: G.day, inc, made, week };
+  GameEvents.emit('dayEnd', out);
+  return out;
+}
+
+// a new week: neutrals grow, the Nests get their growth, the hunters come out from HUNTER_START_WEEK
+function startWeek() {
+  const week = weekOf(G.day);
+  for (const n of G.neutrals) {
+    if (n.boss) continue;
+    for (const s of n.army) s.n = Math.ceil(s.n * (1 + NEUTRAL_GROWTH));
+    if (n.hunter && week >= HUNTER_START_WEEK) n.active = true;
+  }
+  for (const c of G.colonies) {
+    for (const k in c.b) {
+      const t = BUILDINGS[k] && BUILDINGS[k].tier;
+      if (!t || !c.b[k]) continue;
+      const g = UNITS[baseUnitOf(G.kingdom, t)].growth;
+      c.avail[t] = (c.avail[t] || 0) + (c.capital ? g : Math.ceil(g / 2));
+    }
+  }
+  const mutation = typeof mutationOfWeek === 'function' ? mutationOfWeek() : null;
+  const out = { week, mutation };
+  GameEvents.emit('weekStart', out);
+  return out;
+}

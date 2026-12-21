@@ -1,0 +1,132 @@
+# 10. Code: contracts between the modules
+
+> Part of [SPEC.md](../SPEC.md). The shared shapes and APIs every session builds on: the state, the data tables, the module APIs, the events, the windows. Keep it in sync with the code: a session that changes a contract changes this file in the same commit. English only (no Russian copy).
+
+## Ground rules
+
+- Plain scripts, no modules, loaded in this order by `index.html`: `data/icons.js`, `core/icons.js`, `constants.js`, `data/*.js`, `core/*.js`, `sim/*.js`, `art/*.js`, `render/*.js`, `ui/*.js`, `game.js`. Every `?v=N` bumped when its file changes.
+- `sim/` never touches the DOM, a canvas, audio or `tr()` output for the screen: it changes `G` and emits events through `GameEvents` (`core/events.js`). So `tools/sim-load.js` can load `constants.js`, `data/`, `core/utils.js`, `core/rng.js`, `core/events.js` and `sim/` into a Node `vm` and play whole chapters (the bot, the checks).
+- A refusal is never a bare `false`. Functions that may refuse return `{ ok: false, why: 'English text with {params}', params, missing: { C: 5, sugar: 2 }, go: { kind, id } }` or `{ ok: true, ... }`. `why` is passed through `tr()` by the UI; `go` is where the way out is (a tile, a colony, a nest, a blueprint) — [docs/game-ui.md](../../docs/game-ui.md) rules 4–5.
+- Every tuning number lives in `constants.js` (sizes, costs, rates, difficulty tables); content lists live in `data/`.
+- Every file starts with a header comment: what it is, who uses it.
+
+## The state: `G` (`sim/state.js`)
+
+One global, saved as JSON (`kingdomsOfLife.game.v1`, with `v: SAVE_VERSION`). Everything the game needs to continue is in it; nothing else is saved per game.
+
+```
+G = {
+  v, seed, rng,                 // rng: the state of core/rng.js, so a game replays the same
+  chapter: 1, kingdom: 'arthropods' | 'sea' | 'micro', difficulty: 'easy' | 'medium' | 'hard',
+  day: 1,                       // day 1 is the first day; week = floor((day - 1) / 7) + 1
+  catDay,                       // the day the catastrophe comes (from the chapter and the difficulty)
+  after: false,                 // true once the catastrophe has changed the biomes
+  map: { w, h, b: [biomeId…], seen: [0|1…] },   // index y * w + x; biome ids from BIOMES
+  objects: [ { id, t, x, y, … } ],               // see "Map objects"
+  neutrals: [ { id, x, y, army: [stack…], hunter: false, active: true, guards: objectId | null, boss: false,
+                path: [{x,y}…] } ],             // a hunter is active from HUNTER_START_WEEK
+  leaders: [ { id, name, x, y, mp, level, exp, att, def, ins, skills: { anatomy: 1 }, mol: [moleculeId…],
+               army: [stack…], plan: null | { x, y } } ],   // plan: the tile the shown path goes to
+  sel: 0,                       // the selected leader's index
+  colonies: [ { id, x, y, capital: true|false, b: { centre: 1, garden: 0, … }, avail: { 1: 12, … },
+                garrison: [stack…], builtDay: 0 } ],
+  stock: { C, N, P, sugar, protein, dna },
+  o2,                           // planet O₂ in %
+  evo: { 1: { env: false, combat: false }, … },  // opened variants of each tier of the player's kingdom
+  bp: { known: [moleculeId…], assembled: [moleculeId…] },  // blueprints found / molecules assembled at least once
+  atlas: { cardId: day },       // opened atlas cards
+  hints: { hintId: true },      // stage hints already shown in this game
+  battle: null | { … },         // see "Battle"
+  result: null | { … },         // the chapter's result once it is over
+  cheated: false, stats: { … }
+}
+```
+
+**Stack:** `{ u: unitId, v: null | 'env' | 'combat', n: count, hurt: 0 }` — `v` only on developed forms; `hurt` is the damage on the top creature. Two stacks merge only with the same `u` and `v`.
+
+## Data tables (`data/`)
+
+| Global | File | Shape (main fields) |
+|---|---|---|
+| `ATOMS` | atoms.js | `{ C: { color, valence, fact } … }` |
+| `MOLECULES` | molecules.js | `{ glucose: { formula, kind: 'building'|'artifact', model: [...] | blocks: [...], cost: { C, N, P }, opens: buildingKey | bonus: {...} } }` |
+| `PROCESSES` | processes.js | `{ photosynthesis: { building: 'garden', makes: 'sugar', from: { C: 6 }, perLevel: [3,6,9], light: true, o2: true } … }` |
+| `BIOMES` | biomes.js | `{ shallows: { letter, color, cond: [], condAfter: [] | null (vanishes), move, light, gives } … }` |
+| `CONDITIONS` | biomes.js | `{ cold: { icon, adaptation: 'coldTolerance' }, depth, stagnant }` |
+| `KINGDOMS` | kingdoms.js | `{ arthropods: { trait, instincts: [id,id,id], leaderNames: [...], color } … }` |
+| `UNITS` | units.js | `{ trilobite: { kingdom, tier, form: 'base'|'dev', dev: 'asaphus', base, era: [fromMa, toMa], link, body, tol: [], o2, att, def, dmg: [a,b], hp, speed, growth, cost: { protein, sugar }, shots, traits: [], variants: { env, combat }, shape } … }` — wild creatures have `kingdom: 'wild'` |
+| `ADAPTATIONS` | adaptations.js | `{ coldTolerance: { kind: 'env', tol: 'cold' }, limestoneShell: { kind: 'combat', body: 'limestone', def: 2, speed: -1 } … }` |
+| `INSTINCTS` | kingdoms.js | `{ rollUp: { kingdom, level: 1, sugar: 2, effect… } … }` |
+| `SKILLS` | skills.js | `{ anatomy: { levels: [1,2,3] } … }` |
+| `BUILDINGS` | buildings.js | `{ centre: { levels: [...costs], needs } , garden, protein, genes, nest1…nest5, exchange, incubator }` |
+| `OBJECT_TYPES` | objects.js | `{ source, blueprint, snow, fossil, spring, current, whirlpool, site, lair }` with drawing hints |
+| `CHAPTERS` | chapters.js | `{ 1: { era: [540, 445], map: 'ch1', catDays: { easy, medium, hard }, K: {…}, o2Start, boss, hunters, kingdoms } }` |
+| `MAP_CH1`, `MAPS` | maps/ch1.js, chapters.js | `{ w, h, rows: ['WWWRR…'], capital: { x, y }, objects: [...], neutrals: [{ id, x, y, army: [{ u, n }], alt, guards, boss }], hunterSpawns: [{x,y}] }`; `MAPS = { ch1: MAP_CH1 }` (maps load before chapters.js) |
+| `SOURCE_KINDS`, `STAT_NAMES` | objects.js | `{ limestone: { name, atom, amount, extra, fact } … }`; `{ att: 'Attack', def, ins, mp }` |
+| `ATLAS` | atlas.js | `{ cardId: { section, title, fact, more, era, kin, source /* English comment */ } }` |
+| `HINTS`, `MENTORS` | hints.js, mentors.js | hint texts by stage; four mentors |
+| `TEXT_RU` | lang-ru.js | Russian table keyed by the English text |
+
+Ids are camelCase English. Names shown to the player come from `tr()` of the English name in the data.
+
+## Map objects
+
+`{ id, t, x, y, ... }` with `t`:
+- `source` — `{ kind, atom: 'C'|'N'|'P', amount, extra: { P: 2 } , owner: null|'player', name }` (filled from `SOURCE_KINDS[kind]` by `newGame`)
+- `blueprint` — `{ mol: moleculeId }` (removed when picked up)
+- `snow` — `{ C, N }` Marine Snow (removed when gathered)
+- `fossil` — `{ exp, card, used: [leaderId…] }`; `spring` — `{ stat: 'att'|'def'|'ins', used: [leaderId…] }` (once per Leader)
+- `current` — `{ to: {x,y} }` one way; `whirlpool` — `{ pair: id }`
+- `site` — a settlement site; `lair` — the Master of the Era
+
+A neutral that guards an object stands next to it (never on it; tools/map-check.js checks); `guards` holds the object's id. While the guard stands, the object's tile is not walkable and a path to it ends next to the guard (`guardOf(obj)` in sim/path.js).
+
+## Module APIs
+
+| File | Main functions |
+|---|---|
+| `core/rng.js` | `Rng.seed(n)`, `Rng.next()` → [0,1) using `G.rng`; `Rng.int(a,b)`, `Rng.pick(arr)` |
+| `sim/state.js` | `newGame({ kingdom, difficulty, chapter, seed })` → sets `G`; `loadGame(obj)`; `snapshot()`; `chapterData()`, `mapData()`, `makeStack(u, n, v)`, `leaderMaxMp(l)`, `leaderSight(l)`, `baseUnitOf(kingdom, tier)`, `weekOf(day)`, `daysLeft()`, `selLeader()` |
+| `sim/map.js` | `idx(x,y)`, `inMap`, `biomeAt(x,y)`, `condAt(x,y)` (after-catastrophe aware), `vanished`, `passable(x,y)`, `isSeen`, `reveal(x,y,r)` (emits `revealed`), `objectAt`, `objectById`, `neutralAt`, `leaderAt`, `colonyAt`, `zoneAt(x,y)` (the neutral whose zone holds the tile) |
+| `sim/habitat.js` | `canLive(stack, cond[])` or `canLive(unitId, variant, cond[])`, `tolOf(stack)`, `armyCanLive`, `whoCanLive(army, cond)`, `condAfter(biome)`, `survivesAfter(colony)`, `survivalCount()` → `{ will, needed, list }` |
+| `sim/army.js` | `unitPower`, `stackPower`, `armyPower`, `armyCount`, `strengthOf(neutral, leader)` → `{ ratio, word, full, tone }` (`STRENGTH_WORDS`), `aboutCount(n)`, `addStack(army, stack)` |
+| `sim/path.js` | `stepCost(leader, x, y, diag)`, `walkable(leader, x, y)`, `guardOf(obj)`, `findPath(leader, tx, ty)` → `{ steps: [{x,y,cost,day,today}], total, days, target }` or null (only over seen tiles; a neutral or a guarded object as the target ends next to the neutral) |
+| `sim/leader.js` | `planPath(leader, x, y)` / `currentPath(leader)` (the plan in `leader.plan`), `moveStep(leader)` → `{ ok, stop, why, res, tired }` (one tile; stops on reveal / object / zone), `visit(leader, obj)` → `res: { kind, … }`, `gainExp`, `levelUp` (a random +1 stat, emits `levelUp`), `nextLeader()` |
+| `sim/economy.js` | `dailyIncome()`, `endDay()` → income, then the hooks `runProcesses`, `moveHunters`, `catastrophe`, `mutationOfWeek` when those functions exist; `startWeek()` (neutrals grow, nests grow, hunters wake) |
+| `sim/processes.js` | `runProcesses()` → `{ made: { sugar, protein, dna }, short: [...] }`, O₂ change |
+| `sim/colony.js` | `canBuild(col, key)`, `build(col, key)`, `canHire(col, tier, v, n)`, `hire(...)`, `transfer(...)` |
+| `sim/settlement.js` | `canSettle(leader, stacks)`, `settle(leader, stacks)` |
+| `sim/evolution.js` | `canEvolve(tier, kind)`, `evolve(tier, kind)`, `mutationOfWeek()` |
+| `sim/molecules.js` | `canAssemble(id)`, `assemble(id, placed)` (checks the placed atoms against the model) |
+| `sim/battle.js` | `startBattle(leader, neutral)`, `act(action)`, `autoTurn()`, `quickResolve()`, `endBattle()` |
+| `sim/combat.js` | `damage(att, def, ctx)` → `{ min, max, kills: [a,b], mult: [{ why, x }] }` |
+| `sim/battleai.js` | `chooseAction(unit)` (the rules in [battle.md](battle.md)) |
+| `sim/chapter.js` | `threatOf(biome)`, `catastrophe()`, `result()` → `{ biomes, K, stars, list }` |
+| `sim/atlas.js` | `open(cardId)` (emits `atlas`) |
+| `sim/save.js` | `Save.save()` (after every day), `Save.load()` → true if a game was loaded, `Save.has()`, `Save.clear()`, `Save.checkpoint(kind)` (on `weekStart`), `Save.checkpointOf(kind)` |
+| `sim/cheats.js` | `Cheats.*` (the table in [tech.md](tech.md)); marks `G.cheated`; each returns the banner text (a string or `{ text, params }`) |
+| `art/*.js` | `Art.atomBall(atom, ctx, x, y, r)`, `Art.object(obj, ctx, x, y, s)`, `Art.colony(col, ctx, x, y, s, color)`, `Art.unit(unitId, ctx, x, y, s, opts)`, `Art.leader(kingdom, ctx, x, y, s, { wave })` — canvas pictures for the map and the cards |
+| `render/camera.js` | `Camera.toScreen(tx,ty)`, `toTile(sx,sy)`, `pan(dx,dy)`, `zoomAt(f,sx,sy)`, `centerOn(tx,ty,glide)`, `inView`, `update(now)` |
+| `render/adventure.js` | `Render.init(canvas)`, `resize()`, `dirty()`, `reset()` (a new game), `release()` / `restore()` (caches on hide), `step(leader, fx, fy)` (animates a step from fx, fy), `stepping()`, `tapRing(x,y)`, `invalidatePath()`, `Render.onFrame = fn` |
+| `game.js` | `Play.start()`, `newGame(kingdom, difficulty)`, `continueGame()`, `toStart()`, `goTo(x,y)` (plan or walk the plan), `tap`, `longPress`, `endDay()`, `nextLeaderBtn()`, `key(e)` |
+
+## Events (`GameEvents.emit(type, data)`)
+
+`moved {leader, from, jump}`, `revealed {tiles}`, `visited {leader, obj, res}`, `captured {obj, leader}`, `blueprint {mol, leader}`, `levelUp {leader, stat}`, `uiOpen {name}`, `uiClose {}`, `battleStart {}`, `battleTurn {}`, `battleEnd {won, losses}`, `dayEnd {day}`, `weekStart {week, mutation}`, `built {colony, key}`, `hired {colony, unit, n}`, `assembled {mol}`, `evolved {tier, kind}`, `settled {colony}`, `settlementLost {colony}`, `hunterMoved {neutral}`, `catastrophe {}`, `chapterEnd {result}`, `atlas {card}`, `hint {id}`, `refused {why, params}`. The UI listens; with no listeners the sim runs silent.
+
+## Screen and windows (`ui/`)
+
+- The map is one full-screen canvas (`#map`), sized to the window with the device pixel ratio capped at 2 (`MAX_DPR`). It is redrawn only when `Render.dirty()` is called (a move, a pan, an animation frame); at rest no frames are drawn.
+- Over it, DOM: `#hud` (top bar: day and countdown, the survival counter, atoms and molecules, planet O₂), `#tools` (bottom-right buttons: End day, Next Leader, Blueprints, Atlas, Threat map, Menu), `#win` (the one open window), `#pop` (a queued small card: an atlas card, a hint), `#toast`.
+- **One window at a time** (`ui/windows.js`): `UI.open(name, data)` closes the open window first; `UI.queue(popup)` waits until no window is open. A window has its decision at the top ([docs/game-ui.md](../../docs/game-ui.md)). A view is `UI.views[name] = (data) => ({ html, actions, cls })`; a `[data-act]` button calls `actions[act](button)`. Also `UI.close()`, `UI.closeAll()`, `UI.isOpen()`, `UI.refresh()`, `UI.toast(text, tone)`, `UI.pressDefault()` (Space/Enter).
+- Files: `ui/text.js` (`Txt.*`: formulas with subscripts, atom balls, conditions, names of units, biomes, molecules, buildings), `ui/windows.js`, `ui/hud.js` (`HUD.update()`, `HUD.show(on)`), `ui/cards.js` (views `object`, `neutral`, `biome`, `leader`, `capital`, `threat`, `stock`, `air`, `menu`), `ui/start.js` (`Start.show()`, `hide()`, `visible()`, `pressDefault()`; the view `confirmNew`).
+- The battle draws on the same canvas (`render/battle.js`) while `G.battle` is set, with its own buttons (`ui/battleui.js`).
+- Phone first: designed and checked at 873 × 393 (Poco X3 Pro, landscape); every hit area ≥ 40 px; panels never cover each other's buttons. Desktop works with the mouse and the keys in [tech.md](tech.md).
+
+## Testing hooks
+
+- `?cheats` turns on the Shift-key cheats; `Cheats.*` works from the console always.
+- `tools/sim-load.js` — `const ctx = require('./sim-load')(); ctx.run("newGame({ kingdom: 'sea', difficulty: 'hard', seed: 1 }); G.stock")` loads the sim in Node for the checks and the bot.
+- `tools/data-check.js` (`--list` prints the missing Russian entries), `tools/map-check.js` (prints the maps as ASCII; `--quiet`).
+- `tools/shots.js` — a `tools/cdp.js` steps file: phone 873 × 393, English and Russian, a screenshot of each screen; `SHOTS=name,…` to pick.
+- Recipes for putting the game into a state go into [tech.md](tech.md) › Recipes as they appear.

@@ -1,0 +1,226 @@
+'use strict';
+
+// Kingdoms of Life — the main loop and the flow (docs/code-layout.md: thin). Boots the language, the settings, the
+// renderer and the input; shows the start screen (New game, Continue); wires the map's gestures (a tap plans a path or
+// opens a card, a second tap on the same tile goes, a long press opens the tile's biome card, drag and pinch move the
+// camera), the tool buttons (End day, the Leader), the keys (E end day, H next Leader, Esc menu / back, arrows pan,
+// + and − zoom, Space / Enter the safe default; Shift + a letter cheats only with ?cheats), the Leader's walk step by
+// step (one sim/leader.js step every STEP_MS, animated by render/adventure.js), the game's events turned into toasts
+// and pop-ups, and the saves (after every day, on hiding the page, on closing). The rules live in sim/, the screens
+// in ui/. There is no frame loop at rest: render/adventure.js draws on demand.
+
+const CHEATS_ON = /[?&]cheats(=|&|$)/.test(location.search);
+
+const Play = (() => {
+  let walking = false;
+  let nextStepAt = 0;
+  const $ = (id) => document.getElementById(id);
+
+  function start() {
+    Start.hide();
+    UI.closeAll();
+    Render.reset();
+    const l = selLeader();
+    Camera.zoom = isCoarsePointer ? ZOOM_START_PHONE : ZOOM_START;
+    Camera.centerOn(l.x, l.y);
+    HUD.show(true);
+    Render.dirty();
+  }
+  function newGame(kingdom, difficulty) {
+    Save.clear();
+    newGame0({ kingdom, difficulty });
+    Save.save();
+    start();
+  }
+  // sim/state.js's newGame, under another name here (Play.newGame also saves and shows the map)
+  function newGame0(opts) { return window.newGame(opts); }
+  function continueGame() { if (Save.load()) start(); else Start.show(); }
+  function toStart() { stopWalk(); Save.save(); HUD.show(false); UI.closeAll(); Start.show(); }
+
+  // ── walking ──
+  function goTo(x, y) {
+    const l = selLeader();
+    const p = planPath(l, x, y);
+    Render.invalidatePath();
+    if (!p) { UI.toast(tr('No way there')); return; }
+    if (!p.steps[0].today) { UI.toast(tr('No move points left today: press End day.'), 'warn'); HUD.update(); return; }
+    walking = true; nextStepAt = 0;
+    Render.dirty();
+  }
+  function stopWalk() { walking = false; }
+  // called by the renderer each frame: one step every STEP_MS
+  function onFrame(now) {
+    if (!walking || !G) return false;
+    if (now < nextStepAt) return true;
+    const l = selLeader(), fx = l.x, fy = l.y;
+    const r = moveStep(l);
+    if (r.ok) {
+      const jump = r.res && (r.res.kind === 'current' || r.res.kind === 'whirlpool');
+      if (!jump) Render.step(l, fx, fy);
+      if (jump || !Camera.inView(l.x, l.y)) Camera.centerOn(l.x, l.y, true);
+      nextStepAt = now + STEP_MS;
+    }
+    if (!r.ok || r.stop) {
+      walking = false;
+      if (!r.ok && r.tired) UI.toast(tr('No move points left today: press End day.'), 'warn');
+    }
+    Render.invalidatePath();
+    HUD.update();
+    return walking;
+  }
+
+  // ── the map's gestures ──
+  function tap(x, y) {
+    if (!G || Start.visible) return;
+    if (UI.isOpen()) { UI.closeAll(); return; }
+    if (walking) { stopWalk(); return; }
+    const t = Camera.toTile(x, y);
+    if (!inMap(t.x, t.y)) return;
+    Render.tapRing(t.x, t.y);
+    if (!isSeen(t.x, t.y)) { UI.toast(tr('Unexplored waters: come closer to see them.')); return; }
+    const l = selLeader();
+    const lh = leaderAt(t.x, t.y);
+    if (lh) {
+      if (lh !== l) { G.sel = G.leaders.indexOf(lh); HUD.update(); Render.invalidatePath(); return; }
+      UI.open('leader', { l });
+      return;
+    }
+    const n = neutralAt(t.x, t.y);
+    if (n) { UI.open('neutral', { n }); return; }
+    const again = l.plan && l.plan.x === t.x && l.plan.y === t.y;
+    if (again) { goTo(t.x, t.y); return; }
+    const obj = objectAt(t.x, t.y), col = colonyAt(t.x, t.y);
+    if (!passable(t.x, t.y)) { UI.open('biome', { x: t.x, y: t.y }); return; }
+    const p = planPath(l, t.x, t.y);
+    Render.invalidatePath();
+    if (obj) { UI.open('object', { obj }); return; }
+    if (col) { UI.open('capital', { col }); return; }
+    if (!p) UI.toast(tr('No way there'));
+  }
+  function longPress(x, y) {
+    if (!G || Start.visible) return;
+    const t = Camera.toTile(x, y);
+    if (!inMap(t.x, t.y) || !isSeen(t.x, t.y)) return;
+    UI.open('biome', { x: t.x, y: t.y });
+  }
+
+  function endDay() {
+    if (!G) return;
+    stopWalk();
+    UI.closeAll();
+    const r = window.endDay();
+    Save.save();
+    const parts = [];
+    for (const k of STOCK_ATOMS) if (r.inc[k]) parts.push('+' + r.inc[k] + '&nbsp;' + Txt.atom(k));
+    UI.toast(tr('Day {n}', { n: r.day }) + (parts.length ? ': ' + parts.join(' ') : ''));
+    HUD.update();
+    Render.invalidatePath();
+  }
+
+  function nextLeaderBtn() {
+    if (!G) return;
+    const l = G.leaders.length > 1 ? nextLeader() : selLeader();
+    Camera.centerOn(l.x, l.y, true);
+    HUD.update(); Render.invalidatePath();
+  }
+
+  // ── keys ──
+  function key(e) {
+    if (e.repeat && (e.code === 'Enter' || e.code === 'Space')) return;
+    if (e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') {
+      if (UI.isOpen() ? UI.pressDefault() : Start.visible && Start.pressDefault()) e.preventDefault();
+      return;
+    }
+    if (e.code === 'Escape') {
+      if (UI.isOpen()) UI.closeAll(); else if (G && !Start.visible) UI.open('menu');
+      return;
+    }
+    if (!G || Start.visible) return;
+    if (e.shiftKey) { if (CHEATS_ON) cheat(e.code); return; }
+    if (e.ctrlKey || e.altKey || e.metaKey || UI.isOpen()) return;
+    const pan = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.code];
+    if (pan) { Camera.pan(pan[0] * KEY_PAN_PX, pan[1] * KEY_PAN_PX); Render.dirty(); e.preventDefault(); return; }
+    if (e.code === 'KeyE') endDay();
+    else if (e.code === 'KeyH') nextLeaderBtn();
+    else if (e.code === 'Equal' || e.code === 'NumpadAdd') { Camera.zoomAt(1.2, Camera.W / 2, Camera.H / 2); Render.dirty(); }
+    else if (e.code === 'Minus' || e.code === 'NumpadSubtract') { Camera.zoomAt(1 / 1.2, Camera.W / 2, Camera.H / 2); Render.dirty(); }
+  }
+
+  const CHEATS = { KeyR: 'resources', KeyW: 'nextWeek', KeyM: 'revealMap', KeyL: 'levelUp', KeyK: 'allBlueprints', KeyO: 'oxygen',
+    KeyC: 'later', KeyV: 'later', KeyB: 'later', KeyA: 'later', Digit1: 'later', Digit2: 'later', Digit3: 'later', Digit4: 'later', Digit5: 'later', Digit6: 'later' };
+  function cheat(code) {
+    const f = CHEATS[code];
+    if (!f) return;
+    const r = Cheats[f]();
+    const b = $('banner');
+    b.textContent = typeof r === 'string' ? tr(r) : tr(r.text, r.params);
+    b.hidden = false;
+    clearTimeout(b._t); b._t = setTimeout(() => { b.hidden = true; }, BANNER_MS);
+    Save.save();
+    HUD.update(); Render.reset();
+  }
+
+  return { start, newGame, continueGame, toStart, goTo, tap, longPress, endDay, nextLeaderBtn, key, onFrame, get walking() { return walking; } };
+})();
+
+// ---------- the game's events → messages ----------
+GameEvents.on('captured', ({ obj }) => {
+  const gain = Object.assign({ [obj.atom]: obj.amount }, obj.extra);
+  UI.toast(tr('{name} captured: {atoms} a day', { name: tr(obj.name), atoms: Txt.atoms(gain) }), 'good');
+});
+GameEvents.on('blueprint', ({ mol }) => {
+  const m = MOLECULES[mol];
+  UI.queue({ html: '<h3>' + tr('Blueprint found: {name}', { name: Txt.mol(mol) }) + '</h3><p class="formula">' + Txt.formula(m.formula) + '</p><p>' +
+    (m.kind === 'building' ? tr('Assemble it to open the {b}.', { b: Txt.building(m.opens) }) : tr('An artifact for the Leader: {bonus}.', { bonus: tr(m.bonusText) })) +
+    '</p><p class="grey">' + tr('Assembling molecules comes in a later version.') + '</p>' });
+});
+GameEvents.on('visited', ({ res }) => {
+  if (!res) return;
+  if (res.kind === 'snow') UI.toast(tr('Marine Snow gathered: {atoms}', { atoms: Txt.atoms(res.gain) }), 'good');
+  else if (res.kind === 'fossil') UI.toast(tr('Fossil studied: +{n} experience', { n: res.exp }), 'good');
+  else if (res.kind === 'spring') UI.toast(tr('Gene Spring: +{n} {stat}', { n: res.n, stat: tr(STAT_NAMES[res.stat]) }), 'good');
+  else if (res.kind === 'current') UI.toast(tr('The current carried your Leader far away.'));
+  else if (res.kind === 'whirlpool') UI.toast(tr('The whirlpool threw your Leader out at its pair.'));
+});
+GameEvents.on('levelUp', ({ leader, stat }) => UI.toast(tr('{name} reached level {n}: +1 {stat}', { name: tr(leader.name), n: leader.level, stat: tr(STAT_NAMES[stat]) }), 'good'));
+GameEvents.on('weekStart', ({ week }) => {
+  let text = tr('Week {n} begins: neutrals grew stronger.', { n: week });
+  if (week === HUNTER_START_WEEK && G.neutrals.some((n) => n.hunter)) text += ' ' + tr('Hunters came out!');
+  UI.toast(text, 'warn');
+});
+
+// ---------- boot ----------
+(function boot() {
+  I18N.load();
+  I18N.buildPickers();
+  Settings.load();
+  Render.init(document.getElementById('map'));
+  Render.onFrame = Play.onFrame;
+  Input.attach(Render.canvas);
+  Object.assign(Input.handlers, {
+    tap: Play.tap,
+    longPress: Play.longPress,
+    pan: (dx, dy) => { if (G && !Start.visible) { Camera.pan(dx, dy); Render.dirty(); } },
+    zoom: (f, x, y) => { if (G && !Start.visible) { Camera.zoomAt(f, x, y); Render.dirty(); } },
+    key: Play.key
+  });
+  const $ = (id) => document.getElementById(id);
+  $('endDay').addEventListener('click', Play.endDay);
+  $('leaderBtn').addEventListener('click', Play.nextLeaderBtn);
+  $('hudChips').addEventListener('click', (e) => {
+    const b = e.target.closest('.chip');
+    if (!b) return;
+    const view = { cDay: 'threat', cCat: 'threat', cSurv: 'threat', cStock: 'stock', cO2: 'air' }[b.id];
+    if (view) UI.open(view);
+  });
+  $('menuBtn').addEventListener('click', () => UI.open('menu'));
+  I18N.onChange(() => { if (G) { HUD.update(); Render.dirty(); UI.refresh(); } });
+  window.addEventListener('resize', () => { Render.resize(); });
+  // saves and the canvas when the page hides and comes back (docs/mobile.md)
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { if (G && !Start.visible) Save.save(); Render.release(); } else Render.restore();
+  });
+  window.addEventListener('pagehide', () => { if (G && !Start.visible) Save.save(); });
+  window.addEventListener('pageshow', (e) => { if (e.persisted) Render.restore(); });
+  Start.show();
+})();

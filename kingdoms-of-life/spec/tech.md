@@ -100,13 +100,33 @@ kingdoms-of-life/
 |---|---|
 | `tools/data-check.js` | every formula and equation is balanced; the number of atoms in a molecule model equals its formula; a process recipe matches the formula's proportions; no creature appears before its era; in every kingdom levels 1–2 give ❄ and ⬇, and one form can get ⬇ ◌ (after the catastrophe all biomes are reachable); every creature, molecule and concept has an atlas card; every text has a Russian translation |
 | `tools/battle-check.js` | thousands of auto battles: level against level at equal price, kingdoms and variants against each other; report in `docs/balance.md` |
-| `tools/map-check.js` | everything on the chapter map is reachable; every biome has a settlement site; there are enough N and P sources; there are enough tolerable biomes to reach K + 1 |
+| `tools/map-check.js` | prints each map as ASCII; every passable tile is reachable from the capital; the rim is rock; one thing a tile, all on water; every biome has a settlement site; a source of C, N and P, a C source near the capital; guards stand next to what they guard; the Lair holds the boss; warns about objects shut behind neutrals at the start (later: enough tolerable biomes to reach K + 1) |
 | `tools/bot.js` | plays the chapter without a browser on each difficulty: does it settle K biomes before the catastrophe, and with what margin |
-| `tools/shots.js` | screenshots of the screens at 844 × 390 (RU) and on a computer (EN) through `tools/cdp.js` ([docs/testing.md](../../docs/testing.md)) |
+| `tools/shots.js` | screenshots of the screens at 873 × 393 (the Poco X3 Pro in landscape), in English and Russian, through `tools/cdp.js` ([docs/testing.md](../../docs/testing.md)) |
+
+## Recipes
+
+Lines for the browser console (or `ev()` in a `tools/cdp.js` steps file) that put the game into a state. Add one when a session needs it.
+
+| Recipe | Line |
+|---|---|
+| A new game, no start screen | `Play.newGame('arthropods', 'medium')` (`'sea'`; `'easy'`, `'hard'`) |
+| A clean start (this game only) | `Object.keys(localStorage).filter((k) => k.startsWith('kingdomsOfLife.')).forEach((k) => localStorage.removeItem(k)); location.reload()` |
+| The whole map seen | `Cheats.revealMap(); Render.reset()` |
+| Rich | `Cheats.resources(); HUD.update()` |
+| The next week (neutrals grow, hunters wake from week 2) | `Cheats.nextWeek(); HUD.update(); Render.dirty()` |
+| A Leader level up | `Cheats.levelUp()` |
+| Walk somewhere | `Play.goTo(6, 13)` twice (the first call plans and shows the path, the second walks it); `planPath(selLeader(), x, y); Render.invalidatePath()` only shows it |
+| Put the Leader on a tile | `const l = selLeader(); l.x = 20; l.y = 13; reveal(l.x, l.y, leaderSight(l)); Render.dirty()` |
+| A card | `UI.open('threat')`, `UI.open('stock')`, `UI.open('leader', { l: selLeader() })`, `UI.open('object', { obj: objectById('srcPhos') })`, `UI.open('neutral', { n: G.neutrals[0] })`, `UI.open('biome', { x: 13, y: 7 })` |
+| End days | `Play.endDay()` (in Node: `endDay()`) |
+| Russian | `I18N.set('ru')` |
+| The Shift-key cheats | open the page with `?cheats` |
+| The sim in Node | `const ctx = require('./kingdoms-of-life/tools/sim-load')(); ctx.run("newGame({ kingdom: 'sea', difficulty: 'hard', seed: 1 }); endDay(); G.stock")` |
 
 ## Prototype plan (sessions)
 
-1. **Frame and map.** Chapter 1 data, the schematic map, camera, gestures, the Leader (path, movement, fog), atom sources, day and week, the start screen, saving, cheats, `tr()` and the Russian table.
+1. **Frame and map** (done). Chapter 1 data, the schematic map, camera, gestures, the Leader (path, movement, fog), atom sources, day and week, the start screen, saving, cheats, `tr()` and the Russian table.
 2. **Colony chemistry.** The capital screen, processes and the flow diagram, Sugar, Protein, DNA, planet O₂, Nests, hiring, growth, the Metabolism market.
 3. **Blueprints.** The Blueprint Book, the assembly screen in two modes, building molecules and artifact molecules.
 4. **Battle.** Field, turn order, damage, pH, food chain, instincts, neutral rules, auto battle and quick battle, Marine Snow; `battle-check.js`.

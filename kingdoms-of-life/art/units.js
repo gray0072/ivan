@@ -1,0 +1,169 @@
+'use strict';
+
+// Kingdoms of Life — schematic creature silhouettes by shape (spec/tech.md › Prototype graphics): a trilobite, a crab,
+// a sea scorpion, an Anomalocaris-like shrimp, an eel, an urchin, a starfish, a fish, a straight shell (cone), a
+// jellyfish, a worm, a slug, a sponge, a virus, cells and mats. UNITS[id].shape picks the drawing, the body type its
+// colour (limestone white, acidic red-tinted, neutral by kingdom). Centred at (cx, cy), fitting size s; facing right.
+// Real art replaces these later behind the same API: Art.unit(id, ctx, cx, cy, s, opts). Used by render/adventure.js
+// (neutrals) and ui/cards.js (the army lists).
+
+var Art = typeof Art !== 'undefined' ? Art : {};
+
+(function () {
+  const OUT = 'rgba(15,20,30,0.9)';
+  const FILL = { arthropods: '#e9a86a', sea: '#9fc9e8', micro: '#b7e39a', wild: '#d4a5d8' };
+
+  function body(ctx, s) { ctx.lineWidth = Math.max(1.2, s * 0.05); ctx.strokeStyle = OUT; ctx.fill(); ctx.stroke(); }
+  function legs(ctx, s, n, x0, x1, y, len) {
+    ctx.lineWidth = Math.max(1, s * 0.035); ctx.strokeStyle = OUT;
+    for (let i = 0; i < n; i++) {
+      const x = x0 + (x1 - x0) * (n === 1 ? 0.5 : i / (n - 1));
+      ctx.beginPath(); ctx.moveTo(x * s, -y * s); ctx.lineTo((x - 0.05) * s, (-y - len) * s); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x * s, y * s); ctx.lineTo((x - 0.05) * s, (y + len) * s); ctx.stroke();
+    }
+  }
+  function eye(ctx, s, x, y) { ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(x * s, y * s, s * 0.035, 0, Math.PI * 2); ctx.fill(); }
+
+  const SHAPES = {
+    trilobite(ctx, s) {
+      ctx.beginPath(); ctx.ellipse(0, 0, s * 0.36, s * 0.24, 0, 0, Math.PI * 2); body(ctx, s);
+      ctx.lineWidth = Math.max(1, s * 0.03);
+      for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(i * s * 0.1, -s * 0.22); ctx.lineTo(i * s * 0.1, s * 0.22); ctx.stroke(); }
+      ctx.beginPath(); ctx.moveTo(-s * 0.36, 0); ctx.lineTo(s * 0.36, 0); ctx.stroke();
+      eye(ctx, s, 0.24, -0.08); eye(ctx, s, 0.24, 0.08);
+    },
+    crab(ctx, s) {
+      ctx.beginPath(); ctx.moveTo(-s * 0.3, s * 0.22); ctx.quadraticCurveTo(-s * 0.3, -s * 0.3, s * 0.12, -s * 0.28);
+      ctx.quadraticCurveTo(s * 0.36, -s * 0.1, s * 0.3, s * 0.22); ctx.closePath(); body(ctx, s);
+      ctx.beginPath(); ctx.moveTo(-s * 0.3, 0); ctx.lineTo(-s * 0.46, s * 0.02); ctx.stroke();
+      eye(ctx, s, 0.08, -0.12); eye(ctx, s, 0.2, -0.04);
+    },
+    scorpion(ctx, s) {
+      legs(ctx, s, 3, -0.1, 0.15, 0.1, 0.12);
+      ctx.beginPath(); ctx.ellipse(s * 0.05, 0, s * 0.24, s * 0.13, 0, 0, Math.PI * 2); body(ctx, s);
+      ctx.beginPath(); ctx.moveTo(-s * 0.18, 0); ctx.lineTo(-s * 0.42, -s * 0.04); ctx.lineTo(-s * 0.46, -s * 0.16); ctx.lineWidth = Math.max(2, s * 0.08); ctx.stroke();
+      ctx.lineWidth = Math.max(1.5, s * 0.05);
+      ctx.beginPath(); ctx.moveTo(s * 0.26, -s * 0.06); ctx.lineTo(s * 0.44, -s * 0.18); ctx.lineTo(s * 0.48, -s * 0.08); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(s * 0.26, s * 0.06); ctx.lineTo(s * 0.44, s * 0.18); ctx.lineTo(s * 0.48, s * 0.08); ctx.stroke();
+      eye(ctx, s, 0.2, -0.04); eye(ctx, s, 0.2, 0.04);
+    },
+    shrimp(ctx, s) {
+      ctx.beginPath(); ctx.ellipse(0, 0, s * 0.34, s * 0.14, 0, 0, Math.PI * 2); body(ctx, s);
+      ctx.lineWidth = Math.max(1, s * 0.03);
+      for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(i * s * 0.1, -s * 0.13); ctx.lineTo(i * s * 0.1 + s * 0.03, -s * 0.24); ctx.stroke(); ctx.beginPath(); ctx.moveTo(i * s * 0.1, s * 0.13); ctx.lineTo(i * s * 0.1 + s * 0.03, s * 0.24); ctx.stroke(); }
+      ctx.lineWidth = Math.max(1.5, s * 0.05);
+      ctx.beginPath(); ctx.moveTo(s * 0.32, -s * 0.05); ctx.quadraticCurveTo(s * 0.5, -s * 0.1, s * 0.46, s * 0.06); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(s * 0.32, s * 0.05); ctx.quadraticCurveTo(s * 0.5, s * 0.12, s * 0.42, s * 0.16); ctx.stroke();
+      eye(ctx, s, 0.26, -0.11); eye(ctx, s, 0.26, 0.11);
+    },
+    eel(ctx, s) {
+      ctx.beginPath(); ctx.moveTo(s * 0.4, 0);
+      ctx.bezierCurveTo(s * 0.2, -s * 0.16, -s * 0.1, s * 0.12, -s * 0.42, -s * 0.04);
+      ctx.bezierCurveTo(-s * 0.1, s * 0.2, s * 0.2, -s * 0.02, s * 0.4, 0); ctx.closePath(); body(ctx, s);
+      eye(ctx, s, 0.3, -0.03);
+    },
+    urchin(ctx, s) {
+      ctx.lineWidth = Math.max(1, s * 0.03); ctx.strokeStyle = OUT;
+      for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8; ctx.beginPath(); ctx.moveTo(Math.cos(a) * s * 0.2, Math.sin(a) * s * 0.2); ctx.lineTo(Math.cos(a) * s * 0.42, Math.sin(a) * s * 0.42); ctx.stroke(); }
+      ctx.beginPath(); ctx.arc(0, 0, s * 0.24, 0, Math.PI * 2); body(ctx, s);
+    },
+    star(ctx, s) {
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = (i % 2 ? 0.16 : 0.42) * s; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+      ctx.closePath(); body(ctx, s);
+    },
+    fish(ctx, s) {
+      ctx.beginPath(); ctx.moveTo(s * 0.4, 0); ctx.quadraticCurveTo(s * 0.1, -s * 0.24, -s * 0.22, 0); ctx.quadraticCurveTo(s * 0.1, s * 0.24, s * 0.4, 0); body(ctx, s);
+      ctx.beginPath(); ctx.moveTo(-s * 0.2, 0); ctx.lineTo(-s * 0.42, -s * 0.16); ctx.lineTo(-s * 0.42, s * 0.16); ctx.closePath(); body(ctx, s);
+      ctx.lineWidth = Math.max(1, s * 0.03); ctx.beginPath(); ctx.moveTo(s * 0.18, -s * 0.12); ctx.lineTo(s * 0.18, s * 0.12); ctx.stroke();
+      eye(ctx, s, 0.28, -0.04);
+    },
+    cone(ctx, s) {
+      ctx.beginPath(); ctx.moveTo(-s * 0.46, 0); ctx.lineTo(s * 0.16, -s * 0.15); ctx.lineTo(s * 0.16, s * 0.15); ctx.closePath(); body(ctx, s);
+      ctx.lineWidth = Math.max(1, s * 0.03);
+      for (let i = 1; i < 5; i++) { const x = -s * 0.46 + i * s * 0.12, h = s * 0.15 * (i * 0.12 / 0.62 + 0.0) * 1.0; ctx.beginPath(); ctx.moveTo(x, -h); ctx.lineTo(x, h); ctx.stroke(); }
+      ctx.lineWidth = Math.max(1.2, s * 0.04);
+      for (const dy of [-0.1, -0.03, 0.04, 0.11]) { ctx.beginPath(); ctx.moveTo(s * 0.16, dy * s); ctx.quadraticCurveTo(s * 0.34, dy * s * 1.6, s * 0.44, dy * s * 0.6 + s * 0.02); ctx.stroke(); }
+      eye(ctx, s, 0.2, -0.06);
+    },
+    jelly(ctx, s) {
+      ctx.lineWidth = Math.max(1, s * 0.03); ctx.strokeStyle = OUT;
+      for (let i = 0; i < 5; i++) { const x = (-0.2 + i * 0.1) * s; ctx.beginPath(); ctx.moveTo(x, s * 0.02); ctx.quadraticCurveTo(x + s * 0.06, s * 0.22, x - s * 0.02, s * 0.42); ctx.stroke(); }
+      ctx.beginPath(); ctx.moveTo(-s * 0.32, s * 0.04); ctx.quadraticCurveTo(-s * 0.32, -s * 0.36, 0, -s * 0.36); ctx.quadraticCurveTo(s * 0.32, -s * 0.36, s * 0.32, s * 0.04); ctx.closePath(); body(ctx, s);
+    },
+    worm(ctx, s) {
+      legs(ctx, s, 5, -0.3, 0.25, 0.05, 0.14);
+      ctx.beginPath(); ctx.ellipse(0, 0, s * 0.38, s * 0.07, 0, 0, Math.PI * 2); body(ctx, s);
+      ctx.lineWidth = Math.max(1, s * 0.035);
+      for (let i = 0; i < 6; i++) { const x = (-0.28 + i * 0.11) * s; ctx.beginPath(); ctx.moveTo(x, -s * 0.06); ctx.lineTo(x + s * 0.04, -s * 0.26); ctx.stroke(); }
+    },
+    slug(ctx, s) {
+      ctx.beginPath(); ctx.ellipse(0, 0, s * 0.36, s * 0.2, 0, 0, Math.PI * 2); body(ctx, s);
+      ctx.lineWidth = Math.max(1, s * 0.03);
+      for (let i = 0; i < 7; i++) { const x = (-0.27 + i * 0.09) * s; ctx.beginPath(); ctx.moveTo(x, -s * 0.12); ctx.lineTo(x + s * 0.06, -s * 0.34); ctx.stroke(); }
+    },
+    sponge(ctx, s) {
+      ctx.beginPath(); ctx.moveTo(-s * 0.28, s * 0.34); ctx.lineTo(-s * 0.22, -s * 0.3); ctx.quadraticCurveTo(0, -s * 0.4, s * 0.22, -s * 0.3); ctx.lineTo(s * 0.28, s * 0.34); ctx.closePath(); body(ctx, s);
+      ctx.fillStyle = 'rgba(40,30,20,0.5)';
+      for (const [dx, dy] of [[-0.1, -0.1], [0.08, 0], [-0.05, 0.15], [0.12, 0.2], [0, -0.22]]) { ctx.beginPath(); ctx.arc(dx * s, dy * s, s * 0.035, 0, Math.PI * 2); ctx.fill(); }
+    },
+    virus(ctx, s) {
+      ctx.lineWidth = Math.max(1.2, s * 0.04); ctx.strokeStyle = OUT;
+      ctx.beginPath(); ctx.moveTo(0, -s * 0.02); ctx.lineTo(0, s * 0.22); ctx.stroke();
+      for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(0, s * 0.22); ctx.lineTo(d * s * 0.2, s * 0.4); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, s * 0.22); ctx.lineTo(d * s * 0.1, s * 0.42); ctx.stroke(); }
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; ctx.lineTo(Math.cos(a) * s * 0.2, -s * 0.18 + Math.sin(a) * s * 0.2); }
+      ctx.closePath(); body(ctx, s);
+    },
+    rod(ctx, s) { ctx.beginPath(); ctx.ellipse(0, 0, s * 0.34, s * 0.13, -0.3, 0, Math.PI * 2); body(ctx, s); },
+    cell(ctx, s) {
+      ctx.beginPath(); ctx.ellipse(0, 0, s * 0.26, s * 0.2, 0, 0, Math.PI * 2); body(ctx, s);
+      ctx.lineWidth = Math.max(1, s * 0.03);
+      ctx.beginPath(); ctx.moveTo(s * 0.25, -s * 0.04); ctx.quadraticCurveTo(s * 0.4, -s * 0.2, s * 0.46, -s * 0.06); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(s * 0.25, s * 0.04); ctx.quadraticCurveTo(s * 0.4, s * 0.2, s * 0.46, s * 0.06); ctx.stroke();
+      ctx.fillStyle = '#4caf50'; ctx.beginPath(); ctx.arc(-s * 0.05, 0, s * 0.08, 0, Math.PI * 2); ctx.fill();
+    },
+    colony(ctx, s) {
+      ctx.beginPath(); ctx.arc(0, 0, s * 0.38, 0, Math.PI * 2); body(ctx, s);
+      ctx.fillStyle = '#2e7d32';
+      for (let i = 0; i < 9; i++) { const a = i * 2.4, r = s * 0.25 * Math.sqrt((i + 0.5) / 9); ctx.beginPath(); ctx.arc(Math.cos(a) * r, Math.sin(a) * r, s * 0.04, 0, Math.PI * 2); ctx.fill(); }
+    },
+    amoeba(ctx, s) {
+      ctx.beginPath();
+      for (let i = 0; i <= 24; i++) { const a = i * Math.PI / 12, r = s * (0.28 + 0.08 * Math.sin(a * 3) + 0.04 * Math.cos(a * 5)); ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+      ctx.closePath(); body(ctx, s);
+      ctx.fillStyle = 'rgba(60,40,80,0.6)'; ctx.beginPath(); ctx.arc(s * 0.04, -s * 0.02, s * 0.07, 0, Math.PI * 2); ctx.fill();
+    },
+    slipper(ctx, s) {
+      ctx.beginPath(); ctx.moveTo(s * 0.38, 0); ctx.bezierCurveTo(s * 0.3, -s * 0.22, -s * 0.3, -s * 0.2, -s * 0.38, 0);
+      ctx.bezierCurveTo(-s * 0.3, s * 0.2, s * 0.05, s * 0.05, s * 0.38, 0); body(ctx, s);
+    },
+    trumpet(ctx, s) {
+      ctx.beginPath(); ctx.moveTo(-s * 0.4, s * 0.04); ctx.quadraticCurveTo(0, s * 0.02, s * 0.38, s * 0.26); ctx.lineTo(s * 0.38, -s * 0.26); ctx.quadraticCurveTo(0, -s * 0.02, -s * 0.4, -s * 0.04); ctx.closePath(); body(ctx, s);
+    },
+    mat(ctx, s) {
+      ctx.beginPath(); ctx.rect(-s * 0.4, -s * 0.12, s * 0.8, s * 0.26); body(ctx, s);
+      ctx.lineWidth = Math.max(1, s * 0.025);
+      for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-s * 0.4, (-0.05 + i * 0.07) * s); ctx.lineTo(s * 0.4, (-0.05 + i * 0.07) * s); ctx.stroke(); }
+    },
+    mound(ctx, s) {
+      ctx.beginPath(); ctx.moveTo(-s * 0.4, s * 0.3); ctx.quadraticCurveTo(-s * 0.36, -s * 0.36, 0, -s * 0.36); ctx.quadraticCurveTo(s * 0.36, -s * 0.36, s * 0.4, s * 0.3); ctx.closePath(); body(ctx, s);
+      ctx.lineWidth = Math.max(1, s * 0.025);
+      for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-s * 0.36, (0.3 - i * 0.14) * s); ctx.quadraticCurveTo(0, (0.2 - i * 0.14) * s, s * 0.36, (0.3 - i * 0.14) * s); ctx.stroke(); }
+    }
+  };
+
+  // opts: { flip: true } faces left; { color } overrides the fill
+  Art.unit = function (id, ctx, x, y, s, opts) {
+    const u = UNITS[id];
+    if (!u) return;
+    const o = opts || {};
+    ctx.save();
+    ctx.translate(x, y);
+    if (o.flip) ctx.scale(-1, 1);
+    ctx.fillStyle = o.color || (u.body === 'limestone' ? '#f1ede4' : u.body === 'acidic' ? '#f19a8f' : FILL[u.kingdom] || '#ddd');
+    if (u.boss) ctx.scale(1.25, 1.25);
+    (SHAPES[u.shape] || SHAPES.cell)(ctx, s);
+    ctx.restore();
+  };
+})();
