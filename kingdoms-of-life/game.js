@@ -7,8 +7,10 @@
 // Blueprint Book, Esc menu / back, arrows pan,
 // + and − zoom, Space / Enter the safe default; Shift + a letter cheats only with ?cheats), the Leader's walk step by
 // step (one sim/leader.js step every STEP_MS, animated by render/adventure.js), the game's events turned into toasts
-// and pop-ups, and the saves (after every day, on hiding the page, on closing). The rules live in sim/, the screens
-// in ui/. There is no frame loop at rest: render/adventure.js draws on demand.
+// and pop-ups, and the saves (after every day, on hiding the page, on closing). A walk that ends next to a neutral
+// opens the confirm card of the battle (or the weak neutral swims away); during a battle the taps, the keys and the
+// frames go to ui/battle.js, and a game loaded mid-battle goes back into it. The rules live in sim/, the screens in
+// ui/. There is no frame loop at rest: render/adventure.js draws on demand.
 
 const CHEATS_ON = /[?&]cheats(=|&|$)/.test(location.search);
 
@@ -26,6 +28,7 @@ const Play = (() => {
     Camera.centerOn(l.x, l.y);
     HUD.show(true);
     Render.dirty();
+    if (G.battle) BattleUI.resume();
   }
   function newGame(kingdom, difficulty) {
     Save.clear();
@@ -36,7 +39,7 @@ const Play = (() => {
   // sim/state.js's newGame, under another name here (Play.newGame also saves and shows the map)
   function newGame0(opts) { return window.newGame(opts); }
   function continueGame() { if (Save.load()) start(); else Start.show(); }
-  function toStart() { stopWalk(); Save.save(); HUD.show(false); UI.closeAll(); Start.show(); }
+  function toStart() { stopWalk(); Save.save(); if (BattleUI.on) BattleUI.leave(); HUD.show(false); UI.closeAll(); Start.show(); }
 
   // ── walking ──
   function goTo(x, y) {
@@ -51,6 +54,7 @@ const Play = (() => {
   function stopWalk() { walking = false; }
   // called by the renderer each frame: one step every STEP_MS
   function onFrame(now) {
+    if (BattleUI.on) return BattleUI.onFrame(now);
     if (!walking || !G) return false;
     if (now < nextStepAt) return true;
     const l = selLeader(), fx = l.x, fy = l.y;
@@ -64,15 +68,31 @@ const Play = (() => {
     if (!r.ok || r.stop) {
       walking = false;
       if (!r.ok && r.tired) UI.toast(tr('No move points left today: press End day.'), 'warn');
+      if (r.ok) arrive(l);
     }
     Render.invalidatePath();
     HUD.update();
     return walking;
   }
 
+  // a walk ended next to a neutral: it swims away from a much stronger army, or the battle's confirm card opens
+  function arrive(l) {
+    const n = zoneAt(l.x, l.y);
+    if (!n || G.battle) return;
+    if (fleesFrom(n, l)) {
+      letFlee(n);
+      UI.toast(tr('{unit} swam away: your army is much stronger.', { unit: Txt.unit(n.army[0].u) }), 'good');
+      Save.save();
+      Render.invalidatePath();
+      return;
+    }
+    UI.open('fight', { n });
+  }
+
   // ── the map's gestures ──
   function tap(x, y) {
     if (!G || Start.visible) return;
+    if (BattleUI.on) { if (!UI.isOpen()) BattleUI.tap(x, y); return; }
     if (UI.isOpen()) { UI.closeAll(); return; }
     if (walking) { stopWalk(); return; }
     const t = Camera.toTile(x, y);
@@ -87,7 +107,7 @@ const Play = (() => {
       return;
     }
     const n = neutralAt(t.x, t.y);
-    if (n) { UI.open('neutral', { n }); return; }
+    if (n) { UI.open(Math.max(Math.abs(l.x - n.x), Math.abs(l.y - n.y)) <= 1 ? 'fight' : 'neutral', { n }); return; }
     const again = l.plan && l.plan.x === t.x && l.plan.y === t.y;
     if (again) { goTo(t.x, t.y); return; }
     const obj = objectAt(t.x, t.y), col = colonyAt(t.x, t.y);
@@ -99,14 +119,14 @@ const Play = (() => {
     if (!p) UI.toast(tr('No way there'));
   }
   function longPress(x, y) {
-    if (!G || Start.visible) return;
+    if (!G || Start.visible || BattleUI.on) return;
     const t = Camera.toTile(x, y);
     if (!inMap(t.x, t.y) || !isSeen(t.x, t.y)) return;
     UI.open('biome', { x: t.x, y: t.y });
   }
 
   function endDay() {
-    if (!G) return;
+    if (!G || G.battle) return;
     stopWalk();
     UI.closeAll();
     const r = window.endDay();
@@ -140,12 +160,14 @@ const Play = (() => {
       if (UI.isOpen() ? UI.pressDefault() : Start.visible && Start.pressDefault()) e.preventDefault();
       return;
     }
+    if (BattleUI.on && BattleUI.key(e)) { e.preventDefault(); return; }
     if (e.code === 'Escape') {
       if (UI.isOpen()) UI.back(); else if (G && !Start.visible) UI.open('menu');
       return;
     }
     if (!G || Start.visible) return;
     if (e.shiftKey) { if (CHEATS_ON) cheat(e.code); return; }
+    if (BattleUI.on) return;
     if (e.ctrlKey || e.altKey || e.metaKey || UI.isOpen()) return;
     const pan = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.code];
     if (pan) { Camera.pan(pan[0] * KEY_PAN_PX, pan[1] * KEY_PAN_PX); Render.dirty(); e.preventDefault(); return; }
@@ -157,7 +179,7 @@ const Play = (() => {
   }
 
   const CHEATS = { KeyR: 'resources', KeyW: 'nextWeek', KeyM: 'revealMap', KeyL: 'levelUp', KeyK: 'allBlueprints', KeyO: 'oxygen',
-    KeyY: 'assembleKnown', KeyB: 'buildAll', KeyC: 'later', KeyV: 'later', KeyA: 'later', Digit1: 'later', Digit2: 'later', Digit3: 'later', Digit4: 'later', Digit5: 'later', Digit6: 'later' };
+    KeyY: 'assembleKnown', KeyB: 'buildAll', KeyC: 'later', KeyV: 'winBattle', KeyA: 'later', Digit1: 'later', Digit2: 'later', Digit3: 'later', Digit4: 'later', Digit5: 'later', Digit6: 'later' };
   function cheat(code) {
     const f = CHEATS[code];
     if (!f) return;
@@ -167,10 +189,10 @@ const Play = (() => {
     b.hidden = false;
     clearTimeout(b._t); b._t = setTimeout(() => { b.hidden = true; }, BANNER_MS);
     Save.save();
-    HUD.update(); Render.reset();
+    if (!BattleUI.on) { HUD.update(); Render.reset(); }
   }
 
-  return { start, newGame, continueGame, toStart, goTo, tap, longPress, endDay, nextLeaderBtn, key, onFrame, get walking() { return walking; } };
+  return { start, newGame, continueGame, toStart, goTo, tap, longPress, endDay, nextLeaderBtn, key, onFrame, arrive, get walking() { return walking; } };
 })();
 
 // ---------- the game's events → messages ----------
@@ -200,6 +222,7 @@ GameEvents.on('hired', ({ unit, n, to }) => UI.toast(tr('Hired {n} {unit}', { n,
 GameEvents.on('weekStart', ({ breath }) => {
   if (breath && breath.breath < 0) UI.toast(tr('Breathing took {n} % of the planet\'s oxygen this week.', { n: fmtDec(-breath.breath, 2) }));
 });
+GameEvents.on('skill', ({ leader, skill, level }) => UI.toast(tr('{name} learned {skill} {lvl}', { name: tr(leader.name), skill: tr(SKILLS[skill].name), lvl: ['I', 'II', 'III'][level - 1] }), 'good'));
 GameEvents.on('levelUp', ({ leader, stat }) => UI.toast(tr('{name} reached level {n}: +1 {stat}', { name: tr(leader.name), n: leader.level, stat: tr(STAT_NAMES[stat]) }), 'good'));
 GameEvents.on('weekStart', ({ week }) => {
   let text = tr('Week {n} begins: neutrals grew stronger.', { n: week });
@@ -218,8 +241,8 @@ GameEvents.on('weekStart', ({ week }) => {
   Object.assign(Input.handlers, {
     tap: Play.tap,
     longPress: Play.longPress,
-    pan: (dx, dy) => { if (G && !Start.visible) { Camera.pan(dx, dy); Render.dirty(); } },
-    zoom: (f, x, y) => { if (G && !Start.visible) { Camera.zoomAt(f, x, y); Render.dirty(); } },
+    pan: (dx, dy) => { if (G && !Start.visible && !BattleUI.on) { Camera.pan(dx, dy); Render.dirty(); } },
+    zoom: (f, x, y) => { if (G && !Start.visible && !BattleUI.on) { Camera.zoomAt(f, x, y); Render.dirty(); } },
     key: Play.key
   });
   const $ = (id) => document.getElementById(id);
@@ -235,6 +258,7 @@ GameEvents.on('weekStart', ({ week }) => {
     if (view) UI.open(view);
   });
   $('menuBtn').addEventListener('click', () => UI.open('menu'));
+  BattleUI.init();
   I18N.onChange(() => { if (G) { HUD.update(); Render.dirty(); UI.refresh(); } });
   window.addEventListener('resize', () => { Render.resize(); });
   // saves and the canvas when the page hides and comes back (docs/mobile.md)

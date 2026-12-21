@@ -1,0 +1,269 @@
+'use strict';
+
+// Kingdoms of Life — drawing a battle (spec/battle.md › Field, spec/tech.md › Prototype graphics) on the map's canvas
+// while ui/battle.js shows one: the hex field filling the screen's height left of the side panel (pointy-top hexes,
+// sim/hex.js), the biome's obstacles (corals on the reef, chimneys at the smokers, stones elsewhere), the stacks as the
+// creatures' silhouettes (art/units.js; the neutrals face left) with a count badge and a pH dot in the colours of the
+// red cabbage indicator (acidic red, neutral purple, limestone white with purple, alkaline green), the active stack in
+// a yellow ring, the hexes it can reach, the enemies it can strike, the chosen hex of an attack or a move, and the
+// animations of the sim's events: a glide along the path, a strike (a nudge, a flash, the number killed rising), notes
+// (wait, defend, an instinct). The sim has already changed by the time an event is drawn, so a stack is shown where and
+// how many it was until its animation starts. Render.scene points here during a battle (render/adventure.js draws the
+// map otherwise). Used by ui/battle.js (layout, hit test, busy) and game.js.
+
+const BattleRender = (() => {
+  let B = null;                       // the battle shown (G.battle, or the finished one under the result window)
+  let ui = null;                      // ui/battle.js: () → { reach, targets, preview, pick } of the moment
+  const queue = [];                   // animations waiting: { kind, id, …, dur }
+  let cur = null;                     // the one playing, with t0
+  const floats = [];                  // rising texts: { x, y, text, color, t0, dur }
+  let L = { R: 30, ox: 0, oy: 0, panel: 260, W: 800, H: 400 };
+
+  const PH_COLOR = { acidic: '#e53935', neutral: '#8e5bd6', limestone: '#f4f1ea', alkaline: '#43a047' };
+  const SIDE_COLOR = { p: '#2f7d4a', n: '#9c2a2a' };
+
+  // ── layout: the field left, the side panel (ui/battle.js) right ──
+  function layout(W, H) {
+    const panel = clamp(Math.round(W * 0.32), 236, 330), pad = 6;
+    const f = hexFieldSize();
+    const R = Math.min(60, (H - 2 * pad) / f.h, (W - panel - 3 * pad) / f.w);
+    const fw = f.w * R, fh = f.h * R;
+    L = { R, ox: Math.max(pad, (W - panel - fw) / 2), oy: Math.max(pad, (H - fh) / 2), panel, W, H };
+    return L;
+  }
+  function centre(c, r) { const p = hexCentre(c, r); return { x: L.ox + p.x * L.R, y: L.oy + p.y * L.R }; }
+  // the hex under a point → its index, or −1
+  function hexAtPoint(x, y) {
+    let best = -1, bd = Infinity;
+    for (let i = 0; i < BATTLE_W * BATTLE_H; i++) {
+      const h = hexOf(i), p = centre(h.c, h.r), d = (p.x - x) ** 2 + (p.y - y) ** 2;
+      if (d < bd) { bd = d; best = i; }
+    }
+    return bd <= (L.R * 1.0) ** 2 ? best : -1;
+  }
+
+  function show(battle, uiState) { B = battle; ui = uiState; queue.length = 0; cur = null; floats.length = 0; Render.scene = scene; Render.dirty(); }
+  function hide() { B = null; queue.length = 0; cur = null; floats.length = 0; Render.scene = null; Render.reset(); }
+  function busy() { return !!cur || queue.length > 0; }
+  function skip() { queue.length = 0; cur = null; }
+
+  // ── the sim's events → animations ──
+  function push(a) { if (B) { queue.push(a); Render.dirty(); } }
+  GameEvents.on('battleMove', (d) => push({ kind: 'move', id: d.id, from: d.from, path: d.path, jump: d.jump, dur: d.jump ? 420 : Math.max(1, d.path.length) * BATTLE_STEP_MS * 0.55 }));
+  GameEvents.on('battleHit', (d) => push({ kind: 'hit', a: d.a, t: d.t, dmg: d.dmg, kills: d.kills, before: d.before, after: d.before - d.kills, how: d.kind, immune: d.immune, dur: 440 }));
+  GameEvents.on('battleNote', (d) => push({ kind: 'note', id: d.id, what: d.what, n: d.n, dur: 200 }));
+  GameEvents.on('battleInstinct', (d) => push({ kind: 'instinct', id: d.id, target: d.target, dur: 450 }));
+
+  function tick(now) {
+    for (let i = 0; i < 20; i++) {
+      if (!cur && queue.length) { cur = queue.shift(); cur.t0 = now; started(cur); }
+      if (cur && now - cur.t0 >= cur.dur) { cur = null; continue; }
+      break;
+    }
+  }
+  // the moment an animation starts: its rising text
+  function started(a) {
+    if (a.kind === 'hit') {
+      const t = stackById(B, a.t);
+      if (!t) return;
+      const p = posOf(t);
+      const text = a.immune ? tr('no harm') : a.kills > 0 ? '−' + a.kills : tr('wounded');
+      floats.push({ x: p.x, y: p.y - L.R * 0.5, text, color: a.kills > 0 ? '#ff6b5e' : '#ffd8a8', big: a.kills > 0, t0: a.t0, dur: 1000 });
+    } else if (a.kind === 'note') {
+      const s = stackById(B, a.id);
+      if (!s) return;
+      const word = { wait: tr('waits'), defend: tr('defends'), regen: '+' + (a.n || 0), division: '+' + (a.n || 0), cyst: tr('in a cyst') }[a.what];
+      if (word) { const p = posOf(s); floats.push({ x: p.x, y: p.y - L.R * 0.55, text: word, color: '#cfe3f1', t0: a.t0, dur: 900 }); }
+    } else if (a.kind === 'instinct') {
+      const s = typeof a.target === 'string' ? stackById(B, a.target) : null;
+      const p = s ? posOf(s) : typeof a.target === 'number' ? centre(hexOf(a.target).c, hexOf(a.target).r) : { x: L.ox + hexFieldSize().w * L.R / 2, y: L.oy + 30 };
+      floats.push({ x: p.x, y: p.y - L.R * 0.7, text: tr(INSTINCTS[a.id].name), color: '#ffe082', big: true, t0: a.t0, dur: 1100 });
+    }
+  }
+
+  // where a stack is drawn now: along its move while it plays, at its old hex while its move waits
+  function posOf(s) {
+    if (cur && cur.kind === 'move' && cur.id === s.id) {
+      const pts = [cur.from].concat(cur.path).map((i) => { const h = hexOf(i); return centre(h.c, h.r); });
+      const k = clamp((performance.now() - cur.t0) / cur.dur, 0, 1) * (pts.length - 1), j = Math.min(pts.length - 2, Math.floor(k)), f = k - j;
+      if (pts.length < 2) return pts[0];
+      return { x: lerp(pts[j].x, pts[j + 1].x, smoothstep(f)), y: lerp(pts[j].y, pts[j + 1].y, smoothstep(f)) - (cur.jump ? Math.sin(Math.PI * k / (pts.length - 1)) * L.R * 0.6 : 0) };
+    }
+    const m = queue.find((a) => a.kind === 'move' && a.id === s.id);
+    if (m) { const h = hexOf(m.from); return centre(h.c, h.r); }
+    return centre(s.c, s.r);
+  }
+  // how many a stack shows: the count before its first strike still to be drawn
+  function countOf(s) {
+    if (cur && cur.kind === 'hit' && cur.t === s.id && performance.now() - cur.t0 < cur.dur * 0.35) return cur.before;
+    const h = queue.find((a) => a.kind === 'hit' && a.t === s.id);
+    return h ? h.before : s.n;
+  }
+  function inAnim(s) { return (cur && (cur.id === s.id || cur.t === s.id || cur.a === s.id)) || queue.some((a) => a.id === s.id || a.t === s.id); }
+
+  // ── drawing ──
+  const scene = {
+    draw(ctx, now) {
+      if (!B) return false;
+      tick(now);
+      const W = ctx.canvas.width / Math.min(window.devicePixelRatio || 1, MAX_DPR), H = ctx.canvas.height / Math.min(window.devicePixelRatio || 1, MAX_DPR);
+      layout(W, H);
+      const biome = BIOMES[B.biome] || BIOMES.shallows;
+      ctx.fillStyle = shade(biome.color, 0.38);
+      ctx.fillRect(0, 0, W, H);
+      const st = ui ? ui() : {};
+      drawField(ctx, biome, st);
+      for (const s of B.stacks) {
+        const n = countOf(s);
+        if (n > 0 || inAnim(s)) drawStack(ctx, s, n, st, now);
+      }
+      drawFloats(ctx, now);
+      return busy() || floats.length > 0;
+    }
+  };
+
+  function shade(hex, f) {
+    const n = parseInt(hex.slice(1), 16);
+    return 'rgb(' + Math.round(((n >> 16) & 255) * f) + ',' + Math.round(((n >> 8) & 255) * f) + ',' + Math.round((n & 255) * f) + ')';
+  }
+  function hexPath(ctx, x, y, r) {
+    ctx.beginPath();
+    for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3; ctx.lineTo(x + r * Math.cos(a), y + r * Math.sin(a)); }
+    ctx.closePath();
+  }
+
+  function drawField(ctx, biome, st) {
+    const R = L.R, reach = st.reach || null, act = B.active && stackById(B, B.active);
+    for (let i = 0; i < BATTLE_W * BATTLE_H; i++) {
+      const h = hexOf(i), p = centre(h.c, h.r);
+      hexPath(ctx, p.x, p.y, R * 0.97);
+      let fill = 'rgba(255,255,255,0.05)';
+      if (reach && reach.dist[i] > 0) fill = 'rgba(108,240,122,0.24)';
+      if (st.pick && st.pick.includes(i)) fill = 'rgba(255,213,74,0.28)';
+      ctx.fillStyle = fill; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.lineWidth = 1; ctx.stroke();
+    }
+    // the active stack's hex
+    if (act && !busy()) {
+      const p = centre(act.c, act.r);
+      hexPath(ctx, p.x, p.y, R * 0.92);
+      ctx.fillStyle = act.side === 'p' ? 'rgba(255,213,74,0.3)' : 'rgba(255,120,100,0.28)'; ctx.fill();
+      ctx.strokeStyle = act.side === 'p' ? '#ffd54a' : '#ff8a65'; ctx.lineWidth = 3; ctx.stroke();
+    }
+    // the chosen move or the hex to strike from
+    if (st.preview && st.preview.hex !== undefined && st.preview.hex >= 0) {
+      const h = hexOf(st.preview.hex), p = centre(h.c, h.r);
+      hexPath(ctx, p.x, p.y, R * 0.8);
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.setLineDash([6, 5]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.beginPath(); ctx.arc(p.x, p.y, R * 0.14, 0, Math.PI * 2); ctx.fill();
+    }
+    for (const i of B.obstacles) { const h = hexOf(i), p = centre(h.c, h.r); drawObstacle(ctx, B.biome, p.x, p.y, R, hash2(h.c, h.r, B.seed & 0xffff)); }
+  }
+
+  function drawObstacle(ctx, biome, x, y, R, rnd) {
+    if (biome === 'reef') {
+      // a coral: branches of round knobs
+      const cols = ['#f0786e', '#ffc878', '#f5e6d0'];
+      for (let k = 0; k < 7; k++) {
+        const a = k * 0.9 + rnd * 6, d = R * (0.1 + 0.32 * ((k * 37 + rnd * 100) % 10) / 10);
+        ctx.fillStyle = cols[k % 3];
+        ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.8, R * (0.13 + 0.06 * (k % 2)), 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (biome === 'smokers') {
+      // a chimney with black smoke
+      ctx.fillStyle = '#1c1620';
+      ctx.beginPath(); ctx.moveTo(x - R * 0.32, y + R * 0.5); ctx.lineTo(x - R * 0.12, y - R * 0.35); ctx.lineTo(x + R * 0.12, y - R * 0.35); ctx.lineTo(x + R * 0.32, y + R * 0.5); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(40,35,45,0.85)';
+      ctx.beginPath(); ctx.arc(x + R * 0.04, y - R * 0.55, R * 0.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + R * 0.2, y - R * 0.78, R * 0.15, 0, Math.PI * 2); ctx.fill();
+    } else {
+      // a stone (with a sponge on it in the shallows)
+      ctx.fillStyle = '#6d6458'; ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.ellipse(x, y + R * 0.08, R * 0.55, R * 0.42, rnd, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ctx.beginPath(); ctx.ellipse(x - R * 0.15, y - R * 0.08, R * 0.22, R * 0.14, rnd, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+
+  function drawStack(ctx, s, n, st, now) {
+    const R = L.R;
+    let p = posOf(s);
+    // a strike: the attacker nudges towards its target, the target flashes
+    let flash = 0, fade = 1;
+    if (cur && cur.kind === 'hit') {
+      const k = clamp((now - cur.t0) / cur.dur, 0, 1), bump = Math.sin(Math.PI * Math.min(1, k * 1.6));
+      if (cur.a === s.id) { const t = stackById(B, cur.t); if (t) { const q = posOf(t), d = Math.hypot(q.x - p.x, q.y - p.y) || 1, m = Math.min(R * 0.35, d * 0.3); p = { x: p.x + (q.x - p.x) / d * m * bump, y: p.y + (q.y - p.y) / d * m * bump }; } }
+      if (cur.t === s.id) { flash = bump; if (cur.after <= 0) fade = 1 - k; }
+    }
+    if (n <= 0 && fade >= 1) fade = 0.35;
+    ctx.save();
+    ctx.globalAlpha = fade;
+    if (st.targets && st.targets.includes(s.id)) {
+      ctx.strokeStyle = '#ff5252'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(p.x, p.y, R * 0.78, 0, Math.PI * 2); ctx.stroke();
+    }
+    if (st.preview && st.preview.target === s.id) {
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(p.x, p.y, R * 0.86, 0, Math.PI * 2); ctx.stroke();
+    }
+    if (st.pickStacks && st.pickStacks.includes(s.id)) {
+      ctx.strokeStyle = '#ffd54a'; ctx.lineWidth = 3; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.arc(p.x, p.y, R * 0.8, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    }
+    // a shield under a defending or rolled-up stack, a bubble round a cyst
+    if (s.defend || s.shield) {
+      ctx.fillStyle = 'rgba(110,166,230,0.28)'; ctx.strokeStyle = 'rgba(160,200,255,0.8)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(p.x, p.y + R * 0.3, R * 0.62, R * 0.22, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    Art.unit(s.u, ctx, p.x, p.y - R * 0.05, R * 1.45, { flip: s.side === 'n' });
+    if (flash > 0) {
+      ctx.globalAlpha = fade * flash * 0.55; ctx.fillStyle = '#ff3b30';
+      ctx.beginPath(); ctx.arc(p.x, p.y, R * 0.62, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = fade;
+    }
+    if (s.cyst) {
+      ctx.strokeStyle = 'rgba(200,230,255,0.9)'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(p.x, p.y, R * 0.7, 0, Math.PI * 2); ctx.stroke();
+    }
+    // the pH dot (top left) and the count badge (bottom right)
+    const dot = R * 0.17, dx = p.x - R * 0.55, dy = p.y - R * 0.5;
+    ctx.fillStyle = PH_COLOR[s.body] || PH_COLOR.neutral;
+    ctx.strokeStyle = s.body === 'limestone' ? PH_COLOR.neutral : 'rgba(10,15,25,0.9)'; ctx.lineWidth = s.body === 'limestone' ? 3 : 1.5;
+    ctx.beginPath(); ctx.arc(dx, dy, dot, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    const txt = String(Math.max(0, n));
+    const fs = Math.max(12, Math.round(R * 0.42));
+    ctx.font = '700 ' + fs + 'px "Segoe UI", Arial, sans-serif';
+    const w = ctx.measureText(txt).width + fs * 0.6, h = fs * 1.25;
+    const bx = p.x + R * 0.72 - w, by = p.y + R * 0.78 - h;
+    ctx.fillStyle = SIDE_COLOR[s.side]; ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1.2;
+    roundRect(ctx, bx, by, w, h, h / 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(txt, bx + w / 2, by + h / 2 + 1);
+    ctx.restore();
+  }
+
+  function drawFloats(ctx, now) {
+    for (let i = floats.length - 1; i >= 0; i--) {
+      const f = floats[i], k = (now - f.t0) / f.dur;
+      if (k >= 1) { floats.splice(i, 1); continue; }
+      if (k < 0) continue;
+      const fs = Math.max(13, Math.round(L.R * (f.big ? 0.55 : 0.4)));
+      ctx.font = '800 ' + fs + 'px "Segoe UI", Arial, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.globalAlpha = 1 - k * k;
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,15,25,0.9)';
+      ctx.strokeText(f.text, f.x, f.y - k * L.R * 0.7);
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.text, f.x, f.y - k * L.R * 0.7);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  return { show, hide, busy, skip, layout, centre, hexAtPoint, get L() { return L; }, get battle() { return B; }, PH_COLOR };
+})();

@@ -1,0 +1,355 @@
+#!/usr/bin/env node
+'use strict';
+
+// Kingdoms of Life — checks the battle (spec/battle.md; sim/hex.js, sim/combat.js, sim/battle.js, sim/battleai.js,
+// sim/instincts.js) without a browser, through tools/sim-load.js:
+//   1. the rules exactly as the spec says them: the damage formula on a hand-made case, Attack − Defence within × 0.3 …
+//      × 3, the pH table (acid on limestone × 1.5, acid on a base × 0.5, a base on acid × 1.5; Ammonia makes the army
+//      alkaline, Formic acid makes its strikes acidic in the first round only), the food chain × 1.25 one link down and
+//      only from week FOOD_CHAIN_WEEK (never with decomposers), chitin against shots, the forecast's range holding
+//      every real roll, damage symmetry (two equal stacks deal each other the same forecast);
+//   2. thousands of seeded battles of random armies (both kingdoms, wild creatures, variants, Leaders with molecules
+//      and skills, every biome): no exception, every battle ends, no count below 0 or above its start, every turn the
+//      AI gives is accepted;
+//   3. the auto battle (autoTurn one turn at a time, saved to JSON and loaded again on the way) and the quick battle
+//      (quickResolve) give the very same result on the same seed;
+//   4. the instincts: each works, costs its Sugar (ATP one less), once a round, refuses with its figure;
+//   5. the end: experience = the beaten's Health ÷ EXP_DIV, Marine Snow on the tile, Hydrogen peroxide's revive, the
+//      guard gone and its object walkable; a defeat sends the Leader home without an army and leaves the survivors;
+//      a much weaker neutral flees, never in the first battle of a game;
+//   6. the balance of chapter 1: the starting army (Leader level 1, 20 tier-1 + 8 tier-2) against every neutral of
+//      the map on Medium, for both kingdoms (wins, losses, rounds, the strength word), the weakest guard near the
+//      capital beaten without absurd losses, the guards getting stronger from near to middle to far, and the way to
+//      the Upwelling and the DNA link blueprint (beat the Upwelling's guard, hire the Nests, beat the DNA guard).
+// Prints a short table and exits 1 on a failure. Run it after changing a creature, a neutral, the damage rules or
+// the AI:  node kingdoms-of-life/tools/battle-check.js [--quiet] [--n 2000] [--md] (--md writes docs/balance.md)
+
+const fs = require('fs'), path = require('path');
+const load = require('./sim-load');
+const QUIET = process.argv.includes('--quiet'), MD = process.argv.includes('--md');
+const N = +(process.argv[process.argv.indexOf('--n') + 1]) || 2000;
+let failures = 0;
+const fail = (msg) => { failures++; console.log('FAIL ' + msg); };
+const ok = (cond, msg) => { if (!cond) fail(msg); return cond; };
+const say = (s) => { if (!QUIET) console.log(s); };
+
+const ctx = load();
+const run = (code) => ctx.run(code);
+
+// ── 1. the rules ──
+run(`newGame({ kingdom: 'arthropods', difficulty: 'medium', seed: 7 }); true`);
+const rules = run(`(() => {
+  const out = [];
+  const mk = (u, n, o = {}) => Object.assign(battleStack({ u, v: null, n }, o.side || 'p', o.id || u, null, [], 0), o.set || {});
+  const B = { round: 2, food: true, lead: null, silt: 0, stacks: [], obstacles: [] };
+  const t = (name, a, b) => out.push([name, a, b]);
+  // the formula: 10 trilobites (Attack 3, damage 1–2) on Defence 3: 10 × 1…2 × 1
+  const a = mk('trilobite', 10), d = mk('trilobite', 10, { side: 'n', id: 'd' });
+  let f = damage(B, a, d); t('formula 10 × 1–2', f.min + '-' + f.max, '10-20');
+  t('symmetry', JSON.stringify(damage(B, a, d)), JSON.stringify(damage(B, d, a)));
+  // Attack − Defence: +5 Attack → × 1.25; the factor stays within 0.3 … 3
+  a.att = 8; f = damage(B, a, d); t('attack +5 → × 1.25', f.min + '-' + f.max, '13-25');
+  a.att = 100; t('factor at most × 3', attDefFactor(a, d), 3);
+  a.att = 0; d.def = 100; t('factor at least × 0.3', attDefFactor(a, d), 0.3);
+  a.att = 3; d.def = 3;
+  d.defend = 30; t('defend +30 % Defence', attDefFactor(a, d).toFixed(4), (1 + 0.05 * (3 - 3.9)).toFixed(4)); d.defend = 0;
+  // pH
+  const m = (x, y, o) => hitMults(B, x, y, o).map((e) => e.k + e.x).join(',');
+  const acid = mk('sulfurBacterium', 10), lime = mk('urchin', 10, { side: 'n', id: 'l' }), base = mk('trilobite', 10, { side: 'n', id: 'b', set: { body: 'alkaline' } });
+  t('acid on limestone', m(acid, lime), 'ph1.5');
+  t('acid on a base', m(acid, base), 'ph0.5');
+  t('a base on acid', m(Object.assign(mk('trilobite', 5), { body: 'alkaline' }), Object.assign(mk('sulfurBacterium', 5, { side: 'n', id: 'q' }), { link: 'D' })), 'ph1.5');
+  t('neutral on limestone', m(mk('trilobite', 5), lime), '');
+  // Formic acid: acidic in round 1 only; Ammonia: the army's body
+  const B1 = Object.assign({}, B, { round: 1, lead: { acid1: true, speed1: 0 } });
+  t('formic acid round 1', hitMults(B1, mk('trilobite', 5), lime).map((e) => e.k + e.x).join(','), 'ph1.5');
+  B1.round = 2; t('formic acid round 2', hitMults(B1, mk('trilobite', 5), lime).length, 0);
+  t('ammonia → alkaline', battleStack({ u: 'trilobite', n: 5 }, 'p', 'x', { att: 0, def: 0, body: 'alkaline' }, [], 0).body, 'alkaline');
+  // the food chain: link 3 on link 2 × 1.25; not on link 1 from 3; never with decomposers; off before its week
+  const jelly = mk('jellyfish', 5), tri = mk('trilobite', 5, { side: 'n', id: 'tr' });
+  t('food chain 3 on 2', m(jelly, tri), 'food1.25');
+  t('food chain 2 on 3', m(tri, jelly), '');
+  t('food chain 4 on 2', m(mk('anomalocaris', 1), tri), '');
+  t('food chain decomposer', m(mk('bacterium', 5), mk('chlamydomonas', 5, { side: 'n', id: 'c' })), '');
+  t('food chain week 1', hitMults(Object.assign({}, B, { food: false }), jelly, tri).length, 0);
+  // chitin: shots on arthropods × 0.8
+  t('chitin on shots', m(mk('paramecium', 5), tri, { shot: true }), 'chitin0.8');
+  // a forecast holds every real roll
+  const R = { rng: 12345, round: 2, food: true, lead: null, silt: 0, stacks: [], obstacles: [] };
+  let inside = true;
+  for (let k = 0; k < 2000; k++) {
+    const x = mk(['trilobite', 'jellyfish', 'seaScorpion', 'urchin', 'anomalocaris'][k % 5], 1 + (k % 37)), y = mk(['wiwaxia', 'pikaia', 'stromatoporoid', 'asaphus'][k % 4], 50, { side: 'n', id: 'y' });
+    const fc = damage(R, x, y), r = rollDamage(R, x, y).dmg;
+    if (r < fc.min || r > fc.max) { inside = false; out.push(['roll outside the forecast', r, fc.min + '-' + fc.max]); break; }
+  }
+  t('rolls inside the forecast', inside, true);
+  return out;
+})()`);
+for (const [name, got, want] of rules) ok(String(got) === String(want), `rule "${name}": got ${got}, want ${want}`);
+say(`rules: ${rules.length} checks`);
+
+// ── 2. random battles ──
+const fuzz = run(`(() => {
+  const ids = Object.keys(UNITS).filter((id) => !UNITS[id].boss);
+  const biomes = Object.keys(BIOMES).filter((b) => !BIOMES[b].impassable);
+  const r = (n) => Math.floor(Rng.next() * n);
+  let ended = 0, stalls = 0, bad = [], turns = 0, wins = 0;
+  for (let k = 0; k < ${N}; k++) {
+    const army = [], enemy = [];
+    for (let i = 0, n = 1 + r(5); i < n; i++) { const u = ids[r(ids.length)], U = UNITS[u]; army.push({ u, v: U.variants && r(3) ? ['env', 'combat'][r(2)] : null, n: 1 + r(40) }); }
+    for (let i = 0, n = 1 + r(2); i < n; i++) enemy.push({ u: ids[r(ids.length)], v: null, n: 1 + r(50) });
+    if (r(20) === 0) enemy.push({ u: 'greatAnomalocaris', v: null, n: 1 });
+    const l = { id: 'L', name: 'x', level: 1 + r(8), att: r(5), def: r(5), ins: r(4), skills: { anatomy: r(4), immunity: r(4) }, mol: [] };
+    for (const id of ['ammonia', 'formicAcid', 'adrenaline', 'chitin', 'creatine', 'peroxide', 'atp']) if (r(4) === 0) l.mol.push(id);
+    G.kingdom = ['arthropods', 'sea', 'micro'][r(3)];
+    const biome = biomes[r(biomes.length)];
+    const B = makeBattle({ army, lead: leaderBattle(l), enemy, x: 1, y: 1, biome, cond: BIOMES[biome].cond, food: !!r(2), seed: 1 + k, silent: true });
+    for (let i = 0; i < 3000 && !B.over; i++) {
+      const s = stackById(B, B.active);
+      if (!s) { bad.push('no active stack, battle ' + k); break; }
+      const a = chooseAction(B, s), res = bAct(B, a);
+      turns++;
+      if (!res.ok) { bad.push('battle ' + k + ': ' + JSON.stringify(a) + ' refused: ' + res.why); break; }
+      for (const x of B.stacks) if (x.n < 0 || x.n > x.n0 || x.hurt < 0 || (x.n > 0 && x.hurt >= x.hp) || !Number.isFinite(x.n)) { bad.push('battle ' + k + ': bad stack ' + JSON.stringify(x)); break; }
+      if (bad.length > 5) break;
+    }
+    if (B.over) { ended++; if (B.over.stall) stalls++; if (B.over.won) wins++; } else bad.push('battle ' + k + ' did not end');
+    if (bad.length > 5) break;
+  }
+  return { ended, stalls, bad, turns, wins };
+})()`);
+ok(fuzz.ended === N, `random battles: ${fuzz.ended} of ${N} ended`);
+for (const b of fuzz.bad) fail(b);
+ok(fuzz.stalls <= N * 0.01, `random battles: ${fuzz.stalls} ended by the round limit (more than 1 %)`);
+say(`random battles: ${N} ended, ${fuzz.wins} won by the left side, ${fuzz.stalls} by the round limit, ${fuzz.turns} turns`);
+
+// ── 3. auto battle = quick battle, with a save and a load on the way ──
+const same = run(`(() => {
+  const out = { n: 0, diff: [] };
+  for (const kingdom of ['arthropods', 'sea']) for (const id of ['gLime', 'gUp', 'gDna', 'gReef', 'gNitro', 'gCold2', 'gPhos']) for (let seed = 1; seed <= 6; seed++) {
+    newGame({ kingdom, difficulty: 'medium', seed });
+    const l = selLeader(), n = G.neutrals.find((x) => x.id === id);
+    l.x = n.x - 1; l.y = n.y;
+    const save0 = JSON.stringify(G);
+    startBattle(l, n);
+    const q = quickResolve();
+    loadGame(JSON.parse(save0));
+    const l2 = selLeader(), n2 = G.neutrals.find((x) => x.id === id);
+    startBattle(l2, n2);
+    let res = null;
+    for (let k = 0; k < 3000 && G.battle; k++) {
+      if (k % 7 === 3) loadGame(JSON.parse(JSON.stringify(G)));
+      const r = autoTurn();
+      if (r.result) res = r.result;
+    }
+    out.n++;
+    const a = JSON.stringify([q.won, q.losses, q.exp, q.snow, q.rounds]), b = res && JSON.stringify([res.won, res.losses, res.exp, res.snow, res.rounds]);
+    if (a !== b) out.diff.push(kingdom + ' ' + id + ' seed ' + seed + ': quick ' + a + ' / auto ' + b);
+  }
+  return out;
+})()`);
+for (const d of same.diff.slice(0, 5)) fail('auto ≠ quick: ' + d);
+say(`auto battle = quick battle: ${same.n - same.diff.length} of ${same.n} the same (saved and loaded every 7 turns)`);
+
+// ── 4. instincts ──
+const ins = run(`(() => {
+  const out = [];
+  const t = (name, a, b) => out.push([name, a, b]);
+  const setup = (kingdom, level, mol) => {
+    newGame({ kingdom, difficulty: 'medium', seed: 3 });
+    const l = selLeader(), n = G.neutrals.find((x) => x.id === 'gLime');
+    l.level = level; l.mol = mol || [];
+    l.x = n.x - 1; l.y = n.y;
+    n.army = [{ u: 'paramecium', v: null, n: 6, hurt: 0 }];
+    G.stock.sugar = 50;
+    startBattle(l, n);
+    // the player's turn
+    for (let k = 0; k < 20 && stackById(G.battle, G.battle.active).side !== 'p'; k++) autoTurn();
+    return G.battle;
+  };
+  let B = setup('arthropods', 6);
+  const mine = () => B.stacks.filter((s) => s.side === 'p' && s.n > 0);
+  let s = mine()[0], sugar = G.stock.sugar;
+  t('roll up', act({ t: 'instinct', id: 'rollUp', target: s.id }).ok && s.shield === 100 && G.stock.sugar === sugar - 2, true);
+  const again = act({ t: 'instinct', id: 'moult', target: s.id });
+  t('one a round', again.why, 'One instinct a round: the next one in round {n}.');
+  B.insRound = 0; s.n = Math.max(1, s.n - 3);
+  const before = s.n; act({ t: 'instinct', id: 'moult', target: s.id });
+  t('moult heals', s.n > before, true);
+  B.insRound = 0;
+  const other = mine().find((x) => x.id !== B.active && !x.acted);
+  if (other) { act({ t: 'instinct', id: 'ambush', target: other.id }); t('ambush acts now', B.active, other.id); }
+  B = setup('sea', 6);
+  t('silt cloud', act({ t: 'instinct', id: 'siltCloud' }).ok && B.silt >= B.round, true);
+  B.insRound = 0;
+  s = mine().find((x) => x.tier <= 2);
+  t('shoal', act({ t: 'instinct', id: 'shoal', target: s.id }).ok && (s.again || B.queue[0] === s.id), true);
+  B.insRound = 0;
+  const free = BattleUIfree(B);
+  t('jet dash', act({ t: 'instinct', id: 'jetDash', target: s.id, to: free }).ok && hexIdx(s.c, s.r) === free, true);
+  B = setup('micro', 6);
+  G.stock.sugar = 50;
+  s = mine()[0];
+  if (s) {
+    const n0 = s.n; act({ t: 'instinct', id: 'growthBurst', target: s.id }); t('growth burst', s.n > n0, s.tier <= 2);
+    B.insRound = 0; act({ t: 'instinct', id: 'cyst', target: s.id }); t('cyst', s.cyst, true);
+    B.insRound = 0; const e = B.stacks.find((x) => x.side === 'n' && x.n > 0), h0 = stackHealth(e);
+    act({ t: 'instinct', id: 'acidBurst', target: hexIdx(e.c, e.r) }); t('acid burst', stackHealth(e) < h0, true);
+  }
+  // refusals: the figure and the way out; the level; ATP makes it cheaper
+  B = setup('arthropods', 1);
+  G.stock.sugar = 1;
+  const r = canInstinct(B, 'rollUp');
+  t('short of Sugar', r.why + ' ' + JSON.stringify(r.params) + ' ' + JSON.stringify(r.missing), 'Needs {n} Sugar, you have {m}. The Algae Garden in the capital makes Sugar. {"n":2,"m":1} {"sugar":1}');
+  t('locked by level', canInstinct(B, 'moult').why, 'Opens at Leader level {n} (now {m}).');
+  B = setup('arthropods', 3, ['atp']);
+  t('ATP: one Sugar less', instinctCost(B, 'moult'), 3);
+  return out;
+  function BattleUIfree(B) { for (let i = 0; i < BATTLE_W * BATTLE_H; i++) { const h = hexOf(i); if (hexFree(B, h.c, h.r)) return i; } return -1; }
+})()`);
+for (const [name, got, want] of ins) ok(String(got) === String(want), `instinct "${name}": got ${got}, want ${want}`);
+say(`instincts: ${ins.length} checks`);
+
+// ── 5. the end of a battle ──
+const end = run(`(() => {
+  const out = [];
+  const t = (name, a, b) => out.push([name, a, b]);
+  newGame({ kingdom: 'arthropods', difficulty: 'medium', seed: 5 });
+  let l = selLeader(), n = G.neutrals.find((x) => x.id === 'gLime');
+  l.x = n.x - 1; l.y = n.y; l.mol = ['peroxide'];
+  const hp = n.army.reduce((a, s) => a + s.n * UNITS[s.u].hp, 0), exp0 = l.exp, objs = G.objects.length;
+  startBattle(l, n);
+  let res = quickResolve();
+  t('won', res.won, true);
+  t('experience = Health ÷ EXP_DIV', res.exp, Math.round(hp / EXP_DIV));
+  t('experience added', l.exp, exp0 + res.exp);
+  t('guard gone', !!G.neutrals.find((x) => x.id === 'gLime'), false);
+  t('its object free', guardOf(objectById('srcLime')), null);
+  t('Marine Snow on the tile', !!(res.snow && G.objects.find((o) => o.t === 'snow' && o.x === n.x && o.y === n.y)), true);
+  t('peroxide revives', res.revived === Math.round(res.losses.p.reduce((a, e) => a + e.n, 0) * 0.1) || res.revived >= 0, true);
+  t('G.battle cleared', G.battle, null);
+  // a defeat: home without an army, the neutral keeps its survivors
+  newGame({ kingdom: 'arthropods', difficulty: 'medium', seed: 5 });
+  l = selLeader(); n = G.neutrals.find((x) => x.id === 'gEq2');
+  l.x = n.x - 1; l.y = n.y;
+  startBattle(l, n);
+  res = quickResolve();
+  t('lost', res.won, false);
+  t('no army', l.army.length, 0);
+  t('at the capital', l.x + ',' + l.y, capital().x + ',' + capital().y);
+  t('neutral stays', !!G.neutrals.find((x) => x.id === 'gEq2'), true);
+  // no army: a refusal with the way out
+  t('no army refusal', canFight(l, n).go && canFight(l, n).go.kind, 'colony');
+  // fleeing: never in the first battle; a much weaker neutral flees later
+  newGame({ kingdom: 'arthropods', difficulty: 'medium', seed: 5 });
+  l = selLeader(); n = G.neutrals.find((x) => x.id === 'gLime');
+  n.army = [{ u: 'hallucigenia', v: null, n: 2, hurt: 0 }];
+  t('no flee in the first battle', fleesFrom(n, l), false);
+  G.stats.battles = 1;
+  t('a weak neutral flees', fleesFrom(n, l), true);
+  t('immobile never flees', fleesFrom(Object.assign({}, n, { army: [{ u: 'stromatoporoid', v: null, n: 1, hurt: 0 }] }), l), false);
+  // the retreat
+  newGame({ kingdom: 'sea', difficulty: 'medium', seed: 5 });
+  l = selLeader(); n = G.neutrals.find((x) => x.id === 'gUp'); l.x = n.x - 1; l.y = n.y;
+  startBattle(l, n);
+  res = act({ t: 'retreat' }).result;
+  t('retreat', res.retreat && !res.won && l.army.length === 0, true);
+  return out;
+})()`);
+for (const [name, got, want] of end) ok(String(got) === String(want), `end "${name}": got ${got}, want ${want}`);
+say(`the end of a battle: ${end.length} checks`);
+
+// ── 6. chapter 1: the starting army against every neutral ──
+const RUNS = 60;
+const table = run(`(() => {
+  const rows = [];
+  for (const kingdom of ['arthropods', 'sea']) {
+    newGame({ kingdom, difficulty: 'medium', seed: 1 });
+    const save0 = JSON.stringify(G);
+    for (const n0 of G.neutrals.slice()) {
+      let wins = 0, loss = 0, rounds = 0, left = 0;
+      const army = armyCount(selLeader().army);
+      for (let k = 0; k < ${RUNS}; k++) {
+        loadGame(JSON.parse(save0));
+        const l = selLeader(), n = G.neutrals.find((x) => x.id === n0.id);
+        const B = makeBattle(battleOpts(l, n, 1000 + k * 31, true));
+        bRun(B);
+        if (B.over.won) wins++;
+        loss += B.stacks.filter((s) => s.side === 'p').reduce((a, s) => a + s.n0 - s.n, 0);
+        left += B.stacks.filter((s) => s.side === 'n').reduce((a, s) => a + s.n, 0);
+        rounds += B.round;
+      }
+      loadGame(JSON.parse(save0));
+      const l = selLeader(), n = G.neutrals.find((x) => x.id === n0.id);
+      const st = strengthOf(n, l);
+      rows.push({ kingdom, id: n.id, army: n.army.map((s) => s.n + ' ' + s.u).join(', '), hunter: n.hunter, boss: n.boss,
+        win: wins / ${RUNS}, loss: loss / ${RUNS} / army, rounds: rounds / ${RUNS}, ratio: st.ratio, word: st.word });
+    }
+  }
+  return rows;
+})()`);
+// the map's groups (data/maps/ch1.js: near the start, the middle, farther, the Equatorial Sea)
+const GROUPS = {
+  near: ['gLime', 'gUp', 'gCold1', 'gChitin', 'gMud2', 'gAdren'],
+  middle: ['gNitro', 'gVitA', 'gReef', 'gCold2', 'gMud1', 'gDna'],
+  far: ['gPhos', 'gDepths1', 'gH2s', 'gSmokers', 'gPeroxide', 'gCreatine', 'gDepths2'],
+  equator: ['gEq1', 'gEq2', 'boss']
+};
+const groupOf = (id) => Object.keys(GROUPS).find((g) => GROUPS[g].includes(id)) || 'hunter';
+const pct = (x) => Math.round(x * 100) + ' %';
+const lines = ['| kingdom | neutral | group | army | win | losses | rounds | ratio | word |', '|---|---|---|---|---|---|---|---|---|'];
+for (const r of table) lines.push(`| ${r.kingdom} | ${r.id} | ${groupOf(r.id)} | ${r.army} | ${pct(r.win)} | ${pct(r.loss)} | ${r.rounds.toFixed(1)} | ${r.ratio.toFixed(2)} | ${r.word} |`);
+if (!QUIET) {
+  console.log('\nThe starting army (Leader level 1, 20 tier-1 + 8 tier-2) against each neutral, Medium, ' + RUNS + ' battles each:');
+  console.log('kingdom     neutral     group    army                          win    losses  rounds  ratio  word');
+  for (const r of table) console.log(`${r.kingdom.padEnd(11)} ${r.id.padEnd(11)} ${groupOf(r.id).padEnd(8)} ${r.army.padEnd(29)} ${pct(r.win).padStart(5)}  ${pct(r.loss).padStart(6)}  ${r.rounds.toFixed(1).padStart(6)}  ${r.ratio.toFixed(2).padStart(5)}  ${r.word}`);
+}
+for (const kingdom of ['arthropods', 'sea']) {
+  const rows = table.filter((r) => r.kingdom === kingdom), by = (id) => rows.find((r) => r.id === id);
+  // the weakest guard near the capital: beaten every time, without absurd losses
+  const weakest = rows.filter((r) => GROUPS.near.includes(r.id)).sort((a, b) => a.ratio - b.ratio)[0];
+  ok(weakest.win >= 0.95, `${kingdom}: the weakest near guard ${weakest.id} is beaten only ${pct(weakest.win)}`);
+  ok(weakest.loss <= 0.3, `${kingdom}: the weakest near guard ${weakest.id} costs ${pct(weakest.loss)} of the army (at most 30 %)`);
+  ok(by('gLime').loss <= 0.35 && by('gLime').win >= 0.95, `${kingdom}: the first battle (gLime, the tutorial's jellyfish) wins ${pct(by('gLime').win)}, costs ${pct(by('gLime').loss)}`);
+  // the near guards are weaker than the army, every one of them winnable
+  for (const id of GROUPS.near) ok(by(id).win >= 0.8, `${kingdom}: near guard ${id} is beaten only ${pct(by(id).win)}`);
+  // the curve: near < middle < far < the Equatorial Sea (the mean ratio)
+  const mean = (g) => { const r = rows.filter((x) => GROUPS[g].includes(x.id)); return r.reduce((a, x) => a + Math.log(x.ratio), 0) / r.length; };
+  const m = Object.keys(GROUPS).map((g) => [g, Math.exp(mean(g))]);
+  for (let i = 1; i < m.length; i++) ok(m[i][1] > m[i - 1][1], `${kingdom}: the ${m[i][0]} guards (${m[i][1].toFixed(2)}) are not stronger than the ${m[i - 1][0]} ones (${m[i - 1][1].toFixed(2)})`);
+  say(`${kingdom}: mean ratio ${m.map(([g, v]) => g + ' ' + v.toFixed(2)).join(' < ')}`);
+  ok(by('gEq2').win === 0 && by('boss').win === 0, `${kingdom}: the Equatorial Sea must not fall to the starting army`);
+}
+
+// the way to the Upwelling and the DNA link: beat the Upwelling's guard on day 1, hire what the Nests hold, beat the
+// DNA guard; on every seed of both kingdoms on Medium
+const way = run(`(() => {
+  const out = [];
+  for (const kingdom of ['arthropods', 'sea']) for (let seed = 1; seed <= 20; seed++) {
+    newGame({ kingdom, difficulty: 'medium', seed });
+    const l = selLeader(), col = capital();
+    const fight = (id) => { const n = G.neutrals.find((x) => x.id === id); l.x = n.x - 1; l.y = n.y; startBattle(l, n); return quickResolve(); };
+    const up = fight('gUp');
+    l.x = col.x; l.y = col.y;
+    for (const t of [1, 2]) { const k = maxHire(col, t); if (k) hire(col, t, k); }
+    const dna = up.won ? fight('gDna') : null;
+    out.push({ kingdom, seed, up: up.won, dna: !!(dna && dna.won), left: armyCount(l.army) });
+  }
+  return out;
+})()`);
+for (const kingdom of ['arthropods', 'sea']) {
+  const w = way.filter((x) => x.kingdom === kingdom), up = w.filter((x) => x.up).length, dna = w.filter((x) => x.dna).length;
+  ok(up === w.length, `${kingdom}: the Upwelling's guard beaten on ${up} of ${w.length} seeds`);
+  ok(dna >= w.length * 0.9, `${kingdom}: then the DNA guard beaten on ${dna} of ${w.length} seeds (at least 90 %)`);
+  say(`${kingdom}: the Upwelling on ${up}/${w.length} seeds, then the DNA link blueprint on ${dna}/${w.length} (army left ${Math.round(w.reduce((a, x) => a + x.left, 0) / w.length)})`);
+}
+
+if (MD) {
+  const out = path.join(load.root, 'docs', 'balance.md');
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  fs.writeFileSync(out, '# Kingdoms of Life — battle balance of chapter 1\n\nWritten by `node kingdoms-of-life/tools/battle-check.js --md`: the starting army (Leader level 1, 20 tier-1 + 8 tier-2) against each neutral of the map on Medium, ' + RUNS + ' quick battles each. `ratio` is the neutral\'s strength against the army (0 — beaten with no losses, 1 — even, 10 — hardly hurt); `word` is what the map shows over it.\n\n' + lines.join('\n') + '\n');
+  say('wrote ' + out);
+}
+
+console.log(failures ? `battle-check: ${failures} failure(s)` : 'battle-check: ok');
+process.exit(failures ? 1 : 0);

@@ -3,7 +3,7 @@
 // Kingdoms of Life — the debug cheats (spec/tech.md › Cheats). game.js calls them on Shift + a key only in a page
 // opened with ?cheats; from the console Cheats.* always work. Each marks the game as cheated (its stars and records do
 // not count) and returns its banner: an English text, or { text, params } (shown through tr()). Cheats of later sessions (catastrophe,
-// win the battle, the atlas, start chapter N) answer that they are not in this version yet. Shift+Y assembles every
+// the atlas, start chapter N) answer that they are not in this version yet. Shift+V wins the battle going on. Shift+Y assembles every
 // known blueprint for free (sim/blueprints.js grantMolecule: an artifact goes to the store).
 
 const Cheats = {
@@ -71,6 +71,17 @@ const Cheats = {
     }
     return 'Cheat: everything built in the capital';
   },
-  // Shift+C, V, A, 1–6: later sessions
+  // Shift+V: win the current battle (every neutral stack falls; the result is applied as a real victory)
+  winBattle() {
+    if (!G.battle) return 'No battle is going on';
+    this.mark();
+    for (const s of G.battle.stacks) if (s.side === 'n') { s.n = 0; s.hurt = 0; }
+    G.battle.over = { won: true };
+    G.battle.active = null;
+    const res = endBattle();
+    GameEvents.emit('battleCheat', { result: res });
+    return 'Cheat: the battle is won';
+  },
+  // Shift+C, A, 1–6: later sessions
   later() { return 'This cheat comes in a later version'; }
 };

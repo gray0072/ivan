@@ -37,7 +37,7 @@ function newLeader(x, y, army) {
   const l = {
     id: 'L' + (G.leaders.length + 1), name: Rng.pick(free.length ? free : names), x, y, mp: 0,
     level: LEADER_START.level, exp: 0, att: LEADER_START.att, def: LEADER_START.def, ins: LEADER_START.ins,
-    skills: {}, mol: [], army: army || [], plan: null
+    skills: {}, picks: [], mol: [], army: army || [], plan: null
   };
   l.mp = leaderMaxMp(l);
   return l;
@@ -62,7 +62,7 @@ function newGame({ kingdom, difficulty, chapter = 1, seed } = {}) {
     stock: {}, o2: ch.o2Start, o2Week: { photo: 0, breath: 0 }, o2Last: null, lastDay: null,
     evo: {}, bp: { known: ['glucose'], assembled: [], store: {} },
     atlas: {}, hints: {}, battle: null, result: null,
-    cheated: false, stats: { steps: 0, captured: 0, blueprints: 0, snow: 0 }
+    cheated: false, stats: { steps: 0, captured: 0, blueprints: 0, snow: 0, battles: 0, won: 0, lost: 0 }
   };
   for (let y = 0; y < md.h; y++) for (let x = 0; x < md.w; x++) {
     G.map.b.push(BIOME_BY_LETTER[md.rows[y][x]] || 'rock');
@@ -106,7 +106,8 @@ function newGame({ kingdom, difficulty, chapter = 1, seed } = {}) {
 function loadGame(obj) {
   G = obj;
   if (!G.stats) G.stats = {};
-  for (const l of G.leaders) if (l.plan === undefined) l.plan = null;
+  for (const l of G.leaders) { if (l.plan === undefined) l.plan = null; if (!l.picks) l.picks = []; }
+  if (G.battle === undefined) G.battle = null;
   if (!G.o2Week) G.o2Week = { photo: 0, breath: 0 };
   if (G.o2Last === undefined) G.o2Last = null;
   if (G.lastDay === undefined) G.lastDay = null;

@@ -7,7 +7,9 @@
 // creatures, the science mode Advanced), the molecule card, the planet O₂ card and the menu; the blueprint pop-up on the
 // map, the Blueprint Book (at the start, with every blueprint), the assembly screen (empty, half filled, a wrong
 // piece, Basic and Advanced, finished by a real touch drag, the big molecules built from blocks) and the Leader card
-// with its artifact molecules. A steps file for tools/cdp.js
+// with its artifact molecules; the battle (session 4): the confirm card, the field at the start, a swim marked by a
+// real tap, the attack preview with its pH reason, an instinct refused for want of Sugar, the auto battle mid-way,
+// the result of a win and of a loss (quick battle) and the skill choice. A steps file for tools/cdp.js
 // (docs/testing.md); it starts from a clean save of this game only (kingdomsOfLife.* keys). Look at every PNG.
 //
 //   node --experimental-websocket tools/cdp.js kingdoms-of-life/tools/shots.js <out-dir>
@@ -15,7 +17,7 @@
 
 const PICK = process.env.SHOTS ? process.env.SHOTS.split(',') : null;
 
-module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send }) => {
+module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) => {
   // a line that threw in the page is printed, never passed over
   const ev = async (js) => { const r = await ev0(js); if (typeof r === 'string' && r.startsWith('EXC')) log('ERROR ' + r + ' in: ' + js.slice(0, 80)); return r; };
   const want = (n) => !PICK || PICK.includes(n);
@@ -156,6 +158,55 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send }) => {
     await ev(`UI.open('leader', { l: selLeader() }); true`);
     await snap('card-leader-mol-' + lang);
     await scroll(2000); await snap('card-leader-mol-bottom-' + lang);
+    await ev(`UI.closeAll(); true`);
+  }
+
+  // ── session 4: the battle ──
+  // the Leader is put next to a neutral (the map's own walk is tested by tools/battle-check.js and the game)
+  const nextTo = (id) => `(() => { const n = G.neutrals.find((x) => x.id === '${id}'); const l = selLeader(); l.x = n.x - 1; l.y = n.y; reveal(l.x, l.y, 3); Camera.centerOn(l.x, l.y, true); Render.reset(); HUD.update(); return n.id; })()`;
+  const waitFor = async (js, ms) => { for (let t = 0; t < ms; t += 250) { if (await ev0(js) === true) return true; await sleep(250); } log('timeout: ' + js); return false; };
+  for (const lang of ['en', 'ru']) {
+    await fresh(lang);
+    await ev(nextTo('gLime'));
+    await ev(`UI.open('fight', { n: G.neutrals.find((n) => n.id === 'gLime') }); true`);
+    await snap('battle-confirm-' + lang);
+    await ev(`document.querySelector('#win [data-act=fight]').click(); true`);
+    await sleep(500);
+    await snap('battle-field-' + lang);
+    // a real tap on a green hex two swims away: the hex is marked, a second tap would swim there
+    const p = await ev0(`(() => { const B = G.battle, s = stackById(B, B.active), r = reachOf(B, s); const i = r.dist.findIndex((d) => d === 2); const h = hexOf(i); const c = BattleRender.centre(h.c, h.r); return [Math.round(c.x), Math.round(c.y)]; })()`);
+    await tap(p[0], p[1]);
+    await snap('battle-swim-' + lang);
+    // an instinct with no Sugar in the store: the refusal names the figure and the Algae Garden
+    await ev(`G.stock.sugar = 0; HUD.update(); BattleUI.instinct(instinctsOf(G.battle)[0].id); true`);
+    await snap('battle-refusal-' + lang);
+    await ev(`G.stock.sugar = 20; document.querySelector('#battle [data-act=auto]').click(); true`);
+    await sleep(2600);
+    await snap('battle-auto-' + lang);
+    await waitFor(`UI.name === 'battleResult'`, 30000);
+    await snap('battle-win-' + lang);
+    await ev(`UI.close(); true`);
+    await sleep(300);
+    log('after the win: ' + await ev(`JSON.stringify({ win: UI.name, battle: !!G.battle, gLime: !!G.neutrals.find((n) => n.id === 'gLime'), level: selLeader().level })`));
+    await ev(`UI.closeAll(); true`);
+    // two new levels: the skill choice, and the level-3 instinct beside the first one in the next battle
+    await ev(`Cheats.levelUp(); Cheats.levelUp(); UI.open('skill', { l: selLeader() }); true`);
+    await snap('battle-skill-' + lang);
+    await ev(`UI.closeAll(); true`);
+    // the attack preview with a pH reason: formic acid makes the first round acidic, the reef sponges are limestone;
+    // the reef stack is moved next to the active stack of the player
+    await ev(`(() => { grantMolecule('formicAcid'); equip(selLeader(), 'formicAcid'); for (const s of selLeader().army) s.n = Math.max(s.n, 10); return true; })()`);
+    await ev(nextTo('gReef'));
+    await ev(`BattleUI.begin(G.neutrals.find((n) => n.id === 'gReef')); true`);
+    await waitFor(`!!G.battle && stackById(G.battle, G.battle.active).side === 'p' && !BattleRender.busy()`, 8000);
+    await ev(`(() => { const B = G.battle, s = stackById(B, B.active), t = B.stacks.find((x) => x.side === 'n' && x.n > 0); t.c = s.c + 1; t.r = s.r; BattleUI.refresh(); BattleUI.previewAttack(t.id); return true; })()`);
+    await snap('battle-preview-' + lang);
+    await ev(`(() => { BattleUI.leave(); G.battle = null; return true; })()`);
+    // a loss: a quick battle against the strong far guard
+    await ev(nextTo('gEq2'));
+    await ev(`BattleUI.begin(G.neutrals.find((n) => n.id === 'gEq2'), true); true`);
+    await sleep(300);
+    await snap('battle-loss-' + lang);
     await ev(`UI.closeAll(); true`);
   }
 };

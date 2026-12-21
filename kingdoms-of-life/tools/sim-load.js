@@ -8,7 +8,7 @@
 //   const ctx = require('./sim-load')();
 //   ctx.run("newGame({ kingdom: 'sea', difficulty: 'hard', seed: 1 }); endDay(); G.stock");
 //
-// Used by tools/data-check.js, tools/map-check.js, tools/economy-check.js, tools/blueprint-check.js and (later) tools/battle-check.js and tools/bot.js.
+// Used by tools/data-check.js, tools/map-check.js, tools/economy-check.js, tools/blueprint-check.js tools/battle-check.js and (later) tools/bot.js.
 
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.resolve(__dirname, '..');
@@ -20,7 +20,8 @@ const FILES = [
   'data/lang-ru.js',
   'core/utils.js', 'core/rng.js', 'core/events.js', 'core/i18n.js', 'core/storage.js',
   'sim/state.js', 'sim/map.js', 'sim/habitat.js', 'sim/army.js', 'sim/path.js', 'sim/leader.js', 'sim/economy.js',
-  'sim/processes.js', 'sim/colony.js', 'sim/blueprints.js', 'sim/save.js', 'sim/cheats.js'
+  'sim/processes.js', 'sim/colony.js', 'sim/blueprints.js', 'sim/hex.js', 'sim/combat.js', 'sim/battleai.js', 'sim/instincts.js',
+  'sim/battle.js', 'sim/save.js', 'sim/cheats.js'
 ];
 
 function load() {

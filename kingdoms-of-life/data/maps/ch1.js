@@ -90,20 +90,21 @@ const MAP_CH1 = {
     { id: 'lair', t: 'lair', x: 28, y: 20 }
   ],
   neutrals: [
-    // near the start: weaker than the starting army
-    { id: 'gLime', x: 10, y: 9, army: [{ u: 'jellyfish', n: 10 }], guards: 'srcLime' },
-    { id: 'gUp', x: 14, y: 7, army: [{ u: 'hallucigenia', n: 30 }], guards: 'srcUp' },
-    { id: 'gCold1', x: 11, y: 2, army: [{ u: 'hallucigenia', n: 25 }], guards: 'siteCold1' },
-    { id: 'gChitin', x: 4, y: 4, army: [{ u: 'jellyfish', n: 14 }], guards: 'bpChitin' },
-    { id: 'gMud2', x: 15, y: 19, army: [{ u: 'bacteriophage', n: 40 }], guards: 'siteMud2' },
-    { id: 'gAdren', x: 4, y: 21, army: [{ u: 'hallucigenia', n: 40 }], guards: 'bpAdren' },
-    // the middle: about equal
-    { id: 'gNitro', x: 7, y: 19, army: [{ u: 'wiwaxia', n: 10 }], guards: 'srcNitro' },
-    { id: 'gVitA', x: 11, y: 13, army: [{ u: 'wiwaxia', n: 12 }], guards: 'bpVitA' },
+    // near the start: clearly weaker than the starting army of either kingdom (tools/battle-check.js; gLime is the
+    // tutorial's first battle)
+    { id: 'gLime', x: 10, y: 9, army: [{ u: 'jellyfish', n: 5 }], guards: 'srcLime' },
+    { id: 'gUp', x: 14, y: 7, army: [{ u: 'hallucigenia', n: 10 }], guards: 'srcUp' },
+    { id: 'gCold1', x: 11, y: 2, army: [{ u: 'hallucigenia', n: 10 }], guards: 'siteCold1' },
+    { id: 'gChitin', x: 4, y: 4, army: [{ u: 'jellyfish', n: 6 }], guards: 'bpChitin' },
+    { id: 'gMud2', x: 15, y: 19, army: [{ u: 'bacteriophage', n: 15 }], guards: 'siteMud2' },
+    { id: 'gAdren', x: 4, y: 21, army: [{ u: 'hallucigenia', n: 12 }], guards: 'bpAdren' },
+    // the middle: a hard fight for the starting army, easy once the Nests have grown
+    { id: 'gNitro', x: 7, y: 19, army: [{ u: 'wiwaxia', n: 6 }], guards: 'srcNitro' },
+    { id: 'gVitA', x: 11, y: 13, army: [{ u: 'wiwaxia', n: 7 }], guards: 'bpVitA' },
     { id: 'gReef', x: 13, y: 10, army: [{ u: 'stromatoporoid', n: 3 }], guards: 'siteReef' },
-    { id: 'gCold2', x: 17, y: 3, army: [{ u: 'jellyfish', n: 18 }], guards: 'siteCold2' },
-    { id: 'gMud1', x: 9, y: 18, army: [{ u: 'wiwaxia', n: 14 }], guards: 'siteMud1' },
-    { id: 'gDna', x: 13, y: 16, army: [{ u: 'stromatoporoid', n: 4 }], guards: 'bpDna' },
+    { id: 'gCold2', x: 17, y: 3, army: [{ u: 'jellyfish', n: 8 }], guards: 'siteCold2' },
+    { id: 'gMud1', x: 9, y: 18, army: [{ u: 'wiwaxia', n: 8 }], guards: 'siteMud1' },
+    { id: 'gDna', x: 13, y: 16, army: [{ u: 'stromatoporoid', n: 3 }], guards: 'bpDna' },
     // farther: stronger
     { id: 'gPhos', x: 21, y: 14, army: [{ u: 'seaScorpion', n: 8 }], alt: [{ u: 'arandaspis', n: 8 }], guards: 'srcPhos' },
     { id: 'gDepths1', x: 18, y: 8, army: [{ u: 'seaScorpion', n: 9 }], alt: [{ u: 'arandaspis', n: 9 }], guards: 'siteDepths1' },

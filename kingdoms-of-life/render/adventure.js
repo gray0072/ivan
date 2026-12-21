@@ -7,7 +7,8 @@
 // offscreen canvas (GROUND_CACHE_PX a tile) and the fog in a small one (FOG_CACHE_PX a tile, drawn smoothed); a frame
 // is drawn only when something changed (Render.dirty()), never at rest. The device pixel ratio is at most MAX_DPR. On
 // a phone the caches are released while the page is hidden and the canvas is tested (and replaced if dead) when it
-// comes back (docs/mobile.md). Used by game.js; reads G, Camera and the art/ drawings.
+// comes back (docs/mobile.md). While Render.scene is set (a battle, render/battle.js) the frame draws that scene instead
+// of the map. Used by game.js; reads G, Camera and the art/ drawings.
 
 const Render = (() => {
   let cv = null, ctx = null, dpr = 1;
@@ -17,6 +18,7 @@ const Render = (() => {
   const anim = {};               // leader id → { fx, fy, t0 } while a step is animated
   let onFrame = null;            // game.js: called each frame (the step animation's driver)
   let flash = null;              // { x, y, t0 }: the ring of a tapped tile
+  let scene = null;              // a battle (render/battle.js): { draw(ctx, now) → more } replaces the map while set
 
   const FOG = '#0a1422';
   const BIOME_LINE = 'rgba(10,25,40,0.35)';
@@ -126,6 +128,13 @@ const Render = (() => {
   function frame(now) {
     pending = 0;
     if (!cv || !G) return;
+    if (scene) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      let busy = scene.draw(ctx, now);
+      if (onFrame && onFrame(now)) busy = true;
+      if (busy) dirty();
+      return;
+    }
     let more = Camera.update(now);
     if (onFrame && onFrame(now)) more = true;
     for (const id in anim) if (now - anim[id].t0 < STEP_MS) more = true; else delete anim[id];
@@ -301,6 +310,7 @@ const Render = (() => {
 
   return {
     init, resize, dirty, reset, release, restore, step, stepping, tapRing, invalidatePath,
-    set onFrame(f) { onFrame = f; }, get canvas() { return cv; }
+    set onFrame(f) { onFrame = f; }, get canvas() { return cv; },
+    set scene(s) { scene = s; dirty(); }, get scene() { return scene; }
   };
 })();

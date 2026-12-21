@@ -40,6 +40,8 @@ const Cards = (() => {
       '<span class="cost">' + tr('{n} move points', { n: Txt.mp(p.total) }) + ' · ' + when + '</span></div>';
   }
   const goActions = { go: (b) => { UI.close(); Play.goTo(+b.dataset.x, +b.dataset.y); } };
+  // is the selected Leader next to this neutral (a battle can start)
+  function near(n) { const l = selLeader(); return Math.max(Math.abs(l.x - n.x), Math.abs(l.y - n.y)) <= 1; }
 
   // ── an object ──
   UI.views.object = ({ obj }) => {
@@ -92,9 +94,10 @@ const Cards = (() => {
     if (guard) {
       const st = strengthOf(guard, selLeader());
       decision = line(tr('Guarded by {name}: about {n}, {word}.', { name: Txt.unit(guard.army[0].u), n: aboutCount(armyCount(guard.army)), word: tr(st.full) }), 'warn') +
-        (guard.boss ? '' : goBlock(guard.x, guard.y, tr('Go next to the guard'))) + grey(tr('Battles come in a later version.'));
+        (near(guard) ? '<div class="decide"><button class="btn primary" data-act="fight">' + tr('Fight the guard') + '</button></div>' : goBlock(guard.x, guard.y, tr('Go next to the guard')));
     }
-    return { html: head(p, title, sub) + decision + body, actions: goActions, onOpen: drawPics };
+    const acts = Object.assign({ fight: () => UI.open('fight', { n: guard }) }, goActions);
+    return { html: head(p, title, sub) + decision + body, actions: acts, onOpen: drawPics };
   };
 
   // ── a neutral ──
@@ -107,9 +110,8 @@ const Cards = (() => {
     else if (n.hunter) body += line(n.active ? tr('A hunter: it roams towards your sources and settlements.') : tr('A hunter: it starts to roam in week {n}.', { n: HUNTER_START_WEEK }), 'warn');
     if (guarded) body += line(tr('Guards: {what}.', { what: guarded.t === 'source' ? tr(SOURCE_KINDS[guarded.kind].name) : guarded.t === 'blueprint' ? tr('Blueprint: {name}', { name: Txt.mol(guarded.mol) }) : tr(OBJECT_TYPES[guarded.t].name) }));
     body += line(tr(u.fact), 'fact');
-    body += grey(tr('Battles come in a later version.'));
-    const go = n.boss ? '' : goBlock(n.x, n.y, tr('Go next to it'));
-    return { html: head(p, Txt.unit(n.army[0].u), Txt.biome(biomeAt(n.x, n.y))) + go + body, actions: goActions, onOpen: drawPics };
+    const go = near(n) ? '<div class="decide"><button class="btn primary" data-act="fight">' + tr('Fight') + '</button></div>' : goBlock(n.x, n.y, tr('Go next to it'));
+    return { html: head(p, Txt.unit(n.army[0].u), Txt.biome(biomeAt(n.x, n.y))) + go + body, actions: Object.assign({ fight: () => UI.open('fight', { n }) }, goActions), onOpen: drawPics };
   };
 
   // ── a biome (long press on a tile) ──
@@ -150,16 +152,19 @@ const Cards = (() => {
     const p = pic((c, s) => Art.leader(G.kingdom, c, s / 2, s / 2 + 2, s * 0.95));
     const col = colonyAt(l.x, l.y);
     let html = head(p, esc(tr(l.name)), tr('{kingdom} · level {n}', { kingdom: tr(KINGDOMS[G.kingdom].name), n: l.level }));
-    html += BlueprintUI.leaderTop(l);
+    if (l.picks && l.picks.length) html += '<div class="decide best"><span class="lead">' + tr('A new level: choose a skill.') + '</span><button class="btn primary" data-act="skill">' + tr('Choose a skill') + '</button></div>';
+    else html += BlueprintUI.leaderTop(l);
     const sight = leaderBonus(l, 'sight');
     html += '<div class="stats">' + stat('Attack', l, 'att') + stat('Defence', l, 'def') + stat('Instinct', l, 'ins') +
       '<span>' + tr('Move') + ' <b>' + Txt.mp(l.mp) + ' / ' + leaderMaxMp(l) + '</b></span>' +
       (sight ? '<span>' + tr('Sight') + ' <b>' + LEADER_SIGHT + '</b><small class="ok"> +' + sight + '</small></span>' : '') +
       '<span>' + tr('Experience') + ' <b>' + l.exp + ' / ' + (LEADER_EXP[l.level] || '—') + '</b></span></div>';
-    html += '<h3>' + tr('Army') + '</h3>' + armyHtml(l.army);
+    const sk = Object.keys(l.skills).filter((k) => l.skills[k]);
+    if (sk.length) html += line(tr('Skills: {list}.', { list: sk.map((k) => tr(SKILLS[k].name) + ' ' + ['I', 'II', 'III'][l.skills[k] - 1]).join(', ') }));
+    html += '<h3>' + tr('Army') + '</h3>' + (l.army.length ? armyHtml(l.army) : line(tr('No army: hire creatures in the capital.'), 'warn'));
     html += BlueprintUI.leaderMolecules(l);
     if (col) html += '<div class="decide"><button class="btn" data-act="capital">' + tr('Open the capital') + '</button></div>';
-    return { html, actions: Object.assign({ capital: () => UI.open('colony', { col }) }, BlueprintUI.leaderActions(l, data)), onOpen: drawPics };
+    return { html, actions: Object.assign({ capital: () => UI.open('colony', { col }), skill: () => UI.open('skill', { l, back: { name: 'leader', data } }) }, BlueprintUI.leaderActions(l, data)), onOpen: drawPics };
   };
 
   // ── the catastrophe: what will happen to each biome ──

@@ -8,7 +8,9 @@
 // at the bottom (TOAST_MS), at most three at once; the same text again only renews it. Space / Enter press the
 // window's [data-default] button — always a safe one (rule 10) — else go back. A window opened with
 // data.back = { name, data } returns there when it is closed (the close button, Esc, UI.back()): the assembly screen
-// back to the colony or the Blueprint Book. A button of a pop-up closes the pop-up before its action runs.
+// back to the colony or the Blueprint Book. A view's onClose runs when its window is closed (not when another window
+// replaces it): the battle result leaves the battle field that way. A button of a pop-up closes the pop-up before its
+// action runs.
 // Used by every ui/ file and game.js.
 
 const UI = (() => {
@@ -39,7 +41,7 @@ const UI = (() => {
     if (top) win.querySelector('.body').scrollTop = top;
     wire(win, Object.assign({}, v.actions || {}, { close: back }));
     win.hidden = false;
-    current = { name, data, back: data && data.back, refresh: () => open(name, data, true) };
+    current = { name, data, back: data && data.back, onClose: v.onClose, refresh: () => open(name, data, true) };
     if (v.onOpen) v.onOpen(win);
     GameEvents.emit('uiOpen', { name });
   }
@@ -48,8 +50,10 @@ const UI = (() => {
     const win = $('win');
     if (!current) return;
     win.hidden = true; win.innerHTML = '';
+    const was = current;
     current = null;
     GameEvents.emit('uiClose', {});
+    if (was.onClose) was.onClose();
     setTimeout(flush, 0);
   }
 

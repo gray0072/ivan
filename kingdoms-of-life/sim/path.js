@@ -6,7 +6,7 @@
 // over seen tiles; a neutral's tile is never entered; a neutral's zone may be entered, but the move ends there (and
 // from inside a zone a Leader can only step out of it). Each step is marked with the day it is walked: day 0 is today
 // (the Leader's move points left), then a full day's points each. An object a neutral guards is not entered until the
-// guard is beaten (session 4): a path to it, like a path to a neutral, ends next to the guard. No DOM. Used by sim/leader.js, render/ and ui/.
+// guard is beaten in battle (sim/battle.js): a path to it, like a path to a neutral, ends next to the guard. No DOM. Used by sim/leader.js, render/ and ui/.
 
 const DIRS8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
@@ -18,7 +18,7 @@ function stepCost(leader, x, y, diag) {
 }
 
 // can a Leader stand on (x, y) on its way (passable, seen, no neutral, no other Leader, not an object whose guard
-// still stands: the guard must be beaten first — the battle comes in session 4)
+// still stands: the guard must be beaten in battle first, sim/battle.js)
 function walkable(leader, x, y) {
   if (!passable(x, y) || !isSeen(x, y) || neutralAt(x, y)) return false;
   const other = leaderAt(x, y);

@@ -7,7 +7,7 @@
 - **Touch** (a phone in landscape): a tap on a tile shows the path and what it costs, a second tap goes. A tap on a Leader, a colony or an object opens its card. A drag moves the map, two fingers pan and zoom. A long press gives a hint about an object or a biome.
 - **Buttons at the bottom:** End day, Next Leader, Blueprints, Atlas, Threat map, menu. The Start button turns on fullscreen on a phone.
 - **The menu** has the science mode (Basic / Advanced), saved in `kingdomsOfLife.settings.v1`.
-- **Battle:** a tap on a hex moves, a tap on an enemy attacks. The side to strike from depends on which part of the enemy was tapped; the damage forecast shows before the attack. Buttons: Wait, Defend, Instinct, Auto battle, Retreat.
+- **Battle:** a tap on a green hex marks it, a second tap swims there; a tap on an enemy shows the damage forecast with its reasons, a second tap (or Attack) strikes. The side to strike from depends on which part of the enemy was tapped. Buttons: the instincts (with their Sugar), Wait, Defend, Auto battle, Retreat (asks first). In battle Space / Enter do nothing.
 - **Molecule assembly:** balls are dragged onto places; a tap on a ball puts it into all matching places.
 - **Computer:** the mouse works as touch, the wheel zooms, the arrows move the map. Keys work by position on the keyboard and also in the Russian layout: **E** end day, **H** next Leader, **B** blueprints, **A** atlas, **T** threat map, **Esc** back / pause. In battle: **W** wait, **D** defend, **I** instinct, **Q** auto battle. In dialogs Space / Enter press the safe button and never one that spends resources ([docs/game-ui.md](../../docs/game-ui.md), rule 10).
 
@@ -50,7 +50,7 @@ Keyboard only, Shift + key, only on a page with `?cheats`. Each cheat shows a ba
 ## Saving
 
 - Keys: `kingdomsOfLife.game.v1` (the current game), `kingdomsOfLife.checkpoints.v1` (the start of each week and chapter), `kingdomsOfLife.progress.v1` (stars, atlas, completed chapters), `kingdomsOfLife.settings.v1` (science mode, mentor, hints), `kingdomsOfLife.difficulty`, `kingdomsOfLife.sound`, `kingdomsOfLife.lang`. All keys start with `kingdomsOfLife.`.
-- The game saves after every day and battle, on minimising and on closing. A game opened again shows **Continue**.
+- The game saves after every day, after every action in a battle (the battle itself is `G.battle`, so a game closed mid-battle goes on from the same turn), on minimising and on closing. A game opened again shows **Continue**.
 - Cloud saving comes later, per [docs/cloud-save.md](../../docs/cloud-save.md).
 
 ## Languages, app, graphics
@@ -85,12 +85,13 @@ kingdoms-of-life/
 ├── sim/     state.js, map.js (tiles, biomes, fog), path.js, leader.js, levels.js, colony.js, processes.js (atoms →
 │            molecules, planet O₂), settlement.js, habitat.js (who can live where), evolution.js (forms, variants,
 │            mutation of the week), molecules.js (blueprints, assembly check), economy.js (day, week, growth),
-│            objects.js, hunters.js, battle.js, combat.js (damage, pH, food chain), battleai.js, instincts.js,
+│            objects.js, hunters.js, hex.js (the battle field's grid), battle.js, combat.js (damage, pH, food
+│            chain), battleai.js, instincts.js,
 │            chapter.js (countdown, catastrophe, result), atlas.js, save.js, cheats.js
 ├── art/     units.js, leaders.js, molecules.js (ball models), objects.js, colony.js
 ├── render/  camera.js, adventure.js (map, fog, path, threat), battle.js
 ├── ui/      text.js, screens.js (start, Earth, kingdom choice), hud.js, colony.js, leader.js, blueprints.js,
-│            assembly.js (molecule assembly), battleui.js, atlas.js, results.js, mentor.js, dialogs.js, sounds.js
+│            assembly.js (molecule assembly), battle.js, atlas.js, results.js, mentor.js, dialogs.js, sounds.js
 ├── tools/   data-check.js, economy-check.js, battle-check.js, map-check.js, bot.js, shots.js, sim-load.js
 ├── docs/    balance.md (the bot's report)
 ├── README.md, README_RU.md, README_SV.md, icon.svg, icon-maskable.svg, PNG, manifest.webmanifest, sw.js, screenshot.png
@@ -101,12 +102,12 @@ kingdoms-of-life/
 | Tool | What it checks |
 |---|---|
 | `tools/data-check.js` | every formula and equation is balanced; the number of atoms in a molecule model equals its formula; each blueprint's assembly layout: every atom's bonds (inside its block, the links between blocks, the free chain bonds) equal its valence, the places add up to the formula, at most 16 atom and block places, the valences of one molecule's atoms are distinct (so the Advanced mode has one answer); a process recipe matches the formula's proportions; no creature appears before its era; in every kingdom levels 1–2 give ❄ and ⬇, and one form can get ⬇ ◌ (after the catastrophe all biomes are reachable); every creature, molecule and concept has an atlas card; every text has a Russian translation |
-| `tools/battle-check.js` | thousands of auto battles: level against level at equal price, kingdoms and variants against each other; report in `docs/balance.md` |
+| `tools/battle-check.js` | the battle rules one by one (turn order, damage and its multipliers, pH, the food chain, retaliation, shooting, the guard and the end of a battle); 2000 random battles (`--n N`) that all end; the auto battle and the quick battle give the same result, also with a save and load every 7 turns; every instinct and its refusals; Marine Snow, experience, the revived, a defeat; the chapter-1 table: each guard against the starting army of both kingdoms (wins, losses, the estimate ratio), the near guards clearly weaker, the ratio rising near → middle → far → equator, the far equator guard and the boss never beaten at the start, the way Upwelling → hire → DNA blueprint won. `--md` writes the table into `docs/balance.md`, `--quiet` prints only failures |
 | `tools/map-check.js` | prints each map as ASCII; every passable tile is reachable from the capital; the rim is rock; one thing a tile, all on water; every biome has a settlement site; a source of C, N and P, a C source near the capital; guards stand next to what they guard; the Lair holds the boss; warns about objects shut behind neutrals at the start (later: enough tolerable biomes to reach K + 1) |
 | `tools/economy-check.js` | plays the capital for 42 days on each difficulty (glycine on day 1, the Upwelling on day 2, the DNA link blueprint on day 3; `--lime` adds the Limestone Rock): assembles blueprints as their atoms come, builds the garden, the factory and the vault as soon as possible, then the next building, hires everything; prints per week the stock, O₂, what was made, what was short, the buildings, the army; fails when on Medium the first DNA comes after day 8 or a molecule of the chain is never made. Run it after changing a price, a capacity, the income or the starting stock |
 | `tools/blueprint-check.js` | every blueprint assembled from empty in the Basic and the Advanced mode through the functions of the assembly screen (a second tap on each tray piece, picking atoms by their bonds, tapping each place); every wrong piece on every place refused with an explanation that has a Russian text; paying exactly the cost; the refusals (not found, short of atoms, unfinished, twice); artifacts on the Leader and in the store, never two of the same, at most 4, take off / put on, `leaderBonus` |
 | `tools/bot.js` | plays the chapter without a browser on each difficulty: does it settle K biomes before the catastrophe, and with what margin |
-| `tools/shots.js` | screenshots of the screens at 873 × 393 (the Poco X3 Pro in landscape), in English and Russian, through `tools/cdp.js` ([docs/testing.md](../../docs/testing.md)): the start, the map, the cards, the colony window in six states (start, a few buildings, scrolled, short of Sugar, everything built with O₂ too low, Advanced), the molecule card, the O₂ card, the menu; the blueprint pop-up on the map, the Blueprint Book (at the start, with every blueprint), the assembly screen (empty, half filled, a wrong piece, Basic and Advanced, finished by a real touch drag, ATP and chitin from blocks, an artifact assembled, Vitamin A), the Leader card with four molecules |
+| `tools/shots.js` | screenshots of the screens at 873 × 393 (the Poco X3 Pro in landscape), in English and Russian, through `tools/cdp.js` ([docs/testing.md](../../docs/testing.md)): the start, the map, the cards, the colony window in six states (start, a few buildings, scrolled, short of Sugar, everything built with O₂ too low, Advanced), the molecule card, the O₂ card, the menu; the blueprint pop-up on the map, the Blueprint Book (at the start, with every blueprint), the assembly screen (empty, half filled, a wrong piece, Basic and Advanced, finished by a real touch drag, ATP and chitin from blocks, an artifact assembled, Vitamin A), the Leader card with four molecules; the battle (the confirm card, the field at the start, a swim marked by a real tap, an instinct refused for want of Sugar, the auto battle mid-way, the result of a win, the skill choice, the attack preview with its pH reason, the result of a quick battle lost) |
 
 ## Recipes
 
@@ -135,6 +136,10 @@ Lines for the browser console (or `ev()` in a `tools/cdp.js` steps file) that pu
 | Put the Leader on a tile | `const l = selLeader(); l.x = 20; l.y = 13; reveal(l.x, l.y, leaderSight(l)); Render.dirty()` |
 | A card | `UI.open('threat')`, `UI.open('stock')`, `UI.open('leader', { l: selLeader() })`, `UI.open('object', { obj: objectById('srcPhos') })`, `UI.open('neutral', { n: G.neutrals[0] })`, `UI.open('biome', { x: 13, y: 7 })` |
 | End days | `Play.endDay()` (in Node: `endDay()`) |
+| Next to a neutral | `const n = G.neutrals.find((x) => x.id === 'gLime'); const l = selLeader(); l.x = n.x - 1; l.y = n.y; reveal(l.x, l.y, 3); Render.reset()` |
+| The confirm card, a battle | `UI.open('fight', { n })`; `BattleUI.begin(n)` (the field), `BattleUI.begin(n, true)` (a quick battle and its result) |
+| In a battle | `BattleUI.previewAttack('n0')` (the forecast of an enemy stack), `BattleUI.instinct('rollUp')`, `document.querySelector('#battle [data-act=auto]').click()`; Shift+V wins it (`Cheats.winBattle()`) |
+| A battle in Node | `startBattle(selLeader(), n); bAuto(G.battle, 'p')` or `quickResolve()` → the result; `act({ t: 'move', to: hexIdx(2, 3) })`, `act({ t: 'attack', target: 'n0', from })`, `act({ t: 'instinct', id, target })`; `battleEstimate(selLeader(), n)` → `{ wins, runs, ratio, lossN }` |
 | Russian | `I18N.set('ru')` |
 | The Shift-key cheats | open the page with `?cheats` |
 | The sim in Node | `const ctx = require('./kingdoms-of-life/tools/sim-load')(); ctx.run("newGame({ kingdom: 'sea', difficulty: 'hard', seed: 1 }); endDay(); G.stock")` |
@@ -144,7 +149,7 @@ Lines for the browser console (or `ev()` in a `tools/cdp.js` steps file) that pu
 1. **Frame and map** (done). Chapter 1 data, the schematic map, camera, gestures, the Leader (path, movement, fog), atom sources, day and week, the start screen, saving, cheats, `tr()` and the Russian table.
 2. **Colony chemistry** (done). The capital screen (`ui/colony.js`), processes and the flow diagram (`sim/processes.js`), Sugar, Protein, DNA, planet O₂ and its week's balance, Nests, hiring, growth, the garrison, the Metabolism Exchange, the Leader Incubator (`sim/colony.js`), the science mode in the menu, `tools/economy-check.js`. Until session 3 a process building opens only through `Cheats.assembleKnown()` (Shift+Y): the colony window's best action at the start is "Assemble the glucose blueprint", and its button opens the blueprint's card ("comes in a later version").
 3. **Blueprints** (done). The Blueprint Book (`ui/blueprints.js`, key B, the HUD button with a dot, the menu, the Leader card), the assembly screen in two modes (`ui/assembly.js`: drag and tap, Undo / Clear, big molecules from ready-made blocks, the fact and the cost on completion), the placement rules and assembling (`sim/blueprints.js`), building molecules open their buildings, artifact molecules on the Leaders (4 slots, `leaderBonus`), the blueprint pop-up on the map, `tools/blueprint-check.js`.
-4. **Battle.** Field, turn order, damage, pH, food chain, instincts, neutral rules, auto battle and quick battle, Marine Snow; `battle-check.js`.
+4. **Battle** (done). The 9 × 7 hex field (`sim/hex.js`, `sim/battle.js`), turn order by Speed, move / attack / shoot / wait / defend / retreat, retaliation, damage with its reasons (`sim/combat.js`: Attack against Defence, pH, the food chain, shots), instincts paid with Sugar (`sim/instincts.js`), the neutrals' AI and the auto battle (`sim/battleai.js`), the quick battle and the estimate on the threat card, the end (losses, experience, a new level's skill choice, Marine Snow, Hydrogen peroxide, a defeat sends the Leader home); the field and its panel (`render/battle.js`, `ui/battle.js`), the confirm card from the map; `tools/battle-check.js`. Hunters still stand still until session 5.
 5. **Evolution and the era.** Variants, "who can live where", settlements, hunters, mutation of the week, catastrophe, result and stars, the Earth screen; atlas, mentors, tutorial; `bot.js`.
 6. **Microworld and polish.** The third kingdom, balance, phone, PWA, READMEs in three languages, the gallery card, screenshots.
 

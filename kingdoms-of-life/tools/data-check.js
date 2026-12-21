@@ -204,12 +204,12 @@ Object.values(D.STAT_NAMES).forEach(add);
 for (const c of Object.values(D.CHAPTERS)) { add(c.name); add(c.eraName); add(c.cat.name); add(c.cat.why); add(c.cat.fact); }
 for (const w of D.STRENGTH_WORDS) { add(w.word); add(w.full); }
 D.DIFFICULTIES.forEach((d) => add(d[0].toUpperCase() + d.slice(1)));
-// the refusals and ways out of sim/ (`refuse('…'`, `why: '…'`, the directions of sim/processes.js dirWord): ui/text.js
+// the refusals and ways out of sim/ (`refuse('…'`, the battle's `bRefuse('…'`, `why: '…'`, the directions of sim/processes.js dirWord): ui/text.js
 // Txt.why passes them through tr(), which tools/i18n-check.js cannot see
 const fs = require('fs'), path = require('path');
 for (const f of fs.readdirSync(path.join(load.root, 'sim'))) {
   const src = fs.readFileSync(path.join(load.root, 'sim', f), 'utf8');
-  for (const m of src.matchAll(/(?:refuse\(|why: )'((?:\\'|[^'])+)'/g)) add(m[1].replace(/\\'/g, "'"));
+  for (const m of src.matchAll(/(?:[rR]efuse\(|why: )'((?:\\'|[^'])+)'/g)) add(m[1].replace(/\\'/g, "'"));
   for (const m of src.matchAll(/'(to the (?:north|south|east|west)(?:-(?:east|west))?)'/g)) add(m[1]);
   for (const m of src.matchAll(/\? '((?:\\'|[^'])+\.)' : '((?:\\'|[^'])+\.)'/g)) { add(m[1]); add(m[2]); }
 }

@@ -88,3 +88,17 @@ The player's auto battle follows the same rules; it does not use instincts. **Qu
 ## Checks
 
 `tools/battle-check.js` runs thousands of auto battles: level against level at an equal price, every kingdom against every other, variants against base forms. The report goes to `docs/balance.md`.
+
+## The prototype (session 4): what was built differently
+
+- **Neutral groups.** A neutral stack is split on the field into up to `NEUTRAL_GROUPS` (3) stacks, one per `NEUTRAL_GROUP[level]` creatures (12 of level 1, 8 of level 2 …); the Master of the Era stays one stack. The player's stacks stand as they are in the army.
+- **Turn order:** a stack that waits acts at the end of the round, in the order the stacks waited. A level-1–2 Microworld stack brings back 10 % of its dead at the start of a round. A battle that lasts `BATTLE_MAX_ROUNDS` (40) rounds ends as a defeat.
+- **Moving and attacking:** a tap on a green hex marks it, a second tap swims there; a tap on an enemy shows the forecast, a second tap strikes. The forecast shows the two biggest multipliers with their reasons; the others count but are not listed (no "rest on a tap" yet).
+- **Damage:** Defend gives +30 % to the Defence part of the formula (Roll Up +60 % with that trait; the instinct Roll Up +100 %). The random roll is done for at most `ROLL_SAMPLE` (10) creatures and scaled, so big stacks do not cost time.
+- **Instincts:** Ambush works only on a stack that has not acted this round; Acid Burst hits enemies only (never the player's own stacks); Silt Cloud is refused when the enemy has no shooters. The auto battle uses no instincts.
+- **The neutrals' AI** (`sim/battleai.js`) follows the rules above; a stack also waits when it has not waited and an enemy still acts this round. The Master of the Era has no special ability yet (it cannot be beaten with the starting army anyway).
+- **The estimate** on the confirm card and the threat label: `ESTIMATE_RUNS` (3) quick battles with fixed seeds; their ratio (> 1: the neutral is stronger) comes from the Lanchester square law over the survivors. "Expected: victory, you lose about N of M" / "defeat" / "hard to say".
+- **Stepping out of the way:** a neutral that would lose every quick battle with ratio ≤ 1 / `FLEE_RATIO` swims away when the Leader comes next to it — never in the first battle of a game, never a stack that cannot move, never the Master of the Era.
+- **The result:** the button is **Continue** (and **Open the capital** after a defeat or a retreat). Instead of opening atlas cards (session 5) the window shows one fact line (pH, the food chain or cellular respiration) and marks it in `G.atlas`. No loot yet. A new Leader level offers a choice of two skills (`UI.views.skill`, also from the Leader card).
+- **A defeat or retreat:** the Leader goes to the capital with no army; the neutral keeps its survivors. Marine Snow (C and N from the dead creatures' protein) sinks on the neutral's tile after a victory.
+- **Map counts:** the chapter-1 guard numbers were tuned with `tools/battle-check.js` so the near guards are clearly weaker than the starting army of both kingdoms and the way Upwelling → hire → DNA blueprint is won.

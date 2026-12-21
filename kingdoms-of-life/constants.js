@@ -96,10 +96,35 @@ const TIER_TEMPLATE = {
 };
 const O2_NEED = { 4: 12, 5: 13 };       // % planet O₂ a large creature of the level needs
 
-// ── battle (session 4; here so the data tables can name them) ──
-const BATTLE_W = 9, BATTLE_H = 7;
+// ── battle (spec/battle.md; sim/battle.js, sim/combat.js, sim/battleai.js, sim/instincts.js) ──
+const BATTLE_W = 9, BATTLE_H = 7;       // hexes of the field: columns, rows
 const EXP_DIV = 2;                      // experience = the beaten's total Health ÷ this
 const SHOTS_DEFAULT = 8;
+const ATT_DEF_STEP = 0.05;              // damage × (1 + this × (Attack − Defence)) …
+const ATT_DEF_MIN = 0.3, ATT_DEF_MAX = 3;   // … kept within these
+const ROLL_SAMPLE = 10;                 // a stack of more creatures rolls this many damages and scales them (as HMM3)
+const DEFEND_PCT = 30;                  // Defend: + this % Defence until the stack's next turn
+const ROLLUP_DEFEND_PCT = 60;           // a creature that rolls up (trilobites) gets this instead
+const PH_MULT = 1.5;                    // acid on limestone, a base on acid
+const PH_NEUTRAL_MULT = 0.5;            // acid on a base: neutralised
+const FOOD_CHAIN_MULT = 1.25;           // an attack on the link one step lower (from week FOOD_CHAIN_WEEK)
+const SHOOT_NEAR_MULT = 0.5;            // a shooter with an enemy next to it
+const EAT_WHOLE_MULT = 1.5;             // an amoeba on a stack below half its Health
+const ANTI_MICRO_MULT = 2;              // a bacteriophage on Microworld
+const NOTOL_SPEED = -1, NOTOL_DEF = -2; // a stack in a biome it cannot live in (spec/evolution.md › Travel)
+const REGEN_SHARE = 0.1;                // a starfish regrows this share of its stack's starting Health each turn
+const LUNGE_EVERY = 3;                  // the Master of the Era lunges across the whole field every N rounds
+const BATTLE_MAX_ROUNDS = 40;           // a battle not over by then ends as a retreat (two stacks that cannot reach)
+// a neutral's stack is split into groups on the field: about this many creatures a group by tier, at most NEUTRAL_GROUPS
+const NEUTRAL_GROUP = { 1: 12, 2: 8, 3: 4, 4: 3, 5: 2 };
+const NEUTRAL_GROUPS = 3;
+const DEPLOY_ROWS = { 1: [3], 2: [2, 4], 3: [1, 3, 5], 4: [0, 2, 4, 6], 5: [0, 1, 3, 5, 6] };   // rows of 1–5 stacks
+// obstacles on the field by biome: [min, max], placed from the battle's seed in columns 2–6 (corals, chimneys, stones)
+const BATTLE_OBSTACLES = { reef: [4, 6], smokers: [3, 5], equator: [1, 2], depths: [1, 3], default: [0, 2] };
+const ESTIMATE_RUNS = 3;                // quick battles on other seeds behind the strength word and the confirm card
+const FIRST_BATTLE_NO_FLEE = true;      // the first battle of a game is fought even against a very weak neutral
+const BATTLE_STEP_MS = 260;             // a stack's glide from hex to hex
+const BATTLE_AI_PAUSE_MS = 380;         // the pause before a neutral (or the auto battle) acts
 
 // ── input and camera ──
 const LONG_PRESS_MS = 550;              // a finger held still this long: the card of the tile

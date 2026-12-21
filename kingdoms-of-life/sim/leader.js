@@ -89,7 +89,7 @@ function visit(leader, obj) {
   return res;
 }
 
-// experience; each new level gives +1 to a stat (a skill choice comes with the battle session)
+// experience; each new level gives +1 to a stat and a choice of two skills (leader.picks, chosen with pickSkill)
 function gainExp(leader, n) {
   leader.exp += n;
   while (leader.level < LEADER_EXP.length && leader.exp >= LEADER_EXP[leader.level]) levelUp(leader);
@@ -98,8 +98,37 @@ function levelUp(leader) {
   leader.level++;
   const stat = Rng.pick(['att', 'def', 'ins']);
   leader[stat]++;
-  GameEvents.emit('levelUp', { leader, stat });
+  const pick = skillChoices(leader);
+  if (pick.length) (leader.picks = leader.picks || []).push(pick);
+  GameEvents.emit('levelUp', { leader, stat, pick });
   return stat;
+}
+
+// two skills to choose from at a new level (spec/adventure.md › Skills): the next level of one already taken and a
+// new one (two new ones at first; what is left when most are at their top level)
+function skillChoices(l) {
+  const queued = (l.picks || []).flat();
+  const lvl = (k) => (l.skills[k] || 0) + queued.filter((q) => q === k).length;
+  const up = Object.keys(SKILLS).filter((k) => l.skills[k] && lvl(k) < SKILLS[k].levels.length);
+  const fresh = Object.keys(SKILLS).filter((k) => !l.skills[k] && lvl(k) < SKILLS[k].levels.length);
+  const out = [];
+  if (up.length) out.push(Rng.pick(up));
+  while (out.length < 2) {
+    const left = fresh.filter((k) => !out.includes(k));
+    const more = left.length ? left : up.filter((k) => !out.includes(k));
+    if (!more.length) break;
+    out.push(Rng.pick(more));
+  }
+  return out;
+}
+// takes one of the skills offered at the oldest level not yet chosen → { ok } or a refusal
+function pickSkill(l, k) {
+  const pick = (l.picks || [])[0];
+  if (!pick || !pick.includes(k)) return { ok: false, why: 'This skill is not offered now.' };
+  l.picks.shift();
+  l.skills[k] = (l.skills[k] || 0) + 1;
+  GameEvents.emit('skill', { leader: l, skill: k, level: l.skills[k] });
+  return { ok: true, level: l.skills[k] };
 }
 
 // the next Leader (the tool button H): selects it and returns it

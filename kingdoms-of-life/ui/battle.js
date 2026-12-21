@@ -1,0 +1,434 @@
+'use strict';
+
+// Kingdoms of Life — the battle screens (spec/battle.md, docs/game-ui.md), phone first (873 × 393 in landscape):
+//   - the confirm card `fight` ({ n }): the neutral, the estimate of a few quick battles ("Expected: victory, you lose
+//     about 4 of 28"), then Fight / Quick battle / Back (Back is the keyboard default: rule 10); without an army or
+//     too far away, the refusal and its way out;
+//   - the battle itself: the field on the canvas (render/battle.js) and the side panel #battle: the order bar, who acts,
+//     the one line of what to do or the forecast of a tapped enemy ("Damage 12–18, killed: 2–3 · Strikes back 4–6"
+//     with the reasons: acid dissolves limestone × 1.5, a predator and its prey × 1.25 — the learning moment), the
+//     instinct buttons with their Sugar (a refusal names the figure and the way out), Wait, Defend, Auto, Retreat;
+//     a tap on a green hex marks it and a second tap swims there, a tap on an enemy shows the forecast (the side tapped
+//     picks the hex to strike from) and a second tap (or Attack) strikes; neutrals and the auto battle act by
+//     themselves after a short pause (sim/battleai.js);
+//   - the result window `battleResult` ({ res }): Continue first, who died on both sides, experience, Marine Snow,
+//     the revived, one fact line when pH, the food chain or an instinct mattered; and the skill choice `skill`.
+// Keys: W wait, D defend, I the first instinct, Q auto battle, Esc cancels a choice; Space / Enter never act in battle.
+// Used by game.js (tap, key, onFrame, resume) and ui/cards.js (the neutral and the guarded object open `fight`).
+
+const BattleUI = (() => {
+  let on = false, B = null;
+  let preview = null;      // { kind: 'move' | 'attack', hex, target, action, f }
+  let insMode = null;      // { id, stack } while an instinct waits for its target
+  let msg = null;          // { html, tone } — a refusal or a note in the info box
+  let askRetreat = false;
+  let aiAt = 0, wasBusy = false, pendingResult = null;
+  const $ = (id) => document.getElementById(id);
+
+  const activeStack = () => (B && B.active ? stackById(B, B.active) : null);
+  const myTurn = () => { const s = activeStack(); return !!(on && G.battle === B && s && s.side === 'p' && !B.auto && !B.over); };
+
+  // ── in and out ──
+  function begin(neutral, quick) {
+    const r = startBattle(selLeader(), neutral);
+    if (!r.ok) { UI.toast(Txt.why(r), 'warn'); return r; }
+    Save.save();
+    if (quick) {
+      const res = quickResolve();
+      Save.save();
+      HUD.update(); Render.reset();
+      UI.open('battleResult', { res, quick: true });
+      return r;
+    }
+    enter(G.battle);
+    return r;
+  }
+  function enter(b) {
+    B = b; on = true;
+    preview = null; insMode = null; msg = null; askRetreat = false; aiAt = 0; pendingResult = null;
+    UI.closeAll();
+    HUD.show(false);
+    $('battle').hidden = false;
+    BattleRender.show(B, viewState);
+    refresh();
+  }
+  function resume() { if (G && G.battle) enter(G.battle); }
+  function leave() {
+    on = false; B = null;
+    $('battle').hidden = true;
+    BattleRender.hide();
+    HUD.show(true);
+  }
+
+  // what the field shows now (render/battle.js)
+  function viewState() {
+    const out = { preview };
+    if (!myTurn() || BattleRender.busy()) return out;
+    const s = activeStack();
+    if (insMode) {
+      const I = INSTINCTS[insMode.id];
+      if (insMode.stack) out.pick = BattleUI.freeHexes();
+      else if (I.target === 'hex') out.pick = instinctTargets(B, insMode.id);
+      else out.pickStacks = instinctTargets(B, insMode.id);
+      return out;
+    }
+    out.reach = reachOf(B, s);
+    out.targets = B.stacks.filter((e) => e.n > 0 && e.side !== s.side && (canShoot(B, s, e) || attackHexes(B, s, e, out.reach).length)).map((e) => e.id);
+    return out;
+  }
+
+  // ── acting ──
+  function doAct(a) {
+    const r = act(a);
+    if (!r.ok) { msg = { html: Txt.why(r), tone: 'warn' }; refresh(); return r; }
+    preview = null; msg = null; askRetreat = false;
+    if (a.t !== 'instinct') insMode = null;
+    Save.save();
+    if (r.result) pendingResult = r.result;
+    refresh();
+    Render.dirty();
+    return r;
+  }
+
+  // called every frame of the scene: the neutrals and the auto battle act after a pause, the result waits for the
+  // animations
+  function onFrame(now) {
+    if (!on) return false;
+    const busy = BattleRender.busy();
+    if (busy) { wasBusy = true; return true; }
+    if (wasBusy) { wasBusy = false; refresh(); }
+    if (pendingResult) { const res = pendingResult; pendingResult = null; UI.open('battleResult', { res }); return false; }
+    if (!G.battle || G.battle !== B || B.over) return false;
+    const s = activeStack();
+    if (s && (s.side === 'n' || B.auto)) {
+      if (!aiAt) { aiAt = now + BATTLE_AI_PAUSE_MS; refresh(); }
+      if (now >= aiAt) {
+        aiAt = 0;
+        const r = autoTurn();
+        Save.save();
+        if (r.result) pendingResult = r.result;
+        refresh();
+      }
+      return true;
+    }
+    return false;
+  }
+
+  // ── taps on the field ──
+  function tap(x, y) {
+    if (!on) return;
+    if (UI.isOpen()) return;
+    if (!myTurn() || BattleRender.busy()) return;
+    const i = BattleRender.hexAtPoint(x, y);
+    askRetreat = false;
+    if (i < 0) { preview = null; refresh(); return; }
+    const h = hexOf(i), st = stackAt(B, h.c, h.r), s = activeStack();
+    if (insMode) { instinctTap(i, st); return; }
+    if (st && st.side !== s.side) { attackTap(st, x, y); return; }
+    if (st) {
+      preview = null;
+      msg = { html: stackLine(st), tone: '' };
+      refresh();
+      return;
+    }
+    const reach = reachOf(B, s);
+    if (reach.dist[i] > 0) {
+      if (preview && preview.kind === 'move' && preview.hex === i) { doAct({ t: 'move', to: i }); return; }
+      preview = { kind: 'move', hex: i, action: { t: 'move', to: i } };
+      msg = null;
+    } else {
+      preview = null;
+      msg = isObstacle(B, h.c, h.r) ? { html: tr('Nobody can swim through this.'), tone: 'warn' } :
+        { html: tr('Too far: {unit} swims {n} hexes a turn.', { unit: Txt.unit(s.u), n: speedOf(B, s) }), tone: 'warn' };
+    }
+    refresh();
+  }
+
+  function attackTap(t, x, y) {
+    const s = activeStack();
+    if (preview && preview.kind === 'attack' && preview.target === t.id) { doAct(preview.action); return; }
+    let action, f, hex = -1;
+    if (canShoot(B, s, t)) {
+      action = { t: 'shoot', target: t.id };
+      f = strikeForecast(B, s, t, { shot: true });
+    } else {
+      const reach = reachOf(B, s), hexes = attackHexes(B, s, t, reach);
+      if (!hexes.length) {
+        preview = null;
+        msg = { html: tr('Too far to attack: {unit} swims {n} hexes a turn.', { unit: Txt.unit(s.u), n: speedOf(B, s) }), tone: 'warn' };
+        refresh();
+        return;
+      }
+      // the side of the enemy that was tapped picks the hex to strike from
+      const own = hexIdx(s.c, s.r);
+      let best = hexes[0], bd = Infinity;
+      for (const i of hexes) { const h = hexOf(i), p = BattleRender.centre(h.c, h.r), d = (p.x - x) ** 2 + (p.y - y) ** 2 - (i === own ? BattleRender.L.R ** 2 * 0.3 : 0); if (d < bd) { bd = d; best = i; } }
+      action = { t: 'attack', target: t.id, from: best };
+      f = strikeForecast(B, s, t);
+      hex = best === own ? -1 : best;
+    }
+    preview = { kind: 'attack', target: t.id, hex, action, f };
+    msg = null;
+    refresh();
+  }
+
+  // the free hexes of the field (Jet Dash)
+  function freeHexes() {
+    const out = [];
+    for (let i = 0; i < BATTLE_W * BATTLE_H; i++) { const h = hexOf(i); if (hexFree(B, h.c, h.r)) out.push(i); }
+    return out;
+  }
+
+  // ── instincts ──
+  function instinctPress(id) {
+    preview = null; askRetreat = false;
+    if (B.auto) { msg = { html: tr('Stop the auto battle to use an instinct.'), tone: 'warn' }; refresh(); return; }
+    const can = canInstinct(B, id);
+    if (!can.ok) { msg = { html: Txt.why(can), tone: 'warn', go: can.go }; insMode = null; refresh(); return; }
+    const I = INSTINCTS[id];
+    if (I.target === 'own' || I.target === 'hex') {
+      insMode = { id, stack: null };
+      msg = { html: I.target === 'hex' ? tr('{name}: tap a hex.', { name: tr(I.name) }) : tr('{name}: tap one of your stacks.', { name: tr(I.name) }), tone: '' };
+      refresh();
+      return;
+    }
+    doAct({ t: 'instinct', id });
+    msg = { html: tr('{name}: done.', { name: tr(I.name) }), tone: 'ok' };
+    refresh();
+  }
+  function instinctTap(i, st) {
+    const I = INSTINCTS[insMode.id];
+    if (I.teleport && insMode.stack) { const id = insMode.id, sid = insMode.stack; insMode = null; doAct({ t: 'instinct', id, target: sid, to: i }); return; }
+    if (I.target === 'hex') { const id = insMode.id; insMode = null; doAct({ t: 'instinct', id, target: i }); return; }
+    if (!st || !instinctTargets(B, insMode.id).includes(st.id)) { msg = { html: tr('{name}: tap one of your stacks.', { name: tr(I.name) }), tone: 'warn' }; refresh(); return; }
+    if (I.teleport) { insMode.stack = st.id; msg = { html: tr('{name}: now tap a free hex.', { name: tr(I.name) }), tone: '' }; refresh(); return; }
+    const id = insMode.id;
+    insMode = null;
+    const r = doAct({ t: 'instinct', id, target: st.id });
+    if (r.ok) { msg = { html: tr('{name}: done.', { name: tr(I.name) }), tone: 'ok' }; refresh(); }
+  }
+
+  // ── the side panel ──
+  function stackLine(s) {
+    const u = UNITS[s.u];
+    const link = typeof s.link === 'number' ? tr('food chain link {n}', { n: s.link }) : s.link === 'D' ? tr('decomposer') : '';
+    return '<b>' + Txt.unit(s.u) + ' ×' + s.n + '</b> · ' + tr('Level {n}', { n: u.tier }) + '<br><small>' +
+      tr('Attack {a} · Defence {d} · Speed {s}', { a: s.att, d: s.def, s: speedOf(B, s) }) + ' · ' + bodyWord(s.body) + (link ? ' · ' + link : '') + '</small>';
+  }
+  function bodyWord(body) {
+    const w = { acidic: 'acidic body', neutral: 'neutral body', limestone: 'limestone body', alkaline: 'alkaline body' }[body] || 'neutral body';
+    return '<span class="phDot" style="background:' + BattleRender.PH_COLOR[body || 'neutral'] + '"></span>' + tr(w);
+  }
+  function range(a, b) { return a === b ? fmtNum(a) : fmtNum(a) + '–' + fmtNum(b); }
+
+  function forecastHtml(p) {
+    const t = stackById(B, p.target), f = p.f;
+    let html = '<p class="bFc"><b>' + (p.action.t === 'shoot' ? tr('Shoot {unit}', { unit: Txt.unit(t.u) }) : tr('Attack {unit}', { unit: Txt.unit(t.u) })) + '</b><br>' +
+      tr('Damage {d}, killed: {k}', { d: range(f.dmg.min, f.dmg.max), k: range(f.dmg.kills[0], f.dmg.kills[1]) }) + '<br>';
+    const s = activeStack();
+    if (f.ret) html += tr('Strikes back: {d}, killed: {k}', { d: range(f.ret.min, f.ret.max), k: range(f.ret.kills[0], f.ret.kills[1]) });
+    else if (p.action.t === 'shoot') html += '<span class="ok">' + tr('A shot gets no strike back.') + '</span>';
+    else if (hasTrait(s, 'noRetaliation')) html += '<span class="ok">' + tr('Grasping claws: it cannot strike back.') + '</span>';
+    else if (f.dmg.kills[0] >= t.n) html += '<span class="ok">' + tr('None of them will be left to strike back.') + '</span>';
+    else if (t.retal <= 0) html += '<span class="ok">' + tr('It has struck back this round already.') + '</span>';
+    html += '</p>';
+    const why = f.dmg.mult.slice(0, 2);
+    if (why.length) html += '<p class="bWhy">' + why.map((m) => '<span class="' + (m.x >= 1 ? 'up' : 'down') + '">' + esc(tr(m.why)) + ' × ' + fmtDec(m.x, 2) + '</span>').join('') + '</p>';
+    html += '<div class="bRow"><button class="btn primary" data-act="strike">' + (p.action.t === 'shoot' ? tr('Shoot') : tr('Attack')) + '</button>' +
+      '<button class="btn" data-act="cancel">' + tr('Cancel') + '</button></div>';
+    return html;
+  }
+
+  function refresh() {
+    if (!on) return;
+    const box = $('battle'), s = activeStack(), mine = myTurn();
+    box.style.width = (BattleRender.layout(window.innerWidth, window.innerHeight).panel - 8) + 'px';
+    // the order bar: who acts now and next
+    const list = B.over ? [] : upcoming(B, 7);
+    let html = '<div class="bOrder">' + list.map((o, k) => '<span class="bOrd ' + o.side + (k === 0 ? ' now' : '') + '">' +
+      Cards.pic((c, sz) => Art.unit(o.u, c, sz / 2, sz / 2, sz * 0.92, { flip: o.side === 'n' }), k === 0 ? 40 : 30) + '<b>' + o.n + '</b></span>').join('') +
+      '<span class="bRound">' + tr('Round {n}', { n: B.round }) + '</span></div>';
+    // who acts, and what to do now (or the forecast, a refusal, a question)
+    html += '<div class="bInfo">';
+    if (s && !B.over) {
+      const who = Txt.unit(s.u) + ' ×' + s.n;
+      html += '<p class="bWho ' + s.side + '">' + (s.side === 'n' ? tr('{who} is acting…', { who }) : B.auto ? tr('Auto battle: {who}', { who }) : tr('Your turn: {who}', { who })) + '</p>';
+    }
+    if (askRetreat) {
+      html += '<p class="warn">' + tr('Retreat? Your Leader swims back to the capital without its army.') + '</p>' +
+        '<div class="bRow"><button class="btn danger" data-act="retreatYes">' + tr('Retreat') + '</button><button class="btn" data-act="cancel">' + tr('Cancel') + '</button></div>';
+    } else if (mine && preview && preview.kind === 'attack') html += forecastHtml(preview);
+    else if (mine && preview && preview.kind === 'move') {
+      html += '<p>' + tr('Tap the marked hex again to swim there.') + '</p><div class="bRow"><button class="btn primary" data-act="swim">' + tr('Swim') + '</button><button class="btn" data-act="cancel">' + tr('Cancel') + '</button></div>';
+    } else if (msg) {
+      html += '<p class="' + (msg.tone || '') + '">' + msg.html + '</p>';
+      if (insMode) html += '<div class="bRow"><button class="btn" data-act="cancel">' + tr('Cancel') + '</button></div>';
+    } else if (mine) {
+      html += '<p class="lead">' + (speedOf(B, s) > 0 ? tr('Tap a green hex to swim, or a red-ringed enemy to see the attack.') : tr('It cannot swim: attack an enemy next to it, or defend.')) + '</p>';
+    }
+    html += '</div>';
+    // the buttons: instincts, Wait, Defend, Auto, Retreat
+    html += '<div class="bBtns">';
+    const ins = B.lead ? instinctsOf(B) : [];
+    // two open instincts stand side by side; an odd last one takes the whole row
+    const open = ins.filter((x) => x.open);
+    for (const [k, it] of open.entries()) {
+      const can = canInstinct(B, it.id), cost = instinctCost(B, it.id);
+      html += '<button class="btn ins' + (k === open.length - 1 && k % 2 === 0 ? ' wide' : '') + (can.ok && mine ? '' : ' off') + '" data-act="ins" data-id="' + it.id + '"' + (insMode && insMode.id === it.id ? ' aria-pressed="true"' : '') + '>' +
+        esc(tr(it.ins.name)) + ' <span class="cost">' + cost + '&nbsp;🍬</span></button>';
+    }
+    const dis = mine ? '' : ' disabled';
+    html += '<button class="btn" data-act="wait"' + (mine && !s.waited ? '' : ' disabled') + '>' + tr('Wait') + '</button>' +
+      '<button class="btn" data-act="defend"' + dis + '>' + tr('Defend') + '</button>' +
+      '<button class="btn' + (B.auto ? ' on' : '') + '" data-act="auto"' + (B.over ? ' disabled' : '') + '>' + (B.auto ? tr('Stop auto') : tr('Auto battle')) + '</button>' +
+      '<button class="btn" data-act="retreat"' + (B.over || B.auto ? ' disabled' : '') + '>' + tr('Retreat') + '</button>';
+    html += '</div>';
+    // the Sugar in the store and the next instinct: left out while the info box asks something (the forecast, a swim,
+    // the retreat), so the panel fits the phone's height without scrolling
+    const locked = ins.find((x) => !x.open);
+    if (!askRetreat && !(mine && preview)) html += '<p class="bSugar">' + tr('Sugar in the store: {n}', { n: fmtNum(G.stock.sugar) }) + '&nbsp;🍬</p>';
+    if (locked && !askRetreat && !(mine && preview)) html += '<p class="grey bLocked">' + tr('{name} — from Leader level {n}', { name: tr(locked.ins.name), n: locked.ins.level }) + '</p>';
+    box.innerHTML = html;
+    Cards.drawPics(box);
+    Render.dirty();
+  }
+
+  const actions = {
+    strike: () => { if (preview && preview.action) doAct(preview.action); },
+    swim: () => { if (preview && preview.action) doAct(preview.action); },
+    cancel: () => { preview = null; insMode = null; msg = null; askRetreat = false; refresh(); },
+    wait: () => { if (myTurn()) doAct({ t: 'wait' }); },
+    defend: () => { if (myTurn()) doAct({ t: 'defend' }); },
+    auto: () => { if (!B || B.over) return; B.auto = !B.auto; preview = null; insMode = null; msg = null; aiAt = 0; Save.save(); refresh(); },
+    retreat: () => { if (myTurn() || (B && !B.over && !B.auto)) { askRetreat = true; preview = null; insMode = null; refresh(); } },
+    retreatYes: () => { askRetreat = false; doAct({ t: 'retreat' }); },
+    ins: (b) => { if (myTurn()) instinctPress(b.dataset.id); else { msg = { html: tr('Wait for the turn of your side.'), tone: 'warn' }; refresh(); } }
+  };
+
+  function key(e) {
+    if (!on) return false;
+    if (UI.isOpen()) return false;
+    const k = e.code;
+    if (k === 'Escape') { actions.cancel(); return true; }
+    if (k === 'Space' || k === 'Enter' || k === 'NumpadEnter') return true;   // never acts in battle (rule 10)
+    if (e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return false;
+    if (k === 'KeyW') actions.wait();
+    else if (k === 'KeyD') actions.defend();
+    else if (k === 'KeyQ') actions.auto();
+    else if (k === 'KeyI') { const it = B.lead && instinctsOf(B).find((x) => x.open); if (it && myTurn()) instinctPress(it.id); }
+    else return false;
+    return true;
+  }
+
+  // the boot: the panel's buttons
+  function init() {
+    $('battle').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-act]');
+      if (!b || b.disabled) return;
+      const f = actions[b.dataset.act];
+      if (f) f(b);
+    });
+    window.addEventListener('resize', () => { if (on) refresh(); });
+    // Shift+V: the battle was won by the cheat
+    GameEvents.on('battleCheat', ({ result }) => { if (on) { BattleRender.skip(); pendingResult = result; Render.dirty(); } });
+  }
+
+  return { init, begin, resume, leave, tap, key, onFrame, refresh, freeHexes, get on() { return on; }, get battle() { return B; },
+    // for tools/shots.js: the attack preview of an enemy stack, tapped in its middle
+    previewAttack(id) { const t = stackById(B, id); if (!t) return false; const p = BattleRender.centre(t.c, t.r); attackTap(t, p.x - BattleRender.L.R * 0.6, p.y); return true; },
+    instinct: instinctPress };
+})();
+
+// ── the confirm card: fight, quick battle or back ──
+UI.views.fight = ({ n }) => {
+  const l = selLeader(), can = canFight(l, n);
+  const p = Cards.pic((c, s) => Art.unit(n.army[0].u, c, s / 2, s / 2, s * 0.9, { flip: true }));
+  const u = UNITS[n.army[0].u];
+  let html = '<div class="cardHead">' + p + '<div><h2>' + Txt.unit(n.army[0].u) + ' · ' + tr('about {n}', { n: aboutCount(armyCount(n.army)) }) + '</h2><p class="sub">' +
+    tr('Level {n}', { n: u.tier }) + ' · ' + Txt.biome(biomeAt(n.x, n.y)) + '</p></div></div>';
+  const actions = {
+    fight: () => { UI.close(); BattleUI.begin(n, false); },
+    quick: () => { UI.close(); BattleUI.begin(n, true); },
+    capital: () => UI.open('colony', { col: capital() }),
+    go: () => { UI.close(); Play.goTo(n.x, n.y); }
+  };
+  if (!can.ok) {
+    html += '<p class="warn">' + Txt.why(can) + '</p><div class="decide">' +
+      (can.go && can.go.kind === 'colony' ? '<button class="btn primary" data-act="capital">' + tr('Open the capital') + '</button>' : '') +
+      (can.go && can.go.kind === 'tile' ? '<button class="btn primary" data-act="go">' + tr('Go next to it') + '</button>' : '') +
+      '<button class="btn" data-act="close" data-default>' + tr('Back') + '</button></div>';
+  } else {
+    const st = strengthOf(n, l), e = st.est;
+    const exp = e.wins === e.runs ? tr('Expected: victory. You lose about {n} of {m}.', { n: e.lossN, m: e.count }) :
+      e.wins === 0 ? tr('Expected: defeat. They are stronger than your army.') : tr('Hard to say: you win {w} of {r} tries.', { w: e.wins, r: e.runs });
+    html += '<p class="tone-' + st.tone + '"><b>' + exp + '</b></p>';
+    html += '<div class="decide"><button class="btn primary" data-act="fight">' + tr('Fight') + '</button>' +
+      '<button class="btn" data-act="quick">' + tr('Quick battle') + '</button>' +
+      '<button class="btn" data-act="close" data-default>' + tr('Back') + '</button></div>';
+  }
+  const body = { acidic: 'acidic body', neutral: 'neutral body', limestone: 'limestone body', alkaline: 'alkaline body' }[u.body];
+  html += '<p>' + '<span class="phDot" style="background:' + BattleRender.PH_COLOR[u.body] + '"></span>' + tr(body) +
+    (typeof u.link === 'number' ? ' · ' + tr('food chain link {n}', { n: u.link }) : '') + '</p>';
+  const guarded = n.guards ? objectById(n.guards) : null;
+  if (guarded) html += '<p>' + tr('Guards: {what}.', { what: guarded.t === 'source' ? tr(SOURCE_KINDS[guarded.kind].name) : guarded.t === 'blueprint' ? tr('Blueprint: {name}', { name: Txt.mol(guarded.mol) }) : tr(OBJECT_TYPES[guarded.t].name) }) + '</p>';
+  if (n.boss) html += '<p class="warn">' + tr('The Master of the Era. Beat it for the ATP blueprint and a star.') + '</p>';
+  html += '<p class="fact">' + tr(u.fact) + '</p>';
+  return { html, actions, onOpen: Cards.drawPics };
+};
+
+// ── the result: decision first (Continue), then who died, experience, Marine Snow, one fact ──
+const BATTLE_FACTS = {
+  'acid dissolves limestone': 'Acid dissolves limestone: a drop of vinegar on chalk fizzes. Try it at home with an adult.',
+  'a base neutralises the acid': 'A base neutralises an acid: together they make water and a salt.',
+  'a base quenches the acid': 'A base neutralises an acid: together they make water and a salt.',
+  food: 'A food chain: algae → grazers → predators. A predator is stronger against the link below it.',
+  respiration: 'Muscles get their energy from cellular respiration: sugar + oxygen → carbon dioxide + water.'
+};
+UI.views.battleResult = ({ res, quick }) => {
+  const lost = (list) => list.length ? list.map((e) => Txt.unit(e.u) + ' ×' + e.n).join(', ') : tr('nobody');
+  const title = res.won ? tr('Victory!') : res.retreat ? tr('You retreated') : tr('Defeat');
+  let html = '<h2 class="' + (res.won ? 'ok' : 'warn') + '">' + title + (quick ? ' <small class="grey">' + tr('quick battle') + '</small>' : '') + '</h2>';
+  html += '<div class="decide"><button class="btn primary" data-act="cont" data-default>' + tr('Continue') + '</button>' +
+    (res.won ? '' : '<button class="btn" data-act="capital">' + tr('Open the capital') + '</button>') + '</div>';
+  if (!res.won) html += '<p class="warn">' + tr('Your Leader swam back to the capital without an army. Hire creatures there.') + '</p>';
+  html += '<table class="tbl"><tbody>' +
+    '<tr><td>' + tr('You lost') + '</td><td>' + lost(res.losses.p) + '</td></tr>' +
+    '<tr><td>' + (res.won ? tr('Beaten') : tr('They lost')) + '</td><td>' + lost(res.losses.n) + '</td></tr>';
+  if (res.revived) html += '<tr><td>' + tr('Came back') + '</td><td class="ok">' + tr('{n} revived by Hydrogen peroxide', { n: res.revived }) + '</td></tr>';
+  if (res.exp) html += '<tr><td>' + tr('Experience') + '</td><td class="ok">+' + res.exp + (res.level ? ' · ' + tr('a new level!') : '') + '</td></tr>';
+  if (res.snow) html += '<tr><td>' + tr('Marine Snow') + '</td><td>' + Txt.atoms(res.snow) + ' · ' + tr('sank here: gather it') + '</td></tr>';
+  html += '</tbody></table>';
+  const fact = res.learned.ph ? BATTLE_FACTS[res.learned.ph] : res.learned.food ? BATTLE_FACTS.food : res.instincts.length ? BATTLE_FACTS.respiration : null;
+  if (fact) html += '<p class="fact learn">' + tr(fact) + '</p>';
+  // closing the window (Continue, the corner button, Esc) goes back to the map; a new level asks for its skill
+  let toCapital = false;
+  const after = () => {
+    if (BattleUI.on) BattleUI.leave();
+    const l = G.leaders.find((x) => x.id === res.leader);
+    if (!res.won && l) { G.sel = G.leaders.indexOf(l); Camera.centerOn(l.x, l.y, true); }
+    HUD.update(); Render.reset();
+    const next = toCapital ? { name: 'colony', data: { col: capital() } } : null;
+    if (l && l.picks && l.picks.length) setTimeout(() => UI.open('skill', { l, back: next }), 0);
+    else if (next) setTimeout(() => UI.open(next.name, next.data), 0);
+  };
+  return {
+    html, cls: 'resultWin', onClose: after,
+    actions: { cont: () => UI.close(), capital: () => { toCapital = true; UI.close(); } }
+  };
+};
+
+// ── a new level: choose one of two skills ──
+UI.views.skill = ({ l, back }) => {
+  const pick = (l.picks || [])[0];
+  let html = '<h2>' + tr('{name} reached level {n}: choose a skill', { name: esc(tr(l.name)), n: l.level - l.picks.length + 1 }) + '</h2>';
+  if (!pick) return { html: html + '<p class="grey">' + tr('No skill to choose now.') + '</p>' };
+  html += '<div class="skillPick">' + pick.map((k) => {
+    const S = SKILLS[k], lvl = (l.skills[k] || 0) + 1;
+    return '<button class="btn skillBtn" data-act="pick" data-k="' + k + '"><b>' + tr(S.name) + ' ' + ['I', 'II', 'III'][lvl - 1] + '</b><small>' + tr(S.text, { n: S.levels[lvl - 1] }) + '</small></button>';
+  }).join('') + '</div>';
+  html += '<p class="grey">' + tr('You can also choose later on the Leader card.') + '</p>';
+  return {
+    html,
+    actions: { pick: (b) => { pickSkill(l, b.dataset.k); HUD.update(); if (l.picks.length) UI.open('skill', { l, back }); else if (back) UI.open(back.name, back.data); else UI.close(); Save.save(); } }
+  };
+};
