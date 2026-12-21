@@ -1,9 +1,11 @@
 'use strict';
 
 // Kingdoms of Life — the cards of the map (docs/game-ui.md: the decision first, every refusal with its way out):
-// an object, a neutral, a biome (long press), a Leader, a blueprint (until the assembly screen), and the HUD's cards —
-// the catastrophe and what it will do to each biome, the stock of atoms and molecules with the day's income, the
-// planet's oxygen and the week's balance — and the menu (with the science mode). The capital is ui/colony.js.
+// an object, a neutral, a biome (long press), a Leader (its stats with the bonus of its molecules, its army, its
+// artifact molecules: ui/blueprints.js), and the HUD's cards — the catastrophe and what it will do to each biome, the
+// stock of atoms and molecules with the day's income, the planet's oxygen and the week's balance — and the menu (with
+// the science mode and the Blueprint Book). The capital is ui/colony.js; the Blueprint Book ui/blueprints.js; the
+// assembly screen ui/assembly.js.
 // Each is a view of UI (ui/windows.js): its picture is drawn by art/ into a small canvas after it opens. Go buttons
 // plan the Leader's path and start the move through Play (game.js). Used by game.js and ui/hud.js.
 
@@ -138,29 +140,26 @@ const Cards = (() => {
         '<b>' + s.n + '</b><span>' + Txt.unit(s.u) + '</span><small>' + tr('Level {n}', { n: u.tier }) + (u.tol.length ? ' · ' + Txt.cond(tolOf(s)) : '') + '</small></div>';
     }).join('') + '</div>';
   }
-  UI.views.leader = ({ l }) => {
+  // a stat with the bonus of the Leader's molecules: "Defence 1 +2"
+  function stat(name, l, k) {
+    const b = leaderBonus(l, k);
+    return '<span>' + tr(name) + ' <b>' + l[k] + '</b>' + (b ? '<small class="ok"> +' + b + '</small>' : '') + '</span>';
+  }
+  UI.views.leader = (data) => {
+    const l = data.l;
     const p = pic((c, s) => Art.leader(G.kingdom, c, s / 2, s / 2 + 2, s * 0.95));
     const col = colonyAt(l.x, l.y);
     let html = head(p, esc(tr(l.name)), tr('{kingdom} · level {n}', { kingdom: tr(KINGDOMS[G.kingdom].name), n: l.level }));
-    html += '<div class="stats">' +
-      '<span>' + tr('Attack') + ' <b>' + l.att + '</b></span><span>' + tr('Defence') + ' <b>' + l.def + '</b></span>' +
-      '<span>' + tr('Instinct') + ' <b>' + l.ins + '</b></span><span>' + tr('Move') + ' <b>' + Txt.mp(l.mp) + ' / ' + leaderMaxMp(l) + '</b></span>' +
+    html += BlueprintUI.leaderTop(l);
+    const sight = leaderBonus(l, 'sight');
+    html += '<div class="stats">' + stat('Attack', l, 'att') + stat('Defence', l, 'def') + stat('Instinct', l, 'ins') +
+      '<span>' + tr('Move') + ' <b>' + Txt.mp(l.mp) + ' / ' + leaderMaxMp(l) + '</b></span>' +
+      (sight ? '<span>' + tr('Sight') + ' <b>' + LEADER_SIGHT + '</b><small class="ok"> +' + sight + '</small></span>' : '') +
       '<span>' + tr('Experience') + ' <b>' + l.exp + ' / ' + (LEADER_EXP[l.level] || '—') + '</b></span></div>';
     html += '<h3>' + tr('Army') + '</h3>' + armyHtml(l.army);
+    html += BlueprintUI.leaderMolecules(l);
     if (col) html += '<div class="decide"><button class="btn" data-act="capital">' + tr('Open the capital') + '</button></div>';
-    return { html, actions: { capital: () => UI.open('colony', { col }) }, onOpen: drawPics };
-  };
-
-  // ── a blueprint of the Blueprint Book (the assembly screen replaces it in session 3) ──
-  UI.views.blueprint = ({ mol }) => {
-    const m = MOLECULES[mol], known = G.bp.known.includes(mol), done = G.bp.assembled.includes(mol);
-    let html = '<h2>' + tr('Blueprint: {name}', { name: Txt.mol(mol) }) + '</h2><p class="formula">' + Txt.formula(m.formula) + '</p>';
-    html += line(m.kind === 'building' ? tr('Assemble it to open the {b}.', { b: Txt.building(m.opens) }) : tr('An artifact for the Leader: {bonus}.', { bonus: tr(m.bonusText) }), done ? 'ok' : 'lead');
-    html += line(tr('Assembly costs {atoms}.', { atoms: Txt.atoms(m.cost) }));
-    html += line(tr(m.does), 'fact');
-    if (done) html += line(tr('Assembled: the {b} is open.', { b: Txt.building(m.opens || 'centre') }), 'ok');
-    else if (known) html += grey(tr('Assembling molecules comes in a later version.'));
-    return { html };
+    return { html, actions: Object.assign({ capital: () => UI.open('colony', { col }) }, BlueprintUI.leaderActions(l, data)), onOpen: drawPics };
   };
 
   // ── the catastrophe: what will happen to each biome ──
@@ -227,14 +226,15 @@ const Cards = (() => {
     const sci = Settings.get('science');
     let html = '<h2>' + tr('Menu') + '</h2><div class="menuBtns">' +
       '<button class="btn primary" data-act="close" data-default>' + tr('Continue') + '</button>' +
+      '<button class="btn" data-act="book">📜 ' + tr('Blueprint Book') + '</button>' +
       '<button class="btn" data-act="toStart">' + tr('Save and go to the start screen') + '</button></div>';
     html += '<h3>' + tr('Science mode') + '</h3><div class="diffPick sci" role="group">' +
       '<button data-act="sci" data-v="basic" aria-pressed="' + (sci !== 'advanced') + '">' + tr('Basic') + '</button>' +
       '<button data-act="sci" data-v="advanced" aria-pressed="' + (sci === 'advanced') + '">' + tr('Advanced') + '</button></div>';
     html += line(sci === 'advanced' ? tr('Reactions as equations with the atoms counted on each side (grades 6–7).') : tr('Reactions in words and pictures (grades 4–5).'), 'grey');
     html += line(tr('The game saves itself after every day.'), 'grey');
-    return { html, actions: { toStart: () => { UI.close(); Play.toStart(); }, sci: (b) => { Settings.set('science', b.dataset.v); UI.refresh(); } } };
+    return { html, actions: { book: () => UI.open('book', { back: { name: 'menu' } }), toStart: () => { UI.close(); Play.toStart(); }, sci: (b) => { Settings.set('science', b.dataset.v); UI.refresh(); } } };
   };
 
-  return { drawPics };
+  return { drawPics, pic };
 })();

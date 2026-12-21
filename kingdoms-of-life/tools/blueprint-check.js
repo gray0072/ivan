@@ -1,0 +1,187 @@
+#!/usr/bin/env node
+'use strict';
+
+// Kingdoms of Life — checks the molecule blueprints and their assembly (spec/molecules.md, sim/blueprints.js) through
+// the same functions the assembly screen (ui/assembly.js) calls:
+//   - every blueprint, in the Basic and the Advanced mode: from an empty placement, by a second tap on each piece of the
+//     tray (asmFill; in the Advanced mode each atom is put on the place whose bonds equal its valence, as the player
+//     does), and again by tapping each place until it holds the right piece (asmCycle); the finished placement holds
+//     exactly the atoms of the formula;
+//   - every wrong piece on every place is refused with an explanation that has a Russian text, and is counted wrong;
+//   - assemble() pays exactly the cost, refuses an unfinished placement, a blueprint not found (with where to find it)
+//     and missing atoms (with the way to them), emits `assembled`;
+//   - artifact molecules: on the Leader or in the store, equip / unequip, never two of the same on a Leader, at most
+//     MOLECULE_SLOTS, leaderBonus / leaderStat, the extra sight of Vitamin A.
+// Exit 1 on the first broken rule of each kind (all listed). Run: node kingdoms-of-life/tools/blueprint-check.js
+
+const load = require('./sim-load');
+const ctx = load();
+
+const out = ctx.run(`(() => {
+  const errors = [], MODES = ['basic', 'advanced'];
+  const err = (s) => { if (errors.length < 40) errors.push(s); };
+  const ru = (r) => { if (!r.why || !TEXT_RU[r.why]) err('no Russian text for the refusal: ' + JSON.stringify(r.why)); };
+  const same = (a, b) => { const k = new Set([...Object.keys(a), ...Object.keys(b)]); for (const x of k) if ((a[x] || 0) !== (b[x] || 0)) return false; return true; };
+  let tried = 0;
+
+  newGame({ kingdom: 'arthropods', difficulty: 'medium', seed: 1 });
+  for (const id in MOLECULES) {
+    const L = bpLayout(id), need = formulaAtoms(MOLECULES[id].formula);
+    for (const mode of MODES) {
+      // 1. the second tap on each piece of the tray
+      let placed = asmEmpty(id);
+      let st = asmState(id, placed, mode);
+      if (st.done || st.correct || st.filled) err(id + ' ' + mode + ': an empty placement is not empty');
+      for (const p of L.pieces) {
+        const f = asmFill(id, placed, p.piece, mode);
+        if (mode === 'advanced' && p.kind === 'atom') {
+          if (f.ok) err(id + ' advanced: a second tap on ' + p.piece + ' fills its places');
+          ru(f);
+          // the player reads the bonds of each place and picks the atom with that valence
+          L.slots.forEach((s, i) => {
+            if (s.kind !== 'atom' || s.bonds !== ATOMS[p.piece].valence) return;
+            const fit = L.pieces.filter((q) => q.kind === 'atom' && ATOMS[q.piece].valence === s.bonds);
+            if (fit.length !== 1) err(id + ': ' + fit.length + ' atoms make ' + s.bonds + ' bonds');
+            placed[i] = p.piece;
+          });
+          continue;
+        }
+        if (!f.ok) { err(id + ' ' + mode + ': a second tap on ' + p.piece + ' is refused: ' + f.why); continue; }
+        if (f.slots.length !== p.n) err(id + ' ' + mode + ': ' + p.piece + ' fills ' + f.slots.length + ' places, the tray says ' + p.n);
+        for (const i of f.slots) placed[i] = p.piece;
+      }
+      st = asmState(id, placed, mode);
+      if (!st.done) err(id + ' ' + mode + ': not finished by the tray (' + st.correct + ' of ' + st.total + ')');
+      if (!same(st.atoms, need)) err(id + ' ' + mode + ': the atoms placed ' + JSON.stringify(st.atoms) + ' are not ' + MOLECULES[id].formula);
+      if (JSON.stringify(placed) !== JSON.stringify(asmSolve(id))) err(id + ' ' + mode + ': the tray placement differs from asmSolve');
+
+      // 2. tapping each place until it holds the right piece
+      placed = asmEmpty(id);
+      L.slots.forEach((s, i) => {
+        let p = null, n = 0;
+        do { p = asmCycle(id, i, p); n++; } while (p !== null && !placeCheck(id, i, p, mode).ok && n < 20);
+        if (p === null || n >= 20) { err(id + ' ' + mode + ': tapping place ' + i + ' never gives ' + s.piece); return; }
+        placed[i] = p;
+        // tapping on after the last piece of its kind empties the place again
+        let q = p, k = 0;
+        while (q !== null && k < 20) { q = asmCycle(id, i, q); k++; }
+        if (q !== null) err(id + ': tapping place ' + i + ' never empties it');
+      });
+      if (!asmState(id, placed, mode).done) err(id + ' ' + mode + ': not finished by tapping the places');
+
+      // 3. every wrong piece on every place
+      L.slots.forEach((s, i) => {
+        for (const p of L.pieces) {
+          tried++;
+          const r = placeCheck(id, i, p.piece, mode);
+          if (p.piece === s.piece) { if (!r.ok) err(id + ' ' + mode + ': the right piece ' + p.piece + ' is refused on place ' + i); continue; }
+          if (r.ok) { err(id + ' ' + mode + ': ' + p.piece + ' fits the place of ' + s.piece + ' (' + i + ')'); continue; }
+          ru(r);
+          if (p.kind !== s.kind && !r.kind) err(id + ': ' + p.piece + ' on a ' + s.kind + ' place is not marked as another kind');
+          const wrong = asmSolve(id); wrong[i] = p.piece;
+          const w = asmState(id, wrong, mode);
+          if (w.done || !w.wrong.includes(i)) err(id + ' ' + mode + ': ' + p.piece + ' on place ' + i + ' is not counted wrong');
+        }
+        // a piece the molecule does not have at all
+        for (const a of ['C', 'N', 'O', 'P', 'S']) {
+          if (L.pieces.some((p) => p.piece === a) || s.kind !== 'atom') continue;
+          const r = placeCheck(id, i, a, mode);
+          if (r.ok && ATOMS[a].valence !== s.bonds) err(id + ' ' + mode + ': ' + a + ' fits place ' + i);
+          if (!r.ok) ru(r);
+        }
+      });
+      if (asmSlotCount(id) > ASM_MAX_SLOTS) err(id + ': ' + asmSlotCount(id) + ' places, more than ' + ASM_MAX_SLOTS);
+    }
+  }
+
+  // ── assembling and paying ──
+  const events = [];
+  GameEvents.on('assembled', (e) => events.push(e.mol));
+  const lead = G.leaders[0];
+  for (const id in MOLECULES) {
+    const m = MOLECULES[id];
+    G.bp.known = G.bp.known.filter((k) => k !== id);
+    const r0 = canAssemble(id);
+    if (r0.ok || r0.lock !== 'find' || !r0.way) err(id + ': assembled without its blueprint'); else { ru(r0); ru(r0.way); }
+    G.bp.known.push(id);
+    for (const a in G.stock) G.stock[a] = 0;
+    const r1 = canAssemble(id);
+    if (Object.keys(m.cost).length) {
+      if (r1.ok) err(id + ': assembled with an empty stock');
+      else { ru(r1); if (!r1.missing || !r1.way) err(id + ': the refusal for short atoms has no missing / way'); }
+    } else if (!r1.ok) err(id + ': free, but refused: ' + r1.why);
+    for (const a in G.stock) G.stock[a] = 500;
+    const half = asmSolve(id); half[0] = null;
+    const r2 = assemble(id, half, lead);
+    if (r2.ok) err(id + ': assembled unfinished'); else ru(r2);
+    const before = Object.assign({}, G.stock);
+    const r3 = assemble(id, asmSolve(id), lead);
+    if (!r3.ok) { err(id + ': not assembled: ' + r3.why); continue; }
+    for (const a in G.stock) if (before[a] - G.stock[a] !== Math.ceil((m.cost[a] || 0) - 1e-9)) err(id + ': paid ' + (before[a] - G.stock[a]) + ' ' + a + ', costs ' + (m.cost[a] || 0));
+    if (!G.bp.assembled.includes(id)) err(id + ': not in G.bp.assembled');
+    if (m.kind === 'building') {
+      const again = canAssemble(id);
+      if (again.ok || !again.done) err(id + ': a building molecule assembled twice'); else ru(again);
+    }
+    if (m.kind === 'artifact' && (r3.to !== 'leader' && lead.mol.length < MOLECULE_SLOTS)) err(id + ': not put on the Leader with a free slot');
+  }
+  if (events.length !== Object.keys(MOLECULES).length) err('assembled events: ' + events.length);
+
+  // ── artifacts on the Leaders ──
+  const arts = Object.keys(MOLECULES).filter((id) => MOLECULES[id].kind === 'artifact');
+  if (lead.mol.length !== MOLECULE_SLOTS) err('the Leader carries ' + lead.mol.length + ' molecules after all were assembled');
+  const stored = arts.filter((id) => !lead.mol.includes(id));
+  for (const id of stored) if (G.bp.store[id] !== 1) err(id + ': not in the store');
+  // only one Leader: each artifact once, so no more
+  const one = canAssemble(arts[0]);
+  if (one.ok || !one.done) err('a second ' + arts[0] + ' with one Leader'); else ru(one);
+  const full = canEquip(lead, stored[0]);
+  if (full.ok || !full.full) err('a fifth molecule on the Leader'); else ru(full);
+  const dup = canEquip(lead, lead.mol[0]);
+  if (dup.ok) err('two of the same on a Leader'); else ru(dup);
+  const notArt = canEquip(lead, 'glucose');
+  if (notArt.ok) err('glucose on a Leader'); else ru(notArt);
+  const taken = lead.mol[0];
+  if (!unequip(lead, taken).ok || lead.mol.includes(taken) || G.bp.store[taken] !== 1) err('unequip ' + taken);
+  const no = unequip(lead, taken); if (no.ok) err('unequip twice'); else ru(no);
+  const none = canEquip(lead, 'peroxide');
+  if (!lead.mol.includes('peroxide') && !G.bp.store.peroxide && none.ok) err('equip from an empty store');
+  if (!equip(lead, stored[0]).ok || G.bp.store[stored[0]]) err('equip ' + stored[0]);
+
+  // the bonuses: a second Leader gets chosen molecules
+  G.leaders.push(newLeader(lead.x, lead.y, []));
+  const l2 = G.leaders[1];
+  const want = { chitin: 'def', creatine: 'att', vitaminA: 'sight', atp: 'ins' };
+  for (const id in want) {
+    if (!G.bp.store[id]) { const holder = G.leaders[0]; if (holder.mol.includes(id)) unequip(holder, id); }
+    const r = equip(l2, id);
+    if (!r.ok) err('equip ' + id + ' on the second Leader: ' + r.why);
+  }
+  if (leaderBonus(l2, 'def') !== 2) err('leaderBonus def ' + leaderBonus(l2, 'def'));
+  if (leaderBonus(l2, 'att') !== 2) err('leaderBonus att ' + leaderBonus(l2, 'att'));
+  if (leaderBonus(l2, 'ins') !== 1 || leaderBonus(l2, 'instinctSugar') !== -1) err('leaderBonus of ATP');
+  if (leaderBonus(l2, 'speed') !== 0) err('leaderBonus of nothing is not 0');
+  if (leaderBonus(l2, 'body') !== null || leaderBonus(l2, 'firstRoundAcid') !== null) err('a flag bonus with no molecule is not null');
+  if (leaderSight(l2) !== LEADER_SIGHT + 2) err('Vitamin A does not add sight');
+  if (leaderStat(l2, 'att') !== (l2.att || 0) + 2) err('leaderStat att');
+  unequip(l2, 'creatine');
+  for (const id of ['ammonia', 'formicAcid']) {
+    if (l2.mol.includes(id)) continue;
+    if (!G.bp.store[id]) for (const l of G.leaders) if (l !== l2 && l.mol.includes(id)) unequip(l, id);
+    if (l2.mol.length >= MOLECULE_SLOTS) unequip(l2, l2.mol.find((k) => k !== 'vitaminA'));
+    equip(l2, id);
+  }
+  if (leaderBonus(l2, 'body') !== 'alkaline') err('leaderBonus body ' + leaderBonus(l2, 'body'));
+  if (leaderBonus(l2, 'firstRoundAcid') !== true) err('leaderBonus firstRoundAcid ' + leaderBonus(l2, 'firstRoundAcid'));
+  // the molecules are kept: none lost, none made from nothing
+  for (const id of arts) if (artifactCount(id) !== 1) err(id + ': ' + artifactCount(id) + ' in the kingdom, assembled once');
+
+  return { errors, tried, mols: Object.keys(MOLECULES).length };
+})()`);
+
+if (out.errors.length) {
+  console.log('blueprint-check: FAILED');
+  for (const e of out.errors) console.log('  - ' + e);
+  process.exit(1);
+}
+console.log('blueprint-check: ok — ' + out.mols + ' blueprints assembled in both modes (tray, tapping the places), ' + out.tried + ' pieces tried on places, paying, artifacts and bonuses');

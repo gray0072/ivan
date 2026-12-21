@@ -3,7 +3,8 @@
 // Kingdoms of Life — the main loop and the flow (docs/code-layout.md: thin). Boots the language, the settings, the
 // renderer and the input; shows the start screen (New game, Continue); wires the map's gestures (a tap plans a path or
 // opens a card, a second tap on the same tile goes, a long press opens the tile's biome card, drag and pinch move the
-// camera), the tool buttons (End day, the Leader), the keys (E end day, H next Leader, Esc menu / back, arrows pan,
+// camera), the tool buttons (End day, the Leader, the Blueprint Book), the keys (E end day, H next Leader, B the
+// Blueprint Book, Esc menu / back, arrows pan,
 // + and − zoom, Space / Enter the safe default; Shift + a letter cheats only with ?cheats), the Leader's walk step by
 // step (one sim/leader.js step every STEP_MS, animated by render/adventure.js), the game's events turned into toasts
 // and pop-ups, and the saves (after every day, on hiding the page, on closing). The rules live in sim/, the screens
@@ -140,7 +141,7 @@ const Play = (() => {
       return;
     }
     if (e.code === 'Escape') {
-      if (UI.isOpen()) UI.closeAll(); else if (G && !Start.visible) UI.open('menu');
+      if (UI.isOpen()) UI.back(); else if (G && !Start.visible) UI.open('menu');
       return;
     }
     if (!G || Start.visible) return;
@@ -150,6 +151,7 @@ const Play = (() => {
     if (pan) { Camera.pan(pan[0] * KEY_PAN_PX, pan[1] * KEY_PAN_PX); Render.dirty(); e.preventDefault(); return; }
     if (e.code === 'KeyE') endDay();
     else if (e.code === 'KeyH') nextLeaderBtn();
+    else if (e.code === 'KeyB') UI.open('book');
     else if (e.code === 'Equal' || e.code === 'NumpadAdd') { Camera.zoomAt(1.2, Camera.W / 2, Camera.H / 2); Render.dirty(); }
     else if (e.code === 'Minus' || e.code === 'NumpadSubtract') { Camera.zoomAt(1 / 1.2, Camera.W / 2, Camera.H / 2); Render.dirty(); }
   }
@@ -176,11 +178,14 @@ GameEvents.on('captured', ({ obj }) => {
   const gain = Object.assign({ [obj.atom]: obj.amount }, obj.extra);
   UI.toast(tr('{name} captured: {atoms} a day', { name: tr(obj.name), atoms: Txt.atoms(gain) }), 'good');
 });
+// a blueprint picked up: a pop-up that leads to its assembly (or to the Blueprint Book when its atoms are short)
 GameEvents.on('blueprint', ({ mol }) => {
-  const m = MOLECULES[mol];
+  const m = MOLECULES[mol], can = canAssemble(mol);
   UI.queue({ html: '<h3>' + tr('Blueprint found: {name}', { name: Txt.mol(mol) }) + '</h3><p class="formula">' + Txt.formula(m.formula) + '</p><p>' +
-    (m.kind === 'building' ? tr('Assemble it to open the {b}.', { b: Txt.building(m.opens) }) : tr('An artifact for the Leader: {bonus}.', { bonus: tr(m.bonusText) })) +
-    '</p><p class="grey">' + tr('Assembling molecules comes in a later version.') + '</p>' });
+    (m.kind === 'building' ? tr('Assemble it to open the {b}.', { b: Txt.building(m.opens) }) : tr('An artifact for the Leader: {bonus}.', { bonus: tr(m.bonusText) })) + '</p>' +
+    (can.ok ? '' : '<p class="warn">' + Txt.why(can) + '</p>'),
+    btns: (can.ok ? '<button class="btn" data-act="asm">' + tr('Assemble') + '</button>' : '') + '<button class="btn" data-act="book">📜 ' + tr('Blueprint Book') + '</button>',
+    actions: { asm: () => UI.open('blueprint', { mol }), book: () => UI.open('book') } });
   HUD.update();
 });
 GameEvents.on('visited', ({ res }) => {
@@ -220,6 +225,7 @@ GameEvents.on('weekStart', ({ week }) => {
   const $ = (id) => document.getElementById(id);
   $('endDay').addEventListener('click', Play.endDay);
   $('leaderBtn').addEventListener('click', Play.nextLeaderBtn);
+  $('bpBtn').addEventListener('click', () => { if (G) UI.open('book'); });
   $('hudChips').addEventListener('click', (e) => {
     const m = e.target.closest('[data-mol]');
     if (m) { UI.open('molecule', { k: m.dataset.mol }); return; }

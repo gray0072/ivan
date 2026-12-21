@@ -9,6 +9,13 @@
 const Txt = {
   // 'C6H12O6' → C<sub>6</sub>H<sub>12</sub>O<sub>6</sub>
   formula(f) { return esc(f).replace(/(\d+)/g, '<sub>$1</sub>'); },
+  // a formula filling up on the assembly screen: each element bright once all its atoms are in place
+  formulaFill(f, have) {
+    const need = formulaAtoms(f);
+    return Object.keys(need).map((a) => '<span class="' + ((have[a] || 0) >= need[a] ? 'full' : 'part') + '">' + a + (need[a] > 1 ? '<sub>' + need[a] + '</sub>' : '') + '</span>').join('');
+  },
+  // a bonus of an artifact molecule: "+2 Defence"
+  bonus(id) { return esc(tr(MOLECULES[id].bonusText)); },
   // an atom as a small ball with its letter (the school colours, data/atoms.js)
   atom(a) {
     const A = ATOMS[a];
@@ -46,7 +53,8 @@ const Txt = {
       else if (k === 'biome') p[k] = Txt.biome(v);
       else if (k === 'unit') p[k] = Txt.unit(v);
       else if (k === 'dir') p[k] = tr(v);
-      else if (k === 'atom') p[k] = Txt.atom(v);
+      else if (k === 'atom' || k === 'got') p[k] = ATOMS[v] ? Txt.atom(v) : esc(tr(v));
+      else if (k === 'block' || k === 'name') p[k] = esc(tr(v));
       else if (k === 'cost' || k === 'missing') p[k] = Txt.atoms(v);
       else if (typeof v === 'number') p[k] = k === 'n' ? v : fmtDec(v);
       else p[k] = esc(v);

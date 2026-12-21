@@ -4,7 +4,10 @@
 // English and Russian: the start screen, the map at the start, the cards (an object, a neutral, a biome, the
 // catastrophe, the stock, the Leader), the map after a few days of moving; the colony window (at the start, after a
 // few buildings, its bottom scrolled, a refusal for want of Sugar, everything built with O₂ too low for big
-// creatures, the science mode Advanced), the molecule card, the planet O₂ card and the menu. A steps file for tools/cdp.js
+// creatures, the science mode Advanced), the molecule card, the planet O₂ card and the menu; the blueprint pop-up on the
+// map, the Blueprint Book (at the start, with every blueprint), the assembly screen (empty, half filled, a wrong
+// piece, Basic and Advanced, finished by a real touch drag, the big molecules built from blocks) and the Leader card
+// with its artifact molecules. A steps file for tools/cdp.js
 // (docs/testing.md); it starts from a clean save of this game only (kingdomsOfLife.* keys). Look at every PNG.
 //
 //   node --experimental-websocket tools/cdp.js kingdoms-of-life/tools/shots.js <out-dir>
@@ -12,7 +15,7 @@
 
 const PICK = process.env.SHOTS ? process.env.SHOTS.split(',') : null;
 
-module.exports = async ({ page, phone, ev: ev0, shot, sleep, log }) => {
+module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send }) => {
   // a line that threw in the page is printed, never passed over
   const ev = async (js) => { const r = await ev0(js); if (typeof r === 'string' && r.startsWith('EXC')) log('ERROR ' + r + ' in: ' + js.slice(0, 80)); return r; };
   const want = (n) => !PICK || PICK.includes(n);
@@ -47,6 +50,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log }) => {
     if (lang === 'en') {
       // a few days of moving: the glycine blueprint, the shallows' north, the current
       await ev(`Play.goTo(6, 13); true`); await sleep(1200);
+      await snap('map-bp-popup-' + lang);
       await ev(`UI.closeAll(); Play.goTo(3, 8); true`); await sleep(2200);
       await ev(`UI.closeAll(); Play.endDay(); Play.goTo(7, 7); true`); await sleep(2200);
       await ev(`UI.closeAll(); Play.goTo(8, 6); true`); await sleep(1500);
@@ -95,5 +99,63 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log }) => {
     await snap('menu-' + lang);
     await ev(`UI.closeAll(); true`);
     await snap('map-hud-' + lang);
+  }
+
+  // ── session 3: the Blueprint Book, the assembly screen in both modes, the Leader's molecules ──
+  // a touch drag from a tray piece to a place of the molecule, through the page's pointer events (the emulated phone)
+  const drag = async (piece, i) => {
+    const p = await ev0(`(() => { const b = document.querySelector('#asmSide .piece[data-piece="${piece}"]').getBoundingClientRect(); const t = Assembly.at(${i}); return [Math.round(b.left + b.width / 2), Math.round(b.top + b.height / 2), t.x, t.y]; })()`);
+    await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: p[0], y: p[1] }] });
+    for (let k = 1; k <= 8; k++) {
+      await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: Math.round(p[0] + (p[2] - p[0]) * k / 8), y: Math.round(p[1] + (p[3] - p[1]) * k / 8) }] });
+      await sleep(30);
+    }
+    await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await sleep(200);
+  };
+  const place = (mol, piece) => `bpLayout('${mol}').slots.findIndex((s) => s.piece === '${piece}')`;
+  for (const lang of ['en', 'ru']) {
+    await fresh(lang);
+    await ev(`UI.open('book'); true`);
+    await snap('book-start-' + lang);
+    // from the colony's best action: the glucose blueprint, Basic
+    await ev(`UI.open('colony'); document.querySelector('.decide.best [data-act="go"]').click(); true`);
+    await snap('asm-empty-' + lang);
+    await ev(`Assembly.tapPiece('C'); Assembly.tapPiece('C'); Assembly.tapPiece('O'); true`);
+    await snap('asm-half-' + lang);
+    await ev(`Assembly.put(${place('glucose', 'O')}, 'C'); true`);
+    await snap('asm-wrong-' + lang);
+    // Advanced: the places show their bonds
+    await ev(`Settings.set('science', 'advanced'); Assembly.set('glucose', asmEmpty('glucose')); UI.refresh(); Assembly.tapPiece('O'); true`);
+    await snap('asm-adv-' + lang);
+    await ev(`Assembly.put(${place('glucose', 'C')}, 'O'); true`);
+    await snap('asm-adv-wrong-' + lang);
+    // the last carbon dragged by touch: the molecule is finished and paid
+    await ev(`(() => { const p = asmSolve('glucose'); p[${place('glucose', 'C')}] = null; Assembly.set('glucose', p); UI.refresh(); return true; })()`);
+    await sleep(300);
+    await drag('C', await ev0(place('glucose', 'C')));
+    await snap('asm-done-' + lang);
+    log('after the drag: ' + await ev(`JSON.stringify({ win: UI.name, done: !!Assembly.state.done, assembled: G.bp.assembled })`));
+    await ev(`UI.back(); true`);
+    log('back to: ' + await ev(`UI.name`));
+    // the big molecules: blocks
+    await ev(`Settings.set('science', 'basic'); Cheats.allBlueprints(); G.bp.known.push('atp'); for (let k = 0; k < 3; k++) Cheats.resources(); HUD.update(); UI.open('blueprint', { mol: 'atp' }); true`);
+    await snap('asm-atp-' + lang);
+    await ev(`Assembly.tapPiece('phosphate'); Assembly.tapPiece('phosphate'); Assembly.put(${place('atp', 'sugar')}, 'base'); true`);
+    await snap('asm-atp-wrong-' + lang);
+    await ev(`Settings.set('science', 'advanced'); UI.open('blueprint', { mol: 'chitin' }); Assembly.tapPiece('sugarRing'); Assembly.tapPiece('sugarRing'); true`);
+    await snap('asm-chitin-adv-' + lang);
+    await ev(`Settings.set('science', 'basic'); (() => { const p = asmSolve('chitin'); p[${place('chitin', 'N')}] = null; Assembly.set('chitin', p); UI.refresh(); Assembly.tapPlace(${place('chitin', 'N')}); Assembly.tapPlace(${place('chitin', 'N')}); return true; })()`);
+    await snap('asm-art-done-' + lang);
+    await ev(`UI.open('blueprint', { mol: 'vitaminA' }); true`);
+    await snap('asm-vita-' + lang);
+    await ev(`UI.open('book'); true`);
+    await snap('book-all-' + lang);
+    await scroll(2000); await snap('book-all-bottom-' + lang);
+    await ev(`(() => { for (const id of ['vitaminA', 'creatine', 'ammonia']) { grantMolecule(id); equip(selLeader(), id); } grantMolecule('peroxide'); return true; })()`);
+    await ev(`UI.open('leader', { l: selLeader() }); true`);
+    await snap('card-leader-mol-' + lang);
+    await scroll(2000); await snap('card-leader-mol-bottom-' + lang);
+    await ev(`UI.closeAll(); true`);
   }
 };

@@ -6,8 +6,8 @@
 // processes made, what was short and why, the buildings and the army. The policy:
 //   - the map: the glycine blueprint is picked up on day 1 (it lies 2 tiles from the capital), the Upwelling (N, P) is
 //     captured on day 2, the DNA link blueprint on day 3 (`--lime` also captures the Limestone Rock on day 2);
-//   - a known building blueprint is assembled as soon as its atoms are in the stock (what the assembly screen of
-//     session 3 will do: the formula's atoms are paid);
+//   - a known building blueprint is assembled as soon as its atoms are in the stock, through the assembly screen's own
+//     code (sim/blueprints.js assemble with the finished placement: the formula's atoms are paid);
 //   - build the Algae Garden, the Protein Factory and the Gene Vault as soon as possible, in that order; then the
 //     next affordable of BUILD_ORDER, one a day;
 //   - hire everything the Nests hold (until the Gene Vault stands, keeping the Sugar the next building needs).
@@ -46,7 +46,7 @@ function play(difficulty) {
       if (day === 3) G.bp.known.push('nucleotide');
       for (const id of G.bp.known) {
         const m = MOLECULES[id];
-        if (m.kind === 'building' && !G.bp.assembled.includes(id) && !shortOf(m.cost)) { pay(m.cost); G.bp.assembled.push(id); }
+        if (m.kind === 'building' && !G.bp.assembled.includes(id) && !shortOf(m.cost)) assemble(id, asmSolve(id));
       }
       const t = nextTarget();
       if (t) {

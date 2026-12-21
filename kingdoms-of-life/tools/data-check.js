@@ -4,6 +4,10 @@
 // Kingdoms of Life — checks the data tables (spec/tech.md › Checks, spec/molecules.md › Checks):
 //   - every molecule model (or all its blocks) has exactly the atoms of its formula, each block's model its own
 //     formula, every bond joins two atoms of the model; the assembly cost is the formula's C, N, P;
+//   - the assembly layouts (sim/blueprints.js bpLayout): every atom's bonds (in its model, the links between blocks,
+//     the free bonds of a chain link) add up to its valence — the numbers the Advanced mode shows; the places add up
+//     to the formula; at most ASM_MAX_SLOTS atom and block places; the atoms placed one by one in a molecule have
+//     different valences (so the Advanced mode has one answer for each place); a whole block has a name and a colour;
 //   - every process recipe has the atom proportions of its molecule's formula (recipeOf); every equation written in
 //     formulas is balanced;
 //   - every creature has its fields; its era overlaps its chapter's era, or it is flagged (`later`, `kinEra`);
@@ -58,6 +62,47 @@ for (const [id, m] of Object.entries(D.MOLECULES)) {
   else if (!same(cost, m.cost)) err(id + ': cost ' + JSON.stringify(m.cost) + ', the formula\'s C N P are ' + JSON.stringify(cost));
   if (m.kind === 'building' && !D.BUILDINGS[m.opens]) err(id + ': opens unknown building ' + m.opens);
   if (m.kind === 'artifact' && !m.bonus) err(id + ': artifact without a bonus');
+}
+
+// ── the assembly layouts: valences, places, the Advanced mode's one answer ──
+const MAX_SLOTS = ctx.run('ASM_MAX_SLOTS');
+ctx.run("newGame({ kingdom: 'arthropods', difficulty: 'medium', seed: 1 })");
+let layouts = 0;
+for (const [id, m] of Object.entries(D.MOLECULES)) {
+  const parts = m.blocks || [{ id: 'model', open: true, at: [0, 0], model: m.model }];
+  const deg = parts.map((b) => b.model.atoms.map(() => 0));
+  parts.forEach((b, bi) => b.model.bonds.forEach(([i, j, o]) => { deg[bi][i] += o; deg[bi][j] += o; }));
+  for (const [a, i, b, j, o] of m.links || []) {
+    if (!parts[a] || !parts[a].model.atoms[i] || !parts[b] || !parts[b].model.atoms[j]) { err(id + ': link ' + [a, i, b, j] + ' names no atom'); continue; }
+    deg[a][i] += o; deg[b][j] += o;
+  }
+  for (const [a, i] of m.ext || []) { if (!parts[a] || !parts[a].model.atoms[i]) err(id + ': free bond ' + [a, i] + ' names no atom'); else deg[a][i] += 1; }
+  parts.forEach((b, bi) => b.model.atoms.forEach(([el], i) => {
+    if (deg[bi][i] !== D.ATOMS[el].valence) err(id + (m.blocks ? ' block ' + b.id : '') + ': atom ' + i + ' ' + el + ' has ' + deg[bi][i] + ' bonds, its valence is ' + D.ATOMS[el].valence);
+  }));
+  // more than one block needs links that join them all
+  if (parts.length > 1) {
+    const seen = new Set([0]), links = m.links || [];
+    let grew = true;
+    while (grew) { grew = false; for (const [a, , b] of links) if (seen.has(a) !== seen.has(b)) { seen.add(a); seen.add(b); grew = true; } }
+    if (seen.size !== parts.length) err(id + ': its blocks are not all joined by links');
+  }
+  for (const b of parts) if (!b.open && (!b.name || !b.color)) err(id + ' block ' + b.id + ': a whole block needs a name and a colour');
+  ctx.ID = id;
+  const L = ctx.run('bpLayout(ID)'), n = ctx.run('asmSlotCount(ID)');
+  if (n > MAX_SLOTS) err(id + ': ' + n + ' places on the assembly screen, at most ' + MAX_SLOTS + ' (use whole blocks)');
+  const sum = {};
+  for (const s of L.slots) for (const a in s.atoms) sum[a] = (sum[a] || 0) + s.atoms[a];
+  if (!same(sum, parseFormula(m.formula))) err(id + ': the places hold ' + show(sum) + ', formula ' + m.formula);
+  const val = {};
+  for (const s of L.slots) {
+    if (s.kind !== 'atom') continue;
+    const v = D.ATOMS[s.piece].valence;
+    if (s.bonds !== v) err(id + ': place of ' + s.piece + ' shows ' + s.bonds + ' bonds, valence ' + v);
+    if (val[v] && val[v] !== s.piece) err(id + ': ' + val[v] + ' and ' + s.piece + ' both make ' + v + ' bonds: the Advanced mode cannot tell them apart');
+    val[v] = s.piece;
+  }
+  layouts++;
 }
 
 // ── process recipes: the proportions of the formula (C:N:P) ──
@@ -176,4 +221,4 @@ if (missing.length) {
 
 const units = Object.keys(D.UNITS).length, mols = Object.keys(D.MOLECULES).length;
 if (errors.length) { for (const e of errors) console.log('FAIL ' + e); console.log(errors.length + ' failure(s)'); process.exit(1); }
-console.log('data-check: ok — ' + units + ' creatures, ' + mols + ' molecules, ' + equations + ' balanced equations, ' + texts.size + ' texts translated');
+console.log('data-check: ok — ' + units + ' creatures, ' + mols + ' molecules (' + layouts + ' assembly layouts), ' + equations + ' balanced equations, ' + texts.size + ' texts translated');

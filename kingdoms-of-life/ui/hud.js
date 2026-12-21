@@ -5,7 +5,8 @@
 // Sugar, Protein and DNA (a chip of their own, each molecule its own tap target; DNA only once it can matter: some in
 // the stock, its blueprint known or the Gene Vault built), the planet O₂ with the week's balance so far, the survival
 // counter (once there is a settlement) and the menu. Each chip opens its card; an atom short last night is marked. The tool buttons
-// (bottom-right): the selected Leader with its move points, End day. HUD.update() rewrites them from G.
+// (bottom-right): the selected Leader with its move points, the Blueprint Book (a dot while a found blueprint can be
+// assembled), End day. HUD.update() rewrites them from G.
 // Used by game.js.
 
 const HUD = (() => {
@@ -45,6 +46,8 @@ const HUD = (() => {
     $('leaderMp').textContent = Txt.mp(l.mp) + ' / ' + max;
     $('leaderFill').style.width = Math.round(100 * clamp(l.mp / max, 0, 1)) + '%';
     $('endDay').classList.toggle('pulse', l.mp < 1);
+    // the Blueprint Book: a dot while a found blueprint can be assembled and never was
+    $('bpDot').hidden = !bpReady().length;
     drawLeaderIcon();
   }
 

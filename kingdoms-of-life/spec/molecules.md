@@ -26,6 +26,16 @@ The assembly screen opens from the Blueprint Book anywhere on the map; the atoms
 - **What assembly costs:** the atoms of the formula. H and O are free in the sea, so the cost in chapter 1 is C, N, P. The atoms go into the molecule — one more lesson in "atoms do not disappear".
 - After assembly: the molecule's atlas card (model, formula, what it does in nature) and what it opened.
 
+**As built in the prototype (session 3)** — where it differs from the above:
+
+- The screen also opens from the colony's best action ("Assemble the glucose blueprint"; closing it returns to the colony), from the blueprint pop-up on the map and from the Leader card. The mode (Basic / Advanced) can be switched on the screen itself.
+- **Hydrogens** are small places: in both modes a second tap on H fills every free bond. In the Advanced mode a second tap on C, N, O, P or S does **not** fill: each heavy atom is placed by its number of bonds (one short line says so). A tap on a place with nothing picked cycles its pieces.
+- A **wrong atom stays** in its place, ringed red, with one short line why ("O makes 2 bonds, but this place has 4."); the molecule is finished when every place holds the right atom. Nothing is paid before that; Space/Enter never spends.
+- **Chitin and Vitamin A** also use a ready-made block: chitin = a whole "sugar ring" + the acetyl group (N, C, C, O) placed atom by atom, with the two free bonds of the chain link drawn as dashed stubs; Vitamin A = a whole "carbon ring" + the chain (11 C and the O) atom by atom. So no screen has more than 16 atom and block places.
+- **Blocks fit by their outline** in both modes (a block on the wrong outline is refused: "This place is shaped for the Sugar."). The tray shows each block as a small ball model.
+- After assembly the screen shows the fact ("what it does") and the atoms paid, and leads to the building or to the Leader card; there is no separate atlas card yet (session 5).
+- **Artifacts:** an assembled artifact goes onto the selected Leader when it has a free slot and no such molecule, else into a **store**. From the store any Leader takes it on its card (anywhere on the map, not only when two Leaders stand side by side); "Take off" puts it back. The kingdom never has more of one artifact than it has Leaders. The bonus is read by `leaderBonus(l, stat)` (spec/code.md › Blueprints).
+
 ## Building molecules (chapter 1)
 
 | Molecule | Model | Opens | Costs |
@@ -60,5 +70,8 @@ ATP is the reward of the Master of the Era and the hardest assembly of the chapt
 
 `tools/data-check.js` checks that:
 - the number of atoms in each model matches the formula;
+- each atom of an assembly layout has as many bonds as its valence (inside its block, the links between blocks, the free chain bonds), at most 16 places, and the atoms of one molecule have distinct valences;
 - the assembly cost is the atoms of the formula without H and O while the chapter is in the sea;
 - each molecule has an atlas card.
+
+`tools/blueprint-check.js` assembles every blueprint in both modes through the same functions as the screen and checks the refusals, the payment and the artifact slots.

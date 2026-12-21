@@ -41,7 +41,7 @@ Keyboard only, Shift + key, only on a page with `?cheats`. Each cheat shows a ba
 | `Shift+L` | +1 Leader level |
 | `Shift+M` | reveal the whole map |
 | `Shift+B` | build everything in the capital, each building at its top level |
-| `Shift+Y` | assemble every known blueprint (the only way to open a process building until the assembly screen, session 3) |
+| `Shift+Y` | assemble every known blueprint for free (an artifact molecule goes to the store) |
 | `Shift+K` | all blueprints of the chapter |
 | `Shift+O` | +2 % planet O₂ |
 | `Shift+A` | the whole atlas |
@@ -100,12 +100,13 @@ kingdoms-of-life/
 
 | Tool | What it checks |
 |---|---|
-| `tools/data-check.js` | every formula and equation is balanced; the number of atoms in a molecule model equals its formula; a process recipe matches the formula's proportions; no creature appears before its era; in every kingdom levels 1–2 give ❄ and ⬇, and one form can get ⬇ ◌ (after the catastrophe all biomes are reachable); every creature, molecule and concept has an atlas card; every text has a Russian translation |
+| `tools/data-check.js` | every formula and equation is balanced; the number of atoms in a molecule model equals its formula; each blueprint's assembly layout: every atom's bonds (inside its block, the links between blocks, the free chain bonds) equal its valence, the places add up to the formula, at most 16 atom and block places, the valences of one molecule's atoms are distinct (so the Advanced mode has one answer); a process recipe matches the formula's proportions; no creature appears before its era; in every kingdom levels 1–2 give ❄ and ⬇, and one form can get ⬇ ◌ (after the catastrophe all biomes are reachable); every creature, molecule and concept has an atlas card; every text has a Russian translation |
 | `tools/battle-check.js` | thousands of auto battles: level against level at equal price, kingdoms and variants against each other; report in `docs/balance.md` |
 | `tools/map-check.js` | prints each map as ASCII; every passable tile is reachable from the capital; the rim is rock; one thing a tile, all on water; every biome has a settlement site; a source of C, N and P, a C source near the capital; guards stand next to what they guard; the Lair holds the boss; warns about objects shut behind neutrals at the start (later: enough tolerable biomes to reach K + 1) |
 | `tools/economy-check.js` | plays the capital for 42 days on each difficulty (glycine on day 1, the Upwelling on day 2, the DNA link blueprint on day 3; `--lime` adds the Limestone Rock): assembles blueprints as their atoms come, builds the garden, the factory and the vault as soon as possible, then the next building, hires everything; prints per week the stock, O₂, what was made, what was short, the buildings, the army; fails when on Medium the first DNA comes after day 8 or a molecule of the chain is never made. Run it after changing a price, a capacity, the income or the starting stock |
+| `tools/blueprint-check.js` | every blueprint assembled from empty in the Basic and the Advanced mode through the functions of the assembly screen (a second tap on each tray piece, picking atoms by their bonds, tapping each place); every wrong piece on every place refused with an explanation that has a Russian text; paying exactly the cost; the refusals (not found, short of atoms, unfinished, twice); artifacts on the Leader and in the store, never two of the same, at most 4, take off / put on, `leaderBonus` |
 | `tools/bot.js` | plays the chapter without a browser on each difficulty: does it settle K biomes before the catastrophe, and with what margin |
-| `tools/shots.js` | screenshots of the screens at 873 × 393 (the Poco X3 Pro in landscape), in English and Russian, through `tools/cdp.js` ([docs/testing.md](../../docs/testing.md)): the start, the map, the cards, the colony window in six states (start, a few buildings, scrolled, short of Sugar, everything built with O₂ too low, Advanced), the molecule card, the O₂ card, the menu |
+| `tools/shots.js` | screenshots of the screens at 873 × 393 (the Poco X3 Pro in landscape), in English and Russian, through `tools/cdp.js` ([docs/testing.md](../../docs/testing.md)): the start, the map, the cards, the colony window in six states (start, a few buildings, scrolled, short of Sugar, everything built with O₂ too low, Advanced), the molecule card, the O₂ card, the menu; the blueprint pop-up on the map, the Blueprint Book (at the start, with every blueprint), the assembly screen (empty, half filled, a wrong piece, Basic and Advanced, finished by a real touch drag, ATP and chitin from blocks, an artifact assembled, Vitamin A), the Leader card with four molecules |
 
 ## Recipes
 
@@ -117,8 +118,12 @@ Lines for the browser console (or `ev()` in a `tools/cdp.js` steps file) that pu
 | A clean start (this game only) | `Object.keys(localStorage).filter((k) => k.startsWith('kingdomsOfLife.')).forEach((k) => localStorage.removeItem(k)); location.reload()` |
 | The whole map seen | `Cheats.revealMap(); Render.reset()` |
 | Rich | `Cheats.resources(); HUD.update()` |
-| The colony window | `UI.open('colony')` (the capital; `UI.open('molecule', { k: 'sugar' })`, `UI.open('air')`, `UI.open('blueprint', { mol: 'glycine' })`) |
-| Blueprints assembled (until session 3) | `G.bp.known.push('glycine', 'nucleotide'); Cheats.assembleKnown()` |
+| The colony window | `UI.open('colony')` (the capital; `UI.open('molecule', { k: 'sugar' })`, `UI.open('air')`) |
+| Blueprints assembled for free | `G.bp.known.push('glycine', 'nucleotide'); Cheats.assembleKnown()` |
+| The Blueprint Book | `UI.open('book')` (key B; every blueprint: `Cheats.allBlueprints(); G.bp.known.push('atp')`) |
+| The assembly screen | `UI.open('blueprint', { mol: 'glycine' })` (needs the blueprint known; `{ mol, back: { name: 'colony' } }` returns there) |
+| A placement | `Assembly.set('glucose', asmSolve('glucose').map((p, i) => (i === 0 ? null : p))); UI.refresh()` — then `Assembly.put(0, 'O')` finishes it; `Assembly.tapPiece('C')` twice fills every C place (Basic); in Node `placeCheck('glucose', 0, 'C', 'advanced')` |
+| Artifacts on the Leader | `for (const id of ['chitin', 'vitaminA']) { grantMolecule(id); equip(selLeader(), id); }` — `leaderBonus(selLeader(), 'def')` → 2 |
 | The chain built | after the line above: `{ const col = G.colonies[0]; for (let d = 0; d < 6; d++) { for (const k of ['garden', 'protein', 'genes']) if (!col.b[k] && build(col, k).ok) break; endDay(); } } HUD.update()` |
 | Everything built | `Cheats.buildAll(); Cheats.resources(); HUD.update(); UI.open('colony')` |
 | Build, hire, move, trade in Node | `build(G.colonies[0], 'garden')`, `hire(G.colonies[0], 1, 12)`, `transfer(G.colonies[0], selLeader(), 'toGarrison', 0)`, `trade(G.colonies[0], 'C', 'sugar', 1)`, `hireLeader(G.colonies[0])` — each returns `{ ok }` or a refusal `{ ok: false, why, params, go }` |
@@ -138,7 +143,7 @@ Lines for the browser console (or `ev()` in a `tools/cdp.js` steps file) that pu
 
 1. **Frame and map** (done). Chapter 1 data, the schematic map, camera, gestures, the Leader (path, movement, fog), atom sources, day and week, the start screen, saving, cheats, `tr()` and the Russian table.
 2. **Colony chemistry** (done). The capital screen (`ui/colony.js`), processes and the flow diagram (`sim/processes.js`), Sugar, Protein, DNA, planet O₂ and its week's balance, Nests, hiring, growth, the garrison, the Metabolism Exchange, the Leader Incubator (`sim/colony.js`), the science mode in the menu, `tools/economy-check.js`. Until session 3 a process building opens only through `Cheats.assembleKnown()` (Shift+Y): the colony window's best action at the start is "Assemble the glucose blueprint", and its button opens the blueprint's card ("comes in a later version").
-3. **Blueprints.** The Blueprint Book, the assembly screen in two modes, building molecules and artifact molecules.
+3. **Blueprints** (done). The Blueprint Book (`ui/blueprints.js`, key B, the HUD button with a dot, the menu, the Leader card), the assembly screen in two modes (`ui/assembly.js`: drag and tap, Undo / Clear, big molecules from ready-made blocks, the fact and the cost on completion), the placement rules and assembling (`sim/blueprints.js`), building molecules open their buildings, artifact molecules on the Leaders (4 slots, `leaderBonus`), the blueprint pop-up on the map, `tools/blueprint-check.js`.
 4. **Battle.** Field, turn order, damage, pH, food chain, instincts, neutral rules, auto battle and quick battle, Marine Snow; `battle-check.js`.
 5. **Evolution and the era.** Variants, "who can live where", settlements, hunters, mutation of the week, catastrophe, result and stars, the Earth screen; atlas, mentors, tutorial; `bot.js`.
 6. **Microworld and polish.** The third kingdom, balance, phone, PWA, READMEs in three languages, the gallery card, screenshots.

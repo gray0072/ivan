@@ -612,5 +612,77 @@ const TEXT_RU = {
   "left {l}, right {r}": "слева {l}, справа {r}",
   "recipe: {r}": "рецепт: {r}",
   "amino acids → a protein chain": "аминокислоты → цепочка белка",
-  "sugar + phosphate + base → a DNA link": "сахар + фосфат + основание → звено ДНК"
+  "sugar + phosphate + base → a DNA link": "сахар + фосфат + основание → звено ДНК",
+
+  // ── session 3: the Blueprint Book, the assembly screen, the Leader's molecules ──
+  "Blueprint Book": "Книга чертежей",
+  "Blueprint Book (B)": "Книга чертежей (B)",
+  "{n} of {total} atoms": "{n} из {total} атомов",
+  "{n} bond|{n} bonds": "{n} связь|{n} связи|{n} связей",
+  "Undo": "Отменить",
+  "Clear": "Очистить", // context: a button that takes every atom off the molecule being assembled
+  "Costs {atoms}: paid when it is finished.": "Стоит {atoms}: платишь, когда молекула готова.",
+  "Free: its atoms come from the sea.": "Бесплатно: её атомы даёт море.",
+  "It opens the {b}.": "Она открывает «{b}».",
+  "{name} carries it now.": "Теперь её несёт вожак {name}.",
+  "It waits in the store: free a slot on the Leader card.": "Она ждёт на складе: освободи ячейку в карточке вожака.",
+  "Carried by {list}.": "Её несёт: {list}.",
+  "It waits in the store: put it on a Leader.": "Она ждёт на складе: дай её вожаку.",
+  "Leader card": "Карточка вожака",
+  "Assemble one more": "Собрать ещё одну",
+  "Assembled!": "Собрано!",
+  "Paid: {atoms}.": "Заплачено: {atoms}.",
+  "Free: its atoms came from the sea.": "Бесплатно: её атомы дало море.",
+  "Assembled already.": "Уже собрана.",
+  "{piece} picked: tap its place, or tap it again to fill all its places.": "«{piece}» выбран: нажми на его место. Нажми на блок ещё раз — он встанет на все свои места.",
+  "H makes 1 bond: tap H again to put H on every free bond.": "H образует 1 связь: нажми H ещё раз, и он встанет на каждую свободную связь.",
+  "{atom} picked: it makes {v} bonds. Tap a place with {v} bonds.": "Выбран {atom}: связей у него — {v}. Нажми на место, где связей {v}.",
+  "{atom} picked: tap a place of its colour, or tap {atom} again to fill all {n}.": "Выбран {atom}: нажми на место его цвета или нажми {atom} ещё раз, чтобы заполнить все ({n}).",
+  "A big molecule is built from ready-made blocks: drag each block to the place of its shape.": "Большую молекулу собирают из готовых блоков: перетащи каждый блок на место его формы.",
+  "Each place shows its bonds: {list}. Find the atom that fits.": "У каждого места видно, сколько у него связей: {list}. Найди подходящий атом.",
+  "Drag each ball to a place of its colour. Tap a ball twice: it fills all its places.": "Перетащи каждый шарик на место его цвета. Нажми на шарик дважды — он заполнит все свои места.",
+  "Opens the {b}": "Открывает «{b}»",
+  "carried by {list}": "у вожака: {list}",
+  "{n} in the store": "на складе: {n}",
+  "{n} of {m} blueprints found": "найдено чертежей: {n} из {m}",
+  "the {b} is open": "можно строить «{b}»",
+  "Put on {name}": "Дать вожаку {name}", // context: a button that gives an artifact molecule from the store to the Leader
+  "Look": "Посмотреть",
+  "Now": "Сейчас", // context: a heading in the Blueprint Book over what can be done now
+  "costs {atoms}": "стоит {atoms}",
+  "Short of atoms": "Не хватает атомов",
+  "Assembled": "Собраны", // context: a heading in the Blueprint Book over the molecules assembled
+  "Not found yet": "Ещё не найдены", // context: a heading in the Blueprint Book over the blueprints not found
+  "{name} put on {mol}: {bonus}": "«{mol}» теперь у вожака {name}: {bonus}",
+  "{mol} waits in the store: {bonus}.": "«{mol}» ждёт на складе: {bonus}.",
+  "Put on": "Взять", // context: a Leader takes an artifact molecule from the store into one of its slots
+  "Molecules": "Молекулы", // context: a heading on the Leader card over its artifact molecule slots
+  "{n} of {m} slots": "{n} из {m} ячеек",
+  "Take off": "Снять", // context: a Leader gives an artifact molecule back to the store
+  "Artifact molecules give a Leader bonuses. Assemble them from blueprints.": "Молекулы-артефакты дают вожаку бонусы. Собирай их по чертежам.",
+  "All {n} molecule slots are taken: take one off first.": "Все {n} ячейки для молекул заняты: сначала сними одну.",
+  "Sight": "Обзор", // context: how far a Leader sees on the map, in tiles
+  "Next: the {mol} blueprint opens the {b}.": "Дальше: чертёж «{mol}» откроет «{b}».",
+  "Sugar ring": "Сахарное кольцо",
+  "Carbon ring": "Углеродное кольцо",
+  "No such place.": "Такого места нет.",
+  "This piece does not go here.": "Эта деталь сюда не встаёт.",
+  "This place is shaped for the {block}.": "Это место по форме блока «{block}».",
+  "{got} makes {v} bonds, but this place has {n}.": "У {got} связей {v}, а у этого места — {n}.",
+  "This place is for {atom}, not {got}.": "Это место для {atom}, а не для {got}.",
+  "In the Advanced mode find each place by its bonds: {atom} makes {v}.": "В продвинутом режиме ищи каждое место по числу связей: у {atom} их {v}.",
+  "Unknown molecule.": "Неизвестная молекула.",
+  "Find the {mol} blueprint first.": "Сначала найди чертёж «{mol}».",
+  "The {mol} is assembled: the {b} is open.": "«{mol}» собрана: можно строить «{b}».",
+  "Every Leader has {mol} already: a Leader never carries two of the same.": "«{mol}» уже есть у каждого вожака: двух одинаковых вожак не носит.",
+  "Not finished: {n} places are empty or wrong.": "Не готово: пустых или неверных мест — {n}.",
+  "The reward of the Master of the Era.": "Награда за победу над хозяином эпохи.",
+  "Not on this map.": "На этой карте его нет.",
+  "Somewhere in the {biome}: explore the map.": "Где-то здесь: {biome}. Исследуй карту.",
+  "In the {biome}, guarded by {unit}.": "Здесь: {biome}. Его охраняет {unit}.",
+  "In the {biome}: go and pick it up.": "Здесь: {biome}. Плыви и подбери его.",
+  "Only artifact molecules go on a Leader.": "Вожаку можно дать только молекулу-артефакт.",
+  "{name} carries {mol} already: a Leader never carries two of the same.": "У вожака {name} уже есть «{mol}»: двух одинаковых вожак не носит.",
+  "No {mol} in the store: assemble one.": "На складе нет «{mol}»: собери её.",
+  "{name} does not carry {mol}.": "У вожака {name} нет «{mol}»."
 };

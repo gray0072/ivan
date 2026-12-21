@@ -5,7 +5,7 @@
 // 4 and 13). Rules:
 //   - one building a day per colony (col.builtDay); a level costs Sugar + C (data/buildings.js); no building may be of
 //     a higher level than the Colony Centre; a process building opens once its molecule is assembled from its
-//     blueprint (G.bp.assembled; until the assembly screen comes, only Cheats.assembleKnown() assembles); a Nest of
+//     blueprint (G.bp.assembled: sim/blueprints.js assemble, the assembly screen); a Nest of
 //     tier 3–5 opens with a Colony Centre level; a settlement builds only `settlement: true` buildings (session 5);
 //   - a Nest holds creatures to hire (col.avail[tier]): its weekly growth arrives at the start of each week
 //     (economy.js startWeek) and once when it is built; a creature costs Protein + Sugar (data/units.js cost); big

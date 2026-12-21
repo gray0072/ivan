@@ -3,8 +3,8 @@
 // Kingdoms of Life — the debug cheats (spec/tech.md › Cheats). game.js calls them on Shift + a key only in a page
 // opened with ?cheats; from the console Cheats.* always work. Each marks the game as cheated (its stars and records do
 // not count) and returns its banner: an English text, or { text, params } (shown through tr()). Cheats of later sessions (catastrophe,
-// win the battle, the atlas, start chapter N) answer that they are not in this version yet. Shift+Y (assemble every
-// known blueprint) is the only way to open a process building until the assembly screen comes in session 3.
+// win the battle, the atlas, start chapter N) answer that they are not in this version yet. Shift+Y assembles every
+// known blueprint for free (sim/blueprints.js grantMolecule: an artifact goes to the store).
 
 const Cheats = {
   mark() { if (G) G.cheated = true; },
@@ -50,10 +50,10 @@ const Cheats = {
     G.o2 += 2;
     return 'Cheat: +2 % planet O₂';
   },
-  // Shift+Y: assemble every known blueprint at no cost (the dev path until the assembly screen, session 3)
+  // Shift+Y: assemble every known blueprint at no cost (an artifact molecule goes to the store)
   assembleKnown() {
     this.mark();
-    for (const id of G.bp.known) if (!G.bp.assembled.includes(id)) G.bp.assembled.push(id);
+    for (const id of G.bp.known) if (!G.bp.assembled.includes(id)) grantMolecule(id);
     return 'Cheat: every known blueprint assembled';
   },
   // Shift+B: build everything in the capital, each building at its top level (Nests get their week's growth)

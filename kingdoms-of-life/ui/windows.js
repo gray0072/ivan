@@ -4,9 +4,12 @@
 // spec/code.md › Screen and windows). UI.open(name, data) closes the open window first and shows the view
 // UI.views[name](data) → { html, actions, cls } in #win (its body scrolls inside the panel, the close button stays in
 // the corner; UI.refresh() keeps the scroll); a [data-act] button calls actions[act](button). UI.queue(p)
-// shows a small card { html, actions } in #pop when no window is open, else waits. UI.toast(text) shows a short line
+// shows a small card { html, btns, actions } in #pop when no window is open, else waits (btns: buttons beside OK). UI.toast(text) shows a short line
 // at the bottom (TOAST_MS), at most three at once; the same text again only renews it. Space / Enter press the
-// window's [data-default] button — always a safe one (rule 10). Used by every ui/ file and game.js.
+// window's [data-default] button — always a safe one (rule 10) — else go back. A window opened with
+// data.back = { name, data } returns there when it is closed (the close button, Esc, UI.back()): the assembly screen
+// back to the colony or the Blueprint Book. A button of a pop-up closes the pop-up before its action runs.
+// Used by every ui/ file and game.js.
 
 const UI = (() => {
   const views = {};
@@ -34,9 +37,9 @@ const UI = (() => {
     win.innerHTML = '<div class="panel" role="dialog">' +
       '<button class="x" data-act="close" aria-label="' + tr('Close') + '">✕</button><div class="body">' + v.html + '</div></div>';
     if (top) win.querySelector('.body').scrollTop = top;
-    wire(win, Object.assign({ close }, v.actions || {}));
+    wire(win, Object.assign({}, v.actions || {}, { close: back }));
     win.hidden = false;
-    current = { name, data, refresh: () => open(name, data, true) };
+    current = { name, data, back: data && data.back, refresh: () => open(name, data, true) };
     if (v.onOpen) v.onOpen(win);
     GameEvents.emit('uiOpen', { name });
   }
@@ -50,13 +53,22 @@ const UI = (() => {
     setTimeout(flush, 0);
   }
 
+  // closes the window and opens the one it was opened from (data.back), if any
+  function back() {
+    if (!current) { if (currentPop) hidePop(); return; }
+    const b = current.back;
+    if (b && views[b.name]) open(b.name, b.data); else close();
+  }
+
   // a small card that waits until the screen is free
   function queue(p) { waiting.push(p); flush(); }
   function flush() {
     if (current || currentPop || !waiting.length) return;
     const p = waiting.shift(), pop = $('pop');
-    pop.innerHTML = '<div class="popCard">' + p.html + '<div class="popBtns"><button class="btn primary" data-act="ok" data-default>' + tr('OK') + '</button></div></div>';
-    wire(pop, Object.assign({ ok: () => hidePop() }, p.actions || {}));
+    pop.innerHTML = '<div class="popCard">' + p.html + '<div class="popBtns">' + (p.btns || '') + '<button class="btn primary" data-act="ok" data-default>' + tr('OK') + '</button></div></div>';
+    const acts = { ok: () => hidePop() };
+    for (const k in p.actions || {}) acts[k] = (b) => { hidePop(); p.actions[k](b); };
+    wire(pop, acts);
     pop.hidden = false;
     currentPop = p;
   }
@@ -85,14 +97,14 @@ const UI = (() => {
     const top = current ? $('win') : currentPop ? $('pop') : null;
     const b = top && top.querySelector('[data-default]:not([disabled])');
     if (b) { b.click(); return true; }
-    if (current) { close(); return true; }
+    if (current) { back(); return true; }
     return false;
   }
 
   function refresh() { if (current) current.refresh(); }
 
   return {
-    views, open, close, queue, toast, pressDefault, refresh,
+    views, open, close, back, queue, toast, pressDefault, refresh,
     isOpen: () => !!current || !!currentPop, get name() { return current ? current.name : null; },
     closeAll() { close(); if (currentPop) hidePop(); waiting.length = 0; }
   };

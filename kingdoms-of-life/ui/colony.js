@@ -15,7 +15,8 @@
 //   7. at the bottom, grey one-liners: what cannot be built yet, with its price and what is missing (rule 2) — only
 //      what the next step opens (rule 3).
 // A Go of a refusal runs ColonyUI.go: a tile (the path is drawn and the map shows it), a building (its row, flashed),
-// a blueprint (its card), the Exchange (its row), End day. Used by game.js, ui/cards.js and ui/hud.js.
+// a blueprint (the assembly screen, back to where it came from), the Exchange (its row), the Leader card, the Blueprint
+// Book, End day. Used by game.js, ui/cards.js, ui/hud.js, ui/blueprints.js and ui/assembly.js.
 
 const ColonyUI = (() => {
   let pick = { give: 'C', get: 'sugar' };    // the Exchange's picked goods
@@ -42,8 +43,8 @@ const ColonyUI = (() => {
     return '<button class="btn small go" data-act="go" data-go="' + esc(JSON.stringify(go)) + '">' + (label || goLabel(go)) + '</button>';
   }
   function goLabel(go) {
-    return go.kind === 'tile' ? tr('Show on the map') : go.kind === 'build' ? tr('To the building') : go.kind === 'blueprint' ? tr('Blueprint') :
-      go.kind === 'exchange' ? tr('To the Exchange') : go.kind === 'endDay' ? tr('End day') : tr('Go');
+    return go.kind === 'tile' ? tr('Show on the map') : go.kind === 'build' ? tr('To the building') : go.kind === 'blueprint' ? tr('Assemble') :
+      go.kind === 'exchange' ? tr('To the Exchange') : go.kind === 'endDay' ? tr('End day') : go.kind === 'leader' ? tr('Leader card') : tr('Go');
   }
   const costHtml = (cost) => Txt.atoms(cost);
 
@@ -70,7 +71,12 @@ const ColonyUI = (() => {
       if (col.b[k]) continue;
       const r = canBuild(col, k);
       if (r.ok) return { text: tr('Build the {b}: {what}', { b: Txt.building(k), what: effect(col, k, 1) }), btn: tr('Build'), act: 'build', key: k };
-      if (r.lock === 'assemble') return { text: tr('Assemble the {mol} blueprint: it opens the {b}.', { mol: Txt.mol(r.params.mol), b: Txt.building(k) }), btn: tr('Assemble'), go: r.go };
+      if (r.lock === 'assemble') {
+        const a = canAssemble(r.params.mol);
+        if (a.ok) return { text: tr('Assemble the {mol} blueprint: it opens the {b}.', { mol: Txt.mol(r.params.mol), b: Txt.building(k) }), btn: tr('Assemble'), go: r.go };
+        // its atoms are short: the figure and the way to them (docs/game-ui.md rule 4)
+        return { text: tr('Next: the {mol} blueprint opens the {b}.', { mol: Txt.mol(r.params.mol), b: Txt.building(k) }) + ' ' + Txt.why(a) + (a.way ? ' ' + Txt.why(a.way) : ''), btn: a.go ? goLabel(a.go) : null, go: a.go };
+      }
       if (r.missing) return { text: tr('Next: the {b}.', { b: Txt.building(k) }) + ' ' + Txt.why(r), btn: r.go ? goLabel(r.go) : null, go: r.go };
       break;
     }
@@ -270,7 +276,7 @@ const ColonyUI = (() => {
       trade: (btn) => { const r = trade(col, pick.give, pick.get, +btn.dataset.lots); if (!r.ok) UI.toast(Txt.why(r), 'warn'); Save.save(); refresh(); },
       leader: () => { const r = hireLeader(col); if (r.ok) UI.toast(tr('{name} hatched: a second Leader.', { name: esc(tr(r.leader.name)) }), 'good'); else UI.toast(Txt.why(r), 'warn'); Save.save(); refresh(); },
       endDay: () => Play.endDay(),
-      go: (btn) => go(JSON.parse(btn.dataset.go))
+      go: (btn) => go(JSON.parse(btn.dataset.go), { name: 'colony', data: { col } })
     };
     return {
       html, cls: 'wide colonyWin', actions,
@@ -282,8 +288,8 @@ const ColonyUI = (() => {
   };
   UI.views.capital = UI.views.colony;
 
-  // ── a Go: where the way out of a refusal is ──
-  function go(g) {
+  // ── a Go: where the way out of a refusal is; `back` is the window to return to from the assembly screen ──
+  function go(g, back) {
     if (!g) return;
     if (g.kind === 'tile') {
       UI.closeAll();
@@ -295,7 +301,9 @@ const ColonyUI = (() => {
     } else if (g.kind === 'build' || g.kind === 'exchange') {
       flashKey = g.kind === 'exchange' ? 'exchange' : g.key.startsWith('nest') && capital().b[g.key] ? g.key : 'b-' + g.key;
       UI.open('colony', { col: capital() });
-    } else if (g.kind === 'blueprint') UI.open('blueprint', { mol: g.id });
+    } else if (g.kind === 'blueprint') UI.open('blueprint', { mol: g.id, back });
+    else if (g.kind === 'leader') UI.open('leader', { l: selLeader() });
+    else if (g.kind === 'book') UI.open('book', { back });
     else if (g.kind === 'endDay') Play.endDay();
   }
 
@@ -325,5 +333,5 @@ const ColonyUI = (() => {
     return { html, actions: { colony: () => UI.open('colony', { col: capital() }) } };
   };
 
-  return { go, drawPics };
+  return { go, goLabel, drawPics };
 })();
