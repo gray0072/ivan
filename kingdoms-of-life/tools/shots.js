@@ -12,7 +12,10 @@
 // the result of a win and of a loss (quick battle) and the skill choice; session 5a: the Nests with their Evolution
 // buttons, the evolution panel before and after, a path into a biome the army cannot live in (warning toast), the
 // settlement site card and the settlement window, the survival counter and its list, the week-2 pop-up with the
-// mutation of the week, a hunter on the map with its way, its card, a forced hunter battle and a raid's toast. A steps file for tools/cdp.js
+// mutation of the week, a hunter on the map with its way, its card, a forced hunter battle and a raid's toast; session 5b: the mentor's
+// welcome hint, the tutorial line of day 1, the menu with the hints switch, the atlas and a card, the warning 7 days before
+// the catastrophe, the catastrophe screen and the result of a loss and of a win, the Earth screen, the start screen
+// after a chapter. A steps file for tools/cdp.js
 // (docs/testing.md); it starts from a clean save of this game only (kingdomsOfLife.* keys). Look at every PNG.
 //
 //   node --experimental-websocket tools/cdp.js kingdoms-of-life/tools/shots.js <out-dir>
@@ -27,7 +30,8 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   const snap = async (n) => { if (want(n)) { await sleep(350); await shot(n); log('shot ' + n); } };
   await phone(873, 393);
   await page('kingdoms-of-life', 1500);
-  await ev(`Object.keys(localStorage).filter((k) => k.startsWith('kingdomsOfLife.')).forEach((k) => localStorage.removeItem(k)); localStorage.setItem('kingdomsOfLife.lang', 'en'); true`);
+  await ev(`Object.keys(localStorage).filter((k) => k.startsWith('kingdomsOfLife.')).forEach((k) => localStorage.removeItem(k)); localStorage.setItem('kingdomsOfLife.lang', 'en');
+    localStorage.setItem('kingdomsOfLife.settings.v1', JSON.stringify({ hints: false, mentor: 'ada' })); true`);   // the mentor's hints: only in the session 5b part
   await page('kingdoms-of-life', 2000);
 
   for (const lang of ['en', 'ru']) {
@@ -273,4 +277,52 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
     log('after the raid: ' + await ev(`JSON.stringify({ settlements: G.colonies.length, log: G.hunterLog })`));
     await ev(`UI.closeAll(); true`);
   }
+
+  // ── session 5b: the mentor and the tutorial, the menu, the atlas, the catastrophe, the result, the Earth screen ──
+  const sites = `(() => { const l = selLeader(); G.stock.sugar += 60;
+    for (const [id, u] of [['siteCold1', 'asaphus'], ['siteDepths1', 'lunataspis'], ['siteSmokers', 'lunataspis']]) {
+      const site = objectById(id), g = guardOf(site); if (g) G.neutrals.splice(G.neutrals.indexOf(g), 1);
+      l.army.push(makeStack(u, 14, 'env')); l.x = site.x; l.y = site.y; const r = settle(l, [l.army.length - 1]); if (!r.ok) return r.why; }
+    l.x = 4; l.y = 12; HUD.update(); Render.reset(); return true; })()`;
+  for (const lang of ['en', 'ru']) {
+    await ev(`Settings.set('hints', true); Settings.set('mentor', '${lang === 'en' ? 'ada' : 'otto'}'); I18N.set('${lang}'); true`);   // the language first: the welcome hint opens with the game
+    await fresh(lang);
+    await sleep(900);
+    await snap('hint-welcome-' + lang);
+    await ev(`UI.closeAll(); true`); await sleep(300);
+    await snap('tutorial-day1-' + lang);
+    await ev(`UI.open('menu'); true`);
+    await toRow('[data-act="hints"]'); await snap('menu-hints-' + lang);
+    await ev(`UI.open('atlas'); true`);
+    await snap('atlas-' + lang);
+    await ev(`UI.open('atlasCard', { id: 'acidsBases' }); true`);
+    await snap('atlas-card-' + lang);
+    // seven days before the catastrophe: the mentor's warning
+    await ev(`(() => { UI.closeAll(); G.day += daysLeft() - CAT_WARN_DAYS[0]; HUD.update(); Mentor.check(); return true; })()`);
+    await sleep(500);
+    await snap('cat-warn-' + lang);
+    // the catastrophe with no settlement: the screen, then the result of a loss with its way out
+    await ev(`(() => { UI.closeAll(); Cheats.catastrophe(); Play.showEnd(); return true; })()`);
+    await sleep(800);
+    await snap('catastrophe-' + lang);
+    await ev(`UI.open('result'); true`);
+    await snap('result-loss-' + lang);
+    await scroll(2000); await snap('result-loss-bottom-' + lang);
+    // three settlements that live on (cold, depths, smokers): the result of a win with two stars, the Earth screen
+    await fresh(lang);
+    await ev(`Settings.set('hints', false); true`);
+    log('sites: ' + await ev(sites));
+    // the catastrophe without the cheat, so the stars count (the progress, the start and the Earth screen show them)
+    await ev(`(() => { UI.closeAll(); G.catDay = G.day; catastrophe(); Play.showEnd(); return true; })()`);
+    await sleep(800);
+    await snap('catastrophe-win-' + lang);
+    await ev(`UI.open('result'); true`);
+    await snap('result-win-' + lang);
+    await scroll(2000); await snap('result-win-bottom-' + lang);
+    await ev(`UI.open('earth'); true`);
+    await snap('earth-' + lang);
+    await ev(`(() => { UI.closeAll(); Play.toStart(); Start.show(); return true; })()`);
+    await snap('start-progress-' + lang);
+  }
+  await ev(`Settings.set('hints', true); true`);
 };

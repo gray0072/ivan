@@ -65,10 +65,11 @@ In the settings (`kingdomsOfLife.settings.v1`), can be changed at any time:
 - **Counter** — on the Earth screen and in the chapter: "Chapter atlas: 23 / 40".
 - **Experiments at home** — on some cards, marked "with an adult": chalk and vinegar (acid dissolves limestone — the chalk fizzes), a red cabbage indicator, blowing through a straw into the cabbage indicator (breath has CO₂, which makes water acidic — the indicator turns red: this links respiration and pH), yeast with sugar inflates a balloon on a bottle (fermentation gives CO₂ too).
 - The facts are kept in `data/atlas.js`. Each has an English comment with its source, so it can be checked.
+- *Prototype (session 5b):* the Laws and the Concepts are one section, "Laws of life" (the concept cards; the seven laws of the game get their own cards later). The cards of creatures, molecules, atoms and biomes are made from their data (their facts); concepts, the catastrophe and the fossils are written by hand. A card has a fact (Basic), a "More" paragraph (Advanced), what it does in the game and, on some, "Try it at home with an adult". The atlas opens with key A, from the menu, the result and the Earth screen.
 
 ## Mentors
 
-At the start of a new game one of four mentors is chosen at random; it can be changed in the settings. The hints are the same for all of them (the same keys in `data/hints.js`). The portrait, the greeting and short lines about their own science differ.
+At the start of a new game one of four mentors is chosen at random; it can be changed in the settings. *Prototype (session 5b): the menu has the four and "A new one each game"; a chosen mentor takes over at once and is kept in kingdomsOfLife.settings.v1.* The hints are the same for all of them (the same keys in `data/hints.js`). The portrait, the greeting and short lines about their own science differ.
 
 | EN (primary) | RU | Science | Likes to talk about |
 |---|---|---|---|
@@ -91,3 +92,5 @@ Stage hints come in every new game and count as seen only after they were on scr
 | Week 2 | founds the first settlement in the Cold Sea; the counter "Will survive: 1 of 3" | settling, "who can live where" |
 | Week 2 | the food chain in battle, the mutation of the week and the hunters switch on — one explanation for each | predator and prey, mutations and selection |
 | Later | hints on events: the first pH, the first food chain, the first oxygen threshold, the first hunter, the first mutation of the week, 7 days before the catastrophe | the laws of the game |
+
+*Prototype (session 5b):* on days 1–4 a line under the HUD names the next step not done yet (assemble glucose, build the Algae Garden, take the Limestone Rock, pick up the glycine blueprint, assemble glycine, build the Protein Factory) and its target glows (a button) or is ringed on the map; a tap leads there. With no move points left it says "press End day". The stage hints are short bubbles with the mentor's portrait: a pop-up with one button to the place (the welcome, the capital's warning on day 3, the first shortage, the mid-chapter check, 7 days and 1 day before the catastrophe) or a line at the top of the window it belongs to (the first blueprint, battle, hunter, mutation, evolution, settlement, a lost chapter). The later stages of the table (the first DNA, the threat map) are left to these hints.

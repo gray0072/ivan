@@ -6,7 +6,8 @@
 // the stock, its blueprint known or the Gene Vault built), the planet O₂ with the week's balance so far, the survival
 // counter "Will survive: X of K" (always; a tap opens the list, ui/evolution.js) and the menu. Each chip opens its card; an atom short last night is marked. The tool buttons
 // (bottom-right): the selected Leader with its move points, the Blueprint Book (a dot while a found blueprint can be
-// assembled), End day. HUD.update() rewrites them from G.
+// assembled), the Atlas of Life (a dot while a new card waits), End day (Result once the chapter is over); the
+// tutorial's next-step line (ui/mentor.js). HUD.update() rewrites them from G.
 // Used by game.js.
 
 const HUD = (() => {
@@ -45,9 +46,16 @@ const HUD = (() => {
     const l = selLeader(), max = leaderMaxMp(l);
     $('leaderMp').textContent = Txt.mp(l.mp) + ' / ' + max;
     $('leaderFill').style.width = Math.round(100 * clamp(l.mp / max, 0, 1)) + '%';
-    $('endDay').classList.toggle('pulse', l.mp < 1);
+    // once the chapter is over the button opens its result
+    const over = !!G.result;
+    $('endText').textContent = over ? tr('Result') : tr('End day');
+    $('endIco').textContent = over ? '🏁' : '🌙';
+    $('endDay').classList.toggle('pulse', over || l.mp < 1);
     // the Blueprint Book: a dot while a found blueprint can be assembled and never was
     $('bpDot').hidden = !bpReady().length;
+    // the Atlas: a dot while a new card waits to be read
+    $('atlasDot').hidden = !(G.atlasNew && Object.keys(G.atlasNew).length);
+    Mentor.updateTut();
     drawLeaderIcon();
   }
 
@@ -71,7 +79,7 @@ const HUD = (() => {
     return true;
   }
 
-  function show(on) { $('hud').hidden = !on; $('tools').hidden = !on; if (on) { iconKey = ''; update(); } }
+  function show(on) { $('hud').hidden = !on; $('tools').hidden = !on; if (on) { iconKey = ''; update(); } else Mentor.updateTut(); }
 
   return { update, show, molMatters };
 })();

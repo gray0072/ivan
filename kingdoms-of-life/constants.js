@@ -27,7 +27,8 @@ const DAYS_PER_WEEK = 7;
 const HUNTER_START_WEEK = 2;            // hunters come out from this week
 const FOOD_CHAIN_WEEK = 2;              // the food-chain rule switches on in battle from this week
 const MUTATION_START_WEEK = 2;          // the mutation of the week comes from this week (spec/evolution.md)
-const CAT_WARN_DAYS = [7, 1];           // the mentor's warnings before the catastrophe (session 5)
+const CAT_WARN_DAYS = [7, 1];           // the mentor's warnings before the catastrophe: days left (spec/world.md)
+const CAT_MID_SHARE = 0.5;              // at this share of the days before the catastrophe the mentor checks the survival counter
 
 // ── the map and the Leader ──
 const LEADER_SIGHT = 4;                 // tiles of sight (fog of war)
@@ -146,3 +147,9 @@ const STEP_MS = 150;                    // a Leader's step on the map
 const CAMERA_GLIDE_MS = 300;            // the camera's glide to a Leader
 const TOAST_MS = 2600;                  // a toast stays this long
 const BANNER_MS = 2200;                 // a cheat's banner
+
+// ── the end of a chapter, the atlas, the mentor (session 5b: sim/chapter.js, ui/results.js, ui/atlas.js, ui/mentor.js) ──
+const CHECKPOINT_WEEKS = 3;             // the starts of weeks kept for "Try again from a checkpoint" (the newest first)
+const HINT_READ_MS = 2000;              // a mentor's hint counts as seen after this long on screen (docs/game-ui.md rule 14)
+const TUTORIAL_DAYS = 4;                // the tutorial's next-step line points the way on days 1 to this
+const ATLAS_TOAST_MS = 60;              // new atlas cards opened within this many ms make one toast

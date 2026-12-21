@@ -28,3 +28,15 @@ const CHAPTERS = {
 
 // the hand-made maps by id (CHAPTERS[n].map)
 const MAPS = { ch1: MAP_CH1 };
+
+// the six eras of the campaign for the Earth screen (spec/world.md › Eras): the chapter, its name, the era, the
+// catastrophe at its end and its sign, and what life settles there (the globe fills with it). Only chapter 1 is in
+// the prototype (CHAPTERS above); the others are shown as grey one-liners "comes later".
+const ERAS = [
+  { n: 1, name: 'First Seas', era: 'Cambrian – Ordovician', cat: 'Ordovician glaciation', icon: '❄', life: 'the seas' },
+  { n: 2, name: 'Onto Land', era: 'Silurian – Devonian', cat: 'Late Devonian extinction', icon: '🌊', life: 'the coasts' },
+  { n: 3, name: 'Forests and Giants', era: 'Carboniferous – Permian', cat: 'Permian extinction', icon: '🌋', life: 'the forests' },
+  { n: 4, name: 'Dawn of the Reptiles', era: 'Triassic', cat: 'Triassic extinction', icon: '🔥', life: 'the deserts' },
+  { n: 5, name: 'Age of Dinosaurs', era: 'Jurassic – Cretaceous', cat: 'the asteroid', icon: '💥', life: 'the continents' },
+  { n: 6, name: 'Age of Mammals', era: 'Cenozoic', cat: 'the ice age', icon: '🧊', life: 'the poles' }
+];

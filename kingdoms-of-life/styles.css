@@ -351,6 +351,86 @@ sub { font-size: 0.72em; line-height: 0; }
 .chip.surv.short b { color: #ffcc80; }
 .chip.surv.done b { color: #8ee69f; }
 
+/* ---------- the mentor, the tutorial (ui/mentor.js) ---------- */
+.mentor { display: flex; gap: 10px; align-items: flex-start; }
+.mentor .face { border-radius: 50%; background: none; flex: 0 0 auto; }
+.mText { display: flex; flex-direction: column; min-width: 0; }
+.mText b { font-size: 13px; color: #ffd54a; }
+.mText p { margin: 2px 0 0; font-size: 14px; }
+.mentorLine { margin: 8px 0; padding: 6px 10px; border-radius: 12px; background: rgba(255,213,74,0.08); border: 1px solid rgba(255,213,74,0.3); }
+.popCard .mentor .face { margin-top: 2px; }
+.tutBar {
+  position: fixed; top: calc(max(4px, env(safe-area-inset-top)) + 46px); left: max(6px, env(safe-area-inset-left)); z-index: 5;
+  display: flex; align-items: center; gap: 8px; min-height: 42px; max-width: calc(100vw - 20px); padding: 4px 14px 4px 6px;
+  border-radius: 21px; border: 1px solid #ffd54a; background: rgba(9,22,36,0.92); font-weight: 600; font-size: 15px;
+  box-shadow: 0 0 0 3px rgba(255,213,74,0.18);
+}
+.tutBar .face { width: 30px; height: 30px; border-radius: 50%; background: none; }
+.tutBar .toGo { color: #ffd54a; font-weight: 700; }
+.tutGlow { animation: glow 1.3s ease-in-out infinite; border-color: #ffd54a !important; }
+@keyframes glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,213,74,0.85); } 50% { box-shadow: 0 0 0 9px rgba(255,213,74,0); } }
+.twoBtns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.win.menuWin .panel { width: 560px; }
+.mentorPick { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.mentorPick .pickBtn { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 10px 4px 4px; text-align: left; border-radius: 14px; }
+.mentorPick .pickBtn span { display: flex; flex-direction: column; font-size: 14px; line-height: 1.2; }
+.mentorPick .pickBtn small { font-size: 12px; color: #a9bccd; }
+.mentorPick .face { border-radius: 50%; background: none; }
+
+/* ---------- the Atlas of Life (ui/atlas.js) ---------- */
+.win.atlasWin .panel { width: 720px; }
+.win h2 small { font-size: 14px; font-weight: 500; margin-left: 6px; }
+.atTabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 8px; }
+.atTabs button { min-height: 40px; padding: 0 12px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.05); font-size: 14px; color: #c9d8e4; }
+.atTabs button[aria-pressed="true"] { background: rgba(110,166,230,0.35); border-color: #6ea6e6; color: #fff; }
+.atTabs small { color: #8fa8bd; margin-left: 2px; }
+.atGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.atTile { position: relative; display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 4px 8px 4px 4px; border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.05); text-align: left; font-size: 14px; line-height: 1.2; }
+.atTile:hover { background: rgba(255,255,255,0.1); }
+.atTile.new { border-color: #ffd54a; }
+.atTile .pic { border-radius: 8px; }
+.atTile .dot { position: absolute; top: 5px; right: 6px; width: 9px; height: 9px; border-radius: 5px; background: #ffd54a; }
+.atIcon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; border-radius: 10px; background: rgba(255,255,255,0.06); }
+.win.atCardWin .panel { width: 520px; }
+
+/* ---------- the end of a chapter, the Earth screen (ui/results.js) ---------- */
+.stars { white-space: nowrap; letter-spacing: 1px; }
+.stars .on { color: #ffd54a; }
+.stars .off { color: rgba(255,255,255,0.22); }
+.win.catWin .panel { width: 640px; border-color: #88c9f9; box-shadow: 0 0 0 3px rgba(136,201,249,0.25), 0 10px 40px rgba(0,0,0,0.5); }
+.catHead { display: flex; gap: 12px; align-items: center; margin-right: 44px; }
+.catHead h2 { margin: 0; font-size: 24px; }
+.catHead .lead { margin: 2px 0 0; }
+.catIcon { font-size: 44px; line-height: 1; }
+.fates { list-style: none; margin: 6px 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.fates li { padding: 5px 10px; border-radius: 10px; background: rgba(255,255,255,0.05); font-size: 14px; line-height: 1.3; }
+.fates li.green { box-shadow: inset 4px 0 0 #66bb6a; }
+.fates li.red { box-shadow: inset 4px 0 0 #ef5350; }
+.win.resultWin2 .panel { width: 640px; }
+.resultWin2 h2 .stars { font-size: 22px; }
+.tbl.stars3 td:first-child { width: 70px; }
+.win.earthWin .panel { width: 820px; }
+.earth { display: flex; gap: 14px; align-items: flex-start; }
+.earth .globe { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.earth .globe .pic { background: none; }
+.earth .globe small { color: #a9bccd; font-size: 13px; text-align: center; }
+.eraCol { flex: 1 1 auto; min-width: 0; }
+.eraCol .decide { margin-top: 0; }
+.eraCol .decide .lead { flex: 1 1 100%; }
+.eras { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.eras li { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 10px; border-radius: 12px; background: rgba(255,255,255,0.05); }
+.eras li.open { background: rgba(47,163,107,0.14); border: 1px solid rgba(95,214,155,0.35); }
+.eras li.later { opacity: 0.6; }
+.eraN { flex: 0 0 26px; height: 26px; border-radius: 13px; background: rgba(255,255,255,0.12); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; }
+.eraMain { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.eraMain small { color: #a9bccd; font-size: 12px; }
+.eraStars { display: flex; flex-direction: column; align-items: flex-end; font-size: 18px; line-height: 1.1; }
+.eraStars small { font-size: 11px; color: #a9bccd; }
+.eraKings { display: flex; gap: 2px; }
+.eraKings .pic { background: none; }
+.eraLater { font-size: 13px; white-space: nowrap; }
+
 /* ---------- the pop-up, toasts, banner ---------- */
 #pop { position: fixed; left: max(10px, env(safe-area-inset-left)); bottom: 10px; z-index: 15; max-width: min(420px, calc(100vw - 300px)); }
 .popCard { padding: 10px 14px; border-radius: 16px; background: rgba(12,28,44,0.97); border: 1px solid #6ea6e6; box-shadow: 0 6px 24px rgba(0,0,0,0.5); }
@@ -366,6 +446,9 @@ sub { font-size: 0.72em; line-height: 0; }
   padding: 8px 14px; border-radius: 18px; background: rgba(9,22,36,0.94); border: 1px solid rgba(255,255,255,0.18);
   font-size: 15px; text-align: center; transition: opacity 0.4s;
 }
+/* a queued pop-up sits bottom-left: the toasts move to its right, so they never cover its text */
+#pop:not([hidden]) ~ #toast { left: calc(max(10px, env(safe-area-inset-left)) + min(420px, calc(100vw - 300px)) + 12px); transform: none;
+  align-items: flex-start; max-width: calc(100vw - min(420px, calc(100vw - 300px)) - 34px); }
 .toast.good { border-color: #5fd69b; }
 .toast.warn { border-color: #ffb74d; }
 .toast.out { opacity: 0; }
@@ -385,6 +468,11 @@ sub { font-size: 0.72em; line-height: 0; }
   .win.asmWin .body { padding: 6px 10px 4px; }
   .asmF { font-size: 19px; }
   .asmHead h2 { font-size: 18px; }
+}
+@media (max-height: 430px) {
+  .earth .globe .pic { width: 104px !important; height: 104px !important; }
+  .catIcon { font-size: 36px; }
+  .catHead h2 { font-size: 21px; }
 }
 @media (max-width: 720px) {
   .chip.day small { display: none; }

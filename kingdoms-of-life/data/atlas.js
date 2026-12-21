@@ -1,0 +1,109 @@
+'use strict';
+
+// Kingdoms of Life — the Atlas of Life (spec/learning.md › Atlas of Life): the cards a player opens by meeting things in
+// the game. A card is { section, title, fact, more, game, home, era, src }:
+//   - `fact`: at most 25 words, read in the Basic science mode; `more`: a paragraph added in the Advanced mode;
+//   - `game`: what it does in the game (may carry {params}, filled from constants.js by ui/atlas.js — never a typed
+//     number); `home`: an experiment to do at home with an adult (spec: chalk and vinegar, the red cabbage indicator,
+//     a breath through a straw);
+//   - `era`: [from, to] millions of years ago, for the time line; `src`: an English comment-like note of where the
+//     fact comes from, so it can be checked (not shown).
+// The hand-written cards (concepts, the catastrophe, the fossils of the map) are below; the cards of the creatures,
+// molecules, atoms and biomes are made from their data tables (their `fact` / `does` / `gives` texts) by atlasBuild(),
+// with ids 'u:<unit>', 'm:<molecule>', 'a:<atom>', 'b:<biome>'. A card opens at the first meeting (sim/atlas.js) and
+// stays open in the progress (kingdomsOfLife.progress.v1). Every text is English, shown through tr(); data-check
+// checks each has a Russian entry. Loaded after data/chapters.js. Used by sim/atlas.js, ui/atlas.js and the tools.
+
+const ATLAS_SECTIONS = [
+  { id: 'concepts', name: 'Laws of life' },
+  { id: 'creatures', name: 'Creatures' },
+  { id: 'fossils', name: 'Fossils' },
+  { id: 'molecules', name: 'Molecules' },
+  { id: 'atoms', name: 'Atoms' },
+  { id: 'biomes', name: 'Biomes' },
+  { id: 'catastrophes', name: 'Catastrophes' }
+];
+
+const ATLAS_CARDS = {
+  // ───────────── concepts: open the moment they first work in the game ─────────────
+  photosynthesis: { section: 'concepts', title: 'Photosynthesis',
+    fact: 'Algae make sugar from light, water and carbon dioxide. Oxygen comes out as waste.',
+    more: '6 CO₂ + 6 H₂O + light → C₆H₁₂O₆ + 6 O₂. Almost all the oxygen in the air was made this way.',
+    game: 'The Algae Garden makes Sugar from carbon and adds oxygen to the planet.',
+    src: 'Skolverket Lgr22 kemi/biologi 4–6: fotosyntes och cellandning' },
+  respiration: { section: 'concepts', title: 'Cellular respiration',
+    fact: 'Cells burn sugar with oxygen to get energy. Carbon dioxide and water come out, and you breathe them out.',
+    more: 'C₆H₁₂O₆ + 6 O₂ → 6 CO₂ + 6 H₂O + energy. It is photosynthesis run backwards.',
+    game: 'Instincts in battle cost Sugar: the Leader\'s cells burn it for energy.',
+    home: 'With an adult: make red cabbage water and blow into it through a straw. The carbon dioxide of your breath makes it acidic, and it turns redder.',
+    src: 'Lgr22 biologi 4–6: fotosyntes och cellandning; CO2 + H2O forms carbonic acid (red cabbage anthocyanin indicator)' },
+  acidsBases: { section: 'concepts', title: 'Acids and bases',
+    fact: 'Lemon juice and vinegar are acids, soap is a base. Acid dissolves limestone shells, and a base neutralises an acid.',
+    more: 'The pH scale shows how acidic water is: below 7 acidic, 7 neutral, above 7 basic. Sea water is slightly basic, about pH 8.',
+    game: 'In battle an acid creature hits a limestone shell × {ph}, and acid on a base body does only × {neutral}.',
+    home: 'With an adult: drop a piece of chalk into vinegar. It fizzes: the acid dissolves the limestone, and carbon dioxide bubbles out.',
+    src: 'Lgr22 kemi 4–6: surt eller basiskt; chalk is CaCO3, acetic acid releases CO2; ocean surface pH ~8.1' },
+  foodChains: { section: 'concepts', title: 'Food chains',
+    fact: 'Algae are eaten by small animals, and small animals by bigger ones. Each link of a food chain eats the one below it.',
+    more: 'Energy goes up the chain, but most of it is used up at each step. That is why there are few top predators.',
+    game: 'From week {week} a predator hits the link just below it × {food}.',
+    src: 'Lgr22 biologi 4–6: näringskedjor; ~10 % energy transfer between trophic levels' },
+  mutations: { section: 'concepts', title: 'Mutations and selection',
+    fact: 'A mutation is a random change in a gene. Most do nothing, a few help. The environment decides who survives: that is natural selection.',
+    more: 'Nobody chooses the mutations. Over many generations the helpful ones spread, because those who carry them live longer and have more young.',
+    game: 'The mutation of the week makes one variant cheaper. The catastrophe keeps only the creatures that can live in the new conditions.',
+    src: 'Lgr22 biologi 7–9: evolutionens mekanismer, arv och miljö' },
+  adaptation: { section: 'concepts', title: 'Adaptation',
+    fact: 'An adaptation is a feature that helps a living thing survive where it lives: in the cold, in the dark depths or with little oxygen.',
+    more: 'An adaptation does not appear because an animal needs it. It appears by chance in a gene and stays when it helps.',
+    game: 'A creature can live in a biome only if it tolerates all its conditions. A Nest\'s Evolution gives a variant one more.',
+    src: 'Lgr22 biologi 4–6: organismers anpassningar till miljön' },
+  cycle: { section: 'concepts', title: 'The cycle of matter',
+    fact: 'When living things die, their atoms are not lost. They sink as marine snow and become food for new life.',
+    more: 'Atoms are never destroyed in nature: they only move from one molecule to another, again and again.',
+    game: 'After a battle, Marine Snow gives back some of the carbon and nitrogen of the creatures that died.',
+    src: 'Lgr22 kemi 7–9: materiens kretslopp och oförstörbarhet; marine snow (organic detritus) in ocean carbon cycle' },
+
+  // ───────────── the catastrophe of chapter 1 ─────────────
+  glaciation: { section: 'catastrophes', title: 'The Ordovician glaciation', era: [445, 443],
+    fact: 'About 445 million years ago the Earth cooled, ice grew at the South Pole and the sea fell. About 85 % of sea species died out.',
+    more: 'It was the second largest mass extinction in Earth\'s history. Ice on land took water from the oceans, so the warm shallow seas dried out. Cold water mixed better and held more oxygen.',
+    game: 'The Warm Shallows and the Ancient Reef vanish, and the Muddy Floor becomes cold. Only creatures that can live in the new conditions survive.',
+    src: 'Sheehan 2001 (Annu. Rev. Earth Planet. Sci. 29); Harper, Hammarlund & Rasmussen 2014 (Gondwana Research 25): ~85 % of marine species lost' },
+
+  // ───────────── the fossils of the map (objects `fossil`, their `card`) ─────────────
+  fossilTrilobite: { section: 'fossils', title: 'A trilobite fossil', era: [521, 252],
+    fact: 'Trilobite fossils are found all over the world, also in Sweden: on Öland and in Västergötland.',
+    more: 'A trilobite moulted its shell many times as it grew, so one animal could leave many fossils.',
+    src: 'Swedish Cambrian–Ordovician alum shale and Öland limestone trilobites (Naturhistoriska riksmuseet)' },
+  fossilGraptolite: { section: 'fossils', title: 'A graptolite fossil', era: [510, 320],
+    fact: 'Graptolites were tiny animals living together in drifting colonies. Their fossils look like pencil marks on stone.',
+    more: 'The name means "writing on stone". Each kind lived only a short time, so graptolites tell geologists how old a rock is.',
+    src: 'Graptolithina, index fossils of the Ordovician–Silurian (Zalasiewicz et al.)' },
+  fossilHallucigenia: { section: 'fossils', title: 'A Hallucigenia fossil', era: [508, 505],
+    fact: 'Hallucigenia was first drawn upside down: scientists took its spines for legs.',
+    more: 'Later fossils showed the real legs, and much later its head was found at the other end.',
+    src: 'Conway Morris 1977; Ramsköld & Hou 1991; Smith & Caron 2015 (Nature 523)' },
+  fossilAnomalocaris: { section: 'fossils', title: 'An Anomalocaris fossil', era: [520, 499],
+    fact: 'Parts of Anomalocaris were first thought to be three animals: a shrimp, a jellyfish and a sea cucumber.',
+    more: 'In 1985 scientists found a whole one and saw that the claws, the round mouth and the body belonged together.',
+    src: 'Whittington & Briggs 1985 (Phil. Trans. R. Soc. B 309)' }
+};
+
+// the atoms with a card (S comes in chapter 3)
+const ATLAS_ATOMS = ['C', 'H', 'O', 'N', 'P'];
+
+// the whole atlas: the hand-written cards and those made from the data tables
+function atlasBuild() {
+  const out = {};
+  for (const id in ATLAS_CARDS) out[id] = ATLAS_CARDS[id];
+  for (const id in UNITS) {
+    const u = UNITS[id];
+    out['u:' + id] = { section: 'creatures', title: u.name, fact: u.fact, era: u.era, unit: id, group: u.kingdom, chapter: u.later || 1 };
+  }
+  for (const id in MOLECULES) { const m = MOLECULES[id]; out['m:' + id] = { section: 'molecules', title: m.name, fact: m.does, mol: id }; }
+  for (const a of ATLAS_ATOMS) out['a:' + a] = { section: 'atoms', title: ATOMS[a].name, fact: ATOMS[a].fact, atom: a };
+  for (const id in BIOMES) if (!BIOMES[id].impassable) out['b:' + id] = { section: 'biomes', title: BIOMES[id].name, fact: BIOMES[id].gives, biome: id };
+  return out;
+}
+const ATLAS = atlasBuild();

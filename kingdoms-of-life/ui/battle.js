@@ -381,6 +381,7 @@ UI.views.fight = ({ n, forced }) => {
     html += '<div class="decide"><button class="btn primary" data-act="fight">' + tr('Fight') + '</button>' +
       '<button class="btn" data-act="quick">' + tr('Quick battle') + '</button>' +
       '<button class="btn" data-act="close" data-default>' + tr('Back') + '</button></div>';
+    html += Mentor.inline('firstBattle');
   }
   const body = { acidic: 'acidic body', neutral: 'neutral body', limestone: 'limestone body', alkaline: 'alkaline body' }[u.body];
   html += '<p>' + '<span class="phDot" style="background:' + BattleRender.PH_COLOR[u.body] + '"></span>' + tr(body) +

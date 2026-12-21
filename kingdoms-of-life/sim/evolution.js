@@ -95,7 +95,7 @@ function mutationOfWeek() {
   if (!pool.length) return null;
   const m = Rng.pick(pool);
   G.mutation = { week, tier: m.tier, kind: m.kind };
-  if (!G.atlas.mutations) G.atlas.mutations = G.day;
+  if (typeof atlasOpen === 'function') atlasOpen('mutations');
   const c = evoCost(m.tier, m.kind), dev = devOf(m.tier);
   return { week, tier: m.tier, kind: m.kind, u: dev, base: baseUnitOf(G.kingdom, m.tier), adaptation: UNITS[dev].variants[m.kind], dna: c.dna, full: c.full };
 }

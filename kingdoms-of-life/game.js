@@ -1,10 +1,10 @@
 'use strict';
 
 // Kingdoms of Life — the main loop and the flow (docs/code-layout.md: thin). Boots the language, the settings, the
-// renderer and the input; shows the start screen (New game, Continue); wires the map's gestures (a tap plans a path or
+// renderer and the input; shows the start screen (New game, Continue, the Earth screen); wires the map's gestures (a tap plans a path or
 // opens a card, a second tap on the same tile goes, a long press opens the tile's biome card, drag and pinch move the
-// camera), the tool buttons (End day, the Leader, the Blueprint Book), the keys (E end day, H next Leader, B the
-// Blueprint Book, Esc menu / back, arrows pan,
+// camera), the tool buttons (End day, the Leader, the Blueprint Book, the Atlas), the keys (E end day, H next Leader, B
+// the Blueprint Book, A the Atlas, Esc menu / back, arrows pan,
 // + and − zoom, Space / Enter the safe default; Shift + a letter cheats only with ?cheats), the Leader's walk step by
 // step (one sim/leader.js step every STEP_MS, animated by render/adventure.js), the game's events turned into toasts
 // and pop-ups, and the saves (after every day, on hiding the page, on closing). A walk that ends next to a neutral
@@ -12,8 +12,11 @@
 // its card (found a settlement); a path planned through a biome some stacks cannot live in says what it costs and the
 // way out; a hunter that swam up to a Leader in the night opens its forced battle; the week's start is one window
 // (the mutation of the week, ui/evolution.js); during a battle the taps, the keys and the frames go to ui/battle.js,
-// and a game loaded mid-battle goes back into it. The rules live in sim/, the screens in
-// ui/. There is no frame loop at rest: render/adventure.js draws on demand.
+// and a game loaded mid-battle goes back into it. Session 5b: a new game picks its mentor (ui/mentor.js: the hints
+// after every day, the tutorial line of the first days); "Await the catastrophe" lets the days pass and stops at a
+// hunter's attack; on the catastrophe's day the window of the catastrophe opens over the changed map, then the result
+// (ui/results.js), and End day becomes "Result"; a new atlas card or a settlement lost to the catastrophe is a toast.
+// The rules live in sim/, the screens in ui/. There is no frame loop at rest: render/adventure.js draws on demand.
 
 const CHEATS_ON = /[?&]cheats(=|&|$)/.test(location.search);
 
@@ -32,7 +35,8 @@ const Play = (() => {
     HUD.show(true);
     Render.dirty();
     if (G.battle) BattleUI.resume();
-    else hunterAttack();
+    else if (G.result) UI.open('result');
+    else if (!hunterAttack()) Mentor.check();
   }
   // a hunter swam up to a Leader in the night: its battle cannot be put off (sim/hunters.js)
   function hunterAttack() {
@@ -51,14 +55,16 @@ const Play = (() => {
   }
   function newGame(kingdom, difficulty) {
     Save.clear();
+    UI.clearToasts();
     newGame0({ kingdom, difficulty });
+    G.mentor = Mentor.pick();
     Save.save();
     start();
   }
   // sim/state.js's newGame, under another name here (Play.newGame also saves and shows the map)
   function newGame0(opts) { return window.newGame(opts); }
   function continueGame() { if (Save.load()) start(); else Start.show(); }
-  function toStart() { stopWalk(); Save.save(); if (BattleUI.on) BattleUI.leave(); HUD.show(false); UI.closeAll(); Start.show(); }
+  function toStart() { stopWalk(); Save.save(); if (BattleUI.on) BattleUI.leave(); HUD.show(false); UI.closeAll(); UI.clearToasts(); Start.show(); }
 
   // ── walking ──
   function goTo(x, y) {
@@ -165,10 +171,12 @@ const Play = (() => {
 
   function endDay() {
     if (!G || G.battle) return;
+    if (G.result) { UI.open('result'); return; }
     stopWalk();
     UI.closeAll();
     const r = window.endDay();
     Save.save();
+    if (G.result) { showEnd(); return; }
     const parts = [];
     for (const k of STOCK_ATOMS) if (r.inc[k]) parts.push('+' + r.inc[k] + '&nbsp;' + Txt.atom(k));
     const made = r.made ? r.made.made : {}, mols = [];
@@ -182,7 +190,42 @@ const Play = (() => {
     }
     HUD.update();
     Render.invalidatePath();
+    if (!hunterAttack()) { if (r.made && r.made.short.length) Mentor.shortage(r.made.short[0]); Mentor.check(); }
+  }
+
+  // "We are ready": the days left pass at once (spec/world.md › The catastrophe). The hunters keep moving; a hunter that
+  // attacks a Leader (its battle cannot be put off) or one that destroyed a settlement stops the wait. No day toasts
+  // and no week windows on the way: one line says where it stopped.
+  let skipping = false;
+  function awaitCat() {
+    if (!G || G.battle || G.result) return;
+    stopWalk();
+    UI.closeAll();
+    skipping = true;
+    let raid = null;
+    try {
+      while (!G.result) {
+        const r = window.endDay();
+        if (!r) break;
+        raid = (r.hunters || []).find((e) => e.kind === 'raid' && e.lost);
+        if (raid || pendingHunterAttack()) break;
+      }
+    } finally { skipping = false; }
+    Save.save();
+    HUD.update();
+    Render.invalidatePath();
+    if (G.result) { showEnd(); return; }
+    UI.toast(tr('The wait stopped on day {n}: {cat} in {d} days.', { n: G.day, cat: tr(chapterData().cat.name).toLowerCase(), d: daysLeft() }), 'warn');
     hunterAttack();
+  }
+
+  // the catastrophe came (sim/chapter.js): the changed map under its window, then the result
+  function showEnd() {
+    stopWalk();
+    UI.closeAll();
+    Render.reset();
+    HUD.update();
+    UI.open('catastrophe');
   }
 
   function nextLeaderBtn() {
@@ -213,25 +256,31 @@ const Play = (() => {
     if (e.code === 'KeyE') endDay();
     else if (e.code === 'KeyH') nextLeaderBtn();
     else if (e.code === 'KeyB') UI.open('book');
+    else if (e.code === 'KeyA') UI.open('atlas');
+    else if (e.code === 'KeyT') UI.open('threat');
     else if (e.code === 'Equal' || e.code === 'NumpadAdd') { Camera.zoomAt(1.2, Camera.W / 2, Camera.H / 2); Render.dirty(); }
     else if (e.code === 'Minus' || e.code === 'NumpadSubtract') { Camera.zoomAt(1 / 1.2, Camera.W / 2, Camera.H / 2); Render.dirty(); }
   }
 
   const CHEATS = { KeyR: 'resources', KeyW: 'nextWeek', KeyM: 'revealMap', KeyL: 'levelUp', KeyK: 'allBlueprints', KeyO: 'oxygen',
-    KeyY: 'assembleKnown', KeyB: 'buildAll', KeyC: 'later', KeyV: 'winBattle', KeyA: 'later', Digit1: 'later', Digit2: 'later', Digit3: 'later', Digit4: 'later', Digit5: 'later', Digit6: 'later' };
+    KeyY: 'assembleKnown', KeyB: 'buildAll', KeyC: 'catastrophe', KeyV: 'winBattle', KeyA: 'atlas', Digit1: 'chapter1', Digit2: 'later', Digit3: 'later', Digit4: 'later', Digit5: 'later', Digit6: 'later' };
   function cheat(code) {
     const f = CHEATS[code];
     if (!f) return;
-    const r = Cheats[f]();
+    const was = !!G.result;
+    // Shift+1: chapter 1 from its start (the same kingdom and difficulty), marked as cheated
+    const r = f === 'chapter1' ? (newGame(G.kingdom, G.difficulty), Cheats.mark(), 'Cheat: chapter 1') : Cheats[f]();
     const b = $('banner');
     b.textContent = typeof r === 'string' ? tr(r) : tr(r.text, r.params);
     b.hidden = false;
     clearTimeout(b._t); b._t = setTimeout(() => { b.hidden = true; }, BANNER_MS);
     Save.save();
     if (!BattleUI.on) { HUD.update(); Render.reset(); }
+    if (G.result && !was) showEnd();
   }
 
-  return { start, newGame, continueGame, toStart, goTo, tap, longPress, endDay, nextLeaderBtn, key, onFrame, arrive, showTile, hunterAttack, get walking() { return walking; } };
+  return { start, newGame, continueGame, toStart, goTo, tap, longPress, endDay, awaitCat, showEnd, nextLeaderBtn, key, onFrame, arrive, showTile, hunterAttack,
+    get walking() { return walking; }, get skipping() { return skipping; } };
 })();
 
 // ---------- the game's events → messages ----------
@@ -244,7 +293,7 @@ GameEvents.on('blueprint', ({ mol }) => {
   const m = MOLECULES[mol], can = canAssemble(mol);
   UI.queue({ html: '<h3>' + tr('Blueprint found: {name}', { name: Txt.mol(mol) }) + '</h3><p class="formula">' + Txt.formula(m.formula) + '</p><p>' +
     (m.kind === 'building' ? tr('Assemble it to open the {b}.', { b: Txt.building(m.opens) }) : tr('An artifact for the Leader: {bonus}.', { bonus: tr(m.bonusText) })) + '</p>' +
-    (can.ok ? '' : '<p class="warn">' + Txt.why(can) + '</p>'),
+    (can.ok ? '' : '<p class="warn">' + Txt.why(can) + '</p>') + Mentor.inline('firstBlueprint'),
     btns: (can.ok ? '<button class="btn" data-act="asm">' + tr('Assemble') + '</button>' : '') + '<button class="btn" data-act="book">📜 ' + tr('Blueprint Book') + '</button>',
     actions: { asm: () => UI.open('blueprint', { mol }), book: () => UI.open('book') } });
   HUD.update();
@@ -262,7 +311,7 @@ GameEvents.on('hired', ({ unit, n, to }) => UI.toast(tr('Hired {n} {unit}', { n,
 GameEvents.on('skill', ({ leader, skill, level }) => UI.toast(tr('{name} learned {skill} {lvl}', { name: tr(leader.name), skill: tr(SKILLS[skill].name), lvl: ['I', 'II', 'III'][level - 1] }), 'good'));
 GameEvents.on('levelUp', ({ leader, stat }) => UI.toast(tr('{name} reached level {n}: +1 {stat}', { name: tr(leader.name), n: leader.level, stat: tr(STAT_NAMES[stat]) }), 'good'));
 // a new week: one window (the mutation of the week, the hunters, the neutrals, the breathing)
-GameEvents.on('weekStart', (out) => EvoUI.weekPopup(out));
+GameEvents.on('weekStart', (out) => { if (!Play.skipping) EvoUI.weekPopup(out); });
 GameEvents.on('evolved', ({ tier, unit, kind }) => UI.toast(tr('Evolution! The {b} raises {unit} now.', { b: Txt.building('nest' + tier), unit: Txt.stack({ u: unit, v: kind }) }), 'good'));
 GameEvents.on('settled', ({ colony }) => UI.toast(tr('A settlement in the {biome}: +{n} C a day.', { biome: Txt.biome(biomeAt(colony.x, colony.y)), n: SETTLE_C }), 'good'));
 // the hunters' night: each line leads to its place
@@ -271,6 +320,15 @@ GameEvents.on('hunterRaid', (r) => {
   const where = { biome: Txt.biome(r.biome), unit: Txt.unit(r.unit) };
   if (r.won) UI.toast(tr('Your settlement in the {biome} beat a hunter ({unit}).', where), 'good', () => { const c = colonyById(r.colony); Play.showTile(r.x, r.y); if (c) UI.open('colony', { col: c }); });
   else UI.toast(tr('A hunter ({unit}) destroyed your settlement in the {biome}.', where), 'warn', () => Play.showTile(r.x, r.y));
+});
+
+// a new atlas card: one toast that leads to it (ui/atlas.js)
+GameEvents.on('atlas', ({ card }) => AtlasUI.onCard(card));
+// the catastrophe's settlements lost: one line for all (docs/game-ui.md rule 11) that leads to who survived
+let catLost = 0;
+GameEvents.on('settlementLost', ({ why }) => {
+  if (why !== 'catastrophe') return;
+  if (!catLost++) setTimeout(() => { UI.toast(tr('The {cat} took {n} settlement.|The {cat} took {n} settlements.', { n: catLost, cat: tr(chapterData().cat.name).toLowerCase() }), 'warn', () => UI.open('catastrophe')); catLost = 0; }, 0);
 });
 
 // ---------- boot ----------
@@ -292,6 +350,9 @@ GameEvents.on('hunterRaid', (r) => {
   $('endDay').addEventListener('click', Play.endDay);
   $('leaderBtn').addEventListener('click', Play.nextLeaderBtn);
   $('bpBtn').addEventListener('click', () => { if (G) UI.open('book'); });
+  $('atlasBtn').addEventListener('click', () => { if (G) UI.open('atlas'); });
+  $('earthBtn').addEventListener('click', () => UI.open('earth'));
+  Mentor.init();
   $('hudChips').addEventListener('click', (e) => {
     const m = e.target.closest('[data-mol]');
     if (m) { UI.open('molecule', { k: m.dataset.mol }); return; }

@@ -4,8 +4,9 @@
 // spec/code.md › Screen and windows). UI.open(name, data) closes the open window first and shows the view
 // UI.views[name](data) → { html, actions, cls } in #win (its body scrolls inside the panel, the close button stays in
 // the corner; UI.refresh() keeps the scroll); a [data-act] button calls actions[act](button). UI.queue(p)
-// shows a small card { html, btns, actions } in #pop when no window is open, else waits (btns: buttons beside OK). UI.toast(text, kind, onTap) shows
-// a short line at the bottom (TOAST_MS), at most three at once; the same text again only renews it; with onTap the
+// shows a small card { html, btns, actions, id, onShow, onHide } in #pop when no window is open, else waits (btns:
+// buttons beside OK; onShow(box) / onHide(keep) tell a mentor's hint how long it was on screen; one id waits once). UI.toast(text, kind, onTap) shows
+// a short line at the bottom (TOAST_MS), at most three at once (UI.clearToasts() drops them: the start screen, a new game); the same text again only renews it; with onTap the
 // line is a button that leads to the place it talks about (docs/game-ui.md rule 5). UI.hold(true) keeps the
 // toasts and the queued pop-ups back while a battle is on screen (a new level reached in it, the week's window);
 // UI.hold(false) shows them. UI.closeAll(true) closes what is open but keeps the queue. Space / Enter press the
@@ -46,6 +47,7 @@ const UI = (() => {
     win.hidden = false;
     current = { name, data, back: data && data.back, onClose: v.onClose, refresh: () => open(name, data, true) };
     if (v.onOpen) v.onOpen(win);
+    if (typeof Mentor !== 'undefined') Mentor.faces(win);
     GameEvents.emit('uiOpen', { name });
   }
 
@@ -68,7 +70,11 @@ const UI = (() => {
   }
 
   // a small card that waits until the screen is free
-  function queue(p) { waiting.push(p); flush(); }
+  // (a pop-up with an id waits only once: a second one with the same id is dropped while the first waits or shows)
+  function queue(p) {
+    if (p.id && (waiting.some((w) => w.id === p.id) || (currentPop && currentPop.id === p.id))) return;
+    waiting.push(p); flush();
+  }
   function flush() {
     if (current || currentPop || held || !waiting.length) return;
     const p = waiting.shift(), pop = $('pop');
@@ -78,9 +84,12 @@ const UI = (() => {
     wire(pop, acts);
     pop.hidden = false;
     currentPop = p;
+    if (typeof Mentor !== 'undefined') Mentor.faces(pop);
+    if (p.onShow) p.onShow(pop);
   }
   function hidePop(keep) {
     const pop = $('pop');
+    if (currentPop && currentPop.onHide) currentPop.onHide(!!keep);
     pop.hidden = true; pop.innerHTML = '';
     if (keep && currentPop) waiting.unshift(currentPop);
     currentPop = null;
@@ -123,6 +132,8 @@ const UI = (() => {
   return {
     views, open, close, back, queue, toast, hold, pressDefault, refresh,
     isOpen: () => !!current || !!currentPop, get name() { return current ? current.name : null; },
-    closeAll(keepQueue) { close(); if (currentPop) hidePop(!!keepQueue); if (!keepQueue) waiting.length = 0; }
+    closeAll(keepQueue) { close(); if (currentPop) hidePop(!!keepQueue); if (!keepQueue) waiting.length = 0; },
+    // the toasts of a game go with it (to the start screen, a new game)
+    clearToasts() { $('toast').innerHTML = ''; if (held) held = []; }
   };
 })();

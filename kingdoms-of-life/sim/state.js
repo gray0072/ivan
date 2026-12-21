@@ -61,7 +61,7 @@ function newGame({ kingdom, difficulty, chapter = 1, seed } = {}) {
     objects: [], neutrals: [], leaders: [], sel: 0, colonies: [],
     stock: {}, o2: ch.o2Start, o2Week: { photo: 0, breath: 0 }, o2Last: null, lastDay: null,
     evo: {}, mutation: null, hunterAttack: null, settledN: 0, bp: { known: ['glucose'], assembled: [], store: {} },
-    atlas: {}, hints: {}, battle: null, result: null,
+    atlas: {}, atlasNew: {}, hints: {}, mentor: null, battle: null, result: null,
     cheated: false, stats: { steps: 0, captured: 0, blueprints: 0, snow: 0, battles: 0, won: 0, lost: 0 }
   };
   for (let y = 0; y < md.h; y++) for (let x = 0; x < md.w; x++) {
@@ -99,6 +99,7 @@ function newGame({ kingdom, difficulty, chapter = 1, seed } = {}) {
   const army = START_ARMY.map((s) => makeStack(baseUnitOf(kingdom, s.tier), s.n));
   G.leaders.push(newLeader(cap.x, cap.y, army));
   reveal(cap.x, cap.y, leaderSight(G.leaders[0]));
+  if (typeof atlasStart === 'function') atlasStart();
   return G;
 }
 
@@ -115,6 +116,8 @@ function loadGame(obj) {
   if (G.mutation === undefined) G.mutation = null;
   if (G.hunterAttack === undefined) G.hunterAttack = null;
   if (G.settledN === undefined) G.settledN = G.colonies.filter((c) => !c.capital).length;
+  if (!G.atlasNew) G.atlasNew = {};
+  if (G.result === undefined) G.result = null;
   return G;
 }
 

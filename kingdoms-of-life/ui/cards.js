@@ -99,6 +99,7 @@ const Cards = (() => {
         body += line(who.length ? tr('Can live here: {list}.', { list: who.map((s) => Txt.stack(s)).join(', ') }) : tr('Nobody in the army can live here yet.'), who.length ? 'ok' : 'warn');
         if (!who.length) { const r = noSettlers(biome, cond); body += line(Txt.why(r), 'grey') + (r.go ? '<div class="decide">' + wayBtn(r.go) + '</div>' : ''); }
       }
+      if (!col) body = Mentor.inline('firstSettle') + body;
       body += line(tr('A settlement: leave at least {n} creatures that can live here and pay {cost}. It gives {c} a day and counts as a biome with life.', { n: SETTLE_MIN, cost: Txt.atoms({ sugar: SETTLE_SUGAR }), c: Txt.atoms({ C: SETTLE_C }) }), 'grey');
     } else if (obj.t === 'lair') {
       body += line(tr(T.what));
@@ -231,17 +232,22 @@ const Cards = (() => {
   // ── the catastrophe: what will happen to each biome ──
   UI.views.threat = () => {
     const cat = chapterData().cat, left = daysLeft(), K = chapterData().K[G.difficulty];
+    if (G.result) return { html: '<h2>' + cat.icon + ' ' + tr('The {cat} has come.', { cat: tr(cat.name).toLowerCase() }) + '</h2><div class="decide"><button class="btn primary" data-act="result" data-default>' + tr('Result') + '</button></div>', actions: { result: () => UI.open('result') } };
+    const sc = survivalCount(), cap = capital(), capB = biomeAt(cap.x, cap.y);
     let html = '<h2>' + cat.icon + ' ' + tr('{cat} in {n} days', { cat: tr(cat.name), n: left }) + '</h2>';
     html += line(tr('To pass the chapter, life must survive in {k} biomes: found settlements there with creatures that can live in them.', { k: K }), 'lead');
+    html += '<div class="decide"><button class="btn primary" data-act="surv">' + tr('Will survive: {n} of {k} biomes', { n: sc.will, k: sc.needed }) + ' →</button>' +
+      '<button class="btn" data-act="await">⏩ ' + tr('Await the {cat}', { cat: tr(cat.name).toLowerCase() }) + '</button></div>';
+    if (threatOf(capB) === 'red') html += line(tr('Your capital stands in the {biome}: it will die with it. Life goes on only in settlements in biomes that stay.', { biome: Txt.biome(capB) }), 'warn');
     html += '<ul class="threat">';
     for (const id in cat.changes) {
       const after = cat.changes[id], B = BIOMES[id];
-      const kind = after === null ? 'red' : JSON.stringify(after) === JSON.stringify(B.cond) ? 'green' : 'yellow';
+      const kind = threatOf(id);
       const what = after === null ? tr('vanishes: the sea retreats') : kind === 'green' ? tr('does not change') : tr('becomes {c}', { c: Txt.condWords(after) });
       html += '<li class="' + kind + '"><span class="sw" style="background:' + B.color + '"></span><b>' + Txt.biome(id) + '</b><span class="what">' + what + '</span></li>';
     }
     html += '</ul>' + line(tr(cat.why), 'fact');
-    return { html, cls: 'wide' };
+    return { html, cls: 'wide', actions: { surv: () => UI.open('survival'), await: () => UI.open('awaitCat'), result: () => UI.open('result') } };
   };
 
   // ── the stock and the day's income ──
@@ -289,17 +295,28 @@ const Cards = (() => {
 
   // ── the menu ──
   UI.views.menu = () => {
-    const sci = Settings.get('science');
+    const sci = Settings.get('science'), hints = Settings.get('hints') !== false, mentor = Settings.get('mentor');
     let html = '<h2>' + tr('Menu') + '</h2><div class="menuBtns">' +
       '<button class="btn primary" data-act="close" data-default>' + tr('Continue') + '</button>' +
-      '<button class="btn" data-act="book">📜 ' + tr('Blueprint Book') + '</button>' +
-      '<button class="btn" data-act="toStart">' + tr('Save and go to the start screen') + '</button></div>';
+      '<div class="twoBtns"><button class="btn" data-act="book">📜 ' + tr('Blueprint Book') + '</button>' +
+      '<button class="btn" data-act="atlas">📖 ' + tr('Atlas of Life') + '</button></div>' +
+      '<div class="twoBtns"><button class="btn" data-act="earth">🌍 ' + tr('Earth screen') + '</button>' +
+      '<button class="btn" data-act="toStart">' + tr('Save and go to the start screen') + '</button></div></div>';
+    html += '<h3>' + tr('Mentor\'s hints') + '</h3><div class="diffPick sci" role="group">' +
+      '<button data-act="hints" data-v="on" aria-pressed="' + hints + '">' + tr('On') + '</button>' +
+      '<button data-act="hints" data-v="off" aria-pressed="' + !hints + '">' + tr('Off') + '</button></div>';
+    html += '<h3>' + tr('Mentor') + '</h3><div class="mentorPick" role="group">' +
+      MENTOR_IDS.map((m) => '<button class="pickBtn" data-act="mentor" data-v="' + m + '" aria-pressed="' + (mentor === m) + '">' + Mentor.face(30, m) + '<span>' + esc(tr(MENTORS[m].name)) + '<small>' + tr(MENTORS[m].science) + '</small></span></button>').join('') +
+      '<button class="pickBtn" data-act="mentor" data-v="" aria-pressed="' + !mentor + '"><span>🎲 ' + tr('A new one each game') + '</span></button></div>';
     html += '<h3>' + tr('Science mode') + '</h3><div class="diffPick sci" role="group">' +
       '<button data-act="sci" data-v="basic" aria-pressed="' + (sci !== 'advanced') + '">' + tr('Basic') + '</button>' +
       '<button data-act="sci" data-v="advanced" aria-pressed="' + (sci === 'advanced') + '">' + tr('Advanced') + '</button></div>';
     html += line(sci === 'advanced' ? tr('Reactions as equations with the atoms counted on each side (grades 6–7).') : tr('Reactions in words and pictures (grades 4–5).'), 'grey');
     html += line(tr('The game saves itself after every day.'), 'grey');
-    return { html, actions: { book: () => UI.open('book', { back: { name: 'menu' } }), toStart: () => { UI.close(); Play.toStart(); }, sci: (b) => { Settings.set('science', b.dataset.v); UI.refresh(); } } };
+    return { html, cls: 'menuWin', actions: { book: () => UI.open('book', { back: { name: 'menu' } }), atlas: () => UI.open('atlas', { back: { name: 'menu' } }),
+      earth: () => UI.open('earth', { back: { name: 'menu' } }), toStart: () => { UI.close(); Play.toStart(); }, sci: (b) => { Settings.set('science', b.dataset.v); UI.refresh(); },
+      hints: (b) => { Settings.set('hints', b.dataset.v === 'on'); HUD.update(); UI.refresh(); },
+      mentor: (b) => { Settings.set('mentor', b.dataset.v || null); if (G && b.dataset.v) G.mentor = b.dataset.v; HUD.update(); UI.refresh(); } } };
   };
 
   return { drawPics, pic };

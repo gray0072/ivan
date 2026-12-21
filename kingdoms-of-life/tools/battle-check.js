@@ -347,7 +347,9 @@ for (const kingdom of ['arthropods', 'sea']) {
 if (MD) {
   const out = path.join(load.root, 'docs', 'balance.md');
   fs.mkdirSync(path.dirname(out), { recursive: true });
-  fs.writeFileSync(out, '# Kingdoms of Life — battle balance of chapter 1\n\nWritten by `node kingdoms-of-life/tools/battle-check.js --md`: the starting army (Leader level 1, 20 tier-1 + 8 tier-2) against each neutral of the map on Medium, ' + RUNS + ' quick battles each. `ratio` is the neutral\'s strength against the army (0 — beaten with no losses, 1 — even, 10 — hardly hurt); `word` is what the map shows over it.\n\n' + lines.join('\n') + '\n');
+  const old = fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : '';
+  const keep = old.indexOf('\n<!-- bot -->') >= 0 ? old.slice(old.indexOf('\n<!-- bot -->')) : '';   // tools/bot.js --md writes that part
+  fs.writeFileSync(out, '# Kingdoms of Life — battle balance of chapter 1\n\nWritten by `node kingdoms-of-life/tools/battle-check.js --md`: the starting army (Leader level 1, 20 tier-1 + 8 tier-2) against each neutral of the map on Medium, ' + RUNS + ' quick battles each. `ratio` is the neutral\'s strength against the army (0 — beaten with no losses, 1 — even, 10 — hardly hurt); `word` is what the map shows over it.\n\n' + lines.join('\n') + '\n' + keep);
   say('wrote ' + out);
 }
 

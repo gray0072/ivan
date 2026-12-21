@@ -60,6 +60,7 @@ After the glaciation life can remain in five biomes: Equatorial Sea (no conditio
   4. **The capital** is checked the same way. In chapter 1 it stands in the shallows and dies with them; this is intended: "your home will die — spread out".
   5. Only settlements count. The Leaders' armies do not count and do not die: a Leader standing in a vanished biome moves to the nearest passable tile.
 - **We are ready:** if the player thinks the kingdom is prepared, the button **Await the catastrophe** skips the remaining days (hunters keep moving). There is no need to wait by hand.
+- *Prototype (session 5b):* the capital that dies stays on the map as a dead colony; the mentor warns about it from day 3 (and the threat card and the survival list say it). A hunter's attack stops "Await the catastrophe" (the battle comes first, a toast says how many days are left).
 
 ## Result of the chapter
 
@@ -68,11 +69,12 @@ After the glaciation life can remain in five biomes: Equatorial Sea (no conditio
 - **Stars:** ★ chapter passed; ★★ K + 1 or more biomes with life; ★★★ the Master of the Era is defeated.
 - **Result screen:** first the result ("Life survived in 3 of 4 possible biomes ★★"). Then each settlement: who survived, who died and why ("Cold Sea: 14 Asaphus survived — they tolerate cold"). Then a fact about the real extinction ("In the Ordovician glaciation about 85 % of species of sea animals died out"). Last, the new atlas cards.
 - **Not passed** is not the end of the game: "3 biomes needed, 2 survived. On the Muddy Floor the garrison did not tolerate cold." Buttons **Restart the week** (the checkpoint at the start of the week) and **Restart the chapter**.
+- *Prototype (session 5b):* two windows. The catastrophe window (short and dramatic: what happened, the real extinction's fact, how many biomes kept life, then who lived and who died in each colony and why, the mentor's line) leads to the result window, which puts the decision first: passed — **Continue** (to the Earth screen); not passed — **Try again from the start of week N** (the starts of the last three weeks are kept; with none yet, **Restart the chapter**). Then the stars with what each asks for, for a loss each biome that stays without life with the nearest creature that could live there, the new atlas cards, and Restart the chapter with a difficulty. A game with a cheat does not record its stars in the progress.
 
 ## The goal of the game and the Earth screen
 
 - The Earth screen is a ribbon of six eras and a globe. After each passed chapter the globe fills with the colour of life in the places this era settled: seas, coasts, forests, deserts, continents, poles.
-- The Earth screen shows the stars for each chapter and the share of the atlas opened. From here the next chapter starts, or passed chapters are replayed for stars.
+- The Earth screen shows the stars for each chapter and the share of the atlas opened. *Prototype (session 5b): only chapter 1 opens; the other eras are grey "comes in a later version"; the start screen leads there.* From here the next chapter starts, or passed chapters are replayed for stars.
 - After chapter 6 comes the finale "Life on the whole Earth" and the whole path of life: from one cell to the whole planet.
 - **What carries over between chapters:** the atlas, the stars and the overall progress. Leaders and colonies belong to each chapter: the chapter sets the starting army and the Leader's level.
 - **Free play** (after the campaign): a random map; the player picks the kingdom, the catastrophe and the size. The goal is the same: survive the catastrophe.

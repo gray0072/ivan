@@ -5,7 +5,9 @@
 // the colonies (a settlement hides its site), the objects, the selected Leader's path (green today, grey later, orange
 // through a biome some of its stacks cannot live in, with its cost), the neutrals with a rough count and a strength
 // word, the hunters with a red "Hunter" tag and their way for tomorrow as a red dashed arrow (sim/hunters.js
-// hunterPlan), the Leaders as flags with a gentle step animation. The ground is cached in an
+// hunterPlan), the Leaders as flags with a gentle step animation, the tutorial's next place (a yellow ring and an
+// arrow, Render.mark); after the catastrophe a vanished biome is drawn as dry land with ice, a biome that became cold
+// with frost, the dead capital grey. The ground is cached in an
 // offscreen canvas (GROUND_CACHE_PX a tile) and the fog in a small one (FOG_CACHE_PX a tile, drawn smoothed); a frame
 // is drawn only when something changed (Render.dirty()), never at rest. The device pixel ratio is at most MAX_DPR. On
 // a phone the caches are released while the page is hidden and the canvas is tested (and replaced if dead) when it
@@ -21,6 +23,7 @@ const Render = (() => {
   let onFrame = null;            // game.js: called each frame (the step animation's driver)
   let flash = null;              // { x, y, t0 }: the ring of a tapped tile
   let scene = null;              // a battle (render/battle.js): { draw(ctx, now) → more } replaces the map while set
+  let mark = null;               // the tutorial's next place { x, y } (ui/mentor.js), or null
 
   const FOG = '#0a1422';
   const BIOME_LINE = 'rgba(10,25,40,0.35)';
@@ -43,7 +46,11 @@ const Render = (() => {
     ground = document.createElement('canvas');
     ground.width = W * P; ground.height = H * P;
     const g = ground.getContext('2d');
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) drawTile(g, x, y, P);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      drawTile(g, x, y, P);
+      const id = biomeAt(x, y);
+      if (G.after && !BIOMES[id].impassable && threatOf(id) === 'yellow') frost(g, x, y, P);
+    }
     // the borders between biomes
     g.strokeStyle = BIOME_LINE; g.lineWidth = 3; g.lineCap = 'round';
     g.beginPath();
@@ -64,6 +71,7 @@ const Render = (() => {
   function drawTile(g, x, y, P) {
     const id = biomeAt(x, y), B = BIOMES[id], h = hash2(x, y, 7);
     const ox = x * P, oy = y * P;
+    if (G.after && !B.impassable) { const ca = condAfter(id); if (ca === null) return drawDry(g, x, y, P, id); }
     g.fillStyle = shade(B.color, 0.94 + h * 0.1);
     g.fillRect(ox, oy, P, P);
     // a faint tile grid helps to aim a tap
@@ -99,6 +107,23 @@ const Render = (() => {
       g.fillStyle = 'rgba(255,255,255,0.08)';
       g.beginPath(); g.arc(ox + P * (0.25 + 0.5 * r(92)), oy + P * (0.2 + 0.3 * r(93)), P * 0.12, 0, Math.PI * 2); g.fill();
     }
+  }
+
+  // after the catastrophe: a vanished biome is dry land (the sea retreated) with ice in its hollows
+  function drawDry(g, x, y, P, id) {
+    const ox = x * P, oy = y * P, r = (k) => hash2(x, y, k);
+    g.fillStyle = shade(id === 'reef' ? '#cfc4ae' : '#c2ad84', 0.92 + r(1) * 0.12);
+    g.fillRect(ox, oy, P, P);
+    g.strokeStyle = 'rgba(80,60,30,0.35)'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(ox + P * r(2), oy + P * 0.2); g.lineTo(ox + P * (0.3 + 0.4 * r(3)), oy + P * 0.55); g.lineTo(ox + P * r(4), oy + P * 0.9); g.stroke();
+    if (r(5) < 0.35) { g.fillStyle = 'rgba(240,250,255,0.85)'; g.beginPath(); g.ellipse(ox + P * (0.3 + 0.4 * r(6)), oy + P * (0.3 + 0.4 * r(7)), P * 0.2, P * 0.12, r(8) * 3, 0, Math.PI * 2); g.fill(); }
+  }
+  // after the catastrophe: a biome that became cold gets frost
+  function frost(g, x, y, P) {
+    const ox = x * P, oy = y * P, r = (k) => hash2(x, y, k);
+    g.fillStyle = 'rgba(230,245,255,0.28)'; g.fillRect(ox, oy, P, P);
+    g.fillStyle = 'rgba(255,255,255,0.6)';
+    for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(ox + P * r(110 + i), oy + P * r(120 + i), P * 0.035, 0, Math.PI * 2); g.fill(); }
   }
 
   // ── the fog layer: unseen tiles, smoothed ──
@@ -183,7 +208,7 @@ const Render = (() => {
     // a Leader at home stands beside the dome: the colony moves left, the Leader right (SHARE_SHIFT of a tile)
     for (const c of G.colonies) if (vis(c.x, c.y)) {
       const l = leaderAt(c.x, c.y), p = centre(c.x, c.y), dx = l && leaderPos(l, now).t >= 1 ? -T * SHARE_SHIFT : 0;
-      Art.colony(c, ctx, p.x + dx, p.y, T, KINGDOMS[G.kingdom].color);
+      Art.colony(c, ctx, p.x + dx, p.y, T, c.dead ? '#8d8a84' : KINGDOMS[G.kingdom].color);
     }
     for (const ob of G.objects) if (vis(ob.x, ob.y) && !(ob.t === 'site' && colonyAt(ob.x, ob.y))) { const p = centre(ob.x, ob.y); Art.object(ob, ctx, p.x, p.y, T); }
     drawPath(currentPlanPath(), T);
@@ -206,6 +231,7 @@ const Render = (() => {
     const avoid = tools && !tools.hidden ? [tools.getBoundingClientRect()] : [];
     for (const n of G.neutrals) if (vis(n.x, n.y)) drawNeutralLabel(n, T, avoid);
     for (const n of G.neutrals) if (n.hunter && vis(n.x, n.y)) drawHunterTag(n, T);
+    if (mark) drawMark(mark, T);
     if (flash) {
       const p = Camera.toScreen(flash.x, flash.y), k = (now - flash.t0) / 450;
       ctx.strokeStyle = 'rgba(255,255,255,' + (1 - k) + ')'; ctx.lineWidth = 3;
@@ -322,6 +348,19 @@ const Render = (() => {
     if (w2) { ctx.font = '600 11px "Segoe UI", Arial, sans-serif'; ctx.fillText(word, p.x - w / 2 + 6 + w1 + 8, p.y + 1); }
   }
 
+  // the tutorial's next place (ui/mentor.js): a yellow ring round the tile and an arrow pointing down at it
+  function drawMark(m, T) {
+    const c = Camera.toScreen(m.x + 0.5, m.y + 0.5), r = T * 0.58;
+    ctx.strokeStyle = 'rgba(10,20,30,0.7)'; ctx.lineWidth = Math.max(5, T * 0.12);
+    ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = '#ffd54a'; ctx.lineWidth = Math.max(3, T * 0.07);
+    ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, Math.PI * 2); ctx.stroke();
+    const ay = c.y - r - 4, h = Math.max(18, T * 0.45), w = h * 0.7;
+    ctx.fillStyle = '#ffd54a'; ctx.strokeStyle = 'rgba(10,20,30,0.85)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(c.x, ay); ctx.lineTo(c.x - w / 2, ay - h * 0.55); ctx.lineTo(c.x - w * 0.2, ay - h * 0.55); ctx.lineTo(c.x - w * 0.2, ay - h);
+    ctx.lineTo(c.x + w * 0.2, ay - h); ctx.lineTo(c.x + w * 0.2, ay - h * 0.55); ctx.lineTo(c.x + w / 2, ay - h * 0.55); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+
   // a step of a Leader starts: it is drawn gliding from (fx, fy) to its tile
   function step(leader, fx, fy) { anim[leader.id] = { fx, fy, t0: performance.now() }; dirty(); }
   function stepping() { return Object.keys(anim).length > 0; }
@@ -354,6 +393,7 @@ const Render = (() => {
   return {
     init, resize, dirty, reset, release, restore, step, stepping, tapRing, invalidatePath,
     set onFrame(f) { onFrame = f; }, get canvas() { return cv; },
-    set scene(s) { scene = s; dirty(); }, get scene() { return scene; }
+    set scene(s) { scene = s; dirty(); }, get scene() { return scene; },
+    set mark(m) { if (JSON.stringify(m) !== JSON.stringify(mark)) { mark = m; dirty(); } }, get mark() { return mark; }
   };
 })();

@@ -24,7 +24,7 @@
 
 const load = require('./sim-load');
 const ctx = load();
-const D = ctx.run('({ ATOMS, STOCK_MOLECULES, BIOMES, CONDITIONS, KINGDOMS, INSTINCTS, UNITS, ADAPTATIONS, SKILLS, PROCESSES, BUILDINGS, MOLECULES, OBJECT_TYPES, SOURCE_KINDS, STAT_NAMES, CHAPTERS, STRENGTH_WORDS, TEXT_RU, DIFFICULTIES })');
+const D = ctx.run('({ ATOMS, STOCK_MOLECULES, BIOMES, CONDITIONS, KINGDOMS, INSTINCTS, UNITS, ADAPTATIONS, SKILLS, PROCESSES, BUILDINGS, MOLECULES, OBJECT_TYPES, SOURCE_KINDS, STAT_NAMES, CHAPTERS, STRENGTH_WORDS, TEXT_RU, DIFFICULTIES, ATLAS, ATLAS_CARDS, ATLAS_SECTIONS, MENTORS, HINTS, TUTORIAL, ERAS })');
 const errors = [];
 const err = (s) => errors.push(s);
 
@@ -230,12 +230,19 @@ Object.values(D.STAT_NAMES).forEach(add);
 for (const c of Object.values(D.CHAPTERS)) { add(c.name); add(c.eraName); add(c.cat.name); add(c.cat.why); add(c.cat.fact); }
 for (const w of D.STRENGTH_WORDS) { add(w.word); add(w.full); }
 D.DIFFICULTIES.forEach((d) => add(d[0].toUpperCase() + d.slice(1)));
-// the refusals and ways out of sim/ (`refuse('…'`, the battle's `bRefuse('…'`, `why: '…'`, the directions of sim/processes.js dirWord): ui/text.js
+// session 5b: the atlas, the mentors and their hints, the tutorial, the eras of the Earth screen
+for (const c of Object.values(D.ATLAS_CARDS)) { add(c.title); add(c.fact); add(c.more); add(c.game); add(c.home); }
+D.ATLAS_SECTIONS.forEach((x) => add(x.name));
+for (const m of Object.values(D.MENTORS)) { add(m.name); add(m.science); add(m.greeting); add(m.catLine); }
+for (const h of Object.values(D.HINTS)) { add(h.text); add(h.btn); }
+D.TUTORIAL.forEach((x) => add(x.text));
+for (const e of D.ERAS) { add(e.name); add(e.era); add(e.cat); }
+// the refusals and ways out of sim/ (`refuse('…'`, the battle's `bRefuse('…'`, `why: '…'`, `text: '…'` (the cheats' banners, the stars of sim/chapter.js), the directions of sim/processes.js dirWord): ui/text.js
 // Txt.why passes them through tr(), which tools/i18n-check.js cannot see
 const fs = require('fs'), path = require('path');
 for (const f of fs.readdirSync(path.join(load.root, 'sim'))) {
   const src = fs.readFileSync(path.join(load.root, 'sim', f), 'utf8');
-  for (const m of src.matchAll(/(?:[rR]efuse\(|why: )'((?:\\'|[^'])+)'/g)) add(m[1].replace(/\\'/g, "'"));
+  for (const m of src.matchAll(/(?:[rR]efuse\(|why: |text: )'((?:\\'|[^'])+)'/g)) add(m[1].replace(/\\'/g, "'"));
   for (const m of src.matchAll(/'(to the (?:north|south|east|west)(?:-(?:east|west))?)'/g)) add(m[1]);
   for (const m of src.matchAll(/\? '((?:\\'|[^'])+\.)' : '((?:\\'|[^'])+\.)'/g)) { add(m[1]); add(m[2]); }
 }

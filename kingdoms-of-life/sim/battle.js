@@ -422,10 +422,12 @@ function endBattle() {
       neutral.army = Object.keys(left).map((k) => { const [u, v] = k.split('|'); return makeStack(u, left[k], v || null); });
     }
   }
-  // the atlas cards the battle opened (spec/learning.md; the atlas itself comes in session 5)
-  if (B.learned.ph && !G.atlas.acidsBases) G.atlas.acidsBases = G.day;
-  if (B.learned.food && !G.atlas.foodChains) G.atlas.foodChains = G.day;
-  if (B.insUsed.length && !G.atlas.respiration) G.atlas.respiration = G.day;
+  // the atlas cards the battle opened (spec/learning.md, sim/atlas.js)
+  if (typeof atlasOpen === 'function') {
+    if (B.learned.ph) atlasOpen('acidsBases');
+    if (B.learned.food) atlasOpen('foodChains');
+    if (B.insUsed.length) atlasOpen('respiration');
+  }
   G.stats[won ? 'won' : 'lost'] = (G.stats[won ? 'won' : 'lost'] || 0) + 1;
   G.battle = null;
   G.lastBattle = res;

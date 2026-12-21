@@ -25,6 +25,7 @@ function dailyIncome() {
 }
 
 function endDay() {
+  if (G.result) return null;   // the chapter is over (sim/chapter.js)
   const { inc } = dailyIncome();
   for (const k in inc) G.stock[k] += inc[k];
   const made = typeof runProcesses === 'function' ? runProcesses() : null;

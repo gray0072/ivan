@@ -2,8 +2,9 @@
 
 // Kingdoms of Life — the debug cheats (spec/tech.md › Cheats). game.js calls them on Shift + a key only in a page
 // opened with ?cheats; from the console Cheats.* always work. Each marks the game as cheated (its stars and records do
-// not count) and returns its banner: an English text, or { text, params } (shown through tr()). Cheats of later sessions (catastrophe,
-// the atlas, start chapter N) answer that they are not in this version yet. Shift+V wins the battle going on. Shift+Y assembles every
+// not count) and returns its banner: an English text, or { text, params } (shown through tr()). Shift+C brings the
+// catastrophe now, Shift+A opens the whole atlas; the later chapters (Shift+2–6) answer that they are not in this
+// version yet. Shift+V wins the battle going on. Shift+Y assembles every
 // known blueprint for free (sim/blueprints.js grantMolecule: an artifact goes to the store).
 
 const Cheats = {
@@ -17,6 +18,7 @@ const Cheats = {
   },
   // Shift+W: next week (the days to its start pass)
   nextWeek() {
+    if (G.result) return 'The chapter is over';
     this.mark();
     const w = weekOf(G.day);
     while (weekOf(G.day) === w) endDay();
@@ -82,6 +84,21 @@ const Cheats = {
     GameEvents.emit('battleCheat', { result: res });
     return 'Cheat: the battle is won';
   },
-  // Shift+C, A, 1–6: later sessions
+  // Shift+C: the catastrophe now (sim/chapter.js): the result follows
+  catastrophe() {
+    if (G.result) return 'The chapter is over';
+    if (G.battle) return 'Finish the battle first';
+    this.mark();
+    G.catDay = G.day;
+    catastrophe();
+    return 'Cheat: the catastrophe now';
+  },
+  // Shift+A: the whole atlas of the chapter
+  atlas() {
+    this.mark();
+    for (const id of atlasOfChapter(G.chapter)) atlasOpen(id);
+    return 'Cheat: the whole atlas';
+  },
+  // Shift+2–6: later chapters (Shift+1 restarts chapter 1: game.js)
   later() { return 'This cheat comes in a later version'; }
 };

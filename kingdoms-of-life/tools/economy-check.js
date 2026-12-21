@@ -2,7 +2,7 @@
 'use strict';
 
 // Kingdoms of Life — checks the colony economy of chapter 1 (spec/life.md, spec/adventure.md › Capital): plays the
-// capital for 42 days on each difficulty with a simple policy and prints, per week, the stock, planet O₂, what the
+// capital for 42 days (or to the catastrophe) on each difficulty with a simple policy and prints, per week, the stock, planet O₂, what the
 // processes made, what was short and why, the buildings and the army. The policy:
 //   - the map: the glycine blueprint is picked up on day 1 (it lies 2 tiles from the capital), the Upwelling (N, P) is
 //     captured on day 2, the DNA link blueprint on day 3 (`--lime` also captures the Limestone Rock on day 2);
@@ -62,6 +62,7 @@ function play(difficulty) {
         if (can > 0) { const r = hire(col, tier, can); if (r.ok) week.hired += r.n; }
       }
       const out = endDay();
+      if (!out) break;   // the catastrophe ended the chapter (sim/chapter.js: Hard on day 35, Medium on day 42)
       for (const k in out.made.made) week.made[k] += out.made.made[k];
       for (const s of out.made.short) { const key = s.key + ':' + s.atoms.join(''); week.short[key] = (week.short[key] || 0) + 1; }
       for (const k of ['sugar', 'protein', 'dna']) if (!firsts['first_' + k] && out.made.made[k] > 0) firsts['first_' + k] = day;

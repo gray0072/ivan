@@ -76,6 +76,7 @@ const EvoUI = (() => {
     html += '<p class="lead">' + (opened.length ? tr('The Nest raises {unit} now. The second variant costs more.', { unit: Txt.unit(dev) })
       : tr('Choose a variant: then the Nest raises {dev} instead of {base}.', { base: Txt.unit(base), dev: Txt.unit(dev) })) + '</p>';
     html += '<div class="evoPick">' + variantCard(tier, 'env') + variantCard(tier, 'combat') + '</div>';
+    html += Mentor.inline('firstEvolve');
     // the base form against both variants (docs/game-ui.md rule 9)
     const cols = [{ u: base, v: null, t: Txt.unit(base) }, { u: dev, v: 'env', t: Txt.stack({ u: dev, v: 'env' }) }, { u: dev, v: 'combat', t: Txt.stack({ u: dev, v: 'combat' }) }];
     const nums = cols.map((c) => numbers(c.u, c.v));
@@ -104,8 +105,12 @@ const EvoUI = (() => {
     const acts = {
       col: (b) => UI.open('colony', { col: colonyById(b.dataset.id) }),
       go: (b) => ColonyUI.go(JSON.parse(b.dataset.go), { name: 'survival' }),
-      threat: () => UI.open('threat')
+      threat: () => UI.open('threat'),
+      await: () => UI.open('awaitCat')
     };
+    // the capital: in chapter 1 its biome vanishes, and it dies with it (sim/chapter.js) — said plainly, well ahead
+    const cap = capital(), capB = biomeAt(cap.x, cap.y);
+    if (!G.after && threatOf(capB) === 'red') html += '<div class="row"><div class="rowMain"><b>' + tr('Capital') + ' · ' + Txt.biome(capB) + '</b><small><span class="warn">' + tr('vanishes: the capital dies with it') + '</span></small></div></div>';
     if (sc.list.length) {
       html += '<div class="survList">';
       for (const e of sc.list) {
@@ -125,7 +130,8 @@ const EvoUI = (() => {
     } else html += '<p class="warn">' + tr('No settlements yet.') + '</p>';
     html += '<h3>' + tr('Biomes that stay after the {cat}', { cat: catName }) + '</h3><p>' +
       biomesAfter().map((b) => Txt.biome(b) + (condAfter(b).length ? '&nbsp;' + Txt.cond(condAfter(b)) : '')).join(' · ') + '</p>';
-    html += '<div class="decide"><button class="btn" data-act="threat">' + tr('Threat map') + '</button></div>';
+    html += '<div class="decide"><button class="btn" data-act="threat">' + tr('Threat map') + '</button>' +
+      (G.result ? '' : '<button class="btn" data-act="await">⏩ ' + tr('Await the {cat}', { cat: catName }) + '</button>') + '</div>';
     return { html, cls: 'wide', actions: acts };
   };
 
@@ -142,9 +148,9 @@ const EvoUI = (() => {
       btns += '<button class="btn" data-act="evo">🧬 ' + tr('Evolution') + '</button>';
       acts.evo = () => UI.open('evolve', { tier: m.tier });
     }
-    if (out.week === HUNTER_START_WEEK && G.neutrals.some((n) => n.hunter)) html += '<p class="warn">' + tr('Hunters came out! Each night they swim towards your sources and settlements: their way is drawn on the map.') + '</p>';
+    if (out.week === HUNTER_START_WEEK && G.neutrals.some((n) => n.hunter)) html += '<p class="warn">' + tr('Hunters came out! Each night they swim towards your sources and settlements: their way is drawn on the map.') + '</p>' + Mentor.inline('firstHunter');
     html += '<p>' + tr('Neutrals grew stronger.') + (out.breath && out.breath.breath < 0 ? ' ' + tr('Breathing took {n} % of the planet\'s oxygen this week.', { n: fmtDec(-out.breath.breath, 2) }) : '') + '</p>';
-    if (m) html += '<p class="fact">' + tr('In nature nobody chooses genes: they change by chance, and the environment decides who survives.') + '</p>';
+    if (m) { const ml = Mentor.inline('firstMutation'); html += ml || '<p class="fact">' + tr('In nature nobody chooses genes: they change by chance, and the environment decides who survives.') + '</p>'; }
     UI.queue({ html, btns, actions: acts });
   }
 
