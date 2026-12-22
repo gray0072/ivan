@@ -1,9 +1,9 @@
 'use strict';
 
 // Kingdoms of Life — settlements (spec/adventure.md › Settlements, spec/evolution.md › The main rule). A Leader standing
-// on a free settlement site (an object `site`, its guard beaten) founds a settlement by leaving whole stacks there:
-// at least SETTLE_MIN creatures together, every one of which can live in the biome (sim/habitat.js), and SETTLE_SUGAR
-// Sugar; the Leader keeps at least one stack. A settlement is a colony (G.colonies, capital: false, `site`: the site's
+// on a free settlement site (an object `site`, its guard beaten) founds a settlement by leaving creatures there —
+// whole stacks or part of a stack (session 7a, as a split in HMM3): at least SETTLE_MIN creatures together, every one
+// of which can live in the biome (sim/habitat.js), and SETTLE_SUGAR Sugar; the Leader keeps at least one creature. A settlement is a colony (G.colonies, capital: false, `site`: the site's
 // id) with a garrison and no buildings: it gives SETTLE_C C a day (sim/economy.js) and builds `settlement: true`
 // buildings (sim/colony.js: a process that fits its biome, Nests 1–2 with half the growth). It is lost when a hunter
 // beats its garrison (sim/hunters.js) or, in session 5b, when fewer than SETTLE_MIN of its creatures survive the
@@ -45,28 +45,41 @@ function noSettlers(biome, cond) {
     { go: { kind: 'build', key: 'nest' + w.tier }, way: w });
 }
 
-// can the Leader found a settlement here leaving the stacks `idx` (indices of its army; default: defaultSettlers)
-// → { ok, site, stacks, n, cost } or a refusal
+// what to leave: a list of stack indices (whole stacks) or of { i, n } (n creatures of the stack i) → { i: n }
+function settleCounts(leader, idx) {
+  const out = {};
+  for (const e of idx) {
+    const i = typeof e === 'number' ? e : e.i, s = leader.army[i];
+    if (!s || i in out) continue;
+    const n = typeof e === 'number' ? s.n : Math.max(0, Math.min(s.n, Math.floor(e.n)));
+    if (n > 0) out[i] = n;
+  }
+  return out;
+}
+
+// can the Leader found a settlement here leaving the stacks `idx` (indices of its army, or { i, n } for part of a
+// stack; default: defaultSettlers) → { ok, site, stacks, counts, n, cost } or a refusal
 function canSettle(leader, idx) {
   const site = siteAt(leader.x, leader.y);
   if (!site) return refuse('Stand on a settlement site to found a settlement.');
   if (colonyAt(site.x, site.y)) return refuse('There is a settlement here already.', {}, { done: true });
   const biome = biomeAt(site.x, site.y), cond = condAt(site.x, site.y);
   if (!settlerStacks(leader).length) return noSettlers(biome, cond);
-  idx = idx === undefined ? defaultSettlers(leader) : idx.filter((i, k) => leader.army[i] && idx.indexOf(i) === k);
+  const counts = settleCounts(leader, idx === undefined ? defaultSettlers(leader) : idx);
+  idx = Object.keys(counts).map(Number);
   for (const i of idx) {
     if (!canLive(leader.army[i], cond)) return refuse('{unit} cannot live in the {biome}: it needs {cond}.', { unit: leader.army[i].u, biome, cond });
   }
-  const n = idx.reduce((a, i) => a + leader.army[i].n, 0);
+  const n = idx.reduce((a, i) => a + counts[i], 0);
   if (!idx.length || n < SETTLE_MIN) {
     const w = wayToLive(cond);
     return refuse('Leave at least {n} creatures that can live here: now {m}.', { n: SETTLE_MIN, m: n },
       { go: w ? (w.kind === 'evolve' ? { kind: 'evolve', tier: w.tier } : { kind: 'build', key: 'nest' + w.tier }) : null, few: true });
   }
-  if (idx.length >= leader.army.length) return refuse('A Leader keeps at least one stack.', {}, { keep: true });
+  if (n >= armyCount(leader.army)) return refuse('A Leader keeps at least one creature.', {}, { keep: true });
   const cost = { sugar: SETTLE_SUGAR }, missing = shortOf(cost);
   if (missing) return refuse('Needs {cost}: short of {missing}.', { cost, missing }, { missing, go: sugarWay(capital()), cost });
-  return { ok: true, site, stacks: idx, n, cost };
+  return { ok: true, site, stacks: idx, counts, n, cost };
 }
 
 // founds the settlement: the stacks leave the army for its garrison, the Sugar is paid
@@ -76,7 +89,12 @@ function settle(leader, idx) {
   pay(r.cost);
   G.settledN = (G.settledN || 0) + 1;
   const col = { id: 'set' + G.settledN, x: r.site.x, y: r.site.y, capital: false, site: r.site.id, b: {}, avail: {}, garrison: [], builtDay: 0, day: G.day };
-  for (const i of r.stacks.slice().sort((a, b) => b - a)) col.garrison.unshift(leader.army.splice(i, 1)[0]);
+  // whole stacks leave the army; of a stack split, its part goes and the rest stays with the Leader
+  for (const i of r.stacks.slice().sort((a, b) => b - a)) {
+    const st = leader.army[i], k = r.counts[i];
+    if (k >= st.n) col.garrison.unshift(leader.army.splice(i, 1)[0]);
+    else { st.n -= k; col.garrison.unshift(makeStack(st.u, k, st.v)); }
+  }
   G.colonies.push(col);
   G.stats.settled = (G.stats.settled || 0) + 1;
   GameEvents.emit('settled', { colony: col, leader });

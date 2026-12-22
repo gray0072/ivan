@@ -13,9 +13,12 @@
 //   - a Nest holds creatures to hire (col.avail[tier]): its weekly growth arrives at the start of each week
 //     (economy.js startWeek) and once when it is built; a creature costs Protein + Sugar (data/units.js cost); big
 //     creatures need planet O₂ (UNITS[…].o2); hired creatures join the army of a Leader standing in the colony, or the
-//     garrison when there is none or its army has no free slot;
-//   - a Leader standing in the colony moves whole stacks between its army and the garrison, keeping at least one; a
-//     settlement keeps at least SETTLE_MIN creatures that can live in its biome;
+//     garrison when there is none or its army has no free slot (the town screen's Nest card may pick the garrison:
+//     `to` = 'garrison');
+//   - a Leader standing in the colony (the visiting Leader) moves creatures between its army and the garrison as in
+//     HMM3 — a whole stack or part of it, into a free slot, onto a stack of the same kind (merge) or onto another kind
+//     (swap): moveTroops, with sim/army.js troopsPlan; it keeps at least one creature; a settlement keeps at least
+//     SETTLE_MIN creatures that can live in its biome; transfer() moves a whole stack (the tools, the bot);
 //   - the Exchange gives goods worth TRADE_RATE times less than it takes (TRADE_VALUE);
 //   - the Incubator hatches a second Leader (LEADERS_MAX) for LEADER_HIRE, with no army, in the colony (next to it
 //     when a Leader stands there).
@@ -135,8 +138,8 @@ function maxHire(col, tier, v) {
   return Math.max(0, Math.min(have, Math.floor((G.stock.protein + 1e-9) / c.protein), Math.floor((G.stock.sugar + 1e-9) / c.sugar)));
 }
 
-// can the colony hire n creatures of a tier → { ok, u, v, n, cost, to } or a refusal
-function canHire(col, tier, n, variant) {
+// can the colony hire n creatures of a tier → { ok, u, v, n, cost, to } or a refusal; `to`: 'garrison' sends them there
+function canHire(col, tier, n, variant, to) {
   const key = 'nest' + tier, { u, v } = nestUnit(tier, variant), U = UNITS[u];
   if (!col.b[key]) {
     const o = canBuild(col, key);
@@ -153,7 +156,9 @@ function canHire(col, tier, n, variant) {
     const one = unitCost(u, 1), m1 = shortOf(one);
     return refuse('One {unit} costs {cost}: short of {missing}.', { unit: u, cost: one, missing: m1 || missing }, { missing: m1 || missing, go: missing.protein ? proteinWay(col) : sugarWay(col) });
   }
-  return { ok: true, u, v, n, cost, to: hireTarget(col, u, v) };
+  const dest = to === 'garrison' ? (hasRoom(col.garrison, u, v) ? { garrison: true } : null) : hireTarget(col, u, v);
+  if (!dest) return refuse('No free slot for {unit}: merge two stacks of the same kind first.', { unit: u }, { full: true });
+  return { ok: true, u, v, n, cost, to: dest };
 }
 
 // where hired creatures go: the army of a Leader standing in the colony (the selected one first) if it has room
@@ -162,13 +167,14 @@ function leadersIn(col) {
   const sel = selLeader();
   return here.includes(sel) ? [sel, ...here.filter((l) => l !== sel)] : here;
 }
+function hasRoom(army, u, v) { return army.some((s) => s.u === u && s.v === v) || army.length < ARMY_SLOTS; }
 function hireTarget(col, u, v) {
-  for (const l of leadersIn(col)) if (l.army.some((s) => s.u === u && s.v === v) || l.army.length < ARMY_SLOTS) return { leader: l.id };
-  return { garrison: true };
+  for (const l of leadersIn(col)) if (hasRoom(l.army, u, v)) return { leader: l.id };
+  return hasRoom(col.garrison, u, v) ? { garrison: true } : null;
 }
 
-function hire(col, tier, n, v) {
-  const r = canHire(col, tier, n, v);
+function hire(col, tier, n, v, to) {
+  const r = canHire(col, tier, n, v, to);
   if (!r.ok) { GameEvents.emit('refused', r); return r; }
   pay(r.cost);
   col.avail[tier] -= r.n;
@@ -180,6 +186,32 @@ function hire(col, tier, n, v) {
 }
 
 // ── the garrison ──
+
+// the visiting Leader and the garrison exchange creatures: from = { side: 'army' | 'garrison', i }, to = { side, j }
+// (j: a stack, or null for a free slot), n creatures (default: the whole stack) → { ok, moved, swap } or a refusal
+function canMoveTroops(col, leader, from, to, n) {
+  if (!leader || leader.x !== col.x || leader.y !== col.y) return refuse('A Leader must stand in the colony.', {}, { go: { kind: 'tile', x: col.x, y: col.y } });
+  const arr = (side) => (side === 'army' ? leader.army : col.garrison);
+  const A = arr(from.side), B = arr(to.side);
+  const r = troopsPlan(A, from.i, B, to.j, n);
+  if (!r.ok) return r;
+  const army = from.side === 'army' ? r.a : to.side === 'army' ? r.b : leader.army;
+  const garr = from.side === 'garrison' ? r.a : to.side === 'garrison' ? r.b : col.garrison;
+  if (!army.length) return refuse('A Leader keeps at least one creature.', {}, { keep: true });
+  if (!col.capital && garr !== col.garrison) {
+    const cond = condAt(col.x, col.y), live = (g) => g.filter((x) => canLive(x, cond)).reduce((a, x) => a + x.n, 0);
+    if (live(garr) < SETTLE_MIN && live(garr) < live(col.garrison)) return refuse('A settlement keeps at least {n} creatures that can live here.', { n: SETTLE_MIN });
+  }
+  return Object.assign(r, { army, garr });
+}
+function moveTroops(col, leader, from, to, n) {
+  const r = canMoveTroops(col, leader, from, to, n);
+  if (!r.ok) return r;
+  leader.army.splice(0, leader.army.length, ...r.army);
+  col.garrison.splice(0, col.garrison.length, ...r.garr);
+  GameEvents.emit('transferred', { colony: col, leader, dir: from.side === to.side ? 'arrange' : to.side === 'garrison' ? 'toGarrison' : 'toArmy', n: r.moved });
+  return r;
+}
 
 // moves the whole stack i of a Leader's army to the garrison (dir 'toGarrison') or of the garrison to the army
 function canTransfer(col, leader, dir, i) {

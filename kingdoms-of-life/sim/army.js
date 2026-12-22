@@ -34,3 +34,50 @@ function addStack(army, s) {
   army.push(s);
   return true;
 }
+
+// ── moving creatures between slots, as in HMM3 (session 7a): split a stack, merge two of the same kind, swap ──
+// A and B are armies (one and the same, or a Leader's army and a garrison), i a stack of A, j a slot of B (a stack, or
+// null / B.length for a free slot), n the creatures to move (default: the whole stack). Into a free slot: a new stack
+// (a split when part of it moves) — so one army may hold two stacks of the same kind, as in HMM3. Onto a stack of the
+// same unit and variant: they merge. Onto another kind: the whole stacks swap places (a part cannot). A stack left
+// with no creatures is removed. → { ok, a, b, moved } with the new arrays (A and B untouched), or a refusal; the
+// callers add their own rules (a Leader keeps a creature, a settlement its SETTLE_MIN: sim/colony.js).
+function troopsPlan(A, i, B, j, n) {
+  const same = A === B, s = A[i];
+  if (!s) return refuse('Nothing to move.');
+  n = n === undefined || n === null ? s.n : Math.floor(n);
+  if (n < 1 || n > s.n) return refuse('Move from 1 to {n} creatures.', { n: s.n });
+  const a = A.map((x) => Object.assign({}, x)), b = same ? a : B.map((x) => Object.assign({}, x));
+  if (j === null || j === undefined || j < 0 || j >= b.length) {
+    // a free slot: a new stack (in the same army a whole stack only goes to the end)
+    if (same && n === s.n) { const [x] = a.splice(i, 1); a.push(x); return { ok: true, a, b: a, moved: n }; }
+    if (b.length >= ARMY_SLOTS) return refuse('No free slot: all {n} are taken. Merge two stacks of the same kind first.', { n: ARMY_SLOTS });
+    a[i].n -= n;
+    b.push(makeStack(s.u, n, s.v));
+  } else {
+    if (same && i === j) return refuse('Pick another slot.');
+    const t = b[j];
+    if (t.u === s.u && (t.v || null) === (s.v || null)) {
+      t.n += n;
+      a[i].n -= n;
+    } else {
+      if (n !== s.n) return refuse('Part of a stack goes to a free slot or onto a stack of the same kind.');
+      const x = a[i];
+      a[i] = t; b[j] = x;
+      return { ok: true, a, b, moved: n, swap: true };
+    }
+  }
+  const clean = (arr) => arr.filter((x) => x.n > 0);
+  const a2 = clean(a);
+  return { ok: true, a: a2, b: same ? a2 : clean(b), moved: n };
+}
+
+// inside one Leader's army (the Leader card): split, merge, swap; the Leader always keeps its creatures
+function canRearrange(army, i, j, n) { return troopsPlan(army, i, army, j, n); }
+function rearrange(army, i, j, n) {
+  const r = canRearrange(army, i, j, n);
+  if (!r.ok) return r;
+  army.splice(0, army.length, ...r.a);
+  GameEvents.emit('rearranged', { army });
+  return r;
+}
