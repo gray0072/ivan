@@ -128,9 +128,9 @@ sub { font-size: 0.72em; line-height: 0; }
 .diffNote { margin: 6px 0 0; color: #b9cad8; font-size: 14px; }
 
 /* the language switcher (docs/languages.md) */
-.langPick { display: inline-flex; gap: 4px; padding: 4px; border-radius: 22px; background: rgba(13,27,42,0.85); border: 1px solid rgba(255,255,255,0.08); }
+.langPick { display: inline-flex; gap: 4px; padding: 4px; border-radius: 26px; background: rgba(13,27,42,0.85); border: 1px solid rgba(255,255,255,0.08); }
 .langPick button {
-  display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border: 0; border-radius: 16px;
+  display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 10px; border: 0; border-radius: 20px;   /* 40 px: the tap-target rule (docs/game-ui.md) */
   background: none; color: #9fb0c3; font: 600 12px 'Segoe UI', Arial, sans-serif; letter-spacing: 0.04em;
 }
 .langPick button:hover { background: rgba(255,255,255,0.08); color: #e8eef5; }
