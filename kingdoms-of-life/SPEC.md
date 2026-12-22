@@ -20,6 +20,7 @@ Top down. This file is the overall picture on one page. The files in `spec/` hol
 | 8 | [spec/learning.md](spec/learning.md) | the school curriculum (Lgr22) and where it is in the game; science mode, atlas, mentors, tutorial |
 | 9 | [spec/tech.md](spec/tech.md) | controls, difficulty, cheats, saving, languages, graphics, code, checks, prototype plan |
 | 10 | [spec/code.md](spec/code.md) | code contracts: the state `G`, the data tables, module APIs, events, windows (for developers) |
+| 11 | [spec/chapter2.md](spec/chapter2.md) | chapter 2 "Onto Land" (Silurian – Devonian): a design draft with the decisions for the owner; nothing of it is built |
 
 ## The picture of the game
 
