@@ -127,7 +127,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, tap, sleep, log, send }) =
   await expect('the auto battle and its result (' + res + ')', ['bMove', 'bHit', res]);
   await ev(`UI.closeAll(); true`); await sleep(300); await since();
   // the catastrophe and the result
-  await ev(`Cheats.catastrophe(); Play.showEnd(); true`); await sleep(500);
+  await ev(`Cheats.catastrophe(); Play.showEnd(); ResultsUI.skipCat(); true`); await sleep(500);
   await expect('the catastrophe', ['catastrophe']);
   await ev(`UI.open('result'); true`); await sleep(300);
   const passed = await ev(`G.result && G.result.passed`);

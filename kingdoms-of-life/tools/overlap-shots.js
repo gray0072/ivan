@@ -252,7 +252,7 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await ev(`UI.open('atlasCard', { id: 'decomposers' }); true`);
       await snap('atlas-card');
       // ── the catastrophe, the result (a loss), the Earth screen ──
-      await ev(`(() => { UI.closeAll(); G.day += daysLeft() - CAT_WARN_DAYS[0]; Save.checkpoint('week'); Cheats.catastrophe(); Play.showEnd(); return true; })()`);
+      await ev(`(() => { UI.closeAll(); G.day += daysLeft() - CAT_WARN_DAYS[0]; Save.checkpoint('week'); Cheats.catastrophe(); Play.showEnd(); ResultsUI.skipCat(); return true; })()`);
       await snap('catastrophe', 800);
       await ev(`UI.open('result'); true`);
       await snap('result');

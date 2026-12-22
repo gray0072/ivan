@@ -8,7 +8,7 @@
 // hired, a bell at the end of a day and three at a new week, a page for an atlas card; in a battle drums at its start,
 // then a swish for a move, a thump for a hit, a "pew" for a shot, falling bubbles for a stack that dies, a shimmer for
 // an instinct — each when its animation starts (render/battle.js emits battleAnim), not when the sim decided it — and
-// a fanfare or a sad tune when the result opens (a new level's arpeggio after it); a low rumble for the catastrophe;
+// a fanfare or a sad tune when the result opens (a new level's arpeggio after it); a low rumble for the catastrophe, then on the map a chime for each settlement that lives on and a sad note for each one lost, a small note for each star of a won result;
 // two soft notes for a warning toast. Every effect has a gap before it may come again (SOUND_GAP_MS) and at most
 // SOUND_MAX_PER_S start in a second; "Await the catastrophe" (Play.skipping) is silent but for the catastrophe.
 // A button's tap is played only when the press makes no sound of its own (the next tick). Loaded after the other ui/
@@ -66,6 +66,9 @@ const Sounds = (() => {
   on('dayEnd', (d) => { if (!skipping()) play(d.week ? 'week' : 'day'); });
   on('atlas', () => { if (!skipping()) play('atlas'); });
   on('catastrophe', () => play('catastrophe'));
+  // session 9c: the settlements on the map after the ice (render/adventure.js), the stars of a won result (ui/results.js)
+  on('catFlag', (d) => play(d.survives ? 'settle' : 'flee'));
+  on('resultStar', (d) => play('pickup', { pitch: 1 + (d.i || 0) * 0.2 }));
 
   // ── the colony, molecules, the Leader ──
   on('assembled', () => play('assemble'));

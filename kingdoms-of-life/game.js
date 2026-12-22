@@ -15,7 +15,7 @@
 // (the mutation of the week, ui/evolution.js); during a battle the taps, the keys and the frames go to ui/battle.js,
 // and a game loaded mid-battle goes back into it. Session 5b: a new game picks its mentor (ui/mentor.js: the hints
 // after every day, the tutorial line of the first days); "Await the catastrophe" lets the days pass and stops at a
-// hunter's attack; on the catastrophe's day the window of the catastrophe opens over the changed map, then the result
+// hunter's attack; on the catastrophe's day the ice spreads over the map (a tap skips it), then the window of the catastrophe opens, then the result
 // (ui/results.js), and End day becomes "Result"; a new atlas card or a settlement lost to the catastrophe is a toast.
 // The rules live in sim/, the screens in ui/. There is no frame loop at rest: render/adventure.js draws on demand.
 
@@ -240,13 +240,14 @@ const Play = (() => {
     hunterAttack();
   }
 
-  // the catastrophe came (sim/chapter.js): the changed map under its window, then the result
+  // the catastrophe came (sim/chapter.js): the ice spreads over the map (ResultsUI.catShow, a tap skips it), then the
+  // changed map under its window, then the result
   function showEnd() {
     stopWalk();
     UI.closeAll();
     Render.reset();
     HUD.update();
-    UI.open('catastrophe');
+    ResultsUI.catShow(() => UI.open('catastrophe'));
   }
 
   // the Town button (key C): the screen of the colony the selected Leader stands in, else the capital (the town list of
@@ -268,6 +269,7 @@ const Play = (() => {
   // ── keys ──
   function key(e) {
     if (e.repeat && (e.code === 'Enter' || e.code === 'Space')) return;
+    if (ResultsUI.catShowing) { ResultsUI.skipCat(); e.preventDefault(); return; }
     if (e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') {
       if (UI.isOpen() ? UI.pressDefault() : Start.visible && Start.pressDefault()) e.preventDefault();
       return;

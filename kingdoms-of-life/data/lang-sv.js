@@ -1286,5 +1286,15 @@ const TEXT_SV = {
   "Open {unit} in the Evolution: settlers for {list}.": "Öppna {unit} under Evolution: nybyggare för {list}.",
   "Max keeps {n} Sugar to start a settlement; tap Max again to spend it too.": "Max sparar {n} Socker till en ny bosättning; tryck Max igen för att använda det också.",
   "Max now spends the {n} Sugar kept to start a settlement.": "Nu använder Max också de {n} Socker som sparades till en bosättning.",
-  "Carbon is what every building is made of: trade only what you do not need today.": "Alla byggnader görs av kol: byt bara bort det du inte behöver i dag."
+  "Carbon is what every building is made of: trade only what you do not need today.": "Alla byggnader görs av kol: byt bara bort det du inte behöver i dag.",
+  // ── session 9c: the catastrophe on the map, the result, the teaser of chapter 2 ──
+  "The ice spreads from the south pole.": "Isen breder ut sig från sydpolen.",
+  "Tap to skip": "Tryck för att hoppa över",
+  "Your life reached {n} biome!|Your life reached {n} biomes!": "Ditt liv nådde {n} biom!|Ditt liv nådde {n} biom!",
+  "Atlas cards learned this chapter: {n}": "Atlaskort som du lärde dig i kapitlet: {n}",
+  "Almost! Life held on in {n} of {k} biomes.": "Nästan! Livet klarade sig i {n} av {k} biom.",
+  "Life always finds a way. One change can be enough:": "Livet hittar alltid en väg. En enda ändring kan räcka:",
+  "Why it happened": "Varför det hände",
+  "Devonian: life comes onto land": "Devon: livet kryper upp på land",
+  "The first plants and animals leave the sea. It comes in a later version.": "De första växterna och djuren lämnar havet. Det kommer i en senare version."
 };

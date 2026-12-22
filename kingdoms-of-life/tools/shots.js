@@ -16,7 +16,8 @@
 // mutation of the week, a hunter on the map with its way, its card, a forced hunter battle and a raid's toast; session 5b: the mentor's
 // welcome hint, the tutorial line of day 1, the menu with the hints switch, the atlas and a card, the warning 7 days before
 // the catastrophe, the catastrophe screen and the result of a loss and of a win, the Earth screen, the start screen
-// after a chapter; session 6b: the start with the Microworld chosen, its map, Nests and evolution panel, an amoeba's
+// after a chapter (session 9c: the ice spreading over the map and the settlements glowing before the catastrophe's
+// window, the result of a win with its biomes and their creatures, the Earth screen with the teaser of chapter 2); session 6b: the start with the Microworld chosen, its map, Nests and evolution panel, an amoeba's
 // attack preview (it swallows weak prey whole), a won quick battle (decomposers' Marine Snow), its atlas cards (a
 // creature, Microorganisms, the virus) and its Leader card; session 7a: the town (its scene, the Build hall, a Nest card,
 // a process building, the split dialog of its rows), the site card with part of a stack left, a settlement's hall, a stack
@@ -338,7 +339,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
     await sleep(500);
     await snap('cat-warn-' + lang);
     // the catastrophe with no settlement: the screen, then the result of a loss with its way out
-    await ev(`(() => { UI.closeAll(); Cheats.catastrophe(); Play.showEnd(); return true; })()`);
+    await ev(`(() => { UI.closeAll(); Cheats.catastrophe(); Play.showEnd(); ResultsUI.skipCat(); return true; })()`);
     await sleep(800);
     await snap('catastrophe-' + lang);
     await ev(`UI.open('result'); true`);
@@ -349,7 +350,11 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
     await ev(`Settings.set('hints', false); true`);
     log('sites: ' + await ev(sites));
     // the catastrophe without the cheat, so the stars count (the progress, the start and the Earth screen show them)
+    // session 9c: the ice spreads over the map, then the settlements glow (it ends by itself in under 5 s)
     await ev(`(() => { UI.closeAll(); G.catDay = G.day; catastrophe(); Play.showEnd(); return true; })()`);
+    await sleep(500); await snap('cat-ice-' + lang);
+    await sleep(2400); await snap('cat-flags-' + lang);
+    if (!await waitFor(`UI.name === 'catastrophe' && !ResultsUI.catShowing`, 5000)) log('ERROR the catastrophe show did not end');
     await sleep(800);
     await snap('catastrophe-win-' + lang);
     await ev(`UI.open('result'); true`);

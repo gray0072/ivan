@@ -1278,5 +1278,15 @@ const TEXT_RU = {
   "Open {unit} in the Evolution: settlers for {list}.": "Открой в Эволюции вариант {unit}: поселенцы для биомов {list}.",
   "Max keeps {n} Sugar to start a settlement; tap Max again to spend it too.": "«Макс.» оставляет {n} сахара на поселение; нажми «Макс.» ещё раз, чтобы потратить и их.",
   "Max now spends the {n} Sugar kept to start a settlement.": "Теперь «Макс.» тратит и {n} сахара, отложенные на поселение.",
-  "Carbon is what every building is made of: trade only what you do not need today.": "Из углерода строятся все здания: меняй только то, что не нужно сегодня."
+  "Carbon is what every building is made of: trade only what you do not need today.": "Из углерода строятся все здания: меняй только то, что не нужно сегодня.",
+  // ── session 9c: the catastrophe on the map, the result, the teaser of chapter 2 ──
+  "The ice spreads from the south pole.": "Льды наступают со стороны южного полюса.",
+  "Tap to skip": "Нажми, чтобы пропустить",
+  "Your life reached {n} biome!|Your life reached {n} biomes!": "Твоя жизнь дошла до {n} биома!|Твоя жизнь дошла до {n} биомов!|Твоя жизнь дошла до {n} биомов!",
+  "Atlas cards learned this chapter: {n}": "Карточки атласа, открытые в этой главе: {n}",
+  "Almost! Life held on in {n} of {k} biomes.": "Почти! Жизнь удержалась в {n} из {k} биомов.",
+  "Life always finds a way. One change can be enough:": "Жизнь всегда находит путь. Иногда хватает одного изменения:",
+  "Why it happened": "Почему так вышло",
+  "Devonian: life comes onto land": "Девон: жизнь выходит на сушу",
+  "The first plants and animals leave the sea. It comes in a later version.": "Первые растения и животные покидают море. Это будет в следующей версии."
 };

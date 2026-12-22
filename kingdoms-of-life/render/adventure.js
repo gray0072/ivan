@@ -7,7 +7,8 @@
 // word, the hunters with a red "Hunter" tag and their way for tomorrow as a red dashed arrow (sim/hunters.js
 // hunterPlan), the Leaders as flags with a gentle step animation, the tutorial's next place (a yellow ring and an
 // arrow, Render.mark); after the catastrophe a vanished biome is drawn as dry land with ice, a biome that became cold
-// with frost, the dead capital grey. The ground is cached in an
+// with frost, the dead capital grey; Render.catShow plays the catastrophe on the map before its window (session 9c).
+// The ground is cached in an
 // offscreen canvas (GROUND_CACHE_PX a tile) and the fog in a small one (FOG_CACHE_PX a tile, drawn smoothed); a frame
 // is drawn only when something changed (Render.dirty()), never at rest. The device pixel ratio is at most MAX_DPR. On
 // a phone the caches are released while the page is hidden and the canvas is tested (and replaced if dead) when it
@@ -24,6 +25,7 @@ const Render = (() => {
   let flash = null;              // { x, y, t0 }: the ring of a tapped tile
   let scene = null;              // a battle (render/battle.js): { draw(ctx, now) → more } replaces the map while set
   let mark = null;               // the tutorial's next place { x, y } (ui/mentor.js), or null
+  let show = null;               // the catastrophe on the map (session 9c, catShow): the ground changes tile by tile
 
   const FOG = '#0a1422';
   const BIOME_LINE = 'rgba(10,25,40,0.35)';
@@ -164,6 +166,7 @@ const Render = (() => {
     }
     let more = Camera.update(now);
     if (onFrame && onFrame(now)) more = true;
+    if (show) { more = true; showCamera(now); }
     for (const id in anim) if (now - anim[id].t0 < STEP_MS) more = true; else delete anim[id];
     if (flash && now - flash.t0 < 450) more = true; else flash = null;
     draw(now);
@@ -228,7 +231,10 @@ const Render = (() => {
     const s = GROUND_CACHE_PX / T;
     const sx = Math.max(0, -o.x * s), sy = Math.max(0, -o.y * s);
     const sw = Math.min(ground.width - sx, Camera.W * s), sh = Math.min(ground.height - sy, Camera.H * s);
-    if (sw > 0 && sh > 0) ctx.drawImage(ground, sx, sy, sw, sh, o.x + sx / s, o.y + sy / s, sw / s, sh / s);
+    if (show) showGround(now);
+    const base = show ? show.comp : ground;
+    if (sw > 0 && sh > 0) ctx.drawImage(base, sx, sy, sw, sh, o.x + sx / s, o.y + sy / s, sw / s, sh / s);
+    if (show) showIce(now, T);
 
     const x0 = Math.max(0, Camera.toTile(0, 0).x - 1), y0 = Math.max(0, Camera.toTile(0, 0).y - 1);
     const x1 = Math.min(G.map.w - 1, Camera.toTile(Camera.W, Camera.H).x + 1), y1 = Math.min(G.map.h - 1, Camera.toTile(Camera.W, Camera.H).y + 1);
@@ -241,7 +247,8 @@ const Render = (() => {
       Art.colony(c, ctx, p.x + dx, p.y, T, c.dead ? '#8d8a84' : KINGDOMS[G.kingdom].color);
     }
     for (const ob of G.objects) if (vis(ob.x, ob.y) && !(ob.t === 'site' && colonyAt(ob.x, ob.y))) { const p = centre(ob.x, ob.y); Art.object(ob, ctx, p.x, p.y, T); }
-    drawPath(currentPlanPath(), T);
+    if (show) showFlags(now, T, vis, centre);
+    else drawPath(currentPlanPath(), T);
     for (const n of G.neutrals) if (n.hunter && n.active && !n.guards && vis(n.x, n.y)) drawHunterWay(n, T);
     for (const n of G.neutrals) if (vis(n.x, n.y)) drawNeutral(n, T);
     G.leaders.forEach((l, i) => {
@@ -255,7 +262,9 @@ const Render = (() => {
     });
     // the fog over everything, drawn smoothed from its small cache
     const f0 = Camera.toScreen(-1, -1), fs = T / FOG_CACHE_PX;
+    if (show) ctx.globalAlpha = 0.5;   // the catastrophe shows the whole sea under a thin fog
     ctx.drawImage(fog, f0.x, f0.y, fog.width * fs, fog.height * fs);
+    ctx.globalAlpha = 1;
     // the labels keep clear of the panels over the map (placeLabel)
     for (const n of G.neutrals) if (vis(n.x, n.y)) drawNeutralLabel(n, T);
     for (const n of G.neutrals) if (n.hunter && vis(n.x, n.y)) drawHunterTag(n, T);
@@ -389,6 +398,127 @@ const Render = (() => {
     ctx.lineTo(c.x + w * 0.2, ay - h); ctx.lineTo(c.x + w * 0.2, ay - h * 0.55); ctx.lineTo(c.x + w / 2, ay - h * 0.55); ctx.closePath(); ctx.fill(); ctx.stroke();
   }
 
+  // ── the catastrophe on the map (session 9c; ui/results.js drives it, a tap skips it) ──
+  // Before the catastrophe's window: the ground as it was (G.after off while it is drawn) turns into the ground after
+  // tile by tile, from the south edge of the map (the pole side) to the north, behind a white front of ice; each tile
+  // that changes (a vanished biome: dry land with ice; a biome that became cold: frost) flashes white as it turns. Then
+  // the settlements: those that live on glow (a gold ring), those that died fade and get a small dark mark. Only the
+  // biomes' changes of the chapter (threatOf) and G.result.list are read: no rule changes. The fog is drawn thin and
+  // the view follows the front up to the Leader. o: { iceMs, flagMs, flags: [{ x, y, survives, capital }], follow: { x, y } }
+  function catShow(o) {
+    if (!G || !cv) return false;
+    const P = GROUND_CACHE_PX, W = G.map.w, H = G.map.h;
+    const keep = G.after;
+    G.after = false; ground = null; buildGround(); const before = ground;
+    G.after = keep; ground = null; buildGround();
+    const comp = document.createElement('canvas');
+    comp.width = before.width; comp.height = before.height;
+    comp.getContext('2d').drawImage(before, 0, 0);
+    before.width = before.height = 0;
+    // when each tile turns (a share of the ice's time): the south first, a little ragged
+    const thr = new Float32Array(W * H).fill(-1);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const id = biomeAt(x, y);
+      if (BIOMES[id].impassable || threatOf(id) === 'green') continue;
+      thr[idx(x, y)] = clamp(((H - 1 - y) / Math.max(1, H - 1)) * 0.82 + hash2(x, y, 9) * 0.14, 0, 0.98);
+    }
+    show = { t0: performance.now(), iceMs: o.iceMs, flagMs: o.flagMs, flags: o.flags || [], follow: o.follow || null, comp, cg: comp.getContext('2d'), thr, turned: new Uint8Array(W * H), sounded: 0 };
+    dirty();
+    return true;
+  }
+  function catShowEnd() {
+    if (!show) return;
+    show.comp.width = show.comp.height = 0;
+    show = null;
+    dirty();
+  }
+  const iceK = (now) => clamp((now - show.t0) / show.iceMs, 0, 1.2);
+  // the view follows the front of the ice north from the south edge and stops on the Leader (o.follow)
+  // then, while the settlements show their fates, it moves to the middle of them
+  function showCamera(now) {
+    if (!show.follow) return;
+    const H = G.map.h, fy = (H - 1) - (iceK(now) / 0.82) * (H - 1), f = show.follow;
+    let x = f.x, y = Math.max(f.y, Math.min(H - 1, fy + 3));
+    if (show.flags.length) {
+      const e = smoothstep(clamp((now - show.t0 - show.iceMs) / (show.flagMs * 0.4), 0, 1));
+      const xs = show.flags.map((q) => q.x).concat(f.x), ys = show.flags.map((q) => q.y).concat(f.y);
+      x = lerp(x, (Math.min(...xs) + Math.max(...xs)) / 2, e);
+      y = lerp(y, (Math.min(...ys) + Math.max(...ys)) / 2, e);
+    }
+    Camera.centerOn(x, y);
+  }
+  // the tiles whose time came are copied from the ground after
+  function showGround(now) {
+    const k = iceK(now), P = GROUND_CACHE_PX, W = G.map.w;
+    for (let i = 0; i < show.thr.length; i++) {
+      if (show.turned[i] || show.thr[i] < 0 || show.thr[i] > k) continue;
+      const x = i % W, y = (i - x) / W;
+      show.cg.drawImage(ground, x * P, y * P, P, P, x * P, y * P, P, P);
+      show.turned[i] = 1;
+    }
+  }
+  // the front of the ice: a white band moving north, a cold tint behind it, a flash on each tile as it turns
+  function showIce(now, T) {
+    const k = iceK(now), H = G.map.h, W = G.map.w;
+    const fade = clamp(1 - ((now - show.t0 - show.iceMs) / show.flagMs), 0, 1);
+    if (fade <= 0) return;
+    const fy = (H - 1) - (k / 0.82) * (H - 1);
+    const top = Camera.toScreen(0, fy).y, band = T * 2.5, bottom = Camera.toScreen(0, H).y;
+    if (top < Camera.H && bottom > 0) {
+      const g = ctx.createLinearGradient(0, top, 0, top + band);
+      g.addColorStop(0, 'rgba(240,250,255,' + (0.6 * fade) + ')');
+      g.addColorStop(1, 'rgba(200,230,255,' + (0.14 * fade) + ')');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, top, Camera.W, band);
+      ctx.fillStyle = 'rgba(200,230,255,' + (0.14 * fade) + ')';
+      if (bottom > top + band) ctx.fillRect(0, top + band, Camera.W, bottom - top - band);
+    }
+    for (let i = 0; i < show.thr.length; i++) {
+      const d = k - show.thr[i];
+      if (show.thr[i] < 0 || d < 0 || d > 0.16) continue;
+      const x = i % W, y = (i - x) / W, p = Camera.toScreen(x, y);
+      if (p.x > Camera.W || p.y > Camera.H || p.x + T < 0 || p.y + T < 0) continue;
+      ctx.fillStyle = 'rgba(235,248,255,' + (0.85 * (1 - d / 0.16)) + ')';
+      ctx.fillRect(p.x, p.y, T, T);
+    }
+  }
+  // the settlements: a gold ring for those that live on, a fading dome and a dark mark for those that died
+  function showFlags(now, T, vis, centre) {
+    const fk = clamp((now - show.t0 - show.iceMs) / show.flagMs, 0, 1), color = KINGDOMS[G.kingdom].color;
+    show.flags.forEach((f, i) => {
+      const own = clamp(fk * 1.6 - i * 0.12, 0, 1);
+      if (fk > 0 && own > 0 && !(show.sounded & (1 << i)) && i < 30) { show.sounded |= 1 << i; GameEvents.emit('catFlag', { survives: f.survives }); }
+      const p = centre(f.x, f.y);   // drawn under the thin fog too: the show tells about every settlement
+      if (p.x < -T || p.y < -T || p.x > Camera.W + T || p.y > Camera.H + T) return;
+      if (f.survives) {
+        if (own <= 0) return;
+        const pulse = 0.5 + 0.5 * Math.sin((now - show.t0) / 160);
+        const r = Math.max(18, T * (0.66 + 0.08 * pulse));
+        ctx.strokeStyle = 'rgba(255,226,110,' + (0.35 * own) + ')'; ctx.lineWidth = Math.max(8, T * 0.22);
+        ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,214,74,' + own + ')'; ctx.lineWidth = Math.max(3, T * 0.08);
+        ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.stroke();
+        Art.colony({ capital: f.capital, garrison: [] }, ctx, p.x, p.y, T, color);
+        return;
+      }
+      // died: a lost settlement is gone from G.colonies, so its dome is drawn here, fading; the dead capital is grey
+      if (!f.capital) {
+        ctx.globalAlpha = 1 - 0.7 * own;
+        Art.colony({ capital: false, garrison: [] }, ctx, p.x, p.y, T, own > 0.5 ? '#8d8a84' : color);
+        ctx.globalAlpha = 1;
+      }
+      if (own < 0.4) return;
+      const a = clamp((own - 0.4) / 0.3, 0, 1), r = Math.max(8, T * 0.2), mx = p.x + T * 0.3, my = p.y - T * 0.28;
+      ctx.globalAlpha = a;
+      ctx.fillStyle = 'rgba(30,34,40,0.9)'; ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(mx, my, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(2, r * 0.25); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(mx - r * 0.4, my - r * 0.4); ctx.lineTo(mx + r * 0.4, my + r * 0.4);
+      ctx.moveTo(mx + r * 0.4, my - r * 0.4); ctx.lineTo(mx - r * 0.4, my + r * 0.4); ctx.stroke();
+      ctx.globalAlpha = 1;
+    });
+  }
+
   // a step of a Leader starts: it is drawn gliding from (fx, fy) to its tile
   function step(leader, fx, fy) { anim[leader.id] = { fx, fy, t0: performance.now() }; dirty(); }
   function stepping() { return Object.keys(anim).length > 0; }
@@ -419,7 +549,8 @@ const Render = (() => {
   }
 
   return {
-    init, resize, dirty, reset, release, restore, step, stepping, tapRing, invalidatePath,
+    init, resize, dirty, reset, release, restore, step, stepping, tapRing, invalidatePath, catShow, catShowEnd,
+    get showing() { return !!show; },
     set onFrame(f) { onFrame = f; }, get canvas() { return cv; },
     set scene(s) { scene = s; dirty(); }, get scene() { return scene; },
     set mark(m) { if (JSON.stringify(m) !== JSON.stringify(mark)) { mark = m; dirty(); } }, get mark() { return mark; }

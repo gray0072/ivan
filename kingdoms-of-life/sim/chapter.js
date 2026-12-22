@@ -45,7 +45,7 @@ function catastrophe() {
   // what each colony lives through, before anything changes
   const list = G.colonies.map((c) => {
     const f = colonyFate(c);
-    return { colony: c.id, capital: !!c.capital, biome: f.biome, cond: f.cond, live: deepCopy(f.live), die: deepCopy(f.die), n: f.n, survives: f.survives };
+    return { colony: c.id, x: c.x, y: c.y, capital: !!c.capital, biome: f.biome, cond: f.cond, live: deepCopy(f.live), die: deepCopy(f.die), n: f.n, survives: f.survives };
   });
   G.after = true;
   for (const e of list) {

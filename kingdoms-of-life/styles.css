@@ -692,3 +692,34 @@ button.tWho:hover { background: rgba(255,255,255,0.1); }
   .startRow > .btn { padding-left: 14px; padding-right: 14px; }
   #earthBtn { padding: 10px 12px; gap: 6px; }
 }
+
+/* ── session 9c: the catastrophe on the map, the celebration of a win, the gentle loss, the teaser of chapter 2 ── */
+#catShow { position: fixed; inset: 0; z-index: 40; cursor: pointer; touch-action: none; }
+.csBanner { position: absolute; bottom: calc(max(4px, env(safe-area-inset-bottom)) + 8px); left: 12px; right: 12px; margin: 0 auto; width: fit-content; max-width: calc(100vw - 24px);
+  padding: 8px 18px; border-radius: 14px; background: rgba(10,30,50,0.86); border: 1px solid #88c9f9; color: #eaf6ff; font-size: 16px; line-height: 1.3;
+  text-align: center; box-shadow: 0 4px 18px rgba(0,0,0,0.45); animation: csIn 0.4s ease-out both; }
+.csBanner .csIcon { font-size: 20px; }
+.csSkip { position: absolute; right: max(10px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); padding: 8px 14px; border-radius: 12px;
+  background: rgba(0,0,0,0.5); color: #cfe3f5; font-size: 13px; }
+@keyframes csIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.stars.pop .on { display: inline-block; animation: starPop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+@keyframes starPop { 0% { transform: scale(0.3); color: rgba(255,255,255,0.22); } 60% { transform: scale(1.5); color: #ffe27a; } 100% { transform: scale(1); color: #ffd54a; } }
+.lifeRow { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
+.lifeBiome { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 10px 5px; border-radius: 12px; border: 2px solid var(--bc);
+  background: rgba(255,255,255,0.06); animation: lifeIn 0.5s ease-out both; }
+.lifeBiome b { font-size: 13px; }
+.lbPics { display: flex; gap: 2px; min-height: 40px; }
+@keyframes lifeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.learned { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
+.btn.chipBtn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px 10px 4px 6px; font-size: 13px; }
+.lossScene { margin: 8px 0; padding: 8px 12px; border-radius: 12px; background: rgba(136,201,249,0.10); border: 1px solid rgba(136,201,249,0.35); }
+.lossScene > p { margin: 0 0 6px; }
+.tipBox { display: flex; gap: 10px; align-items: center; margin-bottom: 4px; }
+.tipBox p { margin: 0; }
+.eras li.teaser { opacity: 1; min-height: 62px; border: 1px dashed rgba(255,255,255,0.35);
+  background: linear-gradient(90deg, rgba(60,110,160,0.22), rgba(140,160,80,0.18)); }
+.eras li.teaser .pic { border-radius: 10px; flex: 0 0 auto; }
+.teaserTxt { display: flex; flex-direction: column; white-space: normal; max-width: 300px; line-height: 1.2; color: #dfe9f2; }
+.teaserTxt small { color: #a9bccd; font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { .stars.pop .on, .lifeBiome, .csBanner { animation: none; } }
+body.catShowOn #hud, body.catShowOn #tools, body.catShowOn #toast, body.catShowOn #tutBar, body.catShowOn #pop { visibility: hidden; }
