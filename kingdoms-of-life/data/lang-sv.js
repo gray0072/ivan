@@ -337,7 +337,7 @@ const TEXT_SV = {
   "Nautila": "Nautila",
   "Urchin": "Borre",
   "Microworld": "Mikrovärlden",
-  "A cheap swarm, hatches at any O₂": "En billig svärm, kläcks vid alla O₂-nivåer",
+  "A cheap swarm, hatches at any O₂": "Billig svärm, kläcks vid all O₂",
   "Division": "Delning",
   "levels {tiers} get back {regrow} % of their dead each round": "nivå {tiers} får tillbaka {regrow} % av sina döda varje runda",
   "Cilia": "Cilia",
@@ -585,7 +585,6 @@ const TEXT_SV = {
   "Stromatolite": "Stromatolit",
   "Stone mounds built by mats of bacteria: some of the oldest traces of life, 3.5 billion years old.": "Stenhögar byggda av bakteriemattor: några av de äldsta spåren av liv, 3,5 miljarder år gamla.",
   "Jellyfish": "Manet",
-  "Jellyfish sting with cells that shoot tiny harpoons.": "Maneter bränns med celler som skjuter ut små harpuner.",
   "Hallucigenia": "Hallucigenia",
   "A worm on legs with spines on its back. Scientists first drew it upside down.": "En mask med ben och taggar på ryggen. Forskarna ritade den först upp och ner.",
   "Wiwaxia": "Wiwaxia",
@@ -1410,5 +1409,13 @@ const TEXT_SV = {
   "Life always finds a way. One change can be enough:": "Livet hittar alltid en väg. En enda ändring kan räcka:",
   "Why it happened": "Varför det hände",
   "Devonian: life comes onto land": "Devon: livet kryper upp på land",
-  "The first plants and animals leave the sea. It comes in a later version.": "De första växterna och djuren lämnar havet. Det kommer i en senare version."
+  "The first plants and animals leave the sea. It comes in a later version.": "De första växterna och djuren lämnar havet. Det kommer i en senare version.",
+  // session 9b: richer battles
+  "Jellyfish sting only on touch: cells in their tentacles fire tiny harpoons into the prey.": "Maneter bränns bara vid beröring: celler i tentaklerna skjuter in små harpuner i bytet.",
+  "Sea cucumber": "Sjögurka",
+  "A soft relative of sea urchins that eats mud. When attacked, some sea cucumbers shoot sticky threads out of their back end. Their tiny limestone plates are found in Ordovician rocks.": "En mjuk släkting till sjöborrar som äter slam. När de anfalls skjuter vissa sjögurkor ut klibbiga trådar ur bakänden. Deras små kalkplattor hittas i stenar från ordovicium.",
+  "acts again!": "agerar igen!",
+  "comfort": "trivsel",
+  "Also in the group: {unit}": "Också i gruppen: {unit}",
+  "All of one kingdom: sometimes it acts twice.": "Alla från ett rike: ibland agerar den två gånger."
 };

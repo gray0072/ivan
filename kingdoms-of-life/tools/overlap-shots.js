@@ -11,7 +11,8 @@
 // vanishes in the catastrophe (session 7c), a Sunken Carcass's choice, a Tide Pool, the Jellyfish Polyps' hire box, a
 // group that offers to join, a settlement's Shell Wall (session 8a), the Blueprint Book, the assembly screen (Basic, Advanced), the Leader card,
 // a battle's confirm card (and a costly victory's), the battle field with an attack preview, a shooter's turn with its
-// aims, a melee attack's side arrows and a side switched (session 7b), a battle's result, the week's pop-up, a warning
+// aims, a melee attack's side arrows and a side switched (session 7b), a split group with the sea cucumbers and the
+// comfort line, the Shell Wall on the field (session 9b), a battle's result, the week's pop-up, a warning
 // toast over a window, the menu, the atlas and a card, the catastrophe, the result, the Earth screen — and after each
 // measures the boxes of the page and logs a "PROBLEM <size> <lang> <screen>: …" line for
 //   - a text cut in its box (scrollWidth > clientWidth on a button, a chip, a label, a heading, a toast),
@@ -235,6 +236,16 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await snap('battle-sides', 500);
       await ev(`(() => { const pv = BattleUI.preview; return BattleUI.pickSide(pv.sides.find((x) => x !== pv.from)); })()`);
       await snap('battle-switched', 500);
+      await ev(`(() => { BattleUI.leave(); G.battle = null; return true; })()`);
+      // session 9b: a split group with the neutral shooter (the Vitamin A guard), the comfort info of a stack; the Shell Wall
+      await ev(nextTo('gVitA'));
+      await ev(`BattleUI.begin(G.neutrals.find((n) => n.id === 'gVitA')); true`);
+      await waitFor(`!!G.battle && !BattleRender.busy()`, 8000);
+      await ev(`(() => { const B = G.battle, s = B.stacks.find((x) => x.side === 'p'); B.active = s.id; BattleUI.refresh(); BattleUI.tap(BattleRender.centre(s.c, s.r).x, BattleRender.centre(s.c, s.r).y); return true; })()`);
+      await snap('battle-split', 500);
+      await ev(`(() => { BattleUI.leave(); const l = selLeader(); G.battle = makeBattle({ army: deepCopy(l.army), lead: leaderBattle(l), enemy: [makeStack('jellyfish', 14)], x: l.x, y: l.y, biome: 'shallows', cond: [], seed: 77, neutral: null, silent: true, wall: WALL_DEF });
+        G.battle.silent = false; BattleUI.resume(); return true; })()`);
+      await snap('battle-wall', 500);
       await ev(`(() => { BattleUI.leave(); G.battle = null; return true; })()`);
       await ev(nextTo('gUp'));
       await ev(`BattleUI.begin(G.neutrals.find((n) => n.id === 'gUp'), true); true`);

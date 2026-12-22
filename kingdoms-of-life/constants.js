@@ -136,7 +136,8 @@ const LUNGE_EVERY = 3;                  // the Master of the Era lunges across t
 const BATTLE_MAX_ROUNDS = 40;           // a battle not over by then ends as a retreat (two stacks that cannot reach)
 // a neutral's stack is split into groups on the field: about this many creatures a group by tier, at most NEUTRAL_GROUPS
 const NEUTRAL_GROUP = { 1: 12, 2: 8, 3: 4, 4: 3, 5: 2 };
-const NEUTRAL_GROUPS = 3;
+const NEUTRAL_GROUPS = 4;                 // session 9b: a group comes as 2–4 stacks, as in HMM3
+const COMFORT_CHANCE = 0.1;               // comfort (session 9b): the chance of one more action of a stack of a one-kingdom army
 const DEPLOY_ROWS = { 1: [3], 2: [2, 4], 3: [1, 3, 5], 4: [0, 2, 4, 6], 5: [0, 1, 3, 5, 6] };   // rows of 1–5 stacks
 // obstacles on the field by biome: [min, max], placed from the battle's seed in columns 2–6 (corals, chimneys, stones)
 const BATTLE_OBSTACLES = { reef: [4, 6], smokers: [3, 5], equator: [1, 2], depths: [1, 3], default: [0, 2] };

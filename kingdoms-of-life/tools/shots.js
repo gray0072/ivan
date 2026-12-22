@@ -234,6 +234,18 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
     await ev(`(() => { const B = G.battle, s = stackById(B, B.active), t = B.stacks.find((x) => x.side === 'n' && x.n > 0); t.c = s.c + 1; t.r = s.r; BattleUI.refresh(); BattleUI.previewAttack(t.id); return true; })()`);
     await snap('battle-preview-' + lang);
     await ev(`(() => { BattleUI.leave(); G.battle = null; return true; })()`);
+    // session 9b: the Vitamin A guard split into stacks with its sea cucumbers (shooters), a stack's comfort line; the Shell
+    // Wall on the field of a hunter's raid
+    await ev(nextTo('gVitA'));
+    await ev(`BattleUI.begin(G.neutrals.find((n) => n.id === 'gVitA')); true`);
+    await waitFor(`!!G.battle && !BattleRender.busy()`, 8000);
+    await ev(`(() => { const B = G.battle, s = B.stacks.find((x) => x.side === 'p'); B.active = s.id; BattleUI.refresh(); const c = BattleRender.centre(s.c, s.r); BattleUI.tap(c.x, c.y); return true; })()`);
+    await snap('battle-split-' + lang);
+    await ev(`(() => { BattleUI.leave(); const l = selLeader(); G.battle = makeBattle({ army: deepCopy(l.army), lead: leaderBattle(l), enemy: [makeStack('jellyfish', 14)], x: l.x, y: l.y, biome: 'shallows', cond: [], seed: 77, neutral: null, silent: true, wall: WALL_DEF });
+      G.battle.silent = false; BattleUI.resume(); return true; })()`);
+    await sleep(400);
+    await snap('battle-wall-' + lang);
+    await ev(`(() => { BattleUI.leave(); G.battle = null; return true; })()`);
     // a loss: a quick battle against the strong far guard
     await ev(nextTo('gEq2'));
     await ev(`BattleUI.begin(G.neutrals.find((n) => n.id === 'gEq2'), true); true`);

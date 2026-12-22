@@ -580,7 +580,6 @@ const TEXT_RU = {
   "Stromatolite": "Строматолит",
   "Stone mounds built by mats of bacteria: some of the oldest traces of life, 3.5 billion years old.": "Каменные холмики, построенные цианобактериями: одни из самых древних следов жизни, им 3,5 миллиарда лет.",
   "Jellyfish": "Медуза",
-  "Jellyfish sting with cells that shoot tiny harpoons.": "Медузы жалят клетками, которые выстреливают крошечные гарпуны.",
   "Hallucigenia": "Галлюцигения",
   "A worm on legs with spines on its back. Scientists first drew it upside down.": "Червяк на ножках с шипами на спине. Сначала учёные нарисовали его вверх ногами.",
   "Wiwaxia": "Виваксия",
@@ -1402,5 +1401,13 @@ const TEXT_RU = {
   "Life always finds a way. One change can be enough:": "Жизнь всегда находит путь. Иногда хватает одного изменения:",
   "Why it happened": "Почему так вышло",
   "Devonian: life comes onto land": "Девон: жизнь выходит на сушу",
-  "The first plants and animals leave the sea. It comes in a later version.": "Первые растения и животные покидают море. Это будет в следующей версии."
+  "The first plants and animals leave the sea. It comes in a later version.": "Первые растения и животные покидают море. Это будет в следующей версии.",
+  // session 9b: richer battles
+  "Jellyfish sting only on touch: cells in their tentacles fire tiny harpoons into the prey.": "Медузы жалят только при касании: клетки на щупальцах выстреливают в добычу крошечные гарпуны.",
+  "Sea cucumber": "Морской огурец",
+  "A soft relative of sea urchins that eats mud. When attacked, some sea cucumbers shoot sticky threads out of their back end. Their tiny limestone plates are found in Ordovician rocks.": "Мягкий родственник морских ежей, ест ил. Если на них нападают, некоторые морские огурцы выстреливают липкие нити из заднего конца тела. Их крошечные известковые пластинки находят в камнях ордовика.",
+  "acts again!": "ходит ещё раз!",
+  "comfort": "комфорт",
+  "Also in the group: {unit}": "Ещё в группе: {unit}",
+  "All of one kingdom: sometimes it acts twice.": "Все из одного царства: иногда отряд ходит дважды."
 };

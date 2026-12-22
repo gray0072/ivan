@@ -78,8 +78,8 @@ const BattleRender = (() => {
     } else if (a.kind === 'note') {
       const s = stackById(B, a.id);
       if (!s) return;
-      const word = { wait: tr('waits'), defend: tr('defends'), regen: '+' + (a.n || 0), division: '+' + (a.n || 0), spawn: '+' + (a.n || 0), cyst: tr('in a cyst') }[a.what];
-      if (word) { const p = posOf(s); floats.push({ x: p.x, y: p.y - L.R * 0.55, text: word, color: '#cfe3f1', t0: a.t0, dur: 900 }); }
+      const word = { wait: tr('waits'), defend: tr('defends'), regen: '+' + (a.n || 0), division: '+' + (a.n || 0), spawn: '+' + (a.n || 0), cyst: tr('in a cyst'), comfort: tr('acts again!') }[a.what];
+      if (word) { const p = posOf(s); floats.push({ x: p.x, y: p.y - L.R * 0.55, text: word, color: a.what === 'comfort' ? '#a5f3a0' : '#cfe3f1', big: a.what === 'comfort', t0: a.t0, dur: a.what === 'comfort' ? 1200 : 900 }); }
     } else if (a.kind === 'instinct') {
       const s = typeof a.target === 'string' ? stackById(B, a.target) : null;
       const p = s ? posOf(s) : typeof a.target === 'number' ? centre(hexOf(a.target).c, hexOf(a.target).r) : { x: L.ox + hexFieldSize().w * L.R / 2, y: L.oy + 30 };
@@ -166,6 +166,33 @@ const BattleRender = (() => {
       ctx.beginPath(); ctx.arc(p.x, p.y, R * 0.14, 0, Math.PI * 2); ctx.fill();
     }
     for (const i of B.obstacles) { const h = hexOf(i), p = centre(h.c, h.r); drawObstacle(ctx, B.biome, p.x, p.y, R, hash2(h.c, h.r, B.seed & 0xffff)); }
+    if (B.wall) drawWall(ctx);
+  }
+
+  // the Shell Wall (session 8a) when a hunter raids a settlement that has one: a wall of limestone blocks behind the
+  // player's column with its "+N" Defence
+  function drawWall(ctx) {
+    const R = L.R, x0 = Math.max(1, L.ox - R * 0.3), x1 = L.ox + R * 0.28, top = L.oy + R * 0.2, bot = L.oy + hexFieldSize().h * R - R * 0.2;
+    const bh = R * 0.42, rows = Math.max(1, Math.round((bot - top) / bh)), h = (bot - top) / rows;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(70,60,45,0.9)'; ctx.lineWidth = 1.2;
+    for (let k = 0; k < rows; k++) {
+      const y = top + k * h, mid = k % 2 ? x0 + (x1 - x0) * 0.4 : x0 + (x1 - x0) * 0.6;
+      for (const [a, b] of [[x0, mid], [mid, x1]]) {
+        ctx.fillStyle = (k + (a === x0 ? 0 : 1)) % 3 ? '#e9e1cc' : '#d6cbb0';
+        roundRect(ctx, a + 0.5, y + 0.5, b - a - 1, h - 1, Math.min(3, h / 4)); ctx.fill(); ctx.stroke();
+      }
+    }
+    // the badge in the middle: a small shield with "+N"
+    const fs = Math.max(11, Math.round(R * 0.34)), t = '+' + B.wall, cy = (top + bot) / 2;
+    ctx.font = '800 ' + fs + 'px "Segoe UI", Arial, sans-serif';
+    const w = Math.max(ctx.measureText(t).width + fs * 0.5, fs * 1.4), hh = fs * 1.35, bx = Math.max(1, (x0 + x1) / 2 - w / 2);
+    ctx.fillStyle = '#1f4f7a'; ctx.strokeStyle = '#e9e1cc'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(bx, cy - hh / 2); ctx.lineTo(bx + w, cy - hh / 2); ctx.lineTo(bx + w, cy + hh * 0.1);
+    ctx.quadraticCurveTo(bx + w, cy + hh * 0.45, bx + w / 2, cy + hh * 0.62); ctx.quadraticCurveTo(bx, cy + hh * 0.45, bx, cy + hh * 0.1); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(t, bx + w / 2, cy);
+    ctx.restore();
   }
 
   function drawObstacle(ctx, biome, x, y, R, rnd) {
@@ -267,6 +294,7 @@ const BattleRender = (() => {
     // the mark of a target on the player's turn: a claw for a melee strike (bottom left), the shot's penalty for a shot
     // (left, under the pH dot: "×0.5")
     if (mark && mark.kind === 'hit') Art.meleeMark(ctx, p.x - R * 0.56, p.y + R * 0.5, Math.max(7, R * 0.22));
+    else if (s.comfort) Art.comfortMark(ctx, p.x - R * 0.56, p.y + R * 0.5, Math.max(7, R * 0.2));
     else if (mark && mark.pen) {
       const t2 = '×' + fmtDec(mark.pen, 2).replace(/([.,]\d)0$/, '$1'), pf = Math.max(10, Math.round(R * 0.3));
       ctx.font = '800 ' + pf + 'px "Segoe UI", Arial, sans-serif';

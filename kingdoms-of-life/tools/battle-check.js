@@ -371,6 +371,69 @@ const end = run(`(() => {
 for (const [name, got, want] of end) ok(String(got) === String(want), `end "${name}": got ${got}, want ${want}`);
 say(`the end of a battle: ${end.length} checks`);
 
+// ── 5b. session 9b: neutral groups split as in HMM3, the neutral shooter, comfort ──
+const rich = run(`(() => {
+  const out = [], t = (name, a, b) => out.push([name, a, b]);
+  newGame({ kingdom: 'arthropods', difficulty: 'medium', seed: 4 });
+  const lead = { id: 'L', kingdom: 'arthropods', att: 0, def: 0, ins: 1 };
+  const mb = (army, enemy, seed, o = {}) => makeBattle(Object.assign({ army, lead, enemy, x: 3, y: 3, biome: 'shallows', seed, silent: true }, o));
+  const ns = (B) => B.stacks.filter((s) => s.side === 'n');
+  // the split: a stack for every NEUTRAL_GROUP creatures and one more or not by the seed, at most NEUTRAL_GROUPS, the same seed the same split, the count kept, a small group one stack
+  const sizes = new Set();
+  for (let k = 1; k <= 20; k++) {
+    const B = mb([makeStack('trilobite', 10)], [makeStack('hallucigenia', 10)], k), n = ns(B);
+    sizes.add(n.length);
+    if (n.reduce((a, s) => a + s.n, 0) !== 10 || n.length < 1 || n.length > NEUTRAL_GROUPS) t('split ' + k, n.map((s) => s.n).join('+'), '1–4 stacks of 10');
+  }
+  t('10 Hallucigenia come as 1 or 2 stacks, by the seed', [...sizes].sort().join(','), '1,2');
+  const big = new Set();
+  for (let k = 1; k <= 20; k++) big.add(ns(mb([makeStack('trilobite', 10)], [makeStack('jellyfish', 25)], k)).length);
+  t('25 jellyfish come as 2 or 3 stacks', [...big].sort().join(','), '2,3');
+  t('the same seed, the same split', JSON.stringify(ns(mb([makeStack('trilobite', 10)], [makeStack('jellyfish', 25)], 9)).map((s) => [s.n, s.c, s.r])),
+    JSON.stringify(ns(mb([makeStack('trilobite', 10)], [makeStack('jellyfish', 25)], 9)).map((s) => [s.n, s.c, s.r])));
+  t('a big group: at most ' + NEUTRAL_GROUPS, ns(mb([makeStack('trilobite', 10)], [makeStack('jellyfish', 40)], 3)).length <= NEUTRAL_GROUPS, true);
+  t('a small group stays one stack', ns(mb([makeStack('trilobite', 10)], [makeStack('hallucigenia', 2)], 3)).length, 1);
+  t('the Master of the Era stays one', ns(mb([makeStack('trilobite', 10)], [makeStack('greatAnomalocaris', 1)], 3, { boss: true })).length, 1);
+  const mix = ns(mb([makeStack('trilobite', 10)], [makeStack('jellyfish', 4), makeStack('seaCucumber', 3)], 3));
+  t('two kinds share the stacks', mix.length <= NEUTRAL_GROUPS && mix.some((s) => s.u === 'jellyfish') && mix.some((s) => s.u === 'seaCucumber'), true);
+  // the neutral shooter: the sea cucumber shoots from afar, chitin takes 20 % off its shots
+  const Bs = mb([makeStack('trilobite', 10)], [makeStack('seaCucumber', 3)], 5);
+  const cu = ns(Bs)[0], tri = Bs.stacks.find((s) => s.side === 'p');
+  t('the sea cucumber is a shooter', cu.shots > 0, true);
+  t('it shoots from afar', chooseAction(Object.assign(Bs, { active: cu.id }), cu).t, 'shoot');
+  t('chitin on its shots', rollDamage(Bs, cu, tri, { shot: true }).mult.some((m) => m.k === 'chitin'), true);
+  // comfort: a one-kingdom army's stacks that can live here, not with a joined stranger, not in a biome they cannot live in
+  const one = mb([makeStack('trilobite', 10), makeStack('chasmataspis', 4)], [makeStack('jellyfish', 6)], 2);
+  t('one kingdom: comfort', one.comfort && one.stacks.filter((s) => s.side === 'p').every((s) => s.comfort), true);
+  t('neutrals: no comfort', ns(one).some((s) => s.comfort), false);
+  t('a joined stranger: no comfort', mb([makeStack('trilobite', 10), makeStack('hallucigenia', 4)], [makeStack('jellyfish', 6)], 2).comfort, false);
+  t('no Leader: no comfort', makeBattle({ army: [makeStack('trilobite', 10)], lead: null, enemy: [makeStack('jellyfish', 6)], x: 3, y: 3, biome: 'shallows', seed: 2, silent: true }).comfort, false);
+  t('a biome it cannot live in: no comfort', mb([makeStack('trilobite', 10)], [makeStack('jellyfish', 6)], 2, { biome: 'cold', cond: ['cold'] }).stacks.find((s) => s.side === 'p').comfort === true, false);
+  // it gives one more action now and then (about COMFORT_CHANCE), at most once a round, by the battle's own dice
+  let extra = 0, acts = 0, twice = 0;
+  for (let k = 1; k <= 60; k++) {
+    const B = mb([makeStack('trilobite', 20), makeStack('chasmataspis', 8)], [makeStack('hallucigenia', 14)], k);
+    const seen = {};
+    B.silent = false;
+    const notes = [];
+    const h = (e) => notes.push(e);
+    GameEvents.on('battleNote', h);
+    for (let i = 0; i < 2000 && !B.over; i++) { const s = stackById(B, B.active); if (s.side === 'p') acts++; bAuto(B); }
+    GameEvents.off('battleNote', h);
+    for (const e of notes) if (e.what === 'comfort') { extra++; const key = e.id; seen[key] = (seen[key] || 0) + 1; }
+    if (Object.values(seen).some((v) => v > B.round)) twice++;
+  }
+  t('comfort gives extra actions (' + extra + ' of ' + acts + ')', extra > 0 && extra < acts * COMFORT_CHANCE * 2, true);
+  t('at most once a round', twice, 0);
+  // the same seed plays the same (the dice of comfort are the battle's own)
+  const r1 = (() => { const B = mb([makeStack('trilobite', 20)], [makeStack('jellyfish', 9)], 11); bRun(B); return JSON.stringify(B.stacks.map((s) => s.n)) + B.round; })();
+  const r2 = (() => { const B = mb([makeStack('trilobite', 20)], [makeStack('jellyfish', 9)], 11); bRun(B); return JSON.stringify(B.stacks.map((s) => s.n)) + B.round; })();
+  t('comfort is deterministic', r1, r2);
+  return out;
+})()`);
+for (const [name, got, want] of rich) ok(String(got) === String(want), `9b "${name}": got ${got}, want ${want}`);
+say(`session 9b (split, shooter, comfort): ${rich.length} checks`);
+
 // ── 6. chapter 1: the starting army against every neutral ──
 const RUNS = 60;
 const table = run(`(() => {

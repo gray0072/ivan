@@ -270,6 +270,8 @@ const Cards = (() => {
     if (n.boss) body += line(tr('The Master of the Era. Beat it for the ATP blueprint and a star.'), 'warn');
     else if (n.hunter) body += line(hunterLine(n), 'warn');
     if (guarded) body += line(tr('Guards: {what}.', { what: guarded.t === 'source' ? tr(SOURCE_KINDS[guarded.kind].name) : guarded.t === 'blueprint' ? tr('Blueprint: {name}', { name: Txt.mol(guarded.mol) }) : tr(OBJECT_TYPES[guarded.t].name) }));
+    // session 9b: the other kinds of a mixed group (the sea cucumbers that shoot)
+    for (const o of n.army.slice(1)) body += line(tr('Also in the group: {unit}', { unit: Txt.unit(o.u) }) + ' · ' + Txt.role(o.u));
     body += line(tr(u.fact), 'fact');
     const go = near(n) ? '<div class="decide"><button class="btn primary" data-act="fight">' + tr('Fight') + '</button></div>' : goBlock(n.x, n.y, tr('Go next to it'));
     return { html: head(p, Txt.unit(n.army[0].u), Txt.biome(biomeAt(n.x, n.y))) + go + body, actions: Object.assign({ fight: () => UI.open('fight', { n }) }, goActions), onOpen: drawPics };

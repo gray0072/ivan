@@ -102,6 +102,14 @@ var Art = typeof Art !== 'undefined' ? Art : {};
       ctx.lineWidth = Math.max(1, s * 0.03);
       for (let i = 0; i < 7; i++) { const x = (-0.27 + i * 0.09) * s; ctx.beginPath(); ctx.moveTo(x, -s * 0.12); ctx.lineTo(x + s * 0.06, -s * 0.34); ctx.stroke(); }
     },
+    // a sea cucumber (session 9b): a soft sausage with warts and a ring of feeding tentacles at the front
+    cucumber(ctx, s) {
+      ctx.beginPath(); ctx.ellipse(-s * 0.02, 0, s * 0.36, s * 0.15, 0, 0, Math.PI * 2); body(ctx, s);
+      ctx.fillStyle = OUT;
+      for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc((-0.24 + i * 0.11) * s, -s * 0.07 + (i % 2) * s * 0.1, s * 0.025, 0, Math.PI * 2); ctx.fill(); }
+      ctx.lineWidth = Math.max(1, s * 0.035); ctx.strokeStyle = OUT;
+      for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(s * 0.33, k * s * 0.03); ctx.quadraticCurveTo(s * 0.42, k * s * 0.09, s * 0.47, k * s * 0.07 - s * 0.04); ctx.stroke(); }
+    },
     sponge(ctx, s) {
       ctx.beginPath(); ctx.moveTo(-s * 0.28, s * 0.34); ctx.lineTo(-s * 0.22, -s * 0.3); ctx.quadraticCurveTo(0, -s * 0.4, s * 0.22, -s * 0.3); ctx.lineTo(s * 0.28, s * 0.34); ctx.closePath(); body(ctx, s);
       ctx.fillStyle = 'rgba(40,30,20,0.5)';
@@ -181,6 +189,18 @@ var Art = typeof Art !== 'undefined' ? Art : {};
     frame(ctx, x, y, r, 'rgba(12,18,28,0.95)', off ? '#8796a5' : '#ffffff');
     const red = off ? '#7d8790' : '#e53935', white = off ? '#c3cad1' : '#ffffff';
     for (const [k, c] of [[0.76, red], [0.54, white], [0.32, red]]) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r * k, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+  };
+  // comfort (session 9b): a green heart in a dark frame — the stack is of a one-kingdom army and can live here
+  Art.comfortMark = function (ctx, x, y, r) {
+    ctx.save();
+    frame(ctx, x, y, r, 'rgba(12,28,18,0.95)', '#a5f3a0');
+    ctx.fillStyle = '#5fd068';
+    const k = r * 0.5;
+    ctx.beginPath(); ctx.moveTo(x, y + k * 0.95);
+    ctx.bezierCurveTo(x - k * 1.5, y - k * 0.1, x - k * 0.75, y - k * 1.25, x, y - k * 0.45);
+    ctx.bezierCurveTo(x + k * 0.75, y - k * 1.25, x + k * 1.5, y - k * 0.1, x, y + k * 0.95);
+    ctx.closePath(); ctx.fill();
     ctx.restore();
   };
   Art.meleeMark = function (ctx, x, y, r) {

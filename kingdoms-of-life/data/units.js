@@ -129,13 +129,19 @@ const UNITS = {
   // ───────────── wild creatures of chapter 1 (neutrals only) ─────────────
   jellyfish: { kingdom: 'wild', tier: 2, form: 'wild', name: 'Jellyfish', era: [560, 0], link: 3, body: 'neutral', tol: ['cold'], o2: 0,
     att: 5, def: 3, dmg: [2, 4], hp: 10, speed: 6, growth: 8, cost: { protein: 2, sugar: 2 }, shots: 0, traits: ['venom'], shape: 'jelly',
-    fact: 'Jellyfish sting with cells that shoot tiny harpoons.' },
+    fact: 'Jellyfish sting only on touch: cells in their tentacles fire tiny harpoons into the prey.' },
   hallucigenia: { kingdom: 'wild', tier: 1, form: 'wild', name: 'Hallucigenia', era: [508, 505], link: 2, body: 'neutral', tol: [], o2: 0,
     att: 3, def: 3, dmg: [1, 2], hp: 5, speed: 4, growth: 12, cost: { protein: 1, sugar: 1 }, shots: 0, traits: ['spines'], shape: 'worm',
     fact: 'A worm on legs with spines on its back. Scientists first drew it upside down.' },
   wiwaxia: { kingdom: 'wild', tier: 2, form: 'wild', name: 'Wiwaxia', era: [508, 505], link: 2, body: 'neutral', tol: ['stagnant'], o2: 0,
     att: 4, def: 9, dmg: [2, 4], hp: 12, speed: 4, growth: 8, cost: { protein: 2, sugar: 2 }, shots: 0, traits: ['armour'], shape: 'slug',
     fact: 'A slug-like animal in an armour of scales and spines.' },
+  // session 9b: the neutral shooter of chapter 1 — some sea cucumbers of today throw sticky threads at an attacker
+  // (Cuvierian tubules), the game lets them throw a few across the field; sea cucumbers' tiny limestone plates are found
+  // in Ordovician rocks
+  seaCucumber: { kingdom: 'wild', tier: 2, form: 'wild', name: 'Sea cucumber', era: [470, 0], link: 2, body: 'neutral', tol: ['cold', 'depth'], o2: 0,
+    att: 4, def: 4, dmg: [2, 3], hp: 10, speed: 3, growth: 8, cost: { protein: 2, sugar: 2 }, shots: 4, traits: ['shooter'], shape: 'cucumber',
+    fact: 'A soft relative of sea urchins that eats mud. When attacked, some sea cucumbers shoot sticky threads out of their back end. Their tiny limestone plates are found in Ordovician rocks.' },
   stromatoporoid: { kingdom: 'wild', tier: 3, form: 'wild', name: 'Stromatoporoid', era: [485, 359], link: 2, body: 'limestone', tol: [], o2: 0,
     att: 4, def: 12, dmg: [3, 6], hp: 40, speed: 0, growth: 4, cost: { protein: 4, sugar: 3 }, shots: 0, traits: ['immobile'], shape: 'sponge',
     fact: 'A sponge that built reefs of limestone.' },

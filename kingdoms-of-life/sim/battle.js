@@ -18,15 +18,24 @@
 
 // ── building a battle ──
 
-// split a neutral's stacks into groups on the field (NEUTRAL_GROUP a group by tier, NEUTRAL_GROUPS at most)
-function neutralGroups(army, boss) {
-  const out = [];
+// split a neutral's group into up to NEUTRAL_GROUPS stacks on the field, as in HMM3 (session 9b): one, one more for
+// every 2 × NEUTRAL_GROUP[tier] creatures and one more or not from the battle's seed; a group of two kinds
+// shares the stacks; the Master of the Era and a small group (under half a NEUTRAL_GROUP) stay one stack
+function neutralGroups(army, boss, B) {
+  const out = [], kinds = army.filter((st) => st.n > 0).length, cap = Math.max(1, Math.floor(NEUTRAL_GROUPS / Math.max(1, kinds)));
   for (const st of army) {
-    const tier = UNITS[st.u].tier;
-    const k = boss ? 1 : clamp(Math.round(st.n / NEUTRAL_GROUP[tier]), 1, Math.min(NEUTRAL_GROUPS, st.n));
+    if (st.n <= 0) continue;
+    const tier = UNITS[st.u].tier, extra = B ? bInt(B, 0, 1) : 0;
+    const k = boss || st.n * 2 < NEUTRAL_GROUP[tier] ? 1 : clamp(1 + Math.floor(st.n / (2 * NEUTRAL_GROUP[tier])) + extra, 1, Math.min(cap, st.n));
     for (let i = 0; i < k; i++) out.push({ u: st.u, v: st.v || null, n: Math.floor(st.n / k) + (i < st.n % k ? 1 : 0), src: out.length });
   }
   return out.slice(0, ARMY_SLOTS);
+}
+
+// comfort (session 9b, a kid's HMM3 morale): the player's stacks are all of the Leader's kingdom (no joined strangers)
+// → each stack that can live in the battle's biome has COMFORT_CHANCE after its action to act once more, once a round
+function armyComfort(lead, army) {
+  return !!(lead && lead.kingdom) && army.some((st) => st.n > 0) && army.every((st) => st.n <= 0 || UNITS[st.u].kingdom === lead.kingdom);
 }
 
 // a new battle object. o: { army, lead (sim/combat.js leaderBattle), enemy, x, y, biome, cond, food, seed, neutral,
@@ -36,11 +45,13 @@ function makeBattle(o) {
     v: 1, rng: (o.seed >>> 0) || 1, seed: o.seed >>> 0, round: 0, turn: 0, x: o.x, y: o.y, biome: o.biome, cond: o.cond || [],
     food: !!o.food, lead: o.lead || null, leader: o.lead ? o.lead.id : null, neutral: o.neutral || null, boss: !!o.boss,
     stacks: [], obstacles: [], queue: [], waitQ: [], active: null, insRound: 0, insUsed: [], silt: 0, auto: false,
-    over: null, learned: {}, silent: !!o.silent, wall: o.wall || 0
+    over: null, learned: {}, silent: !!o.silent, wall: o.wall || 0, comfort: false
   };
   o.army.forEach((st, i) => { if (st.n > 0) B.stacks.push(battleStack(st, 'p', 'p' + i, B.lead, B.cond, i)); });
   if (B.wall) for (const s of B.stacks) if (s.side === 'p') s.def += B.wall;
-  neutralGroups(o.enemy, o.boss).forEach((st, i) => B.stacks.push(battleStack(st, 'n', 'n' + i, null, [], i)));
+  B.comfort = armyComfort(B.lead, o.army);
+  if (B.comfort) for (const s of B.stacks) if (s.side === 'p' && !s.notol) s.comfort = true;
+  neutralGroups(o.enemy, o.boss, B).forEach((st, i) => B.stacks.push(battleStack(st, 'n', 'n' + i, null, [], i)));
   for (const side of ['p', 'n']) {
     const list = B.stacks.filter((s) => s.side === side), rows = DEPLOY_ROWS[Math.min(5, list.length)] || [];
     list.forEach((s, i) => { s.c = side === 'p' ? 0 : BATTLE_W - 1; s.r = rows[i]; });
@@ -133,7 +144,7 @@ function canLunge(B, s) { return hasTrait(s, 'lunge') && B.round % LUNGE_EVERY =
 
 function beginRound(B) {
   B.round++;
-  for (const s of B.stacks) if (s.n > 0) { s.retal = 1; s.acted = false; s.waited = false; }
+  for (const s of B.stacks) if (s.n > 0) { s.retal = 1; s.acted = false; s.waited = false; s.cheered = false; }
   // Division (Microworld): at the start of a round its small stacks bring back a share of those lost in this battle —
   // a trait of the creatures, so it works with a Leader, in a garrison and on the neutrals' side alike
   if (B.round > 1) {
@@ -321,9 +332,14 @@ function bAct(B, a) {
     s.defend = hasTrait(s, 'rollUp') ? ROLLUP_DEFEND_PCT : DEFEND_PCT;
     bEmit(B, 'battleNote', { id: s.id, what: 'defend', n: s.defend });
   } else return bRefuse('Unknown action.');
-  // the turn is over (Shoal: a stack may act once more)
+  // the turn is over (Shoal: a stack may act once more; comfort: a chance of one more action after a move, a strike or
+  // a shot, once a round)
   s.acted = true;
   if (s.again && s.n > 0) { s.again = false; s.acted = false; B.queue.unshift(s.id); }
+  else if (s.comfort && !s.cheered && s.n > 0 && a.t !== 'defend' && !checkOver(B) && bRand(B) < COMFORT_CHANCE) {
+    s.cheered = true; s.acted = false; B.queue.unshift(s.id);
+    bEmit(B, 'battleNote', { id: s.id, what: 'comfort' });
+  }
   nextTurn(B);
   return { ok: true };
 }

@@ -171,7 +171,7 @@ function hunterGame(seed, kingdom) {
   for (const strong of [false, true]) {
     run("newGame({ kingdom: 'arthropods', difficulty: 'medium', seed: 9 }); Cheats.nextWeek()");
     run(`(() => { const s = objectById('siteMud1'); const gd = guardOf(s); if (gd) G.neutrals.splice(G.neutrals.indexOf(gd), 1);
-      G.colonies.push({ id: 'setT', x: s.x, y: s.y, capital: false, site: s.id, b: {}, avail: {}, garrison: [makeStack('chasmataspis', ${strong ? 60 : 10})], builtDay: 0 });
+      G.colonies.push({ id: 'setT', x: s.x, y: s.y, capital: false, site: s.id, b: {}, avail: {}, garrison: [makeStack('chasmataspis', ${strong ? 60 : 6})], builtDay: 0 });
       const h = G.neutrals.find((n) => n.hunter); h.x = s.x + 1; h.y = s.y + 1; selLeader().x = 2; selLeader().y = 2; return true; })()`);
     const hid = run("G.neutrals.find((n) => n.hunter && Math.abs(n.x - objectById('siteMud1').x) <= 1).id");
     const out = run('moveHunters()');

@@ -156,7 +156,7 @@ const BattleUI = (() => {
     if (st && st.side !== s.side) { attackTap(st, x, y); return; }
     if (st) {
       preview = null;
-      msg = { html: stackLine(st), tone: '', info: true };
+      msg = { html: stackLine(st), tone: '', info: true, stack: st.id };
       refresh();
       return;
     }
@@ -258,8 +258,11 @@ const BattleUI = (() => {
     const u = UNITS[s.u];
     const link = Txt.link(s.link);
     return '<b>' + Txt.unit(s.u) + ' ×' + s.n + '</b> · ' + tr('Level {n}', { n: u.tier }) + ' · ' + Txt.role(s.u, s.shots) + '<br><small>' +
-      tr('Attack {a} · Defence {d} · Speed {s}', { a: s.att, d: s.def, s: speedOf(B, s) }) + ' · ' + bodyWord(s.body) + (link ? ' · ' + link : '') + '</small>';
+      tr('Attack {a} · Defence {d} · Speed {s}', { a: s.att, d: s.def, s: speedOf(B, s) }) + ' · ' + bodyWord(s.body) + (link ? ' · ' + link : '') +
+      (s.comfort ? '<br>' + comfortWord(tr('All of one kingdom: sometimes it acts twice.')) : '') + '</small>';
   }
+  // comfort (session 9b): the green heart with its word (or a line)
+  function comfortWord(text) { return '<span class="role"><span class="nowrap">' + Cards.pic((c, z) => Art.comfortMark(c, z / 2, z / 2, z * 0.46), 16).replace('class="pic"', 'class="pic ico"') + '</span>' + (text || tr('comfort')) + '</span>'; }
   // what to do now, by how the stack fights: shoot an aimed enemy, or strike one with a claw mark, or swim
   function leadLine(s) {
     const marks = targetMarks(s, reachOf(B, s)), ids = Object.keys(marks);
@@ -315,7 +318,7 @@ const BattleUI = (() => {
     if (s && !B.over) {
       const who = Txt.unit(s.u) + ' ×' + s.n;
       html += '<p class="bWho ' + s.side + '">' + (s.side === 'n' ? tr('{who} is acting…', { who }) : B.auto ? tr('Auto battle: {who}', { who }) : tr('Your turn: {who}', { who })) + '</p>';
-      if (!(mine && preview)) html += '<p class="bRole">' + Txt.role(s.u, s.shots) + '</p>';
+      if (!(mine && preview)) html += '<p class="bRole">' + Txt.role(s.u, s.shots) + (s.comfort ? ' · ' + comfortWord() : '') + '</p>';
     }
     if (askRetreat) {
       html += '<p class="warn">' + tr('Retreat? Your Leader swims back to the capital without its army.') + '</p>' +
@@ -324,7 +327,9 @@ const BattleUI = (() => {
     else if (mine && preview && preview.kind === 'move') {
       html += '<p>' + tr('Tap the marked hex again to swim there.') + '</p><div class="bRow"><button class="btn primary" data-act="swim">' + tr('Swim') + '</button><button class="btn" data-act="cancel">' + tr('Cancel') + '</button></div>';
     } else if (msg) {
-      html += '<p class="' + (msg.tone || '') + '">' + msg.html + '</p>';
+      // a tapped stack's info is made again: its pictures belong to this drawing (Cards.pic), and its numbers may change
+      const it = msg.stack && stackById(B, msg.stack);
+      html += '<p class="' + (msg.tone || '') + '">' + (it ? stackLine(it) : msg.html) + '</p>';
       if (insMode) html += '<div class="bRow"><button class="btn" data-act="cancel">' + tr('Cancel') + '</button></div>';
     } else if (mine) {
       html += '<p class="lead">' + leadLine(s) + '</p>';
@@ -463,6 +468,8 @@ UI.views.fight = ({ n, forced }) => {
   }
   html += '<p>' + '<span class="phDot" style="background:' + BattleRender.PH_COLOR[u.body] + '"></span>' + Txt.body(u.body) +
     (typeof u.link === 'number' ? ' · ' + Txt.link(u.link) : '') + ' · ' + Txt.role(n.army[0].u) + '</p>';
+  // session 9b: the other kinds of a mixed group (the sea cucumbers that shoot)
+  for (const o of n.army.slice(1)) html += '<p>' + tr('Also in the group: {unit}', { unit: Txt.unit(o.u) }) + ' · ' + Txt.role(o.u) + '</p>';
   const guarded = n.guards ? objectById(n.guards) : null;
   if (guarded) html += '<p>' + tr('Guards: {what}.', { what: guarded.t === 'source' ? tr(SOURCE_KINDS[guarded.kind].name) : guarded.t === 'blueprint' ? tr('Blueprint: {name}', { name: Txt.mol(guarded.mol) }) : tr(OBJECT_TYPES[guarded.t].name) }) + '</p>';
   if (n.boss) html += '<p class="warn">' + tr('The Master of the Era. Beat it for the ATP blueprint and a star.') + '</p>';

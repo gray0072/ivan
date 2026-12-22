@@ -4,81 +4,81 @@ Written by `node kingdoms-of-life/tools/battle-check.js --md`: the starting army
 
 | kingdom | neutral | group | army | win | losses | rounds | ratio | word |
 |---|---|---|---|---|---|---|---|---|
-| arthropods | gLime | near | 5 jellyfish | 100 % | 10 % | 2.0 | 0.35 | very weak |
-| arthropods | gUp | near | 10 hallucigenia | 100 % | 4 % | 1.9 | 0.47 | very weak |
-| arthropods | gCold1 | near | 10 hallucigenia | 100 % | 4 % | 1.9 | 0.46 | very weak |
-| arthropods | gChitin | near | 6 jellyfish | 100 % | 16 % | 2.0 | 0.43 | very weak |
-| arthropods | gMud2 | near | 15 bacteriophage | 100 % | 22 % | 2.0 | 0.42 | very weak |
-| arthropods | gAdren | near | 12 hallucigenia | 100 % | 6 % | 1.9 | 0.54 | weaker |
-| arthropods | gNitro | middle | 6 wiwaxia | 100 % | 5 % | 2.0 | 0.54 | weaker |
-| arthropods | gVitA | middle | 7 wiwaxia | 100 % | 6 % | 2.1 | 0.58 | weaker |
-| arthropods | gReef | middle | 3 stromatoporoid | 100 % | 23 % | 4.0 | 0.65 | weaker |
-| arthropods | gCold2 | middle | 8 jellyfish | 100 % | 30 % | 2.2 | 0.60 | weaker |
-| arthropods | gMud1 | middle | 8 wiwaxia | 100 % | 12 % | 3.0 | 0.71 | weaker |
-| arthropods | gDna | middle | 2 stromatoporoid | 100 % | 11 % | 3.1 | 0.56 | weaker |
-| arthropods | gPolyps | middle | 8 jellyfish | 100 % | 30 % | 2.2 | 0.61 | weaker |
-| arthropods | gPhos | far | 8 arandaspis | 0 % | 100 % | 4.0 | 1.29 | stronger |
-| arthropods | gDepths1 | far | 5 arandaspis | 8 % | 100 % | 6.3 | 1.02 | equal |
-| arthropods | gH2s | far | 18 wiwaxia | 10 % | 98 % | 6.0 | 1.03 | equal |
-| arthropods | gSmokers | far | 15 urchin | 100 % | 63 % | 4.5 | 0.98 | equal |
-| arthropods | gPeroxide | far | 25 jellyfish | 0 % | 100 % | 3.0 | 1.25 | stronger |
+| arthropods | gLime | near | 5 jellyfish | 100 % | 7 % | 1.9 | 0.32 | very weak |
+| arthropods | gUp | near | 10 hallucigenia | 100 % | 3 % | 1.4 | 0.48 | very weak |
+| arthropods | gCold1 | near | 10 hallucigenia | 100 % | 3 % | 1.4 | 0.39 | very weak |
+| arthropods | gChitin | near | 4 jellyfish, 3 seaCucumber | 100 % | 11 % | 2.4 | 0.50 | weaker |
+| arthropods | gMud2 | near | 15 bacteriophage | 100 % | 11 % | 1.4 | 0.44 | very weak |
+| arthropods | gAdren | near | 12 hallucigenia | 100 % | 5 % | 2.0 | 0.46 | very weak |
+| arthropods | gNitro | middle | 6 wiwaxia | 100 % | 4 % | 2.0 | 0.53 | weaker |
+| arthropods | gVitA | middle | 5 wiwaxia, 4 seaCucumber | 100 % | 9 % | 2.4 | 0.45 | very weak |
+| arthropods | gReef | middle | 3 stromatoporoid | 100 % | 19 % | 4.0 | 0.66 | weaker |
+| arthropods | gCold2 | middle | 8 jellyfish | 100 % | 28 % | 2.1 | 0.52 | weaker |
+| arthropods | gMud1 | middle | 8 wiwaxia | 100 % | 11 % | 2.9 | 0.64 | weaker |
+| arthropods | gDna | middle | 2 stromatoporoid | 100 % | 8 % | 2.9 | 0.44 | very weak |
+| arthropods | gPolyps | middle | 8 jellyfish | 100 % | 28 % | 2.1 | 0.61 | weaker |
+| arthropods | gPhos | far | 8 arandaspis | 0 % | 100 % | 4.3 | 1.27 | stronger |
+| arthropods | gDepths1 | far | 5 arandaspis | 60 % | 92 % | 6.2 | 0.99 | equal |
+| arthropods | gH2s | far | 18 wiwaxia | 20 % | 97 % | 7.0 | 1.03 | equal |
+| arthropods | gSmokers | far | 15 urchin | 62 % | 76 % | 4.4 | 0.94 | equal |
+| arthropods | gPeroxide | far | 25 jellyfish | 0 % | 100 % | 3.0 | 1.44 | stronger |
 | arthropods | gCreatine | far | 9 astraspis | 0 % | 100 % | 3.0 | 2.13 | very strong |
-| arthropods | gDepths2 | far | 4 orthoceras | 0 % | 100 % | 3.0 | 1.88 | stronger |
-| arthropods | gEq1 | equator | 6 orthoceras | 0 % | 100 % | 2.2 | 2.25 | very strong |
-| arthropods | gEq2 | equator | 3 endoceras | 0 % | 100 % | 2.0 | 2.86 | very strong |
-| arthropods | boss | equator | 1 greatAnomalocaris | 0 % | 100 % | 2.0 | 6.08 | very strong |
-| arthropods | hunter1 | hunter | 20 conodont | 100 % | 31 % | 2.0 | 0.67 | weaker |
-| arthropods | hunter2 | hunter | 14 jellyfish | 100 % | 82 % | 4.9 | 0.94 | equal |
-| sea | gLime | near | 5 jellyfish | 100 % | 18 % | 2.0 | 0.39 | very weak |
-| sea | gUp | near | 10 hallucigenia | 100 % | 24 % | 2.0 | 0.41 | very weak |
-| sea | gCold1 | near | 10 hallucigenia | 100 % | 24 % | 2.0 | 0.40 | very weak |
-| sea | gChitin | near | 6 jellyfish | 100 % | 32 % | 2.7 | 0.46 | very weak |
-| sea | gMud2 | near | 15 bacteriophage | 100 % | 28 % | 2.0 | 0.42 | very weak |
-| sea | gAdren | near | 12 hallucigenia | 100 % | 33 % | 2.2 | 0.48 | very weak |
-| sea | gNitro | middle | 6 wiwaxia | 100 % | 52 % | 3.2 | 0.60 | weaker |
-| sea | gVitA | middle | 7 wiwaxia | 100 % | 32 % | 2.8 | 0.50 | very weak |
-| sea | gReef | middle | 3 stromatoporoid | 100 % | 64 % | 5.8 | 0.64 | weaker |
-| sea | gCold2 | middle | 8 jellyfish | 100 % | 69 % | 3.6 | 0.69 | weaker |
-| sea | gMud1 | middle | 8 wiwaxia | 100 % | 76 % | 4.0 | 0.83 | weaker |
-| sea | gDna | middle | 2 stromatoporoid | 100 % | 33 % | 4.0 | 0.50 | very weak |
-| sea | gPolyps | middle | 8 jellyfish | 100 % | 69 % | 3.6 | 0.67 | weaker |
-| sea | gPhos | far | 8 seaScorpion | 0 % | 100 % | 3.1 | 1.71 | stronger |
-| sea | gDepths1 | far | 6 seaScorpion | 0 % | 100 % | 4.6 | 1.24 | stronger |
-| sea | gH2s | far | 18 wiwaxia | 0 % | 100 % | 3.2 | 1.35 | stronger |
-| sea | gSmokers | far | 15 chasmataspis | 73 % | 92 % | 5.2 | 1.01 | equal |
-| sea | gPeroxide | far | 25 jellyfish | 0 % | 100 % | 3.0 | 1.46 | stronger |
-| sea | gCreatine | far | 10 seaScorpion | 0 % | 100 % | 3.0 | 2.17 | very strong |
-| sea | gDepths2 | far | 4 anomalocaris | 0 % | 100 % | 2.0 | 2.00 | stronger |
-| sea | gEq1 | equator | 6 anomalocaris | 0 % | 100 % | 2.0 | 1.95 | stronger |
-| sea | gEq2 | equator | 3 pentecopterus | 0 % | 100 % | 1.9 | 2.11 | very strong |
-| sea | boss | equator | 1 greatAnomalocaris | 0 % | 100 % | 2.0 | 4.00 | very strong |
-| sea | hunter1 | hunter | 6 seaScorpion | 0 % | 100 % | 4.6 | 1.27 | stronger |
-| sea | hunter2 | hunter | 14 jellyfish | 100 % | 88 % | 5.1 | 0.95 | equal |
-| micro | gLime | near | 5 jellyfish | 100 % | 6 % | 2.0 | 0.61 | weaker |
-| micro | gUp | near | 10 hallucigenia | 100 % | 6 % | 1.9 | 0.53 | weaker |
-| micro | gCold1 | near | 10 hallucigenia | 100 % | 6 % | 1.9 | 0.55 | weaker |
-| micro | gChitin | near | 6 jellyfish | 100 % | 24 % | 2.0 | 0.50 | weaker |
-| micro | gMud2 | near | 15 bacteriophage | 98 % | 50 % | 2.0 | 0.94 | equal |
-| micro | gAdren | near | 12 hallucigenia | 100 % | 8 % | 1.7 | 0.57 | weaker |
-| micro | gNitro | middle | 6 wiwaxia | 100 % | 6 % | 2.0 | 0.58 | weaker |
-| micro | gVitA | middle | 7 wiwaxia | 100 % | 9 % | 2.2 | 0.67 | weaker |
-| micro | gReef | middle | 3 stromatoporoid | 100 % | 22 % | 5.2 | 0.78 | weaker |
-| micro | gCold2 | middle | 8 jellyfish | 100 % | 38 % | 2.9 | 0.69 | weaker |
-| micro | gMud1 | middle | 8 wiwaxia | 100 % | 13 % | 3.0 | 0.78 | weaker |
-| micro | gDna | middle | 2 stromatoporoid | 100 % | 8 % | 3.8 | 0.72 | weaker |
-| micro | gPolyps | middle | 8 jellyfish | 100 % | 38 % | 2.9 | 0.69 | weaker |
+| arthropods | gDepths2 | far | 4 orthoceras | 0 % | 100 % | 3.0 | 1.83 | stronger |
+| arthropods | gEq1 | equator | 6 orthoceras | 0 % | 100 % | 2.5 | 1.89 | stronger |
+| arthropods | gEq2 | equator | 3 endoceras | 0 % | 100 % | 1.9 | 4.13 | very strong |
+| arthropods | boss | equator | 1 greatAnomalocaris | 0 % | 100 % | 2.0 | 5.77 | very strong |
+| arthropods | hunter1 | hunter | 20 conodont | 100 % | 50 % | 2.9 | 0.70 | weaker |
+| arthropods | hunter2 | hunter | 14 jellyfish | 58 % | 89 % | 4.9 | 0.99 | equal |
+| sea | gLime | near | 5 jellyfish | 100 % | 13 % | 1.8 | 0.08 | very weak |
+| sea | gUp | near | 10 hallucigenia | 100 % | 23 % | 2.0 | 0.40 | very weak |
+| sea | gCold1 | near | 10 hallucigenia | 100 % | 23 % | 2.0 | 0.41 | very weak |
+| sea | gChitin | near | 4 jellyfish, 3 seaCucumber | 100 % | 36 % | 3.3 | 0.48 | very weak |
+| sea | gMud2 | near | 15 bacteriophage | 100 % | 27 % | 2.0 | 0.42 | very weak |
+| sea | gAdren | near | 12 hallucigenia | 100 % | 32 % | 2.1 | 0.48 | very weak |
+| sea | gNitro | middle | 6 wiwaxia | 100 % | 39 % | 2.9 | 0.54 | weaker |
+| sea | gVitA | middle | 5 wiwaxia, 4 seaCucumber | 100 % | 28 % | 2.9 | 0.49 | very weak |
+| sea | gReef | middle | 3 stromatoporoid | 100 % | 41 % | 4.9 | 0.59 | weaker |
+| sea | gCold2 | middle | 8 jellyfish | 100 % | 50 % | 2.9 | 0.56 | weaker |
+| sea | gMud1 | middle | 8 wiwaxia | 100 % | 65 % | 3.8 | 0.74 | weaker |
+| sea | gDna | middle | 2 stromatoporoid | 100 % | 19 % | 4.0 | 0.44 | very weak |
+| sea | gPolyps | middle | 8 jellyfish | 100 % | 50 % | 2.9 | 0.67 | weaker |
+| sea | gPhos | far | 8 seaScorpion | 0 % | 100 % | 3.5 | 1.60 | stronger |
+| sea | gDepths1 | far | 6 seaScorpion | 0 % | 100 % | 4.3 | 1.20 | stronger |
+| sea | gH2s | far | 18 wiwaxia | 0 % | 100 % | 4.0 | 1.23 | stronger |
+| sea | gSmokers | far | 15 chasmataspis | 40 % | 95 % | 4.5 | 1.04 | equal |
+| sea | gPeroxide | far | 25 jellyfish | 0 % | 100 % | 3.0 | 1.54 | stronger |
+| sea | gCreatine | far | 10 seaScorpion | 0 % | 100 % | 3.0 | 2.15 | very strong |
+| sea | gDepths2 | far | 4 anomalocaris | 0 % | 100 % | 2.0 | 1.96 | stronger |
+| sea | gEq1 | equator | 6 anomalocaris | 0 % | 100 % | 1.9 | 1.90 | stronger |
+| sea | gEq2 | equator | 3 pentecopterus | 0 % | 100 % | 1.9 | 3.37 | very strong |
+| sea | boss | equator | 1 greatAnomalocaris | 0 % | 100 % | 2.0 | 3.85 | very strong |
+| sea | hunter1 | hunter | 6 seaScorpion | 0 % | 100 % | 4.3 | 1.23 | stronger |
+| sea | hunter2 | hunter | 14 jellyfish | 63 % | 92 % | 4.8 | 0.98 | equal |
+| micro | gLime | near | 5 jellyfish | 100 % | 5 % | 1.9 | 0.46 | very weak |
+| micro | gUp | near | 10 hallucigenia | 100 % | 4 % | 1.6 | 0.56 | weaker |
+| micro | gCold1 | near | 10 hallucigenia | 100 % | 4 % | 1.6 | 0.47 | very weak |
+| micro | gChitin | near | 4 jellyfish, 3 seaCucumber | 100 % | 17 % | 2.6 | 0.57 | weaker |
+| micro | gMud2 | near | 15 bacteriophage | 100 % | 44 % | 1.9 | 0.68 | weaker |
+| micro | gAdren | near | 12 hallucigenia | 100 % | 7 % | 1.8 | 0.48 | very weak |
+| micro | gNitro | middle | 6 wiwaxia | 100 % | 5 % | 2.0 | 0.51 | weaker |
+| micro | gVitA | middle | 5 wiwaxia, 4 seaCucumber | 100 % | 17 % | 2.6 | 0.53 | weaker |
+| micro | gReef | middle | 3 stromatoporoid | 100 % | 22 % | 4.6 | 0.72 | weaker |
+| micro | gCold2 | middle | 8 jellyfish | 100 % | 30 % | 2.7 | 0.79 | weaker |
+| micro | gMud1 | middle | 8 wiwaxia | 100 % | 13 % | 2.8 | 0.62 | weaker |
+| micro | gDna | middle | 2 stromatoporoid | 100 % | 8 % | 3.8 | 0.55 | weaker |
+| micro | gPolyps | middle | 8 jellyfish | 100 % | 30 % | 2.7 | 0.71 | weaker |
 | micro | gPhos | far | 8 seaScorpion | 0 % | 100 % | 3.0 | 1.97 | stronger |
-| micro | gDepths1 | far | 6 seaScorpion | 0 % | 100 % | 4.0 | 1.43 | stronger |
-| micro | gH2s | far | 18 wiwaxia | 0 % | 100 % | 4.1 | 1.11 | equal |
-| micro | gSmokers | far | 15 chasmataspis | 3 % | 100 % | 4.5 | 1.08 | equal |
-| micro | gPeroxide | far | 25 jellyfish | 0 % | 100 % | 2.0 | 1.91 | stronger |
-| micro | gCreatine | far | 10 seaScorpion | 0 % | 100 % | 2.8 | 2.48 | very strong |
-| micro | gDepths2 | far | 4 orthoceras | 0 % | 100 % | 3.0 | 2.25 | very strong |
-| micro | gEq1 | equator | 6 anomalocaris | 0 % | 100 % | 1.1 | 2.74 | very strong |
-| micro | gEq2 | equator | 3 pentecopterus | 0 % | 100 % | 1.8 | 3.75 | very strong |
-| micro | boss | equator | 1 greatAnomalocaris | 0 % | 100 % | 1.7 | 6.99 | very strong |
-| micro | hunter1 | hunter | 20 conodont | 100 % | 42 % | 2.3 | 0.82 | weaker |
-| micro | hunter2 | hunter | 14 jellyfish | 15 % | 99 % | 5.6 | 1.05 | equal |
+| micro | gDepths1 | far | 6 seaScorpion | 0 % | 100 % | 3.6 | 1.51 | stronger |
+| micro | gH2s | far | 18 wiwaxia | 2 % | 100 % | 5.0 | 1.14 | equal |
+| micro | gSmokers | far | 15 chasmataspis | 2 % | 100 % | 4.0 | 1.10 | equal |
+| micro | gPeroxide | far | 25 jellyfish | 0 % | 100 % | 2.0 | 1.75 | stronger |
+| micro | gCreatine | far | 10 seaScorpion | 0 % | 100 % | 2.9 | 2.34 | very strong |
+| micro | gDepths2 | far | 4 orthoceras | 0 % | 100 % | 3.0 | 2.15 | very strong |
+| micro | gEq1 | equator | 6 anomalocaris | 0 % | 100 % | 1.5 | 2.31 | very strong |
+| micro | gEq2 | equator | 3 pentecopterus | 0 % | 100 % | 1.9 | 4.23 | very strong |
+| micro | boss | equator | 1 greatAnomalocaris | 0 % | 100 % | 1.6 | 6.74 | very strong |
+| micro | hunter1 | hunter | 20 conodont | 63 % | 63 % | 3.1 | 0.76 | weaker |
+| micro | hunter2 | hunter | 14 jellyfish | 8 % | 100 % | 4.6 | 1.16 | equal |
 
 <!-- bot -->
 
@@ -88,44 +88,46 @@ Written by `node kingdoms-of-life/tools/bot.js --md` (24 seeds a row). good: a c
 
 | profile | kingdom | difficulty | win | stars | biomes / K | first DNA day | settled (lost to hunters) | battles won / lost | the catastrophe left life in |
 |---|---|---|---|---|---|---|---|---|---|
-| good | arthropods | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 7 / 0 | cold+depths+smokers ×22, cold+depths+mud ×2 |
-| good | arthropods | medium | 88 % | 0.9 | 2.9 / 3 | 8 | 2.9 (0) | 7 / 0 | cold+depths+smokers ×21, cold+depths ×3 |
-| good | arthropods | hard | 21 % | 0.2 | 2.2 / 3 | 8 | 2.2 (0) | 6.6 / 0 | cold+depths ×15, cold+depths+smokers ×3 |
+| good | arthropods | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 7 / 0 | cold+depths+smokers ×24 |
+| good | arthropods | medium | 83 % | 0.9 | 2.9 / 3 | 8 | 3 (0) | 7.3 / 0 | cold+depths+smokers ×18, cold+smokers ×3 |
+| good | arthropods | hard | 42 % | 0.4 | 2.4 / 3 | 8 | 2.4 (0) | 7.3 / 0 | cold+depths ×14, cold+depths+smokers ×10 |
 | good | sea | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 7 / 0 | cold+depths+smokers ×24 |
-| good | sea | medium | 71 % | 0.7 | 2.7 / 3 | 7 | 2.7 (0) | 9 / 0 | cold+depths+smokers ×17, cold+depths ×7 |
-| good | sea | hard | 54 % | 0.5 | 2.5 / 3 | 7 | 2.5 (0) | 8.3 / 0.3 | cold+depths+smokers ×13, cold+depths ×11 |
-| good | micro | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 7.1 / 0 | cold+depths+smokers ×24 |
-| good | micro | medium | 75 % | 0.9 | 2.9 / 3 | 8 | 3.1 (0) | 8.3 / 0 | cold+depths+smokers ×15, cold+smokers ×5 |
-| good | micro | hard | 29 % | 0.3 | 2.1 / 3 | 8 | 2.5 (0.3) | 6.8 / 0 | cold+smokers ×7, cold+depths+smokers ×7 |
-| decent | arthropods | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 8.1 / 0 | cold+depths+smokers ×21, cold+depths+mud ×3 |
-| decent | arthropods | medium | 13 % | 0.1 | 1.6 / 3 | 7 | 2.3 (0.3) | 8.1 / 0 | cold ×13, cold+depths ×5 |
-| decent | arthropods | hard | 0 % | 0 | 1.8 / 3 | 7 | 2.8 (0.9) | 8.2 / 0 | cold+depths ×19, cold ×4 |
+| good | sea | medium | 63 % | 0.6 | 2.6 / 3 | 7 | 2.6 (0) | 7.7 / 0 | cold+depths+smokers ×15, cold+depths ×9 |
+| good | sea | hard | 54 % | 0.5 | 2.5 / 3 | 7 | 2.5 (0) | 7.3 / 0.2 | cold+depths+smokers ×13, cold+depths ×11 |
+| good | micro | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 7 / 0 | cold+depths+smokers ×24 |
+| good | micro | medium | 63 % | 0.8 | 2.8 / 3 | 8 | 3.1 (0.2) | 8.2 / 0.2 | cold+depths+smokers ×9, cold+depths ×6 |
+| good | micro | hard | 21 % | 0.3 | 1.8 / 3 | 8 | 2.8 (0.9) | 6.9 / 0.1 | cold ×11, cold+depths ×6 |
+| decent | arthropods | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 8.4 / 0 | cold+depths+smokers ×16, cold+depths+mud ×8 |
+| decent | arthropods | medium | 17 % | 0.2 | 1.9 / 3 | 7 | 2.6 (0.5) | 8.6 / 0.2 | cold+depths ×11, cold ×7 |
+| decent | arthropods | hard | 0 % | 0 | 1.6 / 3 | 7 | 2.4 (0.8) | 8.2 / 0.2 | cold+depths ×12, cold ×10 |
 | decent | sea | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 8 / 0 | cold+depths+smokers ×24 |
-| decent | sea | medium | 33 % | 0.4 | 2.2 / 3 | 7 | 2.5 (0) | 8.3 / 0.3 | cold+depths ×8, cold+depths+smokers ×7 |
-| decent | sea | hard | 13 % | 0.1 | 1.8 / 3 | 7 | 2.1 (0.3) | 8 / 0 | cold+smokers ×10, cold ×9 |
-| decent | micro | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 9.2 / 0 | depths+cold+mud ×9, cold+depths+smokers ×8 |
-| decent | micro | medium | 29 % | 0.3 | 2.3 / 3 | 7 | 2.5 (0.3) | 8.7 / 0 | cold+depths ×17, cold+depths+smokers ×7 |
-| decent | micro | hard | 8 % | 0.1 | 1.3 / 3 | 7 | 2 (0.7) | 8.3 / 0.1 | cold ×17, cold+depths ×4 |
+| decent | sea | medium | 46 % | 0.5 | 2.4 / 3 | 7 | 2.7 (0.1) | 8.3 / 0.1 | cold+depths+smokers ×9, cold+depths ×8 |
+| decent | sea | hard | 4 % | 0 | 1.6 / 3 | 7 | 2.2 (0.6) | 8 / 0.1 | cold+depths ×11, cold ×10 |
+| decent | micro | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 9 / 0.3 | depths+cold+smokers ×15, depths+cold+mud ×4 |
+| decent | micro | medium | 29 % | 0.3 | 2.3 / 3 | 7 | 2.8 (0.5) | 8.5 / 0 | cold+depths ×15, cold+depths+smokers ×5 |
+| decent | micro | hard | 13 % | 0.1 | 1.8 / 3 | 7 | 2.4 (0.6) | 8.2 / 0.1 | cold+depths ×13, cold ×8 |
 | lazy | arthropods | easy | 0 % | 0 | 0 / 2 | 4 | 0 (0) | 5 / 0 | none ×24 |
 | lazy | arthropods | medium | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 5 / 0 | none ×24 |
-| lazy | arthropods | hard | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4.7 / 0 | none ×24 |
+| lazy | arthropods | hard | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 5 / 0 | none ×24 |
 | lazy | sea | easy | 0 % | 0 | 1 / 2 | 4 | 1 (0) | 7 / 0 | depths ×24 |
-| lazy | sea | medium | 0 % | 0 | 0.5 / 3 | 7 | 1 (0.4) | 6.7 / 0.3 | none ×12, depths ×12 |
-| lazy | sea | hard | 0 % | 0 | 0.9 / 3 | 7 | 1 (0.1) | 6 / 0 | depths ×21, none ×3 |
-| lazy | micro | easy | 0 % | 0 | 0 / 2 | 4 | 0 (0) | 5.1 / 0 | none ×24 |
+| lazy | sea | medium | 0 % | 0 | 0.9 / 3 | 7 | 1 (0.2) | 6.7 / 0.1 | depths ×21, none ×3 |
+| lazy | sea | hard | 0 % | 0 | 0.3 / 3 | 7 | 1 (0.6) | 6.5 / 0 | none ×16, depths ×8 |
+| lazy | micro | easy | 0 % | 0 | 0 / 2 | 4 | 0 (0) | 5 / 0 | none ×24 |
 | lazy | micro | medium | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 5 / 0 | none ×24 |
-| lazy | micro | hard | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 5 / 0.2 | none ×24 |
+| lazy | micro | hard | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 5 / 0 | none ×24 |
 | passive | arthropods | easy | 0 % | 0 | 0 / 2 | 5 | 0 (0) | 4 / 0 | none ×24 |
 | passive | arthropods | medium | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4 / 0 | none ×24 |
 | passive | arthropods | hard | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4 / 0 | none ×24 |
 | passive | sea | easy | 0 % | 0 | 0 / 2 | 5 | 0 (0) | 4 / 0 | none ×24 |
-| passive | sea | medium | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4 / 0.3 | none ×24 |
+| passive | sea | medium | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4 / 0 | none ×24 |
 | passive | sea | hard | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4 / 0.1 | none ×24 |
 | passive | micro | easy | 0 % | 0 | 0 / 2 | 5 | 0 (0) | 4 / 0 | none ×24 |
 | passive | micro | medium | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4 / 0 | none ×24 |
 | passive | micro | hard | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4 / 0 | none ×24 |
 
-- Out of its range: decent arthropods medium: win 13 % (the goal: 20 %–50 %)
+- Out of its range: good sea medium: win 63 % (the goal: 65 %–90 %)
+- Out of its range: good micro medium: win 63 % (the goal: 65 %–90 %)
+- Out of its range: decent arthropods medium: win 17 % (the goal: 20 %–50 %)
 
 <!-- bot end -->
 
