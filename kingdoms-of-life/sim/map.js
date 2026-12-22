@@ -10,14 +10,17 @@ function idx(x, y) { return y * G.map.w + x; }
 function inMap(x, y) { return x >= 0 && y >= 0 && x < G.map.w && y < G.map.h; }
 function biomeAt(x, y) { return inMap(x, y) ? G.map.b[idx(x, y)] : 'rock'; }
 
-// the conditions of a tile now: the biome's, or after the catastrophe the chapter's changes (null: it vanished)
+// the conditions of a tile now: the biome's, after a pulse of the catastrophe the pulses' changes so far, after the
+// catastrophe the chapter's changes (null: the biome is dead — session 11e, sim/habitat.js condStage)
 function condAt(x, y) {
   const b = biomeAt(x, y);
-  if (!G.after) return BIOMES[b].cond;
-  const ch = chapterData().cat.changes;
-  return b in ch ? ch[b] : BIOMES[b].cond;
+  if (!G.after && !G.pulse) return BIOMES[b].cond;
+  return condStage(b, pulsesDone());
 }
-function vanished(x, y) { return G.after && condAt(x, y) === null; }
+// a dead biome: nothing lives there; it vanishes (impassable) unless the chapter keeps dead biomes passable (chapter 2:
+// a dead sea is still water, `cat.deadPassable`)
+function deadAt(x, y) { return (G.after || !!G.pulse) && condAt(x, y) === null; }
+function vanished(x, y) { return deadAt(x, y) && !chapterData().cat.deadPassable; }
 function passable(x, y) { return inMap(x, y) && !BIOMES[biomeAt(x, y)].impassable && !vanished(x, y); }
 function isSeen(x, y) { return inMap(x, y) && G.map.seen[idx(x, y)] === 1; }
 // session 11a: the biomes of this game's map (BIOMES holds every chapter's), in BIOMES order

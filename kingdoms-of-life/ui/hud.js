@@ -29,13 +29,17 @@ const HUD = (() => {
 
   function update() {
     if (!G) return;
-    const ch = chapterData(), left = daysLeft();
+    // session 11e: the countdown is to the next pulse of the catastrophe (chapter 2: "The reef dies", then "Dead Water")
+    const ch = chapterData(), np = nextPulse(), left = np ? np.left : 0, pname = tr(np ? np.name : ch.cat.name);
     const parts = [];
     parts.push(chip('cDay', '<b>' + tr('Day {n}', { n: G.day }) + '</b><small>' + tr('Week {n}', { n: weekOf(G.day) }) + '</small>', tr('Day and week'), 'day'));
     parts.push(chip('cCat', '<span class="ico">' + ch.cat.icon + '</span><b>' + left + '</b><small>' + tr('day|days', { n: left }) + '</small>',
-      tr('{cat} in {n} days', { cat: tr(ch.cat.name), n: left }), 'cat' + (left <= CAT_WARN_DAYS[0] ? ' warn' : '')));
-    const sc = survivalCount();
-    parts.push(chip('cSurv', '<small>' + tr('Will survive') + '</small><b>' + sc.will + '/' + sc.needed + '</b>', tr('Will survive: {n} of {k} biomes', { n: sc.will, k: sc.needed }), 'surv' + (sc.will < sc.needed ? ' short' : ' done')));
+      tr('{cat} in {n} days', { cat: pname, n: left }), 'cat' + (left <= CAT_WARN_DAYS[0] ? ' warn' : '')));
+    // session 11e: with the land rule the counter says how many of them are on land too ("2/3 · 🐾 1")
+    const sc = survivalCount(), ok = sc.will >= sc.needed && sc.land >= sc.needLand;
+    parts.push(chip('cSurv', '<small>' + tr('Will survive') + '</small><b>' + sc.will + '/' + sc.needed + '</b>' +
+      (sc.needLand ? '<small class="' + (sc.land >= sc.needLand ? 'up' : 'down') + '">' + Txt.realmIcon('land') + '&nbsp;' + sc.land + '</small>' : ''),
+      sc.needLand ? tr('Will survive: {n} of {k} biomes · on land: {l}', { n: sc.will, k: sc.needed, l: sc.land }) : tr('Will survive: {n} of {k} biomes', { n: sc.will, k: sc.needed }), 'surv' + (ok ? ' done' : ' short')));
     // the mentor's quest of the week (ui/quests.js, session 9d)
     const qc = typeof QuestUI !== 'undefined' ? QuestUI.chip() : '';
     if (qc) parts.push(qc);

@@ -40,6 +40,9 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 
 // session 11b screens: realm-refuse, realm-mixed, realm-leader, realm-meet, realm-nest, realm-lookout (chapter 2)
 // session 11d screens: ch2-fight, ch2-forest, ch2-crush, ch2-web, ch2-shore, ch2-boss, ch2-nitrogen, ch2-atlas-card
+// session 11e screens: pulse-threat1, pulse-threat1-bottom, pulse-threat2, pulse-danger, pulse-win, pulse-win-bottom,
+// pulse-garden, ch2-fossil-map, pulse-catastrophe, pulse-catastrophe-bottom, pulse-result, pulse-result-chain, pulse-loss,
+// pulse-loss-chain (chapter 2)
 // session 11c screens: land-meadow, land-capital, land-dry, land-roots, land-asm-water, land-town, land-asm-chl,
 // land-asm-lig, land-asm-ozone, land-air, land-humus (chapter 2)
 // the measures, in the page → a list of problems
@@ -407,6 +410,43 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await snap('land-air');
       await ev(`(() => { UI.closeAll(); UI.open('object', { obj: objectById('hum1') }); return true; })()`);
       await snap('land-humus');
+      // session 11e: the threat card's two steps, the Danger legend with its switch, pulse 1's window, the Algae Garden at
+      // half, the fossil map of chapter 2, the catastrophe window after both pulses, the result (a win, a loss by the land
+      // rule) with the picture chain
+      await ev(`(() => { UI.closeAll(); Play.newGame('arthropods', 'medium', 2); UI.closeAll(); UI.clearToasts(); Cheats.revealMap(); G.stats.battles = 1;
+        const col = (id, x, y, gar) => G.colonies.push({ id, x, y, capital: false, b: {}, avail: {}, garrison: gar, builtDay: 0, day: 1 });
+        col('sReef', 10, 22, [makeStack('phacops', 12)]); col('sShelf', 6, 16, [makeStack('eurypterus', 8), makeStack('phacops', 10)]);
+        col('sDeep', 3, 5, [makeStack('gerastos', 10, 'env')]); col('sSwamp', 27, 16, [makeStack('eurypterus', 10)]);
+        G.evo[1].env = true; capital().b.garden = 2; capital().garrison = [makeStack('pneumodesmus', 10)];
+        G.neutrals = G.neutrals.filter((n) => !n.hunter); Render.reset(); HUD.update(); UI.open('threat'); return true; })()`);
+      await snap('pulse-threat1');
+      await scroll(4000); await snap('pulse-threat1-bottom');
+      await ev(`UI.open('threat', { step: 2 }); true`);
+      await snap('pulse-threat2');
+      await ev(`(() => { UI.closeAll(); Layers.set('danger'); LayersUI.update(); return true; })()`);
+      await snap('pulse-danger');
+      await ev(`(() => { Layers.set('off'); LayersUI.update(); G.day = pulseDay(0) - 1; endDay(); UI.closeAll(); UI.clearToasts(); UI.open('pulse', { k: 1 }); return true; })()`);
+      await snap('pulse-win');
+      await scroll(4000); await snap('pulse-win-bottom');
+      await ev(`(() => { UI.open('colony', { col: capital(), card: 'garden' }); return true; })()`);
+      await snap('pulse-garden');
+      await ev(`(() => { for (const o of G.objects.filter((x) => x.t === 'fossil').slice(0, FOSSIL_MAP_SHOW)) fossilStudied(o); UI.closeAll(); UI.clearToasts(); UI.open('fossilMap'); return true; })()`);
+      await snap('ch2-fossil-map');
+      await ev(`(() => { UI.closeAll(); G.day = pulseDay(1) - 1; endDay(); Play.showEnd(); ResultsUI.skipCat(); return true; })()`);
+      // the toast of the settlements lost goes with the show in the game (shots.js e11-cat); the show is skipped here
+      await ev(`(() => { UI.clearToasts(); return true; })()`);
+      await snap('pulse-catastrophe', 800);
+      await scroll(4000); await snap('pulse-catastrophe-bottom');
+      await ev(`UI.open('result'); true`);
+      await snap('pulse-result', 800);
+      await toRow('.chain'); await snap('pulse-result-chain');
+      await ev(`(() => { UI.closeAll(); Play.newGame('arthropods', 'easy', 2); UI.closeAll(); UI.clearToasts();
+        const col = (id, x, y, gar) => G.colonies.push({ id, x, y, capital: false, b: {}, avail: {}, garrison: gar, builtDay: 0, day: 1 });
+        col('sDeep', 3, 5, [makeStack('gerastos', 10, 'env')]); col('sSwamp', 27, 16, [makeStack('eurypterus', 10)]); G.evo[1].env = true;
+        capital().garrison = [makeStack('phacops', 12)]; G.neutrals = G.neutrals.filter((n) => !n.hunter);
+        G.day = pulseDay(0) - 1; endDay(); G.day = pulseDay(1) - 1; endDay(); Play.showEnd(); ResultsUI.skipCat(); UI.open('result'); return true; })()`);
+      await snap('pulse-loss', 800);
+      await toRow('.chain'); await snap('pulse-loss-chain');
       await ev(`(() => { UI.closeAll(); Play.toStart(); Progress.put({ v: 1, chapters: {}, atlas: {} }); return true; })()`);
     }
   }

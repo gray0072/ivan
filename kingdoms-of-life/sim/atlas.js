@@ -36,7 +36,8 @@ function atlasOfChapter(ch = 1) {
     const c = ATLAS[id];
     // session 11a: a biome card belongs to the chapter of its map, a creature of a later chapter waits for it
     if (c.biome) return c.chapter === ch;
-    if (!c.unit) return true;
+    // session 11e: a hand-written card of one chapter (the catastrophe of chapter 2, its fossil bed)
+    if (!c.unit) return !c.chapter || c.chapter === ch;
     const u = UNITS[c.unit];
     if (u.later && u.later > ch) return false;
     if (u.chapter && u.chapter > ch) return false;

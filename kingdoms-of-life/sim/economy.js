@@ -58,9 +58,12 @@ function endDay() {
   for (const l of G.leaders) l.mp = leaderMaxMp(l);
   let week = null;
   if ((G.day - 1) % DAYS_PER_WEEK === 0) week = startWeek();
+  // session 11e: a pulse of the catastrophe before its end (sim/chapter.js pulse; chapter 2's "The reef dies")
+  let pulse = null;
+  if (!G.after && typeof pulseCome === 'function') pulse = pulseCome();
   if (!G.after && G.day >= G.catDay && typeof catastrophe === 'function') catastrophe();
   // made: runProcesses() → { made, o2, short }; hunters: moveHunters() → what they did ({ kind: 'source' | 'raid' | 'attack' … })
-  const out = { day: G.day, inc, sugar, made, week, hunters };
+  const out = { day: G.day, inc, sugar, made, week, hunters, pulse };
   GameEvents.emit('dayEnd', out);
   return out;
 }

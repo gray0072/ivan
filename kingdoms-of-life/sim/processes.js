@@ -52,6 +52,8 @@ function processCap(col, key) {
   const P = PROCESSES[B.process];
   let cap = P.perLevel[lvl - 1];
   if (P.light) cap *= photoOf(biomeAt(col.x, col.y));
+  // session 11e: after a pulse that makes the water murky the Algae Gardens make less (sim/habitat.js gardenMult)
+  if (P.realm === 'water') cap *= gardenMult();
   cap *= 1 + biochemOf(col);
   return Math.round(cap);
 }

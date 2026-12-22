@@ -295,7 +295,7 @@ for (const p of Object.values(D.PROCESSES)) { add(p.name); add(p.words); }
 for (const m of Object.values(D.MOLECULES)) { add(m.name); add(m.does); add(m.bonusText); (m.blocks || []).forEach((b) => add(b.name)); }
 for (const u of Object.values(D.UNITS)) { add(u.name); add(u.fact); }
 Object.values(D.STAT_NAMES).forEach(add);
-for (const c of Object.values(D.CHAPTERS)) { add(c.name); add(c.eraName); add(c.cat.name); add(c.cat.why); add(c.cat.fact); (c.cat.pulses || []).forEach((p) => add(p.name)); }
+for (const c of Object.values(D.CHAPTERS)) { add(c.name); add(c.eraName); add(c.cat.name); add(c.cat.why); add(c.cat.fact); (c.cat.pulses || []).forEach((p) => { add(p.name); add(p.banner); }); (c.cat.chain || []).forEach((x) => add(x.text)); add(c.cat.chainNote); }
 for (const d of Object.values(D.DWELLING_KINDS)) { add(d.name); add(d.fact); }
 for (const w of D.STRENGTH_WORDS) { add(w.word); add(w.full); }
 D.DIFFICULTIES.forEach((d) => add(d[0].toUpperCase() + d.slice(1)));

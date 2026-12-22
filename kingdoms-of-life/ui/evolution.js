@@ -105,8 +105,10 @@ const EvoUI = (() => {
   // ── the survival counter: each settlement through the catastrophe ──
   UI.views.survival = () => {
     const sc = survivalCount(), cat = chapterData().cat, left = daysLeft(), catName = tr(cat.name).toLowerCase();
-    let html = '<h2>' + tr('Will survive: {n} of {k} biomes', { n: sc.will, k: sc.needed }) + '</h2>';
-    html += '<p class="lead">' + tr('After the {cat} (in {n} days) life must remain in {k} biomes: start settlements there with creatures that can live in them.', { cat: catName, n: left, k: sc.needed }) + '</p>';
+    // session 11e: the land rule — the counter says how many are on land, the lead says which biomes are
+    let html = '<h2>' + (sc.needLand ? tr('Will survive: {n} of {k} biomes · on land: {l}', { n: sc.will, k: sc.needed, l: sc.land }) : tr('Will survive: {n} of {k} biomes', { n: sc.will, k: sc.needed })) + '</h2>';
+    html += '<p class="lead">' + tr('After the {cat} (in {n} days) life must remain in {k} biomes: start settlements there with creatures that can live in them.', { cat: catName, n: left, k: sc.needed }) +
+      (sc.needLand ? ' ' + tr('At least {l} of them on land: {list}.', { l: sc.needLand, list: biomesAfter().filter(landBiome).map(Txt.biome).join(', ') }) : '') + '</p>';
     const acts = {
       col: (b) => UI.open('colony', { col: colonyById(b.dataset.id) }),
       go: (b) => ColonyUI.go(JSON.parse(b.dataset.go), { name: 'survival' }),
@@ -128,7 +130,7 @@ const EvoUI = (() => {
           what = '<span class="warn">' + tr('needs {c}: only {n} of the {m} needed tolerate it', { c: Txt.cond(e.cond), n: e.n, m: SETTLE_MIN }) + '</span>' +
             (w ? ColonyUI.goBtn(w.kind === 'evolve' ? { kind: 'evolve', tier: w.tier } : { kind: 'colony', id: col.id }, w.kind === 'evolve' ? tr('Evolution') : tr('Open')) : '');
         }
-        html += '<div class="row"><div class="rowMain"><b>' + Txt.biome(e.biome) + '</b><small>' + what + '</small></div>' +
+        html += '<div class="row"><div class="rowMain"><b>' + (e.capital ? tr('Capital') + ' · ' : '') + Txt.biome(e.biome) + (sc.needLand && landBiome(e.biome) ? ' ' + Txt.realmIcon('land') : '') + '</b><small>' + what + '</small></div>' +
           '<button class="btn small" data-act="col" data-id="' + e.colony + '">' + tr('Open') + '</button></div>';
       }
       html += '</div>';

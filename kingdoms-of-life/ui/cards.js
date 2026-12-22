@@ -113,7 +113,9 @@ const Cards = (() => {
       if (!col && !G.after) {
         const cat = tr(chapterData().cat.name).toLowerCase(), kind = threatOf(biome);
         let fate = '';
-        if (kind === 'red') fate = line(tr('The {biome} vanishes in the {cat}: nobody survives here. Settle a biome that stays too.', { biome: Txt.biome(biome), cat }), 'warn');
+        // session 11e: a dead biome that stays passable (chapter 2) dies on the day of its pulse
+        if (kind === 'red' && chapterData().cat.deadPassable) fate = line(tr('The {biome} dies on day {d} ({cat}): nothing can live there after it. Settle a biome that stays too.', { biome: Txt.biome(biome), d: Txt.deathPulse(biome).day, cat: tr(Txt.deathPulse(biome).name) }), 'warn');
+        else if (kind === 'red') fate = line(tr('The {biome} vanishes in the {cat}: nobody survives here. Settle a biome that stays too.', { biome: Txt.biome(biome), cat }), 'warn');
         else if (kind === 'yellow') fate = line(tr('In the {cat} the {biome} becomes {c}: only creatures that tolerate it will live on here.', { cat, biome: Txt.biome(biome), c: Txt.condWords(condAfter(biome)) }), 'warn');
         if (l.x === obj.x && l.y === obj.y && !guard) decision = fate + decision; else body += fate;
       }
@@ -371,25 +373,52 @@ const Cards = (() => {
   };
 
   // ── the catastrophe: what will happen to each biome ──
-  UI.views.threat = () => {
-    const cat = chapterData().cat, left = daysLeft(), K = chapterData().K[G.difficulty];
+  // Session 11e: a catastrophe in pulses (chapter 2) has two steps, "after pulse 1" and "at the end", with a switch (the
+  // default: the next pulse): each biome red (dies), yellow (changes), green (stays) or grey (dead already) at that
+  // step; the step of a pulse before the end lists what it takes from the colonies ("At the first pulse you lose: …"),
+  // the step that kills the Master of the Era says so; the land rule is said under the goal.
+  UI.views.threat = (data) => {
+    const cat = chapterData().cat, K = chapterData().K[G.difficulty], P = catPulses(), multi = P.length > 1, done = pulsesDone();
     if (G.result) return { html: '<h2>' + cat.icon + ' ' + tr('The {cat} has come.', { cat: tr(cat.name).toLowerCase() }) + '</h2><div class="decide"><button class="btn primary" data-act="result" data-default>' + tr('Result') + '</button></div>', actions: { result: () => UI.open('result') } };
-    const sc = survivalCount(), cap = capital(), capB = biomeAt(cap.x, cap.y);
-    let html = '<h2>' + cat.icon + ' ' + tr('{cat} in {n} days', { cat: tr(cat.name), n: left }) + '</h2>';
-    html += line(tr('To pass the chapter, life must survive in {k} biomes: start settlements there with creatures that can live in them.', { k: K }), 'lead');
-    html += '<div class="decide"><button class="btn primary" data-act="surv">' + tr('Will survive: {n} of {k} biomes', { n: sc.will, k: sc.needed }) + ' →</button>' +
-      '<button class="btn" data-act="await">⏩ ' + tr('Await the {cat}', { cat: tr(cat.name).toLowerCase() }) + '</button></div>';
+    const sel = (data && data.step) || 0;   // the pulse shown (1-based), 0: the next one
+    const k = clamp(sel > done ? sel : done + 1, done + 1, P.length), p = P[k - 1], day = pulseDay(k - 1), left = Math.max(0, day - G.day);
+    const sc = survivalCount(), cap = capital(), capB = biomeAt(cap.x, cap.y), np = nextPulse();
+    let html = '<h2>' + cat.icon + ' ' + tr('{cat} in {n} days', { cat: tr(multi ? p.name : cat.name), n: left }) + '</h2>';
+    if (multi && done < P.length - 1) {
+      html += '<div class="diffPick stepPick" role="group">' + P.map((q, i) => i < done ? '' : '<button data-act="step" data-k="' + (i + 1) + '" aria-pressed="' + (i + 1 === k) + '">' +
+        (i === P.length - 1 ? tr('At the end: day {d}', { d: pulseDay(i) }) : tr('After pulse {n}: day {d}', { n: i + 1, d: pulseDay(i) })) + '</button>').join('') + '</div>';
+    }
+    html += line(tr('To pass the chapter, life must survive in {k} biomes: start settlements there with creatures that can live in them.', { k: K }) +
+      (sc.needLand ? ' ' + tr('At least {l} of them on land: {list}.', { l: sc.needLand, list: biomesAfter().filter(landBiome).map(Txt.biome).join(', ') }) : ''), 'lead');
+    const survTxt = sc.needLand ? tr('Will survive: {n} of {k} biomes · on land: {l}', { n: sc.will, k: sc.needed, l: sc.land }) : tr('Will survive: {n} of {k} biomes', { n: sc.will, k: sc.needed });
+    html += '<div class="decide"><button class="btn primary" data-act="surv">' + survTxt + ' →</button>' +
+      '<button class="btn" data-act="await">⏩ ' + (multi && np ? tr('Skip to day {d}', { d: np.day }) : tr('Await the {cat}', { cat: tr(cat.name).toLowerCase() })) + '</button></div>';
     if (typeof QuestUI !== 'undefined') html += QuestUI.threatLine();
     if (threatOf(capB) === 'red') html += line(tr('Your capital stands in the {biome}: it will die with it. Life goes on only in settlements in biomes that stay.', { biome: Txt.biome(capB) }), 'warn');
+    else if (capitalCounts() && threatStep(capB, k, true) === 'yellow') html += line(tr('After it your capital in the {biome} lives on only with {n} creatures that live in {c} in its garrison: now {m}.', { biome: Txt.biome(capB), n: SETTLE_MIN, c: Txt.cond(condStage(capB, k)), m: colonyFate(cap, k).n }), colonyFate(cap, k).survives ? 'ok' : 'warn');
+    // what this pulse takes from the colonies (a pulse before the end)
+    if (k < P.length) {
+      const lose = G.colonies.filter((c) => !c.dead && threatStep(biomeAt(c.x, c.y), k) !== 'green').map((c) => {
+        const f = colonyFate(c, k);
+        if (!f.survives) return c.capital ? tr('the capital') : tr('the settlement in the {biome}', { biome: Txt.biome(f.biome) });
+        return f.die.length ? f.die.map((s) => s.n + '&nbsp;' + Txt.stack(s)).join(', ') + ' ' + tr('in the {biome}', { biome: Txt.biome(f.biome) }) : '';
+      }).filter(Boolean);
+      if (lose.length) html += line(tr('At pulse {n} you lose: {list}.', { n: k, list: lose.join('; ') }), 'warn');
+    }
+    // the Master of the Era dies with its biome at this step
+    const boss = G.neutrals.find((n) => n.boss);
+    if (multi && boss && deathPulse(biomeAt(boss.x, boss.y)) === k - 1) html += line(tr('The Master of the Era dies with the {biome} on day {d}: beat it before then.', { biome: Txt.biome(biomeAt(boss.x, boss.y)), d: day }));
     html += '<ul class="threat">';
     for (const id in cat.changes) {
-      const after = cat.changes[id], B = BIOMES[id];
-      const kind = threatOf(id);
-      const what = after === null ? tr('vanishes: the sea retreats') : kind === 'green' ? tr('does not change') : tr('becomes {c}', { c: Txt.condWords(after) });
+      const B = BIOMES[id], after = condStage(id, k);
+      const kind = multi ? threatStep(id, k, true) : threatOf(id);
+      const what = kind === 'dead' ? tr('dead already') : after === null ? (cat.deadPassable ? tr('dies: the water loses its oxygen') : tr('vanishes: the sea retreats'))
+        : kind === 'green' ? tr('does not change') : tr('becomes {c}', { c: Txt.condWords(after) });
       html += '<li class="' + kind + '"><span class="sw" style="background:' + B.color + '"></span><b>' + Txt.biome(id) + '</b><span class="what">' + what + '</span></li>';
     }
     html += '</ul>' + line(tr(cat.why), 'fact');
-    return { html, cls: 'wide', actions: { surv: () => UI.open('survival'), await: () => UI.open('awaitCat'), result: () => UI.open('result') } };
+    return { html, cls: 'wide', actions: { surv: () => UI.open('survival'), await: () => UI.open('awaitCat'), result: () => UI.open('result'),
+      step: (b) => UI.open('threat', { step: +b.dataset.k }) } };
   };
 
   // ── the stock and the day's income ──

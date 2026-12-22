@@ -360,6 +360,8 @@ const ColonyUI = (() => {
       html += '<div class="decide best warn"><span class="lead warn">' + shortText(e) + ' ' + Txt.why(way) + '</span>' + goBtn(way.go) + '</div>';
     } else if (lvl && e && e.dry) html += dryHtml(col, e);
     html += buildRow(col, key);
+    // session 11e: after a pulse that makes the water murky the Algae Garden makes less (sim/habitat.js gardenMult)
+    if (lvl && P.realm === 'water' && gardenMult() < 1) html += '<p class="warn">' + tr('The water is murky and poor in oxygen: the Algae Gardens make half now. Plants on land carry on.') + '</p>';
     html += '<h3>' + tr(P.name) + '</h3><p>' + Txt.reaction(B.process) + '</p>';
     if (lvl) html += '<p class="grey">' + tr('Makes up to {n} a day; takes {atoms} for each.', { n: e ? (e.full || e.cap) : processCap(col, key), atoms: Txt.atoms(P.from) }) + '</p>';
     // session 11c: the Water of a land colony, part by part
@@ -464,7 +466,12 @@ const ColonyUI = (() => {
       html += '</div>';
     }
     html += '</div>';
-    if (col.capital && !G.after) html += '<p class="warn">' + tr('The capital stands in the Warm Shallows: they will vanish in the {cat}. Spread out!', { cat: tr(chapterData().cat.name).toLowerCase() }) + '</p>';
+    // session 11e: only where the capital's biome vanishes (chapter 1); in chapter 2 the capital lives on with the right garrison
+    if (col.capital && !G.after && threatOf(biomeAt(col.x, col.y)) === 'red') html += '<p class="warn">' + tr('The capital stands in the Warm Shallows: they will vanish in the {cat}. Spread out!', { cat: tr(chapterData().cat.name).toLowerCase() }) + '</p>';
+    else if (col.capital && !G.after && capitalCounts()) {
+      const f = colonyFate(col);
+      html += '<p class="' + (f.survives ? 'ok' : 'warn') + '">' + tr('After the {cat} the capital lives on only with {n} creatures that live in {c} in its garrison: now {m}.', { cat: tr(chapterData().cat.name).toLowerCase(), n: SETTLE_MIN, c: Txt.cond(f.cond), m: f.n }) + '</p>';
+    }
     return html;
   }
 
@@ -528,6 +535,7 @@ const ColonyUI = (() => {
     const dry = f.survives && plan && plan.list.find((x) => x.col === col && x.dry);
     if (dry) return dryHtml(col, dry);
     if (f.survives) return '<div class="decide best"><span class="lead ok">✓ ' + tr('Will live through the {cat}: {n} creatures can live in {c}.', { cat, n: f.n, c: Txt.cond(f.cond) }) + '</span></div>';
+    if (f.cond === null && chapterData().cat.deadPassable) return '<div class="decide best warn"><span class="lead warn">' + tr('The {biome} dies on day {d} ({cat}): nothing can live there after it. Settle a biome that stays too.', { biome: Txt.biome(f.biome), d: Txt.deathPulse(f.biome).day, cat: tr(Txt.deathPulse(f.biome).name) }) + '</span>' + goBtn({ kind: 'survival' }, tr('Will survive')) + '</div>';
     if (f.cond === null) return '<div class="decide best warn"><span class="lead warn">' + tr('The {biome} vanishes in the {cat}: nobody survives here. Settle a biome that stays too.', { biome: Txt.biome(f.biome), cat }) + '</span>' + goBtn({ kind: 'survival' }, tr('Will survive')) + '</div>';
     const w = wayToLive(f.cond);
     return '<div class="decide best warn"><span class="lead warn">' + tr('Will not live through the {cat}: the {biome} becomes {c}, and only {n} of the {m} needed creatures here tolerate it.', { cat, biome: Txt.biome(f.biome), c: Txt.cond(f.cond), n: f.n, m: SETTLE_MIN }) + '</span>' +

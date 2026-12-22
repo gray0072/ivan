@@ -192,6 +192,7 @@ sub { font-size: 0.72em; line-height: 0; }
 .threat li .what { grid-column: 2; color: #c9d6e2; }
 .threat li.red { box-shadow: inset 4px 0 0 #ef5350; }
 .threat li.yellow { box-shadow: inset 4px 0 0 #ffca28; }
+.threat li.dead { box-shadow: inset 4px 0 0 #6d6a66; opacity: 0.75; }
 .threat li.green { box-shadow: inset 4px 0 0 #66bb6a; }
 .threat .sw { width: 16px; height: 16px; border-radius: 4px; flex: 0 0 auto; border: 1px solid rgba(0,0,0,0.4); }
 .tbl { width: 100%; border-collapse: collapse; margin: 6px 0; font-size: 15px; }
@@ -766,6 +767,18 @@ button.tWho:hover { background: rgba(255,255,255,0.1); }
 .lossScene { margin: 8px 0; padding: 8px 12px; border-radius: 12px; background: rgba(136,201,249,0.10); border: 1px solid rgba(136,201,249,0.35); }
 .lossScene > p { margin: 0 0 6px; }
 .tipBox { display: flex; gap: 10px; align-items: center; margin-bottom: 4px; }
+/* session 11e: the picture chain of the result (forest → soil → river → algae → bacteria → no oxygen) */
+.chain { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 2px; margin: 4px 0; }
+.chStep { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 76px; text-align: center; }
+.chStep .pic { border-radius: 8px; }
+.chStep small { font-size: 12px; line-height: 1.2; }
+.chArrow { align-self: flex-start; margin-top: 12px; color: #9fb3c2; font-size: 14px; width: 12px; text-align: center; }
+/* session 11e: the threat card's two steps (the pulses of the catastrophe) */
+.stepPick { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+.stepPick button { min-height: 40px; }
+.lkSteps { display: flex; gap: 4px; margin: 2px 0 4px; }
+.lkSteps button { flex: 1; min-height: 40px; font-size: 12px; padding: 2px 6px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.06); color: inherit; }
+.lkSteps button.on { background: rgba(255,213,74,0.25); border-color: #ffd54a; }
 .tipBox p { margin: 0; }
 .eras li.teaser { opacity: 1; min-height: 62px; border: 1px dashed rgba(255,255,255,0.35);
   background: linear-gradient(90deg, rgba(60,110,160,0.22), rgba(140,160,80,0.18)); }

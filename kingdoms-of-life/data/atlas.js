@@ -133,6 +133,20 @@ const ATLAS_CARDS = {
     game: 'The Warm Shallows and the Ancient Reef vanish, and the Muddy Floor becomes cold. Only creatures that can live in the new conditions survive.',
     src: 'Sheehan 2001 (Annu. Rev. Earth Planet. Sci. 29); Harper, Hammarlund & Rasmussen 2014 (Gondwana Research 25): ~85 % of marine species lost' },
 
+  // ───────────── the catastrophe of chapter 2 (session 11e): its pulses and the result open them ─────────────
+  // (`chapter`: a hand-written card of one chapter only, sim/atlas.js atlasOfChapter)
+  algaeBloom: { section: 'catastrophes', title: 'Algae bloom and dead water', era: [372, 372], chapter: 2,
+    fact: 'Too much food in the water makes algae bloom. When they die, bacteria eat them and use up the oxygen.',
+    more: 'Many scientists think the food came from the land: roots broke rock into soil, and rivers carried its phosphorus to the sea. Black mud without oxygen covered the sea floor, and the great reefs died. This pulse is called the Kellwasser event.',
+    game: 'In the first pulse the Great Reef dies and the Shelf Sea gets little oxygen. The Algae Gardens make half.',
+    home: 'With an adult: put pond water and a pinch of plant food in a jar on the window. In a week it turns green: an algae bloom in a jar.',
+    src: 'Algeo & Scheckler 1998 (Phil. Trans. R. Soc. B 353): land plants, weathering and marine anoxia; Kellwasser events ~372 Ma' },
+  devonianExtinction: { section: 'catastrophes', title: 'The Late Devonian extinction', era: [372, 359], chapter: 2,
+    fact: 'Not one disaster but several over millions of years. About three quarters of all species were lost, most of them in warm shallow seas.',
+    more: 'The seas lost their oxygen in pulses, and at the end ice grew near the South Pole. All armoured fish died out. Life in fresh water, in the deep sea and on land came through better. The same thing happens in parts of the Baltic Sea today, on a small scale: too much fertiliser in the rivers.',
+    game: 'In the Dead Water the Shelf Sea dies, the Tidal Coast keeps only air-breathers and the First Forest gets cold.',
+    src: 'McGhee 1996 (The Late Devonian Mass Extinction); Hangenberg event ~359 Ma (Kaiser et al. 2016); Baltic Sea hypoxia (HELCOM)' },
+
   // ───────────── the fossils of the map (objects `fossil`, their `card`) ─────────────
   fossilTrilobite: { section: 'fossils', title: 'A trilobite fossil', era: [521, 252],
     fact: 'Trilobite fossils are found all over the world, also in Sweden: on Öland and in Västergötland.',
@@ -165,7 +179,13 @@ const ATLAS_CARDS = {
     more: 'Charles Walcott found the Burgess Shale high in the mountains of Canada in 1909 and collected about 65 000 fossils. Scientists call such a place a Lagerstätte. Sweden has one too: the Orsten, where tiny Cambrian animals were kept in limestone in 3D.',
     game: 'Digging at the fossil bed gives the chapter its third star.',
     home: 'With an adult: press a shell or a leaf into modelling clay, take it out and fill the print with plaster. You made a fossil!',
-    src: 'Walcott 1909–1917 (Smithsonian, ~65 000 specimens); Burgess Shale ~508 Ma (Caron & Jackson 2008); Orsten, Upper Cambrian, Västergötland (Müller & Walossek 1985)' }
+    src: 'Walcott 1909–1917 (Smithsonian, ~65 000 specimens); Burgess Shale ~508 Ma (Caron & Jackson 2008); Orsten, Upper Cambrian, Västergötland (Müller & Walossek 1985)' },
+  // session 11e: the fossil bed of chapter 2 (data/maps/ch2.js `bed`)
+  rhynie: { section: 'fossils', title: 'The Rhynie hot spring', era: [407, 407], chapter: 2,
+    fact: 'A hot spring in Scotland turned a whole tiny world to stone, cell by cell, 407 million years ago.',
+    more: 'Hot water full of silica flooded a marsh of the first land plants and set into stone. In it lie plants with fungi in their roots, mites, springtails and trigonotarbids, so well kept that single cells can be seen in a microscope.',
+    game: 'Digging at the fossil bed gives the chapter its third star.',
+    src: 'Rhynie chert, Early Devonian ~407 Ma (Trewin & Rice 2004; Edwards et al. 2018, Phil. Trans. R. Soc. B 373)' }
 };
 
 // the atoms with a card (S comes in chapter 3)

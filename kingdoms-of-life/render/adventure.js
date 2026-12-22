@@ -53,8 +53,7 @@ const Render = (() => {
     const g = ground.getContext('2d');
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       drawTile(g, x, y, P);
-      const id = biomeAt(x, y);
-      if (G.after && !BIOMES[id].impassable && threatOf(id) === 'yellow') frost(g, x, y, P);
+      changed(g, x, y, P, biomeAt(x, y));
     }
     // the borders between biomes
     g.strokeStyle = BIOME_LINE; g.lineWidth = 3; g.lineCap = 'round';
@@ -76,7 +75,9 @@ const Render = (() => {
   function drawTile(g, x, y, P) {
     const id = biomeAt(x, y), B = BIOMES[id], h = hash2(x, y, 7);
     const ox = x * P, oy = y * P;
-    if (G.after && !B.impassable) { const ca = condAfter(id); if (ca === null) return drawDry(g, x, y, P, id); }
+    // after the catastrophe (session 11e: or a pulse of it) a dead biome: dry land with ice, or dead water where it stays passable
+    const k = pulsesDone();
+    if (k && !B.impassable && condStage(id, k) === null) return chapterData().cat.deadPassable ? drawDeadWater(g, x, y, P) : drawDry(g, x, y, P, id);
     g.fillStyle = shade(B.color, 0.94 + h * 0.1);
     g.fillRect(ox, oy, P, P);
     // a faint tile grid helps to aim a tap
@@ -163,6 +164,42 @@ const Render = (() => {
     g.strokeStyle = 'rgba(80,60,30,0.35)'; g.lineWidth = 2;
     g.beginPath(); g.moveTo(ox + P * r(2), oy + P * 0.2); g.lineTo(ox + P * (0.3 + 0.4 * r(3)), oy + P * 0.55); g.lineTo(ox + P * r(4), oy + P * 0.9); g.stroke();
     if (r(5) < 0.35) { g.fillStyle = 'rgba(240,250,255,0.85)'; g.beginPath(); g.ellipse(ox + P * (0.3 + 0.4 * r(6)), oy + P * (0.3 + 0.4 * r(7)), P * 0.2, P * 0.12, r(8) * 3, 0, Math.PI * 2); g.fill(); }
+  }
+  // session 11e (chapter 2): a dead sea — dark, still water with a few bubbles of foul gas
+  function drawDeadWater(g, x, y, P) {
+    const ox = x * P, oy = y * P, r = (k) => hash2(x, y, k);
+    g.fillStyle = shade('#3a4a44', 0.9 + r(1) * 0.15);
+    g.fillRect(ox, oy, P, P);
+    g.strokeStyle = 'rgba(255,255,255,0.05)'; g.lineWidth = 1; g.strokeRect(ox + 0.5, oy + 0.5, P - 1, P - 1);
+    g.fillStyle = 'rgba(120,140,90,0.35)';
+    g.beginPath(); g.ellipse(ox + P * (0.25 + 0.5 * r(2)), oy + P * (0.3 + 0.4 * r(3)), P * 0.22, P * 0.08, r(4) * 3, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(200,210,190,0.35)'; g.lineWidth = 1.5;
+    for (let i = 0; i < 2; i++) { g.beginPath(); g.arc(ox + P * (0.15 + 0.7 * r(10 + i)), oy + P * (0.2 + 0.6 * r(20 + i)), P * (0.03 + 0.03 * r(30 + i)), 0, Math.PI * 2); g.stroke(); }
+  }
+  // after the catastrophe (session 11e: or a pulse of it) a biome whose conditions changed: frost where it became cold
+  // (chapter 1: every change); in chapter 2 murky water where it lost its oxygen (◌) and dry sand where only
+  // air-breathers stay (the coast, 🐾)
+  function changed(g, x, y, P, id) {
+    const k = pulsesDone(), B = BIOMES[id];
+    if (!k || B.impassable) return;
+    const now = condStage(id, k);
+    if (now === null || JSON.stringify(now) === JSON.stringify(B.cond)) return;
+    const add = now.filter((c) => !B.cond.includes(c));
+    if (!chapterData().cat.pulses || add.includes('cold')) frost(g, x, y, P);
+    else if (add.includes('stagnant')) murk(g, x, y, P);
+    else if (add.includes('land')) parched(g, x, y, P);
+  }
+  function murk(g, x, y, P) {
+    const ox = x * P, oy = y * P, r = (k) => hash2(x, y, k);
+    g.fillStyle = 'rgba(90,120,60,0.38)'; g.fillRect(ox, oy, P, P);
+    g.fillStyle = 'rgba(150,190,80,0.5)';
+    for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(ox + P * r(130 + i), oy + P * r(140 + i), P * 0.03, 0, Math.PI * 2); g.fill(); }
+  }
+  function parched(g, x, y, P) {
+    const ox = x * P, oy = y * P, r = (k) => hash2(x, y, k);
+    g.fillStyle = 'rgba(235,215,160,0.3)'; g.fillRect(ox, oy, P, P);
+    g.strokeStyle = 'rgba(110,80,40,0.35)'; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(ox + P * r(150), oy + P * 0.15); g.lineTo(ox + P * (0.3 + 0.4 * r(151)), oy + P * 0.5); g.lineTo(ox + P * r(152), oy + P * 0.85); g.stroke();
   }
   // after the catastrophe: a biome that became cold gets frost
   function frost(g, x, y, P) {
@@ -476,24 +513,38 @@ const Render = (() => {
   // the settlements: those that live on glow (a gold ring), those that died fade and get a small dark mark. Only the
   // biomes' changes of the chapter (threatOf) and G.result.list are read: no rule changes. The fog is drawn thin and
   // the view follows the front up to the Leader. o: { iceMs, flagMs, flags: [{ x, y, survives, capital }], follow: { x, y } }
+  // Session 11e: the show of a pulse of a catastrophe in pulses (chapter 2): o.stage — the pulse (1-based) whose change
+  // is shown (default: the last one that came); o.from — { x, y }: the front spreads from there in rings (the river
+  // mouth), not from the south; o.tint — the colour of the front ('ice' white, 'bloom' green algae, 'dead' dark water).
+  const SHOW_TINT = { ice: '235,248,255', bloom: '150,215,90', dead: '40,58,50' };
   function catShow(o) {
     if (!G || !cv) return false;
     const P = GROUND_CACHE_PX, W = G.map.w, H = G.map.h;
-    const keep = G.after;
-    G.after = false; ground = null; buildGround(); const before = ground;
-    G.after = keep; ground = null; buildGround();
+    const keepA = G.after, keepP = G.pulse, k = o.stage || pulsesDone();
+    G.after = false; G.pulse = k - 1; ground = null; buildGround(); const before = ground;
+    G.after = keepA; G.pulse = keepP; ground = null; buildGround();
     const comp = document.createElement('canvas');
     comp.width = before.width; comp.height = before.height;
     comp.getContext('2d').drawImage(before, 0, 0);
     before.width = before.height = 0;
-    // when each tile turns (a share of the ice's time): the south first, a little ragged
-    const thr = new Float32Array(W * H).fill(-1);
+    // when each tile turns (a share of the ice's time): the south first (or the nearest to `from` first), a little ragged
+    const thr = new Float32Array(W * H).fill(-1), from = o.from || null;
+    const far = from ? Math.max(...[[0, 0], [W - 1, 0], [0, H - 1], [W - 1, H - 1]].map((c) => Math.hypot(c[0] - from.x, c[1] - from.y))) : 1;
+    let most = 0;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const id = biomeAt(x, y);
-      if (BIOMES[id].impassable || threatOf(id) === 'green') continue;
-      thr[idx(x, y)] = clamp(((H - 1 - y) / Math.max(1, H - 1)) * 0.82 + hash2(x, y, 9) * 0.14, 0, 0.98);
+      if (BIOMES[id].impassable || threatStep(id, k) === 'green' || threatStep(id, k) === 'dead') continue;
+      const d = from ? Math.hypot(x - from.x, y - from.y) / far : (H - 1 - y) / Math.max(1, H - 1);
+      most = Math.max(most, d);
+      thr[idx(x, y)] = d;
     }
-    show = { t0: performance.now(), iceMs: o.iceMs, flagMs: o.flagMs, flags: o.flags || [], follow: o.follow || null, comp, cg: comp.getContext('2d'), thr, turned: new Uint8Array(W * H), sounded: 0 };
+    // a front from a point is stretched over the whole show (the changed tiles may lie near it)
+    for (let i = 0; i < thr.length; i++) if (thr[i] >= 0) {
+      const x = i % W, y = (i - x) / W;
+      thr[i] = clamp((from ? thr[i] / Math.max(0.05, most) : thr[i]) * 0.82 + hash2(x, y, 9) * 0.14, 0, 0.98);
+    }
+    show = { t0: performance.now(), iceMs: o.iceMs, flagMs: o.flagMs, flags: o.flags || [], follow: o.follow || null, from, tint: SHOW_TINT[o.tint] || SHOW_TINT.ice,
+      comp, cg: comp.getContext('2d'), thr, turned: new Uint8Array(W * H), sounded: 0 };
     dirty();
     return true;
   }
@@ -509,7 +560,8 @@ const Render = (() => {
   function showCamera(now) {
     if (!show.follow) return;
     const H = G.map.h, fy = (H - 1) - (iceK(now) / 0.82) * (H - 1), f = show.follow;
-    let x = f.x, y = Math.max(f.y, Math.min(H - 1, fy + 3));
+    // session 11e: a front from a point (the river mouth) is watched from that point
+    let x = show.from ? show.from.x : f.x, y = show.from ? show.from.y : Math.max(f.y, Math.min(H - 1, fy + 3));
     if (show.flags.length) {
       const e = smoothstep(clamp((now - show.t0 - show.iceMs) / (show.flagMs * 0.4), 0, 1));
       const xs = show.flags.map((q) => q.x).concat(f.x), ys = show.flags.map((q) => q.y).concat(f.y);
@@ -535,7 +587,8 @@ const Render = (() => {
     if (fade <= 0) return;
     const fy = (H - 1) - (k / 0.82) * (H - 1);
     const top = Camera.toScreen(0, fy).y, band = T * 2.5, bottom = Camera.toScreen(0, H).y;
-    if (top < Camera.H && bottom > 0) {
+    // session 11e: a front from a point has no band of ice, only its tiles flash in its colour
+    if (!show.from && top < Camera.H && bottom > 0) {
       const g = ctx.createLinearGradient(0, top, 0, top + band);
       g.addColorStop(0, 'rgba(240,250,255,' + (0.6 * fade) + ')');
       g.addColorStop(1, 'rgba(200,230,255,' + (0.14 * fade) + ')');
@@ -549,7 +602,7 @@ const Render = (() => {
       if (show.thr[i] < 0 || d < 0 || d > 0.16) continue;
       const x = i % W, y = (i - x) / W, p = Camera.toScreen(x, y);
       if (p.x > Camera.W || p.y > Camera.H || p.x + T < 0 || p.y + T < 0) continue;
-      ctx.fillStyle = 'rgba(235,248,255,' + (0.85 * (1 - d / 0.16)) + ')';
+      ctx.fillStyle = 'rgba(' + show.tint + ',' + (0.85 * (1 - d / 0.16)) + ')';
       ctx.fillRect(p.x, p.y, T, T);
     }
   }

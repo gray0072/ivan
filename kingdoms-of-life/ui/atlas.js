@@ -19,6 +19,7 @@ const AtlasUI = (() => {
   const CONCEPT_UNIT = { cells: 'chlamydomonas', microbes: 'bacterium', virus: 'bacteriophage', decomposers: 'bacterium', chemosynthesis: 'sulfurBacterium', shellRocks: 'foraminifer', plankton: 'radiolarian' };
   // the concepts of the map objects (session 8a) show the object
   const CONCEPT_OBJ = { foodFall: 'carcass', jellyfishLife: 'dwelling', tides: 'tidepool' };
+  const CHAIN_PIC = { algaeBloom: 'algae', devonianExtinction: 'noOxygen' };
   function picture(id, size) {
     const c = ATLAS[id];
     if (ICON[id]) return '<span class="atIcon" style="width:' + size + 'px;height:' + size + 'px;font-size:' + Math.round(size * 0.6) + 'px">' + ICON[id] + '</span>';
@@ -27,7 +28,9 @@ const AtlasUI = (() => {
       else if (c.mol) Art.molecule(c.mol, ctx, s / 2, s / 2, s * 0.92);
       else if (c.atom) Art.atomBall(c.atom, ctx, s / 2, s / 2, s * 0.32);
       else if (c.biome) { ctx.fillStyle = BIOMES[c.biome].color; ctx.fillRect(s * 0.1, s * 0.1, s * 0.8, s * 0.8); ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 2; ctx.strokeRect(s * 0.1, s * 0.1, s * 0.8, s * 0.8); }
-      else if (id === 'fossilBed') Art.object({ t: 'bed', dug: true }, ctx, s / 2, s / 2, s * 1.15);
+      else if (id === 'fossilBed' || id === 'rhynie') Art.object({ t: 'bed', dug: true }, ctx, s / 2, s / 2, s * 1.15);
+      // session 11e: the catastrophe of chapter 2 shows a picture of its chain (ui/results.js)
+      else if (CHAIN_PIC[id]) ResultsUI.chainArt[CHAIN_PIC[id]](ctx, s);
       else if (c.section === 'fossils') fossil(id, ctx, s);
       else if (CONCEPT_OBJ[id]) Art.object({ t: CONCEPT_OBJ[id], used: [] }, ctx, s / 2, s / 2, s * 0.95);
     }, size);

@@ -19,19 +19,24 @@
 
 const ResultsUI = (() => {
   const catName = () => tr(chapterData().cat.name).toLowerCase();
+  // session 11e: "Will survive: 2 of 3 biomes", with the land rule "… · on land: 1"
+  const survLine = (sc) => sc.needLand ? tr('Will survive: {n} of {k} biomes · on land: {l}', { n: sc.will, k: sc.needed, l: sc.land }) : tr('Will survive: {n} of {k} biomes', { n: sc.will, k: sc.needed });
+  // "Life survived in 3 biomes", with the land rule "…, 1 of them on land"
+  const livedLine = (R) => R.needLand ? tr('Life survived in {n} biome, {m} of them on land.|Life survived in {n} biomes, {m} of them on land.', { n: R.biomes.length, m: R.land })
+    : tr('Life survived in {n} biome.|Life survived in {n} biomes.', { n: R.biomes.length });
   const starsHtml = (n, max = 3) => '<span class="stars">' + Array.from({ length: max }, (x, i) => '<span class="' + (i < n ? 'on' : 'off') + '">★</span>').join('') + '</span>';
   const stacksText = (list) => list.map((s) => s.n + '&nbsp;' + Txt.stack(s)).join(', ');
 
   // ── await the catastrophe ──
+  // (session 11e: with pulses it skips to the next one: "Skip to day 29: The reef dies?")
   UI.views.awaitCat = () => {
-    const left = daysLeft(), sc = survivalCount();
-    let html = '<h2>' + chapterData().cat.icon + ' ' + tr('Await the {cat}?', { cat: catName() }) + '</h2>';
+    const np = nextPulse(), multi = catPulses().length > 1, left = np ? np.left : daysLeft(), sc = survivalCount(), short = sc.will < sc.needed || sc.land < sc.needLand;
+    let html = '<h2>' + chapterData().cat.icon + ' ' + (multi && np ? tr('Skip to day {d}: {cat}?', { d: np.day, cat: tr(np.name) }) : tr('Await the {cat}?', { cat: catName() })) + '</h2>';
     html += '<p>' + tr('The {n} days left pass at once. The hunters keep moving: one that attacks your Leader stops the wait.', { n: left }) + '</p>';
-    html += '<p class="' + (sc.will < sc.needed ? 'warn' : 'ok') + '">' + tr('Will survive: {n} of {k} biomes', { n: sc.will, k: sc.needed }) +
-      (sc.will < sc.needed ? ' — ' + tr('not enough yet!') : '') + '</p>';
+    html += '<p class="' + (short ? 'warn' : 'ok') + '">' + survLine(sc) + (short ? ' — ' + tr('not enough yet!') : '') + '</p>';
     html += '<div class="menuBtns"><button class="btn primary" data-act="close" data-default>' + tr('Cancel') + '</button>' +
-      '<button class="btn" data-act="go">⏩ ' + tr('Await the {cat}', { cat: catName() }) + '</button>' +
-      (sc.will < sc.needed ? '<button class="btn go" data-act="surv">' + tr('Will survive') + ' →</button>' : '') + '</div>';
+      '<button class="btn" data-act="go">⏩ ' + (multi && np ? tr('Skip to day {d}', { d: np.day }) : tr('Await the {cat}', { cat: catName() })) + '</button>' +
+      (short ? '<button class="btn go" data-act="surv">' + tr('Will survive') + ' →</button>' : '') + '</div>';
     return { html, actions: { go: () => { UI.close(); Play.awaitCat(); }, surv: () => UI.open('survival') } };
   };
 
@@ -40,28 +45,39 @@ const ResultsUI = (() => {
   // follows the ice from the south edge up to the Leader (zoomed out to the widest view, the zoom comes back after), the HUD, the tools and the toasts
   // step aside. A banner at the bottom names what happens ("Tap to skip" at the top right); the overlay takes the taps, so the map cannot be used meanwhile.
   // Frames are drawn only while it plays.
-  const CAT_ICE_MS = 2800, CAT_FLAG_MS = 1300, CAT_HOLD_MS = 500;
+  // Session 11e: a catastrophe in pulses (chapter 2) shows each pulse: `rec` — a pulse before the end (sim/chapter.js
+  // pulse), shorter (PULSE_SHOW share of the time); the front spreads from the river mouth (the capital) in the pulse's
+  // colour (`show`: the green algae bloom, the dark dead water), the banner names the pulse and says what it does, then
+  // how many settlements it took; the end's second banner counts the biomes with life and those on land.
+  const CAT_ICE_MS = 2800, CAT_FLAG_MS = 1300, CAT_HOLD_MS = 500, PULSE_SHOW = 0.65;
   let cat = null;   // { timers, el, zoom, done }
-  function catShow(done) {
+  function catShow(done, rec) {
     if (cat) finishCat();
-    const R = G && G.result;
-    const flags = R ? R.list.filter((e) => e.x != null).map((e) => ({ x: e.x, y: e.y, survives: e.survives, capital: e.capital })) : [];
-    const l = selLeader(), zoom = Camera.zoom;
-    if (!R || !Render.catShow({ iceMs: CAT_ICE_MS, flagMs: CAT_FLAG_MS, flags, follow: { x: l.x, y: l.y } })) { done(); return; }
+    const R = G && G.result, P = catPulses(), multi = P.length > 1, k = rec ? rec.k : P.length, p = P[k - 1];
+    const list = rec ? rec.list : R ? R.list : null;
+    const flags = list ? list.filter((e) => e.x != null).map((e) => ({ x: e.x, y: e.y, survives: e.survives, capital: e.capital })) : [];
+    const l = selLeader(), zoom = Camera.zoom, cap = capital(), f = rec ? PULSE_SHOW : 1;
+    const iceMs = Math.round(CAT_ICE_MS * f), flagMs = Math.round(CAT_FLAG_MS * f);
+    if (!list || !Render.catShow({ iceMs, flagMs, flags, follow: { x: l.x, y: l.y }, stage: k, from: multi && cap ? { x: cap.x, y: cap.y } : null, tint: multi ? p.show : 'ice' })) { done(); return; }
     Camera.zoom = ZOOM_MIN;   // the widest view: on a phone it holds the map's whole width
     document.body.classList.add('catShowOn');
     const c = chapterData().cat, el = document.createElement('div');
     el.id = 'catShow';
-    el.innerHTML = '<div class="csBanner"><span class="csIcon">' + c.icon + '</span> <b>' + tr('The {cat}!', { cat: tr(c.name) }) + '</b> <span>' + tr('The ice spreads from the south pole.') + '</span></div>' +
+    const head = multi ? '<b>' + tr('{cat}!', { cat: tr(p.name) }) + '</b> <span>' + tr(p.banner) + '</span>'
+      : '<b>' + tr('The {cat}!', { cat: tr(c.name) }) + '</b> <span>' + tr('The ice spreads from the south pole.') + '</span>';
+    el.innerHTML = '<div class="csBanner"><span class="csIcon">' + c.icon + '</span> ' + head + '</div>' +
       '<div class="csSkip">' + tr('Tap to skip') + '</div>';
     el.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); finishCat(); });   // a click, not pointerdown: the tap must not reach the window that opens under it
     document.body.appendChild(el);
     cat = { el, zoom, done, timers: [] };
     cat.timers.push(setTimeout(() => {
       if (!cat) return;
-      el.querySelector('.csBanner').innerHTML = '<b class="' + (R.passed ? 'ok' : 'warn') + '">' + tr('Life survived in {n} biome.|Life survived in {n} biomes.', { n: R.biomes.length }) + '</b>';
-    }, CAT_ICE_MS));
-    cat.timers.push(setTimeout(finishCat, CAT_ICE_MS + CAT_FLAG_MS + CAT_HOLD_MS));
+      let t;
+      if (rec) { const lost = rec.list.filter((e) => !e.survives).length; t = '<b class="' + (lost ? 'warn' : 'ok') + '">' + (lost ? tr('{n} settlement lost.|{n} settlements lost.', { n: lost }) : tr('Your settlements live on.')) + '</b>'; }
+      else t = '<b class="' + (R.passed ? 'ok' : 'warn') + '">' + livedLine(R) + '</b>';
+      el.querySelector('.csBanner').innerHTML = t;
+    }, iceMs));
+    cat.timers.push(setTimeout(finishCat, iceMs + flagMs + CAT_HOLD_MS));
   }
   function finishCat() {
     if (!cat) return;
@@ -81,26 +97,103 @@ const ResultsUI = (() => {
   // one colony through the catastrophe: who lived, who died and why
   function fateLine(e) {
     const where = '<b>' + (e.capital ? tr('Capital') + ' · ' : '') + Txt.biome(e.biome) + '</b>';
-    if (e.cond === null) return '<li class="red">' + where + ': ' + (e.capital ? tr('the sea retreated, and the capital died with it.') : tr('the sea retreated: nobody survived.')) + '</li>';
+    // session 11e: a dead biome that stays passable (chapter 2) lost its oxygen; chapter 1's sea retreated
+    if (e.cond === null) return '<li class="red">' + where + ': ' + (chapterData().cat.deadPassable ? (e.capital ? tr('the water lost its oxygen, and the capital died with it.') : tr('the water lost its oxygen: nobody survived.'))
+      : e.capital ? tr('the sea retreated, and the capital died with it.') : tr('the sea retreated: nobody survived.')) + '</li>';
     let t = '';
     if (e.live.length) t += tr('{list} survived: they tolerate {c}.', { list: stacksText(e.live), c: Txt.cond(e.cond) === '—' ? tr('the conditions here') : Txt.cond(e.cond) });
     if (e.die.length) t += (t ? ' ' : '') + tr('{list} died: they do not tolerate {c}.', { list: stacksText(e.die), c: Txt.cond(e.cond.filter((c) => e.die.some((s) => !tolOf(s).includes(c)))) });
     if (!e.survives && !e.capital) t += ' ' + tr('Fewer than {n} creatures were left: the settlement died out.', { n: SETTLE_MIN });
+    if (!e.survives && e.capital && capitalCounts()) t += ' ' + tr('Fewer than {n} creatures were left: the capital died.', { n: SETTLE_MIN });
     return '<li class="' + (e.survives ? 'green' : 'red') + '">' + where + ': ' + (t || tr('nobody lived here.')) + '</li>';
   }
 
   // ── the catastrophe ──
+  // (session 11e: a catastrophe in pulses lists each pulse before the end with what it took)
   UI.views.catastrophe = () => {
     const R = G.result, cat = chapterData().cat;
     let html = '<div class="catHead"><span class="catIcon">' + cat.icon + '</span><div><h2>' + tr('The {cat}!', { cat: tr(cat.name) }) + '</h2>' +
       '<p class="lead">' + tr(cat.why) + '</p></div></div>';
-    html += '<div class="decide"><span class="lead ' + (R.passed ? 'ok' : 'warn') + '">' + tr('Life survived in {n} biome.|Life survived in {n} biomes.', { n: R.biomes.length }) +
+    html += '<div class="decide"><span class="lead ' + (R.passed ? 'ok' : 'warn') + '">' + livedLine(R) +
       '</span><button class="btn primary" data-act="result" data-default>' + tr('See the result') + ' →</button></div>';
     html += '<p class="fact">' + tr(cat.fact) + '</p>';
     html += '<h3>' + tr('Who survived') + '</h3><p>' + tr('Only the creatures that can live in the new conditions survived.') + '</p><ul class="fates">' + R.list.map(fateLine).join('') + '</ul>';
+    for (const p of R.pulses || []) if (p.list.length) html += '<h3>' + tr('{cat} (day {d})', { cat: tr(p.name), d: p.day }) + '</h3><ul class="fates">' + p.list.map(fateLine).join('') + '</ul>';
     html += Mentor.catLine();
     return { html, cls: 'wide catWin', actions: { result: () => UI.open('result') } };
   };
+
+  // ── session 11e: a pulse of the catastrophe before its end (chapter 2's "The reef dies") ──
+  // The decision first: the game goes on, the next pulse and its day (Continue; the threat map). Then what changed in
+  // each biome, who lived through it in each colony (fateLine), the wild groups that died with their biomes (what
+  // they guarded is free now), the Algae Gardens' half, and the atlas card of the pulse.
+  UI.views.pulse = (data) => {
+    const P = catPulses(), k = (data && data.k) || pulsesDone(), p = P[k - 1], rec = (G.pulses || []).find((x) => x.k === k) || { list: [], gone: [], day: G.day };
+    const np = nextPulse(), cat = chapterData().cat;
+    let html = '<div class="catHead"><span class="catIcon">' + cat.icon + '</span><div><h2>' + tr('{cat}!', { cat: tr(p.name) }) + '</h2>' +
+      '<p class="lead">' + tr(p.banner) + '</p></div></div>';
+    html += '<div class="decide"><span class="lead">' + (np && !G.result ? tr('The game goes on. {cat} in {n} days.', { cat: tr(np.name), n: np.left }) : '') + '</span>' +
+      '<button class="btn primary" data-act="close" data-default>' + tr('Continue') + '</button><button class="btn" data-act="threat">' + tr('Threat map') + '</button></div>';
+    html += '<ul class="threat">' + Object.keys(cat.changes).filter((b) => threatStep(b, k) === 'red' || threatStep(b, k) === 'yellow').map((b) => {
+      const t = threatStep(b, k);
+      return '<li class="' + t + '"><span class="sw" style="background:' + BIOMES[b].color + '"></span><b>' + Txt.biome(b) + '</b><span class="what">' +
+        (t === 'red' ? tr('died: nothing can live there now') : tr('became {c}', { c: Txt.condWords(condStage(b, k)) })) + '</span></li>';
+    }).join('') + '</ul>';
+    if (rec.list.length) html += '<h3>' + tr('Your colonies') + '</h3><ul class="fates">' + rec.list.map(fateLine).join('') + '</ul>';
+    const boss = rec.gone.find((n) => n.boss), wild = rec.gone.filter((n) => !n.boss).length;
+    if (boss) html += '<p class="warn">' + tr('The Master of the Era died with its biome.') + '</p>';
+    if (wild) html += '<p>' + tr('{n} wild group died with its biome: what it guarded is free now.|{n} wild groups died with their biomes: what they guarded is free now.', { n: wild }) + '</p>';
+    if (p.garden !== undefined && p.garden < 1) html += '<p class="warn">' + tr('The water is murky and poor in oxygen: the Algae Gardens make half now. Plants on land carry on.') + '</p>';
+    if (p.card && ATLAS[p.card]) html += '<div class="decide"><button class="btn" data-act="card">📖 ' + tr(ATLAS[p.card].title) + '</button></div>';
+    return { html, cls: 'wide catWin pulseWin', actions: { threat: () => UI.open('threat'), card: () => UI.open('atlasCard', { id: p.card, back: { name: 'pulse', data: { k } } }) } };
+  };
+
+  // ── session 11e: the picture chain of the result (decision 8: the cause in pictures, not a rule) ──
+  // `cat.chain` of the chapter: forest → soil → river → algae → bacteria → no oxygen, each a small drawing and its words
+  const CHAIN_ART = {
+    forest(c, s) {
+      c.fillStyle = '#cfe6f2'; c.fillRect(0, 0, s, s); c.fillStyle = '#7a5a34'; c.fillRect(0, s * 0.78, s, s * 0.22);
+      for (const x of [0.25, 0.55, 0.8]) { c.fillStyle = '#6b4a2a'; c.fillRect(s * x - s * 0.035, s * 0.38, s * 0.07, s * 0.42); c.fillStyle = '#3f8a3a'; c.beginPath(); c.arc(s * x, s * 0.34, s * 0.15, 0, Math.PI * 2); c.fill(); }
+    },
+    soil(c, s) {
+      c.fillStyle = '#cfe6f2'; c.fillRect(0, 0, s, s * 0.3);
+      [['#5b3d22', 0.3], ['#7a5634', 0.55], ['#9c8a6a', 0.78]].forEach(([col, y]) => { c.fillStyle = col; c.fillRect(0, s * y, s, s); });
+      c.strokeStyle = '#e8d6a8'; c.lineWidth = s * 0.04; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(s * 0.5, s * 0.3); c.lineTo(s * 0.48, s * 0.55); c.lineTo(s * 0.36, s * 0.72); c.moveTo(s * 0.48, s * 0.55); c.lineTo(s * 0.62, s * 0.74); c.stroke();
+      c.fillStyle = '#3f8a3a'; c.beginPath(); c.moveTo(s * 0.5, s * 0.3); c.lineTo(s * 0.4, s * 0.12); c.lineTo(s * 0.5, s * 0.2); c.lineTo(s * 0.6, s * 0.1); c.closePath(); c.fill();
+    },
+    river(c, s) {
+      c.fillStyle = '#7fae5a'; c.fillRect(0, 0, s, s);
+      c.fillStyle = '#4f9fd0'; c.beginPath(); c.moveTo(s * 0.1, 0); c.bezierCurveTo(s * 0.6, s * 0.3, s * 0.1, s * 0.6, s * 0.55, s); c.lineTo(s, s); c.bezierCurveTo(s * 0.5, s * 0.6, s * 0.95, s * 0.3, s * 0.4, 0); c.closePath(); c.fill();
+      c.fillStyle = '#8a6a40'; for (const [x, y] of [[0.3, 0.15], [0.45, 0.4], [0.5, 0.62], [0.7, 0.85], [0.38, 0.28]]) { c.beginPath(); c.arc(s * x, s * y, s * 0.035, 0, Math.PI * 2); c.fill(); }
+    },
+    algae(c, s) {
+      c.fillStyle = '#3f9f6a'; c.fillRect(0, 0, s, s);
+      for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? '#8fdc5a' : '#c4ee7a'; c.beginPath(); c.arc(s * ((i * 37) % 97) / 97, s * ((i * 53) % 89) / 89, s * 0.05, 0, Math.PI * 2); c.fill(); }
+    },
+    bacteria(c, s) {
+      c.fillStyle = '#4c5f52'; c.fillRect(0, 0, s, s);
+      c.lineCap = 'round';
+      for (const [x, y, a] of [[0.3, 0.3, 0.4], [0.65, 0.35, -0.6], [0.4, 0.68, 0.1], [0.72, 0.72, 1.2]]) {
+        c.strokeStyle = '#c68be0'; c.lineWidth = s * 0.1; c.beginPath(); c.moveTo(s * x - Math.cos(a) * s * 0.1, s * y - Math.sin(a) * s * 0.1); c.lineTo(s * x + Math.cos(a) * s * 0.1, s * y + Math.sin(a) * s * 0.1); c.stroke();
+      }
+      c.fillStyle = 'rgba(160,200,120,0.6)'; c.beginPath(); c.ellipse(s * 0.5, s * 0.5, s * 0.12, s * 0.06, 0.3, 0, Math.PI * 2); c.fill();
+    },
+    noOxygen(c, s) {
+      c.fillStyle = '#2f3d38'; c.fillRect(0, 0, s, s);
+      c.strokeStyle = '#cfe0e8'; c.lineWidth = s * 0.04;
+      for (const [x, y, r] of [[0.35, 0.6, 0.12], [0.62, 0.38, 0.09], [0.45, 0.25, 0.06]]) { c.beginPath(); c.arc(s * x, s * y, s * r, 0, Math.PI * 2); c.stroke(); }
+      c.strokeStyle = '#ff5a4a'; c.lineWidth = s * 0.08; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(s * 0.18, s * 0.18); c.lineTo(s * 0.82, s * 0.82); c.stroke();
+    }
+  };
+  function chainHtml() {
+    const cat = chapterData().cat;
+    if (!cat.chain) return '';
+    return '<h3>' + tr('Why the sea died') + '</h3><div class="chain">' + cat.chain.map((x, i) => (i ? '<span class="chArrow">→</span>' : '') +
+      '<div class="chStep">' + Cards.pic((c, sz) => (CHAIN_ART[x.pic] || CHAIN_ART.algae)(c, sz), 40) + '<small>' + tr(x.text) + '</small></div>').join('') + '</div>' +
+      '<p class="grey">' + tr(cat.chainNote) + '</p>';
+  }
 
   // ── the result of the chapter (session 9c: a celebration for a win, a gentle scene for a loss) ──
   // the stars fill in one by one (CSS, a small sound each: the `resultStar` event)
@@ -114,7 +207,7 @@ const ResultsUI = (() => {
   // the biomes where life lives on, each with the pictures of its survivors
   function biomeRow(R) {
     const by = {};
-    for (const e of R.list) if (!e.capital && e.survives) (by[e.biome] = by[e.biome] || []).push(...e.live);
+    for (const e of R.list) if ((!e.capital || capitalCounts()) && e.survives) (by[e.biome] = by[e.biome] || []).push(...e.live);
     return '<div class="lifeRow">' + R.biomes.map((b, i) => {
       const units = [...new Set((by[b] || []).map((s) => s.u))].slice(0, 3);
       const pics = units.map((u) => Cards.pic((c, sz) => Art.unit(u, c, sz / 2, sz / 2, sz * 0.92), 40)).join('');
@@ -141,12 +234,18 @@ const ResultsUI = (() => {
   // a loss: a gentle scene — how close it was, the one most useful tip (the first biome that stays without life, with
   // the creature that could live there) and the atlas card that explains it (Adaptation; the glaciation's card when no
   // creature of the kingdom can live there yet)
+  // (session 11e: in a chapter where the capital counts, a capital that died is the tip: put air-breathers into its
+  // garrison; a loss by the land rule says so first, and the land biomes lead the list)
   function lossScene(R) {
     const m = R.missing[0], w = m && m.way;
     const pic = w ? Cards.pic((c, sz) => Art.unit(w.u, c, sz / 2, sz / 2, sz * 0.92), 56) : Cards.pic((c, sz) => Art.leader(G.kingdom, c, sz / 2, sz / 2 + 2, sz * 0.95), 56);
-    const card = w && ATLAS.adaptation ? 'adaptation' : 'glaciation';
-    return '<div class="lossScene"><p>' + tr('Life always finds a way. One change can be enough:') + '</p>' +
-      (m ? '<div class="tipBox">' + pic + '<p>' + missLine(m) + '</p></div>' : '') +
+    const card = w && ATLAS.adaptation ? 'adaptation' : (chapterData().cat.card || 'glaciation');
+    const capE = capitalCounts() && R.list.find((e) => e.capital && !e.survives && e.cond);
+    let tip = m ? missLine(m) : '';
+    if (capE) tip = tr('Your home in the {biome} had too few creatures that live in {c}. Keep {n} of them in its garrison.', { biome: Txt.biome(capE.biome), c: Txt.cond(capE.cond), n: SETTLE_MIN }) + (m && m.biome !== capE.biome ? ' ' + missLine(m) : '');
+    const land = R.landShort ? '<p class="warn">' + tr('Life held on only in the water. This chapter is "Onto Land": at least {l} of your biomes must be on land.', { l: R.needLand }) + '</p>' : '';
+    return '<div class="lossScene">' + land + '<p>' + tr('Life always finds a way. One change can be enough:') + '</p>' +
+      (tip ? '<div class="tipBox">' + pic + '<p>' + tip + '</p></div>' : '') +
       '<div class="decide"><button class="btn" data-act="card" data-id="' + card + '">📖 ' + tr('Why it happened') + ': ' + tr(ATLAS[card].title) + '</button></div></div>';
   }
 
@@ -159,7 +258,9 @@ const ResultsUI = (() => {
     let html = '<h2>' + (R.passed ? starsPop(R.stars) + ' ' + tr('Chapter passed!') : tr('Chapter not passed')) + '</h2>';
     if (R.passed) html += '<p class="lead ok">' + tr('Your life reached {n} biome!|Your life reached {n} biomes!', { n: R.biomes.length }) + ' <span class="grey">' +
       tr('Life survived in {n} biome: {k} were needed.|Life survived in {n} biomes: {k} were needed.', { n: R.biomes.length, k: R.K }) + '</span></p>' + biomeRow(R);
-    else html += '<p class="lead">' + tr('Almost! Life held on in {n} of {k} biomes.', { n: R.biomes.length, k: R.K }) + '</p>';
+    else html += '<p class="lead">' + (R.landShort ? (R.land ? tr('Almost! Life held on in {n} biomes, {m} of them on land: {l} on land were needed.', { n: R.biomes.length, m: R.land, l: R.needLand })
+      : tr('Almost! Life held on in {n} biomes, but none of them is on land.', { n: R.biomes.length }))
+      : tr('Almost! Life held on in {n} of {k} biomes.', { n: R.biomes.length, k: R.K })) + '</p>';
     const acts = {
       earth: () => UI.open('earth', { back: { name: 'result' } }),
       fates: () => UI.open('catastrophe'),
@@ -175,6 +276,7 @@ const ResultsUI = (() => {
         '<button class="btn" data-act="fates">' + tr('Who survived') + '</button></div>';
       html += '<table class="tbl stars3"><tbody>' + starsOf(R).map((s, i) => '<tr><td>' + starsHtml(i + 1, i + 1) + '</td><td>' + tr(s.text, s.params) +
         '</td><td class="num">' + (s.ok ? '<span class="ok">✓</span>' : '<span class="grey">—</span>') + '</td></tr>').join('') + '</tbody></table>';
+      html += chainHtml();
       if (R.stars < 3) {
         const tip = !starsOf(R)[1].ok ? tr('For ★★ settle {k} biomes that stay.', { k: R.K + 1 }) : tr('For ★★★ find the fossil bed: study {n} fossil, and the fossil map shows where to dig. Or beat the Master of the Era.|For ★★★ find the fossil bed: study {n} fossils, and the fossil map shows where to dig. Or beat the Master of the Era.', { n: FOSSIL_MAP_SHOW });
         html += '<p class="grey">' + tip + '</p>';
@@ -185,8 +287,9 @@ const ResultsUI = (() => {
       html += '<p>' + tr('Try again from the start of a week:') + '</p><div class="decide">' + (cps.length ? cps.map((c, i) => cpBtn(c, i === 0)).join('') : '<span class="grey">' + tr('No checkpoint yet.') + '</span><button class="btn primary" data-act="restart" data-default>' + tr('Restart the chapter') + '</button>') + '</div>';
       html += lossScene(R);
       // why: the settlements that did not live through it
-      const lost = R.list.filter((e) => !e.capital && !e.survives);
+      const lost = R.list.filter((e) => (!e.capital || capitalCounts()) && !e.survives).concat(...(R.pulses || []).map((p) => p.list.filter((e) => !e.survives)));
       if (lost.length) html += '<h3>' + tr('Why') + '</h3><ul class="fates">' + lost.map(fateLine).join('') + '</ul>';
+      html += chainHtml();
       // next time: each biome that stays without life, and the way to a creature that can live there
       if (R.missing.length > 1) html += '<h3>' + tr('Next time') + '</h3><ul class="list">' + R.missing.slice(1, 4).map((m) => '<li>' + missLine(m) + '</li>').join('') + '</ul>';
       html += '<p class="grey">' + tr('A settlement keeps life only with at least {n} creatures that can live there after the {cat}.', { n: SETTLE_MIN, cat: catName() }) + '</p>';
@@ -268,5 +371,5 @@ const ResultsUI = (() => {
     };
   };
 
-  return { fateLine, starsHtml, catShow, skipCat: finishCat, get catShowing() { return !!cat; } };
+  return { fateLine, starsHtml, catShow, skipCat: finishCat, chainArt: CHAIN_ART, get catShowing() { return !!cat; } };
 })();

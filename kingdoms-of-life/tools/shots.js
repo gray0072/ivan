@@ -38,7 +38,7 @@
 // Water blueprint, chlorophyll finished by taps, lignin, ozone, the air card with the CO₂ bar, Humus;
 // session 11d (d11-*, EN RU SV, 873 × 393 and 740 × 360, by real taps): a land battle with its trunks, the crushing bite,
 // the web of threads, a battle in the shallows, the Master of the Era's card, the soil bacteria's N, Humus × 2, the
-// atlas of chapter 2's silhouettes. A steps
+// atlas of chapter 2's silhouettes; session 11e (e11-*, see e11 below): the two pulses of the Dead Water. A steps
 // file for tools/cdp.js
 // (docs/testing.md); it starts from a clean save of this game only (kingdomsOfLife.* keys). Look at every PNG.
 //
@@ -57,6 +57,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   await ev(`Object.keys(localStorage).filter((k) => k.startsWith('kingdomsOfLife.')).forEach((k) => localStorage.removeItem(k)); localStorage.setItem('kingdomsOfLife.lang', 'en');
     localStorage.setItem('kingdomsOfLife.settings.v1', JSON.stringify({ hints: false, mentor: 'ada' })); true`);   // the mentor's hints: only in the session 5b part
   await page('kingdoms-of-life', 2000);
+  if (process.env.SHOTS_PART === 'e11') { await e11({ phone, ev0, sleep, log, tap, shot, want }); return; }
 
   for (const lang of ['en', 'ru']) {
     await ev(`I18N.set('${lang}'); Play.toStart && G && Play.toStart(); Start.show(); true`);
@@ -975,6 +976,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
       await ev(`(() => { document.getElementById('d11sheet').remove(); UI.closeAll(); Play.toStart(); return true; })()`);
     }
   }
+  await e11({ phone, ev0, sleep, log, tap, shot, want });
   await phone(873, 393);
   await ev(`(() => { if (G) Play.toStart(); Progress.put({ v: 1, chapters: {}, atlas: {} }); Settings.set('hints', true); return true; })()`);
 
@@ -992,3 +994,105 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   await snap('m10e-start-sv');
   await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
 };
+
+// session 11e (e11-*, EN RU SV, 873 × 393 and 740 × 360, by real taps; spec/chapter2.md › 14 "11e as built"): the
+// catastrophe of chapter 2 in two pulses. The threat card at the start (the step of pulse 1 with what it takes, a real
+// tap on the step "At the end"), the Danger layer with its switch (a real tap on the end's step); a real tap on End
+// day on the eve of pulse 1 → its show on the map (the green bloom from the river mouth, mid-way) → its window → a real
+// tap on Continue → the map with the dead Reef and the murky Shelf Sea, the HUD counting to the Dead Water; the fossil
+// map of chapter 2 (three fossils studied, the bed on the Dry Upland) by a real tap on its chip; a real tap on End day
+// on the eve of the Dead Water → its show → the catastrophe window → a real tap on "See the result" → the result: a
+// win (air-breathers at home, the Deep Basin, the Swamp) with the picture chain, and a loss (no air-breathers at home:
+// the land rule) with its tip and the chain. SHOTS_PART=e11 runs only this part.
+async function e11({ phone, ev0, sleep, log, tap, shot, want }) {
+  const ev = async (js) => { const r = await ev0(js); if (typeof r === 'string' && r.startsWith('EXC')) log('ERROR ' + r + ' in: ' + js.slice(0, 80)); return r; };
+  const snap = async (n) => { if (want(n)) { await sleep(350); await shot(n); log('shot ' + n); } };
+  const waitFor = async (js, ms) => { for (let t = 0; t < ms; t += 200) { if (await ev0(js) === true) return true; await sleep(200); } log('ERROR timeout: ' + js); return false; };
+  const tapBtn = async (sel) => {
+    const r = await ev0(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e || e.closest('[hidden]')) return null; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, b.height]; })()`);
+    if (!r) { log('ERROR no ' + sel); return false; }
+    if (r[2] < 40) log('ERROR ' + sel + ' is ' + Math.round(r[2]) + ' px high');
+    await tap(r[0], r[1]); await sleep(350); return true;
+  };
+  // a chapter 2 game of the Arthropods on Medium, the map seen, a Reef and a Shelf Sea settlement, the capital's garden
+  const game = (lang, air, diff = 'medium') => `(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); Settings.set('hints', false); I18N.set('${lang}');
+    Play.newGame('arthropods', '${diff}', 2); UI.closeAll(); UI.clearToasts(); Cheats.revealMap(); G.stats.battles = 1;
+    const col = (id, x, y, gar) => G.colonies.push({ id, x, y, capital: false, b: {}, avail: {}, garrison: gar, builtDay: 0, day: 1 });
+    col('sReef', 10, 22, [makeStack('phacops', 12)]); col('sShelf', 6, 16, [makeStack('eurypterus', 8), makeStack('phacops', 10)]);
+    col('sDeep', 3, 5, [makeStack('gerastos', 10, 'env')]); col('sSwamp', 27, 16, [makeStack('eurypterus', 10)]);
+    G.evo[1].env = true; capital().b.garden = 2;
+    capital().garrison = ${air ? "[makeStack('pneumodesmus', 10)]" : "[makeStack('phacops', 12)]"};
+    G.neutrals = G.neutrals.filter((n) => !n.hunter); Render.reset(); HUD.update(); return true; })()`;
+  // the eve of a pulse: the day before it, the Leader at home, the view on the capital
+  const eve = (i) => `(() => { G.day = pulseDay(${i}) - 1; const l = selLeader(); l.x = capital().x; l.y = capital().y; Camera.centerOn(l.x, l.y, true); UI.closeAll(); UI.clearToasts(); Render.reset(); HUD.update(); return true; })()`;
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      await ev(game(lang, true));
+      // the threat card by a real tap on the countdown chip: the step of pulse 1, then the end's step
+      await tapBtn('#cCat');
+      await waitFor(`UI.name === 'threat'`, 2000);
+      await snap('e11-threat1-' + t);
+      await tapBtn('#win [data-act=step][data-k="2"]');
+      await snap('e11-threat2-' + t);
+      await ev(`UI.closeAll(); true`);
+      // the Danger layer and its switch
+      await tapBtn('#layerBtn');
+      await snap('e11-danger1-' + t);
+      await tapBtn('#layerKey [data-lk=step][data-k="2"]');
+      await snap('e11-danger2-' + t);
+      await ev(`Layers.set('off'); LayersUI.update(); true`);
+      // pulse 1: a real tap on End day on its eve → the show (mid-way) → its window → Continue → the map after it
+      await ev(eve(0));
+      await tapBtn('#endDay');
+      await sleep(900);
+      if (await ev0(`ResultsUI.catShowing`)) await snap('e11-pulse-show-' + t); else log('ERROR no show of pulse 1');
+      await waitFor(`UI.name === 'pulse' && !ResultsUI.catShowing`, 6000);
+      await snap('e11-pulse-win-' + t);
+      await tapBtn('#win [data-act=close]');
+      await ev(`(() => { Camera.zoom = ZOOM_MIN; Camera.centerOn(9, 18, true); Render.dirty(); return true; })()`);
+      await snap('e11-pulse-map-' + t);
+      await ev(`(() => { Camera.zoom = 1; Camera.centerOn(capital().x, capital().y, true); Render.dirty(); return true; })()`);
+      // the colony's Algae Garden at half
+      await ev(`(() => { UI.open('colony', { col: capital() }); return true; })()`);
+      await tapBtn('#win [data-act=card][data-key=garden]');
+      await snap('e11-garden-' + t);
+      await ev(`UI.closeAll(); true`);
+      // the fossil map of chapter 2: three fossils studied, a real tap on its chip
+      await ev(`(() => { for (const o of G.objects.filter((x) => x.t === 'fossil').slice(0, FOSSIL_MAP_SHOW)) fossilStudied(o); UI.closeAll(); UI.clearToasts(); HUD.update(); return true; })()`);
+      await sleep(300); await ev(`UI.closeAll(); true`);
+      await tapBtn('#cFos');
+      await waitFor(`UI.name === 'fossilMap'`, 2000);
+      await snap('e11-fossils-' + t);
+      await ev(`UI.closeAll(); true`);
+      // the Dead Water: a real tap on End day on its eve → the show → the catastrophe window → the result (a win)
+      await ev(eve(1));
+      await tapBtn('#endDay');
+      await sleep(1200);
+      if (await ev0(`ResultsUI.catShowing`)) await snap('e11-end-show-' + t); else log('ERROR no show of the Dead Water');
+      await waitFor(`UI.name === 'catastrophe' && !ResultsUI.catShowing`, 8000);
+      await snap('e11-cat-' + t);
+      await tapBtn('#win [data-act=result]');
+      await waitFor(`UI.name === 'result'`, 2000);
+      await sleep(1200);
+      await snap('e11-win-' + t);
+      await ev(`(() => { const b = document.querySelector('#win .body'); const c = document.querySelector('#win .chain'); if (b && c) b.scrollTop = c.offsetTop - 40; return true; })()`);
+      await snap('e11-win-chain-' + t);
+      // a loss on Easy (K = 2): the Deep Basin and the Swamp, only water-breathers at home — the land rule
+      await ev(game(lang, false, 'easy'));
+      await ev(eve(0));
+      await ev(`(() => { while (!G.pulse) endDay(); return true; })()`);
+      await ev(eve(1));
+      await tapBtn('#endDay');
+      await waitFor(`UI.name === 'catastrophe' && !ResultsUI.catShowing`, 9000);
+      await tapBtn('#win [data-act=result]');
+      await waitFor(`UI.name === 'result'`, 2000);
+      await sleep(600);
+      await snap('e11-loss-' + t);
+      await ev(`(() => { const b = document.querySelector('#win .body'); const c = document.querySelector('#win .chain'); if (b && c) b.scrollTop = c.offsetTop - 40; return true; })()`);
+      await snap('e11-loss-chain-' + t);
+      await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
+    }
+  }
+}

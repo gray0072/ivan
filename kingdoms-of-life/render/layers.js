@@ -6,7 +6,8 @@
 //     selected Leader (STRENGTH_WORDS tones: green weaker, yellow equal, red stronger, the same as the labels), an
 //     awake hunter's way for tomorrow (red tiles) and its range (a dashed red line: inside it, it goes for the player's
 //     settlements and sources, HUNTER_RANGE steps), and before the catastrophe the biomes that vanish (red hatching)
-//     or change (yellow hatching, with the new condition's icon) — threatOf.
+//     or change (yellow hatching, with the new condition's icon) — threatOf; session 11e: in a catastrophe in pulses
+//     (chapter 2) those of one pulse (setStep; the next one by default, threatStep).
 //   - Life: for the selected Leader's army, or the creatures the capital can hire now (`who`), each tile is green
 //     (every stack can live here), yellow (some can) or red (none: the travel penalty), with the icons of the
 //     conditions they cannot stand (❄ ⬇ ◌, drawn by the Icons engine); the biomes that stay after the catastrophe and
@@ -26,7 +27,7 @@ const Layers = (() => {
   const LIFE_ALPHA = [0.72, 0.7, 0.62];
   const VEIL = 'rgba(40,46,52,0.5)';       // the life layer greys the ground first, so its colours read over every biome
   const GOLD = '#ffd54a';
-  let mode = 'off', who = 'army';
+  let mode = 'off', who = 'army', stepSel = 0;   // stepSel (session 11e): the pulse the Danger layer shows (0: the next one)
   let cv = null, key = '', info = null;
   let onChange = null;
 
@@ -34,6 +35,9 @@ const Layers = (() => {
   function set(m) { if (!modes.includes(m)) m = 'off'; if (m !== mode) { mode = m; key = ''; fire(); } }
   function cycle() { set(modes[(modes.indexOf(mode) + 1) % modes.length]); return mode; }
   function setWho(w) { if (w !== who) { who = w === 'hire' ? 'hire' : 'army'; key = ''; fire(); } }
+  // session 11e: a catastrophe in pulses (chapter 2): the Danger layer shows one pulse (1-based), the next one by default
+  function step() { const done = pulsesDone(), n = catPulses().length; return clamp(stepSel > done ? stepSel : done + 1, 1, n); }
+  function setStep(k) { if (k !== stepSel) { stepSel = k; key = ''; fire(); } }
   function fire() { if (typeof Render !== 'undefined') Render.dirty(); if (onChange) onChange(mode); }
 
   // the creatures the life layer is about → [{ u, v }]: the Leader's stacks, or the capital's Nests' creatures
@@ -54,7 +58,7 @@ const Layers = (() => {
   // what decides the layer's look; the layer is rebuilt only when it changes
   function stateKey() {
     const l = selLeader();
-    const base = [mode, who, G.day, G.after ? 1 : 0, G.sel, l ? l.x + ',' + l.y + ':' + JSON.stringify([l.army, l.att, l.def, l.ins, l.mol, l.skills]) : '',
+    const base = [mode, who, G.day, G.after ? 1 : 0, pulsesDone(), step(), G.sel, l ? l.x + ',' + l.y + ':' + JSON.stringify([l.army, l.att, l.def, l.ins, l.mol, l.skills]) : '',
       G.map.seen.join('')];
     if (mode === 'danger') {
       base.push(G.neutrals.map((n) => n.id + ':' + n.x + ',' + n.y + ':' + armyCount(n.army) + (n.active ? 'a' : '') + (n.guards ? 'g' : '')).join(';'));
@@ -168,17 +172,20 @@ const Layers = (() => {
     info = { mode, badges: [], stars: [], rows: {} };
     if (mode === 'danger') {
       // the catastrophe: red hatching where the biome vanishes, yellow where it changes (with the new condition's icon)
+      // (session 11e: of the pulse shown — `step` — in a catastrophe in pulses; the legend has the switch)
       if (!G.after) {
+        const k = step(), multi = catPulses().length > 1;
+        info.step = multi ? k : 0;
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
           const i = idx(x, y), b = biomeAt(x, y);
           if (!seen(i) || BIOMES[b].impassable) continue;
-          const t = threatOf(b);
-          if (t === 'green') continue;
+          const t = multi ? threatStep(b, k, true) : threatOf(b);
+          if (t === 'green' || t === 'dead') continue;
           const rgb = t === 'red' ? TONE.strong : TONE.equal;
           g.fillStyle = 'rgba(' + rgb + ',0.13)'; g.fillRect(x * P, y * P, P, P);
           g.fillStyle = hatch(g, rgb); g.fillRect(x * P, y * P, P, P);
           info.rows[t === 'red' ? 'vanish' : 'change'] = true;
-          if (t === 'yellow') icons[i] = condAfter(b).filter((c) => !BIOMES[b].cond.includes(c)).join(',');
+          if (t === 'yellow') { const was = condStage(b, multi ? pulsesDone() : 0) || []; icons[i] = (multi ? condStage(b, k) : condAfter(b)).filter((c) => !was.includes(c)).join(','); }
         }
       }
       // the neutrals' zones: weaker first, so the stronger zone is on top where two meet
@@ -315,7 +322,7 @@ const Layers = (() => {
   function release() { if (cv) { cv.width = cv.height = 0; cv = null; } key = ''; patterns = {}; }
 
   return {
-    set, cycle, setWho, drawUnder, drawOver, facts, reset, release, lifeSet, needLife,
+    set, cycle, setWho, setStep, step, drawUnder, drawOver, facts, reset, release, lifeSet, needLife,
     get mode() { return mode; }, get who() { return who; },
     set onChange(f) { onChange = f; }
   };

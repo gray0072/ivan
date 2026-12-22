@@ -43,7 +43,8 @@ function hunterTargets() {
 
 // can a hunter swim onto (x, y) on its way (the target tile is always allowed)
 function hunterFree(n, x, y, target) {
-  if (!passable(x, y) || notBreathing(n.army, x, y).length) return false;
+  // session 11e: nothing lives in a dead biome, so no hunter swims into one (a dead sea stays passable in chapter 2)
+  if (!passable(x, y) || deadAt(x, y) || notBreathing(n.army, x, y).length) return false;
   if (target && x === target.x && y === target.y) return true;
   if (colonyAt(x, y) || objectAt(x, y)) return false;
   const o = neutralAt(x, y);

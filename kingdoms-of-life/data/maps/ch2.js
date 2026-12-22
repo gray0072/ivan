@@ -9,8 +9,8 @@
 // = a ford, # rocks.
 // `objects`, `neutrals`, `hunterSpawns`, `capital`: as in data/maps/ch1.js. A blueprint whose molecule is not in
 // data/molecules.js yet (the land chemistry comes in session 11c) stays off the map (sim/state.js) — its guard stands.
-// Session 11c: the land blueprints are on the map (their molecules exist), and Humus lies in the forest. Not here yet: the
-// fossil bed and its guard (11e, as chapter 1's: hidden, out of every zone). Objects never stand on a river or ford tile (tools/map-check.js, with the realm checks).
+// Session 11c: the land blueprints are on the map (their molecules exist), and Humus lies in the forest. Session 11e: the
+// fossil bed (as chapter 1's: hidden, no guard, out of every zone). Objects never stand on a river or ford tile (tools/map-check.js, with the realm checks).
 // Used by sim/state.js (newGame) through MAPS (data/chapters.js) and the tools.
 
 const MAP_CH2 = {
@@ -136,6 +136,9 @@ const MAP_CH2 = {
     { id: 'gUpland2', x: 36, y: 15, army: [{ u: 'prototaxites', n: 2 }], alt: [{ u: 'gondwanascorpio', n: 14 }], guards: 'siteUpland2' },
     { id: 'boss', x: 3, y: 16, army: [{ u: 'greatDunkleosteus', n: 1 }], guards: 'lair', boss: true }
   ],
+  // session 11e: the fossil bed, the Rhynie hot spring (spec/chapter2.md › 8.2) in the Dry Upland, hidden until the
+  // fossils (fos1–fos5) uncover the fossil map that leads here; as chapter 1's: no guard, out of every zone
+  bed: { x: 36, y: 8, card: 'rhynie' },
   // two in the water (the hunters of the sea), two on land
   hunterSpawns: [{ x: 2, y: 2 }, { x: 37, y: 24 }, { x: 12, y: 26 }, { x: 38, y: 1 }]
 };

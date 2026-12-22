@@ -30,8 +30,11 @@ const LayersUI = (() => {
       '<button class="lkX" data-lk="off" title="' + esc(tr('Hide the layer')) + '">✕</button></div>';
     if (m === 'danger') {
       h += '<div class="lkBody">';
-      if (f.rows.vanish) h += row('hatch red', tr('Vanishes in the {cat}', { cat: catName }));
-      if (f.rows.change) h += row('hatch yellow', tr('Changes in the {cat}', { cat: catName }));
+      // session 11e: a catastrophe in pulses (chapter 2): a switch between its pulses, the rows say the pulse's day
+      const P = catPulses(), done = pulsesDone();
+      if (f.step && P.length - done > 1) h += '<div class="lkSteps" role="group">' + P.map((p, i) => i < done ? '' : '<button class="' + (f.step === i + 1 ? 'on' : '') + '" data-lk="step" data-k="' + (i + 1) + '" aria-pressed="' + (f.step === i + 1) + '">' + tr(p.name) + '</button>').join('') + '</div>';
+      if (f.rows.vanish) h += row('hatch red', f.step ? tr('Dies on day {d}', { d: pulseDay(f.step - 1) }) : tr('Vanishes in the {cat}', { cat: catName }));
+      if (f.rows.change) h += row('hatch yellow', f.step ? tr('Changes on day {d}', { d: pulseDay(f.step - 1) }) : tr('Changes in the {cat}', { cat: catName }));
       if (f.rows.weak || f.rows.equal || f.rows.strong) {
         h += '<div class="lkRow">' + sw('tri') + '<span>' + tr('Guards: {a} · {b} · {c}', {
           a: '<b class="tone-weak">' + tr('weaker') + '</b>', b: '<b class="tone-equal">' + tr('equal') + '</b>', c: '<b class="tone-strong">' + tr('stronger') + '</b>' }) + '</span></div>';
@@ -103,6 +106,7 @@ const LayersUI = (() => {
       const k = b.dataset.lk;
       if (k === 'danger' || k === 'life' || k === 'off') Layers.set(k);
       else if (k === 'army' || k === 'hire') Layers.setWho(k);
+      else if (k === 'step') Layers.setStep(+b.dataset.k);
       else if (k === 'threat') UI.open('threat');
       else if (k === 'surv') UI.open('survival');
     });

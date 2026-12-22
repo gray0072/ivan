@@ -12,6 +12,8 @@
 
 const FossilUI = (() => {
   const on = () => !!(G && G.bed);
+  // session 11e: chapter 2's bed (the Rhynie hot spring) lies on land: "go there", not "swim there"
+  const onLand = () => G.bed && (condAt(G.bed.x, G.bed.y) || []).includes('land');
   // the HUD chip: only once the first fossil is studied, until the bed is dug
   function chip() {
     if (!on() || G.bed.dug || (!G.fosMap.length && !G.bed.shown)) return '';
@@ -131,13 +133,13 @@ const FossilUI = (() => {
         '<div class="decide"><button class="btn primary" data-act="card">📖 ' + tr(ATLAS[b.card].title) + '</button></div>';
     } else if (obj) {
       const l = selLeader(), here = l.x === obj.x && l.y === obj.y;
-      decide = '<p class="lead">' + tr('The fossil bed is marked on the map: swim there and dig!') + '</p>';
+      decide = '<p class="lead">' + (onLand() ? tr('The fossil bed is marked on the map: go there with a land army and dig!') : tr('The fossil bed is marked on the map: swim there and dig!')) + '</p>';
       decide += here ? digBlock(obj) : '<div class="decide">' + ColonyUI.goBtn({ kind: 'tile', x: obj.x, y: obj.y }) + '</div>';
     } else {
       const f = nearestFossil();
       decide = '<p class="lead">' + tr('Study {n} more fossil to see where the fossil bed lies.|Study {n} more fossils to see where the fossil bed lies.', { n: left }) + '</p>';
       decide += f ? '<div class="decide">' + ColonyUI.goBtn({ kind: 'tile', x: f.x, y: f.y }, tr('Go to the nearest fossil')) + '</div>'
-        : '<p class="grey">' + tr('Fossils are stone discs on the map: explore the sea to find them.') + '</p>';
+        : '<p class="grey">' + (twoRealms() ? tr('Fossils are stone discs on the map: explore the sea and the land to find them.') : tr('Fossils are stone discs on the map: explore the sea to find them.')) + '</p>';
     }
     const R = fossilRegion(), T = Math.floor(picPx() / R.w);
     const pic = '<canvas class="fosMap" width="' + (T * R.w) + '" height="' + (T * R.h) + '"></canvas>';
@@ -157,7 +159,7 @@ const FossilUI = (() => {
     });
     GameEvents.on('bedShown', ({ x, y }) => {
       if (typeof document === 'undefined' || !G) return;
-      UI.queue({ id: 'bedShown', html: '<h3>🧩 ' + tr('The fossil map is clear!') + '</h3><p>' + tr('A gold ring with a red cross marks the fossil bed on the map. Swim there with a Leader and dig.') + '</p>',
+      UI.queue({ id: 'bedShown', html: '<h3>🧩 ' + tr('The fossil map is clear!') + '</h3><p>' + (onLand() ? tr('A gold ring with a red cross marks the fossil bed on the map. Go there with a land army and dig.') : tr('A gold ring with a red cross marks the fossil bed on the map. Swim there with a Leader and dig.')) + '</p>',
         btns: '<button class="btn" data-act="show">' + tr('Show on the map') + '</button><button class="btn" data-act="map">🧩 ' + tr('Fossil map') + '</button>',
         actions: { show: () => Play.showTile(x, y), map: () => UI.open('fossilMap') } });
       if (typeof Render !== 'undefined') Render.reset();

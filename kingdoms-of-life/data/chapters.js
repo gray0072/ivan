@@ -16,6 +16,7 @@ const CHAPTERS = {
     cat: {
       name: 'Glaciation', icon: '❄', days: { easy: 56, medium: 42, hard: 42 },
       changes: { shallows: null, reef: null, equator: [], mud: ['cold'], cold: ['cold'], depths: ['depth'], smokers: ['depth', 'stagnant'] },
+      card: 'glaciation',
       why: 'The Ordovician glaciation: the climate cools, ice covers the South Pole and the sea retreats.',
       fact: 'In the Ordovician glaciation about 85 % of species of sea animals died out.'
     },
@@ -29,22 +30,34 @@ const CHAPTERS = {
     kingdoms: ['arthropods', 'sea', 'micro']
   },
   // session 11a (spec/chapter2.md): the data and the frame. The catastrophe comes in two pulses (`cat.pulses`, played
-  // from session 11e); until then the code reads `cat.days` / `cat.changes` as one catastrophe on the last pulse's
-  // day with the final state of every biome (the river and the fords keep their own conditions). `realms`: the map has
-  // both realms (sim/habitat.js twoRealms: the realm icons show). `needLand`: one of the K biomes is on land (11e).
+  // from session 11e: sim/chapter.js pulse); `cat.days` / `cat.changes` are the last pulse's day and the final state of
+  // every biome (the river and the fords keep their own conditions; tools/chapter-check.js checks that the pulses one
+  // after the other give it). A pulse: its name, its day by difficulty, its changes (biomes not named keep their
+  // conditions), its banner on the map (`banner`), the atlas card it opens (`card`), `garden`: what the Algae Gardens
+  // make after it (× 0.5: the water is poor in oxygen and murky), `show`: the colour of the front of its show on the
+  // map. `deadPassable`: a dead biome stays passable (it is still water), but nothing lives there. `capitalCounts`: the
+  // capital counts for its biome in the goal when its garrison lives through the end (chapter 1's capital always dies
+  // with the Warm Shallows). `realms`: the map has both realms (sim/habitat.js twoRealms: the realm icons show).
+  // `needLand`: at least this many of the K biomes must be on land (a biome whose final conditions have 🐾).
   // `start`: the chapter's own start (sim/state.js chapterStart; × DIFFICULTY.start); `legacy`: what the stars of the
   // chapter before give (LEGACY_STARS in constants.js) and the building molecules known from it. `opens` (session
   // 11b): a building that opens otherwise than data/buildings.js says (sim/colony.js buildingOpen).
   2: {
     name: 'Onto Land', era: [443, 359], eraName: 'Silurian – Devonian', map: 'ch2', realms: true,
     cat: {
-      name: 'Dead Water', icon: '🌊', deadPassable: true,
+      name: 'Dead Water', icon: '🌊', deadPassable: true, capitalCounts: true, card: 'devonianExtinction',
       days: { easy: 63, medium: 49, hard: 49 },
       changes: { shelf: null, greatReef: null, deepBasin: ['water', 'depth'], coast: ['land'], swamp: ['water', 'stagnant'], forest: ['land', 'cold'], upland: ['land', 'drought'] },
       pulses: [
-        { name: 'The reef dies', days: { easy: 35, medium: 28, hard: 28 }, changes: { greatReef: null, shelf: ['water', 'stagnant'] } },
-        { name: 'Dead Water', days: { easy: 63, medium: 49, hard: 49 }, changes: { shelf: null, coast: ['land'], forest: ['land', 'cold'] } }
+        { name: 'The reef dies', days: { easy: 35, medium: 28, hard: 28 }, changes: { greatReef: null, shelf: ['water', 'stagnant'] },
+          banner: 'The sea is short of oxygen.', card: 'algaeBloom', garden: 0.5, show: 'bloom' },
+        { name: 'Dead Water', days: { easy: 63, medium: 49, hard: 49 }, changes: { shelf: null, coast: ['land'], forest: ['land', 'cold'] },
+          banner: 'The sea has no oxygen left.', card: 'devonianExtinction', show: 'dead' }
       ],
+      // the picture chain of the result (decision 8: the cause shown, never a rule): each picture and its words
+      chain: [{ pic: 'forest', text: 'Forests grow' }, { pic: 'soil', text: 'Roots make soil' }, { pic: 'river', text: 'Rivers carry it to the sea' },
+        { pic: 'algae', text: 'Algae bloom' }, { pic: 'bacteria', text: 'Bacteria eat the dead algae' }, { pic: 'noOxygen', text: 'No oxygen is left' }],
+      chainNote: 'Many scientists think this is how it happened. The same thing happens in the Baltic Sea today, on a small scale.',
       why: 'The Late Devonian extinction: the warm seas lose their oxygen, and the climate cools.',
       fact: 'In the Late Devonian about three quarters of all species died out, most of them in warm shallow seas.'
     },

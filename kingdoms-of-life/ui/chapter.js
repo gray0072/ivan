@@ -55,7 +55,8 @@ const ChapterUI = (() => {
       const arts = (prev.mols || []).filter((m) => MOLECULES[m] && MOLECULES[m].kind === 'artifact').map((m) => tr(MOLECULES[m].name));
       if (arts.length) html += '<p>' + tr('Blueprints you assembled before are in the Blueprint Book: {list}.', { list: arts.join(', ') }) + '</p>';
     }
-    html += '<p class="grey">' + tr('This chapter is still being built: you can explore its new map and its creatures. The land chemistry and the catastrophe come in the next versions.') + '</p>';
+    // session 11e: the chapter can be won and lost now; its atlas cards, goal line and balance come in 11f–11g
+    html += '<p class="grey">' + tr('This chapter is still being built: it can be won and lost, but its atlas cards, its goal line and its balance come in the next versions.') + '</p>';
     const start = () => { const k = pick.kingdom, df = pick.difficulty; pick = null; UI.closeAll(); Play.newGame(k, df, n); };
     return {
       html, cls: 'wide chapterWin', onOpen: Cards.drawPics,

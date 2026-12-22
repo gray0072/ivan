@@ -84,11 +84,14 @@ const Cheats = {
     GameEvents.emit('battleCheat', { result: res });
     return 'Cheat: the battle is won';
   },
-  // Shift+C: the catastrophe now (sim/chapter.js): the result follows
+  // Shift+C: the catastrophe now (sim/chapter.js): the result follows. Session 11e: while a pulse before the end is
+  // still to come (chapter 2), that pulse now
   catastrophe() {
     if (G.result) return 'The chapter is over';
     if (G.battle) return 'Finish the battle first';
     this.mark();
+    const np = nextPulse();
+    if (np && !np.last) { pulse(np.i + 1); return 'Cheat: the next pulse now'; }
     G.catDay = G.day;
     catastrophe();
     return 'Cheat: the catastrophe now';

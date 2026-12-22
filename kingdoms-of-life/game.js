@@ -14,7 +14,8 @@
 // way out; a hunter that swam up to a Leader in the night opens its forced battle; the week's start is one window
 // (the mutation of the week, ui/evolution.js); during a battle the taps, the keys and the frames go to ui/battle.js,
 // and a game loaded mid-battle goes back into it. Session 5b: a new game picks its mentor (ui/mentor.js: the hints
-// after every day, the tutorial line of the first days); "Await the catastrophe" lets the days pass and stops at a
+// after every day, the tutorial line of the first days; session 11e: a pulse of the catastrophe before its end shows on
+// the map and opens its window, showPulse); "Await the catastrophe" lets the days pass and stops at the next pulse or a
 // hunter's attack; on the catastrophe's day the ice spreads over the map (a tap skips it), then the window of the catastrophe opens, then the result
 // (ui/results.js), and End day becomes "Result"; a new atlas card or a settlement lost to the catastrophe is a toast.
 // Session 11b: a tap the realm rule refuses (sim/realms.js) draws the path to where the army stops with a red mark at
@@ -228,6 +229,8 @@ const Play = (() => {
     const r = window.endDay();
     Save.save();
     if (G.result) { showEnd(); return; }
+    // session 11e: a pulse of the catastrophe came tonight (chapter 2): its show on the map, then its window
+    if (r.pulse) { showPulse(r.pulse); return; }
     const parts = [];
     for (const k of STOCK_ATOMS) if (r.inc[k]) parts.push('+' + r.inc[k] + '&nbsp;' + Txt.atom(k));
     const made = r.made ? r.made.made : {}, mols = [];
@@ -253,11 +256,13 @@ const Play = (() => {
     stopWalk();
     UI.closeAll();
     skipping = true;
-    let raid = null;
+    let raid = null, pulse = null;
     try {
       while (!G.result) {
         const r = window.endDay();
         if (!r) break;
+        // session 11e: the wait ends at the next pulse of the catastrophe (chapter 2: "The reef dies")
+        if (r.pulse) { pulse = r.pulse; break; }
         raid = (r.hunters || []).find((e) => e.kind === 'raid' && e.lost);
         if (raid || pendingHunterAttack()) break;
       }
@@ -266,8 +271,20 @@ const Play = (() => {
     HUD.update();
     Render.invalidatePath();
     if (G.result) { showEnd(); return; }
-    UI.toast(tr('The wait stopped on day {n}: {cat} in {d} days.', { n: G.day, cat: tr(chapterData().cat.name).toLowerCase(), d: daysLeft() }), 'warn');
+    if (pulse) { showPulse(pulse); return; }
+    const np = nextPulse();
+    UI.toast(tr('The wait stopped on day {n}: {cat} in {d} days.', { n: G.day, cat: tr(np ? np.name : chapterData().cat.name).toLowerCase(), d: np ? np.left : daysLeft() }), 'warn');
     hunterAttack();
+  }
+
+  // session 11e: a pulse of the catastrophe before its end (sim/chapter.js pulse): its show on the map (shorter than the
+  // end's; a tap skips it), then its window (ui/results.js `pulse`): what changed, and the game goes on
+  function showPulse(rec) {
+    stopWalk();
+    UI.closeAll();
+    Render.reset();
+    HUD.update();
+    ResultsUI.catShow(() => { UI.open('pulse', { k: rec.k }); }, rec);
   }
 
   // the catastrophe came (sim/chapter.js): the ice spreads over the map (ResultsUI.catShow, a tap skips it), then the
@@ -331,7 +348,7 @@ const Play = (() => {
   function cheat(code) {
     const f = CHEATS[code];
     if (!f) return;
-    const was = !!G.result;
+    const was = !!G.result, pulsesSeen = (G.pulses || []).length;
     // Shift+1: chapter 1 from its start (the same kingdom and difficulty), marked as cheated
     // Shift+2 (session 11a): chapter 2 from its start, the same way
     const r = f === 'chapter1' ? (newGame(G.kingdom, G.difficulty, 1), Cheats.mark(), 'Cheat: chapter 1')
@@ -343,9 +360,10 @@ const Play = (() => {
     Save.save();
     if (!BattleUI.on) { HUD.update(); Render.reset(); }
     if (G.result && !was) showEnd();
+    else if (f === 'catastrophe' && (G.pulses || []).length > pulsesSeen) showPulse(G.pulses[G.pulses.length - 1]);
   }
 
-  return { start, newGame, continueGame, toStart, goTo, tap, longPress, endDay, awaitCat, showEnd, nextLeaderBtn, openTown, key, onFrame, arrive, showTile, hunterAttack, planTo,
+  return { start, newGame, continueGame, toStart, goTo, tap, longPress, endDay, awaitCat, showEnd, showPulse, nextLeaderBtn, openTown, key, onFrame, arrive, showTile, hunterAttack, planTo,
     get walking() { return walking; }, get skipping() { return skipping; } };
 })();
 
@@ -405,7 +423,8 @@ GameEvents.on('atlas', ({ card }) => AtlasUI.onCard(card));
 // the catastrophe's settlements lost: one line for all (docs/game-ui.md rule 11) that leads to who survived
 let catLost = 0;
 GameEvents.on('settlementLost', ({ why }) => {
-  if (why !== 'catastrophe') return;
+  // session 11e: a pulse before the end (G.after not set yet) says it in its own window, after its show: no toast
+  if (why !== 'catastrophe' || !G.after) return;
   if (!catLost++) setTimeout(() => { UI.toast(tr('The {cat} took {n} settlement.|The {cat} took {n} settlements.', { n: catLost, cat: tr(chapterData().cat.name).toLowerCase() }), 'warn', () => UI.open('catastrophe')); catLost = 0; }, 0);
 });
 

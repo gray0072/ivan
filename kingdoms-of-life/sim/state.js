@@ -116,7 +116,7 @@ function newGame({ kingdom, difficulty, chapter = 1, seed, fixedMap = false } = 
   G = {
     v: SAVE_VERSION, seed, rng: Rng.seed(seed),
     chapter, kingdom, difficulty: diff,
-    day: 1, catDay: 1 + ch.cat.days[diff], after: false,
+    day: 1, catDay: 1 + ch.cat.days[diff], after: false, pulse: 0, pulses: [],
     map: { w: md.w, h: md.h, b: [], seen: [] },
     objects: [], neutrals: [], leaders: [], sel: 0, colonies: [],
     stock: {}, o2: ch.o2Start, o2Week: { photo: 0, breath: 0 }, o2Last: null, lastDay: null,
@@ -202,6 +202,9 @@ function loadGame(obj) {
   if (G.bed === undefined) G.bed = bedOfMap(MAPS[CHAPTERS[G.chapter].map]);
   // session 11c: the CO₂ bar (a save of chapter 2 from 11a / 11b starts it now)
   if (G.co2 === undefined && CHAPTERS[G.chapter].co2Start !== undefined) G.co2 = CHAPTERS[G.chapter].co2Start;
+  // session 11e: the pulses of the catastrophe (a save from before: none came, or all of them once it came)
+  if (G.pulse === undefined) G.pulse = G.after ? (CHAPTERS[G.chapter].cat.pulses || [0]).length : 0;
+  if (!G.pulses) G.pulses = [];
   return G;
 }
 
