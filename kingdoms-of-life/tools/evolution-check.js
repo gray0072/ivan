@@ -14,9 +14,9 @@
 //     gives the same moves, a source is taken, a settlement is raided (lost to a strong hunter, kept against a weak
 //     one), a hunter next to a Leader attacks it (G.hunterAttack);
 //   - the mutation of the week from MUTATION_START_WEEK: a variant not yet open, half the DNA for that week only;
-//   - a careful player (CAREFUL below) on Medium, both kingdoms, several seeds, weeks 1–6: walks the map for real
+//   - a careful player (CAREFUL below) on Medium, the three kingdoms, several seeds, weeks 1–6: walks the map for real
 //     (beats the near guards, captures sources, picks up the DNA blueprint), builds the colony chain, opens the cold
-//     variant of level 1, founds a settlement in the Cold Sea, fights a hunter only when the estimate says victory and
+//     variant of level 1 (the Microworld: level 2), founds a settlement in the Cold Sea, fights a hunter only when the estimate says victory and
 //     otherwise keeps out of its way. It must never lose a battle to a hunter and must still hold its settlement
 //     at the end of week 6.
 // Usage: node kingdoms-of-life/tools/evolution-check.js [--quiet] [--seeds N]   — exits 1 on any failure.
@@ -205,6 +205,8 @@ const CAREFUL = `(() => {
   GameEvents.on('settlementLost', () => S.lost++);
   GameEvents.on('hunterRaid', (r) => { if (r.won) S.raidsWon++; });
   const CORE = ['garden', 'protein', 'genes'], ORDER = ['nest3', 'centre', 'garden', 'protein', 'genes'];
+  // the lowest level whose environment variant tolerates the cold (level 1; the Microworld's is level 2)
+  const CT = [1, 2, 3, 4, 5].find((t) => ADAPTATIONS[UNITS[devOf(t)].variants.env].tol === 'cold');
   const fight = (n) => {
     const hunter = n.hunter, r = startBattle(L(), n);
     if (!r.ok) return null;
@@ -251,7 +253,7 @@ const CAREFUL = `(() => {
     if (!t) t = ORDER.find((k) => canBuild(col, k).ok);
     if (t) build(col, t);
     // hire into the army when home: the settlers first (the cold level 1 variant), then the strongest
-    const tiers = G.evo[1].env ? [1, 3, 2] : [3, 2, 1];
+    const tiers = G.evo[CT].env ? [CT].concat([3, 2, 1].filter((t) => t !== CT)) : [3, 2, 1];
     for (const tier of tiers) { if (!col.b['nest' + tier]) continue; for (const nu of nestUnits(tier)) { const n = maxHire(col, tier, nu.v); if (n > 0) hire(col, tier, n, nu.v); } }
   }
   // is a tile on the way of a hunter the army cannot beat for sure
@@ -305,15 +307,15 @@ const CAREFUL = `(() => {
       return;
     }
     if (t[0] === 'home') { if (home() === 'there') goal++; return; }
-    if (t[0] === 'evolve') { if (G.evo[1].env) { goal++; return; } if (canEvolve(1, 'env').ok) evolve(1, 'env'); return; }
+    if (t[0] === 'evolve') { if (G.evo[CT].env) { goal++; return; } if (canEvolve(CT, 'env').ok) evolve(CT, 'env'); return; }
     if (t[0] === 'settle') {
       const s = objectById(t[1]);
       if (colonyAt(s.x, s.y)) { goal++; return; }
-      const cold = L().army.filter((x) => x.u === devOf(1) && x.v === 'env').reduce((a, x) => a + x.n, 0);
+      const cold = L().army.filter((x) => x.u === devOf(CT) && x.v === 'env').reduce((a, x) => a + x.n, 0);
       if (cold < SETTLE_MIN) { home(); return; }
       const gd = guardOf(s);
       if (gd) { if (walk(gd.x, gd.y) === 'there' && zoneAt(L().x, L().y) === gd) { if (sure(gd)) fight(gd); else home(); } return; }
-      if (walk(s.x, s.y) === 'there') { const r = settle(L(), L().army.map((x, i) => i).filter((i) => L().army[i].u === devOf(1) && L().army[i].v === 'env')); if (r.ok) S.settled++; }
+      if (walk(s.x, s.y) === 'there') { const r = settle(L(), L().army.map((x, i) => i).filter((i) => L().army[i].u === devOf(CT) && L().army[i].v === 'env')); if (r.ok) S.settled++; }
     }
   }
   for (let day = 1; day <= 42; day++) {
@@ -334,7 +336,7 @@ const CAREFUL = `(() => {
   return S;
 })()`;
 run(`var DEBUG = false, MAP_GUARDS = {}; for (const n of MAPS.ch1.neutrals) if (n.guards) MAP_GUARDS[n.id] = n.guards;`);
-for (const kingdom of ['arthropods', 'sea']) {
+for (const kingdom of ['arthropods', 'sea', 'micro']) {
   const rows = [];
   for (let seed = 1; seed <= SEEDS; seed++) {
     const c2 = load();

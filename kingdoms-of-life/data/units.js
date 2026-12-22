@@ -90,8 +90,8 @@ const UNITS = {
 
   // ───────────── Microworld (session 6) ─────────────
   bacterium: { kingdom: 'micro', tier: 1, form: 'base', dev: 'sulfurBacterium', name: 'Bacterium', era: [3500, 0], link: 'D', body: 'neutral', tol: ['stagnant'], o2: 0,
-    att: 2, def: 2, dmg: [1, 2], hp: 3, speed: 5, growth: 20, cost: { protein: 0.6, sugar: 0.6 }, shots: 0, traits: ['cheap'], shape: 'rod',
-    fact: 'Bacteria break dead matter back into atoms.' },
+    att: 2, def: 2, dmg: [1, 2], hp: 4, speed: 5, growth: 20, cost: { protein: 0.6, sugar: 0.6 }, shots: 0, traits: ['cheap', 'decomposer'], shape: 'rod',
+    fact: 'Bacteria are decomposers: they break down dead matter, so its atoms can feed new life.' },
   sulfurBacterium: { kingdom: 'micro', tier: 1, form: 'dev', base: 'bacterium', rel: 'group', name: 'Sulfur bacterium', era: [3500, 0], link: 1, body: 'acidic', tol: ['stagnant'], o2: 0,
     att: 3, def: 2, dmg: [1, 3], hp: 4, speed: 5, growth: 20, cost: { protein: 0.8, sugar: 0.8 }, shots: 0, traits: ['cheap'], shape: 'rod',
     variants: { env: 'deepDwelling', combat: 'camouflage' },
@@ -140,7 +140,7 @@ const UNITS = {
     fact: 'A sponge that built reefs of limestone.' },
   bacteriophage: { kingdom: 'wild', tier: 1, form: 'wild', name: 'Bacteriophage', era: [3500, 0], kinEra: true, link: null, body: 'neutral', tol: ['cold', 'depth', 'stagnant'], o2: 0,
     att: 3, def: 1, dmg: [1, 3], hp: 2, speed: 6, growth: 20, cost: { protein: 0.5, sugar: 0.5 }, shots: 0, traits: ['antiMicro'], shape: 'virus',
-    fact: 'A virus that attacks bacteria. It cannot live without a cell.' },
+    fact: 'A virus that attacks bacteria. On its own it is not alive: it needs a cell to make copies of itself.' },
   greatAnomalocaris: { kingdom: 'wild', tier: 5, form: 'wild', boss: true, name: 'Great Anomalocaris', era: [520, 499], link: 4, body: 'neutral', tol: [], o2: 0,
     att: 22, def: 18, dmg: [30, 50], hp: 900, speed: 8, growth: 0, cost: { protein: 60, sugar: 40 }, shots: 0, traits: ['doubleStrike', 'lunge'], shape: 'shrimp',
     fact: 'The Master of the Era: an Anomalocaris bigger than any other.' }

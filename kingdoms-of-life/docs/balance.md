@@ -52,6 +52,30 @@ Written by `node kingdoms-of-life/tools/battle-check.js --md`: the starting army
 | sea | boss | equator | 1 greatAnomalocaris | 0 % | 100 % | 2.0 | 4.00 | very strong |
 | sea | hunter1 | hunter | 6 seaScorpion | 0 % | 100 % | 4.6 | 1.27 | stronger |
 | sea | hunter2 | hunter | 14 jellyfish | 100 % | 88 % | 5.1 | 0.95 | equal |
+| micro | gLime | near | 5 jellyfish | 100 % | 6 % | 2.0 | 0.61 | weaker |
+| micro | gUp | near | 10 hallucigenia | 100 % | 6 % | 1.9 | 0.53 | weaker |
+| micro | gCold1 | near | 10 hallucigenia | 100 % | 6 % | 1.9 | 0.55 | weaker |
+| micro | gChitin | near | 6 jellyfish | 100 % | 24 % | 2.0 | 0.50 | weaker |
+| micro | gMud2 | near | 15 bacteriophage | 98 % | 50 % | 2.0 | 0.94 | equal |
+| micro | gAdren | near | 12 hallucigenia | 100 % | 8 % | 1.7 | 0.57 | weaker |
+| micro | gNitro | middle | 6 wiwaxia | 100 % | 6 % | 2.0 | 0.58 | weaker |
+| micro | gVitA | middle | 7 wiwaxia | 100 % | 9 % | 2.2 | 0.67 | weaker |
+| micro | gReef | middle | 3 stromatoporoid | 100 % | 22 % | 5.2 | 0.78 | weaker |
+| micro | gCold2 | middle | 8 jellyfish | 100 % | 38 % | 2.9 | 0.69 | weaker |
+| micro | gMud1 | middle | 8 wiwaxia | 100 % | 13 % | 3.0 | 0.78 | weaker |
+| micro | gDna | middle | 2 stromatoporoid | 100 % | 8 % | 3.8 | 0.72 | weaker |
+| micro | gPhos | far | 8 seaScorpion | 0 % | 100 % | 3.0 | 1.97 | stronger |
+| micro | gDepths1 | far | 6 seaScorpion | 0 % | 100 % | 4.0 | 1.43 | stronger |
+| micro | gH2s | far | 18 wiwaxia | 0 % | 100 % | 4.1 | 1.11 | equal |
+| micro | gSmokers | far | 15 chasmataspis | 3 % | 100 % | 4.5 | 1.08 | equal |
+| micro | gPeroxide | far | 25 jellyfish | 0 % | 100 % | 2.0 | 1.91 | stronger |
+| micro | gCreatine | far | 10 seaScorpion | 0 % | 100 % | 2.8 | 2.48 | very strong |
+| micro | gDepths2 | far | 4 orthoceras | 0 % | 100 % | 3.0 | 2.25 | very strong |
+| micro | gEq1 | equator | 6 anomalocaris | 0 % | 100 % | 1.1 | 2.74 | very strong |
+| micro | gEq2 | equator | 3 pentecopterus | 0 % | 100 % | 1.8 | 3.75 | very strong |
+| micro | boss | equator | 1 greatAnomalocaris | 0 % | 100 % | 1.7 | 6.99 | very strong |
+| micro | hunter1 | hunter | 20 conodont | 100 % | 42 % | 2.3 | 0.82 | weaker |
+| micro | hunter2 | hunter | 14 jellyfish | 15 % | 99 % | 5.6 | 1.05 | equal |
 
 <!-- bot -->
 
@@ -67,24 +91,36 @@ Written by `node kingdoms-of-life/tools/bot.js --md` (24 seeds a row). good: a c
 | good | sea | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 7 / 0 | cold+depths+smokers ×24 |
 | good | sea | medium | 67 % | 0.7 | 2.7 / 3 | 7 | 2.7 (0) | 9 / 0 | cold+depths+smokers ×16, cold+depths ×8 |
 | good | sea | hard | 63 % | 0.6 | 2.6 / 3 | 7 | 2.6 (0) | 8.3 / 0.2 | cold+depths+smokers ×14, cold+depths ×9 |
+| good | micro | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 7.1 / 0 | cold+depths+smokers ×24 |
+| good | micro | medium | 75 % | 0.8 | 2.8 / 3 | 8 | 3 (0) | 8.1 / 0.1 | cold+depths+smokers ×16, cold+smokers ×3 |
+| good | micro | hard | 33 % | 0.5 | 2.2 / 3 | 8 | 2.5 (0.3) | 6.7 / 0 | cold+smokers ×8, cold ×6 |
 | decent | arthropods | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 8.1 / 0 | cold+depths+smokers ×23, cold+depths+mud ×1 |
 | decent | arthropods | medium | 17 % | 0.2 | 1.8 / 3 | 7 | 2.5 (0.2) | 8.4 / 0 | cold ×9, cold+smokers ×5 |
 | decent | arthropods | hard | 8 % | 0.1 | 2 / 3 | 7 | 2.6 (0.5) | 8.5 / 0.3 | cold+depths ×15, cold+smokers ×6 |
 | decent | sea | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 8 / 0 | cold+depths+smokers ×24 |
 | decent | sea | medium | 33 % | 0.4 | 2.2 / 3 | 7 | 2.5 (0) | 8.1 / 0.3 | cold+depths ×8, cold+depths+smokers ×7 |
 | decent | sea | hard | 4 % | 0 | 1.6 / 3 | 7 | 2.1 (0.3) | 8.2 / 0 | cold ×10, cold+smokers ×7 |
+| decent | micro | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 9.2 / 0 | depths+cold+mud ×9, cold+depths+smokers ×8 |
+| decent | micro | medium | 29 % | 0.3 | 2.3 / 3 | 7 | 2.5 (0.3) | 8.7 / 0 | cold+depths ×17, cold+depths+smokers ×7 |
+| decent | micro | hard | 17 % | 0.2 | 1.7 / 3 | 7 | 2.3 (0.6) | 8.3 / 0 | cold ×12, cold+depths ×8 |
 | lazy | arthropods | easy | 0 % | 0 | 0 / 2 | 4 | 0 (0) | 5 / 0 | none ×24 |
 | lazy | arthropods | medium | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 5 / 0 | none ×24 |
 | lazy | arthropods | hard | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4.8 / 0 | none ×24 |
 | lazy | sea | easy | 0 % | 0 | 1 / 2 | 4 | 1 (0) | 7 / 0 | depths ×24 |
 | lazy | sea | medium | 0 % | 0 | 0.5 / 3 | 7 | 1 (0.4) | 6.7 / 0.3 | none ×12, depths ×12 |
 | lazy | sea | hard | 0 % | 0 | 0.7 / 3 | 7 | 0.9 (0.2) | 6.2 / 0 | depths ×17, none ×7 |
+| lazy | micro | easy | 0 % | 0 | 0 / 2 | 4 | 0 (0) | 5.1 / 0 | none ×24 |
+| lazy | micro | medium | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 5 / 0 | none ×24 |
+| lazy | micro | hard | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4.8 / 0.1 | none ×24 |
 | passive | arthropods | easy | 0 % | 0 | 0 / 2 | 5 | 0 (0) | 4 / 0 | none ×24 |
 | passive | arthropods | medium | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4 / 0 | none ×24 |
 | passive | arthropods | hard | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4 / 0 | none ×24 |
 | passive | sea | easy | 0 % | 0 | 0 / 2 | 5 | 0 (0) | 4 / 0 | none ×24 |
 | passive | sea | medium | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4 / 0.3 | none ×24 |
 | passive | sea | hard | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4 / 0 | none ×24 |
+| passive | micro | easy | 0 % | 0 | 0 / 2 | 5 | 0 (0) | 4 / 0 | none ×24 |
+| passive | micro | medium | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4 / 0 | none ×24 |
+| passive | micro | hard | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4 / 0 | none ×24 |
 
 - Out of its range: good arthropods hard: win 13 % (the goal: 25 %–50 %)
 - Out of its range: good sea medium: win 67 % (the goal: 70 %–90 %)
@@ -124,3 +160,18 @@ The checks moved with the data: `tools/evolution-check.js`'s hunter test now rem
 Earlier (session 5b) the bot won only Easy: its first settlement came on days 22 to 30, and changes tried one by one with `--tweak` (costs, growth, stock, guards, neutral growth, hunters) did not win Medium alone.
 
 Where it landed (24 seeds a row, the table above): Easy is won always by good and decent (2 stars); Medium by good on 75 % (arthropods) and 67 % (sea) of the seeds, by decent on 17 % and 33 %; Hard by good on 13 % (arthropods) and 63 % (sea). The NOTE lines are a few seeds off their ranges. Open questions for a play test: the kingdoms differ on Hard (not yet clear why: the arthropods' bot more often ends with cold + depths and misses the vents), and a won Medium usually has 1 star (2 need the Muddy Floor too, 3 the Master of the Era, which the bot never fights).
+
+### What changed in session 6b (the Microworld) and why
+
+The other two kingdoms' rows did not move (the same numbers as in session 6a). The changes below touch only the Microworld, or the rules it brought in.
+
+| What | Where | Old | New | Why |
+|---|---|---|---|---|
+| The second hunter of Medium and Hard | `CHAPTERS[1].hunters` | 6 sea scorpions for every kingdom | `notFor: ['micro']`: the Microworld meets the jellyfish and the hallucigenia instead | it raided every Microworld settlement in the depths; the good bot won 0 % of Medium |
+| Bacterium Health | `UNITS.bacterium.hp` | 3 | 4 | the tier 1 garrison lost every small fight; with the hunter change alone Medium was 58 %, Hard 33 % |
+| Stromatolite spawn | `SPAWN_ROUNDS` | every round | the first 3 rounds | two immobile armies spawned bacteria for ever: 36 stalls in the random battles (more than 1 %) |
+| Division (+10 % of the lost back each round, levels 1–2) | `beginRound` | the Leader's army only | every Microworld stack, with or without a Leader | a garrison of level 1 creatures must be able to hold a settlement |
+
+Tried with `--tweak` (good bot, Microworld, Medium / Hard): the hunter change alone 58 % / 33 %; with bacterium Health 4 75 % / 33 % (chosen); with also sulfur bacteria Defence 3 and Health 5 92 % / 46 % (too easy on Medium); only stat boosts with the sea scorpion hunter kept 0 %.
+
+Where it landed: good 100 / 75 / 33 %, decent 100 / 29 / 17 %, lazy and passive 0 %. The battle-check curve: near 0.60, middle 0.70, far 1.67, equator 4.16 (rising). The Muddy Floor's 15 bacteriophages (a virus deals ×2 to the Microworld) cost the Microworld about 70 % of its army, but it still wins: a lesson that some fights are better left alone.

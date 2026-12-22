@@ -24,7 +24,7 @@ const KINGDOMS = {
   },
   micro: {
     name: 'Microworld', chapter: 1, color: '#c77dff', emblem: 'cell',
-    trait: { name: 'Division', text: 'at the start of a round, stacks of levels 1–2 bring back 10 % of those lost in this battle', regrowTiers: [1, 2], regrow: 0.1 },
+    trait: { name: 'Division', text: 'each round, stacks of levels 1–2 bring back 10 % of those they lost', regrowTiers: [1, 2], regrow: 0.1 },
     style: 'A swarm: cheap, many, no need for planet O₂',
     instincts: ['growthBurst', 'cyst', 'acidBurst'],
     leaderNames: ['Cilia', 'Flagella', 'Vacuola', 'Plasma', 'Spora', 'Nucleo', 'Mitto', 'Ribo']

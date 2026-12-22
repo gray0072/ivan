@@ -82,8 +82,9 @@ function newGame({ kingdom, difficulty, chapter = 1, seed } = {}) {
     G.neutrals.push({ id: n.id, x: n.x, y: n.y, army: neutralArmy(n, kingdom, D.neutral), hunter: false, active: true,
       guards: n.guards || null, boss: !!n.boss, path: [] });
   }
-  // hunters: the chapter's list without the player's kingdom, as many as the difficulty says; they wait until week 2
-  const hunters = ch.hunters.filter((h) => UNITS[h.u].kingdom !== kingdom).slice(0, D.hunters);
+  // hunters: the chapter's list without the player's kingdom (nor those that do not hunt it: `notFor`), as many as the
+  // difficulty says; they wait until week 2
+  const hunters = ch.hunters.filter((h) => UNITS[h.u].kingdom !== kingdom && !(h.notFor || []).includes(kingdom)).slice(0, D.hunters);
   hunters.forEach((h, i) => {
     const p = md.hunterSpawns[i % md.hunterSpawns.length];
     G.neutrals.push({ id: 'hunter' + (i + 1), x: p.x, y: p.y, army: [makeStack(h.u, Math.max(1, Math.round(h.n * D.neutral)))],

@@ -5,7 +5,9 @@
 // a biome the Leader swims into; a fossil studied; a concept the moment it first works (photosynthesis on the first
 // night the Algae Garden makes sugar, the cycle of matter at the first Marine Snow, adaptation at the first
 // environment variant or settlement, acids and bases / food chains / respiration in a battle — sim/battle.js, the
-// mutations at the first mutation of the week — sim/evolution.js); the catastrophe's card when it comes. G.atlas holds
+// mutations at the first mutation of the week — sim/evolution.js; the Microworld's: Cells with its first creature,
+// Chemosynthesis with the sulfur bacterium or the Vent Bacteria, the virus with a bacteriophage, Microorganisms at the
+// first Division, Decomposers at a won battle where bacteria broke the snow down); the catastrophe's card. G.atlas holds
 // { cardId: day }, G.atlasNew the cards not looked at yet. The cards a game starts with (its own creatures, C H O, the
 // capital's biome) are open but not "new". The progress (sim/save.js Progress) keeps the cards of every game.
 // No DOM: emits `atlas {card}`. Used by sim/battle.js, sim/evolution.js, sim/state.js (atlasStart), ui/atlas.js, the tools.
@@ -40,9 +42,20 @@ function atlasOfChapter(ch = 1) {
 }
 
 // the events that open cards
-GameEvents.on('battleStart', ({ battle }) => { for (const s of battle.stacks) atlasOpen('u:' + s.u); });
-GameEvents.on('hired', ({ unit }) => atlasOpen('u:' + unit));
-GameEvents.on('evolved', ({ unit, kind }) => { atlasOpen('u:' + unit); if (kind === 'env') atlasOpen('adaptation'); });
+// a creature met: its card; the Microworld's concepts (cells, chemosynthesis, the virus) open with their creatures
+function atlasMeet(u) {
+  atlasOpen('u:' + u);
+  const U = UNITS[u];
+  if (!U) return;
+  if (U.kingdom === 'micro') atlasOpen('cells');
+  if (u === 'sulfurBacterium') atlasOpen('chemosynthesis');
+  if (U.traits.includes('antiMicro')) atlasOpen('virus');
+}
+GameEvents.on('battleStart', ({ battle }) => { for (const s of battle.stacks) atlasMeet(s.u); });
+GameEvents.on('battleNote', ({ what }) => { if (what === 'division') atlasOpen('microbes'); });
+GameEvents.on('hired', ({ unit }) => atlasMeet(unit));
+GameEvents.on('evolved', ({ unit, kind }) => { atlasMeet(unit); if (kind === 'env') atlasOpen('adaptation'); });
+GameEvents.on('built', ({ key }) => { if (key === 'ventBacteria') atlasOpen('chemosynthesis'); });
 GameEvents.on('assembled', ({ mol }) => atlasOpen('m:' + mol));
 GameEvents.on('captured', ({ obj }) => { atlasOpen('a:' + obj.atom); for (const k in obj.extra || {}) atlasOpen('a:' + k); });
 GameEvents.on('visited', ({ res }) => {

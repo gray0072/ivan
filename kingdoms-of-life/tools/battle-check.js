@@ -8,17 +8,20 @@
 //      alkaline, Formic acid makes its strikes acidic in the first round only), the food chain × 1.25 one link down and
 //      only from week FOOD_CHAIN_WEEK (never with decomposers), chitin against shots, the forecast's range holding
 //      every real roll, damage symmetry (two equal stacks deal each other the same forecast);
-//   2. thousands of seeded battles of random armies (both kingdoms, wild creatures, variants, Leaders with molecules
+//   2. thousands of seeded battles of random armies (the three kingdoms, wild creatures, variants, Leaders with molecules
 //      and skills, every biome): no exception, every battle ends, no count below 0 or above its start, every turn the
 //      AI gives is accepted;
 //   3. the auto battle (autoTurn one turn at a time, saved to JSON and loaded again on the way) and the quick battle
 //      (quickResolve) give the very same result on the same seed;
-//   4. the instincts: each works, costs its Sugar (ATP one less), once a round, refuses with its figure;
+//   4. the instincts: each works, costs its Sugar (ATP one less), once a round, refuses with its figure; the
+//      Microworld's traits: the virus × 2 on cells, an amoeba eating a weak stack whole, a cyst (no harm, the forecast
+//      says so), Division also in a garrison, Stentor growing back, a stromatolite's bacteria (first rounds only, not
+//      part of the army nor of its losses), decomposers' Marine Snow, a stromatolite's daily Sugar, their atlas cards;
 //   5. the end: experience = the beaten's Health ÷ EXP_DIV, Marine Snow on the tile, Hydrogen peroxide's revive, the
 //      guard gone and its object walkable; a defeat sends the Leader home without an army and leaves the survivors;
 //      a much weaker neutral flees, never in the first battle of a game;
 //   6. the balance of chapter 1: the starting army (Leader level 1, 20 tier-1 + 8 tier-2) against every neutral of
-//      the map on Medium, for both kingdoms (wins, losses, rounds, the strength word), the weakest guard near the
+//      the map on Medium, for the three kingdoms (wins, losses, rounds, the strength word), the weakest guard near the
 //      capital beaten without absurd losses, the guards getting stronger from near to middle to far, and the way to
 //      the Upwelling and the DNA link blueprint (beat the Upwelling's guard, hire the Nests, beat the DNA guard).
 // Prints a short table and exits 1 on a failure. Run it after changing a creature, a neutral, the damage rules or
@@ -35,6 +38,7 @@ const say = (s) => { if (!QUIET) console.log(s); };
 
 const ctx = load();
 const run = (code) => ctx.run(code);
+const KS = ['arthropods', 'sea', 'micro'];   // the playable kingdoms of chapter 1
 
 // ── 1. the rules ──
 run(`newGame({ kingdom: 'arthropods', difficulty: 'medium', seed: 7 }); true`);
@@ -126,7 +130,7 @@ say(`random battles: ${N} ended, ${fuzz.wins} won by the left side, ${fuzz.stall
 // ── 3. auto battle = quick battle, with a save and a load on the way ──
 const same = run(`(() => {
   const out = { n: 0, diff: [] };
-  for (const kingdom of ['arthropods', 'sea']) for (const id of ['gLime', 'gUp', 'gDna', 'gReef', 'gNitro', 'gCold2', 'gPhos']) for (let seed = 1; seed <= 6; seed++) {
+  for (const kingdom of ['arthropods', 'sea', 'micro']) for (const id of ['gLime', 'gUp', 'gDna', 'gReef', 'gNitro', 'gCold2', 'gPhos']) for (let seed = 1; seed <= 6; seed++) {
     newGame({ kingdom, difficulty: 'medium', seed });
     const l = selLeader(), n = G.neutrals.find((x) => x.id === id);
     l.x = n.x - 1; l.y = n.y;
@@ -210,6 +214,94 @@ const ins = run(`(() => {
 for (const [name, got, want] of ins) ok(String(got) === String(want), `instinct "${name}": got ${got}, want ${want}`);
 say(`instincts: ${ins.length} checks`);
 
+// ── 4b. the Microworld's traits (session 6b) ──
+const micro = run(`(() => {
+  const out = [];
+  const t = (name, a, b) => out.push([name, a, b]);
+  newGame({ kingdom: 'micro', difficulty: 'medium', seed: 4 });
+  const mk = (u, n, side, id) => battleStack({ u, v: null, n }, side, id, null, [], 0);
+  const B0 = () => ({ round: 2, food: true, lead: null, silt: 0, stacks: [], obstacles: [], rng: 5, learned: {}, silent: true, queue: [], waitQ: [] });
+  // the virus: a bacteriophage hits Microworld × ANTI_MICRO_MULT, others × 1
+  let B = B0();
+  const ph = mk('bacteriophage', 10, 'n', 'v'), bac = mk('bacterium', 10, 'p', 'b'), tri = mk('trilobite', 10, 'p', 't');
+  t('virus on a cell', hitMults(B, ph, bac).map((m) => m.k + m.x).join(), 'virus' + ANTI_MICRO_MULT);
+  t('virus on an animal', hitMults(B, ph, tri).length, 0);
+  // eats whole: an amoeba on a stack below half its Health × EAT_WHOLE_MULT
+  const am = mk('amoeba', 5, 'p', 'a'), prey = mk('hallucigenia', 10, 'n', 'h');
+  t('a whole stack is not eaten whole', hitMults(B, am, prey).some((m) => m.k === 'eat'), false);
+  prey.n = 4;
+  t('a weak stack is eaten whole', hitMults(B, am, prey).find((m) => m.k === 'eat').x, EAT_WHOLE_MULT);
+  // a cyst: the forecast says no harm, a strike does none, it does not strike back
+  prey.cyst = true;
+  const f = strikeForecast(B, am, prey);
+  t('cyst forecast', f.dmg.max + ' ' + f.dmg.mult[0].k + ' ' + f.ret, '0 cyst null');
+  t('cyst strike', strikeOnce(B, am, prey, 'strike').dmg, 0);
+  prey.cyst = false;
+  // Division: a level-1–2 Microworld stack brings back a share of its lost at a round's start, also with no Leader
+  // (a garrison) — and a level-3 one does not
+  B = makeBattle({ army: [{ u: 'bacterium', n: 40 }, { u: 'amoeba', n: 6 }], lead: null, enemy: [{ u: 'hallucigenia', n: 10 }], x: 1, y: 1, biome: 'shallows', cond: [], food: false, seed: 3, silent: true });
+  const b1 = B.stacks.find((s) => s.u === 'bacterium'), a1 = B.stacks.find((s) => s.u === 'amoeba');
+  b1.n = 20; a1.n = 3;
+  beginRound(B);
+  t('division without a Leader', b1.n, 20 + Math.floor(20 * KINGDOMS.micro.trait.regrow));
+  t('no division on level 3', a1.n, 3);
+  // Stentor: at the start of its turn it heals REGROW_SHARE of the Health it lost (at least 1)
+  B = makeBattle({ army: [{ u: 'stentor', n: 10 }], lead: null, enemy: [{ u: 'hallucigenia', n: 10 }], x: 1, y: 1, biome: 'shallows', cond: [], food: false, seed: 3, silent: true });
+  const st = B.stacks.find((s) => s.u === 'stentor');
+  st.n = 6; st.hurt = 0;
+  const lostHp = stackHealth0(st) - stackHealth(st);
+  startTurn(B, st);
+  t('Stentor grows back', stackHealth0(st) - stackHealth(st), lostHp - Math.round(REGROW_SHARE * lostHp));
+  // a stromatolite sends out bacteria in the first SPAWN_ROUNDS rounds; they fight but do not join the army
+  newGame({ kingdom: 'micro', difficulty: 'medium', seed: 4 });
+  let l = selLeader(), n = G.neutrals.find((x) => x.id === 'gUp');
+  l.army = [makeStack('stromatolite', 2, null), makeStack('bacterium', 20, null)];
+  l.x = n.x - 1; l.y = n.y;
+  startBattle(l, n);
+  B = G.battle;
+  const sm = B.stacks.find((s) => s.u === 'stromatolite');
+  B.round = 1; startTurn(B, sm);
+  const sp = B.stacks.find((s) => s.spawnOf === sm.id);
+  t('spawned', sp && sp.n + ' ' + sp.side + ' ' + hexDist(sp, sm), SPAWN_PER * 2 + ' p 1');
+  startTurn(B, sm);
+  t('spawned joins its stack', sp.n, SPAWN_PER * 4);
+  B.round = SPAWN_ROUNDS + 1; startTurn(B, sm);
+  t('no spawning after the first rounds', sp.n, SPAWN_PER * 4);
+  sp.n = 1;
+  const res = quickResolve();
+  t('the spawned are no army and no losses', res.won + ' ' + l.army.map((s) => s.u).join('+') + ' ' + res.losses.p.some((e) => e.u === 'bacterium' && e.n > 20), 'true stromatolite+bacterium false');
+  // decomposers: live bacteria of the winning army make the Marine Snow × DECOMPOSER_SNOW_MULT
+  t('decomposers', res.decomposers, true);
+  const snowOf = (u) => {
+    newGame({ kingdom: 'micro', difficulty: 'medium', seed: 4 });
+    const l = selLeader(), n = G.neutrals.find((x) => x.id === 'gUp');
+    l.army = [makeStack(u, 60, null)]; l.x = n.x - 1; l.y = n.y;
+    startBattle(l, n);
+    G.battle.stacks.filter((s) => s.side === 'n').forEach((s) => { s.n = 0; });
+    G.battle.stacks.filter((s) => s.side === 'n').forEach((s) => { s.n0 = 10; });
+    G.battle.over = { won: true };
+    return endBattle();
+  };
+  const withD = snowOf('bacterium'), without = snowOf('sulfurBacterium');
+  t('the snow with decomposers', withD.snow.C + ' ' + withD.decomposers, Math.round(without.snow.C / SNOW_SHARE * SNOW_SHARE * DECOMPOSER_SNOW_MULT) + ' true');
+  snowOf('bacterium');
+  t('decomposers open their card', !!G.atlas.decomposers, true);
+  // a stromatolite in a Leader's army makes Sugar each day
+  newGame({ kingdom: 'micro', difficulty: 'medium', seed: 4 });
+  selLeader().army.push(makeStack('stromatolite', 3, null));
+  const s0 = G.stock.sugar, made = planProcesses(G.stock).made.sugar || 0;
+  const day = endDay();
+  t('stromatolites make Sugar', day.sugar + ' ' + (G.stock.sugar - s0 - made >= 3 * SUGAR_DAILY), 3 * SUGAR_DAILY + ' true');
+  // the atlas: Cells with a Microworld creature, the virus with a bacteriophage
+  newGame({ kingdom: 'arthropods', difficulty: 'medium', seed: 4 });
+  l = selLeader(); n = G.neutrals.find((x) => x.id === 'gMud2'); l.x = n.x - 1; l.y = n.y;
+  startBattle(l, n); quickResolve();
+  t('the virus card', !!G.atlas.virus, true);
+  return out;
+})()`);
+for (const [name, got, want] of micro) ok(String(got) === String(want), `Microworld "${name}": got ${got}, want ${want}`);
+say(`the Microworld's traits: ${micro.length} checks`);
+
 // ── 5. the end of a battle ──
 const end = run(`(() => {
   const out = [];
@@ -263,7 +355,7 @@ say(`the end of a battle: ${end.length} checks`);
 const RUNS = 60;
 const table = run(`(() => {
   const rows = [];
-  for (const kingdom of ['arthropods', 'sea']) {
+  for (const kingdom of ${JSON.stringify(KS)}) {
     newGame({ kingdom, difficulty: 'medium', seed: 1 });
     const save0 = JSON.stringify(G);
     for (const n0 of G.neutrals.slice()) {
@@ -304,7 +396,7 @@ if (!QUIET) {
   console.log('kingdom     neutral     group    army                          win    losses  rounds  ratio  word');
   for (const r of table) console.log(`${r.kingdom.padEnd(11)} ${r.id.padEnd(11)} ${groupOf(r.id).padEnd(8)} ${r.army.padEnd(29)} ${pct(r.win).padStart(5)}  ${pct(r.loss).padStart(6)}  ${r.rounds.toFixed(1).padStart(6)}  ${r.ratio.toFixed(2).padStart(5)}  ${r.word}`);
 }
-for (const kingdom of ['arthropods', 'sea']) {
+for (const kingdom of KS) {
   const rows = table.filter((r) => r.kingdom === kingdom), by = (id) => rows.find((r) => r.id === id);
   // the weakest guard near the capital: beaten every time, without absurd losses
   const weakest = rows.filter((r) => GROUPS.near.includes(r.id)).sort((a, b) => a.ratio - b.ratio)[0];
@@ -322,10 +414,10 @@ for (const kingdom of ['arthropods', 'sea']) {
 }
 
 // the way to the Upwelling and the DNA link: beat the Upwelling's guard on day 1, hire what the Nests hold, beat the
-// DNA guard; on every seed of both kingdoms on Medium
+// DNA guard; on every seed of the three kingdoms on Medium
 const way = run(`(() => {
   const out = [];
-  for (const kingdom of ['arthropods', 'sea']) for (let seed = 1; seed <= 20; seed++) {
+  for (const kingdom of ${JSON.stringify(KS)}) for (let seed = 1; seed <= 20; seed++) {
     newGame({ kingdom, difficulty: 'medium', seed });
     const l = selLeader(), col = capital();
     const fight = (id) => { const n = G.neutrals.find((x) => x.id === id); l.x = n.x - 1; l.y = n.y; startBattle(l, n); return quickResolve(); };
@@ -337,7 +429,7 @@ const way = run(`(() => {
   }
   return out;
 })()`);
-for (const kingdom of ['arthropods', 'sea']) {
+for (const kingdom of KS) {
   const w = way.filter((x) => x.kingdom === kingdom), up = w.filter((x) => x.up).length, dna = w.filter((x) => x.dna).length;
   ok(up === w.length, `${kingdom}: the Upwelling's guard beaten on ${up} of ${w.length} seeds`);
   ok(dna >= w.length * 0.9, `${kingdom}: then the DNA guard beaten on ${dna} of ${w.length} seeds (at least 90 %)`);

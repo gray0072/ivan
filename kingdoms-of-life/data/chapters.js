@@ -5,8 +5,9 @@
 // catastrophe (`cat`: its name, the HUD's icon, the days before it by difficulty, how each biome changes —
 // `changes[biome]` = the conditions after, null when the biome vanishes), K (biomes with life needed by difficulty), the
 // planet O₂ at the start, the Master of the Era (a unit of data/units.js, its lair is on the map), the hunters (units;
-// those of the player's kingdom are skipped, DIFFICULTY.hunters of the rest come out from HUNTER_START_WEEK), the
-// kingdoms that can be played, and the extinction fact of the result screen. Chapters 2–6 come after the prototype.
+// those of the player's kingdom or `notFor` it are skipped, DIFFICULTY.hunters of the rest come out from
+// HUNTER_START_WEEK), the kingdoms that can be played, and the extinction fact of the result screen. Chapters 2–6 come
+// after the prototype.
 // Used by sim/state.js (newGame), sim/chapter.js (session 5), the HUD and the tools.
 
 const CHAPTERS = {
@@ -21,7 +22,8 @@ const CHAPTERS = {
     K: { easy: 2, medium: 3, hard: 3 },
     o2Start: 11,
     boss: 'greatAnomalocaris',
-    hunters: [{ u: 'conodont', n: 20 }, { u: 'seaScorpion', n: 6 }, { u: 'jellyfish', n: 14 }, { u: 'hallucigenia', n: 22 }],
+    // sea scorpions hunted animals, not microbes (and 6 of them beat any Microworld garrison of the depths: session 6b)
+    hunters: [{ u: 'conodont', n: 20 }, { u: 'seaScorpion', n: 6, notFor: ['micro'] }, { u: 'jellyfish', n: 14 }, { u: 'hallucigenia', n: 22 }],
     kingdoms: ['arthropods', 'sea', 'micro']
   }
 };

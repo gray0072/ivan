@@ -73,7 +73,8 @@ function acidStrike(B, a, opts) {
   return !!(opts && opts.acid) || (a && a.body === 'acidic') || (a && a.side === 'p' && B.round === 1 && B.lead && B.lead.acid1);
 }
 
-// the multipliers of a strike → [{ k, why, x }] (k: 'ph' | 'food' | 'chitin' | 'near' | 'silt' | 'virus' | 'eat')
+// the multipliers of a strike → [{ k, why, x }] (k: 'ph' | 'food' | 'chitin' | 'near' | 'silt' | 'virus' | 'eat';
+// damage() adds 'cyst' × 0 for a target in a cyst)
 function hitMults(B, a, t, opts = {}) {
   const out = [];
   const acid = acidStrike(B, a, opts), aBody = opts.acid ? 'acidic' : a.body;
@@ -107,6 +108,8 @@ function killsBy(t, dmg) {
 // the forecast of a strike → { min, max, kills: [a, b], mult }. opts: { shot, acid, n (the attacker's count), flat
 // (an instinct's damage instead of the creatures') }
 function damage(B, a, t, opts = {}) {
+  // a stack in a cyst takes no harm until its next turn (the Cyst instinct): the forecast says so
+  if (t.cyst) return { min: 0, max: 0, kills: [0, 0], mult: [{ k: 'cyst', why: 'a cyst cannot be harmed', x: 0 }] };
   const mult = hitMults(B, a, t, opts);
   const m = mult.reduce((p, e) => p * e.x, 1);
   let min, max;

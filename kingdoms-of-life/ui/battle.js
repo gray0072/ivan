@@ -401,7 +401,9 @@ const BATTLE_FACTS = {
   'a base neutralises the acid': 'A base neutralises an acid: together they make water and a salt.',
   'a base quenches the acid': 'A base neutralises an acid: together they make water and a salt.',
   food: 'A food chain: algae → grazers → predators. A predator is stronger against the link below it.',
-  respiration: 'Muscles get their energy from cellular respiration: sugar + oxygen → carbon dioxide + water.'
+  respiration: 'Muscles get their energy from cellular respiration: sugar + oxygen → carbon dioxide + water.',
+  virus: 'A virus is not alive on its own: it gets into a cell and makes it build new viruses.',
+  decomposers: 'Bacteria are decomposers: they break down the dead, and more of their atoms come back.'
 };
 UI.views.battleResult = ({ res, quick }) => {
   const lost = (list) => list.length ? list.map((e) => Txt.unit(e.u) + ' ×' + e.n).join(', ') : tr('nobody');
@@ -415,9 +417,11 @@ UI.views.battleResult = ({ res, quick }) => {
     '<tr><td>' + (res.won ? tr('Beaten') : tr('They lost')) + '</td><td>' + lost(res.losses.n) + '</td></tr>';
   if (res.revived) html += '<tr><td>' + tr('Came back') + '</td><td class="ok">' + tr('{n} revived by Hydrogen peroxide', { n: res.revived }) + '</td></tr>';
   if (res.exp) html += '<tr><td>' + tr('Experience') + '</td><td class="ok">+' + res.exp + (res.level ? ' · ' + tr('a new level!') : '') + '</td></tr>';
-  if (res.snow) html += '<tr><td>' + tr('Marine Snow') + '</td><td>' + Txt.atoms(res.snow) + ' · ' + tr('sank here: gather it') + '</td></tr>';
+  if (res.snow) html += '<tr><td>' + tr('Marine Snow') + '</td><td>' + Txt.atoms(res.snow) + ' · ' + tr('sank here: gather it') +
+    (res.decomposers ? ' · <span class="ok">' + tr('your bacteria broke it down: × {x}', { x: fmtDec(DECOMPOSER_SNOW_MULT) }) + '</span>' : '') + '</td></tr>';
   html += '</tbody></table>';
-  const fact = res.learned.ph ? BATTLE_FACTS[res.learned.ph] : res.learned.food ? BATTLE_FACTS.food : res.instincts.length ? BATTLE_FACTS.respiration : null;
+  const fact = res.learned.ph ? BATTLE_FACTS[res.learned.ph] : res.learned.virus ? BATTLE_FACTS.virus : res.learned.food ? BATTLE_FACTS.food :
+    res.decomposers && res.snow ? BATTLE_FACTS.decomposers : res.instincts.length ? BATTLE_FACTS.respiration : null;
   if (fact) html += '<p class="fact learn">' + tr(fact) + '</p>';
   // closing the window (Continue, the corner button, Esc) goes back to the map; a new level asks for its skill
   let toCapital = false;

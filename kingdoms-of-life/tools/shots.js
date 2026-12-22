@@ -15,7 +15,9 @@
 // mutation of the week, a hunter on the map with its way, its card, a forced hunter battle and a raid's toast; session 5b: the mentor's
 // welcome hint, the tutorial line of day 1, the menu with the hints switch, the atlas and a card, the warning 7 days before
 // the catastrophe, the catastrophe screen and the result of a loss and of a win, the Earth screen, the start screen
-// after a chapter. A steps file for tools/cdp.js
+// after a chapter; session 6b: the start with the Microworld chosen, its map, Nests and evolution panel, an amoeba's
+// attack preview (it swallows weak prey whole), a won quick battle (decomposers' Marine Snow), its atlas cards (a
+// creature, Microorganisms, the virus) and its Leader card. A steps file for tools/cdp.js
 // (docs/testing.md); it starts from a clean save of this game only (kingdomsOfLife.* keys). Look at every PNG.
 //
 //   node --experimental-websocket tools/cdp.js kingdoms-of-life/tools/shots.js <out-dir>
@@ -324,6 +326,43 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
     await snap('earth-' + lang);
     await ev(`(() => { UI.closeAll(); Play.toStart(); Start.show(); return true; })()`);
     await snap('start-progress-' + lang);
+  }
+
+  // ── session 6b: the Microworld — its start, map, Nests and evolution, a battle with its traits, atlas, Leader ──
+  for (const lang of ['en', 'ru']) {
+    await ev(`(() => { Settings.set('hints', false); I18N.set('${lang}'); UI.closeAll(); Play.toStart(); Start.show(); document.querySelector('#kingdomPick [data-k="micro"]').click(); return true; })()`);
+    await snap('micro-start-' + lang);
+    await ev(`Play.newGame('micro', 'medium'); true`);
+    await sleep(600);
+    await snap('micro-map-' + lang);
+    await ev(`(() => { Cheats.buildAll(); G.stock.dna = 20; G.stock.sugar = 100; G.stock.protein = 100; HUD.update(); UI.open('colony'); return true; })()`);
+    await toRow('[data-row^="nest1"]'); await snap('micro-nests-' + lang);
+    await ev(`UI.open('evolve', { tier: 2 }); true`);
+    await snap('micro-evo-' + lang);
+    await scroll(2000); await snap('micro-evo-bottom-' + lang);
+    // an amoeba next to a weakened stack: the preview says it swallows weak prey whole
+    await ev(`(() => { UI.closeAll(); selLeader().army = [makeStack('amoeba', 10, null), makeStack('bacterium', 30, null)]; return true; })()`);
+    await ev(nextTo('gUp'));
+    await ev(`BattleUI.begin(G.neutrals.find((n) => n.id === 'gUp')); true`);
+    await waitFor(`!!G.battle && stackById(G.battle, G.battle.active).side === 'p' && !BattleRender.busy()`, 8000);
+    await ev(`(() => { const B = G.battle; let s = stackById(B, B.active); const am = B.stacks.find((x) => x.u === 'amoeba'); if (s !== am) { const c = s.c, r = s.r; s.c = am.c; s.r = am.r; am.c = c; am.r = r; s = am; B.active = am.id; }
+      const t = B.stacks.find((x) => x.side === 'n' && x.n > 0); t.n = Math.max(1, Math.floor(t.n0 / 3)); t.c = s.c + 1; t.r = s.r; BattleUI.refresh(); BattleUI.previewAttack(t.id); return true; })()`);
+    await snap('micro-battle-preview-' + lang);
+    await ev(`(() => { BattleUI.leave(); G.battle = null; return true; })()`);
+    // a quick battle won with bacteria alive: the Marine Snow line names the decomposers
+    await ev(`BattleUI.begin(G.neutrals.find((n) => n.id === 'gUp'), true); true`);
+    await waitFor(`UI.name === 'battleResult'`, 8000);
+    await snap('micro-battle-win-' + lang);
+    await ev(`UI.closeAll(); true`);
+    await ev(`UI.open('atlasCard', { id: 'u:amoeba' }); true`);
+    await snap('micro-atlas-unit-' + lang);
+    await ev(`UI.open('atlasCard', { id: 'microbes' }); true`);
+    await snap('micro-atlas-microbes-' + lang);
+    await ev(`UI.open('atlasCard', { id: 'virus' }); true`);
+    await snap('micro-atlas-virus-' + lang);
+    await ev(`UI.open('leader', { l: selLeader() }); true`);
+    await snap('micro-leader-' + lang);
+    await ev(`UI.closeAll(); true`);
   }
   await ev(`Settings.set('hints', true); true`);
 };

@@ -68,6 +68,17 @@ The ones studied at school: bacteria, Chlamydomonas, Volvox, amoeba, Paramecium.
 | 4 | Paramecium → Stentor (regrows from a small piece) | 2 | neutral | — | shooter (trichocysts — threads it fires) → shooter that brings back 10 % of its lost a turn | Thrifty Breathing / Keen Eyes |
 | 5 | Cyanobacterial mat → stromatolite (the oldest traces of life, 3.5 billion years) | 1 | neutral | ◌ | slow (Speed 2) → does not move, each turn spawns a stack of bacteria next to it; in a Leader's army +1 Sugar a day | Cold Tolerance / Limestone Shell (stromatolites really lay down limestone) |
 
+**The prototype (session 6b): what was built differently.**
+
+- **Division** is a trait of the creatures, not of the Leader: a garrison of levels 1–2 divides in a hunter's raid too.
+- **Numbers.** Bacterium: Attack 2, Defence 2, Health 4, 0.6 Protein + 0.6 Sugar, 20 a week (cheap and many: the start army of 20 bacteria and 8 Chlamydomonas is a little weaker than the other kingdoms', its strength word over the near guards about 0.1 higher); the other creatures as in `data/units.js`.
+- **Decomposers.** The bacterium (link D) has the trait `decomposer`: when bacteria of the army live through a won battle, the Marine Snow is × 1.5 (the atlas card "Decomposers"). The sulfur bacterium is a producer (link 1, chemosynthesis) and loses it.
+- **Stentor** heals 10 % of the Health its stack lost at the start of its turn (at least 1).
+- **Stromatolite:** at the start of its turn it sends out 3 bacteria for each stromatolite onto a free hex next to it (or into the stack it sent before), only in the first 3 rounds — without the limit a mat that sends bacteria for ever made battles that never end. The bacteria fight for its side and stay in the water afterwards (not part of the army, not counted in the losses). In a Leader's army each stromatolite makes 1 Sugar a night.
+- **The virus:** the bacteriophage hits Microworld × 2; the forecast says "a virus attacks cells", the first battle with one opens the card "What a virus is".
+- **Hunters:** sea scorpions do not hunt the Microworld (`notFor` in `data/chapters.js`): its hunters are conodonts and jellyfish, as the arthropods'. With sea scorpions the bot's careful player won Medium on 0 % of the seeds: 6 of them beat every Microworld garrison of the depths.
+- **Atlas:** besides the creatures, five concept cards: Cells, Microorganisms (Division, and the yeast-and-balloon experiment at home), What a virus is, Decomposers, Chemosynthesis.
+
 ## Wild creatures of chapter 1 (neutrals only)
 
 | Creature | Link | Feature |
@@ -78,8 +89,8 @@ The ones studied at school: bacteria, Chlamydomonas, Volvox, amoeba, Paramecium.
 | Stromatoporoid (a reef-building sponge) | 2 | does not move; guards settlement sites and blueprints |
 | Bacteriophage (a virus) | — | damage × 2 against Microworld; cannot live without a cell — atlas card "What a virus is" |
 
-Creatures of the chapter's other kingdoms can also be neutrals, but only of kingdoms already built: until session 6 (Microworld), the wild ones and the second of the two kingdoms.
+Creatures of the chapter's other kingdoms can also be neutrals, but only of kingdoms already built: until session 6 (Microworld), the wild ones and the second of the two kingdoms. *Session 6b:* the Microworld always meets each guard's `army` from the map (`alt` replaces it only when it holds creatures of the player's kingdom); Microworld creatures are not neutrals yet.
 
-**Hunters of chapter 1:** a pack of conodonts, sea scorpions, jellyfish — from those not in the player's kingdom.
+**Hunters of chapter 1:** a pack of conodonts, sea scorpions, jellyfish — from those not in the player's kingdom (sea scorpions not for the Microworld: they hunted animals).
 
 **Master of the Era of chapter 1 — the Great Anomalocaris** in the Equatorial Sea. One huge stack (link 4): two strikes a turn, every 3 rounds a "Lunge" — an attack across the whole field. Reward — the ATP blueprint and ★.

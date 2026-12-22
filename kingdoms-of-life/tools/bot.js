@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 
-// Kingdoms of Life — a bot plays chapter 1 to its end (tools/sim-load.js, no DOM) for both kingdoms, on every
+// Kingdoms of Life — a bot plays chapter 1 to its end (tools/sim-load.js, no DOM) for the three kingdoms, on every
 // difficulty, on many seeds, and prints the balance table (spec/world.md › Result of the chapter, docs/balance.md):
 //   - decent: the plan of a thinking child. The economy of the careful player of tools/evolution-check.js
 //     (assembles the building blueprints with asmSolve, builds the chain, hires everything it can pay for, trades
@@ -28,6 +28,7 @@
 // Balance is tuned in the data (constants.js, data/), never in the rules.
 //
 //   node kingdoms-of-life/tools/bot.js [--seeds N] [--quick] [--md] [--log] [--fights] [--l2] [--only arthropods:medium:good]
+//     [--kingdom micro]
 //   --tweak "code" runs before each game (try a balance change without editing the data)
 //   --quick  6 seeds (the default is 24); --md writes the table into docs/balance.md (its "The bot" section)
 //   --log    each game's story; --fights adds each battle's estimate and losses to it
@@ -39,6 +40,7 @@ const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? proces
 const SEEDS = +arg('--seeds', process.argv.includes('--quick') ? 6 : 24);
 const MD = process.argv.includes('--md'), LOG = process.argv.includes('--log'), FIGHTS = process.argv.includes('--fights'), L2 = process.argv.includes('--l2');
 const ONLY = arg('--only', null);
+const ONLY_K = arg('--kingdom', null);   // the rows of one kingdom only: --kingdom micro
 const TWEAK = arg('--tweak', '');   // code run before each game, to try a balance change: --tweak "SETTLE_SUGAR = 5"
 
 // the bot, run inside the game's context (its globals are the game's): one game from newGame to the result
@@ -492,7 +494,7 @@ if (!isMainThread) {
   return;
 }
 
-const KINGDOMS = ['arthropods', 'sea'], DIFFS = ['easy', 'medium', 'hard'], PROFILES = ['good', 'decent', 'lazy', 'passive'];
+const KINGDOMS = ['arthropods', 'sea', 'micro'].filter((k) => !ONLY_K || k === ONLY_K), DIFFS = ['easy', 'medium', 'hard'], PROFILES = ['good', 'decent', 'lazy', 'passive'];
 const rows = [];
 let failures = 0;
 const fail = (m) => { failures++; console.log('FAIL ' + m); };
@@ -555,7 +557,7 @@ for (const r of rows) {
   if (range && (r.win < range[0] || r.win > range[1])) note(tag + ` (the goal: ${pct(range[0])}–${pct(range[1])})`);
 }
 
-if (MD && !ONLY) {
+if (MD && !ONLY && !ONLY_K) {
   const out = path.join(load.root, 'docs', 'balance.md');
   const old = fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : '';
   const cut = old.indexOf('\n<!-- bot -->');

@@ -133,10 +133,12 @@ function canLunge(B, s) { return hasTrait(s, 'lunge') && B.round % LUNGE_EVERY =
 function beginRound(B) {
   B.round++;
   for (const s of B.stacks) if (s.n > 0) { s.retal = 1; s.acted = false; s.waited = false; }
-  // Division (Microworld): at the start of a round the small stacks bring back a share of those lost in this battle
-  const tr8 = B.lead && KINGDOMS[B.lead.kingdom] && KINGDOMS[B.lead.kingdom].trait;
-  if (B.round > 1 && tr8 && tr8.regrow) {
-    for (const s of B.stacks) if (s.side === 'p' && s.n > 0 && tr8.regrowTiers.includes(s.tier)) {
+  // Division (Microworld): at the start of a round its small stacks bring back a share of those lost in this battle —
+  // a trait of the creatures, so it works with a Leader, in a garrison and on the neutrals' side alike
+  if (B.round > 1) {
+    for (const s of B.stacks) {
+      const tr8 = KINGDOMS[s.kingdom] && KINGDOMS[s.kingdom].trait;
+      if (!tr8 || !tr8.regrow || s.n <= 0 || !tr8.regrowTiers.includes(s.tier)) continue;
       const back = Math.floor((s.n0 - s.n) * tr8.regrow);
       if (back > 0) { s.n += back; bEmit(B, 'battleNote', { id: s.id, what: 'division', n: back }); }
     }
@@ -176,7 +178,8 @@ function checkOver(B) {
   return !!B.over;
 }
 
-// the start of a stack's turn: Defend and Roll Up end, a cyst passes its turn, a starfish regrows
+// the start of a stack's turn: Defend and Roll Up end, a cyst passes its turn, a starfish regrows, a Stentor grows
+// back, a stromatolite sends out bacteria
 function startTurn(B, s) {
   s.defend = 0; s.shield = 0;
   if (s.cyst) { s.cyst = false; s.acted = true; bEmit(B, 'battleNote', { id: s.id, what: 'cyst' }); return false; }
@@ -184,9 +187,32 @@ function startTurn(B, s) {
     const back = healStack(s, Math.round(REGEN_SHARE * stackHealth0(s)));
     bEmit(B, 'battleNote', { id: s.id, what: 'regen', n: back });
   }
+  if (hasTrait(s, 'shooterRegrow') && (s.hurt > 0 || s.n < s.n0)) {
+    const back = healStack(s, Math.max(1, Math.round(REGROW_SHARE * (stackHealth0(s) - stackHealth(s)))));
+    bEmit(B, 'battleNote', { id: s.id, what: 'regen', n: back });
+  }
+  if (hasTrait(s, 'spawnBacteria') && B.round <= SPAWN_ROUNDS) spawnBacteria(B, s);
   B.active = s.id; B.turn++;
   bEmit(B, 'battleTurn', { id: s.id });
   return true;
+}
+
+// a stromatolite's mat sends out SPAWN_PER bacteria for each of its creatures, in the first SPAWN_ROUNDS rounds: they
+// join the stack it sent out before when that one still lives next to it, else they make a new stack on a free hex
+// next to it, which acts from the next round. They fight for its side but stay in the water after the battle (no
+// `src`: not part of the army, not counted in its losses)
+function spawnBacteria(B, s) {
+  const n = s.n * SPAWN_PER;
+  let k = B.stacks.find((o) => o.spawnOf === s.id && o.n > 0 && hexDist(o, s) === 1);
+  if (k) { k.n += n; k.n0 += n; } else {
+    const h = hexAround(s.c, s.r).find((x) => hexFree(B, x.c, x.r));
+    if (!h) return;
+    const mine = s.side === 'p';
+    k = battleStack({ u: SPAWN_UNIT, v: null, n }, s.side, s.side + 's' + B.stacks.length, mine ? B.lead : null, mine ? B.cond : [], null);
+    k.c = h.c; k.r = h.r; k.spawnOf = s.id; k.acted = true;
+    B.stacks.push(k);
+  }
+  bEmit(B, 'battleNote', { id: k.id, what: 'spawn', n });
 }
 
 // the next stack to act (a new round when this one is over)
@@ -215,7 +241,7 @@ function strikeOnce(B, a, t, kind, opts = {}) {
   if (t.cyst) { bEmit(B, 'battleHit', { a: a.id, t: t.id, dmg: 0, kills: 0, before: t.n, kind, mult: [], immune: true }); return { dmg: 0, kills: 0 }; }
   const r = rollDamage(B, a, t, opts), before = t.n;
   const kills = applyDamage(t, r.dmg);
-  for (const m of r.mult) { if (m.k === 'ph') B.learned.ph = m.why; else if (m.k === 'food') B.learned.food = true; }
+  for (const m of r.mult) { if (m.k === 'ph') B.learned.ph = m.why; else if (m.k === 'food') B.learned.food = true; else if (m.k === 'virus') B.learned.virus = true; }
   if (hasTrait(a, 'venom') && t.n > 0) t.attDown = Math.max(t.attDown, ADAPTATIONS.venom.attDown);
   bEmit(B, 'battleHit', { a: a.id, t: t.id, dmg: r.dmg, kills, before, kind, mult: r.mult });
   // spines: a melee attacker takes back a share of the damage it dealt
@@ -374,7 +400,7 @@ function endBattle() {
   const won = !!B.over.won;
   const lost = (side) => {
     const out = {};
-    for (const s of B.stacks) if (s.side === side && s.n0 > s.n) out[s.u] = (out[s.u] || 0) + s.n0 - s.n;
+    for (const s of B.stacks) if (s.side === side && s.n0 > s.n && !s.spawnOf) out[s.u] = (out[s.u] || 0) + s.n0 - s.n;
     return Object.keys(out).map((u) => ({ u, n: out[u] }));
   };
   const res = { won, retreat: !!B.over.retreat, stall: !!B.over.stall, leader: B.leader, neutral: B.neutral,
@@ -406,10 +432,13 @@ function endBattle() {
   if (neutral) {
     if (won) {
       G.neutrals.splice(G.neutrals.indexOf(neutral), 1);
-      // Marine Snow: a share of the C and N of the dead's protein (protein = 2 C + 1 N) sinks on the battle tile
+      // Marine Snow: a share of the C and N of the dead's protein (protein = 2 C + 1 N) sinks on the battle tile;
+      // decomposers (bacteria) of the army that live break more of it down (× DECOMPOSER_SNOW_MULT)
       const protein = B.stacks.reduce((a, s) => a + (s.n0 - s.n) * UNITS[s.u].cost.protein, 0);
       const from = PROCESSES.proteinSynthesis ? PROCESSES.proteinSynthesis.from : { C: 2, N: 1 };
-      const snow = { C: Math.round(SNOW_SHARE * protein * (from.C || 0)), N: Math.round(SNOW_SHARE * protein * (from.N || 0)) };
+      res.decomposers = B.stacks.some((s) => s.side === 'p' && s.n > 0 && hasTrait(s, 'decomposer'));
+      const share = SNOW_SHARE * (res.decomposers ? DECOMPOSER_SNOW_MULT : 1);
+      const snow = { C: Math.round(share * protein * (from.C || 0)), N: Math.round(share * protein * (from.N || 0)) };
       if (snow.C + snow.N > 0) {
         const here = objectAt(B.x, B.y);
         if (here && here.t === 'snow') { here.C += snow.C; here.N += snow.N; } else if (!here) G.objects.push({ id: 'snowB' + G.stats.battles, t: 'snow', C: snow.C, N: snow.N, x: B.x, y: B.y });
@@ -425,6 +454,8 @@ function endBattle() {
   // the atlas cards the battle opened (spec/learning.md, sim/atlas.js)
   if (typeof atlasOpen === 'function') {
     if (B.learned.ph) atlasOpen('acidsBases');
+    if (B.learned.virus) atlasOpen('virus');
+    if (res.decomposers && res.snow) atlasOpen('decomposers');
     if (B.learned.food) atlasOpen('foodChains');
     if (B.insUsed.length) atlasOpen('respiration');
   }

@@ -72,7 +72,7 @@ const BattleRender = (() => {
     } else if (a.kind === 'note') {
       const s = stackById(B, a.id);
       if (!s) return;
-      const word = { wait: tr('waits'), defend: tr('defends'), regen: '+' + (a.n || 0), division: '+' + (a.n || 0), cyst: tr('in a cyst') }[a.what];
+      const word = { wait: tr('waits'), defend: tr('defends'), regen: '+' + (a.n || 0), division: '+' + (a.n || 0), spawn: '+' + (a.n || 0), cyst: tr('in a cyst') }[a.what];
       if (word) { const p = posOf(s); floats.push({ x: p.x, y: p.y - L.R * 0.55, text: word, color: '#cfe3f1', t0: a.t0, dur: 900 }); }
     } else if (a.kind === 'instinct') {
       const s = typeof a.target === 'string' ? stackById(B, a.target) : null;

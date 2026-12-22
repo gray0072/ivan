@@ -102,3 +102,10 @@ The player's auto battle follows the same rules; it does not use instincts. **Qu
 - **The result:** the button is **Continue** (and **Open the capital** after a defeat or a retreat). Instead of opening atlas cards (session 5) the window shows one fact line (pH, the food chain or cellular respiration) and marks it in `G.atlas`. No loot yet. A new Leader level offers a choice of two skills (`UI.views.skill`, also from the Leader card).
 - **A defeat or retreat:** the Leader goes to the capital with no army; the neutral keeps its survivors. Marine Snow (C and N from the dead creatures' protein) sinks on the neutral's tile after a victory.
 - **Map counts:** the chapter-1 guard numbers were tuned with `tools/battle-check.js` so the near guards are clearly weaker than the starting army of both kingdoms and the way Upwelling → hire → DNA blueprint is won.
+
+## The Microworld (session 6b)
+
+- **Division** works for the creatures of levels 1–2 of the Microworld wherever they fight: with a Leader, in a garrison raided by a hunter. A floating "+N" shows it; the first one opens the card "Microorganisms".
+- **The forecast** names the Microworld's reasons: "a virus attacks cells × 2" (a bacteriophage on a cell), "it swallows weak prey whole × 1.5" (an amoeba on a stack below half its Health), "a cyst cannot be harmed × 0" (a stack in a Cyst: no damage, no strike back).
+- **Stentor** heals 10 % of the Health its stack lost at the start of its turn; a **stromatolite** sends out bacteria next to it in the first 3 rounds ([kingdoms.md](kingdoms.md)).
+- **The result:** bacteria of the army alive after a win make the Marine Snow × 1.5 ("your bacteria broke it down"); its fact line is about decomposers; after a battle with a virus the fact is about viruses.

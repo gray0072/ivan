@@ -12,8 +12,8 @@
 //     what to do next time (each biome that stays without life and the way to a creature that can live there), the
 //     new atlas cards, and Restart the chapter with the difficulty (preselected);
 //   - `earth` ({ back }): the Earth screen — the globe (the seas glow with life once chapter 1 is passed) and the
-//     ribbon of the six eras: chapter 1 with its stars and the kingdoms that passed it, the others grey "comes later";
-//     the atlas counter. Works from the start screen too (no game).
+//     ribbon of the six eras: chapter 1 with its stars and its kingdoms (those that passed it in colour, the rest
+//     grey), the others grey "comes later"; the atlas counter. Works from the start screen too (no game).
 // Used by game.js (the catastrophe, the result, the End day button once the chapter is over), ui/hud.js, the start
 // screen and the menu.
 
@@ -133,7 +133,12 @@ const ResultsUI = (() => {
       if (open) {
         const st = Progress.stars(e.n);
         html += '<span class="eraStars">' + starsHtml(st.stars) + (st.difficulty ? '<small>' + trIn('difficulty', st.difficulty[0].toUpperCase() + st.difficulty.slice(1)) + '</small>' : '') + '</span>';
-        html += '<span class="eraKings">' + (prog.kingdoms || []).map((k) => Cards.pic((c, s) => Art.leader(k, c, s / 2, s / 2 + 1, s * 0.95), 26)).join('') + '</span>';
+        // the chapter's kingdoms: those that passed it in colour, the others grey (one more way to play it)
+        const done = prog.kingdoms || [];
+        html += '<span class="eraKings">' + CHAPTERS[e.n].kingdoms.filter((k) => PLAYABLE_KINGDOMS.includes(k)).map((k) => {
+          const p = Cards.pic((c, s) => Art.leader(k, c, s / 2, s / 2 + 1, s * 0.95), 26);
+          return done.includes(k) ? p : '<span class="notYet" title="' + esc(tr('{k}: not passed yet', { k: tr(KINGDOMS[k].name) })) + '">' + p + '</span>';
+        }).join('') + '</span>';
       } else html += '<span class="grey eraLater">' + tr('comes later') + '</span>';
       html += '</li>';
     }

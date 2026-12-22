@@ -88,7 +88,7 @@ function hunterRaid(n, col) {
   const won = !!B.over.won;
   const lostOf = (side) => {
     const m = {};
-    for (const s of B.stacks) if (s.side === side && s.n0 > s.n) m[s.u] = (m[s.u] || 0) + s.n0 - s.n;
+    for (const s of B.stacks) if (s.side === side && s.n0 > s.n && !s.spawnOf) m[s.u] = (m[s.u] || 0) + s.n0 - s.n;
     return Object.keys(m).map((u) => ({ u, n: m[u] }));
   };
   const res = { neutral: n.id, unit: n.army[0].u, colony: col.id, biome: biomeAt(col.x, col.y), x: col.x, y: col.y, won, losses: { p: lostOf('p'), n: lostOf('n') }, lost: false };

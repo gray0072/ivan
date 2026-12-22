@@ -7,7 +7,7 @@
 // ── save and settings ──
 const SAVE_VERSION = 1;                 // G.v; a save of a newer version is not read
 const SETTINGS_DEFAULTS = { science: 'basic', mentor: null, hints: true };
-const PLAYABLE_KINGDOMS = ['arthropods', 'sea'];   // the start screen's choice (Microworld comes in session 6)
+const PLAYABLE_KINGDOMS = ['arthropods', 'sea', 'micro'];   // the start screen's choice
 
 // ── difficulty (spec/tech.md › Difficulty); days before the catastrophe and K are per chapter (data/chapters.js) ──
 const DIFFICULTY = {
@@ -67,6 +67,7 @@ const SETTLE_C = 10;                    // C a day from a settlement
 const SETTLE_MIN = 8;                   // creatures a settlement needs (and keeps after a catastrophe)
 const SETTLE_SUGAR = 10;                // Sugar to found a settlement
 const SNOW_SHARE = 0.25;                // the share of the dead's C and N that sinks as Marine Snow
+const SUGAR_DAILY = 1;                  // Sugar a day for each stromatolite in a Leader's army (its cyanobacteria photosynthesise)
 const O2_PER_SUGAR = 0.015;             // % planet O₂ per sugar made by photosynthesis
 const O2_PER_BREATH = 0.01;             // % planet O₂ a week per creature of levels 3–5
 const TRADE_RATE = 2;                   // the Metabolism Exchange gives this many times less value than it takes
@@ -115,6 +116,11 @@ const EAT_WHOLE_MULT = 1.5;             // an amoeba on a stack below half its H
 const ANTI_MICRO_MULT = 2;              // a bacteriophage on Microworld
 const NOTOL_SPEED = -1, NOTOL_DEF = -2; // a stack in a biome it cannot live in (spec/evolution.md › Travel)
 const REGEN_SHARE = 0.1;                // a starfish regrows this share of its stack's starting Health each turn
+const REGROW_SHARE = 0.1;               // a Stentor stack heals this share of the Health it lost, at the start of its turn
+const SPAWN_UNIT = 'bacterium';         // a stromatolite's mat sends out these at the start of its turn …
+const SPAWN_PER = 3;                    // … this many for each stromatolite of the stack, next to it …
+const SPAWN_ROUNDS = 3;                 // … in the first rounds of a battle only (a mat grows slowly)
+const DECOMPOSER_SNOW_MULT = 1.5;       // Marine Snow × this when decomposers (bacteria) of the winning army live
 const LUNGE_EVERY = 3;                  // the Master of the Era lunges across the whole field every N rounds
 const BATTLE_MAX_ROUNDS = 40;           // a battle not over by then ends as a retreat (two stacks that cannot reach)
 // a neutral's stack is split into groups on the field: about this many creatures a group by tier, at most NEUTRAL_GROUPS

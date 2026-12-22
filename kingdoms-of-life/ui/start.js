@@ -1,7 +1,7 @@
 'use strict';
 
 // Kingdoms of Life — the start screen (spec/tech.md › Difficulty, docs/mobile.md): the language switcher at the top
-// (EN · RU), the title, the choice of a kingdom (Arthropods or Sea Dwellers, with their trait), the difficulty
+// (EN · RU), the title, the choice of a kingdom (Arthropods, Sea Dwellers or Microworld, with their trait), the difficulty
 // (Easy / Medium / Hard, remembered, with what it means in this chapter), New game and — when a game is saved —
 // Continue. Space / Enter press the visible start button (Continue when there is one). A new game over a saved one
 // asks first. On a phone the start button turns fullscreen on. Used by game.js (Start.show / hide).
@@ -21,7 +21,7 @@ const Start = (() => {
         '<span class="kText"><b>' + tr(K.name) + '</b><span>' + tr(K.trait.name) + ': ' + tr(K.trait.text) + '</span><small>' + tr(K.style) + '</small></span></button>';
     }).join('');
     $('kingdomPick').querySelectorAll('canvas').forEach((cv) => {
-      const d = Math.min(window.devicePixelRatio || 1, MAX_DPR), s = 64, k = cv.dataset.k;
+      const d = Math.min(window.devicePixelRatio || 1, MAX_DPR), s = 56, k = cv.dataset.k;
       cv.style.width = s + 'px'; cv.style.height = s + 'px'; cv.width = s * d; cv.height = s * d;
       const c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0);
       Art.unit(baseUnitOf(k, 1), c, s * 0.42, s * 0.6, s * 0.7);

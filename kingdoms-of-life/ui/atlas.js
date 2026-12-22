@@ -15,11 +15,13 @@ const AtlasUI = (() => {
   // the picture of a card: the creature, the molecule, the atom, the biome, or the sign of a concept
   const ICON = { photosynthesis: '☀', respiration: '💨', acidsBases: '🧪', foodChains: '🔗', mutations: '🎲', adaptation: '❄', cycle: '♻', glaciation: '🧊' };
   const FOSSIL_UNIT = { fossilTrilobite: 'trilobite', fossilHallucigenia: 'hallucigenia', fossilAnomalocaris: 'anomalocaris' };
+  // the Microworld's concepts show the creature they are about
+  const CONCEPT_UNIT = { cells: 'chlamydomonas', microbes: 'bacterium', virus: 'bacteriophage', decomposers: 'bacterium', chemosynthesis: 'sulfurBacterium' };
   function picture(id, size) {
     const c = ATLAS[id];
     if (ICON[id]) return '<span class="atIcon" style="width:' + size + 'px;height:' + size + 'px;font-size:' + Math.round(size * 0.6) + 'px">' + ICON[id] + '</span>';
     return Cards.pic((ctx, s) => {
-      if (c.unit) Art.unit(c.unit, ctx, s / 2, s / 2, s * 0.9);
+      if (c.unit || CONCEPT_UNIT[id]) Art.unit(c.unit || CONCEPT_UNIT[id], ctx, s / 2, s / 2, s * 0.9);
       else if (c.mol) Art.molecule(c.mol, ctx, s / 2, s / 2, s * 0.92);
       else if (c.atom) Art.atomBall(c.atom, ctx, s / 2, s / 2, s * 0.32);
       else if (c.biome) { ctx.fillStyle = BIOMES[c.biome].color; ctx.fillRect(s * 0.1, s * 0.1, s * 0.8, s * 0.8); ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 2; ctx.strokeRect(s * 0.1, s * 0.1, s * 0.8, s * 0.8); }
@@ -39,7 +41,10 @@ const AtlasUI = (() => {
   }
 
   // the params of the cards' game lines, from the constants (docs/game-ui.md rule 7)
-  function params() { return { ph: fmtDec(PH_MULT), neutral: fmtDec(PH_NEUTRAL_MULT), food: fmtDec(FOOD_CHAIN_MULT, 2), week: FOOD_CHAIN_WEEK }; }
+  function params() {
+    return { ph: fmtDec(PH_MULT), neutral: fmtDec(PH_NEUTRAL_MULT), food: fmtDec(FOOD_CHAIN_MULT, 2), week: FOOD_CHAIN_WEEK,
+      regrow: Math.round(KINGDOMS.micro.trait.regrow * 100), virus: fmtDec(ANTI_MICRO_MULT), decomp: fmtDec(DECOMPOSER_SNOW_MULT) };
+  }
 
   // the cards opened (this game and the progress) and those of the chapter
   const openSet = () => Progress.atlas();

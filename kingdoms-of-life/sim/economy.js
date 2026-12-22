@@ -24,10 +24,20 @@ function dailyIncome() {
   return { inc, from };
 }
 
+// the Sugar the Leaders' armies make each day: SUGAR_DAILY for each creature that photosynthesises in the army
+// (`sugarDaily`: the stromatolite's cyanobacteria)
+function armySugar() {
+  let n = 0;
+  for (const l of G.leaders) for (const s of l.army) if (UNITS[s.u].traits.includes('sugarDaily')) n += s.n * SUGAR_DAILY;
+  return n;
+}
+
 function endDay() {
   if (G.result) return null;   // the chapter is over (sim/chapter.js)
   const { inc } = dailyIncome();
   for (const k in inc) G.stock[k] += inc[k];
+  const sugar = armySugar();
+  if (sugar) G.stock.sugar += sugar;
   const made = typeof runProcesses === 'function' ? runProcesses() : null;
   const hunters = typeof moveHunters === 'function' ? moveHunters() : null;
   G.day++;
@@ -36,7 +46,7 @@ function endDay() {
   if ((G.day - 1) % DAYS_PER_WEEK === 0) week = startWeek();
   if (!G.after && G.day >= G.catDay && typeof catastrophe === 'function') catastrophe();
   // made: runProcesses() → { made, o2, short }; hunters: moveHunters() → what they did ({ kind: 'source' | 'raid' | 'attack' … })
-  const out = { day: G.day, inc, made, week, hunters };
+  const out = { day: G.day, inc, sugar, made, week, hunters };
   GameEvents.emit('dayEnd', out);
   return out;
 }
