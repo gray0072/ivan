@@ -365,7 +365,7 @@ GameEvents.on('blueprint', ({ mol }) => {
 });
 GameEvents.on('visited', ({ res }) => {
   if (!res) return;
-  if (res.kind === 'snow') UI.toast(tr('Marine Snow gathered: {atoms}', { atoms: Txt.atoms(res.gain) }), 'good');
+  if (res.kind === 'snow') UI.toast(tr('Marine Snow gathered: {atoms}', { atoms: Txt.atoms(res.gain) }) + (res.mult > 1 ? ' · ' + tr('the Prototaxites of a land colony nearby: × {x}', { x: res.mult }) : ''), 'good');   // session 11d: humusDouble
   // session 10d: a fossil new to the kingdom adds a piece of the fossil map (its toast opens the map)
   else if (res.kind === 'fossil' && res.piece) UI.toast(tr('Fossil studied: +{n} experience and a piece of the fossil map ({k} of {m})', { n: res.exp, k: res.piece.n, m: res.piece.total }), 'good', () => UI.open('fossilMap'));
   else if (res.kind === 'fossil') UI.toast(tr('Fossil studied: +{n} experience', { n: res.exp }), 'good');

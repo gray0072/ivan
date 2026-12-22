@@ -33,7 +33,10 @@
 // session 11a (c11-*, EN RU SV, 873 × 393 and 740 × 360, by real taps): the Earth screen with chapter 2 open, its start
 // card with the legacy, the map of chapter 2 at the start, a walk to the River Silt, the whole map, the River's card;
 // session 11b (r11-*, the playtest of the realm rule by real taps, each kingdom, 873 × 393 and 740 × 360): a refusal, its
-// one button tapped, a mixed army's refusal and its fix, the Leader cards (mixed, two side by side), a Nest card. A steps
+// one button tapped, a mixed army's refusal and its fix, the Leader cards (mixed, two side by side), a Nest card;
+// session 11d (d11-*, EN RU SV, 873 × 393 and 740 × 360, by real taps): a land battle with its trunks, the crushing bite,
+// the web of threads, a battle in the shallows, the Master of the Era's card, the soil bacteria's N, Humus × 2, the
+// atlas of chapter 2's silhouettes. A steps
 // file for tools/cdp.js
 // (docs/testing.md); it starts from a clean save of this game only (kingdomsOfLife.* keys). Look at every PNG.
 //
@@ -798,6 +801,120 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
       await snap('r11-meet-' + t);
       await ev(`(() => { UI.closeAll(); UI.open('colony', { col: capital(), card: 'nest2' }); return true; })()`);
       await snap('r11-nest-' + t);
+    }
+  }
+  // session 11d (d11-*, EN RU SV, 873 × 393 and 740 × 360, by real taps; spec/chapter2.md › 14 "11d as built"): a land
+  // battle — the fight card of a forest guard and a real tap on Fight → the field of the First Forest with its trunks;
+  // the Sea Dwellers' Dunkleosteus: a real tap on an enemy → the forecast with the crushing bite, a real tap on Attack →
+  // "crushing bite!"; the Microworld's root fungus: its threads on an enemy beside it and a real tap on it (its trait),
+  // a real tap on the caught enemy (−1 Speed); a water army on the river against a land guard: the fight card and the
+  // field "in the shallows"; the Master of the Era's card (it dies with the Shelf Sea); the soil bacteria's N in the stock
+  // card; a Humus pile gathered by real taps near a Prototaxites in a forest settlement (× 2); the atlas of chapter 2's
+  // creatures (the new silhouettes) and two of their cards
+  const tapHex = async (c, r) => { const p = await ev0(`(() => { const p = BattleRender.centre(${c}, ${r}); return [Math.round(p.x), Math.round(p.y)]; })()`); await tap(p[0], p[1]); await sleep(300); };
+  const tapBtn = async (sel) => {
+    const r = await ev0(`(() => { const e = document.querySelector('${sel}'); if (!e || e.closest('[hidden]')) return null; const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, b.height]; })()`);
+    if (!r) { log('ERROR no ' + sel); return false; }
+    if (r[2] < 40) log('ERROR ' + sel + ' is ' + Math.round(r[2]) + ' px high');
+    await tap(r[0], r[1]); await sleep(350); return true;
+  };
+  const ch2Game = (k, lang) => `(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); Settings.set('hints', false); I18N.set('${lang}'); Play.newGame('${k}', 'medium', 2); UI.closeAll(); UI.clearToasts(); Cheats.revealMap(); G.stats.battles = 1; return true; })()`;
+  // the active stack becomes the player's stack of unit u, at (c, r); the enemy e at (ec, er); no obstacles in between
+  const setActive = (u, c, r, ec, er) => `(() => { const B = G.battle, s = stackById(B, B.active), a = B.stacks.find((x) => x.side === 'p' && x.u === '${u}'), e = B.stacks.find((x) => x.side === 'n' && x.n > 0);
+    if (s !== a) { B.queue = B.queue.filter((id) => id !== a.id); B.queue.unshift(s.id); B.active = a.id; a.acted = false; } a.c = ${c}; a.r = ${r}; e.c = ${ec}; e.r = ${er};
+    B.obstacles = B.obstacles.filter((i) => { const h = hexOf(i); return !B.stacks.some((x) => x.c === h.c && x.r === h.r); }); BattleUI.refresh(); Render.dirty(); return true; })()`;
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      // a land battle in the First Forest
+      await ev(ch2Game('arthropods', lang));
+      await ev(`(() => { const l = selLeader(); l.army = [makeStack('pneumodesmus', 14), makeStack('trigonotarbid', 8), makeStack('eoarthropleura', 6)]; return true; })()`);
+      await ev(`(() => { G.neutrals.find((n) => n.id === 'gLitter').army = [{ u: 'springtail', n: 40 }, { u: 'centipede', n: 12 }]; return true; })()`);
+      await ev(nextTo('gLitter'));
+      await ev(`UI.open('fight', { n: G.neutrals.find((n) => n.id === 'gLitter') }); true`);
+      await snap('d11-fight-' + t);
+      if (await tapBtn('#win [data-act=fight]')) {
+        await waitFor(`!!G.battle && stackById(G.battle, G.battle.active).side === 'p' && !BattleRender.busy()`, 20000);
+        if (!(await ev0(`G.battle.biome === 'forest' && G.battle.obstacles.length >= BATTLE_OBSTACLES.forest[0]`))) log('ERROR ' + t + ': no trunks on the forest field');
+        await snap('d11-forest-' + t);
+      }
+      await ev(`(() => { if (BattleUI.on) BattleUI.leave(); G.battle = null; UI.closeAll(); return true; })()`);
+      // the crushing bite: Dunkleosteus against Cephalaspis in the Shelf Sea
+      await ev(ch2Game('sea', lang));
+      await ev(`(() => { const l = selLeader(); l.army = [makeStack('dunkleosteus', 6), makeStack('tiktaalik', 10)]; G.neutrals.find((n) => n.id === 'gUp').army = [{ u: 'coccosteus', n: 6 }]; return true; })()`);
+      await ev(nextTo('gUp'));
+      await ev(`UI.closeAll(); BattleUI.begin(G.neutrals.find((n) => n.id === 'gUp')); true`);
+      await waitFor(`!!G.battle && stackById(G.battle, G.battle.active).side === 'p' && !BattleRender.busy()`, 20000);
+      await ev(setActive('dunkleosteus', 3, 3, 4, 3));
+      await sleep(200);
+      await tapHex(4, 3);
+      if (!(await ev0(`[...document.querySelectorAll('#battle .bWhy span')].some((e) => e.textContent.includes(tr('a crushing bite goes through {n} Defence', { n: CRUSH_DEF })))`))) log('ERROR ' + t + ': the forecast does not name the crushing bite');
+      await snap('d11-crush-' + t);
+      if (await tapBtn('#battle [data-act=strike]')) { await sleep(150); await snap('d11-crushhit-' + t); }
+      await ev(`(() => { if (BattleUI.on) BattleUI.leave(); G.battle = null; UI.closeAll(); return true; })()`);
+      // the web of threads: the root fungus and a caught springtail
+      await ev(ch2Game('micro', lang));
+      await ev(`(() => { const l = selLeader(); l.army = [makeStack('soilBacterium', 30), makeStack('rootFungus', 8)]; G.neutrals.find((n) => n.id === 'gCell').army = [{ u: 'centipede', n: 40 }]; return true; })()`);
+      await ev(nextTo('gCell'));
+      await ev(`UI.closeAll(); BattleUI.begin(G.neutrals.find((n) => n.id === 'gCell')); true`);
+      await waitFor(`!!G.battle && stackById(G.battle, G.battle.active).side === 'p' && !BattleRender.busy()`, 20000);
+      await ev(setActive('soilBacterium', 0, 0, 6, 5));
+      await ev(`(() => { const B = G.battle, f = B.stacks.find((x) => x.u === 'rootFungus'); f.c = 5; f.r = 5; B.obstacles = B.obstacles.filter((i) => i !== hexIdx(5, 5)); BattleUI.refresh(); Render.dirty(); return true; })()`);
+      await sleep(200);
+      await tapHex(5, 5);
+      await snap('d11-web-' + t);
+      await tapHex(6, 5);
+      if (!(await ev0(`(() => { const e = G.battle.stacks.find((x) => x.side === 'n' && x.c === 6 && x.r === 5); return !!e && speedOf(G.battle, e) === Math.max(1, e.speed - WEB_SLOW); })()`))) log('ERROR ' + t + ': the caught enemy is not slowed');
+      await snap('d11-webbed-' + t);
+      await ev(`(() => { if (BattleUI.on) BattleUI.leave(); G.battle = null; UI.closeAll(); return true; })()`);
+      // a water army on the river against a land guard: in the shallows
+      await ev(ch2Game('sea', lang));
+      await ev(`(() => { const l = selLeader(), n = G.neutrals.find((x) => x.id === 'gFord1'); l.army = [makeStack('tiktaalik', 12), makeStack('climatius', 20)];
+        const p = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, 1], [1, 1], [-1, -1], [1, -1]].map((d) => ({ x: n.x + d[0], y: n.y + d[1] })).find((q) => tileRealm(q.x, q.y).includes('water') && !neutralAt(q.x, q.y));
+        l.x = p.x; l.y = p.y; reveal(l.x, l.y, 3); Camera.centerOn(l.x, l.y, true); Render.reset(); HUD.update(); UI.open('fight', { n }); return true; })()`);
+      await snap('d11-shore-card-' + t);
+      if (await tapBtn('#win [data-act=fight]')) {
+        await waitFor(`!!G.battle && stackById(G.battle, G.battle.active).side === 'p' && !BattleRender.busy()`, 20000);
+        if (!(await ev0(`!!G.battle.shore`))) log('ERROR ' + t + ': the battle between realms has no shore');
+        await snap('d11-shore-' + t);
+      }
+      await ev(`(() => { if (BattleUI.on) BattleUI.leave(); G.battle = null; UI.closeAll(); return true; })()`);
+      // the Master of the Era: its card
+      await ev(`(() => { const b = G.neutrals.find((n) => n.boss); Camera.centerOn(b.x + 2, b.y, true); Render.dirty(); UI.open('neutral', { n: b }); return true; })()`);
+      await snap('d11-boss-' + t);
+      // the soil bacteria's nitrogen in the stock card
+      await ev(`(() => { UI.closeAll(); capital().garrison = [makeStack('soilBacterium', 24)]; HUD.update(); UI.open('stock'); return true; })()`);
+      await snap('d11-nitrogen-' + t);
+      // Humus near a Prototaxites in a forest settlement: gathered by two real taps, × 2
+      await ev(`(() => { UI.closeAll(); const o = objectById('siteForest1'), l = selLeader(); l.army = [makeStack('prototaxites', 1), makeStack('lichen', 10), makeStack('soilBacterium', 12)];
+        G.neutrals = G.neutrals.filter((n) => Math.max(Math.abs(n.x - o.x), Math.abs(n.y - o.y)) > 3);
+        l.x = o.x; l.y = o.y; G.stock.sugar = 200; const r = settle(l, [0, 1]); if (!r.ok) return 'settle: ' + r.why;
+        const q = [[1, 1], [2, 1], [1, 2], [-1, 1], [2, 0]].map((d) => ({ x: o.x + d[0], y: o.y + d[1] })).find((p) => (condAt(p.x, p.y) || []).includes('land') && !objectAt(p.x, p.y) && !neutralAt(p.x, p.y) && !colonyAt(p.x, p.y));
+        G.objects.push({ id: 'humD', t: 'snow', C: 6, N: 3, x: q.x, y: q.y }); l.mp = leaderMaxMp(l); Camera.centerOn(o.x, o.y, false); Render.reset(); HUD.update(); UI.clearToasts(); return true; })()`);
+      await tapTile11(...(await ev0(`(() => { const o = objectById('humD'); return [o.x, o.y]; })()`)));
+      await ev(`UI.closeAll(); true`);
+      await tapTile11(...(await ev0(`(() => { const o = objectById('humD'); return o ? [o.x, o.y] : [selLeader().x, selLeader().y]; })()`)));
+      await sleep(1200);
+      if (!(await ev0(`!objectById('humD')`))) log('ERROR ' + t + ': the Humus was not gathered');
+      await snap('d11-humus-' + t);
+      // the atlas of chapter 2's creatures: the new silhouettes
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); Cheats.atlas(); UI.open('atlas', { section: 'creatures' }); return true; })()`);
+      await snap('d11-atlas-' + t);
+      await ev(`(() => { const g = document.querySelectorAll('#win .atGrid'); const e = g[g.length - 1]; if (e) e.lastElementChild.scrollIntoView(); return true; })()`);
+      await snap('d11-atlas-end-' + t);
+      await ev(`(() => { UI.open('atlasCard', { id: 'u:prototaxites' }); return true; })()`);
+      await snap('d11-card-proto-' + t);
+      await ev(`(() => { UI.open('atlasCard', { id: 'u:ichthyostega' }); return true; })()`);
+      await snap('d11-card-ichthyo-' + t);
+      // a sheet of all chapter 2's silhouettes with their names, drawn by Art.unit as the map and the battle draw them
+      await ev(`(() => { UI.closeAll(); const ids = Object.keys(UNITS).filter((id) => UNITS[id].chapter === 2), cols = ${w > 800 ? 9 : 8}, cw = Math.floor((innerWidth - 8) / cols), ch = Math.floor((innerHeight - 8) / Math.ceil(ids.length / cols));
+        const d = document.createElement('div'); d.id = 'd11sheet'; d.style.cssText = 'position:fixed;inset:0;background:#123;z-index:99999;display:grid;grid-template-columns:repeat(' + cols + ',1fr);padding:4px;color:#fff;font:10px sans-serif';
+        for (const id of ids) { const c = document.createElement('canvas'); c.width = cw * 2; c.height = (ch - 14) * 2; const x = c.getContext('2d'); x.scale(2, 2); Art.unit(id, x, cw / 2, (ch - 14) / 2, Math.min(cw, ch - 14) * 0.62);
+          const e = document.createElement('div'); e.style.cssText = 'text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis'; c.style.cssText = 'width:' + cw + 'px;height:' + (ch - 14) + 'px;display:block'; e.appendChild(c); e.appendChild(document.createTextNode(Txt.unit(id))); d.appendChild(e); }
+        document.body.appendChild(d); return true; })()`);
+      await snap('d11-sheet-' + t);
+      await ev(`(() => { document.getElementById('d11sheet').remove(); UI.closeAll(); Play.toStart(); return true; })()`);
     }
   }
   await phone(873, 393);

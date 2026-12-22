@@ -81,6 +81,23 @@ const Txt = {
       n ? tr('shooter, {n} shot|shooter, {n} shots', { n }) : tr('shooter, no shots left: fights up close'));
   },
 
+  // session 11d: the new traits of a chapter 2 creature, one line each (data/units.js TRAIT_TEXT); '' for others, so
+  // chapter 1's cards stay as they were
+  traits(u) {
+    const U = UNITS[u];
+    if (!U || U.chapter !== 2) return [];
+    return U.traits.filter((t) => TRAIT_TEXT[t]).map((t) => tr(TRAIT_TEXT[t].text, TRAIT_TEXT[t].params()));
+  },
+  // session 11d: the Master of the Era's line on its card and the fight card. Chapter 1 as before; chapter 2 names its
+  // biome and that it dies with it (no boss outlives its biome), and its reward when the chapter has one
+  boss(n) {
+    if (G.chapter === 1 || !G.chapter) return tr('The Master of the Era. Beat it for the ATP blueprint and a star.');
+    const mol = Object.keys(MOLECULES).find((id) => MOLECULES[id].where === 'boss' && (MOLECULES[id].chapter || 1) === G.chapter);
+    const cat = tr(chapterData().cat.name);
+    return (mol ? tr('The Master of the Era. Beat it for the {mol} blueprint and a star.', { mol: Txt.mol(mol) }) : tr('The Master of the Era. Beat it for a star.')) + ' ' +
+      tr('It lives only in the {biome}: in the {cat} it dies with it, on day {d}. Beat it before then.', { biome: Txt.biome(biomeAt(n.x, n.y)), cat, d: G.catDay });
+  },
+
   // a refusal or a way out from sim/ — { why, params } with ids in params — as HTML in the current language
   why(r) {
     if (!r || !r.why) return '';

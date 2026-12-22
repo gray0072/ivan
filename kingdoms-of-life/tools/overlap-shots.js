@@ -39,6 +39,7 @@ const EXTRA_LANGS = (process.env.EXTRA_LANGS || 'ru').split(',');
 const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 
 // session 11b screens: realm-refuse, realm-mixed, realm-leader, realm-meet, realm-nest, realm-lookout (chapter 2)
+// session 11d screens: ch2-fight, ch2-forest, ch2-crush, ch2-web, ch2-shore, ch2-boss, ch2-nitrogen, ch2-atlas-card
 // the measures, in the page → a list of problems
 const MEASURE = `(() => {
   const W = innerWidth, H = innerHeight, out = [];
@@ -341,6 +342,43 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await snap('realm-nest');
       await ev(`(() => { UI.closeAll(); UI.open('object', { obj: objectById('look1') }); return true; })()`);
       await snap('realm-lookout');
+      // session 11d: the fight card of a land guard with its traits, the forest field with its trunks, the forecast of a
+      // crushing bite, a stack caught in fungus threads, the fight card in the shallows, the boss card, the soil
+      // bacteria's N in the stock card, a creature card of chapter 2 in the atlas
+      const endB = `(() => { if (BattleUI.on) BattleUI.leave(); G.battle = null; UI.closeAll(); UI.clearToasts(); return true; })()`;
+      await ev(`(() => { UI.closeAll(); Play.newGame('arthropods', 'medium', 2); UI.closeAll(); UI.clearToasts(); Cheats.revealMap(); G.stats.battles = 1; selLeader().army = [makeStack('pneumodesmus', 14), makeStack('trigonotarbid', 8)]; return true; })()`);
+      await ev(`(() => { G.neutrals.find((n) => n.id === 'gLitter').army = [{ u: 'springtail', n: 40 }, { u: 'centipede', n: 12 }]; return true; })()`);
+      await ev(nextTo('gLitter'));
+      await ev(`UI.open('fight', { n: G.neutrals.find((n) => n.id === 'gLitter') }); true`);
+      await snap('ch2-fight');
+      await ev(`(() => { UI.closeAll(); BattleUI.begin(G.neutrals.find((n) => n.id === 'gLitter')); return true; })()`);
+      await waitFor(`!!G.battle && stackById(G.battle, G.battle.active).side === 'p' && !BattleRender.busy()`, 20000);
+      await snap('ch2-forest', 600);
+      await ev(endB);
+      await ev(`(() => { Play.newGame('sea', 'medium', 2); UI.closeAll(); UI.clearToasts(); Cheats.revealMap(); G.stats.battles = 1; selLeader().army = [makeStack('dunkleosteus', 6)]; G.neutrals.find((n) => n.id === 'gUp').army = [{ u: 'coccosteus', n: 6 }]; return true; })()`);
+      await ev(nextTo('gUp'));
+      await ev(`(() => { UI.closeAll(); BattleUI.begin(G.neutrals.find((n) => n.id === 'gUp')); return true; })()`);
+      await waitFor(`!!G.battle && stackById(G.battle, G.battle.active).side === 'p' && !BattleRender.busy()`, 20000);
+      await ev(`(() => { const B = G.battle, a = stackById(B, B.active), e = B.stacks.find((x) => x.side === 'n'); a.c = 3; a.r = 3; e.c = 4; e.r = 3; B.obstacles = []; BattleUI.refresh(); Render.dirty(); return BattleUI.previewAttack(e.id); })()`);
+      await snap('ch2-crush', 500);
+      await ev(endB);
+      await ev(`(() => { Play.newGame('micro', 'medium', 2); UI.closeAll(); UI.clearToasts(); Cheats.revealMap(); G.stats.battles = 1; selLeader().army = [makeStack('rootFungus', 8)]; G.neutrals.find((n) => n.id === 'gCell').army = [{ u: 'centipede', n: 40 }]; return true; })()`);
+      await ev(nextTo('gCell'));
+      await ev(`(() => { UI.closeAll(); BattleUI.begin(G.neutrals.find((n) => n.id === 'gCell')); return true; })()`);
+      await waitFor(`!!G.battle && stackById(G.battle, G.battle.active).side === 'p' && !BattleRender.busy()`, 20000);
+      await ev(`(() => { const B = G.battle, f = B.stacks.find((x) => x.side === 'p'), e = B.stacks.find((x) => x.side === 'n'); f.c = 5; f.r = 5; e.c = 6; e.r = 5; B.obstacles = []; BattleUI.refresh(); Render.dirty(); const p = BattleRender.centre(6, 5); BattleUI.tap(p.x, p.y); return true; })()`);
+      await snap('ch2-web', 500);
+      await ev(endB);
+      await ev(`(() => { Play.newGame('sea', 'medium', 2); UI.closeAll(); UI.clearToasts(); Cheats.revealMap(); G.stats.battles = 1; const l = selLeader(), n = G.neutrals.find((x) => x.id === 'gFord1'); l.army = [makeStack('tiktaalik', 12), makeStack('climatius', 20)];
+        const p = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, 1], [1, 1], [-1, -1], [1, -1]].map((d) => ({ x: n.x + d[0], y: n.y + d[1] })).find((q) => tileRealm(q.x, q.y).includes('water') && !neutralAt(q.x, q.y));
+        l.x = p.x; l.y = p.y; reveal(l.x, l.y, 3); Camera.centerOn(l.x, l.y, true); Render.reset(); HUD.update(); UI.open('fight', { n }); return true; })()`);
+      await snap('ch2-shore');
+      await ev(`(() => { UI.closeAll(); UI.open('neutral', { n: G.neutrals.find((n) => n.boss) }); return true; })()`);
+      await snap('ch2-boss');
+      await ev(`(() => { UI.closeAll(); capital().garrison = [makeStack('soilBacterium', 24)]; HUD.update(); UI.open('stock'); return true; })()`);
+      await snap('ch2-nitrogen');
+      await ev(`(() => { UI.closeAll(); Cheats.atlas(); UI.open('atlasCard', { id: 'u:prototaxites' }); return true; })()`);
+      await snap('ch2-atlas-card');
       await ev(`(() => { UI.closeAll(); Play.toStart(); Progress.put({ v: 1, chapters: {}, atlas: {} }); return true; })()`);
     }
   }

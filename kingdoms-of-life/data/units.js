@@ -178,7 +178,8 @@ const UNITS = {
   // ═════════════ chapter 2 "Onto Land" (session 11a, spec/chapter2.md › 6): `chapter: 2`; the line of each kingdom is
   // KINGDOMS[k].lines[2] (data/kingdoms.js) — the base → developed pairs; a unit of chapter 1 may be used again there
   // (the bacterium, Chlamydomonas, the Paramecium and the Stentor; Jaekelopterus above). The realm is in `tol`: 'water',
-  // 'land' or both. Traits new in chapter 2 (crush, web, fixNitrogen, humusDouble) work from session 11d.
+  // 'land' or both. Traits new in chapter 2 (crush, web, fixNitrogen, humusDouble) work from session 11d (TRAIT_TEXT
+// below; `spawn`: the unit a `spawnBacteria` creature sends out, SPAWN_UNIT when not given).
   // ───────────── Arthropods, chapter 2 ─────────────
   phacops: { chapter: 2, kingdom: 'arthropods', tier: 1, form: 'base', dev: 'gerastos', name: 'Phacops', era: [410, 360], link: 2, body: 'neutral', tol: ['water'], o2: 0,
     att: 3, def: 3, dmg: [1, 2], hp: 5, speed: 5, growth: 12, cost: { protein: 1, sugar: 1 }, shots: 0, traits: ['rollUp'], shape: 'trilobite',
@@ -269,7 +270,7 @@ const UNITS = {
     att: 14, def: 16, dmg: [15, 25], hp: 160, speed: 2, growth: 1, cost: { protein: 20, sugar: 12 }, shots: 0, traits: ['slow'], shape: 'crust',
     fact: 'A leathery crust on wet ground, made of tiny tubes. Nobody is sure what kind of life it was.' },
   prototaxites: { chapter: 2, kingdom: 'micro', tier: 5, form: 'dev', base: 'nematothallus', rel: 'group', name: 'Prototaxites', era: [420, 370], link: 'D', body: 'neutral', tol: ['land'], o2: 0,
-    att: 16, def: 22, dmg: [16, 28], hp: 220, speed: 0, growth: 1, cost: { protein: 26, sugar: 15.6 }, shots: 0, traits: ['immobile', 'spawnBacteria', 'humusDouble'], shape: 'trunk',
+    att: 16, def: 22, dmg: [16, 28], hp: 220, speed: 0, growth: 1, cost: { protein: 26, sugar: 15.6 }, shots: 0, traits: ['immobile', 'spawnBacteria', 'humusDouble'], spawn: 'soilBacterium', shape: 'trunk',
     variants: { env: 'waterSaving', combat: 'acidSecretion' },
     fact: 'A trunk 8 m high when plants were knee-high. Maybe a giant fungus, maybe a kind of life that no longer exists.' },
 
@@ -295,4 +296,14 @@ const UNITS = {
   greatDunkleosteus: { chapter: 2, kingdom: 'wild', tier: 5, form: 'wild', boss: true, name: 'Great Dunkleosteus', era: [382, 358], link: 4, body: 'neutral', tol: ['water'], o2: 0,
     att: 24, def: 22, dmg: [32, 54], hp: 1100, speed: 7, growth: 0, cost: { protein: 70, sugar: 45 }, shots: 0, traits: ['armour', 'crush', 'lunge'], shape: 'placoderm',
     fact: 'The Master of the Era. Its bite was one of the strongest of any fish.' }
+};
+
+// session 11d: the new traits of chapter 2 in one line each, with their numbers (constants.js) — shown under a stack in
+// battle (ui/battle.js), on a neutral's card and on the creature's atlas card (Txt.traits)
+const TRAIT_TEXT = {
+  crush: { text: 'Crushing bite: it goes through {n} Defence.', params: () => ({ n: CRUSH_DEF }) },
+  web: { text: 'Web of threads: an enemy next to it has −{n} Speed.', params: () => ({ n: WEB_SLOW }) },
+  fixNitrogen: { text: 'Takes nitrogen from the air: {k} of them in a garrison make +{n} N a day.', params: () => ({ k: FIX_N_MIN, n: FIX_N_DAILY }) },
+  humusDouble: { text: 'In the garrison of a land colony: Humus near it gives × {x} atoms.', params: () => ({ x: HUMUS_DOUBLE_MULT }) },
+  spawnBacteria: { text: 'Sends out bacteria next to it in the first {n} rounds.', params: () => ({ n: SPAWN_ROUNDS }) }
 };

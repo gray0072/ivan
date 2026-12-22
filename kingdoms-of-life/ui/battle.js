@@ -259,7 +259,10 @@ const BattleUI = (() => {
     const link = Txt.link(s.link);
     return '<b>' + Txt.unit(s.u) + ' ×' + s.n + '</b> · ' + tr('Level {n}', { n: u.tier }) + ' · ' + Txt.role(s.u, s.shots) + '<br><small>' +
       tr('Attack {a} · Defence {d} · Speed {s}', { a: s.att, d: s.def, s: speedOf(B, s) }) + ' · ' + bodyWord(s.body) + (link ? ' · ' + link : '') +
-      (s.comfort ? '<br>' + comfortWord(tr('All of one kingdom: sometimes it acts twice.')) : '') + '</small>';
+      (s.comfort ? '<br>' + comfortWord(tr('All of one kingdom: sometimes it acts twice.')) : '') +
+      // session 11d: caught in a root fungus's threads; the new traits of chapter 2 (Txt.traits)
+      (B.web && s.speed > 0 && webbed(B, s) ? '<br><span class="warn">' + tr('Caught in fungus threads: −{n} Speed.', { n: WEB_SLOW }) + '</span>' : '') +
+      Txt.traits(s.u).map((t) => '<br>' + t).join('') + '</small>';
   }
   // comfort (session 9b): the green heart with its word (or a line)
   function comfortWord(text) { return '<span class="role"><span class="nowrap">' + Cards.pic((c, z) => Art.comfortMark(c, z / 2, z / 2, z * 0.46), 16).replace('class="pic"', 'class="pic ico"') + '</span>' + (text || tr('comfort')) + '</span>'; }
@@ -289,7 +292,7 @@ const BattleUI = (() => {
     html += '</p>';
     // a shot's penalty (an enemy next to the shooter, chitin) is always among the two reasons shown
     const why = f.dmg.mult.slice().sort((a, b) => (p.action.t === 'shoot' ? (PENALTY.includes(b.k) ? 1 : 0) - (PENALTY.includes(a.k) ? 1 : 0) : 0)).slice(0, 2);
-    if (why.length) html += '<p class="bWhy">' + why.map((m) => '<span class="' + (m.x >= 1 ? 'up' : 'down') + '">' + esc(tr(m.why)) + ' × ' + fmtDec(m.x, 2) + '</span>').join('') + '</p>';
+    if (why.length) html += '<p class="bWhy">' + why.map((m) => '<span class="' + (m.x >= 1 ? 'up' : 'down') + '">' + esc(tr(m.why, m.params || {})) + ' × ' + fmtDec(m.x, 2) + '</span>').join('') + '</p>';
     // the side of a melee strike: one short line when there is a choice (the field draws the arrows); a shot or a single
     // side needs no words beyond the button, so the panel fits a small phone
     if (p.sides && p.sides.length > 1) html += '<p class="bTip">' + tr('Tap an arrow to change the side.') + '</p>';
@@ -468,11 +471,14 @@ UI.views.fight = ({ n, forced }) => {
   }
   html += '<p>' + '<span class="phDot" style="background:' + BattleRender.PH_COLOR[u.body] + '"></span>' + Txt.body(u.body) +
     (typeof u.link === 'number' ? ' · ' + Txt.link(u.link) : '') + ' · ' + Txt.role(n.army[0].u) + '</p>';
+  // session 11d: the new traits of chapter 2; a battle between realms is fought in the shallows
+  for (const t of Txt.traits(n.army[0].u)) html += '<p>' + t + '</p>';
+  if (can.ok && shoreOf(l, n)) html += '<p class="grey">' + tr('Water and land meet here: you fight in the shallows, and nobody is weaker for being out of its realm.') + '</p>';
   // session 9b: the other kinds of a mixed group (the sea cucumbers that shoot)
   for (const o of n.army.slice(1)) html += '<p>' + tr('Also in the group: {unit}', { unit: Txt.unit(o.u) }) + ' · ' + Txt.role(o.u) + '</p>';
   const guarded = n.guards ? objectById(n.guards) : null;
   if (guarded) html += '<p>' + tr('Guards: {what}.', { what: guarded.t === 'source' ? tr(SOURCE_KINDS[guarded.kind].name) : guarded.t === 'blueprint' ? tr('Blueprint: {name}', { name: Txt.mol(guarded.mol) }) : tr(guarded.t === 'dwelling' && guarded.name ? guarded.name : OBJECT_TYPES[guarded.t].name) }) + '</p>';
-  if (n.boss) html += '<p class="warn">' + tr('The Master of the Era. Beat it for the ATP blueprint and a star.') + '</p>';
+  if (n.boss) html += '<p class="warn">' + Txt.boss(n) + '</p>';
   html += '<p class="fact">' + tr(u.fact) + '</p>';
   // a forced battle cannot be put off: closing its card starts it
   const onClose = forced && can.ok ? () => { if (!st0.started && G.neutrals.includes(n)) { st0.started = true; setTimeout(() => BattleUI.begin(n, false), 0); } } : null;

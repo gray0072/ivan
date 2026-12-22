@@ -1656,5 +1656,21 @@ const TEXT_RU = {
   "water": "вода", // context: the realm a creature lives in, on its card and beside an army ("💧 water")
   "land": "суша", // context: the realm a creature lives in, on its card and beside an army ("💧 water")
   "water and land": "вода и суша",
-  "mixed army": "смешанная армия"
+  "mixed army": "смешанная армия",
+  // ── session 11d: the traits of chapter 2, the Master of the Era of chapter 2, battles between realms ──
+  "a crushing bite goes through {n} Defence": "сокрушающий укус пробивает {n} защиты",
+  "crushing bite!": "сокрушающий укус!",
+  "Caught in fungus threads: −{n} Speed.": "Опутан нитями гриба: скорость −{n}.",
+  "Crushing bite: it goes through {n} Defence.": "Сокрушающий укус: пробивает {n} защиты.",
+  "Web of threads: an enemy next to it has −{n} Speed.": "Сеть нитей: у врага рядом с ним скорость −{n}.",
+  "Takes nitrogen from the air: {k} of them in a garrison make +{n} N a day.": "Берёт азот из воздуха: {k} таких в гарнизоне дают +{n} N в день.",
+  "In the garrison of a land colony: Humus near it gives × {x} atoms.": "В гарнизоне колонии на суше: гумус рядом с ней даёт атомов × {x}.",
+  "Sends out bacteria next to it in the first {n} rounds.": "В первые {n} раунда выпускает рядом с собой бактерии.",
+  "The Master of the Era. Beat it for the {mol} blueprint and a star.": "Хозяин эпохи. Победи его и получишь чертёж «{mol}» и звезду.",
+  "The Master of the Era. Beat it for a star.": "Хозяин эпохи. Победи его и получишь звезду.",
+  "It lives only in the {biome}: in the {cat} it dies with it, on day {d}. Beat it before then.": "Он живёт только здесь: {biome}. В катастрофу «{cat}» он погибнет вместе с этим биомом, в день {d}. Победи его раньше.",
+  "Water and land meet here: you fight in the shallows, and nobody is weaker for being out of its realm.": "Здесь встречаются вода и суша: бой идёт на мелководье, и никто не слабеет оттого, что он не в своей среде.",
+  "Soil bacteria in a garrison ({name}) take nitrogen from the air: +{n} N a day.": "Почвенные бактерии в гарнизоне ({name}) берут азот из воздуха: +{n} N в день.",
+  "Soil bacteria": "Почвенные бактерии",
+  "the Prototaxites of a land colony nearby: \u00d7 {x}": "прототаксит колонии на суше рядом: × {x}"
 };

@@ -40,7 +40,9 @@ function armyComfort(lead, army) {
 }
 
 // a new battle object. o: { army, lead (sim/combat.js leaderBattle), enemy, x, y, biome, cond, food, seed, neutral,
-// boss, silent, wall } — wall (session 8a): the Shell Wall of the colony the player's side defends, + this Defence
+// boss, silent, wall, shore } — wall (session 8a): the Shell Wall of the colony the player's side defends, + this
+// Defence; shore (session 11d): the biome the player's side comes from when it is of the other realm (a battle "in the
+// shallows": the field shows both, nobody has a realm penalty)
 function makeBattle(o) {
   const B = {
     v: 1, rng: (o.seed >>> 0) || 1, seed: o.seed >>> 0, round: 0, turn: 0, x: o.x, y: o.y, biome: o.biome, cond: o.cond || [],
@@ -53,6 +55,9 @@ function makeBattle(o) {
   B.comfort = armyComfort(B.lead, o.army);
   if (B.comfort) for (const s of B.stacks) if (s.side === 'p' && !s.notol) s.comfort = true;
   neutralGroups(o.enemy, o.boss, B).forEach((st, i) => B.stacks.push(battleStack(st, 'n', 'n' + i, null, [], i)));
+  // session 11d: a battle with a root fungus (`web`) checks the threads in every stack's Speed (sim/combat.js speedOf)
+  if (B.stacks.some((s) => hasTrait(s, 'web'))) B.web = true;
+  if (o.shore) B.shore = o.shore;
   for (const side of ['p', 'n']) {
     const list = B.stacks.filter((s) => s.side === side), rows = DEPLOY_ROWS[Math.min(5, list.length)] || [];
     list.forEach((s, i) => { s.c = side === 'p' ? 0 : BATTLE_W - 1; s.r = rows[i]; });
@@ -210,7 +215,7 @@ function startTurn(B, s) {
   return true;
 }
 
-// a stromatolite's mat sends out SPAWN_PER bacteria for each of its creatures, in the first SPAWN_ROUNDS rounds: they
+// a stromatolite's mat (or a Prototaxites: its unit's `spawn`, soil bacteria; session 11d) sends out SPAWN_PER bacteria for each of its creatures, in the first SPAWN_ROUNDS rounds: they
 // join the stack it sent out before when that one still lives next to it, else they make a new stack on a free hex
 // next to it, which acts from the next round. They fight for its side but stay in the water after the battle (no
 // `src`: not part of the army, not counted in its losses)
@@ -221,7 +226,7 @@ function spawnBacteria(B, s) {
     const h = hexAround(s.c, s.r).find((x) => hexFree(B, x.c, x.r));
     if (!h) return;
     const mine = s.side === 'p';
-    k = battleStack({ u: SPAWN_UNIT, v: null, n }, s.side, s.side + 's' + B.stacks.length, mine ? B.lead : null, mine ? B.cond : [], null);
+    k = battleStack({ u: UNITS[s.u].spawn || SPAWN_UNIT, v: null, n }, s.side, s.side + 's' + B.stacks.length, mine ? B.lead : null, mine ? B.cond : [], null);
     k.c = h.c; k.r = h.r; k.spawnOf = s.id; k.acted = true;
     B.stacks.push(k);
   }
@@ -254,7 +259,7 @@ function strikeOnce(B, a, t, kind, opts = {}) {
   if (t.cyst) { bEmit(B, 'battleHit', { a: a.id, t: t.id, dmg: 0, kills: 0, before: t.n, kind, mult: [], immune: true }); return { dmg: 0, kills: 0 }; }
   const r = rollDamage(B, a, t, opts), before = t.n;
   const kills = applyDamage(t, r.dmg);
-  for (const m of r.mult) { if (m.k === 'ph') B.learned.ph = m.why; else if (m.k === 'food') B.learned.food = true; else if (m.k === 'virus') B.learned.virus = true; }
+  for (const m of r.mult) { if (m.k === 'ph') B.learned.ph = m.why; else if (m.k === 'food') B.learned.food = true; else if (m.k === 'virus') B.learned.virus = true; else if (m.k === 'crush') B.learned.crush = true; }
   if (hasTrait(a, 'venom') && t.n > 0) t.attDown = Math.max(t.attDown, ADAPTATIONS.venom.attDown);
   bEmit(B, 'battleHit', { a: a.id, t: t.id, dmg: r.dmg, kills, before, kind, mult: r.mult });
   // spines: a melee attacker takes back a share of the damage it dealt
@@ -365,11 +370,21 @@ function canFight(leader, neutral) {
 }
 
 function battleOpts(leader, neutral, seed, silent) {
+  const shore = shoreOf(leader, neutral);
   return {
     army: deepCopy(leader.army), lead: leaderBattle(leader), enemy: deepCopy(neutral.army), x: neutral.x, y: neutral.y,
-    biome: biomeAt(neutral.x, neutral.y), cond: condAt(neutral.x, neutral.y) || [], food: weekOf(G.day) >= FOOD_CHAIN_WEEK,
-    seed, neutral: neutral.id, boss: neutral.boss, silent, wall: wallOf(leader, neutral)
+    biome: biomeAt(neutral.x, neutral.y), cond: (shore ? condAt(leader.x, leader.y) : condAt(neutral.x, neutral.y)) || [], food: weekOf(G.day) >= FOOD_CHAIN_WEEK,
+    seed, neutral: neutral.id, boss: neutral.boss, silent, wall: wallOf(leader, neutral), shore
   };
+}
+// session 11d, battles between realms (spec/chapter2.md › 8.3): a Leader that attacks from a tile of the other realm
+// (a water army from the river on a land guard, a land army from the bank on a swamp guard) fights "in the shallows":
+// the field shows both biomes, the soft conditions are those of the attacker's own tile, and nobody has a realm
+// penalty (sim/combat.js battleStack leaves the realms out) → the attacker's biome, or null (one realm, or chapter 1)
+function shoreOf(leader, neutral) {
+  if (!realmsHard()) return null;
+  const a = tileRealm(leader.x, leader.y), b = tileRealm(neutral.x, neutral.y);
+  return a.join() !== b.join() ? biomeAt(leader.x, leader.y) : null;
 }
 // the Shell Wall's Defence when a hunter attacks a Leader standing in a settlement that has one (session 8a), else 0
 function wallOf(leader, neutral) {
@@ -497,7 +512,7 @@ const estCache = new Map();
 // even fight → 1, a loss that hardly hurt the neutral → 10), so STRENGTH_WORDS and FLEE_RATIO read it as before
 function battleEstimate(leader, neutral) {
   const key = JSON.stringify([leader.army, leader.att, leader.def, leader.ins, leader.mol, leader.skills, neutral.id, neutral.army,
-    neutral.x, neutral.y, weekOf(G.day) >= FOOD_CHAIN_WEEK, G.after, wallOf(leader, neutral)]);
+    neutral.x, neutral.y, weekOf(G.day) >= FOOD_CHAIN_WEEK, G.after, wallOf(leader, neutral), shoreOf(leader, neutral)]);
   if (estCache.has(key)) return estCache.get(key);
   const power = (B, side, start) => B.stacks.filter((s) => s.side === side).reduce((a, s) => a + (start ? s.n0 * s.hp : stackHealth(s)) / s.hp * unitPower(s.u), 0);
   let wins = 0, logSum = 0, lossN = 0, enemyLeft = 0;

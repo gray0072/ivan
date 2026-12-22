@@ -20,6 +20,9 @@ function dailyIncome() {
     const n = c.capital ? CENTRE_C[(c.b.centre || 1) - 1] : SETTLE_C;
     inc.C += n;
     from.push({ name: c.capital ? 'Capital' : 'Settlement', atom: 'C', n });
+    // session 11d, `fixNitrogen`: soil bacteria in the garrison take N from the air (sim/traits.js)
+    const fix = typeof colonyFixN === 'function' ? colonyFixN(c) : 0;
+    if (fix) { inc.N += fix; from.push({ name: 'Soil bacteria', atom: 'N', n: fix }); }
   }
   return { inc, from };
 }

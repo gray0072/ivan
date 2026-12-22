@@ -56,7 +56,8 @@ function catastrophe() {
     if (e.survives) continue;
     if (c.capital) { c.dead = true; c.garrison = []; } else loseSettlement(c, 'catastrophe');
   }
-  G.neutrals = G.neutrals.filter((n) => passable(n.x, n.y));
+  // session 11d: no hunter and no Master of the Era outlives its biome, even where a dead sea stays passable (sim/traits.js)
+  G.neutrals = G.neutrals.filter((n) => passable(n.x, n.y) && (typeof outlivesBiome !== 'function' || outlivesBiome(n)));
   for (const l of G.leaders) {
     l.plan = null;
     if (passable(l.x, l.y)) continue;

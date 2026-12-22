@@ -20,6 +20,9 @@
 //   5. the end: experience = the beaten's Health ÷ EXP_DIV, Marine Snow on the tile, Hydrogen peroxide's revive, the
 //      guard gone and its object walkable; a defeat sends the Leader home without an army and leaves the survivors;
 //      a much weaker neutral flees, never in the first battle of a game;
+//   5d. session 11d, chapter 2: crush, web, a Prototaxites' soil bacteria, fixNitrogen and humusDouble, battles between
+//      realms (in the shallows), the boss dying with its biome, the land fields' obstacles; 2000 random battles of
+//      chapter 2's creatures in its biomes that all end, and auto = quick on its guards;
 //   6. the balance of chapter 1: the starting army (Leader level 1, 20 tier-1 + 8 tier-2) against every neutral of
 //      the map on Medium, for the three kingdoms (wins, losses, rounds, the strength word), the weakest guard near the
 //      capital beaten without absurd losses, the guards getting stronger from near to middle to far, and the way to
@@ -502,6 +505,168 @@ const protists = run(`(() => {
 })()`);
 for (const [name, got, want] of protists) ok(String(got) === String(want), `10f "${name}": got ${got}, want ${want}`);
 say(`session 10f (foraminifera, radiolarians, kin, the swarm): ${protists.length} checks`);
+
+// ── 5d. session 11d: chapter 2 — the new traits (crush, web, a Prototaxites' soil bacteria, fixNitrogen, humusDouble),
+// battles between realms ("in the shallows"), no boss outliving its biome, the land fields' obstacles, and 2000 random
+// battles of chapter 2's creatures in its biomes that all end (auto = quick for its guards) ──
+const ch2 = run(`(() => {
+  const out = [];
+  const t = (name, a, b) => out.push([name, a, b]);
+  newGame({ kingdom: 'sea', difficulty: 'medium', chapter: 2, seed: 11 });
+  const mk = (u, n, side, id) => battleStack({ u, v: null, n }, side, id, null, [], 0);
+  const B0 = () => ({ round: 2, food: false, lead: null, silt: 0, stacks: [], obstacles: [], rng: 5, learned: {}, silent: true, queue: [], waitQ: [] });
+  // crush: Dunkleosteus goes through CRUSH_DEF of the target's Defence — the forecast names it, the factor is exact
+  let B = B0();
+  const du = mk('dunkleosteus', 4, 'p', 'd'), co = mk('coccosteus', 4, 'n', 'c'), cc = mk('coccosteus', 4, 'p', 'c2');
+  const cr = hitMults(B, du, co).find((m) => m.k === 'crush');
+  t('crush in the forecast', !!cr && cr.params.n, CRUSH_DEF);
+  t('crush = Defence − ' + CRUSH_DEF, cr && cr.x.toFixed(3), (attDefFactor(du, co, CRUSH_DEF) / attDefFactor(du, co)).toFixed(3));
+  t('no crush without the trait', hitMults(B, cc, co).some((m) => m.k === 'crush'), false);
+  const plain = damage(B, Object.assign({}, du, { traits: ['armour'] }), co), crushed = damage(B, du, co);
+  t('crush deals more', crushed.max > plain.max, true);
+  t('crush on Defence 0: nothing to go through', hitMults(B, du, Object.assign(mk('coccosteus', 4, 'n', 'z'), { def: 0 })).some((m) => m.k === 'crush'), false);
+  t('the boss crushes too', hitMults(B, mk('greatDunkleosteus', 1, 'n', 'g'), mk('tiktaalik', 10, 'p', 'k')).some((m) => m.k === 'crush'), true);
+  // web: an enemy next to a root fungus has −WEB_SLOW Speed (at least 1); not next to it, or no fungus in the battle, as before
+  B = makeBattle({ army: [makeStack('rootFungus', 6)], lead: null, enemy: [makeStack('centipede', 6)], x: 1, y: 1, biome: 'forest', cond: ['land'], seed: 4, silent: true });
+  const rf = B.stacks.find((s) => s.u === 'rootFungus'), ce = B.stacks.find((s) => s.side === 'n');
+  t('a battle with a root fungus has threads', !!B.web, true);
+  B.obstacles = []; rf.c = 3; rf.r = 3; ce.c = 6; ce.r = 3;
+  t('far from the threads: its Speed', speedOf(B, ce), ce.speed);
+  ce.c = 4; ce.r = 3;
+  t('next to the threads: −' + WEB_SLOW, speedOf(B, ce), Math.max(1, ce.speed - WEB_SLOW));
+  t('the fungus itself is not slowed', speedOf(B, rf), rf.speed);
+  ce.speed = 1; t('never below 1', speedOf(B, ce), 1);
+  t('no fungus, no threads', !!makeBattle({ army: [makeStack('chytrid', 6)], lead: null, enemy: [makeStack('centipede', 6)], x: 1, y: 1, biome: 'forest', seed: 4, silent: true }).web, false);
+  // Prototaxites sends out soil bacteria (its unit's spawn), not the sea's bacteria
+  B = makeBattle({ army: [makeStack('prototaxites', 2)], lead: null, enemy: [makeStack('centipede', 6)], x: 1, y: 1, biome: 'forest', seed: 4, silent: true });
+  const pt = B.stacks.find((s) => s.u === 'prototaxites');
+  B.round = 1; startTurn(B, pt);
+  const sp = B.stacks.find((s) => s.spawnOf === pt.id);
+  t('Prototaxites sends out soil bacteria', sp && sp.u + ' ' + sp.n, 'soilBacterium ' + SPAWN_PER * 2);
+  // fixNitrogen: FIX_N_MIN soil bacteria in a garrison make FIX_N_DAILY N a day, one fewer make none
+  newGame({ kingdom: 'micro', difficulty: 'medium', chapter: 2, seed: 11 });
+  const cap = capital(), n0 = dailyIncome().inc.N;
+  cap.garrison = [makeStack('soilBacterium', FIX_N_MIN - 1)];
+  t(FIX_N_MIN - 1 + ' soil bacteria: no N', dailyIncome().inc.N - n0, 0);
+  cap.garrison = [makeStack('soilBacterium', FIX_N_MIN)];
+  t(FIX_N_MIN + ' soil bacteria: +' + FIX_N_DAILY + ' N', dailyIncome().inc.N - n0, FIX_N_DAILY);
+  t('the N comes at the end of the day', endDay().inc.N - n0, FIX_N_DAILY);
+  // humusDouble: Humus (a battle's pile on land) near a land colony with a Prototaxites in its garrison gives × 2
+  const site = G.objects.find((o) => o.t === 'site' && biomeAt(o.x, o.y) === 'forest');
+  G.colonies.push({ id: 'colT', x: site.x, y: site.y, capital: false, b: {}, garrison: [makeStack('prototaxites', 1)], avail: {} });
+  const land = (dx, dy) => { for (let r = 1; r < 8; r++) for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const tx = site.x + x, ty = site.y + y; if (Math.max(Math.abs(x), Math.abs(y)) === r && (condAt(tx, ty) || []).includes('land') && !objectAt(tx, ty) && !colonyAt(tx, ty) && (r <= HUMUS_DOUBLE_RANGE) === dx) return { x: tx, y: ty }; } return null; };
+  const near = land(true), far = land(false);
+  t('Humus near a Prototaxites: × ' + HUMUS_DOUBLE_MULT, humusMult(near.x, near.y), HUMUS_DOUBLE_MULT);
+  t('Humus far from it: × 1', far ? humusMult(far.x, far.y) : 1, 1);
+  const l = selLeader(); G.objects.push({ id: 'humT', t: 'snow', C: 5, N: 3, x: near.x, y: near.y });
+  const c0 = G.stock.C; visit(l, objectById('humT'));
+  t('gathered × 2', G.stock.C - c0, 10);
+  G.colonies.find((c) => c.id === 'colT').garrison = [makeStack('lichen', 10)];
+  t('no Prototaxites, no double', humusMult(near.x, near.y), 1);
+  // battles between realms: a water army on the river next to a land guard fights in the shallows (the field shows its
+  // biome, the soft conditions are its own tile's); the same realm, or chapter 1, as before
+  newGame({ kingdom: 'sea', difficulty: 'medium', chapter: 2, seed: 11 });
+  let L2 = selLeader(), g = null, from = null;
+  for (const n of G.neutrals) {
+    if (n.hunter || n.boss || !tileRealm(n.x, n.y).includes('land')) continue;
+    for (const h of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]]) { const x = n.x + h[0], y = n.y + h[1]; if (passable(x, y) && tileRealm(x, y).includes('water') && !neutralAt(x, y) && !objectAt(x, y)) { g = n; from = { x, y }; break; } }
+    if (g) break;
+  }
+  t('a land guard by the water', !!g, true);
+  L2.army = [makeStack('tiktaalik', 12)]; L2.x = from.x; L2.y = from.y;
+  const bo = battleOpts(L2, g, 5, true);
+  t('in the shallows: the biome it comes from', bo.shore, biomeAt(from.x, from.y));
+  t('the conditions of its own tile', JSON.stringify(bo.cond), JSON.stringify(condAt(from.x, from.y)));
+  const Bs = makeBattle(bo);
+  t('nobody has a realm penalty', Bs.stacks.some((s) => s.notol), false);
+  t('the battle ends', !!bRun(Bs), true);
+  L2.army = [makeStack('ichthyostega', 12)];
+  const lx = [[-1, 0], [1, 0], [0, -1], [0, 1]].map((h) => ({ x: g.x + h[0], y: g.y + h[1] })).find((p) => passable(p.x, p.y) && tileRealm(p.x, p.y).join() === tileRealm(g.x, g.y).join() && !neutralAt(p.x, p.y) && !objectAt(p.x, p.y));
+  if (lx) { L2.x = lx.x; L2.y = lx.y; t('the same realm: no shore', battleOpts(L2, g, 5, true).shore, null); }
+  // the Master of the Era: one stack, crushes, lunges; dies with its sea at the end
+  const boss = G.neutrals.find((n) => n.boss);
+  t('the boss is the Great Dunkleosteus in the Shelf Sea', boss.army[0].u + ' ' + biomeAt(boss.x, boss.y), 'greatDunkleosteus shelf');
+  L2.army = G.leaders[0].army.length ? L2.army : L2.army; L2.army = [makeStack('climatius', 20), makeStack('bactrites', 8)];
+  L2.x = boss.x + 1; L2.y = boss.y;
+  const est = battleEstimate(L2, boss);
+  t('the starting army cannot beat the boss', est.wins, 0);
+  G.after = true;
+  t('no boss outlives its biome', outlivesBiome(boss), false);
+  t('a guard on land lives on', outlivesBiome(g), true);
+  G.after = false;
+  // the land fields: each biome of chapter 2 places its obstacles (trunks, rocks, pools) and leaves the field open
+  for (const b of ['forest', 'upland', 'coast', 'swamp', 'greatReef']) {
+    let okAll = true, cnt = 0;
+    for (let k = 1; k <= 30; k++) { const B = makeBattle({ army: [makeStack('pneumodesmus', 8)], lead: null, enemy: [makeStack('centipede', 8)], x: 1, y: 1, biome: b, seed: k, silent: true }); cnt += B.obstacles.length; if (!fieldOpen(B)) okAll = false; }
+    const [lo, hi] = BATTLE_OBSTACLES[b];
+    t(b + ': obstacles ' + lo + '–' + hi + ', the field open', okAll && cnt >= lo * 30 * 0.8 && cnt <= hi * 30, true);
+  }
+  // chapter 1 has no shore, no threads, no soil bacteria
+  newGame({ kingdom: 'sea', difficulty: 'medium', seed: 11 });
+  const l1 = selLeader(), g1 = G.neutrals.find((n) => n.id === 'gLime'); l1.x = g1.x - 1; l1.y = g1.y;
+  t('chapter 1: no shore', battleOpts(l1, g1, 5, true).shore, null);
+  t('chapter 1: humus × 1', humusMult(g1.x, g1.y), 1);
+  return out;
+})()`);
+for (const [name, got, want] of ch2) ok(String(got) === String(want), `chapter 2 "${name}": got ${got}, want ${want}`);
+say(`session 11d (crush, web, soil bacteria, humus, between realms, the boss, the land fields): ${ch2.length} checks`);
+
+const fuzz2 = run(`(() => {
+  const ids = Object.keys(UNITS).filter((id) => !UNITS[id].boss && (UNITS[id].chapter === 2 || Object.values(KINGDOMS).some((k) => k.lines && k.lines[2] && JSON.stringify(k.lines[2]).includes('"' + id + '"'))));
+  const biomes = Object.keys(BIOMES).filter((b) => BIOMES[b].chapter === 2);
+  const r = (n) => Math.floor(Rng.next() * n);
+  let ended = 0, stalls = 0, bad = [], turns = 0, wins = 0, crush = 0, web = 0, shore = 0;
+  newGame({ kingdom: 'arthropods', difficulty: 'medium', chapter: 2, seed: 3 });
+  for (let k = 0; k < ${N}; k++) {
+    const army = [], enemy = [];
+    for (let i = 0, n = 1 + r(5); i < n; i++) { const u = ids[r(ids.length)], U = UNITS[u]; army.push({ u, v: U.variants && r(3) ? ['env', 'combat'][r(2)] : null, n: 1 + r(40) }); }
+    for (let i = 0, n = 1 + r(2); i < n; i++) enemy.push({ u: ids[r(ids.length)], v: null, n: 1 + r(50) });
+    if (r(20) === 0) enemy.push({ u: 'greatDunkleosteus', v: null, n: 1 });
+    const l = { id: 'L', name: 'x', level: 1 + r(8), att: r(5), def: r(5), ins: r(4), skills: { anatomy: r(4), immunity: r(4) }, mol: [] };
+    G.kingdom = ['arthropods', 'sea', 'micro'][r(3)];
+    const biome = biomes[r(biomes.length)], sh = r(4) === 0 ? biomes[r(biomes.length)] : null;
+    if (sh) shore++;
+    const B = makeBattle({ army, lead: leaderBattle(l), enemy, x: 1, y: 1, biome, cond: (sh ? BIOMES[sh] : BIOMES[biome]).cond, food: !!r(2), seed: 1 + k, silent: true, shore: sh });
+    if (B.web) web++;
+    for (let i = 0; i < 3000 && !B.over; i++) {
+      const s = stackById(B, B.active);
+      if (!s) { bad.push('no active stack, battle ' + k); break; }
+      const a = chooseAction(B, s), res = bAct(B, a);
+      turns++;
+      if (!res.ok) { bad.push('battle ' + k + ': ' + JSON.stringify(a) + ' refused: ' + res.why); break; }
+      for (const x of B.stacks) if (x.n < 0 || x.n > x.n0 || x.hurt < 0 || (x.n > 0 && x.hurt >= x.hp) || !Number.isFinite(x.n)) { bad.push('battle ' + k + ': bad stack ' + JSON.stringify(x)); break; }
+      if (bad.length > 5) break;
+    }
+    if (B.learned.crush) crush++;
+    if (B.over) { ended++; if (B.over.stall) stalls++; if (B.over.won) wins++; } else bad.push('battle ' + k + ' did not end');
+    if (bad.length > 5) break;
+  }
+  // auto = quick on chapter 2's guards (land and water, with a save and a load on the way)
+  const diff = []; let same = 0;
+  for (const kingdom of ['arthropods', 'sea', 'micro']) for (const id of ['gCell', 'gLitter', 'gUp', 'gFord1', 'gSoil']) for (let seed = 1; seed <= 3; seed++) {
+    newGame({ kingdom, difficulty: 'medium', chapter: 2, seed });
+    const n = G.neutrals.find((x) => x.id === id); if (!n) continue;
+    const l = selLeader();
+    l.army = kingdom === 'arthropods' ? [makeStack('pneumodesmus', 12), makeStack('trigonotarbid', 8)] : kingdom === 'sea' ? [makeStack('tiktaalik', 10), makeStack('dunkleosteus', 4)] : [makeStack('soilBacterium', 30), makeStack('rootFungus', 8)];
+    l.x = n.x - 1; l.y = n.y;
+    const save0 = JSON.stringify(G);
+    startBattle(l, n); const q = quickResolve();
+    loadGame(JSON.parse(save0));
+    const l2 = selLeader(), n2 = G.neutrals.find((x) => x.id === id);
+    startBattle(l2, n2);
+    let res = null;
+    for (let k = 0; k < 3000 && G.battle; k++) { if (k % 7 === 3) loadGame(JSON.parse(JSON.stringify(G))); const rr = autoTurn(); if (rr.result) res = rr.result; }
+    const a = JSON.stringify([q.won, q.losses, q.exp, q.rounds]), b = res && JSON.stringify([res.won, res.losses, res.exp, res.rounds]);
+    if (a !== b) diff.push(kingdom + ' ' + id + ' ' + seed + ': ' + a + ' / ' + b); else same++;
+  }
+  return { ended, stalls, bad, turns, wins, crush, web, shore, units: ids.length, biomes: biomes.length, same, diff };
+})()`);
+ok(fuzz2.ended === N, `chapter 2 random battles: ${fuzz2.ended} of ${N} ended`);
+for (const b of fuzz2.bad) fail('chapter 2 ' + b);
+ok(fuzz2.stalls <= N * 0.02, `chapter 2 random battles: ${fuzz2.stalls} ended by the round limit (more than 2 %)`);
+ok(fuzz2.crush > 0 && fuzz2.web > 0, `chapter 2 random battles: crush in ${fuzz2.crush}, threads in ${fuzz2.web}`);
+for (const d of fuzz2.diff.slice(0, 5)) fail('chapter 2 auto ≠ quick: ' + d);
+say(`chapter 2 random battles: ${N} ended (${fuzz2.units} creatures, ${fuzz2.biomes} biomes), ${fuzz2.wins} won by the left side, ${fuzz2.stalls} by the round limit, crush in ${fuzz2.crush}, threads in ${fuzz2.web}, in the shallows ${fuzz2.shore}; auto = quick ${fuzz2.same} of ${fuzz2.same + fuzz2.diff.length}`);
 
 // ── 6. chapter 1: the starting army against every neutral ──
 const RUNS = 60;

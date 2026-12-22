@@ -55,7 +55,7 @@ const BattleRender = (() => {
   // ── the sim's events → animations ──
   function push(a) { if (B) { queue.push(a); Render.dirty(); } }
   GameEvents.on('battleMove', (d) => push({ kind: 'move', id: d.id, from: d.from, path: d.path, jump: d.jump, dur: d.jump ? 420 : Math.max(1, d.path.length) * BATTLE_STEP_MS * 0.55 }));
-  GameEvents.on('battleHit', (d) => push({ kind: 'hit', a: d.a, t: d.t, dmg: d.dmg, kills: d.kills, before: d.before, after: d.before - d.kills, how: d.kind, immune: d.immune, dur: 440 }));
+  GameEvents.on('battleHit', (d) => push({ kind: 'hit', a: d.a, t: d.t, dmg: d.dmg, kills: d.kills, before: d.before, after: d.before - d.kills, how: d.kind, immune: d.immune, mult: d.mult, dur: 440 }));
   GameEvents.on('battleNote', (d) => push({ kind: 'note', id: d.id, what: d.what, n: d.n, dur: 200 }));
   GameEvents.on('battleInstinct', (d) => push({ kind: 'instinct', id: d.id, target: d.target, dur: 450 }));
 
@@ -75,6 +75,8 @@ const BattleRender = (() => {
       const p = posOf(t);
       const text = a.immune ? tr('no harm') : a.kills > 0 ? '−' + a.kills : tr('wounded');
       floats.push({ x: p.x, y: p.y - L.R * 0.5, text, color: a.kills > 0 ? '#ff6b5e' : '#ffd8a8', big: a.kills > 0, t0: a.t0, dur: 1000 });
+      // session 11d: a crushing bite says so over the target
+      if (a.mult && a.mult.some((m) => m.k === 'crush')) floats.push({ x: p.x, y: p.y + L.R * 0.15, text: tr('crushing bite!'), color: '#ffcc80', big: false, t0: a.t0, dur: 1100 });
     } else if (a.kind === 'note') {
       const s = stackById(B, a.id);
       if (!s) return;
@@ -118,7 +120,9 @@ const BattleRender = (() => {
       ctx.fillStyle = shade(biome.color, 0.38);
       ctx.fillRect(0, 0, W, H);
       const st = ui ? ui() : {};
+      if (B.shore) drawShore(ctx);
       drawField(ctx, biome, st);
+      if (B.web && !busy()) drawWebs(ctx);
       for (const s of B.stacks) {
         const n = countOf(s);
         if (n > 0 || inAnim(s)) drawStack(ctx, s, n, st, now);
@@ -195,8 +199,53 @@ const BattleRender = (() => {
     ctx.restore();
   }
 
+  // session 11d, a battle between realms ("in the shallows"): the player's side of the field in the colours of the
+  // biome it came from, the enemy's in its own, a wavy shore line between them
+  function drawShore(ctx) {
+    const R = L.R, f = hexFieldSize(), b = BIOMES[B.shore] || BIOMES.shallows;
+    const x0 = 0, xm = L.ox + f.w * R * 0.36, top = 0, bot = L.H;
+    ctx.save();
+    ctx.fillStyle = shade(b.color, 0.5);
+    ctx.beginPath(); ctx.moveTo(x0, top);
+    for (let y = top; y <= bot; y += 8) ctx.lineTo(xm + Math.sin(y / (R * 0.55)) * R * 0.18, y);
+    ctx.lineTo(x0, bot); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(235,245,255,0.55)'; ctx.lineWidth = 3; ctx.setLineDash([10, 7]);
+    ctx.beginPath();
+    for (let y = top; y <= bot; y += 8) ctx.lineTo(xm + Math.sin(y / (R * 0.55)) * R * 0.18, y);
+    ctx.stroke(); ctx.setLineDash([]);
+    ctx.restore();
+  }
+
+  // session 11d, `web` (the root fungus): fine threads from it to every enemy next to it (that one has −WEB_SLOW Speed)
+  function drawWebs(ctx) {
+    const R = L.R;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(245,240,225,0.85)'; ctx.lineWidth = Math.max(1, R * 0.035); ctx.lineCap = 'round';
+    for (const s of B.stacks) {
+      if (s.n <= 0 || !hasTrait(s, 'web')) continue;
+      const p = centre(s.c, s.r);
+      for (const h of hexAround(s.c, s.r)) {
+        const o = stackAt(B, h.c, h.r);
+        if (!o || o.side === s.side) continue;
+        const q = centre(h.c, h.r);
+        for (let k = -1; k <= 1; k++) {
+          const mx = (p.x + q.x) / 2 + (q.y - p.y) * 0.12 * k, my = (p.y + q.y) / 2 - (q.x - p.x) * 0.12 * k;
+          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.quadraticCurveTo(mx, my, q.x + (p.x - q.x) * 0.25, q.y + (p.y - q.y) * 0.25); ctx.stroke();
+        }
+        // a small net over the caught stack
+        ctx.beginPath(); ctx.arc(q.x, q.y + R * 0.1, R * 0.5, Math.PI * 0.1, Math.PI * 0.9); ctx.stroke();
+        ctx.beginPath(); ctx.arc(q.x, q.y + R * 0.1, R * 0.32, Math.PI * 0.1, Math.PI * 0.9); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
   function drawObstacle(ctx, biome, x, y, R, rnd) {
-    if (biome === 'reef') {
+    if (biome === 'forest') return drawTrunk(ctx, x, y, R, rnd);
+    if (biome === 'upland' || biome === 'ford' || biome === 'river') return drawRock(ctx, x, y, R, rnd, biome === 'upland');
+    if (biome === 'coast' || (biome === 'swamp' && rnd > 0.45)) return drawPool(ctx, x, y, R, rnd, biome === 'swamp');
+    if (biome === 'swamp') return drawReeds(ctx, x, y, R, rnd);
+    if (biome === 'reef' || biome === 'greatReef') {
       // a coral: branches of round knobs
       const cols = ['#f0786e', '#ffc878', '#f5e6d0'];
       for (let k = 0; k < 7; k++) {
@@ -218,6 +267,64 @@ const BattleRender = (() => {
       ctx.fillStyle = 'rgba(255,255,255,0.12)';
       ctx.beginPath(); ctx.ellipse(x - R * 0.15, y - R * 0.08, R * 0.22, R * 0.14, rnd, 0, Math.PI * 2); ctx.fill();
     }
+  }
+
+  // session 11d, the land fields: a trunk of an early tree (Archaeopteris) with a crown of fronds, seen from the side
+  function drawTrunk(ctx, x, y, R, rnd) {
+    ctx.save();
+    ctx.fillStyle = '#6b4a2e'; ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 1.5;
+    const w = R * 0.16, top = y - R * 0.55, bot = y + R * 0.55;
+    ctx.beginPath(); ctx.moveTo(x - w * 1.7, bot); ctx.quadraticCurveTo(x - w, y, x - w * 0.8, top); ctx.lineTo(x + w * 0.8, top);
+    ctx.quadraticCurveTo(x + w, y, x + w * 1.7, bot); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(30,18,8,0.55)'; ctx.lineWidth = 1;
+    for (let k = 0; k < 3; k++) { const yy = top + (bot - top) * (0.3 + k * 0.22); ctx.beginPath(); ctx.moveTo(x - w * 0.7, yy); ctx.lineTo(x + w * 0.5, yy - R * 0.05); ctx.stroke(); }
+    // the crown: fronds of small leaves
+    const greens = ['#3f8f3a', '#2f7a33', '#5aa34a'];
+    for (let k = 0; k < 6; k++) {
+      const a = -Math.PI / 2 + (k - 2.5) * 0.45 + (rnd - 0.5) * 0.3, len = R * (0.42 + 0.08 * (k % 2));
+      ctx.strokeStyle = greens[k % 3]; ctx.lineWidth = Math.max(2, R * 0.11); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x, top + R * 0.05); ctx.quadraticCurveTo(x + Math.cos(a) * len * 0.6, top + Math.sin(a) * len * 0.8, x + Math.cos(a) * len, top + Math.sin(a) * len * 0.55 + R * 0.12); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // a rock of the upland (with lichen spots) or a river stone
+  function drawRock(ctx, x, y, R, rnd, lichen) {
+    ctx.save();
+    ctx.fillStyle = lichen ? '#8a8073' : '#6d6458'; ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x - R * 0.55, y + R * 0.4); ctx.lineTo(x - R * 0.42, y - R * 0.12); ctx.lineTo(x - R * 0.12, y - R * 0.42);
+    ctx.lineTo(x + R * 0.3, y - R * 0.36); ctx.lineTo(x + R * 0.55, y + R * 0.02); ctx.lineTo(x + R * 0.48, y + R * 0.4); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(30,25,20,0.55)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(x - R * 0.12, y - R * 0.42); ctx.lineTo(x - R * 0.02, y); ctx.lineTo(x + R * 0.15, y + R * 0.38); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.14)';
+    ctx.beginPath(); ctx.moveTo(x - R * 0.4, y - R * 0.1); ctx.lineTo(x - R * 0.12, y - R * 0.38); ctx.lineTo(x - R * 0.05, y - R * 0.05); ctx.closePath(); ctx.fill();
+    if (lichen) {
+      ctx.fillStyle = '#c9d36a';
+      for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.arc(x + R * (0.25 - 0.18 * k + rnd * 0.1), y + R * (0.18 - 0.1 * (k % 2)), R * 0.06, 0, Math.PI * 2); ctx.fill(); }
+    }
+    ctx.restore();
+  }
+  // a tide pool on the coast, a dark pool in the swamp: water in a rim of sand or mud, a ripple ring
+  function drawPool(ctx, x, y, R, rnd, swamp) {
+    ctx.save();
+    ctx.fillStyle = swamp ? '#5b5033' : '#d9c48e';
+    ctx.beginPath(); ctx.ellipse(x, y + R * 0.05, R * 0.66, R * 0.46, rnd, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = swamp ? '#2f5a4a' : '#3f9fc4';
+    ctx.beginPath(); ctx.ellipse(x, y + R * 0.05, R * 0.52, R * 0.34, rnd, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(230,248,255,0.7)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.ellipse(x - R * 0.08, y, R * 0.22, R * 0.12, rnd, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+  // reeds of the swamp: a tuft of stems with brown heads
+  function drawReeds(ctx, x, y, R, rnd) {
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (let k = 0; k < 6; k++) {
+      const bx = x + (k - 2.5) * R * 0.12, lean = (k - 2.5) * 0.06 + (rnd - 0.5) * 0.1, h = R * (0.7 + 0.12 * (k % 3));
+      ctx.strokeStyle = '#7fa04a'; ctx.lineWidth = Math.max(1.5, R * 0.06);
+      ctx.beginPath(); ctx.moveTo(bx, y + R * 0.45); ctx.lineTo(bx + lean * R * 3, y + R * 0.45 - h); ctx.stroke();
+      if (k % 2) { ctx.strokeStyle = '#6b4a2e'; ctx.lineWidth = Math.max(3, R * 0.12); ctx.beginPath(); ctx.moveTo(bx + lean * R * 2.6, y + R * 0.45 - h * 0.85); ctx.lineTo(bx + lean * R * 2.9, y + R * 0.45 - h * 0.95); ctx.stroke(); }
+    }
+    ctx.restore();
   }
 
   function roundRect(ctx, x, y, w, h, r) {

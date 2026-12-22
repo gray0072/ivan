@@ -2,7 +2,9 @@
 
 // Kingdoms of Life — schematic creature silhouettes by shape (spec/tech.md › Prototype graphics): a trilobite, a crab,
 // a sea scorpion, an Anomalocaris-like shrimp, an eel, an urchin, a starfish, a fish, a straight shell (cone), a
-// jellyfish, a worm, a slug, a sponge, a virus, cells and mats. UNITS[id].shape picks the drawing, the body type its
+// jellyfish, a worm, a slug, a sponge, a virus, cells and mats; chapter 2's (session 11d): a millipede, a centipede, a
+// trigonotarbid, a springtail, Tiktaalik, Ichthyostega, a placoderm, a shark, a goniatite, a sea lily, a lichen crust,
+// fungus threads, the Prototaxites trunk, a chytrid spore. UNITS[id].shape picks the drawing, the body type its
 // colour (limestone white, acidic red-tinted, neutral by kingdom). Centred at (cx, cy), fitting size s; facing right.
 // Real art replaces these later behind the same API: Art.unit(id, ctx, cx, cy, s, opts). Used by render/adventure.js
 // (neutrals) and ui/cards.js (the army lists).
@@ -24,9 +26,9 @@ var Art = typeof Art !== 'undefined' ? Art : {};
   }
   function eye(ctx, s, x, y) { ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(x * s, y * s, s * 0.035, 0, Math.PI * 2); ctx.fill(); }
 
-  // session 11a: the shapes of chapter 2 drawn as the nearest one of chapter 1 until session 11d draws them
-  const SHAPE_LIKE = { millipede: 'worm', centipede: 'worm', spider: 'crab', springtail: 'shrimp', tiktaalik: 'fish', tetrapod: 'slug',
-    placoderm: 'fish', shark: 'fish', ammonite: 'cone', lily: 'sponge', crust: 'mat', threads: 'colony', trunk: 'mound', spore: 'cell' };
+  // session 11a mapped the shapes of chapter 2 to the nearest one of chapter 1; session 11d draws them all (CH2_SHAPES
+  // below), so SHAPE_LIKE is only the fallback for a shape a later chapter names before it is drawn
+  const SHAPE_LIKE = {};
   const SHAPES = {
     trilobite(ctx, s) {
       ctx.beginPath(); ctx.ellipse(0, 0, s * 0.36, s * 0.24, 0, 0, Math.PI * 2); body(ctx, s);
@@ -212,6 +214,246 @@ var Art = typeof Art !== 'undefined' ? Art : {};
       for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-s * 0.36, (0.3 - i * 0.14) * s); ctx.quadraticCurveTo(0, (0.2 - i * 0.14) * s, s * 0.36, (0.3 - i * 0.14) * s); ctx.stroke(); }
     }
   };
+
+  // ── session 11d: the creatures of chapter 2 (spec/chapter2.md › 6), each recognisable at a glance for a child: what
+  // it is known for drawn big (the millipede's many legs, the trigonotarbid's eight legs and two body parts, the
+  // springtail's jumping fork, Tiktaalik's flat head and arm-like fins, Ichthyostega's four legs with toes, the
+  // placoderm's bone armour and blade jaws, Stethacanthus's "ironing board" fin, the goniatite's coil, the sea lily's
+  // stalk and feathery arms, a lichen's leafy crust on stone, the root fungus's threads round a root, Prototaxites'
+  // tall trunk among tiny plants, the chytrid's swimming tail) ──
+  const CH2_SHAPES = {
+    // a millipede from above: a chain of round rings, two short legs on each, short antennae
+    millipede(ctx, s) {
+      const n = 8, seg = (i) => ({ x: (0.3 - i * 0.09) * s, y: Math.sin(i * 0.9) * s * 0.03 });
+      ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1.2, s * 0.035);
+      for (let i = 0; i < n; i++) {
+        const p = seg(i);
+        for (const d of [-1, 1]) for (const o of [-0.025, 0.025]) { ctx.beginPath(); ctx.moveTo(p.x + o * s, p.y + d * s * 0.08); ctx.lineTo(p.x + o * s - s * 0.025, p.y + d * s * 0.19); ctx.stroke(); }
+      }
+      for (let i = n - 1; i >= 0; i--) { const p = seg(i); ctx.beginPath(); ctx.ellipse(p.x, p.y, s * 0.075, s * 0.11, 0, 0, Math.PI * 2); body(ctx, s); }
+      // the head with short antennae
+      ctx.beginPath(); ctx.ellipse(s * 0.38, 0, s * 0.06, s * 0.08, 0, 0, Math.PI * 2); body(ctx, s);
+      ctx.lineWidth = Math.max(1, s * 0.03);
+      for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 0.42, d * s * 0.04); ctx.quadraticCurveTo(s * 0.48, d * s * 0.08, s * 0.49, d * s * 0.15); ctx.stroke(); }
+      eye(ctx, s, 0.4, -0.03); eye(ctx, s, 0.4, 0.03);
+    },
+    // a centipede from above: a flat body of plates, long legs bent back, poison claws at the head, long antennae
+    centipede(ctx, s) {
+      const n = 8;
+      ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1.1, s * 0.03);
+      for (let i = 0; i < n; i++) {
+        const x = (0.26 - i * 0.085) * s;
+        for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x, d * s * 0.05); ctx.lineTo(x - s * 0.05, d * s * 0.16); ctx.lineTo(x - s * 0.09, d * s * (i === n - 1 ? 0.2 : 0.18)); ctx.stroke(); }
+      }
+      // the last pair: long, trailing behind
+      for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(-s * 0.36, d * s * 0.03); ctx.lineTo(-s * 0.48, d * s * 0.1); ctx.stroke(); }
+      ctx.beginPath(); ctx.moveTo(s * 0.32, 0);
+      for (let i = 0; i <= n; i++) ctx.lineTo((0.3 - i * 0.085) * s, -s * (0.07 - 0.008 * (i % 2)));
+      ctx.lineTo(-s * 0.4, 0);
+      for (let i = n; i >= 0; i--) ctx.lineTo((0.3 - i * 0.085) * s, s * (0.07 - 0.008 * (i % 2)));
+      ctx.closePath(); body(ctx, s);
+      ctx.lineWidth = Math.max(1, s * 0.022);
+      for (let i = 1; i < n; i++) { const x = (0.3 - i * 0.085) * s; ctx.beginPath(); ctx.moveTo(x, -s * 0.06); ctx.lineTo(x, s * 0.06); ctx.stroke(); }
+      // the poison claws (red tips) and the antennae
+      ctx.lineWidth = Math.max(1.5, s * 0.04);
+      for (const d of [-1, 1]) {
+        ctx.strokeStyle = OUT; ctx.beginPath(); ctx.moveTo(s * 0.3, d * s * 0.04); ctx.quadraticCurveTo(s * 0.42, d * s * 0.08, s * 0.4, d * s * 0.01); ctx.stroke();
+        ctx.lineWidth = Math.max(1, s * 0.022); ctx.beginPath(); ctx.moveTo(s * 0.33, d * s * 0.03); ctx.quadraticCurveTo(s * 0.44, d * s * 0.16, s * 0.49, d * s * 0.22); ctx.stroke(); ctx.lineWidth = Math.max(1.5, s * 0.04);
+      }
+      ctx.fillStyle = '#d32f2f'; for (const d of [-1, 1]) { ctx.beginPath(); ctx.arc(s * 0.41, d * s * 0.02, s * 0.022, 0, Math.PI * 2); ctx.fill(); }
+    },
+    // a trigonotarbid from above: like a spider — a small front body, a big round back with plates across it, eight legs
+    spider(ctx, s) {
+      ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1.5, s * 0.045); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      const L = [[0.3, 0.2, 0.44, 0.33], [0.2, 0.27, 0.26, 0.44], [0.04, 0.27, 0.0, 0.44], [-0.08, 0.22, -0.2, 0.38]];
+      for (const [kx, ky, fx, fy] of L) for (const d of [-1, 1]) {
+        ctx.beginPath(); ctx.moveTo(s * 0.15, d * s * 0.04); ctx.lineTo(kx * s, d * ky * s); ctx.lineTo(fx * s, d * fy * s); ctx.stroke();
+      }
+      ctx.lineCap = 'butt';
+      ctx.beginPath(); ctx.ellipse(-s * 0.14, 0, s * 0.22, s * 0.19, 0, 0, Math.PI * 2); body(ctx, s);
+      ctx.lineWidth = Math.max(1, s * 0.025);
+      for (const x of [-0.29, -0.21, -0.13, -0.05]) { const k = Math.sqrt(Math.max(0, 1 - ((x + 0.14) / 0.22) ** 2)); ctx.beginPath(); ctx.moveTo(x * s, -s * 0.17 * k); ctx.lineTo(x * s, s * 0.17 * k); ctx.stroke(); }
+      ctx.beginPath(); ctx.ellipse(s * 0.16, 0, s * 0.12, s * 0.1, 0, 0, Math.PI * 2); body(ctx, s);
+      ctx.lineWidth = Math.max(1.2, s * 0.035);
+      for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 0.26, d * s * 0.03); ctx.lineTo(s * 0.33, d * s * 0.06); ctx.stroke(); }
+      eye(ctx, s, 0.22, -0.025); eye(ctx, s, 0.22, 0.025);
+    },
+    // a springtail from the side, in mid-jump: a small body, six legs, antennae, the jumping fork flicked down, arcs
+    springtail(ctx, s) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = Math.max(1, s * 0.025); ctx.setLineDash([s * 0.05, s * 0.04]);
+      ctx.beginPath(); ctx.arc(-s * 0.05, s * 0.32, s * 0.36, Math.PI * 1.1, Math.PI * 1.45); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.03);
+      for (let k = 0; k < 3; k++) { const x = s * (0.12 - k * 0.1); ctx.beginPath(); ctx.moveTo(x, s * 0.06); ctx.lineTo(x - s * 0.03, s * 0.16); ctx.lineTo(x + s * 0.01, s * 0.22); ctx.stroke(); }
+      // the fork (furca) under the tail
+      ctx.lineWidth = Math.max(1.4, s * 0.045);
+      ctx.beginPath(); ctx.moveTo(-s * 0.26, s * 0.05); ctx.lineTo(-s * 0.36, s * 0.2); ctx.lineTo(-s * 0.44, s * 0.24); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-s * 0.3, 0); ctx.quadraticCurveTo(-s * 0.28, -s * 0.12, -s * 0.05, -s * 0.11); ctx.quadraticCurveTo(s * 0.18, -s * 0.12, s * 0.26, -s * 0.04);
+      ctx.quadraticCurveTo(s * 0.28, s * 0.07, s * 0.15, s * 0.08); ctx.lineTo(-s * 0.24, s * 0.08); ctx.quadraticCurveTo(-s * 0.32, s * 0.07, -s * 0.3, 0); ctx.closePath(); body(ctx, s);
+      ctx.lineWidth = Math.max(1, s * 0.03);
+      ctx.beginPath(); ctx.moveTo(s * 0.24, -s * 0.06); ctx.lineTo(s * 0.36, -s * 0.2); ctx.lineTo(s * 0.44, -s * 0.24); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(s * 0.25, -s * 0.04); ctx.lineTo(s * 0.4, -s * 0.12); ctx.lineTo(s * 0.47, -s * 0.12); ctx.stroke();
+      eye(ctx, s, 0.2, -0.04);
+    },
+    // Tiktaalik from the side: a flat head like a crocodile's with eyes on top, a neck, a fish body, a strong front fin
+    // bent like an arm and propped on the ground, a tail fin
+    tiktaalik(ctx, s) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = Math.max(1, s * 0.02);
+      ctx.beginPath(); ctx.moveTo(-s * 0.48, s * 0.28); ctx.lineTo(s * 0.48, s * 0.28); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(s * 0.46, -s * 0.02); ctx.lineTo(s * 0.22, -s * 0.12); ctx.quadraticCurveTo(-s * 0.1, -s * 0.2, -s * 0.34, -s * 0.04);
+      ctx.lineTo(-s * 0.48, -s * 0.14); ctx.lineTo(-s * 0.46, s * 0.12); ctx.lineTo(-s * 0.34, s * 0.05);
+      ctx.quadraticCurveTo(-s * 0.05, s * 0.16, s * 0.22, s * 0.07); ctx.lineTo(s * 0.46, s * 0.02); ctx.closePath(); body(ctx, s);
+      ctx.lineWidth = Math.max(1, s * 0.022);
+      ctx.beginPath(); ctx.moveTo(s * 0.46, 0); ctx.lineTo(s * 0.24, 0); ctx.stroke();      // the mouth
+      ctx.beginPath(); ctx.moveTo(s * 0.13, -s * 0.14); ctx.lineTo(s * 0.13, s * 0.09); ctx.stroke();   // the neck
+      // the arm-like fin: shoulder, elbow, wrist on the ground
+      ctx.lineWidth = Math.max(2, s * 0.06); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(s * 0.06, s * 0.1); ctx.lineTo(s * 0.0, s * 0.19); ctx.lineTo(s * 0.08, s * 0.27); ctx.stroke();
+      ctx.lineWidth = Math.max(1, s * 0.03);
+      ctx.beginPath(); ctx.moveTo(-s * 0.2, s * 0.07); ctx.lineTo(-s * 0.24, s * 0.17); ctx.stroke();
+      ctx.lineCap = 'butt';
+      eye(ctx, s, 0.3, -0.09);
+    },
+    // Ichthyostega from the side: a broad head, a heavy body on four legs with toes, a tail with a fin along it
+    tetrapod(ctx, s) {
+      ctx.strokeStyle = OUT; ctx.lineCap = 'round';
+      for (const [x, b] of [[0.16, 1], [-0.16, -1]]) {
+        ctx.lineWidth = Math.max(2, s * 0.06);
+        ctx.beginPath(); ctx.moveTo(x * s, s * 0.04); ctx.lineTo((x + 0.04 * b) * s, s * 0.17); ctx.lineTo(x * s, s * 0.26); ctx.stroke();
+        ctx.lineWidth = Math.max(1, s * 0.022);
+        for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(x * s, s * 0.26); ctx.lineTo((x + k * 0.025 + 0.02) * s, s * 0.3); ctx.stroke(); }
+      }
+      ctx.lineCap = 'butt';
+      ctx.beginPath(); ctx.moveTo(s * 0.46, s * 0.01); ctx.quadraticCurveTo(s * 0.42, -s * 0.1, s * 0.26, -s * 0.1);
+      ctx.quadraticCurveTo(0, -s * 0.15, -s * 0.24, -s * 0.06); ctx.quadraticCurveTo(-s * 0.4, -s * 0.06, -s * 0.49, -s * 0.12);
+      ctx.quadraticCurveTo(-s * 0.42, s * 0.02, -s * 0.24, s * 0.05); ctx.quadraticCurveTo(0, s * 0.1, s * 0.26, s * 0.07); ctx.quadraticCurveTo(s * 0.42, s * 0.07, s * 0.46, s * 0.01); ctx.closePath(); body(ctx, s);
+      ctx.lineWidth = Math.max(1, s * 0.02);
+      ctx.beginPath(); ctx.moveTo(s * 0.46, s * 0.01); ctx.lineTo(s * 0.3, s * 0.02); ctx.stroke();
+      // the tail fin fringe
+      ctx.beginPath(); ctx.moveTo(-s * 0.26, -s * 0.07); ctx.quadraticCurveTo(-s * 0.38, -s * 0.15, -s * 0.48, -s * 0.13); ctx.stroke();
+      eye(ctx, s, 0.33, -0.05);
+    },
+    // a placoderm from the side (Coccosteus, Dunkleosteus, Bothriolepis): the front in plates of bone armour (darker,
+    // with their seams and a hinge), a jaw of bone blades, a shark-like tail
+    placoderm(ctx, s) {
+      const fill = ctx.fillStyle;
+      ctx.beginPath(); ctx.moveTo(-s * 0.08, -s * 0.18); ctx.quadraticCurveTo(-s * 0.3, -s * 0.12, -s * 0.36, -s * 0.02); ctx.lineTo(-s * 0.48, -s * 0.2);
+      ctx.lineTo(-s * 0.44, 0); ctx.lineTo(-s * 0.48, s * 0.12); ctx.lineTo(-s * 0.36, s * 0.02); ctx.quadraticCurveTo(-s * 0.3, s * 0.12, -s * 0.08, s * 0.16); ctx.closePath(); body(ctx, s);
+      // the armoured head and chest
+      ctx.beginPath(); ctx.moveTo(-s * 0.1, -s * 0.2); ctx.quadraticCurveTo(s * 0.25, -s * 0.26, s * 0.44, -s * 0.04); ctx.lineTo(s * 0.44, s * 0.04);
+      ctx.lineTo(s * 0.3, s * 0.08); ctx.quadraticCurveTo(s * 0.18, s * 0.2, -s * 0.1, s * 0.18); ctx.closePath();
+      ctx.fillStyle = fill; ctx.fill(); ctx.fillStyle = 'rgba(40,50,70,0.38)'; body(ctx, s);
+      ctx.fillStyle = fill;
+      ctx.lineWidth = Math.max(1, s * 0.025);
+      ctx.beginPath(); ctx.moveTo(s * 0.12, -s * 0.2); ctx.lineTo(s * 0.1, s * 0.16); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-s * 0.1, -s * 0.02); ctx.lineTo(s * 0.11, -s * 0.02); ctx.stroke();
+      // the jaw of bone blades: white, open
+      ctx.fillStyle = '#f5f1e6';
+      ctx.beginPath(); ctx.moveTo(s * 0.44, s * 0.02); ctx.lineTo(s * 0.26, s * 0.05); ctx.lineTo(s * 0.38, s * 0.12); ctx.closePath(); body(ctx, s);
+      ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(s * 0.3, -s * 0.08, s * 0.045, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(s * 0.29, -s * 0.09, s * 0.013, 0, Math.PI * 2); ctx.fill();
+    },
+    // Stethacanthus from the side: a shark with a flat-topped "ironing board" fin with a brush of spikes on top
+    shark(ctx, s) {
+      ctx.beginPath(); ctx.moveTo(s * 0.46, s * 0.02); ctx.quadraticCurveTo(s * 0.3, -s * 0.13, 0, -s * 0.12); ctx.quadraticCurveTo(-s * 0.25, -s * 0.1, -s * 0.34, -s * 0.01);
+      ctx.lineTo(-s * 0.48, -s * 0.2); ctx.lineTo(-s * 0.42, s * 0.02); ctx.lineTo(-s * 0.46, s * 0.1); ctx.lineTo(-s * 0.32, s * 0.04);
+      ctx.quadraticCurveTo(0, s * 0.12, s * 0.3, s * 0.08); ctx.quadraticCurveTo(s * 0.42, s * 0.06, s * 0.46, s * 0.02); ctx.closePath(); body(ctx, s);
+      // the fin: a stem and a flat top with spikes
+      ctx.beginPath(); ctx.moveTo(-s * 0.02, -s * 0.11); ctx.lineTo(-s * 0.04, -s * 0.28); ctx.lineTo(s * 0.14, -s * 0.3); ctx.lineTo(s * 0.08, -s * 0.12); ctx.closePath(); body(ctx, s);
+      ctx.lineWidth = Math.max(1, s * 0.025);
+      for (let k = 0; k < 6; k++) { const x = (-0.03 + k * 0.032) * s; ctx.beginPath(); ctx.moveTo(x, -s * 0.29); ctx.lineTo(x + s * 0.005, -s * 0.34); ctx.stroke(); }
+      ctx.beginPath(); ctx.moveTo(s * 0.06, s * 0.08); ctx.lineTo(-s * 0.04, s * 0.2); ctx.lineTo(-s * 0.06, s * 0.08); ctx.stroke();
+      for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo((0.22 - k * 0.04) * s, -s * 0.04); ctx.lineTo((0.2 - k * 0.04) * s, s * 0.05); ctx.stroke(); }
+      eye(ctx, s, 0.34, -0.03);
+    },
+    // a goniatite: a coiled shell with ribs and a zigzag seam, tentacles out of its opening
+    ammonite(ctx, s) {
+      ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.03);
+      for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(s * 0.26, s * 0.12 + k * s * 0.03); ctx.quadraticCurveTo(s * 0.38, s * 0.14 + k * s * 0.05, s * 0.47, s * 0.08 + k * s * 0.06); ctx.stroke(); }
+      ctx.beginPath(); ctx.arc(-s * 0.04, 0, s * 0.33, 0, Math.PI * 2); body(ctx, s);
+      ctx.lineWidth = Math.max(1, s * 0.03); ctx.beginPath();
+      for (let th = 0; th < 5.2 * Math.PI; th += 0.15) { const r = s * 0.3 * Math.exp(-0.14 * th); ctx.lineTo(-s * 0.04 + Math.cos(th) * r, Math.sin(th) * r); }
+      ctx.stroke();
+      ctx.lineWidth = Math.max(0.8, s * 0.018);
+      for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; ctx.beginPath(); ctx.moveTo(-s * 0.04 + Math.cos(a) * s * 0.19, Math.sin(a) * s * 0.19); ctx.lineTo(-s * 0.04 + Math.cos(a + 0.12) * s * 0.26, Math.sin(a + 0.12) * s * 0.26); ctx.lineTo(-s * 0.04 + Math.cos(a) * s * 0.32, Math.sin(a) * s * 0.32); ctx.stroke(); }
+      eye(ctx, s, 0.24, 0.05);
+    },
+    // a sea lily: a jointed stalk from the sea floor, a cup on top, feathery arms opening upwards like a flower
+    lily(ctx, s) {
+      const fill = ctx.fillStyle;
+      // the stalk and the arms: a dark outline, then the creature's colour inside, so they read on a dark sea
+      const stalk = () => { ctx.beginPath(); ctx.moveTo(-s * 0.02, s * 0.46); ctx.quadraticCurveTo(s * 0.08, s * 0.2, 0, -s * 0.02); ctx.stroke(); };
+      ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(3, s * 0.09); stalk();
+      ctx.strokeStyle = fill; ctx.lineWidth = Math.max(1.6, s * 0.05); stalk();
+      ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = Math.max(1, s * 0.016);
+      for (let k = 1; k < 8; k++) { const t = k / 8, x = -s * 0.02 + s * 0.06 * Math.sin(t * Math.PI), y = s * 0.46 - t * s * 0.48; ctx.beginPath(); ctx.moveTo(x - s * 0.025, y); ctx.lineTo(x + s * 0.025, y); ctx.stroke(); }
+      const arm = (k, w, side) => {
+        const a = -Math.PI / 2 + (k - 2) * 0.38, ex = Math.cos(a) * s * 0.38, ey = -s * 0.08 + Math.sin(a) * s * 0.38;
+        ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(0, -s * 0.08); ctx.quadraticCurveTo(ex * 0.3, ey * 0.6, ex, ey); ctx.stroke();
+        ctx.lineWidth = side;
+        for (let j = 1; j < 5; j++) { const t = j / 5, px = ex * t, py = -s * 0.08 + (ey + s * 0.08) * t; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + s * 0.05, py - s * 0.02); ctx.moveTo(px, py); ctx.lineTo(px - s * 0.05, py - s * 0.02); ctx.stroke(); }
+      };
+      ctx.strokeStyle = OUT; for (let k = 0; k < 5; k++) arm(k, Math.max(2.6, s * 0.07), Math.max(1.6, s * 0.04));
+      ctx.strokeStyle = fill; for (let k = 0; k < 5; k++) arm(k, Math.max(1.2, s * 0.035), Math.max(0.8, s * 0.018));
+      ctx.fillStyle = fill;
+      ctx.beginPath(); ctx.moveTo(-s * 0.1, -s * 0.12); ctx.quadraticCurveTo(0, s * 0.06, s * 0.1, -s * 0.12); ctx.closePath(); body(ctx, s);
+    },
+    // a lichen (and the Nematothallus crust): a grey stone with a crust of leafy lobes and little cups on it
+    crust(ctx, s) {
+      const fill = ctx.fillStyle;
+      ctx.fillStyle = '#8d8a84';
+      ctx.beginPath(); ctx.moveTo(-s * 0.46, s * 0.36); ctx.quadraticCurveTo(-s * 0.42, -s * 0.16, -s * 0.06, -s * 0.2); ctx.quadraticCurveTo(s * 0.36, -s * 0.22, s * 0.46, s * 0.36); ctx.closePath(); body(ctx, s);
+      // a rosette of wavy leafy lobes
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      for (let i = 0; i <= 60; i++) { const a = i * Math.PI / 30, rr = s * (0.24 + 0.07 * Math.sin(a * 6)); ctx.lineTo(Math.cos(a) * rr * 1.25, s * 0.06 + Math.sin(a) * rr * 0.8); }
+      ctx.closePath(); body(ctx, s);
+      ctx.lineWidth = Math.max(1, s * 0.022);
+      for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + Math.PI / 12; ctx.beginPath(); ctx.moveTo(Math.cos(a) * s * 0.06, s * 0.06 + Math.sin(a) * s * 0.04); ctx.lineTo(Math.cos(a) * s * 0.24, s * 0.06 + Math.sin(a) * s * 0.17); ctx.stroke(); }
+      // the little cups that make spores
+      ctx.fillStyle = '#c0703a';
+      for (const [x, y] of [[-0.12, 0.0], [0.13, 0.02], [0.0, 0.14], [0.02, -0.05]]) { ctx.beginPath(); ctx.arc(x * s, y * s, s * 0.045, 0, Math.PI * 2); body(ctx, s); }
+    },
+    // the root fungus: a brown root, and round it a net of fine threads (the fungus) with knots where they meet
+    threads(ctx, s) {
+      ctx.strokeStyle = '#7a5532'; ctx.lineWidth = Math.max(3, s * 0.1); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-s * 0.04, -s * 0.46); ctx.quadraticCurveTo(s * 0.06, -s * 0.05, -s * 0.06, s * 0.44); ctx.stroke();
+      ctx.lineWidth = Math.max(2, s * 0.05);
+      ctx.beginPath(); ctx.moveTo(0, -s * 0.12); ctx.quadraticCurveTo(s * 0.2, 0, s * 0.3, s * 0.3); ctx.stroke();
+      const col = ctx.fillStyle;
+      ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(2.4, s * 0.055);
+      const net = [[-0.4, -0.2, -0.05, -0.28], [-0.42, 0.1, 0.0, 0.05], [0.0, 0.05, 0.4, -0.12], [-0.3, 0.38, 0.05, 0.2], [0.05, 0.2, 0.44, 0.36], [0.1, -0.35, 0.42, -0.3], [-0.38, -0.36, -0.02, -0.08]];
+      for (const [a, b, c, d] of net) { ctx.beginPath(); ctx.moveTo(a * s, b * s); ctx.quadraticCurveTo(((a + c) / 2) * s, ((b + d) / 2 - 0.08) * s, c * s, d * s); ctx.stroke(); }
+      ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.2, s * 0.03);
+      for (const [a, b, c, d] of net) { ctx.beginPath(); ctx.moveTo(a * s, b * s); ctx.quadraticCurveTo(((a + c) / 2) * s, ((b + d) / 2 - 0.08) * s, c * s, d * s); ctx.stroke(); }
+      ctx.lineCap = 'butt'; ctx.fillStyle = col;
+      for (const [x, y] of [[-0.05, -0.28], [0.0, 0.05], [0.05, 0.2], [-0.02, -0.08]]) { ctx.beginPath(); ctx.arc(x * s, y * s, s * 0.045, 0, Math.PI * 2); body(ctx, s); }
+    },
+    // Prototaxites: a tall trunk with a round top, its rings of bark, and knee-high plants at its foot for the size
+    trunk(ctx, s) {
+      ctx.beginPath(); ctx.moveTo(-s * 0.16, s * 0.42); ctx.lineTo(-s * 0.12, -s * 0.36); ctx.quadraticCurveTo(0, -s * 0.5, s * 0.12, -s * 0.36); ctx.lineTo(s * 0.16, s * 0.42); ctx.closePath(); body(ctx, s);
+      ctx.lineWidth = Math.max(1, s * 0.022);
+      for (let k = 0; k < 5; k++) { const y = -s * 0.25 + k * s * 0.14; ctx.beginPath(); ctx.moveTo(-s * 0.13, y); ctx.quadraticCurveTo(0, y + s * 0.03, s * 0.13, y); ctx.stroke(); }
+      // tiny plants at the foot (Cooksonia: forked stems with spore cups)
+      ctx.strokeStyle = '#2e7d32'; ctx.lineWidth = Math.max(1.2, s * 0.03);
+      for (const x of [-0.36, -0.26, 0.26, 0.36]) {
+        ctx.beginPath(); ctx.moveTo(x * s, s * 0.42); ctx.lineTo(x * s, s * 0.3); ctx.lineTo((x - 0.04) * s, s * 0.24); ctx.moveTo(x * s, s * 0.3); ctx.lineTo((x + 0.04) * s, s * 0.24); ctx.stroke();
+        ctx.fillStyle = '#c9a227'; for (const d of [-0.04, 0.04]) { ctx.beginPath(); ctx.arc((x + d) * s, s * 0.235, s * 0.018, 0, Math.PI * 2); ctx.fill(); }
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = Math.max(1, s * 0.02);
+      ctx.beginPath(); ctx.moveTo(-s * 0.48, s * 0.43); ctx.lineTo(s * 0.48, s * 0.43); ctx.stroke();
+    },
+    // a chytrid: a round cell (a spore) with one long whip of a tail behind it, and thin root threads at the front
+    spore(ctx, s) {
+      ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1.3, s * 0.035);
+      ctx.beginPath(); ctx.moveTo(-s * 0.18, 0); ctx.bezierCurveTo(-s * 0.3, -s * 0.14, -s * 0.36, s * 0.14, -s * 0.48, -s * 0.02); ctx.stroke();
+      ctx.lineWidth = Math.max(1, s * 0.022);
+      for (const d of [-1, 0, 1]) { ctx.beginPath(); ctx.moveTo(s * 0.2, d * s * 0.05); ctx.quadraticCurveTo(s * 0.32, d * s * 0.14, s * 0.42, d * s * 0.1 + s * 0.04); ctx.stroke(); }
+      ctx.beginPath(); ctx.arc(0, 0, s * 0.22, 0, Math.PI * 2); body(ctx, s);
+      ctx.fillStyle = 'rgba(60,40,80,0.55)'; ctx.beginPath(); ctx.arc(-s * 0.04, -s * 0.02, s * 0.07, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.arc(s * 0.08, -s * 0.09, s * 0.035, 0, Math.PI * 2); ctx.fill();
+    }
+  };
+  Object.assign(SHAPES, CH2_SHAPES);
 
   // opts: { flip: true } faces left; { color } overrides the fill
   Art.unit = function (id, ctx, x, y, s, opts) {

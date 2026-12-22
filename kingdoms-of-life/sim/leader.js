@@ -71,11 +71,13 @@ function visit(leader, obj) {
     res = { stop: true, kind: 'blueprint', mol: obj.mol };
     GameEvents.emit('blueprint', { mol: obj.mol, leader });
   } else if (obj.t === 'snow') {
-    const gain = { C: obj.C || 0, N: obj.N || 0 };
+    // session 11d: on land a pile near a Prototaxites in a land colony's garrison gives more (`humusDouble`, sim/traits.js)
+    const k = typeof humusMult === 'function' ? humusMult(obj.x, obj.y) : 1;
+    const gain = { C: (obj.C || 0) * k, N: (obj.N || 0) * k };
     for (const k in gain) G.stock[k] += gain[k];
     G.objects.splice(G.objects.indexOf(obj), 1);
     G.stats.snow = (G.stats.snow || 0) + 1;
-    res = { stop: true, kind: 'snow', gain };
+    res = { stop: true, kind: 'snow', gain, mult: k };
   } else if (obj.t === 'fossil') {
     if (!obj.used.includes(leader.id)) {
       obj.used.push(leader.id);

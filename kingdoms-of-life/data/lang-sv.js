@@ -1665,5 +1665,21 @@ const TEXT_SV = {
   "water": "vatten", // context: the realm a creature lives in, on its card and beside an army ("💧 water")
   "land": "land", // context: the realm a creature lives in, on its card and beside an army ("💧 water")
   "water and land": "vatten och land",
-  "mixed army": "blandad armé"
+  "mixed army": "blandad armé",
+  // ── session 11d: the traits of chapter 2, the Master of the Era of chapter 2, battles between realms ──
+  "a crushing bite goes through {n} Defence": "ett krossande bett går igenom {n} försvar",
+  "crushing bite!": "krossande bett!",
+  "Caught in fungus threads: −{n} Speed.": "Fast i svamptrådar: fart −{n}.",
+  "Crushing bite: it goes through {n} Defence.": "Krossande bett: det går igenom {n} försvar.",
+  "Web of threads: an enemy next to it has −{n} Speed.": "Nät av trådar: en fiende bredvid den får fart −{n}.",
+  "Takes nitrogen from the air: {k} of them in a garrison make +{n} N a day.": "Tar kväve ur luften: {k} av dem i en garnison ger +{n} N om dagen.",
+  "In the garrison of a land colony: Humus near it gives × {x} atoms.": "I garnisonen i en koloni på land: humus nära den ger × {x} atomer.",
+  "Sends out bacteria next to it in the first {n} rounds.": "Skickar ut bakterier bredvid sig de första {n} rundorna.",
+  "The Master of the Era. Beat it for the {mol} blueprint and a star.": "Tidsålderns härskare. Besegra den så får du ritningen för {mol} och en stjärna.",
+  "The Master of the Era. Beat it for a star.": "Tidsålderns härskare. Besegra den så får du en stjärna.",
+  "It lives only in the {biome}: in the {cat} it dies with it, on day {d}. Beat it before then.": "Den lever bara här: {biome}. I katastrofen ”{cat}” dör den med sitt biom, dag {d}. Besegra den innan dess.",
+  "Water and land meet here: you fight in the shallows, and nobody is weaker for being out of its realm.": "Här möts vatten och land: ni slåss på grunt vatten, och ingen blir svagare för att den är utanför sin värld.",
+  "Soil bacteria in a garrison ({name}) take nitrogen from the air: +{n} N a day.": "Jordbakterier i en garnison ({name}) tar kväve ur luften: +{n} N om dagen.",
+  "Soil bacteria": "Jordbakterier",
+  "the Prototaxites of a land colony nearby: \u00d7 {x}": "Prototaxites i en koloni på land nära: × {x}"
 };

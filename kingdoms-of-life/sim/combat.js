@@ -74,14 +74,21 @@ function stackHealth(s) { return Math.max(0, s.n * s.hp - s.hurt); }
 function stackHealth0(s) { return s.n0 * s.hp; }
 function hasTrait(s, t) { return s.traits.includes(t); }
 // the stack's Speed now (Adrenaline: + in the first round)
-function speedOf(B, s) { return s.speed > 0 && B.round === 1 && s.side === 'p' && B.lead ? s.speed + (B.lead.speed1 || 0) : s.speed; }
+function speedOf(B, s) {
+  const sp = s.speed > 0 && B.round === 1 && s.side === 'p' && B.lead ? s.speed + (B.lead.speed1 || 0) : s.speed;
+  return sp > 0 && B.web && webbed(B, s) ? Math.max(1, sp - WEB_SLOW) : sp;
+}
+// session 11d, `web` (the root fungus): is an enemy of s with threads next to it (B.web: a battle that has one)
+function webbed(B, s) {
+  return hexAround(s.c, s.r).some((h) => { const o = stackAt(B, h.c, h.r); return o && o.side !== s.side && hasTrait(o, 'web'); });
+}
 
 // is the attacker's strike acidic: its body, Formic acid in the first round, an acid instinct
 function acidStrike(B, a, opts) {
   return !!(opts && opts.acid) || (a && a.body === 'acidic') || (a && a.side === 'p' && B.round === 1 && B.lead && B.lead.acid1);
 }
 
-// the multipliers of a strike → [{ k, why, x }] (k: 'ph' | 'food' | 'chitin' | 'near' | 'silt' | 'virus' | 'eat';
+// the multipliers of a strike → [{ k, why, x }] (k: 'ph' | 'food' | 'chitin' | 'near' | 'silt' | 'virus' | 'eat' | 'crush' (session 11d, with params);
 // damage() adds 'cyst' × 0 for a target in a cyst)
 function hitMults(B, a, t, opts = {}) {
   const out = [];
@@ -98,12 +105,18 @@ function hitMults(B, a, t, opts = {}) {
   }
   if (a && hasTrait(a, 'antiMicro') && t.kingdom === 'micro') out.push({ k: 'virus', why: 'a virus attacks cells', x: ANTI_MICRO_MULT });
   if (a && hasTrait(a, 'eatWhole') && stackHealth(t) < stackHealth0(t) / 2) out.push({ k: 'eat', why: 'it swallows weak prey whole', x: EAT_WHOLE_MULT });
+  // session 11d, `crush` (Dunkleosteus): jaws of bone blades go through CRUSH_DEF of the target's Defence — counted as
+  // the factor it adds, so the forecast names it like any other reason
+  if (a && !opts.flat && hasTrait(a, 'crush') && t.def > 0) {
+    const x = attDefFactor(a, t, CRUSH_DEF) / attDefFactor(a, t);
+    if (x > 1.0001) out.push({ k: 'crush', why: 'a crushing bite goes through {n} Defence', params: { n: CRUSH_DEF }, x: Math.round(x * 1000) / 1000 });
+  }
   return out;
 }
 
-// the Attack − Defence factor of a strike
-function attDefFactor(a, t) {
-  const A = Math.max(0, a.att - a.attDown), D = t.def * (1 + (t.defend + t.shield) / 100);
+// the Attack − Defence factor of a strike (ign: Defence points the strike goes through, `crush`)
+function attDefFactor(a, t, ign = 0) {
+  const A = Math.max(0, a.att - a.attDown), D = Math.max(0, t.def - ign) * (1 + (t.defend + t.shield) / 100);
   return clamp(1 + ATT_DEF_STEP * (A - D), ATT_DEF_MIN, ATT_DEF_MAX);
 }
 

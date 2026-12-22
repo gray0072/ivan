@@ -358,7 +358,7 @@ const ColonyUI = (() => {
     else if (!(r.floor && fl)) html += '<p class="' + (r.o2 ? 'warn' : 'grey') + '">' + Txt.why(r) + '</p><div class="decide">' + (r.go && r.go.kind === 'endDay' ? '' : goBtn(r.go)) + evoBtn(t) + '</div>';
     else html += '<div class="decide">' + goBtn(r.go, Txt.building('garden')) + evoBtn(t) + '</div>';
     if (evoLater(t)) html += '<p class="grey">' + Txt.why(canEvolve(t, 'env')) + '</p>';
-    html += statsLine(u, v) + '<p class="fact">' + tr(U.fact) + '</p>';
+    html += statsLine(u, v) + Txt.traits(u).map((x) => '<p>' + x + '</p>').join('') + '<p class="fact">' + tr(U.fact) + '</p>';   // session 11d: Txt.traits
     return html;
   }
   // the most a Nest hires and still keeps the Sugar to start a settlement (while life is short of K biomes; session 8b)

@@ -131,7 +131,7 @@ const MAP_CH2 = {
     { id: 'gOzone', x: 29, y: 6, army: [{ u: 'prototaxites', n: 1 }], alt: [{ u: 'trigonotarbid', n: 12 }], guards: 'bpOzone' },
     { id: 'gUpland1', x: 27, y: 4, army: [{ u: 'centipede', n: 16 }], guards: 'siteUpland1' },
     { id: 'gUpland2', x: 36, y: 15, army: [{ u: 'prototaxites', n: 2 }], alt: [{ u: 'gondwanascorpio', n: 14 }], guards: 'siteUpland2' },
-    { id: 'boss', x: 4, y: 14, army: [{ u: 'greatDunkleosteus', n: 1 }], guards: 'lair', boss: true }
+    { id: 'boss', x: 3, y: 16, army: [{ u: 'greatDunkleosteus', n: 1 }], guards: 'lair', boss: true }
   ],
   // two in the water (the hunters of the sea), two on land
   hunterSpawns: [{ x: 2, y: 2 }, { x: 37, y: 24 }, { x: 12, y: 26 }, { x: 38, y: 1 }]

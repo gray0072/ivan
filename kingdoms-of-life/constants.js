@@ -146,7 +146,17 @@ const NEUTRAL_GROUPS = 4;                 // session 9b: a group comes as 2–4 
 const COMFORT_CHANCE = 0.1;               // comfort (session 9b): the chance of one more action of a stack of a one-kingdom army
 const DEPLOY_ROWS = { 1: [3], 2: [2, 4], 3: [1, 3, 5], 4: [0, 2, 4, 6], 5: [0, 1, 3, 5, 6] };   // rows of 1–5 stacks
 // obstacles on the field by biome: [min, max], placed from the battle's seed in columns 2–6 (corals, chimneys, stones)
-const BATTLE_OBSTACLES = { reef: [4, 6], smokers: [3, 5], equator: [1, 2], depths: [1, 3], default: [0, 2] };
+const BATTLE_OBSTACLES = { reef: [4, 6], smokers: [3, 5], equator: [1, 2], depths: [1, 3], default: [0, 2],
+  // session 11d, chapter 2: trunks in the First Forest, rocks on the Dry Upland, tide pools on the coast, pools and reeds
+  // in the swamp, corals on the Great Reef (render/battle.js draws each)
+  forest: [3, 5], upland: [2, 4], coast: [1, 3], swamp: [2, 4], river: [1, 2], ford: [1, 2], greatReef: [4, 6], deepBasin: [1, 3], shelf: [0, 2] };
+// session 11d, the new traits of chapter 2 (spec/chapter2.md › 6)
+const CRUSH_DEF = 3;                    // `crush` (Dunkleosteus): its bite ignores this much of the target's Defence
+const WEB_SLOW = 1;                     // `web` (the root fungus): an enemy next to it has − this Speed (at least 1)
+const FIX_N_MIN = 20;                   // `fixNitrogen` (the soil bacterium): this many in a colony's garrison …
+const FIX_N_DAILY = 2;                  // … make + this N a day
+const HUMUS_DOUBLE_MULT = 2;            // `humusDouble` (Prototaxites) in a land colony's garrison: Humus gives × this …
+const HUMUS_DOUBLE_RANGE = 4;           // … when it lies within this many tiles of that colony
 const ESTIMATE_RUNS = 3;                // quick battles on other seeds behind the strength word and the confirm card
 const FIRST_BATTLE_NO_FLEE = true;      // the first battle of a game is fought even against a very weak neutral
 const BATTLE_STEP_MS = 260;             // a stack's glide from hex to hex

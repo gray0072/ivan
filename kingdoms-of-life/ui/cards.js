@@ -125,7 +125,9 @@ const Cards = (() => {
       if (!col) body = Mentor.inline('firstSettle') + body;
       body += line(tr('A settlement: leave at least {n} creatures that can live here and pay {cost}. It gives {c} a day and counts as a biome with life.', { n: SETTLE_MIN, cost: Txt.atoms({ sugar: SETTLE_SUGAR }), c: Txt.atoms({ C: SETTLE_C }) }), 'grey');
     } else if (obj.t === 'lair') {
-      body += line(tr(T.what));
+      // session 11d: chapter 2's Master of the Era has its own reward and dies with its sea (Txt.boss)
+      const boss = G.chapter > 1 ? G.neutrals.find((n) => n.boss) : null;
+      body += line(boss ? Txt.boss(boss) : tr(T.what));
     } else if (obj.t === 'bed') {
       // session 10d, the Grail of HMM3: the fossil map marked it; the Leader standing on it digs (ui/fossils.js)
       const l = selLeader();
@@ -287,11 +289,12 @@ const Cards = (() => {
     const p = pic((c, s) => Art.unit(n.army[0].u, c, s / 2, s / 2, s * 0.9, { flip: true }));
     const guarded = n.guards ? objectById(n.guards) : null;
     let body = line('<b class="tone-' + st.tone + '">' + tr('About {n}', { n: aboutCount(armyCount(n.army)) }) + ' · ' + tr(st.full) + '</b>');
-    if (n.boss) body += line(tr('The Master of the Era. Beat it for the ATP blueprint and a star.'), 'warn');
+    if (n.boss) body += line(Txt.boss(n), 'warn');
     else if (n.hunter) body += line(hunterLine(n), 'warn');
     if (guarded) body += line(tr('Guards: {what}.', { what: guarded.t === 'source' ? tr(SOURCE_KINDS[guarded.kind].name) : guarded.t === 'blueprint' ? tr('Blueprint: {name}', { name: Txt.mol(guarded.mol) }) : tr(guarded.t === 'dwelling' && guarded.name ? guarded.name : OBJECT_TYPES[guarded.t].name) }));
     // session 9b: the other kinds of a mixed group (the sea cucumbers that shoot)
     for (const o of n.army.slice(1)) body += line(tr('Also in the group: {unit}', { unit: Txt.unit(o.u) }) + ' · ' + Txt.role(o.u));
+    for (const t of Txt.traits(n.army[0].u)) body += line(t);   // session 11d
     body += line(tr(u.fact), 'fact');
     const go = near(n) ? '<div class="decide"><button class="btn primary" data-act="fight">' + tr('Fight') + '</button></div>' : goBlock(n.x, n.y, tr('Go next to it'));
     return { html: head(p, Txt.unit(n.army[0].u), Txt.biome(biomeAt(n.x, n.y))) + go + body, actions: Object.assign({ fight: () => UI.open('fight', { n }) }, goActions), onOpen: drawPics };
@@ -407,6 +410,8 @@ const Cards = (() => {
         (made[k] ? tr('+{n} tonight', { n: made[k] }) : '') + '</td></tr>';
     }
     html += '</tbody></table>';
+    // session 11d, `fixNitrogen`: the colonies whose soil bacteria take nitrogen from the air (sim/traits.js)
+    for (const c of G.colonies) { const n = typeof colonyFixN === 'function' ? colonyFixN(c) : 0; if (n) html += line(tr('Soil bacteria in a garrison ({name}) take nitrogen from the air: +{n} N a day.', { name: c.capital ? tr('Capital') : Txt.biome(biomeAt(c.x, c.y)), n }), 'ok'); }
     if (!G.objects.some((o) => o.t === 'source' && o.owner === 'player')) html += line(tr('Capture atom sources on the map: stand on a rock with an atom ball.'), 'lead');
     html += line(tr('Life is built from atoms: carbon makes the skeleton of every molecule, nitrogen is in proteins and DNA, phosphorus in DNA.'), 'fact');
     return { html, actions: { mol: (b) => UI.open('molecule', { k: b.dataset.k }) } };
