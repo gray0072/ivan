@@ -45,6 +45,8 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // pulse-loss-chain (chapter 2)
 // session 11c screens: land-meadow, land-capital, land-dry, land-roots, land-asm-water, land-town, land-asm-chl,
 // land-asm-lig, land-asm-ozone, land-air, land-humus (chapter 2)
+// session 11f screens: f11-start, f11-welcome, f11-goal, f11-realm, f11-goal-land, f11-quest, f11-quiz-wrong, f11-twins,
+// f11-water-end, f11-fossil, f11-pulse-warn (chapter 2's learning)
 // the measures, in the page → a list of problems
 const MEASURE = `(() => {
   const W = innerWidth, H = innerHeight, out = [];
@@ -447,6 +449,34 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
         G.day = pulseDay(0) - 1; endDay(); G.day = pulseDay(1) - 1; endDay(); Play.showEnd(); ResultsUI.skipCat(); UI.open('result'); return true; })()`);
       await snap('pulse-loss', 800);
       await toRow('.chain'); await snap('pulse-loss-chain');
+      // session 11f: chapter 2's start card with what survived chapter 1, the mentor's welcome of chapter 2 and the goal line,
+      // the stage hint of the first realm refusal, the goal line's land step, the quest "Found a colony on land" and a
+      // question of chapter 2 (answered), the atlas cards of chlorophyll beside haem and of the water cycle (its bottom)
+      await ev(`(() => { UI.closeAll(); Play.toStart(); Progress.put({ v: 1, chapters: { 1: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['glucose'], survivor: { u: 'trilobite', biome: 'reef' } } }, atlas: {} });
+        UI.open('chapterStart', { n: 2, back: 'earth' }); return true; })()`);
+      await snap('f11-start');
+      await ev(`(() => { UI.closeAll(); Settings.set('hints', true); Play.newGame('sea', 'medium', 2); return true; })()`);
+      await snap('f11-welcome', 900);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); Mentor.updateTut(); return true; })()`);
+      await snap('f11-goal');
+      await ev(`(() => { Play.planTo(16, 15); return true; })()`);
+      await snap('f11-realm', 700);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); G.tutDone = {}; for (const st of TUTORIAL_CH2) { if (st.id === 'land') break; G.tutDone[st.id] = true; } Mentor.updateTut(); return true; })()`);
+      await snap('f11-goal-land');
+      await ev(`(() => { G.quest = { week: weekOf(G.day), kind: 'landColony', target: null, name: null, n: 1, have: 0, done: false, reward: { sugar: 8 } };
+        G.atlas.lungsFirst = 1; G.quiz = { week: weekOf(G.day), id: 'lungs1', ans: null }; HUD.update(); UI.open('quest'); return true; })()`);
+      await snap('f11-quest');
+      await ev(`(() => { UI.open('quiz'); const i = quizChoices('lungs1').findIndex((c) => !c.right); document.querySelector('#win [data-act=ans][data-i="' + i + '"]').click(); return true; })()`);
+      await snap('f11-quiz-wrong');
+      await ev(`(() => { UI.closeAll(); Settings.set('hints', false); Cheats.atlas(); UI.open('atlasCard', { id: 'twins' }); return true; })()`);
+      await snap('f11-twins');
+      await ev(`(() => { UI.open('atlasCard', { id: 'waterCycle' }); return true; })()`);
+      await scroll(4000); await snap('f11-water-end');
+      await ev(`(() => { UI.open('atlasCard', { id: 'fossilCooksonia' }); return true; })()`);
+      await snap('f11-fossil');
+      // the mentor's warning a week before the first pulse
+      await ev(`(() => { UI.closeAll(); Settings.set('hints', true); G.hints.capital2 = true; G.hints.welcome2 = true; G.day = pulseDay(0) - 5; HUD.update(); Mentor.check(); return true; })()`);
+      await snap('f11-pulse-warn', 900);
       await ev(`(() => { UI.closeAll(); Play.toStart(); Progress.put({ v: 1, chapters: {}, atlas: {} }); return true; })()`);
     }
   }

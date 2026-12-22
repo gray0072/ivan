@@ -14,20 +14,34 @@
 const AtlasUI = (() => {
   // the picture of a card: the creature, the molecule, the atom, the biome, or the sign of a concept
   const ICON = { photosynthesis: '☀', respiration: '💨', acidsBases: '🧪', foodChains: '🔗', mutations: '🎲', adaptation: '❄', cycle: '♻', glaciation: '🧊', fossilHunt: '🧩' };
-  const FOSSIL_UNIT = { fossilTrilobite: 'trilobite', fossilHallucigenia: 'hallucigenia', fossilAnomalocaris: 'anomalocaris', fossilOrthoceras: 'orthoceras' };
+  const FOSSIL_UNIT = { fossilTrilobite: 'trilobite', fossilHallucigenia: 'hallucigenia', fossilAnomalocaris: 'anomalocaris', fossilOrthoceras: 'orthoceras',
+    fossilEurypterus: 'eurypterus', fossilTiktaalik: 'tiktaalik', fossilGoniatite: 'goniatite' };
+  // session 11f: a plant fossil (Cooksonia: a forked stem with caps; Archaeopteris: a branch with leaves)
+  const FOSSIL_PLANT = { fossilCooksonia: 'fork', fossilArchaeopteris: 'frond' };
   // the Microworld's concepts show the creature they are about
   const CONCEPT_UNIT = { cells: 'chlamydomonas', microbes: 'bacterium', virus: 'bacteriophage', decomposers: 'bacterium', chemosynthesis: 'sulfurBacterium', shellRocks: 'foraminifer', plankton: 'radiolarian' };
   // the concepts of the map objects (session 8a) show the object
   const CONCEPT_OBJ = { foodFall: 'carcass', jellyfishLife: 'dwelling', tides: 'tidepool' };
+  // session 11f, the cards of chapter 2: a creature, a molecule, an atom, a biome or a map object for each (never a font
+  // glyph); the twins show chlorophyll and haem side by side (green with Mg, red with Fe)
+  Object.assign(CONCEPT_UNIT, { twoWorlds: 'tiktaalik', whyLandHard: 'ichthyostega', lungsFirst: 'tiktaalik', finsToes: 'ichthyostega', whoWalked: 'ichthyostega',
+    ichthySweden: 'ichthyostega', partners: 'lichen', giant: 'prototaxites', breathingHoles: 'pneumodesmus', firstInsects: 'springtail', ageOfFishes: 'dunkleosteus',
+    jaws: 'climatius', ammonoids: 'goniatite', nitrogenAir: 'soilBacterium' });
+  // (the catastrophe's cards algaeBloom and devonianExtinction show the picture of its chain: CHAIN_PIC)
+  Object.assign(CONCEPT_OBJ, { humusSoil: 'humus', rootsSoil: 'humus' });
+  const CONCEPT_MOL = { waterCycle: 'water', firstPlants: 'cellulose', wood: 'lignin', ozoneShield: 'ozone' };
+  const CONCEPT_BIOME = { gotlandReef: 'greatReef', firstForest: 'forest', co2Climate: 'upland', baltic: 'swamp' };
+  const CONCEPT_ATOM = { fireOxygen: 'O' };
   const CHAIN_PIC = { algaeBloom: 'algae', devonianExtinction: 'noOxygen' };
   function picture(id, size) {
     const c = ATLAS[id];
     if (ICON[id]) return '<span class="atIcon" style="width:' + size + 'px;height:' + size + 'px;font-size:' + Math.round(size * 0.6) + 'px">' + ICON[id] + '</span>';
     return Cards.pic((ctx, s) => {
+      if (id === 'twins') { Art.molecule('chlorophyll', ctx, s * 0.28, s / 2, s * 0.52); Art.molecule('haem', ctx, s * 0.74, s / 2, s * 0.46); return; }
       if (c.unit || CONCEPT_UNIT[id]) Art.unit(c.unit || CONCEPT_UNIT[id], ctx, s / 2, s / 2, s * 0.9);
-      else if (c.mol) Art.molecule(c.mol, ctx, s / 2, s / 2, s * 0.92);
-      else if (c.atom) Art.atomBall(c.atom, ctx, s / 2, s / 2, s * 0.32);
-      else if (c.biome) { ctx.fillStyle = BIOMES[c.biome].color; ctx.fillRect(s * 0.1, s * 0.1, s * 0.8, s * 0.8); ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 2; ctx.strokeRect(s * 0.1, s * 0.1, s * 0.8, s * 0.8); }
+      else if (c.mol || CONCEPT_MOL[id]) Art.molecule(c.mol || CONCEPT_MOL[id], ctx, s / 2, s / 2, s * 0.92);
+      else if (c.atom || CONCEPT_ATOM[id]) Art.atomBall(c.atom || CONCEPT_ATOM[id], ctx, s / 2, s / 2, s * 0.32);
+      else if (c.biome || CONCEPT_BIOME[id]) { const b = c.biome || CONCEPT_BIOME[id]; ctx.fillStyle = BIOMES[b].color; ctx.fillRect(s * 0.1, s * 0.1, s * 0.8, s * 0.8); ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 2; ctx.strokeRect(s * 0.1, s * 0.1, s * 0.8, s * 0.8); }
       else if (id === 'fossilBed' || id === 'rhynie') Art.object({ t: 'bed', dug: true }, ctx, s / 2, s / 2, s * 1.15);
       // session 11e: the catastrophe of chapter 2 shows a picture of its chain (ui/results.js)
       else if (CHAIN_PIC[id]) ResultsUI.chainArt[CHAIN_PIC[id]](ctx, s);
@@ -41,7 +55,18 @@ const AtlasUI = (() => {
     ctx.beginPath(); ctx.ellipse(s / 2, s / 2, s * 0.44, s * 0.38, -0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     const u = FOSSIL_UNIT[id];
     if (u) { ctx.globalAlpha = 0.55; ctx.filter = 'grayscale(1) brightness(0.6)'; Art.unit(u, ctx, s / 2, s / 2, s * 0.62); ctx.filter = 'none'; ctx.globalAlpha = 1; return; }
-    ctx.strokeStyle = '#4e463d'; ctx.lineWidth = Math.max(1.5, s * 0.04);
+    ctx.strokeStyle = '#4e463d'; ctx.fillStyle = '#4e463d'; ctx.lineWidth = Math.max(1.5, s * 0.04);
+    if (FOSSIL_PLANT[id] === 'fork') {
+      const br = (x, y, a, l, d) => { const x2 = x + Math.sin(a) * l, y2 = y - Math.cos(a) * l; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x2, y2); ctx.stroke();
+        if (d) { br(x2, y2, a - 0.45, l * 0.8, d - 1); br(x2, y2, a + 0.45, l * 0.8, d - 1); } else { ctx.beginPath(); ctx.arc(x2, y2, s * 0.045, 0, Math.PI * 2); ctx.fill(); } };
+      br(s / 2, s * 0.8, 0, s * 0.2, 2); return;
+    }
+    if (FOSSIL_PLANT[id] === 'frond') {
+      ctx.beginPath(); ctx.moveTo(s * 0.3, s * 0.78); ctx.lineTo(s * 0.7, s * 0.22); ctx.stroke();
+      for (let i = 1; i <= 6; i++) { const t = i / 7, x = s * (0.3 + 0.4 * t), y = s * (0.78 - 0.56 * t), l = s * 0.12 * (1 - t * 0.5);
+        for (const d of [-1, 1]) { ctx.beginPath(); ctx.ellipse(x + d * l * 0.6, y + l * 0.35, l * 0.55, l * 0.22, d * 0.6, 0, Math.PI * 2); ctx.fill(); } }
+      return;
+    }
     ctx.beginPath(); ctx.moveTo(s * 0.2, s * 0.62);
     for (let i = 1; i <= 8; i++) ctx.lineTo(s * (0.2 + i * 0.075), s * (i % 2 ? 0.5 : 0.6) - i * s * 0.015);
     ctx.stroke();
@@ -50,7 +75,7 @@ const AtlasUI = (() => {
   // the params of the cards' game lines, from the constants (docs/game-ui.md rule 7)
   function params() {
     return { ph: fmtDec(PH_MULT), neutral: fmtDec(PH_NEUTRAL_MULT), food: fmtDec(FOOD_CHAIN_MULT, 2), week: FOOD_CHAIN_WEEK,
-      regrow: Math.round(KINGDOMS.micro.trait.regrow * 100), virus: fmtDec(ANTI_MICRO_MULT), decomp: fmtDec(DECOMPOSER_SNOW_MULT), tide: TIDE_BONUS, fos: FOSSIL_MAP_SHOW };
+      regrow: Math.round(KINGDOMS.micro.trait.regrow * 100), virus: fmtDec(ANTI_MICRO_MULT), decomp: fmtDec(DECOMPOSER_SNOW_MULT), tide: TIDE_BONUS, fos: FOSSIL_MAP_SHOW, fire: FIRE_O2 };
   }
 
   // the cards opened (this game and the progress) and those of the chapter
@@ -99,9 +124,12 @@ const AtlasUI = (() => {
   UI.views.atlasCard = (data) => {
     const id = data.id, c = ATLAS[id];
     if (G && G.atlasNew && G.atlasNew[id]) { delete G.atlasNew[id]; setTimeout(() => { if (typeof HUD !== 'undefined' && G) HUD.update(); }, 0); }
+    // session 11f: reading the Ichthyostega card in chapter 2 opens the story of its finders (spec/chapter2.md › 12.2)
+    if (id === 'u:ichthyostega' && G && twoRealms() && typeof atlasOpen === 'function') atlasOpen('ichthySweden');
     const sec = ATLAS_SECTIONS.find((s) => s.id === c.section);
     let sub = tr(sec.name);
-    if (c.era) sub += ' · ' + (c.era[1] > 0 ? tr('{a}–{b} million years ago', { a: c.era[0], b: c.era[1] }) : tr('from {a} million years ago to today', { a: c.era[0] }));
+    // (session 11f: one date for a find of one time, e.g. Tiktaalik 375, Rhynie 407)
+    if (c.era) sub += ' · ' + (c.era[0] === c.era[1] ? tr('{a} million years ago', { a: c.era[0] }) : c.era[1] > 0 ? tr('{a}–{b} million years ago', { a: c.era[0], b: c.era[1] }) : tr('from {a} million years ago to today', { a: c.era[0] }));
     let html = '<div class="cardHead">' + picture(id, 72) + '<div><h2>' + title(id) + '</h2><p class="sub">' + sub + '</p></div></div>';
     if (c.mol) html += '<p class="formula">' + Txt.formula(MOLECULES[c.mol].formula) + '</p>';
     html += '<p class="lead">' + esc(tr(c.fact)) + '</p>';

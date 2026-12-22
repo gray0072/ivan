@@ -19,6 +19,16 @@
 
 const QUEST_DAYS = 4;          // a place in a quest is at most this many days of moves away
 const QUEST_ORDER = ['capture', 'snow', 'hire', 'assemble', 'guard', 'evolve', 'settle', 'build'];
+// session 11f, a chapter with both realms (spec/chapter2.md › 12.3): the kinds of chapter 1 and four of its own — cross
+// the river at a ford, found a colony on land, air-breathers in the capital's garrison (the coast will be dry land at
+// the end), Humus (the Marine Snow of the land)
+const QUEST_ORDER_CH2 = ['capture', 'landColony', 'humus', 'hire', 'airHome', 'assemble', 'ford', 'guard', 'evolve', 'snow', 'settle', 'build'];
+const questOrder = () => (twoRealms() ? QUEST_ORDER_CH2 : QUEST_ORDER);
+// session 11f: the creatures that breathe air (the 🐾 realm), and how many of them stand in the capital's garrison
+const airBreathes = (s) => s.n > 0 && canLive(s, ['land']);
+const airHomeCount = () => capital().garrison.filter(airBreathes).reduce((a, s) => a + s.n, 0);
+// the ford tiles of the map (seen or not: a quest names the river, the path finds the gate)
+const fordList = () => { const out = []; for (let y = 0; y < G.map.h; y++) for (let x = 0; x < G.map.w; x++) if (biomeAt(x, y) === 'ford' && passable(x, y)) out.push({ x, y }); return out; };
 
 // DNA as a reward only once it matters (as the HUD shows it); else the kind's other reward
 function dnaMatters() { return G.stock.dna > 0 || G.bp.known.includes('nucleotide') || G.colonies.some((c) => c.b.genes); }
@@ -72,7 +82,7 @@ const QUEST_TRY = {
     for (let t = 1; t <= 5; t++) for (const k of EVO_KINDS) if (canEvolve(t, k).ok) return { n: 1 };
     return null;
   },
-  settle() {
+  settle(land) {
     if (G.stock.sugar < SETTLE_SUGAR) return null;
     // only a biome that stays after the catastrophe (a settlement in a red one dies with it), and enough settlers that
     // can live there (SETTLE_MIN; the Leader keeps at least one creature: part of a stack stays with it when all could
@@ -87,8 +97,33 @@ const QUEST_TRY = {
         return n >= SETTLE_MIN + (g ? 2 * battleEstimate(l, g).lossN + 1 : 0);
       });
     };
-    const sites = G.objects.filter((o) => o.t === 'site' && !colonyAt(o.x, o.y) && threatOf(biomeAt(o.x, o.y)) !== 'red' && enough(o));
+    // (session 11f: `land` — only a site on a land tile, the 🐾 condition: the quest "Found a colony on land")
+    const sites = G.objects.filter((o) => o.t === 'site' && !colonyAt(o.x, o.y) && threatOf(biomeAt(o.x, o.y)) !== 'red' &&
+      (!land || (condAt(o.x, o.y) || []).includes('land')) && enough(o));
     return nearest(sites).length ? { n: 1 } : null;
+  },
+  // ── session 11f: the kinds of chapter 2 ──
+  landColony() { return QUEST_TRY.settle(true); },
+  humus() {
+    const list = nearest(G.objects.filter((o) => o.t === 'humus'));
+    return list.length ? { n: Math.min(2, list.length) } : null;
+  },
+  // a ford some Leader's army reaches within the quest's days (a Leader already on a ford: not a quest)
+  ford() {
+    if (G.leaders.some((l) => biomeAt(l.x, l.y) === 'ford')) return null;
+    return nearest(fordList()).length ? { n: 1 } : null;
+  },
+  // SETTLE_MIN air-breathers in the capital's garrison, when the Nests and the Leaders' armies have enough of them now
+  airHome() {
+    const have = airHomeCount(), cap = capital();
+    if (have >= SETTLE_MIN) return null;
+    let can = have;
+    for (let t = 1; t <= 5; t++) if (cap.b['nest' + t]) for (const x of nestUnits(t)) if (airBreathes({ u: x.u, v: x.v, n: 1 })) can += maxHire(cap, t, x.v);
+    for (const l of G.leaders) {
+      const p = l.x === cap.x && l.y === cap.y ? { days: 0 } : findPath(l, cap.x, cap.y);
+      if (p && p.days <= questReach()) can += l.army.filter(airBreathes).reduce((a, s) => a + s.n, 0);
+    }
+    return can >= SETTLE_MIN ? { n: SETTLE_MIN, have } : null;
   },
   build() {
     const col = capital();
@@ -99,8 +134,8 @@ const QUEST_TRY = {
 // the quest of this week: the first kind the player can do, in the order turned by the week
 function pickQuest(week) {
   const last = G.quest && G.quest.kind;
-  const turn = ((week - 2) * 3) % QUEST_ORDER.length;
-  const order = QUEST_ORDER.slice(turn).concat(QUEST_ORDER.slice(0, turn)).filter((k) => k !== last);
+  const turn = (week - 2) * 3;
+  const ORDER = questOrder(), order = ORDER.slice(turn % ORDER.length).concat(ORDER.slice(0, turn % ORDER.length)).filter((k) => k !== last);
   if (last) order.push(last);
   for (const kind of order) {
     const q = QUEST_TRY[kind]();
@@ -167,10 +202,21 @@ GameEvents.on('battleEnd', ({ result, won }) => { if (won && result) questCount(
 // a guard that swims away from a much stronger army, or joins it, is beaten too
 GameEvents.on('fled', ({ neutral }) => { if (neutral) questCount('guard', 1, neutral.id); });
 GameEvents.on('joined', ({ neutral }) => { if (neutral) questCount('guard', 1, neutral.id); });
-GameEvents.on('visited', ({ res }) => { if (res && res.kind === 'snow') questCount('snow', 1); });
+GameEvents.on('visited', ({ res }) => { if (res && res.kind === 'snow') questCount(res.humus ? 'humus' : 'snow', 1); });
 GameEvents.on('hired', ({ n }) => questCount('hire', n));
 GameEvents.on('dwellingHired', ({ n }) => questCount('hire', n));
 GameEvents.on('assembled', () => questCount('assemble', 1));
 GameEvents.on('evolved', () => questCount('evolve', 1));
 GameEvents.on('settled', () => questCount('settle', 1));
 GameEvents.on('built', ({ colony }) => { if (colony && colony.capital) questCount('build', 1); });
+// session 11f: the quests of chapter 2 — a Leader steps onto a ford; a colony founded on a land tile; the air-breathers of
+// the capital's garrison counted again whenever creatures move (the count is what stands there, not what was added)
+GameEvents.on('moved', ({ leader }) => { if (G && leader && biomeAt(leader.x, leader.y) === 'ford') questCount('ford', 1); });
+GameEvents.on('settled', ({ colony }) => { if (G && colony && (condAt(colony.x, colony.y) || []).includes('land')) questCount('landColony', 1); });
+function airHomeCheck() {
+  const q = G && G.quest;
+  if (!q || q.done || q.kind !== 'airHome') return;
+  const n = airHomeCount();
+  if (n > q.have) questCount('airHome', n - q.have);
+}
+for (const ev of ['hired', 'transferred', 'rearranged', 'dayEnd']) GameEvents.on(ev, airHomeCheck);

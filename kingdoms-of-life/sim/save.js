@@ -67,6 +67,12 @@ const Progress = {
     // chapter's start card picks it first) and every molecule assembled in a game of this chapter
     if (res.passed) c.last = res.kingdom;
     if (G && G.chapter === res.chapter) c.mols = [...new Set((c.mols || []).concat(G.bp.assembled))];
+    // session 11f: the biggest stack that lived through the catastrophe in a settlement (the next chapter's intro names it)
+    if (res.passed) {
+      let best = null;
+      for (const e of res.list || []) if (!e.capital && e.survives) for (const st of e.live || []) if (!best || st.n > best.n) best = { u: st.u, n: st.n, biome: e.biome };
+      if (best) c.survivor = { u: best.u, biome: best.biome };
+    }
     p.chapters[res.chapter] = c;
     this.put(p);
     return true;

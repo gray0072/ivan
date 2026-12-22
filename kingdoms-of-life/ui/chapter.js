@@ -39,6 +39,9 @@ const ChapterUI = (() => {
     const dp = { days: ch.cat.days[d], cat: tr(ch.cat.name).toLowerCase(), k: ch.K[d] };
     html += '<p class="grey">' + (ch.needLand ? tr('{days} days before the {cat}, life in {k} biomes needed, one of them on land.', dp) : tr('{days} days before the {cat}, life in {k} biomes needed.', dp)) + '</p>';
     if (INTRO[n]) html += '<p>' + tr(INTRO[n]) + '</p>';
+    // session 11f: what survived the chapter before (its biggest stack in a settlement that lived, Progress.record)
+    const sv = prev.survivor;
+    if (INTRO[n] && sv && UNITS[sv.u] && BIOMES[sv.biome]) html += '<p>' + tr('Your {unit} held on in the {biome}. Their far descendants are here.', { unit: Txt.unit(sv.u), biome: Txt.biome(sv.biome) }) + '</p>';
     // the legacy of the chapter before
     if (ch.legacy) {
       const st = Progress.stars(from).stars;
@@ -55,8 +58,8 @@ const ChapterUI = (() => {
       const arts = (prev.mols || []).filter((m) => MOLECULES[m] && MOLECULES[m].kind === 'artifact').map((m) => tr(MOLECULES[m].name));
       if (arts.length) html += '<p>' + tr('Blueprints you assembled before are in the Blueprint Book: {list}.', { list: arts.join(', ') }) + '</p>';
     }
-    // session 11e: the chapter can be won and lost now; its atlas cards, goal line and balance come in 11f–11g
-    html += '<p class="grey">' + tr('This chapter is still being built: it can be won and lost, but its atlas cards, its goal line and its balance come in the next versions.') + '</p>';
+    // session 11e: the chapter can be won and lost now (11f: its atlas cards and goal line are in); its balance comes in 11g
+    html += '<p class="grey">' + tr('This chapter is still being built: it can be won and lost, but its balance comes in the next version.') + '</p>';
     const start = () => { const k = pick.kingdom, df = pick.difficulty; pick = null; UI.closeAll(); Play.newGame(k, df, n); };
     return {
       html, cls: 'wide chapterWin', onOpen: Cards.drawPics,

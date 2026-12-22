@@ -46,7 +46,30 @@ const HINTS = {
   firstFossil: { kind: 'pop', btn: 'Fossil map',
     text: 'Each fossil you study uncovers a piece of the fossil map. Study {n}, and it shows where a whole fossil bed lies hidden!' },
   resultLoss: { kind: 'inline',
-    text: 'Do not give up! See what was missing below, and try again from the start of a week.' }
+    text: 'Do not give up! See what was missing below, and try again from the start of a week.' },
+  // ── session 11f: chapter 2 "Onto Land" (spec/chapter2.md › 12.3): the welcome, the capital on day 3, and one hint at
+  // the first time of each new thing of the two realms (ui/mentor.js says them on the game's events) ──
+  welcome2: { kind: 'pop', btn: 'Leader Incubator',
+    text: 'Now there are two worlds: water and land. A fish cannot walk and a millipede cannot swim, so you need two armies.' },
+  capital2: { kind: 'pop', btn: 'Threat map',
+    text: 'The sea will lose its oxygen. Your home on the coast lives on only if air-breathers guard it.' },
+  firstRealm: { kind: 'pop', btn: 'Show the way',
+    text: 'Every creature breathes either water or air. An army goes only where all of its creatures can breathe.' },
+  firstMixed: { kind: 'pop', btn: 'Leader card',
+    text: 'This army has water and land creatures. It can only go where water and land meet: the coast and the fords.' },
+  firstFord: { kind: 'pop',
+    text: 'A ford is a shallow place in the river. Land armies cross the river here, and water armies swim through.' },
+  landWater: { kind: 'pop', btn: 'Open the colony',
+    text: 'On land water is not free. Each Sugar of the Plant Meadow needs 1 Water, and Roots bring more.' },
+  firstAmphibious: { kind: 'pop', btn: 'Leader card',
+    text: '{unit} lives in water and on land! An army of them can go everywhere.' },
+  // session 11f: the first pulse of chapter 2's catastrophe (sim/chapter.js pulse): a week before it, a colony it kills, and after it
+  pulseWarn: { kind: 'pop', btn: 'Threat map',
+    text: 'In {n} days the first pulse comes: the Great Reef dies and the Shelf Sea gets stagnant water, with little oxygen.' },
+  pulseRisk: { kind: 'pop', btn: 'Open the colony',
+    text: 'Your colony in the {biome} will not live through the first pulse. Bring creatures that can live in stagnant water, or settle somewhere else.' },
+  pulse1: { kind: 'pop', btn: 'Threat map',
+    text: 'The first pulse came: the reef is dead, and the Algae Gardens make half the Sugar. The Plant Meadow on land does not need the sea.' }
 };
 
 // the tutorial's steps in order: the first one not done is the next step (ui/mentor.js knows how each is done and
@@ -69,9 +92,22 @@ const TUTORIAL = [
   { id: 'more', text: 'Now settle {k} biomes that stay: {will} of {k}' }
 ];
 
-// session 11b: the start of chapter 2's goal line (spec/chapter2.md decision 14 and › 12.3; the rest comes in session
-// 11f): two realms need two armies, so the line asks early for the second Leader
+// session 11b: the start of chapter 2's goal line (spec/chapter2.md decision 14 and › 12.3): two realms need two
+// armies, so the line asks early for the second Leader; session 11f: then on to the first colony on land, its Water,
+// air-breathers at home (the coast will be dry land at the end) and the count of biomes, one of them on land
 const TUTORIAL_CH2 = [
   { id: 'incubator', text: 'Build the Leader Incubator: one Leader for the sea, one for the land' },
-  { id: 'leader2', text: 'Hatch the second Leader: one for the sea, one for the land' }
+  { id: 'leader2', text: 'Hatch the second Leader: one for the sea, one for the land' },
+  { id: 'genes', text: 'Build the Gene Vault' },
+  { id: 'silt', text: 'Capture the River Silt: phosphorus from the river' },
+  { id: 'nitrogen', text: 'Capture the Upwelling: nitrogen for DNA' },
+  { id: 'air', text: 'Get your first air-breathers: {unit}' },
+  { id: 'cellulose', text: 'Pick up the cellulose blueprint: it opens the Plant Meadow' },
+  { id: 'landHire', text: 'Hire {n} settlers for the land: {unit}' },
+  { id: 'land', text: 'Found a colony on land in the {biome}' },
+  { id: 'water', text: 'Assemble water: a gift from your mentor' },
+  { id: 'meadow', text: 'Build the Plant Meadow in your land colony' },
+  { id: 'roots', text: 'Build Roots: more Water for the Plant Meadow' },
+  { id: 'home', text: 'Put {n} air-breathers into the capital\'s garrison: {have} of {n}' },
+  { id: 'more2', text: 'Now settle {k} biomes that stay, one of them on land: {will} of {k}' }
 ];

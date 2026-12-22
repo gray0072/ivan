@@ -21,6 +21,8 @@ const Mentor = (() => {
   const on = () => Settings.get('hints') !== false;
   function id() { return (G && MENTORS[G.mentor] && G.mentor) || (MENTORS[Settings.get('mentor')] ? Settings.get('mentor') : MENTOR_IDS[0]); }
   function M() { return MENTORS[id()]; }
+  // session 11f: a mentor's line of this chapter (data/mentors.js `lines[chapter]`), else its chapter 1 line
+  function line(key) { const L = (M().lines || {})[G ? G.chapter : 1]; return (L && L[key]) || M()[key]; }
   // a random mentor for a new game, or the one chosen in the menu
   function pick() { const s = Settings.get('mentor'); return MENTORS[s] ? s : MENTOR_IDS[Math.floor(Math.random() * MENTOR_IDS.length)]; }
 
@@ -53,7 +55,7 @@ const Mentor = (() => {
     const H = HINTS[hid];
     let shownAt = 0;
     pending.add(hid);
-    const greet = hid === 'welcome' ? '<p>' + esc(tr(M().greeting)) + '</p>' : '';
+    const greet = hid === 'welcome' || hid === 'welcome2' ? '<p>' + esc(tr(line('greeting'))) + '</p>' : '';
     UI.queue({
       id: 'hint:' + hid,
       html: bubble(greet + '<p>' + text(hid, extra) + '</p>'),
@@ -88,7 +90,7 @@ const Mentor = (() => {
     if (!Object.keys(watched).length) { clearInterval(timer); timer = 0; }
   }
   // the mentor's own line about the catastrophe (the catastrophe screen; not a stage hint, shown while hints are on)
-  function catLine() { return on() ? '<div class="mentorLine">' + bubble('<p>' + esc(tr(M().catLine)) + '</p>', 40) + '</div>' : ''; }
+  function catLine() { return on() ? '<div class="mentorLine">' + bubble('<p>' + esc(tr(line('catLine'))) + '</p>', 40) + '</div>' : ''; }
 
   // ── the hints of time: after every day and at the start ──
   function check() {
@@ -96,6 +98,16 @@ const Mentor = (() => {
     const cap = capital(), ch = chapterData(), left = daysLeft(), sc = survivalCount();
     if (G.day === 1 && !G.bp.assembled.includes('glucose')) say('welcome', {}, () => UI.open('blueprint', { mol: 'glucose' }));
     if (G.day >= 3 && threatOf(biomeAt(cap.x, cap.y)) === 'red' && left > CAT_WARN_DAYS[0]) say('capital', {}, () => UI.open('threat'));
+    // session 11f, chapter 2: the welcome (two worlds, two armies) and, from day 3, the main thing about the home
+    if (twoRealms() && G.day === 1) say('welcome2', {}, () => ColonyUI.go({ kind: 'build', key: 'incubator' }));
+    if (twoRealms() && G.day >= 3 && left > CAT_WARN_DAYS[0]) say('capital2', {}, () => UI.open('threat'));
+    // session 11f: a week before the first pulse of chapter 2, and a colony it kills
+    const np = G.chapter === 2 && typeof nextPulse === 'function' ? nextPulse() : null;
+    if (np && np.i === 0 && !np.last && np.left > 0 && np.left <= CAT_WARN_DAYS[0]) {
+      say('pulseWarn', { n: np.left }, () => UI.open('threat'));
+      const bad = fatesAt(1).find((e) => !e.capital && !e.survives), col = bad && G.colonies.find((c) => c.id === bad.colony);
+      if (col) say('pulseRisk', { biome: Txt.biome(bad.biome) }, () => UI.open('colony', { col }));
+    }
     const mid = ch.cat.days[G.difficulty] * (1 - CAT_MID_SHARE);
     if (left <= mid && left > CAT_WARN_DAYS[0] && sc.will < sc.needed) say('midCheck', {}, () => UI.open('survival'));
     if (left <= CAT_WARN_DAYS[0] && left > CAT_WARN_DAYS[1]) say('catWarn7', {}, () => UI.open('survival'));
@@ -151,6 +163,57 @@ const Mentor = (() => {
     }
     return null;
   };
+  // ── session 11f: chapter 2's goal line (data/hints.js TUTORIAL_CH2) ──
+  // a land colony: a colony (not the capital) on a tile with the 🐾 land condition; a biome on land now or after the end
+  const onLand = (c) => (condAt(c.x, c.y) || []).includes('land');
+  const landCol = () => G.colonies.find((c) => !c.capital && onLand(c)) || null;
+  const landBiome = (b) => (BIOMES[b].cond || []).includes('land') || (condAfter(b) || []).includes('land');
+  const breathesAir = (s) => s.n > 0 && canLive(s, ['land']);
+  // a stack that can walk on land (breathes air): the land army may take it along even if it cannot live at the site
+  const landWalker = (s) => s.n <= 0 || canLive(s, ['land']);
+  const countOf = (list, f) => list.filter(f).reduce((a, s) => a + s.n, 0);
+  const airCount = () => G.leaders.reduce((a, l) => a + countOf(l.army, breathesAir), 0) + G.colonies.reduce((a, c) => a + countOf(c.garrison, breathesAir), 0);
+  const homeAir = () => countOf(capital().garrison, breathesAir);
+  // the first land colony's plan: the free site on a land tile nearest to the capital in a biome that stays, and the way
+  // to a creature that can live there now and after the end (sim/habitat.js wayToLive: hire, or open a variant) →
+  // { site, biome, cond, tier, kind, u, v, army, garrison } (how many creatures that can live there the Leader and the
+  // capital's garrison have) or null
+  const landPlan = () => {
+    const cap = capital();
+    const sites = G.objects.filter((o) => o.t === 'site' && !colonyAt(o.x, o.y) && onLand(o) && condAfter(biomeAt(o.x, o.y)) !== null)
+      .sort((p, q) => Math.max(Math.abs(p.x - cap.x), Math.abs(p.y - cap.y)) - Math.max(Math.abs(q.x - cap.x), Math.abs(q.y - cap.y)));
+    for (const site of sites) {
+      const b = biomeAt(site.x, site.y), cond = [...new Set(BIOMES[b].cond.concat(condAfter(b)))], w = wayToLive(cond);
+      if (!w) continue;
+      const fit = (s) => s.n > 0 && canLive(s, cond);
+      return { site, biome: b, cond, tier: w.tier, kind: w.kind, u: w.u, v: w.v, army: countOf(selLeader().army, fit), garrison: countOf(cap.garrison, fit), fit };
+    }
+    return null;
+  };
+  // the Nest that gives the creatures a plan needs: build it, open its variant, or hire them → a target (`hire` text)
+  function nestWay(p, text, to) {
+    const cap = capital(), key = 'nest' + p.tier;
+    if (!cap.b[key]) {
+      const r = canBuild(cap, key);
+      if (!r.ok && cap.builtDay === G.day) return { text: tr('One building a day: press End day'), dom: '#endDay', go: () => Play.endDay() };
+      return { text, dom: '#townBtn', go: () => ColonyUI.go({ kind: 'build', key }), act: { build: key } };
+    }
+    if (p.kind === 'evolve') {
+      const r = canEvolve(p.tier, p.v), unit = Txt.stack({ u: p.u, v: p.v });
+      const go = () => UI.open('evolve', { tier: p.tier, back: { name: 'colony', data: { col: cap } } });
+      // (DNA still short: the line says how much the Gene Vault has made, and waits)
+      if (!r.ok && r.missing && r.missing.dna && r.cost) return { text: tr('Open {unit} in the Evolution: {have} of {n} DNA', { unit, have: Math.floor(G.stock.dna), n: r.cost.dna }), go };
+      return { text: tr('Open {unit} in the Evolution', { unit }), dom: '#townBtn', go, act: { evolve: p.tier, kind: p.v } };
+    }
+    return { text, dom: '#townBtn', go: () => ColonyUI.go({ kind: 'build', key }), act: { hire: p.tier, v: p.v, to } };
+  }
+  // the air-breathers for the capital's garrison: the lowest Nest built whose creatures breathe air, else the plan's way
+  function homeWay(text) {
+    const cap = capital();
+    for (let t = 1; t <= 5; t++) if (cap.b['nest' + t]) { const x = nestUnits(t).find((y) => breathesAir({ u: y.u, v: y.v, n: 1 })); if (x) return nestWay({ tier: t, kind: 'hire', u: x.u, v: x.v }, text, 'garrison'); }
+    const w = wayToLive(['land']);
+    return w ? nestWay(w, text, 'garrison') : { text, go: () => UI.open('survival') };
+  }
   const envOpen = () => Object.keys(G.evo || {}).some((t) => G.evo[t] && G.evo[t].env);
   const DONE = {
     glucose: () => G.bp.assembled.includes('glucose'),
@@ -159,7 +222,7 @@ const Mentor = (() => {
     glycine: () => G.bp.known.includes('glycine'),
     asmGlycine: () => G.bp.assembled.includes('glycine'),
     protein: () => !!capital().b.protein,
-    nitrogen: () => ownedN() || settled(),
+    nitrogen: () => ownedN() || settled() || (G.chapter === 2 && !!landCol()),
     dnaBp: () => G.bp.known.includes('nucleotide') || settled(),
     asmDna: () => G.bp.assembled.includes('nucleotide') || settled(),
     genes: () => !!capital().b.genes || settled(),
@@ -169,7 +232,18 @@ const Mentor = (() => {
     more: () => { const sc = survivalCount(); return sc.will >= sc.needed; },
     // session 11b: chapter 2 (data/hints.js TUTORIAL_CH2)
     incubator: () => !!capital().b.incubator || G.leaders.length >= 2,
-    leader2: () => G.leaders.length >= 2
+    leader2: () => G.leaders.length >= 2,
+    // session 11f: on to the first colony on land (each step before it is done once that colony stands)
+    silt: () => !objectById('srcSilt') || objectById('srcSilt').owner === 'player' || !!landCol(),
+    air: () => airCount() > 0 || !!landCol(),
+    cellulose: () => G.bp.known.includes('cellulose') || !!landCol(),
+    landHire: () => { const p = landPlan(); return !!landCol() || !p || p.army + p.garrison >= SETTLE_MIN + 1; },
+    land: () => !!landCol(),
+    water: () => G.bp.assembled.includes('water'),
+    meadow: () => !!(landCol() && landCol().b.meadow),
+    roots: () => !!(landCol() && landCol().b.roots),
+    home: () => homeAir() >= SETTLE_MIN,
+    more2: () => { const sc = survivalCount(); return sc.will >= sc.needed && survivingBiomes().some(landBiome); }
   };
   function tutStep() {
     if (!G || !on() || G.result || G.battle || G.after || G.chapter > 2) return null;
@@ -179,7 +253,7 @@ const Mentor = (() => {
     const list = G.chapter === 2 ? TUTORIAL_CH2 : settled() ? TUTORIAL.filter((st) => st.id === 'more') : TUTORIAL;
     for (const st of list) {
       if (skip[st.id] || done[st.id]) continue;
-      if (DONE[st.id]()) { if (st.id !== 'more') done[st.id] = true; continue; }
+      if (DONE[st.id]()) { if (st.id !== 'more' && st.id !== 'more2') done[st.id] = true; continue; }
       return st;
     }
     return null;
@@ -191,6 +265,8 @@ const Mentor = (() => {
     Save.save(); updateTut(); Render.dirty();
   }
   const tileOf = (o) => (o ? { x: o.x, y: o.y } : null);
+  // the ford each Leader stood on last (session 11f: the goal line does not send it back over it)
+  const crossed = new WeakMap();
   // where a step points and what its line does → { text, dom | tile, go }; a step that builds or hires glows the
   // Capital button and opens the town on the building's card (never a path to the capital)
   function target(st) {
@@ -199,7 +275,21 @@ const Mentor = (() => {
     const walk = (obj, text) => {
       if (!obj) return { text: text || tr(st.text), go: () => UI.open('threat') };
       if (l.mp < 1) return endDay;
-      return { text: text || tr(st.text), tile: tileOf(guardOf(obj) || obj), go: () => { UI.open('object', { obj }); } };
+      // session 11f: the realm refuses the way (a mixed army, a fish and a forest): the line offers the refusal's way out
+      // that acts at once (leave or take creatures in a colony, give them to the Leader beside, send the other Leader)
+      const to = guardOf(obj) || obj, rb = twoRealms() && !findPath(l, to.x, to.y) ? realmBlock(l, to.x, to.y) : null;
+      if (rb && rb.go && ['leave', 'take', 'give', 'pick'].includes(rb.go.kind)) return { text: ColonyUI.goLabel(rb.go), go: () => ColonyUI.go(rb.go), fix: rb.go };
+      // (a land army and a place behind the river: round by the ford, whose guard the Leader beats on the way)
+      // (never back over the ford this Leader has just crossed: then guards' zones close the way, see below)
+      if (rb && rb.go && rb.go.kind === 'tile' && rb.go.ford && !(rb.go.x === l.x && rb.go.y === l.y) && crossed.get(l) !== rb.go.x + ',' + rb.go.y) return { text: tr('Cross the river at a ford'), tile: { x: rb.go.x, y: rb.go.y }, go: () => ColonyUI.go(rb.go) };
+      // (session 11f: guards' zones close every way there, even towards it: the line points at the guard that blocks it —
+      // the reachable neutral nearest to the goal and nearer to it than the Leader)
+      if (G.chapter === 2 && !findPath(l, to.x, to.y) && !pathToward(l, to.x, to.y)) {
+        const d = (a) => Math.max(Math.abs(a.x - to.x), Math.abs(a.y - to.y)), me = d(l);
+        const g = G.neutrals.filter((n) => !n.hunter && !n.boss && d(n) < me && findPath(l, n.x, n.y)).sort((a, b) => d(a) - d(b))[0];
+        if (g) return { text: tr('Beat the guard that blocks the way'), tile: tileOf(g), go: () => UI.open('neutral', { n: g }) };
+      }
+      return { text: text || tr(st.text), tile: tileOf(to), go: () => { UI.open('object', { obj }); } };
     };
     const asm = (mol) => ({ text: tr(st.text), dom: '#bpBtn', go: () => (canAssemble(mol).ok ? UI.open('blueprint', { mol }) : UI.open('book')) });
     const town = (text, go) => ({ text, dom: '#townBtn', go });
@@ -209,6 +299,8 @@ const Mentor = (() => {
       return town(tr(st.text), () => ColonyUI.go({ kind: 'build', key }));
     };
     if (st.id === 'incubator') return build('incubator');
+    // session 11f: chapter 2's line after the second Leader
+    if (G.chapter === 2) { const t2 = target2(st, l, cap, walk, asm, town, build); if (t2) return t2; }
     if (st.id === 'leader2') return town(tr(st.text), () => ColonyUI.go({ kind: 'build', key: 'incubator' }));
     if (st.id === 'glucose') return asm('glucose');
     if (st.id === 'garden') return build('garden');
@@ -241,6 +333,57 @@ const Mentor = (() => {
     const sc = survivalCount();
     return { text: tr(st.text, { k: sc.needed, will: sc.will }), go: () => UI.open('survival') };
   }
+  // session 11f: where a step of chapter 2's line points (the steps shared with chapter 1 — the Gene Vault — as there)
+  function target2(st, l, cap, walk, asm, town, build) {
+    const lc = landCol(), plan = landPlan();
+    const openCol = (col, text) => ({ text, go: () => UI.open('colony', { col }) });
+    if (st.id === 'genes') return build('genes');
+    if (st.id === 'silt') return walk(objectById('srcSilt'));
+    if (st.id === 'air') {
+      if (!plan) return homeWay(tr(st.text, { unit: Txt.unit(baseUnitOf(G.kingdom, 1)) }));
+      return nestWay(plan, tr(st.text, { unit: Txt.stack({ u: plan.u, v: plan.v }) }));
+    }
+    if (st.id === 'cellulose') return walk(objectById('bpCellulose'));
+    if (st.id === 'landHire') return nestWay(plan, tr(st.text, { n: SETTLE_MIN + 1, unit: Txt.stack({ u: plan.u, v: plan.v }) }));
+    if (st.id === 'land') {
+      if (!plan) return walk(null, tr('Found a colony on land'));
+      // the Leader for the land: the selected one if its army can walk on land, else another whose army can (the second
+      // Leader hatched for it, with no army yet): the line sends it
+      const walker = (x) => x.army.every(landWalker), ll = walker(l) ? l : G.leaders.find(walker);
+      if (ll && ll !== l) return { text: tr('Send {name}', { name: esc(tr(ll.name)) }), go: () => ColonyUI.go({ kind: 'pick', l: ll.id, tx: plan.site.x, ty: plan.site.y }), fix: { kind: 'pick', l: ll.id } };
+      const site = plan.site, bad = l.army.some((s) => s.n > 0 && !landWalker(s));
+      const atHome = l.x === cap.x && l.y === cap.y;
+      // the settlers wait in the capital, or the army has creatures that cannot walk on land: the Leader swaps at home
+      if (bad || plan.army < SETTLE_MIN + 1) {
+        // (settlers lost in a battle on the way: hire more first)
+        if (atHome && !bad && plan.army + plan.garrison < SETTLE_MIN + 1) return nestWay(plan, tr('Hire {n} settlers for the land: {unit}', { n: SETTLE_MIN + 1 - plan.army - plan.garrison, unit: Txt.stack({ u: plan.u, v: plan.v }) }));
+        if (atHome) return town(tr('Leave the water creatures in the capital and take the land settlers'), () => UI.open('colony', { col: cap }));
+        return walk(cap, tr('Go home: the land settlers wait in the capital'));
+      }
+      // the site's guard is stronger than the army: more land creatures first (hired at home: they join the Leader)
+      const g = guardOf(site), est = g && battleEstimate(l, g);
+      if (g && est.wins < est.runs && !fleesFrom(g, l)) {
+        if (atHome) return nestWay(Object.assign({}, plan, { kind: 'hire' }), tr('Hire more land creatures: the guard of the site is strong'));
+        return walk(cap, tr('Go home and hire more land creatures: the guard of the site is strong'));
+      }
+      if (l.x === site.x && l.y === site.y) return { text: tr('Found the colony here'), tile: tileOf(site), go: () => UI.open('object', { obj: site }) };
+      return walk(site, tr(st.text, { biome: Txt.biome(plan.biome) }));
+    }
+    if (st.id === 'water') return asm('water');
+    if (st.id === 'meadow') {
+      if (!G.bp.known.includes('cellulose')) return walk(objectById('bpCellulose'), tr('Pick up the cellulose blueprint: it opens the Plant Meadow'));
+      if (!G.bp.assembled.includes('cellulose')) return { text: tr('Assemble cellulose: it opens the Plant Meadow'), dom: '#bpBtn', go: () => (canAssemble('cellulose').ok ? UI.open('blueprint', { mol: 'cellulose' }) : UI.open('book')) };
+      return openCol(lc, tr(st.text));
+    }
+    if (st.id === 'roots') return openCol(lc, tr(st.text));
+    if (st.id === 'home') {
+      const text = tr(st.text, { n: SETTLE_MIN, have: homeAir() });
+      if (l.x === cap.x && l.y === cap.y && countOf(l.army, breathesAir) > 0) return town(text, () => UI.open('colony', { col: cap }));
+      return homeWay(text);
+    }
+    if (st.id === 'more2') { const sc = survivalCount(); return { text: tr(st.text, { k: sc.needed, will: sc.will }), go: () => UI.open('survival') }; }
+    return null;
+  }
   let tutGo = null;
   function updateTut() {
     const bar = $('tutBar');
@@ -259,5 +402,23 @@ const Mentor = (() => {
 
   // the tutorial's line now → { step, text, dom | tile, go } or null (tools/newbie-check.js)
   function tutTarget() { const st = tutStep(); return st ? Object.assign({ step: st.id }, target(st)) : null; }
-  return { id, pick, faces, face, say, inline, catLine, check, shortage, bubble, updateTut, init, tutStep, tutTarget, skip, plan: () => settlers(), get on() { return on(); } };
+  // ── session 11f: the stage hints of chapter 2, each the first time it happens (one pop-up; data/hints.js) ──
+  GameEvents.on('refused', (r) => { if (G && twoRealms() && r && r.realm && r.block) say('firstRealm', {}, r.go ? () => ColonyUI.go(r.go) : null); });
+  const mixedCheck = () => {
+    if (!G || !twoRealms()) return;
+    const l = G.leaders.find((x) => armyRealmKey(x.army) === 'mixed');
+    if (l) say('firstMixed', {}, () => UI.open('leader', { l }));
+  };
+  for (const ev of ['transferred', 'rearranged', 'hired', 'joined']) GameEvents.on(ev, mixedCheck);
+  GameEvents.on('moved', ({ leader }) => { if (G && twoRealms() && leader && biomeAt(leader.x, leader.y) === 'ford') { crossed.set(leader, leader.x + ',' + leader.y); say('firstFord'); } });
+  GameEvents.on('settled', ({ colony }) => { if (G && twoRealms() && colony && onLand(colony)) say('landWater', {}, () => UI.open('colony', { col: colony })); });
+  const amphibious = ({ unit }) => {
+    if (!G || !twoRealms() || !UNITS[unit] || UNITS[unit].kingdom !== G.kingdom || unitRealmKey(unit) !== 'both') return;
+    say('firstAmphibious', { unit: Txt.unit(unit) }, () => UI.open('leader', { l: selLeader() }));
+  };
+  for (const ev of ['hired', 'evolved']) GameEvents.on(ev, amphibious);
+  GameEvents.on('pulse', (rec) => { if (G && G.chapter === 2 && rec && rec.k === 1) say('pulse1', {}, () => UI.open('threat')); });
+
+  return { id, pick, faces, face, say, inline, catLine, check, shortage, bubble, updateTut, init, tutStep, tutTarget, skip, line, landWalker,
+    plan: () => (G && G.chapter === 2 ? landPlan() : settlers()), landPlan: () => landPlan(), landCol: () => landCol(), homeAir: () => homeAir(), get on() { return on(); } };
 })();

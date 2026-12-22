@@ -12,16 +12,24 @@
 //      guard with the quick battle; founds the settlement with the default settlers) — a quest the doer cannot finish
 //      in 7 days fails;
 //   3. a quest is offered on most weeks (a week with none is printed);
-//   4. the question of the week is always about an open card, and its answers are fixed for the game.
+//   4. the question of the week is always about an open card, and its answers are fixed for the game;
+//   5. (session 11f, --ch2 or the whole run) chapter 2: its quest kinds (cross a ford, found a colony on land,
+//      air-breathers in the capital's garrison, Humus) and those of chapter 1 — a simple player of chapter 2 (the
+//      bot of chapter 2 comes in session 11g: it builds, evolves, hires, hatches the second Leader, walks each Leader
+//      to the nearest find or sure win of its realm and founds colonies) plays 6 weeks of each kingdom and difficulty;
+//      at each quest offered (and each of the four new kinds it could be offered that week) the doer must finish it
+//      within its week, as in 2; the land colony and the air-breathers at home also in a set scene for each kingdom;
+//      at least 15 questions about the cards of chapter 2.
 // Prints "FAIL …" for each failure and the count of offers by kind; exits 1 on a failure.
 //
-//   node kingdoms-of-life/tools/quests-check.js [--seeds N] [--log] [--only arthropods:easy]
+//   node kingdoms-of-life/tools/quests-check.js [--seeds N] [--log] [--only arthropods:easy] [--ch1 | --ch2]
 
 const load = require('./sim-load');
 const { botGame } = require('./bot');
 
 const arg = (name, def) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : def; };
 const SEEDS = +arg('--seeds', 2), LOG = process.argv.includes('--log'), ONLY = arg('--only', null);
+const CH1 = !process.argv.includes('--ch2'), CH2 = !process.argv.includes('--ch1');
 let failures = 0;
 const fail = (m) => { failures++; console.log('FAIL ' + m); };
 
@@ -50,6 +58,11 @@ const fail = (m) => { failures++; console.log('FAIL ' + m); };
     if (!(t in SV)) fail('no Swedish for "' + t + '"');
   }
   for (const a in areas) if (!areas[a]) fail('no question on ' + a);
+  // session 11f: chapter 2's cards have questions of their own (at least 15), each about a card of chapter 2
+  const ch2q = ids.filter((id) => ATLAS[QUIZ[id].card] && ATLAS[QUIZ[id].card].chapter === 2);
+  if (ch2q.length < 15) fail('only ' + ch2q.length + ' questions about the cards of chapter 2 (at least 15)');
+  for (const k in KINDS) if (KINDS[k].ch2 && !ctx.run('QUEST_ORDER_CH2').includes(k)) fail('the quest kind ' + k + ' is not in QUEST_ORDER_CH2');
+  console.log('questions of chapter 2: ' + ch2q.length);
   console.log('questions: ' + ids.length + ' (' + Object.keys(areas).map((a) => a + ' ' + areas[a]).join(', ') + ')');
 }
 
@@ -95,10 +108,32 @@ function questDo() {
     if (walk(n.x, n.y, l)) { fight(l, n); if (G.neutrals.includes(n)) why = 'the battle with ' + n.id + ' on day ' + G.day + ' was not won'; }
     else why = n.id + ' at ' + n.x + ',' + n.y + ' not reached by day ' + G.day + ' (the Leader at ' + l.x + ',' + l.y + ', in the zone of ' + ((zoneAt(l.x, l.y) || {}).id || 'none') + ')';
   }
-  if (q.kind === 'settle') {
+  // session 11f: the kinds of chapter 2
+  if (q.kind === 'humus') {
+    for (let i = 0; i < q.n && !q.done; i++) {
+      const s = G.objects.filter((o) => o.t === 'humus').sort((a, b) => questDays(a.x, a.y) - questDays(b.x, b.y))[0];
+      if (!s) break;
+      if (!walk(s.x, s.y, leaderFor(s.x, s.y))) why = 'humus at ' + s.x + ',' + s.y + ' not reached by day ' + G.day;
+    }
+  }
+  if (q.kind === 'ford') {
+    const f = fordList().sort((a, b) => questDays(a.x, a.y) - questDays(b.x, b.y))[0];
+    if (!walk(f.x, f.y, leaderFor(f.x, f.y))) why = 'the ford at ' + f.x + ',' + f.y + ' not reached by day ' + G.day;
+  }
+  if (q.kind === 'airHome') {
+    // the Leaders' air-breathers come home and stay; the Nests' air-breathers are hired into the garrison
+    for (let t = 1; t <= 5; t++) if (col.b['nest' + t]) for (const x of nestUnits(t)) if (airBreathes({ u: x.u, v: x.v, n: 1 })) { const n = maxHire(col, t, x.v); if (n > 0) hire(col, t, n, x.v, 'garrison'); }
+    for (const l of G.leaders) {
+      if (q.done || !l.army.some(airBreathes)) continue;
+      if (walk(col.x, col.y, l)) for (let i = l.army.length - 1; i >= 0; i--) if (airBreathes(l.army[i]) && (l.army.length > 1 || G.leaders.length > 1)) transfer(col, l, 'toGarrison', i);
+    }
+    if (!q.done) { endDay(); airHomeCheck(); }
+    why = 'air-breathers at home ' + airHomeCount() + ' of ' + q.n;
+  }
+  if (q.kind === 'settle' || q.kind === 'landColony') {
     // the nearest site the quest's rule (sim/quests.js QUEST_TRY.settle) accepts
     const ok = G.objects.filter((o) => o.t === 'site').map((o) => ({ o, d: questDays(o.x, o.y) })).sort((a, b) => a.d - b.d)
-      .map((e) => e.o).filter((o) => { const keep = G.objects; G.objects = [o]; const r = QUEST_TRY.settle(); G.objects = keep; return r; });
+      .map((e) => e.o).filter((o) => { const keep = G.objects; G.objects = [o]; const r = QUEST_TRY[q.kind](); G.objects = keep; return r; });
     const o = ok[0], l = leaderFor(o.x, o.y);
     const g = guardOf(o);
     why = 'site ' + o.id + ' ' + questDays(o.x, o.y) + ' days' + (g ? ', guard ' + g.id : '') + ', day ' + G.day + '; ';
@@ -120,7 +155,7 @@ function questDo() {
 
 const offers = {}, noQuest = [];
 for (const kingdom of ['arthropods', 'sea', 'micro']) for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= SEEDS; seed++) {
-  if (ONLY && ONLY !== kingdom + ':' + difficulty) continue;
+  if (ONLY && ONLY !== kingdom + ':' + difficulty || !CH1) continue;
   const ctx = load();
   ctx.run(`newGame({ kingdom: '${kingdom}', difficulty: '${difficulty}', seed: ${seed} });
     globalThis.QSNAP = []; globalThis.QWEEKS = [];
@@ -140,6 +175,104 @@ for (const kingdom of ['arthropods', 'sea', 'micro']) for (const difficulty of [
     offers[q.kind].n++;
     if (r.done) offers[q.kind].done++; else fail(name + ': the doer could not finish it in its week (' + q.have + '/' + q.n + ') ' + r.why);
     if (LOG) console.log(name + (r.done ? ' done by day ' + r.day : ' NOT done'));
+  }
+}
+// ── 5. chapter 2 (session 11f): a simple player of chapter 2 makes the weeks, the doer finishes each quest ──
+function ch2Player(opt) {
+  const cap = capital();
+  const sure = (l, n) => { const e = battleEstimate(l, n); return e.wins === e.runs; };
+  for (let day = 1; day <= opt.days && !G.result; day++) {
+    for (const k of ['incubator', 'genes', 'nest3', 'centre', 'meadow', 'nest4', 'garden', 'protein']) if (canBuild(cap, k).ok) { build(cap, k); break; }
+    for (let t = 1; t <= 5; t++) for (const k of EVO_KINDS) if (canEvolve(t, k).ok) evolve(t, k);
+    if (G.leaders.length < 2 && canHireLeader(cap).ok) hireLeader(cap);
+    for (let t = 1; t <= 5; t++) if (cap.b['nest' + t]) { const n = maxHire(cap, t); if (n > 1) hire(cap, t, Math.ceil(n / 2)); }
+    for (const l of G.leaders) {
+      // at home the Leader takes the garrison's creatures of its own realm (a Leader with no army takes the land ones)
+      // (the first Leader is the sea's, the second the land's: one army of each realm)
+      if (l.x === cap.x && l.y === cap.y) for (let i = cap.garrison.length - 1; i >= 0; i--) {
+        const s = cap.garrison[i], land = canLive(s, ['land']);
+        if ((G.leaders.indexOf(l) === 1) === land && armyRealms(l.army.concat([s])).length) transfer(cap, l, 'toArmy', i);
+      }
+      // a free site under the Leader: found a colony when enough of the army can live there
+      const site = siteAt(l.x, l.y);
+      if (site && !colonyAt(l.x, l.y)) {
+        const live = l.army.map((s, i) => i).filter((i) => canLive(l.army[i], condAt(l.x, l.y)) && canLive(l.army[i], condAfter(biomeAt(l.x, l.y))));
+        const big = live.slice().sort((a, b) => l.army[b].n - l.army[a].n)[0];
+        if (live.reduce((a, i) => a + l.army[i].n, 0) > SETTLE_MIN) settle(l, live.map((i) => (i === big ? { i, n: l.army[i].n - 1 } : i)));
+      }
+      // the nearest find (a source, a blueprint, Marine Snow, Humus, a fossil, a free site) or a sure win, by days
+      let best = null;
+      for (const o of G.objects) {
+        const want = (o.t === 'source' && o.owner !== 'player') || ['blueprint', 'snow', 'humus', 'fossil'].includes(o.t) || (o.t === 'site' && !colonyAt(o.x, o.y));
+        if (!want || (o.x === l.x && o.y === l.y)) continue;
+        const g = guardOf(o);
+        if (g && !sure(l, g)) continue;
+        const to = g || o, p = findPath(l, to.x, to.y);
+        if (p && (!best || p.days < best.d)) best = { to, d: p.days, g };
+      }
+      if (!best || !planPath(l, best.to.x, best.to.y)) continue;
+      for (let i = 0; i < 60 && l.plan; i++) {
+        const r = moveStep(l);
+        if (!r.ok) break;
+        const n = zoneAt(l.x, l.y);
+        if (n) { if (fleesFrom(n, l)) letFlee(n); else if (sure(l, n) && canFight(l, n).ok) { startBattle(l, n); quickResolve(); } break; }
+      }
+    }
+    endDay();
+  }
+}
+if (CH2) for (const kingdom of ['arthropods', 'sea', 'micro']) for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= SEEDS; seed++) {
+  if (ONLY && ONLY !== kingdom + ':' + difficulty) continue;
+  const ctx = load();
+  ctx.run(`newGame({ kingdom: '${kingdom}', difficulty: '${difficulty}', seed: ${seed}, chapter: 2 });
+    globalThis.QSNAP = []; globalThis.QWEEKS = [];
+    GameEvents.on('weekStart', (o) => { if (o.week >= 2 && !G.result) QWEEKS.push({ week: o.week, quest: !!G.quest, quiz: G.quiz ? G.quiz.id : null,
+      quizOpen: G.quiz ? !!G.atlas[QUIZ[G.quiz.id].card] : true }); });
+    GameEvents.on('questOffered', () => QSNAP.push(JSON.stringify(G)));
+    // every week also the four kinds of chapter 2 that could be offered now, each tried as if it were the quest
+    GameEvents.on('weekStart', (o) => { if (o.week < 2 || G.result || daysLeft() < 2) return; const keep = G.quest;
+      for (const kind of ['ford', 'landColony', 'airHome', 'humus']) { if (G.quest && G.quest.kind === kind) continue; const q = QUEST_TRY[kind]();
+        if (q) { G.quest = Object.assign({ week: o.week, kind, target: null, name: null, have: 0, done: false, reward: questReward(kind) }, q); QSNAP.push(JSON.stringify(G)); } }
+      G.quest = keep; });`);
+  ctx.run('(' + ch2Player.toString() + ')({ days: 42 })');
+  const weeks = ctx.run('QWEEKS'), snaps = ctx.run('QSNAP.length');
+  for (const w of weeks) {
+    if (!w.quest) noQuest.push('ch2 ' + kingdom + ':' + difficulty + ':' + seed + ' week ' + w.week);
+    if (!w.quizOpen) fail('ch2 ' + kingdom + ':' + difficulty + ':' + seed + ' week ' + w.week + ': the question ' + w.quiz + ' is about a closed card');
+  }
+  for (let i = 0; i < snaps; i++) {
+    const r = ctx.run(`(() => { loadGame(JSON.parse(QSNAP[${i}])); return (${questDo.toString()})(); })()`);
+    const q = r.q, name = 'ch2 ' + kingdom + ':' + difficulty + ':' + seed + ' week ' + r.week + ' "' + q.kind + (q.name ? ' ' + q.name : '') + ' ×' + q.n + '"';
+    const key = 'ch2 ' + q.kind;
+    offers[key] = offers[key] || { n: 0, done: 0 };
+    offers[key].n++;
+    if (r.done) offers[key].done++; else fail(name + ': the doer could not finish it in its week (' + q.have + '/' + q.n + ') ' + r.why);
+    if (LOG) console.log(name + (r.done ? ' done by day ' + r.day : ' NOT done'));
+  }
+  console.log('  ch2 ' + kingdom + ':' + difficulty + ':' + seed + ': ' + snaps + ' quests tried, land colonies ' + ctx.run('G.colonies.filter((c) => (condAt(c.x, c.y) || []).includes("land")).length'));
+}
+// (chapter 2) the land kinds in a set scene, as the decent player above seldom has them: a Leader at home with 30
+// millipedes (for the garrison: 20 millipedes and 12 trigonotarbids, as a Leader keeps one stack; for the colony: two tiles from the First Forest's site), no air-breathers in the garrison, the guards
+// round the site gone → "Found a colony on land" and "Put 8
+// air-breathers into the capital's garrison" must be offered and done in their week
+if (CH2) for (const kingdom of ['arthropods', 'sea', 'micro']) {
+  if (ONLY && !ONLY.startsWith(kingdom + ':')) continue;
+  for (const kind of ['landColony', 'airHome']) {
+    const ctx = load();
+    const r = ctx.run(`(() => { newGame({ kingdom: '${kingdom}', difficulty: 'medium', seed: 1, chapter: 2 }); G.day = 8; G.stock.sugar += 40;
+      const cap = capital(), l = G.leaders[0], s = objectById('siteForest1'); cap.garrison = cap.garrison.filter((x) => !airBreathes(x));
+      l.x = cap.x; l.y = cap.y; l.army = '${kind}' === 'airHome' ? [makeStack('pneumodesmus', 20), makeStack('trigonotarbid', 12)] : [makeStack('pneumodesmus', 30)]; G.neutrals = G.neutrals.filter((n) => Math.max(Math.abs(n.x - s.x), Math.abs(n.y - s.y)) > 3); reveal(s.x, s.y, 4);
+      // (the colony: the Leader starts on the land two tiles from the site)
+      if ('${kind}' === 'landColony') { const t = [[0, 2], [2, 0], [-2, 0], [0, -2], [2, 2], [-2, 2]].map((d) => ({ x: s.x + d[0], y: s.y + d[1] })).find((t) => walkable(l, t.x, t.y) && !objectTile(t.x, t.y)); l.x = t.x; l.y = t.y; }
+      const q = QUEST_TRY.${kind}(); if (!q) return { offered: false };
+      G.quest = Object.assign({ week: weekOf(G.day), kind: '${kind}', target: null, name: null, have: 0, done: false, reward: questReward('${kind}') }, q);
+      return Object.assign({ offered: true }, (${questDo.toString()})()); })()`);
+    const key = 'ch2 ' + kind + ' (scene)';
+    offers[key] = offers[key] || { n: 0, done: 0 };
+    offers[key].n++;
+    if (!r.offered) fail('ch2 ' + kingdom + ' scene: the quest ' + kind + ' was not offered');
+    else if (r.done) offers[key].done++;
+    else fail('ch2 ' + kingdom + ' scene: the quest ' + kind + ' was not done in its week (' + r.q.have + '/' + r.q.n + ') ' + r.why);
   }
 }
 console.log('offers: ' + Object.keys(offers).map((k) => k + ' ' + offers[k].done + '/' + offers[k].n).join(', '));

@@ -18,7 +18,12 @@ const QUEST_KINDS = {
   assemble: { text: 'Assemble a molecule from a blueprint', icon: '🧪', reward: { dna: 2 }, alt: { sugar: 8 } },
   evolve: { text: 'Open a variant in a Nest\'s Evolution', icon: '🧬', reward: { dna: 2 }, alt: { sugar: 8 } },
   settle: { text: 'Start a settlement', icon: '🌍', reward: { sugar: 8 } },
-  build: { text: 'Build or upgrade a building in the capital', icon: '★', reward: { sugar: 5 } }
+  build: { text: 'Build or upgrade a building in the capital', icon: '★', reward: { sugar: 5 } },
+  // session 11f, chapter 2 (spec/chapter2.md › 12.3): offered only in a chapter with both realms (sim/quests.js QUEST_ORDER_CH2)
+  ford: { text: 'Cross the river at a ford', icon: '🌊', reward: { exp: 60 }, ch2: true },
+  landColony: { text: 'Found a colony on land', icon: '🌱', reward: { sugar: 8 }, ch2: true },
+  airHome: { text: 'Put {n} air-breathers into the capital\'s garrison', icon: '🐾', reward: { sugar: 6 }, ch2: true },
+  humus: { text: 'Gather {n} Humus', icon: '♻', reward: { sugar: 6 }, ch2: true }
 };
 
 // the reward of a right answer: DNA once it matters, else Sugar
@@ -71,5 +76,43 @@ const QUIZ = {
   nitro1: { card: 'a:N', q: 'Who can take nitrogen from the air for life?',
     right: 'Bacteria and lightning', wrong: ['Fish', 'Stones'] },
   graptolite1: { card: 'fossilGraptolite', q: 'What do graptolite fossils look like?',
-    right: 'Pencil marks on stone', wrong: ['Big footprints', 'Golden coins'] }
+    right: 'Pencil marks on stone', wrong: ['Big footprints', 'Golden coins'] },
+  // ── session 11f: chapter 2 "Onto Land" (its cards open only in chapter 2: lungs and legs, plants on land, water,
+  // O₂ and CO₂, the Devonian, fungi and lichens) ──
+  worlds1: { card: 'twoWorlds', q: 'Where is there more oxygen to breathe?',
+    right: 'In the air', wrong: ['In the water', 'Deep under the sea floor'] },
+  land1: { card: 'whyLandHard', q: 'What is hard for life on land?',
+    right: 'The body dries out', wrong: ['There is too much water to breathe', 'The body floats away'] },
+  lungs1: { card: 'lungsFirst', q: 'Why did some fish come up to gulp air?',
+    right: 'Warm, still water had little oxygen', wrong: ['They wanted to fly', 'The air was full of food'] },
+  fins1: { card: 'finsToes', q: 'Which animal has the same arm bones as you in its fin?',
+    right: 'A lobe-finned fish', wrong: ['A jellyfish', 'A sea lily'] },
+  holes1: { card: 'breathingHoles', q: 'How does a millipede breathe?',
+    right: 'Through tiny holes in its sides', wrong: ['With gills, like a fish', 'It does not need air'] },
+  plants1: { card: 'firstPlants', q: 'What did the first land plants look like?',
+    right: 'Small green stems with no leaves', wrong: ['Tall trees with flowers', 'Grass with seeds'] },
+  forest1: { card: 'firstForest', q: 'What did Archaeopteris have that no plant had before?',
+    right: 'Real wood and deep roots', wrong: ['Flowers and fruit', 'Gills and fins'] },
+  lichen1: { card: 'partners', q: 'What is a lichen?',
+    right: 'A fungus and an alga living as one', wrong: ['A small green fish', 'A kind of rock'] },
+  humus1: { card: 'humusSoil', q: 'Who turns dead leaves into soil?',
+    right: 'Bacteria, fungi and millipedes', wrong: ['The wind', 'Fish'] },
+  water1: { card: 'waterCycle', q: 'Where does the water in a river come from?',
+    right: 'Rain from clouds made over the sea', wrong: ['From the middle of the Earth', 'Fish make it'] },
+  air1: { card: 'nitrogenAir', q: 'What is most of the air made of?',
+    right: 'Nitrogen', wrong: ['Oxygen', 'Carbon dioxide'] },
+  fire1: { card: 'fireOxygen', q: 'What does a fire need from the air?',
+    right: 'Oxygen', wrong: ['Nitrogen', 'Water'] },
+  ozone1: { card: 'ozoneShield', q: 'What does the ozone layer stop?',
+    right: 'Much of the Sun\'s harmful light', wrong: ['All the rain', 'The wind from the sea'] },
+  twins1: { card: 'twins', q: 'How are chlorophyll and haem different?',
+    right: 'They have another metal atom in the centre', wrong: ['One is made of sugar', 'They are the same'] },
+  co2a: { card: 'co2Climate', q: 'What happened when the forests took carbon dioxide out of the air?',
+    right: 'The Earth got colder', wrong: ['The sea boiled', 'The days got longer'] },
+  bloom1: { card: 'algaeBloom', q: 'Why did the sea lose its oxygen?',
+    right: 'Bacteria ate the dead algae and used it up', wrong: ['The fish drank it all', 'The Moon took it away'] },
+  devon1: { card: 'devonianExtinction', q: 'Which seas lost the most life in the Late Devonian?',
+    right: 'Warm shallow seas', wrong: ['Cold deep seas', 'Rivers and lakes'] },
+  fishes1: { card: 'ageOfFishes', q: 'Who ruled the Devonian sea?',
+    right: 'Fish in bone armour', wrong: ['Dinosaurs', 'Whales'] }
 };

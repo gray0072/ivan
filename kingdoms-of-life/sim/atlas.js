@@ -36,8 +36,9 @@ function atlasOfChapter(ch = 1) {
     const c = ATLAS[id];
     // session 11a: a biome card belongs to the chapter of its map, a creature of a later chapter waits for it
     if (c.biome) return c.chapter === ch;
-    // session 11e: a hand-written card of one chapter (the catastrophe of chapter 2, its fossil bed)
-    if (!c.unit) return !c.chapter || c.chapter === ch;
+    // session 11e: a catastrophe or a fossil card of a chapter belongs to that chapter only; session 11f: the other
+    // hand-written cards of a chapter (its concepts) count from it on
+    if (!c.unit) return !c.chapter || c.chapter === ch || (c.chapter < ch && c.section !== 'catastrophes' && c.section !== 'fossils');
     const u = UNITS[c.unit];
     if (u.later && u.later > ch) return false;
     if (u.chapter && u.chapter > ch) return false;
@@ -80,3 +81,62 @@ GameEvents.on('visited', ({ res }) => {
 GameEvents.on('moved', ({ leader }) => { if (G && leader) atlasOpen('b:' + biomeAt(leader.x, leader.y)); });
 GameEvents.on('settled', ({ colony }) => { atlasOpen('adaptation'); atlasOpen('b:' + biomeAt(colony.x, colony.y)); });
 GameEvents.on('dayEnd', (out) => { if (out && out.made && out.made.made && out.made.made.sugar > 0) atlasOpen('photosynthesis'); });
+
+// ── session 11f: the cards of chapter 2 "Onto Land" (data/atlas.js, spec/chapter2.md › 12.2), each at its first
+// meeting; only in a chapter with both realms (chapter 1 opens none of them) ──
+const CH2_MEET = {
+  tiktaalik: ['lungsFirst'], ichthyostega: ['finsToes', 'twoWorlds'], lichen: ['partners'], rootFungus: ['partners'], prototaxites: ['giant'],
+  pneumodesmus: ['breathingHoles'], eoarthropleura: ['breathingHoles'], trigonotarbid: ['breathingHoles'], gondwanascorpio: ['breathingHoles'],
+  springtail: ['firstInsects'], climatius: ['jaws'], dunkleosteus: ['jaws', 'ageOfFishes'], goniatite: ['ammonoids'], soilBacterium: ['nitrogenAir'],
+  cephalaspis: ['ageOfFishes'], bothriolepis: ['ageOfFishes'], coccosteus: ['ageOfFishes'], greatDunkleosteus: ['ageOfFishes']
+};
+const ch2 = () => G && twoRealms();
+// a creature of chapter 2 met: its concept cards; the first creature that breathes air opens "Two worlds"
+function atlasMeet2(u) {
+  if (!ch2() || !UNITS[u]) return;
+  for (const id of CH2_MEET[u] || []) atlasOpen(id);
+  if (UNITS[u].kingdom !== 'wild' && realmConds(UNITS[u].tol).includes('land')) atlasOpen('twoWorlds');
+}
+// a colony on a land tile (the 🐾 condition)
+const onLand = (c) => (condAt(c.x, c.y) || []).includes('land');
+GameEvents.on('battleStart', ({ battle }) => { for (const s of battle.stacks) atlasMeet2(s.u); });
+GameEvents.on('hired', ({ unit }) => atlasMeet2(unit));
+GameEvents.on('joined', ({ unit }) => atlasMeet2(unit));
+GameEvents.on('dwellingHired', ({ unit }) => atlasMeet2(unit));
+GameEvents.on('evolved', ({ unit }) => atlasMeet2(unit));
+// the first realm refusal (sim/realms.js realmBlock): two worlds
+GameEvents.on('refused', (r) => { if (ch2() && r && r.realm && r.block) atlasOpen('twoWorlds'); });
+// the first land colony: why land is hard, and the water cycle the day after (one a day)
+GameEvents.on('settled', ({ colony }) => { if (ch2() && onLand(colony)) { atlasOpen('whyLandHard'); if (!G.ch2Cards) G.ch2Cards = {}; if (!G.ch2Cards.water) G.ch2Cards.water = G.day + 1; } });
+GameEvents.on('built', ({ key, level }) => {
+  if (!ch2()) return;
+  if (key === 'meadow') atlasOpen(level >= 3 ? 'firstForest' : 'firstPlants');
+  if (key === 'roots') atlasOpen('rootsSoil');
+});
+GameEvents.on('assembled', ({ mol }) => {
+  if (!ch2()) return;
+  if (mol === 'ozone') atlasOpen('ozoneShield');
+  if (mol === 'lignin') atlasOpen('wood');
+  if ((mol === 'chlorophyll' || mol === 'haem') && G.bp.assembled.includes('chlorophyll') && G.bp.assembled.includes('haem')) atlasOpen('twins');
+});
+GameEvents.on('captured', ({ obj }) => { if (ch2() && obj.kind === 'soilBacteria') atlasOpen('nitrogenAir'); });
+GameEvents.on('visited', ({ obj, res }) => {
+  if (!ch2() || !res) return;
+  if (res.humus) atlasOpen('humusSoil');
+  if (obj && obj.id === 'fos3') atlasOpen('whoWalked');
+});
+GameEvents.on('moved', ({ leader }) => { if (ch2() && leader && biomeAt(leader.x, leader.y) === 'greatReef') atlasOpen('gotlandReef'); });
+GameEvents.on('dug', () => { if (ch2()) atlasOpen('ichthySweden'); });
+// the air and the pulses, after each day: fire at FIRE_O2, the CO₂ bar a whole step down, the water cycle the day after
+// the first land colony, the algae bloom at the first pulse of the catastrophe (its day, read from the chapter's data)
+GameEvents.on('dayEnd', () => {
+  if (!ch2() || G.result) return;
+  const ch = chapterData();
+  if (G.o2 >= FIRE_O2) atlasOpen('fireOxygen');
+  if (ch.co2Start && G.co2 <= ch.co2Start - 1) atlasOpen('co2Climate');
+  if (G.ch2Cards && G.ch2Cards.water && G.day >= G.ch2Cards.water) atlasOpen('waterCycle');
+  const p1 = ch.cat.pulses && ch.cat.pulses[0];
+  if (p1 && G.day >= p1.days[G.difficulty]) atlasOpen('algaeBloom');
+});
+// the end of chapter 2: the extinction, the climate, the Baltic Sea today
+GameEvents.on('chapterEnd', () => { if (ch2()) for (const id of ['devonianExtinction', 'co2Climate', 'algaeBloom', 'baltic']) atlasOpen(id); });

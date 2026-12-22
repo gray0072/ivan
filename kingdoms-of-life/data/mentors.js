@@ -9,18 +9,30 @@ const MENTORS = {
   ada: { name: 'Dr. Ada Ammon', science: 'palaeontologist', color: '#d9a066',
     look: { skin: '#f2c9a8', hair: '#7a4a2a', style: 'bun', glasses: false, coat: '#e9e2d0', sign: 'fossil' },
     greeting: 'Hi! I am Dr. Ada Ammon. I study fossils, the stones that remember ancient life.',
-    catLine: 'Fossils show it: after the glaciation, the survivors filled the empty seas with new species.' },
+    catLine: 'Fossils show it: after the glaciation, the survivors filled the empty seas with new species.',
+    // session 11f: chapter 2's greeting and catastrophe line (ui/mentor.js Mentor.line)
+    lines: { 2: { greeting: 'Welcome back! 80 million years have passed. Look at the shore: plants and animals are leaving the water.',
+      catLine: 'Fossils show it: fish with legs and plants on land lived on, but the great reefs did not come back for millions of years.' } } },
   otto: { name: 'Professor Otto Oxy', science: 'chemist', color: '#e53935',
     look: { skin: '#f6d2b5', hair: '#cfd8dc', style: 'bald', glasses: true, coat: '#ffffff', sign: 'flask' },
     greeting: 'Hello! I am Professor Otto Oxy. I study atoms and how they join into molecules.',
-    catLine: 'Cold water holds more oxygen than warm water: that is why the cold seas stayed alive.' },
+    catLine: 'Cold water holds more oxygen than warm water: that is why the cold seas stayed alive.',
+    // session 11f: chapter 2's greeting and catastrophe line (ui/mentor.js Mentor.line)
+    lines: { 2: { greeting: 'Welcome back! Air holds far more oxygen than water. On land the first plants make more of it every day.',
+      catLine: 'Warm water holds little oxygen, and bacteria used up the rest. On land the air still had plenty of it.' } } },
   mira: { name: 'Dr. Mira Micro', science: 'microbiologist', color: '#7e57c2',
     look: { skin: '#c98e62', hair: '#1f1a24', style: 'long', glasses: true, coat: '#e3f2fd', sign: 'cell' },
     greeting: 'Hi! I am Dr. Mira Micro. I study cells and bacteria, the smallest living things.',
-    catLine: 'Bacteria lived through the glaciation everywhere: in the cold mud, under the ice and at the black smokers.' },
+    catLine: 'Bacteria lived through the glaciation everywhere: in the cold mud, under the ice and at the black smokers.',
+    // session 11f: chapter 2's greeting and catastrophe line (ui/mentor.js Mentor.line)
+    lines: { 2: { greeting: 'Welcome back! Lichens, fungi and soil bacteria are turning bare rock into the first soil.',
+      catLine: 'Bacteria ate the dead algae and used up the oxygen of the sea. Their cousins on land made the first soil.' } } },
   leo: { name: 'Dr. Leo Lava', science: 'geologist', color: '#ff7043',
     look: { skin: '#8d5a3b', hair: '#2b2b2b', style: 'short', glasses: false, coat: '#ffe0b2', sign: 'volcano' },
     greeting: 'Hello! I am Dr. Leo Lava. I study rocks, volcanoes and the climate of the Earth.',
-    catLine: 'Ice on the land took water from the oceans: so the sea fell and the warm shallow seas dried out.' }
+    catLine: 'Ice on the land took water from the oceans: so the sea fell and the warm shallow seas dried out.',
+    // session 11f: chapter 2's greeting and catastrophe line (ui/mentor.js Mentor.line)
+    lines: { 2: { greeting: 'Welcome back! Plants take carbon dioxide out of the air. Watch the CO₂ bar: the climate will change.',
+      catLine: 'The forests took carbon dioxide out of the air, and the Earth got colder: ice came back near the South Pole.' } } }
 };
 const MENTOR_IDS = Object.keys(MENTORS);

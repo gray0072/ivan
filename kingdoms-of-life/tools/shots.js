@@ -38,7 +38,11 @@
 // Water blueprint, chlorophyll finished by taps, lignin, ozone, the air card with the CO₂ bar, Humus;
 // session 11d (d11-*, EN RU SV, 873 × 393 and 740 × 360, by real taps): a land battle with its trunks, the crushing bite,
 // the web of threads, a battle in the shallows, the Master of the Era's card, the soil bacteria's N, Humus × 2, the
-// atlas of chapter 2's silhouettes; session 11e (e11-*, see e11 below): the two pulses of the Dead Water. A steps
+// atlas of chapter 2's silhouettes; session 11e (e11-*, see e11 below): the two pulses of the Dead Water;
+// session 11f (f11-*, EN RU SV, 873 × 393 and 740 × 360, by real taps): the start card with
+// what survived chapter 1, the mentor's welcome of chapter 2, the goal line (the Incubator, the land step), the stage hint of
+// the first realm refusal, the quest "Found a colony on land" and a question of chapter 2, the atlas cards of chlorophyll and
+// haem side by side and of the water cycle (with an adult, See also). A steps
 // file for tools/cdp.js
 // (docs/testing.md); it starts from a clean save of this game only (kingdomsOfLife.* keys). Look at every PNG.
 //
@@ -976,6 +980,74 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
       await ev(`(() => { document.getElementById('d11sheet').remove(); UI.closeAll(); Play.toStart(); return true; })()`);
     }
   }
+  // a mentor's hint on screen (its first words before a parameter)
+  const hintOn = (hid) => `[...document.querySelectorAll('.mentor')].some((e) => !!e.offsetParent && e.textContent.includes(tr(HINTS.${hid}.text).split('{')[0].slice(0, 14)))`;
+  // session 11f (f11-*, EN RU SV, 873 × 393 and 740 × 360, by real taps): chapter 1 passed with a survivor → the Earth
+  // screen → chapter 2's start card with the line about what held on; Start → the mentor's welcome of chapter 2 and the goal
+  // line (the Leader Incubator); a real tap on the forest next to the capital → the refusal and the stage hint about the
+  // two realms; the goal line at its land step; the quest of the week "Found a colony on land" and a question of chapter 2
+  // (asked, answered by a real tap); the atlas cards: chlorophyll and haem side by side, the water cycle (its bottom with
+  // "with an adult" and See also) and a See-also button tapped
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      await ev(`(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); G = null; Settings.set('hints', true); I18N.set('${lang}');
+        Progress.put({ v: 1, chapters: { 1: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['glucose', 'chitin'], survivor: { u: 'trilobite', biome: 'reef' } } }, atlas: {} });
+        Start.show(); return true; })()`);
+      await sleep(400);
+      await tapAt('#earthBtn');
+      await tapAt('#win [data-act=ch2]');
+      if (!(await ev0(`document.querySelector('#win').textContent.includes(tr('Your {unit} held on in the {biome}. Their far descendants are here.', { unit: Txt.unit('trilobite'), biome: Txt.biome('reef') }))`))) log('ERROR ' + t + ': no survivor line on the start card');
+      await snap('f11-start-' + t);
+      await tapAt('#win [data-act=start]');
+      await sleep(1200);
+      if (!(await ev0(hintOn('welcome2')))) log('ERROR ' + t + ': no welcome hint of chapter 2');
+      await snap('f11-welcome-' + t);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); Mentor.updateTut(); return true; })()`);
+      await sleep(300);
+      if (!(await ev0(`Mentor.tutStep() && Mentor.tutStep().id === 'incubator'`))) log('ERROR ' + t + ': the goal line does not start at the Leader Incubator');
+      await snap('f11-goal-' + t);
+      await ev(`(() => { Camera.centerOn(15, 14); Render.dirty(); return true; })()`);
+      await tapTile11(16, 15);
+      await sleep(900);
+      if (!(await ev0(hintOn('firstRealm')))) log('ERROR ' + t + ': no stage hint after the first realm refusal');
+      await snap('f11-realm-' + t);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); G.tutDone = {}; for (const st of TUTORIAL_CH2) { if (st.id === 'land') break; G.tutDone[st.id] = true; } Mentor.updateTut(); Render.dirty(); return Mentor.tutStep().id; })()`);
+      await sleep(300);
+      await snap('f11-goal-land-' + t);
+      await ev(`(() => { UI.closeAll(); G.quest = { week: weekOf(G.day), kind: 'landColony', target: null, name: null, n: 1, have: 0, done: false, reward: { sugar: 8 } };
+        G.atlas.lungsFirst = 1; G.quiz = { week: weekOf(G.day), id: 'lungs1', ans: null }; HUD.update(); return true; })()`);
+      await tapAt('#cQuest');
+      await snap('f11-quest-' + t);
+      await tapAt('#win [data-act=quiz]');
+      await snap('f11-quiz-' + t);
+      const ri = await ev0(`quizChoices('lungs1').findIndex((c) => c.right)`);
+      await tapAt('#win [data-act=ans][data-i="' + ri + '"]');
+      await snap('f11-quiz-right-' + t);
+      await ev(`(() => { UI.closeAll(); Cheats.atlas(); UI.open('atlasCard', { id: 'twins' }); return true; })()`);
+      await snap('f11-twins-' + t);
+      await ev(`(() => { UI.open('atlasCard', { id: 'waterCycle' }); return true; })()`);
+      await snap('f11-water-' + t);
+      await ev(`(() => { const e = document.querySelector('#win .atSee'); if (e) e.scrollIntoView(); return !!e; })()`);
+      await snap('f11-water-end-' + t);
+      await tapAt('#win [data-act=see]');
+      await snap('f11-see-' + t);
+      await ev(`(() => { UI.open('atlasCard', { id: 'fossilTiktaalik' }); return true; })()`);
+      await snap('f11-fossil-' + t);
+      // the mentor's warning a week before the first pulse, and after it
+      await ev(`(() => { UI.closeAll(); Settings.set('hints', true); G.day = pulseDay(0) - 5; HUD.update(); Mentor.check(); return true; })()`);
+      // (the hints queued before it are closed one by one by a real tap on their OK)
+      const untilHint = async (hid) => { for (let i = 0; i < 6; i++) { await sleep(500); if (await ev0(hintOn(hid))) return true; await tapAt('#pop [data-act=ok]'); } return false; };
+      if (!(await untilHint('pulseWarn'))) log('ERROR ' + t + ': no warning before the first pulse');
+      await snap('f11-pulse-warn-' + t);
+      await ev(`(() => { UI.closeAll(); G.day = pulseDay(0); pulse(1); Render.dirty(); HUD.update(); return true; })()`);
+      if (!(await untilHint('pulse1'))) log('ERROR ' + t + ': no hint after the first pulse');
+      await snap('f11-pulse1-' + t);
+      await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
+    }
+  }
+
   await e11({ phone, ev0, sleep, log, tap, shot, want });
   await phone(873, 393);
   await ev(`(() => { if (G) Play.toStart(); Progress.put({ v: 1, chapters: {}, atlas: {} }); Settings.set('hints', true); return true; })()`);
