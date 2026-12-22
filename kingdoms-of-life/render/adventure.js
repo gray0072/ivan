@@ -185,7 +185,37 @@ const Render = (() => {
     return path;
   }
 
+  // the page's panels over the map (the HUD chips, the menu button, the bottom tools, the tutorial bar): the labels
+  // drawn on the map keep clear of them (read once a frame)
+  let avoid = [];
+  function panelRects() {
+    if (typeof document === 'undefined') return [];
+    const out = [];
+    for (const el of document.querySelectorAll('#hud .chip, #tools, #tutBar')) {
+      if (el.hidden || el.closest('[hidden]')) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width && r.height) out.push(r);
+    }
+    return out;
+  }
+  const hitPanel = (x, y, w, h) => avoid.some((r) => x + w / 2 > r.left - 4 && x - w / 2 < r.right + 4 && y + h / 2 > r.top - 4 && y - h / 2 < r.bottom + 4);
+  // where a label of size w×h goes: at p, else at alt (the other side of its tile), else moved off the panel it
+  // falls on (below a panel at the top of the screen, above one at the bottom) and kept inside the screen
+  function placeLabel(p, w, h, alt) {
+    if (!hitPanel(p.x, p.y, w, h)) return p;
+    if (alt && !hitPanel(alt.x, alt.y, w, h)) return alt;
+    const q = { x: p.x, y: p.y };
+    for (let i = 0; i < 4; i++) {
+      const r = avoid.find((a) => q.x + w / 2 > a.left - 4 && q.x - w / 2 < a.right + 4 && q.y + h / 2 > a.top - 4 && q.y - h / 2 < a.bottom + 4);
+      if (!r) break;
+      if (r.top + r.bottom < Camera.H) q.y = r.bottom + 4 + h / 2; else q.y = r.top - 4 - h / 2;
+    }
+    q.x = Math.min(Math.max(q.x, w / 2 + 2), Camera.W - w / 2 - 2);
+    return q;
+  }
+
   function draw(now) {
+    avoid = panelRects();
     if (!ground) buildGround();
     if (!fog || fogKey.length !== G.map.seen.length || fogKey !== G.map.seen.join('')) buildFog();
     const T = Camera.tilePx();
@@ -226,10 +256,8 @@ const Render = (() => {
     // the fog over everything, drawn smoothed from its small cache
     const f0 = Camera.toScreen(-1, -1), fs = T / FOG_CACHE_PX;
     ctx.drawImage(fog, f0.x, f0.y, fog.width * fs, fog.height * fs);
-    // the labels keep clear of the bottom panels (the Leader and End day): one under a panel moves above its neutral
-    const tools = typeof document !== 'undefined' && document.getElementById('tools');
-    const avoid = tools && !tools.hidden ? [tools.getBoundingClientRect()] : [];
-    for (const n of G.neutrals) if (vis(n.x, n.y)) drawNeutralLabel(n, T, avoid);
+    // the labels keep clear of the panels over the map (placeLabel)
+    for (const n of G.neutrals) if (vis(n.x, n.y)) drawNeutralLabel(n, T);
     for (const n of G.neutrals) if (n.hunter && vis(n.x, n.y)) drawHunterTag(n, T);
     if (mark) drawMark(mark, T);
     if (flash) {
@@ -263,9 +291,9 @@ const Render = (() => {
     });
   }
 
-  function bubble(text, x, y, bg) {
+  function bubble(text, x0, y0, bg) {
     ctx.font = '700 14px "Segoe UI", Arial, sans-serif';
-    const w = ctx.measureText(text).width + 14, h = 22;
+    const w = ctx.measureText(text).width + 14, h = 22, { x, y } = placeLabel({ x: x0, y: y0 }, w, h);
     ctx.fillStyle = bg; ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1.5;
     roundRect(x - w / 2, y - h / 2, w, h, 11); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -314,9 +342,10 @@ const Render = (() => {
   }
   // the red tag over a hunter: "Hunter" (asleep until its week: dimmed)
   function drawHunterTag(n, T) {
-    const p = Camera.toScreen(n.x + 0.5, n.y - 0.02), text = tr('Hunter');
+    const text = tr('Hunter');
     ctx.font = '700 11px "Segoe UI", Arial, sans-serif';
     const w = ctx.measureText(text).width + 12, h = 16;
+    const p = placeLabel(Camera.toScreen(n.x + 0.5, n.y - 0.02), w, h, Camera.toScreen(n.x + 0.5, n.y + 1.05));
     ctx.globalAlpha = n.active ? 1 : 0.7;
     ctx.fillStyle = '#c62828'; ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1;
     roundRect(p.x - w / 2, p.y - h / 2, w, h, 8); ctx.fill(); ctx.stroke();
@@ -326,8 +355,8 @@ const Render = (() => {
   }
 
   // the label under a neutral: its rough count and how strong it is against the selected Leader (above it when a
-  // bottom panel would cover it)
-  function drawNeutralLabel(n, T, avoid) {
+  // panel would cover it: placeLabel)
+  function drawNeutralLabel(n, T) {
     let p = Camera.toScreen(n.x + 0.5, n.y + 0.92);
     const st = strengthOf(n, selLeader());
     const cnt = '≈' + aboutCount(armyCount(n.army));
@@ -337,8 +366,7 @@ const Render = (() => {
     ctx.font = '600 11px "Segoe UI", Arial, sans-serif';
     const w2 = T >= 44 ? ctx.measureText(word).width : 0;
     const w = w1 + (w2 ? w2 + 8 : 0) + 12, h = 19;
-    const hit = (q) => (avoid || []).some((r) => q.x + w / 2 > r.left - 4 && q.x - w / 2 < r.right + 4 && q.y + h / 2 > r.top - 4 && q.y - h / 2 < r.bottom + 4);
-    if (hit(p)) p = Camera.toScreen(n.x + 0.5, n.y + 0.08);
+    p = placeLabel(p, w, h, Camera.toScreen(n.x + 0.5, n.y + 0.08));
     const bg = st.tone === 'weak' ? '#1e6b34' : st.tone === 'equal' ? '#8a6d12' : '#9c2a2a';
     ctx.fillStyle = bg; ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 1.2;
     roundRect(p.x - w / 2, p.y - h / 2, w, h, 9); ctx.fill(); ctx.stroke();

@@ -3,7 +3,7 @@
 
 // Kingdoms of Life — a bot plays chapter 1 to its end (tools/sim-load.js, no DOM) for both kingdoms, on every
 // difficulty, on many seeds, and prints the balance table (spec/world.md › Result of the chapter, docs/balance.md):
-//   - decent: the plan a thinking player follows. The economy of the careful player of tools/evolution-check.js
+//   - decent: the plan of a thinking child. The economy of the careful player of tools/evolution-check.js
 //     (assembles the building blueprints with asmSolve, builds the chain, hires everything it can pay for, trades
 //     at the Exchange), the near guards first (glycine, the DNA link, the Nitrogen and Limestone guards), then one
 //     settlement after another: for the next biome that stays and has no life yet it opens the variant that can live
@@ -13,29 +13,42 @@
 //     Muddy Floor, stagnant now and cold after, it founds it with creatures that live there now and leaves the cold
 //     ones in it too. Hunters: a forced attack is fought (quickResolve), a hunter is chased only when the estimate is
 //     sure, else the Leader steps off its way for the night. It never fights the Master of the Era.
-//   - lazy: the same, but it never evolves (only the creatures the kingdom has at the start settle).
-//   - passive: builds, hires and takes the near guards, but never settles and never evolves — it must lose.
-// Targets (session 5b): decent wins Easy ~always, Medium on most seeds, Hard sometimes; passive always loses. The
-// first two fail the run; the Medium and Hard goals are printed as NOTE lines while missed (docs/balance.md says why).
-// Balance is tuned in the data (constants.js, data/maps/ch1.js), never in the rules.
+//   - good (session 6a): decent, played with more care. It takes the skills of a new level (Anatomy, Immunity,
+//     Genetics first), takes the Upwelling (its phosphorus feeds the Gene Vault) among the near goals, rides a current
+//     or a whirlpool when the way is shorter, hires the settlers the guard's battle will likely cost on top, trades a
+//     pile of Sugar for Protein sooner, fights a neutral on the way only when cheap and a hunter only with a wide
+//     margin, and never ends its day within a night's reach of a hunter it should not meet.
+//     --l2: it also hatches a second Leader in the Leader Incubator, which settles towards another biome in parallel
+//     (in session 6a this lost more than it won: the Nests' creatures, not the Leaders' steps, set the pace).
+//   - lazy: decent, but it never evolves (only the creatures the kingdom has at the start settle).
+//   - passive: builds, hires and takes the near guards, but never settles and never evolves.
+// Targets (session 6a, docs/balance.md): good wins Easy ~always, Medium on 70–90 % of the seeds, Hard on 25–50 %;
+// decent wins Medium sometimes (20–50 %); lazy and passive never win. A lazy or passive win, or good losing Easy,
+// fails the run; a Medium or Hard rate out of its range is printed as a NOTE (a few seeds move it by 10 %).
+// Balance is tuned in the data (constants.js, data/), never in the rules.
 //
-//   node kingdoms-of-life/tools/bot.js [--seeds N] [--quick] [--md] [--log] [--only arthropods:medium:decent]
+//   node kingdoms-of-life/tools/bot.js [--seeds N] [--quick] [--md] [--log] [--fights] [--l2] [--only arthropods:medium:good]
 //   --tweak "code" runs before each game (try a balance change without editing the data)
-//   --quick  4 seeds (the default is 12); --md writes the table into docs/balance.md (its "The bot" section)
-//   exits 1 when a passive player wins or the decent one loses Easy.
+//   --quick  6 seeds (the default is 24); --md writes the table into docs/balance.md (its "The bot" section)
+//   --log    each game's story; --fights adds each battle's estimate and losses to it
+//   exits 1 on a failure.
 
 const fs = require('fs'), path = require('path');
 const load = require('./sim-load');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
-const SEEDS = +arg('--seeds', process.argv.includes('--quick') ? 4 : 12);
-const MD = process.argv.includes('--md'), LOG = process.argv.includes('--log');
+const SEEDS = +arg('--seeds', process.argv.includes('--quick') ? 6 : 24);
+const MD = process.argv.includes('--md'), LOG = process.argv.includes('--log'), FIGHTS = process.argv.includes('--fights'), L2 = process.argv.includes('--l2');
 const ONLY = arg('--only', null);
 const TWEAK = arg('--tweak', '');   // code run before each game, to try a balance change: --tweak "SETTLE_SUGAR = 5"
 
 // the bot, run inside the game's context (its globals are the game's): one game from newGame to the result
 function botGame(opt) {
+  const LOGFIGHTS = !!opt.fights;
   // the Leader whose turn it is (a second one hatches in the Leader Incubator)
   let cur = null;
+  const GOOD = opt.profile === 'good', EVOLVES = GOOD || opt.profile === 'decent';
+  // (--l2: the good bot hatches a second Leader in the Incubator; it settles towards another biome in parallel)
+  const L2 = GOOD && !!opt.l2;
   const col = capital(), L = () => cur || selLeader(), log = [];
   const S = { won: 0, lost: 0, hunterWins: 0, hunterLosses: 0, settled: 0, lostSettl: 0, firstDna: null, evolved: [] };
   GameEvents.on('settlementLost', (e) => { if (e.why !== 'catastrophe') { S.lostSettl++; log.push('d' + G.day + ' lost ' + e.colony.site); } });
@@ -44,20 +57,28 @@ function botGame(opt) {
   const MAP_GUARDS = {};
   for (const n of MAPS.ch1.neutrals) if (n.guards) MAP_GUARDS[n.id] = n.guards;
   // the build plan: [building, level] in order; the bot waits for what it cannot pay for yet (a lock is passed over)
-  const CORE = 7;
-  const PLAN = [['garden', 1], ['protein', 1], ['genes', 1], ['centre', 2], ['garden', 2], ['exchange', 1], ['protein', 2], ['nest3', 1],
-    ['genes', 2], ['centre', 3], ['garden', 3], ['protein', 3], ['nest4', 1], ['genes', 3], ['nest5', 1]];
-  const fight = (n) => {
-    const hunter = n.hunter, r = startBattle(L(), n);
+  // (good: the Leader Incubator right after the second garden, for a second Leader that settles in parallel)
+  const CORE = L2 ? 8 : 7;
+  const PLAN = L2
+    ? [['garden', 1], ['protein', 1], ['genes', 1], ['centre', 2], ['exchange', 1], ['garden', 2], ['protein', 2], ['incubator', 1], ['nest3', 1],
+      ['genes', 2], ['centre', 3], ['garden', 3], ['protein', 3], ['nest4', 1], ['genes', 3], ['nest5', 1]]
+    : [['garden', 1], ['protein', 1], ['genes', 1], ['centre', 2], ['garden', 2], ['exchange', 1], ['protein', 2], ['nest3', 1],
+      ['genes', 2], ['centre', 3], ['garden', 3], ['protein', 3], ['nest4', 1], ['genes', 3], ['nest5', 1]];
+  // good: the skills a careful player takes at a new level, best first
+  const SKILL_PREF = ['anatomy', 'immunity', 'genetics', 'instinct', 'ecology', 'biochemistry'];
+  const fight = (n, why) => {
+    const hunter = n.hunter, before = armyCount(L().army), e = battleEstimate(L(), n), r = startBattle(L(), n);
     if (!r.ok) return null;
     const res = quickResolve();
     if (res.won) { S.won++; if (hunter) S.hunterWins++; } else { S.lost++; if (hunter) S.hunterLosses++; }
-    log.push('d' + G.day + ' ' + (res.won ? 'beat ' : 'LOST to ') + n.id);
+    log.push('d' + G.day + ' ' + (res.won ? 'beat ' : 'LOST to ') + n.id + (why ? ' (' + why + ')' : '') + (LOGFIGHTS ? ' [est ' + e.ratio.toFixed(2) + ' lost ' + (before - armyCount(L().army)) + '/' + before + ']' : ''));
     return res;
   };
   const sure = (n) => { if (!hasArmy(L())) return false; const e = battleEstimate(L(), n); return e.wins === e.runs; };
   // a fight worth seeking: sure, and cheap (the army keeps most of its strength)
   const cheap = (n) => sure(n) && battleEstimate(L(), n).ratio < 0.6;
+  // good: a hunter is let near only when the estimate leaves a wide margin (a lost hunter battle costs the whole army)
+  const safe = (n) => sure(n) && battleEstimate(L(), n).ratio < 0.45;
   // an unseen goal: the seen tile nearest to it that can be reached (exploring on the way)
   const toward = (x, y) => {
     const list = [];
@@ -71,11 +92,47 @@ function botGame(opt) {
   // walk towards a tile today; a neutral met on the way is fought when sure, else the walk stops
   // the bot does not ride the currents and whirlpools (they carry a Leader far away): while it walks they are put
   // aside, so a step over one is a plain step
+  // good: a current or a whirlpool is ridden on purpose when it makes the way to the goal shorter (a human sees the
+  // arrow of the current and uses it): the Leader walks onto it, it throws the Leader to its end, the walk goes on
   const walk = (x, y) => {
     const rides = G.objects.filter((o) => o.t === 'current' || o.t === 'whirlpool');
-    G.objects = G.objects.filter((o) => !rides.includes(o));
-    try { return walk0(x, y); } finally { G.objects.push(...rides); }
+    const off = () => { G.objects = G.objects.filter((o) => !rides.includes(o)); };
+    const on = () => { for (const o of rides) if (!G.objects.includes(o)) G.objects.push(o); };
+    off();
+    try {
+      const r = GOOD ? bestRide(rides, x, y) : null;
+      if (r) {
+        const w = walk0(r.x, r.y);
+        if (w !== 'there') return w;
+        on(); const res = visit(L(), r); off();
+        log.push('d' + G.day + ' ride ' + r.id + (res.kind === r.t ? '' : ' (refused)'));
+      }
+      return walk0(x, y);
+    } finally { on(); }
   };
+  // the cost of a way from (fx, fy) to (x, y): the path's points when the tiles are seen, else a guess by distance
+  const wayCost = (fx, fy, x, y) => {
+    const l = L(), ox = l.x, oy = l.y, mp = l.mp;
+    l.x = fx; l.y = fy; l.mp = leaderMaxMp(l);
+    const p = fx === x && fy === y ? { total: 0 } : findPath(l, x, y);
+    l.x = ox; l.y = oy; l.mp = mp;
+    return p ? p.total : Math.max(Math.abs(x - fx), Math.abs(y - fy)) * 1.6;
+  };
+  function bestRide(rides, x, y) {
+    const l = L();
+    if (l.x === x && l.y === y) return null;
+    const direct = wayCost(l.x, l.y, x, y);
+    let best = null, bc = direct - 3;
+    for (const o of rides) {
+      const to = o.t === 'current' ? o.to : rides.find((p) => p.id === o.pair);
+      if (!to || (l.x === o.x && l.y === o.y) || !passable(to.x, to.y) || neutralAt(to.x, to.y) || leaderAt(to.x, to.y) || zoneAt(o.x, o.y)) continue;
+      const p = findPath(l, o.x, o.y);
+      if (!p) continue;
+      const c = p.total + wayCost(to.x, to.y, x, y);
+      if (c < bc) { bc = c; best = o; }
+    }
+    return best;
+  }
   const walk0 = (x, y) => {
     for (let i = 0; i < 80; i++) {
       const l = L();
@@ -83,15 +140,24 @@ function botGame(opt) {
       if (!l.plan || !findPath(l, l.plan.x, l.plan.y) || (l.plan.x !== x || l.plan.y !== y) && findPath(l, x, y)) {
         if (!planPath(l, x, y)) { const t = toward(x, y); if (!t || (t.x === l.x && t.y === l.y)) return 'noway'; planPath(l, t.x, t.y); }
       }
+      // (good: the day's walk never ends within a night's reach of a hunter it should not meet: a step that would
+      // leave too few points to step away is not taken — a source captured on the way can turn a hunter towards it)
+      if (GOOD) {
+        const p = currentPath(l), st = p && p.steps[0];
+        if (st && st.today && l.mp - st.cost < 3 && danger(st.x, st.y) && !danger(l.x, l.y)) return 'tired';
+      }
       const r = moveStep(l);
       if (!r.ok) return r.tired ? 'tired' : 'noway';
       const z = zoneAt(l.x, l.y);
-      if (z) { if (z.x === x && z.y === y) return 'there'; if (sure(z)) fight(z); else return 'blocked'; }
+      // (good: a neutral met on the way is fought only when cheap, a hunter only when safe)
+      if (z) { if (z.x === x && z.y === y) return 'there'; if (GOOD ? (z.hunter ? safe(z) : cheap(z)) : sure(z)) fight(z, 'on the way'); else return 'blocked'; }
     }
     return 'tired';
   };
   const home = () => walk(col.x, col.y);
   const atHome = () => L().x === col.x && L().y === col.y;
+  // (good: two Leaders take turns on the capital's tile, so waiting next to it is waiting at home)
+  const homeish = () => GOOD ? Math.max(Math.abs(L().x - col.x), Math.abs(L().y - col.y)) <= 1 : atHome();
 
   // ── the plan of settlements ──
   // the sites in the order a player meets them (nearest first); the bot takes the first whose biome has no life yet
@@ -138,9 +204,11 @@ function botGame(opt) {
     });
     return best;
   }
+  // the creatures the site's guard would kill (the estimate), 0 when it is free
+  const guardLoss = (id) => { const gd = guardOf(objectById(id)); return gd && hasArmy(L()) ? battleEstimate(L(), gd).lossN : 0; };
   // open the variants a site needs when the DNA allows (the env variant of the tier whose creature lives there)
   function evolveFor(id) {
-    if (opt.profile !== 'decent') return;
+    if (!EVOLVES) return;
     for (const cond of [condThen(id), condNow(id)]) {
       const w = wayToLive(cond);
       if (w && w.kind === 'evolve' && canEvolve(w.tier, w.v).ok) { evolve(w.tier, w.v); S.evolved.push('d' + G.day + ':' + w.tier + w.v); log.push('d' + G.day + ' evolve ' + w.tier + w.v); }
@@ -155,10 +223,17 @@ function botGame(opt) {
     // the first CORE buildings of the plan (the chain, the Centre, the garden, the Exchange, the factory) come before
     // any creature; the later ones wait for the next settlement's Sugar
     let nextCost = 0, nextC = 0, core = false;
+    // good: the second Leader hatches as soon as the Incubator stands; until then its price stays in the stock and no
+    // building after the core is raised
+    let leaderKeep = { sugar: 0, protein: 0 };
+    if (L2 && col.b.incubator && G.leaders.length < LEADERS_MAX) {
+      if (canHireLeader(col).ok) { const r = hireLeader(col); log.push('d' + G.day + ' hatched ' + r.leader.id); }
+      else leaderKeep = LEADER_HIRE;
+    }
     for (let pi = 0; pi < PLAN.length; pi++) {
       const [k, lvl] = PLAN[pi];
       if ((col.b[k] || 0) >= lvl) continue;
-      if (hard && pi >= CORE) break;
+      if ((hard || leaderKeep.sugar) && pi >= CORE) break;
       core = pi < CORE;
       const r = canBuild(col, k);
       if (r.ok && (core || !plan || G.stock.sugar - (r.cost.sugar || 0) >= SETTLE_SUGAR)) { build(col, k); continue; }
@@ -170,6 +245,8 @@ function botGame(opt) {
     if (col.b.exchange) {
       for (let i = 0; i < 20 && G.stock.protein > 30 && G.stock.protein > G.stock.sugar * 2; i++) if (!trade(col, 'protein', 'sugar', 1).ok) break;
       for (let i = 0; i < 20 && G.stock.sugar > nextCost + SETTLE_SUGAR + 30 && G.stock.sugar > G.stock.protein * 2; i++) if (!trade(col, 'sugar', 'protein', 1).ok) break;
+      // (good: a creature costs Sugar and Protein alike, so a pile of one is traded for the other sooner)
+      if (GOOD) for (let i = 0; i < 20 && G.stock.sugar > nextCost + SETTLE_SUGAR + 12 && G.stock.sugar > G.stock.protein + 12; i++) if (!trade(col, 'sugar', 'protein', 1).ok) break;
       for (let i = 0; i < 40 && G.stock.C > nextC + 40; i++) {
         const get = G.stock.P < 4 ? 'P' : G.stock.N < 15 ? 'N' : G.stock.sugar <= G.stock.protein * 1.5 ? 'sugar' : 'protein';
         if (!trade(col, 'C', get, 1).ok) break;
@@ -178,22 +255,23 @@ function botGame(opt) {
     // the variants the biomes without life need are opened as soon as the DNA allows (the next settlement's first,
     // then the others, lowest tier first): the Nests then raise them every week
     if (plan) evolveFor(plan);
-    if (opt.profile === 'decent') {
+    if (EVOLVES) {
       const ways = biomesAfter().filter((b) => !covered().includes(b)).flatMap((b) => [condAfter(b), BIOMES[b].cond].map(wayToLive))
         .filter((w) => w && w.kind === 'evolve').sort((a, b) => a.tier - b.tier);
       for (const w of ways) if (canEvolve(w.tier, w.v).ok) { evolve(w.tier, w.v); S.evolved.push('d' + G.day + ':' + w.tier + w.v); log.push('d' + G.day + ' evolve ' + w.tier + w.v); }
     }
     // spare DNA (the next settlement's variants are open): the combat variant of the highest Nest, for a stronger army
     const pending = biomesAfter().filter((b) => !covered().includes(b)).some((b) => [condAfter(b), BIOMES[b].cond].some((c) => (wayToLive(c) || {}).kind === 'evolve'));
-    if (opt.profile === 'decent' && !pending && G.stock.dna >= 12) {
+    if (EVOLVES && !pending && G.stock.dna >= 12) {
       for (let t = 5; t >= 1; t--) if (col.b['nest' + t] && canEvolve(t, 'combat').ok) { evolve(t, 'combat'); S.evolved.push('d' + G.day + ':' + t + 'combat'); log.push('d' + G.day + ' evolve ' + t + 'combat'); break; }
     }
     // hire: first what the next settlement lacks (its founders, its keepers, a spare stack on the Muddy Floor), then
     // the strongest; the Sugar to found the settlement stays in the stock
     const need = plan ? needOf(plan) : null;
     const reserve = plan ? SETTLE_SUGAR : 0;
-    const hireN = (tier, v, want, keep = reserve + (core ? nextCost : 0)) => {
-      const u = nestUnit(tier, v).u, n = Math.min(want, maxHire(col, tier, v), Math.floor((G.stock.sugar - keep + 1e-9) / UNITS[u].cost.sugar));
+    const hireN = (tier, v, want, keep = reserve + (core ? nextCost : 0), keepP = 0) => {
+      const u = nestUnit(tier, v).u, n = Math.min(want, maxHire(col, tier, v), Math.floor((G.stock.sugar - keep + 1e-9) / UNITS[u].cost.sugar),
+        Math.floor((G.stock.protein - keepP + 1e-9) / UNITS[u].cost.protein));
       if (n > 0) hire(col, tier, n, v);
     };
     if (need) {
@@ -203,7 +281,7 @@ function botGame(opt) {
         const more = !!k && group === need.keep && SITES.some((id) => id !== plan && stays(id) && !covered().includes(biomeAt(objectById(id).x, objectById(id).y))
           && !colonyAt(objectById(id).x, objectById(id).y) && biomeAt(objectById(id).x, objectById(id).y) !== biomeAt(objectById(plan).x, objectById(plan).y)
           && canLive(k.u, k.v, condNow(id)) && canLive(k.u, k.v, condThen(id)));
-        if (k && col.b['nest' + k.tier]) hireN(k.tier, k.v, (more ? 2 * SETTLE_MIN : SETTLE_MIN) + 4 - inArmy(group));
+        if (k && col.b['nest' + k.tier]) hireN(k.tier, k.v, (more ? 2 * SETTLE_MIN : SETTLE_MIN) + 4 + (GOOD ? guardLoss(plan) : 0) - inArmy(group), GOOD ? reserve + (core ? Math.floor(nextCost / 2) : 0) : undefined);
       }
       // the Leader keeps a stack of its own: one that is not a settler (from the capital's garrison, or hired)
       const isNeed = (x) => [...need.keep, ...need.found].some((k) => k.u === x.u && k.v === x.v);
@@ -214,13 +292,16 @@ function botGame(opt) {
           if (!col.b['nest' + t]) continue;
           const nu = nestUnits(t)[0];
           if ([...need.keep, ...need.found].some((k) => k.u === nu.u && k.v === nu.v)) continue;
-          if (maxHire(col, t, nu.v) > 0) { hireN(t, nu.v, 1); break; }
+          if (maxHire(col, t, nu.v) > 0) { hireN(t, nu.v, GOOD ? 6 : 1, GOOD ? reserve : undefined); break; }
         }
       }
     }
     for (let tier = 5; tier >= 1; tier--) {
       if (!col.b['nest' + tier]) continue;
-      for (const nu of nestUnits(tier)) hireN(tier, nu.v, Infinity, reserve + (hard ? 0 : nextCost));
+      for (const nu of nestUnits(tier)) {
+        if (GOOD) hireN(tier, nu.v, Infinity, reserve + nextCost + leaderKeep.sugar, leaderKeep.protein);
+        else hireN(tier, nu.v, Infinity, reserve + (hard ? 0 : nextCost) + leaderKeep.sugar, leaderKeep.protein);
+      }
     }
     // the capital's garrison: the stacks the target needs go into the army when there is room
     if (atHome()) {
@@ -236,14 +317,17 @@ function botGame(opt) {
       }
     }
   }
-  const onWay = (x, y) => activeHunters().some((n) => !sure(n) && (hunterPlan(n) || { steps: [] }).steps.some((s) => s.x === x && s.y === y));
+  // (good: a hunter that would cost much of the army is avoided too, not only one it might lose to)
+  const danger = (x, y) => activeHunters().some((n) => Math.max(Math.abs(n.x - x), Math.abs(n.y - y)) <= HUNTER_STEPS + 1 && !safe(n));
+  const onWay = (x, y) => activeHunters().some((n) => !(GOOD ? safe(n) : sure(n)) && (hunterPlan(n) || { steps: [] }).steps.some((s) => s.x === x && s.y === y));
   function hunters() {
     const a = pendingHunterAttack();
-    if (a && a.l === L()) fight(a.n);
+    if (a && a.l === L()) fight(a.n, 'forced');
     for (const n of activeHunters()) {
       const d = Math.max(Math.abs(n.x - L().x), Math.abs(n.y - L().y));
       const p = hunterPlan(n);
-      const threat = (p && p.target.kind === 'colony') ? sure(n) : d <= HUNTER_STEPS + 3 && cheap(n);
+      // (good: a hunter is chased only to save a settlement, or when it is close and cheap to beat)
+      const threat = (p && p.target.kind === 'colony') ? sure(n) : GOOD ? d <= HUNTER_STEPS && safe(n) : d <= HUNTER_STEPS + 3 && cheap(n);
       if (threat) { walk(n.x, n.y); const z = zoneAt(L().x, L().y); if (z === n && sure(n)) fight(n); }
     }
   }
@@ -276,9 +360,11 @@ function botGame(opt) {
     return false;
   }
   // the near goals first: the glycine and DNA link blueprints, then the atom sources (N, C, N + P, C)
-  const GOALS = [['tile', 'bpGlycine'], ['guard', 'gDna'], ['guard', 'gNitro'], ['guard', 'gLime'], ['home']];
+  // (good: the Upwelling too, its phosphorus is what the Gene Vault needs after the first few DNA)
+  const GOALS = GOOD ? [['tile', 'bpGlycine'], ['guard', 'gDna'], ['guard', 'gUp'], ['guard', 'gNitro'], ['guard', 'gLime'], ['home']]
+    : [['tile', 'bpGlycine'], ['guard', 'gDna'], ['guard', 'gNitro'], ['guard', 'gLime'], ['home']];
   // the side goals: done while the Nests raise the next settlers (the Upwelling: N and P; the Vent: C)
-  const SIDE = [['guard', 'gUp'], ['tile', 'srcVent']];
+  const SIDE = GOOD ? [['tile', 'srcVent']] : [['guard', 'gUp'], ['tile', 'srcVent']];
   let goal = 0, waited = 0;
   function nearGoal(t) {
     t = t || GOALS[goal];
@@ -287,7 +373,10 @@ function botGame(opt) {
     if (t[0] === 'guard') {
       const n = G.neutrals.find((x) => x.id === t[1]);
       if (!n) { const o = G.objects.find((x) => x.id === MAP_GUARDS[t[1]]); if (!o || o.owner === 'player' || o.t !== 'source' && !G.objects.includes(o)) { next(); return; } if (walk(o.x, o.y) === 'there') next(); return; }
-      if (!sure(n)) { if (++waited > 8) { next(); waited = 0; } else home(); return; }
+      // (good: a near goal the army cannot beat yet waits as a side goal instead of keeping the Leader at home; a side
+      // goal is fought only when cheap, so the settlers in the army live)
+      if (GOOD && t === GOALS[goal] && !sure(n)) { SIDE.push(t); goal++; return; }
+      if (!sure(n) || GOOD && t !== GOALS[goal] && !cheap(n)) { if (++waited > 8) { next(); waited = 0; } else home(); return; }
       if (walk(n.x, n.y) === 'there' && zoneAt(L().x, L().y) === n && sure(n)) fight(n);
       return;
     }
@@ -299,7 +388,9 @@ function botGame(opt) {
     const id = target, s = objectById(id), need = needOf(id);
     const keepN = inArmy(need.keep), foundN = inArmy(need.found);
     // (the guard's battle may cost settlers: then the Leader goes home for more, and the site waits free)
-    const enough = need.keep.length && need.found.length && keepN >= SETTLE_MIN && foundN >= SETTLE_MIN
+    // (good: the creatures the guard's battle will likely cost come on top, so one trip is enough)
+    const lossOf = (n) => GOOD ? Math.ceil(guardLoss(id) * n / Math.max(1, armyCount(L().army))) : 0;
+    const enough = need.keep.length && need.found.length && keepN - lossOf(keepN) >= SETTLE_MIN && foundN - lossOf(foundN) >= SETTLE_MIN
       && L().army.length > (need.two ? 2 : 1);
     if (!enough) { if (SIDE.length && G.day < G.catDay - 10) nearGoal(SIDE[0]); else home(); return; }
     const gd = guardOf(s);
@@ -327,11 +418,11 @@ function botGame(opt) {
   let still = 0, where = '', same = 0, was = '';
   const stuck = () => {
     const k = goal + ':' + target + ':' + L().x + ',' + L().y;
-    still = k === where && !atHome() ? still + 1 : 0;
+    still = k === where && !homeish() ? still + 1 : 0;
     where = k;
     // the same goal for 8 days while the army is ready (a loop between two ways) counts too
     const g = goal + ':' + target;
-    same = g === was && !atHome() ? same + 1 : g === was ? same : 0;
+    same = g === was && !homeish() ? same + 1 : g === was ? same : 0;
     was = g;
     if (still < 4 && same < 8) return;
     still = 0; same = 0;
@@ -340,10 +431,18 @@ function botGame(opt) {
   };
   // each Leader keeps its own goal, target and counters; they are swapped in for its turn
   function fresh(g) { return { goal: g, waited: 0, target: null, trying: 0, still: 0, where: '', same: 0, was: '' }; }
-  function load(l) { const t = state[l.id]; ({ goal, waited, target, trying, still, where, same, was } = t); cur = l; }
+  // (a Leader hatched in the Incubator skips the near goals: the first one has done them; it is the selected Leader
+  // on its turn, so the creatures hired in the capital join its army)
+  function load(l) {
+    const t = state[l.id] || (state[l.id] = fresh(GOALS.length));
+    ({ goal, waited, target, trying, still, where, same, was } = t); cur = l;
+    G.sel = G.leaders.indexOf(l);
+  }
   function save(l) { Object.assign(state[l.id], { goal, waited, target, trying, still, where, same, was }); }
   state[G.leaders[0].id] = fresh(0);
   function turn() {
+    // good: the skill of a new level (decent and the others leave the choice open, as a child who never opens it)
+    if (GOOD) while (L().picks && L().picks.length) { const p = L().picks[0]; pickSkill(L(), SKILL_PREF.find((k) => p.includes(k)) || p[0]); }
     // the army was lost (or a new Leader has none yet): it goes home and is given one
     if (!hasArmy(L())) { economy(); if (!atHome()) walk0(col.x, col.y); economy(); return; }
     economy();
@@ -385,15 +484,15 @@ function botGame(opt) {
 // one game in a worker thread (the games run in parallel on the machine's cores)
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 if (!isMainThread) {
-  const { kingdom, difficulty, profile, seed, tweak } = workerData;
+  const { kingdom, difficulty, profile, seed, tweak, fights, l2 } = workerData;
   const ctx = load();
   if (tweak) ctx.run(tweak);
   ctx.run(`newGame({ kingdom: '${kingdom}', difficulty: '${difficulty}', seed: ${seed} })`);
-  parentPort.postMessage(ctx.run('(' + botGame.toString() + ')(' + JSON.stringify({ profile }) + ')'));
+  parentPort.postMessage(ctx.run('(' + botGame.toString() + ')(' + JSON.stringify({ profile, fights, l2 }) + ')'));
   return;
 }
 
-const KINGDOMS = ['arthropods', 'sea'], DIFFS = ['easy', 'medium', 'hard'], PROFILES = ['decent', 'lazy', 'passive'];
+const KINGDOMS = ['arthropods', 'sea'], DIFFS = ['easy', 'medium', 'hard'], PROFILES = ['good', 'decent', 'lazy', 'passive'];
 const rows = [];
 let failures = 0;
 const fail = (m) => { failures++; console.log('FAIL ' + m); };
@@ -403,7 +502,7 @@ async function main() {
   const jobs = [];
   for (const profile of PROFILES) for (const kingdom of KINGDOMS) for (const difficulty of DIFFS) {
     if (ONLY && ONLY !== kingdom + ':' + difficulty + ':' + profile) continue;
-    for (let seed = 1; seed <= SEEDS; seed++) jobs.push({ kingdom, difficulty, profile, seed, tweak: TWEAK });
+    for (let seed = 1; seed <= SEEDS; seed++) jobs.push({ kingdom, difficulty, profile, seed, tweak: TWEAK, fights: FIGHTS, l2: L2 });
   }
   const results = new Array(jobs.length);
   let next = 0;
@@ -445,15 +544,15 @@ for (const r of rows) lines.push(`| ${r.profile} | ${r.kingdom} | ${r.difficulty
 console.log(lines.join('\n'));
 console.log(`${SEEDS} seeds a row, ${Math.round((Date.now() - t0) / 1000)} s`);
 
-// the targets: a failure when a passive player wins or the decent one loses Easy; Medium (most seeds) and Hard
-// (sometimes) are the balance goals, printed as notes while they are missed (docs/balance.md)
+// the targets (see the header): failures and NOTE lines
 let notes = 0; const noteLines = [];
+const note = (t) => { notes++; noteLines.push(t); console.log('NOTE ' + t); };
 for (const r of rows) {
   const tag = `${r.profile} ${r.kingdom} ${r.difficulty}: win ${pct(r.win)}`;
-  if (r.profile === 'passive' && r.win > 0) fail(tag + ' — a passive player must lose');
-  if (r.profile === 'decent' && r.difficulty === 'easy' && r.win < 0.9) fail(tag + ' — Easy should be won almost always');
-  if (r.profile === 'decent' && r.difficulty === 'medium' && r.win < 0.5) { notes++; noteLines.push('Below the goal: ' + tag + ' (the goal: most seeds)'); console.log('NOTE ' + tag + ' — the goal: most seeds'); }
-  if (r.profile === 'decent' && r.difficulty === 'hard' && r.win === 0) { notes++; noteLines.push('Below the goal: ' + tag + ' (the goal: sometimes)'); console.log('NOTE ' + tag + ' — the goal: sometimes'); }
+  if ((r.profile === 'passive' || r.profile === 'lazy') && r.win > 0) fail(tag + ' — a ' + r.profile + ' player must lose');
+  if (r.profile === 'good' && r.difficulty === 'easy' && r.win < 0.9) fail(tag + ' — Easy should be won almost always');
+  const range = { 'good medium': [0.7, 0.9], 'good hard': [0.25, 0.5], 'decent medium': [0.2, 0.5] }[r.profile + ' ' + r.difficulty];
+  if (range && (r.win < range[0] || r.win > range[1])) note(tag + ` (the goal: ${pct(range[0])}–${pct(range[1])})`);
 }
 
 if (MD && !ONLY) {
@@ -462,7 +561,7 @@ if (MD && !ONLY) {
   const cut = old.indexOf('\n<!-- bot -->');
   const end = old.indexOf('\n<!-- bot end -->');   // the hand-written notes after it stay
   const text = (cut >= 0 ? old.slice(0, cut) : old.replace(/\n*$/, '')) + '\n<!-- bot -->\n\n## The bot: chapter 1 to its end\n\nWritten by `node kingdoms-of-life/tools/bot.js --md` (' + SEEDS +
-    ' seeds a row). decent: the plan of a thinking player (near guards, the chain, then the next biome that stays: open the variant that lives there, hire, settle); lazy: the same without evolving; passive: never settles nor evolves. `biomes / K`: the biomes where life survived, and how many the difficulty needs. Battles are a game\'s average, the last column the two most common outcomes.\n\n' + lines.join('\n') + '\n' + (noteLines.length ? '\n' + noteLines.map(t => '- ' + t).join('\n') + '\n' : '') +
+    ' seeds a row). good: a careful child who knows the rules (one Leader; skills, the Upwelling early, currents, a margin of settlers for the guard\'s battle, keeps away from hunters); decent: the plan of a thinking child (near guards, the chain, then the next biome that stays: open the variant that lives there, hire, settle); lazy: the same without evolving; passive: never settles nor evolves. `biomes / K`: the biomes where life survived, and how many the difficulty needs. Battles are a game\'s average, the last column the two most common outcomes.\n\n' + lines.join('\n') + '\n' + (noteLines.length ? '\n' + noteLines.map(t => '- Out of its range: ' + t).join('\n') + '\n' : '') +
     (end >= 0 ? old.slice(end) : '\n<!-- bot end -->\n');
   fs.writeFileSync(out, text);
   console.log('wrote ' + out);

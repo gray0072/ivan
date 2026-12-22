@@ -297,8 +297,9 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
     await snap('atlas-' + lang);
     await ev(`UI.open('atlasCard', { id: 'acidsBases' }); true`);
     await snap('atlas-card-' + lang);
-    // seven days before the catastrophe: the mentor's warning
-    await ev(`(() => { UI.closeAll(); G.day += daysLeft() - CAT_WARN_DAYS[0]; HUD.update(); Mentor.check(); return true; })()`);
+    // seven days before the catastrophe: the mentor's warning (the days are skipped, so the start of this week is
+    // saved as a checkpoint by hand, as End day does in play: the result of a loss offers it)
+    await ev(`(() => { UI.closeAll(); G.day += daysLeft() - CAT_WARN_DAYS[0]; Save.checkpoint('week'); HUD.update(); Mentor.check(); return true; })()`);
     await sleep(500);
     await snap('cat-warn-' + lang);
     // the catastrophe with no settlement: the screen, then the result of a loss with its way out

@@ -15,11 +15,11 @@ Written by `node kingdoms-of-life/tools/battle-check.js --md`: the starting army
 | arthropods | gReef | middle | 3 stromatoporoid | 100 % | 23 % | 4.0 | 0.65 | weaker |
 | arthropods | gCold2 | middle | 8 jellyfish | 100 % | 30 % | 2.2 | 0.60 | weaker |
 | arthropods | gMud1 | middle | 8 wiwaxia | 100 % | 12 % | 3.0 | 0.71 | weaker |
-| arthropods | gDna | middle | 3 stromatoporoid | 100 % | 25 % | 4.2 | 0.74 | weaker |
+| arthropods | gDna | middle | 2 stromatoporoid | 100 % | 11 % | 3.1 | 0.56 | weaker |
 | arthropods | gPhos | far | 8 arandaspis | 0 % | 100 % | 4.0 | 1.29 | stronger |
-| arthropods | gDepths1 | far | 9 arandaspis | 0 % | 100 % | 3.0 | 1.52 | stronger |
+| arthropods | gDepths1 | far | 6 arandaspis | 0 % | 100 % | 6.2 | 1.04 | equal |
 | arthropods | gH2s | far | 18 wiwaxia | 10 % | 98 % | 6.0 | 1.03 | equal |
-| arthropods | gSmokers | far | 20 urchin | 0 % | 100 % | 5.2 | 1.05 | equal |
+| arthropods | gSmokers | far | 15 urchin | 100 % | 63 % | 4.5 | 0.98 | equal |
 | arthropods | gPeroxide | far | 25 jellyfish | 0 % | 100 % | 3.0 | 1.25 | stronger |
 | arthropods | gCreatine | far | 9 astraspis | 0 % | 100 % | 3.0 | 2.13 | very strong |
 | arthropods | gDepths2 | far | 4 orthoceras | 0 % | 100 % | 3.0 | 1.88 | stronger |
@@ -27,7 +27,7 @@ Written by `node kingdoms-of-life/tools/battle-check.js --md`: the starting army
 | arthropods | gEq2 | equator | 3 endoceras | 0 % | 100 % | 2.0 | 2.86 | very strong |
 | arthropods | boss | equator | 1 greatAnomalocaris | 0 % | 100 % | 2.0 | 6.08 | very strong |
 | arthropods | hunter1 | hunter | 20 conodont | 100 % | 31 % | 2.0 | 0.67 | weaker |
-| arthropods | hunter2 | hunter | 14 jellyfish | 100 % | 81 % | 5.0 | 0.93 | equal |
+| arthropods | hunter2 | hunter | 14 jellyfish | 100 % | 82 % | 4.9 | 0.94 | equal |
 | sea | gLime | near | 5 jellyfish | 100 % | 18 % | 2.0 | 0.39 | very weak |
 | sea | gUp | near | 10 hallucigenia | 100 % | 24 % | 2.0 | 0.41 | very weak |
 | sea | gCold1 | near | 10 hallucigenia | 100 % | 24 % | 2.0 | 0.40 | very weak |
@@ -39,56 +39,88 @@ Written by `node kingdoms-of-life/tools/battle-check.js --md`: the starting army
 | sea | gReef | middle | 3 stromatoporoid | 100 % | 64 % | 5.8 | 0.64 | weaker |
 | sea | gCold2 | middle | 8 jellyfish | 100 % | 69 % | 3.6 | 0.69 | weaker |
 | sea | gMud1 | middle | 8 wiwaxia | 100 % | 76 % | 4.0 | 0.83 | weaker |
-| sea | gDna | middle | 3 stromatoporoid | 100 % | 71 % | 6.0 | 0.73 | weaker |
+| sea | gDna | middle | 2 stromatoporoid | 100 % | 33 % | 4.0 | 0.50 | very weak |
 | sea | gPhos | far | 8 seaScorpion | 0 % | 100 % | 3.1 | 1.71 | stronger |
-| sea | gDepths1 | far | 9 seaScorpion | 0 % | 100 % | 3.0 | 1.92 | stronger |
+| sea | gDepths1 | far | 6 seaScorpion | 0 % | 100 % | 4.6 | 1.24 | stronger |
 | sea | gH2s | far | 18 wiwaxia | 0 % | 100 % | 3.2 | 1.35 | stronger |
-| sea | gSmokers | far | 20 chasmataspis | 0 % | 100 % | 3.0 | 1.32 | stronger |
+| sea | gSmokers | far | 15 chasmataspis | 73 % | 92 % | 5.2 | 1.01 | equal |
 | sea | gPeroxide | far | 25 jellyfish | 0 % | 100 % | 3.0 | 1.46 | stronger |
 | sea | gCreatine | far | 10 seaScorpion | 0 % | 100 % | 3.0 | 2.17 | very strong |
 | sea | gDepths2 | far | 4 anomalocaris | 0 % | 100 % | 2.0 | 2.00 | stronger |
 | sea | gEq1 | equator | 6 anomalocaris | 0 % | 100 % | 2.0 | 1.95 | stronger |
 | sea | gEq2 | equator | 3 pentecopterus | 0 % | 100 % | 1.9 | 2.11 | very strong |
 | sea | boss | equator | 1 greatAnomalocaris | 0 % | 100 % | 2.0 | 4.00 | very strong |
-| sea | hunter1 | hunter | 7 seaScorpion | 0 % | 100 % | 4.0 | 1.48 | stronger |
-| sea | hunter2 | hunter | 14 jellyfish | 80 % | 93 % | 5.5 | 0.98 | equal |
+| sea | hunter1 | hunter | 6 seaScorpion | 0 % | 100 % | 4.6 | 1.27 | stronger |
+| sea | hunter2 | hunter | 14 jellyfish | 100 % | 88 % | 5.1 | 0.95 | equal |
 
 <!-- bot -->
 
 ## The bot: chapter 1 to its end
 
-Written by `node kingdoms-of-life/tools/bot.js --md` (12 seeds a row). decent: the plan of a thinking player (near guards, the chain, then the next biome that stays: open the variant that lives there, hire, settle); lazy: the same without evolving; passive: never settles nor evolves. `biomes / K`: the biomes where life survived, and how many the difficulty needs. Battles are a game's average, the last column the two most common outcomes.
+Written by `node kingdoms-of-life/tools/bot.js --md` (24 seeds a row). good: a careful child who knows the rules (one Leader; skills, the Upwelling early, currents, a margin of settlers for the guard's battle, keeps away from hunters); decent: the plan of a thinking child (near guards, the chain, then the next biome that stays: open the variant that lives there, hire, settle); lazy: the same without evolving; passive: never settles nor evolves. `biomes / K`: the biomes where life survived, and how many the difficulty needs. Battles are a game's average, the last column the two most common outcomes.
 
 | profile | kingdom | difficulty | win | stars | biomes / K | first DNA day | settled (lost to hunters) | battles won / lost | the catastrophe left life in |
 |---|---|---|---|---|---|---|---|---|---|
-| decent | arthropods | easy | 100 % | 2 | 3 / 2 | 5 | 3 (0) | 8 / 0 | cold+depths+smokers ×11, depths+cold+smokers ×1 |
-| decent | arthropods | medium | 0 % | 0 | 1.6 / 3 | 7 | 1.6 (0) | 8 / 0 | cold ×5, cold+smokers ×3 |
-| decent | arthropods | hard | 0 % | 0 | 0.6 / 4 | 11.5 | 0.8 (0.3) | 4.5 / 0 | cold ×7, none ×5 |
-| decent | sea | easy | 100 % | 2 | 3 / 2 | 5 | 3 (0) | 8.1 / 0 | cold+depths+smokers ×10, cold+depths+mud ×2 |
-| decent | sea | medium | 0 % | 0 | 1.3 / 3 | 7 | 1.4 (0.1) | 7.9 / 0.2 | cold ×8, cold+depths ×2 |
-| decent | sea | hard | 0 % | 0 | 0.2 / 4 | 22.2 | 0.2 (0) | 2.7 / 0.3 | none ×10, cold ×2 |
-| lazy | arthropods | easy | 0 % | 0 | 0 / 2 | 5 | 0 (0) | 5 / 0 | none ×12 |
-| lazy | arthropods | medium | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 5.7 / 0 | none ×12 |
-| lazy | arthropods | hard | 0 % | 0 | 0 / 4 | 11.5 | 0 (0) | 2.5 / 0.1 | none ×12 |
-| lazy | sea | easy | 0 % | 0 | 1 / 2 | 5 | 1 (0) | 6 / 0 | depths ×12 |
-| lazy | sea | medium | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 5.6 / 0.1 | none ×12 |
-| lazy | sea | hard | 0 % | 0 | 0 / 4 | 21.3 | 0 (0) | 2.4 / 0.2 | none ×12 |
-| passive | arthropods | easy | 0 % | 0 | 0 / 2 | 5 | 0 (0) | 4 / 0 | none ×12 |
-| passive | arthropods | medium | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 5 / 0 | none ×12 |
-| passive | arthropods | hard | 0 % | 0 | 0 / 4 | 8.2 | 0 (0) | 3.1 / 0 | none ×12 |
-| passive | sea | easy | 0 % | 0 | 0 / 2 | 5 | 0 (0) | 4 / 0 | none ×12 |
-| passive | sea | medium | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 5 / 0.3 | none ×12 |
-| passive | sea | hard | 0 % | 0 | 0 / 4 | 12.6 | 0 (0) | 2.2 / 0.2 | none ×12 |
+| good | arthropods | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 7 / 0 | cold+depths+smokers ×24 |
+| good | arthropods | medium | 75 % | 0.8 | 2.8 / 3 | 8 | 2.8 (0) | 7 / 0 | cold+depths+smokers ×18, cold+depths ×6 |
+| good | arthropods | hard | 13 % | 0.1 | 2.1 / 3 | 8 | 2.1 (0) | 6.9 / 0 | cold+depths ×19, cold+depths+smokers ×3 |
+| good | sea | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 7 / 0 | cold+depths+smokers ×24 |
+| good | sea | medium | 67 % | 0.7 | 2.7 / 3 | 7 | 2.7 (0) | 9 / 0 | cold+depths+smokers ×16, cold+depths ×8 |
+| good | sea | hard | 63 % | 0.6 | 2.6 / 3 | 7 | 2.6 (0) | 8.3 / 0.2 | cold+depths+smokers ×14, cold+depths ×9 |
+| decent | arthropods | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 8.1 / 0 | cold+depths+smokers ×23, cold+depths+mud ×1 |
+| decent | arthropods | medium | 17 % | 0.2 | 1.8 / 3 | 7 | 2.5 (0.2) | 8.4 / 0 | cold ×9, cold+smokers ×5 |
+| decent | arthropods | hard | 8 % | 0.1 | 2 / 3 | 7 | 2.6 (0.5) | 8.5 / 0.3 | cold+depths ×15, cold+smokers ×6 |
+| decent | sea | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 8 / 0 | cold+depths+smokers ×24 |
+| decent | sea | medium | 33 % | 0.4 | 2.2 / 3 | 7 | 2.5 (0) | 8.1 / 0.3 | cold+depths ×8, cold+depths+smokers ×7 |
+| decent | sea | hard | 4 % | 0 | 1.6 / 3 | 7 | 2.1 (0.3) | 8.2 / 0 | cold ×10, cold+smokers ×7 |
+| lazy | arthropods | easy | 0 % | 0 | 0 / 2 | 4 | 0 (0) | 5 / 0 | none ×24 |
+| lazy | arthropods | medium | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 5 / 0 | none ×24 |
+| lazy | arthropods | hard | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4.8 / 0 | none ×24 |
+| lazy | sea | easy | 0 % | 0 | 1 / 2 | 4 | 1 (0) | 7 / 0 | depths ×24 |
+| lazy | sea | medium | 0 % | 0 | 0.5 / 3 | 7 | 1 (0.4) | 6.7 / 0.3 | none ×12, depths ×12 |
+| lazy | sea | hard | 0 % | 0 | 0.7 / 3 | 7 | 0.9 (0.2) | 6.2 / 0 | depths ×17, none ×7 |
+| passive | arthropods | easy | 0 % | 0 | 0 / 2 | 5 | 0 (0) | 4 / 0 | none ×24 |
+| passive | arthropods | medium | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4 / 0 | none ×24 |
+| passive | arthropods | hard | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4 / 0 | none ×24 |
+| passive | sea | easy | 0 % | 0 | 0 / 2 | 5 | 0 (0) | 4 / 0 | none ×24 |
+| passive | sea | medium | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4 / 0.3 | none ×24 |
+| passive | sea | hard | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4 / 0 | none ×24 |
 
-- Below the goal: decent arthropods medium: win 0 % (the goal: most seeds)
-- Below the goal: decent arthropods hard: win 0 % (the goal: sometimes)
-- Below the goal: decent sea medium: win 0 % (the goal: most seeds)
-- Below the goal: decent sea hard: win 0 % (the goal: sometimes)
+- Out of its range: good arthropods hard: win 13 % (the goal: 25 %–50 %)
+- Out of its range: good sea medium: win 67 % (the goal: 70 %–90 %)
+- Out of its range: good sea hard: win 63 % (the goal: 25 %–50 %)
+- Out of its range: decent arthropods medium: win 17 % (the goal: 20 %–50 %)
 
 <!-- bot end -->
 
-### Why Medium and Hard are below the goal (session 5b)
+### What changed in session 6a and why
 
-- The bot founds one settlement in about 10 to 12 days (open the variant, hire 10 settlers and 10 sugar, walk, beat or skirt the guard). Its first settlement comes on days 22 to 30, so three biomes need about 44 days. Easy (56 days) is won every time; Medium (42 days, K 3) and Hard (35 days, K 4) are not.
-- Data changes tried with `--tweak` (each alone): gardens +33 %, creature costs −40 %, nest growth +50 %, more starting stock, weaker guards at the cold, depth and smoker sites, neutral growth 0.05, fewer hunters, Medium neutrals 0.75 to 0.8. None made Medium win on most seeds. Only all of them together (costs ×0.5, growth ×1.5, 60 sugar and protein and 6 DNA at the start) gave 50 to 75 % on Medium, and that would make Easy trivial for a human. So the data was not changed.
-- A human with two Leaders (the incubator) and a better route can do more than this bot. Options for session 6: Medium catastrophe on day 49, K 2 / 3 / 3, a bot that hires the second Leader and settles in parallel, or cheaper settlers (SETTLE_MIN 8).
+Why a settlement took 10–12 days (a day-by-day trace of the bot, `--log --fights`): the creatures set the pace, not the Leader's steps. Sugar and Protein, made from carbon, pay for the buildings and for the settlers alike, so the Nests held 20–30 creatures nobody could pay for while the Leader waited at home; the C stock was spent on buildings and the N stock was not the limit. The first hunter of Medium woke at (15, 1), 5 tiles from the first natural settlement (the cold site), and raided it: a garrison of level 1 creatures never beats a hunter. The depths and the vents, the third biome Medium needs, had far guards (9 sea scorpions, 20 chasmataspis) for a sea army that had lost a third of its creatures on the 3 stromatoporoids of the DNA link.
+
+The data changed (old → new):
+
+| What | Where | Old | New | Why |
+|---|---|---|---|---|
+| Colony Centre C a day | `CENTRE_C` | 50 / 80 / 110 | 60 / 100 / 140 | carbon is what Sugar and Protein are made of; the strongest single change |
+| Algae Garden, Protein Factory (and the vent bacteria) a day | `PROCESSES.*.perLevel` | 3 / 6 / 9 | 4 / 8 / 12 | more creatures paid for each day |
+| Colony Centre 2 | `BUILDINGS.centre` | 20 Sugar + 120 C | 15 Sugar + 100 C | the Exchange and the Incubator open sooner |
+| Leader Incubator | `BUILDINGS.incubator` | 30 Sugar + 120 C | 20 Sugar + 120 C | a second Leader is a fair choice, not a luxury |
+| Second Leader | `LEADER_HIRE` | 30 Sugar + 30 Protein | 20 + 20 | the same |
+| Creatures a settlement needs | `SETTLE_MIN` | 10 | 8 | one week of a Nest founds a settlement: less waiting at home |
+| DNA link guard | `gDna` | 3 stromatoporoids | 2 | the sea's start army lost 70 % of its creatures there on day 2 |
+| Depths guard | `gDepths1` | 9 sea scorpions / arandaspis | 6 | a "far" guard on the biome the sea lives in without evolving |
+| Vents guard | `gSmokers` | 20 chasmataspis / urchins | 15 | the third biome of Medium |
+| The sea's first hunter | `CHAPTERS[1].hunters` | 7 sea scorpions | 6 | 1.5 times the start army, the arthropods' first hunter is 0.7 |
+| Where the hunters start | `MAP_CH1.hunterSpawns` | (19, 16), (15, 1), (8, 22), (29, 3) | (19, 16), (29, 3), (8, 22), (15, 1) | the second hunter of Medium no longer wakes next to the cold site |
+| Hard: days, K | `CHAPTERS[1].cat.days`, `K` | 35, 4 | 42, 3 | three biomes take a careful player about 40 days; four in 35 were never reached |
+| Hard: neutrals, start, hunters | `DIFFICULTY.hard` | × 1.3, × 0.75, 3 | × 1.2, × 0.9, 2 | with K 3 and 42 days the good bot then wins about a third of the seeds |
+
+Kept: Medium's catastrophe on day 42 (week 6) and K 3, nest growth, creature prices, the N sources, `HUNTER_START_WEEK`.
+
+The bot: `good` is `decent` played with more care (skills, the Upwelling early for its phosphorus, currents ridden when shorter, the settlers the guard's battle will cost hired on top, fights on the way only when cheap, a hunter only with a wide margin, never a night within a hunter's reach). A second Leader (`--l2`) made the bot worse in every test (one test, arthropods on Medium: 83 % with one Leader, 29 % with two): with creatures as the limit, two Leaders share one army. A human can still use the second Leader for scouting, sources and defence; it is cheaper now.
+
+The checks moved with the data: `tools/evolution-check.js`'s hunter test now removes the guards of the sources it gives the player (with the new spawns no hunter reached an unguarded source in 21 days; a hunter never takes a guarded one). The battle-check curve stays near < middle < far < equator.
+
+Earlier (session 5b) the bot won only Easy: its first settlement came on days 22 to 30, and changes tried one by one with `--tweak` (costs, growth, stock, guards, neutral growth, hunters) did not win Medium alone.
+
+Where it landed (24 seeds a row, the table above): Easy is won always by good and decent (2 stars); Medium by good on 75 % (arthropods) and 67 % (sea) of the seeds, by decent on 17 % and 33 %; Hard by good on 13 % (arthropods) and 63 % (sea). The NOTE lines are a few seeds off their ranges. Open questions for a play test: the kingdoms differ on Hard (not yet clear why: the arthropods' bot more often ends with cold + depths and misses the vents), and a won Medium usually has 1 star (2 need the Muddy Floor too, 3 the Master of the Era, which the bot never fights).

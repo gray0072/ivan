@@ -37,17 +37,17 @@ sub { font-size: 0.72em; line-height: 0; }
 #hudChips { display: flex; gap: 6px; flex: 1; min-width: 0; flex-wrap: nowrap; }
 .chip {
   pointer-events: auto; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 11px;
-  border-radius: 20px; border: 1px solid rgba(255,255,255,0.14); background: rgba(9,22,36,0.86);
+  border-radius: 20px; border: 1px solid rgba(255,255,255,0.14); background: rgb(12,27,43); box-shadow: 0 1px 4px rgba(0,0,0,0.45);
   white-space: nowrap; flex: 0 0 auto;
 }
-.chip:hover { background: rgba(20,40,60,0.92); }
+.chip:hover { background: rgb(22,43,64); }
 .chip b { font-size: 16px; }
 .chip small { font-size: 12px; color: #a9bccd; }
 .chip .ico { font-size: 17px; }
 .chip.day { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; line-height: 1.1; }
 .chip.day b { font-size: 15px; }
 .chip.day small { font-size: 11px; }
-.chip.cat.warn { border-color: #ff8a65; background: rgba(90,30,20,0.9); }
+.chip.cat.warn { border-color: #ff8a65; background: rgb(88,32,22); }
 .chip.stock { gap: 4px; }
 .chip.stock .st { display: inline-flex; align-items: center; gap: 4px; margin-right: 4px; }
 .chip.stock .sep { width: 1px; height: 22px; background: rgba(255,255,255,0.2); margin: 0 4px 0 0; }
@@ -64,7 +64,7 @@ sub { font-size: 0.72em; line-height: 0; }
   display: flex; gap: 8px; align-items: flex-end;
 }
 .tool {
-  height: 56px; border-radius: 28px; border: 1px solid rgba(255,255,255,0.2); background: rgba(9,22,36,0.9);
+  height: 56px; border-radius: 28px; border: 1px solid rgba(255,255,255,0.2); background: rgb(12,27,43);
   display: inline-flex; align-items: center; gap: 8px; padding: 0 16px 0 10px; font-weight: 700; font-size: 16px;
 }
 .tool:hover { background: rgba(20,40,60,0.95); }

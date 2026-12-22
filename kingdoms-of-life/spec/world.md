@@ -65,7 +65,7 @@ After the glaciation life can remain in five biomes: Equatorial Sea (no conditio
 ## Result of the chapter
 
 - **Biomes with life** are the different biomes where at least one settlement survived.
-- The chapter is passed if the biomes with life are at least **K** (Easy 2, Medium 3, Hard 4).
+- The chapter is passed if the biomes with life are at least **K** (Easy 2, Medium 3, Hard 3).
 - **Stars:** ★ chapter passed; ★★ K + 1 or more biomes with life; ★★★ the Master of the Era is defeated.
 - **Result screen:** first the result ("Life survived in 3 of 4 possible biomes ★★"). Then each settlement: who survived, who died and why ("Cold Sea: 14 Asaphus survived — they tolerate cold"). Then a fact about the real extinction ("In the Ordovician glaciation about 85 % of species of sea animals died out"). Last, the new atlas cards.
 - **Not passed** is not the end of the game: "3 biomes needed, 2 survived. On the Muddy Floor the garrison did not tolerate cold." Buttons **Restart the week** (the checkpoint at the start of the week) and **Restart the chapter**.

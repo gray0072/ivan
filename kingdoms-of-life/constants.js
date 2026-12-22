@@ -13,7 +13,7 @@ const PLAYABLE_KINGDOMS = ['arthropods', 'sea'];   // the start screen's choice 
 const DIFFICULTY = {
   easy:   { neutral: 0.7, start: 1.5, hunters: 1, undo: true },
   medium: { neutral: 1.0, start: 1.0, hunters: 2, undo: true },
-  hard:   { neutral: 1.3, start: 0.75, hunters: 3, undo: false }
+  hard:   { neutral: 1.2, start: 0.9, hunters: 2, undo: false }
 };
 const DIFFICULTIES = ['easy', 'medium', 'hard'];
 
@@ -62,9 +62,9 @@ const STRENGTH_WORDS = [
 ];
 
 // ── economy (spec/life.md) ──
-const CENTRE_C = [50, 80, 110];          // C a day from the water, by the Colony Centre's level
+const CENTRE_C = [60, 100, 140];         // C a day from the water, by the Colony Centre's level
 const SETTLE_C = 10;                    // C a day from a settlement
-const SETTLE_MIN = 10;                  // creatures a settlement needs (and keeps after a catastrophe)
+const SETTLE_MIN = 8;                   // creatures a settlement needs (and keeps after a catastrophe)
 const SETTLE_SUGAR = 10;                // Sugar to found a settlement
 const SNOW_SHARE = 0.25;                // the share of the dead's C and N that sinks as Marine Snow
 const O2_PER_SUGAR = 0.015;             // % planet O₂ per sugar made by photosynthesis
@@ -80,7 +80,7 @@ const BIOCHEM_BONUS = [0, 0.15, 0.3, 0.5];   // the Biochemistry skill's level (
 const PHOTO_BY_LIGHT = [0, 0.5, 0.75, 1];
 const O2_MIN = 5, O2_MAX = 35;          // planet O₂ stays within these %
 const O2_BREATH_TIERS = 3;              // creatures of this tier and up breathe noticeably (O2_PER_BREATH each a week)
-const LEADER_HIRE = { sugar: 30, protein: 30 };   // the Leader Incubator hatches a second Leader for this
+const LEADER_HIRE = { sugar: 20, protein: 20 };   // the Leader Incubator hatches a second Leader for this
 
 // ── evolution (spec/evolution.md) ──
 const EVO_COST = { 1: [3, 5], 2: [5, 8], 3: [8, 12], 4: [14, 21], 5: [24, 36] };   // DNA: first and second variant

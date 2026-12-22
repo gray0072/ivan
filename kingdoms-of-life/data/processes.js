@@ -9,11 +9,11 @@
 // colony screen's flow diagram.
 
 const PROCESSES = {
-  photosynthesis: { name: 'Photosynthesis', building: 'garden', makes: 'sugar', from: { C: 6 }, perLevel: [3, 6, 9], light: true, o2: true, recipeOf: 'glucose',
+  photosynthesis: { name: 'Photosynthesis', building: 'garden', makes: 'sugar', from: { C: 6 }, perLevel: [4, 8, 12], light: true, o2: true, recipeOf: 'glucose',
     equation: '6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂', words: 'Light + carbon dioxide + water → sugar + oxygen' },
-  chemosynthesis: { name: 'Chemosynthesis', building: 'ventBacteria', makes: 'sugar', from: { C: 6 }, perLevel: [3, 6, 9], biome: 'smokers', o2: false, recipeOf: 'glucose',
+  chemosynthesis: { name: 'Chemosynthesis', building: 'ventBacteria', makes: 'sugar', from: { C: 6 }, perLevel: [4, 8, 12], biome: 'smokers', o2: false, recipeOf: 'glucose',
     equation: '6CO₂ + 24H₂S + 6O₂ → C₆H₁₂O₆ + 24S + 18H₂O', words: 'Hydrogen sulfide + carbon dioxide → sugar, without light' },
-  proteinSynthesis: { name: 'Protein synthesis', building: 'protein', makes: 'protein', from: { C: 2, N: 1 }, perLevel: [3, 6, 9], o2: false, recipeOf: 'glycine',
+  proteinSynthesis: { name: 'Protein synthesis', building: 'protein', makes: 'protein', from: { C: 2, N: 1 }, perLevel: [4, 8, 12], o2: false, recipeOf: 'glycine',
     equation: 'amino acids → a protein chain', words: 'Carbon + nitrogen → protein' },
   dnaSynthesis: { name: 'DNA synthesis', building: 'genes', makes: 'dna', from: { C: 10, N: 5, P: 1 }, perLevel: [1, 2, 3], o2: false, recipeOf: 'nucleotide',
     equation: 'sugar + phosphate + base → a DNA link', words: 'Carbon + nitrogen + phosphorus → DNA' }

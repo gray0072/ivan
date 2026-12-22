@@ -569,7 +569,7 @@ const TEXT_RU = {
   "of {cap}: short of {atoms}": "из {cap}: не хватает {atoms}",
   "tomorrow": "завтра",
   "short of {missing}": "не хватает {missing}",
-  "to {name}'s army": "в армию вожака {name}",
+  "to {name}'s army": "в армию ({name})",
   "{n} in the Nest": "в Гнезде: {n}",
   "each {cost}": "по {cost} за одного",
   "Army and garrison": "Армия и гарнизон",
@@ -643,14 +643,14 @@ const TEXT_RU = {
   "{n} in the store": "на складе: {n}",
   "{n} of {m} blueprints found": "найдено чертежей: {n} из {m}",
   "the {b} is open": "можно строить «{b}»",
-  "Put on {name}": "Дать вожаку {name}", // context: a button that gives an artifact molecule from the store to the Leader
+  "Put on {name}": "Отдать вожаку: {name}", // context: a button that gives an artifact molecule from the store to the Leader
   "Look": "Посмотреть",
   "Now": "Сейчас", // context: a heading in the Blueprint Book over what can be done now
   "costs {atoms}": "стоит {atoms}",
   "Short of atoms": "Не хватает атомов",
   "Assembled": "Собраны", // context: a heading in the Blueprint Book over the molecules assembled
   "Not found yet": "Ещё не найдены", // context: a heading in the Blueprint Book over the blueprints not found
-  "{name} put on {mol}: {bonus}": "«{mol}» теперь у вожака {name}: {bonus}",
+  "{name} put on {mol}: {bonus}": "{name} несёт «{mol}»: {bonus}",
   "{mol} waits in the store: {bonus}.": "«{mol}» ждёт на складе: {bonus}.",
   "Put on": "Взять", // context: a Leader takes an artifact molecule from the store into one of its slots
   "Molecules": "Молекулы", // context: a heading on the Leader card over its artifact molecule slots
@@ -679,9 +679,9 @@ const TEXT_RU = {
   "In the {biome}, guarded by {unit}.": "Здесь: {biome}. Его охраняет {unit}.",
   "In the {biome}: go and pick it up.": "Здесь: {biome}. Плыви и подбери его.",
   "Only artifact molecules go on a Leader.": "Вожаку можно дать только молекулу-артефакт.",
-  "{name} carries {mol} already: a Leader never carries two of the same.": "У вожака {name} уже есть «{mol}»: двух одинаковых вожак не носит.",
+  "{name} carries {mol} already: a Leader never carries two of the same.": "{name} уже несёт «{mol}»: двух одинаковых вожак не носит.",
   "No {mol} in the store: assemble one.": "На складе нет «{mol}»: собери её.",
-  "{name} does not carry {mol}.": "У вожака {name} нет «{mol}».",
+  "{name} does not carry {mol}.": "{name} не несёт «{mol}».",
 
   // ── battle (session 4): stack = «отряд», hex = «клетка», round = «раунд» ──
   "{unit} swam away: your army is much stronger.": "{unit}: уплыли прочь — твоя армия намного сильнее.",
@@ -802,11 +802,11 @@ const TEXT_RU = {
   "Unknown action.": "Неизвестное действие.",
   // ── session 5a: evolution (variant = «вариант», mutation of the week = «мутация недели»), settlements, hunters ──
   "Unknown variant.": "Неизвестный вариант.",
-  "{unit} lived later, {ma} million years ago: it comes in chapter {n}.": "{unit} жил позже, {ma} млн лет назад: он появится в главе {n}.",
+  "{unit} lived later, {ma} million years ago: it comes in chapter {n}.": "{unit}: время жизни — {ma} млн лет назад, позже этой главы. Появится в главе {n}.",
   "This variant is open already.": "Этот вариант уже открыт.",
   "The {biome} needs {cond}. No creature of your kingdom can live there yet.": "Здесь ({biome}) нужно {cond}. Пока ни одно существо твоего царства не может там жить.",
   "The {biome} needs {cond}. Nobody in the army can live there: open the variant in the {b}'s Evolution.": "Здесь ({biome}) нужно {cond}. В армии никто не может там жить: открой вариант в Эволюции («{b}»).",
-  "The {biome} needs {cond}. Nobody in the army can live there: hire {unit} in the {b}.": "Здесь ({biome}) нужно {cond}. В армии никто не может там жить: найми {unit} («{b}»).",
+  "The {biome} needs {cond}. Nobody in the army can live there: hire {unit} in the {b}.": "Здесь ({biome}) нужно {cond}. В армии никто не может там жить. Здесь выживет {unit}: найми в здании «{b}».",
   "Stand on a settlement site to found a settlement.": "Чтобы основать поселение, встань на место для поселения.",
   "There is a settlement here already.": "Здесь уже есть поселение.",
   "{unit} cannot live in the {biome}: it needs {cond}.": "{unit} не может жить здесь ({biome}): нужно {cond}.",
@@ -816,7 +816,7 @@ const TEXT_RU = {
   "the way there costs × {k}, and in a battle there they get {s} Speed and {d} Defence.": "путь туда стоит × {k}, а в бою там у них {s} к Скорости и {d} к Защите.",
   "in a battle there they get {s} Speed and {d} Defence.": "в бою там у них {s} к Скорости и {d} к Защите.",
   "Open the variant in the {b}'s Evolution.": "Открой вариант в Эволюции («{b}»).",
-  "Hire {unit} in the {b}.": "Найми {unit} («{b}»).",
+  "Hire {unit} in the {b}.": "Найми в здании «{b}»: {unit}.",
   "Evolution! The {b} raises {unit} now.": "Эволюция! Теперь «{b}» выращивает: {unit}.",
   "A settlement in the {biome}: +{n} C a day.": "Поселение основано ({biome}): +{n} C в день.",
   "A hunter took your {src}: beat it to get it back.": "Охотник забрал твой источник ({src}): победи его, чтобы вернуть.",
@@ -824,7 +824,7 @@ const TEXT_RU = {
   "A hunter ({unit}) destroyed your settlement in the {biome}.": "Охотник ({unit}) уничтожил твоё поселение ({biome}).",
   "Hunter": "Охотник", // context: the red tag over a hunter on the map
   "A hunter attacks!": "Нападает охотник!",
-  "{name} stood on its way, and it attacked in the night. In the battle you can still retreat.": "{name} стоял у него на пути, и охотник напал ночью. В бою ещё можно отступить.",
+  "{name} stood on its way, and it attacked in the night. In the battle you can still retreat.": "{name}: охотник напал ночью — вожак стоял у него на пути. В бою ещё можно отступить.",
   "Open": "Открыть", // context: a button that opens a settlement's window
   "Found a settlement": "Основать поселение",
   "A settlement: leave at least {n} creatures that can live here and pay {cost}. It gives {c} a day and counts as a biome with life.": "Поселение: оставь не меньше {n} существ, которые могут здесь жить, и заплати {cost}. Оно даёт {c} в день и считается биомом с жизнью.",
@@ -839,7 +839,7 @@ const TEXT_RU = {
   "A hunter: tonight it reaches {what}.": "Охотник: этой ночью он доберётся до {what}.",
   "A hunter: it swims towards {what}, {n} steps away.": "Охотник: он плывёт до {what}, осталось шагов: {n}.",
   "Evolution": "Эволюция",
-  "Mutation of the week: open {unit} for {n} instead of {full}.": "Мутация недели: открой {unit} за {n} вместо {full}.",
+  "Mutation of the week: {unit} opens for {n} instead of {full}.": "Мутация недели: {unit} открывается за {n} вместо {full}.",
   "{n} creatures live here.": "Здесь живут существа: {n}.",
   "Will live through the {cat}: {n} creatures can live in {c}.": "Переживёт катастрофу ({cat}). Существ, которые выдерживают {c}: {n}.",
   "The {biome} vanishes in the {cat}: nobody survives here. Settle a biome that stays too.": "Этот биом ({biome}) исчезнет при катастрофе ({cat}): здесь никто не выживет. Заселяй и биомы, которые останутся.",
@@ -860,7 +860,7 @@ const TEXT_RU = {
   "{b}: evolution": "{b}: эволюция",
   "you have {n}": "у тебя {n}",
   "The Nest raises {unit} now. The second variant costs more.": "Теперь Гнездо выращивает: {unit}. Второй вариант стоит дороже.",
-  "Choose a variant: then the Nest raises {dev} instead of {base}.": "Выбери вариант: тогда Гнездо будет выращивать {dev} вместо {base}.",
+  "Choose a variant: the Nest will then raise: {dev} (before: {base}).": "Выбери вариант: тогда Гнездо будет выращивать: {dev} (раньше: {base}).",
   "now": "сейчас", // context: the column of the creature as it is now, in the evolution table
   "Creatures already alive stay as they are: only the new ones that hatch change. Evolution works in populations, generation after generation.": "Уже живые существа остаются такими же: меняются только новые, которые вылупятся. Эволюция идёт в популяциях, поколение за поколением.",
   "Will survive: {n} of {k} biomes": "Уцелеет: {n} из {k} биомов",

@@ -48,13 +48,13 @@ The colony screen follows the rules of [docs/game-ui.md](../../docs/game-ui.md).
 
 | Building | What it gives | Opens with |
 |---|---|---|
-| Colony Centre 1–3 | +50 / 80 / 110 C a day from the water; buildings cannot be of a higher level than the centre | there from the start (level 1) |
-| Algae Garden 1–3 | photosynthesis: 3 / 6 / 9 Sugar a day × the light (the capital in the Warm Shallows: 5 / 9 / 14); only in a biome with light | the glucose blueprint |
-| Protein Factory 1–3 | 3 / 6 / 9 Protein a day | the glycine blueprint |
+| Colony Centre 1–3 | +60 / 100 / 140 C a day from the water; buildings cannot be of a higher level than the centre | there from the start (level 1) |
+| Algae Garden 1–3 | photosynthesis: 4 / 8 / 12 Sugar a day × the light (the capital in the Warm Shallows: 6 / 12 / 18); only in a biome with light | the glucose blueprint |
+| Protein Factory 1–3 | 4 / 8 / 12 Protein a day | the glycine blueprint |
 | Gene Vault 1–3 | 1 / 2 / 3 DNA a day | the DNA link blueprint |
 | Nest of level 1–5 | hiring creatures of the level, weekly growth (and one week's growth when it is built); the Evolution button opens variants of the developed form for DNA ([evolution.md](evolution.md)) | Nests 1 and 2 are there from the start; Nest 3 with Colony Centre 1, Nest 4 with 2, Nest 5 with 3 |
 | Metabolism Exchange | trades atoms and molecules at a rate | Colony Centre 2 |
-| Leader Incubator | a second Leader (30 Sugar + 30 Protein), hatched with no army in the colony (next to it when a Leader stands there) | Colony Centre 2 |
+| Leader Incubator | a second Leader (20 Sugar + 20 Protein), hatched with no army in the colony (next to it when a Leader stands there) | Colony Centre 2 |
 
 - Buildings cost Sugar + C, mostly C (the numbers are in `data/buildings.js`; level 1 of the garden, the factory and the vault: 5 + 30, 10 + 30, 15 + 50). One building a day per colony.
 - **Hiring** follows rule 13 of game-ui: "Hire all (N)" when the Protein and Sugar cover it, otherwise as many as they cover ("Hire 7"). Creatures go to the army of the Leader standing in the colony (the selected one first), or to the garrison when there is none or its army has no free slot. Levels 4–5 need planet O₂ ("Needs O₂ 12 %, now 11.4 %. Photosynthesis raises oxygen: grow the Algae Garden.").
@@ -64,7 +64,7 @@ The colony screen follows the rules of [docs/game-ui.md](../../docs/game-ui.md).
 ## Settlements
 
 - A **settlement site** is marked on the map with an icon. Each biome has 1–2 of them; a neutral usually guards them.
-- **To found a settlement:** the Leader stands on the site and leaves stacks there with at least `SETTLE_MIN` creatures together (for example, 10), all of which **can live in this biome**, and pays 10 Sugar. The site's card lists the army's stacks (a stack that cannot live there is grey, "needs ❄"); all that can live there are picked, but the Leader keeps at least one stack. Whole stacks only. If there are no creatures that can live here, the button is grey: "The Cold Sea needs ❄. There are no cold-tolerant creatures in the army — open the variant in the level 1 Nest's Evolution".
+- **To found a settlement:** the Leader stands on the site and leaves stacks there with at least `SETTLE_MIN` creatures together (8), all of which **can live in this biome**, and pays 10 Sugar. The site's card lists the army's stacks (a stack that cannot live there is grey, "needs ❄"); all that can live there are picked, but the Leader keeps at least one stack. Whole stacks only. If there are no creatures that can live here, the button is grey: "The Cold Sea needs ❄. There are no cold-tolerant creatures in the army — open the variant in the level 1 Nest's Evolution".
 - **A settlement gives:** +10 C a day and one "biome with life" for the chapter's result. It can build one process building that fits its biome (an Algae Garden where there is light; Vent Bacteria at the vents) and a **Nest** of levels 1–2 with half the growth.
 - Any Leader can add stacks to the **garrison** or take them out, but at least `SETTLE_MIN` creatures that can live there stay. The settlement's window is the colony window with its own top line: will it live through the catastrophe, and if not, the way out (Evolution, or hire the right creature).
 - **A settlement is lost** if a hunter beats its garrison (the battle is resolved by itself, by the auto battle rules) or if fewer than `SETTLE_MIN` creatures are left in it after the catastrophe. The site can be taken again.

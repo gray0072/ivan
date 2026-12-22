@@ -89,7 +89,7 @@ const ColonyUI = (() => {
     const m = G.mutation;
     if (m && isMutation(m.tier, m.kind) && canEvolve(m.tier, m.kind).ok) {
       const u = devOf(m.tier), c = evoCost(m.tier, m.kind);
-      return { text: tr('Mutation of the week: open {unit} for {n} instead of {full}.', { unit: Txt.stack({ u, v: m.kind }), n: Txt.atoms({ dna: c.dna }), full: c.full }), btn: '🧬 ' + tr('Evolution'), act: 'evolve', tier: m.tier };
+      return { text: tr('Mutation of the week: {unit} opens for {n} instead of {full}.', { unit: Txt.stack({ u, v: m.kind }), n: Txt.atoms({ dna: c.dna }), full: c.full }), btn: '🧬 ' + tr('Evolution'), act: 'evolve', tier: m.tier };
     }
     // hire: the highest Nest the stock pays for
     for (let t = 5; t >= 1; t--) {

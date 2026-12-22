@@ -74,7 +74,7 @@ const EvoUI = (() => {
     }
     const opened = evoOpened(tier);
     html += '<p class="lead">' + (opened.length ? tr('The Nest raises {unit} now. The second variant costs more.', { unit: Txt.unit(dev) })
-      : tr('Choose a variant: then the Nest raises {dev} instead of {base}.', { base: Txt.unit(base), dev: Txt.unit(dev) })) + '</p>';
+      : tr('Choose a variant: the Nest will then raise: {dev} (before: {base}).', { base: Txt.unit(base), dev: Txt.unit(dev) })) + '</p>';
     html += '<div class="evoPick">' + variantCard(tier, 'env') + variantCard(tier, 'combat') + '</div>';
     html += Mentor.inline('firstEvolve');
     // the base form against both variants (docs/game-ui.md rule 9)

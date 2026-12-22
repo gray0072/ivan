@@ -8,7 +8,7 @@
 // Names and texts are English, shown through tr(). Used by sim/colony.js (session 2), the colony screen and the cards.
 
 const BUILDINGS = {
-  centre: { name: 'Colony Centre', levels: [{ sugar: 0, C: 0 }, { sugar: 20, C: 120 }, { sugar: 40, C: 240 }], opens: { start: true },
+  centre: { name: 'Colony Centre', levels: [{ sugar: 0, C: 0 }, { sugar: 15, C: 100 }, { sugar: 40, C: 240 }], opens: { start: true },
     text: '+{c} C a day from the water. Other buildings cannot be of a higher level.' },
   garden: { name: 'Algae Garden', process: 'photosynthesis', settlement: true, levels: [{ sugar: 5, C: 30 }, { sugar: 15, C: 80 }, { sugar: 30, C: 150 }], opens: { mol: 'glucose' },
     text: 'Photosynthesis: {n} Sugar a day. Only where there is light.' },
@@ -24,5 +24,5 @@ const BUILDINGS = {
   nest4: { name: 'Level 4 Nest', tier: 4, levels: [{ sugar: 30, C: 120 }], opens: { centre: 2 }, text: 'Hires level 4 creatures; they grow every week.' },
   nest5: { name: 'Level 5 Nest', tier: 5, levels: [{ sugar: 50, C: 200 }], opens: { centre: 3 }, text: 'Hires level 5 creatures; they grow every week.' },
   exchange: { name: 'Metabolism Exchange', levels: [{ sugar: 15, C: 80 }], opens: { centre: 2 }, text: 'Trades atoms and molecules at a worse rate.' },
-  incubator: { name: 'Leader Incubator', levels: [{ sugar: 30, C: 120 }], opens: { centre: 2 }, text: 'Hatches a second Leader.' }
+  incubator: { name: 'Leader Incubator', levels: [{ sugar: 20, C: 120 }], opens: { centre: 2 }, text: 'Hatches a second Leader.' }
 };

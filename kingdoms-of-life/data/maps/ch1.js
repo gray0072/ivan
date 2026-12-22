@@ -104,12 +104,12 @@ const MAP_CH1 = {
     { id: 'gReef', x: 13, y: 10, army: [{ u: 'stromatoporoid', n: 3 }], guards: 'siteReef' },
     { id: 'gCold2', x: 17, y: 3, army: [{ u: 'jellyfish', n: 8 }], guards: 'siteCold2' },
     { id: 'gMud1', x: 9, y: 18, army: [{ u: 'wiwaxia', n: 8 }], guards: 'siteMud1' },
-    { id: 'gDna', x: 13, y: 16, army: [{ u: 'stromatoporoid', n: 3 }], guards: 'bpDna' },
+    { id: 'gDna', x: 13, y: 16, army: [{ u: 'stromatoporoid', n: 2 }], guards: 'bpDna' },
     // farther: stronger
     { id: 'gPhos', x: 21, y: 14, army: [{ u: 'seaScorpion', n: 8 }], alt: [{ u: 'arandaspis', n: 8 }], guards: 'srcPhos' },
-    { id: 'gDepths1', x: 18, y: 8, army: [{ u: 'seaScorpion', n: 9 }], alt: [{ u: 'arandaspis', n: 9 }], guards: 'siteDepths1' },
+    { id: 'gDepths1', x: 18, y: 8, army: [{ u: 'seaScorpion', n: 6 }], alt: [{ u: 'arandaspis', n: 6 }], guards: 'siteDepths1' },
     { id: 'gH2s', x: 22, y: 8, army: [{ u: 'wiwaxia', n: 18 }], guards: 'bpH2s' },
-    { id: 'gSmokers', x: 25, y: 7, army: [{ u: 'chasmataspis', n: 20 }], alt: [{ u: 'urchin', n: 20 }], guards: 'siteSmokers' },
+    { id: 'gSmokers', x: 25, y: 7, army: [{ u: 'chasmataspis', n: 15 }], alt: [{ u: 'urchin', n: 15 }], guards: 'siteSmokers' },
     { id: 'gPeroxide', x: 28, y: 12, army: [{ u: 'jellyfish', n: 25 }], guards: 'bpPeroxide' },
     { id: 'gCreatine', x: 25, y: 3, army: [{ u: 'seaScorpion', n: 10 }], alt: [{ u: 'astraspis', n: 9 }], guards: 'bpCreatine' },
     { id: 'gDepths2', x: 27, y: 11, army: [{ u: 'orthoceras', n: 4 }], alt: [{ u: 'anomalocaris', n: 4 }], guards: 'siteDepths2' },
@@ -118,5 +118,5 @@ const MAP_CH1 = {
     { id: 'gEq2', x: 29, y: 17, army: [{ u: 'pentecopterus', n: 3 }], alt: [{ u: 'endoceras', n: 3 }], guards: 'siteEquator2' },
     { id: 'boss', x: 27, y: 20, army: [{ u: 'greatAnomalocaris', n: 1 }], guards: 'lair', boss: true }
   ],
-  hunterSpawns: [{ x: 19, y: 16 }, { x: 15, y: 1 }, { x: 8, y: 22 }, { x: 29, y: 3 }]
+  hunterSpawns: [{ x: 19, y: 16 }, { x: 29, y: 3 }, { x: 8, y: 22 }, { x: 15, y: 1 }]
 };

@@ -138,7 +138,8 @@ run("newGame({ kingdom: 'arthropods', difficulty: 'medium', seed: 1 })");
 
 // ── hunters ──
 function hunterGame(seed, kingdom) {
-  run(`newGame({ kingdom: '${kingdom}', difficulty: 'medium', seed: ${seed} }); for (const id of ['srcLime', 'srcUp', 'srcVent', 'srcNitro']) objectById(id).owner = 'player'; selLeader().x = 2; selLeader().y = 20;`);
+  run(`newGame({ kingdom: '${kingdom}', difficulty: 'medium', seed: ${seed} }); { const own = ['srcLime', 'srcUp', 'srcVent', 'srcNitro']; for (const id of own) objectById(id).owner = 'player'; G.neutrals = G.neutrals.filter((n) => !own.includes(n.guards)); } selLeader().x = 2; selLeader().y = 20;`);
+  // (the sources are the player's and their guards are gone, as after a won battle: a hunter takes a guarded one never)
   const log = [];
   for (let d = 0; d < 21; d++) {
     const plans = run("activeHunters().map((n) => ({ id: n.id, p: hunterPlan(n) && Object.assign(hunterPlan(n), { from: { x: n.x, y: n.y } }) }))");
