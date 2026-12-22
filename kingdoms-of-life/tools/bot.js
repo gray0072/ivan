@@ -35,6 +35,8 @@
 //   --tweak "code" runs before each game (try a balance change without editing the data)
 //   --quick  6 seeds (the default is 24); --md writes the table into docs/balance.md (its "The bot" section)
 //   --log    each game's story; --fights adds each battle's estimate and losses to it
+//   --leave N  the good bot settles with N creatures of its founders (the biggest stacks first; the rest of a split
+//            stack stays in the army) instead of whole stacks; an experiment of session 7c (docs/balance.md), off by default
 //   exits 1 on a failure.
 
 const fs = require('fs'), path = require('path');
@@ -44,6 +46,7 @@ const SEEDS = +arg('--seeds', process.argv.includes('--quick') ? 6 : 24);
 const MD = process.argv.includes('--md'), LOG = process.argv.includes('--log'), FIGHTS = process.argv.includes('--fights'), L2 = process.argv.includes('--l2');
 const ONLY = arg('--only', null);
 const ONLY_K = arg('--kingdom', null);   // the rows of one kingdom only: --kingdom micro
+const LEAVE = +arg('--leave', 0);   // good: creatures left in a settlement, the rest of a split stack stays (0: whole stacks)
 const TWEAK = arg('--tweak', '');   // code run before each game, to try a balance change: --tweak "SETTLE_SUGAR = 5"
 
 // the bot, run inside the game's context (its globals are the game's): one game from newGame to the result
@@ -437,7 +440,14 @@ function botGame(opt) {
     if (walk(s.x, s.y) !== 'there') return;
     const idx = L().army.map((x, i) => i).filter((i) => need.found.some((k) => k.u === L().army[i].u && k.v === L().army[i].v));
     if (G.stock.sugar < SETTLE_SUGAR) return;   // waits on the site for the Sugar
-    const r = settle(L(), idx);
+    // --leave N (good, session 7c, off by default): the settlement gets N creatures of the founders, the biggest stacks
+    // first, and the rest of a split stack stays in the army for the battles and the next settlement
+    let pick = idx;
+    if (GOOD && opt.leave > 0) {
+      let left = opt.leave;
+      pick = idx.slice().sort((a, b) => L().army[b].n - L().army[a].n).map((i) => { const n = Math.min(L().army[i].n, left); left -= n; return { i, n }; }).filter((e) => e.n > 0);
+    }
+    const r = settle(L(), pick);
     if (!r.ok) { log.push('d' + G.day + ' settle refused at ' + id + ': ' + r.why); skip[id] = G.day + 7; target = null; return; }
     S.settled++;
     log.push('d' + G.day + ' settled ' + id);
@@ -517,11 +527,11 @@ function botGame(opt) {
 // one game in a worker thread (the games run in parallel on the machine's cores)
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 if (!isMainThread) {
-  const { kingdom, difficulty, profile, seed, tweak, fights, l2 } = workerData;
+  const { kingdom, difficulty, profile, seed, tweak, fights, l2, leave } = workerData;
   const ctx = load();
   if (tweak) ctx.run(tweak);
   ctx.run(`newGame({ kingdom: '${kingdom}', difficulty: '${difficulty}', seed: ${seed} })`);
-  parentPort.postMessage(ctx.run('(' + botGame.toString() + ')(' + JSON.stringify({ profile, fights, l2 }) + ')'));
+  parentPort.postMessage(ctx.run('(' + botGame.toString() + ')(' + JSON.stringify({ profile, fights, l2, leave }) + ')'));
   return;
 }
 
@@ -535,7 +545,7 @@ async function main() {
   const jobs = [];
   for (const profile of PROFILES) for (const kingdom of KINGDOMS) for (const difficulty of DIFFS) {
     if (ONLY && ONLY !== kingdom + ':' + difficulty + ':' + profile) continue;
-    for (let seed = 1; seed <= SEEDS; seed++) jobs.push({ kingdom, difficulty, profile, seed, tweak: TWEAK, fights: FIGHTS, l2: L2 });
+    for (let seed = 1; seed <= SEEDS; seed++) jobs.push({ kingdom, difficulty, profile, seed, tweak: TWEAK, fights: FIGHTS, l2: L2, leave: LEAVE });
   }
   const results = new Array(jobs.length);
   let next = 0;

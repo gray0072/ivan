@@ -198,3 +198,15 @@ Where it landed (24 seeds a row, the table above): good Hard arthropods 25 %, se
 A path now goes round every object and colony and enters only the one it ends on (spec/adventure.md › Map). The bot (24 seeds) then lost a lot on Hard: good Hard arthropods 25 → 10 %, Microworld 35 → 10 % (48 seeds), Microworld Medium 75 → 8 %. A `--tweak` that let the paths cross only the Marine Snow piles brought every row back, so the cause was one thing: the bot had been picking up the snow of its battles on the way by chance, and those atoms paid for creatures. A child sees the piles on the map and taps them, so the bot now does the same: before a walk it visits the first pile its straight way (the path with the piles put aside) would cross (`snowDetour` in `tools/bot.js`). A detour of a fixed budget instead (any pile within 0.5–8 move points of the way) gave 33–50 % on Microworld Medium and 58–79 % on its Hard: it changed the timing too much.
 
 Where it landed (the table above): the same as after session 6c — good Medium 88 / 67 / 75 %, Hard 25 / 50 / 33 % (arthropods / sea / Microworld), Easy 100 %; decent Medium 13 / 33 / 29 %; lazy and passive 0 %. No number in `constants.js` or `data/` changed. Splitting stacks, hiring to the garrison and settling with part of a stack did not move the bot (it keeps whole stacks).
+
+### Session 7c: settling with part of a stack, tried and left off
+
+The good bot was taught one use of splitting: `--leave N` founds a settlement with N creatures of its founders (the biggest stacks first) and keeps the rest of a split stack in the army. Good, Medium / Hard (arthropods / sea / Microworld), 24 seeds:
+
+| good bot | Medium | Hard |
+|---|---|---|
+| whole stacks (the default) | 88 / 67 / 75 % | 25 / 50 / 33 % |
+| `--leave 12` | 79 / 50 / 96 % | 13 / 71 / 54 % |
+| `--leave 16` | 25 / 92 / 96 % | 8 / 71 / 46 % |
+
+It moves the kingdoms apart instead of together: the Sea Dwellers and the Microworld keep more creatures for the next guard and win more, while the arthropods' small garrisons are lost to hunters (0.8 settlements a game with 12) or, with 16, they no longer reach the depths. Bringing it into range would need new data for all three kingdoms, so the bot keeps whole stacks (the table above is unchanged) and `--leave` stays as an experiment. For a child, splitting is still worth it: a settlement needs only 8, and a bigger army stays with the Leader. Open as before: decent arthropods on Medium (13 %) are under their 20 % goal; no data was changed for it in this session.
