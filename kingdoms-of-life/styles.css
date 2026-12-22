@@ -118,7 +118,7 @@ sub { font-size: 0.72em; line-height: 0; }
 .kCard small { font-size: 12px; color: #9fb6c8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .startRow { display: flex; gap: 10px; align-items: center; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
 .diffPick { display: inline-flex; gap: 4px; padding: 4px; border-radius: 26px; background: rgba(6,20,34,0.75); border: 1px solid rgba(255,255,255,0.12); }
-.diffPick button { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 0; background: none; color: #b9cad8; font-weight: 600; }
+.diffPick button { min-height: 44px; min-width: 48px; padding: 0 16px; border-radius: 22px; border: 0; background: none; color: #b9cad8; font-weight: 600; }
 .diffPick button[aria-pressed="true"] { background: rgba(255,255,255,0.18); color: #fff; }
 /* the Earth screen's button: the globe and its word on one line */
 #earthBtn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; }

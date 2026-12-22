@@ -1,18 +1,18 @@
 'use strict';
 
 // ============================================================
-// Kingdoms of Life — the game's language: English or Russian. Swedish comes later: the switcher already shows the
-// repo's EN · RU · SV, its SV greyed with "Svenska — kommer senare" (LANGS_LATER); a player whose gallery or browser
-// language is Swedish gets English. To add it: move 'sv' from LANGS_LATER to LANGS and add data/lang-sv.js `TEXT_SV`.
+// Kingdoms of Life — the game's language: English, Russian or Swedish (the switcher EN · RU · SV, docs/languages.md).
+// A language still to come would sit in LANGS_LATER: a greyed button in the switcher, its tooltip in its own language.
 // Copied from sky-hub and trimmed. The English text stays in the code and is the key;
-// tr() looks it up in the language table (data/lang-ru.js `TEXT_RU`; for a text missing there the English is shown),
+// tr() looks it up in the language table (data/lang-ru.js `TEXT_RU`, data/lang-sv.js `TEXT_SV`; for a text missing
+// there the English is shown),
 // fills in {name} params and picks a plural form ('a|b|c', see tr). fmtNum / fmtDec write numbers the language's way.
 // Works in Node: the DOM parts are skipped when there is no document.
 // Used by every screen, the HUD, render/ (labels on the map) and the tools; sim/ returns English texts with params.
 // ============================================================
 
-const LANGS = { en: 'English', ru: 'Русский' };
-const LANGS_LATER = { sv: 'Svenska — kommer senare' };   // shown in the switcher, greyed: the tooltip in its own language
+const LANGS = { en: 'English', ru: 'Русский', sv: 'Svenska' };
+const LANGS_LATER = {};   // a language to come: shown in the switcher, greyed, { code: 'its tooltip in its own language' }
 const LANG_KEY = 'kingdomsOfLife.lang';
 const LANG_FLAGS = { en: 'gb', ru: 'ru', sv: 'se' };
 const NBSP = ' ';          // between a number's thousands and before its unit: never broken across lines
@@ -80,7 +80,7 @@ const I18N = {
 
 // the text in the current language, with {name} filled in from params.
 // Plurals: a text whose translation holds forms split by '|' is picked by the number in params.count, else params.n,
-// else the first numeric param — English one|other, Russian one|few|many (1 день | 2 дня | 5 дней).
+// else the first numeric param — English and Swedish one|other (1 dag | 2 dagar), Russian one|few|many (1 день | 2 дня | 5 дней).
 // The English key may itself be 'one|other' ('{n} day|{n} days'); a key without '|' needs no forms in English.
 function tr(s, params) {
   if (s === null || s === undefined) return '';

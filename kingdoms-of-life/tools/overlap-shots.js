@@ -24,6 +24,7 @@
 //
 //   node --experimental-websocket tools/cdp.js kingdoms-of-life/tools/overlap-shots.js <out-dir> --limit 600
 //   SIZES=873x393,740x360,1024x600 (default)  LANGS=ru,en (default; the extra sizes in Russian only, EXTRA_LANGS=ru,en for both)
+//   Swedish (long words): LANGS=sv EXTRA_LANGS=sv SIZES=873x393,740x360
 //   SCREENS=start,map,… picks some (the names below)
 
 const SIZES = (process.env.SIZES || '873x393,740x360,1024x600').split(',');
