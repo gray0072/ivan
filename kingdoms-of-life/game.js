@@ -89,6 +89,7 @@ const Play = (() => {
       if (!jump) Render.step(l, fx, fy);
       if (jump || !Camera.inView(l.x, l.y)) Camera.centerOn(l.x, l.y, true);
       nextStepAt = now + STEP_MS;
+      UI.placeToasts();
     }
     if (!r.ok || r.stop) {
       walking = false;
@@ -353,6 +354,12 @@ GameEvents.on('settlementLost', ({ why }) => {
   $('atlasBtn').addEventListener('click', () => { if (G) UI.open('atlas'); });
   $('earthBtn').addEventListener('click', () => UI.open('earth'));
   Mentor.init();
+  // the toasts on the map keep off the selected Leader (ui/windows.js)
+  UI.avoid = () => {
+    if (!G || !G.leaders.length) return [];
+    const l = selLeader(), p = Camera.toScreen(l.x, l.y), s = Camera.tilePx();
+    return [{ left: p.x - s * 0.25, top: p.y - s * 0.5, right: p.x + s * 1.25, bottom: p.y + s * 1.1 }];
+  };
   $('hudChips').addEventListener('click', (e) => {
     const m = e.target.closest('[data-mol]');
     if (m) { UI.open('molecule', { k: m.dataset.mol }); return; }
@@ -364,7 +371,7 @@ GameEvents.on('settlementLost', ({ why }) => {
   $('menuBtn').addEventListener('click', () => UI.open('menu'));
   BattleUI.init();
   I18N.onChange(() => { if (G) { HUD.update(); Render.dirty(); UI.refresh(); } });
-  window.addEventListener('resize', () => { Render.resize(); });
+  window.addEventListener('resize', () => { Render.resize(); HUD.fit(); });
   // saves and the canvas when the page hides and comes back (docs/mobile.md)
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { if (G && !Start.visible) Save.save(); Render.release(); } else Render.restore();

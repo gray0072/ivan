@@ -87,3 +87,26 @@ function findPath(leader, tx, ty) {
   }
   return { steps, total, days: day + 1, target: { x: tx, y: ty } };
 }
+
+// a way to a place not seen yet: the seen tile nearest to it (by distance, then by the path's cost) that a path
+// reaches → { x, y, path } or null; a place a path reaches already is its own answer. The cards' Go and the ways out of
+// refusals use it, so a goal behind the fog (the tutorial's Limestone Rock on day 1) is never a dead end.
+function pathToward(leader, tx, ty) {
+  const p = findPath(leader, tx, ty);
+  if (p) return { x: tx, y: ty, path: p, toward: false };
+  const list = [];
+  for (let y = 0; y < G.map.h; y++) for (let x = 0; x < G.map.w; x++) {
+    if ((x === leader.x && y === leader.y) || !walkable(leader, x, y) || zoneAt(x, y)) continue;
+    list.push({ x, y, d: Math.max(Math.abs(x - tx), Math.abs(y - ty)) });
+  }
+  list.sort((a, b) => a.d - b.d);
+  let best = null;
+  for (const t of list) {
+    if (best && t.d > best.d) break;
+    const q = findPath(leader, t.x, t.y);
+    if (q && (!best || q.total < best.path.total)) best = { x: t.x, y: t.y, d: t.d, path: q, toward: true };
+  }
+  // only a step that brings the Leader closer
+  if (!best || best.d >= Math.max(Math.abs(leader.x - tx), Math.abs(leader.y - ty))) return null;
+  return best;
+}

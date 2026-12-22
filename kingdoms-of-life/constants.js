@@ -13,7 +13,7 @@ const PLAYABLE_KINGDOMS = ['arthropods', 'sea', 'micro'];   // the start screen'
 const DIFFICULTY = {
   easy:   { neutral: 0.7, start: 1.5, hunters: 1, undo: true },
   medium: { neutral: 1.0, start: 1.0, hunters: 2, undo: true },
-  hard:   { neutral: 1.2, start: 0.9, hunters: 2, undo: false }
+  hard:   { neutral: 1.2, start: 0.7, hunters: 2, undo: false }   // start 0.7 since 6c: Hard was no harder for the fast Sea Dwellers
 };
 const DIFFICULTIES = ['easy', 'medium', 'hard'];
 
@@ -152,6 +152,8 @@ const FOG_CACHE_PX = 4;                 // px of a tile in the fog layer (drawn 
 const STEP_MS = 150;                    // a Leader's step on the map
 const CAMERA_GLIDE_MS = 300;            // the camera's glide to a Leader
 const TOAST_MS = 2600;                  // a toast stays this long
+const TOAST_MAX = 2;                    // toasts on screen at once (docs/game-ui.md rule 11)
+const TOAST_WAIT_MAX = 4;               // toasts kept back while a window is open (the newest), shown when it closes
 const BANNER_MS = 2200;                 // a cheat's banner
 
 // ── the end of a chapter, the atlas, the mentor (session 5b: sim/chapter.js, ui/results.js, ui/atlas.js, ui/mentor.js) ──

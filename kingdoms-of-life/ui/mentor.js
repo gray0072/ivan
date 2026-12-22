@@ -157,5 +157,7 @@ const Mentor = (() => {
   }
   function init() { const bar = $('tutBar'); if (bar) bar.addEventListener('click', () => { if (tutGo) tutGo(); }); }
 
-  return { id, pick, faces, face, say, inline, catLine, check, shortage, bubble, updateTut, init, tutStep, get on() { return on(); } };
+  // the tutorial's line now → { step, text, dom | tile, go } or null (tools/newbie-check.js)
+  function tutTarget() { const st = tutStep(); return st ? Object.assign({ step: st.id }, target(st)) : null; }
+  return { id, pick, faces, face, say, inline, catLine, check, shortage, bubble, updateTut, init, tutStep, tutTarget, get on() { return on(); } };
 })();

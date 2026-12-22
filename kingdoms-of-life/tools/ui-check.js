@@ -1,0 +1,128 @@
+#!/usr/bin/env node
+'use strict';
+
+// Kingdoms of Life — the interface read from the code, no browser (docs/game-ui.md rules 5, 6, 10; docs/icons.md;
+// AGENTS.md › Version query strings). It checks:
+//   1. every UI.open('<name>' …) of ui/, sim/, data/ and game.js names a view of ui/ (UI.views.<name> = …), and
+//      every view is opened from somewhere (a view nobody opens is dead code or a lost way in);
+//   2. every way out `go: { kind: '…' }` of a refusal (sim/, data/, ui/, game.js) has a branch in ColonyUI.go and a
+//      label in ColonyUI.goLabel (ui/colony.js), so its button leads to the place (rule 5);
+//   3. the texts tools/i18n-check.js cannot see have a Russian entry: data-i18n / data-i18n-title of index.html,
+//      trIn('place', '…') (the key '… [place]' or the text itself), Txt.why's refusals of ui/ (`why: '…'`);
+//      (the literal texts passed to tr are tools/i18n-check.js's, the data tables' and sim/'s are tools/data-check.js's);
+//   4. Space / Enter press only a safe button: every [data-default] button of ui/ is one of SAFE_DEFAULTS (close,
+//      OK, continue, the result, the Earth screen …) or one of the few allowed with a reason (a hunter's forced battle,
+//      which closing starts anyway); Start's default is New game / Continue; game.js sends Space / Enter only to
+//      UI.pressDefault / Start.pressDefault and the battle's keys never take them;
+//   5. no sign drawn from a font: no CSS `content:` with a non-ASCII sign in styles.css, no canvas fillText of a
+//      literal arrow, symbol or emoji in art/, render/, ui/ (the Icons engine draws them: docs/icons.md);
+//   6. every local <script src> / <link href> of index.html has ?v=N, and the file exists.
+// Prints each failure ("FAIL …") and a count; exits 1 on any.
+//
+//   node kingdoms-of-life/tools/ui-check.js
+// Run it after adding a window, a way out (go), a default button, a key or an asset link; with tools/i18n-check.js.
+
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const root = path.resolve(__dirname, '..');
+const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+const list = (d) => fs.readdirSync(path.join(root, d)).filter((f) => f.endsWith('.js')).map((f) => d + '/' + f);
+const code = list('ui').concat(list('sim'), list('data').filter((f) => !/lang-|icons\.js/.test(f)), list('data/maps'), list('core'), list('render'), list('art'), ['game.js']);
+const src = Object.fromEntries(code.map((f) => [f, read(f)]));
+
+let fails = 0, oks = 0;
+const check = (ok, what) => { if (ok) oks++; else { fails++; console.log('FAIL ' + what); } };
+const where = (f, s, i) => f + ':' + (s.slice(0, i).split('\n').length);
+
+// the Russian table
+const ctx = {};
+vm.createContext(ctx);
+vm.runInContext(read('data/lang-ru.js') + ';this.T = TEXT_RU;', ctx);
+const RU = ctx.T, hasRu = (k) => Object.prototype.hasOwnProperty.call(RU, k);
+
+// ── 1. the views ──
+const views = new Set();
+for (const f of list('ui')) for (const m of src[f].matchAll(/UI\.views\.(\w+)\s*=/g)) views.add(m[1]);
+const opened = new Set();
+for (const f of code) {
+  for (const m of src[f].matchAll(/UI\.open\(\s*'(\w+)'/g)) { opened.add(m[1]); check(views.has(m[1]), where(f, src[f], m.index) + " UI.open('" + m[1] + "') names no view"); }
+  // a view named through a table of names (game.js' HUD chips: { cDay: 'threat', … }[b.id]), or `back: { name: '…' }`
+  for (const m of src[f].matchAll(/(?:name: |: )'(\w+)'(?=[,}\s])/g)) if (views.has(m[1])) opened.add(m[1]);
+}
+for (const v of views) check(opened.has(v), 'the view ' + v + ' is never opened (UI.open)');
+
+// ── 2. the ways out ──
+const colony = src['ui/colony.js'];
+const goFn = colony.slice(colony.indexOf('function go(g, back)'), colony.indexOf('// ── a molecule of life'));
+const labelFn = colony.slice(colony.indexOf('function goLabel'), colony.indexOf('function goLabel') + 900);
+const handled = new Set([...goFn.matchAll(/g\.kind === '(\w+)'/g)].map((m) => m[1]));
+const labelled = new Set([...labelFn.matchAll(/go\.kind === '(\w+)'/g)].map((m) => m[1]));
+check(handled.size > 5, 'ui/colony.js: ColonyUI.go found with its branches (' + [...handled].join(' ') + ')');
+const kinds = new Set();
+for (const f of code) for (const m of src[f].matchAll(/go(?:Btn)?\(?\s*[:(]\s*\{\s*kind:\s*'(\w+)'/g)) {
+  kinds.add(m[1]);
+  check(handled.has(m[1]), where(f, src[f], m.index) + " a way out of kind '" + m[1] + "' has no branch in ColonyUI.go");
+  check(labelled.has(m[1]) || m[1] === 'survival', where(f, src[f], m.index) + " a way out of kind '" + m[1] + "' has no label in ColonyUI.goLabel");
+}
+
+// ── 3. the texts i18n-check cannot see ──
+const html = read('index.html');
+for (const m of html.matchAll(/data-i18n(?:-title)?="([^"]+)"/g)) check(hasRu(m[1]), 'index.html: data-i18n-title "' + m[1] + '" has no Russian entry');
+for (const m of html.matchAll(/<(\w+)[^>]*\sdata-i18n(?:\s[^>]*)?>([^<]+)</g)) check(hasRu(m[2].trim()), 'index.html: data-i18n "' + m[2].trim() + '" has no Russian entry');
+for (const f of code) {
+  for (const m of src[f].matchAll(/trIn\(\s*'(\w+)',\s*'((?:\\'|[^'])+)'/g)) {
+    const s = m[2].replace(/\\'/g, "'");
+    check(hasRu(s + ' [' + m[1] + ']') || hasRu(s), where(f, src[f], m.index) + ' trIn ' + m[1] + ' "' + s + '" has no Russian entry');
+  }
+  if (!f.startsWith('ui/')) continue;
+  for (const m of src[f].matchAll(/why: '((?:\\'|[^'])+)'/g)) {
+    const s = m[1].replace(/\\'/g, "'");
+    check(hasRu(s), where(f, src[f], m.index) + ' the refusal "' + s.slice(0, 60) + '" has no Russian entry');
+  }
+}
+
+// ── 4. Space / Enter ──
+// the acts a [data-default] button may have: none of them spends or cannot be undone
+const SAFE_DEFAULTS = new Set(['close', 'ok', 'cont', 'result', 'earth', 'play']);
+// allowed with a reason: the forced battle of a hunter (closing its card starts it anyway); restarting a chapter that is
+// lost and has no checkpoint (nothing is left to lose)
+const ALLOWED = { fight: /forced/, restart: /No checkpoint yet/ };
+for (const f of list('ui')) {
+  const s = src[f];
+  for (const m of s.matchAll(/data-act="(\w+)"[^>'"]*data-default|data-default[^>'"]*data-act="(\w+)"/g)) {
+    const act = m[1] || m[2];
+    if (SAFE_DEFAULTS.has(act)) { oks++; continue; }
+    const ctxLines = s.slice(Math.max(0, m.index - 700), m.index);
+    check(ALLOWED[act] && ALLOWED[act].test(ctxLines), where(f, s, m.index) + ' Space / Enter would press "' + act + '" (rule 10: a safe default only)');
+  }
+}
+const game = src['game.js'];
+const keyFn = game.slice(game.indexOf('function key(e)'), game.indexOf('const CHEATS =', game.indexOf('function key(e)')));
+// the branch of Space / Enter in game.js: only the two pressDefault calls, then return — and before the battle's keys
+const spaceBranch = (keyFn.match(/if \(e\.code === 'Space'[^{]*\{([\s\S]*?)\n    \}/) || [])[1] || '';
+check(spaceBranch && spaceBranch.replace(/UI\.(isOpen|pressDefault)\(\)|Start\.(visible|pressDefault\(\))|e\.preventDefault\(\)|[\s?:&;()]|if|return/g, '') === '' &&
+  keyFn.indexOf("'Space'") < keyFn.indexOf('BattleUI.key'), "game.js: Space / Enter go only to UI.pressDefault / Start.pressDefault, before the battle's keys");
+const bsrc = src['ui/battle.js'], battleKeys = bsrc.slice(bsrc.indexOf('function key('), bsrc.indexOf('function key(') + 1500);
+check(/\(k === 'Space' \|\| k === 'Enter' \|\| k === 'NumpadEnter'\) return true;/.test(battleKeys), "ui/battle.js: in battle Space / Enter are swallowed and do nothing");
+const start = src['ui/start.js'];
+check(/newBtn'\)\.toggleAttribute\('data-default'/.test(start) && /contBtn'\)\.toggleAttribute\('data-default'/.test(start) && /UI\.open\('confirmNew'/.test(start),
+  'ui/start.js: the default is New game or Continue, and New game over a saved game asks first');
+
+// ── 5. no sign from a font ──
+const SIGN = /[\u2190-\u21ff\u2600-\u27bf\u2b00-\u2bff\u{1f000}-\u{1faff}\u2713\u2714\u2715\u2716\u2605\u2606\u25b2-\u25c4]/u;
+const css = read('styles.css');
+for (const m of css.matchAll(/content:\s*(['"])(.*?)\1/g)) check(!/[^\x00-\x7f]/.test(m[2]) || /^\\/.test(m[2]), 'styles.css:' + css.slice(0, m.index).split('\n').length + ' CSS content with a sign from a font: ' + m[2]);
+for (const f of code.filter((f) => /^(art|render|ui)\//.test(f))) {
+  for (const m of src[f].matchAll(/(?:fillText|strokeText)\(\s*(['"`])((?:\\.|(?!\1).)*)\1/g)) check(!SIGN.test(m[2]), where(f, src[f], m.index) + ' a canvas text with a sign from a font: ' + m[2] + ' (use Icons.drawText)');
+  for (const m of src[f].matchAll(/<option[^>]*>([^<]*)</g)) check(!SIGN.test(m[1]), where(f, src[f], m.index) + ' an <option> with a sign: ' + m[1]);
+}
+
+// ── 6. the asset links ──
+for (const m of html.matchAll(/<(?:script[^>]*\ssrc|link[^>]*\shref)="([^"]+)"/g)) {
+  const u = m[1];
+  if (/^(https?:|data:|#)/.test(u) || /\.(webmanifest|png|svg|ico)(\?|$)/.test(u)) continue;
+  check(/\?v=\d+$/.test(u), 'index.html: ' + u + ' has no ?v=N');
+  check(fs.existsSync(path.join(root, u.replace(/\?.*$/, ''))), 'index.html: ' + u + ' does not exist');
+}
+
+console.log('ui-check: ' + oks + ' ok, ' + views.size + ' views, ways out: ' + [...kinds].sort().join(' ') + (fails ? ' — ' + fails + ' FAILED' : ''));
+process.exit(fails ? 1 : 0);

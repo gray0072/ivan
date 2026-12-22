@@ -95,7 +95,7 @@ const ColonyUI = (() => {
     for (let t = 5; t >= 1; t--) {
       if (!col.b['nest' + t]) continue;
       const n = maxHire(col, t), h = n > 0 && canHire(col, t, n);
-      if (h && h.ok) return { text: tr('Hire {n} {unit}.', { n, unit: Txt.unit(h.u) }), btn: hireLabel(col, t, n), act: 'hire', tier: t, n };
+      if (h && h.ok) return { text: tr('Hire: {unit} × {n}.', { n, unit: Txt.unit(h.u) }), btn: hireLabel(col, t, n), act: 'hire', tier: t, n };
     }
     for (const k in BUILDINGS) {
       if (canBuild(col, k).ok) { const lvl = nextLevel(col, k); return { text: tr('Build the {b}: {what}', { b: bName(k, lvl), what: effect(col, k, lvl) }), btn: tr('Build'), act: 'build', key: k }; }
@@ -358,11 +358,11 @@ const ColonyUI = (() => {
     if (!g) return;
     if (g.kind === 'tile') {
       UI.closeAll();
-      const l = selLeader();
+      const l = selLeader(), t = pathToward(l, g.x, g.y);
       Camera.centerOn(g.x, g.y, true);
-      const p = planPath(l, g.x, g.y);
+      if (t) planPath(l, t.x, t.y);
       Render.invalidatePath();
-      UI.toast(p ? tr('The path is drawn: tap the place again to go.') : tr('No way there yet: explore the map to find a way.'));
+      UI.toast(!t ? tr('No way there yet: explore the map to find a way.') : t.toward ? tr('The path is drawn towards it, as far as the map is explored: tap its end to go.') : tr('The path is drawn: tap the place again to go.'));
     } else if (g.kind === 'evolve') UI.open('evolve', { tier: g.tier, back });
     else if (g.kind === 'colony') UI.open('colony', { col: colonyById(g.id) || capital() });
     else if (g.kind === 'survival') UI.open('survival');
@@ -401,5 +401,6 @@ const ColonyUI = (() => {
     return { html, actions: { colony: () => UI.open('colony', { col: capital() }) } };
   };
 
-  return { go, goLabel, goBtn, drawPics };
+  // best(col): the colony window's best action now (tools/newbie-check.js reads it too)
+  return { go, goLabel, goBtn, drawPics, best: (col) => best(col || capital(), tonight().plan) };
 })();

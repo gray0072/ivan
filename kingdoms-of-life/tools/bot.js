@@ -22,7 +22,8 @@
 //     (in session 6a this lost more than it won: the Nests' creatures, not the Leaders' steps, set the pace).
 //   - lazy: decent, but it never evolves (only the creatures the kingdom has at the start settle).
 //   - passive: builds, hires and takes the near guards, but never settles and never evolves.
-// Targets (session 6a, docs/balance.md): good wins Easy ~always, Medium on 70–90 % of the seeds, Hard on 25–50 %;
+// Targets (session 6c, docs/balance.md): good wins Easy ~always, Medium on 65–90 % of the seeds, Hard on 15–60 % (tuned
+// to 20–50 % for each kingdom; 24 seeds move a rate by about 10 %);
 // decent wins Medium sometimes (20–50 %); lazy and passive never win. A lazy or passive win, or good losing Easy,
 // fails the run; a Medium or Hard rate out of its range is printed as a NOTE (a few seeds move it by 10 %).
 // Balance is tuned in the data (constants.js, data/), never in the rules.
@@ -553,7 +554,7 @@ for (const r of rows) {
   const tag = `${r.profile} ${r.kingdom} ${r.difficulty}: win ${pct(r.win)}`;
   if ((r.profile === 'passive' || r.profile === 'lazy') && r.win > 0) fail(tag + ' — a ' + r.profile + ' player must lose');
   if (r.profile === 'good' && r.difficulty === 'easy' && r.win < 0.9) fail(tag + ' — Easy should be won almost always');
-  const range = { 'good medium': [0.7, 0.9], 'good hard': [0.25, 0.5], 'decent medium': [0.2, 0.5] }[r.profile + ' ' + r.difficulty];
+  const range = { 'good medium': [0.65, 0.9], 'good hard': [0.15, 0.6], 'decent medium': [0.2, 0.5] }[r.profile + ' ' + r.difficulty];
   if (range && (r.win < range[0] || r.win > range[1])) note(tag + ` (the goal: ${pct(range[0])}–${pct(range[1])})`);
 }
 

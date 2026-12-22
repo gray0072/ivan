@@ -17,7 +17,7 @@ Written by `node kingdoms-of-life/tools/battle-check.js --md`: the starting army
 | arthropods | gMud1 | middle | 8 wiwaxia | 100 % | 12 % | 3.0 | 0.71 | weaker |
 | arthropods | gDna | middle | 2 stromatoporoid | 100 % | 11 % | 3.1 | 0.56 | weaker |
 | arthropods | gPhos | far | 8 arandaspis | 0 % | 100 % | 4.0 | 1.29 | stronger |
-| arthropods | gDepths1 | far | 6 arandaspis | 0 % | 100 % | 6.2 | 1.04 | equal |
+| arthropods | gDepths1 | far | 5 arandaspis | 8 % | 100 % | 6.3 | 1.02 | equal |
 | arthropods | gH2s | far | 18 wiwaxia | 10 % | 98 % | 6.0 | 1.03 | equal |
 | arthropods | gSmokers | far | 15 urchin | 100 % | 63 % | 4.5 | 0.98 | equal |
 | arthropods | gPeroxide | far | 25 jellyfish | 0 % | 100 % | 3.0 | 1.25 | stronger |
@@ -86,46 +86,43 @@ Written by `node kingdoms-of-life/tools/bot.js --md` (24 seeds a row). good: a c
 | profile | kingdom | difficulty | win | stars | biomes / K | first DNA day | settled (lost to hunters) | battles won / lost | the catastrophe left life in |
 |---|---|---|---|---|---|---|---|---|---|
 | good | arthropods | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 7 / 0 | cold+depths+smokers ×24 |
-| good | arthropods | medium | 75 % | 0.8 | 2.8 / 3 | 8 | 2.8 (0) | 7 / 0 | cold+depths+smokers ×18, cold+depths ×6 |
-| good | arthropods | hard | 13 % | 0.1 | 2.1 / 3 | 8 | 2.1 (0) | 6.9 / 0 | cold+depths ×19, cold+depths+smokers ×3 |
+| good | arthropods | medium | 88 % | 0.9 | 2.9 / 3 | 8 | 2.9 (0) | 7 / 0 | cold+depths+smokers ×21, cold+depths ×2 |
+| good | arthropods | hard | 25 % | 0.3 | 2.1 / 3 | 8 | 2.3 (0) | 6.9 / 0 | cold+depths ×12, cold+depths+smokers ×6 |
 | good | sea | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 7 / 0 | cold+depths+smokers ×24 |
 | good | sea | medium | 67 % | 0.7 | 2.7 / 3 | 7 | 2.7 (0) | 9 / 0 | cold+depths+smokers ×16, cold+depths ×8 |
-| good | sea | hard | 63 % | 0.6 | 2.6 / 3 | 7 | 2.6 (0) | 8.3 / 0.2 | cold+depths+smokers ×14, cold+depths ×9 |
+| good | sea | hard | 54 % | 0.5 | 2.5 / 3 | 7 | 2.5 (0) | 8.2 / 0.3 | cold+depths+smokers ×13, cold+depths ×11 |
 | good | micro | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 7.1 / 0 | cold+depths+smokers ×24 |
 | good | micro | medium | 75 % | 0.8 | 2.8 / 3 | 8 | 3 (0) | 8.1 / 0.1 | cold+depths+smokers ×16, cold+smokers ×3 |
-| good | micro | hard | 33 % | 0.5 | 2.2 / 3 | 8 | 2.5 (0.3) | 6.7 / 0 | cold+smokers ×8, cold ×6 |
+| good | micro | hard | 33 % | 0.4 | 2.2 / 3 | 8 | 2.5 (0.3) | 6.9 / 0 | cold+depths ×9, cold+depths+smokers ×6 |
 | decent | arthropods | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 8.1 / 0 | cold+depths+smokers ×23, cold+depths+mud ×1 |
-| decent | arthropods | medium | 17 % | 0.2 | 1.8 / 3 | 7 | 2.5 (0.2) | 8.4 / 0 | cold ×9, cold+smokers ×5 |
-| decent | arthropods | hard | 8 % | 0.1 | 2 / 3 | 7 | 2.6 (0.5) | 8.5 / 0.3 | cold+depths ×15, cold+smokers ×6 |
+| decent | arthropods | medium | 13 % | 0.2 | 1.7 / 3 | 7 | 2.4 (0.3) | 8.2 / 0 | cold ×12, cold+depths ×6 |
+| decent | arthropods | hard | 0 % | 0 | 1.8 / 3 | 7 | 2.8 (0.9) | 8.2 / 0 | cold+depths ×18, cold ×5 |
 | decent | sea | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 8 / 0 | cold+depths+smokers ×24 |
 | decent | sea | medium | 33 % | 0.4 | 2.2 / 3 | 7 | 2.5 (0) | 8.1 / 0.3 | cold+depths ×8, cold+depths+smokers ×7 |
-| decent | sea | hard | 4 % | 0 | 1.6 / 3 | 7 | 2.1 (0.3) | 8.2 / 0 | cold ×10, cold+smokers ×7 |
+| decent | sea | hard | 13 % | 0.1 | 1.8 / 3 | 7 | 2.1 (0.3) | 8 / 0 | cold+smokers ×10, cold ×9 |
 | decent | micro | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 9.2 / 0 | depths+cold+mud ×9, cold+depths+smokers ×8 |
 | decent | micro | medium | 29 % | 0.3 | 2.3 / 3 | 7 | 2.5 (0.3) | 8.7 / 0 | cold+depths ×17, cold+depths+smokers ×7 |
-| decent | micro | hard | 17 % | 0.2 | 1.7 / 3 | 7 | 2.3 (0.6) | 8.3 / 0 | cold ×12, cold+depths ×8 |
+| decent | micro | hard | 13 % | 0.1 | 1.3 / 3 | 7 | 2 (0.7) | 8 / 0.1 | cold ×17, cold+depths+smokers ×3 |
 | lazy | arthropods | easy | 0 % | 0 | 0 / 2 | 4 | 0 (0) | 5 / 0 | none ×24 |
 | lazy | arthropods | medium | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 5 / 0 | none ×24 |
-| lazy | arthropods | hard | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4.8 / 0 | none ×24 |
+| lazy | arthropods | hard | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4.7 / 0 | none ×24 |
 | lazy | sea | easy | 0 % | 0 | 1 / 2 | 4 | 1 (0) | 7 / 0 | depths ×24 |
 | lazy | sea | medium | 0 % | 0 | 0.5 / 3 | 7 | 1 (0.4) | 6.7 / 0.3 | none ×12, depths ×12 |
-| lazy | sea | hard | 0 % | 0 | 0.7 / 3 | 7 | 0.9 (0.2) | 6.2 / 0 | depths ×17, none ×7 |
+| lazy | sea | hard | 0 % | 0 | 0.9 / 3 | 7 | 1 (0.1) | 6 / 0 | depths ×21, none ×3 |
 | lazy | micro | easy | 0 % | 0 | 0 / 2 | 4 | 0 (0) | 5.1 / 0 | none ×24 |
 | lazy | micro | medium | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 5 / 0 | none ×24 |
-| lazy | micro | hard | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4.8 / 0.1 | none ×24 |
+| lazy | micro | hard | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 5 / 0.2 | none ×24 |
 | passive | arthropods | easy | 0 % | 0 | 0 / 2 | 5 | 0 (0) | 4 / 0 | none ×24 |
 | passive | arthropods | medium | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4 / 0 | none ×24 |
 | passive | arthropods | hard | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4 / 0 | none ×24 |
 | passive | sea | easy | 0 % | 0 | 0 / 2 | 5 | 0 (0) | 4 / 0 | none ×24 |
 | passive | sea | medium | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4 / 0.3 | none ×24 |
-| passive | sea | hard | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4 / 0 | none ×24 |
+| passive | sea | hard | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4 / 0.1 | none ×24 |
 | passive | micro | easy | 0 % | 0 | 0 / 2 | 5 | 0 (0) | 4 / 0 | none ×24 |
 | passive | micro | medium | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4 / 0 | none ×24 |
 | passive | micro | hard | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4 / 0 | none ×24 |
 
-- Out of its range: good arthropods hard: win 13 % (the goal: 25 %–50 %)
-- Out of its range: good sea medium: win 67 % (the goal: 70 %–90 %)
-- Out of its range: good sea hard: win 63 % (the goal: 25 %–50 %)
-- Out of its range: decent arthropods medium: win 17 % (the goal: 20 %–50 %)
+- Out of its range: decent arthropods medium: win 13 % (the goal: 20 %–50 %)
 
 <!-- bot end -->
 
@@ -175,3 +172,23 @@ The other two kingdoms' rows did not move (the same numbers as in session 6a). T
 Tried with `--tweak` (good bot, Microworld, Medium / Hard): the hunter change alone 58 % / 33 %; with bacterium Health 4 75 % / 33 % (chosen); with also sulfur bacteria Defence 3 and Health 5 92 % / 46 % (too easy on Medium); only stat boosts with the sea scorpion hunter kept 0 %.
 
 Where it landed: good 100 / 75 / 33 %, decent 100 / 29 / 17 %, lazy and passive 0 %. The battle-check curve: near 0.60, middle 0.70, far 1.67, equator 4.16 (rising). The Muddy Floor's 15 bacteriophages (a virus deals ×2 to the Microworld) cost the Microworld about 70 % of its army, but it still wins: a lesson that some fights are better left alone.
+
+### What changed in session 6c and why
+
+The problem: on Hard the good bot won 13 % with the arthropods but 63 % with the Sea Dwellers. A trace (`--log --fights`, Hard, 24 seeds) showed two different limits:
+
+- **The Sea Dwellers** were bound by time, not by fights. Swimmers (+2 Leader move points a day) reach the cold site, the depths and the vents early, and their fights there were sure wins. Hard's neutrals × 1.2 did not slow them, and the start × 0.9 was only a small cut, so Hard was about as hard as Medium for them.
+- **The arthropods** lost many creatures at the depths guard (6 arandaspis, × 1.2 on Hard = 7) and to the jellyfish (food-chain link 3 against their link-2 creatures from week 2). They reached the depths around day 35, too late to settle the vents as well.
+
+The data changed (old → new):
+
+| What | Where | Old | New | Why |
+|---|---|---|---|---|
+| Hard: starting atoms and molecules | `DIFFICULTY.hard.start` | × 0.9 | × 0.7 | slows every kingdom's first week; the only lever that slowed the Sea Dwellers without a cliff |
+| The depths guard for the arthropods | `gDepths1.alt` in `data/maps/ch1.js` | 6 arandaspis | 5 | the arthropods' bottleneck; the other kingdoms keep their guard |
+
+Tried with `--tweak` (good bot, Hard): asaphus Health 7 → arthropods 29 % on Hard but 100 % on Medium (too easy); the depths guard 5 alone → arthropods 63 % (the sea stayed at 63 %); the start × 0.7 alone → sea 54 %; neutrals × 1.3 → sea 0 % (a cliff); the start × 0.7 with the depths guard 5 (chosen) → on 48 seeds arthropods 23 %, sea 46 %, Microworld 35 %; the start × 0.65 spread the kingdoms wider again.
+
+The goals moved with it (`tools/bot.js`): good wins Easy almost always, Medium on 65–90 % of the seeds, Hard on 15–60 % (tuned to 20–50 %); decent 20–50 % on Medium; lazy and passive never.
+
+Where it landed (24 seeds a row, the table above): good Hard arthropods 25 %, sea 54 %, Microworld 33 % (was 13 / 63 / 33); good Medium 88 / 67 / 75 %; Easy 100 % everywhere; decent Medium 13 / 33 / 29 %; lazy and passive 0 %. Open: decent arthropods on Medium (13 %) are under their 20 % goal, and the sea on Hard is a little above 50 %. A play test should say whether a child feels the difference.

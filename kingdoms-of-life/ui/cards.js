@@ -30,12 +30,19 @@ const Cards = (() => {
   const line = (html, cls) => '<p class="' + (cls || '') + '">' + html + '</p>';
   const grey = (html) => line(html, 'grey');
 
-  // the decision for a tile: "Go · 6 move points" or why not
+  // the decision for a tile: "Go · 6 move points" or why not; a place behind the fog: a way towards it, as far as the
+  // map is explored (sim/path.js pathToward)
   function goBlock(x, y, label) {
     const l = selLeader();
     if (l.x === x && l.y === y) return line(tr('Your Leader is here.'), 'ok');
     const p = findPath(l, x, y);
-    if (!p) return grey(tr('No way there yet: explore the map to find a way.'));
+    if (!p) {
+      const t = pathToward(l, x, y);
+      if (!t) return grey(tr('No way there yet: explore the map to find a way.'));
+      const w = t.path.days > 1 ? tr('arrives in {n} days', { n: t.path.days }) : tr('today');
+      return '<div class="decide"><button class="btn primary" data-act="go" data-x="' + t.x + '" data-y="' + t.y + '">' + tr('Swim that way') + '</button>' +
+        '<span class="cost">' + tr('{n} move points', { n: Txt.mp(t.path.total) }) + ' · ' + w + '</span></div>' + grey(tr('The way beyond is not explored yet.'));
+    }
     const when = p.days > 1 ? tr('arrives in {n} days', { n: p.days }) : tr('today');
     return '<div class="decide"><button class="btn primary" data-act="go" data-x="' + x + '" data-y="' + y + '">' + (label || tr('Go')) + '</button>' +
       '<span class="cost">' + tr('{n} move points', { n: Txt.mp(p.total) }) + ' · ' + when + '</span></div>';

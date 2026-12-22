@@ -110,17 +110,20 @@ const AtlasUI = (() => {
     return { html, cls: 'atCardWin', onOpen: Cards.drawPics };
   };
 
-  // new cards → one toast that leads to them (several together make one line)
-  let batch = [], batchT = 0;
+  // new cards → one toast that leads to them: the cards of one moment make one line, and a card opened while that line is
+  // still on screen joins it ("3 new atlas cards"), never a second line (docs/game-ui.md rule 11)
+  let batch = [], batchT = 0, shown = [];
   function onCard(card) {
     batch.push(card);
     if (batchT) return;
     batchT = setTimeout(() => {
-      const list = batch.filter((x, i) => batch.indexOf(x) === i);
+      const all = (UI.hasToast('atlas') ? shown : []).concat(batch);
+      const list = all.filter((x, i) => all.indexOf(x) === i);
       batch = []; batchT = 0;
       if (!list.length || !G) return;
-      if (list.length === 1) UI.toast('📖 ' + tr('New atlas card: {name}', { name: title(list[0]) }), 'good', () => UI.open('atlasCard', { id: list[0] }));
-      else UI.toast('📖 ' + tr('{n} new atlas cards', { n: list.length }), 'good', () => UI.open('atlas'));
+      shown = list;
+      if (list.length === 1) UI.toast('📖 ' + tr('New atlas card: {name}', { name: title(list[0]) }), 'good', () => UI.open('atlasCard', { id: list[0] }), 'atlas');
+      else UI.toast('📖 ' + tr('{n} new atlas cards', { n: list.length }), 'good', () => UI.open('atlas'), 'atlas');
       if (typeof HUD !== 'undefined') HUD.update();
     }, ATLAS_TOAST_MS);
   }

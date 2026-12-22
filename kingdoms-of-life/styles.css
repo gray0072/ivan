@@ -52,6 +52,15 @@ sub { font-size: 0.72em; line-height: 0; }
 .chip.stock .st { display: inline-flex; align-items: center; gap: 4px; margin-right: 4px; }
 .chip.stock .sep { width: 1px; height: 22px; background: rgba(255,255,255,0.2); margin: 0 4px 0 0; }
 .chip.round { width: 40px; padding: 0; justify-content: center; font-size: 18px; margin-left: auto; }
+/* the chips do not fit beside the menu button (ui/hud.js fit): first less room around them and no week / day words,
+   then smaller numbers and no O₂ balance (the chip's card shows all of it) */
+#hud.tight, #hud.tight #hudChips { gap: 4px; }
+#hud.tight .chip:not(.round) { padding: 0 7px; }
+#hud.tight .chip.day small, #hud.tight .chip.cat small { display: none; }
+#hud.tight .chip.stock .st { margin-right: 1px; }
+#hud.tighter .chip b { font-size: 14px; }
+#hud.tighter .chip.o2 small { display: none; }
+#hud.tighter .chip.stock { gap: 2px; }
 .atomBall {
   display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%;
   font: 700 12px/1 'Segoe UI', Arial, sans-serif; box-shadow: inset -2px -3px 4px rgba(0,0,0,0.3), 0 0 0 1px rgba(0,0,0,0.5);
@@ -90,15 +99,17 @@ sub { font-size: 0.72em; line-height: 0; }
 .tagline { margin: 2px 0 10px; color: #cfe3f1; font-size: 15px; }
 .kingdoms { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .kCard {
-  display: flex; align-items: center; gap: 8px; width: 262px; min-height: 92px; padding: 8px 10px; text-align: left;
+  display: flex; flex-direction: column; align-items: stretch; gap: 3px; width: 262px; padding: 6px 12px 8px; text-align: left;
   border-radius: 16px; border: 2px solid rgba(255,255,255,0.15); background: rgba(6,20,34,0.7);
 }
 .kCard[aria-pressed="true"] { border-color: #ffd54a; background: rgba(40,60,40,0.8); box-shadow: 0 0 0 3px rgba(255,213,74,0.25); }
-.kCard canvas { flex: 0 0 auto; }
-.kText { display: flex; flex-direction: column; gap: 2px; }
-.kText b { font-size: 17px; }
-.kText span { font-size: 13px; color: #dce9f3; }
-.kText small { font-size: 12px; color: #9fb6c8; }
+.kHead { display: flex; align-items: center; gap: 8px; }
+.kHead canvas { flex: 0 0 auto; }
+.kHead b { font-size: 17px; }
+/* the trait keeps two lines' room, so the style lines of the three cards stand level */
+.kTrait { font-size: 13px; line-height: 1.3; color: #dce9f3; min-height: 2.6em; }
+.kTrait b { color: #ffd54a; font-weight: 600; }
+.kCard small { font-size: 12px; color: #9fb6c8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .startRow { display: flex; gap: 10px; align-items: center; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
 .diffPick { display: inline-flex; gap: 4px; padding: 4px; border-radius: 26px; background: rgba(6,20,34,0.75); border: 1px solid rgba(255,255,255,0.12); }
 .diffPick button { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 0; background: none; color: #b9cad8; font-weight: 600; }
@@ -128,17 +139,18 @@ sub { font-size: 0.72em; line-height: 0; }
   -webkit-user-select: text; user-select: text;
 }
 /* the body scrolls inside the panel; the close button stays in the corner above it */
-.win .body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 18px 16px; -webkit-overflow-scrolling: touch; }
+/* its right side keeps a gutter for the close button: a row scrolled under it keeps its buttons clear (session 6c) */
+.win .body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 58px 16px 18px; -webkit-overflow-scrolling: touch; }
 .win.wide .panel { width: 600px; }
 .win .x {
   position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; border-radius: 22px; border: 0;
   background: #1f3449; font-size: 18px; z-index: 2; box-shadow: 0 2px 8px rgba(0,0,0,0.4);
 }
 .win .x:hover { background: #2a445e; }
-.win h2 { margin: 0 46px 6px 0; font-size: 20px; }
+.win h2 { margin: 0 0 6px; font-size: 20px; }
 .win h3 { margin: 10px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: #8fa8bd; }
 .win p { margin: 6px 0; }
-.cardHead { display: flex; gap: 12px; align-items: center; margin-right: 44px; }
+.cardHead { display: flex; gap: 12px; align-items: center; }
 .cardHead h2 { margin: 0; }
 .cardHead .sub { margin: 2px 0 0; color: #a9bccd; font-size: 14px; }
 .pic { flex: 0 0 auto; border-radius: 12px; background: rgba(255,255,255,0.06); }
@@ -384,12 +396,13 @@ sub { font-size: 0.72em; line-height: 0; }
 .atTabs button { min-height: 40px; padding: 0 12px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.05); font-size: 14px; color: #c9d8e4; }
 .atTabs button[aria-pressed="true"] { background: rgba(110,166,230,0.35); border-color: #6ea6e6; color: #fff; }
 .atTabs small { color: #8fa8bd; margin-left: 2px; }
-.atGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.atGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 6px; }
 .atTile { position: relative; display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 4px 8px 4px 4px; border-radius: 12px;
   border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.05); text-align: left; font-size: 14px; line-height: 1.2; }
 .atTile:hover { background: rgba(255,255,255,0.1); }
 .atTile.new { border-color: #ffd54a; }
 .atTile .pic { border-radius: 8px; }
+.atTile span { min-width: 0; font-size: 13px; hyphens: auto; overflow-wrap: break-word; }
 .atTile .dot { position: absolute; top: 5px; right: 6px; width: 9px; height: 9px; border-radius: 5px; background: #ffd54a; }
 .atIcon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; border-radius: 10px; background: rgba(255,255,255,0.06); }
 .win.atCardWin .panel { width: 520px; }
@@ -439,21 +452,26 @@ sub { font-size: 0.72em; line-height: 0; }
 .popCard p { margin: 4px 0; font-size: 14px; }
 .popCard .formula { font-size: 16px; font-weight: 600; }
 .popBtns { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+/* toasts (ui/windows.js placeToasts): bottom left beside the tools; .top under the HUD (the pop-up is bottom left, or the
+   Leader is there); .over a window's head (a warning while a window is open) */
 #toast {
-  position: fixed; left: 50%; transform: translateX(-50%); bottom: 74px; z-index: 18; display: flex; flex-direction: column;
-  gap: 6px; align-items: center; pointer-events: none; width: max-content; max-width: calc(100vw - 20px);
+  position: fixed; left: max(10px, env(safe-area-inset-left)); bottom: max(10px, env(safe-area-inset-bottom)); z-index: 18;
+  display: flex; flex-direction: column; gap: 6px; align-items: flex-start; pointer-events: none; width: max-content;
+  max-width: calc(100vw - 20px);
 }
+#toast.top { bottom: auto; }
+#toast.wait { visibility: hidden; }
+/* a window open: the map's toasts wait under it, hidden (a warning shows over it: .over) */
+.win:not([hidden]) ~ #toast:not(.over) { visibility: hidden; }
+#toast.over { z-index: 25; bottom: auto; }
 .toast {
-  padding: 8px 14px; border-radius: 18px; background: rgba(9,22,36,0.94); border: 1px solid rgba(255,255,255,0.18);
-  font-size: 15px; text-align: center; transition: opacity 0.4s;
+  max-width: 100%; padding: 8px 14px; border-radius: 18px; background: rgba(9,22,36,0.94); border: 1px solid rgba(255,255,255,0.18);
+  font-size: 15px; text-align: left; transition: opacity 0.4s;
 }
-/* a queued pop-up sits bottom-left: the toasts move to its right, so they never cover its text */
-#pop:not([hidden]) ~ #toast { left: calc(max(10px, env(safe-area-inset-left)) + min(420px, calc(100vw - 300px)) + 12px); transform: none;
-  align-items: flex-start; max-width: calc(100vw - min(420px, calc(100vw - 300px)) - 34px); }
 .toast.good { border-color: #5fd69b; }
 .toast.warn { border-color: #ffb74d; }
 .toast.out { opacity: 0; }
-.toast.tap { pointer-events: auto; cursor: pointer; min-height: 40px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.toast.tap { pointer-events: auto; cursor: pointer; min-height: 40px; display: flex; align-items: center; gap: 6px; }
 .toast .toGo { color: #6ea6e6; font-weight: 700; }
 #banner {
   position: fixed; top: 52px; left: 50%; transform: translateX(-50%); z-index: 30; padding: 8px 16px; border-radius: 12px;
@@ -464,8 +482,7 @@ sub { font-size: 0.72em; line-height: 0; }
 @media (max-height: 430px) {
   .startMain h1 { font-size: 28px; }
   .tagline { margin-bottom: 8px; font-size: 14px; }
-  .kCard { min-height: 84px; }
-  .win .body { padding: 10px 14px 12px; }
+  .win .body { padding: 10px 56px 12px 14px; }
   .win.asmWin .body { padding: 6px 10px 4px; }
   .asmF { font-size: 19px; }
   .asmHead h2 { font-size: 18px; }

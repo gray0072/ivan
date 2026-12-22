@@ -107,7 +107,7 @@ const MAP_CH1 = {
     { id: 'gDna', x: 13, y: 16, army: [{ u: 'stromatoporoid', n: 2 }], guards: 'bpDna' },
     // farther: stronger
     { id: 'gPhos', x: 21, y: 14, army: [{ u: 'seaScorpion', n: 8 }], alt: [{ u: 'arandaspis', n: 8 }], guards: 'srcPhos' },
-    { id: 'gDepths1', x: 18, y: 8, army: [{ u: 'seaScorpion', n: 6 }], alt: [{ u: 'arandaspis', n: 6 }], guards: 'siteDepths1' },
+    { id: 'gDepths1', x: 18, y: 8, army: [{ u: 'seaScorpion', n: 6 }], alt: [{ u: 'arandaspis', n: 5 }], guards: 'siteDepths1' },
     { id: 'gH2s', x: 22, y: 8, army: [{ u: 'wiwaxia', n: 18 }], guards: 'bpH2s' },
     { id: 'gSmokers', x: 25, y: 7, army: [{ u: 'chasmataspis', n: 15 }], alt: [{ u: 'urchin', n: 15 }], guards: 'siteSmokers' },
     { id: 'gPeroxide', x: 28, y: 12, army: [{ u: 'jellyfish', n: 25 }], guards: 'bpPeroxide' },

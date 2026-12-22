@@ -1,0 +1,193 @@
+'use strict';
+
+// Kingdoms of Life — the final UI sweep, a steps file for tools/cdp.js (docs/testing.md; the idea of
+// sky-hub/tools/shots-overlap.js). On the reference phone (873 × 393, Poco X3 Pro in landscape) and two more sizes
+// (740 × 360, a small phone; 1024 × 600, a small tablet), in Russian (the longest texts) and English, it opens every
+// screen: the start, the mentor's hint, the tutorial bar, the map with its HUD, labels and toasts, the capital (top,
+// bottom), a Nest's Evolution, a settlement, the Blueprint Book, the assembly screen (Basic, Advanced), the Leader card,
+// a battle's confirm card, the battle field with an attack preview, a battle's result, the week's pop-up, a warning
+// toast over a window, the menu, the atlas and a card, the catastrophe, the result, the Earth screen — and after each
+// measures the boxes of the page and logs a "PROBLEM <size> <lang> <screen>: …" line for
+//   - a text cut in its box (scrollWidth > clientWidth on a button, a chip, a label, a heading, a toast),
+//   - a button or a chip outside the viewport (and not inside a box that scrolls to it),
+//   - a touch target smaller than 40 px (a button, a chip, a [data-act]),
+//   - two buttons over each other, a toast over a button of the open window or the pop-up, HUD chips over each other,
+//   - a button covered by something else at its centre (a toast, another panel);
+// and takes a PNG <size>-<lang>-<screen>.png. Look at the pictures: the measures do not see a canvas (the map's labels,
+// the battle field) nor an ugly but tidy box.
+//
+//   node --experimental-websocket tools/cdp.js kingdoms-of-life/tools/overlap-shots.js <out-dir> --limit 600
+//   SIZES=873x393,740x360,1024x600 (default)  LANGS=ru,en (default; the extra sizes in Russian only, EXTRA_LANGS=ru,en for both)
+//   SCREENS=start,map,… picks some (the names below)
+
+const SIZES = (process.env.SIZES || '873x393,740x360,1024x600').split(',');
+const LANGS = (process.env.LANGS || 'ru,en').split(',');
+const EXTRA_LANGS = (process.env.EXTRA_LANGS || 'ru').split(',');
+const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
+
+// the measures, in the page → a list of problems
+const MEASURE = `(() => {
+  const W = innerWidth, H = innerHeight, out = [];
+  const vis = (e) => {
+    if (!e || !e.isConnected) return null;
+    for (let p = e; p && p !== document.body; p = p.parentElement) { if (p.hidden) return null; const cs = getComputedStyle(p); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return null; }
+    const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 ? b : null;
+  };
+  const name = (e) => {
+    const t = (e.textContent || e.getAttribute('aria-label') || e.title || '').replace(/\\s+/g, ' ').trim().slice(0, 34);
+    return (e.id ? '#' + e.id : e.tagName.toLowerCase() + (e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\\s+/).join('.') : '')) + (t ? ' "' + t + '"' : '');
+  };
+  const hit = (a, b, m) => a.left < b.right - m && a.right > b.left + m && a.top < b.bottom - m && a.bottom > b.top + m;
+  // a box that scrolls (the window's body): what is outside the viewport inside it is reached by scrolling
+  const scroller = (e) => { for (let p = e.parentElement; p; p = p.parentElement) { const cs = getComputedStyle(p); if (/(auto|scroll)/.test(cs.overflowY + cs.overflowX) && (p.scrollHeight > p.clientHeight + 1 || p.scrollWidth > p.clientWidth + 1)) return p; } return null; };
+  // on top at its centre (not under a window's backdrop, a toast or another panel)
+  const onTop = (e, b) => { const x = Math.min(W - 1, Math.max(0, b.left + b.width / 2)), y = Math.min(H - 1, Math.max(0, b.top + b.height / 2)); const t = document.elementFromPoint(x, y); return { ok: !t || e.contains(t) || t.contains(e), by: t }; };
+  const buttons = [...document.querySelectorAll('button, [data-act], .chip, .toast.tap')].filter((e) => !e.closest('button') || e.closest('button') === e).map((e) => [e, vis(e)]).filter((x) => x[1]);
+  const top = buttons.filter(([e, b]) => onTop(e, b).ok);
+  // 1. a text cut in its box
+  for (const e of document.querySelectorAll('button, .chip, .toast, .tutBar, h1, h2, h3, .lead, .kCard small, .kTrait, .cost, label, .tag, .eraMain b, .eraMain small, .rowMain')) {
+    const b = vis(e); if (!b) continue;
+    const cs = getComputedStyle(e);
+    if (e.scrollWidth > e.clientWidth + 2 && cs.overflowX !== 'auto' && cs.overflowX !== 'scroll') out.push('cut text (' + e.scrollWidth + ' > ' + e.clientWidth + ' px): ' + name(e));
+  }
+  // 2. outside the viewport
+  for (const [e, b] of buttons) {
+    if (b.right <= W + 1 && b.bottom <= H + 1 && b.left >= -1 && b.top >= -1) continue;
+    const s = scroller(e);
+    if (s) { const sb = s.getBoundingClientRect(); if (b.right <= sb.right + 1 && b.left >= sb.left - 1) continue; }
+    out.push('outside the screen (' + Math.round(b.left) + ',' + Math.round(b.top) + ' ' + Math.round(b.width) + '×' + Math.round(b.height) + '): ' + name(e));
+  }
+  // 3. touch targets (the language switcher's pill is 32 px by the repo's rule, docs/languages.md)
+  for (const [e, b] of top) if (Math.min(b.width, b.height) < 40 && !e.closest('#asmMol, .langPick')) out.push('small target (' + Math.round(b.width) + '×' + Math.round(b.height) + '): ' + name(e));
+  // 4. buttons over each other (on top ones), toasts over a window's buttons, HUD chips over each other
+  for (let i = 0; i < top.length; i++) for (let j = i + 1; j < top.length; j++) {
+    const [a, ab] = top[i], [c, cb] = top[j];
+    if (a.contains(c) || c.contains(a) || a.classList.contains('toast') || c.classList.contains('toast')) continue;
+    if (hit(ab, cb, 2)) out.push('buttons over each other: ' + name(a) + ' / ' + name(c));
+  }
+  // the layer on top: the open window, else the screen (the start, the battle, the map's HUD, tools, pop-up, tutorial bar)
+  const win = document.getElementById('win'), layer = win && !win.hidden ? '#win .panel' : '#start, #battle, #hud, #tools, #pop, #tutBar';
+  for (const t of document.querySelectorAll('#toast .toast')) {
+    const tb = vis(t); if (!tb) continue;
+    for (const [e, b] of buttons) if (!e.classList.contains('toast') && e.closest(layer) && hit(tb, b, 1)) out.push('toast over a button: ' + name(t) + ' / ' + name(e));
+  }
+  const chips = [...document.querySelectorAll('#hudChips .chip, #menuBtn')].map((e) => [e, vis(e)]).filter((x) => x[1]);
+  for (let i = 0; i < chips.length; i++) for (let j = i + 1; j < chips.length; j++) if (hit(chips[i][1], chips[j][1], 0)) out.push('HUD chips over each other: ' + name(chips[i][0]) + ' / ' + name(chips[j][0]));
+  // 5. a button of the layer on top covered at its centre (by a toast, the close button, another panel)
+  for (const [e, b] of buttons) {
+    if (!e.closest(layer) || b.bottom > H || b.top < 0) continue;
+    const s = scroller(e); if (s) { const sb = s.getBoundingClientRect(); if (b.top + b.height / 2 > sb.bottom || b.top + b.height / 2 < sb.top) continue; }
+    const o = onTop(e, b);
+    if (!o.ok && o.by) out.push('covered: ' + name(e) + ' by ' + name(o.by));
+  }
+  return [...new Set(out)];
+})()`;
+
+module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => {
+  const ev = async (js) => { const r = await ev0(js); if (typeof r === 'string' && r.startsWith('EXC')) log('ERROR ' + r + ' in: ' + js.slice(0, 90)); return r; };
+  const want = (n) => !PICK || PICK.includes(n);
+  let tag = '', problems = 0;
+  const snap = async (n, ms) => {
+    if (!want(n)) return;
+    await sleep(ms || 400);
+    const list = await ev0(MEASURE);
+    if (Array.isArray(list)) for (const p of list) { problems++; log('PROBLEM ' + tag + ' ' + n + ': ' + p); }
+    else log('ERROR measure ' + n + ': ' + list);
+    await shot(tag + '-' + n);
+  };
+  const scroll = (y) => ev(`(() => { const b = document.querySelector('#win .body'); if (b) b.scrollTop = ${y}; return true; })()`);
+  const toRow = (sel) => ev(`(() => { const r = document.querySelector('#win ${sel}'); if (r) r.scrollIntoView({ block: 'center' }); return !!r; })()`);
+  const waitFor = async (js, ms) => { for (let t = 0; t < ms; t += 250) { if (await ev0(js) === true) return true; await sleep(250); } log('timeout: ' + js); return false; };
+  const nextTo = (id) => `(() => { const n = G.neutrals.find((x) => x.id === '${id}'); const l = selLeader(); l.x = n.x - 1; l.y = n.y; reveal(l.x, l.y, 3); Camera.centerOn(l.x, l.y, true); Render.reset(); HUD.update(); return n.id; })()`;
+
+  for (const sz of SIZES) {
+    const [w, h] = sz.split('x').map(Number);
+    const langs = sz === SIZES[0] ? LANGS : EXTRA_LANGS;
+    for (const lang of langs) {
+      tag = sz + '-' + lang;
+      if (w <= 900) await phone(w, h); else await desktop(w, h);
+      await page('kingdoms-of-life', 1200);
+      await ev(`Object.keys(localStorage).filter((k) => k.startsWith('kingdomsOfLife.')).forEach((k) => localStorage.removeItem(k)); localStorage.setItem('kingdomsOfLife.lang', '${lang}');
+        localStorage.setItem('kingdomsOfLife.settings.v1', JSON.stringify({ hints: true, mentor: 'otto' })); true`);
+      await page('kingdoms-of-life', 1500);
+
+      // ── the start (the Microworld chosen: its card has the longest text), a saved game (Continue too) ──
+      await ev(`(() => { document.querySelector('#kingdomPick [data-k="micro"]').click(); return true; })()`);
+      await snap('start');
+      // ── a new game: the mentor's welcome hint, then the tutorial bar ──
+      await ev(`Play.newGame('arthropods', 'medium'); true`);
+      await snap('hint', 900);
+      await ev(`UI.closeAll(); true`);
+      await snap('tutorial');
+      // ── the map: the HUD, labels of the neutrals and a path, toasts (a day line and the atlas' one line) ──
+      await ev(`(() => { Settings.set('hints', false); UI.closeAll(); Cheats.revealMap(); G.bp.known.push('glycine', 'nucleotide'); Cheats.assembleKnown(); Render.reset();
+        const l = selLeader(); planPath(l, l.x + 3, l.y - 2); Render.invalidatePath(); Play.endDay(); atlasOpen('cells'); atlasOpen('virus'); HUD.update(); return true; })()`);
+      await snap('map', 700);
+      await ev(`(() => { atlasOpen('microbes'); return true; })()`);
+      await snap('map-toasts', 300);
+      // ── the capital: top, bottom; a warning toast over it ──
+      await ev(`(() => { document.getElementById('toast').innerHTML = ''; Cheats.buildAll(); Cheats.resources(); G.stock.dna = 30; HUD.update(); UI.open('colony'); return true; })()`);
+      await snap('colony');
+      await ev(`UI.toast(Txt.why(canBuild(capital(), 'centre')) + ' ' + tr('No way there yet: explore the map to find a way.'), 'warn'); true`);
+      await snap('colony-toast', 250);
+      await ev(`document.getElementById('toast').innerHTML = ''; true`);
+      await scroll(4000); await snap('colony-bottom');
+      await toRow('[data-row^="nest1"]'); await snap('colony-nests');
+      await ev(`UI.open('evolve', { tier: 1 }); true`);
+      await snap('evolve');
+      await scroll(4000); await snap('evolve-bottom');
+      // ── the Blueprint Book (every blueprint), the assembly screen in both modes ──
+      await ev(`(() => { Cheats.allBlueprints(); if (!G.bp.known.includes('atp')) G.bp.known.push('atp'); UI.open('book'); return true; })()`);
+      await snap('book');
+      await scroll(4000); await snap('book-bottom');
+      await ev(`(() => { Settings.set('science', 'basic'); UI.open('blueprint', { mol: 'vitaminA' }); Assembly.tapPiece('C'); return true; })()`);
+      await snap('asm-basic');
+      await ev(`(() => { Settings.set('science', 'advanced'); UI.open('blueprint', { mol: 'atp' }); Assembly.tapPiece('phosphate'); return true; })()`);
+      await snap('asm-advanced');
+      await ev(`(() => { Settings.set('science', 'basic'); for (const id of ['vitaminA', 'creatine', 'chitin']) { grantMolecule(id); equip(selLeader(), id); } UI.open('leader', { l: selLeader() }); return true; })()`);
+      await snap('leader');
+      // ── a settlement in the Cold Sea ──
+      await ev(`(() => { UI.closeAll(); const s = objectById('siteCold1'), g = guardOf(s); if (g) G.neutrals.splice(G.neutrals.indexOf(g), 1);
+        const l = selLeader(); l.army.push(makeStack('asaphus', 14, 'env')); l.x = s.x; l.y = s.y; reveal(l.x, l.y, 3); Camera.centerOn(l.x, l.y, true); Render.reset(); UI.open('object', { obj: s }); return true; })()`);
+      await snap('site');
+      await ev(`(() => { const r = settle(selLeader()); Render.reset(); HUD.update(); UI.open('colony', { col: r.colony || G.colonies[1] }); return true; })()`);
+      await snap('settlement');
+      // ── a battle: the confirm card, the field with an attack preview, the result ──
+      await ev(`(() => { UI.closeAll(); for (const s of selLeader().army) s.n = Math.max(s.n, 12); return true; })()`);
+      await ev(nextTo('gReef'));
+      await ev(`UI.open('fight', { n: G.neutrals.find((n) => n.id === 'gReef') }); true`);
+      await snap('fight');
+      await ev(`BattleUI.begin(G.neutrals.find((n) => n.id === 'gReef')); true`);
+      await waitFor(`!!G.battle && stackById(G.battle, G.battle.active).side === 'p' && !BattleRender.busy()`, 8000);
+      await ev(`(() => { const B = G.battle, s = stackById(B, B.active), t = B.stacks.find((x) => x.side === 'n' && x.n > 0); t.c = s.c + 1; t.r = s.r; BattleUI.refresh(); BattleUI.previewAttack(t.id); return true; })()`);
+      await snap('battle', 600);
+      await ev(`(() => { BattleUI.leave(); G.battle = null; return true; })()`);
+      await ev(nextTo('gUp'));
+      await ev(`BattleUI.begin(G.neutrals.find((n) => n.id === 'gUp'), true); true`);
+      await waitFor(`UI.name === 'battleResult'`, 8000);
+      await snap('battle-result');
+      await ev(`UI.closeAll(); true`);
+      // ── the week's pop-up (the mutation, the hunters), the menu, the atlas ──
+      await ev(`(() => { UI.closeAll(); for (const id of ['srcLime', 'srcUp']) objectById(id).owner = 'player'; Cheats.nextWeek(); HUD.update(); Render.reset(); return true; })()`);
+      await snap('week', 600);
+      await ev(`UI.closeAll(); UI.open('menu'); true`);
+      await snap('menu');
+      await scroll(4000); await snap('menu-bottom');
+      await ev(`(() => { Cheats.atlas(); UI.open('atlas'); return true; })()`);
+      await snap('atlas');
+      await ev(`UI.open('atlasCard', { id: 'decomposers' }); true`);
+      await snap('atlas-card');
+      // ── the catastrophe, the result (a loss), the Earth screen ──
+      await ev(`(() => { UI.closeAll(); G.day += daysLeft() - CAT_WARN_DAYS[0]; Save.checkpoint('week'); Cheats.catastrophe(); Play.showEnd(); return true; })()`);
+      await snap('catastrophe', 800);
+      await ev(`UI.open('result'); true`);
+      await snap('result');
+      await scroll(4000); await snap('result-bottom');
+      await ev(`UI.open('earth'); true`);
+      await snap('earth');
+      await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
+      await snap('start-saved');
+    }
+  }
+  log('overlap-shots: ' + problems + ' PROBLEM line(s)');
+};

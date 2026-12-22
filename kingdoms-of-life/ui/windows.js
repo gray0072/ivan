@@ -5,9 +5,13 @@
 // UI.views[name](data) → { html, actions, cls } in #win (its body scrolls inside the panel, the close button stays in
 // the corner; UI.refresh() keeps the scroll); a [data-act] button calls actions[act](button). UI.queue(p)
 // shows a small card { html, btns, actions, id, onShow, onHide } in #pop when no window is open, else waits (btns:
-// buttons beside OK; onShow(box) / onHide(keep) tell a mentor's hint how long it was on screen; one id waits once). UI.toast(text, kind, onTap) shows
-// a short line at the bottom (TOAST_MS), at most three at once (UI.clearToasts() drops them: the start screen, a new game); the same text again only renews it; with onTap the
-// line is a button that leads to the place it talks about (docs/game-ui.md rule 5). UI.hold(true) keeps the
+// buttons beside OK; onShow(box) / onHide(keep) tell a mentor's hint how long it was on screen; one id waits once). UI.toast(text, kind, onTap, key)
+// shows a short line (TOAST_MS), at most TOAST_MAX at once (a routine one goes first when a new one comes); the same text,
+// or the same key (the atlas' one line), only replaces it; with onTap the line is a button that leads to the place it
+// talks about (docs/game-ui.md rule 5). Where: on the map at the bottom left beside the tool buttons, or under the HUD
+// when the queued pop-up is there or the line would cover what UI.avoid() names (the selected Leader, game.js); while a
+// window is open only a warning shows (over the window's head), the rest waits until it closes (rule 12). The start
+// screen shows none (UI.clearToasts() drops them: the start screen, a new game). UI.hold(true) keeps the
 // toasts and the queued pop-ups back while a battle is on screen (a new level reached in it, the week's window);
 // UI.hold(false) shows them. UI.closeAll(true) closes what is open but keeps the queue. Space / Enter press the
 // window's [data-default] button — always a safe one (rule 10) — else go back. A window opened with
@@ -36,6 +40,12 @@ const UI = (() => {
     const v = views[name] && views[name](data || {});
     if (!v) return;
     if (currentPop) hidePop(true);
+    // the map's toasts (all but warnings) wait under the window and show again when it closes
+    if (!current) for (const el of [...$('toast').children]) {
+      if (el.classList.contains('warn') || el.classList.contains('out')) continue;
+      if (el.dataset.text) later.push([el.dataset.text, el._kind, el._onTap, el.dataset.key]);
+      el.remove();
+    }
     const win = $('win');
     win.className = 'win ' + (v.cls || '');
     // the close button stays in the panel's corner; the body scrolls inside the panel (a phone's short screen)
@@ -55,11 +65,14 @@ const UI = (() => {
     const win = $('win');
     if (!current) return;
     win.hidden = true; win.innerHTML = '';
+    setTimeout(placeToasts, 0);
     const was = current;
     current = null;
     GameEvents.emit('uiClose', {});
     if (was.onClose) was.onClose();
     setTimeout(flush, 0);
+    // the toasts that waited for the window
+    if (later.length) setTimeout(() => { if (current) return; for (const t of later.splice(0)) toast(t[0], t[1], t[2], t[3]); }, 0);
   }
 
   // closes the window and opens the one it was opened from (data.back), if any
@@ -84,6 +97,7 @@ const UI = (() => {
     wire(pop, acts);
     pop.hidden = false;
     currentPop = p;
+    placeToasts();
     if (typeof Mentor !== 'undefined') Mentor.faces(pop);
     if (p.onShow) p.onShow(pop);
   }
@@ -94,6 +108,7 @@ const UI = (() => {
     if (keep && currentPop) waiting.unshift(currentPop);
     currentPop = null;
     if (!keep) setTimeout(flush, 0);
+    setTimeout(placeToasts, 0);
   }
 
   let held = null;
@@ -101,21 +116,79 @@ const UI = (() => {
     if (on) { if (!held) held = []; return; }
     const list = held || [];
     held = null;
-    for (const t of list) toast(t[0], t[1], t[2]);
+    for (const t of list) toast(t[0], t[1], t[2], t[3]);
     setTimeout(flush, 0);
   }
-  function toast(text, kind, onTap) {
-    if (held) { held.push([text, kind, onTap]); return; }
+  // the toasts that wait for the open window to close (all but warnings), the newest TOAST_WAIT_MAX
+  const later = [];
+  const startShown = () => { const s = $('start'); return !!s && !s.hidden; };
+  function toast(text, kind, onTap, key) {
+    if (startShown()) return;
+    if (held) { held.push([text, kind, onTap, key]); return; }
+    if (current && kind !== 'warn') {
+      for (let i = later.length - 1; i >= 0; i--) if (later[i][0] === text || (key && later[i][3] === key)) later.splice(i, 1);
+      later.push([text, kind, onTap, key]);
+      while (later.length > TOAST_WAIT_MAX) later.shift();
+      return;
+    }
     const box = $('toast');
-    for (const el of box.children) if (el.dataset.text === text) { el.remove(); break; }
+    for (const el of [...box.children]) if (el.dataset.text === text || (key && el.dataset.key === key)) el.remove();
     const el = document.createElement('div');
     el.className = 'toast ' + (kind || '') + (onTap ? ' tap' : '');
     el.dataset.text = text;
+    el._kind = kind; el._onTap = onTap;
+    if (key) el.dataset.key = key;
     el.innerHTML = text + (onTap ? ' <span class="toGo">→</span>' : '');
     if (onTap) el.addEventListener('click', () => { el.remove(); onTap(); });
     box.appendChild(el);
-    while (box.children.length > 3) box.firstChild.remove();
+    // too many: a routine line (no way to go, not a warning) goes first, else the oldest
+    while (box.children.length > TOAST_MAX) {
+      const kids = [...box.children];
+      (kids.find((k) => k !== el && !k.classList.contains('tap') && !k.classList.contains('warn')) || kids[0]).remove();
+    }
     setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, TOAST_MS);
+    placeToasts();
+  }
+  // where the toasts stand: over a window (its bottom), else bottom left beside the tools, else under the HUD
+  let avoid = null;
+  function placeToasts() {
+    const box = $('toast');
+    if (!box || !box.children.length) return;
+    const W = window.innerWidth, H = window.innerHeight;
+    box.classList.remove('top', 'over', 'wait');
+    box.style.top = box.style.maxWidth = '';
+    box.style.left = '';
+    if (current) {
+      // over the window's head (its title), clear of the close button: its buttons below stay seen
+      const pr = $('win').querySelector('.panel').getBoundingClientRect();
+      box.classList.add('over');
+      box.style.top = Math.round(pr.top + 8) + 'px';
+      box.style.left = Math.round(pr.left + 10) + 'px';
+      box.style.maxWidth = Math.max(200, Math.round(pr.width - 80)) + 'px';
+      return;
+    }
+    const tools = $('tools'), tb = tools && !tools.hidden ? tools.getBoundingClientRect() : null;
+    box.style.maxWidth = Math.max(220, Math.min(460, (tb ? tb.left : W) - 22)) + 'px';
+    const r = box.getBoundingClientRect(), hit = (a) => a && a.left < r.right && a.right > r.left && a.top < r.bottom && a.bottom > r.top;
+    const pop = $('pop'), tooLow = tb && (tb.left - 22 < 220);
+    if ((pop && !pop.hidden) || tooLow || (avoid && (avoid() || []).some(hit))) {
+      const bar = $('tutBar'), hud = $('hud');
+      const under = bar && !bar.hidden ? bar.getBoundingClientRect().bottom : hud && !hud.hidden ? hud.getBoundingClientRect().bottom : 0;
+      box.classList.add('top');
+      box.style.top = Math.round(under + 6) + 'px';
+      box.style.maxWidth = Math.min(560, W - 20) + 'px';
+      // the pop-up stands at the bottom left: the toasts go to its right, or wait hidden while it is there
+      if (pop && !pop.hidden) {
+        const pr = pop.getBoundingClientRect();
+        if (W - pr.right - 20 >= 200) {
+          box.style.left = Math.round(pr.right + 10) + 'px';
+          box.style.maxWidth = Math.min(460, W - pr.right - 20) + 'px';
+        } else {
+          const r2 = box.getBoundingClientRect();
+          if (r2.bottom > pr.top) box.classList.add('wait');
+        }
+      }
+    }
   }
 
   // Space / Enter: the safe default button of what is on top
@@ -130,10 +203,14 @@ const UI = (() => {
   function refresh() { if (current) current.refresh(); }
 
   return {
-    views, open, close, back, queue, toast, hold, pressDefault, refresh,
+    views, open, close, back, queue, toast, hold, pressDefault, refresh, placeToasts,
+    // a toast with this key is on screen or waits (held in a battle, or for a window)
+    hasToast: (key) => !!document.querySelector('#toast [data-key="' + key + '"]:not(.out)') || later.some((t) => t[3] === key) || !!(held && held.some((t) => t[3] === key)),
+    // a function → the screen rects the toasts on the map should not cover (game.js: the selected Leader)
+    set avoid(f) { avoid = f; },
     isOpen: () => !!current || !!currentPop, get name() { return current ? current.name : null; },
     closeAll(keepQueue) { close(); if (currentPop) hidePop(!!keepQueue); if (!keepQueue) waiting.length = 0; },
     // the toasts of a game go with it (to the start screen, a new game)
-    clearToasts() { $('toast').innerHTML = ''; if (held) held = []; }
+    clearToasts() { $('toast').innerHTML = ''; if (held) held = []; later.length = 0; }
   };
 })();

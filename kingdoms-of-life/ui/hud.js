@@ -17,6 +17,15 @@ const HUD = (() => {
     return '<button class="chip ' + (extra || '') + '" id="' + id + '" title="' + esc(title) + '">' + html + '</button>';
   }
 
+  // a narrow screen (or long words): the chips get tighter step by step until they fit beside the menu button
+  function fit() {
+    const hud = $('hud'), box = $('hudChips');
+    if (!hud || hud.hidden) return;
+    hud.classList.remove('tight', 'tighter');
+    if (box.scrollWidth > box.clientWidth + 1) hud.classList.add('tight');
+    if (box.scrollWidth > box.clientWidth + 1) hud.classList.add('tighter');
+  }
+
   function update() {
     if (!G) return;
     const ch = chapterData(), left = daysLeft();
@@ -41,6 +50,7 @@ const HUD = (() => {
     parts.push(chip('cO2', '<b>O<sub>2</sub>&nbsp;' + fmtDec(G.o2) + '&nbsp;%</b>' + (bal ? '<small class="' + (bal > 0 ? 'up' : 'down') + '">' + (bal > 0 ? '+' : '') + fmtDec(bal, 2) + '</small>' : ''),
       tr('Planet oxygen'), 'o2'));
     $('hudChips').innerHTML = parts.join('');
+    fit();
 
     // the tools: the Leader with its move points, End day
     const l = selLeader(), max = leaderMaxMp(l);
@@ -81,5 +91,5 @@ const HUD = (() => {
 
   function show(on) { $('hud').hidden = !on; $('tools').hidden = !on; if (on) { iconKey = ''; update(); } else Mentor.updateTut(); }
 
-  return { update, show, molMatters };
+  return { update, show, molMatters, fit };
 })();

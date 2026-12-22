@@ -8,7 +8,10 @@
 // «Морской снег», Gene Spring = «Генетический источник», blueprint = «чертёж», settlement = «поселение», capital =
 // «столица», Nest = «Гнездо», neutrals = «нейтралы», hunters = «охотники», Glaciation = «Оледенение»; biomes and
 // conditions: Тёплое мелководье, Древний риф, Экваториальное море, Илистое дно, Холодное море, Глубины, Чёрные
-// курильщики; Холод, Глубина, Застойная вода. Latin creature names follow the Russian paleontology spelling.
+// курильщики; Холод, Глубина, Застойная вода. Latin creature names follow the Russian paleontology spelling. The science
+// words are those of a Russian school book of grades 5–7: фотосинтез, хемосинтез, клеточное дыхание, клетка, клеточная
+// мембрана, микроорганизмы, редуценты (decomposers, never «разрушители»), пищевая цепь и её звено, хищник и добыча,
+// приспособление, мутация, естественный отбор, круговорот веществ, обмен веществ, кислоты и щёлочи.
 
 const TEXT_RU = {
   // ── index.html, start screen, menu ──
@@ -49,6 +52,9 @@ const TEXT_RU = {
   "No way there": "Туда не проплыть",
   "No move points left today: press End day.": "Очков хода на сегодня больше нет: нажми «Конец дня».",
   "Unexplored waters: come closer to see them.": "Неизведанные воды: подплыви ближе, чтобы их увидеть.",
+  "Swim that way": "Плыть туда", // context: a button on a map card: the Leader swims towards a place not explored yet
+  "The way beyond is not explored yet.": "Дальше путь ещё не разведан.",
+  "The path is drawn towards it, as far as the map is explored: tap its end to go.": "Путь проложен в ту сторону, насколько разведана карта: нажми на его конец, чтобы плыть.",
   "No way there yet: explore the map to find a way.": "Пока туда не проплыть: исследуй карту и найди путь.",
   "Your Leader is here.": "Твой Вожак здесь.",
   "arrives in {n} days": "доплывёт за {n} день|доплывёт за {n} дня|доплывёт за {n} дней",
@@ -186,9 +192,9 @@ const TEXT_RU = {
 
   // ── data/kingdoms.js ──
   "Arthropods": "Членистоногие",
-  "Tough, a lot of armour": "Крепкие, много брони",
+  "Tough, a lot of armour": "Крепкие, много брони", // context: the Arthropods' card on the start screen
   "Chitin": "Хитин", // context: the Arthropods' trait and the molecule
-  "−20 % damage from shots": "−20 % урона от выстрелов",
+  "−{shot} % damage from shots": "−{shot} % урона от выстрелов",
   "Carapax": "Карапакс",
   "Pincer": "Клешня",
   "Antenna": "Усик",
@@ -198,9 +204,9 @@ const TEXT_RU = {
   "Spiny": "Колючка",
   "Clawdia": "Клавдия",
   "Sea Dwellers": "Обитатели моря",
-  "Fast on the map, limestone shells": "Быстрые на карте, известковые раковины",
+  "Fast, limestone shells": "Быстрые, известковые раковины",
   "Swimmers": "Пловцы",
-  "+2 Leader move points a day": "+2 очка хода Вожака в день",
+  "+{move} Leader move points a day": "+{move} очка хода Вожака в день|+{move} очка хода Вожака в день|+{move} очков хода Вожака в день",
   "Marina": "Марина",
   "Finn": "Плавник",
   "Pearl": "Жемчужина",
@@ -210,9 +216,9 @@ const TEXT_RU = {
   "Nautila": "Наутила",
   "Urchin": "Ёжик",
   "Microworld": "Микромир",
-  "A swarm: cheap, many, no need for planet O₂": "Рой: дёшево, много, кислород планеты не нужен",
+  "A cheap swarm, needs no O₂": "Дешёвый рой, O₂ не нужен",
   "Division": "Деление",
-  "each round, stacks of levels 1–2 bring back 10 % of those they lost": "каждый раунд отряды уровней 1–2 возвращают 10 % своих погибших",
+  "levels {tiers} win back {regrow} % of the lost each round": "уровни {tiers} каждый раунд возвращают {regrow} % погибших",
   "Cilia": "Реснитка",
   "Flagella": "Жгутик",
   "Vacuola": "Вакуоля",
@@ -436,7 +442,7 @@ const TEXT_RU = {
   "Giant Endoceras": "Эндоцерас гигантский",
   "Its shell was longer than 3 m: one of the largest predators of the Ordovician.": "Его раковина была длиннее 3 м: один из самых больших хищников ордовика.",
   "Bacterium": "Бактерия",
-  "Bacteria are decomposers: they break down dead matter, so its atoms can feed new life.": "Бактерии — разрушители: они разлагают мёртвое, и его атомы снова кормят новую жизнь.",
+  "Bacteria are decomposers: they break down dead matter, so its atoms can feed new life.": "Бактерии — редуценты: они разлагают мёртвое, и его атомы снова кормят новую жизнь.",
   "Sulfur bacterium": "Серобактерия",
   "At black smokers it makes sugar from hydrogen sulfide and gives off sulfuric acid.": "У чёрных курильщиков делает сахар из сероводорода и выделяет серную кислоту.",
   "Chlamydomonas": "Хламидомонада",
@@ -556,7 +562,7 @@ const TEXT_RU = {
   "Assemble the {mol} blueprint: it opens the {b}.": "Собери молекулу по чертежу «{mol}»: она откроет «{b}».",
   "Assemble": "Собрать", // context: a button that assembles a molecule from its blueprint
   "Next: the {b}.": "Дальше: «{b}».",
-  "Hire {n} {unit}.": "Найми: {unit} × {n}.",
+  "Hire: {unit} × {n}.": "Найми: {unit} × {n}.",
   "Find the {mol} blueprint: it opens the {b}.": "Найди чертёж «{mol}»: он откроет «{b}».",
   "End the day: the colony makes its molecules overnight.": "Закончи день: за ночь колония сделает молекулы.",
   "{b} idle: no {atoms}.": "«{b}» стоит: нет {atoms}.",
@@ -700,7 +706,7 @@ const TEXT_RU = {
   "{name}: done.": "{name}: готово.",
   "{name}: now tap a free hex.": "{name}: теперь нажми на свободную клетку.",
   "food chain link {n}": "звено пищевой цепи {n}",
-  "decomposer": "разлагатель", // context: a creature that eats dead matter, shown instead of its food chain link
+  "decomposer": "редуцент", // context: a creature that eats dead matter, shown instead of its food chain link
   "Attack {a} · Defence {d} · Speed {s}": "Атака {a} · Защита {d} · Скорость {s}",
   "acidic body": "кислое тело",
   "neutral body": "нейтральное тело",
@@ -1080,16 +1086,16 @@ const TEXT_RU = {
   "A virus is far smaller than a cell and not alive on its own. It gets into a cell and makes the cell build new viruses.": "Вирус гораздо меньше клетки и сам по себе не живой. Он проникает в клетку и заставляет её строить новые вирусы.",
   "A virus is genes in a coat of protein. Bacteriophages attack only bacteria: they inject their DNA, and the bacterium bursts with new viruses.": "Вирус — это гены в оболочке из белка. Бактериофаги нападают только на бактерии: они впрыскивают свою ДНК, и бактерия лопается, полная новых вирусов.",
   "A bacteriophage hits Microworld creatures × {virus}.": "Бактериофаг бьёт существ Микромира × {virus}.",
-  "Decomposers": "Разрушители",
-  "Decomposers are bacteria and fungi that break down dead plants and animals. Their atoms go back into the water and soil.": "Разрушители — это бактерии и грибы, которые разлагают мёртвые растения и животных. Их атомы возвращаются в воду и почву.",
-  "Without decomposers dead bodies would pile up, and the carbon and nitrogen in them would never feed new life.": "Без разрушителей мёртвые тела копились бы, и углерод и азот из них никогда не накормили бы новую жизнь.",
+  "Decomposers": "Редуценты", // context: the school term (bacteria and fungi that break down the dead), the atlas card
+  "Decomposers are bacteria and fungi that break down dead plants and animals. Their atoms go back into the water and soil.": "Редуценты — это бактерии и грибы, которые разлагают мёртвые растения и животных. Их атомы возвращаются в воду и почву.",
+  "Without decomposers dead bodies would pile up, and the carbon and nitrogen in them would never feed new life.": "Без редуцентов мёртвые тела копились бы, и углерод и азот из них никогда не накормили бы новую жизнь.",
   "When bacteria of your army live through a won battle, the Marine Snow gives × {decomp} atoms.": "Если бактерии твоей армии пережили выигранный бой, Морской снег даёт × {decomp} атомов.",
   "Chemosynthesis": "Хемосинтез",
   "Some bacteria make sugar without light. At the black smokers they take energy from hydrogen sulfide in the hot water.": "Некоторые бактерии делают сахар без света. У чёрных курильщиков они берут энергию из сероводорода в горячей воде.",
   "Whole communities of tube worms and clams live on these bacteria at the dark bottom of the ocean, far from the sun.": "Целые сообщества трубчатых червей и моллюсков живут за счёт этих бактерий на тёмном дне океана, далеко от солнца.",
   "Vent Bacteria in a settlement at the Black Smokers make Sugar from carbon without light. Sulfur bacteria live the same way.": "Бактерии курильщика в поселении у Чёрных курильщиков делают сахар из углерода без света. Серобактерии живут так же.",
   "A virus is not alive on its own: it gets into a cell and makes it build new viruses.": "Вирус сам по себе не живой: он проникает в клетку и заставляет её строить новые вирусы.",
-  "Bacteria are decomposers: they break down the dead, and more of their atoms come back.": "Бактерии — разрушители: они разлагают погибших, и их атомов возвращается больше.",
+  "Bacteria are decomposers: they break down the dead, and more of their atoms come back.": "Бактерии — редуценты: они разлагают погибших, и их атомов возвращается больше.",
   "your bacteria broke it down: × {x}": "твои бактерии разложили его: × {x}",
   "a cyst cannot be harmed": "циста неуязвима",
   "{k}: not passed yet": "{k}: ещё не пройдена"

@@ -3,29 +3,30 @@
 // Kingdoms of Life — the kingdoms of life and their Leaders' instincts (spec/kingdoms.md › Kingdoms, spec/battle.md ›
 // The Leader's instincts). A kingdom has its trait (one number per effect), the three instincts it opens at Leader
 // levels 1, 3 and 6, a flag colour and emblem for the map, and the Leader names (proper names, shown through tr() so a
-// language may spell them its own way). `chapter` is when the kingdom appears; only chapter 1's are playable in the
+// language may spell them its own way). A trait's text is one short line of the start screen's card, its numbers
+// filled from the trait ({shot}, {move}, {regrow}, {tiers}: ui/start.js). `chapter` is when the kingdom appears; only chapter 1's are playable in the
 // prototype (PLAYABLE_KINGDOMS in constants.js). Instinct numbers are a draft for session 4 (sim/instincts.js).
 // Used by sim/state.js (names, trait), sim/path.js (the Swimmers' move points), render/, the start screen and the cards.
 
 const KINGDOMS = {
   arthropods: {
     name: 'Arthropods', chapter: 1, color: '#ff7a3d', emblem: 'trilobite',
-    trait: { name: 'Chitin', text: '−20 % damage from shots', shotDamage: 0.8 },
+    trait: { name: 'Chitin', text: '−{shot} % damage from shots', shotDamage: 0.8 },
     style: 'Tough, a lot of armour',
     instincts: ['rollUp', 'moult', 'ambush'],
     leaderNames: ['Carapax', 'Pincer', 'Antenna', 'Segmenta', 'Chitina', 'Mandible', 'Spiny', 'Clawdia']
   },
   sea: {
     name: 'Sea Dwellers', chapter: 1, color: '#ffd54a', emblem: 'shell',
-    trait: { name: 'Swimmers', text: '+2 Leader move points a day', leaderMove: 2 },
-    style: 'Fast on the map, limestone shells',
+    trait: { name: 'Swimmers', text: '+{move} Leader move points a day', leaderMove: 2 },
+    style: 'Fast, limestone shells',
     instincts: ['siltCloud', 'shoal', 'jetDash'],
     leaderNames: ['Marina', 'Finn', 'Pearl', 'Coral', 'Tentacla', 'Bubbles', 'Nautila', 'Urchin']
   },
   micro: {
     name: 'Microworld', chapter: 1, color: '#c77dff', emblem: 'cell',
-    trait: { name: 'Division', text: 'each round, stacks of levels 1–2 bring back 10 % of those they lost', regrowTiers: [1, 2], regrow: 0.1 },
-    style: 'A swarm: cheap, many, no need for planet O₂',
+    trait: { name: 'Division', text: 'levels {tiers} win back {regrow} % of the lost each round', regrowTiers: [1, 2], regrow: 0.1 },
+    style: 'A cheap swarm, needs no O₂',
     instincts: ['growthBurst', 'cyst', 'acidBurst'],
     leaderNames: ['Cilia', 'Flagella', 'Vacuola', 'Plasma', 'Spora', 'Nucleo', 'Mitto', 'Ribo']
   },

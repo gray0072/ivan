@@ -76,16 +76,25 @@ function canBuild(col, key) {
   const missing = shortOf(cost);
   if (missing) {
     const a = missing.C && !missing.sugar ? 'C' : 'sugar';
-    const go = a === 'C' ? wayToAtom('C', col).go : sugarWay(col);
+    let go = a === 'C' ? wayToAtom('C', col).go : sugarWay(col, key);
+    // the Colony Centre short of C: its own C comes every day (never a way out that leads back to itself)
+    if (go && go.kind === 'build' && go.key === key) go = { kind: 'endDay' };
     return refuse('Needs {cost}: short of {missing}.', { cost, missing }, { missing, go, level: lvl, cost });
   }
   return { ok: true, level: lvl, cost };
 }
 
-// where more sugar comes from: the Algae Garden (build or raise it), else the Exchange
-function sugarWay(col) {
+// where more sugar comes from: the Exchange; the Algae Garden to build, or to raise when the Colony Centre allows it
+// (never for the garden or the centre themselves: that way would lead back); else the night, when the garden makes it.
+// The same for Protein and the Protein Factory. A way out never leads in a circle (tools/newbie-check.js).
+function sugarWay(col, forKey) { return moleculeWay(col, 'garden', forKey); }
+function proteinWay(col, forKey) { return moleculeWay(col, 'protein', forKey); }
+function moleculeWay(col, maker, forKey) {
   if (col.b.exchange) return { kind: 'exchange' };
-  return { kind: 'build', key: 'garden' };
+  if (!col.b[maker]) return { kind: 'build', key: maker };
+  const next = (col.b[maker] || 0) + 1;
+  if (forKey !== maker && forKey !== 'centre' && next <= BUILDINGS[maker].levels.length && next <= (col.b.centre || 1)) return { kind: 'build', key: maker };
+  return { kind: 'endDay' };
 }
 
 function build(col, key) {
@@ -142,7 +151,7 @@ function canHire(col, tier, n, variant) {
   const cost = unitCost(u, n), missing = shortOf(cost);
   if (missing) {
     const one = unitCost(u, 1), m1 = shortOf(one);
-    return refuse('One {unit} costs {cost}: short of {missing}.', { unit: u, cost: one, missing: m1 || missing }, { missing: m1 || missing, go: missing.protein ? { kind: 'build', key: 'protein' } : sugarWay(col) });
+    return refuse('One {unit} costs {cost}: short of {missing}.', { unit: u, cost: one, missing: m1 || missing }, { missing: m1 || missing, go: missing.protein ? proteinWay(col) : sugarWay(col) });
   }
   return { ok: true, u, v, n, cost, to: hireTarget(col, u, v) };
 }
@@ -241,7 +250,7 @@ function canHireLeader(col) {
   if (!col.b.incubator) return refuse('Build the {b} first.', { b: 'incubator' }, { go: { kind: 'build', key: 'incubator' } });
   if (G.leaders.length >= LEADERS_MAX) return refuse('You already have {n} Leaders: that is the most in a chapter.', { n: LEADERS_MAX });
   const missing = shortOf(LEADER_HIRE);
-  if (missing) return refuse('Needs {cost}: short of {missing}.', { cost: LEADER_HIRE, missing }, { missing, go: missing.protein ? { kind: 'build', key: 'protein' } : sugarWay(col) });
+  if (missing) return refuse('Needs {cost}: short of {missing}.', { cost: LEADER_HIRE, missing }, { missing, go: missing.protein ? proteinWay(col) : sugarWay(col) });
   return { ok: true, cost: LEADER_HIRE };
 }
 function hireLeader(col) {

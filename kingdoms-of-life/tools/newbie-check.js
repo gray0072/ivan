@@ -1,0 +1,260 @@
+#!/usr/bin/env node
+'use strict';
+
+// Kingdoms of Life — a newcomer's first two weeks, headless (docs/game-ui.md rules 4, 5, 10, 14; the playtest lessons of
+// sky-hub/tools/newbie-check.js). For each kingdom on Medium a newcomer plays days 1–14 doing only what the game tells:
+// the tutorial's line (ui/mentor.js Mentor.tutTarget), the capital's best action (ui/colony.js ColonyUI.best) and,
+// after the tutorial, the nearest find it can see (a source, a blueprint, Marine Snow, a fossil), fighting only what
+// the battle card calls "Expected: victory". It checks:
+//   1. the first best action of a new game is valid and leads to its place (its button builds, or its way out opens
+//      a blueprint that can be assembled);
+//   2. every refusal met on days 1–7 (building, hiring, assembling, evolving, fighting) has a way out (`go`), and the
+//      way out works when followed (a path to the tile, a building that can be built or whose own refusal leads on,
+//      a blueprint known, the Exchange built …) — a chain of at most 4 steps, no loop;
+//   3. Space / Enter never spend: the windows the newcomer sees (the capital, the Blueprint Book, the assembly
+//      screen, a battle's card, the result, a source's card, the menu, the Nest's Evolution) are rendered and their
+//      [data-default] button is a safe one (Back, Close, OK, Continue …; tools/ui-check.js reads the same in the code);
+//   4. the tutorial's line always names an act that can be done now (assemble: the atoms are there; build: it can be
+//      built; go: move points left and a way there; else it says "press End day");
+//   5. no dead end: never more than DEAD_DAYS days in a row in the first two weeks with nothing to do but End day
+//      (nothing to build, hire, assemble or evolve, and no find or sure battle within reach).
+// Prints each failure ("FAIL …"), the newcomer's days with --log, a count; exits 1 on a failure.
+//
+//   node kingdoms-of-life/tools/newbie-check.js [--log] [--seed N]
+// Run it after changing the tutorial (data/hints.js, ui/mentor.js), the capital's best action (ui/colony.js), a
+// refusal or its way out (sim/), the start (constants.js START_*, data/maps/ch1.js) or a window's default button.
+
+const load = require('./sim-load');
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const LOG = process.argv.includes('--log');
+const SEED = +((process.argv[process.argv.indexOf('--seed') + 1]) || 3) || 3;
+const DAYS = 14, REFUSAL_DAYS = 7, DEAD_DAYS = 2;
+
+// the ui files that make the texts and the windows' HTML, over stubs of the DOM and the drawing (no browser)
+const UI_FILES = ['core/settings.js', 'ui/text.js', 'ui/windows.js', 'ui/mentor.js', 'ui/cards.js', 'ui/colony.js', 'ui/evolution.js',
+  'ui/blueprints.js', 'ui/assembly.js', 'ui/atlas.js', 'ui/results.js', 'ui/battle.js'];
+function withUi() {
+  const ctx = load();
+  vm.runInContext(`
+    var stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : k === 'then' ? undefined : stub, apply: () => stub });
+    var el = { hidden: true, style: {}, classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } }, dataset: {},
+      querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, appendChild() {}, getBoundingClientRect: () => ({ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }), children: [] };
+    var document = { getElementById: () => el, querySelector: () => null, querySelectorAll: () => [], createElement: () => el, documentElement: {}, addEventListener() {} };
+    var window = { devicePixelRatio: 1, innerWidth: 873, innerHeight: 393, addEventListener() {} };
+    var performance = { now: () => Date.now() };
+    var setTimeout = () => 0, clearTimeout = () => {}, setInterval = () => 0, clearInterval = () => {};
+    var Art = stub, Render = stub, Camera = stub, BattleRender = stub, HUD = stub, Play = stub, Start = stub, Icons = stub;
+    var isCoarsePointer = false;
+  `, ctx);
+  for (const f of UI_FILES) vm.runInContext(fs.readFileSync(path.join(load.root, f), 'utf8'), ctx, { filename: f });
+  return ctx;
+}
+
+let fails = 0, oks = 0;
+const failed = new Set();
+function check(ok, what) {
+  if (ok) { oks++; return; }
+  if (failed.has(what)) return;   // the same failure on a later day is not printed again
+  failed.add(what); fails++; console.log('FAIL ' + what);
+}
+
+// the body of one kingdom's run, inside the game's context (its globals are the game's: the function is sent as source)
+function newbie(opt) {
+  const { DAYS, REFUSAL_DAYS, DEAD_DAYS } = opt;
+  const out = { fails: [], log: [], oks: 0 };
+  const seenFail = new Set();
+  // a failure is printed once, with the first day it was met
+  const ok = (c, what) => { if (c) { out.oks++; return; } if (seenFail.has(what)) return; seenFail.add(what); out.fails.push(what + ' (day ' + G.day + ')'); };
+  const why = (r) => plain(Txt.why(r));
+  const say = (s) => out.log.push('d' + G.day + ' ' + s);
+  I18N.set('en');
+  Settings.set('hints', true);
+  newGame({ kingdom: opt.kingdom, difficulty: 'medium', seed: opt.seed });
+  G.mentor = 'ada';
+  const col = capital(), L = () => selLeader();
+  const plain = (h) => String(h).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+  const sureWin = (n) => { if (!L().army.some((s) => s.n > 0)) return false; const e = battleEstimate(L(), n); return e.wins === e.runs; };
+
+  // ── 3. the safe default of a window ──
+  const SAFE = new Set(['close', 'ok', 'cont', 'result', 'earth', 'play']);
+  function defaults(name, data) {
+    let v = null;
+    try { v = UI.views[name](data || {}); } catch (e) { ok(false, opt.kingdom + ': the view ' + name + ' throws in Node: ' + e.message); return; }
+    if (!v) return;
+    for (const m of v.html.matchAll(/<button[^>]*data-default[^>]*>/g)) {
+      const act = (m[0].match(/data-act="(\w+)"/) || [])[1];
+      ok(SAFE.has(act), opt.kingdom + ': Space / Enter in the ' + name + ' window would press "' + act + '"');
+    }
+  }
+
+  // ── 2. a way out works when followed ──
+  function followGo(go, depth, seen) {
+    if (!go) return 'no way out';
+    const key = JSON.stringify(go);
+    if (seen.includes(key)) return 'a loop: ' + seen.concat(key).join(' → ');
+    if (depth > 4) return 'too long: ' + seen.concat(key).join(' → ');
+    const next = (r) => (r.ok ? null : r.go ? followGo(r.go, depth + 1, seen.concat(key)) : r.lock === 'era' || r.done || r.top || unexplored(r) ? null : 'its refusal "' + why(r) + '" has no way out');
+    switch (go.kind) {
+      case 'tile': return pathToward(L(), go.x, go.y) || Math.max(Math.abs(L().x - go.x), Math.abs(L().y - go.y)) <= 1 ? null : 'no path to (' + go.x + ', ' + go.y + '), not even towards it';
+      case 'build': return BUILDINGS[go.key] ? next(canBuild(col, go.key)) : 'unknown building ' + go.key;
+      case 'blueprint': return G.bp.known.includes(go.id) ? next(canAssemble(go.id)) : 'the blueprint ' + go.id + ' is not known';
+      case 'exchange': return col.b.exchange ? null : next(canBuild(col, 'exchange'));
+      case 'evolve': return G.colonies.some((c) => c.b['nest' + go.tier]) ? null : 'the Nest ' + go.tier + ' is not built';
+      case 'colony': return G.colonies.length ? null : 'no colony';
+      case 'leader': case 'endDay': case 'survival': case 'book': return null;
+      default: return 'unknown kind ' + go.kind;
+    }
+  }
+  // a refusal whose way is to explore: its blueprint or source is not seen yet (the text says "explore the map")
+  const unexplored = (r) => !r.go && /explore the map/i.test(r.why + ' ' + (r.way ? r.way.why : ''));
+  // the refusals a newcomer meets today, each with its way out followed
+  function refusals() {
+    const list = [];
+    for (const k in BUILDINGS) { const r = canBuild(col, k); if (!r.ok && !r.top && !/settlement|Only in the|only in a settlement|too dark/.test(r.why)) list.push(['build ' + k, r]); }
+    for (let t = 1; t <= 5; t++) if (col.b['nest' + t]) { const r = canHire(col, t, 1); if (!r.ok) list.push(['hire level ' + t, r]); }
+    for (const id of G.bp.known) { const r = canAssemble(id); if (!r.ok && !r.done) list.push(['assemble ' + id, r]); }
+    for (let t = 1; t <= 5; t++) for (const kind of EVO_KINDS) { const r = canEvolve(t, kind); if (!r.ok && !r.done && r.lock !== 'era' && G.colonies.some((c) => c.b['nest' + t])) list.push(['evolve ' + t + ' ' + kind, r]); }
+    for (const n of G.neutrals) if (isSeen(n.x, n.y) && !n.hunter) { const r = canFight(L(), n); if (!r.ok && r.why !== 'Go next to it first.') list.push(['fight ' + n.id, r]); }
+    for (const [what, r] of list) {
+      const w = r.go ? followGo(r.go, 0, []) : unexplored(r) ? null : 'no way out';
+      ok(!w, opt.kingdom + ': ' + what + ' refused ("' + why(r) + '"): ' + w);
+    }
+  }
+
+  // ── 4. the tutorial's line names an act that can be done ──
+  function tutorialLine() {
+    const t = Mentor.tutTarget();
+    if (!t) return null;
+    const l = L(), says = t.text;
+    if (t.dom === '#endDay') { ok(l.mp < 1 || col.builtDay === G.day, opt.kingdom + ': the tutorial says "' + says + '" while the act can be done'); return t; }
+    if (t.step === 'glucose' || t.step === 'asmGlycine') { const mol = t.step === 'glucose' ? 'glucose' : 'glycine'; const r = canAssemble(mol); ok(r.ok, opt.kingdom + ': the tutorial says "' + says + '" but ' + (r.ok ? '' : why(r))); }
+    else if (t.step === 'garden' || t.step === 'protein') { const r = canBuild(col, t.step); ok(r.ok, opt.kingdom + ': the tutorial says "' + says + '" but ' + (r.ok ? '' : why(r))); }
+    else if (t.tile) { ok(l.mp >= 1 && pathToward(l, t.tile.x, t.tile.y), opt.kingdom + ': the tutorial says "' + says + '" but there is no way to (' + t.tile.x + ', ' + t.tile.y + '), not even towards it'); }
+    return t;
+  }
+  const nearPath = (tile) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && findPath(L(), tile.x + dx, tile.y + dy)) return true; return false; };
+
+  // ── the newcomer's hands ──
+  // walk towards a tile; a neutral met is fought when its card says "Expected: victory", else the walk stops
+  // (a place behind the fog: towards it, as the card's "Swim that way" does; a place whose guard's card said "no" is
+  // left alone for a few days, as a child would)
+  const blocked = {};
+  const isBlocked = (x, y) => (blocked[x + ',' + y] || 0) > G.day;
+  function walkTo(x, y) {
+    const l = L(), t = pathToward(l, x, y);
+    if (!t || !planPath(l, t.x, t.y)) return 'noway';
+    for (let i = 0; i < 60; i++) {
+      const r = moveStep(l);
+      if (!r.ok) return r.tired ? 'tired' : 'noway';
+      const n = zoneAt(l.x, l.y);
+      if (n) {
+        if (fleesFrom(n, l)) { letFlee(n); say('the ' + n.id + ' swam away'); }
+        else if (sureWin(n) && canFight(l, n).ok) { defaults('fight', { n }); startBattle(l, n); const res = quickResolve(); say((res.won ? 'beat ' : 'LOST to ') + n.id); defaults('battleResult', { res, quick: true }); }
+        else { say('stopped by ' + n.id + ' on the way to (' + x + ', ' + y + '), army ' + armyCount(l.army)); blocked[x + ',' + y] = G.day + 3; return 'blocked'; }
+      }
+      if (!l.plan) return 'there';
+      if (r.stop) { if (!planPath(l, l.plan.x, l.plan.y)) return 'there'; }
+    }
+    return 'tired';
+  }
+  function assembleNow(mol) { const r = canAssemble(mol); if (!r.ok) return false; defaults('blueprint', { mol }); const a = assemble(mol, asmSolve(mol)); if (a.ok) say('assembled ' + mol); return a.ok; }
+  // the capital's best action, done once → true when something was done
+  function doBest() {
+    const b = ColonyUI.best(col);
+    if (b.act === 'build') { const r = build(col, b.key); if (r.ok) say('built ' + b.key); return r.ok; }
+    if (b.act === 'hire') { const r = hire(col, b.tier, b.n); if (r.ok) say('hired ' + r.n + ' ' + r.u); return r.ok; }
+    if (b.act === 'evolve') { const r = canEvolve(b.tier, 'env').ok ? evolve(b.tier, 'env') : evolve(b.tier, 'combat'); if (r.ok) say('evolved ' + b.tier); return r.ok; }
+    if (b.go && b.go.kind === 'blueprint') return assembleNow(b.go.id);
+    if (b.go && b.go.kind === 'build') { const r = build(col, b.go.key); if (r.ok) say('built ' + b.go.key); return r.ok; }
+    if (b.go && b.go.kind === 'tile' && L().mp >= 1 && clearWay(b.go.x, b.go.y, guardOf(objectAt(b.go.x, b.go.y)))) return walkTo(b.go.x, b.go.y) !== 'noway';
+    return false;
+  }
+  // a way there (or towards it) with no neutral's zone on it that would stop the Leader (g: the goal's own guard)
+  function clearWay(x, y, g) {
+    if (isBlocked(x, y)) return false;
+    const l = L(), t = pathToward(l, x, y);
+    return !!t && t.path.steps.every((s) => { const z = zoneAt(s.x, s.y); return !z || z === g || fleesFrom(z, l) || sureWin(z); });
+  }
+  // the nearest find the newcomer sees and can reach (after the tutorial: exploring)
+  function nearestFind() {
+    let best = null, bd = Infinity;
+    const l = L();
+    for (const o of G.objects) {
+      if (!isSeen(o.x, o.y)) continue;
+      const want = (o.t === 'source' && o.owner !== 'player') || o.t === 'blueprint' || o.t === 'snow' || o.t === 'fossil';
+      if (!want) continue;
+      const g = guardOf(o);
+      if (g && !sureWin(g) && !fleesFrom(g, l)) continue;
+      const d = Math.max(Math.abs(o.x - l.x), Math.abs(o.y - l.y));
+      if (d < bd && clearWay(g ? g.x : o.x, g ? g.y : o.y, g)) { bd = d; best = o; }
+    }
+    return best;
+  }
+  // 5. what can be done now, besides End day
+  function canDoSomething() {
+    for (const k in BUILDINGS) if (canBuild(col, k).ok) return 'build ' + k;
+    for (let t = 1; t <= 5; t++) if (col.b['nest' + t] && canHire(col, t, 1).ok) return 'hire ' + t;
+    for (const id of G.bp.known) if (canAssemble(id).ok && (MOLECULES[id].kind !== 'building' || !G.bp.assembled.includes(id))) return 'assemble ' + id;
+    for (let t = 1; t <= 5; t++) for (const kind of EVO_KINDS) if (canEvolve(t, kind).ok) return 'evolve ' + t;
+    const f = nearestFind();
+    if (f) return 'go to ' + (f.id || f.t);
+    return null;
+  }
+
+  // ── 1. the first best action ──
+  const b0 = ColonyUI.best(col);
+  defaults('colony', { col });
+  ok(b0.act || b0.go, opt.kingdom + ': the first best action has a button (' + plain(b0.text) + ')');
+  if (b0.go) ok(!followGo(b0.go, 0, []) && (b0.go.kind !== 'blueprint' || canAssemble(b0.go.id).ok), opt.kingdom + ': the first best action leads to its place (' + JSON.stringify(b0.go) + ': ' + followGo(b0.go, 0, []) + ')');
+  if (b0.act === 'build') ok(canBuild(col, b0.key).ok, opt.kingdom + ': the first best action builds ' + b0.key);
+  const t0 = Mentor.tutTarget();
+  ok(t0 && t0.step === 'glucose', opt.kingdom + ': the tutorial starts with glucose');
+  ok(UI.views.blueprint && UI.views.book, opt.kingdom + ': the tutorial\'s windows exist');
+  defaults('book', {});
+  defaults('menu', {});
+
+  // ── the days ──
+  let dead = 0, deadMax = 0;
+  for (let day = 1; day <= DAYS && !G.result; day++) {
+    const atStart = canDoSomething();
+    if (atStart) dead = 0; else { dead++; deadMax = Math.max(deadMax, dead); say('nothing to do but End day'); }
+    if (G.day <= REFUSAL_DAYS) refusals();
+    for (let k = 0; k < 8; k++) {
+      const t = tutorialLine();
+      let done = false;
+      if (t && t.dom === '#endDay') break;
+      if (t && t.tile && L().mp < 1) break;
+      if (t && (t.step === 'glucose' || t.step === 'asmGlycine')) done = assembleNow(t.step === 'glucose' ? 'glucose' : 'glycine');
+      else if (t && (t.step === 'garden' || t.step === 'protein')) { const r = build(col, t.step); if (r.ok) say('built ' + t.step); done = r.ok; }
+      else if (t && t.tile) { if (L().mp >= 1) { const w = walkTo(t.tile.x, t.tile.y); done = w === 'there' || w === 'tired'; } }
+      if (!done) done = doBest();
+      if (!done && !t && L().mp >= 1) { const f = nearestFind(); if (f) { const g = guardOf(f), to = g || f; const w = walkTo(to.x, to.y); done = w !== 'noway' && w !== 'blocked'; } }
+      if (!done) break;
+      if (col.builtDay === G.day && k > 4) break;
+    }
+    // a find picked up today opens its window: the newcomer looks at it
+    if (G.day === 1) { defaults('object', { obj: objectById('srcLime') }); defaults('colony', { col }); }
+    if (G.colonies.some((c) => c.b.nest1)) defaults('evolve', { tier: 1 });
+    // the Leader goes home when it has nothing to walk to, or a small army (the hired creatures join it there)
+    if (L().mp >= 1 && (!nearestFind() || armyCount(L().army) < 15) && (L().x !== col.x || L().y !== col.y)) walkTo(col.x, col.y);
+    if (L().x === col.x && L().y === col.y) for (let i = col.garrison.length - 1; i >= 0; i--) transfer(col, L(), 'toArmy', i);
+    endDay();
+  }
+  ok(deadMax <= DEAD_DAYS, opt.kingdom + ': ' + deadMax + ' days in a row with nothing to do but End day (at most ' + DEAD_DAYS + ')');
+  out.summary = opt.kingdom + ': day ' + G.day + ', built ' + Object.keys(col.b).filter((k) => col.b[k]).join(' ') + ', blueprints ' + G.bp.assembled.join(' ') +
+    ', sources ' + G.objects.filter((o) => o.t === 'source' && o.owner === 'player').length + ', army ' + armyCount(L().army) + ', most days with nothing to do ' + deadMax;
+  return out;
+}
+
+for (const kingdom of ['arthropods', 'sea', 'micro']) {
+  const ctx = withUi();
+  ctx.opt = { kingdom, seed: SEED, DAYS, REFUSAL_DAYS, DEAD_DAYS };
+  let r;
+  try { r = vm.runInContext('(' + newbie.toString() + ')(opt)', ctx, { filename: 'newbie' }); } catch (e) { check(false, kingdom + ': the run threw: ' + (e.stack || e).toString().split('\n').slice(0, 3).join(' | ')); continue; }
+  oks += r.oks;
+  for (const f of r.fails) check(false, f);
+  if (LOG) for (const l of r.log) console.log('  ' + kingdom + ' ' + l);
+  console.log('  ' + r.summary);
+}
+console.log('newbie-check: ' + oks + ' ok' + (fails ? ', ' + fails + ' FAILED' : ''));
+process.exit(fails ? 1 : 0);
