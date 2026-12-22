@@ -8,6 +8,7 @@
 - A chapter's map is made by hand in `data/maps/ch1.js`: a text grid (one biome letter per tile) and a list of objects with coordinates. A map generator is needed only for free play, later.
 - **Fog of war.** Open is what a Leader has seen: a sight radius of 4 tiles (`LEADER_SIGHT`); the molecule Vitamin A increases it. What is open stays open.
 - **Path.** A tap on a tile draws the path with arrows. The green part is what the Leader walks today, the grey part tomorrow. Next to it is the number of move points it costs. A second tap — go. The Leader stops if something new comes into view on the way.
+- **The path rule (session 7a, as in HMM3).** A tile with an object or a colony on it is entered only as the path's last tile: the path goes round every other object, and only the object at the end is visited (picked up, fought, entered). A neutral is fought from a free tile next to it, as before. When the only way leads through an object, there is no path: visit the object first. Hunters already went round objects and colonies (`hunterFree`) and are not changed; `tools/map-check.js` checks that every neutral has a free reachable tile next to it.
 - The move cost of each biome and the penalties for conditions a stack does not tolerate are in [world.md](world.md) and [evolution.md](evolution.md).
 
 ## Day and week
@@ -21,7 +22,8 @@
 - **Why "Leader" and not "alpha":** an alpha is the top animal in a pack, the one with the first right to food and to breed. A Leader is the one who leads. This is more exact: a Leader leads the kingdom to new places.
 - A Leader is a large individual of its kingdom, with a portrait and a random name from the kingdom's list (`data/kingdoms.js`).
 - **Stats:** **Attack** and **Defence** are added to the creatures' stats in battle; **Instinct** is the strength of instincts; **Move** is move points a day.
-- **Army:** up to 5 stacks (`ARMY_SLOTS`). A stack is a number of creatures of one form and one variant.
+- **Army:** up to 5 stacks (`ARMY_SLOTS`). A stack is a number of creatures of one form and one variant. Two stacks of the same kind may stand side by side.
+- **Splitting and merging (session 7a, as in HMM3).** The Leader card shows the army as 5 slots. Tap a stack, then: tap another slot to move it there (onto a free slot: it moves; onto a stack of the same form and variant: they merge; onto another kind: they swap), or press **Split** and choose with a slider how many go to a free slot (−, +, Half, Max). A Leader keeps at least one creature.
 - **Experience** comes from battles and from Fossil objects. At a new level one stat grows by +1, and the player chooses one of two skills: a new one or the next level of one already taken.
 - **Instincts:** the 3 instincts of the kingdom open at levels 1, 3 and 6 ([battle.md](battle.md)).
 - **Molecules:** 4 slots for artifact molecules ([molecules.md](molecules.md)).
@@ -44,7 +46,16 @@ Six skills, three levels each (I / II / III). Fewer than in HMM, so the choice a
 
 ## Capital
 
-The colony screen follows the rules of [docs/game-ui.md](../../docs/game-ui.md). At the top is the best action now ("Hire 12 trilobites", "Assemble the glycine blueprint: opens the Protein Factory"). Below are the flow diagram of the processes ([life.md](life.md)) and the buildings that can be built. What is not available is in grey lines at the bottom, with the price and what is missing.
+The colony screen (session 7a) is a town like in HMM3, made for a phone in landscape (873 × 393 first). It follows the rules of [docs/game-ui.md](../../docs/game-ui.md):
+
+- **Top strip:** the colony's name and biome, the stock, and a "Colonies: N" button when there are settlements (it lists them). Under it the advice line: the best action now ("Hire 12 trilobites", "Assemble the glycine blueprint: opens the Protein Factory") with its button; a settlement shows its survival line instead.
+- **The scene:** a drawn underwater picture with three areas: **Resources** (Algae Garden, Vent Bacteria, Protein Factory, Gene Vault, Metabolism Exchange), **Centre** (Colony Centre, Leader Incubator) and **Creatures** (Nests 1–5). Each building has a fixed spot. A built one has its level badge and a short line (what it makes tonight, how many creatures wait); one that can be built now has a dashed outline and a "+" (green when the stock covers it); one that is locked is a dim silhouette with what it needs.
+- **Building cards.** A tap on a building opens its card in place of the scene, with "← Colony" to go back (one window at a time):
+  - a **Nest**: the recruit box like in HMM3 (a slider, −, +, Max, the cost, "They go to" the visiting Leader's army or the garrison), Hire, Evolution, and the creature's stats;
+  - a **process building**: tonight's output and its formula ([life.md](life.md)), the next level and what it costs;
+  - the **Colony Centre**: the Build hall, a grid of every building of the colony with its state and price;
+  - the **Metabolism Exchange**: the market; the **Leader Incubator**: a second Leader.
+- **Bottom rows:** the garrison and the visiting Leader, 5 slots each (see "The Leader in a colony").
 
 | Building | What it gives | Opens with |
 |---|---|---|
@@ -57,16 +68,24 @@ The colony screen follows the rules of [docs/game-ui.md](../../docs/game-ui.md).
 | Leader Incubator | a second Leader (20 Sugar + 20 Protein), hatched with no army in the colony (next to it when a Leader stands there) | Colony Centre 2 |
 
 - Buildings cost Sugar + C, mostly C (the numbers are in `data/buildings.js`; level 1 of the garden, the factory and the vault: 5 + 30, 10 + 30, 15 + 50). One building a day per colony.
-- **Hiring** follows rule 13 of game-ui: "Hire all (N)" when the Protein and Sugar cover it, otherwise as many as they cover ("Hire 7"). Creatures go to the army of the Leader standing in the colony (the selected one first), or to the garrison when there is none or its army has no free slot. Levels 4–5 need planet O₂ ("Needs O₂ 12 %, now 11.4 %. Photosynthesis raises oxygen: grow the Algae Garden.").
-- **The garrison:** a Leader standing in the colony moves a whole stack between its army and the garrison with one button (→ / ←); it keeps at least one stack, and each side holds up to 5 stacks.
+- **Hiring** follows rule 13 of game-ui: "Hire all (N)" when the Protein and Sugar cover it, otherwise as many as they cover ("Hire 7"). In the Nest's card the slider picks any number. Creatures go to the army of the Leader standing in the colony (the selected one first; onto a stack of the same kind, or into a free slot), or to the garrison when there is none, when its army has no room, or when the player picks "the garrison". When neither has room the button is grey: "No free slot for … : merge two stacks of the same kind first." Levels 4–5 need planet O₂ ("Needs O₂ 12 %, now 11.4 %. Photosynthesis raises oxygen: grow the Algae Garden.").
+- **The garrison** holds up to 5 stacks, like an army.
+
+### The Leader in a colony (session 7a, as in HMM3)
+
+- **A Leader enters a colony by swimming onto its tile.** Arriving there opens the colony screen with that Leader visiting. A Leader standing in a colony is its visitor: tapping the colony (or the Leader) opens the screen again.
+- **Tapping one's own colony** when the Leader is elsewhere draws the path to it (a toast says so and can open the screen at once); the second tap swims there. With no path the screen opens at once.
+- **The Town button** in the bottom tools (key **C**, by its place on the keyboard, so it works in any layout) opens the colony where the selected Leader stands, else the capital; the "Colonies" button switches to a settlement.
+- **The two rows** at the bottom are the garrison and the visiting Leader's army ("No Leader in the colony" and a button to bring one when there is none). Tap a stack, then a slot in either row: onto a free slot it moves (a stack of more than one creature opens the split dialog: how many move), onto a stack of the same kind they merge, onto another kind they swap. **Split** divides a stack into a free slot of its own row. A Leader keeps at least one creature; a settlement keeps `SETTLE_MIN` creatures that can live there. The Leader's name in its row opens the Leader card.
+- The screen always shows who is visiting and, in a Nest's card, where the hired creatures go.
 - **The capital's garrison** is the creatures that stand in it without a Leader. In the catastrophe the capital is checked like a settlement ([world.md](world.md)).
 
 ## Settlements
 
 - A **settlement site** is marked on the map with an icon. Each biome has 1–2 of them; a neutral usually guards them.
-- **To found a settlement:** the Leader stands on the site and leaves stacks there with at least `SETTLE_MIN` creatures together (8), all of which **can live in this biome**, and pays 10 Sugar. The site's card lists the army's stacks (a stack that cannot live there is grey, "needs ❄"); all that can live there are picked, but the Leader keeps at least one stack. Whole stacks only. If there are no creatures that can live here, the button is grey: "The Cold Sea needs ❄. There are no cold-tolerant creatures in the army — open the variant in the level 1 Nest's Evolution".
+- **To found a settlement:** the Leader stands on the site and leaves stacks there with at least `SETTLE_MIN` creatures together (8), all of which **can live in this biome**, and pays 10 Sugar. The site's card lists the army's stacks (a stack that cannot live there is grey, "needs ❄"); every stack that can live there has a slider (−, +, All / None) for how many stay, and all of them are picked at first, but the Leader keeps at least one creature. Part of a stack can stay (session 7a): the rest goes on with the Leader. If there are no creatures that can live here, the button is grey: "The Cold Sea needs ❄. There are no cold-tolerant creatures in the army — open the variant in the level 1 Nest's Evolution".
 - **A settlement gives:** +10 C a day and one "biome with life" for the chapter's result. It can build one process building that fits its biome (an Algae Garden where there is light; Vent Bacteria at the vents) and a **Nest** of levels 1–2 with half the growth.
-- Any Leader can add stacks to the **garrison** or take them out, but at least `SETTLE_MIN` creatures that can live there stay. The settlement's window is the colony window with its own top line: will it live through the catastrophe, and if not, the way out (Evolution, or hire the right creature).
+- Any Leader can add creatures to the **garrison** or take them out (the rows of the colony screen, whole stacks or a part), but at least `SETTLE_MIN` creatures that can live there stay. The settlement's window is the colony screen with its own top line: will it live through the catastrophe, and if not, the way out (Evolution, or hire the right creature).
 - **A settlement is lost** if a hunter beats its garrison (the battle is resolved by itself, by the auto battle rules) or if fewer than `SETTLE_MIN` creatures are left in it after the catastrophe. The site can be taken again.
 
 ## Map objects (chapter 1)
