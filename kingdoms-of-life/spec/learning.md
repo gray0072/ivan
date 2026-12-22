@@ -55,7 +55,7 @@ In the settings (`kingdomsOfLife.settings.v1`), can be changed at any time:
 - A mentor hint is at most two short sentences. An atlas fact is at most 25 words in the Basic mode.
 - One new word at a time, with a picture at once: "Photosynthesis — this is how algae make sugar from light".
 - Round numbers with a unit ([docs/game-ui.md](../../docs/game-ui.md), rule 8).
-- Science words match the school words in each language. For Swedish (later): *fotosyntes, cellandning, näringskedja, anpassning, partikelmodell, surt, basiskt*.
+- Science words match the school words in each language. For Swedish: *fotosyntes, cellandning, näringskedja, anpassning, partikelmodell, surt, basiskt*.
 
 ## Atlas of Life
 
