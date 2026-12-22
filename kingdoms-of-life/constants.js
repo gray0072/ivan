@@ -6,7 +6,7 @@
 
 // ── save and settings ──
 const SAVE_VERSION = 1;                 // G.v; a save of a newer version is not read
-const SETTINGS_DEFAULTS = { science: 'basic', mentor: null, hints: true };
+const SETTINGS_DEFAULTS = { science: 'basic', mentor: null, hints: true, fillKnown: false };   // fillKnown: "all" of the assembly used once (session 10a)
 const PLAYABLE_KINGDOMS = ['arthropods', 'sea', 'micro'];   // the start screen's choice
 
 // ── difficulty (spec/tech.md › Difficulty); days before the catastrophe and K are per chapter (data/chapters.js) ──
@@ -44,6 +44,7 @@ const ECOLOGY_MOVE_BONUS = 2;           // Ecology III: + move points a day
 const ARMY_SLOTS = 5;                   // stacks in a Leader's army
 const MOLECULE_SLOTS = 4;               // artifact molecules a Leader carries
 const ASM_MAX_SLOTS = 16;               // places to fill on the assembly screen (atoms and blocks; hydrogens go in one tap)
+const ASM_READY_MIN = 16;               // atom places (hydrogens too) from which a molecule comes with its carbon skeleton ready (session 10a)
 const LEADERS_MAX = 2;                  // Leaders per chapter
 const LEADER_START = { level: 1, att: 1, def: 1, ins: 1 };
 const LEADER_EXP = [0, 100, 250, 500, 900, 1400, 2100, 3000, 4200, 6000];   // experience needed for level 1, 2, 3…

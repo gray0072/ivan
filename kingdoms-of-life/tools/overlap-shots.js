@@ -9,7 +9,8 @@
 // its warning on Sugar given for carbon), a Nest's
 // Evolution, a settlement site with part of a stack left, a settlement, the capital with its Leader away, a site that
 // vanishes in the catastrophe (session 7c), a Sunken Carcass's choice, a Tide Pool, the Jellyfish Polyps' hire box, a
-// group that offers to join, a settlement's Shell Wall (session 8a), the Blueprint Book, the assembly screen (Basic, Advanced), the Leader card,
+// group that offers to join, a settlement's Shell Wall (session 8a), the Blueprint Book, the assembly screen (Basic, Advanced; session 10a:
+// the first glucose with its ready part and "all" buttons, an Advanced H with "all"), the Leader card,
 // a battle's confirm card (and a costly victory's), the battle field with an attack preview, a shooter's turn with its
 // aims, a melee attack's side arrows and a side switched (session 7b), a split group with the sea cucumbers and the
 // comfort line, the Shell Wall on the field (session 9b), a battle's result, the week's pop-up, a warning
@@ -125,6 +126,9 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       // ── a new game: the mentor's welcome hint, then the tutorial bar ──
       await ev(`Play.newGame('arthropods', 'medium'); true`);
       await snap('hint', 900);
+      // session 10a: the first glucose — its ready part, the "all" buttons, the pulse and the two-sentence line
+      await ev(`UI.closeAll(); UI.open('blueprint', { mol: 'glucose' }); true`);
+      await snap('asm-first');
       await ev(`UI.closeAll(); true`);
       await snap('tutorial');
       // session 8b: day 1 before the Algae Garden — the Nest card keeps the garden's Sugar (its slider stops short, a
@@ -183,6 +187,9 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await snap('asm-basic');
       await ev(`(() => { Settings.set('science', 'advanced'); UI.open('blueprint', { mol: 'atp' }); Assembly.tapPiece('phosphate'); return true; })()`);
       await snap('asm-advanced');
+      // session 10a: an Advanced H with its bonds and "all" takes the whole row
+      await ev(`(() => { UI.open('blueprint', { mol: 'creatine' }); return true; })()`);
+      await snap('asm-adv-all');
       await ev(`(() => { Settings.set('science', 'basic'); for (const id of ['vitaminA', 'creatine', 'chitin']) { grantMolecule(id); equip(selLeader(), id); } UI.open('leader', { l: selLeader() }); return true; })()`);
       await snap('leader');
       // ── a settlement in the Cold Sea ──

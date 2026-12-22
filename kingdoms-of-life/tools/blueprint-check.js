@@ -8,6 +8,11 @@
 //     does), and again by tapping each place until it holds the right piece (asmCycle); the finished placement holds
 //     exactly the atoms of the formula;
 //   - every wrong piece on every place is refused with an explanation that has a Russian text, and is counted wrong;
+//   - the ready part (session 10a, asmReady / asmStart) in both modes, for the first assembly of the game and a later
+//     one: only big molecules (ASM_READY_MIN atom places) start with one, the ready places hold the right pieces and
+//     never all of them, the Advanced mode never has more ready than the Basic one, "all" fills only the places left
+//     and the rest is finished by the tray (in the Advanced mode by bonds: still one answer); day 1's glucose leaves
+//     at most 2 kinds of pieces and at most 10 places — 1 + 2 taps with "all", 1 + 4 with the double tap;
 //   - assemble() pays exactly the cost, refuses an unfinished placement, a blueprint not found (with where to find it)
 //     and missing atoms (with the way to them), emits `assembled`;
 //   - artifact molecules: on the Leader or in the store, equip / unequip, never two of the same on a Leader, at most
@@ -91,7 +96,41 @@ const out = ctx.run(`(() => {
         }
       });
       if (asmSlotCount(id) > ASM_MAX_SLOTS) err(id + ': ' + asmSlotCount(id) + ' places, more than ' + ASM_MAX_SLOTS);
+
+      // 4. the ready part, first and later
+      const open = L.slots.filter((s) => s.kind !== 'block').length;
+      for (const first of [true, false]) {
+        const K = id + ' ' + mode + (first ? ' first' : ' later');
+        const ready = asmReady(id, mode, first), start = asmStart(id, mode, first), lv = asmReadyLevel(id, mode, first);
+        if ((lv === 'none') !== !ready.length) err(K + ': level ' + lv + ' with ' + ready.length + ' ready places');
+        if (open < ASM_READY_MIN && ready.length) err(K + ': a small molecule (' + open + ' places) comes with ' + ready.length + ' ready');
+        if (ready.length >= L.slots.length) err(K + ': every place is ready');
+        if (ready.some((i) => L.slots[i].kind === 'block')) err(K + ': a whole block comes ready');
+        if (mode === 'advanced' && ready.length > asmReady(id, 'basic', first).length) err(K + ': more ready in Advanced than in Basic');
+        st = asmState(id, start, mode);
+        if (st.correct !== ready.length || st.filled !== ready.length || st.done) err(K + ': the start holds ' + st.correct + ' right of ' + ready.length + ' ready');
+        placed = start.slice();
+        for (const p of L.pieces) {
+          const left = st.left[p.piece] || 0;
+          if (mode === 'advanced' && p.kind === 'atom') {
+            L.slots.forEach((s, i) => { if (s.kind === 'atom' && placed[i] === null && L.pieces.filter((q) => q.kind === 'atom' && ATOMS[q.piece].valence === s.bonds).length === 1 && ATOMS[p.piece].valence === s.bonds) placed[i] = p.piece; });
+            continue;
+          }
+          const f = asmFill(id, placed, p.piece, mode);
+          if (!f.ok) { err(K + ': "all" on ' + p.piece + ' is refused'); continue; }
+          if (f.slots.length !== left) err(K + ': "all" on ' + p.piece + ' fills ' + f.slots.length + ', ' + left + ' are left');
+          if (f.slots.some((i) => ready.includes(i))) err(K + ': "all" fills a ready place');
+          for (const i of f.slots) placed[i] = p.piece;
+        }
+        if (!asmState(id, placed, mode).done) err(K + ': not finished from the ready part');
+      }
     }
+  }
+  // day 1: the first glucose in the Basic mode is short
+  {
+    const st = asmState('glucose', asmStart('glucose', 'basic', true), 'basic');
+    const kinds = Object.keys(st.left).length, places = st.total - st.correct;
+    if (kinds > 2 || places > 10) err('the first glucose leaves ' + places + ' places of ' + kinds + ' kinds (at most 10 of 2)');
   }
 
   // ── assembling and paying ──
@@ -184,4 +223,4 @@ if (out.errors.length) {
   for (const e of out.errors) console.log('  - ' + e);
   process.exit(1);
 }
-console.log('blueprint-check: ok — ' + out.mols + ' blueprints assembled in both modes (tray, tapping the places), ' + out.tried + ' pieces tried on places, paying, artifacts and bonuses');
+console.log('blueprint-check: ok — ' + out.mols + ' blueprints assembled in both modes (tray, tapping the places, from the ready part), ' + out.tried + ' pieces tried on places, paying, artifacts and bonuses');

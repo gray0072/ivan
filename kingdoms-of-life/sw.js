@@ -16,7 +16,7 @@
 // e.g. "/ivan/lift-logic/offline.<version>": every app on the shared origin keeps its own and
 // deletes only its own old ones.
 
-const VERSION = "e3435573659f";
+const VERSION = "3001841480b8";
 // Paths relative to this folder; './' is the page itself, ?v=N as the page links them.
 const FILES = [
   "./",
@@ -30,7 +30,7 @@ const FILES = [
   "art/molecules.js?v=1",
   "art/objects.js?v=2",
   "art/units.js?v=3",
-  "constants.js?v=14",
+  "constants.js?v=15",
   "core/audio.js?v=1",
   "core/cursor.js?v=1",
   "core/events.js?v=1",
@@ -51,8 +51,8 @@ const FILES = [
   "data/hints.js?v=3",
   "data/icons.js?v=5",
   "data/kingdoms.js?v=4",
-  "data/lang-ru.js?v=20",
-  "data/lang-sv.js?v=7",
+  "data/lang-ru.js?v=21",
+  "data/lang-sv.js?v=8",
   "data/maps/ch1.js?v=6",
   "data/mentors.js?v=1",
   "data/molecules.js?v=4",
@@ -74,7 +74,7 @@ const FILES = [
   "sim/atlas.js?v=3",
   "sim/battle.js?v=6",
   "sim/battleai.js?v=1",
-  "sim/blueprints.js?v=1",
+  "sim/blueprints.js?v=2",
   "sim/chapter.js?v=2",
   "sim/cheats.js?v=5",
   "sim/colony.js?v=7",
@@ -94,8 +94,8 @@ const FILES = [
   "sim/save.js?v=2",
   "sim/settlement.js?v=3",
   "sim/state.js?v=9",
-  "styles.css?v=20",
-  "ui/assembly.js?v=3",
+  "styles.css?v=21",
+  "ui/assembly.js?v=4",
   "ui/atlas.js?v=7",
   "ui/battle.js?v=11",
   "ui/blueprints.js?v=1",

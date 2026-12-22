@@ -14,6 +14,8 @@
 //     as many bonds (its valence) as the place shows — both give the same answer, data/molecules.js keeps the
 //     valences unique within a molecule (tools/data-check.js). A wrong piece may sit in a place (the screen marks it);
 //     the molecule is finished when every place holds the right piece (asmState().done).
+//   - The ready part (session 10a): a big molecule opens partly placed — asmReadyLevel / asmReady / asmStart (the first
+//     assembly of the game in Basic: all but the –OH / –NH groups; later: the carbon skeleton; Advanced: less).
 //   - assemble(id, placed, leader) pays the formula's stored atoms (MOLECULES[id].cost), marks the molecule
 //     assembled (G.bp.assembled: a building molecule opens its building, sim/colony.js), and for an artifact
 //     molecule puts it on the Leader (if it has a free slot and no such molecule yet) or in the store, G.bp.store.
@@ -126,6 +128,47 @@ function asmSlotCount(id) { return bpLayout(id).slots.filter((s) => s.kind !== '
 // ── a placement ──
 
 function asmEmpty(id) { return bpLayout(id).slots.map(() => null); }
+
+// ── the ready part (session 10a): a big molecule does not start empty ──
+// How much comes ready when an assembly opens → 'most' | 'skeleton' | 'none':
+// a big molecule is one with at least ASM_READY_MIN atom places (hydrogens too: glucose, creatine, adrenaline, Vitamin A)
+//   - 'most' — a big molecule as the first assembly of the game in the Basic mode (day 1's glucose): the carbon
+//     skeleton, the hydrogens on its carbons and every other heavy atom that holds no hydrogen (glucose's ring oxygen) —
+//     only the –OH / –NH groups are left: glucose = 5 O and 5 H, two taps of "all";
+//   - 'skeleton' — a big molecule later in the Basic mode, or first in the Advanced mode: its carbons are ready
+//     ("carbon is the skeleton of life's molecules");
+//   - 'none' — small molecules, and big ones in the Advanced mode after the first assembly.
+// Whole blocks never come ready (each is one tap). `first` is true while no molecule is assembled yet (G.bp.assembled).
+function asmReadyLevel(id, mode, first) {
+  const L = bpLayout(id), open = L.slots.filter((s) => s.kind !== 'block').length;
+  if (first === undefined) first = !(G && G.bp && G.bp.assembled.length);
+  if (open < ASM_READY_MIN) return 'none';
+  if (mode !== 'advanced') return first ? 'most' : 'skeleton';
+  return first ? 'skeleton' : 'none';
+}
+// the places that come ready → [slot index]; never every place (at least one is left to the player)
+function asmReady(id, mode, first) {
+  const L = bpLayout(id), level = asmReadyLevel(id, mode, first);
+  if (level === 'none') return [];
+  const nb = L.slots.map(() => []);
+  for (const ln of L.lines) { nb[ln.a].push(ln.b); nb[ln.b].push(ln.a); }
+  const isC = (i) => L.slots[i].kind === 'atom' && L.slots[i].piece === 'C';
+  const out = [];
+  L.slots.forEach((s, i) => {
+    if (s.kind === 'block') return;
+    if (isC(i)) { out.push(i); return; }
+    if (level !== 'most') return;
+    if (s.kind === 'h' && nb[i].some(isC)) out.push(i);
+    else if (s.kind === 'atom' && !nb[i].some((j) => L.slots[j].kind === 'h')) out.push(i);
+  });
+  return out.length < L.slots.length ? out : [];
+}
+// the placement an assembly opens with: the ready pieces in their places, the rest empty
+function asmStart(id, mode, first) {
+  const placed = asmEmpty(id), L = bpLayout(id);
+  for (const i of asmReady(id, mode, first)) placed[i] = L.slots[i].piece;
+  return placed;
+}
 // the right piece in every place (the tools, the cheats, a finished molecule shown again)
 function asmSolve(id) { return bpLayout(id).slots.map((s) => s.piece); }
 

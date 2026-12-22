@@ -26,6 +26,22 @@ The assembly screen opens from the Blueprint Book anywhere on the map; the atoms
 - **What assembly costs:** the atoms of the formula. H and O are free in the sea, so the cost in chapter 1 is C, N, P. The atoms go into the molecule — one more lesson in "atoms do not disappear".
 - After assembly: the molecule's atlas card (model, formula, what it does in nature) and what it opened.
 
+**Session 10a — a ready part and "all" (the owner: "a person has just entered the game and is already asked to assemble a huge molecule, and it is not clear at once that you can double-tap"):**
+
+- **A big molecule opens partly ready.** "Big" = at least `ASM_READY_MIN` (16) atom places, hydrogens counted (glucose, creatine, adrenaline, Vitamin A). The ready places are drawn like placed atoms but stay fixed (a tap on one says "This part comes ready: add the empty places."; a drag never drops on one; Clear goes back to them); the line below says what is left ("The carbon skeleton is ready: add 3 N 2 O 9 H."). How much (`sim/blueprints.js asmReadyLevel`):
+
+| When | Basic | Advanced |
+|---|---|---|
+| the first assembly of the game (nothing assembled yet: day 1's glucose) | **most**: the carbon skeleton, the H on its carbons, every other heavy atom with no H (the ring O) — only the –OH / –NH groups are left: glucose = 5 O + 5 H | **skeleton**: the carbons |
+| a big molecule later | **skeleton**: the carbons ("carbon is the skeleton of life's molecules") | none: every atom by its bonds |
+| a small molecule (glycine, ammonia, H₂S …) and the blocks-only ones (DNA link, ATP) | none | none |
+
+  Whole blocks never come ready (each is one tap). Advanced stays one answer per place: the ready part only removes places (`tools/blueprint-check.js`).
+- **"all N" beside each tray ball.** A second button next to a ball fills every free place of its kind at once — the same as tapping the ball twice (Basic: every atom; Advanced: H and blocks only). It shows when at least 2 places are left; otherwise the ball shows ×1 or ✓. In the Advanced mode an H with its bonds and its "all" takes the whole row.
+- **Discovering it.** Until "all" or the double tap is used once (the setting `fillKnown`, kept between games), the first "all" button pulses twice like a double tap and the line says "Tap a ball twice, or its “all” button: it fills every place of its kind." Once used, the pulse and the line stop.
+- **Day 1's glucose:** 1 tap on the mentor's "Assemble glucose" + 1 "all" for O + 1 "all" for H = **3 taps** (5 with the double tap; 11 by dragging every ball). Before 10a: 7 taps if the child knew the double tap, 25 (1 + 24 drags) if not.
+- The finished molecule still shows its formula, what it does and the atoms paid; the head counts the ready atoms ("14 of 24 atoms").
+
 **As built in the prototype (session 3)** — where it differs from the above:
 
 - The screen also opens from the colony's best action ("Assemble the glucose blueprint"; closing it returns to the colony), from the blueprint pop-up on the map and from the Leader card. The mode (Basic / Advanced) can be switched on the screen itself.
@@ -74,4 +90,4 @@ ATP is the reward of the Master of the Era and the hardest assembly of the chapt
 - the assembly cost is the atoms of the formula without H and O while the chapter is in the sea;
 - each molecule has an atlas card.
 
-`tools/blueprint-check.js` assembles every blueprint in both modes through the same functions as the screen and checks the refusals, the payment and the artifact slots.
+`tools/blueprint-check.js` assembles every blueprint in both modes through the same functions as the screen and checks the refusals, the payment and the artifact slots; since session 10a also from the ready part (first and later, both modes: only big molecules have one, never all places, Advanced never more than Basic, "all" fills only what is left) and that day 1's glucose leaves at most 2 kinds and 10 places.

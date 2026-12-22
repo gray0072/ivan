@@ -767,6 +767,13 @@ const TEXT_SV = {
   "A big molecule is built from ready-made blocks: drag each block to the place of its shape.": "En stor molekyl byggs av färdiga block: dra varje block till platsen med samma form.",
   "Each place shows its bonds: {list}. Find the atom that fits.": "Varje plats visar sina bindningar: {list}. Hitta atomen som passar.",
   "Drag each ball to a place of its colour. Tap a ball twice: it fills all its places.": "Dra varje kula till en plats i samma färg. Tryck två gånger på en kula: den fyller alla sina platser.",
+  "all {n}": "alla {n}", // context: the button beside an atom ball of the assembly tray that fills all its places at once
+  "Most of the molecule is ready: add {left}.": "Nästan hela molekylen är klar: lägg till {left}.",
+  "The carbon skeleton is ready: add {left}.": "Kolskelettet är klart: lägg till {left}.",
+  "Tap a ball twice, or its “all” button: it fills every place of its kind.": "Tryck två gånger på en kula, eller på dess knapp ”alla”: den fyller alla sina platser.",
+  "Drag each ball to a place of its colour.": "Dra varje kula till en plats i samma färg.",
+  "This part comes ready: add the empty places.": "Den här delen är redan klar: fyll de tomma platserna.",
+  "Every place of {atom} is filled.": "Alla platser för {atom} är fyllda.",
   "Opens the {b}": "Låser upp {b}",
   "carried by {list}": "bärs av {list}",
   "{n} in the store": "{n} i förrådet",

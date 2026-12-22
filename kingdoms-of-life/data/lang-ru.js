@@ -761,6 +761,13 @@ const TEXT_RU = {
   "A big molecule is built from ready-made blocks: drag each block to the place of its shape.": "Большую молекулу собирают из готовых блоков: перетащи каждый блок на место его формы.",
   "Each place shows its bonds: {list}. Find the atom that fits.": "У каждого места видно, сколько у него связей: {list}. Найди подходящий атом.",
   "Drag each ball to a place of its colour. Tap a ball twice: it fills all its places.": "Перетащи каждый шарик на место его цвета. Нажми на шарик дважды — он заполнит все свои места.",
+  "all {n}": "все {n}", // context: the button beside an atom ball of the assembly tray that fills all its places at once
+  "Most of the molecule is ready: add {left}.": "Почти вся молекула готова: добавь {left}.",
+  "The carbon skeleton is ready: add {left}.": "Углеродный скелет готов: добавь {left}.",
+  "Tap a ball twice, or its “all” button: it fills every place of its kind.": "Нажми на шарик дважды или на его кнопку «все» — он заполнит все свои места.",
+  "Drag each ball to a place of its colour.": "Перетащи каждый шарик на место его цвета.",
+  "This part comes ready: add the empty places.": "Эта часть уже готова: заполни пустые места.",
+  "Every place of {atom} is filled.": "Все места для {atom} заполнены.",
   "Opens the {b}": "Открывает «{b}»",
   "carried by {list}": "у Вожака: {list}",
   "{n} in the store": "на складе: {n}",

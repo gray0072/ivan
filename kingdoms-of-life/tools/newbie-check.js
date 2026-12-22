@@ -21,7 +21,10 @@
 //      (nothing to build, hire, assemble or evolve, and no find or sure battle within reach);
 //   6. every mentor's hint Mentor.check queues on these days (data/hints.js: the hints of time and of the mistakes of
 //      session 8b) leads somewhere: its button's place can be reached (a building that can be built or whose refusal
-//      leads on, a blueprint that can be assembled, the survival list …; HINT_GO).
+//      leads on, a blueprint that can be assembled, the survival list …; HINT_GO);
+//   7. (session 10a) day 1's glucose is short: it opens with its ready part (sim/blueprints.js asmStart) and takes
+//      at most FIRST_ASM_TAPS taps with the "all" buttons (1 to open + 1 per kind of piece left), the assembly screen
+//      renders its "all" buttons and the pulse of the first one.
 // Prints each failure ("FAIL …"), the newcomer's days with --log, a count; exits 1 on a failure.
 //
 //   node kingdoms-of-life/tools/newbie-check.js [--log] [--seed N]
@@ -32,7 +35,7 @@ const load = require('./sim-load');
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const LOG = process.argv.includes('--log');
 const SEED = +((process.argv[process.argv.indexOf('--seed') + 1]) || 3) || 3;
-const DAYS = 14, REFUSAL_DAYS = 7, DEAD_DAYS = 2, GOAL_DAYS = 35;
+const DAYS = 14, REFUSAL_DAYS = 7, DEAD_DAYS = 2, GOAL_DAYS = 35, FIRST_ASM_TAPS = 3;
 
 // the ui files that make the texts and the windows' HTML, over stubs of the DOM and the drawing (no browser)
 const UI_FILES = ['core/settings.js', 'ui/text.js', 'ui/windows.js', 'ui/mentor.js', 'ui/troops.js', 'ui/cards.js', 'ui/colony.js', 'ui/evolution.js',
@@ -64,7 +67,7 @@ function check(ok, what) {
 
 // the body of one kingdom's run, inside the game's context (its globals are the game's: the function is sent as source)
 function newbie(opt) {
-  const { DAYS, REFUSAL_DAYS, DEAD_DAYS, GOAL_DAYS } = opt;
+  const { DAYS, REFUSAL_DAYS, DEAD_DAYS, GOAL_DAYS, FIRST_ASM_TAPS } = opt;
   const out = { fails: [], log: [], oks: 0 };
   const seenFail = new Set();
   // a failure is printed once, with the first day it was met
@@ -259,6 +262,13 @@ function newbie(opt) {
   const t0 = Mentor.tutTarget();
   ok(t0 && t0.step === 'glucose', K + ': the tutorial starts with glucose');
   ok(UI.views.blueprint && UI.views.book, K + ': the tutorial\'s windows exist');
+  // 7. the first glucose: its ready part, the taps with "all", the buttons on the screen
+  {
+    const st = asmState('glucose', asmStart('glucose', 'basic'), 'basic'), taps = 1 + Object.keys(st.left).length;
+    ok(taps <= FIRST_ASM_TAPS, K + ': the first glucose takes ' + taps + ' taps with "all" (at most ' + FIRST_ASM_TAPS + ')');
+    const v = UI.views.blueprint({ mol: 'glucose' }), html = v ? v.html : '';
+    ok((html.match(/class="fillAll/g) || []).length === Object.keys(st.left).length && /fillAll hint/.test(html), K + ': the first glucose shows an "all" button per kind left and the pulse');
+  }
   defaults('book', {});
   defaults('menu', {});
 
@@ -320,7 +330,7 @@ function newbie(opt) {
 
 for (const difficulty of ['medium', 'easy', 'hard']) for (const kingdom of ['arthropods', 'sea', 'micro']) {
   const ctx = withUi();
-  ctx.opt = { kingdom, difficulty, seed: SEED, DAYS, REFUSAL_DAYS, DEAD_DAYS, GOAL_DAYS };
+  ctx.opt = { kingdom, difficulty, seed: SEED, DAYS, REFUSAL_DAYS, DEAD_DAYS, GOAL_DAYS, FIRST_ASM_TAPS };
   let r;
   try { r = vm.runInContext('(' + newbie.toString() + ')(opt)', ctx, { filename: 'newbie' }); } catch (e) { check(false, kingdom + ': the run threw: ' + (e.stack || e).toString().split('\n').slice(0, 3).join(' | ')); continue; }
   oks += r.oks;

@@ -21,7 +21,8 @@
 // attack preview (it swallows weak prey whole), a won quick battle (decomposers' Marine Snow), its atlas cards (a
 // creature, Microorganisms, the virus) and its Leader card; session 7a: the town (its scene, the Build hall, a Nest card,
 // a process building, the split dialog of its rows), the site card with part of a stack left, a settlement's hall, a stack
-// split on the Leader card and a path round an object; session 7b (b7-*): the confirm card with how the creature
+// split on the Leader card and a path round an object; session 10a: the first glucose's ready part with its "all"
+// buttons (asm-empty), a later molecule's carbon skeleton (asm-skeleton); session 7b (b7-*): the confirm card with how the creature
 // fights, a shooter's turn (its target badge, the aims on the enemies), the aims with the penalty of an enemy next to
 // the shooter and its forecast, a melee stack's claw marks, the arrows of a melee attack's sides after a real tap, the
 // side switched by a real tap on another arrow and the strike from it (checked), the atlas card of a shooter; session 9a
@@ -147,13 +148,15 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
     await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await sleep(200);
   };
-  const place = (mol, piece) => `bpLayout('${mol}').slots.findIndex((s) => s.piece === '${piece}')`;
+  // the first place of a piece that is not part of the ready part (session 10a)
+  const place = (mol, piece) => `bpLayout('${mol}').slots.findIndex((s, i) => s.piece === '${piece}' && !(Assembly.state && Assembly.state.mol === '${mol}' && Assembly.state.ready.has(i)))`;
   for (const lang of ['en', 'ru']) {
     await fresh(lang);
     await ev(`UI.open('book'); true`);
     await snap('book-start-' + lang);
-    // from the colony's best action: the glucose blueprint, Basic
-    await ev(`UI.open('colony'); document.querySelector('.decide.best [data-act="go"]').click(); true`);
+    // from the colony's best action: the glucose blueprint, Basic — the first assembly of the game: its ready part,
+    // the "all" buttons and the pulse of the first one (session 10a)
+    await ev(`Settings.set('fillKnown', false); UI.open('colony'); document.querySelector('.decide.best [data-act="go"]').click(); true`);
     await snap('asm-empty-' + lang);
     await ev(`Assembly.tapPiece('C'); Assembly.tapPiece('C'); Assembly.tapPiece('O'); true`);
     await snap('asm-half-' + lang);
@@ -183,6 +186,9 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
     await snap('asm-art-done-' + lang);
     await ev(`UI.open('blueprint', { mol: 'vitaminA' }); true`);
     await snap('asm-vita-' + lang);
+    // session 10a: a big molecule later on: its carbon skeleton is ready
+    await ev(`UI.open('blueprint', { mol: 'creatine' }); true`);
+    await snap('asm-skeleton-' + lang);
     await ev(`UI.open('book'); true`);
     await snap('book-all-' + lang);
     await scroll(2000); await snap('book-all-bottom-' + lang);

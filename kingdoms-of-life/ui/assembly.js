@@ -6,8 +6,13 @@
 // canvas on the left, the tray of pieces on the right (atom balls C H O N P S, whole blocks: sugar, phosphate, base,
 // rings), the formula filling up at the top, one line of help or of what is wrong at the bottom.
 //   - Drag a piece onto a place (pointer events: mouse and touch), or tap a piece and then a place; a tap on a piece
-//     already picked fills all its places (Basic; in Advanced only H and blocks); a tap on a place with nothing picked
-//     cycles its piece; a placed piece dragged off the molecule is taken away. Undo and Clear.
+//     already picked, or on its "all N" button beside it, fills all its places (Basic; in Advanced only H and blocks);
+//     a tap on a place with nothing picked cycles its piece; a placed piece dragged off the molecule is taken away.
+//     Undo and Clear (back to the ready part).
+//   - Session 10a: a big molecule opens with a ready part (sim/blueprints.js asmReady: day 1's glucose with only its
+//     5 –OH groups left, later the carbon skeleton), drawn like placed atoms but fixed; the line below says what is
+//     left. Until "all" was used once (the setting fillKnown), the first "all" button pulses and the line says
+//     "Tap a ball twice…".
 //   - Basic: each place has the colour of its atom. Advanced: grey places with their number of bonds (C 4, N 3, O 2,
 //     H 1, S 2); a wrong atom stays in its place, marked red, and the line below says why in one sentence
 //     (sim/blueprints.js placeCheck). Blocks fit by their outline in both modes.
@@ -22,11 +27,34 @@
 
 const Assembly = (() => {
   const SCALE_MAX = 64;            // px per bond length at most (small molecules)
-  let A = null;                    // { mol, placed, sel, hist, bad, msg, done }
+  let A = null;                    // { mol, game (a new game starts afresh), placed, ready (a Set of places), level, sel, hist, bad, msg, done }
   let cv = null, geo = null, drag = null, ghost = null;
   const mode = () => (Settings.get('science') === 'advanced' ? 'advanced' : 'basic');
 
-  function reset(id) { A = { mol: id, placed: asmEmpty(id), sel: null, hist: [], bad: null, msg: null, done: null }; }
+  function reset(id) {
+    const md = mode();
+    A = { mol: id, game: G, placed: asmStart(id, md), ready: new Set(asmReady(id, md)), level: asmReadyLevel(id, md), sel: null, hist: [], bad: null, msg: null, done: null };
+  }
+  // the placement with only the ready part (Clear)
+  function startPlacement() { const p = asmEmpty(A.mol), L = bpLayout(A.mol); for (const i of A.ready) p[i] = L.slots[i].piece; return p; }
+  // can "all" fill this piece now (Basic: any; Advanced: H and blocks), and how many places it fills
+  function canFillAll(p, md, left) { return left >= 2 && (md === 'basic' || p.kind !== 'atom'); }
+  // the hint of "all" (until used once): the first piece it would fill, or null
+  function fillHint(md, st) {
+    if (Settings.get('fillKnown') || md !== 'basic') return null;
+    const p = bpLayout(A.mol).pieces.find((x) => canFillAll(x, md, st.left[x.piece] || 0));
+    return p ? p.piece : null;
+  }
+  // what is left to place: "5 O 5 H", blocks by name
+  function leftList(st) {
+    const atoms = {}, blocks = [];
+    for (const p of bpLayout(A.mol).pieces) {
+      const n = st.left[p.piece] || 0;
+      if (!n) continue;
+      if (p.kind === 'block') blocks.push(esc(tr(p.name))); else atoms[p.piece] = n;
+    }
+    return blocks.concat(Object.keys(atoms).length ? [Txt.atoms(atoms)] : []).join(', ');
+  }
   // what the canvas shows: the placement, or the whole molecule once it is assembled
   function shown(state) { return state === 'work' || state === 'locked' ? A.placed : asmSolve(A.mol); }
   function stateOf() {
@@ -47,17 +75,21 @@ const Assembly = (() => {
   function trayHtml() {
     const L = bpLayout(A.mol), md = mode(), st = asmState(A.mol, A.placed, md);
     let html = '<div class="tray">';
+    const hint = fillHint(md, st);
     for (const p of L.pieces) {
-      const left = st.left[p.piece] || 0;
+      const left = st.left[p.piece] || 0, all = canFillAll(p, md, left);
       const label = p.kind === 'block'
         ? '<canvas class="mini" data-blk="' + esc(p.piece) + '" width="34" height="34"></canvas><span class="pn">' + esc(tr(p.name)) + '</span>'
         : Txt.atom(p.piece);
       const sub = (md === 'advanced' && p.kind !== 'block' ? '<small>' + tr('{n} bond|{n} bonds', { n: ATOMS[p.piece].valence }) + '</small>' : '') +
-        '<small class="' + (left ? '' : 'ok') + '">' + (left ? '×' + left : '✓') + '</small>';
-      html += '<button class="piece ' + p.kind + '" data-piece="' + esc(p.piece) + '" aria-pressed="' + (A.sel === p.piece) + '">' + label + '<span class="pc">' + sub + '</span></button>';
+        (all ? '' : '<small class="' + (left ? '' : 'ok') + '">' + (left ? '×' + left : '✓') + '</small>');
+      // a block, or a piece with both its bonds and "all", takes the whole row
+      const wide = p.kind === 'block' || (all && md === 'advanced');
+      html += '<div class="pcell' + (wide ? ' wide' : '') + '"><button class="piece ' + p.kind + '" data-piece="' + esc(p.piece) + '" aria-pressed="' + (A.sel === p.piece) + '">' + label + '<span class="pc">' + sub + '</span></button>' +
+        (all ? '<button class="fillAll' + (hint === p.piece ? ' hint' : '') + '" data-act="fill" data-v="' + esc(p.piece) + '">' + tr('all {n}', { n: left }) + '</button>' : '') + '</div>';
     }
     html += '</div><div class="asmBtns"><button class="btn small" data-act="undo"' + (A.hist.length ? '' : ' disabled') + '>↶ ' + tr('Undo') + '</button>' +
-      '<button class="btn small" data-act="clear"' + (st.filled ? '' : ' disabled') + '>' + tr('Clear') + '</button></div>';
+      '<button class="btn small" data-act="clear"' + (st.filled > A.ready.size ? '' : ' disabled') + '>' + tr('Clear') + '</button></div>';
     const cost = MOLECULES[A.mol].cost;
     html += '<p class="asmCost">' + (Object.keys(cost).length ? tr('Costs {atoms}: paid when it is finished.', { atoms: Txt.atoms(cost) }) : tr('Free: its atoms come from the sea.')) + '</p>';
     return html;
@@ -111,13 +143,19 @@ const Assembly = (() => {
         return p === 'H' ? tr('H makes 1 bond: tap H again to put H on every free bond.') :
           tr('{atom} picked: it makes {v} bonds. Tap a place with {v} bonds.', { atom: Txt.atom(p), v: ATOMS[p].valence });
       }
+      if (!n) return tr('Every place of {atom} is filled.', { atom: Txt.atom(p) });
       return tr('{atom} picked: tap a place of its colour, or tap {atom} again to fill all {n}.', { atom: Txt.atom(p), n });
     }
     if (blocksOnly) return tr('A big molecule is built from ready-made blocks: drag each block to the place of its shape.');
+    // the ready part first: what is left to place
+    const ready = A.level === 'most' ? tr('Most of the molecule is ready: add {left}.', { left: leftList(st) }) + ' ' :
+      A.level === 'skeleton' ? tr('The carbon skeleton is ready: add {left}.', { left: leftList(st) }) + ' ' : '';
     if (md === 'advanced') {
       const list = L.pieces.filter((p) => p.kind !== 'block').map((p) => Txt.atom(p.piece) + '&nbsp;' + ATOMS[p.piece].valence).join(', ');
-      return tr('Each place shows its bonds: {list}. Find the atom that fits.', { list });
+      return ready + tr('Each place shows its bonds: {list}. Find the atom that fits.', { list });
     }
+    if (fillHint(md, st)) return ready + '<b>' + tr('Tap a ball twice, or its “all” button: it fills every place of its kind.') + '</b>';
+    if (ready) return ready + tr('Drag each ball to a place of its colour.');
     return tr('Drag each ball to a place of its colour. Tap a ball twice: it fills all its places.');
   }
 
@@ -125,7 +163,7 @@ const Assembly = (() => {
   UI.views.blueprint = (data) => {
     const id = data.mol;
     if (!MOLECULES[id]) return null;
-    if (!A || A.mol !== id) reset(id);
+    if (!A || A.mol !== id || A.game !== G) reset(id);
     const { state, can } = stateOf(), md = mode();
     let html = '<div class="asm ' + md + '" data-state="' + state + '">';
     html += '<div class="asmHead"><h2>' + Txt.mol(id) + '</h2><span id="asmInfo" class="asmInfo">' + headInfo(state) + '</span>' +
@@ -135,8 +173,10 @@ const Assembly = (() => {
     html += '<p class="asmMsg" id="asmMsg">' + msgHtml(state) + '</p></div>';
     const actions = {
       undo: () => { if (A.hist.length) { A.placed = A.hist.pop(); A.bad = null; A.msg = null; update(); } },
-      clear: () => { A.hist.push(A.placed.slice()); A.placed = asmEmpty(A.mol); A.bad = null; A.msg = null; A.sel = null; update(); },
-      sci: (b) => { Settings.set('science', b.dataset.v); A.msg = null; A.bad = null; UI.refresh(); },
+      clear: () => { A.hist.push(A.placed.slice()); A.placed = startPlacement(); A.bad = null; A.msg = null; A.sel = null; update(); },
+      fill: (b) => fillAll(b.dataset.v),
+      // a mode switch before the first piece: the ready part of the new mode
+      sci: (b) => { Settings.set('science', b.dataset.v); if (!A.hist.length && !A.done) reset(id); A.msg = null; A.bad = null; UI.refresh(); },
       toBuilding: () => ColonyUI.go({ kind: 'build', key: MOLECULES[id].opens }),
       leader: () => UI.open('leader', { l: selLeader() }),
       again: () => { reset(id); UI.refresh(); },
@@ -279,13 +319,13 @@ const Assembly = (() => {
   }
 
   // ── pointer: drag and tap ──
-  // the place at a point of the page (client px) → its index or null; `kind` limits it to places a piece can go
+  // the place at a point of the page (client px) → its index or null; `kind` limits it to places a piece can go (not ready)
   function hit(cx, cy, kind, wide) {
     if (!cv || !geo) return null;
     const rc = cv.getBoundingClientRect(), x = cx - rc.left, y = cy - rc.top, L = bpLayout(A.mol);
     let best = null, bd = Infinity;
     L.slots.forEach((sl, i) => {
-      if (kind && sl.kind !== kind) return;
+      if (kind && (sl.kind !== kind || A.ready.has(i))) return;   // a drop never lands on the ready part
       const R = sl.kind === 'block' ? sl.r * geo.s : Math.max(sl.r * geo.s + 8, sl.kind === 'h' ? 16 : 22);
       const d = Math.hypot(x - (geo.ox + sl.x * geo.s), y - (geo.oy + sl.y * geo.s)) / (R * (wide ? 1.3 : 1));
       if (d < 1 && d < bd) { bd = d; best = i; }
@@ -300,6 +340,8 @@ const Assembly = (() => {
     else {
       from = hit(e.clientX, e.clientY, null, false);
       if (from === null) return;
+      // the ready part stays: a tap on it only says so
+      if (A.ready.has(from)) { e.preventDefault(); A.msg = tr('This part comes ready: add the empty places.'); update(); return; }
       piece = A.placed[from];
     }
     e.preventDefault();
@@ -364,6 +406,11 @@ const Assembly = (() => {
 
   function tapPiece(piece) {
     if (A.sel !== piece) { A.sel = piece; A.msg = null; update(); return; }
+    fillAll(piece);
+  }
+  // fills every free place of a piece (a second tap on it, or its "all" button)
+  function fillAll(piece) {
+    if (!A || A.done) return;
     const r = asmFill(A.mol, A.placed, piece, mode());
     if (!r.ok) { A.msg = Txt.why(r); GameEvents.emit('piecePlaced', { mol: A.mol, ok: false, n: 0 }); update(); return; }
     if (r.slots.length) {
@@ -371,12 +418,14 @@ const Assembly = (() => {
       A.hist.push(A.placed.slice());
       for (const i of r.slots) A.placed[i] = piece;
       A.bad = null; A.msg = null;
+      if (!Settings.get('fillKnown')) Settings.set('fillKnown', true);
     }
     A.sel = null;
     changed();
   }
   function tapPlace(i) {
     const sl = bpLayout(A.mol).slots[i];
+    if (A.ready.has(i)) { A.msg = tr('This part comes ready: add the empty places.'); update(); return; }
     A.hist.push(A.placed.slice());
     if (A.sel && pieceKind(A.sel) === sl.kind) {
       if (A.placed[i] !== A.sel) { put(i, A.sel); return; }
@@ -392,7 +441,14 @@ const Assembly = (() => {
   // the tools and shots: the placement as it is, and a way to set it
   return {
     get state() { return A; },
-    set(id, placed) { if (!A || A.mol !== id) reset(id); A.placed = placed.slice(); A.msg = null; A.bad = null; },
+    // (a ready place given another piece or emptied is no longer fixed)
+    set(id, placed) {
+      if (!A || A.mol !== id || A.game !== G) reset(id);
+      A.placed = placed.slice(); A.msg = null; A.bad = null;
+      const L = bpLayout(id);
+      A.ready = new Set([...A.ready].filter((i) => placed[i] === L.slots[i].piece));
+      if (!A.ready.size) A.level = 'none';
+    },
     put(i, piece) { A.hist.push(A.placed.slice()); put(i, piece); },
     // the centre of place i on the page (client px) — a real touch drag in tools/shots.js
     at(i) {
@@ -401,6 +457,6 @@ const Assembly = (() => {
       const rc = cv.getBoundingClientRect();
       return { x: Math.round(rc.left + geo.ox + sl.x * geo.s), y: Math.round(rc.top + geo.oy + sl.y * geo.s) };
     },
-    tapPiece, tapPlace, reset
+    tapPiece, tapPlace, fillAll, reset
   };
 })();
