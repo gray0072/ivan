@@ -6,8 +6,8 @@
 // `inline`: a line with the mentor's portrait at the top of the window it belongs to (the battle's confirm card, the
 // week's pop-up…), so it never opens a second window. {params} are filled from the data by ui/mentor.js — never a
 // typed number. A hint shows in every new game and counts as seen (G.hints) only after HINT_READ_MS on screen; all
-// can be switched off in the menu. `TUTORIAL` is the next-step line of days 1–TUTORIAL_DAYS: the first step not done
-// yet is pointed at (an arrow on the map or a glowing button) and its line leads to the place.
+// can be switched off in the menu. `TUTORIAL` is the next-step line (session 9a: up to the first settlement, then the count of
+// biomes): the first step not done and not skipped is pointed at (an arrow on the map or a glowing button) and its line leads to the place.
 // Used by ui/mentor.js; the texts are checked for Russian by tools/data-check.js.
 
 const HINTS = {
@@ -54,5 +54,14 @@ const TUTORIAL = [
   { id: 'lime', text: 'Capture the Limestone Rock' },
   { id: 'glycine', text: 'Pick up the glycine blueprint' },
   { id: 'asmGlycine', text: 'Assemble glycine' },
-  { id: 'protein', text: 'Build the Protein Factory' }
+  { id: 'protein', text: 'Build the Protein Factory' },
+  // session 9a: on to the first settlement
+  { id: 'nitrogen', text: 'Capture the Upwelling: nitrogen for DNA' },
+  { id: 'dnaBp', text: 'Win the DNA link blueprint' },
+  { id: 'asmDna', text: 'Assemble the DNA link' },
+  { id: 'genes', text: 'Build the Gene Vault' },
+  { id: 'evolve', text: 'Open {unit} in the Evolution' },
+  { id: 'hire', text: 'Hire {n} settlers: {unit}' },
+  { id: 'settle', text: 'Swim to the {biome} and start a settlement' },
+  { id: 'more', text: 'Now settle {k} biomes that stay: {will} of {k}' }
 ];

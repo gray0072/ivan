@@ -114,7 +114,7 @@ function kidKit() {
   globalThis.kidHireMax = (col, t, quiet) => {
     const html = quiet ? '' : UI.views.colony({ col, card: 'nest' + t }).html, w = warnsOf(html);
     if (w.length) MK.before.push('Nest ' + t + ' card: ' + w.join(' / '));
-    const keepLine = (String(html).match(/The slider keeps[^<]*/) || [])[0];
+    const keepLine = (String(html).match(/Max keeps [^<]*/) || [])[0];
     if (keepLine) MK.before.push('Nest card: ' + keepLine);
     const n = maxHire(col, t);
     if (n > 0) { const r = hire(col, t, n); if (!r.ok) MK.before.push('refused: ' + plain(Txt.why(r))); }

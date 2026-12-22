@@ -16,6 +16,10 @@ const DIFFICULTY = {
   hard:   { neutral: 1.2, start: 0.7, hunters: 2, undo: false }   // start 0.7 since 6c: Hard was no harder for the fast Sea Dwellers
 };
 const DIFFICULTIES = ['easy', 'medium', 'hard'];
+// the names a child sees (session 9a; core/i18n.js trIn 'difficulty'); a first game starts on the easiest one, the
+// choice made on the start screen is remembered (core/settings.js)
+const DIFFICULTY_NAMES = { easy: 'Explorer', medium: 'Scientist', hard: 'Expert' };
+const DEFAULT_DIFFICULTY = 'easy';
 
 // ── the start of a chapter (spec/life.md, spec/adventure.md) ──
 const START_STOCK = { C: 60, N: 20, P: 5, sugar: 20, protein: 20, dna: 0 };   // Medium; × DIFFICULTY.start
@@ -71,6 +75,7 @@ const COSTLY_LOSS = 0.25;               // a sure victory that costs more than t
 const CENTRE_C = [60, 100, 140];         // C a day from the water, by the Colony Centre's level
 const SETTLE_C = 10;                    // C a day from a settlement
 const SETTLE_MIN = 8;                   // creatures a settlement needs (and keeps after a catastrophe)
+const ARM_MS = 900;                    // the town advice's End day wakes up this long after the window is drawn (session 9a: no double-tap ends)
 const SETTLE_SUGAR = 10;                // Sugar to found a settlement
 const SNOW_SHARE = 0.25;                // the share of the dead's C and N that sinks as Marine Snow
 const SUGAR_DAILY = 1;                  // Sugar a day for each stromatolite in a Leader's army (its cyanobacteria photosynthesise)
@@ -165,7 +170,6 @@ const BANNER_MS = 2200;                 // a cheat's banner
 // ── the end of a chapter, the atlas, the mentor (session 5b: sim/chapter.js, ui/results.js, ui/atlas.js, ui/mentor.js) ──
 const CHECKPOINT_WEEKS = 3;             // the starts of weeks kept for "Try again from a checkpoint" (the newest first)
 const HINT_READ_MS = 2000;              // a mentor's hint counts as seen after this long on screen (docs/game-ui.md rule 14)
-const TUTORIAL_DAYS = 4;                // the tutorial's next-step line points the way on days 1 to this
 const ATLAS_TOAST_MS = 60;              // new atlas cards opened within this many ms make one toast
 
 // ── sound (session 8c: core/audio.js, ui/sounds.js) ──

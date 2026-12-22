@@ -31,6 +31,7 @@ const ColonyUI = (() => {
   let pick = { give: 'C', get: 'sugar' };    // the Exchange's picked goods
   const hireN = {};                          // a Nest card's chosen count, by colony, tier and variant
   let hireTo = null;                         // where hired creatures go: null (the visiting Leader if it has room) or 'garrison'
+  let maxArmed = null;                       // the Nest whose Max stopped at the settlement's Sugar: the next Max spends it (session 9a)
   let nestV = {};                            // a Nest card's picked variant, by tier
 
   // ── pictures: canvases drawn by art/ after the window opens ──
@@ -227,11 +228,13 @@ const ColonyUI = (() => {
   }
   function bldBtn(col, key, plan) {
     const s = bState(col, key), B = BUILDINGS[key];
-    const lvlBadge = s.st === 'built' && (B.levels.length > 1 || (key === 'centre' && col.capital)) ? '<span class="lvl">' + s.lvl + '</span>' : '';
+    const lvlBadge = s.st === 'built' && (B.levels.length > 1 || (key === 'centre' && col.capital) || B.tier) ? '<span class="lvl">' + (B.tier || s.lvl) + '</span>' : '';
     const plus = s.st === 'can' || s.up ? '<span class="plus">+</span>' : '';
-    const name = key === 'centre' && !col.capital ? tr('Settlement') : Txt.building(key);
+    // (a Nest's tile under "Creatures": the creature's name, its level on the badge; its card says "Trilobite Nest")
+    const name = key === 'centre' && !col.capital ? tr('Settlement') : B.tier ? Txt.unit(nestUnitId(B.tier)) : Txt.building(key);
+    const long = B.tier && name.length > 9 ? ' long' : '';
     return '<button class="bld st-' + s.st + (s.up ? ' up' : '') + '" data-act="card" data-key="' + key + '" data-row="b-' + key + '">' +
-      bldPic(col, key, 40, s.st !== 'built') + lvlBadge + plus + '<span class="tbTxt"><span class="tbName">' + name + '</span><span class="tbInfo">' + bInfo(col, key, s, plan) + '</span></span></button>';
+      bldPic(col, key, 40, s.st !== 'built') + lvlBadge + plus + '<span class="tbTxt"><span class="tbName' + long + '">' + name + '</span><span class="tbInfo">' + bInfo(col, key, s, plan) + '</span></span></button>';
   }
   function scene(col, plan) {
     let html = '<div class="scene"><canvas class="sceneBg" data-scene="' + biomeAt(col.x, col.y) + '"></canvas>';
@@ -308,15 +311,14 @@ const ColonyUI = (() => {
     const units = nestUnits(t);
     if (!units.some((x) => x.v === nestV[t])) nestV[t] = units[0].v;
     const { u, v } = nestUnit(t, nestV[t]), U = UNITS[u], have = col.avail[t] || 0;
-    let html = cardHead(col, key, Txt.stack({ u, v }) + ' · ' + tr('Level {n}', { n: t }) + (built ? ' · ' + tr('+{n} a week', { n: nestGrowth(col, t) }) : ''));
+    let html = cardHead(col, key, (v ? Txt.stack({ u, v }) + ' · ' : '') + tr('Level {n}', { n: t }) + (built ? ' · ' + tr('+{n} a week', { n: nestGrowth(col, t) }) : ''));
     if (!built) return html + buildRow(col, key) + statsLine(u, v);
     if (units.length > 1) {
       html += '<div class="trade">' + units.map((x) => '<button class="pickBtn" data-act="nestV" data-v="' + x.v + '" aria-pressed="' + (x.v === nestV[t]) + '">' + Txt.stack(x) + '</button>').join('') + '</div>';
     }
     // the slider starts where the Sugar to start a settlement stays (while life is short of K biomes; session 8b); Max
     // goes past it, and the line below says so
-    const max = maxHire(col, t, v), k = col.id + ':' + t + ':' + v, sc = survivalCount();
-    const keepS = col.capital && sc.will < sc.needed ? SETTLE_SUGAR : 0, safe = Math.max(0, Math.min(max, Math.floor((G.stock.sugar - keepS + 1e-9) / U.cost.sugar)));
+    const max = maxHire(col, t, v), k = col.id + ':' + t + ':' + v, { keepS, safe } = hireSafe(col, t, v);
     const n = Math.max(0, Math.min(max, hireN[k] === undefined ? safe : hireN[k]));
     hireN[k] = n;
     const r = canHire(col, t, Math.max(1, n), v, hireTo || undefined);
@@ -338,13 +340,21 @@ const ColonyUI = (() => {
       html += '<div class="trade"><span class="grey">' + tr('They go to') + '</span><button class="pickBtn" data-act="hireTo" data-to="army" aria-pressed="' + !!toL + '">' + tr('{name}\'s army', { name: esc(tr(l.name)) }) + '</button>' +
         '<button class="pickBtn" data-act="hireTo" data-to="garrison" aria-pressed="' + !toL + '">' + tr('the garrison') + '</button></div>';
     } else html += '<p class="grey">' + tr('They go to the garrison: no Leader in the colony.') + '</p>';
-    if (max > 0 && safe < max) html += '<p class="' + (n > safe ? 'warn' : 'grey') + '">' + tr('The slider keeps {n} Sugar to start a settlement; Max spends it too.', { n: keepS }) + '</p>';
+    if (max > 0 && safe < max) html += '<p class="' + (n > safe ? 'warn' : 'grey') + '">' + tr('Max keeps {n} Sugar to start a settlement; tap Max again to spend it too.', { n: keepS }) + '</p>';
     if (r.ok && max > 0) html += '<div class="decide"><button class="btn primary" data-act="hire" data-tier="' + t + '" data-n="' + n + '"' + (v ? ' data-v="' + v + '"' : '') + (n < 1 ? ' disabled' : '') + '>' + tr('Hire {n}', { n: '<span data-hire-n>' + n + '</span>' }) + '</button>' + evoBtn(t) + '</div>';
-    else if (!(r.floor && fl)) html += '<p class="' + (r.o2 ? 'warn' : 'grey') + '">' + Txt.why(r) + '</p><div class="decide">' + goBtn(r.go) + evoBtn(t) + '</div>';
+    // (session 9a: never End day where Hire just was — a double tap ended the day; End day stays on the map's tools)
+    else if (!(r.floor && fl)) html += '<p class="' + (r.o2 ? 'warn' : 'grey') + '">' + Txt.why(r) + '</p><div class="decide">' + (r.go && r.go.kind === 'endDay' ? '' : goBtn(r.go)) + evoBtn(t) + '</div>';
     else html += '<div class="decide">' + goBtn(r.go, Txt.building('garden')) + evoBtn(t) + '</div>';
     if (evoLater(t)) html += '<p class="grey">' + Txt.why(canEvolve(t, 'env')) + '</p>';
     html += statsLine(u, v) + '<p class="fact">' + tr(U.fact) + '</p>';
     return html;
+  }
+  // the most a Nest hires and still keeps the Sugar to start a settlement (while life is short of K biomes; session 8b)
+  // → { keepS, safe }; Max stops there first, a second Max spends the reserve too (session 9a)
+  function hireSafe(col, t, v) {
+    const U = UNITS[nestUnit(t, v).u], sc = survivalCount(), max = maxHire(col, t, v);
+    const keepS = col.capital && sc.will < sc.needed ? SETTLE_SUGAR : 0;
+    return { keepS, safe: Math.max(0, Math.min(max, Math.floor((G.stock.sugar - keepS + 1e-9) / U.cost.sugar))) };
   }
   // a creature's numbers in one line: Attack, Defence, Damage, Health, Speed, shots, what it tolerates
   function statsLine(u, v) {
@@ -470,6 +480,9 @@ const ColonyUI = (() => {
   }
   function adviceHtml(col, b) {
     if (!col.capital) return settlementTop(col).replace('decide best', 'decide best tAdvice toastClear');
+    // (session 9a: the advice's End day is a plain button that wakes up ARM_MS after the window is drawn, so a double
+    // tap on the Hire or Build that stood in its place does not end the day)
+    if (b.act === 'endDay') return '<div class="decide best tAdvice toastClear"><span class="lead">' + b.text + '</span><button class="btn endArm" data-act="endDay" data-arm disabled>' + b.btn + '</button></div>';
     return '<div class="decide best tAdvice toastClear"><span class="lead">' + b.text + '</span>' +
       (b.act ? '<button class="btn primary" data-act="' + b.act + '"' + (b.key ? ' data-key="' + b.key + '"' : '') + (b.tier ? ' data-tier="' + b.tier + '" data-n="' + b.n + '"' : '') + (b.v ? ' data-v="' + b.v + '"' : '') + '>' + b.btn + '</button>'
         : b.go ? goBtn(b.go, b.btn) : '') + '</div>';
@@ -480,6 +493,7 @@ const ColonyUI = (() => {
   UI.views.colony = (data) => {
     const col = data.col || capital(), card = data.card || null;
     if (lastId !== col.id) { Troops.reset(); hireTo = null; lastId = col.id; }
+    if (!card || !BUILDINGS[card] || !BUILDINGS[card].tier) maxArmed = null;
     const { plan } = tonight();
     const b = best(col, plan);
     let html = '<div class="town">' + topStrip(col);
@@ -511,10 +525,19 @@ const ColonyUI = (() => {
       col: (btn) => UI.open('colony', { col: colonyById(btn.dataset.id) || capital() }),
       leaderCard: () => { const l = visitor(col); if (l) UI.open('leader', { l, back: here }); },
       build: (btn) => { const r = build(col, btn.dataset.key); if (r.ok) UI.toast(tr('Built: {b}', { b: bName(btn.dataset.key, r.level) }), 'good'); else UI.toast(Txt.why(r), 'warn'); refresh(); },
-      hire: (btn) => { const r = hire(col, +btn.dataset.tier, +btn.dataset.n, btn.dataset.v || null, card ? hireTo || undefined : undefined); if (!r.ok) UI.toast(Txt.why(r), 'warn'); refresh(); },
-      hDec: () => { const h = nestKey(); hireN[h.k] = Math.max(0, (hireN[h.k] || 0) - 1); UI.refresh(); },
-      hInc: () => { const h = nestKey(); hireN[h.k] = Math.min(h.max, (hireN[h.k] || 0) + 1); UI.refresh(); },
-      hMax: () => { const h = nestKey(); hireN[h.k] = h.max; UI.refresh(); },
+      hire: (btn) => { maxArmed = null; const r = hire(col, +btn.dataset.tier, +btn.dataset.n, btn.dataset.v || null, card ? hireTo || undefined : undefined); if (!r.ok) UI.toast(Txt.why(r), 'warn'); refresh(); },
+      hDec: () => { maxArmed = null; const h = nestKey(); hireN[h.k] = Math.max(0, (hireN[h.k] || 0) - 1); UI.refresh(); },
+      hInc: () => { maxArmed = null; const h = nestKey(); hireN[h.k] = Math.min(h.max, (hireN[h.k] || 0) + 1); UI.refresh(); },
+      // Max stops at the settlement's Sugar first; only a second Max in a row spends it too (session 9a)
+      hMax: () => {
+        const h = nestKey(), { keepS, safe } = hireSafe(col, h.t, h.v);
+        if (safe < h.max && maxArmed !== h.k) { hireN[h.k] = safe; maxArmed = h.k; }
+        else {
+          if (safe < h.max) UI.toast(tr('Max now spends the {n} Sugar kept to start a settlement.', { n: keepS }), 'warn');
+          hireN[h.k] = h.max; maxArmed = null;
+        }
+        UI.refresh();
+      },
       hireTo: (btn) => { hireTo = btn.dataset.to === 'garrison' ? 'garrison' : null; UI.refresh(); },
       nestV: (btn) => { nestV[BUILDINGS[card].tier] = btn.dataset.v; UI.refresh(); },
       evolve: (btn) => UI.open('evolve', { tier: +btn.dataset.tier, back: card ? { name: 'colony', data: { col, card, back: here } } : here }),
@@ -528,6 +551,8 @@ const ColonyUI = (() => {
       html, cls: 'townWin' + (col.capital ? '' : ' setWin') + (card ? ' carded' : ''), actions,
       onOpen: (win) => {
         drawPics(win); Troops.draw(win); Troops.wire(win);
+        const arm = win.querySelectorAll('[data-arm]');
+        if (arm.length) setTimeout(() => arm.forEach((b) => { b.disabled = false; }), ARM_MS);
         // the scene's backdrop fills its box
         const bg = win.querySelector('canvas.sceneBg');
         if (bg) {
@@ -540,7 +565,7 @@ const ColonyUI = (() => {
         const hr = win.querySelector('.hireRange');
         if (hr && card) hr.addEventListener('input', () => {
           const h = nestKey(), n = +hr.value, { u } = nestUnit(h.t, h.v);
-          hireN[h.k] = n;
+          hireN[h.k] = n; maxArmed = null;
           win.querySelectorAll('[data-hire-n]').forEach((e) => { e.textContent = n; });
           const c = win.querySelector('[data-hire-cost]'); if (c) c.innerHTML = costHtml(unitCost(u, n));
           const btn = win.querySelector('[data-act="hire"]'); if (btn) { btn.dataset.n = n; btn.disabled = n < 1; }

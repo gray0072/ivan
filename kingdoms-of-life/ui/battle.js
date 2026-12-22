@@ -26,6 +26,7 @@ const BattleUI = (() => {
   let preview = null;      // { kind: 'move', hex, action } | { kind: 'attack', target, from, sides, action, f } (sides: the
                            // hexes a melee strike can come from, from: the chosen one; none for a shot)
   let insMode = null;      // { id, stack } while an instinct waits for its target
+  let insInfo = null;      // an instinct with no target whose effect is shown: the next tap on it uses it (session 9a)
   let msg = null;          // { html, tone } — a refusal or a note in the info box
   let askRetreat = false;
   let aiAt = 0, wasBusy = false, pendingResult = null;
@@ -52,7 +53,7 @@ const BattleUI = (() => {
   }
   function enter(b) {
     B = b; on = true;
-    preview = null; insMode = null; msg = null; askRetreat = false; aiAt = 0; pendingResult = null;
+    preview = null; insMode = null; insInfo = null; msg = null; askRetreat = false; aiAt = 0; pendingResult = null;
     UI.closeAll(true);
     HUD.show(false);
     $('battle').hidden = false;
@@ -108,7 +109,7 @@ const BattleUI = (() => {
     const r = act(a);
     if (!r.ok) { msg = { html: Txt.why(r), tone: 'warn' }; refresh(); return r; }
     preview = null; msg = null; askRetreat = false;
-    if (a.t !== 'instinct') insMode = null;
+    if (a.t !== 'instinct') { insMode = null; insInfo = null; }
     Save.save();
     if (r.result) pendingResult = r.result;
     refresh();
@@ -225,12 +226,17 @@ const BattleUI = (() => {
     const can = canInstinct(B, id);
     if (!can.ok) { msg = { html: Txt.why(can), tone: 'warn', go: can.go }; insMode = null; refresh(); return; }
     const I = INSTINCTS[id];
+    // session 9a: what it does and its Sugar, before it is used — said when it waits for a target, or on the first tap
+    // of an instinct with no target (the second tap uses it)
+    const what = '<b>' + esc(tr(I.name)) + '</b> (' + instinctCost(B, id) + '&nbsp;' + Txt.molIcon('sugar') + '): ' + esc(tr(I.text)) + ' ';
     if (I.target === 'own' || I.target === 'hex') {
       insMode = { id, stack: null };
-      msg = { html: I.target === 'hex' ? tr('{name}: tap a hex.', { name: tr(I.name) }) : tr('{name}: tap one of your stacks.', { name: tr(I.name) }), tone: '' };
+      msg = { html: what + (I.target === 'hex' ? tr('Tap a hex.') : tr('Tap one of your stacks.')), tone: '' };
       refresh();
       return;
     }
+    if (insInfo !== id) { insInfo = id; msg = { html: what + tr('Tap it again to use it.'), tone: '' }; refresh(); return; }
+    insInfo = null;
     doAct({ t: 'instinct', id });
     msg = { html: tr('{name}: done.', { name: tr(I.name) }), tone: 'ok' };
     refresh();
@@ -250,7 +256,7 @@ const BattleUI = (() => {
   // ── the side panel ──
   function stackLine(s) {
     const u = UNITS[s.u];
-    const link = typeof s.link === 'number' ? tr('food chain link {n}', { n: s.link }) : s.link === 'D' ? tr('decomposer') : '';
+    const link = Txt.link(s.link);
     return '<b>' + Txt.unit(s.u) + ' ×' + s.n + '</b> · ' + tr('Level {n}', { n: u.tier }) + ' · ' + Txt.role(s.u, s.shots) + '<br><small>' +
       tr('Attack {a} · Defence {d} · Speed {s}', { a: s.att, d: s.def, s: speedOf(B, s) }) + ' · ' + bodyWord(s.body) + (link ? ' · ' + link : '') + '</small>';
   }
@@ -263,8 +269,7 @@ const BattleUI = (() => {
     return hit ? tr('Tap an enemy with a claw mark to attack it, or a green hex to swim.') : tr('Tap a green hex to swim closer to the enemy.');
   }
   function bodyWord(body) {
-    const w = { acidic: 'acidic body', neutral: 'neutral body', limestone: 'limestone body', alkaline: 'alkaline body' }[body] || 'neutral body';
-    return '<span class="phDot" style="background:' + BattleRender.PH_COLOR[body || 'neutral'] + '"></span>' + tr(w);
+    return '<span class="phDot" style="background:' + BattleRender.PH_COLOR[body || 'neutral'] + '"></span>' + Txt.body(body);
   }
   function range(a, b) { return a === b ? fmtNum(a) : fmtNum(a) + '–' + fmtNum(b); }
 
@@ -343,9 +348,10 @@ const BattleUI = (() => {
     html += '</div>';
     // the Sugar in the store and the next instinct: left out while the info box asks something (the forecast, a swim,
     // the retreat), so the panel fits the phone's height without scrolling
-    const locked = ins.find((x) => !x.open);
-    if (!askRetreat && !(mine && (preview || (msg && msg.info)))) html += '<p class="bSugar">' + tr('Sugar in the store: {n}', { n: fmtNum(G.stock.sugar) }) + '&nbsp;🍬</p>';
-    if (locked && !askRetreat && !(mine && (preview || (msg && msg.info)))) html += '<p class="grey bLocked">' + tr('{name} — from Leader level {n}', { name: tr(locked.ins.name), n: locked.ins.level }) + '</p>';
+    // (session 9a: also while an instinct's effect is said — it names its Sugar)
+    const locked = ins.find((x) => !x.open), insSaid = insMode || insInfo;
+    if (!askRetreat && !insSaid && !(mine && (preview || (msg && msg.info)))) html += '<p class="bSugar">' + tr('Sugar in the store: {n}', { n: fmtNum(G.stock.sugar) }) + '&nbsp;🍬</p>';
+    if (locked && !askRetreat && !insSaid && !(mine && (preview || (msg && msg.info)))) html += '<p class="grey bLocked">' + tr('{name} — from Leader level {n}', { name: tr(locked.ins.name), n: locked.ins.level }) + '</p>';
     box.innerHTML = html;
     Cards.drawPics(box);
     Render.dirty();
@@ -354,7 +360,7 @@ const BattleUI = (() => {
   const actions = {
     strike: () => { if (preview && preview.action) doAct(preview.action); },
     swim: () => { if (preview && preview.action) doAct(preview.action); },
-    cancel: () => { preview = null; insMode = null; msg = null; askRetreat = false; refresh(); },
+    cancel: () => { preview = null; insMode = null; insInfo = null; msg = null; askRetreat = false; refresh(); },
     wait: () => { if (myTurn()) doAct({ t: 'wait' }); },
     defend: () => { if (myTurn()) doAct({ t: 'defend' }); },
     auto: () => { if (!B || B.over) return; B.auto = !B.auto; preview = null; insMode = null; msg = null; aiAt = 0; Save.save(); refresh(); },
@@ -455,9 +461,8 @@ UI.views.fight = ({ n, forced }) => {
       '<button class="btn" data-act="close" data-default>' + tr('Back') + '</button></div>';
     html += Mentor.inline('firstBattle');
   }
-  const body = { acidic: 'acidic body', neutral: 'neutral body', limestone: 'limestone body', alkaline: 'alkaline body' }[u.body];
-  html += '<p>' + '<span class="phDot" style="background:' + BattleRender.PH_COLOR[u.body] + '"></span>' + tr(body) +
-    (typeof u.link === 'number' ? ' · ' + tr('food chain link {n}', { n: u.link }) : '') + ' · ' + Txt.role(n.army[0].u) + '</p>';
+  html += '<p>' + '<span class="phDot" style="background:' + BattleRender.PH_COLOR[u.body] + '"></span>' + Txt.body(u.body) +
+    (typeof u.link === 'number' ? ' · ' + Txt.link(u.link) : '') + ' · ' + Txt.role(n.army[0].u) + '</p>';
   const guarded = n.guards ? objectById(n.guards) : null;
   if (guarded) html += '<p>' + tr('Guards: {what}.', { what: guarded.t === 'source' ? tr(SOURCE_KINDS[guarded.kind].name) : guarded.t === 'blueprint' ? tr('Blueprint: {name}', { name: Txt.mol(guarded.mol) }) : tr(OBJECT_TYPES[guarded.t].name) }) + '</p>';
   if (n.boss) html += '<p class="warn">' + tr('The Master of the Era. Beat it for the ATP blueprint and a star.') + '</p>';

@@ -3,8 +3,8 @@
 // Kingdoms of Life — a Leader on the map (spec/adventure.md › Leader, › Map objects): the planned path, moving step by
 // step, the stops, visiting objects, experience and levels. A Leader's plan is its target tile (leader.plan); each step
 // re-finds the path, so a change on the way (a revealed neutral) is taken into account. A move stops when the plan is
-// reached, the day's points run out, a step ends in a neutral's zone, something new comes into view (an object or a
-// neutral), or an object did something (a source captured, a blueprint picked up, Marine Snow gathered, a fossil
+// reached, the day's points run out, a step ends in a neutral's zone, something new comes into view near the way (revealStops: a hunter, a
+// neutral whose zone touches the rest of the path, an object on it), or an object did something (a source captured, a blueprint picked up, Marine Snow gathered, a fossil
 // studied, a spring drunk, a current or whirlpool carried it; session 8a: a Sunken Carcass or a Tide Pool waits for the
 // choice on its card, a creature dwelling is captured). No DOM: emits `moved`, `visited`, `captured`,
 // `blueprint`, `levelUp`, `dwellingTaken`. Used by game.js (the step animation), ui/ and the tools.
@@ -34,11 +34,24 @@ function moveStep(leader) {
   const obj = objectAt(s.x, s.y);
   if (obj) { res = visit(leader, obj); if (res.stop) stop = true; }
   if (zoneAt(leader.x, leader.y)) stop = true;
-  // something new came into view: an object or a neutral
-  if (fresh.some((i) => { const x = i % G.map.w, y = (i - x) / G.map.w; return objectAt(x, y) || neutralAt(x, y); })) stop = true;
+  // something new came into view that matters for this walk (session 9a: not every far object — a child walking 4
+  // tiles stopped 3 times): an active hunter anywhere in sight, a neutral whose zone touches the rest of the path (or
+  // the target), an object on the rest of the path
+  if (!stop && fresh.length && revealStops(leader, fresh)) stop = true;
   if (stop && leader.plan && leader.x === leader.plan.x && leader.y === leader.plan.y) leader.plan = null;
   if (leader.plan && !currentPath(leader)) leader.plan = null;
   return { ok: true, stop, res };
+}
+
+// does a newly seen tile matter for the rest of the walk → true when the Leader should stop and look
+function revealStops(leader, fresh) {
+  const rest = currentPath(leader), steps = rest ? rest.steps : [];
+  const near = (x, y, d) => steps.some((st) => Math.abs(st.x - x) <= d && Math.abs(st.y - y) <= d) || (leader.plan && Math.abs(leader.plan.x - x) <= d && Math.abs(leader.plan.y - y) <= d);
+  return fresh.some((i) => {
+    const x = i % G.map.w, y = (i - x) / G.map.w, n = neutralAt(x, y);
+    if (n) return (n.hunter && n.active && !n.guards) || near(x, y, 2);
+    return !!objectAt(x, y) && near(x, y, 0);
+  });
 }
 
 // the Leader stands on an object → { stop, kind, gain, params } and the object's effect

@@ -39,6 +39,9 @@ const TEXT_SV = {
   "Easy": "Lätt", // context: difficulty
   "Medium": "Medel", // context: difficulty
   "Hard": "Svår", // context: difficulty
+  "Explorer": "Upptäckare", // context: difficulty (the easiest), a name a child likes
+  "Scientist": "Forskare", // context: difficulty (the middle one)
+  "Expert": "Expert", // context: difficulty (the hardest)
   "{days} days before the {cat}, life in {k} biomes needed.": "{days} dag kvar till {cat}, liv behövs i {k} biom.|{days} dagar kvar till {cat}, liv behövs i {k} biom.",
 
   // ── HUD ──
@@ -315,6 +318,7 @@ const TEXT_SV = {
   "Protein synthesis: {n} Protein a day.": "Proteinsyntes: {n} Protein per dag.",
   "Gene Vault": "Genvalv",
   "DNA synthesis: {n} DNA a day.": "DNA-syntes: {n} DNA per dag.",
+  "{unit} Nest": "Bo: {unit}", // context: a Nest named by the creature it raises
   "Level 1 Nest": "Bo nivå 1",
   "Hires level 1 creatures; they grow every week.": "Rekryterar varelser på nivå 1; varje vecka blir de fler.",
   "Level 2 Nest": "Bo nivå 2",
@@ -708,15 +712,20 @@ const TEXT_SV = {
   "Too far: {unit} swims {n} hexes a turn.": "För långt: {unit} simmar {n} ruta per drag.|För långt: {unit} simmar {n} rutor per drag.",
   "Too far to attack: {unit} swims {n} hexes a turn.": "För långt för att anfalla: {unit} simmar {n} ruta per drag.|För långt för att anfalla: {unit} simmar {n} rutor per drag.",
   "Stop the auto battle to use an instinct.": "Stoppa autostriden för att använda en instinkt.",
-  "{name}: tap a hex.": "{name}: tryck på en ruta.",
+  "Tap a hex.": "Tryck på en ruta.",
+  "Tap one of your stacks.": "Tryck på en av dina trupper.",
+  "Tap it again to use it.": "Tryck igen för att använda den.",
   "{name}: tap one of your stacks.": "{name}: tryck på en av dina trupper.",
   "{name}: done.": "{name}: klart.",
   "{name}: now tap a free hex.": "{name}: tryck nu på en ledig ruta.",
-  "food chain link {n}": "länk {n} i näringskedjan",
   "decomposer": "nedbrytare", // context: a creature that eats dead matter, shown instead of its food chain link
   "Attack {a} · Defence {d} · Speed {s}": "Anfall {a} · Försvar {d} · Fart {s}",
+  "makes its own food": "gör sin egen mat", // context: a creature card (session 9a)
+  "eats algae and mud": "äter alger och gyttja", // context: a creature card (session 9a)
+  "hunts the algae eaters": "jagar dem som äter alger", // context: a creature card (session 9a)
+  "top hunter: eats hunters": "toppjägare: äter jägare", // context: a creature card (session 9a)
+  "neither acid nor alkaline": "varken surt eller basiskt", // context: a creature card (session 9a)
   "acidic body": "sur kropp",
-  "neutral body": "neutral kropp",
   "limestone body": "kropp av kalk",
   "alkaline body": "basisk kropp",
   "Shoot {unit}": "Skott: {unit}",
@@ -1082,6 +1091,18 @@ const TEXT_SV = {
   "Pick up the glycine blueprint": "Plocka upp ritningen för glycin",
   "Assemble glycine": "Bygg ihop glycin",
   "Build the Protein Factory": "Bygg Proteinfabriken",
+  "Capture the Upwelling: nitrogen for DNA": "Ta över Uppvällningen: kväve till DNA",
+  "Win the DNA link blueprint": "Vinn ritningen för DNA-länken",
+  "Assemble the DNA link": "Bygg ihop DNA-länken",
+  "Build the Gene Vault": "Bygg Genvalvet",
+  "Open {unit} in the Evolution": "Öppna {unit} under Evolution",
+  "Hire {n} settlers: {unit}": "Rekrytera {n} nybyggare: {unit}",
+  "Swim to the {biome} and start a settlement": "Simma till biomen {biome} och starta en bosättning",
+  "Now settle {k} biomes that stay: {will} of {k}": "Bosätt nu {k} biomer som blir kvar: {will} av {k}",
+  "Take the settlers into the Leader's army": "Ta nybyggarna till Ledarens armé",
+  "Swim home: the settlers wait in the capital": "Simma hem: nybyggarna väntar i huvudstaden",
+  "Start the settlement here": "Starta bosättningen här",
+  "Skip this step": "Hoppa över steget",
   "No move points left: press End day": "Inga rörelsepoäng kvar: tryck på Nästa dag",
   "One building a day: press End day": "En byggnad per dag: tryck på Nästa dag",
   // the three stars of a result (sim/chapter.js starsOf)
@@ -1263,6 +1284,7 @@ const TEXT_SV = {
   "Your settlers need {unit} first: for {list}.": "Dina nybyggare behöver {unit} först: för {list}.",
   "Hire settlers: {unit} × {n} can live in the {biome}.": "Rekrytera nybyggare: {unit} × {n} kan leva här: {biome}.",
   "Open {unit} in the Evolution: settlers for {list}.": "Öppna {unit} under Evolution: nybyggare för {list}.",
-  "The slider keeps {n} Sugar to start a settlement; Max spends it too.": "Reglaget sparar {n} Socker till en ny bosättning; Max gör av med det också.",
+  "Max keeps {n} Sugar to start a settlement; tap Max again to spend it too.": "Max sparar {n} Socker till en ny bosättning; tryck Max igen för att använda det också.",
+  "Max now spends the {n} Sugar kept to start a settlement.": "Nu använder Max också de {n} Socker som sparades till en bosättning.",
   "Carbon is what every building is made of: trade only what you do not need today.": "Alla byggnader görs av kol: byt bara bort det du inte behöver i dag."
 };

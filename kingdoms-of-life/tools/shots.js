@@ -23,7 +23,8 @@
 // split on the Leader card and a path round an object; session 7b (b7-*): the confirm card with how the creature
 // fights, a shooter's turn (its target badge, the aims on the enemies), the aims with the penalty of an enemy next to
 // the shooter and its forecast, a melee stack's claw marks, the arrows of a melee attack's sides after a real tap, the
-// side switched by a real tap on another arrow and the strike from it (checked), the atlas card of a shooter. A steps
+// side switched by a real tap on another arrow and the strike from it (checked), the atlas card of a shooter; session 9a
+// (s9-*): the goal line's evolve step, the Nest card's Max, the town's Nests by creature, an instinct's effect. A steps
 // file for tools/cdp.js
 // (docs/testing.md); it starts from a clean save of this game only (kingdomsOfLife.* keys). Look at every PNG.
 //
@@ -493,4 +494,21 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
     await ev(`UI.closeAll(); true`);
   }
   await ev(`Settings.set('hints', true); true`);
+
+  // session 9a (s9-*): the goal line past the Protein Factory (the evolve step, the Capital button glowing), the Nest
+  // card's Max stopped at the settlement's Sugar, the town's Nests named by their creature, an instinct's effect before use
+  for (const lang of ['en', 'ru']) {
+    await ev(`(() => { I18N.set('${lang}'); Play.newGame('arthropods', 'medium'); UI.closeAll(); const c = capital(); assemble('glucose', asmSolve('glucose')); c.b.garden = 1; c.b.protein = 1; c.b.genes = 1;
+      objectById('srcLime').owner = 'player'; objectById('srcUp').owner = 'player'; G.bp.known.push('glycine', 'nucleotide'); G.bp.assembled.push('glycine', 'nucleotide'); UI.closeAll(); HUD.update(); return true; })()`);
+    await snap('s9-goal-evolve-' + lang);
+    await ev(`(() => { UI.closeAll(); G.stock.sugar = 18; UI.open('colony', { col: capital(), card: 'nest1' }); document.querySelector('#win [data-act=hMax]').click(); return true; })()`);
+    await snap('s9-nest-max-' + lang);
+    await ev(`(() => { const c = capital(); c.b.centre = 3; for (let t = 1; t <= 5; t++) c.b['nest' + t] = 1; UI.open('colony', { col: c }); return true; })()`);
+    await snap('s9-town-nests-' + lang);
+    await ev(`UI.closeAll(); ` + nextTo('gLime') + `; G.stock.sugar = 50; BattleUI.begin(G.neutrals.find((n) => n.id === 'gLime')); true`);
+    await sleep(800);
+    await ev(`(() => { const b = document.querySelector('#battle [data-act=ins]'); if (b) b.click(); return true; })()`);
+    await snap('s9-instinct-' + lang);
+    await ev(`(() => { if (G.battle) { G.battle = null; } UI.hold(false); Play.toStart && Play.toStart(); return true; })()`);
+  }
 };

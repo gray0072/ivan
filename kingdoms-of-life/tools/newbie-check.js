@@ -32,7 +32,7 @@ const load = require('./sim-load');
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const LOG = process.argv.includes('--log');
 const SEED = +((process.argv[process.argv.indexOf('--seed') + 1]) || 3) || 3;
-const DAYS = 14, REFUSAL_DAYS = 7, DEAD_DAYS = 2;
+const DAYS = 14, REFUSAL_DAYS = 7, DEAD_DAYS = 2, GOAL_DAYS = 35;
 
 // the ui files that make the texts and the windows' HTML, over stubs of the DOM and the drawing (no browser)
 const UI_FILES = ['core/settings.js', 'ui/text.js', 'ui/windows.js', 'ui/mentor.js', 'ui/troops.js', 'ui/cards.js', 'ui/colony.js', 'ui/evolution.js',
@@ -64,7 +64,7 @@ function check(ok, what) {
 
 // the body of one kingdom's run, inside the game's context (its globals are the game's: the function is sent as source)
 function newbie(opt) {
-  const { DAYS, REFUSAL_DAYS, DEAD_DAYS } = opt;
+  const { DAYS, REFUSAL_DAYS, DEAD_DAYS, GOAL_DAYS } = opt;
   const out = { fails: [], log: [], oks: 0 };
   const seenFail = new Set();
   // a failure is printed once, with the first day it was met
@@ -157,7 +157,7 @@ function newbie(opt) {
     if (t.dom === '#endDay') { ok(l.mp < 1 || col.builtDay === G.day, K + ': the tutorial says "' + says + '" while the act can be done'); return t; }
     if (t.step === 'glucose' || t.step === 'asmGlycine') { const mol = t.step === 'glucose' ? 'glucose' : 'glycine'; const r = canAssemble(mol); ok(r.ok, K + ': the tutorial says "' + says + '" but ' + (r.ok ? '' : why(r))); }
     else if (t.step === 'garden' || t.step === 'protein') { const r = canBuild(col, t.step); ok(r.ok, K + ': the tutorial says "' + says + '" but ' + (r.ok ? '' : why(r))); }
-    else if (t.tile) { ok(l.mp >= 1 && pathToward(l, t.tile.x, t.tile.y), K + ': the tutorial says "' + says + '" but there is no way to (' + t.tile.x + ', ' + t.tile.y + '), not even towards it'); }
+    else if (t.tile && !(t.tile.x === l.x && t.tile.y === l.y)) { ok(l.mp >= 1 && pathToward(l, t.tile.x, t.tile.y), K + ': the tutorial says "' + says + '" but there is no way to (' + t.tile.x + ', ' + t.tile.y + '), not even towards it'); }
     return t;
   }
   const nearPath = (tile) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && findPath(L(), tile.x + dx, tile.y + dy)) return true; return false; };
@@ -229,6 +229,27 @@ function newbie(opt) {
     return null;
   }
 
+  // the newcomer's hands for the goal line's later steps (session 9a): each is what tapping the line opens
+  const stepsSeen = [];
+  function hands(t) {
+    if (!stepsSeen.includes(t.step)) { stepsSeen.push(t.step); say('goal line: ' + t.step + ' "' + t.text + '"'); }
+    const l = L();
+    if (t.step === 'asmDna') return assembleNow('nucleotide');
+    if (t.step === 'genes') { const r = build(col, 'genes'); if (r.ok) say('built genes'); return r.ok; }
+    if (t.step === 'evolve') { const need = envNeeded(); const r = need && evolve(need.tier, 'env'); if (r && r.ok) say('evolved ' + need.tier); return !!(r && r.ok); }
+    if (t.step === 'hire') {
+      const st = Mentor.plan(); if (!st) return false;
+      const n = maxHire(col, st.tier, st.v); if (n < 1) return false;
+      const r = hire(col, st.tier, n, st.v); if (r.ok) say('hired settlers ' + r.n + ' ' + r.u); return r.ok;
+    }
+    if (t.step === 'settle') {
+      if (l.x === col.x && l.y === col.y && col.garrison.length) { for (let i = col.garrison.length - 1; i >= 0; i--) transfer(col, l, 'toArmy', i); return true; }
+      const site = siteAt(l.x, l.y);
+      if (site && !colonyAt(l.x, l.y)) { const r = settle(l, defaultSettlers(l)); if (r.ok) say('settled at ' + site.id); return r.ok; }
+    }
+    return false;
+  }
+
   // ── 1. the first best action ──
   const b0 = ColonyUI.best(col);
   defaults('colony', { col });
@@ -255,6 +276,7 @@ function newbie(opt) {
       if (t && t.tile && L().mp < 1) break;
       if (t && (t.step === 'glucose' || t.step === 'asmGlycine')) done = assembleNow(t.step === 'glucose' ? 'glucose' : 'glycine');
       else if (t && (t.step === 'garden' || t.step === 'protein')) { const r = build(col, t.step); if (r.ok) say('built ' + t.step); done = r.ok; }
+      else if (t && hands(t)) done = true;
       else if (t && t.tile) { if (L().mp >= 1) { const w = walkTo(t.tile.x, t.tile.y); done = w === 'there' || w === 'tired'; } }
       if (!done) done = doBest();
       if (!done && !t && L().mp >= 1) { const f = nearestFind(); if (f) { const g = guardOf(f), to = g || f; const w = walkTo(to.x, to.y); done = w !== 'noway' && w !== 'blocked'; } }
@@ -270,6 +292,27 @@ function newbie(opt) {
     endDay();
   }
   ok(deadMax <= DEAD_DAYS, K + ': ' + deadMax + ' days in a row with nothing to do but End day (at most ' + DEAD_DAYS + ')');
+  // the goal line (session 9a) goes on past the Protein Factory: on Easy it leads the newcomer to the first settlement
+  if (opt.difficulty === 'easy') {
+    for (let day = G.day; day <= GOAL_DAYS && !G.result && !G.colonies.some((c) => !c.capital); day++) {
+      for (let k = 0; k < 8; k++) {
+        const t = tutorialLine();
+        if (!t || t.dom === '#endDay') break;
+        let done = hands(t);
+        if (!done && t.tile && L().mp >= 1) { const w = walkTo(t.tile.x, t.tile.y); done = w === 'there' || w === 'tired'; }
+        if (!done) done = doBest();
+        if (!done) break;
+      }
+      if (L().x === col.x && L().y === col.y) for (let i = col.garrison.length - 1; i >= 0; i--) transfer(col, L(), 'toArmy', i);
+      endDay();
+    }
+    const first = G.colonies.find((c) => !c.capital);
+    ok(!!first, K + ': the goal line led to a first settlement by day ' + GOAL_DAYS + ' (steps seen: ' + stepsSeen.join(' ') + ')');
+    const t = Mentor.tutTarget();
+    if (first) ok(!t || t.step === 'more', K + ': after the first settlement the goal line counts the biomes (' + (t && t.step) + ')');
+    const need = envNeeded(), ev = need && canEvolve(need.tier, 'env');
+    out.goal = first ? 'first settlement on day ' + G.day + ' (' + biomeAt(first.x, first.y) + '), steps ' + stepsSeen.join(' ') : 'no settlement, line: ' + (t && t.step) + ' ' + (ev && !ev.ok ? plain(Txt.why(ev)) : '') + ' dna ' + G.stock.dna + ' P ' + G.stock.P + ' N ' + G.stock.N;
+  }
   out.summary = K + ': day ' + G.day + ', built ' + Object.keys(col.b).filter((k) => col.b[k]).join(' ') + ', blueprints ' + G.bp.assembled.join(' ') +
     ', sources ' + G.objects.filter((o) => o.t === 'source' && o.owner === 'player').length + ', army ' + armyCount(L().army) + ', most days with nothing to do ' + deadMax + ', hints ' + [...hintsSeen].join(' ');
   return out;
@@ -277,13 +320,13 @@ function newbie(opt) {
 
 for (const difficulty of ['medium', 'easy', 'hard']) for (const kingdom of ['arthropods', 'sea', 'micro']) {
   const ctx = withUi();
-  ctx.opt = { kingdom, difficulty, seed: SEED, DAYS, REFUSAL_DAYS, DEAD_DAYS };
+  ctx.opt = { kingdom, difficulty, seed: SEED, DAYS, REFUSAL_DAYS, DEAD_DAYS, GOAL_DAYS };
   let r;
   try { r = vm.runInContext('(' + newbie.toString() + ')(opt)', ctx, { filename: 'newbie' }); } catch (e) { check(false, kingdom + ': the run threw: ' + (e.stack || e).toString().split('\n').slice(0, 3).join(' | ')); continue; }
   oks += r.oks;
   for (const f of r.fails) check(false, f);
   if (LOG) for (const l of r.log) console.log('  ' + kingdom + ' ' + l);
-  console.log('  ' + r.summary);
+  console.log('  ' + r.summary + (r.goal ? '; goal line: ' + r.goal : ''));
 }
 console.log('newbie-check: ' + oks + ' ok' + (fails ? ', ' + fails + ' FAILED' : ''));
 process.exit(fails ? 1 : 0);

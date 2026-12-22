@@ -97,6 +97,9 @@ function tr(s, params) {
 // a short English word that means two things: the tables may hold it with its place, "Medium [difficulty]";
 // English, and a table without that entry, show tr(s)
 function trIn(place, s, params) {
+  // session 9a: a difficulty is shown by its child's name ("Easy" → "Explorer", constants.js DIFFICULTY_NAMES); the
+  // ids and the code keep easy / medium / hard
+  if (place === 'difficulty' && typeof DIFFICULTY_NAMES !== 'undefined' && DIFFICULTY_NAMES[String(s).toLowerCase()]) s = DIFFICULTY_NAMES[String(s).toLowerCase()];
   const t = I18N.lang !== 'en' ? I18N.tables()[I18N.lang] : null, k = s + ' [' + place + ']';
   return t && Object.prototype.hasOwnProperty.call(t, k) ? tr(t[k], params) : tr(s, params);
 }

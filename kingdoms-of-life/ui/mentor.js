@@ -11,9 +11,10 @@
 // sooner comes again at the next check. All hints are switched off in the menu (Settings `hints`).
 // Mentor.check() (after every day, at the start) gives the hints of time: the welcome on day 1, the capital's warning
 // on day 3 (its biome vanishes), the survival check halfway to the catastrophe, the warnings 7 days and 1 day before.
-// The tutorial: on days 1–TUTORIAL_DAYS the next step not done yet (data/hints.js TUTORIAL) is a line under the HUD
-// (#tutBar) that leads to its place, and its target is marked — a glowing button (the Blueprint Book, End day) or a
-// ring with an arrow on the map (render/adventure.js Render.mark). Used by game.js, ui/hud.js and the views.
+// The tutorial: the next step not done yet (data/hints.js TUTORIAL, from glucose to the first settlement, then the
+// count of biomes; session 9a) is a line under the HUD (#tutBar) that leads to its place, and its target is marked — a
+// glowing button (the Blueprint Book, the Capital, End day) or a ring with an arrow on the map (render/adventure.js
+// Render.mark). Its × skips the step (G.tutSkip). Used by game.js, ui/hud.js and the views.
 
 const Mentor = (() => {
   const $ = (id) => document.getElementById(id);
@@ -125,39 +126,115 @@ const Mentor = (() => {
   }
 
   // ── the tutorial: the next step and its place ──
+  // (session 9a: the line goes on past the Protein Factory to the first settlement, read from the real state, not the
+  // day; a step can be skipped with its ×; once a settlement stands, one last line counts the biomes to settle)
   const srcLime = () => objectById('srcLime');
+  const ownedN = () => G.objects.some((o) => o.t === 'source' && o.owner === 'player' && SOURCE_KINDS[o.kind] && SOURCE_KINDS[o.kind].atom === 'N');
+  const settled = () => G.colonies.some((c) => !c.capital);
+  // the first settlement's plan: the free site nearest to the capital in a biome that stays and has no life yet, and
+  // the lowest Nest of the capital whose creature can live there now and after the catastrophe → { site, tier, u, v,
+  // biome, army, garrison } (how many of them the Leader and the capital's garrison have) or null
+  const settlers = () => {
+    const cap = capital(), have = survivingBiomes();
+    const sites = G.objects.filter((o) => o.t === 'site' && !colonyAt(o.x, o.y))
+      .sort((p, q) => Math.max(Math.abs(p.x - cap.x), Math.abs(p.y - cap.y)) - Math.max(Math.abs(q.x - cap.x), Math.abs(q.y - cap.y)));
+    for (const site of sites) {
+      const b = biomeAt(site.x, site.y);
+      if (condAfter(b) === null || have.includes(b)) continue;
+      for (let t = 1; t <= 5; t++) {
+        if (!cap.b['nest' + t]) continue;
+        const hit = nestUnits(t).find((x) => canLive(x.u, x.v, BIOMES[b].cond) && canLive(x.u, x.v, condAfter(b)));
+        if (!hit) continue;
+        const cnt = (army) => army.filter((x) => x.u === hit.u && (x.v || null) === (hit.v || null)).reduce((n, x) => n + x.n, 0);
+        return { site, biome: b, tier: t, u: hit.u, v: hit.v, army: cnt(selLeader().army), garrison: cnt(cap.garrison) };
+      }
+    }
+    return null;
+  };
+  const envOpen = () => Object.keys(G.evo || {}).some((t) => G.evo[t] && G.evo[t].env);
   const DONE = {
     glucose: () => G.bp.assembled.includes('glucose'),
     garden: () => !!capital().b.garden,
     lime: () => !srcLime() || srcLime().owner === 'player',
     glycine: () => G.bp.known.includes('glycine'),
     asmGlycine: () => G.bp.assembled.includes('glycine'),
-    protein: () => !!capital().b.protein
+    protein: () => !!capital().b.protein,
+    nitrogen: () => ownedN() || settled(),
+    dnaBp: () => G.bp.known.includes('nucleotide') || settled(),
+    asmDna: () => G.bp.assembled.includes('nucleotide') || settled(),
+    genes: () => !!capital().b.genes || settled(),
+    evolve: () => !envNeeded() || envOpen() || settled(),
+    hire: () => { const s = settlers(); return !s || s.army + s.garrison >= SETTLE_MIN || settled(); },
+    settle: () => settled(),
+    more: () => { const sc = survivalCount(); return sc.will >= sc.needed; }
   };
   function tutStep() {
-    if (!G || !on() || G.day > TUTORIAL_DAYS || G.result || G.battle || G.after) return null;
-    return TUTORIAL.find((st) => !DONE[st.id]()) || null;
+    if (!G || !on() || G.result || G.battle || G.after) return null;
+    const skip = G.tutSkip || {}, done = G.tutDone || (G.tutDone = {});
+    // a step once done stays done (a source a hunter took back does not bring the line back to it); once a settlement
+    // stands only the count of biomes is left
+    const list = settled() ? TUTORIAL.filter((st) => st.id === 'more') : TUTORIAL;
+    for (const st of list) {
+      if (skip[st.id] || done[st.id]) continue;
+      if (DONE[st.id]()) { if (st.id !== 'more') done[st.id] = true; continue; }
+      return st;
+    }
+    return null;
+  }
+  function skip() {
+    const st = tutStep();
+    if (!st) return;
+    (G.tutSkip = G.tutSkip || {})[st.id] = true;
+    Save.save(); updateTut(); Render.dirty();
   }
   const tileOf = (o) => (o ? { x: o.x, y: o.y } : null);
-  // where a step points and what its line does → { text, dom | tile, go }
+  // where a step points and what its line does → { text, dom | tile, go }; a step that builds or hires glows the
+  // Capital button and opens the town on the building's card (never a path to the capital)
   function target(st) {
     const l = selLeader(), cap = capital();
-    const walk = (obj) => {
-      if (l.mp < 1) return { text: tr('No move points left: press End day'), dom: '#endDay', go: () => Play.endDay() };
-      return { text: tr(st.text), tile: tileOf(guardOf(obj) || obj), go: () => { UI.open('object', { obj }); } };
+    const endDay = { text: tr('No move points left: press End day'), dom: '#endDay', go: () => Play.endDay() };
+    const walk = (obj, text) => {
+      if (!obj) return { text: text || tr(st.text), go: () => UI.open('threat') };
+      if (l.mp < 1) return endDay;
+      return { text: text || tr(st.text), tile: tileOf(guardOf(obj) || obj), go: () => { UI.open('object', { obj }); } };
     };
     const asm = (mol) => ({ text: tr(st.text), dom: '#bpBtn', go: () => (canAssemble(mol).ok ? UI.open('blueprint', { mol }) : UI.open('book')) });
+    const town = (text, go) => ({ text, dom: '#townBtn', go });
     const build = (key) => {
       const r = canBuild(cap, key);
       if (!r.ok && cap.builtDay === G.day) return { text: tr('One building a day: press End day'), dom: '#endDay', go: () => Play.endDay() };
-      return { text: tr(st.text), tile: tileOf(cap), go: () => ColonyUI.go({ kind: 'build', key }) };
+      return town(tr(st.text), () => ColonyUI.go({ kind: 'build', key }));
     };
     if (st.id === 'glucose') return asm('glucose');
     if (st.id === 'garden') return build('garden');
     if (st.id === 'lime') return walk(srcLime());
     if (st.id === 'glycine') return walk(objectById('bpGlycine'));
     if (st.id === 'asmGlycine') return asm('glycine');
-    return build('protein');
+    if (st.id === 'protein') return build('protein');
+    if (st.id === 'nitrogen') return walk(objectById('srcUp') || objectById('srcNitro'));
+    if (st.id === 'dnaBp') return walk(objectById('bpDna'));
+    if (st.id === 'asmDna') return asm('nucleotide');
+    if (st.id === 'genes') return build('genes');
+    if (st.id === 'evolve') {
+      const need = envNeeded();
+      return town(tr(st.text, { unit: Txt.stack({ u: need.u, v: 'env' }) }), () => UI.open('evolve', { tier: need.tier, back: { name: 'colony', data: { col: cap } } }));
+    }
+    if (st.id === 'hire') {
+      const s = settlers();
+      return town(tr(st.text, { n: SETTLE_MIN, unit: Txt.stack({ u: s.u, v: s.v }) }), () => ColonyUI.go({ kind: 'build', key: 'nest' + s.tier }));
+    }
+    if (st.id === 'settle') {
+      const s = settlers(), site = s && s.site;
+      // the settlers wait in the capital's garrison: the Leader takes them first
+      if (s && s.army < SETTLE_MIN && s.army + s.garrison >= SETTLE_MIN) {
+        if (l.x === cap.x && l.y === cap.y) return town(tr('Take the settlers into the Leader\'s army'), () => UI.open('colony', { col: cap }));
+        return walk(cap, tr('Swim home: the settlers wait in the capital'));
+      }
+      if (site && l.x === site.x && l.y === site.y) return { text: tr('Start the settlement here'), tile: tileOf(site), go: () => UI.open('object', { obj: site }) };
+      return walk(site, tr(st.text, { biome: Txt.biome(site ? biomeAt(site.x, site.y) : s ? s.biome : 'equator') }));
+    }
+    const sc = survivalCount();
+    return { text: tr(st.text, { k: sc.needed, will: sc.will }), go: () => UI.open('survival') };
   }
   let tutGo = null;
   function updateTut() {
@@ -168,14 +245,14 @@ const Mentor = (() => {
     if (!st) { bar.hidden = true; tutGo = null; if (Render.mark) Render.mark = null; return; }
     const t = target(st);
     tutGo = t.go;
-    bar.innerHTML = face(30) + '<span>' + esc(t.text) + '</span><span class="toGo">→</span>';
+    bar.innerHTML = face(30) + '<span>' + t.text + '</span><span class="toGo">→</span><span class="tutSkip" title="' + esc(tr('Skip this step')) + '">×</span>';
     faces(bar);
     bar.hidden = false;
-    if (t.dom) { const el = document.querySelector(t.dom); if (el) el.classList.add('tutGlow'); Render.mark = null; } else Render.mark = t.tile;
+    if (t.dom) { const el = document.querySelector(t.dom); if (el) el.classList.add('tutGlow'); Render.mark = null; } else Render.mark = t.tile || null;
   }
-  function init() { const bar = $('tutBar'); if (bar) bar.addEventListener('click', () => { if (tutGo) tutGo(); }); }
+  function init() { const bar = $('tutBar'); if (bar) bar.addEventListener('click', (e) => { if (e.target.closest('.tutSkip')) skip(); else if (tutGo) tutGo(); }); }
 
   // the tutorial's line now → { step, text, dom | tile, go } or null (tools/newbie-check.js)
   function tutTarget() { const st = tutStep(); return st ? Object.assign({ step: st.id }, target(st)) : null; }
-  return { id, pick, faces, face, say, inline, catLine, check, shortage, bubble, updateTut, init, tutStep, tutTarget, get on() { return on(); } };
+  return { id, pick, faces, face, say, inline, catLine, check, shortage, bubble, updateTut, init, tutStep, tutTarget, skip, plan: () => settlers(), get on() { return on(); } };
 })();

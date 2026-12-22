@@ -35,6 +35,9 @@ const TEXT_RU = {
   "Easy": "Легко", // context: difficulty
   "Medium": "Средне", // context: difficulty
   "Hard": "Сложно", // context: difficulty
+  "Explorer": "Исследователь", // context: difficulty (the easiest), a name a child likes
+  "Scientist": "Учёный", // context: difficulty (the middle one)
+  "Expert": "Знаток", // context: difficulty (the hardest)
   "{days} days before the {cat}, life in {k} biomes needed.": "Катастрофа ({cat}) — через {days} день, жизнь нужна в {k} биомах.|Катастрофа ({cat}) — через {days} дня, жизнь нужна в {k} биомах.|Катастрофа ({cat}) — через {days} дней, жизнь нужна в {k} биомах.",
 
   // ── HUD ──
@@ -310,6 +313,7 @@ const TEXT_RU = {
   "Protein synthesis: {n} Protein a day.": "Синтез белка: {n} белка в день.",
   "Gene Vault": "Хранилище генов",
   "DNA synthesis: {n} DNA a day.": "Синтез ДНК: {n} ДНК в день.",
+  "{unit} Nest": "Гнездо: {unit}", // context: a Nest named by the creature it raises
   "Level 1 Nest": "Гнездо уровня 1",
   "Hires level 1 creatures; they grow every week.": "Нанимает существ уровня 1; каждую неделю их становится больше.",
   "Level 2 Nest": "Гнездо уровня 2",
@@ -701,15 +705,20 @@ const TEXT_RU = {
   "Too far: {unit} swims {n} hexes a turn.": "Слишком далеко: {unit} проплывает {n} клетку за ход.|Слишком далеко: {unit} проплывает {n} клетки за ход.|Слишком далеко: {unit} проплывает {n} клеток за ход.",
   "Too far to attack: {unit} swims {n} hexes a turn.": "Не достать: {unit} проплывает {n} клетку за ход.|Не достать: {unit} проплывает {n} клетки за ход.|Не достать: {unit} проплывает {n} клеток за ход.",
   "Stop the auto battle to use an instinct.": "Останови автобой, чтобы применить инстинкт.",
-  "{name}: tap a hex.": "{name}: нажми на клетку.",
+  "Tap a hex.": "Нажми на клетку.",
+  "Tap one of your stacks.": "Нажми на свой отряд.",
+  "Tap it again to use it.": "Нажми ещё раз, чтобы применить.",
   "{name}: tap one of your stacks.": "{name}: нажми на свой отряд.",
   "{name}: done.": "{name}: готово.",
   "{name}: now tap a free hex.": "{name}: теперь нажми на свободную клетку.",
-  "food chain link {n}": "звено пищевой цепи {n}",
   "decomposer": "редуцент", // context: a creature that eats dead matter, shown instead of its food chain link
   "Attack {a} · Defence {d} · Speed {s}": "Атака {a} · Защита {d} · Скорость {s}",
+  "makes its own food": "сам делает себе еду", // context: a creature card (session 9a)
+  "eats algae and mud": "ест водоросли и ил", // context: a creature card (session 9a)
+  "hunts the algae eaters": "охотится на тех, кто ест водоросли", // context: a creature card (session 9a)
+  "top hunter: eats hunters": "главный охотник: ест охотников", // context: a creature card (session 9a)
+  "neither acid nor alkaline": "ни кислое, ни щелочное", // context: a creature card (session 9a)
   "acidic body": "кислое тело",
-  "neutral body": "нейтральное тело",
   "limestone body": "известковое тело",
   "alkaline body": "щелочное тело",
   "Shoot {unit}": "Выстрел: {unit}",
@@ -1075,6 +1084,18 @@ const TEXT_RU = {
   "Pick up the glycine blueprint": "Подбери чертёж глицина",
   "Assemble glycine": "Собери глицин",
   "Build the Protein Factory": "Построй Фабрику белка",
+  "Capture the Upwelling: nitrogen for DNA": "Захвати Подъём глубинных вод: азот для ДНК",
+  "Win the DNA link blueprint": "Добудь чертёж звена ДНК",
+  "Assemble the DNA link": "Собери звено ДНК",
+  "Build the Gene Vault": "Построй Хранилище генов",
+  "Open {unit} in the Evolution": "Открой в Эволюции вариант {unit}",
+  "Hire {n} settlers: {unit}": "Найми {n} поселенцев: {unit}",
+  "Swim to the {biome} and start a settlement": "Плыви туда, где {biome}, и основай поселение",
+  "Now settle {k} biomes that stay: {will} of {k}": "Теперь засели биомы, которые останутся: {will} из {k}",
+  "Take the settlers into the Leader's army": "Возьми поселенцев в армию Вожака",
+  "Swim home: the settlers wait in the capital": "Плыви домой: поселенцы ждут в столице",
+  "Start the settlement here": "Основай здесь поселение",
+  "Skip this step": "Пропустить этот шаг",
   "No move points left: press End day": "Очки хода кончились: нажми «Конец дня»",
   "One building a day: press End day": "Одна постройка в день: нажми «Конец дня»",
   // the three stars of a result (sim/chapter.js starsOf)
@@ -1255,6 +1276,7 @@ const TEXT_RU = {
   "Your settlers need {unit} first: for {list}.": "Сначала поселенцам нужен вариант {unit}: для биомов {list}.",
   "Hire settlers: {unit} × {n} can live in the {biome}.": "Найми поселенцев: {unit} × {n} могут жить здесь: {biome}.",
   "Open {unit} in the Evolution: settlers for {list}.": "Открой в Эволюции вариант {unit}: поселенцы для биомов {list}.",
-  "The slider keeps {n} Sugar to start a settlement; Max spends it too.": "Ползунок оставляет {n} сахара на поселение; «Макс.» тратит и их.",
+  "Max keeps {n} Sugar to start a settlement; tap Max again to spend it too.": "«Макс.» оставляет {n} сахара на поселение; нажми «Макс.» ещё раз, чтобы потратить и их.",
+  "Max now spends the {n} Sugar kept to start a settlement.": "Теперь «Макс.» тратит и {n} сахара, отложенные на поселение.",
   "Carbon is what every building is made of: trade only what you do not need today.": "Из углерода строятся все здания: меняй только то, что не нужно сегодня."
 };

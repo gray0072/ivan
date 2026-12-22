@@ -16,7 +16,7 @@ const Settings = {
   get(k) { return this.data[k]; },
   set(k, v) { this.data[k] = v; Store.setJSON(STORE_KEYS.settings, this.data); },
 
-  difficulty() { const d = Store.get(STORE_KEYS.difficulty); return DIFFICULTY[d] ? d : 'medium'; },
+  difficulty() { const d = Store.get(STORE_KEYS.difficulty); return DIFFICULTY[d] ? d : DEFAULT_DIFFICULTY; },
   setDifficulty(d) { if (DIFFICULTY[d]) Store.set(STORE_KEYS.difficulty, d); },
 
   kingdom() { const k = Store.get(STORE_KEYS.kingdom); return PLAYABLE_KINGDOMS.includes(k) ? k : PLAYABLE_KINGDOMS[0]; },

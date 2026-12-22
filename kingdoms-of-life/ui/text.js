@@ -44,7 +44,19 @@ const Txt = {
   stack(s) { const m = Txt.vmark(s.u, s.v); return Txt.unit(s.u) + (m ? '&nbsp;' + m : ''); },
   biome(id) { return tr(BIOMES[id].name); },
   mol(id) { return tr(MOLECULES[id].name); },
-  building(id) { return tr(BUILDINGS[id].name); },
+  // a Nest is named by the creature it raises now (session 9a: "Trilobite Nest", not "Level 1 Nest"; its level is the
+  // badge on the town tile and the line under the card's name)
+  building(id) {
+    const B = BUILDINGS[id];
+    if (B.tier && typeof G !== 'undefined' && G && G.kingdom && typeof nestUnit === 'function') { const n = nestUnit(B.tier); if (n) return tr('{unit} Nest', { unit: Txt.unit(n.u) }); }
+    return tr(B.name);
+  },
+  // session 9a: a creature's food-chain link and its body's pH in a child's words (not "neutral body · food chain
+  // link 3": "neutral" clashed with the wild guards)
+  link(n) {
+    return n === 'D' ? tr('decomposer') : { 1: tr('makes its own food'), 2: tr('eats algae and mud'), 3: tr('hunts the algae eaters'), 4: tr('top hunter: eats hunters') }[n] || '';
+  },
+  body(b) { return tr({ acidic: 'acidic body', neutral: 'neither acid nor alkaline', limestone: 'limestone body', alkaline: 'alkaline body' }[b] || 'neither acid nor alkaline'); },
   // move points: one decimal when not whole
   mp(n) { return fmtDec(Math.round(n * 10) / 10); },
   days(n) { return tr('{n} day|{n} days', { n }); },

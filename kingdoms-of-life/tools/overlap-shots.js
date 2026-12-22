@@ -4,7 +4,7 @@
 // sky-hub/tools/shots-overlap.js). On the reference phone (873 × 393, Poco X3 Pro in landscape) and two more sizes
 // (740 × 360, a small phone; 1024 × 600, a small tablet), in Russian (the longest texts) and English, it opens every
 // screen: the start, the mentor's hint, the tutorial bar, a Nest card on day 1 that keeps the Algae Garden's Sugar and
-// the hint when the Sugar is down to it (session 8b), the map with its HUD, labels and toasts, the town (its
+// the hint when the Sugar is down to it (session 8b), the Nest card's Max stopped at a settlement's Sugar (9a), the map with its HUD, labels and toasts, the town (its
 // scene, a process tile short of an atom, the split dialog of its rows, a Nest card, the Build hall, a process building, the Exchange and
 // its warning on Sugar given for carbon), a Nest's
 // Evolution, a settlement site with part of a stack left, a settlement, the capital with its Leader away, a site that
@@ -157,6 +157,10 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await ev(`UI.open('colony', { col: capital(), card: 'nest1' }); true`);
       await snap('colony-nest');
       await scroll(4000); await snap('colony-nest-bottom');
+      // session 9a: Max stopped at the settlement's Sugar (its line under the slider), the Sugar put back after
+      await ev(`(() => { window._s = G.stock.sugar; G.stock.sugar = 15; capital().avail[1] = 12; UI.open('colony', { col: capital(), card: 'nest1' }); document.querySelector('#win [data-act=hMax]').click(); return true; })()`);
+      await snap('colony-nest-max');
+      await ev(`(() => { G.stock.sugar = window._s; HUD.update(); return true; })()`);
       await ev(`UI.open('colony', { col: capital(), card: 'centre' }); true`);
       await snap('colony-hall');
       await scroll(4000); await snap('colony-hall-bottom');
