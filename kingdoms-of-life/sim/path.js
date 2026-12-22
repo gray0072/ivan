@@ -10,7 +10,9 @@
 // Objects block the way as in HMM3 (session 7a): a tile with an object or a colony (a source, a blueprint, Marine Snow,
 // a fossil, a spring, a site, a current, a whirlpool, the Lair, the capital, a settlement) is entered only as the path's
 // last tile, its target, never passed through — so an object's effect fires only where the player sent the Leader
-// (sim/leader.js visit), and a path to a neutral never ends on one. No DOM. Used by sim/leader.js, render/ and ui/.
+// (sim/leader.js visit), and a path to a neutral never ends on one. Session 11b: in a chapter with both realms a tile
+// one of the army's stacks cannot breathe on is not walkable (sim/realms.js; `anyRealm` turns the rule off for
+// realmBlock, which looks where a refused path meets the border). No DOM. Used by sim/leader.js, render/ and ui/.
 
 const DIRS8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
@@ -22,11 +24,12 @@ function stepCost(leader, x, y, diag) {
 }
 
 // can a Leader stand on (x, y) on its way (passable, seen, no neutral, no other Leader, not an object whose guard
-// still stands: the guard must be beaten in battle first, sim/battle.js)
-function walkable(leader, x, y) {
+// still stands: the guard must be beaten in battle first, sim/battle.js; session 11b: every stack can breathe there)
+function walkable(leader, x, y, anyRealm) {
   if (!passable(x, y) || !isSeen(x, y) || neutralAt(x, y)) return false;
   const other = leaderAt(x, y);
   if (other && other !== leader) return false;
+  if (!anyRealm && notBreathing(leader.army, x, y).length) return false;
   return !guardOf(objectAt(x, y));
 }
 
@@ -44,19 +47,19 @@ function blockedTiles() {
 function objectTile(x, y) { return !!(objectAt(x, y) || colonyAt(x, y)); }
 
 // the cheapest path to (tx, ty) → { steps: [{ x, y, cost, day, today }], total, days, target } or null.
-// A neutral's tile as the target: the path ends on the best tile next to it.
-function findPath(leader, tx, ty) {
+// A neutral's tile as the target: the path ends on the best tile next to it. anyRealm: the realm rule off (session 11b).
+function findPath(leader, tx, ty, anyRealm) {
   if (!inMap(tx, ty) || (tx === leader.x && ty === leader.y)) return null;
   // a neutral, or an object it guards: the path ends next to the neutral
   const goalNeutral = neutralAt(tx, ty) || (isSeen(tx, ty) ? guardOf(objectAt(tx, ty)) : null);
-  if (!goalNeutral && !walkable(leader, tx, ty)) return null;
+  if (!goalNeutral && !walkable(leader, tx, ty, anyRealm)) return null;
   const gx = goalNeutral ? goalNeutral.x : tx, gy = goalNeutral ? goalNeutral.y : ty;
   const w = G.map.w, n = w * G.map.h;
   const dist = new Float64Array(n).fill(Infinity), prev = new Int32Array(n).fill(-1), done = new Uint8Array(n);
   const start = idx(leader.x, leader.y), startZone = zoneAt(leader.x, leader.y), blocked = blockedTiles();
   dist[start] = 0;
   const open = [start];
-  const isGoal = (x, y) => goalNeutral ? Math.abs(x - gx) <= 1 && Math.abs(y - gy) <= 1 && walkable(leader, x, y) && !blocked.has(idx(x, y)) : x === tx && y === ty;
+  const isGoal = (x, y) => goalNeutral ? Math.abs(x - gx) <= 1 && Math.abs(y - gy) <= 1 && walkable(leader, x, y, anyRealm) && !blocked.has(idx(x, y)) : x === tx && y === ty;
   let found = -1;
   while (open.length) {
     // the open list is small (a 32 × 24 map): a linear pick of the nearest is enough
@@ -72,7 +75,7 @@ function findPath(leader, tx, ty) {
     if (cur !== start && zoneAt(cx, cy)) continue;
     for (const [dx, dy] of DIRS8) {
       const nx = cx + dx, ny = cy + dy;
-      if (!walkable(leader, nx, ny)) continue;
+      if (!walkable(leader, nx, ny, anyRealm)) continue;
       // an object or a colony: only as the target (the path's last tile)
       if (blocked.has(idx(nx, ny)) && (goalNeutral || nx !== tx || ny !== ty)) continue;
       const diag = dx !== 0 && dy !== 0;

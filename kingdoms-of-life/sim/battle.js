@@ -546,6 +546,8 @@ function letFlee(neutral) {
 function joinOffer(neutral, leader) {
   if (!neutral || neutral.hunter || neutral.boss || neutral.army.some((s) => UNITS[s.u].noJoin || UNITS[s.u].speed === 0)) return null;
   if (FIRST_BATTLE_NO_FLEE && !(G.stats.battles > 0)) return null;
+  // session 11b: creatures that cannot breathe on the Leader's tile, or would mix the army's realms, do not follow it
+  if (realmsHard() && (notBreathing(neutral.army, leader.x, leader.y).length || !armyRealms(leader.army.concat(neutral.army)).length)) return null;
   const e = battleEstimate(leader, neutral);
   if (e.wins !== e.runs || e.ratio > 1 / JOIN_RATIO) return null;
   const sugar = Math.ceil(JOIN_PRICE * neutral.army.reduce((a, s) => a + s.n * (UNITS[s.u].cost.protein + UNITS[s.u].cost.sugar), 0) - 1e-9);

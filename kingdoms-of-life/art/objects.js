@@ -237,6 +237,22 @@ var Art = typeof Art !== 'undefined' ? Art : {};
   // the selected Leader without failing outside a game (the atlas, a card's picture)
   function selLeaderSafe() { return typeof G !== 'undefined' && G && G.leaders ? selLeader() : null; }
 
+  // session 11b: the Lookout tree, a tall Archaeopteris: a straight trunk, fern-like tiers of leaves narrowing up, and a
+  // little lookout platform with a yellow flag at the top (HMM3's Redwood Observatory)
+  DRAW.lookout = function (o, ctx, x, y, s) {
+    const lw = Math.max(1, s * 0.035);
+    ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(x, y + s * 0.42, s * 0.24, s * 0.06, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#7a5532'; ctx.strokeStyle = OUT; ctx.lineWidth = lw;
+    ctx.beginPath(); ctx.moveTo(x - s * 0.06, y + s * 0.42); ctx.lineTo(x - s * 0.035, y - s * 0.3); ctx.lineTo(x + s * 0.035, y - s * 0.3); ctx.lineTo(x + s * 0.06, y + s * 0.42); ctx.closePath(); ctx.fill(); ctx.stroke();
+    for (const [dy, w, c] of [[0.22, 0.4, '#2e7d32'], [0.02, 0.32, '#388e3c'], [-0.16, 0.24, '#43a047']]) {
+      ctx.fillStyle = c; ctx.beginPath();
+      ctx.moveTo(x - w * s, y + (dy + 0.06) * s); ctx.quadraticCurveTo(x, y + (dy - 0.2) * s, x + w * s, y + (dy + 0.06) * s);
+      ctx.quadraticCurveTo(x, y + (dy - 0.02) * s, x - w * s, y + (dy + 0.06) * s); ctx.fill(); ctx.stroke();
+    }
+    ctx.fillStyle = '#a1887f'; ctx.fillRect(x - s * 0.13, y - s * 0.33, s * 0.26, s * 0.05); ctx.strokeRect(x - s * 0.13, y - s * 0.33, s * 0.26, s * 0.05);
+    ctx.beginPath(); ctx.moveTo(x + s * 0.1, y - s * 0.33); ctx.lineTo(x + s * 0.1, y - s * 0.48); ctx.stroke();
+    ctx.fillStyle = '#ffd54f'; ctx.beginPath(); ctx.moveTo(x + s * 0.1, y - s * 0.48); ctx.lineTo(x + s * 0.24, y - s * 0.44); ctx.lineTo(x + s * 0.1, y - s * 0.4); ctx.closePath(); ctx.fill(); ctx.stroke();
+  };
   Art.object = function (o, ctx, x, y, s) { const f = DRAW[o.t]; if (f) f(o, ctx, x, y, s); };
 
   // a colony: a reef dome in the kingdom's colour; the capital has a bigger dome and a flag

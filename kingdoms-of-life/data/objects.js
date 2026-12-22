@@ -24,7 +24,9 @@ const OBJECT_TYPES = {
   dwelling: { name: 'Jellyfish Polyps', glyph: 'dwelling', what: 'Young jellyfish bud off these polyps on the sea floor every week.' },
   tidepool: { name: 'Tide Pool', glyph: 'tidepool', what: 'At low tide the sea leaves this pool. Prey is trapped in it, and the water gets hot and salty.' },
   // session 10d, the Grail of HMM3: hidden until the fossil map shows it (sim/fossils.js; the map's `bed`)
-  bed: { name: 'Fossil bed', glyph: 'bed', what: 'Here mud buried whole animals long ago. Even their soft bodies may be kept in the stone.' }
+  bed: { name: 'Fossil bed', glyph: 'bed', what: 'Here mud buried whole animals long ago. Even their soft bodies may be kept in the stone.' },
+  // session 11b, HMM3's Redwood Observatory (chapter 2, spec/chapter2.md › 9.3): a Leader on it sees LOOKOUT_SIGHT tiles round
+  lookout: { name: 'Lookout tree', glyph: 'lookout', what: 'A tall Archaeopteris, one of the first real trees. From its top your Leader sees {n} tiles around.' }
 };
 
 // session 8a: a creature dwelling on the map, by its creature (OBJECT_TYPES.dwelling; map objects name `unit`) — its

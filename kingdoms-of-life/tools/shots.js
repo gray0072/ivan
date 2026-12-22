@@ -31,7 +31,9 @@
 // legend's button to the survival list, the layer turned off; session 10f (p10-*, EN RU SV, 873 × 393 and 740 × 360):
 // the Radiolarian Swarm, its hire by a real tap, a battle with foraminifera and radiolarians, their atlas cards;
 // session 11a (c11-*, EN RU SV, 873 × 393 and 740 × 360, by real taps): the Earth screen with chapter 2 open, its start
-// card with the legacy, the map of chapter 2 at the start, a walk to the River Silt, the whole map, the River's card. A steps
+// card with the legacy, the map of chapter 2 at the start, a walk to the River Silt, the whole map, the River's card;
+// session 11b (r11-*, the playtest of the realm rule by real taps, each kingdom, 873 × 393 and 740 × 360): a refusal, its
+// one button tapped, a mixed army's refusal and its fix, the Leader cards (mixed, two side by side), a Nest card. A steps
 // file for tools/cdp.js
 // (docs/testing.md); it starts from a clean save of this game only (kingdomsOfLife.* keys). Look at every PNG.
 //
@@ -743,6 +745,61 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
       await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
     }
   }
+  // session 11b (r11-*, the playtest of the realm rule with real taps, spec/chapter2.md › 14 Risk): for each kingdom at
+  // 873 × 393 and 740 × 360 (EN and RU; the Arthropods also SV) a new chapter 2 game; a real tap on the First Forest
+  // next to the capital → the refusal: the path to where the army stops, the red mark at the border, one line why and
+  // one button; a real tap on that button fixes it (the Arthropods: the millipedes taken from the garrison and the path
+  // drawn on; the Sea Dwellers: the Nest of Tiktaalik's card; the Microworld: the Evolution of the soil bacterium); the
+  // Arthropods also: a mixed army refused the sea and fixed by "Leave the land creatures in the garrison", the Leader
+  // card of a mixed army, the Leader card of two Leaders side by side, the Nest card with the creature's realm.
+  const toastBtn = async () => {
+    const r = await ev0(`(() => { const e = document.querySelector('#toast .toast.way:not(.out) .toBtn'); if (!e) return null; const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, Math.round(b.height), e.closest('.toast').querySelector('.tText').textContent]; })()`);
+    if (!r) { log('ERROR no refusal toast with a button'); return null; }
+    if (r[2] < 40) log('ERROR the refusal button is ' + r[2] + ' px high');
+    return r;
+  };
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const k of ['arthropods', 'sea', 'micro']) for (const lang of k === 'arthropods' ? ['en', 'ru', 'sv'] : ['en', 'ru']) {
+      const t = k + '-' + lang + '-' + w;
+      await ev(`(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); Settings.set('hints', false); I18N.set('${lang}'); Play.newGame('${k}', 'medium', 2); UI.closeAll(); UI.clearToasts(); Camera.centerOn(15, 14); Render.dirty(); return true; })()`);
+      await sleep(500);
+      await tapTile11(16, 15);
+      await sleep(300);
+      const r = await toastBtn();
+      if (!(await ev0('!!Render.block && !findPath(selLeader(), 16, 15)'))) log('ERROR ' + t + ': no red mark at the border');
+      if (r) log(t + ' refusal: "' + r[3] + '"');
+      await snap('r11-refuse-' + t);
+      if (!r) continue;
+      await tap(r[0], r[1]);
+      await sleep(600);
+      const after = await ev0(`(() => ({ realm: armyRealmKey(selLeader().army), plan: selLeader().plan, win: UI.name }))()`);
+      log(t + ' after the button: ' + JSON.stringify(after));
+      if (k === 'arthropods' && !(after.realm === 'land' && after.plan)) log('ERROR ' + t + ': "take" did not give a land army with a path');
+      if (k !== 'arthropods' && !after.win) log('ERROR ' + t + ': the way out opened no window');
+      await snap('r11-fixed-' + t);
+      if (k !== 'arthropods') continue;
+      // a mixed army: every garrison stack into the army, then a real tap on the sea
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); const l = selLeader(), c = capital(); l.plan = null; l.army = [makeStack('phacops', 20)]; c.garrison = [makeStack('pneumodesmus', 8)]; transfer(c, l, 'toArmy', 0); Camera.centerOn(13, 14); Render.invalidatePath(); return true; })()`);
+      await sleep(400);
+      await ev(`(() => { UI.open('leader', { l: selLeader() }); return true; })()`);
+      await snap('r11-mixedcard-' + t);
+      await ev(`UI.closeAll(); true`);
+      await tapTile11(11, 14);
+      await sleep(300);
+      const r2 = await toastBtn();
+      if (r2) log(t + ' mixed: "' + r2[3] + '"');
+      await snap('r11-mixed-' + t);
+      if (r2) { await tap(r2[0], r2[1]); await sleep(600); }
+      if (!(await ev0(`armyRealmKey(selLeader().army) === 'water' && !!selLeader().plan`))) log('ERROR ' + t + ': "leave" did not leave the millipedes with a path to the sea');
+      await snap('r11-left-' + t);
+      // two Leaders side by side on the coast: the Leader card with the second row
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); capital().b.incubator = 1; G.stock.sugar = 200; G.stock.protein = 200; hireLeader(capital()); const m = G.leaders[1]; m.x = 15; m.y = 15; m.army = [makeStack('pneumodesmus', 8)]; UI.open('leader', { l: selLeader() }); return true; })()`);
+      await snap('r11-meet-' + t);
+      await ev(`(() => { UI.closeAll(); UI.open('colony', { col: capital(), card: 'nest2' }); return true; })()`);
+      await snap('r11-nest-' + t);
+    }
+  }
   await phone(873, 393);
-  await ev(`(() => { Progress.put({ v: 1, chapters: {}, atlas: {} }); Settings.set('hints', true); return true; })()`);
+  await ev(`(() => { if (G) Play.toStart(); Progress.put({ v: 1, chapters: {}, atlas: {} }); Settings.set('hints', true); return true; })()`);
 };

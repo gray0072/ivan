@@ -33,7 +33,8 @@ const CHAPTERS = {
   // day with the final state of every biome (the river and the fords keep their own conditions). `realms`: the map has
   // both realms (sim/habitat.js twoRealms: the realm icons show). `needLand`: one of the K biomes is on land (11e).
   // `start`: the chapter's own start (sim/state.js chapterStart; × DIFFICULTY.start); `legacy`: what the stars of the
-  // chapter before give (LEGACY_STARS in constants.js) and the building molecules known from it.
+  // chapter before give (LEGACY_STARS in constants.js) and the building molecules known from it. `opens` (session
+  // 11b): a building that opens otherwise than data/buildings.js says (sim/colony.js buildingOpen).
   2: {
     name: 'Onto Land', era: [443, 359], eraName: 'Silurian – Devonian', map: 'ch2', realms: true,
     cat: {
@@ -54,7 +55,9 @@ const CHAPTERS = {
     hunters: [{ u: 'stethacanthus', n: 5 }, { u: 'centipede', n: 10 }, { u: 'climatius', n: 20 }, { u: 'trigonotarbid', n: 6, notFor: ['micro'] }],
     kingdoms: ['arthropods', 'sea', 'micro'],
     start: { stock: { C: 80, N: 25, P: 6, sugar: 30, protein: 30, dna: 2 }, buildings: { centre: 1, garden: 1, protein: 1, nest1: 1, nest2: 1 }, leaderLevel: 2 },
-    legacy: { from: 1, known: ['glucose', 'glycine', 'nucleotide'] }
+    legacy: { from: 1, known: ['glucose', 'glycine', 'nucleotide'] },
+    // session 11b (decision 14): the Leader Incubator opens at Colony Centre 1: one Leader for the sea, one for the land
+    opens: { incubator: { centre: 1 } }
   }
 };
 

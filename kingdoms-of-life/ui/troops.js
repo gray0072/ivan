@@ -46,7 +46,9 @@ const Troops = (() => {
       }
       const bad = o.cond && !canLive(s, o.cond);
       html += '<button class="slot' + (on ? ' on' : '') + (bad ? ' bad' : '') + '" data-act="slot" data-side="' + side + '" data-j="' + j + '" aria-pressed="' + !!on + '" title="' + esc(plain(Txt.stack(s))) + '">' +
-        unitPic(s.u, 34) + (o.names ? '<span class="sn"><b>' + s.n + '</b><small>' + Txt.unit(s.u) + '</small></span>' : '<b>' + s.n + '</b>') + (Txt.vmark(s.u, s.v) ? '<span class="vm">' + Txt.vmark(s.u, s.v) + '</span>' : '') + '</button>';
+        unitPic(s.u, 34) + (o.names ? '<span class="sn"><b>' + s.n + '</b><small>' + Txt.unit(s.u) + '</small></span>' : '<b>' + s.n + '</b>') + (Txt.vmark(s.u, s.v) ? '<span class="vm">' + Txt.vmark(s.u, s.v) + '</span>' : '') +
+        // session 11b: the stack's realm in a chapter with both realms
+        (twoRealms() ? '<span class="rm">' + Txt.realmIcon(unitRealmKey(s.u)) + '</span>' : '') + '</button>';
     }
     return html + '</div>';
   }

@@ -73,7 +73,7 @@ const UI = (() => {
     if (was.onClose) was.onClose();
     setTimeout(flush, 0);
     // the toasts that waited for the window
-    if (later.length) setTimeout(() => { if (current) return; for (const t of later.splice(0)) toast(t[0], t[1], t[2], t[3]); }, 0);
+    if (later.length) setTimeout(() => { if (current) return; for (const t of later.splice(0)) toast(t[0], t[1], t[2], t[3], t[4]); }, 0);
   }
 
   // closes the window and opens the one it was opened from (data.back), if any
@@ -127,18 +127,18 @@ const UI = (() => {
     }
     const list = held || [];
     held = null;
-    for (const t of list) toast(t[0], t[1], t[2], t[3]);
+    for (const t of list) toast(t[0], t[1], t[2], t[3], t[4]);
     setTimeout(flush, 0);
   }
   // the toasts that wait for the open window to close (all but warnings), the newest TOAST_WAIT_MAX
   const later = [];
   const startShown = () => { const s = $('start'); return !!s && !s.hidden; };
-  function toast(text, kind, onTap, key) {
+  function toast(text, kind, onTap, key, btn) {
     if (startShown()) return;
-    if (held) { held.push([text, kind, onTap, key]); return; }
+    if (held) { held.push([text, kind, onTap, key, btn]); return; }
     if (current && kind !== 'warn') {
       for (let i = later.length - 1; i >= 0; i--) if (later[i][0] === text || (key && later[i][3] === key)) later.splice(i, 1);
-      later.push([text, kind, onTap, key]);
+      later.push([text, kind, onTap, key, btn]);
       while (later.length > TOAST_WAIT_MAX) later.shift();
       return;
     }
@@ -149,7 +149,9 @@ const UI = (() => {
     el.dataset.text = text;
     el._kind = kind; el._onTap = onTap;
     if (key) el.dataset.key = key;
-    el.innerHTML = text + (onTap ? ' <span class="toGo">→</span>' : '');
+    // session 11b: a refusal's toast carries its one way out as a labelled button (`btn`), and stays longer
+    el.innerHTML = btn && onTap ? '<span class="tText">' + text + '</span><span class="btn small primary toBtn">' + btn + ' →</span>' : text + (onTap ? ' <span class="toGo">→</span>' : '');
+    if (btn) el.classList.add('way');
     if (onTap) el.addEventListener('click', () => { el.remove(); onTap(); });
     box.appendChild(el);
     GameEvents.emit('toastShown', { kind: kind || '', key: key || null });
@@ -158,7 +160,7 @@ const UI = (() => {
       const kids = [...box.children];
       (kids.find((k) => k !== el && !k.classList.contains('tap') && !k.classList.contains('warn')) || kids[0]).remove();
     }
-    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, TOAST_MS);
+    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, btn ? TOAST_WAY_MS : TOAST_MS);
     placeToasts();
   }
   // the pop-up stands at the bottom left; on a narrow screen (740 × 360) it would cover the Leader button of the tools:

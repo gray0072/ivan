@@ -148,10 +148,14 @@ function newGame({ kingdom, difficulty, chapter = 1, seed } = {}) {
   // hunters: the chapter's list without the player's kingdom (nor those that do not hunt it: `notFor`), as many as the
   // difficulty says; they wait until week 2
   const hunters = ch.hunters.filter((h) => UNITS[h.u].kingdom !== kingdom && !(h.notFor || []).includes(kingdom)).slice(0, D.hunters);
+  // session 11b: on a map with both realms a hunter starts on a free spawn of its own realm (sim/realms.js)
+  const used = new Set();
   hunters.forEach((h, i) => {
-    const p = md.hunterSpawns[i % md.hunterSpawns.length];
-    G.neutrals.push({ id: 'hunter' + (i + 1), x: p.x, y: p.y, army: [makeStack(h.u, Math.max(1, Math.round(h.n * D.neutral)))],
-      hunter: true, active: false, guards: null, boss: false, path: [] });
+    const army = [makeStack(h.u, Math.max(1, Math.round(h.n * D.neutral)))];
+    let p = md.hunterSpawns[i % md.hunterSpawns.length];
+    if (ch.realms) p = md.hunterSpawns.find((q, k) => !used.has(k) && canLive(army[0], realmConds(BIOMES[legend[md.rows[q.y][q.x]]].cond))) || p;
+    used.add(md.hunterSpawns.indexOf(p));
+    G.neutrals.push({ id: 'hunter' + (i + 1), x: p.x, y: p.y, army, hunter: true, active: false, guards: null, boss: false, path: [] });
   });
   // the capital and its buildings; the Nests start with one week of growth
   const cap = md.capital;

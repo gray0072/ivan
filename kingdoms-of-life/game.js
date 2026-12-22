@@ -17,6 +17,9 @@
 // after every day, the tutorial line of the first days); "Await the catastrophe" lets the days pass and stops at a
 // hunter's attack; on the catastrophe's day the ice spreads over the map (a tap skips it), then the window of the catastrophe opens, then the result
 // (ui/results.js), and End day becomes "Result"; a new atlas card or a settlement lost to the catastrophe is a toast.
+// Session 11b: a tap the realm rule refuses (sim/realms.js) draws the path to where the army stops with a red mark at
+// the border and says why in one line with one button that fixes it (a second tap walks to the stop); the Lookout
+// tree's toast.
 // The rules live in sim/, the screens in ui/. There is no frame loop at rest: render/adventure.js draws on demand.
 
 const CHEATS_ON = /[?&]cheats(=|&|$)/.test(location.search);
@@ -71,6 +74,7 @@ const Play = (() => {
   // ── walking ──
   function goTo(x, y) {
     const l = selLeader();
+    Render.block = null; realmTap = null;
     const p = planPath(l, x, y);
     Render.invalidatePath();
     if (!p) { UI.toast(tr('No way there')); return; }
@@ -153,6 +157,19 @@ const Play = (() => {
     if (n) { UI.open(Math.max(Math.abs(l.x - n.x), Math.abs(l.y - n.y)) <= 1 ? 'fight' : 'neutral', { n }); return; }
     const again = l.plan && l.plan.x === t.x && l.plan.y === t.y;
     if (again) { goTo(t.x, t.y); return; }
+    // session 11b: a second tap on a tile the realm refused walks to where the path stops
+    if (realmTap && realmTap.l === l.id && realmTap.x === t.x && realmTap.y === t.y && realmTap.stop && l.plan) { const s = realmTap.stop; goTo(s.x, s.y); Render.block = realmTap.block; return; }
+    planTo(t.x, t.y);
+  }
+  // plans the selected Leader's path to a tile and says what matters about it (a tap, or a realm refusal's way out
+  // after it acted): the path through a biome the army cannot live in, the colony's toast, an object's card, or the
+  // realm refusal (session 11b, sim/realms.js: the path drawn to where the army stops, a red mark at the border, one
+  // line why and one button that fixes it)
+  let realmTap = null;
+  function planTo(x, y) {
+    const l = selLeader(), t = { x, y };
+    Render.block = null; realmTap = null;
+    if (!G || !inMap(x, y) || !isSeen(x, y)) return;
     const obj = objectAt(t.x, t.y), col = colonyAt(t.x, t.y);
     if (!passable(t.x, t.y)) { UI.open('biome', { x: t.x, y: t.y }); return; }
     const p = planPath(l, t.x, t.y);
@@ -165,8 +182,19 @@ const Play = (() => {
       return;
     }
     if (obj) { UI.open('object', { obj }); return; }
+    const rb = !p && realmBlock(l, t.x, t.y);
+    if (rb) { realmNote(l, rb); return; }
     if (!p) UI.toast(tr('No way there'));
     else travelNote(l, p);
+  }
+  // the realm refusal on the map: the path to where the army stops, the red end mark, the line and its one button
+  function realmNote(l, rb) {
+    if (rb.stop) planPath(l, rb.stop.x, rb.stop.y); else l.plan = null;
+    Render.invalidatePath();
+    Render.block = { l: l.id, x: rb.block.x, y: rb.block.y };
+    realmTap = { l: l.id, x: rb.target.x, y: rb.target.y, stop: rb.stop, block: Render.block };
+    GameEvents.emit('refused', rb);
+    UI.toast(Txt.why(rb), 'warn', rb.go ? () => ColonyUI.go(rb.go) : null, 'realm', rb.go ? ColonyUI.goLabel(rb.go) : null);
   }
 
   // a path through a biome some stacks of the army cannot live in (spec/evolution.md › Travel): what it costs there and
@@ -316,7 +344,7 @@ const Play = (() => {
     if (G.result && !was) showEnd();
   }
 
-  return { start, newGame, continueGame, toStart, goTo, tap, longPress, endDay, awaitCat, showEnd, nextLeaderBtn, openTown, key, onFrame, arrive, showTile, hunterAttack,
+  return { start, newGame, continueGame, toStart, goTo, tap, longPress, endDay, awaitCat, showEnd, nextLeaderBtn, openTown, key, onFrame, arrive, showTile, hunterAttack, planTo,
     get walking() { return walking; }, get skipping() { return skipping; } };
 })();
 
@@ -344,6 +372,7 @@ GameEvents.on('visited', ({ res }) => {
   else if (res.kind === 'spring') UI.toast(tr('Gene Spring: +{n} {stat}', { n: res.n, stat: tr(STAT_NAMES[res.stat]) }), 'good');
   else if (res.kind === 'current') UI.toast(tr('The current carried your Leader far away.'));
   else if (res.kind === 'whirlpool') UI.toast(tr('The whirlpool threw your Leader out at its pair.'));
+  else if (res.kind === 'lookout') UI.toast(tr('From the top of the Lookout tree your Leader sees {n} tiles around.', { n: LOOKOUT_SIGHT }), 'good');
 });
 // session 8a: a neutral joined, a carcass's choice, a tide pool's training, a creature dwelling taken and hired from
 GameEvents.on('joined', ({ unit, n }) => UI.toast(tr('{n} {unit} joined your army.', { n, unit: Txt.unit(unit) }), 'good'));

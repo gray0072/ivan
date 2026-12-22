@@ -68,3 +68,10 @@ const TUTORIAL = [
   { id: 'settle', text: 'Swim to the {biome} and start a settlement' },
   { id: 'more', text: 'Now settle {k} biomes that stay: {will} of {k}' }
 ];
+
+// session 11b: the start of chapter 2's goal line (spec/chapter2.md decision 14 and › 12.3; the rest comes in session
+// 11f): two realms need two armies, so the line asks early for the second Leader
+const TUTORIAL_CH2 = [
+  { id: 'incubator', text: 'Build the Leader Incubator: one Leader for the sea, one for the land' },
+  { id: 'leader2', text: 'Hatch the second Leader: one for the sea, one for the land' }
+];

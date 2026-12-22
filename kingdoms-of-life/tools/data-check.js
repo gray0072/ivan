@@ -30,7 +30,7 @@
 
 const load = require('./sim-load');
 const ctx = load();
-const D = ctx.run('({ DWELLING_KINDS, ATOMS, STOCK_MOLECULES, BIOMES, CONDITIONS, KINGDOMS, INSTINCTS, UNITS, ADAPTATIONS, SKILLS, PROCESSES, BUILDINGS, MOLECULES, OBJECT_TYPES, SOURCE_KINDS, STAT_NAMES, CHAPTERS, STRENGTH_WORDS, TEXT_RU, DIFFICULTIES, ATLAS, ATLAS_CARDS, ATLAS_SECTIONS, MENTORS, HINTS, TUTORIAL, ERAS })');
+const D = ctx.run('({ DWELLING_KINDS, ATOMS, STOCK_MOLECULES, BIOMES, CONDITIONS, KINGDOMS, INSTINCTS, UNITS, ADAPTATIONS, SKILLS, PROCESSES, BUILDINGS, MOLECULES, OBJECT_TYPES, SOURCE_KINDS, STAT_NAMES, CHAPTERS, STRENGTH_WORDS, TEXT_RU, DIFFICULTIES, ATLAS, ATLAS_CARDS, ATLAS_SECTIONS, MENTORS, HINTS, TUTORIAL, TUTORIAL_CH2, ERAS })');
 const errors = [];
 const err = (s) => errors.push(s);
 
@@ -298,6 +298,7 @@ D.ATLAS_SECTIONS.forEach((x) => add(x.name));
 for (const m of Object.values(D.MENTORS)) { add(m.name); add(m.science); add(m.greeting); add(m.catLine); }
 for (const h of Object.values(D.HINTS)) { add(h.text); add(h.btn); }
 D.TUTORIAL.forEach((x) => add(x.text));
+D.TUTORIAL_CH2.forEach((x) => add(x.text));   // session 11b
 for (const e of D.ERAS) { add(e.name); add(e.era); add(e.cat); }
 // the refusals and ways out of sim/ (`refuse('…'`, the battle's `bRefuse('…'`, `why: '…'`, `text: '…'` (the cheats' banners, the stars of sim/chapter.js), the directions of sim/processes.js dirWord): ui/text.js
 // Txt.why passes them through tr(), which tools/i18n-check.js cannot see

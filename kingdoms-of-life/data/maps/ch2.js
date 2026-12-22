@@ -9,7 +9,7 @@
 // = a ford, # rocks.
 // `objects`, `neutrals`, `hunterSpawns`, `capital`: as in data/maps/ch1.js. A blueprint whose molecule is not in
 // data/molecules.js yet (the land chemistry comes in session 11c) stays off the map (sim/state.js) — its guard stands.
-// Not here yet: the Lookout tree (11b), Humus (11c), the fossil bed and its guard (11e, as chapter 1's: hidden, out of
+// Not here yet: Humus (11c), the fossil bed and its guard (11e, as chapter 1's: hidden, out of
 // every zone). Objects never stand on a river or ford tile (tools/map-check.js, with the realm checks).
 // Used by sim/state.js (newGame) through MAPS (data/chapters.js) and the tools.
 
@@ -95,7 +95,9 @@ const MAP_CH2 = {
     { id: 'dwLitter', t: 'dwelling', unit: 'springtail', x: 20, y: 6 },
     { id: 'dwShoal', t: 'dwelling', unit: 'cephalaspis', x: 12, y: 3 },
     { id: 'wp1', t: 'whirlpool', pair: 'wp2', x: 2, y: 13 },
-    { id: 'wp2', t: 'whirlpool', pair: 'wp1', x: 8, y: 26 }
+    { id: 'wp2', t: 'whirlpool', pair: 'wp1', x: 8, y: 26 },
+    // session 11b: the Lookout tree (spec/chapter2.md › 9.3): a land Leader on it sees far over the forest
+    { id: 'look1', t: 'lookout', x: 26, y: 20 }
   ],
   neutrals: [
     // near: weaker than the starting army

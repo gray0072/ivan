@@ -6,7 +6,8 @@
 // through a biome some of its stacks cannot live in, with its cost), the neutrals with a rough count and a strength
 // word, the hunters with a red "Hunter" tag and their way for tomorrow as a red dashed arrow (sim/hunters.js
 // hunterPlan), the Leaders as flags with a gentle step animation, the tutorial's next place (a yellow ring and an
-// arrow, Render.mark); after the catastrophe a vanished biome is drawn as dry land with ice, a biome that became cold
+// arrow, Render.mark), session 11b: the realm border a refused path stops at (a red dashed step and a red ring with a
+// cross, Render.block); after the catastrophe a vanished biome is drawn as dry land with ice, a biome that became cold
 // with frost, the dead capital grey; Render.catShow plays the catastrophe on the map before its window (session 9c);
 // the Danger / Life map layer (session 10c, render/layers.js: Layers.drawUnder after the ground, drawOver before the fog).
 // The ground is cached in an
@@ -26,6 +27,7 @@ const Render = (() => {
   let flash = null;              // { x, y, t0 }: the ring of a tapped tile
   let scene = null;              // a battle (render/battle.js): { draw(ctx, now) → more } replaces the map while set
   let mark = null;               // the tutorial's next place { x, y } (ui/mentor.js), or null
+  let block = null;              // session 11b: the realm border a refused path stops at { l, x, y } (game.js), or null
   let show = null;               // the catastrophe on the map (session 9c, catShow): the ground changes tile by tile
 
   const FOG = '#0a1422';
@@ -292,7 +294,7 @@ const Render = (() => {
     }
     for (const ob of G.objects) if (vis(ob.x, ob.y) && !(ob.t === 'site' && colonyAt(ob.x, ob.y))) { const p = centre(ob.x, ob.y); Art.object(ob, ctx, p.x, p.y, T); }
     if (show) showFlags(now, T, vis, centre);
-    else drawPath(currentPlanPath(), T);
+    else { drawPath(currentPlanPath(), T); drawBlock(T); }
     for (const n of G.neutrals) if (n.hunter && n.active && !n.guards && vis(n.x, n.y)) drawHunterWay(n, T);
     for (const n of G.neutrals) if (vis(n.x, n.y)) drawNeutral(n, T);
     G.leaders.forEach((l, i) => {
@@ -343,6 +345,30 @@ const Render = (() => {
       }
       prev = c;
     });
+  }
+
+  // session 11b: where a path the realm refused stops — a red dashed step from the path's end (or the Leader) onto the
+  // first tile the army cannot breathe on, and a red ring with a cross there
+  function drawBlock(T) {
+    const l = selLeader();
+    if (!block || !l || block.l !== l.id) return;
+    const p = currentPlanPath(), last = p && p.steps.length ? p.steps[p.steps.length - 1] : { x: l.x, y: l.y };
+    if (Math.max(Math.abs(last.x - block.x), Math.abs(last.y - block.y)) > 1) return;
+    const a = Camera.toScreen(last.x + 0.5, last.y + 0.5), b = Camera.toScreen(block.x + 0.5, block.y + 0.5), r = Math.max(9, T * 0.22);
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.setLineDash([Math.max(4, T * 0.08), Math.max(4, T * 0.08)]);
+    ctx.strokeStyle = 'rgba(10,20,30,0.6)'; ctx.lineWidth = Math.max(5, T * 0.12);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    ctx.strokeStyle = '#ff5a4e'; ctx.lineWidth = Math.max(2.5, T * 0.06);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#e53935'; ctx.strokeStyle = 'rgba(10,20,30,0.9)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    const d = r * 0.45;
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(2.5, r * 0.28);
+    ctx.beginPath(); ctx.moveTo(b.x - d, b.y - d); ctx.lineTo(b.x + d, b.y + d); ctx.moveTo(b.x + d, b.y - d); ctx.lineTo(b.x - d, b.y + d); ctx.stroke();
+    ctx.restore();
   }
 
   function bubble(text, x0, y0, bg) {
@@ -570,7 +596,7 @@ const Render = (() => {
   function tapRing(x, y) { flash = { x, y, t0: performance.now() }; dirty(); }
 
   // the map changed (a new game, a load): the caches are rebuilt at the next frame
-  function reset() { ground = null; fog = null; fogKey = ''; pathKey = null; Layers.reset(); dirty(); }
+  function reset() { ground = null; fog = null; fogKey = ''; pathKey = null; block = null; Layers.reset(); dirty(); }
   function invalidatePath() { pathKey = null; dirty(); }
 
   // the page is hidden: on a phone give the cache memory back
@@ -598,6 +624,7 @@ const Render = (() => {
     get showing() { return !!show; },
     set onFrame(f) { onFrame = f; }, get canvas() { return cv; },
     set scene(s) { scene = s; dirty(); }, get scene() { return scene; },
-    set mark(m) { if (JSON.stringify(m) !== JSON.stringify(mark)) { mark = m; dirty(); } }, get mark() { return mark; }
+    set mark(m) { if (JSON.stringify(m) !== JSON.stringify(mark)) { mark = m; dirty(); } }, get mark() { return mark; },
+    set block(b) { block = b; dirty(); }, get block() { return block; }
   };
 })();

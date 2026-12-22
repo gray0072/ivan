@@ -59,6 +59,18 @@ const ColonyUI = (() => {
     return '<button class="btn small go" data-act="go" data-go="' + esc(JSON.stringify(go)) + '">' + (label || goLabel(go)) + '</button>';
   }
   function goLabel(go) {
+    // session 11b: the ways out of a realm refusal (sim/realms.js realmWayOut) say what they do
+    const other = go.realm === 'land' ? 'water' : 'land';
+    if (go.kind === 'leave') return other === 'water' ? tr('Leave the water creatures in the garrison') : tr('Leave the land creatures in the garrison');
+    if (go.kind === 'take') return go.realm === 'land' ? tr('Take the land creatures instead') : tr('Take the water creatures instead');
+    if (go.kind === 'give') return tr(other === 'water' ? 'Give the water creatures to {name}' : 'Give the land creatures to {name}', { name: esc(tr(go.name)) });
+    if (go.kind === 'pick') return tr('Send {name}', { name: esc(tr(go.name)) });
+    if (go.kind === 'tile' && go.ford) return tr('Go round by the ford');
+    if (go.kind === 'tile' && go.home) return go.home === 'capital' ? tr('Leave them in the capital') : tr('Leave them in the settlement');
+    if (go.kind === 'build' && go.key === 'incubator' && go.realm) return go.realm === 'land' ? tr('A second Leader for the land') : tr('A second Leader for the sea');
+    if (go.kind === 'build' && go.unit) return tr('Hire {unit}', { unit: Txt.unit(go.unit) });
+    if (go.kind === 'build' && go.realm) return tr('Build the {b}', { b: Txt.building(go.key) });
+    if (go.kind === 'evolve' && go.unit) return tr('Evolution: {unit}', { unit: Txt.unit(go.unit) });
     return go.kind === 'tile' ? tr('Show on the map') : go.kind === 'build' ? tr('To the building') : go.kind === 'blueprint' ? tr('Assemble') :
       go.kind === 'exchange' ? tr('To the Exchange') : go.kind === 'endDay' ? tr('End day') : go.kind === 'leader' ? tr('Leader card') :
         go.kind === 'evolve' ? tr('Evolution') : go.kind === 'colony' ? tr('Open') : go.kind === 'fossilMap' ? tr('Fossil map') : tr('Go');
@@ -362,7 +374,8 @@ const ColonyUI = (() => {
     const A = v && UNITS[u].variants ? ADAPTATIONS[UNITS[u].variants[v]] : null;
     if (A) { n.def += A.def || 0; n.speed += A.speed || 0; }
     const U = UNITS[u], tol = shownConds(tolOf(u, v));
-    return '<p class="stats">' + [[tr('Attack'), U.att], [tr('Defence'), n.def], [tr('Damage'), U.dmg[0] + '–' + U.dmg[1]], [tr('Health'), U.hp], [tr('Speed'), n.speed]]
+    // session 11b: in a chapter with both realms the realm comes first, as an icon and a word
+    return '<p class="stats">' + (twoRealms() ? '<span><b>' + Txt.realm(unitRealmKey(u)) + '</b></span>' : '') + [[tr('Attack'), U.att], [tr('Defence'), n.def], [tr('Damage'), U.dmg[0] + '–' + U.dmg[1]], [tr('Health'), U.hp], [tr('Speed'), n.speed]]
       .map(([k, x]) => '<span>' + k + ' <b>' + x + '</b></span>').join('') +
       (U.shots ? '<span><b>' + tr('Shoots: {n} shots', { n: U.shots }) + '</b></span>' : '') + (tol.length ? '<span>' + tr('Tolerates') + ' <b>' + Txt.cond(tol) + '</b></span>' : '') + '</p>';
   }
@@ -596,6 +609,21 @@ const ColonyUI = (() => {
     else if (g.kind === 'book') UI.open('book', { back });
     else if (g.kind === 'endDay') Play.endDay();
     else if (g.kind === 'fossilMap') UI.open('fossilMap', { back });
+    // session 11b: the ways out of a realm refusal: leave / take / give act at once, then the path is drawn again
+    else if (g.kind === 'leave' || g.kind === 'take' || g.kind === 'give') {
+      const r = realmFix(g);
+      UI.closeAll();
+      if (!r.ok) { UI.toast(Txt.why(r), 'warn'); const c = colonyAt(selLeader().x, selLeader().y); if (c) UI.open('colony', { col: c }); return; }
+      Save.save(); HUD.update();
+      if (g.tx !== undefined) Play.planTo(g.tx, g.ty);
+    } else if (g.kind === 'pick') {
+      UI.closeAll();
+      const i = G.leaders.findIndex((l) => l.id === g.l);
+      if (i >= 0) G.sel = i;
+      HUD.update();
+      Camera.centerOn(selLeader().x, selLeader().y, true);
+      if (g.tx !== undefined) Play.planTo(g.tx, g.ty);
+    }
   }
 
   // ── a molecule of life: where it comes from and where it goes ──

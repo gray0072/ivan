@@ -36,6 +36,9 @@ const Cards = (() => {
     const l = selLeader();
     if (l.x === x && l.y === y) return line(tr('Your Leader is here.'), 'ok');
     const p = findPath(l, x, y);
+    // session 11b: the realm refuses the way (a fish army and a forest tile): one line why and the one way out
+    const rb = !p && realmBlock(l, x, y);
+    if (rb) return '<p class="warn">' + Txt.why(rb) + '</p>' + (rb.go ? '<div class="decide">' + ColonyUI.goBtn(rb.go).replace('data-act="go"', 'data-act="way"').replace('btn small go', 'btn primary go') + '</div>' : '');
     if (!p) {
       const t = pathToward(l, x, y);
       if (!t) return grey(tr('No way there yet: explore the map to find a way.'));
@@ -47,7 +50,7 @@ const Cards = (() => {
     return '<div class="decide"><button class="btn primary" data-act="go" data-x="' + x + '" data-y="' + y + '">' + (label || tr('Go')) + '</button>' +
       '<span class="cost">' + tr('{n} move points', { n: Txt.mp(p.total) }) + ' · ' + when + '</span></div>';
   }
-  const goActions = { go: (b) => { UI.close(); Play.goTo(+b.dataset.x, +b.dataset.y); } };
+  const goActions = { go: (b) => { UI.close(); Play.goTo(+b.dataset.x, +b.dataset.y); }, way: (b) => ColonyUI.go(JSON.parse(b.dataset.go)) };
   // the creatures picked to found a settlement, by stack (by Leader and site; the default: every stack that can live
   // there but one, whole) — part of a stack may stay too (session 7a)
   let settlePick = { key: '', n: {} };
@@ -88,6 +91,9 @@ const Cards = (() => {
       const used = obj.used.includes(selLeader().id);
       body += line(used ? tr('Your Leader has already drunk from it.') : tr(T.what, { n: SPRING_BONUS, stat: tr(STAT_NAMES[obj.stat]) }), used ? 'grey' : '');
       if (used) decision = '';
+    } else if (obj.t === 'lookout') {
+      // session 11b: the Lookout tree, HMM3's Redwood Observatory
+      body += line(tr(T.what, { n: LOOKOUT_SIGHT }));
     } else if (obj.t === 'current') {
       body += line(tr('Carries a Leader to the {b}.', { b: Txt.biome(biomeAt(obj.to.x, obj.to.y)) }));
       body += line(tr(T.what), 'fact');
@@ -166,7 +172,7 @@ const Cards = (() => {
         (near(guard) ? '<div class="decide"><button class="btn primary" data-act="fight">' + tr('Fight the guard') + '</button></div>' : goBlock(guard.x, guard.y, tr('Go next to the guard')));
     }
     const data = { obj };
-    const acts = Object.assign({
+    const acts = Object.assign({}, goActions, {
       fight: () => UI.open('fight', { n: guard }),
       colony: () => UI.open('colony', { col: colonyAt(obj.x, obj.y) }),
       setDec: (b) => { const i = +b.dataset.i; settlePick.n[i] = Math.max(0, (settlePick.n[i] || 0) - 1); UI.refresh(); },
@@ -204,7 +210,7 @@ const Cards = (() => {
         dwPick = { key: '', n: 0 };
         Save.save(); HUD.update(); UI.refresh();
       }
-    }, goActions);
+    });
     return { html: head(p, title, sub) + decision + body, cls: obj.t === 'site' || obj.t === 'dwelling' ? 'wide' : '', actions: acts, onOpen: (win) => { drawPics(win); Troops.draw(win); wireSettle(win); wireDwelling(win, obj); } };
   };
 
@@ -342,13 +348,21 @@ const Cards = (() => {
     const sk = Object.keys(l.skills).filter((k) => l.skills[k]);
     if (sk.length) html += line(tr('Skills: {list}.', { list: sk.map((k) => tr(SKILLS[k].name) + ' ' + ['I', 'II', 'III'][l.skills[k] - 1]).join(', ') }));
     // the army as HMM3's slots: split a stack into a free slot, merge two of the same kind, swap (ui/troops.js)
-    const at = 'leader:' + l.id, armyOf = () => l.army;
-    html += '<h3>' + tr('Army') + '</h3>' + (l.army.length ? '<div class="armySlots">' + Troops.row(at, 'army', l.army, { names: true }) +
-      (Troops.dialog(at) ? Troops.dialogHtml(at, armyOf, { army: tr('Stays') }) : '<div class="tActs">' + Troops.hint(at, armyOf) + '</div>') + '</div>'
+    // session 11b, two realms: the army's realm as one icon (a mixed army moves only where the realms meet), and the
+    // other Leader standing beside it: a second row, stacks swap between the two (sim/realms.js moveBetween)
+    const m = twoRealms() ? leaderBeside(l) : null;
+    const at = 'leader:' + l.id + (m ? '+' + m.id : ''), armyOf = (side) => (side === 'other' ? m.army : l.army);
+    const rk = armyRealmKey(l.army);
+    html += '<h3>' + tr('Army') + (rk && l.army.length ? ' <span class="realmTag">' + Txt.realm(rk) + '</span>' : '') + '</h3>';
+    if (rk === 'mixed') html += line(tr('A mixed army moves only where water and land meet: the coast and the fords.'), 'warn');
+    html += (l.army.length || m ? '<div class="armySlots">' + Troops.row(at, 'army', l.army, { names: true }) +
+      (m ? '<h3>' + esc(tr(m.name)) + (armyRealmKey(m.army) && m.army.length ? ' <span class="realmTag">' + Txt.realm(armyRealmKey(m.army)) + '</span>' : '') + '</h3>' + Troops.row(at, 'other', m.army, { names: true }) : '') +
+      (Troops.dialog(at) ? Troops.dialogHtml(at, armyOf, { army: m ? esc(tr(l.name)) : tr('Stays'), other: m ? esc(tr(m.name)) : '' }) : '<div class="tActs">' + Troops.hint(at, armyOf) + '</div>') + '</div>'
       : line(tr('No army: hire creatures in the capital.'), 'warn'));
     html += BlueprintUI.leaderMolecules(l);
     if (col && !data.back) html += '<div class="decide"><button class="btn" data-act="capital">' + tr('Open the colony') + '</button></div>';
-    const troops = Troops.actions(at, armyOf, (from, to, n) => rearrange(l.army, from.i, to.j, n), () => { Save.save(); UI.refresh(); }, () => false);
+    const move = (from, to, n) => (from.side !== to.side ? moveBetween(l, m, from, to, n) : rearrange(armyOf(from.side), from.i, to.j, n));
+    const troops = Troops.actions(at, armyOf, move, () => { Save.save(); UI.refresh(); Render.invalidatePath(); }, m ? (side) => side === 'army' || armyCount(m.army) > 0 : () => false);
     return { html, cls: 'wide', actions: Object.assign(troops, { capital: () => UI.open('colony', { col }), skill: () => UI.open('skill', { l, back: { name: 'leader', data } }) }, BlueprintUI.leaderActions(l, data)),
       onOpen: (win) => { drawPics(win); Troops.draw(win); Troops.wire(win); } };
   };

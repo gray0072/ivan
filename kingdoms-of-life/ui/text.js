@@ -44,6 +44,10 @@ const Txt = {
   // a stack's creature with its variant's mark: "Asaphus ❄", "Asaphus ⚔" (stacks of two variants are two populations)
   stack(s) { const m = Txt.vmark(s.u, s.v); return Txt.unit(s.u) + (m ? '&nbsp;' + m : ''); },
   biome(id) { return tr(BIOMES[id].name); },
+  // session 11b: the realm of a creature or an army in a chapter with both realms ('' in chapter 1): "💧 water",
+  // "🐾 land", "💧🐾 water and land"; an army of both realms that cannot leave the meeting tiles: "mixed army"
+  realmIcon(k) { return k === 'water' ? '💧' : k === 'land' ? '🐾' : k === 'both' ? '💧🐾' : k === 'mixed' ? '💧+🐾' : ''; },
+  realm(k) { return k ? Txt.realmIcon(k) + ' ' + (k === 'water' ? tr('water') : k === 'land' ? tr('land') : k === 'both' ? tr('water and land') : tr('mixed army')) : ''; },
   mol(id) { return tr(MOLECULES[id].name); },
   // a Nest is named by the creature it raises now (session 9a: "Trilobite Nest", not "Level 1 Nest"; its level is the
   // badge on the town tile and the line under the card's name)
@@ -88,6 +92,7 @@ const Txt = {
       else if (k === 'src') p[k] = tr(SOURCE_KINDS[v].name);
       else if (k === 'biome') p[k] = Txt.biome(v);
       else if (k === 'unit') p[k] = Txt.unit(v);
+      else if (k === 'units') p[k] = v.map((u) => Txt.unit(u)).join(', ');   // session 11b: a list of unit ids
       else if (k === 'dir' || k === 'era') p[k] = tr(v);
       else if (k === 'cond') p[k] = Txt.cond(v);
       else if (k === 'atom' || k === 'got') p[k] = ATOMS[v] ? Txt.atom(v) : esc(tr(v));

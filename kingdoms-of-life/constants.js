@@ -40,6 +40,7 @@ const CAT_MID_SHARE = 0.5;              // at this share of the days before the 
 
 // ── the map and the Leader ──
 const LEADER_SIGHT = 4;                 // tiles of sight (fog of war)
+const LOOKOUT_SIGHT = 8;                // session 11b: tiles a Leader sees around the Lookout tree it climbs (chapter 2)
 const LEADER_MOVE = 12;                 // move points a day
 const DIAG_COST = 1.4;                  // a diagonal step costs × this
 const NOTOL_MOVE_MULT = 1.5;            // a biome a stack of the army cannot live in costs × this to cross
@@ -169,6 +170,7 @@ const FOG_CACHE_PX = 4;                 // px of a tile in the fog layer (drawn 
 const STEP_MS = 150;                    // a Leader's step on the map
 const CAMERA_GLIDE_MS = 300;            // the camera's glide to a Leader
 const TOAST_MS = 2600;                  // a toast stays this long
+const TOAST_WAY_MS = 7000;              // session 11b: a refusal's toast with its way-out button stays this long
 const TOAST_MAX = 2;                    // toasts on screen at once (docs/game-ui.md rule 11)
 const TOAST_WAIT_MAX = 4;               // toasts kept back while a window is open (the newest), shown when it closes
 const BANNER_MS = 2200;                 // a cheat's banner

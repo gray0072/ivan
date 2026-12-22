@@ -6,7 +6,8 @@
 //   1. every UI.open('<name>' …) of ui/, sim/, data/ and game.js names a view of ui/ (UI.views.<name> = …), and
 //      every view is opened from somewhere (a view nobody opens is dead code or a lost way in);
 //   2. every way out `go: { kind: '…' }` of a refusal (sim/, data/, ui/, game.js) has a branch in ColonyUI.go and a
-//      label in ColonyUI.goLabel (ui/colony.js), so its button leads to the place (rule 5);
+//      label in ColonyUI.goLabel (ui/colony.js), so its button leads to the place (rule 5); session 11b: also the realm
+//      refusal's ways out (sim/realms.js);
 //   3. the texts tools/i18n-check.js cannot see have a Russian entry: data-i18n / data-i18n-title of index.html,
 //      trIn('place', '…') (the key '… [place]' or the text itself), Txt.why's refusals of ui/ (`why: '…'`);
 //      (the literal texts passed to tr are tools/i18n-check.js's, the data tables' and sim/'s are tools/data-check.js's);
@@ -53,7 +54,7 @@ for (const v of views) check(opened.has(v), 'the view ' + v + ' is never opened 
 // ── 2. the ways out ──
 const colony = src['ui/colony.js'];
 const goFn = colony.slice(colony.indexOf('function go(g, back)'), colony.indexOf('// ── a molecule of life'));
-const labelFn = colony.slice(colony.indexOf('function goLabel'), colony.indexOf('function goLabel') + 900);
+const labelFn = colony.slice(colony.indexOf('function goLabel'), colony.indexOf('\n  }\n', colony.indexOf('function goLabel')));
 const handled = new Set([...goFn.matchAll(/g\.kind === '(\w+)'/g)].map((m) => m[1]));
 const labelled = new Set([...labelFn.matchAll(/go\.kind === '(\w+)'/g)].map((m) => m[1]));
 check(handled.size > 5, 'ui/colony.js: ColonyUI.go found with its branches (' + [...handled].join(' ') + ')');
@@ -62,6 +63,12 @@ for (const f of code) for (const m of src[f].matchAll(/go(?:Btn)?\(?\s*[:(]\s*\{
   kinds.add(m[1]);
   check(handled.has(m[1]), where(f, src[f], m.index) + " a way out of kind '" + m[1] + "' has no branch in ColonyUI.go");
   check(labelled.has(m[1]) || m[1] === 'survival', where(f, src[f], m.index) + " a way out of kind '" + m[1] + "' has no label in ColonyUI.goLabel");
+}
+// session 11b: the ways out of a realm refusal (sim/realms.js realmWayOut returns them as plain objects)
+if (src['sim/realms.js']) for (const m of src['sim/realms.js'].matchAll(/\{ kind: '(\w+)'/g)) {
+  kinds.add(m[1]);
+  check(handled.has(m[1]), where('sim/realms.js', src['sim/realms.js'], m.index) + " a realm way out of kind '" + m[1] + "' has no branch in ColonyUI.go");
+  check(labelled.has(m[1]), where('sim/realms.js', src['sim/realms.js'], m.index) + " a realm way out of kind '" + m[1] + "' has no label in ColonyUI.goLabel");
 }
 
 // ── 3. the texts i18n-check cannot see ──

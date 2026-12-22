@@ -25,6 +25,10 @@
 //   7. (session 10a) day 1's glucose is short: it opens with its ready part (sim/blueprints.js asmStart) and takes
 //      at most FIRST_ASM_TAPS taps with the "all" buttons (1 to open + 1 per kind of piece left), the assembly screen
 //      renders its "all" buttons and the pulse of the first one.
+//   8. (session 11b) chapter 2 for each kingdom and difficulty: its goal line asks first for the Leader Incubator and
+//      the second Leader; every realm refusal met on days 1–7 (a tap on the nearest tile of each biome and on each
+//      object, sim/realms.js realmBlock) is one short line with where the path stops and one way out that works —
+//      followed, or for leave / take / give applied for a moment: the border tile is open to the army after it.
 // Prints each failure ("FAIL …"), the newcomer's days with --log, a count; exits 1 on a failure.
 //
 //   node kingdoms-of-life/tools/newbie-check.js [--log] [--seed N]
@@ -76,9 +80,10 @@ function newbie(opt) {
   const say = (s) => out.log.push('d' + G.day + ' ' + s);
   I18N.set('en');
   Settings.set('hints', true);
-  newGame({ kingdom: opt.kingdom, difficulty: opt.difficulty, seed: opt.seed });
+  const CH = opt.chapter || 1;
+  newGame({ kingdom: opt.kingdom, difficulty: opt.difficulty, seed: opt.seed, chapter: CH });
   G.mentor = 'ada';
-  const K = opt.kingdom + ' ' + opt.difficulty;
+  const K = (CH > 1 ? 'chapter ' + CH + ' ' : '') + opt.kingdom + ' ' + opt.difficulty;
   const col = capital(), L = () => selLeader();
   const plain = (h) => String(h).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
   const sureWin = (n) => { if (!L().army.some((s) => s.n > 0)) return false; const e = battleEstimate(L(), n); return e.wins === e.runs; };
@@ -110,6 +115,9 @@ function newbie(opt) {
       case 'evolve': return G.colonies.some((c) => c.b['nest' + go.tier]) ? null : 'the Nest ' + go.tier + ' is not built';
       case 'colony': return G.colonies.length ? null : 'no colony';
       case 'leader': case 'endDay': case 'survival': case 'book': case 'fossilMap': return null;
+      // session 11b: the ways out of a realm refusal that act at once, and the other Leader sent
+      case 'leave': case 'take': case 'give': { const r = realmFixPlan(go); return r.ok ? null : 'its fix is refused: "' + why(r) + '"'; }
+      case 'pick': { const o = G.leaders.find((x) => x.id === go.l); return o && (pathToward(o, go.tx, go.ty) || Math.max(Math.abs(o.x - go.tx), Math.abs(o.y - go.ty)) <= 1) ? null : 'the other Leader has no way there'; }
       default: return 'unknown kind ' + go.kind;
     }
   }
@@ -126,6 +134,45 @@ function newbie(opt) {
     for (const [what, r] of list) {
       const w = r.go ? followGo(r.go, 0, []) : unexplored(r) ? null : 'no way out';
       ok(!w, K + ': ' + what + ' refused ("' + why(r) + '"): ' + w);
+    }
+  }
+
+  // ── session 11b: every realm refusal of days 1–7 (chapter 2) has one line why, where the path stops and one way
+  // out that works: followed (a path, a building, the Evolution …) or, for the fixes that act at once (leave, take,
+  // give), applied for a moment — the border tile is open to the army after it ──
+  function realmRefusals() {
+    const l = L(), tiles = [];
+    // the seen tile of each biome nearest to the Leader, and each seen object the army has no path to
+    for (const b of mapBiomes()) {
+      let best = null, bd = Infinity;
+      for (let y = 0; y < G.map.h; y++) for (let x = 0; x < G.map.w; x++) {
+        if (biomeAt(x, y) !== b || !isSeen(x, y) || !passable(x, y) || objectAt(x, y) || colonyAt(x, y) || neutralAt(x, y) || leaderAt(x, y)) continue;
+        const d = Math.max(Math.abs(x - l.x), Math.abs(y - l.y));
+        if (d < bd) { bd = d; best = { x, y }; }
+      }
+      if (best) tiles.push(best);
+    }
+    for (const o of G.objects) if (isSeen(o.x, o.y) && !guardOf(o) && !(o.x === l.x && o.y === l.y)) tiles.push({ x: o.x, y: o.y });
+    for (const t of tiles) {
+      const r = realmBlock(l, t.x, t.y);
+      if (!r) continue;
+      out.realm = (out.realm || 0) + 1;
+      const line = why(r);
+      ok(line && !/\n/.test(line) && line.length < 140, K + ': the realm refusal at (' + t.x + ', ' + t.y + ') is one short line: "' + line + '"');
+      ok(!!r.go, K + ': the realm refusal "' + line + '" has a way out');
+      ok(!r.stop || !!findPath(l, r.stop.x, r.stop.y), K + ': the realm refusal at (' + t.x + ', ' + t.y + ') stops on a tile the path reaches');
+      if (!r.go) continue;
+      const w = followGo(r.go, 0, []);
+      ok(!w, K + ': the realm refusal "' + line + '" → ' + JSON.stringify(r.go) + ': ' + w);
+      if (!w && ['leave', 'take', 'give'].includes(r.go.kind)) {
+        // applied for a moment: the armies and garrisons are put back as they were
+        const keep = [...G.leaders.map((x) => [x.army, deepCopy(x.army)]), ...G.colonies.map((c) => [c.garrison, deepCopy(c.garrison)])];
+        realmFix(r.go);
+        ok(!notBreathing(l.army, r.block.x, r.block.y).length, K + ': the way out "' + r.go.kind + '" opens the border tile (' + r.block.x + ', ' + r.block.y + ')');
+        for (const [arr, copy] of keep) arr.splice(0, arr.length, ...copy);
+      }
+      if (!out.realmSeen) out.realmSeen = {};
+      out.realmSeen[r.go.kind] = (out.realmSeen[r.go.kind] || 0) + 1;
     }
   }
 
@@ -240,6 +287,9 @@ function newbie(opt) {
     if (!stepsSeen.includes(t.step)) { stepsSeen.push(t.step); say('goal line: ' + t.step + ' "' + t.text + '"'); }
     const l = L();
     if (t.step === 'asmDna') return assembleNow('nucleotide');
+    // session 11b: chapter 2's goal line — the Incubator, the second Leader
+    if (t.step === 'incubator') { const r = build(col, 'incubator'); if (r.ok) say('built incubator'); return r.ok; }
+    if (t.step === 'leader2') { const r = hireLeader(col); if (r.ok) say('hatched a second Leader'); return r.ok; }
     if (t.step === 'genes') { const r = build(col, 'genes'); if (r.ok) say('built genes'); return r.ok; }
     if (t.step === 'evolve') { const need = envNeeded(); const r = need && evolve(need.tier, 'env'); if (r && r.ok) say('evolved ' + need.tier); return !!(r && r.ok); }
     if (t.step === 'hire') {
@@ -262,10 +312,11 @@ function newbie(opt) {
   if (b0.go) ok(!followGo(b0.go, 0, []) && (b0.go.kind !== 'blueprint' || canAssemble(b0.go.id).ok), K + ': the first best action leads to its place (' + JSON.stringify(b0.go) + ': ' + followGo(b0.go, 0, []) + ')');
   if (b0.act === 'build') ok(canBuild(col, b0.key).ok, K + ': the first best action builds ' + b0.key);
   const t0 = Mentor.tutTarget();
-  ok(t0 && t0.step === 'glucose', K + ': the tutorial starts with glucose');
+  if (CH === 2) ok(t0 && t0.step === 'incubator', K + ': chapter 2\'s goal line asks first for the Leader Incubator (' + (t0 && t0.step) + ')');
+  else ok(t0 && t0.step === 'glucose', K + ': the tutorial starts with glucose');
   ok(UI.views.blueprint && UI.views.book, K + ': the tutorial\'s windows exist');
   // 7. the first glucose: its ready part, the taps with "all", the buttons on the screen
-  {
+  if (CH === 1) {
     const st = asmState('glucose', asmStart('glucose', 'basic'), 'basic'), taps = 1 + Object.keys(st.left).length;
     ok(taps <= FIRST_ASM_TAPS, K + ': the first glucose takes ' + taps + ' taps with "all" (at most ' + FIRST_ASM_TAPS + ')');
     const v = UI.views.blueprint({ mol: 'glucose' }), html = v ? v.html : '';
@@ -281,6 +332,7 @@ function newbie(opt) {
     const atStart = canDoSomething();
     if (atStart) dead = 0; else { dead++; deadMax = Math.max(deadMax, dead); say('nothing to do but End day'); }
     if (G.day <= REFUSAL_DAYS) refusals();
+    if (CH === 2 && G.day <= REFUSAL_DAYS) realmRefusals();
     for (let k = 0; k < 8; k++) {
       const t = tutorialLine();
       let done = false;
@@ -296,7 +348,8 @@ function newbie(opt) {
       if (col.builtDay === G.day && k > 4) break;
     }
     // a find picked up today opens its window: the newcomer looks at it
-    if (G.day === 1) { defaults('object', { obj: objectById('srcLime') }); defaults('colony', { col }); }
+    if (G.day === 1 && objectById('srcLime')) { defaults('object', { obj: objectById('srcLime') }); defaults('colony', { col }); }
+    if (CH === 2) { defaults('leader', { l: L() }); if (G.day === 1) defaults('object', { obj: objectById('look1') }); }
     if (G.colonies.some((c) => c.b.nest1)) defaults('evolve', { tier: 1 });
     // the Leader goes home when it has nothing to walk to, or a small army (the hired creatures join it there)
     if (L().mp >= 1 && (!nearestFind() || armyCount(L().army) < 15) && (L().x !== col.x || L().y !== col.y)) walkTo(col.x, col.y);
@@ -305,7 +358,7 @@ function newbie(opt) {
   }
   ok(deadMax <= DEAD_DAYS, K + ': ' + deadMax + ' days in a row with nothing to do but End day (at most ' + DEAD_DAYS + ')');
   // the goal line (session 9a) goes on past the Protein Factory: on Easy it leads the newcomer to the first settlement
-  if (opt.difficulty === 'easy') {
+  if (opt.difficulty === 'easy' && CH === 1) {
     for (let day = G.day; day <= GOAL_DAYS && !G.result && !G.colonies.some((c) => !c.capital); day++) {
       for (let k = 0; k < 8; k++) {
         const t = tutorialLine();
@@ -325,14 +378,18 @@ function newbie(opt) {
     const need = envNeeded(), ev = need && canEvolve(need.tier, 'env');
     out.goal = first ? 'first settlement on day ' + G.day + ' (' + biomeAt(first.x, first.y) + '), steps ' + stepsSeen.join(' ') : 'no settlement, line: ' + (t && t.step) + ' ' + (ev && !ev.ok ? plain(Txt.why(ev)) : '') + ' dna ' + G.stock.dna + ' P ' + G.stock.P + ' N ' + G.stock.N;
   }
+  if (CH === 2) out.goal = 'realm refusals met ' + (out.realm || 0) + ', ways out ' + JSON.stringify(out.realmSeen || {}) + ', Leaders ' + G.leaders.length;
   out.summary = K + ': day ' + G.day + ', built ' + Object.keys(col.b).filter((k) => col.b[k]).join(' ') + ', blueprints ' + G.bp.assembled.join(' ') +
     ', sources ' + G.objects.filter((o) => o.t === 'source' && o.owner === 'player').length + ', army ' + armyCount(L().army) + ', most days with nothing to do ' + deadMax + ', hints ' + [...hintsSeen].join(' ');
   return out;
 }
 
-for (const difficulty of ['medium', 'easy', 'hard']) for (const kingdom of ['arthropods', 'sea', 'micro']) {
+// session 11b: chapter 2 too (the realm refusals of days 1–7, the goal line's second Leader), for each kingdom
+const RUNS = [];
+for (const chapter of [1, 2]) for (const difficulty of ['medium', 'easy', 'hard']) for (const kingdom of ['arthropods', 'sea', 'micro']) RUNS.push({ chapter, difficulty, kingdom });
+for (const { chapter, difficulty, kingdom } of RUNS) {
   const ctx = withUi();
-  ctx.opt = { kingdom, difficulty, seed: SEED, DAYS, REFUSAL_DAYS, DEAD_DAYS, GOAL_DAYS, FIRST_ASM_TAPS };
+  ctx.opt = { kingdom, difficulty, chapter, seed: SEED, DAYS, REFUSAL_DAYS, DEAD_DAYS, GOAL_DAYS, FIRST_ASM_TAPS };
   let r;
   try { r = vm.runInContext('(' + newbie.toString() + ')(opt)', ctx, { filename: 'newbie' }); } catch (e) { check(false, kingdom + ': the run threw: ' + (e.stack || e).toString().split('\n').slice(0, 3).join(' | ')); continue; }
   oks += r.oks;

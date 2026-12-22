@@ -5,7 +5,7 @@
 // re-finds the path, so a change on the way (a revealed neutral) is taken into account. A move stops when the plan is
 // reached, the day's points run out, a step ends in a neutral's zone, something new comes into view near the way (revealStops: a hunter, a
 // neutral whose zone touches the rest of the path, an object on it), or an object did something (a source captured, a blueprint picked up, Marine Snow gathered, a fossil
-// studied, a spring drunk, a current or whirlpool carried it; session 8a: a Sunken Carcass or a Tide Pool waits for the
+// studied, a spring drunk, a current or whirlpool carried it, session 11b: the Lookout tree climbed; session 8a: a Sunken Carcass or a Tide Pool waits for the
 // choice on its card, a creature dwelling is captured). No DOM: emits `moved`, `visited`, `captured`,
 // `blueprint`, `levelUp`, `dwellingTaken`. Used by game.js (the step animation), ui/ and the tools.
 
@@ -108,6 +108,10 @@ function visit(leader, obj) {
   } else if (obj.t === 'bed') {
     // session 10d: the fossil bed marked by the fossil map: digging is on its card (sim/fossils.js dig)
     res = { stop: true, kind: 'bed', choice: !obj.dug };
+  } else if (obj.t === 'lookout') {
+    // session 11b: the Lookout tree — the Leader climbs it and sees LOOKOUT_SIGHT tiles around (every visit)
+    const fresh = reveal(obj.x, obj.y, LOOKOUT_SIGHT);
+    res = { stop: true, kind: 'lookout', n: fresh.length };
   } else if (obj.t === 'site') {
     // a free settlement site: the walk ends here when it was the target; the screen offers to found a settlement
     if (!colonyAt(obj.x, obj.y)) res = { stop: false, kind: 'site' };

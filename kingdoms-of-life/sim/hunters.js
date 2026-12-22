@@ -19,6 +19,9 @@
 //     careful answer to a hunter that is too strong. A Leader without an army only stops it.
 // With no target in range a hunter waits where it is. Its way for tomorrow (hunterPlan) is drawn on the map with an
 // arrow, so the player can always see what it will do. A beaten hunter does not come back.
+// Session 11b (chapter 2, two realms): a hunter moves only in its own realm (a water hunter never steps onto land, a
+// land hunter never into the water; the meeting tiles are open to both) and goes only for a target it can breathe at —
+// so a settlement on the coast can be raided by both kinds (sim/realms.js).
 // No DOM: emits `hunterMoved {neutral}`, `sourceLost {obj, neutral}`, `hunterRaid {neutral, colony, won, losses,
 // lost}`, `hunterAttack {neutral, leader}`. Used by sim/economy.js (endDay), render/adventure.js, ui/, the tools.
 
@@ -40,8 +43,9 @@ function hunterTargets() {
 
 // can a hunter swim onto (x, y) on its way (the target tile is always allowed)
 function hunterFree(n, x, y, target) {
+  if (!passable(x, y) || notBreathing(n.army, x, y).length) return false;
   if (target && x === target.x && y === target.y) return true;
-  if (!passable(x, y) || colonyAt(x, y) || objectAt(x, y)) return false;
+  if (colonyAt(x, y) || objectAt(x, y)) return false;
   const o = neutralAt(x, y);
   return !o || o === n;
 }

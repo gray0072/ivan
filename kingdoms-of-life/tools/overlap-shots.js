@@ -38,6 +38,7 @@ const LANGS = (process.env.LANGS || 'ru,en').split(',');
 const EXTRA_LANGS = (process.env.EXTRA_LANGS || 'ru').split(',');
 const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 
+// session 11b screens: realm-refuse, realm-mixed, realm-leader, realm-meet, realm-nest, realm-lookout (chapter 2)
 // the measures, in the page → a list of problems
 const MEASURE = `(() => {
   const W = innerWidth, H = innerHeight, out = [];
@@ -326,6 +327,20 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await snap('ch2-map', 900);
       await ev(`(() => { UI.open('biome', { x: 18, y: 13 }); return true; })()`);
       await snap('ch2-river');
+      // session 11b: the realm refusal on the map (its one line and one button, the red mark), a mixed army's refusal,
+      // the Leader card of a mixed army, two Leaders side by side, a Nest card with the creature's realm, the Lookout tree
+      await ev(`(() => { UI.closeAll(); Play.newGame('arthropods', 'medium', 2); UI.closeAll(); UI.clearToasts(); Play.planTo(16, 15); return true; })()`);
+      await snap('realm-refuse', 600);
+      await ev(`(() => { UI.clearToasts(); const c = capital(), l = selLeader(); for (let i = c.garrison.length - 1; i >= 0; i--) transfer(c, l, 'toArmy', i); Play.planTo(11, 14); return true; })()`);
+      await snap('realm-mixed', 600);
+      await ev(`(() => { UI.clearToasts(); UI.open('leader', { l: selLeader() }); return true; })()`);
+      await snap('realm-leader');
+      await ev(`(() => { UI.closeAll(); capital().b.incubator = 1; G.stock.sugar = 200; G.stock.protein = 200; hireLeader(capital()); const m = G.leaders[1]; m.x = 15; m.y = 15; m.army = [makeStack('pneumodesmus', 4)]; selLeader().x = 14; selLeader().y = 14; UI.open('leader', { l: selLeader() }); return true; })()`);
+      await snap('realm-meet');
+      await ev(`(() => { UI.closeAll(); UI.open('colony', { col: capital(), card: 'nest2' }); return true; })()`);
+      await snap('realm-nest');
+      await ev(`(() => { UI.closeAll(); UI.open('object', { obj: objectById('look1') }); return true; })()`);
+      await snap('realm-lookout');
       await ev(`(() => { UI.closeAll(); Play.toStart(); Progress.put({ v: 1, chapters: {}, atlas: {} }); return true; })()`);
     }
   }

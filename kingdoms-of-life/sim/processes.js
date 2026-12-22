@@ -145,13 +145,17 @@ function dirWord(dx, dy) {
 }
 
 // the way out of a shortage of an atom for a colony: { why, params, go } — the nearest seen source of it not yet
-// captured; for C with none, the next Colony Centre level; else the Exchange or exploring
+// captured (session 11b: one a Leader's army can breathe at); for C with none, the next Colony Centre level; else the
+// Exchange or exploring
 function wayToAtom(atom, col) {
   col = col || G.colonies[0];
   let best = null, bd = Infinity;
   for (const o of G.objects) {
     if (o.t !== 'source' || o.owner === 'player' || !isSeen(o.x, o.y)) continue;
     if (o.atom !== atom && !(o.extra && o.extra[atom])) continue;
+    // session 11b: in a chapter with two realms, only a source some Leader's army can breathe at (a fish army is never
+    // sent to the forest's Plant Litter)
+    if (realmsHard() && !G.leaders.some((l) => armyCount(l.army) && !notBreathing(l.army, o.x, o.y).length)) continue;
     const d = Math.max(Math.abs(o.x - col.x), Math.abs(o.y - col.y));
     if (d < bd) { bd = d; best = o; }
   }

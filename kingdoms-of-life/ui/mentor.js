@@ -166,14 +166,17 @@ const Mentor = (() => {
     evolve: () => !envNeeded() || envOpen() || settled(),
     hire: () => { const s = settlers(); return !s || s.army + s.garrison >= SETTLE_MIN || settled(); },
     settle: () => settled(),
-    more: () => { const sc = survivalCount(); return sc.will >= sc.needed; }
+    more: () => { const sc = survivalCount(); return sc.will >= sc.needed; },
+    // session 11b: chapter 2 (data/hints.js TUTORIAL_CH2)
+    incubator: () => !!capital().b.incubator || G.leaders.length >= 2,
+    leader2: () => G.leaders.length >= 2
   };
   function tutStep() {
-    if (!G || !on() || G.result || G.battle || G.after || G.chapter !== 1) return null;
+    if (!G || !on() || G.result || G.battle || G.after || G.chapter > 2) return null;
     const skip = G.tutSkip || {}, done = G.tutDone || (G.tutDone = {});
     // a step once done stays done (a source a hunter took back does not bring the line back to it); once a settlement
     // stands only the count of biomes is left
-    const list = settled() ? TUTORIAL.filter((st) => st.id === 'more') : TUTORIAL;
+    const list = G.chapter === 2 ? TUTORIAL_CH2 : settled() ? TUTORIAL.filter((st) => st.id === 'more') : TUTORIAL;
     for (const st of list) {
       if (skip[st.id] || done[st.id]) continue;
       if (DONE[st.id]()) { if (st.id !== 'more') done[st.id] = true; continue; }
@@ -205,6 +208,8 @@ const Mentor = (() => {
       if (!r.ok && cap.builtDay === G.day) return { text: tr('One building a day: press End day'), dom: '#endDay', go: () => Play.endDay() };
       return town(tr(st.text), () => ColonyUI.go({ kind: 'build', key }));
     };
+    if (st.id === 'incubator') return build('incubator');
+    if (st.id === 'leader2') return town(tr(st.text), () => ColonyUI.go({ kind: 'build', key: 'incubator' }));
     if (st.id === 'glucose') return asm('glucose');
     if (st.id === 'garden') return build('garden');
     if (st.id === 'lime') return walk(srcLime());

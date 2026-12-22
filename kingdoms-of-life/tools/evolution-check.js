@@ -19,6 +19,13 @@
 //     variant of level 1 (the Microworld: level 2), founds a settlement in the Cold Sea, fights a hunter only when the estimate says victory and
 //     otherwise keeps out of its way. It must never lose a battle to a hunter and must still hold its settlement
 //     at the end of week 6.
+//   - session 11b, the two realms of chapter 2 (sim/realms.js): chapter 1 has no realm rule; a water army is refused
+//     the forest with one line why, where the path stops (before the border) and its way out, per kingdom (take the
+//     millipedes / build the Nest of Tiktaalik / evolve the soil bacterium); take, leave and the way home; a mixed army
+//     only on the meeting tiles; a hired creature of the other realm waits in the garrison; the Incubator at Centre 1;
+//     two Leaders side by side swap stacks, never onto a tile they cannot breathe on; amphibious armies go everywhere;
+//     settling only with creatures that breathe there (a mixed army on the coast); a land settlement hires no water
+//     creature; the hunters plan and stand only in their own realm; the Lookout tree.
 // Usage: node kingdoms-of-life/tools/evolution-check.js [--quiet] [--seeds N]   — exits 1 on any failure.
 
 const load = require('./sim-load');
@@ -230,6 +237,148 @@ function hunterGame(seed, kingdom) {
   ok(wr === run('WALL_DEF'), 'a raid on a walled settlement: the garrison gets the wall\'s Defence: ' + wr);
 }
 function TIDE() { return run('TIDE_BONUS'); }
+
+// ── session 11b: the two realms of chapter 2 (sim/realms.js; spec/chapter2.md › 5.1, 9.1) ──
+{
+  const ch2 = (k, seed) => run(`newGame({ kingdom: '${k}', difficulty: 'medium', chapter: 2, seed: ${seed || 1} }); G.map.seen = G.map.seen.map(() => 1); G`);
+  const forest = { x: 16, y: 15 }, sea = { x: 11, y: 14 }, river = { x: 18, y: 14 };
+  // chapter 1: no realm rule at all
+  run("newGame({ kingdom: 'arthropods', difficulty: 'medium', seed: 1 })");
+  ok(!run('realmsHard()') && run('armyRealmKey(selLeader().army)') === null, 'chapter 1: the realm rule is off and no realm is shown');
+  // a refusal: a water army and a forest tile — no path, one line why, where it stops, a way out
+  for (const k of ['arthropods', 'sea', 'micro']) {
+    ch2(k);
+    ok(run('realmsHard()') && run("armyRealmKey(selLeader().army)") === 'water', k + ': chapter 2 starts with an army of one realm (water)');
+    ok(!run(`findPath(selLeader(), ${forest.x}, ${forest.y})`), k + ': a water army has no path onto the First Forest');
+    const r = run(`realmBlock(selLeader(), ${forest.x}, ${forest.y})`);
+    ok(r && !r.ok && /cannot walk on land/.test(r.why) && r.stop && r.go && r.block, k + ': the refusal says why, where the path stops and a way out: ' + JSON.stringify(r && { why: r.why, stop: r.stop, go: r.go }));
+    ok(r && run(`isMeeting(${r.stop.x}, ${r.stop.y}) || tileRealm(${r.stop.x}, ${r.stop.y})[0] === 'water'`) && run(`tileRealm(${r.block.x}, ${r.block.y})[0] === 'land'`), k + ': the path stops before the border, the red mark is on the first land tile');
+    ok(r && run(`!!findPath(selLeader(), ${r.stop.x}, ${r.stop.y})`), k + ': the stop can be walked to');
+    const want = { arthropods: 'take', sea: 'build', micro: 'evolve' }[k];
+    ok(r && r.go.kind === want, k + ': the way out is "' + want + '": ' + JSON.stringify(r && r.go));
+    ok(!!run(`findPath(selLeader(), ${sea.x}, ${sea.y})`), k + ': a water army swims into the Shelf Sea');
+    ok(!!run(`findPath(selLeader(), ${river.x}, ${river.y})`), k + ': a water army swims up the river');
+    ok(run(`(() => { const l = deepCopy(selLeader()); l.army = [makeStack('tiktaalik', 5)]; return stepCost(l, ${river.x}, ${river.y}, false); })()`) === 0.75, k + ': the river costs 0.75 a tile for those who live there');
+    // hunters by realm: a water hunter never plans a step onto land, a land hunter never into the water
+    for (const n of run('G.neutrals.filter((n) => n.hunter)')) {
+      const realm = run(`armyRealmKey(G.neutrals.find((x) => x.id === '${n.id}').army)`);
+      ok(run(`tileRealm(${n.x}, ${n.y}).length === 0 || tileRealm(${n.x}, ${n.y})[0] === '${realm}'`), k + ': hunter ' + n.id + ' (' + realm + ') starts in its own realm');
+    }
+  }
+  // the arthropods' way out "take": the millipedes from the garrison instead, then the forest is reachable
+  ch2('arthropods');
+  {
+    const r = run(`realmBlock(selLeader(), ${forest.x}, ${forest.y})`);
+    const f = run(`realmFix(${JSON.stringify(r.go)})`);
+    ok(f.ok && run("armyRealmKey(selLeader().army)") === 'land' && run("capital().garrison.some((s) => s.u === 'phacops')"), 'take: the millipedes join, the trilobites wait in the garrison');
+    ok(!!run(`findPath(selLeader(), ${forest.x}, ${forest.y})`), 'take: now the path onto the forest exists');
+    ok(!run(`findPath(selLeader(), ${river.x}, ${river.y})`), 'a land army has no path onto the river');
+    const rr = run(`realmBlock(selLeader(), ${river.x}, ${river.y})`);
+    ok(rr && /cannot swim/.test(rr.why) && rr.go, 'a land army and the river: refused with a way out: ' + JSON.stringify(rr && rr.go));
+  }
+  // a mixed army: only the meeting tiles; the way out leaves the other realm's stacks in the garrison
+  ch2('arthropods');
+  {
+    run("for (let i = capital().garrison.length - 1; i >= 0; i--) transfer(capital(), selLeader(), 'toArmy', i)");
+    ok(run('armyRealmKey(selLeader().army)') === 'mixed', 'a trilobite and a millipede stack: a mixed army');
+    ok(!run(`findPath(selLeader(), ${forest.x}, ${forest.y})`) && !run(`findPath(selLeader(), ${sea.x}, ${sea.y})`), 'a mixed army enters neither realm');
+    ok(!!run('findPath(selLeader(), 15, 12)'), 'a mixed army walks along the coast');
+    const r = run(`realmBlock(selLeader(), ${sea.x}, ${sea.y})`);
+    ok(r && r.go && r.go.kind === 'leave' && r.go.units.includes('pneumodesmus'), 'mixed: the way out leaves the millipedes in the garrison: ' + JSON.stringify(r && r.go));
+    ok(run(`realmFix(${JSON.stringify(r.go)})`).ok && !!run(`findPath(selLeader(), ${sea.x}, ${sea.y})`), 'leave: then the sea is open');
+    // away from home a mixed army is led back to a colony
+    run("for (let i = capital().garrison.length - 1; i >= 0; i--) transfer(capital(), selLeader(), 'toArmy', i); selLeader().x = 15; selLeader().y = 10");
+    const r2 = run(`realmBlock(selLeader(), ${forest.x + 3}, ${forest.y - 4})`);
+    ok(r2 && r2.go && r2.go.kind === 'tile' && r2.go.home, 'mixed, away from home: the way out leads home to leave them: ' + JSON.stringify(r2 && r2.go));
+    // a hired creature of the other realm waits in the garrison (the army stays of one realm)
+    ch2('arthropods');
+    run('G.stock.protein = 200; G.stock.sugar = 200');
+    const h = run('hire(capital(), 2, 2)');
+    ok(h.ok && h.to.garrison && run("armyRealmKey(selLeader().army)") === 'water', 'a millipede hired while the water army visits waits in the garrison: ' + JSON.stringify(h.to));
+  }
+  // two Leaders side by side swap stacks; a stack goes only where it can breathe
+  ch2('arthropods');
+  {
+    run("capital().b.incubator = 1; G.stock.protein = 200; G.stock.sugar = 200");
+    ok(run("buildingOpen(capital(), 'incubator').ok"), 'chapter 2: the Leader Incubator opens at Colony Centre 1');
+    const hl = run('hireLeader(capital())');
+    ok(hl.ok && run('G.leaders.length') === 2, 'a second Leader hatches');
+    run("G.leaders[1].x = 15; G.leaders[1].y = 15");   // the forest's edge? 15,15 is coast: a meeting tile
+    ok(run('isMeeting(15, 15)') && run('leaderBeside(G.leaders[0]) === G.leaders[1]'), 'the Leaders stand side by side on the coast');
+    const m1 = run("moveBetween(G.leaders[0], G.leaders[1], { side: 'army', i: 0 }, { side: 'other', j: null }, 5)");
+    ok(m1.ok && run('G.leaders[1].army[0].n') === 5, 'five trilobites go to the second Leader');
+    run("G.leaders[0].x = 15; G.leaders[0].y = 15; G.leaders[1].x = 16; G.leaders[1].y = 15; G.leaders[1].army = [makeStack('pneumodesmus', 4)]");
+    const m2 = run("moveBetween(G.leaders[0], G.leaders[1], { side: 'army', i: 0 }, { side: 'other', j: null }, 3)");
+    ok(!m2.ok && /cannot breathe on land/.test(m2.why), 'a trilobite cannot be given to a Leader standing on land: ' + JSON.stringify(m2));
+    // the other Leader is the way out when it can go there
+    run("G.leaders[0].x = 14; G.leaders[0].y = 14; G.leaders[1].x = 15; G.leaders[1].y = 15");
+    const r = run(`realmBlock(G.leaders[0], ${forest.x + 1}, ${forest.y})`);
+    ok(r && r.go && (r.go.kind === 'pick' || r.go.kind === 'take'), 'with a land Leader near, the way out sends it (or takes the millipedes): ' + JSON.stringify(r && r.go));
+  }
+  // amphibious: an army of soil bacteria and Ichthyostega goes everywhere
+  for (const [k, u] of [['micro', 'soilBacterium'], ['sea', 'ichthyostega']]) {
+    ch2(k);
+    run(`selLeader().army = [makeStack('${u}', 20)]`);
+    ok(run('armyRealmKey(selLeader().army)') === 'both', k + ': ' + u + ' is amphibious');
+    ok(!!run(`findPath(selLeader(), ${forest.x}, ${forest.y})`) && !!run(`findPath(selLeader(), ${sea.x}, ${sea.y})`) && !!run(`findPath(selLeader(), ${river.x}, ${river.y})`), k + ': an amphibious army goes onto land, into the sea and up the river');
+  }
+  // settling: only creatures that breathe there; a mixed army settles the coast
+  ch2('arthropods');
+  {
+    run("selLeader().x = 22; selLeader().y = 8; G.neutrals = G.neutrals.filter((n) => n.guards !== 'siteForest1')");
+    const s1 = run('canSettle(selLeader())');
+    ok(!s1.ok && s1.go, 'a water army on a forest site: settling refused with a way out: ' + JSON.stringify(s1));
+    run("selLeader().army = [makeStack('pneumodesmus', 12), makeStack('phacops', 5)]");
+    const s2 = run('canSettle(selLeader(), [0])');
+    ok(s2.ok, 'millipedes settle the First Forest: ' + JSON.stringify(s2));
+    const s3 = run('canSettle(selLeader(), [1])');
+    ok(!s3.ok && /cannot live/.test(s3.why), 'trilobites cannot be left in the forest: ' + JSON.stringify(s3));
+    run("selLeader().x = 17; selLeader().y = 4; G.neutrals = G.neutrals.filter((n) => n.guards !== 'siteCoastN')");
+    const s4 = run('canSettle(selLeader(), [{ i: 0, n: 12 }, { i: 1, n: 4 }])');
+    ok(s4.ok, 'a mixed army settles the Tidal Coast: ' + JSON.stringify(s4));
+    // a land settlement hires only land creatures; a land hunter goes for it, a water hunter never
+    run("settle(selLeader(), [0]); G.leaders[0].x = 22; G.leaders[0].y = 8; G.leaders[0].army = [makeStack('pneumodesmus', 12), makeStack('phacops', 5)]; settle(G.leaders[0], [0])");
+    const set = run("G.colonies.find((c) => !c.capital && c.x === 22)");
+    ok(!!set, 'a settlement in the First Forest');
+    run(`(() => { const c = G.colonies.find((c) => !c.capital && c.x === 22); c.b.nest1 = 1; c.avail[1] = 10; })()`);
+    const h1 = run('hire(G.colonies.find((c) => !c.capital && c.x === 22), 1, 2)');
+    ok(!h1.ok && h1.go && h1.go.kind === 'colony', 'a forest settlement does not hire trilobites (the way: the capital): ' + JSON.stringify(h1));
+  }
+  // the hunters of chapter 2 move only in their realm (many nights)
+  for (const k of ['arthropods', 'micro']) {
+    ch2(k, 7);
+    run("G.difficulty = 'hard'");
+    let wrong = 0;
+    run("for (const n of G.neutrals) if (n.hunter) n.active = true");
+    // something for them to go for: every source is the player's
+    run("for (const o of G.objects) if (o.t === 'source') { o.owner = 'player'; G.neutrals = G.neutrals.filter((n) => n.guards !== o.id); }");
+    for (let d = 0; d < 20; d++) {
+      for (const n of run('G.neutrals.filter((n) => n.hunter && !n.guards)')) {
+        const p = run(`hunterPlan(G.neutrals.find((x) => x.id === '${n.id}'))`);
+        if (p) for (const st of p.steps) if (run(`notBreathing(G.neutrals.find((x) => x.id === '${n.id}').army, ${st.x}, ${st.y}).length`)) wrong++;
+      }
+      run('moveHunters()');
+    }
+    ok(wrong === 0, k + ': hunters plan steps only in their own realm (' + wrong + ' wrong steps)');
+    ok(run("G.neutrals.filter((n) => n.hunter).every((n) => notBreathing(n.army, n.x, n.y).length === 0)"), k + ': every hunter stands in its own realm after 20 nights');
+  }
+  // the fog between: a seen forest tile with no seen way to it is refused at once with a way out (not "swim that way")
+  ch2('arthropods');
+  {
+    const r = run(`(() => { G.map.seen = G.map.seen.map(() => 0); reveal(15, 15, 2); G.map.seen[idx(26, 20)] = 1; const l = selLeader(); l.army = [makeStack('phacops', 20)];
+      const rb = realmBlock(l, 26, 20); return rb && { why: rb.why, stop: rb.stop, go: rb.go && rb.go.kind }; })()`);
+    ok(r && /cannot breathe on land/.test(r.why) && r.stop === null && r.go, 'a land tile beyond the fog: refused at once with a way out: ' + JSON.stringify(r));
+  }
+  // the Lookout tree: a land Leader on it sees LOOKOUT_SIGHT tiles round
+  ch2('arthropods');
+  {
+    run("G.map.seen = G.map.seen.map(() => 0); selLeader().army = [makeStack('pneumodesmus', 8)]");
+    const o = run("objectById('look1')");
+    const res = run(`visit(selLeader(), objectById('look1'))`);
+    ok(o && res.kind === 'lookout' && res.stop && run(`isSeen(${o.x + 8}, ${o.y}) && isSeen(${o.x}, ${o.y - 7})`), 'the Lookout tree shows ' + run('LOOKOUT_SIGHT') + ' tiles around: ' + JSON.stringify(res));
+  }
+  say('session 11b: the realms — refusal, mixed army, amphibious, settling, hunters, the Lookout tree checked');
+}
 
 // ── a careful player, weeks 1–6 on Medium ──
 // The Leader walks for real (sim/leader.js moveStep); the day: assemble, build, hire, evolve; the map: one goal at a

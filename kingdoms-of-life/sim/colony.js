@@ -21,7 +21,11 @@
 //     SETTLE_MIN creatures that can live in its biome; transfer() moves a whole stack (the tools, the bot);
 //   - the Exchange gives goods worth TRADE_RATE times less than it takes (TRADE_VALUE);
 //   - the Incubator hatches a second Leader (LEADERS_MAX) for LEADER_HIRE, with no army, in the colony (next to it
-//     when a Leader stands there).
+//     when a Leader stands there); a chapter may open a building earlier (`CHAPTERS[n].opens`: chapter 2 opens the
+//     Incubator at Colony Centre 1, spec/chapter2.md decision 14);
+//   - session 11b, two realms (sim/realms.js): a hired creature joins a Leader's army only when it can breathe on its
+//     tile and keeps the army of one realm (else it waits in the garrison); a settlement hires only creatures that can
+//     breathe in its realm.
 // Every can… returns { ok: true, … } or a refusal { ok: false, why, params, missing, go } (spec/code.md › Ground
 // rules); params hold ids, ui/text.js Txt.why renders them. No DOM: emits `built`, `hired`, `refused`.
 // Used by ui/colony.js, sim/cheats.js and tools/economy-check.js.
@@ -61,7 +65,7 @@ function buildCost(col, key) { const L = BUILDINGS[key].levels[nextLevel(col, ke
 
 // is a building open in this game at all (its molecule assembled, its Colony Centre level) — the refusal when not
 function buildingOpen(col, key) {
-  const B = BUILDINGS[key], o = B.opens;
+  const B = BUILDINGS[key], ch = (G && chapterData().opens) || {}, o = ch[key] ? Object.assign({}, B.opens, ch[key]) : B.opens;
   if (o.mol && !G.bp.assembled.includes(o.mol)) {
     if (G.bp.known.includes(o.mol)) return refuse('Assemble the {mol} blueprint to open it.', { mol: o.mol }, { go: { kind: 'blueprint', id: o.mol }, lock: 'assemble' });
     const obj = G.objects.find((x) => x.t === 'blueprint' && x.mol === o.mol);
@@ -173,6 +177,10 @@ function canHire(col, tier, n, variant, to) {
   if (U.o2 && G.o2 < U.o2) {
     return refuse('Needs O₂ {need} %, now {now} %. Photosynthesis raises oxygen: grow the Algae Garden.', { need: U.o2, now: Math.floor(G.o2 * 10) / 10 }, { go: { kind: 'build', key: 'garden' }, o2: true });
   }
+  // session 11b: a settlement raises only creatures that can breathe in its realm (the capital is where both meet)
+  if (!col.capital && !breathes({ u, v, n: 1 }, col.x, col.y)) {
+    return refuse('{unit} cannot live in the {biome}: hire it in the capital.', { unit: u, biome: biomeAt(col.x, col.y) }, { go: { kind: 'colony', id: capital().id }, realm: true });
+  }
   const have = col.avail[tier] || 0;
   if (!have) return refuse('No {unit} left in the Nest: new ones hatch at the start of the week.', { unit: u }, { go: { kind: 'endDay' }, empty: true });
   n = n === undefined ? have : Math.min(n, have);
@@ -195,8 +203,14 @@ function leadersIn(col) {
   return here.includes(sel) ? [sel, ...here.filter((l) => l !== sel)] : here;
 }
 function hasRoom(army, u, v) { return army.some((s) => s.u === u && s.v === v) || army.length < ARMY_SLOTS; }
+// session 11b: a stack that cannot breathe on the Leader's tile, or that would mix the army's realms, waits in the garrison
+function realmJoins(army, u, v, col) {
+  if (!realmsHard() || !armyCount(army)) return true;
+  const s = { u, v, n: 1 };
+  return breathes(s, col.x, col.y) && armyRealms(army.concat([s])).length > 0;
+}
 function hireTarget(col, u, v) {
-  for (const l of leadersIn(col)) if (hasRoom(l.army, u, v)) return { leader: l.id };
+  for (const l of leadersIn(col)) if (hasRoom(l.army, u, v) && realmJoins(l.army, u, v, col)) return { leader: l.id };
   return hasRoom(col.garrison, u, v) ? { garrison: true } : null;
 }
 
