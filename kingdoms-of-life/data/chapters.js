@@ -25,8 +25,9 @@ const CHAPTERS = {
     boss: 'greatAnomalocaris',
     // sea scorpions hunted animals, not microbes (and 6 of them beat any Microworld garrison of the depths: session 6b);
     // the jellyfish 14 → 12 in session 10b: split since 9b, they took the Microworld's depths settlement after its guard;
-    // the sea scorpions (only the Sea Dwellers meet them) 6 → 4 in session 10b, see docs/balance.md
-    hunters: [{ u: 'conodont', n: 20 }, { u: 'seaScorpion', n: 4, notFor: ['micro'] }, { u: 'jellyfish', n: 12 }, { u: 'hallucigenia', n: 22 }],
+    // the sea scorpions (only the Sea Dwellers meet them) 6 → 4 in session 10b, see docs/balance.md; the jellyfish
+    // 12 → 10, and 8 for the Microworld (`nFor`, sim/state.js stackN), in session 10g
+    hunters: [{ u: 'conodont', n: 20 }, { u: 'seaScorpion', n: 4, notFor: ['micro'] }, { u: 'jellyfish', n: 10, nFor: { micro: 8 } }, { u: 'hallucigenia', n: 22 }],
     kingdoms: ['arthropods', 'sea', 'micro']
   },
   // session 11a (spec/chapter2.md): the data and the frame. The catastrophe comes in two pulses (`cat.pulses`, played

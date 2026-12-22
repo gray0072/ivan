@@ -44,7 +44,7 @@
 // that gives phosphorus first, then the nearest); good also goes for a seen Sunken Carcass that gives a new level.
 // Balance is tuned in the data (constants.js, data/), never in the rules.
 //
-//   node kingdoms-of-life/tools/bot.js [--seeds N] [--quick] [--md] [--log] [--fights] [--l2] [--only arthropods:medium:good]
+//   node kingdoms-of-life/tools/bot.js [--seeds N] [--quick] [--md] [--log] [--fights] [--l2] [--only arthropods:medium:good[,sea:hard:good]]
 //     [--kingdom micro]
 //   --tweak "code" runs before each game (try a balance change without editing the data)
 //   --quick  6 seeds (the default is 24); --md writes the table into docs/balance.md (its "The bot" section)
@@ -61,7 +61,7 @@ const load = require('./sim-load');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const SEEDS = +arg('--seeds', process.argv.includes('--quick') ? 6 : 24);
 const MD = process.argv.includes('--md'), LOG = process.argv.includes('--log'), FIGHTS = process.argv.includes('--fights'), L2 = process.argv.includes('--l2');
-const ONLY = arg('--only', null);
+const ONLY = arg('--only', null);   // one row, or several with commas: --only sea:medium:good,micro:medium:good (session 10g)
 const ONLY_K = arg('--kingdom', null);   // the rows of one kingdom only: --kingdom micro
 const LEAVE = +arg('--leave', 0);   // good: creatures left in a settlement, the rest of a split stack stays (0: whole stacks)
 const NOFOS = process.argv.includes('--nofossils');   // session 10d: good leaves the fossils and the fossil bed alone (to compare)
@@ -671,7 +671,7 @@ const t0 = Date.now();
 async function main() {
   const jobs = [];
   for (const profile of PROFILES) for (const kingdom of KINGDOMS) for (const difficulty of DIFFS) {
-    if (ONLY && ONLY !== kingdom + ':' + difficulty + ':' + profile) continue;
+    if (ONLY && !ONLY.split(',').includes(kingdom + ':' + difficulty + ':' + profile)) continue;
     for (let seed = 1; seed <= SEEDS; seed++) jobs.push({ kingdom, difficulty, profile, seed, tweak: TWEAK, fights: FIGHTS, l2: L2, leave: LEAVE, nofos: NOFOS, fixed: FIXED });
   }
   const results = new Array(jobs.length);

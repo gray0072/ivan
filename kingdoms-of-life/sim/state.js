@@ -17,11 +17,15 @@ function mapData() { return MAPS[chapterData().map]; }
 // a stack of creatures (spec/code.md › Stack)
 function makeStack(u, n, v = null) { return { u, v, n, hurt: 0 }; }
 
+// how many creatures a stack of the data has for a kingdom (session 10g): `nFor: { sea: 8 }` overrides `n` for that
+// kingdom (a map guard's stack, a hunter of CHAPTERS[n].hunters); the one place the count is read, before the difficulty
+function stackN(s, kingdom) { return s.nFor && s.nFor[kingdom] != null ? s.nFor[kingdom] : s.n; }
+
 // the stack list of a neutral from the map: `alt` when the army holds the player's kingdom; × the difficulty
 function neutralArmy(spec, kingdom, mult) {
   const own = spec.army.some((s) => UNITS[s.u].kingdom === kingdom);
   const list = own && spec.alt ? spec.alt : spec.army;
-  return list.map((s) => makeStack(s.u, spec.boss ? s.n : Math.max(1, Math.round(s.n * mult))));
+  return list.map((s) => makeStack(s.u, spec.boss ? s.n : Math.max(1, Math.round(stackN(s, kingdom) * mult))));
 }
 
 // the move points a Leader gets each day: LEADER_MOVE, the kingdom's trait (Swimmers), Ecology III
@@ -155,7 +159,7 @@ function newGame({ kingdom, difficulty, chapter = 1, seed, fixedMap = false } = 
   // session 11b: on a map with both realms a hunter starts on a free spawn of its own realm (sim/realms.js)
   const used = new Set();
   hunters.forEach((h, i) => {
-    const army = [makeStack(h.u, Math.max(1, Math.round(h.n * D.neutral)))];
+    const army = [makeStack(h.u, Math.max(1, Math.round(stackN(h, kingdom) * D.neutral)))];
     let p = md.hunterSpawns[i % md.hunterSpawns.length];
     if (ch.realms) p = md.hunterSpawns.find((q, k) => !used.has(k) && canLive(army[0], realmConds(BIOMES[legend[md.rows[q.y][q.x]]].cond))) || p;
     used.add(md.hunterSpawns.indexOf(p));

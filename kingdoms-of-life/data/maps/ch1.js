@@ -9,7 +9,8 @@
 // Lair of the Master of the Era. Guards grow stronger away from the start.
 // `objects`: { id, t, x, y, … } (spec/code.md › Map objects; a source names its kind in SOURCE_KINDS, data/objects.js).
 // `neutrals`: guards { id, x, y, army: [{ u, n }], alt, guards: objectId } — `n` is for Medium (× DIFFICULTY.neutral);
-// `alt` replaces the army when its creatures belong to the player's kingdom. A guard stands next to what it guards:
+// `alt` replaces the army when its creatures belong to the player's kingdom; a stack's `nFor: { kingdom: n }` (session
+// 10g) is its count for that kingdom instead of `n` (sim/state.js stackN). A guard stands next to what it guards:
 // the tiles around a neutral are its zone, a Leader's move ends on entering it.
 // `hunterSpawns`: where the hunters of CHAPTERS[1].hunters start (they come out from HUNTER_START_WEEK).
 // `bed` (session 10d): the hidden fossil bed, the Grail of HMM3 (sim/fossils.js): no object until FOSSIL_MAP_SHOW
@@ -114,8 +115,9 @@ const MAP_CH1 = {
     { id: 'gAdren', x: 4, y: 21, army: [{ u: 'hallucigenia', n: 12 }], guards: 'bpAdren' },
     // the middle: a hard fight for the starting army, easy once the Nests have grown
     // (gNitro 6 → 7 in session 10b: split into 2 stacks since 9b, 6 Wiwaxia were a sure but costly win for the Sea
-    // Dwellers' start army on day 8–10, half of it lost; 7 make it wait for the Nests, as on Hard)
-    { id: 'gNitro', x: 7, y: 19, army: [{ u: 'wiwaxia', n: 7 }], guards: 'srcNitro' },
+    // Dwellers' start army on day 8–10, half of it lost; 7 make it wait for the Nests, as on Hard; session 10g: 5 for
+    // the Sea Dwellers and the Microworld, whose protein waits for this nitrogen, docs/balance.md › Session 10g)
+    { id: 'gNitro', x: 7, y: 19, army: [{ u: 'wiwaxia', n: 7, nFor: { sea: 5, micro: 5 } }], guards: 'srcNitro' },
     { id: 'gVitA', x: 11, y: 13, army: [{ u: 'wiwaxia', n: 5 }, { u: 'seaCucumber', n: 4 }], guards: 'bpVitA' },
     { id: 'gReef', x: 13, y: 10, army: [{ u: 'stromatoporoid', n: 3 }], guards: 'siteReef' },
     { id: 'gCold2', x: 17, y: 3, army: [{ u: 'jellyfish', n: 8 }], guards: 'siteCold2' },
@@ -128,7 +130,9 @@ const MAP_CH1 = {
     { id: 'gPhos', x: 21, y: 14, army: [{ u: 'seaScorpion', n: 8 }], alt: [{ u: 'arandaspis', n: 8 }], guards: 'srcPhos' },
     { id: 'gDepths1', x: 18, y: 8, army: [{ u: 'seaScorpion', n: 6 }], alt: [{ u: 'arandaspis', n: 5 }], guards: 'siteDepths1' },
     { id: 'gH2s', x: 22, y: 8, army: [{ u: 'wiwaxia', n: 18 }], guards: 'bpH2s' },
-    { id: 'gSmokers', x: 25, y: 7, army: [{ u: 'chasmataspis', n: 15 }], alt: [{ u: 'urchin', n: 15 }], guards: 'siteSmokers' },
+    // (session 10g: 12 chasmataspis for the Sea Dwellers, whose one settler of the vents, the starfish, comes from one
+    // Nest; 13 for the Microworld, which loses a third of its army at the depths guard just before)
+    { id: 'gSmokers', x: 25, y: 7, army: [{ u: 'chasmataspis', n: 15, nFor: { sea: 12, micro: 13 } }], alt: [{ u: 'urchin', n: 15 }], guards: 'siteSmokers' },
     { id: 'gPeroxide', x: 28, y: 12, army: [{ u: 'jellyfish', n: 25 }], guards: 'bpPeroxide' },
     { id: 'gCreatine', x: 25, y: 3, army: [{ u: 'seaScorpion', n: 10 }], alt: [{ u: 'astraspis', n: 9 }], guards: 'bpCreatine' },
     { id: 'gDepths2', x: 27, y: 11, army: [{ u: 'orthoceras', n: 4 }], alt: [{ u: 'anomalocaris', n: 4 }], guards: 'siteDepths2' },

@@ -7,19 +7,20 @@ Written by `node kingdoms-of-life/tools/battle-check.js --md`: the starting army
 | arthropods | gLime | near | 5 jellyfish | 100 % | 7 % | 1.9 | 0.32 | very weak |
 | arthropods | gUp | near | 10 hallucigenia | 100 % | 3 % | 1.4 | 0.48 | very weak |
 | arthropods | gCold1 | near | 10 hallucigenia | 100 % | 3 % | 1.4 | 0.39 | very weak |
-| arthropods | gChitin | near | 4 jellyfish, 3 seaCucumber | 100 % | 11 % | 2.4 | 0.50 | weaker |
+| arthropods | gChitin | near | 4 jellyfish, 3 seaCucumber | 100 % | 8 % | 2.4 | 0.53 | weaker |
 | arthropods | gMud2 | near | 15 bacteriophage | 100 % | 11 % | 1.4 | 0.44 | very weak |
 | arthropods | gAdren | near | 12 hallucigenia | 100 % | 5 % | 2.0 | 0.46 | very weak |
 | arthropods | gNitro | middle | 7 wiwaxia | 100 % | 7 % | 2.4 | 0.60 | weaker |
-| arthropods | gVitA | middle | 5 wiwaxia, 4 seaCucumber | 100 % | 9 % | 2.4 | 0.45 | very weak |
+| arthropods | gVitA | middle | 5 wiwaxia, 4 seaCucumber | 100 % | 9 % | 2.5 | 0.45 | very weak |
 | arthropods | gReef | middle | 3 stromatoporoid | 100 % | 19 % | 4.0 | 0.66 | weaker |
 | arthropods | gCold2 | middle | 8 jellyfish | 100 % | 28 % | 2.1 | 0.52 | weaker |
 | arthropods | gMud1 | middle | 8 wiwaxia | 100 % | 11 % | 2.9 | 0.64 | weaker |
-| arthropods | gDna | middle | 2 stromatoporoid | 100 % | 8 % | 2.9 | 0.44 | very weak |
+| arthropods | gDna | middle | 2 stromatoporoid | 100 % | 8 % | 3.0 | 0.46 | very weak |
 | arthropods | gPolyps | middle | 8 jellyfish | 100 % | 28 % | 2.1 | 0.61 | weaker |
+| arthropods | gSwarm | middle | 7 foraminifer, 6 radiolarian | 100 % | 22 % | 3.1 | 0.55 | weaker |
 | arthropods | gPhos | far | 8 arandaspis | 0 % | 100 % | 4.3 | 1.27 | stronger |
 | arthropods | gDepths1 | far | 5 arandaspis | 60 % | 92 % | 6.2 | 0.99 | equal |
-| arthropods | gH2s | far | 18 wiwaxia | 20 % | 97 % | 7.0 | 1.03 | equal |
+| arthropods | gH2s | far | 18 wiwaxia | 27 % | 96 % | 7.2 | 1.03 | equal |
 | arthropods | gSmokers | far | 15 urchin | 62 % | 76 % | 4.4 | 0.94 | equal |
 | arthropods | gPeroxide | far | 25 jellyfish | 0 % | 100 % | 3.0 | 1.44 | stronger |
 | arthropods | gCreatine | far | 9 astraspis | 0 % | 100 % | 3.0 | 2.13 | very strong |
@@ -28,24 +29,25 @@ Written by `node kingdoms-of-life/tools/battle-check.js --md`: the starting army
 | arthropods | gEq2 | equator | 3 endoceras | 0 % | 100 % | 1.9 | 4.13 | very strong |
 | arthropods | boss | equator | 1 greatAnomalocaris | 0 % | 100 % | 2.0 | 5.77 | very strong |
 | arthropods | hunter1 | hunter | 20 conodont | 100 % | 50 % | 2.9 | 0.70 | weaker |
-| arthropods | hunter2 | hunter | 12 jellyfish | 100 % | 70 % | 4.2 | 0.83 | weaker |
+| arthropods | hunter2 | hunter | 10 jellyfish | 100 % | 46 % | 3.1 | 0.66 | weaker |
 | sea | gLime | near | 5 jellyfish | 100 % | 13 % | 1.8 | 0.08 | very weak |
 | sea | gUp | near | 10 hallucigenia | 100 % | 23 % | 2.0 | 0.40 | very weak |
 | sea | gCold1 | near | 10 hallucigenia | 100 % | 23 % | 2.0 | 0.41 | very weak |
 | sea | gChitin | near | 4 jellyfish, 3 seaCucumber | 100 % | 36 % | 3.3 | 0.48 | very weak |
 | sea | gMud2 | near | 15 bacteriophage | 100 % | 27 % | 2.0 | 0.42 | very weak |
 | sea | gAdren | near | 12 hallucigenia | 100 % | 32 % | 2.1 | 0.48 | very weak |
-| sea | gNitro | middle | 7 wiwaxia | 100 % | 55 % | 3.4 | 0.65 | weaker |
-| sea | gVitA | middle | 5 wiwaxia, 4 seaCucumber | 100 % | 28 % | 2.9 | 0.49 | very weak |
+| sea | gNitro | middle | 5 wiwaxia | 100 % | 27 % | 2.7 | 0.42 | very weak |
+| sea | gVitA | middle | 5 wiwaxia, 4 seaCucumber | 100 % | 68 % | 4.6 | 0.70 | weaker |
 | sea | gReef | middle | 3 stromatoporoid | 100 % | 41 % | 4.9 | 0.59 | weaker |
 | sea | gCold2 | middle | 8 jellyfish | 100 % | 50 % | 2.9 | 0.56 | weaker |
 | sea | gMud1 | middle | 8 wiwaxia | 100 % | 65 % | 3.8 | 0.74 | weaker |
-| sea | gDna | middle | 2 stromatoporoid | 100 % | 19 % | 4.0 | 0.44 | very weak |
+| sea | gDna | middle | 2 stromatoporoid | 100 % | 17 % | 3.4 | 0.39 | very weak |
 | sea | gPolyps | middle | 8 jellyfish | 100 % | 50 % | 2.9 | 0.67 | weaker |
+| sea | gSwarm | middle | 7 foraminifer, 6 radiolarian | 100 % | 50 % | 4.1 | 0.64 | weaker |
 | sea | gPhos | far | 8 seaScorpion | 0 % | 100 % | 3.5 | 1.60 | stronger |
 | sea | gDepths1 | far | 6 seaScorpion | 0 % | 100 % | 4.3 | 1.20 | stronger |
-| sea | gH2s | far | 18 wiwaxia | 0 % | 100 % | 4.0 | 1.23 | stronger |
-| sea | gSmokers | far | 15 chasmataspis | 40 % | 95 % | 4.5 | 1.04 | equal |
+| sea | gH2s | far | 18 wiwaxia | 23 % | 97 % | 6.5 | 1.01 | equal |
+| sea | gSmokers | far | 12 chasmataspis | 53 % | 81 % | 4.0 | 0.82 | weaker |
 | sea | gPeroxide | far | 25 jellyfish | 0 % | 100 % | 3.0 | 1.54 | stronger |
 | sea | gCreatine | far | 10 seaScorpion | 0 % | 100 % | 3.0 | 2.15 | very strong |
 | sea | gDepths2 | far | 4 anomalocaris | 0 % | 100 % | 2.0 | 1.96 | stronger |
@@ -53,24 +55,25 @@ Written by `node kingdoms-of-life/tools/battle-check.js --md`: the starting army
 | sea | gEq2 | equator | 3 pentecopterus | 0 % | 100 % | 1.9 | 3.37 | very strong |
 | sea | boss | equator | 1 greatAnomalocaris | 0 % | 100 % | 2.0 | 3.85 | very strong |
 | sea | hunter1 | hunter | 4 seaScorpion | 98 % | 87 % | 5.9 | 0.98 | equal |
-| sea | hunter2 | hunter | 12 jellyfish | 100 % | 77 % | 3.8 | 0.84 | weaker |
+| sea | hunter2 | hunter | 10 jellyfish | 100 % | 67 % | 3.0 | 0.75 | weaker |
 | micro | gLime | near | 5 jellyfish | 100 % | 5 % | 1.9 | 0.46 | very weak |
 | micro | gUp | near | 10 hallucigenia | 100 % | 4 % | 1.6 | 0.56 | weaker |
 | micro | gCold1 | near | 10 hallucigenia | 100 % | 4 % | 1.6 | 0.47 | very weak |
-| micro | gChitin | near | 4 jellyfish, 3 seaCucumber | 100 % | 17 % | 2.6 | 0.57 | weaker |
+| micro | gChitin | near | 4 jellyfish, 3 seaCucumber | 100 % | 14 % | 2.1 | 0.50 | weaker |
 | micro | gMud2 | near | 15 bacteriophage | 100 % | 44 % | 1.9 | 0.68 | weaker |
 | micro | gAdren | near | 12 hallucigenia | 100 % | 7 % | 1.8 | 0.48 | very weak |
-| micro | gNitro | middle | 7 wiwaxia | 100 % | 7 % | 2.0 | 0.60 | weaker |
-| micro | gVitA | middle | 5 wiwaxia, 4 seaCucumber | 100 % | 17 % | 2.6 | 0.53 | weaker |
+| micro | gNitro | middle | 5 wiwaxia | 100 % | 4 % | 1.9 | 0.30 | very weak |
+| micro | gVitA | middle | 5 wiwaxia, 4 seaCucumber | 100 % | 19 % | 2.8 | 0.53 | weaker |
 | micro | gReef | middle | 3 stromatoporoid | 100 % | 22 % | 4.6 | 0.72 | weaker |
 | micro | gCold2 | middle | 8 jellyfish | 100 % | 30 % | 2.7 | 0.79 | weaker |
 | micro | gMud1 | middle | 8 wiwaxia | 100 % | 13 % | 2.8 | 0.62 | weaker |
-| micro | gDna | middle | 2 stromatoporoid | 100 % | 8 % | 3.8 | 0.55 | weaker |
+| micro | gDna | middle | 2 stromatoporoid | 100 % | 8 % | 3.4 | 0.57 | weaker |
 | micro | gPolyps | middle | 8 jellyfish | 100 % | 30 % | 2.7 | 0.71 | weaker |
+| micro | gSwarm | middle | 7 foraminifer, 6 radiolarian | 100 % | 36 % | 4.0 | 0.62 | weaker |
 | micro | gPhos | far | 8 seaScorpion | 0 % | 100 % | 3.0 | 1.97 | stronger |
 | micro | gDepths1 | far | 6 seaScorpion | 0 % | 100 % | 3.6 | 1.51 | stronger |
-| micro | gH2s | far | 18 wiwaxia | 2 % | 100 % | 5.0 | 1.14 | equal |
-| micro | gSmokers | far | 15 chasmataspis | 2 % | 100 % | 4.0 | 1.10 | equal |
+| micro | gH2s | far | 18 wiwaxia | 0 % | 100 % | 5.0 | 1.07 | equal |
+| micro | gSmokers | far | 13 chasmataspis | 43 % | 85 % | 4.0 | 1.01 | equal |
 | micro | gPeroxide | far | 25 jellyfish | 0 % | 100 % | 2.0 | 1.75 | stronger |
 | micro | gCreatine | far | 10 seaScorpion | 0 % | 100 % | 2.9 | 2.34 | very strong |
 | micro | gDepths2 | far | 4 orthoceras | 0 % | 100 % | 3.0 | 2.15 | very strong |
@@ -78,7 +81,7 @@ Written by `node kingdoms-of-life/tools/battle-check.js --md`: the starting army
 | micro | gEq2 | equator | 3 pentecopterus | 0 % | 100 % | 1.9 | 4.23 | very strong |
 | micro | boss | equator | 1 greatAnomalocaris | 0 % | 100 % | 1.6 | 6.74 | very strong |
 | micro | hunter1 | hunter | 20 conodont | 63 % | 63 % | 3.1 | 0.76 | weaker |
-| micro | hunter2 | hunter | 12 jellyfish | 58 % | 88 % | 4.6 | 1.00 | equal |
+| micro | hunter2 | hunter | 8 jellyfish | 100 % | 31 % | 2.9 | 0.70 | weaker |
 
 <!-- bot -->
 
@@ -89,44 +92,46 @@ Written by `node kingdoms-of-life/tools/bot.js --md` (24 seeds a row). Each seed
 | profile | kingdom | difficulty | win | stars | biomes / K | first DNA day | settled (lost to hunters) | battles won / lost | the catastrophe left life in |
 |---|---|---|---|---|---|---|---|---|---|
 | good | arthropods | easy | 100 % | 2.6 | 3 / 2 | 4.3 | 3 (0) | 7.5 / 0 | cold+depths+smokers ×23, cold+depths+mud ×1 |
-| good | arthropods | medium | 75 % | 1.5 | 2.9 / 3 | 7.4 | 3 (0.1) | 7.4 / 0 | cold+depths+smokers ×14, cold+depths ×6 |
-| good | arthropods | hard | 38 % | 0.7 | 2.4 / 3 | 7.5 | 2.8 (0.3) | 7.3 / 0 | cold+depths ×13, cold+depths+smokers ×5 |
-| good | sea | easy | 100 % | 2.6 | 3 / 2 | 4 | 3 (0) | 7.1 / 0 | cold+depths+smokers ×23, cold+depths ×1 |
-| good | sea | medium | 58 % | 1 | 2.5 / 3 | 7 | 2.6 (0) | 7.9 / 0 | cold+depths+smokers ×14, cold+depths ×9 |
-| good | sea | hard | 58 % | 1 | 2.6 / 3 | 7.2 | 2.6 (0) | 8 / 0 | cold+depths+smokers ×13, cold+depths ×10 |
-| good | micro | easy | 100 % | 2.6 | 3 / 2 | 4.3 | 3 (0) | 7.2 / 0 | cold+depths+smokers ×21, cold+depths+mud ×2 |
-| good | micro | medium | 50 % | 0.8 | 2.5 / 3 | 7.4 | 2.7 (0.1) | 7.8 / 0 | cold+depths+smokers ×11, cold+depths ×11 |
-| good | micro | hard | 42 % | 0.6 | 2.3 / 3 | 7.5 | 2.6 (0.3) | 7.4 / 0 | cold+depths ×10, cold+depths+smokers ×9 |
+| good | arthropods | medium | 83 % | 1.6 | 3 / 3 | 7.4 | 3.1 (0) | 7.6 / 0 | cold+depths+smokers ×15, cold+depths ×4 |
+| good | arthropods | hard | 54 % | 1 | 2.6 / 3 | 7.5 | 2.8 (0.1) | 7.4 / 0 | cold+depths ×9, cold+depths+smokers ×9 |
+| good | sea | easy | 100 % | 2.7 | 3 / 2 | 4 | 3 (0) | 7.2 / 0 | cold+depths+smokers ×22, cold+smokers+depths ×1 |
+| good | sea | medium | 63 % | 0.9 | 2.6 / 3 | 7 | 2.7 (0) | 7.5 / 0 | cold+depths+smokers ×15, cold+depths ×9 |
+| good | sea | hard | 71 % | 1.2 | 2.8 / 3 | 7.2 | 2.8 (0) | 8 / 0 | cold+depths+smokers ×15, cold+depths ×7 |
+| good | micro | easy | 100 % | 2.7 | 3 / 2 | 4.3 | 3 (0) | 7.1 / 0 | cold+depths+smokers ×19, cold+depths+mud ×3 |
+| good | micro | medium | 50 % | 0.8 | 2.6 / 3 | 7.4 | 2.7 (0) | 7.9 / 0 | cold+depths ×11, cold+depths+smokers ×9 |
+| good | micro | hard | 54 % | 1 | 2.7 / 3 | 7.5 | 2.8 (0.1) | 7.7 / 0 | cold+depths ×10, cold+depths+smokers ×8 |
 | decent | arthropods | easy | 100 % | 2 | 3 / 2 | 4.2 | 3 (0) | 8.3 / 0 | cold+depths+smokers ×18, cold+depths+mud ×6 |
-| decent | arthropods | medium | 33 % | 0.4 | 2.3 / 3 | 8.8 | 2.5 (0.1) | 8.8 / 0.3 | cold+depths ×14, cold+depths+smokers ×3 |
-| decent | arthropods | hard | 25 % | 0.3 | 2.2 / 3 | 9.2 | 2.3 (0) | 8.8 / 0 | cold+depths ×13, cold+depths+mud ×4 |
-| decent | sea | easy | 100 % | 2 | 3 / 2 | 4.1 | 3 (0) | 8 / 0.1 | cold+depths+smokers ×20, cold+smokers+depths ×3 |
-| decent | sea | medium | 46 % | 0.5 | 2.5 / 3 | 8.2 | 2.8 (0.2) | 8.6 / 0 | cold+depths ×11, cold+depths+smokers ×8 |
-| decent | sea | hard | 17 % | 0.2 | 2.1 / 3 | 11 | 2.3 (0.2) | 7.9 / 0.2 | cold+depths ×11, cold+smokers ×8 |
-| decent | micro | easy | 100 % | 2 | 3 / 2 | 4.2 | 3.1 (0) | 8.3 / 0 | cold+depths+smokers ×23, cold+depths+mud ×1 |
-| decent | micro | medium | 29 % | 0.3 | 2.3 / 3 | 8.5 | 2.4 (0.1) | 8.6 / 0.3 | cold+depths ×16, cold+depths+smokers ×6 |
-| decent | micro | hard | 13 % | 0.1 | 2.1 / 3 | 9 | 2.3 (0.1) | 8.4 / 0 | cold+depths ×19, cold+depths+smokers ×3 |
+| decent | arthropods | medium | 33 % | 0.5 | 2.5 / 3 | 8.8 | 2.5 (0.1) | 8.9 / 0.3 | cold+depths ×16, cold+depths+smokers ×3 |
+| decent | arthropods | hard | 29 % | 0.3 | 2.2 / 3 | 9.2 | 2.3 (0) | 8.7 / 0 | cold+depths ×13, cold+depths+mud ×5 |
+| decent | sea | easy | 100 % | 2 | 3 / 2 | 4.1 | 3 (0) | 8 / 0.1 | cold+depths+smokers ×24 |
+| decent | sea | medium | 67 % | 0.7 | 2.7 / 3 | 8.2 | 2.8 (0.1) | 8.8 / 0.2 | cold+depths+smokers ×11, cold+depths ×7 |
+| decent | sea | hard | 42 % | 0.4 | 2.4 / 3 | 8.3 | 2.5 (0.2) | 8.6 / 0 | cold+smokers ×7, cold+smokers+mud ×7 |
+| decent | micro | easy | 100 % | 2 | 3 / 2 | 4.2 | 3 (0) | 8 / 0 | cold+depths+smokers ×20, cold+depths+mud ×2 |
+| decent | micro | medium | 42 % | 0.5 | 2.5 / 3 | 8.5 | 2.5 (0) | 8.9 / 0.3 | cold+depths ×8, cold+depths+smokers ×8 |
+| decent | micro | hard | 46 % | 0.5 | 2.5 / 3 | 8.6 | 2.5 (0) | 8.8 / 0.1 | cold+depths ×11, cold+depths+smokers ×9 |
 | lazy | arthropods | easy | 0 % | 0 | 0 / 2 | 4.2 | 0 (0) | 4.7 / 0 | none ×24 |
 | lazy | arthropods | medium | 0 % | 0 | 0 / 3 | 8.8 | 0 (0) | 4.6 / 0 | none ×24 |
 | lazy | arthropods | hard | 0 % | 0 | 0 / 3 | 9.2 | 0 (0) | 4.9 / 0 | none ×24 |
-| lazy | sea | easy | 0 % | 0 | 1 / 2 | 4.1 | 1 (0) | 6.6 / 0.1 | depths ×24 |
-| lazy | sea | medium | 0 % | 0 | 0.8 / 3 | 8.2 | 1 (0) | 6 / 0 | depths ×20, none ×4 |
-| lazy | sea | hard | 0 % | 0 | 1 / 3 | 10.4 | 1 (0) | 6 / 0.1 | depths ×23, none ×1 |
-| lazy | micro | easy | 0 % | 0 | 0 / 2 | 4.2 | 0 (0) | 4.8 / 0 | none ×24 |
-| lazy | micro | medium | 0 % | 0 | 0 / 3 | 8.5 | 0 (0) | 4.7 / 0.1 | none ×24 |
-| lazy | micro | hard | 0 % | 0 | 0 / 3 | 9 | 0 (0) | 5 / 0 | none ×24 |
+| lazy | sea | easy | 0 % | 0 | 1 / 2 | 4.1 | 1 (0) | 6.8 / 0 | depths ×24 |
+| lazy | sea | medium | 0 % | 0 | 0.9 / 3 | 8.2 | 1 (0) | 5.9 / 0.1 | depths ×22, none ×2 |
+| lazy | sea | hard | 0 % | 0 | 0.8 / 3 | 8.3 | 0.8 (0) | 6.2 / 0 | depths ×20, none ×4 |
+| lazy | micro | easy | 0 % | 0 | 0 / 2 | 4.2 | 0 (0) | 4.7 / 0 | none ×24 |
+| lazy | micro | medium | 0 % | 0 | 0 / 3 | 8.5 | 0 (0) | 4.6 / 0 | none ×24 |
+| lazy | micro | hard | 0 % | 0 | 0 / 3 | 8.6 | 0 (0) | 4.9 / 0 | none ×24 |
 | passive | arthropods | easy | 0 % | 0 | 0 / 2 | 5 | 0 (0) | 3.8 / 0 | none ×24 |
 | passive | arthropods | medium | 0 % | 0 | 0 / 3 | 8.8 | 0 (0) | 3.8 / 0.1 | none ×24 |
 | passive | arthropods | hard | 0 % | 0 | 0 / 3 | 9.2 | 0 (0) | 3.8 / 0 | none ×24 |
 | passive | sea | easy | 0 % | 0 | 0 / 2 | 5 | 0 (0) | 3.8 / 0 | none ×24 |
-| passive | sea | medium | 0 % | 0 | 0 / 3 | 8.2 | 0 (0) | 3.8 / 0.1 | none ×24 |
+| passive | sea | medium | 0 % | 0 | 0 / 3 | 8.2 | 0 (0) | 3.8 / 0 | none ×24 |
 | passive | sea | hard | 0 % | 0 | 0 / 3 | 8.3 | 0 (0) | 3.8 / 0.1 | none ×24 |
 | passive | micro | easy | 0 % | 0 | 0 / 2 | 5 | 0 (0) | 3.8 / 0 | none ×24 |
 | passive | micro | medium | 0 % | 0 | 0 / 3 | 8.5 | 0 (0) | 3.8 / 0.1 | none ×24 |
-| passive | micro | hard | 0 % | 0 | 0 / 3 | 8.6 | 0 (0) | 3.7 / 0 | none ×24 |
+| passive | micro | hard | 0 % | 0 | 0 / 3 | 8.6 | 0 (0) | 3.8 / 0 | none ×24 |
 
-- Out of its range: good sea medium: win 58 % (the goal: 65 %–90 %)
+- Out of its range: good sea medium: win 63 % (the goal: 65 %–90 %)
+- Out of its range: good sea hard: win 71 % (the goal: 15 %–60 %)
 - Out of its range: good micro medium: win 50 % (the goal: 65 %–90 %)
+- Out of its range: decent sea medium: win 67 % (the goal: 20 %–50 %)
 
 <!-- bot end -->
 
@@ -279,6 +284,60 @@ Good and decent, 96 seeds a row, new maps against `--fixed` (the same bot):
 | decent Hard, fixed map | 21 % | 21 % | 26 % |
 
 Wins of good, all three kingdoms: Medium 170 of 288 on the new maps, 165 on the fixed map; Hard 119 and 136. So on Medium the new maps are as hard as the hand-made one for a bot that reads them, on Hard a little harder; both sit a little under the 65 % goal for good on Medium (the Sea Dwellers and the Microworld), which is balance (the third site, the Black Smokers, is often reached too late or taken by a hunter), not the reshuffle. Open: the fossil bed is dug less often than in 10d (24 seeds, Easy ★★★ 58–63 %, was 75–88 %; not traced yet).
+
+### Session 10g: the middle of the chapter again, on the new maps
+
+The owner, again: "Medium balance for the Sea Dwellers and the Microworld: raise them to 70 % through the strength of the neutral groups in the middle of the chapter". On the maps of session 10e the good bot won Medium on 63 / 57 / 57 % (Arthropods / Sea / Microworld, 96 seeds) and Hard on 40 / 47 / 38 %. 10b's Sea-only step (Nitrogen 8, 84 % on the old map) gave 50 % on the new maps, so every setup was measured again on 96 seeds (`--seeds 96 --tweak`; one rate moves by about ±5 % there).
+
+Why they lose (`--log --fights`, 48 seeds, and a day hook that printed the army, the stock and the estimate against the vents' guard from day 29 on): every Medium game goes cold → depths → Black Smokers, and the lost ones end with cold + depths. The Black Smokers are reached last, on day 37–39 in a won game, and by then their guard has grown with the weeks (`NEUTRAL_GROWTH`) from 15 to 24–27 chasmataspis.
+
+- **The Sea Dwellers**: only one creature of theirs lives in the vents, the starfish (Nest 2, `env`), and the depths take the same starfish. The bot hires `SETTLE_MIN` + 4 + the guard's loss of them; the Nest gives a week's growth on day 36, and when that is not enough the vents wait for a week the chapter does not have. Protein is often 0–2 in the last two weeks: the Nests are paid for with the nitrogen the bot has.
+- **The Microworld**: the depths guard (6 sea scorpions, grown) costs it about 40 of 75–100 creatures and the vents guard 22–33; the jellyfish hunter (12, grown to 20) meets it on day 32–36, right after the depths settlement, for 9–16 creatures.
+- Changes to one middle guard alone moved a rate by less than the noise: the bot's last week is set by the Nests, not by one fight.
+
+The data changed (old → new):
+
+| What | Where | Old | New | Why |
+|---|---|---|---|---|
+| A stack's count for one kingdom | `nFor: { kingdom: n }` on a stack of a map guard or a hunter, read in one place (`stackN` in `sim/state.js`, before the difficulty), checked by `tools/map-check.js` | — | new data field | a guard or hunter that all kingdoms meet can be weaker for one; `alt` applies only when the guard holds the player's own creatures |
+| The Nitrogen guard | `gNitro` in `data/maps/ch1.js` | 7 Wiwaxia | 7, and 5 for the Sea Dwellers and the Microworld | their protein waits for this nitrogen; with 5 their start army beats it cheaply (the Arthropods keep 7) |
+| The jellyfish hunter (the second hunter of Medium and Hard for every kingdom) | `CHAPTERS[1].hunters` | 12 jellyfish | 10, and 8 for the Microworld | it meets the Microworld on its way from the depths to the vents; 10 also lifts the Arthropods (63 → 73 %) |
+| The vents guard for the Sea Dwellers and the Microworld | `gSmokers` in `data/maps/ch1.js` | 15 chasmataspis | 15, and 12 for the Sea Dwellers, 13 for the Microworld | the far guard of their third site, which the middle changes did not move enough; the Sea Dwellers' one vent settler, the starfish, comes from one Nest; the Microworld comes there after losing about 40 creatures at the depths guard (the second step, below) |
+
+Tried (good bot, 96 seeds a row; the same seeds without a change: Arthropods 63 %, Sea 57 %, Microworld 57 % on Medium; 40 / 47 / 38 % on Hard):
+
+| tweak | Arthropods M | Sea M | Micro M | Arthropods H | Sea H | Micro H |
+|---|---|---|---|---|---|---|
+| none (main after 10e) | 63 % | 57 % | 57 % | 40 % | 47 % | 38 % |
+| Nitrogen 8 for the Sea Dwellers (10b's idea) | | 50 % | | | | |
+| Nitrogen 6 for the Sea Dwellers | | 54 % | | | | |
+| Nitrogen 6 for the Microworld | | | 57 % | | | |
+| Nitrogen 4 for all | | 61 % | 60 % | | | |
+| the DNA link 1 stromatoporoid for the Sea Dwellers | | 59 % | | | | |
+| the Muddy Floor's guard (gMud1) 5 | 64 % | 58 % | 58 % | | | |
+| gMud1 3 | | 59 % | 53 % | | | |
+| gMud1 5 and its second guard (gMud2) 10 | | 57 % | 58 % | | | |
+| jellyfish hunter 10 for the Microworld | | | 58 % | | | |
+| jellyfish hunter 10 | 73 % | 57 % | 58 % | | | |
+| jellyfish hunter 8 | | 56 % | 63 % | | | |
+| the depths guard 5 (far) | | 53 % | 56 % | | | |
+| the depths guard 5 for the Microworld | | | 56 % | | | |
+| the vents guard 12 (far) | | 65 % | 55 % | | | |
+| the vents guard 10 | | 64 % | 56 % | | | |
+| good without the fossils (`--nofossils`, no data change) | | 55 % | 57 % | | | |
+| the middle only: Nitrogen 5 for Sea and Micro, jellyfish 10 (8 for Micro) | | 60 % | 63 % | | | |
+| the middle + the vents guard 12 for the Sea Dwellers (chosen) | 73 % | 71 % | 63 % | 49 % | 65 % | 41 % |
+| the middle + the vents guard 13 for the Sea Dwellers | | 65 % | | | 58 % | |
+| the chosen setup + the vents guard 12 for the Microworld | | | 64 % | | | 54 % |
+| the chosen setup + the vents guard 13 for the Microworld (chosen, second step) | | | 66 % | | | 42 % |
+
+So the middle of the chapter (the Nitrogen guard and the jellyfish hunter) gives the Microworld +6 and the Arthropods +10, but the Sea Dwellers only +3; the Sea Dwellers needed their third site's guard too (12 of 15). The Sea Dwellers on Hard go above the goal with it (65 %, the goal 25–55 %); 13 would give Medium 65 % and Hard 58 %, and Medium is the owner's goal, so 12 stays.
+
+The second step, the Microworld alone: on top of the setup above (63 % Medium, 41 % Hard) the vents guard for the Microworld only. 12 gave 64 % / 54 %, 13 gave 66 % / 42 %; 13 is chosen (Medium as high within the noise, Hard well inside its goal). Neither reached the 68–72 % the coordinator asked for.
+
+Where it landed: on 96 seeds good Medium 73 / 71 / 66 % (Arthropods / Sea / Microworld), Hard 49 / 65 / 42 % (was 63 / 57 / 57 % and 40 / 47 / 38 %). The table above (seeds 1–24): good Easy 100 %, Medium 83 / 63 / 50 %, Hard 54 / 71 / 54 %; decent Medium 33 / 67 / 42 %, Hard 29 / 42 / 46 %; lazy and passive 0 %. Seeds 1–24 are again an unlucky quarter for the Microworld on Medium (50 % there, 66 % on 96 seeds), and a lucky one on Hard (54 %, 42 % on 96). The battle-check curve still rises: near 0.43 / 0.33 / 0.52 < middle 0.55 / 0.58 / 0.59 < far 1.31 / 1.40 / 1.61 < equator 3.56 / 2.91 / 4.04.
+
+Open: the Microworld stays a little under 70 % on Medium (66 % on 96 seeds): its losses are at the far guards (the depths 40 creatures, the vents 22–33), which grow with the weeks. The Sea Dwellers go above their goals on Hard (65 % on 96 seeds, the goal 25–55 %; accepted for now) and for decent on Medium (67 % on seeds 1–24, the goal 20–50 %): the vents guard 12 helps every Sea player. The bot's last week (it sometimes waits a week for 3 starfish, or walks off on an errand) belongs to the bot, not the balance, and was left alone.
 
 <!-- mistakes -->
 

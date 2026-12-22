@@ -84,6 +84,11 @@ for (const ch of Object.keys(D.CHAPTERS)) {
   for (let y = 0; y < m.h; y++) if (pass(0, y) || pass(m.w - 1, y)) err(tag + ': the rim is open at row ' + y);
   for (const h of chapter.hunters || []) if (!D.UNITS[h.u]) err(tag + ': hunter ' + h.u + ' is not a creature');
   for (const n of m.neutrals) for (const s of n.army.concat(n.alt || [])) if (!D.UNITS[s.u]) err(tag + ': neutral ' + n.id + ' has an unknown creature ' + s.u);
+  // session 10g: `nFor: { kingdom: n }` (a count of a stack for one kingdom, sim/state.js stackN) names a kingdom of the
+  // chapter and a whole number of at least 1
+  const nForOk = (s, what) => { for (const [k, v] of Object.entries(s.nFor || {})) if (!(chapter.kingdoms || []).includes(k) || !(Number.isInteger(v) && v >= 1)) err(tag + ': ' + what + ' nFor ' + k + ': ' + v + ' (a kingdom of the chapter and a whole number ≥ 1)'); };
+  for (const h of chapter.hunters || []) nForOk(h, 'hunter ' + h.u);
+  for (const n of m.neutrals) for (const s of n.army.concat(n.alt || [])) nForOk(s, 'neutral ' + n.id);
   for (const o of m.objects.filter((o) => o.t === 'blueprint')) {
     if (D.MOLECULES[o.mol]) continue;
     if (+ch > 1) warnings.push(tag + ': blueprint ' + o.id + ' names a molecule not in the data yet (' + o.mol + '): it stays off the map');
