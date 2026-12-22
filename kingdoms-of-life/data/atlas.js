@@ -132,7 +132,23 @@ const ATLAS_CARDS = {
   fossilAnomalocaris: { section: 'fossils', title: 'An Anomalocaris fossil', era: [520, 499],
     fact: 'Parts of Anomalocaris were first thought to be three animals: a shrimp, a jellyfish and a sea cucumber.',
     more: 'In 1985 scientists found a whole one and saw that the claws, the round mouth and the body belonged together.',
-    src: 'Whittington & Briggs 1985 (Phil. Trans. R. Soc. B 309)' }
+    src: 'Whittington & Briggs 1985 (Phil. Trans. R. Soc. B 309)' },
+  fossilOrthoceras: { section: 'fossils', title: 'An Orthoceras fossil', era: [470, 458],
+    fact: 'Orthoceras had a long, straight shell. Its fossils fill the red limestone of Öland, laid as floors and window sills all over Sweden.',
+    more: 'It was a relative of today\'s squid and nautilus. Gas in the rooms of its shell let it float up and down, like a submarine.',
+    src: 'Orthoceras regulare, Darriwilian (Middle Ordovician) orthoceratite limestone of Öland and Jämtland (SGU)' },
+  // session 10d: the fossil map (opens with its first piece) and the fossil bed (opens when the Leader digs it up)
+  fossilHunt: { section: 'fossils', title: 'How fossils are found',
+    fact: 'Fossils lie only in rocks as old as the animals. Geologists map the rocks by their age, so the map tells where to search.',
+    more: 'Most fossils are in sedimentary rocks: layers of mud and sand that turned to stone. The deeper layer is usually the older one.',
+    game: 'Each fossil you study uncovers a piece of the fossil map. With {fos} fossils it shows where the fossil bed lies.',
+    src: 'Geological maps and the law of superposition (Steno 1669); index fossils' },
+  fossilBed: { section: 'fossils', title: 'A fossil bed', era: [508, 505],
+    fact: 'In a fossil bed, mud buried animals so fast that even soft bodies were kept: eyes, guts and legs. The Burgess Shale in Canada is one.',
+    more: 'Charles Walcott found the Burgess Shale high in the mountains of Canada in 1909 and collected about 65 000 fossils. Scientists call such a place a Lagerstätte. Sweden has one too: the Orsten, where tiny Cambrian animals were kept in limestone in 3D.',
+    game: 'Digging at the fossil bed gives the chapter its third star.',
+    home: 'With an adult: press a shell or a leaf into modelling clay, take it out and fill the print with plaster. You made a fossil!',
+    src: 'Walcott 1909–1917 (Smithsonian, ~65 000 specimens); Burgess Shale ~508 Ma (Caron & Jackson 2008); Orsten, Upper Cambrian, Västergötland (Müller & Walossek 1985)' }
 };
 
 // the atoms with a card (S comes in chapter 3)

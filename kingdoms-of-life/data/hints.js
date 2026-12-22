@@ -42,6 +42,9 @@ const HINTS = {
     text: 'Raise the Colony Centre: it gives more carbon every day, and every building is made of carbon.' },
   sugarFloor: { kind: 'pop', btn: 'Algae Garden',
     text: 'Only {n} Sugar left, and no Algae Garden yet! Build it first: it makes new Sugar every night.' },
+  // session 10d: the first piece of the fossil map
+  firstFossil: { kind: 'pop', btn: 'Fossil map',
+    text: 'Each fossil you study uncovers a piece of the fossil map. Study {n}, and it shows where a whole fossil bed lies hidden!' },
   resultLoss: { kind: 'inline',
     text: 'Do not give up! See what was missing below, and try again from the start of a week.' }
 };

@@ -99,7 +99,8 @@ The colony screen (session 7a) is a town like in HMM3, made for a phone in lands
 | Atom source | gives atoms every day ([life.md](life.md)) |
 | Blueprint | a molecule blueprint for the Blueprint Book ([molecules.md](molecules.md)) |
 | Marine Snow | atoms (lies on the map from the start and appears after battles) |
-| Fossil | experience and an atlas card about an extinct creature |
+| Fossil | experience and an atlas card about an extinct creature; the first study of each fossil (by any Leader) uncovers a piece of the fossil map (session 10d, below). Five in chapter 1 (`fos1–fos5`) |
+| Fossil bed (session 10d, the Grail of HMM3) | hidden until the fossil map shows it; then a gold ring with a red cross on its tile. A Leader standing on it digs (the rest of the day's move points): the atlas card "A fossil bed" and the chapter's third star |
 | Gene Spring | +1 to a stat (once per Leader) |
 | Current | a fast way in one direction |
 | Whirlpool | a teleport to its paired whirlpool |
@@ -110,6 +111,15 @@ The colony screen (session 7a) is a town like in HMM3, made for a phone in lands
 | Tide Pool (session 8a, the Arena of HMM3) | a choice, once per Leader: hunt the trapped prey (+`TIDE_BONUS` (1) Attack) or bear the heat and salt (+`TIDE_BONUS` Defence). One in chapter 1 (`tide1`). Atlas card "Tides" |
 
 The three objects of session 8a stop the Leader and open their card when the walk ends on them (a path through them stops there, by the path rule). Tapping a selected Leader that stands on an unused one opens its card again.
+
+### The fossil map and the fossil bed (session 10d; HMM3's obelisks, puzzle map and Grail)
+
+- **The idea.** Fossils are clues that lead scientists to a fossil bed (a Lagerstätte): a place where mud buried animals so fast that even soft bodies were kept, like the Burgess Shale (Canada, about 508 million years ago, found by Charles Walcott in 1909) or the Orsten of Västergötland. The chapter's map hides one (`bed: { x, y, card }` in `data/maps/ch1.js`: at the foot of the Ancient Reef on the Muddy Floor, (11, 16)).
+- **The fossil map.** A picture of the sea around the bed (12 × 9 tiles, the biomes' colours on old paper, its rocks, sites and sources) under `FOSSIL_MAP_COLS` × `FOSSIL_MAP_ROWS` (4 × 3) stone pieces. Each fossil studied for the first time by any Leader (`G.fosMap`, in the order studied) lifts its share (12 / 5 fossils): the far pieces first; the piece with the bed's red cross comes with the `FOSSIL_MAP_SHOW`-th (3rd) fossil. From the 2nd fossil it names the biome. The window (`fossilMap`) opens from the HUD chip (the puzzle and "1/3"; a pick once the bed is marked; gone once it is dug), the menu, the atlas's Fossils tab, the toast of a new piece, and the key **F**; its decision first: Dig here, Show on the map (the bed), or Go to the nearest fossil not studied yet.
+- **The bed marked.** With `FOSSIL_MAP_SHOW` fossils studied the bed's object appears on its tile (before that the tile is plain water, so no path goes round it and nothing gives it away) and its tiles are seen; a pop-up says so (Show on the map, Fossil map). For a 10-year-old the ring on the map comes with the picture: nobody must read the place from the picture alone.
+- **Digging** (as in HMM3): a Leader standing on the bed digs from its card or the fossil map; it takes the rest of the day (at least some move points left, else "Dig tomorrow" with End day as the way). It opens the atlas card "A fossil bed" (the Burgess Shale story, the Orsten, a plaster fossil to make at home) and a pop-up; `G.bed.dug` is the day. The chapter's ★★★ is the fossil bed found **or** the Master of the Era beaten ([world.md](world.md) › Result).
+- **Reachable.** The bed is out of every neutral's zone and, with at least `FOSSIL_MAP_SHOW` fossils, reached without passing a far guard (`tools/map-check.js`): fos1 by the capital, fos5 on the way to the DNA link, fos2 by the Cold Sea's middle guard, fos3 on the south mud, fos4 far east. The good bot studies the fossils on short detours and digs while it waits for settlers (`tools/bot.js`).
+- **Texts.** The mentor's hint at the first piece (`firstFossil`, with a Fossil map button), the atlas card "How fossils are found" (the first piece: rocks of the right age, geological maps), the fifth fossil's card "An Orthoceras fossil" (the red limestone of Öland in Swedish floors and window sills).
 
 ## Neutrals and hunters
 

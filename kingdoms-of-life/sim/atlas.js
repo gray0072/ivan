@@ -60,6 +60,8 @@ GameEvents.on('dwellingHired', ({ unit }) => atlasMeet(unit));
 GameEvents.on('carcass', () => atlasOpen('foodFall'));
 GameEvents.on('dwellingTaken', () => atlasOpen('jellyfishLife'));
 GameEvents.on('trained', () => atlasOpen('tides'));
+// session 10d: the first piece of the fossil map (the fossil bed's card opens when it is dug: sim/fossils.js)
+GameEvents.on('fossilPiece', () => atlasOpen('fossilHunt'));
 GameEvents.on('evolved', ({ unit, kind }) => { atlasMeet(unit); if (kind === 'env') atlasOpen('adaptation'); });
 GameEvents.on('built', ({ key }) => { if (key === 'ventBacteria') atlasOpen('chemosynthesis'); });
 GameEvents.on('assembled', ({ mol }) => atlasOpen('m:' + mol));

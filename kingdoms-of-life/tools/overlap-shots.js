@@ -14,7 +14,8 @@
 // a battle's confirm card (and a costly victory's), the battle field with an attack preview, a shooter's turn with its
 // aims, a melee attack's side arrows and a side switched (session 7b), a split group with the sea cucumbers and the
 // comfort line, the Shell Wall on the field (session 9b), the map layers' legends (Life under the tutorial line on day 1,
-// Danger and Life mid-way; session 10c), a battle's result, the week's pop-up, a warning
+// Danger and Life mid-way; session 10c), a battle's result, the week's pop-up, the fossil map with one piece and with the
+// bed marked, the bed's card with Dig (session 10d), a warning
 // toast over a window, the menu, the atlas and a card, the catastrophe, the result, the Earth screen — and after each
 // measures the boxes of the page and logs a "PROBLEM <size> <lang> <screen>: …" line for
 //   - a text cut in its box (scrollWidth > clientWidth on a button, a chip, a label, a heading, a toast),
@@ -281,6 +282,13 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await snap('quiz');
       await ev(`(() => { const i = quizChoices('photo1').findIndex((c) => !c.right); document.querySelector('#win [data-act=ans][data-i="' + i + '"]').click(); return true; })()`);
       await snap('quiz-wrong');
+      // session 10d: the fossil map with one piece and with the bed marked (the HUD chip too), the bed's card with Dig
+      await ev(`(() => { UI.closeAll(); fossilStudied(objectById('fos1')); UI.closeAll(); UI.open('fossilMap'); return true; })()`);
+      await snap('fossilmap');
+      await ev(`(() => { UI.closeAll(); fossilStudied(objectById('fos5')); fossilStudied(objectById('fos2')); UI.closeAll(); HUD.update(); UI.open('fossilMap'); return true; })()`);
+      await snap('fossilmap-bed');
+      await ev(`(() => { UI.closeAll(); const l = selLeader(), b = bedObject(), x = l.x, y = l.y; l.x = b.x; l.y = b.y; UI.open('object', { obj: b }); l.x = x; l.y = y; return true; })()`);
+      await snap('bed');
       await ev(`UI.closeAll(); UI.open('menu'); true`);
       await snap('menu');
       await scroll(4000); await snap('menu-bottom');

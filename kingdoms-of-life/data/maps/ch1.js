@@ -12,7 +12,9 @@
 // `alt` replaces the army when its creatures belong to the player's kingdom. A guard stands next to what it guards:
 // the tiles around a neutral are its zone, a Leader's move ends on entering it.
 // `hunterSpawns`: where the hunters of CHAPTERS[1].hunters start (they come out from HUNTER_START_WEEK).
-// `capital`: the capital and the Leader's start. Checked by tools/map-check.js (it prints the map as ASCII).
+// `bed` (session 10d): the hidden fossil bed, the Grail of HMM3 (sim/fossils.js): no object until FOSSIL_MAP_SHOW
+// fossils are studied, so it must stay a free tile of water, out of every neutral's zone, that a path reaches without the
+// far guards (tools/map-check.js). `capital`: the capital and the Leader's start. Checked by tools/map-check.js (it prints the map as ASCII).
 
 const MAP_CH1 = {
   w: 32, h: 24,
@@ -70,6 +72,8 @@ const MAP_CH1 = {
     { id: 'fos2', t: 'fossil', exp: 80, card: 'fossilGraptolite', x: 18, y: 2 },
     { id: 'fos3', t: 'fossil', exp: 80, card: 'fossilHallucigenia', x: 12, y: 21 },
     { id: 'fos4', t: 'fossil', exp: 120, card: 'fossilAnomalocaris', x: 29, y: 9 },
+    // session 10d: a fifth fossil on the way to the DNA link, so the fossil map's FOSSIL_MAP_SHOW come by mid-chapter
+    { id: 'fos5', t: 'fossil', exp: 60, card: 'fossilOrthoceras', x: 9, y: 15 },
     { id: 'spring1', t: 'spring', stat: 'att', x: 17, y: 15 },
     // a current from the shallows' north edge to the Depths in the north-east; a pair of whirlpools mud ↔ south-east Depths
     { id: 'cur1', t: 'current', x: 8, y: 6, to: { x: 20, y: 3 } },
@@ -126,5 +130,8 @@ const MAP_CH1 = {
     { id: 'gEq2', x: 29, y: 17, army: [{ u: 'pentecopterus', n: 3 }], alt: [{ u: 'endoceras', n: 3 }], guards: 'siteEquator2' },
     { id: 'boss', x: 27, y: 20, army: [{ u: 'greatAnomalocaris', n: 1 }], guards: 'lair', boss: true }
   ],
+  // session 10d: the fossil bed at the foot of the Ancient Reef, on the mud that buried the animals (like the Burgess
+  // Shale at the foot of its reef cliff); the fossils (fos1–fos4) uncover the fossil map that leads here
+  bed: { x: 11, y: 16, card: 'fossilBed' },
   hunterSpawns: [{ x: 19, y: 16 }, { x: 29, y: 3 }, { x: 8, y: 22 }, { x: 15, y: 1 }]
 };

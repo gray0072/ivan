@@ -21,9 +21,10 @@ const HUD = (() => {
   function fit() {
     const hud = $('hud'), box = $('hudChips');
     if (!hud || hud.hidden) return;
-    hud.classList.remove('tight', 'tighter');
+    hud.classList.remove('tight', 'tighter', 'tightest');
     if (box.scrollWidth > box.clientWidth + 1) hud.classList.add('tight');
     if (box.scrollWidth > box.clientWidth + 1) hud.classList.add('tighter');
+    if (box.scrollWidth > box.clientWidth + 1) hud.classList.add('tightest');
   }
 
   function update() {
@@ -38,6 +39,9 @@ const HUD = (() => {
     // the mentor's quest of the week (ui/quests.js, session 9d)
     const qc = typeof QuestUI !== 'undefined' ? QuestUI.chip() : '';
     if (qc) parts.push(qc);
+    // the fossil map (ui/fossils.js, session 10d): from the first fossil studied until the bed is dug
+    const fc = typeof FossilUI !== 'undefined' ? FossilUI.chip() : '';
+    if (fc) parts.push(fc);
     // atoms short last night are marked; a molecule is its own tap target (its card: where it comes from and goes)
     const short = new Set(G.lastDay ? G.lastDay.short.flatMap((x) => x.atoms) : []);
     let stock = STOCK_ATOMS.map((a) => '<span class="st' + (short.has(a) ? ' short' : '') + '">' + Txt.atom(a) + '<b>' + fmtNum(G.stock[a]) + '</b></span>').join('');

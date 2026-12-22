@@ -81,6 +81,9 @@ function visit(leader, obj) {
       obj.used.push(leader.id);
       res = { stop: true, kind: 'fossil', exp: obj.exp, card: obj.card };
       gainExp(leader, obj.exp);
+      // session 10d: a fossil new to the kingdom uncovers its piece of the fossil map (sim/fossils.js)
+      const piece = fossilStudied(obj);
+      if (piece) res.piece = piece;
     }
   } else if (obj.t === 'spring') {
     if (!obj.used.includes(leader.id)) {
@@ -102,6 +105,9 @@ function visit(leader, obj) {
       res = { stop: true, kind: 'dwelling', captured: true };
       GameEvents.emit('dwellingTaken', { obj, leader });
     } else res = { stop: true, kind: 'dwelling' };
+  } else if (obj.t === 'bed') {
+    // session 10d: the fossil bed marked by the fossil map: digging is on its card (sim/fossils.js dig)
+    res = { stop: true, kind: 'bed', choice: !obj.dug };
   } else if (obj.t === 'site') {
     // a free settlement site: the walk ends here when it was the target; the screen offers to found a settlement
     if (!colonyAt(obj.x, obj.y)) res = { stop: false, kind: 'site' };

@@ -12,7 +12,8 @@
 //      the threat card, the survival list and the mentor); the Leaders and their armies do not count and do not die:
 //      a Leader on a vanished tile moves to the nearest tile that stays; the neutrals of vanished tiles are gone;
 //   4. the result (G.result, chapterResult): the different biomes where a settlement survived; passed when they are
-//      at least K of the difficulty; stars: ★ passed, ★★ K + 1 biomes or more, ★★★ the Master of the Era beaten too;
+//      at least K of the difficulty; stars: ★ passed, ★★ K + 1 biomes or more, ★★★ the fossil bed found (session 10d,
+//      sim/fossils.js) or the Master of the Era beaten;
 //      a loss carries its way out: the biomes that stay without life, each with the nearest creature of the kingdom
 //      that could live there (wayToLive).
 // The game is over once G.result is set: endDay refuses, the screen shows the result. No DOM: emits `catastrophe
@@ -65,22 +66,22 @@ function catastrophe() {
   G.hunterAttack = null;
   G.mutation = null;
   if (typeof atlasOpen === 'function') atlasOpen('glaciation');
-  G.result = chapterResult(list, boss);
+  G.result = chapterResult(list, boss, !!(G.bed && G.bed.dug));
   GameEvents.emit('catastrophe', { result: G.result });
   GameEvents.emit('chapterEnd', { result: G.result });
   return G.result;
 }
 
 // the result of the chapter from the colonies' fates (catastrophe) → { chapter, kingdom, difficulty, day, K, biomes,
-// possible, passed, stars, boss, list, missing, cheated }
-function chapterResult(list, boss) {
+// possible, passed, stars, boss, bed, list, missing, cheated }
+function chapterResult(list, boss, bed) {
   const K = chapterData().K[G.difficulty];
   const biomes = [...new Set(list.filter((e) => !e.capital && e.survives).map((e) => e.biome))];
   const passed = biomes.length >= K;
-  const stars = passed ? 1 + (biomes.length >= K + 1 ? 1 : 0) + (boss ? 1 : 0) : 0;
+  const stars = passed ? 1 + (biomes.length >= K + 1 ? 1 : 0) + (boss || bed ? 1 : 0) : 0;
   const missing = biomesAfter().filter((b) => !biomes.includes(b)).map((b) => ({ biome: b, cond: condAfter(b), way: wayToLive(condAfter(b)) }));
   return { chapter: G.chapter, kingdom: G.kingdom, difficulty: G.difficulty, day: G.day, K, biomes, possible: biomesAfter().length,
-    passed, stars, boss, list, missing, cheated: !!G.cheated };
+    passed, stars, boss, bed: !!bed, list, missing, cheated: !!G.cheated };
 }
 
 // the three stars of a result and what each asks for → [{ ok, text, params }]
@@ -88,6 +89,7 @@ function starsOf(res) {
   return [
     { ok: res.passed, text: 'Life in {k} biomes: the chapter passed', params: { k: res.K } },
     { ok: res.passed && res.biomes.length >= res.K + 1, text: 'Life in {k} biomes or more', params: { k: res.K + 1 } },
-    { ok: res.passed && res.boss, text: 'The Master of the Era beaten', params: {} }
+    // session 10d: the fossil bed found, or the Master of the Era beaten (the row names the way it was won)
+    { ok: res.passed && (res.boss || res.bed), text: res.bed ? 'The fossil bed found' : res.boss ? 'The Master of the Era beaten' : 'The fossil bed found or the Master of the Era beaten', params: {} }
   ];
 }

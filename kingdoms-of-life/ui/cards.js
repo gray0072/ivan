@@ -120,6 +120,13 @@ const Cards = (() => {
       body += line(tr('A settlement: leave at least {n} creatures that can live here and pay {cost}. It gives {c} a day and counts as a biome with life.', { n: SETTLE_MIN, cost: Txt.atoms({ sugar: SETTLE_SUGAR }), c: Txt.atoms({ C: SETTLE_C }) }), 'grey');
     } else if (obj.t === 'lair') {
       body += line(tr(T.what));
+    } else if (obj.t === 'bed') {
+      // session 10d, the Grail of HMM3: the fossil map marked it; the Leader standing on it digs (ui/fossils.js)
+      const l = selLeader();
+      if (obj.dug) { body += line(tr('You dug here and found the fossil bed.'), 'ok'); decision = '<div class="decide"><button class="btn primary" data-act="bedCard">📖 ' + tr(ATLAS[obj.card].title) + '</button></div>'; }
+      else if (l.x === obj.x && l.y === obj.y) decision = FossilUI.digBlock(obj);
+      else body += line(tr('Stand a Leader on it and dig: it takes the rest of that day. The fossil bed gives the chapter its third star.'));
+      body += line(tr(T.what), 'fact') + '<div class="decide"><button class="btn" data-act="fosMap">🧩 ' + tr('Fossil map') + '</button></div>';
     } else if (obj.t === 'carcass') {
       // session 8a, the treasure chest of HMM3: the atoms or the experience, the Leader standing on it chooses
       const l = selLeader(), atoms = Txt.atoms(carcassAtoms(obj));
@@ -170,6 +177,10 @@ const Cards = (() => {
         UI.open('colony', { col: r.colony });
       },
       way: (b) => ColonyUI.go(JSON.parse(b.dataset.go), { name: 'object', data }),
+      // session 10d: the fossil bed
+      dig: () => FossilUI.digNow(),
+      bedCard: () => UI.open('atlasCard', { id: obj.card, back: { name: 'object', data } }),
+      fosMap: () => UI.open('fossilMap', { back: { name: 'object', data } }),
       // session 8a: the choices of a carcass and a tide pool, hiring at a dwelling
       carcass: (b) => {
         const r = takeCarcass(selLeader(), obj, b.dataset.pick);
@@ -411,8 +422,10 @@ const Cards = (() => {
       '<button class="btn primary" data-act="close" data-default>' + tr('Continue') + '</button>' +
       '<div class="twoBtns"><button class="btn" data-act="book">📜 ' + tr('Blueprint Book') + '</button>' +
       '<button class="btn" data-act="atlas">📖 ' + tr('Atlas of Life') + '</button></div>' +
-      '<div class="twoBtns"><button class="btn" data-act="earth">🌍 ' + tr('Earth screen') + '</button>' +
-      '<button class="btn" data-act="toStart">' + tr('Save and go to the start screen') + '</button></div></div>';
+      (G && G.bed ? '<div class="twoBtns"><button class="btn" data-act="fosMap">🧩 ' + tr('Fossil map') + '</button><button class="btn" data-act="earth">🌍 ' + tr('Earth screen') + '</button></div>' +
+        '<button class="btn" data-act="toStart">' + tr('Save and go to the start screen') + '</button></div>'
+        : '<div class="twoBtns"><button class="btn" data-act="earth">🌍 ' + tr('Earth screen') + '</button>' +
+      '<button class="btn" data-act="toStart">' + tr('Save and go to the start screen') + '</button></div></div>');
     const snd = Settings.sound();
     html += '<h3>' + tr('Sound') + '</h3><div class="diffPick sci" role="group">' +
       '<button data-act="sound" data-v="on" aria-pressed="' + snd + '">' + tr('On') + '</button>' +
@@ -429,7 +442,7 @@ const Cards = (() => {
     html += line(sci === 'advanced' ? tr('Reactions as equations with the atoms counted on each side (grades 6–7).') : tr('Reactions in words and pictures (grades 4–5).'), 'grey');
     html += line(tr('The game saves itself after every day.'), 'grey');
     return { html, cls: 'menuWin', actions: { book: () => UI.open('book', { back: { name: 'menu' } }), atlas: () => UI.open('atlas', { back: { name: 'menu' } }),
-      earth: () => UI.open('earth', { back: { name: 'menu' } }), toStart: () => { UI.close(); Play.toStart(); }, sci: (b) => { Settings.set('science', b.dataset.v); UI.refresh(); },
+      earth: () => UI.open('earth', { back: { name: 'menu' } }), fosMap: () => UI.open('fossilMap', { back: { name: 'menu' } }), toStart: () => { UI.close(); Play.toStart(); }, sci: (b) => { Settings.set('science', b.dataset.v); UI.refresh(); },
       hints: (b) => { Settings.set('hints', b.dataset.v === 'on'); HUD.update(); UI.refresh(); },
       sound: (b) => { Settings.setSound(b.dataset.v === 'on'); UI.refresh(); },
       mentor: (b) => { Settings.set('mentor', b.dataset.v || null); if (G && b.dataset.v) G.mentor = b.dataset.v; HUD.update(); UI.refresh(); } } };

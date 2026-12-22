@@ -545,6 +545,51 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   }
   await ev(`Settings.set('hints', true); true`);
 
+  // session 10d (`f10-*`, English, Russian and Swedish, 873 × 393 and 740 × 360): the fossil map with 1 piece (and the
+  // mentor's hint) and with 3, the pop-up of the bed marked, the dig spot on the map with the HUD chip, the bed's card with
+  // Dig, the dig's pop-up, the atlas card, the result with ★★★ by the fossil bed (no cheat: the stars count), the Earth
+  // screen with the bed beside the stars
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      await ev(`(() => { Settings.set('hints', true); Play.newGame('arthropods', 'easy'); I18N.set('${lang}'); UI.closeAll(); G.hints = { welcome: true, capital: true }; return true; })()`);
+      await sleep(400);
+      await ev(`(() => { UI.closeAll(); fossilStudied(objectById('fos1')); HUD.update(); return true; })()`);
+      await sleep(300);
+      await snap('f10-hint-' + t);
+      await ev(`(() => { UI.closeAll(); UI.open('fossilMap'); return true; })()`);
+      await snap('f10-map1-' + t);
+      await ev(`(() => { UI.closeAll(); fossilStudied(objectById('fos3')); fossilStudied(objectById('fos2')); HUD.update(); return true; })()`);
+      await sleep(300);
+      await snap('f10-shown-' + t);
+      await ev(`(() => { UI.closeAll(); Play.showTile(G.bed.x, G.bed.y); Render.reset(); return true; })()`);
+      await sleep(400);
+      await snap('f10-spot-' + t);
+      await ev(`(() => { UI.open('fossilMap'); return true; })()`);
+      await snap('f10-map3-' + t);
+      await ev(`(() => { UI.closeAll(); const l = selLeader(), b = bedObject(); l.x = b.x; l.y = b.y; reveal(l.x, l.y, 3); Render.reset(); UI.open('object', { obj: b }); return true; })()`);
+      await snap('f10-bedcard-' + t);
+      await ev(`(() => { document.querySelector('#win [data-act=dig]').click(); return true; })()`);
+      await sleep(400);
+      await snap('f10-dug-' + t);
+      if (!(await ev0('G.bed.dug > 0'))) log('ERROR the dig did not happen');
+      await ev(`(() => { UI.closeAll(); UI.open('atlasCard', { id: 'fossilBed' }); return true; })()`);
+      await snap('f10-atlas-' + t);
+      await ev(`(() => { UI.closeAll(); for (const [id, u] of [['siteCold1', 'asaphus'], ['siteDepths1', 'lunataspis'], ['siteSmokers', 'lunataspis']]) { const s = objectById(id), g = guardOf(s); if (g) G.neutrals.splice(G.neutrals.indexOf(g), 1);
+        const l = selLeader(); G.stock.sugar += 20; l.army.push(makeStack(u, 14, 'env')); l.x = s.x; l.y = s.y; settle(l, [l.army.length - 1]); } catastrophe(); UI.open('result'); return true; })()`);
+      await sleep(2200);
+      await snap('f10-result-' + t);
+      if (!(await ev0('G.result.stars === 3 && G.result.bed'))) log('ERROR the result has no ★★★ by the fossil bed');
+      await ev(`(() => { const r = document.querySelector('#win .tbl.stars3'); if (r) r.scrollIntoView(); return true; })()`);
+      await snap('f10-result-stars-' + t);
+      await ev(`UI.open('earth'); true`);
+      await snap('f10-earth-' + t);
+      await ev(`(() => { UI.closeAll(); Play.toStart && Play.toStart(); return true; })()`);
+    }
+  }
+  await phone(873, 393);
+
   // session 9a (s9-*): the goal line past the Protein Factory (the evolve step, the Capital button glowing), the Nest
   // card's Max stopped at the settlement's Sugar, the town's Nests named by their creature, an instinct's effect before use
   for (const lang of ['en', 'ru']) {

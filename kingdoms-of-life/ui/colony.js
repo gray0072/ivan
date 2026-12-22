@@ -61,7 +61,7 @@ const ColonyUI = (() => {
   function goLabel(go) {
     return go.kind === 'tile' ? tr('Show on the map') : go.kind === 'build' ? tr('To the building') : go.kind === 'blueprint' ? tr('Assemble') :
       go.kind === 'exchange' ? tr('To the Exchange') : go.kind === 'endDay' ? tr('End day') : go.kind === 'leader' ? tr('Leader card') :
-        go.kind === 'evolve' ? tr('Evolution') : go.kind === 'colony' ? tr('Open') : tr('Go');
+        go.kind === 'evolve' ? tr('Evolution') : go.kind === 'colony' ? tr('Open') : go.kind === 'fossilMap' ? tr('Fossil map') : tr('Go');
   }
   const costHtml = (cost) => Txt.atoms(cost);
 
@@ -595,6 +595,7 @@ const ColonyUI = (() => {
     else if (g.kind === 'leader') UI.open('leader', { l: selLeader() });
     else if (g.kind === 'book') UI.open('book', { back });
     else if (g.kind === 'endDay') Play.endDay();
+    else if (g.kind === 'fossilMap') UI.open('fossilMap', { back });
   }
 
   // ── a molecule of life: where it comes from and where it goes ──

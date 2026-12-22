@@ -12,7 +12,11 @@
 //   - a settlement site in every biome but rock; a source of every stock atom (C, N, P), a C source near the capital;
 //   - a guard stands next to what it guards and what it guards exists; the Lair is guarded by the chapter's boss;
 //   - every blueprint names a molecule; hunter kinds are creatures;
-//   - a warning (not a failure) lists the unguarded objects a Leader cannot reach while every neutral still stands.
+//   - a warning (not a failure) lists the unguarded objects a Leader cannot reach while every neutral still stands;
+//   - session 10d, the fossil bed (`bed`, sim/fossils.js): on a free passable tile (no object, neutral nor capital),
+//     out of every neutral's zone, and it and at least FOSSIL_MAP_SHOW fossils reachable from the capital without
+//     passing a strong guard (STRONG: the far and Equatorial Sea guards of tools/battle-check.js GROUPS, the boss) —
+//     a near or middle guard on the way may be fought, so it does not shut the way.
 // Usage: node kingdoms-of-life/tools/map-check.js [--quiet]   — exits 1 on any failure.
 
 const load = require('./sim-load');
@@ -24,7 +28,9 @@ const err = (s) => errors.push(s);
 const NEAR_C = 8;   // a C source this many tiles (Chebyshev) from the capital at most
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
-const D = ctx.run('({ CHAPTERS, MAPS, BIOMES, BIOME_BY_LETTER, SOURCE_KINDS, MOLECULES, UNITS, STOCK_ATOMS })');
+const D = ctx.run('({ CHAPTERS, MAPS, BIOMES, BIOME_BY_LETTER, SOURCE_KINDS, MOLECULES, UNITS, STOCK_ATOMS, FOSSIL_MAP_SHOW })');
+// session 10d: the guards stronger than "middle" (tools/battle-check.js GROUPS far + equator; keep the two lists alike)
+const STRONG = ['gPhos', 'gDepths1', 'gH2s', 'gSmokers', 'gPeroxide', 'gCreatine', 'gDepths2', 'gEq1', 'gEq2', 'boss'];
 
 for (const ch of Object.keys(D.CHAPTERS)) {
   const chapter = D.CHAPTERS[ch], m = D.MAPS[chapter.map], tag = 'chapter ' + ch + ' (' + chapter.map + ')';
@@ -66,7 +72,8 @@ for (const ch of Object.keys(D.CHAPTERS)) {
   const objTile = new Set(m.objects.map((o) => o.x + ',' + o.y));
   function flood(withNeutrals) {
     const seen = new Set([m.capital.x + ',' + m.capital.y]), q = [[m.capital.x, m.capital.y]];
-    const ok = (x, y) => pass(x, y) && !(withNeutrals && blocked.has(x + ',' + y));
+    const shut = withNeutrals instanceof Set ? withNeutrals : withNeutrals ? blocked : null;
+    const ok = (x, y) => pass(x, y) && !(shut && shut.has(x + ',' + y));
     while (q.length) {
       const [x, y] = q.shift(), out = [];
       const k0 = x + ',' + y, j0 = jumps[k0];
@@ -96,6 +103,22 @@ for (const ch of Object.keys(D.CHAPTERS)) {
   const reachN = flood(true);
   const shut = m.objects.filter((o) => !guarded.has(o.id) && !reachN.has(o.x + ',' + o.y)).map((o) => o.id);
   if (shut.length) warnings.push(tag + ': behind neutrals at the start: ' + shut.join(', '));
+
+  // session 10d: the fossil bed and the fossils that uncover its map, reachable past the near and middle guards
+  if (m.bed) {
+    const b = m.bed, k = b.x + ',' + b.y, cheb = (a, c) => Math.max(Math.abs(a.x - c.x), Math.abs(a.y - c.y));
+    if (!pass(b.x, b.y)) err(tag + ': the fossil bed stands on ' + (biome(b.x, b.y) || 'nothing') + ' at ' + k);
+    if (taken[k]) err(tag + ': the fossil bed and ' + taken[k] + ' share ' + k);
+    for (const n of m.neutrals) if (cheb(n, b) <= 1) err(tag + ': the fossil bed is in the zone of ' + n.id);
+    const strong = new Set(m.neutrals.map((n) => n.x + ',' + n.y));
+    for (const n of m.neutrals) if (STRONG.includes(n.id)) for (const [dx, dy] of DIRS) strong.add((n.x + dx) + ',' + (n.y + dy));
+    for (const o of m.objects) { const g = m.neutrals.find((n) => n.guards === o.id); if (g && STRONG.includes(g.id)) strong.add(o.x + ',' + o.y); }
+    const reachS = flood(strong);
+    if (!reachS.has(k)) err(tag + ': the fossil bed at ' + k + ' cannot be reached without passing a far guard');
+    const fos = m.objects.filter((o) => o.t === 'fossil'), ok = fos.filter((o) => reachS.has(o.x + ',' + o.y));
+    if (ok.length < D.FOSSIL_MAP_SHOW) err(tag + ': only ' + ok.length + ' of ' + fos.length + ' fossils can be reached without a far guard (' + D.FOSSIL_MAP_SHOW + ' needed for the fossil map)');
+    if (!quiet) console.log(tag + ': the fossil bed at ' + k + ' (' + biome(b.x, b.y) + '); fossils reached past near and middle guards: ' + ok.map((o) => o.id).join(', ') + ' of ' + fos.length);
+  }
 
   // currents, whirlpools
   for (const o of m.objects) {
@@ -141,7 +164,8 @@ function printMap(m, tag, byId) {
   for (const o of Object.values(byId)) grid[o.y][o.x] = SYM[o.t] || '?';
   for (const n of m.neutrals) grid[n.y][n.x] = 'N';
   grid[m.capital.y][m.capital.x] = '@';
-  console.log(tag + ' ' + m.w + '×' + m.h + '   @ capital  N neutral  s source  b blueprint  * site  L lair  ~ current  o whirlpool  + snow/fossil/spring  c carcass  d dwelling  t tide pool');
+  if (m.bed) grid[m.bed.y][m.bed.x] = 'X';
+  console.log(tag + ' ' + m.w + '×' + m.h + '   @ capital  N neutral  s source  b blueprint  * site  L lair  ~ current  o whirlpool  + snow/fossil/spring  c carcass  d dwelling  t tide pool  X the hidden fossil bed');
   console.log('    ' + Array.from({ length: m.w }, (_, x) => x % 10).join(''));
   grid.forEach((r, y) => console.log(String(y).padStart(3) + ' ' + r.join('')));
 }

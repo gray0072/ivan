@@ -61,6 +61,8 @@ const Progress = {
     const p = this.get(), c = p.chapters[res.chapter] || { best: {}, passed: false, kingdoms: [] };
     c.best[res.difficulty] = Math.max(c.best[res.difficulty] || 0, res.stars);
     if (res.passed) { c.passed = true; if (!c.kingdoms.includes(res.kingdom)) c.kingdoms.push(res.kingdom); }
+    // session 10d: the fossil bed found in a passed chapter (the Earth screen shows it)
+    if (res.passed && res.bed) c.bed = true;
     p.chapters[res.chapter] = c;
     this.put(p);
     return true;

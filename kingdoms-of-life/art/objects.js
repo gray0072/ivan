@@ -187,6 +187,37 @@ var Art = typeof Art !== 'undefined' ? Art : {};
     circle(ctx, x - s * 0.12, y - s * 0.02, s * 0.03, '#ffffff');
     if (o.used && o.used.includes((selLeaderSafe() || {}).id)) circle(ctx, x, y + s * 0.04, s * 0.42, 'rgba(0,0,0,0.25)');
   };
+  // session 10d: the fossil bed. Before the dig: the spot the fossil map marks, a gold ring with a red cross (X marks
+  // the spot); dug: a slab of grey shale in layers with an imprint of a soft-bodied animal
+  DRAW.bed = (o, ctx, x, y, s) => {
+    if (!o.dug) {
+      ctx.save();
+      ctx.lineWidth = Math.max(3, s * 0.1); ctx.strokeStyle = OUT;
+      ctx.beginPath(); ctx.arc(x, y, s * 0.38, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = Math.max(2, s * 0.06); ctx.strokeStyle = '#ffd54f'; ctx.setLineDash([s * 0.12, s * 0.07]);
+      ctx.beginPath(); ctx.arc(x, y, s * 0.38, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]); ctx.lineCap = 'round';
+      const d = s * 0.15;
+      for (const [w, c] of [[Math.max(4, s * 0.13), OUT], [Math.max(2.5, s * 0.08), '#e53935']]) {
+        ctx.lineWidth = w; ctx.strokeStyle = c;
+        ctx.beginPath(); ctx.moveTo(x - d, y - d); ctx.lineTo(x + d, y + d); ctx.moveTo(x + d, y - d); ctx.lineTo(x - d, y + d); ctx.stroke();
+      }
+      ctx.restore();
+      return;
+    }
+    ctx.save();
+    ctx.lineWidth = Math.max(1, s * 0.035); ctx.strokeStyle = OUT;
+    const w = s * 0.7, h = s * 0.46, x0 = x - w / 2, y0 = y - h / 2;
+    ['#cfc6b6', '#a99f8f', '#bdb3a2', '#8f8676'].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(x0, y0 + i * h / 4, w, h / 4 + 0.5); });
+    ctx.strokeRect(x0, y0, w, h);
+    // the imprint: a body with segments and two front claws
+    ctx.strokeStyle = '#4e463d'; ctx.lineWidth = Math.max(1, s * 0.03);
+    ctx.beginPath(); ctx.ellipse(x + s * 0.03, y, s * 0.17, s * 0.08, 0, 0, Math.PI * 2); ctx.stroke();
+    for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(x + s * 0.03 + i * s * 0.05, y - s * 0.07); ctx.lineTo(x + s * 0.03 + i * s * 0.05, y + s * 0.07); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(x - s * 0.13, y - s * 0.03); ctx.quadraticCurveTo(x - s * 0.24, y - s * 0.02, x - s * 0.22, y + s * 0.07); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - s * 0.13, y + s * 0.03); ctx.quadraticCurveTo(x - s * 0.2, y + s * 0.1, x - s * 0.16, y + s * 0.15); ctx.stroke();
+    ctx.restore();
+  };
   // the selected Leader without failing outside a game (the atlas, a card's picture)
   function selLeaderSafe() { return typeof G !== 'undefined' && G && G.leaders ? selLeader() : null; }
 

@@ -13,8 +13,8 @@
 
 const AtlasUI = (() => {
   // the picture of a card: the creature, the molecule, the atom, the biome, or the sign of a concept
-  const ICON = { photosynthesis: '☀', respiration: '💨', acidsBases: '🧪', foodChains: '🔗', mutations: '🎲', adaptation: '❄', cycle: '♻', glaciation: '🧊' };
-  const FOSSIL_UNIT = { fossilTrilobite: 'trilobite', fossilHallucigenia: 'hallucigenia', fossilAnomalocaris: 'anomalocaris' };
+  const ICON = { photosynthesis: '☀', respiration: '💨', acidsBases: '🧪', foodChains: '🔗', mutations: '🎲', adaptation: '❄', cycle: '♻', glaciation: '🧊', fossilHunt: '🧩' };
+  const FOSSIL_UNIT = { fossilTrilobite: 'trilobite', fossilHallucigenia: 'hallucigenia', fossilAnomalocaris: 'anomalocaris', fossilOrthoceras: 'orthoceras' };
   // the Microworld's concepts show the creature they are about
   const CONCEPT_UNIT = { cells: 'chlamydomonas', microbes: 'bacterium', virus: 'bacteriophage', decomposers: 'bacterium', chemosynthesis: 'sulfurBacterium' };
   // the concepts of the map objects (session 8a) show the object
@@ -27,6 +27,7 @@ const AtlasUI = (() => {
       else if (c.mol) Art.molecule(c.mol, ctx, s / 2, s / 2, s * 0.92);
       else if (c.atom) Art.atomBall(c.atom, ctx, s / 2, s / 2, s * 0.32);
       else if (c.biome) { ctx.fillStyle = BIOMES[c.biome].color; ctx.fillRect(s * 0.1, s * 0.1, s * 0.8, s * 0.8); ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 2; ctx.strokeRect(s * 0.1, s * 0.1, s * 0.8, s * 0.8); }
+      else if (id === 'fossilBed') Art.object({ t: 'bed', dug: true }, ctx, s / 2, s / 2, s * 1.15);
       else if (c.section === 'fossils') fossil(id, ctx, s);
       else if (CONCEPT_OBJ[id]) Art.object({ t: CONCEPT_OBJ[id], used: [] }, ctx, s / 2, s / 2, s * 0.95);
     }, size);
@@ -46,7 +47,7 @@ const AtlasUI = (() => {
   // the params of the cards' game lines, from the constants (docs/game-ui.md rule 7)
   function params() {
     return { ph: fmtDec(PH_MULT), neutral: fmtDec(PH_NEUTRAL_MULT), food: fmtDec(FOOD_CHAIN_MULT, 2), week: FOOD_CHAIN_WEEK,
-      regrow: Math.round(KINGDOMS.micro.trait.regrow * 100), virus: fmtDec(ANTI_MICRO_MULT), decomp: fmtDec(DECOMPOSER_SNOW_MULT), tide: TIDE_BONUS };
+      regrow: Math.round(KINGDOMS.micro.trait.regrow * 100), virus: fmtDec(ANTI_MICRO_MULT), decomp: fmtDec(DECOMPOSER_SNOW_MULT), tide: TIDE_BONUS, fos: FOSSIL_MAP_SHOW };
   }
 
   // the cards opened (this game and the progress) and those of the chapter
@@ -75,6 +76,8 @@ const AtlasUI = (() => {
     if (sec) {
       let list = all.filter((id) => ATLAS[id].section === sec.id && open[id]);
       if (sec.id === 'creatures') list = list.sort((a, b) => ((ATLAS[a].group === (G && G.kingdom)) ? 0 : 1) - ((ATLAS[b].group === (G && G.kingdom)) ? 0 : 1) || (UNITS[ATLAS[a].unit].tier - UNITS[ATLAS[b].unit].tier));
+      // session 10d: the fossil map from the Fossils tab
+      if (sec.id === 'fossils' && G && G.bed) html += '<div class="decide"><button class="btn" data-act="fosMap">🧩 ' + tr('Fossil map') + '</button></div>';
       html += '<div class="atGrid">' + list.map((id) => tile(id)).join('') + '</div>';
     }
     const left = all.filter((id) => !open[id]).length;
@@ -84,7 +87,8 @@ const AtlasUI = (() => {
       html, cls: 'wide atlasWin', onOpen: Cards.drawPics,
       actions: {
         card: (b) => UI.open('atlasCard', { id: b.dataset.id, back: { name: 'atlas', data: { section: ATLAS[b.dataset.id].section, back } } }),
-        sec: (b) => UI.open('atlas', { section: b.dataset.s, back })
+        sec: (b) => UI.open('atlas', { section: b.dataset.s, back }),
+        fosMap: () => UI.open('fossilMap', { back: { name: 'atlas', data: { section: 'fossils', back } } })
       }
     };
   };

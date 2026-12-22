@@ -33,6 +33,11 @@
 // the experience when it gives a new level) and trains in a Tide Pool (Attack) when its straight way crosses them, as it
 // does with Marine Snow; good builds a Shell Wall in a settlement a hunter is heading for (once a Limestone Rock is owned). No profile takes the
 // Jellyfish Polyps (a dwelling) yet, so no hunter goes for them.
+// Session 10d (the fossil map and the fossil bed, sim/fossils.js): good studies a fossil not studied yet when a short
+// detour reaches it (at most FOS_DETOUR move points more than its way), and while it waits for settlers or has nothing
+// to do it swims to the nearest such fossil, or to the marked fossil bed, within ERRAND_DAYS days; on the bed it digs
+// (the rest of the day). The others never do (a child who does not open the fossil map). The run prints how often good
+// dug the bed and got ★★★.
 // Balance is tuned in the data (constants.js, data/), never in the rules.
 //
 //   node kingdoms-of-life/tools/bot.js [--seeds N] [--quick] [--md] [--log] [--fights] [--l2] [--only arthropods:medium:good]
@@ -40,6 +45,7 @@
 //   --tweak "code" runs before each game (try a balance change without editing the data)
 //   --quick  6 seeds (the default is 24); --md writes the table into docs/balance.md (its "The bot" section)
 //   --log    each game's story; --fights adds each battle's estimate and losses to it
+//   --nofossils  good does not study fossils nor dig the fossil bed (session 10d; to compare)
 //   --leave N  the good bot settles with N creatures of its founders (the biggest stacks first; the rest of a split
 //            stack stays in the army) instead of whole stacks; an experiment of session 7c (docs/balance.md), off by default
 //   exits 1 on a failure.
@@ -52,6 +58,7 @@ const MD = process.argv.includes('--md'), LOG = process.argv.includes('--log'), 
 const ONLY = arg('--only', null);
 const ONLY_K = arg('--kingdom', null);   // the rows of one kingdom only: --kingdom micro
 const LEAVE = +arg('--leave', 0);   // good: creatures left in a settlement, the rest of a split stack stays (0: whole stacks)
+const NOFOS = process.argv.includes('--nofossils');   // session 10d: good leaves the fossils and the fossil bed alone (to compare)
 const TWEAK = arg('--tweak', '');   // code run before each game, to try a balance change: --tweak "SETTLE_SUGAR = 5"
 
 // the bot, run inside the game's context (its globals are the game's): one game from newGame to the result
@@ -63,7 +70,7 @@ function botGame(opt) {
   // (--l2: the good bot hatches a second Leader in the Incubator; it settles towards another biome in parallel)
   const L2 = GOOD && !!opt.l2;
   const col = capital(), L = () => cur || selLeader(), log = [];
-  const S = { won: 0, lost: 0, hunterWins: 0, hunterLosses: 0, settled: 0, lostSettl: 0, firstDna: null, evolved: [], joined: 0, carcass: 0, walls: 0 };
+  const S = { won: 0, lost: 0, hunterWins: 0, hunterLosses: 0, settled: 0, lostSettl: 0, firstDna: null, evolved: [], joined: 0, carcass: 0, walls: 0, bed: 0 };
   GameEvents.on('settlementLost', (e) => { if (e.why !== 'catastrophe') { S.lostSettl++; log.push('d' + G.day + ' lost ' + e.colony.site); } });
   const lostSrc = [];
   GameEvents.on('sourceLost', (e) => lostSrc.push(e.obj.id));
@@ -180,13 +187,43 @@ function botGame(opt) {
   }
   const walk0 = (x, y) => {
     for (let k = 0; k < 6; k++) {
-      const sn = snowDetour(x, y);
+      const sn = snowDetour(x, y) || fossilDetour(x, y);
       if (!sn) break;
       const w = walkTo(sn.x, sn.y);
       if (w !== 'there') return w;
+      digHere();
     }
     return walkTo(x, y);
   };
+  // session 10d (good): the fossils not studied yet and the marked fossil bed — a short detour on the way, an errand while
+  // it waits; on the bed it digs
+  const FOS_DETOUR = 6, ERRAND_DAYS = 1;
+  const bedToDig = () => (GOOD && G.bed && G.bed.shown && !G.bed.dug ? bedObject() : null);
+  const zoneOk = (o) => { const z = zoneAt(o.x, o.y); return !z || (z.hunter ? safe(z) : cheap(z)); };
+  const finds = () => (GOOD && !opt.nofos && G.bed ? G.objects.filter((o) => o.t === 'fossil' && !G.bed.shown && !G.fosMap.includes(o.id) && isSeen(o.x, o.y)).concat(bedToDig() ? [bedToDig()] : []).filter(zoneOk) : []);
+  function fossilDetour(x, y) {
+    const l = L();
+    if (l.x === x && l.y === y) return null;
+    let best = null, bc = wayCost(l.x, l.y, x, y) + FOS_DETOUR;
+    for (const o of finds()) { const p = findPath(l, o.x, o.y); if (!p) continue; const c = p.total + wayCost(o.x, o.y, x, y); if (c <= bc) { bc = c; best = o; } }
+    return best;
+  }
+  function digHere() {
+    const b = bedToDig();
+    if (!b || L().x !== b.x || L().y !== b.y || !canDig(L()).ok) return false;
+    dig(L()); S.bed = G.day; log.push('d' + G.day + ' dug the fossil bed');
+    return true;
+  }
+  function errand() {
+    if (!GOOD) return false;
+    if (digHere()) return true;
+    const l = L();
+    let best = null, bc = ERRAND_DAYS * leaderMaxMp(l);
+    for (const o of finds()) { const p = findPath(l, o.x, o.y); if (p && p.total <= bc) { bc = p.total; best = o; } }
+    if (!best) return false;
+    if (walk0(best.x, best.y) === 'there') digHere();
+    return true;
+  }
   const walkTo = (x, y) => {
     for (let i = 0; i < 80; i++) {
       const l = L();
@@ -461,7 +498,7 @@ function botGame(opt) {
     const lossOf = (n) => GOOD ? Math.ceil(guardLoss(id) * n / Math.max(1, armyCount(L().army))) : 0;
     const enough = need.keep.length && need.found.length && keepN - lossOf(keepN) >= SETTLE_MIN && foundN - lossOf(foundN) >= SETTLE_MIN
       && L().army.length > (need.two ? 2 : 1);
-    if (!enough) { if (SIDE.length && G.day < G.catDay - 10) nearGoal(SIDE[0]); else home(); return; }
+    if (!enough) { if (SIDE.length && G.day < G.catDay - 10) nearGoal(SIDE[0]); else if (!errand()) home(); return; }
     const gd = guardOf(s);
     if (gd) {
       // a site's guard is fought when the win is cheap (the settlers mostly live), or just sure when time runs out
@@ -523,12 +560,13 @@ function botGame(opt) {
     if (!hasArmy(L())) { economy(); if (!atHome()) walk0(col.x, col.y); economy(); return; }
     economy();
     hunters();
+    digHere();
     if (!G.battle) {
       if (!lostSrc.length || !retake()) {
         if (goal < GOALS.length) nearGoal();
         else {
           if (!target || atHome()) target = pickTarget() || target;
-          if (target) settleGoal(); else home();
+          if (target) settleGoal(); else if (!errand()) home();
         }
       }
     }
@@ -555,6 +593,7 @@ function botGame(opt) {
     cur = null;
   }
   const R = G.result || {};
+  if (G.bed) log.push('fossils ' + G.fosMap.join('+') + (G.bed.dug ? ', bed dug day ' + G.bed.dug : ''));
   return Object.assign(S, { day: G.day, passed: !!R.passed, stars: R.stars || 0, biomes: R.biomes || [], K: R.K, settlements: G.colonies.filter((c) => !c.capital).length,
     log: log.join(', ') });
 }
@@ -564,11 +603,11 @@ function botGame(opt) {
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 module.exports = { botGame };
 if (require.main !== module) { /* a module of another tool */ } else if (!isMainThread) {
-  const { kingdom, difficulty, profile, seed, tweak, fights, l2, leave } = workerData;
+  const { kingdom, difficulty, profile, seed, tweak, fights, l2, leave, nofos } = workerData;
   const ctx = load();
   if (tweak) ctx.run(tweak);
   ctx.run(`newGame({ kingdom: '${kingdom}', difficulty: '${difficulty}', seed: ${seed} })`);
-  parentPort.postMessage(ctx.run('(' + botGame.toString() + ')(' + JSON.stringify({ profile, fights, l2, leave }) + ')'));
+  parentPort.postMessage(ctx.run('(' + botGame.toString() + ')(' + JSON.stringify({ profile, fights, l2, leave, nofos }) + ')'));
   return;
 }
 
@@ -582,7 +621,7 @@ async function main() {
   const jobs = [];
   for (const profile of PROFILES) for (const kingdom of KINGDOMS) for (const difficulty of DIFFS) {
     if (ONLY && ONLY !== kingdom + ':' + difficulty + ':' + profile) continue;
-    for (let seed = 1; seed <= SEEDS; seed++) jobs.push({ kingdom, difficulty, profile, seed, tweak: TWEAK, fights: FIGHTS, l2: L2, leave: LEAVE });
+    for (let seed = 1; seed <= SEEDS; seed++) jobs.push({ kingdom, difficulty, profile, seed, tweak: TWEAK, fights: FIGHTS, l2: L2, leave: LEAVE, nofos: NOFOS });
   }
   const results = new Array(jobs.length);
   let next = 0;
@@ -610,6 +649,7 @@ async function main() {
       dna: dna.length ? dna.reduce((a, g) => a + g.firstDna, 0) / dna.length : null,
       settled: avg((g) => g.settled), lostSettl: avg((g) => g.lostSettl),
       won: avg((g) => g.won), lost: avg((g) => g.lost), hunterLosses: avg((g) => g.hunterLosses),
+      bed: games.filter((g) => g.bed).length / n, three: games.filter((g) => g.stars === 3).length / n,
       outcome: (() => { const c = {}; for (const g of games) { const k = g.biomes.length ? g.biomes.join('+') : 'none'; c[k] = (c[k] || 0) + 1; } return Object.entries(c).sort((x, y) => y[1] - x[1]).slice(0, 2).map(([k, v]) => k + ' ×' + v).join(', '); })()
     });
   }
@@ -623,6 +663,9 @@ const lines = [head, '|---|---|---|---|---|---|---|---|---|---|'];
 for (const r of rows) lines.push(`| ${r.profile} | ${r.kingdom} | ${r.difficulty} | ${pct(r.win)} | ${f1(r.stars)} | ${f1(r.biomes)} / ${r.K} | ${f1(r.dna)} | ${f1(r.settled)} (${f1(r.lostSettl)}) | ${f1(r.won)} / ${f1(r.lost)} | ${r.outcome} |`);
 console.log(lines.join('\n'));
 console.log(`${SEEDS} seeds a row, ${Math.round((Date.now() - t0) / 1000)} s`);
+// session 10d: the fossil bed (only good digs) and the third star
+const fos = rows.filter((r) => r.profile === 'good');
+if (fos.length) console.log('fossil bed (good): ' + fos.map((r) => `${r.kingdom} ${r.difficulty} dug ${pct(r.bed)}, ★★★ ${pct(r.three)}`).join('; '));
 
 // the targets (see the header): failures and NOTE lines
 let notes = 0; const noteLines = [];

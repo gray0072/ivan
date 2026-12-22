@@ -22,7 +22,9 @@ const OBJECT_TYPES = {
   // that trains the Leader (the Arena)
   carcass: { name: 'Sunken Carcass', glyph: 'carcass', once: true, what: 'A big dead animal sank here. Scavengers and bacteria will feed on it for years.' },
   dwelling: { name: 'Jellyfish Polyps', glyph: 'dwelling', what: 'Young jellyfish bud off these polyps on the sea floor every week.' },
-  tidepool: { name: 'Tide Pool', glyph: 'tidepool', what: 'At low tide the sea leaves this pool. Prey is trapped in it, and the water gets hot and salty.' }
+  tidepool: { name: 'Tide Pool', glyph: 'tidepool', what: 'At low tide the sea leaves this pool. Prey is trapped in it, and the water gets hot and salty.' },
+  // session 10d, the Grail of HMM3: hidden until the fossil map shows it (sim/fossils.js; the map's `bed`)
+  bed: { name: 'Fossil bed', glyph: 'bed', what: 'Here mud buried whole animals long ago. Even their soft bodies may be kept in the stone.' }
 };
 
 // session 8a: a creature dwelling on the map, by its creature (OBJECT_TYPES.dwelling; map objects name `unit`) — its

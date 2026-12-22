@@ -182,3 +182,8 @@ const SOUND_MAX_PER_S = 8;              // at most this many effects start in a 
 const SOUND_GAP_DEFAULT_MS = 120;       // an effect does not start again sooner than this
 const SOUND_GAP_MS = { tap: 60, step: 0, place: 50, bHit: 90, bMove: 150, day: 600, warn: 900, wrong: 250, atlas: 1500 };
 const SOUND_STEP_EVERY = 2;             // a quiet step sound on every Nth step of a Leader on the map
+
+// ── the fossil map and the fossil bed (session 10d, HMM3's obelisks, puzzle map and Grail: sim/fossils.js) ──
+const FOSSIL_MAP_SHOW = 3;              // fossils studied (different ones, by any Leader) that mark the fossil bed on the map
+const FOSSIL_MAP_COLS = 4, FOSSIL_MAP_ROWS = 3;   // the fossil map's pieces: columns × rows (each fossil uncovers its share)
+const FOSSIL_PIECE_TILES = 3;           // map tiles across one piece: the picture shows 12 × 9 tiles around the bed

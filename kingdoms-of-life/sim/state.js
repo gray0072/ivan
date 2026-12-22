@@ -61,7 +61,7 @@ function newGame({ kingdom, difficulty, chapter = 1, seed } = {}) {
     objects: [], neutrals: [], leaders: [], sel: 0, colonies: [],
     stock: {}, o2: ch.o2Start, o2Week: { photo: 0, breath: 0 }, o2Last: null, lastDay: null,
     evo: {}, mutation: null, hunterAttack: null, settledN: 0, bp: { known: ['glucose'], assembled: [], store: {} }, bpSeen: {},
-    atlas: {}, atlasNew: {}, hints: {}, mentor: null, battle: null, result: null,
+    atlas: {}, atlasNew: {}, hints: {}, mentor: null, battle: null, result: null, fosMap: [], bed: bedOfMap(md),
     cheated: false, stats: { steps: 0, captured: 0, blueprints: 0, snow: 0, battles: 0, won: 0, lost: 0 }
   };
   for (let y = 0; y < md.h; y++) for (let x = 0; x < md.w; x++) {
@@ -121,6 +121,9 @@ function loadGame(obj) {
   if (G.settledN === undefined) G.settledN = G.colonies.filter((c) => !c.capital).length;
   if (!G.atlasNew) G.atlasNew = {};
   if (G.result === undefined) G.result = null;
+  // session 10d: the fossil map and the fossil bed
+  if (!G.fosMap) G.fosMap = [];
+  if (G.bed === undefined) G.bed = bedOfMap(MAPS[CHAPTERS[G.chapter].map]);
   return G;
 }
 

@@ -39,7 +39,7 @@ const DAYS = 14, REFUSAL_DAYS = 7, DEAD_DAYS = 2, GOAL_DAYS = 35, FIRST_ASM_TAPS
 
 // the ui files that make the texts and the windows' HTML, over stubs of the DOM and the drawing (no browser)
 const UI_FILES = ['core/settings.js', 'ui/text.js', 'ui/windows.js', 'ui/mentor.js', 'ui/troops.js', 'ui/cards.js', 'ui/colony.js', 'ui/evolution.js',
-  'ui/blueprints.js', 'ui/assembly.js', 'ui/atlas.js', 'ui/results.js', 'ui/battle.js'];
+  'ui/blueprints.js', 'ui/assembly.js', 'ui/atlas.js', 'ui/fossils.js', 'ui/results.js', 'ui/battle.js'];
 function withUi() {
   const ctx = load();
   vm.runInContext(`
@@ -109,7 +109,7 @@ function newbie(opt) {
       case 'exchange': return col.b.exchange ? null : next(canBuild(col, 'exchange'));
       case 'evolve': return G.colonies.some((c) => c.b['nest' + go.tier]) ? null : 'the Nest ' + go.tier + ' is not built';
       case 'colony': return G.colonies.length ? null : 'no colony';
-      case 'leader': case 'endDay': case 'survival': case 'book': return null;
+      case 'leader': case 'endDay': case 'survival': case 'book': case 'fossilMap': return null;
       default: return 'unknown kind ' + go.kind;
     }
   }
@@ -139,7 +139,9 @@ function newbie(opt) {
     firstShortage: () => null,
     assembleBp: () => { const m = G.bp.known.find((id) => MOLECULES[id].kind === 'building' && !G.bp.assembled.includes(id) && id !== 'glucose'); return m && canAssemble(m).ok ? null : 'no blueprint to assemble'; },
     centre: () => followGo({ kind: 'build', key: 'centre' }, 0, []),
-    sugarFloor: () => followGo({ kind: 'build', key: 'garden' }, 0, [])
+    sugarFloor: () => followGo({ kind: 'build', key: 'garden' }, 0, []),
+    // session 10d: the first piece of the fossil map; its button opens the fossil map, always there
+    firstFossil: () => (G.bed && G.fosMap.length ? null : 'no piece of the fossil map yet')
   };
   function hintsNow() {
     queued.length = 0;

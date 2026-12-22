@@ -61,6 +61,9 @@ sub { font-size: 0.72em; line-height: 0; }
 #hud.tighter .chip b { font-size: 14px; }
 #hud.tighter .chip.o2 small { display: none; }
 #hud.tighter .chip.stock { gap: 2px; }
+/* still too wide (a quest and the fossil map on a small phone): the fossil chip keeps one sign, the puzzle or the pick */
+#hud.tightest .chip.fossil:not(.shown) b, #hud.tightest .chip.fossil.shown .ico { display: none; }
+#hud.tightest .chip:not(.round) { padding: 0 5px; }
 .atomBall {
   display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%;
   font: 700 12px/1 'Segoe UI', Arial, sans-serif; box-shadow: inset -2px -3px 4px rgba(0,0,0,0.3), 0 0 0 1px rgba(0,0,0,0.5);
@@ -782,3 +785,12 @@ body.catShowOn #hud, body.catShowOn #tools, body.catShowOn #toast, body.catShowO
 .lkCond { color: #b9cad8; }
 .lkGo { flex: 0 0 auto; width: 100%; font-size: 14px; padding: 4px 8px; }
 @media (max-width: 780px) { .layerKey { width: 236px; font-size: 12.5px; line-height: 1.2; gap: 4px; padding: 5px; } .lkTab { font-size: 13px; padding: 0 4px; } .lkBody { gap: 3px; } }
+
+/* session 10d: the fossil map (ui/fossils.js) and its HUD chip */
+.chip.fossil { gap: 4px; }
+.chip.fossil.shown { border-color: #ffd54a; }
+.fosRow { display: flex; gap: 12px; align-items: flex-start; margin-top: 6px; }
+.fosRow canvas.fosMap { flex: 0 0 auto; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.45); }
+.fosSide { flex: 1 1 auto; min-width: 0; }
+.fosSide p { margin: 0 0 6px; }
+.eraBed { display: inline-flex; align-items: center; }

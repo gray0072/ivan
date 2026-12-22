@@ -103,7 +103,7 @@ const Play = (() => {
   }
 
   // the objects whose card holds a choice or a hiring for the Leader standing on them (session 8a)
-  const CHOICE_OBJECTS = ['carcass', 'tidepool', 'dwelling'];
+  const CHOICE_OBJECTS = ['carcass', 'tidepool', 'dwelling', 'bed'];
   // a walk ended next to a neutral: it offers to join or swims away from a much stronger army, or the battle's confirm
   // card opens
   function arrive(l) {
@@ -291,6 +291,7 @@ const Play = (() => {
     else if (e.code === 'KeyB') UI.open('book');
     else if (e.code === 'KeyA') UI.open('atlas');
     else if (e.code === 'KeyT') LayersUI.cycle();
+    else if (e.code === 'KeyF' && G.bed) UI.open('fossilMap');
     else if (e.code === 'Equal' || e.code === 'NumpadAdd') { Camera.zoomAt(1.2, Camera.W / 2, Camera.H / 2); Render.dirty(); }
     else if (e.code === 'Minus' || e.code === 'NumpadSubtract') { Camera.zoomAt(1 / 1.2, Camera.W / 2, Camera.H / 2); Render.dirty(); }
   }
@@ -334,6 +335,8 @@ GameEvents.on('blueprint', ({ mol }) => {
 GameEvents.on('visited', ({ res }) => {
   if (!res) return;
   if (res.kind === 'snow') UI.toast(tr('Marine Snow gathered: {atoms}', { atoms: Txt.atoms(res.gain) }), 'good');
+  // session 10d: a fossil new to the kingdom adds a piece of the fossil map (its toast opens the map)
+  else if (res.kind === 'fossil' && res.piece) UI.toast(tr('Fossil studied: +{n} experience and a piece of the fossil map ({k} of {m})', { n: res.exp, k: res.piece.n, m: res.piece.total }), 'good', () => UI.open('fossilMap'));
   else if (res.kind === 'fossil') UI.toast(tr('Fossil studied: +{n} experience', { n: res.exp }), 'good');
   else if (res.kind === 'spring') UI.toast(tr('Gene Spring: +{n} {stat}', { n: res.n, stat: tr(STAT_NAMES[res.stat]) }), 'good');
   else if (res.kind === 'current') UI.toast(tr('The current carried your Leader far away.'));
@@ -405,7 +408,7 @@ GameEvents.on('settlementLost', ({ why }) => {
     if (m) { UI.open('molecule', { k: m.dataset.mol }); return; }
     const b = e.target.closest('.chip');
     if (!b) return;
-    const view = { cDay: 'threat', cCat: 'threat', cSurv: 'survival', cQuest: 'quest', cStock: 'stock', cMol: 'stock', cO2: 'air' }[b.id];
+    const view = { cDay: 'threat', cCat: 'threat', cSurv: 'survival', cQuest: 'quest', cFos: 'fossilMap', cStock: 'stock', cMol: 'stock', cO2: 'air' }[b.id];
     if (view) UI.open(view);
   });
   $('menuBtn').addEventListener('click', () => UI.open('menu'));

@@ -176,7 +176,7 @@ const ResultsUI = (() => {
       html += '<table class="tbl stars3"><tbody>' + starsOf(R).map((s, i) => '<tr><td>' + starsHtml(i + 1, i + 1) + '</td><td>' + tr(s.text, s.params) +
         '</td><td class="num">' + (s.ok ? '<span class="ok">✓</span>' : '<span class="grey">—</span>') + '</td></tr>').join('') + '</tbody></table>';
       if (R.stars < 3) {
-        const tip = !starsOf(R)[1].ok ? tr('For ★★ settle {k} biomes that stay.', { k: R.K + 1 }) : tr('For ★★★ beat the Master of the Era in its lair.');
+        const tip = !starsOf(R)[1].ok ? tr('For ★★ settle {k} biomes that stay.', { k: R.K + 1 }) : tr('For ★★★ find the fossil bed: study {n} fossil, and the fossil map shows where to dig. Or beat the Master of the Era.|For ★★★ find the fossil bed: study {n} fossils, and the fossil map shows where to dig. Or beat the Master of the Era.', { n: FOSSIL_MAP_SHOW });
         html += '<p class="grey">' + tip + '</p>';
       }
       html += learned();
@@ -238,6 +238,8 @@ const ResultsUI = (() => {
       if (open) {
         const st = Progress.stars(e.n);
         html += '<span class="eraStars">' + starsHtml(st.stars) + (st.difficulty ? '<small>' + trIn('difficulty', st.difficulty[0].toUpperCase() + st.difficulty.slice(1)) + '</small>' : '') + '</span>';
+        // session 10d: the fossil bed found in this chapter (the progress keeps it): the dug slab beside the stars
+        if ((Progress.get().chapters[e.n] || {}).bed) html += '<span class="eraBed" title="' + esc(tr('The fossil bed found')) + '">' + Cards.pic((c, sz) => Art.object({ t: 'bed', dug: true }, c, sz / 2, sz / 2, sz * 1.15), 30) + '</span>';
         // the chapter's kingdoms: those that passed it in colour, the others grey (one more way to play it)
         const done = prog.kingdoms || [];
         html += '<span class="eraKings">' + CHAPTERS[e.n].kingdoms.filter((k) => PLAYABLE_KINGDOMS.includes(k)).map((k) => {
