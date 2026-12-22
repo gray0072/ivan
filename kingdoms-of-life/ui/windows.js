@@ -163,7 +163,7 @@ const UI = (() => {
   }
   // the pop-up stands at the bottom left; on a narrow screen (740 × 360) it would cover the Leader button of the tools:
   // then it rises above the tools when it fits under the HUD (and the tutorial line), else it gets narrower when that
-  // leaves it room, else it stays (the tools stay reachable once it is closed)
+  // leaves it room, else it rises with its text scrolling when POP_MIN_ROOM is left, else it stays
   function placePop() {
     const pop = $('pop'), tools = $('tools');
     if (!pop || pop.hidden) return;
@@ -183,8 +183,12 @@ const UI = (() => {
     if (r.right <= tb.left - 4 || r.bottom <= tb.top - 4) return;
     const bottom = window.innerHeight - tb.top + 6;
     if (window.innerHeight - bottom - r.height >= under + 4) { pop.style.bottom = Math.round(bottom) + 'px'; return; }
-    if (tb.left - 20 >= 280) pop.style.maxWidth = Math.round(tb.left - 20) + 'px';
+    if (tb.left - 20 >= 280) { pop.style.maxWidth = Math.round(tb.left - 20) + 'px'; return; }
+    // the tools grew (the layer button, session 10c): rise above them anyway when at least POP_MIN_ROOM px are left under
+    // the HUD; placePop then makes the text scroll and the buttons stay
+    if (window.innerHeight - bottom - under - 4 >= POP_MIN_ROOM) pop.style.bottom = Math.round(bottom) + 'px';
   }
+  const POP_MIN_ROOM = 150;
 
   // where the toasts stand: over a window (its bottom), else bottom left beside the tools, else under the HUD
   let avoid = null;
