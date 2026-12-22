@@ -27,7 +27,7 @@
     <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/kingdoms-of-life/"><img src="kingdoms-of-life/screenshot.png" alt="Skärmbild från Kingdoms of Life"></a>
       <h3><img src="kingdoms-of-life/icon.svg" alt="" width="28" height="28" align="center"> Kingdoms of Life</h3>
-      <p>En lärorik turordningsstrategi för barn: liv är kemi. Samla atomer, bygg livets molekyler för hand, föd upp och utveckla varelser, vinn strider på sexhörningar där syra löser upp kalk, och sprid livet till tillräckligt många hav före den ordoviciska nedisningen. Tre riken; en prototyp med kapitel 1 av 6.</p>
+      <p>En lärorik turordningsstrategi för barn: liv är kemi. Samla atomer, bygg livets molekyler för hand, föd upp och utveckla varelser, vinn strider på sexhörningar där syra löser upp kalk, överlev den ordoviciska nedisningen och led livet upp på land före det devoniska döda vattnet. Tre riken; kapitel 1–2 av 6.</p>
       <p><code>Strategi</code> <code>Turbaserat</code> <code>Lärande</code> <code>För barn</code></p>
       <p><a href="https://gray0072.github.io/ivan/kingdoms-of-life/"><b>▶ Spela</b></a> · <a href="kingdoms-of-life/">Källkod</a> · <sub>2026-12-21</sub></p>
     </td>

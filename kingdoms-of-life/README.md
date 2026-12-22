@@ -16,7 +16,7 @@ A turn-based strategy game about how life works, in the style of *Heroes of Migh
 
 You lead one of three kingdoms through the first seas of the Earth, about 500 million years ago. In 42 days (56 on Easy) the **glaciation** comes: the shallow seas will freeze or dry up. Spread life into enough different seas before that day, and your kingdom lives on.
 
-This is a **prototype**: chapter 1 of 6 is playable from start to end, with schematic graphics and soft synthesized sounds (no music yet). Playable in English, Russian or Swedish (with the Swedish school words): pick the language at the top of the start screen.
+This is a **prototype**: chapters 1 and 2 of 6 are playable from start to end, with schematic graphics and soft synthesized sounds (no music yet). Playable in English, Russian or Swedish (with the Swedish school words): pick the language at the top of the start screen.
 
 ## How to run
 
@@ -24,7 +24,7 @@ Open [index.html](index.html) in a browser. There is no build step and no server
 
 ## The goal
 
-The countdown is in the top bar ("❄ 42 days"), and the **threat map** shows what the glaciation will do to each sea. The **map layers** button colours the map itself: **Danger** (the guards by their strength, a hunter's way and hunting ground, the seas that will vanish or change) and **Life** (green where all your creatures can live, yellow where some can, red where none can, and a gold line round the seas that still need a settlement). The chapter is passed when, after the catastrophe, life remains in enough biomes (2 on Easy, 3 on Medium and Hard). ★ for passing, ★★ for one biome more, ★★★ for also beating the Master of the Era in its lair. The **Earth screen** keeps your stars, era by era.
+The countdown is in the top bar ("❄ 42 days"), and the **threat map** shows what the glaciation will do to each sea. The **map layers** button colours the map itself: **Danger** (the guards by their strength, a hunter's way and hunting ground, the seas that will vanish or change) and **Life** (green where all your creatures can live, yellow where some can, red where none can, and a gold line round the seas that still need a settlement). The chapter is passed when, after the catastrophe, life remains in enough biomes (2 on Easy, 3 on Medium and Hard). ★ for passing, ★★ for one biome more, ★★★ for also finding the hidden **fossil bed** or beating the Master of the Era. The **Earth screen** keeps your stars, era by era.
 
 ## How to play
 
@@ -36,13 +36,22 @@ The countdown is in the top bar ("❄ 42 days"), and the **threat map** shows wh
 - **Battle.** Neutral creatures guard the sources, the blueprints and the places for settlements. A battle is fought on a hex field, turn by turn. Before you attack, the forecast shows the damage and why: **acid dissolves limestone**, **a predator is stronger than its prey**. Your Leader's **instincts** cost Sugar, as muscles burn sugar with oxygen. Before a battle the card estimates the result ("Victory, but costly" in orange when you would lose a big part of your army), and **Quick battle** plays it for you.
 - **Settlements.** Take creatures that can live in a sea to its settlement site and found a settlement there. When the glaciation comes, a settlement whose creatures tolerate the new conditions survives.
 - **Hunters** come out in week 2. Their way for the night is drawn on the map: step off it, or meet them with a strong army.
+- **Fossils.** Fossils lie on the map. Study them, and each one uncovers a piece of the **fossil map**; with three pieces it shows where a whole fossil bed is hidden. Dig it for ★★★.
 - **The Atlas of Life** (📖) collects cards about every creature, molecule and law of nature you meet, with a fact and something to try at home. A **mentor** — one of four scientists — gives short hints in the first days.
 
 ## The three kingdoms
 
 - **Arthropods** — tough, a lot of armour: trilobites, sea scorpions, Anomalocaris. Chitin: less damage from shots.
 - **Sea Dwellers** — fast, with limestone shells: Pikaia, sea urchins, armoured jawless fish, Orthoceras. Swimmers: the Leader moves further each day.
-- **Microworld** — a cheap swarm that needs no oxygen: bacteria, Chlamydomonas, amoebas, Paramecium, stromatolites. Division: small cells win back part of their losses every round.
+- **Microworld** — a cheap swarm that needs no oxygen: bacteria, Chlamydomonas, amoebas, Paramecium, stromatolites, foraminifera with chalk shells and radiolarians that shoot from afar. Division: small cells win back part of their losses every round.
+
+## Chapter 2: Onto Land
+
+When chapter 1 is passed, the **Earth screen** opens chapter 2: the Silurian and the Devonian, 443–359 million years ago. The first plants and animals leave the sea.
+
+- **Two worlds.** Water and land: a fish cannot walk and a millipede cannot swim. Hatch a **second Leader**, one army for the sea and one for the land; they meet on the coast and at the **fords** of the river. When the way is closed, the game says why and gives one button that fixes it.
+- **Life on land.** Air-breathers (millipedes, trigonotarbids, Tiktaalik, lichen) found **land colonies**. Plants on land need **Water**: build the **Plant Meadow** and **Roots**. New blueprints: cellulose, water, chlorophyll and haem (the same ring, Mg or Fe in the middle), ozone.
+- **The Dead Water** comes in two pulses: first the reef dies and the shallow sea loses its oxygen, then the sea dies. Life must survive in enough biomes, and at least one of them on land. The result shows the chain of why it happened, as scientists think.
 
 ## What it teaches
 
@@ -60,9 +69,9 @@ The game follows the Swedish school curriculum **Lgr22** in chemistry and biolog
 
 Pick it on the start screen and on the result screen; it is remembered.
 
-- **Easy:** 56 days before the glaciation, life needed in 2 biomes, neutrals weaker (× 0.7), more atoms at the start (× 1.5), one hunter, the Leader's last move can be undone.
-- **Medium:** 42 days, 3 biomes, two hunters; the last move can be undone.
-- **Hard:** 42 days, 3 biomes, neutrals stronger (× 1.2), fewer atoms at the start (× 0.7), two hunters, no undo.
+- **Easy:** 56 days before the glaciation (chapter 2: 64 days to the end, the first pulse on day 36), life needed in 2 biomes, neutrals weaker (× 0.7), more atoms at the start (× 1.5), one hunter, the Leader's last move can be undone.
+- **Medium:** 42 days (chapter 2: 50, the first pulse on day 29), 3 biomes, two hunters; the last move can be undone.
+- **Hard:** 42 days (chapter 2: 50, the first pulse on day 29), 3 biomes, neutrals stronger (× 1.2), fewer atoms at the start (× 0.7), two hunters, no undo.
 
 ## Saving and offline
 

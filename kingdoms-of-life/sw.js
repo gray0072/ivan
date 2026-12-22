@@ -16,7 +16,7 @@
 // e.g. "/ivan/lift-logic/offline.<version>": every app on the shared origin keeps its own and
 // deletes only its own old ones.
 
-const VERSION = "daff8b7203a4";
+const VERSION = "443a2a95a601";
 // Paths relative to this folder; './' is the page itself, ?v=N as the page links them.
 const FILES = [
   "./",
@@ -51,8 +51,8 @@ const FILES = [
   "data/hints.js?v=6",
   "data/icons.js?v=8",
   "data/kingdoms.js?v=5",
-  "data/lang-ru.js?v=31",
-  "data/lang-sv.js?v=18",
+  "data/lang-ru.js?v=32",
+  "data/lang-sv.js?v=19",
   "data/maps/ch1.js?v=11",
   "data/maps/ch2.js?v=6",
   "data/mentors.js?v=2",
@@ -95,24 +95,24 @@ const FILES = [
   "sim/path.js?v=6",
   "sim/processes.js?v=4",
   "sim/quests.js?v=4",
-  "sim/realms.js?v=3",
+  "sim/realms.js?v=4",
   "sim/save.js?v=5",
   "sim/settlement.js?v=4",
   "sim/state.js?v=16",
   "sim/traits.js?v=2",
-  "styles.css?v=29",
+  "styles.css?v=30",
   "ui/assembly.js?v=4",
   "ui/atlas.js?v=12",
   "ui/battle.js?v=14",
   "ui/blueprints.js?v=2",
   "ui/cards.js?v=20",
   "ui/chapter.js?v=4",
-  "ui/colony.js?v=16",
-  "ui/evolution.js?v=7",
+  "ui/colony.js?v=17",
+  "ui/evolution.js?v=8",
   "ui/fossils.js?v=3",
   "ui/hud.js?v=11",
   "ui/layers.js?v=3",
-  "ui/mentor.js?v=7",
+  "ui/mentor.js?v=8",
   "ui/quests.js?v=2",
   "ui/results.js?v=7",
   "ui/sounds.js?v=2",

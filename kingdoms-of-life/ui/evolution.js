@@ -56,11 +56,15 @@ const EvoUI = (() => {
     html += '<span class="what">' + changeText(tier, kind) + '</span>';
     // the first DNA on spines leaves the settlers without the cold (session 8b, tools/mistakes-check.js combatFirst)
     // (the same Nest: the environment variant would then cost more; another Nest: only when the DNA left is too little for it)
-    let need = kind === 'combat' && !open ? envNeeded() : null;
+    // (session 11h: in chapter 2 the goal line's variant of this Nest glows, and the other one says the goal's need, not a
+    // settlement elsewhere — the playtest: a child tapped Spines while the line asked for Cold Tolerance)
+    const tt = G.chapter === 2 && typeof Mentor !== 'undefined' ? Mentor.tutTarget() : null, goal = tt && tt.evo && tt.evo.tier === tier ? tt.evo.kind : null;
+    let need = kind === 'combat' && !open && !goal ? envNeeded() : null;
     if (need && need.tier !== tier && (G.stock.dna || 0) - c.dna >= evoCost(need.tier, 'env').dna) need = null;
     if (need) html += '<span class="warn">' + tr('Your settlers need {unit} first: for {list}.', { unit: Txt.stack({ u: need.u, v: 'env' }), list: need.biomes.map(Txt.biome).join(', ') }) + '</span>';
+    if (goal && goal !== kind && !open && !(G.evo[tier] || {})[goal]) html += '<span class="warn">' + tr('Your land settlers need {unit} first.', { unit: Txt.stack({ u: dev, v: goal }) }) + '</span>';
     if (open) html += '<span class="ok">✓ ' + tr('Open: the Nest raises them.') + '</span>';
-    else if (r.ok) html += '<button class="btn primary" data-act="evolve" data-kind="' + kind + '">' + tr('Open for {cost}', { cost: Txt.atoms(r.cost) }) +
+    else if (r.ok) html += '<button class="btn primary' + (goal === kind ? ' goalGlow' : '') + '" data-act="evolve" data-kind="' + kind + '">' + tr('Open for {cost}', { cost: Txt.atoms(r.cost) }) +
       (c.mutation ? ' <s class="grey">' + c.full + '</s>' : '') + '</button>';
     else html += '<span class="grey">' + Txt.why(r) + '</span>' + (r.go ? ColonyUI.goBtn(r.go) : '');
     return html + '</div>';

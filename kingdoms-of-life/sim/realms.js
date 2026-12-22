@@ -119,6 +119,14 @@ function realmWayOut(leader, r) {
       if (best) return { kind: 'tile', x: best.x, y: best.y, ford: true };
     }
   }
+  // session 11h (the playtest): a one-realm army whose target lies in its own realm — the realm is not what stops it, a
+  // guard's zone closes the way on its side of the border: the guard to beat (the reachable neutral nearest to the target
+  // and nearer to it than the Leader), never creatures of the other realm to hire
+  if (!good.length && !notBreathing(leader.army, target.x, target.y).length) {
+    const d = (a) => Math.max(Math.abs(a.x - target.x), Math.abs(a.y - target.y)), me = d(leader);
+    const g = G.neutrals.filter((n) => !n.hunter && !n.boss && d(n) < me && findPath(leader, n.x, n.y)).sort((a, b) => d(a) - d(b))[0];
+    if (g) return { kind: 'tile', x: g.x, y: g.y, guard: true };
+  }
   // a colony to leave them in (a mixed army away from home), the nearest one with a way there
   if (good.length) {
     let best = null;

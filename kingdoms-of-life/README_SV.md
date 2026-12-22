@@ -16,7 +16,7 @@ Ett turordningsbaserat strategispel om hur livet fungerar, i stil med *Heroes of
 
 Du leder ett av tre riken genom jordens första hav, för ungefär 500 miljoner år sedan. Om 42 dagar (56 på Lätt) kommer **nedisningen**: de grunda haven fryser eller torkar ut. Sprid livet till tillräckligt många olika hav före den dagen, så lever ditt rike vidare.
 
-Det här är en **prototyp**: kapitel 1 av 6 går att spela från början till slut, med enkel schematisk grafik och mjuka syntetiska ljud (ännu ingen musik). **Spelet finns på svenska**, med skolans ord (fotosyntes, cellandning, näringskedja, nedbrytare), och på engelska och ryska: välj språk (**SV**) högst upp på startskärmen. I spelet heter det *Livets riken*.
+Det här är en **prototyp**: kapitel 1 och 2 av 6 går att spela från början till slut, med enkel schematisk grafik och mjuka syntetiska ljud (ännu ingen musik). **Spelet finns på svenska**, med skolans ord (fotosyntes, cellandning, näringskedja, nedbrytare), och på engelska och ryska: välj språk (**SV**) högst upp på startskärmen. I spelet heter det *Livets riken*.
 
 ## Hur man kör
 
@@ -24,7 +24,7 @@ Det här är en **prototyp**: kapitel 1 av 6 går att spela från början till s
 
 ## Målet
 
-Nedräkningen syns i den övre raden ("❄ 42 dagar"), och **hotkartan** visar vad nedisningen gör med varje hav. Knappen för **kartlager** färgar själva kartan: **Fara** (väktarna efter sin styrka, en jägares väg och jaktmark, haven som försvinner eller ändras) och **Liv** (grönt där alla dina varelser kan leva, gult där några kan, rött där ingen kan, och en guldlinje runt haven som ännu behöver en bosättning). Kapitlet är klarat om det efter katastrofen finns liv kvar i tillräckligt många biom (2 på Lätt, 3 på Medel och Svår). ★ för att klara det, ★★ för ett biom till, ★★★ om du också besegrar Tidsålderns härskare i dess lya. Skärmen **Jorden** sparar dina stjärnor, tidsålder för tidsålder.
+Nedräkningen syns i den övre raden ("❄ 42 dagar"), och **hotkartan** visar vad nedisningen gör med varje hav. Knappen för **kartlager** färgar själva kartan: **Fara** (väktarna efter sin styrka, en jägares väg och jaktmark, haven som försvinner eller ändras) och **Liv** (grönt där alla dina varelser kan leva, gult där några kan, rött där ingen kan, och en guldlinje runt haven som ännu behöver en bosättning). Kapitlet är klarat om det efter katastrofen finns liv kvar i tillräckligt många biom (2 på Lätt, 3 på Medel och Svår). ★ för att klara det, ★★ för ett biom till, ★★★ om du också hittar den gömda **fossilbädden** eller besegrar Tidsålderns härskare. Skärmen **Jorden** sparar dina stjärnor, tidsålder för tidsålder.
 
 ## Så spelar du
 
@@ -36,13 +36,22 @@ Nedräkningen syns i den övre raden ("❄ 42 dagar"), och **hotkartan** visar v
 - **Strid.** Neutrala varelser vaktar källorna, ritningarna och platserna för bosättningar. Striden går på ett fält av sexhörningar, drag för drag. Innan du anfaller visar prognosen skadan och varför: **syra löser upp kalk**, **ett rovdjur är starkare än sitt byte**. Ledarens **instinkter** kostar Socker, som när musklerna förbränner socker med syre (cellandning). Före en strid uppskattar kortet utgången ("Seger, men dyr" i orange när du skulle förlora en stor del av armén), och **Snabbstrid** spelar den åt dig.
 - **Bosättningar.** Ta varelser som kan leva i ett hav till dess bosättningsplats och grunda en bosättning där. När nedisningen kommer överlever en bosättning vars varelser tål de nya villkoren.
 - **Jägare** kommer fram vecka 2. Deras väg för natten är ritad på kartan: gå ur vägen eller möt dem med en stark armé.
+- **Fossil.** På kartan ligger fossil. Undersök dem: varje fossil visar en bit av **fossilkartan**, och med tre bitar ser du var en hel fossilbädd är gömd. Gräv där för ★★★.
 - **Livets atlas** (📖) samlar kort om varje varelse, molekyl och naturlag du möter, med fakta och något att prova hemma. En **mentor** — en av fyra forskare — ger korta tips de första dagarna.
 
 ## De tre rikena
 
 - **Leddjur** — tåliga, mycket pansar: trilobiter, havsskorpioner, Anomalocaris. Kitin: mindre skada från skott.
 - **Havsdjur** — snabba, med kalkskal: Pikaia, sjöborrar, pansrade käklösa fiskar, Orthoceras. Simmare: Ledaren kommer längre varje dag.
-- **Mikrovärlden** — en billig svärm som inte behöver syre: bakterier, Chlamydomonas, amöbor, toffeldjur, stromatoliter. Delning: små celler vinner tillbaka en del av förlusterna varje runda.
+- **Mikrovärlden** — en billig svärm som inte behöver syre: bakterier, Chlamydomonas, amöbor, toffeldjur, stromatoliter, foraminiferer med kalkskal och stråldjur som skjuter på avstånd. Delning: små celler vinner tillbaka en del av förlusterna varje runda.
+
+## Kapitel 2: Upp på land
+
+När kapitel 1 är klarat öppnar **Jorden** kapitel 2: silur och devon, för 443–359 miljoner år sedan. De första växterna och djuren lämnar havet.
+
+- **Två världar.** Vatten och land: en fisk kan inte gå och en mångfoting kan inte simma. Kläck en **andra Ledare**, en armé för havet och en för land; de möts vid kusten och vid flodens **vadställen**. När vägen är stängd säger spelet varför och ger en knapp som löser det.
+- **Liv på land.** Varelser som andas luft (mångfotingar, trigonotarbider, Tiktaalik, lavar) grundar **kolonier på land**. Växter på land behöver **Vatten**: bygg **Växtängen** och **Rötter**. Nya ritningar: cellulosa, vatten, klorofyll och hem (samma ring, Mg eller Fe i mitten), ozon.
+- **Dött vatten** kommer i två stötar: först dör revet och det grunda havet förlorar sitt syre, sedan dör havet. Livet måste överleva i tillräckligt många biom, och minst ett av dem på land. Resultatet visar kedjan av orsaker, som forskarna tror att det gick till.
 
 ## Vad spelet lär ut
 
@@ -60,9 +69,9 @@ Spelet följer läroplanen **Lgr22** i kemi och biologi för årskurs 4–7: ato
 
 Välj den på startskärmen och på resultatskärmen; den sparas.
 
-- **Lätt**: 56 dagar före nedisningen, liv behövs i 2 biom, svagare neutrala (× 0,7), fler atomer från början (× 1,5), en jägare, Ledarens senaste drag kan ångras.
-- **Medel**: 42 dagar, 3 biom, två jägare; det senaste draget kan ångras.
-- **Svår**: 42 dagar, 3 biom, starkare neutrala (× 1,2), färre atomer från början (× 0,7), två jägare, ingen ångra.
+- **Lätt**: 56 dagar före nedisningen (kapitel 2: 64 dagar till slutet, första stöten dag 36), liv behövs i 2 biom, svagare neutrala (× 0,7), fler atomer från början (× 1,5), en jägare, Ledarens senaste drag kan ångras.
+- **Medel**: 42 dagar (kapitel 2: 50, första stöten dag 29), 3 biom, två jägare; det senaste draget kan ångras.
+- **Svår**: 42 dagar (kapitel 2: 50, första stöten dag 29), 3 biom, starkare neutrala (× 1,2), färre atomer från början (× 0,7), två jägare, ingen ångra.
 
 ## Spara och offline
 

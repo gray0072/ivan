@@ -65,7 +65,7 @@ Airport economy game in free play, built from an empty field: six countries (Swe
 
 ### kingdoms-of-life
 
-Playable prototype: chapter 1, three kingdoms (Arthropods, Sea Dwellers, Microworld), schematic graphics, no sound yet. An educational turn-based strategy in the style of Heroes of Might and Magic 3 for school grades 4–7: a kingdom of life led through six eras of Earth and their mass extinctions; atoms from the environment become sugar, protein and DNA in the colony's processes, creatures are built from them and evolve adaptations, settle the biomes they can live in and survive the catastrophe that changes those biomes; map finds are molecule blueprints assembled by hand; hex battles where pH and the food chain set the damage; a headless sim with a bot for the balance; playable in English or Russian (Swedish later). Full spec: [`kingdoms-of-life/SPEC.md`](kingdoms-of-life/SPEC.md).
+Playable prototype: chapters 1 and 2 (the Ordovician seas; onto land in the Silurian – Devonian), three kingdoms (Arthropods, Sea Dwellers, Microworld), schematic graphics, soft synthesized sounds. An educational turn-based strategy in the style of Heroes of Might and Magic 3 for school grades 4–7: a kingdom of life led through six eras of Earth and their mass extinctions; atoms from the environment become sugar, protein and DNA in the colony's processes, creatures are built from them and evolve adaptations, settle the biomes they can live in and survive the catastrophe that changes those biomes; map finds are molecule blueprints assembled by hand; hex battles where pH and the food chain set the damage; a headless sim with a bot for the balance; playable in English, Russian or Swedish. Full spec: [`kingdoms-of-life/SPEC.md`](kingdoms-of-life/SPEC.md).
 
 ## Project structure
 
@@ -268,7 +268,7 @@ Playable prototype: chapter 1, three kingdoms (Arthropods, Sea Dwellers, Microwo
 │   ├── manifest.webmanifest  # PWA manifest
 │   ├── sw.js                # offline service worker (tools/sw-build.js)
 │   └── screenshot.png
-├── kingdoms-of-life/       # playable prototype: chapter 1, three kingdoms
+├── kingdoms-of-life/       # playable prototype: chapters 1–2, three kingdoms
 │   ├── SPEC.md, SPEC_RU.md, spec/*.md # the game's own spec (English, *_RU.md copies not kept in sync), split by area
 │   ├── index.html, styles.css, constants.js, game.js # markup with versioned links, styles, tuning, the thin loop
 │   ├── data/                 # atoms, biomes, kingdoms, units, adaptations, skills, processes, buildings, molecules, objects, maps, chapters, atlas, mentors, hints, lang-ru, icons

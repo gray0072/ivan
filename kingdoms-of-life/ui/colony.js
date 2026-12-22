@@ -70,6 +70,7 @@ const ColonyUI = (() => {
     if (go.kind === 'give') return tr(other === 'water' ? 'Give the water creatures to {name}' : 'Give the land creatures to {name}', { name: esc(tr(go.name)) });
     if (go.kind === 'pick') return tr('Send {name}', { name: esc(tr(go.name)) });
     if (go.kind === 'tile' && go.ford) return tr('Go round by the ford');
+    if (go.kind === 'tile' && go.guard) return tr('Beat the guard that blocks the way');
     if (go.kind === 'tile' && go.home) return go.home === 'capital' ? tr('Leave them in the capital') : tr('Leave them in the settlement');
     if (go.kind === 'build' && go.key === 'incubator' && go.realm) return go.realm === 'land' ? tr('A second Leader for the land') : tr('A second Leader for the sea');
     if (go.kind === 'build' && go.unit) return tr('Hire {unit}', { unit: Txt.unit(go.unit) });
@@ -338,6 +339,8 @@ const ColonyUI = (() => {
   function cardHead(col, key, sub) {
     const s = bState(col, key);
     const name = key === 'centre' && !col.capital ? tr('Settlement') : bName(key, s.lvl);
+    // (session 11h: a building not built yet says what it does once, in its Build row, not also under its name)
+    if (sub && !col.b[key] && key !== 'centre' && sub === effect(col, key, 1)) sub = '';
     return '<div class="cHead"><button class="btn small back" data-act="town">← ' + tr('Colony') + '</button>' + bldPic(col, key, 48, s.st !== 'built') +
       '<div><h2>' + name + '</h2>' + (sub ? '<p class="sub">' + sub + '</p>' : '') + '</div></div>';
   }
@@ -503,7 +506,10 @@ const ColonyUI = (() => {
     const r = canHireLeader(col);
     html += '<div class="decide">' + (r.ok ? '<button class="btn primary" data-act="leader">' + tr('Hatch a second Leader') + '</button><span class="cost">' + costHtml(r.cost) + '</span>'
       : '<span class="grey">' + Txt.why(r) + '</span>' + goBtn(r.go)) + '</div>';
-    html += '<p class="grey">' + tr('A new Leader hatches with no army: hire creatures for it here.') + '</p>';
+    // session 11h: once it has hatched, where the new Leader is and how it gets an army (the playtest: a child was stuck)
+    const fresh = G.leaders.find((x) => x !== G.leaders[0] && !x.army.some((s) => s.n > 0));
+    if (fresh && !r.ok) html += '<p class="ok">' + tr('{name} has hatched next to the capital, with no army yet. Walk it into the capital, then tap a stack of the garrison to give it creatures.', { name: esc(tr(fresh.name)) }) + '</p>';
+    else if (r.ok) html += '<p class="grey">' + tr('A new Leader hatches with no army: hire creatures for it here.') + '</p>';
     return html;
   }
 
@@ -556,8 +562,24 @@ const ColonyUI = (() => {
       '<div class="tStock">' + stock + water + '</div>' +
       (G.colonies.length > 1 ? '<button class="btn small" data-act="list">' + tr('Colonies: {n}', { n: G.colonies.length }) + '</button>' : '') + '</div>';
   }
+  // session 11h: chapter 2's goal line asks the land Leader standing in the capital to swap its army for the land
+  // settlers: the town's top line says the same and does it (the water stacks to the garrison, the settlers' stacks to
+  // the army; the capital's other air-breathers stay at home) → { l, u, v } or null
+  function landSwap(col) {
+    if (G.chapter !== 2 || !col.capital || typeof Mentor === 'undefined') return null;
+    const t = Mentor.tutTarget(), sw = t && t.swap, l = sw && G.leaders.find((x) => x.id === sw.l);
+    return l && l.x === col.x && l.y === col.y && col.garrison.some((s) => s.u === sw.u && s.n > 0) ? Object.assign({ leader: l }, sw) : null;
+  }
+  function doLandSwap(col, sw) {
+    const l = sw.leader;
+    for (let i = col.garrison.length - 1; i >= 0; i--) { const s = col.garrison[i]; if (s.u === sw.u && s.n > 0) transfer(col, l, 'toArmy', i); }
+    for (let i = l.army.length - 1; i >= 0; i--) { const s = l.army[i]; if (s.n > 0 && !canLive(s, ['land'])) transfer(col, l, 'toGarrison', i); }
+  }
   function adviceHtml(col, b, plan) {
     if (!col.capital) return settlementTop(col, plan).replace('decide best', 'decide best tAdvice toastClear');
+    const sw = landSwap(col);
+    if (sw) return '<div class="decide best tAdvice toastClear"><span class="lead">' + tr('{name} takes the land settlers: {unit}.', { name: esc(tr(sw.leader.name)), unit: Txt.stack({ u: sw.u, v: sw.v }) }) + '</span>' +
+      '<button class="btn primary" data-act="landSwap">' + tr('Take the land settlers') + '</button></div>';
     // (session 9a: the advice's End day is a plain button that wakes up ARM_MS after the window is drawn, so a double
     // tap on the Hire or Build that stood in its place does not end the day)
     if (b.act === 'endDay') return '<div class="decide best tAdvice toastClear"><span class="lead">' + b.text + '</span><button class="btn endArm" data-act="endDay" data-arm disabled>' + b.btn + '</button></div>';
@@ -600,6 +622,7 @@ const ColonyUI = (() => {
     const actions = Object.assign(troopActions(col), {
       card: (btn) => { Troops.reset(col.id); UI.open('colony', { col, card: btn.dataset.key, back: here }); },
       town: () => UI.open('colony', { col }),
+      landSwap: () => { const sw = landSwap(col); if (sw) doLandSwap(col, sw); refresh(); },
       list: () => UI.open('colony', { col, card: 'list', back: here }),
       col: (btn) => UI.open('colony', { col: colonyById(btn.dataset.id) || capital() }),
       leaderCard: () => { const l = visitor(col); if (l) UI.open('leader', { l, back: here }); },
@@ -660,6 +683,9 @@ const ColonyUI = (() => {
     if (g.kind === 'tile') {
       UI.closeAll();
       const l = selLeader(), t = pathToward(l, g.x, g.y);
+      // (session 11h: the same way tapped again — the goal line's "Cross the river at a ford" — walks it, as a second tap
+      // on the map does; the playtest: the line only drew the path again and again)
+      if (t && !t.toward && l.plan && l.plan.x === t.x && l.plan.y === t.y) { Play.goTo(t.x, t.y); return; }
       Camera.centerOn(g.x, g.y, true);
       if (t) planPath(l, t.x, t.y);
       Render.invalidatePath();

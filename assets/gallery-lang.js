@@ -52,7 +52,7 @@ const GALLERY_LANG = {
     shAlt: 'Sky Hub screenshot',
     shDesc: 'Build an airport from an empty field in one of six countries: a runway, taxiways and domestic, international or low-cost terminals that grow from small to large. Real airlines bring offers; do the tasks by hand, then hire teams and buy systems, from an Airfield to a World hub.',
     klAlt: 'Kingdoms of Life screenshot',
-    klDesc: 'An educational turn-based strategy for kids: life is chemistry. Gather atoms, assemble the molecules of life by hand, raise and evolve creatures, win hex battles where acid dissolves limestone, and spread life into enough seas before the Ordovician glaciation. Three kingdoms; a prototype with chapter 1 of 6.'
+    klDesc: 'An educational turn-based strategy for kids: life is chemistry. Gather atoms, assemble the molecules of life by hand, raise and evolve creatures, win hex battles where acid dissolves limestone, survive the Ordovician glaciation, then lead life onto land before the Devonian dead water. Three kingdoms; chapters 1–2 of 6.'
   },
   ru: {
     name: 'Русский',
@@ -98,7 +98,7 @@ const GALLERY_LANG = {
     shAlt: 'Скриншот Sky Hub',
     shDesc: 'Постройте аэропорт с пустого поля в одной из шести стран: полосу, рулёжки и внутренние, международные или лоукост-терминалы, которые растут от малых до больших. Настоящие авиакомпании приходят с предложениями; сначала всё руками, потом команды и системы — от Аэродрома до Мирового хаба.',
     klAlt: 'Скриншот Kingdoms of Life',
-    klDesc: 'Обучающая пошаговая стратегия для детей: жизнь — это химия. Собирай атомы, строй молекулы жизни своими руками, выращивай и развивай существ, побеждай в боях на шестиугольниках, где кислота растворяет известь, и засели достаточно морей до ордовикского оледенения. Три царства; прототип с главой 1 из 6.'
+    klDesc: 'Обучающая пошаговая стратегия для детей: жизнь — это химия. Собирай атомы, строй молекулы жизни своими руками, выращивай и развивай существ, побеждай в боях на шестиугольниках, где кислота растворяет известь, переживи ордовикское оледенение, а потом выведи жизнь на сушу до девонской мёртвой воды. Три царства; главы 1–2 из 6.'
   },
   sv: {
     name: 'Svenska',
@@ -144,6 +144,6 @@ const GALLERY_LANG = {
     shAlt: 'Skärmbild från Sky Hub',
     shDesc: 'Bygg en flygplats från ett tomt fält i ett av sex länder: banan, taxibanorna och inrikes-, utrikes- eller lågpristerminaler som växer från små till stora. Riktiga flygbolag kommer med erbjudanden; gör först allt för hand, anställ sedan team och köp system, och väx från Flygfält till Världsnav.',
     klAlt: 'Skärmbild från Kingdoms of Life',
-    klDesc: 'En lärorik turordningsstrategi för barn: liv är kemi. Samla atomer, bygg livets molekyler för hand, föd upp och utveckla varelser, vinn strider på sexhörningar där syra löser upp kalk, och sprid livet till tillräckligt många hav före den ordoviciska nedisningen. Tre riken; en prototyp med kapitel 1 av 6.'
+    klDesc: 'En lärorik turordningsstrategi för barn: liv är kemi. Samla atomer, bygg livets molekyler för hand, föd upp och utveckla varelser, vinn strider på sexhörningar där syra löser upp kalk, överlev den ordoviciska nedisningen och led livet upp på land före det devoniska döda vattnet. Tre riken; kapitel 1–2 av 6.'
   }
 };

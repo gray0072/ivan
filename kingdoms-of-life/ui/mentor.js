@@ -60,7 +60,8 @@ const Mentor = (() => {
       id: 'hint:' + hid,
       html: bubble(greet + '<p>' + text(hid, extra) + '</p>'),
       btns: go && H.btn ? '<button class="btn go" data-act="go">' + tr(H.btn) + ' →</button>' : '',
-      actions: { go: () => go() },
+      // (session 11h: a hint whose button was tapped was read: it does not come back the next day)
+      actions: { go: () => { if (G) G.hints[hid] = true; go(); } },
       onShow: () => { shownAt = performance.now(); },
       onHide: (keep) => {
         if (keep) return;
@@ -202,8 +203,8 @@ const Mentor = (() => {
       const r = canEvolve(p.tier, p.v), unit = Txt.stack({ u: p.u, v: p.v });
       const go = () => UI.open('evolve', { tier: p.tier, back: { name: 'colony', data: { col: cap } } });
       // (DNA still short: the line says how much the Gene Vault has made, and waits)
-      if (!r.ok && r.missing && r.missing.dna && r.cost) return { text: tr('Open {unit} in the Evolution: {have} of {n} DNA', { unit, have: Math.floor(G.stock.dna), n: r.cost.dna }), go };
-      return { text: tr('Open {unit} in the Evolution', { unit }), dom: '#townBtn', go, act: { evolve: p.tier, kind: p.v } };
+      if (!r.ok && r.missing && r.missing.dna && r.cost) return { text: tr('Open {unit} in the Evolution: {have} of {n} DNA', { unit, have: Math.floor(G.stock.dna), n: r.cost.dna }), go, evo: { tier: p.tier, kind: p.v } };
+      return { text: tr('Open {unit} in the Evolution', { unit }), dom: '#townBtn', go, act: { evolve: p.tier, kind: p.v }, evo: { tier: p.tier, kind: p.v } };
     }
     return { text, dom: '#townBtn', go: () => ColonyUI.go({ kind: 'build', key }), act: { hire: p.tier, v: p.v, to } };
   }
@@ -289,6 +290,8 @@ const Mentor = (() => {
         const g = G.neutrals.filter((n) => !n.hunter && !n.boss && d(n) < me && findPath(l, n.x, n.y)).sort((a, b) => d(a) - d(b))[0];
         if (g) return { text: tr('Beat the guard that blocks the way'), tile: tileOf(g), go: () => UI.open('neutral', { n: g }) };
       }
+      // (session 11h: "Go home" points at a colony, which has no object card: the Leader walks there and its town opens)
+      if (G.colonies.includes(obj)) return { text: text || tr(st.text), tile: tileOf(to), go: () => Play.goTo(obj.x, obj.y) };
       return { text: text || tr(st.text), tile: tileOf(to), go: () => { UI.open('object', { obj }); } };
     };
     const asm = (mol) => ({ text: tr(st.text), dom: '#bpBtn', go: () => (canAssemble(mol).ok ? UI.open('blueprint', { mol }) : UI.open('book')) });
@@ -357,7 +360,9 @@ const Mentor = (() => {
       if (bad || plan.army < SETTLE_MIN + 1) {
         // (settlers lost in a battle on the way: hire more first)
         if (atHome && !bad && plan.army + plan.garrison < SETTLE_MIN + 1) return nestWay(plan, tr('Hire {n} settlers for the land: {unit}', { n: SETTLE_MIN + 1 - plan.army - plan.garrison, unit: Txt.stack({ u: plan.u, v: plan.v }) }));
-        if (atHome) return town(tr('Leave the water creatures in the capital and take the land settlers'), () => UI.open('colony', { col: cap }));
+        // (session 11h: the town's top line offers the swap as one button — `swap`, ui/colony.js — the playtest: a child
+        // did not find the garrison's "Tap a stack to move it.")
+        if (atHome) return Object.assign(town(tr('Leave the water creatures in the capital and take the land settlers'), () => UI.open('colony', { col: cap })), { swap: { l: l.id, u: plan.u, v: plan.v } });
         return walk(cap, tr('Go home: the land settlers wait in the capital'));
       }
       // the site's guard is stronger than the army: more land creatures first (hired at home: they join the Leader)
