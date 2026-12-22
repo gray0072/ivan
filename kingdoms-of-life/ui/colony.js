@@ -24,7 +24,11 @@
 // Incubator → hatch a second Leader.
 // A Go of a refusal runs ColonyUI.go: a tile (the path is drawn and the map shows it), a building (its card), a
 // blueprint (the assembly screen, back to where it came from), the Exchange (its card), the Leader card, the Blueprint
-// Book, End day, a Nest's Evolution, a colony's screen, the survival list. Used by game.js, ui/cards.js, ui/hud.js,
+// Book, End day, a Nest's Evolution, a colony's screen, the survival list.
+// Session 11c (chapter 2, land chemistry): the Plant Meadow (its level 3, the Archaeopteris Grove) and Roots among the
+// Resources; a land colony shows its Water a day in the top strip, a Meadow capped by the Water says so on its tile
+// ("low 💧") and its card ("makes 2 of 4: short of Water" with the way: Roots, or the water blueprint); a settlement
+// whose life is safe gets that line as its advice. Used by game.js, ui/cards.js, ui/hud.js,
 // ui/blueprints.js, ui/assembly.js and ui/mentor.js.
 
 const ColonyUI = (() => {
@@ -51,7 +55,7 @@ const ColonyUI = (() => {
   const domePic = (col, size) => pic((c, s) => Art.colony(col, c, s / 2, s / 2 + 3, s * 0.95, color()), size);
   const nestUnitId = (t) => nestUnit(t, nestV[t]).u;
   const bldPic = (col, key, size, dim) => pic((c, s) => Art.building(key, c, s / 2, s / 2, s * 0.98,
-    { color: color(), capital: col.capital, unit: BUILDINGS[key].tier ? nestUnitId(BUILDINGS[key].tier) : null, dim }), size);
+    { color: color(), capital: col.capital, unit: BUILDINGS[key].tier ? nestUnitId(BUILDINGS[key].tier) : null, dim, lvl: col.b[key] || 0 }), size);
 
   // a Go button for a refusal's way out (nothing when there is none)
   function goBtn(go, label) {
@@ -82,16 +86,20 @@ const ColonyUI = (() => {
     const B = BUILDINGS[key];
     if (key === 'centre') return tr(B.text, { c: CENTRE_C[lvl - 1] });
     if (key === 'wall') return tr(B.text, { n: WALL_DEF });
+    if (key === 'roots') return tr(B.text, { n: ROOTS_WATER[lvl - 1] });
     if (B.process) {
       const save = col.b[key];
       col.b[key] = lvl;
       const n = processCap(col, key);
       col.b[key] = save;
-      return tr(B.text, { n });
+      // session 11c: a level with its own text (the Archaeopteris Grove)
+      const P = PROCESSES[B.process], lt = B.levelText && B.levelText[lvl];
+      return tr(lt || B.text, { n, c: P.litterC ? P.litterC[lvl - 1] : 0 });
     }
     return tr(B.text);
   }
-  const bName = (key, lvl) => Txt.building(key) + (BUILDINGS[key].levels.length > 1 && lvl ? ' ' + lvl : '');
+  // (session 11c: a level with its own name — the Archaeopteris Grove — is named without a number)
+  const bName = (key, lvl) => (BUILDINGS[key].levelNames && BUILDINGS[key].levelNames[lvl] ? esc(tr(BUILDINGS[key].levelNames[lvl])) : Txt.building(key) + (BUILDINGS[key].levels.length > 1 && lvl ? ' ' + lvl : ''));
 
   // ── the best action now ──
   function best(col, plan) {
@@ -191,7 +199,7 @@ const ColonyUI = (() => {
 
   // ── the buildings of the town and their states ──
   const AREAS = [
-    { id: 'res', title: 'Resources', keys: ['garden', 'ventBacteria', 'protein', 'genes', 'exchange'] },
+    { id: 'res', title: 'Resources', keys: ['garden', 'meadow', 'ventBacteria', 'protein', 'genes', 'roots', 'exchange'] },
     { id: 'ctr', title: 'Centre', keys: ['centre', 'incubator', 'wall'] },
     { id: 'crt', title: 'Creatures', keys: ['nest1', 'nest2', 'nest3', 'nest4', 'nest5'] }
   ];
@@ -200,6 +208,10 @@ const ColonyUI = (() => {
     const B = BUILDINGS[key];
     if (key === 'centre') return true;
     if (col.capital ? B.onlySettlement : (!B.settlement || (B.tier && B.tier > 2))) return false;
+    // session 11c: a building of another chapter's chemistry has no spot (the Meadow and Roots only in chapter 2), Roots
+    // only in a land colony
+    if (B.opens.mol && !bookMolecules().includes(B.opens.mol)) return false;
+    if (B.land && !isLandColony(col)) return false;
     return !B.process || processFits(B.process, col);
   }
   // → { st: 'built' | 'can' | 'wait' | 'locked', lvl, r (canBuild), up (a next level can be built now) }
@@ -218,6 +230,8 @@ const ColonyUI = (() => {
       if (B.process) {
         const e = plan.list.find((x) => x.col === col && x.key === key), P = PROCESSES[B.process];
         if (!e) return '<span class="grey">' + tr('idle') + '</span>';
+        // session 11c: capped by the land colony's Water
+        if (e.dry && !e.short.length) return '<span class="warn">+' + e.made + '&nbsp;' + Txt.molIcon(P.makes) + ' <span class="nowrap">' + tr('low {atoms}', { atoms: '💧' }) + '</span></span>';
         // short of an atom: the tile says which (its card has the way out), never a bare "+0"
         if (e.short.length) {
           const atoms = e.short.map((a) => Txt.atom(a)).join('');
@@ -229,6 +243,7 @@ const ColonyUI = (() => {
       if (key === 'exchange') return tr('Trade');
       if (key === 'incubator') return G.leaders.length >= LEADERS_MAX ? '<span class="grey">' + tr('{n} Leaders', { n: G.leaders.length }) + '</span>' : tr('A Leader');
       if (key === 'wall') return tr('+{n} Defence', { n: WALL_DEF });
+      if (key === 'roots') return '+' + ROOTS_WATER[s.lvl - 1] + '&nbsp;💧';
       return '';
     }
     if (s.st === 'can' || s.st === 'wait') return costHtml(s.r.cost || buildCost(col, key));
@@ -256,6 +271,38 @@ const ColonyUI = (() => {
       html += '<div class="area a-' + a.id + '"><h4>' + tr(a.title) + '</h4><div class="blds n' + keys.length + '">' + keys.map((k) => bldBtn(col, k, plan)).join('') + '</div></div>';
     }
     return html + '</div>';
+  }
+
+  // ── session 11c: Water on land ──
+  // the way out of a Meadow short of Water: Roots (or their next level), or the water blueprint that opens them
+  function dryWay(col) {
+    const r = canBuild(col, 'roots');
+    if (r.ok || r.missing || r.today) return { go: { kind: 'build', key: 'roots' }, text: col.b.roots ? tr('Raise the Roots.') : tr('Build Roots.') };
+    if (r.lock && r.go) return { go: r.go, text: Txt.why(r) };
+    return { go: null, text: Txt.why(r) };
+  }
+  // "Plant Meadow makes 2 of 4: short of Water. Build Roots." with its button
+  function dryHtml(col, e) {
+    const w = dryWay(col);
+    return '<div class="decide best warn"><span class="lead warn">' + tr('{b} makes {n} of {cap}: short of Water.', { b: bName(e.key, col.b[e.key]), n: e.made, cap: e.full }) + ' ' + w.text + '</span>' + (w.go ? goBtn(w.go) : '') + '</div>';
+  }
+  // the Roots' card: what they give, the colony's Water part by part, the Meadow it feeds
+  function rootsCard(col, plan) {
+    const s = bState(col, 'roots'), w = colonyWater(col);
+    let html = cardHead(col, 'roots', s.lvl ? '+' + ROOTS_WATER[s.lvl - 1] + ' 💧 ' + tr('a day') : effect(col, 'roots', 1));
+    const e = plan.list.find((x) => x.col === col && x.dry);
+    if (e) html += '<p class="warn">' + tr('{b} makes {n} of {cap}: short of Water.', { b: bName(e.key, col.b[e.key]), n: e.made, cap: e.full }) + '</p>';
+    html += buildRow(col, 'roots');
+    if (w) html += '<p class="grey">' + waterParts(col, w) + '</p>';
+    html += '<p class="fact">' + tr('Roots and the fungus threads around them pull water out of the ground. Roots also break rock: that is how soil begins.') + '</p>';
+    return html;
+  }
+  // "Water 8 a day: First Forest 4, water near +4"
+  function waterParts(col, w) {
+    const parts = [tr('{biome} {n}', { biome: Txt.biome(biomeAt(col.x, col.y)), n: w.biome })];
+    if (w.near) parts.push(tr('water near +{n}', { n: w.near }));
+    if (w.roots) parts.push(tr('Roots +{n}', { n: w.roots }));
+    return tr('Water {n} a day: {parts}.', { n: w.n, parts: parts.join(', ') });
   }
 
   // ── the garrison and the visiting Leader ──
@@ -311,10 +358,14 @@ const ColonyUI = (() => {
     if (lvl && e && e.short.length) {
       const way = wayToAtom(e.short[0], col);
       html += '<div class="decide best warn"><span class="lead warn">' + shortText(e) + ' ' + Txt.why(way) + '</span>' + goBtn(way.go) + '</div>';
-    }
+    } else if (lvl && e && e.dry) html += dryHtml(col, e);
     html += buildRow(col, key);
     html += '<h3>' + tr(P.name) + '</h3><p>' + Txt.reaction(B.process) + '</p>';
-    if (lvl) html += '<p class="grey">' + tr('Makes up to {n} a day; takes {atoms} for each.', { n: e ? e.cap : processCap(col, key), atoms: Txt.atoms(P.from) }) + '</p>';
+    if (lvl) html += '<p class="grey">' + tr('Makes up to {n} a day; takes {atoms} for each.', { n: e ? (e.full || e.cap) : processCap(col, key), atoms: Txt.atoms(P.from) }) + '</p>';
+    // session 11c: the Water of a land colony, part by part
+    const w = P.water ? colonyWater(col) : null;
+    if (w) html += '<p class="grey">' + waterParts(col, w) + '</p>';
+    if (P.water) html += '<p class="fact">' + tr('Plants on land take water from the ground: each Sugar needs 1 Water. In the sea the water is free.') + '</p>';
     return html;
   }
 
@@ -393,7 +444,7 @@ const ColonyUI = (() => {
     const sub = (col.capital ? tr('+{n} C a day', { n: CENTRE_C[s.lvl - 1] }) : tr('+{n} C a day', { n: SETTLE_C })) + ' · ' +
       (col.builtDay === G.day ? tr('built today: the next one tomorrow') : tr('one building a day'));
     let html = cardHead(col, 'centre', sub);
-    if (!col.capital) html += settlementTop(col);
+    if (!col.capital) html += settlementTop(col, plan);
     else html += buildRow(col, 'centre');
     html += '<div class="hall">';
     for (const a of AREAS) {
@@ -470,9 +521,12 @@ const ColonyUI = (() => {
   }
 
   // ── a settlement: will it live through the catastrophe (its advice line) ──
-  function settlementTop(col) {
+  function settlementTop(col, plan) {
     const f = colonyFate(col), cat = tr(chapterData().cat.name).toLowerCase();
     if (G.after) return '<div class="decide best"><span class="lead">' + tr('{n} creatures live here.', { n: f.n }) + '</span></div>';
+    // session 11c: its life is safe and its Meadow is short of Water: that is the line
+    const dry = f.survives && plan && plan.list.find((x) => x.col === col && x.dry);
+    if (dry) return dryHtml(col, dry);
     if (f.survives) return '<div class="decide best"><span class="lead ok">✓ ' + tr('Will live through the {cat}: {n} creatures can live in {c}.', { cat, n: f.n, c: Txt.cond(f.cond) }) + '</span></div>';
     if (f.cond === null) return '<div class="decide best warn"><span class="lead warn">' + tr('The {biome} vanishes in the {cat}: nobody survives here. Settle a biome that stays too.', { biome: Txt.biome(f.biome), cat }) + '</span>' + goBtn({ kind: 'survival' }, tr('Will survive')) + '</div>';
     const w = wayToLive(f.cond);
@@ -486,13 +540,16 @@ const ColonyUI = (() => {
     const stock = STOCK_ATOMS.map((a) => '<span class="st">' + Txt.atom(a) + '<b>' + fmtNum(G.stock[a]) + '</b></span>').join('') +
       mols.map((k) => '<span class="st"><span class="ico">' + Txt.molIcon(k) + '</span><b>' + fmtNum(G.stock[k]) + '</b></span>').join('') +
       '<span class="st"><b>O<sub>2</sub>&nbsp;' + fmtDec(G.o2) + '&nbsp;%</b></span>';
+    // session 11c: a land colony's Water a day
+    const w = colonyWater(col);
+    const water = w ? '<span class="st" title="' + esc(tr('Water a day')) + '"><span class="ico">💧</span><b>' + w.n + '</b></span>' : '';
     return '<div class="tTop toastClear">' + domePic(col, 36) + '<div class="tName"><h2>' + (col.capital ? tr('Capital') : tr('Settlement')) + '</h2><small>' + Txt.biome(biomeAt(col.x, col.y)) +
       (!col.capital && condAt(col.x, col.y) && condAt(col.x, col.y).length ? ' ' + Txt.cond(condAt(col.x, col.y)) : '') + '</small></div>' +
-      '<div class="tStock">' + stock + '</div>' +
+      '<div class="tStock">' + stock + water + '</div>' +
       (G.colonies.length > 1 ? '<button class="btn small" data-act="list">' + tr('Colonies: {n}', { n: G.colonies.length }) + '</button>' : '') + '</div>';
   }
-  function adviceHtml(col, b) {
-    if (!col.capital) return settlementTop(col).replace('decide best', 'decide best tAdvice toastClear');
+  function adviceHtml(col, b, plan) {
+    if (!col.capital) return settlementTop(col, plan).replace('decide best', 'decide best tAdvice toastClear');
     // (session 9a: the advice's End day is a plain button that wakes up ARM_MS after the window is drawn, so a double
     // tap on the Hire or Build that stood in its place does not end the day)
     if (b.act === 'endDay') return '<div class="decide best tAdvice toastClear"><span class="lead">' + b.text + '</span><button class="btn endArm" data-act="endDay" data-arm disabled>' + b.btn + '</button></div>';
@@ -517,11 +574,12 @@ const ColonyUI = (() => {
       else if (card === 'exchange') html += exchangeCard(col);
       else if (card === 'incubator') html += incubatorCard(col);
       else if (card === 'wall') html += wallCard(col);
+      else if (card === 'roots') html += rootsCard(col, plan);
       else if (BUILDINGS[card] && BUILDINGS[card].tier) html += nestCard(col, card);
       else if (BUILDINGS[card] && BUILDINGS[card].process) html += processCard(col, card, plan);
       html += '</div>';
     } else {
-      html += adviceHtml(col, b);
+      html += adviceHtml(col, b, plan);
       const dlg = Troops.dialog(col.id);
       const l = visitor(col);
       html += '<div class="tMain">' + (dlg && l ? Troops.dialogHtml(col.id, (side) => (side === 'army' ? l.army : col.garrison), { army: esc(tr(l.name)), garrison: tr('Garrison') }) : scene(col, plan)) + '</div>';

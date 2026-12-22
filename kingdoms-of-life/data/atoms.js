@@ -17,7 +17,15 @@ const ATOMS = {
   P: { name: 'Phosphorus', color: '#ff9800', text: '#222222', valence: 5, stored: true,
     fact: 'The sea has little phosphorus, so there is more life where currents bring it.' },
   S: { name: 'Sulfur', color: '#fdd835', text: '#222222', valence: 2, stored: false,
-    fact: 'Black smokers breathe out hydrogen sulfide, H₂S.' }
+    fact: 'Black smokers breathe out hydrogen sulfide, H₂S.' },
+  // session 11c, chapter 2: single metal atoms placed by hand in the centre of a ready molecule (chlorophyll, haem) or
+  // holding phosphates together (bone mineral); never stored
+  Mg: { name: 'Magnesium', color: '#43a047', text: '#ffffff', valence: 2, stored: false,
+    fact: 'A magnesium atom sits in the centre of every chlorophyll: it is why plants can catch light.' },
+  Fe: { name: 'Iron', color: '#b5532f', text: '#ffffff', valence: 2, stored: false,
+    fact: 'An iron atom sits in the centre of haem: it holds the oxygen in your blood.' },
+  Ca: { name: 'Calcium', color: '#ece6d2', text: '#222222', valence: 2, stored: false,
+    fact: 'Calcium makes bones, teeth and shells hard.' }
 };
 // the atoms of the stock, in the HUD's order
 const STOCK_ATOMS = ['C', 'N', 'P'];

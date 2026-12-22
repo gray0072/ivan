@@ -478,9 +478,11 @@ function endBattle() {
       const share = SNOW_SHARE * (res.decomposers ? DECOMPOSER_SNOW_MULT : 1);
       const snow = { C: Math.round(share * protein * (from.C || 0)), N: Math.round(share * protein * (from.N || 0)) };
       if (snow.C + snow.N > 0) {
-        const here = objectAt(B.x, B.y);
-        if (here && here.t === 'snow') { here.C += snow.C; here.N += snow.N; } else if (!here) G.objects.push({ id: 'snowB' + G.stats.battles, t: 'snow', C: snow.C, N: snow.N, x: B.x, y: B.y });
+        // session 11c: on a land tile the remains become Humus (the same share), in the sea Marine Snow
+        const here = objectAt(B.x, B.y), kind = (condAt(B.x, B.y) || []).includes('land') ? 'humus' : 'snow';
+        if (here && here.t === kind) { here.C += snow.C; here.N += snow.N; } else if (!here) G.objects.push({ id: (kind === 'humus' ? 'humB' : 'snowB') + G.stats.battles, t: kind, C: snow.C, N: snow.N, x: B.x, y: B.y });
         res.snow = snow;
+        if (kind === 'humus') res.humus = true;
       }
     } else {
       // the neutral stays with its survivors

@@ -73,6 +73,14 @@ var Art = typeof Art !== 'undefined' ? Art : {};
         circle(ctx, x + Math.cos(a) * r, y + Math.sin(a) * r * 0.8, s * (0.045 + 0.015 * (i % 2)), 'rgba(255,255,255,0.95)', 'rgba(60,80,100,0.6)', 1);
       }
     },
+    // session 11c: Humus, the Marine Snow of the land — a mound of dark soil with a fallen leaf and a few crumbs
+    humus(o, ctx, x, y, s) {
+      ctx.fillStyle = '#5b4030'; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.035);
+      ctx.beginPath(); ctx.ellipse(x, y + s * 0.06, s * 0.3, s * 0.17, 0, Math.PI, 0); ctx.lineTo(x + s * 0.3, y + s * 0.1); ctx.lineTo(x - s * 0.3, y + s * 0.1); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#8bc34a';
+      ctx.beginPath(); ctx.ellipse(x + s * 0.04, y - s * 0.08, s * 0.13, s * 0.05, -0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      for (const [dx, dy] of [[-0.17, 0.02], [-0.05, 0.05], [0.16, 0.03]]) circle(ctx, x + dx * s, y + dy * s, s * 0.03, '#c8a47e');
+    },
     fossil(o, ctx, x, y, s) {
       // a stone disc with a trilobite imprint
       circle(ctx, x, y, s * 0.3, '#c9bfa8', OUT, Math.max(1, s * 0.04));

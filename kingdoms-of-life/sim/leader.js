@@ -70,7 +70,8 @@ function visit(leader, obj) {
     G.stats.blueprints = (G.stats.blueprints || 0) + 1;
     res = { stop: true, kind: 'blueprint', mol: obj.mol };
     GameEvents.emit('blueprint', { mol: obj.mol, leader });
-  } else if (obj.t === 'snow') {
+  } else if (obj.t === 'snow' || obj.t === 'humus') {
+    // session 11c: Humus, the Marine Snow of the land, is gathered the same way (`humus` says which);
     // session 11d: on land a pile near a Prototaxites in a land colony's garrison gives more (`humusDouble`, sim/traits.js)
     const k = typeof humusMult === 'function' ? humusMult(obj.x, obj.y) : 1;
     const gain = { C: (obj.C || 0) * k, N: (obj.N || 0) * k };
@@ -78,6 +79,7 @@ function visit(leader, obj) {
     G.objects.splice(G.objects.indexOf(obj), 1);
     G.stats.snow = (G.stats.snow || 0) + 1;
     res = { stop: true, kind: 'snow', gain, mult: k };
+    if (obj.t === 'humus') res.humus = true;
   } else if (obj.t === 'fossil') {
     if (!obj.used.includes(leader.id)) {
       obj.used.push(leader.id);

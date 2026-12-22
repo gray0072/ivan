@@ -51,6 +51,8 @@ const CHAPTERS = {
     K: { easy: 2, medium: 3, hard: 3 }, needLand: 1,
     o2Start: 15,
     o2Need: { 4: 16, 5: 17 },
+    // session 11c: the CO₂ bar of the air card, in times today's air (spec/chapter2.md › 7.4: only shown, no rule)
+    co2Start: 10,
     boss: 'greatDunkleosteus',
     hunters: [{ u: 'stethacanthus', n: 5 }, { u: 'centipede', n: 10 }, { u: 'climatius', n: 20 }, { u: 'trigonotarbid', n: 6, notFor: ['micro'] }],
     kingdoms: ['arthropods', 'sea', 'micro'],

@@ -33,7 +33,9 @@
 // session 11a (c11-*, EN RU SV, 873 × 393 and 740 × 360, by real taps): the Earth screen with chapter 2 open, its start
 // card with the legacy, the map of chapter 2 at the start, a walk to the River Silt, the whole map, the River's card;
 // session 11b (r11-*, the playtest of the realm rule by real taps, each kingdom, 873 × 393 and 740 × 360): a refusal, its
-// one button tapped, a mixed army's refusal and its fix, the Leader cards (mixed, two side by side), a Nest card;
+// one button tapped, a mixed army's refusal and its fix, the Leader cards (mixed, two side by side), a Nest card; session 11c
+// (w11-*, EN RU SV, 873 × 393 and 740 × 360, by real taps): the Plant Meadow, a land colony short of Water, Roots, the
+// Water blueprint, chlorophyll finished by taps, lignin, ozone, the air card with the CO₂ bar, Humus;
 // session 11d (d11-*, EN RU SV, 873 × 393 and 740 × 360, by real taps): a land battle with its trunks, the crushing bite,
 // the web of threads, a battle in the shallows, the Master of the Era's card, the soil bacteria's N, Humus × 2, the
 // atlas of chapter 2's silhouettes. A steps
@@ -801,6 +803,62 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
       await snap('r11-meet-' + t);
       await ev(`(() => { UI.closeAll(); UI.open('colony', { col: capital(), card: 'nest2' }); return true; })()`);
       await snap('r11-nest-' + t);
+    }
+  }
+  // session 11c (w11-*, EN RU SV, 873 × 393 and 740 × 360, by real taps): chemistry on land — the capital's Plant Meadow
+  // card and its Build tapped, the capital's Resources with it; a land colony in the First Forest: Meadow 2 short of
+  // Water (the Water line, the way out "Assemble"), Roots' card, "Assemble" tapped → the Water blueprint (the mentor's
+  // gift) finished by taps on its balls, Roots built by a tap, the Meadow with its Water parts, the colony's town;
+  // chlorophyll (its ring and tail ready) finished by two taps on Mg, lignin's ready ring, ozone in Advanced (its
+  // charges); the O₂ chip tapped → the air card with the CO₂ bar (and its bottom); the Humus card
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      await ev(`(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); Settings.set('hints', false); I18N.set('${lang}'); Play.newGame('arthropods', 'medium', 2); UI.closeAll(); UI.clearToasts();
+        G.bp.known.push('cellulose'); G.bp.assembled.push('cellulose'); G.stock.sugar = 80; G.stock.C = 200; HUD.update(); UI.open('colony', { col: capital(), card: 'meadow' }); return true; })()`);
+      await snap('w11-meadow-card-' + t);
+      await tapAt('#win [data-act=build]');
+      if (!(await ev0('capital().b.meadow === 1'))) log('ERROR ' + t + ': the Meadow was not built by the tap');
+      await snap('w11-meadow-built-' + t);
+      await ev(`(() => { UI.closeAll(); UI.open('colony', { col: capital() }); return true; })()`);
+      await snap('w11-capital-' + t);
+      await ev(`(() => { UI.closeAll(); const l = selLeader(), s = objectById('siteForest1'); l.army = [makeStack('pneumodesmus', 9)]; l.x = s.x; l.y = s.y; G.stock.sugar = 80; G.stock.C = 300;
+        const r = settle(l, [{ i: 0, n: 8 }]); if (!r.ok) return 'EXC settle: ' + r.why; r.colony.b.meadow = 2; UI.open('colony', { col: r.colony, card: 'meadow' }); return true; })()`);
+      await snap('w11-dry-' + t);
+      await ev(`(() => { UI.open('colony', { col: G.colonies[1], card: 'roots' }); return true; })()`);
+      await snap('w11-roots-card-' + t);
+      await tapAt('#win [data-act=go]');
+      if (await ev0('UI.name') !== 'blueprint') log('ERROR ' + t + ': Assemble did not open the blueprint: ' + await ev0('UI.name'));
+      await snap('w11-asm-water-' + t);
+      for (const a of ['O', 'O', 'H', 'H']) await tapAt('#win .piece[data-piece=' + a + ']');
+      if (!(await ev0('G.bp.assembled.includes("water")'))) log('ERROR ' + t + ': the Water blueprint was not finished by the taps');
+      await ev(`(() => { UI.open('colony', { col: G.colonies[1], card: 'roots' }); return true; })()`);
+      await tapAt('#win [data-act=build]');
+      if (!(await ev0('G.colonies[1].b.roots === 1'))) log('ERROR ' + t + ': Roots were not built by the tap');
+      await ev(`(() => { UI.open('colony', { col: G.colonies[1], card: 'meadow' }); return true; })()`);
+      await snap('w11-watered-' + t);
+      await ev(`(() => { UI.closeAll(); UI.open('colony', { col: G.colonies[1] }); return true; })()`);
+      await snap('w11-landtown-' + t);
+      await ev(`(() => { UI.closeAll(); Settings.set('science', 'basic'); G.bp.known.push('chlorophyll'); G.stock.N = 50; HUD.update(); UI.open('blueprint', { mol: 'chlorophyll' }); return true; })()`);
+      await snap('w11-asm-chl-' + t);
+      await tapAt('#win .piece[data-piece=Mg]');
+      await tapAt('#win .piece[data-piece=Mg]');
+      if (!(await ev0('G.bp.assembled.includes("chlorophyll")'))) log('ERROR ' + t + ': chlorophyll was not finished by the taps');
+      await snap('w11-asm-chl-done-' + t);
+      await ev(`(() => { UI.open('blueprint', { mol: 'lignin' }); return true; })()`);
+      await snap('w11-asm-lig-' + t);
+      await ev(`(() => { Settings.set('science', 'advanced'); UI.open('blueprint', { mol: 'ozone' }); return true; })()`);
+      await snap('w11-asm-ozone-' + t);
+      await ev(`(() => { Settings.set('science', 'basic'); UI.closeAll(); return true; })()`);
+      await tapAt('#cO2');
+      if (await ev0('UI.name') !== 'air') log('ERROR ' + t + ': the O2 chip did not open the air card: ' + await ev0('UI.name'));
+      await snap('w11-air-' + t);
+      await ev(`(() => { const b = document.querySelector('#win .tCard') || document.querySelector('#win .body'); if (b) b.scrollTop = 4000; return true; })()`);
+      await snap('w11-air-bottom-' + t);
+      await ev(`(() => { UI.closeAll(); UI.open('object', { obj: objectById('hum1') }); return true; })()`);
+      await snap('w11-humus-' + t);
+      await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
     }
   }
   // session 11d (d11-*, EN RU SV, 873 × 393 and 740 × 360, by real taps; spec/chapter2.md › 14 "11d as built"): a land

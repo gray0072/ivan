@@ -519,7 +519,7 @@ UI.views.battleResult = ({ res, quick }) => {
     '<tr><td>' + (res.won ? tr('Beaten') : tr('They lost')) + '</td><td>' + lost(res.losses.n) + '</td></tr>';
   if (res.revived) html += '<tr><td>' + tr('Came back') + '</td><td class="ok">' + tr('{n} revived by Hydrogen peroxide', { n: res.revived }) + '</td></tr>';
   if (res.exp) html += '<tr><td>' + tr('Experience') + '</td><td class="ok">+' + res.exp + (res.level ? ' · ' + tr('a new level!') : '') + '</td></tr>';
-  if (res.snow) html += '<tr><td>' + tr('Marine Snow') + '</td><td>' + Txt.atoms(res.snow) + ' · ' + tr('sank here: gather it') +
+  if (res.snow) html += '<tr><td>' + (res.humus ? tr('Humus') : tr('Marine Snow')) + '</td><td>' + Txt.atoms(res.snow) + ' · ' + tr('sank here: gather it') +
     (res.decomposers ? ' · <span class="ok">' + tr('your bacteria broke it down: × {x}', { x: fmtDec(DECOMPOSER_SNOW_MULT) }) + '</span>' : '') + '</td></tr>';
   html += '</tbody></table>';
   const fact = res.learned.ph ? BATTLE_FACTS[res.learned.ph] : res.learned.virus ? BATTLE_FACTS.virus : res.learned.food ? BATTLE_FACTS.food :

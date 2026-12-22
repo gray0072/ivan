@@ -214,7 +214,7 @@ for (const ch of Object.keys(D.CHAPTERS)) {
 // the map as letters, with the capital (@), objects (s source, b blueprint, * site, L lair, ~ current, o whirlpool,
 // + snow/fossil/spring) and neutrals (N) over the biome letters
 function printMap(m, tag, byId) {
-  const SYM = { source: 's', blueprint: 'b', site: '*', lair: 'L', current: '~', whirlpool: 'o', snow: '+', fossil: '+', spring: '+', carcass: 'c', dwelling: 'd', tidepool: 't', lookout: 'k' };
+  const SYM = { source: 's', blueprint: 'b', site: '*', lair: 'L', current: '~', whirlpool: 'o', snow: '+', humus: '+', fossil: '+', spring: '+', carcass: 'c', dwelling: 'd', tidepool: 't', lookout: 'k' };
   const grid = m.rows.map((r) => r.split(''));
   for (const o of Object.values(byId)) grid[o.y][o.x] = SYM[o.t] || '?';
   for (const n of m.neutrals) grid[n.y][n.x] = 'N';

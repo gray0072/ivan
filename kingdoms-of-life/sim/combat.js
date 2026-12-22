@@ -31,7 +31,9 @@ function leaderBattle(l) {
     att: leaderStat(l, 'att') + skillValue(l, 'anatomy'), def: leaderStat(l, 'def') + skillValue(l, 'immunity'),
     ins: leaderStat(l, 'ins') + skillValue(l, 'instinct'),
     body: leaderBonus(l, 'body'), acid1: !!leaderBonus(l, 'firstRoundAcid'), speed1: leaderBonus(l, 'firstRoundSpeed'),
-    revive: leaderBonus(l, 'revive'), insSugar: leaderBonus(l, 'instinctSugar')
+    revive: leaderBonus(l, 'revive'), insSugar: leaderBonus(l, 'instinctSugar'),
+    // session 11c: the conditions its molecules forgive (haem ◌, urea ☀) and ozone's Defence on land
+    tol: leaderTolerates(l), landDef: leaderBonus(l, 'landDef')
   };
 }
 
@@ -49,8 +51,10 @@ function battleStack(st, side, id, lead, cond, src) {
     if (ad.hidden && !traits.includes('camouflage')) traits.push('camouflage');
   }
   if (lead) { att += lead.att; def += lead.def; if (lead.body) body = lead.body; }
-  const notol = !canLive(st, cond && cond.filter((c) => !CONDITIONS[c] || !CONDITIONS[c].realm));
+  const forgive = (lead && lead.tol) || [];
+  const notol = !canLive(st, cond && cond.filter((c) => (!CONDITIONS[c] || !CONDITIONS[c].realm) && !forgive.includes(c)));
   if (notol) { speed += NOTOL_SPEED; def += NOTOL_DEF; }
+  if (lead && lead.landDef && cond && cond.includes('land')) def += lead.landDef;
   if (u.speed > 0) speed = Math.max(1, speed); else speed = 0;
   return {
     id, side, u: st.u, v: st.v || null, n: st.n, n0: st.n, hurt: st.hurt || 0, c: 0, r: 0, src,

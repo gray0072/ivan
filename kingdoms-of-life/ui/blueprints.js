@@ -31,14 +31,16 @@ const BlueprintUI = (() => {
   UI.views.book = (data) => {
     const back = { name: 'book', data };
     const ready = [], short = [], done = [], later = [];
-    for (const id of Object.keys(MOLECULES)) {
+    // (session 11c: the chapter's own blueprints and those known — bookMolecules)
+    const list = bookMolecules();
+    for (const id of list) {
       if (!G.bp.known.includes(id)) { later.push(id); continue; }
       const r = canAssemble(id);
       if (G.bp.assembled.includes(id)) done.push({ id, r });
       else if (r.ok) ready.push({ id, r });
       else short.push({ id, r });
     }
-    const found = G.bp.known.length, all = Object.keys(MOLECULES).length;
+    const found = G.bp.known.length, all = list.length;
     let html = '<div class="cardHead"><div><h2>' + tr('Blueprint Book') + '</h2><p class="sub">' + tr('{n} of {m} blueprints found', { n: found, m: all }) + '</p></div></div>';
     // an assembled one: its state and, for an artifact, the act it allows now (put it on, one more for a Leader)
     const l = selLeader();

@@ -79,7 +79,7 @@ const Cards = (() => {
       body += line(m.kind === 'building' ? tr('Assemble it to open the {b}.', { b: Txt.building(m.opens) }) : tr('An artifact for the Leader: {bonus}.', { bonus: tr(m.bonusText) }));
       body += line(tr('Assembly costs {atoms}.', { atoms: Txt.atoms(m.cost) }));
       body += line(tr(m.does), 'fact');
-    } else if (obj.t === 'snow') {
+    } else if (obj.t === 'snow' || obj.t === 'humus') {
       body += line(tr('Gather it: {atoms}.', { atoms: Txt.atoms({ C: obj.C, N: obj.N }) }));
       body += line(tr(T.what), 'fact');
     } else if (obj.t === 'fossil') {
@@ -426,11 +426,22 @@ const Cards = (() => {
       '<tr><td>' + tr('Breathing at the end of the week') + ' <small class="grey">' + tr('{n} big creature|{n} big creatures', { n: breathers() }) + '</small></td><td class="num warn">' + (breath ? '−' : '') + fmtDec(breath, 2) + '&nbsp;%</td></tr>';
     if (G.o2Last) html += '<tr><td class="grey">' + tr('Last week') + '</td><td class="num grey">' + o2Delta(G.o2Last.photo + G.o2Last.breath) + '&nbsp;%</td></tr>';
     html += '</tbody></table>';
-    const need = Object.keys(O2_NEED).map((t) => tr('level {t} — {n} %', { t, n: O2_NEED[t] })).join(', ');
-    html += line(tr('Big creatures need oxygen: {list}.', { list: need }), G.o2 < O2_NEED[4] ? 'warn' : '');
+    // (session 11c: the chapter's own needs — chapter 2: 16 % and 17 %)
+    const NEED = chapterData().o2Need || O2_NEED;
+    const need = Object.keys(NEED).map((t) => tr('level {t} — {n} %', { t, n: NEED[t] })).join(', ');
+    html += line(tr('Big creatures need oxygen: {list}.', { list: need }), G.o2 < NEED[4] ? 'warn' : '');
     html += '<h3>' + tr('What air is made of') + '</h3><div class="air">' +
       '<span class="airN" style="flex:78">' + tr('nitrogen 78 %') + '</span><span class="airO" style="flex:21">' + tr('oxygen 21 %') + '</span><span class="airR" style="flex:2"></span></div>';
-    html += line(tr('Today the air is 78 % nitrogen, 21 % oxygen and 1 % other gases. In the Ordovician there was only about {n} % oxygen.', { n: fmtDec(chapterData().o2Start) }), 'fact');
+    // session 11c: chapter 2 has the CO₂ bar (only shown: plants take carbon dioxide out of the air; its mark is today's level), its own era's fact
+    // and, from FIRE_O2, the fire fact
+    if (typeof G.co2 === 'number' && chapterData().co2Start) {
+      const start = chapterData().co2Start, pct = Math.round(100 * G.co2 / start);
+      html += '<h3>' + tr('Carbon dioxide: {n} times more than today', { n: fmtDec(G.co2, 1) }) + '</h3>' +
+        '<div class="co2Bar"><span class="co2Fill" style="width:' + pct + '%"></span><span class="co2Now" style="left:' + Math.round(100 / start) + '%">' + tr('today') + '</span></div>' +
+        line(tr('Plants take carbon dioxide out of the air. Less of it means a cooler climate.'), 'fact');
+      html += line(tr('In the Devonian, scientists think, the air had about 15 to 25 % oxygen. The game starts at {n} %.', { n: fmtDec(chapterData().o2Start) }), 'fact');
+      if (G.o2 >= FIRE_O2) html += line(tr('Fire needs oxygen: the oldest charcoal is 420 million years old. From then on the air had enough oxygen for wildfires.'), 'fact');
+    } else html += line(tr('Today the air is 78 % nitrogen, 21 % oxygen and 1 % other gases. In the Ordovician there was only about {n} % oxygen.', { n: fmtDec(chapterData().o2Start) }), 'fact');
     html += line(tr('Photosynthesis adds oxygen, breathing uses it. Big creatures need more oxygen.'), 'fact');
     return { html };
   };

@@ -37,7 +37,8 @@ const BIOMES = {
     gives: 'Chemosynthesis: sugar without light.' },
   // ───── chapter 2 "Onto Land" (session 11a, spec/chapter2.md › 5.2): no `letter` — the map's own `legend`
   // (data/maps/ch2.js) names them; `chapter: 2`. `noSite`: a narrow tile kind where no settlement stands (the river,
-  // the fords). The catastrophe's changes are in data/chapters.js (two pulses; the final state in `changes`).
+  // the fords). The catastrophe's changes are in data/chapters.js (two pulses; the final state in `changes`). `water`
+// (session 11c): the Water a day of a land colony there (sim/colony.js colonyWater).
   shelf: { chapter: 2, name: 'Shelf Sea', color: '#3f9fc4', pattern: 'ripple', cond: ['water'], condAfter: null, move: 1, light: 3,
     gives: 'Much light: photosynthesis. The Upwelling. The Lair of the Master of the Era.' },
   greatReef: { chapter: 2, name: 'Great Reef', color: '#e0ad6a', pattern: 'coral', cond: ['water'], condAfter: null, move: 1.5, light: 3,
@@ -50,9 +51,9 @@ const BIOMES = {
     gives: 'The water road into the land. Swamp Mud (N).' },
   river: { chapter: 2, name: 'River', color: '#4f9fb8', pattern: 'flow', cond: ['water', 'stagnant'], condAfter: ['water', 'stagnant'], move: 0.75, light: 2, noSite: true,
     gives: 'A road for water creatures, a wall for land creatures. Land armies cross it at a ford.' },
-  forest: { chapter: 2, name: 'First Forest', color: '#3f7a3a', pattern: 'trees', cond: ['land'], condAfter: ['land', 'cold'], move: 1.5, light: 2,
+  forest: { chapter: 2, name: 'First Forest', color: '#3f7a3a', pattern: 'trees', cond: ['land'], condAfter: ['land', 'cold'], move: 1.5, light: 2, water: 4,
     gives: 'Plant Litter (C) and Soil Bacteria (N). Trunks are obstacles in battle.' },
-  upland: { chapter: 2, name: 'Dry Upland', color: '#b39a6b', pattern: 'stones', cond: ['land', 'drought'], condAfter: ['land', 'drought'], move: 1.25, light: 3,
+  upland: { chapter: 2, name: 'Dry Upland', color: '#b39a6b', pattern: 'stones', cond: ['land', 'drought'], condAfter: ['land', 'drought'], move: 1.25, light: 3, water: 2,
     gives: 'Open, dry ground. Weathered Rock (P).' },
   ford: { chapter: 2, name: 'Ford', color: '#8fb3a6', pattern: 'ford', cond: [], condAfter: [], move: 1, light: 2, noSite: true,
     gives: 'A shallow place: land armies cross the river here, water armies swim through.' },

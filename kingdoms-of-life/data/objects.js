@@ -12,6 +12,8 @@ const OBJECT_TYPES = {
   source: { name: 'Atom source', glyph: 'source', what: 'Gives atoms every day once a Leader has stood on it.' },
   blueprint: { name: 'Blueprint', glyph: 'blueprint', once: true, what: 'A molecule blueprint. Pick it up and assemble the molecule from atoms.' },
   snow: { name: 'Marine Snow', glyph: 'snow', once: true, what: 'The remains of dead creatures sink to the bottom. Their atoms can be gathered again.' },
+  // session 11c, the Marine Snow of the land (chapter 2): on a land tile the remains of a battle become Humus
+  humus: { name: 'Humus', glyph: 'humus', once: true, what: 'Dead plants and animals become dark, rich soil. Bacteria, fungi and millipedes do the work.' },
   fossil: { name: 'Fossil', glyph: 'fossil', what: 'An imprint of an extinct creature. Studying it gives the Leader experience.' },
   spring: { name: 'Gene Spring', glyph: 'spring', what: 'A warm spring rich in minerals: +{n} {stat}, once for each Leader.' },
   current: { name: 'Current', glyph: 'current', what: 'A fast current carries a Leader far in one direction.' },

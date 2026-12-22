@@ -25,7 +25,13 @@
 //     Incubator at Colony Centre 1, spec/chapter2.md decision 14);
 //   - session 11b, two realms (sim/realms.js): a hired creature joins a Leader's army only when it can breathe on its
 //     tile and keeps the army of one realm (else it waits in the garrison); a settlement hires only creatures that can
-//     breathe in its realm.
+//     breathe in its realm;
+//   - session 11c, chemistry on land (spec/chapter2.md › 7.2–7.3): a land colony (its tile has the 🐾 condition: the
+//     First Forest, the Dry Upland) has Water a day (colonyWater: its biome's, + WATER_NEAR near a water tile, + the
+//     Roots), which caps its plants' Sugar (sim/processes.js); the Algae Garden grows only where there is water, the
+//     Plant Meadow only where there is land (the capital on the Tidal Coast has both); Roots only in a land colony; a
+//     level may open with its own molecule (the Meadow's level 3, the Archaeopteris Grove: the lignin link) and a
+//     settlement raises a `freeLevels` building without a Colony Centre.
 // Every can… returns { ok: true, … } or a refusal { ok: false, why, params, missing, go } (spec/code.md › Ground
 // rules); params hold ids, ui/text.js Txt.why renders them. No DOM: emits `built`, `hired`, `refused`.
 // Used by ui/colony.js, sim/cheats.js and tools/economy-check.js.
@@ -57,6 +63,42 @@ function floorRefusal(sugar) {
 }
 
 function colonyById(id) { return G.colonies.find((c) => c.id === id) || null; }
+
+// ── session 11c: Water on land ──
+// a land colony: its tile has the 🐾 Land condition (chapter 2's First Forest and Dry Upland)
+function isLandColony(col) { return (condAt(col.x, col.y) || []).includes('land'); }
+// a water tile within WATER_NEAR_R of (x, y): a tile of the 💧 Water realm, or a ford
+function waterNear(x, y) {
+  for (let dy = -WATER_NEAR_R; dy <= WATER_NEAR_R; dy++) for (let dx = -WATER_NEAR_R; dx <= WATER_NEAR_R; dx++) {
+    const tx = x + dx, ty = y + dy;
+    if (tx < 0 || ty < 0 || tx >= G.map.w || ty >= G.map.h) continue;
+    const b = biomeAt(tx, ty);
+    if (b === 'ford' || (condAt(tx, ty) || []).includes('water')) return true;
+  }
+  return false;
+}
+// the Water a day of a colony → null where water is free (the sea, the coast: not a land colony), else
+// { n, biome, near, roots } (its parts, for the cards)
+function colonyWater(col) {
+  if (!isLandColony(col)) return null;
+  const biome = BIOMES[biomeAt(col.x, col.y)].water || 0, near = waterNear(col.x, col.y) ? WATER_NEAR : 0;
+  const roots = col.b.roots ? ROOTS_WATER[col.b.roots - 1] : 0;
+  return { n: biome + near + roots, biome, near, roots };
+}
+// a building's name at a level (the Meadow's level 3 is the Archaeopteris Grove) — an English key for tr()
+function buildingName(key, lvl) { const B = BUILDINGS[key]; return (B.levelNames && B.levelNames[lvl]) || B.name; }
+// what opens a level of a building beyond its first (the Grove: the lignin link) → the refusal like buildingOpen's, or ok
+function levelOpen(col, key, lvl) {
+  const o = BUILDINGS[key].levelOpens && BUILDINGS[key].levelOpens[lvl];
+  if (!o) return { ok: true };
+  if (o.mol && !G.bp.assembled.includes(o.mol)) {
+    if (G.bp.known.includes(o.mol)) return refuse('Assemble the {mol} blueprint to open it.', { mol: o.mol }, { go: { kind: 'blueprint', id: o.mol }, lock: 'assemble' });
+    const obj = G.objects.find((x) => x.t === 'blueprint' && x.mol === o.mol);
+    if (obj && isSeen(obj.x, obj.y)) return refuse('Find the {mol} blueprint on the map to open it.', { mol: o.mol }, { go: { kind: 'tile', x: obj.x, y: obj.y, id: obj.id }, lock: 'find' });
+    return refuse('Opens with the {mol} blueprint: explore the map to find it.', { mol: o.mol }, { go: null, lock: 'find' });
+  }
+  return { ok: true };
+}
 function capital() { return G.colonies.find((c) => c.capital) || G.colonies[0]; }
 
 // the level a building would be built to next, and its price
@@ -94,12 +136,20 @@ function canBuild(col, key) {
     : refuse('Only a settlement builds the {b}: hunters never attack the capital.', { b: key });
   const open = buildingOpen(col, key);
   if (!open.ok) return open;
+  // session 11c: algae need water, the plants of a meadow need land (the capital on the coast has both); Roots grow only
+  // in a land colony
+  if (B.process && PROCESSES[B.process].realm && !processFits(B.process, col) && realmFits(B.process, col) === false) {
+    return PROCESSES[B.process].realm === 'water' ? refuse('Algae need water: the {biome} is dry land. Build the Plant Meadow here.', { biome: biomeAt(col.x, col.y) }, { go: { kind: 'build', key: 'meadow' } })
+      : refuse('Land plants need land: the {biome} is under water. Build the Algae Garden here.', { biome: biomeAt(col.x, col.y) }, { go: { kind: 'build', key: 'garden' } });
+  }
+  if (B.land && !isLandColony(col)) return refuse('Roots grow only in a land colony: in the First Forest or the Dry Upland.', {});
   if (B.process && !processFits(B.process, col)) {
     const P = PROCESSES[B.process];
     return P.light ? refuse('Needs light: the {biome} is too dark.', { biome: biomeAt(col.x, col.y) })
       : refuse('Only in the {biome}.', { biome: P.biome });
   }
-  if (key !== 'centre' && B.levels.length > 1 && lvl > (col.b.centre || 1)) {
+  if (lvl > 1) { const lo = levelOpen(col, key, lvl); if (!lo.ok) return Object.assign(lo, { level: lvl }); }
+  if (key !== 'centre' && B.levels.length > 1 && lvl > (col.b.centre || 1) && !(B.freeLevels && !col.capital)) {
     return refuse('Raise the Colony Centre to level {n} first.', { n: lvl }, { go: { kind: 'build', key: 'centre' }, lock: 'centre' });
   }
   const cost = buildCost(col, key);

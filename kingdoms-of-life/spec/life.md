@@ -23,7 +23,7 @@ The economy of the game is real metabolism. It has three floors: **atoms → mol
 **Starting stock** (Medium): 60 C, 20 N, 5 P, 20 sugar, 20 protein, 0 DNA. On the other difficulties it is multiplied ([tech.md](tech.md)).
 
 - A **source** is captured by standing on it (usually a neutral guards it). From then on it gives atoms every day until a hunter takes it back.
-- H and O are not counted in the sea: the HUD says "H, O — from water ∞". On land (chapter 2) water becomes a resource, and the child feels at once why moving onto land was hard.
+- H and O are not counted in the sea: the HUD says "H, O — from water ∞". On land (chapter 2) water becomes a resource, and the child feels at once why moving onto land was hard. As built (session 11c): water is not a stock but a number of each land colony, "Water a day" (the biome, water nearby, the Roots); each Sugar of the Plant Meadow needs 1 Water, so a dry colony makes less until it grows Roots ([chapter2.md](chapter2.md) › 7.2).
 - The shortage is real, as in a living ocean: much carbon, less nitrogen, very little phosphorus.
 
 ## Floor 2. Molecules of life and processes

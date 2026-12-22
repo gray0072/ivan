@@ -99,6 +99,13 @@ function settle(leader, idx) {
   }
   G.colonies.push(col);
   G.stats.settled = (G.stats.settled || 0) + 1;
+  // session 11c (spec/chapter2.md › 7.2): the first land colony brings the water blueprint from the mentor — its plants
+  // need water, and Roots (opened by it) bring more
+  if (isLandColony(col) && MOLECULES.water && !G.bp.known.includes('water')) {
+    G.bp.known.push('water');
+    r.water = true;
+    GameEvents.emit('blueprint', { mol: 'water', leader, mentor: true });
+  }
   GameEvents.emit('settled', { colony: col, leader });
   return Object.assign(r, { colony: col });
 }

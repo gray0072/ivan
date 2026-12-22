@@ -42,7 +42,7 @@ const Cheats = {
   // Shift+K: all blueprints of the chapter
   allBlueprints() {
     this.mark();
-    for (const id in MOLECULES) if (MOLECULES[id].where !== 'boss' && !G.bp.known.includes(id)) G.bp.known.push(id);
+    for (const id of bookMolecules()) if (MOLECULES[id].where !== 'boss' && !G.bp.known.includes(id)) G.bp.known.push(id);
     G.objects = G.objects.filter((o) => o.t !== 'blueprint');
     return 'Cheat: all blueprints of the chapter';
   },

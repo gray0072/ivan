@@ -23,15 +23,26 @@ function dailyIncome() {
     // session 11d, `fixNitrogen`: soil bacteria in the garrison take N from the air (sim/traits.js)
     const fix = typeof colonyFixN === 'function' ? colonyFixN(c) : 0;
     if (fix) { inc.N += fix; from.push({ name: 'Soil bacteria', atom: 'N', n: fix }); }
+    // session 11c: the litter of the Archaeopteris Grove (PROCESSES[…].litterC by the level)
+    for (const k in c.b) {
+      const B = BUILDINGS[k], P = B && B.process && PROCESSES[B.process];
+      const lit = P && P.litterC ? P.litterC[c.b[k] - 1] || 0 : 0;
+      if (lit) { inc.C += lit; from.push({ name: buildingName(k, c.b[k]), atom: 'C', n: lit }); }
+    }
   }
   return { inc, from };
 }
 
 // the Sugar the Leaders' armies make each day: SUGAR_DAILY for each creature that photosynthesises in the army
 // (`sugarDaily`: the stromatolite's cyanobacteria)
+// session 11c: and a Leader that carries chlorophyll (`sugarNight`) on a tile with light
 function armySugar() {
   let n = 0;
-  for (const l of G.leaders) for (const s of l.army) if (UNITS[s.u].traits.includes('sugarDaily')) n += s.n * SUGAR_DAILY;
+  for (const l of G.leaders) {
+    for (const s of l.army) if (UNITS[s.u].traits.includes('sugarDaily')) n += s.n * SUGAR_DAILY;
+    const night = leaderBonus(l, 'sugarNight');
+    if (night && armyCount(l.army) && photoOf(biomeAt(l.x, l.y)) > 0) n += night;
+  }
   return n;
 }
 

@@ -247,6 +247,10 @@ sub { font-size: 0.72em; line-height: 0; }
 .air { display: flex; height: 26px; border-radius: 8px; overflow: hidden; font-size: 12px; font-weight: 600; margin: 4px 0; }
 .air span { display: flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden; }
 .airN { background: #3d6fe0; } .airO { background: #e53935; } .airR { background: #777; }
+/* session 11c: the CO₂ bar of chapter 2 (the share of the chapter's start that is left) */
+.co2Bar { position: relative; height: 22px; border-radius: 8px; background: rgba(255,255,255,0.12); overflow: hidden; margin: 4px 0; }
+.co2Fill { display: block; height: 100%; background: linear-gradient(90deg, #8d6e63, #b0866a); }
+.co2Now { position: absolute; top: 0; bottom: 0; border-left: 2px solid #fff; padding-left: 5px; font-size: 12px; font-weight: 600; display: flex; align-items: center; white-space: nowrap; }
 .chip.stock .st.short b { color: #ffb74d; }
 .chip.o2 small.up { color: #8ee69f; } .chip.o2 small.down { color: #ff8a80; }
 .chip .st[data-mol] { padding: 4px 2px; }
@@ -587,6 +591,8 @@ sub { font-size: 0.72em; line-height: 0; }
 .blds { flex: 1 1 auto; display: grid; gap: 4px; min-height: 0; grid-auto-rows: minmax(0, 1fr); }
 .a-res .blds { grid-template-columns: 1fr 1fr; }
 .a-res .blds.n1 { grid-template-columns: 1fr; }
+/* session 11c: chapter 2's capital has five Resources (the Plant Meadow too): on a small phone the third row scrolls, never squeezed under a tap's 44 px */
+.a-res .blds.n5, .a-res .blds.n6, .a-res .blds.n7 { grid-auto-rows: minmax(44px, 1fr); overflow-y: auto; }
 .a-ctr .blds { grid-template-columns: 1fr; }
 .a-crt .blds { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .a-crt .blds.n2 { grid-template-columns: 1fr 1fr; }

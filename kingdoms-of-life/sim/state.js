@@ -118,6 +118,8 @@ function newGame({ kingdom, difficulty, chapter = 1, seed } = {}) {
     map: { w: md.w, h: md.h, b: [], seen: [] },
     objects: [], neutrals: [], leaders: [], sel: 0, colonies: [],
     stock: {}, o2: ch.o2Start, o2Week: { photo: 0, breath: 0 }, o2Last: null, lastDay: null,
+    // session 11c: the CO₂ bar of a chapter that has one (only shown)
+    co2: ch.co2Start === undefined ? undefined : ch.co2Start,
     evo: {}, mutation: null, hunterAttack: null, settledN: 0, bp: { known: ['glucose'], assembled: [], store: {} }, bpSeen: {},
     atlas: {}, atlasNew: {}, hints: {}, mentor: null, battle: null, result: null, fosMap: [], bed: bedOfMap(md),
     cheated: false, stats: { steps: 0, captured: 0, blueprints: 0, snow: 0, battles: 0, won: 0, lost: 0 }
@@ -196,6 +198,8 @@ function loadGame(obj) {
   // session 10d: the fossil map and the fossil bed
   if (!G.fosMap) G.fosMap = [];
   if (G.bed === undefined) G.bed = bedOfMap(MAPS[CHAPTERS[G.chapter].map]);
+  // session 11c: the CO₂ bar (a save of chapter 2 from 11a / 11b starts it now)
+  if (G.co2 === undefined && CHAPTERS[G.chapter].co2Start !== undefined) G.co2 = CHAPTERS[G.chapter].co2Start;
   return G;
 }
 

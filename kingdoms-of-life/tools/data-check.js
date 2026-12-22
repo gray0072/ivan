@@ -3,7 +3,10 @@
 
 // Kingdoms of Life — checks the data tables (spec/tech.md › Checks, spec/molecules.md › Checks):
 //   - every molecule model (or all its blocks) has exactly the atoms of its formula, each block's model its own
-//     formula, every bond joins two atoms of the model; the assembly cost is the formula's C, N, P;
+//     formula, every bond joins two atoms of the model; the assembly cost is the formula's C, N, P (session 11c: a
+//     molecule with a ready block — the gift of its blueprint — may cost less, never more, and costs something when its
+//     formula has C, N or P); an atom with a charge (ozone) has its valence + the charge in bonds; a chapter 2
+//     blueprint has at most ASM_MAX_SLOTS_CH2 places;
 //   - the assembly layouts (sim/blueprints.js bpLayout): every atom's bonds (in its model, the links between blocks,
 //     the free bonds of a chain link) add up to its valence — the numbers the Advanced mode shows; the places add up
 //     to the formula; at most ASM_MAX_SLOTS atom and block places; the atoms placed one by one in a molecule have
@@ -68,7 +71,10 @@ for (const [id, m] of Object.entries(D.MOLECULES)) {
   const cost = {};
   for (const k of ['C', 'N', 'P']) if (f[k]) cost[k] = f[k];
   if (id === 'h2s') { if (Object.keys(m.cost).length) err('h2s: should be free (the smoker gives the sulfur)'); }
-  else if (!same(cost, m.cost)) err(id + ': cost ' + JSON.stringify(m.cost) + ', the formula\'s C N P are ' + JSON.stringify(cost));
+  else if ((m.blocks || []).some((b) => b.ready)) {
+    for (const k in m.cost) if (!(m.cost[k] <= (cost[k] || 0))) err(id + ': costs ' + m.cost[k] + ' ' + k + ', more than its formula has');
+    if (Object.keys(cost).length && !Object.keys(m.cost).length) err(id + ': a molecule with C N P costs nothing');
+  } else if (!same(cost, m.cost)) err(id + ': cost ' + JSON.stringify(m.cost) + ', the formula\'s C N P are ' + JSON.stringify(cost));
   if (m.kind === 'building' && !D.BUILDINGS[m.opens]) err(id + ': opens unknown building ' + m.opens);
   if (m.kind === 'artifact' && !m.bonus) err(id + ': artifact without a bonus');
 }
@@ -86,8 +92,8 @@ for (const [id, m] of Object.entries(D.MOLECULES)) {
     deg[a][i] += o; deg[b][j] += o;
   }
   for (const [a, i] of m.ext || []) { if (!parts[a] || !parts[a].model.atoms[i]) err(id + ': free bond ' + [a, i] + ' names no atom'); else deg[a][i] += 1; }
-  parts.forEach((b, bi) => b.model.atoms.forEach(([el], i) => {
-    if (deg[bi][i] !== D.ATOMS[el].valence) err(id + (m.blocks ? ' block ' + b.id : '') + ': atom ' + i + ' ' + el + ' has ' + deg[bi][i] + ' bonds, its valence is ' + D.ATOMS[el].valence);
+  parts.forEach((b, bi) => b.model.atoms.forEach(([el, , , ch], i) => {
+    if (deg[bi][i] - (ch || 0) !== D.ATOMS[el].valence) err(id + (m.blocks ? ' block ' + b.id : '') + ': atom ' + i + ' ' + el + ' has ' + deg[bi][i] + ' bonds, its valence is ' + D.ATOMS[el].valence);
   }));
   // more than one block needs links that join them all
   if (parts.length > 1) {
@@ -99,7 +105,8 @@ for (const [id, m] of Object.entries(D.MOLECULES)) {
   for (const b of parts) if (!b.open && (!b.name || !b.color)) err(id + ' block ' + b.id + ': a whole block needs a name and a colour');
   ctx.ID = id;
   const L = ctx.run('bpLayout(ID)'), n = ctx.run('asmSlotCount(ID)');
-  if (n > MAX_SLOTS) err(id + ': ' + n + ' places on the assembly screen, at most ' + MAX_SLOTS + ' (use whole blocks)');
+  const most = m.chapter >= 2 ? ctx.run('ASM_MAX_SLOTS_CH2') : MAX_SLOTS;
+  if (n > most) err(id + ': ' + n + ' places on the assembly screen, at most ' + most + ' (use whole blocks)');
   const sum = {};
   for (const s of L.slots) for (const a in s.atoms) sum[a] = (sum[a] || 0) + s.atoms[a];
   if (!same(sum, parseFormula(m.formula))) err(id + ': the places hold ' + show(sum) + ', formula ' + m.formula);

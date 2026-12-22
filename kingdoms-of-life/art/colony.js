@@ -133,6 +133,42 @@ var Art = typeof Art !== 'undefined' ? Art : {};
       for (const [dx, dy] of [[-0.2, 0.02], [0, 0.02], [0.2, 0.02]]) shell(x + dx * s, y + dy * s, s * 0.14);
       shell(x, y - s * 0.14, s * 0.14);
     },
+    // session 11c (chapter 2): the Plant Meadow — Cooksonia, green forked stems with spore cups on a mound of soil; its
+    // level 3, the Archaeopteris Grove, a tree with a real trunk of wood
+    meadow(ctx, x, y, s, o) {
+      mound(ctx, x, y, s, '#7a5c3e');
+      ctx.lineCap = 'round';
+      if (o.lvl >= 3) {
+        ctx.fillStyle = '#6d4c2f'; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.03);
+        ctx.beginPath(); ctx.moveTo(x - s * 0.06, y + s * 0.32); ctx.lineTo(x - s * 0.04, y - s * 0.1); ctx.lineTo(x + s * 0.04, y - s * 0.1); ctx.lineTo(x + s * 0.06, y + s * 0.32); ctx.closePath(); ctx.fill(); ctx.stroke();
+        for (const [dx, dy, r, c] of [[-0.16, -0.18, 0.16, '#2e7d32'], [0.16, -0.18, 0.16, '#388e3c'], [0, -0.3, 0.18, '#43a047']]) circle(ctx, x + dx * s, y + dy * s, r * s, c, OUT, Math.max(1, s * 0.025));
+        return;
+      }
+      for (const [dx, h] of [[-0.22, 0.5], [-0.02, 0.66], [0.2, 0.52]]) {
+        const bx = x + dx * s, by = y + s * 0.32, top = by - h * s, fork = by - h * s * 0.6;
+        for (const [c, w] of [[OUT, Math.max(3, s * 0.08)], ['#7cb342', Math.max(1.6, s * 0.05)]]) {
+          ctx.strokeStyle = c; ctx.lineWidth = w;
+          ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx, fork); ctx.lineTo(bx - s * 0.07, top); ctx.moveTo(bx, fork); ctx.lineTo(bx + s * 0.07, top); ctx.stroke();
+        }
+        for (const sx of [-0.07, 0.07]) circle(ctx, bx + sx * s, top, s * 0.045, '#c0ca33', OUT, Math.max(1, s * 0.02));
+      }
+    },
+    // session 11c: Roots — a small plant above the ground and its roots spreading down to a drop of water
+    roots(ctx, x, y, s) {
+      ctx.fillStyle = '#7a5c3e'; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.03);
+      ctx.beginPath(); ctx.rect(x - s * 0.4, y - s * 0.12, s * 0.8, s * 0.46); ctx.fill(); ctx.stroke();
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#7cb342'; ctx.lineWidth = Math.max(2, s * 0.06);
+      ctx.beginPath(); ctx.moveTo(x, y - s * 0.12); ctx.lineTo(x, y - s * 0.38); ctx.moveTo(x, y - s * 0.26); ctx.lineTo(x + s * 0.1, y - s * 0.36); ctx.stroke();
+      ctx.strokeStyle = '#f3e5c8'; ctx.lineWidth = Math.max(1.2, s * 0.035);
+      ctx.beginPath();
+      for (const [ex, ey] of [[-0.26, 0.26], [-0.1, 0.3], [0.08, 0.28], [0.24, 0.2]]) { ctx.moveTo(x, y - s * 0.12); ctx.quadraticCurveTo(x + ex * s * 0.4, y + s * 0.05, x + ex * s, y + ey * s); }
+      ctx.stroke();
+      // a drop of water the roots reach
+      ctx.fillStyle = '#4fc3f7'; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.025);
+      const dx = x + s * 0.27, dy = y + s * 0.12;
+      ctx.beginPath(); ctx.moveTo(dx, dy - s * 0.1); ctx.quadraticCurveTo(dx + s * 0.07, dy, dx, dy + s * 0.05); ctx.quadraticCurveTo(dx - s * 0.07, dy, dx, dy - s * 0.1); ctx.fill(); ctx.stroke();
+    },
     nest(ctx, x, y, s, o) {
       // a ring of eggs in a nest of sand, the creature it raises above it
       ctx.fillStyle = '#b8a27a'; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.03);

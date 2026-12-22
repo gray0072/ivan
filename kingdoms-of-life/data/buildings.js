@@ -29,5 +29,16 @@ const BUILDINGS = {
   // session 8a, the Fort of HMM3: a wall of shells (calcium carbonate, like the Limestone Rock) round a settlement —
   // hunters raid settlements, never the capital, so only a settlement builds it; it opens with a Limestone Rock owned
   wall: { name: 'Shell Wall', settlement: true, onlySettlement: true, levels: [{ sugar: 10, C: 50 }], opens: { source: 'limestone' },
-    text: 'When a hunter attacks, the creatures here get +{n} Defence.' }
+    text: 'When a hunter attacks, the creatures here get +{n} Defence.' },
+  // session 11c, chapter 2 (spec/chapter2.md › 7.2–7.3): plants on land and the water they need. `freeLevels`: a
+  // settlement raises it without a Colony Centre (the capital still needs the Centre's level); `levelOpens` /
+  // `levelNames` / `levelText`: a level that opens with its own molecule and has its own name (the Meadow's level 3 is the
+  // Archaeopteris Grove, opened by the lignin link); `land`: only in a land colony (sim/colony.js isLandColony)
+  meadow: { name: 'Plant Meadow', process: 'landPhotosynthesis', settlement: true, freeLevels: true,
+    levels: [{ sugar: 10, C: 40 }, { sugar: 20, C: 90 }, { sugar: 35, C: 160 }], opens: { mol: 'cellulose' },
+    levelOpens: { 3: { mol: 'lignin' } }, levelNames: { 3: 'Archaeopteris Grove' },
+    levelText: { 3: 'The first trees: {n} Sugar a day, 1 Water each, twice the oxygen and +{c} C a day from their litter.' },
+    text: 'Photosynthesis on land: {n} Sugar a day, 1 Water each. Only where there is light.' },
+  roots: { name: 'Roots', settlement: true, land: true, freeLevels: true, levels: [{ sugar: 5, C: 30 }, { sugar: 15, C: 70 }], opens: { mol: 'water' },
+    text: '+{n} Water a day: roots take water from the ground for the plants.' }
 };

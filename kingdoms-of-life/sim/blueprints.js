@@ -34,7 +34,7 @@ function formulaAtoms(f) {
   return out;
 }
 // the order pieces are listed in the tray: blocks first, then the atoms
-const ASM_ATOM_ORDER = ['C', 'N', 'O', 'P', 'S', 'H'];
+const ASM_ATOM_ORDER = ['C', 'N', 'O', 'P', 'S', 'Ca', 'Mg', 'Fe', 'H'];
 function pieceKind(piece) { return ATOMS[piece] ? (piece === 'H' ? 'h' : 'atom') : 'block'; }
 
 // ── the layout of the assembly screen ──
@@ -60,7 +60,10 @@ function bpLayout(id) {
     if (b.open) {
       b.model.atoms.forEach(([el, x, y], i) => {
         map[i] = { slot: slots.length, x: x + ax, y: y + ay };
-        slots.push({ kind: el === 'H' ? 'h' : 'atom', piece: el, x: x + ax, y: y + ay, r: el === 'H' ? 0.24 : 0.36, bonds: deg[bi][i], part: bi, atoms: { [el]: 1 } });
+        // session 11c: an atom with a charge (ozone's O⁺ / O⁻) needs its valence: its bonds less the charge; a metal in
+        // the centre of a ring (Mg, Fe) has a bigger place
+        const ch = b.model.atoms[i][3] || 0;
+        slots.push({ kind: el === 'H' ? 'h' : 'atom', piece: el, x: x + ax, y: y + ay, r: el === 'H' ? 0.24 : ASM_BIG_ATOMS.includes(el) ? 0.6 : 0.36, bonds: deg[bi][i] - ch, charge: ch, part: bi, atoms: { [el]: 1 } });
       });
       b.model.bonds.forEach(([i, j, o]) => lines.push({ a: map[i].slot, b: map[j].slot, order: o, x1: map[i].x, y1: map[i].y, x2: map[j].x, y2: map[j].y }));
     } else {
@@ -72,7 +75,7 @@ function bpLayout(id) {
       (m.ext || []).forEach(([a]) => { if (a === bi) links++; });
       const idx = slots.length;
       slots.push({ kind: 'block', piece: b.id, x: cx, y: cy, r, bonds: links, part: bi, atoms: formulaAtoms(b.formula),
-        model: b.model, at: b.at, color: b.color, name: b.name, hull: hullOf(pts, 0.42) });
+        model: b.model, at: b.at, color: b.color, name: b.name, hull: hullOf(pts, 0.42), ready: !!b.ready });
       pts.forEach((p, i) => { map[i] = { slot: idx, x: p[0], y: p[1] }; });
     }
     where[bi] = map;
@@ -124,6 +127,16 @@ function hullOf(pts, pad) {
 
 // the places that need a decision (atoms and blocks; the hydrogens are filled in one go)
 function asmSlotCount(id) { return bpLayout(id).slots.filter((s) => s.kind !== 'h').length; }
+// session 11c: the atoms that get a bigger place (a metal in the centre of a ring)
+const ASM_BIG_ATOMS = ['Mg', 'Fe'];
+// the most places a blueprint may have: chapter 2's are short (spec/chapter2.md › 7.5)
+function asmMaxSlots(id) { return MOLECULES[id].chapter >= 2 ? ASM_MAX_SLOTS_CH2 : ASM_MAX_SLOTS; }
+// the blueprints of the game's chapter (the Blueprint Book, the cheats): chapter 1's (no `chapter`) in chapter 1; in a
+// later chapter its own and those known (the legacy of the chapter before)
+function bookMolecules() {
+  const ch = (G && G.chapter) || 1;
+  return Object.keys(MOLECULES).filter((id) => (MOLECULES[id].chapter || 1) === ch || (G && G.bp.known.includes(id)));
+}
 
 // ── a placement ──
 
@@ -138,22 +151,26 @@ function asmEmpty(id) { return bpLayout(id).slots.map(() => null); }
 //   - 'skeleton' — a big molecule later in the Basic mode, or first in the Advanced mode: its carbons are ready
 //     ("carbon is the skeleton of life's molecules");
 //   - 'none' — small molecules, and big ones in the Advanced mode after the first assembly.
-// Whole blocks never come ready (each is one tap). `first` is true while no molecule is assembled yet (G.bp.assembled).
+// Whole blocks come ready only when marked so (below; else each is one tap). `first` is true while no molecule is assembled yet (G.bp.assembled).
+// Session 11c: a whole block with `ready: true` (chapter 2's big rings: chlorophyll, haem, the lignin link's carbon ring)
+// always comes placed, in both modes, first or later — the 'part' level when it is all that comes ready (chlorophyll:
+// only its Mg is left to place).
 function asmReadyLevel(id, mode, first) {
   const L = bpLayout(id), open = L.slots.filter((s) => s.kind !== 'block').length;
   if (first === undefined) first = !(G && G.bp && G.bp.assembled.length);
-  if (open < ASM_READY_MIN) return 'none';
+  const part = L.slots.some((s) => s.ready) ? 'part' : 'none';
+  if (open < ASM_READY_MIN) return part;
   if (mode !== 'advanced') return first ? 'most' : 'skeleton';
-  return first ? 'skeleton' : 'none';
+  return first ? 'skeleton' : part;
 }
 // the places that come ready → [slot index]; never every place (at least one is left to the player)
 function asmReady(id, mode, first) {
   const L = bpLayout(id), level = asmReadyLevel(id, mode, first);
-  if (level === 'none') return [];
+  const out = L.slots.map((s, i) => (s.ready ? i : -1)).filter((i) => i >= 0);
+  if (level === 'none' || level === 'part') return out.length < L.slots.length ? out : [];
   const nb = L.slots.map(() => []);
   for (const ln of L.lines) { nb[ln.a].push(ln.b); nb[ln.b].push(ln.a); }
   const isC = (i) => L.slots[i].kind === 'atom' && L.slots[i].piece === 'C';
-  const out = [];
   L.slots.forEach((s, i) => {
     if (s.kind === 'block') return;
     if (isC(i)) { out.push(i); return; }
@@ -351,6 +368,12 @@ function leaderBonus(l, stat) {
   return sum;
 }
 // the bonuses that are a word or a flag, not a number
-const BONUS_FLAGS = ['body', 'firstRoundAcid'];
+const BONUS_FLAGS = ['body', 'firstRoundAcid', 'tolerate'];
+// session 11c: the conditions a Leader's molecules let its army ignore (haem: ◌, urea: ☀) → [condition]
+function leaderTolerates(l) {
+  const out = [];
+  for (const id of (l && l.mol) || []) { const t = MOLECULES[id] && MOLECULES[id].bonus.tolerate; if (t && !out.includes(t)) out.push(t); }
+  return out;
+}
 // a Leader's stat with the bonus of its molecules: leaderStat(l, 'att') → l.att + chitin, creatine, ATP …
 function leaderStat(l, stat) { return (l[stat] || 0) + leaderBonus(l, stat); }

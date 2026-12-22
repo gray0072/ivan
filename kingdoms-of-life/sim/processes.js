@@ -9,6 +9,10 @@
 // Photosynthesis adds O2_PER_SUGAR to the planet for each sugar; once a week (startWeek) the breathing of the
 // kingdom's creatures of tier O2_BREATH_TIERS and up takes O2_PER_BREATH each. A shortage is reported with its way
 // out (wayToAtom: the nearest source of the atom not yet captured, or the Colony Centre for C, or the Exchange).
+// Session 11c, chemistry on land (spec/chapter2.md › 7.2–7.4): a process of a realm (`realm`: the Algae Garden needs
+// water, the Plant Meadow land); a process that needs `water` is capped by its land colony's Water a day (sim/colony.js
+// colonyWater: the entry's `dry` says by how much); the Archaeopteris Grove gives `o2Mult` × the oxygen; in a chapter with
+// a CO₂ bar (`co2Start`) every Sugar of photosynthesis takes CO2_PER_SUGAR from it (G.co2, only shown).
 // No DOM; texts are English keys with params of ids (ui/text.js Txt.why renders them). Used by sim/economy.js,
 // sim/colony.js, ui/colony.js, ui/hud.js and tools/economy-check.js.
 
@@ -18,9 +22,17 @@ function photoOf(biome) {
   return B.photo !== undefined ? B.photo : PHOTO_BY_LIGHT[B.light] || 0;
 }
 
-// can a process run in a colony's biome (light for photosynthesis, its own biome for chemosynthesis)
+// session 11c: does a process fit the colony's realm (algae: not on land; land plants: not under water)
+function realmFits(proc, col) {
+  const P = PROCESSES[proc];
+  if (!P.realm) return true;
+  const c = condAt(col.x, col.y) || [];
+  return P.realm === 'water' ? !c.includes('land') : !c.includes('water');
+}
+// can a process run in a colony's biome (light for photosynthesis, its own biome for chemosynthesis, its realm)
 function processFits(proc, col) {
   const P = PROCESSES[proc], b = biomeAt(col.x, col.y);
+  if (!realmFits(proc, col)) return false;
   if (P.light && photoOf(b) <= 0) return false;
   if (P.biome && P.biome !== b) return false;
   return true;
@@ -44,15 +56,23 @@ function processCap(col, key) {
   return Math.round(cap);
 }
 
-// every running process of the kingdom: [{ col, key, proc, cap, from, makes }]
+// every running process of the kingdom: [{ col, key, proc, cap, from, makes }]; session 11c: a process that needs water
+// in a land colony is capped by its Water a day — `full` its capacity with water enough, `dry` true when the Water caps it
 function processList() {
   const out = [];
   for (const col of G.colonies) {
+    let water = null;
     for (const key in col.b) {
-      const cap = processCap(col, key);
+      let cap = processCap(col, key);
       if (!cap) continue;
-      const proc = BUILDINGS[key].process, P = PROCESSES[proc];
-      out.push({ col, key, proc, cap, from: P.from, makes: P.makes });
+      const proc = BUILDINGS[key].process, P = PROCESSES[proc], e = { col, key, proc, cap, from: P.from, makes: P.makes };
+      if (P.water) {
+        if (water === null) { const w = colonyWater(col); water = w ? w.n : Infinity; }
+        const most = Math.floor(water / P.water);
+        if (most < cap) { e.full = cap; e.dry = true; e.cap = cap = most; }
+        water -= cap * P.water;
+      }
+      if (cap > 0 || e.dry) out.push(e);
     }
   }
   return out;
@@ -100,14 +120,24 @@ function runProcesses() {
   const plan = planProcesses(G.stock);
   for (const a in plan.used) G.stock[a] -= plan.used[a];
   for (const k in plan.made) G.stock[k] = (G.stock[k] || 0) + plan.made[k];
-  let o2 = 0;
-  for (const e of plan.list) if (PROCESSES[e.proc].o2) o2 += e.made * O2_PER_SUGAR;
+  let o2 = 0, photo = 0;
+  for (const e of plan.list) {
+    const Pr = PROCESSES[e.proc];
+    if (!Pr.o2) continue;
+    o2 += e.made * O2_PER_SUGAR * (Pr.o2Mult ? Pr.o2Mult[(e.col.b[e.key] || 1) - 1] : 1);
+    photo += e.made;
+  }
   addO2(o2, 'photo');
+  // session 11c: the plants take CO₂ out of the air (a chapter with the CO₂ bar)
+  if (typeof G.co2 === 'number') G.co2 = Math.max(CO2_MIN, Math.round((G.co2 - photo * CO2_PER_SUGAR) * 1000) / 1000);
   const short = plan.list.filter((e) => e.short.length).map((e) => ({
     col: e.col.id, key: e.key, proc: e.proc, made: e.made, cap: e.cap, atoms: e.short.slice(), way: wayToAtom(e.short[0], e.col)
   }));
   G.lastDay = { made: plan.made, used: plan.used, o2, short: short.map((s) => ({ col: s.col, key: s.key, made: s.made, cap: s.cap, atoms: s.atoms })) };
-  return { made: plan.made, o2, short };
+  // session 11c: the processes the Water capped (a land colony short of Water: build Roots)
+  const dry = plan.list.filter((e) => e.dry).map((e) => ({ col: e.col.id, key: e.key, made: e.made, full: e.full }));
+  if (dry.length) G.lastDay.dry = dry;
+  return dry.length ? { made: plan.made, o2, short, dry } : { made: plan.made, o2, short };
 }
 
 // changes planet O₂ within O2_MIN…O2_MAX and counts it in the week's balance (kind: 'photo' | 'breath')

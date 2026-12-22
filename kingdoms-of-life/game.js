@@ -354,9 +354,11 @@ GameEvents.on('captured', ({ obj }) => {
   UI.toast(tr('{name} captured: {atoms} a day', { name: tr(obj.name), atoms: Txt.atoms(gain) }), 'good');
 });
 // a blueprint picked up: a pop-up that leads to its assembly (or to the Blueprint Book when its atoms are short)
-GameEvents.on('blueprint', ({ mol }) => {
+// (session 11c: the mentor gives the water blueprint with the first land colony)
+GameEvents.on('blueprint', ({ mol, mentor }) => {
   const m = MOLECULES[mol], can = canAssemble(mol);
-  UI.queue({ html: '<h3>' + tr('Blueprint found: {name}', { name: Txt.mol(mol) }) + '</h3><p class="formula">' + Txt.formula(m.formula) + '</p><p>' +
+  UI.queue({ html: '<h3>' + (mentor ? tr('A gift from your mentor: the {name} blueprint', { name: Txt.mol(mol) }) : tr('Blueprint found: {name}', { name: Txt.mol(mol) })) + '</h3><p class="formula">' + Txt.formula(m.formula) + '</p>' +
+    (mentor ? '<p>' + tr('Plants on land need water, and your new colony has little of it.') + '</p>' : '') + '<p>' +
     (m.kind === 'building' ? tr('Assemble it to open the {b}.', { b: Txt.building(m.opens) }) : tr('An artifact for the Leader: {bonus}.', { bonus: tr(m.bonusText) })) + '</p>' +
     (can.ok ? '' : '<p class="warn">' + Txt.why(can) + '</p>') + Mentor.inline('firstBlueprint'),
     btns: (can.ok ? '<button class="btn" data-act="asm">' + tr('Assemble') + '</button>' : '') + '<button class="btn" data-act="book">📜 ' + tr('Blueprint Book') + '</button>',
@@ -365,7 +367,7 @@ GameEvents.on('blueprint', ({ mol }) => {
 });
 GameEvents.on('visited', ({ res }) => {
   if (!res) return;
-  if (res.kind === 'snow') UI.toast(tr('Marine Snow gathered: {atoms}', { atoms: Txt.atoms(res.gain) }) + (res.mult > 1 ? ' · ' + tr('the Prototaxites of a land colony nearby: × {x}', { x: res.mult }) : ''), 'good');   // session 11d: humusDouble
+  if (res.kind === 'snow') UI.toast((res.humus ? tr('Humus gathered: {atoms}', { atoms: Txt.atoms(res.gain) }) : tr('Marine Snow gathered: {atoms}', { atoms: Txt.atoms(res.gain) })) + (res.mult > 1 ? ' · ' + tr('the Prototaxites of a land colony nearby: × {x}', { x: res.mult }) : ''), 'good');   // session 11c: Humus; 11d: humusDouble
   // session 10d: a fossil new to the kingdom adds a piece of the fossil map (its toast opens the map)
   else if (res.kind === 'fossil' && res.piece) UI.toast(tr('Fossil studied: +{n} experience and a piece of the fossil map ({k} of {m})', { n: res.exp, k: res.piece.n, m: res.piece.total }), 'good', () => UI.open('fossilMap'));
   else if (res.kind === 'fossil') UI.toast(tr('Fossil studied: +{n} experience', { n: res.exp }), 'good');

@@ -13,6 +13,9 @@
 //     never all of them, the Advanced mode never has more ready than the Basic one, "all" fills only the places left
 //     and the rest is finished by the tray (in the Advanced mode by bonds: still one answer); day 1's glucose leaves
 //     at most 2 kinds of pieces and at most 10 places — 1 + 2 taps with "all", 1 + 4 with the double tap;
+//   - session 11c, chapter 2 (spec/chapter2.md › 7.5): a whole block marked `ready` comes placed in both modes, first
+//     and later (and only such a block); a chapter 2 blueprint has at most ASM_MAX_SLOTS_CH2 places, and fewer than that
+//     left to fill from its start;
 //   - assemble() pays exactly the cost, refuses an unfinished placement, a blueprint not found (with where to find it)
 //     and missing atoms (with the way to them), emits `assembled`;
 //   - artifact molecules: on the Leader or in the store, equip / unequip, never two of the same on a Leader, at most
@@ -95,7 +98,7 @@ const out = ctx.run(`(() => {
           if (!r.ok) ru(r);
         }
       });
-      if (asmSlotCount(id) > ASM_MAX_SLOTS) err(id + ': ' + asmSlotCount(id) + ' places, more than ' + ASM_MAX_SLOTS);
+      if (asmSlotCount(id) > asmMaxSlots(id)) err(id + ': ' + asmSlotCount(id) + ' places, more than ' + asmMaxSlots(id));
 
       // 4. the ready part, first and later
       const open = L.slots.filter((s) => s.kind !== 'block').length;
@@ -103,9 +106,15 @@ const out = ctx.run(`(() => {
         const K = id + ' ' + mode + (first ? ' first' : ' later');
         const ready = asmReady(id, mode, first), start = asmStart(id, mode, first), lv = asmReadyLevel(id, mode, first);
         if ((lv === 'none') !== !ready.length) err(K + ': level ' + lv + ' with ' + ready.length + ' ready places');
-        if (open < ASM_READY_MIN && ready.length) err(K + ': a small molecule (' + open + ' places) comes with ' + ready.length + ' ready');
+        const given = L.slots.map((s, i) => (s.ready ? i : -1)).filter((i) => i >= 0);
+        if (open < ASM_READY_MIN && ready.some((i) => !L.slots[i].ready)) err(K + ': a small molecule (' + open + ' places) comes with ' + ready.length + ' ready');
         if (ready.length >= L.slots.length) err(K + ': every place is ready');
-        if (ready.some((i) => L.slots[i].kind === 'block')) err(K + ': a whole block comes ready');
+        if (ready.some((i) => L.slots[i].kind === 'block' && !L.slots[i].ready)) err(K + ': a whole block comes ready');
+        if (given.some((i) => !ready.includes(i))) err(K + ': a ready block does not come placed');
+        if (MOLECULES[id].chapter >= 2) {
+          const left = L.slots.filter((s, i) => s.kind !== 'h' && !ready.includes(i)).length;
+          if (!left || left > ASM_MAX_SLOTS_CH2) err(K + ': ' + left + ' places to fill (1 to ' + ASM_MAX_SLOTS_CH2 + ')');
+        }
         if (mode === 'advanced' && ready.length > asmReady(id, 'basic', first).length) err(K + ': more ready in Advanced than in Basic');
         st = asmState(id, start, mode);
         if (st.correct !== ready.length || st.filled !== ready.length || st.done) err(K + ': the start holds ' + st.correct + ' right of ' + ready.length + ' ready');

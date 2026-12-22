@@ -9,8 +9,8 @@
 // = a ford, # rocks.
 // `objects`, `neutrals`, `hunterSpawns`, `capital`: as in data/maps/ch1.js. A blueprint whose molecule is not in
 // data/molecules.js yet (the land chemistry comes in session 11c) stays off the map (sim/state.js) — its guard stands.
-// Not here yet: Humus (11c), the fossil bed and its guard (11e, as chapter 1's: hidden, out of
-// every zone). Objects never stand on a river or ford tile (tools/map-check.js, with the realm checks).
+// Session 11c: the land blueprints are on the map (their molecules exist), and Humus lies in the forest. Not here yet: the
+// fossil bed and its guard (11e, as chapter 1's: hidden, out of every zone). Objects never stand on a river or ford tile (tools/map-check.js, with the realm checks).
 // Used by sim/state.js (newGame) through MAPS (data/chapters.js) and the tools.
 
 const MAP_CH2 = {
@@ -57,7 +57,7 @@ const MAP_CH2 = {
     { id: 'srcSoil', t: 'source', kind: 'soilBacteria', x: 24, y: 18 },
     { id: 'srcMud', t: 'source', kind: 'swampMud', x: 29, y: 17 },
     { id: 'srcRock', t: 'source', kind: 'weatheredRock', x: 33, y: 6 },
-    // blueprints of the land chemistry (session 11c makes the molecules; until then they stay off the map)
+    // blueprints of the land chemistry (session 11c; the water blueprint comes from the mentor with the first land colony)
     { id: 'bpCellulose', t: 'blueprint', mol: 'cellulose', x: 15, y: 17 },
     { id: 'bpUrea', t: 'blueprint', mol: 'urea', x: 19, y: 8 },
     { id: 'bpLignin', t: 'blueprint', mol: 'lignin', x: 25, y: 12 },
@@ -87,6 +87,9 @@ const MAP_CH2 = {
     { id: 'spring1', t: 'spring', stat: 'def', x: 21, y: 22 },
     { id: 'snow1', t: 'snow', C: 10, N: 3, x: 11, y: 11 },
     { id: 'snow2', t: 'snow', C: 15, N: 5, x: 5, y: 9 },
+    // session 11c: Humus, the Marine Snow of the land (spec/chapter2.md › 7.1)
+    { id: 'hum1', t: 'humus', C: 12, N: 4, x: 18, y: 16 },
+    { id: 'hum2', t: 'humus', C: 15, N: 5, x: 27, y: 11 },
     { id: 'tide1', t: 'tidepool', x: 16, y: 8 },
     // carcasses (on land: a stranded giant), the creature dwellings, a pair of whirlpools Deep Basin ↔ the south Shelf
     { id: 'carcass1', t: 'carcass', C: 15, N: 5, P: 2, exp: 70, x: 10, y: 13 },

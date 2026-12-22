@@ -18,8 +18,11 @@ const DIRS8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, 
 
 // the cost of stepping onto (x, y); diag — a diagonal step
 function stepCost(leader, x, y, diag) {
-  let c = BIOMES[biomeAt(x, y)].move;
-  if (!armyCanLive(leader.army, condAt(x, y))) c *= ECOLOGY_MOVE_MULT[leader.skills.ecology || 0];
+  let c = BIOMES[biomeAt(x, y)].move, cond = condAt(x, y);
+  // session 11c: a condition the Leader's molecules forgive (haem ◌, urea ☀) does not slow it
+  const tol = leaderTolerates(leader);
+  if (tol.length && cond) cond = cond.filter((k) => !tol.includes(k));
+  if (!armyCanLive(leader.army, cond)) c *= ECOLOGY_MOVE_MULT[leader.skills.ecology || 0];
   return diag ? c * DIAG_COST : c;
 }
 

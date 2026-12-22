@@ -99,6 +99,14 @@ const PHOTO_BY_LIGHT = [0, 0.5, 0.75, 1];
 const O2_MIN = 5, O2_MAX = 35;          // planet O₂ stays within these %
 const O2_BREATH_TIERS = 3;              // creatures of this tier and up breathe noticeably (O2_PER_BREATH each a week)
 const LEADER_HIRE = { sugar: 20, protein: 20 };   // the Leader Incubator hatches a second Leader for this
+// session 11c, chemistry on land (chapter 2, spec/chapter2.md › 7.2, 7.4): a land colony's Water a day (BIOMES[…].water,
+// + WATER_NEAR when a water tile is within WATER_NEAR_R tiles, + the Roots' level) caps its plants' Sugar (1 Water each)
+const WATER_NEAR = 4, WATER_NEAR_R = 2;
+const ROOTS_WATER = [4, 8];             // Water a day by the Roots' level
+const CO2_PER_SUGAR = 0.01;             // the CO₂ bar (× today's air, chapter's `co2Start`) falls this much for each Sugar of photosynthesis
+const CO2_MIN = 2;                      // … but never below this
+const FIRE_O2 = 16;                     // % planet O₂ from which the air card tells the fire fact (the first charcoal)
+const ASM_MAX_SLOTS_CH2 = 8;            // places a chapter 2 blueprint may have (spec/chapter2.md › 7.5)
 
 // ── evolution (spec/evolution.md) ──
 const EVO_COST = { 1: [3, 5], 2: [5, 8], 3: [8, 12], 4: [14, 21], 5: [24, 36] };   // DNA: first and second variant

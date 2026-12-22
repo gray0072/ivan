@@ -40,6 +40,8 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 
 // session 11b screens: realm-refuse, realm-mixed, realm-leader, realm-meet, realm-nest, realm-lookout (chapter 2)
 // session 11d screens: ch2-fight, ch2-forest, ch2-crush, ch2-web, ch2-shore, ch2-boss, ch2-nitrogen, ch2-atlas-card
+// session 11c screens: land-meadow, land-capital, land-dry, land-roots, land-asm-water, land-town, land-asm-chl,
+// land-asm-lig, land-asm-ozone, land-air, land-humus (chapter 2)
 // the measures, in the page → a list of problems
 const MEASURE = `(() => {
   const W = innerWidth, H = innerHeight, out = [];
@@ -379,6 +381,32 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await snap('ch2-nitrogen');
       await ev(`(() => { UI.closeAll(); Cheats.atlas(); UI.open('atlasCard', { id: 'u:prototaxites' }); return true; })()`);
       await snap('ch2-atlas-card');
+      // session 11c: the capital's Plant Meadow and its Resources, a land colony's Meadow short of Water and its Roots, its
+      // town, the Water and chlorophyll blueprints, lignin, ozone in Advanced, the air card with the CO₂ bar, Humus
+      await ev(`(() => { UI.closeAll(); Play.newGame('arthropods', 'medium', 2); UI.closeAll(); UI.clearToasts(); G.bp.known.push('cellulose', 'chlorophyll'); G.bp.assembled.push('cellulose');
+        G.stock.sugar = 80; G.stock.C = 300; G.stock.N = 50; build(capital(), 'meadow'); HUD.update(); UI.open('colony', { col: capital(), card: 'meadow' }); return true; })()`);
+      await snap('land-meadow');
+      await ev(`(() => { UI.open('colony', { col: capital() }); return true; })()`);
+      await snap('land-capital');
+      await ev(`(() => { UI.closeAll(); const l = selLeader(), s = objectById('siteForest1'); l.army = [makeStack('pneumodesmus', 9)]; l.x = s.x; l.y = s.y;
+        const r = settle(l, [{ i: 0, n: 8 }]); if (!r.ok) return 'EXC settle: ' + r.why; r.colony.b.meadow = 2; UI.open('colony', { col: r.colony, card: 'meadow' }); return true; })()`);
+      await snap('land-dry');
+      await ev(`(() => { UI.open('colony', { col: G.colonies[1], card: 'roots' }); return true; })()`);
+      await snap('land-roots');
+      await ev(`(() => { UI.open('blueprint', { mol: 'water' }); return true; })()`);
+      await snap('land-asm-water');
+      await ev(`(() => { assemble('water', asmSolve('water')); build(G.colonies[1], 'roots'); UI.open('colony', { col: G.colonies[1] }); return true; })()`);
+      await snap('land-town');
+      await ev(`(() => { UI.open('blueprint', { mol: 'chlorophyll' }); return true; })()`);
+      await snap('land-asm-chl');
+      await ev(`(() => { UI.open('blueprint', { mol: 'lignin' }); return true; })()`);
+      await snap('land-asm-lig');
+      await ev(`(() => { Settings.set('science', 'advanced'); UI.open('blueprint', { mol: 'ozone' }); return true; })()`);
+      await snap('land-asm-ozone');
+      await ev(`(() => { Settings.set('science', 'basic'); UI.closeAll(); UI.open('air'); return true; })()`);
+      await snap('land-air');
+      await ev(`(() => { UI.closeAll(); UI.open('object', { obj: objectById('hum1') }); return true; })()`);
+      await snap('land-humus');
       await ev(`(() => { UI.closeAll(); Play.toStart(); Progress.put({ v: 1, chapters: {}, atlas: {} }); return true; })()`);
     }
   }
