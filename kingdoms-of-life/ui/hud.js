@@ -6,7 +6,7 @@
 // the stock, its blueprint known or the Gene Vault built), the planet O₂ with the week's balance so far, the survival
 // counter "Will survive: X of K" (always; a tap opens the list, ui/evolution.js) and the menu. Each chip opens its card; an atom short last night is marked. The tool buttons
 // (bottom-right): the selected Leader with its move points, the Town (the capital's screen from anywhere), the Blueprint Book (a dot while a found blueprint can be
-// assembled), the Atlas of Life (a dot while a new card waits), End day (Result once the chapter is over); the
+// assembled), the Atlas of Life (a dot while a new card waits), the map layers (session 10c, ui/layers.js), End day (Result once the chapter is over); the
 // tutorial's next-step line (ui/mentor.js). HUD.update() rewrites them from G.
 // Used by game.js.
 
@@ -69,6 +69,7 @@ const HUD = (() => {
     // the Atlas: a dot while a new card waits to be read
     $('atlasDot').hidden = !(G.atlasNew && Object.keys(G.atlasNew).length);
     Mentor.updateTut();
+    if (typeof LayersUI !== 'undefined') LayersUI.update();   // the map layer's legend (session 10c)
     drawLeaderIcon();
   }
 
@@ -100,7 +101,10 @@ const HUD = (() => {
     return true;
   }
 
-  function show(on) { $('hud').hidden = !on; $('tools').hidden = !on; if (on) { iconKey = ''; update(); } else Mentor.updateTut(); }
+  function show(on) {
+    $('hud').hidden = !on; $('tools').hidden = !on;
+    if (on) { iconKey = ''; update(); } else { Mentor.updateTut(); if (typeof LayersUI !== 'undefined') LayersUI.update(); }
+  }
 
   return { update, show, molMatters, fit };
 })();

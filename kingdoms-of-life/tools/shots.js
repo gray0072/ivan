@@ -26,7 +26,9 @@
 // fights, a shooter's turn (its target badge, the aims on the enemies), the aims with the penalty of an enemy next to
 // the shooter and its forecast, a melee stack's claw marks, the arrows of a melee attack's sides after a real tap, the
 // side switched by a real tap on another arrow and the strike from it (checked), the atlas card of a shooter; session 9a
-// (s9-*): the goal line's evolve step, the Nest card's Max, the town's Nests by creature, an instinct's effect. A steps
+// (s9-*): the goal line's evolve step, the Nest card's Max, the town's Nests by creature, an instinct's effect; session
+// 10c (l10-*, EN RU SV, by real taps): the map layers Danger and Life at the start and in week 2, "Can hire", the
+// legend's button to the survival list, the layer turned off. A steps
 // file for tools/cdp.js
 // (docs/testing.md); it starts from a clean save of this game only (kingdomsOfLife.* keys). Look at every PNG.
 //
@@ -559,4 +561,37 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
     await snap('s9-instinct-' + lang);
     await ev(`(() => { if (G.battle) { G.battle = null; } UI.hold(false); Play.toStart && Play.toStart(); return true; })()`);
   }
+
+  // session 10c (l10-*): the map layers by real taps — the tools' layer button steps Off → Danger → Life; day 1 (the
+  // capital's biome hatched red, the Life legend with the gold goal border), then week 2 with the map seen (the guards'
+  // zones, a hunter's hunting ground, the ❄ badges of the Muddy Floor; Life with the conditions' badges and a gold star on
+  // a free site of a biome that still needs life), "Can hire", the legend's button to the survival list, ✕ turns it off
+  const tapSel = async (sel) => {
+    const r = await ev(`(() => { const e = document.querySelector('${sel}'); if (!e || e.closest('[hidden]')) return null; const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()`);
+    if (r) { await tap(r[0], r[1]); await sleep(250); } else log('ERROR no ' + sel);
+  };
+  await ev(`Settings.set('hints', false); true`);
+  for (const lang of ['en', 'ru', 'sv']) {
+    await ev(`(() => { I18N.set('${lang}'); Play.newGame('arthropods', 'medium'); UI.closeAll(); Layers.set('off'); Layers.setWho('army'); return true; })()`);
+    await sleep(300);
+    await tapSel('#layerBtn');
+    await snap('l10-danger-start-' + lang);
+    await tapSel('#layerBtn');
+    await snap('l10-life-start-' + lang);
+    await ev(`(() => { Cheats.revealMap(); Cheats.resources(); Cheats.nextWeek(); UI.closeAll(); Render.reset(); const h = activeHunters()[0] || G.neutrals[0]; Camera.centerOn(h.x, h.y); HUD.update(); return true; })()`);
+    await sleep(200); await ev(`UI.closeAll(); true`);
+    await tapSel('.lkTabs [data-lk=danger]');
+    await snap('l10-danger-mid-' + lang);
+    await ev(`(() => { const s = G.objects.find((o) => o.t === 'site' && !colonyAt(o.x, o.y) && Layers.needLife().includes(biomeAt(o.x, o.y))) || selLeader(); Camera.centerOn(s.x - 2, s.y); Render.dirty(); return true; })()`);
+    await tapSel('.lkTabs [data-lk=life]');
+    await snap('l10-life-mid-' + lang);
+    await tapSel('.lkWho [data-lk=hire]');
+    await snap('l10-life-hire-' + lang);
+    await tapSel('.lkGo');
+    await snap('l10-legend-card-' + lang);
+    await ev(`UI.closeAll(); true`);
+    await tapSel('.lkX');
+    await snap('l10-off-' + lang);
+  }
+  await ev(`(() => { Layers.set('off'); Layers.setWho('army'); Settings.set('hints', true); return true; })()`);
 };

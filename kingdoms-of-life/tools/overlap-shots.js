@@ -13,7 +13,8 @@
 // the first glucose with its ready part and "all" buttons, an Advanced H with "all"), the Leader card,
 // a battle's confirm card (and a costly victory's), the battle field with an attack preview, a shooter's turn with its
 // aims, a melee attack's side arrows and a side switched (session 7b), a split group with the sea cucumbers and the
-// comfort line, the Shell Wall on the field (session 9b), a battle's result, the week's pop-up, a warning
+// comfort line, the Shell Wall on the field (session 9b), the map layers' legends (Life under the tutorial line on day 1,
+// Danger and Life mid-way; session 10c), a battle's result, the week's pop-up, a warning
 // toast over a window, the menu, the atlas and a card, the catastrophe, the result, the Earth screen — and after each
 // measures the boxes of the page and logs a "PROBLEM <size> <lang> <screen>: …" line for
 //   - a text cut in its box (scrollWidth > clientWidth on a button, a chip, a label, a heading, a toast),
@@ -131,6 +132,10 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await snap('asm-first');
       await ev(`UI.closeAll(); true`);
       await snap('tutorial');
+      // session 10c: the Life layer's legend on day 1, under the tutorial line
+      await ev(`(() => { Layers.set('life'); HUD.update(); return true; })()`);
+      await snap('layer-tut');
+      await ev(`(() => { Layers.set('off'); HUD.update(); return true; })()`);
       // session 8b: day 1 before the Algae Garden — the Nest card keeps the garden's Sugar (its slider stops short, a
       // line says why), then the Sugar hired down to it: the refusal and the mentor's hint
       await ev(`(() => { UI.open('colony', { col: capital(), card: 'nest1' }); return true; })()`);
@@ -146,6 +151,12 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await snap('map', 700);
       await ev(`(() => { atlasOpen('microbes'); return true; })()`);
       await snap('map-toasts', 300);
+      // session 10c: the map layers mid-way (the guards' zones and a hunter's ground; Life with the creatures to hire)
+      await ev(`(() => { document.getElementById('toast').innerHTML = ''; Layers.set('danger'); HUD.update(); return true; })()`);
+      await snap('layer-danger');
+      await ev(`(() => { Layers.set('life'); Layers.setWho('hire'); HUD.update(); return true; })()`);
+      await snap('layer-life');
+      await ev(`(() => { Layers.set('off'); Layers.setWho('army'); HUD.update(); return true; })()`);
       // ── the capital: top, bottom; a warning toast over it ──
       await ev(`(() => { document.getElementById('toast').innerHTML = ''; Cheats.buildAll(); Cheats.resources(); G.stock.dna = 30; HUD.update(); UI.open('colony'); return true; })()`);
       await snap('colony');

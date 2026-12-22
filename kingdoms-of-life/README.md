@@ -24,7 +24,7 @@ Open [index.html](index.html) in a browser. There is no build step and no server
 
 ## The goal
 
-The countdown is in the top bar ("❄ 42 days"), and the **threat map** shows what the glaciation will do to each sea. The chapter is passed when, after the catastrophe, life remains in enough biomes (2 on Easy, 3 on Medium and Hard). ★ for passing, ★★ for one biome more, ★★★ for also beating the Master of the Era in its lair. The **Earth screen** keeps your stars, era by era.
+The countdown is in the top bar ("❄ 42 days"), and the **threat map** shows what the glaciation will do to each sea. The **map layers** button colours the map itself: **Danger** (the guards by their strength, a hunter's way and hunting ground, the seas that will vanish or change) and **Life** (green where all your creatures can live, yellow where some can, red where none can, and a gold line round the seas that still need a settlement). The chapter is passed when, after the catastrophe, life remains in enough biomes (2 on Easy, 3 on Medium and Hard). ★ for passing, ★★ for one biome more, ★★★ for also beating the Master of the Era in its lair. The **Earth screen** keeps your stars, era by era.
 
 ## How to play
 
@@ -51,7 +51,7 @@ The game follows the Swedish school curriculum **Lgr22** in chemistry and biolog
 
 **Phone and tablet** (landscape): the game goes fullscreen when you press New game or Continue. Tap a tile to see the path and its cost, tap again to go. Tap a Leader, the capital or an object for its card; hold a finger on a tile to learn about it. Drag to move the map, pinch with two fingers to zoom. In battle, tap a green hex to move there and tap an enemy for the forecast, tap again to strike. To build a molecule, drag the atom balls onto their places, or tap a ball to fill all its places.
 
-**Computer:** the mouse works as touch, the wheel zooms and the arrow keys move the map. **E** end the day, **H** next Leader, **B** the Blueprint Book, **A** the Atlas, **T** the threat map, **Esc** back or the menu. In battle: **W** wait, **D** defend, **I** an instinct, **Q** auto battle. In a window, Space or Enter presses the safe button.
+**Computer:** the mouse works as touch, the wheel zooms and the arrow keys move the map. **E** end the day, **H** next Leader, **B** the Blueprint Book, **A** the Atlas, **T** the map layers (off, Danger, Life), **Esc** back or the menu. In battle: **W** wait, **D** defend, **I** an instinct, **Q** auto battle. In a window, Space or Enter presses the safe button.
 
 **Sound:** the **Sound On / Off** switch is at the top right of the start screen and in the menu; the choice is remembered.
 

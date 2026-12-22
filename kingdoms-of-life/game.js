@@ -290,7 +290,7 @@ const Play = (() => {
     else if (e.code === 'KeyC') openTown();
     else if (e.code === 'KeyB') UI.open('book');
     else if (e.code === 'KeyA') UI.open('atlas');
-    else if (e.code === 'KeyT') UI.open('threat');
+    else if (e.code === 'KeyT') LayersUI.cycle();
     else if (e.code === 'Equal' || e.code === 'NumpadAdd') { Camera.zoomAt(1.2, Camera.W / 2, Camera.H / 2); Render.dirty(); }
     else if (e.code === 'Minus' || e.code === 'NumpadSubtract') { Camera.zoomAt(1 / 1.2, Camera.W / 2, Camera.H / 2); Render.dirty(); }
   }
@@ -391,6 +391,7 @@ GameEvents.on('settlementLost', ({ why }) => {
   $('townBtn').addEventListener('click', Play.openTown);
   $('bpBtn').addEventListener('click', () => { if (G) UI.open('book'); });
   $('atlasBtn').addEventListener('click', () => { if (G) UI.open('atlas'); });
+  LayersUI.init();
   $('earthBtn').addEventListener('click', () => UI.open('earth'));
   Mentor.init();
   // the toasts on the map keep off the selected Leader (ui/windows.js)

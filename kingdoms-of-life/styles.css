@@ -749,4 +749,36 @@ button.tWho:hover { background: rgba(255,255,255,0.1); }
 .teaserTxt { display: flex; flex-direction: column; white-space: normal; max-width: 300px; line-height: 1.2; color: #dfe9f2; }
 .teaserTxt small { color: #a9bccd; font-size: 12px; }
 @media (prefers-reduced-motion: reduce) { .stars.pop .on, .lifeBiome, .csBanner { animation: none; } }
-body.catShowOn #hud, body.catShowOn #tools, body.catShowOn #toast, body.catShowOn #tutBar, body.catShowOn #pop { visibility: hidden; }
+body.catShowOn #hud, body.catShowOn #tools, body.catShowOn #toast, body.catShowOn #tutBar, body.catShowOn #pop, body.catShowOn #layerKey { visibility: hidden; }
+
+/* the map layers (session 10c, ui/layers.js): the button in the tools and the legend at the right above them */
+.tool.layer.on[data-m="danger"] { background: #5a1f1b; border-color: #ff8a80; }
+.tool.layer.on[data-m="life"] { background: #1b4d2a; border-color: #8ee69f; }
+.layerKey {
+  position: fixed; right: max(8px, env(safe-area-inset-right)); top: 56px; z-index: 5; width: 250px;
+  display: flex; flex-direction: column; gap: 5px; padding: 6px; border-radius: 16px;
+  background: rgb(9,22,36); border: 1px solid rgba(255,255,255,0.18); box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+  font-size: 13px; line-height: 1.25; color: #dfe9f2;
+}
+.lkTabs, .lkWho { display: flex; gap: 4px; flex: 0 0 auto; }
+.lkTab, .lkWho button {
+  flex: 1 1 0; min-width: 0; min-height: 40px; padding: 0 6px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.14);
+  background: rgba(255,255,255,0.05); color: #9fb3c8; font-weight: 700; font-size: 14px; line-height: 1.1; overflow-wrap: anywhere;
+}
+.lkWho button { font-size: 13px; font-weight: 600; }
+.lkTab.on[data-lk="danger"] { background: #7a2420; border-color: #ff8a80; color: #fff; }
+.lkTab.on[data-lk="life"] { background: #1e6b34; border-color: #8ee69f; color: #fff; }
+.lkWho button.on { background: rgba(255,255,255,0.16); color: #fff; border-color: rgba(255,255,255,0.4); }
+.lkX { flex: 0 0 40px; min-height: 40px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.14); background: none; color: #9fb3c8; font-size: 16px; }
+.lkBody { display: flex; flex-direction: column; gap: 4px; min-height: 0; overflow-y: auto; padding: 0 2px; }
+.lkRow { display: flex; align-items: flex-start; gap: 7px; }
+.lkSw { flex: 0 0 20px; height: 14px; margin-top: 1px; border-radius: 3px; box-sizing: border-box; }
+.lkSw.hatch.red { background: repeating-linear-gradient(135deg, rgba(255,74,61,0.95) 0 3px, rgba(255,74,61,0.18) 3px 7px); }
+.lkSw.hatch.yellow { background: repeating-linear-gradient(135deg, rgba(242,194,48,0.95) 0 3px, rgba(242,194,48,0.18) 3px 7px); }
+.lkSw.tri, .lkSw.lifeTri { background: linear-gradient(90deg, #3ec46d 0 34%, #f2c230 34% 67%, #ff4a3d 67%); }
+.lkSw.way { background: rgba(255,74,61,0.8); }
+.lkSw.range { border: 2px dashed #ff5a50; }
+.lkSw.goal { border: 2px dashed #ffd54a; }
+.lkCond { color: #b9cad8; }
+.lkGo { flex: 0 0 auto; width: 100%; font-size: 14px; padding: 4px 8px; }
+@media (max-width: 780px) { .layerKey { width: 236px; font-size: 12.5px; line-height: 1.2; gap: 4px; padding: 5px; } .lkTab { font-size: 13px; padding: 0 4px; } .lkBody { gap: 3px; } }

@@ -1424,5 +1424,26 @@ const TEXT_SV = {
   "acts again!": "agerar igen!",
   "comfort": "trivsel",
   "Also in the group: {unit}": "Också i gruppen: {unit}",
-  "All of one kingdom: sometimes it acts twice.": "Alla från ett rike: ibland agerar den två gånger."
+  "All of one kingdom: sometimes it acts twice.": "Alla från ett rike: ibland agerar den två gånger.",
+  // ── session 10c: the map layers (render/layers.js, ui/layers.js) ──
+  "Map layers: danger, life (T)": "Kartlager: fara, liv (T)",
+  "Danger": "Fara", // context: the map layer of threats: a tab of its legend
+  "Life": "Liv", // context: the map layer of where the creatures can live: a tab of its legend
+  "Hide the layer": "Dölj lagret",
+  "Vanishes in the {cat}": "Försvinner vid katastrofen ({cat})",
+  "Changes in the {cat}": "Ändras vid katastrofen ({cat})",
+  "Guards: {a} · {b} · {c}": "Väktare: {a} · {b} · {c}", // context: the legend of the guards' zones on the map; a, b, c are the strength words weaker, equal, stronger
+  "A hunter's way tomorrow": "Jägarens väg i morgon",
+  "Dashed line: a hunter's hunting ground": "Streckad linje: jägarens jaktmark",
+  "No danger in sight.": "Ingen fara i sikte.",
+  "My army": "Min armé",
+  "Can hire": "Kan rekryteras", // context: the creatures the capital's Nests can hire now
+  "Nobody to hire yet: build a Nest.": "Ingen att rekrytera än: bygg ett Bo.",
+  "Can live here: {a} · {b} · {c}": "Kan leva här: {a} · {b} · {c}", // context: the legend of the life layer; a, b, c are the words everyone, some, nobody
+  "everyone [live]": "alla", // context: who can live in a biome: green on the map
+  "some [live]": "några", // context: who can live in a biome: yellow on the map
+  "nobody [live]": "ingen", // context: who can live in a biome: red on the map
+  "They cannot stand: {list}": "De tål inte: {list}",
+  "They cannot stand {list}: a slower way there": "De tål inte {list}: där går vägen långsammare",
+  "Settle here: it stays after the {cat}": "Bosätt här: finns kvar efter katastrofen ({cat})"
 };

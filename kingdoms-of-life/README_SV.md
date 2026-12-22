@@ -24,7 +24,7 @@ Det här är en **prototyp**: kapitel 1 av 6 går att spela från början till s
 
 ## Målet
 
-Nedräkningen syns i den övre raden ("❄ 42 dagar"), och **hotkartan** visar vad nedisningen gör med varje hav. Kapitlet är klarat om det efter katastrofen finns liv kvar i tillräckligt många biom (2 på Lätt, 3 på Medel och Svår). ★ för att klara det, ★★ för ett biom till, ★★★ om du också besegrar Tidsålderns härskare i dess lya. Skärmen **Jorden** sparar dina stjärnor, tidsålder för tidsålder.
+Nedräkningen syns i den övre raden ("❄ 42 dagar"), och **hotkartan** visar vad nedisningen gör med varje hav. Knappen för **kartlager** färgar själva kartan: **Fara** (väktarna efter sin styrka, en jägares väg och jaktmark, haven som försvinner eller ändras) och **Liv** (grönt där alla dina varelser kan leva, gult där några kan, rött där ingen kan, och en guldlinje runt haven som ännu behöver en bosättning). Kapitlet är klarat om det efter katastrofen finns liv kvar i tillräckligt många biom (2 på Lätt, 3 på Medel och Svår). ★ för att klara det, ★★ för ett biom till, ★★★ om du också besegrar Tidsålderns härskare i dess lya. Skärmen **Jorden** sparar dina stjärnor, tidsålder för tidsålder.
 
 ## Så spelar du
 
@@ -51,7 +51,7 @@ Spelet följer läroplanen **Lgr22** i kemi och biologi för årskurs 4–7: ato
 
 **Mobil och surfplatta** (liggande): spelet går till helskärm när du trycker på Nytt spel eller Fortsätt. Tryck på en ruta för att se vägen och vad den kostar, tryck igen för att simma dit. Tryck på en Ledare, huvudstaden eller ett föremål för dess kort; håll fingret på en ruta för att läsa om den. Dra för att flytta kartan, nyp med två fingrar för att zooma. I strid: tryck på en grön sexhörning för att simma dit och på en fiende för prognosen, tryck igen för att slå. För att bygga en molekyl drar du atomkulorna till sina platser, eller trycker på en kula för att fylla alla dess platser.
 
-**Dator:** musen fungerar som touch, hjulet zoomar och piltangenterna flyttar kartan. **E** nästa dag, **H** nästa Ledare, **B** ritningsboken, **A** atlasen, **T** hotkartan, **Esc** tillbaka eller menyn. I strid: **W** vänta, **D** försvara, **I** en instinkt, **Q** autostrid. I ett fönster trycker Mellanslag eller Enter på den säkra knappen.
+**Dator:** musen fungerar som touch, hjulet zoomar och piltangenterna flyttar kartan. **E** nästa dag, **H** nästa Ledare, **B** ritningsboken, **A** atlasen, **T** kartlagren (av, Fara, Liv), **Esc** tillbaka eller menyn. I strid: **W** vänta, **D** försvara, **I** en instinkt, **Q** autostrid. I ett fönster trycker Mellanslag eller Enter på den säkra knappen.
 
 **Ljud:** reglaget **Ljud På / Av** sitter uppe till höger på startskärmen och i menyn; valet sparas.
 

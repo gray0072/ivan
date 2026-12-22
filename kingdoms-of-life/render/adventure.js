@@ -7,7 +7,8 @@
 // word, the hunters with a red "Hunter" tag and their way for tomorrow as a red dashed arrow (sim/hunters.js
 // hunterPlan), the Leaders as flags with a gentle step animation, the tutorial's next place (a yellow ring and an
 // arrow, Render.mark); after the catastrophe a vanished biome is drawn as dry land with ice, a biome that became cold
-// with frost, the dead capital grey; Render.catShow plays the catastrophe on the map before its window (session 9c).
+// with frost, the dead capital grey; Render.catShow plays the catastrophe on the map before its window (session 9c);
+// the Danger / Life map layer (session 10c, render/layers.js: Layers.drawUnder after the ground, drawOver before the fog).
 // The ground is cached in an
 // offscreen canvas (GROUND_CACHE_PX a tile) and the fog in a small one (FOG_CACHE_PX a tile, drawn smoothed); a frame
 // is drawn only when something changed (Render.dirty()), never at rest. The device pixel ratio is at most MAX_DPR. On
@@ -194,7 +195,7 @@ const Render = (() => {
   function panelRects() {
     if (typeof document === 'undefined') return [];
     const out = [];
-    for (const el of document.querySelectorAll('#hud .chip, #tools, #tutBar')) {
+    for (const el of document.querySelectorAll('#hud .chip, #tools, #tutBar')) {   // not the layer's legend: labels pushed out from under it would pile up
       if (el.hidden || el.closest('[hidden]')) continue;
       const r = el.getBoundingClientRect();
       if (r.width && r.height) out.push(r);
@@ -235,6 +236,8 @@ const Render = (() => {
     const base = show ? show.comp : ground;
     if (sw > 0 && sh > 0) ctx.drawImage(base, sx, sy, sw, sh, o.x + sx / s, o.y + sy / s, sw / s, sh / s);
     if (show) showIce(now, T);
+    // the map layer (session 10c, render/layers.js): its cached tints under the objects
+    if (!show) Layers.drawUnder(ctx, T);
 
     const x0 = Math.max(0, Camera.toTile(0, 0).x - 1), y0 = Math.max(0, Camera.toTile(0, 0).y - 1);
     const x1 = Math.min(G.map.w - 1, Camera.toTile(Camera.W, Camera.H).x + 1), y1 = Math.min(G.map.h - 1, Camera.toTile(Camera.W, Camera.H).y + 1);
@@ -260,6 +263,7 @@ const Render = (() => {
       }
       Art.leader(G.kingdom, ctx, p.x, p.y, T, { wave: p0.t < 1 ? p0.t : 0 });
     });
+    if (!show) Layers.drawOver(ctx, T);
     // the fog over everything, drawn smoothed from its small cache
     const f0 = Camera.toScreen(-1, -1), fs = T / FOG_CACHE_PX;
     if (show) ctx.globalAlpha = 0.5;   // the catastrophe shows the whole sea under a thin fog
@@ -525,13 +529,13 @@ const Render = (() => {
   function tapRing(x, y) { flash = { x, y, t0: performance.now() }; dirty(); }
 
   // the map changed (a new game, a load): the caches are rebuilt at the next frame
-  function reset() { ground = null; fog = null; fogKey = ''; pathKey = null; dirty(); }
+  function reset() { ground = null; fog = null; fogKey = ''; pathKey = null; Layers.reset(); dirty(); }
   function invalidatePath() { pathKey = null; dirty(); }
 
   // the page is hidden: on a phone give the cache memory back
   function release() {
     if (pending) { cancelAnimationFrame(pending); pending = 0; }
-    if (isCoarsePointer) { if (ground) { ground.width = ground.height = 0; ground = null; } if (fog) { fog.width = fog.height = 0; fog = null; } }
+    if (isCoarsePointer) { if (ground) { ground.width = ground.height = 0; ground = null; } if (fog) { fog.width = fog.height = 0; fog = null; } Layers.release(); }
   }
   // the page is back: test the canvas (a lost context stays grey) and replace a dead one
   function restore() {
