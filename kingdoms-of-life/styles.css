@@ -128,6 +128,9 @@ sub { font-size: 0.72em; line-height: 0; }
 .langPick button[aria-pressed="true"] { background: rgba(255,255,255,0.16); color: #e8eef5; }
 .langPick img { width: 21px; height: 14px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(255,255,255,0.15); opacity: 0.6; }
 .langPick button:hover img, .langPick button[aria-pressed="true"] img { opacity: 1; }
+/* a language still to come (SV until Swedish is translated): greyed, nothing happens on a tap */
+.langPick button.later, .langPick button.later:hover { background: none; color: #5d6d7d; cursor: default; }
+.langPick button.later img, .langPick button.later:hover img { opacity: 0.3; filter: grayscale(0.6); }
 
 /* ---------- the window ---------- */
 .win {

@@ -7,7 +7,7 @@
 // the Blueprint Book, A the Atlas, Esc menu / back, arrows pan,
 // + and − zoom, Space / Enter the safe default; Shift + a letter cheats only with ?cheats), the Leader's walk step by
 // step (one sim/leader.js step every STEP_MS, animated by render/adventure.js), the game's events turned into toasts
-// and pop-ups, and the saves (after every day, on hiding the page, on closing). A walk that ends next to a neutral
+// and pop-ups, and the saves (after every day, on hiding or freezing the page, on closing), the app's updates (core/update.js, only on the start screen). A walk that ends next to a neutral
 // opens the confirm card of the battle (or the weak neutral swims away), one that ends on a free settlement site opens
 // its card (found a settlement); a path planned through a biome some stacks cannot live in says what it costs and the
 // way out; a hunter that swam up to a Leader in the night opens its forced battle; the week's start is one window
@@ -378,5 +378,10 @@ GameEvents.on('settlementLost', ({ why }) => {
   });
   window.addEventListener('pagehide', () => { if (G && !Start.visible) Save.save(); });
   window.addEventListener('pageshow', (e) => { if (e.persisted) Render.restore(); });
+  // a phone may freeze a page in the background instead of hiding it (Chrome's page lifecycle)
+  document.addEventListener('freeze', () => { if (G && !Start.visible) Save.save(); Render.release(); });
+  document.addEventListener('resume', () => Render.restore());
+  // a new deploy reloads the page only on the start screen with no window open (docs/pwa.md)
+  AppUpdate.watch(() => Start.visible && !UI.isOpen());
   Start.show();
 })();

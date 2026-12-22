@@ -1,0 +1,66 @@
+<div align="center">
+
+<img src="icon.svg" alt="" width="96" height="96">
+
+# Kingdoms of Life
+
+[![Play online](https://img.shields.io/badge/▶_Play_online-gray0072.github.io%2Fivan%2Fkingdoms--of--life-1b4f8a?style=for-the-badge)](https://gray0072.github.io/ivan/kingdoms-of-life/)
+
+*[Читать на русском](README_RU.md)* · *[Läs på svenska](README_SV.md)*
+
+<a href="https://gray0072.github.io/ivan/kingdoms-of-life/"><img src="screenshot.png" alt="Kingdoms of Life: the sea map with the colony, a Leader and its path, the neutrals with their strength" width="800"></a>
+
+</div>
+
+A turn-based strategy game about how life works, in the style of *Heroes of Might and Magic*, for kids from about ten. **Life is chemistry:** from the atoms of the sea your colony builds the molecules of life, from the molecules it builds creatures, and DNA lets the creatures change. Then the climate changes, and only those who changed in time survive.
+
+You lead one of three kingdoms through the first seas of the Earth, about 500 million years ago. In 42 days (56 on Easy) the **glaciation** comes: the shallow seas will freeze or dry up. Spread life into enough different seas before that day, and your kingdom lives on.
+
+This is a **prototype**: chapter 1 of 6 is playable from start to end, with schematic graphics and no sound yet. Playable in English or Russian: pick the language at the top of the start screen (Swedish comes later).
+
+## How to run
+
+Open [index.html](index.html) in a browser. There is no build step and no server is needed.
+
+## The goal
+
+The countdown is in the top bar ("❄ 42 days"), and the **threat map** shows what the glaciation will do to each sea. The chapter is passed when, after the catastrophe, life remains in enough biomes (2 on Easy, 3 on Medium and Hard). ★ for passing, ★★ for one biome more, ★★★ for also beating the Master of the Era in its lair. The **Earth screen** keeps your stars, era by era.
+
+## How to play
+
+- **Atoms.** Your **Leader** swims over the map and takes **sources** of carbon (C), nitrogen (N) and phosphorus (P). Hydrogen and oxygen come from the water.
+- **Molecules.** Finds on the map are **blueprints**. You build a molecule by hand from atom balls (or from ready blocks for big ones like DNA and ATP). Glucose opens the **Algae Garden** (photosynthesis: light + carbon dioxide + water → sugar + oxygen), glycine opens the **Protein Factory**, a DNA link opens DNA. Other molecules are artifacts for your Leader: chitin gives defence, vitamin A gives keen eyes.
+- **Creatures.** **Sugar** is energy, **Protein** is the body, **DNA** is the genes. In the capital, Nests raise creatures from Protein and Sugar. Big creatures hatch only when the planet has enough oxygen, and your algae make it.
+- **Evolution.** Spend DNA in a Nest to give a creature a new form: an adaptation to the environment (to live in the cold or the deep) or one for battle (spines, keen eyes, camouflage). A **mutation of the week** makes one gene cheaper.
+- **Battle.** Neutral creatures guard the sources, the blueprints and the places for settlements. A battle is fought on a hex field, turn by turn. Before you attack, the forecast shows the damage and why: **acid dissolves limestone**, **a predator is stronger than its prey**. Your Leader's **instincts** cost Sugar, as muscles burn sugar with oxygen. Before a battle the card estimates the result ("Victory, but costly" in orange when you would lose a big part of your army), and **Quick battle** plays it for you.
+- **Settlements.** Take creatures that can live in a sea to its settlement site and found a settlement there. When the glaciation comes, a settlement whose creatures tolerate the new conditions survives.
+- **Hunters** come out in week 2. Their way for the night is drawn on the map: step off it, or meet them with a strong army.
+- **The Atlas of Life** (📖) collects cards about every creature, molecule and law of nature you meet, with a fact and something to try at home. A **mentor** — one of four scientists — gives short hints in the first days.
+
+## The three kingdoms
+
+- **Arthropods** — tough, a lot of armour: trilobites, sea scorpions, Anomalocaris. Chitin: less damage from shots.
+- **Sea Dwellers** — fast, with limestone shells: Pikaia, sea urchins, armoured jawless fish, Orthoceras. Swimmers: the Leader moves further each day.
+- **Microworld** — a cheap swarm that needs no oxygen: bacteria, Chlamydomonas, amoebas, Paramecium, stromatolites. Division: small cells win back part of their losses every round.
+
+## What it teaches
+
+The game follows the Swedish school curriculum **Lgr22** in chemistry and biology for grades 4–7: atoms and molecules as simple particle models, acids and bases (pH), air and oxygen, photosynthesis and cellular respiration, food chains and the cycle of matter (dead creatures sink as **Marine Snow**, and their atoms come back), adaptations, evolution and biological diversity, cells, bacteria and viruses, and the names of real ancient species. The **science mode** in the menu has two levels: **Basic** (pictures and words, coloured places when you build a molecule) and **Advanced** (formulas, atom counts and places marked only by their number of bonds).
+
+## Controls
+
+**Phone and tablet** (landscape): the game goes fullscreen when you press New game or Continue. Tap a tile to see the path and its cost, tap again to go. Tap a Leader, the capital or an object for its card; hold a finger on a tile to learn about it. Drag to move the map, pinch with two fingers to zoom. In battle, tap a green hex to move there and tap an enemy for the forecast, tap again to strike. To build a molecule, drag the atom balls onto their places, or tap a ball to fill all its places.
+
+**Computer:** the mouse works as touch, the wheel zooms and the arrow keys move the map. **E** end the day, **H** next Leader, **B** the Blueprint Book, **A** the Atlas, **T** the threat map, **Esc** back or the menu. In battle: **W** wait, **D** defend, **I** an instinct, **Q** auto battle. In a window, Space or Enter presses the safe button.
+
+## Difficulty
+
+Pick it on the start screen and on the result screen; it is remembered.
+
+- **Easy:** 56 days before the glaciation, life needed in 2 biomes, neutrals weaker (× 0.7), more atoms at the start (× 1.5), one hunter, the Leader's last move can be undone.
+- **Medium:** 42 days, 3 biomes, two hunters; the last move can be undone.
+- **Hard:** 42 days, 3 biomes, neutrals stronger (× 1.2), fewer atoms at the start (× 0.7), two hunters, no undo.
+
+## Saving and offline
+
+The game saves itself in the browser after every day and every move in a battle; **Continue** on the start screen goes on where you stopped. If the chapter is lost, you can try again from the start of one of the last three weeks. Once opened online, the game also works offline and can be installed to a phone's home screen.

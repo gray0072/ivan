@@ -1,9 +1,9 @@
 'use strict';
 
 // Kingdoms of Life — the start screen (spec/tech.md › Difficulty, docs/mobile.md): the language switcher at the top
-// (EN · RU), the title, the choice of a kingdom (Arthropods, Sea Dwellers or Microworld, with their trait), the difficulty
+// (EN · RU · SV, SV greyed until Swedish comes), the title, the choice of a kingdom (Arthropods, Sea Dwellers or Microworld, with their trait), the difficulty
 // (Easy / Medium / Hard, remembered, with what it means in this chapter), New game and — when a game is saved —
-// Continue. Space / Enter press the visible start button (Continue when there is one). A new game over a saved one
+// Continue, and the Earth screen's button. Space / Enter press the visible start button (Continue when there is one). A new game over a saved one
 // asks first. On a phone the start button turns fullscreen on. Used by game.js (Start.show / hide).
 
 const Start = (() => {

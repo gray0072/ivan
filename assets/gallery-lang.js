@@ -50,7 +50,9 @@ const GALLERY_LANG = {
     dlAlt: 'Dev Life screenshot',
     dlDesc: 'A calm idle life strategy: live a programmer\'s life from the first day of university in 2010 to the 50th birthday in 2042. Set the day\'s routine, learn, change jobs, build your own PC from real parts, start a family — and find the balance. It cannot be lost.',
     shAlt: 'Sky Hub screenshot',
-    shDesc: 'Build an airport from an empty field in one of six countries: a runway, taxiways and domestic, international or low-cost terminals that grow from small to large. Real airlines bring offers; do the tasks by hand, then hire teams and buy systems, from an Airfield to a World hub.'
+    shDesc: 'Build an airport from an empty field in one of six countries: a runway, taxiways and domestic, international or low-cost terminals that grow from small to large. Real airlines bring offers; do the tasks by hand, then hire teams and buy systems, from an Airfield to a World hub.',
+    klAlt: 'Kingdoms of Life screenshot',
+    klDesc: 'An educational turn-based strategy for kids: life is chemistry. Gather atoms, assemble the molecules of life by hand, raise and evolve creatures, win hex battles where acid dissolves limestone, and spread life into enough seas before the Ordovician glaciation. Three kingdoms; a prototype with chapter 1 of 6.'
   },
   ru: {
     name: 'Русский',
@@ -94,7 +96,9 @@ const GALLERY_LANG = {
     dlAlt: 'Скриншот Dev Life',
     dlDesc: 'Спокойная idle-стратегия о жизни: проживите жизнь программиста от первого дня в университете в 2010 году до 50-летия в 2042-м. Настраивайте распорядок дня, учитесь, меняйте работу, собирайте свой ПК из настоящих деталей, заводите семью — и ищите баланс. Проиграть нельзя.',
     shAlt: 'Скриншот Sky Hub',
-    shDesc: 'Постройте аэропорт с пустого поля в одной из шести стран: полосу, рулёжки и внутренние, международные или лоукост-терминалы, которые растут от малых до больших. Настоящие авиакомпании приходят с предложениями; сначала всё руками, потом команды и системы — от Аэродрома до Мирового хаба.'
+    shDesc: 'Постройте аэропорт с пустого поля в одной из шести стран: полосу, рулёжки и внутренние, международные или лоукост-терминалы, которые растут от малых до больших. Настоящие авиакомпании приходят с предложениями; сначала всё руками, потом команды и системы — от Аэродрома до Мирового хаба.',
+    klAlt: 'Скриншот Kingdoms of Life',
+    klDesc: 'Обучающая пошаговая стратегия для детей: жизнь — это химия. Собирай атомы, строй молекулы жизни своими руками, выращивай и развивай существ, побеждай в боях на шестиугольниках, где кислота растворяет известь, и засели достаточно морей до ордовикского оледенения. Три царства; прототип с главой 1 из 6.'
   },
   sv: {
     name: 'Svenska',
@@ -138,6 +142,8 @@ const GALLERY_LANG = {
     dlAlt: 'Skärmbild från Dev Life',
     dlDesc: 'En lugn idle-strategi om ett liv: lev en programmerares liv från första dagen på universitetet 2010 till 50-årsdagen 2042. Ställ in dagens schema, lär dig, byt jobb, bygg din egen dator av riktiga delar, bilda familj — och hitta balansen. Det går inte att förlora.',
     shAlt: 'Skärmbild från Sky Hub',
-    shDesc: 'Bygg en flygplats från ett tomt fält i ett av sex länder: banan, taxibanorna och inrikes-, utrikes- eller lågpristerminaler som växer från små till stora. Riktiga flygbolag kommer med erbjudanden; gör först allt för hand, anställ sedan team och köp system, och väx från Flygfält till Världsnav.'
+    shDesc: 'Bygg en flygplats från ett tomt fält i ett av sex länder: banan, taxibanorna och inrikes-, utrikes- eller lågpristerminaler som växer från små till stora. Riktiga flygbolag kommer med erbjudanden; gör först allt för hand, anställ sedan team och köp system, och väx från Flygfält till Världsnav.',
+    klAlt: 'Skärmbild från Kingdoms of Life',
+    klDesc: 'En lärorik turordningsstrategi för barn: liv är kemi. Samla atomer, bygg livets molekyler för hand, föd upp och utveckla varelser, vinn strider på sexhörningar där syra löser upp kalk, och sprid livet till tillräckligt många hav före den ordoviciska nedisningen. Tre riken; en prototyp med kapitel 1 av 6.'
   }
 };

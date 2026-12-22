@@ -1,8 +1,10 @@
 'use strict';
 
 // ============================================================
-// Kingdoms of Life — the game's language: English or Russian (Swedish later: add 'sv' to LANGS, data/lang-sv.js
-// `TEXT_SV` and art/flag-se.svg). Copied from sky-hub and trimmed. The English text stays in the code and is the key;
+// Kingdoms of Life — the game's language: English or Russian. Swedish comes later: the switcher already shows the
+// repo's EN · RU · SV, its SV greyed with "Svenska — kommer senare" (LANGS_LATER); a player whose gallery or browser
+// language is Swedish gets English. To add it: move 'sv' from LANGS_LATER to LANGS and add data/lang-sv.js `TEXT_SV`.
+// Copied from sky-hub and trimmed. The English text stays in the code and is the key;
 // tr() looks it up in the language table (data/lang-ru.js `TEXT_RU`; for a text missing there the English is shown),
 // fills in {name} params and picks a plural form ('a|b|c', see tr). fmtNum / fmtDec write numbers the language's way.
 // Works in Node: the DOM parts are skipped when there is no document.
@@ -10,6 +12,7 @@
 // ============================================================
 
 const LANGS = { en: 'English', ru: 'Русский' };
+const LANGS_LATER = { sv: 'Svenska — kommer senare' };   // shown in the switcher, greyed: the tooltip in its own language
 const LANG_KEY = 'kingdomsOfLife.lang';
 const LANG_FLAGS = { en: 'gb', ru: 'ru', sv: 'se' };
 const NBSP = ' ';          // between a number's thousands and before its unit: never broken across lines
@@ -56,12 +59,16 @@ const I18N = {
     });
     document.querySelectorAll('.langPick button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === this.lang)));
   },
-  // fills every .langPick in the page with the EN · RU buttons (docs/languages.md)
+  // fills every .langPick in the page with the EN · RU · SV buttons (docs/languages.md); a language still to come is a
+  // greyed button that does nothing
   buildPickers() {
     if (typeof document === 'undefined') return;
     document.querySelectorAll('.langPick').forEach((box) => {
       box.innerHTML = Object.keys(LANGS).map((l) =>
         '<button type="button" data-lang="' + l + '" aria-pressed="' + (this.lang === l) + '" title="' + LANGS[l] + '">' +
+        '<img src="art/flag-' + LANG_FLAGS[l] + '.svg?v=1" alt="">' + l.toUpperCase() + '</button>').join('') +
+        Object.keys(LANGS_LATER).map((l) =>
+        '<button type="button" class="later" aria-disabled="true" title="' + LANGS_LATER[l] + '" aria-label="' + LANGS_LATER[l] + '">' +
         '<img src="art/flag-' + LANG_FLAGS[l] + '.svg?v=1" alt="">' + l.toUpperCase() + '</button>').join('');
       box.addEventListener('click', (e) => {
         const b = e.target.closest('button[data-lang]');

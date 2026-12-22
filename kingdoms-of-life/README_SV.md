@@ -1,0 +1,66 @@
+<div align="center">
+
+<img src="icon.svg" alt="" width="96" height="96">
+
+# Kingdoms of Life
+
+[![Spela online](https://img.shields.io/badge/▶_Spela_online-gray0072.github.io%2Fivan%2Fkingdoms--of--life-1b4f8a?style=for-the-badge)](https://gray0072.github.io/ivan/kingdoms-of-life/)
+
+*[Read in English](README.md)* · *[Читать на русском](README_RU.md)*
+
+<a href="https://gray0072.github.io/ivan/kingdoms-of-life/"><img src="screenshot.png" alt="Kingdoms of Life: havskartan med kolonin, en Ledare och dess väg, de neutrala varelserna med sin styrka" width="800"></a>
+
+</div>
+
+Ett turordningsbaserat strategispel om hur livet fungerar, i stil med *Heroes of Might and Magic*, för barn från ungefär tio år. **Liv är kemi:** av havets atomer bygger din koloni livets molekyler, av molekylerna bygger den varelser, och DNA låter varelserna förändras. Sedan ändras klimatet, och bara de som hann förändras överlever.
+
+Du leder ett av tre riken genom jordens första hav, för ungefär 500 miljoner år sedan. Om 42 dagar (56 på Lätt) kommer **nedisningen**: de grunda haven fryser eller torkar ut. Sprid livet till tillräckligt många olika hav före den dagen, så lever ditt rike vidare.
+
+Det här är en **prototyp**: kapitel 1 av 6 går att spela från början till slut, med enkel schematisk grafik och ännu utan ljud. Spelet finns på engelska och ryska: välj språk högst upp på startskärmen. **Svenska kommer senare** — med skolans ord. Under tiden står spelets engelska namn inom parentes nedan, så att du känner igen dem.
+
+## Hur man kör
+
+Öppna [index.html](index.html) i en webbläsare. Inget byggsteg och ingen server behövs.
+
+## Målet
+
+Nedräkningen syns i den övre raden ("❄ 42 days"), och **hotkartan** (*Threat map*) visar vad nedisningen gör med varje hav. Kapitlet är klarat om det efter katastrofen finns liv kvar i tillräckligt många biom (2 på Lätt, 3 på Medel och Svår). ★ för att klara det, ★★ för ett biom till, ★★★ om du också besegrar Tidsålderns härskare (*Master of the Era*) i dess lya. **Jordskärmen** (*Earth*) sparar dina stjärnor, tidsålder för tidsålder.
+
+## Så spelar du
+
+- **Atomer.** Din **Ledare** (*Leader*) simmar över kartan och tar **källor** av kol (C), kväve (N) och fosfor (P). Väte och syre kommer från vattnet.
+- **Molekyler.** Fynden på kartan är **ritningar** (*blueprints*). Du bygger en molekyl för hand av atomkulor (eller av färdiga block för stora som DNA och ATP). Glukos öppnar **Algträdgården** (fotosyntes: ljus + koldioxid + vatten → socker + syre), glycin öppnar **Proteinfabriken**, en DNA-länk öppnar DNA. Andra molekyler är föremål för din Ledare: kitin ger skydd, A-vitamin ger skarp syn.
+- **Varelser.** **Socker** är energi, **Protein** är kroppen, **DNA** är generna. I huvudstaden föder Bon (*Nests*) upp varelser av Protein och Socker. Stora varelser kläcks bara när planeten har nog med syre, och det gör dina alger.
+- **Evolution.** Lägg DNA i ett Bo för att ge en varelse en ny form: en anpassning till miljön (att leva i kyla eller på djupet) eller till strid (taggar, skarp syn, kamouflage). **Veckans mutation** gör en gen billigare.
+- **Strid.** Neutrala varelser vaktar källorna, ritningarna och platserna för bosättningar. Striden går på ett fält av sexhörningar, drag för drag. Innan du anfaller visar prognosen skadan och varför: **syra löser upp kalk**, **ett rovdjur är starkare än sitt byte**. Ledarens **instinkter** kostar Socker, som när musklerna förbränner socker med syre (cellandning). Före en strid uppskattar kortet utgången ("Victory, but costly" i orange när du skulle förlora en stor del av armén), och **Snabbstrid** (*Quick battle*) spelar den åt dig.
+- **Bosättningar.** Ta varelser som kan leva i ett hav till dess bosättningsplats och grunda en bosättning där. När nedisningen kommer överlever en bosättning vars varelser tål de nya villkoren.
+- **Jägare** kommer fram vecka 2. Deras väg för natten är ritad på kartan: gå ur vägen eller möt dem med en stark armé.
+- **Livets atlas** (📖) samlar kort om varje varelse, molekyl och naturlag du möter, med fakta och något att prova hemma. En **mentor** — en av fyra forskare — ger korta tips de första dagarna.
+
+## De tre rikena
+
+- **Leddjur** (*Arthropods*) — tåliga, mycket pansar: trilobiter, havsskorpioner, Anomalocaris. Kitin: mindre skada från skott.
+- **Havsdjur** (*Sea Dwellers*) — snabba, med kalkskal: Pikaia, sjöborrar, pansrade käklösa fiskar, Orthoceras. Simmare: Ledaren kommer längre varje dag.
+- **Mikrovärlden** (*Microworld*) — en billig svärm som inte behöver syre: bakterier, Chlamydomonas, amöbor, toffeldjur, stromatoliter. Delning: små celler vinner tillbaka en del av förlusterna varje runda.
+
+## Vad spelet lär ut
+
+Spelet följer läroplanen **Lgr22** i kemi och biologi för årskurs 4–7: atomer och molekyler som enkla partikelmodeller, surt och basiskt (pH), luft och syre, fotosyntes och cellandning, näringskedjor och materiens kretslopp (döda varelser sjunker som **havssnö** och deras atomer kommer tillbaka), anpassningar, evolution och biologisk mångfald, celler, bakterier och virus, och namnen på riktiga forntida arter. **Naturvetenskapsläget** i menyn har två nivåer: **Basic** (bilder och ord, färgade platser när du bygger en molekyl) och **Advanced** (formler, antal atomer och platser som bara visar sitt antal bindningar).
+
+## Styrning
+
+**Mobil och surfplatta** (liggande): spelet går till helskärm när du trycker på New game eller Continue. Tryck på en ruta för att se vägen och vad den kostar, tryck igen för att simma dit. Tryck på en Ledare, huvudstaden eller ett föremål för dess kort; håll fingret på en ruta för att läsa om den. Dra för att flytta kartan, nyp med två fingrar för att zooma. I strid: tryck på en grön sexhörning för att simma dit och på en fiende för prognosen, tryck igen för att slå. För att bygga en molekyl drar du atomkulorna till sina platser, eller trycker på en kula för att fylla alla dess platser.
+
+**Dator:** musen fungerar som touch, hjulet zoomar och piltangenterna flyttar kartan. **E** avsluta dagen, **H** nästa Ledare, **B** ritningsboken, **A** atlasen, **T** hotkartan, **Esc** tillbaka eller menyn. I strid: **W** vänta, **D** försvara, **I** en instinkt, **Q** autostrid. I ett fönster trycker Mellanslag eller Enter på den säkra knappen.
+
+## Svårighetsgrad
+
+Välj den på startskärmen och på resultatskärmen; den sparas.
+
+- **Lätt** (*Easy*): 56 dagar före nedisningen, liv behövs i 2 biom, svagare neutrala (× 0,7), fler atomer från början (× 1,5), en jägare, Ledarens senaste drag kan ångras.
+- **Medel** (*Medium*): 42 dagar, 3 biom, två jägare; det senaste draget kan ångras.
+- **Svår** (*Hard*): 42 dagar, 3 biom, starkare neutrala (× 1,2), färre atomer från början (× 0,7), två jägare, ingen ångra.
+
+## Spara och offline
+
+Spelet sparar sig självt i webbläsaren efter varje dag och varje drag i en strid; **Continue** på startskärmen fortsätter där du slutade. Om kapitlet förloras kan du försöka igen från början av en av de tre senaste veckorna. När spelet har öppnats en gång online fungerar det även utan nät och kan installeras på mobilens hemskärm.

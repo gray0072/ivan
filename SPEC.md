@@ -65,14 +65,13 @@ Airport economy game in free play, built from an empty field: six countries (Swe
 
 ### kingdoms-of-life
 
-In design (spec agreed, no code yet). An educational turn-based strategy in the style of Heroes of Might and Magic 3 for school grades 4–7: a kingdom of life led through six eras of Earth and their mass extinctions; atoms from the environment become sugar, protein and DNA in the colony's processes, creatures are built from them and evolve adaptations, settle the biomes they can live in and survive the catastrophe that changes those biomes; map finds are molecule blueprints assembled by hand. Full spec: [`kingdoms-of-life/SPEC.md`](kingdoms-of-life/SPEC.md).
+Playable prototype: chapter 1, three kingdoms (Arthropods, Sea Dwellers, Microworld), schematic graphics, no sound yet. An educational turn-based strategy in the style of Heroes of Might and Magic 3 for school grades 4–7: a kingdom of life led through six eras of Earth and their mass extinctions; atoms from the environment become sugar, protein and DNA in the colony's processes, creatures are built from them and evolve adaptations, settle the biomes they can live in and survive the catastrophe that changes those biomes; map finds are molecule blueprints assembled by hand; hex battles where pH and the food chain set the damage; a headless sim with a bot for the balance; playable in English or Russian (Swedish later). Full spec: [`kingdoms-of-life/SPEC.md`](kingdoms-of-life/SPEC.md).
 
 ## Project structure
 
 ```
 /
 ├── index.html              # root gallery page, links to every project
-├── kingdoms-of-life/       # in design: SPEC.md, SPEC_RU.md, spec/*.md (and *_RU.md copies) only, no code yet
 ├── chnops/                 # a game idea for later: SPEC.md, SPEC_RU.md only
 ├── README.md                # repo documentation (English)
 ├── README_RU.md              # repo documentation (Russian)
@@ -264,6 +263,22 @@ In design (spec agreed, no code yet). An educational turn-based strategy in the 
 │   ├── data/, core/, sim/, art/, render/, ui/ # the code by role, as listed in dev-life/SPEC.md › Files
 │   ├── tools/                # life-bot (headless lives by policy), save-check, terms-check, play-check, sound-check, balance and art sheets
 │   ├── docs/                 # look frames and art sheets; showcase.gif (the chapters) for the READMEs
+│   ├── README.md, README_RU.md, README_SV.md
+│   ├── icon.svg, icon-maskable.svg, icon-192.png, icon-512.png, icon-maskable-512.png, apple-touch-icon.png
+│   ├── manifest.webmanifest  # PWA manifest
+│   ├── sw.js                # offline service worker (tools/sw-build.js)
+│   └── screenshot.png
+├── kingdoms-of-life/       # playable prototype: chapter 1, three kingdoms
+│   ├── SPEC.md, SPEC_RU.md, spec/*.md # the game's own spec (English, *_RU.md copies not kept in sync), split by area
+│   ├── index.html, styles.css, constants.js, game.js # markup with versioned links, styles, tuning, the thin loop
+│   ├── data/                 # atoms, biomes, kingdoms, units, adaptations, skills, processes, buildings, molecules, objects, maps, chapters, atlas, mentors, hints, lang-ru, icons
+│   ├── core/                 # utils, rng, events, i18n, storage, settings, input (map gestures, fullscreen), cursor, update, icons
+│   ├── sim/                  # state, map, habitat, army, path, leader, economy, processes, colony, blueprints, hex, combat, battleai, instincts, battle, evolution, settlement, hunters, atlas, chapter, save, cheats
+│   ├── art/                  # units, leaders, objects, molecules, mentors (schematic, behind one Art API), the language flags
+│   ├── render/               # camera, adventure (the map), battle (the hex field)
+│   ├── ui/                   # text, windows, mentor, hud, cards, colony, evolution, atlas, results, blueprints, assembly, start, battle
+│   ├── tools/                # sim-load, data-, map-, economy-, blueprint-, battle-, evolution-, ui- and newbie-check, the bot, shots and overlap-shots
+│   ├── docs/                 # balance.md (the bot's and battle-check's tables)
 │   ├── README.md, README_RU.md, README_SV.md
 │   ├── icon.svg, icon-maskable.svg, icon-192.png, icon-512.png, icon-maskable-512.png, apple-touch-icon.png
 │   ├── manifest.webmanifest  # PWA manifest
