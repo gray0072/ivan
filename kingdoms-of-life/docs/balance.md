@@ -16,6 +16,7 @@ Written by `node kingdoms-of-life/tools/battle-check.js --md`: the starting army
 | arthropods | gCold2 | middle | 8 jellyfish | 100 % | 30 % | 2.2 | 0.60 | weaker |
 | arthropods | gMud1 | middle | 8 wiwaxia | 100 % | 12 % | 3.0 | 0.71 | weaker |
 | arthropods | gDna | middle | 2 stromatoporoid | 100 % | 11 % | 3.1 | 0.56 | weaker |
+| arthropods | gPolyps | middle | 8 jellyfish | 100 % | 30 % | 2.2 | 0.61 | weaker |
 | arthropods | gPhos | far | 8 arandaspis | 0 % | 100 % | 4.0 | 1.29 | stronger |
 | arthropods | gDepths1 | far | 5 arandaspis | 8 % | 100 % | 6.3 | 1.02 | equal |
 | arthropods | gH2s | far | 18 wiwaxia | 10 % | 98 % | 6.0 | 1.03 | equal |
@@ -40,6 +41,7 @@ Written by `node kingdoms-of-life/tools/battle-check.js --md`: the starting army
 | sea | gCold2 | middle | 8 jellyfish | 100 % | 69 % | 3.6 | 0.69 | weaker |
 | sea | gMud1 | middle | 8 wiwaxia | 100 % | 76 % | 4.0 | 0.83 | weaker |
 | sea | gDna | middle | 2 stromatoporoid | 100 % | 33 % | 4.0 | 0.50 | very weak |
+| sea | gPolyps | middle | 8 jellyfish | 100 % | 69 % | 3.6 | 0.67 | weaker |
 | sea | gPhos | far | 8 seaScorpion | 0 % | 100 % | 3.1 | 1.71 | stronger |
 | sea | gDepths1 | far | 6 seaScorpion | 0 % | 100 % | 4.6 | 1.24 | stronger |
 | sea | gH2s | far | 18 wiwaxia | 0 % | 100 % | 3.2 | 1.35 | stronger |
@@ -64,6 +66,7 @@ Written by `node kingdoms-of-life/tools/battle-check.js --md`: the starting army
 | micro | gCold2 | middle | 8 jellyfish | 100 % | 38 % | 2.9 | 0.69 | weaker |
 | micro | gMud1 | middle | 8 wiwaxia | 100 % | 13 % | 3.0 | 0.78 | weaker |
 | micro | gDna | middle | 2 stromatoporoid | 100 % | 8 % | 3.8 | 0.72 | weaker |
+| micro | gPolyps | middle | 8 jellyfish | 100 % | 38 % | 2.9 | 0.69 | weaker |
 | micro | gPhos | far | 8 seaScorpion | 0 % | 100 % | 3.0 | 1.97 | stronger |
 | micro | gDepths1 | far | 6 seaScorpion | 0 % | 100 % | 4.0 | 1.43 | stronger |
 | micro | gH2s | far | 18 wiwaxia | 0 % | 100 % | 4.1 | 1.11 | equal |
@@ -85,15 +88,15 @@ Written by `node kingdoms-of-life/tools/bot.js --md` (24 seeds a row). good: a c
 
 | profile | kingdom | difficulty | win | stars | biomes / K | first DNA day | settled (lost to hunters) | battles won / lost | the catastrophe left life in |
 |---|---|---|---|---|---|---|---|---|---|
-| good | arthropods | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 7 / 0 | cold+depths+smokers ×24 |
-| good | arthropods | medium | 88 % | 0.9 | 2.9 / 3 | 8 | 2.9 (0) | 7 / 0 | cold+depths+smokers ×21, cold+depths ×2 |
-| good | arthropods | hard | 25 % | 0.3 | 2.1 / 3 | 8 | 2.3 (0) | 6.9 / 0 | cold+depths ×12, cold+depths+smokers ×6 |
+| good | arthropods | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 7 / 0 | cold+depths+smokers ×22, cold+depths+mud ×2 |
+| good | arthropods | medium | 88 % | 0.9 | 2.9 / 3 | 8 | 2.9 (0) | 7 / 0 | cold+depths+smokers ×21, cold+depths ×3 |
+| good | arthropods | hard | 21 % | 0.2 | 2.2 / 3 | 8 | 2.2 (0) | 6.6 / 0 | cold+depths ×15, cold+depths+smokers ×3 |
 | good | sea | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 7 / 0 | cold+depths+smokers ×24 |
-| good | sea | medium | 67 % | 0.7 | 2.7 / 3 | 7 | 2.7 (0) | 9 / 0 | cold+depths+smokers ×16, cold+depths ×8 |
-| good | sea | hard | 50 % | 0.5 | 2.5 / 3 | 7 | 2.5 (0) | 8.2 / 0.3 | cold+depths ×12, cold+depths+smokers ×12 |
+| good | sea | medium | 71 % | 0.7 | 2.7 / 3 | 7 | 2.7 (0) | 9 / 0 | cold+depths+smokers ×17, cold+depths ×7 |
+| good | sea | hard | 54 % | 0.5 | 2.5 / 3 | 7 | 2.5 (0) | 8.3 / 0.3 | cold+depths+smokers ×13, cold+depths ×11 |
 | good | micro | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 7.1 / 0 | cold+depths+smokers ×24 |
-| good | micro | medium | 75 % | 0.8 | 2.8 / 3 | 8 | 3 (0) | 8.1 / 0.1 | cold+depths+smokers ×16, cold+smokers ×3 |
-| good | micro | hard | 33 % | 0.4 | 2.2 / 3 | 8 | 2.5 (0.3) | 6.9 / 0 | cold+depths ×9, cold+depths+smokers ×6 |
+| good | micro | medium | 75 % | 0.9 | 2.9 / 3 | 8 | 3.1 (0) | 8.3 / 0 | cold+depths+smokers ×15, cold+smokers ×5 |
+| good | micro | hard | 29 % | 0.3 | 2.1 / 3 | 8 | 2.5 (0.3) | 6.8 / 0 | cold+smokers ×7, cold+depths+smokers ×7 |
 | decent | arthropods | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 8.1 / 0 | cold+depths+smokers ×21, cold+depths+mud ×3 |
 | decent | arthropods | medium | 13 % | 0.1 | 1.6 / 3 | 7 | 2.3 (0.3) | 8.1 / 0 | cold ×13, cold+depths ×5 |
 | decent | arthropods | hard | 0 % | 0 | 1.8 / 3 | 7 | 2.8 (0.9) | 8.2 / 0 | cold+depths ×19, cold ×4 |
@@ -102,7 +105,7 @@ Written by `node kingdoms-of-life/tools/bot.js --md` (24 seeds a row). good: a c
 | decent | sea | hard | 13 % | 0.1 | 1.8 / 3 | 7 | 2.1 (0.3) | 8 / 0 | cold+smokers ×10, cold ×9 |
 | decent | micro | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 9.2 / 0 | depths+cold+mud ×9, cold+depths+smokers ×8 |
 | decent | micro | medium | 29 % | 0.3 | 2.3 / 3 | 7 | 2.5 (0.3) | 8.7 / 0 | cold+depths ×17, cold+depths+smokers ×7 |
-| decent | micro | hard | 13 % | 0.1 | 1.3 / 3 | 7 | 2 (0.7) | 8.2 / 0.1 | cold ×17, cold+depths+smokers ×3 |
+| decent | micro | hard | 8 % | 0.1 | 1.3 / 3 | 7 | 2 (0.7) | 8.3 / 0.1 | cold ×17, cold+depths ×4 |
 | lazy | arthropods | easy | 0 % | 0 | 0 / 2 | 4 | 0 (0) | 5 / 0 | none ×24 |
 | lazy | arthropods | medium | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 5 / 0 | none ×24 |
 | lazy | arthropods | hard | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4.7 / 0 | none ×24 |

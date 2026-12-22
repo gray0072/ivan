@@ -28,6 +28,11 @@
 // fails the run; a Medium or Hard rate out of its range is printed as a NOTE (a few seeds move it by 10 %).
 // Session 7a: a path goes round objects and enters only its target, so every profile now walks first to the Marine Snow
 // its straight way would cross (a child taps the pile it sees), as it picked it up on the way before.
+// Session 8a (more of HMM3): every profile but passive takes a neutral that offers to join into its army when the Sugar
+// allows (SETTLE_SUGAR + 20 kept), else fights it as before; every profile picks up a Sunken Carcass (the atoms; good:
+// the experience when it gives a new level) and trains in a Tide Pool (Attack) when its straight way crosses them, as it
+// does with Marine Snow; good builds a Shell Wall in a settlement a hunter is heading for (once a Limestone Rock is owned). No profile takes the
+// Jellyfish Polyps (a dwelling) yet, so no hunter goes for them.
 // Balance is tuned in the data (constants.js, data/), never in the rules.
 //
 //   node kingdoms-of-life/tools/bot.js [--seeds N] [--quick] [--md] [--log] [--fights] [--l2] [--only arthropods:medium:good]
@@ -58,7 +63,7 @@ function botGame(opt) {
   // (--l2: the good bot hatches a second Leader in the Incubator; it settles towards another biome in parallel)
   const L2 = GOOD && !!opt.l2;
   const col = capital(), L = () => cur || selLeader(), log = [];
-  const S = { won: 0, lost: 0, hunterWins: 0, hunterLosses: 0, settled: 0, lostSettl: 0, firstDna: null, evolved: [] };
+  const S = { won: 0, lost: 0, hunterWins: 0, hunterLosses: 0, settled: 0, lostSettl: 0, firstDna: null, evolved: [], joined: 0, carcass: 0, walls: 0 };
   GameEvents.on('settlementLost', (e) => { if (e.why !== 'catastrophe') { S.lostSettl++; log.push('d' + G.day + ' lost ' + e.colony.site); } });
   const lostSrc = [];
   GameEvents.on('sourceLost', (e) => lostSrc.push(e.obj.id));
@@ -81,6 +86,18 @@ function botGame(opt) {
     if (res.won) { S.won++; if (hunter) S.hunterWins++; } else { S.lost++; if (hunter) S.hunterLosses++; }
     log.push('d' + G.day + ' ' + (res.won ? 'beat ' : 'LOST to ') + n.id + (why ? ' (' + why + ')' : '') + (LOGFIGHTS ? ' [est ' + e.ratio.toFixed(2) + ' lost ' + (before - armyCount(L().army)) + '/' + before + ']' : ''));
     return res;
+  };
+  // session 8a: a neutral that offers to join (HMM3) is taken into the army when the Sugar allows, with the Sugar of a
+  // settlement and a margin kept (a child takes the free creatures); else it is fought as before (passive: always fought)
+  const meet = (n, why) => {
+    if (opt.profile !== 'passive' && !n.hunter) {
+      const o = joinOffer(n, L());
+      if (o && G.stock.sugar - o.sugar >= SETTLE_SUGAR + 20 && canJoin(n, L()).ok) {
+        joinArmy(n, L()); S.joined += o.n; log.push('d' + G.day + ' joined ' + n.id + ' (' + o.n + ' for ' + o.sugar + ' Sugar)');
+        return { won: true, joined: true };
+      }
+    }
+    return fight(n, why);
   };
   const sure = (n) => { if (!hasArmy(L())) return false; const e = battleEstimate(L(), n); return e.wins === e.runs; };
   // a fight worth seeking: sure, and cheap (the army keeps most of its strength)
@@ -132,7 +149,8 @@ function botGame(opt) {
   function snowDetour(x, y) {
     const l = L();
     if (l.x === x && l.y === y) return null;
-    const piles = G.objects.filter((o) => o.t === 'snow' && isSeen(o.x, o.y));
+    // (session 8a: a Sunken Carcass and a Tide Pool the Leader has not trained in are picked up the same way)
+    const piles = G.objects.filter((o) => (o.t === 'snow' || o.t === 'carcass' || o.t === 'tidepool' && !o.used.includes(l.id)) && isSeen(o.x, o.y));
     if (!piles.length) return null;
     const all = G.objects;
     G.objects = all.filter((o) => !piles.includes(o));
@@ -184,9 +202,17 @@ function botGame(opt) {
       }
       const r = moveStep(l);
       if (!r.ok) return r.tired ? 'tired' : 'noway';
+      // session 8a: the choice of a carcass (good: the experience when it gives a new level, else the atoms) and of a
+      // tide pool (Attack)
+      const here = objectAt(l.x, l.y);
+      if (r.res && r.res.kind === 'carcass' && here) {
+        const lvlUp = GOOD && LEADER_EXP[l.level] !== undefined && l.exp + here.exp >= LEADER_EXP[l.level];
+        takeCarcass(l, here, lvlUp ? 'exp' : 'atoms'); S.carcass++; log.push('d' + G.day + ' carcass ' + (lvlUp ? 'exp' : 'atoms'));
+      }
+      if (r.res && r.res.kind === 'tidepool' && here) train(l, here, 'att');
       const z = zoneAt(l.x, l.y);
       // (good: a neutral met on the way is fought only when cheap, a hunter only when safe)
-      if (z) { if (z.x === x && z.y === y) return 'there'; if (GOOD ? (z.hunter ? safe(z) : cheap(z)) : sure(z)) fight(z, 'on the way'); else return 'blocked'; }
+      if (z) { if (z.x === x && z.y === y) return 'there'; if (GOOD ? (z.hunter ? safe(z) : cheap(z)) : sure(z)) meet(z, 'on the way'); else return 'blocked'; }
     }
     return 'tired';
   };
@@ -301,6 +327,13 @@ function botGame(opt) {
     if (EVOLVES && !pending && G.stock.dna >= 12) {
       for (let t = 5; t >= 1; t--) if (col.b['nest' + t] && canEvolve(t, 'combat').ok) { evolve(t, 'combat'); S.evolved.push('d' + G.day + ':' + t + 'combat'); log.push('d' + G.day + ' evolve ' + t + 'combat'); break; }
     }
+    // session 8a (good): a Shell Wall in a settlement a hunter is heading for (its way on the map ends there), before the
+    // Sugar goes to creatures; the Sugar of the next settlement is kept
+    if (GOOD) for (const c of G.colonies) {
+      if (c.capital || c.b.wall || !activeHunters().some((n) => { const p = hunterPlan(n); return p && p.target.id === c.id; })) continue;
+      const r = canBuild(c, 'wall');
+      if (r.ok && G.stock.sugar - r.cost.sugar >= (plan ? SETTLE_SUGAR : 0)) { build(c, 'wall'); S.walls++; log.push('d' + G.day + ' wall ' + c.site); }
+    }
     // hire: first what the next settlement lacks (its founders, its keepers, a spare stack on the Muddy Floor), then
     // the strongest; the Sugar to found the settlement stays in the stock
     const need = plan ? needOf(plan) : null;
@@ -413,7 +446,7 @@ function botGame(opt) {
       // goal is fought only when cheap, so the settlers in the army live)
       if (GOOD && t === GOALS[goal] && !sure(n)) { SIDE.push(t); goal++; return; }
       if (!sure(n) || GOOD && t !== GOALS[goal] && !cheap(n)) { if (++waited > 8) { next(); waited = 0; } else home(); return; }
-      if (walk(n.x, n.y) === 'there' && zoneAt(L().x, L().y) === n && sure(n)) fight(n);
+      if (walk(n.x, n.y) === 'there' && zoneAt(L().x, L().y) === n && sure(n)) meet(n);
       return;
     }
     if (t[0] === 'home') { if (home() === 'there') next(); }
@@ -434,7 +467,7 @@ function botGame(opt) {
       // a site's guard is fought when the win is cheap (the settlers mostly live), or just sure when time runs out
       const ok = cheap(gd) || sure(gd) && G.catDay - G.day < 10;
       if (!ok) { if (++trying > 4) { skip[id] = G.day + 7; trying = 0; target = null; } home(); return; }
-      if (walk(gd.x, gd.y) === 'there' && zoneAt(L().x, L().y) === gd && sure(gd)) fight(gd);
+      if (walk(gd.x, gd.y) === 'there' && zoneAt(L().x, L().y) === gd && sure(gd)) meet(gd);
       return;
     }
     if (walk(s.x, s.y) !== 'there') return;
