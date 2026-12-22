@@ -113,7 +113,9 @@ const MAP_CH1 = {
     { id: 'gMud2', x: 15, y: 19, army: [{ u: 'bacteriophage', n: 15 }], guards: 'siteMud2' },
     { id: 'gAdren', x: 4, y: 21, army: [{ u: 'hallucigenia', n: 12 }], guards: 'bpAdren' },
     // the middle: a hard fight for the starting army, easy once the Nests have grown
-    { id: 'gNitro', x: 7, y: 19, army: [{ u: 'wiwaxia', n: 6 }], guards: 'srcNitro' },
+    // (gNitro 6 → 7 in session 10b: split into 2 stacks since 9b, 6 Wiwaxia were a sure but costly win for the Sea
+    // Dwellers' start army on day 8–10, half of it lost; 7 make it wait for the Nests, as on Hard)
+    { id: 'gNitro', x: 7, y: 19, army: [{ u: 'wiwaxia', n: 7 }], guards: 'srcNitro' },
     { id: 'gVitA', x: 11, y: 13, army: [{ u: 'wiwaxia', n: 5 }, { u: 'seaCucumber', n: 4 }], guards: 'bpVitA' },
     { id: 'gReef', x: 13, y: 10, army: [{ u: 'stromatoporoid', n: 3 }], guards: 'siteReef' },
     { id: 'gCold2', x: 17, y: 3, army: [{ u: 'jellyfish', n: 8 }], guards: 'siteCold2' },
