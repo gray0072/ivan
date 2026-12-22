@@ -1,0 +1,293 @@
+#!/usr/bin/env node
+'use strict';
+
+// Kingdoms of Life — a child's typical mistakes on Medium, and can the game be won after them (session 8b; the owner:
+// "look with a newbie's eyes … what mistakes can be made, especially in building and resources"). For each kingdom and
+// each mistake below, on several seeds: the good bot of tools/bot.js plays the chapter, and each morning before its
+// turn the mistake is made (`botDayHook`), or the bot is kept from what the child does not do (a function of the game
+// replaced for the mistake's days). It prints for each mistake:
+//   (a) recoverable? — the good bot's win rate after the mistake against its rate without it (the first row). A
+//       mistake after which no seed is won while the plain bot wins is a soft-lock: the game must not allow it, or must
+//       warn before it;
+//   (b) warned? — what the game said at the moment of the mistake, read from the game itself: a refusal's text (sim/),
+//       a warning line of the window the child acts in (ui/, rendered on a stub DOM as tools/newbie-check.js does), the
+//       advice line (ui/colony.js ColonyUI.best), the mentor's hint (data/hints.js) queued for it.
+// Fails (exit 1) on a soft-lock the game did not refuse or warn about before it.
+//
+//   node kingdoms-of-life/tools/mistakes-check.js [--seeds N] [--only hireAll] [--kingdom sea] [--log] [--md]
+//   --seeds N  seeds a mistake and kingdom (default 6); --md writes the table into docs/balance.md › Mistakes;
+//   --nofix    without the Sugar floor of session 8b (sim/colony.js sugarFloor), to see the soft-lock it prevents
+// Run it after changing a price, the start, a refusal, the advice line or the warnings of the town and the cards.
+
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const load = require('./sim-load');
+const { botGame } = require('./bot');
+const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
+const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
+
+// ── the mistakes: each runs inside the game's context (its globals are the game's: the functions are sent as source).
+// `hook()` is called every morning before the bot plays; `setup()` once after newGame (it may replace a game function
+// for the mistake's days). They write what the game said into MK.before (before the mistake: a refusal, a warning) and
+// MK.after (after it: the advice line, a hint, a refusal met later with its way out).
+const MISTAKES = [
+  { id: 'none', what: 'no mistake: the good bot as it is', hook: null },
+  { id: 'hireAll', what: 'hires every creature on day 1, before the Algae Garden (the Nest card\'s Max)',
+    hook() { if (G.day !== 1) return; for (const t of [1, 2]) kidHireMax(capital(), t); MK.after.push(adviceNow()); } },
+  { id: 'hireDaily', what: 'hires every creature of every Nest each morning (the Nest cards\' Max), keeps no Sugar',
+    hook() { for (let t = 5; t >= 1; t--) if (capital().b['nest' + t]) kidHireMax(capital(), t, G.day > 1 && MK.before.length > 0); } },
+  { id: 'buildAll', what: 'spends its Sugar on the dearest building it can each morning for 10 days',
+    hook() {
+      if (G.day > 10) return;
+      if (canAssemble('glucose').ok && !G.bp.assembled.includes('glucose')) assemble('glucose', asmSolve('glucose'));
+      const col = capital(), list = Object.keys(BUILDINGS).filter((k) => canBuild(col, k).ok).sort((a, b) => canBuild(col, b).cost.sugar - canBuild(col, a).cost.sugar);
+      const k = list[0];
+      if (k) { const before = shortSugar(); build(col, k); kidNote(k, before); }
+    } },
+  { id: 'exchangeFirst', what: 'raises the Colony Centre and builds the Exchange and the Incubator before the Algae Garden',
+    setup() { kidBlock('build', (col, k) => k === 'garden' && G.day <= 10 && !(col.b.exchange && col.b.incubator)); },
+    hook() { if (G.day > 10) return; for (const k of ['centre', 'exchange', 'incubator']) kidBuild(capital(), k); } },
+  { id: 'leaderEarly', what: 'builds the Leader Incubator and hatches a second Leader as soon as it can',
+    hook() { const col = capital(); if (col.b.centre >= 2 && !col.b.incubator) kidBuild(col, 'incubator'); if (col.b.incubator && G.leaders.length < LEADERS_MAX) { const r = hireLeader(col); if (!r.ok) MK.before.push('refused: ' + plain(Txt.why(r))); } } },
+  { id: 'centreLate', what: 'does not raise the Colony Centre before day 22',
+    setup() { kidBlock('build', (col, k) => k === 'centre' && G.day < 22); } },
+  { id: 'centreNever', what: 'never raises the Colony Centre',
+    setup() { kidBlock('build', (col, k) => k === 'centre'); } },
+  { id: 'tradeAway', what: 'trades all its Sugar and Protein for carbon the day the Exchange stands',
+    hook() { const col = capital(); if (!col.b.exchange || MK.done) return; MK.done = true; kidTrade(col, 'sugar', 'C'); kidTrade(col, 'protein', 'C'); MK.after.push(adviceNow()); } },
+  { id: 'tradeCarbon', what: 'trades all its carbon for nitrogen every day for a week once the Exchange stands',
+    hook() { const col = capital(); if (!col.b.exchange) return; MK.from = MK.from || G.day; if (G.day < MK.from + 7) kidTrade(col, 'C', 'N'); } },
+  { id: 'noGlucose', what: 'ignores the tutorial: no glucose (so no Algae Garden) for a week',
+    setup() { kidBlock('assemble', (id) => id === 'glucose' && G.day < 8); },
+    hook() { if (G.day === 2) MK.after.push(adviceNow()); } },
+  { id: 'noBlueprints', what: 'never assembles the glycine and DNA link blueprints in the first two weeks',
+    setup() { kidBlock('assemble', (id) => (id === 'glycine' || id === 'nucleotide') && G.day < 15); },
+    hook() { if (G.day === 6) MK.after.push(adviceNow()); } },
+  { id: 'wrongBiome', what: 'swims its army towards the far Deep Sea in the first five days',
+    hook() { if (G.day <= 5) kidWalk(27, 11, true); } },
+  { id: 'settleShallows', what: 'founds its first settlement in the Warm Shallows (they vanish in the glaciation)',
+    hook() {
+      if (MK.done || G.day > 10) return;
+      const s = objectById('siteShallows');
+      if (kidWalk(s.x, s.y) !== 'there') return;
+      MK.before.push(siteWarn(s));
+      const r = settle(selLeader());
+      MK.done = true;
+      if (!r.ok) MK.before.push('refused: ' + plain(Txt.why(r)));
+    } },
+  { id: 'weakSettlement', what: 'leaves only ' + 8 + ' creatures in each settlement (the hunters raid them)', leave: 8,
+    hook() { const s = settlements().find((c) => !MK.seen[c.id]); if (s) { MK.seen[s.id] = true; const w = weakWarn(s); if (w) MK.after.push(w); } } },
+  { id: 'combatFirst', what: 'spends its DNA on the combat variants first (days 1–20)',
+    hook() {
+      if (G.day > 20) return;
+      for (let t = 1; t <= 3; t++) {
+        if (!canEvolve(t, 'combat').ok) continue;
+        const w = warnsOf(UI.views.evolve({ tier: t }).html);
+        if (w.length) MK.before.push('Evolution: ' + w.join(' / '));
+        evolve(t, 'combat');
+      }
+    } },
+  { id: 'noMutation', what: 'never uses the mutation of the week (pays the full price)',
+    setup() { isMutation = () => false; } },
+  { id: 'instincts', what: 'spends its Sugar on instincts in a battle before the Algae Garden (day 1)',
+    hook() { if (G.day === 1) kidInstinctBattle(); } }
+];
+
+// the child's hands and eyes, defined in the game's context before the run
+function kidKit() {
+  /* eslint-disable no-global-assign */
+  globalThis.MK = { before: [], after: [], seen: {} };
+  // the mentor's hints queued (ui/mentor.js say → UI.queue): those that explain a mistake are noted
+  const EXPLAIN = ['assembleBp', 'centre', 'sugarFloor', 'midCheck', 'firstShortage'];
+  UI.queue = (o) => { const id = String(o.id || '').replace(/^hint:/, ''); if (EXPLAIN.includes(id)) MK.after.push('hint ' + id); };
+  globalThis.plain = (h) => String(h || '').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+  globalThis.adviceNow = () => 'advice: ' + plain(ColonyUI.best(capital()).text);
+  // the warning lines of a window's HTML (class warn), plain
+  // (the hall's line about the capital's biome is always there: not about a mistake)
+  globalThis.warnsOf = (html) => [...String(html).matchAll(/class="[^"]*\bwarn\b[^"]*"[^>]*>([\s\S]*?)<\/(p|span|div)>/g)].map((m) => plain(m[1])).filter((t) => t && !/Spread out/.test(t));
+  globalThis.shortSugar = () => G.stock.sugar;
+  // a function of the game replaced: `deny(args…)` true → the child does not do it today (the bot is kept from it)
+  globalThis.kidBlock = (name, deny) => {
+    const orig = globalThis[name];
+    globalThis[name] = function (...a) { if (deny(...a)) return { ok: false, why: 'the child does not do it' }; return orig.apply(this, a); };
+  };
+  // the Nest card: its slider starts at the most the stock pays for, the child presses Hire
+  globalThis.kidHireMax = (col, t, quiet) => {
+    const html = quiet ? '' : UI.views.colony({ col, card: 'nest' + t }).html, w = warnsOf(html);
+    if (w.length) MK.before.push('Nest ' + t + ' card: ' + w.join(' / '));
+    const keepLine = (String(html).match(/The slider keeps[^<]*/) || [])[0];
+    if (keepLine) MK.before.push('Nest card: ' + keepLine);
+    const n = maxHire(col, t);
+    if (n > 0) { const r = hire(col, t, n); if (!r.ok) MK.before.push('refused: ' + plain(Txt.why(r))); }
+    else { const r = canHire(col, t, 1); if (!r.ok && r.floor) MK.before.push('Nest ' + t + ' refuses: ' + plain(Txt.why(r))); }
+  };
+  globalThis.kidBuild = (col, k) => {
+    const r = canBuild(col, k);
+    if (r.ok) { const w = warnsOf(UI.views.colony({ col, card: k }).html); if (w.length) MK.before.push(k + ' card: ' + w.join(' / ')); build(col, k); return true; }
+    if (r.why && /Keep|keep/.test(r.why)) MK.before.push('refused ' + k + ': ' + plain(Txt.why(r)));
+    return false;
+  };
+  globalThis.kidNote = (k, sugarBefore) => { if (G.stock.sugar < 5 && sugarBefore >= 5) MK.after.push('after ' + k + ': ' + adviceNow()); };
+  // the Exchange: the child presses the biggest "Get … for …" button
+  globalThis.kidTrade = (col, give, get) => {
+    const card = UI.views.colony({ col, card: 'exchange' });
+    const max = maxLots(give, get);
+    if (max < 1) return;
+    const w = warnsOf(card.html); if (w.length) MK.before.push('Exchange: ' + w.join(' / '));
+    const g = (String(card.html).match(/Carbon is what[^<]*/) || [])[0]; if (g) MK.before.push('Exchange: ' + g);
+    const c = typeof canTrade === 'function' ? canTrade(col, give, get, max) : null;
+    if (c && c.warn) MK.before.push('Exchange warns: ' + plain(Txt.why(c.warn)));
+    const r = trade(col, give, get, max);
+    if (!r.ok) MK.before.push('refused: ' + plain(Txt.why(r)));
+  };
+  // walk towards a tile today: a neutral met stops the walk (never fought); `note`: say what the path's toast says
+  globalThis.kidWalk = (x, y, note) => {
+    const l = selLeader(), t = pathToward(l, x, y);
+    if (!t || !planPath(l, t.x, t.y)) return 'noway';
+    if (note) {
+      const p = findPath(l, t.x, t.y), st = p && p.steps.find((s) => !armyCanLive(l.army, condAt(s.x, s.y)));
+      if (st && !MK.toast) { MK.toast = true; MK.before.push('the path\'s toast: some stacks cannot live in the ' + biomeAt(st.x, st.y) + ' (Speed and Defence lower there; the way to the variant)'); }
+    }
+    for (let i = 0; i < 60; i++) {
+      if (l.x === x && l.y === y) return 'there';
+      const r = moveStep(l);
+      if (!r.ok) return r.tired ? 'tired' : 'noway';
+      if (zoneAt(l.x, l.y)) return 'blocked';
+      if (!l.plan) return l.x === x && l.y === y ? 'there' : 'stop';
+      if (r.stop && !planPath(l, l.plan.x, l.plan.y)) return 'stop';
+    }
+    return 'tired';
+  };
+  // a settlement site's card: its warnings
+  globalThis.siteWarn = (s) => { const w = warnsOf(UI.views.object({ obj: s }).html); return w.length ? 'site card: ' + w.join(' / ') : 'the site card says nothing'; };
+  globalThis.weakWarn = (c) => { const w = warnsOf(UI.views.colony({ col: c }).html); return w.length ? 'settlement: ' + w.join(' / ') : null; };
+  // a battle on day 1 against the nearest guard the army beats for sure, with an instinct every round of the player's side
+  globalThis.kidInstinctBattle = () => {
+    const l = selLeader();
+    let best = null, bd = Infinity;
+    for (const n of G.neutrals) {
+      if (n.hunter || n.boss || !isSeen(n.x, n.y)) continue;
+      const e = battleEstimate(l, n); if (e.wins < e.runs) continue;
+      const d = Math.max(Math.abs(n.x - l.x), Math.abs(n.y - l.y)); if (d < bd) { bd = d; best = n; }
+    }
+    if (!best) return;
+    for (let i = 0; i < 4 && canFight(l, best).ok === false; i++) { if (kidWalk(best.x, best.y) !== 'blocked' && zoneAt(l.x, l.y) !== best) break; }
+    if (!canFight(l, best).ok) return;
+    startBattle(l, best);
+    const ids = KINGDOMS[G.kingdom].instincts;
+    for (let i = 0; i < 400 && G.battle; i++) {
+      const B = G.battle, s = stackById(B, B.active);
+      if (s && s.side === 'p') for (const id of ids) {
+        const c = canInstinct(B, id);
+        if (!c.ok) { if (c.missing || /Keep|keep/.test(c.why)) MK.before.push('instinct refused: ' + plain(Txt.why(c))); continue; }
+        const tg = instinctTargets(B, id), I = INSTINCTS[id];
+        const to = I.teleport ? (() => { for (let h = 0; h < BATTLE_W * BATTLE_H; h++) { const x = hexOf(h); if (hexFree(B, x.c, x.r)) return h; } return undefined; })() : undefined;
+        act({ t: 'instinct', id, target: tg[0], to });
+        break;
+      }
+      if (G.battle) autoTurn();
+    }
+    MK.after.push('sugar after the battle ' + G.stock.sugar + '; ' + adviceNow());
+  };
+}
+
+// the ui files that make the texts and the windows' HTML, over stubs of the DOM and the drawing (tools/newbie-check.js)
+const UI_FILES = ['core/settings.js', 'ui/text.js', 'ui/windows.js', 'ui/mentor.js', 'ui/troops.js', 'ui/cards.js', 'ui/colony.js', 'ui/evolution.js',
+  'ui/blueprints.js', 'ui/assembly.js', 'ui/atlas.js', 'ui/results.js', 'ui/battle.js'];
+function withUi() {
+  const ctx = load();
+  vm.runInContext(`
+    var stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : k === 'then' ? undefined : stub, apply: () => stub });
+    var el = { hidden: true, style: {}, classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } }, dataset: {},
+      querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, appendChild() {}, getBoundingClientRect: () => ({ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }), children: [] };
+    var document = { getElementById: () => el, querySelector: () => null, querySelectorAll: () => [], createElement: () => el, documentElement: {}, addEventListener() {} };
+    var window = { devicePixelRatio: 1, innerWidth: 873, innerHeight: 393, addEventListener() {} };
+    var performance = { now: () => Date.now() };
+    var setTimeout = () => 0, clearTimeout = () => {}, setInterval = () => 0, clearInterval = () => {};
+    var Art = stub, Render = stub, Camera = stub, BattleRender = stub, HUD = stub, Play = stub, Start = stub, Icons = stub;
+    var isCoarsePointer = false;
+  `, ctx);
+  for (const f of UI_FILES) vm.runInContext(fs.readFileSync(path.join(load.root, f), 'utf8'), ctx, { filename: f });
+  return ctx;
+}
+
+// ── one game in a worker ──
+if (!isMainThread) {
+  const { kingdom, seed, id, difficulty, nofix } = workerData;
+  const M = MISTAKES.find((m) => m.id === id);
+  const ctx = withUi();
+  ctx.run(`I18N.set('en'); Settings.set('hints', true); newGame({ kingdom: '${kingdom}', difficulty: '${difficulty}', seed: ${seed} }); G.mentor = 'ada';`);
+  ctx.run('(' + kidKit.toString() + ')()');
+  // --nofix: the game as before session 8b's Sugar floor (to see what it saves)
+  if (nofix) ctx.run('sugarFloor = () => 0;');
+  if (M.setup) ctx.run('(' + M.setup.toString().replace(/^setup\(\)/, 'function ()') + ')()');
+  // every morning: the mentor's hints of the day (ui/mentor.js Mentor.check), then the mistake
+  ctx.run('globalThis.kidHook = ' + (M.hook ? M.hook.toString().replace(/^hook\(\)/, 'function ()') : 'null'));
+  ctx.run('globalThis.botDayHook = function () { Mentor.check(); if (kidHook) kidHook(); }');
+  let S;
+  try { S = ctx.run('(' + botGame.toString() + ')(' + JSON.stringify({ profile: 'good', leave: M.leave || 0 }) + ')'); } catch (e) { S = { passed: false, biomes: [], error: String(e.stack || e).split('\n').slice(0, 3).join(' | ') }; }
+  const MK = ctx.run('JSON.parse(JSON.stringify({ before: MK.before, after: MK.after }))');
+  parentPort.postMessage({ kingdom, seed, id, difficulty, passed: !!S.passed, biomes: S.biomes, settled: S.settled, lostSettl: S.lostSettl, error: S.error, log: S.log, MK, stock: ctx.run('JSON.stringify(G.stock)') });
+  return;
+}
+
+// ── the table ──
+const SEEDS = +arg('--seeds', 6), ONLY = arg('--only', null), ONLY_K = arg('--kingdom', null);
+const NOFIX = process.argv.includes('--nofix');
+const LOG = process.argv.includes('--log'), MD = process.argv.includes('--md'), STORY = process.argv.includes('--story');
+const KINGDOMS = ['arthropods', 'sea', 'micro'].filter((k) => !ONLY_K || k === ONLY_K);
+const LIST = MISTAKES.filter((m) => m.id === 'none' || !ONLY || ONLY.split(',').includes(m.id));
+// Medium: the cost of the mistake; Easy (14 more days, K 2): can the game be won after it at all
+const DIFFS = ['medium', 'easy'];
+
+async function main() {
+  const t0 = Date.now(), jobs = [];
+  for (const difficulty of DIFFS) for (const m of LIST) for (const kingdom of KINGDOMS) for (let seed = 1; seed <= SEEDS; seed++) jobs.push({ kingdom, seed, id: m.id, difficulty, nofix: NOFIX });
+  const res = new Array(jobs.length);
+  let next = 0;
+  const lane = async () => {
+    while (next < jobs.length) {
+      const i = next++;
+      res[i] = await new Promise((ok, no) => { const w = new Worker(__filename, { workerData: jobs[i] }); w.once('message', ok); w.once('error', no); });
+    }
+  };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(jobs.length, require('os').cpus().length - 2)) }, lane));
+  const rate = (id, k, d) => { const g = res.filter((r) => r.id === id && r.kingdom === k && r.difficulty === d); return g.filter((r) => r.passed).length / Math.max(1, g.length); };
+  const pct = (x) => Math.round(x * 100) + ' %';
+  let fails = 0, notes = 0;
+  const rows = [];
+  for (const m of LIST) {
+    const games = res.filter((r) => r.id === m.id);
+    const errs = games.filter((r) => r.error);
+    for (const e of errs.slice(0, 1)) { fails++; console.log('FAIL ' + m.id + ' ' + e.kingdom + ' seed ' + e.seed + ' threw: ' + e.error); }
+    const count = (list) => { const c = {}; for (const s of list) c[s] = (c[s] || 0) + 1; return Object.keys(c).sort((a, b) => c[b] - c[a]); };
+    const before = count(games.flatMap((r) => r.MK.before)), after = count(games.flatMap((r) => r.MK.after));
+    const cells = KINGDOMS.map((k) => m.id === 'none' ? pct(rate('none', k, 'medium')) + ' / ' + pct(rate('none', k, 'easy'))
+      : pct(rate(m.id, k, 'medium')) + ' (' + pct(rate('none', k, 'medium')) + ') / ' + pct(rate(m.id, k, 'easy')));
+    // a soft-lock: not even Easy is won after it while it is without; a big loss: Medium below half its rate without it
+    const lock = m.id !== 'none' && KINGDOMS.some((k) => rate(m.id, k, 'easy') === 0 && rate('none', k, 'easy') > 0);
+    const big = m.id !== 'none' && KINGDOMS.some((k) => rate(m.id, k, 'medium') < rate('none', k, 'medium') / 2);
+    const warned = before.length ? before.slice(0, 2).join(' · ') : '—';
+    if (lock && !before.length) { fails++; console.log('FAIL ' + m.id + ': a soft-lock (no Easy game won after it) and the game said nothing before it'); }
+    else if (big && !before.length && !after.length) { notes++; console.log('NOTE ' + m.id + ': a big loss on Medium and the game says nothing about it'); }
+    rows.push({ m, cells, lock, big, warned, after: after.slice(0, 2).join(' · ') || '—' });
+    if (LOG) for (const r of games) console.log('  ' + m.id + ' ' + r.kingdom + ' ' + r.difficulty + ' s' + r.seed + ': ' + (r.passed ? 'WIN' : 'loss') + ' [' + r.biomes.join(' ') + '] stock ' + r.stock + ' before: ' + r.MK.before.join(' | ') + ' after: ' + r.MK.after.join(' | ') + (STORY ? '\n    ' + r.log : ''));
+  }
+  const head = '| mistake | ' + KINGDOMS.join(' | ') + ' | recoverable | the game before it | after it |';
+  const lines = [head, '|' + '---|'.repeat(KINGDOMS.length + 4)];
+  for (const r of rows) lines.push('| ' + r.m.id + ': ' + r.m.what + ' | ' + r.cells.join(' | ') + ' | ' + (r.m.id === 'none' ? '' : r.lock ? '**no: soft-lock**' : r.big ? 'yes, a big loss on Medium' : 'yes') + ' | ' + r.warned.replace(/\|/g, '/') + ' | ' + r.after.replace(/\|/g, '/') + ' |');
+  console.log(lines.join('\n'));
+  console.log(SEEDS + ' seeds a cell: the win rate on Medium (in brackets without the mistake) / on Easy; ' + Math.round((Date.now() - t0) / 1000) + ' s');
+  if (MD && !ONLY && !ONLY_K && !NOFIX) {
+    const out = path.join(load.root, 'docs', 'balance.md');
+    const old = fs.readFileSync(out, 'utf8');
+    const a = old.indexOf('\n<!-- mistakes -->'), b = old.indexOf('\n<!-- mistakes end -->');
+    const sec = '\n<!-- mistakes -->\n\n## Mistakes: can a child still win after them\n\nWritten by `node kingdoms-of-life/tools/mistakes-check.js --md` (' + SEEDS +
+      ' seeds a cell): the good bot plays the chapter while the child\'s mistake is made each morning (or the bot is kept from what the child does not do). A cell is the win rate after the mistake on Medium (in brackets without it) / on Easy. Recoverable: no when not even Easy is won after it (a soft-lock); "a big loss" when Medium falls below half. "The game before it" is what the game said at the moment of the mistake (a refusal, a warning line), "after it" the advice line or the mentor\'s hint met later.\n\n' + lines.join('\n') + '\n\n<!-- mistakes end -->';
+    const text = a >= 0 && b >= 0 ? old.slice(0, a) + sec + old.slice(b + '\n<!-- mistakes end -->'.length) : old.replace(/\n*$/, '\n') + sec + '\n';
+    fs.writeFileSync(out, text);
+    console.log('wrote ' + out);
+  }
+  console.log('mistakes-check: ' + rows.length + ' rows' + (notes ? ', ' + notes + ' NOTE' : '') + (fails ? ', ' + fails + ' FAILED' : ', ok'));
+  process.exit(fails ? 1 : 0);
+}
+main();

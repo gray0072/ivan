@@ -42,6 +42,9 @@ function canInstinct(B, id) {
   const cost = instinctCost(B, id), have = G ? G.stock.sugar : 0;
   if (have < cost) return { ok: false, why: 'Needs {n} Sugar, you have {m}. The Algae Garden in the capital makes Sugar.', params: { n: cost, m: have },
     missing: { sugar: cost - have }, go: { kind: 'build', key: 'garden' } };
+  // the Sugar the Algae Garden needs stays (sim/colony.js sugarFloor, session 8b)
+  const f = G && typeof floorRefusal === 'function' ? floorRefusal(cost) : null;
+  if (f) return { ok: false, why: f.why, params: f.params, missing: f.missing, go: f.go };
   if (I.target === 'enemyShooters' && !B.stacks.some((s) => s.side === 'n' && s.n > 0 && s.shots > 0)) return { ok: false, why: 'The enemy has no shooters: the silt cloud would change nothing.' };
   if ((I.target === 'own' || I.target === 'hex') && !instinctTargets(B, id).length) {
     return { ok: false, why: I.tiers ? 'No stack of level 1–2 in your army.' : I.heal ? 'Nobody is wounded.' : 'No stack can do it now.' };

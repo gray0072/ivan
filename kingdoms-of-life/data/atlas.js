@@ -27,7 +27,7 @@ const ATLAS_SECTIONS = [
 const ATLAS_CARDS = {
   // ───────────── concepts: open the moment they first work in the game ─────────────
   photosynthesis: { section: 'concepts', title: 'Photosynthesis',
-    fact: 'Algae make sugar from light, water and carbon dioxide. Oxygen comes out as waste.',
+    fact: 'Algae use light to make sugar from water and carbon dioxide. Oxygen comes out as waste.',
     more: '6 CO₂ + 6 H₂O + light → C₆H₁₂O₆ + 6 O₂. Almost all the oxygen in the air was made this way.',
     game: 'The Algae Garden makes Sugar from carbon and adds oxygen to the planet.',
     src: 'Skolverket Lgr22 kemi/biologi 4–6: fotosyntes och cellandning' },
@@ -40,7 +40,7 @@ const ATLAS_CARDS = {
   acidsBases: { section: 'concepts', title: 'Acids and bases',
     fact: 'Lemon juice and vinegar are acids, soap is a base. Acid dissolves limestone shells, and a base neutralises an acid.',
     more: 'The pH scale shows how acidic water is: below 7 acidic, 7 neutral, above 7 basic. Sea water is slightly basic, about pH 8.',
-    game: 'In battle an acid creature hits a limestone shell × {ph}, and acid on a base body does only × {neutral}.',
+    game: 'In battle an acidic creature hits a limestone shell × {ph}, and acid on an alkaline body does only × {neutral}.',
     home: 'With an adult: drop a piece of chalk into vinegar. It fizzes: the acid dissolves the limestone, and carbon dioxide bubbles out.',
     src: 'Lgr22 kemi 4–6: surt eller basiskt; chalk is CaCO3, acetic acid releases CO2; ocean surface pH ~8.1' },
   foodChains: { section: 'concepts', title: 'Food chains',

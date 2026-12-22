@@ -23,7 +23,7 @@
 const MOLECULES = {
   // ───────────── building molecules ─────────────
   glucose: { kind: 'building', name: 'Glucose', formula: 'C6H12O6', cost: { C: 6 }, opens: 'garden', where: 'mentor',
-    does: 'The sugar of life: algae make it from light, and every cell burns it for energy.',
+    does: 'The sugar of life: algae make it with the energy of light, and every cell burns it for energy.',
     model: { atoms: [['O',0.87,-0.5], ['C',0.87,0.5], ['C',0,1], ['C',-0.87,0.5], ['C',-0.87,-0.5], ['C',0,-1], ['O',1.86,0.36], ['O',0.62,1.79], ['O',-1.25,1.43], ['O',-1.86,-0.36], ['C',0.62,-1.79], ['O',1.36,-2.46], ['H',1.14,1.17], ['H',-0.44,1.57], ['H',-1.58,0.4], ['H',-1.14,-1.17], ['H',-0.44,-1.57], ['H',2.13,-0.31], ['H',0.35,2.46], ['H',-1.96,1.53], ['H',-2.3,-0.93], ['H',0.13,-2.32], ['H',1.1,-1.25], ['H',1.21,-3.16]],
       bonds: [[0,1,1], [1,2,1], [2,3,1], [3,4,1], [4,5,1], [5,0,1], [1,6,1], [2,7,1], [3,8,1], [4,9,1], [5,10,1], [10,11,1], [1,12,1], [2,13,1], [3,14,1], [4,15,1], [5,16,1], [6,17,1], [7,18,1], [8,19,1], [9,20,1], [10,21,1], [10,22,1], [11,23,1]] } },
   glycine: { kind: 'building', name: 'Glycine', formula: 'C2H5NO2', cost: { C: 2, N: 1 }, opens: 'protein', where: 'map',

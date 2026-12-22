@@ -15,7 +15,7 @@ const ADAPTATIONS = {
   warmCoat: { kind: 'env', tol: 'severeCold', chapter: 6, name: 'Warm Fur or Feathers', text: 'Tolerates the hard cold of the ice age.' },
 
   // combat
-  spines: { kind: 'combat', chapter: 1, name: 'Spines', reflect: 0.15, text: 'A melee attacker takes back 15 % of the damage it dealt.' },
+  spines: { kind: 'combat', chapter: 1, name: 'Spines', reflect: 0.15, text: 'A melee attacker is hurt by 15 % of the damage it deals.' },
   venom: { kind: 'combat', chapter: 1, name: 'Venom', attDown: 2, text: 'A hit lowers the target\'s Attack by 2 until the end of the battle.' },
   limestoneShell: { kind: 'combat', chapter: 1, name: 'Limestone Shell', body: 'limestone', def: 2, speed: -1,
     text: '+2 Defence, −1 Speed, but acid attacks on it × 1.5.' },

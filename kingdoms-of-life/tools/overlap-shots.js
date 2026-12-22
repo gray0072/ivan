@@ -3,8 +3,10 @@
 // Kingdoms of Life — the final UI sweep, a steps file for tools/cdp.js (docs/testing.md; the idea of
 // sky-hub/tools/shots-overlap.js). On the reference phone (873 × 393, Poco X3 Pro in landscape) and two more sizes
 // (740 × 360, a small phone; 1024 × 600, a small tablet), in Russian (the longest texts) and English, it opens every
-// screen: the start, the mentor's hint, the tutorial bar, the map with its HUD, labels and toasts, the town (its
-// scene, a process tile short of an atom, the split dialog of its rows, a Nest card, the Build hall, a process building, the Exchange), a Nest's
+// screen: the start, the mentor's hint, the tutorial bar, a Nest card on day 1 that keeps the Algae Garden's Sugar and
+// the hint when the Sugar is down to it (session 8b), the map with its HUD, labels and toasts, the town (its
+// scene, a process tile short of an atom, the split dialog of its rows, a Nest card, the Build hall, a process building, the Exchange and
+// its warning on Sugar given for carbon), a Nest's
 // Evolution, a settlement site with part of a stack left, a settlement, the capital with its Leader away, a site that
 // vanishes in the catastrophe (session 7c), a Sunken Carcass's choice, a Tide Pool, the Jellyfish Polyps' hire box, a
 // group that offers to join, a settlement's Shell Wall (session 8a), the Blueprint Book, the assembly screen (Basic, Advanced), the Leader card,
@@ -123,6 +125,15 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await snap('hint', 900);
       await ev(`UI.closeAll(); true`);
       await snap('tutorial');
+      // session 8b: day 1 before the Algae Garden — the Nest card keeps the garden's Sugar (its slider stops short, a
+      // line says why), then the Sugar hired down to it: the refusal and the mentor's hint
+      await ev(`(() => { UI.open('colony', { col: capital(), card: 'nest1' }); return true; })()`);
+      await snap('nest-floor');
+      await ev(`(() => { UI.closeAll(); const c = capital(); hire(c, 1, maxHire(c, 1)); hire(c, 2, maxHire(c, 2)); UI.open('colony', { col: c, card: 'nest2' }); return true; })()`);
+      await snap('nest-floor2');
+      await ev(`(() => { UI.closeAll(); G.day = 2; Mentor.check(); G.day = 1; return true; })()`);
+      await snap('hint-floor', 600);
+      await ev(`UI.closeAll(); true`);
       // ── the map: the HUD, labels of the neutrals and a path, toasts (a day line and the atlas' one line) ──
       await ev(`(() => { Settings.set('hints', false); UI.closeAll(); Cheats.revealMap(); G.bp.known.push('glycine', 'nucleotide'); Cheats.assembleKnown(); Render.reset();
         const l = selLeader(); planPath(l, l.x + 3, l.y - 2); Render.invalidatePath(); Play.endDay(); atlasOpen('cells'); atlasOpen('virus'); HUD.update(); return true; })()`);
@@ -152,6 +163,9 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await snap('colony-process');
       await ev(`UI.open('colony', { col: capital(), card: 'exchange' }); true`);
       await snap('colony-exchange');
+      // session 8b: Sugar for carbon — the warning, one lot a tap
+      await ev(`(() => { document.querySelector('#win [data-act=pick][data-side=give][data-k=sugar]').click(); document.querySelector('#win [data-act=pick][data-side=get][data-k=C]').click(); return true; })()`);
+      await snap('exchange-warn');
       await ev(`UI.open('evolve', { tier: 1 }); true`);
       await snap('evolve');
       await scroll(4000); await snap('evolve-bottom');

@@ -2,7 +2,8 @@
 'use strict';
 
 // Kingdoms of Life — a newcomer's first two weeks, headless (docs/game-ui.md rules 4, 5, 10, 14; the playtest lessons of
-// sky-hub/tools/newbie-check.js). For each kingdom on Medium a newcomer plays days 1–14 doing only what the game tells:
+// sky-hub/tools/newbie-check.js). For each kingdom on Medium, Easy and Hard (session 8b) a newcomer plays days 1–14
+// doing only what the game tells:
 // the tutorial's line (ui/mentor.js Mentor.tutTarget), the capital's best action (ui/colony.js ColonyUI.best) and,
 // after the tutorial, the nearest find it can see (a source, a blueprint, Marine Snow, a fossil), fighting only what
 // the battle card calls "Expected: victory". It checks:
@@ -17,7 +18,10 @@
 //   4. the tutorial's line always names an act that can be done now (assemble: the atoms are there; build: it can be
 //      built; go: move points left and a way there; else it says "press End day");
 //   5. no dead end: never more than DEAD_DAYS days in a row in the first two weeks with nothing to do but End day
-//      (nothing to build, hire, assemble or evolve, and no find or sure battle within reach).
+//      (nothing to build, hire, assemble or evolve, and no find or sure battle within reach);
+//   6. every mentor's hint Mentor.check queues on these days (data/hints.js: the hints of time and of the mistakes of
+//      session 8b) leads somewhere: its button's place can be reached (a building that can be built or whose refusal
+//      leads on, a blueprint that can be assembled, the survival list …; HINT_GO).
 // Prints each failure ("FAIL …"), the newcomer's days with --log, a count; exits 1 on a failure.
 //
 //   node kingdoms-of-life/tools/newbie-check.js [--log] [--seed N]
@@ -69,8 +73,9 @@ function newbie(opt) {
   const say = (s) => out.log.push('d' + G.day + ' ' + s);
   I18N.set('en');
   Settings.set('hints', true);
-  newGame({ kingdom: opt.kingdom, difficulty: 'medium', seed: opt.seed });
+  newGame({ kingdom: opt.kingdom, difficulty: opt.difficulty, seed: opt.seed });
   G.mentor = 'ada';
+  const K = opt.kingdom + ' ' + opt.difficulty;
   const col = capital(), L = () => selLeader();
   const plain = (h) => String(h).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
   const sureWin = (n) => { if (!L().army.some((s) => s.n > 0)) return false; const e = battleEstimate(L(), n); return e.wins === e.runs; };
@@ -79,11 +84,11 @@ function newbie(opt) {
   const SAFE = new Set(['close', 'ok', 'cont', 'result', 'earth', 'play', 'sCancel']);
   function defaults(name, data) {
     let v = null;
-    try { v = UI.views[name](data || {}); } catch (e) { ok(false, opt.kingdom + ': the view ' + name + ' throws in Node: ' + e.message); return; }
+    try { v = UI.views[name](data || {}); } catch (e) { ok(false, K + ': the view ' + name + ' throws in Node: ' + e.message); return; }
     if (!v) return;
     for (const m of v.html.matchAll(/<button[^>]*data-default[^>]*>/g)) {
       const act = (m[0].match(/data-act="(\w+)"/) || [])[1];
-      ok(SAFE.has(act), opt.kingdom + ': Space / Enter in the ' + name + ' window would press "' + act + '"');
+      ok(SAFE.has(act), K + ': Space / Enter in the ' + name + ' window would press "' + act + '"');
     }
   }
 
@@ -117,7 +122,30 @@ function newbie(opt) {
     for (const n of G.neutrals) if (isSeen(n.x, n.y) && !n.hunter) { const r = canFight(L(), n); if (!r.ok && r.why !== 'Go next to it first.') list.push(['fight ' + n.id, r]); }
     for (const [what, r] of list) {
       const w = r.go ? followGo(r.go, 0, []) : unexplored(r) ? null : 'no way out';
-      ok(!w, opt.kingdom + ': ' + what + ' refused ("' + why(r) + '"): ' + w);
+      ok(!w, K + ': ' + what + ' refused ("' + why(r) + '"): ' + w);
+    }
+  }
+
+  // ── 6. every mentor's hint that has a button leads to an act that can be done now (session 8b) ──
+  // ui/mentor.js says a hint through UI.queue; its button's way is known by the hint's id
+  const queued = [], hintsSeen = new Set();
+  UI.queue = (o) => { const id = String(o.id || ''); if (id.startsWith('hint:')) queued.push(id.slice(5)); };
+  const HINT_GO = {
+    welcome: () => (canAssemble('glucose').ok ? null : 'glucose cannot be assembled'),
+    capital: () => null, midCheck: () => null, catWarn7: () => null, catWarn1: () => null,
+    firstShortage: () => null,
+    assembleBp: () => { const m = G.bp.known.find((id) => MOLECULES[id].kind === 'building' && !G.bp.assembled.includes(id) && id !== 'glucose'); return m && canAssemble(m).ok ? null : 'no blueprint to assemble'; },
+    centre: () => followGo({ kind: 'build', key: 'centre' }, 0, []),
+    sugarFloor: () => followGo({ kind: 'build', key: 'garden' }, 0, [])
+  };
+  function hintsNow() {
+    queued.length = 0;
+    Mentor.check();
+    for (const id of queued) {
+      hintsSeen.add(id);
+      const f = HINT_GO[id];
+      const w = f ? f() : 'its button is not known to the check';
+      ok(!w, K + ': the mentor\'s hint "' + id + '" leads nowhere: ' + w);
     }
   }
 
@@ -126,10 +154,10 @@ function newbie(opt) {
     const t = Mentor.tutTarget();
     if (!t) return null;
     const l = L(), says = t.text;
-    if (t.dom === '#endDay') { ok(l.mp < 1 || col.builtDay === G.day, opt.kingdom + ': the tutorial says "' + says + '" while the act can be done'); return t; }
-    if (t.step === 'glucose' || t.step === 'asmGlycine') { const mol = t.step === 'glucose' ? 'glucose' : 'glycine'; const r = canAssemble(mol); ok(r.ok, opt.kingdom + ': the tutorial says "' + says + '" but ' + (r.ok ? '' : why(r))); }
-    else if (t.step === 'garden' || t.step === 'protein') { const r = canBuild(col, t.step); ok(r.ok, opt.kingdom + ': the tutorial says "' + says + '" but ' + (r.ok ? '' : why(r))); }
-    else if (t.tile) { ok(l.mp >= 1 && pathToward(l, t.tile.x, t.tile.y), opt.kingdom + ': the tutorial says "' + says + '" but there is no way to (' + t.tile.x + ', ' + t.tile.y + '), not even towards it'); }
+    if (t.dom === '#endDay') { ok(l.mp < 1 || col.builtDay === G.day, K + ': the tutorial says "' + says + '" while the act can be done'); return t; }
+    if (t.step === 'glucose' || t.step === 'asmGlycine') { const mol = t.step === 'glucose' ? 'glucose' : 'glycine'; const r = canAssemble(mol); ok(r.ok, K + ': the tutorial says "' + says + '" but ' + (r.ok ? '' : why(r))); }
+    else if (t.step === 'garden' || t.step === 'protein') { const r = canBuild(col, t.step); ok(r.ok, K + ': the tutorial says "' + says + '" but ' + (r.ok ? '' : why(r))); }
+    else if (t.tile) { ok(l.mp >= 1 && pathToward(l, t.tile.x, t.tile.y), K + ': the tutorial says "' + says + '" but there is no way to (' + t.tile.x + ', ' + t.tile.y + '), not even towards it'); }
     return t;
   }
   const nearPath = (tile) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && findPath(L(), tile.x + dx, tile.y + dy)) return true; return false; };
@@ -162,7 +190,7 @@ function newbie(opt) {
   function doBest() {
     const b = ColonyUI.best(col);
     if (b.act === 'build') { const r = build(col, b.key); if (r.ok) say('built ' + b.key); return r.ok; }
-    if (b.act === 'hire') { const r = hire(col, b.tier, b.n); if (r.ok) say('hired ' + r.n + ' ' + r.u); return r.ok; }
+    if (b.act === 'hire') { const r = hire(col, b.tier, b.n, b.v); if (r.ok) say('hired ' + r.n + ' ' + r.u); return r.ok; }
     if (b.act === 'evolve') { const r = canEvolve(b.tier, 'env').ok ? evolve(b.tier, 'env') : evolve(b.tier, 'combat'); if (r.ok) say('evolved ' + b.tier); return r.ok; }
     if (b.go && b.go.kind === 'blueprint') return assembleNow(b.go.id);
     if (b.go && b.go.kind === 'build') { const r = build(col, b.go.key); if (r.ok) say('built ' + b.go.key); return r.ok; }
@@ -204,18 +232,19 @@ function newbie(opt) {
   // ── 1. the first best action ──
   const b0 = ColonyUI.best(col);
   defaults('colony', { col });
-  ok(b0.act || b0.go, opt.kingdom + ': the first best action has a button (' + plain(b0.text) + ')');
-  if (b0.go) ok(!followGo(b0.go, 0, []) && (b0.go.kind !== 'blueprint' || canAssemble(b0.go.id).ok), opt.kingdom + ': the first best action leads to its place (' + JSON.stringify(b0.go) + ': ' + followGo(b0.go, 0, []) + ')');
-  if (b0.act === 'build') ok(canBuild(col, b0.key).ok, opt.kingdom + ': the first best action builds ' + b0.key);
+  ok(b0.act || b0.go, K + ': the first best action has a button (' + plain(b0.text) + ')');
+  if (b0.go) ok(!followGo(b0.go, 0, []) && (b0.go.kind !== 'blueprint' || canAssemble(b0.go.id).ok), K + ': the first best action leads to its place (' + JSON.stringify(b0.go) + ': ' + followGo(b0.go, 0, []) + ')');
+  if (b0.act === 'build') ok(canBuild(col, b0.key).ok, K + ': the first best action builds ' + b0.key);
   const t0 = Mentor.tutTarget();
-  ok(t0 && t0.step === 'glucose', opt.kingdom + ': the tutorial starts with glucose');
-  ok(UI.views.blueprint && UI.views.book, opt.kingdom + ': the tutorial\'s windows exist');
+  ok(t0 && t0.step === 'glucose', K + ': the tutorial starts with glucose');
+  ok(UI.views.blueprint && UI.views.book, K + ': the tutorial\'s windows exist');
   defaults('book', {});
   defaults('menu', {});
 
   // ── the days ──
   let dead = 0, deadMax = 0;
   for (let day = 1; day <= DAYS && !G.result; day++) {
+    hintsNow();
     const atStart = canDoSomething();
     if (atStart) dead = 0; else { dead++; deadMax = Math.max(deadMax, dead); say('nothing to do but End day'); }
     if (G.day <= REFUSAL_DAYS) refusals();
@@ -240,15 +269,15 @@ function newbie(opt) {
     if (L().x === col.x && L().y === col.y) for (let i = col.garrison.length - 1; i >= 0; i--) transfer(col, L(), 'toArmy', i);
     endDay();
   }
-  ok(deadMax <= DEAD_DAYS, opt.kingdom + ': ' + deadMax + ' days in a row with nothing to do but End day (at most ' + DEAD_DAYS + ')');
-  out.summary = opt.kingdom + ': day ' + G.day + ', built ' + Object.keys(col.b).filter((k) => col.b[k]).join(' ') + ', blueprints ' + G.bp.assembled.join(' ') +
-    ', sources ' + G.objects.filter((o) => o.t === 'source' && o.owner === 'player').length + ', army ' + armyCount(L().army) + ', most days with nothing to do ' + deadMax;
+  ok(deadMax <= DEAD_DAYS, K + ': ' + deadMax + ' days in a row with nothing to do but End day (at most ' + DEAD_DAYS + ')');
+  out.summary = K + ': day ' + G.day + ', built ' + Object.keys(col.b).filter((k) => col.b[k]).join(' ') + ', blueprints ' + G.bp.assembled.join(' ') +
+    ', sources ' + G.objects.filter((o) => o.t === 'source' && o.owner === 'player').length + ', army ' + armyCount(L().army) + ', most days with nothing to do ' + deadMax + ', hints ' + [...hintsSeen].join(' ');
   return out;
 }
 
-for (const kingdom of ['arthropods', 'sea', 'micro']) {
+for (const difficulty of ['medium', 'easy', 'hard']) for (const kingdom of ['arthropods', 'sea', 'micro']) {
   const ctx = withUi();
-  ctx.opt = { kingdom, seed: SEED, DAYS, REFUSAL_DAYS, DEAD_DAYS };
+  ctx.opt = { kingdom, difficulty, seed: SEED, DAYS, REFUSAL_DAYS, DEAD_DAYS };
   let r;
   try { r = vm.runInContext('(' + newbie.toString() + ')(opt)', ctx, { filename: 'newbie' }); } catch (e) { check(false, kingdom + ': the run threw: ' + (e.stack || e).toString().split('\n').slice(0, 3).join(' | ')); continue; }
   oks += r.oks;

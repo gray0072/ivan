@@ -97,8 +97,8 @@ const ResultsUI = (() => {
       for (const m of R.missing.slice(0, 4)) {
         const c = Txt.cond(m.cond), w = m.way;
         let how = !w ? tr('no creature of your kingdom can live there yet.')
-          : w.kind === 'evolve' ? tr('open {unit} in the {b}\'s Evolution, then found a settlement there.', { unit: Txt.stack({ u: w.u, v: w.v }), b: Txt.building('nest' + w.tier) })
-            : tr('{unit} from the {b} can live there: found a settlement.', { unit: Txt.stack({ u: w.u, v: w.v }), b: Txt.building('nest' + w.tier) });
+          : w.kind === 'evolve' ? tr('open {unit} in the {b}\'s Evolution, then start a settlement there.', { unit: Txt.stack({ u: w.u, v: w.v }), b: Txt.building('nest' + w.tier) })
+            : tr('{unit} from the {b} can live there: start a settlement.', { unit: Txt.stack({ u: w.u, v: w.v }), b: Txt.building('nest' + w.tier) });
         html += '<li><b>' + Txt.biome(m.biome) + '</b>' + (c !== '—' ? ' ' + c : '') + ': ' + how + '</li>';
       }
       html += '</ul><p class="grey">' + tr('A settlement keeps life only with at least {n} creatures that can live there after the {cat}.', { n: SETTLE_MIN, cat: catName() }) + '</p>';

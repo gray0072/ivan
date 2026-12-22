@@ -483,7 +483,7 @@ function expectLine(st) {
 const BATTLE_FACTS = {
   'acid dissolves limestone': 'Acid dissolves limestone: a drop of vinegar on chalk fizzes. Try it at home with an adult.',
   'a base neutralises the acid': 'A base neutralises an acid: together they make water and a salt.',
-  'a base quenches the acid': 'A base neutralises an acid: together they make water and a salt.',
+  'a base neutralises the acid': 'A base neutralises an acid: together they make water and a salt.',
   food: 'A food chain: algae → grazers → predators. A predator is stronger against the link below it.',
   respiration: 'Muscles get their energy from cellular respiration: sugar + oxygen → carbon dioxide + water.',
   virus: 'A virus is not alive on its own: it gets into a cell and makes it build new viruses.',

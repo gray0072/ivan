@@ -13,7 +13,7 @@ const OBJECT_TYPES = {
   blueprint: { name: 'Blueprint', glyph: 'blueprint', once: true, what: 'A molecule blueprint. Pick it up and assemble the molecule from atoms.' },
   snow: { name: 'Marine Snow', glyph: 'snow', once: true, what: 'The remains of dead creatures sink to the bottom. Their atoms can be gathered again.' },
   fossil: { name: 'Fossil', glyph: 'fossil', what: 'An imprint of an extinct creature. Studying it gives the Leader experience.' },
-  spring: { name: 'Gene Spring', glyph: 'spring', what: 'A warm spring that changes genes: +{n} {stat}, once for each Leader.' },
+  spring: { name: 'Gene Spring', glyph: 'spring', what: 'A warm spring rich in minerals: +{n} {stat}, once for each Leader.' },
   current: { name: 'Current', glyph: 'current', what: 'A fast current carries a Leader far in one direction.' },
   whirlpool: { name: 'Whirlpool', glyph: 'whirlpool', what: 'Pulls a Leader in and throws it out at its paired whirlpool.' },
   site: { name: 'Settlement site', glyph: 'site', what: 'A good place for a settlement: leave creatures here that can live in this biome.' },

@@ -39,7 +39,7 @@ const UNITS = {
     fact: 'A sea scorpion with long spiny claws for catching prey.' },
   anomalocaris: { kingdom: 'arthropods', tier: 4, form: 'base', dev: 'aegirocassis', name: 'Anomalocaris', era: [520, 499], link: 4, body: 'neutral', tol: [], o2: 12,
     att: 11, def: 10, dmg: [8, 14], hp: 55, speed: 6, growth: 3, cost: { protein: 10, sugar: 6 }, shots: 0, traits: ['doubleStrike'], shape: 'shrimp',
-    fact: 'The top predator of the Cambrian sea, up to 1 m long.' },
+    fact: 'The top predator of the Cambrian sea, up to half a metre long.' },
   aegirocassis: { kingdom: 'arthropods', tier: 4, form: 'dev', base: 'anomalocaris', rel: 'relative', name: 'Aegirocassis', era: [480, 478], link: 2, body: 'neutral', tol: [], o2: 12,
     att: 11, def: 14, dmg: [9, 15], hp: 100, speed: 5, growth: 3, cost: { protein: 13, sugar: 7.8 }, shots: 0, traits: ['filter'], shape: 'shrimp',
     variants: { env: 'deepDwelling', combat: 'camouflage' },
@@ -50,7 +50,7 @@ const UNITS = {
   jaekelopterus: { kingdom: 'arthropods', tier: 5, form: 'dev', base: 'pentecopterus', rel: 'group', name: 'Jaekelopterus', era: [400, 390], later: 2, link: 4, body: 'neutral', tol: [], o2: 13,
     att: 20, def: 19, dmg: [22, 38], hp: 175, speed: 7, growth: 1, cost: { protein: 32.5, sugar: 19.5 }, shots: 0, traits: ['pierce'], shape: 'scorpion',
     variants: { env: 'coldTolerance', combat: 'spines' },
-    fact: 'The largest arthropod ever, 2.5 m long. It lived in the Devonian.' },
+    fact: 'One of the largest arthropods ever, 2.5 m long. It lived in the Devonian.' },
 
   // ───────────── Sea Dwellers ─────────────
   pikaia: { kingdom: 'sea', tier: 1, form: 'base', dev: 'conodont', name: 'Pikaia', era: [508, 505], link: 2, body: 'neutral', tol: [], o2: 0,
@@ -96,7 +96,7 @@ const UNITS = {
   sulfurBacterium: { kingdom: 'micro', tier: 1, form: 'dev', base: 'bacterium', rel: 'group', name: 'Sulfur bacterium', era: [3500, 0], link: 1, body: 'acidic', tol: ['stagnant'], o2: 0,
     att: 3, def: 2, dmg: [1, 3], hp: 4, speed: 5, growth: 20, cost: { protein: 0.8, sugar: 0.8 }, shots: 0, traits: ['cheap'], shape: 'rod',
     variants: { env: 'deepDwelling', combat: 'camouflage' },
-    fact: 'At black smokers it makes sugar from hydrogen sulfide and gives off sulfuric acid.' },
+    fact: 'At black smokers it gets energy from hydrogen sulfide to make sugar, and gives off sulfuric acid.' },
   chlamydomonas: { kingdom: 'micro', tier: 2, form: 'base', dev: 'volvox', name: 'Chlamydomonas', era: [1000, 0], kinEra: true, link: 1, body: 'neutral', tol: [], o2: 0,
     att: 4, def: 4, dmg: [2, 4], hp: 10, speed: 7, growth: 10, cost: { protein: 1.5, sugar: 1.5 }, shots: 0, traits: ['fast'], shape: 'cell',
     fact: 'A one-celled alga that swims with two flagella.' },
@@ -124,7 +124,7 @@ const UNITS = {
   stromatolite: { kingdom: 'micro', tier: 5, form: 'dev', base: 'cyanoMat', rel: 'descendant', name: 'Stromatolite', era: [3500, 0], link: 1, body: 'neutral', tol: ['stagnant'], o2: 0,
     att: 16, def: 22, dmg: [16, 28], hp: 220, speed: 0, growth: 1, cost: { protein: 26, sugar: 15.6 }, shots: 0, traits: ['immobile', 'spawnBacteria', 'sugarDaily'], shape: 'mound',
     variants: { env: 'coldTolerance', combat: 'limestoneShell' },
-    fact: 'Stone mounds built by mats: the oldest traces of life, 3.5 billion years old.' },
+    fact: 'Stone mounds built by mats of bacteria: some of the oldest traces of life, 3.5 billion years old.' },
 
   // ───────────── wild creatures of chapter 1 (neutrals only) ─────────────
   jellyfish: { kingdom: 'wild', tier: 2, form: 'wild', name: 'Jellyfish', era: [560, 0], link: 3, body: 'neutral', tol: ['cold'], o2: 0,

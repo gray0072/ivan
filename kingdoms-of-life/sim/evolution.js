@@ -67,6 +67,26 @@ function canEvolve(tier, kind) {
   return { ok: true, tier, kind, u: dev, cost, mutation: c.mutation, full: c.full };
 }
 
+// the environment variant the kingdom still needs to settle the biomes that stay (session 8b): the first variant
+// wayToLive opens for a biome that stays after the catastrophe and has no life yet (its conditions now or after) →
+// { tier, u, v: 'env', biomes: [biome…] } or null. The combat variant's card warns while it is needed, and the advice
+// line does not offer a combat mutation before it (a child spends the first DNA on spines and cannot settle the cold).
+function envNeeded() {
+  if (G.after) return null;
+  const have = survivingBiomes();
+  let out = null;
+  for (const b of biomesAfter()) {
+    if (have.includes(b)) continue;
+    for (const c of [condAfter(b), BIOMES[b].cond]) {
+      const w = wayToLive(c);
+      if (!w || w.kind !== 'evolve' || w.v !== 'env') continue;
+      if (!out) out = { tier: w.tier, u: w.u, v: 'env', biomes: [] };
+      if (w.tier === out.tier && !out.biomes.includes(b)) out.biomes.push(b);
+    }
+  }
+  return out;
+}
+
 // opens the variant: pays the DNA; from now on the tier's Nests raise the developed form
 function evolve(tier, kind) {
   const r = canEvolve(tier, kind);

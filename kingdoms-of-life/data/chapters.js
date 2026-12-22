@@ -16,7 +16,7 @@ const CHAPTERS = {
     cat: {
       name: 'Glaciation', icon: '❄', days: { easy: 56, medium: 42, hard: 42 },
       changes: { shallows: null, reef: null, equator: [], mud: ['cold'], cold: ['cold'], depths: ['depth'], smokers: ['depth', 'stagnant'] },
-      why: 'The Ordovician glaciation: the climate cools, ice covers the poles and the sea retreats.',
+      why: 'The Ordovician glaciation: the climate cools, ice covers the South Pole and the sea retreats.',
       fact: 'In the Ordovician glaciation about 85 % of species of sea animals died out.'
     },
     K: { easy: 2, medium: 3, hard: 3 },

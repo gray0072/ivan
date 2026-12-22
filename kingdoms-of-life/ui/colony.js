@@ -97,20 +97,42 @@ const ColonyUI = (() => {
       if (r.missing) return { text: tr('Next: the {b}.', { b: Txt.building(k) }) + ' ' + Txt.why(r), btn: r.go ? goLabel(r.go) : null, go: r.go };
       break;
     }
-    // the mutation of the week, when the DNA is there
+    // session 8b (tools/mistakes-check.js `advice`: a child who presses this button every morning must not lose the
+    // chapter by it): the settlers first — the environment variant they need, then the settlers themselves — then one
+    // building of the growth plan a day (as in HMM3: build, then hire), then the rest; the Sugar a settlement needs stays.
+    const need = col.capital ? envNeeded() : null;
+    if (need && canEvolve(need.tier, 'env').ok) {
+      return { text: tr('Open {unit} in the Evolution: settlers for {list}.', { unit: Txt.stack({ u: need.u, v: 'env' }), list: need.biomes.map(Txt.biome).join(', ') }), btn: '🧬 ' + tr('Evolution'), act: 'evolve', tier: need.tier };
+    }
+    const sc = survivalCount(), reserve = sc.will < sc.needed ? SETTLE_SUGAR : 0;
+    const hireOf = (t, v, keep) => {
+      if (!col.b['nest' + t]) return null;
+      const u = nestUnit(t, v).u, n = Math.min(maxHire(col, t, v), Math.floor((G.stock.sugar - keep + 1e-9) / UNITS[u].cost.sugar));
+      const h = n > 0 && canHire(col, t, n, v);
+      return h && h.ok ? Object.assign(h, { n }) : null;
+    };
+    // (the settlers of the next biome: the creatures that can live there now and after the catastrophe)
+    const nx = col.capital ? nextGrowth(col) : null;
+    const st = col.capital ? settlerFor() : null, sh0 = st && hireOf(st.tier, st.v, reserve);
+    if (sh0) return { text: tr('Hire settlers: {unit} × {n} can live in the {biome}.', { n: sh0.n, unit: Txt.stack({ u: sh0.u, v: sh0.v }), biome: Txt.biome(st.biome) }), btn: hireLabel(col, st.tier, sh0.n), act: 'hire', tier: st.tier, n: sh0.n, v: sh0.v };
+    // the mutation of the week, when the DNA is there (a combat one only once the settlers' environment variant is open)
     const m = G.mutation;
-    if (m && isMutation(m.tier, m.kind) && canEvolve(m.tier, m.kind).ok) {
+    if (m && isMutation(m.tier, m.kind) && canEvolve(m.tier, m.kind).ok && !(m.kind === 'combat' && need)) {
       const u = devOf(m.tier), c = evoCost(m.tier, m.kind);
       return { text: tr('Mutation of the week: {unit} opens for {n} instead of {full}.', { unit: Txt.stack({ u, v: m.kind }), n: Txt.atoms({ dna: c.dna }), full: c.full }), btn: '🧬 ' + tr('Evolution'), act: 'evolve', tier: m.tier };
     }
-    // hire: the highest Nest the stock pays for
+    // hire: the highest Nest the stock pays for, keeping the Sugar a settlement needs, and the next building's Sugar
+    // when its carbon is there
+    const keep = reserve + (nx && nx.r.cost && !(nx.r.missing && nx.r.missing.C) ? nx.r.cost.sugar : 0);
     for (let t = 5; t >= 1; t--) {
-      if (!col.b['nest' + t]) continue;
-      const n = maxHire(col, t), h = n > 0 && canHire(col, t, n);
-      if (h && h.ok) return { text: tr('Hire: {unit} × {n}.', { n, unit: Txt.unit(h.u) }), btn: hireLabel(col, t, n), act: 'hire', tier: t, n };
+      const h = hireOf(t, undefined, keep);
+      if (h) return { text: tr('Hire: {unit} × {n}.', { n: h.n, unit: Txt.unit(h.u) }), btn: hireLabel(col, t, h.n), act: 'hire', tier: t, n: h.n, v: h.v };
     }
+    // the next building of the growth plan (the good bot's core, tools/bot.js PLAN)
+    if (nx && nx.r.ok) return { text: tr('Build the {b}: {what}', { b: bName(nx.key, nx.r.level), what: effect(col, nx.key, nx.r.level) }), btn: tr('Build'), act: 'build', key: nx.key };
+    // (the Leader Incubator is a choice, not advice: a second Leader comes with no army and costs the settlers' Sugar)
     for (const k in BUILDINGS) {
-      if (canBuild(col, k).ok) { const lvl = nextLevel(col, k); return { text: tr('Build the {b}: {what}', { b: bName(k, lvl), what: effect(col, k, lvl) }), btn: tr('Build'), act: 'build', key: k }; }
+      if (k !== 'incubator' && canBuild(col, k).ok) { const lvl = nextLevel(col, k); return { text: tr('Build the {b}: {what}', { b: bName(k, lvl), what: effect(col, k, lvl) }), btn: tr('Build'), act: 'build', key: k }; }
     }
     const sh = plan.list.find((e) => e.short.length);
     if (sh) {
@@ -123,6 +145,20 @@ const ColonyUI = (() => {
       if (!col.b[k] && r.lock === 'find' && r.go) return { text: tr('Find the {mol} blueprint: it opens the {b}.', { mol: Txt.mol(BUILDINGS[k].opens.mol), b: Txt.building(k) }), btn: goLabel(r.go), go: r.go };
     }
     return { text: tr('End the day: the colony makes its molecules overnight.'), btn: tr('End day'), act: 'endDay' };
+  }
+
+  // the growth of the capital after the chain (garden, factory, vault), before any creature: the Colony Centre 2, the
+  // second garden, the Exchange, the second factory — the core of the good bot's plan (tools/bot.js PLAN, CORE); the
+  // later buildings wait for the settlers (they come after hiring below). The first step not reached yet that is not
+  // locked (by a blueprint or a level of the Colony Centre) → { key, r: canBuild } or null
+  const GROWTH = [['centre', 2], ['garden', 2], ['exchange', 1], ['protein', 2]];
+  function nextGrowth(col) {
+    for (const [key, lvl] of GROWTH) {
+      if ((col.b[key] || 0) >= lvl) continue;
+      const r = canBuild(col, key);
+      if (r.ok || r.missing || r.today) return { key, r };
+    }
+    return null;
   }
 
   function shortText(e) {
@@ -277,8 +313,11 @@ const ColonyUI = (() => {
     if (units.length > 1) {
       html += '<div class="trade">' + units.map((x) => '<button class="pickBtn" data-act="nestV" data-v="' + x.v + '" aria-pressed="' + (x.v === nestV[t]) + '">' + Txt.stack(x) + '</button>').join('') + '</div>';
     }
-    const max = maxHire(col, t, v), k = col.id + ':' + t + ':' + v;
-    const n = Math.max(0, Math.min(max, hireN[k] === undefined ? max : hireN[k]));
+    // the slider starts where the Sugar to start a settlement stays (while life is short of K biomes; session 8b); Max
+    // goes past it, and the line below says so
+    const max = maxHire(col, t, v), k = col.id + ':' + t + ':' + v, sc = survivalCount();
+    const keepS = col.capital && sc.will < sc.needed ? SETTLE_SUGAR : 0, safe = Math.max(0, Math.min(max, Math.floor((G.stock.sugar - keepS + 1e-9) / U.cost.sugar)));
+    const n = Math.max(0, Math.min(max, hireN[k] === undefined ? safe : hireN[k]));
     hireN[k] = n;
     const r = canHire(col, t, Math.max(1, n), v, hireTo || undefined);
     html += '<div class="hireBox">' + Troops.unitPic(u, 56) + '<div class="hMain">';
@@ -289,6 +328,9 @@ const ColonyUI = (() => {
       html += '<div class="hTop"><span>' + tr('Hire') + ' <b data-hire-n>' + n + '</b></span><span data-hire-cost>' + costHtml(unitCost(u, n)) + '</span></div>';
     }
     html += '</div></div>';
+    // the Sugar the Algae Garden needs is kept (sim/colony.js sugarFloor): said where the slider stops short
+    const fl = sugarFloor();
+    if (fl && max < Math.min(have, Math.floor(G.stock.protein / U.cost.protein), Math.floor(G.stock.sugar / U.cost.sugar))) html += '<p class="warn">' + tr('Keep {n} Sugar for the Algae Garden: without it no new Sugar comes.', { n: fl }) + '</p>';
     // where they go: the visiting Leader's army (if it has room) or the garrison
     const l = visitor(col);
     if (l) {
@@ -296,8 +338,10 @@ const ColonyUI = (() => {
       html += '<div class="trade"><span class="grey">' + tr('They go to') + '</span><button class="pickBtn" data-act="hireTo" data-to="army" aria-pressed="' + !!toL + '">' + tr('{name}\'s army', { name: esc(tr(l.name)) }) + '</button>' +
         '<button class="pickBtn" data-act="hireTo" data-to="garrison" aria-pressed="' + !toL + '">' + tr('the garrison') + '</button></div>';
     } else html += '<p class="grey">' + tr('They go to the garrison: no Leader in the colony.') + '</p>';
-    if (r.ok && n > 0) html += '<div class="decide"><button class="btn primary" data-act="hire" data-tier="' + t + '" data-n="' + n + '"' + (v ? ' data-v="' + v + '"' : '') + '>' + tr('Hire {n}', { n: '<span data-hire-n>' + n + '</span>' }) + '</button>' + evoBtn(t) + '</div>';
-    else html += '<p class="' + (r.o2 ? 'warn' : 'grey') + '">' + Txt.why(r) + '</p><div class="decide">' + goBtn(r.go) + evoBtn(t) + '</div>';
+    if (max > 0 && safe < max) html += '<p class="' + (n > safe ? 'warn' : 'grey') + '">' + tr('The slider keeps {n} Sugar to start a settlement; Max spends it too.', { n: keepS }) + '</p>';
+    if (r.ok && max > 0) html += '<div class="decide"><button class="btn primary" data-act="hire" data-tier="' + t + '" data-n="' + n + '"' + (v ? ' data-v="' + v + '"' : '') + (n < 1 ? ' disabled' : '') + '>' + tr('Hire {n}', { n: '<span data-hire-n>' + n + '</span>' }) + '</button>' + evoBtn(t) + '</div>';
+    else if (!(r.floor && fl)) html += '<p class="' + (r.o2 ? 'warn' : 'grey') + '">' + Txt.why(r) + '</p><div class="decide">' + goBtn(r.go) + evoBtn(t) + '</div>';
+    else html += '<div class="decide">' + goBtn(r.go, Txt.building('garden')) + evoBtn(t) + '</div>';
     if (evoLater(t)) html += '<p class="grey">' + Txt.why(canEvolve(t, 'env')) + '</p>';
     html += statsLine(u, v) + '<p class="fact">' + tr(U.fact) + '</p>';
     return html;
@@ -359,11 +403,13 @@ const ColonyUI = (() => {
     html += '<div class="trade" data-row="exchange"><span class="grey">' + tr('Give') + '</span>' + chips('give') + '</div>' +
       '<div class="trade"><span class="grey">' + tr('Get') + '</span>' + chips('get') + '</div>';
     if (pick.give === pick.get) return html + '<p class="grey">' + tr('Pick two different goods.') + '</p>';
-    const lot = tradeLot(pick.give, pick.get), max = maxLots(pick.give, pick.get);
+    const lot = tradeLot(pick.give, pick.get), max = maxLots(pick.give, pick.get), tw = tradeWarn(pick.give, pick.get);
+    // a trade that loses much (session 8b): said before it, and only one lot a tap
+    if (tw) html += '<p class="' + (tw.soft ? 'grey' : 'warn') + '">' + Txt.why(tw) + '</p>';
     html += '<div class="decide">';
     if (max >= 1) {
       html += '<button class="btn" data-act="trade" data-lots="1">' + tr('Get {get} for {give}', { get: costHtml({ [pick.get]: lot.get }), give: costHtml({ [pick.give]: lot.give }) }) + '</button>';
-      if (max > 1) html += '<button class="btn" data-act="trade" data-lots="' + max + '">' + tr('Get {get} for {give}', { get: costHtml({ [pick.get]: lot.get * max }), give: costHtml({ [pick.give]: lot.give * max }) }) + '</button>';
+      if (max > 1 && !(tw && !tw.soft)) html += '<button class="btn" data-act="trade" data-lots="' + max + '">' + tr('Get {get} for {give}', { get: costHtml({ [pick.get]: lot.get * max }), give: costHtml({ [pick.give]: lot.give * max }) }) + '</button>';
     } else html += '<span class="grey">' + Txt.why(canTrade(col, pick.give, pick.get, 1)) + '</span>';
     html += '</div><p class="fact">' + tr('Worse than your own processes: a fallback when something is short.') + '</p>';
     return html;
@@ -407,7 +453,7 @@ const ColonyUI = (() => {
     if (f.survives) return '<div class="decide best"><span class="lead ok">✓ ' + tr('Will live through the {cat}: {n} creatures can live in {c}.', { cat, n: f.n, c: Txt.cond(f.cond) }) + '</span></div>';
     if (f.cond === null) return '<div class="decide best warn"><span class="lead warn">' + tr('The {biome} vanishes in the {cat}: nobody survives here. Settle a biome that stays too.', { biome: Txt.biome(f.biome), cat }) + '</span>' + goBtn({ kind: 'survival' }, tr('Will survive')) + '</div>';
     const w = wayToLive(f.cond);
-    return '<div class="decide best warn"><span class="lead warn">' + tr('Will not live through the {cat}: the {biome} becomes {c}, and only {n} of {m} creatures here tolerate it.', { cat, biome: Txt.biome(f.biome), c: Txt.cond(f.cond), n: f.n, m: SETTLE_MIN }) + '</span>' +
+    return '<div class="decide best warn"><span class="lead warn">' + tr('Will not live through the {cat}: the {biome} becomes {c}, and only {n} of the {m} needed creatures here tolerate it.', { cat, biome: Txt.biome(f.biome), c: Txt.cond(f.cond), n: f.n, m: SETTLE_MIN }) + '</span>' +
       (w ? goBtn(w.kind === 'evolve' ? { kind: 'evolve', tier: w.tier } : { kind: 'build', key: 'nest' + w.tier }, w.kind === 'evolve' ? tr('Evolution') : tr('Hire {unit}', { unit: Txt.stack({ u: w.u, v: w.v }) })) : '') + '</div>';
   }
 
@@ -425,7 +471,7 @@ const ColonyUI = (() => {
   function adviceHtml(col, b) {
     if (!col.capital) return settlementTop(col).replace('decide best', 'decide best tAdvice toastClear');
     return '<div class="decide best tAdvice toastClear"><span class="lead">' + b.text + '</span>' +
-      (b.act ? '<button class="btn primary" data-act="' + b.act + '"' + (b.key ? ' data-key="' + b.key + '"' : '') + (b.tier ? ' data-tier="' + b.tier + '" data-n="' + b.n + '"' : '') + '>' + b.btn + '</button>'
+      (b.act ? '<button class="btn primary" data-act="' + b.act + '"' + (b.key ? ' data-key="' + b.key + '"' : '') + (b.tier ? ' data-tier="' + b.tier + '" data-n="' + b.n + '"' : '') + (b.v ? ' data-v="' + b.v + '"' : '') + '>' + b.btn + '</button>'
         : b.go ? goBtn(b.go, b.btn) : '') + '</div>';
   }
 
@@ -530,7 +576,7 @@ const ColonyUI = (() => {
   UI.views.molecule = ({ k }) => {
     const proc = Object.keys(PROCESSES).filter((p) => PROCESSES[p].makes === k);
     let html = '<h2>' + Txt.molName(k) + ': ' + fmtNum(G.stock[k]) + '</h2>';
-    html += '<p class="lead">' + { sugar: tr('Sugar is energy. Algae make it from light and carbon dioxide.'),
+    html += '<p class="lead">' + { sugar: tr('Sugar is energy. Algae make it from carbon dioxide and water, using light.'),
       protein: tr('Protein is the body. Every creature is built from it.'), dna: tr('DNA is the recipe of the body. New genes cost DNA.') }[k] + '</p>';
     const { inc } = dailyIncome(), after = Object.assign({}, G.stock);
     for (const a in inc) after[a] = (after[a] || 0) + inc[a];

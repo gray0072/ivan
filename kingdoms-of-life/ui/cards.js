@@ -100,7 +100,7 @@ const Cards = (() => {
         title = tr('Settlement');
         decision = '<div class="decide"><button class="btn primary" data-act="colony">' + tr('Open') + '</button></div>';
       } else if (l.x === obj.x && l.y === obj.y && !guard) {
-        title = tr('Found a settlement');
+        title = tr('Start a settlement');
         decision = settleBlock(l, obj, cond);
       }
       // what the catastrophe does here, before the creatures are left (a settlement in a vanishing biome is lost)
@@ -256,7 +256,7 @@ const Cards = (() => {
     });
     html += '</div>';
     const r = canSettle(l, settleList());
-    if (r.ok) html += '<div class="decide"><button class="btn primary" data-act="settle">' + tr('Found the settlement') + '</button><span class="cost">' + Txt.atoms(r.cost) + ' · ' + tr('{n} creatures stay', { n: r.n }) + '</span></div>';
+    if (r.ok) html += '<div class="decide"><button class="btn primary" data-act="settle">' + tr('Start the settlement') + '</button><span class="cost">' + Txt.atoms(r.cost) + ' · ' + tr('{n} creatures stay', { n: r.n }) + '</span></div>';
     else html += '<div class="decide"><span class="warn">' + Txt.why(r) + '</span>' + (r.go ? wayBtn(r.go) : '') + '</div>';
     return html;
   }
@@ -343,7 +343,7 @@ const Cards = (() => {
     if (G.result) return { html: '<h2>' + cat.icon + ' ' + tr('The {cat} has come.', { cat: tr(cat.name).toLowerCase() }) + '</h2><div class="decide"><button class="btn primary" data-act="result" data-default>' + tr('Result') + '</button></div>', actions: { result: () => UI.open('result') } };
     const sc = survivalCount(), cap = capital(), capB = biomeAt(cap.x, cap.y);
     let html = '<h2>' + cat.icon + ' ' + tr('{cat} in {n} days', { cat: tr(cat.name), n: left }) + '</h2>';
-    html += line(tr('To pass the chapter, life must survive in {k} biomes: found settlements there with creatures that can live in them.', { k: K }), 'lead');
+    html += line(tr('To pass the chapter, life must survive in {k} biomes: start settlements there with creatures that can live in them.', { k: K }), 'lead');
     html += '<div class="decide"><button class="btn primary" data-act="surv">' + tr('Will survive: {n} of {k} biomes', { n: sc.will, k: sc.needed }) + ' →</button>' +
       '<button class="btn" data-act="await">⏩ ' + tr('Await the {cat}', { cat: tr(cat.name).toLowerCase() }) + '</button></div>';
     if (threatOf(capB) === 'red') html += line(tr('Your capital stands in the {biome}: it will die with it. Life goes on only in settlements in biomes that stay.', { biome: Txt.biome(capB) }), 'warn');

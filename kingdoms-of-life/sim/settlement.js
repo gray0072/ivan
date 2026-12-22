@@ -61,7 +61,7 @@ function settleCounts(leader, idx) {
 // stack; default: defaultSettlers) → { ok, site, stacks, counts, n, cost } or a refusal
 function canSettle(leader, idx) {
   const site = siteAt(leader.x, leader.y);
-  if (!site) return refuse('Stand on a settlement site to found a settlement.');
+  if (!site) return refuse('Stand on a settlement site to start a settlement.');
   if (colonyAt(site.x, site.y)) return refuse('There is a settlement here already.', {}, { done: true });
   const biome = biomeAt(site.x, site.y), cond = condAt(site.x, site.y);
   if (!settlerStacks(leader).length) return noSettlers(biome, cond);
@@ -79,6 +79,8 @@ function canSettle(leader, idx) {
   if (n >= armyCount(leader.army)) return refuse('A Leader keeps at least one creature.', {}, { keep: true });
   const cost = { sugar: SETTLE_SUGAR }, missing = shortOf(cost);
   if (missing) return refuse('Needs {cost}: short of {missing}.', { cost, missing }, { missing, go: sugarWay(capital()), cost });
+  const f = floorRefusal(SETTLE_SUGAR);
+  if (f) return f;
   return { ok: true, site, stacks: idx, counts, n, cost };
 }
 

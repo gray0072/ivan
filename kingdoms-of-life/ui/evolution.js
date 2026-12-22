@@ -54,6 +54,11 @@ const EvoUI = (() => {
     html += '<b>' + Txt.vmark(dev, kind) + ' ' + esc(tr(A.name)) + '</b>';
     if (c.mutation && !open) html += '<small class="mutTag">🎲 ' + tr('Mutation of the week: half the DNA!') + '</small>';
     html += '<span class="what">' + changeText(tier, kind) + '</span>';
+    // the first DNA on spines leaves the settlers without the cold (session 8b, tools/mistakes-check.js combatFirst)
+    // (the same Nest: the environment variant would then cost more; another Nest: only when the DNA left is too little for it)
+    let need = kind === 'combat' && !open ? envNeeded() : null;
+    if (need && need.tier !== tier && (G.stock.dna || 0) - c.dna >= evoCost(need.tier, 'env').dna) need = null;
+    if (need) html += '<span class="warn">' + tr('Your settlers need {unit} first: for {list}.', { unit: Txt.stack({ u: need.u, v: 'env' }), list: need.biomes.map(Txt.biome).join(', ') }) + '</span>';
     if (open) html += '<span class="ok">✓ ' + tr('Open: the Nest raises them.') + '</span>';
     else if (r.ok) html += '<button class="btn primary" data-act="evolve" data-kind="' + kind + '">' + tr('Open for {cost}', { cost: Txt.atoms(r.cost) }) +
       (c.mutation ? ' <s class="grey">' + c.full + '</s>' : '') + '</button>';
@@ -101,7 +106,7 @@ const EvoUI = (() => {
   UI.views.survival = () => {
     const sc = survivalCount(), cat = chapterData().cat, left = daysLeft(), catName = tr(cat.name).toLowerCase();
     let html = '<h2>' + tr('Will survive: {n} of {k} biomes', { n: sc.will, k: sc.needed }) + '</h2>';
-    html += '<p class="lead">' + tr('After the {cat} (in {n} days) life must remain in {k} biomes: found settlements there with creatures that can live in them.', { cat: catName, n: left, k: sc.needed }) + '</p>';
+    html += '<p class="lead">' + tr('After the {cat} (in {n} days) life must remain in {k} biomes: start settlements there with creatures that can live in them.', { cat: catName, n: left, k: sc.needed }) + '</p>';
     const acts = {
       col: (b) => UI.open('colony', { col: colonyById(b.dataset.id) }),
       go: (b) => ColonyUI.go(JSON.parse(b.dataset.go), { name: 'survival' }),
@@ -120,7 +125,7 @@ const EvoUI = (() => {
         else if (e.cond === null) what = '<span class="warn">' + tr('vanishes: nobody survives here') + '</span>';
         else {
           const w = wayToLive(e.cond);
-          what = '<span class="warn">' + tr('needs {c}: only {n} of {m} creatures tolerate it', { c: Txt.cond(e.cond), n: e.n, m: SETTLE_MIN }) + '</span>' +
+          what = '<span class="warn">' + tr('needs {c}: only {n} of the {m} needed tolerate it', { c: Txt.cond(e.cond), n: e.n, m: SETTLE_MIN }) + '</span>' +
             (w ? ColonyUI.goBtn(w.kind === 'evolve' ? { kind: 'evolve', tier: w.tier } : { kind: 'colony', id: col.id }, w.kind === 'evolve' ? tr('Evolution') : tr('Open')) : '');
         }
         html += '<div class="row"><div class="rowMain"><b>' + Txt.biome(e.biome) + '</b><small>' + what + '</small></div>' +

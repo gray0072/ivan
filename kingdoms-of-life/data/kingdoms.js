@@ -25,8 +25,8 @@ const KINGDOMS = {
   },
   micro: {
     name: 'Microworld', chapter: 1, color: '#c77dff', emblem: 'cell',
-    trait: { name: 'Division', text: 'levels {tiers} win back {regrow} % of the lost each round', regrowTiers: [1, 2], regrow: 0.1 },
-    style: 'A cheap swarm, needs no O₂',
+    trait: { name: 'Division', text: 'levels {tiers} get back {regrow} % of their dead each round', regrowTiers: [1, 2], regrow: 0.1 },
+    style: 'A cheap swarm, hatches at any O₂',
     instincts: ['growthBurst', 'cyst', 'acidBurst'],
     leaderNames: ['Cilia', 'Flagella', 'Vacuola', 'Plasma', 'Spora', 'Nucleo', 'Mitto', 'Ribo']
   },
@@ -42,7 +42,7 @@ const INSTINCTS = {
   rollUp: { kingdom: 'arthropods', level: 1, sugar: 2, name: 'Roll Up', target: 'own', defPct: 100, until: 'ownTurn',
     text: 'A stack gets +100 % Defence until its own turn.' },
   moult: { kingdom: 'arthropods', level: 3, sugar: 4, name: 'Moult', target: 'own', heal: 20, healPerIns: 6,
-    text: 'A stack sheds its shell and heals 20 + 6 × Instinct Health.' },
+    text: 'A stack sheds its shell and gets back 20 + 6 × Instinct Health.' },
   ambush: { kingdom: 'arthropods', level: 6, sugar: 6, name: 'Ambush', target: 'own', actNow: true,
     text: 'A stack acts right now, out of turn.' },
   siltCloud: { kingdom: 'sea', level: 1, sugar: 2, name: 'Silt Cloud', target: 'enemyShooters', shotMult: 0.5, rounds: 2,

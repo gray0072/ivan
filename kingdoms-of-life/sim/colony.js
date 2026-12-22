@@ -36,6 +36,22 @@ function shortOf(cost) {
 }
 function pay(cost) { for (const k in cost) G.stock[k] -= Math.ceil(cost[k] - 1e-9); }
 
+// ── the Sugar that must stay (session 8b, tools/mistakes-check.js) ──
+// Sugar comes only from a Sugar process (the Algae Garden, the Vent Bacteria), a stromatolite in an army or the Exchange.
+// Before there is one, the stock keeps the Algae Garden's price: a child who hires every creature on day 1 would else
+// have no Sugar for the garden and none would ever come (a soft-lock). → the Sugar to keep, 0 when nothing is at risk
+function sugarFloor() {
+  if (!G || G.colonies.some((c) => c.b.garden || c.b.ventBacteria || c.b.exchange)) return 0;
+  if (typeof armySugar === 'function' && armySugar() > 0) return 0;
+  return BUILDINGS.garden.levels[0].sugar;
+}
+// a spend of `sugar` that would break the floor → its refusal (the way out: the Algae Garden, or its glucose first), or null
+function floorRefusal(sugar) {
+  const keep = sugarFloor();
+  if (!keep || !sugar || G.stock.sugar - sugar >= keep) return null;
+  return refuse('Keep {n} Sugar for the Algae Garden: without it no new Sugar comes.', { n: keep }, { go: { kind: 'build', key: 'garden' }, floor: keep, missing: { sugar: keep - (G.stock.sugar - sugar) } });
+}
+
 function colonyById(id) { return G.colonies.find((c) => c.id === id) || null; }
 function capital() { return G.colonies.find((c) => c.capital) || G.colonies[0]; }
 
@@ -92,6 +108,7 @@ function canBuild(col, key) {
     if (go && go.kind === 'build' && go.key === key) go = { kind: 'endDay' };
     return refuse('Needs {cost}: short of {missing}.', { cost, missing }, { missing, go, level: lvl, cost });
   }
+  if (key !== 'garden' && key !== 'ventBacteria') { const f = floorRefusal(cost.sugar); if (f) return Object.assign(f, { level: lvl, cost }); }
   return { ok: true, level: lvl, cost };
 }
 
@@ -143,7 +160,7 @@ function unitCost(u, n) { const c = UNITS[u].cost; return { protein: Math.ceil(c
 // how many of a Nest's creatures the stock can pay for now (≤ what the Nest holds)
 function maxHire(col, tier, v) {
   const { u } = nestUnit(tier, v), c = UNITS[u].cost, have = col.avail[tier] || 0;
-  return Math.max(0, Math.min(have, Math.floor((G.stock.protein + 1e-9) / c.protein), Math.floor((G.stock.sugar + 1e-9) / c.sugar)));
+  return Math.max(0, Math.min(have, Math.floor((G.stock.protein + 1e-9) / c.protein), Math.floor((G.stock.sugar - sugarFloor() + 1e-9) / c.sugar)));
 }
 
 // can the colony hire n creatures of a tier → { ok, u, v, n, cost, to } or a refusal; `to`: 'garrison' sends them there
@@ -164,6 +181,8 @@ function canHire(col, tier, n, variant, to) {
     const one = unitCost(u, 1), m1 = shortOf(one);
     return refuse('One {unit} costs {cost}: short of {missing}.', { unit: u, cost: one, missing: m1 || missing }, { missing: m1 || missing, go: missing.protein ? proteinWay(col) : sugarWay(col) });
   }
+  const f = floorRefusal(cost.sugar);
+  if (f) return f;
   const dest = to === 'garrison' ? (hasRoom(col.garrison, u, v) ? { garrison: true } : null) : hireTarget(col, u, v);
   if (!dest) return refuse('No free slot for {unit}: merge two stacks of the same kind first.', { unit: u }, { full: true });
   return { ok: true, u, v, n, cost, to: dest };
@@ -256,6 +275,15 @@ function tradeLot(give, get) {
   if (vt >= vg) return { give: Math.ceil(vt / vg), get: 1 };
   return { give: 1, get: Math.floor(vg / vt) };
 }
+// a trade that loses much (session 8b): Sugar or Protein given for carbon, which the Colony Centre gives every day →
+// the warning line of the Exchange card ({ why, params }); carbon given → a grey reminder ({ soft: true }); else null
+function tradeWarn(give, get) {
+  if (give === 'sugar' && get === 'C') return { why: 'Carbon comes every day for free: Sugar traded for it loses half of what it cost.', params: {} };
+  if (give === 'protein' && get === 'C') return { why: 'Carbon comes every day for free: Protein traded for it loses half of what it cost.', params: {} };
+  // (carbon given: a grey line, not a warning — trading carbon is what the Exchange is for, but a child gives it all)
+  if (give === 'C') return { why: 'Carbon is what every building is made of: trade only what you do not need today.', params: {}, soft: true };
+  return null;
+}
 // how many lots the stock allows
 function maxLots(give, get) { return Math.floor((G.stock[give] || 0) / tradeLot(give, get).give); }
 
@@ -264,7 +292,7 @@ function canTrade(col, give, get, lots = 1) {
   if (give === get || !TRADE_GOODS.includes(give) || !TRADE_GOODS.includes(get)) return refuse('Pick two different goods.');
   const lot = tradeLot(give, get), need = lot.give * lots;
   if ((G.stock[give] || 0) < need) return refuse('Needs {cost}: short of {missing}.', { cost: { [give]: need }, missing: { [give]: need - (G.stock[give] || 0) } }, { missing: { [give]: need - (G.stock[give] || 0) } });
-  return { ok: true, give: need, get: lot.get * lots };
+  return { ok: true, give: need, get: lot.get * lots, warn: tradeWarn(give, get) };
 }
 function trade(col, give, get, lots = 1) {
   const r = canTrade(col, give, get, lots);
@@ -291,7 +319,7 @@ function canHireLeader(col) {
   if (G.leaders.length >= LEADERS_MAX) return refuse('You already have {n} Leaders: that is the most in a chapter.', { n: LEADERS_MAX });
   const missing = shortOf(LEADER_HIRE);
   if (missing) return refuse('Needs {cost}: short of {missing}.', { cost: LEADER_HIRE, missing }, { missing, go: missing.protein ? proteinWay(col) : sugarWay(col) });
-  return { ok: true, cost: LEADER_HIRE };
+  return floorRefusal(LEADER_HIRE.sugar) || { ok: true, cost: LEADER_HIRE };
 }
 function hireLeader(col) {
   const r = canHireLeader(col);

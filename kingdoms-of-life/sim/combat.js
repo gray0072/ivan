@@ -80,7 +80,7 @@ function hitMults(B, a, t, opts = {}) {
   const acid = acidStrike(B, a, opts), aBody = opts.acid ? 'acidic' : a.body;
   if (acid && t.body === 'limestone') out.push({ k: 'ph', why: 'acid dissolves limestone', x: PH_MULT });
   else if (acid && t.body === 'alkaline') out.push({ k: 'ph', why: 'a base neutralises the acid', x: PH_NEUTRAL_MULT });
-  else if (aBody === 'alkaline' && t.body === 'acidic') out.push({ k: 'ph', why: 'a base quenches the acid', x: PH_MULT });
+  else if (aBody === 'alkaline' && t.body === 'acidic') out.push({ k: 'ph', why: 'a base neutralises the acid', x: PH_MULT });
   if (a && B.food && typeof a.link === 'number' && typeof t.link === 'number' && a.link === t.link + 1) out.push({ k: 'food', why: 'a predator and its prey', x: FOOD_CHAIN_MULT });
   if (opts.shot) {
     const tk = KINGDOMS[t.kingdom];

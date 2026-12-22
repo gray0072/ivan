@@ -16,7 +16,7 @@ const HINTS = {
   firstBlueprint: { kind: 'inline',
     text: 'A blueprint shows how atoms join into a molecule. Put each ball in its place, like a model kit.' },
   capital: { kind: 'pop', btn: 'Threat map',
-    text: 'Your capital stands in the {biome}. In {n} days the {cat} comes and the {biome} vanishes: spread out to places that stay!' },
+    text: 'Your capital is in the {biome}. In {n} days the {cat} comes and it vanishes: settle places that stay!' },
   firstBattle: { kind: 'inline',
     text: 'A battle! The forecast shows your chances. Win, and what the neutral guards is yours.' },
   firstShortage: { kind: 'pop', btn: 'Show the way',
@@ -30,11 +30,18 @@ const HINTS = {
   firstSettle: { kind: 'inline',
     text: 'Only settlements keep life through the {cat}. Leave creatures that can live here after it, too.' },
   midCheck: { kind: 'pop', btn: 'Will survive',
-    text: 'Half the time before the {cat} is gone, and life would stay in only {will} of {k} biomes. Found more settlements!' },
+    text: 'Half the time before the {cat} is gone, and life would stay in only {will} of {k} biomes. Start more settlements!' },
   catWarn7: { kind: 'pop', btn: 'Will survive',
-    text: 'The {cat} comes in {n} days! Only creatures that can live in the new conditions survive: now {will} of {k} biomes.' },
+    text: 'The {cat} comes in {n} days! Only creatures that can live in the new conditions survive: life stays in {will} of {k} biomes.' },
   catWarn1: { kind: 'pop', btn: 'Will survive',
     text: 'Tomorrow the {cat} comes. Life goes on only in the settlements that can live through it.' },
+  // session 8b (tools/mistakes-check.js): the mistakes that cost a chapter, said when they are seen
+  assembleBp: { kind: 'pop', btn: 'Assemble',
+    text: 'You have the {mol} blueprint and its atoms. Assemble it: it opens the {b}.' },
+  centre: { kind: 'pop', btn: 'Colony Centre',
+    text: 'Raise the Colony Centre: it gives more carbon every day, and every building is made of carbon.' },
+  sugarFloor: { kind: 'pop', btn: 'Algae Garden',
+    text: 'Only {n} Sugar left, and no Algae Garden yet! Build it first: it makes new Sugar every night.' },
   resultLoss: { kind: 'inline',
     text: 'Do not give up! See what was missing below, and try again from the start of a week.' }
 };
@@ -44,7 +51,7 @@ const HINTS = {
 const TUTORIAL = [
   { id: 'glucose', text: 'Assemble glucose' },
   { id: 'garden', text: 'Build the Algae Garden' },
-  { id: 'lime', text: 'Take the Limestone Rock' },
+  { id: 'lime', text: 'Capture the Limestone Rock' },
   { id: 'glycine', text: 'Pick up the glycine blueprint' },
   { id: 'asmGlycine', text: 'Assemble glycine' },
   { id: 'protein', text: 'Build the Protein Factory' }

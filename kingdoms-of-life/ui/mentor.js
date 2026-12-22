@@ -99,6 +99,24 @@ const Mentor = (() => {
     if (left <= mid && left > CAT_WARN_DAYS[0] && sc.will < sc.needed) say('midCheck', {}, () => UI.open('survival'));
     if (left <= CAT_WARN_DAYS[0] && left > CAT_WARN_DAYS[1]) say('catWarn7', {}, () => UI.open('survival'));
     if (left <= CAT_WARN_DAYS[1]) say('catWarn1', {}, () => UI.open('survival'));
+    mistakes(cap);
+  }
+  // the mistakes that cost a chapter (session 8b, tools/mistakes-check.js), each said once when it is seen:
+  //   - a building blueprint picked up, its atoms there, still not assembled two days later;
+  //   - the Colony Centre still at level 1 in week 2 (the carbon of every building);
+  //   - the Sugar down to twice the Algae Garden's price with no garden yet (sim/colony.js sugarFloor keeps the price itself).
+  function mistakes(cap) {
+    for (const mol of G.bp.known) {
+      const M = MOLECULES[mol];
+      if (M.kind !== 'building' || G.bp.assembled.includes(mol) || !canAssemble(mol).ok) continue;
+      if (!G.bpSeen) G.bpSeen = {};   // (a save from before session 8b)
+      if (!G.bpSeen[mol]) G.bpSeen[mol] = G.day;
+      if (G.day - G.bpSeen[mol] >= 2 && mol !== 'glucose') { say('assembleBp', { mol: Txt.mol(mol), b: Txt.building(M.opens) }, () => UI.open('blueprint', { mol })); break; }
+    }
+    const cr = canBuild(cap, 'centre');
+    if (G.day >= 2 * DAYS_PER_WEEK && (cap.b.centre || 1) < 2 && cr.ok) say('centre', {}, () => ColonyUI.go({ kind: 'build', key: 'centre' }));
+    const fl = sugarFloor();
+    if (fl && G.stock.sugar <= 2 * fl && G.day > 1) say('sugarFloor', { n: fmtNum(G.stock.sugar) }, () => ColonyUI.go({ kind: 'build', key: 'garden' }));
   }
   // a night with a building short of atoms: the first time, the mentor says where atoms come from
   function shortage(s0) {

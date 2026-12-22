@@ -15,7 +15,7 @@ const ATOMS = {
   N: { name: 'Nitrogen', color: '#3d6fe0', text: '#ffffff', valence: 3, stored: true,
     fact: 'The air is 78 % nitrogen, but plants and animals cannot take it directly: bacteria and lightning do it.' },
   P: { name: 'Phosphorus', color: '#ff9800', text: '#222222', valence: 5, stored: true,
-    fact: 'The sea has little phosphorus, so life is thicker where currents bring it.' },
+    fact: 'The sea has little phosphorus, so there is more life where currents bring it.' },
   S: { name: 'Sulfur', color: '#fdd835', text: '#222222', valence: 2, stored: false,
     fact: 'Black smokers breathe out hydrogen sulfide, H₂S.' }
 };

@@ -546,6 +546,8 @@ function botGame(opt) {
   const last = G.catDay + 1;
   for (let day = 0; day < last + 2 && !G.result; day++) {
     if (G.stock.dna > 0 && S.firstDna === null) S.firstDna = G.day;
+    // tools/mistakes-check.js: a child's mistake done each morning before the bot plays (not defined in a bot run)
+    if (typeof botDayHook === 'function') botDayHook();
     for (const l of G.leaders.slice()) { load(l); turn(); save(l); }
     cur = null;
     endDay();
@@ -558,8 +560,10 @@ function botGame(opt) {
 }
 
 // one game in a worker thread (the games run in parallel on the machine's cores)
+// (required by tools/mistakes-check.js, the file only lends it botGame: no worker, no run)
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
-if (!isMainThread) {
+module.exports = { botGame };
+if (require.main !== module) { /* a module of another tool */ } else if (!isMainThread) {
   const { kingdom, difficulty, profile, seed, tweak, fights, l2, leave } = workerData;
   const ctx = load();
   if (tweak) ctx.run(tweak);
@@ -645,4 +649,4 @@ if (MD && !ONLY && !ONLY_K) {
 console.log(failures ? `bot: ${failures} failure(s)` : 'bot: ok' + (notes ? ` (${notes} balance goal(s) not reached yet, see NOTE)` : ''));
 process.exit(failures ? 1 : 0);
 }
-main();
+if (require.main === module && isMainThread) main();

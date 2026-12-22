@@ -78,7 +78,7 @@ const AtlasUI = (() => {
       html += '<div class="atGrid">' + list.map((id) => tile(id)).join('') + '</div>';
     }
     const left = all.filter((id) => !open[id]).length;
-    if (left) html += '<p class="grey">' + tr('{n} more cards to find: meet creatures in battle, assemble molecules, explore the biomes, study fossils.', { n: left }) + '</p>';
+    if (left) html += '<p class="grey">' + tr('{n} more card to find: meet creatures in battle, assemble molecules, explore the biomes, study fossils.|{n} more cards to find: meet creatures in battle, assemble molecules, explore the biomes, study fossils.', { n: left }) + '</p>';
     const back = data.back;
     return {
       html, cls: 'wide atlasWin', onOpen: Cards.drawPics,

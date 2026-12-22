@@ -65,6 +65,24 @@ function survivalCount() {
   return { will: survivingBiomes().length, needed: chapterData().K[G.difficulty], list };
 }
 
+// the settlers to hire next (session 8b: the town's advice line hires them first): the creature of a Nest built in the
+// capital that can live, now and after the catastrophe, in a biome that stays and has no life yet → { tier, u, v,
+// biome } (the lowest tier; the biomes in BIOMES order) or null
+function settlerFor() {
+  const cap = G.colonies.find((c) => c.capital);
+  if (!cap || G.after) return null;
+  const have = survivingBiomes();
+  for (const b of biomesAfter()) {
+    if (have.includes(b)) continue;
+    for (let t = 1; t <= 5; t++) {
+      if (!cap.b['nest' + t]) continue;
+      const hit = nestUnits(t).find((x) => canLive(x.u, x.v, BIOMES[b].cond) && canLive(x.u, x.v, condAfter(b)));
+      if (hit) return { tier: t, u: hit.u, v: hit.v, biome: b };
+    }
+  }
+  return null;
+}
+
 // the nearest way to a creature of the player's kingdom that can live with these conditions → { tier, kind: 'hire' |
 // 'evolve', u, v } or null: the lowest tier whose base form
 // (while its Nest still raises it), its open variants, or a variant to open tolerates them all. Used by the refusals
