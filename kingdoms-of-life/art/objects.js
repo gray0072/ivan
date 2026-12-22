@@ -132,6 +132,64 @@ var Art = typeof Art !== 'undefined' ? Art : {};
     }
   };
 
+  // ── session 8a ──
+  // a Sunken Carcass: a big pale body lying on the sand, its ribs showing, white bacteria on it
+  DRAW.carcass = function (o, ctx, x, y, s) {
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.beginPath(); ctx.ellipse(x, y + s * 0.2, s * 0.4, s * 0.1, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.save(); ctx.translate(x, y); ctx.rotate(-0.25);
+    ctx.fillStyle = '#e8c4b8'; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.04);
+    ctx.beginPath(); ctx.ellipse(0, 0, s * 0.36, s * 0.17, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // the tail fin
+    ctx.beginPath(); ctx.moveTo(s * 0.32, 0); ctx.lineTo(s * 0.46, -s * 0.13); ctx.lineTo(s * 0.46, s * 0.13); ctx.closePath(); ctx.fillStyle = '#d9a99a'; ctx.fill(); ctx.stroke();
+    // ribs
+    ctx.strokeStyle = '#8d5b4c'; ctx.lineWidth = Math.max(1, s * 0.03); ctx.lineCap = 'round';
+    for (let i = -1; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(i * s * 0.08, -s * 0.12); ctx.quadraticCurveTo(i * s * 0.08 + s * 0.03, 0, i * s * 0.08, s * 0.12); ctx.stroke(); }
+    // a closed eye: a cross
+    ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.03);
+    ctx.beginPath(); ctx.moveTo(-s * 0.27, -s * 0.06); ctx.lineTo(-s * 0.21, 0); ctx.moveTo(-s * 0.21, -s * 0.06); ctx.lineTo(-s * 0.27, 0); ctx.stroke();
+    ctx.restore();
+    for (const [dx, dy] of [[-0.12, -0.2], [0.05, -0.22], [0.2, -0.17], [-0.3, 0.12], [0.1, 0.14]]) circle(ctx, x + dx * s, y + dy * s, s * 0.035, '#ffffff', 'rgba(60,80,100,0.6)', 1);
+  };
+  // a creature dwelling (Jellyfish Polyps): a rock with polyps, each a stalk with a stack of little plates (young
+  // jellyfish budding off), one young jellyfish swimming away; a pennant once it is the player's
+  DRAW.dwelling = function (o, ctx, x, y, s) {
+    ctx.fillStyle = '#8a8f99'; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.04);
+    ctx.beginPath(); ctx.moveTo(x - s * 0.4, y + s * 0.32); ctx.quadraticCurveTo(x - s * 0.36, y + s * 0.05, x - s * 0.1, y + s * 0.08);
+    ctx.quadraticCurveTo(x + s * 0.2, y + s * 0.02, x + s * 0.38, y + s * 0.32); ctx.closePath(); ctx.fill(); ctx.stroke();
+    for (const [dx, h] of [[-0.24, 0.3], [-0.06, 0.4], [0.14, 0.32]]) {
+      const bx = x + dx * s, by = y + s * 0.1;
+      ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.03);
+      ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx, by - h * s * 0.5); ctx.stroke();
+      for (let k = 0; k < 3; k++) {
+        ctx.fillStyle = k % 2 ? '#f8bbd0' : '#f48fb1';
+        ctx.beginPath(); ctx.ellipse(bx, by - h * s * 0.5 - k * s * 0.06, s * 0.07, s * 0.03, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+    }
+    // a young jellyfish (an ephyra) swimming off
+    const jx = x + s * 0.26, jy = y - s * 0.28;
+    ctx.fillStyle = 'rgba(248,187,208,0.95)'; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.03);
+    ctx.beginPath(); ctx.arc(jx, jy, s * 0.1, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    for (const dx of [-0.06, 0, 0.06]) { ctx.beginPath(); ctx.moveTo(jx + dx * s, jy); ctx.quadraticCurveTo(jx + dx * s + s * 0.03, jy + s * 0.08, jx + dx * s, jy + s * 0.14); ctx.stroke(); }
+    if (o.owner === 'player') pennant(ctx, x - s * 0.34, y + s * 0.3, s * 0.42, KINGDOMS[G.kingdom].color);
+  };
+  // a Tide Pool: a ring of rocks round bright shallow water with a glint of the sun and a trapped little fish shape
+  DRAW.tidepool = function (o, ctx, x, y, s) {
+    ctx.fillStyle = '#7b6a58'; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.04);
+    ctx.beginPath(); ctx.ellipse(x, y + s * 0.04, s * 0.42, s * 0.3, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    const g = ctx.createRadialGradient(x - s * 0.08, y - s * 0.04, 1, x, y + s * 0.04, s * 0.3);
+    g.addColorStop(0, '#d9fbff'); g.addColorStop(1, '#4fc3f7');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y + s * 0.04, s * 0.3, s * 0.19, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = Math.max(1, s * 0.025); ctx.stroke();
+    for (const [dx, dy, r] of [[-0.36, -0.12, 0.09], [0.34, -0.14, 0.08], [0.38, 0.16, 0.08], [-0.32, 0.2, 0.08], [0, -0.26, 0.08]]) circle(ctx, x + dx * s, y + dy * s, r * s, '#9c8a74', OUT, Math.max(1, s * 0.025));
+    // the trapped prey: a little shrimp-like body
+    ctx.fillStyle = '#ff8a65'; ctx.beginPath(); ctx.ellipse(x + s * 0.05, y + s * 0.07, s * 0.08, s * 0.035, 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    circle(ctx, x - s * 0.12, y - s * 0.02, s * 0.03, '#ffffff');
+    if (o.used && o.used.includes((selLeaderSafe() || {}).id)) circle(ctx, x, y + s * 0.04, s * 0.42, 'rgba(0,0,0,0.25)');
+  };
+  // the selected Leader without failing outside a game (the atlas, a card's picture)
+  function selLeaderSafe() { return typeof G !== 'undefined' && G && G.leaders ? selLeader() : null; }
+
   Art.object = function (o, ctx, x, y, s) { const f = DRAW[o.t]; if (f) f(o, ctx, x, y, s); };
 
   // a colony: a reef dome in the kingdom's colour; the capital has a bigger dome and a flag

@@ -53,6 +53,13 @@ function buildingOpen(col, key) {
     return refuse('Opens with the {mol} blueprint: explore the map to find it.', { mol: o.mol }, { go: null, lock: 'find' });
   }
   if (o.centre && (col.b.centre || 0) < o.centre) return refuse('Needs the Colony Centre at level {n}.', { n: o.centre }, { go: { kind: 'build', key: 'centre' }, lock: 'centre' });
+  // session 8a: an atom source of a kind owned (the Shell Wall: limestone); the way out is the nearest such rock (the
+  // tutorial's first goal: a way towards it when it is not seen yet, sim/path.js pathToward)
+  if (o.source && !G.objects.some((x) => x.t === 'source' && x.kind === o.source && x.owner === 'player')) {
+    const all = G.objects.filter((x) => x.t === 'source' && x.kind === o.source);
+    const near = all.sort((a, b) => Math.hypot(a.x - col.x, a.y - col.y) - Math.hypot(b.x - col.x, b.y - col.y))[0];
+    return refuse('Opens when you own a {src}: stand a Leader on it.', { src: o.source }, { go: near ? { kind: 'tile', x: near.x, y: near.y, id: near.id } : null, lock: 'source' });
+  }
   return { ok: true };
 }
 
@@ -63,7 +70,8 @@ function canBuild(col, key) {
   const lvl = nextLevel(col, key);
   if (lvl > B.levels.length) return refuse('The {b} is at its top level.', { b: key }, { top: true });
   if (!col.capital && (!B.settlement || (B.tier && B.tier > 2))) return refuse('A settlement cannot build the {b}.', { b: key });
-  if (col.capital && B.onlySettlement) return refuse('The {b} grows only in a settlement at the Black Smokers.', { b: key });
+  if (col.capital && B.onlySettlement) return B.process ? refuse('The {b} grows only in a settlement at the Black Smokers.', { b: key })
+    : refuse('Only a settlement builds the {b}: hunters never attack the capital.', { b: key });
   const open = buildingOpen(col, key);
   if (!open.ok) return open;
   if (B.process && !processFits(B.process, col)) {

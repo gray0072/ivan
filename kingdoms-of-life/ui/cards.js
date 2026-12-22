@@ -120,6 +120,35 @@ const Cards = (() => {
       body += line(tr('A settlement: leave at least {n} creatures that can live here and pay {cost}. It gives {c} a day and counts as a biome with life.', { n: SETTLE_MIN, cost: Txt.atoms({ sugar: SETTLE_SUGAR }), c: Txt.atoms({ C: SETTLE_C }) }), 'grey');
     } else if (obj.t === 'lair') {
       body += line(tr(T.what));
+    } else if (obj.t === 'carcass') {
+      // session 8a, the treasure chest of HMM3: the atoms or the experience, the Leader standing on it chooses
+      const l = selLeader(), atoms = Txt.atoms(carcassAtoms(obj));
+      if (l.x === obj.x && l.y === obj.y) {
+        decision = '<p>' + tr('Choose one: then the carcass is gone.') + '</p><div class="decide choice">' +
+          '<button class="btn primary" data-act="carcass" data-pick="atoms">' + tr('Atoms for the colony: {atoms}', { atoms }) + '</button>' +
+          '<button class="btn primary" data-act="carcass" data-pick="exp">' + tr('Study it: +{n} experience', { n: obj.exp }) + '</button></div>';
+      } else body += line(tr('Stand your Leader on it and choose: {atoms} for the colony or +{n} experience for the Leader.', { atoms, n: obj.exp }));
+      body += line(tr(T.what), 'fact');
+    } else if (obj.t === 'tidepool') {
+      // session 8a, the Arena of HMM3: +Attack or +Defence, once per Leader
+      const l = selLeader(), used = obj.used.includes(l.id);
+      if (used) { body += line(tr('Your Leader has already trained here.'), 'grey'); decision = ''; }
+      else if (l.x === obj.x && l.y === obj.y) {
+        decision = '<p>' + tr('Choose how {name} trains here (once):', { name: esc(tr(l.name)) }) + '</p><div class="decide choice">' +
+          '<button class="btn primary" data-act="train" data-stat="att">' + tr('Hunt the trapped prey: +{n} Attack', { n: TIDE_BONUS }) + '</button>' +
+          '<button class="btn primary" data-act="train" data-stat="def">' + tr('Endure the heat and the salt: +{n} Defence', { n: TIDE_BONUS }) + '</button></div>';
+      } else body += line(tr('Once for each Leader: +{n} Attack or +{n} Defence, your choice.', { n: TIDE_BONUS }));
+      body += line(tr(T.what), 'fact');
+    } else if (obj.t === 'dwelling') {
+      // session 8a, a creature dwelling of HMM3: capture it, then hire its creatures there every week
+      const K = DWELLING_KINDS[obj.unit], l = selLeader(), g = dwellingGrowth(obj), u = obj.unit;
+      title = tr(K.name);
+      if (obj.owner === 'player') {
+        body += line(tr('Yours: {n} wait here, {g} more bud off every week.', { n: obj.avail || 0, g }), 'ok');
+        if (l.x === obj.x && l.y === obj.y) decision = dwellingBlock(l, obj);
+        else body += line(tr('A Leader standing on it hires them into its army.'), 'grey');
+      } else body += line(tr('Stand a Leader on it to make it yours: then {g} {unit} bud off every week, to hire for Protein and Sugar.', { g, unit: Txt.unit(u) }));
+      body += ColonyUI.statsLine(u, null) + line(tr(K.fact), 'fact');
     }
     if (guard) {
       const st = strengthOf(guard, selLeader());
@@ -140,10 +169,61 @@ const Cards = (() => {
         Save.save(); HUD.update(); Render.reset();
         UI.open('colony', { col: r.colony });
       },
-      way: (b) => ColonyUI.go(JSON.parse(b.dataset.go), { name: 'object', data })
+      way: (b) => ColonyUI.go(JSON.parse(b.dataset.go), { name: 'object', data }),
+      // session 8a: the choices of a carcass and a tide pool, hiring at a dwelling
+      carcass: (b) => {
+        const r = takeCarcass(selLeader(), obj, b.dataset.pick);
+        if (!r.ok) { UI.toast(Txt.why(r), 'warn'); return; }
+        Save.save(); HUD.update(); Render.dirty(); UI.close();
+      },
+      train: (b) => {
+        const r = train(selLeader(), obj, b.dataset.stat);
+        if (!r.ok) { UI.toast(Txt.why(r), 'warn'); return; }
+        Save.save(); HUD.update(); Render.dirty(); UI.close();
+      },
+      dwDec: () => { dwPick.n = Math.max(1, dwPick.n - 1); UI.refresh(); },
+      dwInc: () => { dwPick.n = Math.min(maxHireAt(obj), dwPick.n + 1); UI.refresh(); },
+      dwMax: () => { dwPick.n = maxHireAt(obj); UI.refresh(); },
+      dwHire: () => {
+        const r = hireAt(selLeader(), obj, dwPick.n);
+        if (!r.ok) { UI.toast(Txt.why(r), 'warn'); return; }
+        dwPick = { key: '', n: 0 };
+        Save.save(); HUD.update(); UI.refresh();
+      }
     }, goActions);
-    return { html: head(p, title, sub) + decision + body, cls: obj.t === 'site' ? 'wide' : '', actions: acts, onOpen: (win) => { drawPics(win); wireSettle(win); } };
+    return { html: head(p, title, sub) + decision + body, cls: obj.t === 'site' || obj.t === 'dwelling' ? 'wide' : '', actions: acts, onOpen: (win) => { drawPics(win); Troops.draw(win); wireSettle(win); wireDwelling(win, obj); } };
   };
+
+  // ── hiring at a creature dwelling (session 8a): a slider like the Nest's, into the Leader's army ──
+  let dwPick = { key: '', n: 0 };
+  function dwellingBlock(l, obj) {
+    const u = obj.unit, max = maxHireAt(obj), key = l.id + ':' + obj.id + ':' + (obj.avail || 0);
+    if (dwPick.key !== key) dwPick = { key, n: max };
+    dwPick.n = Math.max(max ? 1 : 0, Math.min(max, dwPick.n));
+    const n = dwPick.n, r = canHireAt(l, obj, Math.max(1, n));
+    let html = '<div class="hireBox">' + Troops.unitPic(u, 56) + '<div class="hMain">';
+    html += '<div class="hTop"><span>' + tr('Here: {n}', { n: obj.avail || 0 }) + '</span><span>' + tr('each {cost}', { cost: Txt.atoms(UNITS[u].cost) }) + '</span></div>';
+    if (max > 0) {
+      html += '<div class="hRow"><button class="btn small" data-act="dwDec" aria-label="−1">−</button><input type="range" class="dwRange" min="1" max="' + max + '" value="' + n + '" aria-label="' + tr('How many') + '">' +
+        '<button class="btn small" data-act="dwInc" aria-label="+1">+</button><button class="btn small" data-act="dwMax">' + tr('Max') + '</button></div>';
+      html += '<div class="hTop"><span>' + tr('Hire') + ' <b data-dw-n>' + n + '</b></span><span data-dw-cost>' + Txt.atoms(unitCost(u, n)) + '</span></div>';
+    }
+    html += '</div></div>';
+    if (r.ok && n > 0) html += '<div class="decide"><button class="btn primary" data-act="dwHire">' + tr('Hire {n}', { n: '<span data-dw-n>' + n + '</span>' }) + '</button><span class="grey">' + tr('to {name}\'s army', { name: esc(tr(l.name)) }) + '</span></div>';
+    else html += '<p class="warn">' + Txt.why(r) + '</p>' + (r.go ? '<div class="decide">' + wayBtn(r.go) + '</div>' : '');
+    return html;
+  }
+  // the dwelling's slider: the number and the cost move with it, the card is redrawn when it is let go
+  function wireDwelling(win, obj) {
+    const r = win.querySelector('.dwRange');
+    if (!r) return;
+    r.addEventListener('input', () => {
+      win.querySelectorAll('[data-dw-n]').forEach((e) => { e.textContent = r.value; });
+      const c = win.querySelector('[data-dw-cost]');
+      if (c) c.innerHTML = Txt.atoms(unitCost(obj.unit, +r.value));
+    });
+    r.addEventListener('change', () => { dwPick.n = +r.value; UI.refresh(); });
+  }
   // a settler's slider: the number moves with it, the card is redrawn when it is let go (the Found button's figure)
   function wireSettle(win) {
     win.querySelectorAll('.setRange').forEach((r) => {

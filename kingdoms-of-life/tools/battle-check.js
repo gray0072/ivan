@@ -340,6 +340,26 @@ const end = run(`(() => {
   G.stats.battles = 1;
   t('a weak neutral flees', fleesFrom(n, l), true);
   t('immobile never flees', fleesFrom(Object.assign({}, n, { army: [{ u: 'stromatoporoid', v: null, n: 1, hurt: 0 }] }), l), false);
+  // session 8a: a neutral that would flee offers to join for Sugar (never a virus nor a hunter), into the army
+  l.x = n.x - 1; l.y = n.y;
+  t('the join offer', JSON.stringify(joinOffer(n, l) && [joinOffer(n, l).sugar, joinOffer(n, l).n]), JSON.stringify([Math.ceil(JOIN_PRICE * 2 * 2), 2]));
+  t('a virus never joins', joinOffer(Object.assign({}, n, { army: [{ u: 'bacteriophage', v: null, n: 2, hurt: 0 }] }), l), null);
+  t('a hunter never joins', joinOffer(Object.assign({}, n, { hunter: true }), l), null);
+  G.stock.sugar = 1;
+  const jr = canJoin(n, l);
+  t('join: Sugar short, with a way out', !jr.ok && !!jr.missing && !!jr.go, true);
+  G.stock.sugar = 50;
+  const full = l.army.slice();
+  l.army = ['trilobite', 'chasmataspis', 'seaScorpion', 'anomalocaris', 'pentecopterus'].map((u) => makeStack(u, 3));
+  t('join: no free slot', canJoin(n, l).full, true);
+  l.army = full;
+  const before = armyCount(l.army), s1 = G.stock.sugar, jn = joinArmy(n, l);
+  t('joined', jn.ok && armyCount(l.army) === before + 2 && G.stock.sugar === s1 - jn.cost.sugar && !G.neutrals.includes(n) && l.army.some((s) => s.u === 'hallucigenia'), true);
+  // session 8a: the Shell Wall gives the defending side + WALL_DEF Defence (a raid and a hunter's attack in a settlement)
+  const B0 = makeBattle({ army: [makeStack('trilobite', 10)], enemy: [makeStack('jellyfish', 5)], x: 3, y: 3, biome: 'cold', seed: 7, silent: true });
+  const B1 = makeBattle({ army: [makeStack('trilobite', 10)], enemy: [makeStack('jellyfish', 5)], x: 3, y: 3, biome: 'cold', seed: 7, silent: true, wall: WALL_DEF });
+  t('the wall adds Defence', B1.stacks.find((s) => s.side === 'p').def - B0.stacks.find((s) => s.side === 'p').def, WALL_DEF);
+  t('only the defenders', B1.stacks.find((s) => s.side === 'n').def, B0.stacks.find((s) => s.side === 'n').def);
   // the retreat
   newGame({ kingdom: 'sea', difficulty: 'medium', seed: 5 });
   l = selLeader(); n = G.neutrals.find((x) => x.id === 'gUp'); l.x = n.x - 1; l.y = n.y;
@@ -383,7 +403,7 @@ const table = run(`(() => {
 // the map's groups (data/maps/ch1.js: near the start, the middle, farther, the Equatorial Sea)
 const GROUPS = {
   near: ['gLime', 'gUp', 'gCold1', 'gChitin', 'gMud2', 'gAdren'],
-  middle: ['gNitro', 'gVitA', 'gReef', 'gCold2', 'gMud1', 'gDna'],
+  middle: ['gNitro', 'gVitA', 'gReef', 'gCold2', 'gMud1', 'gDna', 'gPolyps'],
   far: ['gPhos', 'gDepths1', 'gH2s', 'gSmokers', 'gPeroxide', 'gCreatine', 'gDepths2'],
   equator: ['gEq1', 'gEq2', 'boss']
 };

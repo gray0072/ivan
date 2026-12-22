@@ -30,15 +30,16 @@ function neutralGroups(army, boss) {
 }
 
 // a new battle object. o: { army, lead (sim/combat.js leaderBattle), enemy, x, y, biome, cond, food, seed, neutral,
-// boss, silent }
+// boss, silent, wall } — wall (session 8a): the Shell Wall of the colony the player's side defends, + this Defence
 function makeBattle(o) {
   const B = {
     v: 1, rng: (o.seed >>> 0) || 1, seed: o.seed >>> 0, round: 0, turn: 0, x: o.x, y: o.y, biome: o.biome, cond: o.cond || [],
     food: !!o.food, lead: o.lead || null, leader: o.lead ? o.lead.id : null, neutral: o.neutral || null, boss: !!o.boss,
     stacks: [], obstacles: [], queue: [], waitQ: [], active: null, insRound: 0, insUsed: [], silt: 0, auto: false,
-    over: null, learned: {}, silent: !!o.silent
+    over: null, learned: {}, silent: !!o.silent, wall: o.wall || 0
   };
   o.army.forEach((st, i) => { if (st.n > 0) B.stacks.push(battleStack(st, 'p', 'p' + i, B.lead, B.cond, i)); });
+  if (B.wall) for (const s of B.stacks) if (s.side === 'p') s.def += B.wall;
   neutralGroups(o.enemy, o.boss).forEach((st, i) => B.stacks.push(battleStack(st, 'n', 'n' + i, null, [], i)));
   for (const side of ['p', 'n']) {
     const list = B.stacks.filter((s) => s.side === side), rows = DEPLOY_ROWS[Math.min(5, list.length)] || [];
@@ -350,8 +351,13 @@ function battleOpts(leader, neutral, seed, silent) {
   return {
     army: deepCopy(leader.army), lead: leaderBattle(leader), enemy: deepCopy(neutral.army), x: neutral.x, y: neutral.y,
     biome: biomeAt(neutral.x, neutral.y), cond: condAt(neutral.x, neutral.y) || [], food: weekOf(G.day) >= FOOD_CHAIN_WEEK,
-    seed, neutral: neutral.id, boss: neutral.boss, silent
+    seed, neutral: neutral.id, boss: neutral.boss, silent, wall: wallOf(leader, neutral)
   };
+}
+// the Shell Wall's Defence when a hunter attacks a Leader standing in a settlement that has one (session 8a), else 0
+function wallOf(leader, neutral) {
+  const col = neutral && neutral.hunter ? colonyAt(leader.x, leader.y) : null;
+  return col && col.b.wall ? WALL_DEF : 0;
 }
 
 function startBattle(leader, neutral) {
@@ -474,7 +480,7 @@ const estCache = new Map();
 // even fight → 1, a loss that hardly hurt the neutral → 10), so STRENGTH_WORDS and FLEE_RATIO read it as before
 function battleEstimate(leader, neutral) {
   const key = JSON.stringify([leader.army, leader.att, leader.def, leader.ins, leader.mol, leader.skills, neutral.id, neutral.army,
-    neutral.x, neutral.y, weekOf(G.day) >= FOOD_CHAIN_WEEK, G.after]);
+    neutral.x, neutral.y, weekOf(G.day) >= FOOD_CHAIN_WEEK, G.after, wallOf(leader, neutral)]);
   if (estCache.has(key)) return estCache.get(key);
   const power = (B, side, start) => B.stacks.filter((s) => s.side === side).reduce((a, s) => a + (start ? s.n0 * s.hp : stackHealth(s)) / s.hp * unitPower(s.u), 0);
   let wins = 0, logSum = 0, lossN = 0, enemyLeft = 0;
@@ -511,4 +517,46 @@ function letFlee(neutral) {
   G.neutrals.splice(i, 1);
   GameEvents.emit('fled', { neutral });
   return true;
+}
+
+// ── neutrals that offer to join (session 8a, as in HMM3; spec/adventure.md › Neutrals) ──
+// A neutral much weaker than the army (a sure win, and its strength at most 1 / JOIN_RATIO of the army's: the map's
+// "very weak") offers to join it, for Sugar (JOIN_PRICE × its creatures' Protein + Sugar: food for the way). Never in
+// the first battle of a game, never a hunter (it hunts), the Master of the Era, a creature that cannot move, nor a
+// virus (`noJoin`: on its own it is not alive). The player chooses: join, fight (the experience) or let them go (they
+// swim away, as a neutral weaker by FLEE_RATIO does by itself).
+// → { sugar, n, stacks } or null
+function joinOffer(neutral, leader) {
+  if (!neutral || neutral.hunter || neutral.boss || neutral.army.some((s) => UNITS[s.u].noJoin || UNITS[s.u].speed === 0)) return null;
+  if (FIRST_BATTLE_NO_FLEE && !(G.stats.battles > 0)) return null;
+  const e = battleEstimate(leader, neutral);
+  if (e.wins !== e.runs || e.ratio > 1 / JOIN_RATIO) return null;
+  const sugar = Math.ceil(JOIN_PRICE * neutral.army.reduce((a, s) => a + s.n * (UNITS[s.u].cost.protein + UNITS[s.u].cost.sugar), 0) - 1e-9);
+  return { sugar, n: armyCount(neutral.army), stacks: neutral.army.map((s) => makeStack(s.u, s.n, s.v || null)) };
+}
+// can they join now → { ok, cost, offer } or a refusal: no offer, no free slot (the Leader card to merge stacks),
+// Sugar short (the way to Sugar)
+function canJoin(neutral, leader) {
+  const o = joinOffer(neutral, leader);
+  if (!o) return { ok: false, why: 'They do not want to join: only a much stronger army is followed.' };
+  if (Math.max(Math.abs(leader.x - neutral.x), Math.abs(leader.y - neutral.y)) > 1) return { ok: false, why: 'Go next to it first.', go: { kind: 'tile', x: neutral.x, y: neutral.y } };
+  const army = deepCopy(leader.army);
+  if (!o.stacks.every((s) => addStack(army, deepCopy(s)))) {
+    return { ok: false, why: 'No free slot in the army for {unit}: merge two stacks of the same kind first.', params: { unit: o.stacks[0].u }, go: { kind: 'leader', id: leader.id }, full: true };
+  }
+  const cost = { sugar: o.sugar }, missing = shortOf(cost);
+  if (missing) return { ok: false, why: 'Needs {cost}: short of {missing}.', params: { cost, missing }, missing, go: sugarWay(capital(), 'join') };
+  return { ok: true, cost, offer: o };
+}
+// they join: the Sugar is paid, the stacks go into the army (merged with the same kind), the neutral is gone and what it
+// guarded is free; emits `joined`
+function joinArmy(neutral, leader) {
+  const r = canJoin(neutral, leader);
+  if (!r.ok) return r;
+  pay(r.cost);
+  for (const s of r.offer.stacks) addStack(leader.army, s);
+  G.neutrals.splice(G.neutrals.indexOf(neutral), 1);
+  G.stats.joined = (G.stats.joined || 0) + r.offer.n;
+  GameEvents.emit('joined', { neutral, leader, n: r.offer.n, unit: r.offer.stacks[0].u, cost: r.cost });
+  return { ok: true, n: r.offer.n, unit: r.offer.stacks[0].u, cost: r.cost };
 }

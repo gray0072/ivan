@@ -52,7 +52,8 @@ function endDay() {
 }
 
 // a new week: the last week's breathing takes its oxygen (sim/processes.js), neutrals grow, the Nests get their
-// growth (sim/colony.js nestGrowth: half in a settlement), the hunters come out from HUNTER_START_WEEK
+// growth (sim/colony.js nestGrowth: half in a settlement), the creature dwellings the player owns too (sim/objects.js,
+// session 8a), the hunters come out from HUNTER_START_WEEK
 function startWeek() {
   const week = weekOf(G.day);
   const breath = typeof breatheWeek === 'function' ? breatheWeek() : null;
@@ -68,8 +69,9 @@ function startWeek() {
       c.avail[t] = (c.avail[t] || 0) + nestGrowth(c, t);
     }
   }
+  const polyps = typeof growDwellings === 'function' ? growDwellings() : 0;
   const mutation = typeof mutationOfWeek === 'function' ? mutationOfWeek() : null;
-  const out = { week, mutation, breath };
+  const out = { week, mutation, breath, polyps };
   GameEvents.emit('weekStart', out);
   return out;
 }

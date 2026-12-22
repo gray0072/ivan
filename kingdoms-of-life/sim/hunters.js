@@ -10,7 +10,8 @@
 //     its guard (n.guards, like the guards of the map): it roams no more, and the player beats it to take the
 //     source again. So a hunter never shuttles between two sources;
 //   - it reaches the settlement: a silent battle against the garrison (makeBattle + bRun, the auto battle's rules,
-//     no Leader); the garrison wins → the hunter is gone for good; the hunter wins → the settlement is lost
+//     no Leader; a Shell Wall gives the garrison + WALL_DEF Defence, session 8a); the garrison wins → the hunter is
+//     gone for good; the hunter wins → the settlement is lost
 //     (sim/settlement.js loseSettlement) and the hunter keeps its survivors next to the site;
 //   - a Leader with an army stands on its way (the arrow on the map runs through it): the hunter stops next to it and
 //     attacks — G.hunterAttack = { n, l }; the screen opens the battle at once (a forced battle: Fight or Quick
@@ -28,11 +29,12 @@ function activeHunters() { return G.neutrals.filter((n) => n.hunter && n.active 
 function leaderNear(n) { return G.leaders.find((l) => Math.abs(l.x - n.x) <= 1 && Math.abs(l.y - n.y) <= 1) || null; }
 const hasArmy = (l) => l.army.some((s) => s.n > 0);
 
-// what a hunter may go for: the player's settlements and owned sources → [{ kind, id, x, y }]
+// what a hunter may go for: the player's settlements, owned sources and creature dwellings → [{ kind, id, x, y }]
 function hunterTargets() {
   const out = [];
   for (const c of G.colonies) if (!c.capital) out.push({ kind: 'colony', id: c.id, x: c.x, y: c.y });
-  for (const o of G.objects) if (o.t === 'source' && o.owner === 'player') out.push({ kind: 'source', id: o.id, x: o.x, y: o.y });
+  // a creature dwelling the player owns is taken back like a source (session 8a)
+  for (const o of G.objects) if ((o.t === 'source' || o.t === 'dwelling') && o.owner === 'player') out.push({ kind: 'source', id: o.id, x: o.x, y: o.y });
   return out;
 }
 
@@ -83,7 +85,8 @@ function hunterPlan(n) {
 function hunterRaid(n, col) {
   const garrison = col.garrison.filter((s) => s.n > 0);
   const B = makeBattle({ army: deepCopy(garrison), lead: null, enemy: deepCopy(n.army), x: col.x, y: col.y, biome: biomeAt(col.x, col.y),
-    cond: condAt(col.x, col.y) || [], food: weekOf(G.day) >= FOOD_CHAIN_WEEK, seed: Rng.int(1, 0x7ffffffe), neutral: n.id, silent: true });
+    cond: condAt(col.x, col.y) || [], food: weekOf(G.day) >= FOOD_CHAIN_WEEK, seed: Rng.int(1, 0x7ffffffe), neutral: n.id, silent: true,
+    wall: col.b.wall ? WALL_DEF : 0 });
   bRun(B);
   const won = !!B.over.won;
   const lostOf = (side) => {
@@ -91,7 +94,7 @@ function hunterRaid(n, col) {
     for (const s of B.stacks) if (s.side === side && s.n0 > s.n && !s.spawnOf) m[s.u] = (m[s.u] || 0) + s.n0 - s.n;
     return Object.keys(m).map((u) => ({ u, n: m[u] }));
   };
-  const res = { neutral: n.id, unit: n.army[0].u, colony: col.id, biome: biomeAt(col.x, col.y), x: col.x, y: col.y, won, losses: { p: lostOf('p'), n: lostOf('n') }, lost: false };
+  const res = { neutral: n.id, unit: n.army[0].u, colony: col.id, biome: biomeAt(col.x, col.y), x: col.x, y: col.y, won, losses: { p: lostOf('p'), n: lostOf('n') }, lost: false, wall: B.wall };
   if (won) {
     col.garrison = garrison.map((st, i) => { const b = B.stacks.find((s) => s.side === 'p' && s.src === i); return makeStack(st.u, b ? b.n : 0, st.v); }).filter((s) => s.n > 0);
     G.neutrals.splice(G.neutrals.indexOf(n), 1);

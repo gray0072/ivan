@@ -2,9 +2,10 @@
 
 // Kingdoms of Life — the colony buildings (spec/adventure.md › Capital, › Settlements). `levels` holds the price of each
 // level (Sugar + C: the energy of building and a carbon frame); `opens` says what makes the building available: the
-// molecule assembled from its blueprint (`mol`), a Colony Centre level (`centre`), or there from the start (`start`).
-// `settlement: true` buildings can stand in a settlement too (a process that fits its biome, Nests 1–2 with half the
-// growth). `process` links a building to data/processes.js; `tier` a Nest to its creatures. Prices are a draft.
+// molecule assembled from its blueprint (`mol`), a Colony Centre level (`centre`), an atom source of a kind
+// owned (`source`, session 8a), or there from the start (`start`). `settlement: true` buildings can stand in a settlement
+// too (a process that fits its biome, Nests 1–2 with half the growth, the Shell Wall); `onlySettlement: true` only there.
+// `process` links a building to data/processes.js; `tier` a Nest to its creatures. Prices are a draft.
 // Names and texts are English, shown through tr(). Used by sim/colony.js (session 2), the colony screen and the cards.
 
 const BUILDINGS = {
@@ -24,5 +25,9 @@ const BUILDINGS = {
   nest4: { name: 'Level 4 Nest', tier: 4, levels: [{ sugar: 30, C: 120 }], opens: { centre: 2 }, text: 'Hires level 4 creatures; they grow every week.' },
   nest5: { name: 'Level 5 Nest', tier: 5, levels: [{ sugar: 50, C: 200 }], opens: { centre: 3 }, text: 'Hires level 5 creatures; they grow every week.' },
   exchange: { name: 'Metabolism Exchange', levels: [{ sugar: 15, C: 80 }], opens: { centre: 2 }, text: 'Trades atoms and molecules at a worse rate.' },
-  incubator: { name: 'Leader Incubator', levels: [{ sugar: 20, C: 120 }], opens: { centre: 2 }, text: 'Hatches a second Leader.' }
+  incubator: { name: 'Leader Incubator', levels: [{ sugar: 20, C: 120 }], opens: { centre: 2 }, text: 'Hatches a second Leader.' },
+  // session 8a, the Fort of HMM3: a wall of shells (calcium carbonate, like the Limestone Rock) round a settlement —
+  // hunters raid settlements, never the capital, so only a settlement builds it; it opens with a Limestone Rock owned
+  wall: { name: 'Shell Wall', settlement: true, onlySettlement: true, levels: [{ sugar: 10, C: 50 }], opens: { source: 'limestone' },
+    text: 'When a hunter attacks, the creatures here get +{n} Defence.' }
 };

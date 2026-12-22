@@ -413,8 +413,17 @@ UI.views.fight = ({ n, forced }) => {
     fight: () => { st0.started = true; UI.close(); BattleUI.begin(n, false); },
     quick: () => { st0.started = true; UI.close(); BattleUI.begin(n, true); },
     capital: () => UI.open('colony', { col: capital() }),
-    go: () => { UI.close(); Play.goTo(n.x, n.y); }
+    go: () => { UI.close(); Play.goTo(n.x, n.y); },
+    // session 8a: a weak neutral offers to join (HMM3) — join for Sugar, or let them swim away
+    join: () => {
+      const r = joinArmy(n, l);
+      if (!r.ok) { UI.toast(Txt.why(r), 'warn'); return; }
+      Save.save(); HUD.update(); Render.invalidatePath(); UI.close();
+    },
+    letGo: () => { letFlee(n); UI.toast(tr('{unit} swam away: your army is much stronger.', { unit: Txt.unit(n.army[0].u) }), 'good'); Save.save(); Render.invalidatePath(); UI.close(); },
+    way: (b) => ColonyUI.go(JSON.parse(b.dataset.go), { name: 'fight', data: { n } })
   };
+  const offer = !forced && can.ok ? joinOffer(n, l) : null;
   if (!can.ok) {
     html += '<p class="warn">' + Txt.why(can) + '</p><div class="decide">' +
       (can.go && can.go.kind === 'colony' ? '<button class="btn primary" data-act="capital">' + tr('Open the capital') + '</button>' : '') +
@@ -423,9 +432,21 @@ UI.views.fight = ({ n, forced }) => {
   } else if (forced) {
     const st = strengthOf(n, l), x = expectLine(st);
     html += '<p class="warn">' + tr('{name} stood on its way, and it attacked in the night. In the battle you can still retreat.', { name: esc(tr(l.name)) }) + '</p>';
+    if (wallOf(l, n)) html += '<p class="ok">' + tr('The Shell Wall gives your creatures +{n} Defence.', { n: wallOf(l, n) }) + '</p>';
     html += '<p class="tone-' + x.tone + '"><b>' + x.text + '</b></p>';
     html += '<div class="decide"><button class="btn primary" data-act="fight" data-default>' + tr('Fight') + '</button>' +
       '<button class="btn" data-act="quick">' + tr('Quick battle') + '</button></div>';
+  } else if (offer) {
+    // they follow the stronger: join (the price in Sugar), let them go, or fight them for the experience
+    const j = canJoin(n, l);
+    html += '<p class="ok"><b>' + tr('Your army is much stronger: they offer to join it.') + '</b></p>';
+    html += '<div class="decide">' + (j.ok ? '<button class="btn primary" data-act="join">' + tr('Join your army for {cost}', { cost: Txt.atoms(j.cost) }) + '</button>'
+      : '<span class="warn">' + Txt.why(j) + '</span>' + (j.go ? ColonyUI.goBtn(j.go).replace('data-act="go"', 'data-act="way"') : '')) +
+      '<button class="btn" data-act="letGo">' + tr('Let them go') + '</button></div>';
+    html += '<div class="decide"><button class="btn" data-act="fight">' + tr('Fight') + '</button>' +
+      '<button class="btn" data-act="quick">' + tr('Quick battle') + '</button>' +
+      '<button class="btn" data-act="close" data-default>' + tr('Back') + '</button></div>';
+    html += '<p class="grey">' + tr('Small animals often follow a strong group: in a group a predator finds it harder to catch one.') + '</p>';
   } else {
     const st = strengthOf(n, l), x = expectLine(st);
     html += '<p class="tone-' + x.tone + '"><b>' + x.text + '</b></p>';

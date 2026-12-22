@@ -44,11 +44,16 @@ const LEADERS_MAX = 2;                  // Leaders per chapter
 const LEADER_START = { level: 1, att: 1, def: 1, ins: 1 };
 const LEADER_EXP = [0, 100, 250, 500, 900, 1400, 2100, 3000, 4200, 6000];   // experience needed for level 1, 2, 3…
 const SPRING_BONUS = 1;                 // a Gene Spring: + this to one stat, once per Leader
+const TIDE_BONUS = 1;                   // a Tide Pool (session 8a): + this Attack or Defence, the Leader's choice, once per Leader
+const DWELLING_GROWTH = 0.75;           // a creature dwelling on the map (session 8a) grows this × its creature's weekly growth while it is yours
+const WALL_DEF = 3;                     // the Shell Wall (session 8a): + this Defence to a settlement's creatures when a hunter attacks it
 const CURRENT_STOP = true;              // a Current carries the Leader to its end and stops it there
 
 // ── neutrals and hunters (spec/adventure.md) ──
 const NEUTRAL_GROWTH = 0.10;            // neutrals grow by this share every week
 const FLEE_RATIO = 4;                   // a neutral weaker than the army by this ratio steps out of the way (battle session)
+const JOIN_RATIO = 3;                   // a neutral weaker than the army by this ratio (and a sure win) offers to join it (session 8a, HMM3)
+const JOIN_PRICE = 0.5;                 // a neutral that offers to join asks this × its creatures' Protein + Sugar, in Sugar
 const HUNTER_STEPS = 3;                 // tiles a hunter moves a day (8 directions, any biome)
 const HUNTER_RANGE = 10;                // steps: a hunter goes for the nearest player's settlement or source within this
 // the strength word over a neutral: its power ÷ the army's power, the upper bound of each word (`word` on the map,

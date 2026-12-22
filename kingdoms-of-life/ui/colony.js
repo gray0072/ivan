@@ -68,6 +68,7 @@ const ColonyUI = (() => {
   function effect(col, key, lvl) {
     const B = BUILDINGS[key];
     if (key === 'centre') return tr(B.text, { c: CENTRE_C[lvl - 1] });
+    if (key === 'wall') return tr(B.text, { n: WALL_DEF });
     if (B.process) {
       const save = col.b[key];
       col.b[key] = lvl;
@@ -142,7 +143,7 @@ const ColonyUI = (() => {
   // ── the buildings of the town and their states ──
   const AREAS = [
     { id: 'res', title: 'Resources', keys: ['garden', 'ventBacteria', 'protein', 'genes', 'exchange'] },
-    { id: 'ctr', title: 'Centre', keys: ['centre', 'incubator'] },
+    { id: 'ctr', title: 'Centre', keys: ['centre', 'incubator', 'wall'] },
     { id: 'crt', title: 'Creatures', keys: ['nest1', 'nest2', 'nest3', 'nest4', 'nest5'] }
   ];
   // can this colony ever have the building (a spot in its picture)
@@ -178,12 +179,14 @@ const ColonyUI = (() => {
       if (B.tier) return tr('{n} ready', { n: col.avail[B.tier] || 0 });
       if (key === 'exchange') return tr('Trade');
       if (key === 'incubator') return G.leaders.length >= LEADERS_MAX ? '<span class="grey">' + tr('{n} Leaders', { n: G.leaders.length }) + '</span>' : tr('A Leader');
+      if (key === 'wall') return tr('+{n} Defence', { n: WALL_DEF });
       return '';
     }
     if (s.st === 'can' || s.st === 'wait') return costHtml(s.r.cost || buildCost(col, key));
     const r = s.r;
     if (r.lock === 'assemble' || r.lock === 'find') return tr('needs a blueprint');
     if (r.lock === 'centre') return tr('Centre {n}', { n: (r.params && r.params.n) || B.opens.centre || 2 });
+    if (r.lock === 'source') return tr('needs limestone');
     return tr('not yet');
   }
   function bldBtn(col, key, plan) {
@@ -377,6 +380,15 @@ const ColonyUI = (() => {
     return html;
   }
 
+  // ── the Shell Wall (session 8a, the Fort of HMM3): what it does in a raid, the fact, Build ──
+  function wallCard(col) {
+    let html = cardHead(col, 'wall', tr('The defence of a settlement'));
+    if (!col.b.wall) html += buildRow(col, 'wall');
+    else html += '<p class="ok">' + tr('Built: a hunter that attacks this settlement meets creatures with +{n} Defence.', { n: WALL_DEF }) + '</p>';
+    html += '<p class="fact">' + tr('Shells are calcium carbonate, CaCO₃: the same stuff as limestone and chalk. Sea animals build them from the carbon and calcium in the water.') + '</p>';
+    return html;
+  }
+
   // ── the colonies: the capital and the settlements (the town list of HMM3) ──
   function listCard(col) {
     let html = '<div class="cHead"><button class="btn small back" data-act="town">← ' + tr('Colony') + '</button><div><h2>' + tr('Your colonies') + '</h2></div></div><div class="colList">';
@@ -431,6 +443,7 @@ const ColonyUI = (() => {
       else if (card === 'centre') html += hallCard(col, plan);
       else if (card === 'exchange') html += exchangeCard(col);
       else if (card === 'incubator') html += incubatorCard(col);
+      else if (card === 'wall') html += wallCard(col);
       else if (BUILDINGS[card] && BUILDINGS[card].tier) html += nestCard(col, card);
       else if (BUILDINGS[card] && BUILDINGS[card].process) html += processCard(col, card, plan);
       html += '</div>';
@@ -540,5 +553,5 @@ const ColonyUI = (() => {
   };
 
   // best(col): the town screen's best action now (tools/newbie-check.js reads it too)
-  return { go, goLabel, goBtn, drawPics, best: (col) => best(col || capital(), tonight().plan) };
+  return { go, goLabel, goBtn, drawPics, statsLine, best: (col) => best(col || capital(), tonight().plan) };
 })();

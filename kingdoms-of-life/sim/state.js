@@ -75,7 +75,9 @@ function newGame({ kingdom, difficulty, chapter = 1, seed } = {}) {
       const k = SOURCE_KINDS[obj.kind];
       Object.assign(obj, { atom: k.atom, amount: k.amount, extra: deepCopy(k.extra), name: k.name, owner: null });
     }
-    if (obj.t === 'spring' || obj.t === 'fossil') obj.used = [];
+    if (obj.t === 'spring' || obj.t === 'fossil' || obj.t === 'tidepool') obj.used = [];
+    // a creature dwelling (session 8a): no owner, one week's growth waiting
+    if (obj.t === 'dwelling') Object.assign(obj, { owner: null, name: DWELLING_KINDS[obj.unit].name, avail: dwellingGrowth(obj) });
     G.objects.push(obj);
   }
   for (const n of md.neutrals) {

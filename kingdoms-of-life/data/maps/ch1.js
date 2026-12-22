@@ -87,7 +87,14 @@ const MAP_CH1 = {
     { id: 'siteSmokers', t: 'site', x: 24, y: 6 },
     { id: 'siteEquator1', t: 'site', x: 24, y: 18 },
     { id: 'siteEquator2', t: 'site', x: 29, y: 16 },
-    { id: 'lair', t: 'lair', x: 28, y: 20 }
+    { id: 'lair', t: 'lair', x: 28, y: 20 },
+    // session 8a, more of HMM3: Sunken Carcasses (atoms for the colony or experience for the Leader), the Jellyfish
+    // Polyps (a creature dwelling in the Cold Sea: jellyfish tolerate the cold), a Tide Pool by the rocks of the shallows
+    { id: 'carcass1', t: 'carcass', C: 15, N: 5, P: 2, exp: 70, x: 7, y: 14 },
+    { id: 'carcass2', t: 'carcass', C: 15, N: 6, P: 2, exp: 80, x: 4, y: 18 },
+    { id: 'carcass3', t: 'carcass', C: 20, N: 8, P: 3, exp: 100, x: 16, y: 11 },
+    { id: 'polyps1', t: 'dwelling', unit: 'jellyfish', x: 5, y: 1 },
+    { id: 'tide1', t: 'tidepool', x: 3, y: 9 }
   ],
   neutrals: [
     // near the start: clearly weaker than the starting army of either kingdom (tools/battle-check.js; gLime is the
@@ -105,6 +112,7 @@ const MAP_CH1 = {
     { id: 'gCold2', x: 17, y: 3, army: [{ u: 'jellyfish', n: 8 }], guards: 'siteCold2' },
     { id: 'gMud1', x: 9, y: 18, army: [{ u: 'wiwaxia', n: 8 }], guards: 'siteMud1' },
     { id: 'gDna', x: 13, y: 16, army: [{ u: 'stromatoporoid', n: 2 }], guards: 'bpDna' },
+    { id: 'gPolyps', x: 6, y: 1, army: [{ u: 'jellyfish', n: 8 }], guards: 'polyps1' },
     // farther: stronger
     { id: 'gPhos', x: 21, y: 14, army: [{ u: 'seaScorpion', n: 8 }], alt: [{ u: 'arandaspis', n: 8 }], guards: 'srcPhos' },
     { id: 'gDepths1', x: 18, y: 8, army: [{ u: 'seaScorpion', n: 6 }], alt: [{ u: 'arandaspis', n: 5 }], guards: 'siteDepths1' },

@@ -102,13 +102,21 @@ const Play = (() => {
     return walking;
   }
 
-  // a walk ended next to a neutral: it swims away from a much stronger army, or the battle's confirm card opens
+  // the objects whose card holds a choice or a hiring for the Leader standing on them (session 8a)
+  const CHOICE_OBJECTS = ['carcass', 'tidepool', 'dwelling'];
+  // a walk ended next to a neutral: it offers to join or swims away from a much stronger army, or the battle's confirm
+  // card opens
   function arrive(l) {
     const n = zoneAt(l.x, l.y);
     const site = siteAt(l.x, l.y), col = colonyAt(l.x, l.y);
     if (!n && col) { UI.open('colony', { col }); return; }
     if (!n && site && !colonyAt(l.x, l.y)) { UI.open('object', { obj: site }); return; }
+    // session 8a: a carcass, a tide pool or a creature dwelling the walk ended on: its card with the choice or the hiring
+    const here = objectAt(l.x, l.y);
+    if (!n && here && CHOICE_OBJECTS.includes(here.t)) { UI.open('object', { obj: here }); return; }
     if (!n || G.battle) return;
+    // a much stronger army: the neutral offers to join (its card: join, fight or let them go), else it swims away
+    if (joinOffer(n, l)) { UI.open('fight', { n }); return; }
     if (fleesFrom(n, l)) {
       letFlee(n);
       UI.toast(tr('{unit} swam away: your army is much stronger.', { unit: Txt.unit(n.army[0].u) }), 'good');
@@ -133,8 +141,10 @@ const Play = (() => {
     const lh = leaderAt(t.x, t.y);
     if (lh) {
       if (lh !== l) { G.sel = G.leaders.indexOf(lh); HUD.update(); Render.invalidatePath(); return; }
-      // the Leader in a town: the town screen, the Leader visiting (its card is a tap on its portrait there)
-      const at = colonyAt(t.x, t.y);
+      // the Leader in a town: the town screen, the Leader visiting (its card is a tap on its portrait there); on an
+      // object with a choice or a hiring (session 8a) or a free settlement site: that object's card
+      const at = colonyAt(t.x, t.y), ob = objectAt(t.x, t.y);
+      if (!at && ob && (CHOICE_OBJECTS.includes(ob.t) && !(ob.t === 'tidepool' && ob.used.includes(l.id)) || ob.t === 'site')) { UI.open('object', { obj: ob }); return; }
       UI.open(at ? 'colony' : 'leader', at ? { col: at } : { l });
       return;
     }
@@ -327,6 +337,12 @@ GameEvents.on('visited', ({ res }) => {
   else if (res.kind === 'current') UI.toast(tr('The current carried your Leader far away.'));
   else if (res.kind === 'whirlpool') UI.toast(tr('The whirlpool threw your Leader out at its pair.'));
 });
+// session 8a: a neutral joined, a carcass's choice, a tide pool's training, a creature dwelling taken and hired from
+GameEvents.on('joined', ({ unit, n }) => UI.toast(tr('{n} {unit} joined your army.', { n, unit: Txt.unit(unit) }), 'good'));
+GameEvents.on('carcass', ({ gain, exp }) => UI.toast(gain ? tr('The carcass gave the colony {atoms}.', { atoms: Txt.atoms(gain) }) : tr('Carcass studied: +{n} experience', { n: exp }), 'good'));
+GameEvents.on('trained', ({ leader, stat, n }) => UI.toast(tr('{name} trained in the Tide Pool: +{n} {stat}', { name: tr(leader.name), n, stat: tr(STAT_NAMES[stat]) }), 'good'));
+GameEvents.on('dwellingTaken', ({ obj }) => UI.toast(tr('{name} are yours: new {unit} bud off every week.', { name: tr(obj.name), unit: Txt.unit(obj.unit) }), 'good'));
+GameEvents.on('dwellingHired', ({ unit, n }) => UI.toast(tr('Hired {n} {unit}', { n, unit: Txt.unit(unit) }) + ' — ' + tr('to the army'), 'good'));
 GameEvents.on('hired', ({ unit, n, to }) => UI.toast(tr('Hired {n} {unit}', { n, unit: Txt.unit(unit) }) + ' — ' + (to.leader ? tr('to the army') : tr('to the garrison')), 'good'));
 
 GameEvents.on('skill', ({ leader, skill, level }) => UI.toast(tr('{name} learned {skill} {lvl}', { name: tr(leader.name), skill: tr(SKILLS[skill].name), lvl: ['I', 'II', 'III'][level - 1] }), 'good'));

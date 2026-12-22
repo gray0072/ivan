@@ -54,6 +54,12 @@ function atlasMeet(u) {
 GameEvents.on('battleStart', ({ battle }) => { for (const s of battle.stacks) atlasMeet(s.u); });
 GameEvents.on('battleNote', ({ what }) => { if (what === 'division') atlasOpen('microbes'); });
 GameEvents.on('hired', ({ unit }) => atlasMeet(unit));
+// session 8a: a neutral joined, a dwelling's creatures hired, a carcass, a dwelling taken, a tide pool
+GameEvents.on('joined', ({ unit }) => atlasMeet(unit));
+GameEvents.on('dwellingHired', ({ unit }) => atlasMeet(unit));
+GameEvents.on('carcass', () => atlasOpen('foodFall'));
+GameEvents.on('dwellingTaken', () => atlasOpen('jellyfishLife'));
+GameEvents.on('trained', () => atlasOpen('tides'));
 GameEvents.on('evolved', ({ unit, kind }) => { atlasMeet(unit); if (kind === 'env') atlasOpen('adaptation'); });
 GameEvents.on('built', ({ key }) => { if (key === 'ventBacteria') atlasOpen('chemosynthesis'); });
 GameEvents.on('assembled', ({ mol }) => atlasOpen('m:' + mol));

@@ -119,6 +119,20 @@ var Art = typeof Art !== 'undefined' ? Art : {};
       ctx.fillStyle = o.color || '#ff8a50';
       ctx.beginPath(); ctx.moveTo(x - s * 0.04, y - s * 0.2); ctx.lineTo(x + s * 0.14, y - s * 0.13); ctx.lineTo(x - s * 0.04, y - s * 0.06); ctx.closePath(); ctx.fill(); ctx.stroke();
     },
+    wall(ctx, x, y, s) {
+      // session 8a: a curved wall of fan shells (calcium carbonate) on a stone footing
+      ctx.fillStyle = '#a39a8c'; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.03);
+      ctx.beginPath(); ctx.ellipse(x, y + s * 0.3, s * 0.44, s * 0.1, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      const shell = (cx, cy, r) => {
+        ctx.fillStyle = '#fff3e0'; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.03);
+        ctx.beginPath(); ctx.moveTo(cx, cy + r * 0.35); ctx.arc(cx, cy + r * 0.35, r, Math.PI * 1.1, Math.PI * 1.9); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#c8a27a'; ctx.lineWidth = Math.max(0.8, s * 0.018);
+        for (let k = 1; k <= 3; k++) { const a = Math.PI * (1.1 + k * 0.2); ctx.beginPath(); ctx.moveTo(cx, cy + r * 0.35); ctx.lineTo(cx + Math.cos(a) * r * 0.95, cy + r * 0.35 + Math.sin(a) * r * 0.95); ctx.stroke(); }
+      };
+      for (const [dx, dy] of [[-0.3, 0.18], [-0.1, 0.18], [0.1, 0.18], [0.3, 0.18]]) shell(x + dx * s, y + dy * s, s * 0.14);
+      for (const [dx, dy] of [[-0.2, 0.02], [0, 0.02], [0.2, 0.02]]) shell(x + dx * s, y + dy * s, s * 0.14);
+      shell(x, y - s * 0.14, s * 0.14);
+    },
     nest(ctx, x, y, s, o) {
       // a ring of eggs in a nest of sand, the creature it raises above it
       ctx.fillStyle = '#b8a27a'; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.03);

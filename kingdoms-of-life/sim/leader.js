@@ -5,8 +5,9 @@
 // re-finds the path, so a change on the way (a revealed neutral) is taken into account. A move stops when the plan is
 // reached, the day's points run out, a step ends in a neutral's zone, something new comes into view (an object or a
 // neutral), or an object did something (a source captured, a blueprint picked up, Marine Snow gathered, a fossil
-// studied, a spring drunk, a current or whirlpool carried it). No DOM: emits `moved`, `visited`, `captured`,
-// `blueprint`, `levelUp`. Used by game.js (the step animation), ui/ and the tools.
+// studied, a spring drunk, a current or whirlpool carried it; session 8a: a Sunken Carcass or a Tide Pool waits for the
+// choice on its card, a creature dwelling is captured). No DOM: emits `moved`, `visited`, `captured`,
+// `blueprint`, `levelUp`, `dwellingTaken`. Used by game.js (the step animation), ui/ and the tools.
 
 // sets the Leader's target (null clears it); returns the path to it or null
 function planPath(leader, tx, ty) {
@@ -74,6 +75,20 @@ function visit(leader, obj) {
       leader[obj.stat] += SPRING_BONUS;
       res = { stop: true, kind: 'spring', stat: obj.stat, n: SPRING_BONUS };
     }
+  } else if (obj.t === 'carcass') {
+    // session 8a: the choice (atoms or experience) is made on its card (sim/objects.js takeCarcass)
+    res = { stop: true, kind: 'carcass', choice: true };
+  } else if (obj.t === 'tidepool') {
+    // session 8a: the choice (+Attack or +Defence) is made on its card (sim/objects.js train), once per Leader
+    if (!obj.used.includes(leader.id)) res = { stop: true, kind: 'tidepool', choice: true };
+  } else if (obj.t === 'dwelling') {
+    // session 8a: standing on it captures it (its guard is beaten first: sim/path.js); hiring is on its card
+    if (obj.owner !== 'player') {
+      obj.owner = 'player';
+      G.stats.captured = (G.stats.captured || 0) + 1;
+      res = { stop: true, kind: 'dwelling', captured: true };
+      GameEvents.emit('dwellingTaken', { obj, leader });
+    } else res = { stop: true, kind: 'dwelling' };
   } else if (obj.t === 'site') {
     // a free settlement site: the walk ends here when it was the target; the screen offers to found a settlement
     if (!colonyAt(obj.x, obj.y)) res = { stop: false, kind: 'site' };

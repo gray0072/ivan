@@ -194,6 +194,43 @@ function hunterGame(seed, kingdom) {
   ok(run('G.hunterAttack') === null, 'the battle answers the attack');
 }
 
+// ── session 8a: the map objects of HMM3 — a carcass, a tide pool, a creature dwelling, the Shell Wall ──
+{
+  run("newGame({ kingdom: 'sea', difficulty: 'medium', seed: 2 })");
+  // a Sunken Carcass: the choice only on its tile; atoms or experience; then it is gone
+  const c = run("(() => { const o = objectById('carcass1'), l = selLeader(); const far = canTakeCarcass(l, o, 'atoms'); l.x = o.x; l.y = o.y; const C0 = G.stock.C, e0 = l.exp; const r = takeCarcass(l, o, 'atoms'); return { far: !far.ok && !!far.go, ok: r.ok, dC: G.stock.C - C0, exp: l.exp - e0, gone: !objectById('carcass1'), card: !!G.atlas.foodFall }; })()");
+  ok(c.far && c.ok && c.dC === 15 && c.exp === 0 && c.gone && c.card, 'a carcass: refused away from it, then its atoms, gone, the atlas card: ' + JSON.stringify(c));
+  const c2 = run("(() => { const o = objectById('carcass2'), l = selLeader(); l.x = o.x; l.y = o.y; const e0 = l.exp, C0 = G.stock.C; takeCarcass(l, o, 'exp'); return { exp: l.exp - e0, dC: G.stock.C - C0 }; })()");
+  ok(c2.exp === 80 && c2.dC === 0, 'a carcass studied: the experience only: ' + JSON.stringify(c2));
+  // a Tide Pool: +1 Attack or Defence, once per Leader; the walk onto it stops with a choice
+  const tp = run("(() => { const o = objectById('tide1'), l = selLeader(); l.x = o.x + 1; l.y = o.y + 1; const v = visit(l, o); l.x = o.x; l.y = o.y; const a0 = l.att; const r1 = train(l, o, 'att'); const r2 = canTrain(l, o, 'def'); return { stop: v.stop && v.choice, dA: l.att - a0, r1: r1.ok, again: !r2.ok && !!r2.done, card: !!G.atlas.tides }; })()");
+  ok(tp.stop && tp.dA === TIDE() && tp.r1 && tp.again && tp.card, 'a tide pool: +Attack once, then refused: ' + JSON.stringify(tp));
+  // a creature dwelling: guarded, captured by standing on it, hired into the army, grows each week while owned, a hunter
+  // takes it back like a source
+  const d = run(`(() => { const o = objectById('polyps1'), l = selLeader(), gd = guardOf(o);
+    const guarded = !!gd && !walkable(l, o.x, o.y);
+    G.neutrals.splice(G.neutrals.indexOf(gd), 1);
+    const before = canHireAt(l, o, 1);
+    l.x = o.x; l.y = o.y; const v = visit(l, o);
+    const a0 = o.avail, n0 = armyCount(l.army); G.stock.protein = 100; G.stock.sugar = 100;
+    const r = hireAt(l, o, 3);
+    const w0 = o.avail; Cheats.nextWeek();
+    const grown = o.avail - w0;
+    const targets = hunterTargets().some((t) => t.id === o.id);
+    return { guarded, before: !before.ok, captured: v.captured && o.owner === 'player', start: a0, hired: r.ok && armyCount(l.army) - n0 === 3 && l.army.some((s) => s.u === 'jellyfish'),
+      grown, growth: dwellingGrowth(o), targets, card: !!G.atlas.jellyfishLife };
+  })()`);
+  ok(d.guarded && d.before && d.captured && d.start === d.growth && d.hired && d.grown === d.growth && d.targets && d.card, 'a creature dwelling: guarded, captured, hired, grows weekly, a hunter target: ' + JSON.stringify(d));
+  // the Shell Wall: only in a settlement, opens with a Limestone Rock owned, + WALL_DEF in a raid
+  run("G.colonies.push({ id: 'setW', x: objectById('siteMud1').x, y: objectById('siteMud1').y, capital: false, site: 'siteMud1', b: {}, avail: {}, garrison: [makeStack('urchin', 9)], builtDay: 0 }); G.stock.C = 500; G.stock.sugar = 100");
+  const w = run(`(() => { const s = colonyById('setW'), cap = capital(); const inCap = canBuild(cap, 'wall'); const locked = canBuild(s, 'wall');
+    objectById('srcLime').owner = 'player'; const r = build(s, 'wall'); return { cap: !inCap.ok, locked: locked.lock === 'source' && !!locked.go, built: r.ok && s.b.wall === 1 }; })()`);
+  ok(w.cap && w.locked && w.built, 'the Shell Wall: not in the capital, locked until a Limestone Rock is owned, then built: ' + JSON.stringify(w));
+  const wr = run(`(() => { const s = colonyById('setW'); const h = G.neutrals.find((n) => n.hunter); h.active = true; h.army = [makeStack('jellyfish', 6)]; const r = hunterRaid(h, s); return r.wall; })()`);
+  ok(wr === run('WALL_DEF'), 'a raid on a walled settlement: the garrison gets the wall\'s Defence: ' + wr);
+}
+function TIDE() { return run('TIDE_BONUS'); }
+
 // ── a careful player, weeks 1–6 on Medium ──
 // The Leader walks for real (sim/leader.js moveStep); the day: assemble, build, hire, evolve; the map: one goal at a
 // time from GOALS (a guard to beat, a tile to reach); hunters: fought when the estimate wins every try, else avoided.

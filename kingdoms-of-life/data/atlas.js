@@ -92,6 +92,23 @@ const ATLAS_CARDS = {
     game: 'Vent Bacteria in a settlement at the Black Smokers make Sugar from carbon without light. Sulfur bacteria live the same way.',
     src: 'Hydrothermal vent chemoautotrophs (Corliss et al. 1979, Science 203); sulfide oxidation by Beggiatoa / Thiomicrospira' },
 
+  // ───────────── the map objects of session 8a ─────────────
+  foodFall: { section: 'concepts', title: 'Food falls',
+    fact: 'When a big sea animal dies, its body sinks to the bottom. Crabs, worms and bacteria feed on it for months or years.',
+    more: 'Scientists call it a food fall. On the dark sea floor food is rare, so a whole small world grows round one body. Its carbon, nitrogen and phosphorus go back into living things.',
+    game: 'A Sunken Carcass gives its atoms to the colony, or experience to the Leader who studies it.',
+    src: 'Smith & Baco 2003, Oceanogr. Mar. Biol. 41 (whale falls); food falls as nutrient pulses to the deep sea floor' },
+  jellyfishLife: { section: 'concepts', title: 'The life of a jellyfish',
+    fact: 'A jellyfish starts as a tiny polyp stuck to the bottom. The polyp buds off little jellyfish, one after another, that swim away and grow.',
+    more: 'This is a life cycle with two forms: a polyp that stays in one place and a medusa that swims. One polyp can make many young jellyfish, and it can live through a cold winter.',
+    game: 'Jellyfish Polyps on the map are a dwelling: once yours, new jellyfish bud off there every week. Jellyfish tolerate the cold.',
+    src: 'Scyphozoan life cycle: polyp (scyphistoma) → strobilation → ephyrae → medusa (Lucas et al. 2012, Adv. Mar. Biol. 63)' },
+  tides: { section: 'concepts', title: 'Tides',
+    fact: 'Twice a day the sea rises and falls: the Moon\'s gravity pulls the water. At low tide pools of water stay among the rocks.',
+    more: 'Animals in a tide pool must stand hot sun, salty water and little oxygen until the sea comes back. Hunters catch the prey trapped in them.',
+    game: 'A Tide Pool trains each Leader once: +{tide} Attack or +{tide} Defence, the player chooses.',
+    src: 'Lunar tides: two high and two low tides a day (semi-diurnal); rocky intertidal pools (Lgr22 fysik 4–6: månen och tidvattnet)' },
+
   // ───────────── the catastrophe of chapter 1 ─────────────
   glaciation: { section: 'catastrophes', title: 'The Ordovician glaciation', era: [445, 443],
     fact: 'About 445 million years ago the Earth cooled, ice grew at the South Pole and the sea fell. About 85 % of sea species died out.',

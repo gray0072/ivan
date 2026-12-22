@@ -4,8 +4,9 @@
 // atom sources (spec/life.md › Floor 1). OBJECT_TYPES: the name, what it is and gives (English, shown through tr(),
 // {params} filled by the card), the glyph art/objects.js draws, whether a Leader stops on it, and `once` for an object
 // that is used up. SOURCE_KINDS: each kind of atom source — its atom, the amount a day, extra atoms, where it is found
-// (map objects of t: 'source' name a kind; sim/state.js copies these fields into the object).
-// Used by sim/leader.js (visits), render/adventure.js, ui/cards.js and the tools.
+// (map objects of t: 'source' name a kind; sim/state.js copies these fields into the object). DWELLING_KINDS: each
+// creature dwelling on the map (session 8a), by its creature. Used by sim/leader.js (visits), sim/objects.js (the
+// carcass, tide pool and dwelling), render/adventure.js, ui/cards.js and the tools.
 
 const OBJECT_TYPES = {
   source: { name: 'Atom source', glyph: 'source', what: 'Gives atoms every day once a Leader has stood on it.' },
@@ -16,7 +17,18 @@ const OBJECT_TYPES = {
   current: { name: 'Current', glyph: 'current', what: 'A fast current carries a Leader far in one direction.' },
   whirlpool: { name: 'Whirlpool', glyph: 'whirlpool', what: 'Pulls a Leader in and throws it out at its paired whirlpool.' },
   site: { name: 'Settlement site', glyph: 'site', what: 'A good place for a settlement: leave creatures here that can live in this biome.' },
-  lair: { name: 'Lair of the Master of the Era', glyph: 'lair', what: 'The strongest creature of the era lives here. Its reward is the ATP blueprint.' }
+  lair: { name: 'Lair of the Master of the Era', glyph: 'lair', what: 'The strongest creature of the era lives here. Its reward is the ATP blueprint.' },
+  // session 8a, more of HMM3: a treasure with a choice (the treasure chest), a creature dwelling on the map, a place
+  // that trains the Leader (the Arena)
+  carcass: { name: 'Sunken Carcass', glyph: 'carcass', once: true, what: 'A big dead animal sank here. Scavengers and bacteria will feed on it for years.' },
+  dwelling: { name: 'Jellyfish Polyps', glyph: 'dwelling', what: 'Young jellyfish bud off these polyps on the sea floor every week.' },
+  tidepool: { name: 'Tide Pool', glyph: 'tidepool', what: 'At low tide the sea leaves this pool. Prey is trapped in it, and the water gets hot and salty.' }
+};
+
+// session 8a: a creature dwelling on the map, by its creature (OBJECT_TYPES.dwelling; map objects name `unit`) — its
+// name and a short fact for its card
+const DWELLING_KINDS = {
+  jellyfish: { name: 'Jellyfish Polyps', fact: 'A jellyfish starts life as a tiny polyp stuck to the bottom. The polyp buds off young jellyfish, one after another, like a stack of plates.' }
 };
 
 const SOURCE_KINDS = {

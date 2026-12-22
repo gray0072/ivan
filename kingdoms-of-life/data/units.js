@@ -10,7 +10,8 @@
 // form × DEV_COST_MULT), shots (0 = not a shooter), shape (the silhouette in art/units.js), a short fact.
 // `later: N` marks a form that appears in chapter N (its era is after chapter 1): the Nest shows a grey line instead.
 // `kinEra: true` marks a living species whose ancient relatives lived in the era (the atlas says so).
-// Wild creatures (`kingdom: 'wild'`) are neutrals only; `boss: true` is the Master of the Era.
+// Wild creatures (`kingdom: 'wild'`) are neutrals only (they join an army only as joined neutrals or from a dwelling on
+// the map, session 8a); `boss: true` is the Master of the Era; `noJoin: true` never offers to join (a virus).
 // Names and facts are English, shown through tr(). Checked by tools/data-check.js.
 
 const UNITS = {
@@ -139,7 +140,7 @@ const UNITS = {
     att: 4, def: 12, dmg: [3, 6], hp: 40, speed: 0, growth: 4, cost: { protein: 4, sugar: 3 }, shots: 0, traits: ['immobile'], shape: 'sponge',
     fact: 'A sponge that built reefs of limestone.' },
   bacteriophage: { kingdom: 'wild', tier: 1, form: 'wild', name: 'Bacteriophage', era: [3500, 0], kinEra: true, link: null, body: 'neutral', tol: ['cold', 'depth', 'stagnant'], o2: 0,
-    att: 3, def: 1, dmg: [1, 3], hp: 2, speed: 6, growth: 20, cost: { protein: 0.5, sugar: 0.5 }, shots: 0, traits: ['antiMicro'], shape: 'virus',
+    att: 3, def: 1, dmg: [1, 3], hp: 2, speed: 6, growth: 20, cost: { protein: 0.5, sugar: 0.5 }, shots: 0, traits: ['antiMicro'], shape: 'virus', noJoin: true,
     fact: 'A virus that attacks bacteria. On its own it is not alive: it needs a cell to make copies of itself.' },
   greatAnomalocaris: { kingdom: 'wild', tier: 5, form: 'wild', boss: true, name: 'Great Anomalocaris', era: [520, 499], link: 4, body: 'neutral', tol: [], o2: 0,
     att: 22, def: 18, dmg: [30, 50], hp: 900, speed: 8, growth: 0, cost: { protein: 60, sugar: 40 }, shots: 0, traits: ['doubleStrike', 'lunge'], shape: 'shrimp',
