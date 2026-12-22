@@ -55,7 +55,8 @@ const QUEST_TRY = {
   guard() {
     for (const o of G.objects.filter((s) => s.t === 'source' && s.owner !== 'player')) {
       const g = guardOf(o);
-      if (!g || g.boss || !g.active || questDays(g.x, g.y) > questReach() || !sureWin(g)) continue;
+      // (session 10e: not a hunter that took the source: it roams and grows, so "sure" on Monday is not sure on Sunday)
+      if (!g || g.boss || g.hunter || !g.active || questDays(g.x, g.y) > questReach() || !sureWin(g)) continue;
       return { target: g.id, name: o.name, n: 1 };
     }
     return null;

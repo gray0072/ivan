@@ -38,6 +38,10 @@
 // to do it swims to the nearest such fossil, or to the marked fossil bed, within ERRAND_DAYS days; on the bed it digs
 // (the rest of the day). The others never do (a child who does not open the fossil map). The run prints how often good
 // dug the bed and got ★★★.
+// Session 10e (a new map every game): the bot reads the placed map instead of a route written for the hand-made one.
+// The cost of the way from the capital to each tile (the biomes never move) orders the sites (0.6 × the days of the way
+// to the guard, + 2 for a two-step site, + the penalty of a guard it may not beat) and the near source guards (the one
+// that gives phosphorus first, then the nearest); good also goes for a seen Sunken Carcass that gives a new level.
 // Balance is tuned in the data (constants.js, data/), never in the rules.
 //
 //   node kingdoms-of-life/tools/bot.js [--seeds N] [--quick] [--md] [--log] [--fights] [--l2] [--only arthropods:medium:good]
@@ -46,6 +50,8 @@
 //   --quick  6 seeds (the default is 24); --md writes the table into docs/balance.md (its "The bot" section)
 //   --log    each game's story; --fights adds each battle's estimate and losses to it
 //   --nofossils  good does not study fossils nor dig the fossil bed (session 10d; to compare)
+//   --fixed  every seed plays the hand-made layout of the map (session 10e: by default each seed deals the map's things
+//            to their slots, sim/mapgen.js, so the 24 seeds are 24 different maps; to compare)
 //   --leave N  the good bot settles with N creatures of its founders (the biggest stacks first; the rest of a split
 //            stack stays in the army) instead of whole stacks; an experiment of session 7c (docs/balance.md), off by default
 //   exits 1 on a failure.
@@ -59,6 +65,7 @@ const ONLY = arg('--only', null);
 const ONLY_K = arg('--kingdom', null);   // the rows of one kingdom only: --kingdom micro
 const LEAVE = +arg('--leave', 0);   // good: creatures left in a settlement, the rest of a split stack stays (0: whole stacks)
 const NOFOS = process.argv.includes('--nofossils');   // session 10d: good leaves the fossils and the fossil bed alone (to compare)
+const FIXED = process.argv.includes('--fixed');   // session 10e: the hand-made layout on every seed (to compare)
 const TWEAK = arg('--tweak', '');   // code run before each game, to try a balance change: --tweak "SETTLE_SUGAR = 5"
 
 // the bot, run inside the game's context (its globals are the game's): one game from newGame to the result
@@ -74,8 +81,38 @@ function botGame(opt) {
   GameEvents.on('settlementLost', (e) => { if (e.why !== 'catastrophe') { S.lostSettl++; log.push('d' + G.day + ' lost ' + e.colony.site); } });
   const lostSrc = [];
   GameEvents.on('sourceLost', (e) => lostSrc.push(e.obj.id));
+  // the guards of the placed map (session 10e: the things of the map are dealt by the seed) and what they guard
   const MAP_GUARDS = {};
-  for (const n of MAPS.ch1.neutrals) if (n.guards) MAP_GUARDS[n.id] = n.guards;
+  for (const n of G.neutrals) if (n.guards) MAP_GUARDS[n.id] = n.guards;
+  // session 10e, the bot reads the map: the biomes never move, so a player knows the way over the sea; the cost of the
+  // way from the capital to every tile (the biomes' move points, the objects and the neutrals put aside) orders its goals
+  const FROM_HOME = (() => {
+    const w = G.map.w, n = w * G.map.h, d = new Float64Array(n).fill(Infinity), done = new Uint8Array(n);
+    const c0 = capital(), open = [c0.y * w + c0.x];
+    d[open[0]] = 0;
+    while (open.length) {
+      let bi = 0;
+      for (let i = 1; i < open.length; i++) if (d[open[i]] < d[open[bi]]) bi = i;
+      const cur = open.splice(bi, 1)[0];
+      if (done[cur]) continue;
+      done[cur] = 1;
+      const cx = cur % w, cy = (cur - cx) / w;
+      for (const [dx, dy] of DIRS8) {
+        const nx = cx + dx, ny = cy + dy, diag = dx !== 0 && dy !== 0;
+        if (!passable(nx, ny) || diag && (!passable(cx + dx, cy) || !passable(cx, cy + dy))) continue;
+        const ni = ny * w + nx, c = d[cur] + BIOMES[biomeAt(nx, ny)].move * (diag ? DIAG_COST : 1);
+        if (c < d[ni] - 1e-9) { d[ni] = c; open.push(ni); }
+      }
+    }
+    return d;
+  })();
+  // how far a thing is from home: to its guard when it has one (the battle is where the way ends)
+  const farOf = (id) => {
+    const o = objectById(id) || G.neutrals.find((x) => x.id === id);
+    if (!o) return Infinity;
+    const g = o.army ? o : guardOf(o) || o;
+    return FROM_HOME[g.y * G.map.w + g.x];
+  };
   // the build plan: [building, level] in order; the bot waits for what it cannot pay for yet (a lock is passed over)
   // (good: the Leader Incubator right after the second garden, for a second Leader that settles in parallel)
   const CORE = L2 ? 8 : 7;
@@ -200,7 +237,12 @@ function botGame(opt) {
   const FOS_DETOUR = 6, ERRAND_DAYS = 1;
   const bedToDig = () => (GOOD && G.bed && G.bed.shown && !G.bed.dug ? bedObject() : null);
   const zoneOk = (o) => { const z = zoneAt(o.x, o.y); return !z || (z.hunter ? safe(z) : cheap(z)); };
-  const finds = () => (GOOD && !opt.nofos && G.bed ? G.objects.filter((o) => o.t === 'fossil' && !G.bed.shown && !G.fosMap.includes(o.id) && isSeen(o.x, o.y)).concat(bedToDig() ? [bedToDig()] : []).filter(zoneOk) : []);
+  // (session 10e, the good bot reads the map: a seen Sunken Carcass whose experience gives the Leader a new level is a
+  // find too — a child sees the treasure near its way and goes for it — so the level no longer depends on the carcass
+  // lying on the bot's straight way)
+  const fossilFinds = () => (!opt.nofos && G.bed ? G.objects.filter((o) => o.t === 'fossil' && !G.bed.shown && !G.fosMap.includes(o.id) && isSeen(o.x, o.y)).concat(bedToDig() ? [bedToDig()] : []) : []);
+  const levelUp = (o) => LEADER_EXP[L().level] !== undefined && L().exp + o.exp >= LEADER_EXP[L().level];
+  const finds = () => (GOOD ? fossilFinds().concat(G.objects.filter((o) => o.t === 'carcass' && isSeen(o.x, o.y) && levelUp(o))).filter(zoneOk) : []);
   function fossilDetour(x, y) {
     const l = L();
     if (l.x === x && l.y === y) return null;
@@ -260,7 +302,9 @@ function botGame(opt) {
 
   // ── the plan of settlements ──
   // the sites in the order a player meets them (nearest first); the bot takes the first whose biome has no life yet
-  const SITES = ['siteCold1', 'siteDepths1', 'siteSmokers', 'siteMud1', 'siteCold2', 'siteMud2', 'siteDepths2', 'siteEquator1', 'siteEquator2'];
+  // (session 10e: read from the placed map — every site, nearest to the capital first by the way's cost — instead of a
+  // list written for the hand-made layout)
+  const SITES = G.objects.filter((o) => o.t === 'site').map((o) => o.id).sort((a, b) => farOf(a) - farOf(b));
   const stays = (id) => condAfter(biomeAt(objectById(id).x, objectById(id).y)) !== null;
   const condNow = (id) => BIOMES[biomeAt(objectById(id).x, objectById(id).y)].cond;
   const condThen = (id) => condAfter(biomeAt(objectById(id).x, objectById(id).y));
@@ -283,10 +327,12 @@ function botGame(opt) {
     if (opt.profile === 'passive') return null;
     const have = covered();
     if (have.length >= want()) return null;
-    // the easiest site first: near ones before far ones, one step before two (the Muddy Floor), a guard the army
-    // beats for sure before one it does not (by how much stronger it is)
+    // the easiest site first: near ones before far ones (session 10e: by the days of the way from the capital on the
+    // placed map), one step before two (the Muddy Floor: two kinds of settlers, a long stay), a guard the army beats for
+    // sure before one it does not (by how much stronger it is)
     let best = null, bs = Infinity;
-    SITES.forEach((id, i) => {
+    const mp = leaderMaxMp(L());
+    SITES.forEach((id) => {
       const o = objectById(id);
       if (!o || !stays(id) || colonyAt(o.x, o.y) || (skip[id] || 0) > G.day) return;
       if (have.includes(biomeAt(o.x, o.y))) return;
@@ -298,7 +344,7 @@ function botGame(opt) {
       if (!w1 || !w0) return;
       if (opt.profile === 'lazy' && (w1.kind === 'evolve' || w0.kind === 'evolve')) return;
       const gd = guardOf(o), e = gd && hasArmy(L()) ? battleEstimate(L(), gd) : null;
-      const score = i * 0.4 + (needOf(id).two ? 1 : 0) + (e && e.wins < e.runs ? 2 + 3 * e.ratio : 0);
+      const score = 0.6 * farOf(id) / mp + (needOf(id).two ? 2 : 0) + (e && e.wins < e.runs ? 2 + 3 * e.ratio : 0);
       if (score < bs) { bs = score; best = id; }
     });
     return best;
@@ -419,7 +465,8 @@ function botGame(opt) {
       // a full army with nothing the target needs: the weakest useless stack waits in the capital
       if (need && L().army.length >= ARMY_SLOTS && col.garrison.some((s) => [...need.keep, ...need.found].some((k) => k.u === s.u && k.v === s.v))) {
         const i = L().army.findIndex((s) => ![...need.keep, ...need.found].some((k) => k.u === s.u && k.v === s.v));
-        if (i >= 0 && L().army.length > 1) { transfer(col, L(), 'toGarrison', i); economy(); }
+        // (session 10e: again only when it moved — a full garrison refuses, and a reshuffled map found that loop)
+        if (i >= 0 && L().army.length > 1 && transfer(col, L(), 'toGarrison', i).ok) economy();
       }
     }
   }
@@ -467,8 +514,12 @@ function botGame(opt) {
   }
   // the near goals first: the glycine and DNA link blueprints, then the atom sources (N, C, N + P, C)
   // (good: the Upwelling too, its phosphorus is what the Gene Vault needs after the first few DNA)
-  const GOALS = GOOD ? [['tile', 'bpGlycine'], ['guard', 'gDna'], ['guard', 'gUp'], ['guard', 'gNitro'], ['guard', 'gLime'], ['home']]
-    : [['tile', 'bpGlycine'], ['guard', 'gDna'], ['guard', 'gNitro'], ['guard', 'gLime'], ['home']];
+  // (session 10e: the source guards in the order of the placed map, as a player who reads the map: the source that
+  // gives phosphorus first — the rare atom of the DNA, the Gene Vault waits for it — then the nearest first)
+  const givesP = (id) => { const o = objectById(MAP_GUARDS[id]); return o && SOURCE_KINDS[o.kind] && SOURCE_KINDS[o.kind].extra.P ? 1 : 0; };
+  const near = (ids) => ids.filter((id) => G.neutrals.some((n) => n.id === id)).sort((a, b) => givesP(b) - givesP(a) || farOf(a) - farOf(b)).map((id) => ['guard', id]);
+  const GOALS = GOOD ? [['tile', 'bpGlycine'], ['guard', 'gDna']].concat(near(['gUp', 'gNitro', 'gLime']), [['home']])
+    : [['tile', 'bpGlycine'], ['guard', 'gDna']].concat(near(['gNitro', 'gLime']), [['home']]);
   // the side goals: done while the Nests raise the next settlers (the Upwelling: N and P; the Vent: C)
   const SIDE = GOOD ? [['tile', 'srcVent']] : [['guard', 'gUp'], ['tile', 'srcVent']];
   let goal = 0, waited = 0;
@@ -603,10 +654,10 @@ function botGame(opt) {
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 module.exports = { botGame };
 if (require.main !== module) { /* a module of another tool */ } else if (!isMainThread) {
-  const { kingdom, difficulty, profile, seed, tweak, fights, l2, leave, nofos } = workerData;
+  const { kingdom, difficulty, profile, seed, tweak, fights, l2, leave, nofos, fixed } = workerData;
   const ctx = load();
   if (tweak) ctx.run(tweak);
-  ctx.run(`newGame({ kingdom: '${kingdom}', difficulty: '${difficulty}', seed: ${seed} })`);
+  ctx.run(`newGame({ kingdom: '${kingdom}', difficulty: '${difficulty}', seed: ${seed}, fixedMap: ${!!fixed} })`);
   parentPort.postMessage(ctx.run('(' + botGame.toString() + ')(' + JSON.stringify({ profile, fights, l2, leave, nofos }) + ')'));
   return;
 }
@@ -621,7 +672,7 @@ async function main() {
   const jobs = [];
   for (const profile of PROFILES) for (const kingdom of KINGDOMS) for (const difficulty of DIFFS) {
     if (ONLY && ONLY !== kingdom + ':' + difficulty + ':' + profile) continue;
-    for (let seed = 1; seed <= SEEDS; seed++) jobs.push({ kingdom, difficulty, profile, seed, tweak: TWEAK, fights: FIGHTS, l2: L2, leave: LEAVE, nofos: NOFOS });
+    for (let seed = 1; seed <= SEEDS; seed++) jobs.push({ kingdom, difficulty, profile, seed, tweak: TWEAK, fights: FIGHTS, l2: L2, leave: LEAVE, nofos: NOFOS, fixed: FIXED });
   }
   const results = new Array(jobs.length);
   let next = 0;
@@ -684,7 +735,7 @@ if (MD && !ONLY && !ONLY_K) {
   const cut = old.indexOf('\n<!-- bot -->');
   const end = old.indexOf('\n<!-- bot end -->');   // the hand-written notes after it stay
   const text = (cut >= 0 ? old.slice(0, cut) : old.replace(/\n*$/, '')) + '\n<!-- bot -->\n\n## The bot: chapter 1 to its end\n\nWritten by `node kingdoms-of-life/tools/bot.js --md` (' + SEEDS +
-    ' seeds a row). good: a careful child who knows the rules (one Leader; skills, the Upwelling early, currents, a margin of settlers for the guard\'s battle, keeps away from hunters); decent: the plan of a thinking child (near guards, the chain, then the next biome that stays: open the variant that lives there, hire, settle); lazy: the same without evolving; passive: never settles nor evolves. `biomes / K`: the biomes where life survived, and how many the difficulty needs. Battles are a game\'s average, the last column the two most common outcomes.\n\n' + lines.join('\n') + '\n' + (noteLines.length ? '\n' + noteLines.map(t => '- Out of its range: ' + t).join('\n') + '\n' : '') +
+    ' seeds a row). Each seed plays its own map (session 10e). good: a careful child who knows the rules and reads the map (one Leader; skills, the Upwelling early, currents, a margin of settlers for the guard\'s battle, keeps away from hunters); decent: the plan of a thinking child (near guards, the chain, then the next biome that stays: open the variant that lives there, hire, settle); lazy: the same without evolving; passive: never settles nor evolves. `biomes / K`: the biomes where life survived, and how many the difficulty needs. Battles are a game\'s average, the last column the two most common outcomes.\n\n' + lines.join('\n') + '\n' + (noteLines.length ? '\n' + noteLines.map(t => '- Out of its range: ' + t).join('\n') + '\n' : '') +
     (end >= 0 ? old.slice(end) : '\n<!-- bot end -->\n');
   fs.writeFileSync(out, text);
   console.log('wrote ' + out);

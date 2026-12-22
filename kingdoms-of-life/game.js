@@ -57,11 +57,12 @@ const Play = (() => {
     Camera.centerOn(x, y, true);
     Render.tapRing(x, y);
   }
-  // session 11a: a chapter by number (the Earth screen's chapter start card, Shift+2, Restart the chapter)
-  function newGame(kingdom, difficulty, chapter = 1) {
+  // session 11a: a chapter by number (the Earth screen's chapter start card, Shift+2, Restart the chapter); `opts` (the
+  // tools only): { seed, fixedMap } — a seed's map, or the hand-made layout (session 10e, sim/mapgen.js)
+  function newGame(kingdom, difficulty, chapter = 1, opts) {
     Save.clear();
     UI.clearToasts();
-    newGame0({ kingdom, difficulty, chapter });
+    newGame0(Object.assign({ kingdom, difficulty, chapter }, opts || {}));
     G.mentor = Mentor.pick();
     Save.save();
     start();

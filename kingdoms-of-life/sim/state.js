@@ -107,10 +107,12 @@ function chapterLegacy(ch) {
   return out;
 }
 
-function newGame({ kingdom, difficulty, chapter = 1, seed } = {}) {
+function newGame({ kingdom, difficulty, chapter = 1, seed, fixedMap = false } = {}) {
   const ch = CHAPTERS[chapter], md = MAPS[ch.map], diff = DIFFICULTY[difficulty] ? difficulty : 'medium', D = DIFFICULTY[diff];
   kingdom = ch.kingdoms.includes(kingdom) ? kingdom : PLAYABLE_KINGDOMS[0];
   seed = seed === undefined ? (Date.now() ^ (Math.random() * 0x7fffffff)) >>> 0 : seed >>> 0;
+  // session 10e: the map's things dealt to their slots by the seed (sim/mapgen.js); `fixedMap` keeps the hand-made layout
+  const pm = placeMap(md, seed, fixedMap);
   G = {
     v: SAVE_VERSION, seed, rng: Rng.seed(seed),
     chapter, kingdom, difficulty: diff,
@@ -121,7 +123,7 @@ function newGame({ kingdom, difficulty, chapter = 1, seed } = {}) {
     // session 11c: the CO₂ bar of a chapter that has one (only shown)
     co2: ch.co2Start === undefined ? undefined : ch.co2Start,
     evo: {}, mutation: null, hunterAttack: null, settledN: 0, bp: { known: ['glucose'], assembled: [], store: {} }, bpSeen: {},
-    atlas: {}, atlasNew: {}, hints: {}, mentor: null, battle: null, result: null, fosMap: [], bed: bedOfMap(md),
+    atlas: {}, atlasNew: {}, hints: {}, mentor: null, battle: null, result: null, fosMap: [], bed: bedOfMap(pm),
     cheated: false, stats: { steps: 0, captured: 0, blueprints: 0, snow: 0, battles: 0, won: 0, lost: 0 }
   };
   const legend = md.legend || BIOME_BY_LETTER;   // a map's own letters (chapter 2)
@@ -130,10 +132,10 @@ function newGame({ kingdom, difficulty, chapter = 1, seed } = {}) {
     G.map.seen.push(0);
   }
   // objects: a source takes its kind's atoms; springs and fossils remember the Leaders who used them
-  for (const o of md.objects) {
+  for (const o of pm.objects) {
     // session 11a: a blueprint whose molecule is not in the data yet (chapter 2's land chemistry, session 11c) stays off
     if (o.t === 'blueprint' && !MOLECULES[o.mol]) continue;
-    const obj = deepCopy(o);
+    const obj = o;
     if (obj.t === 'source') {
       const k = SOURCE_KINDS[obj.kind];
       Object.assign(obj, { atom: k.atom, amount: k.amount, extra: deepCopy(k.extra), name: k.name, owner: null });
@@ -143,7 +145,7 @@ function newGame({ kingdom, difficulty, chapter = 1, seed } = {}) {
     if (obj.t === 'dwelling') Object.assign(obj, { owner: null, name: DWELLING_KINDS[obj.unit].name, avail: dwellingGrowth(obj) });
     G.objects.push(obj);
   }
-  for (const n of md.neutrals) {
+  for (const n of pm.neutrals) {
     G.neutrals.push({ id: n.id, x: n.x, y: n.y, army: neutralArmy(n, kingdom, D.neutral), hunter: false, active: true,
       guards: n.guards || null, boss: !!n.boss, path: [] });
   }

@@ -92,7 +92,8 @@ function questDo() {
   if (q.kind === 'capture') { const o = G.objects.find((x) => x.id === q.target); walk(o.x, o.y, leaderFor(o.x, o.y)); }
   if (q.kind === 'guard') {
     const n = G.neutrals.find((x) => x.id === q.target), l = leaderFor(n.x, n.y);
-    if (walk(n.x, n.y, l)) fight(l, n);
+    if (walk(n.x, n.y, l)) { fight(l, n); if (G.neutrals.includes(n)) why = 'the battle with ' + n.id + ' on day ' + G.day + ' was not won'; }
+    else why = n.id + ' at ' + n.x + ',' + n.y + ' not reached by day ' + G.day + ' (the Leader at ' + l.x + ',' + l.y + ', in the zone of ' + ((zoneAt(l.x, l.y) || {}).id || 'none') + ')';
   }
   if (q.kind === 'settle') {
     // the nearest site the quest's rule (sim/quests.js QUEST_TRY.settle) accepts

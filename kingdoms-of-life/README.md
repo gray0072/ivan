@@ -29,6 +29,7 @@ The countdown is in the top bar ("❄ 42 days"), and the **threat map** shows wh
 ## How to play
 
 - **Atoms.** Your **Leader** swims over the map and takes **sources** of carbon (C), nitrogen (N) and phosphorus (P). Hydrogen and oxygen come from the water.
+- **A new map every game.** The seas stay where they are, but the sources, blueprints, settlement sites, finds and the hidden fossil bed are dealt to new places each game (the same near the capital: the first days never need a hard fight).
 - **Molecules.** Finds on the map are **blueprints**. You build a molecule by hand from atom balls (or from ready blocks for big ones like DNA and ATP). Glucose opens the **Algae Garden** (photosynthesis: light + carbon dioxide + water → sugar + oxygen), glycine opens the **Protein Factory**, a DNA link opens DNA. Other molecules are artifacts for your Leader: chitin gives defence, vitamin A gives keen eyes.
 - **Creatures.** **Sugar** is energy, **Protein** is the body, **DNA** is the genes. In the capital, Nests raise creatures from Protein and Sugar. Big creatures hatch only when the planet has enough oxygen, and your algae make it.
 - **Evolution.** Spend DNA in a Nest to give a creature a new form: an adaptation to the environment (to live in the cold or the deep) or one for battle (spines, keen eyes, camouflage). A **mutation of the week** makes one gene cheaper.

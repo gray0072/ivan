@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 'use strict';
 
-// Kingdoms of Life — checks the hand-made maps (data/maps/, spec/adventure.md › Map) and prints each as ASCII:
+// Kingdoms of Life — checks the maps (data/maps/, spec/adventure.md › Map) and prints one as ASCII. Session 10e: every
+// game deals a map's things to their slots by its seed (sim/mapgen.js), so the checks below run on the fixed layout
+// and on the layout of MANY seeds (--seeds N, 200 by default), each through newGame for all three kingdoms:
 //   - the size matches `rows`, every letter is a biome, the rim is rock;
 //   - the capital, every object, neutral and hunter spawn stands on a passable tile, inside the map, one thing a tile;
 //   - every passable tile is reachable from the capital (8 directions, a diagonal never cuts a rock corner) with the
@@ -12,7 +14,8 @@
 //   - a settlement site in every biome but rock; a source of every stock atom (C, N, P), a C source near the capital;
 //   - a guard stands next to what it guards and what it guards exists; the Lair is guarded by the chapter's boss;
 //   - every blueprint names a molecule; hunter kinds are creatures;
-//   - a warning (not a failure) lists the unguarded objects a Leader cannot reach while every neutral still stands;
+//   - a warning (not a failure) lists the unguarded objects a Leader cannot reach while every neutral still stands
+//     (fixed layout only);
 //   - session 10d, the fossil bed (`bed`, sim/fossils.js): on a free passable tile (no object, neutral nor capital),
 //     out of every neutral's zone, and it and at least FOSSIL_MAP_SHOW fossils reachable from the capital without
 //     passing a strong guard (STRONG: the far and Equatorial Sea guards of tools/battle-check.js GROUPS, the boss) —
@@ -23,21 +26,46 @@
 //     💧 water, 🐾 land): each realm is one connected area from the capital (its own tiles and the meeting tiles — a
 //     biome with no realm condition: the coast, the fords; objects entered only as a path's end), no object, neutral or
 //     capital stands on the river or a ford, and every guard has a free tile next to it that the realm of what it
-//     guards reaches (a meeting tile: either realm; a guard of nothing: either realm).
-// Usage: node kingdoms-of-life/tools/map-check.js [--quiet]   — exits 1 on any failure.
+//     guards reaches (a meeting tile: either realm; a guard of nothing: either realm);
+//   - session 10e, the first days' needs (FIRST: the Limestone Rock, the glycine blueprint, the Upwelling, the CO₂
+//     Vent) are reached without entering any other neutral's zone (a zone ends a move, sim/path.js), a guarded one up
+//     to a free tile next to its guard; the next steps of the tutorial (NEXT: the DNA link, the Nitrogen Bacteria)
+//     without passing a strong guard;
+//   - session 10e, the slots (`shuffle`): every slot on a passable tile of the item's biome (sources, sites, the tide
+//     pool, the dwelling), a guard's tile next to its object, a guarded item's slots with a guard tile; no tile in two
+//     groups nor on a fixed thing (the capital, an object or neutral not shuffled, a hunter spawn, a bed slot); a
+//     group's things of one guard tier (TIER, from battle-check's GROUPS).
+// It prints the worst seed: the longest way (steps) from the capital to a first days' need, and its map.
+// Usage: node kingdoms-of-life/tools/map-check.js [--quiet] [--seeds N] [--seed N (print that seed's map)]
+//   — exits 1 on any failure.
 
 const load = require('./sim-load');
 const ctx = load();
+const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? Number(process.argv[i + 1]) : d; };
 const quiet = process.argv.includes('--quiet');
+const SEEDS = arg('--seeds', 200), SHOW = arg('--seed', null);
 const errors = [], warnings = [];
 const err = (s) => errors.push(s);
 
 const NEAR_C = 8;   // a C source this many tiles (Chebyshev) from the capital at most
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+const KINGDOMS = ['arthropods', 'sea', 'micro'];
 
 const D = ctx.run('({ CONDITIONS, CHAPTERS, MAPS, BIOMES, BIOME_BY_LETTER, SOURCE_KINDS, MOLECULES, UNITS, STOCK_ATOMS, FOSSIL_MAP_SHOW })');
-// session 10d: the guards stronger than "middle" (tools/battle-check.js GROUPS far + equator; keep the two lists alike)
-const STRONG = ['gPhos', 'gDepths1', 'gH2s', 'gSmokers', 'gPeroxide', 'gCreatine', 'gDepths2', 'gEq1', 'gEq2', 'boss'];
+// the guards' tiers (tools/battle-check.js GROUPS; keep the lists alike); STRONG: the guards stronger than "middle"
+const TIER = {
+  near: ['gLime', 'gUp', 'gCold1', 'gChitin', 'gMud2', 'gAdren'],
+  middle: ['gNitro', 'gVitA', 'gReef', 'gCold2', 'gMud1', 'gDna', 'gPolyps'],
+  far: ['gPhos', 'gDepths1', 'gH2s', 'gSmokers', 'gPeroxide', 'gCreatine', 'gDepths2'],
+  equator: ['gEq1', 'gEq2', 'boss']
+};
+const tierOf = (id) => Object.keys(TIER).find((t) => TIER[t].includes(id)) || null;
+const STRONG = TIER.far.concat(TIER.equator);
+// session 10e: what the first days need (no fight but its own guard) and the tutorial's next steps (no strong guard)
+const FIRST = ['srcLime', 'bpGlycine', 'srcUp', 'srcVent'];
+const NEXT = ['bpDna', 'srcNitro'];
+// the kinds that must stay in their biome when shuffled
+const KEEP_BIOME = ['source', 'site', 'tidepool', 'dwelling'];
 
 for (const ch of Object.keys(D.CHAPTERS)) {
   const chapter = D.CHAPTERS[ch], m = D.MAPS[chapter.map], tag = 'chapter ' + ch + ' (' + chapter.map + ')';
@@ -51,9 +79,103 @@ for (const ch of Object.keys(D.CHAPTERS)) {
   const legend = m.legend || D.BIOME_BY_LETTER;   // session 11a: a map's own letters
   const biome = (x, y) => legend[letter(x, y)];
   const pass = (x, y) => !!biome(x, y) && !D.BIOMES[biome(x, y)].impassable;
+  const cheb = (a, c) => Math.max(Math.abs(a.x - c.x), Math.abs(a.y - c.y));
   for (let x = 0; x < m.w; x++) if (pass(x, 0) || pass(x, m.h - 1)) err(tag + ': the rim is open at column ' + x);
   for (let y = 0; y < m.h; y++) if (pass(0, y) || pass(m.w - 1, y)) err(tag + ': the rim is open at row ' + y);
+  for (const h of chapter.hunters || []) if (!D.UNITS[h.u]) err(tag + ': hunter ' + h.u + ' is not a creature');
+  for (const n of m.neutrals) for (const s of n.army.concat(n.alt || [])) if (!D.UNITS[s.u]) err(tag + ': neutral ' + n.id + ' has an unknown creature ' + s.u);
+  for (const o of m.objects.filter((o) => o.t === 'blueprint')) {
+    if (D.MOLECULES[o.mol]) continue;
+    if (+ch > 1) warnings.push(tag + ': blueprint ' + o.id + ' names a molecule not in the data yet (' + o.mol + '): it stays off the map');
+    else err(tag + ': blueprint ' + o.id + ' names no molecule (' + o.mol + ')');
+  }
 
+  // session 10e: the slots of the reshuffle, checked once for every seed they can give
+  if (m.shuffle) checkSlots(m, tag, { biome, pass, cheb });
+
+  // the layouts: the fixed one, then the seeds' (each through newGame for the three kingdoms)
+  const results = [];
+  const fixed = ctx.run(`placeMap(MAPS.${chapter.map}, 0, true)`);
+  results.push(checkLayout(m, chapter, tag + ' fixed', fixed, { biome, pass, cheb, warn: true }));
+  if (m.shuffle) for (let seed = 1; seed <= SEEDS; seed++) {
+    const lays = KINGDOMS.map((k) => ctx.run(`(() => { newGame({ kingdom: '${k}', difficulty: 'medium', chapter: ${ch}, seed: ${seed} });
+      return JSON.stringify({ objects: G.objects, neutrals: G.neutrals.filter((n) => !n.hunter).map((n) => ({ id: n.id, x: n.x, y: n.y, guards: n.guards, boss: n.boss })), bed: G.bed }); })()`));
+    if (lays.some((l) => l !== lays[0])) err(tag + ' seed ' + seed + ': the kingdoms got different layouts');
+    const g = JSON.parse(lays[0]);
+    // the neutrals' armies from the data (the placed copy has the kingdom's stacks)
+    const lay = { objects: g.objects, neutrals: g.neutrals.map((n) => Object.assign({}, m.neutrals.find((x) => x.id === n.id), { x: n.x, y: n.y })), bed: g.bed };
+    results.push(Object.assign(checkLayout(m, chapter, tag + ' seed ' + seed, lay, { biome, pass, cheb }), { seed }));
+  }
+  const seeds = results.filter((r) => r.seed);
+  const ways = new Set(seeds.map((r) => r.key));
+  if (m.shuffle && seeds.length > 20 && ways.size < seeds.length / 2) err(tag + ': only ' + ways.size + ' different layouts in ' + seeds.length + ' seeds');
+  const worst = seeds.slice().sort((a, b) => b.far - a.far || b.sum - a.sum)[0];
+  if (!quiet) {
+    console.log(tag + ': fixed layout and ' + seeds.length + ' seeds (' + ways.size + ' different layouts), × ' + KINGDOMS.length + ' kingdoms');
+    const fars = seeds.map((r) => r.far).sort((a, b) => a - b);
+    const opens = seeds.map((r) => r.open).sort((a, b) => a - b);
+    if (opens.length) console.log('  open sea round the capital (tiles reached without entering a zone): fixed ' + results[0].open + ', seeds min ' + opens[0] + ', median ' + opens[opens.length >> 1] + ', max ' + opens[opens.length - 1]);
+    if (fars.length) console.log('  steps to the farthest first days\' need: fixed ' + results[0].far + ', seeds min ' + fars[0] + ', median ' + fars[fars.length >> 1] + ', max ' + fars[fars.length - 1]);
+    const bedOk = seeds.filter((r) => r.bedMoved).length;
+    if (seeds.length) console.log('  the fossil bed away from its fixed spot in ' + bedOk + ' of ' + seeds.length + ' seeds');
+    const show = SHOW !== null ? results.find((r) => r.seed === SHOW) : worst || results[0];
+    if (show) {
+      console.log('  ' + (SHOW !== null ? 'seed ' + SHOW : worst ? 'the worst seed ' + worst.seed : 'the fixed layout') + ': ' + show.info);
+      printMap(m, show.tag, show.lay);
+    }
+  }
+}
+
+// the slots of the reshuffle: biomes, guards next to their objects, no tile in two groups nor on a fixed thing
+function checkSlots(m, tag, { biome, pass, cheb }) {
+  const byId = {}, guard = {}, owner = {};
+  for (const o of m.objects) byId[o.id] = o;
+  for (const n of m.neutrals) if (n.guards) guard[n.guards] = n;
+  const moved = new Set(), claim = (k, who) => { if (owner[k] && owner[k] !== who) err(tag + ': the tile ' + k + ' is in ' + owner[k] + ' and ' + who); else owner[k] = who; };
+  m.shuffle.forEach((g, gi) => {
+    const name = 'group ' + (gi + 1) + ' (' + g.ids.join(', ') + ')';
+    if (g.slots.length < g.ids.length) err(tag + ': ' + name + ' has fewer slots than things');
+    const tiers = new Set();
+    for (const id of g.ids) {
+      const o = byId[id];
+      if (!o) { err(tag + ': ' + name + ' names no object ' + id); continue; }
+      if (moved.has(id)) err(tag + ': ' + id + ' is in two groups');
+      moved.add(id);
+      const n = guard[id];
+      if (n) moved.add(n.id);
+      tiers.add(n ? tierOf(n.id) || n.id : 'free');
+      if (n && n.boss) err(tag + ': the Lair and its boss must not move (' + name + ')');
+      if (o.t === 'current' || o.t === 'whirlpool' || o.t === 'lair') err(tag + ': ' + id + ' must not move');
+      for (const s of g.slots) {
+        if (KEEP_BIOME.includes(o.t) && biome(s[0], s[1]) !== biome(o.x, o.y)) err(tag + ': ' + id + ' (' + biome(o.x, o.y) + ') has a slot ' + s[0] + ',' + s[1] + ' in ' + biome(s[0], s[1]));
+        if (n && s.length < 4) err(tag + ': ' + id + ' is guarded, its slot ' + s[0] + ',' + s[1] + ' has no guard tile');
+      }
+    }
+    if (tiers.size > 1) err(tag + ': ' + name + ' mixes guard tiers: ' + [...tiers].join(', '));
+    const mine = new Set();
+    for (const s of g.slots) {
+      const tiles = [[s[0], s[1]]].concat(s.length >= 4 ? [[s[2], s[3]]] : []);
+      if (s.length >= 4 && cheb({ x: s[0], y: s[1] }, { x: s[2], y: s[3] }) !== 1) err(tag + ': ' + name + ': the guard tile ' + s[2] + ',' + s[3] + ' is not next to ' + s[0] + ',' + s[1]);
+      for (const [x, y] of tiles) {
+        if (!pass(x, y)) err(tag + ': ' + name + ': a slot tile ' + x + ',' + y + ' is ' + (biome(x, y) || 'nothing'));
+        const k = x + ',' + y;
+        // a group of several things: its slots never share a tile, so any deal puts one thing a tile
+        if (g.ids.length > 1 && mine.has(k)) err(tag + ': ' + name + ': two slots share ' + k);
+        mine.add(k);
+        claim(k, name);
+      }
+    }
+  });
+  const fixedTiles = [['the capital', m.capital]].concat(m.objects.filter((o) => !moved.has(o.id)).map((o) => [o.id, o]),
+    m.neutrals.filter((n) => !moved.has(n.id)).map((n) => [n.id, n]), (m.hunterSpawns || []).map((h, i) => ['hunter spawn ' + (i + 1), h]),
+    (m.bedSlots || []).map(([x, y]) => ['a bed slot', { x, y }]));
+  for (const [who, p] of fixedTiles) { const k = p.x + ',' + p.y; if (owner[k]) err(tag + ': ' + who + ' stands on a slot of ' + owner[k] + ' (' + k + ')'); }
+  for (const [x, y] of m.bedSlots || []) if (!pass(x, y)) err(tag + ': a bed slot on rock at ' + x + ',' + y);
+}
+
+// one layout { objects, neutrals, bed } → { tag, lay, far, sum, key, info, bedMoved }; failures go to errors
+function checkLayout(m, chapter, tag, lay, { biome, pass, cheb, warn }) {
+  const objects = lay.objects, neutrals = lay.neutrals, bed = lay.bed;
   // one thing a tile, all on passable tiles
   const taken = {};
   const place = (what, x, y) => {
@@ -63,103 +185,123 @@ for (const ch of Object.keys(D.CHAPTERS)) {
   };
   place('the capital', m.capital.x, m.capital.y);
   const byId = {};
-  for (const o of m.objects) { place(o.id, o.x, o.y); if (byId[o.id]) err(tag + ': two objects ' + o.id); byId[o.id] = o; }
-  for (const n of m.neutrals) place(n.id, n.x, n.y);
+  for (const o of objects) { place(o.id, o.x, o.y); if (byId[o.id]) err(tag + ': two objects ' + o.id); byId[o.id] = o; }
+  for (const n of neutrals) place(n.id, n.x, n.y);
   for (const h of m.hunterSpawns || []) if (!pass(h.x, h.y)) err(tag + ': a hunter spawn on rock at ' + h.x + ',' + h.y);
 
   // reachability from the capital: plain, then with every neutral and guarded object in the way
-  const guarded = new Set(m.neutrals.filter((n) => n.guards).map((n) => n.guards));
-  const blocked = new Set(m.neutrals.map((n) => n.x + ',' + n.y)
-    .concat(m.objects.filter((o) => guarded.has(o.id)).map((o) => o.x + ',' + o.y)));
+  const guarded = new Set(neutrals.filter((n) => n.guards).map((n) => n.guards));
+  const blocked = new Set(neutrals.map((n) => n.x + ',' + n.y)
+    .concat(objects.filter((o) => guarded.has(o.id)).map((o) => o.x + ',' + o.y)));
   const jumps = {};
-  for (const o of m.objects) {
+  for (const o of objects) {
     if (o.t === 'current') jumps[o.x + ',' + o.y] = o.to;
     if (o.t === 'whirlpool') { const p = byId[o.pair]; if (p) jumps[o.x + ',' + o.y] = { x: p.x, y: p.y }; }
   }
-  // the tiles a path ends on and never passes: every object (sim/path.js blockedTiles; the capital is the start)
-  const objTile = new Set(m.objects.map((o) => o.x + ',' + o.y));
-  function flood(withNeutrals) {
-    const seen = new Set([m.capital.x + ',' + m.capital.y]), q = [[m.capital.x, m.capital.y]];
-    const shut = withNeutrals instanceof Set ? withNeutrals : withNeutrals ? blocked : null;
+  // the tiles a path ends on and never passes: every object (sim/path.js blockedTiles; the capital is the start);
+  // with `zones` also every tile of a neutral's zone (a move ends there, sim/path.js), a neutral's own tile shut
+  const objTile = new Set(objects.map((o) => o.x + ',' + o.y));
+  const zone = new Set();
+  for (const n of neutrals) for (const [dx, dy] of DIRS) zone.add((n.x + dx) + ',' + (n.y + dy));
+  const neutralTile = new Set(neutrals.map((n) => n.x + ',' + n.y));
+  function flood(withNeutrals, zones) {
+    const seen = new Map([[m.capital.x + ',' + m.capital.y, 0]]), q = [[m.capital.x, m.capital.y]];
+    const shut = withNeutrals instanceof Set ? withNeutrals : withNeutrals ? blocked : zones ? neutralTile : null;
     const ok = (x, y) => pass(x, y) && !(shut && shut.has(x + ',' + y));
+    const add = (nx, ny, d) => { const k = nx + ',' + ny; if (!seen.has(k) && ok(nx, ny)) { seen.set(k, d); q.push([nx, ny]); } };
     while (q.length) {
-      const [x, y] = q.shift(), out = [];
-      const k0 = x + ',' + y, j0 = jumps[k0];
+      const [x, y] = q.shift(), k0 = x + ',' + y, j0 = jumps[k0], d = seen.get(k0) + 1;
+      const home = x === m.capital.x && y === m.capital.y;
       // an object's tile: reached, but the way goes on only through a current's or a whirlpool's exit
-      if (objTile.has(k0) && !(x === m.capital.x && y === m.capital.y)) { if (j0) for (const [nx, ny] of [[j0.x, j0.y]]) { const k = nx + ',' + ny; if (!seen.has(k) && ok(nx, ny)) { seen.add(k); q.push([nx, ny]); } } continue; }
+      if (objTile.has(k0) && !home) { if (j0) add(j0.x, j0.y, d); continue; }
+      if (zones && zone.has(k0) && !home) continue;
       for (const [dx, dy] of DIRS) {
         if (dx && dy && (!pass(x + dx, y) || !pass(x, y + dy))) continue;
-        out.push([x + dx, y + dy]);
+        add(x + dx, y + dy, d);
       }
-      const j = jumps[x + ',' + y];
-      if (j) out.push([j.x, j.y]);
-      for (const [nx, ny] of out) {
-        const k = nx + ',' + ny;
-        if (!seen.has(k) && ok(nx, ny)) { seen.add(k); q.push([nx, ny]); }
-      }
+      if (j0) add(j0.x, j0.y, d);
     }
     return seen;
   }
   const reach = flood(false);
   for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (pass(x, y) && !reach.has(x + ',' + y)) err(tag + ': ' + x + ',' + y + ' (' + biome(x, y) + ') cannot be reached from the capital');
   // a neutral is fought from a free tile next to it that a path reaches
-  for (const n of m.neutrals) {
-    let free = false;
-    for (const [dx, dy] of DIRS) { const k = (n.x + dx) + ',' + (n.y + dy); if (reach.has(k) && !objTile.has(k) && !m.neutrals.some((o) => o.x === n.x + dx && o.y === n.y + dy)) free = true; }
-    if (!free) err(tag + ': neutral ' + n.id + ' has no free tile next to it that a path reaches');
+  const freeNext = (n, set) => DIRS.some(([dx, dy]) => { const k = (n.x + dx) + ',' + (n.y + dy); return set.has(k) && !objTile.has(k) && !neutralTile.has(k); });
+  for (const n of neutrals) if (!freeNext(n, reach)) err(tag + ': neutral ' + n.id + ' has no free tile next to it that a path reaches');
+  if (warn) {
+    const reachN = flood(true);
+    const shut = objects.filter((o) => !guarded.has(o.id) && !reachN.has(o.x + ',' + o.y)).map((o) => o.id);
+    if (shut.length) warnings.push(tag + ': behind neutrals at the start: ' + shut.join(', '));
   }
-  const reachN = flood(true);
-  const shut = m.objects.filter((o) => !guarded.has(o.id) && !reachN.has(o.x + ',' + o.y)).map((o) => o.id);
-  if (shut.length) warnings.push(tag + ': behind neutrals at the start: ' + shut.join(', '));
+
+  // the zones of the strong guards (and their objects) shut: what may be fought on the way is only near or middle
+  const strong = new Set(neutralTile);
+  for (const n of neutrals) if (STRONG.includes(n.id)) for (const [dx, dy] of DIRS) strong.add((n.x + dx) + ',' + (n.y + dy));
+  for (const o of objects) { const g = neutrals.find((n) => n.guards === o.id); if (g && STRONG.includes(g.id)) strong.add(o.x + ',' + o.y); }
+  const reachS = flood(strong);
+
+  // session 10e: the first days' needs without another guard's zone on the way; the next steps past no strong guard
+  const reachZ = flood(false, true);
+  let far = 0, sum = 0;
+  const steps = (id, set) => {
+    const o = byId[id];
+    if (!o) return null;
+    const g = neutrals.find((n) => n.guards === id);
+    if (!g) return set.has(o.x + ',' + o.y) ? set.get(o.x + ',' + o.y) : null;
+    let best = null;
+    for (const [dx, dy] of DIRS) {
+      const k = (g.x + dx) + ',' + (g.y + dy);
+      if (set.has(k) && !objTile.has(k) && !neutralTile.has(k) && (best === null || set.get(k) < best)) best = set.get(k);
+    }
+    return best;
+  };
+  for (const id of FIRST) {
+    if (!byId[id]) continue;
+    const s = steps(id, reachZ);
+    if (s === null) err(tag + ': ' + id + ' (a first days\' need) cannot be reached without entering another guard\'s zone');
+    else { far = Math.max(far, s); sum += s; }
+  }
+  for (const id of NEXT) if (byId[id] && steps(id, reachS) === null) err(tag + ': ' + id + ' cannot be reached without passing a strong guard');
 
   // session 10d: the fossil bed and the fossils that uncover its map, reachable past the near and middle guards
-  if (m.bed) {
-    const b = m.bed, k = b.x + ',' + b.y, cheb = (a, c) => Math.max(Math.abs(a.x - c.x), Math.abs(a.y - c.y));
-    if (!pass(b.x, b.y)) err(tag + ': the fossil bed stands on ' + (biome(b.x, b.y) || 'nothing') + ' at ' + k);
+  let bedInfo = '';
+  if (bed) {
+    const k = bed.x + ',' + bed.y;
+    if (!pass(bed.x, bed.y)) err(tag + ': the fossil bed stands on ' + (biome(bed.x, bed.y) || 'nothing') + ' at ' + k);
     if (taken[k]) err(tag + ': the fossil bed and ' + taken[k] + ' share ' + k);
-    for (const n of m.neutrals) if (cheb(n, b) <= 1) err(tag + ': the fossil bed is in the zone of ' + n.id);
-    const strong = new Set(m.neutrals.map((n) => n.x + ',' + n.y));
-    for (const n of m.neutrals) if (STRONG.includes(n.id)) for (const [dx, dy] of DIRS) strong.add((n.x + dx) + ',' + (n.y + dy));
-    for (const o of m.objects) { const g = m.neutrals.find((n) => n.guards === o.id); if (g && STRONG.includes(g.id)) strong.add(o.x + ',' + o.y); }
-    const reachS = flood(strong);
+    for (const n of neutrals) if (cheb(n, bed) <= 1) err(tag + ': the fossil bed is in the zone of ' + n.id);
     if (!reachS.has(k)) err(tag + ': the fossil bed at ' + k + ' cannot be reached without passing a far guard');
-    const fos = m.objects.filter((o) => o.t === 'fossil'), ok = fos.filter((o) => reachS.has(o.x + ',' + o.y));
+    const fos = objects.filter((o) => o.t === 'fossil'), ok = fos.filter((o) => reachS.has(o.x + ',' + o.y));
     if (ok.length < D.FOSSIL_MAP_SHOW) err(tag + ': only ' + ok.length + ' of ' + fos.length + ' fossils can be reached without a far guard (' + D.FOSSIL_MAP_SHOW + ' needed for the fossil map)');
-    if (!quiet) console.log(tag + ': the fossil bed at ' + k + ' (' + biome(b.x, b.y) + '); fossils reached past near and middle guards: ' + ok.map((o) => o.id).join(', ') + ' of ' + fos.length);
+    bedInfo = '; the fossil bed at ' + k + ' (' + biome(bed.x, bed.y) + '), fossils past near and middle guards ' + ok.length + ' of ' + fos.length;
   }
 
   // currents, whirlpools
-  for (const o of m.objects) {
+  for (const o of objects) {
     if (o.t === 'current' && (!o.to || !pass(o.to.x, o.to.y))) err(tag + ': current ' + o.id + ' leads to rock');
     if (o.t === 'whirlpool' && (!byId[o.pair] || byId[o.pair].pair !== o.id)) err(tag + ': whirlpool ' + o.id + ' has no pair that names it back');
   }
 
   // sites, sources, blueprints
-  const siteBiomes = new Set(m.objects.filter((o) => o.t === 'site').map((o) => biome(o.x, o.y)));
+  const siteBiomes = new Set(objects.filter((o) => o.t === 'site').map((o) => biome(o.x, o.y)));
   const onMap = new Set(m.rows.flatMap((r, y) => [...r].map((c, x) => biome(x, y))));
   for (const b of Object.keys(D.BIOMES)) if (!D.BIOMES[b].impassable && !D.BIOMES[b].noSite && onMap.has(b) && !siteBiomes.has(b)) err(tag + ': no settlement site in ' + b);
   const srcAtoms = {};
-  for (const o of m.objects.filter((o) => o.t === 'source')) {
+  for (const o of objects.filter((o) => o.t === 'source')) {
     const k = D.SOURCE_KINDS[o.kind];
     if (!k) { err(tag + ': source ' + o.id + ' of an unknown kind ' + o.kind); continue; }
     (srcAtoms[k.atom] = srcAtoms[k.atom] || []).push(o);
   }
   for (const a of D.STOCK_ATOMS) if (!srcAtoms[a]) err(tag + ': no source of ' + a);
-  const cheb = (o) => Math.max(Math.abs(o.x - m.capital.x), Math.abs(o.y - m.capital.y));
-  if (srcAtoms.C && !srcAtoms.C.some((o) => cheb(o) <= NEAR_C)) err(tag + ': no C source within ' + NEAR_C + ' tiles of the capital');
-  for (const o of m.objects.filter((o) => o.t === 'blueprint')) {
-    if (D.MOLECULES[o.mol]) continue;
-    if (+ch > 1) warnings.push(tag + ': blueprint ' + o.id + ' names a molecule not in the data yet (' + o.mol + '): it stays off the map');
-    else err(tag + ': blueprint ' + o.id + ' names no molecule (' + o.mol + ')');
-  }
-
+  if (srcAtoms.C && !srcAtoms.C.some((o) => cheb(o, m.capital) <= NEAR_C)) err(tag + ': no C source within ' + NEAR_C + ' tiles of the capital');
+  
   // session 11a: the two realms (spec/chapter2.md › 5.1, 8)
   const realms = Object.keys(D.CONDITIONS).filter((c) => D.CONDITIONS[c].realm && [...onMap].some((b) => D.BIOMES[b].cond.includes(c)));
   if (realms.length) {
     const realmOf = (b) => D.BIOMES[b].cond.filter((c) => D.CONDITIONS[c].realm);
     const inRealm = (x, y, r) => pass(x, y) && (realmOf(biome(x, y)).length === 0 || realmOf(biome(x, y)).includes(r));
     const narrow = (x, y) => pass(x, y) && D.BIOMES[biome(x, y)].noSite;
-    for (const [what, list] of [['object', m.objects], ['neutral', m.neutrals], ['capital', [Object.assign({ id: 'the capital' }, m.capital)]]]) {
+    for (const [what, list] of [['object', objects], ['neutral', neutrals], ['capital', [Object.assign({ id: 'the capital' }, m.capital)]]]) {
       for (const o of list) if (narrow(o.x, o.y)) err(tag + ': ' + what + ' ' + o.id + ' stands on the ' + biome(o.x, o.y) + ' at ' + o.x + ',' + o.y + ' (it would close the road)');
     }
     const floodRealm = (r) => {
@@ -181,45 +323,47 @@ for (const ch of Object.keys(D.CHAPTERS)) {
       let total = 0, miss = [];
       for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (inRealm(x, y, r)) { total++; if (!reachR[r].has(x + ',' + y)) miss.push(x + ',' + y); }
       if (miss.length) err(tag + ': the realm ' + r + ' is not one area: ' + miss.length + ' of its ' + total + ' tiles cannot be reached from the capital (' + miss.slice(0, 6).join(' ') + ')');
-      if (!quiet) console.log(tag + ': realm ' + r + ' — ' + total + ' tiles, one area from the capital');
+      if (!quiet && warn) console.log(tag + ': realm ' + r + ' — ' + total + ' tiles, one area from the capital');
     }
     // every guard can be fought by the realm of what it guards
-    for (const n of m.neutrals) {
+    for (const n of neutrals) {
       const o = n.guards && byId[n.guards], rs = o ? realmOf(biome(o.x, o.y)) : [];
       const need = rs.length ? rs : realms;
       const ok = need.some((r) => DIRS.some(([dx, dy]) => {
         const x = n.x + dx, y = n.y + dy, k = x + ',' + y;
-        return reachR[r].has(k) && !objTile.has(k) && !m.neutrals.some((q) => q.x === x && q.y === y);
+        return reachR[r].has(k) && !objTile.has(k) && !neutrals.some((q) => q.x === x && q.y === y);
       }));
       if (!ok) err(tag + ': neutral ' + n.id + ' has no free tile next to it that the ' + need.join(' or ') + ' realm reaches');
     }
   }
 
   // guards
-  for (const n of m.neutrals) {
-    for (const s of n.army.concat(n.alt || [])) if (!D.UNITS[s.u]) err(tag + ': neutral ' + n.id + ' has an unknown creature ' + s.u);
+  for (const n of neutrals) {
     if (!n.guards) continue;
     const o = byId[n.guards];
     if (!o) { err(tag + ': neutral ' + n.id + ' guards nothing (' + n.guards + ')'); continue; }
-    if (Math.max(Math.abs(o.x - n.x), Math.abs(o.y - n.y)) !== 1) err(tag + ': neutral ' + n.id + ' does not stand next to ' + o.id);
+    if (cheb(o, n) !== 1) err(tag + ': neutral ' + n.id + ' does not stand next to ' + o.id);
   }
-  const lair = m.objects.find((o) => o.t === 'lair');
+  const lair = objects.find((o) => o.t === 'lair');
   if (!lair) err(tag + ': no Lair');
-  else if (!m.neutrals.some((n) => n.guards === lair.id && n.army.some((s) => s.u === chapter.boss))) err(tag + ': the Lair is not guarded by the boss ' + chapter.boss);
-  for (const h of chapter.hunters || []) if (!D.UNITS[h.u]) err(tag + ': hunter ' + h.u + ' is not a creature');
+  else if (!neutrals.some((n) => n.guards === lair.id && n.army.some((s) => s.u === chapter.boss))) err(tag + ': the Lair is not guarded by the boss ' + chapter.boss);
 
-  if (!quiet) printMap(m, tag, byId);
+  const key = objects.map((o) => o.x + ',' + o.y).join(' ') + (bed ? ' ' + bed.x + ',' + bed.y : '');
+  const info = 'steps to the farthest first days\' need ' + far + ' (all four ' + sum + ')' + bedInfo;
+  // the open sea round the capital: the tiles reached without entering any zone
+  const open = [...reachZ.keys()].filter((k) => !zone.has(k) && !objTile.has(k)).length;
+  return { tag, lay, far, sum, key, open, info: info + '; open sea round the capital ' + open + ' tiles', bedMoved: !!(bed && m.bed && (bed.x !== m.bed.x || bed.y !== m.bed.y)) };
 }
 
 // the map as letters, with the capital (@), objects (s source, b blueprint, * site, L lair, ~ current, o whirlpool,
 // + snow/fossil/spring) and neutrals (N) over the biome letters
-function printMap(m, tag, byId) {
+function printMap(m, tag, lay) {
   const SYM = { source: 's', blueprint: 'b', site: '*', lair: 'L', current: '~', whirlpool: 'o', snow: '+', humus: '+', fossil: '+', spring: '+', carcass: 'c', dwelling: 'd', tidepool: 't', lookout: 'k' };
   const grid = m.rows.map((r) => r.split(''));
-  for (const o of Object.values(byId)) grid[o.y][o.x] = SYM[o.t] || '?';
-  for (const n of m.neutrals) grid[n.y][n.x] = 'N';
+  for (const o of lay.objects) grid[o.y][o.x] = SYM[o.t] || '?';
+  for (const n of lay.neutrals) grid[n.y][n.x] = 'N';
   grid[m.capital.y][m.capital.x] = '@';
-  if (m.bed) grid[m.bed.y][m.bed.x] = 'X';
+  if (lay.bed) grid[lay.bed.y][lay.bed.x] = 'X';
   console.log(tag + ' ' + m.w + '×' + m.h + '   @ capital  N neutral  s source  b blueprint  * site  L lair  ~ current  o whirlpool  + snow/fossil/spring  c carcass  d dwelling  t tide pool  X the hidden fossil bed');
   console.log('    ' + Array.from({ length: m.w }, (_, x) => x % 10).join(''));
   grid.forEach((r, y) => console.log(String(y).padStart(3) + ' ' + r.join('')));
@@ -227,7 +371,9 @@ function printMap(m, tag, byId) {
 
 for (const w of warnings) console.log('warning: ' + w);
 if (errors.length) {
-  for (const e of errors) console.log('FAIL: ' + e);
+  const shown = errors.slice(0, 60);
+  for (const e of shown) console.log('FAIL: ' + e);
+  if (errors.length > shown.length) console.log('… and ' + (errors.length - shown.length) + ' more');
   console.log('map-check: ' + errors.length + ' problem(s)');
   process.exit(1);
 }

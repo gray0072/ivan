@@ -977,4 +977,18 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   }
   await phone(873, 393);
   await ev(`(() => { if (G) Play.toStart(); Progress.put({ v: 1, chapters: {}, atlas: {} }); Settings.set('hints', true); return true; })()`);
+
+  // session 10e (m10e-*): the reshuffle — the whole map seen from afar (revealed, the fossil bed marked) for the fixed
+  // layout and two seeds (161 is map-check's worst: the farthest first days' need), and the start screen's line "A new map
+  // every game" in Swedish (English and Russian: start-en, start-ru)
+  await ev(`Settings.set('hints', false); true`);
+  for (const [name, opts] of [['fixed', '{ fixedMap: true }'], ['seed1', '{ seed: 1 }'], ['seed161', '{ seed: 161 }']]) {
+    await ev(`(() => { I18N.set('en'); Play.newGame('arthropods', 'medium', 1, ${opts}); UI.closeAll(); Cheats.revealMap(); showBed(); UI.closeAll(); UI.clearToasts();
+      Camera.zoom = 0.3; Camera.clamp(); Render.reset(); HUD.update(); return true; })()`);
+    await sleep(300);
+    await snap('m10e-map-' + name);
+  }
+  await ev(`(() => { I18N.set('sv'); Play.toStart(); return true; })()`);
+  await snap('m10e-start-sv');
+  await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
 };

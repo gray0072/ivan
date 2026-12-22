@@ -152,6 +152,7 @@ const TEXT_RU = {
   "Explorer": "Исследователь", // context: difficulty (the easiest), a name a child likes
   "Scientist": "Учёный", // context: difficulty (the middle one)
   "Expert": "Знаток", // context: difficulty (the hardest)
+  "A new map every game.": "В каждой игре новая карта.",
   "{days} days before the {cat}, life in {k} biomes needed.": "Катастрофа ({cat}) — через {days} день, жизнь нужна в {k} биомах.|Катастрофа ({cat}) — через {days} дня, жизнь нужна в {k} биомах.|Катастрофа ({cat}) — через {days} дней, жизнь нужна в {k} биомах.",
 
   // ── HUD ──

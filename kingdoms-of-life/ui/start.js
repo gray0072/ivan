@@ -2,7 +2,7 @@
 
 // Kingdoms of Life — the start screen (spec/tech.md › Difficulty, docs/mobile.md): the language switcher at the top
 // (EN · RU · SV, SV greyed until Swedish comes) and the Sound On / Off switch at the top right, the title, the choice of a kingdom (Arthropods, Sea Dwellers or Microworld, with their trait), the difficulty
-// (Easy / Medium / Hard, remembered, with what it means in this chapter), New game and — when a game is saved —
+// (Easy / Medium / Hard, remembered, with what it means in this chapter, and session 10e's line "A new map every game"), New game and — when a game is saved —
 // Continue, and the Earth screen's button. Space / Enter press the visible start button (Continue when there is one). A new game over a saved one
 // asks first. On a phone the start button turns fullscreen on. Used by game.js (Start.show / hide).
 
@@ -37,7 +37,9 @@ const Start = (() => {
     // the difficulty
     $('diffPick').innerHTML = DIFFICULTIES.map((d) => '<button data-d="' + d + '" aria-pressed="' + (d === difficulty) + '">' + trIn('difficulty', d[0].toUpperCase() + d.slice(1)) + '</button>').join('');
     const ch = CHAPTERS[1];
-    $('diffNote').innerHTML = tr('{days} days before the {cat}, life in {k} biomes needed.', { days: ch.cat.days[difficulty], cat: tr(ch.cat.name).toLowerCase(), k: ch.K[difficulty] });
+    $('diffNote').innerHTML = tr('{days} days before the {cat}, life in {k} biomes needed.', { days: ch.cat.days[difficulty], cat: tr(ch.cat.name).toLowerCase(), k: ch.K[difficulty] }) +
+      // session 10e: each new game deals the map's things anew (sim/mapgen.js)
+      ' ' + tr('A new map every game.');
     const has = Save.has();
     $('contBtn').hidden = !has;
     $('newBtn').classList.toggle('primary', !has);

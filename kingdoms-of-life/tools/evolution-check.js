@@ -383,6 +383,9 @@ function TIDE() { return run('TIDE_BONUS'); }
 // ── a careful player, weeks 1–6 on Medium ──
 // The Leader walks for real (sim/leader.js moveStep); the day: assemble, build, hire, evolve; the map: one goal at a
 // time from GOALS (a guard to beat, a tile to reach); hunters: fought when the estimate wins every try, else avoided.
+// Session 10e: its GOALS are a fixed route made for the hand-made layout, so it plays that one (`fixedMap`); the
+// reshuffled maps are played by tools/bot.js (on sea seed 1's own map this script met the first hunter at the
+// Limestone Rock on day 11 and lost: the hunter's way was the same as on the fixed map, the script's timing was not).
 const CAREFUL = `(() => {
   const col = capital(), L = () => selLeader(), log = [];
   const S = { hunterLosses: 0, hunterWins: 0, otherLosses: 0, settled: 0, lost: 0, sourcesLost: 0, raidsWon: 0 };
@@ -526,7 +529,7 @@ for (const kingdom of ['arthropods', 'sea', 'micro']) {
   const rows = [];
   for (let seed = 1; seed <= SEEDS; seed++) {
     const c2 = load();
-    c2.run(`var DEBUG = ${process.argv.includes("--debug")}, MAP_GUARDS = {}; for (const n of MAPS.ch1.neutrals) if (n.guards) MAP_GUARDS[n.id] = n.guards; newGame({ kingdom: '${kingdom}', difficulty: 'medium', seed: ${seed} })`);
+    c2.run(`var DEBUG = ${process.argv.includes("--debug")}, MAP_GUARDS = {}; for (const n of MAPS.ch1.neutrals) if (n.guards) MAP_GUARDS[n.id] = n.guards; newGame({ kingdom: '${kingdom}', difficulty: 'medium', seed: ${seed}, fixedMap: true })`);
     const S = c2.run(CAREFUL);
     rows.push(S);
     say(`${kingdom} seed ${seed}: hunters beaten ${S.hunterWins}, lost to hunters ${S.hunterLosses}, settlements ${S.settlements} (lost ${S.lost}, raids beaten ${S.raidsWon}), sources lost ${S.sourcesLost}, army ${S.army}, goal ${S.goal}, hunters left: ${S.hunters || '-'}`);

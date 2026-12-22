@@ -156,6 +156,7 @@ const TEXT_SV = {
   "Explorer": "Upptäckare", // context: difficulty (the easiest), a name a child likes
   "Scientist": "Forskare", // context: difficulty (the middle one)
   "Expert": "Expert", // context: difficulty (the hardest)
+  "A new map every game.": "En ny karta varje spel.",
   "{days} days before the {cat}, life in {k} biomes needed.": "{days} dag kvar till {cat}, liv behövs i {k} biom.|{days} dagar kvar till {cat}, liv behövs i {k} biom.",
 
   // ── HUD ──

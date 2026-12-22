@@ -84,49 +84,49 @@ Written by `node kingdoms-of-life/tools/battle-check.js --md`: the starting army
 
 ## The bot: chapter 1 to its end
 
-Written by `node kingdoms-of-life/tools/bot.js --md` (24 seeds a row). good: a careful child who knows the rules (one Leader; skills, the Upwelling early, currents, a margin of settlers for the guard's battle, keeps away from hunters); decent: the plan of a thinking child (near guards, the chain, then the next biome that stays: open the variant that lives there, hire, settle); lazy: the same without evolving; passive: never settles nor evolves. `biomes / K`: the biomes where life survived, and how many the difficulty needs. Battles are a game's average, the last column the two most common outcomes.
+Written by `node kingdoms-of-life/tools/bot.js --md` (24 seeds a row). Each seed plays its own map (session 10e). good: a careful child who knows the rules and reads the map (one Leader; skills, the Upwelling early, currents, a margin of settlers for the guard's battle, keeps away from hunters); decent: the plan of a thinking child (near guards, the chain, then the next biome that stays: open the variant that lives there, hire, settle); lazy: the same without evolving; passive: never settles nor evolves. `biomes / K`: the biomes where life survived, and how many the difficulty needs. Battles are a game's average, the last column the two most common outcomes.
 
 | profile | kingdom | difficulty | win | stars | biomes / K | first DNA day | settled (lost to hunters) | battles won / lost | the catastrophe left life in |
 |---|---|---|---|---|---|---|---|---|---|
-| good | arthropods | easy | 100 % | 3 | 3 / 2 | 4 | 3 (0) | 8 / 0 | cold+depths+smokers ×24 |
-| good | arthropods | medium | 75 % | 1.5 | 2.8 / 3 | 8 | 2.8 (0) | 8.1 / 0 | cold+depths+smokers ×18, cold+depths ×5 |
-| good | arthropods | hard | 21 % | 0.4 | 2.2 / 3 | 8 | 2.2 (0) | 8.1 / 0 | cold+depths ×18, cold+depths+smokers ×4 |
-| good | sea | easy | 100 % | 3 | 3 / 2 | 4 | 3 (0) | 8 / 0 | cold+depths+smokers ×20, cold+smokers+depths ×4 |
-| good | sea | medium | 63 % | 1.3 | 2.6 / 3 | 7 | 2.6 (0) | 9 / 0.2 | cold+depths+smokers ×12, cold+depths ×9 |
-| good | sea | hard | 42 % | 0.8 | 2.4 / 3 | 7 | 2.4 (0) | 8.9 / 0.1 | cold+depths ×13, cold+depths+smokers ×10 |
-| good | micro | easy | 100 % | 3 | 3 / 2 | 4 | 3 (0) | 8 / 0 | cold+depths+smokers ×23, cold+smokers+depths ×1 |
-| good | micro | medium | 67 % | 1.2 | 2.8 / 3 | 8 | 2.8 (0) | 9.1 / 0.1 | cold+depths+smokers ×13, cold+depths ×6 |
-| good | micro | hard | 42 % | 0.5 | 2.4 / 3 | 8 | 2.6 (0.2) | 8 / 0.1 | cold+depths ×11, cold+depths+smokers ×8 |
-| decent | arthropods | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 8.4 / 0 | cold+depths+smokers ×15, cold+depths+mud ×9 |
-| decent | arthropods | medium | 21 % | 0.2 | 1.9 / 3 | 7 | 2.4 (0) | 8.6 / 0.2 | cold+depths ×8, cold ×7 |
-| decent | arthropods | hard | 4 % | 0 | 1.8 / 3 | 7 | 2.2 (0.2) | 8.2 / 0.2 | cold ×7, cold+smokers ×6 |
-| decent | sea | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 8 / 0 | cold+depths+smokers ×24 |
-| decent | sea | medium | 71 % | 0.8 | 2.8 / 3 | 7 | 2.8 (0) | 8.4 / 0.1 | cold+depths+smokers ×12, cold+depths ×7 |
-| decent | sea | hard | 17 % | 0.2 | 1.9 / 3 | 7 | 2.2 (0.2) | 8.2 / 0.3 | cold+depths ×9, cold ×7 |
-| decent | micro | easy | 100 % | 2 | 3 / 2 | 4 | 3.1 (0) | 8.9 / 0.3 | depths+cold+smokers ×14, cold+depths+smokers ×6 |
-| decent | micro | medium | 21 % | 0.2 | 2.2 / 3 | 7 | 2.7 (0.4) | 8.5 / 0.1 | cold+depths ×17, cold+depths+smokers ×5 |
-| decent | micro | hard | 8 % | 0.1 | 1.7 / 3 | 7 | 2.4 (0.7) | 8.2 / 0 | cold+depths ×13, cold ×9 |
-| lazy | arthropods | easy | 0 % | 0 | 0 / 2 | 4 | 0 (0) | 5 / 0 | none ×24 |
-| lazy | arthropods | medium | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 5 / 0 | none ×24 |
-| lazy | arthropods | hard | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 5 / 0 | none ×24 |
-| lazy | sea | easy | 0 % | 0 | 1 / 2 | 4 | 1 (0) | 7 / 0 | depths ×24 |
-| lazy | sea | medium | 0 % | 0 | 0.9 / 3 | 7 | 1 (0) | 6.6 / 0.1 | depths ×22, none ×2 |
-| lazy | sea | hard | 0 % | 0 | 0.8 / 3 | 7 | 1 (0.2) | 6.6 / 0.2 | depths ×18, none ×6 |
-| lazy | micro | easy | 0 % | 0 | 0 / 2 | 4 | 0 (0) | 5 / 0 | none ×24 |
-| lazy | micro | medium | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 5 / 0 | none ×24 |
-| lazy | micro | hard | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 5 / 0 | none ×24 |
-| passive | arthropods | easy | 0 % | 0 | 0 / 2 | 5 | 0 (0) | 4 / 0 | none ×24 |
-| passive | arthropods | medium | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4 / 0 | none ×24 |
-| passive | arthropods | hard | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4 / 0 | none ×24 |
-| passive | sea | easy | 0 % | 0 | 0 / 2 | 5 | 0 (0) | 4 / 0 | none ×24 |
-| passive | sea | medium | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4 / 0.1 | none ×24 |
-| passive | sea | hard | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4 / 0 | none ×24 |
-| passive | micro | easy | 0 % | 0 | 0 / 2 | 5 | 0 (0) | 4 / 0 | none ×24 |
-| passive | micro | medium | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4 / 0 | none ×24 |
-| passive | micro | hard | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4 / 0 | none ×24 |
+| good | arthropods | easy | 100 % | 2.6 | 3 / 2 | 4.3 | 3 (0) | 7.5 / 0 | cold+depths+smokers ×23, cold+depths+mud ×1 |
+| good | arthropods | medium | 75 % | 1.5 | 2.9 / 3 | 7.4 | 3 (0.1) | 7.4 / 0 | cold+depths+smokers ×14, cold+depths ×6 |
+| good | arthropods | hard | 38 % | 0.7 | 2.4 / 3 | 7.5 | 2.8 (0.3) | 7.3 / 0 | cold+depths ×13, cold+depths+smokers ×5 |
+| good | sea | easy | 100 % | 2.6 | 3 / 2 | 4 | 3 (0) | 7.1 / 0 | cold+depths+smokers ×23, cold+depths ×1 |
+| good | sea | medium | 58 % | 1 | 2.5 / 3 | 7 | 2.6 (0) | 7.9 / 0 | cold+depths+smokers ×14, cold+depths ×9 |
+| good | sea | hard | 58 % | 1 | 2.6 / 3 | 7.2 | 2.6 (0) | 8 / 0 | cold+depths+smokers ×13, cold+depths ×10 |
+| good | micro | easy | 100 % | 2.6 | 3 / 2 | 4.3 | 3 (0) | 7.2 / 0 | cold+depths+smokers ×21, cold+depths+mud ×2 |
+| good | micro | medium | 50 % | 0.8 | 2.5 / 3 | 7.4 | 2.7 (0.1) | 7.8 / 0 | cold+depths+smokers ×11, cold+depths ×11 |
+| good | micro | hard | 42 % | 0.6 | 2.3 / 3 | 7.5 | 2.6 (0.3) | 7.4 / 0 | cold+depths ×10, cold+depths+smokers ×9 |
+| decent | arthropods | easy | 100 % | 2 | 3 / 2 | 4.2 | 3 (0) | 8.3 / 0 | cold+depths+smokers ×18, cold+depths+mud ×6 |
+| decent | arthropods | medium | 33 % | 0.4 | 2.3 / 3 | 8.8 | 2.5 (0.1) | 8.8 / 0.3 | cold+depths ×14, cold+depths+smokers ×3 |
+| decent | arthropods | hard | 25 % | 0.3 | 2.2 / 3 | 9.2 | 2.3 (0) | 8.8 / 0 | cold+depths ×13, cold+depths+mud ×4 |
+| decent | sea | easy | 100 % | 2 | 3 / 2 | 4.1 | 3 (0) | 8 / 0.1 | cold+depths+smokers ×20, cold+smokers+depths ×3 |
+| decent | sea | medium | 46 % | 0.5 | 2.5 / 3 | 8.2 | 2.8 (0.2) | 8.6 / 0 | cold+depths ×11, cold+depths+smokers ×8 |
+| decent | sea | hard | 17 % | 0.2 | 2.1 / 3 | 11 | 2.3 (0.2) | 7.9 / 0.2 | cold+depths ×11, cold+smokers ×8 |
+| decent | micro | easy | 100 % | 2 | 3 / 2 | 4.2 | 3.1 (0) | 8.3 / 0 | cold+depths+smokers ×23, cold+depths+mud ×1 |
+| decent | micro | medium | 29 % | 0.3 | 2.3 / 3 | 8.5 | 2.4 (0.1) | 8.6 / 0.3 | cold+depths ×16, cold+depths+smokers ×6 |
+| decent | micro | hard | 13 % | 0.1 | 2.1 / 3 | 9 | 2.3 (0.1) | 8.4 / 0 | cold+depths ×19, cold+depths+smokers ×3 |
+| lazy | arthropods | easy | 0 % | 0 | 0 / 2 | 4.2 | 0 (0) | 4.7 / 0 | none ×24 |
+| lazy | arthropods | medium | 0 % | 0 | 0 / 3 | 8.8 | 0 (0) | 4.6 / 0 | none ×24 |
+| lazy | arthropods | hard | 0 % | 0 | 0 / 3 | 9.2 | 0 (0) | 4.9 / 0 | none ×24 |
+| lazy | sea | easy | 0 % | 0 | 1 / 2 | 4.1 | 1 (0) | 6.6 / 0.1 | depths ×24 |
+| lazy | sea | medium | 0 % | 0 | 0.8 / 3 | 8.2 | 1 (0) | 6 / 0 | depths ×20, none ×4 |
+| lazy | sea | hard | 0 % | 0 | 1 / 3 | 10.4 | 1 (0) | 6 / 0.1 | depths ×23, none ×1 |
+| lazy | micro | easy | 0 % | 0 | 0 / 2 | 4.2 | 0 (0) | 4.8 / 0 | none ×24 |
+| lazy | micro | medium | 0 % | 0 | 0 / 3 | 8.5 | 0 (0) | 4.7 / 0.1 | none ×24 |
+| lazy | micro | hard | 0 % | 0 | 0 / 3 | 9 | 0 (0) | 5 / 0 | none ×24 |
+| passive | arthropods | easy | 0 % | 0 | 0 / 2 | 5 | 0 (0) | 3.8 / 0 | none ×24 |
+| passive | arthropods | medium | 0 % | 0 | 0 / 3 | 8.8 | 0 (0) | 3.8 / 0.1 | none ×24 |
+| passive | arthropods | hard | 0 % | 0 | 0 / 3 | 9.2 | 0 (0) | 3.8 / 0 | none ×24 |
+| passive | sea | easy | 0 % | 0 | 0 / 2 | 5 | 0 (0) | 3.8 / 0 | none ×24 |
+| passive | sea | medium | 0 % | 0 | 0 / 3 | 8.2 | 0 (0) | 3.8 / 0.1 | none ×24 |
+| passive | sea | hard | 0 % | 0 | 0 / 3 | 8.3 | 0 (0) | 3.8 / 0.1 | none ×24 |
+| passive | micro | easy | 0 % | 0 | 0 / 2 | 5 | 0 (0) | 3.8 / 0 | none ×24 |
+| passive | micro | medium | 0 % | 0 | 0 / 3 | 8.5 | 0 (0) | 3.8 / 0.1 | none ×24 |
+| passive | micro | hard | 0 % | 0 | 0 / 3 | 8.6 | 0 (0) | 3.7 / 0 | none ×24 |
 
-- Out of its range: good sea medium: win 63 % (the goal: 65 %–90 %)
-- Out of its range: decent sea medium: win 71 % (the goal: 20 %–50 %)
+- Out of its range: good sea medium: win 58 % (the goal: 65 %–90 %)
+- Out of its range: good micro medium: win 50 % (the goal: 65 %–90 %)
 
 <!-- bot end -->
 
@@ -258,6 +258,27 @@ With 4 sea scorpions the hunter is "equal" (ratio 0.98, was 1.23 "stronger") for
 Where it landed (the table above, seeds 1–24): good Medium 92 / 58 / 79 % (Arthropods / Sea / Microworld), Hard 46 / 50 / 58 %, Easy 100 %; decent Medium 21 / 71 / 21 %; lazy and passive 0 %. The Arthropods' and the Microworld's rows did not move with the second step (a Sea-only change). On 96 seeds the good Sea Dwellers win 70 % of Medium and 54 % of Hard; seeds 1–24 are an unlucky quarter for them (50 % before the second step, 65 % on 96). The battle-check curve still rises: near 0.43 / 0.33 / 0.53 < middle 0.55 / 0.58 / 0.64 < far < equator; the Master of the Era is never beaten at the start.
 
 Open: decent Sea Dwellers on Medium won 71 % on seeds 1–24 (46 % before the second step), above their 20–50 % goal: the decent bot does not step off a hunter's way, so a weaker sea scorpion hunter helps it more than the good bot (5 sea scorpions may be the middle ground; not measured). The Microworld on Hard (58 %) is above 50 %, the Arthropods on Medium (92 %) just above 90 % (the first step's weaker jellyfish hunter; no cheap Arthropods-only change was tried).
+
+### Session 10e: a new map every game, and a bot that reads it
+
+Each game now deals the map's things to their slots by the seed (spec/adventure.md › The reshuffle), so the 24 seeds of the table are 24 maps. The first bot of 10e still walked a route written for the hand-made map (its site list and the order of the near guards), and on the new maps good Medium fell from 71 / 58 / 71 % (`--fixed`, 48 seeds) to 56 / 65 / 46 % (Arthropods / Sea / Microworld). Per-slot win rates showed no slot much worse than the others, so the gap was the route, not harder maps.
+
+The bot now reads the placed map, as a child does: the cost of the way from the capital to every tile (the biomes never move) orders the settlement sites (0.6 × the days of the way to the site's guard, + 2 for a two-step site such as the Muddy Floor, + the old penalty for a guard it may not beat) and the near source guards (the source that gives phosphorus first, then the nearest); the guards come from the placed map; good also goes for a seen Sunken Carcass that gives the Leader a new level. Tried and left: the plain distance order (the Muddy Floor second: Arthropods 94 %, Microworld 35 %, and 42 / 81 / 8 % on the fixed map), any Sunken Carcass as a find (it took the near carcass as atoms on day 1 and lost the level later), the DNA link always by the capital (on 96 seeds the slot looked better, 68 % against 45 %, but with it fixed the rows did not move: 71 / 52 / 52 %).
+
+Good and decent, 96 seeds a row, new maps against `--fixed` (the same bot):
+
+| | Arthropods | Sea | Microworld |
+|---|---|---|---|
+| good Medium, new maps | 63 % | 57 % | 57 % |
+| good Medium, fixed map | 65 % | 73 % | 34 % |
+| good Hard, new maps | 40 % | 47 % | 38 % |
+| good Hard, fixed map | 54 % | 55 % | 32 % |
+| decent Medium, new maps | 38 % | 47 % | 35 % |
+| decent Medium, fixed map | 31 % | 80 % | 41 % |
+| decent Hard, new maps | 19 % | 30 % | 23 % |
+| decent Hard, fixed map | 21 % | 21 % | 26 % |
+
+Wins of good, all three kingdoms: Medium 170 of 288 on the new maps, 165 on the fixed map; Hard 119 and 136. So on Medium the new maps are as hard as the hand-made one for a bot that reads them, on Hard a little harder; both sit a little under the 65 % goal for good on Medium (the Sea Dwellers and the Microworld), which is balance (the third site, the Black Smokers, is often reached too late or taken by a hunter), not the reshuffle. Open: the fossil bed is dug less often than in 10d (24 seeds, Easy ★★★ 58–63 %, was 75–88 %; not traced yet).
 
 <!-- mistakes -->
 

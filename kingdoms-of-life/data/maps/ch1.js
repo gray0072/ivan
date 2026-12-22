@@ -140,5 +140,50 @@ const MAP_CH1 = {
   // session 10d: the fossil bed at the foot of the Ancient Reef, on the mud that buried the animals (like the Burgess
   // Shale at the foot of its reef cliff); the fossils (fos1–fos4) uncover the fossil map that leads here
   bed: { x: 11, y: 16, card: 'fossilBed' },
-  hunterSpawns: [{ x: 19, y: 16 }, { x: 29, y: 3 }, { x: 8, y: 22 }, { x: 15, y: 1 }]
+  hunterSpawns: [{ x: 19, y: 16 }, { x: 29, y: 3 }, { x: 8, y: 22 }, { x: 15, y: 1 }],
+  // session 10e: the reshuffle (sim/mapgen.js). Each game deals the things of a group (an object and the neutral that
+  // guards it; ids and armies unchanged) to as many of its slots, [x, y] or [x, y, guard x, guard y], by the seed. The
+  // objects and neutrals above are one of the layouts (the fixed one, `fixedMap`). A group keeps one kind and one guard
+  // tier: a source stays in a biome it can be in, the first days' needs (the Limestone Rock, the glycine blueprint, the
+  // Upwelling, the CO₂ Vent) stay in the near ring, a site in its biome, the finds in their zone. No tile is in two
+  // groups (tools/map-check.js). Fixed: the capital, the currents, the whirlpools, the Lair and its boss.
+  shuffle: [
+    // atom sources
+    { ids: ['srcLime'], slots: [[11, 9, 10, 9], [9, 12, 8, 12], [11, 7, 11, 8]] },
+    { ids: ['srcUp'], slots: [[14, 6, 14, 7], [13, 4, 13, 5]] },
+    { ids: ['srcVent'], slots: [[14, 3], [15, 5], [13, 2]] },
+    { ids: ['srcPhos'], slots: [[21, 13, 21, 14], [24, 11, 24, 12]] },
+    // blueprints: glycine near the capital; the guarded ones swap among the slots of their guards' tier
+    { ids: ['bpGlycine'], slots: [[6, 13], [3, 13], [7, 10]] },
+    { ids: ['bpChitin', 'bpAdren'], slots: [[3, 4, 4, 4], [6, 4, 6, 5], [3, 21, 4, 21], [2, 20, 2, 19]] },
+    // (the DNA link not nearer the hunters of the Depths than the fixed map has it: evolution-check's careful player)
+    { ids: ['bpDna', 'bpVitA'], slots: [[13, 17, 13, 16], [12, 13, 11, 13]] },
+    { ids: ['bpH2s', 'bpCreatine', 'bpPeroxide'], slots: [[23, 8, 22, 8], [26, 3, 25, 3], [28, 13, 28, 12], [23, 15, 23, 14], [22, 4, 22, 5]] },
+    // settlement sites: a few spots in their biome, the guard's tier kept. Not moved (the bot, 24 seeds: the good
+    // player won far less often with them moved): the Reef's site (its guard on the way east), the Cold Sea's second, the
+    // Muddy Floor's first, and the Nitrogen Bacteria
+    { ids: ['siteShallows'], slots: [[3, 7], [5, 14], [6, 7]] },
+    { ids: ['siteCold1'], slots: [[10, 1, 11, 2], [10, 4, 11, 4]] },
+    { ids: ['siteMud2'], slots: [[14, 20, 15, 19], [12, 22, 12, 21]] },
+    { ids: ['siteDepths1'], slots: [[19, 7, 18, 8], [16, 7, 17, 7]] },
+    { ids: ['siteDepths2'], slots: [[27, 10, 27, 11], [29, 7, 28, 7]] },
+    { ids: ['siteSmokers'], slots: [[24, 6, 25, 7], [22, 10, 21, 10]] },
+    { ids: ['siteEquator1', 'siteEquator2'], slots: [[24, 18, 25, 18], [29, 16, 29, 17], [24, 21, 25, 21]] },
+    // the Tide Pool by the rocks of the shallows, the Jellyfish Polyps in the Cold Sea
+    { ids: ['tide1'], slots: [[3, 9], [6, 10], [1, 13]] },
+    { ids: ['polyps1'], slots: [[5, 1, 6, 1], [3, 2, 4, 2], [7, 3, 7, 2]] },
+    // session 10f's Radiolarian Swarm: in the north-west corner of the Cold Sea, one of 2 spots
+    { ids: ['swarm1'], slots: [[1, 1, 2, 1], [1, 4, 1, 3]] },
+    // the fossils that uncover the fossil map stay near the capital and the ways out (fos1, fos5 by the capital, fos2
+    // on the way to the Cold Sea's east, fos3 on the mud), as on the fixed map, so the third star stays near
+    { ids: ['fos1', 'fos5'], slots: [[2, 14], [9, 15], [7, 14], [6, 16]] },
+    { ids: ['fos3'], slots: [[11, 21], [5, 22]] },
+    { ids: ['fos2'], slots: [[19, 1], [16, 9]] },
+    // the other finds of each zone (Marine Snow, Sunken Carcasses, the Gene Spring, the free blueprints) mix
+    { ids: ['snow1', 'snow2', 'carcass1', 'carcass2', 'bpFormic'], slots: [[7, 9], [2, 7], [1, 6], [8, 16], [4, 18], [3, 16], [1, 10]] },
+    { ids: ['snow3', 'carcass3', 'spring1', 'bpAmmonia'], slots: [[16, 11], [17, 15], [15, 22], [16, 14], [15, 16], [17, 12]] },
+    { ids: ['snow4', 'fos4'], slots: [[27, 5], [29, 9], [26, 13], [20, 1], [29, 4]] }
+  ],
+  // the fossil bed: one of these that is free and out of every guard's zone (on the mud, at the foot of the reef)
+  bedSlots: [[11, 16], [7, 17], [13, 19], [5, 17]]
 };

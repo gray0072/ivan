@@ -29,6 +29,7 @@ Nedräkningen syns i den övre raden ("❄ 42 dagar"), och **hotkartan** visar v
 ## Så spelar du
 
 - **Atomer.** Din **Ledare** simmar över kartan och tar **källor** av kol (C), kväve (N) och fosfor (P). Väte och syre kommer från vattnet.
+- **En ny karta varje spel.** Haven ligger kvar, men källor, ritningar, boplatser, fynd och den gömda fossilbädden hamnar på nya platser varje spel (nära huvudstaden är det lika lätt: de första dagarna kräver ingen svår strid).
 - **Molekyler.** Fynden på kartan är **ritningar**. Du bygger en molekyl för hand av atomkulor (eller av färdiga block för stora som DNA och ATP). Glukos öppnar **Algträdgården** (fotosyntes: ljus + koldioxid + vatten → socker + syre), glycin öppnar **Proteinfabriken**, en DNA-länk öppnar DNA. Andra molekyler är föremål för din Ledare: kitin ger skydd, A-vitamin ger skarp syn.
 - **Varelser.** **Socker** är energi, **Protein** är kroppen, **DNA** är generna. I huvudstaden föder **Bon** upp varelser av Protein och Socker. Stora varelser kläcks bara när planeten har nog med syre, och det gör dina alger.
 - **Evolution.** Lägg DNA i ett Bo för att ge en varelse en ny form: en anpassning till miljön (att leva i kyla eller på djupet) eller till strid (taggar, skarp syn, kamouflage). **Veckans mutation** gör en gen billigare.
