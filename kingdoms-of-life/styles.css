@@ -332,6 +332,9 @@ sub { font-size: 0.72em; line-height: 0; }
 .bBtns .btn.on { background: rgba(110,166,230,0.35); border-color: #6ea6e6; }
 .bBtns .cost { white-space: nowrap; font-weight: 700; }
 .bSugar { margin: 0; font-size: 13px; color: #a9bccd; }
+.bRole { font-size: 13px; color: #cfe3f1; }
+.bTip { font-size: 13px; color: #ffe082; }
+.pic.ico { display: inline-block; background: none; border-radius: 0; vertical-align: -3px; margin-right: 4px; }
 .bLocked { margin: 0; font-size: 13px; }
 .phDot { display: inline-block; width: 11px; height: 11px; border-radius: 6px; margin-right: 5px; vertical-align: -1px; border: 1px solid rgba(0,0,0,0.5); }
 .win.resultWin .panel { width: 520px; }

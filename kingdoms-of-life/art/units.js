@@ -166,4 +166,31 @@ var Art = typeof Art !== 'undefined' ? Art : {};
     (SHAPES[u.shape] || SHAPES.cell)(ctx, s);
     ctx.restore();
   };
+
+  // the badges of how a creature fights (spec/battle.md › Field), drawn with paths, never a font's glyph; centred at
+  // (x, y) with radius r. A shooter: a target of red and white rings in a dark frame ({ off: true } greys it: no shots
+  // left). A melee fighter: three claw scratches. Used by render/battle.js (the field), ui/text.js (Txt.role: the
+  // panel, the confirm card, the atlas) and ui/battle.js (the order bar).
+  function frame(ctx, x, y, r, fill, line) {
+    ctx.fillStyle = fill; ctx.strokeStyle = line; ctx.lineWidth = Math.max(1, r * 0.14);
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+  Art.shooterMark = function (ctx, x, y, r, opts) {
+    const off = opts && opts.off;
+    ctx.save();
+    frame(ctx, x, y, r, 'rgba(12,18,28,0.95)', off ? '#8796a5' : '#ffffff');
+    const red = off ? '#7d8790' : '#e53935', white = off ? '#c3cad1' : '#ffffff';
+    for (const [k, c] of [[0.76, red], [0.54, white], [0.32, red]]) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r * k, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+  };
+  Art.meleeMark = function (ctx, x, y, r) {
+    ctx.save();
+    frame(ctx, x, y, r, '#c62828', '#ffffff');
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1.2, r * 0.17); ctx.lineCap = 'round';
+    for (let k = -1; k <= 1; k++) {
+      const dx = k * r * 0.34;
+      ctx.beginPath(); ctx.moveTo(x + dx + r * 0.36, y - r * 0.5); ctx.quadraticCurveTo(x + dx + r * 0.08, y - r * 0.02, x + dx - r * 0.34, y + r * 0.5); ctx.stroke();
+    }
+    ctx.restore();
+  };
 })();

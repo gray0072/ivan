@@ -6,7 +6,7 @@
 
 - A field of **9 × 7** hexes (`BATTLE_W`, `BATTLE_H`) fits whole on a phone in landscape (844 × 390). The player's army stands on the left, the neutrals on the right, one stack per hex.
 - Obstacles depend on the biome: corals and sponges on the reef, chimneys at the vents. They are placed from the battle's seed.
-- A stack is one figure with the number of creatures. A coloured dot shows the pH, a digit the level. An icon shows the food-chain link.
+- A stack is one figure with the number of creatures. A coloured dot shows the pH, a digit the level. An icon shows the food-chain link. A shooter carries a target badge with its shots left (session 7b, below).
 
 ## Turns
 
@@ -109,3 +109,13 @@ The player's auto battle follows the same rules; it does not use instincts. **Qu
 - **The forecast** names the Microworld's reasons: "a virus attacks cells × 2" (a bacteriophage on a cell), "it swallows weak prey whole × 1.5" (an amoeba on a stack below half its Health), "a cyst cannot be harmed × 0" (a stack in a Cyst: no damage, no strike back).
 - **Stentor** heals 10 % of the Health its stack lost at the start of its turn; a **stromatolite** sends out bacteria next to it in the first 3 rounds ([kingdoms.md](kingdoms.md)).
 - **The result:** bacteria of the army alive after a win make the Marine Snow × 1.5 ("your bacteria broke it down"); its fact line is about decomposers; after a battle with a virus the fact is about viruses.
+
+## Shooters and melee, the side of an attack (session 7b)
+
+The owner's playtest: "in battle you cannot see who shoots and who fights in melee; there is no way to choose the attack direction". Only the UI changed (`ui/battle.js`, `render/battle.js`, `art/units.js`, `ui/text.js`); the sim, the AI, the auto and the quick battle are as before.
+
+- **Badges** (drawn with canvas paths, `Art.shooterMark` / `Art.meleeMark`): a shooter carries a target of red and white rings with its shots left, top right of its hex (grey with 0: it then fights up close); the same badge sits on its picture in the order bar. A melee stack has no badge on the field, so the small hexes of a phone (873 × 393) stay readable: two creatures of the prototype shoot (paramecium, stentor), so the target badge stands out, and the panel names the rest.
+- **The panel:** under "Your turn: X ×N" a line with the badge says "shooter, 6 shots" or "melee" (`Txt.role`); the hint below follows it: "Tap an enemy with an aim to shoot it" (with "An enemy is next to it: its shots do less damage (× 0.5)" when one is), "Tap an enemy with a claw mark to attack it, or a green hex to swim", or "Tap a green hex to swim closer to the enemy". The info line of a tapped stack names its role too, also of an enemy too far to attack.
+- **Marks on the enemies** on the player's turn: one a shooter can shoot gets an amber aim (a ring with four ticks); a shot's penalty below × 1 (an enemy next to the shooter × `SHOOT_NEAR_MULT`, chitin armour) shows beside it as "×0.5", and the forecast lists that penalty first among its two reasons. One a melee stack can reach gets a red ring with a claw badge. There is no distance penalty in the rules.
+- **The side of a melee attack** (HMM3's attack direction made for touch): the first tap on an enemy picks the hex nearest the tap, as before, and draws an arrow into the enemy on every hex the stack can strike from this turn (its own hex too when it stands next to it): the chosen one bright yellow on a lit hex, the others dim. A tap (or a click) on another arrow switches the side; a tap on the enemy again or **Attack** strikes from the chosen hex. The panel says "Tap an arrow to change the side." when there is more than one. A shot and a single side need no line.
+- **Outside the battle:** the confirm card and an atlas card of a creature say how it fights, with the same badge.

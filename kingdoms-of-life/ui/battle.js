@@ -10,8 +10,11 @@
 //     the one line of what to do or the forecast of a tapped enemy ("Damage 12–18, killed: 2–3 · Strikes back 4–6"
 //     with the reasons: acid dissolves limestone × 1.5, a predator and its prey × 1.25 — the learning moment), the
 //     instinct buttons with their Sugar (a refusal names the figure and the way out), Wait, Defend, Auto, Retreat;
-//     a tap on a green hex marks it and a second tap swims there, a tap on an enemy shows the forecast (the side tapped
-//     picks the hex to strike from) and a second tap (or Attack) strikes; neutrals and the auto battle act by
+//     a tap on a green hex marks it and a second tap swims there, a tap on an enemy shows the forecast and a second tap
+//     (or Attack / Shoot) strikes; a melee attack draws an arrow on every hex it can strike from (the one nearest the
+//     tap chosen), a tap on another arrow switches the side (HMM3's attack direction, made for touch); who shoots and
+//     who fights in melee is said by the badges on the field (render/battle.js), the order bar, the line under who acts
+//     and the marks on the enemies (an aim with the shot's penalty, or a claw); neutrals and the auto battle act by
 //     themselves after a short pause (sim/battleai.js);
 //   - the result window `battleResult` ({ res }): Continue first, who died on both sides, experience, Marine Snow,
 //     the revived, one fact line when pH, the food chain or an instinct mattered; and the skill choice `skill`.
@@ -20,7 +23,8 @@
 
 const BattleUI = (() => {
   let on = false, B = null;
-  let preview = null;      // { kind: 'move' | 'attack', hex, target, action, f }
+  let preview = null;      // { kind: 'move', hex, action } | { kind: 'attack', target, from, sides, action, f } (sides: the
+                           // hexes a melee strike can come from, from: the chosen one; none for a shot)
   let insMode = null;      // { id, stack } while an instinct waits for its target
   let msg = null;          // { html, tone } — a refusal or a note in the info box
   let askRetreat = false;
@@ -77,8 +81,26 @@ const BattleUI = (() => {
       return out;
     }
     out.reach = reachOf(B, s);
-    out.targets = B.stacks.filter((e) => e.n > 0 && e.side !== s.side && (canShoot(B, s, e) || attackHexes(B, s, e, out.reach).length)).map((e) => e.id);
+    out.marks = targetMarks(s, out.reach);
+    if (preview && preview.kind === 'attack' && preview.sides) out.sides = preview.sides;
     return out;
+  }
+
+  // the enemies the active stack can strike now → { id: { kind: 'shoot', pen } | { kind: 'hit' } }; pen: the product
+  // of the shot's penalties below × 1 (an enemy next to the shooter, chitin armour), 0 when none
+  function targetMarks(s, reach) {
+    const out = {};
+    for (const e of B.stacks) {
+      if (e.n <= 0 || e.side === s.side) continue;
+      if (canShoot(B, s, e)) out[e.id] = { kind: 'shoot', pen: shotPenalty(s, e) };
+      else if (attackHexes(B, s, e, reach).length) out[e.id] = { kind: 'hit' };
+    }
+    return out;
+  }
+  const PENALTY = ['near', 'chitin', 'silt'];
+  function shotPenalty(s, e) {
+    const m = hitMults(B, s, e, { shot: true }).filter((x) => PENALTY.includes(x.k)).reduce((p, x) => p * x.x, 1);
+    return m < 1 ? m : 0;
   }
 
   // ── acting ──
@@ -128,6 +150,8 @@ const BattleUI = (() => {
     if (i < 0) { preview = null; refresh(); return; }
     const h = hexOf(i), st = stackAt(B, h.c, h.r), s = activeStack();
     if (insMode) { instinctTap(i, st); return; }
+    // an arrow of the attack being chosen: strike from that side
+    if (preview && preview.kind === 'attack' && preview.sides && preview.sides.includes(i)) { pickSide(i); return; }
     if (st && st.side !== s.side) { attackTap(st, x, y); return; }
     if (st) {
       preview = null;
@@ -151,7 +175,7 @@ const BattleUI = (() => {
   function attackTap(t, x, y) {
     const s = activeStack();
     if (preview && preview.kind === 'attack' && preview.target === t.id) { doAct(preview.action); return; }
-    let action, f, hex = -1;
+    let action, f, from = -1, sides = null;
     if (canShoot(B, s, t)) {
       action = { t: 'shoot', target: t.id };
       f = strikeForecast(B, s, t, { shot: true });
@@ -159,21 +183,32 @@ const BattleUI = (() => {
       const reach = reachOf(B, s), hexes = attackHexes(B, s, t, reach);
       if (!hexes.length) {
         preview = null;
-        msg = { html: tr('Too far to attack: {unit} swims {n} hexes a turn.', { unit: Txt.unit(s.u), n: speedOf(B, s) }), tone: 'warn' };
+        msg = { html: stackLine(t) + '<br><span class="warn">' + (speedOf(B, s) > 0 ? tr('Too far to attack: {unit} swims {n} hexes a turn.', { unit: Txt.unit(s.u), n: speedOf(B, s) }) :
+          tr('It cannot swim: attack an enemy next to it, or defend.')) + '</span>', tone: '' };
         refresh();
         return;
       }
-      // the side of the enemy that was tapped picks the hex to strike from
+      // the side of the enemy that was tapped picks the first hex to strike from; the others are drawn as arrows to tap
       const own = hexIdx(s.c, s.r);
       let best = hexes[0], bd = Infinity;
       for (const i of hexes) { const h = hexOf(i), p = BattleRender.centre(h.c, h.r), d = (p.x - x) ** 2 + (p.y - y) ** 2 - (i === own ? BattleRender.L.R ** 2 * 0.3 : 0); if (d < bd) { bd = d; best = i; } }
       action = { t: 'attack', target: t.id, from: best };
       f = strikeForecast(B, s, t);
-      hex = best === own ? -1 : best;
+      from = best; sides = hexes;
     }
-    preview = { kind: 'attack', target: t.id, hex, action, f };
+    preview = { kind: 'attack', target: t.id, from, sides, action, f };
     msg = null;
     refresh();
+  }
+
+  // strike from another side: one of the arrows of the attack being chosen
+  function pickSide(i) {
+    if (!preview || preview.kind !== 'attack' || !preview.sides || !preview.sides.includes(i)) return false;
+    preview.from = i;
+    preview.action = { t: 'attack', target: preview.target, from: i };
+    msg = null;
+    refresh();
+    return true;
   }
 
   // the free hexes of the field (Jet Dash)
@@ -216,8 +251,16 @@ const BattleUI = (() => {
   function stackLine(s) {
     const u = UNITS[s.u];
     const link = typeof s.link === 'number' ? tr('food chain link {n}', { n: s.link }) : s.link === 'D' ? tr('decomposer') : '';
-    return '<b>' + Txt.unit(s.u) + ' ×' + s.n + '</b> · ' + tr('Level {n}', { n: u.tier }) + '<br><small>' +
+    return '<b>' + Txt.unit(s.u) + ' ×' + s.n + '</b> · ' + tr('Level {n}', { n: u.tier }) + ' · ' + Txt.role(s.u, s.shots) + '<br><small>' +
       tr('Attack {a} · Defence {d} · Speed {s}', { a: s.att, d: s.def, s: speedOf(B, s) }) + ' · ' + bodyWord(s.body) + (link ? ' · ' + link : '') + '</small>';
+  }
+  // what to do now, by how the stack fights: shoot an aimed enemy, or strike one with a claw mark, or swim
+  function leadLine(s) {
+    const marks = targetMarks(s, reachOf(B, s)), ids = Object.keys(marks);
+    const shoot = ids.some((id) => marks[id].kind === 'shoot'), hit = ids.some((id) => marks[id].kind === 'hit');
+    if (shoot) return tr('Tap an enemy with an aim to shoot it.') + (enemyNear(B, s) ? ' ' + tr('An enemy is next to it: its shots do less damage (× {x}).', { x: fmtDec(SHOOT_NEAR_MULT) }) : '');
+    if (speedOf(B, s) <= 0) return tr('It cannot swim: attack an enemy next to it, or defend.');
+    return hit ? tr('Tap an enemy with a claw mark to attack it, or a green hex to swim.') : tr('Tap a green hex to swim closer to the enemy.');
   }
   function bodyWord(body) {
     const w = { acidic: 'acidic body', neutral: 'neutral body', limestone: 'limestone body', alkaline: 'alkaline body' }[body] || 'neutral body';
@@ -236,8 +279,12 @@ const BattleUI = (() => {
     else if (f.dmg.kills[0] >= t.n) html += '<span class="ok">' + tr('None of them will be left to strike back.') + '</span>';
     else if (t.retal <= 0) html += '<span class="ok">' + tr('It has struck back this round already.') + '</span>';
     html += '</p>';
-    const why = f.dmg.mult.slice(0, 2);
+    // a shot's penalty (an enemy next to the shooter, chitin) is always among the two reasons shown
+    const why = f.dmg.mult.slice().sort((a, b) => (p.action.t === 'shoot' ? (PENALTY.includes(b.k) ? 1 : 0) - (PENALTY.includes(a.k) ? 1 : 0) : 0)).slice(0, 2);
     if (why.length) html += '<p class="bWhy">' + why.map((m) => '<span class="' + (m.x >= 1 ? 'up' : 'down') + '">' + esc(tr(m.why)) + ' × ' + fmtDec(m.x, 2) + '</span>').join('') + '</p>';
+    // the side of a melee strike: one short line when there is a choice (the field draws the arrows); a shot or a single
+    // side needs no words beyond the button, so the panel fits a small phone
+    if (p.sides && p.sides.length > 1) html += '<p class="bTip">' + tr('Tap an arrow to change the side.') + '</p>';
     html += '<div class="bRow"><button class="btn primary" data-act="strike">' + (p.action.t === 'shoot' ? tr('Shoot') : tr('Attack')) + '</button>' +
       '<button class="btn" data-act="cancel">' + tr('Cancel') + '</button></div>';
     return html;
@@ -250,13 +297,15 @@ const BattleUI = (() => {
     // the order bar: who acts now and next
     const list = B.over ? [] : upcoming(B, 7);
     let html = '<div class="bOrder">' + list.map((o, k) => '<span class="bOrd ' + o.side + (k === 0 ? ' now' : '') + '">' +
-      Cards.pic((c, sz) => Art.unit(o.u, c, sz / 2, sz / 2, sz * 0.92, { flip: o.side === 'n' }), k === 0 ? 40 : 30) + '<b>' + o.n + '</b></span>').join('') +
+      Cards.pic((c, sz) => { Art.unit(o.u, c, sz / 2, sz / 2, sz * 0.92, { flip: o.side === 'n' }); if (UNITS[o.u].shots) Art.shooterMark(c, sz * 0.8, sz * 0.2, sz * 0.19, { off: o.shots <= 0 }); }, k === 0 ? 40 : 30) +
+      '<b>' + o.n + '</b></span>').join('') +
       '<span class="bRound">' + tr('Round {n}', { n: B.round }) + '</span></div>';
     // who acts, and what to do now (or the forecast, a refusal, a question)
     html += '<div class="bInfo">';
     if (s && !B.over) {
       const who = Txt.unit(s.u) + ' ×' + s.n;
       html += '<p class="bWho ' + s.side + '">' + (s.side === 'n' ? tr('{who} is acting…', { who }) : B.auto ? tr('Auto battle: {who}', { who }) : tr('Your turn: {who}', { who })) + '</p>';
+      if (!(mine && preview)) html += '<p class="bRole">' + Txt.role(s.u, s.shots) + '</p>';
     }
     if (askRetreat) {
       html += '<p class="warn">' + tr('Retreat? Your Leader swims back to the capital without its army.') + '</p>' +
@@ -268,7 +317,7 @@ const BattleUI = (() => {
       html += '<p class="' + (msg.tone || '') + '">' + msg.html + '</p>';
       if (insMode) html += '<div class="bRow"><button class="btn" data-act="cancel">' + tr('Cancel') + '</button></div>';
     } else if (mine) {
-      html += '<p class="lead">' + (speedOf(B, s) > 0 ? tr('Tap a green hex to swim, or a red-ringed enemy to see the attack.') : tr('It cannot swim: attack an enemy next to it, or defend.')) + '</p>';
+      html += '<p class="lead">' + leadLine(s) + '</p>';
     }
     html += '</div>';
     // the buttons: instincts, Wait, Defend, Auto, Retreat
@@ -340,6 +389,7 @@ const BattleUI = (() => {
   return { init, begin, resume, leave, tap, key, onFrame, refresh, freeHexes, get on() { return on; }, get battle() { return B; },
     // for tools/shots.js: the attack preview of an enemy stack, tapped in its middle
     previewAttack(id) { const t = stackById(B, id); if (!t) return false; const p = BattleRender.centre(t.c, t.r); attackTap(t, p.x - BattleRender.L.R * 0.6, p.y); return true; },
+    get preview() { return preview; }, pickSide,
     instinct: instinctPress };
 })();
 
@@ -381,7 +431,7 @@ UI.views.fight = ({ n, forced }) => {
   }
   const body = { acidic: 'acidic body', neutral: 'neutral body', limestone: 'limestone body', alkaline: 'alkaline body' }[u.body];
   html += '<p>' + '<span class="phDot" style="background:' + BattleRender.PH_COLOR[u.body] + '"></span>' + tr(body) +
-    (typeof u.link === 'number' ? ' · ' + tr('food chain link {n}', { n: u.link }) : '') + '</p>';
+    (typeof u.link === 'number' ? ' · ' + tr('food chain link {n}', { n: u.link }) : '') + ' · ' + Txt.role(n.army[0].u) + '</p>';
   const guarded = n.guards ? objectById(n.guards) : null;
   if (guarded) html += '<p>' + tr('Guards: {what}.', { what: guarded.t === 'source' ? tr(SOURCE_KINDS[guarded.kind].name) : guarded.t === 'blueprint' ? tr('Blueprint: {name}', { name: Txt.mol(guarded.mol) }) : tr(OBJECT_TYPES[guarded.t].name) }) + '</p>';
   if (n.boss) html += '<p class="warn">' + tr('The Master of the Era. Beat it for the ATP blueprint and a star.') + '</p>';

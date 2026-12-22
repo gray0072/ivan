@@ -101,7 +101,7 @@ const AtlasUI = (() => {
     if (c.unit) {
       const u = UNITS[c.unit];
       game = tr('Level {n}', { n: u.tier }) + (u.link && typeof u.link === 'number' ? ' · ' + tr('food chain link {n}', { n: u.link }) : '') +
-        ' · ' + tr('tolerates: {c}', { c: Txt.condWords(u.tol) }) + (u.kingdom !== 'wild' && KINGDOMS[u.kingdom] ? ' · ' + tr(KINGDOMS[u.kingdom].name) : '');
+        ' · ' + Txt.role(c.unit) + ' · ' + tr('tolerates: {c}', { c: Txt.condWords(u.tol) }) + (u.kingdom !== 'wild' && KINGDOMS[u.kingdom] ? ' · ' + tr(KINGDOMS[u.kingdom].name) : '');
     } else if (c.biome) game = tr('Conditions: {c}.', { c: Txt.condWords(BIOMES[c.biome].cond) });
     else if (c.atom) game = ATOMS[c.atom].stored ? tr('Comes from atom sources on the map.') : tr('Comes free from the sea water.');
     if (game) html += '<h3>' + tr('In the game') + '</h3><p>' + game + '</p>';

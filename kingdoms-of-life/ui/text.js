@@ -52,6 +52,17 @@ const Txt = {
   molIcon(k) { return { sugar: '🍬', protein: '💪', dna: '🧬' }[k] || ''; },
   // a molecule of life with its icon and name: "🍬 Sugar"
   molName(k) { return Txt.molIcon(k) + '&nbsp;' + esc(tr(STOCK_MOLECULES[k].name)); },
+  // how a creature fights, with its drawn badge (art/units.js; the window or panel draws it with Cards.drawPics):
+  // "◎ shooter, 6 shots" or "claws melee". u: the unit id; shots: those left (a battle stack), else the unit's own
+  role(u, shots) {
+    const all = UNITS[u].shots || 0, n = shots === undefined ? all : shots;
+    // the badge stays on the line of the first word
+    const out = (draw, text) => { const k = text.indexOf(' '), a = k < 0 ? text : text.slice(0, k), b = k < 0 ? '' : text.slice(k);
+      return '<span class="role"><span class="nowrap">' + Cards.pic(draw, 16).replace('class="pic"', 'class="pic ico"') + a + '</span>' + b + '</span>'; };
+    if (!all) return out((c, s) => Art.meleeMark(c, s / 2, s / 2, s * 0.46), tr('melee'));
+    return out((c, s) => Art.shooterMark(c, s / 2, s / 2, s * 0.46, { off: !n }),
+      n ? tr('shooter, {n} shot|shooter, {n} shots', { n }) : tr('shooter, no shots left: fights up close'));
+  },
 
   // a refusal or a way out from sim/ — { why, params } with ids in params — as HTML in the current language
   why(r) {

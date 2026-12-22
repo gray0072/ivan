@@ -5,15 +5,19 @@
 // sim/hex.js), the biome's obstacles (corals on the reef, chimneys at the smokers, stones elsewhere), the stacks as the
 // creatures' silhouettes (art/units.js; the neutrals face left) with a count badge and a pH dot in the colours of the
 // red cabbage indicator (acidic red, neutral purple, limestone white with purple, alkaline green), the active stack in
-// a yellow ring, the hexes it can reach, the enemies it can strike, the chosen hex of an attack or a move, and the
-// animations of the sim's events: a glide along the path, a strike (a nudge, a flash, the number killed rising), notes
+// a yellow ring, the hexes it can reach, the chosen hex of a move, and the animations of the sim's events: a glide along the path, a strike (a nudge, a flash, the number killed rising), notes
 // (wait, defend, an instinct). The sim has already changed by the time an event is drawn, so a stack is shown where and
 // how many it was until its animation starts. Render.scene points here during a battle (render/adventure.js draws the
-// map otherwise). Used by ui/battle.js (layout, hit test, busy) and game.js.
+// map otherwise). How a stack fights is seen at a glance: a shooter carries a target badge with its shots left (top
+// right; none for melee, so the field stays readable on a small phone, the panel names it); on the player's turn the
+// enemies it can shoot get an aim (a ring with four ticks, the shot's penalty "×0.5" beside it) and those a melee stack
+// can reach a red ring with a claw badge; an attack being chosen draws an arrow into the target on every hex it can
+// strike from, the chosen one bright, the others dim (ui/battle.js: a tap on an arrow switches the side). Used by
+// ui/battle.js (layout, hit test, busy) and game.js.
 
 const BattleRender = (() => {
   let B = null;                       // the battle shown (G.battle, or the finished one under the result window)
-  let ui = null;                      // ui/battle.js: () → { reach, targets, preview, pick } of the moment
+  let ui = null;                      // ui/battle.js: () → { reach, marks, preview, pick, pickStacks } of the moment
   const queue = [];                   // animations waiting: { kind, id, …, dur }
   let cur = null;                     // the one playing, with t0
   const floats = [];                  // rising texts: { x, y, text, color, t0, dur }
@@ -117,6 +121,7 @@ const BattleRender = (() => {
         const n = countOf(s);
         if (n > 0 || inAnim(s)) drawStack(ctx, s, n, st, now);
       }
+      if (!busy()) drawSides(ctx, st);
       drawFloats(ctx, now);
       return busy() || floats.length > 0;
     }
@@ -150,8 +155,8 @@ const BattleRender = (() => {
       ctx.fillStyle = act.side === 'p' ? 'rgba(255,213,74,0.3)' : 'rgba(255,120,100,0.28)'; ctx.fill();
       ctx.strokeStyle = act.side === 'p' ? '#ffd54a' : '#ff8a65'; ctx.lineWidth = 3; ctx.stroke();
     }
-    // the chosen move or the hex to strike from
-    if (st.preview && st.preview.hex !== undefined && st.preview.hex >= 0) {
+    // the chosen move
+    if (st.preview && st.preview.kind === 'move' && st.preview.hex >= 0) {
       const h = hexOf(st.preview.hex), p = centre(h.c, h.r);
       hexPath(ctx, p.x, p.y, R * 0.8);
       ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.setLineDash([6, 5]); ctx.stroke(); ctx.setLineDash([]);
@@ -204,10 +209,11 @@ const BattleRender = (() => {
     if (n <= 0 && fade >= 1) fade = 0.35;
     ctx.save();
     ctx.globalAlpha = fade;
-    if (st.targets && st.targets.includes(s.id)) {
+    const mark = st.marks && st.marks[s.id];
+    if (mark && mark.kind === 'hit') {
       ctx.strokeStyle = '#ff5252'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(p.x, p.y, R * 0.78, 0, Math.PI * 2); ctx.stroke();
-    }
+    } else if (mark) aimRing(ctx, p.x, p.y, R * 0.78);
     if (st.preview && st.preview.target === s.id) {
       ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.arc(p.x, p.y, R * 0.86, 0, Math.PI * 2); ctx.stroke();
@@ -245,7 +251,78 @@ const BattleRender = (() => {
     roundRect(ctx, bx, by, w, h, h / 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(txt, bx + w / 2, by + h / 2 + 1);
+    // a shooter's target badge with its shots left (top right)
+    if (UNITS[s.u].shots > 0) {
+      const r = Math.max(7, R * 0.21), sf = Math.max(10, Math.round(R * 0.32)), st2 = String(s.shots);
+      ctx.font = '700 ' + sf + 'px "Segoe UI", Arial, sans-serif';
+      const tw = ctx.measureText(st2).width, pw = 2 * r + tw + r * 0.6, right = p.x + R * 0.84, cy = p.y - R * 0.52;
+      ctx.fillStyle = 'rgba(12,18,28,0.92)'; ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1.2;
+      roundRect(ctx, right - pw, cy - r, pw, 2 * r, r); ctx.fill(); ctx.stroke();
+      Art.shooterMark(ctx, right - pw + r, cy, r, { off: s.shots <= 0 });
+      ctx.fillStyle = s.shots > 0 ? '#fff' : '#9aa7b3'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(st2, right - pw + 2 * r + tw / 2 + r * 0.15, cy + 1);
+    }
+    // the mark of a target on the player's turn: a claw for a melee strike (bottom left), the shot's penalty for a shot
+    // (left, under the pH dot: "×0.5")
+    if (mark && mark.kind === 'hit') Art.meleeMark(ctx, p.x - R * 0.56, p.y + R * 0.5, Math.max(7, R * 0.22));
+    else if (mark && mark.pen) {
+      const t2 = '×' + fmtDec(mark.pen, 2).replace(/([.,]\d)0$/, '$1'), pf = Math.max(10, Math.round(R * 0.3));
+      ctx.font = '800 ' + pf + 'px "Segoe UI", Arial, sans-serif';
+      const pw = ctx.measureText(t2).width + pf * 0.5, ph = pf * 1.25, px = p.x - R * 0.94, py = p.y + R * 0.06 - ph / 2;
+      ctx.fillStyle = '#5a3b00'; ctx.strokeStyle = '#ffb300'; ctx.lineWidth = 1.5;
+      roundRect(ctx, px, py, pw, ph, ph / 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffe082'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(t2, px + pw / 2, py + ph / 2 + 1);
+    }
     ctx.restore();
+  }
+
+  // the aim on an enemy a shooter can shoot: an amber ring with four ticks across it
+  function aimRing(ctx, x, y, r) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(10,15,25,0.8)'; ctx.lineWidth = 5.5;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = '#ffb300'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+    for (let k = 0; k < 4; k++) {
+      const a = k * Math.PI / 2, c = Math.cos(a), s = Math.sin(a);
+      ctx.lineWidth = 5.5; ctx.strokeStyle = 'rgba(10,15,25,0.8)';
+      ctx.beginPath(); ctx.moveTo(x + c * r * 0.78, y + s * r * 0.78); ctx.lineTo(x + c * r * 1.2, y + s * r * 1.2); ctx.stroke();
+      ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffb300';
+      ctx.beginPath(); ctx.moveTo(x + c * r * 0.78, y + s * r * 0.78); ctx.lineTo(x + c * r * 1.2, y + s * r * 1.2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // the sides of a melee attack being chosen: on every hex it can strike from, an arrow into the target; the chosen one
+  // bright yellow on a lit hex, the others dim white (st.sides: the hexes, st.preview: { target, from })
+  function drawSides(ctx, st) {
+    const pv = st.preview;
+    if (!pv || pv.kind !== 'attack' || !st.sides || !st.sides.length) return;
+    const t = stackById(B, pv.target);
+    if (!t) return;
+    const R = L.R, q = centre(t.c, t.r);
+    const list = st.sides.slice().sort((a, b) => (a === pv.from) - (b === pv.from));   // the chosen one last, on top
+    for (const i of list) {
+      const h = hexOf(i), p = centre(h.c, h.r), on = i === pv.from;
+      const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, vx = -uy, vy = ux;
+      ctx.save();
+      if (on) {
+        hexPath(ctx, p.x, p.y, R * 0.92);
+        ctx.fillStyle = 'rgba(255,213,74,0.22)'; ctx.fill();
+        ctx.strokeStyle = '#ffd54a'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 4]); ctx.stroke(); ctx.setLineDash([]);
+      }
+      // the arrow: from behind the centre to just across the edge into the target's hex
+      const b0 = -0.3 * R, tip = 1.0 * R, neck = 0.5 * R, sw = (on ? 0.12 : 0.09) * R, hw = (on ? 0.34 : 0.26) * R;
+      const P = (a, w) => [p.x + ux * a + vx * w, p.y + uy * a + vy * w];
+      const pts = [P(b0, sw), P(neck, sw), P(neck, hw), P(tip, 0), P(neck, -hw), P(neck, -sw), P(b0, -sw)];
+      ctx.beginPath(); pts.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath();
+      ctx.globalAlpha = on ? 1 : 0.62;
+      ctx.lineJoin = 'round';
+      ctx.fillStyle = on ? '#ffd54a' : '#e8f1f8'; ctx.strokeStyle = 'rgba(10,15,25,0.9)'; ctx.lineWidth = on ? 2.5 : 1.8;
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
   }
 
   function drawFloats(ctx, now) {

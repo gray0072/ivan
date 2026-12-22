@@ -19,7 +19,11 @@
 // attack preview (it swallows weak prey whole), a won quick battle (decomposers' Marine Snow), its atlas cards (a
 // creature, Microorganisms, the virus) and its Leader card; session 7a: the town (its scene, the Build hall, a Nest card,
 // a process building, the split dialog of its rows), the site card with part of a stack left, a settlement's hall, a stack
-// split on the Leader card and a path round an object. A steps file for tools/cdp.js
+// split on the Leader card and a path round an object; session 7b (b7-*): the confirm card with how the creature
+// fights, a shooter's turn (its target badge, the aims on the enemies), the aims with the penalty of an enemy next to
+// the shooter and its forecast, a melee stack's claw marks, the arrows of a melee attack's sides after a real tap, the
+// side switched by a real tap on another arrow and the strike from it (checked), the atlas card of a shooter. A steps
+// file for tools/cdp.js
 // (docs/testing.md); it starts from a clean save of this game only (kingdomsOfLife.* keys). Look at every PNG.
 //
 //   node --experimental-websocket tools/cdp.js kingdoms-of-life/tools/shots.js <out-dir>
@@ -383,6 +387,48 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
     await snap('micro-atlas-virus-' + lang);
     await ev(`UI.open('leader', { l: selLeader() }); true`);
     await snap('micro-leader-' + lang);
+    await ev(`UI.closeAll(); true`);
+  }
+
+  // ── session 7b: who shoots and who fights in melee, the side of a melee attack ──
+  // a Microworld army with paramecia (shooters) against hallucigenias and stentors (a shooter of the other side)
+  for (const lang of ['en', 'ru']) {
+    await ev(`(() => { I18N.set('${lang}'); Play.newGame('micro', 'medium'); Settings.set('hints', false); UI.closeAll();
+      selLeader().army = [makeStack('paramecium', 6, null), makeStack('amoeba', 10, null), makeStack('bacterium', 30, null)];
+      G.neutrals.find((x) => x.id === 'gUp').army = [{ u: 'hallucigenia', n: 14 }, { u: 'stentor', n: 4 }]; return true; })()`);
+    await ev(nextTo('gUp'));
+    await ev(`UI.open('fight', { n: G.neutrals.find((n) => n.id === 'gUp') }); true`);
+    await snap('b7-fight-' + lang);
+    await ev(`UI.closeAll(); BattleUI.begin(G.neutrals.find((n) => n.id === 'gUp')); true`);
+    await waitFor(`!!G.battle && stackById(G.battle, G.battle.active).side === 'p' && !BattleRender.busy()`, 8000);
+    // the shooter acts: the enemies carry an aim; its badge and the order bar show its shots
+    await ev(`(() => { const B = G.battle; const s = stackById(B, B.active), sh = B.stacks.find((x) => x.u === 'paramecium');
+      if (s !== sh) { const c = s.c, r = s.r; s.c = sh.c; s.r = sh.r; sh.c = c; sh.r = r; B.active = sh.id; } sh.shots = 6; BattleUI.refresh(); return true; })()`);
+    await snap('b7-shooter-' + lang);
+    // an enemy next to the shooter: every aim says × 0.5, and so does the forecast
+    await ev(`(() => { const B = G.battle, s = stackById(B, B.active), t = B.stacks.find((x) => x.side === 'n' && x.n > 0); t.c = s.c + 1; t.r = s.r; BattleUI.refresh(); BattleUI.previewAttack(t.id); return true; })()`);
+    await snap('b7-shooter-near-' + lang);
+    // the amoeba acts (melee): an enemy in the open gets a claw mark, a tap on it draws the arrows of its sides
+    await ev(`(() => { const B = G.battle; document.querySelector('#battle [data-act=cancel]').click(); const am = B.stacks.find((x) => x.u === 'amoeba'), s = stackById(B, B.active), t = B.stacks.find((x) => x.side === 'n' && x.n > 0);
+      B.obstacles = []; t.c = 3; t.r = 3; if (s !== am) { const c = s.c, r = s.r; s.c = am.c; s.r = am.r; am.c = c; am.r = r; B.active = am.id; } BattleUI.refresh(); return true; })()`);
+    await snap('b7-melee-' + lang);
+    let p = await ev0(`(() => { const t = G.battle.stacks.find((x) => x.side === 'n' && x.n > 0), c = BattleRender.centre(t.c, t.r); return [Math.round(c.x - BattleRender.L.R * 0.6), Math.round(c.y)]; })()`);
+    await tap(p[0], p[1]);
+    await snap('b7-sides-' + lang);
+    // a real tap on another arrow (the top right one) switches the side; a tap on the enemy strikes from there
+    p = await ev0(`(() => { const pv = BattleUI.preview, i = pv.sides.filter((x) => x !== pv.from).sort((a, b) => hexOf(a).r - hexOf(b).r || hexOf(b).c - hexOf(a).c)[0], h = hexOf(i), c = BattleRender.centre(h.c, h.r); return [Math.round(c.x), Math.round(c.y), i]; })()`);
+    await tap(p[0], p[1]);
+    await snap('b7-switched-' + lang);
+    const from = await ev0(`BattleUI.preview && BattleUI.preview.action.from`);
+    if (from !== p[2]) log('ERROR the side did not switch: ' + from + ' instead of ' + p[2]);
+    const q = await ev0(`(() => { const t = stackById(G.battle, BattleUI.preview.target), c = BattleRender.centre(t.c, t.r); return [Math.round(c.x), Math.round(c.y)]; })()`);
+    await tap(q[0], q[1]);
+    await sleep(1200);
+    const at = await ev0(`(() => { const am = G.battle.stacks.find((x) => x.u === 'amoeba'); return hexIdx(am.c, am.r); })()`);
+    if (at !== p[2]) log('ERROR the amoeba struck from ' + at + ', not from the chosen ' + p[2]);
+    await snap('b7-struck-' + lang);
+    await ev(`(() => { BattleUI.leave(); G.battle = null; UI.open('atlasCard', { id: 'u:paramecium' }); return true; })()`);
+    await snap('b7-atlas-' + lang);
     await ev(`UI.closeAll(); true`);
   }
   await ev(`Settings.set('hints', true); true`);

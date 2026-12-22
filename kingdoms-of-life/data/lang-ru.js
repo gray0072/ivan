@@ -729,7 +729,6 @@ const TEXT_RU = {
   "Retreat": "Отступить",
   "Tap the marked hex again to swim there.": "Нажми на отмеченную клетку ещё раз, чтобы плыть туда.",
   "Swim": "Плыть",
-  "Tap a green hex to swim, or a red-ringed enemy to see the attack.": "Нажми на зелёную клетку, чтобы плыть, или на врага в красном кольце, чтобы увидеть атаку.",
   "It cannot swim: attack an enemy next to it, or defend.": "Он не умеет плавать: атакуй врага рядом или защищайся.",
   "Wait": "Ждать",
   "Defend": "Защита", // context: a battle button, the stack defends this turn
@@ -757,6 +756,16 @@ const TEXT_RU = {
   "{n} revived by Hydrogen peroxide": "Перекись водорода вернула {n} существо|Перекись водорода вернула {n} существа|Перекись водорода вернула {n} существ",
   "a new level!": "новый уровень!",
   "sank here: gather it": "опустился здесь: собери его",
+  // ── battle (session 7b): shooters and melee, the side of an attack ──
+  "melee": "ближний бой", // context: how a creature fights, beside its badge: up close, not a shooter
+  "shooter, {n} shot|shooter, {n} shots": "стрелок, {n} выстрел|стрелок, {n} выстрела|стрелок, {n} выстрелов",
+  "shooter, no shots left: fights up close": "стрелок, выстрелов нет: бьётся вблизи",
+  "Tap an arrow to change the side.": "Сменить сторону — нажми стрелку.", // context: the side of the enemy the attack comes from
+  "Tap an enemy with an aim to shoot it.": "Нажми на врага в прицеле, чтобы выстрелить.",
+  "An enemy is next to it: its shots do less damage (× {x}).": "Враг рядом: выстрелы слабее (× {x}).",
+  "Tap an enemy with a claw mark to attack it, or a green hex to swim.": "Нажми на врага со знаком когтей, чтобы атаковать, или на зелёную клетку, чтобы плыть.",
+  "Tap a green hex to swim closer to the enemy.": "Нажми на зелёную клетку, чтобы подплыть к врагу.",
+
   "{name} reached level {n}: choose a skill": "{name}: уровень {n}! Выбери навык",
   "No skill to choose now.": "Сейчас нечего выбирать.",
   "You can also choose later on the Leader card.": "Можно выбрать и позже, на карточке вожака.",

@@ -6,7 +6,8 @@
 // screen: the start, the mentor's hint, the tutorial bar, the map with its HUD, labels and toasts, the town (its
 // scene, the split dialog of its rows, a Nest card, the Build hall, a process building, the Exchange), a Nest's
 // Evolution, a settlement site with part of a stack left, a settlement, the Blueprint Book, the assembly screen (Basic, Advanced), the Leader card,
-// a battle's confirm card (and a costly victory's), the battle field with an attack preview, a battle's result, the week's pop-up, a warning
+// a battle's confirm card (and a costly victory's), the battle field with an attack preview, a shooter's turn with its
+// aims, a melee attack's side arrows and a side switched (session 7b), a battle's result, the week's pop-up, a warning
 // toast over a window, the menu, the atlas and a card, the catastrophe, the result, the Earth screen — and after each
 // measures the boxes of the page and logs a "PROBLEM <size> <lang> <screen>: …" line for
 //   - a text cut in its box (scrollWidth > clientWidth on a button, a chip, a label, a heading, a toast),
@@ -177,10 +178,19 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       log('fight-costly: ' + await ev0(`(document.querySelector('#win .tone-costly') || {}).textContent || 'not costly'`));
       await snap('fight-costly');
       await ev(`UI.closeAll(); true`);
-      await ev(`BattleUI.begin(G.neutrals.find((n) => n.id === 'gReef')); true`);
+      await ev(`(() => { selLeader().army.push(makeStack('paramecium', 6, null)); BattleUI.begin(G.neutrals.find((n) => n.id === 'gReef')); return true; })()`);
       await waitFor(`!!G.battle && stackById(G.battle, G.battle.active).side === 'p' && !BattleRender.busy()`, 8000);
       await ev(`(() => { const B = G.battle, s = stackById(B, B.active), t = B.stacks.find((x) => x.side === 'n' && x.n > 0); t.c = s.c + 1; t.r = s.r; BattleUI.refresh(); BattleUI.previewAttack(t.id); return true; })()`);
       await snap('battle', 600);
+      // session 7b: a shooter's turn (the aims), a melee attack's side arrows, the side switched
+      await ev(`(() => { const B = G.battle, cx = document.querySelector('#battle [data-act=cancel]'); if (cx) cx.click(); const s = stackById(B, B.active), sh = B.stacks.find((x) => x.u === 'paramecium');
+        if (s !== sh) { const c = s.c, r = s.r; s.c = sh.c; s.r = sh.r; sh.c = c; sh.r = r; B.active = sh.id; } BattleUI.refresh(); return true; })()`);
+      await snap('battle-shooter', 500);
+      await ev(`(() => { const B = G.battle, s = stackById(B, B.active), m = B.stacks.find((x) => x.side === 'p' && x.n > 0 && !UNITS[x.u].shots), t = B.stacks.find((x) => x.side === 'n' && x.n > 0);
+        B.obstacles = []; t.c = 3; t.r = 3; const c = s.c, r = s.r; s.c = m.c; s.r = m.r; m.c = c; m.r = r; B.active = m.id; BattleUI.refresh(); BattleUI.previewAttack(t.id); return true; })()`);
+      await snap('battle-sides', 500);
+      await ev(`(() => { const pv = BattleUI.preview; return BattleUI.pickSide(pv.sides.find((x) => x !== pv.from)); })()`);
+      await snap('battle-switched', 500);
       await ev(`(() => { BattleUI.leave(); G.battle = null; return true; })()`);
       await ev(nextTo('gUp'));
       await ev(`BattleUI.begin(G.neutrals.find((n) => n.id === 'gUp'), true); true`);
