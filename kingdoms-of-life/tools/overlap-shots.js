@@ -6,7 +6,8 @@
 // screen: the start, the mentor's hint, the tutorial bar, the map with its HUD, labels and toasts, the town (its
 // scene, a process tile short of an atom, the split dialog of its rows, a Nest card, the Build hall, a process building, the Exchange), a Nest's
 // Evolution, a settlement site with part of a stack left, a settlement, the capital with its Leader away, a site that
-// vanishes in the catastrophe (session 7c), the Blueprint Book, the assembly screen (Basic, Advanced), the Leader card,
+// vanishes in the catastrophe (session 7c), a Sunken Carcass's choice, a Tide Pool, the Jellyfish Polyps' hire box, a
+// group that offers to join, a settlement's Shell Wall (session 8a), the Blueprint Book, the assembly screen (Basic, Advanced), the Leader card,
 // a battle's confirm card (and a costly victory's), the battle field with an attack preview, a shooter's turn with its
 // aims, a melee attack's side arrows and a side switched (session 7b), a battle's result, the week's pop-up, a warning
 // toast over a window, the menu, the atlas and a card, the catastrophe, the result, the Earth screen — and after each
@@ -178,6 +179,19 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       // a site in a biome that vanishes in the catastrophe: the warning before Found (session 7c)
       await ev(`(() => { UI.closeAll(); const s = objectById('siteShallows'); reveal(s.x, s.y, 2); UI.open('object', { obj: s }); return true; })()`);
       await snap('site-doomed');
+      // session 8a: a Sunken Carcass's choice, a Tide Pool, the Jellyfish Polyps' hire box, a weak group that offers
+      // to join, the settlement's Shell Wall card
+      const onObj = (id) => `(() => { UI.closeAll(); const o = objectById('${id}'), g = guardOf(o); if (g) G.neutrals.splice(G.neutrals.indexOf(g), 1); const l = selLeader();
+        l.x = o.x; l.y = o.y; reveal(o.x, o.y, 2); if (o.t === 'dwelling') { visit(l, o); G.stock.protein += 40; G.stock.sugar += 40; } Camera.centerOn(o.x, o.y, true); Render.reset(); HUD.update(); UI.open('object', { obj: o }); return true; })()`;
+      await ev(onObj('carcass1')); await snap('carcass');
+      await ev(onObj('tide1')); await snap('tide');
+      await ev(onObj('polyps1')); await snap('polyps');
+      await ev(`(() => { UI.closeAll(); G.stats.battles = Math.max(1, G.stats.battles); G.neutrals.find((x) => x.id === 'gLime').army = [makeStack('jellyfish', 2)]; return true; })()`);
+      await ev(nextTo('gLime'));
+      await ev(`UI.open('fight', { n: G.neutrals.find((n) => n.id === 'gLime') }); true`);
+      await snap('join');
+      await ev(`UI.open('colony', { col: G.colonies[1], card: 'wall' }); true`);
+      await snap('wall');
       // ── a battle: the confirm card, the field with an attack preview, the result ──
       await ev(`(() => { UI.closeAll(); for (const s of selLeader().army) s.n = Math.max(s.n, 12); return true; })()`);
       await ev(nextTo('gReef'));

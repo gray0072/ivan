@@ -431,5 +431,59 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
     await snap('b7-atlas-' + lang);
     await ev(`UI.closeAll(); true`);
   }
+
+  // ── session 8a (s8-*): more of HMM3 on the map — a Sunken Carcass's choice reached by real taps, a Tide Pool, the
+  // Jellyfish Polyps (guarded, then hiring), a weak neutral that offers to join, the Shell Wall of a settlement ──
+  // a real tap on a tile of the map (its centre on the screen)
+  const tapTile = async (x, y) => { const p = await ev0(`(() => { const p = Camera.toScreen(${x} + 0.5, ${y} + 0.5); return [Math.round(p.x), Math.round(p.y)]; })()`); await tap(p[0], p[1]); };
+  for (const lang of ['en', 'ru']) {
+    await ev(`(() => { I18N.set('${lang}'); Play.newGame('arthropods', 'medium'); Settings.set('hints', false); UI.closeAll(); UI.clearToasts(); Cheats.revealMap();
+      const l = selLeader(); l.x = 6; l.y = 12; reveal(l.x, l.y, 4); Camera.centerOn(6, 12, false); Render.reset(); HUD.update(); return true; })()`);
+    await sleep(500);
+    await snap('s8-map-' + lang);
+    // the carcass from afar (its card says what it offers), then two real taps: the path, the walk; its choice opens
+    await ev(`UI.open('object', { obj: objectById('carcass1') }); true`);
+    await snap('s8-carcass-far-' + lang);
+    await ev(`UI.closeAll(); true`);
+    await tapTile(7, 14); await sleep(300); await ev(`UI.closeAll(); true`); await tapTile(7, 14); await sleep(1500);
+    if (await ev0(`UI.name`) !== 'object') log('ERROR the walk onto the carcass did not open its card: ' + await ev0(`UI.name`));
+    await snap('s8-carcass-' + lang);
+    await ev(`(() => { document.querySelector('#win [data-act=carcass][data-pick=atoms]').click(); return true; })()`);
+    await sleep(400);
+    await snap('s8-carcass-taken-' + lang);
+    if (await ev0(`!!objectById('carcass1')`)) log('ERROR the carcass is still there after the choice');
+    // the Tide Pool: its choice with the Leader on it
+    await ev(`(() => { UI.closeAll(); const o = objectById('tide1'), l = selLeader(); l.x = o.x; l.y = o.y; Camera.centerOn(o.x, o.y, false); Render.reset(); UI.open('object', { obj: o }); return true; })()`);
+    await snap('s8-tide-' + lang);
+    // the Jellyfish Polyps: guarded; then the guard gone, the Leader on them: captured, the hire box
+    await ev(`(() => { UI.closeAll(); const o = objectById('polyps1'), l = selLeader(); l.x = o.x + 2; l.y = o.y + 2; Camera.centerOn(o.x, o.y, false); Render.reset(); UI.open('object', { obj: o }); return true; })()`);
+    await snap('s8-polyps-guarded-' + lang);
+    await ev(`(() => { UI.closeAll(); const o = objectById('polyps1'), g = guardOf(o); G.neutrals.splice(G.neutrals.indexOf(g), 1); const l = selLeader(); l.x = o.x; l.y = o.y; visit(l, o); G.stock.protein = 40; G.stock.sugar = 40; Render.reset(); HUD.update(); UI.open('object', { obj: o }); return true; })()`);
+    await snap('s8-polyps-hire-' + lang);
+    await ev(`(() => { document.querySelector('#win [data-act=dwHire]').click(); return true; })()`);
+    await sleep(300);
+    await snap('s8-polyps-hired-' + lang);
+    // a weak neutral offers to join: the card with Join, Let them go, Fight
+    await ev(`(() => { UI.closeAll(); G.stats.battles = 1; const n = G.neutrals.find((x) => x.id === 'gLime'); n.army = [makeStack('jellyfish', 2)]; return true; })()`);
+    await ev(nextTo('gLime'));
+    await ev(`UI.open('fight', { n: G.neutrals.find((n) => n.id === 'gLime') }); true`);
+    await snap('s8-join-' + lang);
+    await ev(`(() => { G.stock.sugar = 2; UI.refresh(); return true; })()`);
+    await snap('s8-join-short-' + lang);
+    await ev(`(() => { G.stock.sugar = 40; UI.refresh(); document.querySelector('#win [data-act=join]').click(); return true; })()`);
+    await sleep(300);
+    if (await ev0(`G.neutrals.some((x) => x.id === 'gLime')`)) log('ERROR the neutral did not join');
+    // the Shell Wall: a settlement's town and its card (locked without the Limestone Rock, then built)
+    await ev(`(() => { UI.closeAll(); const s = objectById('siteCold1'), g = guardOf(s); if (g) G.neutrals.splice(G.neutrals.indexOf(g), 1); const l = selLeader();
+      l.army.push(makeStack('asaphus', 14, 'env')); l.x = s.x; l.y = s.y; G.stock.sugar += 30; G.stock.C += 100; settle(l, [l.army.length - 1]); UI.open('colony', { col: G.colonies[1], card: 'wall' }); return true; })()`);
+    await snap('s8-wall-locked-' + lang);
+    await ev(`(() => { objectById('srcLime').owner = 'player'; build(G.colonies[1], 'wall'); UI.open('colony', { col: G.colonies[1] }); return true; })()`);
+    await snap('s8-wall-town-' + lang);
+    await ev(`UI.open('colony', { col: G.colonies[1], card: 'wall' }); true`);
+    await snap('s8-wall-card-' + lang);
+    await ev(`UI.open('atlasCard', { id: 'foodFall' }); true`);
+    await snap('s8-atlas-' + lang);
+    await ev(`UI.closeAll(); true`);
+  }
   await ev(`Settings.set('hints', true); true`);
 };
