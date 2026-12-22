@@ -32,6 +32,11 @@ function armyCanLive(army, cond) { return army.every((s) => canLive(s, cond)); }
 // the stacks of an army that can live with these conditions
 function whoCanLive(army, cond) { return army.filter((s) => canLive(s, cond)); }
 
+// session 11a: the chapter has both realms (💧 water and 🐾 land): only then a realm is shown on a card or a badge
+function twoRealms(ch) { const c = CHAPTERS[ch || (G && G.chapter) || 1]; return !!(c && c.realms); }
+// the conditions to show: a realm condition only in a chapter with both realms
+function shownConds(list) { return (list || []).filter((c) => !CONDITIONS[c] || !CONDITIONS[c].realm || twoRealms()); }
+
 // the conditions a biome will have after the chapter's catastrophe (null: it vanishes)
 function condAfter(biome) {
   const ch = chapterData().cat.changes;
@@ -95,7 +100,7 @@ function wayToLive(cond) {
     const open = nestUnits(t);
     const hit = open.find((x) => canLive(x.u, x.v, cond));
     if (hit) return { tier: t, kind: 'hire', u: hit.u, v: hit.v };
-    const dev = UNITS[base].dev, later = UNITS[dev].later && UNITS[dev].later > G.chapter;
+    const dev = devUnitOf(G.kingdom, t), later = UNITS[dev].later && UNITS[dev].later > G.chapter;
     if (!later) for (const k of ['env', 'combat']) if (!(G.evo[t] || {})[k] && canLive(dev, k, cond)) return { tier: t, kind: 'evolve', u: dev, v: k };
   }
   return null;

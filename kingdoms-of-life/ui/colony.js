@@ -361,7 +361,7 @@ const ColonyUI = (() => {
     const n = { att: UNITS[u].att, def: UNITS[u].def, hp: UNITS[u].hp, speed: UNITS[u].speed };
     const A = v && UNITS[u].variants ? ADAPTATIONS[UNITS[u].variants[v]] : null;
     if (A) { n.def += A.def || 0; n.speed += A.speed || 0; }
-    const U = UNITS[u], tol = tolOf(u, v);
+    const U = UNITS[u], tol = shownConds(tolOf(u, v));
     return '<p class="stats">' + [[tr('Attack'), U.att], [tr('Defence'), n.def], [tr('Damage'), U.dmg[0] + '–' + U.dmg[1]], [tr('Health'), U.hp], [tr('Speed'), n.speed]]
       .map(([k, x]) => '<span>' + k + ' <b>' + x + '</b></span>').join('') +
       (U.shots ? '<span><b>' + tr('Shoots: {n} shots', { n: U.shots }) + '</b></span>' : '') + (tol.length ? '<span>' + tr('Tolerates') + ' <b>' + Txt.cond(tol) + '</b></span>' : '') + '</p>';

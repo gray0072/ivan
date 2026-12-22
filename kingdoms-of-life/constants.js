@@ -25,6 +25,10 @@ const DEFAULT_DIFFICULTY = 'easy';
 const START_STOCK = { C: 60, N: 20, P: 5, sugar: 20, protein: 20, dna: 0 };   // Medium; × DIFFICULTY.start
 const START_ARMY = [{ tier: 1, n: 20 }, { tier: 2, n: 8 }];                     // base forms of the kingdom
 const START_BUILDINGS = { centre: 1, nest1: 1, nest2: 1 };                    // the capital's buildings
+// session 11a: a chapter after the first may start with its own `start` (data/chapters.js); the legacy of the chapter
+// before, by its best stars over every kingdom and difficulty (spec/chapter2.md › 4): the Leader's level, × the
+// starting atoms (C, N, P), an artifact molecule in the store from day 1. Each step keeps the ones below it.
+const LEGACY_STARS = { 1: { leaderLevel: 3 }, 2: { atoms: 1.5 }, 3: { mol: 'atp' } };
 
 // ── time ──
 const DAYS_PER_WEEK = 7;

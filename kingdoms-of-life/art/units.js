@@ -24,6 +24,9 @@ var Art = typeof Art !== 'undefined' ? Art : {};
   }
   function eye(ctx, s, x, y) { ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(x * s, y * s, s * 0.035, 0, Math.PI * 2); ctx.fill(); }
 
+  // session 11a: the shapes of chapter 2 drawn as the nearest one of chapter 1 until session 11d draws them
+  const SHAPE_LIKE = { millipede: 'worm', centipede: 'worm', spider: 'crab', springtail: 'shrimp', tiktaalik: 'fish', tetrapod: 'slug',
+    placoderm: 'fish', shark: 'fish', ammonite: 'cone', lily: 'sponge', crust: 'mat', threads: 'colony', trunk: 'mound', spore: 'cell' };
   const SHAPES = {
     trilobite(ctx, s) {
       ctx.beginPath(); ctx.ellipse(0, 0, s * 0.36, s * 0.24, 0, 0, Math.PI * 2); body(ctx, s);
@@ -220,7 +223,7 @@ var Art = typeof Art !== 'undefined' ? Art : {};
     if (o.flip) ctx.scale(-1, 1);
     ctx.fillStyle = o.color || (u.body === 'limestone' ? '#f1ede4' : u.body === 'acidic' ? '#f19a8f' : FILL[u.kingdom] || '#ddd');
     if (u.boss) ctx.scale(1.25, 1.25);
-    (SHAPES[u.shape] || SHAPES.cell)(ctx, s);
+    (SHAPES[u.shape] || SHAPES[SHAPE_LIKE[u.shape]] || SHAPES.cell)(ctx, s);
     ctx.restore();
   };
 

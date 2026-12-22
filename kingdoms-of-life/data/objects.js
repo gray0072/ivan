@@ -32,6 +32,9 @@ const OBJECT_TYPES = {
 // `divide: true` for single cells that divide instead of budding off (the card's and the toast's words, ui/cards.js)
 const DWELLING_KINDS = {
   jellyfish: { name: 'Jellyfish Polyps', card: 'jellyfishLife', fact: 'A jellyfish starts life as a tiny polyp stuck to the bottom. The polyp buds off young jellyfish, one after another, like a stack of plates.' },
+  // chapter 2 (session 11a, spec/chapter2.md › 8.2)
+  springtail: { name: 'Springtail Litter', fact: 'Springtails live by the million in the dead leaves on the ground. They eat fungi and rotting plants.' },
+  cephalaspis: { name: 'Cephalaspis Shoal', fact: 'Jawless fish came to these warm shallows each year to lay their eggs.' },
   // session 10f: a swarm of radiolarians in the plankton of the Cold Sea (they come to the Microworld as kin)
   radiolarian: { name: 'Radiolarian Swarm', card: 'plankton', divide: true, fact: 'Here the plankton is thick with radiolarians. Each one divides in two, and both halves grow new glass skeletons.' }
 };
@@ -41,7 +44,13 @@ const SOURCE_KINDS = {
   co2vent: { name: 'Volcanic CO₂ Vent', atom: 'C', amount: 15, extra: {}, fact: 'Volcanoes under the sea breathe out carbon dioxide.' },
   upwelling: { name: 'Upwelling', atom: 'N', amount: 8, extra: { P: 2 }, fact: 'Cold water rises from the deep and brings nitrogen and phosphorus up.' },
   nitroBacteria: { name: 'Nitrogen Bacteria', atom: 'N', amount: 6, extra: {}, fact: 'These bacteria take nitrogen from the water and make it useful for life.' },
-  phosphorite: { name: 'Phosphorite Rock', atom: 'P', amount: 3, extra: {}, fact: 'Phosphorites are rocks rich in phosphorus.' }
+  phosphorite: { name: 'Phosphorite Rock', atom: 'P', amount: 3, extra: {}, fact: 'Phosphorites are rocks rich in phosphorus.' },
+  // chapter 2 (session 11a, spec/chapter2.md › 7.1); its Great Reef and Shelf Sea use `limestone` and `upwelling`
+  riverSilt: { name: 'River Silt', atom: 'P', amount: 3, extra: { N: 2 }, fact: 'A river carries ground rock to the sea: food for algae.' },
+  plantLitter: { name: 'Plant Litter', atom: 'C', amount: 15, extra: {}, fact: 'Dead leaves and stems: carbon that the plant took from the air.' },
+  soilBacteria: { name: 'Soil Bacteria', atom: 'N', amount: 6, extra: {}, fact: 'These bacteria take nitrogen from the air.' },
+  swampMud: { name: 'Swamp Mud', atom: 'N', amount: 5, extra: { P: 1 }, fact: 'The mud of a swamp is rich but has little oxygen.' },
+  weatheredRock: { name: 'Weathered Rock', atom: 'P', amount: 4, extra: {}, fact: 'Rain and roots break rock, and its phosphorus becomes free.' }
 };
 
 // the stats a Gene Spring can raise, by the field of a Leader

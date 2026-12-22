@@ -11,7 +11,7 @@ const ADAPTATIONS = {
   deepDwelling: { kind: 'env', tol: 'depth', chapter: 1, name: 'Deep Dwelling', text: 'Tolerates the dark, cold and pressure of the depths.' },
   thriftyBreathing: { kind: 'env', tol: 'stagnant', chapter: 1, name: 'Thrifty Breathing', text: 'Lives in stagnant water with little oxygen.' },
   acidResistance: { kind: 'env', tol: 'acid', chapter: 3, name: 'Acid Resistance', text: 'Tolerates acidic water.' },
-  waterSaving: { kind: 'env', tol: 'drought', chapter: 4, name: 'Water Saving', text: 'Tolerates drought.' },
+  waterSaving: { kind: 'env', tol: 'drought', chapter: 2, name: 'Water Saving', text: 'Tolerates drought.' },
   warmCoat: { kind: 'env', tol: 'severeCold', chapter: 6, name: 'Warm Fur or Feathers', text: 'Tolerates the hard cold of the ice age.' },
 
   // combat

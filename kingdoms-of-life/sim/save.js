@@ -63,6 +63,10 @@ const Progress = {
     if (res.passed) { c.passed = true; if (!c.kingdoms.includes(res.kingdom)) c.kingdoms.push(res.kingdom); }
     // session 10d: the fossil bed found in a passed chapter (the Earth screen shows it)
     if (res.passed && res.bed) c.bed = true;
+    // session 11a, the legacy of the next chapter (sim/state.js chapterLegacy): the kingdom that passed it last (the next
+    // chapter's start card picks it first) and every molecule assembled in a game of this chapter
+    if (res.passed) c.last = res.kingdom;
+    if (G && G.chapter === res.chapter) c.mols = [...new Set((c.mols || []).concat(G.bp.assembled))];
     p.chapters[res.chapter] = c;
     this.put(p);
     return true;

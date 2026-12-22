@@ -143,7 +143,7 @@ function build(col, key) {
 // developed form, then the developed form in each opened variant (env first) → [{ u, v }]
 function nestUnits(tier) {
   const base = baseUnitOf(G.kingdom, tier), e = G.evo[tier] || {};
-  const out = ['env', 'combat'].filter((k) => e[k]).map((k) => ({ u: UNITS[base].dev, v: k }));
+  const out = ['env', 'combat'].filter((k) => e[k]).map((k) => ({ u: devUnitOf(G.kingdom, tier), v: k }));
   return out.length ? out : [{ u: base, v: null }];
 }
 // one of them: the variant v when the Nest raises it, else the first

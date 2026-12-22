@@ -29,7 +29,9 @@
 // (s9-*): the goal line's evolve step, the Nest card's Max, the town's Nests by creature, an instinct's effect; session
 // 10c (l10-*, EN RU SV, by real taps): the map layers Danger and Life at the start and in week 2, "Can hire", the
 // legend's button to the survival list, the layer turned off; session 10f (p10-*, EN RU SV, 873 × 393 and 740 × 360):
-// the Radiolarian Swarm, its hire by a real tap, a battle with foraminifera and radiolarians, their atlas cards. A steps
+// the Radiolarian Swarm, its hire by a real tap, a battle with foraminifera and radiolarians, their atlas cards;
+// session 11a (c11-*, EN RU SV, 873 × 393 and 740 × 360, by real taps): the Earth screen with chapter 2 open, its start
+// card with the legacy, the map of chapter 2 at the start, a walk to the River Silt, the whole map, the River's card. A steps
 // file for tools/cdp.js
 // (docs/testing.md); it starts from a clean save of this game only (kingdomsOfLife.* keys). Look at every PNG.
 //
@@ -700,4 +702,47 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
     await snap('l10-off-' + lang);
   }
   await ev(`(() => { Layers.set('off'); Layers.setWho('army'); Settings.set('hints', true); return true; })()`);
+
+  // session 11a (c11-*, EN RU SV, 873 × 393 and 740 × 360, by real taps): chapter 1 passed with ★★ by the Sea Dwellers
+  // (the progress), the start screen's Earth button → the Earth screen with chapter 2 open → its start card (the Sea
+  // Dwellers picked first, the legacy of ★★) → Start → the map of chapter 2 at the capital on the coast; a tap on the
+  // River Silt and a second tap walk there; the whole map seen (the biomes' patterns); the River's card
+  const tapAt = async (sel) => {
+    const r = await ev(`(() => { const e = document.querySelector('${sel}'); if (!e || e.closest('[hidden]')) return null; const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()`);
+    if (r) { await tap(r[0], r[1]); await sleep(350); } else log('ERROR no ' + sel);
+  };
+  const tapTile11 = async (x, y) => { const p = await ev0(`(() => { const p = Camera.toScreen(${x} + 0.5, ${y} + 0.5); return [Math.round(p.x), Math.round(p.y)]; })()`); await tap(p[0], p[1]); await sleep(300); };
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      await ev(`(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); G = null; Settings.set('hints', false); I18N.set('${lang}');
+        Progress.put({ v: 1, chapters: { 1: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['glucose', 'chitin', 'ammonia'] } }, atlas: {} });
+        Start.show(); return true; })()`);
+      await sleep(400);
+      await tapAt('#earthBtn');
+      await snap('c11-earth-' + t);
+      await tapAt('#win [data-act=ch2]');
+      await snap('c11-start-' + t);
+      await tapAt('#win [data-act=start]');
+      await sleep(900);
+      if (!(await ev0('!!G && G.chapter === 2 && G.kingdom === "sea" && G.leaders[0].level === 3'))) log('ERROR chapter 2 did not start as the sea with a level-3 Leader');
+      await snap('c11-map-' + t);
+      await tapTile11(15, 12);   // the path and the source's card
+      await ev(`UI.closeAll(); true`);
+      await tapTile11(15, 12);   // the walk
+      await sleep(1500);
+      if (!(await ev0('selLeader().x === 15 && selLeader().y === 12'))) log('ERROR the Leader did not walk to the River Silt');
+      await ev(`UI.closeAll(); true`);
+      await snap('c11-walk-' + t);
+      await ev(`(() => { UI.closeAll(); Cheats.revealMap(); Render.reset(); Camera.zoom = 0.45; Camera.centerOn(20, 14); Render.dirty(); return true; })()`);
+      await sleep(500);
+      await snap('c11-mapall-' + t);
+      await ev(`(() => { Camera.zoom = 1; Camera.centerOn(18, 13); Render.dirty(); UI.open('biome', { x: 18, y: 13 }); return true; })()`);
+      await snap('c11-river-' + t);
+      await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
+    }
+  }
+  await phone(873, 393);
+  await ev(`(() => { Progress.put({ v: 1, chapters: {}, atlas: {} }); Settings.set('hints', true); return true; })()`);
 };

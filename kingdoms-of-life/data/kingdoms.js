@@ -6,6 +6,8 @@
 // language may spell them its own way). A trait's text is one short line of the start screen's card, its numbers
 // filled from the trait ({shot}, {move}, {regrow}, {tiers}: ui/start.js). `chapter` is when the kingdom appears; only chapter 1's are playable in the
 // prototype (PLAYABLE_KINGDOMS in constants.js). Instinct numbers are a draft for session 4 (sim/instincts.js).
+// `lines` (session 11a): the five levels of each chapter, [base, developed] pairs by level — a kingdom's creatures are
+// per chapter (spec/chapter2.md › 6.1); sim/state.js baseUnitOf / devUnitOf read them, never UNITS[…].dev.
 // Used by sim/state.js (names, trait), sim/path.js (the Swimmers' move points), render/, the start screen and the cards.
 
 const KINGDOMS = {
@@ -14,21 +16,34 @@ const KINGDOMS = {
     trait: { name: 'Chitin', text: '−{shot} % damage from shots', shotDamage: 0.8 },
     style: 'Tough, a lot of armour',
     instincts: ['rollUp', 'moult', 'ambush'],
-    leaderNames: ['Carapax', 'Pincer', 'Antenna', 'Segmenta', 'Chitina', 'Mandible', 'Spiny', 'Clawdia']
+    leaderNames: ['Carapax', 'Pincer', 'Antenna', 'Segmenta', 'Chitina', 'Mandible', 'Spiny', 'Clawdia'],
+    lines: {
+      1: [['trilobite', 'asaphus'], ['chasmataspis', 'lunataspis'], ['seaScorpion', 'megalograptus'], ['anomalocaris', 'aegirocassis'], ['pentecopterus', 'jaekelopterus']],
+      2: [['phacops', 'gerastos'], ['pneumodesmus', 'eoarthropleura'], ['trigonotarbid', 'gondwanascorpio'], ['eurypterus', 'mixopterus'], ['pterygotus', 'jaekelopterus']]
+    }
   },
   sea: {
     name: 'Sea Dwellers', chapter: 1, color: '#ffd54a', emblem: 'shell',
     trait: { name: 'Swimmers', text: '+{move} Leader move points a day', leaderMove: 2 },
     style: 'Fast, limestone shells',
     instincts: ['siltCloud', 'shoal', 'jetDash'],
-    leaderNames: ['Marina', 'Finn', 'Pearl', 'Coral', 'Tentacla', 'Bubbles', 'Nautila', 'Urchin']
+    leaderNames: ['Marina', 'Finn', 'Pearl', 'Coral', 'Tentacla', 'Bubbles', 'Nautila', 'Urchin'],
+    lines: {
+      1: [['pikaia', 'conodont'], ['urchin', 'starfish'], ['arandaspis', 'astraspis'], ['orthoceras', 'actinoceras'], ['endoceras', 'endocerasGiganteum']],
+      2: [['climatius', 'cheirolepis'], ['bactrites', 'goniatite'], ['tiktaalik', 'ichthyostega'], ['coccosteus', 'dunkleosteus'], ['eusthenopteron', 'hyneria']]
+    }
   },
   micro: {
     name: 'Microworld', chapter: 1, color: '#c77dff', emblem: 'cell',
     trait: { name: 'Division', text: 'levels {tiers} get back {regrow} % of their dead each round', regrowTiers: [1, 2], regrow: 0.1 },
     style: 'A cheap swarm, hatches at any O₂',
     instincts: ['growthBurst', 'cyst', 'acidBurst'],
-    leaderNames: ['Cilia', 'Flagella', 'Vacuola', 'Plasma', 'Spora', 'Nucleo', 'Mitto', 'Ribo']
+    leaderNames: ['Cilia', 'Flagella', 'Vacuola', 'Plasma', 'Spora', 'Nucleo', 'Mitto', 'Ribo'],
+    lines: {
+      1: [['bacterium', 'sulfurBacterium'], ['chlamydomonas', 'volvox'], ['amoeba', 'arcella'], ['paramecium', 'stentor'], ['cyanoMat', 'stromatolite']],
+      // chapter 2 "Microworld and fungi": the soil bacterium, the lichen, the root fungus, Prototaxites
+      2: [['bacterium', 'soilBacterium'], ['chlamydomonas', 'lichen'], ['chytrid', 'rootFungus'], ['paramecium', 'stentor'], ['nematothallus', 'prototaxites']]
+    }
   },
   // later chapters: listed so the structure is built for them (spec/kingdoms.md)
   flora: { name: 'Flora', chapter: 2, color: '#66bb6a', emblem: 'leaf', trait: { name: 'Photosynthesis in the Nests', text: 'Nests also give Sugar' }, instincts: [], leaderNames: [] },

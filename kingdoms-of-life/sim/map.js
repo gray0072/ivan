@@ -20,6 +20,8 @@ function condAt(x, y) {
 function vanished(x, y) { return G.after && condAt(x, y) === null; }
 function passable(x, y) { return inMap(x, y) && !BIOMES[biomeAt(x, y)].impassable && !vanished(x, y); }
 function isSeen(x, y) { return inMap(x, y) && G.map.seen[idx(x, y)] === 1; }
+// session 11a: the biomes of this game's map (BIOMES holds every chapter's), in BIOMES order
+function mapBiomes() { const on = new Set(G.map.b); return Object.keys(BIOMES).filter((b) => on.has(b)); }
 
 // opens the tiles within r of (x, y); returns the indices newly seen (emits `revealed` when there are any)
 function reveal(x, y, r) {

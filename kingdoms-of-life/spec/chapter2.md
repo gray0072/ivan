@@ -2,7 +2,7 @@
 
 > Part of [SPEC.md](../SPEC.md). A short Russian summary for the owner: [chapter2_RU.md](chapter2_RU.md) (not kept in sync).
 >
-> **Status: a design draft, nothing is built.** The owner asked to think this chapter through together first. So this file has two jobs: it is concrete enough to build from, and it lists every decision the owner must make, each with a recommended answer ([Decisions for the owner](#decisions-for-the-owner)). All numbers are a first draft for the bot. Where this file and an older spec file disagree (for example [molecules.md](molecules.md) puts lignin in chapter 3), the difference is listed as a decision; the older files are changed only when the owner agrees.
+> **Status: session 11a is built (the data and the frame: chapter 2 starts from the Earth screen and its map can be walked; see [14](#14-build-plan-sessions) › "11a as built"); the rest is a design draft.** The owner asked to think this chapter through together first. So this file has two jobs: it is concrete enough to build from, and it lists every decision the owner must make, each with a recommended answer ([Decisions for the owner](#decisions-for-the-owner)). All numbers are a first draft for the bot. Where this file and an older spec file disagree (for example [molecules.md](molecules.md) puts lignin in chapter 3), the difference is listed as a decision; the older files are changed only when the owner agrees.
 
 ## How to read this file
 
@@ -458,7 +458,7 @@ Few, and never a long assembly: at most 8 places on a screen in chapter 2 (chapt
 ```
 
 - Tile counts: Shelf 157, Reef 68, Deep 133, Coast 76, River and Swamp 77, Forest 243, Upland 216. The water realm (with the coast and the fords) is one connected area of 513 tiles; the land realm is one connected area of 537 tiles. Both were checked with a flood fill on this grid.
-- **The river** is one tile wide: for water armies a road (0.75 a tile), for land armies a wall. A land army crosses at the two **fords** (22,14 and 30,10), along the coast at the river mouth (13,13), or round the river's spring in the far north. Objects never stand on a river tile (they would close the road: a path enters an object only as its end).
+- **The river** is one tile wide: for water armies a road (0.75 a tile), for land armies a wall. A land army crosses at the two **fords** (22,14 and 30,10; built: 20,14 and 30,10), along the coast at the river mouth (13,13), or round the river's spring in the far north. Objects never stand on a river tile (they would close the road: a path enters an object only as its end).
 - The land is wide and has few objects on purpose: it should feel empty and new. The Upland in the south is the far "expert" corner.
 
 ### 8.2 Objects (draft; `map-check` settles the places)
@@ -510,7 +510,7 @@ Every tile in the table was checked against the grid (the right biome, no two th
 | | gLitter | 21,12 | 12 springtails | Plant Litter |
 | | gCoastN | 17,5 | 6 centipedes | Coast site north |
 | | gLime | 9,20 | 5 jellyfish, 3 sea cucumbers | Limestone Reef |
-| Middle: hard for the start army, easy after two weeks of Nests | gFord1 | 23,14 | 8 centipedes (alt: 10 Bothriolepis for a water army: see the note) | the west ford and the river road |
+| Middle: hard for the start army, easy after two weeks of Nests | gFord1 (built: 21,13, guards no object) | 23,14 | 8 centipedes (alt: 10 Bothriolepis for a water army: see the note) | the west ford and the river road |
 | | gUrea | 19,9 | 6 centipedes | urea |
 | | gSoil | 24,19 | 6 trigonotarbids (alt: 12 centipedes) | Soil Bacteria |
 | | gForest1 | 22,7 | 14 springtails, 4 centipedes | Forest site 1 |
@@ -527,7 +527,7 @@ Every tile in the table was checked against the grid (the right biome, no two th
 | | gForest2 | 23,22 | 12 Eoarthropleura (alt: 14 centipedes) | Forest site 2 |
 | | gHaem | 31,19 | 6 Tiktaalik (alt: 14 Bothriolepis) | haem |
 | | gSwamp2 | 33,19 | 4 Eurypterus (alt: 5 Coccosteus) | Swamp site 2 |
-| | gFord2 | 29,10 | 8 Gondwanascorpio (alt: 16 centipedes) | the east ford |
+| | gFord2 (built: guards no object) | 29,10 | 8 Gondwanascorpio (alt: 16 centipedes) | the east ford |
 | | gRock | 33,7 | 10 Gondwanascorpio (alt: 20 centipedes) | Weathered Rock |
 | | gOzone | 29,6 | 1 Prototaxites (alt: 12 trigonotarbids) | ozone |
 | | gUpland1 | 27,4 | 16 centipedes | Upland site 1 |
@@ -732,6 +732,7 @@ Each session is the size of a past one, ends playable, runs the checks of [tech.
 | **11g. The bot and the balance** | the bot of 13; `docs/balance.md` for chapter 2; guards, days and prices tuned to the targets of 11; `mistakes-check` for chapter 2 (a mixed army left stuck, no air-breathers at home, a colony on the Reef, a Meadow without Water, the land colony too late) | the bot table inside its ranges for the three kingdoms; every mistake still winnable on Easy or explained |
 | **11h. Playtest and the gallery** | a playtest with real taps on a phone size, the three kingdoms; the UI sweep; READMEs in three languages; the showcase GIF with chapter 2 slides; `sw-build`, versions | `overlap-shots` with 0 problems, `sound-check`, the run order of [tech.md](tech.md) |
 
+- **11a as built** (where it differs from this draft). (1) The River is a biome of its own (`river`, letter `~`, cost 0.75, part of "River and Swamp" for the goal) and the ford too (`ford`, no condition); both are `noSite`: no object and no settlement stands on them. A map has its own `legend` of letters (chapter 2's biomes have none of their own). (2) The west ford stands at 20,14, not 22,14 (22,14 is forest): a ford tile is crossed by the river's line, and the river runs through 20,14; gFord1 stands at 21,13 by it, gFord2 at 29,10; the ford guards guard the crossing, no object. (3) A guard whose army is the player's own kingdom's line uses its `alt` army, as in chapter 1. (4) Not on the map yet: the Fossil Bed and gBed (11e), the Lookout tree (11b), Humus (11c); the blueprints of the land molecules (cellulose, urea, lignin, chlorophyll, haemoglobin, ozone) stay off the map until their molecules exist (11c) — their guards stand. (5) Realms are soft in 11a: a tile of the other realm costs ×1.5 like any condition the army does not tolerate; the battle ignores realms. (6) The intro has no line yet about what survived chapter 1. (7) The legacy (`LEGACY_STARS`): the best stars of chapter 1 of any kingdom (★ Leader level 3, ★★ +50 % starting atoms, ★★★ ATP in the store); the known molecules (glucose, glycine, the DNA link) are assembled, and the artifacts assembled in chapter 1 (the progress keeps them from now on) are added to the Blueprint Book. (8) The tutorial and the mentor's stage hints are chapter 1 only for now (11f). (9) The Jaekelopterus (level 5 of the arthropods in both chapters) now needs O₂ 17 % (the chapter's `o2Need`) and its environment variant is Thrifty Breathing.
 - **The order can stop early.** After 11c the chapter can be walked and built in; after 11e it can be won and lost.
 - **Not in these sessions:** Flora as a kingdom, the second town on land, real graphics.
 - **Risk.** The hard realm rule is the one thing that can frustrate a child (an army that "does not go"). So 11b ends with a playtest of only this: every refusal must show in one line why and offer one button that fixes it.

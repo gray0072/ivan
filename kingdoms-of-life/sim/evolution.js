@@ -19,7 +19,7 @@
 const EVO_KINDS = ['env', 'combat'];
 
 // the developed form of a tier of the player's kingdom
-function devOf(tier) { const b = baseUnitOf(G.kingdom, tier); return b ? UNITS[b].dev : null; }
+function devOf(tier) { return devUnitOf(G.kingdom, tier); }
 // the variants of a tier opened so far, env first
 function evoOpened(tier) { const e = G.evo[tier] || {}; return EVO_KINDS.filter((k) => e[k]); }
 // the chapter a developed form appears in when it is after this one's era, else 0

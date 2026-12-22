@@ -25,11 +25,39 @@ const CHAPTERS = {
     // sea scorpions hunted animals, not microbes (and 6 of them beat any Microworld garrison of the depths: session 6b)
     hunters: [{ u: 'conodont', n: 20 }, { u: 'seaScorpion', n: 6, notFor: ['micro'] }, { u: 'jellyfish', n: 14 }, { u: 'hallucigenia', n: 22 }],
     kingdoms: ['arthropods', 'sea', 'micro']
+  },
+  // session 11a (spec/chapter2.md): the data and the frame. The catastrophe comes in two pulses (`cat.pulses`, played
+  // from session 11e); until then the code reads `cat.days` / `cat.changes` as one catastrophe on the last pulse's
+  // day with the final state of every biome (the river and the fords keep their own conditions). `realms`: the map has
+  // both realms (sim/habitat.js twoRealms: the realm icons show). `needLand`: one of the K biomes is on land (11e).
+  // `start`: the chapter's own start (sim/state.js chapterStart; × DIFFICULTY.start); `legacy`: what the stars of the
+  // chapter before give (LEGACY_STARS in constants.js) and the building molecules known from it.
+  2: {
+    name: 'Onto Land', era: [443, 359], eraName: 'Silurian – Devonian', map: 'ch2', realms: true,
+    cat: {
+      name: 'Dead Water', icon: '🌊', deadPassable: true,
+      days: { easy: 63, medium: 49, hard: 49 },
+      changes: { shelf: null, greatReef: null, deepBasin: ['water', 'depth'], coast: ['land'], swamp: ['water', 'stagnant'], forest: ['land', 'cold'], upland: ['land', 'drought'] },
+      pulses: [
+        { name: 'The reef dies', days: { easy: 35, medium: 28, hard: 28 }, changes: { greatReef: null, shelf: ['water', 'stagnant'] } },
+        { name: 'Dead Water', days: { easy: 63, medium: 49, hard: 49 }, changes: { shelf: null, coast: ['land'], forest: ['land', 'cold'] } }
+      ],
+      why: 'The Late Devonian extinction: the warm seas lose their oxygen, and the climate cools.',
+      fact: 'In the Late Devonian about three quarters of all species died out, most of them in warm shallow seas.'
+    },
+    K: { easy: 2, medium: 3, hard: 3 }, needLand: 1,
+    o2Start: 15,
+    o2Need: { 4: 16, 5: 17 },
+    boss: 'greatDunkleosteus',
+    hunters: [{ u: 'stethacanthus', n: 5 }, { u: 'centipede', n: 10 }, { u: 'climatius', n: 20 }, { u: 'trigonotarbid', n: 6, notFor: ['micro'] }],
+    kingdoms: ['arthropods', 'sea', 'micro'],
+    start: { stock: { C: 80, N: 25, P: 6, sugar: 30, protein: 30, dna: 2 }, buildings: { centre: 1, garden: 1, protein: 1, nest1: 1, nest2: 1 }, leaderLevel: 2 },
+    legacy: { from: 1, known: ['glucose', 'glycine', 'nucleotide'] }
   }
 };
 
 // the hand-made maps by id (CHAPTERS[n].map)
-const MAPS = { ch1: MAP_CH1 };
+const MAPS = { ch1: MAP_CH1, ch2: MAP_CH2 };
 
 // the six eras of the campaign for the Earth screen (spec/world.md › Eras): the chapter, its name, the era, the
 // catastrophe at its end and its sign, and what life settles there (the globe fills with it). Only chapter 1 is in

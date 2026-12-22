@@ -16,7 +16,14 @@
 //   - session 10d, the fossil bed (`bed`, sim/fossils.js): on a free passable tile (no object, neutral nor capital),
 //     out of every neutral's zone, and it and at least FOSSIL_MAP_SHOW fossils reachable from the capital without
 //     passing a strong guard (STRONG: the far and Equatorial Sea guards of tools/battle-check.js GROUPS, the boss) —
-//     a near or middle guard on the way may be fought, so it does not shut the way.
+//     a near or middle guard on the way may be fought, so it does not shut the way;
+//   - session 11a, chapters by number: a map may name its own letters (`legend`); a biome with `noSite` (the river, a
+//     ford) needs no site; a blueprint of a molecule not in the data yet is a warning on a later chapter's map (its
+//     chemistry comes in a later session: sim/state.js keeps it off); on a map with both realms (CONDITIONS[c].realm:
+//     💧 water, 🐾 land): each realm is one connected area from the capital (its own tiles and the meeting tiles — a
+//     biome with no realm condition: the coast, the fords; objects entered only as a path's end), no object, neutral or
+//     capital stands on the river or a ford, and every guard has a free tile next to it that the realm of what it
+//     guards reaches (a meeting tile: either realm; a guard of nothing: either realm).
 // Usage: node kingdoms-of-life/tools/map-check.js [--quiet]   — exits 1 on any failure.
 
 const load = require('./sim-load');
@@ -28,7 +35,7 @@ const err = (s) => errors.push(s);
 const NEAR_C = 8;   // a C source this many tiles (Chebyshev) from the capital at most
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
-const D = ctx.run('({ CHAPTERS, MAPS, BIOMES, BIOME_BY_LETTER, SOURCE_KINDS, MOLECULES, UNITS, STOCK_ATOMS, FOSSIL_MAP_SHOW })');
+const D = ctx.run('({ CONDITIONS, CHAPTERS, MAPS, BIOMES, BIOME_BY_LETTER, SOURCE_KINDS, MOLECULES, UNITS, STOCK_ATOMS, FOSSIL_MAP_SHOW })');
 // session 10d: the guards stronger than "middle" (tools/battle-check.js GROUPS far + equator; keep the two lists alike)
 const STRONG = ['gPhos', 'gDepths1', 'gH2s', 'gSmokers', 'gPeroxide', 'gCreatine', 'gDepths2', 'gEq1', 'gEq2', 'boss'];
 
@@ -38,10 +45,11 @@ for (const ch of Object.keys(D.CHAPTERS)) {
   if (m.rows.length !== m.h) err(tag + ': ' + m.rows.length + ' rows, h is ' + m.h);
   m.rows.forEach((r, y) => {
     if (r.length !== m.w) err(tag + ': row ' + y + ' has ' + r.length + ' letters, w is ' + m.w);
-    for (const c of r) if (!D.BIOME_BY_LETTER[c]) err(tag + ': row ' + y + ' has the letter ' + c + ', not a biome');
+    for (const c of r) if (!(m.legend || D.BIOME_BY_LETTER)[c]) err(tag + ': row ' + y + ' has the letter ' + c + ', not a biome');
   });
   const letter = (x, y) => (x >= 0 && y >= 0 && x < m.w && y < m.h ? m.rows[y][x] : '#');
-  const biome = (x, y) => D.BIOME_BY_LETTER[letter(x, y)];
+  const legend = m.legend || D.BIOME_BY_LETTER;   // session 11a: a map's own letters
+  const biome = (x, y) => legend[letter(x, y)];
   const pass = (x, y) => !!biome(x, y) && !D.BIOMES[biome(x, y)].impassable;
   for (let x = 0; x < m.w; x++) if (pass(x, 0) || pass(x, m.h - 1)) err(tag + ': the rim is open at column ' + x);
   for (let y = 0; y < m.h; y++) if (pass(0, y) || pass(m.w - 1, y)) err(tag + ': the rim is open at row ' + y);
@@ -128,7 +136,8 @@ for (const ch of Object.keys(D.CHAPTERS)) {
 
   // sites, sources, blueprints
   const siteBiomes = new Set(m.objects.filter((o) => o.t === 'site').map((o) => biome(o.x, o.y)));
-  for (const b of Object.keys(D.BIOMES)) if (!D.BIOMES[b].impassable && m.rows.some((r) => r.includes(D.BIOMES[b].letter)) && !siteBiomes.has(b)) err(tag + ': no settlement site in ' + b);
+  const onMap = new Set(m.rows.flatMap((r, y) => [...r].map((c, x) => biome(x, y))));
+  for (const b of Object.keys(D.BIOMES)) if (!D.BIOMES[b].impassable && !D.BIOMES[b].noSite && onMap.has(b) && !siteBiomes.has(b)) err(tag + ': no settlement site in ' + b);
   const srcAtoms = {};
   for (const o of m.objects.filter((o) => o.t === 'source')) {
     const k = D.SOURCE_KINDS[o.kind];
@@ -138,7 +147,53 @@ for (const ch of Object.keys(D.CHAPTERS)) {
   for (const a of D.STOCK_ATOMS) if (!srcAtoms[a]) err(tag + ': no source of ' + a);
   const cheb = (o) => Math.max(Math.abs(o.x - m.capital.x), Math.abs(o.y - m.capital.y));
   if (srcAtoms.C && !srcAtoms.C.some((o) => cheb(o) <= NEAR_C)) err(tag + ': no C source within ' + NEAR_C + ' tiles of the capital');
-  for (const o of m.objects.filter((o) => o.t === 'blueprint')) if (!D.MOLECULES[o.mol]) err(tag + ': blueprint ' + o.id + ' names no molecule (' + o.mol + ')');
+  for (const o of m.objects.filter((o) => o.t === 'blueprint')) {
+    if (D.MOLECULES[o.mol]) continue;
+    if (+ch > 1) warnings.push(tag + ': blueprint ' + o.id + ' names a molecule not in the data yet (' + o.mol + '): it stays off the map');
+    else err(tag + ': blueprint ' + o.id + ' names no molecule (' + o.mol + ')');
+  }
+
+  // session 11a: the two realms (spec/chapter2.md › 5.1, 8)
+  const realms = Object.keys(D.CONDITIONS).filter((c) => D.CONDITIONS[c].realm && [...onMap].some((b) => D.BIOMES[b].cond.includes(c)));
+  if (realms.length) {
+    const realmOf = (b) => D.BIOMES[b].cond.filter((c) => D.CONDITIONS[c].realm);
+    const inRealm = (x, y, r) => pass(x, y) && (realmOf(biome(x, y)).length === 0 || realmOf(biome(x, y)).includes(r));
+    const narrow = (x, y) => pass(x, y) && D.BIOMES[biome(x, y)].noSite;
+    for (const [what, list] of [['object', m.objects], ['neutral', m.neutrals], ['capital', [Object.assign({ id: 'the capital' }, m.capital)]]]) {
+      for (const o of list) if (narrow(o.x, o.y)) err(tag + ': ' + what + ' ' + o.id + ' stands on the ' + biome(o.x, o.y) + ' at ' + o.x + ',' + o.y + ' (it would close the road)');
+    }
+    const floodRealm = (r) => {
+      const seen = new Set([m.capital.x + ',' + m.capital.y]), q = [[m.capital.x, m.capital.y]];
+      while (q.length) {
+        const [x, y] = q.shift(), k0 = x + ',' + y, out = [];
+        if (objTile.has(k0) && !(x === m.capital.x && y === m.capital.y)) { const j = jumps[k0]; if (j) out.push([j.x, j.y]); }
+        else {
+          for (const [dx, dy] of DIRS) { if (dx && dy && (!pass(x + dx, y) || !pass(x, y + dy))) continue; out.push([x + dx, y + dy]); }
+          if (jumps[k0]) out.push([jumps[k0].x, jumps[k0].y]);
+        }
+        for (const [nx, ny] of out) { const k = nx + ',' + ny; if (!seen.has(k) && inRealm(nx, ny, r)) { seen.add(k); q.push([nx, ny]); } }
+      }
+      return seen;
+    };
+    const reachR = {};
+    for (const r of realms) {
+      reachR[r] = floodRealm(r);
+      let total = 0, miss = [];
+      for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (inRealm(x, y, r)) { total++; if (!reachR[r].has(x + ',' + y)) miss.push(x + ',' + y); }
+      if (miss.length) err(tag + ': the realm ' + r + ' is not one area: ' + miss.length + ' of its ' + total + ' tiles cannot be reached from the capital (' + miss.slice(0, 6).join(' ') + ')');
+      if (!quiet) console.log(tag + ': realm ' + r + ' — ' + total + ' tiles, one area from the capital');
+    }
+    // every guard can be fought by the realm of what it guards
+    for (const n of m.neutrals) {
+      const o = n.guards && byId[n.guards], rs = o ? realmOf(biome(o.x, o.y)) : [];
+      const need = rs.length ? rs : realms;
+      const ok = need.some((r) => DIRS.some(([dx, dy]) => {
+        const x = n.x + dx, y = n.y + dy, k = x + ',' + y;
+        return reachR[r].has(k) && !objTile.has(k) && !m.neutrals.some((q) => q.x === x && q.y === y);
+      }));
+      if (!ok) err(tag + ': neutral ' + n.id + ' has no free tile next to it that the ' + need.join(' or ') + ' realm reaches');
+    }
+  }
 
   // guards
   for (const n of m.neutrals) {

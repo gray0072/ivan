@@ -1,0 +1,73 @@
+'use strict';
+
+// Kingdoms of Life — the start card of a later chapter (session 11a, spec/chapter2.md › 4 "From chapter 1 to
+// chapter 2"), opened from the Earth screen once the chapter before is passed. The view `chapterStart` ({ n, back }):
+// the decision first — the kingdom (chosen again; the one that last passed the chapter before is picked first), the
+// difficulty (what it means in this chapter) and Start; a saved game that is not over is asked about first (it is
+// replaced). Then the intro of the era and the legacy of the chapter before: its best stars and what each gives
+// (LEGACY_STARS), the molecules known from it. Space / Enter press Start only after the question about a saved game.
+// Used by ui/results.js (the Earth screen) and tools/shots.js.
+
+const ChapterUI = (() => {
+  let pick = null;   // { n, kingdom, difficulty, ask }
+
+  // the intro of each later chapter: three sentences (spec/chapter2.md › 4)
+  const INTRO = {
+    2: 'The ice went away. For 80 million years your kingdom has lived in the warm seas again. Now something new is happening at the shore: green.'
+  };
+
+  UI.views.chapterStart = (data) => {
+    const n = data.n, ch = CHAPTERS[n], from = ch.legacy ? ch.legacy.from : n - 1;
+    const prev = Progress.get().chapters[from] || {};
+    if (!pick || pick.n !== n) {
+      const kings = ch.kingdoms.filter((k) => PLAYABLE_KINGDOMS.includes(k));
+      pick = { n, kingdom: kings.includes(prev.last) ? prev.last : Settings.kingdom(), difficulty: Settings.difficulty(), ask: false };
+    }
+    const kings = ch.kingdoms.filter((k) => PLAYABLE_KINGDOMS.includes(k));
+    const busy = Save.has() && (!G || !G.result);   // a saved game still going on would be replaced
+    let html = '<h2>' + tr('Chapter {n}: {name}', { n, name: tr(ch.name) }) + '</h2>';
+    html += '<p class="grey">' + tr(ch.eraName) + ', ' + tr('{a}–{b} million years ago', { a: ch.era[0], b: ch.era[1] }) + '</p>';
+    // the decision: the kingdom, the difficulty, Start
+    html += '<div class="decide chPick" role="group">' + kings.map((k) => '<button class="kPick" data-act="king" data-k="' + k + '" aria-pressed="' + (k === pick.kingdom) + '">' +
+      Cards.pic((c, s) => Art.leader(k, c, s / 2, s / 2 + 1, s * 0.95), 28) + '<span>' + tr(KINGDOMS[k].name) + '</span></button>').join('') + '</div>';
+    html += '<div class="decide"><div class="diffPick" role="group">' + DIFFICULTIES.map((d) => '<button data-act="diff" data-d="' + d + '" aria-pressed="' + (d === pick.difficulty) + '">' +
+      trIn('difficulty', d[0].toUpperCase() + d.slice(1)) + '</button>').join('') + '</div>';
+    if (pick.ask) html += '</div><div class="decide best warn"><span class="lead">' + tr('The saved game will be lost.') + '</span><button class="btn primary" data-act="cancel" data-default>' + tr('Cancel') + '</button>' +
+      '<button class="btn danger" data-act="go">' + tr('Start chapter {n}', { n }) + '</button></div>';
+    else html += '<button class="btn primary" data-act="start"' + (busy ? '' : ' data-default') + '>' + tr('Start chapter {n}', { n }) + '</button></div>';
+    const d = pick.difficulty;
+    const dp = { days: ch.cat.days[d], cat: tr(ch.cat.name).toLowerCase(), k: ch.K[d] };
+    html += '<p class="grey">' + (ch.needLand ? tr('{days} days before the {cat}, life in {k} biomes needed, one of them on land.', dp) : tr('{days} days before the {cat}, life in {k} biomes needed.', dp)) + '</p>';
+    if (INTRO[n]) html += '<p>' + tr(INTRO[n]) + '</p>';
+    // the legacy of the chapter before
+    if (ch.legacy) {
+      const st = Progress.stars(from).stars;
+      html += '<h3>' + tr('From chapter {n}', { n: from }) + ' ' + ResultsUI.starsHtml(st) + '</h3>';
+      const rows = [
+        [1, tr('Your Leader starts at level {n}.', { n: LEGACY_STARS[1].leaderLevel })],
+        [2, tr('+{p} % atoms at the start.', { p: Math.round((LEGACY_STARS[2].atoms - 1) * 100) })],
+        [3, tr('The {mol} molecule waits in the store from day 1.', { mol: tr(MOLECULES[LEGACY_STARS[3].mol].name) })]
+      ];
+      html += '<table class="tbl stars3"><tbody>' + rows.map(([s, t]) => '<tr><td>' + ResultsUI.starsHtml(s, s) + '</td><td>' + t + '</td><td class="num">' +
+        (st >= s ? '<span class="ok">✓</span>' : '<span class="grey">—</span>') + '</td></tr>').join('') + '</tbody></table>';
+      const known = (ch.legacy.known || []).filter((m) => MOLECULES[m]).map((m) => tr(MOLECULES[m].name));
+      html += '<p>' + tr('You know how to build {list}: the Algae Garden and the Protein Factory stand in your capital from day 1.', { list: known.join(', ') }) + '</p>';
+      const arts = (prev.mols || []).filter((m) => MOLECULES[m] && MOLECULES[m].kind === 'artifact').map((m) => tr(MOLECULES[m].name));
+      if (arts.length) html += '<p>' + tr('Blueprints you assembled before are in the Blueprint Book: {list}.', { list: arts.join(', ') }) + '</p>';
+    }
+    html += '<p class="grey">' + tr('This chapter is still being built: you can explore its new map and its creatures. The land chemistry and the catastrophe come in the next versions.') + '</p>';
+    const start = () => { const k = pick.kingdom, df = pick.difficulty; pick = null; UI.closeAll(); Play.newGame(k, df, n); };
+    return {
+      html, cls: 'wide chapterWin', onOpen: Cards.drawPics,
+      actions: {
+        king: (b) => { pick.kingdom = b.dataset.k; pick.ask = false; UI.refresh(); },
+        diff: (b) => { pick.difficulty = b.dataset.d; Settings.setDifficulty(pick.difficulty); pick.ask = false; UI.refresh(); },
+        start: () => { if (busy) { pick.ask = true; UI.refresh(); } else start(); },
+        cancel: () => { pick.ask = false; UI.refresh(); },
+        go: start
+      }
+    };
+  };
+
+  return { get pick() { return pick; } };
+})();

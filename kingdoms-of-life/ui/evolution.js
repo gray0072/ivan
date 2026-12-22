@@ -20,7 +20,7 @@ const EvoUI = (() => {
   // the biomes a creature of a variant can live in now / after the catastrophe that the base form cannot
   function newPlaces(base, dev, v) {
     const now = [], after = [];
-    for (const b in BIOMES) {
+    for (const b of mapBiomes()) {
       if (BIOMES[b].impassable) continue;
       if (canLive(dev, v, BIOMES[b].cond) && !canLive(base, null, BIOMES[b].cond)) now.push(b);
       const ca = condAfter(b);
@@ -31,7 +31,7 @@ const EvoUI = (() => {
 
   // what a variant changes, in a line or two
   function changeText(tier, kind) {
-    const base = baseUnitOf(G.kingdom, tier), dev = UNITS[base].dev, A = ADAPTATIONS[UNITS[dev].variants[kind]];
+    const base = baseUnitOf(G.kingdom, tier), dev = devUnitOf(G.kingdom, tier), A = ADAPTATIONS[UNITS[dev].variants[kind]];
     if (kind === 'combat') return esc(tr(A.text));
     const c = CONDITIONS[A.tol], p = newPlaces(base, dev, 'env');
     let t = tr('Tolerates {c}.', { c: c.icon + ' ' + tr(c.name).toLowerCase() });
@@ -48,7 +48,7 @@ const EvoUI = (() => {
 
   // one variant's card: its name, what it changes, its price and its button (or why not)
   function variantCard(tier, kind) {
-    const base = baseUnitOf(G.kingdom, tier), dev = UNITS[base].dev, A = ADAPTATIONS[UNITS[dev].variants[kind]];
+    const base = baseUnitOf(G.kingdom, tier), dev = devUnitOf(G.kingdom, tier), A = ADAPTATIONS[UNITS[dev].variants[kind]];
     const open = (G.evo[tier] || {})[kind], r = open ? null : canEvolve(tier, kind), c = evoCost(tier, kind);
     let html = '<div class="evoCard' + (open ? ' open' : '') + (c.mutation && !open ? ' mut' : '') + '">';
     html += '<b>' + Txt.vmark(dev, kind) + ' ' + esc(tr(A.name)) + '</b>';
@@ -67,7 +67,7 @@ const EvoUI = (() => {
   }
 
   UI.views.evolve = (data) => {
-    const tier = data.tier, base = baseUnitOf(G.kingdom, tier), dev = UNITS[base].dev, D = UNITS[dev];
+    const tier = data.tier, base = baseUnitOf(G.kingdom, tier), dev = devUnitOf(G.kingdom, tier), D = UNITS[dev];
     const head = '<div class="cardHead">' + unitPic(base, 44) + '<span class="farrow">→</span>' + unitPic(dev, 44) + '<div><h2>' +
       tr('{b}: evolution', { b: Txt.building('nest' + tier) }) + '</h2><p class="sub">' + Txt.unit(base) + ' → ' + Txt.unit(dev) +
       ' · ' + tr('you have {n}', { n: Txt.atoms({ dna: G.stock.dna || 0 }) }) + '</p></div></div>';

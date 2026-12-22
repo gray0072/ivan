@@ -28,8 +28,9 @@ const Txt = {
     return parts.length ? parts.join(' ') : tr('free');
   },
   // the icons of a list of conditions ('—' when there are none)
-  cond(list) { return list && list.length ? list.map((c) => CONDITIONS[c].icon).join(' ') : '—'; },
-  condWords(list) { return list && list.length ? list.map((c) => CONDITIONS[c].icon + ' ' + tr(CONDITIONS[c].name)).join(', ') : tr('no special conditions'); },
+  // a realm (💧 🐾) only in a chapter with both realms (sim/habitat.js shownConds)
+  cond(list) { list = shownConds(list); return list.length ? list.map((c) => CONDITIONS[c].icon).join(' ') : '—'; },
+  condWords(list) { list = shownConds(list); return list.length ? list.map((c) => CONDITIONS[c].icon + ' ' + tr(CONDITIONS[c].name)).join(', ') : tr('no special conditions'); },
   unit(id) { return tr(UNITS[id].name); },
   // the adaptation of a developed form's variant ('env' | 'combat'): "Cold Tolerance"
   variant(u, v) { const U = UNITS[u]; return U.variants && U.variants[v] ? tr(ADAPTATIONS[U.variants[v]].name) : ''; },

@@ -82,7 +82,7 @@ for (const f of code) {
 
 // ── 4. Space / Enter ──
 // the acts a [data-default] button may have: none of them spends or cannot be undone
-const SAFE_DEFAULTS = new Set(['close', 'ok', 'cont', 'result', 'earth', 'play', 'sCancel']);
+const SAFE_DEFAULTS = new Set(['close', 'ok', 'cont', 'result', 'earth', 'play', 'sCancel', 'cancel']);
 // allowed with a reason: the forced battle of a hunter (closing its card starts it anyway); restarting a chapter that is
 // lost and has no checkpoint (nothing is left to lose)
 const ALLOWED = { fight: /forced/, restart: /No checkpoint yet/ };

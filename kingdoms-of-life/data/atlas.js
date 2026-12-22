@@ -177,12 +177,12 @@ function atlasBuild() {
   for (const id in ATLAS_CARDS) out[id] = ATLAS_CARDS[id];
   for (const id in UNITS) {
     const u = UNITS[id];
-    out['u:' + id] = { section: 'creatures', title: u.name, fact: u.fact, era: u.era, unit: id, group: u.kingdom, chapter: u.later || 1 };
+    out['u:' + id] = { section: 'creatures', title: u.name, fact: u.fact, era: u.era, unit: id, group: u.kingdom, chapter: u.chapter || u.later || 1 };
     for (const k of ['more', 'home', 'see']) if (u[k]) out['u:' + id][k] = u[k];
   }
   for (const id in MOLECULES) { const m = MOLECULES[id]; out['m:' + id] = { section: 'molecules', title: m.name, fact: m.does, mol: id }; }
   for (const a of ATLAS_ATOMS) out['a:' + a] = { section: 'atoms', title: ATOMS[a].name, fact: ATOMS[a].fact, atom: a };
-  for (const id in BIOMES) if (!BIOMES[id].impassable) out['b:' + id] = { section: 'biomes', title: BIOMES[id].name, fact: BIOMES[id].gives, biome: id };
+  for (const id in BIOMES) if (!BIOMES[id].impassable) out['b:' + id] = { section: 'biomes', title: BIOMES[id].name, fact: BIOMES[id].gives, biome: id, chapter: BIOMES[id].chapter || 1 };
   return out;
 }
 const ATLAS = atlasBuild();

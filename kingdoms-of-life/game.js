@@ -54,10 +54,11 @@ const Play = (() => {
     Camera.centerOn(x, y, true);
     Render.tapRing(x, y);
   }
-  function newGame(kingdom, difficulty) {
+  // session 11a: a chapter by number (the Earth screen's chapter start card, Shift+2, Restart the chapter)
+  function newGame(kingdom, difficulty, chapter = 1) {
     Save.clear();
     UI.clearToasts();
-    newGame0({ kingdom, difficulty });
+    newGame0({ kingdom, difficulty, chapter });
     G.mentor = Mentor.pick();
     Save.save();
     start();
@@ -297,13 +298,15 @@ const Play = (() => {
   }
 
   const CHEATS = { KeyR: 'resources', KeyW: 'nextWeek', KeyM: 'revealMap', KeyL: 'levelUp', KeyK: 'allBlueprints', KeyO: 'oxygen',
-    KeyY: 'assembleKnown', KeyB: 'buildAll', KeyC: 'catastrophe', KeyV: 'winBattle', KeyA: 'atlas', Digit1: 'chapter1', Digit2: 'later', Digit3: 'later', Digit4: 'later', Digit5: 'later', Digit6: 'later' };
+    KeyY: 'assembleKnown', KeyB: 'buildAll', KeyC: 'catastrophe', KeyV: 'winBattle', KeyA: 'atlas', Digit1: 'chapter1', Digit2: 'chapter2', Digit3: 'later', Digit4: 'later', Digit5: 'later', Digit6: 'later' };
   function cheat(code) {
     const f = CHEATS[code];
     if (!f) return;
     const was = !!G.result;
     // Shift+1: chapter 1 from its start (the same kingdom and difficulty), marked as cheated
-    const r = f === 'chapter1' ? (newGame(G.kingdom, G.difficulty), Cheats.mark(), 'Cheat: chapter 1') : Cheats[f]();
+    // Shift+2 (session 11a): chapter 2 from its start, the same way
+    const r = f === 'chapter1' ? (newGame(G.kingdom, G.difficulty, 1), Cheats.mark(), 'Cheat: chapter 1')
+      : f === 'chapter2' ? (newGame(G.kingdom, G.difficulty, 2), Cheats.mark(), 'Cheat: chapter 2') : Cheats[f]();
     const b = $('banner');
     b.textContent = typeof r === 'string' ? tr(r) : tr(r.text, r.params);
     b.hidden = false;

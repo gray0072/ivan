@@ -49,7 +49,7 @@ function battleStack(st, side, id, lead, cond, src) {
     if (ad.hidden && !traits.includes('camouflage')) traits.push('camouflage');
   }
   if (lead) { att += lead.att; def += lead.def; if (lead.body) body = lead.body; }
-  const notol = !canLive(st, cond);
+  const notol = !canLive(st, cond && cond.filter((c) => !CONDITIONS[c] || !CONDITIONS[c].realm));
   if (notol) { speed += NOTOL_SPEED; def += NOTOL_DEF; }
   if (u.speed > 0) speed = Math.max(1, speed); else speed = 0;
   return {

@@ -10,7 +10,14 @@
 const CONDITIONS = {
   cold: { name: 'Cold', icon: '❄', adaptation: 'coldTolerance', what: 'water colder than 5 °C' },
   depth: { name: 'Depth', icon: '⬇', adaptation: 'deepDwelling', what: 'dark, cold and high pressure' },
-  stagnant: { name: 'Stagnant water', icon: '◌', adaptation: 'thriftyBreathing', what: 'the water does not mix and holds little oxygen' }
+  stagnant: { name: 'Stagnant water', icon: '◌', adaptation: 'thriftyBreathing', what: 'the water does not mix and holds little oxygen' },
+  // session 11a, chapter 2 (spec/chapter2.md › 5.1): the two realms — `realm: true`, hard in session 11b (an army
+  // cannot enter a tile of a realm one of its stacks does not tolerate; soft until then); a creature's realm is in its
+  // `tol` (every creature of chapter 1 has 'water'). A realm icon is shown only in a chapter that has both realms
+  // (sim/habitat.js twoRealms). Dry (☀) is soft like the others.
+  water: { name: 'Water', icon: '💧', realm: true, what: 'under water: breathing with gills' },
+  land: { name: 'Land', icon: '🐾', realm: true, what: 'out of water: breathe air and carry your own weight' },
+  drought: { name: 'Dry', icon: '☀', adaptation: 'waterSaving', what: 'far from water the body dries out' }
 };
 
 const BIOMES = {
@@ -28,8 +35,29 @@ const BIOMES = {
     gives: 'Phosphorites (P).' },
   smokers: { letter: 'B', name: 'Black Smokers', color: '#3b3045', pattern: 'chimney', cond: ['depth', 'stagnant'], condAfter: ['depth', 'stagnant'], move: 1.5, light: 0,
     gives: 'Chemosynthesis: sugar without light.' },
+  // ───── chapter 2 "Onto Land" (session 11a, spec/chapter2.md › 5.2): no `letter` — the map's own `legend`
+  // (data/maps/ch2.js) names them; `chapter: 2`. `noSite`: a narrow tile kind where no settlement stands (the river,
+  // the fords). The catastrophe's changes are in data/chapters.js (two pulses; the final state in `changes`).
+  shelf: { chapter: 2, name: 'Shelf Sea', color: '#3f9fc4', pattern: 'ripple', cond: ['water'], condAfter: null, move: 1, light: 3,
+    gives: 'Much light: photosynthesis. The Upwelling. The Lair of the Master of the Era.' },
+  greatReef: { chapter: 2, name: 'Great Reef', color: '#e0ad6a', pattern: 'coral', cond: ['water'], condAfter: null, move: 1.5, light: 3,
+    gives: 'Much light: photosynthesis. Limestone (C). The richest site, and the first to die.' },
+  deepBasin: { chapter: 2, name: 'Deep Basin', color: '#2a4775', pattern: 'dots', cond: ['water', 'depth'], condAfter: ['water', 'depth'], move: 1.5, light: 0,
+    gives: 'Far and quiet: cool deep water keeps its oxygen.' },
+  coast: { chapter: 2, name: 'Tidal Coast', color: '#c9b37a', pattern: 'sand', cond: [], condAfter: ['land'], move: 1, light: 3,
+    gives: 'Where water and land meet: both realms can stand here. River Silt (P). The capital is here.' },
+  swamp: { chapter: 2, name: 'River and Swamp', color: '#5f8a63', pattern: 'reeds', cond: ['water', 'stagnant'], condAfter: ['water', 'stagnant'], move: 1.5, light: 2,
+    gives: 'The water road into the land. Swamp Mud (N).' },
+  river: { chapter: 2, name: 'River', color: '#4f9fb8', pattern: 'flow', cond: ['water', 'stagnant'], condAfter: ['water', 'stagnant'], move: 0.75, light: 2, noSite: true,
+    gives: 'A road for water creatures, a wall for land creatures. Land armies cross it at a ford.' },
+  forest: { chapter: 2, name: 'First Forest', color: '#3f7a3a', pattern: 'trees', cond: ['land'], condAfter: ['land', 'cold'], move: 1.5, light: 2,
+    gives: 'Plant Litter (C) and Soil Bacteria (N). Trunks are obstacles in battle.' },
+  upland: { chapter: 2, name: 'Dry Upland', color: '#b39a6b', pattern: 'stones', cond: ['land', 'drought'], condAfter: ['land', 'drought'], move: 1.25, light: 3,
+    gives: 'Open, dry ground. Weathered Rock (P).' },
+  ford: { chapter: 2, name: 'Ford', color: '#8fb3a6', pattern: 'ford', cond: [], condAfter: [], move: 1, light: 2, noSite: true,
+    gives: 'A shallow place: land armies cross the river here, water armies swim through.' },
   rock: { letter: '#', name: 'Rocks', color: '#5d5348', pattern: 'rock', cond: [], condAfter: [], move: 0, light: 0, impassable: true,
     gives: 'Nobody can swim through rock.' }
 };
 // letter → biome id (the map grids)
-const BIOME_BY_LETTER = Object.fromEntries(Object.entries(BIOMES).map(([id, b]) => [b.letter, id]));
+const BIOME_BY_LETTER = Object.fromEntries(Object.entries(BIOMES).filter(([, b]) => b.letter).map(([id, b]) => [b.letter, id]));

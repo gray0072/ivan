@@ -109,6 +109,47 @@ const Render = (() => {
       g.beginPath(); g.arc(ox + P * (0.3 + 0.4 * r(90)), oy + P * (0.3 + 0.4 * r(91)), P * 0.22, 0, Math.PI * 2); g.fill();
       g.fillStyle = 'rgba(255,255,255,0.08)';
       g.beginPath(); g.arc(ox + P * (0.25 + 0.5 * r(92)), oy + P * (0.2 + 0.3 * r(93)), P * 0.12, 0, Math.PI * 2); g.fill();
+    } else drawLand(g, B.pattern, ox, oy, P, r);
+  }
+
+  // session 11a, the schematic patterns of chapter 2's biomes: the coast's sand with a wave line, the swamp's reeds,
+  // the river's flow lines, the forest's tree tops, the upland's stones, the ford's stepping stones
+  function drawLand(g, pattern, ox, oy, P, r) {
+    if (pattern === 'sand') {
+      g.fillStyle = 'rgba(120,90,40,0.25)';
+      for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(ox + P * r(130 + i), oy + P * r(140 + i), P * 0.025, 0, Math.PI * 2); g.fill(); }
+      g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 2;
+      const y = oy + P * (0.3 + 0.4 * r(150));
+      g.beginPath(); g.moveTo(ox + P * 0.15, y); g.quadraticCurveTo(ox + P * 0.35, y - P * 0.1, ox + P * 0.5, y); g.quadraticCurveTo(ox + P * 0.65, y + P * 0.1, ox + P * 0.85, y); g.stroke();
+    } else if (pattern === 'reeds') {
+      g.strokeStyle = 'rgba(200,230,150,0.55)'; g.lineWidth = 2; g.lineCap = 'round';
+      for (let i = 0; i < 3; i++) {
+        const x = ox + P * (0.2 + 0.6 * r(160 + i)), y = oy + P * (0.55 + 0.3 * r(170 + i));
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x - P * 0.05, y - P * 0.3); g.moveTo(x, y); g.lineTo(x + P * 0.06, y - P * 0.26); g.stroke();
+      }
+      g.fillStyle = 'rgba(30,50,30,0.25)'; g.beginPath(); g.ellipse(ox + P * (0.3 + 0.4 * r(180)), oy + P * (0.3 + 0.3 * r(181)), P * 0.16, P * 0.07, 0, 0, Math.PI * 2); g.fill();
+    } else if (pattern === 'flow') {
+      g.strokeStyle = 'rgba(255,255,255,0.4)'; g.lineWidth = 2; g.lineCap = 'round';
+      for (let i = 0; i < 2; i++) {
+        const y = oy + P * (0.3 + 0.4 * i + 0.1 * r(190 + i)), x = ox + P * (0.15 + 0.2 * r(195 + i));
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x + P * 0.45, y); g.stroke();
+      }
+    } else if (pattern === 'trees') {
+      for (let i = 0; i < 3; i++) {
+        const x = ox + P * (0.2 + 0.6 * r(200 + i)), y = oy + P * (0.25 + 0.55 * r(210 + i)), s = P * (0.1 + 0.05 * r(220 + i));
+        g.fillStyle = 'rgba(20,45,20,0.5)'; g.beginPath(); g.arc(x + s * 0.3, y + s * 0.3, s, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(120,190,90,0.6)'; g.beginPath(); g.arc(x, y, s, 0, Math.PI * 2); g.fill();
+      }
+    } else if (pattern === 'stones') {
+      for (let i = 0; i < 3; i++) {
+        const x = ox + P * (0.2 + 0.6 * r(230 + i)), y = oy + P * (0.2 + 0.6 * r(240 + i)), s = P * (0.05 + 0.04 * r(250 + i));
+        g.fillStyle = 'rgba(90,70,45,0.45)'; g.beginPath(); g.ellipse(x, y, s * 1.4, s, r(260 + i) * 3, 0, Math.PI * 2); g.fill();
+      }
+      g.strokeStyle = 'rgba(255,240,200,0.25)'; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(ox + P * r(270), oy + P * 0.8); g.lineTo(ox + P * (0.3 + 0.4 * r(271)), oy + P * 0.65); g.stroke();
+    } else if (pattern === 'ford') {
+      g.fillStyle = 'rgba(200,185,140,0.85)';
+      for (let i = 0; i < 4; i++) { g.beginPath(); g.ellipse(ox + P * (0.2 + 0.2 * i), oy + P * (0.35 + 0.3 * (i % 2)), P * 0.09, P * 0.07, 0, 0, Math.PI * 2); g.fill(); }
     }
   }
 

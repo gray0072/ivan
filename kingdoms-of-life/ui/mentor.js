@@ -169,7 +169,7 @@ const Mentor = (() => {
     more: () => { const sc = survivalCount(); return sc.will >= sc.needed; }
   };
   function tutStep() {
-    if (!G || !on() || G.result || G.battle || G.after) return null;
+    if (!G || !on() || G.result || G.battle || G.after || G.chapter !== 1) return null;
     const skip = G.tutSkip || {}, done = G.tutDone || (G.tutDone = {});
     // a step once done stays done (a source a hunter took back does not bring the line back to it); once a settlement
     // stands only the count of biomes is left

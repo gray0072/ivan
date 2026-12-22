@@ -167,7 +167,7 @@ const ResultsUI = (() => {
       card: (b) => UI.open('atlasCard', { id: b.dataset.id, back: { name: 'result' } }),
       cp: (b) => { if (Save.restore(+b.dataset.w)) { UI.closeAll(); Play.start(); UI.toast(tr('Back to the start of week {n}.', { n: +b.dataset.w })); } },
       diff: (b) => { restartDiff = b.dataset.d; Settings.setDifficulty(restartDiff); UI.refresh(); },
-      restart: () => { UI.closeAll(); Play.newGame(G.kingdom, restartDiff); }
+      restart: () => { UI.closeAll(); Play.newGame(G.kingdom, restartDiff, G.chapter); }
     };
     const cpBtn = (c, primary) => '<button class="btn' + (primary ? ' primary' : '') + '" data-act="cp" data-w="' + c.week + '">↩ ' + tr('Week {n} (day {d})', { n: c.week, d: c.day }) + '</button>';
     if (R.passed) {
@@ -225,15 +225,19 @@ const ResultsUI = (() => {
     const globe = Cards.pic((c, s) => Art.globe(c, s / 2, s / 2, s / 2 - 3, { life: passed ? 1 : 0, ice: passed }), 132);
     let html = '<h2>🌍 ' + tr('The Earth: the path of life') + '</h2>';
     const inGame = G && !G.result && !(typeof Start !== 'undefined' && Start.visible);
+    // session 11a: chapter 2 opens once chapter 1 is passed (its start card: ui/chapter.js)
+    const ch2 = passed && !!CHAPTERS[2];
     let decide;
-    if (passed) decide = '<span class="lead ok">' + tr('Chapter 1 is passed: life filled the seas. Chapter 2 "Onto Land" comes in a later version.') + '</span>';
+    if (ch2) decide = '<span class="lead ok">' + tr('Chapter 1 is passed: life filled the seas. Now lead it onto land.') + '</span>';
+    else if (passed) decide = '<span class="lead ok">' + tr('Chapter 1 is passed: life filled the seas. Chapter 2 "Onto Land" comes in a later version.') + '</span>';
     else decide = '<span class="lead">' + tr('Lead life through six eras. Each ends in a catastrophe: survive it to open the next.') + '</span>';
-    const play = inGame ? '<button class="btn primary" data-act="close" data-default>' + tr('Back to the game') + '</button>'
-      : '<button class="btn primary" data-act="play" data-default>' + (passed ? tr('Play chapter 1 again') : tr('Play chapter 1')) + '</button>';
+    const ch2Btn = (primary) => '<button class="btn' + (primary ? ' primary' : '') + '" data-act="ch2"' + (primary ? ' data-default' : '') + '>' + tr('Play chapter 2') + '</button>';
+    const play = inGame ? '<button class="btn primary" data-act="close" data-default>' + tr('Back to the game') + '</button>' + (ch2 ? ch2Btn(false) : '')
+      : ch2 ? ch2Btn(true) : '<button class="btn primary" data-act="play" data-default>' + (passed ? tr('Play chapter 1 again') : tr('Play chapter 1')) + '</button>';
     html += '<div class="earth"><div class="globe">' + globe + '<small>' + AtlasUI.counter() + '</small></div><div class="eraCol">' +
       '<div class="decide">' + decide + play + '<button class="btn" data-act="atlas">📖 ' + tr('Atlas of Life') + '</button></div><ol class="eras">';
     for (const e of ERAS) {
-      const open = !!CHAPTERS[e.n];
+      const open = !!CHAPTERS[e.n] && (e.n === 1 || Progress.stars(e.n - 1).stars > 0);
       html += '<li class="' + (open ? 'open' : e.n === 2 ? 'later teaser' : 'later') + '"><span class="eraN">' + e.n + '</span><span class="eraMain"><b>' + tr(e.name) + '</b><small>' + tr(e.era) + ' · ' + e.icon + ' ' + tr(e.cat) + '</small></span>';
       if (open) {
         const st = Progress.stars(e.n);
@@ -241,7 +245,7 @@ const ResultsUI = (() => {
         // session 10d: the fossil bed found in this chapter (the progress keeps it): the dug slab beside the stars
         if ((Progress.get().chapters[e.n] || {}).bed) html += '<span class="eraBed" title="' + esc(tr('The fossil bed found')) + '">' + Cards.pic((c, sz) => Art.object({ t: 'bed', dug: true }, c, sz / 2, sz / 2, sz * 1.15), 30) + '</span>';
         // the chapter's kingdoms: those that passed it in colour, the others grey (one more way to play it)
-        const done = prog.kingdoms || [];
+        const done = (Progress.get().chapters[e.n] || {}).kingdoms || [];
         html += '<span class="eraKings">' + CHAPTERS[e.n].kingdoms.filter((k) => PLAYABLE_KINGDOMS.includes(k)).map((k) => {
           const p = Cards.pic((c, s) => Art.leader(k, c, s / 2, s / 2 + 1, s * 0.95), 26);
           return done.includes(k) ? p : '<span class="notYet" title="' + esc(tr('{k}: not passed yet', { k: tr(KINGDOMS[k].name) })) + '">' + p + '</span>';
@@ -258,6 +262,7 @@ const ResultsUI = (() => {
       html, cls: 'wide earthWin', onOpen: Cards.drawPics,
       actions: {
         play: () => { UI.closeAll(); if (G) Play.toStart(); else Start.show(); },
+        ch2: () => UI.open('chapterStart', { n: 2, back: { name: 'earth', data } }),
         atlas: () => UI.open('atlas', { back: { name: 'earth', data } })
       }
     };

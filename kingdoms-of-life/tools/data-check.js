@@ -18,13 +18,19 @@
 //   - in every kingdom of chapter 1, tiers 1–2 give both cold and depth, and one form can get depth + stagnant
 //     (so after the glaciation all five biomes where life remains are reachable, spec/world.md);
 //   - every kingdom's instincts exist; buildings open with molecules that exist; sources name real atoms;
+//   - session 11a, chapters by number: each kingdom's line of each chapter (KINGDOMS[k].lines) has five [base, developed]
+//     pairs of its own creatures (the developed form names its base); a creature's era overlaps every chapter whose line
+//     or map holds it (chapter 2: 443–359 Ma); the O₂ of levels 4–5 is the chapter's (`o2Need`); every creature has a
+//     realm (`water` or `land` in `tol`); a developed form that changes realm may drop its base's conditions;
+//     chapter 2's reach table (spec/chapter2.md › 5.2): every kingdom settles the Tidal Coast with a level 1–3 creature
+//     and reaches at least K + 1 of the biomes that stay;
 //   - every text of the data tables shown through tr(), and every refusal and way out written in sim/ (refuse('…'),
 //     why: '…', the directions), has an entry in data/lang-ru.js (--list prints the missing ones as lines to paste).
 // Usage: node kingdoms-of-life/tools/data-check.js [--list]   — exits 1 on any failure.
 
 const load = require('./sim-load');
 const ctx = load();
-const D = ctx.run('({ ATOMS, STOCK_MOLECULES, BIOMES, CONDITIONS, KINGDOMS, INSTINCTS, UNITS, ADAPTATIONS, SKILLS, PROCESSES, BUILDINGS, MOLECULES, OBJECT_TYPES, SOURCE_KINDS, STAT_NAMES, CHAPTERS, STRENGTH_WORDS, TEXT_RU, DIFFICULTIES, ATLAS, ATLAS_CARDS, ATLAS_SECTIONS, MENTORS, HINTS, TUTORIAL, ERAS })');
+const D = ctx.run('({ DWELLING_KINDS, ATOMS, STOCK_MOLECULES, BIOMES, CONDITIONS, KINGDOMS, INSTINCTS, UNITS, ADAPTATIONS, SKILLS, PROCESSES, BUILDINGS, MOLECULES, OBJECT_TYPES, SOURCE_KINDS, STAT_NAMES, CHAPTERS, STRENGTH_WORDS, TEXT_RU, DIFFICULTIES, ATLAS, ATLAS_CARDS, ATLAS_SECTIONS, MENTORS, HINTS, TUTORIAL, ERAS })');
 const errors = [];
 const err = (s) => errors.push(s);
 
@@ -142,21 +148,30 @@ for (const [id, p] of Object.entries(D.PROCESSES)) {
 // ── creatures ──
 const FIELDS = ['kingdom', 'tier', 'form', 'name', 'era', 'link', 'body', 'tol', 'o2', 'att', 'def', 'dmg', 'hp', 'speed', 'growth', 'cost', 'shots', 'traits', 'shape', 'fact'];
 const ch1 = D.CHAPTERS[1];
+// session 11a: the chapters a creature belongs to — those whose kingdom line holds it, else its `chapter` (wild ones)
+const lineChapters = {};
+for (const [k, K] of Object.entries(D.KINGDOMS)) for (const c in K.lines || {}) for (const pair of K.lines[c]) for (const id of pair) (lineChapters[id] = lineChapters[id] || new Set()).add(+c);
+const chaptersOf = (id) => lineChapters[id] ? [...lineChapters[id]] : [D.UNITS[id].chapter || 1];
+const isRealm = (c) => D.CONDITIONS[c] && D.CONDITIONS[c].realm;
+const realmKey = (u) => u.tol.filter(isRealm).sort().join(',');
 for (const [id, u] of Object.entries(D.UNITS)) {
   for (const f of FIELDS) if (u[f] === undefined) err(id + ': no ' + f);
   if (u.kingdom !== 'wild' && !D.KINGDOMS[u.kingdom]) err(id + ': unknown kingdom ' + u.kingdom);
   for (const c of u.tol || []) if (!D.CONDITIONS[c]) err(id + ': tolerates unknown ' + c);
   if (!['neutral', 'limestone', 'acidic'].includes(u.body)) err(id + ': body ' + u.body);
-  const ch = D.KINGDOMS[u.kingdom] ? D.CHAPTERS[D.KINGDOMS[u.kingdom].chapter] : ch1;
-  if (ch) {
-    const overlap = u.era[0] > ch.era[1] && u.era[1] < ch.era[0];
-    if (!overlap && !u.later && !u.kinEra) err(id + ': era ' + u.era.join('–') + ' Ma is outside its chapter (' + ch.era.join('–') + ') and not flagged later/kinEra');
-    if (u.later && overlap) err(id + ': flagged later but its era overlaps the chapter');
+  for (const c of chaptersOf(id)) {
+    const ch = D.CHAPTERS[c];
+    if (!ch) continue;
+    const overlap = u.era[0] > ch.era[1] && u.era[1] < ch.era[0], later = u.later && u.later > c;
+    if (!overlap && !later && !u.kinEra) err(id + ': era ' + u.era.join('–') + ' Ma is outside its chapter ' + c + ' (' + ch.era.join('–') + ') and not flagged later/kinEra');
+    if (later && overlap) err(id + ': flagged later but its era overlaps chapter ' + c);
+    if (u.tier >= 4 && u.kingdom !== 'micro' && u.kingdom !== 'wild' && !later) {
+      const need = (ch.o2Need || ctx.run('O2_NEED'))[u.tier];
+      if (u.o2 !== need) err(id + ': a large creature of tier ' + u.tier + ' needs o2 ' + need + ' in chapter ' + c);
+    }
   }
-  if (u.form === 'base') {
-    const d = D.UNITS[u.dev];
-    if (!d || d.base !== id || d.tier !== u.tier || d.kingdom !== u.kingdom) err(id + ': developed form ' + u.dev + ' does not link back');
-  }
+  if (!realmKey(u)) err(id + ': no realm (water or land) in its tol');
+  if ((u.form === 'base' || u.form === 'dev') && !lineChapters[id]) err(id + ': a ' + u.form + ' form in no kingdom line');
   if (u.form === 'dev') {
     if (!u.variants) err(id + ': developed form without variants');
     else {
@@ -164,9 +179,24 @@ for (const [id, u] of Object.entries(D.UNITS)) {
       if (!e || e.kind !== 'env') err(id + ': env variant ' + u.variants.env + ' is not an environment adaptation');
       if (!c || c.kind !== 'combat') err(id + ': combat variant ' + u.variants.combat + ' is not a combat adaptation');
     }
-    if (!['descendant', 'relative', 'group'].includes(u.rel)) err(id + ': rel ' + u.rel);
+    if (!['descendant', 'relative', 'group', 'partner'].includes(u.rel)) err(id + ': rel ' + u.rel);
   }
-  if (u.tier >= 4 && u.kingdom !== 'micro' && u.kingdom !== 'wild' && u.o2 !== (ctx.run('O2_NEED')[u.tier])) err(id + ': a large creature of tier ' + u.tier + ' needs o2 ' + ctx.run('O2_NEED')[u.tier]);
+}
+// ── session 11a: the lines of every kingdom in every chapter ──
+for (const [k, K] of Object.entries(D.KINGDOMS)) {
+  for (const c in K.lines || {}) {
+    const line = K.lines[c];
+    if (line.length !== 5) err(k + ': the line of chapter ' + c + ' has ' + line.length + ' levels, not 5');
+    line.forEach(([b, d], i) => {
+      const B = D.UNITS[b], Dv = D.UNITS[d];
+      if (!B || !Dv) { err(k + ' chapter ' + c + ' level ' + (i + 1) + ': unknown creature ' + (B ? d : b)); return; }
+      if (B.form !== 'base' || Dv.form !== 'dev') err(k + ' chapter ' + c + ' level ' + (i + 1) + ': ' + b + ' → ' + d + ' is not base → developed');
+      for (const u of [B, Dv]) if (u.kingdom !== k || u.tier !== i + 1) err(k + ' chapter ' + c + ': ' + u.name + ' is not a level ' + (i + 1) + ' creature of ' + k);
+      // a developed form used again in a later chapter (Jaekelopterus, the Stentor) names its own chapter's base
+      if (Dv.base !== b && (Dv.chapter || 1) === +c) err(d + ': its base is ' + Dv.base + ', the line of chapter ' + c + ' says ' + b);
+    });
+  }
+  for (const c in D.CHAPTERS) if (D.CHAPTERS[c].kingdoms.includes(k) && (!K.lines || !K.lines[c])) err(k + ': no line for chapter ' + c);
 }
 
 // ── every kingdom of chapter 1: tiers 1–2 give cold and depth; a form can get depth + stagnant ──
@@ -176,7 +206,7 @@ function tolsOf(id) {
   return out;
 }
 for (const k of ch1.kingdoms) {
-  const ids = Object.keys(D.UNITS).filter((id) => D.UNITS[id].kingdom === k);
+  const ids = D.KINGDOMS[k].lines[1].flat();
   const low = ids.filter((id) => D.UNITS[id].tier <= 2).flatMap(tolsOf);
   for (const c of ['cold', 'depth']) if (!low.some((t) => t.includes(c))) err(k + ': tiers 1–2 never tolerate ' + c);
   if (!ids.flatMap(tolsOf).some((t) => t.includes('depth') && t.includes('stagnant'))) err(k + ': no form can get depth + stagnant');
@@ -194,26 +224,57 @@ for (const k of ch1.kingdoms) {
     if (c[1] !== Math.round(c[0] * 1.5)) err('EVO_COST[' + t + ']: the second variant costs ' + c[1] + ', not round(' + c[0] + ' × 1.5)');
     if (t > 1 && !(c[0] > EVO[t - 1][0])) err('EVO_COST[' + t + ']: a higher level should cost more DNA');
   }
-  for (const [id, u] of Object.entries(D.UNITS)) {
-    if (u.form !== 'base' || !D.UNITS[u.dev]) continue;
-    const d = D.UNITS[u.dev];
+  // every [base, developed] pair of every chapter's line (session 11a: a base form may have another developed form in
+  // another chapter); a developed form that moves to another realm (lungs, legs: spec/chapter2.md › 6.1) may drop the
+  // base's conditions
+  const pairs = [];
+  for (const K of Object.values(D.KINGDOMS)) for (const c in K.lines || {}) for (const [b, d] of K.lines[c]) if (D.UNITS[b] && D.UNITS[d]) pairs.push([+c, b, d]);
+  for (const [chN, id, dev] of pairs) {
+    const u = D.UNITS[id], d = D.UNITS[dev];
     for (const m of Object.keys(u.cost)) {
       const want = u.cost[m] * MULT;
-      if (Math.abs((d.cost[m] || 0) - want) > Math.max(0.06, want * 0.05)) err(u.dev + ': costs ' + d.cost[m] + ' ' + m + ', not about ' + id + ' × ' + MULT + ' = ' + want);
+      if (Math.abs((d.cost[m] || 0) - want) > Math.max(0.06, want * 0.05)) err(dev + ': costs ' + d.cost[m] + ' ' + m + ', not about ' + id + ' × ' + MULT + ' = ' + want);
     }
-    for (const c of u.tol) if (!d.tol.includes(c)) err(u.dev + ': loses the tolerance ' + c + ' of ' + id);
+    if (realmKey(u) === realmKey(d)) for (const c of u.tol) if (!d.tol.includes(c)) err(dev + ': loses the tolerance ' + c + ' of ' + id);
     const e = d.variants && D.ADAPTATIONS[d.variants.env];
-    if (e && d.tol.includes(e.tol)) err(u.dev + ': its environment variant adds ' + e.tol + ', which it tolerates already');
-    if (e && !d.later && e.chapter > (D.KINGDOMS[u.kingdom] ? D.KINGDOMS[u.kingdom].chapter : 1)) err(u.dev + ': its environment variant ' + d.variants.env + ' belongs to a later chapter');
+    if (e && d.tol.includes(e.tol)) err(dev + ': its environment variant adds ' + e.tol + ', which it tolerates already');
+    if (e && !(d.later && d.later > chN) && e.chapter > chN) err(dev + ': its environment variant ' + d.variants.env + ' belongs to a later chapter than ' + chN);
   }
 }
 
 // ── buildings, sources, chapters ──
 for (const [id, b] of Object.entries(D.BUILDINGS)) if (b.opens.mol && !D.MOLECULES[b.opens.mol]) err('building ' + id + ': opens with unknown molecule ' + b.opens.mol);
 for (const [id, s] of Object.entries(D.SOURCE_KINDS)) { if (!D.ATOMS[s.atom]) err('source ' + id + ': atom ' + s.atom); for (const k in s.extra) if (!D.ATOMS[k]) err('source ' + id + ': extra ' + k); }
-for (const b in ch1.cat.changes) if (!D.BIOMES[b]) err('chapter 1 changes unknown biome ' + b);
-if (!D.UNITS[ch1.boss] || !D.UNITS[ch1.boss].boss) err('chapter 1 boss ' + ch1.boss + ' is not a boss unit');
-for (const h of ch1.hunters) if (!D.UNITS[h.u]) err('hunter ' + h.u + ' unknown');
+for (const [n, ch] of Object.entries(D.CHAPTERS)) {
+  for (const b in ch.cat.changes) if (!D.BIOMES[b]) err('chapter ' + n + ' changes unknown biome ' + b);
+  for (const p of ch.cat.pulses || []) for (const b in p.changes) if (!D.BIOMES[b]) err('chapter ' + n + ' pulse "' + p.name + '" changes unknown biome ' + b);
+  if (!D.UNITS[ch.boss] || !D.UNITS[ch.boss].boss) err('chapter ' + n + ' boss ' + ch.boss + ' is not a boss unit');
+  for (const h of ch.hunters) if (!D.UNITS[h.u]) err('chapter ' + n + ' hunter ' + h.u + ' unknown');
+}
+
+// ── session 11a: chapter 2's reach table (spec/chapter2.md › 5.2) — the biomes that stay after the end, who of each
+// kingdom's line can live there (a base form, a developed form, the developed form with its environment variant) ──
+const reach = {};
+{
+  const ch2 = D.CHAPTERS[2], Kmax = Math.max(...Object.values(ch2.K));
+  const stay = Object.keys(ch2.cat.changes).filter((b) => ch2.cat.changes[b] !== null);
+  const can = (tols, cond) => cond.every((c) => tols.includes(c));
+  for (const k of ch2.kingdoms) {
+    const forms = D.KINGDOMS[k].lines[2].flatMap(([b, d], i) => [{ id: b, tier: i + 1 }, { id: d, tier: i + 1 }]);
+    const row = {};
+    for (const b of stay) {
+      const cond = ch2.cat.changes[b], nowCond = D.BIOMES[b].cond;
+      const hit = forms.find((f) => tolsOf(f.id).some((t) => can(t, cond) && can(t, nowCond)));
+      row[b] = hit ? hit.id : null;
+    }
+    reach[k] = row;
+    const n = Object.values(row).filter(Boolean).length;
+    if (n < Kmax + 1) err('chapter 2: ' + k + ' reaches ' + n + ' of the biomes that stay, K + 1 = ' + (Kmax + 1) + ' needed');
+    const coast = forms.filter((f) => f.tier <= 3).some((f) => tolsOf(f.id).some((t) => can(t, ch2.cat.changes.coast)));
+    if (!coast) err('chapter 2: ' + k + ' has no level 1–3 creature that can live on the Tidal Coast after the end');
+    if (ch2.needLand && !['coast', 'forest', 'upland'].some((b) => row[b])) err('chapter 2: ' + k + ' reaches no land biome');
+  }
+}
 
 // ── the texts of the data tables shown through tr(): each needs a Russian entry ──
 const texts = new Set();
@@ -227,7 +288,8 @@ for (const p of Object.values(D.PROCESSES)) { add(p.name); add(p.words); }
 for (const m of Object.values(D.MOLECULES)) { add(m.name); add(m.does); add(m.bonusText); (m.blocks || []).forEach((b) => add(b.name)); }
 for (const u of Object.values(D.UNITS)) { add(u.name); add(u.fact); }
 Object.values(D.STAT_NAMES).forEach(add);
-for (const c of Object.values(D.CHAPTERS)) { add(c.name); add(c.eraName); add(c.cat.name); add(c.cat.why); add(c.cat.fact); }
+for (const c of Object.values(D.CHAPTERS)) { add(c.name); add(c.eraName); add(c.cat.name); add(c.cat.why); add(c.cat.fact); (c.cat.pulses || []).forEach((p) => add(p.name)); }
+for (const d of Object.values(D.DWELLING_KINDS)) { add(d.name); add(d.fact); }
 for (const w of D.STRENGTH_WORDS) { add(w.word); add(w.full); }
 D.DIFFICULTIES.forEach((d) => add(d[0].toUpperCase() + d.slice(1)));
 // session 5b: the atlas, the mentors and their hints, the tutorial, the eras of the Earth screen
@@ -254,4 +316,9 @@ if (missing.length) {
 
 const units = Object.keys(D.UNITS).length, mols = Object.keys(D.MOLECULES).length;
 if (errors.length) { for (const e of errors) console.log('FAIL ' + e); console.log(errors.length + ' failure(s)'); process.exit(1); }
+if (!process.argv.includes('--quiet')) {
+  const stay = Object.keys(reach[Object.keys(reach)[0]] || {});
+  console.log('chapter 2 reach (spec/chapter2.md › 5.2): ' + stay.join(' · '));
+  for (const k in reach) console.log('  ' + k.padEnd(11) + stay.map((b) => (reach[k][b] || '—')).join(' · ') + '  → ' + Object.values(reach[k]).filter(Boolean).length);
+}
 console.log('data-check: ok — ' + units + ' creatures, ' + mols + ' molecules (' + layouts + ' assembly layouts), ' + equations + ' balanced equations, ' + texts.size + ' texts translated');

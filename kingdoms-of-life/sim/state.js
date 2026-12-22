@@ -3,7 +3,10 @@
 // Kingdoms of Life — the shared state G and a new game (spec/code.md › The state). G is one plain JSON-able object:
 // everything a game needs to go on is in it, and sim/save.js writes it whole. newGame builds it from the chapter's
 // data (data/chapters.js), its map (data/maps/), the difficulty (constants.js DIFFICULTY) and the kingdom; the
-// Leader starts in the capital with the kingdom's tier 1 and 2 base forms. No DOM: runs in Node (tools/sim-load.js).
+// Leader starts in the capital with the kingdom's tier 1 and 2 base forms. Session 11a: chapters by number — a
+// kingdom's creatures come from its line of the chapter (KINGDOMS[k].lines, baseUnitOf / devUnitOf), a map may name its
+// own letters (`legend`), a chapter may have its own start (`start`) and the legacy of the chapter before
+// (`legacy`: chapterLegacy). No DOM: runs in Node (tools/sim-load.js).
 // Used by every sim/ file, render/, ui/, game.js and the tools.
 
 let G = null;
@@ -43,10 +46,65 @@ function newLeader(x, y, army) {
   return l;
 }
 
-// the base form of a kingdom's tier
-function baseUnitOf(kingdom, tier) {
+// the line of a kingdom in a chapter (the game's chapter by default): [[base, developed] × 5] or null
+function lineOf(kingdom, ch) {
+  const K = KINGDOMS[kingdom];
+  return K && K.lines ? K.lines[ch || (G && G.chapter) || 1] || null : null;
+}
+// the base form of a kingdom's tier (in the game's chapter, or chapter `ch`)
+function baseUnitOf(kingdom, tier, ch) {
+  const line = lineOf(kingdom, ch);
+  if (line) return line[tier - 1] ? line[tier - 1][0] : null;
   for (const id in UNITS) { const u = UNITS[id]; if (u.kingdom === kingdom && u.tier === tier && u.form === 'base') return id; }
   return null;
+}
+// the developed form of a kingdom's tier (a base form may have another developed form in another chapter)
+function devUnitOf(kingdom, tier, ch) {
+  const line = lineOf(kingdom, ch);
+  if (line) return line[tier - 1] ? line[tier - 1][1] : null;
+  const b = baseUnitOf(kingdom, tier, ch);
+  return b ? UNITS[b].dev : null;
+}
+
+// session 11a: the realm a creature lives in (the realm conditions of its `tol`, as one key: 'water', 'land' or
+// 'land,water')
+function realmOf(u) { return UNITS[u].tol.filter((c) => CONDITIONS[c] && CONDITIONS[c].realm).sort().join(','); }
+
+// a Leader raised to level n at the start (a chapter's `start.leaderLevel`, the legacy): the levels' stats and skill
+// choices as levelUp gives them, without its event
+function startLevel(l, n) {
+  while (l.level < n && l.level < LEADER_EXP.length) {
+    l.level++;
+    l[Rng.pick(['att', 'def', 'ins'])]++;
+    const pick = skillChoices(l);
+    if (pick.length) l.picks.push(pick);
+  }
+  l.exp = Math.max(l.exp, LEADER_EXP[l.level - 1] || 0);
+}
+
+// session 11a: the legacy of the chapter before (spec/chapter2.md › 4): its building molecules are known and assembled,
+// the artifacts assembled in it (Progress) are known, and its best stars give LEGACY_STARS → G.legacy
+function chapterLegacy(ch) {
+  const L = ch.legacy;
+  if (!L) return null;
+  const prog = typeof Progress !== 'undefined' ? Progress : null;
+  const stars = prog ? prog.stars(L.from).stars : 0, past = prog ? (prog.get().chapters[L.from] || {}).mols || [] : [];
+  const add = (list, id) => { if (MOLECULES[id] && !list.includes(id)) list.push(id); };
+  for (const m of L.known || []) { add(G.bp.known, m); add(G.bp.assembled, m); }
+  const mols = past.filter((m) => MOLECULES[m] && MOLECULES[m].kind === 'artifact');
+  for (const m of mols) add(G.bp.known, m);
+  const out = { from: L.from, stars, mols, level: 0, atoms: 1, mol: null };
+  for (let s = 1; s <= stars; s++) {
+    const b = LEGACY_STARS[s] || {};
+    if (b.leaderLevel) out.level = b.leaderLevel;
+    if (b.atoms) out.atoms = b.atoms;
+    if (b.mol && MOLECULES[b.mol]) out.mol = b.mol;
+  }
+  if (out.atoms !== 1) for (const a of STOCK_ATOMS) G.stock[a] = Math.round(G.stock[a] * out.atoms);
+  if (out.mol) { add(G.bp.known, out.mol); G.bp.store[out.mol] = (G.bp.store[out.mol] || 0) + 1; }
+  if (out.level) for (const l of G.leaders) startLevel(l, out.level);
+  G.legacy = out;
+  return out;
 }
 
 function newGame({ kingdom, difficulty, chapter = 1, seed } = {}) {
@@ -64,12 +122,15 @@ function newGame({ kingdom, difficulty, chapter = 1, seed } = {}) {
     atlas: {}, atlasNew: {}, hints: {}, mentor: null, battle: null, result: null, fosMap: [], bed: bedOfMap(md),
     cheated: false, stats: { steps: 0, captured: 0, blueprints: 0, snow: 0, battles: 0, won: 0, lost: 0 }
   };
+  const legend = md.legend || BIOME_BY_LETTER;   // a map's own letters (chapter 2)
   for (let y = 0; y < md.h; y++) for (let x = 0; x < md.w; x++) {
-    G.map.b.push(BIOME_BY_LETTER[md.rows[y][x]] || 'rock');
+    G.map.b.push(legend[md.rows[y][x]] || 'rock');
     G.map.seen.push(0);
   }
   // objects: a source takes its kind's atoms; springs and fossils remember the Leaders who used them
   for (const o of md.objects) {
+    // session 11a: a blueprint whose molecule is not in the data yet (chapter 2's land chemistry, session 11c) stays off
+    if (o.t === 'blueprint' && !MOLECULES[o.mol]) continue;
     const obj = deepCopy(o);
     if (obj.t === 'source') {
       const k = SOURCE_KINDS[obj.kind];
@@ -94,13 +155,19 @@ function newGame({ kingdom, difficulty, chapter = 1, seed } = {}) {
   });
   // the capital and its buildings; the Nests start with one week of growth
   const cap = md.capital;
-  const col = { id: 'capital', x: cap.x, y: cap.y, capital: true, b: Object.assign({}, START_BUILDINGS), avail: {}, garrison: [], builtDay: 0 };
+  const S = ch.start || {};   // session 11a: a chapter's own start
+  const col = { id: 'capital', x: cap.x, y: cap.y, capital: true, b: Object.assign({}, S.buildings || START_BUILDINGS), avail: {}, garrison: [], builtDay: 0 };
   for (const k in col.b) if (BUILDINGS[k].tier) col.avail[BUILDINGS[k].tier] = UNITS[baseUnitOf(kingdom, BUILDINGS[k].tier)].growth;
   G.colonies.push(col);
-  for (const k in START_STOCK) G.stock[k] = Math.round(START_STOCK[k] * D.start);
+  const stock = S.stock || START_STOCK;
+  for (const k in stock) G.stock[k] = Math.round(stock[k] * D.start);
   for (let t = 1; t <= 5; t++) G.evo[t] = { env: false, combat: false };
-  const army = START_ARMY.map((s) => makeStack(baseUnitOf(kingdom, s.tier), s.n));
+  let army = START_ARMY.map((s) => makeStack(baseUnitOf(kingdom, s.tier), s.n));
+  // session 11a: in a chapter with two realms the Leader's first army is of one realm; the others wait in the garrison
+  if (ch.realms) { const r = realmOf(army[0].u); col.garrison = army.filter((s) => realmOf(s.u) !== r); army = army.filter((s) => realmOf(s.u) === r); }
   G.leaders.push(newLeader(cap.x, cap.y, army));
+  if (S.leaderLevel) startLevel(G.leaders[0], S.leaderLevel);
+  chapterLegacy(ch);
   reveal(cap.x, cap.y, leaderSight(G.leaders[0]));
   if (typeof atlasStart === 'function') atlasStart();
   return G;
@@ -109,6 +176,7 @@ function newGame({ kingdom, difficulty, chapter = 1, seed } = {}) {
 // a saved game back as G (sim/save.js checks it is readable first); older versions are migrated here
 function loadGame(obj) {
   G = obj;
+  if (!G.chapter) G.chapter = 1;   // session 11a: chapters by number (every save so far is chapter 1's)
   if (!G.stats) G.stats = {};
   for (const l of G.leaders) { if (l.plan === undefined) l.plan = null; if (!l.picks) l.picks = []; }
   if (G.battle === undefined) G.battle = null;

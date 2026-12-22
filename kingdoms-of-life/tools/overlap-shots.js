@@ -17,7 +17,8 @@
 // Danger and Life mid-way; session 10c), a battle's result, the week's pop-up, the fossil map with one piece and with the
 // bed marked, the bed's card with Dig (session 10d), the Radiolarian Swarm's hire box and an atlas card's "See also"
 // buttons (session 10f), a warning
-// toast over a window, the menu, the atlas and a card, the catastrophe, the result, the Earth screen — and after each
+// toast over a window, the menu, the atlas and a card, the catastrophe, the result, the Earth screen, chapter 2 (session
+// 11a: the Earth screen with it open, its start card and the question about a saved game, its map, the River's card) — and after each
 // measures the boxes of the page and logs a "PROBLEM <size> <lang> <screen>: …" line for
 //   - a text cut in its box (scrollWidth > clientWidth on a button, a chip, a label, a heading, a toast),
 //   - a button or a chip outside the viewport (and not inside a box that scrolls to it),
@@ -312,6 +313,20 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await snap('earth');
       await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
       await snap('start-saved');
+      // session 11a: chapter 1 passed (the progress) → the Earth screen with chapter 2 open, its start card and the question
+      // about the saved game, the map of chapter 2 (the capital on the coast) and the River's card
+      await ev(`(() => { Progress.put({ v: 1, chapters: { 1: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['glucose', 'chitin'] } }, atlas: {} }); UI.open('earth'); return true; })()`);
+      await snap('earth-ch2');
+      // a game going on (saved): Start asks first
+      await ev(`(() => { UI.closeAll(); Play.newGame('arthropods', 'medium'); Save.save(); UI.closeAll(); UI.open('chapterStart', { n: 2, back: 'earth' }); return true; })()`);
+      await snap('chapter-start');
+      await ev(`(() => { document.querySelector('#win [data-act=start]').click(); return true; })()`);
+      await snap('chapter-start-ask');
+      await ev(`(() => { document.querySelector('#win [data-act=go]').click(); return true; })()`);
+      await snap('ch2-map', 900);
+      await ev(`(() => { UI.open('biome', { x: 18, y: 13 }); return true; })()`);
+      await snap('ch2-river');
+      await ev(`(() => { UI.closeAll(); Play.toStart(); Progress.put({ v: 1, chapters: {}, atlas: {} }); return true; })()`);
     }
   }
   log('overlap-shots: ' + problems + ' PROBLEM line(s)');

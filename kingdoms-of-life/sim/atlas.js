@@ -34,9 +34,12 @@ function atlasStart() {
 function atlasOfChapter(ch = 1) {
   return Object.keys(ATLAS).filter((id) => {
     const c = ATLAS[id];
+    // session 11a: a biome card belongs to the chapter of its map, a creature of a later chapter waits for it
+    if (c.biome) return c.chapter === ch;
     if (!c.unit) return true;
     const u = UNITS[c.unit];
     if (u.later && u.later > ch) return false;
+    if (u.chapter && u.chapter > ch) return false;
     return u.kingdom === 'wild' || PLAYABLE_KINGDOMS.includes(u.kingdom) || CHAPTERS[ch].hunters.some((h) => h.u === c.unit);
   });
 }
