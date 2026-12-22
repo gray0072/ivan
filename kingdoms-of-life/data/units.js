@@ -202,7 +202,7 @@ const UNITS = {
     att: 10, def: 9, dmg: [5, 9], hp: 31, speed: 6, growth: 5, cost: { protein: 5.2, sugar: 3.9 }, shots: 0, traits: ['noRetaliation'], shape: 'scorpion',
     variants: { env: 'waterSaving', combat: 'venom' },
     fact: 'One of the oldest scorpions that lived on land. Scorpions of today still live in the driest deserts.' },
-  eurypterus: { chapter: 2, kingdom: 'arthropods', tier: 4, form: 'base', dev: 'mixopterus', name: 'Eurypterus', era: [432, 418], link: 3, body: 'neutral', tol: ['water', 'stagnant'], o2: 16,
+  eurypterus: { chapter: 2, kingdom: 'arthropods', tier: 4, form: 'base', dev: 'mixopterus', name: 'Eurypterus', era: [432, 418], link: 3, body: 'neutral', tol: ['water'], o2: 16,
     att: 11, def: 10, dmg: [8, 14], hp: 55, speed: 7, growth: 3, cost: { protein: 10, sugar: 6 }, shots: 0, traits: ['fast'], shape: 'scorpion',
     fact: 'The most common sea scorpion. It swam with two legs shaped like paddles and lived in salty lagoons.' },
   mixopterus: { chapter: 2, kingdom: 'arthropods', tier: 4, form: 'dev', base: 'eurypterus', rel: 'relative', name: 'Mixopterus', era: [430, 415], link: 3, body: 'neutral', tol: ['water', 'stagnant'], o2: 16,

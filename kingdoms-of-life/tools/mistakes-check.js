@@ -17,6 +17,9 @@
 //   node kingdoms-of-life/tools/mistakes-check.js [--seeds N] [--only hireAll] [--kingdom sea] [--log] [--md]
 //   --seeds N  seeds a mistake and kingdom (default 6); --md writes the table into docs/balance.md › Mistakes;
 //   --nofix    without the Sugar floor of session 8b (sim/colony.js sugarFloor), to see the soft-lock it prevents
+//   --ch 2     the mistakes of chapter 2 (session 11g, MISTAKES_CH2: a mixed army stuck at the border, no air-breathers
+//              at home, a colony on the Reef, a Meadow without Water, the land colony too late); --md writes its own
+//              section (<!-- mistakes ch2 -->)
 // Run it after changing a price, the start, a refusal, the advice line or the warnings of the town and the cards.
 
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -90,6 +93,59 @@ const MISTAKES = [
     setup() { isMutation = () => false; } },
   { id: 'instincts', what: 'spends its Sugar on instincts in a battle before the Algae Garden (day 1)',
     hook() { if (G.day === 1) kidInstinctBattle(); } }
+];
+
+// session 11g, chapter 2 (`--ch 2`, spec/chapter2.md › 14 "11g"): the mistakes of the two realms and the land. The
+// first Leader's army is the water one (tools/bot.js); `opt` is passed to the bot (noAir: it keeps no air-breathers in
+// the capital itself).
+const MISTAKES_CH2 = [
+  { id: 'none', what: 'no mistake: the good bot as it is', hook: null },
+  { id: 'mixedStuck', what: 'takes the capital\'s land creatures into the water Leader\'s army and sends it to sea (a mixed army)',
+    hook() {
+      const l = G.leaders[0], col = capital();
+      if (MK.done || l.x !== col.x || l.y !== col.y || !col.garrison.some((s) => canLive(s, ['land']) && !canLive(s, ['water']))) return;
+      MK.done = true;
+      for (let i = col.garrison.length - 1; i >= 0; i--) if (canLive(col.garrison[i], ['land']) && !canLive(col.garrison[i], ['water'])) moveTroops(col, l, { side: 'garrison', i }, { side: 'army', j: null });
+      // (the child taps the sea: the seen water tile nearest to the capital, two tiles away or more)
+      let sea = null;
+      for (let y = 0; y < G.map.h; y++) for (let x = 0; x < G.map.w; x++) {
+        const d = Math.max(Math.abs(x - col.x), Math.abs(y - col.y));
+        if (d >= 2 && isSeen(x, y) && tileRealm(x, y).includes('water') && !neutralAt(x, y) && !objectTile(x, y) && (!sea || d < sea.d)) sea = { x, y, d };
+      }
+      const r = sea && realmBlock(l, sea.x, sea.y);
+      if (!r) { MK.before.push('no refusal'); return; }
+      MK.before.push('refused: ' + plain(Txt.why(r)) + ' · button: ' + (r.go ? r.go.kind : 'none'));
+      // the child presses the refusal's button (leave the land creatures in the garrison)
+      if (r.go && ['leave', 'take', 'give'].includes(r.go.kind)) { const f = realmFix(r.go); MK.after.push('the button: ' + (f.ok ? r.go.kind + ' done' : plain(Txt.why(f)))); }
+    } },
+  { id: 'noAirHome', what: 'never keeps air-breathers in the capital\'s garrison (they all go with the land Leader)', opt: { noAir: true },
+    hook() { if (G.day === 20 || G.day === 40) { const w = warnsOf(UI.views.threat({}).html); MK.after.push('day ' + G.day + ' threat card: ' + (w.join(' / ') || 'no warning')); const sc = survivalCount(); MK.before.push('counter: on land ' + sc.land + ' of ' + sc.needLand); } } },
+  { id: 'reefColony', what: 'founds its first settlement on the Great Reef (it dies in pulse 1)',
+    hook() {
+      if (MK.done || G.day > 12) return;
+      const s = objectById('siteReef'), g = guardOf(s);
+      if (g) { const e = battleEstimate(G.leaders[0], g); if (e.wins < e.runs) return; G.sel = 0; if (kidWalk(g.x, g.y) === 'blocked' && zoneAt(G.leaders[0].x, G.leaders[0].y) === g) { startBattle(G.leaders[0], g); quickResolve(); } return; }
+      G.sel = 0;
+      if (kidWalk(s.x, s.y) !== 'there') return;
+      MK.before.push(siteWarn(s));
+      // (the settle card's slider: every stack that can live there, the Leader keeps one creature of the biggest)
+      const l = G.leaders[0], idx = settlerStacks(l), big = idx.reduce((b, i) => (l.army[i].n > l.army[b].n ? i : b), idx[0]);
+      const r = settle(l, idx.map((i) => ({ i, n: l.army[i].n - (i === big && idx.length === l.army.length ? 1 : 0) })));
+      MK.done = true;
+      if (!r.ok) MK.before.push('refused: ' + plain(Txt.why(r)));
+    } },
+  { id: 'meadowDry', what: 'never builds Roots: the Plant Meadow of a land colony is short of Water',
+    setup() { kidBlock('build', (col, k) => k === 'roots'); },
+    hook() {
+      const c = settlements().find((x) => isLandColony(x) && x.b.meadow && !MK.seen[x.id] && colonyWater(x).n < PROCESSES.landPhotosynthesis.perLevel[x.b.meadow - 1]);
+      if (!c) return;
+      MK.seen[c.id] = true;
+      const w = warnsOf(UI.views.colony({ col: c, card: 'meadow' }).html);
+      MK.before.push('Meadow card: ' + (w.join(' / ') || 'no warning'));
+    } },
+  { id: 'landLate', what: 'founds no land colony before day 35 (the land Leader waits at home)',
+    setup() { kidBlock('settle', (l) => { const s = siteAt(l.x, l.y); return s && (condAt(s.x, s.y) || []).includes('land') && G.day < 35; }); },
+    hook() { if (G.day === 30) { const w = warnsOf(UI.views.threat({}).html); MK.after.push('day 30 threat card: ' + (w.join(' / ') || 'no warning')); } } }
 ];
 
 // the child's hands and eyes, defined in the game's context before the run
@@ -212,10 +268,10 @@ function withUi() {
 
 // ── one game in a worker ──
 if (!isMainThread) {
-  const { kingdom, seed, id, difficulty, nofix } = workerData;
-  const M = MISTAKES.find((m) => m.id === id);
+  const { kingdom, seed, id, difficulty, nofix, chapter } = workerData;
+  const M = (chapter === 2 ? MISTAKES_CH2 : MISTAKES).find((m) => m.id === id);
   const ctx = withUi();
-  ctx.run(`I18N.set('en'); Settings.set('hints', true); newGame({ kingdom: '${kingdom}', difficulty: '${difficulty}', seed: ${seed} }); G.mentor = 'ada';`);
+  ctx.run(`I18N.set('en'); Settings.set('hints', true); newGame({ kingdom: '${kingdom}', difficulty: '${difficulty}', seed: ${seed}, chapter: ${chapter || 1} }); G.mentor = 'ada';`);
   ctx.run('(' + kidKit.toString() + ')()');
   // --nofix: the game as before session 8b's Sugar floor (to see what it saves)
   if (nofix) ctx.run('sugarFloor = () => 0;');
@@ -224,7 +280,7 @@ if (!isMainThread) {
   ctx.run('globalThis.kidHook = ' + (M.hook ? M.hook.toString().replace(/^hook\(\)/, 'function ()') : 'null'));
   ctx.run('globalThis.botDayHook = function () { Mentor.check(); if (kidHook) kidHook(); }');
   let S;
-  try { S = ctx.run('(' + botGame.toString() + ')(' + JSON.stringify({ profile: 'good', leave: M.leave || 0 }) + ')'); } catch (e) { S = { passed: false, biomes: [], error: String(e.stack || e).split('\n').slice(0, 3).join(' | ') }; }
+  try { S = ctx.run('(' + botGame.toString() + ')(' + JSON.stringify(Object.assign({ profile: 'good', leave: M.leave || 0 }, M.opt || {})) + ')'); } catch (e) { S = { passed: false, biomes: [], error: String(e.stack || e).split('\n').slice(0, 3).join(' | ') }; }
   const MK = ctx.run('JSON.parse(JSON.stringify({ before: MK.before, after: MK.after }))');
   parentPort.postMessage({ kingdom, seed, id, difficulty, passed: !!S.passed, biomes: S.biomes, settled: S.settled, lostSettl: S.lostSettl, error: S.error, log: S.log, MK, stock: ctx.run('JSON.stringify(G.stock)') });
   return;
@@ -235,13 +291,14 @@ const SEEDS = +arg('--seeds', 6), ONLY = arg('--only', null), ONLY_K = arg('--ki
 const NOFIX = process.argv.includes('--nofix');
 const LOG = process.argv.includes('--log'), MD = process.argv.includes('--md'), STORY = process.argv.includes('--story');
 const KINGDOMS = ['arthropods', 'sea', 'micro'].filter((k) => !ONLY_K || k === ONLY_K);
-const LIST = MISTAKES.filter((m) => m.id === 'none' || !ONLY || ONLY.split(',').includes(m.id));
+const CH = +arg('--ch', 1);   // session 11g: the chapter (1 or 2)
+const LIST = (CH === 2 ? MISTAKES_CH2 : MISTAKES).filter((m) => m.id === 'none' || !ONLY || ONLY.split(',').includes(m.id));
 // Medium: the cost of the mistake; Easy (14 more days, K 2): can the game be won after it at all
 const DIFFS = ['medium', 'easy'];
 
 async function main() {
   const t0 = Date.now(), jobs = [];
-  for (const difficulty of DIFFS) for (const m of LIST) for (const kingdom of KINGDOMS) for (let seed = 1; seed <= SEEDS; seed++) jobs.push({ kingdom, seed, id: m.id, difficulty, nofix: NOFIX });
+  for (const difficulty of DIFFS) for (const m of LIST) for (const kingdom of KINGDOMS) for (let seed = 1; seed <= SEEDS; seed++) jobs.push({ kingdom, seed, id: m.id, difficulty, nofix: NOFIX, chapter: CH });
   const res = new Array(jobs.length);
   let next = 0;
   const lane = async () => {
@@ -280,10 +337,12 @@ async function main() {
   if (MD && !ONLY && !ONLY_K && !NOFIX) {
     const out = path.join(load.root, 'docs', 'balance.md');
     const old = fs.readFileSync(out, 'utf8');
-    const a = old.indexOf('\n<!-- mistakes -->'), b = old.indexOf('\n<!-- mistakes end -->');
-    const sec = '\n<!-- mistakes -->\n\n## Mistakes: can a child still win after them\n\nWritten by `node kingdoms-of-life/tools/mistakes-check.js --md` (' + SEEDS +
-      ' seeds a cell): the good bot plays the chapter while the child\'s mistake is made each morning (or the bot is kept from what the child does not do). A cell is the win rate after the mistake on Medium (in brackets without it) / on Easy. Recoverable: no when not even Easy is won after it (a soft-lock); "a big loss" when Medium falls below half. "The game before it" is what the game said at the moment of the mistake (a refusal, a warning line), "after it" the advice line or the mentor\'s hint met later.\n\n' + lines.join('\n') + '\n\n<!-- mistakes end -->';
-    const text = a >= 0 && b >= 0 ? old.slice(0, a) + sec + old.slice(b + '\n<!-- mistakes end -->'.length) : old.replace(/\n*$/, '\n') + sec + '\n';
+    // (session 11g: chapter 2 has its own part, `--ch 2 --md`, after chapter 1's)
+    const tag = CH === 2 ? 'mistakes ch2' : 'mistakes';
+    const a = old.indexOf('\n<!-- ' + tag + ' -->'), b = old.indexOf('\n<!-- ' + tag + ' end -->');
+    const sec = '\n<!-- ' + tag + ' -->\n\n## Mistakes' + (CH === 2 ? ' of chapter 2' : '') + ': can a child still win after them\n\nWritten by `node kingdoms-of-life/tools/mistakes-check.js ' + (CH === 2 ? '--ch 2 ' : '') + '--md` (' + SEEDS +
+      ' seeds a cell): the good bot plays the chapter while the child\'s mistake is made each morning (or the bot is kept from what the child does not do). A cell is the win rate after the mistake on Medium (in brackets without it) / on Easy. Recoverable: no when not even Easy is won after it (a soft-lock); "a big loss" when Medium falls below half. "The game before it" is what the game said at the moment of the mistake (a refusal, a warning line), "after it" the advice line or the mentor\'s hint met later.\n\n' + lines.join('\n') + '\n\n<!-- ' + tag + ' end -->';
+    const text = a >= 0 && b >= 0 ? old.slice(0, a) + sec + old.slice(b + ('\n<!-- ' + tag + ' end -->').length) : old.replace(/\n*$/, '\n') + sec + '\n';
     fs.writeFileSync(out, text);
     console.log('wrote ' + out);
   }

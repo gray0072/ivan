@@ -50,7 +50,8 @@ const SOURCE_KINDS = {
   nitroBacteria: { name: 'Nitrogen Bacteria', atom: 'N', amount: 6, extra: {}, fact: 'These bacteria take nitrogen from the water and make it useful for life.' },
   phosphorite: { name: 'Phosphorite Rock', atom: 'P', amount: 3, extra: {}, fact: 'Phosphorites are rocks rich in phosphorus.' },
   // chapter 2 (session 11a, spec/chapter2.md › 7.1); its Great Reef and Shelf Sea use `limestone` and `upwelling`
-  riverSilt: { name: 'River Silt', atom: 'P', amount: 3, extra: { N: 2 }, fact: 'A river carries ground rock to the sea: food for algae.' },
+  // (session 11g: N 2 → 4: the land chemistry ran short of nitrogen, the bot's Protein Factory waited on it)
+  riverSilt: { name: 'River Silt', atom: 'P', amount: 3, extra: { N: 4 }, fact: 'A river carries ground rock to the sea: food for algae.' },
   plantLitter: { name: 'Plant Litter', atom: 'C', amount: 15, extra: {}, fact: 'Dead leaves and stems: carbon that the plant took from the air.' },
   soilBacteria: { name: 'Soil Bacteria', atom: 'N', amount: 6, extra: {}, fact: 'These bacteria take nitrogen from the air.' },
   swampMud: { name: 'Swamp Mud', atom: 'N', amount: 5, extra: { P: 1 }, fact: 'The mud of a swamp is rich but has little oxygen.' },

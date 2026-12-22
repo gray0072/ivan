@@ -77,7 +77,7 @@ for (const kingdom of ['arthropods', 'sea', 'micro']) {
   // the colonies: a Reef settlement (any creatures: it dies), a Shelf Sea settlement with 8 ◌ creatures and 10 without
   run(`var col = (id, x, y, gar) => G.colonies.push({ id, x, y, capital: false, b: {}, avail: {}, garrison: gar, builtDay: 0, day: 1 });
     col('sReef', 10, 22, [makeStack('stethacanthus', 12)]);
-    col('sShelf', 6, 16, [makeStack('eurypterus', 8), makeStack('climatius', 10)]);
+    col('sShelf', 6, 16, [makeStack('mixopterus', 8), makeStack('climatius', 10)]);
     capital().b.garden = 2;
     // a hunter put on the Reef, awake
     var h = G.neutrals.find((n) => n.hunter && canLive(n.army[0], ['water'])); if (h) { h.x = 12; h.y = 20; h.active = true; }`);
@@ -92,7 +92,7 @@ for (const kingdom of ['arthropods', 'sea', 'micro']) {
   ok(J(run('condAt(10, 22)')) === J(want('greatReef', 1)) && run('condAt(10, 22)') === null, `${kingdom}: the Reef is dead after pulse 1`);
   ok(!run(`!!colonyById('sReef')`), `${kingdom}: the Reef settlement lives on after pulse 1`);
   const shelf = run(`(() => { const c = colonyById('sShelf'); return c ? c.garrison.map((s) => s.u + ':' + s.n).join(',') : null; })()`);
-  ok(shelf === 'eurypterus:8', `${kingdom}: the Shelf Sea settlement keeps only its ◌ creatures after pulse 1, not ${shelf}`);
+  ok(shelf === 'mixopterus:8', `${kingdom}: the Shelf Sea settlement keeps only its ◌ creatures after pulse 1, not ${shelf}`);
   const garden1 = run(`processCap(capital(), 'garden')`);
   ok(garden1 === Math.round(garden0 / 2) && garden0 > 0, `${kingdom}: the capital's Algae Garden makes ${garden1} after pulse 1, ${garden0} before (half wanted)`);
   ok(run(`G.neutrals.filter((n) => biomeAt(n.x, n.y) === 'greatReef').length`) === 0 && reefGuards > 0, `${kingdom}: the Reef's guards are not gone after pulse 1`);
@@ -117,7 +117,7 @@ for (const kingdom of ['arthropods', 'sea', 'micro']) {
   // the end: the capital with only water-breathers dies; the land rule
   run(`capital().garrison = capital().garrison.filter((s) => !canLive(s, ['land'])); colonyById('sShelf') && loseSettlement(colonyById('sShelf'), 'test');
     var col = (id, x, y, gar) => G.colonies.push({ id, x, y, capital: false, b: {}, avail: {}, garrison: gar, builtDay: 0, day: 1 });
-    col('sDeep', 3, 5, [makeStack('bactrites', 10)]); col('sSwamp', 27, 16, [makeStack('tiktaalik', 10)]); col('sSwamp2', 32, 19, [makeStack('eurypterus', 10)]);`);
+    col('sDeep', 3, 5, [makeStack('bactrites', 10)]); col('sSwamp', 27, 16, [makeStack('tiktaalik', 10)]); col('sSwamp2', 32, 19, [makeStack('mixopterus', 10)]);`);
   const sc = run('survivalCount()');
   ok(sc.will === 2 && sc.land === 0 && sc.needLand === 1, `${kingdom}: the counter before the end: ${sc.will} biomes, ${sc.land} on land`);
   ok(!run(`goalMet(survivingBiomes())`), `${kingdom}: two water biomes meet the goal`);
