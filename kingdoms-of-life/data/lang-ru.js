@@ -1098,5 +1098,9 @@ const TEXT_RU = {
   "Bacteria are decomposers: they break down the dead, and more of their atoms come back.": "Бактерии — редуценты: они разлагают погибших, и их атомов возвращается больше.",
   "your bacteria broke it down: × {x}": "твои бактерии разложили его: × {x}",
   "a cyst cannot be harmed": "циста неуязвима",
-  "{k}: not passed yet": "{k}: ещё не пройдена"
+  "{k}: not passed yet": "{k}: ещё не пройдена",
+
+  // ── session 6d: the start screen's Earth button, a costly victory ──
+  "Earth": "Земля", // context: the start screen's button that opens the Earth screen (the planet with the eras), not soil
+  "Victory, but costly: you lose about {n} of {m}.": "Победа, но дорогая: ты потеряешь около {n} из {m}."
 };

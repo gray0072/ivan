@@ -97,6 +97,7 @@ const UI = (() => {
     wire(pop, acts);
     pop.hidden = false;
     currentPop = p;
+    placePop(); setTimeout(placePop, 0);   // again once a new game's HUD and tools are shown
     placeToasts();
     if (typeof Mentor !== 'undefined') Mentor.faces(pop);
     if (p.onShow) p.onShow(pop);
@@ -149,6 +150,23 @@ const UI = (() => {
     setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, TOAST_MS);
     placeToasts();
   }
+  // the pop-up stands at the bottom left; on a narrow screen (740 × 360) it would cover the Leader button of the tools:
+  // then it rises above the tools when it fits under the HUD (and the tutorial line), else it gets narrower when that
+  // leaves it room, else it stays (the tools stay reachable once it is closed)
+  function placePop() {
+    const pop = $('pop'), tools = $('tools');
+    if (!pop || pop.hidden) return;
+    pop.style.bottom = pop.style.maxWidth = '';
+    if (!tools || tools.hidden) return;
+    const tb = tools.getBoundingClientRect(), r = pop.getBoundingClientRect();
+    if (r.right <= tb.left - 4 || r.bottom <= tb.top - 4) return;
+    const bar = $('tutBar'), hud = $('hud');
+    const under = bar && !bar.hidden ? bar.getBoundingClientRect().bottom : hud && !hud.hidden ? hud.getBoundingClientRect().bottom : 0;
+    const bottom = window.innerHeight - tb.top + 6;
+    if (window.innerHeight - bottom - r.height >= under + 4) { pop.style.bottom = Math.round(bottom) + 'px'; return; }
+    if (tb.left - 20 >= 280) pop.style.maxWidth = Math.round(tb.left - 20) + 'px';
+  }
+
   // where the toasts stand: over a window (its bottom), else bottom left beside the tools, else under the HUD
   let avoid = null;
   function placeToasts() {
@@ -203,7 +221,7 @@ const UI = (() => {
   function refresh() { if (current) current.refresh(); }
 
   return {
-    views, open, close, back, queue, toast, hold, pressDefault, refresh, placeToasts,
+    views, open, close, back, queue, toast, hold, pressDefault, refresh, placeToasts, placePop,
     // a toast with this key is on screen or waits (held in a battle, or for a window)
     hasToast: (key) => !!document.querySelector('#toast [data-key="' + key + '"]:not(.out)') || later.some((t) => t[3] === key) || !!(held && held.some((t) => t[3] === key)),
     // a function → the screen rects the toasts on the map should not cover (game.js: the selected Leader)

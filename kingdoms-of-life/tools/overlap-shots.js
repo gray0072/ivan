@@ -5,7 +5,7 @@
 // (740 × 360, a small phone; 1024 × 600, a small tablet), in Russian (the longest texts) and English, it opens every
 // screen: the start, the mentor's hint, the tutorial bar, the map with its HUD, labels and toasts, the capital (top,
 // bottom), a Nest's Evolution, a settlement, the Blueprint Book, the assembly screen (Basic, Advanced), the Leader card,
-// a battle's confirm card, the battle field with an attack preview, a battle's result, the week's pop-up, a warning
+// a battle's confirm card (and a costly victory's), the battle field with an attack preview, a battle's result, the week's pop-up, a warning
 // toast over a window, the menu, the atlas and a card, the catastrophe, the result, the Earth screen — and after each
 // measures the boxes of the page and logs a "PROBLEM <size> <lang> <screen>: …" line for
 //   - a text cut in its box (scrollWidth > clientWidth on a button, a chip, a label, a heading, a toast),
@@ -157,6 +157,12 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await ev(nextTo('gReef'));
       await ev(`UI.open('fight', { n: G.neutrals.find((n) => n.id === 'gReef') }); true`);
       await snap('fight');
+      // a sure victory that costs most of the army: "Victory, but costly" in orange (the counts put back after)
+      await ev(`(() => { const a = selLeader().army, keep = a.map((s) => s.n); a.forEach((s) => { s.n = 8; }); UI.open('fight', { n: G.neutrals.find((n) => n.id === 'gReef') });
+        a.forEach((s, i) => { s.n = keep[i]; }); return true; })()`);
+      log('fight-costly: ' + await ev0(`(document.querySelector('#win .tone-costly') || {}).textContent || 'not costly'`));
+      await snap('fight-costly');
+      await ev(`UI.closeAll(); true`);
       await ev(`BattleUI.begin(G.neutrals.find((n) => n.id === 'gReef')); true`);
       await waitFor(`!!G.battle && stackById(G.battle, G.battle.active).side === 'p' && !BattleRender.busy()`, 8000);
       await ev(`(() => { const B = G.battle, s = stackById(B, B.active), t = B.stacks.find((x) => x.side === 'n' && x.n > 0); t.c = s.c + 1; t.r = s.r; BattleUI.refresh(); BattleUI.previewAttack(t.id); return true; })()`);

@@ -371,7 +371,7 @@ GameEvents.on('settlementLost', ({ why }) => {
   $('menuBtn').addEventListener('click', () => UI.open('menu'));
   BattleUI.init();
   I18N.onChange(() => { if (G) { HUD.update(); Render.dirty(); UI.refresh(); } });
-  window.addEventListener('resize', () => { Render.resize(); HUD.fit(); });
+  window.addEventListener('resize', () => { Render.resize(); HUD.fit(); UI.placePop(); UI.placeToasts(); });
   // saves and the canvas when the page hides and comes back (docs/mobile.md)
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { if (G && !Start.visible) Save.save(); Render.release(); } else Render.restore();

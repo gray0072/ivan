@@ -114,6 +114,8 @@ sub { font-size: 0.72em; line-height: 0; }
 .diffPick { display: inline-flex; gap: 4px; padding: 4px; border-radius: 26px; background: rgba(6,20,34,0.75); border: 1px solid rgba(255,255,255,0.12); }
 .diffPick button { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 0; background: none; color: #b9cad8; font-weight: 600; }
 .diffPick button[aria-pressed="true"] { background: rgba(255,255,255,0.18); color: #fff; }
+/* the Earth screen's button: the globe and its word on one line */
+#earthBtn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; }
 .diffNote { margin: 6px 0 0; color: #b9cad8; font-size: 14px; }
 
 /* the language switcher (docs/languages.md) */
@@ -161,7 +163,7 @@ sub { font-size: 0.72em; line-height: 0; }
 .grey { color: #8195a6; }
 .fact { color: #c9d8e4; font-style: italic; font-size: 14px; }
 .lead { color: #dce9f3; }
-.tone-weak { color: #8ee69f; } .tone-equal { color: #ffe082; } .tone-strong { color: #ff8a80; }
+.tone-weak { color: #8ee69f; } .tone-equal { color: #ffe082; } .tone-strong { color: #ff8a80; } .tone-costly { color: #ffab40; }
 .stats { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 8px 0; font-size: 14px; color: #b9cad8; }
 .stats b { color: #fff; font-size: 15px; }
 .army { display: flex; flex-wrap: wrap; gap: 8px; }

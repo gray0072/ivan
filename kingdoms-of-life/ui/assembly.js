@@ -218,13 +218,21 @@ const Assembly = (() => {
         else emptyPlace(c, sl, x, y, r, md);
         if (p && !ok) ring(c, x, y, r + 3, '#ff5252', i === A.bad ? 4 : 2.5);
       }
-      if (state === 'work' && picked === sl.piece && !ok) ring(c, x, y, (sl.kind === 'block' ? sl.r * s : sl.r * s) + 4, 'rgba(255,213,74,0.9)', 2);
-      if (over === i) ring(c, x, y, (sl.kind === 'block' ? sl.r * s * 0.6 : sl.r * s) + 6, '#ffd54a', 3);
+      // a block is marked along its own outline: circles of blocks side by side (ATP's three phosphates) would overlap
+      if (state === 'work' && picked === sl.piece && !ok) {
+        if (sl.kind === 'block') outline(c, sl, X, Y, 'rgba(255,213,74,0.9)', 2.5); else ring(c, x, y, sl.r * s + 4, 'rgba(255,213,74,0.9)', 2);
+      }
+      if (over === i) { if (sl.kind === 'block') outline(c, sl, X, Y, '#ffd54a', 4); else ring(c, x, y, sl.r * s + 6, '#ffd54a', 3); }
     }
   }
   const rank = (sl) => (sl.kind === 'block' ? 0 : sl.kind === 'h' ? 1 : 2);
 
   function ring(c, x, y, r, color, lw) { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.strokeStyle = color; c.lineWidth = lw; c.stroke(); }
+  function outline(c, sl, X, Y, color, lw) {
+    c.beginPath();
+    sl.hull.forEach(([hx, hy], k) => (k ? c.lineTo(X(hx), Y(hy)) : c.moveTo(X(hx), Y(hy))));
+    c.closePath(); c.strokeStyle = color; c.lineWidth = lw; c.lineJoin = 'round'; c.stroke();
+  }
 
   // an empty place: Basic — the colour of its atom; Advanced — grey with its number of bonds
   function emptyPlace(c, sl, x, y, r, md) {

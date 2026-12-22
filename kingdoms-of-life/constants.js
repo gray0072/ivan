@@ -60,6 +60,7 @@ const STRENGTH_WORDS = [
   { max: 2, word: 'stronger', full: 'stronger than your army', tone: 'strong' },
   { max: Infinity, word: 'very strong', full: 'much stronger than your army', tone: 'strong' }
 ];
+const COSTLY_LOSS = 0.25;               // a sure victory that costs more than this share of the army reads "Victory, but costly" (orange)
 
 // ── economy (spec/life.md) ──
 const CENTRE_C = [60, 100, 140];         // C a day from the water, by the Colony Centre's level

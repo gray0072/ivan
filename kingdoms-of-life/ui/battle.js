@@ -2,7 +2,7 @@
 
 // Kingdoms of Life — the battle screens (spec/battle.md, docs/game-ui.md), phone first (873 × 393 in landscape):
 //   - the confirm card `fight` ({ n }): the neutral, the estimate of a few quick battles ("Expected: victory, you lose
-//     about 4 of 28"), then Fight / Quick battle / Back (Back is the keyboard default: rule 10); without an army or
+//     about 4 of 28"; "Victory, but costly" in orange when the loss is over COSTLY_LOSS of the army), then Fight / Quick battle / Back (Back is the keyboard default: rule 10); without an army or
 //     too far away, the refusal and its way out; `forced: true` — a hunter attacks (sim/hunters.js): no Back, and
 //     closing the card starts the battle;
 // Toasts wait while a battle is on screen (UI.hold: a new level reached in it, the week's window) and show after its result.
@@ -366,18 +366,14 @@ UI.views.fight = ({ n, forced }) => {
       (can.go && can.go.kind === 'tile' ? '<button class="btn primary" data-act="go">' + tr('Go next to it') + '</button>' : '') +
       '<button class="btn" data-act="close" data-default>' + tr('Back') + '</button></div>';
   } else if (forced) {
-    const st = strengthOf(n, l), e = st.est;
-    const exp = e.wins === e.runs ? tr('Expected: victory. You lose about {n} of {m}.', { n: e.lossN, m: e.count }) :
-      e.wins === 0 ? tr('Expected: defeat. They are stronger than your army.') : tr('Hard to say: you win {w} of {r} tries.', { w: e.wins, r: e.runs });
+    const st = strengthOf(n, l), x = expectLine(st);
     html += '<p class="warn">' + tr('{name} stood on its way, and it attacked in the night. In the battle you can still retreat.', { name: esc(tr(l.name)) }) + '</p>';
-    html += '<p class="tone-' + st.tone + '"><b>' + exp + '</b></p>';
+    html += '<p class="tone-' + x.tone + '"><b>' + x.text + '</b></p>';
     html += '<div class="decide"><button class="btn primary" data-act="fight" data-default>' + tr('Fight') + '</button>' +
       '<button class="btn" data-act="quick">' + tr('Quick battle') + '</button></div>';
   } else {
-    const st = strengthOf(n, l), e = st.est;
-    const exp = e.wins === e.runs ? tr('Expected: victory. You lose about {n} of {m}.', { n: e.lossN, m: e.count }) :
-      e.wins === 0 ? tr('Expected: defeat. They are stronger than your army.') : tr('Hard to say: you win {w} of {r} tries.', { w: e.wins, r: e.runs });
-    html += '<p class="tone-' + st.tone + '"><b>' + exp + '</b></p>';
+    const st = strengthOf(n, l), x = expectLine(st);
+    html += '<p class="tone-' + x.tone + '"><b>' + x.text + '</b></p>';
     html += '<div class="decide"><button class="btn primary" data-act="fight">' + tr('Fight') + '</button>' +
       '<button class="btn" data-act="quick">' + tr('Quick battle') + '</button>' +
       '<button class="btn" data-act="close" data-default>' + tr('Back') + '</button></div>';
@@ -394,6 +390,18 @@ UI.views.fight = ({ n, forced }) => {
   const onClose = forced && can.ok ? () => { if (!st0.started && G.neutrals.includes(n)) { st0.started = true; setTimeout(() => BattleUI.begin(n, false), 0); } } : null;
   return { html, actions, onOpen: Cards.drawPics, onClose };
 };
+
+// the estimate's line on the confirm card: a sure victory that costs more than COSTLY_LOSS of the army says so in orange,
+// so a child reads the risk, not only "victory"
+function expectLine(st) {
+  const e = st.est;
+  if (e.wins === e.runs) {
+    const costly = e.count > 0 && e.lossN / e.count > COSTLY_LOSS;
+    return { text: tr(costly ? 'Victory, but costly: you lose about {n} of {m}.' : 'Expected: victory. You lose about {n} of {m}.', { n: e.lossN, m: e.count }),
+      tone: costly ? 'costly' : st.tone };
+  }
+  return { text: e.wins === 0 ? tr('Expected: defeat. They are stronger than your army.') : tr('Hard to say: you win {w} of {r} tries.', { w: e.wins, r: e.runs }), tone: st.tone };
+}
 
 // ── the result: decision first (Continue), then who died, experience, Marine Snow, one fact ──
 const BATTLE_FACTS = {

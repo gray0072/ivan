@@ -9,7 +9,7 @@
 <meta name="description" content="Lead life through the eras: gather atoms, build the molecules of life, evolve creatures and survive the catastrophe.">
 <meta name="theme-color" content="#0a1422">
 <title>Kingdoms of Life</title>
-<link rel="stylesheet" href="styles.css?v=9">
+<link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
 <canvas id="map"></canvas>
@@ -38,7 +38,7 @@
       <div class="diffPick" id="diffPick" role="group"></div>
       <button class="btn big" id="newBtn" data-i18n>New game</button>
       <button class="btn big primary" id="contBtn" hidden data-i18n>Continue</button>
-      <button class="btn big" id="earthBtn" data-i18n-title="Earth screen">🌍</button>
+      <button class="btn big earth" id="earthBtn" data-i18n-title="Earth screen">🌍 <span data-i18n>Earth</span></button>
     </div>
     <p class="diffNote" id="diffNote"></p>
   </div>
@@ -52,7 +52,7 @@
 
 <script src="data/icons.js?v=5"></script>
 <script src="core/icons.js?v=1"></script>
-<script src="constants.js?v=9"></script>
+<script src="constants.js?v=10"></script>
 <script src="data/atoms.js?v=1"></script>
 <script src="data/biomes.js?v=2"></script>
 <script src="data/kingdoms.js?v=3"></script>
@@ -61,14 +61,14 @@
 <script src="data/skills.js?v=1"></script>
 <script src="data/processes.js?v=2"></script>
 <script src="data/buildings.js?v=3"></script>
-<script src="data/molecules.js?v=2"></script>
+<script src="data/molecules.js?v=3"></script>
 <script src="data/objects.js?v=1"></script>
 <script src="data/maps/ch1.js?v=4"></script>
 <script src="data/chapters.js?v=4"></script>
 <script src="data/atlas.js?v=2"></script>
 <script src="data/mentors.js?v=1"></script>
 <script src="data/hints.js?v=1"></script>
-<script src="data/lang-ru.js?v=9"></script>
+<script src="data/lang-ru.js?v=10"></script>
 <script src="core/utils.js?v=1"></script>
 <script src="core/rng.js?v=1"></script>
 <script src="core/events.js?v=1"></script>
@@ -108,7 +108,7 @@
 <script src="render/adventure.js?v=6"></script>
 <script src="render/battle.js?v=2"></script>
 <script src="ui/text.js?v=4"></script>
-<script src="ui/windows.js?v=7"></script>
+<script src="ui/windows.js?v=8"></script>
 <script src="ui/mentor.js?v=2"></script>
 <script src="ui/hud.js?v=6"></script>
 <script src="ui/cards.js?v=7"></script>
@@ -117,9 +117,9 @@
 <script src="ui/atlas.js?v=3"></script>
 <script src="ui/results.js?v=2"></script>
 <script src="ui/blueprints.js?v=1"></script>
-<script src="ui/assembly.js?v=1"></script>
+<script src="ui/assembly.js?v=2"></script>
 <script src="ui/start.js?v=3"></script>
-<script src="ui/battle.js?v=4"></script>
-<script src="game.js?v=7"></script>
+<script src="ui/battle.js?v=5"></script>
+<script src="game.js?v=8"></script>
 </body>
 </html>
