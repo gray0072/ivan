@@ -346,7 +346,8 @@ GameEvents.on('visited', ({ res }) => {
 GameEvents.on('joined', ({ unit, n }) => UI.toast(tr('{n} {unit} joined your army.', { n, unit: Txt.unit(unit) }), 'good'));
 GameEvents.on('carcass', ({ gain, exp }) => UI.toast(gain ? tr('The carcass gave the colony {atoms}.', { atoms: Txt.atoms(gain) }) : tr('Carcass studied: +{n} experience', { n: exp }), 'good'));
 GameEvents.on('trained', ({ leader, stat, n }) => UI.toast(tr('{name} trained in the Tide Pool: +{n} {stat}', { name: tr(leader.name), n, stat: tr(STAT_NAMES[stat]) }), 'good'));
-GameEvents.on('dwellingTaken', ({ obj }) => UI.toast(tr('{name} are yours: new {unit} bud off every week.', { name: tr(obj.name), unit: Txt.unit(obj.unit) }), 'good'));
+GameEvents.on('dwellingTaken', ({ obj }) => UI.toast((DWELLING_KINDS[obj.unit] || {}).divide ? tr('{name} is yours: its cells divide into new {unit} every week.', { name: tr(obj.name), unit: Txt.unit(obj.unit) })
+  : tr('{name} are yours: new {unit} bud off every week.', { name: tr(obj.name), unit: Txt.unit(obj.unit) }), 'good'));
 GameEvents.on('dwellingHired', ({ unit, n }) => UI.toast(tr('Hired {n} {unit}', { n, unit: Txt.unit(unit) }) + ' — ' + tr('to the army'), 'good'));
 GameEvents.on('hired', ({ unit, n, to }) => UI.toast(tr('Hired {n} {unit}', { n, unit: Txt.unit(unit) }) + ' — ' + (to.leader ? tr('to the army') : tr('to the garrison')), 'good'));
 

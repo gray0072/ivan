@@ -28,9 +28,12 @@ const OBJECT_TYPES = {
 };
 
 // session 8a: a creature dwelling on the map, by its creature (OBJECT_TYPES.dwelling; map objects name `unit`) — its
-// name and a short fact for its card
+// name, a short fact for its card, the atlas card that opens when it is taken (sim/atlas.js) and, session 10f,
+// `divide: true` for single cells that divide instead of budding off (the card's and the toast's words, ui/cards.js)
 const DWELLING_KINDS = {
-  jellyfish: { name: 'Jellyfish Polyps', fact: 'A jellyfish starts life as a tiny polyp stuck to the bottom. The polyp buds off young jellyfish, one after another, like a stack of plates.' }
+  jellyfish: { name: 'Jellyfish Polyps', card: 'jellyfishLife', fact: 'A jellyfish starts life as a tiny polyp stuck to the bottom. The polyp buds off young jellyfish, one after another, like a stack of plates.' },
+  // session 10f: a swarm of radiolarians in the plankton of the Cold Sea (they come to the Microworld as kin)
+  radiolarian: { name: 'Radiolarian Swarm', card: 'plankton', divide: true, fact: 'Here the plankton is thick with radiolarians. Each one divides in two, and both halves grow new glass skeletons.' }
 };
 
 const SOURCE_KINDS = {

@@ -16,7 +16,7 @@ const AtlasUI = (() => {
   const ICON = { photosynthesis: '☀', respiration: '💨', acidsBases: '🧪', foodChains: '🔗', mutations: '🎲', adaptation: '❄', cycle: '♻', glaciation: '🧊', fossilHunt: '🧩' };
   const FOSSIL_UNIT = { fossilTrilobite: 'trilobite', fossilHallucigenia: 'hallucigenia', fossilAnomalocaris: 'anomalocaris', fossilOrthoceras: 'orthoceras' };
   // the Microworld's concepts show the creature they are about
-  const CONCEPT_UNIT = { cells: 'chlamydomonas', microbes: 'bacterium', virus: 'bacteriophage', decomposers: 'bacterium', chemosynthesis: 'sulfurBacterium' };
+  const CONCEPT_UNIT = { cells: 'chlamydomonas', microbes: 'bacterium', virus: 'bacteriophage', decomposers: 'bacterium', chemosynthesis: 'sulfurBacterium', shellRocks: 'foraminifer', plankton: 'radiolarian' };
   // the concepts of the map objects (session 8a) show the object
   const CONCEPT_OBJ = { foodFall: 'carcass', jellyfishLife: 'dwelling', tides: 'tidepool' };
   function picture(id, size) {
@@ -114,7 +114,11 @@ const AtlasUI = (() => {
     if (game) html += '<h3>' + tr('In the game') + '</h3><p>' + game + '</p>';
     if (c.home) html += '<h3>' + tr('Try it at home') + '</h3><p class="fact learn">' + esc(tr(c.home)) + '</p>';
     if (c.more && Settings.get('science') !== 'advanced') html += '<p class="grey">' + tr('More in the Advanced science mode (menu).') + '</p>';
-    return { html, cls: 'atCardWin', onOpen: Cards.drawPics };
+    // session 10f: the related cards that are open, each a button to it (back here)
+    const open = openSet(), see = (c.see || []).filter((k) => ATLAS[k] && open[k]);
+    if (see.length) html += '<h3>' + tr('See also') + '</h3><div class="atSee">' + see.map((k) => '<button class="atTile" data-act="see" data-id="' + k + '">' + picture(k, 28) + '<span>' + title(k) + '</span></button>').join('') + '</div>';
+    return { html, cls: 'atCardWin', onOpen: Cards.drawPics,
+      actions: { see: (b) => UI.open('atlasCard', { id: b.dataset.id, back: { name: 'atlasCard', data } }) } };
   };
 
   // new cards → one toast that leads to them: the cards of one moment make one line, and a card opened while that line is

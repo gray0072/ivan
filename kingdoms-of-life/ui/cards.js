@@ -151,15 +151,18 @@ const Cards = (() => {
       const K = DWELLING_KINDS[obj.unit], l = selLeader(), g = dwellingGrowth(obj), u = obj.unit;
       title = tr(K.name);
       if (obj.owner === 'player') {
-        body += line(tr('Yours: {n} wait here, {g} more bud off every week.', { n: obj.avail || 0, g }), 'ok');
+        body += line(K.divide ? tr('Yours: {n} wait here, the cells divide into {g} more every week.', { n: obj.avail || 0, g }) : tr('Yours: {n} wait here, {g} more bud off every week.', { n: obj.avail || 0, g }), 'ok');
         if (l.x === obj.x && l.y === obj.y) decision = dwellingBlock(l, obj);
         else body += line(tr('A Leader standing on it hires them into its army.'), 'grey');
-      } else body += line(tr('Stand a Leader on it to make it yours: then {g} {unit} bud off every week, to hire for Protein and Sugar.', { g, unit: Txt.unit(u) }));
+      } else body += line(K.divide ? tr('Stand a Leader on it to make it yours: then the cells divide into {g} new {unit} every week, to hire for Protein and Sugar.', { g, unit: Txt.unit(u) })
+        : tr('Stand a Leader on it to make it yours: then {g} {unit} bud off every week, to hire for Protein and Sugar.', { g, unit: Txt.unit(u) }));
+      // session 10f: a kin of the player's kingdom fights as its own (the radiolarians of the Microworld)
+      if (UNITS[u].kin && UNITS[u].kin === G.kingdom) body += line(tr('Kin of your kingdom: in your army they fight as your own cells (Division).'), 'ok');
       body += ColonyUI.statsLine(u, null) + line(tr(K.fact), 'fact');
     }
     if (guard) {
       const st = strengthOf(guard, selLeader());
-      decision = line(tr('Guarded by {name}: about {n}, {word}.', { name: Txt.unit(guard.army[0].u), n: aboutCount(armyCount(guard.army)), word: tr(st.full) }), 'warn') +
+      decision = line(tr('Guarded by {name}: about {n}, {word}.', { name: guard.army.map((x) => x.u).filter((u, i, a) => a.indexOf(u) === i).map((u) => Txt.unit(u)).join(', '), n: aboutCount(armyCount(guard.army)), word: tr(st.full) }), 'warn') +
         (near(guard) ? '<div class="decide"><button class="btn primary" data-act="fight">' + tr('Fight the guard') + '</button></div>' : goBlock(guard.x, guard.y, tr('Go next to the guard')));
     }
     const data = { obj };
@@ -280,7 +283,7 @@ const Cards = (() => {
     let body = line('<b class="tone-' + st.tone + '">' + tr('About {n}', { n: aboutCount(armyCount(n.army)) }) + ' · ' + tr(st.full) + '</b>');
     if (n.boss) body += line(tr('The Master of the Era. Beat it for the ATP blueprint and a star.'), 'warn');
     else if (n.hunter) body += line(hunterLine(n), 'warn');
-    if (guarded) body += line(tr('Guards: {what}.', { what: guarded.t === 'source' ? tr(SOURCE_KINDS[guarded.kind].name) : guarded.t === 'blueprint' ? tr('Blueprint: {name}', { name: Txt.mol(guarded.mol) }) : tr(OBJECT_TYPES[guarded.t].name) }));
+    if (guarded) body += line(tr('Guards: {what}.', { what: guarded.t === 'source' ? tr(SOURCE_KINDS[guarded.kind].name) : guarded.t === 'blueprint' ? tr('Blueprint: {name}', { name: Txt.mol(guarded.mol) }) : tr(guarded.t === 'dwelling' && guarded.name ? guarded.name : OBJECT_TYPES[guarded.t].name) }));
     // session 9b: the other kinds of a mixed group (the sea cucumbers that shoot)
     for (const o of n.army.slice(1)) body += line(tr('Also in the group: {unit}', { unit: Txt.unit(o.u) }) + ' · ' + Txt.role(o.u));
     body += line(tr(u.fact), 'fact');

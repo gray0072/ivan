@@ -15,7 +15,8 @@
 // aims, a melee attack's side arrows and a side switched (session 7b), a split group with the sea cucumbers and the
 // comfort line, the Shell Wall on the field (session 9b), the map layers' legends (Life under the tutorial line on day 1,
 // Danger and Life mid-way; session 10c), a battle's result, the week's pop-up, the fossil map with one piece and with the
-// bed marked, the bed's card with Dig (session 10d), a warning
+// bed marked, the bed's card with Dig (session 10d), the Radiolarian Swarm's hire box and an atlas card's "See also"
+// buttons (session 10f), a warning
 // toast over a window, the menu, the atlas and a card, the catastrophe, the result, the Earth screen — and after each
 // measures the boxes of the page and logs a "PROBLEM <size> <lang> <screen>: …" line for
 //   - a text cut in its box (scrollWidth > clientWidth on a button, a chip, a label, a heading, a toast),
@@ -225,6 +226,8 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await ev(onObj('carcass1')); await snap('carcass');
       await ev(onObj('tide1')); await snap('tide');
       await ev(onObj('polyps1')); await snap('polyps');
+      // session 10f: the Radiolarian Swarm's hire box
+      await ev(onObj('swarm1')); await snap('swarm');
       await ev(`(() => { UI.closeAll(); G.stats.battles = Math.max(1, G.stats.battles); G.neutrals.find((x) => x.id === 'gLime').army = [makeStack('jellyfish', 2)]; return true; })()`);
       await ev(nextTo('gLime'));
       await ev(`UI.open('fight', { n: G.neutrals.find((n) => n.id === 'gLime') }); true`);
@@ -296,6 +299,9 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await snap('atlas');
       await ev(`UI.open('atlasCard', { id: 'decomposers' }); true`);
       await snap('atlas-card');
+      // session 10f: a creature card with its experiment at home and the "See also" buttons (scrolled down)
+      await ev(`UI.open('atlasCard', { id: 'u:radiolarian' }); true`);
+      await scroll(4000); await snap('atlas-see');
       // ── the catastrophe, the result (a loss), the Earth screen ──
       await ev(`(() => { UI.closeAll(); G.day += daysLeft() - CAT_WARN_DAYS[0]; Save.checkpoint('week'); Cheats.catastrophe(); Play.showEnd(); ResultsUI.skipCat(); return true; })()`);
       await snap('catastrophe', 800);

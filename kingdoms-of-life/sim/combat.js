@@ -55,9 +55,17 @@ function battleStack(st, side, id, lead, cond, src) {
   return {
     id, side, u: st.u, v: st.v || null, n: st.n, n0: st.n, hurt: st.hurt || 0, c: 0, r: 0, src,
     hp: u.hp, att, def: Math.max(0, def), dmg: u.dmg.slice(), speed, shots: u.shots || 0, body, link: u.link, tier: u.tier,
-    kingdom: u.kingdom, traits, notol, price: u.cost.protein + u.cost.sugar,
+    kingdom: stackKingdom(u, side, lead), traits, notol, price: u.cost.protein + u.cost.sugar,
     retal: 1, acted: false, waited: false, defend: 0, shield: 0, attDown: 0, cyst: false
   };
+}
+
+// the kingdom a stack fights as: a wild one with `kin` (session 10f: foraminifera, radiolarians) is the player's own
+// when the player's kingdom is its kin (a Leader's or, in a garrison, the game's) — Division and the virus work on it
+function stackKingdom(u, side, lead) {
+  if (!u.kin || side !== 'p') return u.kingdom;
+  const k = lead && lead.kingdom ? lead.kingdom : (typeof G !== 'undefined' && G ? G.kingdom : null);
+  return k === u.kin ? u.kin : u.kingdom;
 }
 
 const alive = (s) => s.n > 0;

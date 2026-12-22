@@ -7,7 +7,8 @@
 //     number); `home`: an experiment to do at home with an adult (spec: chalk and vinegar, the red cabbage indicator,
 //     a breath through a straw);
 //   - `era`: [from, to] millions of years ago, for the time line; `src`: an English comment-like note of where the
-//     fact comes from, so it can be checked (not shown).
+//     fact comes from, so it can be checked (not shown);
+//   - `see` (session 10f): the ids of related cards, shown as buttons under the card when they are open.
 // The hand-written cards (concepts, the catastrophe, the fossils of the map) are below; the cards of the creatures,
 // molecules, atoms and biomes are made from their data tables (their `fact` / `does` / `gives` texts) by atlasBuild(),
 // with ids 'u:<unit>', 'm:<molecule>', 'a:<atom>', 'b:<biome>'. A card opens at the first meeting (sim/atlas.js) and
@@ -42,6 +43,7 @@ const ATLAS_CARDS = {
     more: 'The pH scale shows how acidic water is: below 7 acidic, 7 neutral, above 7 basic. Sea water is slightly basic, about pH 8.',
     game: 'In battle an acidic creature hits a limestone shell × {ph}, and acid on an alkaline body does only × {neutral}.',
     home: 'With an adult: drop a piece of chalk into vinegar. It fizzes: the acid dissolves the limestone, and carbon dioxide bubbles out.',
+    see: ['shellRocks'],
     src: 'Lgr22 kemi 4–6: surt eller basiskt; chalk is CaCO3, acetic acid releases CO2; ocean surface pH ~8.1' },
   foodChains: { section: 'concepts', title: 'Food chains',
     fact: 'Algae are eaten by small animals, and small animals by bigger ones. Each link of a food chain eats the one below it.',
@@ -91,6 +93,21 @@ const ATLAS_CARDS = {
     more: 'Whole communities of tube worms and clams live on these bacteria at the dark bottom of the ocean, far from the sun.',
     game: 'Vent Bacteria in a settlement at the Black Smokers make Sugar from carbon without light. Sulfur bacteria live the same way.',
     src: 'Hydrothermal vent chemoautotrophs (Corliss et al. 1979, Science 203); sulfide oxidation by Beggiatoa / Thiomicrospira' },
+
+  // ───────────── session 10f: the marine single cells with mineral shells ─────────────
+  shellRocks: { section: 'concepts', title: 'Rocks made of tiny shells',
+    fact: 'Chalk and much limestone are made of shells too small to see. Glassy skeletons of radiolarians turn into a hard stone, chert.',
+    more: 'Foraminifera and other tiny plankton build shells of calcium carbonate, CaCO₃. When they die, the shells sink and pile up on the sea floor, and over millions of years the layers turn to stone. Radiolarians build their skeletons of silica, SiO₂, like glass. Deep down, where the cold water dissolves chalk, only the glass skeletons stay.',
+    game: 'A foraminifer has a limestone body: acid hits it × {ph}. The Limestone Rock on the map gives carbon from the same CaCO₃.',
+    home: 'With an adult: drop a piece of chalk into vinegar. The bubbles are carbon dioxide: CaCO₃ + acid gives CO₂. Look at chalk with a magnifying glass: you cannot see the shells, they are too small.',
+    see: ['u:foraminifer', 'u:radiolarian', 'acidsBases'],
+    src: 'Chalk (Upper Cretaceous) of coccoliths and foraminifera; radiolarian chert/radiolarite; carbonate compensation depth (Lgr22 kemi 4–6: kalksten, surt och basiskt)' },
+  plankton: { section: 'concepts', title: 'Plankton',
+    fact: 'Plankton are the living things that drift with the water: tiny algae, single cells, little animals and young jellyfish.',
+    more: 'The algae of the plankton make about half the oxygen of the planet. Single cells like radiolarians eat them and are eaten in turn: the plankton is the bottom of the food chain of the whole sea.',
+    game: 'A Radiolarian Swarm on the map is a dwelling: once yours, its radiolarians divide and new ones come every week. For the Microworld they are kin.',
+    see: ['u:radiolarian', 'foodChains'],
+    src: 'Marine phytoplankton ~50 % of global primary production (Field et al. 1998, Science 281); Radiolaria in zooplankton' },
 
   // ───────────── the map objects of session 8a ─────────────
   foodFall: { section: 'concepts', title: 'Food falls',
@@ -161,6 +178,7 @@ function atlasBuild() {
   for (const id in UNITS) {
     const u = UNITS[id];
     out['u:' + id] = { section: 'creatures', title: u.name, fact: u.fact, era: u.era, unit: id, group: u.kingdom, chapter: u.later || 1 };
+    for (const k of ['more', 'home', 'see']) if (u[k]) out['u:' + id][k] = u[k];
   }
   for (const id in MOLECULES) { const m = MOLECULES[id]; out['m:' + id] = { section: 'molecules', title: m.name, fact: m.does, mol: id }; }
   for (const a of ATLAS_ATOMS) out['a:' + a] = { section: 'atoms', title: ATOMS[a].name, fact: ATOMS[a].fact, atom: a };

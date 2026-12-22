@@ -80,7 +80,10 @@ function canHireAt(leader, obj, n) {
   if (!onTile(leader, obj)) return notHere(obj);
   if (obj.owner !== 'player') return refuse('Stand your Leader on it first.', {}, { go: { kind: 'tile', x: obj.x, y: obj.y } });
   const have = obj.avail || 0;
-  if (!have) return refuse('No {unit} left here: new ones bud off at the start of the week.', { unit: u }, { go: { kind: 'endDay' }, empty: true });
+  if (!have) {
+    const why = DWELLING_KINDS[u] && DWELLING_KINDS[u].divide ? 'No {unit} left here: new ones divide at the start of the week.' : 'No {unit} left here: new ones bud off at the start of the week.';
+    return refuse(why, { unit: u }, { go: { kind: 'endDay' }, empty: true });
+  }
   n = n === undefined ? have : Math.min(n, have);
   if (n < 1) return refuse('Choose how many to hire.');
   const cost = unitCost(u, n), missing = shortOf(cost);

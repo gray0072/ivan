@@ -149,6 +149,55 @@ var Art = typeof Art !== 'undefined' ? Art : {};
     trumpet(ctx, s) {
       ctx.beginPath(); ctx.moveTo(-s * 0.4, s * 0.04); ctx.quadraticCurveTo(0, s * 0.02, s * 0.38, s * 0.26); ctx.lineTo(s * 0.38, -s * 0.26); ctx.quadraticCurveTo(0, -s * 0.02, -s * 0.4, -s * 0.04); ctx.closePath(); body(ctx, s);
     },
+    // session 10f: a foraminifer — a flat shell of chalk coiled like a tiny snail: the last whorl (an outline on a
+    // logarithmic spiral), the whorl inside it, the walls between its chambers and their pores; thin threads of the
+    // cell (pseudopods) reach out all round, drawn first so the shell sits on top
+    foram(ctx, s) {
+      const shell = ctx.fillStyle, b = 0.2, r0 = s * 0.029, T = 4 * Math.PI, rot = 0.6;
+      const pt = (th) => { const r = r0 * Math.exp(b * th), a = th + rot; return [Math.cos(a) * r, Math.sin(a) * r]; };
+      ctx.strokeStyle = 'rgba(230,240,250,0.8)'; ctx.lineWidth = Math.max(0.8, s * 0.012);
+      for (let i = 0; i < 14; i++) {
+        const a = i * Math.PI / 7 + 0.2, r1 = s * (0.4 + 0.06 * ((i * 5) % 3));
+        ctx.beginPath(); ctx.moveTo(Math.cos(a) * s * 0.2, Math.sin(a) * s * 0.2);
+        ctx.quadraticCurveTo(Math.cos(a + 0.15) * s * 0.3, Math.sin(a + 0.15) * s * 0.3, Math.cos(a) * r1, Math.sin(a) * r1); ctx.stroke();
+      }
+      // the last whorl: its outer edge, closed along the whorl before it
+      ctx.fillStyle = shell; ctx.beginPath();
+      for (let th = T - 2 * Math.PI; th <= T + 1e-6; th += 0.1) ctx.lineTo(...pt(th));
+      body(ctx, s);
+      // the whorl inside, and the walls between the chambers of the last whorl
+      ctx.lineWidth = Math.max(1, s * 0.03); ctx.beginPath();
+      for (let th = 1.2; th <= T - 2 * Math.PI + 1e-6; th += 0.1) ctx.lineTo(...pt(th));
+      ctx.stroke();
+      ctx.lineWidth = Math.max(0.8, s * 0.022);
+      const walls = [];
+      for (let th = T - 2 * Math.PI + 0.55; th < T - 0.2; th += 0.62) walls.push(th);
+      for (const th of walls) { ctx.beginPath(); ctx.moveTo(...pt(th - 2 * Math.PI)); ctx.lineTo(...pt(th)); ctx.stroke(); }
+      // pores: a dot in the middle of each chamber of the last whorl
+      ctx.fillStyle = 'rgba(120,105,85,0.6)';
+      for (let i = 0; i + 1 < walls.length; i++) {
+        const th = (walls[i] + walls[i + 1]) / 2, [x1, y1] = pt(th - 2 * Math.PI), [x2, y2] = pt(th);
+        ctx.beginPath(); ctx.arc((x1 + x2) / 2, (y1 + y2) / 2, Math.max(0.8, s * 0.016), 0, Math.PI * 2); ctx.fill();
+      }
+    },
+    // session 10f: a radiolarian — long straight glass spines round a ball of glass lace (a lattice of round holes)
+    radiolarian(ctx, s) {
+      ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.028);
+      for (let i = 0; i < 12; i++) {
+        const a = i * Math.PI / 6 + 0.13, r1 = s * (i % 2 ? 0.4 : 0.47);
+        ctx.beginPath(); ctx.moveTo(Math.cos(a) * s * 0.2, Math.sin(a) * s * 0.2); ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(225,245,255,0.9)'; ctx.lineWidth = Math.max(0.6, s * 0.01);
+      for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6 + 0.13, r1 = s * (i % 2 ? 0.38 : 0.45); ctx.beginPath(); ctx.moveTo(Math.cos(a) * s * 0.22, Math.sin(a) * s * 0.22); ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); ctx.stroke(); }
+      ctx.fillStyle = 'rgba(196,232,250,0.95)';
+      ctx.beginPath(); ctx.arc(0, 0, s * 0.23, 0, Math.PI * 2); body(ctx, s);
+      // the lattice: rings of round holes
+      ctx.strokeStyle = 'rgba(40,80,110,0.8)'; ctx.lineWidth = Math.max(0.7, s * 0.015);
+      const hole = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke(); };
+      hole(0, 0, s * 0.045);
+      for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; hole(Math.cos(a) * s * 0.1, Math.sin(a) * s * 0.1, s * 0.04); }
+      for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + 0.3; hole(Math.cos(a) * s * 0.18, Math.sin(a) * s * 0.18, s * 0.03); }
+    },
     mat(ctx, s) {
       ctx.beginPath(); ctx.rect(-s * 0.4, -s * 0.12, s * 0.8, s * 0.26); body(ctx, s);
       ctx.lineWidth = Math.max(1, s * 0.025);

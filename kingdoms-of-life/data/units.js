@@ -11,7 +11,9 @@
 // `later: N` marks a form that appears in chapter N (its era is after chapter 1): the Nest shows a grey line instead.
 // `kinEra: true` marks a living species whose ancient relatives lived in the era (the atlas says so).
 // Wild creatures (`kingdom: 'wild'`) are neutrals only (they join an army only as joined neutrals or from a dwelling on
-// the map, session 8a); `boss: true` is the Master of the Era; `noJoin: true` never offers to join (a virus).
+// the map, session 8a); `boss: true` is the Master of the Era; `noJoin: true` never offers to join (a virus); `kin:
+// 'micro'` (session 10f) a wild one that fights as the Microworld's own in a Microworld army. `more`, `home`, `see`
+// (optional) go to the creature's atlas card: the Advanced paragraph, the experiment at home, the cards it links to.
 // Names and facts are English, shown through tr(). Checked by tools/data-check.js.
 
 const UNITS = {
@@ -145,6 +147,23 @@ const UNITS = {
   stromatoporoid: { kingdom: 'wild', tier: 3, form: 'wild', name: 'Stromatoporoid', era: [485, 359], link: 2, body: 'limestone', tol: [], o2: 0,
     att: 4, def: 12, dmg: [3, 6], hp: 40, speed: 0, growth: 4, cost: { protein: 4, sugar: 3 }, shots: 0, traits: ['immobile'], shape: 'sponge',
     fact: 'A sponge that built reefs of limestone.' },
+  // session 10f: the marine single cells with mineral shells. `kin: 'micro'` — wild on the map, but in a Microworld army
+  // they count as its own cells (sim/combat.js battleStack: Division, the virus; sim/battle.js armyComfort). A
+  // foraminifer's chalk shell is a limestone body (acid hits it × PH_MULT), slow and hard to hurt; a radiolarian's
+  // glass (silica) spines carry the sticky threads it catches food with: a small shooter. `more`, `home`, `see` go to
+  // its atlas card (data/atlas.js atlasBuild).
+  foraminifer: { kingdom: 'wild', kin: 'micro', tier: 2, form: 'wild', name: 'Foraminifer', era: [540, 0], link: 2, body: 'limestone', tol: ['depth'], o2: 0,
+    att: 3, def: 8, dmg: [1, 3], hp: 12, speed: 3, growth: 8, cost: { protein: 1.5, sugar: 1.5 }, shots: 0, traits: [], shape: 'foram',
+    fact: 'A single cell in a shell of many rooms, like a tiny snail. Chalk cliffs are made of countless tiny shells, many of them like this.',
+    more: 'The shell is calcium carbonate, CaCO₃: the same stuff as a snail shell, limestone and school chalk. Thin threads of the cell come out through tiny holes and catch food. The first foraminifera glued their shells of sand grains; in the game the shell is already chalk.',
+    home: 'With an adult: put a piece of chalk and a small sea shell into two glasses of vinegar. Both fizz the same way: they are made of the same calcium carbonate.',
+    see: ['shellRocks', 'acidsBases'] },
+  radiolarian: { kingdom: 'wild', kin: 'micro', tier: 2, form: 'wild', name: 'Radiolarian', era: [515, 0], link: 2, body: 'neutral', tol: ['cold'], o2: 0,
+    att: 4, def: 3, dmg: [1, 3], hp: 8, speed: 4, growth: 8, cost: { protein: 1.5, sugar: 1.5 }, shots: 4, traits: ['shooter'], shape: 'radiolarian',
+    fact: 'A single cell that drifts in the plankton inside a skeleton of glass, like a lace ball with long spines.',
+    more: 'The skeleton is silica, SiO₂: the stuff of glass and sand. Sticky threads along the spines catch food far from the cell. In the game it "shoots": really the food sticks to its threads. On the deep sea floor their skeletons turn into hard stone, chert.',
+    home: 'With an adult: put a sea shell and a glass marble into vinegar. The shell fizzes, the glass does not: acid dissolves calcium carbonate, but not silica.',
+    see: ['shellRocks', 'plankton'] },
   bacteriophage: { kingdom: 'wild', tier: 1, form: 'wild', name: 'Bacteriophage', era: [3500, 0], kinEra: true, link: null, body: 'neutral', tol: ['cold', 'depth', 'stagnant'], o2: 0,
     att: 3, def: 1, dmg: [1, 3], hp: 2, speed: 6, growth: 20, cost: { protein: 0.5, sugar: 0.5 }, shots: 0, traits: ['antiMicro'], shape: 'virus', noJoin: true,
     fact: 'A virus that attacks bacteria. On its own it is not alive: it needs a cell to make copies of itself.' },

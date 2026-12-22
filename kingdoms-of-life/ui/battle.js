@@ -471,7 +471,7 @@ UI.views.fight = ({ n, forced }) => {
   // session 9b: the other kinds of a mixed group (the sea cucumbers that shoot)
   for (const o of n.army.slice(1)) html += '<p>' + tr('Also in the group: {unit}', { unit: Txt.unit(o.u) }) + ' · ' + Txt.role(o.u) + '</p>';
   const guarded = n.guards ? objectById(n.guards) : null;
-  if (guarded) html += '<p>' + tr('Guards: {what}.', { what: guarded.t === 'source' ? tr(SOURCE_KINDS[guarded.kind].name) : guarded.t === 'blueprint' ? tr('Blueprint: {name}', { name: Txt.mol(guarded.mol) }) : tr(OBJECT_TYPES[guarded.t].name) }) + '</p>';
+  if (guarded) html += '<p>' + tr('Guards: {what}.', { what: guarded.t === 'source' ? tr(SOURCE_KINDS[guarded.kind].name) : guarded.t === 'blueprint' ? tr('Blueprint: {name}', { name: Txt.mol(guarded.mol) }) : tr(guarded.t === 'dwelling' && guarded.name ? guarded.name : OBJECT_TYPES[guarded.t].name) }) + '</p>';
   if (n.boss) html += '<p class="warn">' + tr('The Master of the Era. Beat it for the ATP blueprint and a star.') + '</p>';
   html += '<p class="fact">' + tr(u.fact) + '</p>';
   // a forced battle cannot be put off: closing its card starts it

@@ -47,7 +47,9 @@ function atlasMeet(u) {
   atlasOpen('u:' + u);
   const U = UNITS[u];
   if (!U) return;
-  if (U.kingdom === 'micro') atlasOpen('cells');
+  if (U.kingdom === 'micro' || U.kin === 'micro') atlasOpen('cells');
+  // session 10f: a shell of chalk or a skeleton of glass — the rocks made of them
+  if (u === 'foraminifer' || u === 'radiolarian') atlasOpen('shellRocks');
   if (u === 'sulfurBacterium') atlasOpen('chemosynthesis');
   if (U.traits.includes('antiMicro')) atlasOpen('virus');
 }
@@ -58,7 +60,7 @@ GameEvents.on('hired', ({ unit }) => atlasMeet(unit));
 GameEvents.on('joined', ({ unit }) => atlasMeet(unit));
 GameEvents.on('dwellingHired', ({ unit }) => atlasMeet(unit));
 GameEvents.on('carcass', () => atlasOpen('foodFall'));
-GameEvents.on('dwellingTaken', () => atlasOpen('jellyfishLife'));
+GameEvents.on('dwellingTaken', ({ obj }) => atlasOpen((DWELLING_KINDS[obj.unit] || {}).card || 'jellyfishLife'));
 GameEvents.on('trained', () => atlasOpen('tides'));
 // session 10d: the first piece of the fossil map (the fossil bed's card opens when it is dug: sim/fossils.js)
 GameEvents.on('fossilPiece', () => atlasOpen('fossilHunt'));

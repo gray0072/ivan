@@ -28,7 +28,8 @@
 // side switched by a real tap on another arrow and the strike from it (checked), the atlas card of a shooter; session 9a
 // (s9-*): the goal line's evolve step, the Nest card's Max, the town's Nests by creature, an instinct's effect; session
 // 10c (l10-*, EN RU SV, by real taps): the map layers Danger and Life at the start and in week 2, "Can hire", the
-// legend's button to the survival list, the layer turned off. A steps
+// legend's button to the survival list, the layer turned off; session 10f (p10-*, EN RU SV, 873 × 393 and 740 × 360):
+// the Radiolarian Swarm, its hire by a real tap, a battle with foraminifera and radiolarians, their atlas cards. A steps
 // file for tools/cdp.js
 // (docs/testing.md); it starts from a clean save of this game only (kingdomsOfLife.* keys). Look at every PNG.
 //
@@ -585,6 +586,66 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
       await snap('f10-result-stars-' + t);
       await ev(`UI.open('earth'); true`);
       await snap('f10-earth-' + t);
+      await ev(`(() => { UI.closeAll(); Play.toStart && Play.toStart(); return true; })()`);
+    }
+  }
+  await phone(873, 393);
+
+  // session 10f (`p10-*`, English, Russian and Swedish, 873 × 393 and 740 × 360): foraminifera and radiolarians — the
+  // Radiolarian Swarm and its guard on the map, its card guarded, its hire box for the Microworld (kin) and the hire by a
+  // real tap, the confirm card against its guard, the battle (a kin radiolarian's shot, a sulfur bacterium's acid on a
+  // foraminifer's chalk shell), the atlas cards of both and of the rocks made of tiny shells, a "See also" button by a
+  // real tap
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      await ev(`(() => { Settings.set('hints', false); Play.newGame('micro', 'medium'); I18N.set('${lang}'); UI.closeAll(); UI.clearToasts(); Cheats.revealMap();
+        const o = objectById('swarm1'), l = selLeader(); l.x = o.x + 3; l.y = o.y + 2; reveal(l.x, l.y, 4); Camera.centerOn(o.x + 2, o.y + 1, false); Render.reset(); HUD.update(); return true; })()`);
+      await sleep(400);
+      await snap('p10-map-' + t);
+      await ev(`(() => { UI.open('object', { obj: objectById('swarm1') }); return true; })()`);
+      await snap('p10-guarded-' + t);
+      await ev(`(() => { UI.closeAll(); const o = objectById('swarm1'), g = guardOf(o); G.neutrals.splice(G.neutrals.indexOf(g), 1); const l = selLeader(); l.x = o.x; l.y = o.y; visit(l, o); UI.clearToasts();
+        G.stock.protein = 40; G.stock.sugar = 40; Render.reset(); HUD.update(); UI.open('object', { obj: o }); return true; })()`);
+      await snap('p10-hire-' + t);
+      let p = await ev0(`(() => { const b = document.querySelector('#win [data-act=dwHire]'); if (!b) return null; const r = b.getBoundingClientRect(); return [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)]; })()`);
+      if (p) { await tap(p[0], p[1]); await sleep(400); } else log('ERROR no Hire button at the swarm');
+      await snap('p10-hired-' + t);
+      if (!(await ev0(`selLeader().army.some((s) => s.u === 'radiolarian')`))) log('ERROR the radiolarians were not hired');
+      // the battle: the Microworld army with its kin against foraminifera and radiolarians
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); selLeader().army = [makeStack('sulfurBacterium', 24, null), makeStack('radiolarian', 8, null), makeStack('amoeba', 8, null)];
+        const n = G.neutrals.find((x) => x.id === 'gUp'); n.army = [{ u: 'foraminifer', n: 8 }, { u: 'radiolarian', n: 6 }]; G.stats.battles = 0; return true; })()`);
+      await ev(nextTo('gUp'));
+      await ev(`UI.open('fight', { n: G.neutrals.find((n) => n.id === 'gUp') }); true`);
+      await snap('p10-fight-' + t);
+      await ev(`UI.closeAll(); BattleUI.begin(G.neutrals.find((n) => n.id === 'gUp')); true`);
+      await waitFor(`!!G.battle && stackById(G.battle, G.battle.active).side === 'p' && !BattleRender.busy()`, 8000);
+      // the kin radiolarian's turn: a shooter with its aims
+      await ev(`(() => { const B = G.battle; const s = stackById(B, B.active), sh = B.stacks.find((x) => x.side === 'p' && x.u === 'radiolarian');
+        if (s !== sh) { const c = s.c, r = s.r; s.c = sh.c; s.r = sh.r; sh.c = c; sh.r = r; B.active = sh.id; } BattleUI.refresh(); return true; })()`);
+      await snap('p10-shot-' + t);
+      if (!(await ev0(`G.battle.stacks.find((x) => x.side === 'p' && x.u === 'radiolarian').kingdom === 'micro'`))) log('ERROR the radiolarian is not kin in the Microworld army');
+      // the sulfur bacteria's acid on a foraminifer's chalk shell: the forecast says why
+      await ev(`(() => { const B = G.battle, s = stackById(B, B.active), ac = B.stacks.find((x) => x.side === 'p' && x.u === 'sulfurBacterium'), fo = B.stacks.find((x) => x.side === 'n' && x.u === 'foraminifer');
+        B.obstacles = []; fo.c = 3; fo.r = 3; if (s !== ac) { const c = s.c, r = s.r; s.c = ac.c; s.r = ac.r; ac.c = c; ac.r = r; B.active = ac.id; } BattleUI.refresh(); BattleUI.previewAttack(fo.id); return true; })()`);
+      await sleep(300);
+      await snap('p10-acid-' + t);
+      await ev(`(() => { BattleUI.leave(); G.battle = null; Cheats.atlas(); UI.open('atlasCard', { id: 'u:foraminifer' }); return true; })()`);
+      await snap('p10-atlas-foram-' + t);
+      await ev(`(() => { UI.open('atlasCard', { id: 'u:radiolarian' }); return true; })()`);
+      await snap('p10-atlas-radio-' + t);
+      await ev(`(() => { const b = document.querySelector('#win .atSee'); if (b) b.scrollIntoView(); return true; })()`);
+      await snap('p10-atlas-radio-see-' + t);
+      // a real tap on "See also": the rocks made of tiny shells
+      p = await ev0(`(() => { const b = document.querySelector('#win [data-act=see][data-id=shellRocks]'); if (!b) return null; b.scrollIntoView(); const r = b.getBoundingClientRect(); return [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)]; })()`);
+      if (p) { await tap(p[0], p[1]); await sleep(300); } else log('ERROR no See also button');
+      if (!(await ev0(`(() => { const h = document.querySelector('#win h2'); return !!h && h.textContent.trim() === tr('Rocks made of tiny shells'); })()`))) log('ERROR See also did not open the card');
+      await snap('p10-atlas-rocks-' + t);
+      await ev(`(() => { Settings.set('science', 'advanced'); UI.open('atlasCard', { id: 'shellRocks' }); return true; })()`);
+      await snap('p10-atlas-rocks-adv-' + t);
+      await ev(`(() => { Settings.set('science', 'basic'); UI.open('atlasCard', { id: 'plankton' }); return true; })()`);
+      await snap('p10-atlas-plankton-' + t);
       await ev(`(() => { UI.closeAll(); Play.toStart && Play.toStart(); return true; })()`);
     }
   }

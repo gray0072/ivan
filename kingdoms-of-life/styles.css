@@ -454,6 +454,9 @@ sub { font-size: 0.72em; line-height: 0; }
 .atTile .dot { position: absolute; top: 5px; right: 6px; width: 9px; height: 9px; border-radius: 5px; background: #ffd54a; }
 .atIcon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; border-radius: 10px; background: rgba(255,255,255,0.06); }
 .win.atCardWin .panel { width: 520px; }
+/* session 10f: the related cards under an atlas card */
+.atSee { display: flex; flex-wrap: wrap; gap: 6px; }
+.atSee .atTile { min-height: 44px; padding: 2px 10px 2px 4px; }
 
 /* ---------- the end of a chapter, the Earth screen (ui/results.js) ---------- */
 .stars { white-space: nowrap; letter-spacing: 1px; }

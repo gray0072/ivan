@@ -434,6 +434,75 @@ const rich = run(`(() => {
 for (const [name, got, want] of rich) ok(String(got) === String(want), `9b "${name}": got ${got}, want ${want}`);
 say(`session 9b (split, shooter, comfort): ${rich.length} checks`);
 
+// ── 5c. session 10f: foraminifera and radiolarians — the chalk shell, the glass shooter, kin of the Microworld, their
+// swarm on the map ──
+const protists = run(`(() => {
+  const out = [], t = (name, a, b) => out.push([name, a, b]);
+  newGame({ kingdom: 'micro', difficulty: 'medium', seed: 5 });
+  const micro = { id: 'L', kingdom: 'micro', att: 0, def: 0, ins: 1 }, arth = { id: 'L', kingdom: 'arthropods', att: 0, def: 0, ins: 1 };
+  const mb = (army, enemy, lead, seed = 3) => makeBattle({ army, lead, enemy, x: 3, y: 3, biome: 'depths', cond: ['depth'], seed, silent: true });
+  const ps = (B, u) => B.stacks.find((s) => s.side === 'p' && s.u === u), ns = (B, u) => B.stacks.find((s) => s.side === 'n' && s.u === u);
+  // the foraminifer's chalk shell: acid dissolves it × PH_MULT, a neutral strike does not
+  let B = mb([makeStack('sulfurBacterium', 10), makeStack('bacterium', 10)], [makeStack('foraminifer', 4)], micro);
+  const fo = ns(B, 'foraminifer');
+  t('a foraminifer has a limestone body', fo.body, 'limestone');
+  t('acid on its chalk shell', hitMults(B, ps(B, 'sulfurBacterium'), fo).filter((m) => m.k === 'ph').map((m) => m.x).join(), String(PH_MULT));
+  t('a neutral strike: no pH', hitMults(B, ps(B, 'bacterium'), fo).some((m) => m.k === 'ph'), false);
+  t('the Acid Burst on it', hitMults(B, ps(B, 'bacterium'), fo, { acid: true }).some((m) => m.k === 'ph' && m.x === PH_MULT), true);
+  // the radiolarian: a shooter that shoots from afar; chitin takes its share off
+  B = mb([makeStack('trilobite', 10)], [makeStack('radiolarian', 5)], arth);
+  const ra = ns(B, 'radiolarian');
+  t('a radiolarian is a shooter', ra.shots, UNITS.radiolarian.shots);
+  t('it shoots from afar', chooseAction(Object.assign(B, { active: ra.id }), ra).t, 'shoot');
+  t('chitin on its shots', rollDamage(B, ra, ps(B, 'trilobite'), { shot: true }).mult.some((m) => m.k === 'chitin'), true);
+  // kin: in a Microworld army they fight as its own cells (Division, the virus, comfort); elsewhere they stay wild
+  B = mb([makeStack('bacterium', 20), makeStack('radiolarian', 10)], [makeStack('bacteriophage', 6), makeStack('radiolarian', 6)], micro);
+  const mine = ps(B, 'radiolarian'), wildR = ns(B, 'radiolarian');
+  t('kin in a Microworld army', mine.kingdom, 'micro');
+  t('the same creature as a neutral stays wild', wildR.kingdom, 'wild');
+  t('a Microworld army with kin keeps comfort', B.comfort, true);
+  t('the virus on a kin cell', hitMults(B, ns(B, 'bacteriophage'), mine).some((m) => m.k === 'virus'), true);
+  mine.n = 4; wildR.n = 2;
+  beginRound(B);
+  t('kin divide (Division)', mine.n, 4 + Math.floor(6 * KINGDOMS.micro.trait.regrow));
+  t('a wild one does not', wildR.n, 2);
+  B = mb([makeStack('trilobite', 20), makeStack('foraminifer', 6)], [makeStack('hallucigenia', 6)], arth);
+  t('in an Arthropod army it stays wild', ps(B, 'foraminifer').kingdom, 'wild');
+  t('a stranger there: no comfort', B.comfort, false);
+  // a garrison of the Microworld (no Leader): kin by the game's kingdom
+  B = makeBattle({ army: [makeStack('radiolarian', 8)], lead: null, enemy: [makeStack('hallucigenia', 6)], x: 3, y: 3, biome: 'cold', seed: 2, silent: true });
+  t('kin in a Microworld garrison', ps(B, 'radiolarian').kingdom, 'micro');
+  // the Radiolarian Swarm on the map: guarded, taken, the plankton card, hired, grows each week
+  const o = objectById('swarm1'), g = guardOf(o), l = selLeader();
+  t('the swarm is a dwelling of radiolarians', o.t + ' ' + o.unit + ' ' + o.name, 'dwelling radiolarian Radiolarian Swarm');
+  t('guarded by foraminifera and radiolarians', g && g.army.map((s) => s.u).sort().join(), 'foraminifer,radiolarian');
+  l.x = o.x; l.y = o.y;
+  t('hiring refused while guarded', canHireAt(l, o, 1).ok, false);
+  G.neutrals.splice(G.neutrals.indexOf(g), 1);
+  visit(l, o);
+  t('taken by standing on it', o.owner, 'player');
+  t('its card: plankton', !!G.atlas.plankton, true);
+  G.stock.protein = 40; G.stock.sugar = 40;
+  const have = o.avail, r = hireAt(l, o, 3);
+  t('hired into the army', r.ok && l.army.some((s) => s.u === 'radiolarian') && o.avail === have - 3, true);
+  t('the cells and the shell rocks cards', !!G.atlas.cells && !!G.atlas.shellRocks, true);
+  o.avail = 0;
+  const empty = canHireAt(l, o, 1);
+  t('empty: new ones divide next week', empty.ok === false && /divide/.test(empty.why) && empty.go && empty.go.kind, 'endDay');
+  growDwellings();
+  t('grows each week', o.avail, dwellingGrowth(o));
+  // the guard joins a much stronger army like any other group
+  newGame({ kingdom: 'sea', difficulty: 'medium', seed: 5 });
+  G.stats.battles = 1;
+  const n = G.neutrals.find((x) => x.id === 'gSwarm'), l2 = selLeader();
+  n.army = [makeStack('foraminifer', 2), makeStack('radiolarian', 1)];
+  l2.x = n.x - 1; l2.y = n.y;
+  t('a weak group of them offers to join', !!joinOffer(n, l2), true);
+  return out;
+})()`);
+for (const [name, got, want] of protists) ok(String(got) === String(want), `10f "${name}": got ${got}, want ${want}`);
+say(`session 10f (foraminifera, radiolarians, kin, the swarm): ${protists.length} checks`);
+
 // ── 6. chapter 1: the starting army against every neutral ──
 const RUNS = 60;
 const table = run(`(() => {
@@ -466,7 +535,7 @@ const table = run(`(() => {
 // the map's groups (data/maps/ch1.js: near the start, the middle, farther, the Equatorial Sea)
 const GROUPS = {
   near: ['gLime', 'gUp', 'gCold1', 'gChitin', 'gMud2', 'gAdren'],
-  middle: ['gNitro', 'gVitA', 'gReef', 'gCold2', 'gMud1', 'gDna', 'gPolyps'],
+  middle: ['gNitro', 'gVitA', 'gReef', 'gCold2', 'gMud1', 'gDna', 'gPolyps', 'gSwarm'],
   far: ['gPhos', 'gDepths1', 'gH2s', 'gSmokers', 'gPeroxide', 'gCreatine', 'gDepths2'],
   equator: ['gEq1', 'gEq2', 'boss']
 };

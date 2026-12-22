@@ -154,6 +154,7 @@ var Art = typeof Art !== 'undefined' ? Art : {};
   // a creature dwelling (Jellyfish Polyps): a rock with polyps, each a stalk with a stack of little plates (young
   // jellyfish budding off), one young jellyfish swimming away; a pennant once it is the player's
   DRAW.dwelling = function (o, ctx, x, y, s) {
+    if (o.unit === 'radiolarian') { swarm(o, ctx, x, y, s); return; }
     ctx.fillStyle = '#8a8f99'; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.04);
     ctx.beginPath(); ctx.moveTo(x - s * 0.4, y + s * 0.32); ctx.quadraticCurveTo(x - s * 0.36, y + s * 0.05, x - s * 0.1, y + s * 0.08);
     ctx.quadraticCurveTo(x + s * 0.2, y + s * 0.02, x + s * 0.38, y + s * 0.32); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -173,6 +174,21 @@ var Art = typeof Art !== 'undefined' ? Art : {};
     for (const dx of [-0.06, 0, 0.06]) { ctx.beginPath(); ctx.moveTo(jx + dx * s, jy); ctx.quadraticCurveTo(jx + dx * s + s * 0.03, jy + s * 0.08, jx + dx * s, jy + s * 0.14); ctx.stroke(); }
     if (o.owner === 'player') pennant(ctx, x - s * 0.34, y + s * 0.3, s * 0.42, KINGDOMS[G.kingdom].color);
   };
+  // session 10f: a Radiolarian Swarm — a pale cloud of plankton with radiolarians of three sizes, one of them dividing
+  // in two; a pennant once it is the player's
+  function swarm(o, ctx, x, y, s) {
+    const g = ctx.createRadialGradient(x, y, 1, x, y, s * 0.46);
+    g.addColorStop(0, 'rgba(210,240,255,0.55)'); g.addColorStop(1, 'rgba(210,240,255,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, s * 0.46, s * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(235,250,255,0.8)';
+    for (const [dx, dy] of [[-0.3, -0.2], [0.05, 0.3], [0.32, 0.05], [-0.1, -0.36], [0.22, -0.3], [-0.34, 0.18]]) { ctx.beginPath(); ctx.arc(x + dx * s, y + dy * s, Math.max(0.8, s * 0.018), 0, Math.PI * 2); ctx.fill(); }
+    Art.unit('radiolarian', ctx, x - s * 0.12, y + s * 0.02, s * 0.5);
+    Art.unit('radiolarian', ctx, x + s * 0.2, y - s * 0.18, s * 0.3);
+    // dividing: two halves side by side
+    Art.unit('radiolarian', ctx, x + s * 0.17, y + s * 0.24, s * 0.22);
+    Art.unit('radiolarian', ctx, x + s * 0.3, y + s * 0.24, s * 0.22);
+    if (o.owner === 'player') pennant(ctx, x - s * 0.34, y + s * 0.3, s * 0.42, KINGDOMS[G.kingdom].color);
+  }
   // a Tide Pool: a ring of rocks round bright shallow water with a glint of the sun and a trapped little fish shape
   DRAW.tidepool = function (o, ctx, x, y, s) {
     ctx.fillStyle = '#7b6a58'; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.04);

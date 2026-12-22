@@ -98,7 +98,10 @@ const MAP_CH1 = {
     { id: 'carcass2', t: 'carcass', C: 15, N: 6, P: 2, exp: 80, x: 4, y: 18 },
     { id: 'carcass3', t: 'carcass', C: 20, N: 8, P: 3, exp: 100, x: 16, y: 11 },
     { id: 'polyps1', t: 'dwelling', unit: 'jellyfish', x: 5, y: 1 },
-    { id: 'tide1', t: 'tidepool', x: 3, y: 9 }
+    { id: 'tide1', t: 'tidepool', x: 3, y: 9 },
+    // session 10f: a Radiolarian Swarm (a dwelling of single cells with glass skeletons) in the north-west corner of the
+    // Cold Sea (radiolarians tolerate the cold), off the hunters' ways and the main routes
+    { id: 'swarm1', t: 'dwelling', unit: 'radiolarian', x: 1, y: 1 }
   ],
   neutrals: [
     // near the start: clearly weaker than the starting army of either kingdom (tools/battle-check.js; gLime is the
@@ -117,6 +120,8 @@ const MAP_CH1 = {
     { id: 'gMud1', x: 9, y: 18, army: [{ u: 'wiwaxia', n: 8 }], guards: 'siteMud1' },
     { id: 'gDna', x: 13, y: 16, army: [{ u: 'stromatoporoid', n: 2 }], guards: 'bpDna' },
     { id: 'gPolyps', x: 6, y: 1, army: [{ u: 'jellyfish', n: 8 }], guards: 'polyps1' },
+    // session 10f: foraminifera in chalk shells and radiolarians that shoot guard the Radiolarian Swarm
+    { id: 'gSwarm', x: 2, y: 1, army: [{ u: 'foraminifer', n: 7 }, { u: 'radiolarian', n: 6 }], guards: 'swarm1' },
     // farther: stronger
     { id: 'gPhos', x: 21, y: 14, army: [{ u: 'seaScorpion', n: 8 }], alt: [{ u: 'arandaspis', n: 8 }], guards: 'srcPhos' },
     { id: 'gDepths1', x: 18, y: 8, army: [{ u: 'seaScorpion', n: 6 }], alt: [{ u: 'arandaspis', n: 5 }], guards: 'siteDepths1' },

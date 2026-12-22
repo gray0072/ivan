@@ -32,10 +32,11 @@ function neutralGroups(army, boss, B) {
   return out.slice(0, ARMY_SLOTS);
 }
 
-// comfort (session 9b, a kid's HMM3 morale): the player's stacks are all of the Leader's kingdom (no joined strangers)
-// → each stack that can live in the battle's biome has COMFORT_CHANCE after its action to act once more, once a round
+// comfort (session 9b, a kid's HMM3 morale): the player's stacks are all of the Leader's kingdom (no joined strangers;
+// a wild kin of the kingdom counts as its own, session 10f) → each stack that can live in the battle's biome has
+// COMFORT_CHANCE after its action to act once more, once a round
 function armyComfort(lead, army) {
-  return !!(lead && lead.kingdom) && army.some((st) => st.n > 0) && army.every((st) => st.n <= 0 || UNITS[st.u].kingdom === lead.kingdom);
+  return !!(lead && lead.kingdom) && army.some((st) => st.n > 0) && army.every((st) => st.n <= 0 || UNITS[st.u].kingdom === lead.kingdom || UNITS[st.u].kin === lead.kingdom);
 }
 
 // a new battle object. o: { army, lead (sim/combat.js leaderBattle), enemy, x, y, biome, cond, food, seed, neutral,
