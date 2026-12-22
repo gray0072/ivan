@@ -31,7 +31,7 @@ const SEED = +((process.argv[process.argv.indexOf('--seed') + 1]) || 3) || 3;
 const DAYS = 14, REFUSAL_DAYS = 7, DEAD_DAYS = 2;
 
 // the ui files that make the texts and the windows' HTML, over stubs of the DOM and the drawing (no browser)
-const UI_FILES = ['core/settings.js', 'ui/text.js', 'ui/windows.js', 'ui/mentor.js', 'ui/cards.js', 'ui/colony.js', 'ui/evolution.js',
+const UI_FILES = ['core/settings.js', 'ui/text.js', 'ui/windows.js', 'ui/mentor.js', 'ui/troops.js', 'ui/cards.js', 'ui/colony.js', 'ui/evolution.js',
   'ui/blueprints.js', 'ui/assembly.js', 'ui/atlas.js', 'ui/results.js', 'ui/battle.js'];
 function withUi() {
   const ctx = load();
@@ -76,7 +76,7 @@ function newbie(opt) {
   const sureWin = (n) => { if (!L().army.some((s) => s.n > 0)) return false; const e = battleEstimate(L(), n); return e.wins === e.runs; };
 
   // ── 3. the safe default of a window ──
-  const SAFE = new Set(['close', 'ok', 'cont', 'result', 'earth', 'play']);
+  const SAFE = new Set(['close', 'ok', 'cont', 'result', 'earth', 'play', 'sCancel']);
   function defaults(name, data) {
     let v = null;
     try { v = UI.views[name](data || {}); } catch (e) { ok(false, opt.kingdom + ': the view ' + name + ' throws in Node: ' + e.message); return; }

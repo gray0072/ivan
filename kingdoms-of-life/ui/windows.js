@@ -182,7 +182,10 @@ const UI = (() => {
       box.classList.add('over');
       box.style.top = Math.round(pr.top + 8) + 'px';
       box.style.left = Math.round(pr.left + 10) + 'px';
-      box.style.maxWidth = Math.max(200, Math.round(pr.width - 80)) + 'px';
+      // (the town, session 7a: its top buttons — the advice line's, Colonies — stay seen: the toast ends left of them)
+      const clear = [...$('win').querySelectorAll('.toastClear .btn')].map((b) => b.getBoundingClientRect()).filter((b) => b.width && b.top < pr.top + 100);
+      const room = clear.length ? Math.min(...clear.map((b) => b.left)) - pr.left - 22 : Infinity;
+      box.style.maxWidth = Math.max(200, Math.round(Math.min(pr.width - 80, room))) + 'px';
       return;
     }
     const tools = $('tools'), tb = tools && !tools.hidden ? tools.getBoundingClientRect() : null;

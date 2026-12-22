@@ -11,7 +11,7 @@
 //      trIn('place', '…') (the key '… [place]' or the text itself), Txt.why's refusals of ui/ (`why: '…'`);
 //      (the literal texts passed to tr are tools/i18n-check.js's, the data tables' and sim/'s are tools/data-check.js's);
 //   4. Space / Enter press only a safe button: every [data-default] button of ui/ is one of SAFE_DEFAULTS (close,
-//      OK, continue, the result, the Earth screen …) or one of the few allowed with a reason (a hunter's forced battle,
+//      OK, continue, the result, the Earth screen, the split dialog's Cancel …) or one of the few allowed with a reason (a hunter's forced battle,
 //      which closing starts anyway); Start's default is New game / Continue; game.js sends Space / Enter only to
 //      UI.pressDefault / Start.pressDefault and the battle's keys never take them;
 //   5. no sign drawn from a font: no CSS `content:` with a non-ASCII sign in styles.css, no canvas fillText of a
@@ -82,7 +82,7 @@ for (const f of code) {
 
 // ── 4. Space / Enter ──
 // the acts a [data-default] button may have: none of them spends or cannot be undone
-const SAFE_DEFAULTS = new Set(['close', 'ok', 'cont', 'result', 'earth', 'play']);
+const SAFE_DEFAULTS = new Set(['close', 'ok', 'cont', 'result', 'earth', 'play', 'sCancel']);
 // allowed with a reason: the forced battle of a hunter (closing its card starts it anyway); restarting a chapter that is
 // lost and has no checkpoint (nothing is left to lose)
 const ALLOWED = { fight: /forced/, restart: /No checkpoint yet/ };

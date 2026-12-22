@@ -1,0 +1,143 @@
+'use strict';
+
+// Kingdoms of Life — the pictures of the town screen (ui/colony.js, session 7a): the colony's biome as a backdrop
+// (water in the biome's colour, light rays where there is light, the sea floor) and one schematic picture per building,
+// drawn with simple shapes and strong outlines so it reads at phone size (spec/tech.md › Prototype graphics). No font
+// glyphs on the canvas (docs/icons.md). Every building is centred at (cx, cy) and fits a square of size s (CSS px).
+// Real art replaces these later behind the same API: Art.townScene(ctx, w, h, biome), Art.building(key, ctx, cx, cy,
+// s, opts). Used by ui/colony.js (and the Town tool button through Art.colony in art/objects.js).
+
+var Art = typeof Art !== 'undefined' ? Art : {};
+
+(function () {
+  const OUT = 'rgba(10,20,30,0.85)';
+  function circle(ctx, x, y, r, fill, stroke, lw) {
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); }
+  }
+  // a colour a bit darker or lighter (#rrggbb, k < 1 darker)
+  function shade(hex, k) {
+    const n = parseInt(hex.slice(1), 16), f = (v) => Math.max(0, Math.min(255, Math.round(v * k)));
+    return 'rgb(' + f(n >> 16) + ',' + f((n >> 8) & 255) + ',' + f(n & 255) + ')';
+  }
+  // a mound of sand the building stands on
+  function mound(ctx, x, y, s, color) {
+    ctx.fillStyle = color || '#c9b98f'; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.03);
+    ctx.beginPath(); ctx.ellipse(x, y + s * 0.34, s * 0.42, s * 0.11, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+
+  // the backdrop: water of the biome, light from above where there is light, the sea floor with pebbles
+  Art.townScene = function (ctx, w, h, biome) {
+    const B = BIOMES[biome] || { color: '#3a7ca5', light: 1 };
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, shade(B.color, 1.15)); g.addColorStop(1, shade(B.color, 0.55));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    if ((B.light || 0) > 0) {
+      ctx.fillStyle = 'rgba(255,255,230,0.07)';
+      for (let i = 0; i < 6; i++) {
+        const x = w * (0.08 + i * 0.17);
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + w * 0.05, 0); ctx.lineTo(x + w * 0.11, h); ctx.lineTo(x + w * 0.02, h); ctx.closePath(); ctx.fill();
+      }
+    }
+    ctx.fillStyle = 'rgba(214,196,150,0.35)';
+    ctx.beginPath(); ctx.moveTo(0, h * 0.86);
+    for (let x = 0; x <= w; x += w / 12) ctx.lineTo(x, h * (0.84 + 0.03 * Math.sin(x / 37)));
+    ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+    for (let i = 0; i < 18; i++) circle(ctx, (i * 97.3) % w, h * (0.9 + 0.06 * ((i * 7) % 3) / 2), 2 + (i % 3), 'rgba(90,80,60,0.35)');
+  };
+
+  const DRAW = {
+    centre(ctx, x, y, s, o) { Art.colony({ capital: o.capital !== false }, ctx, x, y + s * 0.04, s * 1.05, o.color || '#ff8a50'); },
+    garden(ctx, x, y, s) {
+      mound(ctx, x, y, s);
+      // fronds of algae swaying up, a little sun of light over them
+      circle(ctx, x + s * 0.27, y - s * 0.3, s * 0.1, '#ffd54a', OUT, Math.max(1, s * 0.025));
+      ctx.lineCap = 'round';
+      for (const [dx, h, c] of [[-0.22, 0.55, '#4caf50'], [-0.06, 0.7, '#66bb6a'], [0.1, 0.6, '#388e3c'], [0.24, 0.45, '#81c784']]) {
+        ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(3, s * 0.1);
+        const bx = x + dx * s, by = y + s * 0.32;
+        const path = () => { ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx - s * 0.12, by - h * s * 0.5, bx + s * 0.04, by - h * s); };
+        path(); ctx.stroke(); ctx.strokeStyle = c; ctx.lineWidth = Math.max(2, s * 0.07); path(); ctx.stroke();
+      }
+    },
+    ventBacteria(ctx, x, y, s) {
+      mound(ctx, x, y, s, '#6b5f58');
+      // a black smoker: a chimney with dark smoke, bacteria dots round its mouth
+      ctx.fillStyle = '#3e3430'; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.03);
+      ctx.beginPath(); ctx.moveTo(x - s * 0.16, y + s * 0.32); ctx.lineTo(x - s * 0.08, y - s * 0.12); ctx.lineTo(x + s * 0.08, y - s * 0.12); ctx.lineTo(x + s * 0.16, y + s * 0.32); ctx.closePath(); ctx.fill(); ctx.stroke();
+      for (const [dx, dy, r] of [[0, -0.22, 0.09], [0.06, -0.34, 0.11], [-0.03, -0.42, 0.08]]) circle(ctx, x + dx * s, y + dy * s, r * s, 'rgba(40,40,40,0.85)');
+      for (const [dx, dy] of [[-0.12, -0.08], [0.13, -0.02], [-0.18, 0.1], [0.2, 0.15]]) circle(ctx, x + dx * s, y + dy * s, s * 0.035, '#ffcc80', OUT, 1);
+    },
+    protein(ctx, x, y, s) {
+      mound(ctx, x, y, s);
+      // a shell workshop with a folded chain of amino-acid beads coming out
+      ctx.fillStyle = '#e0c3a0'; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.035);
+      ctx.beginPath(); ctx.moveTo(x - s * 0.3, y + s * 0.32); ctx.lineTo(x - s * 0.3, y - s * 0.05); ctx.lineTo(x - s * 0.05, y - s * 0.2); ctx.lineTo(x - s * 0.05, y - s * 0.05);
+      ctx.lineTo(x + s * 0.2, y - s * 0.2); ctx.lineTo(x + s * 0.2, y + s * 0.32); ctx.closePath(); ctx.fill(); ctx.stroke();
+      const cols = ['#ef5350', '#ffca28', '#42a5f5', '#66bb6a', '#ab47bc', '#ff7043'];
+      const pts = [[0.1, 0.05], [0.22, -0.05], [0.3, -0.18], [0.24, -0.32], [0.1, -0.36], [-0.02, -0.3]];
+      ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.025);
+      ctx.beginPath(); pts.forEach(([dx, dy], i) => (i ? ctx.lineTo(x + dx * s, y + dy * s) : ctx.moveTo(x + dx * s, y + dy * s))); ctx.stroke();
+      pts.forEach(([dx, dy], i) => circle(ctx, x + dx * s, y + dy * s, s * 0.06, cols[i], OUT, Math.max(1, s * 0.02)));
+    },
+    genes(ctx, x, y, s) {
+      mound(ctx, x, y, s);
+      // a vault: a rounded stone chamber with a double helix inside
+      ctx.fillStyle = '#9fa8b8'; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.035);
+      ctx.beginPath(); ctx.moveTo(x - s * 0.28, y + s * 0.32); ctx.lineTo(x - s * 0.28, y - s * 0.1); ctx.quadraticCurveTo(x - s * 0.28, y - s * 0.4, x, y - s * 0.4);
+      ctx.quadraticCurveTo(x + s * 0.28, y - s * 0.4, x + s * 0.28, y - s * 0.1); ctx.lineTo(x + s * 0.28, y + s * 0.32); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#2a3242'; ctx.beginPath(); ctx.ellipse(x, y + s * 0.02, s * 0.17, s * 0.27, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = Math.max(1.2, s * 0.04);
+      for (const [c, ph] of [['#ba68c8', 0], ['#4dd0e1', Math.PI]]) {
+        ctx.strokeStyle = c; ctx.beginPath();
+        for (let t = 0; t <= 1.001; t += 0.05) { const px = x + Math.sin(t * Math.PI * 3 + ph) * s * 0.1, py = y - s * 0.21 + t * s * 0.46; t ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+        ctx.stroke();
+      }
+    },
+    exchange(ctx, x, y, s) {
+      mound(ctx, x, y, s);
+      // a balance: two pans, an atom ball on one and a sugar ball on the other
+      ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1.5, s * 0.045); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x, y + s * 0.3); ctx.lineTo(x, y - s * 0.3); ctx.moveTo(x - s * 0.32, y - s * 0.24); ctx.lineTo(x + s * 0.32, y - s * 0.24); ctx.stroke();
+      for (const dx of [-0.32, 0.32]) {
+        ctx.beginPath(); ctx.moveTo(x + dx * s, y - s * 0.24); ctx.lineTo(x + dx * s - s * 0.12, y + s * 0.02); ctx.moveTo(x + dx * s, y - s * 0.24); ctx.lineTo(x + dx * s + s * 0.12, y + s * 0.02); ctx.stroke();
+        ctx.fillStyle = '#cfd8dc'; ctx.beginPath(); ctx.ellipse(x + dx * s, y + s * 0.03, s * 0.15, s * 0.05, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      Art.atomBall('C', ctx, x - s * 0.32, y - s * 0.06, s * 0.08);
+      circle(ctx, x + s * 0.32, y - s * 0.06, s * 0.08, '#ef5350', OUT, Math.max(1, s * 0.02));
+    },
+    incubator(ctx, x, y, s, o) {
+      mound(ctx, x, y, s);
+      // a big egg with a Leader's flag growing in it
+      const g = ctx.createLinearGradient(x, y - s * 0.4, x, y + s * 0.3);
+      g.addColorStop(0, '#fffde7'); g.addColorStop(1, '#ffe0b2');
+      ctx.fillStyle = g; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1.2, s * 0.04);
+      ctx.beginPath(); ctx.ellipse(x, y - s * 0.03, s * 0.25, s * 0.34, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1.2, s * 0.03);
+      ctx.beginPath(); ctx.moveTo(x - s * 0.04, y + s * 0.15); ctx.lineTo(x - s * 0.04, y - s * 0.2); ctx.stroke();
+      ctx.fillStyle = o.color || '#ff8a50';
+      ctx.beginPath(); ctx.moveTo(x - s * 0.04, y - s * 0.2); ctx.lineTo(x + s * 0.14, y - s * 0.13); ctx.lineTo(x - s * 0.04, y - s * 0.06); ctx.closePath(); ctx.fill(); ctx.stroke();
+    },
+    nest(ctx, x, y, s, o) {
+      // a ring of eggs in a nest of sand, the creature it raises above it
+      ctx.fillStyle = '#b8a27a'; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.03);
+      ctx.beginPath(); ctx.ellipse(x, y + s * 0.3, s * 0.42, s * 0.13, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      for (const dx of [-0.26, -0.09, 0.09, 0.26]) {
+        ctx.fillStyle = '#fff8e1'; ctx.beginPath(); ctx.ellipse(x + dx * s, y + s * 0.26, s * 0.07, s * 0.09, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      if (o.unit && UNITS[o.unit]) Art.unit(o.unit, ctx, x, y - s * 0.08, s * 0.72);
+    }
+  };
+
+  // opts: { color (the kingdom's), unit (a Nest's creature), capital (the centre's dome), dim (not built: a faint
+  // outline of it) }
+  Art.building = function (key, ctx, x, y, s, opts) {
+    const o = opts || {}, f = DRAW[key] || (key.startsWith('nest') ? DRAW.nest : null);
+    if (!f) return;
+    ctx.save();
+    if (o.dim) ctx.globalAlpha = 0.38;
+    f(ctx, x, y, s, o);
+    ctx.restore();
+  };
+})();

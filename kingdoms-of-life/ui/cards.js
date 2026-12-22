@@ -48,8 +48,10 @@ const Cards = (() => {
       '<span class="cost">' + tr('{n} move points', { n: Txt.mp(p.total) }) + ' · ' + when + '</span></div>';
   }
   const goActions = { go: (b) => { UI.close(); Play.goTo(+b.dataset.x, +b.dataset.y); } };
-  // the stacks picked to found a settlement (by Leader and site; the default: every stack that can live there but one)
-  let settlePick = { key: '', idx: [] };
+  // the creatures picked to found a settlement, by stack (by Leader and site; the default: every stack that can live
+  // there but one, whole) — part of a stack may stay too (session 7a)
+  let settlePick = { key: '', n: {} };
+  const settleList = () => Object.keys(settlePick.n).map((i) => ({ i: +i, n: settlePick.n[i] })).filter((e) => e.n > 0);
   // is the selected Leader next to this neutral (a battle can start)
   function near(n) { const l = selLeader(); return Math.max(Math.abs(l.x - n.x), Math.abs(l.y - n.y)) <= 1; }
 
@@ -120,18 +122,27 @@ const Cards = (() => {
     const acts = Object.assign({
       fight: () => UI.open('fight', { n: guard }),
       colony: () => UI.open('colony', { col: colonyAt(obj.x, obj.y) }),
-      pick: (b) => { const i = +b.dataset.i, k = settlePick.idx.indexOf(i); if (k >= 0) settlePick.idx.splice(k, 1); else settlePick.idx.push(i); UI.refresh(); },
+      setDec: (b) => { const i = +b.dataset.i; settlePick.n[i] = Math.max(0, (settlePick.n[i] || 0) - 1); UI.refresh(); },
+      setInc: (b) => { const i = +b.dataset.i, st = selLeader().army[i]; settlePick.n[i] = Math.min(st.n, (settlePick.n[i] || 0) + 1); UI.refresh(); },
+      setAll: (b) => { const i = +b.dataset.i, st = selLeader().army[i]; settlePick.n[i] = (settlePick.n[i] || 0) < st.n ? st.n : 0; UI.refresh(); },
       settle: () => {
-        const r = settle(selLeader(), settlePick.idx);
+        const r = settle(selLeader(), settleList());
         if (!r.ok) { UI.toast(Txt.why(r), 'warn'); return; }
-        settlePick = { key: '', idx: [] };
+        settlePick = { key: '', n: {} };
         Save.save(); HUD.update(); Render.reset();
         UI.open('colony', { col: r.colony });
       },
       way: (b) => ColonyUI.go(JSON.parse(b.dataset.go), { name: 'object', data })
     }, goActions);
-    return { html: head(p, title, sub) + decision + body, actions: acts, onOpen: drawPics };
+    return { html: head(p, title, sub) + decision + body, cls: obj.t === 'site' ? 'wide' : '', actions: acts, onOpen: (win) => { drawPics(win); wireSettle(win); } };
   };
+  // a settler's slider: the number moves with it, the card is redrawn when it is let go (the Found button's figure)
+  function wireSettle(win) {
+    win.querySelectorAll('.setRange').forEach((r) => {
+      r.addEventListener('input', () => { const e = win.querySelector('[data-set-n="' + r.dataset.i + '"]'); if (e) e.textContent = r.value; });
+      r.addEventListener('change', () => { settlePick.n[+r.dataset.i] = +r.value; UI.refresh(); });
+    });
+  }
 
   // a refusal's way out on a map card (its `go` would be taken for the card's own Go to a tile)
   const wayBtn = (g) => ColonyUI.goBtn(g).replace('data-act="go"', 'data-act="way"');
@@ -140,20 +151,23 @@ const Cards = (() => {
   // need), then Found with its price, or the refusal and its way out
   function settleBlock(l, obj, cond) {
     const key = l.id + ':' + obj.id + ':' + l.army.map((s) => s.u + s.v + s.n).join(',');
-    if (settlePick.key !== key) settlePick = { key, idx: defaultSettlers(l) };
+    if (settlePick.key !== key) { settlePick = { key, n: {} }; for (const i of defaultSettlers(l)) settlePick.n[i] = l.army[i].n; }
     if (!settlerStacks(l).length) {
       const r = noSettlers(biomeAt(obj.x, obj.y), cond);
       return '<p class="warn">' + Txt.why(r) + '</p>' + (r.go ? '<div class="decide">' + wayBtn(r.go) + '</div>' : '');
     }
     let html = '<p>' + tr('Leave the creatures that can live here (at least {n}):', { n: SETTLE_MIN }) + '</p><div class="settlePick">';
     l.army.forEach((s, i) => {
-      const ok = canLive(s, cond), on = settlePick.idx.includes(i);
-      html += '<button class="pickBtn stackPick" data-act="pick" data-i="' + i + '" aria-pressed="' + on + '"' + (ok ? '' : ' disabled') + '>' +
-        pic((c, sz) => Art.unit(s.u, c, sz / 2, sz / 2, sz * 0.9), 30) + '<b>' + s.n + '</b> ' + Txt.stack(s) +
-        (ok ? '' : ' <small class="warn">' + tr('needs {c}', { c: Txt.cond(cond.filter((c) => !tolOf(s).includes(c))) }) + '</small>') + '</button>';
+      const ok = canLive(s, cond), k = settlePick.n[i] || 0;
+      html += '<div class="setRow' + (ok ? '' : ' bad') + (k ? ' on' : '') + '">' + pic((c, sz) => Art.unit(s.u, c, sz / 2, sz / 2, sz * 0.9), 30) +
+        '<span class="sName">' + Txt.stack(s) + ' <small class="grey">× ' + s.n + '</small>' +
+        (ok ? '' : ' <small class="warn">' + tr('needs {c}', { c: Txt.cond(cond.filter((c) => !tolOf(s).includes(c))) }) + '</small>') + '</span>' +
+        (ok ? '<button class="btn small" data-act="setDec" data-i="' + i + '" aria-label="−1">−</button><input type="range" class="setRange" data-i="' + i + '" min="0" max="' + s.n + '" value="' + k + '" aria-label="' + tr('How many stay') + '">' +
+          '<button class="btn small" data-act="setInc" data-i="' + i + '" aria-label="+1">+</button><b class="setN" data-set-n="' + i + '">' + k + '</b>' +
+          '<button class="btn small" data-act="setAll" data-i="' + i + '">' + (k < s.n ? tr('All') : tr('None')) + '</button>' : '') + '</div>';
     });
     html += '</div>';
-    const r = canSettle(l, settlePick.idx);
+    const r = canSettle(l, settleList());
     if (r.ok) html += '<div class="decide"><button class="btn primary" data-act="settle">' + tr('Found the settlement') + '</button><span class="cost">' + Txt.atoms(r.cost) + ' · ' + tr('{n} creatures stay', { n: r.n }) + '</span></div>';
     else html += '<div class="decide"><span class="warn">' + Txt.why(r) + '</span>' + (r.go ? wayBtn(r.go) : '') + '</div>';
     return html;
@@ -204,13 +218,6 @@ const Cards = (() => {
   };
 
   // ── a Leader ──
-  function armyHtml(army) {
-    return '<div class="army">' + army.map((s, i) => {
-      const u = UNITS[s.u];
-      return '<div class="stack">' + pic((c, sz) => Art.unit(s.u, c, sz / 2, sz / 2, sz * 0.9), 48) +
-        '<b>' + s.n + '</b><span>' + Txt.stack(s) + '</span><small>' + tr('Level {n}', { n: u.tier }) + (tolOf(s).length ? ' · ' + Txt.cond(tolOf(s)) : '') + '</small></div>';
-    }).join('') + '</div>';
-  }
   // a stat with the bonus of the Leader's molecules: "Defence 1 +2"
   function stat(name, l, k) {
     const b = leaderBonus(l, k);
@@ -230,10 +237,16 @@ const Cards = (() => {
       '<span>' + tr('Experience') + ' <b>' + l.exp + ' / ' + (LEADER_EXP[l.level] || '—') + '</b></span></div>';
     const sk = Object.keys(l.skills).filter((k) => l.skills[k]);
     if (sk.length) html += line(tr('Skills: {list}.', { list: sk.map((k) => tr(SKILLS[k].name) + ' ' + ['I', 'II', 'III'][l.skills[k] - 1]).join(', ') }));
-    html += '<h3>' + tr('Army') + '</h3>' + (l.army.length ? armyHtml(l.army) : line(tr('No army: hire creatures in the capital.'), 'warn'));
+    // the army as HMM3's slots: split a stack into a free slot, merge two of the same kind, swap (ui/troops.js)
+    const at = 'leader:' + l.id, armyOf = () => l.army;
+    html += '<h3>' + tr('Army') + '</h3>' + (l.army.length ? '<div class="armySlots">' + Troops.row(at, 'army', l.army, { names: true }) +
+      (Troops.dialog(at) ? Troops.dialogHtml(at, armyOf, { army: tr('Stays') }) : '<div class="tActs">' + Troops.hint(at, armyOf) + '</div>') + '</div>'
+      : line(tr('No army: hire creatures in the capital.'), 'warn'));
     html += BlueprintUI.leaderMolecules(l);
-    if (col) html += '<div class="decide"><button class="btn" data-act="capital">' + tr('Open the capital') + '</button></div>';
-    return { html, actions: Object.assign({ capital: () => UI.open('colony', { col }), skill: () => UI.open('skill', { l, back: { name: 'leader', data } }) }, BlueprintUI.leaderActions(l, data)), onOpen: drawPics };
+    if (col && !data.back) html += '<div class="decide"><button class="btn" data-act="capital">' + tr('Open the colony') + '</button></div>';
+    const troops = Troops.actions(at, armyOf, (from, to, n) => rearrange(l.army, from.i, to.j, n), () => { Save.save(); UI.refresh(); }, () => false);
+    return { html, cls: 'wide', actions: Object.assign(troops, { capital: () => UI.open('colony', { col }), skill: () => UI.open('skill', { l, back: { name: 'leader', data } }) }, BlueprintUI.leaderActions(l, data)),
+      onOpen: (win) => { drawPics(win); Troops.draw(win); Troops.wire(win); } };
   };
 
   // ── the catastrophe: what will happen to each biome ──

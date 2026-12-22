@@ -17,7 +17,9 @@
 // the catastrophe, the catastrophe screen and the result of a loss and of a win, the Earth screen, the start screen
 // after a chapter; session 6b: the start with the Microworld chosen, its map, Nests and evolution panel, an amoeba's
 // attack preview (it swallows weak prey whole), a won quick battle (decomposers' Marine Snow), its atlas cards (a
-// creature, Microorganisms, the virus) and its Leader card. A steps file for tools/cdp.js
+// creature, Microorganisms, the virus) and its Leader card; session 7a: the town (its scene, the Build hall, a Nest card,
+// a process building, the split dialog of its rows), the site card with part of a stack left, a settlement's hall, a stack
+// split on the Leader card and a path round an object. A steps file for tools/cdp.js
 // (docs/testing.md); it starts from a clean save of this game only (kingdomsOfLife.* keys). Look at every PNG.
 //
 //   node --experimental-websocket tools/cdp.js kingdoms-of-life/tools/shots.js <out-dir>
@@ -82,28 +84,36 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   const chain = `(() => { G.bp.known.push('glycine', 'nucleotide'); Cheats.assembleKnown(); const col = G.colonies[0];
     for (let d = 0; d < 6; d++) { for (const k of ['garden', 'protein', 'genes']) if (!col.b[k] && build(col, k).ok) break; endDay(); }
     HUD.update(); return true; })()`;
-  const scroll = (y) => ev(`document.querySelector('#win .body').scrollTop = ${y}; true`);
+  const scroll = (y) => ev(`(document.querySelector('#win .tCard') || document.querySelector('#win .body')).scrollTop = ${y}; true`);
   for (const lang of ['en', 'ru']) {
     await fresh(lang);
     await ev(`UI.open('colony'); true`);
     await snap('colony-start-' + lang);
-    await scroll(400); await snap('colony-start-bottom-' + lang);
+    await ev(`UI.open('colony', { col: capital(), card: 'centre' }); true`);
+    await snap('colony-hall-start-' + lang);
     await ev(`UI.open('molecule', { k: 'sugar' }); true`);
     await snap('card-molecule-' + lang);
     await ev(chain);
     await ev(`UI.open('colony'); true`);
     await snap('colony-built-' + lang);
-    await scroll(300); await snap('colony-built-mid-' + lang);
-    await scroll(2000); await snap('colony-built-bottom-' + lang);
-    await ev(`Settings.set('science', 'advanced'); UI.open('colony'); true`);
+    await ev(`UI.open('colony', { col: capital(), card: 'nest1' }); true`);
+    await snap('colony-nest-' + lang);
+    await ev(`UI.open('colony', { col: capital(), card: 'garden' }); true`);
+    await snap('colony-process-' + lang);
+    await ev(`Settings.set('science', 'advanced'); UI.open('colony', { col: capital(), card: 'garden' }); true`);
     await snap('colony-advanced-' + lang);
     await ev(`Settings.set('science', 'basic'); G.stock.sugar = 0; G.stock.C = 10; HUD.update(); UI.open('colony'); true`);
     await snap('colony-short-' + lang);
-    await scroll(2000); await snap('colony-short-bottom-' + lang);
+    await ev(`UI.open('colony', { col: capital(), card: 'centre' }); true`);
+    await snap('colony-short-hall-' + lang);
     await ev(`Cheats.buildAll(); G.stock.sugar = 200; G.stock.protein = 200; G.stock.C = 300; transfer(G.colonies[0], selLeader(), 'toGarrison', 1); HUD.update(); UI.open('colony'); true`);
     await snap('colony-full-' + lang);
-    await scroll(330); await snap('colony-full-nests-' + lang);
-    await scroll(2000); await snap('colony-full-bottom-' + lang);
+    // the rows: the garrison's stack picked, then a free slot of the Leader's army (the split dialog)
+    await ev(`(() => { document.querySelector('#win [data-act=slot][data-side=garrison][data-j="0"]').click(); document.querySelector('#win [data-act=slot][data-side=army][data-j="4"]').click(); return true; })()`);
+    await snap('colony-full-split-' + lang);
+    await ev(`UI.open('colony', { col: capital(), card: 'centre' }); true`);
+    await snap('colony-full-hall-' + lang);
+    await scroll(2000); await snap('colony-full-hall-bottom-' + lang);
     await ev(`UI.open('air'); true`);
     await snap('card-air-' + lang);
     await ev(`UI.open('menu'); true`);
@@ -225,16 +235,16 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   for (const lang of ['en', 'ru']) {
     await fresh(lang);
     // the Nests with their Evolution buttons, the evolution panel, and after opening the cold variant
-    await ev(`(() => { Cheats.buildAll(); G.stock.dna = 20; G.stock.sugar = 100; G.stock.protein = 100; HUD.update(); UI.open('colony'); return true; })()`);
-    await toRow('[data-row^="nest1"]'); await snap('evo-nests-' + lang);
+    await ev(`(() => { Cheats.buildAll(); G.stock.dna = 20; G.stock.sugar = 100; G.stock.protein = 100; HUD.update(); UI.open('colony', { col: capital(), card: 'nest1' }); return true; })()`);
+    await snap('evo-nests-' + lang);
     await ev(`UI.open('evolve', { tier: 1 }); true`);
     await snap('evo-panel-' + lang);
     await scroll(2000); await snap('evo-panel-bottom-' + lang);
     await ev(`document.querySelector('#win [data-act="evolve"][data-kind="env"]').click(); true`);
     await sleep(300);
     await snap('evo-after-' + lang);
-    await ev(`UI.open('colony'); true`);
-    await toRow('[data-row^="nest1"]'); await snap('evo-nests-after-' + lang);
+    await ev(`UI.open('colony', { col: capital(), card: 'nest1' }); true`);
+    await snap('evo-nests-after-' + lang);
     // a way into the Cold Sea with trilobites that cannot live there: the orange path and the warning toast
     await ev(`(() => { UI.closeAll(); Cheats.revealMap(); ${at(6, 8)}; return true; })()`);
     await sleep(300);
@@ -245,10 +255,21 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
     await ev(`(() => { UI.closeAll(); const s = objectById('siteCold1'), g = guardOf(s); if (g) G.neutrals.splice(G.neutrals.indexOf(g), 1);
       selLeader().army.push(makeStack('asaphus', 14, 'env')); ${at(10, 1)}; UI.open('object', { obj: s }); return true; })()`);
     await snap('site-card-' + lang);
+    // leave 9 of the 14 cold Asaphus (a part of a stack)
+    await ev(`(() => { const r = document.querySelector('#win .setRange[data-i="2"]'); r.value = 9; r.dispatchEvent(new Event('change')); return true; })()`);
+    await snap('site-part-' + lang);
     await ev(`document.querySelector('#win [data-act="settle"]').click(); true`);
     await sleep(300);
     await snap('settlement-' + lang);
-    await scroll(2000); await snap('settlement-bottom-' + lang);
+    await ev(`UI.open('colony', { col: G.colonies[1], card: 'centre' }); true`);
+    await snap('settlement-hall-' + lang);
+    // the Leader card: a stack split into a free slot
+    await ev(`(() => { UI.open('leader', { l: selLeader() }); document.querySelector('#win [data-act=slot][data-j="0"]').click(); document.querySelector('#win [data-act=split]').click(); return true; })()`);
+    await snap('leader-split-' + lang);
+    // a path round an object: the Leader west of the Glycine blueprint at (6, 13), the target east of it
+    await ev(`(() => { UI.closeAll(); ${at(5, 13)}; planPath(selLeader(), 8, 13); Render.invalidatePath(); return true; })()`);
+    await sleep(300);
+    await snap('path-round-' + lang);
     // the survival counter in the HUD and its list
     await ev(`UI.closeAll(); true`);
     await snap('map-survival-' + lang);
@@ -335,8 +356,8 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
     await ev(`Play.newGame('micro', 'medium'); true`);
     await sleep(600);
     await snap('micro-map-' + lang);
-    await ev(`(() => { Cheats.buildAll(); G.stock.dna = 20; G.stock.sugar = 100; G.stock.protein = 100; HUD.update(); UI.open('colony'); return true; })()`);
-    await toRow('[data-row^="nest1"]'); await snap('micro-nests-' + lang);
+    await ev(`(() => { Cheats.buildAll(); G.stock.dna = 20; G.stock.sugar = 100; G.stock.protein = 100; HUD.update(); UI.open('colony', { col: capital(), card: 'nest1' }); return true; })()`);
+    await snap('micro-nests-' + lang);
     await ev(`UI.open('evolve', { tier: 2 }); true`);
     await snap('micro-evo-' + lang);
     await scroll(2000); await snap('micro-evo-bottom-' + lang);

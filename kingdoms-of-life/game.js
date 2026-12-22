@@ -3,13 +3,14 @@
 // Kingdoms of Life — the main loop and the flow (docs/code-layout.md: thin). Boots the language, the settings, the
 // renderer and the input; shows the start screen (New game, Continue, the Earth screen); wires the map's gestures (a tap plans a path or
 // opens a card, a second tap on the same tile goes, a long press opens the tile's biome card, drag and pinch move the
-// camera), the tool buttons (End day, the Leader, the Blueprint Book, the Atlas), the keys (E end day, H next Leader, B
-// the Blueprint Book, A the Atlas, Esc menu / back, arrows pan,
+// camera), the tool buttons (End day, the Leader, the Town, the Blueprint Book, the Atlas), the keys (E end day, H next
+// Leader, C the Town — the capital's screen from anywhere, B the Blueprint Book, A the Atlas, Esc menu / back, arrows pan,
 // + and − zoom, Space / Enter the safe default; Shift + a letter cheats only with ?cheats), the Leader's walk step by
 // step (one sim/leader.js step every STEP_MS, animated by render/adventure.js), the game's events turned into toasts
 // and pop-ups, and the saves (after every day, on hiding or freezing the page, on closing), the app's updates (core/update.js, only on the start screen). A walk that ends next to a neutral
 // opens the confirm card of the battle (or the weak neutral swims away), one that ends on a free settlement site opens
-// its card (found a settlement); a path planned through a biome some stacks cannot live in says what it costs and the
+// its card (found a settlement), one that ends in an own colony opens its town screen with the Leader visiting (as in
+// HMM3: a Leader enters a town by walking onto it; a tap on a colony elsewhere plans the path there); a path planned through a biome some stacks cannot live in says what it costs and the
 // way out; a hunter that swam up to a Leader in the night opens its forced battle; the week's start is one window
 // (the mutation of the week, ui/evolution.js); during a battle the taps, the keys and the frames go to ui/battle.js,
 // and a game loaded mid-battle goes back into it. Session 5b: a new game picks its mentor (ui/mentor.js: the hints
@@ -104,7 +105,8 @@ const Play = (() => {
   // a walk ended next to a neutral: it swims away from a much stronger army, or the battle's confirm card opens
   function arrive(l) {
     const n = zoneAt(l.x, l.y);
-    const site = siteAt(l.x, l.y);
+    const site = siteAt(l.x, l.y), col = colonyAt(l.x, l.y);
+    if (!n && col) { UI.open('colony', { col }); return; }
     if (!n && site && !colonyAt(l.x, l.y)) { UI.open('object', { obj: site }); return; }
     if (!n || G.battle) return;
     if (fleesFrom(n, l)) {
@@ -131,7 +133,9 @@ const Play = (() => {
     const lh = leaderAt(t.x, t.y);
     if (lh) {
       if (lh !== l) { G.sel = G.leaders.indexOf(lh); HUD.update(); Render.invalidatePath(); return; }
-      UI.open('leader', { l });
+      // the Leader in a town: the town screen, the Leader visiting (its card is a tap on its portrait there)
+      const at = colonyAt(t.x, t.y);
+      UI.open(at ? 'colony' : 'leader', at ? { col: at } : { l });
       return;
     }
     const n = neutralAt(t.x, t.y);
@@ -142,7 +146,13 @@ const Play = (() => {
     if (!passable(t.x, t.y)) { UI.open('biome', { x: t.x, y: t.y }); return; }
     const p = planPath(l, t.x, t.y);
     Render.invalidatePath();
-    if (col) { UI.open('colony', { col }); return; }
+    // a colony elsewhere: the path there (a second tap swims in and opens the town); the town itself is the Town button
+    if (col) {
+      if (!p) { UI.open('colony', { col }); return; }
+      UI.toast(tr('The path is drawn: tap the colony again to swim in, or tap here to open it now.'), '', () => UI.open('colony', { col }), 'townPath');
+      travelNote(l, p);
+      return;
+    }
     if (obj) { UI.open('object', { obj }); return; }
     if (!p) UI.toast(tr('No way there'));
     else travelNote(l, p);
@@ -229,6 +239,15 @@ const Play = (() => {
     UI.open('catastrophe');
   }
 
+  // the Town button (key C): the screen of the colony the selected Leader stands in, else the capital (the town list of
+  // HMM3: a town is managed from anywhere; only a Leader standing in it trades creatures with its garrison)
+  function openTown() {
+    if (!G || G.battle || Start.visible) return;
+    if (G.result) { UI.open('result'); return; }
+    const l = selLeader(), c = colonyAt(l.x, l.y) || capital();
+    UI.open('colony', { col: c });
+  }
+
   function nextLeaderBtn() {
     if (!G) return;
     const l = G.leaders.length > 1 ? nextLeader() : selLeader();
@@ -256,6 +275,7 @@ const Play = (() => {
     if (pan) { Camera.pan(pan[0] * KEY_PAN_PX, pan[1] * KEY_PAN_PX); Render.dirty(); e.preventDefault(); return; }
     if (e.code === 'KeyE') endDay();
     else if (e.code === 'KeyH') nextLeaderBtn();
+    else if (e.code === 'KeyC') openTown();
     else if (e.code === 'KeyB') UI.open('book');
     else if (e.code === 'KeyA') UI.open('atlas');
     else if (e.code === 'KeyT') UI.open('threat');
@@ -280,7 +300,7 @@ const Play = (() => {
     if (G.result && !was) showEnd();
   }
 
-  return { start, newGame, continueGame, toStart, goTo, tap, longPress, endDay, awaitCat, showEnd, nextLeaderBtn, key, onFrame, arrive, showTile, hunterAttack,
+  return { start, newGame, continueGame, toStart, goTo, tap, longPress, endDay, awaitCat, showEnd, nextLeaderBtn, openTown, key, onFrame, arrive, showTile, hunterAttack,
     get walking() { return walking; }, get skipping() { return skipping; } };
 })();
 
@@ -350,6 +370,7 @@ GameEvents.on('settlementLost', ({ why }) => {
   const $ = (id) => document.getElementById(id);
   $('endDay').addEventListener('click', Play.endDay);
   $('leaderBtn').addEventListener('click', Play.nextLeaderBtn);
+  $('townBtn').addEventListener('click', Play.openTown);
   $('bpBtn').addEventListener('click', () => { if (G) UI.open('book'); });
   $('atlasBtn').addEventListener('click', () => { if (G) UI.open('atlas'); });
   $('earthBtn').addEventListener('click', () => UI.open('earth'));

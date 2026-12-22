@@ -1,45 +1,56 @@
 'use strict';
 
-// Kingdoms of Life — the colony window (the capital and the settlements) and the cards of the molecules of life
-// (spec/adventure.md › Capital, spec/life.md; docs/game-ui.md). Phone first (873 × 393): the body scrolls inside the
-// panel, the close button stays. Top down:
-//   1. the one best action now with its button (rule 1): build the next process, assemble its blueprint, hire, the
-//      way out of a shortage, find a blueprint, or end the day;
-//   2. the flow diagram "C +50 → Algae Garden → Sugar +5 · C, N → Protein Factory → Protein +3 · …" for tonight
-//      (sim/processes.js planProcesses on the stock plus the day's income), with what is short, why, and its Go; the
-//      reactions below it in the science mode (Basic: words; Advanced: the equation and its atom count);
-//   3. the buildings that can be built now (one a day) with their price and Build button;
-//   4. the Nests with their Hire button (rule 13: "Hire all (N)", else the most the stock allows; one row per opened
-//      variant of the developed form) and their Evolution button (ui/evolution.js, the view `evolve`);
-//   5. the army of a Leader standing here and the garrison, a whole stack moved with one button;
-//   6. the Metabolism Exchange and the Leader Incubator once built;
-//   7. at the bottom, grey one-liners: what cannot be built yet, with its price and what is missing (rule 2) — only
-//      what the next step opens (rule 3).
-// A settlement's window (session 5a) is shorter: first whether its garrison lives through the catastrophe (and the way
-// out when not), then its garrison (a Leader standing there moves stacks in and out; a settlement keeps SETTLE_MIN
-// creatures that can live there), the buildings a settlement may have and its Nests (half the growth).
-// A Go of a refusal runs ColonyUI.go: a tile (the path is drawn and the map shows it), a building (its row, flashed),
-// a blueprint (the assembly screen, back to where it came from), the Exchange (its row), the Leader card, the Blueprint
-// Book, End day, a Nest's Evolution, a colony's window. Used by game.js, ui/cards.js, ui/hud.js, ui/blueprints.js and ui/assembly.js.
+// Kingdoms of Life — the town screen (the capital and the settlements, as the town screen of HMM3; session 7a) and the
+// cards of the molecules of life (spec/adventure.md › Capital, › The Leader in a town; spec/life.md; docs/game-ui.md).
+// Phone first: the whole screen fits 873 × 393 without scrolling. Top down:
+//   1. the top strip: the colony's name and biome, the stock (atoms, Sugar, Protein, DNA, O₂), the list of colonies once
+//      there are settlements;
+//   2. the advice line: the one best action now with its button (rule 1) — build the next process, assemble its
+//      blueprint, hire, the way out of a shortage, find a blueprint, or end the day; a settlement: will it live through
+//      the catastrophe, and the way out when not;
+//   3. the picture of the town in its biome (art/colony.js), three areas a child sees at once: Resources (the process
+//      buildings, each with what it makes tonight; the Exchange), the Colony (the Colony Centre — the Build hall — and
+//      the Leader Incubator) and Creatures (the Nests, each with how many wait to hatch). A built building has its level
+//      badge, one that can be built now a green outline with a "+", one that waits for Sugar or C (or tomorrow) a grey
+//      outline with its price, a locked one a dim silhouette with what opens it;
+//   4. two rows of slots as in HMM3: the garrison and the visiting Leader (ui/troops.js: tap a stack, then a slot —
+//      move, merge, swap; a free slot or Split opens the count dialog in place of the picture). No Leader in the town:
+//      a line says how one comes in (it swims onto the town on the map) and offers the path for the selected Leader.
+// A tap on a building opens its card in place of the picture and the rows (one window at a time; Back or the close
+// button returns to the town; a card scrolls inside): a Nest → the recruit dialog (a slider, Max, the price, where the
+// creatures go: the visiting Leader's army or the garrison) and its Evolution; a process building → what it makes
+// tonight and why not more, its reaction and fact, its next level; the Colony Centre → the Build hall: every building
+// of the colony in its state colour with its price, or why not yet and the way out; the Exchange → the market; the
+// Incubator → hatch a second Leader.
+// A Go of a refusal runs ColonyUI.go: a tile (the path is drawn and the map shows it), a building (its card), a
+// blueprint (the assembly screen, back to where it came from), the Exchange (its card), the Leader card, the Blueprint
+// Book, End day, a Nest's Evolution, a colony's screen, the survival list. Used by game.js, ui/cards.js, ui/hud.js,
+// ui/blueprints.js, ui/assembly.js and ui/mentor.js.
 
 const ColonyUI = (() => {
   let pick = { give: 'C', get: 'sugar' };    // the Exchange's picked goods
-  let flashKey = null;
+  const hireN = {};                          // a Nest card's chosen count, by colony, tier and variant
+  let hireTo = null;                         // where hired creatures go: null (the visiting Leader if it has room) or 'garrison'
+  let nestV = {};                            // a Nest card's picked variant, by tier
 
   // ── pictures: canvases drawn by art/ after the window opens ──
   let pics = [];
-  function pic(draw, size) { pics.push(draw); return '<canvas class="pic" data-cpic="' + (pics.length - 1) + '" width="' + size + '" height="' + size + '"></canvas>'; }
+  function pic(draw, size, h) { pics.push(draw); return '<canvas class="pic" data-cpic="' + (pics.length - 1) + '" width="' + size + '" height="' + (h || size) + '"></canvas>'; }
   function drawPics(root) {
     root.querySelectorAll('canvas[data-cpic]').forEach((cv) => {
-      const f = pics[+cv.dataset.cpic], css = +cv.getAttribute('width'), d = Math.min(window.devicePixelRatio || 1, MAX_DPR);
-      cv.style.width = css + 'px'; cv.style.height = css + 'px';
-      cv.width = css * d; cv.height = css * d;
+      const f = pics[+cv.dataset.cpic], w = +cv.getAttribute('width'), h = +cv.getAttribute('height'), d = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+      cv.style.width = w + 'px'; cv.style.height = h + 'px';
+      cv.width = w * d; cv.height = h * d;
       const c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0);
-      if (f) f(c, css);
+      if (f) f(c, w, h);
     });
     pics = [];
   }
-  const unitPic = (u, size) => pic((c, s) => Art.unit(u, c, s / 2, s / 2, s * 0.9), size);
+  const color = () => KINGDOMS[G.kingdom].color;
+  const domePic = (col, size) => pic((c, s) => Art.colony(col, c, s / 2, s / 2 + 3, s * 0.95, color()), size);
+  const nestUnitId = (t) => nestUnit(t, nestV[t]).u;
+  const bldPic = (col, key, size, dim) => pic((c, s) => Art.building(key, c, s / 2, s / 2, s * 0.98,
+    { color: color(), capital: col.capital, unit: BUILDINGS[key].tier ? nestUnitId(BUILDINGS[key].tier) : null, dim }), size);
 
   // a Go button for a refusal's way out (nothing when there is none)
   function goBtn(go, label) {
@@ -66,7 +77,7 @@ const ColonyUI = (() => {
     }
     return tr(B.text);
   }
-  const bName = (key, lvl) => Txt.building(key) + (BUILDINGS[key].levels.length > 1 ? ' ' + lvl : '');
+  const bName = (key, lvl) => Txt.building(key) + (BUILDINGS[key].levels.length > 1 && lvl ? ' ' + lvl : '');
 
   // ── the best action now ──
   function best(col, plan) {
@@ -120,138 +131,222 @@ const ColonyUI = (() => {
   }
   function hireLabel(col, t, n) { return n >= (col.avail[t] || 0) ? tr('Hire all ({n})', { n }) : tr('Hire {n}', { n }); }
 
-  // ── the flow diagram: income → processes → molecules, for tonight ──
+  // tonight's processes: the stock plus the day's income (sim/processes.js planProcesses)
   function tonight() {
     const { inc } = dailyIncome();
     const after = Object.assign({}, G.stock);
     for (const a in inc) after[a] = (after[a] || 0) + inc[a];
     return { inc, plan: planProcesses(after) };
   }
-  // skip: the atom whose shortage the best action already names (one fact, one place)
-  function flow(col, skip) {
-    const { inc, plan } = tonight();
-    let html = '<div class="flow">';
-    html += '<div class="fnode income"><small>' + tr('a day') + '</small><b>' + STOCK_ATOMS.filter((a) => inc[a]).map((a) => '+' + fmtNum(inc[a]) + '&nbsp;' + Txt.atom(a)).join(' ') + '</b></div>';
-    const order = ['garden', 'protein', 'genes'];
-    let shown = 0;
-    for (const k of order) {
-      const e = plan.list.find((x) => x.col === col && x.key === k);
-      if (!e && !col.b[k]) {
-        // the next process not built yet: one dashed node, then stop (rule 3)
-        if (shown < order.length) {
-          const r = canBuild(col, k);
-          html += '<span class="farrow">→</span><div class="fnode off"><b>' + Txt.building(k) + '</b><small>' + (r.ok ? tr('can be built') : r.lock === 'assemble' || r.lock === 'find' ? tr('needs its blueprint') : tr('not built')) + '</small></div>';
-        }
-        break;
+
+  // ── the buildings of the town and their states ──
+  const AREAS = [
+    { id: 'res', title: 'Resources', keys: ['garden', 'ventBacteria', 'protein', 'genes', 'exchange'] },
+    { id: 'ctr', title: 'Centre', keys: ['centre', 'incubator'] },
+    { id: 'crt', title: 'Creatures', keys: ['nest1', 'nest2', 'nest3', 'nest4', 'nest5'] }
+  ];
+  // can this colony ever have the building (a spot in its picture)
+  function hasSpot(col, key) {
+    const B = BUILDINGS[key];
+    if (key === 'centre') return true;
+    if (col.capital ? B.onlySettlement : (!B.settlement || (B.tier && B.tier > 2))) return false;
+    return !B.process || processFits(B.process, col);
+  }
+  // → { st: 'built' | 'can' | 'wait' | 'locked', lvl, r (canBuild), up (a next level can be built now) }
+  function bState(col, key) {
+    const lvl = key === 'centre' && !col.capital ? 1 : col.b[key] || 0, r = canBuild(col, key);
+    if (lvl) return { st: 'built', lvl, r, up: r.ok };
+    if (r.ok) return { st: 'can', lvl, r };
+    if (r.today || r.missing) return { st: 'wait', lvl, r };
+    return { st: 'locked', lvl, r };
+  }
+  // a short line under a building: what it makes tonight, how many wait in a Nest, its price, or what opens it
+  function bInfo(col, key, s, plan) {
+    const B = BUILDINGS[key];
+    if (s.st === 'built') {
+      if (key === 'centre') return '+' + (col.capital ? CENTRE_C[s.lvl - 1] : SETTLE_C) + '&nbsp;' + Txt.atom('C');
+      if (B.process) {
+        const e = plan.list.find((x) => x.col === col && x.key === key), P = PROCESSES[B.process];
+        if (!e) return '<span class="grey">' + tr('idle') + '</span>';
+        return '<span class="' + (e.short.length ? 'warn' : '') + '">+' + e.made + '&nbsp;' + Txt.molIcon(P.makes) + '</span>';
       }
-      shown++;
-      const P = PROCESSES[BUILDINGS[k].process];
-      const short = e && e.short.length;
-      html += '<span class="farrow">' + (shown > 1 ? '·' : '→') + '</span><div class="fnode' + (short ? ' short' : '') + '">' +
-        '<small>' + Object.keys(P.from).map((a) => Txt.atom(a)).join('') + ' → ' + Txt.building(k) + ' ' + col.b[k] + '</small>' +
-        '<b>' + Txt.molName(P.makes) + ' +' + (e ? e.made : 0) + '</b>' +
-        (short ? '<small class="warn">' + tr('of {cap}: short of {atoms}', { cap: e.cap, atoms: e.short.map((a) => Txt.atom(a)).join(' ') }) + '</small>' : '') + '</div>';
+      if (B.tier) return tr('{n} ready', { n: col.avail[B.tier] || 0 });
+      if (key === 'exchange') return tr('Trade');
+      if (key === 'incubator') return G.leaders.length >= LEADERS_MAX ? '<span class="grey">' + tr('{n} Leaders', { n: G.leaders.length }) + '</span>' : tr('A Leader');
+      return '';
     }
-    html += '</div>';
-    // the shortages with their way out: one line per atom short
-    const byAtom = {};
-    for (const e of plan.list.filter((x) => x.short.length)) (byAtom[e.short[0]] = byAtom[e.short[0]] || []).push(e);
-    for (const a in byAtom) {
-      if (a === skip) continue;
-      const way = wayToAtom(a, col);
-      html += '<div class="decide shortRow"><span class="warn">' + byAtom[a].map(shortText).join(' ') + ' ' + Txt.why(way) + '</span>' + goBtn(way.go) + '</div>';
+    if (s.st === 'can' || s.st === 'wait') return costHtml(s.r.cost || buildCost(col, key));
+    const r = s.r;
+    if (r.lock === 'assemble' || r.lock === 'find') return tr('needs a blueprint');
+    if (r.lock === 'centre') return tr('Centre {n}', { n: (r.params && r.params.n) || B.opens.centre || 2 });
+    return tr('not yet');
+  }
+  function bldBtn(col, key, plan) {
+    const s = bState(col, key), B = BUILDINGS[key];
+    const lvlBadge = s.st === 'built' && (B.levels.length > 1 || (key === 'centre' && col.capital)) ? '<span class="lvl">' + s.lvl + '</span>' : '';
+    const plus = s.st === 'can' || s.up ? '<span class="plus">+</span>' : '';
+    const name = key === 'centre' && !col.capital ? tr('Settlement') : Txt.building(key);
+    return '<button class="bld st-' + s.st + (s.up ? ' up' : '') + '" data-act="card" data-key="' + key + '" data-row="b-' + key + '">' +
+      bldPic(col, key, 40, s.st !== 'built') + lvlBadge + plus + '<span class="tbTxt"><span class="tbName">' + name + '</span><span class="tbInfo">' + bInfo(col, key, s, plan) + '</span></span></button>';
+  }
+  function scene(col, plan) {
+    let html = '<div class="scene"><canvas class="sceneBg" data-scene="' + biomeAt(col.x, col.y) + '"></canvas>';
+    for (const a of AREAS) {
+      const keys = a.keys.filter((k) => hasSpot(col, k));
+      if (!keys.length) continue;
+      html += '<div class="area a-' + a.id + '"><h4>' + tr(a.title) + '</h4><div class="blds n' + keys.length + '">' + keys.map((k) => bldBtn(col, k, plan)).join('') + '</div></div>';
     }
-    // the reactions in the science mode
-    const procs = plan.list.filter((x) => x.col === col).map((x) => x.proc);
-    if (procs.length) {
-      html += '<ul class="reactions">' + procs.map((p) => '<li><b>' + tr(PROCESSES[p].name) + ':</b> ' + Txt.reaction(p) + '</li>').join('') + '</ul>';
+    return html + '</div>';
+  }
+
+  // ── the garrison and the visiting Leader ──
+  function visitor(col) { return leadersIn(col)[0] || null; }
+  function rowsHtml(col) {
+    const l = visitor(col), at = col.id, cond = col.capital ? null : condAt(col.x, col.y);
+    const armyOf = (side) => (side === 'army' ? (l ? l.army : []) : col.garrison);
+    let html = '<div class="tRows">';
+    html += '<div class="tWho">' + domePic(col, 34) + '<span><b>' + tr('Garrison') + '</b><small>' + (col.capital ? tr('stays in the colony') : tr('keeps at least {n}', { n: SETTLE_MIN })) + '</small></span></div>';
+    html += l ? Troops.row(at, 'garrison', col.garrison, { cond }) : '<div class="slots">' + col.garrison.map((s) => '<span class="slot ro">' + Troops.unitPic(s.u, 34) + '<b>' + s.n + '</b></span>').join('') + (col.garrison.length ? '' : '<span class="grey slotNote">' + tr('Nobody yet.') + '</span>') + '</div>';
+    html += '<div class="tActs" data-row="troops">' + (l ? Troops.hint(at, armyOf) : '') + '</div>';
+    if (l) {
+      html += '<button class="tWho lead" data-act="leaderCard">' + pic((c, s) => Art.leader(G.kingdom, c, s / 2, s / 2 + 2, s * 0.95), 34) + '<span><b>' + esc(tr(l.name)) + '</b><small>' + tr('visiting') + '</small></span></button>';
+      html += Troops.row(at, 'army', l.army, { cond });
+    } else {
+      const sel = selLeader();
+      html += '<div class="tWho">' + pic((c, s) => Art.leader(G.kingdom, c, s / 2, s / 2 + 2, s * 0.95), 34).replace('class="pic"', 'class="pic off"') + '<span><b>' + tr('No Leader') + '</b><small>' + tr('in the colony') + '</small></span></div>';
+      html += '<div class="slots empty"><span class="grey">' + tr('A Leader comes in by swimming onto the colony on the map.') + '</span>' +
+        (sel ? goBtn({ kind: 'tile', x: col.x, y: col.y }, tr('Bring {name} here', { name: esc(tr(sel.name)) })) : '') + '</div>';
     }
+    return html + '</div>';
+  }
+  function troopActions(col) {
+    const at = col.id, l = () => visitor(col);
+    const armyOf = (side) => (side === 'army' ? (l() ? l().army : []) : col.garrison);
+    const move = (from, to, n) => (l() ? moveTroops(col, l(), from, to, n) : { ok: false, why: 'A Leader must stand in the colony.' });
+    return Troops.actions(at, armyOf, move, () => { Save.save(); HUD.update(); UI.refresh(); }, (side) => side === 'army');
+  }
+
+  // ── a building's card ──
+  function cardHead(col, key, sub) {
+    const s = bState(col, key);
+    const name = key === 'centre' && !col.capital ? tr('Settlement') : bName(key, s.lvl);
+    return '<div class="cHead"><button class="btn small back" data-act="town">← ' + tr('Colony') + '</button>' + bldPic(col, key, 48, s.st !== 'built') +
+      '<div><h2>' + name + '</h2>' + (sub ? '<p class="sub">' + sub + '</p>' : '') + '</div></div>';
+  }
+  // the build (or the next level) row: the price and Build, or why not and the way out
+  function buildRow(col, key) {
+    const B = BUILDINGS[key], r = canBuild(col, key), lvl = nextLevel(col, key);
+    if (r.top) return '<p class="grey">' + tr('Top level.') + '</p>';
+    const what = (col.b[key] ? tr('Level {n}', { n: lvl }) + ': ' : '') + effect(col, key, lvl);
+    if (r.ok) return '<div class="decide best"><span class="lead">' + what + '</span><span class="cost">' + costHtml(r.cost) + '</span><button class="btn primary" data-act="build" data-key="' + key + '">' + (col.b[key] ? tr('Raise to level {n}', { n: lvl }) : tr('Build')) + '</button></div>';
+    const cost = buildCost(col, key);
+    return '<div class="decide"><span class="lead">' + what + (cost && B.levels.length ? ' · ' + costHtml(cost) : '') + '</span></div><p class="warn">' + Txt.why(r) + '</p>' + (r.go ? '<div class="decide">' + goBtn(r.go) + '</div>' : '');
+  }
+
+  function processCard(col, key, plan) {
+    const B = BUILDINGS[key], P = PROCESSES[B.process], lvl = col.b[key] || 0;
+    const e = plan.list.find((x) => x.col === col && x.key === key);
+    let html = cardHead(col, key, lvl ? tr('Tonight: +{n} {mol}', { n: e ? e.made : 0, mol: Txt.molName(P.makes) }) : effect(col, key, 1));
+    if (lvl && e && e.short.length) {
+      const way = wayToAtom(e.short[0], col);
+      html += '<div class="decide best warn"><span class="lead warn">' + shortText(e) + ' ' + Txt.why(way) + '</span>' + goBtn(way.go) + '</div>';
+    }
+    html += buildRow(col, key);
+    html += '<h3>' + tr(P.name) + '</h3><p>' + Txt.reaction(B.process) + '</p>';
+    if (lvl) html += '<p class="grey">' + tr('Makes up to {n} a day; takes {atoms} for each.', { n: e ? e.cap : processCap(col, key), atoms: Txt.atoms(P.from) }) + '</p>';
     return html;
   }
 
-  // ── the buildings ──
-  function buildRows(col) {
-    const ok = [], later = [];
-    for (const key in BUILDINGS) {
-      const B = BUILDINGS[key], r = canBuild(col, key), lvl = nextLevel(col, key);
-      if (r.top || (col.capital && B.onlySettlement) || (!col.capital && (!B.settlement || (B.tier && B.tier > 2)))) continue;
-      if (!col.capital && B.process && !processFits(B.process, col)) continue;
-      if (r.ok || r.today) {
-        ok.push('<div class="row" data-row="b-' + key + '"><div class="rowMain"><b>' + bName(key, lvl) + '</b><small>' + effect(col, key, lvl) + '</small></div>' +
-          '<span class="price">' + costHtml(r.cost) + '</span>' +
-          (r.ok ? '<button class="btn primary" data-act="build" data-key="' + key + '">' + tr('Build') + '</button>' : '<span class="grey nowrap">' + tr('tomorrow') + '</span>') + '</div>');
-        continue;
-      }
-      // not yet: only what the next step opens (a blueprint, the next Colony Centre level, the stock)
-      const near = r.missing || r.lock === 'assemble' || r.lock === 'find' || (r.lock === 'centre' && (B.opens.centre || lvl) <= (col.b.centre || 1) + 1);
-      if (!near) continue;
-      const cost = buildCost(col, key);
-      const why = r.missing ? tr('short of {missing}', { missing: costHtml(r.missing) }) : Txt.why(r);
-      const go = r.go && r.go.kind === 'build' && r.go.key === 'centre' ? null : r.go;   // the Colony Centre's own row is in the list
-      later.push('<div class="row grey line" data-row="b-' + key + '"><span class="rowMain">' + bName(key, lvl) + ' — ' + costHtml(cost) + ' · ' + why + '</span>' + goBtn(go) + '</div>');
+  function nestCard(col, key) {
+    const t = BUILDINGS[key].tier, built = !!col.b[key];
+    const units = nestUnits(t);
+    if (!units.some((x) => x.v === nestV[t])) nestV[t] = units[0].v;
+    const { u, v } = nestUnit(t, nestV[t]), U = UNITS[u], have = col.avail[t] || 0;
+    let html = cardHead(col, key, Txt.stack({ u, v }) + ' · ' + tr('Level {n}', { n: t }) + (built ? ' · ' + tr('+{n} a week', { n: nestGrowth(col, t) }) : ''));
+    if (!built) return html + buildRow(col, key) + statsLine(u, v);
+    if (units.length > 1) {
+      html += '<div class="trade">' + units.map((x) => '<button class="pickBtn" data-act="nestV" data-v="' + x.v + '" aria-pressed="' + (x.v === nestV[t]) + '">' + Txt.stack(x) + '</button>').join('') + '</div>';
     }
-    return { ok, later };
+    const max = maxHire(col, t, v), k = col.id + ':' + t + ':' + v;
+    const n = Math.max(0, Math.min(max, hireN[k] === undefined ? max : hireN[k]));
+    hireN[k] = n;
+    const r = canHire(col, t, Math.max(1, n), v, hireTo || undefined);
+    html += '<div class="hireBox">' + Troops.unitPic(u, 56) + '<div class="hMain">';
+    html += '<div class="hTop"><span>' + tr('In the Nest: {n}', { n: have }) + '</span><span>' + tr('each {cost}', { cost: costHtml(U.cost) }) + '</span></div>';
+    if (max > 0) {
+      html += '<div class="hRow"><button class="btn small" data-act="hDec" aria-label="−1">−</button><input type="range" class="hireRange" min="0" max="' + max + '" value="' + n + '" aria-label="' + tr('How many') + '">' +
+        '<button class="btn small" data-act="hInc" aria-label="+1">+</button><button class="btn small" data-act="hMax">' + tr('Max') + '</button></div>';
+      html += '<div class="hTop"><span>' + tr('Hire') + ' <b data-hire-n>' + n + '</b></span><span data-hire-cost>' + costHtml(unitCost(u, n)) + '</span></div>';
+    }
+    html += '</div></div>';
+    // where they go: the visiting Leader's army (if it has room) or the garrison
+    const l = visitor(col);
+    if (l) {
+      const tgt = hireTo ? { garrison: true } : hireTarget(col, u, v), toL = !!(tgt && tgt.leader);
+      html += '<div class="trade"><span class="grey">' + tr('They go to') + '</span><button class="pickBtn" data-act="hireTo" data-to="army" aria-pressed="' + !!toL + '">' + tr('{name}\'s army', { name: esc(tr(l.name)) }) + '</button>' +
+        '<button class="pickBtn" data-act="hireTo" data-to="garrison" aria-pressed="' + !toL + '">' + tr('the garrison') + '</button></div>';
+    } else html += '<p class="grey">' + tr('They go to the garrison: no Leader in the colony.') + '</p>';
+    if (r.ok && n > 0) html += '<div class="decide"><button class="btn primary" data-act="hire" data-tier="' + t + '" data-n="' + n + '"' + (v ? ' data-v="' + v + '"' : '') + '>' + tr('Hire {n}', { n: '<span data-hire-n>' + n + '</span>' }) + '</button>' + evoBtn(t) + '</div>';
+    else html += '<p class="' + (r.o2 ? 'warn' : 'grey') + '">' + Txt.why(r) + '</p><div class="decide">' + goBtn(r.go) + evoBtn(t) + '</div>';
+    if (evoLater(t)) html += '<p class="grey">' + Txt.why(canEvolve(t, 'env')) + '</p>';
+    html += statsLine(u, v) + '<p class="fact">' + tr(U.fact) + '</p>';
+    return html;
   }
-
-  // ── the Nests ──
+  // a creature's numbers in one line: Attack, Defence, Damage, Health, Speed, shots, what it tolerates
+  function statsLine(u, v) {
+    const n = { att: UNITS[u].att, def: UNITS[u].def, hp: UNITS[u].hp, speed: UNITS[u].speed };
+    const A = v && UNITS[u].variants ? ADAPTATIONS[UNITS[u].variants[v]] : null;
+    if (A) { n.def += A.def || 0; n.speed += A.speed || 0; }
+    const U = UNITS[u], tol = tolOf(u, v);
+    return '<p class="stats">' + [[tr('Attack'), U.att], [tr('Defence'), n.def], [tr('Damage'), U.dmg[0] + '–' + U.dmg[1]], [tr('Health'), U.hp], [tr('Speed'), n.speed]]
+      .map(([k, x]) => '<span>' + k + ' <b>' + x + '</b></span>').join('') +
+      (U.shots ? '<span><b>' + tr('Shoots: {n} shots', { n: U.shots }) + '</b></span>' : '') + (tol.length ? '<span>' + tr('Tolerates') + ' <b>' + Txt.cond(tol) + '</b></span>' : '') + '</p>';
+  }
   // the Evolution button of a Nest (a 🎲 on it while the mutation of the week is this tier's), nothing once both
-  // variants are open or the developed form belongs to a later era (its grey line is in the row)
+  // variants are open or the developed form belongs to a later era
   function evoBtn(t) {
     if (evoLater(t) || evoOpened(t).length === 2) return '';
     const mut = G.mutation && G.mutation.tier === t && isMutation(t, G.mutation.kind);
     return '<button class="btn small evo' + (mut ? ' mut' : '') + '" data-act="evolve" data-tier="' + t + '">' + (mut ? '🎲' : '🧬') + ' ' + tr('Evolution') + '</button>';
   }
-  function nestRows(col) {
-    let html = '';
-    const lead = leadersIn(col)[0];
-    for (let t = 1; t <= 5; t++) {
-      if (!col.b['nest' + t]) continue;
-      const have = col.avail[t] || 0, later = evoLater(t);
-      nestUnits(t).forEach(({ u, v }, k) => {
-        const U = UNITS[u], n = maxHire(col, t, v);
-        const r = canHire(col, t, n || 1, v);
-        const to = r.ok ? (r.to.leader ? tr('to {name}\'s army', { name: esc(tr(lead ? lead.name : '')) }) : tr('to the garrison')) : '';
-        html += '<div class="row" data-row="nest' + t + (k ? '-' + v : '') + '">' + unitPic(u, 40) + '<div class="rowMain"><b>' + Txt.stack({ u, v }) + ' · ' + tr('level {n}', { n: t }) + '</b>' +
-          '<small>' + tr('{n} in the Nest', { n: have }) + ' · ' + tr('each {cost}', { cost: costHtml(U.cost) }) + (to ? ' · ' + to : '') + '</small>' +
-          (r.ok ? '' : '<small class="' + (r.o2 ? 'warn' : 'grey') + '">' + Txt.why(r) + '</small>') +
-          (later && k === 0 ? '<small class="grey">' + Txt.why(canEvolve(t, 'env')) + '</small>' : '') + '</div>' +
-          (k === 0 ? evoBtn(t) : '') +
-          (r.ok ? '<button class="btn primary" data-act="hire" data-tier="' + t + '" data-n="' + n + '"' + (v ? ' data-v="' + v + '"' : '') + '>' + hireLabel(col, t, n) + '</button>' : goBtn(r.go)) + '</div>';
-      });
-    }
-    return html;
-  }
 
-  // ── the army and the garrison ──
-  // a stack in the army or the garrison; in a settlement a stack that cannot live there is marked with what it needs
-  function stackRow(s, act, i, ok, cond) {
-    const bad = cond && !canLive(s, cond);
-    return '<div class="srow">' + unitPic(s.u, 32) + '<b>' + s.n + '</b><span>' + Txt.stack(s) + (bad ? ' <small class="warn">' + tr('needs {c}', { c: Txt.cond(cond.filter((c) => !tolOf(s).includes(c))) }) + '</small>' : '') + '</span>' +
-      '<button class="btn small" data-act="' + act + '" data-i="' + i + '"' + (ok ? '' : ' disabled') + '>' + (act === 'toGarrison' ? '→' : '←') + '</button></div>';
-  }
-  function garrisonHtml(col) {
-    const l = leadersIn(col)[0];
-    if (!l && !col.garrison.length) return '';
-    const cond = col.capital ? null : condAt(col.x, col.y);
-    let html = '<h3>' + (col.capital ? tr('Army and garrison') : tr('Garrison')) + '</h3>';
-    if (!l) {
-      html += '<div class="garr">' + col.garrison.map((s) => '<div class="srow">' + unitPic(s.u, 32) + '<b>' + s.n + '</b><span>' + Txt.stack(s) + '</span></div>').join('') + '</div>';
-      return html + '<p class="grey">' + tr('A Leader standing in the colony can take them into its army.') + '</p>';
+  // the Colony Centre: the Build hall — every building of the colony in its state, its own next level first
+  function hallCard(col, plan) {
+    const s = bState(col, 'centre');
+    const sub = (col.capital ? tr('+{n} C a day', { n: CENTRE_C[s.lvl - 1] }) : tr('+{n} C a day', { n: SETTLE_C })) + ' · ' +
+      (col.builtDay === G.day ? tr('built today: the next one tomorrow') : tr('one building a day'));
+    let html = cardHead(col, 'centre', sub);
+    if (!col.capital) html += settlementTop(col);
+    else html += buildRow(col, 'centre');
+    html += '<div class="hall">';
+    for (const a of AREAS) {
+      const keys = a.keys.filter((k) => hasSpot(col, k) && k !== 'centre');
+      if (!keys.length) continue;
+      html += '<h3>' + tr(a.title) + '</h3><div class="hallGrid">';
+      for (const k of keys) {
+        const st = bState(col, k), r = st.r;
+        let line;
+        if (st.st === 'built') line = st.up ? '<span class="ok">' + tr('Raise to level {n}', { n: st.lvl + 1 }) + ': ' + costHtml(r.cost) + '</span>' : '<span class="ok">✓ ' + (BUILDINGS[k].levels.length > 1 ? tr('Level {n}', { n: st.lvl }) : tr('built')) + '</span>';
+        else if (st.st === 'can') line = '<span class="ok">' + tr('Build') + ': ' + costHtml(r.cost) + '</span>';
+        else if (st.st === 'wait') line = r.today ? tr('tomorrow') : tr('short of {missing}', { missing: costHtml(r.missing) });
+        else line = Txt.why(r);
+        html += '<button class="hallCell st-' + st.st + (st.up ? ' up' : '') + '" data-act="card" data-key="' + k + '">' + bldPic(col, k, 36, st.st !== 'built') +
+          '<span class="tbTxt"><b>' + bName(k, st.lvl) + '</b><small>' + line + '</small></span></button>';
+      }
+      html += '</div>';
     }
-    html += '<div class="twoCols"><div><small class="grey">' + tr('Army of {name}', { name: esc(tr(l.name)) }) + '</small>' +
-      l.army.map((s, i) => stackRow(s, 'toGarrison', i, canTransfer(col, l, 'toGarrison', i).ok, cond)).join('') + '</div>' +
-      '<div><small class="grey">' + tr('Garrison') + '</small>' +
-      (col.garrison.length ? col.garrison.map((s, i) => stackRow(s, 'toArmy', i, canTransfer(col, l, 'toArmy', i).ok, cond)).join('') : '<p class="grey">' + tr('Nobody yet.') + '</p>') + '</div></div>';
-    if (!col.capital) html += '<p class="grey">' + tr('A settlement keeps at least {n} creatures that can live here.', { n: SETTLE_MIN }) + '</p>';
+    html += '</div>';
+    if (col.capital && !G.after) html += '<p class="warn">' + tr('The capital stands in the Warm Shallows: they will vanish in the {cat}. Spread out!', { cat: tr(chapterData().cat.name).toLowerCase() }) + '</p>';
     return html;
   }
 
   // ── the Metabolism Exchange ──
-  function exchangeHtml(col) {
-    if (!col.b.exchange) return '';
+  function exchangeCard(col) {
+    let html = cardHead(col, 'exchange', tr('Trades atoms and molecules at a worse rate.'));
+    if (!col.b.exchange) return html + buildRow(col, 'exchange');
     const name = (k) => ATOMS[k] ? Txt.atom(k) : Txt.molName(k);
     const chips = (side) => TRADE_GOODS.map((k) => '<button class="pickBtn" data-act="pick" data-side="' + side + '" data-k="' + k + '" aria-pressed="' + (pick[side] === k) + '">' + name(k) + '</button>').join('');
-    let html = '<h3 data-row="exchange">' + Txt.building('exchange') + '</h3><div class="trade"><span class="grey">' + tr('Give') + '</span>' + chips('give') + '</div>' +
+    html += '<div class="trade" data-row="exchange"><span class="grey">' + tr('Give') + '</span>' + chips('give') + '</div>' +
       '<div class="trade"><span class="grey">' + tr('Get') + '</span>' + chips('get') + '</div>';
     if (pick.give === pick.get) return html + '<p class="grey">' + tr('Pick two different goods.') + '</p>';
     const lot = tradeLot(pick.give, pick.get), max = maxLots(pick.give, pick.get);
@@ -265,16 +360,28 @@ const ColonyUI = (() => {
   }
 
   // ── the Leader Incubator ──
-  function incubatorHtml(col) {
-    if (!col.b.incubator) return '';
+  function incubatorCard(col) {
+    let html = cardHead(col, 'incubator', tr('Hatches a second Leader.'));
+    if (!col.b.incubator) return html + buildRow(col, 'incubator');
     const r = canHireLeader(col);
-    if (!r.ok && G.leaders.length >= LEADERS_MAX) return '';
-    return '<h3>' + Txt.building('incubator') + '</h3><div class="decide">' +
-      (r.ok ? '<button class="btn primary" data-act="leader">' + tr('Hatch a second Leader') + '</button><span class="cost">' + costHtml(r.cost) + '</span>'
-        : '<span class="grey">' + Txt.why(r) + '</span>' + goBtn(r.go)) + '</div>';
+    html += '<div class="decide">' + (r.ok ? '<button class="btn primary" data-act="leader">' + tr('Hatch a second Leader') + '</button><span class="cost">' + costHtml(r.cost) + '</span>'
+      : '<span class="grey">' + Txt.why(r) + '</span>' + goBtn(r.go)) + '</div>';
+    html += '<p class="grey">' + tr('A new Leader hatches with no army: hire creatures for it here.') + '</p>';
+    return html;
   }
 
-  // ── a settlement: will it live through the catastrophe, its garrison, its few buildings ──
+  // ── the colonies: the capital and the settlements (the town list of HMM3) ──
+  function listCard(col) {
+    let html = '<div class="cHead"><button class="btn small back" data-act="town">← ' + tr('Colony') + '</button><div><h2>' + tr('Your colonies') + '</h2></div></div><div class="colList">';
+    for (const c of G.colonies) {
+      const l = leadersIn(c)[0];
+      html += '<button class="hallCell' + (c === col ? ' st-built' : '') + '" data-act="col" data-id="' + c.id + '">' + domePic(c, 36) + '<span class="tbTxt"><b>' + (c.capital ? tr('Capital') : tr('Settlement')) + ' · ' + Txt.biome(biomeAt(c.x, c.y)) + '</b><small>' +
+        (l ? tr('{name} is there', { name: esc(tr(l.name)) }) : tr('No Leader')) + '</small></span></button>';
+    }
+    return html + '</div>';
+  }
+
+  // ── a settlement: will it live through the catastrophe (its advice line) ──
   function settlementTop(col) {
     const f = colonyFate(col), cat = tr(chapterData().cat.name).toLowerCase();
     if (G.after) return '<div class="decide best"><span class="lead">' + tr('{n} creatures live here.', { n: f.n }) + '</span></div>';
@@ -285,73 +392,97 @@ const ColonyUI = (() => {
       (w ? goBtn(w.kind === 'evolve' ? { kind: 'evolve', tier: w.tier } : { kind: 'build', key: 'nest' + w.tier }, w.kind === 'evolve' ? tr('Evolution') : tr('Hire {unit}', { unit: Txt.stack({ u: w.u, v: w.v }) })) : '') + '</div>';
   }
 
-  // ── the window ──
-  UI.views.colony = ({ col }) => {
-    col = col || capital();
-    if (!col.capital) return settlementView(col);
-    const p = pic((c, s) => Art.colony(col, c, s / 2, s / 2 + 3, s * 0.95, KINGDOMS[G.kingdom].color), 44);
-    const b = best(col, tonight().plan), flowHtml = flow(col, b.atom);
-    let html = '<div class="cardHead">' + p + '<div><h2>' + (col.capital ? tr('Capital') : tr('Settlement')) + '</h2><p class="sub">' +
-      Txt.biome(biomeAt(col.x, col.y)) + ' · ' + bName('centre', col.b.centre || 1) + '</p></div></div>';
-    html += '<div class="decide best"><span class="lead">' + b.text + '</span>' +
+  // the top strip: name, biome, the stock
+  function topStrip(col) {
+    const mols = Object.keys(STOCK_MOLECULES).filter((k) => HUD.molMatters(k));
+    const stock = STOCK_ATOMS.map((a) => '<span class="st">' + Txt.atom(a) + '<b>' + fmtNum(G.stock[a]) + '</b></span>').join('') +
+      mols.map((k) => '<span class="st"><span class="ico">' + Txt.molIcon(k) + '</span><b>' + fmtNum(G.stock[k]) + '</b></span>').join('') +
+      '<span class="st"><b>O<sub>2</sub>&nbsp;' + fmtDec(G.o2) + '&nbsp;%</b></span>';
+    return '<div class="tTop toastClear">' + domePic(col, 36) + '<div class="tName"><h2>' + (col.capital ? tr('Capital') : tr('Settlement')) + '</h2><small>' + Txt.biome(biomeAt(col.x, col.y)) +
+      (!col.capital && condAt(col.x, col.y) && condAt(col.x, col.y).length ? ' ' + Txt.cond(condAt(col.x, col.y)) : '') + '</small></div>' +
+      '<div class="tStock">' + stock + '</div>' +
+      (G.colonies.length > 1 ? '<button class="btn small" data-act="list">' + tr('Colonies: {n}', { n: G.colonies.length }) + '</button>' : '') + '</div>';
+  }
+  function adviceHtml(col, b) {
+    if (!col.capital) return settlementTop(col).replace('decide best', 'decide best tAdvice toastClear');
+    return '<div class="decide best tAdvice toastClear"><span class="lead">' + b.text + '</span>' +
       (b.act ? '<button class="btn primary" data-act="' + b.act + '"' + (b.key ? ' data-key="' + b.key + '"' : '') + (b.tier ? ' data-tier="' + b.tier + '" data-n="' + b.n + '"' : '') + '>' + b.btn + '</button>'
         : b.go ? goBtn(b.go, b.btn) : '') + '</div>';
-    html += '<h3>' + tr('Tonight the colony makes') + '</h3>' + flowHtml;
-    const rows = buildRows(col);
-    if (rows.ok.length) {
-      html += '<h3>' + tr('Build') + ' <span class="hint">' + (col.builtDay === G.day ? tr('built today: the next one tomorrow') : tr('one building a day')) + '</span></h3>' + rows.ok.join('');
+  }
+
+  // ── the window ──
+  let lastId = null;
+  UI.views.colony = (data) => {
+    const col = data.col || capital(), card = data.card || null;
+    if (lastId !== col.id) { Troops.reset(); hireTo = null; lastId = col.id; }
+    const { plan } = tonight();
+    const b = best(col, plan);
+    let html = '<div class="town">' + topStrip(col);
+    if (card) {
+      html += '<div class="tCard">';
+      if (card === 'list') html += listCard(col);
+      else if (card === 'centre') html += hallCard(col, plan);
+      else if (card === 'exchange') html += exchangeCard(col);
+      else if (card === 'incubator') html += incubatorCard(col);
+      else if (BUILDINGS[card] && BUILDINGS[card].tier) html += nestCard(col, card);
+      else if (BUILDINGS[card] && BUILDINGS[card].process) html += processCard(col, card, plan);
+      html += '</div>';
+    } else {
+      html += adviceHtml(col, b);
+      const dlg = Troops.dialog(col.id);
+      const l = visitor(col);
+      html += '<div class="tMain">' + (dlg && l ? Troops.dialogHtml(col.id, (side) => (side === 'army' ? l.army : col.garrison), { army: esc(tr(l.name)), garrison: tr('Garrison') }) : scene(col, plan)) + '</div>';
+      html += rowsHtml(col);
     }
-    const nests = nestRows(col);
-    if (nests) html += '<h3>' + tr('Nests') + ' <span class="hint">' + tr('new creatures hatch every week') + '</span></h3>' + nests;
-    html += garrisonHtml(col) + exchangeHtml(col) + incubatorHtml(col);
-    if (rows.later.length) html += '<h3>' + tr('Not yet') + '</h3>' + rows.later.join('');
-    if (col.capital && !G.after) html += '<p class="warn">' + tr('The capital stands in the Warm Shallows: they will vanish in the {cat}. Spread out!', { cat: tr(chapterData().cat.name).toLowerCase() }) + '</p>';
-    const refresh = () => { UI.refresh(); HUD.update(); Render.dirty(); };
-    const actions = {
-      build: (btn) => { const r = build(col, btn.dataset.key); if (r.ok) UI.toast(tr('Built: {b}', { b: bName(btn.dataset.key, r.level) }), 'good'); else UI.toast(Txt.why(r), 'warn'); Save.save(); refresh(); },
-      hire: (btn) => { const r = hire(col, +btn.dataset.tier, +btn.dataset.n, btn.dataset.v || null); if (!r.ok) UI.toast(Txt.why(r), 'warn'); Save.save(); refresh(); },
-      evolve: (btn) => UI.open('evolve', { tier: +btn.dataset.tier, back: { name: 'colony', data: { col } } }),
-      toGarrison: (btn) => { const r = transfer(col, leadersIn(col)[0], 'toGarrison', +btn.dataset.i); if (!r.ok) UI.toast(Txt.why(r), 'warn'); refresh(); },
-      toArmy: (btn) => { const r = transfer(col, leadersIn(col)[0], 'toArmy', +btn.dataset.i); if (!r.ok) UI.toast(Txt.why(r), 'warn'); refresh(); },
+    html += '</div>';
+    const refresh = () => { Save.save(); UI.refresh(); HUD.update(); Render.dirty(); };
+    const here = { name: 'colony', data: { col } };
+    const nestKey = () => { const t = BUILDINGS[card].tier, v = nestUnit(t, nestV[t]).v; return { t, v, k: col.id + ':' + t + ':' + v, max: maxHire(col, t, v) }; };
+    const actions = Object.assign(troopActions(col), {
+      card: (btn) => { Troops.reset(col.id); UI.open('colony', { col, card: btn.dataset.key, back: here }); },
+      town: () => UI.open('colony', { col }),
+      list: () => UI.open('colony', { col, card: 'list', back: here }),
+      col: (btn) => UI.open('colony', { col: colonyById(btn.dataset.id) || capital() }),
+      leaderCard: () => { const l = visitor(col); if (l) UI.open('leader', { l, back: here }); },
+      build: (btn) => { const r = build(col, btn.dataset.key); if (r.ok) UI.toast(tr('Built: {b}', { b: bName(btn.dataset.key, r.level) }), 'good'); else UI.toast(Txt.why(r), 'warn'); refresh(); },
+      hire: (btn) => { const r = hire(col, +btn.dataset.tier, +btn.dataset.n, btn.dataset.v || null, card ? hireTo || undefined : undefined); if (!r.ok) UI.toast(Txt.why(r), 'warn'); refresh(); },
+      hDec: () => { const h = nestKey(); hireN[h.k] = Math.max(0, (hireN[h.k] || 0) - 1); UI.refresh(); },
+      hInc: () => { const h = nestKey(); hireN[h.k] = Math.min(h.max, (hireN[h.k] || 0) + 1); UI.refresh(); },
+      hMax: () => { const h = nestKey(); hireN[h.k] = h.max; UI.refresh(); },
+      hireTo: (btn) => { hireTo = btn.dataset.to === 'garrison' ? 'garrison' : null; UI.refresh(); },
+      nestV: (btn) => { nestV[BUILDINGS[card].tier] = btn.dataset.v; UI.refresh(); },
+      evolve: (btn) => UI.open('evolve', { tier: +btn.dataset.tier, back: card ? { name: 'colony', data: { col, card, back: here } } : here }),
       pick: (btn) => { pick[btn.dataset.side] = btn.dataset.k; UI.refresh(); },
-      trade: (btn) => { const r = trade(col, pick.give, pick.get, +btn.dataset.lots); if (!r.ok) UI.toast(Txt.why(r), 'warn'); Save.save(); refresh(); },
-      leader: () => { const r = hireLeader(col); if (r.ok) UI.toast(tr('{name} hatched: a second Leader.', { name: esc(tr(r.leader.name)) }), 'good'); else UI.toast(Txt.why(r), 'warn'); Save.save(); refresh(); },
+      trade: (btn) => { const r = trade(col, pick.give, pick.get, +btn.dataset.lots); if (!r.ok) UI.toast(Txt.why(r), 'warn'); refresh(); },
+      leader: () => { const r = hireLeader(col); if (r.ok) UI.toast(tr('{name} hatched: a second Leader.', { name: esc(tr(r.leader.name)) }), 'good'); else UI.toast(Txt.why(r), 'warn'); refresh(); },
       endDay: () => Play.endDay(),
-      go: (btn) => go(JSON.parse(btn.dataset.go), { name: 'colony', data: { col } })
-    };
+      go: (btn) => go(JSON.parse(btn.dataset.go), card ? { name: 'colony', data: { col, card, back: here } } : here)
+    });
     return {
-      html, cls: 'wide colonyWin', actions,
+      html, cls: 'townWin' + (col.capital ? '' : ' setWin') + (card ? ' carded' : ''), actions,
       onOpen: (win) => {
-        drawPics(win);
-        if (flashKey) { const row = win.querySelector('[data-row="' + flashKey + '"]'); flashKey = null; if (row) { row.scrollIntoView({ block: 'center' }); row.classList.add('flash'); } }
+        drawPics(win); Troops.draw(win); Troops.wire(win);
+        // the scene's backdrop fills its box
+        const bg = win.querySelector('canvas.sceneBg');
+        if (bg) {
+          const r = bg.parentNode.getBoundingClientRect(), w = Math.max(10, Math.round(r.width)), h = Math.max(10, Math.round(r.height)), d = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+          bg.style.width = w + 'px'; bg.style.height = h + 'px'; bg.width = w * d; bg.height = h * d;
+          const c = bg.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0);
+          Art.townScene(c, w, h, bg.dataset.scene);
+        }
+        // the Nest's slider changes the count and the price in place
+        const hr = win.querySelector('.hireRange');
+        if (hr && card) hr.addEventListener('input', () => {
+          const h = nestKey(), n = +hr.value, { u } = nestUnit(h.t, h.v);
+          hireN[h.k] = n;
+          win.querySelectorAll('[data-hire-n]').forEach((e) => { e.textContent = n; });
+          const c = win.querySelector('[data-hire-cost]'); if (c) c.innerHTML = costHtml(unitCost(u, n));
+          const btn = win.querySelector('[data-act="hire"]'); if (btn) { btn.dataset.n = n; btn.disabled = n < 1; }
+        });
       }
     };
   };
   UI.views.capital = UI.views.colony;
-
-  function settlementView(col) {
-    const p = pic((c, s) => Art.colony(col, c, s / 2, s / 2 + 3, s * 0.95, KINGDOMS[G.kingdom].color), 44);
-    let html = '<div class="cardHead">' + p + '<div><h2>' + tr('Settlement') + '</h2><p class="sub">' + Txt.biome(biomeAt(col.x, col.y)) +
-      (condAt(col.x, col.y) && condAt(col.x, col.y).length ? ' ' + Txt.cond(condAt(col.x, col.y)) : '') + ' · ' + tr('+{n} C a day', { n: SETTLE_C }) + '</p></div></div>';
-    html += settlementTop(col);
-    html += garrisonHtml(col);
-    const rows = buildRows(col);
-    if (rows.ok.length) html += '<h3>' + tr('Build') + ' <span class="hint">' + (col.builtDay === G.day ? tr('built today: the next one tomorrow') : tr('one building a day')) + '</span></h3>' + rows.ok.join('');
-    const nests = nestRows(col);
-    if (nests) html += '<h3>' + tr('Nests') + ' <span class="hint">' + tr('half the growth of the capital') + '</span></h3>' + nests;
-    if (rows.later.length) html += '<h3>' + tr('Not yet') + '</h3>' + rows.later.join('');
-    const refresh = () => { UI.refresh(); HUD.update(); Render.dirty(); };
-    const back = { name: 'colony', data: { col } };
-    const actions = {
-      build: (btn) => { const r = build(col, btn.dataset.key); if (r.ok) UI.toast(tr('Built: {b}', { b: bName(btn.dataset.key, r.level) }), 'good'); else UI.toast(Txt.why(r), 'warn'); Save.save(); refresh(); },
-      hire: (btn) => { const r = hire(col, +btn.dataset.tier, +btn.dataset.n, btn.dataset.v || null); if (!r.ok) UI.toast(Txt.why(r), 'warn'); Save.save(); refresh(); },
-      evolve: (btn) => UI.open('evolve', { tier: +btn.dataset.tier, back }),
-      toGarrison: (btn) => { const r = transfer(col, leadersIn(col)[0], 'toGarrison', +btn.dataset.i); if (!r.ok) UI.toast(Txt.why(r), 'warn'); Save.save(); refresh(); },
-      toArmy: (btn) => { const r = transfer(col, leadersIn(col)[0], 'toArmy', +btn.dataset.i); if (!r.ok) UI.toast(Txt.why(r), 'warn'); Save.save(); refresh(); },
-      go: (btn) => go(JSON.parse(btn.dataset.go), back)
-    };
-    return { html, cls: 'wide colonyWin setWin', actions, onOpen: (win) => drawPics(win) };
-  }
 
   // ── a Go: where the way out of a refusal is; `back` is the window to return to from the assembly screen ──
   function go(g, back) {
@@ -367,8 +498,8 @@ const ColonyUI = (() => {
     else if (g.kind === 'colony') UI.open('colony', { col: colonyById(g.id) || capital() });
     else if (g.kind === 'survival') UI.open('survival');
     else if (g.kind === 'build' || g.kind === 'exchange') {
-      flashKey = g.kind === 'exchange' ? 'exchange' : g.key.startsWith('nest') && capital().b[g.key] ? g.key : 'b-' + g.key;
-      UI.open('colony', { col: capital() });
+      const col = capital(), key = g.kind === 'exchange' ? 'exchange' : g.key;
+      UI.open('colony', { col, card: key, back: { name: 'colony', data: { col } } });
     } else if (g.kind === 'blueprint') UI.open('blueprint', { mol: g.id, back });
     else if (g.kind === 'leader') UI.open('leader', { l: selLeader() });
     else if (g.kind === 'book') UI.open('book', { back });
@@ -377,7 +508,7 @@ const ColonyUI = (() => {
 
   // ── a molecule of life: where it comes from and where it goes ──
   UI.views.molecule = ({ k }) => {
-    const M = STOCK_MOLECULES[k], proc = Object.keys(PROCESSES).filter((p) => PROCESSES[p].makes === k);
+    const proc = Object.keys(PROCESSES).filter((p) => PROCESSES[p].makes === k);
     let html = '<h2>' + Txt.molName(k) + ': ' + fmtNum(G.stock[k]) + '</h2>';
     html += '<p class="lead">' + { sugar: tr('Sugar is energy. Algae make it from light and carbon dioxide.'),
       protein: tr('Protein is the body. Every creature is built from it.'), dna: tr('DNA is the recipe of the body. New genes cost DNA.') }[k] + '</p>';
@@ -401,6 +532,6 @@ const ColonyUI = (() => {
     return { html, actions: { colony: () => UI.open('colony', { col: capital() }) } };
   };
 
-  // best(col): the colony window's best action now (tools/newbie-check.js reads it too)
+  // best(col): the town screen's best action now (tools/newbie-check.js reads it too)
   return { go, goLabel, goBtn, drawPics, best: (col) => best(col || capital(), tonight().plan) };
 })();

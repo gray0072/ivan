@@ -5,7 +5,7 @@
 // Sugar, Protein and DNA (a chip of their own, each molecule its own tap target; DNA only once it can matter: some in
 // the stock, its blueprint known or the Gene Vault built), the planet O₂ with the week's balance so far, the survival
 // counter "Will survive: X of K" (always; a tap opens the list, ui/evolution.js) and the menu. Each chip opens its card; an atom short last night is marked. The tool buttons
-// (bottom-right): the selected Leader with its move points, the Blueprint Book (a dot while a found blueprint can be
+// (bottom-right): the selected Leader with its move points, the Town (the capital's screen from anywhere), the Blueprint Book (a dot while a found blueprint can be
 // assembled), the Atlas of Life (a dot while a new card waits), End day (Result once the chapter is over); the
 // tutorial's next-step line (ui/mentor.js). HUD.update() rewrites them from G.
 // Used by game.js.
@@ -80,6 +80,14 @@ const HUD = (() => {
     c.setTransform(d, 0, 0, d, 0, 0);
     c.clearRect(0, 0, s, s);
     Art.leader(G.kingdom, c, s / 2 + 2, s / 2 + 2, s * 0.95);
+    // the Town button: the capital's dome in the kingdom's colour
+    const tv = $('townIcon');
+    if (!tv) return;
+    tv.width = s * d; tv.height = s * d;
+    const t = tv.getContext('2d');
+    t.setTransform(d, 0, 0, d, 0, 0);
+    t.clearRect(0, 0, s, s);
+    Art.colony({ capital: true }, t, s / 2 - 2, s / 2 + 8, s * 0.78, KINGDOMS[G.kingdom].color);
   }
 
   // a molecule of life is shown once it can matter: Sugar and Protein from the start (hiring), DNA once there is some

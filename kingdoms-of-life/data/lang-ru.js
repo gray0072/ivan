@@ -1102,5 +1102,68 @@ const TEXT_RU = {
 
   // ── session 6d: the start screen's Earth button, a costly victory ──
   "Earth": "Земля", // context: the start screen's button that opens the Earth screen (the planet with the eras), not soil
-  "Victory, but costly: you lose about {n} of {m}.": "Победа, но дорогая: ты потеряешь около {n} из {m}."
+  "Victory, but costly: you lose about {n} of {m}.": "Победа, но дорогая: ты потеряешь около {n} из {m}.",
+
+  // ── session 7a: the colony screen (as HMM3's town), splitting stacks, the path round objects ──
+  "Capital (C)": "Столица (C)", // context: the tool button that opens the capital's screen; C is its key
+  "The path is drawn: tap the colony again to swim in, or tap here to open it now.": "Путь проложен: нажми на колонию ещё раз, чтобы заплыть в неё, или нажми здесь, чтобы открыть её сейчас.",
+  "How many stay": "Сколько останется",
+  "All": "Все",
+  "None": "Никого",
+  "Stays": "Остаётся", // context: the split dialog of a Leader's army: the part that stays in the old stack
+  "Open the colony": "Открыть колонию",
+  "Resources": "Ресурсы",
+  "Centre": "Центр", // context: the middle area of the colony screen: the Colony Centre and the Incubator
+  "idle": "простаивает",
+  "{n} ready": "готово: {n}", // context: creatures waiting in a Nest to be hired
+  "Trade": "Торговать",
+  "{n} Leaders": "Вожаков: {n}",
+  "A Leader": "Вожак",
+  "needs a blueprint": "нужен чертёж",
+  "Centre {n}": "Центр {n}", // context: a building opens with the Colony Centre at this level
+  "not yet": "пока нет",
+  "stays in the colony": "остаётся в колонии",
+  "keeps at least {n}": "не меньше {n}",
+  "visiting": "в гостях", // context: the Leader who stands in the colony now
+  "No Leader": "Нет вожака",
+  "in the colony": "в колонии",
+  "A Leader comes in by swimming onto the colony on the map.": "Вожак заходит в колонию, когда заплывает на неё на карте.",
+  "Bring {name} here": "Привести сюда: {name}",
+  "Colony": "Колония", // context: the back button of a building's card: to the colony screen
+  "Top level.": "Высший уровень.",
+  "Raise to level {n}": "Улучшить до уровня {n}",
+  "Tonight: +{n} {mol}": "Этой ночью: +{n} {mol}",
+  "Makes up to {n} a day; takes {atoms} for each.": "Делает до {n} в день, на каждую единицу берёт {atoms}.",
+  "+{n} a week": "+{n} в неделю",
+  "In the Nest: {n}": "В гнезде: {n}",
+  "How many": "Сколько",
+  "Max": "Макс.",
+  "Hire": "Нанять",
+  "They go to": "Куда",
+  "{name}'s army": "Армия: {name}",
+  "the garrison": "гарнизон",
+  "They go to the garrison: no Leader in the colony.": "Они пойдут в гарнизон: в колонии нет вожака.",
+  "Damage": "Урон",
+  "Shoots: {n} shots": "Стреляет: {n} выстр.",
+  "built": "построено",
+  "A new Leader hatches with no army: hire creatures for it here.": "Новый вожак вылупляется без армии: найми для него существ здесь.",
+  "Your colonies": "Твои колонии",
+  "{name} is there": "Там: {name}",
+  "Colonies: {n}": "Колонии: {n}",
+  "Free slot": "Свободное место",
+  "Tap a stack to move it.": "Нажми на отряд, чтобы переместить его.",
+  "{unit} × {n}: tap where it goes.": "{unit} × {n}: нажми, куда его поставить.",
+  "Split": "Разделить",
+  "{unit} × {n}: nothing to split off.": "{unit} × {n}: отделять нечего.",
+  "New stack": "Новый отряд",
+  "Split: {unit} × {n}": "Разделить: {unit} × {n}",
+  "How many move": "Сколько переместить",
+  "Half": "Половина",
+  "Move {n}": "Переместить {n}",
+  "No free slot: all {n} are taken. Merge two stacks of the same kind first.": "Нет свободного места: заняты все {n}. Сначала объедини два одинаковых отряда.",
+  "Move from 1 to {n} creatures.": "Перемести от 1 до {n} существ.",
+  "Pick another slot.": "Выбери другое место.",
+  "Part of a stack goes to a free slot or onto a stack of the same kind.": "Часть отряда можно поставить на свободное место или к такому же отряду.",
+  "No free slot for {unit}: merge two stacks of the same kind first.": "Нет места для отряда ({unit}): сначала объедини два одинаковых отряда.",
+  "A Leader keeps at least one creature.": "У вожака должно остаться хотя бы одно существо."
 };

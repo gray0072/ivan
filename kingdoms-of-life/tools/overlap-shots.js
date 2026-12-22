@@ -3,8 +3,9 @@
 // Kingdoms of Life — the final UI sweep, a steps file for tools/cdp.js (docs/testing.md; the idea of
 // sky-hub/tools/shots-overlap.js). On the reference phone (873 × 393, Poco X3 Pro in landscape) and two more sizes
 // (740 × 360, a small phone; 1024 × 600, a small tablet), in Russian (the longest texts) and English, it opens every
-// screen: the start, the mentor's hint, the tutorial bar, the map with its HUD, labels and toasts, the capital (top,
-// bottom), a Nest's Evolution, a settlement, the Blueprint Book, the assembly screen (Basic, Advanced), the Leader card,
+// screen: the start, the mentor's hint, the tutorial bar, the map with its HUD, labels and toasts, the town (its
+// scene, the split dialog of its rows, a Nest card, the Build hall, a process building, the Exchange), a Nest's
+// Evolution, a settlement site with part of a stack left, a settlement, the Blueprint Book, the assembly screen (Basic, Advanced), the Leader card,
 // a battle's confirm card (and a costly victory's), the battle field with an attack preview, a battle's result, the week's pop-up, a warning
 // toast over a window, the menu, the atlas and a card, the catastrophe, the result, the Earth screen — and after each
 // measures the boxes of the page and logs a "PROBLEM <size> <lang> <screen>: …" line for
@@ -95,7 +96,7 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
     else log('ERROR measure ' + n + ': ' + list);
     await shot(tag + '-' + n);
   };
-  const scroll = (y) => ev(`(() => { const b = document.querySelector('#win .body'); if (b) b.scrollTop = ${y}; return true; })()`);
+  const scroll = (y) => ev(`(() => { const b = document.querySelector('#win .tCard') || document.querySelector('#win .body'); if (b) b.scrollTop = ${y}; return true; })()`);
   const toRow = (sel) => ev(`(() => { const r = document.querySelector('#win ${sel}'); if (r) r.scrollIntoView({ block: 'center' }); return !!r; })()`);
   const waitFor = async (js, ms) => { for (let t = 0; t < ms; t += 250) { if (await ev0(js) === true) return true; await sleep(250); } log('timeout: ' + js); return false; };
   const nextTo = (id) => `(() => { const n = G.neutrals.find((x) => x.id === '${id}'); const l = selLeader(); l.x = n.x - 1; l.y = n.y; reveal(l.x, l.y, 3); Camera.centerOn(l.x, l.y, true); Render.reset(); HUD.update(); return n.id; })()`;
@@ -131,8 +132,19 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await ev(`UI.toast(Txt.why(canBuild(capital(), 'centre')) + ' ' + tr('No way there yet: explore the map to find a way.'), 'warn'); true`);
       await snap('colony-toast', 250);
       await ev(`document.getElementById('toast').innerHTML = ''; true`);
-      await scroll(4000); await snap('colony-bottom');
-      await toRow('[data-row^="nest1"]'); await snap('colony-nests');
+      // the town's rows: a stack of the Leader picked, then a free garrison slot (the split dialog)
+      await ev(`(() => { document.querySelector('#win [data-act=slot][data-side=army][data-j="0"]').click(); document.querySelector('#win [data-act=slot][data-side=garrison][data-j="0"]').click(); return true; })()`);
+      await snap('colony-split');
+      await ev(`UI.open('colony', { col: capital(), card: 'nest1' }); true`);
+      await snap('colony-nest');
+      await scroll(4000); await snap('colony-nest-bottom');
+      await ev(`UI.open('colony', { col: capital(), card: 'centre' }); true`);
+      await snap('colony-hall');
+      await scroll(4000); await snap('colony-hall-bottom');
+      await ev(`UI.open('colony', { col: capital(), card: 'protein' }); true`);
+      await snap('colony-process');
+      await ev(`UI.open('colony', { col: capital(), card: 'exchange' }); true`);
+      await snap('colony-exchange');
       await ev(`UI.open('evolve', { tier: 1 }); true`);
       await snap('evolve');
       await scroll(4000); await snap('evolve-bottom');
@@ -150,7 +162,9 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await ev(`(() => { UI.closeAll(); const s = objectById('siteCold1'), g = guardOf(s); if (g) G.neutrals.splice(G.neutrals.indexOf(g), 1);
         const l = selLeader(); l.army.push(makeStack('asaphus', 14, 'env')); l.x = s.x; l.y = s.y; reveal(l.x, l.y, 3); Camera.centerOn(l.x, l.y, true); Render.reset(); UI.open('object', { obj: s }); return true; })()`);
       await snap('site');
-      await ev(`(() => { const r = settle(selLeader()); Render.reset(); HUD.update(); UI.open('colony', { col: r.colony || G.colonies[1] }); return true; })()`);
+      await ev(`(() => { const r = document.querySelector('#win .setRange[data-i="2"]'); r.value = 9; r.dispatchEvent(new Event('change')); return true; })()`);
+      await snap('site-part');
+      await ev(`(() => { const r = settle(selLeader(), [{ i: 2, n: 9 }]); Render.reset(); HUD.update(); UI.open('colony', { col: r.colony || G.colonies[1] }); return true; })()`);
       await snap('settlement');
       // ── a battle: the confirm card, the field with an attack preview, the result ──
       await ev(`(() => { UI.closeAll(); for (const s of selLeader().army) s.n = Math.max(s.n, 12); return true; })()`);
