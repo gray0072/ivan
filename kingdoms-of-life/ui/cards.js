@@ -5,7 +5,7 @@
 // Found button), a neutral (a hunter: where it swims tomorrow), a biome (long press), a Leader (its stats with the bonus of its molecules, its army, its
 // artifact molecules: ui/blueprints.js), and the HUD's cards — the catastrophe and what it will do to each biome, the
 // stock of atoms and molecules with the day's income, the planet's oxygen and the week's balance — and the menu (with
-// the science mode and the Blueprint Book). The capital is ui/colony.js; the Blueprint Book ui/blueprints.js; the
+// Sound On / Off, the hints, the mentor, the science mode and the Blueprint Book). The capital is ui/colony.js; the Blueprint Book ui/blueprints.js; the
 // assembly screen ui/assembly.js.
 // Each is a view of UI (ui/windows.js): its picture is drawn by art/ into a small canvas after it opens. Go buttons
 // plan the Leader's path and start the move through Play (game.js). Used by game.js and ui/hud.js.
@@ -410,6 +410,10 @@ const Cards = (() => {
       '<button class="btn" data-act="atlas">📖 ' + tr('Atlas of Life') + '</button></div>' +
       '<div class="twoBtns"><button class="btn" data-act="earth">🌍 ' + tr('Earth screen') + '</button>' +
       '<button class="btn" data-act="toStart">' + tr('Save and go to the start screen') + '</button></div></div>';
+    const snd = Settings.sound();
+    html += '<h3>' + tr('Sound') + '</h3><div class="diffPick sci" role="group">' +
+      '<button data-act="sound" data-v="on" aria-pressed="' + snd + '">' + tr('On') + '</button>' +
+      '<button data-act="sound" data-v="off" aria-pressed="' + !snd + '">' + tr('Off') + '</button></div>';
     html += '<h3>' + tr('Mentor\'s hints') + '</h3><div class="diffPick sci" role="group">' +
       '<button data-act="hints" data-v="on" aria-pressed="' + hints + '">' + tr('On') + '</button>' +
       '<button data-act="hints" data-v="off" aria-pressed="' + !hints + '">' + tr('Off') + '</button></div>';
@@ -424,6 +428,7 @@ const Cards = (() => {
     return { html, cls: 'menuWin', actions: { book: () => UI.open('book', { back: { name: 'menu' } }), atlas: () => UI.open('atlas', { back: { name: 'menu' } }),
       earth: () => UI.open('earth', { back: { name: 'menu' } }), toStart: () => { UI.close(); Play.toStart(); }, sci: (b) => { Settings.set('science', b.dataset.v); UI.refresh(); },
       hints: (b) => { Settings.set('hints', b.dataset.v === 'on'); HUD.update(); UI.refresh(); },
+      sound: (b) => { Settings.setSound(b.dataset.v === 'on'); UI.refresh(); },
       mentor: (b) => { Settings.set('mentor', b.dataset.v || null); if (G && b.dataset.v) G.mentor = b.dataset.v; HUD.update(); UI.refresh(); } } };
   };
 

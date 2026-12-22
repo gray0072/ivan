@@ -4,7 +4,8 @@
 // English and Russian: the start screen, the map at the start, the cards (an object, a neutral, a biome, the
 // catastrophe, the stock, the Leader), the map after a few days of moving; the colony window (at the start, after a
 // few buildings, its bottom scrolled, a refusal for want of Sugar, everything built with O₂ too low for big
-// creatures, the science mode Advanced), the molecule card, the planet O₂ card and the menu; the blueprint pop-up on the
+// creatures, the science mode Advanced), the molecule card, the planet O₂ card and the menu (session 8c: with the Sound
+// switch Off, and the start screen with it Off); the blueprint pop-up on the
 // map, the Blueprint Book (at the start, with every blueprint), the assembly screen (empty, half filled, a wrong
 // piece, Basic and Advanced, finished by a real touch drag, the big molecules built from blocks) and the Leader card
 // with its artifact molecules; the battle (session 4): the confirm card, the field at the start, a swim marked by a
@@ -122,6 +123,12 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
     await snap('card-air-' + lang);
     await ev(`UI.open('menu'); true`);
     await snap('menu-' + lang);
+    // session 8c: the Sound switch Off in the menu and on the start screen (then On again)
+    await ev(`Settings.setSound(false); UI.refresh(); true`);
+    await snap('menu-sound-off-' + lang);
+    await ev(`UI.closeAll(); Play.toStart(); true`);
+    await snap('start-sound-off-' + lang);
+    await ev(`Settings.setSound(true); Play.continueGame(); true`); await sleep(300);
     await ev(`UI.closeAll(); true`);
     await snap('map-hud-' + lang);
   }

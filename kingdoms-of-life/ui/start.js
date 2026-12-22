@@ -1,7 +1,7 @@
 'use strict';
 
 // Kingdoms of Life — the start screen (spec/tech.md › Difficulty, docs/mobile.md): the language switcher at the top
-// (EN · RU · SV, SV greyed until Swedish comes), the title, the choice of a kingdom (Arthropods, Sea Dwellers or Microworld, with their trait), the difficulty
+// (EN · RU · SV, SV greyed until Swedish comes) and the Sound On / Off switch at the top right, the title, the choice of a kingdom (Arthropods, Sea Dwellers or Microworld, with their trait), the difficulty
 // (Easy / Medium / Hard, remembered, with what it means in this chapter), New game and — when a game is saved —
 // Continue, and the Earth screen's button. Space / Enter press the visible start button (Continue when there is one). A new game over a saved one
 // asks first. On a phone the start button turns fullscreen on. Used by game.js (Start.show / hide).
@@ -30,6 +30,10 @@ const Start = (() => {
       Art.unit(baseUnitOf(k, 1), c, s * 0.42, s * 0.6, s * 0.7);
       Art.leader(k, c, s * 0.72, s * 0.36, s * 0.55);
     });
+    // Sound On / Off (kingdomsOfLife.sound; the menu has the same switch)
+    const snd = Settings.sound();
+    $('soundPick').innerHTML = '<span>' + tr('Sound') + '</span><button data-s="on" aria-pressed="' + snd + '">' + tr('On') + '</button>' +
+      '<button data-s="off" aria-pressed="' + !snd + '">' + tr('Off') + '</button>';
     // the difficulty
     $('diffPick').innerHTML = DIFFICULTIES.map((d) => '<button data-d="' + d + '" aria-pressed="' + (d === difficulty) + '">' + trIn('difficulty', d[0].toUpperCase() + d.slice(1)) + '</button>').join('');
     const ch = CHAPTERS[1];
@@ -51,6 +55,10 @@ const Start = (() => {
       const b = e.target.closest('[data-d]');
       if (!b) return;
       difficulty = b.dataset.d; Settings.setDifficulty(difficulty); build();
+    });
+    $('soundPick').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-s]');
+      if (b) { Settings.setSound(b.dataset.s === 'on'); build(); }
     });
     $('newBtn').addEventListener('click', () => {
       enterFullscreen();

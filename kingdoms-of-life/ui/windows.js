@@ -19,6 +19,7 @@
 // back to the colony or the Blueprint Book. A view's onClose runs when its window is closed (not when another window
 // replaces it): the battle result leaves the battle field that way. A button of a pop-up closes the pop-up before its
 // action runs.
+// It emits uiOpen { name, data, refresh }, uiClose and toastShown { kind, key } (ui/sounds.js listens).
 // Used by every ui/ file and game.js.
 
 const UI = (() => {
@@ -58,7 +59,7 @@ const UI = (() => {
     current = { name, data, back: data && data.back, onClose: v.onClose, refresh: () => open(name, data, true) };
     if (v.onOpen) v.onOpen(win);
     if (typeof Mentor !== 'undefined') Mentor.faces(win);
-    GameEvents.emit('uiOpen', { name });
+    GameEvents.emit('uiOpen', { name, data: data || {}, refresh: !!keepScroll });
   }
 
   function close() {
@@ -151,6 +152,7 @@ const UI = (() => {
     el.innerHTML = text + (onTap ? ' <span class="toGo">→</span>' : '');
     if (onTap) el.addEventListener('click', () => { el.remove(); onTap(); });
     box.appendChild(el);
+    GameEvents.emit('toastShown', { kind: kind || '', key: key || null });
     // too many: a routine line (no way to go, not a warning) goes first, else the oldest
     while (box.children.length > TOAST_MAX) {
       const kids = [...box.children];

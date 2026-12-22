@@ -2,7 +2,7 @@
 
 // Kingdoms of Life — the player's settings (copied from sky-hub): the difficulty last picked
 // (kingdomsOfLife.difficulty), the kingdom last picked (kingdomsOfLife.kingdom), the sound on or off
-// (kingdomsOfLife.sound, on by default; comes with the first sounds), the language (core/i18n.js) and the settings
+// (kingdomsOfLife.sound, on by default: core/audio.js reads it, setSound switches its master gain), the language (core/i18n.js) and the settings
 // object (kingdomsOfLife.settings.v1, SETTINGS_DEFAULTS in constants.js: science mode, mentor, hints). Every change is
 // saved at once. Used by ui/start.js and game.js.
 
@@ -23,7 +23,7 @@ const Settings = {
   setKingdom(k) { if (PLAYABLE_KINGDOMS.includes(k)) Store.set(STORE_KEYS.kingdom, k); },
 
   sound() { return Store.get(STORE_KEYS.sound) !== 'off'; },
-  setSound(on) { Store.set(STORE_KEYS.sound, on ? 'on' : 'off'); },
+  setSound(on) { Store.set(STORE_KEYS.sound, on ? 'on' : 'off'); if (typeof AudioEngine !== 'undefined') AudioEngine.setSound(on); },
 
   lang() { return I18N.get(); },
   setLang(l) { I18N.set(l); }

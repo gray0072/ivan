@@ -167,3 +167,12 @@ const CHECKPOINT_WEEKS = 3;             // the starts of weeks kept for "Try aga
 const HINT_READ_MS = 2000;              // a mentor's hint counts as seen after this long on screen (docs/game-ui.md rule 14)
 const TUTORIAL_DAYS = 4;                // the tutorial's next-step line points the way on days 1 to this
 const ATLAS_TOAST_MS = 60;              // new atlas cards opened within this many ms make one toast
+
+// ── sound (session 8c: core/audio.js, ui/sounds.js) ──
+const SOUND_VOL = 0.7;                  // the effects' shared volume under the master gain (1 = full)
+const SOUND_IDLE_MS = 15000;            // no sound this long: the audio context rests (a phone's CPU), the next sound wakes it
+const SOUND_LOG_MAX = 300;              // effects kept in AudioEngine.played (the checks)
+const SOUND_MAX_PER_S = 8;              // at most this many effects start in a second
+const SOUND_GAP_DEFAULT_MS = 120;       // an effect does not start again sooner than this
+const SOUND_GAP_MS = { tap: 60, step: 0, place: 50, bHit: 90, bMove: 150, day: 600, warn: 900, wrong: 250, atlas: 1500 };
+const SOUND_STEP_EVERY = 2;             // a quiet step sound on every Nth step of a Leader on the map

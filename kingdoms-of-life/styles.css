@@ -93,7 +93,11 @@ sub { font-size: 0.72em; line-height: 0; }
   background: radial-gradient(ellipse at 30% 20%, #1f6f8b 0%, #0f3a5a 45%, #08192c 100%);
   padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left));
 }
-.startTop { display: flex; justify-content: flex-start; }
+.startTop { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.soundPick { display: inline-flex; align-items: center; gap: 2px; padding: 0 2px 0 12px; border-radius: 22px; background: rgba(13,27,42,0.85); border: 1px solid rgba(255,255,255,0.08); color: #b9cad8; font-size: 14px; font-weight: 600; }
+.soundPick button { min-height: 40px; min-width: 48px; padding: 0 12px; border-radius: 18px; border: 0; background: none; color: #8fa3b5; font-weight: 600; font-size: 14px; }
+.soundPick button:hover { background: rgba(255,255,255,0.08); color: #e8eef5; }
+.soundPick button[aria-pressed="true"] { background: rgba(255,255,255,0.16); color: #e8eef5; }
 .startMain { max-width: 820px; margin: 0 auto; text-align: center; }
 .startMain h1 { margin: 2px 0 0; font-size: 34px; letter-spacing: 0.02em; text-shadow: 0 2px 8px rgba(0,0,0,0.5); }
 .tagline { margin: 2px 0 10px; color: #cfe3f1; font-size: 15px; }
@@ -676,4 +680,11 @@ button.tWho:hover { background: rgba(255,255,255,0.1); }
   .tool.leader #leaderMp { display: none; }
   .tool.leader .mp { min-width: 34px; }
   .tool.end { padding: 0 12px 0 8px; }
+}
+/* a small phone (740 × 360) with a saved game: the difficulty, New game, Continue and Earth stay on one row */
+@media (max-width: 800px) {
+  .startRow { gap: 6px; }
+  .diffPick button { padding: 0 11px; }
+  .startRow > .btn { padding-left: 14px; padding-right: 14px; }
+  #earthBtn { padding: 10px 12px; gap: 6px; }
 }

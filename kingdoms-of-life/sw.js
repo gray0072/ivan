@@ -16,7 +16,7 @@
 // e.g. "/ivan/lift-logic/offline.<version>": every app on the shared origin keeps its own and
 // deletes only its own old ones.
 
-const VERSION = "8c56c3c82c61";
+const VERSION = "3683889fe7de";
 // Paths relative to this folder; './' is the page itself, ?v=N as the page links them.
 const FILES = [
   "./",
@@ -30,14 +30,15 @@ const FILES = [
   "art/molecules.js?v=1",
   "art/objects.js?v=2",
   "art/units.js?v=2",
-  "constants.js?v=11",
+  "constants.js?v=12",
+  "core/audio.js?v=1",
   "core/cursor.js?v=1",
   "core/events.js?v=1",
   "core/i18n.js?v=2",
   "core/icons.js?v=1",
   "core/input.js?v=1",
   "core/rng.js?v=1",
-  "core/settings.js?v=1",
+  "core/settings.js?v=2",
   "core/storage.js?v=1",
   "core/update.js?v=1",
   "core/utils.js?v=1",
@@ -50,7 +51,7 @@ const FILES = [
   "data/hints.js?v=1",
   "data/icons.js?v=5",
   "data/kingdoms.js?v=3",
-  "data/lang-ru.js?v=14",
+  "data/lang-ru.js?v=15",
   "data/maps/ch1.js?v=5",
   "data/mentors.js?v=1",
   "data/molecules.js?v=3",
@@ -65,7 +66,7 @@ const FILES = [
   "icon.svg?v=1",
   "manifest.webmanifest?v=1",
   "render/adventure.js?v=6",
-  "render/battle.js?v=3",
+  "render/battle.js?v=4",
   "render/camera.js?v=2",
   "sim/army.js?v=3",
   "sim/atlas.js?v=3",
@@ -90,21 +91,22 @@ const FILES = [
   "sim/save.js?v=2",
   "sim/settlement.js?v=2",
   "sim/state.js?v=8",
-  "styles.css?v=14",
-  "ui/assembly.js?v=2",
+  "styles.css?v=16",
+  "ui/assembly.js?v=3",
   "ui/atlas.js?v=5",
   "ui/battle.js?v=8",
   "ui/blueprints.js?v=1",
-  "ui/cards.js?v=10",
+  "ui/cards.js?v=11",
   "ui/colony.js?v=8",
   "ui/evolution.js?v=3",
   "ui/hud.js?v=7",
   "ui/mentor.js?v=2",
   "ui/results.js?v=2",
-  "ui/start.js?v=4",
+  "ui/sounds.js?v=1",
+  "ui/start.js?v=5",
   "ui/text.js?v=5",
   "ui/troops.js?v=1",
-  "ui/windows.js?v=10",
+  "ui/windows.js?v=11",
 ];
 // false for the root gallery: its scope contains every game's folder, which belong to the games'
 // own workers, so it serves only the files in its list.

@@ -16,7 +16,8 @@
 //     and the way on (the building's row in the capital, the Leader card).
 //   - Space / Enter never spend: the view has no default button, so they go back (ui/windows.js). Closing returns to
 //     where the screen was opened from (data.back).
-// The placement in progress stays while the game runs (reopening the same blueprint goes on with it).
+// The placement in progress stays while the game runs (reopening the same blueprint goes on with it). A piece put in
+// emits piecePlaced { mol, ok, n } (ui/sounds.js: a click, or a soft "boo-boop" for a wrong one).
 // Used by ui/blueprints.js, ui/colony.js and game.js.
 
 const Assembly = (() => {
@@ -346,6 +347,7 @@ const Assembly = (() => {
     A.placed[i] = piece;
     const r = placeCheck(A.mol, i, piece, mode());
     if (r.ok) { A.bad = null; A.msg = null; } else { A.bad = i; A.msg = Txt.why(r); }
+    GameEvents.emit('piecePlaced', { mol: A.mol, ok: r.ok, n: 1 });
     changed();
   }
   function changed() {
@@ -363,8 +365,9 @@ const Assembly = (() => {
   function tapPiece(piece) {
     if (A.sel !== piece) { A.sel = piece; A.msg = null; update(); return; }
     const r = asmFill(A.mol, A.placed, piece, mode());
-    if (!r.ok) { A.msg = Txt.why(r); update(); return; }
+    if (!r.ok) { A.msg = Txt.why(r); GameEvents.emit('piecePlaced', { mol: A.mol, ok: false, n: 0 }); update(); return; }
     if (r.slots.length) {
+      GameEvents.emit('piecePlaced', { mol: A.mol, ok: true, n: r.slots.length });
       A.hist.push(A.placed.slice());
       for (const i of r.slots) A.placed[i] = piece;
       A.bad = null; A.msg = null;

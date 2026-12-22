@@ -1034,6 +1034,7 @@ const TEXT_RU = {
 
   // ── session 5b: the mentors and the hints ──
   "Mentor's hints": "Подсказки наставника",
+  "Sound": "Звук",
   "On": "Вкл.",
   "Off": "Выкл.",
   "Mentor": "Наставник",

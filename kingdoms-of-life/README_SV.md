@@ -16,7 +16,7 @@ Ett turordningsbaserat strategispel om hur livet fungerar, i stil med *Heroes of
 
 Du leder ett av tre riken genom jordens första hav, för ungefär 500 miljoner år sedan. Om 42 dagar (56 på Lätt) kommer **nedisningen**: de grunda haven fryser eller torkar ut. Sprid livet till tillräckligt många olika hav före den dagen, så lever ditt rike vidare.
 
-Det här är en **prototyp**: kapitel 1 av 6 går att spela från början till slut, med enkel schematisk grafik och ännu utan ljud. Spelet finns på engelska och ryska: välj språk högst upp på startskärmen. **Svenska kommer senare** — med skolans ord. Under tiden står spelets engelska namn inom parentes nedan, så att du känner igen dem.
+Det här är en **prototyp**: kapitel 1 av 6 går att spela från början till slut, med enkel schematisk grafik och mjuka syntetiska ljud (ännu ingen musik). Spelet finns på engelska och ryska: välj språk högst upp på startskärmen. **Svenska kommer senare** — med skolans ord. Under tiden står spelets engelska namn inom parentes nedan, så att du känner igen dem.
 
 ## Hur man kör
 
@@ -52,6 +52,8 @@ Spelet följer läroplanen **Lgr22** i kemi och biologi för årskurs 4–7: ato
 **Mobil och surfplatta** (liggande): spelet går till helskärm när du trycker på New game eller Continue. Tryck på en ruta för att se vägen och vad den kostar, tryck igen för att simma dit. Tryck på en Ledare, huvudstaden eller ett föremål för dess kort; håll fingret på en ruta för att läsa om den. Dra för att flytta kartan, nyp med två fingrar för att zooma. I strid: tryck på en grön sexhörning för att simma dit och på en fiende för prognosen, tryck igen för att slå. För att bygga en molekyl drar du atomkulorna till sina platser, eller trycker på en kula för att fylla alla dess platser.
 
 **Dator:** musen fungerar som touch, hjulet zoomar och piltangenterna flyttar kartan. **E** avsluta dagen, **H** nästa Ledare, **B** ritningsboken, **A** atlasen, **T** hotkartan, **Esc** tillbaka eller menyn. I strid: **W** vänta, **D** försvara, **I** en instinkt, **Q** autostrid. I ett fönster trycker Mellanslag eller Enter på den säkra knappen.
+
+**Ljud:** reglaget **Ljud På / Av** sitter uppe till höger på startskärmen och i menyn; valet sparas.
 
 ## Svårighetsgrad
 

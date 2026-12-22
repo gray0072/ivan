@@ -13,7 +13,8 @@
 // enemies it can shoot get an aim (a ring with four ticks, the shot's penalty "×0.5" beside it) and those a melee stack
 // can reach a red ring with a claw badge; an attack being chosen draws an arrow into the target on every hex it can
 // strike from, the chosen one bright, the others dim (ui/battle.js: a tap on an arrow switches the side). Used by
-// ui/battle.js (layout, hit test, busy) and game.js.
+// ui/battle.js (layout, hit test, busy) and game.js. An animation that starts emits battleAnim (ui/sounds.js plays its
+// sound then).
 
 const BattleRender = (() => {
   let B = null;                       // the battle shown (G.battle, or the finished one under the result window)
@@ -67,6 +68,7 @@ const BattleRender = (() => {
   }
   // the moment an animation starts: its rising text
   function started(a) {
+    GameEvents.emit('battleAnim', a);   // ui/sounds.js: the sound of what starts to play
     if (a.kind === 'hit') {
       const t = stackById(B, a.t);
       if (!t) return;
