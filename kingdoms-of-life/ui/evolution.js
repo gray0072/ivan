@@ -156,6 +156,8 @@ const EvoUI = (() => {
     if (out.week === HUNTER_START_WEEK && G.neutrals.some((n) => n.hunter)) html += '<p class="warn">' + tr('Hunters came out! Each night they swim towards your sources and settlements: their way is drawn on the map.') + '</p>' + Mentor.inline('firstHunter');
     html += '<p>' + tr('Neutrals grew stronger.') + (out.breath && out.breath.breath < 0 ? ' ' + tr('Breathing took {n} % of the planet\'s oxygen this week.', { n: fmtDec(-out.breath.breath, 2) }) : '') + '</p>';
     if (m) { const ml = Mentor.inline('firstMutation'); html += ml || '<p class="fact">' + tr('In nature nobody chooses genes: they change by chance, and the environment decides who survives.') + '</p>'; }
+    // the mentor's quest and question of the week (ui/quests.js, session 9d)
+    if (typeof QuestUI !== 'undefined') { const qw = QuestUI.weekHtml(out, acts); html += qw.html; btns += qw.btns; }
     UI.queue({ html, btns, actions: acts });
   }
 

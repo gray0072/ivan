@@ -244,6 +244,14 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       // ── the week's pop-up (the mutation, the hunters), the menu, the atlas ──
       await ev(`(() => { UI.closeAll(); for (const id of ['srcLime', 'srcUp']) objectById(id).owner = 'player'; Cheats.nextWeek(); HUD.update(); Render.reset(); return true; })()`);
       await snap('week', 600);
+      // session 9d: the mentor's quest of the week and the question of the week (asked, then answered wrong)
+      await ev(`(() => { UI.closeAll(); if (!G.quest) G.quest = { week: weekOf(G.day), kind: 'snow', target: null, name: null, n: 2, have: 0, done: false, reward: { sugar: 6 } };
+        G.atlas.photosynthesis = 1; G.quiz = { week: weekOf(G.day), id: 'photo1', ans: null }; HUD.update(); UI.open('quest'); return true; })()`);
+      await snap('quest');
+      await ev(`UI.open('quiz'); true`);
+      await snap('quiz');
+      await ev(`(() => { const i = quizChoices('photo1').findIndex((c) => !c.right); document.querySelector('#win [data-act=ans][data-i="' + i + '"]').click(); return true; })()`);
+      await snap('quiz-wrong');
       await ev(`UI.closeAll(); UI.open('menu'); true`);
       await snap('menu');
       await scroll(4000); await snap('menu-bottom');

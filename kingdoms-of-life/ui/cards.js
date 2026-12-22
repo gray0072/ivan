@@ -346,6 +346,7 @@ const Cards = (() => {
     html += line(tr('To pass the chapter, life must survive in {k} biomes: start settlements there with creatures that can live in them.', { k: K }), 'lead');
     html += '<div class="decide"><button class="btn primary" data-act="surv">' + tr('Will survive: {n} of {k} biomes', { n: sc.will, k: sc.needed }) + ' →</button>' +
       '<button class="btn" data-act="await">⏩ ' + tr('Await the {cat}', { cat: tr(cat.name).toLowerCase() }) + '</button></div>';
+    if (typeof QuestUI !== 'undefined') html += QuestUI.threatLine();
     if (threatOf(capB) === 'red') html += line(tr('Your capital stands in the {biome}: it will die with it. Life goes on only in settlements in biomes that stay.', { biome: Txt.biome(capB) }), 'warn');
     html += '<ul class="threat">';
     for (const id in cat.changes) {

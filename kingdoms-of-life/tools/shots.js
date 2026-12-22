@@ -498,6 +498,31 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
     await snap('s8-atlas-' + lang);
     await ev(`UI.closeAll(); true`);
   }
+  // ── session 9d (`q9-*`): the mentor's quest of the week in the week's pop-up, the HUD chip, its card, the question of
+  // the week (asked, a right answer, a wrong one), a quest done (the toast) and its line in the threat card ──
+  for (const lang of ['en', 'ru', 'sv']) {
+    await ev(`Play.newGame('arthropods', 'medium'); I18N.set('${lang}'); true`);
+    await sleep(300);
+    await ev(`(() => { UI.closeAll(); objectById('srcLime').owner = 'player'; Cheats.nextWeek(); HUD.update(); Render.reset(); return true; })()`);
+    await snap('q9-week-' + lang);
+    await ev(`UI.closeAll(); true`);
+    await snap('q9-chip-' + lang);
+    await ev(`UI.open('quest'); true`);
+    await snap('q9-quest-' + lang);
+    await ev(`(() => { G.atlas.photosynthesis = 1; G.quiz = { week: weekOf(G.day), id: 'photo1', ans: null }; UI.open('quiz'); return true; })()`);
+    await snap('q9-quiz-' + lang);
+    await ev(`(() => { const i = quizChoices('photo1').findIndex((c) => c.right); document.querySelector('#win [data-act=ans][data-i="' + i + '"]').click(); return true; })()`);
+    await snap('q9-quiz-right-' + lang);
+    await ev(`(() => { G.atlas['a:C'] = 1; G.quiz = { week: weekOf(G.day), id: 'carbon1', ans: null }; UI.open('quiz'); const i = quizChoices('carbon1').findIndex((c) => !c.right);
+      document.querySelector('#win [data-act=ans][data-i="' + i + '"]').click(); return true; })()`);
+    await snap('q9-quiz-wrong-' + lang);
+    await ev(`(() => { UI.closeAll(); G.quest = { week: weekOf(G.day), kind: 'build', target: null, name: null, n: 1, have: 0, done: false, reward: { sugar: 5 } }; G.stock.sugar += 50; G.stock.C += 100;
+      const col = capital(); for (const k of Object.keys(BUILDINGS)) if (canBuild(col, k).ok) { build(col, k); break; } HUD.update(); return G.quest.done; })()`);
+    await snap('q9-done-' + lang);
+    await ev(`UI.open('threat'); true`);
+    await snap('q9-threat-' + lang);
+    await ev(`UI.closeAll(); true`);
+  }
   await ev(`Settings.set('hints', true); true`);
 
   // session 9a (s9-*): the goal line past the Protein Factory (the evolve step, the Capital button glowing), the Nest

@@ -693,6 +693,16 @@ button.tWho:hover { background: rgba(255,255,255,0.1); }
   #earthBtn { padding: 10px 12px; gap: 6px; }
 }
 
+/* the mentor's quest and question of the week (session 9d, ui/quests.js) */
+.chip.quest { position: relative; gap: 4px; }
+.chip.quest.done b { color: #8ee69f; }
+.chip.quest .qDot { position: absolute; top: 3px; right: 3px; width: 10px; height: 10px; border-radius: 5px; background: #ffd54a; box-shadow: 0 0 0 2px rgba(9,22,36,0.9); }
+.quizList { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
+.quizAns { min-height: 40px; padding-top: 4px; padding-bottom: 4px; text-align: left; justify-content: flex-start; white-space: normal; }
+.quizAns.right { background: rgba(47,163,107,0.35); border-color: #8ee69f; opacity: 1; }
+.quizAns.wrong { background: rgba(160,50,40,0.45); border-color: #ff8a65; opacity: 1; }
+.quizAns.dim { opacity: 0.55; }
+.questLine { margin: 6px 0; padding: 6px 10px; border-radius: 10px; background: rgba(255,213,74,0.08); border: 1px solid rgba(255,213,74,0.3); }
 /* ── session 9c: the catastrophe on the map, the celebration of a win, the gentle loss, the teaser of chapter 2 ── */
 #catShow { position: fixed; inset: 0; z-index: 40; cursor: pointer; touch-action: none; }
 .csBanner { position: absolute; bottom: calc(max(4px, env(safe-area-inset-bottom)) + 8px); left: 12px; right: 12px; margin: 0 auto; width: fit-content; max-width: calc(100vw - 24px);

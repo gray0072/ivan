@@ -1,0 +1,175 @@
+'use strict';
+
+// Kingdoms of Life — the mentor's quest of the week and the question of the week (session 9d, spec/learning.md › Quest
+// and question of the week; HMM3's Seer's Hut). At the start of each week from week 2 (`weekStart`) the mentor gives one
+// quest (data/quests.js QUEST_KINDS) the player can do this week: the kinds are tried in an order turned by the week
+// (the last week's kind goes last), and the first one that is reachable now is taken — a free source or Marine Snow a
+// path reaches within QUEST_DAYS days, a guard of a source the battle estimate says is a sure win, creatures the stock
+// can pay for, a blueprint that can be assembled, a variant that can be opened, a site in a biome that stays where the army can live, a building
+// that can be built. G.quest = { week, kind, target, name, n, have, done, reward }; the events count it on
+// (`captured`, `battleEnd` / `fled` / `joined`, `visited` snow, `hired`, `dwellingHired`, `assembled`, `evolved`, `settled`, `built`); at n
+// the reward goes to the stock (or the first Leader's experience) and `questDone` is emitted. A quest not done is gone
+// at the next week's start, with no penalty; none is offered when the catastrophe is a day away, and a place must be
+// reached before it.
+// The question: G.quiz = { week, id, ans } — a question of data/quests.js QUIZ whose Atlas card is open and that was not
+// answered right before (G.quizDone); answerQuiz(i) → { ok, right, reward } (a right answer: QUIZ_REWARD; a wrong one:
+// nothing lost). The choices' order and the picks come from hashes of the seed, never from G.rng, so the game's
+// randomness (and the bot's balance) does not move. No DOM: emits `questOffered`, `questDone`, `quizAnswered`.
+// Used by ui/quests.js and the tools (quests-check, bot).
+
+const QUEST_DAYS = 4;          // a place in a quest is at most this many days of moves away
+const QUEST_ORDER = ['capture', 'snow', 'hire', 'assemble', 'guard', 'evolve', 'settle', 'build'];
+
+// DNA as a reward only once it matters (as the HUD shows it); else the kind's other reward
+function dnaMatters() { return G.stock.dna > 0 || G.bp.known.includes('nucleotide') || G.colonies.some((c) => c.b.genes); }
+function questReward(kind) {
+  const K = QUEST_KINDS[kind];
+  return deepCopy(K.reward.dna && !dnaMatters() && K.alt ? K.alt : K.reward);
+}
+
+// days of moves from the nearest Leader to (x, y), or Infinity
+function questDays(x, y) {
+  let best = Infinity;
+  for (const l of G.leaders) {
+    if (l.x === x && l.y === y) return 0;
+    const p = findPath(l, x, y);
+    if (p && p.days < best) best = p.days;
+  }
+  return best;
+}
+const sureWin = (n) => G.leaders.some((l) => { const e = battleEstimate(l, n); return e.wins === e.runs; });
+// at most QUEST_DAYS days away, and the place reached before the catastrophe
+const questReach = () => Math.min(QUEST_DAYS, daysLeft() - 1);
+const nearest = (list) => list.map((o) => ({ o, d: questDays(o.x, o.y) })).filter((e) => e.d <= questReach()).sort((a, b) => a.d - b.d);
+
+// a kind's quest if the player can do it this week, else null → { kind, target, name, n }
+const QUEST_TRY = {
+  capture() {
+    const e = nearest(G.objects.filter((o) => o.t === 'source' && o.owner !== 'player' && !guardOf(o)))[0];
+    return e ? { target: e.o.id, name: e.o.name, n: 1 } : null;
+  },
+  snow() {
+    const list = nearest(G.objects.filter((o) => o.t === 'snow'));
+    return list.length ? { n: Math.min(2, list.length) } : null;
+  },
+  guard() {
+    for (const o of G.objects.filter((s) => s.t === 'source' && s.owner !== 'player')) {
+      const g = guardOf(o);
+      if (!g || g.boss || !g.active || questDays(g.x, g.y) > questReach() || !sureWin(g)) continue;
+      return { target: g.id, name: o.name, n: 1 };
+    }
+    return null;
+  },
+  hire() {
+    const col = capital();
+    let best = 0;
+    for (let t = 1; t <= 5; t++) if (col.b['nest' + t]) best = Math.max(best, maxHire(col, t, null));
+    return best >= 3 ? { n: Math.min(10, Math.max(3, Math.floor(best * 0.7))) } : null;
+  },
+  assemble() { return G.bp.known.some((id) => canAssemble(id).ok) ? { n: 1 } : null; },
+  evolve() {
+    for (let t = 1; t <= 5; t++) for (const k of EVO_KINDS) if (canEvolve(t, k).ok) return { n: 1 };
+    return null;
+  },
+  settle() {
+    if (G.stock.sugar < SETTLE_SUGAR) return null;
+    // only a biome that stays after the catastrophe (a settlement in a red one dies with it), and enough settlers that
+    // can live there (SETTLE_MIN; the Leader keeps at least one creature: part of a stack stays with it when all could
+    // stay, as the settlement window allows), with twice the creatures the guard's battle is likely to cost on top (a real battle can cost more than the estimate)
+    const enough = (o) => {
+      const g = guardOf(o), cond = condAt(o.x, o.y);
+      if (g && !sureWin(g)) return false;
+      return G.leaders.some((l) => {
+        const live = l.army.filter((s) => canLive(s, cond));
+        let n = live.reduce((a, s) => a + s.n, 0);
+        if (live.length && live.length === l.army.length) n -= 1;
+        return n >= SETTLE_MIN + (g ? 2 * battleEstimate(l, g).lossN + 1 : 0);
+      });
+    };
+    const sites = G.objects.filter((o) => o.t === 'site' && !colonyAt(o.x, o.y) && threatOf(biomeAt(o.x, o.y)) !== 'red' && enough(o));
+    return nearest(sites).length ? { n: 1 } : null;
+  },
+  build() {
+    const col = capital();
+    return Object.keys(BUILDINGS).some((k) => canBuild(col, k).ok) ? { n: 1 } : null;
+  }
+};
+
+// the quest of this week: the first kind the player can do, in the order turned by the week
+function pickQuest(week) {
+  const last = G.quest && G.quest.kind;
+  const turn = ((week - 2) * 3) % QUEST_ORDER.length;
+  const order = QUEST_ORDER.slice(turn).concat(QUEST_ORDER.slice(0, turn)).filter((k) => k !== last);
+  if (last) order.push(last);
+  for (const kind of order) {
+    const q = QUEST_TRY[kind]();
+    if (q) return Object.assign({ week, kind, target: null, name: null, have: 0, done: false, reward: questReward(kind) }, q);
+  }
+  return null;
+}
+
+// the question of the week: an open card's question not answered right yet, picked by a hash of the seed and the week
+function pickQuiz(week) {
+  const done = G.quizDone || [];
+  const ids = Object.keys(QUIZ).filter((id) => G.atlas[QUIZ[id].card] && !done.includes(id));
+  if (!ids.length) return null;
+  return { week, id: ids[hashString(G.seed + ':' + week) % ids.length], ans: null };
+}
+
+// the three answers in a fixed order for the game: [{ text, right }]
+function quizChoices(id) {
+  const Q = QUIZ[id], list = [{ text: Q.right, right: true }].concat(Q.wrong.map((t) => ({ text: t, right: false })));
+  const turn = hashString(G.seed + ':' + id) % 3;
+  return list.slice(turn).concat(list.slice(0, turn));
+}
+
+function giveReward(r) {
+  for (const k in r) {
+    if (k === 'exp') { const l = G.leaders[0]; if (l) gainExp(l, r[k]); } else G.stock[k] = (G.stock[k] || 0) + r[k];
+  }
+}
+
+// answers the question of the week with choice i → { ok, right, reward } or a refusal
+function answerQuiz(i) {
+  const z = G.quiz;
+  if (!z || z.ans !== null) return refuse('No question this week.');
+  const ch = quizChoices(z.id)[i];
+  if (!ch) return refuse('No such answer.');
+  z.ans = i;
+  const right = ch.right, reward = right ? deepCopy(dnaMatters() ? QUIZ_REWARD : QUIZ_ALT) : null;
+  if (right) { giveReward(reward); (G.quizDone = G.quizDone || []).push(z.id); }
+  z.right = right;
+  GameEvents.emit('quizAnswered', { id: z.id, right, reward });
+  return { ok: true, right, reward };
+}
+
+// counts the quest on
+function questCount(kind, n, target) {
+  const q = G && G.quest;
+  if (!q || q.done || q.kind !== kind || (q.target && target !== q.target)) return;
+  q.have = Math.min(q.n, q.have + (n || 1));
+  if (q.have < q.n) return;
+  q.done = true;
+  giveReward(q.reward);
+  GameEvents.emit('questDone', { quest: q });
+}
+
+GameEvents.on('weekStart', (out) => {
+  if (!G || G.result || out.week < 2) return;
+  // no quest in the catastrophe's last days (nothing is offered that cannot be done before it)
+  G.quest = daysLeft() >= 2 ? pickQuest(out.week) : null;
+  G.quiz = pickQuiz(out.week);
+  if (G.quest) GameEvents.emit('questOffered', { quest: G.quest });
+});
+GameEvents.on('captured', ({ obj }) => questCount('capture', 1, obj.id));
+GameEvents.on('battleEnd', ({ result, won }) => { if (won && result) questCount('guard', 1, result.neutral); });
+// a guard that swims away from a much stronger army, or joins it, is beaten too
+GameEvents.on('fled', ({ neutral }) => { if (neutral) questCount('guard', 1, neutral.id); });
+GameEvents.on('joined', ({ neutral }) => { if (neutral) questCount('guard', 1, neutral.id); });
+GameEvents.on('visited', ({ res }) => { if (res && res.kind === 'snow') questCount('snow', 1); });
+GameEvents.on('hired', ({ n }) => questCount('hire', n));
+GameEvents.on('dwellingHired', ({ n }) => questCount('hire', n));
+GameEvents.on('assembled', () => questCount('assemble', 1));
+GameEvents.on('evolved', () => questCount('evolve', 1));
+GameEvents.on('settled', () => questCount('settle', 1));
+GameEvents.on('built', ({ colony }) => { if (colony && colony.capital) questCount('build', 1); });

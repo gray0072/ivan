@@ -404,7 +404,7 @@ GameEvents.on('settlementLost', ({ why }) => {
     if (m) { UI.open('molecule', { k: m.dataset.mol }); return; }
     const b = e.target.closest('.chip');
     if (!b) return;
-    const view = { cDay: 'threat', cCat: 'threat', cSurv: 'survival', cStock: 'stock', cMol: 'stock', cO2: 'air' }[b.id];
+    const view = { cDay: 'threat', cCat: 'threat', cSurv: 'survival', cQuest: 'quest', cStock: 'stock', cMol: 'stock', cO2: 'air' }[b.id];
     if (view) UI.open(view);
   });
   $('menuBtn').addEventListener('click', () => UI.open('menu'));

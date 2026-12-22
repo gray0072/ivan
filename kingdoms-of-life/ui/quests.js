@@ -1,0 +1,121 @@
+'use strict';
+
+// Kingdoms of Life — the mentor's quest of the week and the question of the week on screen (session 9d, spec/learning.md
+// › Quest and question of the week; sim/quests.js). QuestUI.chip(): the HUD chip (the quest's icon and its count, ✓ once
+// done; a dot while the question waits); UI.views.quest: the mentor's card — the quest, its count and reward, a Go
+// button to the place when it has one, and the question's button; UI.views.quiz: the question with its three answers
+// (each a 40 px button; a right one gives the reward and the card's fact, a wrong one the right answer and the card's
+// link — nothing is lost; Later closes it, the default button, so Space / Enter never answers);
+// QuestUI.weekHtml(out, acts): the quest's lines in the week's pop-up (ui/evolution.js) with its button;
+// QuestUI.threatLine(): its line in the catastrophe's card (ui/cards.js). A done quest shows a toast.
+// Used by ui/hud.js, ui/evolution.js, ui/cards.js and game.js.
+
+const QuestUI = (() => {
+  // the quest's text: "Gather 2 Marine Snow"
+  function text(q) { return tr(QUEST_KINDS[q.kind].text, { n: q.n, name: q.name ? tr(q.name) : '' }); }
+  // a reward as plain words and icons (a toast lays out its spans in a row): "6 🍬", "60 experience"
+  function rewardText(r) {
+    return Object.keys(r).map((k) => k === 'exp' ? tr('{n} experience', { n: r[k] }) : r[k] + '\u00A0' + Txt.molIcon(k)).join(', ');
+  }
+  const thisWeek = (x) => x && x.week === weekOf(G.day);
+  const quest = () => (G && thisWeek(G.quest) ? G.quest : null);
+  const quiz = () => (G && thisWeek(G.quiz) ? G.quiz : null);
+  const quizWaits = () => { const z = quiz(); return !!(z && z.ans === null); };
+
+  // the HUD chip: the quest's icon and count; a dot while the question waits
+  function chip() {
+    const q = quest();
+    if (!q && !quizWaits()) return '';
+    const inner = q ? '<span class="ico">' + QUEST_KINDS[q.kind].icon + '</span><b>' + (q.done ? '✓' : q.have + '/' + q.n) + '</b>' : '<span class="ico">📖</span>';
+    return '<button class="chip quest' + (q && q.done ? ' done' : '') + '" id="cQuest" title="' + esc(tr('Quest of the week')) + '">' + inner +
+      (quizWaits() ? '<span class="qDot"></span>' : '') + '</button>';
+  }
+
+  // where the quest's place is: its source or guard, or the nearest Marine Snow → { x, y }
+  function placeOf(q) {
+    if (q.target) return G.objects.find((o) => o.id === q.target) || G.neutrals.find((n) => n.id === q.target) || null;
+    if (q.kind === 'snow') return G.objects.filter((o) => o.t === 'snow').sort((a, b) => questDays(a.x, a.y) - questDays(b.x, b.y))[0] || null;
+    return null;
+  }
+  // the way to do it (ui/colony.js ColonyUI.go): the path to the tile, or the screen it is done on
+  function goOf(q) {
+    const p = placeOf(q);
+    if (p) return { kind: 'tile', x: p.x, y: p.y };
+    return { hire: { kind: 'colony' }, build: { kind: 'colony' }, evolve: { kind: 'colony' }, assemble: { kind: 'book' }, settle: { kind: 'survival' } }[q.kind] || null;
+  }
+
+  function questBlock(q) {
+    let html = '<p class="lead"><b>' + QUEST_KINDS[q.kind].icon + ' ' + esc(text(q)) + '</b></p>';
+    html += '<p>' + (q.done ? '<span class="ok">✓ ' + tr('Done! You got {reward}.', { reward: rewardText(q.reward) }) + '</span>'
+      : tr('Done: {have} of {n}.', { have: q.have, n: q.n }) + ' ' + tr('Reward: {reward}.', { reward: rewardText(q.reward) })) + '</p>';
+    if (!q.done) html += '<p class="fact">' + tr('Until the end of the week. If you do not make it, nothing is lost.') + '</p>';
+    return html;
+  }
+
+  UI.views.quest = () => {
+    const q = quest(), z = quiz(), go = q && !q.done ? goOf(q) : null;
+    let html = '<h2>' + tr('Quest of the week') + '</h2>';
+    html += '<div class="mentorLine">' + Mentor.bubble(q ? questBlock(q) : '<p>' + tr('No quest this week.') + '</p>', 40) + '</div>';
+    let btns = '';
+    if (go) btns += '<button class="btn primary" data-act="go">' + tr('Go') + ' →</button>';
+    if (z && z.ans === null) btns += '<button class="btn" data-act="quiz">📖 ' + tr('Question of the week') + '</button>';
+    else if (z) html += '<p class="fact">' + (z.right ? tr('You answered the question of the week right.') : tr('A new question comes next week.')) + '</p>';
+    btns += '<button class="btn" data-act="close" data-default>' + tr('OK') + '</button>';
+    html += '<div class="decide">' + btns + '</div>';
+    return { html, actions: { go: () => ColonyUI.go(go), quiz: () => UI.open('quiz', { back: { name: 'quest', data: {} } }) } };
+  };
+
+  UI.views.quiz = (data) => {
+    const z = quiz();
+    if (!z) return { html: '<p>' + tr('No question this week.') + '</p>' };
+    const Q = QUIZ[z.id], ch = quizChoices(z.id), card = Q.card;
+    let html = '<h2>📖 ' + tr('Question of the week') + '</h2><p class="lead"><b>' + esc(tr(Q.q)) + '</b></p><div class="quizList">';
+    ch.forEach((c, i) => {
+      const cls = z.ans === null ? '' : c.right ? ' right' : i === z.ans ? ' wrong' : ' dim';
+      html += '<button class="btn quizAns' + cls + '" data-act="ans" data-i="' + i + '"' + (z.ans === null ? '' : ' disabled') + '>' + esc(tr(c.text)) + '</button>';
+    });
+    html += '</div>';
+    let btns = '';
+    if (z.ans === null) {
+      html += '<p class="fact">' + tr('The answer is in the Atlas of Life. A wrong answer costs nothing.') + '</p>';
+      btns = '<button class="btn" data-act="close" data-default>' + tr('Later') + '</button>';
+    } else {
+      const fact = '<p class="fact learn">' + esc(tr(ATLAS[card].fact)) + '</p>';
+      if (z.right) html += '<p class="ok"><b>✓ ' + tr('Right! You got {reward}.', { reward: rewardText(data.reward || (dnaMatters() ? QUIZ_REWARD : QUIZ_ALT)) }) + '</b></p>' + fact;
+      else html += '<p><b>' + tr('Not quite. The right answer: {a}.', { a: esc(tr(Q.right)) }) + '</b></p>' + fact;
+      if (!z.right) btns += '<button class="btn" data-act="card">📖 ' + tr('Open the card') + '</button>';
+      btns += '<button class="btn primary" data-act="close" data-default>' + tr('OK') + '</button>';
+    }
+    html += '<div class="decide">' + btns + '</div>';
+    return { html, actions: {
+      ans: (b) => { const r = answerQuiz(+b.dataset.i); if (r.ok) { Save.save(); HUD.update(); UI.open('quiz', Object.assign({}, data, { reward: r.reward })); } },
+      card: () => UI.open('atlasCard', { id: card })
+    } };
+  };
+
+  // the week's pop-up: the quest and the question
+  function weekHtml(out, acts) {
+    const q = quest();
+    if (!q && !quizWaits()) return { html: '', btns: '' };
+    let html = '';
+    if (q) html += '<p><b>' + QUEST_KINDS[q.kind].icon + ' ' + tr('Quest of the week: {q}.', { q: esc(text(q)) }) + '</b> ' + tr('Reward: {reward}.', { reward: rewardText(q.reward) }) + '</p>';
+    if (quizWaits()) html += '<p>📖 ' + tr('And a question of the week from your Atlas of Life.') + '</p>';
+    acts.quest = () => UI.open('quest');
+    return { html, btns: '<button class="btn" data-act="quest">' + (q ? QUEST_KINDS[q.kind].icon : '📖') + ' ' + tr('Quest of the week') + '</button>' };
+  }
+
+  // the catastrophe's card: one line
+  function threatLine() {
+    const q = quest();
+    if (!q) return '';
+    return '<p class="questLine">' + QUEST_KINDS[q.kind].icon + ' ' + tr('Quest of the week: {q}.', { q: esc(text(q)) }) + ' ' +
+      (q.done ? '<span class="ok">✓</span>' : tr('Done: {have} of {n}.', { have: q.have, n: q.n })) + '</p>';
+  }
+
+  GameEvents.on('questDone', ({ quest: q }) => {
+    if (typeof document === 'undefined') return;
+    UI.toast('✓ ' + tr('Quest done: {q}. You got {reward}.', { q: esc(text(q)), reward: rewardText(q.reward) }), 'good', () => UI.open('quest'), 'quest');
+  });
+
+  return { chip, weekHtml, threatLine, text };
+})();

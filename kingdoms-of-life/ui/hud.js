@@ -35,6 +35,9 @@ const HUD = (() => {
       tr('{cat} in {n} days', { cat: tr(ch.cat.name), n: left }), 'cat' + (left <= CAT_WARN_DAYS[0] ? ' warn' : '')));
     const sc = survivalCount();
     parts.push(chip('cSurv', '<small>' + tr('Will survive') + '</small><b>' + sc.will + '/' + sc.needed + '</b>', tr('Will survive: {n} of {k} biomes', { n: sc.will, k: sc.needed }), 'surv' + (sc.will < sc.needed ? ' short' : ' done')));
+    // the mentor's quest of the week (ui/quests.js, session 9d)
+    const qc = typeof QuestUI !== 'undefined' ? QuestUI.chip() : '';
+    if (qc) parts.push(qc);
     // atoms short last night are marked; a molecule is its own tap target (its card: where it comes from and goes)
     const short = new Set(G.lastDay ? G.lastDay.short.flatMap((x) => x.atoms) : []);
     let stock = STOCK_ATOMS.map((a) => '<span class="st' + (short.has(a) ? ' short' : '') + '">' + Txt.atom(a) + '<b>' + fmtNum(G.stock[a]) + '</b></span>').join('');

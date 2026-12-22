@@ -79,6 +79,25 @@ At the start of a new game one of four mentors is chosen at random; it can be ch
 | Dr. Mira Micro | доктор Мира Микро | microbiologist | cells, bacteria, viruses |
 | Dr. Leo Lava | доктор Лео Лава | geologist | volcanoes, climate, catastrophes |
 
+## Quest and question of the week
+
+*Session 9d (HMM3's Seer's Hut).* From week 2, at the start of each week (the week's pop-up), the mentor gives one quest the player can do this week, with a small reward (`data/quests.js` `QUEST_KINDS`, `sim/quests.js`):
+
+| Quest | Offered when | Reward |
+|---|---|---|
+| Capture the {source} | a free source with no guard, a path of at most 4 days | 60 experience |
+| Gather {n} Marine Snow (n ≤ 2) | Marine Snow within 4 days | 6 Sugar |
+| Beat the guard of the {source} | the battle estimate wins every run, within 4 days | 80 experience |
+| Hire {n} creatures in the Nests (3–10) | 70 % of what the best Nest and the stock allow now | 6 Sugar |
+| Assemble a molecule from a blueprint | a known blueprint can be assembled now | 2 DNA (8 Sugar before DNA matters) |
+| Open a variant in a Nest's Evolution | a variant can be opened now | 2 DNA (8 Sugar) |
+| Start a settlement | a free site in a biome that stays, within 4 days, Sugar for it, at least 8 settlers that can live there besides one creature the Leader keeps (and twice the guard's likely losses on top) | 8 Sugar |
+| Build or upgrade a building in the capital | something can be built now | 5 Sugar |
+
+Places are counted in days of moves from the nearest Leader and must be reached before the catastrophe. The kinds are tried in an order turned by the week (the last week's kind goes last); the first one possible now is taken. A quest not done is gone at the next week, with no penalty; a guard that swims away or joins the army counts as beaten; no quest is offered when the catastrophe is a day away, and a place must be reached before it. It shows as a HUD chip (its icon and count, ✓ when done; a tap opens the mentor's card with a Go button to the place), a line in the week's pop-up and in the catastrophe's card, and a toast when done. `tools/quests-check.js` plays the decent bot and, at every quest offered, a doer finishes just that quest within its week.
+
+**The question of the week:** a 3-choice question about an Atlas card the player has opened (`QUIZ`: 23 questions on chemistry, biology, evolution and Earth history; the right answer in the card's words, two wrong ones a child who read the card can tell apart). In the mentor's card (the chip's dot while it waits). Right: +1 DNA (+4 Sugar before DNA matters) and the card's fact; wrong: the right answer, the fact and a button to the card; nothing is lost. Later closes it (the default button: Space / Enter never answers). A question answered right is not asked again. The picks and the answers' order come from hashes of the seed, never from the game's randomness.
+
 ## Tutorial in chapter 1
 
 Stage hints come in every new game and count as seen only after they were on screen long enough ([docs/game-ui.md](../../docs/game-ui.md), rule 14). All hints can be switched off.

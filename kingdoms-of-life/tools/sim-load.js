@@ -18,12 +18,12 @@ const FILES = [
   'constants.js',
   'data/atoms.js', 'data/biomes.js', 'data/kingdoms.js', 'data/units.js', 'data/adaptations.js', 'data/skills.js',
   'data/processes.js', 'data/buildings.js', 'data/molecules.js', 'data/objects.js', 'data/maps/ch1.js', 'data/chapters.js', 'data/atlas.js',
-  'data/mentors.js', 'data/hints.js',
+  'data/mentors.js', 'data/hints.js', 'data/quests.js',
   'data/lang-ru.js', 'data/lang-sv.js',
   'core/utils.js', 'core/rng.js', 'core/events.js', 'core/i18n.js', 'core/storage.js',
   'sim/state.js', 'sim/map.js', 'sim/habitat.js', 'sim/army.js', 'sim/path.js', 'sim/leader.js', 'sim/economy.js',
   'sim/processes.js', 'sim/colony.js', 'sim/blueprints.js', 'sim/hex.js', 'sim/combat.js', 'sim/battleai.js', 'sim/instincts.js',
-  'sim/battle.js', 'sim/evolution.js', 'sim/settlement.js', 'sim/hunters.js', 'sim/objects.js', 'sim/atlas.js', 'sim/chapter.js', 'sim/save.js', 'sim/cheats.js'
+  'sim/battle.js', 'sim/evolution.js', 'sim/settlement.js', 'sim/hunters.js', 'sim/objects.js', 'sim/atlas.js', 'sim/chapter.js', 'sim/quests.js', 'sim/save.js', 'sim/cheats.js'
 ];
 
 function load() {
