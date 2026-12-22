@@ -168,7 +168,12 @@ const ColonyUI = (() => {
       if (B.process) {
         const e = plan.list.find((x) => x.col === col && x.key === key), P = PROCESSES[B.process];
         if (!e) return '<span class="grey">' + tr('idle') + '</span>';
-        return '<span class="' + (e.short.length ? 'warn' : '') + '">+' + e.made + '&nbsp;' + Txt.molIcon(P.makes) + '</span>';
+        // short of an atom: the tile says which (its card has the way out), never a bare "+0"
+        if (e.short.length) {
+          const atoms = e.short.map((a) => Txt.atom(a)).join('');
+          return '<span class="warn">+' + e.made + '&nbsp;' + Txt.molIcon(P.makes) + ' <span class="nowrap">' + (e.made ? tr('low {atoms}', { atoms }) : tr('no {atoms}', { atoms })) + '</span></span>';
+        }
+        return '+' + e.made + '&nbsp;' + Txt.molIcon(P.makes);
       }
       if (B.tier) return tr('{n} ready', { n: col.avail[B.tier] || 0 });
       if (key === 'exchange') return tr('Trade');
@@ -207,7 +212,9 @@ const ColonyUI = (() => {
     let html = '<div class="tRows">';
     html += '<div class="tWho">' + domePic(col, 34) + '<span><b>' + tr('Garrison') + '</b><small>' + (col.capital ? tr('stays in the colony') : tr('keeps at least {n}', { n: SETTLE_MIN })) + '</small></span></div>';
     html += l ? Troops.row(at, 'garrison', col.garrison, { cond }) : '<div class="slots">' + col.garrison.map((s) => '<span class="slot ro">' + Troops.unitPic(s.u, 34) + '<b>' + s.n + '</b></span>').join('') + (col.garrison.length ? '' : '<span class="grey slotNote">' + tr('Nobody yet.') + '</span>') + '</div>';
-    html += '<div class="tActs" data-row="troops">' + (l ? Troops.hint(at, armyOf) : '') + '</div>';
+    // the hint and Split beside the rows (only with a Leader in the town: without one the line under the garrison takes its
+    // place, so the rows keep their two lines and the picture its height)
+    if (l) html += '<div class="tActs" data-row="troops">' + Troops.hint(at, armyOf) + '</div>';
     if (l) {
       html += '<button class="tWho lead" data-act="leaderCard">' + pic((c, s) => Art.leader(G.kingdom, c, s / 2, s / 2 + 2, s * 0.95), 34) + '<span><b>' + esc(tr(l.name)) + '</b><small>' + tr('visiting') + '</small></span></button>';
       html += Troops.row(at, 'army', l.army, { cond });
@@ -240,7 +247,7 @@ const ColonyUI = (() => {
     const what = (col.b[key] ? tr('Level {n}', { n: lvl }) + ': ' : '') + effect(col, key, lvl);
     if (r.ok) return '<div class="decide best"><span class="lead">' + what + '</span><span class="cost">' + costHtml(r.cost) + '</span><button class="btn primary" data-act="build" data-key="' + key + '">' + (col.b[key] ? tr('Raise to level {n}', { n: lvl }) : tr('Build')) + '</button></div>';
     const cost = buildCost(col, key);
-    return '<div class="decide"><span class="lead">' + what + (cost && B.levels.length ? ' · ' + costHtml(cost) : '') + '</span></div><p class="warn">' + Txt.why(r) + '</p>' + (r.go ? '<div class="decide">' + goBtn(r.go) + '</div>' : '');
+    return '<div class="decide"><span class="lead">' + what + (cost && B.levels.length && !r.missing ? ' · ' + costHtml(cost) : '') + '</span></div><p class="warn">' + Txt.why(r) + '</p>' + (r.go ? '<div class="decide">' + goBtn(r.go) + '</div>' : '');
   }
 
   function processCard(col, key, plan) {

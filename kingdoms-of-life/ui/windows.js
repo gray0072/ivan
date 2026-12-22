@@ -91,7 +91,7 @@ const UI = (() => {
   function flush() {
     if (current || currentPop || held || !waiting.length) return;
     const p = waiting.shift(), pop = $('pop');
-    pop.innerHTML = '<div class="popCard">' + p.html + '<div class="popBtns">' + (p.btns || '') + '<button class="btn primary" data-act="ok" data-default>' + tr('OK') + '</button></div></div>';
+    pop.innerHTML = '<div class="popCard"><div class="popBody">' + p.html + '</div><div class="popBtns">' + (p.btns || '') + '<button class="btn primary" data-act="ok" data-default>' + tr('OK') + '</button></div></div>';
     const acts = { ok: () => hidePop() };
     for (const k in p.actions || {}) acts[k] = (b) => { hidePop(); p.actions[k](b); };
     wire(pop, acts);
@@ -114,7 +114,16 @@ const UI = (() => {
 
   let held = null;
   function hold(on) {
-    if (on) { if (!held) held = []; return; }
+    if (on) {
+      if (!held) held = [];
+      // the toasts on screen wait too: none lies over the battle field's stacks (session 7c)
+      for (const el of [...$('toast').children]) {
+        if (el.classList.contains('out')) continue;
+        if (el.dataset.text) held.push([el.dataset.text, el._kind, el._onTap, el.dataset.key]);
+        el.remove();
+      }
+      return;
+    }
     const list = held || [];
     held = null;
     for (const t of list) toast(t[0], t[1], t[2], t[3]);
@@ -157,11 +166,19 @@ const UI = (() => {
     const pop = $('pop'), tools = $('tools');
     if (!pop || pop.hidden) return;
     pop.style.bottom = pop.style.maxWidth = '';
+    const card = pop.querySelector('.popCard');
+    if (card) card.style.maxHeight = '';
+    const bar = $('tutBar'), hud = $('hud');
+    const under = bar && !bar.hidden ? bar.getBoundingClientRect().bottom : hud && !hud.hidden ? hud.getBoundingClientRect().bottom : 0;
+    place(pop, tools, under);
+    // still taller than the room under the HUD (the week's pop-up on a small phone): its text scrolls, the buttons stay
+    const r = pop.getBoundingClientRect();
+    if (card && r.top < under + 4) card.style.maxHeight = Math.max(120, Math.round(r.bottom - under - 6)) + 'px';
+  }
+  function place(pop, tools, under) {
     if (!tools || tools.hidden) return;
     const tb = tools.getBoundingClientRect(), r = pop.getBoundingClientRect();
     if (r.right <= tb.left - 4 || r.bottom <= tb.top - 4) return;
-    const bar = $('tutBar'), hud = $('hud');
-    const under = bar && !bar.hidden ? bar.getBoundingClientRect().bottom : hud && !hud.hidden ? hud.getBoundingClientRect().bottom : 0;
     const bottom = window.innerHeight - tb.top + 6;
     if (window.innerHeight - bottom - r.height >= under + 4) { pop.style.bottom = Math.round(bottom) + 'px'; return; }
     if (tb.left - 20 >= 280) pop.style.maxWidth = Math.round(tb.left - 20) + 'px';

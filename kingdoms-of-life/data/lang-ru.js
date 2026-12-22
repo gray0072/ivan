@@ -1174,5 +1174,9 @@ const TEXT_RU = {
   "Pick another slot.": "Выбери другое место.",
   "Part of a stack goes to a free slot or onto a stack of the same kind.": "Часть отряда можно поставить на свободное место или к такому же отряду.",
   "No free slot for {unit}: merge two stacks of the same kind first.": "Нет места для отряда ({unit}): сначала объедини два одинаковых отряда.",
-  "A Leader keeps at least one creature.": "У вожака должно остаться хотя бы одно существо."
+  "A Leader keeps at least one creature.": "У вожака должно остаться хотя бы одно существо.",
+  // ── session 7c: the review ──
+  "no {atoms}": "нет {atoms}", // context: a process building's tile in the town: it makes nothing tonight for want of this atom
+  "low {atoms}": "мало {atoms}", // context: a process building's tile in the town: it makes less tonight for want of this atom
+  "In the {cat} the {biome} becomes {c}: only creatures that tolerate it will live on here.": "При катастрофе ({cat}) этот биом ({biome}) станет: {c}. Здесь выживут только те, кто это выносит."
 };

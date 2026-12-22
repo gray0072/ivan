@@ -103,6 +103,14 @@ const Cards = (() => {
         title = tr('Found a settlement');
         decision = settleBlock(l, obj, cond);
       }
+      // what the catastrophe does here, before the creatures are left (a settlement in a vanishing biome is lost)
+      if (!col && !G.after) {
+        const cat = tr(chapterData().cat.name).toLowerCase(), kind = threatOf(biome);
+        let fate = '';
+        if (kind === 'red') fate = line(tr('The {biome} vanishes in the {cat}: nobody survives here. Settle a biome that stays too.', { biome: Txt.biome(biome), cat }), 'warn');
+        else if (kind === 'yellow') fate = line(tr('In the {cat} the {biome} becomes {c}: only creatures that tolerate it will live on here.', { cat, biome: Txt.biome(biome), c: Txt.condWords(condAfter(biome)) }), 'warn');
+        if (l.x === obj.x && l.y === obj.y && !guard) decision = fate + decision; else body += fate;
+      }
       if (!col) body += line(tr('Conditions here: {c}.', { c: Txt.condWords(cond) }));
       if (!col && !(l.x === obj.x && l.y === obj.y)) {
         body += line(who.length ? tr('Can live here: {list}.', { list: who.map((s) => Txt.stack(s)).join(', ') }) : tr('Nobody in the army can live here yet.'), who.length ? 'ok' : 'warn');

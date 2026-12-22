@@ -4,8 +4,9 @@
 // sky-hub/tools/shots-overlap.js). On the reference phone (873 × 393, Poco X3 Pro in landscape) and two more sizes
 // (740 × 360, a small phone; 1024 × 600, a small tablet), in Russian (the longest texts) and English, it opens every
 // screen: the start, the mentor's hint, the tutorial bar, the map with its HUD, labels and toasts, the town (its
-// scene, the split dialog of its rows, a Nest card, the Build hall, a process building, the Exchange), a Nest's
-// Evolution, a settlement site with part of a stack left, a settlement, the Blueprint Book, the assembly screen (Basic, Advanced), the Leader card,
+// scene, a process tile short of an atom, the split dialog of its rows, a Nest card, the Build hall, a process building, the Exchange), a Nest's
+// Evolution, a settlement site with part of a stack left, a settlement, the capital with its Leader away, a site that
+// vanishes in the catastrophe (session 7c), the Blueprint Book, the assembly screen (Basic, Advanced), the Leader card,
 // a battle's confirm card (and a costly victory's), the battle field with an attack preview, a shooter's turn with its
 // aims, a melee attack's side arrows and a side switched (session 7b), a battle's result, the week's pop-up, a warning
 // toast over a window, the menu, the atlas and a card, the catastrophe, the result, the Earth screen — and after each
@@ -133,6 +134,10 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await ev(`UI.toast(Txt.why(canBuild(capital(), 'centre')) + ' ' + tr('No way there yet: explore the map to find a way.'), 'warn'); true`);
       await snap('colony-toast', 250);
       await ev(`document.getElementById('toast').innerHTML = ''; true`);
+      // a process building short of an atom: its tile says which (session 7c), the nitrogen put back after
+      await ev(`(() => { window._n = G.stock.N; G.stock.N = 0; HUD.update(); UI.open('colony'); return true; })()`);
+      await snap('colony-short');
+      await ev(`(() => { G.stock.N = window._n; HUD.update(); UI.open('colony'); return true; })()`);
       // the town's rows: a stack of the Leader picked, then a free garrison slot (the split dialog)
       await ev(`(() => { document.querySelector('#win [data-act=slot][data-side=army][data-j="0"]').click(); document.querySelector('#win [data-act=slot][data-side=garrison][data-j="0"]').click(); return true; })()`);
       await snap('colony-split');
@@ -167,6 +172,12 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await snap('site-part');
       await ev(`(() => { const r = settle(selLeader(), [{ i: 2, n: 9 }]); Render.reset(); HUD.update(); UI.open('colony', { col: r.colony || G.colonies[1] }); return true; })()`);
       await snap('settlement');
+      // the capital with its Leader away: no Leader's row, the Bring here button (session 7c)
+      await ev(`UI.open('colony', { col: capital() }); true`);
+      await snap('colony-noleader');
+      // a site in a biome that vanishes in the catastrophe: the warning before Found (session 7c)
+      await ev(`(() => { UI.closeAll(); const s = objectById('siteShallows'); reveal(s.x, s.y, 2); UI.open('object', { obj: s }); return true; })()`);
+      await snap('site-doomed');
       // ── a battle: the confirm card, the field with an attack preview, the result ──
       await ev(`(() => { UI.closeAll(); for (const s of selLeader().army) s.n = Math.max(s.n, 12); return true; })()`);
       await ev(nextTo('gReef'));

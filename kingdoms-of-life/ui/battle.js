@@ -155,7 +155,7 @@ const BattleUI = (() => {
     if (st && st.side !== s.side) { attackTap(st, x, y); return; }
     if (st) {
       preview = null;
-      msg = { html: stackLine(st), tone: '' };
+      msg = { html: stackLine(st), tone: '', info: true };
       refresh();
       return;
     }
@@ -183,7 +183,7 @@ const BattleUI = (() => {
       const reach = reachOf(B, s), hexes = attackHexes(B, s, t, reach);
       if (!hexes.length) {
         preview = null;
-        msg = { html: stackLine(t) + '<br><span class="warn">' + (speedOf(B, s) > 0 ? tr('Too far to attack: {unit} swims {n} hexes a turn.', { unit: Txt.unit(s.u), n: speedOf(B, s) }) :
+        msg = { info: true, html: stackLine(t) + '<br><span class="warn">' + (speedOf(B, s) > 0 ? tr('Too far to attack: {unit} swims {n} hexes a turn.', { unit: Txt.unit(s.u), n: speedOf(B, s) }) :
           tr('It cannot swim: attack an enemy next to it, or defend.')) + '</span>', tone: '' };
         refresh();
         return;
@@ -293,9 +293,14 @@ const BattleUI = (() => {
   function refresh() {
     if (!on) return;
     const box = $('battle'), s = activeStack(), mine = myTurn();
-    box.style.width = (BattleRender.layout(window.innerWidth, window.innerHeight).panel - 8) + 'px';
-    // the order bar: who acts now and next
-    const list = B.over ? [] : upcoming(B, 7);
+    const pw = BattleRender.layout(window.innerWidth, window.innerHeight).panel - 8;
+    box.style.width = pw + 'px';
+    // a forecast on a phone in landscape: the instincts, Wait and Defend step aside (CSS), so Attack and Cancel and the
+    // Auto battle / Retreat row fit without scrolling (session 7c; Cancel brings them back); a tapped stack's info drops
+    // the Sugar and the next instinct's lines below the buttons
+    box.classList.toggle('pv', !!(mine && preview && preview.kind === 'attack') || askRetreat);
+    // the order bar: who acts now and next, as many as fit beside the round (session 7c: the round was cut at 740 px)
+    const list = B.over ? [] : upcoming(B, clamp(1 + Math.floor((pw - 16 - 44 - 62) / 34), 2, 7));
     let html = '<div class="bOrder">' + list.map((o, k) => '<span class="bOrd ' + o.side + (k === 0 ? ' now' : '') + '">' +
       Cards.pic((c, sz) => { Art.unit(o.u, c, sz / 2, sz / 2, sz * 0.92, { flip: o.side === 'n' }); if (UNITS[o.u].shots) Art.shooterMark(c, sz * 0.8, sz * 0.2, sz * 0.19, { off: o.shots <= 0 }); }, k === 0 ? 40 : 30) +
       '<b>' + o.n + '</b></span>').join('') +
@@ -339,8 +344,8 @@ const BattleUI = (() => {
     // the Sugar in the store and the next instinct: left out while the info box asks something (the forecast, a swim,
     // the retreat), so the panel fits the phone's height without scrolling
     const locked = ins.find((x) => !x.open);
-    if (!askRetreat && !(mine && preview)) html += '<p class="bSugar">' + tr('Sugar in the store: {n}', { n: fmtNum(G.stock.sugar) }) + '&nbsp;🍬</p>';
-    if (locked && !askRetreat && !(mine && preview)) html += '<p class="grey bLocked">' + tr('{name} — from Leader level {n}', { name: tr(locked.ins.name), n: locked.ins.level }) + '</p>';
+    if (!askRetreat && !(mine && (preview || (msg && msg.info)))) html += '<p class="bSugar">' + tr('Sugar in the store: {n}', { n: fmtNum(G.stock.sugar) }) + '&nbsp;🍬</p>';
+    if (locked && !askRetreat && !(mine && (preview || (msg && msg.info)))) html += '<p class="grey bLocked">' + tr('{name} — from Leader level {n}', { name: tr(locked.ins.name), n: locked.ins.level }) + '</p>';
     box.innerHTML = html;
     Cards.drawPics(box);
     Render.dirty();

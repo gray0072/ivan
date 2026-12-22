@@ -97,9 +97,11 @@ sub { font-size: 0.72em; line-height: 0; }
 .startMain { max-width: 820px; margin: 0 auto; text-align: center; }
 .startMain h1 { margin: 2px 0 0; font-size: 34px; letter-spacing: 0.02em; text-shadow: 0 2px 8px rgba(0,0,0,0.5); }
 .tagline { margin: 2px 0 10px; color: #cfe3f1; font-size: 15px; }
-.kingdoms { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+/* the three cards stay side by side on a landscape phone (740 px too), so New game needs no scroll (session 7c) */
+.kingdoms { display: flex; gap: 10px; justify-content: center; flex-wrap: nowrap; }
+@media (max-width: 600px) { .kingdoms { flex-wrap: wrap; } }
 .kCard {
-  display: flex; flex-direction: column; align-items: stretch; gap: 3px; width: 262px; padding: 6px 12px 8px; text-align: left;
+  display: flex; flex-direction: column; align-items: stretch; gap: 3px; flex: 0 1 262px; min-width: 0; padding: 6px 12px 8px; text-align: left;
   border-radius: 16px; border: 2px solid rgba(255,255,255,0.15); background: rgba(6,20,34,0.7);
 }
 .kCard[aria-pressed="true"] { border-color: #ffd54a; background: rgba(40,60,40,0.8); box-shadow: 0 0 0 3px rgba(255,213,74,0.25); }
@@ -139,7 +141,7 @@ sub { font-size: 0.72em; line-height: 0; }
 }
 .win .panel {
   position: relative; width: 470px; max-width: 100%; max-height: 100%; display: flex; flex-direction: column; overflow: hidden;
-  border-radius: 18px; background: rgba(12,28,44,0.97); border: 1px solid rgba(255,255,255,0.16);
+  border-radius: 18px; background: rgb(12,28,44); border: 1px solid rgba(255,255,255,0.16);
   box-shadow: 0 10px 40px rgba(0,0,0,0.5);
   -webkit-user-select: text; user-select: text;
 }
@@ -303,7 +305,7 @@ sub { font-size: 0.72em; line-height: 0; }
 #battle {
   position: fixed; top: 6px; bottom: 6px; right: max(6px, env(safe-area-inset-right)); z-index: 12; width: 280px;
   display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 14px; overflow-y: auto;
-  background: rgba(9,22,36,0.93); border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+  background: rgb(9,22,36); border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 6px 20px rgba(0,0,0,0.45);
 }
 .bOrder { display: flex; align-items: center; gap: 4px; min-height: 46px; flex-wrap: nowrap; overflow: hidden; }
 .bOrd { position: relative; flex: 0 0 auto; display: flex; border-radius: 10px; border: 2px solid transparent; }
@@ -336,6 +338,18 @@ sub { font-size: 0.72em; line-height: 0; }
 .bTip { font-size: 13px; color: #ffe082; }
 .pic.ico { display: inline-block; background: none; border-radius: 0; vertical-align: -3px; margin-right: 4px; }
 .bLocked { margin: 0; font-size: 13px; }
+/* a phone in landscape: while a forecast or the retreat question shows, only Auto battle and Retreat stay below it */
+@media (max-height: 430px) {
+  #battle.pv .bBtns .ins, #battle.pv .bBtns [data-act=wait], #battle.pv .bBtns [data-act=defend] { display: none; }
+}
+/* a small phone (740 × 360): the panel a little tighter, the next instinct's line left out, so nothing scrolls */
+@media (max-height: 380px) {
+  #battle { gap: 4px; padding: 6px 8px; }
+  .bBtns { gap: 4px; }
+  .bOrder { min-height: 42px; }
+  .bInfo { line-height: 1.25; }
+  .bLocked { display: none; }
+}
 .phDot { display: inline-block; width: 11px; height: 11px; border-radius: 6px; margin-right: 5px; vertical-align: -1px; border: 1px solid rgba(0,0,0,0.5); }
 .win.resultWin .panel { width: 520px; }
 .fact.learn { padding: 6px 10px; border-radius: 10px; background: rgba(255,213,74,0.1); border-left: 3px solid #ffd54a; font-style: normal; }
@@ -382,7 +396,7 @@ sub { font-size: 0.72em; line-height: 0; }
 .tutBar {
   position: fixed; top: calc(max(4px, env(safe-area-inset-top)) + 46px); left: max(6px, env(safe-area-inset-left)); z-index: 5;
   display: flex; align-items: center; gap: 8px; min-height: 42px; max-width: calc(100vw - 20px); padding: 4px 14px 4px 6px;
-  border-radius: 21px; border: 1px solid #ffd54a; background: rgba(9,22,36,0.92); font-weight: 600; font-size: 15px;
+  border-radius: 21px; border: 1px solid #ffd54a; background: rgb(9,22,36); font-weight: 600; font-size: 15px;
   box-shadow: 0 0 0 3px rgba(255,213,74,0.18);
 }
 .tutBar .face { width: 30px; height: 30px; border-radius: 50%; background: none; }
@@ -455,7 +469,10 @@ sub { font-size: 0.72em; line-height: 0; }
 
 /* ---------- the pop-up, toasts, banner ---------- */
 #pop { position: fixed; left: max(10px, env(safe-area-inset-left)); bottom: 10px; z-index: 15; max-width: min(420px, calc(100vw - 300px)); }
-.popCard { padding: 10px 14px; border-radius: 16px; background: rgba(12,28,44,0.97); border: 1px solid #6ea6e6; box-shadow: 0 6px 24px rgba(0,0,0,0.5); }
+.popCard { display: flex; flex-direction: column; padding: 10px 14px; border-radius: 16px; background: rgb(12,28,44); border: 1px solid #6ea6e6; box-shadow: 0 6px 24px rgba(0,0,0,0.5); }
+/* the text scrolls when the card is taller than the room under the HUD (UI.placePop); the buttons stay */
+.popBody { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.popBtns { flex: 0 0 auto; }
 .popCard h3 { margin: 0 0 4px; font-size: 17px; }
 .popCard p { margin: 4px 0; font-size: 14px; }
 .popCard .formula { font-size: 16px; font-weight: 600; }
@@ -473,7 +490,7 @@ sub { font-size: 0.72em; line-height: 0; }
 .win:not([hidden]) ~ #toast:not(.over) { visibility: hidden; }
 #toast.over { z-index: 25; bottom: auto; }
 .toast {
-  max-width: 100%; padding: 8px 14px; border-radius: 18px; background: rgba(9,22,36,0.94); border: 1px solid rgba(255,255,255,0.18);
+  max-width: 100%; padding: 8px 14px; border-radius: 18px; background: rgb(9,22,36); border: 1px solid rgba(255,255,255,0.18);
   font-size: 15px; text-align: left; transition: opacity 0.4s;
 }
 .toast.good { border-color: #5fd69b; }
@@ -641,7 +658,9 @@ button.tWho:hover { background: rgba(255,255,255,0.1); }
 .setRow.bad .sName { flex: 1 1 auto; }
 .bld.st-locked .tbInfo { white-space: normal; line-height: 1.1; }
 .armySlots .tActs { justify-content: flex-start; }
-.bld .tbName { hyphens: auto; overflow-wrap: anywhere; }
+/* a long word moves whole to the next line; it is broken only when it cannot fit alone (session 7c: «ге-нов») */
+.bld .tbName { overflow-wrap: break-word; }
+.bld .tbInfo .warn { white-space: normal; }
 .a-crt .bld .tbInfo { white-space: normal; line-height: 1.1; }
 @media (max-width: 800px) {
   .scene { grid-template-columns: 1.7fr 0.95fr 2.1fr; gap: 4px; padding: 4px; }

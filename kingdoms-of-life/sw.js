@@ -16,7 +16,7 @@
 // e.g. "/ivan/lift-logic/offline.<version>": every app on the shared origin keeps its own and
 // deletes only its own old ones.
 
-const VERSION = "f473e3db672e";
+const VERSION = "88a6c3cd61c2";
 // Paths relative to this folder; './' is the page itself, ?v=N as the page links them.
 const FILES = [
   "./",
@@ -50,7 +50,7 @@ const FILES = [
   "data/hints.js?v=1",
   "data/icons.js?v=5",
   "data/kingdoms.js?v=3",
-  "data/lang-ru.js?v=12",
+  "data/lang-ru.js?v=13",
   "data/maps/ch1.js?v=4",
   "data/mentors.js?v=1",
   "data/molecules.js?v=3",
@@ -89,13 +89,13 @@ const FILES = [
   "sim/save.js?v=2",
   "sim/settlement.js?v=2",
   "sim/state.js?v=7",
-  "styles.css?v=13",
+  "styles.css?v=14",
   "ui/assembly.js?v=2",
   "ui/atlas.js?v=4",
-  "ui/battle.js?v=6",
+  "ui/battle.js?v=7",
   "ui/blueprints.js?v=1",
-  "ui/cards.js?v=8",
-  "ui/colony.js?v=6",
+  "ui/cards.js?v=9",
+  "ui/colony.js?v=7",
   "ui/evolution.js?v=3",
   "ui/hud.js?v=7",
   "ui/mentor.js?v=2",
@@ -103,7 +103,7 @@ const FILES = [
   "ui/start.js?v=4",
   "ui/text.js?v=5",
   "ui/troops.js?v=1",
-  "ui/windows.js?v=9",
+  "ui/windows.js?v=10",
 ];
 // false for the root gallery: its scope contains every game's folder, which belong to the games'
 // own workers, so it serves only the files in its list.
