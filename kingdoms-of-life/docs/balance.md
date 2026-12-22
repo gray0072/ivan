@@ -90,19 +90,19 @@ Written by `node kingdoms-of-life/tools/bot.js --md` (24 seeds a row). good: a c
 | good | arthropods | hard | 25 % | 0.3 | 2.1 / 3 | 8 | 2.3 (0) | 6.9 / 0 | cold+depths ×12, cold+depths+smokers ×6 |
 | good | sea | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 7 / 0 | cold+depths+smokers ×24 |
 | good | sea | medium | 67 % | 0.7 | 2.7 / 3 | 7 | 2.7 (0) | 9 / 0 | cold+depths+smokers ×16, cold+depths ×8 |
-| good | sea | hard | 54 % | 0.5 | 2.5 / 3 | 7 | 2.5 (0) | 8.2 / 0.3 | cold+depths+smokers ×13, cold+depths ×11 |
+| good | sea | hard | 50 % | 0.5 | 2.5 / 3 | 7 | 2.5 (0) | 8.2 / 0.3 | cold+depths ×12, cold+depths+smokers ×12 |
 | good | micro | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 7.1 / 0 | cold+depths+smokers ×24 |
 | good | micro | medium | 75 % | 0.8 | 2.8 / 3 | 8 | 3 (0) | 8.1 / 0.1 | cold+depths+smokers ×16, cold+smokers ×3 |
 | good | micro | hard | 33 % | 0.4 | 2.2 / 3 | 8 | 2.5 (0.3) | 6.9 / 0 | cold+depths ×9, cold+depths+smokers ×6 |
-| decent | arthropods | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 8.1 / 0 | cold+depths+smokers ×23, cold+depths+mud ×1 |
-| decent | arthropods | medium | 13 % | 0.2 | 1.7 / 3 | 7 | 2.4 (0.3) | 8.2 / 0 | cold ×12, cold+depths ×6 |
-| decent | arthropods | hard | 0 % | 0 | 1.8 / 3 | 7 | 2.8 (0.9) | 8.2 / 0 | cold+depths ×18, cold ×5 |
+| decent | arthropods | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 8.1 / 0 | cold+depths+smokers ×21, cold+depths+mud ×3 |
+| decent | arthropods | medium | 13 % | 0.1 | 1.6 / 3 | 7 | 2.3 (0.3) | 8.1 / 0 | cold ×13, cold+depths ×5 |
+| decent | arthropods | hard | 0 % | 0 | 1.8 / 3 | 7 | 2.8 (0.9) | 8.2 / 0 | cold+depths ×19, cold ×4 |
 | decent | sea | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 8 / 0 | cold+depths+smokers ×24 |
-| decent | sea | medium | 33 % | 0.4 | 2.2 / 3 | 7 | 2.5 (0) | 8.1 / 0.3 | cold+depths ×8, cold+depths+smokers ×7 |
+| decent | sea | medium | 33 % | 0.4 | 2.2 / 3 | 7 | 2.5 (0) | 8.3 / 0.3 | cold+depths ×8, cold+depths+smokers ×7 |
 | decent | sea | hard | 13 % | 0.1 | 1.8 / 3 | 7 | 2.1 (0.3) | 8 / 0 | cold+smokers ×10, cold ×9 |
 | decent | micro | easy | 100 % | 2 | 3 / 2 | 4 | 3 (0) | 9.2 / 0 | depths+cold+mud ×9, cold+depths+smokers ×8 |
 | decent | micro | medium | 29 % | 0.3 | 2.3 / 3 | 7 | 2.5 (0.3) | 8.7 / 0 | cold+depths ×17, cold+depths+smokers ×7 |
-| decent | micro | hard | 13 % | 0.1 | 1.3 / 3 | 7 | 2 (0.7) | 8 / 0.1 | cold ×17, cold+depths+smokers ×3 |
+| decent | micro | hard | 13 % | 0.1 | 1.3 / 3 | 7 | 2 (0.7) | 8.2 / 0.1 | cold ×17, cold+depths+smokers ×3 |
 | lazy | arthropods | easy | 0 % | 0 | 0 / 2 | 4 | 0 (0) | 5 / 0 | none ×24 |
 | lazy | arthropods | medium | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 5 / 0 | none ×24 |
 | lazy | arthropods | hard | 0 % | 0 | 0 / 3 | 7 | 0 (0) | 4.7 / 0 | none ×24 |
@@ -192,3 +192,9 @@ Tried with `--tweak` (good bot, Hard): asaphus Health 7 → arthropods 29 % on H
 The goals moved with it (`tools/bot.js`): good wins Easy almost always, Medium on 65–90 % of the seeds, Hard on 15–60 % (tuned to 20–50 %); decent 20–50 % on Medium; lazy and passive never.
 
 Where it landed (24 seeds a row, the table above): good Hard arthropods 25 %, sea 54 %, Microworld 33 % (was 13 / 63 / 33); good Medium 88 / 67 / 75 %; Easy 100 % everywhere; decent Medium 13 / 33 / 29 %; lazy and passive 0 %. Open: decent arthropods on Medium (13 %) are under their 20 % goal, and the sea on Hard is a little above 50 %. A play test should say whether a child feels the difference.
+
+### Session 7a: the path rule, no data change
+
+A path now goes round every object and colony and enters only the one it ends on (spec/adventure.md › Map). The bot (24 seeds) then lost a lot on Hard: good Hard arthropods 25 → 10 %, Microworld 35 → 10 % (48 seeds), Microworld Medium 75 → 8 %. A `--tweak` that let the paths cross only the Marine Snow piles brought every row back, so the cause was one thing: the bot had been picking up the snow of its battles on the way by chance, and those atoms paid for creatures. A child sees the piles on the map and taps them, so the bot now does the same: before a walk it visits the first pile its straight way (the path with the piles put aside) would cross (`snowDetour` in `tools/bot.js`). A detour of a fixed budget instead (any pile within 0.5–8 move points of the way) gave 33–50 % on Microworld Medium and 58–79 % on its Hard: it changed the timing too much.
+
+Where it landed (the table above): the same as after session 6c — good Medium 88 / 67 / 75 %, Hard 25 / 50 / 33 % (arthropods / sea / Microworld), Easy 100 %; decent Medium 13 / 33 / 29 %; lazy and passive 0 %. No number in `constants.js` or `data/` changed. Splitting stacks, hiring to the garrison and settling with part of a stack did not move the bot (it keeps whole stacks).

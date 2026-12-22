@@ -26,6 +26,8 @@
 // to 20–50 % for each kingdom; 24 seeds move a rate by about 10 %);
 // decent wins Medium sometimes (20–50 %); lazy and passive never win. A lazy or passive win, or good losing Easy,
 // fails the run; a Medium or Hard rate out of its range is printed as a NOTE (a few seeds move it by 10 %).
+// Session 7a: a path goes round objects and enters only its target, so every profile now walks first to the Marine Snow
+// its straight way would cross (a child taps the pile it sees), as it picked it up on the way before.
 // Balance is tuned in the data (constants.js, data/), never in the rules.
 //
 //   node kingdoms-of-life/tools/bot.js [--seeds N] [--quick] [--md] [--log] [--fights] [--l2] [--only arthropods:medium:good]
@@ -121,6 +123,25 @@ function botGame(opt) {
     l.x = ox; l.y = oy; l.mp = mp;
     return p ? p.total : Math.max(Math.abs(x - fx), Math.abs(y - fy)) * 1.6;
   };
+  // Marine Snow on the way is picked up (session 7a: a path no longer crosses an object, so nothing is picked up by
+  // chance any more; a child sees the pile on the map and taps it): the first pile the straight way (the path with the
+  // piles put aside) would cross is visited first
+  function snowDetour(x, y) {
+    const l = L();
+    if (l.x === x && l.y === y) return null;
+    const piles = G.objects.filter((o) => o.t === 'snow' && isSeen(o.x, o.y));
+    if (!piles.length) return null;
+    const all = G.objects;
+    G.objects = all.filter((o) => !piles.includes(o));
+    let p;
+    try { p = findPath(l, x, y); } finally { G.objects = all; }
+    if (!p) return null;
+    for (const st of p.steps) {
+      const o = piles.find((q) => q.x === st.x && q.y === st.y);
+      if (o) return findPath(l, o.x, o.y) ? o : null;
+    }
+    return null;
+  }
   function bestRide(rides, x, y) {
     const l = L();
     if (l.x === x && l.y === y) return null;
@@ -137,6 +158,15 @@ function botGame(opt) {
     return best;
   }
   const walk0 = (x, y) => {
+    for (let k = 0; k < 6; k++) {
+      const sn = snowDetour(x, y);
+      if (!sn) break;
+      const w = walkTo(sn.x, sn.y);
+      if (w !== 'there') return w;
+    }
+    return walkTo(x, y);
+  };
+  const walkTo = (x, y) => {
     for (let i = 0; i < 80; i++) {
       const l = L();
       if (l.x === x && l.y === y) return 'there';

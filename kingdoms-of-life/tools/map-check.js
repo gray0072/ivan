@@ -4,8 +4,11 @@
 // Kingdoms of Life — checks the hand-made maps (data/maps/, spec/adventure.md › Map) and prints each as ASCII:
 //   - the size matches `rows`, every letter is a biome, the rim is rock;
 //   - the capital, every object, neutral and hunter spawn stands on a passable tile, inside the map, one thing a tile;
-//   - every passable tile is reachable from the capital (8 directions, a diagonal never cuts a rock corner);
-//     currents and whirlpools lead to passable tiles; whirlpools come in pairs;
+//   - every passable tile is reachable from the capital (8 directions, a diagonal never cuts a rock corner) with the
+//     path rule of session 7a: a tile with an object (or a colony) is entered only as a path's target, never passed
+//     through (sim/path.js), so an object on a narrow pass must not shut what lies behind it; a current or a whirlpool
+//     carries on to its exit; currents and whirlpools lead to passable tiles; whirlpools come in pairs;
+//   - every neutral has a free tile next to it (no object) that a path reaches: the battle starts from there;
 //   - a settlement site in every biome but rock; a source of every stock atom (C, N, P), a C source near the capital;
 //   - a guard stands next to what it guards and what it guards exists; the Lair is guarded by the chapter's boss;
 //   - every blueprint names a molecule; hunter kinds are creatures;
@@ -59,11 +62,16 @@ for (const ch of Object.keys(D.CHAPTERS)) {
     if (o.t === 'current') jumps[o.x + ',' + o.y] = o.to;
     if (o.t === 'whirlpool') { const p = byId[o.pair]; if (p) jumps[o.x + ',' + o.y] = { x: p.x, y: p.y }; }
   }
+  // the tiles a path ends on and never passes: every object (sim/path.js blockedTiles; the capital is the start)
+  const objTile = new Set(m.objects.map((o) => o.x + ',' + o.y));
   function flood(withNeutrals) {
     const seen = new Set([m.capital.x + ',' + m.capital.y]), q = [[m.capital.x, m.capital.y]];
     const ok = (x, y) => pass(x, y) && !(withNeutrals && blocked.has(x + ',' + y));
     while (q.length) {
       const [x, y] = q.shift(), out = [];
+      const k0 = x + ',' + y, j0 = jumps[k0];
+      // an object's tile: reached, but the way goes on only through a current's or a whirlpool's exit
+      if (objTile.has(k0) && !(x === m.capital.x && y === m.capital.y)) { if (j0) for (const [nx, ny] of [[j0.x, j0.y]]) { const k = nx + ',' + ny; if (!seen.has(k) && ok(nx, ny)) { seen.add(k); q.push([nx, ny]); } } continue; }
       for (const [dx, dy] of DIRS) {
         if (dx && dy && (!pass(x + dx, y) || !pass(x, y + dy))) continue;
         out.push([x + dx, y + dy]);
@@ -79,6 +87,12 @@ for (const ch of Object.keys(D.CHAPTERS)) {
   }
   const reach = flood(false);
   for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (pass(x, y) && !reach.has(x + ',' + y)) err(tag + ': ' + x + ',' + y + ' (' + biome(x, y) + ') cannot be reached from the capital');
+  // a neutral is fought from a free tile next to it that a path reaches
+  for (const n of m.neutrals) {
+    let free = false;
+    for (const [dx, dy] of DIRS) { const k = (n.x + dx) + ',' + (n.y + dy); if (reach.has(k) && !objTile.has(k) && !m.neutrals.some((o) => o.x === n.x + dx && o.y === n.y + dy)) free = true; }
+    if (!free) err(tag + ': neutral ' + n.id + ' has no free tile next to it that a path reaches');
+  }
   const reachN = flood(true);
   const shut = m.objects.filter((o) => !guarded.has(o.id) && !reachN.has(o.x + ',' + o.y)).map((o) => o.id);
   if (shut.length) warnings.push(tag + ': behind neutrals at the start: ' + shut.join(', '));

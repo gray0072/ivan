@@ -6,7 +6,11 @@
 // over seen tiles; a neutral's tile is never entered; a neutral's zone may be entered, but the move ends there (and
 // from inside a zone a Leader can only step out of it). Each step is marked with the day it is walked: day 0 is today
 // (the Leader's move points left), then a full day's points each. An object a neutral guards is not entered until the
-// guard is beaten in battle (sim/battle.js): a path to it, like a path to a neutral, ends next to the guard. No DOM. Used by sim/leader.js, render/ and ui/.
+// guard is beaten in battle (sim/battle.js): a path to it, like a path to a neutral, ends next to the guard.
+// Objects block the way as in HMM3 (session 7a): a tile with an object or a colony (a source, a blueprint, Marine Snow,
+// a fossil, a spring, a site, a current, a whirlpool, the Lair, the capital, a settlement) is entered only as the path's
+// last tile, its target, never passed through — so an object's effect fires only where the player sent the Leader
+// (sim/leader.js visit), and a path to a neutral never ends on one. No DOM. Used by sim/leader.js, render/ and ui/.
 
 const DIRS8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
@@ -29,6 +33,16 @@ function walkable(leader, x, y) {
 // the neutral that guards an object, or null
 function guardOf(obj) { return obj ? G.neutrals.find((n) => n.guards === obj.id) || null : null; }
 
+// the tiles a path may not pass through: every object and colony (their indices) — entered only as the target
+function blockedTiles() {
+  const s = new Set();
+  for (const o of G.objects) s.add(idx(o.x, o.y));
+  for (const c of G.colonies) s.add(idx(c.x, c.y));
+  return s;
+}
+// does an object or a colony stand on (x, y) (a path ends there, never passes)
+function objectTile(x, y) { return !!(objectAt(x, y) || colonyAt(x, y)); }
+
 // the cheapest path to (tx, ty) → { steps: [{ x, y, cost, day, today }], total, days, target } or null.
 // A neutral's tile as the target: the path ends on the best tile next to it.
 function findPath(leader, tx, ty) {
@@ -39,10 +53,10 @@ function findPath(leader, tx, ty) {
   const gx = goalNeutral ? goalNeutral.x : tx, gy = goalNeutral ? goalNeutral.y : ty;
   const w = G.map.w, n = w * G.map.h;
   const dist = new Float64Array(n).fill(Infinity), prev = new Int32Array(n).fill(-1), done = new Uint8Array(n);
-  const start = idx(leader.x, leader.y), startZone = zoneAt(leader.x, leader.y);
+  const start = idx(leader.x, leader.y), startZone = zoneAt(leader.x, leader.y), blocked = blockedTiles();
   dist[start] = 0;
   const open = [start];
-  const isGoal = (x, y) => goalNeutral ? Math.abs(x - gx) <= 1 && Math.abs(y - gy) <= 1 && walkable(leader, x, y) : x === tx && y === ty;
+  const isGoal = (x, y) => goalNeutral ? Math.abs(x - gx) <= 1 && Math.abs(y - gy) <= 1 && walkable(leader, x, y) && !blocked.has(idx(x, y)) : x === tx && y === ty;
   let found = -1;
   while (open.length) {
     // the open list is small (a 32 × 24 map): a linear pick of the nearest is enough
@@ -59,6 +73,8 @@ function findPath(leader, tx, ty) {
     for (const [dx, dy] of DIRS8) {
       const nx = cx + dx, ny = cy + dy;
       if (!walkable(leader, nx, ny)) continue;
+      // an object or a colony: only as the target (the path's last tile)
+      if (blocked.has(idx(nx, ny)) && (goalNeutral || nx !== tx || ny !== ty)) continue;
       const diag = dx !== 0 && dy !== 0;
       if (diag && (!passable(cx + dx, cy) || !passable(cx, cy + dy))) continue;
       // from inside a neutral's zone a Leader can only step out of it
@@ -96,7 +112,7 @@ function pathToward(leader, tx, ty) {
   if (p) return { x: tx, y: ty, path: p, toward: false };
   const list = [];
   for (let y = 0; y < G.map.h; y++) for (let x = 0; x < G.map.w; x++) {
-    if ((x === leader.x && y === leader.y) || !walkable(leader, x, y) || zoneAt(x, y)) continue;
+    if ((x === leader.x && y === leader.y) || !walkable(leader, x, y) || zoneAt(x, y) || objectTile(x, y)) continue;
     list.push({ x, y, d: Math.max(Math.abs(x - tx), Math.abs(y - ty)) });
   }
   list.sort((a, b) => a.d - b.d);
