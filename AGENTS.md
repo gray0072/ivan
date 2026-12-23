@@ -21,6 +21,7 @@ Large parts of the rules live in `docs/`, one file per area. **When a task touch
 | a cloud save, a Google sign-in, Supabase | [docs/cloud-save.md](docs/cloud-save.md) |
 | headless Chrome, screenshots, long gameplay tests | [docs/testing.md](docs/testing.md) |
 | a screen, a panel, a card, a menu, a hint, a goal, a notification — anything the player reads | [docs/game-ui.md](docs/game-ui.md) |
+| **the super mode** ("работаем в супер режиме по плану …"): a long build of a plan by one coordinator chat and session agents in worktrees, a merge and a push after each session | [docs/super-mode.md](docs/super-mode.md) |
 
 ## Ground rules
 
@@ -54,6 +55,10 @@ When the user sends several tasks or fixes at once (a list, a playtest's finding
 - **Plan from simple to hard**: group related tasks so each group has a clear scope; write a short plan (the groups, in order) and then start at once, without waiting for an answer.
 - **Work through the groups one after another**, yourself or with agents, so your own context is not overloaded; agents that touch the same files (the language tables, `index.html`) run one at a time.
 - **One commit per group**: fewer commits, each logical and with a clear scope, its tests run before it.
+
+## Super mode
+
+When the user says "работаем в супер режиме" / "super mode" (with a plan file), read [docs/super-mode.md](docs/super-mode.md) and work that way: you coordinate, agents in git worktrees build the sessions of the plan in parallel, you merge each branch with `tools/super/`, run the project's checks, push after every merge and report briefly in the user's language. The project's rules for the agents: `<folder>/docs/super-mode-rules.md` (Kingdoms of Life has one).
 
 ## Projects
 
