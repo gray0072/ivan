@@ -1,0 +1,843 @@
+# 12. Chapter 3 "Forests and Giants" (Carboniferous – Permian): design
+
+> Part of [SPEC.md](../SPEC.md). A short Russian summary for the owner: [chapter3_RU.md](chapter3_RU.md) (not kept in sync).
+>
+> **Status: a design draft; nothing of it is built.** It is written the way [chapter2.md](chapter2.md) was: concrete enough to build from, and with every decision the owner must make listed with a recommended answer ([Decisions for the owner](#2-decisions-for-the-owner)). All numbers are a first draft for the bot. It is built on top of what chapter 2 made: chapters by number (`CHAPTERS[n]`, `MAPS.chN`), lines per chapter (`KINGDOMS[k].lines[n]`), the two hard realms, Water a day of a land colony, the catastrophe in pulses (`cat.pulses`), `capitalCounts`, `deadPassable`, per-kingdom guard numbers (`nFor`), the reshuffle of a map (`shuffle`, `bedSlots`), the fossil map and the fossil bed. Where this file and an older spec file disagree, the difference is listed as a decision; the older files change only when the owner agrees.
+
+## How to read this file
+
+Top down. Section 1 is the whole chapter on one page. Section 2 is the decisions. The rest is detail in the order of chapter 2's file: science, the step from chapter 2, world, creatures, chemistry, map, mechanics, catastrophe, difficulty, learning, the bot, the build plan, open questions.
+
+## 1. The chapter on one page
+
+> **The air is full of oxygen, and the forest makes it. Bury the wood, and the air gets richer and the giants grow. But the swamp will dry, and at the end the sea will turn sour.**
+
+- **Era:** Carboniferous – Permian, 359–252 million years ago, as [world.md](world.md) plans it. Huge swamp forests of scale trees and giant horsetails. The air has more oxygen than ever (about 30 % at the peak; today 21 %), and insects and millipedes grow to giant size. Dead trees fall into the swamp water, do not rot, and become coal. The first animals with a shelled egg (Hylonomus) and the first seeds free life from the water. The continents join into Pangaea; the South Pole is under ice.
+- **Two blows, as it really was.** In the middle the climate dries and the coal swamps break apart (the **Carboniferous Rainforest Collapse**, about 307 million years ago): the egg-layers and the seed plants win. At the end the Siberian volcanoes bring **the Great Dying** (the end-Permian extinction, 252 million years ago): the sea gets warm, sour and short of oxygen, shells dissolve, and most life dies.
+- **One new idea: away from the water.** In chapter 2 life learned to breathe air. Now it learns to live where it is dry: **the seed** (a plant baby with its food and a coat) and **the egg with a shell** (a little pond inside). Both are new forms, not adaptations, like lungs and legs were.
+- **A fourth kingdom: Flora** (decision 1). Plants do not walk, so they play differently: their Leader is **the Spore Wind** (a cloud of spores and seeds that the wind carries), their stacks are slow or rooted in battle and win by bark, spores and regrowth, and forest grows round their colonies.
+- **The other kingdoms:** Arthropods become the giants (Arthropleura, Pulmonoscorpius, Meganeura). Sea Dwellers become "Sea Dwellers and four-legged": sharks, nautiloids, an amphibian that evolves into **Hylonomus**, and the sail-backed **Dimetrodon**. Microworld and fungi gets the **white-rot fungus**, the wood eater of the coal story.
+- **Biomes (7, and the river):** Coal Swamp (the capital), Warm Shelf Sea, Sea-lily Meadow, Deep Ocean, Cold Sea, Dry Upland, Southern Forest.
+- **Chemistry:** planet O₂ starts at 21 % and is a lever: photosynthesis and **the Peat Bog** (carbon that you bury instead of using) raise it; level 4–5 creatures need 23–28 %; above 30 % **fire weeks** come. A new soft condition at the end: **⚗ Acidic water**. Few new blueprints: coal, starch, calcium carbonate, uric acid, pinene, cysteine (the first S atom).
+- **Goal:** life in K biomes (2 / 3 / 3) after the end. After it life can remain in five biomes: the dried Coal Swamp, the Dry Upland, the Southern Forest, the Cold Sea and the Deep Ocean.
+- **The lesson of the catastrophe:** volcanoes → CO₂ and SO₂ → a hot climate and acid rain → the sea gets warm and sour → shells dissolve, the deep water loses its oxygen → most life dies. The same chemistry (CO₂ makes water sour) is measured in the sea today.
+
+## 2. Decisions for the owner
+
+Each decision has a recommendation. The rest of the file is written as if the recommendation is accepted.
+
+| # | Question | Recommended | Why | The other way |
+|---|---|---|---|---|
+| 1 | Flora as a playable kingdom now? And how do plants act in an HMM-like game without moving? | **Yes, the 4th kingdom, from chapter 3 on.** Its Leader is the **Spore Wind** (a cloud of spores and seeds; it moves on the map like any Leader). Its creatures are plants: in battle they are slow (Speed 1–3) or rooted (do not move) and win by Defence, spore shots, thorns of silica, regrowth and a falling trunk. Its kingdom trait: the Nests also make Sugar, and forest grows round its colonies (native terrain, as in HMM3). | Chapter 2 promised it. The Carboniferous is *the* era of plants. HMM3 has slow tree creatures that bind (Dendroids), so it fits the genre. The Leader as wind is honest: plants really travel as spores and seeds. | Keep plants as the economy only (chapter 2's way) and add Flora never or in chapter 5. |
+| 2 | Fungi: their own kingdom? | **No, still part of Microworld** ("Microworld and fungi"). The white-rot fungus is its level 3. | The school groups fungi with micro-organisms as decomposers. A fifth kingdom now doubles the work of Flora. | A Fungi kingdom with the white-rot fungus, moulds and mushrooms. |
+| 3 | The Reptiles (5th kingdom) now or later? | **Later, in chapter 4** as [world.md](world.md) plans. The first amniote **Hylonomus** is the Sea Dwellers' level 3 developed form, and the synapsids (Dimetrodon) are their level 4. Chapter 4's Reptiles grow out of them. | The shelled egg is the big event of the Carboniferous, so it must be in the chapter, but one new kingdom per chapter is enough. It also continues the Sea Dwellers' story: fins (chapter 1) → legs (chapter 2) → the egg (chapter 3). | A Reptiles kingdom now (+10 units, 3 instincts, about 2 sessions). |
+| 4 | The catastrophe | **Two pulses:** pulse 1 the **Rainforest Collapse** (the Coal Swamp dries: it becomes 🐾 ☀) in the middle; pulse 2 **the Great Dying** (the end-Permian) at the end. | Both are real and of this era. The first teaches the egg and the seed (who can live where it is dry), the second the acid sea that [world.md](world.md), [battle.md](battle.md) and [learning.md](learning.md) already promise for chapter 3. | One catastrophe, the end-Permian only. |
+| 5 | What carries over from chapter 2? | **A fresh start with a small legacy**, as chapter 2 did: the kingdom is chosen again (Flora is new); the best stars of chapter 2 give the same kind of bonus; the land molecules assembled in chapter 2 (water, cellulose, lignin) are known, so Roots, the Plant Meadow and the Grove need no new assembly. **The rules stay:** two realms, Water a day, pulses, the land rule's code (not used here). | Agreed in [world.md](world.md): Leaders and colonies belong to a chapter. A child must never redo chapter 2's assemblies. | No legacy; or carry the Leader over. |
+| 6 | Acid: a new condition? | **Yes: ⚗ Acidic water**, soft like ❄ ⬇ ◌, adaptation **Acid Resistance**. It appears only at the end and only in the sea (the Cold Sea). A limestone-bodied form never gets Acid Resistance as its variant. | [world.md](world.md) planned it; it is the core chemistry of the Great Dying and of today's sea. Only at the end, so it adds one target, not a new layer all game. | Acid as a rule of battle only (no condition). |
+| 7 | Coal: a mechanic or only cards? | **A light mechanic: the Peat Bog.** A colony in the Coal Swamp can bury carbon: the bog takes C from the stock each day and raises planet O₂. After pulse 1 every bog becomes a **Coal Seam** that gives C. | A real choice for a child: use the carbon now, or bury it and get the oxygen the giants need. It is exactly why the Carboniferous air had so much oxygen. | Coal only as atlas cards and a Coal Seam source. |
+| 8 | High O₂ and fire | **O₂ starts at 21 %; level 4 needs 23 %, level 5 25 %, the giant insects 27–28 %. From 30 % come fire weeks** (said a week ahead, on the Danger layer): a fire burns a patch of forest for two weeks, its colony's plants make nothing that week, and it leaves Charcoal (C). Fire takes 1 % O₂. | High oxygen is the chapter's name ("Giants"). Fire is the real brake on oxygen, and the charcoal in coal is how scientists know. Fire is only above 30 %: a child who does not bury much never sees it. | No fire rule (only the card). |
+| 9 | S (sulfur) as a stored atom? | **No.** S is a free ball inside the cysteine blueprint (like Mg, Fe, Ca in chapter 2) and a step of the catastrophe's picture chain (SO₂ → acid rain). | [life.md](life.md) says "S from chapter 3", but a fourth stock with sources is too much for grade 4. | S as a fourth atom with a Volcanic Vent source. |
+| 10 | Third star | **The fossil bed at Joggins** (Nova Scotia), where Hylonomus was found inside hollow scale-tree stumps; or the Master of the Era, **the Great Inostrancevia**. | It is the real place of the chapter's key animal, and a UNESCO site. The same rule as chapters 1–2 (fossils → map → dig). | Mazon Creek (the Tully monster) as the bed. |
+| 11 | Map size | **40 × 28, as chapter 2,** with `shuffle` groups and `bedSlots` from the first build. | Chapter 2's game length is not measured yet and is about 1.5 × chapter 1. A bigger map makes four kingdoms' balance slower. Replay comes from the shuffle, not size. | 44 × 30. |
+| 12 | A second town? | **Yes, one:** a settlement can be raised to a **town** (a Colony Centre there, Nests 1–3, the Meadow, the Protein Factory). | The capital's swamp dries at pulse 1; a second home in the Upland or the south is the HMM3 answer. Chapter 2 deferred it (its decision 13). | Keep one town per chapter. |
+| 13 | Towns of several kinds (HMM3 factions)? | **Not as towns.** A **dwelling of another kingdom** (it exists since session 8a) is enough: a Glossopteris Grove, a Roachoid Litter, a Fusulinid Shoal. | A neutral town of another kingdom needs its own buildings and screen. The dwelling gives the same "mixed army" feel with the comfort rule. | A neutral town of another kingdom, captured and kept. |
+| 14 | Flyers (the first animals to fly) | **Yes: the trait `fly`.** In battle it moves over stacks and obstacles (like `jet`). On the map an army of only flyers crosses river tiles (it does not stop on them). | Insects were the first flyers on Earth, 100 million years before anything else. HMM3 has flying creatures and flying heroes. The map rule is one line in `walkable`. | `fly` in battle only. |
+| 15 | Where is the capital? | **In the Coal Swamp at the river mouth**, rich and doomed to dry. Its own tile is a **harbour** (both realms all chapter). At pulse 1 its garrison stacks that cannot live on dry land die, but the town is not lost before the end; at the end it counts for its biome with `SETTLE_MIN` creatures that live in 🐾 ☀. | It mirrors chapters 1–2 ("your home changes; change with it") and it is the Rainforest Collapse lesson: amphibians lose, the egg wins. | The capital in the Upland (safe, no lesson). |
+| 16 | A rule like chapter 2's "one on land"? | **No.** | Most of the sea dies anyway, and the land is where life goes. A rule would only add a line. | "At least one in the water" (hard: the Cold Sea or the Deep). |
+| 17 | Days | **Pulse 1 on day 29, the end on day 50 (Medium, Hard); Easy 36 / 64**, the same as chapter 2. | One frame for the bot and the HUD. Cut days if the playtest shows spare weeks. | Longer: four kingdoms. |
+| 18 | Flora in chapters 1–2 too? | **No.** A chapter lists its kingdoms (`kingdoms`); Flora is in chapter 3 and later. | Chapter 1 is the sea (algae are the Microworld's), chapter 2 made plants everyone's economy. | Flora in chapter 2 replays. |
+
+## 3. The era: the story and the real science
+
+Every fact goes into an atlas card with its source. Where scientists are not sure, the card says so in a child's words ("scientists still argue").
+
+### 3.1 Time line
+
+| Million years ago | What happened | In the game |
+|---|---|---|
+| 359 | The Devonian ends (chapter 2). The first seeds are a few million years old. | the intro: "The dead water is gone…" |
+| 359–330 | The **Age of Crinoids**: sea lilies cover the sea floor in meadows; their stems become limestone. | the Sea-lily Meadow |
+| about 336 | **East Kirkton** (Scotland): Pulmonoscorpius, a scorpion about 70 cm long, and early four-legged animals. | Arthropods level 3 |
+| about 330–320 | The first **winged insects** in the fossil record. Nothing else could fly yet. | `fly`; card "The first flyers" |
+| 340–290 | **Arthropleura**: a millipede relative up to about 2.6 m long, the biggest land arthropod ever. A head was described only in 2024 (from a small young one in France): a millipede body with mouthparts like a centipede's. | Arthropods level 4 |
+| 330–300 | The **coal swamps** of the equator (today Europe and North America): scale trees (Lepidodendron, Sigillaria) up to 30–40 m, giant horsetails (Calamites), tree ferns, seed ferns, Cordaites. | the Coal Swamp; Flora |
+| 320–260 | The **Late Paleozoic Ice Age**: ice sheets on the southern continents (Gondwana). The sea level goes up and down with the ice; the swamps are drowned and grow back again and again. | the Cold Sea, the Southern Forest ❄ |
+| about 318 | **Bear Gulch** (Montana): sharks of strange shapes (Falcatus). | Sea Dwellers level 1 |
+| about 315–310 | **Hylonomus** at **Joggins** (Nova Scotia): about 20 cm, the oldest known amniote (an animal with a shelled egg), found inside the hollow stumps of fossil scale trees by J. W. Dawson after a visit with Charles Lyell (1852). | Sea Dwellers level 3; the fossil bed |
+| about 309 | **Mazon Creek** (Illinois): soft animals in ironstone nodules, Euproops (a horseshoe crab) and the Tully monster, which nobody can place. | fossils; Arthropods level 1 |
+| about 307 | **The Carboniferous Rainforest Collapse**: the climate gets drier and the coal swamps of the equator break into islands. Scale trees get rare; tree ferns and seed plants spread. | pulse 1 |
+| about 306 | The first **synapsids** (Archaeothyris): the side of the family tree that later gives mammals. | card "Synapsids" |
+| about 300 | **Meganeura** (Commentry, France): a griffinfly with wings about 65–70 cm across. Not a true dragonfly, a relative. | Arthropods level 5 |
+| 299 | The Permian begins. Pangaea is almost whole. | card "Pangaea" |
+| 295–272 | **Dimetrodon**, a sail-backed hunter up to about 4 m: not a dinosaur, a synapsid (closer to us than to dinosaurs). | Sea Dwellers level 4 |
+| about 290–280 | **Meganeuropsis** (Kansas, Oklahoma): about 71 cm wings, the biggest insect known. | Arthropods level 5 developed |
+| 290–252 | **Glossopteris** forests cover the southern continents. Its leaves are found in South America, Africa, India, Antarctica and Australia: one of the clues that the continents were once joined (Wegener). | the Southern Forest; a fossil |
+| 290–270 | **Helicoprion**: a ratfish relative with a spiral of teeth in its lower jaw. | Sea Dwellers level 5 |
+| about 260–252 | **Inostrancevia** (a gorgonopsian, about 3.5 m, sabre teeth), found by Vladimir Amalitsky on the Northern Dvina (Russia); a study of 2023 found it in South Africa too. | the Master of the Era |
+| 252 | **The Great Dying** (the end-Permian extinction). | pulse 2, the end |
+
+### 3.2 Oxygen and the giants
+
+- **Known:** the air had more oxygen than today. Charcoal is found in rocks of the whole Carboniferous and Permian, so fires burned all the time; fire needs at least about 15 % O₂.
+- **Debated: how much.** Charcoal studies (Glasspool and Scott 2010) say above 26 % for most of the Carboniferous and Permian; an earlier study says it rose to about 30 %; some chemistry models give a peak of about 35 % near 300 million years ago, others 25–30 %. Above about 35 % even wet plants burn, so it cannot have been much higher. **The game:** starts at 21 % and lets the player go up to 35 % (the existing cap), with "scientists think it was about 30 % at the peak".
+- **Why the oxygen rose:** plants took CO₂ from the air and made wood and bark; the swamps buried it before it rotted, so the oxygen that photosynthesis made stayed in the air. **This is the Peat Bog of the game.**
+- **Giant insects: a leading hypothesis, not proven.** Insects and millipedes breathe through tubes (tracheae); oxygen moves along them slowly, so a big body gets enough only when the air is rich. Giant insects appear when oxygen is high and get smaller later. Other ideas: no flying hunters yet (birds came 150 million years later); the young of griffinflies lived in water, where oxygen matters even more. Arthropleura was still big in the early Permian, when oxygen may have fallen, so oxygen was not the only reason. **The game:** the giant insects need the most O₂ (27–28 %); the card says "many scientists think".
+
+### 3.3 Coal: why so much of it
+
+- **Known:** most of the world's black coal is from the Carboniferous and Permian (the name "Carboniferous" means "coal-bearing"). Coal is buried plants: peat in a swamp, pressed and heated for millions of years. In swamp water there is little oxygen, so dead wood rots slowly; that is why swamps make peat (also in Sweden's mires today).
+- **Debated: why this era.** (1) **The fungus hypothesis:** the fungi that can break down lignin (white rot) evolved only near the end of the Carboniferous, so wood piled up (Floudas et al. 2012, from fungal genes). (2) **The burial hypothesis:** much of the coal is the bark of scale trees, which had little lignin; fossil wood of this time already shows rot; the coal came from wet lowlands that sank as Pangaea was pressed together, and from the ice age's sea-level swings (Nelsen et al. 2016). Scientists agree that coal is buried plants; they argue about what let so much of it be buried. **The game** tells both in one card ("Wood that nothing could rot?") and makes the white-rot fungus a Microworld creature.
+- **Today:** burning coal puts the carbon back into the air in a few hundred years, the carbon that the swamps took out over millions of years. Sweden made steel with coal; at Luleå (HYBRIT) steel is now being made with hydrogen instead (the first fossil-free steel was delivered in 2021).
+
+### 3.4 Seeds and eggs: leaving the water
+
+- **Spores** need water for the next step: a fern or a scale tree makes spores, a spore grows into a tiny plant, and its sperm must swim to the egg cell. **A seed** is a baby plant with packed food and a coat; pollen carries the sperm through the air. Seed plants can grow where it is dry. The first seeds are from the end of the Devonian; in the Carboniferous seed ferns and Cordaites, and in the Permian the first conifers (Walchia), spread.
+- **Amphibians** lay their eggs in water, like fish. **The amniotic egg** has membranes round the baby, one of which holds a little pond (the amnion), and a shell that keeps water in: the animal can lay it on dry land. Hylonomus is the oldest known amniote.
+- **What is not known:** no egg of Hylonomus or of any Carboniferous animal has been found. The oldest eggshells known are from early dinosaurs, about 195 million years old. Many scientists think that the first amniote eggs had a soft, leathery shell, like many lizards and snakes lay today; the hard shell of calcium carbonate (like a hen's) came later. **The game** says so honestly; calcium carbonate enters the chapter as limestone and lime (7.5).
+- **The two answers side by side** (a card): "A seed and an egg: two ways to carry water with your baby."
+
+### 3.5 The Carboniferous Rainforest Collapse
+
+- **Known:** about 307 million years ago, in the late Carboniferous, the climate of the equator got drier and more seasonal. The wet coal forests of Europe and North America shrank and broke into islands; scale trees became rare there and tree ferns and seed plants took over. Amphibians lost ground; amniotes spread.
+- **Debated:** how fast it was and how much it hurt the animals. Sahney, Benton and Falcon-Lang (2010) said it split animal life into isolated groups; Dunne et al. (2018, 2023) found that much of this is explained by where fossils happen to be collected, and that animals became more widespread, not less, after it. Botanists see it more as a change of the forest than a mass extinction of plants.
+- **The game:** pulse 1 dries the Coal Swamp (🐾 ☀). It is told as "the swamp forests broke apart", not as a mass extinction.
+
+### 3.6 The Great Dying: what is known and what is not
+
+- **Known:** 252 million years ago (251.9) the greatest extinction of all: about 80–90 % of the species of the sea (estimates 81–96 %) and about 70 % of the families of land vertebrates. The last trilobites, the last sea scorpions, the rugose and tabulate corals and the fusulinids died out. It was fast for geology: in the sea perhaps in about 60 000 years. Insects had their only known mass extinction.
+- **Well supported:** the **Siberian Traps**, one of the largest volcanic eruptions of the last half billion years, lasting about a million years. They released huge amounts of CO₂ (also by burning coal layers that the lava crossed) and SO₂. The climate got very hot (the tropical sea about 10 °C warmer), the sea lost its oxygen (deep and shallow), and **the sea got more acidic**: animals with heavy limestone shells were hit hardest (boron isotopes, Clarkson et al. 2015).
+- **Debated:** which killer mattered most (heat, no oxygen, acid, hydrogen sulfide from bacteria in oxygen-free water); whether land died before the sea (some studies say land changed tens or hundreds of thousands of years earlier); the "fungal spike" (a layer full of threads, fungus or alga?).
+- **Survivors:** horseshoe crabs, nautiloids, a few ammonoids, Lystrosaurus (a pig-sized synapsid that may have dug burrows), and microbes: after the disaster mats of microbes covered sea floors again, as in the oldest times. No coal formed for about 10 million years afterwards (the "coal gap").
+- **The game:** pulse 2 kills the warm sea and the Sea-lily Meadow, gives the Cold Sea ⚗ (warm and acidic) and the Deep Ocean ◌, and the dry Southern Forest ☀. The cause is a picture chain; the result says "many scientists think".
+
+## 4. From chapter 2 to chapter 3
+
+- **Unlocking.** Chapter 3 opens on the Earth screen when chapter 2 is passed with ★ by any kingdom. The cheat `Shift+3` starts it at once. Flora can be chosen from then on (in chapter 3 only, decision 18).
+- **The start card** puts the decision first, as chapter 2's does, with **four** kingdom cards (Flora new). The kingdom that last won chapter 2 is pre-selected.
+- **The intro** (three sentences): "The dead water is gone. For 20 million years forests have grown in warm swamps, and the air is richer than ever. Something huge is moving in the ferns." The survivor line of chapter 2 as chapter 2 has it ("Your Ichthyostega held on in the Swamp. Their far descendants are here.").
+- **Legacy by the best stars of chapter 2** (any kingdom), the same steps as `LEGACY_STARS`: ★ the Leader starts at level 3; ★★ and +50 % starting atoms; ★★★ and chapter 2's boss molecule (bone mineral) in the store.
+- **Known molecules:** glucose, glycine, the DNA link, water, cellulose and lignin (`legacy: { from: 2, known: [...] }`): the Plant Meadow (levels 1–3 with the Grove) and Roots can be built without assembly. Artifacts assembled in chapter 2 are in the Blueprint Book.
+- **The start** (Medium): 90 C, 25 N, 6 P, 30 Sugar, 30 Protein, 2 DNA; Colony Centre 1, the Algae Garden 1, the Plant Meadow 1, the Protein Factory 1, Nests 1–2; the Leader Incubator open at Colony Centre 1 (as chapter 2); a Leader of level 2 with 20 creatures of level 1 and 8 of level 2. The capital is a harbour, so both realms of the start army can stand there.
+
+## 5. The world of chapter 3
+
+### 5.1 Conditions
+
+| Condition | Icon | Id | Kind | What it means | Who tolerates it |
+|---|---|---|---|---|---|
+| Water | 💧 | `water` | realm, hard | as chapter 2 | gills |
+| Land | 🐾 | `land` | realm, hard | as chapter 2 | lungs, tracheae, roots |
+| Dry | ☀ | `drought` | soft | far from water: the body and the young dry out | **the seed and the egg** by nature (seed plants, Hylonomus, Dimetrodon), scorpions, lichens; Water Saving |
+| Stagnant water | ◌ | `stagnant` | soft | as chapter 1–2 | Thrifty Breathing; swamp creatures |
+| Cold | ❄ | `cold` | soft | as chapter 1 | Cold Tolerance |
+| Depth | ⬇ | `depth` | soft | as chapter 1 | Deep Dwelling |
+| **Acidic water** (new) | ⚗ (drawn: a drop with "pH") | `acid` | soft | the water is sour: shells of limestone dissolve | **Acid Resistance** (a new environment variant); never a limestone-bodied form |
+
+- The **Coal Swamp** has no realm condition: it is a meeting place like chapter 2's Tidal Coast (trees stand in water; fish and millipedes both live there). It has ◌. This makes the first half of the chapter easier to move in than chapter 2, on purpose: four kingdoms and Flora are enough new things.
+- **The capital's tile is a harbour** (`harbour: true` on the capital): both realms stand there all chapter, even after pulse 1 makes the swamp land. A water stack hired at home can always leave by the sea next to it.
+- ☀ becomes a main condition here (in chapter 2 it was the expert's corner). It is soft: a creature without it may cross a dry biome (× 1.5) but not settle there.
+
+### 5.2 Biomes
+
+| Biome | Id | Letter | Realm | Conditions | Move | Light | What it gives | After pulse 1 | After pulse 2 (the end) |
+|---|---|---|---|---|---|---|---|---|---|
+| **Coal Swamp** | `coalSwamp` | K | both | ◌ | 1.5 | medium (under the trees) | Peat (C), Swamp Mud (N, P); the capital; the Peat Bog; trunks and pools in battle; Water free | **🐾 ☀**: the swamp dries ("the forest broke apart"); Water 2 a day | no change (🐾 ☀) |
+| River | `river` | ~ | water | 💧 ◌ | 0.75 | — | the water road; `noSite` | no change | no change |
+| Ford | `ford` | = | both | — | 1 | — | as chapter 2; `noSite` | — | — |
+| **Warm Shelf Sea** | `shelf3` | S | water | 💧 | 1 | much | the Upwelling (N, P) | no change | **dies** |
+| **Sea-lily Meadow** | `crinoids` | R | water | 💧 | 1.5 | much | limestone (C); stalks as obstacles in battle | no change | **dies**: acid dissolves it |
+| **Deep Ocean** | `deepOcean` | D | water | 💧 ⬇ | 1.5 | none | phosphorite (P) | no change | **💧 ⬇ ◌**: the deep loses its oxygen |
+| **Cold Sea** | `coldSea` | O | water | 💧 ❄ | 1 | medium | the Cold Upwelling (N, P); near the ice | no change | **💧 ⚗**: it gets warm and sour |
+| **Dry Upland** | `upland3` | U | land | 🐾 ☀ | 1.25 | much | Weathered Rock (P); the first conifers; the Lair; Water 2 a day | no change | no change (🐾 ☀): far from the sea, high |
+| **Southern Forest** | `southForest` | G | land | 🐾 ❄ | 1.5 | medium | Glossopteris litter (C); Water 4 a day | no change | **🐾 ☀**: the ice melts, the land dries |
+| Ice sheet | `ice` | I | — | impassable | — | — | the South Pole's ice; drawn white | — | — |
+| Rocks | `rock` | # | — | impassable | — | — | the Central Pangaean Mountains | — | — |
+
+- **The tension:** the Coal Swamp is home, rich and full of giants, and it dries in the middle. The warm sea and the Sea-lily Meadow are rich and die at the end. The Upland is dry, far and safe. The south is cold now and dry later: a creature must stand both, at different times (like chapter 2's forest).
+- **After the end life can remain in five biomes:** the Coal Swamp (🐾 ☀), the Dry Upland (🐾 ☀), the Southern Forest (🐾 ☀), the Cold Sea (💧 ⚗), the Deep Ocean (💧 ⬇ ◌). The river has no sites.
+- **Settling now and living at the end are two checks** (as chapter 2's forest): a site is settled with creatures that live there now; the survival counter checks the final conditions.
+- **Data rule** (checked by `data-check`): every kingdom can reach at least K + 1 = 4 of the five biomes, from its native conditions plus its environment variants (one per form).
+
+| Kingdom | Swamp at the end 🐾 ☀ | Upland 🐾 ☀ | South ❄ now → ☀ | Cold Sea ❄ now → ⚗ | Deep ⬇ → ⬇ ◌ | Reachable |
+|---|---|---|---|---|---|---|
+| Arthropods | Pulmonoscorpius; Arthropleura + Water Saving | Pulmonoscorpius | Pulmonoscorpius + Cold Tolerance | — | Paleolimulus + Deep Dwelling (◌ native) | 4 |
+| Sea Dwellers | Hylonomus, Dimetrodon | Hylonomus, Dimetrodon | Hylonomus + Cold Tolerance | Falcatus (❄ native) + Acid Resistance | Metacoceras (⬇ native) + Thrifty Breathing | 5 |
+| Microworld and fungi | lichen | lichen | lichen + Cold Tolerance | — | green sulfur bacterium (◌ native) + Deep Dwelling | 4 |
+| Flora | Walchia, Medullosa | Walchia | Walchia + Cold Tolerance | Chara (❄ native) + Acid Resistance | — (no light) | 4 |
+
+### 5.3 The goal, K and the stars
+
+- **Passed:** after pulse 2 life remains in at least K biomes (Explorer 2, Scientist 3, Expert 3). No land rule (decision 16).
+- **The capital counts** (`capitalCounts`) for the Coal Swamp when its garrison holds `SETTLE_MIN` creatures that live in 🐾 ☀ at the end.
+- **Stars:** ★ passed; ★★ K + 1 biomes; ★★★ the Joggins fossil bed dug or the Great Inostrancevia beaten.
+- **The most likely tip of a loss:** "Your home in the swamp kept only creatures of wet places. Put 8 that lay eggs with shells, or plants with seeds, into its garrison."
+
+## 6. Kingdoms and creatures of chapter 3
+
+### 6.1 What changes for all kingdoms
+
+- **A line per chapter** (`KINGDOMS[k].lines[3]`), the era rule `[359, 252]` (or a living species whose relatives lived then, `kinEra`), five levels with a base and a developed form, one environment and one combat variant each.
+- **The seed and the egg are forms**, like lungs and legs: ☀ is in the developed form's `tol` (Hylonomus, Medullosa, Walchia), never from a variant.
+- **Planet O₂:** `o2Need: { 4: 23, 5: 25 }`; the giant arthropods ask more in their own `o2` (Arthropleura 25, Meganeura 27, Meganeuropsis 28). Microworld and Flora have no threshold (plants make oxygen).
+- **New environment variant:** Acid Resistance (`acidResistance`, tolerates ⚗).
+- **New traits** (`sim/traits.js`, the 11d pattern: data plus two small hooks each): `fly`, `fallingTrunk`, `regrow`, `resinHeal`, `rotWood`, `sail`. Existing traits are reused (rollUp, tough, venom, spines, noRetaliation, immobile, shooter, doubleStrike, pierce, jet, decomposer, web, spawn).
+- **Kingdom traits** stay. The Sea Dwellers' "Swimmers: +2 move points" counts on water tiles only.
+
+### 6.2 Arthropods: the giants
+
+| Lvl | Base → developed | Realm | Link | Tolerates | O₂ | Feature | Variant: environment / combat |
+|---|---|---|---|---|---|---|---|
+| 1 | Euproops (a horseshoe crab of Mazon Creek) → Paleolimulus (a Permian horseshoe crab, close to today's) | 💧 | 2 | ◌ | — | rolls up; horseshoe crabs got through all five great extinctions | Deep Dwelling / Spines |
+| 2 | Roachoid (Archimylacris, the cockroaches' ancestors, the commonest insects of the swamp) → Stenodictya (a palaeodictyopteran: strong wings, a beak that sucked plant juice) | 🐾 | D → 1 | — | — | eats litter (decomposer) → *new* flies | Water Saving / Swift Movement |
+| 3 | Eophrynus (a spiky trigonotarbid) → **Pulmonoscorpius** (a scorpion about 70 cm long) | 🐾 | 3 | — → ☀ | — | ambush: no strike back → venom | Cold Tolerance / Venom |
+| 4 | Euphoberia (a spiny millipede) → **Arthropleura** (2.6 m) | 🐾 | 1 | — | 23 → 25 % | coils up and spines → huge Health, tough (it ate plants: a weak bite) | Water Saving / Spines |
+| 5 | **Meganeura** (wings 65–70 cm) → **Meganeuropsis** (71 cm, the biggest insect ever) | 🐾 | 4 | — | 27 → 28 % | *new* flies; two strikes (it caught insects in the air with spiny legs) | Water Saving / Keen Eyes |
+
+Play style: the strongest land army, but its best two levels need the most oxygen: the Arthropods are the kingdom that wants the Peat Bog and lives with fire weeks. The water level is a horseshoe crab, the card says why ("they survived everything").
+
+### 6.3 Sea Dwellers and four-legged: the egg
+
+| Lvl | Base → developed | Realm | Link | Body | Tolerates | O₂ | Feature | Variant: environment / combat |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Akmonistion (a small shark with an anvil-shaped fin) → Falcatus (a small shark of Bear Gulch) | 💧 | 3 | neutral | ❄ | — | fast and weak | **Acid Resistance** / Swift Movement |
+| 2 | Goniatites (an ammonoid) → Metacoceras (a coiled nautiloid; nautiluses survived every great extinction) | 💧 | 3 | limestone | ⬇ | — | jet | Thrifty Breathing / Camouflage |
+| 3 | Proterogyrinus (a big amphibian of the swamp) → **Hylonomus** (the shelled egg) | 💧🐾 → 🐾 | 3 | neutral | ◌ → ☀ | — | tough → fast insect-eater | Cold Tolerance / Camouflage |
+| 4 | Ophiacodon (a synapsid that lived by the water) → **Dimetrodon** (the sail) | 💧🐾 → 🐾 | 4 | neutral | ◌ → ☀ | 23 % | *new* sail: +1 Speed in round 1 (warmed by the morning sun; the card says the sail's use is debated) | Cold Tolerance / Keen Eyes |
+| 5 | Edestus (scissor jaws) → **Helicoprion** (a spiral of teeth) | 💧 | 4 | neutral | — | 25 % | pierce: a strike hits two hexes in a row | Deep Dwelling / Spines |
+
+Play style: the egg is the step off the water, as the legs were in chapter 2. Evolving the level-3 Nest is "the egg" ("Proterogyrinus 💧🐾 → Hylonomus 🐾 ☀: lays eggs on dry land"). The sea giants die with the warm sea; the Cold Sea and the Deep need Acid Resistance and Thrifty Breathing.
+
+### 6.4 Microworld and fungi: the wood eaters
+
+| Lvl | Base → developed | Realm | Link | Body | Tolerates | Feature | Variant: environment / combat |
+|---|---|---|---|---|---|---|---|
+| 1 | Bacterium → green sulfur bacterium (makes sugar from light and hydrogen sulfide; its traces fill the rocks of the Great Dying) | 💧 | D → 1 | neutral | ◌ | cheap, very many | Deep Dwelling / Camouflage |
+| 2 | Chlamydomonas → lichen (as chapter 2) | 💧 → 🐾 | 1 | neutral | — → ☀ | in a Leader's army +1 Sugar a night | Cold Tolerance / Acid Secretion |
+| 3 | Root fungus (chapter 2) → **white-rot fungus** (breaks down lignin: wood) | 🐾 | D | neutral | — | web → *new* `rotWood`: Peat, litter, Humus and Charcoal piles within 4 tiles of its colony give × 2 C | Water Saving / Venom |
+| 4 | Paramecium → Stentor (as chapters 1–2) | 💧 | 2 | neutral | — | shooter | Thrifty Breathing / Keen Eyes |
+| 5 | Microbial mat → stromatolite (as chapter 1; after the Great Dying mats covered the sea floor again) | 💧 | 1 | neutral | ◌ | slow → does not move, sends out bacteria | Deep Dwelling / Limestone Shell |
+
+Play style: as before, cheap and many, no O₂ needs. The white-rot fungus is the chapter's other side of the coal story: a colony with it gets more carbon now, a colony with a Peat Bog buries it for oxygen. The lichen card adds the Swedish school fact that lichens die in sour air (*lavar som miljöindikatorer*): this is why the lichen never gets Acid Resistance.
+
+### 6.5 Flora: the kingdom that does not walk (new)
+
+**Kingdom trait** (as [kingdoms.md](kingdoms.md) planned): *Photosynthesis in the Nests*: each Flora Nest makes 2 Sugar a day per level. *Forest grows*: a Flora colony turns one neighbouring land tile into forest of its biome each week, up to a ring of 2 (chapter 2's unbuilt 7.3, here as a kingdom trait); Flora's armies pay 1 on forest and swamp tiles (native terrain).
+
+**The Leader** is **the Spore Wind**: a cloud of spores and seeds carried by the wind. Its portrait is a swirl of spores; its names come from winds (Bris, Zephyr, Monsoon…). It moves on the map like any Leader. Its army on the map is "seeds on the way"; in a battle and in a garrison they are plants. The atlas says it plainly: "Plants never walk. They travel as spores and seeds, carried by the wind, water and animals."
+
+**Instincts** (paid with Sugar like all; the same three levels):
+
+| Level 1 | Level 3 | Level 6 |
+|---|---|---|
+| **Thick Bark** (2): a stack gets +100 % Defence until its own turn | **Regrow** (4): a stack grows back 20 + 6 × Instinct Health (from its roots) | **Seed Rain** (6): a new stack of mosses (5 + 2 × Instinct) sprouts on a free hex next to a Flora stack |
+
+| Lvl | Base → developed | Realm | Link | Body | Tolerates | Speed | Feature | Variant: environment / combat |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Chara (a stonewort: the green algae closest to land plants) → moss (an early peat moss) | 💧 → 🐾 | 1 | neutral → acidic (peat moss makes its water sour) | ❄ → ◌ | 3 → 2 | cheap, many | **Acid Resistance** / Thick Bark |
+| 2 | Horsetail (Sphenophyllum) → **Calamites** (a horsetail tree 10–20 m) | 🐾 | 1 | neutral | ◌ | 2 | *new* regrow: 10 % of the lost Health a turn (it grows back from its underground stems); silica: spines | Water Saving / Spines |
+| 3 | Tree fern (Psaronius) → **Medullosa** (a seed fern: not a fern, it has seeds as big as a plum) | 🐾 | 1 | neutral | ◌ → ☀ | 2 | shooter: spores → seeds (6 shots; a game licence) | Cold Tolerance / Keen Eyes |
+| 4 | Sigillaria → **Lepidodendron** (a scale tree 30–40 m) | 🐾 | 1 | neutral | ◌ | 0 | does not move; huge Health; *new* falling trunk: when the stack dies, its trunk hits the two hexes in front of it | Cold Tolerance / Thick Bark |
+| 5 | Cordaites → **Walchia** (one of the first conifers) | 🐾 | 1 | neutral | — → ☀ | 2 | tough → *new* resin: heals the Flora stacks next to it by 10 % of their Health at the start of its turn | Cold Tolerance / Venom (resin is poison to insects) |
+
+- **Pulse 1 is Flora's own lesson:** Calamites, the scale trees and the tree ferns (◌, no ☀) die in the dried swamp; Medullosa and Walchia (seeds, ☀) live on. Exactly what happened to the coal forests.
+- **Battle with plants** must stay fun: every Flora army has stacks that move (levels 1–3, 5), one shooter level, and the instincts heal and add stacks. The neutral AI already handles stacks that do not move (the stromatolite, Prototaxites). `battle-check` plays Flora against every guard tier (12b).
+- **What eats plants:** Flora's hunters are plant-eaters (Edaphosaurus, Arthropleura by `alt`), not the hunters of the others (`for: ['flora']`, a new small field beside `notFor`).
+- **Honest licences**, said in the atlas: plants do not fight; in nature they compete for light, water and room and defend themselves with bark, resin, silica and poisons. The battle is that competition, made quick.
+
+### 6.6 Draft numbers (the style of `data/units.js`)
+
+Only new units. Units used again keep their data (bacterium, Chlamydomonas, lichen, root fungus, Paramecium, Stentor, mat, stromatolite, sea lily, Stethacanthus); a reused unit's `era` must overlap `[359, 252]` or have `kinEra`.
+
+```js
+  // ───────────── Arthropods, chapter 3 ─────────────
+  euproops: { kingdom: 'arthropods', tier: 1, form: 'base', name: 'Euproops', era: [315, 300], link: 2, body: 'neutral', tol: ['water', 'stagnant'], o2: 0,
+    att: 3, def: 4, dmg: [1, 2], hp: 6, speed: 4, growth: 12, cost: { protein: 1, sugar: 1 }, shots: 0, traits: ['rollUp'], shape: 'horseshoe',
+    fact: 'A small horseshoe crab of the coal swamps. Some scientists think it climbed on plants.' },
+  paleolimulus: { kingdom: 'arthropods', tier: 1, form: 'dev', rel: 'relative', name: 'Paleolimulus', era: [300, 270], link: 2, body: 'neutral', tol: ['water', 'stagnant'], o2: 0,
+    att: 4, def: 5, dmg: [1, 3], hp: 7, speed: 4, growth: 12, cost: { protein: 1.3, sugar: 1.3 }, shots: 0, traits: ['rollUp', 'tough'], shape: 'horseshoe',
+    variants: { env: 'deepDwelling', combat: 'spines' },
+    fact: 'Horseshoe crabs lived through all five great extinctions. They still lay eggs on beaches today.' },
+  archimylacris: { kingdom: 'arthropods', tier: 2, form: 'base', name: 'Roachoid', era: [315, 299], link: 'D', body: 'neutral', tol: ['land'], o2: 0,
+    att: 4, def: 5, dmg: [2, 4], hp: 11, speed: 5, growth: 10, cost: { protein: 1.8, sugar: 1.8 }, shots: 0, traits: ['decomposer'], shape: 'roach',
+    fact: 'The ancestors of cockroaches were the commonest insects of the coal swamps. They ate dead leaves.' },
+  stenodictya: { kingdom: 'arthropods', tier: 2, form: 'dev', rel: 'group', name: 'Stenodictya', era: [310, 299], link: 1, body: 'neutral', tol: ['land'], o2: 0,
+    att: 6, def: 5, dmg: [3, 5], hp: 13, speed: 8, growth: 8, cost: { protein: 2.6, sugar: 2.6 }, shots: 0, traits: ['fly'], shape: 'dictyo',
+    variants: { env: 'waterSaving', combat: 'swiftMovement' },
+    fact: 'A strong flier with a beak like a straw. It drank the juice of plants.' },
+  eophrynus: { kingdom: 'arthropods', tier: 3, form: 'base', name: 'Eophrynus', era: [310, 300], link: 3, body: 'neutral', tol: ['land'], o2: 0,
+    att: 8, def: 8, dmg: [4, 7], hp: 25, speed: 6, growth: 5, cost: { protein: 4, sugar: 3 }, shots: 0, traits: ['noRetaliation'], shape: 'spider',
+    fact: 'A spider-like hunter with spikes on its back. It made no silk.' },
+  pulmonoscorpius: { kingdom: 'arthropods', tier: 3, form: 'dev', rel: 'group', name: 'Pulmonoscorpius', era: [340, 330], link: 3, body: 'neutral', tol: ['land', 'drought'], o2: 0,
+    att: 10, def: 9, dmg: [5, 9], hp: 31, speed: 6, growth: 5, cost: { protein: 5.2, sugar: 3.9 }, shots: 0, traits: ['venom'], shape: 'scorpion',
+    variants: { env: 'coldTolerance', combat: 'venom' },
+    fact: 'A scorpion about 70 cm long, from Scotland. It breathed with book lungs.' },
+  euphoberia: { kingdom: 'arthropods', tier: 4, form: 'base', name: 'Euphoberia', era: [315, 299], link: 1, body: 'neutral', tol: ['land'], o2: 23,
+    att: 9, def: 13, dmg: [6, 11], hp: 70, speed: 4, growth: 3, cost: { protein: 10, sugar: 6 }, shots: 0, traits: ['rollUp', 'spines'], shape: 'millipede',
+    fact: 'A millipede with forked spines on every segment.' },
+  arthropleura: { kingdom: 'arthropods', tier: 4, form: 'dev', rel: 'group', name: 'Arthropleura', era: [345, 290], link: 1, body: 'neutral', tol: ['land'], o2: 25,
+    att: 11, def: 16, dmg: [7, 13], hp: 110, speed: 4, growth: 3, cost: { protein: 13, sugar: 7.8 }, shots: 0, traits: ['rollUp', 'tough'], shape: 'arthropleura',
+    variants: { env: 'waterSaving', combat: 'spines' },
+    fact: 'The biggest land arthropod ever: up to 2.6 m, as long as a car. It ate plants.' },
+  meganeura: { kingdom: 'arthropods', tier: 5, form: 'base', name: 'Meganeura', era: [305, 299], link: 4, body: 'neutral', tol: ['land'], o2: 27,
+    att: 17, def: 13, dmg: [16, 28], hp: 120, speed: 9, growth: 1, cost: { protein: 25, sugar: 15 }, shots: 0, traits: ['fly', 'doubleStrike'], shape: 'griffinfly',
+    fact: 'A griffinfly with wings 65–70 cm across. It caught insects in the air.' },
+  meganeuropsis: { kingdom: 'arthropods', tier: 5, form: 'dev', rel: 'relative', name: 'Meganeuropsis', era: [290, 280], link: 4, body: 'neutral', tol: ['land'], o2: 28,
+    att: 21, def: 16, dmg: [20, 34], hp: 150, speed: 9, growth: 1, cost: { protein: 32.5, sugar: 19.5 }, shots: 0, traits: ['fly', 'doubleStrike'], shape: 'griffinfly',
+    variants: { env: 'waterSaving', combat: 'keenEyes' },
+    fact: 'The biggest insect known: wings about 71 cm. The biggest dragonflies in Sweden today have wings of about 10 cm.' },
+
+  // ───────────── Sea Dwellers and four-legged, chapter 3 ─────────────
+  akmonistion: { kingdom: 'sea', tier: 1, form: 'base', name: 'Akmonistion', era: [335, 325], link: 3, body: 'neutral', tol: ['water', 'cold'], o2: 0,
+    att: 3, def: 2, dmg: [1, 2], hp: 4, speed: 7, growth: 12, cost: { protein: 1, sugar: 1 }, shots: 0, traits: ['fast'], shape: 'shark',
+    fact: 'A small shark with a fin on its back shaped like an anvil, covered in tiny teeth.' },
+  falcatus: { kingdom: 'sea', tier: 1, form: 'dev', rel: 'relative', name: 'Falcatus', era: [325, 315], link: 3, body: 'neutral', tol: ['water', 'cold'], o2: 0,
+    att: 4, def: 3, dmg: [1, 3], hp: 5, speed: 8, growth: 12, cost: { protein: 1.3, sugar: 1.3 }, shots: 0, traits: ['fast'], shape: 'shark',
+    variants: { env: 'acidResistance', combat: 'swiftMovement' },
+    fact: 'A shark as long as a ruler. The males had a long spine bent forward over the head.' },
+  goniatites: { kingdom: 'sea', tier: 2, form: 'base', name: 'Goniatites', era: [345, 320], link: 3, body: 'limestone', tol: ['water', 'depth'], o2: 0,
+    att: 4, def: 6, dmg: [2, 4], hp: 12, speed: 5, growth: 8, cost: { protein: 2, sugar: 2 }, shots: 0, traits: ['jet'], shape: 'ammonite',
+    fact: 'An ammonoid with zigzag lines on its coiled shell.' },
+  metacoceras: { kingdom: 'sea', tier: 2, form: 'dev', rel: 'group', name: 'Metacoceras', era: [320, 260], link: 3, body: 'limestone', tol: ['water', 'depth'], o2: 0,
+    att: 6, def: 7, dmg: [3, 5], hp: 15, speed: 5, growth: 8, cost: { protein: 2.6, sugar: 2.6 }, shots: 0, traits: ['jet'], shape: 'nautilus',
+    variants: { env: 'thriftyBreathing', combat: 'camouflage' },
+    fact: 'A nautiloid. Nautiluses got through every great extinction and still swim today.' },
+  proterogyrinus: { kingdom: 'sea', tier: 3, form: 'base', name: 'Proterogyrinus', era: [330, 325], link: 3, body: 'neutral', tol: ['water', 'land', 'stagnant'], o2: 0,
+    att: 8, def: 7, dmg: [4, 7], hp: 28, speed: 5, growth: 5, cost: { protein: 4, sugar: 3 }, shots: 0, traits: ['tough'], shape: 'tetrapod',
+    fact: 'A swamp hunter as long as a bed. It laid its eggs in water, like a frog.' },
+  hylonomus: { kingdom: 'sea', tier: 3, form: 'dev', rel: 'relative', name: 'Hylonomus', era: [315, 310], link: 3, body: 'neutral', tol: ['land', 'drought'], o2: 0,
+    att: 10, def: 8, dmg: [5, 9], hp: 30, speed: 7, growth: 5, cost: { protein: 5.2, sugar: 3.9 }, shots: 0, traits: ['fast'], shape: 'lizard',
+    variants: { env: 'coldTolerance', combat: 'camouflage' },
+    fact: 'The oldest known animal with a shelled egg, 20 cm long. Found inside fossil tree stumps.' },
+  ophiacodon: { kingdom: 'sea', tier: 4, form: 'base', name: 'Ophiacodon', era: [305, 280], link: 4, body: 'neutral', tol: ['water', 'land', 'stagnant'], o2: 23,
+    att: 11, def: 11, dmg: [8, 14], hp: 55, speed: 6, growth: 3, cost: { protein: 10, sugar: 6 }, shots: 0, traits: ['tough'], shape: 'synapsid',
+    fact: 'A big-headed hunter of the riverbanks. It may have caught fish.' },
+  dimetrodon: { kingdom: 'sea', tier: 4, form: 'dev', rel: 'relative', name: 'Dimetrodon', era: [295, 272], link: 4, body: 'neutral', tol: ['land', 'drought'], o2: 23,
+    att: 14, def: 13, dmg: [10, 17], hp: 69, speed: 6, growth: 3, cost: { protein: 13, sugar: 7.8 }, shots: 0, traits: ['sail'], shape: 'dimetrodon',
+    variants: { env: 'coldTolerance', combat: 'keenEyes' },
+    fact: 'Not a dinosaur! A synapsid with a sail on its back: closer to you than to any dinosaur.' },
+  edestus: { kingdom: 'sea', tier: 5, form: 'base', name: 'Edestus', era: [315, 300], link: 4, body: 'neutral', tol: ['water'], o2: 25,
+    att: 16, def: 14, dmg: [18, 30], hp: 140, speed: 7, growth: 1, cost: { protein: 25, sugar: 15 }, shots: 0, traits: ['pierce'], shape: 'shark',
+    fact: 'A big fish whose jaws closed like scissors, with rows of teeth sticking out in front.' },
+  helicoprion: { kingdom: 'sea', tier: 5, form: 'dev', rel: 'relative', name: 'Helicoprion', era: [290, 270], link: 4, body: 'neutral', tol: ['water'], o2: 25,
+    att: 20, def: 17, dmg: [22, 38], hp: 175, speed: 7, growth: 1, cost: { protein: 32.5, sugar: 19.5 }, shots: 0, traits: ['pierce'], shape: 'helicoprion',
+    variants: { env: 'deepDwelling', combat: 'spines' },
+    fact: 'A spiral of teeth like a saw blade in its lower jaw. Scientists argued for 100 years where it sat.' },
+
+  // ───────────── Microworld and fungi, chapter 3 (new only) ─────────────
+  greenSulfur: { kingdom: 'micro', tier: 1, form: 'dev', rel: 'group', name: 'Green sulfur bacterium', era: [3000, 0], link: 1, body: 'neutral', tol: ['water', 'stagnant'], o2: 0,
+    att: 2, def: 2, dmg: [1, 3], hp: 4, speed: 5, growth: 20, cost: { protein: 0.8, sugar: 0.8 }, shots: 0, traits: ['cheap'], shape: 'rod',
+    variants: { env: 'deepDwelling', combat: 'camouflage' },
+    fact: 'It makes sugar from light and hydrogen sulfide, where there is no oxygen. Its traces fill the rocks of the Great Dying.' },
+  whiteRot: { kingdom: 'micro', tier: 3, form: 'dev', rel: 'group', name: 'White-rot fungus', era: [300, 0], link: 'D', body: 'neutral', tol: ['land'], o2: 0,
+    att: 9, def: 9, dmg: [5, 9], hp: 30, speed: 4, growth: 6, cost: { protein: 3.9, sugar: 3.3 }, shots: 0, traits: ['decomposer', 'rotWood'], shape: 'bracket',
+    variants: { env: 'waterSaving', combat: 'venom' },
+    fact: 'One of the few living things that can break down wood. Without fungi like it, dead trees would pile up.' },
+
+  // ───────────── Flora, chapter 3 (new kingdom) ─────────────
+  chara: { kingdom: 'flora', tier: 1, form: 'base', name: 'Chara', era: [420, 0], link: 1, body: 'neutral', tol: ['water', 'cold'], o2: 0,
+    att: 2, def: 4, dmg: [1, 2], hp: 6, speed: 3, growth: 14, cost: { protein: 0.8, sugar: 0.8 }, shots: 0, traits: ['cheap'], shape: 'stonewort',
+    fact: 'A stonewort: a green alga with whorls of branches. Land plants came from algae like it.' },
+  moss: { kingdom: 'flora', tier: 1, form: 'dev', rel: 'group', name: 'Peat moss', era: [280, 0], link: 1, body: 'acidic', tol: ['land', 'stagnant'], o2: 0,
+    att: 3, def: 5, dmg: [1, 3], hp: 7, speed: 2, growth: 14, cost: { protein: 1, sugar: 1 }, shots: 0, traits: ['cheap'], shape: 'moss',
+    variants: { env: 'acidResistance', combat: 'thickBark' },
+    fact: 'Peat moss holds water like a sponge and makes it sour. Dead moss becomes peat, the first step to coal.' },
+  sphenophyllum: { kingdom: 'flora', tier: 2, form: 'base', name: 'Horsetail', era: [360, 250], link: 1, body: 'neutral', tol: ['land', 'stagnant'], o2: 0,
+    att: 4, def: 7, dmg: [2, 4], hp: 14, speed: 2, growth: 8, cost: { protein: 2, sugar: 2 }, shots: 0, traits: ['spines'], shape: 'horsetail',
+    fact: 'A small horsetail with leaves in rings. Horsetails still grow in Swedish ditches.' },
+  calamites: { kingdom: 'flora', tier: 2, form: 'dev', rel: 'relative', name: 'Calamites', era: [350, 260], link: 1, body: 'neutral', tol: ['land', 'stagnant'], o2: 0,
+    att: 6, def: 9, dmg: [3, 5], hp: 18, speed: 2, growth: 8, cost: { protein: 2.6, sugar: 2.6 }, shots: 0, traits: ['spines', 'regrow'], shape: 'calamites',
+    variants: { env: 'waterSaving', combat: 'spines' },
+    fact: 'A horsetail as tall as a house. It grew back from stems under the ground.' },
+  psaronius: { kingdom: 'flora', tier: 3, form: 'base', name: 'Tree fern', era: [310, 250], link: 1, body: 'neutral', tol: ['land', 'stagnant'], o2: 0,
+    att: 7, def: 7, dmg: [3, 6], hp: 22, speed: 2, growth: 5, cost: { protein: 3.5, sugar: 3 }, shots: 6, traits: ['shooter'], shape: 'treefern',
+    fact: 'A fern as tall as a tree, with a trunk wrapped in roots. It spread by spores.' },
+  medullosa: { kingdom: 'flora', tier: 3, form: 'dev', rel: 'group', name: 'Medullosa', era: [320, 290], link: 1, body: 'neutral', tol: ['land', 'drought'], o2: 0,
+    att: 9, def: 9, dmg: [4, 8], hp: 27, speed: 2, growth: 5, cost: { protein: 4.6, sugar: 3.9 }, shots: 6, traits: ['shooter'], shape: 'seedfern',
+    variants: { env: 'coldTolerance', combat: 'keenEyes' },
+    fact: 'A seed fern: leaves like a fern, but seeds as big as a plum. A seed is a baby plant with a packed lunch.' },
+  sigillaria: { kingdom: 'flora', tier: 4, form: 'base', name: 'Sigillaria', era: [330, 270], link: 1, body: 'neutral', tol: ['land', 'stagnant'], o2: 0,
+    att: 8, def: 16, dmg: [7, 12], hp: 120, speed: 0, growth: 3, cost: { protein: 9, sugar: 7 }, shots: 0, traits: ['immobile', 'fallingTrunk'], shape: 'scaletree',
+    fact: 'A scale tree with a trunk like a seal: rows of leaf scars. Hollow stumps of it hid the first reptiles.' },
+  lepidodendron: { kingdom: 'flora', tier: 4, form: 'dev', rel: 'relative', name: 'Lepidodendron', era: [340, 300], link: 1, body: 'neutral', tol: ['land', 'stagnant'], o2: 0,
+    att: 10, def: 20, dmg: [9, 15], hp: 150, speed: 0, growth: 3, cost: { protein: 11.7, sugar: 9.1 }, shots: 0, traits: ['immobile', 'fallingTrunk'], shape: 'scaletree',
+    variants: { env: 'coldTolerance', combat: 'thickBark' },
+    fact: 'A scale tree 30–40 m high. Its trunk was mostly thick bark, and much of the world\'s coal is made of it.' },
+  cordaites: { kingdom: 'flora', tier: 5, form: 'base', name: 'Cordaites', era: [320, 260], link: 1, body: 'neutral', tol: ['land'], o2: 0,
+    att: 13, def: 17, dmg: [14, 24], hp: 160, speed: 2, growth: 1, cost: { protein: 22, sugar: 16 }, shots: 0, traits: ['tough'], shape: 'cordaites',
+    fact: 'A tall tree with long leaves like straps, a relative of the conifers. It made seeds in cones.' },
+  walchia: { kingdom: 'flora', tier: 5, form: 'dev', rel: 'relative', name: 'Walchia', era: [305, 270], link: 1, body: 'neutral', tol: ['land', 'drought'], o2: 0,
+    att: 16, def: 21, dmg: [17, 30], hp: 200, speed: 2, growth: 1, cost: { protein: 28.6, sugar: 20.8 }, shots: 0, traits: ['tough', 'resinHeal'], shape: 'conifer',
+    variants: { env: 'coldTolerance', combat: 'venom' },
+    fact: 'One of the first conifers, like a small araucaria. Pines and spruces are its far relatives.' },
+
+  // ───────────── wild creatures of chapter 3 (neutrals only) ─────────────
+  phillipsia: { kingdom: 'wild', tier: 1, form: 'wild', name: 'Phillipsia', era: [345, 300], link: 2, body: 'limestone', tol: ['water'], o2: 0,
+    att: 3, def: 4, dmg: [1, 2], hp: 5, speed: 4, growth: 12, cost: { protein: 1, sugar: 1 }, shots: 0, traits: ['rollUp'], shape: 'trilobite',
+    fact: 'One of the last trilobites. After 270 million years the last of them died in the Great Dying.' },
+  pentremites: { kingdom: 'wild', tier: 2, form: 'wild', name: 'Pentremites', era: [345, 300], link: 2, body: 'limestone', tol: ['water'], o2: 0,
+    att: 3, def: 10, dmg: [2, 4], hp: 16, speed: 0, growth: 6, cost: { protein: 2, sugar: 2 }, shots: 0, traits: ['immobile'], shape: 'lily',
+    fact: 'A blastoid: a bud of limestone on a stalk, a relative of sea lilies. All of them died out.' },
+  fusulinid: { kingdom: 'wild', kin: 'micro', tier: 2, form: 'wild', name: 'Fusulinid', era: [330, 252], link: 2, body: 'limestone', tol: ['water'], o2: 0,
+    att: 3, def: 8, dmg: [2, 3], hp: 10, speed: 3, growth: 8, cost: { protein: 1.5, sugar: 1.5 }, shots: 0, traits: [], shape: 'foram',
+    fact: 'A single cell with a limestone shell as big as a grain of rice. Whole hills are made of them.' },
+  orthacanthus: { kingdom: 'wild', tier: 3, form: 'wild', name: 'Orthacanthus', era: [330, 270], link: 4, body: 'neutral', tol: ['water', 'stagnant'], o2: 0,
+    att: 9, def: 6, dmg: [4, 8], hp: 24, speed: 8, growth: 5, cost: { protein: 4, sugar: 3 }, shots: 0, traits: ['fast'], shape: 'eelshark',
+    fact: 'A freshwater shark shaped like an eel, with a spine on its head. It hunted in swamps and rivers.' },
+  eryops: { kingdom: 'wild', tier: 3, form: 'wild', name: 'Eryops', era: [300, 290], link: 4, body: 'neutral', tol: ['water', 'land', 'stagnant'], o2: 0,
+    att: 9, def: 8, dmg: [4, 8], hp: 30, speed: 4, growth: 5, cost: { protein: 4, sugar: 3 }, shots: 0, traits: ['tough'], shape: 'tetrapod',
+    fact: 'An amphibian 2 m long with a big flat head. It hunted at the edge of the water.' },
+  diplocaulus: { kingdom: 'wild', tier: 2, form: 'wild', name: 'Diplocaulus', era: [306, 255], link: 3, body: 'neutral', tol: ['water', 'stagnant'], o2: 0,
+    att: 5, def: 6, dmg: [2, 4], hp: 12, speed: 4, growth: 8, cost: { protein: 2, sugar: 2 }, shots: 0, traits: [], shape: 'boomerang',
+    fact: 'An amphibian with a head shaped like a boomerang. Nobody is sure what the shape was for.' },
+  tullimonstrum: { kingdom: 'wild', tier: 2, form: 'wild', name: 'Tully monster', era: [310, 306], link: 3, body: 'neutral', tol: ['water'], o2: 0,
+    att: 6, def: 4, dmg: [2, 5], hp: 10, speed: 6, growth: 8, cost: { protein: 2, sugar: 2 }, shots: 0, traits: [], shape: 'tully',
+    fact: 'Eyes on a bar, a claw on a long nose. Scientists still argue what kind of animal it was.' },
+  edaphosaurus: { kingdom: 'wild', tier: 3, form: 'wild', name: 'Edaphosaurus', era: [303, 280], link: 2, body: 'neutral', tol: ['land', 'drought'], o2: 0,
+    att: 7, def: 9, dmg: [4, 7], hp: 32, speed: 4, growth: 5, cost: { protein: 4, sugar: 3 }, shots: 0, traits: ['sail'], shape: 'dimetrodon',
+    fact: 'A plant eater with a sail on its back, one of the first big plant eaters on land.' },
+  varanops: { kingdom: 'wild', tier: 3, form: 'wild', name: 'Varanops', era: [290, 270], link: 4, body: 'neutral', tol: ['land', 'drought'], o2: 0,
+    att: 10, def: 7, dmg: [5, 8], hp: 24, speed: 7, growth: 5, cost: { protein: 4, sugar: 3 }, shots: 0, traits: ['fast'], shape: 'synapsid',
+    fact: 'A fast hunter that looked like a monitor lizard, but was a synapsid.' },
+  lystrosaurus: { kingdom: 'wild', tier: 2, form: 'wild', name: 'Lystrosaurus', era: [255, 248], link: 2, body: 'neutral', tol: ['land', 'cold'], o2: 0,
+    att: 5, def: 7, dmg: [2, 4], hp: 14, speed: 4, growth: 8, cost: { protein: 2, sugar: 2 }, shots: 0, traits: ['tough'], shape: 'dicynodont',
+    fact: 'A plant eater the size of a pig. After the Great Dying it was the commonest land animal on Earth.' },
+  glossopteris: { kingdom: 'wild', kin: 'flora', tier: 3, form: 'wild', name: 'Glossopteris', era: [299, 252], link: 1, body: 'neutral', tol: ['land', 'cold'], o2: 0,
+    att: 5, def: 12, dmg: [3, 6], hp: 40, speed: 0, growth: 4, cost: { protein: 4, sugar: 3 }, shots: 0, traits: ['immobile'], shape: 'glossopteris',
+    fact: 'A tree with tongue-shaped leaves. Its fossils on five continents showed that they were once one.' },
+  greatInostrancevia: { kingdom: 'wild', tier: 5, form: 'wild', boss: true, name: 'Great Inostrancevia', era: [260, 252], link: 4, body: 'neutral', tol: ['land', 'drought'], o2: 0,
+    att: 25, def: 20, dmg: [30, 50], hp: 1100, speed: 8, growth: 0, cost: { protein: 70, sugar: 45 }, shots: 0, traits: ['crush', 'lunge'], shape: 'gorgonopsian',
+    fact: 'The Master of the Era: a sabre-toothed hunter 3.5 m long. Its teeth were as long as your hand.' }
+```
+
+- **Hunters:** Orthacanthus (6, water: the river and the sea), Varanops (8, land), Meganeura (4, flying: it crosses the river; not for the Microworld and Flora), Edaphosaurus (6, only for Flora: `for: ['flora']`). Eryops guards the swamp but does not hunt: it would die at pulse 1.
+- **The Master of the Era: the Great Inostrancevia**, in a Lair in the Dry Upland. Its biome does not die, so it can be fought to the last day. Reward: the cysteine blueprint.
+- **New shapes** for `art/units.js`: horseshoe (reuse chapter 1's if it fits), roach, dictyo, griffinfly, arthropleura, nautilus, lizard, synapsid, dimetrodon, helicoprion, eelshark, boomerang, tully, dicynodont, gorgonopsian, bracket, and the plants: stonewort, moss, horsetail, calamites, treefern, seedfern, scaletree, cordaites, conifer, glossopteris.
+- **Size and dates said honestly:** Arthropleura "up to about 2.6 m" (from a 2021 find; older books say 2 m); Pulmonoscorpius "about 70 cm"; Meganeura "65–70 cm".
+
+## 7. Chemistry: air, carbon, seeds and acid
+
+### 7.1 Atoms and sources
+
+The stored atoms stay **C, N, P** (decision 9). Ca and S appear only as free balls in blueprints.
+
+| Source | Biome | Gives a day | Atlas fact |
+|---|---|---|---|
+| Peat | Coal Swamp | +15 C | dead plants in swamp water rot slowly and pile up as peat |
+| Swamp Mud | Coal Swamp | +6 N, +1 P | as chapter 2 |
+| Upwelling | Warm Shelf Sea | +8 N, +2 P | as chapters 1–2 |
+| Sea-lily Limestone | Sea-lily Meadow | +15 C | stems of sea lilies make whole layers of limestone |
+| Phosphorite | Deep Ocean | +3 P | as chapter 1 |
+| Cold Upwelling | Cold Sea | +6 N, +1 P | cold water brings food up from the deep |
+| Weathered Rock | Dry Upland | +4 P | as chapter 2 |
+| Glossopteris Litter | Southern Forest | +15 C | fallen tongue-shaped leaves |
+| **Coal Seam** (appears) | where a Peat Bog stood, after pulse 1 | +8 C per level of the bog | "the swamp you buried is coal now" |
+| **Charcoal** (a pile, like Humus) | where a fire burned | +10 C once | fire turns wood into charcoal; it is in coal too |
+
+- Sources in a biome that died still give atoms (rock is rock).
+- Humus and Marine Snow work as in chapter 2.
+
+### 7.2 Planet O₂, fire and CO₂
+
+- **O₂ starts at 21 %** (`o2Start`), the same as today, so the child meets a number it knows. Photosynthesis adds and breathing takes as before; the Grove (Meadow level 3) adds twice for each Sugar; **the Peat Bog** adds for each buried C (7.3).
+- **Needs:** level 4 23 %, level 5 25 % (`o2Need`); Arthropleura 25 %, Meganeura 27 %, Meganeuropsis 28 % (their own `o2`). With the draft rates a Medium player with a garden, a Meadow and the Grove reaches 23 % in week 2–3 and 25 % in week 4; 27–28 % needs a Peat Bog. The bot tunes it.
+- **Fire** (decision 8). From `FIRE_RISK_O2` = 30 %, each new week is a **fire week**: the week's pop-up says so (like the mutation of the week), and the Danger layer marks the patch that will burn (radius 2 round a forest or swamp tile picked by the seed, never the capital's tile). On day 4 of the week it burns: the tiles become Burnt Ground for 2 weeks (move 1, no light for plants), a colony inside makes no plant Sugar for 7 days, every Leader there is moved out (never hurt), and the patch leaves 2 Charcoal piles. Each fire takes 1 % O₂ ("fire uses oxygen"). Under 30 % nothing burns. The air card shows "Fire risk" from 28 %.
+- **CO₂ bar** (chapter 2's, only shown): starts at `co2Start` 2 (× today's), photosynthesis and the bogs take it down (the floor is 1: "about as low as before people burned coal"); its card links low CO₂ with the ice at the South Pole. Pulse 2 sets it to 8 for its show ("the volcanoes put back the carbon").
+
+### 7.3 Carbon: bury it or use it (the Peat Bog)
+
+- **The Peat Bog** (levels 1–2) is a building of a colony in the Coal Swamp (the capital too). It opens with the **coal** blueprint. Each day it takes `PEAT_C` = 6 / 12 C from the stock (if there is less, what there is) and adds `O2_PER_BURIED` = 0.01 % O₂ for each C: level 1 about +0.4 % a week, level 2 +0.8 %. Its card says the choice in one line: "Keep 6 C a day for molecules, or bury it: +0.4 % oxygen a week."
+- A switch on its card pauses it (the carbon is not lost while paused). Space/Enter never turns it on.
+- **After pulse 1** (the swamp dries) every Peat Bog becomes a **Coal Seam** source in its colony's tile (+8 C a day per its level, for anyone who holds it): the buried carbon comes back as coal. The pulse's window says it.
+- **The white-rot fungus** (`rotWood`) is the other way: it gives the carbon back now (× 2 C from Peat, litter, Humus and Charcoal near its colony) and does nothing for the air. The atlas card "Wood that nothing could rot?" sits between the two.
+- This is the lesson of [learning.md](learning.md)'s row "fossil and renewable fuels, climate": carbon taken from the air and buried makes oxygen and cools the planet; dug up and burned, it goes back.
+
+### 7.4 Processes and buildings
+
+| Building | Where | What it does | Opens with |
+|---|---|---|---|
+| Algae Garden, Protein Factory, Gene Vault, Exchange, Nests, Incubator | as chapter 2 | as chapter 2 | known |
+| Plant Meadow 1–2, Grove (Meadow 3), Roots | as chapter 2 | as chapter 2 | known from chapter 2 (cellulose, lignin, water) |
+| **Seed Meadow** (the Meadow's level 4) | a land colony; the capital | the Meadow needs half the Water (seeds do not need wet ground) and makes 14 Sugar a day | the **starch** blueprint |
+| **Peat Bog** 1–2 | a colony in the Coal Swamp | buries C, raises O₂ (7.3) | the **coal** blueprint |
+| **Town Hall** (decision 12) | one settlement | the settlement becomes a town: Nests 1–3, the Meadow or the Garden, the Protein Factory | Colony Centre 2 in the capital; 30 Sugar, 80 C |
+| Flora's Nests | Flora only | also make 2 Sugar a day per level (kingdom trait) | — |
+
+- The capital in the swamp has the Algae Garden (swamp pools) and the Plant Meadow. **After pulse 1** the swamp is land: the capital's Algae Garden stops (no pools), the Meadow goes on; the window says so. Flora's capital loses nothing (its Nests still make Sugar).
+- A land colony's Water: the Coal Swamp none needed before pulse 1 (it is wet), 2 after; the Upland 2; the Southern Forest 4; +4 near water, + Roots, as chapter 2.
+
+### 7.5 New molecule blueprints
+
+At most 8 places on a screen (chapter 2's rule); big molecules come with their large part ready.
+
+**Building molecules**
+
+| Molecule | The child places | Opens | Costs | The lesson |
+|---|---|---|---|---|
+| Coal (a piece: a ring of carbon) | 6 C in a ring; the H round it by one double tap | Peat Bog | 6 C | coal is almost pure carbon from plants; the game shows one ring of it (a licence: coal is a mix, not one molecule) |
+| Starch (two links) | 2 ready glucose rings and the O that joins them: 3 pieces | Seed Meadow | 12 C | **the twin of cellulose**: the same glucose joined another way. We can eat starch (bread, potatoes), not cellulose. A seed packs starch as its lunch |
+
+**Artifact molecules**
+
+| Molecule | The child places | What it does in nature | Bonus to the Leader | Costs | Where |
+|---|---|---|---|---|---|
+| Calcium carbonate CaCO₃ | Ca, C, 3 O: 5 pieces | limestone, chalk, shells, eggshells; it neutralises acid | the army is not hurt by ⚗ (`tolerate: 'acid'`) | 1 C | Sea-lily Meadow, guarded |
+| Uric acid C₅H₄N₄O₃ | the rings ready, the 4 N: 4 pieces | insects and reptiles pack their waste as a dry paste, to save water; inside a shelled egg it is stored as crystals | +1 move point a day on land (`landMove`) | 5 C, 4 N | Dry Upland |
+| Pinene C₁₀H₁₆ | the ring ready, the bridge of 3 C and the 1 C: 4 pieces, H by one double tap | the smell of a pine forest; part of resin, which seals wounds and traps insects (amber is old resin) | enemy arthropods and insects have −1 Speed in battle (`resin`) | 10 C | Southern Forest, guarded |
+| Cysteine C₃H₇NO₂S | 3 C, N, 2 O and **the S atom**: 7 pieces | an amino acid with sulfur; its S atoms hold the chains of keratin together (scales, claws, hair, nails) | +2 Attack, +2 Defence | 3 C, 1 N | the Master of the Era |
+
+- **Twins again:** starch and cellulose are shown side by side when the second is met (chapter 2's chlorophyll and haem did this).
+- **Calcium carbonate** is the chapter's bridge: the limestone of sea lilies, the shells that acid dissolves at the end, the lime that Sweden spreads on lakes made sour by acid rain (*kalkning*), and an eggshell in vinegar at home. The card says that the first amniote eggs were probably soft.
+- Known from chapters 1–2 and useful again: chlorophyll, haem, urea, ozone, bone mineral, chitin, ATP and the rest.
+- `data-check` checks every model against its formula as before (cysteine C₃H₇NO₂S, uric acid C₅H₄N₄O₃, pinene C₁₀H₁₆, CaCO₃; the coal ring is marked `licence: true` and checked as C₆H₆, the honest model of one ring).
+
+## 8. The map
+
+### 8.1 Size and layout
+
+40 × 28 tiles (decision 11). The deep ocean (Panthalassa) is in the west, the Coal Swamp at the equator in the middle, the Central Pangaean Mountains (a ridge) and the Dry Upland in the east, the Southern Forest of Gondwana in the south with the ice sheet at its edge, and the Cold Sea in the south-west. A river comes from the Upland in the north-east, runs west through a gorge in the ridge and through the swamp, and meets the sea at the capital.
+
+```
+        0         1         2         3
+        0123456789012345678901234567890123456789
+     0  ########################################
+     1  #DDDDDDDSSSSSSKKKKKKKKKKKKKK##UUUUUUUUU#
+     2  #DDDDDDDSSSSSSKKKKKKKKKKKKKK##UUUUU~UUU#
+     3  #DDDDDDDSSSSSSKKKKKKKKKKKKKK##UUUUU~UUU#
+     4  #DDDDDDDSSSSSSKKKKKKKKKKKKKK##UUUUU~UUU#
+     5  #DDD##DDSSSSSSKKKKKKKKKKKKKK##UUUUU~UUU#
+     6  #DDDDDDDSSSSSSKKKKKKKK~~~=~~~~~~~=~~UUU#
+     7  #DDDDDDDSSSSSSKKKKKKKK~KKKKK##UUUUUUUUU#
+     8  #DDDDDDDSSSSSSKKKKKKKK~KKKKK##UUUUUUUUU#
+     9  #DDDDDDDSSSSSSKKKKKKKK~KKKKK##UUUUUUUUU#
+    10  #DDDDDDDSSSSSS~~~~=~~~~KKKKK##UUUUUUUUU#
+    11  #DDDDDDDSSSSSSSKKKKKKKKKKKKK##UUU##UUUU#
+    12  #DDDDDRRRRRRSSSCKKKKKKKKKKKK##UUUUUUUUU#
+    13  #DDDDDRRRRRRSSSKKKKKKKKKKKKKUUUUUUUUUUU#
+    14  #DDDDDRRRRRRSSKKKKKKKKKKKKKKUUUUUUUUUUU#
+    15  #DDDDDRRRRRRSSKK#KKKKKKKKKKK##UUUUUU##U#
+    16  #DDDDDRRRRRRSSKKKKKKKKKKKKKK##UUUUUUUUU#
+    17  #DDDDDDDSSSSSSKKKKKKKKKKKKKK##UUUUUUUUU#
+    18  #OOOOOOOOOOOOGKKKKKKKKKKKKKKGGGUUUUUUUU#
+    19  #OOOOOOOOOOOOGGGGGGGGGGGGGGGGGGUUUUUUUU#
+    20  #OOOOOOOOOOOOGGGGGGGGGGGGGGGGGGUUUUUUUU#
+    21  #OOOOOOOOOOOOGGGGGGGGGGGGGGGGGGU##UUUUU#
+    22  #OOOOOOOOOOOOGGGGGGG##GGGGGGGGGUUUUUUUU#
+    23  #OOOOOOOOO#OOGGGGGGGGGGGGGGGGGGUUUUUUUU#
+    24  #OOOOOOOOOOOOGGGGGGGGGGGGGGGGGGUUUUUUUU#
+    25  #OOOOOOOOOOOOGGGIIIIIIIIIIIGGGGUUUUUUUU#
+    26  #OOOOOOOOOOOIIIIIIIIIIIIIIIIIIIIUUUUUUU#
+    27  ########################################
+
+  K Coal Swamp   S Warm Shelf Sea   R Sea-lily Meadow   D Deep Ocean   O Cold Sea
+  U Dry Upland   G Southern Forest   ~ river   = ford   I ice sheet   # rocks
+  C the capital (a Coal Swamp tile with the harbour, 15,12)
+```
+
+- **Tile counts** (checked with a script on this grid): Coal Swamp 229 (+ the capital), Dry Upland 212, Southern Forest 117, Deep Ocean 107, Cold Sea 106, Warm Shelf 85, Sea-lily Meadow 30, river 27, fords 3, ice 31, rocks 172.
+- **Realms, by a 4-way flood fill:** before pulse 1 the water realm (with the swamp, the fords and the capital) is one area of 588 tiles and the land realm one of 562. After pulse 1 the swamp is land: the water realm (sea, river, fords, the harbour) is still one area of 359 tiles, so a water army is never trapped; the land realm stays 562.
+- **The river is a wall for land armies:** without the fords the land splits into the north-west swamp (102 tiles) and the rest (457). Ways across: the fords at 18,10 and 25,6 in the swamp and 33,6 in the Upland, or round the river's spring at 35,1. Flyers cross anywhere (decision 14).
+- **The ridge** (x 28–29) has one land pass at rows 13–14 and the river's gorge at row 6 (water only).
+- The capital at 15,12 touches the Warm Shelf (14,12), so water armies leave home by sea; the river mouth is two tiles north.
+
+### 8.2 Objects (draft; checked against the grid: the right biome, no two on one tile, none on a river, ford, ice or rock)
+
+| Kind | Id | Tile | Biome | Note |
+|---|---|---|---|---|
+| Capital | — | 15,12 | Coal Swamp | the harbour |
+| Source | srcPeat | 17,13 | Swamp | Peat, no guard: the day 2 target |
+| Source | srcMud | 24,15 | Swamp | Swamp Mud |
+| Source | srcUp | 10,4 | Shelf | Upwelling |
+| Source | srcLime | 8,14 | Meadow | Sea-lily Limestone |
+| Source | srcPhos | 3,9 | Deep | Phosphorite |
+| Source | srcColdUp | 6,21 | Cold Sea | Cold Upwelling |
+| Source | srcRock | 34,9 | Upland | Weathered Rock |
+| Source | srcLitter | 21,20 | South | Glossopteris Litter |
+| Blueprint | bpCoal | 18,15 | Swamp | near, weak guard |
+| Blueprint | bpStarch | 32,3 | Upland | guarded |
+| Blueprint | bpLime | 10,16 | Meadow | guarded |
+| Blueprint | bpUric | 36,19 | Upland | guarded |
+| Blueprint | bpPinene | 25,23 | South | guarded |
+| Site | siteSwamp1, siteSwamp2 | 19,4 · 25,16 | Swamp | rich; dry after pulse 1 (the card warns) |
+| Site | siteShelf, siteMeadow | 11,2 · 7,13 | Shelf, Meadow | rich and doomed at the end |
+| Site | siteDeep1, siteDeep2 | 3,3 · 3,15 | Deep | |
+| Site | siteCold1, siteCold2 | 4,23 · 10,19 | Cold Sea | |
+| Site | siteUp1, siteUp2 | 37,3 · 36,23 | Upland | far |
+| Site | siteSouth1, siteSouth2 | 15,21 · 28,22 | South | |
+| Lair | lair | 35,13 | Upland | the Great Inostrancevia stands at 35,14 |
+| Fossil Bed | `bedSlots` | 20,7 · 26,12 · 15,17 | Swamp | Joggins: hollow stumps; hidden until the fossils point to it; each slot out of every guard's zone |
+| Fossil | fos1 … fos5 | 24,3 · 21,16 · 15,7 · 12,9 · 18,23 | Swamp, Swamp, Swamp, Shelf, South | Meganeura, Arthropleura (a trackway), Lepidodendron bark, the Tully monster, a Glossopteris leaf |
+| Lookout | look1 | 26,9 | Swamp | a Lepidodendron 40 m high (the 11b object) |
+| Dwelling | dwRoach | 23,12 | Swamp | Roachoid Litter: roachoids each week (another kingdom's dwelling, decision 13) |
+| Dwelling | dwFusu | 12,6 | Shelf | Fusulinid Shoal (kin of the Microworld) |
+| Dwelling | dwGloss | in the South, by the shuffle | South | Glossopteris Grove (kin of Flora) |
+| Gene Spring | spring1 | 30,20 | South | |
+| Tide Pool | tide1 | 13,14 | Shelf | |
+| Carcass | carcass1, carcass2 | 9,7 · 31,12 | Shelf, Upland | |
+| Humus | hum1, hum2 | 16,4 · 23,21 | Swamp, South | |
+| Volcanic fissure | vent | 37,1 | Upland | only a picture: pulse 2's show starts here (the Siberian Traps are far away; the card says so) |
+| Hunter spawns | — | 2,2 · 2,25 (water); 38,25 · 38,8 (land) | | |
+
+### 8.3 Guards (draft, Medium; × the difficulty; `nFor` per kingdom set by the bot in 12g)
+
+| Ring | Guard | Tile | Army | Guards |
+|---|---|---|---|---|
+| Near | gCoal | 18,16 | 10 roachoids (alt: 8 Diplocaulus) | coal |
+| | gUp | 10,5 | 8 Phillipsia | Upwelling |
+| | gSwamp1 | 19,5 | 8 Diplocaulus | Swamp site 1 |
+| | gFusu | 12,7 | 10 fusulinids | the Fusulinid Shoal |
+| | gRoachDw | 23,13 | 12 roachoids (alt: 10 Diplocaulus) | the Roachoid Litter |
+| Middle | gFord1 | 19,11 | 6 Eryops | the west ford |
+| | gFord2 | 25,7 | 6 Eryops | the middle ford |
+| | gMud | 24,16 | 8 Diplocaulus, 3 Eryops | Swamp Mud |
+| | gSwamp2 | 26,17 | 6 Edaphosaurus | Swamp site 2 |
+| | gLime | 8,15 | 3 sea lilies, 4 Pentremites | Sea-lily Limestone |
+| | gMeadow | 7,14 | 6 Pentremites, 6 Phillipsia | Meadow site |
+| | gLimeBp | 10,15 | 5 Orthacanthus | calcium carbonate |
+| | gShelf | 11,3 | 10 Akmonistion (alt: 12 Phillipsia) | Shelf site |
+| | gColdUp | 7,21 | 6 Orthacanthus | Cold Upwelling |
+| | gCold2 | 10,20 | 12 fusulinids, 4 Stethacanthus | Cold Sea site 2 |
+| | gSouth1 | 16,22 | 2 Glossopteris, 8 Lystrosaurus | South site 1 |
+| | gLitter | 21,21 | 10 Lystrosaurus | Glossopteris Litter |
+| Far | gDeep1 | 4,4 | 6 Stethacanthus | Deep site 1 |
+| | gPhos | 3,10 | 5 Edestus (alt: 8 Orthacanthus) | Phosphorite |
+| | gDeep2 | 3,16 | 4 Helicoprion (alt: 6 Stethacanthus) | Deep site 2 |
+| | gCold1 | 4,22 | 6 Stethacanthus | Cold Sea site 1 |
+| | gFord3 | 33,7 | 8 Varanops | the east ford |
+| | gStarch | 32,4 | 8 Varanops | starch |
+| | gRock | 34,10 | 4 Dimetrodon (alt: 10 Varanops) | Weathered Rock |
+| | gUp1 | 37,4 | 12 Varanops | Upland site 1 |
+| | gUp2 | 36,22 | 4 Dimetrodon, 6 Varanops (alt: 14 Varanops) | Upland site 2 |
+| | gUric | 35,19 | 3 Pulmonoscorpius (alt: 10 Varanops) | uric acid |
+| | gSouth2 | 28,23 | 3 Arthropleura (alt: 12 Lystrosaurus) | South site 2 |
+| | gPinene | 25,24 | 2 Lepidodendron, 6 Medullosa (alt: 4 Glossopteris, 8 Lystrosaurus) | pinene |
+| Boss | boss | 35,14 | 1 Great Inostrancevia | the Lair |
+
+- **The reshuffle from the first build** (`shuffle`, [adventure.md](adventure.md) › The reshuffle): groups by kind and ring, as chapter 1 (the near swamp blueprint and source among 3 near slots; the guarded blueprints of the far ring among their slots; the sites of a biome swap with each other; the three `bedSlots`). The capital, the biomes, the river, the fords, the ridge, the Lair and the hunters' spawns never move. `map-check` checks 200 seeds as for chapter 1.
+- **A guard in the swamp** can be fought by any army before pulse 1; after it only by a land army (or from the river, "in the shallows", chapter 2's rule).
+- **Guards and pulse 1:** a guard that cannot live in the dried swamp (Eryops, Diplocaulus) dies at pulse 1, as chapter 2's reef guards did, and leaves what it guarded free. The threat card says so ("The fords open by themselves at pulse 1"): a reward for the child who waited, a lesson for the one who did not.
+
+## 9. New mechanics, in the spirit of HMM3
+
+### 9.1 Flora (HMM3: Rampart's Dendroids, a faction with its own play)
+
+Section 6.5. The Spore Wind Leader; slow and rooted stacks; Thick Bark, Regrow, Seed Rain; Nests that make Sugar; forest that grows round its colonies, where Flora moves at cost 1 (HMM3's native terrain).
+
+### 9.2 Flyers (HMM3: flying creatures, Angel Wings)
+
+- **Battle:** `fly` moves over stacks and obstacles to any free hex in reach (as `jet`), and the field draws it a little higher with a shadow.
+- **Map:** an army whose every stack has `fly` may pass river tiles and the river's gorge (`walkable`, one check); it never stops on one (the path's end is moved to the tile before). A mixed army walks. The Leader card says "flying army: crosses rivers".
+- **Hunters:** the Meganeura hunter flies too; its arrow on the map may cross the river.
+
+### 9.3 Terrain that changes (HMM3: terrain and its costs; here it changes in play)
+
+- **The swamp dries** at pulse 1 (the biome's conditions; the picture: the water goes, ferns and seed plants come).
+- **Forest grows** round Flora's colonies (6.5).
+- **Fire weeks** burn patches into Burnt Ground for two weeks (7.2).
+- **Coal Seams appear** where Peat Bogs stood (7.3).
+
+### 9.4 A second town (HMM3: several towns)
+
+- The **Town Hall** raises one settlement to a town (decision 12, 7.4): its own Nests 1–3, hiring there, a garrison with the town's rows. The capital stays the only place for Nests 4–5 and the Incubator.
+- The goal line offers it after pulse 1 is a week away, when the capital's garrison has few dry-land creatures: "Build a second home in the Upland: it will not dry."
+
+### 9.5 Small objects
+
+- **Dwellings of other kingdoms** (decision 13): the Roachoid Litter, the Fusulinid Shoal, the Glossopteris Grove. A creature of another kingdom fights as a stranger (no comfort), as since session 10f.
+- **Lookout tree:** a 40 m Lepidodendron (chapter 2's object).
+- **Fallen trunk** (later, not in the first build): a scale-tree trunk that a land Leader can drop over the river for Sugar: a new ford. Chapter 2 deferred it too.
+
+## 10. The catastrophe: the swamp dries, then the Great Dying
+
+### 10.1 Two pulses
+
+| | Explorer | Scientist | Expert |
+|---|---|---|---|
+| Pulse 1, "The forest breaks apart" (the Rainforest Collapse) | day 36 | day 29 | day 29 |
+| Pulse 2, "The Great Dying" (the end-Permian), the end | day 64 | day 50 | day 50 |
+
+- **Pulse 1.** The Coal Swamp becomes 🐾 ☀. In every colony there (the capital too) the stacks that do not live in 🐾 ☀ die: fish, amphibians, horseshoe crabs, the scale trees, Calamites, the tree ferns; a settlement below `SETTLE_MIN` is lost; **the capital is not lost before the end** (a new rule: `capitalSafeUntilEnd`), only its stacks. Swamp neutrals that cannot live there die. The capital's Algae Garden stops; each Peat Bog becomes a Coal Seam. A Leader whose army cannot breathe on its tile now moves to the nearest tile it can (as the end of chapter 1 does). The game goes on.
+- **Pulse 2.** The Warm Shelf and the Sea-lily Meadow die (dead water, passable: `deadPassable`); the Cold Sea becomes 💧 ⚗; the Deep Ocean 💧 ⬇ ◌; the Southern Forest 🐾 ☀. Then the result.
+- **The HUD:** "🌳 The forest breaks apart in: 9 days", then "🌋 The Great Dying in: 21 days". The survival counter counts for the end; before pulse 1 its list has a second part, "At the first pulse you lose: 12 Proterogyrinus in the capital".
+- **Warnings:** from day 3 the mentor: "The swamp will dry. Your home needs animals that lay eggs with shells, or plants with seeds." 7 days and 1 day before each pulse. The stage hints `pulseWarn` and `pulseRisk` of chapter 2 are reused with this chapter's words.
+- **"Await the catastrophe"** skips to the next pulse.
+
+### 10.2 On the map
+
+- **Pulse 1** (about 3 s): a dry brown front crosses the swamp from the east; the water pools shrink, the scale trees fall and turn grey, green fern clumps come; the banner "The swamp dries. The great forest breaks into islands."
+- **Pulse 2** (about 4.5 s): a red glow at the fissure in the north-east, a grey haze moves west; the warm sea turns dark, the Cold Sea a sour yellow-green, the south dries; then each settlement's fate. The banner "The Great Dying! Volcanoes made the sea hot and sour." then "Life survived in N biomes."
+- **The picture chain** (`cat.chain`): volcanoes → CO₂ and SO₂ in the air → a hot climate and acid rain → the sea gets warm and sour → shells dissolve, the deep loses its oxygen → most life dies. The line: "Many scientists think this is how it happened. Today CO₂ from burning coal and oil is making the sea a little more sour too."
+
+### 10.3 Data (the style of `data/chapters.js`)
+
+```js
+  3: {
+    name: 'Forests and Giants', era: [359, 252], eraName: 'Carboniferous – Permian', map: 'ch3', realms: true,
+    cat: {
+      name: 'The Great Dying', icon: '🌋', deadPassable: true, capitalCounts: true, capitalSafeUntilEnd: true, card: 'greatDying',
+      days: { easy: 64, medium: 50, hard: 50 },
+      changes: { coalSwamp: ['land', 'drought'], shelf3: null, crinoids: null, deepOcean: ['water', 'depth', 'stagnant'],
+        coldSea: ['water', 'acid'], upland3: ['land', 'drought'], southForest: ['land', 'drought'] },
+      pulses: [
+        { name: 'The forest breaks apart', days: { easy: 36, medium: 29, hard: 29 }, changes: { coalSwamp: ['land', 'drought'] },
+          banner: 'The swamp dries. The great forest breaks into islands.', card: 'rainforestCollapse', garden: { coalSwamp: 0 }, show: 'dry', peatToCoal: true },
+        { name: 'The Great Dying', days: { easy: 64, medium: 50, hard: 50 },
+          changes: { shelf3: null, crinoids: null, deepOcean: ['water', 'depth', 'stagnant'], coldSea: ['water', 'acid'], southForest: ['land', 'drought'] },
+          banner: 'Volcanoes made the sea hot and sour.', card: 'greatDying', show: 'volcano', co2: 8 }
+      ],
+      chain: [{ pic: 'volcano', text: 'Volcanoes erupt' }, { pic: 'gas', text: 'CO₂ and SO₂ fill the air' }, { pic: 'heat', text: 'Hot climate, acid rain' },
+        { pic: 'sourSea', text: 'The sea gets warm and sour' }, { pic: 'shell', text: 'Shells dissolve, the deep loses its oxygen' }, { pic: 'dying', text: 'Most life dies' }],
+      chainNote: 'Many scientists think this is how it happened. Today CO₂ from burning coal and oil is making the sea a little more sour too.',
+      why: 'The end-Permian extinction: huge volcanoes in Siberia warm the climate and make the sea sour and short of oxygen.',
+      fact: 'In the Great Dying about 8 or 9 of every 10 kinds of sea animals died out: the worst extinction ever.'
+    },
+    K: { easy: 2, medium: 3, hard: 3 },
+    o2Start: 21, o2Need: { 4: 23, 5: 25 }, co2Start: 2,
+    boss: 'greatInostrancevia',
+    hunters: [{ u: 'orthacanthus', n: 6, notFor: ['flora'] }, { u: 'varanops', n: 8, notFor: ['flora'] },
+      { u: 'meganeura', n: 4, notFor: ['micro', 'flora'] }, { u: 'edaphosaurus', n: 6, for: ['flora'] }],
+    kingdoms: ['arthropods', 'sea', 'micro', 'flora'],
+    start: { stock: { C: 90, N: 25, P: 6, sugar: 30, protein: 30, dna: 2 }, buildings: { centre: 1, garden: 1, meadow: 1, protein: 1, nest1: 1, nest2: 1 }, leaderLevel: 2 },
+    legacy: { from: 2, known: ['glucose', 'glycine', 'nucleotide', 'water', 'cellulose', 'lignin'] },
+    opens: { incubator: { centre: 1 } }
+  }
+```
+
+`ERAS[2]` already names chapter 3 ("Forests and Giants", 🌋, "the forests"); the Earth screen's locked card becomes a real one.
+
+## 11. Difficulty
+
+| | Explorer | Scientist | Expert |
+|---|---|---|---|
+| Days before pulse 1 / the end | 36 / 64 | 29 / 50 | 29 / 50 |
+| Biomes with life needed (K) | 2 | 3 | 3 |
+| Neutrals' strength | × 0.7 | × 1 | × 1.2 |
+| Starting atoms and molecules | × 1.5 | × 1 | × 0.7 |
+| Hunters | 1 | 2 | 3 |
+| Fire weeks | never | from 30 % O₂ | from 30 % O₂ |
+| Undo the last move | yes | yes | no |
+
+- **The intended ways to win.** Explorer: the capital with egg-layers or seed plants, and the Upland. Scientist: the capital, the Upland or the South, and the Deep or the Cold Sea. Expert: the same against stronger guards, with less carbon to spare for the bog.
+- **Targets for the bot:** as chapters 1–2 (good 70–90 % Medium and 25–50 % Hard per kingdom, decent 20–50 % Medium, lazy and passive 0 %), now for four kingdoms.
+
+## 12. What the chapter teaches
+
+### 12.1 Lgr22
+
+| Curriculum (Lgr22) | Where in chapter 3 |
+|---|---|
+| **Kemi 4–6:** fossil and renewable fuels (*fossila och förnybara bränslen*) | coal is buried forest; the Peat Bog; Coal Seams; the card "Coal today" (HYBRIT) |
+| **Kemi 4–6:** combustion as a chemical reaction | fire needs oxygen; fire weeks; charcoal |
+| **Kemi 4–6:** acidic and basic substances | the sour sea; calcium carbonate and acid; *kalkning* of Swedish lakes; the egg in vinegar |
+| **Kemi 4–6:** the properties of air | O₂ above today's; the CO₂ bar; SO₂ in the chain |
+| **Kemi 4–6:** what food is made of | starch and cellulose: the same sugar, one we can eat (the iodine test at home) |
+| **Kemi 4–6:** simple particle models | coal, starch, CaCO₃, uric acid, pinene, cysteine by hand; the first S atom |
+| **Kemi 7–9:** the carbon cycle; the climate | carbon from the air into wood, peat, coal, and back by burning; the volcanoes' CO₂ |
+| **Bio 4–6:** what life is and evolution | the seed and the egg as new forms; Dimetrodon closer to us than to dinosaurs |
+| **Bio 4–6:** adaptations to the environment | ☀ for seeds and eggs; tracheae and size; ⚗ and shells |
+| **Bio 4–6:** life cycles of plants and animals | spore → small plant → swimming sperm, against seed and pollen; frog eggs in water against a shelled egg |
+| **Bio 4–6:** how organisms are grouped | mosses, horsetails, clubmosses, ferns, seed plants (the school's plant groups); insects, myriapods, arachnids; amphibians, reptiles, synapsids |
+| **Bio 4–6:** photosynthesis and respiration | the Seed Meadow; O₂ made and used; insects breathing through tubes |
+| **Bio 4–6:** people's effect on nature | burning fossil fuel; the sea getting more acidic today; acid rain and lime in Sweden |
+| **Bio 7–9:** ecosystems, mass extinctions | the Rainforest Collapse; the Great Dying; who survives and why (small, many, burrowing, living fossils) |
+| **Geografi 4–6** (a bonus) | Pangaea; Glossopteris on five continents; the ice at the South Pole |
+
+Check against the current Skolverket text before translating, as [learning.md](learning.md) says.
+
+### 12.2 New atlas cards (hand-written; creature, molecule, biome and source cards come from the data)
+
+| Card | Opens when | One-line fact |
+|---|---|---|
+| The air of the giants | the chapter starts | 300 million years ago the air had about 30 % oxygen. Today it has 21 %. |
+| Why were insects giants? | the first Arthropleura or Meganeura | Insects breathe through tubes. Rich air let big bodies get enough oxygen. Scientists still argue if that was the only reason. |
+| The first flyers | the first flying stack | Insects flew 100 million years before anything else. |
+| Griffinfly, not dragonfly | the first Meganeura | Meganeura was a relative of dragonflies, with wings as long as your arm. |
+| Arthropleura | the first Arthropleura | As long as a car, and it ate plants. Its head was found only in 2024. |
+| Scale trees | the first Lepidodendron or the Swamp | Trees 40 m high made mostly of bark, with a pattern like a snake's skin. |
+| Horsetails then and now | the first Calamites | The horsetails in a Swedish ditch are small relatives of trees as tall as a house. |
+| A seed: a baby with a packed lunch | the first Medullosa or the Seed Meadow | A seed carries a baby plant, its food and a coat. It does not need wet ground. |
+| Spores need water | the first tree fern | A fern's sperm must swim. That is why ferns like wet places. |
+| The egg with a shell | the first Hylonomus | Inside the egg is a little pond. The egg can be laid on dry land. |
+| A seed and an egg | the second of the two | Two ways to carry water with your baby: plants found one, animals the other. |
+| What eggs were like | the calcium carbonate molecule | No egg of the first reptiles is known. They were probably soft, like a lizard's. |
+| Reptiles in a tree stump | the fossil bed | At Joggins the first reptiles were found inside hollow stumps of scale trees. |
+| Not a dinosaur | the first Dimetrodon | Dimetrodon is closer to you than to any dinosaur. Scientists argue what its sail was for. |
+| Synapsids, our far family | the first Ophiacodon | Mammals, and you, come from this side of the family tree. |
+| Coal is buried forest | the coal molecule or a Peat Bog | Dead trees fell into swamp water, did not rot, and were pressed into coal. |
+| Wood that nothing could rot? | the first white-rot fungus or the second Peat Bog | Maybe the fungi that eat wood came late. Maybe the swamps just sank fast. Scientists argue. |
+| Peat in Sweden | the first Peat Bog | Swedish mires grow peat today: the first step to coal. |
+| Coal today | the first Coal Seam | Burning coal puts back in a few hundred years the carbon swamps buried over millions. |
+| Steel without coal | the result | At Luleå, steel is now made with hydrogen instead of coal. |
+| Too much oxygen burns | the first fire week | Above about 30 % oxygen even wet plants burn. Fire kept oxygen from going higher. |
+| Charcoal in the rocks | the first Charcoal | Charcoal in old rocks tells scientists how much oxygen the air had. |
+| Pangaea | the Southern Forest | All the continents were joined in one, Pangaea. |
+| Glossopteris and Wegener | the Glossopteris fossil | The same leaves on five continents: a clue that they were once one. |
+| The ice at the South Pole | the Cold Sea | While the swamps grew at the equator, ice covered the south. |
+| The forest breaks apart | pulse 1 | The climate got drier. The great swamps broke into islands, and egg-layers and seed plants won. |
+| The Great Dying | pulse 2 | The worst extinction of all: most life of the sea and much on land died. |
+| A sour sea | pulse 2 or the calcium carbonate molecule | CO₂ makes water sour. Sour water dissolves shells of limestone. |
+| Lime for Swedish lakes | the calcium carbonate molecule | Sweden spreads lime on lakes made sour by acid rain. |
+| Starch and cellulose | the second of them | Both are glucose chains. We can eat starch, but not cellulose. |
+| Survivors | the result | Horseshoe crabs, nautiluses, microbes: the small, the many and the hidden got through. |
+| The last trilobites | the first Phillipsia beaten, or the result | After 270 million years the last trilobites died in the Great Dying. |
+| Fossils: Meganeura, Arthropleura, Lepidodendron, Tully monster, Glossopteris | each fossil | one card each, as chapters 1–2 |
+
+At home, with an adult: an egg in vinegar for two days (the shell goes, the egg stays: acid dissolves calcium carbonate); a drop of iodine on a potato and on a paper towel (starch turns blue-black, cellulose does not); a pine cone and a fern leaf side by side (seeds and spores); a glass of fizzy water with chalk (CO₂ makes water sour).
+
+### 12.3 Tutorial, mentors, quests
+
+- **The goal line of chapter 3** (`TUTORIAL_CH3`): the Peat source → the coal blueprint → (Flora: the first forest grows) → the second Leader → the egg or the seed (by kingdom: evolve Proterogyrinus into Hylonomus; hire Pulmonoscorpius; the lichen; Medullosa) → **8 of them into the capital before pulse 1** → the first site in the Upland or the South → the Town Hall → before the end: "your Cold Sea settlers need ⚗" → count the biomes still to settle.
+- **New stage hints:** the first fire week, the Peat Bog's choice, the first flyer, the first Flora battle (plants that do not move), pulse 1 a week ahead (the capital's wet creatures), the town.
+- **Mentors:** Dr. Ada Ammon about Hylonomus, Joggins and fossils; Professor Otto Oxy about oxygen, fire and giant insects; Dr. Mira Micro about fungi, peat and the microbes that survived; Dr. Leo Lava about volcanoes, CO₂ and the sour sea.
+- **Quest kinds added:** "Bury 30 C in a Peat Bog", "Fly a stack over the river", "Grow 3 forest tiles" (Flora), "Put 8 egg-layers or seed plants into the capital". **Quiz:** about 20 new questions from the cards above.
+
+## 13. What the bot must learn
+
+1. **Flora:** settle with plants (rooted stacks stay in garrisons), use the Sugar of its Nests, let the auto battle play rooted stacks; `battle-check` covers whole Flora armies.
+2. **Pulse 1:** keep `SETTLE_MIN` creatures of 🐾 ☀ in the capital before pulse 1 (the egg or the seed first in the building plan); settle the swamp only with them; fight a swamp guard only if it does not die at pulse 1 by itself.
+3. **The O₂ lever:** build a Peat Bog when a Nest waits for O₂ and C is spare; pause it when C is short; never go above 30 % on purpose.
+4. **Fire weeks:** move Leaders out of the marked patch; do not found a colony there that week.
+5. **Two-step biomes:** for the South (❄ then ☀) and the Cold Sea (❄ then ⚗) open the environment variant before the end.
+6. **Flyers:** use the river crossing in its path.
+7. **The town:** raise one settlement when the capital loses its wet creatures.
+8. **Profiles** as before plus **swampy**: a player who never leaves the swamp and never evolves the egg. It must lose on every difficulty, and the game must have told it why before pulse 1.
+
+`docs/balance.md` gets a chapter 3 part with the same tables, four kingdoms.
+
+## 14. Build plan (sessions)
+
+Each session is the size of a past one, ends playable, runs the checks of [tech.md](tech.md); chapters 1 and 2 stay as they are after every session (their checks and bot tables do not change).
+
+| Session | What | Checks at its end |
+|---|---|---|
+| **12a. Data and the frame** | `CHAPTERS[3]`, `MAPS.ch3` with `legend`, `shuffle` and `bedSlots`; `lines[3]` of the three old kingdoms; the units, biomes, conditions (⚗ `acid`, Acid Resistance), sources; the capital harbour; the legacy from chapter 2; the Earth screen opens chapter 3; `Shift+3`; the schematic colours of the new biomes and the ice | `data-check` (era 359–252, the reach table of 5.2 incl. Flora's data, every unit has a realm), `map-check` on all three maps (both realms connected before and after pulse 1, 200 seeds), chapters 1–2 bot tables unchanged |
+| **12b. Flora** | the 4th kingdom: `KINGDOMS.flora`, its line, the Spore Wind Leader, the kingdom trait (Nests' Sugar, forest grows, native terrain), the instincts, the traits `regrow`, `fallingTrunk`, `resinHeal`; four kingdom cards on the start screen; the plant silhouettes | `battle-check` (each trait; Flora against every guard tier; 2000 random battles with Flora that all end; auto = quick), `ui-check` (four cards at 740 × 360 and 873 × 393 in three languages), `newbie-check` days 1–7 for Flora |
+| **12c. Air and carbon** | O₂ from 21 %, `o2Need`, the unit `o2` of the giants; the Peat Bog and Coal Seams; fire weeks, Burnt Ground, Charcoal; the CO₂ bar; the Seed Meadow; the blueprints of 7.5 with their ready parts; `rotWood` | `economy-check --ch3` (O₂ 23 % by week 3 and 25 % by week 4 on Medium; the bog's choice in numbers), `blueprint-check` (≤ 8 places, both modes), `data-check` formulas |
+| **12d. Creatures, battle and the map's new things** | the other lines' new traits (`fly`, `sail`) and silhouettes; the wild ones and the Great Inostrancevia; battle fields of the new biomes; flyers over the river on the map; the dwellings of other kingdoms; the Town Hall | `battle-check` (each trait, 2000 random battles of chapter 3, auto = quick), `evolution-check` (flyer paths, the harbour, the town's hiring), `ui-check` |
+| **12e. The catastrophe in two pulses** | pulse 1 (the swamp dries, `capitalSafeUntilEnd`, Leaders moved off tiles they cannot breathe on, peat to coal), pulse 2 (⚗, the deep ◌, the dead sea), the shows, the picture chain, the Joggins bed and ★★★ | `chapter-check` for chapter 3 (each pulse changes what the data says; the capital's fate; the guards that die at pulse 1), `overlap-shots` of the new windows |
+| **12f. Learning and the three languages** | the atlas cards of 12.2; the goal line and hints of 12.3; quests and quiz; the mentors' lines; Russian and Swedish for every new text (the Swedish plant group names of school: *mossor, fräkenväxter, lummerväxter, ormbunkar, fröväxter*) | `i18n-check`, `quests-check --ch3`, `newbie-check` (the goal line leads each of the four kingdoms to the egg or the seed at home before pulse 1 on Easy), texts read at 873 × 393 |
+| **12g. The bot and the balance** | the bot of 13; `docs/balance.md` for chapter 3; guards (`nFor`), days, prices and O₂ rates tuned; `mistakes-check --ch 3` (no dry-land creatures at home before pulse 1, a colony in the swamp of wet creatures, the bog that ate all the C, a colony in a fire patch, no ⚗ in the Cold Sea) | the bot table inside its ranges for four kingdoms; every mistake winnable on Easy or explained |
+| **12h. Playtest and the gallery** | a playtest with real taps of Flora and one other kingdom through pulse 1; the UI sweep; READMEs in three languages; the gallery card; `sw-build`, versions | `overlap-shots` with 0 problems, `sound-check`, the run order of [tech.md](tech.md) |
+
+- **The order can stop early.** After 12c the chapter can be walked and built in; after 12e it can be won and lost.
+- **Risk 1: Flora.** A kingdom that does not move can be dull or unfair in battle. So 12b ends with a short real-tap test of Flora battles only (three guards of each ring), before anything else builds on it.
+- **Risk 2: the balance of chapter 2 is not done yet** (its NOTE lines: the good profile plays worse than the decent one). Chapter 3's bot builds on chapter 2's; fix that first, before 12g.
+- **Not in these sessions:** the fallen trunk, a neutral town of another kingdom, Reptiles as a kingdom (chapter 4), real graphics.
+
+## 15. Open questions
+
+Questions 1–18 are in the table of section 2. Smaller ones, with a recommendation:
+
+| Question | Recommended |
+|---|---|
+| The kingdom card name "Sea Dwellers" for an army of Dimetrodon | Keep the id `sea`; chapter 3's card says "Sea Dwellers and four-legged", as chapter 2's says "Microworld and fungi". In chapter 4 the land part goes to the Reptiles. |
+| The Microworld's level 5 is chapter 1's mat and stromatolite again | Accept it: it tells the real story (microbes came back after the Great Dying). A new level 5 if the owner wants one. |
+| The coal ring is a licence (coal is not one molecule) | Keep it, said in the card; the Advanced mode shows "C₆H₆ is one ring; coal has many rings joined". |
+| Do fires hurt creatures? | No. Fire hurts plants' Sugar and moves Leaders, never kills a stack: a child must not lose an army to a rule it did not choose. |
+| Should the giants shrink when O₂ falls under their need? | No. As in chapters 1–2, O₂ gates hiring only; living stacks stay. |
+| Is ⚗ only in the sea? | Yes in this chapter; acid rain is in the picture chain. Chapter 4 can add it on land. |
+| Flora names on the start card | "Flora" in all three languages (Флора, Flora); the card's one line: "plants: slow, tough, they make their own Sugar". |
+| How long should a game of chapter 3 take? | About as long as chapter 2. Measure it in 12h; if longer, cut days. |
+| Glossopteris died in the Great Dying, but the game's Southern Forest lives on (🐾 ☀) | Accept: the biome is a place, not a plant; the card says that Glossopteris itself died out. |
+| Swamp creatures in the dried swamp: should the river keep a strip of swamp alive? | No: the river has no sites. A child who wants water life keeps it in the sea. |
+
+Sources for the science (for the atlas cards' source comments): Glasspool and Scott 2010 (*Nature Geoscience*) and Scott and Glasspool 2006 (*PNAS*) on charcoal and O₂; Lhéritier et al. 2024 (*Science Advances*) on Arthropleura's head; Floudas et al. 2012 (*Science*) and Nelsen et al. 2016 (*PNAS*) on fungi and coal; Sahney et al. 2010 (*Geology*) and Dunne et al. 2018 (*Proc. R. Soc. B*) on the Rainforest Collapse; Clarkson et al. 2015 (*Science*) on the acid sea; Stein et al. 2019 (*Scientific Reports*) on the oldest eggshells; Kammerer et al. 2023 (*Current Biology*) on Inostrancevia in Africa; the Joggins Fossil Cliffs (UNESCO) for Hylonomus.
