@@ -229,7 +229,8 @@ function canBuild(col, key) {
 function sugarWay(col, forKey) { return moleculeWay(col, 'garden', forKey); }
 function proteinWay(col, forKey) { return moleculeWay(col, 'protein', forKey); }
 function moleculeWay(col, maker, forKey) {
-  if (col.b.exchange) return { kind: 'exchange' };
+  // (session 12h, the playtest: "short of 1 💪 → To the Exchange" opened it on Sugar: the way names what to get)
+  if (col.b.exchange) return { kind: 'exchange', get: maker === 'garden' ? 'sugar' : 'protein' };
   if (!col.b[maker]) return { kind: 'build', key: maker };
   const next = (col.b[maker] || 0) + 1;
   // (session 11i, the 11h playtest: "short of 5 Sugar → To the building" raised the Algae Garden, whose next level costs

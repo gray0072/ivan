@@ -331,8 +331,11 @@ function newbie(opt) {
       const dry = condStage(biomeAt(col.x, col.y), 1);
       let moved = false;
       for (let i = l.army.length - 1; i >= 0; i--) if (l.army[i].n > 0 && canLive(l.army[i], dry) && transfer(col, l, 'toGarrison', i).ok) moved = true;
+      // (session 12h: a Leader whose only stack is of dry land leaves all of it but one, as a child splits it in the town)
+      const i0 = l.army.findIndex((s) => s.n > 1 && canLive(s, dry));
+      if (!moved && i0 >= 0 && moveTroops(col, l, { side: 'army', i: i0 }, { side: 'garrison', j: null }, l.army[i0].n - 1).ok) moved = true;
       if (moved) say('the creatures of dry land stay home');
-      return moved;
+      if (moved) return true;
     }
     if (t.step === 'land') {
       const p = Mentor.landPlan();

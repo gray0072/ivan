@@ -27,7 +27,7 @@
     <td width="50%" valign="top">
       <a href="https://gray0072.github.io/ivan/kingdoms-of-life/"><img src="kingdoms-of-life/screenshot.png" alt="Kingdoms of Life screenshot"></a>
       <h3><img src="kingdoms-of-life/icon.svg" alt="" width="28" height="28" align="center"> Kingdoms of Life</h3>
-      <p>An educational turn-based strategy for kids: life is chemistry. Gather atoms, assemble the molecules of life by hand, raise and evolve creatures, win hex battles where acid dissolves limestone, survive the Ordovician glaciation, then lead life onto land before the Devonian dead water. Three kingdoms; chapters 1–2 of 6.</p>
+      <p>An educational turn-based strategy for kids: life is chemistry. Gather atoms, assemble the molecules of life by hand, raise and evolve creatures, win hex battles, survive the Ordovician glaciation, lead life onto land, then through the coal forests to the Great Dying. Four kingdoms with Flora; chapters 1–3 of 6.</p>
       <p><code>Strategy</code> <code>Turn-based</code> <code>Learning</code> <code>For kids</code></p>
       <p><a href="https://gray0072.github.io/ivan/kingdoms-of-life/"><b>▶ Play</b></a> · <a href="kingdoms-of-life/">Source</a> · <sub>2026-12-21</sub></p>
     </td>

@@ -25,7 +25,7 @@ const ResultsUI = (() => {
   const livedLine = (R) => R.needLand ? tr('Life survived in {n} biome, {m} of them on land.|Life survived in {n} biomes, {m} of them on land.', { n: R.biomes.length, m: R.land })
     : tr('Life survived in {n} biome.|Life survived in {n} biomes.', { n: R.biomes.length });
   const starsHtml = (n, max = 3) => '<span class="stars">' + Array.from({ length: max }, (x, i) => '<span class="' + (i < n ? 'on' : 'off') + '">★</span>').join('') + '</span>';
-  const stacksText = (list) => list.map((s) => s.n + '&nbsp;' + Txt.stack(s)).join(', ');
+  const stacksText = (list) => list.map(Txt.count).join(', ');
 
   // ── await the catastrophe ──
   // (session 11e: with pulses it skips to the next one: "Skip to day 29: The reef dies?")
@@ -304,7 +304,9 @@ const ResultsUI = (() => {
   // (session 11e: in a chapter where the capital counts, a capital that died is the tip: put air-breathers into its
   // garrison; a loss by the land rule says so first, and the land biomes lead the list)
   function lossScene(R) {
-    const m = R.missing[0], w = m && m.way;
+    // (session 12h, the playtest: Flora's tip was the Deep Ocean, "no creature of your kingdom can live there yet", while
+    // Medullosa could live in the Dry Upland — the tip is the first biome a creature of the kingdom can live in)
+    const m = R.missing.find((x) => x.way && (!R.landShort || x.land)) || R.missing[0], w = m && m.way;
     const pic = w ? Cards.pic((c, sz) => Art.unit(w.u, c, sz / 2, sz / 2, sz * 0.92), 56) : Cards.pic((c, sz) => Art.leader(G.kingdom, c, sz / 2, sz / 2 + 2, sz * 0.95), 56);
     // (session 12e: a chapter whose catastrophe card is not written yet points to Adaptation)
     const card = w && ATLAS.adaptation ? 'adaptation' : (chapterData().cat.card || 'adaptation');

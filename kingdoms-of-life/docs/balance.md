@@ -510,35 +510,35 @@ Written by `node kingdoms-of-life/tools/bot.js --ch 3 --md` (24 seeds a row; eac
 
 | profile | kingdom | difficulty | win | stars | biomes / K | 🐾 ☀ at home, day | second Leader, day | first land colony, day | Peat Bog, day | top O₂ (highest) | settled (lost to hunters) | battles won / lost | the catastrophe left life in |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| good | arthropods | easy | 100 % | 1.8 | 2.9 / 2 | 3 | 12.2 | 28.3 | 9 | 27.7 (30.7) | 1.9 (0) | 7.8 / 0 | coalSwamp+southForest+upland3 ×11, coalSwamp+southForest ×6 |
-| good | arthropods | medium | 54 % | 0.5 | 2.5 / 3 | 5 | 14.3 | 32 | 13.7 (3) | 25.4 (25.9) | 1.8 (0.3) | 4.9 / 0 | coalSwamp+southForest+deepOcean ×10, coalSwamp+southForest ×6 |
-| good | arthropods | hard | 46 % | 0.5 | 2.5 / 3 | 6.8 | 15.9 | 34.1 | — | 25.1 (25.6) | 1.5 (0) | 4.8 / 0 | coalSwamp+southForest ×13, coalSwamp+southForest+deepOcean ×11 |
-| good | sea | easy | 100 % | 2.1 | 3.6 / 2 | 12.3 | 15 | 37.6 (18) | 14.2 | 27.4 (29.6) | 2.6 (0) | 8 / 0 | coalSwamp+coldSea+deepOcean+southForest ×10, coalSwamp+coldSea+deepOcean ×5; town in 5, day 51.2 |
-| good | sea | medium | 88 % | 1.2 | 3.2 / 3 | 11.3 | 17.3 | 44.5 (16) | 20.9 (7) | 24.5 (24.7) | 2.2 (0) | 6.7 / 0 | coalSwamp+coldSea+deepOcean+southForest ×6, coalSwamp+coldSea+deepOcean ×5 |
-| good | sea | hard | 29 % | 0.3 | 2.3 / 3 | 13.6 | 19.6 | 43.9 (7) | 23 (2) | 24.5 (24.6) | 1.3 (0) | 4.5 / 0 | coalSwamp+coldSea ×14, coalSwamp+coldSea+southForest ×4 |
-| good | micro | easy | 100 % | 2.1 | 3.1 / 2 | 8.2 | 10.2 | 23.4 | — | 29.5 (32.1) | 2.1 (0) | 9 / 0 | coalSwamp+southForest+deepOcean ×8, coalSwamp+southForest+upland3 ×7; town in 10, day 44.3 |
-| good | micro | medium | 83 % | 0.9 | 2.9 / 3 | 4.3 | 12.9 | 26.2 | — | 26.2 (26.8) | 1.9 (0) | 6 / 0 | coalSwamp+southForest+deepOcean ×15, coalSwamp+southForest ×4; town in 11, day 36.4 |
-| good | micro | hard | 42 % | 0.4 | 2.4 / 3 | 6.3 | 14.5 | 28.3 | — | 25.7 (26.2) | 1.6 (0.2) | 4.6 / 0 | coalSwamp+southForest ×14, coalSwamp+southForest+deepOcean ×10; town in 1, day 37 |
-| good | flora | easy | 96 % | 1.9 | 2.8 / 2 | 9 | 8 | 28.5 | — | 28.9 (30.5) | 2 (0) | 8.8 / 0 | coalSwamp+upland3+southForest ×14, coalSwamp+southForest+upland3 ×6; town in 5, day 44.2 |
-| good | flora | medium | 63 % | 1 | 2.8 / 3 | 9.5 | 9.8 | 34.3 (23) | — | 25.6 (26.8) | 2.1 (0) | 7.3 / 0 | coalSwamp+coldSea+upland3 ×5, coalSwamp+southForest ×4; town in 10, day 42.8 |
-| good | flora | hard | 46 % | 0.7 | 2.5 / 3 | 6.1 | 11.2 | 26.7 (23) | — | 25.4 (26.3) | 1.7 (0.1) | 5 / 0 | coalSwamp+southForest ×7, coalSwamp+southForest+coldSea ×6; town in 2, day 47 |
-| decent | arthropods | easy | 100 % | 1.8 | 2.9 / 2 | 3 | 12 | 34.9 | 14.7 | 27.5 (28.8) | 1.9 (0) | 6.5 / 0.4 | coalSwamp+southForest+upland3 ×18, coalSwamp+southForest ×4 |
-| decent | arthropods | medium | 38 % | 0.4 | 2.3 / 3 | 7 | 13.3 | 36.8 (23) | — | 25.1 (25.7) | 1.5 (0.2) | 4.6 / 0.3 | coalSwamp+southForest ×14, coalSwamp+southForest+deepOcean ×6 |
-| decent | arthropods | hard | 8 % | 0.1 | 2.1 / 3 | 8.7 | 16 | 40.9 | — | 25.1 (25.2) | 1.1 (0) | 3.5 / 0 | coalSwamp+southForest ×22, coalSwamp+southForest+deepOcean ×2 |
-| decent | sea | easy | 100 % | 2 | 3.1 / 2 | 12.1 | 19.4 | 35.3 | 15.3 | 27.6 (28.9) | 2.1 (0) | 8.1 / 0.2 | coalSwamp+southForest+deepOcean ×9, coalSwamp+southForest+coldSea ×8 |
-| decent | sea | medium | 29 % | 0.3 | 2 / 3 | 13.5 | 22.1 | 43.1 (15) | — | 24.7 (24.9) | 1 (0) | 5.6 / 0.7 | coalSwamp+southForest ×8, coalSwamp ×7 |
-| decent | sea | hard | 42 % | 0.4 | 2.4 / 3 | 15.5 | 26.2 | 45.8 (18) | — | 24.7 (25) | 1.4 (0) | 5.2 / 0.4 | coalSwamp+southForest ×8, coalSwamp+southForest+deepOcean ×5 |
-| decent | micro | easy | 100 % | 2 | 3.1 / 2 | 8 | 10.8 | 31.3 | — | 28.7 (30) | 2.1 (0) | 8.9 / 0.2 | coalSwamp+southForest+upland3 ×16, coalSwamp+southForest+deepOcean ×3 |
+| good | arthropods | easy | 100 % | 1.8 | 2.8 / 2 | 3 | 12.2 | 29.9 | 9 | 27.8 (30.7) | 1.8 (0) | 7.9 / 0 | coalSwamp+southForest+upland3 ×7, coalSwamp+southForest+deepOcean ×7 |
+| good | arthropods | medium | 75 % | 0.8 | 2.7 / 3 | 5 | 14.3 | 31.8 | 13.7 (3) | 25.5 (25.9) | 1.8 (0.1) | 5 / 0 | coalSwamp+southForest+deepOcean ×12, coalSwamp+deepOcean+southForest ×5 |
+| good | arthropods | hard | 54 % | 0.5 | 2.5 / 3 | 6.8 | 16.1 | 34.1 | — | 25.2 (25.6) | 1.5 (0) | 4.8 / 0 | coalSwamp+southForest+deepOcean ×13, coalSwamp+southForest ×11 |
+| good | sea | easy | 100 % | 2.1 | 3.7 / 2 | 12.3 | 15 | 38.9 (21) | 14.2 | 27.5 (29.9) | 2.7 (0) | 7.9 / 0 | coalSwamp+coldSea+deepOcean+southForest ×14, coalSwamp+southForest+coldSea ×4; town in 10, day 50.2 |
+| good | sea | medium | 88 % | 1.2 | 3.2 / 3 | 11.3 | 17.4 | 44.1 (16) | 21.6 (7) | 24.5 (24.7) | 2.2 (0) | 6.5 / 0 | coalSwamp+coldSea+deepOcean+southForest ×6, coalSwamp+coldSea+deepOcean ×5 |
+| good | sea | hard | 42 % | 0.4 | 2.3 / 3 | 13.6 | 19.3 | 44.8 (5) | 22 (2) | 24.5 (24.5) | 1.3 (0) | 4.5 / 0 | coalSwamp+coldSea ×11, coalSwamp+coldSea+deepOcean ×5 |
+| good | micro | easy | 100 % | 2.2 | 3 / 2 | 8.2 | 10 | 20.1 | — | 29.8 (32.2) | 2 (0) | 9.2 / 0 | coalSwamp+southForest+deepOcean ×14, coalSwamp+southForest+upland3 ×8; town in 11, day 40.6 |
+| good | micro | medium | 83 % | 1 | 3 / 3 | 4.3 | 12.9 | 26.1 | — | 26.2 (26.9) | 2 (0) | 5.7 / 0.1 | coalSwamp+southForest+deepOcean ×13, coalSwamp+southForest ×4; town in 11, day 36.6 |
+| good | micro | hard | 46 % | 0.5 | 2.5 / 3 | 6.3 | 14.8 | 28.3 | — | 25.8 (26.2) | 1.6 (0.1) | 4.7 / 0 | coalSwamp+southForest ×13, coalSwamp+southForest+deepOcean ×11; town in 3, day 40.7 |
+| good | flora | easy | 100 % | 2.1 | 3 / 2 | 9 | 8 | 28.6 | — | 29 (30.5) | 2.3 (0) | 9 / 0 | coalSwamp+upland3+southForest ×13, coalSwamp+southForest+upland3 ×11; town in 9, day 43.7 |
+| good | flora | medium | 67 % | 1.3 | 2.9 / 3 | 9.5 | 9.6 | 34.6 | — | 26.2 (27.1) | 2.3 (0.1) | 6.9 / 0 | coalSwamp+coldSea ×5, coalSwamp+coldSea+southForest ×5; town in 14, day 42 |
+| good | flora | hard | 46 % | 0.8 | 2.5 / 3 | 6.1 | 11.2 | 26.5 (23) | — | 25.5 (26.3) | 1.8 (0.1) | 5 / 0 | coalSwamp+southForest ×8, coalSwamp+southForest+coldSea ×6; town in 3, day 47.7 |
+| decent | arthropods | easy | 100 % | 1.9 | 2.9 / 2 | 3 | 12 | 35.8 | 14.7 | 27.5 (29.5) | 1.9 (0) | 6.5 / 0.4 | coalSwamp+southForest+upland3 ×19, coalSwamp+southForest ×3 |
+| decent | arthropods | medium | 38 % | 0.4 | 2.3 / 3 | 7 | 13.3 | 36.9 (23) | — | 25.1 (25.7) | 1.5 (0.2) | 4.6 / 0.3 | coalSwamp+southForest ×14, coalSwamp+southForest+deepOcean ×6 |
+| decent | arthropods | hard | 0 % | 0 | 2 / 3 | 8.7 | 15.7 | 40.6 | — | 25 (25.2) | 1 (0) | 3.4 / 0 | coalSwamp+southForest ×24 |
+| decent | sea | easy | 100 % | 2 | 3.1 / 2 | 12.1 | 19.4 | 35.3 | 15.3 | 27.7 (29) | 2.1 (0) | 8.1 / 0.2 | coalSwamp+southForest+deepOcean ×10, coalSwamp+southForest+coldSea ×7 |
+| decent | sea | medium | 29 % | 0.3 | 2 / 3 | 13.5 | 22.1 | 43.5 (15) | — | 24.7 (24.8) | 1 (0) | 5.5 / 0.7 | coalSwamp+southForest ×8, coalSwamp ×6 |
+| decent | sea | hard | 21 % | 0.2 | 2.2 / 3 | 15.5 | 26.2 | 44.9 (18) | — | 24.7 (24.8) | 1.2 (0) | 5.2 / 0.3 | coalSwamp+southForest ×13, coalSwamp+coldSea ×5 |
+| decent | micro | easy | 100 % | 2 | 3.1 / 2 | 8 | 8 | 29.8 | — | 28.7 (29.9) | 2.1 (0) | 9.1 / 0.2 | coalSwamp+southForest+upland3 ×13, coalSwamp+southForest+deepOcean ×8 |
 | decent | micro | medium | 46 % | 0.5 | 2.2 / 3 | 6 | 13 | 43.4 (18) | — | 24.8 (25.3) | 1.2 (0) | 5.8 / 0.2 | coalSwamp+southForest+deepOcean ×9, coalSwamp ×6 |
-| decent | micro | hard | 0 % | 0 | 1.1 / 3 | 8 | 15 | 47.7 (3) | — | 24.7 (25.1) | 0.1 (0) | 3.8 / 0 | coalSwamp ×21, coalSwamp+southForest ×3 |
-| decent | flora | easy | 100 % | 2 | 3 / 2 | 9 | 7 | 17.8 | — | 29.4 (30.4) | 2 (0) | 7.6 / 0 | coalSwamp+southForest+upland3 ×23, coalSwamp+southForest+upland3+coldSea ×1 |
-| decent | flora | medium | 75 % | 0.8 | 2.8 / 3 | 9.7 | 8 | 46.6 (18) | — | 25.3 (25.6) | 1.8 (0) | 6.5 / 0 | coalSwamp+coldSea+southForest ×12, coalSwamp+coldSea ×6 |
+| decent | micro | hard | 0 % | 0 | 1.5 / 3 | 8 | 14 | 44.5 (12) | — | 24.8 (25.1) | 0.5 (0) | 4 / 0.1 | coalSwamp+southForest ×12, coalSwamp ×12 |
+| decent | flora | easy | 100 % | 2 | 3 / 2 | 9 | 7 | 17.8 | — | 29.2 (30.7) | 2 (0) | 7.4 / 0 | coalSwamp+southForest+upland3 ×24 |
+| decent | flora | medium | 88 % | 0.9 | 2.9 / 3 | 9.7 | 8 | 46.6 (21) | — | 25.3 (25.6) | 1.9 (0) | 6.4 / 0 | coalSwamp+coldSea+southForest ×15, coalSwamp+coldSea+upland3 ×5 |
 | decent | flora | hard | 96 % | 1 | 3 / 3 | 9 | 12 | 41.8 | — | 25.3 (25.5) | 2.2 (0) | 4.9 / 0 | coalSwamp+southForest+coldSea ×16, coalSwamp+coldSea+upland3 ×5 |
 | lazy | arthropods | easy | 0 % | 0 | 0 / 2 | — | 10 | — | 8 | 30.2 (30.2) | 0 (0) | 1 / 0 | none ×24 |
 | lazy | arthropods | medium | 0 % | 0 | 0 / 3 | — | 11 | — | — | 27 (27) | 0 (0) | 0 / 0 | none ×24 |
-| lazy | arthropods | hard | 0 % | 0 | 0 / 3 | — | 15 | — | — | 26.9 (26.9) | 0 (0) | 0 / 0 | none ×24 |
+| lazy | arthropods | hard | 0 % | 0 | 0 / 3 | — | 15 | — | — | 26.8 (26.9) | 0 (0) | 0 / 0 | none ×24 |
 | lazy | sea | easy | 0 % | 0 | 0 / 2 | — | 13 | — | 8 | 29.8 (29.8) | 0 (0) | 1 / 0 | none ×24 |
-| lazy | sea | medium | 0 % | 0 | 0 / 3 | — | 13 | — | — | 27.2 (27.2) | 0 (0) | 0 / 0 | none ×24 |
+| lazy | sea | medium | 0 % | 0 | 0 / 3 | — | 13 | — | — | 27.3 (27.3) | 0 (0) | 0 / 0 | none ×24 |
 | lazy | sea | hard | 0 % | 0 | 0 / 3 | — | 14 | — | — | 27.4 (27.4) | 0 (0) | 0 / 0 | none ×24 |
 | lazy | micro | easy | 0 % | 0 | 0 / 2 | — | 11 | — | — | 30.4 (30.4) | 0 (0) | 1 / 0 | none ×24 |
 | lazy | micro | medium | 0 % | 0 | 0 / 3 | — | 13 | — | — | 27.3 (27.3) | 0 (0) | 0 / 0 | none ×24 |
@@ -558,22 +558,20 @@ Written by `node kingdoms-of-life/tools/bot.js --ch 3 --md` (24 seeds a row; eac
 | passive | flora | easy | 0 % | 0 | 0 / 2 | — | — | — | — | 31.1 (31.1) | 0 (0) | 0 / 0 | none ×24 |
 | passive | flora | medium | 0 % | 0 | 0 / 3 | — | — | — | — | 28.7 (28.7) | 0 (0) | 0 / 0 | none ×24 |
 | passive | flora | hard | 0 % | 0 | 0 / 3 | — | — | — | — | 28.5 (28.5) | 0 (0) | 0 / 0 | none ×24 |
-| swampy | arthropods | easy | 0 % | 0 | 0 / 2 | — | — | — | — | 29.1 (29.2) | 1 (0) | 2 / 0 | none ×24 |
+| swampy | arthropods | easy | 0 % | 0 | 0 / 2 | — | — | — | — | 29.2 (29.2) | 1 (0) | 2 / 0 | none ×24 |
 | swampy | arthropods | medium | 0 % | 0 | 0 / 3 | — | — | — | — | 26.1 (26.1) | 0 (0) | 1 / 0 | none ×24 |
 | swampy | arthropods | hard | 0 % | 0 | 0 / 3 | — | — | — | — | 25.7 (25.7) | 0 (0) | 0 / 0 | none ×24 |
 | swampy | sea | easy | 0 % | 0 | 0 / 2 | — | — | — | — | 30.2 (30.2) | 0 (0) | 1 / 0 | none ×24 |
 | swampy | sea | medium | 0 % | 0 | 0 / 3 | — | — | — | — | 28 (28) | 0 (0) | 1 / 0 | none ×24 |
 | swampy | sea | hard | 0 % | 0 | 0 / 3 | — | — | — | — | 27.9 (27.9) | 0 (0) | 0.8 / 0 | none ×24 |
-| swampy | micro | easy | 0 % | 0 | 0 / 2 | — | — | — | — | 29.1 (30.3) | 1 (0) | 2.5 / 0 | none ×24 |
+| swampy | micro | easy | 0 % | 0 | 0 / 2 | — | — | — | — | 29.2 (30.3) | 1 (0) | 2.5 / 0 | none ×24 |
 | swampy | micro | medium | 0 % | 0 | 0 / 3 | — | — | — | — | 26.3 (26.6) | 0.8 (0) | 1.8 / 0 | none ×24 |
-| swampy | micro | hard | 0 % | 0 | 0 / 3 | — | — | — | — | 26.2 (26.3) | 0 (0) | 1 / 0 | none ×24 |
-| swampy | flora | easy | 0 % | 0 | 0 / 2 | — | — | — | — | 31 (31.1) | 0 (0) | 1 / 0 | none ×24 |
+| swampy | micro | hard | 0 % | 0 | 0 / 3 | — | — | — | — | 26.1 (26.2) | 0 (0) | 1 / 0 | none ×24 |
+| swampy | flora | easy | 0 % | 0 | 0 / 2 | — | — | — | — | 31.1 (31.1) | 0 (0) | 1 / 0 | none ×24 |
 | swampy | flora | medium | 0 % | 0 | 0 / 3 | — | — | — | — | 28.7 (28.7) | 0 (0) | 1 / 0 | none ×24 |
 | swampy | flora | hard | 0 % | 0 | 0 / 3 | — | — | — | — | 28.5 (28.5) | 0 (0) | 0 / 0 | none ×24 |
 
-- Out of its range: good arthropods medium: win 54 % (the goal: 65 %–90 %)
-- Out of its range: good flora medium: win 63 % (the goal: 65 %–90 %)
-- Out of its range: decent flora medium: win 75 % (the goal: 20 %–50 %)
+- Out of its range: decent flora medium: win 88 % (the goal: 20 %–50 %)
 
 <!-- bot ch3 end -->
 
@@ -627,6 +625,10 @@ Not changed, and why: **the days** (29 / 50, Easy 36 / 64): Easy is won 100 % by
 - **The Town Hall and the fire weeks are rare in the bot's games** (the town only when wet creatures were in the capital at pulse 1; no fire week on Medium or Hard): they are checked by mistakes-check (fireColony, a fire forced on a settlement) and chapter-check, not by the table.
 
 **The mistakes of chapter 3** (`mistakes-check.js --ch 3`, the part "Mistakes of chapter 3" below; 6 seeds a cell, so a cell moves by 17–33 points). Every mistake is won on Easy by every kingdom; the one hard case is **noDryHome** (no 🐾 ☀ creatures at home before pulse 1): the capital then does not count at the end, the Arthropods win 33 % of Easy and 0 % of Medium, the Sea Dwellers and the Microworld 17–33 % of Medium. The game says it twice before pulse 1, on the threat card: "At pulse 1 your capital in the Coal Swamp stands, but only its creatures that live in 🐾 ☀ stay: now 0. At the end it needs 8 of them." **wetSwamp** (a settlement of wet creatures in the swamp, lost at pulse 1) costs little: the site card warns ("In the great dying the Coal Swamp becomes 🐾 Land, ☀ Dry …") and the settlers are a few of the starting army. **bogAteC** (the bog on day 6–7, never paused) costs the Sea Dwellers a game in 6 on Medium; the bog's card has no warning line, only the C it buries a day ("Tonight: buries 6 C …") and its Pause button; a warning when the stock's C falls below the next building's price is a possible UI step. **fireColony** costs a week of the settlement's plant Sugar ("no Sugar till day …") and changed no Medium result; the week's pop-up named the patch and the ways out. **noAcidCold** (the Cold Sea without ⚗): the settlement dies at the end, but it was the bot's spare biome; the site card names ⚗.
+
+### Session 12h: the chapter 3 table after the merge of 12f
+
+Sessions 12f (the goal line, the quests) and 12g (the bot) were built side by side; the table above is the 12g bot on the merged game (24 seeds, `--ch 3 --md`, no data changed in 12h). Rows that moved against the 12g table: good Arthropods Medium 54 → 75 %, good Sea Dwellers Hard 29 → 42 %, good Flora Easy 96 → 100 %, decent Sea Dwellers Hard 42 → 21 %, decent Arthropods Hard 8 → 0 %, decent Flora Medium 75 → 88 % (the others within a game or two). **Why: 12f's quests of the week.** Before 12f chapter 3 offered chapter 2's quest kinds (`QUEST_ORDER_CH2`); 12f gave it its own (`QUEST_ORDER_CH3`: dryHome, peat, fly, forest first), which the bot does by itself while it plays (8 creatures of dry land at home, a Peat Bog) — so its Leaders get the rewards (experience, atoms) more often. Played with chapter 2's order (`--tweak "QUEST_ORDER_CH3.splice(0, 99, ...QUEST_ORDER_CH2)"`) the six rows come back to the 12g numbers exactly (54, 29, 8, 42, 75 %). The 12h fixes (the town's advice follows the goal line in chapter 3, the Exchange opens on what is short, the Nest's count) are UI only and do not touch the bot. Not tuned here: the good Arthropods on Medium are now inside 70–90 %; decent Flora on Medium (88 %, a NOTE) is further above its 20–50 % than before, and decent Sea Dwellers win Hard (21 %) less often than Medium (29 %) now, as they should.
 
 <!-- mistakes -->
 

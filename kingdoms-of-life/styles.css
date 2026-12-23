@@ -226,6 +226,8 @@ sub { font-size: 0.72em; line-height: 0; }
 .row { display: flex; align-items: center; gap: 10px; padding: 5px 6px; border-bottom: 1px solid rgba(255,255,255,0.07); border-radius: 8px; }
 .row .rowMain { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; }
 .row .rowMain small { font-size: 13px; color: #a9bccd; }
+/* session 12h: a way-out button after a line of the survival list keeps a gap ("… tål det" touched "Evolution" in SV) */
+.row .rowMain small .btn { margin-left: 8px; }
 .row.grey .rowMain span { color: #8fa1b1; }
 .row.line { min-height: 46px; }
 .row.line .rowMain { display: block; font-size: 14px; color: #8fa1b1; }
@@ -641,7 +643,11 @@ sub { font-size: 0.72em; line-height: 0; }
 .a-res .blds.n5 .bld canvas, .a-res .blds.n6 .bld canvas, .a-res .blds.n7 .bld canvas { width: 28px !important; height: 28px !important; }
 .a-res .blds.n5 .bld .tbName, .a-res .blds.n6 .bld .tbName, .a-res .blds.n7 .bld .tbName { font-size: 11.5px; line-height: 1.05; }
 .a-res .blds.n5 .bld .tbInfo, .a-res .blds.n6 .bld .tbInfo, .a-res .blds.n7 .bld .tbInfo { font-size: 11px; line-height: 1.1; white-space: normal; }
-.a-res .blds.n5 .bld:has(.plus) .tbTxt, .a-res .blds.n6 .bld:has(.plus) .tbTxt, .a-res .blds.n7 .bld:has(.plus) .tbTxt { padding-right: 12px; }
+.a-res .blds.n8 .bld canvas, .a-res .blds.n9 .bld canvas { width: 28px !important; height: 28px !important; }
+.a-res .blds.n8 .bld .tbName, .a-res .blds.n9 .bld .tbName { font-size: 11.5px; line-height: 1.05; }
+.a-res .blds.n8 .bld .tbInfo, .a-res .blds.n9 .bld .tbInfo { font-size: 11px; line-height: 1.1; white-space: normal; }
+/* session 12h: the "+" badge keeps clear of the name in every Resources and Centre tile ("Луг растений" at 740 × 360) */
+.a-res .bld:has(.plus) .tbTxt, .a-ctr .bld:has(.plus) .tbTxt { padding-right: 12px; }
 .tCard { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 6px 6px 2px; }
 .cHead { display: flex; align-items: center; gap: 10px; }
 .cHead h2 { margin: 0; font-size: 19px; }

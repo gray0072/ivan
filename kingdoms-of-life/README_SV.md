@@ -16,7 +16,7 @@ Ett turordningsbaserat strategispel om hur livet fungerar, i stil med *Heroes of
 
 Du leder ett av tre riken genom jordens första hav, för ungefär 500 miljoner år sedan. Om 42 dagar (56 på Lätt) kommer **nedisningen**: de grunda haven fryser eller torkar ut. Sprid livet till tillräckligt många olika hav före den dagen, så lever ditt rike vidare.
 
-Det här är en **prototyp**: kapitel 1 och 2 av 6 går att spela från början till slut, med enkel schematisk grafik och mjuka syntetiska ljud (ännu ingen musik). **Spelet finns på svenska**, med skolans ord (fotosyntes, cellandning, näringskedja, nedbrytare), och på engelska och ryska: välj språk (**SV**) högst upp på startskärmen. I spelet heter det *Livets riken*.
+Det här är en **prototyp**: kapitel 1, 2 och 3 av 6 går att spela från början till slut, med enkel schematisk grafik och mjuka syntetiska ljud (ännu ingen musik). **Spelet finns på svenska**, med skolans ord (fotosyntes, cellandning, näringskedja, nedbrytare), och på engelska och ryska: välj språk (**SV**) högst upp på startskärmen. I spelet heter det *Livets riken*.
 
 ## Hur man kör
 
@@ -53,6 +53,15 @@ När kapitel 1 är klarat öppnar **Jorden** kapitel 2: silur och devon, för 44
 - **Liv på land.** Varelser som andas luft (mångfotingar, trigonotarbider, Tiktaalik, lavar) grundar **kolonier på land**. Växter på land behöver **Vatten**: bygg **Växtängen** och **Rötter**. Nya ritningar: cellulosa, vatten, klorofyll och hem (samma ring, Mg eller Fe i mitten), ozon.
 - **Dött vatten** kommer i två stötar: först dör revet och det grunda havet förlorar sitt syre, sedan dör havet. Livet måste överleva i tillräckligt många biom, och minst ett av dem på land. Resultatet visar kedjan av orsaker, som forskarna tror att det gick till.
 
+## Kapitel 3: Skogar och jättar
+
+När kapitel 2 är klarat öppnar Jorden kapitel 3: karbon och perm, för 359–252 miljoner år sedan. Träskskogar av jätteträd, den syrerikaste luften någonsin och insekter stora som fåglar.
+
+- **Ett fjärde rike: Flora.** Växter går inte: deras Ledare är **Sporvinden**, deras Bon gör Socker genom fotosyntes, skog växer runt deras kolonier, och i strid står fjällträden rotade och vinner med bark och nya skott. De andra rikena får jättarna (Arthropleura, trollsländan Meganeura), det första ägget med skal (**Hylonomus**) och vitrötesvampen som äter ved.
+- **Luften.** Syret börjar på 21 % och de stora varelserna behöver mer. Växterna höjer det; **Torvmossen** höjer det snabbare genom att begrava kol som du annars kunde använda. Från 30 % kommer **brandveckor** (inte på Lätt): spelet säger en vecka i förväg var det brinner och hur du håller elden borta.
+- **Bort från vattnet.** Mitt i kapitlet torkar träsket ut (**skogen faller sönder**): ditt hem behöver varelser som lever där det är torrt — fröet eller ägget. Senare låter ett **andra hem** och **Rådhuset** en koloni på land också anlita varelser.
+- **Det stora döendet** avslutar kapitlet: vulkaner gör havet varmt och surt (**⚗ surt vatten**), skal löses upp och det mesta livet dör. Livet måste finnas kvar i tillräckligt många biom; resultatet visar kedjan av orsaker.
+
 ## Vad spelet lär ut
 
 Spelet följer läroplanen **Lgr22** i kemi och biologi för årskurs 4–7: atomer och molekyler som enkla partikelmodeller, surt och basiskt (pH), luft och syre, fotosyntes och cellandning, näringskedjor och materiens kretslopp (döda varelser sjunker som **havssnö** och deras atomer kommer tillbaka), anpassningar, evolution och biologisk mångfald, celler, bakterier och virus, och namnen på riktiga forntida arter. **Naturvetenskapsläget** i menyn har två nivåer: **Enkel** (bilder och ord, färgade platser när du bygger en molekyl) och **Avancerad** (formler, antal atomer och platser som bara visar sitt antal bindningar).
@@ -69,9 +78,9 @@ Spelet följer läroplanen **Lgr22** i kemi och biologi för årskurs 4–7: ato
 
 Välj den på startskärmen och på resultatskärmen; den sparas.
 
-- **Lätt**: 56 dagar före nedisningen (kapitel 2: 64 dagar till slutet, första stöten dag 36), liv behövs i 2 biom, svagare neutrala (× 0,7), fler atomer från början (× 1,5), en jägare, Ledarens senaste drag kan ångras.
-- **Medel**: 42 dagar (kapitel 2: 50, första stöten dag 29), 3 biom, två jägare; det senaste draget kan ångras.
-- **Svår**: 42 dagar (kapitel 2: 50, första stöten dag 29), 3 biom, starkare neutrala (× 1,2), färre atomer från början (× 0,7), två jägare, ingen ångra.
+- **Lätt**: 56 dagar före nedisningen (kapitel 2 och 3: 64 dagar till slutet, första stöten dag 36; inga brandveckor), liv behövs i 2 biom, svagare neutrala (× 0,7), fler atomer från början (× 1,5), en jägare, Ledarens senaste drag kan ångras.
+- **Medel**: 42 dagar (kapitel 2 och 3: 50, första stöten dag 29), 3 biom, två jägare; det senaste draget kan ångras.
+- **Svår**: 42 dagar (kapitel 2 och 3: 50, första stöten dag 29), 3 biom, starkare neutrala (× 1,2), färre atomer från början (× 0,7), två jägare, ingen ångra.
 
 ## Spara och offline
 

@@ -16,7 +16,7 @@ A turn-based strategy game about how life works, in the style of *Heroes of Migh
 
 You lead one of three kingdoms through the first seas of the Earth, about 500 million years ago. In 42 days (56 on Easy) the **glaciation** comes: the shallow seas will freeze or dry up. Spread life into enough different seas before that day, and your kingdom lives on.
 
-This is a **prototype**: chapters 1 and 2 of 6 are playable from start to end, with schematic graphics and soft synthesized sounds (no music yet). Playable in English, Russian or Swedish (with the Swedish school words): pick the language at the top of the start screen.
+This is a **prototype**: chapters 1, 2 and 3 of 6 are playable from start to end, with schematic graphics and soft synthesized sounds (no music yet). Playable in English, Russian or Swedish (with the Swedish school words): pick the language at the top of the start screen.
 
 ## How to run
 
@@ -53,6 +53,15 @@ When chapter 1 is passed, the **Earth screen** opens chapter 2: the Silurian and
 - **Life on land.** Air-breathers (millipedes, trigonotarbids, Tiktaalik, lichen) found **land colonies**. Plants on land need **Water**: build the **Plant Meadow** and **Roots**. New blueprints: cellulose, water, chlorophyll and haem (the same ring, Mg or Fe in the middle), ozone.
 - **The Dead Water** comes in two pulses: first the reef dies and the shallow sea loses its oxygen, then the sea dies. Life must survive in enough biomes, and at least one of them on land. The result shows the chain of why it happened, as scientists think.
 
+## Chapter 3: Forests and Giants
+
+When chapter 2 is passed, the Earth screen opens chapter 3: the Carboniferous and the Permian, 359–252 million years ago. Swamp forests of giant trees, the richest air ever, and insects as big as birds.
+
+- **A fourth kingdom: Flora.** Plants do not walk: their Leader is the **Spore Wind**, their Nests make Sugar by photosynthesis, forest grows round their colonies, and in battle the scale trees stand rooted and win by bark and regrowth. The other kingdoms get the giants (Arthropleura, the dragonfly Meganeura), the first egg with a shell (**Hylonomus**) and the wood-eating white-rot fungus.
+- **The air.** Oxygen starts at 21 % and the big creatures need more. Plants raise it; the **Peat Bog** raises it faster by burying carbon you could spend. From 30 % **fire weeks** come (not on Easy): the game says a week ahead where the fire will burn and how to keep it out.
+- **Away from the water.** At the middle of the chapter the swamp dries (**the forest breaks apart**): your home needs creatures that live where it is dry — the seed or the egg. Later a **second home** and the **Town Hall** let a land colony hire creatures too.
+- **The Great Dying** ends the chapter: volcanoes make the sea warm and sour (**⚗ acidic water**), shells dissolve and most life dies. Life must remain in enough biomes; the result shows the chain of why.
+
 ## What it teaches
 
 The game follows the Swedish school curriculum **Lgr22** in chemistry and biology for grades 4–7: atoms and molecules as simple particle models, acids and bases (pH), air and oxygen, photosynthesis and cellular respiration, food chains and the cycle of matter (dead creatures sink as **Marine Snow**, and their atoms come back), adaptations, evolution and biological diversity, cells, bacteria and viruses, and the names of real ancient species. The **science mode** in the menu has two levels: **Basic** (pictures and words, coloured places when you build a molecule) and **Advanced** (formulas, atom counts and places marked only by their number of bonds).
@@ -69,9 +78,9 @@ The game follows the Swedish school curriculum **Lgr22** in chemistry and biolog
 
 Pick it on the start screen and on the result screen; it is remembered.
 
-- **Easy:** 56 days before the glaciation (chapter 2: 64 days to the end, the first pulse on day 36), life needed in 2 biomes, neutrals weaker (× 0.7), more atoms at the start (× 1.5), one hunter, the Leader's last move can be undone.
-- **Medium:** 42 days (chapter 2: 50, the first pulse on day 29), 3 biomes, two hunters; the last move can be undone.
-- **Hard:** 42 days (chapter 2: 50, the first pulse on day 29), 3 biomes, neutrals stronger (× 1.2), fewer atoms at the start (× 0.7), two hunters, no undo.
+- **Easy:** 56 days before the glaciation (chapters 2 and 3: 64 days to the end, the first pulse on day 36; no fire weeks), life needed in 2 biomes, neutrals weaker (× 0.7), more atoms at the start (× 1.5), one hunter, the Leader's last move can be undone.
+- **Medium:** 42 days (chapters 2 and 3: 50, the first pulse on day 29), 3 biomes, two hunters; the last move can be undone.
+- **Hard:** 42 days (chapters 2 and 3: 50, the first pulse on day 29), 3 biomes, neutrals stronger (× 1.2), fewer atoms at the start (× 0.7), two hunters, no undo.
 
 ## Saving and offline
 

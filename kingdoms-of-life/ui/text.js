@@ -11,16 +11,34 @@ const Txt = {
   // syllables of a long word (9 letters or more) of a short label, so a word that does not fit breaks as a school book
   // does it ("Пневмо-десмус") and never in the middle of a syllable; the simple rule of syllables V-CV, VC-CV, VC-CCV,
   // and in Russian й ь ъ stay with the letter before; at least 3 letters on each side. Tags in the HTML are left alone.
+  // Session 12h ("Тараканооб-разное", "Kackerlac-ksfader" in the narrow Nest tiles): in Latin letters only the last
+  // consonant goes to the next line (the Swedish school rule: "Kackerlacks-fader"), or the last onset that is said as
+  // one (ch ph th sh, a consonant + j, a stop + l / r, s + k c t p v and str spr skr stj …: "Havs-skorpion",
+  // "Ichthyo-stega", "Eoar-thro-pleura"); in Cyrillic two vowels before two consonants or more break between the
+  // vowels and the syllable after stays whole (a compound such as "Таракано-образное").
   syll(html) {
-    const V = /[aeiouyåäöаеёиоуыэюя]/i, KEEP = /[йьъ]/i, word = /[A-Za-zÅÄÖåäöА-Яа-яЁё]{9,}/g;
+    const V = /[aeiouyåäöаеёиоуыэюя]/i, KEEP = /[йьъ]/i, CYR = /[а-яё]/i, word = /[A-Za-zÅÄÖåäöА-Яа-яЁё]{9,}/g;
+    const onset = (s) => /^(ch|ph|th|sh|sk|sc|st|sp|sv|sch)$/.test(s) || /^[bcdfgklmnprstv]j$/.test(s) ||
+      /^(b|c|d|f|g|k|p|t|ch|ph|th)[lr]$/.test(s) || /^s[kctp][rlj]$/.test(s);
+    const latinAt = (w, i, j) => {
+      const cl = w.slice(i, j).toLowerCase();
+      for (let n = Math.min(3, cl.length); n >= 2; n--) if (onset(cl.slice(-n))) return j - n;
+      return j - 1;
+    };
     const one = (w) => {
-      const cut = [];
+      const cut = [], cyr = CYR.test(w);
       for (let i = 1; i < w.length - 1; i++) {
-        if (!V.test(w[i - 1]) || V.test(w[i])) continue;
+        if (!V.test(w[i - 1])) continue;
+        if (V.test(w[i])) {
+          if (!cyr) continue;
+          let j = i + 1; while (j < w.length && !V.test(w[j])) j++;
+          if (j < w.length && j - i - 1 >= 2 && i >= 3 && w.length - i >= 3) { cut.push(i); i = j - 1; }
+          continue;
+        }
         let j = i; while (j < w.length && !V.test(w[j])) j++;
         if (j >= w.length) break;
         const n = j - i;
-        let at = n === 1 ? i : i + 1;
+        let at = n === 1 ? i : cyr ? i + 1 : latinAt(w, i, j);
         while (at < j && KEEP.test(w[at])) at++;
         if (at >= 3 && w.length - at >= 3) cut.push(at);
         i = j - 1;
@@ -67,6 +85,9 @@ const Txt = {
   },
   // a stack's creature with its variant's mark: "Asaphus ❄", "Asaphus ⚔" (stacks of two variants are two populations)
   stack(s) { const m = Txt.vmark(s.u, s.v); return Txt.unit(s.u) + (m ? '&nbsp;' + m : ''); },
+  // session 12h: a stack with its count, "9 Hylonomus" — in Russian "Гилономус × 9", as the game's other counts, since
+  // a name stays in the nominative (no plural of a Latin name)
+  count(s) { return '<span class="nowrap">' + tr('{n} {unit}', { n: fmtNum(s.n), unit: Txt.stack(s) }) + '</span>'; },
   biome(id) { return tr(BIOMES[id].name); },
   // session 11b: the realm of a creature or an army in a chapter with both realms ('' in chapter 1): "💧 water",
   // "🐾 land", "💧🐾 water and land"; an army of both realms that cannot leave the meeting tiles: "mixed army"

@@ -209,7 +209,7 @@ function wayToAtom(atom, col) {
   if (atom === 'C' && col.capital && (col.b.centre || 1) < BUILDINGS.centre.levels.length && !shortOf(buildCost(col, 'centre')) && col.builtDay !== G.day) {
     return { why: 'Raise the Colony Centre: more C from the water.', params: {}, go: { kind: 'build', key: 'centre' } };
   }
-  if (G.colonies.some((c) => c.b.exchange)) return { why: 'Trade for {atom} at the Metabolism Exchange.', params: { atom }, go: { kind: 'exchange' } };
+  if (G.colonies.some((c) => c.b.exchange)) return { why: 'Trade for {atom} at the Metabolism Exchange.', params: { atom }, go: { kind: 'exchange', get: atom } };
   if (atom === 'C' && col.capital) return { why: 'The Colony Centre gives {n} C every day: end the day to get more.', params: { n: CENTRE_C[(col.b.centre || 1) - 1] }, go: { kind: 'endDay' } };
   return { why: 'Explore the map to find a source of {atom}.', params: { atom }, go: null };
 }

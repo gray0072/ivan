@@ -45,7 +45,7 @@ const Cards = (() => {
       const t = pathToward(l, x, y);
       if (!t) return grey(tr('No way there yet: explore the map to find a way.'));
       const w = t.path.days > 1 ? tr('arrives in {n} days', { n: t.path.days }) : tr('today');
-      return '<div class="decide"><button class="btn primary" data-act="go" data-x="' + t.x + '" data-y="' + t.y + '">' + tr('Swim that way') + '</button>' +
+      return '<div class="decide"><button class="btn primary" data-act="go" data-x="' + t.x + '" data-y="' + t.y + '">' + (armyRealmKey(l.army) && armyRealmKey(l.army) !== 'water' ? tr('Go that way') : tr('Swim that way')) + '</button>' +
         '<span class="cost">' + tr('{n} move points', { n: Txt.mp(t.path.total) }) + ' · ' + w + '</span></div>' + grey(tr('The way beyond is not explored yet.'));
     }
     const when = p.days > 1 ? tr('arrives in {n} days', { n: p.days }) : tr('today');
@@ -391,7 +391,7 @@ const Cards = (() => {
   // pulseLoss; the threat card's step of a pulse and the survival list) → the line or ''
   function pulseLossText(k) {
     const lose = pulseLoss(k).map((e) => e.lost ? (e.capital ? tr('the capital') : tr('the settlement in the {biome}', { biome: Txt.biome(e.biome) }))
-      : e.die.map((s) => s.n + '&nbsp;' + Txt.stack(s)).join(', ') + ' ' + (e.capital ? tr('in the capital') : tr('in the {biome}', { biome: Txt.biome(e.biome) })));
+      : e.die.map(Txt.count).join(', ') + ' ' + (e.capital ? tr('in the capital') : tr('in the {biome}', { biome: Txt.biome(e.biome) })));
     return lose.length ? tr('At pulse {n} you lose: {list}.', { n: k, list: lose.join('; ') }) : '';
   }
 

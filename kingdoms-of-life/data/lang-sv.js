@@ -902,6 +902,15 @@ const TEXT_SV = {
   "An enemy is next to it: its shots do less damage (× {x}).": "En fiende står bredvid: skotten gör mindre skada (× {x}).",
   "Tap an enemy with a claw mark to attack it, or a green hex to swim.": "Tryck på en fiende med klomärke för att anfalla den, eller på en grön ruta för att simma.",
   "Tap a green hex to swim closer to the enemy.": "Tryck på en grön ruta för att simma närmare fienden.",
+  "Nobody can walk through this.": "Här kan ingen gå igenom.",
+  "Too far: {unit} walks {n} hexes a turn.": "För långt: {unit} går {n} ruta per drag.|För långt: {unit} går {n} rutor per drag.",
+  "Too far to attack: {unit} walks {n} hexes a turn.": "För långt för att anfalla: {unit} går {n} ruta per drag.|För långt för att anfalla: {unit} går {n} rutor per drag.",
+  "Tap an enemy with a claw mark to attack it, or a green hex to walk.": "Tryck på en fiende med klomärke för att anfalla den, eller på en grön ruta för att gå dit.",
+  "Tap a green hex to walk closer to the enemy.": "Tryck på en grön ruta för att gå närmare fienden.",
+  "Tap the marked hex again to walk there.": "Tryck på den markerade rutan igen för att gå dit.",
+  "{n} {unit}": "{n} {unit}", // context: a count of creatures in a list ("9 Hylonomus"); the name stays in the nominative
+  "Walk": "Gå", // context: a battle button: a land creature moves to the marked hex
+  "Go that way": "Gå dit", // context: a button on a map card: a land army walks towards a place not explored yet
 
   "{name} reached level {n}: choose a skill": "{name} nådde nivå {n}: välj en färdighet",
   "No skill to choose now.": "Det finns ingen färdighet att välja nu.",
@@ -1278,6 +1287,7 @@ const TEXT_SV = {
   "Trade": "Byt",
   "{n} Leaders": "Ledare: {n}",
   "A Leader": "En Ledare",
+  "assemble {mol}": "bygg ihop: {mol}", // context: a town tile of a building whose molecule blueprint is found but not assembled yet
   "needs a blueprint": "behöver en ritning",
   "Centre {n}": "Centrum {n}", // context: a building opens with the Colony Centre at this level
   "not yet": "inte än",

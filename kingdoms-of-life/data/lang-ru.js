@@ -895,6 +895,15 @@ const TEXT_RU = {
   "An enemy is next to it: its shots do less damage (× {x}).": "Враг рядом: выстрелы слабее (× {x}).",
   "Tap an enemy with a claw mark to attack it, or a green hex to swim.": "Нажми на врага со знаком когтей, чтобы атаковать, или на зелёную клетку, чтобы плыть.",
   "Tap a green hex to swim closer to the enemy.": "Нажми на зелёную клетку, чтобы подплыть к врагу.",
+  "Nobody can walk through this.": "Здесь никто не пройдёт.",
+  "Too far: {unit} walks {n} hexes a turn.": "Слишком далеко: {unit} проходит {n} клетку за ход.|Слишком далеко: {unit} проходит {n} клетки за ход.|Слишком далеко: {unit} проходит {n} клеток за ход.",
+  "Too far to attack: {unit} walks {n} hexes a turn.": "Не достать: {unit} проходит {n} клетку за ход.|Не достать: {unit} проходит {n} клетки за ход.|Не достать: {unit} проходит {n} клеток за ход.",
+  "Tap an enemy with a claw mark to attack it, or a green hex to walk.": "Нажми на врага со знаком когтей, чтобы атаковать, или на зелёную клетку, чтобы пойти туда.",
+  "Tap a green hex to walk closer to the enemy.": "Нажми на зелёную клетку, чтобы подойти к врагу.",
+  "Tap the marked hex again to walk there.": "Нажми на отмеченную клетку ещё раз, чтобы пойти туда.",
+  "{n} {unit}": "{unit} × {n}", // context: a count of creatures in a list ("9 Hylonomus"); the name stays in the nominative
+  "Walk": "Идти", // context: a battle button: a land creature moves to the marked hex
+  "Go that way": "Идти туда", // context: a button on a map card: a land army walks towards a place not explored yet
 
   "{name} reached level {n}: choose a skill": "{name}: уровень {n}! Выбери навык",
   "No skill to choose now.": "Сейчас нечего выбирать.",
@@ -1269,6 +1278,7 @@ const TEXT_RU = {
   "Trade": "Торговать",
   "{n} Leaders": "Вожаков: {n}",
   "A Leader": "Вожак",
+  "assemble {mol}": "собери: {mol}", // context: a town tile of a building whose molecule blueprint is found but not assembled yet
   "needs a blueprint": "нужен чертёж",
   "Centre {n}": "Центр {n}", // context: a building opens with the Colony Centre at this level
   "not yet": "пока нет",

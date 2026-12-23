@@ -116,9 +116,13 @@ const ColonyUI = (() => {
   // it, or why not and the way out; a step on the map or in the Blueprint Book comes when the town has nothing else to
   // do, in place of End day; while the goal line plans the land settlers, chapter 1's settler plan (envNeeded,
   // settlerFor) stays out of the advice. Chapter 1 is as before.
-  const goalStep = (col) => (G.chapter === 2 && col.capital && typeof Mentor !== 'undefined' ? Mentor.tutTarget() : null);
+  // (session 12h, the chapter 3 playtest: the capital said "Hire: Horsetail × 2." while the goal line asked for 8
+  // Medullosa — the Protein went to the horsetails; chapter 3's advice follows its goal line too)
+  const goalStep = (col) => (G.chapter >= 2 && col.capital && typeof Mentor !== 'undefined' ? Mentor.tutTarget() : null);
   function goalAdvice(col, t) {
     const text = t.text, a = t.act || {};
+    // (a step in another colony — chapter 3's Town Hall in the land colony — is the goal line's own button)
+    if (a.col && a.col !== col.id) return goalOut(t);
     if (t.dom === '#endDay') return { text, btn: tr('End day'), act: 'endDay' };
     const key = a.build || (t.step === 'incubator' || t.step === 'genes' ? t.step : null);
     if (key) {
@@ -166,7 +170,7 @@ const ColonyUI = (() => {
     const gt = goalStep(col);
     if (gt) { const a = goalAdvice(col, gt); if (a) return a; }
     // (the goal line plans the settlers up to the land colony; its last step, "settle {k} biomes", leaves it to the advice)
-    const goalPlans = !!gt && gt.step !== 'more2';
+    const goalPlans = !!gt && gt.step !== 'more2' && gt.step !== 'more3';
     const core = ['garden', 'protein', 'genes'];
     // the chain first: the next process building, or the blueprint that opens it, or what it lacks
     for (const k of core) {
@@ -324,6 +328,9 @@ const ColonyUI = (() => {
     }
     if (s.st === 'can' || s.st === 'wait') return costHtml(s.r.cost || buildCost(col, key));
     const r = s.r;
+    // session 12h (the playtest): a blueprint found but not assembled yet says so ("Peat Bog / assemble Coal"), not
+    // "needs a blueprint" while the mentor says "You have the Coal blueprint"
+    if (r.lock === 'assemble' && r.params && r.params.mol && MOLECULES[r.params.mol]) return tr('assemble {mol}', { mol: tr(MOLECULES[r.params.mol].name) });
     if (r.lock === 'assemble' || r.lock === 'find') return tr('needs a blueprint');
     if (r.lock === 'centre') return tr('Centre {n}', { n: (r.params && r.params.n) || B.opens.centre || 2 });
     if (r.lock === 'source') return tr('needs limestone');
@@ -481,9 +488,11 @@ const ColonyUI = (() => {
     }
     // the slider starts where the Sugar to start a settlement stays (while life is short of K biomes; session 8b); Max
     // goes past it, and the line below says so
-    const max = maxHire(col, t, v), k = col.id + ':' + t + ':' + v, { keepS, safe } = hireSafe(col, t, v);
+    // (session 12h, the playtest: a count of 0 kept from a day with no Protein stayed 0 when Protein came — "Hire 0", a
+    // button that did nothing, for 5 days; the count is kept for the day only, and never while nothing can be hired)
+    const max = maxHire(col, t, v), k = col.id + ':' + t + ':' + v + ':' + G.day, { keepS, safe } = hireSafe(col, t, v);
     const n = Math.max(0, Math.min(max, hireN[k] === undefined ? safe : hireN[k]));
-    hireN[k] = n;
+    if (max > 0) hireN[k] = n;
     const r = canHire(col, t, Math.max(1, n), v, hireTo || undefined);
     html += '<div class="hireBox">' + Troops.unitPic(u, 56) + '<div class="hMain">';
     html += '<div class="hTop"><span>' + tr('In the Nest: {n}', { n: have }) + '</span><span>' + tr('each {cost}', { cost: costHtml(unitPrice(u)) }) + '</span></div>';
@@ -519,7 +528,12 @@ const ColonyUI = (() => {
   // → { keepS, safe }; Max stops there first, a second Max spends the reserve too (session 9a)
   function hireSafe(col, t, v) {
     const P = unitPrice(nestUnit(t, v).u), sc = survivalCount(), max = maxHire(col, t, v);
-    const keepS = col.capital && sc.will < sc.needed ? SETTLE_SUGAR : 0;
+    // (session 12h, the playtest: the slider kept 10 Sugar "to start a settlement" back from the very creatures the goal
+    // line asked to hire — the home's creatures of dry land, the land settlers — and showed a dead "Hire 0"; a Nest the
+    // goal line's step hires from keeps nothing back)
+    const gt = G.chapter >= 2 && col.capital && typeof Mentor !== 'undefined' ? Mentor.tutTarget() : null;
+    const goalHire = !!(gt && gt.act && gt.act.hire === t && (!gt.act.v || gt.act.v === v));
+    const keepS = col.capital && sc.will < sc.needed && !goalHire ? SETTLE_SUGAR : 0;
     return { keepS, safe: Math.max(0, Math.min(max, Math.floor((G.stock.sugar - keepS + 1e-9) / P.sugar))) };
   }
   // a creature's numbers in one line: Attack, Defence, Damage, Health, Speed, shots, what it tolerates
@@ -732,7 +746,7 @@ const ColonyUI = (() => {
     html += '</div>';
     const refresh = () => { Save.save(); UI.refresh(); HUD.update(); Render.dirty(); };
     const here = { name: 'colony', data: { col } };
-    const nestKey = () => { const t = BUILDINGS[card].tier, v = nestUnit(t, nestV[t]).v; return { t, v, k: col.id + ':' + t + ':' + v, max: maxHire(col, t, v) }; };
+    const nestKey = () => { const t = BUILDINGS[card].tier, v = nestUnit(t, nestV[t]).v; return { t, v, k: col.id + ':' + t + ':' + v + ':' + G.day, max: maxHire(col, t, v) }; };
     const actions = Object.assign(troopActions(col), {
       card: (btn) => { Troops.reset(col.id); UI.open('colony', { col, card: btn.dataset.key, back: here }); },
       town: () => UI.open('colony', { col }),
@@ -813,6 +827,12 @@ const ColonyUI = (() => {
     else if (g.kind === 'survival') UI.open('survival');
     else if (g.kind === 'build' || g.kind === 'exchange') {
       const col = capital(), key = g.kind === 'exchange' ? 'exchange' : g.key;
+      // session 12h: the Exchange opens on what the way asks for (Protein for a Nest short of 💪), given for the atom
+      // the stock has most of
+      if (g.kind === 'exchange' && TRADE_GOODS.includes(g.get)) {
+        pick.get = g.get;
+        if (pick.give === g.get || !ATOMS[pick.give]) pick.give = ['C', 'N', 'P'].filter((a) => a !== g.get).sort((a, b) => (G.stock[b] || 0) - (G.stock[a] || 0))[0];
+      }
       UI.open('colony', { col, card: key, back: { name: 'colony', data: { col } } });
     } else if (g.kind === 'blueprint') UI.open('blueprint', { mol: g.id, back });
     else if (g.kind === 'leader') UI.open('leader', { l: selLeader() });

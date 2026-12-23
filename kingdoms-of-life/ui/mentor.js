@@ -212,7 +212,10 @@ const Mentor = (() => {
       const b = biomeAt(site.x, site.y), cond = [...new Set(BIOMES[b].cond.concat(condAfter(b)))], w = wayToLive(cond);
       if (!w) continue;
       const fit = (s) => s.n > 0 && canLive(s, cond);
-      return { site, biome: b, cond, tier: w.tier, kind: w.kind, u: w.u, v: w.v, army: countOf(selLeader().army, fit), garrison: countOf(cap.garrison, fit), fit };
+      // (session 12h: in chapter 3 the capital keeps its SETTLE_MIN creatures of dry land — the goal line's step before;
+      // the second home's settlers are the ones beyond them, so the step never empties the home it has just filled)
+      const keep = G.chapter === 3 ? Math.min(SETTLE_MIN, countOf(cap.garrison, (s) => fit(s) && dryLives(s))) : 0;
+      return { site, biome: b, cond, tier: w.tier, kind: w.kind, u: w.u, v: w.v, army: countOf(selLeader().army, fit), garrison: Math.max(0, countOf(cap.garrison, fit) - keep), fit };
     }
     return null;
   };
@@ -523,11 +526,16 @@ const Mentor = (() => {
     if (st.id === 'dry') {
       const w = dryWay(dryCond());
       if (!w) return { text: tr(st.text, { unit: '—' }), go: () => UI.open('survival') };
-      return nestWay(w, tr(st.text, { unit: Txt.stack({ u: w.u, v: w.v }) }), 'garrison', left);
+      // session 12h: the variant's mark only when that variant is what makes it live there (Water Saving ☀); Hylonomus
+      // lives on dry land by its egg, so "Hylonomus ❄" (Cold Tolerance, the variant opened first) read as "cold"
+      const U = UNITS[w.u], vTol = w.v === 'env' && U.variants && U.variants.env ? ADAPTATIONS[U.variants.env].tol : null;
+      return nestWay(w, tr(st.text, { unit: vTol && dryCond().includes(vTol) ? Txt.stack({ u: w.u, v: w.v }) : Txt.unit(w.u) }), 'garrison', left);
     }
     if (st.id === 'dryHome') {
       const text = tr(st.text, { n: SETTLE_MIN, have: homeDry() });
-      if (l.x === cap.x && l.y === cap.y && countOf(l.army, dryLives) > 0) return town(text, () => UI.open('colony', { col: cap }));
+      // (session 12h: a Leader whose whole army is of dry land keeps one creature — the town only when it can give some)
+      const give = countOf(l.army, dryLives) - (l.army.every((s) => s.n <= 0 || dryLives(s)) ? 1 : 0);
+      if (l.x === cap.x && l.y === cap.y && give > 0) return town(text, () => UI.open('colony', { col: cap }));
       const w = dryWay(dryCond());
       return w ? nestWay(w, text, 'garrison', left) : { text, go: () => UI.open('survival') };
     }

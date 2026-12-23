@@ -168,8 +168,8 @@ const BattleUI = (() => {
     } else {
       preview = null;
       // session 12b: a rooted tree says why it does not go there (not "too far")
-      msg = rooted(s) ? { html: rootedLine(s), tone: 'warn' } : isObstacle(B, h.c, h.r) ? { html: flies(s) ? tr('A flyer passes over this, but cannot land on it.') : tr('Nobody can swim through this.'), tone: 'warn' } :
-        { html: flies(s) ? tr('Too far: {unit} flies {n} hexes a turn.', { unit: Txt.unit(s.u), n: speedOf(B, s) }) : tr('Too far: {unit} swims {n} hexes a turn.', { unit: Txt.unit(s.u), n: speedOf(B, s) }), tone: 'warn' };
+      msg = rooted(s) ? { html: rootedLine(s), tone: 'warn' } : isObstacle(B, h.c, h.r) ? { html: flies(s) ? tr('A flyer passes over this, but cannot land on it.') : walks(s) ? tr('Nobody can walk through this.') : tr('Nobody can swim through this.'), tone: 'warn' } :
+        { html: flies(s) ? tr('Too far: {unit} flies {n} hexes a turn.', { unit: Txt.unit(s.u), n: speedOf(B, s) }) : walks(s) ? tr('Too far: {unit} walks {n} hexes a turn.', { unit: Txt.unit(s.u), n: speedOf(B, s) }) : tr('Too far: {unit} swims {n} hexes a turn.', { unit: Txt.unit(s.u), n: speedOf(B, s) }), tone: 'warn' };
     }
     refresh();
   }
@@ -185,7 +185,7 @@ const BattleUI = (() => {
       const reach = reachOf(B, s), hexes = attackHexes(B, s, t, reach);
       if (!hexes.length) {
         preview = null;
-        msg = { info: true, html: stackLine(t) + '<br><span class="warn">' + (speedOf(B, s) > 0 ? (flies(s) ? tr('Too far to attack: {unit} flies {n} hexes a turn.', { unit: Txt.unit(s.u), n: speedOf(B, s) }) : tr('Too far to attack: {unit} swims {n} hexes a turn.', { unit: Txt.unit(s.u), n: speedOf(B, s) })) :
+        msg = { info: true, html: stackLine(t) + '<br><span class="warn">' + (speedOf(B, s) > 0 ? (flies(s) ? tr('Too far to attack: {unit} flies {n} hexes a turn.', { unit: Txt.unit(s.u), n: speedOf(B, s) }) : walks(s) ? tr('Too far to attack: {unit} walks {n} hexes a turn.', { unit: Txt.unit(s.u), n: speedOf(B, s) }) : tr('Too far to attack: {unit} swims {n} hexes a turn.', { unit: Txt.unit(s.u), n: speedOf(B, s) })) :
           rootedLine(s)) + '</span>', tone: '' };
         refresh();
         return;
@@ -274,10 +274,13 @@ const BattleUI = (() => {
     if (shoot) return tr('Tap an enemy with an aim to shoot it.') + (enemyNear(B, s) ? ' ' + tr('An enemy is next to it: its shots do less damage (× {x}).', { x: fmtDec(SHOOT_NEAR_MULT) }) : '');
     if (speedOf(B, s) <= 0) return rootedLine(s);
     if (flies(s)) return hit ? tr('Tap an enemy with a claw mark to attack it, or a green hex to fly there over anything in the way.') : tr('Tap a green hex to fly closer to the enemy, over anything in the way.');
+    if (walks(s)) return hit ? tr('Tap an enemy with a claw mark to attack it, or a green hex to walk.') : tr('Tap a green hex to walk closer to the enemy.');
     return hit ? tr('Tap an enemy with a claw mark to attack it, or a green hex to swim.') : tr('Tap a green hex to swim closer to the enemy.');
   }
   // session 12d: a flyer's lines say "fly" (it passes over stacks and obstacles), the others' "swim" as before
   function flies(s) { return hasTrait(s, 'fly'); }
+  // session 12h (the playtest): a creature of land only walks ("Walk", "walks 3 hexes"), in a chapter with two realms
+  function walks(s) { return !!realmsHard() && unitRealmKey(s.u) === 'land'; }
   // session 12b: a plant that never moves says why — it is rooted (Flora's scale trees, Glossopteris); others as before
   function rooted(s) { const u = UNITS[s.u]; return s.speed === 0 && (u.kingdom === 'flora' || u.kin === 'flora'); }
   function rootedLine(s) {
@@ -338,7 +341,7 @@ const BattleUI = (() => {
         '<div class="bRow"><button class="btn danger" data-act="retreatYes">' + tr('Retreat') + '</button><button class="btn" data-act="cancel">' + tr('Cancel') + '</button></div>';
     } else if (mine && preview && preview.kind === 'attack') html += forecastHtml(preview);
     else if (mine && preview && preview.kind === 'move') {
-      html += '<p>' + (flies(s) ? tr('Tap the marked hex again to fly there.') : tr('Tap the marked hex again to swim there.')) + '</p><div class="bRow"><button class="btn primary" data-act="swim">' + (flies(s) ? tr('Fly') : tr('Swim')) + '</button><button class="btn" data-act="cancel">' + tr('Cancel') + '</button></div>';
+      html += '<p>' + (flies(s) ? tr('Tap the marked hex again to fly there.') : walks(s) ? tr('Tap the marked hex again to walk there.') : tr('Tap the marked hex again to swim there.')) + '</p><div class="bRow"><button class="btn primary" data-act="swim">' + (flies(s) ? tr('Fly') : walks(s) ? tr('Walk') : tr('Swim')) + '</button><button class="btn" data-act="cancel">' + tr('Cancel') + '</button></div>';
     } else if (msg) {
       // a tapped stack's info is made again: its pictures belong to this drawing (Cards.pic), and its numbers may change
       const it = msg.stack && stackById(B, msg.stack);
