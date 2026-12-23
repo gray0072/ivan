@@ -23,6 +23,9 @@
 //   --ch 3     the mistakes of chapter 3 (session 12g, MISTAKES_CH3: no 🐾 ☀ creatures at home before pulse 1, a colony
 //              of wet creatures in the Coal Swamp, the Peat Bog that ate all the C, a colony in a fire patch, a colony
 //              in the Cold Sea with no ⚗); the four kingdoms (Flora too); --md writes <!-- mistakes ch3 -->
+//   --ch 4     the mistakes of chapter 4 (session 13g, MISTAKES_CH4: no town before the end, dry colonies and no drink,
+//              land creatures on the salt flat at pulse 1, the lake without ⚗, a land Leader that waits out wet weeks);
+//              the five kingdoms (the Reptiles too); --md writes <!-- mistakes ch4 -->
 // Run it after changing a price, the start, a refusal, the advice line or the warnings of the town and the cards.
 
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -219,6 +222,36 @@ const MISTAKES_CH3 = [
     hook() { kidSettleAt(['siteCold2', 'siteCold1'], (s, x) => !!s && canLive(x, condAt(s.x, s.y)) && !canLive(x, condAfter('coldSea')), 35); } }
 ];
 
+// session 13g, chapter 4 (`--ch 4`, spec/chapter4.md › 14 "13g"): the mistakes of the doomed capital, the water, the
+// Long Rain and the monsoon; five kingdoms (the Reptiles too)
+const MISTAKES_CH4 = [
+  { id: 'none', what: 'no mistake: the good bot as it is', hook: null },
+  { id: 'noTown', what: 'raises no town before the end (no Town Hall: the capital in the rift is its only home)', opt: { noTown: true },
+    setup() { kidBlock('build', (col, k) => k === 'townHall'); },
+    hook() { if (G.day === 15 || G.day === 35) { const w = warnsOf(UI.views.threat({}).html); MK.before.push('day ' + G.day + ' threat card: ' + (w.join(' / ') || 'no warning')); } } },
+  { id: 'dryColony', what: 'its land colonies never get Roots nor the Cycad Garden (their Meadows dry in dry weeks); its Leaders never drink', opt: { noDrink: true },
+    setup() { kidBlock('build', (col, k) => k === 'roots' || k === 'meadow' && !col.capital && (col.b.meadow || 0) >= 2); },
+    hook() {
+      const c = settlements().find((x) => isLandColony(x) && x.b.meadow && !MK.seen[x.id] && colonyWater(x).n < PROCESSES.landPhotosynthesis.perLevel[x.b.meadow - 1]);
+      if (!c) return;
+      MK.seen[c.id] = true;
+      const w = warnsOf(UI.views.colony({ col: c, card: 'meadow' }).html);
+      MK.before.push('Meadow card (' + weatherNow() + ' week): ' + (w.join(' / ') || 'no warning'));
+    } },
+  { id: 'saltFlat', what: 'founds a settlement on the salt flat with its land creatures before the Long Rain (they drown at pulse 1)',
+    hook() { kidSettleAt(['siteLake'], (s, x) => !!s && canLive(x, condAt(s.x, s.y)) && !canLive(x, condStage('lakeBasin', 1)), 27); } },
+  { id: 'noAcidLake', what: 'founds a settlement in the lake after the Long Rain with creatures without ⚗ Acid Resistance (it dies at the end)',
+    hook() { if (G.pulse >= 1) kidSettleAt(['siteLake'], (s, x) => !!s && canLive(x, condAt(s.x, s.y)) && !canLive(x, condAfter('lakeBasin')), 46); } },
+  { id: 'wadiWait', what: 'its land Leaders stand still in every wet week (it waits for the wadis to dry instead of going round)',
+    setup() {
+      kidBlock('moveStep', (l) => {
+        if (weatherNow() !== 'wet' || l === G.leaders[0] && armyRealms(l.army).includes('water')) return false;
+        if (!MK.seen.wadi) { MK.seen.wadi = true; const ch = weatherChange(); MK.before.push('the weather chip: ' + (ch ? 'dry in ' + ch.left + ' d' : 'no change')); }
+        return true;
+      });
+    } }
+];
+
 // the child's hands and eyes, defined in the game's context before the run
 function kidKit() {
   /* eslint-disable no-global-assign */
@@ -341,11 +374,11 @@ function withUi() {
 // ── one game in a worker ──
 if (!isMainThread) {
   const { kingdom, seed, id, difficulty, nofix, chapter } = workerData;
-  const M = (chapter === 3 ? MISTAKES_CH3 : chapter === 2 ? MISTAKES_CH2 : MISTAKES).find((m) => m.id === id);
+  const M = (chapter === 4 ? MISTAKES_CH4 : chapter === 3 ? MISTAKES_CH3 : chapter === 2 ? MISTAKES_CH2 : MISTAKES).find((m) => m.id === id);
   const ctx = withUi();
   ctx.run(`I18N.set('en'); Settings.set('hints', true); newGame({ kingdom: '${kingdom}', difficulty: '${difficulty}', seed: ${seed}, chapter: ${chapter || 1} }); G.mentor = 'ada';`);
   ctx.run('(' + kidKit.toString() + ')()');
-  if (chapter === 3) ctx.run(kidSettleAt.toString() + '\n' + l0Site.toString());
+  if (chapter >= 3) ctx.run(kidSettleAt.toString() + '\n' + l0Site.toString());
   // --nofix: the game as before session 8b's Sugar floor (to see what it saves)
   if (nofix) ctx.run('sugarFloor = () => 0;');
   if (M.setup) ctx.run('(' + M.setup.toString().replace(/^setup\(\)/, 'function ()') + ')()');
@@ -363,9 +396,9 @@ if (!isMainThread) {
 const SEEDS = +arg('--seeds', 6), ONLY = arg('--only', null), ONLY_K = arg('--kingdom', null);
 const NOFIX = process.argv.includes('--nofix');
 const LOG = process.argv.includes('--log'), MD = process.argv.includes('--md'), STORY = process.argv.includes('--story');
-const CH = +arg('--ch', 1);   // session 11g: the chapter (1, 2 or 3)
-const KINGDOMS = ['arthropods', 'sea', 'micro'].concat(CH === 3 ? ['flora'] : []).filter((k) => !ONLY_K || k === ONLY_K);
-const LIST = (CH === 3 ? MISTAKES_CH3 : CH === 2 ? MISTAKES_CH2 : MISTAKES).filter((m) => m.id === 'none' || !ONLY || ONLY.split(',').includes(m.id));
+const CH = +arg('--ch', 1);   // session 11g: the chapter (1, 2, 3 or 4)
+const KINGDOMS = ['arthropods', 'sea', 'micro'].concat(CH >= 3 ? ['flora'] : [], CH >= 4 ? ['reptiles'] : []).filter((k) => !ONLY_K || k === ONLY_K);
+const LIST = (CH === 4 ? MISTAKES_CH4 : CH === 3 ? MISTAKES_CH3 : CH === 2 ? MISTAKES_CH2 : MISTAKES).filter((m) => m.id === 'none' || !ONLY || ONLY.split(',').includes(m.id));
 // Medium: the cost of the mistake; Easy (14 more days, K 2): can the game be won after it at all
 const DIFFS = ['medium', 'easy'];
 

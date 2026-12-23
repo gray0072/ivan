@@ -1251,7 +1251,8 @@ const fuzz6 = run(`(() => {
   newGame({ kingdom: 'sea', difficulty: 'medium', chapter: 4, seed: 1, fixedMap: true });
   const boss = G.neutrals.find((x) => x.boss), lair = G.objects.find((o) => o.t === 'lair');
   const guards = G.neutrals.filter((x) => !x.hunter && !x.boss);
-  const key = (army) => JSON.stringify(army.map((s) => [s.u, s.n]));
+  // (session 13g: the numbers of the kingdom played — nFor per kingdom, sim/state.js stackN)
+  const key = (army) => JSON.stringify(army.map((s) => [s.u, stackN(s, G.kingdom)]));
   const off = guards.filter((g) => { const m = MAPS.ch4.neutrals.find((x) => x.id === g.id); return !m || (key(g.army) !== key(m.army) && !(m.alt && key(g.army) === key(m.alt))); }).map((g) => g.id + ' ' + key(g.army));
   return { ended, stalls, bad, wins, bosses, same, diff, boss: boss && [boss.army[0].u, boss.army[0].n, boss.guards === (lair && lair.id), boss.x, boss.y].join(), guards: guards.length, off };
 })()`);
@@ -1261,7 +1262,7 @@ ok(fuzz6.stalls === 0, `chapter 4 random battles: ${fuzz6.stalls} ended by the r
 for (const d of fuzz6.diff.slice(0, 5)) fail('chapter 4 auto ≠ quick: ' + d);
 ok(fuzz6.boss === 'greatPostosuchus,1,true,30,14', 'chapter 4: the Great Postosuchus stands in its Lair at 30,14: ' + fuzz6.boss);
 ok(fuzz6.guards === 31, 'chapter 4: the 31 guards of 8.3 stand on the map: ' + fuzz6.guards);
-ok(fuzz6.off.length === 0, 'chapter 4: guards on Medium without the numbers of 8.3 (or their alt): ' + fuzz6.off.join('; '));
+ok(fuzz6.off.length === 0, 'chapter 4: guards on Medium without the numbers of 8.3 and nFor (or their alt): ' + fuzz6.off.join('; '));
 say(`chapter 4 random battles: ${N} ended (the boss in ${fuzz6.bosses}), ${fuzz6.wins} won by the player's side, ${fuzz6.stalls} by the round limit; auto = quick ${fuzz6.same} of ${fuzz6.same + fuzz6.diff.length}; the boss ${fuzz6.boss}, ${fuzz6.guards} guards with the Medium numbers of 8.3`);
 
 // ── 6. chapter 1: the starting army against every neutral ──

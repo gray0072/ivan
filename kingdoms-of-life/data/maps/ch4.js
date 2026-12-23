@@ -115,7 +115,9 @@ const MAP_CH4 = {
     { id: 'carcass2', t: 'carcass', C: 20, N: 8, P: 3, exp: 100, x: 33, y: 13 },
     { id: 'vent', t: 'fissure', x: 15, y: 20 }
   ],
-  // the guards (spec/chapter4.md › 8.3, Medium; × the difficulty; `nFor` per kingdom comes with the bot, session 13g).
+  // the guards (spec/chapter4.md › 8.3, Medium; × the difficulty). `nFor` (session 13g, the bot, docs/balance.md › Session 13g)
+  // sets the number per kingdom: more for Flora (its plants win the land fights easily), fewer for the other kingdoms on
+  // the guards they must pass; it applies to the `alt` stack too (sim/state.js stackN).
   // `alt` is the army for a kingdom whose own creature or kin the guard is (the Sea Dwellers' conodonts, nautiloids and
   // ichthyosaurs, Flora's Bjuvia, the Reptiles' Herrerasaurus and their kin Hyperodapedon and Coelophysis: session 13b,
   // sim/state.js neutralArmy). The two guards of the salt flat cannot live in a lake: they die at
@@ -131,29 +133,29 @@ const MAP_CH4 = {
     { id: 'gLake', x: 14, y: 12, army: [{ u: 'desmatosuchus', n: 5 }], guards: 'siteLake' },
     { id: 'gHyperDw', x: 9, y: 8, army: [{ u: 'hyperodapedon', n: 8 }], alt: [{ u: 'proganochelys', n: 10 }], guards: 'dwHyper' },
     { id: 'gBeetleDw', x: 20, y: 18, army: [{ u: 'placerias', n: 6 }], guards: 'dwBeetle' },
-    { id: 'gDes1', x: 20, y: 15, army: [{ u: 'hyperodapedon', n: 6 }], alt: [{ u: 'placerias', n: 6 }], guards: 'siteDes1' },
-    { id: 'gDes2', x: 8, y: 12, army: [{ u: 'desmatosuchus', n: 5 }], guards: 'siteDes2' },
+    { id: 'gDes1', x: 20, y: 15, army: [{ u: 'hyperodapedon', n: 6, nFor: { flora: 11, micro: 4 } }], alt: [{ u: 'placerias', n: 6 }], guards: 'siteDes1' },
+    { id: 'gDes2', x: 8, y: 12, army: [{ u: 'desmatosuchus', n: 5, nFor: { flora: 9, micro: 4 } }], guards: 'siteDes2' },
     { id: 'gFord1', x: 22, y: 18, army: [{ u: 'coelophysis', n: 6 }], alt: [{ u: 'cynognathus', n: 6 }] },
-    { id: 'gFord2', x: 26, y: 18, army: [{ u: 'placerias', n: 6 }] },
-    { id: 'gCold', x: 9, y: 3, army: [{ u: 'mixosaurus', n: 10 }], guards: 'srcCold' },
-    { id: 'gBor1', x: 7, y: 4, army: [{ u: 'mixosaurus', n: 6 }, { u: 'saurichthys', n: 6 }], guards: 'siteBor1' },
+    { id: 'gFord2', x: 26, y: 18, army: [{ u: 'placerias', n: 6, nFor: { reptiles: 4 } }] },
+    { id: 'gCold', x: 9, y: 3, army: [{ u: 'mixosaurus', n: 10, nFor: { sea: 7 } }], guards: 'srcCold' },
+    { id: 'gBor1', x: 7, y: 4, army: [{ u: 'mixosaurus', n: 6, nFor: { sea: 4, flora: 11 } }, { u: 'saurichthys', n: 6, nFor: { sea: 4, flora: 11 } }], guards: 'siteBor1' },
     { id: 'gConoDw', x: 4, y: 10, army: [{ u: 'conodont', n: 14 }, { u: 'saurichthys', n: 4 }], alt: [{ u: 'saurichthys', n: 9 }], guards: 'dwCono' },
-    { id: 'gDeep1', x: 3, y: 6, army: [{ u: 'hybodus', n: 6 }], guards: 'siteDeep1' },
+    { id: 'gDeep1', x: 3, y: 6, army: [{ u: 'hybodus', n: 6, nFor: { sea: 4 } }], guards: 'siteDeep1' },
     // far: strong
     { id: 'gTreh', x: 30, y: 16, army: [{ u: 'coelophysis', n: 6 }, { u: 'desmatosuchus', n: 3 }], alt: [{ u: 'desmatosuchus', n: 8 }], guards: 'bpTreh' },
-    { id: 'gUp1', x: 27, y: 20, army: [{ u: 'placerias', n: 8 }], guards: 'siteUp1' },
-    { id: 'gUp2', x: 30, y: 21, army: [{ u: 'herrerasaurus', n: 3 }], alt: [{ u: 'coelophysis', n: 10 }], guards: 'siteUp2' },
+    { id: 'gUp1', x: 27, y: 20, army: [{ u: 'placerias', n: 8, nFor: { flora: 17, reptiles: 5, micro: 4, arthropods: 6 } }], guards: 'siteUp1' },
+    { id: 'gUp2', x: 30, y: 21, army: [{ u: 'herrerasaurus', n: 3, nFor: { flora: 5 } }], alt: [{ u: 'coelophysis', n: 10, nFor: { reptiles: 6 } }], guards: 'siteUp2' },
     { id: 'gLitter', x: 24, y: 22, army: [{ u: 'cynognathus', n: 8 }], guards: 'srcLitter' },
     { id: 'gCycadDw', x: 26, y: 22, army: [{ u: 'bjuvia', n: 2 }, { u: 'proganochelys', n: 6 }], alt: [{ u: 'proganochelys', n: 10 }], guards: 'dwCycad' },
     { id: 'gUpw', x: 35, y: 12, army: [{ u: 'placodus', n: 8 }], guards: 'srcUp' },
     { id: 'gReef', x: 34, y: 19, army: [{ u: 'saurichthys', n: 10 }, { u: 'placodus', n: 4 }], guards: 'srcReef' },
     { id: 'gTeth1', x: 33, y: 10, army: [{ u: 'hybodus', n: 6 }], guards: 'siteTeth1' },
     { id: 'gTeth2', x: 36, y: 23, army: [{ u: 'shonisaurus', n: 3 }], alt: [{ u: 'hybodus', n: 8 }], guards: 'siteTeth2' },
-    { id: 'gBor2', x: 14, y: 3, army: [{ u: 'mixosaurus', n: 14 }], guards: 'siteBor2' },
+    { id: 'gBor2', x: 14, y: 3, army: [{ u: 'mixosaurus', n: 14, nFor: { sea: 10, flora: 21 } }], guards: 'siteBor2' },
     { id: 'gPhos', x: 3, y: 21, army: [{ u: 'germanonautilus', n: 10 }], alt: [{ u: 'hybodus', n: 8 }], guards: 'srcPhos' },
-    { id: 'gDeep2', x: 3, y: 17, army: [{ u: 'cymbospondylus', n: 3 }], alt: [{ u: 'hybodus', n: 8 }], guards: 'siteDeep2' },
-    { id: 'gPol1', x: 21, y: 2, army: [{ u: 'lystrosaurus', n: 10 }], guards: 'sitePol1' },
-    { id: 'gPol2', x: 33, y: 5, army: [{ u: 'cynognathus', n: 8 }, { u: 'thrinaxodon', n: 6 }], guards: 'sitePol2' },
+    { id: 'gDeep2', x: 3, y: 17, army: [{ u: 'cymbospondylus', n: 3 }], alt: [{ u: 'hybodus', n: 8, nFor: { sea: 6 } }], guards: 'siteDeep2' },
+    { id: 'gPol1', x: 21, y: 2, army: [{ u: 'lystrosaurus', n: 10, nFor: { flora: 15, reptiles: 6, micro: 6, arthropods: 8 } }], guards: 'sitePol1' },
+    { id: 'gPol2', x: 33, y: 5, army: [{ u: 'cynognathus', n: 8, nFor: { flora: 12, reptiles: 5, micro: 5, arthropods: 6 } }, { u: 'thrinaxodon', n: 6, nFor: { flora: 9, reptiles: 3, micro: 4, arthropods: 5 } }], guards: 'sitePol2' },
     { id: 'gDicro', x: 22, y: 4, army: [{ u: 'cynognathus', n: 8 }], guards: 'srcDicro' },
     // the Master of the Era in its Lair in the Red Desert: the desert does not change, so it can be fought to the last day
     { id: 'boss', x: 30, y: 14, army: [{ u: 'greatPostosuchus', n: 1 }], guards: 'lair', boss: true }
