@@ -551,7 +551,8 @@ const ColonyUI = (() => {
     // session 11b: in a chapter with both realms the realm comes first, as an icon and a word
     return '<p class="stats">' + (twoRealms() ? '<span><b>' + Txt.realm(unitRealmKey(u)) + '</b></span>' : '') + [[tr('Attack'), U.att], [tr('Defence'), n.def], [tr('Damage'), U.dmg[0] + '–' + U.dmg[1]], [tr('Health'), U.hp], [tr('Speed'), n.speed]]
       .map(([k, x]) => '<span>' + k + ' <b>' + x + '</b></span>').join('') +
-      (U.shots ? '<span><b>' + tr('Shoots: {n} shots', { n: U.shots }) + '</b></span>' : '') + (tol.length ? '<span>' + tr('Tolerates') + ' <b>' + Txt.cond(tol) + '</b></span>' : '') + '</p>';
+      (U.shots ? '<span><b>' + tr('Shoots: {n} shots', { n: U.shots }) + '</b></span>' : '') + (tol.length ? '<span>' + tr('Tolerates') + ' <b>' + Txt.cond(tol) + '</b></span>' : '') +
+      Txt.darkChip(u) + '</p>';   // session 14b: why it lives in 🌑 Dark, in a chapter that has the dark
   }
   // the Evolution button of a Nest (a 🎲 on it while the mutation of the week is this tier's), nothing once both
   // variants are open or the developed form belongs to a later era

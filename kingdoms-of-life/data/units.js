@@ -680,7 +680,8 @@ const UNITS = {
   // new link D creature of chapter 5 has it, a level 3–5 creature of a line only with deadEater, nest or waits, every
   // kingdom has one at level 1 or 2). Where the draft broke a rule of data-check, the rule won (spec/chapter5.md › 14
   // "14a as built"): the mould, the coccolith bloom and the sequoia keep their base's ❄ / ◌, the stingless bee's
-  // environment variant is Cold Tolerance. The new shapes borrow drawn ones (art/units.js SHAPE_LIKE) until 14b / 14d.
+  // environment variant is Cold Tolerance. The new shapes borrow drawn ones (art/units.js SHAPE_LIKE) until 14b / 14d (session 14b draws the Reptiles' and the start
+  // armies'; Allosaurus and Giganotosaurus are the big theropod, chapter 4's hunter with a bigger head).
   // ───────────── Reptiles, chapter 5: the dinosaurs ─────────────
   heterodontosaurus: { chapter: 5, kingdom: 'reptiles', tier: 1, form: 'base', dev: 'oryctodromeus', name: 'Heterodontosaurus', era: [201, 190], link: 2, body: 'neutral', tol: ['land', 'drought'], o2: 0,
     att: 4, def: 3, dmg: [1, 2], hp: 6, speed: 7, growth: 11, cost: { protein: 1.5, sugar: 1 }, shots: 0, traits: ['fast'], shape: 'smallOrnithopod',
@@ -704,10 +705,10 @@ const UNITS = {
     variants: { env: 'coldTolerance', combat: 'spines' },
     fact: 'Armour of bone plates and a heavy club at the end of its tail.' },
   allosaurus: { chapter: 5, kingdom: 'reptiles', tier: 4, form: 'base', dev: 'giganotosaurus', name: 'Allosaurus', era: [155, 145], link: 4, body: 'neutral', tol: ['land', 'drought'], o2: 22,
-    att: 14, def: 11, dmg: [10, 16], hp: 62, speed: 7, growth: 3, cost: { protein: 12, sugar: 7 }, shots: 0, traits: ['fast'], shape: 'theropod',
+    att: 14, def: 11, dmg: [10, 16], hp: 62, speed: 7, growth: 3, cost: { protein: 12, sugar: 7 }, shots: 0, traits: ['fast'], shape: 'bigTheropod',
     fact: 'The big hunter of the Jurassic, 9 m long. Bones of Stegosaurus with its bite marks are known.' },
   giganotosaurus: { chapter: 5, kingdom: 'reptiles', tier: 4, form: 'dev', base: 'allosaurus', rel: 'relative', name: 'Giganotosaurus', era: [99, 97], link: 4, body: 'neutral', tol: ['land', 'drought'], o2: 22,
-    att: 17, def: 14, dmg: [12, 20], hp: 78, speed: 7, growth: 3, cost: { protein: 15.6, sugar: 9.1 }, shots: 0, traits: ['crush', 'fast'], shape: 'theropod',
+    att: 17, def: 14, dmg: [12, 20], hp: 78, speed: 7, growth: 3, cost: { protein: 15.6, sugar: 9.1 }, shots: 0, traits: ['crush', 'fast'], shape: 'bigTheropod',
     variants: { env: 'coldTolerance', combat: 'keenEyes' },
     fact: 'A hunter from Argentina as long as Tyrannosaurus, with thin teeth like blades.' },
   brachiosaurus: { chapter: 5, kingdom: 'reptiles', tier: 5, form: 'base', dev: 'argentinosaurus', name: 'Brachiosaurus', era: [154, 150], link: 2, body: 'neutral', tol: ['land', 'drought'], o2: 23,

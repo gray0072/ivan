@@ -178,6 +178,8 @@ sub { font-size: 0.72em; line-height: 0; }
 .tone-weak { color: #8ee69f; } .tone-equal { color: #ffe082; } .tone-strong { color: #ff8a80; } .tone-costly { color: #ffab40; }
 .stats { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 8px 0; font-size: 14px; color: #b9cad8; }
 .stats b { color: #fff; font-size: 15px; }
+/* session 14b: why a creature lives in the dark (Txt.darkChip): a small pill in the stats line, the battle panel, the atlas */
+.darkChip { display: inline-block; padding: 1px 8px; border-radius: 10px; background: #1b2233; border: 1px solid #5c6b8f; color: #d6def0; font-size: 13px; line-height: 1.4; }
 .army { display: flex; flex-wrap: wrap; gap: 8px; }
 .stack { display: grid; grid-template-columns: 48px auto; grid-template-rows: auto auto auto; column-gap: 8px; align-items: center;
   padding: 6px 10px 6px 6px; border-radius: 12px; background: rgba(255,255,255,0.06); min-width: 190px; }

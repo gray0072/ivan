@@ -5,7 +5,7 @@
 // sim/hex.js), the biome's obstacles (corals on the reef, chimneys at the smokers, stones elsewhere; session 12d: chapter
 // 3's stumps and pools in the Coal Swamp, sea lily stalks, conifers on the Upland, Glossopteris in the south, floes in
 // the cold sea; session 13d: chapter 4's lake pools and horsetails in the rift, salt crusts, dunes and red rocks,
-// fallen conifer logs, Dicroidium trees, reefs and floes), the stacks as the creatures' silhouettes (a flyer lifted over its shadow, session 12d; art/units.js; the neutrals face left) with a count badge and a pH dot in the colours of the
+// fallen conifer logs, Dicroidium trees, reefs and floes), the stacks as the creatures' silhouettes (a flyer lifted over its shadow, session 12d; art/units.js; the neutrals face left; session 14b: a sauropod's picture rises above its hex, and every badge is drawn after every picture) with a count badge and a pH dot in the colours of the
 // red cabbage indicator (acidic red, neutral purple, limestone white with purple, alkaline green), the active stack in
 // a yellow ring, the hexes it can reach, the chosen hex of a move, and the animations of the sim's events: a glide along the path, a strike (a nudge, a flash, the number killed rising), notes
 // (wait, defend, an instinct). The sim has already changed by the time an event is drawn, so a stack is shown where and
@@ -130,10 +130,11 @@ const BattleRender = (() => {
       if (B.shore) drawShore(ctx);
       drawField(ctx, biome, st);
       if (B.web && !busy()) drawWebs(ctx);
-      for (const s of B.stacks) {
-        const n = countOf(s);
-        if (n > 0 || inAnim(s)) drawStack(ctx, s, n, st, now);
-      }
+      // session 14b: the pictures first, top rows first (a lower one stands in front), then every badge over them, so
+      // a level 5 picture rising above its hex (a sauropod's neck, Art.tallOf) never covers a count
+      const shown = B.stacks.filter((s) => countOf(s) > 0 || inAnim(s)).sort((a, b) => posOf(a).y - posOf(b).y);
+      for (const s of shown) drawStack(ctx, s, countOf(s), st, now, 'body');
+      for (const s of shown) drawStack(ctx, s, countOf(s), st, now, 'badges');
       if (!busy()) drawSides(ctx, st);
       drawFloats(ctx, now);
       return busy() || floats.length > 0;
@@ -512,7 +513,8 @@ const BattleRender = (() => {
     ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
   }
 
-  function drawStack(ctx, s, n, st, now) {
+  // part: 'body' the rings, the picture and its marks; 'badges' the pH dot, the count, the shots and the target's mark
+  function drawStack(ctx, s, n, st, now, part) {
     const R = L.R;
     let p = posOf(s);
     // a strike: the attacker nudges towards its target, the target flashes
@@ -526,6 +528,7 @@ const BattleRender = (() => {
     ctx.save();
     ctx.globalAlpha = fade;
     const mark = st.marks && st.marks[s.id];
+    if (part === 'badges') { drawBadges(ctx, s, n, p, mark); ctx.restore(); return; }
     if (mark && mark.kind === 'hit') {
       ctx.strokeStyle = '#ff5252'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(p.x, p.y, R * 0.78, 0, Math.PI * 2); ctx.stroke();
@@ -549,7 +552,10 @@ const BattleRender = (() => {
       ctx.fillStyle = 'rgba(0,0,0,0.32)';
       ctx.beginPath(); ctx.ellipse(p.x, p.y + R * 0.34, R * 0.46, R * 0.13, 0, 0, Math.PI * 2); ctx.fill();
     }
-    Art.unit(s.u, ctx, p.x, p.y - R * 0.05 - lift, R * 1.45, { flip: s.side === 'n' });
+    // session 14b: a picture taller than its box (the sauropods) rises above the hex, its feet where they are, and is
+    // lowered only as far as the field's top edge needs
+    const pic = R * 1.45, py = p.y - R * 0.05 - lift, tall = Art.tallOf(s.u);
+    Art.unit(s.u, ctx, p.x, py, pic, { flip: s.side === 'n', tall: tall > 1 ? clamp((py + pic / 2 - 2) / pic, 1, tall) : false });
     if (flash > 0) {
       ctx.globalAlpha = fade * flash * 0.55; ctx.fillStyle = '#ff3b30';
       ctx.beginPath(); ctx.arc(p.x, p.y, R * 0.62, 0, Math.PI * 2); ctx.fill();
@@ -577,7 +583,13 @@ const BattleRender = (() => {
       for (let k = 1; k <= 3; k++) { ctx.beginPath(); ctx.arc(p.x - R * 0.42, p.y + R * 0.05, R * 0.1 * k, Math.PI * 0.7, Math.PI * 1.3); ctx.stroke(); }
       ctx.lineCap = 'butt';
     }
-    // the pH dot (top left) and the count badge (bottom right)
+    ctx.restore();
+  }
+
+  // the badges of a stack, drawn after every picture (session 14b): the pH dot (top left), the count (bottom right), a
+  // shooter's shots (top right) and the mark of a target on the player's turn
+  function drawBadges(ctx, s, n, p, mark) {
+    const R = L.R;
     const dot = R * 0.17, dx = p.x - R * 0.55, dy = p.y - R * 0.5;
     ctx.fillStyle = PH_COLOR[s.body] || PH_COLOR.neutral;
     ctx.strokeStyle = s.body === 'limestone' ? PH_COLOR.neutral : 'rgba(10,15,25,0.9)'; ctx.lineWidth = s.body === 'limestone' ? 3 : 1.5;
@@ -615,7 +627,6 @@ const BattleRender = (() => {
       ctx.fillStyle = '#ffe082'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(t2, px + pw / 2, py + ph / 2 + 1);
     }
-    ctx.restore();
   }
 
   // the aim on an enemy a shooter can shoot: an amber ring with four ticks across it

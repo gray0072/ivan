@@ -73,6 +73,26 @@ const Txt = {
   // a realm (💧 🐾) only in a chapter with both realms (sim/habitat.js shownConds)
   cond(list) { list = shownConds(list); return list.length ? list.map((c) => CONDITIONS[c].icon).join(' ') : '—'; },
   condWords(list) { list = shownConds(list); return list.length ? list.map((c) => CONDITIONS[c].icon + ' ' + tr(CONDITIONS[c].name)).join(', ') : tr('no special conditions'); },
+  // session 14b: why a creature lives in 🌑 Dark (`darkWhy`, data/units.js; spec/chapter5.md › 6.1), in a few words;
+  // '' for one that does not, or in a chapter without the dark (shownConds). A plant's seeds wait, an animal eats them
+  darkWhy(u) {
+    const U = UNITS[u];
+    if (!U || !U.darkWhy || !U.tol.includes('dark') || !shownConds(['dark']).length) return '';
+    const plant = U.kingdom === 'flora' || U.kin === 'flora';
+    switch (U.darkWhy) {
+      case 'deadEater': return tr('eats dead things');
+      case 'seed': return plant ? tr('its seeds wait in the soil') : tr('eats seeds and nests on the ground');
+      case 'spore': return tr('its spores wait for the light');
+      case 'egg': return tr('its eggs wait in dry mud');
+      case 'cyst': return tr('sleeps as a cyst until the light comes back');
+      case 'burrow': return tr('hides in a burrow underground');
+      case 'nest': return tr('its nest is underground');
+      case 'waits': return tr('eats little and waits');
+      default: return '';
+    }
+  },
+  // the 🌑 chip of a creature card (the Nest, a dwelling, the battle panel, the atlas): "🌑 eats dead things"
+  darkChip(u) { const w = Txt.darkWhy(u); return w ? '<span class="darkChip">' + CONDITIONS.dark.icon + ' ' + esc(w) + '</span>' : ''; },
   unit(id) { return tr(UNITS[id].name); },
   // the adaptation of a developed form's variant ('env' | 'combat'): "Cold Tolerance"
   variant(u, v) { const U = UNITS[u]; return U.variants && U.variants[v] ? tr(ADAPTATIONS[U.variants[v]].name) : ''; },

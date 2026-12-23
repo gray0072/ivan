@@ -49,6 +49,7 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // session 12a screens: earth-ch3, ch3-start, ch3-map, ch3-swamp (chapter 3's frame)
 // session 13a screens: earth-ch4, ch4-start, ch4-start-bottom, ch4-map, ch4-rift, ch4-desert (chapter 4's frame)
 // session 14a screens: earth-ch5, ch5-start, ch5-start-bottom, ch5-map, ch5-delta, ch5-gondwana (chapter 5's frame)
+// session 14b screens: b14-start, b14-battle, b14-unit, b14-nest (the dinosaurs, the 🌑 chip)
 // session 13c screens: w13-hud, w13-cal, w13-cal-bottom, w13-waterhole, w13-leader, w13-week, w13-dry, w13-meadow,
 // w13-asm-salt, w13-asm-treh (chapter 4's water)
 // session 12b screens: b12-start, b12-rooted, b12-nest, b12-standoff, b12-result (Flora)
@@ -406,6 +407,25 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await snap('ch5-delta');
       await ev(`(() => { UI.closeAll(); UI.open('biome', { x: 16, y: 19 }); return true; })()`);
       await snap('ch5-gondwana');
+      // session 14b: the dinosaurs — chapter 5's start card with the Reptiles picked, a battle of a Reptile army of chapter
+      // 5 (the sauropod rising above its hex, the ground bird), an Oryctodromeus stack's card with its 🌑 chip, the Level
+      // 1 Nest with the developed form open (its 🌑 chip in the numbers' line)
+      await ev(`(() => { UI.closeAll(); UI.open('chapterStart', { n: 5, back: 'earth' }); const b = document.querySelector('#win [data-act=king][data-k=reptiles]'); if (b) b.click(); return true; })()`);
+      await snap('b14-start');
+      await ev(`(() => { UI.closeAll(); Play.newGame('reptiles', 'medium', 5); UI.closeAll(); UI.clearToasts(); const n = G.neutrals.find((x) => x.id === 'gDelta'), l = selLeader();
+        l.army = [makeStack('oryctodromeus', 20), makeStack('asteriornis', 8), makeStack('ankylosaurus', 5), makeStack('giganotosaurus', 2), makeStack('argentinosaurus', 1)];
+        G.stats.battles = 1; l.x = n.x - 1; l.y = n.y; reveal(l.x, l.y, 3); Camera.centerOn(l.x, l.y, true); Render.reset(); BattleUI.begin(n); return true; })()`);
+      for (let k = 0; k < 40; k++) {
+        const who = await ev0(`(() => { const B = G.battle; if (!B || B.over) return 'over'; const s = stackById(B, B.active); return BattleRender.busy() ? 'busy' : s.side; })()`);
+        if (who === 'p' || who === 'over') break;
+        await sleep(400);
+      }
+      await snap('b14-battle', 600);
+      await ev(`(() => { const B = G.battle; const s = B.stacks.find((x) => x.side === 'p' && x.u === 'oryctodromeus'), q = BattleRender.centre(s.c, s.r); BattleUI.tap(q.x, q.y); return true; })()`);
+      await snap('b14-unit');
+      await ev(`(() => { if (BattleUI.on) BattleUI.leave(); G.battle = null; UI.closeAll(); UI.clearToasts(); G.evo[1] = { env: true }; G.stock.sugar = 200; G.stock.protein = 200; HUD.update(); UI.open('colony', { col: capital(), card: 'nest1' }); return true; })()`);
+      await snap('b14-nest');
+      await ev(`(() => { UI.closeAll(); return true; })()`);
       // session 13c: the monsoon — the HUD chip on a wet week with the wadi a river, the calendar (and its bottom), a
       // waterhole's card, the Leader card after a drink, the week's pop-up of the first dry week, the wadi dry, a desert
       // settlement's Meadow with this and next week's Water, the salt crystal in Advanced (its + and − corners, a wrong

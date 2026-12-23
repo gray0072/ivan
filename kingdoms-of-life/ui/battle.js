@@ -267,6 +267,8 @@ const BattleUI = (() => {
       (s.bask ? '<br><span class="ok">' + tr('Warmed by the sun: +{a} Attack and +{s} Speed until the end of its turn.', { a: INSTINCTS.bask.att, s: INSTINCTS.bask.speed }) + '</span>' : '') +
       (s.tail && s.tail === B.round ? '<br><span class="ok">' + tr('It will drop its tail: the next strike on it misses.') + '</span>' : '') +
       (s.boomTo ? '<br><span class="warn">' + tr('Scared by a boom: −{n} Attack until the end of round {r}.', { n: INSTINCTS.boom.attDown, r: s.boomTo }) + '</span>' : '') +
+      // session 14b: why it lives in 🌑 Dark (only in a chapter that has the dark)
+      (Txt.darkWhy(s.u) ? '<br>' + Txt.darkChip(s.u) : '') +
       Txt.traits(s.u).map((t) => '<br>' + t).join('') + '</small>';
   }
   // comfort (session 9b): the green heart with its word (or a line)

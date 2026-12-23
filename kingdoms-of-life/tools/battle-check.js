@@ -37,6 +37,10 @@
 //      the four old kingdoms against every guard ring of chapter 4; 2000 random battles of chapter 4's creatures of the
 //      five kingdoms and the wild ones that all end, none by the round limit; auto = quick on its guards and the Great
 //      Postosuchus; the boss in its Lair and the 31 guards on the map;
+//   5i. session 14b, the dinosaurs of chapter 5: the Reptiles' line and the start armies drawn (no borrowed shape), no
+//      new battle trait; the five kingdoms against every guard tier of chapter 5; 2000 random battles of chapter 5's
+//      creatures (the Reptiles with instincts) that all end; auto = quick; a level 5 picture (the sauropods, up to 1.4
+//      boxes) rises only upwards and the field draws the count badges after every picture, so none is covered;
 //   6. the balance of chapter 1: the starting army (Leader level 1, 20 tier-1 + 8 tier-2) against every neutral of
 //      the map on Medium, for the three kingdoms (wins, losses, rounds, the strength word), the weakest guard near the
 //      capital beaten without absurd losses, the guards getting stronger from near to middle to far, and the way to
@@ -1264,6 +1268,188 @@ ok(fuzz6.boss === 'greatPostosuchus,1,true,30,14', 'chapter 4: the Great Postosu
 ok(fuzz6.guards === 31, 'chapter 4: the 31 guards of 8.3 stand on the map: ' + fuzz6.guards);
 ok(fuzz6.off.length === 0, 'chapter 4: guards on Medium without the numbers of 8.3 and nFor (or their alt): ' + fuzz6.off.join('; '));
 say(`chapter 4 random battles: ${N} ended (the boss in ${fuzz6.bosses}), ${fuzz6.wins} won by the player's side, ${fuzz6.stalls} by the round limit; auto = quick ${fuzz6.same} of ${fuzz6.same + fuzz6.diff.length}; the boss ${fuzz6.boss}, ${fuzz6.guards} guards with the Medium numbers of 8.3`);
+
+// ── 5i. session 14b: the dinosaurs (spec/chapter5.md › 6.2, decisions 2 and 3) — the Reptiles' line of chapter 5 and the
+// start armies of the five kingdoms are drawn (no borrowed shape); no new battle trait (6.1: each trait of chapter 5's
+// creatures is one the battle knows or a stat label); the five kingdoms against every guard tier of chapter 5 with
+// their chapter 5 line (the base forms and the developed ones); 2000 random battles of chapter 5's creatures of the
+// five kingdoms (the Reptiles with random instincts) and the wild ones that all end, none by the round limit; auto =
+// quick for the Reptiles on its guards; a level 5 picture (the sauropods, 1.4 × its box) rises only upwards, never
+// wider nor lower than its box, and the field draws every count badge after every picture, so it never covers one ──
+{
+  const ART = fs.readFileSync(path.join(load.root, 'art', 'units.js'), 'utf8');
+  const like = Object.fromEntries([...ART.match(/const SHAPE_LIKE = \{([\s\S]*?)\};/)[1].matchAll(/(\w+): '(\w+)'/g)].map((m) => [m[1], m[2]]));
+  const reptShapes = run(`[...new Set([].concat(...KINGDOMS.reptiles.lines[5]).map((u) => UNITS[u].shape))]`);
+  const startShapes = run(`[...new Set([].concat(...CHAPTERS[5].kingdoms.map((k) => KINGDOMS[k].lines[5].slice(0, 2).map((p) => UNITS[p[0]].shape))))]`);
+  const borrowed = reptShapes.concat(startShapes).filter((s) => like[s]);
+  ok(borrowed.length === 0, 'chapter 5: the Reptiles\' line and the start armies still borrow shapes: ' + borrowed.join(', '));
+  const drawn = (s) => new RegExp('\\n    ' + s + '\\(ctx, s\\) \\{').test(ART);
+  ok(reptShapes.concat(startShapes).every(drawn), 'chapter 5: a shape of the Reptiles or the start armies is not drawn: ' + reptShapes.concat(startShapes).filter((s) => !drawn(s)).join(', '));
+  const SIM = fs.readdirSync(path.join(load.root, 'sim')).map((x) => fs.readFileSync(path.join(load.root, 'sim', x), 'utf8')).join('\n');
+  const traits = run(`[...new Set([].concat(...Object.values(UNITS).filter((u) => u.chapter === 5).map((u) => u.traits)))]`);
+  const text = run('Object.keys(TRAIT_TEXT)');
+  const LABELS = ['tough', 'fast', 'immobile', 'shooter'], GARRISON = ['waterRoots'];
+  const unknown = traits.filter((t) => !LABELS.includes(t) && !GARRISON.includes(t) && !text.includes(t) && !SIM.includes("'" + t + "'"));
+  ok(unknown.length === 0, 'chapter 5: traits the battle does not know: ' + unknown.join(', '));
+  const reptTraits = run(`[...new Set([].concat(...[].concat(...KINGDOMS.reptiles.lines[5]).map((u) => UNITS[u].traits)))]`);
+  say(`session 14b: the Reptiles' shapes of chapter 5 drawn (${reptShapes.join(', ')}) and the start armies' (${startShapes.join(', ')}); chapter 5's ${traits.length} traits all known, the Reptiles' ${reptTraits.join(', ')}: no new battle trait`);
+}
+// a level 5 picture against its box: the outline of Art.unit traced by a canvas that only measures (a stroke counts
+// half its width); the box is the field's (render/battle.js: R × 1.45, centred R × 0.05 over the hex's middle)
+{
+  ctx.run(fs.readFileSync(path.join(load.root, 'art', 'units.js'), 'utf8'));
+  const measure = () => {
+    let m = [1, 0, 0, 1, 0, 0], pts = [], cur = [0, 0];
+    const stack = [], box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+    const T = (x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+    const mul = (a, b, c, d, e, f) => { m = [m[0] * a + m[2] * b, m[1] * a + m[3] * b, m[0] * c + m[2] * d, m[1] * c + m[3] * d, m[0] * e + m[2] * f + m[4], m[1] * e + m[3] * f + m[5]]; };
+    const add = (x, y) => { pts.push(T(x, y)); cur = [x, y]; };
+    const ell = (cx, cy, rx, ry, rot, a0, a1, ccw) => {
+      let d = a1 - a0; if (!ccw && d < 0) d += Math.PI * 2; if (ccw && d > 0) d -= Math.PI * 2; if (Math.abs(a1 - a0) >= Math.PI * 2) d = Math.PI * 2;
+      for (let i = 0; i <= 32; i++) { const a = a0 + d * i / 32, x = Math.cos(a) * rx, y = Math.sin(a) * ry; add(cx + x * Math.cos(rot) - y * Math.sin(rot), cy + x * Math.sin(rot) + y * Math.cos(rot)); }
+    };
+    const scale = () => Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2]));
+    const flush = (h) => { for (const [x, y] of pts) { box.x0 = Math.min(box.x0, x - h); box.x1 = Math.max(box.x1, x + h); box.y0 = Math.min(box.y0, y - h); box.y1 = Math.max(box.y1, y + h); } };
+    const c = {
+      lineWidth: 1, box,
+      save() { stack.push(m.slice()); }, restore() { m = stack.pop() || m; },
+      translate(x, y) { mul(1, 0, 0, 1, x, y); }, scale(a, b) { mul(a, 0, 0, b, 0, 0); }, rotate(r) { const co = Math.cos(r), si = Math.sin(r); mul(co, si, -si, co, 0, 0); },
+      beginPath() { pts = []; }, closePath() {}, moveTo: add, lineTo: add,
+      quadraticCurveTo(a, b, x, y) { const [x0, y0] = cur; for (let i = 1; i <= 12; i++) { const t = i / 12, u = 1 - t; add(u * u * x0 + 2 * u * t * a + t * t * x, u * u * y0 + 2 * u * t * b + t * t * y); } },
+      bezierCurveTo(a, b, c2, d, x, y) { const [x0, y0] = cur; for (let i = 1; i <= 12; i++) { const t = i / 12, u = 1 - t; add(u * u * u * x0 + 3 * u * u * t * a + 3 * u * t * t * c2 + t * t * t * x, u * u * u * y0 + 3 * u * u * t * b + 3 * u * t * t * d + t * t * t * y); } },
+      arc(x, y, r, a0, a1, ccw) { ell(x, y, r, r, 0, a0, a1, ccw); }, ellipse(x, y, rx, ry, rot, a0, a1, ccw) { ell(x, y, rx, ry, rot, a0, a1, ccw); },
+      arcTo(x1, y1, x2, y2) { add(x1, y1); add(x2, y2); }, rect(x, y, w, h) { add(x, y); add(x + w, y + h); },
+      fill() { flush(0); }, stroke() { flush(this.lineWidth * scale() / 2); }, fillRect(x, y, w, h) { pts = []; add(x, y); add(x + w, y + h); flush(0); },
+      clip() {}, setLineDash() {}, fillText() {}, strokeText() {}, measureText() { return { width: 0 }; }
+    };
+    return c;
+  };
+  ctx.measure = measure;
+  const R = 34, pic = R * 1.45, py = -R * 0.05;
+  const rows = ctx.run(`Object.keys(UNITS).filter((id) => UNITS[id].chapter === 5 && UNITS[id].tier === 5 && !UNITS[id].boss).map((id) => {
+    const c = measure(); Art.unit(id, c, 0, ${py}, ${pic}, { tall: true, flip: true }); const b = c.box;
+    const c2 = measure(); Art.unit(id, c2, 0, ${py}, ${pic}, {}); const b2 = c2.box;
+    return { id, tall: Art.tallOf(id), x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1, fit: [b2.x0, b2.x1, b2.y0, b2.y1] };
+  })`);
+  const lw = pic * 0.06;   // the thickest outline of a picture (body: 5 % of the box) and a little more
+  for (const r of rows) {
+    const top = py - (r.tall - 0.5) * pic;
+    ok(r.x0 >= -pic / 2 - lw && r.x1 <= pic / 2 + lw, `${r.id}: its battle picture is wider than its box: ${r.x0.toFixed(1)} … ${r.x1.toFixed(1)} (± ${(pic / 2).toFixed(1)})`);
+    ok(r.y1 <= py + pic / 2 + lw, `${r.id}: its battle picture reaches below its box: ${r.y1.toFixed(1)} > ${(py + pic / 2).toFixed(1)}`);
+    ok(r.y0 >= top - lw, `${r.id}: its battle picture is taller than ${r.tall} boxes: top ${r.y0.toFixed(1)} < ${top.toFixed(1)}`);
+    ok(r.fit[2] >= py - pic / 2 - lw && r.fit[3] <= py + pic / 2 + lw, `${r.id}: its picture off the field does not fit its box: ${r.fit.map((x) => x.toFixed(1)).join(' ')}`);
+  }
+  const sauro = rows.filter((r) => r.tall > 1);
+  ok(sauro.length >= 2 && sauro.every((r) => r.tall <= 1.4), 'chapter 5: the sauropods are the tall pictures, at most 1.4 boxes: ' + JSON.stringify(sauro.map((r) => [r.id, r.tall])));
+  const BR = fs.readFileSync(path.join(load.root, 'render', 'battle.js'), 'utf8');
+  const order = /drawStack\([^;]*'body'\);[^\n]*\n[^\n]*drawStack\([^;]*'badges'\);/.test(BR) && /function drawBadges[\s\S]*?fillText\(txt/.test(BR) && /if \(part === 'badges'\)/.test(BR);
+  ok(order, 'render/battle.js: the count badges must be drawn after every picture (a pass of pictures, then a pass of badges)');
+  say(`session 14b: level 5 pictures of chapter 5 (${rows.length}) within their box, the sauropods rising ${sauro.map((r) => ((py + pic / 2 - r.y0) / pic).toFixed(2)).join(' / ')} boxes high, never wider nor lower; the badges drawn after every picture: ${order}`);
+}
+// the five kingdoms against every guard tier of chapter 5: their chapter 5 line's base forms and the developed ones
+// (20, 8, 5, 2, 1 by level; combat variants on every second stack of the developed), 2 seeds each
+const T5 = {
+  near: ['gChalk', 'gDung', 'gChloro', 'gDelta', 'gAmmoDw'],
+  middle: ['gF1', 'gF2', 'gS1', 'gS2', 'gQ1', 'gLow', 'gLitter', 'gUp', 'gMelanin', 'gAmberDw', 'gMareldDw', 'gP1'],
+  far: ['gP2', 'gG1', 'gG2', 'gR1', 'gR2', 'gD1', 'gD2', 'gReef', 'gPhos', 'gRock', 'gSucrose', 'gMaiaDw', 'gMagnoliaDw', 'gRaft'],
+  boss: ['boss']
+};   // tools/map-check.js TIERS.ch5 (keep the lists alike)
+const ch5Rings = run(`(() => {
+  const rows = [], bad = [];
+  for (const k of CHAPTERS[5].kingdoms) for (const kind of ['base', 'dev']) {
+    newGame({ kingdom: k, difficulty: 'medium', chapter: 5, seed: 2 });
+    const l = selLeader(), line = KINGDOMS[k].lines[5];
+    for (const n of G.neutrals.filter((x) => !x.hunter)) for (let seed = 1; seed <= 2; seed++) {
+      l.army = line.map((p, i) => makeStack(kind === 'base' ? p[0] : p[1], [20, 8, 5, 2, 1][i], kind === 'dev' && i % 2 ? 'combat' : null));
+      l.x = n.x; l.y = n.y;
+      const B = makeBattle(battleOpts(l, n, seed * 977, true));
+      bRun(B);
+      rows.push({ k, kind, id: n.id, won: !!B.over.won, stall: !!B.over.stall, rounds: B.round });
+      if (B.over.stall) bad.push(k + ' ' + kind + ' vs ' + n.id + ' seed ' + seed + ': ended by the round limit');
+    }
+  }
+  return { rows, bad };
+})()`);
+for (const b of ch5Rings.bad.slice(0, 5)) fail('chapter 5 ' + b);
+{
+  const ring = (id) => Object.keys(T5).find((k) => T5[k].includes(id)) || 'other';
+  const others = [...new Set(ch5Rings.rows.filter((q) => ring(q.id) === 'other').map((q) => q.id))];
+  ok(others.length === 0, 'chapter 5: guards in no tier of battle-check (T5): ' + others.join(', '));
+  for (const k of run('CHAPTERS[5].kingdoms')) {
+    const line = ['base', 'dev'].map((kind) => kind + ' ' + ['near', 'middle', 'far', 'boss'].map((r) => {
+      const x = ch5Rings.rows.filter((q) => q.k === k && q.kind === kind && ring(q.id) === r);
+      return x.length ? Math.round(100 * x.filter((q) => q.won).length / x.length) + '%' : '–';
+    }).join('/')).join(', ');
+    say(`  ${k.padEnd(10)} against chapter 5's guards (near/middle/far/boss won): ${line}`);
+  }
+  ok(ch5Rings.rows.filter((q) => q.k === 'reptiles' && ring(q.id) === 'near').every((q) => q.won), 'chapter 5: the Reptiles\' line (base and developed) must beat every near guard');
+  ok(ch5Rings.rows.filter((q) => q.id === 'boss' && q.kind === 'base').every((q) => !q.won), 'chapter 5: the Great Tyrannosaurus falls to a line of base forms');
+  say(`chapter 5's guard tiers: ${ch5Rings.rows.length} battles of the five kingdoms, none by the round limit`);
+}
+
+const fuzz7 = run(`(() => {
+  const wild = Object.keys(UNITS).filter((id) => !UNITS[id].boss && UNITS[id].chapter === 5 && UNITS[id].kingdom === 'wild');
+  const md = MAPS.ch5, lg = md.legend, set = new Set(); for (const row of md.rows) for (const ch of row) if (lg[ch]) set.add(lg[ch]);
+  const biomes = [...set].filter((b) => !BIOMES[b].impassable);
+  const r = (n) => Math.floor(Rng.next() * n);
+  let ended = 0, stalls = 0, bad = [], wins = 0, bosses = 0, rept = 0, used = { bask: 0, tailDrop: 0, boom: 0 };
+  const ks = CHAPTERS[5].kingdoms, lines = {};
+  for (const k of ks) lines[k] = [].concat(...KINGDOMS[k].lines[5]);
+  const all = [].concat(...ks.map((k) => lines[k]), wild);
+  for (let k = 0; k < ${N}; k++) {
+    const kingdom = k % 2 ? 'reptiles' : ks[(k >> 1) % ks.length];
+    if (k % 250 === 0 || G.kingdom !== kingdom) newGame({ kingdom, difficulty: 'medium', chapter: 5, seed: 5 + k });
+    const mine = lines[kingdom], army = [], enemy = [];
+    for (let i = 0, n = 1 + r(5); i < n; i++) { const u = r(4) ? mine[r(mine.length)] : all[r(all.length)], U = UNITS[u]; army.push({ u, v: U.variants && r(3) ? ['env', 'combat'][r(2)] : null, n: 1 + r(40) }); }
+    for (let i = 0, n = 1 + r(2); i < n; i++) { const u = r(3) ? wild[r(wild.length)] : all[r(all.length)]; enemy.push({ u, v: null, n: 1 + r(50) }); }
+    if (r(25) === 0) { enemy.push({ u: 'greatTyrannosaurus', v: null, n: 1 }); bosses++; }
+    const l = { id: 'L', name: 'x', level: 1 + r(8), att: r(5), def: r(5), ins: r(4), skills: { anatomy: r(4), immunity: r(4) }, mol: [], kingdom };
+    const biome = biomes[r(biomes.length)];
+    const B = makeBattle({ army, lead: Object.assign(leaderBattle(l), { kingdom }), enemy, x: 1, y: 1, biome, cond: BIOMES[biome].cond, food: !!r(2), seed: 1 + k, silent: true });
+    if (kingdom === 'reptiles') rept++;
+    G.stock.sugar = 1000;
+    for (let i = 0; i < 3000 && !B.over; i++) {
+      const s = stackById(B, B.active);
+      if (!s) { bad.push('no active stack, battle ' + k); break; }
+      if (kingdom === 'reptiles' && s.side === 'p' && r(3) === 0) {
+        const open = instinctsOf(B).filter((x) => x.open && canInstinct(B, x.id).ok);
+        if (open.length) { const id = open[r(open.length)].id, tg = instinctTargets(B, id); const u = useInstinct(B, id, tg[r(tg.length)]); if (u.ok) used[id] = (used[id] || 0) + 1; else bad.push('battle ' + k + ': ' + id + ' refused: ' + u.why); }
+      }
+      const a = chooseAction(B, s), res = bAct(B, a);
+      if (!res.ok) { bad.push('battle ' + k + ': ' + JSON.stringify(a) + ' refused: ' + res.why); break; }
+      for (const x of B.stacks) if (x.n < 0 || x.n > x.n0 || x.hurt < 0 || (x.n > 0 && x.hurt >= x.hp) || !Number.isFinite(x.n)) { bad.push('battle ' + k + ': bad stack ' + JSON.stringify(x)); break; }
+      for (const x of B.stacks) if (x.n > 0 && (isObstacle(B, x.c, x.r) || B.stacks.some((y) => y !== x && y.n > 0 && y.c === x.c && y.r === x.r))) { bad.push('battle ' + k + ': two on one hex ' + x.id); break; }
+      if (bad.length > 5) break;
+    }
+    if (B.over) { ended++; if (B.over.stall) stalls++; if (B.over.won) wins++; } else bad.push('battle ' + k + ' did not end');
+    if (bad.length > 5) break;
+  }
+  // auto = quick for the Reptiles' developed line on chapter 5's guards and the Master of the Era
+  const diff = []; let same = 0;
+  for (const id of ['gDelta', 'gDung', 'gF1', 'gLitter', 'gP2', 'gG1', 'gRock', 'boss']) for (let seed = 1; seed <= 2; seed++) {
+    newGame({ kingdom: 'reptiles', difficulty: 'medium', chapter: 5, seed });
+    const n = G.neutrals.find((x) => x.id === id); if (!n) continue;
+    const l = selLeader();
+    l.army = KINGDOMS.reptiles.lines[5].map((p, i) => makeStack(p[1], [20, 8, 5, 2, 1][i]));
+    l.x = n.x; l.y = n.y;
+    const save0 = JSON.stringify(G);
+    startBattle(l, n); const q = quickResolve();
+    loadGame(JSON.parse(save0));
+    const l2 = selLeader(), n2 = G.neutrals.find((x) => x.id === id);
+    startBattle(l2, n2);
+    let res = null;
+    for (let i = 0; i < 3000 && G.battle; i++) { if (i % 7 === 3) loadGame(JSON.parse(JSON.stringify(G))); const rr = autoTurn(); if (rr.result) res = rr.result; }
+    const a = JSON.stringify([q.won, q.losses, q.exp, q.rounds]), b = res && JSON.stringify([res.won, res.losses, res.exp, res.rounds]);
+    if (a !== b) diff.push(id + ' ' + seed + ': ' + a + ' / ' + b); else same++;
+  }
+  return { ended, stalls, bad, wins, bosses, rept, used, same, diff };
+})()`);
+ok(fuzz7.ended === N, `chapter 5 random battles: ${fuzz7.ended} of ${N} ended`);
+for (const b of fuzz7.bad) fail('chapter 5 ' + b);
+ok(fuzz7.stalls === 0, `chapter 5 random battles: ${fuzz7.stalls} ended by the round limit`);
+ok(fuzz7.used.bask > 0 && fuzz7.used.tailDrop > 0 && fuzz7.used.boom > 0, 'chapter 5 random battles: a Reptile instinct was never used: ' + JSON.stringify(fuzz7.used));
+for (const d of fuzz7.diff.slice(0, 5)) fail('chapter 5 auto ≠ quick: ' + d);
+say(`chapter 5 random battles: ${N} ended (${fuzz7.rept} of the Reptiles, the boss in ${fuzz7.bosses}), ${fuzz7.wins} won by the player's side, ${fuzz7.stalls} by the round limit; Reptile instincts ${JSON.stringify(fuzz7.used)}; auto = quick ${fuzz7.same} of ${fuzz7.same + fuzz7.diff.length}`);
 
 // ── 6. chapter 1: the starting army against every neutral ──
 const RUNS = 60;

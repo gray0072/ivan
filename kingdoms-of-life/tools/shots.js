@@ -44,7 +44,7 @@
 // the first realm refusal, the quest "Found a colony on land" and a question of chapter 2, the atlas cards of chlorophyll and
 // haem side by side and of the water cycle (with an adult, See also); session 12a (a12-*, EN RU SV, 873 × 393 and
 // 740 × 360, by real taps): the Earth screen with chapter 3 open, its start card, its map, a walk to the Peat, the whole
-// map, the Coal Swamp's card; session 13a (a13-*, see a13 below): chapter 4's frame; session 14a (a14-*, see a14 below): chapter 5's frame; session 13c (c13-*, see c13 below): the monsoon, the waterholes, salt and trehalose; session 13b (b13-*, see b13 below): the Reptiles; session 13d (d13-*, see d13 below): chapter 4's creatures, battle and map things; session 12b (b12-*, see b12 below): Flora's start card, battle and forest; session 12c (c12-*, see c12 below): the air and the carbon of chapter 3; session 12d
+// map, the Coal Swamp's card; session 13a (a13-*, see a13 below): chapter 4's frame; session 14a (a14-*, see a14 below): chapter 5's frame; session 13c (c13-*, see c13 below): the monsoon, the waterholes, salt and trehalose; session 13b (b13-*, see b13 below): the Reptiles; session 14b (b14-*, see b14 below): the dinosaurs, a sauropod in battle, the 🌑 chip; session 13d (d13-*, see d13 below): chapter 4's creatures, battle and map things; session 12b (b12-*, see b12 below): Flora's start card, battle and forest; session 12c (c12-*, see c12 below): the air and the carbon of chapter 3; session 12d
 // (d12-*, see d12 below): flyers over the river and in battle, a creature's card, the Town Hall and the town; session 12e (e12-*, see e12 below): the
 // two pulses of chapter 3; session 12f (f12-*, see f12 below): chapter 3's learning (the goal line, hints, a quest, a question, atlas cards). A steps
 // file for tools/cdp.js
@@ -69,6 +69,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   if (process.env.SHOTS_PART === 'a13') { await a13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'a14') { await a14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'b13') { await b13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
+  if (process.env.SHOTS_PART === 'b14') { await b14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'c13') { await c13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'd13') { await d13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'c12') { await c12({ phone, ev, ev0, sleep, log, tap, snap }); return; }
@@ -1090,6 +1091,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   await d13({ phone, ev, ev0, sleep, log, tap, snap });
   await f13({ phone, ev, ev0, sleep, log, tap, snap });
   await a14({ phone, ev, ev0, sleep, log, tap, snap });
+  await b14({ phone, ev, ev0, sleep, log, tap, snap });
   await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
 };
 
@@ -2122,4 +2124,69 @@ async function d13({ phone, ev, ev0, sleep, log, tap, snap }) {
     }
   }
   await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
+}
+
+// session 14b (b14-*, EN RU SV, 873 × 393 and 740 × 360, by real taps; spec/chapter5.md › 14 "14b as built"): the
+// dinosaurs. Chapters 1–4 passed → the Earth screen → chapter 5's start card, the Reptiles tapped → Start → a Reptile army of chapter 5
+// (Oryctodromeus, Asteriornis, Ankylosaurus, Giganotosaurus, Argentinosaurus) next to the Leptoceratops of the Delta →
+// a tap on them: the fight card → Fight → our first turn: the field with the sauropod rising above its hex and the ground
+// bird → a tap on the Oryctodromeus stack: its card with the 🌑 chip ("hides in a burrow underground") → the Level 1
+// Nest's card with the developed form open (Oryctodromeus, its 🌑 chip). SHOTS_PART=b14 runs only this part.
+async function b14({ phone, ev, ev0, sleep, log, tap, snap }) {
+  const tapAt = async (sel) => {
+    const r = await ev(`(() => { const e = document.querySelector('${sel}'); if (!e || e.closest('[hidden]')) return null; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, b.height]; })()`);
+    if (r) { if (r[2] < 40) log('ERROR ' + sel + ' is ' + Math.round(r[2]) + ' px high'); await tap(r[0], r[1]); await sleep(350); } else log('ERROR no ' + sel);
+  };
+  const tapTile = async (x, y) => { const p = await ev0(`(() => { const p = Camera.toScreen(${x} + 0.5, ${y} + 0.5); return [Math.round(p.x), Math.round(p.y)]; })()`); await tap(p[0], p[1]); await sleep(350); };
+  const tapHex = async (c, r) => { const p = await ev0(`(() => { const p = BattleRender.centre(${c}, ${r}); return [Math.round(p.x), Math.round(p.y)]; })()`); await tap(p[0], p[1]); await sleep(350); };
+  const ourTurn = async () => {
+    for (let k = 0; k < 40; k++) {
+      const who = await ev0(`(() => { const B = G.battle; if (!B || B.over) return 'over'; const s = stackById(B, B.active); return BattleRender.busy() ? 'busy' : s.side; })()`);
+      if (who === 'p' || who === 'over') return who;
+      await sleep(400);
+    }
+    return 'timeout';
+  };
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      await ev(`(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); G = null; Settings.set('hints', false); I18N.set('${lang}');
+        Progress.put({ v: 1, chapters: { 1: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['glucose', 'chitin'] },
+          2: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['water', 'cellulose', 'chlorophyll'] },
+          3: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['cellulose', 'lignin', 'starch'] },
+          4: { best: { medium: 2 }, passed: true, kingdoms: ['sea', 'reptiles'], last: 'reptiles', mols: ['starch', 'wax'], survivor: { u: 'ceratodus', biome: 'boreal' } } }, atlas: {} });
+        Start.show(); return true; })()`);
+      await sleep(400);
+      await tapAt('#earthBtn');
+      await tapAt('#win [data-act=ch5]');
+      await tapAt('#win [data-act=king][data-k=reptiles]');
+      await ev(`(document.querySelector('#win .body')).scrollTop = 0; true`);
+      await snap('b14-start-' + t);
+      await tapAt('#win [data-act=start]');
+      await sleep(900);
+      if (!(await ev0('!!G && G.chapter === 5 && G.kingdom === "reptiles"'))) log('ERROR chapter 5 did not start as the Reptiles');
+      const g = await ev0(`(() => { UI.closeAll(); UI.clearToasts(); const n = G.neutrals.find((x) => x.id === 'gDelta'), l = selLeader();
+        l.army = [makeStack('oryctodromeus', 20), makeStack('asteriornis', 8), makeStack('ankylosaurus', 5), makeStack('giganotosaurus', 2), makeStack('argentinosaurus', 1)];
+        l.level = 6; G.stats.battles = 1; l.x = n.x - 1; l.y = n.y; l.mp = 10; reveal(l.x, l.y, 3); Camera.zoom = 1.6; Camera.clamp(); Camera.centerOn(n.x, n.y); Render.reset(); Render.dirty(); HUD.update(); return [n.x, n.y]; })()`);
+      await sleep(400);
+      await tapTile(g[0], g[1]);
+      for (let k = 0; k < 4 && !(await ev0(`!!document.querySelector('#win [data-act=fight]')`)); k++) {
+        await ev(`(() => { Render.reset(); Render.dirty(); return true; })()`); await sleep(700); await tapTile(g[0], g[1]);
+      }
+      await tapAt('#win [data-act=fight]');
+      await sleep(800);
+      if (await ourTurn() !== 'p') log('ERROR no turn of ours');
+      await sleep(400);
+      await snap('b14-battle-' + t);
+      const o = await ev0(`(() => { const s = G.battle.stacks.find((x) => x.side === 'p' && x.u === 'oryctodromeus'); return s ? [s.c, s.r] : null; })()`);
+      if (o) await tapHex(o[0], o[1]); else log('ERROR no Oryctodromeus stack');
+      if (!(await ev0(`!!document.querySelector('#battle .darkChip')`))) log('ERROR the stack card has no 🌑 chip');
+      await snap('b14-unit-' + t);
+      await ev(`(() => { if (BattleUI.on) BattleUI.leave(); G.battle = null; UI.closeAll(); UI.clearToasts(); G.evo[1] = { env: true }; G.stock.sugar = 200; G.stock.protein = 200; HUD.update(); UI.open('colony', { col: capital(), card: 'nest1' }); return true; })()`);
+      if (!(await ev0(`!!document.querySelector('#win .darkChip')`))) log('ERROR the Nest card has no 🌑 chip');
+      await snap('b14-nest-' + t);
+      await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
+    }
+  }
 }

@@ -18,6 +18,7 @@
 //   5. no sign drawn from a font: no CSS `content:` with a non-ASCII sign in styles.css, no canvas fillText of a
 //      literal arrow, symbol or emoji in art/, render/, ui/ (the Icons engine draws them: docs/icons.md);
 //   6. every local <script src> / <link href> of index.html has ?v=N, and the file exists.
+//   7. session 14b: every darkWhy of the data has its words in Txt.darkWhy and the creature cards show the 🌑 chip.
 // Prints each failure ("FAIL …") and a count; exits 1 on any.
 //
 //   node kingdoms-of-life/tools/ui-check.js
@@ -129,6 +130,16 @@ for (const m of html.matchAll(/<(?:script[^>]*\ssrc|link[^>]*\shref)="([^"]+)"/g
   if (/^(https?:|data:|#)/.test(u) || /\.(webmanifest|png|svg|ico)(\?|$)/.test(u)) continue;
   check(/\?v=\d+$/.test(u), 'index.html: ' + u + ' has no ?v=N');
   check(fs.existsSync(path.join(root, u.replace(/\?.*$/, ''))), 'index.html: ' + u + ' does not exist');
+}
+
+// ── 7. session 14b: the 🌑 chip ──
+// every reason a creature lives in the dark (`darkWhy` of data/units.js) has its words in Txt.darkWhy (ui/text.js),
+// and the three creature cards (the Nest's numbers, the battle panel, the atlas) show the chip
+{
+  const why = new Set([...src['data/units.js'].matchAll(/darkWhy: '(\w+)'/g)].map((m) => m[1]));
+  const txt = src['ui/text.js'], fn = txt.slice(txt.indexOf('darkWhy(u) {'), txt.indexOf('darkChip(u)'));
+  for (const w of why) check(fn.includes("case '" + w + "':"), 'ui/text.js Txt.darkWhy: no words for darkWhy \'' + w + '\'');
+  for (const f of ['ui/colony.js', 'ui/battle.js', 'ui/atlas.js']) check(/Txt\.darkChip\(/.test(src[f]), f + ': a creature card without the 🌑 chip (Txt.darkChip)');
 }
 
 console.log('ui-check: ' + oks + ' ok, ' + views.size + ' views, ways out: ' + [...kinds].sort().join(' ') + (fails ? ' — ' + fails + ' FAILED' : ''));
