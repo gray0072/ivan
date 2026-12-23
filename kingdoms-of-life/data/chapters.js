@@ -140,7 +140,10 @@ const CHAPTERS = {
     kingdoms: ['arthropods', 'sea', 'micro', 'flora'],
     start: { stock: { C: 90, N: 25, P: 6, sugar: 30, protein: 30, dna: 2 }, buildings: { centre: 1, garden: 1, meadow: 1, protein: 1, nest1: 1, nest2: 1 }, leaderLevel: 2 },
     legacy: { from: 2, known: ['glucose', 'glycine', 'nucleotide', 'water', 'cellulose', 'lignin'], mol: 'boneMineral' },
-    opens: { incubator: { centre: 1 } }
+    opens: { incubator: { centre: 1 } },
+    // session 12g (docs/balance.md › Session 12g): the Incubator at chapter 2's price — at 120 C the second Leader hatched
+    // on day 14–17 and the decent bot won no Medium game but Flora's
+    prices: { incubator: [{ sugar: 20, C: 60 }] }
   }
 };
 

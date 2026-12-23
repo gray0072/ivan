@@ -502,6 +502,132 @@ The bot is not changed: no profile played clearly wrong in the logs read (good a
 - **Nitrogen after the Upwelling** is not changed: the shark hunter takes the Upwelling back about day 10–12 (in the bot's games too: N 2–10 from day 15 on, P piles up to 100), and River Silt with 6 N instead of 4 cut the good Microworld from 92 to 54 % (24 seeds; the good bot spends the nitrogen on Nests before the land colony). The playtest's way out stays the advice "Capture the Upwelling". A per-chapter amount of a source (an object's own `amount` on the map) is the way to try it next, measured together with the decent Microworld.
 - **The Microworld's first land colony** comes on day 26–27 for good (was 32), not day 14: the land Leader hatches on day 13 and needs 8 lichens.
 
+<!-- bot ch3 -->
+
+## The bot: chapter 3 to its end
+
+Written by `node kingdoms-of-life/tools/bot.js --ch 3 --md` (24 seeds a row; each seed plays its own reshuffled map of chapter 3). The profiles are chapter 2's, with the rules of chapter 3 (spec/chapter3.md › 13): the capital's garrison keeps 8 creatures that live in the dried swamp (🐾 ☀) first — the Nest of the egg or the seed first, its variant before any other —, so the capital counts for the Coal Swamp after pulse 1; the near goals are the Peat, the Upwelling and the coal blueprint; a guard that dies at pulse 1 by itself is fought only when cheap; the Peat Bog is built when a Nest waits for O₂, paused when C is short or O₂ nears 30 %; a Leader steps out of a marked fire patch; good raises its first land settlement to a town after pulse 1. Flora's rooted stacks stay in the garrison. lazy never evolves, passive never settles, swampy never leaves the swamp and never evolves (it must lose). "top O₂": the game's highest planet O₂, the average (the highest of all the games). The days are the average of the games that reached them (in brackets how many did, when not all).
+
+| profile | kingdom | difficulty | win | stars | biomes / K | 🐾 ☀ at home, day | second Leader, day | first land colony, day | Peat Bog, day | top O₂ (highest) | settled (lost to hunters) | battles won / lost | the catastrophe left life in |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| good | arthropods | easy | 100 % | 1.8 | 2.9 / 2 | 3 | 12.2 | 28.3 | 9 | 27.7 (30.7) | 1.9 (0) | 7.8 / 0 | coalSwamp+southForest+upland3 ×11, coalSwamp+southForest ×6 |
+| good | arthropods | medium | 54 % | 0.5 | 2.5 / 3 | 5 | 14.3 | 32 | 13.7 (3) | 25.4 (25.9) | 1.8 (0.3) | 4.9 / 0 | coalSwamp+southForest+deepOcean ×10, coalSwamp+southForest ×6 |
+| good | arthropods | hard | 46 % | 0.5 | 2.5 / 3 | 6.8 | 15.9 | 34.1 | — | 25.1 (25.6) | 1.5 (0) | 4.8 / 0 | coalSwamp+southForest ×13, coalSwamp+southForest+deepOcean ×11 |
+| good | sea | easy | 100 % | 2.1 | 3.6 / 2 | 12.3 | 15 | 37.6 (18) | 14.2 | 27.4 (29.6) | 2.6 (0) | 8 / 0 | coalSwamp+coldSea+deepOcean+southForest ×10, coalSwamp+coldSea+deepOcean ×5; town in 5, day 51.2 |
+| good | sea | medium | 88 % | 1.2 | 3.2 / 3 | 11.3 | 17.3 | 44.5 (16) | 20.9 (7) | 24.5 (24.7) | 2.2 (0) | 6.7 / 0 | coalSwamp+coldSea+deepOcean+southForest ×6, coalSwamp+coldSea+deepOcean ×5 |
+| good | sea | hard | 29 % | 0.3 | 2.3 / 3 | 13.6 | 19.6 | 43.9 (7) | 23 (2) | 24.5 (24.6) | 1.3 (0) | 4.5 / 0 | coalSwamp+coldSea ×14, coalSwamp+coldSea+southForest ×4 |
+| good | micro | easy | 100 % | 2.1 | 3.1 / 2 | 8.2 | 10.2 | 23.4 | — | 29.5 (32.1) | 2.1 (0) | 9 / 0 | coalSwamp+southForest+deepOcean ×8, coalSwamp+southForest+upland3 ×7; town in 10, day 44.3 |
+| good | micro | medium | 83 % | 0.9 | 2.9 / 3 | 4.3 | 12.9 | 26.2 | — | 26.2 (26.8) | 1.9 (0) | 6 / 0 | coalSwamp+southForest+deepOcean ×15, coalSwamp+southForest ×4; town in 11, day 36.4 |
+| good | micro | hard | 42 % | 0.4 | 2.4 / 3 | 6.3 | 14.5 | 28.3 | — | 25.7 (26.2) | 1.6 (0.2) | 4.6 / 0 | coalSwamp+southForest ×14, coalSwamp+southForest+deepOcean ×10; town in 1, day 37 |
+| good | flora | easy | 96 % | 1.9 | 2.8 / 2 | 9 | 8 | 28.5 | — | 28.9 (30.5) | 2 (0) | 8.8 / 0 | coalSwamp+upland3+southForest ×14, coalSwamp+southForest+upland3 ×6; town in 5, day 44.2 |
+| good | flora | medium | 63 % | 1 | 2.8 / 3 | 9.5 | 9.8 | 34.3 (23) | — | 25.6 (26.8) | 2.1 (0) | 7.3 / 0 | coalSwamp+coldSea+upland3 ×5, coalSwamp+southForest ×4; town in 10, day 42.8 |
+| good | flora | hard | 46 % | 0.7 | 2.5 / 3 | 6.1 | 11.2 | 26.7 (23) | — | 25.4 (26.3) | 1.7 (0.1) | 5 / 0 | coalSwamp+southForest ×7, coalSwamp+southForest+coldSea ×6; town in 2, day 47 |
+| decent | arthropods | easy | 100 % | 1.8 | 2.9 / 2 | 3 | 12 | 34.9 | 14.7 | 27.5 (28.8) | 1.9 (0) | 6.5 / 0.4 | coalSwamp+southForest+upland3 ×18, coalSwamp+southForest ×4 |
+| decent | arthropods | medium | 38 % | 0.4 | 2.3 / 3 | 7 | 13.3 | 36.8 (23) | — | 25.1 (25.7) | 1.5 (0.2) | 4.6 / 0.3 | coalSwamp+southForest ×14, coalSwamp+southForest+deepOcean ×6 |
+| decent | arthropods | hard | 8 % | 0.1 | 2.1 / 3 | 8.7 | 16 | 40.9 | — | 25.1 (25.2) | 1.1 (0) | 3.5 / 0 | coalSwamp+southForest ×22, coalSwamp+southForest+deepOcean ×2 |
+| decent | sea | easy | 100 % | 2 | 3.1 / 2 | 12.1 | 19.4 | 35.3 | 15.3 | 27.6 (28.9) | 2.1 (0) | 8.1 / 0.2 | coalSwamp+southForest+deepOcean ×9, coalSwamp+southForest+coldSea ×8 |
+| decent | sea | medium | 29 % | 0.3 | 2 / 3 | 13.5 | 22.1 | 43.1 (15) | — | 24.7 (24.9) | 1 (0) | 5.6 / 0.7 | coalSwamp+southForest ×8, coalSwamp ×7 |
+| decent | sea | hard | 42 % | 0.4 | 2.4 / 3 | 15.5 | 26.2 | 45.8 (18) | — | 24.7 (25) | 1.4 (0) | 5.2 / 0.4 | coalSwamp+southForest ×8, coalSwamp+southForest+deepOcean ×5 |
+| decent | micro | easy | 100 % | 2 | 3.1 / 2 | 8 | 10.8 | 31.3 | — | 28.7 (30) | 2.1 (0) | 8.9 / 0.2 | coalSwamp+southForest+upland3 ×16, coalSwamp+southForest+deepOcean ×3 |
+| decent | micro | medium | 46 % | 0.5 | 2.2 / 3 | 6 | 13 | 43.4 (18) | — | 24.8 (25.3) | 1.2 (0) | 5.8 / 0.2 | coalSwamp+southForest+deepOcean ×9, coalSwamp ×6 |
+| decent | micro | hard | 0 % | 0 | 1.1 / 3 | 8 | 15 | 47.7 (3) | — | 24.7 (25.1) | 0.1 (0) | 3.8 / 0 | coalSwamp ×21, coalSwamp+southForest ×3 |
+| decent | flora | easy | 100 % | 2 | 3 / 2 | 9 | 7 | 17.8 | — | 29.4 (30.4) | 2 (0) | 7.6 / 0 | coalSwamp+southForest+upland3 ×23, coalSwamp+southForest+upland3+coldSea ×1 |
+| decent | flora | medium | 75 % | 0.8 | 2.8 / 3 | 9.7 | 8 | 46.6 (18) | — | 25.3 (25.6) | 1.8 (0) | 6.5 / 0 | coalSwamp+coldSea+southForest ×12, coalSwamp+coldSea ×6 |
+| decent | flora | hard | 96 % | 1 | 3 / 3 | 9 | 12 | 41.8 | — | 25.3 (25.5) | 2.2 (0) | 4.9 / 0 | coalSwamp+southForest+coldSea ×16, coalSwamp+coldSea+upland3 ×5 |
+| lazy | arthropods | easy | 0 % | 0 | 0 / 2 | — | 10 | — | 8 | 30.2 (30.2) | 0 (0) | 1 / 0 | none ×24 |
+| lazy | arthropods | medium | 0 % | 0 | 0 / 3 | — | 11 | — | — | 27 (27) | 0 (0) | 0 / 0 | none ×24 |
+| lazy | arthropods | hard | 0 % | 0 | 0 / 3 | — | 15 | — | — | 26.9 (26.9) | 0 (0) | 0 / 0 | none ×24 |
+| lazy | sea | easy | 0 % | 0 | 0 / 2 | — | 13 | — | 8 | 29.8 (29.8) | 0 (0) | 1 / 0 | none ×24 |
+| lazy | sea | medium | 0 % | 0 | 0 / 3 | — | 13 | — | — | 27.2 (27.2) | 0 (0) | 0 / 0 | none ×24 |
+| lazy | sea | hard | 0 % | 0 | 0 / 3 | — | 14 | — | — | 27.4 (27.4) | 0 (0) | 0 / 0 | none ×24 |
+| lazy | micro | easy | 0 % | 0 | 0 / 2 | — | 11 | — | — | 30.4 (30.4) | 0 (0) | 1 / 0 | none ×24 |
+| lazy | micro | medium | 0 % | 0 | 0 / 3 | — | 13 | — | — | 27.3 (27.3) | 0 (0) | 0 / 0 | none ×24 |
+| lazy | micro | hard | 0 % | 0 | 0 / 3 | — | 15 | — | — | 27.1 (27.1) | 0 (0) | 0 / 0 | none ×24 |
+| lazy | flora | easy | 0 % | 0 | 0 / 2 | — | 7 | — | — | 30.4 (30.4) | 0 (0) | 0 / 0 | none ×24 |
+| lazy | flora | medium | 0 % | 0 | 0 / 3 | — | 10 | — | — | 28.2 (28.2) | 0 (0) | 0 / 0 | none ×24 |
+| lazy | flora | hard | 0 % | 0 | 0 / 3 | — | 13 | — | — | 28 (28) | 0 (0) | 0 / 0 | none ×24 |
+| passive | arthropods | easy | 0 % | 0 | 0 / 2 | — | — | — | — | 30.9 (30.9) | 0 (0) | 1 / 0 | none ×24 |
+| passive | arthropods | medium | 0 % | 0 | 0 / 3 | — | — | — | — | 28 (28) | 0 (0) | 0 / 0 | none ×24 |
+| passive | arthropods | hard | 0 % | 0 | 0 / 3 | — | — | — | — | 27.8 (27.8) | 0 (0) | 0 / 0 | none ×24 |
+| passive | sea | easy | 0 % | 0 | 0 / 2 | — | — | — | — | 30.2 (30.2) | 0 (0) | 1 / 0 | none ×24 |
+| passive | sea | medium | 0 % | 0 | 0 / 3 | — | — | — | — | 28 (28) | 0 (0) | 0 / 0 | none ×24 |
+| passive | sea | hard | 0 % | 0 | 0 / 3 | — | — | — | — | 27.9 (27.9) | 0 (0) | 0 / 0 | none ×24 |
+| passive | micro | easy | 0 % | 0 | 0 / 2 | — | — | — | — | 30.7 (30.7) | 0 (0) | 1 / 0 | none ×24 |
+| passive | micro | medium | 0 % | 0 | 0 / 3 | — | — | — | — | 28 (28) | 0 (0) | 0 / 0 | none ×24 |
+| passive | micro | hard | 0 % | 0 | 0 / 3 | — | — | — | — | 27.8 (27.8) | 0 (0) | 0 / 0 | none ×24 |
+| passive | flora | easy | 0 % | 0 | 0 / 2 | — | — | — | — | 31.1 (31.1) | 0 (0) | 0 / 0 | none ×24 |
+| passive | flora | medium | 0 % | 0 | 0 / 3 | — | — | — | — | 28.7 (28.7) | 0 (0) | 0 / 0 | none ×24 |
+| passive | flora | hard | 0 % | 0 | 0 / 3 | — | — | — | — | 28.5 (28.5) | 0 (0) | 0 / 0 | none ×24 |
+| swampy | arthropods | easy | 0 % | 0 | 0 / 2 | — | — | — | — | 29.1 (29.2) | 1 (0) | 2 / 0 | none ×24 |
+| swampy | arthropods | medium | 0 % | 0 | 0 / 3 | — | — | — | — | 26.1 (26.1) | 0 (0) | 1 / 0 | none ×24 |
+| swampy | arthropods | hard | 0 % | 0 | 0 / 3 | — | — | — | — | 25.7 (25.7) | 0 (0) | 0 / 0 | none ×24 |
+| swampy | sea | easy | 0 % | 0 | 0 / 2 | — | — | — | — | 30.2 (30.2) | 0 (0) | 1 / 0 | none ×24 |
+| swampy | sea | medium | 0 % | 0 | 0 / 3 | — | — | — | — | 28 (28) | 0 (0) | 1 / 0 | none ×24 |
+| swampy | sea | hard | 0 % | 0 | 0 / 3 | — | — | — | — | 27.9 (27.9) | 0 (0) | 0.8 / 0 | none ×24 |
+| swampy | micro | easy | 0 % | 0 | 0 / 2 | — | — | — | — | 29.1 (30.3) | 1 (0) | 2.5 / 0 | none ×24 |
+| swampy | micro | medium | 0 % | 0 | 0 / 3 | — | — | — | — | 26.3 (26.6) | 0.8 (0) | 1.8 / 0 | none ×24 |
+| swampy | micro | hard | 0 % | 0 | 0 / 3 | — | — | — | — | 26.2 (26.3) | 0 (0) | 1 / 0 | none ×24 |
+| swampy | flora | easy | 0 % | 0 | 0 / 2 | — | — | — | — | 31 (31.1) | 0 (0) | 1 / 0 | none ×24 |
+| swampy | flora | medium | 0 % | 0 | 0 / 3 | — | — | — | — | 28.7 (28.7) | 0 (0) | 1 / 0 | none ×24 |
+| swampy | flora | hard | 0 % | 0 | 0 / 3 | — | — | — | — | 28.5 (28.5) | 0 (0) | 0 / 0 | none ×24 |
+
+- Out of its range: good arthropods medium: win 54 % (the goal: 65 %–90 %)
+- Out of its range: good flora medium: win 63 % (the goal: 65 %–90 %)
+- Out of its range: decent flora medium: win 75 % (the goal: 20 %–50 %)
+
+<!-- bot ch3 end -->
+
+### Session 12g: the bot of chapter 3, and its first balance
+
+Where 12a–12e left chapter 3: the bot played it only through the chapter-2 blocks, and badly. It looked for the capital's "air" creatures with chapter 2's 🐾 (wrong for the dried swamp, 🐾 ☀, and wrong for Flora), had no Flora, used ids of chapter 2's map, lost the Upwelling to a hunter about day 11 and then starved of nitrogen, and never built a Peat Bog nor a Town Hall. Its quick table (6 seeds; good Medium / good Hard / decent Medium): Arthropods 50 / 0 / 0, Sea Dwellers 17 / 0 / 0, Microworld 33 / 0 / 0; good Sea Dwellers lost Easy.
+
+**The bot** (`tools/bot.js --ch 3`, blocks marked "chapter 3"; chapters 1 and 2 play as before), what spec/chapter3.md › 13 asks:
+
+- **Flora** is the fourth kingdom of the table. Rooted (immobile) stacks are hired into the capital's garrison, never into an army; its Nests' Sugar comes by itself.
+- **Pulse 1.** The capital's creatures "of the air" are those of 🐾 ☀ (the capital's conditions after pulse 1): the Nest of the first level that has one is the first building of the plan, and its variant is opened before any other (the egg or the seed first). `SETTLE_MIN` of them stay in the capital's garrison; the swamp's sites are settled only with them. A guard that dies at pulse 1 by itself (a swamp creature on a swamp tile: the fords, the swamp sites, the roach dwelling) is fought only when cheap; otherwise the Leader goes elsewhere and the guard is gone after day 29.
+- **The near goals** of chapter 3: the Peat (C, free, next to the capital), the Upwelling (N, P) and the coal blueprint (the Peat Bog); side goals the Swamp Mud, the Cold Upwelling and the Sea-lily Limestone for the water Leader, the Glossopteris Litter and the Weathered Rock for the land Leader. A goal that became the other realm at pulse 1, or has no way, is dropped (the water Leader waited for days at a dried guard before). Good fights a side goal only when cheap (it lost its army on sure-but-costly side fights).
+- **The Peat Bog** (13.3): built in the capital when a Nest 4–5 waits for O₂ (built, next in the plan, or opened by the Colony Centre, and its creature needs more O₂ than the air has) and C is spare (the next building's C + 90); while it waits the Exchange keeps its price (60 C) instead of trading it, and a working bog keeps a day of peat. Paused when C is short (the next building + a day of peat + 30), when no Nest waits, and from O₂ 28.5 % (never above the fire risk on purpose). Built in 9 of 48 Medium games of the Arthropods (day 16), 14 of the Sea Dwellers' (day 20); never for the Microworld and Flora, whose creatures need no O₂ above 21 %.
+- **Fire weeks** (13.4): a Leader in a marked patch steps out (unless it stands in a colony, a firebreak); no site in the patch is settled that week. No bot game on Medium or Hard reached a fire week (the top O₂ of a game: 24.5–27 % on Medium, 28.5 % at most).
+- **The town** (13.7, good): after pulse 1 took the capital's wet creatures, the first land settlement that lives on gets the Town Hall; the town builds the Nest of the land Leader's next settlers (levels 1–3) and hires them there; the land Leader refills there when that is nearer to its site. Built in 1–11 of 24 good games a row (most by the Microworld and Flora, on day 36–47): in most games the capital had no wet creatures left to lose at pulse 1.
+- **Profile `swampy`** (13.8): never leaves the swamp, never evolves; it settles the swamp's sites with its wet creatures. It loses every game on every difficulty (the run fails if it wins). What the game told it before pulse 1: the site card's line "In the great dying the Coal Swamp becomes 🐾 Land, ☀ Dry …" and the threat card's "At pulse 1 your capital in the Coal Swamp stands, but only its creatures that live in 🐾 ☀ stay: now 0" (mistakes-check › wetSwamp, noDryHome).
+
+**The data changed (old → new):**
+
+| What | Where | Old | New | Why |
+|---|---|---|---|---|
+| The Incubator | `CHAPTERS[3].prices` | 120 C (the building's own price) | 60 C, as chapter 2 | the second Leader hatched on day 14–17 and decent won no Medium game but Flora's; with 60 C decent wins 27–38 % |
+| Flora's guards of the Upland, the South and the Cold Sea | `nFor.flora` in `data/maps/ch3.js`: gUp1, gUp2, gSouth1, gSouth2, gCold1, gCold2 | varanops 12; 4 + 6; lystrosaurs 8; arthropleura 3; stethacanthus 6; 12 + 4 | 18; 5 + 9; 12; 4; 9; 13 + 4 | Flora (its Nests' Sugar, its second Leader on day 8) won 83–100 % of Medium and 67–100 % of Hard, good and decent alike |
+| The Deep guards for the Arthropods | `nFor.arthropods`: gDeep1, gDeep2 | stethacanthus 6; helicoprion 4 | 4; 3 | horseshoe crabs are the Arthropods' only water army: their water Leader settled nothing; decent won no Medium game |
+| The South, Cold Sea and Deep guards for the Sea Dwellers | `nFor.sea`: gSouth1, gCold1, gCold2, gDeep1, gDeep2 (its `alt`) | lystrosaurs 8; 6; 12 + 4; 6; 6 | 6; 4; 8 + 3; 4; 4 | the Sea Dwellers settle late (their land creature is of level 3): good won 50 % of Medium |
+
+Not changed, and why: **the days** (29 / 50, Easy 36 / 64): Easy is won 100 % by good and decent on every kingdom, and Hard is harder than Medium for each. **The O₂ rates**: with plants only O₂ reaches 23 % on day 17–21 and 25 % on day 24–32 (with a bog all game: 14–18 and 21–29) — the 12c goal "25 % by week 4" holds with a bog for every kingdom and without one for Flora; the bot's games end with 24.5–27 % on Medium, under the fire risk. **Hunters on Expert**: the spec's 3 (chapter3.md › 11) changes nothing: the list of `CHAPTERS[3].hunters` has at most 2 for a kingdom (a kingdom never hunts itself; the Meganeura does not hunt the Microworld; Flora has only the Edaphosaurus), so `hunterCount` was not added. **Unit prices** (`unitCosts`): no "hire everything" army was seen.
+
+**Flora's O₂ and the fire risk** (`economy-check --ch3`). With a Peat Bog kept all game Flora's air reaches 30 % on day 48. A fire is announced at a week's start with O₂ ≥ 30 % and burns at the next one: the last week start whose fire can burn before the end (day 50) is day 43, when Flora's air has 29.2 %. So no fire comes; economy-check now fails only on a week start with the risk early enough for its fire to burn, and prints Flora's day 48 as a line (no NOTE).
+
+**Tried** (good Medium / good Hard / decent Medium; 12 seeds unless said):
+
+| setup | Arthropods | Sea | Microworld | Flora |
+|---|---|---|---|---|
+| the 12g bot, 12a's data (6 seeds) | 83 / 17 / 0 | 50 / 0 / 0 | 67 / 50 / 0 | 83 / 67 / 83 |
+| + the Incubator 60 C and 3 hunters on Hard (6 seeds; the hunters change nothing) | 67 / 0 / 0 | 50 / 17 / 50 | 100 / 33 / 50 | 100 / 83 / 67 |
+| + Flora's guards × 1.3, the Arthropods' Deep 4 / 3, the Sea Dwellers' South 6 and Cold 5 | 100 / 17 / 50 | 50 / 17 / 33 | 92 / 33 / 33 | 92 / 58 / 83 |
+| + Flora's guards × 1.6, the Sea Dwellers' Cold and Deep lower | 100 / 17 / 50 | 50 / 8 / 42 | 92 / 33 / 33 | 58 / 17 / 67 |
+| chosen: Flora's guards about × 1.5, the bog's price kept from the Exchange (48 seeds) | 56 / 48 / 27 | 79 / 27 / 38 | 85 / 33 / 35 | 73 / 46 / 79 |
+
+(The bog rule touches only the Arthropods and the Sea Dwellers: the Microworld's and Flora's creatures need no O₂, so for them no Nest ever waits. Before it the Exchange traded every spare C, so the bog was never built.)
+
+**Where it landed** (48 seeds): good Medium 56 / 79 / 85 / 73 %, good Hard 48 / 27 / 33 / 46 %, decent Medium 27 / 38 / 35 / 79 % (Arthropods / Sea Dwellers / Microworld / Flora). Inside the goals: good Medium for the Sea Dwellers, the Microworld and Flora; good Hard for all four; decent Medium for the Arthropods, the Sea Dwellers and the Microworld; Easy won by good and decent on every kingdom; lazy, passive and swampy 0 %; Hard harder than Medium for every kingdom's good bot. The table above (`--ch 3 --md`, 24 seeds): good Medium 54 / 88 / 83 / 63 %, Hard 46 / 29 / 42 / 46 %; decent Medium 38 / 29 / 46 / 75 %, Hard 8 / 42 / 0 / 96 %; Easy 100 % for good and decent but good Flora's 96 % (one game of 24); lazy, passive and swampy 0 %. With 24 seeds a row moves by 10–15 points against the 48 seeds.
+
+**Still out, and why.**
+- **The good Arthropods on Medium (56 %, the goal 70–90 %).** On 12 seeds before the bog rule they won 100 % of Medium and 17 % of Hard; with it 56 % and 48 %. The bog's price kept from the Exchange (60 C, 15 N) slows their Nests on Medium; on Hard the same bog brings their level 4 creatures (O₂ 23–25 %) sooner. A narrower rule (keep the price only once Nest 4 is next in the plan) is the next session's first try; their South guards for the Arthropods are the data lever.
+- **decent Flora wins 79 % of Medium (48 seeds), more than good (73 %), and 96 % of Hard (24 seeds).** Flora's guards × 1.6 cut good to 58 / 17 % and left decent at 67 %: good waits for a sure battle with a margin (`sureCh2`) and decent does not, and Flora's army (rooted stacks, regrowth) loses little in the battles decent takes. As 11j's decent Microworld, it needs a lever that touches the plain plan and not the careful one (Flora's Nest growth in chapter 3), not the guards. Why decent Flora wins Hard more often than Medium was not read in this session's logs: it is the next balance session's first look, with decent Sea Dwellers (42 % on Hard, 29 % on Medium; 24 seeds).
+- **Hard for decent is not always harder than Medium** (Flora and the Sea Dwellers, above); for good it is, on every kingdom.
+- **good Flora lost one Easy game of 24** (96 %): the first such loss of the chapter; decent won all 24.
+- **The rates move by 20–40 points between 6, 12 and 48 seeds**: each seed is its own map (`shuffle`), and the first sites of a game decide it. Only the 48-seed row is a measure.
+- **The Town Hall and the fire weeks are rare in the bot's games** (the town only when wet creatures were in the capital at pulse 1; no fire week on Medium or Hard): they are checked by mistakes-check (fireColony, a fire forced on a settlement) and chapter-check, not by the table.
+
+**The mistakes of chapter 3** (`mistakes-check.js --ch 3`, the part "Mistakes of chapter 3" below; 6 seeds a cell, so a cell moves by 17–33 points). Every mistake is won on Easy by every kingdom; the one hard case is **noDryHome** (no 🐾 ☀ creatures at home before pulse 1): the capital then does not count at the end, the Arthropods win 33 % of Easy and 0 % of Medium, the Sea Dwellers and the Microworld 17–33 % of Medium. The game says it twice before pulse 1, on the threat card: "At pulse 1 your capital in the Coal Swamp stands, but only its creatures that live in 🐾 ☀ stay: now 0. At the end it needs 8 of them." **wetSwamp** (a settlement of wet creatures in the swamp, lost at pulse 1) costs little: the site card warns ("In the great dying the Coal Swamp becomes 🐾 Land, ☀ Dry …") and the settlers are a few of the starting army. **bogAteC** (the bog on day 6–7, never paused) costs the Sea Dwellers a game in 6 on Medium; the bog's card has no warning line, only the C it buries a day ("Tonight: buries 6 C …") and its Pause button; a warning when the stock's C falls below the next building's price is a possible UI step. **fireColony** costs a week of the settlement's plant Sugar ("no Sugar till day …") and changed no Medium result; the week's pop-up named the patch and the ways out. **noAcidCold** (the Cold Sea without ⚗): the settlement dies at the end, but it was the bot's spare biome; the site card names ⚗.
+
 <!-- mistakes -->
 
 ## Mistakes: can a child still win after them
@@ -547,3 +673,20 @@ Written by `node kingdoms-of-life/tools/mistakes-check.js --ch 2 --md` (6 seeds 
 | landLate: founds no land colony before day 35 (the land Leader waits at home) | 33 % (100 %) / 100 % | 83 % (100 %) / 100 % | 83 % (83 %) / 100 % | yes, a big loss on Medium | — | day 30 threat card: No colony on land yet: life stays in too few biomes. The land biomes that stay: Tidal Coast, First Forest, Dry Upland. · day 30 threat card: no warning |
 
 <!-- mistakes ch2 end -->
+
+<!-- mistakes ch3 -->
+
+## Mistakes of chapter 3: can a child still win after them
+
+Written by `node kingdoms-of-life/tools/mistakes-check.js --ch 3 --md` (6 seeds a cell): the good bot plays the chapter while the child's mistake is made each morning (or the bot is kept from what the child does not do). A cell is the win rate after the mistake on Medium (in brackets without it) / on Easy. Recoverable: no when not even Easy is won after it (a soft-lock); "a big loss" when Medium falls below half. "The game before it" is what the game said at the moment of the mistake (a refusal, a warning line), "after it" the advice line or the mentor's hint met later.
+
+| mistake | arthropods | sea | micro | flora | recoverable | the game before it | after it |
+|---|---|---|---|---|---|---|---|
+| none: no mistake: the good bot as it is | 50 % / 100 % | 83 % / 100 % | 100 % / 100 % | 33 % / 100 % |  | — | hint midCheck |
+| noDryHome: keeps no 🐾 ☀ creatures in the capital before pulse 1 (they all go with the land Leader) | 0 % (50 %) / 33 % | 17 % (83 %) / 83 % | 33 % (100 %) / 100 % | 50 % (33 %) / 100 % | yes, a big loss on Medium | day 15 threat card: At pulse 1 your capital in the Coal Swamp stands, but only its creatures that live in 🐾 ☀ stay: now 0. At the end it needs 8 of them. · day 25 threat card: At pulse 1 your capital in the Coal Swamp stands, but only its creatures that live in 🐾 ☀ stay: now 0. At the end it needs 8 of them. | hint midCheck |
+| wetSwamp: founds a settlement in the Coal Swamp with its wet creatures (they die in pulse 1) | 33 % (50 %) / 100 % | 83 % (83 %) / 100 % | 100 % (100 %) / 100 % | 67 % (33 %) / 100 % | yes | site card: In the great dying the Coal Swamp becomes 🐾 Land, ☀ Dry: only creatures that tolerate it will live on here. · site card: In the great dying the Coal Swamp becomes 🐾 Land, ☀ Dry: only creatures that tolerate it will live on here. / needs ◌ | settled day 3 · settled day 4 |
+| bogAteC: builds the Peat Bog as soon as it can and never pauses it (it eats the C) | 50 % (50 %) / 100 % | 67 % (83 %) / 100 % | 100 % (100 %) / 100 % | 50 % (33 %) / 100 % | yes | Peat Bog card: no warning | built day 7 · built day 6 |
+| fireColony: its first settlement in a swamp or forest is in a fire patch and no Leader keeps a firebreak (O₂ held at 30 % that week; Easy has no fires) | 50 % (50 %) / 100 % | 83 % (83 %) / 100 % | 100 % (100 %) / 100 % | 33 % (33 %) / 100 % | yes | fire week: 🔥 Fire week! The air has 30.5 % oxygen. In 7 days a patch of forest in the Southern Forest will burn: it is marked on the map. | its plants burnt: no Sugar till day 43 · its plants burnt: no Sugar till day 57 |
+| noAcidCold: founds a settlement in the Cold Sea with creatures without ⚗ Acid Resistance (it dies at the end) | 50 % (50 %) / 100 % | 67 % (83 %) / 100 % | 100 % (100 %) / 100 % | 67 % (33 %) / 100 % | yes | site card: In the great dying the Cold Sea becomes 💧 Water, ⚗ Acidic water: only creatures that tolerate it will live on here. / needs ❄ · site card: In the great dying the Cold Sea becomes 💧 Water, ⚗ Acidic water: only creatures that tolerate it will live on here. / needs ❄ / Needs 10 🍬 | settled day 3 · settled day 5 |
+
+<!-- mistakes ch3 end -->

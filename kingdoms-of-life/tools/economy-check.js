@@ -33,7 +33,10 @@
 // CO₂ bar by week, the day O₂ reaches 23, 25, 27 and 28 %, and the bog's choice in numbers (the C it buried, the O₂ it
 // gave, the Coal Seam it left at pulse 1), and fails when O₂ reaches 23 % after day O2_23_BY (22: by week 3) in either
 // run, 25 % after day O2_25_BY (29: by week 4) with the bog or after O2_25_LATE (35) without it, when the bog does not
-// raise O₂ by pulse 1, or when either run reaches FIRE_RISK_O2 (a player who buries little never sees a fire).
+// raise O₂ by pulse 1, or when either run could see a fire (a player who buries little never sees a fire): a week that
+// starts with O₂ at FIRE_RISK_O2 or more early enough for its fire to burn before the end (session 12g: a fire is
+// announced at a week's start and burns at the next one, so O₂ that reaches the risk after the last such week start —
+// Flora with a bog kept all game, day 48 of 50 — brings no fire; it is printed as a line, not a failure).
 // Run: node kingdoms-of-life/tools/economy-check.js [--lime] [--quiet] [--ch1 | --ch2 | --ch3]
 
 const load = require('./sim-load');
@@ -222,7 +225,7 @@ function playCh3(kingdom, bog) {
   return JSON.parse(ctx.run(`(() => {
     newGame({ kingdom: '${kingdom}', difficulty: 'medium', chapter: 3, seed: 1 });
     const cap = G.colonies[0], weeks = [], at = {}, week = { bog: 0 };
-    let o2Bog = 0, seam = 0, fires = 0;
+    let o2Bog = 0, seam = 0, fires = 0, warnDay = 0;
     const plan = ${JSON.stringify(bog ? CH3_PLAN_BOG : CH3_PLAN)};
     GameEvents.on('fire', () => { fires++; });
     for (let day = 1; day <= ${CH3_DAYS}; day++) {
@@ -237,9 +240,11 @@ function playCh3(kingdom, bog) {
       if (out.bog) { week.bog += out.bog.buried; o2Bog += out.bog.o2; }
       if (out.pulse && out.pulse.seams) seam = out.pulse.seams.reduce((a, x) => a + x.n, 0);
       for (const p of [23, 25, 27, 28, FIRE_RISK_O2]) if (!at[p] && G.o2 >= p) at[p] = G.day;
+      // (a week start with the fire risk whose fire would still burn before the end: G.catDay)
+      if (!warnDay && (G.day - 1) % DAYS_PER_WEEK === 0 && G.o2 >= FIRE_RISK_O2 && G.day + DAYS_PER_WEEK < G.catDay) warnDay = G.day;
       if ((G.day - 1) % DAYS_PER_WEEK === 0) { weeks.push({ week: weekOf(G.day - 1), o2: G.o2, co2: G.co2, bog: week.bog, b: Object.assign({}, cap.b) }); week.bog = 0; }
     }
-    return JSON.stringify({ weeks, at, buried: G.buried || 0, o2Bog, seam, fires, pulseDay: pulseDay(0) });
+    return JSON.stringify({ weeks, at, buried: G.buried || 0, o2Bog, seam, fires, warnDay, lastWarn: G.catDay - 1 - DAYS_PER_WEEK - ((G.catDay - 1 - DAYS_PER_WEEK - 1) % DAYS_PER_WEEK), pulseDay: pulseDay(0) });
   })()`));
 }
 FIRE_RISK_O2 = load().run('FIRE_RISK_O2');
@@ -251,12 +256,14 @@ if (!ONLY1 && !ONLY2) for (const k of CHAPTERS3_KINGDOMS()) {
   if (!QUIET) for (const [name, r] of [['plants', plain], ['bog', bog]]) console.log('  ' + name + ': ' + r.weeks.map((w) => 'w' + w.week + ' O2 ' + w.o2.toFixed(2) + (w.bog ? ' (buried ' + w.bog + ')' : '') + ' CO2 ×' + w.co2.toFixed(2)).join(' · '));
   for (const [name, r] of [['plants only', plain], ['with a Peat Bog', bog]]) {
     if (!r.at[23] || r.at[23] > O2_23_BY) { console.log('FAIL chapter 3 ' + k + ' (' + name + '): O₂ 23 % on day ' + (r.at[23] || 'never') + ', wanted by day ' + O2_23_BY); failed = true; }
-    // Flora's plants push O₂ faster than the other kingdoms (merge of 12b and 12c): a bog kept all game reaches the fire
-    // risk after pulse 1. A NOTE until session 12g tunes the O₂ rates; before pulse 1 it stays a failure.
-    if (r.at[FIRE_RISK_O2] || r.fires) {
-      const late = k === 'flora' && r.at[FIRE_RISK_O2] > r.pulseDay;
-      console.log((late ? 'NOTE' : 'FAIL') + ' chapter 3 ' + k + ' (' + name + '): O₂ reached the fire risk ' + FIRE_RISK_O2 + ' % on day ' + r.at[FIRE_RISK_O2] + (late ? ' (after pulse 1; for 12g)' : ''));
-      if (!late) failed = true;
+    // (session 12g: Flora's Nests make Sugar, so its plants push O₂ faster than the other kingdoms: with a bog kept all
+    // game O₂ reaches the fire risk on day 48, after the last week start whose fire could burn before the end — no fire
+    // comes. Only a fire week that can burn is a failure)
+    if (r.warnDay || r.fires) {
+      console.log('FAIL chapter 3 ' + k + ' (' + name + '): O₂ ' + FIRE_RISK_O2 + ' % at the start of the week of day ' + (r.warnDay || '-') + ': a fire week' + (r.fires ? ' (' + r.fires + ' fires)' : ''));
+      failed = true;
+    } else if (r.at[FIRE_RISK_O2]) {
+      console.log('  ' + k + ' (' + name + '): O₂ reaches the fire risk ' + FIRE_RISK_O2 + ' % on day ' + r.at[FIRE_RISK_O2] + ', after the last week start whose fire could burn before the end (day ' + r.lastWarn + '): no fire');
     }
     for (const w of r.weeks) if (w.o2 < 5 || w.o2 > 35) { console.log('FAIL O2 out of range'); failed = true; }
   }

@@ -102,6 +102,10 @@ const MAP_CH3 = {
     { id: 'hum1', t: 'humus', C: 12, N: 4, x: 16, y: 4 },
     { id: 'hum2', t: 'humus', C: 15, N: 5, x: 23, y: 21 }
   ],
+  // session 12g (docs/balance.md › Session 12g): `nFor` per kingdom (sim/state.js stackN) — Flora's guards of the
+  // Upland, the South and the Cold Sea are bigger (its Nests' Sugar and early second Leader won 83–100 % of Medium for
+  // good and decent alike); the Deep guards smaller for the Arthropods (horseshoe crabs: decent won no Medium game), the
+  // South and the Cold Sea smaller for the Sea Dwellers
   neutrals: [
     // near: weaker than the starting army
     { id: 'gCoal', x: 18, y: 16, army: [{ u: 'archimylacris', n: 10 }], alt: [{ u: 'diplocaulus', n: 8 }], guards: 'bpCoal' },
@@ -119,21 +123,21 @@ const MAP_CH3 = {
     { id: 'gLimeBp', x: 10, y: 15, army: [{ u: 'orthacanthus', n: 5 }], guards: 'bpLime' },
     { id: 'gShelf', x: 11, y: 3, army: [{ u: 'akmonistion', n: 10 }], alt: [{ u: 'phillipsia', n: 12 }], guards: 'siteShelf' },
     { id: 'gColdUp', x: 7, y: 21, army: [{ u: 'orthacanthus', n: 6 }], guards: 'srcColdUp' },
-    { id: 'gCold2', x: 10, y: 20, army: [{ u: 'fusulinid', n: 12 }, { u: 'stethacanthus', n: 4 }], guards: 'siteCold2' },
-    { id: 'gSouth1', x: 16, y: 22, army: [{ u: 'glossopteris', n: 2 }, { u: 'lystrosaurus', n: 8 }], guards: 'siteSouth1' },
+    { id: 'gCold2', x: 10, y: 20, army: [{ u: 'fusulinid', n: 12, nFor: { flora: 13, sea: 8 } }, { u: 'stethacanthus', n: 4, nFor: { sea: 3 } }], guards: 'siteCold2' },
+    { id: 'gSouth1', x: 16, y: 22, army: [{ u: 'glossopteris', n: 2 }, { u: 'lystrosaurus', n: 8, nFor: { flora: 12, sea: 6 } }], guards: 'siteSouth1' },
     { id: 'gLitter', x: 21, y: 21, army: [{ u: 'lystrosaurus', n: 10 }], guards: 'srcLitter' },
     // far: strong
-    { id: 'gDeep1', x: 4, y: 4, army: [{ u: 'stethacanthus', n: 6 }], guards: 'siteDeep1' },
+    { id: 'gDeep1', x: 4, y: 4, army: [{ u: 'stethacanthus', n: 6, nFor: { arthropods: 4, sea: 4 } }], guards: 'siteDeep1' },
     { id: 'gPhos', x: 3, y: 10, army: [{ u: 'edestus', n: 5 }], alt: [{ u: 'orthacanthus', n: 8 }], guards: 'srcPhos' },
-    { id: 'gDeep2', x: 3, y: 16, army: [{ u: 'helicoprion', n: 4 }], alt: [{ u: 'stethacanthus', n: 6 }], guards: 'siteDeep2' },
-    { id: 'gCold1', x: 4, y: 22, army: [{ u: 'stethacanthus', n: 6 }], guards: 'siteCold1' },
+    { id: 'gDeep2', x: 3, y: 16, army: [{ u: 'helicoprion', n: 4, nFor: { arthropods: 3 } }], alt: [{ u: 'stethacanthus', n: 6, nFor: { sea: 4 } }], guards: 'siteDeep2' },
+    { id: 'gCold1', x: 4, y: 22, army: [{ u: 'stethacanthus', n: 6, nFor: { flora: 9, sea: 4 } }], guards: 'siteCold1' },
     { id: 'gFord3', x: 33, y: 7, army: [{ u: 'varanops', n: 8 }] },
     { id: 'gStarch', x: 32, y: 4, army: [{ u: 'varanops', n: 8 }], guards: 'bpStarch' },
     { id: 'gRock', x: 34, y: 10, army: [{ u: 'dimetrodon', n: 4 }], alt: [{ u: 'varanops', n: 10 }], guards: 'srcRock' },
-    { id: 'gUp1', x: 37, y: 4, army: [{ u: 'varanops', n: 12 }], guards: 'siteUp1' },
-    { id: 'gUp2', x: 36, y: 22, army: [{ u: 'dimetrodon', n: 4 }, { u: 'varanops', n: 6 }], alt: [{ u: 'varanops', n: 14 }], guards: 'siteUp2' },
+    { id: 'gUp1', x: 37, y: 4, army: [{ u: 'varanops', n: 12, nFor: { flora: 18 } }], guards: 'siteUp1' },
+    { id: 'gUp2', x: 36, y: 22, army: [{ u: 'dimetrodon', n: 4, nFor: { flora: 5 } }, { u: 'varanops', n: 6, nFor: { flora: 9 } }], alt: [{ u: 'varanops', n: 14 }], guards: 'siteUp2' },
     { id: 'gUric', x: 35, y: 19, army: [{ u: 'pulmonoscorpius', n: 3 }], alt: [{ u: 'varanops', n: 10 }], guards: 'bpUric' },
-    { id: 'gSouth2', x: 28, y: 23, army: [{ u: 'arthropleura', n: 3 }], alt: [{ u: 'lystrosaurus', n: 12 }], guards: 'siteSouth2' },
+    { id: 'gSouth2', x: 28, y: 23, army: [{ u: 'arthropleura', n: 3, nFor: { flora: 4 } }], alt: [{ u: 'lystrosaurus', n: 12 }], guards: 'siteSouth2' },
     { id: 'gPinene', x: 25, y: 24, army: [{ u: 'lepidodendron', n: 2 }, { u: 'medullosa', n: 6 }], alt: [{ u: 'glossopteris', n: 4 }, { u: 'lystrosaurus', n: 8 }], guards: 'bpPinene' },
     // the Master of the Era in its Lair in the Dry Upland: its biome does not die, so it can be fought to the last day
     { id: 'boss', x: 35, y: 14, army: [{ u: 'greatInostrancevia', n: 1 }], guards: 'lair', boss: true }
