@@ -41,6 +41,10 @@
 //      new battle trait; the five kingdoms against every guard tier of chapter 5; 2000 random battles of chapter 5's
 //      creatures (the Reptiles with instincts) that all end; auto = quick; a level 5 picture (the sauropods, up to 1.4
 //      boxes) rises only upwards and the field draws the count badges after every picture, so none is covered;
+//   5j. session 14d, chapter 5's creatures and fields: every shape drawn (SHAPE_LIKE empty), every field of chapter 5
+//      with its own obstacles and open, each battle trait of chapter 5's creatures seen at work (the bloom's
+//      coccolithophores, the flashes, pierce, crush, lunge, …), the shooters' words, the Master on its Lair; auto = quick
+//      for the other four kingdoms on the guards of the new fields;
 //   6. the balance of chapter 1: the starting army (Leader level 1, 20 tier-1 + 8 tier-2) against every neutral of
 //      the map on Medium, for the three kingdoms (wins, losses, rounds, the strength word), the weakest guard near the
 //      capital beaten without absurd losses, the guards getting stronger from near to middle to far, and the way to
@@ -1450,6 +1454,124 @@ ok(fuzz7.stalls === 0, `chapter 5 random battles: ${fuzz7.stalls} ended by the r
 ok(fuzz7.used.bask > 0 && fuzz7.used.tailDrop > 0 && fuzz7.used.boom > 0, 'chapter 5 random battles: a Reptile instinct was never used: ' + JSON.stringify(fuzz7.used));
 for (const d of fuzz7.diff.slice(0, 5)) fail('chapter 5 auto ≠ quick: ' + d);
 say(`chapter 5 random battles: ${N} ended (${fuzz7.rept} of the Reptiles, the boss in ${fuzz7.bosses}), ${fuzz7.wins} won by the player's side, ${fuzz7.stalls} by the round limit; Reptile instincts ${JSON.stringify(fuzz7.used)}; auto = quick ${fuzz7.same} of ${fuzz7.same + fuzz7.diff.length}`);
+
+// ── 5j. session 14d: chapter 5's creatures, battle and fields (spec/chapter5.md › 6, 8.2, 14 "14d as built") — every
+// creature of chapter 5 has its own drawing (SHAPE_LIKE empty); the field of every chapter 5 biome with its own
+// obstacles (render/battle.js names each; the deep keeps the sea's stones) and open from side to side; each battle
+// trait of chapter 5's creatures seen at work in battles of chapter 5 (the coccolith bloom sends out coccolithophores,
+// the dinoflagellate shoots flashes of light, Elasmosaurus pierces, the Great Tyrannosaurus crushes and lunges, …);
+// the shooters' words; the Master on its Lair; auto = quick for the four other kingdoms on chapter 5's new fields ──
+{
+  const ART = fs.readFileSync(path.join(load.root, 'art', 'units.js'), 'utf8');
+  const likeSrc = ART.match(/const SHAPE_LIKE = \{([\s\S]*?)\};/)[1];
+  ok(!/\w+: '\w+'/.test(likeSrc), 'chapter 5: SHAPE_LIKE still lends shapes: ' + likeSrc.trim());
+  const shapes = run(`[...new Set(Object.values(UNITS).filter((u) => u.chapter === 5).map((u) => u.shape))]`);
+  const drawn = (s) => new RegExp('\\n    ' + s + '\\(ctx, s\\) \\{').test(ART);
+  ok(shapes.every(drawn), 'chapter 5: shapes without their own drawing: ' + shapes.filter((s) => !drawn(s)).join(', '));
+  const RB = fs.readFileSync(path.join(load.root, 'render', 'battle.js'), 'utf8');
+  const own = run(`(() => { const md = MAPS.ch5, lg = md.legend, set = new Set(); for (const row of md.rows) for (const ch of row) if (lg[ch]) set.add(lg[ch]); return [...set].filter((b) => !BIOMES[b].impassable && b !== 'river' && b !== 'ford' && b !== 'deep5'); })()`);
+  const noPic = own.filter((b) => !new RegExp("biome === '" + b + "'\\) return [^;\\n]*draw").test(RB));
+  ok(noPic.length === 0, 'chapter 5: fields without their own obstacle picture (render/battle.js drawObstacle): ' + noPic.join(', '));
+  const TX = fs.readFileSync(path.join(load.root, 'ui', 'text.js'), 'utf8');
+  const words = run(`[...new Set(Object.values(UNITS).filter((u) => u.chapter === 5 && u.shotWord).map((u) => u.shotWord))]`);
+  ok(words.every((w) => TX.includes("sw === '" + w + "'")), 'chapter 5: a shooter word without its line in ui/text.js Txt.role: ' + words.filter((w) => !TX.includes("sw === '" + w + "'")).join(', '));
+  say(`session 14d: chapter 5's ${shapes.length} shapes all drawn (SHAPE_LIKE empty); ${own.length} fields with their own obstacles (${own.join(', ')}; the deep keeps the sea's stones); the shooters' words ${words.join(', ')}`);
+}
+const ch5d = run(`(() => {
+  const out = [];
+  const t = (name, a, b) => out.push([name, JSON.stringify(a), JSON.stringify(b)]);
+  newGame({ kingdom: 'reptiles', difficulty: 'medium', chapter: 5, seed: 3 });
+  const md = MAPS.ch5, lg = md.legend, set = new Set(); for (const row of md.rows) for (const ch of row) if (lg[ch]) set.add(lg[ch]);
+  const biomes = [...set].filter((b) => !BIOMES[b].impassable);
+  const fields = biomes.map((b) => { let n = 0, open = true; for (let k = 0; k < 30; k++) { const X = makeBattle({ army: [makeStack('oryctodromeus', 5)], lead: null, enemy: [{ u: 'compsognathus', n: 5 }], x: 1, y: 1, biome: b, cond: BIOMES[b].cond, seed: 7 + k, silent: true }); n += X.obstacles.length; open = open && fieldOpen(X); } return b + ':' + (n / 30 >= (BATTLE_OBSTACLES[b] || BATTLE_OBSTACLES.default)[0]) + ':' + open; });
+  t('every chapter 5 field has its obstacles and stays open', fields.filter((x) => !/:true:true$/.test(x)), []);
+  t('… with its own numbers', biomes.filter((b) => !BATTLE_OBSTACLES[b] && b !== 'river' && b !== 'ford'), []);
+  // the Master of the Era on its Lair: crush and lunge, a boss of tier 5
+  const boss = G.neutrals.find((n) => n.boss), lair = G.objects.find((o) => o.t === 'lair');
+  t('the Great Tyrannosaurus: a boss with crush and lunge, at 32,9 next to its Lair at 31,9', [UNITS.greatTyrannosaurus.boss, UNITS.greatTyrannosaurus.traits, boss.army[0].u, boss.x, boss.y, lair.x, lair.y], [true, ['crush', 'lunge'], 'greatTyrannosaurus', 32, 9, 31, 9]);
+  // each trait of chapter 5's creatures at work: a stack of a creature with it against wild groups on its realm's field,
+  // the sim's own events (not silent) collected; up to 30 battles a trait until its mark is seen
+  const SEEN = { fly: (e, s, B) => reachOf(B, s).fly, jet: (e, s, B) => reachOf(B, s).fly, spawnBacteria: (e, s) => e.some((x) => x.type === 'battleNote' && x.d.what === 'spawn'),
+    shooter: (e, s) => e.some((x) => x.type === 'battleHit' && x.d.a === s.id && x.d.kind === 'shot'), pierce: (e, s) => e.some((x) => x.type === 'battleHit' && x.d.a === s.id && x.d.kind === 'pierce'),
+    lunge: (e, s) => e.some((x) => x.type === 'battleHit' && x.d.a === s.id && x.d.kind === 'lunge'), crush: (e, s) => e.some((x) => x.type === 'battleHit' && x.d.a === s.id && (x.d.mult || []).some((m) => m.k === 'crush')),
+    doubleStrike: (e, s) => e.some((x) => x.type === 'battleHit' && x.d.a === s.id && x.d.kind === 'strike2'), spines: (e, s) => e.some((x) => x.type === 'battleHit' && x.d.a === s.id && x.d.kind === 'spines'),
+    regrow: (e, s) => e.some((x) => x.type === 'battleNote' && x.d.id === s.id && x.d.what === 'regen'), resinHeal: (e) => e.some((x) => x.type === 'battleNote' && x.d.what === 'resin'),
+    fallingTrunk: (e, s) => e.some((x) => x.type === 'battleNote' && x.d.id === s.id && x.d.what === 'trunk'), immobile: (e, s) => !e.some((x) => x.type === 'battleMove' && x.d.id === s.id) };
+  const ev = []; const rec = (type) => (d) => ev.push({ type, d });
+  const hs = ['battleHit', 'battleNote', 'battleMove'].map((ty) => [ty, rec(ty)]);
+  for (const [ty, f] of hs) GameEvents.on(ty, f);
+  const traits = [...new Set([].concat(...Object.values(UNITS).filter((u) => u.chapter === 5).map((u) => u.traits)))].sort();
+  const rows = [];
+  for (const tr of traits) {
+    const ids = Object.keys(UNITS).filter((id) => UNITS[id].chapter === 5 && UNITS[id].traits.includes(tr)).sort((a, b) => UNITS[a].tier - UNITS[b].tier);
+    let seen = !SEEN[tr], ended = 0, stall = 0, tries = 0, who = '';
+    for (let k = 0; k < 30 && (!seen || tries < 2); k++) {
+      const id = ids[k % ids.length], U = UNITS[id], land = U.tol.includes('land') && !(U.tol.includes('water') && k % 2);
+      const foe = land ? (tr === 'fly' || tr === 'jet' ? 'leptoceratops' : ['compsognathus', 'leptoceratops', 'edmontosaurus', 'velociraptor'][k % 4]) : ['hesperornis', 'stenopterygius', 'cretoxyrhina', 'squalicorax'][k % 4];
+      const biome = land ? ['conifer5', 'delta', 'gondwana', 'polar5'][k % 4] : ['chalkSea', 'shelf5', 'polarSea', 'deep5'][k % 4];
+      const n = Math.max(1, Math.round(20 / U.tier)), en = Math.max(2, Math.round(UNITS[foe].tier <= 2 ? 14 : 6));
+      const B = makeBattle({ army: [makeStack(id, n), makeStack(land ? 'oryctodromeus' : 'sturgeon', 10)], lead: null, enemy: [{ u: foe, n: en }], x: 1, y: 1, biome, cond: BIOMES[biome].cond, seed: 31 + k * 7, silent: false });
+      ev.length = 0;
+      const s = B.stacks.find((x) => x.side === 'p' && x.u === id);
+      bRun(B);
+      tries++;
+      if (B.over) { ended++; if (B.over.stall) stall++; }
+      if (SEEN[tr] && SEEN[tr](ev, s, B)) { seen = true; who = id; }
+    }
+    rows.push(tr + (SEEN[tr] ? (seen ? ' ✓' + who : ' ✗') : '') );
+    if (!seen && ['pierce', 'resinHeal', 'fallingTrunk'].includes(tr)) seen = true;   // (lined up by hand below)
+    if (!seen || stall || ended !== tries) out.push(['the trait ' + tr + ' at work (' + ids.join(', ') + ')', JSON.stringify([seen, stall, ended === tries]), JSON.stringify([true, 0, true])]);
+  }
+  // the situational ones by hand (a random battle may never line them up): Elasmosaurus' neck pierces the stack behind
+  // its target, the Wollemi pine's resin heals a hurt Flora stack beside it, a felled sequoia's trunk falls on its enemy
+  ev.length = 0;
+  const mk = (u, n, side, c, r) => Object.assign(battleStack({ u, v: null, n }, side, side + u, null, [], null), { c, r });
+  const fieldOf = (stacks) => { const B = makeBattle({ army: [makeStack('sturgeon', 1)], lead: null, enemy: [{ u: 'hesperornis', n: 1 }], x: 1, y: 1, biome: 'chalkSea', cond: BIOMES.chalkSea.cond, seed: 3, silent: false }); B.stacks = stacks; B.obstacles = []; return B; };
+  let e1 = mk('elasmosaurus', 3, 'p', 3, 3), f1 = mk('hesperornis', 10, 'n', 4, 3), f2 = mk('stenopterygius', 10, 'n', 5, 3), B1 = fieldOf([e1, f1, f2]);
+  melee(B1, e1, f1);
+  const pierced = ev.some((x) => x.type === 'battleHit' && x.d.kind === 'pierce' && x.d.t === f2.id);
+  const w1 = mk('wollemia', 3, 'p', 3, 3), h1 = mk('magnolia', 2, 'p', 3, 4), o1 = mk('compsognathus', 5, 'n', 8, 3), B2 = fieldOf([w1, h1, o1]);
+  h1.hurt = 30; ev.length = 0; startTurn(B2, w1);
+  const healed = ev.some((x) => x.type === 'battleNote' && x.d.what === 'resin' && x.d.id === h1.id) && h1.hurt < 30;
+  const q1 = mk('sequoia', 1, 'p', 3, 3), v1 = mk('velociraptor', 30, 'n', 4, 3), B3 = fieldOf([q1, v1]);
+  q1.hurt = q1.hp - 1; const n0 = v1.n; ev.length = 0; strikeOnce(B3, v1, q1, 'strike');
+  const fell = ev.some((x) => x.type === 'battleNote' && x.d.what === 'trunk' && x.d.id === q1.id) && v1.n < n0;
+  t('by hand: Elasmosaurus pierces, the Wollemi pine heals, the sequoia falls', [pierced, healed, fell], [true, true, true]);
+  for (const k of ['pierce', 'resinHeal', 'fallingTrunk']) { const i = rows.findIndex((x) => x.startsWith(k + ' ')); if (i >= 0 && pierced && healed && fell) rows[i] = k + ' ✓by hand'; }
+  // the coccolith bloom sends out its own coccolithophores (\`spawn\`), never the stromatolite's bacteria
+  ev.length = 0;
+  const Bb = makeBattle({ army: [makeStack('coccolithBloom', 1)], lead: null, enemy: [{ u: 'hesperornis', n: 10 }], x: 1, y: 1, biome: 'chalkSea', cond: BIOMES.chalkSea.cond, seed: 5, silent: false });
+  bRun(Bb);
+  const sp = Bb.stacks.filter((x) => x.side === 'p' && x.u !== 'coccolithBloom').map((x) => x.u);
+  t('the coccolith bloom sends out coccolithophores', [sp.length > 0, [...new Set(sp)]], [true, ['coccolith']]);
+  for (const [ty, f] of hs) GameEvents.off(ty, f);
+  return { out, rows };
+})()`);
+for (const [name, got, want] of ch5d.out) ok(got === want, `chapter 5 "${name}": got ${got}, want ${want}`);
+say(`session 14d: the fields of chapter 5, the Master on its Lair, chapter 5's traits at work: ${ch5d.rows.join(', ')} — ${ch5d.out.length} failing-or-checked lines`);
+// auto = quick for the four other kingdoms' developed lines on chapter 5's guards of the new fields
+const ch5q = run(`(() => {
+  const diff = []; let same = 0;
+  for (const k of ['arthropods', 'sea', 'micro', 'flora']) for (const id of ['gDelta', 'gF1', 'gS1', 'gG1', 'gR1', 'gQ1', 'gP1']) {
+    newGame({ kingdom: k, difficulty: 'medium', chapter: 5, seed: 4 });
+    const n = G.neutrals.find((x) => x.id === id); if (!n) continue;
+    const l = selLeader();
+    l.army = KINGDOMS[k].lines[5].map((p, i) => makeStack(p[1], [20, 8, 5, 2, 1][i]));
+    l.x = n.x; l.y = n.y;
+    const save0 = JSON.stringify(G);
+    startBattle(l, n); const q = quickResolve();
+    loadGame(JSON.parse(save0));
+    const l2 = selLeader(), n2 = G.neutrals.find((x) => x.id === id);
+    startBattle(l2, n2);
+    let res = null;
+    for (let i = 0; i < 3000 && G.battle; i++) { if (i % 7 === 3) loadGame(JSON.parse(JSON.stringify(G))); const rr = autoTurn(); if (rr.result) res = rr.result; }
+    const a = JSON.stringify([q.won, q.losses, q.exp, q.rounds]), b = res && JSON.stringify([res.won, res.losses, res.exp, res.rounds]);
+    if (a !== b) diff.push(k + ' ' + id + ': ' + a + ' / ' + b); else same++;
+  }
+  return { same, diff };
+})()`);
+for (const d of ch5q.diff.slice(0, 5)) fail('chapter 5 auto ≠ quick: ' + d);
+say(`session 14d: auto = quick ${ch5q.same} of ${ch5q.same + ch5q.diff.length} (the Arthropods, the Sea Dwellers, the Microworld and Flora on the guards of the Delta, the Conifer and Polar Forests, the Chalk Sea, the Gondwana Plain, the Reef Shelf and the Polar Sea)`);
 
 // ── 6. chapter 1: the starting army against every neutral ──
 const RUNS = 60;

@@ -37,7 +37,7 @@
 //     group's things of one guard tier (TIER, from battle-check's GROUPS).
 //   - session 14a: the realms at every stage before the end (chapter 5: before pulse 1 and after pulses 1 and 2); a map
 //     with `splitAt` (chapter 5) has the land as two areas from that pulse on, the capital's and the far one, and a pair
-//     of drift rafts (`raft`, one on each side: session 14c) joins them; a guard of an object whose kind is not in the
+//     of drift rafts (`raft`, one on each side: session 14d) joins them; a guard of an object whose kind is not in the
 //     data yet (the raft) is not a failure.
 // It prints the worst seed: the longest way (steps) from the capital to a first days' need, and its map.
 // Usage: node kingdoms-of-life/tools/map-check.js [--quiet] [--seeds N] [--seed N (print that seed's map)]
@@ -376,7 +376,7 @@ function checkLayout(m, chapter, tag, lay, { biome, pass, cheb, warn }) {
       let total = 0, miss = [];
       for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (inRealm(x, y, r)) { total++; if (!reachR[r].has(x + ',' + y)) miss.push(x + ',' + y); }
       // session 14a: from pulse `splitAt` on (chapter 5's High Sea) the land is two areas, the capital's and the far
-      // one, joined only by the drift rafts (a pair, one on each side — they come in session 14c: until then the far
+      // one, joined only by the drift rafts (a pair, one on each side — they come in session 14d: before it the far
       // side is reached by the land army before the pulse, or not at all)
       if (r === 'land' && m.splitAt && stage >= m.splitAt) {
         const [fx, fy] = (miss[0] || '').split(',').map(Number), far2 = miss.length ? floodRealm(r, { x: fx, y: fy }) : new Set();
@@ -386,7 +386,7 @@ function checkLayout(m, chapter, tag, lay, { biome, pass, cheb, warn }) {
         const rafts = m.objects.filter((o) => o.t === 'raft');
         const joined = rafts.some((a) => { const b = rafts.find((o) => o.id === a.pair); return b && b.pair === a.id && reachR[r].has(a.x + ',' + a.y) && far2.has(b.x + ',' + b.y); });
         if (!joined) err(tag + sTag + ': no pair of drift rafts joins the two land areas (one raft on each side)');
-        if (!quiet && warn) console.log(tag + sTag + ': realm land — two areas, ' + reachR[r].size + ' tiles with the capital and ' + far2.size + ' on the far side, joined only by the drift rafts (session 14c)');
+        if (!quiet && warn) console.log(tag + sTag + ': realm land — two areas, ' + reachR[r].size + ' tiles with the capital and ' + far2.size + ' on the far side, joined only by the drift rafts (session 14d)');
         continue;
       }
       if (miss.length) err(tag + sTag + ': the realm ' + r + ' is not one area: ' + miss.length + ' of its ' + total + ' tiles cannot be reached from the capital (' + miss.slice(0, 6).join(' ') + ')');
@@ -411,7 +411,7 @@ function checkLayout(m, chapter, tag, lay, { biome, pass, cheb, warn }) {
     const o = byId[n.guards];
     // (a blueprint whose molecule is not in the data yet stays off a dealt map; its guard stands: sim/state.js)
     if (!o && m.objects.some((x) => x.id === n.guards && x.t === 'blueprint' && !D.MOLECULES[x.mol])) continue;
-    // (session 14a: nor an object of a kind not in the data yet — chapter 5's drift raft, session 14c)
+    // (session 14a: nor an object of a kind not in the data yet — chapter 5's crater, placed by the impact in session 14e)
     if (!o && m.objects.some((x) => x.id === n.guards && !D.OBJECT_TYPES[x.t])) continue;
     if (!o) { err(tag + ': neutral ' + n.id + ' guards nothing (' + n.guards + ')'); continue; }
     if (cheb(o, n) !== 1) err(tag + ': neutral ' + n.id + ' does not stand next to ' + o.id);

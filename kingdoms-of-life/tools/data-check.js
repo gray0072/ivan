@@ -35,7 +35,7 @@
 //     with 🌑 (chapter 5) every link D creature of its lines and map has it, a level 3–5 animal of a line only as
 //     deadEater, nest or waits, every kingdom has a 🌑 form at level 1 or 2; a developed form may drop 🌑 in a chapter
 //     without it; chapter 5's reach table also asks three biomes of the home side (`homeSide`) per kingdom; chapter
-//     5's shapes may borrow again (SHAPE_LIKE) until 14b / 14d;
+//     5's shapes may borrow again (SHAPE_LIKE) until 14b / 14d; session 14d: all drawn, a borrowed shape fails again;
 //   - every text of the data tables shown through tr(), and every refusal and way out written in sim/ (refuse('…'),
 //     why: '…', the directions), has an entry in data/lang-ru.js (--list prints the missing ones as lines to paste).
 // Usage: node kingdoms-of-life/tools/data-check.js [--list]   — exits 1 on any failure.
@@ -187,8 +187,9 @@ for (const [id, u] of Object.entries(D.UNITS)) {
   if (u.shape && !ART_SHAPES.has(u.shape) && !ART_SHAPES.has(SHAPE_LIKE[u.shape])) err(id + ': its shape "' + u.shape + '" has no drawing in art/units.js');
   if (u.shape && !ART_SHAPES.has(u.shape) && SHAPE_LIKE[u.shape]) borrowed.add(u.shape);
   // session 13d: chapter 4's shapes are all drawn, so a borrowed shape is a failure again (as after 12d). Session 14a:
-  // chapter 5's creatures borrow until 14b / 14d draw them (an earlier chapter's borrowed shape still fails)
-  if (u.shape && !ART_SHAPES.has(u.shape) && SHAPE_LIKE[u.shape] && !(u.chapter >= 5)) err(id + ': its shape "' + u.shape + '" borrows "' + SHAPE_LIKE[u.shape] + '" (art/units.js SHAPE_LIKE): draw it');
+  // chapter 5's creatures borrowed until 14b / 14d drew them; session 14d: every shape is drawn again (SHAPE_LIKE is
+  // empty), so a borrowed shape of any chapter fails (a later chapter that borrows again lets its own chapter through here)
+  if (u.shape && !ART_SHAPES.has(u.shape) && SHAPE_LIKE[u.shape]) err(id + ': its shape "' + u.shape + '" borrows "' + SHAPE_LIKE[u.shape] + '" (art/units.js SHAPE_LIKE): draw it');
   for (const f of FIELDS) if (u[f] === undefined) err(id + ': no ' + f);
   if (u.kingdom !== 'wild' && !D.KINGDOMS[u.kingdom]) err(id + ': unknown kingdom ' + u.kingdom);
   for (const c of u.tol || []) if (!D.CONDITIONS[c]) err(id + ': tolerates unknown ' + c);

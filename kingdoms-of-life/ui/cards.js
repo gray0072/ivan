@@ -113,6 +113,18 @@ const Cards = (() => {
     } else if (obj.t === 'whirlpool') {
       const pr = objectById(obj.pair);
       body += line(tr('Throws a Leader out in the {b}.', { b: Txt.biome(biomeAt(pr.x, pr.y)) }));
+    } else if (obj.t === 'raft') {
+      // session 14d: a drift raft (chapter 5, sim/leader.js raftDrift): where it goes, the day it takes, once a week; a
+      // Leader on it that drifted this week already is told when the next drift is, with its one way out
+      const pr = objectById(obj.pair), l = selLeader(), r = l.x === obj.x && l.y === obj.y ? canRaft(l) : null;
+      body += line(tr('Carries a land army to the {b}, to the other raft. The drift takes the rest of the day, once a week for each Leader.', { b: Txt.biome(biomeAt(pr.x, pr.y)) }));
+      if (l.raftWeek === weekOf(G.day) && !(r && !r.ok)) body += line(   // (a refusal below says it already)
+        tr('{name} drifted on a raft this week already: the next drift in week {n}.', { name: esc(tr(l.name)), n: weekOf(G.day) + 1 }), 'grey');
+      body += line(tr(T.what), 'fact');
+      if (r) decision = r.ok ? '<div class="decide"><button class="btn primary" data-act="raft">' + tr('Drift to the far coast') + '</button></div>' : '<p class="warn">' + Txt.why(r) + '</p>' + (r.go ? '<div class="decide">' + ColonyUI.goBtn(r.go).replace('data-act="go"', 'data-act="way"').replace('btn small go', 'btn primary go') + '</div>' : '');
+    } else if (obj.t === 'crater') {
+      // session 14d: the asteroid's crater (chapter 5), only a picture; the impact places it (session 14e)
+      body += line(tr(T.what), 'fact');
     } else if (obj.t === 'site') {
       const l = selLeader(), cond = condAt(obj.x, obj.y), who = whoCanLive(l.army, cond), col = colonyAt(obj.x, obj.y);
       if (col) {
@@ -218,6 +230,15 @@ const Cards = (() => {
       dig: () => FossilUI.digNow(),
       bedCard: () => UI.open('atlasCard', { id: obj.card, back: { name: 'object', data } }),
       fosMap: () => UI.open('fossilMap', { back: { name: 'object', data } }),
+      // session 14d: drift from the raft's card (a Leader that stands on it from an earlier week)
+      raft: () => {
+        const r = raftDrift(selLeader());
+        UI.close();
+        if (!r.ok) { UI.toast(Txt.why(r), 'warn'); return; }
+        GameEvents.emit('visited', { leader: selLeader(), obj, res: { stop: true, kind: 'raft', from: r.from, to: r.to } });
+        Camera.centerOn(r.to.x, r.to.y, true);
+        Save.save(); HUD.update(); Render.dirty();
+      },
       // session 8a: the choices of a carcass and a tide pool, hiring at a dwelling
       carcass: (b) => {
         const r = takeCarcass(selLeader(), obj, b.dataset.pick);

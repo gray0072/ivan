@@ -19,6 +19,8 @@
 //      literal arrow, symbol or emoji in art/, render/, ui/ (the Icons engine draws them: docs/icons.md);
 //   6. every local <script src> / <link href> of index.html has ?v=N, and the file exists.
 //   7. session 14b: every darkWhy of the data has its words in Txt.darkWhy and the creature cards show the 🌑 chip.
+//   8. session 14d: every dwelling's look has its own picture in art/objects.js home(); the drift raft's card has its
+//      button (data-act="raft") and its action, the realm refusal's way to the raft its label in ColonyUI.goLabel.
 // Prints each failure ("FAIL …") and a count; exits 1 on any.
 //
 //   node kingdoms-of-life/tools/ui-check.js
@@ -140,6 +142,16 @@ for (const m of html.matchAll(/<(?:script[^>]*\ssrc|link[^>]*\shref)="([^"]+)"/g
   const txt = src['ui/text.js'], fn = txt.slice(txt.indexOf('darkWhy(u) {'), txt.indexOf('darkChip(u)'));
   for (const w of why) check(fn.includes("case '" + w + "':"), 'ui/text.js Txt.darkWhy: no words for darkWhy \'' + w + '\'');
   for (const f of ['ui/colony.js', 'ui/battle.js', 'ui/atlas.js']) check(/Txt\.darkChip\(/.test(src[f]), f + ': a creature card without the 🌑 chip (Txt.darkChip)');
+}
+
+// ── 8. session 14d: the dwellings' pictures, the drift raft's card ──
+{
+  const looks = new Set([...src['data/objects.js'].matchAll(/look: '(\w+)'/g)].map((m) => m[1]));
+  const art = src['art/objects.js'];
+  for (const k of looks) check(art.includes("look === '" + k + "'"), 'art/objects.js home(): no picture of its own for the dwelling look \'' + k + '\'');
+  const cards = src['ui/cards.js'];
+  check(cards.includes('data-act="raft"') && /\n\s+raft: \(\) => \{/.test(cards), 'ui/cards.js: the drift raft\'s card without its button or its action');
+  check(/go\.raft\)?[^\n]*tr\('To the drift raft'\)/.test(src['ui/colony.js']), 'ui/colony.js ColonyUI.goLabel: no label for the way to the drift raft');
 }
 
 console.log('ui-check: ' + oks + ' ok, ' + views.size + ' views, ways out: ' + [...kinds].sort().join(' ') + (fails ? ' — ' + fails + ' FAILED' : ''));

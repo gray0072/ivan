@@ -93,7 +93,7 @@ const Play = (() => {
     const l = selLeader(), fx = l.x, fy = l.y;
     const r = moveStep(l);
     if (r.ok) {
-      const jump = r.res && (r.res.kind === 'current' || r.res.kind === 'whirlpool');
+      const jump = r.res && (r.res.kind === 'current' || r.res.kind === 'whirlpool' || (r.res.kind === 'raft' && !!r.res.to));
       if (!jump) Render.step(l, fx, fy);
       if (jump || !Camera.inView(l.x, l.y)) Camera.centerOn(l.x, l.y, true);
       nextStepAt = now + STEP_MS;
@@ -403,6 +403,9 @@ GameEvents.on('visited', ({ res }) => {
   else if (res.kind === 'spring') UI.toast(tr('Gene Spring: +{n} {stat}', { n: res.n, stat: tr(STAT_NAMES[res.stat]) }), 'good');
   else if (res.kind === 'current') UI.toast(tr('The current carried your Leader far away.'));
   else if (res.kind === 'whirlpool') UI.toast(tr('The whirlpool threw your Leader out at its pair.'));
+  // session 14d: a drift raft carried the army to the far coast (its day is over), or refused with its one way out
+  else if (res.kind === 'raft' && res.to) UI.toast(tr('The raft drifted to the far coast, to the {biome}. The day is over for this Leader.', { biome: Txt.biome(biomeAt(res.to.x, res.to.y)) }), 'good');
+  else if (res.kind === 'raft' && res.refused) UI.toast(Txt.why(res.refused), 'warn', res.refused.go ? () => ColonyUI.go(res.refused.go) : null, 'raft', res.refused.go ? ColonyUI.goLabel(res.refused.go) : null);
   else if (res.kind === 'lookout') UI.toast(tr('From the top of the Lookout tree your Leader sees {n} tiles around.', { n: LOOKOUT_SIGHT }), 'good');
 });
 // session 8a: a neutral joined, a carcass's choice, a tide pool's training, a creature dwelling taken and hired from

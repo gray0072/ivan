@@ -39,6 +39,12 @@
 //     in words, a garrison's 🌑 count, Light 5 × the garden's Sugar and no forest, a garden refused in the dark (the way
 //     out: the survival list), the starving order (links 1–2 on day +1, none on +2, 3–4 on +3, each step once), a
 //     player's stack never removed by `starve`, sucrose's Nectar (half the Sugar), melanin's +2 Defence in water only.
+//   - session 14d, chapter 5's things on the map (spec/chapter5.md › 9.3, 8.2): the drift rafts stand on the two coasts
+//     as a pair; after the High Sea a land army has no way south and the refusal leads to the raft (its guard first);
+//     it walks onto the raft and drifts to the far coast (its day over), the same week the raft refuses with one way
+//     out (End day), the next week it drifts back; a water army and a taken far raft are refused; the crater stays off
+//     the map (`later`); the Lookout of chapter 5 is a monkey puzzle; the five dwellings have their own home pictures,
+//     are taken and hired, own and kin creatures with comfort, a stranger without.
 // Usage: node kingdoms-of-life/tools/evolution-check.js [--quiet] [--seeds N]   — exits 1 on any failure.
 
 const load = require('./sim-load');
@@ -700,6 +706,79 @@ function TIDE() { return run('TIDE_BONUS'); }
   })()`);
   for (const [name, got, want] of res) ok(got === want, `session 14c "${name}": got ${got}, want ${want}`);
   say(`session 14c: chapter 5's light and the dark — ${res.length} checks`);
+}
+// ── session 14d (spec/chapter5.md › 9.3, 8.2): chapter 5's drift rafts, the Lookout's monkey puzzle, the crater and the
+// dwellings of other kingdoms ──
+{
+  const res = run(`(() => {
+    const out = [];
+    const t = (name, a, b) => out.push([name, JSON.stringify(a), JSON.stringify(b)]);
+    newGame({ kingdom: 'reptiles', difficulty: 'medium', chapter: 5, seed: 5, fixedMap: true });
+    G.map.seen.fill(1);
+    const r1 = objectById('raft1'), r2 = objectById('raft2');
+    t('the drift rafts stand on the two coasts, a pair', r1 && r2 && [r1.x, r1.y, biomeAt(r1.x, r1.y), r1.pair, r2.x, r2.y, biomeAt(r2.x, r2.y), r2.pair], [33, 12, 'conifer5', 'raft2', 33, 16, 'gondwana', 'raft1']);
+    t('the crater is off the map until the impact (\`later\`)', [!!OBJECT_TYPES.crater, !!OBJECT_TYPES.crater.later, G.objects.some((o) => o.t === 'crater')], [true, true, false]);
+    t('the crocodiles guard the north raft', guardOf(r1) && guardOf(r1).army[0].u, 'deinosuchus');
+    // the High Sea has come: the Lowland is sea, the land two areas
+    G.day = pulseDay(0); pulse(1);
+    const l = selLeader();
+    l.army = [makeStack('oryctodromeus', 10), makeStack('ankylosaurus', 3)];
+    l.x = 33; l.y = 10; l.mp = 20; l.plan = null;
+    const p0 = findPath(l, 27, 19), rb = realmBlock(l, 27, 19);
+    t('after the High Sea a land army has no way south: the refusal names the raft, its guard first', [!!p0, !!rb, rb && rb.raftWay, rb && rb.go && rb.go.raft, rb && rb.go && rb.go.guard, rb && rb.go && [rb.go.x, rb.go.y]], [false, true, true, true, true, [32, 12]]);
+    G.neutrals = G.neutrals.filter((n) => n.guards !== 'raft1');
+    const rb2 = realmBlock(l, 27, 19);
+    t('… with the guard beaten: the way out is the raft itself', rb2 && rb2.go && [rb2.go.kind, rb2.go.raft, !!rb2.go.guard, rb2.go.x, rb2.go.y], ['tile', true, false, 33, 12]);
+    planPath(l, r1.x, r1.y);
+    let st = null; for (let k = 0; k < 8 && l.plan; k++) { st = moveStep(l); if (st.stop) break; }
+    t('a land army walks onto the raft and drifts to the far coast; its day is over', [l.x, l.y, st && st.res && st.res.kind, !!(st && st.res && st.res.to), l.mp, l.raftWeek === weekOf(G.day)], [33, 16, 'raft', true, 0, true]);
+    t('… on the far side a land path south opens', !!findPath(Object.assign({}, l, { mp: 20 }), 27, 19), true);
+    // the same week: off the raft and on again — refused, with one way out (End day)
+    l.mp = 20; l.x = 33; l.y = 17; planPath(l, r2.x, r2.y);
+    st = null; for (let k = 0; k < 4 && l.plan; k++) { st = moveStep(l); if (st.stop) break; }
+    const ref = st && st.res && st.res.refused;
+    t('the same week the raft refuses, with one way out', [l.x, l.y, ref && ref.ok, ref && ref.why, ref && ref.params.n, ref && ref.go && ref.go.kind], [33, 16, false, '{name} drifted on a raft this week already: the next drift in week {n}.', weekOf(G.day) + 1, 'endDay']);
+    // next week: from the card (the Leader stands on it)
+    G.day += DAYS_PER_WEEK; l.mp = 20;
+    const back = raftDrift(l);
+    t('the next week it drifts back', [back.ok, l.x, l.y, l.mp], [true, 33, 12, 0]);
+    // a water army cannot use it; another Leader on the far raft; a raft without a pair
+    l.raftWeek = 0; l.army = [makeStack('sturgeon', 5)];
+    const wr = canRaft(l);
+    t('a water army: refused (the raft carries only land animals)', [wr.ok, wr.why, wr.go && wr.go.kind], [false, '{units} cannot live on the far coast: the raft carries only land animals.', 'leader']);
+    l.army = [makeStack('oryctodromeus', 5)];
+    const m = { id: 'L9', name: 'Test', x: 33, y: 16, army: [makeStack('oryctodromeus', 1)], mp: 0, skills: {} }; G.leaders.push(m);
+    const tk = canRaft(l);
+    t('the far raft taken by another Leader: refused, the way out sends that Leader', [tk.ok, tk.go && tk.go.kind, tk.go && tk.go.l], [false, 'pick', 'L9']);
+    G.leaders.pop();
+    // the Lookout tree of chapter 5: a monkey puzzle, its own text
+    const lk = G.objects.find((o) => o.t === 'lookout');
+    t('the Lookout tree of chapter 5 is a monkey puzzle with its own text', [lk && biomeAt(lk.x, lk.y), !!OBJECT_TYPES.lookout.whatBy[5], /monkey puzzle/.test(OBJECT_TYPES.lookout.whatBy[5])], ['conifer5', true, true]);
+    // the five dwellings of other kingdoms: each has its own home picture, is taken, hired; kin and own creatures fight
+    // with comfort, a stranger without
+    const armyFor = { reptiles: 'oryctodromeus', arthropods: 'kalligramma', flora: 'osmundaPulchella', micro: 'diatom', sea: 'leptolepis' };
+    const looks = [];
+    for (const [k, id, stranger] of [['sea', 'dwAmmo', 'micro'], ['arthropods', 'dwAmber', 'reptiles'], ['micro', 'dwMareld', 'sea'], ['reptiles', 'dwMaia', 'arthropods'], ['flora', 'dwMagnolia', 'reptiles']]) {
+      for (const [who, want] of [[k, true], [stranger, false]]) {
+        newGame({ kingdom: who, difficulty: 'medium', chapter: 5, seed: 5, fixedMap: true });
+        G.map.seen.fill(1);
+        const o = G.objects.find((x) => x.id === id), M = selLeader();
+        if (who === k) looks.push(DWELLING_KINDS[o.unit].look);
+        G.neutrals = G.neutrals.filter((n) => n.guards !== o.id);
+        M.army = [makeStack(armyFor[who], 6)];
+        if (!breathes(M.army[0], o.x, o.y)) M.army = [makeStack(UNITS[o.unit].tol.includes('land') ? 'oryctodromeus' : 'leptolepis', 6)];
+        M.x = o.x; M.y = o.y; visit(M, o);
+        G.stock.sugar = 500; G.stock.protein = 500; o.avail = 10;
+        const hr = hireAt(M, o, 5);
+        const B = makeBattle(battleOpts(M, G.neutrals[0], 3, true));
+        t(who + ' at ' + id + ': taken, hired, comfort ' + want + ', grows ' + dwellingGrowth(o) + ' a week', [o.owner, hr.ok, !!B.comfort && M.army.every((s) => UNITS[s.u].kingdom === who || UNITS[s.u].kin === who), dwellingGrowth(o) >= 1], ['player', true, want, true]);
+      }
+    }
+    t('each dwelling of chapter 5 has its own home picture', looks, ['shells', 'amber', 'mareld', 'nests', 'blossom']);
+    return out;
+  })()`);
+  for (const [name, got, want] of res) ok(got === want, `session 14d "${name}": got ${got}, want ${want}`);
+  say(`session 14d: chapter 5's drift rafts (a land army crosses once a week; refused with one way out), the monkey puzzle Lookout, the crater kept for the impact, five dwellings of other kingdoms — ${res.length} checks`);
 }
 // ── a careful player, weeks 1–6 on Medium ──
 // The Leader walks for real (sim/leader.js moveStep); the day: assemble, build, hire, evolve; the map: one goal at a

@@ -36,9 +36,18 @@ const OBJECT_TYPES = {
   lookout: { name: 'Lookout tree', glyph: 'lookout', what: 'A tall Archaeopteris, one of the first real trees. From its top your Leader sees {n} tiles around.',
     // session 13d: the tree of the chapter (chapter 2's Archaeopteris above), on its card and in its picture (art/objects.js)
     whatBy: { 3: 'A scale tree (Lepidodendron) 40 m tall. From its top your Leader sees {n} tiles around.',
-      4: 'A conifer of the Petrified Forest, about 60 m tall. Trunks like it turned to stone in Arizona. From its top your Leader sees {n} tiles around.' } },
+      4: 'A conifer of the Petrified Forest, about 60 m tall. Trunks like it turned to stone in Arizona. From its top your Leader sees {n} tiles around.',
+      // session 14d: chapter 5's monkey puzzle (Araucaria; its picture in art/objects.js)
+      5: 'A monkey puzzle tree on a hill, about 50 m tall. Its sharp, hard leaves kept the sauropods from eating it. From its top your Leader sees {n} tiles around.' } },
   // session 13c, HMM3's Oasis (chapter 4, spec/chapter4.md › 9.2; sim/water.js): a spring in the desert that never dries
-  waterhole: { name: 'Waterhole', glyph: 'waterhole', what: 'A spring in the desert that never dries. An army that drinks here crosses dry land with no harm for {n} days, once a week. In a dry season animals walk far to a waterhole, and hunters wait there.' }
+  waterhole: { name: 'Waterhole', glyph: 'waterhole', what: 'A spring in the desert that never dries. An army that drinks here crosses dry land with no harm for {n} days, once a week. In a dry season animals walk far to a waterhole, and hunters wait there.' },
+  // session 14d, chapter 5 (spec/chapter5.md › 9.3): a drift raft, chapter 1's whirlpool pair on land — a Leader whose
+  // army stands on one drifts to its pair on the far coast; the drift takes the rest of the day, once per Leader per week
+  // (sim/leader.js raftDrift, l.raftWeek). The one land way between the continents after the High Sea
+  raft: { name: 'Drift raft', glyph: 'raft', what: 'Trees that a storm threw into the sea float here in a tangle. Animals ride such rafts to far coasts: in 1995 green iguanas drifted 300 km on one to a new island.' },
+  // session 14d, chapter 5 (spec/chapter5.md › 8.2): the crater of the asteroid, only a picture (a Leader walks over it).
+  // `later`: not on the map at the start (sim/state.js newGame leaves it off); the impact places it (session 14e)
+  crater: { name: 'Asteroid crater', glyph: 'crater', later: true, what: 'Here the asteroid hit a shallow sea. It was about 10 km wide and left a crater about 180 km wide. Dust and smoke from it hid the sun.' }
 };
 
 // session 8a: a creature dwelling on the map, by its creature (OBJECT_TYPES.dwelling; map objects name `unit`) — its
@@ -46,7 +55,9 @@ const OBJECT_TYPES = {
 // `divide: true` for single cells that divide instead of budding off (the card's and the toast's words, ui/cards.js);
 // session 13d, `look`: the picture of a home of other creatures than the polyps (art/objects.js): 'litter' (dead leaves
 // with small animals), 'heap' (a heap of old dung), 'herd' (a few animals on their ground), 'grove' (young plants on a
-// mound of soil), 'shoal' (a cloud of small swimmers); a `divide` one is a cloud of its cells
+// mound of soil), 'shoal' (a cloud of small swimmers); a `divide` one is a cloud of its cells; session 14d, chapter 5's
+// homes: 'shells' (a sea floor with old ammonite shells), 'amber' (an old tree with drops of resin), 'mareld' (dark
+// water glowing blue), 'nests' (mud nests with eggs), 'blossom' (young trees in flower on their soil)
 const DWELLING_KINDS = {
   jellyfish: { name: 'Jellyfish Polyps', card: 'jellyfishLife', fact: 'A jellyfish starts life as a tiny polyp stuck to the bottom. The polyp buds off young jellyfish, one after another, like a stack of plates.' },
   // chapter 2 (session 11a, spec/chapter2.md › 8.2)
@@ -68,11 +79,11 @@ const DWELLING_KINDS = {
   conodont: { name: 'Conodont Shoal', look: 'shoal', card: 'u:conodont', fact: 'The last conodonts swim here. They lived for 300 million years and died out at the end of the Triassic.' },
   // chapter 5 (session 14a, spec/chapter5.md › 8.2): dwellings of the creatures of other kingdoms (session 14d draws
   // them as their homes, `look`)
-  hoploscaphites: { name: 'Ammonite Shoal', fact: 'Ammonites with hook-shaped shells gather here to lay their eggs.' },
-  kalligramma: { name: 'Amber Tree', fact: 'Insects come to this old tree for its sweet drops. Some get stuck in its sticky resin and become amber.' },
-  dinoflagellate: { name: 'Mareld Bay', divide: true, fact: 'At night the water here glows blue when it moves: dinoflagellates. Each one divides in two.' },
-  maiasaura: { name: 'Maiasaura Nests', fact: 'Maiasaura built nests of mud in big colonies and fed their young in them.' },
-  archaeanthus: { name: 'Magnolia Grove', fact: 'Young trees with some of the first big flowers grow here. Beetles crawl inside the flowers.' }
+  hoploscaphites: { name: 'Ammonite Shoal', look: 'shells', fact: 'Ammonites with hook-shaped shells gather here to lay their eggs.' },
+  kalligramma: { name: 'Amber Tree', look: 'amber', fact: 'Insects come to this old tree for its sweet drops. Some get stuck in its sticky resin and become amber.' },
+  dinoflagellate: { name: 'Mareld Bay', look: 'mareld', divide: true, fact: 'At night the water here glows blue when it moves: dinoflagellates. Each one divides in two.' },
+  maiasaura: { name: 'Maiasaura Nests', look: 'nests', fact: 'Maiasaura built nests of mud in big colonies and fed their young in them.' },
+  archaeanthus: { name: 'Magnolia Grove', look: 'blossom', fact: 'Young trees with some of the first big flowers grow here. Beetles crawl inside the flowers.' }
 };
 
 const SOURCE_KINDS = {

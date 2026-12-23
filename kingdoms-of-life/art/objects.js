@@ -7,6 +7,8 @@
 // Art.atomBall(...). Used by render/adventure.js and ui/cards.js (the picture of a card). Session 13d: chapter 4's
 // volcanic fissure (a glowing crack with steam), the Lookout conifer of the Petrified Forest, and the dwellings of the
 // other kingdoms drawn as a home of three of their creatures (DWELLING_KINDS[u].look: heap, litter, shoal, grove, herd).
+// Session 14d, chapter 5: the drift raft (floating trunks with a green crown), the asteroid's crater, the Lookout's
+// monkey puzzle, and the homes shells, amber, mareld, nests and blossom.
 
 var Art = typeof Art !== 'undefined' ? Art : {};
 
@@ -224,14 +226,61 @@ var Art = typeof Art !== 'undefined' ? Art : {};
       ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, s * 0.46, s * 0.4, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = 'rgba(235,250,255,0.8)';
       for (const [dx, dy] of [[-0.3, -0.2], [0.05, 0.32], [0.34, 0.05], [-0.1, -0.36], [0.24, -0.3], [-0.36, 0.2]]) { ctx.beginPath(); ctx.arc(x + dx * s, y + dy * s, Math.max(0.8, s * 0.018), 0, Math.PI * 2); ctx.fill(); }
+    } else if (look === 'mareld' || look === 'shells') {
+      // session 14d: Mareld Bay — dark night water glowing blue where it moves; the Ammonite Shoal — a sandy sea floor
+      // with old empty shells (pale spirals) where the ammonites come to lay their eggs
+      const g = ctx.createRadialGradient(x, y, 1, x, y, s * 0.46);
+      g.addColorStop(0, look === 'mareld' ? 'rgba(20,40,80,0.85)' : 'rgba(225,205,160,0.75)'); g.addColorStop(1, look === 'mareld' ? 'rgba(20,40,80,0)' : 'rgba(225,205,160,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, s * 0.46, s * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+      if (look === 'mareld') {
+        ctx.strokeStyle = 'rgba(110,220,255,0.9)'; ctx.lineWidth = Math.max(1, s * 0.025); ctx.lineCap = 'round';
+        for (const [dx, dy, w] of [[-0.3, 0.18, 0.2], [0.04, 0.3, 0.24], [0.2, -0.32, 0.16], [-0.34, -0.22, 0.14]]) { ctx.beginPath(); ctx.moveTo(x + dx * s, y + dy * s); ctx.quadraticCurveTo(x + (dx + w / 2) * s, y + (dy - 0.05) * s, x + (dx + w) * s, y + dy * s); ctx.stroke(); }
+        ctx.fillStyle = 'rgba(160,240,255,0.95)';
+        for (const [dx, dy] of [[-0.2, 0.26], [0.12, 0.36], [0.36, 0.1], [-0.38, -0.1], [0.3, -0.24], [0.0, -0.38]]) { ctx.beginPath(); ctx.arc(x + dx * s, y + dy * s, Math.max(1, s * 0.022), 0, Math.PI * 2); ctx.fill(); }
+      } else {
+        ctx.strokeStyle = 'rgba(120,95,60,0.8)'; ctx.lineWidth = Math.max(1, s * 0.02);
+        for (const [dx, dy, r] of [[-0.3, 0.26, 0.07], [0.32, 0.28, 0.06], [0.02, 0.34, 0.05]]) {
+          ctx.fillStyle = '#efe6d2'; ctx.beginPath(); ctx.arc(x + dx * s, y + dy * s, r * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); for (let t = 0; t <= 1.001; t += 0.1) { const a = t * Math.PI * 3, rr = r * s * (1 - t * 0.8); (t ? ctx.lineTo : ctx.moveTo).call(ctx, x + dx * s + Math.cos(a) * rr, y + dy * s + Math.sin(a) * rr); } ctx.stroke();
+        }
+        // a cluster of eggs
+        ctx.fillStyle = 'rgba(255,250,235,0.9)';
+        for (const [dx, dy] of [[-0.1, 0.22], [-0.05, 0.2], [-0.07, 0.25], [-0.02, 0.24]]) { ctx.beginPath(); ctx.arc(x + dx * s, y + dy * s, Math.max(1, s * 0.02), 0, Math.PI * 2); ctx.fill(); }
+      }
+    } else if (look === 'amber') {
+      // session 14d: the Amber Tree — an old conifer trunk with golden drops of resin, one with an insect inside
+      ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(x, y + s * 0.38, s * 0.3, s * 0.08, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#7a5532';
+      ctx.beginPath(); ctx.moveTo(x - s * 0.16, y + s * 0.4); ctx.lineTo(x - s * 0.09, y - s * 0.42); ctx.lineTo(x + s * 0.09, y - s * 0.42); ctx.lineTo(x + s * 0.16, y + s * 0.4); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(40,25,10,0.55)'; ctx.lineWidth = Math.max(1, s * 0.015);
+      for (const dx of [-0.05, 0.03]) { ctx.beginPath(); ctx.moveTo(x + dx * s, y - s * 0.36); ctx.lineTo(x + (dx * 1.4) * s, y + s * 0.36); ctx.stroke(); }
+      ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.025);
+      for (const [dx, dy, r] of [[-0.06, -0.16, 0.055], [0.06, 0.06, 0.07], [-0.04, 0.24, 0.045]]) {
+        ctx.fillStyle = '#f0a830'; ctx.beginPath(); ctx.ellipse(x + dx * s, y + dy * s, r * s * 0.8, r * s, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,240,180,0.8)'; ctx.beginPath(); ctx.arc(x + (dx - 0.02) * s, y + (dy - 0.025) * s, r * s * 0.25, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(60,30,10,0.85)'; ctx.beginPath(); ctx.ellipse(x + s * 0.06, y + s * 0.065, s * 0.03, s * 0.012, 0.4, 0, Math.PI * 2); ctx.fill();
     } else {
       // the ground: a patch of earth (dead leaves on it in a litter, the grove's soil), a heap of old dung
       ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(x, y + s * 0.3, s * 0.44, s * 0.12, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = look === 'herd' ? '#c9a27a' : look === 'grove' ? '#6d5236' : '#7a5c3c';
+      ctx.fillStyle = look === 'herd' ? '#c9a27a' : look === 'grove' || look === 'blossom' ? '#6d5236' : look === 'nests' ? '#b08a5e' : '#7a5c3c';
       ctx.beginPath(); ctx.ellipse(x, y + s * 0.26, s * 0.42, s * 0.13, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       if (look === 'litter') {
         for (const [dx, dy, a, c] of [[-0.26, 0.24, 0.4, '#b5893a'], [0.2, 0.28, -0.5, '#8a6a2a'], [-0.02, 0.3, 1.2, '#c79a4a'], [0.3, 0.22, 0.9, '#a5772f']]) {
           ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x + dx * s, y + dy * s, s * 0.09, s * 0.035, a, 0, Math.PI * 2); ctx.fill(); }
+      }
+      // session 14d: Maiasaura Nests — round mud nests with a ring of eggs; the Magnolia Grove — petals on the soil
+      if (look === 'nests') {
+        for (const [dx, dy] of [[-0.26, 0.24], [0.26, 0.26]]) {
+          ctx.fillStyle = '#8a6440'; ctx.beginPath(); ctx.ellipse(x + dx * s, y + dy * s, s * 0.14, s * 0.07, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#f2ead8'; ctx.lineWidth = Math.max(0.8, s * 0.015);
+          for (const e of [-0.06, 0, 0.06]) { ctx.beginPath(); ctx.ellipse(x + (dx + e) * s, y + (dy - 0.015) * s, s * 0.03, s * 0.022, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+          ctx.lineWidth = Math.max(1, s * 0.035);
+        }
+      }
+      if (look === 'blossom') {
+        for (const [dx, dy, a] of [[-0.3, 0.24, 0.3], [0.28, 0.28, -0.6], [0.06, 0.32, 1.1], [-0.12, 0.3, -0.2]]) {
+          ctx.fillStyle = '#f7d2dc'; ctx.beginPath(); ctx.ellipse(x + dx * s, y + dy * s, s * 0.04, s * 0.022, a, 0, Math.PI * 2); ctx.fill(); }
       }
       if (look === 'heap') {
         ctx.fillStyle = '#6b4f33';
@@ -242,7 +291,9 @@ var Art = typeof Art !== 'undefined' ? Art : {};
     }
     ctx.restore();
     // the creatures: one big, two small (young ones, or cells dividing)
-    const big = look === 'grove' ? 0.62 : 0.5, at = look === 'grove' ? [[-0.12, -0.04, big], [0.24, 0.06, 0.36], [-0.32, 0.1, 0.28]]
+    const big = look === 'grove' || look === 'blossom' ? 0.62 : 0.5, at = look === 'grove' || look === 'blossom' ? [[-0.12, -0.04, big], [0.24, 0.06, 0.36], [-0.32, 0.1, 0.28]]
+      : look === 'amber' ? [[0.27, -0.22, 0.34], [-0.28, -0.02, 0.3], [0.28, 0.16, 0.26]]
+      : look === 'nests' ? [[0.0, -0.1, 0.52], [-0.26, 0.14, 0.24], [0.27, 0.16, 0.22]]
       : look === 'heap' ? [[0.0, -0.22, 0.34], [-0.22, 0.12, 0.28], [0.22, 0.08, 0.3]]
       : [[-0.08, -0.04, big], [0.24, -0.24, 0.3], [0.22, 0.24, 0.26]];
     for (const [dx, dy, k] of at) Art.unit(u, ctx, x + dx * s, y + dy * s, s * k);
@@ -318,6 +369,7 @@ var Art = typeof Art !== 'undefined' ? Art : {};
   DRAW.lookout = function (o, ctx, x, y, s) {
     const lw = Math.max(1, s * 0.035);
     if (typeof G !== 'undefined' && G && G.chapter === 4) { tallConifer(ctx, x, y, s, lw); return; }
+    if (typeof G !== 'undefined' && G && G.chapter === 5) { monkeyPuzzle(ctx, x, y, s, lw); return; }
     ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(x, y + s * 0.42, s * 0.24, s * 0.06, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#7a5532'; ctx.strokeStyle = OUT; ctx.lineWidth = lw;
     ctx.beginPath(); ctx.moveTo(x - s * 0.06, y + s * 0.42); ctx.lineTo(x - s * 0.035, y - s * 0.3); ctx.lineTo(x + s * 0.035, y - s * 0.3); ctx.lineTo(x + s * 0.06, y + s * 0.42); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -361,6 +413,71 @@ var Art = typeof Art !== 'undefined' ? Art : {};
     ctx.beginPath(); ctx.moveTo(x + s * 0.1, y - s * 0.35); ctx.lineTo(x + s * 0.1, y - s * 0.49); ctx.stroke();
     ctx.fillStyle = '#ffd54f'; ctx.beginPath(); ctx.moveTo(x + s * 0.1, y - s * 0.49); ctx.lineTo(x + s * 0.24, y - s * 0.45); ctx.lineTo(x + s * 0.1, y - s * 0.41); ctx.closePath(); ctx.fill(); ctx.stroke();
   }
+  // session 14d: chapter 5's Lookout tree, a monkey puzzle (Araucaria): a tall straight trunk, branches in whorls that
+  // curve up at their tips, a flat round crown on top; the lookout platform and its flag
+  function monkeyPuzzle(ctx, x, y, s, lw) {
+    ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(x, y + s * 0.42, s * 0.22, s * 0.05, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#7d5a40'; ctx.strokeStyle = OUT; ctx.lineWidth = lw;
+    ctx.beginPath(); ctx.moveTo(x - s * 0.05, y + s * 0.42); ctx.lineTo(x - s * 0.03, y - s * 0.26); ctx.lineTo(x + s * 0.03, y - s * 0.26); ctx.lineTo(x + s * 0.05, y + s * 0.42); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.lineCap = 'round';
+    for (const [dy, w] of [[0.06, 0.3], [-0.06, 0.26], [-0.17, 0.21]]) {
+      for (const d of [-1, 1]) {
+        const bx = x, by = y + dy * s, ex = x + d * w * s, ey = by - s * 0.07;
+        ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(3, s * 0.07);
+        ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(x + d * w * 0.7 * s, by + s * 0.02, ex, ey); ctx.stroke();
+        ctx.strokeStyle = '#2f6b3a'; ctx.lineWidth = Math.max(1.8, s * 0.045);
+        ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(x + d * w * 0.7 * s, by + s * 0.02, ex, ey); ctx.stroke();
+      }
+    }
+    ctx.fillStyle = '#357a42'; ctx.strokeStyle = OUT; ctx.lineWidth = lw;
+    ctx.beginPath(); ctx.ellipse(x, y - s * 0.27, s * 0.17, s * 0.06, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#a1887f'; ctx.fillRect(x - s * 0.13, y - s * 0.37, s * 0.26, s * 0.05); ctx.strokeRect(x - s * 0.13, y - s * 0.37, s * 0.26, s * 0.05);
+    ctx.beginPath(); ctx.moveTo(x + s * 0.1, y - s * 0.37); ctx.lineTo(x + s * 0.1, y - s * 0.49); ctx.stroke();
+    ctx.fillStyle = '#ffd54f'; ctx.beginPath(); ctx.moveTo(x + s * 0.1, y - s * 0.49); ctx.lineTo(x + s * 0.24, y - s * 0.45); ctx.lineTo(x + s * 0.1, y - s * 0.41); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  // session 14d: a drift raft (chapter 5) — a tangle of floating trunks on blue water, their torn roots at one end and a
+  // green crown of leaves still on one of them; grey once the selected Leader drifted this week
+  DRAW.raft = function (o, ctx, x, y, s) {
+    const lw = Math.max(1, s * 0.035);
+    ctx.save();
+    ctx.fillStyle = 'rgba(70,150,200,0.75)'; ctx.strokeStyle = 'rgba(220,245,255,0.8)'; ctx.lineWidth = lw;
+    ctx.beginPath(); ctx.ellipse(x, y + s * 0.12, s * 0.46, s * 0.26, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    for (const [dy, a, len] of [[0.16, -0.12, 0.74], [0.04, 0.16, 0.66], [0.22, 0.32, 0.5]]) {
+      ctx.save(); ctx.translate(x, y + dy * s); ctx.rotate(a);
+      ctx.fillStyle = '#8a6a4a'; ctx.strokeStyle = OUT; ctx.lineWidth = lw;
+      ctx.beginPath(); ctx.rect(-len / 2 * s, -s * 0.05, len * s, s * 0.1); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#c9a27a'; ctx.beginPath(); ctx.ellipse(len / 2 * s, 0, s * 0.025, s * 0.05, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#5d4630'; ctx.lineWidth = Math.max(1, s * 0.02); ctx.lineCap = 'round';
+      for (const r of [-0.6, 0, 0.6]) { ctx.beginPath(); ctx.moveTo(-len / 2 * s, 0); ctx.lineTo(-len / 2 * s - Math.cos(r) * s * 0.08, Math.sin(r) * s * 0.08); ctx.stroke(); }
+      ctx.restore();
+    }
+    // the green crown still on the top trunk
+    for (const [dx, dy, r, c] of [[0.2, -0.12, 0.12, '#3f8a4a'], [0.3, -0.04, 0.09, '#2e6b3a'], [0.1, -0.06, 0.08, '#5aa34a']]) {
+      ctx.fillStyle = c; ctx.strokeStyle = OUT; ctx.lineWidth = lw;
+      ctx.beginPath(); ctx.arc(x + dx * s, y + dy * s, r * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    const l = selLeaderSafe();
+    if (l && l.raftWeek === weekOf(G.day)) { ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(x, y + s * 0.08, s * 0.46, s * 0.3, 0, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+  };
+  // session 14d: the asteroid's crater (chapter 5; the impact places it, session 14e): a wide round hollow in grey ash
+  // with a raised rim, a peak in its middle, glowing cracks and a column of smoke
+  DRAW.crater = function (o, ctx, x, y, s) {
+    const lw = Math.max(1, s * 0.035);
+    ctx.save();
+    ctx.fillStyle = '#7d7a76'; ctx.strokeStyle = OUT; ctx.lineWidth = lw;
+    ctx.beginPath(); ctx.ellipse(x, y + s * 0.08, s * 0.46, s * 0.32, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#3d3a38';
+    ctx.beginPath(); ctx.ellipse(x, y + s * 0.1, s * 0.34, s * 0.22, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#5a5652'; ctx.beginPath(); ctx.ellipse(x, y + s * 0.1, s * 0.09, s * 0.06, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ff7043'; ctx.lineWidth = Math.max(1, s * 0.025); ctx.lineCap = 'round';
+    for (const [a, r] of [[0.4, 0.2], [2.2, 0.24], [3.8, 0.18], [5.2, 0.22]]) { ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * s * 0.1, y + s * 0.1 + Math.sin(a) * s * 0.07); ctx.lineTo(x + Math.cos(a) * s * r * 1.2, y + s * 0.1 + Math.sin(a) * s * r * 0.8); ctx.stroke(); }
+    for (const [dx, dy, r] of [[0.04, -0.12, 0.08], [-0.02, -0.26, 0.1], [0.06, -0.4, 0.08]]) {
+      ctx.fillStyle = 'rgba(90,90,95,0.8)'; ctx.strokeStyle = 'rgba(40,40,45,0.6)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(x + dx * s, y + dy * s, r * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  };
   Art.object = function (o, ctx, x, y, s) { const f = DRAW[o.t]; if (f) f(o, ctx, x, y, s); };
 
   // a colony: a reef dome in the kingdom's colour; the capital has a bigger dome and a flag

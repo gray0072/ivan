@@ -46,6 +46,7 @@
 // 740 × 360, by real taps): the Earth screen with chapter 3 open, its start card, its map, a walk to the Peat, the whole
 // map, the Coal Swamp's card; session 13a (a13-*, see a13 below): chapter 4's frame; session 14a (a14-*, see a14 below): chapter 5's frame; session 13c (c13-*, see c13 below): the monsoon, the waterholes, salt and trehalose; session 13b (b13-*, see b13 below): the Reptiles; session 14b (b14-*, see b14 below): the dinosaurs, a sauropod in battle, the 🌑 chip; session 13d (d13-*, see d13 below): chapter 4's creatures, battle and map things; session 12b (b12-*, see b12 below): Flora's start card, battle and forest; session 12c (c12-*, see c12 below): the air and the carbon of chapter 3; session 12d
 // map, the Coal Swamp's card; session 13a (a13-*, see a13 below): chapter 4's frame; session 14a (a14-*, see a14 below): chapter 5's frame; session 14c (c14-*, see c14 below): the Light, the dark and chapter 5's blueprints; session 14e (e14-*, see e14 below): chapter 5's catastrophe; session 13c (c13-*, see c13 below): the monsoon, the waterholes, salt and trehalose; session 13b (b13-*, see b13 below): the Reptiles; session 13d (d13-*, see d13 below): chapter 4's creatures, battle and map things; session 12b (b12-*, see b12 below): Flora's start card, battle and forest; session 12c (c12-*, see c12 below): the air and the carbon of chapter 3; session 12d
+// map, the Coal Swamp's card; session 13a (a13-*, see a13 below): chapter 4's frame; session 14a (a14-*, see a14 below): chapter 5's frame; session 13c (c13-*, see c13 below): the monsoon, the waterholes, salt and trehalose; session 13b (b13-*, see b13 below): the Reptiles; session 14b (b14-*, see b14 below): the dinosaurs, a sauropod in battle, the 🌑 chip; session 14d (d14-*, see d14 below): chapter 5's creatures, battle fields, the drift raft, the Lookout and a dwelling; session 13d (d13-*, see d13 below): chapter 4's creatures, battle and map things; session 12b (b12-*, see b12 below): Flora's start card, battle and forest; session 12c (c12-*, see c12 below): the air and the carbon of chapter 3; session 12d
 // (d12-*, see d12 below): flyers over the river and in battle, a creature's card, the Town Hall and the town; session 12e (e12-*, see e12 below): the
 // two pulses of chapter 3; session 12f (f12-*, see f12 below): chapter 3's learning (the goal line, hints, a quest, a question, atlas cards). A steps
 // file for tools/cdp.js
@@ -71,6 +72,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   if (process.env.SHOTS_PART === 'a14') { await a14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'b13') { await b13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'b14') { await b14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
+  if (process.env.SHOTS_PART === 'd14') { await d14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'c13') { await c13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'c14') { await c14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'e14') { await e14({ phone, ev0, sleep, log, tap, shot, want }); return; }
@@ -1096,6 +1098,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   await f13({ phone, ev, ev0, sleep, log, tap, snap });
   await a14({ phone, ev, ev0, sleep, log, tap, snap });
   await b14({ phone, ev, ev0, sleep, log, tap, snap });
+  await d14({ phone, ev, ev0, sleep, log, tap, snap });
   await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
 };
 
@@ -2483,4 +2486,120 @@ async function c15({ phone, ev, ev0, sleep, log, tap, snap }) {
       await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
     }
   }
+}
+// session 14d (d14-*, EN RU SV, 873 × 393 and 740 × 360, by real taps; spec/chapter5.md › 14 "14d as built"): chapter
+// 5's creatures, battle fields and the map's things. The Reptiles in chapter 5, the map seen: a tap on the Amber Tree
+// (a dwelling of another kingdom, its own home picture) → a tap on the Great Tyrannosaurus (the boss card) → a tap on
+// the Lookout tree (the monkey puzzle, its chapter 5 text) → the High Sea has come (the Lowland is sea); a Reptile army
+// north of the drift raft, its crocodiles gone: a tap on the Gondwana Plain → the refusal leads to the raft ("To the
+// drift raft") → its button, then a tap on the raft walks there → the raft drifts to the far coast (its toast) → a step
+// off and a tap back on the raft: refused this week, its one way out (End day) → three battles by taps on the guard
+// and Fight, each on its own new field: the Great Tyrannosaurus in the Conifer Forest (conifers and ferns), the
+// Velociraptors of the Gondwana Plain (egg mounds), the Cretoxyrhina of the Reef Shelf (a sea army; the rudists).
+// SHOTS_PART=d14 runs only this part.
+async function d14({ phone, ev, ev0, sleep, log, tap, snap }) {
+  const tapAt = async (sel) => {
+    const r = await ev(`(() => { const e = document.querySelector('${sel}'); if (!e || e.closest('[hidden]')) return null; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, b.height]; })()`);
+    if (r) { if (r[2] < 40) log('ERROR ' + sel + ' is ' + Math.round(r[2]) + ' px high'); await tap(r[0], r[1]); await sleep(350); } else log('ERROR no ' + sel);
+  };
+  // (the camera may still glide after a way's button or a walk: tap where the tile is once it stands still)
+  const tapTile = async (x, y) => {
+    for (let k = 0; k < 20 && (await ev0(`!!Camera.glide`)); k++) await sleep(150);
+    const p = await ev0(`(() => { const p = Camera.toScreen(${x} + 0.5, ${y} + 0.5); return [Math.round(p.x), Math.round(p.y)]; })()`); await tap(p[0], p[1]); await sleep(400);
+  };
+  const tapOpen = async (x, y, sel, name) => {
+    await ev(`(() => { UI.closeAll(); UI.clearToasts(); Camera.centerOn(${x}, ${y}, true); Render.reset(); Render.dirty(); return true; })()`);
+    await sleep(500);
+    for (let k = 0; k < 4; k++) {
+      await tapTile(x, y);
+      if (await ev0(`!!document.querySelector('${sel}')`)) return true;
+      await ev(`(() => { UI.closeAll(); Render.reset(); Render.dirty(); return true; })()`); await sleep(600);
+    }
+    log('ERROR ' + name + ': no ' + sel);
+    return false;
+  };
+  const ourTurn = async () => {
+    for (let k = 0; k < 40; k++) {
+      const who = await ev0(`(() => { const B = G.battle; if (!B || B.over) return 'over'; const s = stackById(B, B.active); return BattleRender.busy() ? 'busy' : s.side; })()`);
+      if (who === 'p' || who === 'over') return who;
+      await sleep(400);
+    }
+    return 'timeout';
+  };
+  // a battle by taps: the army next to the guard, a tap on it, Fight, our first turn on the field of `biome`
+  const fight = async (gid, army, side, biome, name) => {
+    const g = await ev0(`(() => { if (BattleUI.on) BattleUI.leave(); G.battle = null; UI.closeAll(); UI.clearToasts(); const n = G.neutrals.find((x) => x.id === '${gid}'), l = selLeader();
+      l.army = ${army}; l.x = n.x + ${side[0]}; l.y = n.y + ${side[1]}; l.mp = 10; l.plan = null; Camera.zoom = 1.6; Camera.clamp(); Camera.centerOn(n.x, n.y, true); Render.reset(); Render.dirty(); HUD.update(); return [n.x, n.y]; })()`);
+    await sleep(500);
+    await tapTile(g[0], g[1]);
+    for (let k = 0; k < 4 && !(await ev0(`!!document.querySelector('#win [data-act=fight]')`)); k++) {
+      await ev(`(() => { UI.closeAll(); Render.reset(); Render.dirty(); return true; })()`); await sleep(700); await tapTile(g[0], g[1]);
+    }
+    await tapAt('#win [data-act=fight]');
+    await sleep(800);
+    if (await ourTurn() !== 'p') log('ERROR ' + name + ': no turn of ours');
+    if (!(await ev0(`G.battle && G.battle.biome === '${biome}' && G.battle.obstacles.length >= BATTLE_OBSTACLES['${biome}'][0]`))) log('ERROR ' + name + ': not on the ${biome} field with its obstacles');
+    await sleep(400);
+  };
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      await ev(`(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); G = null; Settings.set('hints', false); I18N.set('${lang}');
+        Play.newGame('reptiles', 'medium', 5, { fixedMap: true }); UI.closeAll(); UI.clearToasts(); G.stats.battles = 1; G.map.seen.fill(1); Render.reset(); Render.dirty(); return true; })()`);
+      await sleep(600);
+      // a dwelling of another kingdom: the Amber Tree (Kalligramma)
+      if (await tapOpen(22, 11, '#win', 'the Amber Tree')) {
+        if (!(await ev0(`document.querySelector('#win').textContent.includes(tr(DWELLING_KINDS.kalligramma.name))`))) log('ERROR no Amber Tree card');
+        await snap('d14-dwelling-' + t);
+      }
+      // the Master of the Era
+      if (await tapOpen(32, 9, '#win', 'the Great Tyrannosaurus')) {
+        if (!(await ev0(`document.querySelector('#win').textContent.includes(Txt.unit('greatTyrannosaurus'))`))) log('ERROR no Great Tyrannosaurus card');
+        await snap('d14-boss-' + t);
+      }
+      // the Lookout tree: a monkey puzzle
+      if (await tapOpen(19, 12, '#win', 'the Lookout tree')) {
+        if (!(await ev0(`document.querySelector('#win').textContent.includes(tr(OBJECT_TYPES.lookout.whatBy[5], { n: LOOKOUT_SIGHT }).slice(0, 12))`))) log('ERROR the Lookout tree has not its chapter 5 text');
+        await snap('d14-lookout-' + t);
+      }
+      // the High Sea: the land is two areas; a land army north of the raft, its crocodiles gone
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); G.day = pulseDay(0); pulse(1); G.neutrals = G.neutrals.filter((n) => n.guards !== 'raft1'); const l = selLeader();
+        l.army = [makeStack('oryctodromeus', 12), makeStack('ankylosaurus', 4), makeStack('asteriornis', 6)]; l.x = 33; l.y = 11; l.mp = 20; l.plan = null;
+        Camera.zoom = 0.7; Camera.clamp(); Camera.centerOn(33, 14.5, true); Render.reset(); Render.dirty(); HUD.update(); return true; })()`);
+      await sleep(500);
+      await tapTile(31, 16);
+      if (!(await ev0(`[...document.querySelectorAll('.toast')].some((e) => e.textContent.includes(tr('To the drift raft')))`))) log('ERROR the refusal does not lead to the raft');
+      await snap('d14-raftway-' + t);
+      // the toast's button draws the path to the raft; a tap on the raft walks there and it drifts
+      await ev(`(() => { const e = [...document.querySelectorAll('.toast')].find((x) => x.textContent.includes(tr('To the drift raft'))); if (e) e.click(); return !!e; })()`);
+      await sleep(500);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); return true; })()`);
+      await tapTile(33, 12);
+      if (await ev0(`!!document.querySelector('#win [data-act=go]')`)) { await snap('d14-raftcard-' + t); await tapAt('#win [data-act=go]'); }
+      for (let k = 0; k < 30 && !(await ev0(`selLeader().y === 16`)); k++) await sleep(300);
+      await sleep(600);
+      if (!(await ev0(`selLeader().x === 33 && selLeader().y === 16 && selLeader().mp === 0`))) log('ERROR the raft did not drift');
+      await snap('d14-raft-' + t);
+      // the same week: off the raft (the next day) and onto it again — refused, End day
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); const l = selLeader(); l.y = 17; l.mp = 20; l.plan = null; Camera.centerOn(33, 16, true); Render.reset(); Render.dirty(); HUD.update(); return true; })()`);
+      await sleep(400);
+      await tapTile(33, 16);
+      if (await ev0(`!!document.querySelector('#win')`)) await tapAt('#win [data-act=go]');
+      for (let k = 0; k < 20 && !(await ev0(`selLeader().y === 16`)); k++) await sleep(300);
+      await sleep(500);
+      if (!(await ev0(`[...document.querySelectorAll('.toast')].some((e) => e.textContent.includes(tr('End day')))`))) log('ERROR the raft did not refuse with End day');
+      await snap('d14-raftno-' + t);
+      // three battles on new fields: the Master in the Conifer Forest, the Gondwana Plain's raptors, the Reef Shelf's sharks
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); G.pulse = 0; G.day = 3; return true; })()`);
+      await fight('boss', "[makeStack('oryctodromeus', 20), makeStack('asteriornis', 8), makeStack('ankylosaurus', 5), makeStack('giganotosaurus', 2), makeStack('argentinosaurus', 1)]", [-1, 0], 'conifer5', 'the Master');
+      await snap('d14-battle-' + t);
+      await fight('gG1', "[makeStack('heterodontosaurus', 20), makeStack('archaeopteryx', 8), makeStack('stegosaurus', 5), makeStack('allosaurus', 2)]", [1, 0], 'gondwana', 'the Gondwana Plain');
+      await snap('d14-gondwana-' + t);
+      await fight('gR1', "[makeStack('sturgeon', 20), makeStack('eutrephoceras', 8), makeStack('archelon', 5), makeStack('elasmosaurus', 2), makeStack('mosasaurus', 1)]", [1, 0], 'shelf5', 'the Reef Shelf');
+      await snap('d14-reef-' + t);
+      await ev(`(() => { if (BattleUI.on) BattleUI.leave(); G.battle = null; selLeader().picks = []; UI.closeAll(); Play.toStart(); return true; })()`);
+    }
+  }
+  await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
 }

@@ -12,8 +12,8 @@
 // The Delta has no realm condition, so both realms of the start army stand on the capital's tile (no `harbour`).
 // `splitAt: 1` (new, tools/map-check.js): from pulse 1 on the land is two areas, the north with the capital and
 // Gondwana; only the drift rafts (raft1 ↔ raft2, spec/chapter5.md › 9.3) join them for a land army. Things of later
-// sessions stay off a dealt map until their data exists (sim/state.js newGame): the drift rafts (`raft`) and the
-// crater (`crater`, it appears at the impact).
+// sessions stay off a dealt map until their data exists (sim/state.js newGame); session 14d: the drift rafts (`raft`)
+// stand from the start, the crater (`crater`, OBJECT_TYPES `later`) stays off until the impact places it (session 14e).
 // `shuffle` and `bedSlots` (sim/mapgen.js): a group keeps one kind and one guard tier (tools/map-check.js names
 // chapter 5's tiers); the capital, the biomes, the river, the fords, the ridge, the Lowland's things, the rafts, the
 // Lair, the Magnolia Grove and the hunters' spawns never move. Used by sim/state.js (newGame) through MAPS
@@ -114,7 +114,7 @@ const MAP_CH5 = {
     { id: 'carcass1', t: 'carcass', C: 20, N: 8, P: 3, exp: 100, x: 27, y: 7 },
     { id: 'carcass2', t: 'carcass', C: 15, N: 5, P: 2, exp: 70, x: 37, y: 23 },
     // the drift rafts (spec/chapter5.md › 9.3: chapter 1's whirlpool pair on land, once a week; session 14d) and the
-    // crater of the impact (session 14e): off the map until their data exists
+    // crater of the impact (drawn in session 14d; the impact places it, session 14e)
     { id: 'raft1', t: 'raft', pair: 'raft2', x: 33, y: 12 },
     { id: 'raft2', t: 'raft', pair: 'raft1', x: 33, y: 16 },
     { id: 'crater', t: 'crater', x: 6, y: 25 }

@@ -57,7 +57,7 @@ const Sounds = (() => {
   on('captured', () => play('capture'));
   on('visited', ({ res }) => {
     if (!res) return;
-    if (res.kind === 'current' || res.kind === 'whirlpool') play('whoosh');
+    if (res.kind === 'current' || res.kind === 'whirlpool' || (res.kind === 'raft' && res.to)) play('whoosh');   // session 14d: a drift raft too
     else if (res.kind === 'snow' || res.kind === 'fossil' || res.kind === 'spring') play('pickup');
   });
   on('blueprint', () => play('blueprint'));

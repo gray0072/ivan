@@ -6,7 +6,7 @@
 // reached, the day's points run out, a step ends in a neutral's zone, something new comes into view near the way (revealStops: a hunter, a
 // neutral whose zone touches the rest of the path, an object on it), or an object did something (a source captured, a blueprint picked up, Marine Snow gathered, a fossil
 // studied, a spring drunk, a current or whirlpool carried it, session 11b: the Lookout tree climbed; session 8a: a Sunken Carcass or a Tide Pool waits for the
-// choice on its card, a creature dwelling is captured). No DOM: emits `moved`, `visited`, `captured`,
+// choice on its card, a creature dwelling is captured; session 14d: a drift raft carried it, or refused). No DOM: emits `moved`, `visited`, `captured`,
 // `blueprint`, `levelUp`, `dwellingTaken`. Used by game.js (the step animation), ui/ and the tools.
 
 // sets the Leader's target (null clears it); returns the path to it or null
@@ -128,6 +128,10 @@ function visit(leader, obj) {
   } else if (obj.t === 'site') {
     // a free settlement site: the walk ends here when it was the target; the screen offers to found a settlement
     if (!colonyAt(obj.x, obj.y)) res = { stop: false, kind: 'site' };
+  } else if (obj.t === 'raft') {
+    // session 14d: a drift raft (spec/chapter5.md › 9.3) — chapter 1's whirlpool pair on land, once a week
+    const r = raftDrift(leader);
+    res = r.ok ? { stop: true, kind: 'raft', from: r.from, to: r.to } : { stop: true, kind: 'raft', refused: r };
   } else if (obj.t === 'current' || obj.t === 'whirlpool') {
     const to = obj.t === 'current' ? obj.to : objectById(obj.pair);
     if (to && passable(to.x, to.y) && !neutralAt(to.x, to.y) && !leaderAt(to.x, to.y)) {
@@ -141,6 +145,34 @@ function visit(leader, obj) {
   }
   GameEvents.emit('visited', { leader, obj, res });
   return res;
+}
+
+// session 14d: a drift raft (spec/chapter5.md › 9.3, HMM3's boat and whirlpool). The Leader on a raft drifts with its
+// army to the paired raft on the far coast; the drift takes the rest of the day (no move points left) and is open once
+// per Leader per week (l.raftWeek, the waterhole's pattern). → { ok: true, to } or a refusal with one way out
+function canRaft(l) {
+  const obj = objectAt(l.x, l.y), to = obj && obj.t === 'raft' ? objectById(obj.pair) : null;
+  if (!to) return refuse('Stand on a drift raft first.');
+  if (l.raftWeek === weekOf(G.day)) return refuse('{name} drifted on a raft this week already: the next drift in week {n}.', { name: l.name, n: weekOf(G.day) + 1 }, { go: { kind: 'endDay' }, again: true });
+  if (!l.army.some((s) => s.n > 0)) return refuse('Your Leader has no army: hire creatures in the capital.', {}, { go: { kind: 'colony', id: 'capital' } });
+  const bad = notBreathing(l.army, to.x, to.y);
+  if (bad.length) return refuse('{units} cannot live on the far coast: the raft carries only land animals.', { units: bad.map((s) => s.u) }, { go: { kind: 'leader', id: l.id } });
+  const other = leaderAt(to.x, to.y);
+  if (other && other !== l) return refuse('{name} stands on the far raft: move that Leader off it first.', { name: other.name }, { go: { kind: 'pick', l: other.id, name: other.name } });
+  if (neutralAt(to.x, to.y)) return refuse('Wild animals stand on the far raft.');
+  return { ok: true, to };
+}
+function raftDrift(l) {
+  const r = canRaft(l);
+  if (!r.ok) return r;
+  const from = { x: l.x, y: l.y };
+  l.x = r.to.x; l.y = r.to.y;
+  l.plan = null; l.mp = 0;
+  l.raftWeek = weekOf(G.day);
+  G.stats.rafts = (G.stats.rafts || 0) + 1;
+  reveal(l.x, l.y, leaderSight(l));
+  GameEvents.emit('moved', { leader: l, from, jump: true });
+  return { ok: true, from, to: { x: l.x, y: l.y } };
 }
 
 // experience; each new level gives +1 to a stat and a choice of two skills (leader.picks, chosen with pickSkill)

@@ -103,7 +103,9 @@ function realmBlock(leader, tx, ty) {
   // session 11i (the 11h playtest): when the way out is a guard to beat, the guard is the block, not the realm: the line
   // says so ("cannot swim" was wrong), the red mark stands on the guard (its button draws the path to it), and it is no
   // realm refusal for the hints and the atlas (`guardBlock`)
-  if (out.go && out.go.guard) Object.assign(out, { why: 'A guard blocks the way: beat it first, then the army can go on.', params: {}, guardBlock: true, block: { x: out.go.x, y: out.go.y }, stop: null, path: null });
+  // session 14d: the way is a drift raft (chapter 5): the line says the sea is crossed on it (and its guard first)
+  if (out.go && out.go.raft) Object.assign(out, { why: out.go.guard ? 'The sea is in the way. A land army crosses it on the drift raft, but wild animals guard the raft: beat them first.' : 'The sea is in the way: a land army crosses it on the drift raft.', params: {}, raftWay: true });
+  else if (out.go && out.go.guard) Object.assign(out, { why: 'A guard blocks the way: beat it first, then the army can go on.', params: {}, guardBlock: true, block: { x: out.go.x, y: out.go.y }, stop: null, path: null });
   return out;
 }
 
@@ -126,6 +128,10 @@ function realmWayOut(leader, r) {
     const m = others.find((o) => o.army.some((s) => s.n > 0) && (findPath(o, target.x, target.y) || pathToward(o, target.x, target.y)) && !notBreathing(o.army, target.x, target.y).length);
     if (m) return { kind: 'pick', l: m.id, name: m.name };
   }
+  // session 14d (chapter 5, spec/chapter5.md › 9.3): a land army whose target is land across the sea — the drift raft
+  // on this side whose pair lies nearer to the target (or the guard that stands by it)
+  const raft = !good.length && realm === 'water' && raftWay(leader, target);
+  if (raft) return raft;
   // a land army and the river: go round by the ford
   if (realm === 'water' && !good.length) {
     const tb = BIOMES[biomeAt(target.x, target.y)];
@@ -159,6 +165,20 @@ function realmWayOut(leader, r) {
   // the capital stands where both realms meet: a way home is a way to change the army
   if (!col) return { kind: 'tile', x: cap.x, y: cap.y, home: 'capital', id: cap.id };
   return null;
+}
+// session 14d: the way to a drift raft for a land army whose target is land on the far side of the sea → a 'tile' way
+// (raft: true; guard: true when its guard must be beaten first) or null
+function raftWay(leader, target) {
+  if (notBreathing(leader.army, target.x, target.y).length) return null;
+  const d = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+  let best = null;
+  for (const o of G.objects) {
+    const p = o.t === 'raft' && objectById(o.pair);
+    if (!p || d(p, target) >= d(o, target) || !isSeen(o.x, o.y)) continue;
+    const g = guardOf(o), way = g ? findPath(leader, g.x, g.y) : (o.x === leader.x && o.y === leader.y) ? null : findPath(leader, o.x, o.y);
+    if (way && (!best || way.total < best.cost)) best = { cost: way.total, go: g ? { kind: 'tile', x: g.x, y: g.y, guard: true, raft: true } : { kind: 'tile', x: o.x, y: o.y, raft: true } };
+  }
+  return best ? best.go : null;
 }
 // the ways out that act at once (the refusal's button): leave the stacks that cannot go on in the colony here, take the
 // creatures of the realm from its garrison instead, give the stacks to the Leader beside → { ok, apply() } or a refusal

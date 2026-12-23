@@ -146,7 +146,9 @@ const Txt = {
     const sw = UNITS[u].shotWord;
     return out((c, s) => Art.shooterMark(c, s / 2, s / 2, s * 0.46, { off: !n }),
       !n ? tr('shooter, no shots left: fights up close') : sw === 'spores' ? tr('shoots spores, {n} shot|shoots spores, {n} shots', { n }) :
-        sw === 'seeds' ? tr('shoots seeds, {n} shot|shoots seeds, {n} shots', { n }) : tr('shooter, {n} shot|shooter, {n} shots', { n }));
+        sw === 'seeds' ? tr('shoots seeds, {n} shot|shoots seeds, {n} shots', { n }) :
+        // session 14d: chapter 5's dinoflagellate (mareld) shoots flashes of light
+        sw === 'flashes' ? tr('shoots flashes of light, {n} shot|shoots flashes of light, {n} shots', { n }) : tr('shooter, {n} shot|shooter, {n} shots', { n }));
   },
 
   // session 11d: the new traits of a chapter 2 creature, one line each (data/units.js TRAIT_TEXT); '' for others, so

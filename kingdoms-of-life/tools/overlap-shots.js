@@ -53,6 +53,7 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // session 14c screens: l14-hud, l14-light, l14-light-bottom, l14-threat, l14-pulse, l14-pulse-bottom, l14-hud-dark, l14-light-dark,
 // l14-light-dark-bottom, l14-starve, l14-surv, l14-surv-bottom, l14-nest, l14-refuse, l14-join, l14-asm-sucrose, l14-asm-melanin,
 // l14-asm-collagen (chapter 5's light and the dark)
+// session 14d screens: d14-dwelling, d14-boss, d14-lookout, d14-raft, d14-raftno, d14-battle, d14-reef (chapter 5's creatures and things)
 // session 13c screens: w13-hud, w13-cal, w13-cal-bottom, w13-waterhole, w13-leader, w13-week, w13-dry, w13-meadow,
 // w13-asm-salt, w13-asm-treh (chapter 4's water)
 // session 12b screens: b12-start, b12-rooted, b12-nest, b12-standoff, b12-result (Flora)
@@ -479,6 +480,33 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await ev(`(() => { Settings.set('science', 'basic'); UI.open('blueprint', { mol: 'collagen' }); return true; })()`);
       await snap('l14-asm-collagen');
       await ev(`(() => { UI.closeAll(); Settings.set('science', 'basic'); return true; })()`);
+      // session 14d: chapter 5's creatures and things — a dwelling of another kingdom (the Amber Tree), the Great
+      // Tyrannosaurus, the Lookout's monkey puzzle, the drift raft's card with the Leader on it (its button) and after a
+      // drift this week (the refusal and End day), a battle in the Conifer Forest and one on the Reef Shelf's rudists
+      await ev(`(() => { UI.closeAll(); Play.newGame('reptiles', 'medium', 5, { fixedMap: true }); UI.closeAll(); UI.clearToasts(); G.stats.battles = 1; G.map.seen.fill(1);
+        Camera.centerOn(22, 11, true); Render.reset(); UI.open('object', { obj: G.objects.find((o) => o.t === 'dwelling' && o.unit === 'kalligramma') }); return true; })()`);
+      await snap('d14-dwelling');
+      await ev(`(() => { UI.closeAll(); UI.open('neutral', { n: G.neutrals.find((n) => n.boss) }); return true; })()`);
+      await snap('d14-boss');
+      await ev(`(() => { UI.closeAll(); UI.open('object', { obj: G.objects.find((o) => o.t === 'lookout') }); return true; })()`);
+      await snap('d14-lookout');
+      await ev(`(() => { UI.closeAll(); const r = G.objects.find((o) => o.t === 'raft'), l = selLeader(); G.neutrals = G.neutrals.filter((n) => n.guards !== r.id);
+        l.x = r.x; l.y = r.y; l.mp = 10; Camera.centerOn(r.x, r.y, true); Render.reset(); UI.open('object', { obj: r }); return true; })()`);
+      await snap('d14-raft');
+      await ev(`(() => { UI.closeAll(); selLeader().raftWeek = weekOf(G.day); UI.open('object', { obj: G.objects.find((o) => o.t === 'raft') }); return true; })()`);
+      await snap('d14-raftno');
+      for (const [id, army, name] of [['boss', "[makeStack('oryctodromeus', 20), makeStack('asteriornis', 8), makeStack('ankylosaurus', 5), makeStack('giganotosaurus', 2), makeStack('argentinosaurus', 1)]", 'd14-battle'],
+        ['gR1', "[makeStack('sturgeon', 20), makeStack('eutrephoceras', 8), makeStack('archelon', 5), makeStack('elasmosaurus', 2), makeStack('mosasaurus', 1)]", 'd14-reef']]) {
+        await ev(`(() => { if (BattleUI.on) BattleUI.leave(); G.battle = null; UI.closeAll(); UI.clearToasts(); const n = G.neutrals.find((x) => x.id === '${id}'), l = selLeader();
+          l.army = ${army}; l.x = n.x + 1; l.y = n.y; Camera.centerOn(l.x, l.y, true); Render.reset(); BattleUI.begin(n); return true; })()`);
+        for (let k = 0; k < 40; k++) {
+          const who = await ev0(`(() => { const B = G.battle; if (!B || B.over) return 'over'; const s = stackById(B, B.active); return BattleRender.busy() ? 'busy' : s.side; })()`);
+          if (who === 'p' || who === 'over') break;
+          await sleep(400);
+        }
+        await snap(name, 600);
+      }
+      await ev(`(() => { if (BattleUI.on) BattleUI.leave(); G.battle = null; UI.closeAll(); UI.clearToasts(); return true; })()`);
       // session 13c: the monsoon — the HUD chip on a wet week with the wadi a river, the calendar (and its bottom), a
       // waterhole's card, the Leader card after a drink, the week's pop-up of the first dry week, the wadi dry, a desert
       // settlement's Meadow with this and next week's Water, the salt crystal in Advanced (its + and − corners, a wrong

@@ -72,6 +72,8 @@ const ColonyUI = (() => {
     if (go.kind === 'give') return tr(other === 'water' ? 'Give the water creatures to {name}' : 'Give the land creatures to {name}', { name: esc(tr(go.name)) });
     if (go.kind === 'pick') return tr('Send {name}', { name: esc(tr(go.name)) });
     if (go.kind === 'tile' && go.ford) return tr('Go round by the ford');
+    // session 14d: the way to a drift raft (chapter 5), or to the guard that stands by it
+    if (go.kind === 'tile' && go.raft) return go.guard ? tr('Beat the guard of the raft') : tr('To the drift raft');
     if (go.kind === 'tile' && go.guard) return tr('Beat the guard that blocks the way');
     if (go.kind === 'tile' && go.home) return go.home === 'capital' ? tr('Leave them in the capital') : tr('Leave them in the settlement');
     if (go.kind === 'build' && go.key === 'incubator' && go.realm) return go.realm === 'land' ? tr('A second Leader for the land') : tr('A second Leader for the sea');

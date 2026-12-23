@@ -157,8 +157,8 @@ function newGame({ kingdom, difficulty, chapter = 1, seed, fixedMap = false } = 
     // session 11a: a blueprint whose molecule is not in the data yet (chapter 2's land chemistry, session 11c) stays off
     if (o.t === 'blueprint' && !MOLECULES[o.mol]) continue;
     // session 13a: so does an object of a kind not in the data yet (chapter 4's waterholes, session 13c; the volcanic
-    // fissure, 13d)
-    if (!OBJECT_TYPES[o.t]) continue;
+    // fissure, 13d); session 14d: and one the catastrophe places later (`later`: chapter 5's crater, session 14e)
+    if (!OBJECT_TYPES[o.t] || OBJECT_TYPES[o.t].later) continue;
     // session 14e: the crater of chapter 5's asteroid appears only at the impact (sim/chapter.js placeCrater)
     if (o.t === 'crater') continue;
     const obj = o;

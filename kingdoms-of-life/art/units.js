@@ -12,7 +12,12 @@
 // a lobster, a titan insect, a coccolithophore, the root-web fungus, a cynodont, the first turtle, a placodont, a
 // rhynchosaur, an aetosaur, a rauisuchian, Pleuromeia, a quillwort, Dictyophyllum, Dicroidium, a ginkgo and a cycad;
 // chapter 5's (session 14b, CH5_DINOS): a small ornithopod, Archaeopteryx, a ground bird, a stegosaur, an ankylosaur, a
-// big theropod, a sauropod taller than its box (TALL, Art.tallOf), Kalligramma's lacewing and Williamsonia's bennettite.
+// big theropod, a sauropod taller than its box (TALL, Art.tallOf), Kalligramma's lacewing and Williamsonia's bennettite;
+// and the rest of chapter 5 (session 14d, CH5_ANIMALS, CH5_LINES, CH5_PLANTS): Compsognathus, Velociraptor, Spinosaurus,
+// the Great Tyrannosaurus, a horned and a duck-billed dinosaur, Deinosuchus, Quetzalcoatlus, Hesperornis, Mesodma,
+// Repenomamus, a sturgeon, a sea turtle, a plesiosaur, a mosasaur, a pliosaur, a stingless bee, Mesolimulus, a giant
+// water bug, a termite mound, an ant colony, Nostoc, a diatom, a decomposer mould, a dinoflagellate, a coccolith bloom,
+// Archaefructus, a monkey puzzle, a magnolia and a redwood.
 // UNITS[id].shape picks the drawing, the body type its
 // colour (limestone white, acidic red-tinted, neutral by kingdom). Centred at (cx, cy), fitting size s; facing right.
 // Real art replaces these later behind the same API: Art.unit(id, ctx, cx, cy, s, opts). Used by render/adventure.js
@@ -43,16 +48,9 @@ var Art = typeof Art !== 'undefined' ? Art : {};
   // (session 13b draws the Reptiles' shapes, CH4_REPTILES: glider, pterosaur, archosaur, theropod, phytosaur, prosauropod;
   // session 13d all the others, CH4_ANIMALS and CH4_PLANTS, so it is empty again). Session 14a: chapter 5's creatures
   // borrow the nearest drawn shape until sessions 14b (the dinosaurs) and 14d (the others) draw them (session 14b draws
-  // the Reptiles' line and the start armies' lacewing and bennettite, CH5_DINOS; the rest wait for 14d)
-  const SHAPE_LIKE = {
-    smallTheropod: 'theropod', raptor: 'theropod', spinosaur: 'theropod', tyrannosaur: 'theropod',
-    ceratopsian: 'dicynodont', hadrosaur: 'prosauropod', crocodile: 'phytosaur', azhdarchid: 'pterosaur', divingBird: 'archosaur',
-    multituberculate: 'cynodont', mammal: 'cynodont',
-    sturgeon: 'pikeFish', seaTurtle: 'turtle', plesiosaur: 'longNeck', mosasaur: 'nothosaur', pliosaur: 'nothosaur',
-    bee: 'beetle', horseshoeCrab: 'horseshoe', waterBug: 'beetle', termiteMound: 'mound', antColony: 'mound',
-    nostoc: 'colony', diatom: 'radiolarian', mould: 'fungus', dinoflagellate: 'cell', bloom: 'mat',
-    waterFlower: 'quillwort', araucaria: 'conifer', magnolia: 'ginkgo', redwood: 'conifer'
-  };
+  // the Reptiles' line and the start armies' lacewing and bennettite, CH5_DINOS; session 14d all the others, CH5_ANIMALS,
+  // CH5_LINES and CH5_PLANTS, so it is empty again)
+  const SHAPE_LIKE = {};
   const SHAPES = {
     trilobite(ctx, s) {
       ctx.beginPath(); ctx.ellipse(0, 0, s * 0.36, s * 0.24, 0, 0, Math.PI * 2); body(ctx, s);
@@ -1539,6 +1537,619 @@ var Art = typeof Art !== 'undefined' ? Art : {};
     }
   };
   Object.assign(SHAPES, CH5_DINOS);
+
+  // ── session 14d: every other new creature of chapter 5 (spec/chapter5.md › 6.3–6.7): the wild dinosaurs and the
+  // Master, the pterosaur on the ground, the diving bird, the small mammals, the crocodile, the Sea Dwellers' sturgeon,
+  // sea turtle and sea reptiles, the Arthropods' bee, horseshoe crab, water bug and colonies, the Microworld's survivors
+  // and the coccolith bloom; then Flora's first flowers and trees (CH5_PLANTS). Facing right, the fill by kingdom (a
+  // wild one lilac), so SHAPE_LIKE is empty again ──
+  // small white teeth along a jaw from x0 to x1 at y, pointing down (d = 1) or up (d = −1), h long
+  function teeth(ctx, s, x0, x1, y, n, d, h) {
+    const f = ctx.fillStyle; ctx.fillStyle = '#f5f1e6';
+    for (let k = 0; k < n; k++) {
+      const x = x0 + (x1 - x0) * (k + 0.5) / n, w = Math.abs(x1 - x0) / n * 0.42;
+      ctx.beginPath(); ctx.moveTo((x - w) * s, y * s); ctx.lineTo(x * s, (y + d * (h || 0.03)) * s); ctx.lineTo((x + w) * s, y * s); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = f;
+  }
+  // the sea under a wavy surface at y (a swimmer half in it, a water plant rooted in it), from x0 to x1, down to y1
+  function sea(ctx, s, x0, x1, y, y1) {
+    const f = ctx.fillStyle;
+    ctx.fillStyle = 'rgba(90,160,220,0.35)';
+    ctx.beginPath(); ctx.moveTo(x0 * s, y * s);
+    for (let x = x0; x < x1 - 1e-6; x += 0.1) ctx.quadraticCurveTo((x + 0.05) * s, (y - 0.03) * s, Math.min(x + 0.1, x1) * s, y * s);
+    ctx.lineTo(x1 * s, y1 * s); ctx.lineTo(x0 * s, y1 * s); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(50,120,190,0.9)'; ctx.lineWidth = Math.max(1, s * 0.018);
+    ctx.beginPath(); ctx.moveTo(x0 * s, y * s);
+    for (let x = x0; x < x1 - 1e-6; x += 0.1) ctx.quadraticCurveTo((x + 0.05) * s, (y - 0.03) * s, Math.min(x + 0.1, x1) * s, y * s);
+    ctx.stroke();
+    ctx.fillStyle = f;
+  }
+  // a tiny ant from above at (x, y), its head towards angle a, r long
+  function ant(ctx, s, x, y, a, r) {
+    ctx.save(); ctx.translate(x * s, y * s); ctx.rotate(a);
+    ctx.strokeStyle = '#2a1d14'; ctx.lineWidth = Math.max(0.8, s * 0.008);
+    for (const k of [-0.25, 0.05, 0.3]) for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(k * r * s, 0); ctx.lineTo((k - 0.15) * r * s, d * r * 0.55 * s); ctx.stroke(); }
+    ctx.fillStyle = '#2a1d14';
+    for (const [k, rr] of [[-0.5, 0.28], [0.05, 0.18], [0.5, 0.2]]) { ctx.beginPath(); ctx.arc(k * r * s, 0, rr * r * s, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+  }
+  // a bendy branch of a tree: a thick line in the fill colour with an outline, along a curve
+  function bough(ctx, s, x0, y0, cx, cy, x1, y1, w) {
+    const f = ctx.fillStyle;
+    const path = () => { ctx.beginPath(); ctx.moveTo(x0 * s, y0 * s); ctx.quadraticCurveTo(cx * s, cy * s, x1 * s, y1 * s); };
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(3, s * w); path(); ctx.stroke();
+    ctx.strokeStyle = f; ctx.lineWidth = Math.max(1, s * w - Math.max(2, s * 0.035)); path(); ctx.stroke();
+    ctx.lineCap = 'butt';
+  }
+  const CH5_ANIMALS = {
+    // Compsognathus: a hunter as small as a chicken on two thin legs, a long thin tail, a long neck in an S to a small
+    // low head with little teeth, short arms with two claws
+    smallTheropod(ctx, s) {
+      const f = ctx.fillStyle;
+      hindLeg(ctx, s, -0.02, 0.04, 0.95, 0.04);
+      ctx.beginPath(); ctx.moveTo(s * 0.14, -s * 0.05); ctx.quadraticCurveTo(-s * 0.02, -s * 0.11, -s * 0.16, -s * 0.05); ctx.quadraticCurveTo(-s * 0.34, s * 0.0, -s * 0.5, -s * 0.07);
+      ctx.quadraticCurveTo(-s * 0.32, s * 0.05, -s * 0.12, s * 0.08); ctx.quadraticCurveTo(s * 0.06, s * 0.09, s * 0.15, s * 0.01); ctx.closePath(); body(ctx, s);
+      ctx.beginPath(); ctx.moveTo(s * 0.09, -s * 0.06); ctx.quadraticCurveTo(s * 0.22, -s * 0.12, s * 0.22, -s * 0.24); ctx.quadraticCurveTo(s * 0.23, -s * 0.31, s * 0.3, -s * 0.32);
+      ctx.lineTo(s * 0.47, -s * 0.27); ctx.lineTo(s * 0.46, -s * 0.24); ctx.lineTo(s * 0.31, -s * 0.22); ctx.quadraticCurveTo(s * 0.29, -s * 0.12, s * 0.16, s * 0.0); ctx.closePath(); body(ctx, s);
+      ctx.lineWidth = Math.max(0.8, s * 0.014); ctx.beginPath(); ctx.moveTo(s * 0.46, -s * 0.255); ctx.lineTo(s * 0.33, -s * 0.245); ctx.stroke();
+      teeth(ctx, s, 0.34, 0.45, -0.252, 4, 1, 0.018);
+      ctx.fillStyle = f; hindLeg(ctx, s, -0.06, 0.04, 0.95, 0.05);
+      ctx.strokeStyle = OUT; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.2, s * 0.022);
+      ctx.beginPath(); ctx.moveTo(s * 0.14, -s * 0.02); ctx.lineTo(s * 0.2, s * 0.04); ctx.lineTo(s * 0.25, s * 0.03); ctx.moveTo(s * 0.2, s * 0.04); ctx.lineTo(s * 0.23, s * 0.08); ctx.stroke(); ctx.lineCap = 'butt';
+      eye(ctx, s, 0.35, -0.28);
+    },
+    // Velociraptor: a slim hunter with feathers — its arms are small feathered wings, a fan of feathers at the end of its
+    // stiff tail, a long low snout, and the big sickle claw held up on each foot
+    raptor(ctx, s) {
+      const f = ctx.fillStyle;
+      hindLeg(ctx, s, -0.02, 0.02, 1, 0.05);
+      ctx.fillStyle = 'rgba(30,40,60,0.28)';
+      for (const a of [-0.55, -0.25, 0.05, 0.35]) { ctx.beginPath(); ctx.ellipse(-s * 0.44 + Math.cos(Math.PI + a) * s * 0.03, -s * 0.1 + Math.sin(Math.PI + a) * s * 0.06, s * 0.07, s * 0.022, a, 0, Math.PI * 2); thin(ctx, s); }
+      ctx.fillStyle = f;
+      ctx.beginPath(); ctx.moveTo(s * 0.18, -s * 0.1); ctx.quadraticCurveTo(s * 0.0, -s * 0.15, -s * 0.16, -s * 0.09); ctx.lineTo(-s * 0.46, -s * 0.11);
+      ctx.lineTo(-s * 0.46, -s * 0.07); ctx.quadraticCurveTo(-s * 0.3, -s * 0.02, -s * 0.12, s * 0.07); ctx.quadraticCurveTo(s * 0.06, s * 0.08, s * 0.18, -s * 0.01); ctx.closePath(); body(ctx, s);
+      ctx.beginPath(); ctx.moveTo(s * 0.12, -s * 0.11); ctx.quadraticCurveTo(s * 0.18, -s * 0.24, s * 0.26, -s * 0.27); ctx.quadraticCurveTo(s * 0.4, -s * 0.28, s * 0.49, -s * 0.22);
+      ctx.lineTo(s * 0.48, -s * 0.19); ctx.lineTo(s * 0.32, -s * 0.18); ctx.quadraticCurveTo(s * 0.27, -s * 0.1, s * 0.2, -s * 0.01); ctx.closePath(); body(ctx, s);
+      ctx.lineWidth = Math.max(0.8, s * 0.014); ctx.beginPath(); ctx.moveTo(s * 0.48, -s * 0.205); ctx.lineTo(s * 0.33, -s * 0.2); ctx.stroke();
+      teeth(ctx, s, 0.35, 0.47, -0.207, 5, 1, 0.017);
+      ctx.strokeStyle = 'rgba(30,40,60,0.5)'; ctx.lineWidth = Math.max(0.8, s * 0.012);
+      for (const [x, y] of [[0.14, -0.13], [0.08, -0.14], [0.02, -0.14], [-0.04, -0.13], [-0.1, -0.11]]) { ctx.beginPath(); ctx.moveTo(x * s, y * s); ctx.lineTo((x - 0.03) * s, (y - 0.03) * s); ctx.stroke(); }
+      ctx.fillStyle = f; hindLeg(ctx, s, -0.06, 0.02, 1, 0.06);
+      ctx.fillStyle = '#f5f1e6';
+      ctx.beginPath(); ctx.moveTo(-s * 0.05, s * 0.34); ctx.quadraticCurveTo(-s * 0.04, s * 0.25, s * 0.03, s * 0.27); ctx.quadraticCurveTo(-s * 0.02, s * 0.29, -s * 0.02, s * 0.35); ctx.closePath(); thin(ctx, s);
+      // the arm: a small wing of feathers hanging back from it
+      ctx.fillStyle = 'rgba(30,40,60,0.28)';
+      ctx.beginPath(); ctx.moveTo(s * 0.12, -s * 0.05); ctx.lineTo(s * 0.24, s * 0.05); ctx.lineTo(s * 0.16, s * 0.11); ctx.lineTo(s * 0.1, s * 0.08); ctx.lineTo(s * 0.06, s * 0.1); ctx.lineTo(s * 0.04, s * 0.02); ctx.closePath(); thin(ctx, s);
+      ctx.strokeStyle = OUT; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.2, s * 0.022);
+      ctx.beginPath(); ctx.moveTo(s * 0.12, -s * 0.05); ctx.lineTo(s * 0.24, s * 0.05); ctx.lineTo(s * 0.28, s * 0.04); ctx.stroke(); ctx.lineCap = 'butt';
+      eye(ctx, s, 0.31, -0.235);
+    },
+    // Spinosaurus: a tall sail on long spines along its back, a long low snout like a crocodile's, short legs, strong
+    // arms with a big thumb claw, a tail that is deep like a fin (did it swim? scientists argue)
+    spinosaur(ctx, s) {
+      const f = ctx.fillStyle;
+      hindLeg(ctx, s, -0.08, 0.06, 0.85, 0.06);
+      ctx.fillStyle = '#d9825a';
+      ctx.beginPath(); ctx.moveTo(s * 0.16, -s * 0.08); ctx.quadraticCurveTo(s * 0.1, -s * 0.42, -s * 0.06, -s * 0.44); ctx.quadraticCurveTo(-s * 0.24, -s * 0.42, -s * 0.3, -s * 0.04); ctx.closePath(); thin(ctx, s);
+      ctx.strokeStyle = 'rgba(90,40,20,0.6)'; ctx.lineWidth = Math.max(0.8, s * 0.012);
+      for (const [x, h] of [[0.1, 0.19], [0.03, 0.28], [-0.04, 0.33], [-0.11, 0.32], [-0.18, 0.26], [-0.24, 0.15]]) { ctx.beginPath(); ctx.moveTo(x * s, -s * 0.07); ctx.lineTo(x * s, (-0.07 - h) * s); ctx.stroke(); }
+      ctx.fillStyle = f;
+      ctx.beginPath(); ctx.moveTo(s * 0.2, -s * 0.08); ctx.quadraticCurveTo(s * 0.0, -s * 0.1, -s * 0.2, -s * 0.06); ctx.quadraticCurveTo(-s * 0.36, -s * 0.04, -s * 0.5, -s * 0.12);
+      ctx.lineTo(-s * 0.48, s * 0.04); ctx.quadraticCurveTo(-s * 0.32, s * 0.06, -s * 0.16, s * 0.1); ctx.quadraticCurveTo(s * 0.06, s * 0.12, s * 0.2, s * 0.02); ctx.closePath(); body(ctx, s);
+      ctx.beginPath(); ctx.moveTo(s * 0.14, -s * 0.08); ctx.quadraticCurveTo(s * 0.22, -s * 0.2, s * 0.3, -s * 0.2); ctx.lineTo(s * 0.5, -s * 0.13); ctx.lineTo(s * 0.5, -s * 0.1);
+      ctx.lineTo(s * 0.32, -s * 0.1); ctx.quadraticCurveTo(s * 0.26, -s * 0.04, s * 0.22, s * 0.02); ctx.closePath(); body(ctx, s);
+      ctx.lineWidth = Math.max(0.8, s * 0.014); ctx.beginPath(); ctx.moveTo(s * 0.5, -s * 0.115); ctx.lineTo(s * 0.32, -s * 0.13); ctx.stroke();
+      teeth(ctx, s, 0.35, 0.49, -0.123, 6, 1, 0.016);
+      ctx.fillStyle = f; hindLeg(ctx, s, -0.12, 0.06, 0.85, 0.07);
+      ctx.strokeStyle = OUT; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.6, s * 0.034);
+      ctx.beginPath(); ctx.moveTo(s * 0.16, -s * 0.0); ctx.lineTo(s * 0.24, s * 0.08); ctx.lineTo(s * 0.3, s * 0.07); ctx.stroke(); ctx.lineCap = 'butt';
+      spikes(ctx, s, [[0.28, 0.08, 0.05, 0.02]], 0.012);
+      eye(ctx, s, 0.31, -0.165);
+    },
+    // the Great Tyrannosaurus (the Master): a huge deep head with banana teeth, a thick neck, a short deep body on two
+    // pillar legs, tiny arms with two fingers, dark stripes on its back (drawn × 1.25 as a boss: it keeps inside ± 0.4)
+    tyrannosaur(ctx, s) {
+      const f = ctx.fillStyle;
+      hindLeg(ctx, s, -0.04, -0.02, 1, 0.1);
+      ctx.beginPath(); ctx.moveTo(s * 0.14, -s * 0.18); ctx.quadraticCurveTo(-s * 0.04, -s * 0.22, -s * 0.18, -s * 0.13); ctx.quadraticCurveTo(-s * 0.3, -s * 0.08, -s * 0.4, -s * 0.06);
+      ctx.quadraticCurveTo(-s * 0.3, s * 0.0, -s * 0.16, s * 0.06); ctx.quadraticCurveTo(s * 0.04, s * 0.1, s * 0.16, -s * 0.04); ctx.closePath(); body(ctx, s);
+      ctx.fillStyle = 'rgba(30,40,60,0.25)';
+      for (const x of [0.04, -0.06, -0.16, -0.25]) { ctx.beginPath(); ctx.moveTo((x + 0.03) * s, (-0.2 + Math.abs(x) * 0.25) * s); ctx.lineTo((x - 0.02) * s, (-0.2 + Math.abs(x) * 0.25) * s); ctx.lineTo((x - 0.03) * s, (-0.08 + Math.abs(x) * 0.15) * s); ctx.closePath(); ctx.fill(); }
+      ctx.fillStyle = f;
+      ctx.beginPath(); ctx.moveTo(s * 0.06, -s * 0.18); ctx.quadraticCurveTo(s * 0.1, -s * 0.33, s * 0.18, -s * 0.37); ctx.lineTo(s * 0.34, -s * 0.37); ctx.quadraticCurveTo(s * 0.4, -s * 0.36, s * 0.41, -s * 0.3);
+      ctx.lineTo(s * 0.41, -s * 0.22); ctx.lineTo(s * 0.36, -s * 0.2); ctx.lineTo(s * 0.37, -s * 0.15); ctx.quadraticCurveTo(s * 0.3, -s * 0.11, s * 0.22, -s * 0.12); ctx.quadraticCurveTo(s * 0.18, -s * 0.05, s * 0.16, -s * 0.02); ctx.closePath(); body(ctx, s);
+      ctx.lineWidth = Math.max(1, s * 0.016); ctx.beginPath(); ctx.moveTo(s * 0.41, -s * 0.225); ctx.lineTo(s * 0.22, -s * 0.2); ctx.stroke();
+      teeth(ctx, s, 0.25, 0.4, -0.215, 5, 1, 0.03);
+      teeth(ctx, s, 0.27, 0.36, -0.198, 3, -1, 0.022);
+      ctx.fillStyle = f; ctx.beginPath(); ctx.moveTo(s * 0.22, -s * 0.36); ctx.quadraticCurveTo(s * 0.27, -s * 0.4, s * 0.31, -s * 0.365); ctx.closePath(); body(ctx, s);
+      hindLeg(ctx, s, -0.08, -0.02, 1, 0.115);
+      ctx.strokeStyle = OUT; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.4, s * 0.026);
+      ctx.beginPath(); ctx.moveTo(s * 0.12, -s * 0.06); ctx.lineTo(s * 0.17, -s * 0.02); ctx.lineTo(s * 0.21, -s * 0.03); ctx.moveTo(s * 0.17, -s * 0.02); ctx.lineTo(s * 0.2, s * 0.0); ctx.stroke(); ctx.lineCap = 'butt';
+      ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(s * 0.27, -s * 0.31, s * 0.028, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffb020'; ctx.beginPath(); ctx.arc(s * 0.275, -s * 0.315, s * 0.011, 0, Math.PI * 2); ctx.fill();
+    },
+    // a horned dinosaur (Leptoceratops, Triceratops): a heavy body on four legs, a bony frill behind the head with knobs
+    // on its edge, two long horns over the eyes and a short one on the nose, a parrot's beak
+    ceratopsian(ctx, s) {
+      const f = ctx.fillStyle;
+      pillar(ctx, s, 0.08, 0.04, 0.36, 0.07); pillar(ctx, s, -0.2, 0.02, 0.36, 0.08);
+      ctx.beginPath(); ctx.moveTo(s * 0.16, s * 0.06); ctx.quadraticCurveTo(s * 0.12, -s * 0.16, -s * 0.1, -s * 0.17); ctx.quadraticCurveTo(-s * 0.3, -s * 0.16, -s * 0.36, -s * 0.02);
+      ctx.quadraticCurveTo(-s * 0.44, s * 0.02, -s * 0.5, s * 0.07); ctx.quadraticCurveTo(-s * 0.36, s * 0.09, -s * 0.28, s * 0.12); ctx.quadraticCurveTo(-s * 0.05, s * 0.18, s * 0.16, s * 0.1); ctx.closePath(); body(ctx, s);
+      ctx.beginPath(); ctx.ellipse(s * 0.15, -s * 0.12, s * 0.12, s * 0.2, -0.45, 0, Math.PI * 2); body(ctx, s);
+      ctx.fillStyle = '#f5f1e6';
+      for (let k = 0; k < 6; k++) { const a = -0.45 - 1.9 + k * 0.5, x = 0.15 + Math.cos(a) * 0.11 * Math.cos(-0.45) - Math.sin(a) * 0.19 * Math.sin(-0.45), y = -0.12 + Math.cos(a) * 0.11 * Math.sin(-0.45) + Math.sin(a) * 0.19 * Math.cos(-0.45); ctx.beginPath(); ctx.arc(x * s, y * s, s * 0.018, 0, Math.PI * 2); thin(ctx, s); }
+      ctx.fillStyle = 'rgba(30,40,60,0.2)'; ctx.beginPath(); ctx.ellipse(s * 0.15, -s * 0.12, s * 0.07, s * 0.13, -0.45, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = f;
+      ctx.beginPath(); ctx.moveTo(s * 0.18, -s * 0.1); ctx.lineTo(s * 0.32, -s * 0.12); ctx.quadraticCurveTo(s * 0.42, -s * 0.08, s * 0.45, -s * 0.02); ctx.lineTo(s * 0.48, s * 0.04);
+      ctx.lineTo(s * 0.42, s * 0.08); ctx.lineTo(s * 0.26, s * 0.09); ctx.quadraticCurveTo(s * 0.18, s * 0.06, s * 0.16, -s * 0.02); ctx.closePath(); body(ctx, s);
+      ctx.fillStyle = '#e0b040'; ctx.beginPath(); ctx.moveTo(s * 0.44, -s * 0.02); ctx.lineTo(s * 0.49, s * 0.04); ctx.lineTo(s * 0.43, s * 0.08); ctx.closePath(); thin(ctx, s);
+      spikes(ctx, s, [[0.3, -0.11, 0.15, -0.15], [0.42, -0.06, 0.03, -0.07]], 0.022);
+      ctx.fillStyle = f;
+      pillar(ctx, s, 0.12, 0.06, 0.38, 0.075); pillar(ctx, s, -0.15, 0.06, 0.38, 0.09);
+      eye(ctx, s, 0.3, -0.06);
+    },
+    // a duck-billed dinosaur (Edmontosaurus, Maiasaura): big back legs and thin front ones, a long deep tail, a long
+    // head with a wide flat beak like a duck's (and rows of grinding teeth behind it)
+    hadrosaur(ctx, s) {
+      const f = ctx.fillStyle;
+      pillar(ctx, s, 0.16, 0.02, 0.38, 0.04); hindLeg(ctx, s, -0.12, 0.02, 1.0, 0.08);
+      ctx.beginPath(); ctx.moveTo(s * 0.22, -s * 0.04); ctx.quadraticCurveTo(s * 0.04, -s * 0.22, -s * 0.18, -s * 0.17); ctx.quadraticCurveTo(-s * 0.36, -s * 0.13, -s * 0.5, -s * 0.15);
+      ctx.quadraticCurveTo(-s * 0.4, -s * 0.06, -s * 0.28, -s * 0.0); ctx.quadraticCurveTo(-s * 0.08, s * 0.13, s * 0.18, s * 0.06); ctx.closePath(); body(ctx, s);
+      ctx.beginPath(); ctx.moveTo(s * 0.14, -s * 0.12); ctx.quadraticCurveTo(s * 0.22, -s * 0.24, s * 0.32, -s * 0.27); ctx.lineTo(s * 0.4, -s * 0.25); ctx.lineTo(s * 0.4, -s * 0.16);
+      ctx.lineTo(s * 0.3, -s * 0.15); ctx.quadraticCurveTo(s * 0.24, -s * 0.06, s * 0.22, s * 0.0); ctx.closePath(); body(ctx, s);
+      ctx.fillStyle = '#e0b040'; ctx.beginPath(); ctx.moveTo(s * 0.39, -s * 0.255); ctx.quadraticCurveTo(s * 0.47, -s * 0.26, s * 0.5, -s * 0.21); ctx.lineTo(s * 0.5, -s * 0.16); ctx.lineTo(s * 0.39, -s * 0.15); ctx.closePath(); thin(ctx, s);
+      ctx.fillStyle = f;
+      pillar(ctx, s, 0.2, 0.03, 0.39, 0.045); hindLeg(ctx, s, -0.16, 0.02, 1.0, 0.09);
+      eye(ctx, s, 0.32, -0.22);
+    },
+    // Deinosuchus, a giant crocodile: low on sprawling legs, rows of bony plates on its back, a tall tail, a broad heavy
+    // snout with a bulb at its nose, eyes on top of the head
+    crocodile(ctx, s) {
+      limbs(ctx, s, [[0.12, 1], [-0.18, -1]], 0.08, 0.26, 0.06);
+      ctx.beginPath(); ctx.moveTo(-s * 0.16, -s * 0.09); ctx.quadraticCurveTo(-s * 0.34, -s * 0.09, -s * 0.5, -s * 0.03); ctx.quadraticCurveTo(-s * 0.34, s * 0.08, -s * 0.16, s * 0.11); ctx.closePath(); body(ctx, s);
+      ctx.beginPath(); ctx.ellipse(-s * 0.03, s * 0.02, s * 0.22, s * 0.12, 0, 0, Math.PI * 2); body(ctx, s);
+      ctx.beginPath(); ctx.moveTo(s * 0.12, -s * 0.08); ctx.lineTo(s * 0.25, -s * 0.1); ctx.quadraticCurveTo(s * 0.29, -s * 0.16, s * 0.33, -s * 0.09); ctx.lineTo(s * 0.43, -s * 0.07);
+      ctx.quadraticCurveTo(s * 0.5, -s * 0.08, s * 0.5, -s * 0.02); ctx.quadraticCurveTo(s * 0.5, s * 0.03, s * 0.45, s * 0.03); ctx.lineTo(s * 0.44, s * 0.08); ctx.lineTo(s * 0.12, s * 0.1); ctx.closePath(); body(ctx, s);
+      ctx.lineWidth = Math.max(0.8, s * 0.014); ctx.beginPath(); ctx.moveTo(s * 0.45, s * 0.02); ctx.lineTo(s * 0.18, s * 0.035); ctx.stroke();
+      teeth(ctx, s, 0.2, 0.44, 0.025, 7, 1, 0.025); teeth(ctx, s, 0.22, 0.42, 0.04, 6, -1, 0.022);
+      ctx.fillStyle = 'rgba(30,40,60,0.35)';
+      for (let k = 0; k < 9; k++) { const x = 0.1 - k * 0.065, y = -0.095 + (k > 4 ? (k - 4) * 0.012 : 0); ctx.beginPath(); ctx.moveTo((x - 0.022) * s, y * s); ctx.lineTo(x * s, (y - 0.045) * s); ctx.lineTo((x + 0.022) * s, y * s); ctx.closePath(); ctx.fill(); }
+      limbs(ctx, s, [[0.16, 1], [-0.14, -1]], 0.1, 0.3, 0.065);
+      eye(ctx, s, 0.29, -0.12);
+    },
+    // Quetzalcoatlus standing on the ground: on all fours, its folded wings are its long front legs, a neck as long as a
+    // giraffe's, a huge long beak and a small crest
+    azhdarchid(ctx, s) {
+      const f = ctx.fillStyle;
+      ctx.strokeStyle = OUT; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.6, s * 0.03);
+      ctx.beginPath(); ctx.moveTo(-s * 0.2, s * 0.02); ctx.lineTo(-s * 0.26, s * 0.2); ctx.lineTo(-s * 0.22, s * 0.42); ctx.lineTo(-s * 0.16, s * 0.42); ctx.stroke();
+      ctx.lineCap = 'butt';
+      ctx.fillStyle = 'rgba(30,40,60,0.22)';
+      ctx.beginPath(); ctx.moveTo(-s * 0.12, -s * 0.06); ctx.lineTo(s * 0.0, s * 0.14); ctx.lineTo(s * 0.04, s * 0.42); ctx.lineTo(-s * 0.01, s * 0.42); ctx.lineTo(-s * 0.06, s * 0.17); ctx.lineTo(-s * 0.26, s * 0.02); ctx.closePath(); thin(ctx, s);
+      ctx.fillStyle = f;
+      ctx.beginPath(); ctx.ellipse(-s * 0.18, -s * 0.02, s * 0.13, s * 0.08, -0.2, 0, Math.PI * 2); body(ctx, s);
+      ctx.beginPath(); ctx.moveTo(-s * 0.1, -s * 0.08); ctx.quadraticCurveTo(-s * 0.02, -s * 0.28, s * 0.04, -s * 0.38); ctx.lineTo(s * 0.12, -s * 0.36); ctx.quadraticCurveTo(s * 0.04, -s * 0.24, -s * 0.03, -s * 0.03); ctx.closePath(); body(ctx, s);
+      ctx.beginPath(); ctx.moveTo(s * 0.02, -s * 0.37); ctx.lineTo(-s * 0.08, -s * 0.47); ctx.lineTo(s * 0.06, -s * 0.43); ctx.lineTo(s * 0.12, -s * 0.44); ctx.lineTo(s * 0.48, -s * 0.13); ctx.lineTo(s * 0.12, -s * 0.34); ctx.closePath(); body(ctx, s);
+      ctx.lineWidth = Math.max(0.8, s * 0.012); ctx.beginPath(); ctx.moveTo(s * 0.47, -s * 0.14); ctx.lineTo(s * 0.13, -s * 0.385); ctx.stroke();
+      ctx.fillStyle = f;
+      ctx.beginPath(); ctx.moveTo(-s * 0.08, -s * 0.06); ctx.lineTo(s * 0.06, s * 0.14); ctx.lineTo(s * 0.12, s * 0.42); ctx.lineTo(s * 0.07, s * 0.42); ctx.lineTo(s * 0.0, s * 0.18); ctx.lineTo(-s * 0.2, s * 0.03); ctx.closePath(); thin(ctx, s);
+      ctx.strokeStyle = OUT; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.6, s * 0.03);
+      ctx.beginPath(); ctx.moveTo(-s * 0.14, s * 0.03); ctx.lineTo(-s * 0.18, s * 0.22); ctx.lineTo(-s * 0.12, s * 0.42); ctx.lineTo(-s * 0.06, s * 0.42); ctx.stroke(); ctx.lineCap = 'butt';
+      eye(ctx, s, 0.09, -0.39);
+    },
+    // Hesperornis swimming: a long low body in the water, a long neck, a thin beak with teeth, wings too small to fly,
+    // big feet with lobes behind it under the water
+    divingBird(ctx, s) {
+      ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1.4, s * 0.026); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-s * 0.26, s * 0.12); ctx.lineTo(-s * 0.38, s * 0.24); ctx.stroke(); ctx.lineCap = 'butt';
+      for (const a of [-0.5, 0, 0.5]) { ctx.beginPath(); ctx.ellipse(-s * 0.42 + Math.cos(2.4 + a) * s * 0.04, s * 0.27 + Math.sin(2.4 + a) * s * 0.04, s * 0.05, s * 0.02, 2.4 + a, 0, Math.PI * 2); body(ctx, s); }
+      ctx.beginPath(); ctx.moveTo(s * 0.18, s * 0.02); ctx.quadraticCurveTo(s * 0.1, -s * 0.06, -s * 0.12, -s * 0.04); ctx.quadraticCurveTo(-s * 0.34, -s * 0.0, -s * 0.44, s * 0.04);
+      ctx.quadraticCurveTo(-s * 0.3, s * 0.16, -s * 0.04, s * 0.16); ctx.quadraticCurveTo(s * 0.16, s * 0.14, s * 0.18, s * 0.02); ctx.closePath(); body(ctx, s);
+      ctx.beginPath(); ctx.moveTo(s * 0.1, -s * 0.02); ctx.quadraticCurveTo(s * 0.2, -s * 0.12, s * 0.2, -s * 0.22); ctx.lineTo(s * 0.28, -s * 0.24); ctx.quadraticCurveTo(s * 0.26, -s * 0.1, s * 0.18, s * 0.04); ctx.closePath(); body(ctx, s);
+      ctx.beginPath(); ctx.arc(s * 0.24, -s * 0.25, s * 0.055, 0, Math.PI * 2); body(ctx, s);
+      ctx.beginPath(); ctx.moveTo(s * 0.28, -s * 0.28); ctx.lineTo(s * 0.5, -s * 0.21); ctx.lineTo(s * 0.28, -s * 0.22); ctx.closePath(); body(ctx, s);
+      teeth(ctx, s, 0.31, 0.45, -0.241, 4, 1, 0.014);
+      ctx.fillStyle = 'rgba(30,40,60,0.25)'; ctx.beginPath(); ctx.ellipse(-s * 0.08, s * 0.03, s * 0.06, s * 0.025, 0.15, 0, Math.PI * 2); ctx.fill();
+      sea(ctx, s, -0.48, 0.48, 0.08, 0.34);
+      eye(ctx, s, 0.25, -0.26);
+    },
+    // Mesodma, a small mammal of the dinosaur age like a mouse: a round furry body, a long thin tail, round ears,
+    // whiskers and big gnawing front teeth
+    multituberculate(ctx, s) {
+      ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1.2, s * 0.02); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-s * 0.22, s * 0.1); ctx.quadraticCurveTo(-s * 0.4, s * 0.2, -s * 0.48, s * 0.04); ctx.stroke();
+      ctx.lineWidth = Math.max(1.6, s * 0.035);
+      for (const [x, y] of [[-0.16, 0.18], [0.1, 0.18]]) { ctx.beginPath(); ctx.moveTo(x * s, (y - 0.06) * s); ctx.lineTo((x + 0.03) * s, (y + 0.06) * s); ctx.stroke(); }
+      ctx.lineCap = 'butt';
+      ctx.beginPath(); ctx.ellipse(-s * 0.04, s * 0.03, s * 0.24, s * 0.16, 0, 0, Math.PI * 2); body(ctx, s);
+      ctx.beginPath(); ctx.ellipse(s * 0.22, -s * 0.0, s * 0.13, s * 0.1, 0.2, 0, Math.PI * 2); body(ctx, s);
+      ctx.beginPath(); ctx.arc(s * 0.16, -s * 0.11, s * 0.06, 0, Math.PI * 2); body(ctx, s);
+      ctx.fillStyle = '#f0b8c0'; ctx.beginPath(); ctx.arc(s * 0.16, -s * 0.11, s * 0.032, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f5f1e6'; ctx.fillRect(s * 0.31, s * 0.06, s * 0.025, s * 0.045);
+      ctx.fillStyle = '#e07888'; ctx.beginPath(); ctx.arc(s * 0.345, s * 0.03, s * 0.02, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(30,40,60,0.6)'; ctx.lineWidth = Math.max(0.8, s * 0.01);
+      for (const d of [-1, 0, 1]) { ctx.beginPath(); ctx.moveTo(s * 0.32, s * 0.04); ctx.lineTo(s * 0.46, (0.04 + d * 0.05) * s); ctx.stroke(); }
+      ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1.6, s * 0.035); ctx.lineCap = 'round';
+      for (const [x, y] of [[-0.12, 0.2], [0.14, 0.18]]) { ctx.beginPath(); ctx.moveTo(x * s, (y - 0.06) * s); ctx.lineTo((x + 0.03) * s, (y + 0.06) * s); ctx.stroke(); }
+      ctx.lineCap = 'butt';
+      eye(ctx, s, 0.25, -0.03);
+    },
+    // Repenomamus, a mammal as big as a badger that ate baby dinosaurs: a long low heavy body, short strong legs with
+    // claws, a short tail, a broad head with a pale stripe and small ears
+    mammal(ctx, s) {
+      const f = ctx.fillStyle;
+      ctx.strokeStyle = OUT; ctx.lineCap = 'round';
+      const leg = (x) => { ctx.lineWidth = Math.max(2.4, s * 0.07); ctx.strokeStyle = OUT; ctx.beginPath(); ctx.moveTo(x * s, s * 0.08); ctx.lineTo((x + 0.02) * s, s * 0.27); ctx.stroke();
+        ctx.lineWidth = Math.max(1, s * 0.07 - Math.max(2, s * 0.045)); ctx.strokeStyle = f; ctx.beginPath(); ctx.moveTo(x * s, s * 0.08); ctx.lineTo((x + 0.02) * s, s * 0.27); ctx.stroke();
+        ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(0.8, s * 0.014); for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo((x + k * 0.015) * s, s * 0.29); ctx.lineTo((x + 0.04 + k * 0.015) * s, s * 0.31); ctx.stroke(); } };
+      leg(0.14); leg(-0.22);
+      ctx.lineCap = 'butt';
+      ctx.beginPath(); ctx.moveTo(-s * 0.3, -s * 0.04); ctx.lineTo(-s * 0.46, s * 0.02); ctx.lineTo(-s * 0.3, s * 0.04); ctx.closePath(); body(ctx, s);
+      ctx.beginPath(); ctx.ellipse(-s * 0.04, s * 0.0, s * 0.3, s * 0.14, 0, 0, Math.PI * 2); body(ctx, s);
+      ctx.fillStyle = 'rgba(30,40,60,0.25)'; ctx.beginPath(); ctx.ellipse(-s * 0.04, -s * 0.06, s * 0.26, s * 0.07, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = f;
+      ctx.beginPath(); ctx.moveTo(s * 0.18, -s * 0.1); ctx.quadraticCurveTo(s * 0.32, -s * 0.12, s * 0.48, s * 0.02); ctx.lineTo(s * 0.44, s * 0.06); ctx.quadraticCurveTo(s * 0.3, s * 0.1, s * 0.18, s * 0.08); ctx.closePath(); body(ctx, s);
+      ctx.beginPath(); ctx.arc(s * 0.22, -s * 0.11, s * 0.04, 0, Math.PI * 2); body(ctx, s);
+      ctx.fillStyle = '#f5f1e6'; ctx.beginPath(); ctx.moveTo(s * 0.2, -s * 0.07); ctx.quadraticCurveTo(s * 0.34, -s * 0.09, s * 0.46, s * 0.01); ctx.quadraticCurveTo(s * 0.34, -s * 0.05, s * 0.2, -s * 0.03); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(s * 0.48, s * 0.03, s * 0.018, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = f; leg(0.2); leg(-0.16);
+      eye(ctx, s, 0.33, -0.03);
+    }
+  };
+  Object.assign(SHAPES, CH5_ANIMALS);
+  // the lines of the Sea Dwellers, the Arthropods and the Microworld
+  const CH5_LINES = {
+    // a sturgeon (and Leptolepis' line): a long fish with rows of white bony plates along its back and side, a pointed
+    // snout with four whiskers (barbels) under it to feel for food in the mud, a shark-like tail with a longer top lobe
+    sturgeon(ctx, s) {
+      const f = ctx.fillStyle;
+      ctx.beginPath(); ctx.moveTo(-s * 0.3, -s * 0.03); ctx.lineTo(-s * 0.5, -s * 0.2); ctx.quadraticCurveTo(-s * 0.44, -s * 0.04, -s * 0.44, s * 0.03); ctx.lineTo(-s * 0.46, s * 0.1); ctx.lineTo(-s * 0.3, s * 0.04); ctx.closePath(); body(ctx, s);
+      paddle(ctx, s, 0.14, 0.08, 0.16, 0.035, 0.9); paddle(ctx, s, -0.18, 0.06, 0.1, 0.03, 0.7);
+      ctx.beginPath(); ctx.moveTo(-s * 0.2, -s * 0.07); ctx.lineTo(-s * 0.26, -s * 0.15); ctx.lineTo(-s * 0.28, -s * 0.05); ctx.closePath(); body(ctx, s);
+      ctx.beginPath(); ctx.moveTo(s * 0.5, s * 0.01); ctx.quadraticCurveTo(s * 0.36, -s * 0.1, s * 0.16, -s * 0.11); ctx.quadraticCurveTo(-s * 0.12, -s * 0.1, -s * 0.34, -s * 0.03);
+      ctx.lineTo(-s * 0.34, s * 0.03); ctx.quadraticCurveTo(-s * 0.1, s * 0.1, s * 0.16, s * 0.1); ctx.quadraticCurveTo(s * 0.32, s * 0.09, s * 0.5, s * 0.01); ctx.closePath(); body(ctx, s);
+      ctx.fillStyle = '#f5f1e6';
+      const plate = (x, y, r) => { ctx.beginPath(); ctx.moveTo((x - r) * s, y * s); ctx.lineTo(x * s, (y - r * 0.8) * s); ctx.lineTo((x + r) * s, y * s); ctx.lineTo(x * s, (y + r * 0.8) * s); ctx.closePath(); thin(ctx, s); };
+      for (let k = 0; k < 7; k++) plate(0.22 - k * 0.075, -0.1 + Math.abs(k - 2.5) * 0.004 + (k > 3 ? (k - 3) * 0.012 : 0), 0.024);
+      for (let k = 0; k < 8; k++) plate(0.2 - k * 0.07, 0.0 + (k > 4 ? (k - 4) * 0.004 : 0), 0.02);
+      ctx.fillStyle = f;
+      ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(0.8, s * 0.012);
+      for (const x of [0.36, 0.39, 0.42, 0.45]) { ctx.beginPath(); ctx.moveTo(x * s, s * 0.04); ctx.lineTo((x - 0.01) * s, s * 0.11); ctx.stroke(); }
+      eye(ctx, s, 0.33, -0.04);
+    },
+    // a sea turtle from above (Santanachelys, Archelon): a wide shell with plates and ridges, long front flippers like
+    // wings, small back flippers, a head that cannot pull in
+    seaTurtle(ctx, s) {
+      for (const d of [-1, 1]) { paddle(ctx, s, 0.1, d * 0.14, 0.36, 0.06, d * 2.05); paddle(ctx, s, -0.2, d * 0.12, 0.14, 0.045, d * 2.4); }
+      ctx.beginPath(); ctx.moveTo(-s * 0.26, -s * 0.02); ctx.lineTo(-s * 0.36, 0); ctx.lineTo(-s * 0.26, s * 0.02); ctx.closePath(); body(ctx, s);
+      ctx.beginPath(); ctx.ellipse(s * 0.31, 0, s * 0.08, s * 0.06, 0, 0, Math.PI * 2); body(ctx, s);
+      ctx.beginPath(); ctx.moveTo(s * 0.24, 0); ctx.quadraticCurveTo(s * 0.22, -s * 0.22, -s * 0.06, -s * 0.22); ctx.quadraticCurveTo(-s * 0.3, -s * 0.2, -s * 0.3, 0);
+      ctx.quadraticCurveTo(-s * 0.3, s * 0.2, -s * 0.06, s * 0.22); ctx.quadraticCurveTo(s * 0.22, s * 0.22, s * 0.24, 0); ctx.closePath(); body(ctx, s);
+      ctx.strokeStyle = 'rgba(30,40,60,0.5)'; ctx.lineWidth = Math.max(1, s * 0.016);
+      for (const y of [-0.08, 0, 0.08]) { ctx.beginPath(); ctx.moveTo(s * 0.2, y * s * 0.9); ctx.quadraticCurveTo(-s * 0.04, y * s * 1.1, -s * 0.27, y * s * 0.8); ctx.stroke(); }
+      for (const x of [0.1, -0.04, -0.17]) { ctx.beginPath(); ctx.moveTo(x * s, -s * 0.19); ctx.lineTo(x * s, s * 0.19); ctx.stroke(); }
+      eye(ctx, s, 0.35, -0.03); eye(ctx, s, 0.35, 0.03);
+    },
+    // a plesiosaur from the side (Plesiosaurus, Elasmosaurus): a small round body with four long flippers, a short tail,
+    // and a very long neck to a small head with sharp teeth
+    plesiosaur(ctx, s) {
+      const f = ctx.fillStyle;
+      ctx.fillStyle = 'rgba(30,40,60,0.2)';
+      paddle(ctx, s, 0.02, 0.06, 0.24, 0.045, 2.5); paddle(ctx, s, -0.24, 0.06, 0.2, 0.04, 2.5);
+      ctx.fillStyle = f;
+      ctx.beginPath(); ctx.moveTo(-s * 0.3, s * 0.02); ctx.lineTo(-s * 0.48, s * 0.07); ctx.lineTo(-s * 0.3, s * 0.08); ctx.closePath(); body(ctx, s);
+      ctx.beginPath(); ctx.ellipse(-s * 0.12, s * 0.05, s * 0.22, s * 0.1, 0, 0, Math.PI * 2); body(ctx, s);
+      ctx.beginPath(); ctx.moveTo(s * 0.04, -s * 0.02); ctx.quadraticCurveTo(s * 0.24, -s * 0.08, s * 0.3, -s * 0.3); ctx.lineTo(s * 0.36, -s * 0.29); ctx.quadraticCurveTo(s * 0.3, -s * 0.02, s * 0.08, s * 0.07); ctx.closePath(); body(ctx, s);
+      ctx.beginPath(); ctx.moveTo(s * 0.29, -s * 0.3); ctx.quadraticCurveTo(s * 0.33, -s * 0.37, s * 0.4, -s * 0.36); ctx.lineTo(s * 0.5, -s * 0.31); ctx.lineTo(s * 0.37, -s * 0.27); ctx.closePath(); body(ctx, s);
+      teeth(ctx, s, 0.38, 0.48, -0.31, 3, 1, 0.018);
+      paddle(ctx, s, 0.04, 0.1, 0.26, 0.05, 2.3); paddle(ctx, s, -0.22, 0.1, 0.22, 0.045, 2.3);
+      eye(ctx, s, 0.37, -0.33);
+    },
+    // a mosasaur from the side (Tylosaurus, Mosasaurus): a sea lizard — a long body dark on top (melanin: Lund), a big
+    // head with a lizard's jaws full of teeth, four flippers, and a tail fin like a shark's turned down
+    mosasaur(ctx, s) {
+      const f = ctx.fillStyle;
+      ctx.fillStyle = 'rgba(30,40,60,0.2)'; paddle(ctx, s, 0.12, 0.07, 0.22, 0.05, 2.3); paddle(ctx, s, -0.16, 0.07, 0.18, 0.045, 2.4);
+      ctx.fillStyle = f;
+      ctx.beginPath(); ctx.moveTo(-s * 0.36, -s * 0.02); ctx.lineTo(-s * 0.47, -s * 0.15); ctx.quadraticCurveTo(-s * 0.45, -s * 0.04, -s * 0.43, s * 0.0); ctx.lineTo(-s * 0.5, s * 0.25); ctx.quadraticCurveTo(-s * 0.38, s * 0.1, -s * 0.34, s * 0.05); ctx.closePath(); body(ctx, s);
+      ctx.beginPath(); ctx.moveTo(s * 0.5, s * 0.02); ctx.quadraticCurveTo(s * 0.46, -s * 0.1, s * 0.3, -s * 0.13); ctx.quadraticCurveTo(s * 0.2, -s * 0.12, s * 0.14, -s * 0.13); ctx.quadraticCurveTo(-s * 0.06, -s * 0.16, -s * 0.24, -s * 0.08); ctx.quadraticCurveTo(-s * 0.34, -s * 0.04, -s * 0.42, s * 0.0);
+      ctx.quadraticCurveTo(-s * 0.3, s * 0.08, -s * 0.12, s * 0.13); ctx.quadraticCurveTo(s * 0.1, s * 0.15, s * 0.22, s * 0.1); ctx.quadraticCurveTo(s * 0.34, s * 0.08, s * 0.48, s * 0.05); ctx.closePath(); body(ctx, s);
+      ctx.fillStyle = 'rgba(30,40,60,0.32)'; ctx.beginPath(); ctx.moveTo(s * 0.47, -s * 0.03); ctx.quadraticCurveTo(s * 0.44, -s * 0.095, s * 0.3, -s * 0.115); ctx.quadraticCurveTo(s * 0.2, -s * 0.105, s * 0.14, -s * 0.115); ctx.quadraticCurveTo(-s * 0.06, -s * 0.145, -s * 0.24, -s * 0.07);
+      ctx.quadraticCurveTo(-s * 0.34, -s * 0.03, -s * 0.41, s * 0.0); ctx.quadraticCurveTo(-s * 0.1, -s * 0.03, s * 0.2, -s * 0.04); ctx.closePath(); ctx.fill();
+      ctx.lineWidth = Math.max(0.8, s * 0.016); ctx.strokeStyle = OUT; ctx.beginPath(); ctx.moveTo(s * 0.49, s * 0.03); ctx.quadraticCurveTo(s * 0.36, s * 0.02, s * 0.22, s * 0.0); ctx.stroke();
+      teeth(ctx, s, 0.27, 0.47, 0.03, 6, 1, 0.025);
+      ctx.fillStyle = f; paddle(ctx, s, 0.16, 0.09, 0.24, 0.055, 2.0); paddle(ctx, s, -0.12, 0.1, 0.19, 0.05, 2.1);
+      eye(ctx, s, 0.36, -0.06);
+    },
+    // Liopleurodon, a pliosaur: a huge long head with big teeth, almost no neck, a strong teardrop body with four big
+    // flippers and a short tail
+    pliosaur(ctx, s) {
+      const f = ctx.fillStyle;
+      ctx.fillStyle = 'rgba(30,40,60,0.2)'; paddle(ctx, s, 0.02, 0.06, 0.26, 0.055, 2.4); paddle(ctx, s, -0.24, 0.05, 0.22, 0.05, 2.5);
+      ctx.fillStyle = f;
+      ctx.beginPath(); ctx.moveTo(-s * 0.26, -s * 0.03); ctx.lineTo(-s * 0.46, s * 0.01); ctx.lineTo(-s * 0.26, s * 0.06); ctx.closePath(); body(ctx, s);
+      ctx.beginPath(); ctx.ellipse(-s * 0.08, s * 0.01, s * 0.22, s * 0.12, 0, 0, Math.PI * 2); body(ctx, s);
+      ctx.beginPath(); ctx.moveTo(s * 0.1, -s * 0.09); ctx.quadraticCurveTo(s * 0.24, -s * 0.13, s * 0.5, -s * 0.02); ctx.lineTo(s * 0.48, s * 0.02); ctx.quadraticCurveTo(s * 0.3, s * 0.06, s * 0.1, s * 0.08); ctx.closePath(); body(ctx, s);
+      ctx.lineWidth = Math.max(0.8, s * 0.014); ctx.beginPath(); ctx.moveTo(s * 0.49, s * 0.0); ctx.lineTo(s * 0.18, -s * 0.01); ctx.stroke();
+      teeth(ctx, s, 0.22, 0.47, -0.005, 6, 1, 0.032); teeth(ctx, s, 0.25, 0.45, 0.005, 5, -1, 0.026);
+      paddle(ctx, s, 0.04, 0.1, 0.28, 0.06, 2.2); paddle(ctx, s, -0.22, 0.1, 0.24, 0.055, 2.3);
+      eye(ctx, s, 0.28, -0.07);
+    },
+    // a stingless bee from above: a furry body, a striped back half, two pairs of clear wings, bent feelers, big dark
+    // eyes and a basket of yellow pollen on each back leg
+    bee(ctx, s) {
+      const f = ctx.fillStyle;
+      legs(ctx, s, 3, -0.06, 0.12, 0.07, 0.12);
+      ctx.fillStyle = '#f2c43a'; for (const d of [-1, 1]) { ctx.beginPath(); ctx.ellipse(-s * 0.14, d * s * 0.2, s * 0.04, s * 0.03, 0, 0, Math.PI * 2); thin(ctx, s); }
+      for (const d of [-1, 1]) { wing(ctx, s, 0.04, d, 0.36, 0.09, 0.2); wing(ctx, s, -0.0, d, 0.26, 0.07, -0.2); }
+      ctx.fillStyle = f;
+      ctx.beginPath(); ctx.ellipse(-s * 0.2, 0, s * 0.2, s * 0.13, 0, 0, Math.PI * 2); body(ctx, s);
+      ctx.fillStyle = 'rgba(40,30,20,0.8)';
+      for (const x of [-0.12, -0.22, -0.32]) { ctx.beginPath(); ctx.ellipse(x * s, 0, s * 0.03, s * 0.125 * Math.sqrt(1 - Math.pow((x + 0.2) / 0.2, 2)), 0, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = '#c89050'; ctx.beginPath(); ctx.arc(s * 0.06, 0, s * 0.1, 0, Math.PI * 2); body(ctx, s);
+      ctx.strokeStyle = 'rgba(60,40,20,0.6)'; ctx.lineWidth = Math.max(0.8, s * 0.01);
+      for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5; ctx.beginPath(); ctx.moveTo((0.06 + Math.cos(a) * 0.09) * s, Math.sin(a) * 0.09 * s); ctx.lineTo((0.06 + Math.cos(a) * 0.12) * s, Math.sin(a) * 0.12 * s); ctx.stroke(); }
+      ctx.fillStyle = '#5a4030'; ctx.beginPath(); ctx.ellipse(s * 0.2, 0, s * 0.06, s * 0.08, 0, 0, Math.PI * 2); body(ctx, s);
+      ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.016);
+      for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 0.25, d * s * 0.03); ctx.lineTo(s * 0.34, d * s * 0.05); ctx.lineTo(s * 0.42, d * s * 0.14); ctx.stroke(); }
+      ctx.fillStyle = '#111'; for (const d of [-1, 1]) { ctx.beginPath(); ctx.ellipse(s * 0.21, d * s * 0.055, s * 0.03, s * 0.02, 0, 0, Math.PI * 2); ctx.fill(); }
+    },
+    // Mesolimulus of Solnhofen from above: a wide round shield with kidney eyes, a back plate with long side spines, a
+    // tail spine, and behind it the dotted track of its last walk (the "death march")
+    horseshoeCrab(ctx, s) {
+      const f = ctx.fillStyle;
+      ctx.fillStyle = 'rgba(30,40,60,0.35)';
+      for (let k = 0; k < 5; k++) for (const d of [-1, 1]) { ctx.beginPath(); ctx.arc((-0.24 - k * 0.055) * s, d * (0.13 + (k % 2) * 0.02) * s, s * 0.013, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = 'rgba(30,40,60,0.2)'; ctx.fillRect(-s * 0.5, -s * 0.006, s * 0.2, s * 0.012);
+      ctx.fillStyle = f;
+      ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(2, s * 0.04); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-s * 0.2, 0); ctx.lineTo(-s * 0.46, 0); ctx.stroke(); ctx.lineCap = 'butt';
+      ctx.beginPath(); ctx.moveTo(s * 0.0, -s * 0.2); ctx.lineTo(-s * 0.2, -s * 0.14); ctx.lineTo(-s * 0.26, 0); ctx.lineTo(-s * 0.2, s * 0.14); ctx.lineTo(s * 0.0, s * 0.2); ctx.closePath(); body(ctx, s);
+      spikes(ctx, s, [[-0.06, -0.19, -0.04, -0.08], [-0.13, -0.16, -0.05, -0.07], [-0.06, 0.19, -0.04, 0.08], [-0.13, 0.16, -0.05, 0.07]], 0.015);
+      ctx.fillStyle = f;
+      ctx.beginPath(); ctx.moveTo(-s * 0.02, -s * 0.38); ctx.quadraticCurveTo(s * 0.48, -s * 0.38, s * 0.46, 0); ctx.quadraticCurveTo(s * 0.48, s * 0.38, -s * 0.02, s * 0.38);
+      ctx.quadraticCurveTo(s * 0.08, 0, -s * 0.02, -s * 0.38); ctx.closePath(); body(ctx, s);
+      ctx.strokeStyle = 'rgba(30,40,60,0.45)'; ctx.lineWidth = Math.max(1, s * 0.016);
+      ctx.beginPath(); ctx.moveTo(s * 0.06, -s * 0.24); ctx.quadraticCurveTo(s * 0.36, -s * 0.24, s * 0.38, 0); ctx.quadraticCurveTo(s * 0.36, s * 0.24, s * 0.06, s * 0.24); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(s * 0.06, 0); ctx.lineTo(s * 0.34, 0); ctx.stroke();
+      ctx.fillStyle = '#5a4030'; for (const d of [-1, 1]) { ctx.beginPath(); ctx.ellipse(s * 0.2, d * s * 0.15, s * 0.035, s * 0.018, d * 0.5, 0, Math.PI * 2); ctx.fill(); }
+    },
+    // Lethocerus, a giant water bug, from above: a flat oval body under crossed wing covers, two strong grabbing front
+    // legs folded forward like hooks, back legs flat like oars with a fringe of hairs, a short breathing tube
+    waterBug(ctx, s) {
+      const f = ctx.fillStyle;
+      ctx.strokeStyle = OUT; ctx.lineCap = 'round';
+      for (const d of [-1, 1]) {
+        ctx.lineWidth = Math.max(1.4, s * 0.026);
+        ctx.beginPath(); ctx.moveTo(-s * 0.02, d * s * 0.1); ctx.lineTo(-s * 0.1, d * s * 0.26); ctx.lineTo(-s * 0.2, d * s * 0.3); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-s * 0.14, d * s * 0.1); ctx.lineTo(-s * 0.3, d * s * 0.24); ctx.lineTo(-s * 0.46, d * s * 0.28); ctx.stroke();
+        ctx.lineWidth = Math.max(0.8, s * 0.01); for (let k = 1; k <= 4; k++) { const x = -0.3 - k * 0.035, y = 0.24 + k * 0.01; ctx.beginPath(); ctx.moveTo(x * s, d * y * s); ctx.lineTo((x - 0.01) * s, d * (y + 0.04) * s); ctx.stroke(); }
+      }
+      ctx.lineCap = 'butt';
+      ctx.lineWidth = Math.max(1, s * 0.02); ctx.beginPath(); ctx.moveTo(-s * 0.36, -s * 0.015); ctx.lineTo(-s * 0.46, -s * 0.015); ctx.moveTo(-s * 0.36, s * 0.015); ctx.lineTo(-s * 0.46, s * 0.015); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(s * 0.18, -s * 0.12); ctx.quadraticCurveTo(-s * 0.1, -s * 0.18, -s * 0.38, -s * 0.04); ctx.lineTo(-s * 0.38, s * 0.04); ctx.quadraticCurveTo(-s * 0.1, s * 0.18, s * 0.18, s * 0.12); ctx.closePath(); body(ctx, s);
+      ctx.strokeStyle = 'rgba(30,40,60,0.5)'; ctx.lineWidth = Math.max(1, s * 0.016);
+      ctx.beginPath(); ctx.moveTo(s * 0.1, -s * 0.12); ctx.lineTo(-s * 0.2, s * 0.06); ctx.lineTo(-s * 0.36, s * 0.0); ctx.moveTo(s * 0.1, s * 0.12); ctx.lineTo(-s * 0.2, -s * 0.06); ctx.lineTo(-s * 0.36, s * 0.0); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(s * 0.2, -s * 0.11); ctx.lineTo(s * 0.24, -s * 0.06); ctx.lineTo(s * 0.24, s * 0.06); ctx.lineTo(s * 0.2, s * 0.11); ctx.closePath(); ctx.fillStyle = f; body(ctx, s);
+      ctx.beginPath(); ctx.moveTo(s * 0.24, -s * 0.06); ctx.lineTo(s * 0.34, 0); ctx.lineTo(s * 0.24, s * 0.06); ctx.closePath(); body(ctx, s);
+      for (const d of [-1, 1]) bough(ctx, s, 0.2, d * 0.08, 0.36, d * 0.14, 0.42, d * 0.24, 0.055);
+      ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1.2, s * 0.022); ctx.lineCap = 'round';
+      for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 0.42, d * s * 0.24); ctx.lineTo(s * 0.32, d * s * 0.3); ctx.lineTo(s * 0.3, d * s * 0.27); ctx.stroke(); }
+      ctx.lineCap = 'butt';
+      ctx.fillStyle = '#5a4030'; for (const d of [-1, 1]) { ctx.beginPath(); ctx.arc(s * 0.27, d * s * 0.055, s * 0.025, 0, Math.PI * 2); ctx.fill(); }
+    },
+    // a termite mound: a tall hill of chewed earth with spires and air holes, built and air-conditioned by termites that
+    // eat dead wood; some of them at its foot
+    termiteMound(ctx, s) {
+      ctx.beginPath(); ctx.moveTo(-s * 0.42, s * 0.42); ctx.quadraticCurveTo(-s * 0.32, s * 0.1, -s * 0.26, -s * 0.08); ctx.lineTo(-s * 0.2, -s * 0.18); ctx.lineTo(-s * 0.14, -s * 0.1);
+      ctx.quadraticCurveTo(-s * 0.1, -s * 0.34, -s * 0.03, -s * 0.46); ctx.quadraticCurveTo(s * 0.04, -s * 0.36, s * 0.07, -s * 0.24); ctx.lineTo(s * 0.13, -s * 0.34); ctx.quadraticCurveTo(s * 0.2, -s * 0.22, s * 0.24, -s * 0.04);
+      ctx.lineTo(s * 0.3, -s * 0.1); ctx.quadraticCurveTo(s * 0.36, s * 0.14, s * 0.42, s * 0.42); ctx.closePath(); body(ctx, s);
+      ctx.strokeStyle = 'rgba(90,50,20,0.55)'; ctx.lineWidth = Math.max(1, s * 0.018);
+      for (const [x0, y0, x1] of [[-0.3, 0.4, -0.22], [-0.16, 0.4, -0.1], [0.0, 0.4, -0.02], [0.14, 0.4, 0.1], [0.28, 0.4, 0.22]]) { ctx.beginPath(); ctx.moveTo(x0 * s, y0 * s); ctx.quadraticCurveTo(((x0 + x1) / 2 + 0.03) * s, 0.1 * s, x1 * s, -0.06 * s); ctx.stroke(); }
+      ctx.fillStyle = 'rgba(60,35,15,0.85)';
+      for (const [x, y, r] of [[-0.04, -0.26, 0.025], [0.12, -0.14, 0.022], [-0.18, 0.04, 0.03], [0.06, 0.08, 0.03], [0.22, 0.2, 0.026], [-0.1, 0.24, 0.03]]) { ctx.beginPath(); ctx.ellipse(x * s, y * s, r * s, r * 1.4 * s, 0, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = '#f5f1e6';
+      for (const [x, y, a] of [[-0.36, 0.44, 0.2], [0.34, 0.45, 2.9], [0.0, 0.46, -0.1]]) {
+        ctx.save(); ctx.translate(x * s, y * s); ctx.rotate(a);
+        ctx.beginPath(); ctx.ellipse(-s * 0.025, 0, s * 0.03, s * 0.016, 0, 0, Math.PI * 2); thin(ctx, s);
+        ctx.fillStyle = '#c86a30'; ctx.beginPath(); ctx.arc(s * 0.012, 0, s * 0.014, 0, Math.PI * 2); thin(ctx, s); ctx.fillStyle = '#f5f1e6';
+        ctx.restore();
+      }
+    },
+    // an ant colony: a low hill of needles and earth with a door on top, ants walking on it, and under the ground (cut
+    // open) the tunnels and the rooms with white eggs and young
+    antColony(ctx, s) {
+      const f = ctx.fillStyle;
+      ctx.fillStyle = '#6b4a30';
+      ctx.beginPath(); ctx.moveTo(-s * 0.46, s * 0.04); ctx.lineTo(s * 0.46, s * 0.04); ctx.lineTo(s * 0.44, s * 0.4); ctx.quadraticCurveTo(0, s * 0.46, -s * 0.44, s * 0.4); ctx.closePath(); body(ctx, s);
+      ctx.strokeStyle = '#a07850'; ctx.lineWidth = Math.max(1.6, s * 0.03); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(0, s * 0.04); ctx.quadraticCurveTo(s * 0.04, s * 0.14, -s * 0.12, s * 0.2); ctx.quadraticCurveTo(-s * 0.26, s * 0.26, -s * 0.24, s * 0.34);
+      ctx.moveTo(-s * 0.04, s * 0.17); ctx.quadraticCurveTo(s * 0.14, s * 0.22, s * 0.24, s * 0.3); ctx.moveTo(s * 0.06, s * 0.08); ctx.lineTo(s * 0.26, s * 0.12); ctx.stroke(); ctx.lineCap = 'butt';
+      for (const [x, y, w] of [[-0.25, 0.32, 0.09], [0.26, 0.3, 0.08], [0.27, 0.13, 0.06], [-0.12, 0.2, 0.06]]) {
+        ctx.fillStyle = '#a07850'; ctx.beginPath(); ctx.ellipse(x * s, y * s, w * s, w * 0.55 * s, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f5f1e6'; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.ellipse((x - w * 0.5 + k * w * 0.5) * s, (y + 0.005) * s, w * 0.18 * s, w * 0.28 * s, 0.4, 0, Math.PI * 2); ctx.fill(); }
+      }
+      ctx.fillStyle = f;
+      ctx.beginPath(); ctx.moveTo(-s * 0.44, s * 0.05); ctx.quadraticCurveTo(-s * 0.34, -s * 0.3, -s * 0.0, -s * 0.32); ctx.quadraticCurveTo(s * 0.34, -s * 0.3, s * 0.44, s * 0.05); ctx.closePath(); body(ctx, s);
+      ctx.strokeStyle = 'rgba(90,50,20,0.55)'; ctx.lineWidth = Math.max(0.8, s * 0.012);
+      for (let k = 0; k < 16; k++) { const x = -0.34 + (k * 0.37 % 0.68), y = -0.18 + ((k * 0.53) % 0.2); ctx.beginPath(); ctx.moveTo(x * s, y * s); ctx.lineTo((x + 0.04 * Math.cos(k)) * s, (y + 0.04 * Math.sin(k)) * s); ctx.stroke(); }
+      ctx.fillStyle = 'rgba(40,25,15,0.9)'; ctx.beginPath(); ctx.ellipse(0, -s * 0.27, s * 0.05, s * 0.025, 0, 0, Math.PI * 2); ctx.fill();
+      ant(ctx, s, -0.22, -0.12, -0.6, 0.09); ant(ctx, s, 0.18, -0.16, 0.7, 0.09); ant(ctx, s, 0.3, -0.02, 2.2, 0.09);
+    },
+    // Nostoc: a ball of jelly with chains of small round cells like beads inside it, and here and there a bigger pale
+    // cell that takes nitrogen from the air
+    nostoc(ctx, s) {
+      const f = ctx.fillStyle;
+      ctx.globalAlpha = 0.75; ctx.beginPath(); ctx.ellipse(0, s * 0.02, s * 0.42, s * 0.36, 0, 0, Math.PI * 2); body(ctx, s); ctx.globalAlpha = 1;
+      ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.ellipse(-s * 0.18, -s * 0.18, s * 0.12, s * 0.05, -0.5, 0, Math.PI * 2); ctx.fill();
+      const chains = [[[-0.34, 0.06], [-0.1, -0.24], [0.2, -0.12]], [[-0.24, 0.22], [0.0, -0.04], [0.32, 0.12]], [[-0.1, 0.3], [0.14, 0.24], [0.26, -0.14]]];
+      ctx.lineWidth = Math.max(0.6, s * 0.008); ctx.strokeStyle = 'rgba(20,60,30,0.8)';
+      for (const [a, c, b] of chains) {
+        for (let k = 0; k <= 11; k++) {
+          const t = k / 11, u = 1 - t, x = u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], y = u * u * a[1] + 2 * u * t * c[1] + t * t * b[1];
+          const big = k === 4 || k === 9;
+          ctx.fillStyle = big ? '#f2e6a6' : '#4f9a55';
+          ctx.beginPath(); ctx.arc(x * s, y * s, (big ? 0.036 : 0.027) * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+      }
+      ctx.fillStyle = f;
+    },
+    // a diatom: a cell in a round box of glass (silica) seen from above — a lid with lines like spokes and rows of tiny
+    // holes — and a long boat-shaped one beside it
+    diatom(ctx, s) {
+      const f = ctx.fillStyle;
+      ctx.beginPath(); ctx.arc(-s * 0.06, -s * 0.05, s * 0.32, 0, Math.PI * 2); body(ctx, s);
+      ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.beginPath(); ctx.arc(-s * 0.06, -s * 0.05, s * 0.25, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(30,60,40,0.55)'; ctx.lineWidth = Math.max(0.8, s * 0.012);
+      ctx.beginPath(); ctx.arc(-s * 0.06, -s * 0.05, s * 0.25, 0, Math.PI * 2); ctx.stroke();
+      for (let k = 0; k < 18; k++) { const a = k * Math.PI / 9; ctx.beginPath(); ctx.moveTo((-0.06 + Math.cos(a) * 0.06) * s, (-0.05 + Math.sin(a) * 0.06) * s); ctx.lineTo((-0.06 + Math.cos(a) * 0.3) * s, (-0.05 + Math.sin(a) * 0.3) * s); ctx.stroke(); }
+      ctx.fillStyle = 'rgba(30,60,40,0.5)';
+      for (let k = 0; k < 18; k++) for (const r of [0.12, 0.19]) { const a = (k + 0.5) * Math.PI / 9; ctx.beginPath(); ctx.arc((-0.06 + Math.cos(a) * r) * s, (-0.05 + Math.sin(a) * r) * s, s * 0.012, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = '#c8a040'; ctx.beginPath(); ctx.arc(-s * 0.06, -s * 0.05, s * 0.05, 0, Math.PI * 2); thin(ctx, s);
+      ctx.fillStyle = f;
+      ctx.save(); ctx.translate(s * 0.27, s * 0.33); ctx.rotate(-0.35);
+      ctx.beginPath(); ctx.ellipse(0, 0, s * 0.17, s * 0.055, 0, 0, Math.PI * 2); body(ctx, s);
+      ctx.strokeStyle = 'rgba(30,60,40,0.55)'; ctx.lineWidth = Math.max(0.8, s * 0.01);
+      ctx.beginPath(); ctx.moveTo(-s * 0.15, 0); ctx.lineTo(s * 0.15, 0); ctx.stroke();
+      for (let k = -5; k <= 5; k++) { ctx.beginPath(); ctx.moveTo(k * 0.025 * s, -s * 0.045); ctx.lineTo(k * 0.025 * s, s * 0.045); ctx.stroke(); }
+      ctx.restore();
+    },
+    // the decomposer mould: white fluffy threads over a dead brown leaf, and stalks standing up from it, each with a
+    // round head full of spores
+    mould(ctx, s) {
+      const f = ctx.fillStyle;
+      ctx.fillStyle = '#8a6a4a'; ctx.beginPath(); ctx.moveTo(-s * 0.46, s * 0.34); ctx.quadraticCurveTo(-s * 0.1, s * 0.16, s * 0.46, s * 0.3); ctx.quadraticCurveTo(s * 0.1, s * 0.48, -s * 0.46, s * 0.34); ctx.closePath(); body(ctx, s);
+      ctx.strokeStyle = '#5d4630'; ctx.lineWidth = Math.max(0.8, s * 0.014); ctx.beginPath(); ctx.moveTo(-s * 0.44, s * 0.34); ctx.quadraticCurveTo(0, s * 0.32, s * 0.44, s * 0.3); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = Math.max(0.8, s * 0.012);
+      for (let k = 0; k < 14; k++) { const x = -0.38 + k * 0.058, y = 0.3 - Math.sin(k * 1.7) * 0.03; ctx.beginPath(); ctx.moveTo(x * s, y * s); ctx.quadraticCurveTo((x + 0.04) * s, (y - 0.08) * s, (x + 0.07) * s, (y - 0.02) * s); ctx.stroke(); }
+      for (const [x, top, r] of [[-0.3, -0.05, 0.07], [-0.12, -0.3, 0.085], [0.06, -0.12, 0.075], [0.24, -0.36, 0.08], [0.36, 0.02, 0.06]]) {
+        ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1.2, s * 0.022); ctx.beginPath(); ctx.moveTo(x * s, s * 0.3); ctx.quadraticCurveTo((x + 0.03) * s, ((0.3 + top) / 2) * s, x * s, (top + r) * s); ctx.stroke();
+        ctx.fillStyle = f; ctx.beginPath(); ctx.arc(x * s, top * s, r * s, 0, Math.PI * 2); body(ctx, s);
+        ctx.fillStyle = 'rgba(30,70,40,0.55)';
+        for (let k = 0; k < 7; k++) { const a = k * 0.9; ctx.beginPath(); ctx.arc((x + Math.cos(a) * r * 0.5) * s, (top + Math.sin(a) * r * 0.5) * s, r * 0.18 * s, 0, Math.PI * 2); ctx.fill(); }
+      }
+    },
+    // a dinoflagellate (the Swedish mareld): a cell in armour of plates with a horn on top, a groove round its middle
+    // with one whip lying in it and one trailing behind, glowing blue
+    dinoflagellate(ctx, s) {
+      const f = ctx.fillStyle;
+      for (const [r, a] of [[0.46, 0.12], [0.38, 0.16], [0.31, 0.2]]) { ctx.fillStyle = `rgba(80,190,255,${a})`; ctx.beginPath(); ctx.arc(0, 0, r * s, 0, Math.PI * 2); ctx.fill(); }
+      ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.016);
+      ctx.beginPath(); ctx.moveTo(s * 0.04, s * 0.08); for (let k = 1; k <= 8; k++) ctx.lineTo((0.04 + k * 0.03 + (k % 2) * 0.02) * s, (0.08 + k * 0.045) * s); ctx.stroke();
+      ctx.fillStyle = f;
+      ctx.beginPath(); ctx.moveTo(-s * 0.07, -s * 0.2); ctx.lineTo(-s * 0.01, -s * 0.44); ctx.lineTo(s * 0.06, -s * 0.2); ctx.closePath(); body(ctx, s);
+      for (const [x0, x1, y1] of [[-0.14, -0.2, 0.36], [0.1, 0.13, 0.3]]) { ctx.beginPath(); ctx.moveTo((x0 - 0.04) * s, s * 0.14); ctx.lineTo(x1 * s, y1 * s); ctx.lineTo((x0 + 0.04) * s, s * 0.16); ctx.closePath(); body(ctx, s); }
+      ctx.beginPath(); ctx.ellipse(0, -s * 0.01, s * 0.24, s * 0.22, 0, 0, Math.PI * 2); body(ctx, s);
+      ctx.strokeStyle = 'rgba(30,60,40,0.5)'; ctx.lineWidth = Math.max(0.8, s * 0.012);
+      for (const [x0, y0, x1, y1] of [[-0.12, -0.2, -0.08, -0.04], [0.1, -0.2, 0.06, -0.04], [0.0, -0.22, 0.0, -0.04], [-0.1, 0.06, -0.08, 0.19], [0.08, 0.06, 0.1, 0.19]]) { ctx.beginPath(); ctx.moveTo(x0 * s, y0 * s); ctx.lineTo(x1 * s, y1 * s); ctx.stroke(); }
+      ctx.fillStyle = 'rgba(30,60,40,0.3)'; ctx.beginPath(); ctx.moveTo(-s * 0.24, -s * 0.03); ctx.quadraticCurveTo(0, s * 0.03, s * 0.24, -s * 0.03); ctx.lineTo(s * 0.24, s * 0.03); ctx.quadraticCurveTo(0, s * 0.09, -s * 0.24, s * 0.03); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#2a6a9a'; ctx.lineWidth = Math.max(0.8, s * 0.012); ctx.beginPath(); ctx.moveTo(-s * 0.22, 0);
+      for (let k = 1; k <= 12; k++) ctx.lineTo((-0.22 + k * 0.037) * s, (0.03 + Math.sin(k * 1.6) * 0.012 + 0.03 * (1 - Math.pow(k / 6 - 1, 2))) * s);
+      ctx.stroke();
+      ctx.fillStyle = '#d8f4ff'; for (const [x, y] of [[-0.36, -0.2], [0.34, -0.26], [0.38, 0.1], [-0.34, 0.24]]) { ctx.beginPath(); ctx.arc(x * s, y * s, s * 0.018, 0, Math.PI * 2); ctx.fill(); }
+    },
+    // a coccolith bloom: a white swirl in the blue sea, seen from space, made of billions of coccolithophores (three of
+    // them drawn big: balls of chalk plates)
+    bloom(ctx, s) {
+      const f = ctx.fillStyle;
+      ctx.fillStyle = '#4f8fc8'; ctx.beginPath(); ctx.ellipse(0, s * 0.02, s * 0.46, s * 0.36, 0, 0, Math.PI * 2); body(ctx, s);
+      ctx.fillStyle = f; ctx.globalAlpha = 0.85;
+      ctx.beginPath(); ctx.moveTo(-s * 0.36, s * 0.08); ctx.bezierCurveTo(-s * 0.36, -s * 0.24, s * 0.26, -s * 0.3, s * 0.32, -s * 0.02); ctx.bezierCurveTo(s * 0.36, s * 0.22, -s * 0.02, s * 0.26, -s * 0.06, s * 0.06);
+      ctx.bezierCurveTo(-s * 0.08, -s * 0.06, s * 0.14, -s * 0.06, s * 0.14, s * 0.04); ctx.bezierCurveTo(s * 0.1, -s * 0.16, -s * 0.26, -s * 0.12, -s * 0.22, s * 0.12); ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = 'rgba(255,255,255,0.7)';
+      for (let k = 0; k < 22; k++) { const a = k * 2.4, r = 0.08 + (k % 7) * 0.04; ctx.beginPath(); ctx.arc(Math.cos(a) * r * s, (0.02 + Math.sin(a) * r * 0.8) * s, s * 0.012, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = f;
+      for (const [x, y, r] of [[-0.2, -0.12, 0.085], [0.18, 0.18, 0.075], [0.26, -0.14, 0.06]]) {
+        ctx.beginPath(); ctx.arc(x * s, y * s, r * s, 0, Math.PI * 2); body(ctx, s);
+        ctx.lineWidth = Math.max(0.8, s * 0.01); ctx.strokeStyle = OUT;
+        for (let k = 0; k < 7; k++) { const a = k * Math.PI * 2 / 7; ctx.beginPath(); ctx.ellipse((x + Math.cos(a) * r * 0.62) * s, (y + Math.sin(a) * r * 0.62) * s, r * 0.32 * s, r * 0.24 * s, a, 0, Math.PI * 2); ctx.stroke(); }
+      }
+    }
+  };
+  Object.assign(SHAPES, CH5_LINES);
+
+  // ── session 14d: Flora's new plants of chapter 5: the first flower in the water, the monkey puzzle, the magnolia and
+  // the redwood (the ferns, the tree fern and the bennettite are drawn already); upright on the hex's floor ──
+  const CH5_PLANTS = {
+    // Archaefructus, one of the first flowers: thin stems growing up out of the water, fine split leaves, and along the
+    // tops of the stems small seed pods in pairs (it had no petals)
+    waterFlower(ctx, s) {
+      const f = ctx.fillStyle;
+      const stems = [[-0.02, 0.44, -0.22, 0.0, -0.26, -0.4], [0.0, 0.44, 0.06, 0.0, 0.04, -0.46], [0.02, 0.44, 0.26, 0.04, 0.3, -0.34]];
+      for (const [x0, y0, cx, cy, x1, y1] of stems) {
+        ctx.strokeStyle = LEAF_D; ctx.lineWidth = Math.max(1.2, s * 0.022);
+        ctx.beginPath(); ctx.moveTo(x0 * s, y0 * s); ctx.quadraticCurveTo(cx * s, cy * s, x1 * s, y1 * s); ctx.stroke();
+        for (let k = 1; k <= 9; k++) {
+          const t = 0.42 + k * 0.058, u = 1 - t, x = u * u * x0 + 2 * u * t * cx + t * t * x1, y = u * u * y0 + 2 * u * t * cy + t * t * y1;
+          for (const d of [-1, 1]) { ctx.fillStyle = f; ctx.beginPath(); ctx.ellipse((x + d * 0.03) * s, y * s, s * 0.026, s * 0.014, d * 0.6, 0, Math.PI * 2); thin(ctx, s); }
+          if (k % 3 === 0) { ctx.fillStyle = '#f2d36b'; ctx.beginPath(); ctx.arc(x * s, (y + 0.02) * s, s * 0.012, 0, Math.PI * 2); ctx.fill(); }
+        }
+        ctx.strokeStyle = LEAF_D; ctx.lineWidth = Math.max(0.8, s * 0.012);
+        for (const t of [0.15, 0.3]) {
+          const u = 1 - t, x = u * u * x0 + 2 * u * t * cx + t * t * x1, y = u * u * y0 + 2 * u * t * cy + t * t * y1;
+          for (const d of [-1, 1]) for (const e of [-0.06, 0.0, 0.06]) { ctx.beginPath(); ctx.moveTo(x * s, y * s); ctx.lineTo((x + d * 0.12) * s, (y - 0.04 + e) * s); ctx.stroke(); }
+        }
+      }
+      sea(ctx, s, -0.46, 0.46, 0.2, 0.44);
+      ctx.fillStyle = f;
+    },
+    // the monkey puzzle (and the Wollemi pine): a tall straight trunk, bare below, and at the top whorls of rope-like
+    // branches bending up, covered in sharp stiff leaves (against the sauropods' mouths)
+    araucaria(ctx, s) {
+      trunk(ctx, s, -0.4, 0.44, 0.025, 0.05);
+      ctx.strokeStyle = BARK_D; ctx.lineWidth = Math.max(0.8, s * 0.012);
+      for (const y of [0.1, 0.18, 0.26, 0.34]) { ctx.beginPath(); ctx.moveTo(-s * 0.04, y * s); ctx.lineTo(s * 0.04, y * s); ctx.stroke(); }
+      for (const [y, w, up] of [[0.02, 0.4, 0.14], [-0.1, 0.36, 0.14], [-0.22, 0.28, 0.12], [-0.33, 0.18, 0.08]]) {
+        for (const d of [-1, 1]) {
+          const x1 = d * w, y1 = y - up;
+          bough(ctx, s, 0, y, d * w * 0.6, y + 0.04, x1, y1, 0.05);
+          ctx.strokeStyle = LEAF_D; ctx.lineWidth = Math.max(0.8, s * 0.012);
+          for (let k = 1; k <= 6; k++) {
+            const t = k / 6.5, u = 1 - t, x = 2 * u * t * d * w * 0.6 + t * t * x1, yy = u * u * y + 2 * u * t * (y + 0.04) + t * t * y1;
+            ctx.beginPath(); ctx.moveTo(x * s, yy * s); ctx.lineTo((x - d * 0.012) * s, (yy - 0.04) * s); ctx.moveTo(x * s, yy * s); ctx.lineTo((x + d * 0.012) * s, (yy + 0.035) * s); ctx.stroke();
+          }
+        }
+      }
+      ctx.beginPath(); ctx.moveTo(-s * 0.04, -s * 0.36); ctx.lineTo(0, -s * 0.48); ctx.lineTo(s * 0.04, -s * 0.36); ctx.closePath(); body(ctx, s);
+    },
+    // a magnolia (and Archaeanthus): a small tree with a round crown of big leaves and large cup-shaped flowers, white
+    // and pink, that beetles visited before there were bees
+    magnolia(ctx, s) {
+      trunk(ctx, s, -0.02, 0.44, 0.035, 0.07);
+      ctx.strokeStyle = BARK; ctx.lineWidth = Math.max(2, s * 0.035); ctx.lineCap = 'round';
+      for (const [x, y] of [[-0.2, -0.12], [0.2, -0.16], [0.0, -0.24]]) { ctx.beginPath(); ctx.moveTo(0, s * 0.04); ctx.quadraticCurveTo(x * 0.3 * s, -s * 0.04, x * s, y * s); ctx.stroke(); }
+      ctx.lineCap = 'butt';
+      for (const [x, y, r] of [[-0.24, -0.1, 0.16], [0.24, -0.12, 0.16], [0.0, -0.24, 0.19], [-0.1, 0.0, 0.14], [0.12, 0.0, 0.14]]) { ctx.beginPath(); ctx.arc(x * s, y * s, r * s, 0, Math.PI * 2); leafy(ctx, s); }
+      ctx.strokeStyle = LEAF_D; ctx.lineWidth = Math.max(0.8, s * 0.012);
+      for (const [x, y, a] of [[-0.3, -0.04, 0.6], [0.3, -0.06, -0.6], [-0.06, -0.34, 0.2], [0.14, -0.3, -0.4], [0.0, 0.06, 0.0]]) { ctx.beginPath(); ctx.ellipse(x * s, y * s, s * 0.06, s * 0.025, a, 0, Math.PI * 2); ctx.stroke(); }
+      for (const [x, y, r] of [[-0.22, -0.18, 0.12], [0.2, -0.22, 0.12], [0.02, -0.04, 0.11], [-0.04, -0.34, 0.1], [0.32, 0.02, 0.09]]) {
+        ctx.fillStyle = '#c86a9a'; ctx.beginPath(); ctx.ellipse(x * s, (y + r * 0.25) * s, r * 0.55 * s, r * 0.5 * s, 0, 0, Math.PI * 2); thin(ctx, s);
+        ctx.fillStyle = '#fbeef4';
+        for (const a of [-0.55, 0, 0.55]) { ctx.beginPath(); ctx.ellipse((x + Math.sin(a) * r * 0.45) * s, (y - Math.cos(a) * r * 0.2) * s, r * 0.32 * s, r * 0.62 * s, a, 0, Math.PI * 2); thin(ctx, s); }
+        ctx.fillStyle = '#e0b040'; ctx.beginPath(); ctx.arc(x * s, (y + r * 0.05) * s, r * 0.14 * s, 0, Math.PI * 2); ctx.fill();
+      }
+    },
+    // a redwood (the dawn redwood, the sequoia): a very tall narrow cone of soft drooping branches, a thick red trunk
+    // with long fibres in its bark, wide at the foot
+    redwood(ctx, s) {
+      const f = ctx.fillStyle;
+      ctx.fillStyle = '#a0523a';
+      ctx.beginPath(); ctx.moveTo(-s * 0.12, s * 0.44); ctx.quadraticCurveTo(-s * 0.06, s * 0.36, -s * 0.055, s * 0.2); ctx.lineTo(-s * 0.02, -s * 0.44); ctx.lineTo(s * 0.02, -s * 0.44); ctx.lineTo(s * 0.055, s * 0.2); ctx.quadraticCurveTo(s * 0.06, s * 0.36, s * 0.12, s * 0.44); ctx.closePath(); body(ctx, s);
+      ctx.strokeStyle = 'rgba(70,30,15,0.7)'; ctx.lineWidth = Math.max(0.8, s * 0.012);
+      for (const x of [-0.03, 0, 0.03]) { ctx.beginPath(); ctx.moveTo(x * 1.6 * s, s * 0.42); ctx.lineTo(x * 0.9 * s, s * 0.14); ctx.stroke(); }
+      ctx.fillStyle = f;
+      for (const [y, w] of [[-0.44, 0.06], [-0.36, 0.1], [-0.26, 0.14], [-0.15, 0.18], [-0.04, 0.22], [0.07, 0.26]]) {
+        ctx.beginPath(); ctx.moveTo(0, y * s); ctx.quadraticCurveTo(w * 0.7 * s, (y + 0.06) * s, w * s, (y + 0.13) * s); ctx.quadraticCurveTo(w * 0.5 * s, (y + 0.11) * s, 0, (y + 0.12) * s);
+        ctx.quadraticCurveTo(-w * 0.5 * s, (y + 0.11) * s, -w * s, (y + 0.13) * s); ctx.quadraticCurveTo(-w * 0.7 * s, (y + 0.06) * s, 0, y * s); ctx.closePath(); leafy(ctx, s);
+        ctx.strokeStyle = LEAF_D; ctx.lineWidth = Math.max(0.8, s * 0.01);
+        for (let k = -2; k <= 2; k++) { if (!k) continue; ctx.beginPath(); ctx.moveTo(k * w * 0.4 * s, (y + 0.07) * s); ctx.lineTo(k * w * 0.48 * s, (y + 0.12) * s); ctx.stroke(); }
+      }
+    }
+  };
+  Object.assign(SHAPES, CH5_PLANTS);
 
   // opts: { flip: true } faces left; { color } overrides the fill; { tall: true or a number } lets a TALL picture rise
   // above its box (up to that many boxes high), its feet where they are; without it the picture is scaled into the box

@@ -5,7 +5,8 @@
 // sim/hex.js), the biome's obstacles (corals on the reef, chimneys at the smokers, stones elsewhere; session 12d: chapter
 // 3's stumps and pools in the Coal Swamp, sea lily stalks, conifers on the Upland, Glossopteris in the south, floes in
 // the cold sea; session 13d: chapter 4's lake pools and horsetails in the rift, salt crusts, dunes and red rocks,
-// fallen conifer logs, Dicroidium trees, reefs and floes), the stacks as the creatures' silhouettes (a flyer lifted over its shadow, session 12d; art/units.js; the neutrals face left; session 14b: a sauropod's picture rises above its hex, and every badge is drawn after every picture) with a count badge and a pH dot in the colours of the
+// fallen conifer logs, Dicroidium trees, reefs and floes; session 14d: chapter 5's reeds and swamp-cypress logs, conifers
+// and ferns, polar trees, egg mounds, chalk mounds, rudists), the stacks as the creatures' silhouettes (a flyer lifted over its shadow, session 12d; art/units.js; the neutrals face left; session 14b: a sauropod's picture rises above its hex, and every badge is drawn after every picture) with a count badge and a pH dot in the colours of the
 // red cabbage indicator (acidic red, neutral purple, limestone white with purple, alkaline green), the active stack in
 // a yellow ring, the hexes it can reach, the chosen hex of a move, and the animations of the sim's events: a glide along the path, a strike (a nudge, a flash, the number killed rising), notes
 // (wait, defend, an instinct). The sim has already changed by the time an event is drawn, so a stack is shown where and
@@ -255,12 +256,17 @@ const BattleRender = (() => {
     // session 13d, the fields of chapter 4: lake pools and horsetail reeds in the rift, salt crusts on the salt flat,
     // dunes and red rocks in the desert, stones in a wadi, fallen conifer logs and conifers on the Upland, Dicroidium
     // trees in the Polar Forest, floes in the Boreal Sea (the Tethys has the reef's corals, the deep the sea's stones)
-    // session 14a, chapter 5 with chapter 4's drawings (its own come in 14d)
-    if (biome === 'delta') return rnd > 0.5 ? drawPool(ctx, x, y, R, rnd, true) : drawReeds(ctx, x, y, R, rnd);
-    if (biome === 'conifer5') return rnd > 0.5 ? drawLog(ctx, x, y, R, rnd) : drawConifer(ctx, x, y, R, rnd);
-    if (biome === 'polar5') return drawConifer(ctx, x, y, R, rnd);
-    if (biome === 'gondwana') return rnd > 0.55 ? drawRock(ctx, x, y, R, rnd, false, '#9a7a4e') : drawDune(ctx, x, y, R, rnd);
-    if (biome === 'lowland') return drawReeds(ctx, x, y, R, rnd);
+    // session 14d, the fields of chapter 5: reeds and swamp-cypress logs in the Delta, conifers and ferns in the Conifer
+    // Forest, polar trees in their autumn gold, dry rocks and dinosaur egg mounds on the Gondwana Plain, reeds and ferns
+    // on the Lowland, chalk mounds in the Chalk Sea's shallows, the rudists' reef on the Reef Shelf, floes in the Polar
+    // Sea (the deep keeps the sea's stones)
+    if (biome === 'delta') return rnd > 0.5 ? drawCypressLog(ctx, x, y, R, rnd) : drawReeds(ctx, x, y, R, rnd);
+    if (biome === 'conifer5') return rnd > 0.5 ? drawFerns(ctx, x, y, R, rnd) : drawConifer(ctx, x, y, R, rnd);
+    if (biome === 'polar5') return drawPolarTree(ctx, x, y, R, rnd);
+    if (biome === 'gondwana') return rnd > 0.5 ? drawRock(ctx, x, y, R, rnd, false, '#9a7a4e') : drawEggMound(ctx, x, y, R, rnd);
+    if (biome === 'lowland') return rnd > 0.5 ? drawFerns(ctx, x, y, R, rnd) : drawReeds(ctx, x, y, R, rnd);
+    if (biome === 'chalkSea') return drawChalk(ctx, x, y, R, rnd);
+    if (biome === 'shelf5') return drawRudists(ctx, x, y, R, rnd);
     if (biome === 'polarSea') return drawFloe(ctx, x, y, R, rnd);
     if (biome === 'rift') return rnd > 0.5 ? drawPool(ctx, x, y, R, rnd, false) : drawHorsetails(ctx, x, y, R, rnd);
     if (biome === 'lakeBasin') return drawSalt(ctx, x, y, R, rnd);
@@ -278,7 +284,7 @@ const BattleRender = (() => {
     if (biome === 'upland' || biome === 'ford' || biome === 'river') return drawRock(ctx, x, y, R, rnd, biome === 'upland');
     if (biome === 'coast' || (biome === 'swamp' && rnd > 0.45)) return drawPool(ctx, x, y, R, rnd, biome === 'swamp');
     if (biome === 'swamp') return drawReeds(ctx, x, y, R, rnd);
-    if (biome === 'reef' || biome === 'greatReef' || biome === 'tethys' || biome === 'shelf5') {
+    if (biome === 'reef' || biome === 'greatReef' || biome === 'tethys') {
       // a coral: branches of round knobs
       const cols = ['#f0786e', '#ffc878', '#f5e6d0'];
       for (let k = 0; k < 7; k++) {
@@ -505,6 +511,113 @@ const BattleRender = (() => {
       ctx.beginPath(); ctx.moveTo(bx, y + R * 0.45); ctx.lineTo(bx + lean * R * 3, y + R * 0.45 - h); ctx.stroke();
       if (k % 2) { ctx.strokeStyle = '#6b4a2e'; ctx.lineWidth = Math.max(3, R * 0.12); ctx.beginPath(); ctx.moveTo(bx + lean * R * 2.6, y + R * 0.45 - h * 0.85); ctx.lineTo(bx + lean * R * 2.9, y + R * 0.45 - h * 0.95); ctx.stroke(); }
     }
+    ctx.restore();
+  }
+
+  // ── session 14d: the obstacles of chapter 5's fields ──
+  // a fallen swamp-cypress log in the Delta's backwater: a dark pool, the log across it, and two cypress "knees"
+  function drawCypressLog(ctx, x, y, R, rnd) {
+    ctx.save();
+    ctx.fillStyle = '#2f5a4a';
+    ctx.beginPath(); ctx.ellipse(x, y + R * 0.12, R * 0.64, R * 0.38, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(230,248,255,0.5)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.ellipse(x - R * 0.25, y + R * 0.3, R * 0.16, R * 0.06, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.translate(x, y + R * 0.05); ctx.rotate((rnd - 0.5) * 0.5);
+    ctx.fillStyle = '#8a6a4a'; ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(-R * 0.62, -R * 0.12); ctx.lineTo(R * 0.48, -R * 0.16); ctx.lineTo(R * 0.5, R * 0.1); ctx.lineTo(-R * 0.6, R * 0.12); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(60,35,15,0.55)'; ctx.lineWidth = 1;
+    for (const yy of [-0.06, 0.03]) { ctx.beginPath(); ctx.moveTo(-R * 0.55, yy * R); ctx.lineTo(R * 0.42, (yy - 0.02) * R); ctx.stroke(); }
+    // the torn root end
+    ctx.strokeStyle = '#6b4a2e'; ctx.lineWidth = Math.max(1.5, R * 0.05); ctx.lineCap = 'round';
+    for (const a of [-0.9, -0.3, 0.3, 0.9]) { ctx.beginPath(); ctx.moveTo(-R * 0.6, 0); ctx.lineTo(-R * 0.6 - Math.cos(a) * R * 0.16, Math.sin(a) * R * 0.2); ctx.stroke(); }
+    ctx.restore();
+    // the knees: short woody cones that stand out of the water
+    ctx.save();
+    ctx.fillStyle = '#7a5a3c'; ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 1.2;
+    for (const [dx, h] of [[0.36, 0.3], [0.5, 0.2]]) { ctx.beginPath(); ctx.moveTo(x + (dx - 0.07) * R, y + R * 0.38); ctx.quadraticCurveTo(x + dx * R, y + (0.38 - h * 1.6) * R, x + (dx + 0.07) * R, y + R * 0.38); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    ctx.restore();
+  }
+  // a clump of ferns under the conifers (and on the Lowland): curved fronds with leaflets from one root
+  function drawFerns(ctx, x, y, R, rnd) {
+    ctx.save(); ctx.lineCap = 'round';
+    const greens = ['#4f8f45', '#3d7a3a', '#6aa652'];
+    for (let k = 0; k < 5; k++) {
+      const a = -Math.PI / 2 + (k - 2) * 0.5 + (rnd - 0.5) * 0.2, L = R * (0.62 - 0.08 * Math.abs(k - 2));
+      const bx = x, by = y + R * 0.45, ex = bx + Math.cos(a) * L, ey = by + Math.sin(a) * L, cx = bx + Math.cos(a) * L * 0.6 - Math.sin(a) * L * 0.0, cy = by + Math.sin(a) * L * 0.7;
+      ctx.strokeStyle = greens[k % 3]; ctx.lineWidth = Math.max(1.5, R * 0.05);
+      ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(cx, cy - R * 0.1, ex, ey + R * 0.12); ctx.stroke();
+      ctx.lineWidth = Math.max(1.2, R * 0.04);
+      for (let j = 1; j <= 4; j++) {
+        const t = j / 5, px = bx + (ex - bx) * t, py = by + (ey + R * 0.12 - by) * t - Math.sin(t * Math.PI) * R * 0.08, w = R * 0.13 * (1 - t * 0.6);
+        ctx.beginPath(); ctx.moveTo(px - w, py + w * 0.4); ctx.lineTo(px + w, py - w * 0.4); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+  // a tree of the Polar Forest before the long night: a slim trunk and a crown of leaves turned gold (the polar trees
+  // dropped their leaves for the dark winter), a little snow at its foot
+  function drawPolarTree(ctx, x, y, R, rnd) {
+    ctx.save();
+    ctx.fillStyle = '#eef4f8';
+    ctx.beginPath(); ctx.ellipse(x, y + R * 0.46, R * 0.4, R * 0.1, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#5d4630'; ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(x - R * 0.07, y + R * 0.48); ctx.lineTo(x - R * 0.04, y - R * 0.2); ctx.lineTo(x + R * 0.04, y - R * 0.2); ctx.lineTo(x + R * 0.07, y + R * 0.48); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#5d4630'; ctx.lineWidth = Math.max(1.2, R * 0.04); ctx.lineCap = 'round';
+    for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x, y - R * 0.02); ctx.lineTo(x + d * R * 0.22, y - R * 0.22); ctx.stroke(); }
+    const golds = ['#e2b23c', '#d08f2c', '#f0cc5a', '#b9852e'];
+    ctx.strokeStyle = 'rgba(70,45,10,0.45)'; ctx.lineWidth = 1;
+    for (let k = 0; k < 8; k++) {
+      const a = k * 0.8 + rnd * 4, d = R * (0.08 + 0.2 * ((k * 3) % 5) / 4);
+      ctx.fillStyle = golds[k % 4];
+      ctx.beginPath(); ctx.arc(x + Math.cos(a) * d * 1.2, y - R * 0.3 + Math.sin(a) * d, R * 0.14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // a dinosaur nest on the Gondwana Plain (Auca Mahuevo): a low mound of sand with round eggs in a ring
+  function drawEggMound(ctx, x, y, R, rnd) {
+    ctx.save();
+    ctx.fillStyle = '#c9a46a'; ctx.strokeStyle = 'rgba(90,60,25,0.6)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.ellipse(x, y + R * 0.12, R * 0.6, R * 0.36, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#a7834e';
+    ctx.beginPath(); ctx.ellipse(x, y + R * 0.08, R * 0.38, R * 0.2, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f2ead8'; ctx.strokeStyle = 'rgba(80,60,40,0.7)'; ctx.lineWidth = 1;
+    const n = 5 + Math.round(rnd * 2);
+    for (let k = 0; k < n; k++) {
+      const a = k * Math.PI * 2 / n + rnd, ex = x + Math.cos(a) * R * 0.22, ey = y + R * 0.06 + Math.sin(a) * R * 0.1;
+      ctx.beginPath(); ctx.arc(ex, ey, R * 0.1, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.beginPath(); ctx.arc(ex - R * 0.03, ey - R * 0.03, R * 0.03, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#f2ead8';
+    }
+    ctx.restore();
+  }
+  // a mound of white chalk ooze in the Chalk Sea's shallows, with dark flint nodules and a ripple of water round it
+  function drawChalk(ctx, x, y, R, rnd) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(220,240,255,0.45)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.ellipse(x, y + R * 0.2, R * 0.66, R * 0.3, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#f4f1e6'; ctx.strokeStyle = 'rgba(90,100,110,0.7)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x - R * 0.5, y + R * 0.3); ctx.quadraticCurveTo(x - R * 0.42, y - R * 0.3, x - R * 0.05, y - R * 0.36);
+    ctx.quadraticCurveTo(x + R * 0.4, y - R * 0.3, x + R * 0.5, y + R * 0.3); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(150,160,170,0.6)'; ctx.lineWidth = 1;
+    for (const yy of [-0.12, 0.05, 0.2]) { ctx.beginPath(); ctx.moveTo(x - R * (0.38 - Math.abs(yy)), y + yy * R); ctx.lineTo(x + R * (0.38 - Math.abs(yy)), y + (yy + 0.02) * R); ctx.stroke(); }
+    ctx.fillStyle = '#4a4a52';
+    for (const [dx, dy, r] of [[-0.2, -0.04, 0.07], [0.16, 0.12, 0.06], [0.05 + rnd * 0.1, -0.2, 0.05]]) { ctx.beginPath(); ctx.ellipse(x + dx * R, y + dy * R, r * R * 1.4, r * R, rnd, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+  }
+  // a cluster of rudists on the Reef Shelf: clams shaped like cups and horns, standing close as a reef, lids on top
+  function drawRudists(ctx, x, y, R, rnd) {
+    ctx.save();
+    const cols = ['#e8dcc0', '#d9c79c', '#f2e8d2'];
+    const cups = [[-0.3, 0.32, 0.5], [0.0, 0.34, 0.66], [0.28, 0.3, 0.46], [-0.14, 0.42, 0.36], [0.16, 0.44, 0.34]];
+    ctx.strokeStyle = 'rgba(80,60,40,0.7)'; ctx.lineWidth = 1.2;
+    cups.forEach(([dx, foot, h], k) => {
+      const bx = x + dx * R, by = y + foot * R, top = by - h * R * (0.9 + 0.2 * ((k + Math.round(rnd * 4)) % 3) / 2), w = R * 0.13;
+      ctx.fillStyle = cols[k % 3];
+      ctx.beginPath(); ctx.moveTo(bx - R * 0.03, by); ctx.lineTo(bx - w, top); ctx.lineTo(bx + w, top); ctx.lineTo(bx + R * 0.03, by); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(120,95,60,0.5)';
+      for (let j = 1; j <= 2; j++) { const yy = by + (top - by) * j / 3, ww = R * 0.03 + (w - R * 0.03) * j / 3; ctx.beginPath(); ctx.moveTo(bx - ww, yy); ctx.lineTo(bx + ww, yy); ctx.stroke(); }
+      ctx.strokeStyle = 'rgba(80,60,40,0.7)';
+      ctx.fillStyle = '#b79b6a'; ctx.beginPath(); ctx.ellipse(bx, top, w, R * 0.045, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    });
     ctx.restore();
   }
 
