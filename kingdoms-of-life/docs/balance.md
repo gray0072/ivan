@@ -510,18 +510,18 @@ Written by `node kingdoms-of-life/tools/bot.js --ch 3 --md` (24 seeds a row; eac
 
 | profile | kingdom | difficulty | win | stars | biomes / K | 🐾 ☀ at home, day | second Leader, day | first land colony, day | Peat Bog, day | top O₂ (highest) | settled (lost to hunters) | battles won / lost | the catastrophe left life in |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| good | arthropods | easy | 100 % | 1.8 | 2.8 / 2 | 3 | 12.2 | 29.9 | 9 | 27.8 (30.7) | 1.8 (0) | 7.9 / 0 | coalSwamp+southForest+upland3 ×7, coalSwamp+southForest+deepOcean ×7 |
-| good | arthropods | medium | 75 % | 0.8 | 2.7 / 3 | 5 | 14.3 | 31.8 | 13.7 (3) | 25.5 (25.9) | 1.8 (0.1) | 5 / 0 | coalSwamp+southForest+deepOcean ×12, coalSwamp+deepOcean+southForest ×5 |
-| good | arthropods | hard | 54 % | 0.5 | 2.5 / 3 | 6.8 | 16.1 | 34.1 | — | 25.2 (25.6) | 1.5 (0) | 4.8 / 0 | coalSwamp+southForest+deepOcean ×13, coalSwamp+southForest ×11 |
-| good | sea | easy | 100 % | 2.1 | 3.7 / 2 | 12.3 | 15 | 38.9 (21) | 14.2 | 27.5 (29.9) | 2.7 (0) | 7.9 / 0 | coalSwamp+coldSea+deepOcean+southForest ×14, coalSwamp+southForest+coldSea ×4; town in 10, day 50.2 |
-| good | sea | medium | 88 % | 1.2 | 3.2 / 3 | 11.3 | 17.4 | 44.1 (16) | 21.6 (7) | 24.5 (24.7) | 2.2 (0) | 6.5 / 0 | coalSwamp+coldSea+deepOcean+southForest ×6, coalSwamp+coldSea+deepOcean ×5 |
-| good | sea | hard | 42 % | 0.4 | 2.3 / 3 | 13.6 | 19.3 | 44.8 (5) | 22 (2) | 24.5 (24.5) | 1.3 (0) | 4.5 / 0 | coalSwamp+coldSea ×11, coalSwamp+coldSea+deepOcean ×5 |
-| good | micro | easy | 100 % | 2.2 | 3 / 2 | 8.2 | 10 | 20.1 | — | 29.8 (32.2) | 2 (0) | 9.2 / 0 | coalSwamp+southForest+deepOcean ×14, coalSwamp+southForest+upland3 ×8; town in 11, day 40.6 |
-| good | micro | medium | 83 % | 1 | 3 / 3 | 4.3 | 12.9 | 26.1 | — | 26.2 (26.9) | 2 (0) | 5.7 / 0.1 | coalSwamp+southForest+deepOcean ×13, coalSwamp+southForest ×4; town in 11, day 36.6 |
-| good | micro | hard | 46 % | 0.5 | 2.5 / 3 | 6.3 | 14.8 | 28.3 | — | 25.8 (26.2) | 1.6 (0.1) | 4.7 / 0 | coalSwamp+southForest ×13, coalSwamp+southForest+deepOcean ×11; town in 3, day 40.7 |
-| good | flora | easy | 100 % | 2.1 | 3 / 2 | 9 | 8 | 28.6 | — | 29 (30.5) | 2.3 (0) | 9 / 0 | coalSwamp+upland3+southForest ×13, coalSwamp+southForest+upland3 ×11; town in 9, day 43.7 |
-| good | flora | medium | 67 % | 1.3 | 2.9 / 3 | 9.5 | 9.6 | 34.6 | — | 26.2 (27.1) | 2.3 (0.1) | 6.9 / 0 | coalSwamp+coldSea ×5, coalSwamp+coldSea+southForest ×5; town in 14, day 42 |
-| good | flora | hard | 46 % | 0.8 | 2.5 / 3 | 6.1 | 11.2 | 26.5 (23) | — | 25.5 (26.3) | 1.8 (0.1) | 5 / 0 | coalSwamp+southForest ×8, coalSwamp+southForest+coldSea ×6; town in 3, day 47.7 |
+| good | arthropods | easy | 100 % | 2 | 3.1 / 2 | 3 | 12.2 | 29.8 | 9 | 29 (30) | 2.1 (0) | 6.8 / 0 | coalSwamp+southForest+deepOcean ×18, coalSwamp+southForest+deepOcean+upland3 ×3; town in 1, day 52 |
+| good | arthropods | medium | 75 % | 0.8 | 2.8 / 3 | 5 | 14.3 | 31.8 | 13.7 (3) | 25.5 (25.9) | 1.8 (0) | 4.9 / 0.1 | coalSwamp+southForest+deepOcean ×13, coalSwamp+deepOcean+southForest ×5 |
+| good | arthropods | hard | 83 % | 0.8 | 2.8 / 3 | 6.8 | 16.1 | 34.1 | — | 25.3 (25.6) | 1.8 (0) | 5 / 0 | coalSwamp+southForest+deepOcean ×20, coalSwamp+southForest ×4 |
+| good | sea | easy | 100 % | 2.1 | 3.7 / 2 | 12.3 | 15 | 38.9 (21) | 14.2 | 27.5 (29.9) | 2.7 (0) | 8 / 0 | coalSwamp+coldSea+deepOcean+southForest ×14, coalSwamp+coldSea+deepOcean ×3; town in 10, day 50.2 |
+| good | sea | medium | 79 % | 1 | 3 / 3 | 11.3 | 17.4 | 44.1 (14) | 21.6 (7) | 24.5 (24.7) | 2 (0) | 6.4 / 0 | coalSwamp+coldSea+deepOcean ×6, coalSwamp+coldSea+deepOcean+southForest ×5 |
+| good | sea | hard | 50 % | 0.5 | 2.5 / 3 | 13.6 | 19.3 | 44.9 (9) | 22 (2) | 24.5 (24.6) | 1.5 (0) | 4.6 / 0 | coalSwamp+coldSea ×7, coalSwamp+coldSea+deepOcean ×5 |
+| good | micro | easy | 100 % | 2.2 | 3.1 / 2 | 8.2 | 10 | 20.1 | — | 31 (33.7) | 2.1 (0) | 6.9 / 0 | coalSwamp+southForest+deepOcean ×18, coalSwamp+southForest+deepOcean+upland3 ×3; town in 8, day 38.1 |
+| good | micro | medium | 100 % | 1.4 | 3.3 / 3 | 4.3 | 12.9 | 26.1 | — | 26.3 (26.7) | 2.4 (0) | 6.6 / 0 | coalSwamp+southForest+deepOcean ×16, coalSwamp+southForest+deepOcean+upland3 ×7; town in 12, day 35.8 |
+| good | micro | hard | 96 % | 1.2 | 3.2 / 3 | 6.3 | 14.8 | 30 | — | 25.8 (26.2) | 2.3 (0.1) | 5.9 / 0 | coalSwamp+southForest+deepOcean ×18, coalSwamp+southForest+deepOcean+upland3 ×5; town in 12, day 42.8 |
+| good | flora | easy | 100 % | 2.1 | 3 / 2 | 9 | 8 | 28.6 | — | 29.2 (30.5) | 2.2 (0) | 9 / 0 | coalSwamp+upland3+southForest ×13, coalSwamp+southForest+upland3 ×10; town in 9, day 43.6 |
+| good | flora | medium | 92 % | 1.9 | 3.3 / 3 | 9.5 | 9.6 | 33.3 | — | 26.3 (27.3) | 2.4 (0) | 7.2 / 0 | coalSwamp+coldSea+southForest ×8, coalSwamp+coldSea+southForest+upland3 ×4; town in 11, day 42.4 |
+| good | flora | hard | 67 % | 1.1 | 2.9 / 3 | 6.1 | 11.2 | 27.3 | — | 25.8 (26.4) | 2.1 (0) | 5.1 / 0 | coalSwamp+southForest+coldSea ×6, coalSwamp+southForest ×6; town in 6, day 47.2 |
 | decent | arthropods | easy | 100 % | 1.9 | 2.9 / 2 | 3 | 12 | 35.8 | 14.7 | 27.5 (29.5) | 1.9 (0) | 6.5 / 0.4 | coalSwamp+southForest+upland3 ×19, coalSwamp+southForest ×3 |
 | decent | arthropods | medium | 38 % | 0.4 | 2.3 / 3 | 7 | 13.3 | 36.9 (23) | — | 25.1 (25.7) | 1.5 (0.2) | 4.6 / 0.3 | coalSwamp+southForest ×14, coalSwamp+southForest+deepOcean ×6 |
 | decent | arthropods | hard | 0 % | 0 | 2 / 3 | 8.7 | 15.7 | 40.6 | — | 25 (25.2) | 1 (0) | 3.4 / 0 | coalSwamp+southForest ×24 |
@@ -571,6 +571,11 @@ Written by `node kingdoms-of-life/tools/bot.js --ch 3 --md` (24 seeds a row; eac
 | swampy | flora | medium | 0 % | 0 | 0 / 3 | — | — | — | — | 28.7 (28.7) | 0 (0) | 1 / 0 | none ×24 |
 | swampy | flora | hard | 0 % | 0 | 0 / 3 | — | — | — | — | 28.5 (28.5) | 0 (0) | 0 / 0 | none ×24 |
 
+- Out of its range: good arthropods hard: win 83 % (the goal: 15 %–60 %)
+- Out of its range: good micro medium: win 100 % (the goal: 65 %–90 %)
+- Out of its range: good micro hard: win 96 % (the goal: 15 %–60 %)
+- Out of its range: good flora medium: win 92 % (the goal: 65 %–90 %)
+- Out of its range: good flora hard: win 67 % (the goal: 15 %–60 %)
 - Out of its range: decent flora medium: win 88 % (the goal: 20 %–50 %)
 
 <!-- bot ch3 end -->
@@ -629,6 +634,44 @@ Not changed, and why: **the days** (29 / 50, Easy 36 / 64): Easy is won 100 % by
 ### Session 12h: the chapter 3 table after the merge of 12f
 
 Sessions 12f (the goal line, the quests) and 12g (the bot) were built side by side; the table above is the 12g bot on the merged game (24 seeds, `--ch 3 --md`, no data changed in 12h). Rows that moved against the 12g table: good Arthropods Medium 54 → 75 %, good Sea Dwellers Hard 29 → 42 %, good Flora Easy 96 → 100 %, decent Sea Dwellers Hard 42 → 21 %, decent Arthropods Hard 8 → 0 %, decent Flora Medium 75 → 88 % (the others within a game or two). **Why: 12f's quests of the week.** Before 12f chapter 3 offered chapter 2's quest kinds (`QUEST_ORDER_CH2`); 12f gave it its own (`QUEST_ORDER_CH3`: dryHome, peat, fly, forest first), which the bot does by itself while it plays (8 creatures of dry land at home, a Peat Bog) — so its Leaders get the rewards (experience, atoms) more often. Played with chapter 2's order (`--tweak "QUEST_ORDER_CH3.splice(0, 99, ...QUEST_ORDER_CH2)"`) the six rows come back to the 12g numbers exactly (54, 29, 8, 42, 75 %). The 12h fixes (the town's advice follows the goal line in chapter 3, the Exchange opens on what is short, the Nest's count) are UI only and do not touch the bot. Not tuned here: the good Arthropods on Medium are now inside 70–90 %; decent Flora on Medium (88 %, a NOTE) is further above its 20–50 % than before, and decent Sea Dwellers win Hard (21 %) less often than Medium (29 %) now, as they should.
+
+### Session 12i: chapter 3's balance follow-up — two places where good played wrong
+
+Where 12h left it (the 12h bot and data, 48 seeds; Arthropods / Sea Dwellers / Microworld / Flora): good Medium 63 / 77 / 85 / 69 %, good Hard 52 / 40 / 33 / 46 %, decent Medium 27 / 38 / 38 / 83 %, decent Hard 0 / 29 / 0 / 98 %. Out: good Arthropods on Medium (the 12h table's 75 % was seeds 1–24 only: seeds 25–48 lost 13 of 24), decent Flora (above 50 % and above good), decent Flora and Sea Dwellers winning Hard more often or as often as Medium.
+
+**What the logs showed** (`--log`, and a dump of each colony's garrison and each Leader's army every few days):
+
+- **Good Flora lost games by its town.** In 3 of its 8 lost Medium games of 24 (seeds 5, 14, 15) the South settlement, founded on day 23–41, died in the Great Dying. The town (13.7, good only) was the South settlement; the land Leader's pickup took "the settlers above `SETTLE_MIN`" counting all of the town's creatures, so it took the ☀ Calamites (the ones that live in the South after the end) and left 30 ❄ mosses (that do not). The South then had 4 of the 8 creatures it needed. **Fixed in the bot**: the pickup keeps `SETTLE_MIN` creatures that live there after the end (`colonyFate`).
+- **Good's water Leader waited at home to the end.** In all 18 of the good Arthropods' lost Medium games of 48 the Deep was never settled. In the game read day by day (seed 44) the water Leader's site was the Helicoprion's (0 of 3 forecasts won, the losses all its settlers), so "enough settlers after the battle" was never true, and the bot went home "for more settlers" every day instead of trying the other Deep site (Stethacanthus, 3 of 3 won) — 12g's "skip a site for a week" ran only once the settlers were enough. **Fixed in the bot** (chapter 3, good): when the settlers are in the army but the guard is not sure, the site counts as a guard it cannot beat yet: after 4 days it is passed over for a week and another site is picked.
+- **12g's bog idea** (keep the bog's price only once a Nest 4–5 is built or next in the plan): "opened by the Colony Centre" meant the Centre 2 (day 5), so the bog's 60 C were kept from the Exchange almost all game. With the narrower rule the bog was never built, and good Hard fell (below). The kept 60 C is what keeps carbon for the next building on Hard; the rule stays as 12g wrote it.
+
+**Setups tried** (good Medium / good Hard / decent Medium):
+
+| setup | seeds | Arthropods | Sea | Microworld | Flora |
+|---|---|---|---|---|---|
+| 12h (start) | 48 | 63 / 52 / 27 | 77 / 40 / 38 | 85 / 33 / 38 | 69 / 46 / 83 |
+| + the town keeps its survivors | 48 | 63 / 52 / — | 77 / 40 / — | 85 / 33 / — | 79 / 46 / — |
+| + 12g's narrower bog rule (left off) | 48 | 67 / 23 / 27 | 73 / 21 / 23 | | |
+| the Arthropods' Deep guard 3 (was 4), before the skip fix | 24 | 75 / 50 / 50 | | | |
+| the Arthropods' Deep guard 2, before the skip fix | 24 | 75 / 67 / 63 | | | |
+| the Arthropods' Upland guards about × 0.75, before the skip fix | 24 | 67 / 58 / 33 | | | |
+| **chosen: + the skip of a guard it cannot beat** | 48 | **79 / 77 / 27** | **83 / 42 / 38** | **100 / 94 / 38** | **88 / 54 / 83** |
+| + Hard ends on day 46 (was 50) | 24 | – / 63 / – | – / 0 / – | – / 88 / – | – / 46 / – |
+| + the Arthropods' Deep 6 and Helicoprion 4, the Microworld's Deep 8, Helicoprion 5, South 10 and 4 | 24 | 75 / 46 / 4 | | 100 / 88 / 42 | |
+
+(The guard sizes did not move good Medium of the Arthropods on seeds 1–24: its losses were the waiting water Leader, not the guard. The Hard end on day 46 took every Hard game from the Sea Dwellers, whose land settlers are of level 3, and decent Flora's Hard only to 79 %. A bigger Deep guard took the Arthropods' decent to 4 %: their only water creatures are horseshoe crabs of level 1.)
+
+**No data changed** (`data/maps/ch3.js`, `CHAPTERS[3]` as 12g left them). The two bot fixes are chapter 3's and good's only; chapters 1 and 2 play as before.
+
+**Where it landed** (48 seeds): good Medium 79 / 83 / 100 / 88 %, good Hard 77 / 42 / 94 / 54 %, decent Medium 27 / 38 / 38 / 83 %, decent Hard 0 / 29 / 0 / 98 % (Arthropods / Sea Dwellers / Microworld / Flora). In range: good Medium of the Arthropods, the Sea Dwellers and Flora; good Hard of the Sea Dwellers; decent Medium of the Arthropods, the Sea Dwellers and the Microworld; good ≥ decent on Medium for every kingdom (Flora 88 / 83 %; on Hard decent Flora still wins more: 98 / 54 %); Easy won by good and decent; lazy, passive and swampy 0 %. The table above is the same setup on 24 seeds (`--ch 3 --md`): good Medium 75 / 79 / 100 / 92 %, Hard 83 / 50 / 96 / 67 %, decent Medium 38 / 29 / 46 / 88 %, Hard 0 / 21 / 0 / 96 % — on these 24 seeds the good Arthropods win Hard more often than Medium (83 / 75 %; on 48 seeds 77 / 79 %).
+
+**Still out, and why.**
+
+- **Good Hard is too easy for the Arthropods (77 %), the Microworld (94 %) and Flora (54 %), and the Microworld's good Medium is 100 %.** These rows were low only because good waited at home; once it plays its sites in turn, a careful player wins Hard nearly as often as Medium. The guards are the lever, but every guard size tried moved a decent row out first (the Arthropods' decent rests on its weak water army). The next try: Hard-only guards (a `nFor` by difficulty, or the far guards of the land Leader's Upland and South, which decent rarely reaches before day 40).
+- **Decent Flora wins 83 % of Medium and 98 % of Hard** (good 88 % and 54 %). Its wins are founded on days 40–46: in the last 10 days decent fights any sure guard, with an army of Peat moss with Acid Resistance (water, land, cold and acid: one cheap creature for the Cold Sea and, with the Calamites, the South) hired from the Nests' own Sugar. It wins Hard more often than Medium because on Hard its side goals are not sure, so it skips them and goes to the South on day 28–31 (on Medium it spends days 24–29 on the Weathered Rock): the bot's plan, not the difficulty. Not tried in this session: Peat moss dearer in chapter 3 (`unitCosts`), or Flora's Nest Sugar (`KINGDOMS.flora.trait.nestSugar` 2 → 1; it is Flora's trait in every chapter).
+- **Decent Hard for the Arthropods and the Microworld is 0 %**: harder than Medium, as it should be, but no thinking child of those kingdoms wins Expert.
+
+**Can a child play worse than the good bot and still win?** On Easy yes: good and decent win every game of every kingdom (the table), and every mistake of "Mistakes of chapter 3" is still won on Easy but noDryHome (the Arthropods 33 %, the Sea Dwellers 83 % of Easy; `mistakes-check --ch 3` with the 12i bot, not written with `--md`). On Medium decent — the plain plan of a thinking child — wins 27–38 % for three kingdoms (Flora more), which is the goal. The 12h playtest's "1 of 3 biomes at pulse 1" is what the bot does too: its first land colony comes on day 26–44 (good) and 37–47 (decent) on Medium, after pulse 1 (day 30); the biomes come in the second half. The slow early Sugar and nitrogen of the playtest are the chapter's design ("rich in carbon, short of nitrogen": the Exchange turns one into the other); they were not changed.
 
 <!-- mistakes -->
 

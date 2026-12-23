@@ -77,6 +77,9 @@
 // are hired into the capital's garrison, never into an army; its Nests' Sugar comes by itself (no Sugar floor). New
 // profile `swampy` (13.8): never leaves the swamp, never evolves (no egg, no seed): it settles the swamp's sites with
 // its wet creatures and must lose on every difficulty. The table adds the day of the Peat Bog and the top O₂.
+// Session 12i (chapter 3, good): the land Leader's pickup in the town keeps SETTLE_MIN creatures that live there after the
+// end; a site whose guard is not sure is passed over for a week even when the settlers are in the army (the Leader waited
+// at home for it to the end).
 // Balance is tuned in the data (constants.js, data/), never in the rules.
 //
 //   node kingdoms-of-life/tools/bot.js [--seeds N] [--quick] [--md] [--log] [--fights] [--l2] [--only arthropods:medium:good[,sea:hard:good]]
@@ -629,15 +632,19 @@ function botGame(opt) {
     }
   }
   // at the town the land Leader takes the settlers its garrison holds above SETTLE_MIN
+  // (session 12i: and above SETTLE_MIN of those that live there after the end — a town in the South kept 30 mosses of
+  // ❄ and gave its ☀ horsetails away, so it died in the Great Dying: good Flora lost a third of its Medium games so)
   function townPickup(town, need) {
     if (!town || !need || L().x !== town.x || L().y !== town.y) return;
     let spare = town.garrison.reduce((a, s) => a + s.n, 0) - SETTLE_MIN - 2;
+    const fate = colonyFate(town);
+    let spareAfter = fate.n - SETTLE_MIN - 2;
     for (let i = town.garrison.length - 1; i >= 0 && spare > 0; i--) {
-      const s = town.garrison[i];
+      const s = town.garrison[i], after = canLive(s, fate.cond);
       if (!isNeedOf(need, s) || rooted(s.u)) continue;
-      const n = Math.min(s.n, spare), j = L().army.findIndex((x) => x.u === s.u && x.v === s.v);
-      if (j < 0 && L().army.length >= ARMY_SLOTS) continue;
-      if (moveTroops(town, L(), { side: 'garrison', i }, { side: 'army', j: j < 0 ? null : j }, n).ok) spare -= n;
+      const n = Math.min(s.n, spare, after ? spareAfter : s.n), j = L().army.findIndex((x) => x.u === s.u && x.v === s.v);
+      if (n <= 0 || j < 0 && L().army.length >= ARMY_SLOTS) continue;
+      if (moveTroops(town, L(), { side: 'garrison', i }, { side: 'army', j: j < 0 ? null : j }, n).ok) { spare -= n; if (after) spareAfter -= n; }
     }
   }
 
@@ -887,6 +894,14 @@ function botGame(opt) {
     const lossOf = (n) => GOOD ? Math.ceil(guardLoss(id) * n / Math.max(1, armyCount(L().army))) : 0;
     const enough = need.keep.length && need.found.length && keepN - lossOf(keepN) >= SETTLE_MIN && foundN - lossOf(foundN) >= SETTLE_MIN
       && (L().army.length > (need.two ? 2 : 1) || CH2 && Math.min(keepN - lossOf(keepN), foundN - lossOf(foundN)) > SETTLE_MIN);
+    // (chapter 3, good, session 12i: the settlers are there but a guard it cannot beat would kill them — the Leader waited
+    // at home for that site to the end (the Arthropods' water Leader before Helicoprion, 0 of 3 forecasts won, while the
+    // other Deep site's guard was beaten 3 of 3): as a guard that is not sure, the site is passed over for a week)
+    if (CH3 && GOOD && !enough && keepN >= SETTLE_MIN && foundN >= SETTLE_MIN && guardOf(s) && !sure(guardOf(s))) {
+      if (++trying > 4) { skip[id] = G.day + 7; trying = 0; target = null; }
+      if (SIDE.length && G.day < G.catDay - 10) nearGoal(SIDE[0]); else home();
+      return;
+    }
     if (!enough) { if (SIDE.length && G.day < G.catDay - 10) nearGoal(SIDE[0]); else if (!errand()) refill(id, need); return; }
     const gd = guardOf(s);
     if (gd) {
