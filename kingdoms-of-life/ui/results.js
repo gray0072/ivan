@@ -107,8 +107,11 @@ const ResultsUI = (() => {
     if (e.cond === null) return '<li class="red">' + where + ': ' + (chapterData().cat.deadPassable ? (e.capital ? tr('the water lost its oxygen, and the capital died with it.') : tr('the water lost its oxygen: nobody survived.'))
       : e.capital ? tr('the sea retreated, and the capital died with it.') : tr('the sea retreated: nobody survived.')) + '</li>';
     let t = '';
-    if (e.live.length) t += tr('{list} survived: they tolerate {c}.', { list: stacksText(e.live), c: Txt.cond(e.cond) === '—' ? tr('the conditions here') : Txt.cond(e.cond) });
-    if (e.die.length) t += (t ? ' ' : '') + tr('{list} died: they do not tolerate {c}.', { list: stacksText(e.die), c: Txt.cond(e.cond.filter((c) => e.die.some((s) => !tolOf(s).includes(c)))) });
+    // session 14c: the dark winter — who lived through it and why, who starved (ui/light.js)
+    const dk = typeof LightUI !== 'undefined' ? LightUI.fateText(e) : null;
+    if (dk !== null) t = dk;
+    else if (e.live.length) t += tr('{list} survived: they tolerate {c}.', { list: stacksText(e.live), c: Txt.cond(e.cond) === '—' ? tr('the conditions here') : Txt.cond(e.cond) });
+    if (dk === null && e.die.length) t += (t ? ' ' : '') + tr('{list} died: they do not tolerate {c}.', { list: stacksText(e.die), c: Txt.cond(e.cond.filter((c) => e.die.some((s) => !tolOf(s).includes(c)))) });
     if (!e.survives && !e.capital) t += ' ' + tr('Fewer than {n} creatures were left: the settlement died out.', { n: SETTLE_MIN });
     // session 12e: a capital that stands until the end (chapter 3's pulse 1) is not lost, only its stacks
     if (!e.survives && e.capital && e.safe) t += ' ' + tr('The capital stands until the end, but then it needs {n} creatures that can live there.', { n: SETTLE_MIN });
@@ -165,8 +168,10 @@ const ResultsUI = (() => {
     if (rec.drowned && rec.drowned.length) html += '<p class="warn">' + tr('The {mol} blueprint was still on the salt flat: it is lost in the lake.', { mol: rec.drowned.map(Txt.mol).join(', ') }) + '</p>';
     if (p.drowns) html += '<p>' + tr('Land creatures cannot live in the lake. Water creatures can settle it now.') + '</p>';
     if (rec.moved && rec.moved.length) html += '<p>' + tr('{n} Leader could not breathe where it stood and moved to the nearest tile it can.|{n} Leaders could not breathe where they stood and moved to the nearest tiles they can.', { n: rec.moved.length }) + '</p>';
+    // session 14c: the impact darkens the sky — Light was → now, the colonies whose Sugar stopped (ui/light.js)
+    if (rec.light && typeof LightUI !== 'undefined') html += LightUI.pulseHtml(rec.light) + '<div class="decide"><button class="btn" data-act="light">' + LightUI.icon(true) + ' ' + tr('Light') + '</button></div>';
     if (p.card && ATLAS[p.card]) html += '<div class="decide"><button class="btn" data-act="card">📖 ' + tr(ATLAS[p.card].title) + '</button></div>';
-    return { html, cls: 'wide catWin pulseWin', actions: { threat: () => UI.open('threat'), card: () => UI.open('atlasCard', { id: p.card, back: { name: 'pulse', data: { k } } }) } };
+    return { html, cls: 'wide catWin pulseWin', actions: { light: () => UI.open('light'), threat: () => UI.open('threat'), card: () => UI.open('atlasCard', { id: p.card, back: { name: 'pulse', data: { k } } }) } };
   };
 
   // ── session 11e: the picture chain of the result (decision 8: the cause in pictures, not a rule) ──

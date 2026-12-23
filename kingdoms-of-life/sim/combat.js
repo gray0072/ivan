@@ -33,7 +33,9 @@ function leaderBattle(l) {
     body: leaderBonus(l, 'body'), acid1: !!leaderBonus(l, 'firstRoundAcid'), speed1: leaderBonus(l, 'firstRoundSpeed'),
     revive: leaderBonus(l, 'revive'), insSugar: leaderBonus(l, 'instinctSugar'),
     // session 11c: the conditions its molecules forgive (haem ◌, urea ☀) and ozone's Defence on land
-    tol: leaderTolerates(l), landDef: leaderBonus(l, 'landDef')
+    tol: leaderTolerates(l), landDef: leaderBonus(l, 'landDef'),
+    // session 14c: melanin's Defence in water ("dark on top, hard to see from above")
+    waterDef: leaderBonus(l, 'waterDef')
   };
 }
 
@@ -55,6 +57,7 @@ function battleStack(st, side, id, lead, cond, src) {
   const notol = !canLive(st, cond && cond.filter((c) => (!CONDITIONS[c] || !CONDITIONS[c].realm) && !forgive.includes(c)));
   if (notol) { speed += NOTOL_SPEED; def += NOTOL_DEF; }
   if (lead && lead.landDef && cond && cond.includes('land')) def += lead.landDef;
+  if (lead && lead.waterDef && cond && cond.includes('water')) def += lead.waterDef;
   if (u.speed > 0) speed = Math.max(1, speed); else speed = 0;
   return {
     id, side, u: st.u, v: st.v || null, n: st.n, n0: st.n, hurt: st.hurt || 0, c: 0, r: 0, src,

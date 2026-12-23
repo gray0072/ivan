@@ -454,6 +454,8 @@ const Cards = (() => {
     // the Master of the Era dies with its biome at this step
     const boss = G.neutrals.find((n) => n.boss);
     if (multi && boss && deathPulse(biomeAt(boss.x, boss.y)) === k - 1) html += line(tr('The Master of the Era dies with the {biome} on day {d}: beat it before then.', { biome: Txt.biome(biomeAt(boss.x, boss.y)), d: day }));
+    // session 14c: a step that brings 🌑 or the fall of the Light says so (ui/light.js)
+    if (typeof LightUI !== 'undefined') html += LightUI.threatLines(k);
     html += '<ul class="threat">';
     for (const id in cat.changes) {
       const B = BIOMES[id], after = condStage(id, k);

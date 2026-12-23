@@ -52,6 +52,8 @@ function processCap(col, key) {
   const P = PROCESSES[B.process];
   let cap = P.perLevel[lvl - 1];
   if (P.light) cap *= photoOf(biomeAt(col.x, col.y));
+  // session 14c: × the planet's Light (chapter 5's asteroid: 5 %; sim/light.js)
+  if (P.light && typeof lightMult === 'function') cap *= lightMult();
   // session 11e: after a pulse that makes the water murky the Algae Gardens make less (sim/habitat.js gardenMult)
   if (P.realm === 'water') cap *= gardenMult(biomeAt(col.x, col.y));
   // session 12c: a fire burnt the colony's plants (sim/air.js fire weeks): no Sugar from light until they grow back

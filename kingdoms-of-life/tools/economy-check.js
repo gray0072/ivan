@@ -47,11 +47,20 @@
 // less when the shared atoms run short, as the check gathers none after day 2), O₂ and the CO₂ bar, and fails
 // when O₂ 18 % comes after day O2_18_BY (14: week 2) or 19 % after day O2_19_BY (28: week 4), when a dry week does not
 // cut the desert's Water, when the waterhole adds no Water, or when O₂ reaches the fire risk (spec › 7.3: no fire weeks).
-// Run: node kingdoms-of-life/tools/economy-check.js [--lime] [--quiet] [--ch1 | --ch2 | --ch3 | --ch4]
+// Session 14c, chapter 5 (spec/chapter5.md › 7.2–7.3, 9.1, › 14 "14c"): each kingdom on Medium plays the capital in the
+// Delta (the Delta Mud and the Swamp Cypress Litter on day 2; the Gene Vault, Colony Centre 2, the Plant Meadow 2, the
+// Algae Garden 2, Colony Centre 3, the Meadow up to the Cycad Garden; a few creatures a day into the garrison) to the end
+// of the chapter twice: with the asteroid's Light (5 % from the impact, day 44) and with Light 100 all chapter. It prints
+// by week O₂, the CO₂ bar, the Sugar the photosynthesis made and Light, and fails when O₂ 22 % comes after day O2_22_BY
+// (14) or 23 % after day O2_23_5_BY (28) — the gates of levels 4 and 5 —, when the impact does not cut the Sugar of light
+// to at most a tenth, or when O₂ does not fall in the dark week (photosynthesis stops, breathing goes on).
+// Run: node kingdoms-of-life/tools/economy-check.js [--lime] [--quiet] [--ch1 | --ch2 | --ch3 | --ch4 | --ch5]
 
 const load = require('./sim-load');
 const LIME = process.argv.includes('--lime'), QUIET = process.argv.includes('--quiet');
 const ONLY1 = process.argv.includes('--ch1'), ONLY2 = process.argv.includes('--ch2'), ONLY3 = process.argv.includes('--ch3'), ONLY4 = process.argv.includes('--ch4');
+const ONLY5 = process.argv.includes('--ch5');
+const O2_22_BY = 14, O2_23_5_BY = 28, CH5_DAYS = 50;
 const O2_18_BY = 14, O2_19_BY = 28, CH4_DAYS = 49;
 const O2_23_BY = 22, O2_25_BY = 29, O2_25_LATE = 35, CH3_DAYS = 49;
 const AIR_BY = 7, LAND_BY = 14, CH2_DAYS = 28;
@@ -115,7 +124,7 @@ function play(difficulty) {
   })()`);
 }
 
-if (!ONLY2 && !ONLY3 && !ONLY4) for (const d of ['easy', 'medium', 'hard']) {
+if (!ONLY2 && !ONLY3 && !ONLY4 && !ONLY5) for (const d of ['easy', 'medium', 'hard']) {
   const { weeks, firsts } = JSON.parse(play(d));
   console.log('\n== ' + d + (LIME ? ' (Limestone captured on day 2)' : '') + ' — first sugar day ' + (firsts.first_sugar || '-') + ', protein day ' + (firsts.first_protein || '-') + ', DNA day ' + (firsts.first_dna || '-') +
     ' · built: garden day ' + (firsts.garden || '-') + ', protein day ' + (firsts.protein || '-') + ', genes day ' + (firsts.genes || '-'));
@@ -216,7 +225,7 @@ function playCh2(kingdom, difficulty) {
     return JSON.stringify({ weeks, firsts, landMade });
   })()`);
 }
-if (!ONLY1 && !ONLY3 && !ONLY4) for (const k of ['arthropods', 'sea', 'micro']) {
+if (!ONLY1 && !ONLY3 && !ONLY4 && !ONLY5) for (const k of ['arthropods', 'sea', 'micro']) {
   const { weeks, firsts, landMade } = JSON.parse(playCh2(k, 'medium'));
   console.log('\n== chapter 2, ' + k + ', medium — first air-breathers day ' + (firsts.air || '-') + ', first land colony day ' + (firsts.land || '-') + (firsts.walk ? ' (walk from day ' + firsts.walk + ')' : '') + (firsts.landBiome ? ' (' + firsts.landBiome + ')' : '') + ', its plants make ' + landMade + ' Sugar a day');
   for (const w of weeks) {
@@ -259,7 +268,7 @@ function playCh3(kingdom, bog) {
   })()`));
 }
 FIRE_RISK_O2 = load().run('FIRE_RISK_O2');
-if (!ONLY1 && !ONLY2 && !ONLY4) for (const k of CHAPTERS3_KINGDOMS()) {
+if (!ONLY1 && !ONLY2 && !ONLY4 && !ONLY5) for (const k of CHAPTERS3_KINGDOMS()) {
   const plain = playCh3(k, false), bog = playCh3(k, true);
   console.log('\n== chapter 3, ' + k + ', medium — O₂ 23 % on day ' + (plain.at[23] || '-') + ' / ' + (bog.at[23] || '-') + ' (plants only / with a Peat Bog), 25 % on day ' +
     (plain.at[25] || '-') + ' / ' + (bog.at[25] || '-') + ', 27 % on day ' + (plain.at[27] || '-') + ' / ' + (bog.at[27] || '-') + ', 28 % on day ' + (plain.at[28] || '-') + ' / ' + (bog.at[28] || '-'));
@@ -324,7 +333,7 @@ function playCh4(kingdom, holes) {
     return JSON.stringify({ weeks, at, unit: desertUnit, cycad: !!G.bp.assembled.includes('wax') });
   })()`));
 }
-if (!ONLY1 && !ONLY2 && !ONLY3) for (const k of load().run('CHAPTERS[4].kingdoms.slice()')) {
+if (!ONLY1 && !ONLY2 && !ONLY3 && !ONLY5) for (const k of load().run('CHAPTERS[4].kingdoms.slice()')) {
   const wet = playCh4(k, true), none = playCh4(k, false);
   if (wet.fail || none.fail) { console.log('FAIL chapter 4 ' + k + ': ' + (wet.fail || none.fail)); failed = true; continue; }
   console.log('\n== chapter 4, ' + k + ', medium — O₂ 18 % on day ' + (wet.at[18] || '-') + ', 19 % on day ' + (wet.at[19] || '-') + ', 20 % on day ' + (wet.at[20] || '-') + ' (the desert settlement of ' + wet.unit + '; wax ' + (wet.cycad ? 'assembled' : 'not assembled') + ')');
@@ -341,6 +350,51 @@ if (!ONLY1 && !ONLY2 && !ONLY3) for (const k of load().run('CHAPTERS[4].kingdoms
   console.log('  the desert site: Water ' + first(nW) + ' / ' + first(nD) + ' (wet / dry) far from water, ' + first(wW) + ' / ' + first(wD) + ' with a waterhole');
   if (!(first(nW) > first(nD))) { console.log('FAIL chapter 4 ' + k + ': a dry week does not cut the desert\'s Water'); failed = true; }
   if (!(first(wW) > first(nW))) { console.log('FAIL chapter 4 ' + k + ': the waterhole adds no Water'); failed = true; }
+}
+// ── session 14c: chapter 5, Light and photosynthesis ──
+const CH5_PLAN = [['genes', 1], ['centre', 2], ['meadow', 2], ['garden', 2], ['meadow', 3], ['centre', 3], ['garden', 3], ['meadow', 4], ['meadow', 5]];
+function playCh5(kingdom, dark) {
+  const ctx = load();
+  return JSON.parse(ctx.run(`(() => {
+    // Light 100 all chapter: the asteroid's pulse without its \`light\` (so no dark week either)
+    if (!${dark}) { const p = CHAPTERS[5].cat.pulses.find((x) => x.light !== undefined); delete p.light; delete p.starve; }
+    newGame({ kingdom: '${kingdom}', difficulty: 'medium', chapter: 5, seed: 1, fixedMap: true });
+    const cap = G.colonies[0], weeks = [], at = {}, days = [];
+    let wk = { photo: 0, light: [] }, impact = null;
+    for (let day = 1; day <= ${CH5_DAYS}; day++) {
+      if (day === 2) { objectById('srcMud').owner = 'player'; objectById('srcCypress').owner = 'player'; }
+      for (const id of G.bp.known) { const m = MOLECULES[id]; if (m.kind === 'building' && !G.bp.assembled.includes(id) && !shortOf(m.cost)) assemble(id, asmSolve(id)); }
+      for (const [k, lvl] of ${JSON.stringify(CH5_PLAN)}) { if ((cap.b[k] || 0) >= lvl) continue; const r = canBuild(cap, k); if (r.ok) build(cap, k); if (r.ok || !r.lock) break; }
+      for (const t of [1, 2, 3]) if (cap.b['nest' + t]) { const n = maxHire(cap, t); if (n > 0 && G.stock.sugar > 60) hire(cap, t, Math.min(n, 3), undefined, 'garrison'); }
+      const week = weekOf(G.day);
+      const out = endDay();
+      if (!out) break;
+      const photo = (out.made.made.sugar || 0) + (out.sugar || 0);   // the Algae Garden, the Meadows, Flora's Nests (all × Light)
+      days.push({ day: G.day, photo, light: lightNow(), o2: G.o2 });
+      if (out.pulse && out.pulse.light) impact = { day: G.day, o2: G.o2, light: out.pulse.light };
+      wk.photo += photo; wk.light.push(lightNow());
+      for (const p of [22, 23]) if (!at[p] && G.o2 >= p) at[p] = G.day;
+      if ((G.day - 1) % DAYS_PER_WEEK === 0) { weeks.push({ week, o2: G.o2, co2: G.co2, photo: wk.photo, light: Math.min(...wk.light), cap: Object.assign({}, cap.b) }); wk = { photo: 0, light: [] }; }
+    }
+    return JSON.stringify({ weeks, at, days, impact, end: { day: G.day, o2: G.o2 } });
+  })()`));
+}
+if (!ONLY1 && !ONLY2 && !ONLY3 && !ONLY4) for (const k of load().run('CHAPTERS[5].kingdoms.slice()')) {
+  const dark = playCh5(k, true), lit = playCh5(k, false);
+  console.log('\n== chapter 5, ' + k + ', medium — O₂ 22 % on day ' + (dark.at[22] || '-') + ', 23 % on day ' + (dark.at[23] || '-') + (dark.impact ? '; the impact on day ' + dark.impact.day + ': Light ' + dark.impact.light.was + ' → ' + dark.impact.light.now + ' %' : ''));
+  if (!QUIET) for (let i = 0; i < dark.weeks.length; i++) {
+    const d = dark.weeks[i], l = lit.weeks[i] || d;
+    console.log('  w' + d.week + ' Light ' + d.light + ' % · Sugar of light ' + d.photo + ' (Light 100: ' + l.photo + ') · O2 ' + d.o2.toFixed(2) + ' (' + l.o2.toFixed(2) + ') · CO2 ×' + d.co2.toFixed(2));
+  }
+  if (!dark.at[22] || dark.at[22] > O2_22_BY) { console.log('FAIL chapter 5 ' + k + ': O₂ 22 % on day ' + (dark.at[22] || 'never') + ', wanted by day ' + O2_22_BY); failed = true; }
+  if (!dark.at[23] || dark.at[23] > O2_23_5_BY) { console.log('FAIL chapter 5 ' + k + ': O₂ 23 % on day ' + (dark.at[23] || 'never') + ', wanted by day ' + O2_23_5_BY); failed = true; }
+  if (!dark.impact) { console.log('FAIL chapter 5 ' + k + ': no impact with Light'); failed = true; continue; }
+  // the days after the impact: the Sugar of light with Light 5 against Light 100
+  const after = (r) => r.days.filter((x) => x.day > dark.impact.day + 1), sum = (a) => a.reduce((s, x) => s + x.photo, 0);
+  const sd = sum(after(dark)), sl = sum(after(lit));
+  console.log('  after the impact: Sugar of light ' + sd + ' (Light 100: ' + sl + '), O₂ ' + dark.impact.o2.toFixed(2) + ' → ' + dark.end.o2.toFixed(2) + ' on day ' + dark.end.day + ' (Light 100: ' + lit.end.o2.toFixed(2) + ')');
+  if (!(sl > 0) || sd > sl / 10) { console.log('FAIL chapter 5 ' + k + ': the impact cut the Sugar of light only to ' + sd + ' of ' + sl); failed = true; }
+  if (!(dark.end.o2 < dark.impact.o2) || !(dark.end.o2 < lit.end.o2)) { console.log('FAIL chapter 5 ' + k + ': O₂ does not fall in the dark week'); failed = true; }
 }
 function CHAPTERS3_KINGDOMS() { return load().run('CHAPTERS[3].kingdoms.slice()'); }
 var FIRE_RISK_O2;

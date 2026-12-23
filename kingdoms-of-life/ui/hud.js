@@ -65,6 +65,9 @@ const HUD = (() => {
     const w = G.o2Week || { photo: 0, breath: 0 }, bal = Math.round((w.photo - breathingOfWeek()) * 100) / 100;
     parts.push(chip('cO2', '<b>O<sub>2</sub>&nbsp;' + fmtDec(G.o2) + '&nbsp;%</b>' + (bal ? '<small class="' + (bal > 0 ? 'up' : 'down') + '">' + (bal > 0 ? '+' : '') + fmtDec(bal, 2) + '</small>' : ''),
       tr('Planet oxygen'), 'o2'));
+    // session 14c: the planet's Light beside O₂ (chapter 5, ui/light.js)
+    const lc = typeof LightUI !== 'undefined' ? LightUI.chip() : '';
+    if (lc) parts.push(lc);
     $('hudChips').innerHTML = parts.join('');
     fit();
 

@@ -141,6 +141,8 @@ function newGame({ kingdom, difficulty, chapter = 1, seed, fixedMap = false } = 
     stock: {}, o2: ch.o2Start, o2Week: { photo: 0, breath: 0 }, o2Last: null, lastDay: null,
     // session 11c: the CO₂ bar of a chapter that has one (only shown)
     co2: ch.co2Start === undefined ? undefined : ch.co2Start,
+    // session 14c: the planet's Light of a chapter that has it (chapter 5, sim/light.js)
+    light: ch.light === undefined ? undefined : ch.light,
     evo: {}, mutation: null, hunterAttack: null, settledN: 0, bp: { known: ['glucose'], assembled: [], store: {} }, bpSeen: {},
     atlas: {}, atlasNew: {}, hints: {}, mentor: null, battle: null, result: null, fosMap: [], bed: bedOfMap(pm), forest: [],
     cheated: false, stats: { steps: 0, captured: 0, blueprints: 0, snow: 0, battles: 0, won: 0, lost: 0 }
@@ -231,6 +233,8 @@ function loadGame(obj) {
   if (G.pulse === undefined) G.pulse = G.after ? (CHAPTERS[G.chapter].cat.pulses || [0]).length : 0;
   if (!G.pulses) G.pulses = [];
   if (!G.forest) G.forest = [];   // session 12b: the forest round Flora's colonies
+  // session 14c: the Light (a save of chapter 5 from 14a starts it now, after the impact at its pulse's value)
+  if (G.light === undefined && CHAPTERS[G.chapter].light !== undefined) { const lp = (CHAPTERS[G.chapter].cat.pulses || []).findIndex((p) => p.light !== undefined); G.light = lp >= 0 && (G.pulse || 0) > lp ? (typeof CHAPTERS[G.chapter].cat.pulses[lp].light === 'number' ? CHAPTERS[G.chapter].cat.pulses[lp].light : CHAPTERS[G.chapter].cat.pulses[lp].light[G.difficulty]) : CHAPTERS[G.chapter].light; }
   return G;
 }
 

@@ -40,6 +40,20 @@ function darkChapter(ch) { const c = CHAPTERS[ch || (G && G.chapter) || 1]; retu
 // bacterium's card in chapters 1–4 stays as it was)
 function shownConds(list) { const dk = darkChapter(); return (list || []).filter((c) => (!CONDITIONS[c] || !CONDITIONS[c].realm || twoRealms()) && (c !== 'dark' || dk)); }
 
+// ── session 14c: 🌑 Dark, who lives in it (spec/chapter5.md › decision 10) ──
+// No adaptation gives 🌑: a creature lives in the dark by its way of life, `darkWhy` in data/units.js. The words of each
+// reason, as the survival list, the threat card and the result say them ("Oryctodromeus (hides in a burrow)")
+const DARK_WHY_WORDS = {
+  deadEater: 'eats dead things', seed: 'seeds get it through', spore: 'spores get it through', egg: 'its eggs wait in the mud',
+  cyst: 'sleeps as a cyst', burrow: 'hides in a burrow', nest: 'its nest is underground', waits: 'eats little and waits'
+};
+// why a stack (or a unit id) lives in the dark: its reason's id, or null when it does not
+function darkWhyOf(s) { const u = UNITS[typeof s === 'string' ? s : s.u]; return u && u.tol.includes('dark') ? u.darkWhy || null : null; }
+// the creatures of an army (a garrison) that live in the dark
+function darkCount(army) { return army.reduce((a, s) => a + (tolOf(s).includes('dark') ? s.n : 0), 0); }
+// the reasons of a list of stacks, once each, in English (a reason's words through tr() by the UI)
+function darkReasons(list) { return [...new Set(list.map(darkWhyOf).filter(Boolean))].map((k) => DARK_WHY_WORDS[k]); }
+
 // the conditions a biome will have after the chapter's catastrophe (null: it vanishes)
 function condAfter(biome) {
   const ch = chapterData().cat.changes;

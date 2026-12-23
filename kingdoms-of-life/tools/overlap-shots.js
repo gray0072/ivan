@@ -50,6 +50,9 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // session 13a screens: earth-ch4, ch4-start, ch4-start-bottom, ch4-map, ch4-rift, ch4-desert (chapter 4's frame)
 // session 14a screens: earth-ch5, ch5-start, ch5-start-bottom, ch5-map, ch5-delta, ch5-gondwana (chapter 5's frame)
 // session 14b screens: b14-start, b14-battle, b14-unit, b14-nest (the dinosaurs, the 🌑 chip)
+// session 14c screens: l14-hud, l14-light, l14-light-bottom, l14-threat, l14-pulse, l14-pulse-bottom, l14-hud-dark, l14-light-dark,
+// l14-light-dark-bottom, l14-starve, l14-surv, l14-surv-bottom, l14-nest, l14-refuse, l14-join, l14-asm-sucrose, l14-asm-melanin,
+// l14-asm-collagen (chapter 5's light and the dark)
 // session 13c screens: w13-hud, w13-cal, w13-cal-bottom, w13-waterhole, w13-leader, w13-week, w13-dry, w13-meadow,
 // w13-asm-salt, w13-asm-treh (chapter 4's water)
 // session 12b screens: b12-start, b12-rooted, b12-nest, b12-standoff, b12-result (Flora)
@@ -426,6 +429,48 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await ev(`(() => { if (BattleUI.on) BattleUI.leave(); G.battle = null; UI.closeAll(); UI.clearToasts(); G.evo[1] = { env: true }; G.stock.sugar = 200; G.stock.protein = 200; HUD.update(); UI.open('colony', { col: capital(), card: 'nest1' }); return true; })()`);
       await snap('b14-nest');
       await ev(`(() => { UI.closeAll(); return true; })()`);
+      // session 14c: chapter 5's light and the dark — the HUD with the Light chip, the Light card, the asteroid's threat
+      // card, the impact's pulse window (and its bottom), the HUD and the Light card in the dark, the starving toast, the
+      // survival list, a Nest card with its creature's survival line, a garden refused in the dark, a group that joins for
+      // half the Sugar (sucrose), the blueprints of sucrose, melanin and collagen
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); Play.newGame('flora', 'medium', 5); UI.closeAll(); UI.clearToasts(); G.stats.battles = 1; HUD.update(); return true; })()`);
+      await snap('l14-hud', 600);
+      await ev(`(() => { UI.open('light'); return true; })()`);
+      await snap('l14-light');
+      await scroll(4000); await snap('l14-light-bottom');
+      await ev(`(() => { UI.closeAll(); UI.open('threat', { step: 2 }); return true; })()`);
+      await snap('l14-threat');
+      await ev(`(() => { UI.closeAll(); const P = pulseDay(1); while (G.day < P - 1 && !G.result) { G.stock.sugar = Math.max(G.stock.sugar, 300); endDay(); } UI.closeAll(); UI.clearToasts(); G.hunterAttack = null; HUD.update(); Play.endDay(); return true; })()`);
+      await waitFor(`UI.name === 'pulse' && !ResultsUI.catShowing`, 15000);
+      await snap('l14-pulse');
+      await scroll(4000); await snap('l14-pulse-bottom');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); HUD.update(); Render.reset(); return true; })()`);
+      await snap('l14-hud-dark', 500);
+      await ev(`(() => { UI.open('light'); return true; })()`);
+      await snap('l14-light-dark');
+      await scroll(4000); await snap('l14-light-dark-bottom');
+      await ev(`(() => { UI.closeAll(); G.hunterAttack = null; Play.endDay(); return true; })()`);
+      await waitFor(`(G.starved || []).length === 1`, 6000);
+      await ev(`(() => { if (UI.name) UI.closeAll(); return true; })()`);
+      await snap('l14-starve', 500);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); UI.open('survival'); return true; })()`);
+      await snap('l14-surv');
+      await scroll(4000); await snap('l14-surv-bottom');
+      await ev(`(() => { UI.closeAll(); UI.open('colony', { col: capital(), card: 'nest1' }); return true; })()`);
+      await snap('l14-nest');
+      await ev(`(() => { UI.closeAll(); const k = Object.keys(BUILDINGS).find((b) => BUILDINGS[b].process && PROCESSES[BUILDINGS[b].process].light && !capital().b[b] && processFits(BUILDINGS[b].process, capital()));
+        G.stock.sugar = 300; G.stock.protein = 300; UI.open('colony', { col: capital(), card: k || 'garden' }); return k; })()`);
+      await snap('l14-refuse');
+      await ev(`(() => { UI.closeAll(); const n = G.neutrals.find((x) => !x.hunter && !x.boss && x.army.length && UNITS[x.army[0].u].speed > 0 && !UNITS[x.army[0].u].noJoin); n.army = [makeStack(n.army[0].u, 1)];
+        const l = selLeader(); l.army = [makeStack(n.army[0].u, 60)]; l.mol = ['sucrose']; l.x = n.x - 1; l.y = n.y; reveal(l.x, l.y, 3); Camera.centerOn(l.x, l.y, true); Render.reset(); HUD.update(); UI.open('fight', { n }); return n.id; })()`);
+      await snap('l14-join');
+      await ev(`(() => { UI.closeAll(); for (const m of ['sucrose', 'melanin', 'collagen']) if (!G.bp.known.includes(m)) G.bp.known.push(m); G.stock.C = 300; G.stock.N = 50; UI.open('blueprint', { mol: 'sucrose' }); return true; })()`);
+      await snap('l14-asm-sucrose');
+      await ev(`(() => { Settings.set('science', 'advanced'); UI.open('blueprint', { mol: 'melanin' }); return true; })()`);
+      await snap('l14-asm-melanin');
+      await ev(`(() => { Settings.set('science', 'basic'); UI.open('blueprint', { mol: 'collagen' }); return true; })()`);
+      await snap('l14-asm-collagen');
+      await ev(`(() => { UI.closeAll(); Settings.set('science', 'basic'); return true; })()`);
       // session 13c: the monsoon — the HUD chip on a wet week with the wadi a river, the calendar (and its bottom), a
       // waterhole's card, the Leader card after a drink, the week's pop-up of the first dry week, the wadi dry, a desert
       // settlement's Meadow with this and next week's Water, the salt crystal in Advanced (its + and − corners, a wrong

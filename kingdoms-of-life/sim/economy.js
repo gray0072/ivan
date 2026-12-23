@@ -48,7 +48,8 @@ function armySugar() {
     const night = leaderBonus(l, 'sugarNight');
     if (night && armyCount(l.army) && photoOf(biomeAt(l.x, l.y)) > 0) n += night;
   }
-  return n;
+  // session 14c: × the planet's Light (sim/light.js; a chapter without Light keeps its numbers)
+  return typeof lightOn === 'function' && lightOn() ? Math.round(n * lightMult()) : n;
 }
 
 function endDay() {
@@ -69,10 +70,13 @@ function endDay() {
   // session 11e: a pulse of the catastrophe before its end (sim/chapter.js pulse; chapter 2's "The reef dies")
   let pulse = null;
   if (!G.after && typeof pulseCome === 'function') pulse = pulseCome();
+  // session 14c: the wild food chain starves in the dark week, link by link (sim/light.js)
+  const starve = typeof starveCome === 'function' ? starveCome() : null;
   if (!G.after && G.day >= G.catDay && typeof catastrophe === 'function') catastrophe();
   // made: runProcesses() → { made, o2, short }; hunters: moveHunters() → what they did ({ kind: 'source' | 'raid' | 'attack' … })
   const out = { day: G.day, inc, sugar, made, week, hunters, pulse };
   if (bog) out.bog = bog;
+  if (starve) out.starve = starve;
   GameEvents.emit('dayEnd', out);
   return out;
 }

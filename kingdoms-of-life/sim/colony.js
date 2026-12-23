@@ -210,6 +210,9 @@ function canBuild(col, key) {
     return P.light ? refuse('Needs light: the {biome} is too dark.', { biome: biomeAt(col.x, col.y) })
       : refuse('Only in the {biome}.', { biome: P.biome });
   }
+  // session 14c: no new garden or Meadow in the dark week (sim/light.js)
+  const dark = typeof lightRefusal === 'function' ? lightRefusal(col, key) : null;
+  if (dark) return dark;
   if (lvl > 1) { const lo = levelOpen(col, key, lvl); if (!lo.ok) return Object.assign(lo, { level: lvl }); }
   // (session 12c: a level above the Colony Centre's top — the Seed Meadow, level 4 — needs the Centre's top level;
   //  session 12d: a town's buildings follow the capital's Colony Centre)
@@ -240,6 +243,8 @@ function proteinWay(col, forKey) { return moleculeWay(col, 'protein', forKey); }
 function moleculeWay(col, maker, forKey) {
   // (session 12h, the playtest: "short of 1 💪 → To the Exchange" opened it on Sugar: the way names what to get)
   if (col.b.exchange) return { kind: 'exchange', get: maker === 'garden' ? 'sugar' : 'protein' };
+  // session 14c: in the dark week no garden makes Sugar: the way is the Light card (what still makes it, what to keep it for)
+  if (maker === 'garden' && typeof lightLow === 'function' && lightLow()) return { kind: 'light' };
   if (!col.b[maker]) return { kind: 'build', key: maker };
   const next = (col.b[maker] || 0) + 1;
   // (session 11i, the 11h playtest: "short of 5 Sugar → To the building" raised the Algae Garden, whose next level costs

@@ -473,6 +473,8 @@ UI.views.fight = ({ n, forced }) => {
     // they follow the stronger: join (the price in Sugar), let them go, or fight them for the experience
     const j = canJoin(n, l);
     html += '<p class="ok"><b>' + tr('Your army is much stronger: they offer to join it.') + '</b></p>';
+    // session 14c: sucrose's Nectar halves the price (sim/battle.js joinOffer)
+    if (offer.nectar) html += '<p class="ok">' + tr('Nectar: your Leader carries sucrose, so they join for half the Sugar. Flowers pay insects with sweet nectar the same way.') + '</p>';
     html += '<div class="decide">' + (j.ok ? '<button class="btn primary" data-act="join">' + tr('Join your army for {cost}', { cost: Txt.atoms(j.cost) }) + '</button>'
       : '<span class="warn">' + Txt.why(j) + '</span>' + (j.go ? ColonyUI.goBtn(j.go).replace('data-act="go"', 'data-act="way"') : '')) +
       '<button class="btn" data-act="letGo">' + tr('Let them go') + '</button></div>';

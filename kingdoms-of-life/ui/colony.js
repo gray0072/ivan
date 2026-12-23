@@ -84,7 +84,7 @@ const ColonyUI = (() => {
     if (go.kind === 'build' && BUILDINGS[go.key]) return tr(capital().b[go.key] ? 'Raise the {b}' : 'Build the {b}', { b: Txt.building(go.key) });
     return go.kind === 'tile' ? tr('Show on the map') : go.kind === 'build' ? tr('To the building') : go.kind === 'blueprint' ? tr('Assemble') :
       go.kind === 'exchange' ? tr('To the Exchange') : go.kind === 'endDay' ? tr('End day') : go.kind === 'leader' ? tr('Leader card') :
-        go.kind === 'evolve' ? tr('Evolution') : go.kind === 'colony' ? tr('Open') : go.kind === 'fossilMap' ? tr('Fossil map') : tr('Go');
+        go.kind === 'evolve' ? tr('Evolution') : go.kind === 'colony' ? tr('Open') : go.kind === 'fossilMap' ? tr('Fossil map') : go.kind === 'survival' ? tr('Will survive') : go.kind === 'light' ? tr('Light') : tr('Go');
   }
   const costHtml = (cost) => Txt.atoms(cost);
 
@@ -526,7 +526,10 @@ const ColonyUI = (() => {
     if (evoLater(t)) html += '<p class="grey">' + Txt.why(canEvolve(t, 'env')) + '</p>';
     // session 12b: Flora's Nests photosynthesise (KINGDOMS.flora.trait.nestSugar)
     const ns = KINGDOMS[G.kingdom].trait.nestSugar;
-    if (ns) html += '<p class="ok">' + tr('Photosynthesis: this Nest makes +{n} Sugar a day.', { n: ns }) + '</p>';
+    // (session 14c: × the planet's Light, sim/light.js)
+    if (ns) html += '<p class="' + (lightMult() < 1 ? 'warn' : 'ok') + '">' + tr('Photosynthesis: this Nest makes +{n} Sugar a day.', { n: Math.round(ns * lightMult()) }) + (lightMult() < 1 ? ' ' + tr('Light {n} %.', { n: lightNow() }) : '') + '</p>';
+    // session 14c: the creature's survival line in the dark (ui/light.js)
+    if (typeof LightUI !== 'undefined') html += LightUI.darkLine(u, v);
     html += statsLine(u, v) + Txt.traits(u).map((x) => '<p>' + x + '</p>').join('') + '<p class="fact">' + tr(U.fact) + '</p>';   // session 11d: Txt.traits
     return html;
   }
@@ -837,6 +840,7 @@ const ColonyUI = (() => {
     // (session 12d: a way out may open a building's card there — the Town Hall of a settlement, a Nest of the capital)
     else if (g.kind === 'colony') { const c = colonyById(g.id) || capital(); UI.open('colony', g.card && BUILDINGS[g.card] ? { col: c, card: g.card, back: { name: 'colony', data: { col: c } } } : { col: c }); }
     else if (g.kind === 'survival') UI.open('survival');
+    else if (g.kind === 'light') UI.open('light');   // session 14c: the Light card (ui/light.js)
     else if (g.kind === 'build' || g.kind === 'exchange') {
       const col = capital(), key = g.kind === 'exchange' ? 'exchange' : g.key;
       // session 12h: the Exchange opens on what the way asks for (Protein for a Nest short of 💪), given for the atom

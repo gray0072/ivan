@@ -47,7 +47,8 @@ function nestSugar() {
     if (c.dead) continue;
     for (const k in c.b) if (BUILDINGS[k] && BUILDINGS[k].tier && c.b[k]) n += t.nestSugar * c.b[k];
   }
-  return n;
+  // session 14c: × the planet's Light (sim/light.js)
+  return typeof lightOn === 'function' && lightOn() ? Math.round(n * lightMult()) : n;
 }
 // the Sugar of one colony's Nests (the colony window's line)
 function colonyNestSugar(col) {
@@ -55,7 +56,7 @@ function colonyNestSugar(col) {
   if (!t || !t.nestSugar || !col || col.dead) return 0;
   let n = 0;
   for (const k in col.b) if (BUILDINGS[k] && BUILDINGS[k].tier && col.b[k]) n += t.nestSugar * col.b[k];
-  return n;
+  return typeof lightOn === 'function' && lightOn() ? Math.round(n * lightMult()) : n;
 }
 
 // Forest grows: at the start of each week every living colony of a kingdom with `trait.forest` turns one tile round it
@@ -76,6 +77,8 @@ function growForest() {
   const t = G && KINGDOMS[G.kingdom] && KINGDOMS[G.kingdom].trait;
   if (!t || !t.forest) return [];
   if (!G.forest) G.forest = [];
+  // session 14c: no forest grows while the Light is low (chapter 5's dark week, sim/light.js)
+  if (typeof lightLow === 'function' && lightLow()) return [];
   const grown = [];
   for (const c of G.colonies) {
     if (c.dead) continue;

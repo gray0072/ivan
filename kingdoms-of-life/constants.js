@@ -108,6 +108,9 @@ const ROOTS_WATER = [4, 8];             // Water a day by the Roots' level
 // session 13c, chapter 4's water (spec/chapter4.md › 7.2, 9.1–9.2; sim/water.js)
 const WATERHOLE_DAYS = { easy: 4, medium: 3, hard: 3 };   // days a drink at a waterhole frees an army from ☀ (once a week)
 const WATER_ROOTS_MIN = 8, WATER_ROOTS = 4;   // `waterRoots` (the root-web fungus): this many in a land colony's garrison give + Water a day
+// session 14c, chapter 5's light and the dark (spec/chapter5.md › 9.1–9.2; sim/light.js)
+const LIGHT_LOW = 50;                   // % planet Light under which Flora's forest stops growing and no new garden or Meadow is built
+const SUCROSE_JOIN = 0.5;               // sucrose's "Nectar" (`joinMult`): a wild group joins for this × its usual Sugar (HMM3's Diplomacy)
 const CO2_PER_SUGAR = 0.01;             // the CO₂ bar (× today's air, chapter's `co2Start`) falls this much for each Sugar of photosynthesis
 const CO2_MIN = 2;                      // … but never below this
 const FIRE_O2 = 16;                     // % planet O₂ from which the air card tells the fire fact (the first charcoal)

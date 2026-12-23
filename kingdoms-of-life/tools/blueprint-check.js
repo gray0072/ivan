@@ -16,6 +16,9 @@
 //   - session 11c, chapter 2 (spec/chapter2.md › 7.5): a whole block marked `ready` comes placed in both modes, first
 //     and later (and only such a block); a chapter 2 blueprint has at most ASM_MAX_SLOTS_CH2 places, and fewer than that
 //     left to fill from its start;
+//   - session 14c, chapter 5 (spec/chapter5.md › 7, 14c): sucrose, melanin, collagen and chlorophyll have at most
+//     ASM_MAX_SLOTS_CH2 places in both modes, first and later, their atoms not crowded; sucrose (glucose C1–O–fructose
+//     C2) is told apart from trehalose (glucose C1–O–glucose C1), the same formula C12H22O11 with another join;
 //   - assemble() pays exactly the cost, refuses an unfinished placement, a blueprint not found (with where to find it)
 //     and missing atoms (with the way to them), emits `assembled`;
 //   - artifact molecules: on the Leader or in the store, equip / unequip, never two of the same on a Leader, at most
@@ -279,6 +282,51 @@ const out = ctx.run(`(() => {
     }
   }
   joinsSeen += '; vitamin D atoms at least ' + crowd.toFixed(2) + ' apart';
+  // session 14c: chapter 5's blueprints (sucrose, melanin, collagen; chlorophyll comes back) — at most ASM_MAX_SLOTS_CH2
+  // places in both modes, first and later, and their atoms apart like chapter 4's
+  const ch5 = Object.keys(MOLECULES).filter((id) => MOLECULES[id].chapter === 5).concat(['chlorophyll']);
+  const ch5Places = [];
+  for (const id of ch5) {
+    const L = bpLayout(id);
+    for (const mode of MODES) for (const first of [true, false]) {
+      const ready = asmReady(id, mode, first), left = L.slots.filter((s, i) => s.kind !== 'h' && !ready.includes(i)).length;
+      if (!left || left > ASM_MAX_SLOTS_CH2) err('chapter 5: ' + id + ' ' + mode + ': ' + left + ' places (1 to ' + ASM_MAX_SLOTS_CH2 + ')');
+      if (mode === 'basic' && first) ch5Places.push(id + ' ' + left);
+    }
+    if (id === 'chlorophyll') continue;
+    const m = MOLECULES[id], all = [];
+    for (const b of m.blocks || [{ at: [0, 0], model: m.model }]) for (const [el, x, y] of b.model.atoms) all.push([el, x + b.at[0], y + b.at[1]]);
+    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+      const d = Math.hypot(all[i][1] - all[j][1], all[i][2] - all[j][2]), hs = (all[i][0] === 'H') + (all[j][0] === 'H');
+      const lim = hs === 2 ? CROWD.HH : hs === 1 ? CROWD.H : CROWD.X;
+      if (d < lim) err(id + ': atoms ' + i + ' (' + all[i][0] + ') and ' + j + ' (' + all[j][0] + ') only ' + d.toFixed(2) + ' apart (at least ' + lim + ')');
+    }
+  }
+  // sucrose and trehalose have the same formula, C12H22O11: they are told apart by their join — trehalose glucose C1–O–C1,
+  // sucrose glucose C1–O–fructose C2 (the fructose's ring carbon next to its ring O that carries the CH₂OH and no H)
+  {
+    const m = MOLECULES.sucrose;
+    if (m.formula !== MOLECULES.trehalose.formula) err('sucrose and trehalose: not the same formula');
+    const atomAt = (bi, ai) => m.blocks[bi].model.atoms[ai];
+    // every bond of the whole molecule as [blockAtomKey, blockAtomKey]
+    const key = (bi, ai) => bi + ':' + ai, bonds = [];
+    m.blocks.forEach((b, bi) => b.model.bonds.forEach(([p, q]) => bonds.push([key(bi, p), key(bi, q)])));
+    for (const [a, ai, b, bj] of m.links) bonds.push([key(a, ai), key(b, bj)]);
+    const el = (k) => { const [bi, ai] = k.split(':').map(Number); return atomAt(bi, ai)[0]; };
+    const nb = (k) => bonds.filter((x) => x.includes(k)).map((x) => (x[0] === k ? x[1] : x[0]));
+    const li = m.blocks.findIndex((b) => b.open);
+    const linkO = m.blocks[li].model.atoms.map((a, i) => key(li, i)).find((k) => el(k) === 'O' && nb(k).filter((x) => el(x) === 'C').length === 2 && nb(k).every((x) => !x.startsWith(li + ':')) && nb(k).some((x) => x.startsWith('0:')));
+    const sides = linkO ? nb(linkO) : [];
+    const gl = sides.find((k) => k.startsWith('0:')), fr = sides.find((k) => !k.startsWith('0:'));
+    // the glucose side: C1 is the ring carbon next to the ring O whose other carbons are ring carbons only (no CH₂OH)
+    const glOK = gl && nb(gl).some((x) => el(x) === 'O' && x.startsWith('0:') && nb(x).filter((y) => el(y) === 'C').length === 2) && nb(gl).filter((x) => el(x) === 'H').length === 1;
+    const ch2oh = (c) => el(c) === 'C' && nb(c).filter((x) => el(x) === 'H').length === 2 && nb(c).some((x) => el(x) === 'O');
+    const frOK = fr && nb(fr).filter((x) => el(x) === 'H').length === 0 && nb(fr).some((x) => el(x) === 'O' && x !== linkO && nb(x).filter((y) => el(y) === 'C').length === 2) && nb(fr).some(ch2oh);
+    const s = glOK && frOK ? 'glucose C1-O-fructose C2' : 'unknown';
+    if (s !== 'glucose C1-O-fructose C2') err('sucrose: its rings join ' + s + ', not glucose C1-O-fructose C2');
+    joinsSeen += ', sucrose ' + s + ' (the same formula as trehalose, another join)';
+  }
+  joinsSeen += '; chapter 5 places (Basic, first): ' + ch5Places.join(', ');
   return { errors, tried, mols: Object.keys(MOLECULES).length, joinsSeen, ch4 };
 })()`);
 

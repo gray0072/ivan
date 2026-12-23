@@ -45,6 +45,7 @@
 // haem side by side and of the water cycle (with an adult, See also); session 12a (a12-*, EN RU SV, 873 × 393 and
 // 740 × 360, by real taps): the Earth screen with chapter 3 open, its start card, its map, a walk to the Peat, the whole
 // map, the Coal Swamp's card; session 13a (a13-*, see a13 below): chapter 4's frame; session 14a (a14-*, see a14 below): chapter 5's frame; session 13c (c13-*, see c13 below): the monsoon, the waterholes, salt and trehalose; session 13b (b13-*, see b13 below): the Reptiles; session 14b (b14-*, see b14 below): the dinosaurs, a sauropod in battle, the 🌑 chip; session 13d (d13-*, see d13 below): chapter 4's creatures, battle and map things; session 12b (b12-*, see b12 below): Flora's start card, battle and forest; session 12c (c12-*, see c12 below): the air and the carbon of chapter 3; session 12d
+// map, the Coal Swamp's card; session 13a (a13-*, see a13 below): chapter 4's frame; session 14a (a14-*, see a14 below): chapter 5's frame; session 14c (c14-*, see c14 below): the Light, the dark and chapter 5's blueprints; session 13c (c13-*, see c13 below): the monsoon, the waterholes, salt and trehalose; session 13b (b13-*, see b13 below): the Reptiles; session 13d (d13-*, see d13 below): chapter 4's creatures, battle and map things; session 12b (b12-*, see b12 below): Flora's start card, battle and forest; session 12c (c12-*, see c12 below): the air and the carbon of chapter 3; session 12d
 // (d12-*, see d12 below): flyers over the river and in battle, a creature's card, the Town Hall and the town; session 12e (e12-*, see e12 below): the
 // two pulses of chapter 3; session 12f (f12-*, see f12 below): chapter 3's learning (the goal line, hints, a quest, a question, atlas cards). A steps
 // file for tools/cdp.js
@@ -71,6 +72,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   if (process.env.SHOTS_PART === 'b13') { await b13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'b14') { await b14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'c13') { await c13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
+  if (process.env.SHOTS_PART === 'c14') { await c14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'd13') { await d13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'c12') { await c12({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'e11') { await e11({ phone, ev0, sleep, log, tap, shot, want }); return; }
@@ -1608,6 +1610,100 @@ async function a14({ phone, ev, ev0, sleep, log, tap, snap }) {
     }
   }
   await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
+}
+
+// session 14c (c14-*, EN RU SV, 873 × 393 and 740 × 360, by real taps; spec/chapter5.md › 14 "14c as built"): a chapter 5
+// game of Flora on Medium. The map with the Light chip at 100 %, the chip tapped → the Light card; the threat card of the
+// asteroid (its Light and 🌑 lines); the game run to the eve of the impact, a real tap on End day → the pulse's window
+// with the Light 100 → 5 and the colonies' Sugar cut → the map with the dim chip → the Light card in the dark; End day
+// → the starving toast; the survival list (who needs fresh food, the way to creatures of the dark); a Nest card with
+// the survival line of its creature; the threat card of the dark winter; the blueprints of chapter 5 (sucrose,
+// melanin, collagen, chlorophyll), sucrose finished by taps. SHOTS_PART=c14 runs only this part.
+async function c14({ phone, ev, ev0, sleep, log, tap, snap }) {
+  const tapAt = async (sel) => {
+    const r = await ev0(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e || e.closest('[hidden]') || !e.getClientRects().length) return null; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, b.height]; })()`);
+    if (!r) { log('ERROR no ' + sel); return false; }
+    if (r[2] < 40) log('ERROR ' + sel + ' is ' + Math.round(r[2]) + ' px high');
+    await tap(r[0], r[1]); await sleep(350); return true;
+  };
+  const waitFor = async (js, ms) => { for (let t = 0; t < ms; t += 200) { if (await ev0(js) === true) return true; await sleep(200); } log('ERROR timeout: ' + js); return false; };
+  // the pieces of a molecule placed by real taps: a piece in the tray, then each of its places on the canvas
+  const tapPieces = async (id, order) => {
+    for (const el of order) {
+      const slots = await ev0(`JSON.stringify(bpLayout('${id}').slots.map((s, i) => [i, s.piece, s.kind]).filter((s) => s[1] === '${el}' && Assembly.state.placed[s[0]] !== '${el}').map((s) => s[0]))`);
+      if (!JSON.parse(slots).length) continue;
+      await tapAt(`#win .piece[data-piece="${el}"]`);
+      for (const i of JSON.parse(slots)) {
+        const at = await ev0(`JSON.stringify(Assembly.at(${i}))`);
+        const p = JSON.parse(at);
+        if (!p) { log('ERROR no place ' + i + ' of ' + id); continue; }
+        await tap(p.x, p.y); await sleep(200);
+        if (await ev0(`G.bp.assembled.includes('${id}') || !!(Assembly.state && Assembly.state.done)`)) return;
+      }
+    }
+  };
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      await ev(`(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); Settings.set('hints', false); Settings.set('science', 'basic'); I18N.set('${lang}');
+        Play.newGame('flora', 'medium', 5); UI.closeAll(); UI.clearToasts(); G.stats.battles = 1;
+        Camera.zoom = 1; Camera.centerOn(capital().x, capital().y, true); Render.reset(); HUD.update(); return true; })()`);
+      await sleep(500);
+      if (await ev0('G.light') !== 100) log('ERROR ' + t + ': Light is not 100 at the start');
+      await snap('c14-map-' + t);
+      await tapAt('#cLight');
+      if (await ev0('UI.name') !== 'light') log('ERROR ' + t + ': the Light chip opened ' + await ev0('UI.name'));
+      await snap('c14-light-' + t);
+      await ev(`(() => { UI.closeAll(); return true; })()`);
+      await tapAt('#cDay');
+      await ev(`(() => { UI.open('threat', { step: 2 }); return true; })()`);
+      await snap('c14-threat-' + t);
+      // to the eve of the impact (the sim's days, the Sugar kept), then a real tap on End day
+      await ev(`(() => { UI.closeAll(); const P = pulseDay(1); while (G.day < P - 1 && !G.result) { G.stock.sugar = Math.max(G.stock.sugar, 300); endDay(); }
+        UI.closeAll(); UI.clearToasts(); G.hunterAttack = null; Camera.centerOn(capital().x, capital().y, true); Render.reset(); HUD.update(); return G.day; })()`);
+      await tapAt('#endDay');
+      await waitFor(`UI.name === 'pulse'`, 20000);
+      await sleep(400);
+      if (await ev0('G.light') !== 5) log('ERROR ' + t + ': Light is ' + await ev0('G.light') + ' after the impact');
+      await snap('c14-pulse-' + t);
+      await ev(`(document.querySelector('#win .body') || {}).scrollTop = 4000; true`);
+      await snap('c14-pulse-bottom-' + t);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); Render.reset(); HUD.update(); return true; })()`);
+      await sleep(300);
+      await snap('c14-map-dark-' + t);
+      await tapAt('#cLight');
+      await snap('c14-light-dark-' + t);
+      await ev(`(() => { UI.closeAll(); G.hunterAttack = null; return true; })()`);
+      await tapAt('#endDay');
+      await waitFor(`(G.starved || []).length === 1`, 8000);
+      await ev(`(() => { if (UI.name && UI.name !== 'light') UI.closeAll(); return true; })()`);
+      await sleep(500);
+      await snap('c14-starve-' + t);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); return true; })()`);
+      await tapAt('#cSurv');
+      if (await ev0('UI.name') !== 'survival') log('ERROR ' + t + ': the survival chip opened ' + await ev0('UI.name'));
+      await snap('c14-surv-' + t);
+      await ev(`(() => { UI.closeAll(); UI.open('colony', { col: capital(), card: 'nest1' }); return true; })()`);
+      await snap('c14-nest-' + t);
+      await ev(`(() => { UI.closeAll(); UI.open('threat'); return true; })()`);
+      await snap('c14-threat-dark-' + t);
+      // the blueprints of chapter 5
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); for (const m of ['sucrose', 'melanin', 'collagen', 'chlorophyll']) if (!G.bp.known.includes(m)) G.bp.known.push(m); G.stock.C = 300; G.stock.N = 50; G.stock.sugar = 300; HUD.update(); return true; })()`);
+      for (const m of ['sucrose', 'melanin', 'collagen', 'chlorophyll']) {
+        await ev(`(() => { UI.closeAll(); UI.open('blueprint', { mol: '${m}' }); return true; })()`);
+        await sleep(300);
+        await snap('c14-bp-' + m + '-' + t);
+      }
+      await ev(`(() => { UI.closeAll(); UI.open('blueprint', { mol: 'sucrose' }); return true; })()`);
+      await sleep(300);
+      await tapPieces('sucrose', await ev0(`JSON.stringify(bpLayout('sucrose').pieces.map((p) => p.piece))`).then(JSON.parse));
+      if (!(await ev0('G.bp.assembled.includes("sucrose")'))) log('ERROR ' + t + ': sucrose was not finished by the taps');
+      await snap('c14-bp-sucrose-done-' + t);
+      await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
+    }
+  }
+  await ev(`(() => { I18N.set('en'); Settings.set('hints', true); Settings.set('science', 'basic'); return true; })()`);
 }
 
 // session 13c (c13-*, EN RU SV, 873 × 393 and 740 × 360, by real taps; spec/chapter4.md › 14 "13c as built"): a chapter 4

@@ -36,6 +36,10 @@
 //   - session 14a, chapter 5 as a frame: for each of the five kingdoms its three steps on their days (the Lowland sea,
 //     the Reef Shelf dead with its settlement, 🌑 on every lit biome), the capital counting with SETTLE_MIN creatures
 //     of the dark and not without them, three biomes passing.
+//   - session 14c, chapter 5's light and the dark (Medium, Easy, Hard): Light 100 until the asteroid and the difficulty's
+//     value after it (a save keeps it, an old save gets it back), the wild links 1–2 starving on day +1 and 3–4 on day
+//     +3 (none on +2), the deep's guards staying, the player's stacks never touched, the Master starving not a win, the
+//     end in the dark.
 // Usage: node kingdoms-of-life/tools/chapter-check.js [--quiet]   — exits 1 on any failure.
 
 const load = require('./sim-load');
@@ -426,6 +430,53 @@ for (const kingdom of ['arthropods', 'sea', 'micro', 'flora', 'reptiles']) {
   }
   say(`ch5 ${kingdom}: the High Sea on day ${p1.day} (the Lowland is sea), the asteroid on day ${p2.day} (the Reef Shelf settlement lost), the dark winter on day ${E.day}: the capital with ${SETTLE_MIN} ${dark} counts for the Delta, with ${light} it does not` +
     (win ? `; ${win.biomes.join('+')} ★${win.stars}` : ''));
+}
+
+// ── session 14c, chapter 5's light and the dark (spec/chapter5.md › 9.1–9.2, decisions 8–10; sim/light.js): Light 100
+// until the asteroid, then the difficulty's value (Easy 10, Medium 5, Hard 0), kept by a save; the wild plant eaters
+// (links 1–2) starve on day +1, the hunters (3–4) on day +3, only those that do not live in the dark on a tile that
+// becomes 🌑; the deep's guards stay; the player's stacks never change before the end; the Master starving is not a
+// win; the end comes in the dark (Light stays low, the capital 🌑) ──
+for (const [kingdom, diff, want] of [['arthropods', 'medium', 5], ['flora', 'easy', 10], ['sea', 'hard', 0]]) {
+  const ctx = load(), run = ctx.run;
+  run(`newGame({ kingdom: '${kingdom}', difficulty: '${diff}', chapter: 5, seed: 3 })`);
+  const tag = `ch5 light ${kingdom} ${diff}`;
+  const LP = run('lightPulse()');
+  ok(run('G.light') === 100 && run('lightMult()') === 1 && !run('lightLow()') && LP && LP.i === 1 && LP.light === want, `${tag}: before the impact Light ${run('G.light')}, the pulse ${J(LP)}`);
+  const light = run(`Object.keys(UNITS).find((u) => UNITS[u].kingdom === '${kingdom}' && !UNITS[u].tol.includes('dark') && UNITS[u].tier === 1)`);
+  run(`G.leaders[0].army.push(makeStack(${J(light)}, 7)); capital().garrison.push(makeStack(${J(light)}, 9));`);
+  const mine = () => run('JSON.stringify([G.leaders.map((l) => l.army.map((s) => [s.u, s.n])), G.colonies.map((c) => c.garrison.map((s) => [s.u, s.n]))])');
+  const would = (links) => run(`G.neutrals.filter((n) => n.army.some((s) => starves(s, ${J(links)}, n.x, n.y))).length`);
+  const deep = run(`G.neutrals.filter((n) => biomeAt(n.x, n.y) === 'deep5').map((n) => n.id)`);
+  const boss = run(`(() => { const b = G.neutrals.find((n) => n.boss); return b ? { id: b.id, starves: b.army.every((s) => starves(s, [1, 2, 3, 4], b.x, b.y)) } : null; })()`);
+  const w12 = would([1, 2]), w34 = would([3, 4]);
+  ok(w12 > 0, `${tag}: no wild group of links 1–2 would starve (the check tests nothing)`);
+  // to the impact, the Sugar kept high so no stack of the player leaves for hunger
+  const imp = run(`(() => { let r; while (!G.result) { G.stock.sugar = 9999; r = endDay(); if (r.pulse && r.pulse.k === 2) return { day: G.day, light: G.light, starve: G.starve }; } return null; })()`);
+  ok(imp && imp.day === LP.day && imp.light === want && run('lightLow()') && imp.starve && imp.starve.day === LP.day && J(imp.starve.steps.map((s) => [s.after, s.links])) === J([[1, [1, 2]], [3, [3, 4]]]),
+    `${tag}: the impact ${J(imp)}`);
+  const before = mine(), save = run('JSON.stringify(G)');
+  const s1 = run(`(() => { G.stock.sugar = 9999; const r = endDay(); return r.starve || null; })()`);
+  ok(s1 && s1.length === 1 && s1[0].k === 0 && s1[0].day === LP.day + 1 && J(s1[0].links) === J([1, 2]) && would([1, 2]) === 0 && would([3, 4]) === w34 && mine() === before,
+    `${tag}: day +1 ${J(s1)}, links 1–2 left ${would([1, 2])}, the player's stacks ${mine() === before ? 'kept' : 'changed'}`);
+  const day2 = run(`(() => { G.stock.sugar = 9999; const r = endDay(); return r.starve || null; })()`);
+  ok(day2 === null, `${tag}: a starving step on day +2: ${J(day2)}`);
+  const s3 = run(`(() => { G.stock.sugar = 9999; const r = endDay(); return r.starve || null; })()`);
+  ok(s3 && s3.length === 1 && s3[0].k === 1 && s3[0].day === LP.day + 3 && J(s3[0].links) === J([3, 4]) && would([3, 4]) === 0 && mine() === before,
+    `${tag}: day +3 ${J(s3)}, links 3–4 left ${would([3, 4])}, the player's stacks ${mine() === before ? 'kept' : 'changed'}`);
+  ok(deep.every((id) => run(`G.neutrals.some((n) => n.id === ${J(id)})`)), `${tag}: a guard of the deep starved (${J(deep)})`);
+  if (boss && boss.starves) ok(!run(`G.neutrals.some((n) => n.boss)`) && run('G.bossStarved') === true, `${tag}: the Master of the Era did not starve`);
+  ok(run('G.light') === want, `${tag}: Light ${run('G.light')} after the dark week`);
+  // a save in the dark week keeps the Light and the steps left
+  run(`loadGame(JSON.parse(${J(save)}))`);
+  ok(run('G.light') === want && run('nextStarve()') && run('nextStarve().k') === 0, `${tag}: a save in the dark week: Light ${run('G.light')}, next ${J(run('nextStarve()'))}`);
+  run(`delete G.light; loadGame(JSON.parse(JSON.stringify(G)))`);
+  ok(run('G.light') === want, `${tag}: an old save without G.light after the impact gets Light ${run('G.light')}`);
+  run(`while (!G.result) { G.stock.sugar = 9999; endDay(); }`);
+  const E = run('G.result');
+  ok(run('G.light') === want && J(run('condAt(capital().x, capital().y)')).includes('dark') && (!boss || !boss.starves || !E.boss), `${tag}: the end in the dark: Light ${run('G.light')}, the capital ${J(run('condAt(capital().x, capital().y)'))}, the boss ${E.boss}`);
+  say(`${tag}: Light 100 → ${want} on day ${LP.day}; ${w12} group(s) of links 1–2 starve on day ${LP.day + 1} (${s1[0].gone.length} gone), the hunters on day ${LP.day + 3} (${s3[0].gone.length} gone); ${deep.length} deep guard(s) stay; the player's stacks kept` +
+    (boss && boss.starves ? '; the Master starved, not beaten' : ''));
 }
 
 // ── chapter 1 unchanged ──

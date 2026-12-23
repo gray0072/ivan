@@ -276,5 +276,41 @@ const MOLECULES = {
       { id: 'ringsCD', name: 'C–D rings and tail', color: '#8d9aa6', ready: true, formula: 'C18H32', at: [0, 0], model: { atoms: [['C',3.48,1], ['C',4.35,0.5], ['C',5.21,1], ['C',5.21,2], ['C',4.35,2.5], ['C',3.48,2], ['C',4.55,-0.48], ['C',5.55,-0.58], ['C',5.96,0.33], ['C',6.31,1.49], ['C',6.93,0.54], ['C',6.93,-0.46], ['C',7.8,1.04], ['C',8.67,0.54], ['C',9.53,1.04], ['C',10.4,0.54], ['C',11.26,1.04], ['C',10.4,-0.46], ['H',6.72,2.08], ['H',7,1.3], ['H',5.95,2.11], ['H',5.27,2.72], ['H',5.67,1.45], ['H',4.04,3.15], ['H',4.71,3.12], ['H',2.83,2.3], ['H',3.42,2.72], ['H',3.76,0.09], ['H',4.31,-1.15], ['H',3.84,-0.6], ['H',5.73,-1.28], ['H',6.24,-0.77], ['H',6.42,0.88], ['H',7.56,0.18], ['H',7.4,-1.01], ['H',6.75,-1.16], ['H',6.28,-0.16], ['H',8.16,1.66], ['H',7.5,1.69], ['H',8.85,-0.16], ['H',8.79,1.25], ['H',9.89,1.66], ['H',9.53,0.32], ['H',11.02,0.18], ['H',11.51,1.72], ['H',11.92,0.73], ['H',10.71,1.5], ['H',10.15,-1.14], ['H',11.05,-0.77], ['H',9.68,-0.46]],
         bonds: [[0,1,1], [1,2,1], [2,3,1], [3,4,1], [4,5,1], [5,0,1], [1,6,1], [6,7,1], [7,8,1], [8,2,1], [2,9,1], [8,10,1], [10,11,1], [10,12,1], [12,13,1], [13,14,1], [14,15,1], [15,16,1], [15,17,1], [9,18,1], [9,19,1], [9,20,1], [3,21,1], [3,22,1], [4,23,1], [4,24,1], [5,25,1], [5,26,1], [1,27,1], [6,28,1], [6,29,1], [7,30,1], [7,31,1], [8,32,1], [10,33,1], [11,34,1], [11,35,1], [11,36,1], [12,37,1], [12,38,1], [13,39,1], [13,40,1], [14,41,1], [14,42,1], [15,43,1], [16,44,1], [16,45,1], [16,46,1], [17,47,1], [17,48,1], [17,49,1]] } }
     ],
-    links: [[0,5,1,0,2], [0,3,1,2,1], [1,1,2,0,2]] }
+    links: [[0,5,1,0,2], [0,3,1,2,1], [1,1,2,0,2]] },
+  // ───── chapter 5 "Age of Dinosaurs" (session 14c, spec/chapter5.md › 7.5): light, sugar and the food chain. Laid out by
+  // a script from heavy-atom skeletons (hydrogens placed away from the other atoms, every two atoms apart as blueprint-check
+  // asks); every screen has at most 8 places, the big parts come ready. Chlorophyll (chapter 2's) comes back on the map ──
+  sucrose: { kind: 'artifact', chapter: 5, name: 'Sucrose', formula: 'C12H22O11', cost: { C: 12 }, where: 'map', bonus: { joinMult: SUCROSE_JOIN }, bonusText: 'Nectar: wild groups join for half the Sugar',
+    does: 'Table sugar and the sugar of nectar: a glucose ring and a fructose ring joined by one O. Flowers pay insects with sweet nectar, and the insects carry their pollen. Sugar beets in Skåne make it too.',
+    // (a glucose ring and the fructose with its five-ring open: the child places the O that joins glucose C1 to fructose
+    //  C2, and the fructose ring's own O; trehalose has the same formula, but its O joins C1 to C1)
+    blocks: [
+      { id: 'glucoseRing', name: 'Glucose ring', formula: 'C6H11O5', color: '#f2c14e', at: [0, 0], model: { atoms: [['O',0.87,-0.5], ['C',0.87,0.5], ['C',0,1], ['C',-0.87,0.5], ['C',-0.87,-0.5], ['C',0,-1], ['O',0.62,1.79], ['O',-1.25,1.43], ['O',-1.86,-0.36], ['C',0.62,-1.79], ['O',1.36,-2.46], ['H',1.12,1.18], ['H',-0.46,1.55], ['H',-1.58,0.37], ['H',-1.12,-1.18], ['H',-0.46,-1.55], ['H',1.08,2.34], ['H',-1.5,2.11], ['H',-2.57,-0.23], ['H',0.11,-2.3], ['H',1.13,-1.28], ['H',1.91,-2.92]],
+        bonds: [[0,1,1], [1,2,1], [2,3,1], [3,4,1], [4,5,1], [5,0,1], [2,6,1], [3,7,1], [4,8,1], [5,9,1], [9,10,1], [1,11,1], [2,12,1], [3,13,1], [4,14,1], [5,15,1], [6,16,1], [7,17,1], [8,18,1], [9,19,1], [9,20,1], [10,21,1]] } },
+      { id: 'link', open: true, formula: 'O2', at: [0, 0], model: { atoms: [['O',2.1,0.4], ['O',4.19,-0.81]],
+        bonds: [] } },
+      { id: 'fructose', name: 'Fructose', formula: 'C6H11O4', color: '#ffb74d', at: [0, 0], model: { atoms: [['C',3.6,0.0], ['C',5.14,-0.5], ['C',5.14,0.5], ['C',4.19,0.81], ['C',2.9,-0.71], ['O',2.9,-1.71], ['O',3.88,1.76], ['O',5.95,1.09], ['C',5.64,-1.37], ['O',6.64,-1.37], ['H',5.84,-0.31], ['H',5.01,1.21], ['H',3.48,0.94], ['H',2.25,-0.41], ['H',3.57,-0.99], ['H',3.47,-2.15], ['H',4.39,2.27], ['H',6.67,1.09], ['H',5.18,-1.92], ['H',5.94,-2.02], ['H',7.36,-1.37]],
+        bonds: [[1,2,1], [2,3,1], [3,0,1], [0,4,1], [4,5,1], [3,6,1], [2,7,1], [1,8,1], [8,9,1], [1,10,1], [2,11,1], [3,12,1], [4,13,1], [4,14,1], [5,15,1], [6,16,1], [7,17,1], [8,18,1], [8,19,1], [9,20,1]] } }
+    ],
+    links: [[0,1,1,0,1], [1,0,2,0,1], [2,0,1,1,1], [1,1,2,1,1]] },
+  melanin: { kind: 'artifact', chapter: 5, name: 'Melanin link', formula: 'C8H7NO2', cost: { C: 8, N: 1 }, where: 'map', bonus: { waterDef: 2 }, bonusText: '+2 Defence in battles in water',
+    does: 'The dark colour of skin, hair, eyes and feathers is melanin: a long chain of such links. Fossils keep it. Scientists in Lund found that mosasaurs were dark on top, so they were hard to see from above.',
+    // (the two rings ready; the child places the N of the five-ring with its H and the two –OH groups)
+    blocks: [
+      { id: 'rings', name: 'Two rings', color: '#5d4037', ready: true, formula: 'C8H4', at: [0, 0], model: { atoms: [['C',0.87,-0.5], ['C',0.87,0.5], ['C',0,-1], ['C',-0.87,-0.5], ['C',-0.87,0.5], ['C',0,1], ['C',1.82,-0.81], ['C',2.41,0.0], ['H',-0.09,-1.71], ['H',0.09,1.71], ['H',1.85,-1.53], ['H',3.13,0.0]],
+        bonds: [[0,2,1], [2,3,2], [3,4,1], [4,5,2], [5,1,1], [1,0,2], [7,6,2], [6,0,1], [2,8,1], [5,9,1], [6,10,1], [7,11,1]] } },
+      { id: 'groups', open: true, formula: 'H3NO2', at: [0, 0], model: { atoms: [['N',1.82,0.81], ['H',2.21,1.42], ['O',-1.74,-1.0], ['H',-2.29,-0.54], ['O',-1.74,1.0], ['H',-1.65,1.71]],
+        bonds: [[0,1,1], [2,3,1], [4,5,1]] } }
+    ],
+    links: [[1,0,0,1,1], [1,0,0,7,1], [0,3,1,2,1], [0,4,1,4,1]] },
+  collagen: { kind: 'artifact', chapter: 5, name: 'Collagen', formula: 'C12H19N3O5', cost: { C: 12, N: 3 }, where: 'boss', bonus: { att: 2, def: 2 }, bonusText: '+2 Attack, +2 Defence',
+    does: 'The most common protein of animals: skin, bone and tendons. Every third link of its chain is glycine, the smallest amino acid. Scientists found what may be collagen in a Tyrannosaurus bone 68 million years old; others think it is younger.',
+    // (a piece of three links, glycine – proline – hydroxyproline: the two rings ready, the child builds the glycine)
+    blocks: [
+      { id: 'glycine', open: true, formula: 'C2H4NO', at: [0, 0], model: { atoms: [['N',0,0], ['H',0.09,0.71], ['H',-0.69,-0.22], ['C',0.87,-0.5], ['H',0.78,-1.21], ['H',0.87,0.22], ['C',1.73,0], ['O',1.73,1]],
+        bonds: [[0,3,1], [3,6,1], [6,7,2], [0,1,1], [0,2,1], [3,4,1], [3,5,1]] } },
+      { id: 'proHyp', name: 'Proline and hydroxyproline', color: '#ef9a9a', ready: true, formula: 'C10H15N2O4', at: [0, 0], model: { atoms: [['N',2.6,-0.5], ['C',3.46,0], ['C',3.96,0.87], ['O',3.46,1.74], ['N',4.96,0.87], ['C',5.46,0], ['C',5.6,-0.99], ['O',5.25,-1.93], ['O',6.55,-1.3], ['C',4.21,-0.67], ['C',3.8,-1.58], ['C',2.81,-1.48], ['C',6.44,0.21], ['C',6.55,1.2], ['C',5.63,1.61], ['O',7.5,1.5], ['H',2.95,0.51], ['H',4.77,-0.22], ['H',7.27,-1.3], ['H',4.93,-0.73], ['H',3.51,-0.83], ['H',3.99,-2.28], ['H',4.52,-1.64], ['H',2.2,-1.87], ['H',3.0,-2.18], ['H',7.08,-0.12], ['H',6.35,-0.5], ['H',6.58,1.92], ['H',5.41,2.3], ['H',4.93,1.77], ['H',8.22,1.5]],
+        bonds: [[0,1,1], [1,2,1], [2,3,2], [2,4,1], [4,5,1], [5,6,1], [6,7,2], [6,8,1], [1,9,1], [9,10,1], [10,11,1], [11,0,1], [5,12,1], [12,13,1], [13,14,1], [14,4,1], [13,15,1], [1,16,1], [5,17,1], [8,18,1], [9,19,1], [9,20,1], [10,21,1], [10,22,1], [11,23,1], [11,24,1], [12,25,1], [12,26,1], [13,27,1], [14,28,1], [14,29,1], [15,30,1]] } }
+    ],
+    links: [[0,6,1,0,1]] }
 };

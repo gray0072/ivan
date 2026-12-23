@@ -888,3 +888,11 @@ body.catShowOn #hud, body.catShowOn #tools, body.catShowOn #toast, body.catShowO
 .wxDay.past { opacity: 0.5; }
 .wxDay .wxPulse { position: absolute; bottom: -2px; right: -4px; font-size: 14px; }
 .tStock .st small.down { color: #ff8a80; margin-left: 2px; } .tStock .st small.up { color: #8ee69f; margin-left: 2px; }
+
+/* session 14c: chapter 5's Light chip (ui/light.js): a drawn sun, behind a grey cloud after the impact */
+.chip.light { gap: 4px; min-width: 40px; justify-content: center; }
+.chip.light b { font-size: 14px; white-space: nowrap; }
+.chip.light.dim { border-color: #8d939a; }
+.chip.light.dim b { color: #ffcc80; }
+.lightIco { vertical-align: -0.25em; }
+#hud.tightest .chip.light b { font-size: 12px; }

@@ -150,6 +150,8 @@ function pulse(k) {
   if (p.card && typeof atlasOpen === 'function') atlasOpen(p.card);
   // session 12c: the Peat Bogs become Coal Seams (pulse 1 of chapter 3), the CO₂ bar's show (sim/air.js)
   if (typeof pulseAir === 'function') { const a = pulseAir(p); if (a.seams.length) rec.seams = a.seams; }
+  // session 14c: a pulse with `light` (chapter 5's asteroid) darkens the sky; with `starve` the dark week begins (sim/light.js)
+  if (typeof pulseLight === 'function') { const lt = pulseLight(p); if (lt) rec.light = lt; }
   GameEvents.emit('pulse', rec);
   return rec;
 }
@@ -157,7 +159,8 @@ function pulse(k) {
 // the catastrophe of the chapter (its last pulse) → the result (G.result); null when it has come already
 function catastrophe() {
   if (G.after || G.result) return null;
-  const boss = !G.neutrals.some((n) => n.boss) && !(G.pulses || []).some((p) => p.boss);
+  // (session 14c: the Master that starved in the dark week was not beaten, sim/light.js)
+  const boss = !G.neutrals.some((n) => n.boss) && !(G.pulses || []).some((p) => p.boss) && !G.bossStarved;
   // what each colony lives through, before anything changes
   const list = fatesAt();
   G.after = true;

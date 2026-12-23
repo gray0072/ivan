@@ -35,6 +35,10 @@
 //     15,20, a Leader can walk onto it and nothing happens (no stop, no change); the Lookout tree of chapter 4 shows
 //     LOOKOUT_SIGHT tiles around and has its own text; the five dwellings of other kingdoms are taken and hired, kin
 //     and own creatures with comfort, a stranger without; each grows every week.
+//   - session 14c, chapter 5's light and the dark (spec/chapter5.md › 9.1–9.2): every creature of the dark has a reason
+//     in words, a garrison's 🌑 count, Light 5 × the garden's Sugar and no forest, a garden refused in the dark (the way
+//     out: the survival list), the starving order (links 1–2 on day +1, none on +2, 3–4 on +3, each step once), a
+//     player's stack never removed by `starve`, sucrose's Nectar (half the Sugar), melanin's +2 Defence in water only.
 // Usage: node kingdoms-of-life/tools/evolution-check.js [--quiet] [--seeds N]   — exits 1 on any failure.
 
 const load = require('./sim-load');
@@ -631,6 +635,71 @@ function TIDE() { return run('TIDE_BONUS'); }
   })()`);
   for (const [name, got, want] of res) ok(got === want, `session 13d "${name}": got ${got}, want ${want}`);
   say(`session 13d: chapter 4's volcanic fissure, Lookout tree and five dwellings of other kingdoms — ${res.length} checks`);
+}
+// ── session 14c (spec/chapter5.md › 9.1–9.2, decisions 8–11): chapter 5's light and the dark — a garrison's 🌑 count and
+// its reasons, the starving order of the dark week, never a player's stack, Light × every photosynthesis, the refusal of
+// a garden in the dark, sucrose's Nectar and melanin's Defence in water ──
+{
+  const res = run(`(() => {
+    const out = [];
+    const t = (name, a, b) => out.push([name, JSON.stringify(a), JSON.stringify(b)]);
+    newGame({ kingdom: 'arthropods', difficulty: 'medium', chapter: 5, seed: 3 });
+    // every creature that lives in the dark has a reason, in words
+    const dk = Object.keys(UNITS).filter((u) => UNITS[u].tol.includes('dark'));
+    t('every creature of the dark has a reason in words', dk.filter((u) => !DARK_WHY_WORDS[UNITS[u].darkWhy]), []);
+    const darkU = dk.find((u) => UNITS[u].kingdom === 'arthropods'), lightU = Object.keys(UNITS).find((u) => UNITS[u].kingdom === 'arthropods' && UNITS[u].tier === 1 && !UNITS[u].tol.includes('dark'));
+    const gar = [makeStack(darkU, 5), makeStack(lightU, 4), makeStack(darkU, 2)];
+    t('a garrison of 5 + 2 of the dark and 4 not: 🌑 7', [darkCount(gar), darkReasons(gar).length], [7, 1]);
+    t('a creature that does not live in the dark has no reason', darkWhyOf(lightU), null);
+    // Light × every photosynthesis: the garden's capacity, the army's Sugar
+    const cap = capital();
+    cap.b.garden = 3;
+    const g100 = processCap(cap, 'garden');
+    G.light = 5;
+    const g5 = processCap(cap, 'garden');
+    t('Light 5: the garden makes 5 % of its Sugar', [g100 > 0, Math.abs(g5 - g100 * 0.05) <= 1], [true, true]);
+    t('Light 5: no forest grows, Light is low', [lightLow(), growForest().length], [true, 0]);
+    // no new garden in the dark: one way out, the survival list; the molecule's way goes to the Light card
+    delete cap.b.garden;
+    G.stock.sugar = 9999; G.stock.protein = 9999; G.stock.N = 99; G.stock.P = 99; G.stock.dna = 99;
+    const r = canBuild(cap, 'garden');
+    t('Light 5: a garden refused, the way out is the survival list', [r.ok, r.go && r.go.kind, r.params && r.params.n], [false, 'survival', 5]);
+    t('Light 5: the way to a garden molecule is the Light card', moleculeWay(cap, 'garden').kind, 'light');
+    G.light = 100;
+    t('Light 100: the garden is not refused for the dark', !!(canBuild(cap, 'garden').dark), false);
+    // the starving order: links 1–2 on day +1, 3–4 on day +3, never the player's stacks (even of link 1, on a dark tile)
+    const L = selLeader(), lit = G.neutrals.find((n) => n.army.some((s) => starves(s, [1, 2], n.x, n.y)));
+    L.army = [makeStack(lightU, 6)]; L.x = lit.x; L.y = lit.y;
+    const mine = JSON.stringify([L.army, G.colonies.map((c) => c.garrison)]);
+    const cnt = (links) => G.neutrals.filter((n) => n.army.some((s) => starves(s, links, n.x, n.y))).length;
+    const w34 = cnt([3, 4]);
+    G.light = 5; G.starve = { day: G.day, steps: [{ after: 1, links: [1, 2], done: false }, { after: 3, links: [3, 4], done: false }] };
+    const d0 = starveCome();
+    G.day += 1; const d1 = starveCome();
+    t('day +1: the plant eaters starve, the hunters not yet', [d0, !!d1 && d1[0].k, cnt([1, 2]), cnt([3, 4]) === w34], [null, 0, 0, true]);
+    G.day += 1; const d2 = starveCome();
+    G.day += 1; const d3 = starveCome();
+    t('day +2 nothing, day +3 the hunters', [d2, !!d3 && d3[0].k, cnt([3, 4])], [null, 1, 0]);
+    t('the player\\'s stacks never starve', JSON.stringify([L.army, G.colonies.map((c) => c.garrison)]) === mine, true);
+    t('every step once', [starveCome(), G.starved.length, nextStarve()], [null, 2, null]);
+    // sucrose's Nectar: they join for half the Sugar
+    newGame({ kingdom: 'arthropods', difficulty: 'medium', chapter: 5, seed: 3 });
+    const M = selLeader(), n0 = G.neutrals.find((n) => !n.hunter && !n.boss && n.army.length === 1 && UNITS[n.army[0].u].speed > 0 && !UNITS[n.army[0].u].noJoin);
+    G.stats.battles = 1;
+    n0.army = [makeStack(n0.army[0].u, 1)];
+    M.army = [makeStack(n0.army[0].u, 80)]; M.x = n0.x; M.y = n0.y;
+    const o1 = joinOffer(n0, M);
+    M.mol = ['sucrose'];
+    const o2 = joinOffer(n0, M);
+    t('sucrose: the wild group joins for half the Sugar', [!!o1, !!o2 && o2.nectar, o1 && !o1.nectar, o2 && o2.sugar === Math.ceil(o1.sugar * SUCROSE_JOIN - 1e-9)], [true, true, true, true]);
+    // melanin: +2 Defence in water, nothing on land
+    const st = makeStack(lightU, 5);
+    const def = (mol, cond) => { M.mol = mol; return battleStack(st, 'L', 'a', leaderBattle(M), cond, null).def; };
+    t('melanin: +2 Defence in water, 0 on land', [def(['melanin'], ['water']) - def([], ['water']), def(['melanin'], ['land']) - def([], ['land'])], [2, 0]);
+    return out;
+  })()`);
+  for (const [name, got, want] of res) ok(got === want, `session 14c "${name}": got ${got}, want ${want}`);
+  say(`session 14c: chapter 5's light and the dark — ${res.length} checks`);
 }
 // ── a careful player, weeks 1–6 on Medium ──
 // The Leader walks for real (sim/leader.js moveStep); the day: assemble, build, hire, evolve; the map: one goal at a

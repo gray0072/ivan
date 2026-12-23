@@ -638,8 +638,11 @@ function joinOffer(neutral, leader) {
   if (realmsHard() && (notBreathing(neutral.army, leader.x, leader.y).length || !armyRealms(leader.army.concat(neutral.army)).length)) return null;
   const e = battleEstimate(leader, neutral);
   if (e.wins !== e.runs || e.ratio > 1 / JOIN_RATIO) return null;
-  const sugar = Math.ceil(JOIN_PRICE * neutral.army.reduce((a, s) => a + s.n * (UNITS[s.u].cost.protein + UNITS[s.u].cost.sugar), 0) - 1e-9);
-  return { sugar, n: armyCount(neutral.army), stacks: neutral.army.map((s) => makeStack(s.u, s.n, s.v || null)) };
+  // (session 14c: sucrose's "Nectar" — the Leader carries it: they join for `joinMult` × the Sugar, HMM3's Diplomacy)
+  const jm = leaderBonus(leader, 'joinMult') || 1;
+  const sugar = Math.ceil(JOIN_PRICE * jm * neutral.army.reduce((a, s) => a + s.n * (UNITS[s.u].cost.protein + UNITS[s.u].cost.sugar), 0) - 1e-9);
+  return jm !== 1 ? { sugar, n: armyCount(neutral.army), stacks: neutral.army.map((s) => makeStack(s.u, s.n, s.v || null)), nectar: true }
+    : { sugar, n: armyCount(neutral.army), stacks: neutral.army.map((s) => makeStack(s.u, s.n, s.v || null)) };
 }
 // can they join now → { ok, cost, offer } or a refusal: no offer, no free slot (the Leader card to merge stacks),
 // Sugar short (the way to Sugar)

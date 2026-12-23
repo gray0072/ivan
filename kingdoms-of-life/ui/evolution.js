@@ -113,6 +113,7 @@ const EvoUI = (() => {
     let html = '<h2>' + (sc.needLand ? tr('Will survive: {n} of {k} biomes · on land: {l}', { n: sc.will, k: sc.needed, l: sc.land }) : tr('Will survive: {n} of {k} biomes', { n: sc.will, k: sc.needed })) + '</h2>';
     html += '<p class="lead">' + tr('After the {cat} (in {n} days) life must remain in {k} biomes: start settlements there with creatures that can live in them.', { cat: catName, n: left, k: sc.needed }) +
       (sc.needLand ? ' ' + tr('At least {l} of them on land: {list}.', { l: sc.needLand, list: biomesAfter().filter(landBiome).map(Txt.biome).join(', ') }) : '') + '</p>';
+    if (typeof LightUI !== 'undefined') html += LightUI.survLead();
     const acts = {
       col: (b) => UI.open('colony', { col: colonyById(b.dataset.id) }),
       go: (b) => ColonyUI.go(JSON.parse(b.dataset.go), { name: 'survival' }),
@@ -131,6 +132,8 @@ const EvoUI = (() => {
         let what;
         if (e.ok) what = '<span class="ok">✓ ' + tr('{n} creatures live through it', { n: e.n }) + '</span>';
         else if (e.cond === null) what = '<span class="warn">' + tr('vanishes: nobody survives here') + '</span>';
+        // session 14c: the dark at the end — who needs fresh food, and the way to creatures that live in the dark (ui/light.js)
+        else if (typeof LightUI !== 'undefined' && LightUI.survLine(e)) what = LightUI.survLine(e);
         else {
           const w = wayToLive(e.cond);
           what = '<span class="warn">' + tr('needs {c}: only {n} of the {m} needed tolerate it', { c: Txt.cond(e.cond), n: e.n, m: SETTLE_MIN }) + '</span>' +
