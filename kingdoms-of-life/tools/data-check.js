@@ -253,6 +253,15 @@ for (const k of ch1.kingdoms) {
       const want = u.cost[m] * MULT;
       if (Math.abs((d.cost[m] || 0) - want) > Math.max(0.06, want * 0.05)) err(dev + ': costs ' + d.cost[m] + ' ' + m + ', not about ' + id + ' × ' + MULT + ' = ' + want);
     }
+    // (session 11j: a chapter's own price, `unitCosts`, keeps the same rule in that chapter: base and developed both priced)
+    const cc = D.CHAPTERS[chN] && D.CHAPTERS[chN].unitCosts;
+    if (cc && (cc[id] || cc[dev])) {
+      if (!cc[id] || !cc[dev]) err('chapter ' + chN + ' unitCosts: ' + (cc[id] ? dev : id) + ' needs its price too (' + id + ' and ' + dev + ' are a pair)');
+      else for (const m of Object.keys(cc[id])) {
+        const want = cc[id][m] * MULT;
+        if (Math.abs((cc[dev][m] || 0) - want) > Math.max(0.06, want * 0.05)) err('chapter ' + chN + ' unitCosts: ' + dev + ' costs ' + cc[dev][m] + ' ' + m + ', not about ' + id + ' × ' + MULT + ' = ' + want);
+      }
+    }
     if (realmKey(u) === realmKey(d)) for (const c of u.tol) if (!d.tol.includes(c)) err(dev + ': loses the tolerance ' + c + ' of ' + id);
     const e = d.variants && D.ADAPTATIONS[d.variants.env];
     if (e && d.tol.includes(e.tol)) err(dev + ': its environment variant adds ' + e.tol + ', which it tolerates already');

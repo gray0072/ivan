@@ -347,33 +347,33 @@ Written by `node kingdoms-of-life/tools/bot.js --ch 2 --md` (24 seeds a row; the
 
 | profile | kingdom | difficulty | win | stars | biomes / K | air-breathers at home, day | second Leader, day | first land colony, day | settled (lost to hunters) | battles won / lost | the catastrophe left life in |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| good | arthropods | easy | 100 % | 2 | 3.4 / 2 | 1 | 11 | 23.3 | 2.4 (0) | 10.4 / 0 | coast+forest+upland ×14, coast+forest+deepBasin+upland ×6 |
-| good | arthropods | medium | 83 % | 1.2 | 3.2 / 3 | 1 | 12 | 28.9 | 2.2 (0) | 8.5 / 0.1 | coast+forest+upland ×11, coast+forest+upland+deepBasin ×8 |
-| good | arthropods | hard | 29 % | 0.3 | 2.3 / 3 | 1 | 14 | 35.5 | 1.3 (0) | 7.3 / 0.1 | coast+forest ×17, coast+forest+deepBasin ×7 |
-| good | sea | easy | 100 % | 2 | 4 / 2 | 12 | 14.2 | 32.8 | 3 (0) | 9 / 0 | coast+deepBasin+swamp+forest ×20, coast+deepBasin+forest+swamp ×2 |
-| good | sea | medium | 100 % | 1.6 | 3.6 / 3 | 13 | 16.9 | 36.2 (23) | 2.6 (0) | 8.3 / 0 | coast+swamp+forest+deepBasin ×10, coast+swamp+deepBasin+forest ×5 |
-| good | sea | hard | 63 % | 0.6 | 2.6 / 3 | 14.4 | 21.3 | 37.2 (15) | 1.6 (0) | 7.1 / 0.2 | coast+swamp+forest ×8, coast+swamp ×5 |
-| good | micro | easy | 100 % | 2 | 3 / 2 | 1 | 10 | 25 | 2 (0) | 6.7 / 0 | coast+swamp+forest ×23, coast+forest+swamp+upland ×1 |
-| good | micro | medium | 88 % | 1 | 3 / 3 | 2 | 15 | 32.2 | 2 (0) | 9.4 / 0 | coast+forest+upland ×11, coast+swamp+forest ×7 |
-| good | micro | hard | 100 % | 2 | 4 / 3 | 3 | 16 | 27 | 3 (0) | 9.4 / 0 | coast+swamp+forest+upland ×12, coast+forest+swamp+upland ×11 |
-| decent | arthropods | easy | 100 % | 2 | 3.3 / 2 | 1 | 9 | 35.2 | 2.3 (0) | 9.1 / 0.3 | coast+forest+upland ×17, coast+forest+upland+swamp ×7 |
-| decent | arthropods | medium | 83 % | 0.8 | 2.8 / 3 | 1 | 12 | 36.3 | 1.8 (0) | 9 / 0 | coast+forest+upland ×20, coast+forest ×4 |
-| decent | arthropods | hard | 4 % | 0 | 2 / 3 | 1 | 14 | 39.6 (22) | 1 (0) | 7.6 / 0.2 | coast+forest ×21, coast ×2 |
-| decent | sea | easy | 100 % | 2 | 3 / 2 | 12.6 | 9.5 | 35.3 | 2 (0) | 9.1 / 0.1 | coast+swamp+forest ×24 |
-| decent | sea | medium | 33 % | 0.3 | 2.1 / 3 | 13 | 17.6 | 39.2 (17) | 1.1 (0) | 7.7 / 0.5 | coast+forest ×9, coast+swamp+forest ×8 |
-| decent | sea | hard | 4 % | 0 | 1.8 / 3 | 14.1 | 19.3 | 38.2 (17) | 0.8 (0) | 8 / 0 | coast+forest ×16, coast ×6 |
-| decent | micro | easy | 100 % | 2 | 3 / 2 | 1 | 10 | 22 | 2 (0) | 6 / 0 | coast+swamp+forest ×24 |
-| decent | micro | medium | 96 % | 1.5 | 3.5 / 3 | 2 | 15 | 32.2 (23) | 2.5 (0) | 8.3 / 0.1 | coast+forest+swamp+upland ×7, coast+swamp+forest+upland ×6 |
-| decent | micro | hard | 42 % | 0.4 | 2.4 / 3 | 3 | 18 | 39.3 (10) | 1.4 (0) | 6.5 / 0 | coast+swamp ×14, coast+swamp+forest ×10 |
+| good | arthropods | easy | 100 % | 2 | 3.3 / 2 | 1 | 10 | 22.7 | 2.3 (0) | 11 / 0 | coast+forest+upland ×9, coast+forest+deepBasin ×6 |
+| good | arthropods | medium | 83 % | 1 | 3 / 3 | 1 | 11.9 | 30.2 | 2 (0) | 8.4 / 0 | coast+forest+upland ×14, coast+forest+deepBasin+upland ×4 |
+| good | arthropods | hard | 42 % | 0.4 | 2.4 / 3 | 1 | 14 | 35.5 | 1.4 (0) | 7.4 / 0.3 | coast+forest ×14, coast+forest+deepBasin ×9 |
+| good | sea | easy | 100 % | 2 | 3.9 / 2 | 12 | 14.2 | 35 | 2.9 (0) | 9.2 / 0 | coast+deepBasin+swamp+forest ×17, coast+deepBasin+forest ×3 |
+| good | sea | medium | 92 % | 1.5 | 3.5 / 3 | 13 | 17 | 32.9 (22) | 2.5 (0) | 8.6 / 0 | coast+swamp+forest+deepBasin ×11, coast+forest+swamp ×6 |
+| good | sea | hard | 63 % | 0.7 | 2.7 / 3 | 14.4 | 21.3 | 37.3 (16) | 1.7 (0) | 7 / 0.1 | coast+swamp+forest ×9, coast+swamp ×4 |
+| good | micro | easy | 100 % | 2 | 3.1 / 2 | 1 | 10 | 23.3 | 2.1 (0) | 6.8 / 0.1 | coast+swamp+forest ×20, coast+forest+upland+swamp ×2 |
+| good | micro | medium | 83 % | 1.3 | 3.3 / 3 | 2 | 13 | 26.6 | 2.3 (0) | 9.2 / 0 | coast+forest+swamp+upland ×7, coast+forest+swamp ×5 |
+| good | micro | hard | 67 % | 1 | 3 / 3 | 3 | 15 | 27 | 2 (0) | 7.6 / 0 | coast+forest ×8, coast+forest+swamp+upland ×8 |
+| decent | arthropods | easy | 100 % | 2 | 3.2 / 2 | 1 | 9 | 32.1 | 2.2 (0) | 9 / 0.3 | coast+forest+upland ×14, coast+upland+forest ×5 |
+| decent | arthropods | medium | 63 % | 0.6 | 2.6 / 3 | 1 | 11 | 35.8 (23) | 1.6 (0) | 8.9 / 0 | coast+forest+upland ×15, coast+forest ×8 |
+| decent | arthropods | hard | 0 % | 0 | 1.3 / 3 | 1 | 13 | 40 (6) | 0.3 (0) | 5.5 / 0.1 | coast ×18, coast+forest ×6 |
+| decent | sea | easy | 100 % | 2 | 3 / 2 | 12.6 | 9.5 | 33.8 | 2 (0) | 9 / 0 | coast+swamp+forest ×24 |
+| decent | sea | medium | 42 % | 0.4 | 2.3 / 3 | 12 | 16.4 | 37.8 (22) | 1.3 (0) | 8.1 / 0.4 | coast+forest ×12, coast+swamp+forest ×7 |
+| decent | sea | hard | 8 % | 0.1 | 1.9 / 3 | 14.6 | 19 | 39.7 (16) | 0.9 (0) | 7.7 / 0.1 | coast+forest ×14, coast ×5 |
+| decent | micro | easy | 100 % | 2 | 3 / 2 | 1 | 9 | 23.3 | 2 (0) | 6 / 0 | coast+swamp+forest ×24 |
+| decent | micro | medium | 100 % | 1.2 | 3.2 / 3 | 2 | 13 | 35.6 | 2.2 (0) | 8 / 0 | coast+swamp+forest ×20, coast+swamp+forest+upland ×4 |
+| decent | micro | hard | 75 % | 0.8 | 2.8 / 3 | 3 | 17 | 37 (18) | 1.8 (0) | 7.3 / 0 | coast+swamp+forest ×18, coast+swamp ×6 |
 | lazy | arthropods | easy | 0 % | 0 | 1 / 2 | 1 | 12 | — | 0 (0) | 1 / 0 | coast ×24 |
 | lazy | arthropods | medium | 0 % | 0 | 1 / 3 | 1 | 13 | — | 0 (0) | 1 / 0 | coast ×24 |
 | lazy | arthropods | hard | 0 % | 0 | 1 / 3 | 1 | 17 | — | 0 (0) | 1 / 0 | coast ×24 |
-| lazy | sea | easy | 0 % | 0 | 0 / 2 | — | 9 | — | 0 (0) | 2 / 0 | none ×24 |
-| lazy | sea | medium | 0 % | 0 | 0 / 3 | — | 12 | — | 0 (0) | 1 / 0 | none ×24 |
-| lazy | sea | hard | 0 % | 0 | 0 / 3 | — | 14 | — | 0 (0) | 1 / 0 | none ×24 |
-| lazy | micro | easy | 0 % | 0 | 0.9 / 2 | — | 10.8 | — | 0.9 (0) | 4.1 / 0 | swamp ×22, none ×2 |
-| lazy | micro | medium | 0 % | 0 | 0 / 3 | — | 12 | — | 0 (0) | 1 / 0 | none ×24 |
-| lazy | micro | hard | 0 % | 0 | 0 / 3 | — | 14 | — | 0 (0) | 1 / 0 | none ×24 |
+| lazy | sea | easy | 0 % | 0 | 0.8 / 2 | — | 11 | — | 1 (0) | 3.1 / 0 | deepBasin ×20, none ×4 |
+| lazy | sea | medium | 0 % | 0 | 0 / 3 | — | 11 | — | 0 (0) | 1 / 0 | none ×24 |
+| lazy | sea | hard | 0 % | 0 | 0 / 3 | — | 13 | — | 0 (0) | 1 / 0 | none ×24 |
+| lazy | micro | easy | 0 % | 0 | 1 / 2 | — | 10.9 | — | 1 (0) | 4.1 / 0 | swamp ×23, none ×1 |
+| lazy | micro | medium | 0 % | 0 | 0 / 3 | — | 11 | — | 0 (0) | 1 / 0 | none ×24 |
+| lazy | micro | hard | 0 % | 0 | 0 / 3 | — | 13 | — | 0 (0) | 1 / 0 | none ×24 |
 | passive | arthropods | easy | 0 % | 0 | 1 / 2 | 1 | — | — | 0 (0) | 1 / 0 | coast ×24 |
 | passive | arthropods | medium | 0 % | 0 | 1 / 3 | 1 | — | — | 0 (0) | 1 / 0 | coast ×24 |
 | passive | arthropods | hard | 0 % | 0 | 1 / 3 | 1 | — | — | 0 (0) | 1 / 0 | coast ×24 |
@@ -384,11 +384,11 @@ Written by `node kingdoms-of-life/tools/bot.js --ch 2 --md` (24 seeds a row; the
 | passive | micro | medium | 0 % | 0 | 0 / 3 | — | — | — | 0 (0) | 1 / 0 | none ×24 |
 | passive | micro | hard | 0 % | 0 | 0 / 3 | — | — | — | 0 (0) | 1 / 0 | none ×24 |
 
-- Out of its range: good sea medium: win 100 % (the goal: 65 %–90 %)
+- Out of its range: good sea medium: win 92 % (the goal: 65 %–90 %)
 - Out of its range: good sea hard: win 63 % (the goal: 15 %–60 %)
-- Out of its range: good micro hard: win 100 % (the goal: 15 %–60 %)
-- Out of its range: decent arthropods medium: win 83 % (the goal: 20 %–50 %)
-- Out of its range: decent micro medium: win 96 % (the goal: 20 %–50 %)
+- Out of its range: good micro hard: win 67 % (the goal: 15 %–60 %)
+- Out of its range: decent arthropods medium: win 63 % (the goal: 20 %–50 %)
+- Out of its range: decent micro medium: win 100 % (the goal: 20 %–50 %)
 
 <!-- bot ch2 end -->
 
@@ -449,6 +449,59 @@ The table of `bot.js --ch 2 --md` above (24 seeds, the chosen data): good Medium
 
 **The two warnings, checked** (`mistakes-check.js --ch 2`, the part "Mistakes of chapter 2" below): after noAirHome the mentor's `airHome` and the threat card's line "…lives on only with 8 creatures that live in 🐾 in its garrison: now 0"; after landLate the threat card's line "No colony on land yet…" on day 30 and the mentor's `noLand`. The column "after it" of chapter 2 lists first what the game says after this mistake only, before the hints every game gets.
 
+### Session 11j: chapter 2's balance again — Sugar at the start, dearer bacteria, the third hunter
+
+Where 11g2 left it (48 seeds; Arthropods / Sea / Microworld): good Medium 88 / 100 / 83 %, Hard 35 / 56 / 100 %, decent Medium 81 / 40 / 98 %. Out: decent Arthropods and Microworld on Medium, good Sea Dwellers on Medium, good Microworld on Hard. Open from the playtests: the first week is short of Sugar, nitrogen runs out once the Upwelling is lost, the Microworld's first land colony on day 21 (the goal about day 14).
+
+**The data changed (old → new):**
+
+| What | Where | Old | New | Why |
+|---|---|---|---|---|
+| Sugar at the start (Scientist; × 1.5 / × 0.7 on the other two) | `CHAPTERS[2].start.stock.sugar` | 30 | 35 | the 11h playtest: the Incubator (20 🍬), the second Leader (20 🍬) and the Gene Vault (15 🍬) waited on Sugar from day 1 to day 8. The second Leader now hatches about a day sooner (Arthropods 12 → 11, Microworld 15 → 13), the good Microworld's first land colony comes on day 26–27 (was 32). 40 and 45 were tried: every good row then won 92–100 % (below) |
+| The Microworld's bacteria in chapter 2 | `CHAPTERS[2].unitCosts` (new data field, `unitPrice` in sim/state.js; the Nests, the dwellings, their cards, the Evolution table and the bot read it) | bacterium 0.6 🍬 0.6 💪, soil bacterium 0.8 | 0.8, soil bacterium 1.05 (× DEV_COST_MULT, data-check) | "hire everything" made armies of 50–75 out of the cheapest creatures of the game. Chapter 1's price stays 0.6: `UNITS[u].cost` is not changed, and Marine Snow, joining and the battle read the body's own cost |
+| The first Swamp guard for the Microworld | `gSwamp1` `nFor.micro` in `data/maps/ch2.js` | 10 bothriolepids | 16 | with Sugar 35 the good Microworld won 92–96 % of Medium; 16 brings it back (83 % on 24 seeds) and Hard from 100 % to 67–83 % |
+| Hunters on Expert | `CHAPTERS[2].hunterCount` (new data field, read by `newGame`) | 2 (`DIFFICULTY.hard.hunters`) | 3 | spec/chapter2.md › 11. The third is the climatius shoal (water) for the Arthropods and the Microworld, the trigonotarbids (land) for the Sea Dwellers. It changed no bot game (24 seeds × 3 kingdoms gave the same rows to the seed): it starts in a far corner and its range (10 steps) reaches none of the bot's sources or colonies. A child who walks to that corner meets it |
+
+The bot is not changed: no profile played clearly wrong in the logs read (good and decent, 2 seeds of each kingdom on Medium and Hard, `--log --fights`).
+
+**Tried** (24 seeds unless said; good Medium / good Hard / decent Medium):
+
+| setup | Arthropods | Sea | Microworld |
+|---|---|---|---|
+| 11g2 as it was (48 seeds) | 88 / 35 / 81 | 100 / 56 / 40 | 83 / 100 / 98 |
+| the third hunter on Hard | — / 29 / — (as before, to the seed) | — / 63 / — (the same) | — / 100 / — (the same) |
+| the Microworld's bacteria 0.8 (soil 1.05) | | | 75 / 83 / 79 |
+| the bacteria 0.7 (soil 0.9) | | | 88 / 83 / 96 |
+| the Arthropods' Upland guard 16 (was 13) | 79 / 29 / 67 | | |
+| the Arthropods' Upland guard 18 | 71 / 29 / 58 | | |
+| the Arthropods' Upland guard 20 | 63 / 29 / 50 | | |
+| the Arthropods' first Forest guard 14 + 4 (was 11 + 3) | 88 / 38 / 83 | | |
+| the bacteria 0.8 + the Microworld's Swamp guard 12 | | | 92 / 100 / 100 |
+| Sugar 45 | 92 / 83 / 0 | 100 / 79 / 46 | 96 / — / 88 |
+| Sugar 45 + the bacteria 0.8 | | | 96 / 67 / 58 |
+| Sugar 45 + the bacteria 1.0 (soil 1.3) | | | 100 / 67 / 100 |
+| Sugar 45 + the Sea Dwellers' Swamp guard 8 (was 6) | | 100 / 83 / 58 | |
+| Sugar 45 + the shark hunter 5 for the Sea Dwellers (was 4) | | 100 / 71 / 58 | |
+| Sugar 40 | 100 / 71 / 0 | 100 / 54 / 33 | 92 / 100 / 96 |
+| Sugar 35 + the bacteria 0.8 | 83 / 42 / 63 | 92 / 63 / 42 | 92 / 100 / 100 |
+| the same + River Silt 6 N (was 4) | 88 / 38 / 21 | 100 / 71 / 46 | 54 / 79 / 100 |
+| Sugar 35 + the bacteria 0.8, 48 seeds | 90 / 48 / 52 | 96 / 73 / 31 | 96 / 100 / 100 |
+| + the Microworld's Swamp guard 16 (chosen) | | | 83 / 83 / 100 |
+| the chosen setup, 48 seeds | 90 / 48 / 52 | 96 / 73 / 31 | 92 / 77 / 100 |
+| + the Microworld's Swamp guard 20 | | | 58 / 96 / 100 |
+| + the first ford guard 14 for the Microworld (was 8) | | | 92 / 83 / 100 |
+
+(The Swamp guard of the Microworld does not touch the other two kingdoms, so their 48-seed rows are those of "Sugar 35 + the bacteria 0.8".)
+
+**Where it landed.** On 48 seeds good Medium 90 / 96 / 92 %, Hard 48 / 73 / 77 %, decent Medium 52 / 31 / 100 % (was 88 / 100 / 83, 35 / 56 / 100 and 81 / 40 / 98). The table of `bot.js --ch 2 --md` above (24 seeds): good Medium 83 / 92 / 83 %, Hard 42 / 63 / 67 %; decent Medium 63 / 42 / 100 %; Easy 100 % for good and decent, lazy and passive 0 %. Chapter 1's table is the same, row by row. good ≥ decent on every Medium row but the Microworld's. Inside the goals now: good Medium for the Arthropods (and the Microworld on 24 seeds; 92 % on 48, at the edge), good Hard for the Arthropods, decent Medium for the Sea Dwellers. Nearer than before: decent Arthropods (81 → 52 % on 48 seeds, 63 % on 24), good Sea Dwellers on Medium (100 → 92–96 %), good Microworld on Hard (100 → 67–77 %), and Hard is now harder than Medium for every kingdom. Further out: good Sea Dwellers on Hard (56 → 63–73 %).
+
+**Still out, and why.**
+- **The decent Microworld wins every Medium game** (100 %). Its water Leader hires every Nest each morning and goes up the river with 40–50 creatures; the first ford guard (8 centipedes) and the Swamp guard (est. 0.27 even at 16 bothriolepids) cost it a few, it settles the Swamp on day 29–31 and the Forest on day 32. No lever tried moved it: the price (0.8 or 1.0), the Swamp guard (12, 16, 20) and the ford guard (14) all cut good first. What would: a Nest that grows slower in chapter 2 for the Microworld (growth, not the price, sets the size of a "hire everything" army), or a guard on the river way that a bacteria army cannot beat; both are the next balance session's, and need a per-chapter growth field.
+- **The good Sea Dwellers win 92–96 % of Medium and 63–73 % of Hard.** They end with 3.6 biomes of 3 (the Deep Basin on top of K), and every Sea lever tried (the Swamp guard 8, the shark 5) left Medium at 100 %; the Sugar at the start lifted their Hard. The Sea Dwellers' guards were lowered in 11g2 so that decent could reach 40 %; raising them back costs decent first.
+- **decent Arthropods** sit on a knife edge: they found the Forest on day 35–36 and the Upland on day 40–41, so one day more or less flips whole rows (Sugar 40 or 45: 0 %; 30: 81 %; 35: 52–63 %).
+- **Nitrogen after the Upwelling** is not changed: the shark hunter takes the Upwelling back about day 10–12 (in the bot's games too: N 2–10 from day 15 on, P piles up to 100), and River Silt with 6 N instead of 4 cut the good Microworld from 92 to 54 % (24 seeds; the good bot spends the nitrogen on Nests before the land colony). The playtest's way out stays the advice "Capture the Upwelling". A per-chapter amount of a source (an object's own `amount` on the map) is the way to try it next, measured together with the decent Microworld.
+- **The Microworld's first land colony** comes on day 26–27 for good (was 32), not day 14: the land Leader hatches on day 13 and needs 8 lichens.
+
 <!-- mistakes -->
 
 ## Mistakes: can a child still win after them
@@ -486,11 +539,11 @@ Written by `node kingdoms-of-life/tools/mistakes-check.js --ch 2 --md` (6 seeds 
 
 | mistake | arthropods | sea | micro | recoverable | the game before it | after it |
 |---|---|---|---|---|---|---|
-| none: no mistake: the good bot as it is | 100 % / 100 % | 100 % / 100 % | 100 % / 100 % |  | — | hint centre · hint midCheck |
-| mixedStuck: takes the capital's land creatures into the water Leader's army and sends it to sea (a mixed army) | 100 % (100 %) / 100 % | 100 % (100 %) / 100 % | 100 % (100 %) / 100 % | yes | refused: Pneumodesmus cannot swim: the path stops at the Tidal Coast. · button: leave | the button: leave done · hint centre |
-| noAirHome: never keeps air-breathers in the capital's garrison (they all go with the land Leader) | 67 % (100 %) / 100 % | 33 % (100 %) / 100 % | 67 % (100 %) / 100 % | yes, a big loss on Medium | counter: on land 2 of 1 · counter: on land 1 of 1 | hint airHome · day 40 threat card: After it your capital in the Tidal Coast lives on only with 8 creatures that live in 🐾 in its garrison: now 0. |
-| reefColony: founds its first settlement on the Great Reef (it dies in pulse 1) | 67 % (100 %) / 100 % | 50 % (100 %) / 100 % | 100 % (100 %) / 100 % | yes | site card: The Great Reef dies on day 36 (The reef dies): nothing can live there after it. Settle a biome that stays too. · site card: The Great Reef dies on day 25 (The reef dies): nothing can live there after it. Settle a biome that stays too. | hint midCheck · hint centre |
-| meadowDry: never builds Roots: the Plant Meadow of a land colony is short of Water | 100 % (100 %) / 100 % | 100 % (100 %) / 100 % | 100 % (100 %) / 100 % | yes | Meadow card: Plant Meadow 2 makes 4 of 6: short of Water. Build Roots. / Find the Lignin link blueprint on the map to open it. · Meadow card: Plant Meadow 1 makes 2 of 4: short of Water. Build Roots. / Needs 20 🍬 | hint centre · hint midCheck |
-| landLate: founds no land colony before day 35 (the land Leader waits at home) | 17 % (100 %) / 100 % | 83 % (100 %) / 100 % | 83 % (100 %) / 100 % | yes, a big loss on Medium | — | day 30 threat card: No colony on land yet: life stays in too few biomes. The land biomes that stay: Tidal Coast, First Forest, Dry Upland. · day 30 threat card: no warning |
+| none: no mistake: the good bot as it is | 100 % / 100 % | 100 % / 100 % | 83 % / 100 % |  | — | hint centre · hint midCheck |
+| mixedStuck: takes the capital's land creatures into the water Leader's army and sends it to sea (a mixed army) | 100 % (100 %) / 100 % | 100 % (100 %) / 100 % | 83 % (83 %) / 100 % | yes | refused: Pneumodesmus cannot swim: the path stops at the Tidal Coast. · button: leave | the button: leave done · hint centre |
+| noAirHome: never keeps air-breathers in the capital's garrison (they all go with the land Leader) | 83 % (100 %) / 100 % | 67 % (100 %) / 100 % | 100 % (83 %) / 100 % | yes | counter: on land 0 of 1 · counter: on land 2 of 1 | hint airHome · day 40 threat card: After it your capital in the Tidal Coast lives on only with 8 creatures that live in 🐾 in its garrison: now 0. |
+| reefColony: founds its first settlement on the Great Reef (it dies in pulse 1) | 100 % (100 %) / 100 % | 50 % (100 %) / 100 % | 100 % (83 %) / 100 % | yes | site card: The Great Reef dies on day 36 (The reef dies): nothing can live there after it. Settle a biome that stays too. · site card: The Great Reef dies on day 25 (The reef dies): nothing can live there after it. Settle a biome that stays too. | hint midCheck · hint noLand |
+| meadowDry: never builds Roots: the Plant Meadow of a land colony is short of Water | 100 % (100 %) / 100 % | 100 % (100 %) / 100 % | 83 % (83 %) / 100 % | yes | Meadow card: Plant Meadow 2 makes 4 of 6: short of Water. Build Roots. / Find the Lignin link blueprint on the map to open it. · Meadow card: Plant Meadow 1 makes 2 of 4: short of Water. Build Roots. / Needs 20 🍬 | hint centre · hint midCheck |
+| landLate: founds no land colony before day 35 (the land Leader waits at home) | 33 % (100 %) / 100 % | 83 % (100 %) / 100 % | 83 % (83 %) / 100 % | yes, a big loss on Medium | — | day 30 threat card: No colony on land yet: life stays in too few biomes. The land biomes that stay: Tidal Coast, First Forest, Dry Upland. · day 30 threat card: no warning |
 
 <!-- mistakes ch2 end -->

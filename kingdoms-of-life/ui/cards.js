@@ -229,7 +229,7 @@ const Cards = (() => {
     dwPick.n = Math.max(max ? 1 : 0, Math.min(max, dwPick.n));
     const n = dwPick.n, r = canHireAt(l, obj, Math.max(1, n));
     let html = '<div class="hireBox">' + Troops.unitPic(u, 56) + '<div class="hMain">';
-    html += '<div class="hTop"><span>' + tr('Here: {n}', { n: obj.avail || 0 }) + '</span><span>' + tr('each {cost}', { cost: Txt.atoms(UNITS[u].cost) }) + '</span></div>';
+    html += '<div class="hTop"><span>' + tr('Here: {n}', { n: obj.avail || 0 }) + '</span><span>' + tr('each {cost}', { cost: Txt.atoms(unitPrice(u)) }) + '</span></div>';
     if (max > 0) {
       html += '<div class="hRow"><button class="btn small" data-act="dwDec" aria-label="−1">−</button><input type="range" class="dwRange" min="1" max="' + max + '" value="' + n + '" aria-label="' + tr('How many') + '">' +
         '<button class="btn small" data-act="dwInc" aria-label="+1">+</button><button class="btn small" data-act="dwMax">' + tr('Max') + '</button></div>';

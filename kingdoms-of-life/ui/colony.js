@@ -192,7 +192,7 @@ const ColonyUI = (() => {
     const sc = survivalCount(), reserve = sc.will < sc.needed ? SETTLE_SUGAR : 0;
     const hireOf = (t, v, keep) => {
       if (!col.b['nest' + t]) return null;
-      const u = nestUnit(t, v).u, n = Math.min(maxHire(col, t, v), Math.floor((G.stock.sugar - keep + 1e-9) / UNITS[u].cost.sugar));
+      const u = nestUnit(t, v).u, n = Math.min(maxHire(col, t, v), Math.floor((G.stock.sugar - keep + 1e-9) / unitPrice(u).sugar));
       const h = n > 0 && canHire(col, t, n, v);
       return h && h.ok ? Object.assign(h, { n }) : null;
     };
@@ -486,7 +486,7 @@ const ColonyUI = (() => {
     hireN[k] = n;
     const r = canHire(col, t, Math.max(1, n), v, hireTo || undefined);
     html += '<div class="hireBox">' + Troops.unitPic(u, 56) + '<div class="hMain">';
-    html += '<div class="hTop"><span>' + tr('In the Nest: {n}', { n: have }) + '</span><span>' + tr('each {cost}', { cost: costHtml(U.cost) }) + '</span></div>';
+    html += '<div class="hTop"><span>' + tr('In the Nest: {n}', { n: have }) + '</span><span>' + tr('each {cost}', { cost: costHtml(unitPrice(u)) }) + '</span></div>';
     if (max > 0) {
       html += '<div class="hRow"><button class="btn small" data-act="hDec" aria-label="−1">−</button><input type="range" class="hireRange" min="0" max="' + max + '" value="' + n + '" aria-label="' + tr('How many') + '">' +
         '<button class="btn small" data-act="hInc" aria-label="+1">+</button><button class="btn small" data-act="hMax">' + tr('Max') + '</button></div>';
@@ -495,7 +495,7 @@ const ColonyUI = (() => {
     html += '</div></div>';
     // the Sugar the Algae Garden needs is kept (sim/colony.js sugarFloor): said where the slider stops short
     const fl = sugarFloor();
-    if (fl && max < Math.min(have, Math.floor(G.stock.protein / U.cost.protein), Math.floor(G.stock.sugar / U.cost.sugar))) html += '<p class="warn">' + tr('Keep {n} Sugar for the Algae Garden: without it no new Sugar comes.', { n: fl }) + '</p>';
+    if (fl && max < Math.min(have, Math.floor(G.stock.protein / unitPrice(u).protein), Math.floor(G.stock.sugar / unitPrice(u).sugar))) html += '<p class="warn">' + tr('Keep {n} Sugar for the Algae Garden: without it no new Sugar comes.', { n: fl }) + '</p>';
     // where they go: the visiting Leader's army (if it has room) or the garrison
     const l = visitor(col);
     if (l) {
@@ -518,9 +518,9 @@ const ColonyUI = (() => {
   // the most a Nest hires and still keeps the Sugar to start a settlement (while life is short of K biomes; session 8b)
   // → { keepS, safe }; Max stops there first, a second Max spends the reserve too (session 9a)
   function hireSafe(col, t, v) {
-    const U = UNITS[nestUnit(t, v).u], sc = survivalCount(), max = maxHire(col, t, v);
+    const P = unitPrice(nestUnit(t, v).u), sc = survivalCount(), max = maxHire(col, t, v);
     const keepS = col.capital && sc.will < sc.needed ? SETTLE_SUGAR : 0;
-    return { keepS, safe: Math.max(0, Math.min(max, Math.floor((G.stock.sugar - keepS + 1e-9) / U.cost.sugar))) };
+    return { keepS, safe: Math.max(0, Math.min(max, Math.floor((G.stock.sugar - keepS + 1e-9) / P.sugar))) };
   }
   // a creature's numbers in one line: Attack, Defence, Damage, Health, Speed, shots, what it tolerates
   function statsLine(u, v) {

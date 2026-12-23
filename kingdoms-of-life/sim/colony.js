@@ -268,11 +268,11 @@ function nestGrowth(col, tier) {
   const g = UNITS[nestUnit(tier).u].growth;
   return col.capital || isTown(col) ? g : Math.ceil(g / 2);
 }
-function unitCost(u, n) { const c = UNITS[u].cost; return { protein: Math.ceil(c.protein * n - 1e-9), sugar: Math.ceil(c.sugar * n - 1e-9) }; }
+function unitCost(u, n) { const c = unitPrice(u); return { protein: Math.ceil(c.protein * n - 1e-9), sugar: Math.ceil(c.sugar * n - 1e-9) }; }
 
 // how many of a Nest's creatures the stock can pay for now (≤ what the Nest holds)
 function maxHire(col, tier, v) {
-  const { u } = nestUnit(tier, v), c = UNITS[u].cost, have = col.avail[tier] || 0;
+  const { u } = nestUnit(tier, v), c = unitPrice(u), have = col.avail[tier] || 0;
   return Math.max(0, Math.min(have, Math.floor((G.stock.protein + 1e-9) / c.protein), Math.floor((G.stock.sugar - sugarFloor() + 1e-9) / c.sugar)));
 }
 

@@ -72,13 +72,22 @@ const CHAPTERS = {
     // › 11 "the days go down, not the map"); the shark hunter 4 for the Sea Dwellers (`nFor`; docs/balance.md › Session 11g2)
     hunters: [{ u: 'stethacanthus', n: 5, nFor: { sea: 4 } }, { u: 'centipede', n: 10 }, { u: 'climatius', n: 20 }, { u: 'trigonotarbid', n: 6, notFor: ['micro'] }],
     kingdoms: ['arthropods', 'sea', 'micro'],
-    start: { stock: { C: 80, N: 25, P: 6, sugar: 30, protein: 30, dna: 2 }, buildings: { centre: 1, garden: 1, protein: 1, nest1: 1, nest2: 1 }, leaderLevel: 2 },
+    // session 11j: Sugar 30 → 35 (the 11h playtest: the Incubator, the second Leader and the Gene Vault waited on Sugar
+    // from day 1 to day 8; more than 35 made every good row win 90–100 %: docs/balance.md › Session 11j)
+    start: { stock: { C: 80, N: 25, P: 6, sugar: 35, protein: 30, dna: 2 }, buildings: { centre: 1, garden: 1, protein: 1, nest1: 1, nest2: 1 }, leaderLevel: 2 },
     legacy: { from: 1, known: ['glucose', 'glycine', 'nucleotide'] },
     // session 11b (decision 14): the Leader Incubator opens at Colony Centre 1: one Leader for the sea, one for the land
     opens: { incubator: { centre: 1 } },
     // session 11g2 (the 11h playtest): `prices` — a building's levels at this chapter's price (sim/colony.js buildCost).
     // The Incubator is the goal line's first step, and 120 C waited for days on a start of 80 C (56 on Hard)
-    prices: { incubator: [{ sugar: 20, C: 60 }] }
+    prices: { incubator: [{ sugar: 20, C: 60 }] },
+    // session 11j: `unitCosts` — a creature's price in this chapter (sim/state.js unitPrice: hiring and its card; the
+    // body's own `cost` stays for Marine Snow and the battle). The Microworld's bacteria 0.6 → 0.8 (the soil bacterium
+    // × DEV_COST_MULT): "hire everything" made armies of 50–75 that took every guard. `hunterCount`: Expert has 3
+    // hunters (spec/chapter2.md › 11; the third one is a water hunter for the Arthropods and the Microworld, a land one
+    // for the Sea Dwellers)
+    unitCosts: { bacterium: { protein: 0.8, sugar: 0.8 }, soilBacterium: { protein: 1.05, sugar: 1.05 } },
+    hunterCount: { hard: 3 }
   },
   // session 12e (spec/chapter3.md › 10, "12e as built"): the pulses are played. A pulse may also have: `icon` (its sign in
   // the HUD's countdown, the threat card, its banner and window; else `cat.icon`), `garden` as an object by biome (the

@@ -591,8 +591,8 @@ function botGame(opt) {
     const need = plan ? needOf(plan) : null;
     const reserve = plan ? SETTLE_SUGAR : 0;
     const hireN = (tier, v, want, keep = reserve + (core ? nextCost : 0), keepP = 0) => {
-      const u = nestUnit(tier, v).u, n = Math.min(want, maxHire(col, tier, v), Math.floor((G.stock.sugar - keep + 1e-9) / UNITS[u].cost.sugar),
-        Math.floor((G.stock.protein - keepP + 1e-9) / UNITS[u].cost.protein));
+      const u = nestUnit(tier, v).u, n = Math.min(want, maxHire(col, tier, v), Math.floor((G.stock.sugar - keep + 1e-9) / unitPrice(u).sugar),
+        Math.floor((G.stock.protein - keepP + 1e-9) / unitPrice(u).protein));
       // (chapter 2: into the garrison unless this Leader is the first one at home and the creature is of its realm — the
       // game gives a hired stack to the first Leader standing there, of either realm)
       if (n > 0) hire(col, tier, n, v, CH2 && !(leadersIn(col)[0] === L() && canLive(u, v, [roleOf(L())])) ? 'garrison' : undefined);

@@ -43,7 +43,7 @@ const EvoUI = (() => {
   // the numbers of a form and variant for the table
   function numbers(u, v) {
     const U = UNITS[u], A = v === 'combat' && U.variants ? ADAPTATIONS[U.variants.combat] : null;
-    return { att: U.att, def: U.def + (A && A.def || 0), hp: U.hp, speed: Math.max(U.speed ? 1 : 0, U.speed + (A && A.speed || 0)), tol: v ? tolOf(u, v) : U.tol, cost: U.cost };
+    return { att: U.att, def: U.def + (A && A.def || 0), hp: U.hp, speed: Math.max(U.speed ? 1 : 0, U.speed + (A && A.speed || 0)), tol: v ? tolOf(u, v) : U.tol, cost: unitPrice(u) };
   }
 
   // one variant's card: its name, what it changes, its price and its button (or why not)

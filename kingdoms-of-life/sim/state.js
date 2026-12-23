@@ -13,6 +13,9 @@ let G = null;
 
 function chapterData() { return CHAPTERS[G.chapter]; }
 function mapData() { return MAPS[chapterData().map]; }
+// the price of one creature (session 11j): the chapter's own `unitCosts` (data/chapters.js: chapter 2's bacteria cost
+// more) or the creature's `cost`; what hiring pays and shows (a Nest, a dwelling, the bot), not what a body is made of
+function unitPrice(u) { const P = G && CHAPTERS[G.chapter] && CHAPTERS[G.chapter].unitCosts; return P && P[u] || UNITS[u].cost; }
 
 // a stack of creatures (spec/code.md › Stack)
 function makeStack(u, n, v = null) { return { u, v, n, hurt: 0 }; }
@@ -166,7 +169,9 @@ function newGame({ kingdom, difficulty, chapter = 1, seed, fixedMap = false } = 
   // hunters: the chapter's list without the player's kingdom (nor those that do not hunt it: `notFor`), as many as the
   // difficulty says; they wait until week 2
   // (session 12a: `for` — only for those kingdoms: chapter 3's plant eater hunts Flora)
-  const hunters = ch.hunters.filter((h) => UNITS[h.u].kingdom !== kingdom && !(h.notFor || []).includes(kingdom) && (!h.for || h.for.includes(kingdom))).slice(0, D.hunters);
+  // (session 11j: `hunterCount` — a chapter's own number by difficulty: chapter 2's Expert has 3, spec/chapter2.md › 11)
+  const nHunt = ch.hunterCount && ch.hunterCount[diff] != null ? ch.hunterCount[diff] : D.hunters;
+  const hunters = ch.hunters.filter((h) => UNITS[h.u].kingdom !== kingdom && !(h.notFor || []).includes(kingdom) && (!h.for || h.for.includes(kingdom))).slice(0, nHunt);
   // session 11b: on a map with both realms a hunter starts on a free spawn of its own realm (sim/realms.js)
   const used = new Set();
   hunters.forEach((h, i) => {

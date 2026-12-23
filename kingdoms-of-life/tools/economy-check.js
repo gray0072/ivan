@@ -81,7 +81,7 @@ function play(difficulty) {
       const after = nextTarget(), reserve = !coreDone && after ? (buildCost(col, after) || { sugar: 0 }).sugar : 0;
       for (let tier = 5; tier >= 1; tier--) {
         if (!col.b['nest' + tier]) continue;
-        const c = UNITS[nestUnit(tier).u].cost;
+        const c = unitPrice(nestUnit(tier).u);
         const can = Math.min(maxHire(col, tier), Math.floor(Math.max(0, G.stock.sugar - reserve) / c.sugar));
         if (can > 0) { const r = hire(col, tier, can); if (r.ok) week.hired += r.n; }
       }

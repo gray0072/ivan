@@ -105,6 +105,7 @@ const MAP_CH2 = {
   // session 11g2 (docs/balance.md › Session 11g2): `nFor` per kingdom (read by sim/state.js stackN) — the land guards of
   // the Forest and the Upland weaker for the Arthropods (all three of their biomes are on land, one Leader for them), the
   // first Swamp guard and the Limestone guard weaker for the Sea Dwellers, the Swamp guard stronger for the Microworld
+  // (session 11j: 10 → 16 for the Microworld, with the dearer bacteria and Sugar 35 at the start; docs/balance.md › Session 11j)
   neutrals: [
     // near: weaker than the starting army
     { id: 'gUp', x: 10, y: 10, army: [{ u: 'cephalaspis', n: 8 }], guards: 'srcUp' },
@@ -117,7 +118,7 @@ const MAP_CH2 = {
     { id: 'gUrea', x: 19, y: 9, army: [{ u: 'centipede', n: 6 }], guards: 'bpUrea' },
     { id: 'gSoil', x: 24, y: 19, army: [{ u: 'trigonotarbid', n: 6 }], alt: [{ u: 'centipede', n: 12 }], guards: 'srcSoil' },
     { id: 'gForest1', x: 22, y: 7, army: [{ u: 'springtail', n: 14, nFor: { arthropods: 11 } }, { u: 'centipede', n: 4, nFor: { arthropods: 3 } }], guards: 'siteForest1' },
-    { id: 'gSwamp1', x: 26, y: 16, army: [{ u: 'bothriolepis', n: 8, nFor: { sea: 6, micro: 10 } }], guards: 'siteSwamp1' },
+    { id: 'gSwamp1', x: 26, y: 16, army: [{ u: 'bothriolepis', n: 8, nFor: { sea: 6, micro: 16 } }], guards: 'siteSwamp1' },
     { id: 'gReef', x: 10, y: 23, army: [{ u: 'stromatoporoid', n: 3 }], guards: 'siteReef' },
     { id: 'gChloro', x: 11, y: 24, army: [{ u: 'seaLily', n: 3 }, { u: 'seaCucumber', n: 4 }], guards: 'bpChloro' },
     { id: 'gShelf', x: 6, y: 17, army: [{ u: 'climatius', n: 10 }], alt: [{ u: 'cephalaspis', n: 10 }], guards: 'siteShelf' },

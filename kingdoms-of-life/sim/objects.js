@@ -69,7 +69,7 @@ function train(leader, obj, stat) {
 function dwellingGrowth(obj) { return Math.max(1, Math.round(UNITS[obj.unit].growth * DWELLING_GROWTH)); }
 // how many the stock can pay for now (≤ what the dwelling holds)
 function maxHireAt(obj) {
-  const c = UNITS[obj.unit].cost;
+  const c = unitPrice(obj.unit);
   return Math.max(0, Math.min(obj.avail || 0, Math.floor((G.stock.protein + 1e-9) / c.protein), Math.floor((G.stock.sugar + 1e-9) / c.sugar)));
 }
 // can the Leader standing on the dwelling hire n of its creatures → { ok, u, n, cost } or a refusal
