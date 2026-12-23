@@ -45,7 +45,7 @@
 // haem side by side and of the water cycle (with an adult, See also); session 12a (a12-*, EN RU SV, 873 × 393 and
 // 740 × 360, by real taps): the Earth screen with chapter 3 open, its start card, its map, a walk to the Peat, the whole
 // map, the Coal Swamp's card; session 13a (a13-*, see a13 below): chapter 4's frame; session 14a (a14-*, see a14 below): chapter 5's frame; session 13c (c13-*, see c13 below): the monsoon, the waterholes, salt and trehalose; session 13b (b13-*, see b13 below): the Reptiles; session 14b (b14-*, see b14 below): the dinosaurs, a sauropod in battle, the 🌑 chip; session 13d (d13-*, see d13 below): chapter 4's creatures, battle and map things; session 12b (b12-*, see b12 below): Flora's start card, battle and forest; session 12c (c12-*, see c12 below): the air and the carbon of chapter 3; session 12d
-// map, the Coal Swamp's card; session 13a (a13-*, see a13 below): chapter 4's frame; session 14a (a14-*, see a14 below): chapter 5's frame; session 14c (c14-*, see c14 below): the Light, the dark and chapter 5's blueprints; session 13c (c13-*, see c13 below): the monsoon, the waterholes, salt and trehalose; session 13b (b13-*, see b13 below): the Reptiles; session 13d (d13-*, see d13 below): chapter 4's creatures, battle and map things; session 12b (b12-*, see b12 below): Flora's start card, battle and forest; session 12c (c12-*, see c12 below): the air and the carbon of chapter 3; session 12d
+// map, the Coal Swamp's card; session 13a (a13-*, see a13 below): chapter 4's frame; session 14a (a14-*, see a14 below): chapter 5's frame; session 14c (c14-*, see c14 below): the Light, the dark and chapter 5's blueprints; session 14e (e14-*, see e14 below): chapter 5's catastrophe; session 13c (c13-*, see c13 below): the monsoon, the waterholes, salt and trehalose; session 13b (b13-*, see b13 below): the Reptiles; session 13d (d13-*, see d13 below): chapter 4's creatures, battle and map things; session 12b (b12-*, see b12 below): Flora's start card, battle and forest; session 12c (c12-*, see c12 below): the air and the carbon of chapter 3; session 12d
 // (d12-*, see d12 below): flyers over the river and in battle, a creature's card, the Town Hall and the town; session 12e (e12-*, see e12 below): the
 // two pulses of chapter 3; session 12f (f12-*, see f12 below): chapter 3's learning (the goal line, hints, a quest, a question, atlas cards). A steps
 // file for tools/cdp.js
@@ -73,6 +73,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   if (process.env.SHOTS_PART === 'b14') { await b14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'c13') { await c13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'c14') { await c14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
+  if (process.env.SHOTS_PART === 'e14') { await e14({ phone, ev0, sleep, log, tap, shot, want }); return; }
   if (process.env.SHOTS_PART === 'd13') { await d13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'c12') { await c12({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'e11') { await e11({ phone, ev0, sleep, log, tap, shot, want }); return; }
@@ -1704,6 +1705,135 @@ async function c14({ phone, ev, ev0, sleep, log, tap, snap }) {
     }
   }
   await ev(`(() => { I18N.set('en'); Settings.set('hints', true); Settings.set('science', 'basic'); return true; })()`);
+}
+
+// session 14e (e14-*, EN RU SV, 873 × 393 and 740 × 360, by real taps; spec/chapter5.md › 14 "14e as built"): a chapter 5
+// game of the Reptiles on Medium: the capital with SETTLE_MIN Oryctodromeus (🌑, they dig burrows), settlements of the
+// dark in the Conifer Forest, the Chalk Sea and the Polar Forest, a land settlement and the Leader on the Lowland. The
+// HUD (🌊) and the threat card a few days before the High Sea; a real tap on End day on its eve → the sea's show
+// (mid-way) → its window (the land two parts) → the map after it; the threat card on the eve of the asteroid (the
+// Master of the Era starves on day +3); one frame of the hit on a held clock; End day → the impact's show → its window (the
+// crater) → the map in the dusk with the crater; the dark week to the end's eve; End day → the dark winter's show →
+// the catastrophe → the result (won) and its chain; the same eve with a capital of creatures without 🌑 and no
+// settlements → the result (lost). SHOTS_PART=e14 runs only this part.
+async function e14({ phone, ev0, sleep, log, tap, shot, want }) {
+  const ev = async (js) => { const r = await ev0(js); if (typeof r === 'string' && r.startsWith('EXC')) log('ERROR ' + r + ' in: ' + js.slice(0, 80)); return r; };
+  const snap = async (n) => { if (want(n)) { await sleep(350); await shot(n); log('shot ' + n); } };
+  const waitFor = async (js, ms) => { for (let t = 0; t < ms; t += 200) { if (await ev0(js) === true) return true; await sleep(200); } log('ERROR timeout: ' + js); return false; };
+  const tapBtn = async (sel) => {
+    const r = await ev0(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e || e.closest('[hidden]') || !e.getClientRects().length) return null; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, b.height]; })()`);
+    if (!r) { log('ERROR no ' + sel); return false; }
+    if (r[2] < 40) log('ERROR ' + sel + ' is ' + Math.round(r[2]) + ' px high');
+    await tap(r[0], r[1]); await sleep(350); return true;
+  };
+  const bottom = `(() => { const b = document.querySelector('#win .body'); if (b) b.scrollTop = 4000; return true; })()`;
+  const game = (lang) => `(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); Settings.set('hints', false); I18N.set('${lang}');
+    Play.newGame('reptiles', 'medium', 5); UI.closeAll(); UI.clearToasts(); Cheats.revealMap(); G.stats.battles = 1;
+    const col = (id, x, y, gar) => G.colonies.push({ id, x, y, capital: false, b: {}, avail: {}, garrison: gar, builtDay: 0, day: 1 });
+    const find = (c) => { for (const v of [null, 'env']) for (const u of Object.keys(UNITS)) if (UNITS[u].kingdom !== 'wild' && canLive(u, v, c)) return [u, v]; };
+    const conif = find(['land', 'dark']), chalk = find(['water', 'dark']), polar = find(['land', 'cold', 'dark']);
+    capital().garrison = [makeStack('oryctodromeus', SETTLE_MIN + 2), makeStack('megachirella', 9)];
+    col('sF', 18, 7, [makeStack(conif[0], 10, conif[1])]); col('sS', 4, 12, [makeStack(chalk[0], 10, chalk[1])]); col('sP', 16, 2, [makeStack(polar[0], 10, polar[1])]);
+    col('sLow', 16, 14, [makeStack('megachirella', 10)]);
+    const l = selLeader(); l.army = [makeStack('megachirella', 10)]; l.x = 17; l.y = 15;
+    G.neutrals = G.neutrals.filter((n) => !n.hunter); G.day = pulseDay(0) - 5; Camera.zoom = 1; Camera.centerOn(capital().x, capital().y, true); Render.reset(); HUD.update(); return true; })()`;
+  // to the eve of a day (the sim's days, the Sugar kept, no hunter's attack waiting)
+  const eve = (day) => `(() => { UI.closeAll(); while (G.day < ${day} - 1 && !G.result) { G.stock.sugar = Math.max(G.stock.sugar, 300); G.hunterAttack = null; endDay(); }
+    G.neutrals = G.neutrals.filter((n) => !n.hunter); G.hunterAttack = null; UI.closeAll(); UI.clearToasts(); Camera.zoom = 1; Camera.centerOn(capital().x, capital().y, true); Render.reset(); HUD.update(); return G.day; })()`;
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      if (process.env.E14 && !process.env.E14.split(',').includes(t)) continue;   // E14=en-873,ru-740 picks some
+      await ev(game(lang));
+      await sleep(400);
+      await snap('e14-hud-' + t);
+      await tapBtn('#cCat');
+      await waitFor(`UI.name === 'threat'`, 2000);
+      await snap('e14-threat1-' + t);
+      await ev(bottom); await snap('e14-threat1-bottom-' + t);
+      await ev(`UI.closeAll(); true`);
+      // the High Sea: a real tap on End day on its eve → the show (mid-way) → its window → the map after it
+      await ev(eve('pulseDay(0)'));
+      await tapBtn('#endDay');
+      await sleep(800);
+      if (await ev0(`ResultsUI.catShowing`)) await snap('e14-sea-show-' + t); else log('ERROR ' + t + ': no show of the High Sea');
+      await waitFor(`UI.name === 'pulse' && !ResultsUI.catShowing`, 8000);
+      if (!(await ev0(`G.pulse === 1 && !colonyById('sLow') && !objectById('crater') && !notBreathing(selLeader().army, selLeader().x, selLeader().y).length`))) log('ERROR ' + t + ': the High Sea did not play as 10 says');
+      await snap('e14-sea-win-' + t);
+      await ev(bottom); await snap('e14-sea-win-bottom-' + t);
+      await tapBtn('#win [data-act=close]');
+      await ev(`(() => { UI.clearToasts(); Camera.zoom = ZOOM_MIN; Camera.centerOn(18, 14, true); Render.dirty(); HUD.update(); return true; })()`);
+      await snap('e14-sea-map-' + t);
+      // the threat card on the eve of the asteroid: the Master of the Era starves on day +3
+      await ev(eve('pulseDay(1)'));
+      await tapBtn('#cCat');
+      await waitFor(`UI.name === 'threat'`, 2000);
+      await snap('e14-threat2-' + t);
+      await ev(bottom); await snap('e14-threat2-bottom-' + t);
+      await ev(`UI.closeAll(); true`);
+      // the asteroid: End day → the impact's show → its window (the crater, the Master starving) → the map in the dusk.
+      // One frame of the hit on a held clock (the show's time read from requestAnimationFrame and performance.now: a
+      // screenshot takes longer than the hit lasts), then the clock given back and the show played again by a real tap
+      if (want('e14-impact-hit-' + t)) {
+        const save = await ev0(`JSON.stringify(G)`);
+        await ev(`(() => { window.__raf = window.requestAnimationFrame; window.__pn = performance.now; const raf = window.__raf.bind(window);
+          window.requestAnimationFrame = (cb) => raf((x) => cb(window.__fake != null ? window.__fake : x)); performance.now = () => 1e5; window.__fake = 1e5 + 520; Play.endDay(); return true; })()`);
+        await sleep(150);
+        await shot('e14-impact-hit-' + t); log('shot e14-impact-hit-' + t);
+        await ev(`(() => { window.requestAnimationFrame = window.__raf; performance.now = window.__pn; window.__fake = null; ResultsUI.skipCat(); UI.closeAll(); UI.clearToasts();
+          loadGame(JSON.parse(${JSON.stringify(save)})); Render.reset(); HUD.update(); return true; })()`);
+        await sleep(300);
+      }
+      await tapBtn('#endDay');
+      await sleep(600);
+      if (await ev0(`ResultsUI.catShowing`)) await snap('e14-impact-show-' + t); else log('ERROR ' + t + ': no show of the asteroid');
+      await waitFor(`UI.name === 'pulse' && !ResultsUI.catShowing`, 8000);
+      if (!(await ev0(`G.pulse === 2 && G.light === 5 && !!objectById('crater')`))) log('ERROR ' + t + ': the asteroid did not play as 10 says: ' + await ev0(`JSON.stringify({ p: G.pulse, light: G.light, crater: objectById('crater') })`));
+      await snap('e14-impact-win-' + t);
+      await ev(bottom); await snap('e14-impact-win-bottom-' + t);
+      await tapBtn('#win [data-act=close]');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); Camera.zoom = 1; Camera.centerOn(8, 22, true); Render.dirty(); HUD.update(); return true; })()`);
+      await snap('e14-impact-map-' + t);
+      await tapBtn('#cO2');
+      await sleep(300);
+      await snap('e14-air-' + t);
+      await ev(bottom); await snap('e14-air-bottom-' + t);
+      await ev(`UI.closeAll(); true`);
+      // the dark winter: the dark week to the end's eve, then End day → the show → the catastrophe → the result
+      await ev(eve('G.catDay'));
+      if (!(await ev0(`G.bossStarved === true && !G.neutrals.some((n) => n.boss)`))) log('ERROR ' + t + ': the Master of the Era did not starve');
+      const save = await ev0(`JSON.stringify(G)`);
+      await tapBtn('#endDay');
+      await sleep(1500);
+      if (await ev0(`ResultsUI.catShowing`)) await snap('e14-dark-show-' + t); else log('ERROR ' + t + ': no show of the dark winter');
+      await waitFor(`UI.name === 'catastrophe' && !ResultsUI.catShowing`, 10000);
+      await ev(`UI.clearToasts(); true`);
+      await snap('e14-cat-' + t);
+      await tapBtn('#win [data-act=result]');
+      await waitFor(`UI.name === 'result'`, 2000);
+      await sleep(1200);
+      if (!(await ev0(`G.result.passed && G.result.biomes.includes('delta') && !G.result.boss`))) log('ERROR ' + t + ': the result is not a win with the capital: ' + await ev0('JSON.stringify({ s: G.result.stars, b: G.result.biomes })'));
+      await snap('e14-win-' + t);
+      await ev(`(() => { const b = document.querySelector('#win .body'); const c = document.querySelector('#win .chain'); if (b && c) b.scrollTop = c.offsetTop - 40; return true; })()`);
+      await snap('e14-win-chain-' + t);
+      await ev(bottom); await snap('e14-win-bottom-' + t);
+      // lost: the same eve, the capital of creatures without 🌑 and no settlements
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); loadGame(JSON.parse(${JSON.stringify(save)})); G.colonies = G.colonies.filter((c) => c.capital); capital().garrison = [makeStack('megachirella', 30)];
+        Camera.zoom = 1; Camera.centerOn(capital().x, capital().y, true); Render.reset(); HUD.update(); return true; })()`);
+      await tapBtn('#endDay');
+      await waitFor(`UI.name === 'catastrophe' && !ResultsUI.catShowing`, 10000);
+      await tapBtn('#win [data-act=result]');
+      await waitFor(`UI.name === 'result'`, 2000);
+      await sleep(1200);
+      if (!(await ev0(`!G.result.passed && !G.result.biomes.length`))) log('ERROR ' + t + ': the result is not a loss: ' + await ev0('JSON.stringify({ s: G.result.stars, b: G.result.biomes })'));
+      await snap('e14-lost-' + t);
+      await ev(`(() => { const b = document.querySelector('#win .body'); const c = document.querySelector('#win .chain'); if (b && c) b.scrollTop = c.offsetTop - 40; return true; })()`);
+      await snap('e14-lost-chain-' + t);
+      await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
+    }
+  }
+  await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
 }
 
 // session 13c (c13-*, EN RU SV, 873 × 393 and 740 × 360, by real taps; spec/chapter4.md › 14 "13c as built"): a chapter 4

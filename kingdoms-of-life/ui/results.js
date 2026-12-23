@@ -166,9 +166,18 @@ const ResultsUI = (() => {
     if (rec.seams && rec.seams.length) html += '<p class="ok">' + tr('Your Peat Bog became a Coal Seam: +{n} C a day.|Your Peat Bogs became Coal Seams: +{n} C a day.', { n: rec.seams.reduce((a, x) => a + x.n, 0) }) + '</p>';
     // session 13e (chapter 4's Long Rain): the blueprint left on the salt flat is lost in the lake; the week is wet
     if (rec.drowned && rec.drowned.length) html += '<p class="warn">' + tr('The {mol} blueprint was still on the salt flat: it is lost in the lake.', { mol: rec.drowned.map(Txt.mol).join(', ') }) + '</p>';
-    if (p.drowns) html += '<p>' + tr('Land creatures cannot live in the lake. Water creatures can settle it now.') + '</p>';
+    // (session 14e: chapter 5's High Sea floods the land bridge: a sea, not a lake — and the land is two parts now, the
+    // far side reached only by the drift raft, by water or by flyers: the map's `splitAt`)
+    const split = (MAPS[chapterData().map] || {}).splitAt === k;
+    if (p.drowns && split) html += '<p>' + tr('Land creatures cannot live in the {biome} now: it is sea. Water creatures can settle it.', { biome: Object.keys(p.changes).map(Txt.biome).join(', ') }) + '</p>' +
+      '<p class="warn"><b>' + tr('The land is two parts now. The far side is reached only by the drift raft, by water armies and by flyers.') + '</b></p>';
+    else if (p.drowns) html += '<p>' + tr('Land creatures cannot live in the lake. Water creatures can settle it now.') + '</p>';
     if (rec.moved && rec.moved.length) html += '<p>' + tr('{n} Leader could not breathe where it stood and moved to the nearest tile it can.|{n} Leaders could not breathe where they stood and moved to the nearest tiles they can.', { n: rec.moved.length }) + '</p>';
     // session 14c: the impact darkens the sky — Light was → now, the colonies whose Sugar stopped (ui/light.js)
+    // session 14e: the impact's crater, and the Master of the Era that starves in the dark week
+    if (rec.crater) html += '<p>' + tr('The asteroid fell into the {biome} and left a huge crater there.', { biome: Txt.biome(biomeAt(rec.crater.x, rec.crater.y)) }) + '</p>';
+    const bossN = rec.light && G.neutrals.find((n) => n.boss), bsd = bossN && typeof starveDayOf === 'function' ? starveDayOf(bossN) : null;
+    if (bsd) html += '<p class="warn">' + tr('The Master of the Era starves in the dark on day {d}: beat it before then.', { d: bsd }) + '</p>';
     if (rec.light && typeof LightUI !== 'undefined') html += LightUI.pulseHtml(rec.light) + '<div class="decide"><button class="btn" data-act="light">' + LightUI.icon(true) + ' ' + tr('Light') + '</button></div>';
     if (p.card && ATLAS[p.card]) html += '<div class="decide"><button class="btn" data-act="card">📖 ' + tr(ATLAS[p.card].title) + '</button></div>';
     return { html, cls: 'wide catWin pulseWin', actions: { light: () => UI.open('light'), threat: () => UI.open('threat'), card: () => UI.open('atlasCard', { id: p.card, back: { name: 'pulse', data: { k } } }) } };
@@ -288,6 +297,75 @@ const ResultsUI = (() => {
       for (const x of [0.5, 0.6, 0.7]) { c.beginPath(); c.moveTo(s * x, s * 0.24); c.lineTo(s * x, s * 0.44); c.stroke(); }
       c.beginPath(); c.arc(s * 0.36, s * 0.34, s * 0.06, 0, Math.PI * 2); c.stroke();
       c.beginPath(); c.moveTo(s * 0.86, s * 0.34); c.lineTo(s * 0.94, s * 0.26); c.moveTo(s * 0.86, s * 0.34); c.lineTo(s * 0.94, s * 0.42); c.stroke();
+    },
+    // session 14e: chapter 5's chain (the asteroid): the rock falls into a shallow sea → dust and smoke hide the sun →
+    // plants and plankton make no sugar → plant eaters, then hunters starve → the small and hidden live on (fernSpike)
+    asteroid(c, s) {
+      c.fillStyle = '#1c2a44'; c.fillRect(0, 0, s, s);
+      c.fillStyle = '#2f6f9f'; c.fillRect(0, s * 0.74, s, s * 0.26);
+      // the tail of fire from the top right, the rock, a splash of water where it hits
+      const g = c.createLinearGradient(s * 0.95, s * 0.05, s * 0.42, s * 0.6);
+      g.addColorStop(0, 'rgba(255,150,60,0)'); g.addColorStop(1, 'rgba(255,220,140,0.95)');
+      c.strokeStyle = g; c.lineWidth = s * 0.12; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(s * 0.95, s * 0.05); c.lineTo(s * 0.44, s * 0.58); c.stroke();
+      c.fillStyle = '#6b625a'; c.beginPath(); c.arc(s * 0.42, s * 0.6, s * 0.09, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#ffe9a8'; c.beginPath(); c.arc(s * 0.39, s * 0.63, s * 0.035, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#d8ecff'; c.lineWidth = s * 0.04;
+      for (const [x, h] of [[0.26, 0.12], [0.36, 0.06], [0.58, 0.1]]) { c.beginPath(); c.moveTo(s * x, s * 0.76); c.lineTo(s * (x + (x < 0.42 ? -0.05 : 0.05)), s * (0.76 - h)); c.stroke(); }
+    },
+    dust(c, s) {
+      c.fillStyle = '#7a6e62'; c.fillRect(0, 0, s, s);
+      // the sun dim behind the clouds of dust and soot
+      c.fillStyle = 'rgba(255,210,90,0.55)'; c.beginPath(); c.arc(s * 0.66, s * 0.32, s * 0.14, 0, Math.PI * 2); c.fill();
+      for (const [x, y, r, col] of [[0.2, 0.3, 0.2, '#4e4740'], [0.5, 0.22, 0.18, '#5c544b'], [0.78, 0.4, 0.2, '#4a433c'], [0.35, 0.5, 0.22, '#3e3833'], [0.7, 0.62, 0.22, '#463f39']]) {
+        c.fillStyle = col; c.beginPath(); c.arc(s * x, s * y, s * r, 0, Math.PI * 2); c.fill();
+      }
+      c.fillStyle = '#2e2a26'; c.fillRect(0, s * 0.8, s, s * 0.2);
+      c.fillStyle = 'rgba(200,190,170,0.6)';
+      for (let i = 0; i < 10; i++) { c.beginPath(); c.arc(s * ((i * 37) % 97) / 97, s * (0.1 + ((i * 53) % 61) / 100), s * 0.015, 0, Math.PI * 2); c.fill(); }
+    },
+    noSugar(c, s) {
+      c.fillStyle = '#2a2f3a'; c.fillRect(0, 0, s, s);
+      c.fillStyle = '#4a3f33'; c.fillRect(0, s * 0.78, s, s * 0.22);
+      // a wilted plant: its stem bent, its leaves hanging, grey-green
+      c.strokeStyle = '#6f7a52'; c.lineWidth = s * 0.05; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(s * 0.3, s * 0.8); c.quadraticCurveTo(s * 0.3, s * 0.42, s * 0.46, s * 0.5); c.stroke();
+      c.beginPath(); c.moveTo(s * 0.3, s * 0.62); c.lineTo(s * 0.2, s * 0.72); c.moveTo(s * 0.32, s * 0.52); c.lineTo(s * 0.42, s * 0.64); c.stroke();
+      // a sugar ring (a hexagon) crossed out
+      const cx = s * 0.68, cy = s * 0.36, r = s * 0.15;
+      c.strokeStyle = '#e8e2d6'; c.lineWidth = s * 0.04; c.beginPath();
+      for (let i = 0; i <= 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; c[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
+      c.stroke();
+      c.strokeStyle = '#ff5a4a'; c.lineWidth = s * 0.07;
+      c.beginPath(); c.moveTo(cx - r * 1.2, cy - r * 1.2); c.lineTo(cx + r * 1.2, cy + r * 1.2); c.stroke();
+    },
+    starve(c, s) {
+      c.fillStyle = '#4a4744'; c.fillRect(0, 0, s, s);
+      c.fillStyle = '#6e6458'; c.fillRect(0, s * 0.72, s, s * 0.28);
+      // the bones of a big plant eater lying on the ground: a long neck, ribs, a tail
+      c.strokeStyle = '#e6dfd0'; c.lineWidth = s * 0.035; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(s * 0.08, s * 0.5); c.quadraticCurveTo(s * 0.2, s * 0.66, s * 0.36, s * 0.66); c.lineTo(s * 0.66, s * 0.66); c.quadraticCurveTo(s * 0.82, s * 0.66, s * 0.95, s * 0.72); c.stroke();
+      for (const x of [0.4, 0.47, 0.54, 0.61]) { c.beginPath(); c.moveTo(s * x, s * 0.66); c.quadraticCurveTo(s * (x + 0.04), s * 0.52, s * x, s * 0.45); c.stroke(); }
+      c.fillStyle = '#e6dfd0'; c.beginPath(); c.ellipse(s * 0.08, s * 0.47, s * 0.06, s * 0.035, -0.4, 0, Math.PI * 2); c.fill();
+      // a hunter's small skull beside it
+      c.beginPath(); c.ellipse(s * 0.8, s * 0.8, s * 0.09, s * 0.05, 0.1, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#4a4744'; c.beginPath(); c.arc(s * 0.77, s * 0.79, s * 0.018, 0, Math.PI * 2); c.fill();
+    },
+    burrow(c, s) {
+      c.fillStyle = '#20263a'; c.fillRect(0, 0, s, s * 0.34);
+      c.fillStyle = '#6a4b2e'; c.fillRect(0, s * 0.34, s, s * 0.66);
+      c.fillStyle = '#7d5a38'; c.fillRect(0, s * 0.34, s, s * 0.06);
+      // the burrow: a tunnel down to a chamber with a small furry animal curled up in it
+      c.strokeStyle = '#3b2a1a'; c.lineWidth = s * 0.09; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(s * 0.2, s * 0.36); c.quadraticCurveTo(s * 0.26, s * 0.6, s * 0.46, s * 0.68); c.stroke();
+      c.fillStyle = '#3b2a1a'; c.beginPath(); c.ellipse(s * 0.56, s * 0.72, s * 0.17, s * 0.11, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#b08a5e'; c.beginPath(); c.ellipse(s * 0.56, s * 0.74, s * 0.11, s * 0.065, 0, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(s * 0.64, s * 0.7, s * 0.04, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#1a120a'; c.beginPath(); c.arc(s * 0.655, s * 0.695, s * 0.01, 0, Math.PI * 2); c.fill();
+      // a seed waiting in the soil and a mushroom (a decomposer) on the surface
+      c.fillStyle = '#d8b65a'; c.beginPath(); c.ellipse(s * 0.84, s * 0.54, s * 0.045, s * 0.03, 0.5, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#e8e0d0'; c.fillRect(s * 0.76, s * 0.26, s * 0.03, s * 0.09);
+      c.fillStyle = '#c0583a'; c.beginPath(); c.arc(s * 0.775, s * 0.27, s * 0.07, Math.PI, 0); c.fill();
     }
   };
   function chainHtml() {
@@ -388,7 +466,10 @@ const ResultsUI = (() => {
         '</td><td class="num">' + (s.ok ? '<span class="ok">✓</span>' : '<span class="grey">—</span>') + '</td></tr>').join('') + '</tbody></table>';
       html += chainHtml();
       if (R.stars < 3) {
-        const tip = !starsOf(R)[1].ok ? tr('For ★★ settle {k} biomes that stay.', { k: R.K + 1 }) : tr('For ★★★ find the fossil bed: study {n} fossil, and the fossil map shows where to dig. Or beat the Master of the Era.|For ★★★ find the fossil bed: study {n} fossils, and the fossil map shows where to dig. Or beat the Master of the Era.', { n: FOSSIL_MAP_SHOW });
+        // (session 14e: chapter 5's Master starves in the dark week: before the dark)
+        const tip = !starsOf(R)[1].ok ? tr('For ★★ settle {k} biomes that stay.', { k: R.K + 1 })
+          : starveChapter(R.chapter) ? tr('For ★★★ find the fossil bed: study {n} fossil, and the fossil map shows where to dig. Or beat the Master of the Era before the dark.|For ★★★ find the fossil bed: study {n} fossils, and the fossil map shows where to dig. Or beat the Master of the Era before the dark.', { n: FOSSIL_MAP_SHOW })
+          : tr('For ★★★ find the fossil bed: study {n} fossil, and the fossil map shows where to dig. Or beat the Master of the Era.|For ★★★ find the fossil bed: study {n} fossils, and the fossil map shows where to dig. Or beat the Master of the Era.', { n: FOSSIL_MAP_SHOW });
         html += '<p class="grey">' + tip + '</p>';
       }
       html += learned();

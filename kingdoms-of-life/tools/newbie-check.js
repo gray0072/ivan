@@ -215,6 +215,9 @@ function newbie(opt) {
     // session 13e, chapter 4: the way to a second home (Mentor.homeGo; none once a town stands: the threat map)
     rift4: () => { const g = Mentor.homeGo(); return g ? followGo(g, 0, []) : null; },
     pulseWarn4: () => null, pulseNear4: () => null, pulseRisk4: () => null, pulse1Rain4: () => null,
+    // session 14e, chapter 5: the survival list, the threat map, the Light card and the colony are always there
+    dark5: () => null, bridge5: () => null, pulseNear5: () => null, pulseRisk5: () => null, pulse1Sea5: () => null,
+    impactWarn5: () => null, impactNear5: () => null, impactRisk5: () => null,
     // session 13f, chapter 4: the calendar, the map and the town are always there
     welcome4: () => null, dryWeek: () => null, waterhole1: () => null, town4: () => null,
     // session 12f, chapter 3: the air card, a colony, the Leader card and the map are always there

@@ -152,8 +152,24 @@ function pulse(k) {
   if (typeof pulseAir === 'function') { const a = pulseAir(p); if (a.seams.length) rec.seams = a.seams; }
   // session 14c: a pulse with `light` (chapter 5's asteroid) darkens the sky; with `starve` the dark week begins (sim/light.js)
   if (typeof pulseLight === 'function') { const lt = pulseLight(p); if (lt) rec.light = lt; }
+  // session 14e: the impact leaves its crater on the map (chapter 5's asteroid, `show: 'impact'`)
+  const cr = p.show === 'impact' ? placeCrater() : null;
+  if (cr) rec.crater = { x: cr.x, y: cr.y };
   GameEvents.emit('pulse', rec);
   return rec;
+}
+
+// session 14e (spec/chapter5.md › 8.2, 10.1): the crater of the impact — the map's object of kind `crater` stays off the
+// map (sim/state.js newGame) until the pulse with `show: 'impact'` puts it on its tile (a picture, walked over; its
+// drawing and card are data/objects.js and art/objects.js, session 14d) → the object, or null when the map has none
+function placeCrater() {
+  const md = MAPS[chapterData().map], o = md && (md.objects || []).find((x) => x.t === 'crater');
+  if (!o) return null;
+  const was = G.objects.find((x) => x.t === 'crater');
+  if (was) return was;
+  const obj = { id: o.id || 'crater', t: 'crater', x: o.x, y: o.y };
+  G.objects.push(obj);
+  return obj;
 }
 
 // the catastrophe of the chapter (its last pulse) → the result (G.result); null when it has come already
@@ -209,12 +225,16 @@ function bossReward() {
   return mol;
 }
 
+// session 14e: does the chapter's Master of the Era starve in a dark week (a pulse with `starve`: chapter 5)
+function starveChapter(ch) { const c = CHAPTERS[ch || G.chapter]; return !!(c && c.cat.pulses && c.cat.pulses.some((p) => p.starve)); }
 // the three stars of a result and what each asks for → [{ ok, text, params }]
 function starsOf(res) {
   return [
     { ok: res.passed, text: res.needLand ? 'Life in {k} biomes, {l} of them on land: the chapter passed' : 'Life in {k} biomes: the chapter passed', params: { k: res.K, l: res.needLand } },
     { ok: res.passed && res.biomes.length >= res.K + 1, text: 'Life in {k} biomes or more', params: { k: res.K + 1 } },
     // session 10d: the fossil bed found, or the Master of the Era beaten (the row names the way it was won)
-    { ok: res.passed && (res.boss || res.bed), text: res.bed ? 'The fossil bed found' : res.boss ? 'The Master of the Era beaten' : 'The fossil bed found or the Master of the Era beaten', params: {} }
+    // (session 14e: in a chapter whose Master starves in the dark week, chapter 5, it must be beaten before the dark)
+    { ok: res.passed && (res.boss || res.bed), text: res.bed ? 'The fossil bed found' : res.boss ? 'The Master of the Era beaten'
+      : starveChapter(res.chapter) ? 'The fossil bed found or the Master of the Era beaten before the dark' : 'The fossil bed found or the Master of the Era beaten', params: {} }
   ];
 }

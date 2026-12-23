@@ -346,9 +346,13 @@ const Render = (() => {
     if (!k || B.impassable) return;
     const now = condStage(id, k);
     if (now === null || JSON.stringify(now) === JSON.stringify(B.cond)) return;
-    const add = now.filter((c) => !B.cond.includes(c));
+    let add = now.filter((c) => !B.cond.includes(c));
+    // session 14e (chapter 5): the dark winter — the ground darker, frost glittering on it (drawn after the rest)
+    const dk = add.includes('dark');
+    if (dk) add = add.filter((c) => c !== 'dark');
+    if (dk && !add.length) { darkened(g, x, y, P, B.cond.includes('water')); return; }
     // session 13e (chapter 4): the salt flat the Long Rain filled is a lake, sour at the end
-    if (add.includes('water')) { flooded(g, x, y, P); if (add.includes('acid')) sour(g, x, y, P); return; }
+    if (add.includes('water')) { flooded(g, x, y, P); if (add.includes('acid')) sour(g, x, y, P); if (dk) darkened(g, x, y, P, true); return; }
     if (!chapterData().cat.pulses || add.includes('cold')) frost(g, x, y, P);
     else if (add.includes('stagnant')) murk(g, x, y, P);
     else if (add.includes('land')) { parched(g, x, y, P); if (add.includes('drought')) fallen(g, x, y, P); }
@@ -390,6 +394,13 @@ const Render = (() => {
     g.fillStyle = 'rgba(235,215,160,0.3)'; g.fillRect(ox, oy, P, P);
     g.strokeStyle = 'rgba(110,80,40,0.35)'; g.lineWidth = 1.5;
     g.beginPath(); g.moveTo(ox + P * r(150), oy + P * 0.15); g.lineTo(ox + P * (0.3 + 0.4 * r(151)), oy + P * 0.5); g.lineTo(ox + P * r(152), oy + P * 0.85); g.stroke();
+  }
+  // session 14e (chapter 5's dark winter): no light — the tile darker, frost glinting on land, pale specks on the water
+  function darkened(g, x, y, P, water) {
+    const ox = x * P, oy = y * P, r = (k) => hash2(x, y, k);
+    g.fillStyle = 'rgba(8,10,24,0.32)'; g.fillRect(ox, oy, P, P);
+    g.fillStyle = water ? 'rgba(200,215,235,0.35)' : 'rgba(235,245,255,0.75)';
+    for (let i = 0; i < (water ? 2 : 4); i++) { g.beginPath(); g.arc(ox + P * (0.1 + 0.8 * r(190 + i)), oy + P * (0.1 + 0.8 * r(195 + i)), P * (water ? 0.025 : 0.03), 0, Math.PI * 2); g.fill(); }
   }
   // after the catastrophe: a biome that became cold gets frost
   function frost(g, x, y, P) {
@@ -509,6 +520,9 @@ const Render = (() => {
     const base = show ? show.comp : ground;
     if (sw > 0 && sh > 0) ctx.drawImage(base, sx, sy, sw, sh, o.x + sx / s, o.y + sy / s, sw / s, sh / s);
     if (show) showIce(now, T);
+    // session 14e: after the asteroid the sky is dark — a dusk tint over the map × the lost Light (chapter 5), to the end
+    // (the impact's show fades it in itself)
+    if (typeof lightOn === 'function' && lightOn() && lightNow() < 100 && !(show && show.impact && iceK(now) < IMPACT_DUSK)) drawDusk(duskAlpha());
     // the map layer (session 10c, render/layers.js): its cached tints under the objects
     if (!show) Layers.drawUnder(ctx, T);
 
@@ -526,7 +540,11 @@ const Render = (() => {
       const l = leaderAt(c.x, c.y), p = centre(c.x, c.y), dx = l && leaderPos(l, now).t >= 1 ? -T * SHARE_SHIFT : 0;
       Art.colony(c, ctx, p.x + dx, p.y, T, c.dead ? '#8d8a84' : KINGDOMS[G.kingdom].color);
     }
-    for (const ob of G.objects) if (vis(ob.x, ob.y) && !(ob.t === 'site' && colonyAt(ob.x, ob.y))) { const p = centre(ob.x, ob.y); Art.object(ob, ctx, p.x, p.y, T); }
+    for (const ob of G.objects) if (vis(ob.x, ob.y) && !(ob.t === 'site' && colonyAt(ob.x, ob.y))) {
+      const p = centre(ob.x, ob.y);
+      // (session 14e: the impact's crater — a plain ring until its own drawing, session 14d, is in OBJECT_TYPES and art/)
+      if (ob.t === 'crater' && !OBJECT_TYPES.crater) drawCraterStub(p.x, p.y, T); else Art.object(ob, ctx, p.x, p.y, T);
+    }
     if (show) showFlags(now, T, vis, centre);
     else { drawPath(currentPlanPath(), T); drawBlock(T); }
     for (const n of G.neutrals) if (n.hunter && n.active && !n.guards && vis(n.x, n.y)) drawHunterWay(n, T);
@@ -747,6 +765,25 @@ const Render = (() => {
     if (w2) { ctx.font = '600 11px "Segoe UI", Arial, sans-serif'; ctx.fillText(word, p.x - w / 2 + 6 + w1 + 8, p.y + 1); }
   }
 
+  // session 14e: the dusk of the dark week and the dark winter (chapter 5): its strength from the Light lost (0 at Light
+  // 100, DUSK_MAX at Light 0), a little more once the dark winter has come
+  const DUSK_MAX = 0.46, DUSK = '12,16,34';
+  function duskAlpha() { return DUSK_MAX * (1 - lightNow() / 100) + (G.after ? 0.06 : 0); }
+  function drawDusk(a) {
+    if (a <= 0) return;
+    const p0 = Camera.toScreen(0, 0), p1 = Camera.toScreen(G.map.w, G.map.h);
+    const x0 = Math.max(0, p0.x), y0 = Math.max(0, p0.y), x1 = Math.min(Camera.W, p1.x), y1 = Math.min(Camera.H, p1.y);
+    if (x1 <= x0 || y1 <= y0) return;
+    ctx.fillStyle = 'rgba(' + DUSK + ',' + a.toFixed(3) + ')'; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+  }
+  // session 14e: the crater before its drawing exists (session 14d): a dark ring with a raised pale rim
+  function drawCraterStub(x, y, T) {
+    const r = T * 0.36;
+    ctx.fillStyle = 'rgba(40,42,48,0.75)'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(214,206,190,0.9)'; ctx.lineWidth = Math.max(2, T * 0.08); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(214,206,190,0.8)'; ctx.beginPath(); ctx.arc(x, y, r * 0.22, 0, Math.PI * 2); ctx.fill();
+  }
+
   // the tutorial's next place (ui/mentor.js): a yellow ring round the tile and an arrow pointing down at it
   function drawMark(m, T) {
     const c = Camera.toScreen(m.x + 0.5, m.y + 0.5), r = T * 0.58;
@@ -775,7 +812,10 @@ const Render = (() => {
   // (session 13e, chapter 4: 'rain' — grey rain sweeps from the west over the whole map, then the salt flat fills from
   // its shores inwards; o.haze 'east' — the volcanoes' haze moves east; a dying land biome, the rift, flashes the colour
   // of lava as it turns, so the lava runs north and south along the rift from the fissure)
-  const SHOW_TINT = { ice: '235,248,255', bloom: '150,215,90', dead: '40,58,50', dry: '176,120,60', volcano: '96,90,86', rain: '150,175,200' };
+  // (session 14e, chapter 5: 'impact' — a streak from the sky to `from`, a white flash, a ring of water running out over
+  // the sea, the reef turning grey, then the dusk fading in; 'dark' — the dusk goes almost black for a moment and frost
+  // glitters on the land as the lit biomes turn 🌑)
+  const SHOW_TINT = { ice: '235,248,255', bloom: '150,215,90', dead: '40,58,50', dry: '176,120,60', volcano: '96,90,86', rain: '150,175,200', impact: '150,150,150', dark: '10,14,30' };
   const LAVA_TINT = '255,110,40', RAIN_SWEEP = 0.55;
   function catShow(o) {
     if (!G || !cv) return false;
@@ -810,7 +850,10 @@ const Render = (() => {
         : clamp((from ? thr[i] / Math.max(0.05, most) : thr[i]) * 0.82 + hash2(x, y, 9) * 0.14, 0, 0.98);
     }
     show = { t0: performance.now(), iceMs: o.iceMs, flagMs: o.flagMs, flags: o.flags || [], follow: o.follow || null, from, tint: SHOW_TINT[o.tint] || SHOW_TINT.ice, glow: !!o.glow && !!from,
-      rain, lava, haze: o.haze || 'west', comp, cg: comp.getContext('2d'), thr, turned: new Uint8Array(W * H), sounded: 0 };
+      rain, lava, haze: o.haze || 'west', comp, cg: comp.getContext('2d'), thr, turned: new Uint8Array(W * H), sounded: 0,
+      impact: o.tint === 'impact' && !!from, dark: o.tint === 'dark' };
+    // (session 14e: the impact's tiles turn after the streak and the flash, the ring of water spreading from `from`)
+    if (show.impact) for (let i = 0; i < thr.length; i++) if (thr[i] >= 0) thr[i] = clamp(IMPACT_HIT + 0.08 + thr[i] * 0.5, 0, 0.98);
     dirty();
     return true;
   }
@@ -863,8 +906,10 @@ const Render = (() => {
       ctx.fillStyle = 'rgba(200,230,255,' + (0.14 * fade) + ')';
       if (bottom > top + band) ctx.fillRect(0, top + band, Camera.W, bottom - top - band);
     }
-    if (show.glow) showGlow(now, T, k, fade);
+    if (show.impact) showImpact(now, T, k, fade);
+    else if (show.glow) showGlow(now, T, k, fade);
     if (show.rain) showRain(now, T, k, fade);
+    if (show.dark) showDark(now, T, k, fade);
     for (let i = 0; i < show.thr.length; i++) {
       const d = k - show.thr[i];
       if (show.thr[i] < 0 || d < 0 || d > 0.16) continue;
@@ -915,6 +960,71 @@ const Render = (() => {
       for (let x = Math.max(left, 0) + ((Math.floor(y / step) * 37) % step); x < Math.min(fx, Camera.W); x += step) { ctx.moveTo(x, y); ctx.lineTo(x - len * 0.3, y + len); }
     }
     ctx.stroke(); ctx.lineCap = 'butt';
+  }
+  // session 14e (chapter 5): the asteroid — in the first IMPACT_HIT of the show a bright streak falls from the top-right
+  // corner to `from`; then a white flash over the whole screen and a fireball there; a ring of water (the tsunami) runs
+  // out over the sea tiles while the reef turns grey; the dusk fades in to its strength after the impact (duskAlpha)
+  const IMPACT_HIT = 0.22, IMPACT_DUSK = 0.82;
+  function showImpact(now, T, k, fade) {
+    const f = show.from, p = Camera.toScreen(f.x + 0.5, f.y + 0.5), W = G.map.w, H = G.map.h;
+    // the dusk, fading in after the flash (it stays when the show ends: render's draw)
+    if (k < IMPACT_DUSK) drawDusk(duskAlpha() * smoothstep(clamp((k - IMPACT_HIT) / (IMPACT_DUSK - IMPACT_HIT), 0, 1)));
+    if (k < IMPACT_HIT) {
+      // the streak: from the screen's top-right corner to the point, its head bright, a fading tail
+      const e = k / IMPACT_HIT, sx = Camera.W + T, sy = -T, hx = lerp(sx, p.x, e), hy = lerp(sy, p.y, e);
+      const tx = lerp(sx, p.x, Math.max(0, e - 0.35)), ty = lerp(sy, p.y, Math.max(0, e - 0.35));
+      const g = ctx.createLinearGradient(tx, ty, hx, hy);
+      g.addColorStop(0, 'rgba(255,170,80,0)'); g.addColorStop(1, 'rgba(255,240,200,0.95)');
+      ctx.strokeStyle = g; ctx.lineWidth = Math.max(3, T * 0.18); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(hx, hy); ctx.stroke(); ctx.lineCap = 'butt';
+      const rg = ctx.createRadialGradient(hx, hy, 0, hx, hy, T * 0.6);
+      rg.addColorStop(0, 'rgba(255,255,240,1)'); rg.addColorStop(1, 'rgba(255,200,120,0)');
+      ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(hx, hy, T * 0.6, 0, Math.PI * 2); ctx.fill();
+      return;
+    }
+    // the ring of water over the sea tiles, out from the point
+    const far = Math.max(W, H), rr = (k - IMPACT_HIT) / (1 - IMPACT_HIT) * far * 0.75;
+    if (rr > 0 && fade > 0) {
+      for (let y = Math.max(0, Math.floor(f.y - rr - 1)); y <= Math.min(H - 1, Math.ceil(f.y + rr + 1)); y++) for (let x = Math.max(0, Math.floor(f.x - rr - 1)); x <= Math.min(W - 1, Math.ceil(f.x + rr + 1)); x++) {
+        const d = Math.abs(Math.hypot(x - f.x, y - f.y) - rr);
+        if (d > 1.2) continue;
+        const b = biomeAt(x, y), cond = condAt(x, y) || BIOMES[b].cond;
+        if (BIOMES[b].impassable || !cond.includes('water')) continue;
+        const q = Camera.toScreen(x, y);
+        if (q.x > Camera.W || q.y > Camera.H || q.x + T < 0 || q.y + T < 0) continue;
+        ctx.fillStyle = 'rgba(225,240,255,' + (0.7 * (1 - d / 1.2) * fade) + ')'; ctx.fillRect(q.x, q.y, T, T);
+      }
+    }
+    // the fireball at the point, dimming
+    const fb = clamp(1 - (k - IMPACT_HIT) / 0.5, 0, 1) * fade, r = T * (1.6 + 2.4 * clamp((k - IMPACT_HIT) / 0.3, 0, 1));
+    if (fb > 0) {
+      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+      g.addColorStop(0, 'rgba(255,250,220,' + fb + ')'); g.addColorStop(0.4, 'rgba(255,150,60,' + (0.8 * fb) + ')'); g.addColorStop(1, 'rgba(120,60,40,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
+    }
+    // the white flash over the whole screen right after the hit
+    const fl = clamp(1 - (k - IMPACT_HIT) / 0.14, 0, 1);
+    if (fl > 0) { ctx.fillStyle = 'rgba(255,255,250,' + (0.85 * fl) + ')'; ctx.fillRect(0, 0, Camera.W, Camera.H); }
+  }
+  // session 14e (chapter 5): the dark winter — the dusk deepens almost to black in the first half of the show, then eases
+  // back to its strength; frost glitters on the tiles that turned (land) as they turn
+  function showDark(now, T, k, fade) {
+    const deep = Math.sin(clamp(k / 0.9, 0, 1) * Math.PI) * 0.5 * fade;
+    if (deep > 0) drawDusk(deep);
+    const W = G.map.w, tw = (now - show.t0) / 180;
+    ctx.fillStyle = 'rgba(240,248,255,0.9)';
+    for (let i = 0; i < show.thr.length; i++) {
+      if (!show.turned[i] || show.thr[i] < 0) continue;
+      const x = i % W, y = (i - x) / W;
+      const cond = condAt(x, y);
+      if (!cond || cond.includes('water')) continue;
+      const tw1 = Math.sin(tw + hash2(x, y, 31) * 6.3);
+      if (tw1 < 0.6) continue;
+      const q = Camera.toScreen(x + 0.2 + 0.6 * hash2(x, y, 32), y + 0.2 + 0.6 * hash2(x, y, 33));
+      if (q.x < 0 || q.y < 0 || q.x > Camera.W || q.y > Camera.H) continue;
+      const rs = Math.max(1.5, T * 0.05) * (tw1 - 0.4) * fade;
+      ctx.fillRect(q.x - rs, q.y - 0.5, rs * 2, 1); ctx.fillRect(q.x - 0.5, q.y - rs, 1, rs * 2);
+    }
   }
   // the settlements: a gold ring for those that live on, a fading dome and a dark mark for those that died
   function showFlags(now, T, vis, centre) {

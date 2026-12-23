@@ -140,6 +140,25 @@ const Mentor = (() => {
         if (col) say('pulseRisk4', { biome: Txt.biome(bad.biome) }, () => UI.open('colony', { col }));
       }
     }
+    // session 14e, chapter 5 (spec/chapter5.md › 10.1, 12.3, decision 8): from day 3 the dark winter of the end (the way:
+    // the survival list), then 7 days and 1 day before the High Sea and a colony it takes, and the same before the
+    // asteroid (the Light falls; the Reef Shelf dies where it falls)
+    if (G.chapter === 5) {
+      const p5 = nextPulse();
+      if (G.day >= 3 && left > CAT_WARN_DAYS[0] && darkChapter()) say('dark5', {}, () => UI.open('survival'));
+      if (p5 && !p5.last) {
+        const k5 = p5.i + 1, bad = p5.left > 0 && p5.left <= CAT_WARN_DAYS[0] ? pulseLoss(k5).find((e) => !e.capital && e.lost) : null, col = bad && colonyById(bad.colony);
+        if (p5.i === 0) {
+          if (p5.left > CAT_WARN_DAYS[1] && p5.left <= CAT_WARN_DAYS[0]) say('bridge5', { n: p5.left }, () => UI.open('threat'));
+          if (p5.left > 0 && p5.left <= CAT_WARN_DAYS[1]) say('pulseNear5', {}, () => UI.open('threat'));
+          if (col) say('pulseRisk5', { biome: Txt.biome(bad.biome) }, () => UI.open('colony', { col }));
+        } else {
+          if (p5.left > CAT_WARN_DAYS[1] && p5.left <= CAT_WARN_DAYS[0]) say('impactWarn5', { n: p5.left }, () => UI.open('light'));
+          if (p5.left > 0 && p5.left <= CAT_WARN_DAYS[1]) say('impactNear5', {}, () => UI.open('threat', { step: k5 }));
+          if (col) say('impactRisk5', { biome: Txt.biome(bad.biome) }, () => UI.open('colony', { col }));
+        }
+      }
+    }
     // session 11f: a week before the first pulse of chapter 2, and a colony it kills
     const np = G.chapter === 2 && typeof nextPulse === 'function' ? nextPulse() : null;
     if (np && np.i === 0 && !np.last && np.left > 0 && np.left <= CAT_WARN_DAYS[0]) {
@@ -836,6 +855,8 @@ const Mentor = (() => {
   // session 12e: after chapter 3's first pulse (the capital stands: what it needs at the end)
   // session 13e: after chapter 4's Long Rain: the new lake, and what it needs at the end
   GameEvents.on('pulse', (rec) => { if (G && G.chapter === 4 && rec && rec.k === 1) say('pulse1Rain4', {}, () => UI.open('threat')); });
+  // session 14e: chapter 5's High Sea came — the Lowland is sea, the far side only by raft
+  GameEvents.on('pulse', (rec) => { if (G && G.chapter === 5 && rec && rec.k === 1) say('pulse1Sea5', {}, () => UI.open('threat')); });
   GameEvents.on('pulse', (rec) => { if (G && G.chapter === 3 && rec && rec.k === 1 && capitalSafe(1)) say('pulse1Dry', { n: SETTLE_MIN }, () => ColonyUI.go(airGo(condAfter(biomeAt(capital().x, capital().y))))); });
 
   return { id, pick, faces, face, say, inline, catLine, check, shortage, bubble, updateTut, init, tutStep, tutTarget, skip, line, landWalker,

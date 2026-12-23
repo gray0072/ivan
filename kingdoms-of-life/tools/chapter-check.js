@@ -40,6 +40,12 @@
 //     value after it (a save keeps it, an old save gets it back), the wild links 1–2 starving on day +1 and 3–4 on day
 //     +3 (none on +2), the deep's guards staying, the player's stacks never touched, the Master starving not a win, the
 //     end in the dark.
+//   - session 14e, chapter 5's catastrophe (spec/chapter5.md › 10, decisions 7, 8, 13): for each of the five kingdoms
+//     the High Sea (a land settlement on the Lowland lost, a both-realm one living, the Lowland's guard gone, a Leader
+//     moved, the land two areas for a land army: the far side reached before it and not after), the asteroid (the
+//     Reef Shelf's guards gone, the crater placed — not on the map before), the end (the capital lives with SETTLE_MIN
+//     🌑 creatures, dies without), ★★★ with the Jehol bed; the Master of the Era starving on the impact's day + 3
+//     (`starveDayOf`), gone after it with no ★★★ row, its star saying "before the dark"; beaten before it: collagen.
 // Usage: node kingdoms-of-life/tools/chapter-check.js [--quiet]   — exits 1 on any failure.
 
 const load = require('./sim-load');
@@ -477,6 +483,94 @@ for (const [kingdom, diff, want] of [['arthropods', 'medium', 5], ['flora', 'eas
   ok(run('G.light') === want && J(run('condAt(capital().x, capital().y)')).includes('dark') && (!boss || !boss.starves || !E.boss), `${tag}: the end in the dark: Light ${run('G.light')}, the capital ${J(run('condAt(capital().x, capital().y)'))}, the boss ${E.boss}`);
   say(`${tag}: Light 100 → ${want} on day ${LP.day}; ${w12} group(s) of links 1–2 starve on day ${LP.day + 1} (${s1[0].gone.length} gone), the hunters on day ${LP.day + 3} (${s3[0].gone.length} gone); ${deep.length} deep guard(s) stay; the player's stacks kept` +
     (boss && boss.starves ? '; the Master starved, not beaten' : ''));
+}
+
+// ── session 14e, chapter 5's catastrophe (spec/chapter5.md › 10, decisions 7, 8, 13; sim/chapter.js, sim/light.js):
+// the High Sea floods the Lowland — a land settlement there is lost, a both-realm one lives, the Lowland's guard dies
+// (`wilds`), a Leader with a land army moves, and the land is two areas (a land army reaches the far side before and
+// not after); the asteroid kills the Reef Shelf's guards and leaves the crater (placed only then); the dark winter ends
+// the chapter: the capital lives with SETTLE_MIN 🌑 creatures and not without; ★★★ with the Jehol bed; the Master of
+// the Era starves on the impact's day + 3 and is gone with no ★★★ row; beaten before the dark it gives collagen ──
+for (const kingdom of ['arthropods', 'sea', 'micro', 'flora', 'reptiles']) {
+  const ctx = load(), run = ctx.run, tag = `ch5 cat ${kingdom}`;
+  run(`newGame({ kingdom: '${kingdom}', difficulty: 'medium', chapter: 5, seed: 7 }); for (let i = 0; i < G.map.seen.length; i++) G.map.seen[i] = 1;`);
+  const P = run('CHAPTERS[5].cat.pulses.map((p) => p.days.medium)');
+  ok(J(run('nextPulse()')) === J({ i: 0, day: P[0] + 1, left: P[0], name: 'The High Sea', last: false }) && run('pulseIcon(0)') === '🌊' && run('pulseIcon(1)') === '💥',
+    `${tag}: the next pulse on day 1 is ${J(run('nextPulse()'))}, its signs ${run('pulseIcon(0)')} ${run('pulseIcon(1)')}`);
+  ok(!run(`!!objectById('crater')`), `${tag}: the crater is on the map before the impact`);
+  ok(run(`starveDayOf(G.neutrals.find((n) => n.boss))`) === P[1] + 4 && run('bossStarveDay()') === P[1] + 4, `${tag}: the Master of the Era starves on day ${run('bossStarveDay()')}, not ${P[1] + 4}`);
+  run(`var find = (now, end) => { for (const v of [null, 'env']) for (const u of Object.keys(UNITS)) if (UNITS[u].kingdom !== 'wild' && !(UNITS[u].traits || []).includes('fly') && canLive(u, v, now) && canLive(u, v, end)) return [u, v]; return null; };
+    var col = (id, x, y, gar) => G.colonies.push({ id, x, y, capital: false, b: {}, avail: {}, garrison: gar, builtDay: 0, day: 1 });`);
+  const low = run('BIOMES.lowland.cond');
+  const landOnly = run(`(() => { for (const v of [null, 'env']) for (const u of Object.keys(UNITS)) if (UNITS[u].kingdom !== 'wild' && !(UNITS[u].traits || []).includes('fly') && canLive(u, v, ${J(low)}) && !canLive(u, v, ['water'])) return [u, v]; return null; })()`);
+  const both = run(`find(${J(low)}, ['water'])`);
+  const dark = run(`Object.keys(UNITS).find((u) => UNITS[u].kingdom === '${kingdom}' && UNITS[u].tol.includes('dark') && canLive(u, null, ['land', 'dark']))`) ||
+    run(`Object.keys(UNITS).find((u) => UNITS[u].kingdom !== 'wild' && UNITS[u].tol.includes('dark') && canLive(u, null, ['land', 'dark']))`);
+  const light = run(`Object.keys(UNITS).find((u) => UNITS[u].kingdom === '${kingdom}' && !UNITS[u].tol.includes('dark'))`);
+  ok(landOnly && both && dark && light, `${tag}: no test creatures (${J({ landOnly, both, dark, light })})`);
+  // a land army reaches the far side (Gondwana) from the capital before the High Sea
+  const reach = () => run(`(() => { const l = Object.assign(JSON.parse(JSON.stringify(G.leaders[0])), { id: 'Lt', x: capital().x, y: capital().y, army: [makeStack(${J(landOnly[0])}, 5, ${J(landOnly[1])})] }); const keep = G.neutrals; G.neutrals = []; const p = findPath(l, 13, 18); G.neutrals = keep; return p ? p.days : -1; })()`);
+  const r0 = reach();
+  ok(r0 > 0, `${tag}: a land army cannot reach the far side before the High Sea (${r0})`);
+  run(`G.neutrals = G.neutrals.filter((n) => !n.hunter && n.id !== 'gG1');
+    capital().garrison = [makeStack(${J(dark)}, ${SETTLE_MIN})];
+    col('sLow', 16, 14, [makeStack(${J(landOnly[0])}, 10, ${J(landOnly[1])})]); col('sBoth', 20, 15, [makeStack(${J(both[0])}, 10, ${J(both[1])})]);
+    var L1 = G.leaders[0]; L1.x = 17; L1.y = 15; L1.army = [makeStack(${J(landOnly[0])}, 10, ${J(landOnly[1])})];`);
+  ok(run(`G.neutrals.some((n) => n.id === 'gLow')`) && run(`G.neutrals.filter((n) => biomeAt(n.x, n.y) === 'shelf5').length`) > 0, `${tag}: no guard on the Lowland or the Reef Shelf to test`);
+  const shelfWild = run(`G.neutrals.filter((n) => biomeAt(n.x, n.y) === 'shelf5').map((n) => n.id)`);
+  const pulse = () => run(`(() => { let r; while (!G.result) { G.stock.sugar = 9999; r = endDay(); if (r.pulse) return { day: G.day, k: r.pulse.k, gone: r.pulse.gone.map((n) => n.id), moved: (r.pulse.moved || []).map((m) => m.id), crater: r.pulse.crater || null }; } return null; })()`);
+  const p1 = pulse();
+  ok(p1 && p1.day === P[0] + 1 && p1.k === 1 && !run('G.result'), `${tag}: pulse 1 ${J(p1)}`);
+  ok(!run(`!!colonyById('sLow')`) && run(`!!colonyById('sBoth')`), `${tag}: the High Sea on the Lowland: the land settlement ${run(`!!colonyById('sLow')`) ? 'lives' : 'lost'}, the both-realm one ${run(`!!colonyById('sBoth')`) ? 'lives' : 'lost'}`);
+  ok(p1.gone.includes('gLow') && !run(`G.neutrals.some((n) => n.id === 'gLow')`), `${tag}: the Lowland's guard lives through the High Sea (gone ${J(p1.gone)})`);
+  ok(p1.moved.includes('L1') && !run(`notBreathing(G.leaders[0].army, G.leaders[0].x, G.leaders[0].y).length`), `${tag}: the Leader on the Lowland was not moved (${J(p1.moved)})`);
+  ok(!p1.crater && !run(`!!objectById('crater')`), `${tag}: the crater came with the High Sea`);
+  const r1 = reach();
+  ok(r1 === -1, `${tag}: a land army still reaches the far side after the High Sea (${r1} days): the land is not two areas`);
+  ok(!run('capital().dead') && run('capital().garrison.length') === 1, `${tag}: the High Sea touched the capital`);
+  const p2 = pulse();
+  ok(p2 && p2.day === P[1] + 1 && p2.k === 2 && shelfWild.every((id) => p2.gone.includes(id)), `${tag}: the asteroid ${J(p2)}: the Reef Shelf's guards ${J(shelfWild)}`);
+  ok(p2.crater && J(p2.crater) === J({ x: 6, y: 25 }) && run(`(() => { const c = objectById('crater'); return !!c && c.t === 'crater' && c.x === 6 && c.y === 25 && G.objects.filter((o) => o.t === 'crater').length === 1; })()`),
+    `${tag}: the crater after the impact: ${J(p2.crater)}, ${J(run(`objectById('crater')`))}`);
+  run(`loadGame(JSON.parse(JSON.stringify(G)))`);
+  ok(run(`G.objects.filter((o) => o.t === 'crater').length`) === 1, `${tag}: a save after the impact loses or doubles the crater`);
+  const before = run('JSON.stringify(G)');
+  // the Master of the Era starves on the impact's day + 3: gone, not beaten, its ★★★ row says "before the dark"
+  run(`while (G.day < ${P[1] + 4}) { G.stock.sugar = 9999; endDay(); }`);
+  ok(run('G.bossStarved') === true && !run(`G.neutrals.some((n) => n.boss)`) && run('G.day') === P[1] + 4, `${tag}: the Master of the Era on day ${run('G.day')}: starved ${run('G.bossStarved')}`);
+  // the end: the capital with SETTLE_MIN 🌑 creatures lives and counts; settlements of the dark in the north for K
+  const conif = run(`find(['land', 'dark'], ['land', 'dark'])`), chalk = run(`find(['water', 'dark'], ['water', 'dark'])`), polar = run(`find(['land', 'cold', 'dark'], ['land', 'cold', 'dark'])`), polarSea = run(`find(['water', 'cold', 'dark'], ['water', 'cold', 'dark'])`);
+  const setK = `${conif ? `col('sF', 18, 7, [makeStack(${J(conif[0])}, 10, ${J(conif[1])})]);` : ''} ${chalk ? `col('sS', 4, 12, [makeStack(${J(chalk[0])}, 10, ${J(chalk[1])})]);` : ''} ${polar ? `col('sP', 16, 2, [makeStack(${J(polar[0])}, 10, ${J(polar[1])})]);` : ''} ${polarSea ? `col('sQ', 4, 3, [makeStack(${J(polarSea[0])}, 10, ${J(polarSea[1])})]);` : ''} for (const id of ['sBoth']) { const c = colonyById(id); if (c) loseSettlement(c, 'test'); }`;
+  const dayStarved = run('JSON.stringify(G)');
+  run(`${setK} while (!G.result) { G.stock.sugar = 9999; endDay(); }`);
+  const W = run('G.result'), rows = run('starsOf(G.result)');
+  ok(W.passed && W.biomes.includes('delta') && !run('capital().dead') && W.list.some((e) => e.capital && e.survives), `${tag}: the end with ${SETTLE_MIN} ${dark} in the capital: ${J({ passed: W.passed, biomes: W.biomes, capDead: run('capital().dead') })}`);
+  ok(!W.boss && !W.bed && W.stars < 3 && !rows[2].ok && rows[2].text === 'The fossil bed found or the Master of the Era beaten before the dark', `${tag}: the starved Master of the Era gave the ★★★ row: ${J({ boss: W.boss, stars: W.stars, row: rows[2] })}`);
+  // without 🌑 creatures the capital dies (does not count)
+  run(`loadGame(JSON.parse(${J(dayStarved)})); capital().garrison = [makeStack(${J(light)}, 30)]; ${setK} while (!G.result) { G.stock.sugar = 9999; endDay(); }`);
+  ok(!run('G.result').biomes.includes('delta') && run('G.result').list.some((e) => e.capital && !e.survives), `${tag}: a capital of ${light} (no 🌑) lived through the dark winter`);
+  // the Jehol bed: ★★★
+  run(`loadGame(JSON.parse(${J(dayStarved)})); ${setK} G.bed.dug = G.day; while (!G.result) { G.stock.sugar = 9999; endDay(); }`);
+  const S = run('G.result');
+  ok(S.passed && S.bed && S.stars === 3 && run(`starsOf(G.result)[2].text`) === 'The fossil bed found', `${tag}: the end with the Jehol bed: ${J({ passed: S.passed, biomes: S.biomes, stars: S.stars })}`);
+  say(`${tag}: the High Sea on day ${p1.day} (the Lowland's ${landOnly[0]} lost, ${both[0]} lives, gone ${p1.gone.join(' ')}, L1 moved, the far side ${r0} day(s) away before, cut off after); the asteroid on day ${p2.day} (gone ${p2.gone.join(' ')}, the crater at ${p2.crater.x},${p2.crater.y}); the Master starved on day ${P[1] + 4}; the end ★${W.stars} with ${W.biomes.join('+')}, the capital of ${light} lost, with the bed ★${S.stars}`);
+}
+// chapter 5: the Jehol bed reached, the Master of the Era beaten before the dark gives collagen
+{
+  const ctx = load(), run = ctx.run;
+  run(`newGame({ kingdom: 'reptiles', difficulty: 'medium', chapter: 5, seed: 3 }); for (let i = 0; i < G.map.seen.length; i++) G.map.seen[i] = 1;`);
+  const b = run('G.bed'), slots = run('MAPS.ch5.bedSlots');
+  ok(b && b.card === 'jehol' && slots.some(([x, y]) => x === b.x && y === b.y) && !run(`objectAt(${b.x}, ${b.y})`), `chapter 5: the fossil bed is not Jehol on a slot (${J(b)})`);
+  const reach = run(`(() => { G.neutrals = G.neutrals.filter((n) => n.boss); const l = G.leaders[0]; l.army = [makeStack('megachirella', 5)]; l.x = capital().x; l.y = capital().y; const p = findPath(l, ${b.x}, ${b.y}); return p ? p.days : -1; })()`);
+  ok(reach > 0, 'chapter 5: a land army cannot reach the fossil bed from the capital');
+  ok(run(`bossMolecule()`) === 'collagen' && !run(`G.bp.known.includes('collagen')`), 'chapter 5: the Master of the Era\'s molecule is not collagen, or known from the start');
+  ok(run(`starsOf({ passed: true, biomes: [], K: 3, chapter: 5 })[2].text`) === 'The fossil bed found or the Master of the Era beaten before the dark' &&
+    run(`starsOf({ passed: true, biomes: [], K: 3, chapter: 4 })[2].text`) !== 'The fossil bed found or the Master of the Era beaten before the dark', 'chapter 5: the ★★★ row does not say "before the dark" (or chapter 4\'s does)');
+  const won = run(`(() => { const n = G.neutrals.find((x) => x.boss), l = G.leaders[0]; l.army = [makeStack('plateosaurus', 400)]; l.x = n.x - 1; l.y = n.y;
+    const r = startBattle(l, n); if (!r.ok) return 'refused: ' + r.why; Cheats.winBattle(); return { known: G.bp.known.includes('collagen'), boss: !G.neutrals.some((x) => x.boss), mol: G.lastBattle.mol }; })()`);
+  ok(won && won.known && won.boss && won.mol === 'collagen', `chapter 5: the Master of the Era beaten does not give the collagen blueprint (${J(won)})`);
+  ok(run('bossStarveDay()') === null, `chapter 5: a beaten Master of the Era still starves on day ${run('bossStarveDay()')}`);
+  say(`chapter 5: the Jehol bed at ${b.x},${b.y} reached by a land army in ${reach} day(s); the Master of the Era beaten before the dark gives the collagen blueprint`);
 }
 
 // ── chapter 1 unchanged ──

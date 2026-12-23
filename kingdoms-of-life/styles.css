@@ -896,3 +896,5 @@ body.catShowOn #hud, body.catShowOn #tools, body.catShowOn #toast, body.catShowO
 .chip.light.dim b { color: #ffcc80; }
 .lightIco { vertical-align: -0.25em; }
 #hud.tightest .chip.light b { font-size: 12px; }
+/* session 14e: at full Light the sun alone (the quest chip and the Light chip did not fit at 740 × 360); its card says 100 % */
+#hud.tightest .chip.light:not(.dim) b { display: none; }

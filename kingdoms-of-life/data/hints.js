@@ -111,6 +111,25 @@ const HINTS = {
     text: 'Your colony in the {biome} will not live through the Long Rain. Bring creatures that can live in water, or settle somewhere else.' },
   pulse1Rain4: { kind: 'pop', btn: 'Threat map',
     text: 'The salt flat is a lake now: water creatures can settle it. At the end acid rain makes it sour, so they will need Acid Resistance.' },
+  // session 14e: chapter 5 (spec/chapter5.md › 10.1, 12.3): from day 3 the dark winter of the end, a week and a day
+  // before the High Sea, a colony it takes, after it the far side only by raft; a week and a day before the asteroid
+  // and a colony on the Reef Shelf
+  dark5: { kind: 'pop', btn: 'Will survive',
+    text: 'At the end a dark winter comes: only creatures that eat dead things, sleep as seeds or eggs, or hide underground will live. Look for 🌑 on their cards.' },
+  bridge5: { kind: 'pop', btn: 'Threat map',
+    text: 'In {n} days the sea rises and floods the Lowland. Land creatures there will die, and the land way south closes: cross now or stay.' },
+  pulseNear5: { kind: 'pop', btn: 'Threat map',
+    text: 'Tomorrow the sea floods the Lowland! Land creatures on it will die.' },
+  pulseRisk5: { kind: 'pop', btn: 'Open the colony',
+    text: 'Your colony in the {biome} will not live through the High Sea. Bring creatures that can live in water, or settle somewhere else.' },
+  pulse1Sea5: { kind: 'pop', btn: 'Threat map',
+    text: 'The Lowland is sea now: water creatures can settle it. The far south is reached only by the drift raft, by water or by flyers.' },
+  impactWarn5: { kind: 'pop', btn: 'Light',
+    text: 'In {n} days the asteroid falls. Dust hides the sun, and plants make almost no Sugar: keep Sugar for creatures that live in the dark.' },
+  impactNear5: { kind: 'pop', btn: 'Threat map',
+    text: 'Tomorrow the asteroid falls! The Reef Shelf dies, and the sky goes dark.' },
+  impactRisk5: { kind: 'pop', btn: 'Open the colony',
+    text: 'Your colony in the {biome} will not live through the asteroid: it falls there. Settle somewhere else.' },
   // session 13f: chapter 4's welcome (with the calendar) and one hint at the first time of each new thing (spec/chapter4.md
   // › 12.3; ui/mentor.js, the Reptiles' battle line in ui/battle.js)
   welcome4: { kind: 'pop', btn: 'Calendar',

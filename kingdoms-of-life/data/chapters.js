@@ -234,11 +234,11 @@ const CHAPTERS = {
           banner: 'The sea rises. The bridge between the continents is gone.', show: 'rain', from: { x: 18, y: 14 } },
         { name: 'The asteroid', icon: '💥', days: { easy: 57, medium: 43, hard: 43 }, changes: { shelf5: null }, wilds: true,
           light: { easy: 10, medium: 5, hard: 0 }, co2: 5, starve: [{ after: 1, links: [1, 2] }, { after: 3, links: [3, 4] }],
-          banner: 'The asteroid! Dust and smoke hide the sun.', show: 'impact', glow: true, from: { x: 6, y: 25 } },
+          banner: 'A rock from space hit the sea. Dust and smoke hide the sun.', show: 'impact', glow: true, from: { x: 6, y: 25 } },
         { name: 'The dark winter', icon: '🌑', days: { easy: 64, medium: 50, hard: 50 },
           changes: { delta: ['dark'], conifer5: ['land', 'dark'], polar5: ['land', 'cold', 'dark'], gondwana: ['land', 'drought', 'dark'],
             lowland: ['water', 'dark'], chalkSea: ['water', 'dark'], polarSea: ['water', 'cold', 'dark'] },
-          banner: 'The dark winter. Nothing grows.', show: 'dark' }
+          banner: 'No light reaches the ground for months. Nothing grows.', show: 'dark' }
       ],
       chainTitle: 'Why so much life died',
       chain: [{ pic: 'asteroid', text: 'An asteroid hits the Earth' }, { pic: 'dust', text: 'Dust and smoke hide the sun' },

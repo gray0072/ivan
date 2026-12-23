@@ -171,6 +171,9 @@ const Txt = {
     // session 13d: a Master whose biome stays to the end (chapter 4's Great Postosuchus in the Red Desert) can be fought
     // until the last day
     const head = mol ? tr('The Master of the Era. Beat it for the {mol} blueprint and a star.', { mol: Txt.mol(mol) }) : tr('The Master of the Era. Beat it for a star.');
+    // session 14e: chapter 5's Great Tyrannosaurus starves in the dark week, three days after the asteroid
+    const sd = typeof starveDayOf === 'function' ? starveDayOf(n) : null;
+    if (sd) return head + ' ' + tr('In the dark after the asteroid it starves, on day {d}: beat it before the dark.', { d: sd });
     if (deathPulse(biomeAt(n.x, n.y)) < 0 && condAfter(biomeAt(n.x, n.y))) return head + ' ' + tr('Its home, the {biome}, stays to the end: you can fight it until the last day.', { biome: Txt.biome(biomeAt(n.x, n.y)) });
     return head + ' ' +
       tr('It lives only in the {biome}: in the {cat} it dies with it, on day {d}. Beat it before then.', { biome: Txt.biome(biomeAt(n.x, n.y)), cat: tr(Txt.deathPulse(biomeAt(n.x, n.y)).name), d: Txt.deathPulse(biomeAt(n.x, n.y)).day });

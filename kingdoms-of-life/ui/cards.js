@@ -62,7 +62,8 @@ const Cards = (() => {
 
   // ── an object ──
   UI.views.object = ({ obj }) => {
-    const T = OBJECT_TYPES[obj.t], biome = biomeAt(obj.x, obj.y);
+    // (session 14e: the impact's crater has words of its own until its type, session 14d, is in data/objects.js)
+    const T = OBJECT_TYPES[obj.t] || (obj.t === 'crater' ? { name: 'Crater', what: 'Here the asteroid hit the sea. The crater it left is about 180 km wide, and rock, dust and soot flew from it high into the air.' } : { name: obj.t, what: '' }), biome = biomeAt(obj.x, obj.y);
     const p = pic((c, s) => Art.object(obj, c, s / 2, s / 2, s));
     let title = tr(T.name), sub = Txt.biome(biome), body = '';
     // (session 13h: a site in the zone of another wild group — the playtest's Upland site beside the Cycad Grove's guard —
@@ -190,6 +191,8 @@ const Cards = (() => {
       if (UNITS[u].kin && UNITS[u].kin === G.kingdom) body += line(tr('Kin of your kingdom: in your army they fight as your own cells (Division).'), 'ok');
       body += ColonyUI.statsLine(u, null) + line(tr(K.fact), 'fact');
     }
+    // session 14e: the impact's crater (its own words until session 14d's card)
+    if (obj.t === 'crater' && !body) body += line(tr(T.what), 'fact');
     if (guard) {
       const st = strengthOf(guard, selLeader());
       decision = line(tr('Guarded by {name}: about {n}, {word}.', { name: guard.army.map((x) => x.u).filter((u, i, a) => a.indexOf(u) === i).map((u) => Txt.unit(u)).join(', '), n: aboutCount(armyCount(guard.army)), word: tr(st.full) }), 'warn') +
@@ -425,7 +428,7 @@ const Cards = (() => {
     const sel = (data && data.step) || 0;   // the pulse shown (1-based), 0: the next one
     const k = clamp(sel > done ? sel : done + 1, done + 1, P.length), p = P[k - 1], day = pulseDay(k - 1), left = Math.max(0, day - G.day);
     const sc = survivalCount(), cap = capital(), capB = biomeAt(cap.x, cap.y), np = nextPulse();
-    let html = '<h2>' + (multi ? pulseIcon(k - 1) : cat.icon) + ' ' + tr('{cat} in {n} days', { cat: tr(multi ? p.name : cat.name), n: left }) + '</h2>';
+    let html = '<h2>' + (multi ? pulseIcon(k - 1) : cat.icon) + ' ' + (left === 1 ? tr('{cat} tomorrow', { cat: tr(multi ? p.name : cat.name) }) : tr('{cat} in {n} days', { cat: tr(multi ? p.name : cat.name), n: left })) + '</h2>';
     if (multi && done < P.length - 1) {
       html += '<div class="diffPick stepPick" role="group">' + P.map((q, i) => i < done ? '' : '<button data-act="step" data-k="' + (i + 1) + '" aria-pressed="' + (i + 1 === k) + '">' +
         (i === P.length - 1 ? tr('At the end: day {d}', { d: pulseDay(i) }) : tr('After pulse {n}: day {d}', { n: i + 1, d: pulseDay(i) })) + '</button>').join('') + '</div>';
@@ -454,6 +457,10 @@ const Cards = (() => {
     // the Master of the Era dies with its biome at this step
     const boss = G.neutrals.find((n) => n.boss);
     if (multi && boss && deathPulse(biomeAt(boss.x, boss.y)) === k - 1) html += line(tr('The Master of the Era dies with the {biome} on day {d}: beat it before then.', { biome: Txt.biome(biomeAt(boss.x, boss.y)), d: day }));
+    // session 14e: chapter 5's Master starves in the dark week (the step of the asteroid says it)
+    const bsd = multi && boss && typeof starveDayOf === 'function' ? starveDayOf(boss) : null;
+    if (bsd && p.starve) html += line(tr('The Master of the Era starves on day {d}, {n} days after the asteroid: beat it before the dark.', { d: bsd, n: bsd - day }), 'warn');
+    else if (bsd && G.starve && bsd > G.day) html += line(tr('The Master of the Era starves in the dark on day {d}: beat it before then.', { d: bsd }), 'warn');
     // session 14c: a step that brings 🌑 or the fall of the Light says so (ui/light.js)
     if (typeof LightUI !== 'undefined') html += LightUI.threatLines(k);
     html += '<ul class="threat">';
@@ -510,9 +517,15 @@ const Cards = (() => {
       if (rot > 0) html += '<tr><td>' + tr('Dead plants rot at the end of the week') + '</td><td class="num warn">−' + fmtDec(rot, 2) + '&nbsp;%</td></tr>';
       if (w.fire) html += '<tr><td>🔥 ' + tr('Fire') + '</td><td class="num warn">' + o2Delta(w.fire) + '&nbsp;%</td></tr>';
     }
+    // session 14e: chapter 5 (Light) — the rotting of the week's end too, as the HUD chip counts it
+    if (!ch3 && typeof lightOn === 'function' && lightOn()) {
+      const rot = typeof rotOfWeek === 'function' ? rotOfWeek() : 0;
+      if (rot > 0) html += '<tr><td>' + tr('Dead plants rot at the end of the week') + '</td><td class="num warn">−' + fmtDec(rot, 2) + '&nbsp;%</td></tr>';
+    }
     if (G.o2Last) html += '<tr><td class="grey">' + tr('Last week') + '</td><td class="num grey">' + o2Delta(Object.values(G.o2Last).reduce((a, x) => a + (+x || 0), 0)) + '&nbsp;%</td></tr>';
     html += '</tbody></table>';
     if (ch3) html += o2Meter();
+    if (typeof lightLow === 'function' && lightLow()) html += line(tr('In the dark plants make almost no oxygen, and breathing and rotting go on: the oxygen falls.'), 'warn');
     // (session 11c: the chapter's own needs — chapter 2: 16 % and 17 %)
     const NEED = chapterData().o2Need || O2_NEED;
     const need = Object.keys(NEED).map((t) => tr('level {t} — {n} %', { t, n: NEED[t] })).join(', ');

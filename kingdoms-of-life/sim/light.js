@@ -75,6 +75,24 @@ function starves(s, links, x, y) {
   const U = UNITS[s.u], fin = condAfter(biomeAt(x, y));
   return links.includes(U.link) && !tolOf(s).includes('dark') && !!fin && fin.includes('dark');
 }
+// session 14e: the day a wild group starves away in the dark week (the Master of the Era: "beat it before the dark") →
+// the day, or null when it lives through the dark week (the deep's guards, the eaters of dead things) or the chapter
+// has no `starve`; before the impact from the pulse's data, after it from G.starve
+function starveDayOf(n) {
+  if (!n || !lightOn()) return null;
+  const P = catPulses(), i = P.findIndex((p) => p.starve);
+  if (i < 0) return null;
+  const steps = G.starve ? G.starve.steps : P[i].starve, day0 = G.starve ? G.starve.day : pulseDay(i);
+  const left = n.army.filter((s) => s.n > 0).slice();
+  for (const st of steps) {
+    for (let j = left.length - 1; j >= 0; j--) if (starves(left[j], st.links, n.x, n.y)) left.splice(j, 1);
+    if (!left.length) return day0 + st.after;
+  }
+  return null;
+}
+// the Master of the Era's day of starving, or null (the threat card, its card, the stars)
+function bossStarveDay() { return starveDayOf(G.neutrals.find((n) => n.boss)); }
+
 // the steps of the dark week that have come by today (sim/economy.js endDay) → [{ k, links, day, gone }] or null
 function starveCome() {
   if (!G.starve || G.after || G.result) return null;

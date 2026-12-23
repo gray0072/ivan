@@ -67,6 +67,11 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // e13-survival, e13-survival-bottom, e13-banner1, e13-pulse1, e13-pulse1-bottom, e13-hud2, e13-banner2, e13-banner2-flags,
 // e13-cat, e13-cat-bottom, e13-result, e13-result-chain, e13-map-after, e13-loss, e13-loss-bottom, e13-boss, e13-dug,
 // e13-fosmap, e13-start, e13-start-bottom (chapter 4's two pulses)
+// session 14e screens: e14-hud, e14-warn-dark, e14-bridge, e14-pulse-near, e14-pulse-risk, e14-threat1, e14-threat1-bottom,
+// e14-survival, e14-banner1, e14-pulse1, e14-pulse1-bottom, e14-sea-hint, e14-hud2, e14-impact-warn, e14-impact-near,
+// e14-threat2, e14-threat2-bottom, e14-banner2, e14-pulse2, e14-pulse2-bottom, e14-air, e14-air-bottom, e14-crater,
+// e14-banner3, e14-cat, e14-cat-bottom, e14-result, e14-result-chain, e14-result-bottom, e14-loss, e14-loss-chain,
+// e14-boss-card (chapter 5's catastrophe)
 // session 12d screens: d12-leader, d12-fly, d12-unit, d12-boss, d12-townhall, d12-townref, d12-town (chapter 3's creatures, the town)
 // session 11f screens: f11-start, f11-welcome, f11-goal, f11-realm, f11-goal-land, f11-quest, f11-quiz-wrong, f11-twins,
 // f11-water-end, f11-fossil, f11-pulse-warn (chapter 2's learning)
@@ -730,6 +735,84 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await snap('e13-start');
       await scroll(4000); await snap('e13-start-bottom');
       await ev(`(() => { UI.closeAll(); Progress.put({ v: 1, chapters: {}, atlas: {} }); return true; })()`);
+      // session 14e: chapter 5's catastrophe — the HUD (🌊), the mentor's warnings (the dark winter on day 3, the High Sea
+      // a week and a day before, a colony on the Lowland at risk), the threat card and the survival list, the sea's banner
+      // and pulse 1's window (the land two parts), the hint after it, the HUD (💥), the asteroid's warnings, the threat
+      // card on its eve (the Master starves), the impact's banner and window (the crater), the air card in the dark, the
+      // crater's card, the dark winter's banner, the catastrophe, the result (★★, the Master starved) and its chain,
+      // a loss and its chain, the Master of the Era's card with its day of starving
+      const e14game = (lowland) => `(() => { UI.closeAll(); Settings.set('hints', false); Play.newGame('reptiles', 'medium', 5); UI.closeAll(); UI.clearToasts(); Cheats.revealMap(); G.stats.battles = 1;
+        const col = (id, x, y, gar) => G.colonies.push({ id, x, y, capital: false, b: {}, avail: {}, garrison: gar, builtDay: 0, day: 1 });
+        const find = (c) => { for (const v of [null, 'env']) for (const u of Object.keys(UNITS)) if (UNITS[u].kingdom !== 'wild' && canLive(u, v, c)) return [u, v]; };
+        const conif = find(['land', 'dark']), chalk = find(['water', 'dark']), polar = find(['land', 'cold', 'dark']);
+        capital().garrison = [makeStack('oryctodromeus', SETTLE_MIN + 2), makeStack('megachirella', 9)];
+        col('sF', 18, 7, [makeStack(conif[0], 10, conif[1])]); col('sS', 4, 12, [makeStack(chalk[0], 10, chalk[1])]); col('sP', 16, 2, [makeStack(polar[0], 10, polar[1])]);
+        ${lowland ? "col('sLow', 16, 14, [makeStack('megachirella', 10)]);" : ''}
+        const l = selLeader(); l.army = [makeStack('megachirella', 10)]; l.x = 17; l.y = 15;
+        G.neutrals = G.neutrals.filter((n) => !n.hunter); G.day = 3; Camera.centerOn(capital().x, capital().y, true); Render.reset(); HUD.update(); return true; })()`;
+      const e14to = (day) => `(() => { UI.closeAll(); while (G.day < ${day} - 1 && !G.result) { G.stock.sugar = Math.max(G.stock.sugar, 300); G.hunterAttack = null; endDay(); }
+        G.neutrals = G.neutrals.filter((n) => !n.hunter); G.hunterAttack = null; UI.closeAll(); UI.clearToasts(); Camera.centerOn(capital().x, capital().y, true); Render.reset(); HUD.update(); return G.day; })()`;
+      await ev(e14game(true));
+      await snap('e14-hud');
+      await ev(`(() => { Settings.set('hints', true); for (const h of Object.keys(HINTS)) G.hints[h] = true; delete G.hints.dark5; Mentor.check(); return true; })()`);
+      await snap('e14-warn-dark', 900);
+      await ev(`(() => { UI.closeAll(); G.day = pulseDay(0) - 7; HUD.update(); delete G.hints.bridge5; Mentor.check(); return true; })()`);
+      await snap('e14-bridge', 900);
+      await ev(`(() => { UI.closeAll(); G.day = pulseDay(0) - 1; HUD.update(); delete G.hints.pulseNear5; Mentor.check(); return true; })()`);
+      await snap('e14-pulse-near', 900);
+      await ev(`(() => { UI.closeAll(); delete G.hints.pulseRisk5; Mentor.check(); return true; })()`);
+      await snap('e14-pulse-risk', 900);
+      await ev(`(() => { UI.closeAll(); Settings.set('hints', false); UI.open('threat'); return true; })()`);
+      await snap('e14-threat1');
+      await scroll(4000); await snap('e14-threat1-bottom');
+      await ev(`(() => { UI.open('survival'); return true; })()`);
+      await snap('e14-survival');
+      await ev(`(() => { UI.closeAll(); HUD.update(); Play.endDay(); return true; })()`);
+      await snap('e14-banner1', 1100);
+      await waitFor(`UI.name === 'pulse' && !ResultsUI.catShowing`, 8000);
+      await snap('e14-pulse1');
+      await scroll(4000); await snap('e14-pulse1-bottom');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); Settings.set('hints', true); delete G.hints.pulse1Sea5; GameEvents.emit('pulse', { k: 1 }); return true; })()`);
+      await snap('e14-sea-hint', 900);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); Settings.set('hints', false); HUD.update(); Camera.centerOn(18, 14, true); Render.reset(); return true; })()`);
+      await snap('e14-hud2', 500);
+      await ev(e14to('pulseDay(1) - 6'));
+      await ev(`(() => { Settings.set('hints', true); delete G.hints.impactWarn5; Mentor.check(); return true; })()`);
+      await snap('e14-impact-warn', 900);
+      await ev(e14to('pulseDay(1)'));
+      await ev(`(() => { delete G.hints.impactNear5; Mentor.check(); return true; })()`);
+      await snap('e14-impact-near', 900);
+      await ev(`(() => { UI.closeAll(); Settings.set('hints', false); UI.open('threat'); return true; })()`);
+      await snap('e14-threat2');
+      await scroll(4000); await snap('e14-threat2-bottom');
+      await ev(`(() => { UI.closeAll(); HUD.update(); Play.endDay(); return true; })()`);
+      await snap('e14-banner2', 700);
+      await waitFor(`UI.name === 'pulse' && !ResultsUI.catShowing`, 8000);
+      await snap('e14-pulse2');
+      await scroll(4000); await snap('e14-pulse2-bottom');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); UI.open('air'); return true; })()`);
+      await snap('e14-air');
+      await scroll(4000); await snap('e14-air-bottom');
+      await ev(`(() => { UI.closeAll(); const c = objectById('crater'); if (c) { Camera.centerOn(c.x, c.y, true); UI.open('object', { obj: c }); } return !!c; })()`);
+      await snap('e14-crater');
+      await ev(e14to('G.catDay'));
+      await ev(`(() => { window.__e14 = JSON.stringify(G); HUD.update(); Play.endDay(); return true; })()`);
+      await snap('e14-banner3', 1500);
+      await waitFor(`UI.name === 'catastrophe' && !ResultsUI.catShowing`, 10000);
+      await ev(`(() => { UI.clearToasts(); return true; })()`);
+      await snap('e14-cat');
+      await scroll(4000); await snap('e14-cat-bottom');
+      await ev(`UI.open('result'); true`);
+      await snap('e14-result', 900);
+      await toRow('.chain'); await snap('e14-result-chain');
+      await scroll(4000); await snap('e14-result-bottom');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); loadGame(JSON.parse(window.__e14)); G.colonies = G.colonies.filter((c) => c.capital); capital().garrison = [makeStack('megachirella', 30)];
+        endDay(); Play.showEnd(); ResultsUI.skipCat(); UI.clearToasts(); UI.open('result'); return true; })()`);
+      await snap('e14-loss', 900);
+      await toRow('.chain'); await snap('e14-loss-chain');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); Play.newGame('reptiles', 'medium', 5); UI.closeAll(); UI.clearToasts(); const n = G.neutrals.find((x) => x.boss); UI.open('fight', { n }); return true; })()`);
+      await snap('e14-boss-card', 700);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); return true; })()`);
       // session 12d: the Leader card of a flying army, a flyer's turn (its reach over the enemies), a griffinfly's card,
       // the Great Inostrancevia's card, the Town Hall's card in a settlement (first refused: the capital's Colony Centre 1),
       // the town
