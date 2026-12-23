@@ -56,6 +56,8 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // session 12d screens: d12-leader, d12-fly, d12-unit, d12-boss, d12-townhall, d12-townref, d12-town (chapter 3's creatures, the town)
 // session 11f screens: f11-start, f11-welcome, f11-goal, f11-realm, f11-goal-land, f11-quest, f11-quiz-wrong, f11-twins,
 // f11-water-end, f11-fossil, f11-pulse-warn (chapter 2's learning)
+// session 12f screens: f12-welcome, f12-goal, f12-goal-dry, f12-flyer, f12-fight, f12-quest, f12-quiz-wrong, f12-starch,
+// f12-seedegg-end, f12-dying, f12-joggins (chapter 3's learning)
 // session 11g2 screens: g2-air-home, g2-no-land, g2-threat, g2-threat-bottom, g2-survival (chapter 2's two late warnings)
 // the measures, in the page → a list of problems
 const MEASURE = `(() => {
@@ -657,6 +659,33 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await snap('i11-dna');
       await ev(`(() => { UI.closeAll(); Settings.set('hints', false); const l = selLeader(), s = objectById('siteForest1'); l.army = [makeStack('lichen', 9, 'env')]; G.evo[2] = { env: true }; G.neutrals = G.neutrals.filter((n) => n !== guardOf(s)); l.x = s.x; l.y = s.y; reveal(l.x, l.y, 3); Camera.centerOn(l.x, l.y, true); Render.reset(); HUD.update(); UI.open('object', { obj: s }); return true; })()`);
       await snap('i11-keep');
+      // session 12f: chapter 3's learning — the mentor's welcome of chapter 3, the goal line at its first step and at the
+      // creatures of dry land, the hint of the first flyer, Flora's first fight card, the quest "Put creatures of dry land
+      // into the capital's garrison", a question of chapter 3 (answered wrong), the atlas cards: starch beside cellulose,
+      // the seed beside the egg (its bottom: with an adult), the Great Dying, the Joggins cliffs
+      await ev(`(() => { UI.closeAll(); Settings.set('hints', true); Play.newGame('flora', 'medium', 3); return true; })()`);
+      await snap('f12-welcome', 900);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); for (const h of Object.keys(HINTS)) G.hints[h] = true; Mentor.updateTut(); return true; })()`);
+      await snap('f12-goal');
+      await ev(`(() => { G.tutDone = {}; for (const st of TUTORIAL_CH3) { if (st.id === 'dryHome') break; G.tutDone[st.id] = true; } Mentor.updateTut(); return Mentor.tutStep() && Mentor.tutStep().id; })()`);
+      await snap('f12-goal-dry');
+      await ev(`(() => { delete G.hints.firstFlyer; Mentor.say('firstFlyer', { unit: Txt.unit('meganeura') }, () => {}); return true; })()`);
+      await snap('f12-flyer', 700);
+      await ev(`(() => { UI.closeAll(); G.stats.battles = 0; delete G.hints.floraBattle; const n = G.neutrals.find((x) => !x.boss); UI.open('fight', { n }); return true; })()`);
+      await snap('f12-fight');
+      await ev(`(() => { UI.closeAll(); G.quest = { week: weekOf(G.day), kind: 'dryHome', target: null, name: null, n: 8, have: 3, done: false, reward: { sugar: 8 } };
+        G.atlas.coalForest = 1; G.quiz = { week: weekOf(G.day), id: 'coal3', ans: null }; HUD.update(); UI.open('quest'); return true; })()`);
+      await snap('f12-quest');
+      await ev(`(() => { UI.open('quiz'); const i = quizChoices('coal3').findIndex((c) => !c.right); document.querySelector('#win [data-act=ans][data-i="' + i + '"]').click(); return true; })()`);
+      await snap('f12-quiz-wrong');
+      await ev(`(() => { UI.closeAll(); Settings.set('hints', false); Cheats.atlas(); UI.open('atlasCard', { id: 'starchCellulose' }); return true; })()`);
+      await snap('f12-starch');
+      await ev(`(() => { UI.open('atlasCard', { id: 'seedEgg' }); return true; })()`);
+      await scroll(4000); await snap('f12-seedegg-end');
+      await ev(`(() => { UI.open('atlasCard', { id: 'greatDying' }); return true; })()`);
+      await snap('f12-dying');
+      await ev(`(() => { UI.open('atlasCard', { id: 'joggins' }); return true; })()`);
+      await snap('f12-joggins');
       await ev(`(() => { UI.closeAll(); Play.toStart(); Progress.put({ v: 1, chapters: {}, atlas: {} }); return true; })()`);
     }
   }

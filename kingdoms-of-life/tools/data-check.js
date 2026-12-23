@@ -33,7 +33,7 @@
 
 const load = require('./sim-load');
 const ctx = load();
-const D = ctx.run('({ DWELLING_KINDS, ATOMS, STOCK_MOLECULES, BIOMES, CONDITIONS, KINGDOMS, INSTINCTS, UNITS, ADAPTATIONS, SKILLS, PROCESSES, BUILDINGS, MOLECULES, OBJECT_TYPES, SOURCE_KINDS, STAT_NAMES, CHAPTERS, STRENGTH_WORDS, TEXT_RU, DIFFICULTIES, ATLAS, ATLAS_CARDS, ATLAS_SECTIONS, MENTORS, HINTS, TUTORIAL, TUTORIAL_CH2, ERAS })');
+const D = ctx.run('({ DWELLING_KINDS, ATOMS, STOCK_MOLECULES, BIOMES, CONDITIONS, KINGDOMS, INSTINCTS, UNITS, ADAPTATIONS, SKILLS, PROCESSES, BUILDINGS, MOLECULES, OBJECT_TYPES, SOURCE_KINDS, STAT_NAMES, CHAPTERS, STRENGTH_WORDS, TEXT_RU, DIFFICULTIES, ATLAS, ATLAS_CARDS, ATLAS_SECTIONS, MENTORS, HINTS, TUTORIAL, TUTORIAL_CH2, TUTORIAL_CH3, ERAS })');
 const errors = [];
 const err = (s) => errors.push(s);
 
@@ -343,6 +343,8 @@ for (const m of Object.values(D.MENTORS)) { add(m.name); add(m.science); add(m.g
 for (const h of Object.values(D.HINTS)) { add(h.text); add(h.btn); }
 D.TUTORIAL.forEach((x) => add(x.text));
 D.TUTORIAL_CH2.forEach((x) => add(x.text));   // session 11b
+D.TUTORIAL_CH3.forEach((x) => add(x.text));   // session 12f
+for (const m of Object.values(D.MENTORS)) for (const ch in m.lines || {}) { add(m.lines[ch].greeting); add(m.lines[ch].catLine); }   // session 11f, 12f
 for (const e of D.ERAS) { add(e.name); add(e.era); add(e.cat); }
 // the refusals and ways out of sim/ (`refuse('…'`, the battle's `bRefuse('…'`, `why: '…'`, `text: '…'` (the cheats' banners, the stars of sim/chapter.js), the directions of sim/processes.js dirWord): ui/text.js
 // Txt.why passes them through tr(), which tools/i18n-check.js cannot see

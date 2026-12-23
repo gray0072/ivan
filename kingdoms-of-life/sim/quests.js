@@ -23,7 +23,17 @@ const QUEST_ORDER = ['capture', 'snow', 'hire', 'assemble', 'guard', 'evolve', '
 // the river at a ford, found a colony on land, air-breathers in the capital's garrison (the coast will be dry land at
 // the end), Humus (the Marine Snow of the land)
 const QUEST_ORDER_CH2 = ['capture', 'landColony', 'humus', 'hire', 'airHome', 'assemble', 'ford', 'guard', 'evolve', 'snow', 'settle', 'build'];
-const questOrder = () => (twoRealms() ? QUEST_ORDER_CH2 : QUEST_ORDER);
+// session 12f, chapter 3 (spec/chapter3.md › 12.3): bury carbon in a Peat Bog, fly over the river, grow forest (Flora),
+// creatures of dry land in the capital's garrison before the swamp dries; chapter 2's ford and Humus stay, its land
+// colony and air-breathers give way to them
+const QUEST_ORDER_CH3 = ['capture', 'dryHome', 'peat', 'hire', 'fly', 'assemble', 'forest', 'guard', 'evolve', 'humus', 'settle', 'ford', 'build', 'snow'];
+const questOrder = () => (G.chapter === 3 ? QUEST_ORDER_CH3 : twoRealms() ? QUEST_ORDER_CH2 : QUEST_ORDER);
+// session 12f: the conditions of the capital's tile after pulse 1 (the dried swamp, 🐾 ☀), and how many creatures of
+// the garrison live in them
+const dryCond = () => { const c = capital(); return condStage(biomeAt(c.x, c.y), 1) || []; };
+const dryLives = (s) => s.n > 0 && canLive(s, dryCond());
+const dryHomeCount = () => capital().garrison.filter(dryLives).reduce((a, s) => a + s.n, 0);
+const PEAT_QUEST_C = 30, FOREST_QUEST_MAX = 3;
 // session 11f: the creatures that breathe air (the 🐾 realm), and how many of them stand in the capital's garrison
 const airBreathes = (s) => s.n > 0 && canLive(s, ['land']);
 const airHomeCount = () => capital().garrison.filter(airBreathes).reduce((a, s) => a + s.n, 0);
@@ -125,6 +135,56 @@ const QUEST_TRY = {
     }
     return can >= SETTLE_MIN ? { n: SETTLE_MIN, have } : null;
   },
+  // ── session 12f: the kinds of chapter 3 ──
+  // creatures of dry land into the capital's garrison, before pulse 1 dries the swamp (the 12e rule: the capital stands,
+  // its wet creatures die), when the Nests and the Leaders have enough of them now
+  dryHome() {
+    const p = typeof nextPulse === 'function' ? nextPulse() : null;
+    if (!p || p.i !== 0 || p.last || !capitalSafe(1)) return null;
+    const have = dryHomeCount(), cap = capital();
+    if (have >= SETTLE_MIN) return null;
+    // (the Sugar of one hire only: two Nests share it; a lone Leader keeps one stack)
+    let hire = 0;
+    for (let t = 1; t <= 5; t++) if (cap.b['nest' + t]) for (const x of nestUnits(t)) if (dryLives({ u: x.u, v: x.v, n: 1 })) hire = Math.max(hire, maxHire(cap, t, x.v));
+    let can = have + hire;
+    for (const l of G.leaders) {
+      const p2 = l.x === cap.x && l.y === cap.y ? { days: 0 } : findPath(l, cap.x, cap.y);
+      if (!p2 || p2.days > questReach()) continue;
+      const dry = l.army.filter(dryLives);
+      can += dry.reduce((a, s) => a + s.n, 0);
+      if (dry.length && dry.length === l.army.length && G.leaders.length === 1) can -= Math.min(...dry.map((s) => s.n));
+    }
+    return can >= SETTLE_MIN ? { n: SETTLE_MIN, have } : null;
+  },
+  // a Peat Bog that works now (or can be built in the capital today), and the carbon to bury
+  peat() {
+    const works = G.colonies.some((c) => typeof bogWant === 'function' && bogWant(c) > 0);
+    if (!works && !canBuild(capital(), 'peatBog').ok) return null;
+    return { n: PEAT_QUEST_C, base: G.buried || 0 };
+  },
+  // an army of only flyers, with the river within the quest's days
+  fly() {
+    for (const l of G.leaders) {
+      if (!armyFlies(l.army)) continue;
+      for (let y = 0; y < G.map.h; y++) for (let x = 0; x < G.map.w; x++) {
+        if (!riverTile(x, y)) continue;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const p = findPath(l, x + dx, y + dy);
+          if (p && p.days <= questReach()) return { n: 1 };
+        }
+      }
+    }
+    return null;
+  },
+  // Flora: forest grows one tile a week round each colony (sim/traits.js growForest), so more tiles next week ask for
+  // one more colony this week: offered when a settlement can be started now; counted at the next week's start
+  forest() {
+    const t = KINGDOMS[G.kingdom] && KINGDOMS[G.kingdom].trait;
+    if (!t || !t.forest || daysLeft() < DAYS_PER_WEEK) return null;
+    const grow = G.colonies.filter((c) => !c.dead).length;
+    if (!QUEST_TRY.settle()) return null;
+    return { n: Math.min(FOREST_QUEST_MAX, grow + 1) };
+  },
   build() {
     const col = capital();
     return Object.keys(BUILDINGS).some((k) => canBuild(col, k).ok) ? { n: 1 } : null;
@@ -191,6 +251,8 @@ function questCount(kind, n, target) {
 }
 
 GameEvents.on('weekStart', (out) => {
+  // (session 12f: last week's forest quest counts the tiles that grew at this week's start, before the new quest)
+  if (G && G.quest && G.quest.kind === 'forest' && out && out.forest && out.forest.length) questCount('forest', out.forest.length);
   if (!G || G.result || out.week < 2) return;
   // no quest in the catastrophe's last days (nothing is offered that cannot be done before it)
   G.quest = daysLeft() >= 2 ? pickQuest(out.week) : null;
@@ -220,3 +282,19 @@ function airHomeCheck() {
   if (n > q.have) questCount('airHome', n - q.have);
 }
 for (const ev of ['hired', 'transferred', 'rearranged', 'dayEnd']) GameEvents.on(ev, airHomeCheck);
+// session 12f: the quests of chapter 3 — the carbon the Peat Bogs buried since the quest came, a flying army over a river
+// tile, the creatures of dry land in the capital's garrison (counted again whenever creatures move)
+GameEvents.on('dayEnd', () => {
+  const q = G && G.quest;
+  if (!q || q.done || q.kind !== 'peat') return;
+  const n = Math.floor((G.buried || 0) - (q.base || 0));
+  if (n > q.have) questCount('peat', n - q.have);
+});
+GameEvents.on('moved', ({ leader }) => { if (G && leader && G.chapter === 3 && riverTile(leader.x, leader.y) && armyFlies(leader.army)) questCount('fly', 1); });
+function dryHomeCheck() {
+  const q = G && G.quest;
+  if (!q || q.done || q.kind !== 'dryHome') return;
+  const n = dryHomeCount();
+  if (n > q.have) questCount('dryHome', n - q.have);
+}
+for (const ev of ['hired', 'transferred', 'rearranged', 'dayEnd']) GameEvents.on(ev, dryHomeCheck);

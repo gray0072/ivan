@@ -46,7 +46,7 @@
 // 740 × 360, by real taps): the Earth screen with chapter 3 open, its start card, its map, a walk to the Peat, the whole
 // map, the Coal Swamp's card; session 12b (b12-*, see b12 below): Flora's start card, battle and forest; session 12c (c12-*, see c12 below): the air and the carbon of chapter 3; session 12d
 // (d12-*, see d12 below): flyers over the river and in battle, a creature's card, the Town Hall and the town; session 12e (e12-*, see e12 below): the
-// two pulses of chapter 3. A steps
+// two pulses of chapter 3; session 12f (f12-*, see f12 below): chapter 3's learning (the goal line, hints, a quest, a question, atlas cards). A steps
 // file for tools/cdp.js
 // (docs/testing.md); it starts from a clean save of this game only (kingdomsOfLife.* keys). Look at every PNG.
 //
@@ -71,6 +71,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   if (process.env.SHOTS_PART === 'b12') { await b12({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'e12') { await e12({ phone, ev0, sleep, log, tap, shot, want }); return; }
   if (process.env.SHOTS_PART === 'd12') { await d12({ phone, ev, ev0, sleep, log, tap, snap }); return; }
+  if (process.env.SHOTS_PART === 'f12') { await f12({ phone, ev, ev0, sleep, log, tap, snap }); return; }
 
   for (const lang of ['en', 'ru']) {
     await ev(`I18N.set('${lang}'); Play.toStart && G && Play.toStart(); Start.show(); true`);
@@ -1077,6 +1078,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   await b12({ phone, ev, ev0, sleep, log, tap, snap });
   await c12({ phone, ev, ev0, sleep, log, tap, snap });
   await d12({ phone, ev, ev0, sleep, log, tap, snap });
+  await f12({ phone, ev, ev0, sleep, log, tap, snap });
   await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
 };
 
@@ -1558,4 +1560,92 @@ async function c12({ phone, ev, ev0, sleep, log, tap, snap }) {
     }
   }
   await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
+}
+
+// session 12f (f12-*, EN RU SV, 873 × 393 and 740 × 360, by real taps): chapter 3's learning. A new game of Flora in
+// chapter 3 with the hints on → the mentor's welcome of chapter 3, its button "Air of the planet" tapped (the air card);
+// the goal line at its first step (the Peat Bog); Flora's first fight card (how plants fight); the goal line of the Sea at
+// its creatures of dry land, tapped (where it leads); the hint of the first flyer; the quest "Put creatures of dry land
+// into the capital's garrison" by a tap on the quest chip, a question of chapter 3 asked and answered by a tap; the atlas
+// cards: starch beside cellulose, the seed beside the egg (its bottom with "with an adult"), the rainforest collapse, the
+// Great Dying, the Joggins cliffs and a fossil of a scale tree
+async function f12({ phone, ev, ev0, sleep, log, tap, snap }) {
+  const tapAt = async (sel) => {
+    const r = await ev(`(() => { const e = document.querySelector('${sel}'); if (!e || e.closest('[hidden]') || !e.getClientRects().length) return null; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()`);
+    if (r) { await tap(r[0], r[1]); await sleep(400); return true; }
+    log('ERROR no ' + sel); return false;
+  };
+  const hintOn = (hid) => `[...document.querySelectorAll('.mentor')].some((e) => !!e.offsetParent && e.textContent.includes(tr(HINTS.${hid}.text).split('{')[0].slice(0, 14)))`;
+  const card = async (id, n, end) => {
+    await ev(`(() => { UI.closeAll(); UI.open('atlasCard', { id: '${id}' }); return true; })()`);
+    if (!(await ev0(`UI.name === 'atlasCard' && document.querySelector('#win').textContent.includes(tr(ATLAS_CARDS.${id}.fact).slice(0, 20))`))) log('ERROR no fact on the card ' + id);
+    if (end) await ev(`(() => { const e = document.querySelector('#win .atSee') || document.querySelector('#win .atHome'); if (e) e.scrollIntoView(); return !!e; })()`);
+    await snap(n);
+  };
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      await ev(`(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); G = null; Settings.set('hints', true); I18N.set('${lang}');
+        Play.newGame('flora', 'medium', 3); return true; })()`);
+      await sleep(1200);
+      if (!(await ev0(hintOn('welcome3')))) log('ERROR ' + t + ': no welcome hint of chapter 3');
+      await snap('f12-welcome-' + t);
+      await tapAt('#pop [data-act=go]');
+      await sleep(300);
+      if (!(await ev0(`UI.name === 'air'`))) log('ERROR ' + t + ': the welcome button did not open the air');
+      await snap('f12-air-' + t);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); for (const k of Object.keys(HINTS)) G.hints[k] = true; Mentor.updateTut(); return true; })()`);
+      await sleep(300);
+      if (!(await ev0(`Mentor.tutStep() && Mentor.tutStep().id === 'peat'`))) log('ERROR ' + t + ': the goal line of chapter 3 does not start at the Peat Bog');
+      await snap('f12-goal-' + t);
+      // Flora's first fight card: a real tap on a guard next to the Leader
+      const g = await ev0(`(() => { G.stats.battles = 0; delete G.hints.floraBattle; delete G.hints.firstBattle; const l = selLeader(), c = capital();
+        const n = G.neutrals.filter((x) => !x.boss && !x.hunter).sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0];
+        l.x = n.x - 1; l.y = n.y; l.mp = 10; reveal(l.x, l.y, 3); Camera.centerOn(n.x, n.y, true); Render.reset(); Render.dirty(); return [n.x, n.y]; })()`);
+      await sleep(400);
+      const tapTile = async (x, y) => { const p = await ev0(`(() => { const p = Camera.toScreen(${x} + 0.5, ${y} + 0.5); return [Math.round(p.x), Math.round(p.y)]; })()`); await tap(p[0], p[1]); await sleep(400); };
+      await tapTile(g[0], g[1]);
+      for (let k = 0; k < 4 && !(await ev0(`UI.name === 'fight'`)); k++) { await ev(`(() => { Render.reset(); Render.dirty(); return true; })()`); await sleep(600); await tapTile(g[0], g[1]); }
+      if (!(await ev0(`document.querySelector('#win').textContent.includes(tr(HINTS.floraBattle.text).slice(0, 20))`))) log('ERROR ' + t + ': no Flora battle hint on the fight card');
+      await snap('f12-fight-' + t);
+      // the Sea: the goal line at the creatures of dry land, tapped
+      await ev(`(() => { UI.closeAll(); Settings.set('hints', false); Play.newGame('sea', 'easy', 3); UI.closeAll(); UI.clearToasts(); Settings.set('hints', true); for (const k of Object.keys(HINTS)) G.hints[k] = true;
+        G.tutDone = {}; for (const st of TUTORIAL_CH3) { if (st.id === 'dry') break; G.tutDone[st.id] = true; } G.stock.sugar = 200; G.stock.protein = 100; HUD.update(); Mentor.updateTut(); return Mentor.tutStep().id; })()`);
+      await sleep(300);
+      const st = await ev0(`Mentor.tutStep() && Mentor.tutStep().id`);
+      if (st !== 'dry' && st !== 'dryHome') log('ERROR ' + t + ': the goal line is at ' + st + ', not at the creatures of dry land');
+      await snap('f12-goal-dry-' + t);
+      await tapAt('#tutBar');
+      await sleep(500);
+      await snap('f12-goal-dry-go-' + t);
+      // the hint of the first flyer
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); delete G.hints.firstFlyer; GameEvents.emit('hired', { colony: capital(), unit: 'meganeura', n: 2, to: 'garrison' }); return true; })()`);
+      await sleep(700);
+      if (!(await ev0(hintOn('firstFlyer')))) log('ERROR ' + t + ': no hint of the first flyer');
+      await snap('f12-flyer-' + t);
+      // the quest and a question of chapter 3
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); G.quest = { week: weekOf(G.day), kind: 'dryHome', target: null, name: null, n: 8, have: 3, done: false, reward: { sugar: 8 } };
+        G.atlas.coalForest = 1; G.quiz = { week: weekOf(G.day), id: 'coal3', ans: null }; HUD.update(); return true; })()`);
+      await tapAt('#cQuest');
+      await snap('f12-quest-' + t);
+      await tapAt('#win [data-act=quiz]');
+      await snap('f12-quiz-' + t);
+      const ri = await ev0(`quizChoices('coal3').findIndex((c) => c.right)`);
+      await tapAt('#win [data-act=ans][data-i="' + ri + '"]');
+      await snap('f12-quiz-right-' + t);
+      // the atlas cards of chapter 3
+      await ev(`(() => { UI.closeAll(); Settings.set('hints', false); Cheats.atlas(); return true; })()`);
+      await card('starchCellulose', 'f12-starch-' + t);
+      await card('seedEgg', 'f12-seedegg-' + t);
+      await card('seedEgg', 'f12-seedegg-end-' + t, true);
+      await card('rainforestCollapse', 'f12-collapse-' + t);
+      await card('greatDying', 'f12-dying-' + t);
+      await card('joggins', 'f12-joggins-' + t);
+      await card('fossilLepidodendron', 'f12-fossil-' + t);
+      await tapAt('#win [data-act=see]');
+      await snap('f12-see-' + t);
+      await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
+    }
+  }
 }

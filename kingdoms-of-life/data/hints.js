@@ -84,6 +84,21 @@ const HINTS = {
     text: 'Your colony in the {biome} will not live through the first pulse. Bring creatures that live where it is dry, or settle somewhere else.' },
   pulse1Dry: { kind: 'pop', btn: 'Show the way',
     text: 'The swamp is dry now. Your home stands until the end, but then it needs {n} creatures that live where it is dry.' },
+  // session 12f: chapter 3's welcome and one hint at the first time of each new thing (spec/chapter3.md › 12.3; ui/mentor.js)
+  welcome3: { kind: 'pop', btn: 'Air of the planet',
+    text: 'The air is richer in oxygen than ever, and the giants grow. But the swamp will dry: your home needs creatures that live where it is dry.' },
+  peatChoice: { kind: 'pop', btn: 'Open the colony',
+    text: 'The Peat Bog buries carbon you could build with. Less carbon now, more oxygen for the giants. You can pause it on its card.' },
+  fireWeek3: { kind: 'pop', btn: 'Show on the map',
+    text: 'So much oxygen that plants burn easily! A fire is coming next week: move your Leaders out of the marked patch, or pause the Peat Bogs.' },
+  firstFlyer: { kind: 'pop', btn: 'Leader card',
+    text: '{unit} can fly! An army of only flyers crosses rivers, but it never stops over the water.' },
+  floraBattle: { kind: 'inline',
+    text: 'Plants are slow, and rooted ones never move. Let the enemy come to them, and keep them alive with Thick Bark and Regrow.' },
+  forestGrows: { kind: 'pop', btn: 'Show on the map',
+    text: 'The forest grows! Each week a colony of Flora turns one tile round it into forest, and Flora moves fast there.' },
+  town3: { kind: 'pop', btn: 'Open the town',
+    text: 'Your settlement is a town now! Its Nests hire creatures too, so it can keep its own garrison when the swamp dries.' },
   // session 11g2 (tools/mistakes-check.js --ch 2): two mistakes that lost chapter 2 with no word before, said two weeks
   // before the end (LATE_WARN_LEFT); the button leads to the way out (ui/mentor.js airGo, landGo)
   airHome: { kind: 'pop', btn: 'Show the way',
@@ -130,4 +145,23 @@ const TUTORIAL_CH2 = [
   { id: 'roots', text: 'Build Roots: more Water for the Plant Meadow' },
   { id: 'home', text: 'Put {n} air-breathers into the capital\'s garrison: {have} of {n}' },
   { id: 'more2', text: 'Now settle {k} biomes that stay, one of them on land: {will} of {k}' }
+];
+
+// session 12f: chapter 3's goal line (spec/chapter3.md › 12.3): the Peat and the coal blueprint, then the egg or the seed
+// home before the swamp dries (pulse 1; the Upwelling's nitrogen first: without it the Gene Vault stops on Easy), the second Leader, a second home on dry land and its Town Hall, the Cold Sea's
+// acid before the end, and the count of biomes. The ids shared with chapter 2 (genes, incubator, leader2) are done the
+// same way.
+const TUTORIAL_CH3 = [
+  { id: 'peat', text: 'Capture the Peat: carbon next to your home' },
+  { id: 'coal', text: 'Pick up the coal blueprint: it opens the Peat Bog' },
+  { id: 'genes', text: 'Build the Gene Vault' },
+  { id: 'nitrogen', text: 'Capture the Upwelling: nitrogen for DNA' },
+  { id: 'dry', text: 'Get creatures of dry land: {unit}' },
+  { id: 'dryHome', text: 'Put {n} creatures of dry land into the capital\'s garrison: {have} of {n}' },
+  { id: 'incubator', text: 'Build the Leader Incubator: one Leader for the sea, one for the land' },
+  { id: 'leader2', text: 'Hatch the second Leader: one for the sea, one for the land' },
+  { id: 'second', text: 'Build a second home in the {biome}: it will not dry' },
+  { id: 'townHall', text: 'Build the Town Hall in the {biome}: a second home' },
+  { id: 'acid', text: 'Your settlers in the {biome} need {unit}: the water turns sour' },
+  { id: 'more3', text: 'Now settle {k} biomes that stay: {will} of {k}' }
 ];

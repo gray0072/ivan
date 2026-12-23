@@ -477,7 +477,8 @@ UI.views.fight = ({ n, forced }) => {
     html += '<div class="decide"><button class="btn primary" data-act="fight">' + tr('Fight') + '</button>' +
       '<button class="btn" data-act="quick">' + tr('Quick battle') + '</button>' +
       '<button class="btn" data-act="close" data-default>' + tr('Back') + '</button></div>';
-    html += Mentor.inline('firstBattle');
+    // (session 12f: Flora's first battle says how plants fight instead: slow and rooted stacks)
+    html += (G.kingdom === 'flora' ? Mentor.inline('floraBattle') : '') || Mentor.inline('firstBattle');
   }
   html += '<p>' + '<span class="phDot" style="background:' + BattleRender.PH_COLOR[u.body] + '"></span>' + Txt.body(u.body) +
     (typeof u.link === 'number' ? ' · ' + Txt.link(u.link) : '') + ' · ' + Txt.role(n.army[0].u) + '</p>';

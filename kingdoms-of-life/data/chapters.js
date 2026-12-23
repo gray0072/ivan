@@ -108,17 +108,17 @@ const CHAPTERS = {
     name: 'Forests and Giants', era: [359, 252], eraName: 'Carboniferous – Permian', map: 'ch3', realms: true,
     cat: {
       // (the name goes into "the {cat}" lines; the last pulse's name is the HUD's "The Great Dying in: N days"; the
-      // atlas cards greatDying and rainforestCollapse of the chapter and its pulses come with session 12f)
-      name: 'Great Dying', icon: '🌋', deadPassable: true, capitalCounts: true, capitalSafeUntilEnd: true,
+      // atlas cards greatDying and rainforestCollapse of the chapter and its pulses: session 12f, data/atlas.js)
+      name: 'Great Dying', icon: '🌋', deadPassable: true, capitalCounts: true, capitalSafeUntilEnd: true, card: 'greatDying',
       days: { easy: 64, medium: 50, hard: 50 },
       changes: { coalSwamp: ['land', 'drought'], shelf3: null, crinoids: null, deepOcean: ['water', 'depth', 'stagnant'],
         coldSea: ['water', 'acid'], upland3: ['land', 'drought'], southForest: ['land', 'drought'] },
       pulses: [
         { name: 'The forest breaks apart', icon: '🌳', days: { easy: 36, medium: 29, hard: 29 }, changes: { coalSwamp: ['land', 'drought'] },
-          banner: 'The swamp dries. The great forest breaks into islands.', show: 'dry', peatToCoal: true, garden: { coalSwamp: 0 }, wilds: true, from: { x: 27, y: 12 } },
+          banner: 'The swamp dries. The great forest breaks into islands.', card: 'rainforestCollapse', show: 'dry', peatToCoal: true, garden: { coalSwamp: 0 }, wilds: true, from: { x: 27, y: 12 } },
         { name: 'The Great Dying', icon: '🌋', days: { easy: 64, medium: 50, hard: 50 },
           changes: { shelf3: null, crinoids: null, deepOcean: ['water', 'depth', 'stagnant'], coldSea: ['water', 'acid'], southForest: ['land', 'drought'] },
-          banner: 'Volcanoes made the sea hot and sour.', show: 'volcano', co2: 8, from: { x: 37, y: 2 }, glow: true }
+          banner: 'Volcanoes made the sea hot and sour.', card: 'greatDying', show: 'volcano', co2: 8, from: { x: 37, y: 2 }, glow: true }
       ],
       chainTitle: 'Why so much life died',
       capitalTip: 'Your home in the swamp kept only creatures of wet places. Put {n} that lay eggs with shells, or plants with seeds, into its garrison.',

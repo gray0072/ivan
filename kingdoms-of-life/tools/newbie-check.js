@@ -32,6 +32,10 @@
 //   9. (session 11f) chapter 2's goal line on Easy leads the newcomer, step by step (the Gene Vault, the River Silt, the
 //      first air-breathers, the cellulose blueprint, the settlers, the walk), to the first colony on land by day
 //      GOAL_DAYS for each kingdom, and then goes on to its Water; the new stage hints of chapter 2 lead somewhere.
+//  10. (session 12f) chapter 3's goal line starts at the Peat and on Easy leads each of the four kingdoms, step by step (the
+//      Peat, the coal blueprint, the Gene Vault, the egg or the seed: a Nest, its Evolution, the hire), to SETTLE_MIN
+//      creatures of dry land in the capital's garrison before pulse 1 dries the swamp; the stage hints of chapter 3 lead
+//      somewhere.
 // Prints each failure ("FAIL …"), the newcomer's days with --log, a count; exits 1 on a failure.
 //
 //   node kingdoms-of-life/tools/newbie-check.js [--log] [--seed N]
@@ -202,7 +206,9 @@ function newbie(opt) {
     capital3: () => followGo(Mentor.airGo(condStage(biomeAt(col.x, col.y), 1)), 0, []),
     homeDry3: () => followGo(Mentor.airGo(condStage(biomeAt(col.x, col.y), 1)), 0, []),
     pulse1Dry: () => followGo(Mentor.airGo(condAfter(biomeAt(col.x, col.y))), 0, []),
-    pulseWarn3: () => null, pulseNear3: () => null, pulseRisk3: () => null
+    pulseWarn3: () => null, pulseNear3: () => null, pulseRisk3: () => null,
+    // session 12f, chapter 3: the air card, a colony, the Leader card and the map are always there
+    welcome3: () => null, peatChoice: () => null, fireWeek3: () => null, firstFlyer: () => null, forestGrows: () => null, town3: () => null
   };
   function hintsNow() {
     queued.length = 0;
@@ -224,7 +230,7 @@ function newbie(opt) {
     if (t.step === 'glucose' || t.step === 'asmGlycine') { const mol = t.step === 'glucose' ? 'glucose' : 'glycine'; const r = canAssemble(mol); ok(r.ok, K + ': the tutorial says "' + says + '" but ' + (r.ok ? '' : why(r))); }
     else if (t.step === 'garden' || t.step === 'protein') { const r = canBuild(col, t.step); ok(r.ok, K + ': the tutorial says "' + says + '" but ' + (r.ok ? '' : why(r))); }
     else if (t.tile && !(t.tile.x === l.x && t.tile.y === l.y)) { ok(l.mp >= 1 && pathToward(l, t.tile.x, t.tile.y), K + ': the tutorial says "' + says + '" but there is no way to (' + t.tile.x + ', ' + t.tile.y + '), not even towards it' +
-      (CH === 2 ? ' [Leaders ' + G.leaders.map((x) => x.id + '@' + x.x + ',' + x.y + ' ' + x.army.map((s) => s.n + ' ' + s.u).join('+')).join('; ') + ', mp ' + l.mp + ']' : '')); }
+      (CH >= 2 ? ' [Leaders ' + G.leaders.map((x) => x.id + '@' + x.x + ',' + x.y + ' ' + x.army.map((s) => s.n + ' ' + s.u).join('+')).join('; ') + ', mp ' + l.mp + ']' : '')); }
     return t;
   }
   const nearPath = (tile) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && findPath(L(), tile.x + dx, tile.y + dy)) return true; return false; };
@@ -309,7 +315,7 @@ function newbie(opt) {
     // session 11f: chapter 2's line on to the first land colony — what its button opens, done
     if (t.act) {
       let r = null;
-      if (t.act.build) r = build(col, t.act.build);
+      if (t.act.build) r = build(t.act.col ? colonyById(t.act.col) : col, t.act.build);
       else if (t.act.evolve) r = evolve(t.act.evolve, t.act.kind);
       else if (t.act.hire) { const n = maxHire(col, t.act.hire, t.act.v); if (n < 1) return false; r = hire(col, t.act.hire, n, t.act.v, t.act.to); }
       if (r && r.ok) say(t.step + ': ' + JSON.stringify(t.act) + (r.n ? ' ' + r.n + ' ' + r.u : ''));
@@ -319,6 +325,14 @@ function newbie(opt) {
     if (t.fix) {
       if (t.fix.kind === 'pick') { G.sel = Math.max(0, G.leaders.findIndex((x) => x.id === t.fix.l)); say('picked ' + t.fix.l); return true; }
       const r = realmFix(t.fix); if (r && r.ok !== false) say('realm fix: ' + t.fix.kind); return !!(r && r.ok !== false);
+    }
+    // session 12f: chapter 3 — the creatures of dry land the Leader brought home go into the garrison
+    if (t.step === 'dryHome' && l.x === col.x && l.y === col.y) {
+      const dry = condStage(biomeAt(col.x, col.y), 1);
+      let moved = false;
+      for (let i = l.army.length - 1; i >= 0; i--) if (l.army[i].n > 0 && canLive(l.army[i], dry) && transfer(col, l, 'toGarrison', i).ok) moved = true;
+      if (moved) say('the creatures of dry land stay home');
+      return moved;
     }
     if (t.step === 'land') {
       const p = Mentor.landPlan();
@@ -370,7 +384,8 @@ function newbie(opt) {
   if (b0.act === 'build') ok(canBuild(col, b0.key).ok, K + ': the first best action builds ' + b0.key);
   const t0 = Mentor.tutTarget();
   if (CH === 2) ok(t0 && t0.step === 'incubator', K + ': chapter 2\'s goal line asks first for the Leader Incubator (' + (t0 && t0.step) + ')');
-  // (session 12b: chapter 3 has no goal line yet: session 12f writes it)
+  // (session 12f: chapter 3's goal line starts at the Peat next to the capital)
+  else if (CH === 3) ok(t0 && t0.step === 'peat', K + ': chapter 3\'s goal line asks first for the Peat (' + (t0 && t0.step) + ')');
   else if (CH === 1) ok(t0 && t0.step === 'glucose', K + ': the tutorial starts with glucose');
   ok(UI.views.blueprint && UI.views.book, K + ': the tutorial\'s windows exist');
   // 7. the first glucose: its ready part, the taps with "all", the buttons on the screen
@@ -458,6 +473,26 @@ function newbie(opt) {
     if (lc) ok((t && ['water', 'meadow', 'roots', 'home', 'more2'].includes(t.step)) || (!t && met), K + ': after the land colony the goal line goes on to its Water and the home (' + (t && t.step) + ', biomes ' + sc2.will + ' of ' + sc2.needed + ')');
     land2 = lc ? ', first land colony on day ' + G.day + ' (' + biomeAt(lc.x, lc.y) + '), steps ' + stepsSeen.join(' ') + ', then "' + (t && t.text) + '"' : ', no land colony: "' + (t && t.text) + '"';
   }
+  // session 12f: on Easy chapter 3's goal line leads the newcomer to SETTLE_MIN creatures of dry land at home before pulse 1
+  if (opt.difficulty === 'easy' && CH === 3) {
+    const p1 = catPulses()[0].days[G.difficulty], home = () => Mentor.homeDry();
+    for (let day = G.day; day < p1 && !G.result && home() < SETTLE_MIN; day++) {
+      hintsNow();
+      for (let k = 0; k < 10; k++) {
+        const t = tutorialLine();
+        if (!t || t.dom === '#endDay') break;
+        if (k === 0) say('dry goal ' + t.step + ' "' + t.text + '" home ' + home());
+        let done = hands(t);
+        if (!done && t.tile && L().mp >= 1) { const w = walkTo(t.tile.x, t.tile.y); done = w === 'there' || w === 'tired'; }
+        if (!done) break;
+      }
+      endDay();
+    }
+    const t = Mentor.tutTarget();
+    ok(home() >= SETTLE_MIN && G.day < p1, K + ': the goal line led to ' + SETTLE_MIN + ' creatures of dry land at home before pulse 1 (day ' + p1 + '): ' + home() + ' on day ' + G.day + ' (steps seen: ' + stepsSeen.join(' ') + '; now "' + (t && t.text) + '")');
+    if (home() >= SETTLE_MIN) ok(t && ['incubator', 'leader2', 'second', 'townHall', 'acid', 'more3'].includes(t.step), K + ': after the home the goal line goes on to the second Leader and a second home (' + (t && t.step) + ')');
+    out.goal = home() + ' creatures of dry land at home on day ' + G.day + ' (pulse 1 on day ' + p1 + '): ' + capital().garrison.filter((x) => x.n > 0).map((x) => x.n + ' ' + x.u + (x.v ? '/' + x.v : '')).join(' + ') + ', steps ' + stepsSeen.join(' ') + ', then "' + (t && t.text) + '"';
+  }
   if (CH === 2) out.goal = 'realm refusals met ' + (out.realm || 0) + ', ways out ' + JSON.stringify(out.realmSeen || {}) + ', Leaders ' + G.leaders.length + land2;
   out.summary = K + ': day ' + G.day + ', built ' + Object.keys(col.b).filter((k) => col.b[k]).join(' ') + ', blueprints ' + G.bp.assembled.join(' ') +
     ', sources ' + G.objects.filter((o) => o.t === 'source' && o.owner === 'player').length + ', army ' + armyCount(L().army) + ', most days with nothing to do ' + deadMax + ', hints ' + [...hintsSeen].join(' ');
@@ -469,6 +504,8 @@ const RUNS = [];
 for (const chapter of [1, 2]) for (const difficulty of ['medium', 'easy', 'hard']) for (const kingdom of ['arthropods', 'sea', 'micro']) RUNS.push({ chapter, difficulty, kingdom });
 // session 12b: Flora's first days in chapter 3 (every refusal of days 1–7 has a way out that works, the realm refusals too)
 for (const difficulty of ['medium', 'easy', 'hard']) RUNS.push({ chapter: 3, difficulty, kingdom: 'flora' });
+// session 12f: chapter 3's goal line on Easy for the other three kingdoms too
+for (const kingdom of ['arthropods', 'sea', 'micro']) RUNS.push({ chapter: 3, difficulty: 'easy', kingdom });
 // --only 2:arthropods:easy runs one of them (a debug aid)
 const ONLY = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : null;
 for (const { chapter, difficulty, kingdom } of RUNS) {

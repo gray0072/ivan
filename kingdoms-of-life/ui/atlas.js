@@ -33,21 +33,51 @@ const AtlasUI = (() => {
   const CONCEPT_BIOME = { gotlandReef: 'greatReef', firstForest: 'forest', co2Climate: 'upland', baltic: 'swamp' };
   const CONCEPT_ATOM = { fireOxygen: 'O' };
   const CHAIN_PIC = { algaeBloom: 'algae', devonianExtinction: 'noOxygen' };
+  // session 12f, the cards of chapter 3: a creature, a molecule, an atom, a biome or a picture of the chain for each; the
+  // seed and the egg, and starch and cellulose, side by side (TWINS)
+  Object.assign(CONCEPT_UNIT, { giantInsects: 'meganeura', firstFlyers: 'stenodictya', griffinfly: 'meganeura', arthropleuraBig: 'arthropleura',
+    scaleTrees: 'lepidodendron', horsetails: 'calamites', seedCard: 'medullosa', spores: 'psaronius', eggShell: 'hylonomus', notDinosaur: 'dimetrodon',
+    synapsids: 'ophiacodon', woodRot: 'whiteRot', peatSweden: 'moss', glossopteris: 'glossopteris', survivors: 'paleolimulus', lastTrilobites: 'phillipsia',
+    plantsNeverWalk: 'walchia', plantGroups: 'moss' });
+  Object.assign(CONCEPT_MOL, { eggsSoft: 'calciumCarbonate', coalForest: 'coal', limeLakes: 'calciumCarbonate' });
+  Object.assign(CONCEPT_BIOME, { coalToday: 'coalSwamp', pangaea: 'southForest', iceSouth: 'coldSea' });
+  Object.assign(CONCEPT_ATOM, { airGiants: 'O', tooMuchO2: 'O', charcoal: 'C', steelNoCoal: 'H' });
+  Object.assign(CHAIN_PIC, { greatDying: 'volcano', sourSea: 'sourSea' });
+  Object.assign(FOSSIL_UNIT, { fossilMeganeura: 'meganeura', fossilArthropleura: 'arthropleura', fossilTully: 'tullimonstrum' });
+  Object.assign(FOSSIL_PLANT, { fossilLepidodendron: 'bark', fossilGlossopteris: 'tongue' });
+  const TWINS = { twins: ['chlorophyll', 'haem', 'mol'], seedEgg: ['medullosa', 'hylonomus', 'unit'], starchCellulose: ['starch', 'cellulose', 'mol'] };
   function picture(id, size) {
     const c = ATLAS[id];
     if (ICON[id]) return '<span class="atIcon" style="width:' + size + 'px;height:' + size + 'px;font-size:' + Math.round(size * 0.6) + 'px">' + ICON[id] + '</span>';
     return Cards.pic((ctx, s) => {
-      if (id === 'twins') { Art.molecule('chlorophyll', ctx, s * 0.28, s / 2, s * 0.52); Art.molecule('haem', ctx, s * 0.74, s / 2, s * 0.46); return; }
+      if (TWINS[id]) { const [a, b, k] = TWINS[id], f = k === 'unit' ? Art.unit : Art.molecule; f(a, ctx, s * 0.28, s / 2, s * 0.52); f(b, ctx, s * 0.74, s / 2, s * 0.46); return; }
       if (c.unit || CONCEPT_UNIT[id]) Art.unit(c.unit || CONCEPT_UNIT[id], ctx, s / 2, s / 2, s * 0.9);
       else if (c.mol || CONCEPT_MOL[id]) Art.molecule(c.mol || CONCEPT_MOL[id], ctx, s / 2, s / 2, s * 0.92);
       else if (c.atom || CONCEPT_ATOM[id]) Art.atomBall(c.atom || CONCEPT_ATOM[id], ctx, s / 2, s / 2, s * 0.32);
       else if (c.biome || CONCEPT_BIOME[id]) { const b = c.biome || CONCEPT_BIOME[id]; ctx.fillStyle = BIOMES[b].color; ctx.fillRect(s * 0.1, s * 0.1, s * 0.8, s * 0.8); ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 2; ctx.strokeRect(s * 0.1, s * 0.1, s * 0.8, s * 0.8); }
-      else if (id === 'fossilBed' || id === 'rhynie') Art.object({ t: 'bed', dug: true }, ctx, s / 2, s / 2, s * 1.15);
+      else if (id === 'rainforestCollapse') collapse(ctx, s);
+      else if (id === 'fossilBed' || id === 'rhynie' || id === 'joggins') Art.object({ t: 'bed', dug: true }, ctx, s / 2, s / 2, s * 1.15);
       // session 11e: the catastrophe of chapter 2 shows a picture of its chain (ui/results.js)
       else if (CHAIN_PIC[id]) ResultsUI.chainArt[CHAIN_PIC[id]](ctx, s);
       else if (c.section === 'fossils') fossil(id, ctx, s);
       else if (CONCEPT_OBJ[id]) Art.object({ t: CONCEPT_OBJ[id], used: [] }, ctx, s / 2, s / 2, s * 0.95);
     }, size);
+  }
+  // session 12f: the rainforest collapse — a dried swamp (cracked brown ground, grey fallen trunks), one green island left
+  function collapse(ctx, s) {
+    ctx.fillStyle = '#cfe6f2'; ctx.fillRect(s * 0.1, s * 0.1, s * 0.8, s * 0.45);
+    ctx.fillStyle = '#9a7448'; ctx.fillRect(s * 0.1, s * 0.55, s * 0.8, s * 0.35);
+    ctx.strokeStyle = '#5e4326'; ctx.lineWidth = Math.max(1, s * 0.025);
+    for (const [x1, y1, x2, y2] of [[0.2, 0.62, 0.32, 0.72], [0.32, 0.72, 0.28, 0.84], [0.5, 0.6, 0.58, 0.7], [0.58, 0.7, 0.72, 0.74], [0.72, 0.74, 0.8, 0.86]]) {
+      ctx.beginPath(); ctx.moveTo(s * x1, s * y1); ctx.lineTo(s * x2, s * y2); ctx.stroke();
+    }
+    ctx.fillStyle = '#6b4a2a'; ctx.fillRect(s * 0.24, s * 0.3, s * 0.07, s * 0.27);
+    ctx.fillStyle = '#3f8a3a'; ctx.beginPath(); ctx.arc(s * 0.275, s * 0.28, s * 0.12, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#8d8a84'; ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.lineWidth = 1.5;
+    for (const [x, y, a] of [[0.62, 0.52, -0.25], [0.66, 0.66, 0.15]]) {
+      ctx.save(); ctx.translate(s * x, s * y); ctx.rotate(a); ctx.fillRect(-s * 0.2, -s * 0.035, s * 0.4, s * 0.07); ctx.strokeRect(-s * 0.2, -s * 0.035, s * 0.4, s * 0.07); ctx.restore();
+    }
+    ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 2; ctx.strokeRect(s * 0.1, s * 0.1, s * 0.8, s * 0.8);
   }
   // a fossil: a grey stone with the creature pressed into it (a graptolite: a saw-toothed line)
   function fossil(id, ctx, s) {
@@ -60,6 +90,22 @@ const AtlasUI = (() => {
       const br = (x, y, a, l, d) => { const x2 = x + Math.sin(a) * l, y2 = y - Math.cos(a) * l; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x2, y2); ctx.stroke();
         if (d) { br(x2, y2, a - 0.45, l * 0.8, d - 1); br(x2, y2, a + 0.45, l * 0.8, d - 1); } else { ctx.beginPath(); ctx.arc(x2, y2, s * 0.045, 0, Math.PI * 2); ctx.fill(); } };
       br(s / 2, s * 0.8, 0, s * 0.2, 2); return;
+    }
+    // session 12f: scale-tree bark (rows of diamond leaf scars) and a Glossopteris leaf (a tongue with a net of veins)
+    if (FOSSIL_PLANT[id] === 'bark') {
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+        const x = s * (0.26 + c * 0.16 + (r % 2) * 0.08), y = s * (0.3 + r * 0.13), w = s * 0.06, h = s * 0.055;
+        ctx.beginPath(); ctx.moveTo(x, y - h); ctx.lineTo(x + w, y); ctx.lineTo(x, y + h); ctx.lineTo(x - w, y); ctx.closePath(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x, y, s * 0.012, 0, Math.PI * 2); ctx.fill();
+      }
+      return;
+    }
+    if (FOSSIL_PLANT[id] === 'tongue') {
+      ctx.beginPath(); ctx.ellipse(s / 2, s / 2, s * 0.13, s * 0.3, 0.35, 0, Math.PI * 2); ctx.stroke();
+      ctx.save(); ctx.translate(s / 2, s / 2); ctx.rotate(0.35); ctx.beginPath(); ctx.moveTo(0, -s * 0.28); ctx.lineTo(0, s * 0.3); ctx.stroke();
+      ctx.lineWidth = Math.max(1, s * 0.015);
+      for (let i = -3; i <= 3; i++) for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(0, i * s * 0.07); ctx.quadraticCurveTo(d * s * 0.06, i * s * 0.07 - s * 0.04, d * s * 0.11, i * s * 0.07 - s * 0.07); ctx.stroke(); }
+      ctx.restore(); return;
     }
     if (FOSSIL_PLANT[id] === 'frond') {
       ctx.beginPath(); ctx.moveTo(s * 0.3, s * 0.78); ctx.lineTo(s * 0.7, s * 0.22); ctx.stroke();
@@ -75,7 +121,8 @@ const AtlasUI = (() => {
   // the params of the cards' game lines, from the constants (docs/game-ui.md rule 7)
   function params() {
     return { ph: fmtDec(PH_MULT), neutral: fmtDec(PH_NEUTRAL_MULT), food: fmtDec(FOOD_CHAIN_MULT, 2), week: FOOD_CHAIN_WEEK,
-      regrow: Math.round(KINGDOMS.micro.trait.regrow * 100), virus: fmtDec(ANTI_MICRO_MULT), decomp: fmtDec(DECOMPOSER_SNOW_MULT), tide: TIDE_BONUS, fos: FOSSIL_MAP_SHOW, fire: FIRE_O2 };
+      regrow: Math.round(KINGDOMS.micro.trait.regrow * 100), virus: fmtDec(ANTI_MICRO_MULT), decomp: fmtDec(DECOMPOSER_SNOW_MULT), tide: TIDE_BONUS, fos: FOSSIL_MAP_SHOW, fire: FIRE_O2,
+      sail: SAIL_SPEED, fireRisk: FIRE_RISK_O2 };
   }
 
   // the cards opened (this game and the progress) and those of the chapter

@@ -34,7 +34,7 @@ const AirUI = (() => {
       for (const id of w.colonies) ways.push(tr('{name} is inside: keep a Leader in it as a firebreak, or its plants make no Sugar for a week.', { name: colName(id) }));
       if (G.colonies.some((c) => c.b.peatBog && !c.peatOff)) ways.push(tr('Pause your Peat Bogs: under {n} % oxygen no fire comes.', { n: FIRE_RISK_O2 }));
       if (ways.length) html += '<ul class="ways">' + ways.map((t) => '<li>' + t + '</li>').join('') + '</ul>';
-      html += '<p class="fact">' + tr('Fire needs oxygen. Above about 30 % even wet plants burn: fire kept the air from getting richer still.') + '</p>';
+      html += '<p class="fact">' + tr('Fire needs oxygen. The more oxygen, the easier plants burn: fire kept the air from getting richer still.') + '</p>';
       btns += '<button class="btn" data-act="fireMap">' + tr('Show on the map') + '</button>';
       acts.fireMap = () => { UI.closeAll(); Camera.centerOn(w.x, w.y, true); Render.dirty(); };
     }

@@ -274,7 +274,9 @@ for (const kingdom of ['arthropods', 'sea', 'micro', 'flora']) {
   const won = run(`(() => { const n = G.neutrals.find((x) => x.boss), l = G.leaders[0]; l.army = [makeStack('dimetrodon', 400)]; l.x = n.x - 1; l.y = n.y;
     const r = startBattle(l, n); if (!r.ok) return 'refused: ' + r.why; Cheats.winBattle(); return { known: G.bp.known.includes('cysteine'), boss: !G.neutrals.some((x) => x.boss), mol: G.lastBattle.mol }; })()`);
   ok(won && won.known && won.boss && won.mol === 'cysteine', `chapter 3: the Master of the Era beaten does not give the cysteine blueprint (${J(won)})`);
-  ok(run(`chapterData().cat.capitalTip`).includes('{n}') && !run(`chapterData().cat.card`) && !run(`(chapterData().cat.pulses || []).some((p) => p.card)`), 'chapter 3: the atlas cards of the catastrophe are back before session 12f, or no capital tip');
+  // (session 12f: the catastrophe and both pulses open their atlas cards, and the bed its own)
+  ok(run(`chapterData().cat.capitalTip`).includes('{n}') && run(`chapterData().cat.card`) === 'greatDying' && run(`chapterData().cat.pulses.map((p) => p.card).join()`) === 'rainforestCollapse,greatDying' &&
+    run(`!!ATLAS.greatDying && !!ATLAS.rainforestCollapse && !!ATLAS.joggins`), 'chapter 3: the atlas cards of the catastrophe, its pulses or the bed are missing, or no capital tip');
   say(`chapter 3: the Joggins bed at ${b.x},${b.y} reached by a land army in ${reach} day(s); the Master of the Era beaten gives the cysteine blueprint`);
 }
 
