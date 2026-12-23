@@ -83,10 +83,11 @@ const BIOMES = {
   // ───── chapter 4 "Dawn of the Reptiles" (session 13a, spec/chapter4.md › 5.2): no `letter` (data/maps/ch4.js
   // `legend`); the River and the Ford of chapter 2 come again. The Rift Valley has no realm condition (lakes and shores:
   // both realms meet there, and a colony there needs no Water); it dies under lava at the end. The Lake Basin is a salt
-  // flat until pulse 1 floods it (data/chapters.js). `rain` (wet / dry week) and the wadi's `byWeek` (its conditions in a
-  // wet and a dry week) are the monsoon's data, read from session 13c; until then `water` is the wet week's and a wadi
-  // is dry desert all chapter, drawn as the desert.
-  rift: { chapter: 4, name: 'Rift Valley', color: '#7b8f5e', pattern: 'riftLakes', cond: [], condAfter: null, move: 1.25, light: 3,
+  // flat until pulse 1 floods it (data/chapters.js). Session 13c, the monsoon (sim/water.js): `rain` is a land
+  // colony's Water a day in a wet and a dry week (`water` the wet week's, for the tools); the wadi's `byWeek` its
+  // conditions in a wet week (a river tile, 💧) and a dry one (desert, 🐾 ☀), drawn so by the week (`wadi` pattern);
+  // `nearWater` — the rift's lakes are near water for a colony beside them.
+  rift: { chapter: 4, name: 'Rift Valley', color: '#7b8f5e', pattern: 'riftLakes', cond: [], condAfter: null, move: 1.25, light: 3, nearWater: true,
     gives: 'Lakes and reeds in a long valley: both realms meet here. Horsetail Reeds (C) and Lake Mud (N, P). The capital is here.' },
   lakeBasin: { chapter: 4, name: 'Lake Basin', color: '#ddd3bd', pattern: 'saltFlat', cond: ['land', 'drought'], condAfter: ['water', 'acid'], move: 1.25, light: 3, water: 0,
     gives: 'A dry salt flat: the little water here is too salty to drink. Heavy rain could make it a lake.' },
@@ -102,7 +103,7 @@ const BIOMES = {
     gives: 'A cold sea in the far north. The Cold Upwelling (N, P).' },
   panthalassa: { chapter: 4, name: 'Panthalassa Deep', color: '#233e6c', pattern: 'dots', cond: ['water', 'depth'], condAfter: ['water', 'depth', 'stagnant'], move: 1.5, light: 0,
     gives: 'The huge ocean round Pangaea: dark and deep. Phosphorite (P).' },
-  wadi: { chapter: 4, name: 'Wadi', color: '#c47b4f', pattern: 'dunes', cond: ['land', 'drought'], condAfter: ['land', 'drought'], byWeek: { wet: ['water'], dry: ['land', 'drought'] },
+  wadi: { chapter: 4, name: 'Wadi', color: '#c47b4f', pattern: 'wadi', cond: ['land', 'drought'], condAfter: ['land', 'drought'], byWeek: { wet: ['water'], dry: ['land', 'drought'] },
     move: 1, light: 3, noSite: true, gives: 'A dry river bed. After heavy rain it fills with water for a while.' },
   rock: { letter: '#', name: 'Rocks', color: '#5d5348', pattern: 'rock', cond: [], condAfter: [], move: 0, light: 0, impassable: true,
     gives: 'Nobody can swim through rock.' }

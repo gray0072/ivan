@@ -12,8 +12,11 @@ function biomeAt(x, y) { return inMap(x, y) ? G.map.b[idx(x, y)] : 'rock'; }
 
 // the conditions of a tile now: the biome's, after a pulse of the catastrophe the pulses' changes so far, after the
 // catastrophe the chapter's changes (null: the biome is dead — session 11e, sim/habitat.js condStage)
+// (session 13c: a biome that changes by the week — the wadi of chapter 4's monsoon — has the week's conditions,
+// sim/water.js weekCond; no pulse changes it)
 function condAt(x, y) {
   const b = biomeAt(x, y);
+  if (BIOMES[b].byWeek && typeof weekCond === 'function') { const w = weekCond(b, weekOf(G.day)); if (w) return w; }
   if (!G.after && !G.pulse) return BIOMES[b].cond;
   return condStage(b, pulsesDone());
 }

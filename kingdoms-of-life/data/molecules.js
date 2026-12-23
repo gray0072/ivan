@@ -230,5 +230,49 @@ const MOLECULES = {
   cysteine: { kind: 'artifact', chapter: 3, name: 'Cysteine', formula: 'C3H7NO2S', cost: { C: 3, N: 1 }, where: 'boss', bonus: { att: 2, def: 2 }, bonusText: '+2 Attack, +2 Defence',
     does: 'An amino acid with a sulfur atom. Sulfur atoms hold the chains of keratin together: scales, claws, hair and nails.',
     model: { atoms: [['N',0,0], ['C',0.87,0.5], ['C',1.73,0], ['O',1.73,-1], ['O',2.6,0.5], ['C',0.87,1.5], ['S',0,2.05], ['H',-0.62,-0.36], ['H',-0.36,0.62], ['H',1.49,0.86], ['H',3.22,0.86], ['H',1.46,1.91], ['H',0.25,1.14], ['H',-0.62,2.41]],
-      bonds: [[0,1,1], [1,2,1], [2,3,2], [2,4,1], [1,5,1], [5,6,1], [0,7,1], [0,8,1], [1,9,1], [4,10,1], [5,11,1], [5,12,1], [6,13,1]] } }
+      bonds: [[0,1,1], [1,2,1], [2,3,2], [2,4,1], [1,5,1], [5,6,1], [0,7,1], [0,8,1], [1,9,1], [4,10,1], [5,11,1], [5,12,1], [6,13,1]] } },
+  // ───── chapter 4 "Dawn of the Reptiles" (session 13c, spec/chapter4.md › 7.5): water, salt and the sun. Models laid
+  // out by a script from heavy-atom skeletons, as above; every screen has at most 8 places, big molecules come with
+  // their large part ready ──
+  wax: { kind: 'building', chapter: 4, name: 'Wax', formula: 'C16H32O2', licence: true, cost: { C: 16 }, opens: 'meadow', openLevel: 5, where: 'map',
+    does: 'Palmitic acid, a fatty acid of wax and fat. One end likes water, the long tail does not: a coat of wax keeps water in a leaf, an insect or a feather. Real wax joins such an acid to a long alcohol; here is the acid.',
+    blocks: [
+      // the long tail of carbons with its hydrogens, ready; the head C, O, O and the H of the acid by hand
+      { id: 'tail', name: 'Carbon tail', color: '#8d9aa6', ready: true, formula: 'C15H31', at: [0, 0], model: { atoms: [['C',0.87,0.5], ['C',1.74,0], ['C',2.61,0.5], ['C',3.48,0], ['C',4.35,0.5], ['C',5.22,0], ['C',6.09,0.5], ['C',6.96,0], ['C',7.83,0.5], ['C',8.7,0], ['C',9.57,0.5], ['C',10.44,0], ['C',11.31,0.5], ['C',12.18,0], ['C',13.05,0.5], ['H',0.87,1.22], ['H',0.87,-0.22], ['H',1.74,-0.72], ['H',1.74,0.72], ['H',2.61,1.22], ['H',2.61,-0.22], ['H',3.48,-0.72], ['H',3.48,0.72], ['H',4.35,1.22], ['H',4.35,-0.22], ['H',5.22,-0.72], ['H',5.22,0.72], ['H',6.09,1.22], ['H',6.09,-0.22], ['H',6.96,-0.72], ['H',6.96,0.72], ['H',7.83,1.22], ['H',7.83,-0.22], ['H',8.7,-0.72], ['H',8.7,0.72], ['H',9.57,1.22], ['H',9.57,-0.22], ['H',10.44,-0.72], ['H',10.44,0.72], ['H',11.31,1.22], ['H',11.31,-0.22], ['H',12.18,-0.72], ['H',12.18,0.72], ['H',13.67,0.86], ['H',13.41,-0.12], ['H',12.69,1.12]],
+        bonds: [[0,1,1], [1,2,1], [2,3,1], [3,4,1], [4,5,1], [5,6,1], [6,7,1], [7,8,1], [8,9,1], [9,10,1], [10,11,1], [11,12,1], [12,13,1], [13,14,1], [0,15,1], [0,16,1], [1,17,1], [1,18,1], [2,19,1], [2,20,1], [3,21,1], [3,22,1], [4,23,1], [4,24,1], [5,25,1], [5,26,1], [6,27,1], [6,28,1], [7,29,1], [7,30,1], [8,31,1], [8,32,1], [9,33,1], [9,34,1], [10,35,1], [10,36,1], [11,37,1], [11,38,1], [12,39,1], [12,40,1], [13,41,1], [13,42,1], [14,43,1], [14,44,1], [14,45,1]] } },
+      { id: 'head', open: true, formula: 'CHO2', at: [0, 0], model: { atoms: [['C',0,0], ['O',0,-1], ['O',-0.87,0.5], ['H',-1.49,0.86]],
+        bonds: [[0,1,2], [0,2,1], [2,3,1]] } }
+    ],
+    links: [[1,0,0,0,1]] },
+  // ── artifact molecules ──
+  trehalose: { kind: 'artifact', chapter: 4, name: 'Trehalose', formula: 'C12H22O11', cost: { C: 12 }, where: 'map', bonus: { tolerate: 'drought' }, bonusText: 'no harm from dry land',
+    does: 'A sugar of two glucose rings joined at their first carbons. It lets life dry out and wake again: tardigrades, brine shrimp eggs and baker\'s yeast are full of it.',
+    blocks: [
+      // two glucose rings joined the trehalose way: C1 to C1, through one O (starch joins C1 to C4)
+      { id: 'glucoseRing', name: 'Glucose ring', formula: 'C6H11O5', color: '#f2c14e', at: [0, 0], model: { atoms: [['O',0.87,-0.5], ['C',0.87,0.5], ['C',0,1], ['C',-0.87,0.5], ['C',-0.87,-0.5], ['C',0,-1], ['O',0.62,1.79], ['O',-1.25,1.43], ['O',-1.86,-0.36], ['C',0.62,-1.79], ['O',1.36,-2.46], ['H',1.12,1.18], ['H',-0.46,1.55], ['H',-1.58,0.37], ['H',-1.12,-1.18], ['H',-0.46,-1.55], ['H',1.08,2.34], ['H',-1.5,2.11], ['H',-2.57,-0.23], ['H',0.11,-2.3], ['H',1.13,-1.28], ['H',1.91,-2.92]],
+        bonds: [[0,1,1], [1,2,1], [2,3,1], [3,4,1], [4,5,1], [5,0,1], [2,6,1], [3,7,1], [4,8,1], [5,9,1], [9,10,1], [1,11,1], [2,12,1], [3,13,1], [4,14,1], [5,15,1], [6,16,1], [7,17,1], [8,18,1], [9,19,1], [9,20,1], [10,21,1]] } },
+      { id: 'link', open: true, formula: 'O', at: [0, 0], model: { atoms: [['O',1.86,0.36]],
+        bonds: [] } },
+      { id: 'glucoseRing', name: 'Glucose ring', formula: 'C6H11O5', color: '#f2c14e', at: [0, 0], model: { atoms: [['O',2.85,1.22], ['C',2.85,0.22], ['C',3.72,-0.28], ['C',4.59,0.22], ['C',4.59,1.22], ['C',3.72,1.72], ['O',3.1,-1.07], ['O',4.97,-0.71], ['O',5.58,1.08], ['C',3.1,2.51], ['O',2.36,3.18], ['H',2.6,-0.46], ['H',4.18,-0.83], ['H',5.3,0.35], ['H',4.84,1.9], ['H',4.18,2.27], ['H',2.64,-1.62], ['H',5.22,-1.39], ['H',6.29,0.95], ['H',3.61,3.02], ['H',2.59,2], ['H',1.81,3.64]],
+        bonds: [[0,1,1], [1,2,1], [2,3,1], [3,4,1], [4,5,1], [5,0,1], [2,6,1], [3,7,1], [4,8,1], [5,9,1], [9,10,1], [1,11,1], [2,12,1], [3,13,1], [4,14,1], [5,15,1], [6,16,1], [7,17,1], [8,18,1], [9,19,1], [9,20,1], [10,21,1]] } }
+    ],
+    links: [[0,1,1,0,1], [1,0,2,1,1]] },
+  // salt is a crystal, not a molecule: the smallest cube of it, 4 Na⁺ and 4 Cl⁻ in its corners, no two of a kind side by
+  // side. Its places are ions (sim/blueprints.js `ion`): no bonds, a charge; the lines are the cube's edges (order 0)
+  salt: { kind: 'artifact', chapter: 4, name: 'Salt', formula: 'Na4Cl4', show: 'NaCl', crystal: true, cost: {}, where: 'map', bonus: { seaDrink: true }, bonusText: 'drinks sea water: next to the sea, a lake or a river counts as a waterhole',
+    does: 'Sodium chloride: the salt of the sea and the kitchen. When salt water dries, the salt stays. Sea turtles and crocodiles cry out the salt of the sea water they drink. Salt is not made of molecules: here is the smallest cube of its crystal.',
+    model: { atoms: [['Na',0,0], ['Cl',1.5,0], ['Na',1.5,1.5], ['Cl',0,1.5], ['Cl',0.75,-0.75], ['Na',2.25,-0.75], ['Cl',2.25,0.75], ['Na',0.75,0.75]],
+      bonds: [[0,1,0], [1,2,0], [2,3,0], [3,0,0], [4,5,0], [5,6,0], [6,7,0], [7,4,0], [0,4,0], [1,5,0], [2,6,0], [3,7,0]] } },
+  vitaminD: { kind: 'artifact', chapter: 4, name: 'Vitamin D', formula: 'C27H44O', cost: { C: 27 }, where: 'boss', bonus: { att: 2, def: 2 }, bonusText: '+2 Attack, +2 Defence',
+    does: 'The sun makes it in the skin: its light opens a ring of a molecule like cholesterol. Bones need it. Pet lizards need a UV lamp, and Swedish babies get vitamin D drops because the winter sun is weak.',
+    blocks: [
+      // the A ring and the C–D rings with the tail come ready; the two C that the sunlight opened and the O of the OH by hand
+      { id: 'ringA', name: 'A ring', color: '#a1887f', ready: true, formula: 'C7H9', at: [0, 0], model: { atoms: [['C',0.87,-0.5], ['C',0,-1], ['C',-0.87,-0.5], ['C',-0.87,0.5], ['C',0,1], ['C',0.87,0.5], ['C',1.74,-1], ['H',0,-1.72], ['H',0,-0.28], ['H',-1.49,-0.86], ['H',-0.24,-0.14], ['H',-0.87,1.22], ['H',0,1.72], ['H',0.62,1.36], ['H',2.36,-1.36], ['H',2.1,-0.38]],
+        bonds: [[0,1,1], [1,2,1], [2,3,1], [3,4,1], [4,5,1], [5,0,1], [0,6,2], [1,7,1], [1,8,1], [2,9,1], [2,10,1], [3,11,1], [4,12,1], [4,13,1], [6,14,1], [6,15,1]] } },
+      { id: 'opened', open: true, formula: 'C2H3O', at: [0, 0], model: { atoms: [['C',1.74,1], ['C',2.61,0.5], ['O',-1.74,1], ['H',1.74,1.72], ['H',2.61,-0.22], ['H',-2.36,1.36]],
+        bonds: [[0,1,1], [0,3,1], [1,4,1], [2,5,1]] } },
+      { id: 'ringsCD', name: 'C–D rings and tail', color: '#8d9aa6', ready: true, formula: 'C18H32', at: [0, 0], model: { atoms: [['C',3.48,1], ['C',3.48,0], ['C',4.35,-0.5], ['C',5.21,0], ['C',5.21,1], ['C',4.35,1.5], ['C',3.96,1.07], ['C',4.82,0.07], ['C',4.69,1.09], ['C',4.25,-1.5], ['C',5.32,-0.8], ['C',4.82,-1.67], ['C',6.19,-0.3], ['C',7.06,-0.8], ['C',7.93,-0.3], ['C',8.8,-0.8], ['C',9.67,-0.3], ['C',8.8,-1.8], ['H',2.86,-0.36], ['H',5.84,-0.36], ['H',5.84,0.36], ['H',5.84,1.36], ['H',5.21,1.72], ['H',4.35,2.22], ['H',4.97,1.86], ['H',3.54,1.66], ['H',4.26,1.73], ['H',5.5,0.32], ['H',5.15,1.64], ['H',4.38,1.74], ['H',4.18,-2.22], ['H',3.53,-1.44], ['H',4.96,-1.56], ['H',5.83,-1.31], ['H',4.46,-2.29], ['H',5.44,-2.03], ['H',4.2,-1.31], ['H',6.19,0.42], ['H',6.19,-1.02], ['H',7.06,-1.52], ['H',7.06,-0.08], ['H',7.93,0.42], ['H',7.93,-1.02], ['H',8.8,-0.08], ['H',10.29,0.06], ['H',10.03,-0.92], ['H',9.31,0.33], ['H',8.8,-2.52], ['H',9.52,-1.8], ['H',8.08,-1.8]],
+        bonds: [[0,1,1], [1,2,1], [2,3,1], [3,4,1], [4,5,1], [5,0,1], [1,6,1], [6,8,1], [8,7,1], [7,2,1], [2,9,1], [7,10,1], [10,11,1], [10,12,1], [12,13,1], [13,14,1], [14,15,1], [15,16,1], [15,17,1], [1,18,1], [3,19,1], [3,20,1], [4,21,1], [4,22,1], [5,23,1], [5,24,1], [6,25,1], [6,26,1], [7,27,1], [8,28,1], [8,29,1], [9,30,1], [9,31,1], [9,32,1], [10,33,1], [11,34,1], [11,35,1], [11,36,1], [12,37,1], [12,38,1], [13,39,1], [13,40,1], [14,41,1], [14,42,1], [15,43,1], [16,44,1], [16,45,1], [16,46,1], [17,47,1], [17,48,1], [17,49,1]] } }
+    ],
+    links: [[0,5,1,0,2], [0,3,1,2,1], [1,1,2,0,2]] }
 };

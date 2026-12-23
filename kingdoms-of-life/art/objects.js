@@ -272,6 +272,24 @@ var Art = typeof Art !== 'undefined' ? Art : {};
     ctx.beginPath(); ctx.moveTo(x + s * 0.1, y - s * 0.33); ctx.lineTo(x + s * 0.1, y - s * 0.48); ctx.stroke();
     ctx.fillStyle = '#ffd54f'; ctx.beginPath(); ctx.moveTo(x + s * 0.1, y - s * 0.48); ctx.lineTo(x + s * 0.24, y - s * 0.44); ctx.lineTo(x + s * 0.1, y - s * 0.4); ctx.closePath(); ctx.fill(); ctx.stroke();
   };
+  // session 13c: a waterhole (HMM3's Oasis): a small blue pool with a ring of green plants round it
+  DRAW.waterhole = function (o, ctx, x, y, s) {
+    const lw = Math.max(1, s * 0.035);
+    ctx.fillStyle = '#5f8f3a'; ctx.strokeStyle = OUT; ctx.lineWidth = lw;
+    ctx.beginPath(); ctx.ellipse(x, y + s * 0.08, s * 0.4, s * 0.25, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#3d9bd6';
+    ctx.beginPath(); ctx.ellipse(x, y + s * 0.08, s * 0.28, s * 0.15, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = lw;
+    ctx.beginPath(); ctx.moveTo(x - s * 0.14, y + s * 0.05); ctx.quadraticCurveTo(x - s * 0.05, y, x + s * 0.04, y + s * 0.05); ctx.stroke();
+    // two tufts of reeds
+    ctx.strokeStyle = '#2e6b2a'; ctx.lineWidth = lw * 1.4; ctx.lineCap = 'round';
+    for (const dx of [-0.32, 0.3]) {
+      ctx.beginPath();
+      ctx.moveTo(x + dx * s, y + s * 0.1); ctx.lineTo(x + (dx - 0.05) * s, y - s * 0.2);
+      ctx.moveTo(x + dx * s, y + s * 0.1); ctx.lineTo(x + dx * s, y - s * 0.26);
+      ctx.moveTo(x + dx * s, y + s * 0.1); ctx.lineTo(x + (dx + 0.05) * s, y - s * 0.2); ctx.stroke();
+    }
+  };
   Art.object = function (o, ctx, x, y, s) { const f = DRAW[o.t]; if (f) f(o, ctx, x, y, s); };
 
   // a colony: a reef dome in the kingdom's colour; the capital has a bigger dome and a flag

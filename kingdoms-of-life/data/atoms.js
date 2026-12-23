@@ -25,7 +25,12 @@ const ATOMS = {
   Fe: { name: 'Iron', color: '#b5532f', text: '#ffffff', valence: 2, stored: false,
     fact: 'An iron atom sits in the centre of haem: it holds the oxygen in your blood.' },
   Ca: { name: 'Calcium', color: '#ece6d2', text: '#222222', valence: 2, stored: false,
-    fact: 'Calcium makes bones, teeth and shells hard.' }
+    fact: 'Calcium makes bones, teeth and shells hard.' },
+  // session 13c, chapter 4: the ions of the salt crystal (sim/blueprints.js `ion` places): no bonds, a charge
+  Na: { name: 'Sodium', color: '#8e6fd8', text: '#ffffff', valence: 0, ion: 1, stored: false,
+    fact: 'In salt, sodium is an ion with a + charge, Na⁺. Nerves and muscles need it.' },
+  Cl: { name: 'Chlorine', color: '#5fc46a', text: '#10240f', valence: 0, ion: -1, stored: false,
+    fact: 'In salt, chlorine is an ion with a − charge, Cl⁻. Plus and minus pull at each other: that holds the crystal together.' }
 };
 // the atoms of the stock, in the HUD's order
 const STOCK_ATOMS = ['C', 'N', 'P'];

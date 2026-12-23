@@ -50,7 +50,7 @@ const SEED = +((process.argv[process.argv.indexOf('--seed') + 1]) || 3) || 3;
 const DAYS = 14, REFUSAL_DAYS = 7, DEAD_DAYS = 2, GOAL_DAYS = 35, FIRST_ASM_TAPS = 3;
 
 // the ui files that make the texts and the windows' HTML, over stubs of the DOM and the drawing (no browser)
-const UI_FILES = ['core/settings.js', 'ui/text.js', 'ui/windows.js', 'ui/mentor.js', 'ui/troops.js', 'ui/cards.js', 'ui/colony.js', 'ui/evolution.js',
+const UI_FILES = ['core/settings.js', 'ui/text.js', 'ui/windows.js', 'ui/mentor.js', 'ui/troops.js', 'ui/cards.js', 'ui/colony.js', 'ui/water.js', 'ui/evolution.js',
   'ui/blueprints.js', 'ui/assembly.js', 'ui/atlas.js', 'ui/fossils.js', 'ui/results.js', 'ui/battle.js'];
 function withUi() {
   const ctx = load();

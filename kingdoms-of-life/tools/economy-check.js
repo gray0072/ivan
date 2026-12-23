@@ -37,11 +37,22 @@
 // starts with O₂ at FIRE_RISK_O2 or more early enough for its fire to burn before the end (session 12g: a fire is
 // announced at a week's start and burns at the next one, so O₂ that reaches the risk after the last such week start —
 // Flora with a bog kept all game, day 48 of 50 — brings no fire; it is printed as a line, not a failure).
-// Run: node kingdoms-of-life/tools/economy-check.js [--lime] [--quiet] [--ch1 | --ch2 | --ch3]
+// Session 13c, chapter 4 (spec/chapter4.md › 7.2–7.3, 9.1, › 14 "13c"): each kingdom on Medium plays the capital in the
+// rift (Horsetail Reeds and Lake Mud on day 2, the wax blueprint on day 3, assembled when its C is there; the Gene Vault,
+// Colony Centre 2, the Plant Meadow 2, the Algae Garden 2, the Grove, Colony Centre 3, the Seed Meadow, the Cycad
+// Garden) and, on day 8, founds a settlement on the desert site by a waterhole (siteDes2, west of the rift, far from
+// other water: a desert army set there; its Meadow is set by the day, the same in both runs: level 1, level 2 from
+// day 15, the Cycad Garden from day 29) — twice, with the waterholes and with none on the map. It prints by
+// week the weather, the settlement's Water a day, the Sugar a day its Meadow can make with that Water (and what it made:
+// less when the shared atoms run short, as the check gathers none after day 2), O₂ and the CO₂ bar, and fails
+// when O₂ 18 % comes after day O2_18_BY (14: week 2) or 19 % after day O2_19_BY (28: week 4), when a dry week does not
+// cut the desert's Water, when the waterhole adds no Water, or when O₂ reaches the fire risk (spec › 7.3: no fire weeks).
+// Run: node kingdoms-of-life/tools/economy-check.js [--lime] [--quiet] [--ch1 | --ch2 | --ch3 | --ch4]
 
 const load = require('./sim-load');
 const LIME = process.argv.includes('--lime'), QUIET = process.argv.includes('--quiet');
-const ONLY1 = process.argv.includes('--ch1'), ONLY2 = process.argv.includes('--ch2'), ONLY3 = process.argv.includes('--ch3');
+const ONLY1 = process.argv.includes('--ch1'), ONLY2 = process.argv.includes('--ch2'), ONLY3 = process.argv.includes('--ch3'), ONLY4 = process.argv.includes('--ch4');
+const O2_18_BY = 14, O2_19_BY = 28, CH4_DAYS = 49;
 const O2_23_BY = 22, O2_25_BY = 29, O2_25_LATE = 35, CH3_DAYS = 49;
 const AIR_BY = 7, LAND_BY = 14, CH2_DAYS = 28;
 const DAYS = 42, DNA_BY = 8;
@@ -104,7 +115,7 @@ function play(difficulty) {
   })()`);
 }
 
-if (!ONLY2 && !ONLY3) for (const d of ['easy', 'medium', 'hard']) {
+if (!ONLY2 && !ONLY3 && !ONLY4) for (const d of ['easy', 'medium', 'hard']) {
   const { weeks, firsts } = JSON.parse(play(d));
   console.log('\n== ' + d + (LIME ? ' (Limestone captured on day 2)' : '') + ' — first sugar day ' + (firsts.first_sugar || '-') + ', protein day ' + (firsts.first_protein || '-') + ', DNA day ' + (firsts.first_dna || '-') +
     ' · built: garden day ' + (firsts.garden || '-') + ', protein day ' + (firsts.protein || '-') + ', genes day ' + (firsts.genes || '-'));
@@ -205,7 +216,7 @@ function playCh2(kingdom, difficulty) {
     return JSON.stringify({ weeks, firsts, landMade });
   })()`);
 }
-if (!ONLY1 && !ONLY3) for (const k of ['arthropods', 'sea', 'micro']) {
+if (!ONLY1 && !ONLY3 && !ONLY4) for (const k of ['arthropods', 'sea', 'micro']) {
   const { weeks, firsts, landMade } = JSON.parse(playCh2(k, 'medium'));
   console.log('\n== chapter 2, ' + k + ', medium — first air-breathers day ' + (firsts.air || '-') + ', first land colony day ' + (firsts.land || '-') + (firsts.walk ? ' (walk from day ' + firsts.walk + ')' : '') + (firsts.landBiome ? ' (' + firsts.landBiome + ')' : '') + ', its plants make ' + landMade + ' Sugar a day');
   for (const w of weeks) {
@@ -248,7 +259,7 @@ function playCh3(kingdom, bog) {
   })()`));
 }
 FIRE_RISK_O2 = load().run('FIRE_RISK_O2');
-if (!ONLY1 && !ONLY2) for (const k of CHAPTERS3_KINGDOMS()) {
+if (!ONLY1 && !ONLY2 && !ONLY4) for (const k of CHAPTERS3_KINGDOMS()) {
   const plain = playCh3(k, false), bog = playCh3(k, true);
   console.log('\n== chapter 3, ' + k + ', medium — O₂ 23 % on day ' + (plain.at[23] || '-') + ' / ' + (bog.at[23] || '-') + ' (plants only / with a Peat Bog), 25 % on day ' +
     (plain.at[25] || '-') + ' / ' + (bog.at[25] || '-') + ', 27 % on day ' + (plain.at[27] || '-') + ' / ' + (bog.at[27] || '-') + ', 28 % on day ' + (plain.at[28] || '-') + ' / ' + (bog.at[28] || '-'));
@@ -270,6 +281,66 @@ if (!ONLY1 && !ONLY2) for (const k of CHAPTERS3_KINGDOMS()) {
   if (!bog.at[25] || bog.at[25] > O2_25_BY) { console.log('FAIL chapter 3 ' + k + ': with a Peat Bog O₂ 25 % on day ' + (bog.at[25] || 'never') + ', wanted by day ' + O2_25_BY); failed = true; }
   if (!plain.at[25] || plain.at[25] > O2_25_LATE) { console.log('FAIL chapter 3 ' + k + ': with plants only O₂ 25 % on day ' + (plain.at[25] || 'never') + ', wanted by day ' + O2_25_LATE); failed = true; }
   if (!(bog.o2Bog > 0) || !bog.seam) { console.log('FAIL chapter 3 ' + k + ': the Peat Bog buried nothing or left no Coal Seam'); failed = true; }
+}
+// ── session 13c: chapter 4, the monsoon and the water ──
+const FIRE_RISK_O2_4 = load().run('FIRE_RISK_O2');
+const CH4_PLAN = [['genes', 1], ['centre', 2], ['meadow', 2], ['garden', 2], ['meadow', 3], ['centre', 3], ['garden', 3], ['meadow', 4], ['meadow', 5]];
+function playCh4(kingdom, holes) {
+  const ctx = load();
+  return JSON.parse(ctx.run(`(() => {
+    newGame({ kingdom: '${kingdom}', difficulty: 'medium', chapter: 4, seed: 1, fixedMap: true });
+    if (!${holes}) G.objects = G.objects.filter((o) => o.t !== 'waterhole');
+    const cap = G.colonies[0], weeks = [], at = {};
+    let set = null, wk = { water: [], sugar: [], made: [] };
+    // a desert army for the settlement (a wild creature of 🐾 ☀: the check measures water, not the kingdom's line)
+    const desertUnit = Object.keys(UNITS).find((u) => UNITS[u].chapter === 4 && UNITS[u].kingdom === '${kingdom}' && canLive({ u, v: null, n: 1 }, ['land', 'drought'])) || 'proganochelys';
+    for (let day = 1; day <= ${CH4_DAYS}; day++) {
+      if (day === 2) { objectById('srcReeds').owner = 'player'; objectById('srcMud').owner = 'player'; }
+      if (day === 3 && !G.bp.known.includes('wax')) G.bp.known.push('wax');
+      if (day === 8 && !set) {
+        const s = objectById('siteDes2'), g = guardOf(s);
+        if (g) G.neutrals.splice(G.neutrals.indexOf(g), 1);
+        const l = selLeader(); l.army.push({ u: desertUnit, v: null, n: SETTLE_MIN, hurt: 0 }); l.x = s.x; l.y = s.y;
+        G.stock.sugar += 30;
+        const r = settle(l, [l.army.length - 1]);
+        set = r.ok ? G.colonies.find((c) => !c.capital) : null;
+        if (!set) return JSON.stringify({ fail: 'no settlement: ' + r.why });
+      }
+      for (const id of G.bp.known) { const m = MOLECULES[id]; if (m.kind === 'building' && !G.bp.assembled.includes(id) && !shortOf(m.cost)) assemble(id, asmSolve(id)); }
+      // the settlement's Meadow is set by the day, the same in both runs (Water, not the build order, makes the difference)
+      if (set) set.b.meadow = day < 15 ? 1 : day < 29 ? 2 : (G.bp.assembled.includes('wax') ? 5 : 2);
+      for (const [k, lvl] of ${JSON.stringify(CH4_PLAN)}) { if ((cap.b[k] || 0) >= lvl) continue; const r = canBuild(cap, k); if (r.ok) build(cap, k); if (r.ok || !r.lock) break; }
+      for (const t of [1, 2, 3, 4]) if (cap.b['nest' + t]) { const n = maxHire(cap, t); if (n > 0 && G.stock.sugar > 60) hire(cap, t, Math.min(n, 4), undefined, 'garrison'); }
+      if (set) {
+        const w = colonyWater(set), e = planProcesses(G.stock).list.find((x) => x.col === set && x.key === 'meadow');
+        wk.water.push(w ? w.n : 0); wk.sugar.push(e ? e.cap : 0); wk.made.push(e ? e.made : 0); wk.lvl = set.b.meadow || 0; wk.full = e ? (e.full || e.cap) : 0;
+      }
+      const week = weekOf(G.day), weather = weatherNow();
+      const out = endDay();
+      if (!out) break;
+      for (const p of [18, 19, 20]) if (!at[p] && G.o2 >= p) at[p] = G.day;
+      if ((G.day - 1) % DAYS_PER_WEEK === 0) { weeks.push({ week, weather, o2: G.o2, co2: G.co2, water: wk.water, sugar: wk.sugar, made: wk.made, lvl: wk.lvl, full: wk.full, cap: Object.assign({}, cap.b) }); wk = { water: [], sugar: [], made: [] }; }
+    }
+    return JSON.stringify({ weeks, at, unit: desertUnit, cycad: !!G.bp.assembled.includes('wax') });
+  })()`));
+}
+if (!ONLY1 && !ONLY2 && !ONLY3) for (const k of load().run('CHAPTERS[4].kingdoms.slice()')) {
+  const wet = playCh4(k, true), none = playCh4(k, false);
+  if (wet.fail || none.fail) { console.log('FAIL chapter 4 ' + k + ': ' + (wet.fail || none.fail)); failed = true; continue; }
+  console.log('\n== chapter 4, ' + k + ', medium — O₂ 18 % on day ' + (wet.at[18] || '-') + ', 19 % on day ' + (wet.at[19] || '-') + ', 20 % on day ' + (wet.at[20] || '-') + ' (the desert settlement of ' + wet.unit + '; wax ' + (wet.cycad ? 'assembled' : 'not assembled') + ')');
+  const avg = (a) => (a.length ? (a.reduce((x, y) => x + y, 0) / a.length) : 0);
+  const row = (w) => 'w' + w.week + ' ' + (w.weather === 'wet' ? 'wet' : 'dry') + ' O2 ' + w.o2.toFixed(2) + ' CO2 ×' + w.co2.toFixed(2);
+  const des = (w) => (w.water.length ? 'Water ' + Math.min(...w.water) + '–' + Math.max(...w.water) + ', Sugar ' + avg(w.sugar).toFixed(1) + '/' + w.full + ' a day by Water, made ' + avg(w.made).toFixed(1) + ' (Meadow ' + w.lvl + ')' : '—');
+  if (!QUIET) for (let i = 0; i < wet.weeks.length; i++) console.log('  ' + row(wet.weeks[i]) + ' · with a waterhole: ' + des(wet.weeks[i]) + ' · without: ' + des(none.weeks[i]));
+  if (!wet.at[18] || wet.at[18] > O2_18_BY) { console.log('FAIL chapter 4 ' + k + ': O₂ 18 % on day ' + (wet.at[18] || 'never') + ', wanted by day ' + O2_18_BY); failed = true; }
+  if (!wet.at[19] || wet.at[19] > O2_19_BY) { console.log('FAIL chapter 4 ' + k + ': O₂ 19 % on day ' + (wet.at[19] || 'never') + ', wanted by day ' + O2_19_BY); failed = true; }
+  if (wet.weeks.some((w) => w.o2 >= FIRE_RISK_O2_4)) { console.log('FAIL chapter 4 ' + k + ': O₂ reaches the fire risk ' + FIRE_RISK_O2_4 + ' %'); failed = true; }
+  const wW = wet.weeks.filter((w) => w.water.length && w.weather === 'wet'), wD = wet.weeks.filter((w) => w.water.length && w.weather === 'dry');
+  const nW = none.weeks.filter((w) => w.water.length && w.weather === 'wet'), nD = none.weeks.filter((w) => w.water.length && w.weather === 'dry');
+  const first = (l) => (l.length ? l[0].water[0] : null);
+  console.log('  the desert site: Water ' + first(nW) + ' / ' + first(nD) + ' (wet / dry) far from water, ' + first(wW) + ' / ' + first(wD) + ' with a waterhole');
+  if (!(first(nW) > first(nD))) { console.log('FAIL chapter 4 ' + k + ': a dry week does not cut the desert\'s Water'); failed = true; }
+  if (!(first(wW) > first(nW))) { console.log('FAIL chapter 4 ' + k + ': the waterhole adds no Water'); failed = true; }
 }
 function CHAPTERS3_KINGDOMS() { return load().run('CHAPTERS[3].kingdoms.slice()'); }
 var FIRE_RISK_O2;

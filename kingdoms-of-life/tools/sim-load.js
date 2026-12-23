@@ -23,7 +23,7 @@ const FILES = [
   'core/utils.js', 'core/rng.js', 'core/events.js', 'core/i18n.js', 'core/storage.js',
   'sim/mapgen.js', 'sim/state.js', 'sim/map.js', 'sim/habitat.js', 'sim/army.js', 'sim/path.js', 'sim/realms.js', 'sim/leader.js', 'sim/economy.js',
   'sim/processes.js', 'sim/colony.js', 'sim/blueprints.js', 'sim/hex.js', 'sim/combat.js', 'sim/battleai.js', 'sim/instincts.js',
-  'sim/battle.js', 'sim/traits.js', 'sim/air.js', 'sim/evolution.js', 'sim/settlement.js', 'sim/hunters.js', 'sim/objects.js', 'sim/fossils.js', 'sim/atlas.js', 'sim/chapter.js', 'sim/quests.js', 'sim/save.js', 'sim/cheats.js'
+  'sim/battle.js', 'sim/traits.js', 'sim/air.js', 'sim/water.js', 'sim/evolution.js', 'sim/settlement.js', 'sim/hunters.js', 'sim/objects.js', 'sim/fossils.js', 'sim/atlas.js', 'sim/chapter.js', 'sim/quests.js', 'sim/save.js', 'sim/cheats.js'
 ];
 
 function load() {

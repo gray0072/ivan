@@ -95,11 +95,14 @@ function startWeek() {
       c.avail[t] = (c.avail[t] || 0) + nestGrowth(c, t);
     }
   }
+  // session 13c: the monsoon's new week first (the wadis turn, the Leaders on them move; sim/water.js)
+  const weather = typeof monsoonWeek === 'function' ? monsoonWeek(week) : null;
   const polyps = typeof growDwellings === 'function' ? growDwellings() : 0;
   // session 12b: forest grows round Flora's colonies (sim/traits.js growForest)
   const forest = typeof growForest === 'function' ? growForest() : [];
   const mutation = typeof mutationOfWeek === 'function' ? mutationOfWeek() : null;
   const out = { week, mutation, breath, polyps, forest };
+  if (weather) out.weather = weather;
   // session 12c: a fire week (chapter 3, planet O₂ from FIRE_RISK_O2: sim/air.js)
   const fire = typeof fireWeek === 'function' ? fireWeek() : null;
   if (fire) out.fire = fire;

@@ -41,12 +41,14 @@ const BUILDINGS = {
   // `levelNames` / `levelText`: a level that opens with its own molecule and has its own name (the Meadow's level 3 is the
   // Archaeopteris Grove, opened by the lignin link); `land`: only in a land colony (sim/colony.js isLandColony)
   meadow: { name: 'Plant Meadow', process: 'landPhotosynthesis', settlement: true, freeLevels: true,
-    levels: [{ sugar: 10, C: 40 }, { sugar: 20, C: 90 }, { sugar: 35, C: 160 }, { sugar: 45, C: 200 }], opens: { mol: 'cellulose' },
+    levels: [{ sugar: 10, C: 40 }, { sugar: 20, C: 90 }, { sugar: 35, C: 160 }, { sugar: 45, C: 200 }, { sugar: 40, C: 100 }], opens: { mol: 'cellulose' },
     // (session 12c, chapter 3: level 4, the Seed Meadow, opens with starch — a level whose molecule is not of the
     // chapter's book does not exist there: chapter 2's Meadow still tops at the Grove, sim/colony.js topLevel)
-    levelOpens: { 3: { mol: 'lignin' }, 4: { mol: 'starch' } }, levelNames: { 3: 'Archaeopteris Grove', 4: 'Seed Meadow' },
+    // (session 13c, chapter 4: level 5, the Cycad Garden, opens with wax: a quarter Water a Sugar, the dry colony's Meadow)
+    levelOpens: { 3: { mol: 'lignin' }, 4: { mol: 'starch' }, 5: { mol: 'wax' } }, levelNames: { 3: 'Archaeopteris Grove', 4: 'Seed Meadow', 5: 'Cycad Garden' },
     levelText: { 3: 'The first trees: {n} Sugar a day, 1 Water each, twice the oxygen and +{c} C a day from their litter.',
-      4: 'Seed plants: {n} Sugar a day, half a Water each (seeds do not need wet ground), twice the oxygen, +{c} C a day from their litter.' },
+      4: 'Seed plants: {n} Sugar a day, half a Water each (seeds do not need wet ground), twice the oxygen, +{c} C a day from their litter.',
+      5: 'Cycads with waxy leaves: {n} Sugar a day, a quarter Water each (the wax keeps the water in), twice the oxygen, +{c} C a day from their litter.' },
     text: 'Photosynthesis on land: {n} Sugar a day, 1 Water each. Only where there is light.' },
   // session 12c, chapter 3 (spec/chapter3.md › 7.3, decision 7): the Peat Bog buries carbon from the stock each day
   // (PEAT_C by level) and raises planet O₂ (O2_PER_BURIED a C); only in a colony in the wet Coal Swamp (`biome`); after

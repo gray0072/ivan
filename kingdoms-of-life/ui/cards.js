@@ -77,7 +77,7 @@ const Cards = (() => {
     } else if (obj.t === 'blueprint') {
       const m = MOLECULES[obj.mol];
       title = tr('Blueprint: {name}', { name: Txt.mol(obj.mol) });
-      sub = Txt.formula(m.formula) + ' · ' + sub;
+      sub = Txt.formula(m.show || m.formula) + ' · ' + sub;
       body += line(m.kind === 'building' ? tr('Assemble it to open the {b}.', { b: Txt.building(m.opens) }) : tr('An artifact for the Leader: {bonus}.', { bonus: tr(m.bonusText) }));
       body += line(tr('Assembly costs {atoms}.', { atoms: Txt.atoms(m.cost) }));
       body += line(tr(m.does), 'fact');
@@ -93,6 +93,9 @@ const Cards = (() => {
       const used = obj.used.includes(selLeader().id);
       body += line(used ? tr('Your Leader has already drunk from it.') : tr(T.what, { n: SPRING_BONUS, stat: tr(STAT_NAMES[obj.stat]) }), used ? 'grey' : '');
       if (used) decision = '';
+    } else if (obj.t === 'waterhole') {
+      // session 13c: HMM3's Oasis (ui/water.js)
+      body += WaterUI.waterholeLines(obj, line);
     } else if (obj.t === 'lookout') {
       // session 11b: the Lookout tree, HMM3's Redwood Observatory
       body += line(tr(T.what, { n: LOOKOUT_SIGHT }));
@@ -363,6 +366,7 @@ const Cards = (() => {
       '<span>' + tr('Move') + ' <b>' + Txt.mp(l.mp) + ' / ' + leaderMaxMp(l) + '</b></span>' +
       (sight ? '<span>' + tr('Sight') + ' <b>' + LEADER_SIGHT + '</b><small class="ok"> +' + sight + '</small></span>' : '') +
       '<span>' + tr('Experience') + ' <b>' + l.exp + ' / ' + (LEADER_EXP[l.level] || '—') + '</b></span></div>';
+    html += WaterUI.leaderLine(l);   // session 13c: a drink at a waterhole, its days left
     const sk = Object.keys(l.skills).filter((k) => l.skills[k]);
     if (sk.length) html += line(tr('Skills: {list}.', { list: sk.map((k) => tr(SKILLS[k].name) + ' ' + ['I', 'II', 'III'][l.skills[k] - 1]).join(', ') }));
     // the army as HMM3's slots: split a stack into a free slot, merge two of the same kind, swap (ui/troops.js)

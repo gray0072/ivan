@@ -122,6 +122,12 @@ function findPath(leader, tx, ty, anyRealm) {
       }
       if (run > left + 1e-9 && run <= full + 1e-9) { day++; left = full; }
     }
+    // session 13c: a day never ends on a wadi on the last day of a week whose next week turns it (sim/water.js
+    // wadiTrap): when the day would end there, the step waits for the next day (a new week)
+    else if (typeof wadiTrap === 'function' && wadiTrap(leader.army, x, y, day)) {
+      const nx = k + 1 < tiles.length ? tiles[k + 1] % w : 0, ny = k + 1 < tiles.length ? (tiles[k + 1] - nx) / w : 0;
+      if (k + 1 >= tiles.length || stepCost(leader, nx, ny, nx !== x && ny !== y) > left - cost + 1e-9) { day++; left = full; }
+    }
     left -= cost;
     total += cost;
     steps.push({ x, y, cost, day, today: day === 0 });

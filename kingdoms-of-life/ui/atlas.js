@@ -178,7 +178,7 @@ const AtlasUI = (() => {
     // (session 11f: one date for a find of one time, e.g. Tiktaalik 375, Rhynie 407)
     if (c.era) sub += ' · ' + (c.era[0] === c.era[1] ? tr('{a} million years ago', { a: c.era[0] }) : c.era[1] > 0 ? tr('{a}–{b} million years ago', { a: c.era[0], b: c.era[1] }) : tr('from {a} million years ago to today', { a: c.era[0] }));
     let html = '<div class="cardHead">' + picture(id, 72) + '<div><h2>' + title(id) + '</h2><p class="sub">' + sub + '</p></div></div>';
-    if (c.mol) html += '<p class="formula">' + Txt.formula(MOLECULES[c.mol].formula) + '</p>';
+    if (c.mol) html += '<p class="formula">' + Txt.formula(MOLECULES[c.mol].show || MOLECULES[c.mol].formula) + '</p>';
     html += '<p class="lead">' + esc(tr(c.fact)) + '</p>';
     if (c.more && Settings.get('science') === 'advanced') html += '<p>' + esc(tr(c.more)) + '</p>';
     // in the game

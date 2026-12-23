@@ -160,7 +160,7 @@ const Play = (() => {
     const again = l.plan && l.plan.x === t.x && l.plan.y === t.y;
     if (again) { goTo(t.x, t.y); return; }
     // session 11b: a second tap on a tile the realm refused walks to where the path stops
-    if (realmTap && realmTap.l === l.id && realmTap.x === t.x && realmTap.y === t.y && realmTap.stop && l.plan) { const s = realmTap.stop; goTo(s.x, s.y); Render.block = realmTap.block; return; }
+    if (realmTap && realmTap.l === l.id && realmTap.x === t.x && realmTap.y === t.y && realmTap.stop && l.plan) { const s = realmTap.stop, b = realmTap.block; goTo(s.x, s.y); Render.block = b; return; }   // (goTo clears realmTap)
     planTo(t.x, t.y);
   }
   // plans the selected Leader's path to a tile and says what matters about it (a tap, or a realm refusal's way out
@@ -468,7 +468,7 @@ GameEvents.on('settlementLost', ({ why }) => {
     if (m) { UI.open('molecule', { k: m.dataset.mol }); return; }
     const b = e.target.closest('.chip');
     if (!b) return;
-    const view = { cDay: 'threat', cCat: 'threat', cSurv: 'survival', cQuest: 'quest', cFos: 'fossilMap', cStock: 'stock', cMol: 'stock', cO2: 'air' }[b.id];
+    const view = { cDay: 'threat', cCat: 'threat', cWx: 'monsoon', cSurv: 'survival', cQuest: 'quest', cFos: 'fossilMap', cStock: 'stock', cMol: 'stock', cO2: 'air' }[b.id];
     if (view) UI.open(view);
   });
   $('menuBtn').addEventListener('click', () => UI.open('menu'));

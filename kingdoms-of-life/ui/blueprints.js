@@ -14,7 +14,7 @@ const BlueprintUI = (() => {
   const pic = (id, size) => Cards.pic((c, s) => Art.molecule(id, c, s / 2, s / 2, s - 4), size);
   // what a molecule is for: "Opens the Algae Garden" / "+2 Defence"
   const purpose = (id) => (MOLECULES[id].kind === 'building' ? tr('Opens the {b}', { b: Txt.building(MOLECULES[id].opens) }) : Txt.bonus(id));
-  const title = (id) => '<b>' + Txt.mol(id) + ' <span class="formula">' + Txt.formula(MOLECULES[id].formula) + '</span></b>';
+  const title = (id) => '<b>' + Txt.mol(id) + ' <span class="formula">' + Txt.formula(MOLECULES[id].show || MOLECULES[id].formula) + '</span></b>';
   function goBtn(go, back) {
     return go ? '<button class="btn small go" data-act="go" data-go="' + esc(JSON.stringify(go)) + '">' + ColonyUI.goLabel(go) + '</button>' : '';
   }

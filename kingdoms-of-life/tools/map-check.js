@@ -329,12 +329,17 @@ function checkLayout(m, chapter, tag, lay, { biome, pass, cheb, warn }) {
   // session 12a: the realms again after pulse 1 of a chapter with several pulses (chapter 3: the Coal Swamp dries, so
   // it is land; a dead biome stays in its realm, `deadPassable`); the capital's harbour is both realms at every stage
   const P = chapter.cat.pulses || [];
-  const stageConds = (k) => (b) => { let c = D.BIOMES[b].cond; for (const p of P.slice(0, k)) if (b in p.changes) c = p.changes[b] || c; return c; };
-  for (const [stage, condOf] of (realms.length ? [[0, stageConds(0)]].concat(P.length > 1 ? [[1, stageConds(1)]] : []) : [])) {
+  // session 13c: in a chapter with a monsoon (chapter 4) every stage twice, in a wet and a dry week: a biome with
+  // `byWeek` (the wadi) has the week's conditions — no army may be cut off by the weather
+  const stageConds = (k, w) => (b) => { if (w && D.BIOMES[b].byWeek) return D.BIOMES[b].byWeek[w]; let c = D.BIOMES[b].cond; for (const p of P.slice(0, k)) if (b in p.changes) c = p.changes[b] || c; return c; };
+  const weathers = chapter.monsoon ? ['wet', 'dry'] : [null];
+  const stages = [];
+  if (realms.length) for (const k of (P.length > 1 ? [0, 1] : [0])) for (const w of weathers) stages.push([k, stageConds(k, w), w]);
+  for (const [stage, condOf, weather] of stages) {
     const realmOf = (b) => condOf(b).filter((c) => D.CONDITIONS[c].realm);
     const harbour = (x, y) => !!m.capital.harbour && x === m.capital.x && y === m.capital.y;
     const inRealm = (x, y, r) => pass(x, y) && (harbour(x, y) || realmOf(biome(x, y)).length === 0 || realmOf(biome(x, y)).includes(r));
-    const sTag = stage ? ' after pulse ' + stage : '';
+    const sTag = (stage ? ' after pulse ' + stage : '') + (weather ? ' in a ' + weather + ' week' : '');
     const narrow = (x, y) => pass(x, y) && D.BIOMES[biome(x, y)].noSite;
     for (const [what, list] of [['object', objects], ['neutral', neutrals], ['capital', [Object.assign({ id: 'the capital' }, m.capital)]]]) {
       for (const o of list) if (narrow(o.x, o.y)) err(tag + ': ' + what + ' ' + o.id + ' stands on the ' + biome(o.x, o.y) + ' at ' + o.x + ',' + o.y + ' (it would close the road)');
@@ -360,7 +365,7 @@ function checkLayout(m, chapter, tag, lay, { biome, pass, cheb, warn }) {
       if (miss.length) err(tag + sTag + ': the realm ' + r + ' is not one area: ' + miss.length + ' of its ' + total + ' tiles cannot be reached from the capital (' + miss.slice(0, 6).join(' ') + ')');
       if (!quiet && warn) console.log(tag + sTag + ': realm ' + r + ' — ' + total + ' tiles, one area from the capital');
     }
-    if (stage) continue;   // the guards at the start (those of a dried swamp die at pulse 1: session 12e)
+    if (stage || weather === 'dry') continue;   // the guards at the start, in week 1 (wet) — the guards at the start (those of a dried swamp die at pulse 1: session 12e)
     // every guard can be fought by the realm of what it guards
     for (const n of neutrals) {
       const o = n.guards && byId[n.guards], rs = o ? realmOf(biome(o.x, o.y)) : [];

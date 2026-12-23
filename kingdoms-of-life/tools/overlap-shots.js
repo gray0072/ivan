@@ -48,6 +48,8 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // land-asm-lig, land-asm-ozone, land-air, land-humus (chapter 2)
 // session 12a screens: earth-ch3, ch3-start, ch3-map, ch3-swamp (chapter 3's frame)
 // session 13a screens: earth-ch4, ch4-start, ch4-start-bottom, ch4-map, ch4-rift, ch4-desert (chapter 4's frame)
+// session 13c screens: w13-hud, w13-cal, w13-cal-bottom, w13-waterhole, w13-leader, w13-week, w13-dry, w13-meadow,
+// w13-asm-salt, w13-asm-treh (chapter 4's water)
 // session 12b screens: b12-start, b12-rooted, b12-nest, b12-standoff, b12-result (Flora)
 // session 13b screens: b13-start, b13-map, b13-bask, b13-unit, b13-boom, b13-nest (the Reptiles)
 // session 12c screens: ch3-asm-coal, ch3-asm-pinene, ch3-bog, ch3-bog-bottom, ch3-bog-paused, ch3-air, ch3-air-bottom,
@@ -379,6 +381,36 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await snap('ch4-rift');
       await ev(`(() => { UI.closeAll(); UI.open('biome', { x: 20, y: 10 }); return true; })()`);
       await snap('ch4-desert');
+      // session 13c: the monsoon — the HUD chip on a wet week with the wadi a river, the calendar (and its bottom), a
+      // waterhole's card, the Leader card after a drink, the week's pop-up of the first dry week, the wadi dry, a desert
+      // settlement's Meadow with this and next week's Water, the salt crystal in Advanced (its + and − corners, a wrong
+      // charge refused), trehalose half filled
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); Play.newGame('arthropods', 'medium', 4); UI.closeAll(); UI.clearToasts(); Cheats.revealMap(); G.stats.battles = 1;
+        const w = objectById('wh1'); Camera.zoom = 1; Camera.centerOn(w.x + 2, w.y, true); Render.reset(); HUD.update(); return true; })()`);
+      await snap('w13-hud', 600);
+      await ev(`(() => { UI.open('monsoon'); return true; })()`);
+      await snap('w13-cal');
+      await scroll(4000); await snap('w13-cal-bottom');
+      await ev(`(() => { UI.closeAll(); UI.open('object', { obj: objectById('wh1') }); return true; })()`);
+      await snap('w13-waterhole');
+      await ev(`(() => { UI.closeAll(); const l = selLeader(), w = objectById('wh1'); l.x = w.x; l.y = w.y; drink(l, 'hole'); UI.open('leader', { l }); return true; })()`);
+      await snap('w13-leader');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); Cheats.nextWeek(); HUD.update(); Render.reset(); return true; })()`);
+      await snap('w13-week', 600);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); return true; })()`);
+      await snap('w13-dry', 500);
+      await ev(`(() => { UI.closeAll(); const s = objectById('siteDes2'), g = guardOf(s); if (g) G.neutrals.splice(G.neutrals.indexOf(g), 1);
+        const l = selLeader(); l.army.push(makeStack('triassaraneus', SETTLE_MIN)); l.x = s.x; l.y = s.y; G.stock.sugar += 40; settle(l, [l.army.length - 1]);
+        const c = G.colonies.find((x) => !x.capital); c.b.meadow = 2; UI.clearToasts(); UI.open('colony', { col: c, card: 'meadow' }); return true; })()`);
+      await snap('w13-meadow');
+      await ev(`(() => { UI.closeAll(); Settings.set('science', 'advanced'); G.bp.known.push('salt', 'trehalose'); G.stock.C = 300;
+        UI.open('blueprint', { mol: 'salt' }); const L = bpLayout('salt'); const p = L.slots.map(() => null); Assembly.set('salt', p);
+        L.slots.forEach((s, i) => { if (i < 3) Assembly.put(i, s.piece); }); const bad = L.slots.findIndex((s, i) => i >= 3 && s.piece === 'Cl'); Assembly.put(bad, 'Na'); UI.refresh(); return true; })()`);
+      await snap('w13-asm-salt');
+      await ev(`(() => { Settings.set('science', 'basic'); UI.open('blueprint', { mol: 'trehalose' }); const L = bpLayout('trehalose'); const p = asmSolve('trehalose');
+        L.slots.forEach((s, i) => { if (s.kind !== 'block') p[i] = null; }); Assembly.set('trehalose', p); UI.refresh(); return true; })()`);
+      await snap('w13-asm-treh');
+      await ev(`(() => { UI.closeAll(); Settings.set('science', 'basic'); return true; })()`);
       await ev(`(() => { UI.closeAll(); Progress.put({ v: 1, chapters: { 1: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['glucose', 'chitin'] },
         2: { best: { medium: 3 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['water', 'cellulose', 'chlorophyll'], survivor: { u: 'ichthyostega', biome: 'forest' } } }, atlas: {} }); UI.open('earth'); return true; })()`);
       // session 12b: Flora — the start card with four kingdoms and Flora's trait line, a rooted tree's turn in battle, the

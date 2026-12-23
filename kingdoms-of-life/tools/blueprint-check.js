@@ -30,7 +30,7 @@ const out = ctx.run(`(() => {
   const err = (s) => { if (errors.length < 40) errors.push(s); };
   const ru = (r) => { if (!r.why || !TEXT_RU[r.why]) err('no Russian text for the refusal: ' + JSON.stringify(r.why)); };
   const same = (a, b) => { const k = new Set([...Object.keys(a), ...Object.keys(b)]); for (const x of k) if ((a[x] || 0) !== (b[x] || 0)) return false; return true; };
-  let tried = 0;
+  let tried = 0, joinsSeen = '';
 
   newGame({ kingdom: 'arthropods', difficulty: 'medium', seed: 1 });
   for (const id in MOLECULES) {
@@ -53,6 +53,13 @@ const out = ctx.run(`(() => {
             if (fit.length !== 1) err(id + ': ' + fit.length + ' atoms make ' + s.bonds + ' bonds');
             placed[i] = p.piece;
           });
+          continue;
+        }
+        // session 13c: an ion (salt's Na⁺ and Cl⁻): in the Advanced mode the player reads each corner's charge
+        if (mode === 'advanced' && p.kind === 'ion') {
+          if (f.ok) err(id + ' advanced: a second tap on ' + p.piece + ' fills its places');
+          ru(f);
+          L.slots.forEach((s, i) => { if (s.kind === 'ion' && ATOMS[s.piece].ion === ATOMS[p.piece].ion) placed[i] = p.piece; });
           continue;
         }
         if (!f.ok) { err(id + ' ' + mode + ': a second tap on ' + p.piece + ' is refused: ' + f.why); continue; }
@@ -127,6 +134,10 @@ const out = ctx.run(`(() => {
             L.slots.forEach((s, i) => { if (s.kind === 'atom' && placed[i] === null && L.pieces.filter((q) => q.kind === 'atom' && fits(q.piece, s)).length === 1 && fits(p.piece, s)) placed[i] = p.piece; });
             continue;
           }
+          if (mode === 'advanced' && p.kind === 'ion') {
+            L.slots.forEach((s, i) => { if (s.kind === 'ion' && placed[i] === null && ATOMS[s.piece].ion === ATOMS[p.piece].ion) placed[i] = p.piece; });
+            continue;
+          }
           const f = asmFill(id, placed, p.piece, mode);
           if (!f.ok) { err(K + ': "all" on ' + p.piece + ' is refused'); continue; }
           if (f.slots.length !== left) err(K + ': "all" on ' + p.piece + ' fills ' + f.slots.length + ', ' + left + ' are left');
@@ -136,6 +147,30 @@ const out = ctx.run(`(() => {
         if (!asmState(id, placed, mode).done) err(K + ': not finished from the ready part');
       }
     }
+  }
+  // session 13c: starch, cellulose and trehalose are all glucose + glucose; they are told apart by where the O joins
+  // the rings (its bonds, not the formula): starch C1–O–C4, trehalose C1–O–C1. A ring's carbons are counted round from
+  // the ring O (C1 is the carbon next to it that holds no CH₂OH)
+  {
+    const joins = (id) => {
+      const m = MOLECULES[id], li = m.blocks.findIndex((b) => b.open && b.model.atoms.length === 1 && b.model.atoms[0][0] === 'O');
+      return m.links.filter((k) => k[0] === li || k[2] === li).map((k) => {
+        const [bi, ai] = k[0] === li ? [k[2], k[3]] : [k[0], k[1]], A = m.blocks[bi].model;
+        const nb = (i) => A.bonds.filter((b) => b[0] === i || b[1] === i).map((b) => (b[0] === i ? b[1] : b[0]));
+        const ringO = A.atoms.findIndex((a, i) => a[0] === 'O' && nb(i).filter((j) => A.atoms[j][0] === 'C').length === 2);
+        // walk the ring from the O: C1 is the neighbour of the ring O whose other carbons are only ring carbons
+        const cs = nb(ringO).filter((j) => A.atoms[j][0] === 'C');
+        const c1 = cs.find((c) => nb(c).filter((j) => A.atoms[j][0] === 'C').length === 1);
+        let prev = ringO, cur = c1, n = 1;
+        while (cur !== ai && n < 7) { const nx = nb(cur).find((j) => j !== prev && A.atoms[j][0] === 'C' && nb(j).some((q) => q !== cur && A.atoms[q][0] !== 'H')); prev = cur; cur = nx; n++; }
+        return 'C' + n;
+      }).sort().join('-O-');
+    };
+    const s = joins('starch'), t = joins('trehalose');
+    if (s !== 'C1-O-C4') err('starch: its rings join ' + s + ', not C1-O-C4');
+    if (t !== 'C1-O-C1') err('trehalose: its rings join ' + t + ', not C1-O-C1');
+    if (s === t) err('starch and trehalose join their rings the same way');
+    joinsSeen = 'starch ' + s + ', trehalose ' + t;
   }
   // day 1: the first glucose in the Basic mode is short
   {
@@ -226,7 +261,10 @@ const out = ctx.run(`(() => {
   // the molecules are kept: none lost, none made from nothing
   for (const id of arts) if (artifactCount(id) !== 1) err(id + ': ' + artifactCount(id) + ' in the kingdom, assembled once');
 
-  return { errors, tried, mols: Object.keys(MOLECULES).length };
+  // session 13c: every blueprint of chapter 4 has at most ASM_MAX_SLOTS_CH2 places, the salt's are ions
+  const ch4 = Object.keys(MOLECULES).filter((id) => MOLECULES[id].chapter === 4).map((id) => id + ' ' + asmSlotCount(id));
+  if (!bpLayout('salt').slots.every((s) => s.kind === 'ion')) err('salt: its places are not all ions');
+  return { errors, tried, mols: Object.keys(MOLECULES).length, joinsSeen, ch4 };
 })()`);
 
 if (out.errors.length) {

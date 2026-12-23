@@ -34,8 +34,10 @@ function formulaAtoms(f) {
   return out;
 }
 // the order pieces are listed in the tray: blocks first, then the atoms
-const ASM_ATOM_ORDER = ['C', 'N', 'O', 'P', 'S', 'Ca', 'Mg', 'Fe', 'H'];
-function pieceKind(piece) { return ATOMS[piece] ? (piece === 'H' ? 'h' : 'atom') : 'block'; }
+const ASM_ATOM_ORDER = ['C', 'N', 'O', 'P', 'S', 'Ca', 'Mg', 'Fe', 'Na', 'Cl', 'H'];
+// session 13c: an ion (Na⁺, Cl⁻ of the salt crystal: data/atoms.js `ion`) is its own kind of piece and place — no
+// bonds, a charge; the Advanced mode shows the charge of the place (+ or −) and an ion fits the place of its charge
+function pieceKind(piece) { return ATOMS[piece] ? (piece === 'H' ? 'h' : ATOMS[piece].ion ? 'ion' : 'atom') : 'block'; }
 
 // ── the layout of the assembly screen ──
 
@@ -63,7 +65,7 @@ function bpLayout(id) {
         // session 11c: an atom with a charge (ozone's O⁺ / O⁻) needs its valence: its bonds less the charge; a metal in
         // the centre of a ring (Mg, Fe) has a bigger place
         const ch = b.model.atoms[i][3] || 0;
-        slots.push({ kind: el === 'H' ? 'h' : 'atom', piece: el, x: x + ax, y: y + ay, r: el === 'H' ? 0.24 : ASM_BIG_ATOMS.includes(el) ? 0.6 : asmLarge(id, el) ? 0.48 : 0.36, big: asmBig(id, el), bonds: deg[bi][i] - ch, charge: ch, part: bi, atoms: { [el]: 1 } });
+        slots.push({ kind: pieceKind(el), piece: el, x: x + ax, y: y + ay, r: el === 'H' ? 0.24 : ASM_BIG_ATOMS.includes(el) ? 0.6 : asmLarge(id, el) ? 0.48 : 0.36, big: asmBig(id, el), bonds: deg[bi][i] - ch, charge: ch, part: bi, atoms: { [el]: 1 } });
       });
       b.model.bonds.forEach(([i, j, o]) => lines.push({ a: map[i].slot, b: map[j].slot, order: o, x1: map[i].x, y1: map[i].y, x2: map[j].x, y2: map[j].y }));
     } else {
@@ -207,6 +209,10 @@ function placeCheck(id, i, piece, mode) {
     if (piece === s.piece) return { ok: true };
     return refuse('This place is shaped for the {block}.', { block: s.name });
   }
+  if (s.kind === 'ion') {
+    if (mode === 'advanced') return ATOMS[piece].ion === ATOMS[s.piece].ion ? { ok: true } : refuse(ATOMS[s.piece].ion > 0 ? 'This corner is for a + ion: {got} is −.' : 'This corner is for a − ion: {got} is +.', { got: piece });
+    return piece === s.piece ? { ok: true } : refuse('This corner is for {atom}, not {got}: no two of a kind side by side.', { atom: s.piece, got: piece });
+  }
   if (mode === 'advanced') {
     // (session 12c: a big place takes a big atom, a small place a small one — S and Ca beside O in chapter 3)
     if (ATOMS[piece].valence === s.bonds && asmBig(id, piece) !== !!s.big) return refuse(s.big ? 'This place is for a big atom: {got} is small.' : 'This place is for a small atom: {got} is big.', { got: piece });
@@ -236,6 +242,9 @@ function asmState(id, placed, mode) {
 // place of its colour; Advanced: the hydrogens and whole blocks only — an atom is placed by its bonds, one by one.
 function asmFill(id, placed, piece, mode) {
   const L = bpLayout(id);
+  if (mode === 'advanced' && pieceKind(piece) === 'ion') {
+    return refuse('In the Advanced mode find each corner by its charge: {atom} is {sign}.', { atom: piece, sign: ATOMS[piece].ion > 0 ? '+' : '−' });
+  }
   if (mode === 'advanced' && pieceKind(piece) === 'atom') {
     return refuse('In the Advanced mode find each place by its bonds: {atom} makes {v}.', { atom: piece, v: ATOMS[piece].valence });
   }
@@ -376,11 +385,13 @@ function leaderBonus(l, stat) {
   return sum;
 }
 // the bonuses that are a word or a flag, not a number
-const BONUS_FLAGS = ['body', 'firstRoundAcid', 'tolerate'];
+const BONUS_FLAGS = ['body', 'firstRoundAcid', 'tolerate', 'seaDrink'];
 // session 11c: the conditions a Leader's molecules let its army ignore (haem: ◌, urea: ☀) → [condition]
 function leaderTolerates(l) {
   const out = [];
   for (const id of (l && l.mol) || []) { const t = MOLECULES[id] && MOLECULES[id].bonus.tolerate; if (t && !out.includes(t)) out.push(t); }
+  // session 13c: a drink at a waterhole forgives ☀ for its days (sim/water.js)
+  if (typeof drinkLeft === 'function' && G && drinkLeft(l) > 0 && !out.includes('drought')) out.push('drought');
   return out;
 }
 // a Leader's stat with the bonus of its molecules: leaderStat(l, 'att') → l.att + chitin, creatine, ATP …

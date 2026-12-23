@@ -10,9 +10,9 @@
 // `legend`: V Rift Valley (C: the capital's tile), L Lake Basin, A Red Desert, U Conifer Upland, P Polar Forest,
 // T Tethys Sea, B Boreal Sea, D Panthalassa Deep, ~ the River, = a ford, : a wadi, # rocks.
 // The rift has no realm condition, so both realms of the start army stand on the capital's tile (no `harbour`). Until
-// session 13c a wadi is dry desert all chapter (data/biomes.js `byWeek` is its monsoon data); things of later sessions
-// stay off a dealt map until their data exists (sim/state.js newGame): the blueprints of wax, salt and trehalose (13c;
-// their guards stand), the waterholes (`waterhole`, 13c) and the volcanic fissure (`fissure`, 13d/13e).
+// session 13c a wadi is dry desert all chapter; since then it is a river in a wet week and desert in a dry one (the
+// monsoon, sim/water.js). Things of later sessions stay off a dealt map until their data exists (sim/state.js
+// newGame): the volcanic fissure (`fissure`, 13d/13e).
 // `shuffle` and `bedSlots` (sim/mapgen.js, from the first build): a group keeps one kind and one guard tier
 // (tools/map-check.js names chapter 4's tiers); the capital, the biomes, the river, the fords, the wadis, the ridge, the
 // Lair, the Lake Basin's things and the hunters' spawns never move. The waterholes by the two desert sites stay; the
@@ -88,11 +88,11 @@ const MAP_CH4 = {
     { id: 'siteDeep1', t: 'site', x: 3, y: 5 },
     { id: 'siteDeep2', t: 'site', x: 3, y: 16 },
     { id: 'lair', t: 'lair', x: 30, y: 13 },
-    // the waterholes of the desert (session 13c: near water for colonies, a drink for armies), each desert site with one
-    // within 3 tiles
+    // the waterholes of the desert (session 13c: near water for colonies — within WATER_NEAR_R, 2 tiles, of each desert
+    // site —, a drink for armies; HMM3's Oasis)
     { id: 'wh1', t: 'waterhole', x: 20, y: 12 },
     { id: 'wh2', t: 'waterhole', x: 27, y: 15 },
-    { id: 'wh3', t: 'waterhole', x: 8, y: 14 },
+    { id: 'wh3', t: 'waterhole', x: 6, y: 12 },   // session 13c: 6,12 (not 8,14): within WATER_NEAR_R of siteDes2
     { id: 'wh4', t: 'waterhole', x: 29, y: 8 },
     { id: 'wh5', t: 'waterhole', x: 18, y: 22 },
     // fossils (their atlas cards come in session 13f): Lystrosaurus of Antarctica, a petrified log, the Morganucodon

@@ -866,3 +866,23 @@ body.catShowOn #hud, body.catShowOn #tools, body.catShowOn #toast, body.catShowO
 .eraBed { display: inline-flex; align-items: center; }/* session 12c: the ways out of a fire week (ui/air.js) */
 .ways { margin: 4px 0 6px 18px; padding: 0; }
 .ways li { margin: 2px 0; }
+
+/* session 13c: the monsoon — the HUD chip, the calendar, the colony card's next-week Water (ui/water.js) */
+.chip.wx { gap: 5px; min-width: 40px; justify-content: center; }
+.chip.wx .wxTxt { display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1.1; }
+.chip.wx b { font-size: 14px; }
+.chip.wx small { font-size: 11px; white-space: nowrap; }
+.chip.wx.wet { border-color: #5dadec; }
+.chip.wx.dry { border-color: #ffac33; }
+#hud.tight .chip.wx small { display: none; }
+#hud.tighter .chip.wx .wxTxt { display: none; }   /* the weather by its icon alone; the calendar says the rest */
+.wxCal { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.wxDay { display: inline-flex; flex-direction: column; align-items: center; min-width: 52px; padding: 4px 4px 2px; border-radius: 8px; border: 2px solid transparent; background: rgba(255,255,255,0.06); position: relative; }
+.wxDay small { font-size: 11px; color: #a9bccd; white-space: nowrap; }
+.wxDay .ico { font-size: 20px; }
+.wxDay.wet { background: rgba(93,173,236,0.18); }
+.wxDay.dry { background: rgba(255,172,51,0.16); }
+.wxDay.now { border-color: #ffd54a; }
+.wxDay.past { opacity: 0.5; }
+.wxDay .wxPulse { position: absolute; bottom: -2px; right: -4px; font-size: 14px; }
+.tStock .st small.down { color: #ff8a80; margin-left: 2px; } .tStock .st small.up { color: #8ee69f; margin-left: 2px; }

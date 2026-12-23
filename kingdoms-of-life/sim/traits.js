@@ -66,6 +66,8 @@ function forestable(x, y) {
   if (!inMap(x, y) || !passable(x, y) || colonyAt(x, y)) return false;
   const b = biomeAt(x, y);
   if (b === 'river' || b === 'ford') return false;
+  // session 13c: on the desert (no rain in a dry week) forest grows only in a wet week (sim/water.js)
+  if (BIOMES[b].rain && !BIOMES[b].rain.dry && typeof weatherNow === 'function' && weatherNow() === 'dry') return false;
   const cond = condAt(x, y);
   return !!cond && !cond.includes('water');
 }

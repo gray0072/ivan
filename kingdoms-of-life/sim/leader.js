@@ -33,6 +33,8 @@ function moveStep(leader) {
   let res = null;
   const obj = objectAt(s.x, s.y);
   if (obj) { res = visit(leader, obj); if (res.stop) stop = true; }
+  // session 13c: salt's `seaDrink` — a step next to the water is a drink (sim/water.js)
+  if (!res && typeof trySeaDrink === 'function') { const d = trySeaDrink(leader); if (d) res = { stop: false, kind: 'seaDrink', days: d.days }; }
   if (zoneAt(leader.x, leader.y)) stop = true;
   // something new came into view that matters for this walk (session 9a: not every far object — a child walking 4
   // tiles stopped 3 times): an active hunter anywhere in sight, a neutral whose zone touches the rest of the path (or
@@ -119,6 +121,10 @@ function visit(leader, obj) {
     // session 11b: the Lookout tree — the Leader climbs it and sees LOOKOUT_SIGHT tiles around (every visit)
     const fresh = reveal(obj.x, obj.y, LOOKOUT_SIGHT);
     res = { stop: true, kind: 'lookout', n: fresh.length };
+  } else if (obj.t === 'waterhole') {
+    // session 13c: a drink (sim/water.js) — no ☀ penalty for WATERHOLE_DAYS days, once per Leader per week
+    const d = drink(leader, 'waterhole');
+    res = d ? { stop: true, kind: 'waterhole', days: d.days } : { stop: true, kind: 'waterhole', again: true, left: drinkLeft(leader) };
   } else if (obj.t === 'site') {
     // a free settlement site: the walk ends here when it was the target; the screen offers to found a settlement
     if (!colonyAt(obj.x, obj.y)) res = { stop: false, kind: 'site' };

@@ -73,23 +73,32 @@ function colonyById(id) { return G.colonies.find((c) => c.id === id) || null; }
 // ── session 11c: Water on land ──
 // a land colony: its tile has the 🐾 Land condition (chapter 2's First Forest and Dry Upland)
 function isLandColony(col) { return (condAt(col.x, col.y) || []).includes('land'); }
-// a water tile within WATER_NEAR_R of (x, y): a tile of the 💧 Water realm, or a ford
-function waterNear(x, y) {
+// a water tile within WATER_NEAR_R of (x, y): a tile of the 💧 Water realm, or a ford; session 13c: the rift's lakes
+// (`nearWater`), a waterhole, a wadi in a wet week — `week` (default this one) for the colony card's next week
+function waterNear(x, y, week) {
+  if (typeof waterholeNear === 'function' && waterholeNear(x, y)) return true;
   for (let dy = -WATER_NEAR_R; dy <= WATER_NEAR_R; dy++) for (let dx = -WATER_NEAR_R; dx <= WATER_NEAR_R; dx++) {
     const tx = x + dx, ty = y + dy;
     if (tx < 0 || ty < 0 || tx >= G.map.w || ty >= G.map.h) continue;
     const b = biomeAt(tx, ty);
-    if (b === 'ford' || (condAt(tx, ty) || []).includes('water')) return true;
+    if (b === 'ford' || BIOMES[b].nearWater) return true;
+    const wk = week && typeof weekCond === 'function' ? weekCond(b, week) : null;
+    if ((wk || condAt(tx, ty) || []).includes('water')) return true;
   }
   return false;
 }
 // the Water a day of a colony → null where water is free (the sea, the coast: not a land colony), else
-// { n, biome, near, roots } (its parts, for the cards)
-function colonyWater(col) {
+// { n, biome, near, roots } (its parts, for the cards). Session 13c: `week` (default this one) — the biome's rain of
+// that week (sim/water.js biomeRain: the monsoon), the wadis of that week; `fungus` the root-web fungus in the
+// garrison (`waterRoots`); `weather` the week's 'wet' | 'dry' (null without a monsoon)
+function colonyWater(col, week) {
   if (!isLandColony(col)) return null;
-  const biome = BIOMES[biomeAt(col.x, col.y)].water || 0, near = waterNear(col.x, col.y) ? WATER_NEAR : 0;
+  const wk = week || weekOf(G.day), b = biomeAt(col.x, col.y);
+  const biome = typeof biomeRain === 'function' ? biomeRain(b, wk) : (BIOMES[b].water || 0);
+  const near = waterNear(col.x, col.y, wk) ? WATER_NEAR : 0;
   const roots = col.b.roots ? ROOTS_WATER[col.b.roots - 1] : 0;
-  return { n: biome + near + roots, biome, near, roots };
+  const fungus = typeof waterRootsOf === 'function' ? waterRootsOf(col) : 0;
+  return { n: biome + near + roots + fungus, biome, near, roots, fungus, weather: typeof weatherOf === 'function' ? weatherOf(wk) : null };
 }
 // a building's name at a level (the Meadow's level 3 is the Archaeopteris Grove) — an English key for tr()
 function buildingName(key, lvl) { const B = BUILDINGS[key]; return (B.levelNames && B.levelNames[lvl]) || B.name; }

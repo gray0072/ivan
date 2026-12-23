@@ -52,7 +52,8 @@ function countModel(model) {
   for (const a of model.atoms) out[a[0]] = (out[a[0]] || 0) + 1;
   model.bonds.forEach(([i, j, o], k) => {
     if (!model.atoms[i] || !model.atoms[j] || i === j) err('bond ' + k + ' joins ' + i + '–' + j + ': not two atoms of the model');
-    if (![1, 2, 3].includes(o)) err('bond ' + k + ' has order ' + o);
+    // (session 13c: order 0 is an edge of a crystal between two ions, salt's cube: no bond)
+    if (![1, 2, 3].includes(o) && !(o === 0 && D.ATOMS[model.atoms[i][0]].ion && D.ATOMS[model.atoms[j][0]].ion)) err('bond ' + k + ' has order ' + o);
   });
   return out;
 }
@@ -97,6 +98,8 @@ for (const [id, m] of Object.entries(D.MOLECULES)) {
   }
   for (const [a, i] of m.ext || []) { if (!parts[a] || !parts[a].model.atoms[i]) err(id + ': free bond ' + [a, i] + ' names no atom'); else deg[a][i] += 1; }
   parts.forEach((b, bi) => b.model.atoms.forEach(([el, , , ch], i) => {
+    // (session 13c: an ion of the salt crystal has no bonds: its lines are the cube's edges, order 0)
+    if (D.ATOMS[el].ion) { if (deg[bi][i]) err(id + ': ion ' + i + ' ' + el + ' has bonds'); return; }
     if (deg[bi][i] - (ch || 0) !== D.ATOMS[el].valence) err(id + (m.blocks ? ' block ' + b.id : '') + ': atom ' + i + ' ' + el + ' has ' + deg[bi][i] + ' bonds, its valence is ' + D.ATOMS[el].valence);
   }));
   // more than one block needs links that join them all

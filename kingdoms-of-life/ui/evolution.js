@@ -162,6 +162,9 @@ const EvoUI = (() => {
     const m = out.mutation;
     const acts = {};
     let btns = '';
+    // session 13c: the weather of the monsoon first (ui/water.js): the week, the colonies whose Water drops
+    const wx = typeof WaterUI !== 'undefined' ? WaterUI.weekHtml(out) : null;
+    if (wx) { html += wx.html; btns += wx.btns; Object.assign(acts, wx.acts); }
     // session 12c: a fire week first — what burnt, what will burn and the ways out (ui/air.js)
     if (out.fire && typeof AirUI !== 'undefined') { const fw = AirUI.fireHtml(out.fire, acts); html += fw.html; btns += fw.btns; }
     if (m) {

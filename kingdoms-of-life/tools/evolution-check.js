@@ -509,6 +509,78 @@ function TIDE() { return run('TIDE_BONUS'); }
   say(`session 12d: flyers over the river and the gorge, the Meganeura hunter, the harbour, the Town Hall and the town's hiring, the dwellings of other kingdoms — ${res.length} checks`);
 }
 
+// ── session 13c (spec/chapter4.md › 9.1–9.2): the monsoon and the waterholes — a desert crossing with a drink, a
+// Leader on a wadi at the week's change, the path rule, salt's sea drink, the root-web fungus ──
+{
+  const res = run(`(() => {
+    const out = [];
+    const t = (name, a, b) => out.push([name, JSON.stringify(a), JSON.stringify(b)]);
+    newGame({ kingdom: 'arthropods', difficulty: 'medium', chapter: 4, seed: 5, fixedMap: true });
+    G.map.seen.fill(1);
+    G.neutrals = G.neutrals.filter((n) => Math.max(Math.abs(n.x - 22), Math.abs(n.y - 11)) > 4);
+    const l = selLeader();
+    // the calendar (Medium: wet, dry, dry, wet, wet, dry, dry, dry) and the wadi by the week
+    t('the weeks', [1, 2, 3, 4, 5, 6].map(weatherOf), ['wet', 'dry', 'dry', 'wet', 'wet', 'dry']);
+    t('a wadi in a wet week', condAt(23, 10), ['water']);
+    t('a flyer crosses a wet wadi', riverTile(23, 10), true);
+    G.day = 8;
+    t('a wadi in a dry week', condAt(23, 10), ['land', 'drought']);
+    t('the next change', weatherChange(), { week: 4, day: 22, left: 14, weather: 'wet' });
+    // a desert crossing: a land army without ☀ pays the travel penalty, a drink at the waterhole lifts it for 3 days
+    const wh = objectById('wh1');
+    l.army = [makeStack('triassoblatta', 12)]; l.x = wh.x - 1; l.y = wh.y; l.mp = 20;
+    const before = stepCost(l, wh.x + 1, wh.y, false);
+    const r = visit(l, wh);
+    t('the drink', [r.kind, r.days, drinkLeft(l)], ['waterhole', 3, 3]);
+    t('no travel penalty after a drink', [before > stepCost(l, wh.x + 1, wh.y, false), stepCost(l, wh.x + 1, wh.y, false)], [true, BIOMES.desert.move]);
+    t('no battle penalty after a drink', leaderTolerates(l).includes('drought'), true);
+    t('a second drink the same week', [visit(l, wh).again, drinkLeft(l)], [true, 3]);
+    G.day += 3;
+    t('the drink is over after 3 days', [drinkLeft(l), leaderTolerates(l).includes('drought')], [0, false]);
+    G.day = 15;
+    t('a drink again next week', visit(l, wh).days, 3);
+    // the path rule: on the last day of a dry week before a wet one the day never ends on the wadi
+    G.day = 21; l.drink = 0; l.x = 22; l.y = 10;
+    l.mp = stepCost(l, 23, 10, false) + 0.1;
+    let p = findPath(l, 24, 10);
+    t('day 21: the wadi step waits for the next day', p && p.steps[0].day, 1);
+    t('the trap', wadiTrap(l.army, 23, 10, 0), true);
+    G.day = 20; l.mp = stepCost(l, 23, 10, false) + 0.1;
+    p = findPath(l, 24, 10);
+    t('day 20: the wadi step is today', p && p.steps[0].day, 0);
+    // a land army on a wadi when the week turns wet moves to the nearest tile where it breathes
+    G.day = 21; l.x = 23; l.y = 10; l.plan = null;
+    endDay();
+    t('day 22 is wet', [G.day, weatherNow()], [22, 'wet']);
+    t('the land army moved off the filled wadi', [BIOMES[biomeAt(l.x, l.y)].byWeek ? 'wadi' : 'off', notBreathing(l.army, l.x, l.y).length], ['off', 0]);
+    // a water army on a wadi when the week turns dry moves too
+    newGame({ kingdom: 'arthropods', difficulty: 'medium', chapter: 4, seed: 5, fixedMap: true });
+    G.map.seen.fill(1);
+    const w = selLeader(); w.army = [makeStack('pemphix', 6)]; w.x = 23; w.y = 12; G.day = 7;
+    const wk = endDay();
+    t('day 8 is dry', [G.day, weatherNow()], [8, 'dry']);
+    t('the water army moved off the dried wadi', [biomeAt(w.x, w.y) === 'wadi', notBreathing(w.army, w.x, w.y).length], [false, 0]);
+    // salt: a step next to the water is a drink
+    grantMolecule('salt'); if (!w.mol.includes('salt')) equip(w, 'salt');
+    w.army = [makeStack('triassoblatta', 12)]; w.x = 20; w.y = 17; w.drankWeek = 0;
+    t('salt: a drink by the river', trySeaDrink(w) && drinkLeft(w), 3);
+    w.drankWeek = 0; w.drink = 0; w.x = 25; w.y = 12;
+    t('salt: none far from water', trySeaDrink(w), null);
+    // the root-web fungus: 8 in a land colony's garrison give +4 Water a day
+    const s = objectById('siteDes2'), g = guardOf(s); if (g) G.neutrals.splice(G.neutrals.indexOf(g), 1);
+    w.army = [makeStack('triassaraneus', 10), makeStack('triassoblatta', 2)]; w.x = s.x; w.y = s.y; G.stock.sugar += 50;
+    settle(w, [0]);
+    const col = G.colonies.find((c) => !c.capital), a = colonyWater(col);
+    col.garrison.push(makeStack('rootWeb', 8));
+    const b = colonyWater(col);
+    t('the root-web fungus', [b.n - a.n, b.fungus], [WATER_ROOTS, WATER_ROOTS]);
+    t('the desert site by its waterhole: wet / dry', [colonyWater(col, 1).biome + colonyWater(col, 1).near, colonyWater(col, 2).biome + colonyWater(col, 2).near], [6, 4]);
+    return out;
+  })()`);
+  for (const [name, got, want] of res) ok(got === want, `session 13c "${name}": got ${got}, want ${want}`);
+  say(`session 13c: the monsoon's weeks, a desert crossing with a drink, the path rule at the week's change, Leaders moved off a turned wadi, salt's sea drink, the root-web fungus — ${res.length} checks`);
+}
+
 // ── a careful player, weeks 1–6 on Medium ──
 // The Leader walks for real (sim/leader.js moveStep); the day: assemble, build, hire, evolve; the map: one goal at a
 // time from GOALS (a guard to beat, a tile to reach); hunters: fought when the estimate wins every try, else avoided.

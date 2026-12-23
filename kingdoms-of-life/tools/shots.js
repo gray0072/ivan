@@ -44,7 +44,7 @@
 // the first realm refusal, the quest "Found a colony on land" and a question of chapter 2, the atlas cards of chlorophyll and
 // haem side by side and of the water cycle (with an adult, See also); session 12a (a12-*, EN RU SV, 873 × 393 and
 // 740 × 360, by real taps): the Earth screen with chapter 3 open, its start card, its map, a walk to the Peat, the whole
-// map, the Coal Swamp's card; session 13a (a13-*, see a13 below): chapter 4's frame; session 13b (b13-*, see b13 below): the Reptiles; session 12b (b12-*, see b12 below): Flora's start card, battle and forest; session 12c (c12-*, see c12 below): the air and the carbon of chapter 3; session 12d
+// map, the Coal Swamp's card; session 13a (a13-*, see a13 below): chapter 4's frame; session 13c (c13-*, see c13 below): the monsoon, the waterholes, salt and trehalose; session 13b (b13-*, see b13 below): the Reptiles; session 12b (b12-*, see b12 below): Flora's start card, battle and forest; session 12c (c12-*, see c12 below): the air and the carbon of chapter 3; session 12d
 // (d12-*, see d12 below): flyers over the river and in battle, a creature's card, the Town Hall and the town; session 12e (e12-*, see e12 below): the
 // two pulses of chapter 3; session 12f (f12-*, see f12 below): chapter 3's learning (the goal line, hints, a quest, a question, atlas cards). A steps
 // file for tools/cdp.js
@@ -68,6 +68,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   if (process.env.SHOTS_PART === 'a12') { await a12({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'a13') { await a13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'b13') { await b13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
+  if (process.env.SHOTS_PART === 'c13') { await c13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'c12') { await c12({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'e11') { await e11({ phone, ev0, sleep, log, tap, shot, want }); return; }
   if (process.env.SHOTS_PART === 'b12') { await b12({ phone, ev, ev0, sleep, log, tap, snap }); return; }
@@ -1543,6 +1544,120 @@ async function a13({ phone, ev, ev0, sleep, log, tap, snap }) {
     }
   }
   await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
+}
+
+// session 13c (c13-*, EN RU SV, 873 × 393 and 740 × 360, by real taps; spec/chapter4.md › 14 "13c as built"): a chapter 4
+// game of the Arthropods on Medium with a land army (Triassoblatta). Week 1 is wet: the map with the HUD's weather chip
+// and the wadi a river; the chip tapped → the calendar; a tap across the wadi → no way for a land army; a walk to the
+// waterhole wh1 by two taps → the drink's toast; the Leader card with its badge (a tap on the Leader). A tap on
+// End day on day 7 → the week's pop-up of the first dry week (the weather first); the wadi dry; a walk across it by two
+// taps. The salt crystal assembled by taps on its pieces and corners, in Basic and in Advanced (a wrong charge refused
+// first), and trehalose by taps. SHOTS_PART=c13 runs only this part.
+async function c13({ phone, ev, ev0, sleep, log, tap, snap }) {
+  const tapAt = async (sel) => {
+    const r = await ev0(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e || e.closest('[hidden]') || !e.getClientRects().length) return null; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, b.height]; })()`);
+    if (!r) { log('ERROR no ' + sel); return false; }
+    if (r[2] < 40) log('ERROR ' + sel + ' is ' + Math.round(r[2]) + ' px high');
+    await tap(r[0], r[1]); await sleep(350); return true;
+  };
+  const tapTile = async (x, y) => { const p = await ev0(`(() => { const p = Camera.toScreen(${x} + 0.5, ${y} + 0.5); return [Math.round(p.x), Math.round(p.y)]; })()`); await tap(p[0], p[1]); await sleep(350); };
+  const waitFor = async (js, ms) => { for (let t = 0; t < ms; t += 200) { if (await ev0(js) === true) return true; await sleep(200); } log('ERROR timeout: ' + js); return false; };
+  // the pieces of a molecule placed by real taps: a piece in the tray, then each of its places on the canvas
+  const tapPieces = async (id, order) => {
+    for (const el of order) {
+      const slots = await ev0(`JSON.stringify(bpLayout('${id}').slots.map((s, i) => [i, s.piece, s.kind]).filter((s) => s[1] === '${el}' && Assembly.state.placed[s[0]] !== '${el}').map((s) => s[0]))`);
+      if (!JSON.parse(slots).length) continue;
+      await tapAt(`#win .piece[data-piece="${el}"]`);
+      for (const i of JSON.parse(slots)) {
+        const at = await ev0(`JSON.stringify(Assembly.at(${i}))`);
+        const p = JSON.parse(at);
+        if (!p) { log('ERROR no place ' + i + ' of ' + id); continue; }
+        await tap(p.x, p.y); await sleep(200);
+        if (await ev0(`G.bp.assembled.includes('${id}') || !!(Assembly.state && Assembly.state.done)`)) return;
+      }
+    }
+  };
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      await ev(`(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); Settings.set('hints', false); Settings.set('science', 'basic'); I18N.set('${lang}');
+        Play.newGame('arthropods', 'medium', 4); UI.closeAll(); UI.clearToasts(); Cheats.revealMap(); G.stats.battles = 1;
+        const l = selLeader(); l.army = [makeStack('triassoblatta', 8)]; l.x = 21; l.y = 12; l.mp = leaderMaxMp(l);
+        Camera.zoom = 1; Camera.centerOn(22, 12, true); Render.reset(); HUD.update(); return true; })()`);
+      await sleep(500);
+      if (await ev0('weatherNow()') !== 'wet') log('ERROR ' + t + ': week 1 is not wet');
+      await snap('c13-wet-' + t);
+      await tapAt('#cWx');
+      if (await ev0('UI.name') !== 'monsoon') log('ERROR ' + t + ': the weather chip did not open the calendar: ' + await ev0('UI.name'));
+      await snap('c13-cal-' + t);
+      await ev(`(() => { UI.closeAll(); return true; })()`);
+      // across the wet wadi: no way for a land army
+      await tapTile(25, 12);
+      await snap('c13-wet-across-' + t);
+      await tapTile(25, 12);
+      await sleep(1200);
+      if (await ev0('selLeader().x > 23')) log('ERROR ' + t + ': a land army crossed the wet wadi');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); const l = selLeader(); l.plan = null; Render.invalidatePath && Render.invalidatePath(); return true; })()`);
+      // the drink at the waterhole wh1 (20,12): a tap shows the way and the card, a second tap walks
+      await tapTile(20, 12);
+      await ev(`(() => { UI.closeAll(); return true; })()`);
+      await tapTile(20, 12);
+      await waitFor(`selLeader().x === 20 && selLeader().y === 12`, 4000);
+      await sleep(300);
+      if (!(await ev0('drinkLeft(selLeader()) > 0'))) log('ERROR ' + t + ': no drink at the waterhole');
+      await snap('c13-drink-' + t);
+      await ev(`(() => { UI.closeAll(); return true; })()`);
+      await tapTile(20, 12);   // a tap on the Leader opens its card
+      if (await ev0('UI.name') !== 'leader') { log('NOTE ' + t + ': a tap on the Leader opened ' + await ev0('UI.name') + ', the card opened by code'); await ev(`(() => { UI.closeAll(); UI.open('leader', { l: selLeader() }); return true; })()`); }
+      await snap('c13-leader-' + t);
+      // End day on day 7 → the first dry week
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); G.day = DAYS_PER_WEEK; const l = selLeader(); l.x = 21; l.y = 12; l.plan = null; Camera.centerOn(22, 12, true); Render.reset(); HUD.update(); return true; })()`);
+      await tapAt('#endDay');
+      await waitFor(`weekOf(G.day) === 2 && !!document.querySelector('#pop .wxPop, #pop [data-act=monsoon]')`, 6000);
+      await sleep(300);
+      await snap('c13-week-dry-' + t);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); Render.reset(); return true; })()`);
+      if (await ev0('weatherNow()') !== 'dry') log('ERROR ' + t + ': week 2 is not dry');
+      await snap('c13-dry-' + t);
+      await tapTile(25, 12);
+      await ev(`(() => { UI.closeAll(); return true; })()`);
+      await tapTile(25, 12);
+      await waitFor(`selLeader().x === 25`, 4000);
+      await ev(`(() => { UI.closeAll(); return true; })()`);
+      await sleep(300);
+      await snap('c13-dry-across-' + t);
+      // the salt crystal: Basic, then Advanced with a wrong charge first; trehalose
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); G.bp.known.push('salt', 'trehalose'); G.stock.C = 300; G.stock.sugar = 200; HUD.update(); UI.open('blueprint', { mol: 'salt' }); return true; })()`);
+      await sleep(300);
+      await snap('c13-salt-' + t);
+      await tapPieces('salt', ['Na', 'Cl']);
+      if (!(await ev0('G.bp.assembled.includes("salt")'))) log('ERROR ' + t + ': salt was not finished by the taps (Basic)');
+      await snap('c13-salt-done-' + t);
+      await ev(`(() => { G.bp.assembled = G.bp.assembled.filter((x) => x !== 'salt'); for (const l of G.leaders) l.mol = l.mol.filter((x) => x !== 'salt'); Settings.set('science', 'advanced'); UI.closeAll(); Assembly.reset('salt'); UI.open('blueprint', { mol: 'salt' }); return true; })()`);
+      await sleep(300);
+      // a wrong charge: Na on a − corner
+      const minus = await ev0(`bpLayout('salt').slots.findIndex((s) => s.piece === 'Cl')`);
+      await tapAt('#win .piece[data-piece="Na"]');
+      { const p = JSON.parse(await ev0(`JSON.stringify(Assembly.at(${minus}))`)); await tap(p.x, p.y); await sleep(300); }
+      if (!(await ev0(`Assembly.state.bad === ${minus}`))) log('ERROR ' + t + ': Na on a − corner was not refused');
+      await snap('c13-salt-adv-wrong-' + t);
+      await tapPieces('salt', ['Cl', 'Na']);
+      if (!(await ev0('G.bp.assembled.includes("salt")'))) log('ERROR ' + t + ': salt was not finished by the taps (Advanced): ' + await ev0('JSON.stringify(Assembly.state.placed)'));
+      await snap('c13-salt-adv-done-' + t);
+      await ev(`(() => { Settings.set('science', 'basic'); UI.closeAll(); UI.open('blueprint', { mol: 'trehalose' }); return true; })()`);
+      await sleep(300);
+      await snap('c13-treh-' + t);
+      for (let i = 0; i < 4 && !(await ev0('G.bp.assembled.includes("trehalose")')); i++) {
+        if (await ev0(`!!document.querySelector('#win .fillAll')`)) await tapAt('#win .fillAll');
+        else await tapPieces('trehalose', await ev0(`JSON.stringify(bpLayout('trehalose').pieces.map((p) => p.piece))`).then(JSON.parse));
+      }
+      if (!(await ev0('G.bp.assembled.includes("trehalose")'))) log('ERROR ' + t + ': trehalose was not finished by the taps');
+      await snap('c13-treh-done-' + t);
+      await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
+    }
+  }
+  await ev(`(() => { I18N.set('en'); Settings.set('hints', true); Settings.set('science', 'basic'); return true; })()`);
 }
 
 // session 12c (c12-*, EN RU SV, 873 × 393 and 740 × 360, by real taps; spec/chapter3.md › 7 "12c as built"): a chapter 3

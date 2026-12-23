@@ -32,7 +32,10 @@ const HUD = (() => {
     // session 11e: the countdown is to the next pulse of the catastrophe (chapter 2: "The reef dies", then "Dead Water")
     const ch = chapterData(), np = nextPulse(), left = np ? np.left : 0, pname = tr(np ? np.name : ch.cat.name);
     const parts = [];
+    // (session 13c: the monsoon's chip beside the day: this week's weather and the next change, ui/water.js)
+    const wx = typeof WaterUI !== 'undefined' ? WaterUI.chip() : '';
     parts.push(chip('cDay', '<b>' + tr('Day {n}', { n: G.day }) + '</b><small>' + tr('Week {n}', { n: weekOf(G.day) }) + '</small>', tr('Day and week'), 'day'));
+    if (wx) parts.push(wx);
     // (session 12e: the next pulse's own sign: chapter 3's 🌳, then 🌋)
     parts.push(chip('cCat', '<span class="ico">' + (np ? pulseIcon(np.i) : ch.cat.icon) + '</span><b>' + left + '</b><small>' + tr('day|days', { n: left }) + '</small>',
       tr('{cat} in {n} days', { cat: pname, n: left }), 'cat' + (left <= CAT_WARN_DAYS[0] ? ' warn' : '')));

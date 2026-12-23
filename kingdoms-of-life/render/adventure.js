@@ -19,7 +19,7 @@
 
 const Render = (() => {
   let cv = null, ctx = null, dpr = 1;
-  let ground = null, fog = null, fogKey = '';
+  let ground = null, fog = null, fogKey = '', groundWeather = null;
   let pending = 0;               // the requestAnimationFrame id, 0 when none
   let path = null, pathKey = '';
   const anim = {};               // leader id → { fx, fy, t0 } while a step is animated
@@ -78,7 +78,9 @@ const Render = (() => {
     // after the catastrophe (session 11e: or a pulse of it) a dead biome: dry land with ice, or dead water where it stays passable
     const k = pulsesDone();
     if (k && !B.impassable && condStage(id, k) === null) return chapterData().cat.deadPassable ? drawDeadWater(g, x, y, P) : drawDry(g, x, y, P, id);
-    g.fillStyle = shade(B.color, 0.94 + h * 0.1);
+    // (session 13c: a wadi is blue water in a wet week of the monsoon, pale sand in a dry one)
+    const wet = B.byWeek && typeof weatherNow === 'function' ? weatherNow() : null;
+    g.fillStyle = shade(wet === 'wet' ? WADI_WET : wet === 'dry' ? WADI_DRY : B.color, 0.94 + h * 0.1);
     g.fillRect(ox, oy, P, P);
     // a faint tile grid helps to aim a tap
     g.strokeStyle = 'rgba(255,255,255,0.07)'; g.lineWidth = 1;
@@ -191,10 +193,26 @@ const Render = (() => {
   }
 
   // session 13a, the schematic patterns of chapter 4's biomes: the rift's lakes with reeds, the salt flat's white
-  // cracks, the desert's dune lines (the wadi too, until 13c), the upland's conifer cones, the polar forest's forked
-  // leaves, the Tethys' small reefs, the Boreal Sea's floes
+  // cracks, the desert's dune lines, the upland's conifer cones, the polar forest's forked leaves, the Tethys' small
+  // reefs, the Boreal Sea's floes; session 13c: the wadi by the week — ripples on blue water in a wet week, cracks in
+  // the dry river bed in a dry one
+  const WADI_WET = '#4f97c2', WADI_DRY = '#d9a46c';
   function drawLand4(g, pattern, ox, oy, P, r) {
-    if (pattern === 'riftLakes') {
+    if (pattern === 'wadi') {
+      if (typeof weatherNow === 'function' && weatherNow() === 'wet') {
+        g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = 2; g.lineCap = 'round';
+        for (let i = 0; i < 2; i++) {
+          const x = ox + P * (0.15 + 0.2 * r(640 + i)), y = oy + P * (0.3 + 0.4 * i);
+          g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + P * 0.15, y - P * 0.1, x + P * 0.3, y); g.quadraticCurveTo(x + P * 0.45, y + P * 0.1, x + P * 0.6, y); g.stroke();
+        }
+      } else {
+        g.strokeStyle = 'rgba(110,60,30,0.55)'; g.lineWidth = 1.5; g.lineCap = 'round';
+        const cx = ox + P * (0.4 + 0.2 * r(650)), cy = oy + P * (0.4 + 0.2 * r(651));
+        g.beginPath();
+        for (let i = 0; i < 4; i++) { const a = r(652 + i) + i * 1.6; g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * P * 0.38, cy + Math.sin(a) * P * 0.38); }
+        g.stroke();
+      }
+    } else if (pattern === 'riftLakes') {
       g.fillStyle = 'rgba(70,140,170,0.55)';
       g.beginPath(); g.ellipse(ox + P * (0.35 + 0.3 * r(500)), oy + P * (0.4 + 0.25 * r(501)), P * 0.22, P * 0.1, 0, 0, Math.PI * 2); g.fill();
       g.strokeStyle = 'rgba(200,230,150,0.6)'; g.lineWidth = 2; g.lineCap = 'round';
@@ -405,7 +423,10 @@ const Render = (() => {
 
   function draw(now) {
     avoid = panelRects();
-    if (!ground) buildGround();
+    // (session 13c: a new week of the monsoon redraws the wadis)
+    const wk = typeof weatherNow === 'function' ? weatherNow() : null;
+    if (ground && wk !== groundWeather) ground = null;
+    if (!ground) { buildGround(); groundWeather = wk; }
     if (!fog || fogKey.length !== G.map.seen.length || fogKey !== G.map.seen.join('')) buildFog();
     const T = Camera.tilePx();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

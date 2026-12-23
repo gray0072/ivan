@@ -30,7 +30,9 @@ const OBJECT_TYPES = {
   // session 10d, the Grail of HMM3: hidden until the fossil map shows it (sim/fossils.js; the map's `bed`)
   bed: { name: 'Fossil bed', glyph: 'bed', what: 'Here mud buried whole animals long ago. Even their soft bodies may be kept in the stone.' },
   // session 11b, HMM3's Redwood Observatory (chapter 2, spec/chapter2.md › 9.3): a Leader on it sees LOOKOUT_SIGHT tiles round
-  lookout: { name: 'Lookout tree', glyph: 'lookout', what: 'A tall Archaeopteris, one of the first real trees. From its top your Leader sees {n} tiles around.' }
+  lookout: { name: 'Lookout tree', glyph: 'lookout', what: 'A tall Archaeopteris, one of the first real trees. From its top your Leader sees {n} tiles around.' },
+  // session 13c, HMM3's Oasis (chapter 4, spec/chapter4.md › 9.2; sim/water.js): a spring in the desert that never dries
+  waterhole: { name: 'Waterhole', glyph: 'waterhole', what: 'A spring in the desert that never dries. An army that drinks here crosses dry land with no harm for {n} days, once a week. In a dry season animals walk far to a waterhole, and hunters wait there.' }
 };
 
 // session 8a: a creature dwelling on the map, by its creature (OBJECT_TYPES.dwelling; map objects name `unit`) — its

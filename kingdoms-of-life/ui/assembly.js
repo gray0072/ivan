@@ -38,7 +38,7 @@ const Assembly = (() => {
   // the placement with only the ready part (Clear)
   function startPlacement() { const p = asmEmpty(A.mol), L = bpLayout(A.mol); for (const i of A.ready) p[i] = L.slots[i].piece; return p; }
   // can "all" fill this piece now (Basic: any; Advanced: H and blocks), and how many places it fills
-  function canFillAll(p, md, left) { return left >= 2 && (md === 'basic' || p.kind !== 'atom'); }
+  function canFillAll(p, md, left) { return left >= 2 && (md === 'basic' || (p.kind !== 'atom' && p.kind !== 'ion')); }
   // the hint of "all" (until used once): the first piece it would fill, or null
   function fillHint(md, st) {
     if (Settings.get('fillKnown') || md !== 'basic') return null;
@@ -81,7 +81,8 @@ const Assembly = (() => {
       const label = p.kind === 'block'
         ? '<canvas class="mini" data-blk="' + esc(p.piece) + '" width="34" height="34"></canvas><span class="pn">' + esc(tr(p.name)) + '</span>'
         : Txt.atom(p.piece);
-      const sub = (md === 'advanced' && p.kind !== 'block' ? '<small>' + tr('{n} bond|{n} bonds', { n: ATOMS[p.piece].valence }) + '</small>' : '') +
+      // (session 13c: an ion shows its charge, not bonds)
+      const sub = (md === 'advanced' && p.kind === 'ion' ? '<small>' + tr(ATOMS[p.piece].ion > 0 ? 'charge +' : 'charge −') + '</small>' : md === 'advanced' && p.kind !== 'block' ? '<small>' + tr('{n} bond|{n} bonds', { n: ATOMS[p.piece].valence }) + '</small>' : '') +
         (all ? '' : '<small class="' + (left ? '' : 'ok') + '">' + (left ? '×' + left : '✓') + '</small>');
       // a block, or a piece with both its bonds and "all", takes the whole row
       const wide = p.kind === 'block' || (all && md === 'advanced');
@@ -139,6 +140,7 @@ const Assembly = (() => {
     if (A.sel) {
       const p = A.sel, n = st.left[p] || 0;
       if (pieceKind(p) === 'block') return tr('{piece} picked: tap its place, or tap it again to fill all its places.', { piece: esc(pieceName(p)) });
+      if (md === 'advanced' && pieceKind(p) === 'ion') return tr('{atom} picked: its charge is {sign}. Tap a corner with {sign}.', { atom: Txt.atom(p), sign: ATOMS[p].ion > 0 ? '+' : '−' });
       if (md === 'advanced') {
         return p === 'H' ? tr('H makes 1 bond: tap H again to put H on every free bond.') :
           tr('{atom} picked: it makes {v} bonds. Tap a place with {v} bonds.', { atom: Txt.atom(p), v: ATOMS[p].valence });
@@ -150,6 +152,8 @@ const Assembly = (() => {
     // the ready part first: what is left to place
     const ready = A.level === 'most' ? tr('Most of the molecule is ready: add {left}.', { left: leftList(st) }) + ' ' :
       A.level === 'skeleton' ? tr('The carbon skeleton is ready: add {left}.', { left: leftList(st) }) + ' ' : '';
+    // session 13c: the salt crystal — ions in the corners of a cube, no two of a kind side by side
+    if (L.slots.every((sl) => sl.kind === 'ion')) return tr(md === 'advanced' ? 'A crystal, not a molecule: each corner shows its charge. Put Na⁺ on +, Cl⁻ on −: plus and minus side by side.' : 'A crystal, not a molecule: put Na and Cl in the corners of the cube, no two of a kind side by side.');
     if (md === 'advanced') {
       const list = L.pieces.filter((p) => p.kind !== 'block').map((p) => Txt.atom(p.piece) + '&nbsp;' + ATOMS[p.piece].valence).join(', ');
       return ready + tr('Each place shows its bonds: {list}. Find the atom that fits.', { list });
@@ -285,6 +289,14 @@ const Assembly = (() => {
       c.globalAlpha = 0.6; c.fillStyle = A0.color; c.fill(); c.globalAlpha = 1;
     } else { c.fillStyle = 'rgba(255,255,255,0.07)'; c.fill(); }
     c.setLineDash([3, 3]); c.strokeStyle = md === 'basic' ? 'rgba(255,255,255,0.75)' : 'rgba(190,205,218,0.8)'; c.lineWidth = 1.5; c.stroke(); c.setLineDash([]);
+    // (session 13c: an ion's corner shows its charge, + or −, drawn with lines — no font glyph)
+    if (md === 'advanced' && sl.kind === 'ion') {
+      const a = Math.max(4, r * 0.45);
+      c.strokeStyle = '#dfe8f0'; c.lineWidth = Math.max(2, r * 0.16); c.lineCap = 'round';
+      c.beginPath(); c.moveTo(x - a, y); c.lineTo(x + a, y);
+      if (ATOMS[sl.piece].ion > 0) { c.moveTo(x, y - a); c.lineTo(x, y + a); }
+      c.stroke();
+    }
     if (md === 'advanced' && sl.kind === 'atom') {
       c.fillStyle = '#dfe8f0'; c.font = '700 ' + Math.round(Math.max(12, r * 0.95)) + 'px "Segoe UI", Arial, sans-serif';
       c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(sl.bonds), x, y + 1);

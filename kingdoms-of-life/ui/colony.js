@@ -398,11 +398,17 @@ const ColonyUI = (() => {
   }
 
   // "Water 8 a day: First Forest 4, water near +4"
+  // (session 13c: with the monsoon the biome's part names the week, the root-web fungus is a part, and next week's
+  // Water follows — the colony card's two Water numbers, spec/chapter4.md › 7.2)
   function waterParts(col, w) {
-    const parts = [tr('{biome} {n}', { biome: Txt.biome(biomeAt(col.x, col.y)), n: w.biome })];
+    const parts = [w.weather ? tr('{biome} {n} ({week})', { biome: Txt.biome(biomeAt(col.x, col.y)), n: w.biome, week: WaterUI.weekWord(w.weather) }) : tr('{biome} {n}', { biome: Txt.biome(biomeAt(col.x, col.y)), n: w.biome })];
     if (w.near) parts.push(tr('water near +{n}', { n: w.near }));
     if (w.roots) parts.push(tr('Roots +{n}', { n: w.roots }));
-    return tr('Water {n} a day: {parts}.', { n: w.n, parts: parts.join(', ') });
+    if (w.fungus) parts.push(tr('root fungi +{n}', { n: w.fungus }));
+    let t = tr('Water {n} a day: {parts}.', { n: w.n, parts: parts.join(', ') });
+    const nx = w.weather ? colonyWater(col, weekOf(G.day) + 1) : null;
+    if (nx) t += ' ' + tr('Next week: {n} a day ({week}).', { n: nx.n, week: WaterUI.weekWord(nx.weather) });
+    return t;
   }
 
   // ── the garrison and the visiting Leader ──
@@ -682,7 +688,10 @@ const ColonyUI = (() => {
       '<span class="st"><b>O<sub>2</sub>&nbsp;' + fmtDec(G.o2) + '&nbsp;%</b></span>';
     // session 11c: a land colony's Water a day
     const w = colonyWater(col);
-    const water = w ? '<span class="st" title="' + esc(tr('Water a day')) + '"><span class="ico">💧</span><b>' + w.n + '</b></span>' : '';
+    // (session 13c: and next week's, when the monsoon changes it: "💧 6 → 2")
+    const nx = w && w.weather ? colonyWater(col, weekOf(G.day) + 1) : null;
+    const water = w ? '<span class="st" title="' + esc(tr('Water a day')) + '"><span class="ico">💧</span><b>' + w.n + '</b>' +
+      (nx && nx.n !== w.n ? '<small class="' + (nx.n < w.n ? 'down' : 'up') + '">→' + nx.n + '</small>' : '') + '</span>' : '';
     return '<div class="tTop toastClear">' + domePic(col, 36) + '<div class="tName"><h2>' + colName(col) + '</h2><small>' + Txt.biome(biomeAt(col.x, col.y)) +
       (!col.capital && condAt(col.x, col.y) && condAt(col.x, col.y).length ? ' ' + Txt.cond(condAt(col.x, col.y)) : '') + '</small></div>' +
       '<div class="tStock">' + stock + water + '</div>' +
