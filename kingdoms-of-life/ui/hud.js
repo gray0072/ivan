@@ -33,7 +33,8 @@ const HUD = (() => {
     const ch = chapterData(), np = nextPulse(), left = np ? np.left : 0, pname = tr(np ? np.name : ch.cat.name);
     const parts = [];
     parts.push(chip('cDay', '<b>' + tr('Day {n}', { n: G.day }) + '</b><small>' + tr('Week {n}', { n: weekOf(G.day) }) + '</small>', tr('Day and week'), 'day'));
-    parts.push(chip('cCat', '<span class="ico">' + ch.cat.icon + '</span><b>' + left + '</b><small>' + tr('day|days', { n: left }) + '</small>',
+    // (session 12e: the next pulse's own sign: chapter 3's 🌳, then 🌋)
+    parts.push(chip('cCat', '<span class="ico">' + (np ? pulseIcon(np.i) : ch.cat.icon) + '</span><b>' + left + '</b><small>' + tr('day|days', { n: left }) + '</small>',
       tr('{cat} in {n} days', { cat: pname, n: left }), 'cat' + (left <= CAT_WARN_DAYS[0] ? ' warn' : '')));
     // session 11e: with the land rule the counter says how many of them are on land too ("2/3 · 🐾 1")
     const sc = survivalCount(), ok = sc.will >= sc.needed && sc.land >= sc.needLand;

@@ -24,8 +24,8 @@ const ChapterUI = (() => {
   };
   // session 12a: what the chapter is still missing (spec/chapter3.md › 14: each session ends playable)
   const BUILDING = {
-    2: 'This chapter is still being built: it can be won and lost, but its balance comes in the next version.',
-    3: 'This chapter is still being built: you can walk its map and build in it, but it cannot be won yet.'
+    2: 'This chapter is still being built: it can be won and lost, but its balance comes in the next version.'
+    // (session 12e: chapter 3 can be won and lost: its line "… it cannot be won yet" is gone)
   };
 
   UI.views.chapterStart = (data) => {

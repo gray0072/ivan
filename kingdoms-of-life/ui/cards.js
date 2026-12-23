@@ -385,6 +385,14 @@ const Cards = (() => {
       onOpen: (win) => { drawPics(win); Troops.draw(win); Troops.wire(win); } };
   };
 
+  // session 12e: "At pulse 1 you lose: 12 Proterogyrinus in the capital; the settlement in the Coal Swamp." (sim/habitat.js
+  // pulseLoss; the threat card's step of a pulse and the survival list) → the line or ''
+  function pulseLossText(k) {
+    const lose = pulseLoss(k).map((e) => e.lost ? (e.capital ? tr('the capital') : tr('the settlement in the {biome}', { biome: Txt.biome(e.biome) }))
+      : e.die.map((s) => s.n + '&nbsp;' + Txt.stack(s)).join(', ') + ' ' + (e.capital ? tr('in the capital') : tr('in the {biome}', { biome: Txt.biome(e.biome) })));
+    return lose.length ? tr('At pulse {n} you lose: {list}.', { n: k, list: lose.join('; ') }) : '';
+  }
+
   // ── the catastrophe: what will happen to each biome ──
   // Session 11e: a catastrophe in pulses (chapter 2) has two steps, "after pulse 1" and "at the end", with a switch (the
   // default: the next pulse): each biome red (dies), yellow (changes), green (stays) or grey (dead already) at that
@@ -396,7 +404,7 @@ const Cards = (() => {
     const sel = (data && data.step) || 0;   // the pulse shown (1-based), 0: the next one
     const k = clamp(sel > done ? sel : done + 1, done + 1, P.length), p = P[k - 1], day = pulseDay(k - 1), left = Math.max(0, day - G.day);
     const sc = survivalCount(), cap = capital(), capB = biomeAt(cap.x, cap.y), np = nextPulse();
-    let html = '<h2>' + cat.icon + ' ' + tr('{cat} in {n} days', { cat: tr(multi ? p.name : cat.name), n: left }) + '</h2>';
+    let html = '<h2>' + (multi ? pulseIcon(k - 1) : cat.icon) + ' ' + tr('{cat} in {n} days', { cat: tr(multi ? p.name : cat.name), n: left }) + '</h2>';
     if (multi && done < P.length - 1) {
       html += '<div class="diffPick stepPick" role="group">' + P.map((q, i) => i < done ? '' : '<button data-act="step" data-k="' + (i + 1) + '" aria-pressed="' + (i + 1 === k) + '">' +
         (i === P.length - 1 ? tr('At the end: day {d}', { d: pulseDay(i) }) : tr('After pulse {n}: day {d}', { n: i + 1, d: pulseDay(i) })) + '</button>').join('') + '</div>';
@@ -408,6 +416,8 @@ const Cards = (() => {
       '<button class="btn" data-act="await">⏩ ' + (multi && np ? tr('Skip to day {d}', { d: np.day }) : tr('Await the {cat}', { cat: tr(cat.name).toLowerCase() })) + '</button></div>';
     if (typeof QuestUI !== 'undefined') html += QuestUI.threatLine();
     if (threatOf(capB) === 'red') html += line(tr('Your capital stands in the {biome}: it will die with it. Life goes on only in settlements in biomes that stay.', { biome: Txt.biome(capB) }), 'warn');
+    // session 12e: a capital that stands until the end (chapter 3): at a pulse before it only its wet creatures die
+    else if (capitalCounts() && capitalSafe(k) && threatStep(capB, k, true) === 'yellow') html += warnGo(tr('At pulse {k} your capital in the {biome} stands, but only its creatures that live in {c} stay: now {m}. At the end it needs {n} of them.', { k, biome: Txt.biome(capB), n: SETTLE_MIN, c: Txt.cond(condStage(capB, k)), m: colonyFate(cap, k).n }), colonyFate(cap, k).survives ? null : Mentor.airGo(condStage(capB, k)));
     else if (capitalCounts() && threatStep(capB, k, true) === 'yellow') html += warnGo(tr('After it your capital in the {biome} lives on only with {n} creatures that live in {c} in its garrison: now {m}.', { biome: Txt.biome(capB), n: SETTLE_MIN, c: Txt.cond(condStage(capB, k)), m: colonyFate(cap, k).n }), colonyFate(cap, k).survives ? null : Mentor.airGo());
     // session 11g2: on a pulse's step too, the capital that would die at the end, and no colony on land two weeks before
     // the end while too few biomes keep life — each with its way out (ui/mentor.js airGo, landGo)
@@ -417,12 +427,8 @@ const Cards = (() => {
     if (Mentor.landLate()) html += warnGo(tr('No colony on land yet: life stays in too few biomes. The land biomes that stay: {list}.', { list: biomesAfter().filter(landBiome).map(Txt.biome).join(', ') }), Mentor.landGo());
     // what this pulse takes from the colonies (a pulse before the end)
     if (k < P.length) {
-      const lose = G.colonies.filter((c) => !c.dead && threatStep(biomeAt(c.x, c.y), k) !== 'green').map((c) => {
-        const f = colonyFate(c, k);
-        if (!f.survives) return c.capital ? tr('the capital') : tr('the settlement in the {biome}', { biome: Txt.biome(f.biome) });
-        return f.die.length ? f.die.map((s) => s.n + '&nbsp;' + Txt.stack(s)).join(', ') + ' ' + tr('in the {biome}', { biome: Txt.biome(f.biome) }) : '';
-      }).filter(Boolean);
-      if (lose.length) html += line(tr('At pulse {n} you lose: {list}.', { n: k, list: lose.join('; ') }), 'warn');
+      const lose = pulseLossText(k);
+      if (lose) html += line(lose, 'warn');
     }
     // the Master of the Era dies with its biome at this step
     const boss = G.neutrals.find((n) => n.boss);
@@ -560,5 +566,5 @@ const Cards = (() => {
       mentor: (b) => { Settings.set('mentor', b.dataset.v || null); if (G && b.dataset.v) G.mentor = b.dataset.v; HUD.update(); UI.refresh(); } } };
   };
 
-  return { drawPics, pic };
+  return { drawPics, pic, pulseLossText };
 })();

@@ -141,6 +141,13 @@ const EvoUI = (() => {
       }
       html += '</div>';
     } else html += '<p class="warn">' + tr('No settlements yet.') + '</p>';
+    // session 12e: the list counts for the end; before a pulse its second part says what that pulse takes ("At pulse 1
+    // you lose: 12 Proterogyrinus in the capital"), with the way to the creatures the home needs then
+    const np = !G.after && nextPulse();
+    if (np && !np.last) {
+      const t = Cards.pulseLossText(np.i + 1), home = capitalSafe(np.i + 1) && pulseLoss(np.i + 1).some((e) => e.capital);
+      if (t) html += '<div class="decide best warn"><span class="lead warn">' + t + '</span>' + (home ? ColonyUI.goBtn(Mentor.airGo(condStage(capB, np.i + 1))) : '') + '</div>';
+    }
     html += '<h3>' + tr('Biomes that stay after the {cat}', { cat: catName }) + '</h3><p>' +
       biomesAfter().map((b) => Txt.biome(b) + (condAfter(b).length ? '&nbsp;' + Txt.cond(condAfter(b)) : '')).join(' · ') + '</p>';
     html += '<div class="decide"><button class="btn" data-act="threat">' + tr('Threat map') + '</button>' +

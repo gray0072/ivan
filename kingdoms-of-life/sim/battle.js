@@ -528,6 +528,8 @@ function endBattle() {
   if (neutral) {
     if (won) {
       G.neutrals.splice(G.neutrals.indexOf(neutral), 1);
+      // session 12e: the Master of the Era beaten gives its chapter's blueprint (sim/chapter.js bossReward: cysteine in chapter 3)
+      if (neutral.boss && typeof bossReward === 'function') res.mol = bossReward();
       // Marine Snow: a share of the C and N of the dead's protein (protein = 2 C + 1 N) sinks on the battle tile;
       // decomposers (bacteria) of the army that live break more of it down (× DECOMPOSER_SNOW_MULT)
       const protein = B.stacks.reduce((a, s) => a + (s.n0 - s.n) * UNITS[s.u].cost.protein, 0);

@@ -70,6 +70,20 @@ const HINTS = {
     text: 'Your colony in the {biome} will not live through the first pulse. Bring creatures that can live in stagnant water, or settle somewhere else.' },
   pulse1: { kind: 'pop', btn: 'Threat map',
     text: 'The first pulse came: the reef is dead, and the Algae Gardens make half the Sugar. The Plant Meadow on land does not need the sea.' },
+  // session 12e: chapter 3's first pulse, the swamp dries (spec/chapter3.md › 10.1): from day 3 the home, a week and a
+  // day before it, the home's creatures and a colony it takes, and after it (the capital stands until the end)
+  capital3: { kind: 'pop', btn: 'Show the way',
+    text: 'The swamp will dry. Your home needs animals that lay eggs with shells, or plants with seeds.' },
+  pulseWarn3: { kind: 'pop', btn: 'Threat map',
+    text: 'In {n} days the swamp dries and the great forest breaks apart. Only creatures that live where it is dry stay alive there.' },
+  pulseNear3: { kind: 'pop', btn: 'Threat map',
+    text: 'Tomorrow the swamp dries! Creatures of wet places in the swamp will die.' },
+  homeDry3: { kind: 'pop', btn: 'Show the way',
+    text: '{have} creatures in your home need wet places: they die when the swamp dries. Put egg-layers or seed plants into its garrison.' },
+  pulseRisk3: { kind: 'pop', btn: 'Open the colony',
+    text: 'Your colony in the {biome} will not live through the first pulse. Bring creatures that live where it is dry, or settle somewhere else.' },
+  pulse1Dry: { kind: 'pop', btn: 'Show the way',
+    text: 'The swamp is dry now. Your home stands until the end, but then it needs {n} creatures that live where it is dry.' },
   // session 11g2 (tools/mistakes-check.js --ch 2): two mistakes that lost chapter 2 with no word before, said two weeks
   // before the end (LATE_WARN_LEFT); the button leads to the way out (ui/mentor.js airGo, landGo)
   airHome: { kind: 'pop', btn: 'Show the way',

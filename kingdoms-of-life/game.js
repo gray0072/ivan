@@ -375,9 +375,10 @@ GameEvents.on('captured', ({ obj }) => {
 });
 // a blueprint picked up: a pop-up that leads to its assembly (or to the Blueprint Book when its atoms are short)
 // (session 11c: the mentor gives the water blueprint with the first land colony)
-GameEvents.on('blueprint', ({ mol, mentor }) => {
+// (session 12e: the Master of the Era beaten gives its blueprint, `boss`: sim/chapter.js bossReward)
+GameEvents.on('blueprint', ({ mol, mentor, boss }) => {
   const m = MOLECULES[mol], can = canAssemble(mol);
-  UI.queue({ html: '<h3>' + (mentor ? tr('A gift from your mentor: the {name} blueprint', { name: Txt.mol(mol) }) : tr('Blueprint found: {name}', { name: Txt.mol(mol) })) + '</h3><p class="formula">' + Txt.formula(m.formula) + '</p>' +
+  UI.queue({ html: '<h3>' + (mentor ? tr('A gift from your mentor: the {name} blueprint', { name: Txt.mol(mol) }) : boss ? tr('The reward of the Master of the Era: the {name} blueprint', { name: Txt.mol(mol) }) : tr('Blueprint found: {name}', { name: Txt.mol(mol) })) + '</h3><p class="formula">' + Txt.formula(m.formula) + '</p>' +
     (mentor ? '<p>' + tr('Plants on land need water, and your new colony has little of it.') + '</p>' : '') + '<p>' +
     (m.kind === 'building' ? tr('Assemble it to open the {b}.', { b: Txt.building(m.opens) }) : tr('An artifact for the Leader: {bonus}.', { bonus: tr(m.bonusText) })) + '</p>' +
     (can.ok ? '' : '<p class="warn">' + Txt.why(can) + '</p>') + Mentor.inline('firstBlueprint'),

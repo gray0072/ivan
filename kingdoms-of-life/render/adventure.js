@@ -221,7 +221,26 @@ const Render = (() => {
     const add = now.filter((c) => !B.cond.includes(c));
     if (!chapterData().cat.pulses || add.includes('cold')) frost(g, x, y, P);
     else if (add.includes('stagnant')) murk(g, x, y, P);
-    else if (add.includes('land')) parched(g, x, y, P);
+    else if (add.includes('land')) { parched(g, x, y, P); if (add.includes('drought')) fallen(g, x, y, P); }
+    // session 12e (chapter 3): the sour Cold Sea, the dried Southern Forest
+    else if (add.includes('acid')) sour(g, x, y, P);
+    else if (add.includes('drought')) parched(g, x, y, P);
+  }
+  // session 12e: the dried Coal Swamp — a grey scale tree fallen across the cracked ground
+  function fallen(g, x, y, P) {
+    const ox = x * P, oy = y * P, r = (k) => hash2(x, y, k);
+    if (r(160) < 0.45) return;
+    const a = (r(161) - 0.5) * 0.8, cx = ox + P * (0.3 + 0.4 * r(162)), cy = oy + P * (0.35 + 0.3 * r(163));
+    g.strokeStyle = 'rgba(150,145,135,0.85)'; g.lineWidth = Math.max(2, P * 0.07); g.lineCap = 'round';
+    g.beginPath(); g.moveTo(cx - Math.cos(a) * P * 0.26, cy - Math.sin(a) * P * 0.26); g.lineTo(cx + Math.cos(a) * P * 0.26, cy + Math.sin(a) * P * 0.26); g.stroke();
+    g.lineCap = 'butt';
+  }
+  // session 12e: the sea turned sour (⚗): a yellow-green tint with pale shell crumbs
+  function sour(g, x, y, P) {
+    const ox = x * P, oy = y * P, r = (k) => hash2(x, y, k);
+    g.fillStyle = 'rgba(170,190,70,0.32)'; g.fillRect(ox, oy, P, P);
+    g.fillStyle = 'rgba(240,235,200,0.55)';
+    for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(ox + P * r(170 + i), oy + P * r(175 + i), P * 0.025, 0, Math.PI * 2); g.fill(); }
   }
   function murk(g, x, y, P) {
     const ox = x * P, oy = y * P, r = (k) => hash2(x, y, k);
@@ -611,7 +630,9 @@ const Render = (() => {
   // Session 11e: the show of a pulse of a catastrophe in pulses (chapter 2): o.stage — the pulse (1-based) whose change
   // is shown (default: the last one that came); o.from — { x, y }: the front spreads from there in rings (the river
   // mouth), not from the south; o.tint — the colour of the front ('ice' white, 'bloom' green algae, 'dead' dark water).
-  const SHOW_TINT = { ice: '235,248,255', bloom: '150,215,90', dead: '40,58,50' };
+  // (session 12e: 'dry' the brown front of the drying swamp, 'volcano' the grey haze of the Great Dying; o.glow — a red
+  // glow at `from`, the volcanic fissure, and a grey haze that moves west from it while the tiles turn)
+  const SHOW_TINT = { ice: '235,248,255', bloom: '150,215,90', dead: '40,58,50', dry: '176,120,60', volcano: '96,90,86' };
   function catShow(o) {
     if (!G || !cv) return false;
     const P = GROUND_CACHE_PX, W = G.map.w, H = G.map.h;
@@ -638,7 +659,7 @@ const Render = (() => {
       const x = i % W, y = (i - x) / W;
       thr[i] = clamp((from ? thr[i] / Math.max(0.05, most) : thr[i]) * 0.82 + hash2(x, y, 9) * 0.14, 0, 0.98);
     }
-    show = { t0: performance.now(), iceMs: o.iceMs, flagMs: o.flagMs, flags: o.flags || [], follow: o.follow || null, from, tint: SHOW_TINT[o.tint] || SHOW_TINT.ice,
+    show = { t0: performance.now(), iceMs: o.iceMs, flagMs: o.flagMs, flags: o.flags || [], follow: o.follow || null, from, tint: SHOW_TINT[o.tint] || SHOW_TINT.ice, glow: !!o.glow && !!from,
       comp, cg: comp.getContext('2d'), thr, turned: new Uint8Array(W * H), sounded: 0 };
     dirty();
     return true;
@@ -692,6 +713,7 @@ const Render = (() => {
       ctx.fillStyle = 'rgba(200,230,255,' + (0.14 * fade) + ')';
       if (bottom > top + band) ctx.fillRect(0, top + band, Camera.W, bottom - top - band);
     }
+    if (show.glow) showGlow(now, T, k, fade);
     for (let i = 0; i < show.thr.length; i++) {
       const d = k - show.thr[i];
       if (show.thr[i] < 0 || d < 0 || d > 0.16) continue;
@@ -700,6 +722,22 @@ const Render = (() => {
       ctx.fillStyle = 'rgba(' + show.tint + ',' + (0.85 * (1 - d / 0.16)) + ')';
       ctx.fillRect(p.x, p.y, T, T);
     }
+  }
+  // session 12e: the volcanoes of the Great Dying — a red glow that pulses at the fissure (show.from) and a grey haze
+  // that spreads west from it over the map while the tiles turn
+  function showGlow(now, T, k, fade) {
+    const f = show.from, p = Camera.toScreen(f.x + 0.5, f.y + 0.5), W = G.map.w;
+    const hx = Camera.toScreen(f.x - clamp(k / 0.82, 0, 1) * (f.x + 2), 0).x, right = Camera.toScreen(W, 0).x;
+    if (hx < right) {
+      const g = ctx.createLinearGradient(hx, 0, hx + T * 4, 0);
+      g.addColorStop(0, 'rgba(96,90,86,0)'); g.addColorStop(1, 'rgba(96,90,86,' + (0.32 * fade) + ')');
+      ctx.fillStyle = g; ctx.fillRect(hx, 0, T * 4, Camera.H);
+      if (right > hx + T * 4) { ctx.fillStyle = 'rgba(96,90,86,' + (0.32 * fade) + ')'; ctx.fillRect(hx + T * 4, 0, right - hx - T * 4, Camera.H); }
+    }
+    const pulse = 0.75 + 0.25 * Math.sin((now - show.t0) / 140), r = T * (2.2 + 0.6 * pulse);
+    const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+    g.addColorStop(0, 'rgba(255,200,90,' + (0.95 * fade) + ')'); g.addColorStop(0.35, 'rgba(240,90,40,' + (0.7 * fade) + ')'); g.addColorStop(1, 'rgba(200,40,20,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
   }
   // the settlements: a gold ring for those that live on, a fading dome and a dark mark for those that died
   function showFlags(now, T, vis, centre) {

@@ -47,6 +47,9 @@ function condAfter(biome) {
 // The pulses of a chapter's catastrophe → [{ name, days, changes, … }]: chapter 2 has two (`cat.pulses`); a chapter
 // without them has one, its `days` and `changes`. The last pulse is the end of the chapter (sim/chapter.js catastrophe).
 function catPulses(n) { const c = (n ? CHAPTERS[n] : chapterData()).cat; return c.pulses || [{ name: c.name, days: c.days, changes: c.changes }]; }
+// session 12e: the sign of pulse i (0-based): its own `icon` (chapter 3: 🌳 the forest breaks apart, 🌋 the Great
+// Dying), else the catastrophe's
+function pulseIcon(i) { const p = catPulses()[i]; return (p && p.icon) || chapterData().cat.icon; }
 // how many pulses have come (G.pulse; all of them once the catastrophe came: G.after)
 function pulsesDone() { return G.after ? catPulses().length : (G.pulse || 0); }
 // the day pulse i (0-based) comes on in this game
@@ -78,7 +81,30 @@ function threatStep(biome, k, fromNow) {
   return JSON.stringify(after) === JSON.stringify(before) ? 'green' : 'yellow';
 }
 // the Algae Gardens' share after the pulses so far (× `garden` of each pulse that came: the murky water of chapter 2)
-function gardenMult() { const P = catPulses(), k = Math.min(pulsesDone(), P.length); let m = 1; for (let i = 0; i < k; i++) if (P[i].garden !== undefined) m *= P[i].garden; return m; }
+// session 12e: a pulse's `garden` may be an object by biome (chapter 3's pulse 1: { coalSwamp: 0 }, the dried swamp's
+// gardens stop): it counts only for a colony in that biome (`biome`; without it only the numbers count)
+function gardenMult(biome) {
+  const P = catPulses(), k = Math.min(pulsesDone(), P.length);
+  let m = 1;
+  for (let i = 0; i < k; i++) {
+    const g = P[i].garden;
+    if (typeof g === 'number') m *= g;
+    else if (g && biome && biome in g) m *= g[biome];
+  }
+  return m;
+}
+// session 12e: a chapter whose capital is not lost before the end (chapter 3, `cat.capitalSafeUntilEnd`): at a pulse
+// before the end only the capital's stacks that cannot live there die
+function capitalSafe(k) { return !!chapterData().cat.capitalSafeUntilEnd && k !== undefined && k < catPulses().length; }
+// what pulse k (1-based, before the end) takes from the colonies, if it came today → [{ colony, capital, biome, die:
+// [stack…], lost }] (lost: a settlement with fewer than SETTLE_MIN left; a safe capital is never lost, only its stacks)
+// — the threat card's and the survival list's "At pulse 1 you lose: …"
+function pulseLoss(k) {
+  return G.colonies.filter((c) => !c.dead && threatStep(biomeAt(c.x, c.y), k) !== 'green').map((c) => {
+    const f = colonyFate(c, k);
+    return { colony: c.id, capital: !!c.capital, biome: f.biome, die: f.die, lost: !f.survives && !(c.capital && capitalSafe(k)) };
+  }).filter((e) => e.lost || e.die.length);
+}
 // a biome on land for the goal (its final conditions have the land realm: the Tidal Coast, the First Forest, the Dry Upland)
 function landBiome(biome) { const c = condAfter(biome); return !!c && c.includes('land'); }
 // does the capital count for its biome in the goal (chapter 2: the capital on the coast; chapter 1's dies anyway)

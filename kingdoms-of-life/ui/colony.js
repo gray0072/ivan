@@ -444,7 +444,10 @@ const ColonyUI = (() => {
     } else if (lvl && e && e.dry) html += dryHtml(col, e);
     html += buildRow(col, key);
     // session 11e: after a pulse that makes the water murky the Algae Garden makes less (sim/habitat.js gardenMult)
-    if (lvl && P.realm === 'water' && gardenMult() < 1) html += '<p class="warn">' + tr('The water is murky and poor in oxygen: the Algae Gardens make half now. Plants on land carry on.') + '</p>';
+    // (session 12e: chapter 3's dried swamp stops its gardens, the share 0 of its biome: the card's realm line above says
+    // it with its way out, the Plant Meadow, so only a share between 0 and 1 is said here)
+    const gm = lvl && P.realm === 'water' ? gardenMult(biomeAt(col.x, col.y)) : 1;
+    if (gm > 0 && gm < 1) html += '<p class="warn">' + tr('The water is murky and poor in oxygen: the Algae Gardens make half now. Plants on land carry on.') + '</p>';
     html += '<h3>' + tr(P.name) + '</h3><p>' + Txt.reaction(B.process) + '</p>';
     if (lvl) html += '<p class="grey">' + tr('Makes up to {n} a day; takes {atoms} for each.', { n: e ? (e.full || e.cap) : processCap(col, key), atoms: Txt.atoms(P.from) }) + '</p>';
     // session 11c: the Water of a land colony, part by part

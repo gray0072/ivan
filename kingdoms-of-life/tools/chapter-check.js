@@ -22,7 +22,13 @@
 //   - the fossil bed of chapter 2: on the Dry Upland, no object and no zone on it, a land army reaches it from the
 //     capital; FOSSIL_MAP_SHOW fossils show it; digging gives the ★★★ row (as beating the Master of the Era does);
 //   - a save after pulse 1 loads with its pulse; a save from before session 11e (no `pulse`) loads;
-//   - chapter 1 is unchanged: one pulse, its day and changes, no land rule, its capital does not count.
+//   - chapter 1 is unchanged: one pulse, its day and changes, no land rule, its capital does not count;
+//   - session 12e, chapter 3 (spec/chapter3.md › 10): for each of the four kingdoms the two pulses — every tile as the
+//     data says at each stage, the wait stops on pulse 1, the capital not lost at pulse 1 (`capitalSafeUntilEnd`) but its
+//     wet stacks dead, a swamp settlement of wet creatures lost, the swamp guards that cannot live in 🐾 ☀ gone (`wilds`),
+//     a water Leader in the swamp moved where it breathes, the Peat Bog a Coal Seam, the swamp's Algae Garden stopped
+//     (`garden: { coalSwamp: 0 }`), a save between the pulses; the end — CO₂ 8, the dead shelf, the capital's fate both
+//     ways, the stars (K, K + 1, the bed); the Joggins bed reached by a land army, the Master of the Era's cysteine.
 // Usage: node kingdoms-of-life/tools/chapter-check.js [--quiet]   — exits 1 on any failure.
 
 const load = require('./sim-load');
@@ -176,6 +182,100 @@ for (const kingdom of ['arthropods', 'sea', 'micro']) {
   const old = run(`(() => { const s = JSON.parse(JSON.stringify(G)); delete s.pulse; delete s.pulses; return JSON.stringify(s); })()`);
   run(`loadGame(JSON.parse(${J(old)}))`);
   ok(run('G.pulse') === 0 && J(run('G.pulses')) === '[]', 'chapter 2: an old save does not load its pulses');
+}
+
+// ── session 12e: chapter 3, the swamp dries, then the Great Dying (spec/chapter3.md › 10, 5.3) ──
+// For each kingdom on Medium: the days and the HUD's next pulse; every tile at each stage as the data says; the wait stops
+// on pulse 1; pulse 1 in play — the capital is not lost (`capitalSafeUntilEnd`) but its wet stacks die, a swamp settlement
+// of wet creatures is lost, the swamp guards that cannot live in 🐾 ☀ die (the others and the boss stay), a water Leader
+// in the swamp is moved where it breathes (a land one stays), the Peat Bog becomes a Coal Seam that gives C, the swamp's
+// Algae Garden stops (the pulse's `garden` read: no NaN); a save after pulse 1 loads; the end — the CO₂ bar at 8, the dead
+// shelf passable for a water army, the capital with only wet creatures dead and not counted (the loss's tip is the
+// chapter's), with SETTLE_MIN dry creatures it counts for the Coal Swamp; the stars of 5.3 (K, K + 1, the Joggins bed or
+// the boss); the Master of the Era beaten gives the cysteine blueprint.
+const DRY = { arthropods: 'pulmonoscorpius', sea: 'hylonomus', micro: 'lichen', flora: 'walchia' };
+for (const kingdom of ['arthropods', 'sea', 'micro', 'flora']) {
+  const ctx = load(), run = ctx.run, dry = DRY[kingdom];
+  run(`newGame({ kingdom: '${kingdom}', difficulty: 'medium', chapter: 3, seed: 11 }); for (let i = 0; i < G.map.seen.length; i++) G.map.seen[i] = 1;`);
+  const tilesMatch = (k) => run(`(() => { const bad = []; for (let y = 0; y < G.map.h; y++) for (let x = 0; x < G.map.w; x++) { const b = biomeAt(x, y); if (BIOMES[b].impassable) continue;
+    let c = BIOMES[b].cond; const P = CHAPTERS[3].cat.pulses; for (let i = 0; i < ${k}; i++) if (b in P[i].changes) c = P[i].changes[b];
+    if (JSON.stringify(condAt(x, y)) !== JSON.stringify(c)) bad.push(b + '@' + x + ',' + y); } return bad.slice(0, 3); })()`);
+  const P1 = run('CHAPTERS[3].cat.pulses[0].days.medium'), PE = run('CHAPTERS[3].cat.days.medium');
+  ok(run('pulseDay(0)') === P1 + 1 && run('G.catDay') === PE + 1, `ch3 ${kingdom}: the pulses on Medium come on days ${run('pulseDay(0)')} and ${run('G.catDay')}`);
+  ok(J(run('nextPulse()')) === J({ i: 0, day: P1 + 1, left: P1, name: 'The forest breaks apart', last: false }) && run('pulseIcon(0)') === '🌳' && run('pulseIcon(1)') === '🌋',
+    `ch3 ${kingdom}: the next pulse on day 1 is ${J(run('nextPulse()'))}`);
+  ok(tilesMatch(0).length === 0, `ch3 ${kingdom}: before pulse 1 the tiles differ from the data: ${tilesMatch(0)}`);
+  ok(run(`threatStep('coalSwamp', 1)`) === 'yellow' && run(`threatStep('shelf3', 1)`) === 'green' && run(`threatStep('coalSwamp', 2)`) === 'green' &&
+    run(`threatStep('shelf3', 2)`) === 'red' && run(`threatStep('crinoids', 2)`) === 'red' && run(`threatStep('coldSea', 2)`) === 'yellow' && run(`threatStep('upland3', 2)`) === 'green',
+    `ch3 ${kingdom}: the threat steps of pulse 1 and the end`);
+  // the capital: 12 wet creatures and 9 dry ones, a Peat Bog and an Algae Garden; a swamp settlement of wet creatures; a
+  // Leader with a water army in the swamp, another with a land army
+  run(`var col = (id, x, y, gar) => G.colonies.push({ id, x, y, capital: false, b: {}, avail: {}, garrison: gar, builtDay: 0, day: 1 });
+    capital().garrison = [makeStack('proterogyrinus', 12), makeStack('${dry}', 9)]; capital().b.peatBog = 1; capital().b.garden = 1;
+    col('sSwamp', 25, 16, [makeStack('proterogyrinus', 10)]);
+    G.neutrals = G.neutrals.filter((n) => !n.hunter);
+    var L1 = G.leaders[0]; L1.x = 20; L1.y = 3; L1.army = [makeStack('akmonistion', 10)];
+    G.leaders.push(Object.assign(JSON.parse(JSON.stringify(L1)), { id: 'L9', x: 22, y: 14, army: [makeStack('${dry}', 5)] }));`);
+  const swampWild = run(`G.neutrals.filter((n) => biomeAt(n.x, n.y) === 'coalSwamp').map((n) => ({ id: n.id, dies: !n.army.some((s) => canLive(s, ['land', 'drought'])) }))`);
+  const garden0 = run(`processCap(capital(), 'garden')`);
+  const stop = run(`(() => { let r; while (!G.result) { r = endDay(); if (r.pulse) return { day: G.day, k: r.pulse.k, gone: r.pulse.gone.map((n) => n.id), moved: (r.pulse.moved || []).map((m) => m.id) }; } return null; })()`);
+  ok(stop && stop.day === P1 + 1 && stop.k === 1, `ch3 ${kingdom}: the wait stops on pulse 1 on day ${P1 + 1}, not ${J(stop)}`);
+  ok(!run('G.result') && run('G.pulse') === 1 && !run('G.after'), `ch3 ${kingdom}: after pulse 1 the game goes on`);
+  ok(tilesMatch(1).length === 0, `ch3 ${kingdom}: after pulse 1 the tiles differ from the data: ${tilesMatch(1)}`);
+  ok(!run('capital().dead') && run(`capital().garrison.map((s) => s.u + ':' + s.n).join(',')`) === dry + ':9', `ch3 ${kingdom}: the capital after pulse 1: dead ${run('capital().dead')}, ${run(`capital().garrison.map((s) => s.u + ':' + s.n).join(',')`)}`);
+  ok(!run(`!!colonyById('sSwamp')`), `ch3 ${kingdom}: the swamp settlement of wet creatures lives on after pulse 1`);
+  const rec = run('G.pulses[0]'), capE = rec.list.find((e) => e.capital);
+  ok(capE && capE.safe && capE.survives && capE.die.length === 1, `ch3 ${kingdom}: pulse 1's record of the capital ${J(capE)}`);
+  const dies = swampWild.filter((w) => w.dies).map((w) => w.id), stays = swampWild.filter((w) => !w.dies).map((w) => w.id);
+  ok(dies.length >= 4 && dies.every((id) => stop.gone.includes(id)) && stays.every((id) => run(`G.neutrals.some((n) => n.id === '${id}')`)),
+    `ch3 ${kingdom}: the swamp guards at pulse 1: should die ${J(dies)}, gone ${J(stop.gone)}, should stay ${J(stays)}`);
+  ok(run(`G.neutrals.some((n) => n.boss)`), `ch3 ${kingdom}: the Master of the Era died at pulse 1`);
+  ok(stop.moved.includes('L1') && !stop.moved.includes('L9') && !run(`notBreathing(G.leaders[0].army, G.leaders[0].x, G.leaders[0].y).length`) && run(`G.leaders[1].x === 22 && G.leaders[1].y === 14`),
+    `ch3 ${kingdom}: the Leaders at pulse 1: moved ${J(stop.moved)}, L1 at ${run('G.leaders[0].x')},${run('G.leaders[0].y')}`);
+  ok(!run('capital().b.peatBog') && run('capital().coalSeam') === 1 && run('coalSeamC(capital())') > 0 && rec.seams && rec.seams.length === 1, `ch3 ${kingdom}: the Peat Bog did not become a Coal Seam`);
+  ok(garden0 > 0 && run(`processCap(capital(), 'garden')`) === 0 && run(`gardenMult('coalSwamp')`) === 0 && run(`gardenMult('shelf3')`) === 1 && run('gardenMult()') === 1,
+    `ch3 ${kingdom}: the swamp's Algae Garden ${garden0} → ${run(`processCap(capital(), 'garden')`)}, gardenMult ${run(`gardenMult('coalSwamp')`)}`);
+  ok(J(run('nextPulse()')) === J({ i: 1, day: PE + 1, left: PE - P1, name: 'The Great Dying', last: true }), `ch3 ${kingdom}: after pulse 1 the next pulse is ${J(run('nextPulse()'))}`);
+  // a save after pulse 1 loads with its pulse
+  run(`loadGame(JSON.parse(${J(run('JSON.stringify(G)'))}))`);
+  ok(run('G.pulse') === 1 && J(run(`condAt(20, 3)`)) === J(['land', 'drought']) && run('capital().coalSeam') === 1, `ch3 ${kingdom}: a save after pulse 1 loads without it`);
+  // the end: only the 9 dry creatures at home (SETTLE_MIN = ${SETTLE_MIN}) and settlements on the Upland and the Deep Ocean
+  const deep = run(`(() => { for (const u of Object.keys(UNITS)) for (const v of [null, 'env']) if (UNITS[u].kingdom !== 'wild' && canLive(u, v, ['water', 'depth', 'stagnant']) && canLive(u, v, ['water', 'depth'])) return [u, v]; })()`);
+  const before = run(`(() => { col('sUp', 37, 3, [makeStack('${dry}', 10)]); col('sDeep', 3, 3, [makeStack(${J(deep[0])}, 10, ${J(deep[1])})]); return JSON.stringify(G); })()`);
+  const sc = run('survivalCount()');
+  ok(sc.will === 3 && sc.needed === 3, `ch3 ${kingdom}: the counter before the end: ${sc.will} of ${sc.needed}`);
+  run(`while (!G.result) endDay();`);
+  const W = run('G.result');
+  ok(W.day === PE + 1 && W.passed && W.biomes.includes('coalSwamp') && W.biomes.length === 3 && W.stars === 1 && !run('capital().dead'), `ch3 ${kingdom}: the end with a dry home: ${J({ day: W.day, passed: W.passed, biomes: W.biomes, stars: W.stars })}`);
+  ok(run('G.co2') === 8, `ch3 ${kingdom}: the CO₂ bar after the Great Dying is ${run('G.co2')}, not 8`);
+  ok(tilesMatch(2).length === 0, `ch3 ${kingdom}: after the end the tiles differ from the data: ${tilesMatch(2)}`);
+  ok(run('passable(10, 3)') && run('condAt(10, 3)') === null && run('deadAt(10, 3)'), `ch3 ${kingdom}: the dead Warm Shelf is not passable or not dead`);
+  ok(W.pulses.length === 1 && W.pulses[0].k === 1 && W.missing.every((m) => m.biome !== 'shelf3'), `ch3 ${kingdom}: the result's pulses or missing biomes`);
+  // the loss: the capital with only wet creatures dies at the end and does not count; the tip is the chapter's
+  run(`loadGame(JSON.parse(${J(before)})); capital().garrison = []; colonyById('sDeep') && loseSettlement(colonyById('sDeep'), 'test'); while (!G.result) endDay();`);
+  const L = run('G.result');
+  ok(!L.passed && L.stars === 0 && run('capital().dead') && !L.biomes.includes('coalSwamp') && L.list.some((e) => e.capital && !e.survives && !e.safe), `ch3 ${kingdom}: the end with an empty home: ${J({ passed: L.passed, biomes: L.biomes })}`);
+  // K + 1 and the fossil bed: ★★★
+  run(`loadGame(JSON.parse(${J(before)})); col('sCold', 4, 23, [makeStack('falcatus', 10, 'env')]); G.bed.dug = G.day; while (!G.result) endDay();`);
+  const S = run('G.result');
+  const coldOk = run(`canLive('falcatus', 'env', ['water', 'acid']) && canLive('falcatus', 'env', ['water', 'cold'])`);
+  if (coldOk) ok(S.passed && S.biomes.length === 4 && S.stars === 3 && S.bed && run('starsOf(G.result).every((s) => s.ok)'), `ch3 ${kingdom}: K + 1 biomes and the bed: ${J({ biomes: S.biomes, stars: S.stars })}`);
+  say(`ch3 ${kingdom}: pulse 1 on day ${stop.day} (the capital stands with ${dry}, ${dies.length} swamp guards die: ${dies.join(' ')}), the end on day ${W.day}: ★${W.stars} with ${W.biomes.join('+')}; an empty home ${L.passed ? 'passed' : 'lost'}; with the Cold Sea and the bed ★${S.stars}`);
+}
+// chapter 3: the Joggins bed, the boss's cysteine, the capital's tip
+{
+  const ctx = load(), run = ctx.run;
+  run(`newGame({ kingdom: 'sea', difficulty: 'easy', chapter: 3, seed: 3 }); for (let i = 0; i < G.map.seen.length; i++) G.map.seen[i] = 1;`);
+  const b = run('G.bed'), slots = run('MAPS.ch3.bedSlots');
+  ok(b && b.card === 'joggins' && slots.some(([x, y]) => x === b.x && y === b.y) && !run(`objectAt(${b.x}, ${b.y})`), `chapter 3: the fossil bed is not Joggins on a slot (${J(b)})`);
+  const reach = run(`(() => { G.neutrals = G.neutrals.filter((n) => n.boss); const l = G.leaders[0]; l.army = [makeStack('hylonomus', 5)]; l.x = capital().x; l.y = capital().y; const p = findPath(l, ${b.x}, ${b.y}); return p ? p.days : -1; })()`);
+  ok(reach > 0, 'chapter 3: a land army cannot reach the fossil bed from the capital');
+  ok(run(`bossMolecule()`) === 'cysteine' && !run(`G.bp.known.includes('cysteine')`), 'chapter 3: the Master of the Era\'s molecule is not cysteine, or known from the start');
+  const won = run(`(() => { const n = G.neutrals.find((x) => x.boss), l = G.leaders[0]; l.army = [makeStack('dimetrodon', 400)]; l.x = n.x - 1; l.y = n.y;
+    const r = startBattle(l, n); if (!r.ok) return 'refused: ' + r.why; Cheats.winBattle(); return { known: G.bp.known.includes('cysteine'), boss: !G.neutrals.some((x) => x.boss), mol: G.lastBattle.mol }; })()`);
+  ok(won && won.known && won.boss && won.mol === 'cysteine', `chapter 3: the Master of the Era beaten does not give the cysteine blueprint (${J(won)})`);
+  ok(run(`chapterData().cat.capitalTip`).includes('{n}') && !run(`chapterData().cat.card`) && !run(`(chapterData().cat.pulses || []).some((p) => p.card)`), 'chapter 3: the atlas cards of the catastrophe are back before session 12f, or no capital tip');
+  say(`chapter 3: the Joggins bed at ${b.x},${b.y} reached by a land army in ${reach} day(s); the Master of the Era beaten gives the cysteine blueprint`);
 }
 
 // ── chapter 1 unchanged ──

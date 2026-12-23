@@ -31,7 +31,7 @@ const ResultsUI = (() => {
   // (session 11e: with pulses it skips to the next one: "Skip to day 29: The reef dies?")
   UI.views.awaitCat = () => {
     const np = nextPulse(), multi = catPulses().length > 1, left = np ? np.left : daysLeft(), sc = survivalCount(), short = sc.will < sc.needed || sc.land < sc.needLand;
-    let html = '<h2>' + chapterData().cat.icon + ' ' + (multi && np ? tr('Skip to day {d}: {cat}?', { d: np.day, cat: tr(np.name) }) : tr('Await the {cat}?', { cat: catName() })) + '</h2>';
+    let html = '<h2>' + (np ? pulseIcon(np.i) : chapterData().cat.icon) + ' ' + (multi && np ? tr('Skip to day {d}: {cat}?', { d: np.day, cat: tr(np.name) }) : tr('Await the {cat}?', { cat: catName() })) + '</h2>';
     html += '<p>' + tr('The {n} days left pass at once. The hunters keep moving: one that attacks your Leader stops the wait.', { n: left }) + '</p>';
     html += '<p class="' + (short ? 'warn' : 'ok') + '">' + survLine(sc) + (short ? ' — ' + tr('not enough yet!') : '') + '</p>';
     html += '<div class="menuBtns"><button class="btn primary" data-act="close" data-default>' + tr('Cancel') + '</button>' +
@@ -58,14 +58,17 @@ const ResultsUI = (() => {
     const flags = list ? list.filter((e) => e.x != null).map((e) => ({ x: e.x, y: e.y, survives: e.survives, capital: e.capital })) : [];
     const l = selLeader(), zoom = Camera.zoom, cap = capital(), f = rec ? PULSE_SHOW : 1;
     const iceMs = Math.round(CAT_ICE_MS * f), flagMs = Math.round(CAT_FLAG_MS * f);
-    if (!list || !Render.catShow({ iceMs, flagMs, flags, follow: { x: l.x, y: l.y }, stage: k, from: multi && cap ? { x: cap.x, y: cap.y } : null, tint: multi ? p.show : 'ice' })) { done(); return; }
+    // (session 12e: a pulse's own `from`: chapter 3's dry front from the east of the swamp, the volcanoes' glow and haze
+    // from the fissure in the north-east, `glow`)
+    const from = multi ? (p.from || (cap ? { x: cap.x, y: cap.y } : null)) : null;
+    if (!list || !Render.catShow({ iceMs, flagMs, flags, follow: { x: l.x, y: l.y }, stage: k, from, tint: multi ? p.show : 'ice', glow: multi && !!p.glow })) { done(); return; }
     Camera.zoom = ZOOM_MIN;   // the widest view: on a phone it holds the map's whole width
     document.body.classList.add('catShowOn');
     const c = chapterData().cat, el = document.createElement('div');
     el.id = 'catShow';
     const head = multi ? '<b>' + tr('{cat}!', { cat: tr(p.name) }) + '</b> <span>' + tr(p.banner) + '</span>'
       : '<b>' + tr('The {cat}!', { cat: tr(c.name) }) + '</b> <span>' + tr('The ice spreads from the south pole.') + '</span>';
-    el.innerHTML = '<div class="csBanner"><span class="csIcon">' + c.icon + '</span> ' + head + '</div>' +
+    el.innerHTML = '<div class="csBanner"><span class="csIcon">' + (multi ? pulseIcon(k - 1) : c.icon) + '</span> ' + head + '</div>' +
       '<div class="csSkip">' + tr('Tap to skip') + '</div>';
     el.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); finishCat(); });   // a click, not pointerdown: the tap must not reach the window that opens under it
     document.body.appendChild(el);
@@ -104,8 +107,10 @@ const ResultsUI = (() => {
     if (e.live.length) t += tr('{list} survived: they tolerate {c}.', { list: stacksText(e.live), c: Txt.cond(e.cond) === '—' ? tr('the conditions here') : Txt.cond(e.cond) });
     if (e.die.length) t += (t ? ' ' : '') + tr('{list} died: they do not tolerate {c}.', { list: stacksText(e.die), c: Txt.cond(e.cond.filter((c) => e.die.some((s) => !tolOf(s).includes(c)))) });
     if (!e.survives && !e.capital) t += ' ' + tr('Fewer than {n} creatures were left: the settlement died out.', { n: SETTLE_MIN });
-    if (!e.survives && e.capital && capitalCounts()) t += ' ' + tr('Fewer than {n} creatures were left: the capital died.', { n: SETTLE_MIN });
-    return '<li class="' + (e.survives ? 'green' : 'red') + '">' + where + ': ' + (t || tr('nobody lived here.')) + '</li>';
+    // session 12e: a capital that stands until the end (chapter 3's pulse 1) is not lost, only its stacks
+    if (!e.survives && e.capital && e.safe) t += ' ' + tr('The capital stands until the end, but then it needs {n} creatures that can live there.', { n: SETTLE_MIN });
+    else if (!e.survives && e.capital && capitalCounts()) t += ' ' + tr('Fewer than {n} creatures were left: the capital died.', { n: SETTLE_MIN });
+    return '<li class="' + (e.survives ? 'green' : e.safe ? 'yellow' : 'red') + '">' + where + ': ' + (t || (e.safe ? tr('nobody lives here now.') : tr('nobody lived here.'))) + '</li>';
   }
 
   // ── the catastrophe ──
@@ -130,7 +135,7 @@ const ResultsUI = (() => {
   UI.views.pulse = (data) => {
     const P = catPulses(), k = (data && data.k) || pulsesDone(), p = P[k - 1], rec = (G.pulses || []).find((x) => x.k === k) || { list: [], gone: [], day: G.day };
     const np = nextPulse(), cat = chapterData().cat;
-    let html = '<div class="catHead"><span class="catIcon">' + cat.icon + '</span><div><h2>' + tr('{cat}!', { cat: tr(p.name) }) + '</h2>' +
+    let html = '<div class="catHead"><span class="catIcon">' + pulseIcon(k - 1) + '</span><div><h2>' + tr('{cat}!', { cat: tr(p.name) }) + '</h2>' +
       '<p class="lead">' + tr(p.banner) + '</p></div></div>';
     html += '<div class="decide"><span class="lead">' + (np && !G.result ? tr('The game goes on. {cat} in {n} days.', { cat: tr(np.name), n: np.left }) : '') + '</span>' +
       '<button class="btn primary" data-act="close" data-default>' + tr('Continue') + '</button><button class="btn" data-act="threat">' + tr('Threat map') + '</button></div>';
@@ -143,7 +148,13 @@ const ResultsUI = (() => {
     const boss = rec.gone.find((n) => n.boss), wild = rec.gone.filter((n) => !n.boss).length;
     if (boss) html += '<p class="warn">' + tr('The Master of the Era died with its biome.') + '</p>';
     if (wild) html += '<p>' + tr('{n} wild group died with its biome: what it guarded is free now.|{n} wild groups died with their biomes: what they guarded is free now.', { n: wild }) + '</p>';
-    if (p.garden !== undefined && p.garden < 1) html += '<p class="warn">' + tr('The water is murky and poor in oxygen: the Algae Gardens make half now. Plants on land carry on.') + '</p>';
+    if (typeof p.garden === 'number' && p.garden < 1) html += '<p class="warn">' + tr('The water is murky and poor in oxygen: the Algae Gardens make half now. Plants on land carry on.') + '</p>';
+    // session 12e (chapter 3's pulse 1): the dried swamp's Algae Gardens stop, the Peat Bogs became Coal Seams, the
+    // Leaders moved off the tiles where their armies cannot breathe any more
+    if (p.garden && typeof p.garden === 'object' && G.colonies.some((c) => !c.dead && c.b.garden && biomeAt(c.x, c.y) in p.garden))
+      html += '<p class="warn">' + tr('The {biome} is dry: its Algae Gardens make nothing now. Plants on land carry on.', { biome: Txt.biome(Object.keys(p.garden)[0]) }) + '</p>';
+    if (rec.seams && rec.seams.length) html += '<p class="ok">' + tr('Your Peat Bog became a Coal Seam: +{n} C a day.|Your Peat Bogs became Coal Seams: +{n} C a day.', { n: rec.seams.reduce((a, x) => a + x.n, 0) }) + '</p>';
+    if (rec.moved && rec.moved.length) html += '<p>' + tr('{n} Leader could not breathe where it stood and moved to the nearest tile it can.|{n} Leaders could not breathe where they stood and moved to the nearest tiles they can.', { n: rec.moved.length }) + '</p>';
     if (p.card && ATLAS[p.card]) html += '<div class="decide"><button class="btn" data-act="card">📖 ' + tr(ATLAS[p.card].title) + '</button></div>';
     return { html, cls: 'wide catWin pulseWin', actions: { threat: () => UI.open('threat'), card: () => UI.open('atlasCard', { id: p.card, back: { name: 'pulse', data: { k } } }) } };
   };
@@ -185,12 +196,68 @@ const ResultsUI = (() => {
       for (const [x, y, r] of [[0.35, 0.6, 0.12], [0.62, 0.38, 0.09], [0.45, 0.25, 0.06]]) { c.beginPath(); c.arc(s * x, s * y, s * r, 0, Math.PI * 2); c.stroke(); }
       c.strokeStyle = '#ff5a4a'; c.lineWidth = s * 0.08; c.lineCap = 'round';
       c.beginPath(); c.moveTo(s * 0.18, s * 0.18); c.lineTo(s * 0.82, s * 0.82); c.stroke();
+    },
+    // session 12e: chapter 3's chain (the Great Dying): volcanoes → CO₂ and SO₂ → heat and acid rain → a warm sour sea
+    // → shells dissolve → most life dies
+    volcano(c, s) {
+      c.fillStyle = '#4a3a3a'; c.fillRect(0, 0, s, s);
+      c.fillStyle = 'rgba(255,120,60,0.35)'; c.beginPath(); c.arc(s * 0.5, s * 0.3, s * 0.3, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#3a3230'; c.beginPath(); c.moveTo(0, s); c.lineTo(s * 0.38, s * 0.36); c.lineTo(s * 0.62, s * 0.36); c.lineTo(s, s); c.closePath(); c.fill();
+      c.fillStyle = '#ff7a2a'; c.beginPath(); c.moveTo(s * 0.4, s * 0.36); c.lineTo(s * 0.5, s * 0.12); c.lineTo(s * 0.6, s * 0.36); c.closePath(); c.fill();
+      c.strokeStyle = '#ffb040'; c.lineWidth = s * 0.06; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(s * 0.47, s * 0.4); c.lineTo(s * 0.42, s * 0.62); c.lineTo(s * 0.36, s * 0.82); c.moveTo(s * 0.54, s * 0.4); c.lineTo(s * 0.6, s * 0.7); c.stroke();
+    },
+    gas(c, s) {
+      c.fillStyle = '#b9b2a8'; c.fillRect(0, 0, s, s);
+      for (const [x, y, r] of [[0.3, 0.35, 0.2], [0.62, 0.3, 0.22], [0.45, 0.62, 0.24], [0.78, 0.66, 0.16]]) { c.fillStyle = 'rgba(90,86,82,0.55)'; c.beginPath(); c.arc(s * x, s * y, s * r, 0, Math.PI * 2); c.fill(); }
+      // CO₂: a black C between two red O; SO₂: a yellow S between two red O
+      const mol = (x, y, mid) => { for (const [dx, col] of [[-0.12, '#e0463c'], [0.12, '#e0463c'], [0, mid]]) { c.fillStyle = col; c.beginPath(); c.arc(s * (x + dx), s * y, s * 0.065, 0, Math.PI * 2); c.fill(); } };
+      mol(0.3, 0.3, '#222'); mol(0.66, 0.7, '#f2d23a');
+    },
+    heat(c, s) {
+      c.fillStyle = '#e8a060'; c.fillRect(0, 0, s, s);
+      c.fillStyle = '#ffd040'; c.beginPath(); c.arc(s * 0.3, s * 0.28, s * 0.14, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#7a7570'; c.beginPath(); c.ellipse(s * 0.66, s * 0.32, s * 0.24, s * 0.12, 0, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#c8e050'; c.lineWidth = s * 0.05; c.lineCap = 'round';
+      for (const x of [0.52, 0.64, 0.76]) { c.beginPath(); c.moveTo(s * x, s * 0.48); c.lineTo(s * (x - 0.04), s * 0.62); c.stroke(); }
+      c.strokeStyle = 'rgba(255,240,220,0.8)'; c.lineWidth = s * 0.04;
+      for (const x of [0.15, 0.3, 0.45]) { c.beginPath(); c.moveTo(s * x, s * 0.92); c.quadraticCurveTo(s * (x + 0.06), s * 0.82, s * x, s * 0.74); c.quadraticCurveTo(s * (x - 0.06), s * 0.66, s * x, s * 0.58); c.stroke(); }
+    },
+    sourSea(c, s) {
+      c.fillStyle = '#e8b070'; c.fillRect(0, 0, s, s * 0.3);
+      c.fillStyle = '#9ab04a'; c.fillRect(0, s * 0.3, s, s * 0.7);
+      c.strokeStyle = 'rgba(255,255,255,0.45)'; c.lineWidth = s * 0.035;
+      for (const y of [0.42, 0.6]) { c.beginPath(); c.arc(s * 0.3, s * y, s * 0.08, Math.PI * 1.15, Math.PI * 1.85); c.stroke(); c.beginPath(); c.arc(s * 0.7, s * (y + 0.1), s * 0.08, Math.PI * 1.15, Math.PI * 1.85); c.stroke(); }
+      // the drop with "pH" is the ⚗ icon's idea, drawn: a yellow-green drop
+      c.fillStyle = '#d8e848'; c.beginPath(); c.moveTo(s * 0.5, s * 0.5); c.quadraticCurveTo(s * 0.64, s * 0.72, s * 0.5, s * 0.86); c.quadraticCurveTo(s * 0.36, s * 0.72, s * 0.5, s * 0.5); c.fill();
+    },
+    shell(c, s) {
+      c.fillStyle = '#5a7a6a'; c.fillRect(0, 0, s, s);
+      // a shell half gone: the ribs on the left whole, the right side broken into crumbs
+      c.fillStyle = '#e8dcc4'; c.beginPath(); c.moveTo(s * 0.5, s * 0.8); c.lineTo(s * 0.2, s * 0.4); c.quadraticCurveTo(s * 0.5, s * 0.12, s * 0.56, s * 0.24); c.closePath(); c.fill();
+      c.strokeStyle = '#a89878'; c.lineWidth = s * 0.03;
+      for (const a of [0.3, 0.42]) { c.beginPath(); c.moveTo(s * 0.5, s * 0.8); c.lineTo(s * a, s * 0.28); c.stroke(); }
+      c.fillStyle = 'rgba(232,220,196,0.7)';
+      for (const [x, y] of [[0.62, 0.3], [0.7, 0.42], [0.66, 0.56], [0.76, 0.5], [0.72, 0.66]]) { c.beginPath(); c.arc(s * x, s * y, s * 0.03, 0, Math.PI * 2); c.fill(); }
+      c.fillStyle = 'rgba(30,40,36,0.5)'; c.beginPath(); c.arc(s * 0.82, s * 0.82, s * 0.12, 0, Math.PI * 2); c.fill();
+    },
+    dying(c, s) {
+      c.fillStyle = '#6a6460'; c.fillRect(0, 0, s, s);
+      c.fillStyle = '#8a7a64'; c.fillRect(0, s * 0.72, s, s * 0.28);
+      // a fallen grey tree and a fish skeleton
+      c.strokeStyle = '#a8a29a'; c.lineWidth = s * 0.07; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(s * 0.12, s * 0.7); c.lineTo(s * 0.55, s * 0.62); c.stroke();
+      c.strokeStyle = '#e8e2d6'; c.lineWidth = s * 0.03;
+      c.beginPath(); c.moveTo(s * 0.4, s * 0.34); c.lineTo(s * 0.86, s * 0.34); c.stroke();
+      for (const x of [0.5, 0.6, 0.7]) { c.beginPath(); c.moveTo(s * x, s * 0.24); c.lineTo(s * x, s * 0.44); c.stroke(); }
+      c.beginPath(); c.arc(s * 0.36, s * 0.34, s * 0.06, 0, Math.PI * 2); c.stroke();
+      c.beginPath(); c.moveTo(s * 0.86, s * 0.34); c.lineTo(s * 0.94, s * 0.26); c.moveTo(s * 0.86, s * 0.34); c.lineTo(s * 0.94, s * 0.42); c.stroke();
     }
   };
   function chainHtml() {
     const cat = chapterData().cat;
     if (!cat.chain) return '';
-    return '<h3>' + tr('Why the sea died') + '</h3><div class="chain">' + cat.chain.map((x, i) => (i ? '<span class="chArrow">→</span>' : '') +
+    return '<h3>' + tr(cat.chainTitle || 'Why the sea died') + '</h3><div class="chain">' + cat.chain.map((x, i) => (i ? '<span class="chArrow">→</span>' : '') +
       '<div class="chStep">' + Cards.pic((c, sz) => (CHAIN_ART[x.pic] || CHAIN_ART.algae)(c, sz), 40) + '<small>' + tr(x.text) + '</small></div>').join('') + '</div>' +
       '<p class="grey">' + tr(cat.chainNote) + '</p>';
   }
@@ -239,10 +306,11 @@ const ResultsUI = (() => {
   function lossScene(R) {
     const m = R.missing[0], w = m && m.way;
     const pic = w ? Cards.pic((c, sz) => Art.unit(w.u, c, sz / 2, sz / 2, sz * 0.92), 56) : Cards.pic((c, sz) => Art.leader(G.kingdom, c, sz / 2, sz / 2 + 2, sz * 0.95), 56);
-    const card = w && ATLAS.adaptation ? 'adaptation' : (chapterData().cat.card || 'glaciation');
-    const capE = capitalCounts() && R.list.find((e) => e.capital && !e.survives && e.cond);
+    // (session 12e: a chapter whose catastrophe card is not written yet points to Adaptation)
+    const card = w && ATLAS.adaptation ? 'adaptation' : (chapterData().cat.card || 'adaptation');
+    const capE = capitalCounts() && R.list.find((e) => e.capital && !e.survives && e.cond), capTip = chapterData().cat.capitalTip;
     let tip = m ? missLine(m) : '';
-    if (capE) tip = tr('Your home in the {biome} had too few creatures that live in {c}. Keep {n} of them in its garrison.', { biome: Txt.biome(capE.biome), c: Txt.cond(capE.cond), n: SETTLE_MIN }) + (m && m.biome !== capE.biome ? ' ' + missLine(m) : '');
+    if (capE) tip = (capTip ? tr(capTip, { n: SETTLE_MIN }) : tr('Your home in the {biome} had too few creatures that live in {c}. Keep {n} of them in its garrison.', { biome: Txt.biome(capE.biome), c: Txt.cond(capE.cond), n: SETTLE_MIN })) + (m && m.biome !== capE.biome ? ' ' + missLine(m) : '');
     const land = R.landShort ? '<p class="warn">' + tr('Life held on only in the water. This chapter is "Onto Land": at least {l} of your biomes must be on land.', { l: R.needLand }) + '</p>' : '';
     return '<div class="lossScene">' + land + '<p>' + tr('Life always finds a way. One change can be enough:') + '</p>' +
       (tip ? '<div class="tipBox">' + pic + '<p>' + tip + '</p></div>' : '') +
@@ -332,8 +400,11 @@ const ResultsUI = (() => {
     const ch2 = passed && !!CHAPTERS[2];
     // session 12a: chapter 3 opens once chapter 2 is passed (by any kingdom); chapter 2 can still be played again
     const ch3 = ch2 && !!CHAPTERS[3] && Progress.stars(2).stars > 0;
+    // session 12e: chapter 3 can be won: once it is, chapter 4 comes in a later version
+    const ch3done = ch3 && Progress.stars(3).stars > 0;
     let decide;
-    if (ch3) decide = '<span class="lead ok">' + tr('Chapter 2 is passed: life came onto land. Now lead it into the forests of giants.') + '</span>';
+    if (ch3done) decide = '<span class="lead ok">' + tr('Chapter 3 is passed: life lived through the Great Dying. Chapter 4 "Dawn of the Reptiles" comes in a later version.') + '</span>';
+    else if (ch3) decide = '<span class="lead ok">' + tr('Chapter 2 is passed: life came onto land. Now lead it into the forests of giants.') + '</span>';
     else if (ch2) decide = '<span class="lead ok">' + tr('Chapter 1 is passed: life filled the seas. Now lead it onto land.') + '</span>';
     else if (passed) decide = '<span class="lead ok">' + tr('Chapter 1 is passed: life filled the seas. Chapter 2 "Onto Land" comes in a later version.') + '</span>';
     else decide = '<span class="lead">' + tr('Lead life through six eras. Each ends in a catastrophe: survive it to open the next.') + '</span>';

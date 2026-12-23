@@ -101,7 +101,22 @@ const Mentor = (() => {
     if (G.day >= 3 && threatOf(biomeAt(cap.x, cap.y)) === 'red' && left > CAT_WARN_DAYS[0]) say('capital', {}, () => UI.open('threat'));
     // session 11f, chapter 2: the welcome (two worlds, two armies) and, from day 3, the main thing about the home
     if (twoRealms() && G.day === 1) say('welcome2', {}, () => ColonyUI.go({ kind: 'build', key: 'incubator' }));
-    if (twoRealms() && G.day >= 3 && left > CAT_WARN_DAYS[0]) say('capital2', {}, () => UI.open('threat'));
+    if (G.chapter === 2 && G.day >= 3 && left > CAT_WARN_DAYS[0]) say('capital2', {}, () => UI.open('threat'));
+    // session 12e, chapter 3 (a capital that stands until the end, spec/chapter3.md › 10.1): from day 3 the main thing
+    // about the home, then 7 days and 1 day before the first pulse, what it takes from the colonies, and after it
+    const p3 = capitalSafe(1) && typeof nextPulse === 'function' ? nextPulse() : null;
+    if (p3 && p3.i === 0 && !p3.last) {
+      const capB = biomeAt(cap.x, cap.y), dry = condStage(capB, 1);
+      if (G.day >= 3 && p3.left > CAT_WARN_DAYS[0]) say('capital3', {}, () => ColonyUI.go(airGo(dry)));
+      if (p3.left > CAT_WARN_DAYS[1] && p3.left <= CAT_WARN_DAYS[0]) say('pulseWarn3', { n: p3.left }, () => UI.open('threat'));
+      if (p3.left > 0 && p3.left <= CAT_WARN_DAYS[1]) say('pulseNear3', {}, () => UI.open('threat'));
+      if (p3.left > 0 && p3.left <= CAT_WARN_DAYS[0]) {
+        const loss = pulseLoss(1), home = loss.find((e) => e.capital), bad = loss.find((e) => !e.capital);
+        if (home) say('homeDry3', { have: home.die.reduce((a, s) => a + s.n, 0) }, () => ColonyUI.go(airGo(dry)));
+        const col = bad && colonyById(bad.colony);
+        if (col) say('pulseRisk3', { biome: Txt.biome(bad.biome) }, () => UI.open('colony', { col }));
+      }
+    }
     // session 11f: a week before the first pulse of chapter 2, and a colony it kills
     const np = G.chapter === 2 && typeof nextPulse === 'function' ? nextPulse() : null;
     if (np && np.i === 0 && !np.last && np.left > 0 && np.left <= CAT_WARN_DAYS[0]) {
@@ -250,10 +265,11 @@ const Mentor = (() => {
   // session 11g2: the ways out of the two late warnings of chapter 2, as a Go (ui/colony.js ColonyUI.go; the threat card and
   // the survival list show them as buttons too): the Nest whose creatures breathe air (hire them into the garrison), or
   // the Evolution that opens them; the Leader whose army walks on land sent to the nearest land site, or the Incubator
-  function airGo() {
-    const cap = capital();
-    for (let t = 1; t <= 5; t++) if (cap.b['nest' + t]) { const x = nestUnits(t).find((y) => breathesAir({ u: y.u, v: y.v, n: 1 })); if (x) return { kind: 'build', key: 'nest' + t, unit: x.u }; }
-    const w = wayToLive(['land']);
+  // (session 12e: `cond` — the conditions the home's creatures need, chapter 3's dried swamp 🐾 ☀; else air: 🐾)
+  function airGo(cond) {
+    const cap = capital(), c = cond || ['land'];
+    for (let t = 1; t <= 5; t++) if (cap.b['nest' + t]) { const x = nestUnits(t).find((y) => canLive(y.u, y.v, c)); if (x) return { kind: 'build', key: 'nest' + t, unit: x.u }; }
+    const w = wayToLive(c);
     if (w && w.kind === 'evolve' && cap.b['nest' + w.tier]) return { kind: 'evolve', tier: w.tier, unit: w.u };
     return w ? { kind: 'build', key: 'nest' + w.tier } : { kind: 'colony', id: cap.id };
   }
@@ -474,6 +490,8 @@ const Mentor = (() => {
   };
   for (const ev of ['hired', 'evolved']) GameEvents.on(ev, amphibious);
   GameEvents.on('pulse', (rec) => { if (G && G.chapter === 2 && rec && rec.k === 1) say('pulse1', {}, () => UI.open('threat')); });
+  // session 12e: after chapter 3's first pulse (the capital stands: what it needs at the end)
+  GameEvents.on('pulse', (rec) => { if (G && rec && rec.k === 1 && capitalSafe(1)) say('pulse1Dry', { n: SETTLE_MIN }, () => ColonyUI.go(airGo(condAfter(biomeAt(capital().x, capital().y))))); });
 
   return { id, pick, faces, face, say, inline, catLine, check, shortage, bubble, updateTut, init, tutStep, tutTarget, skip, line, landWalker,
     plan: () => (G && G.chapter === 2 ? landPlan() : settlers()), landPlan: () => landPlan(), landCol: () => landCol(), homeAir: () => homeAir(), airGo, landGo, landLate, get on() { return on(); } };

@@ -80,6 +80,13 @@ const CHAPTERS = {
     // The Incubator is the goal line's first step, and 120 C waited for days on a start of 80 C (56 on Hard)
     prices: { incubator: [{ sugar: 20, C: 60 }] }
   },
+  // session 12e (spec/chapter3.md › 10, "12e as built"): the pulses are played. A pulse may also have: `icon` (its sign in
+  // the HUD's countdown, the threat card, its banner and window; else `cat.icon`), `garden` as an object by biome (the
+  // Algae Gardens of colonies in that biome × the number: the dried swamp's stop, 0), `wilds` (the wild groups of the
+  // biomes it changes live through it like the colonies: a stack that cannot live there dies, a group with none left is
+  // gone), `from` ({ x, y }: the tile its show on the map spreads from; else the capital) and `glow` (the show's red glow
+  // at `from`: the volcanic fissure). `cat.chainTitle`: the heading of the picture chain (else "Why the sea died");
+  // `cat.capitalTip`: the tip of a loss whose capital died ({n}: SETTLE_MIN).
   // session 12a (spec/chapter3.md › 10.3, the owner's decisions of section 2 as recommended): the data and the frame.
   // Two pulses: "The forest breaks apart" (the Carboniferous Rainforest Collapse: the Coal Swamp dries) and "The Great
   // Dying" (the end-Permian: the warm sea and the Sea-lily Meadow die, the Cold Sea turns sour, the deep loses its
@@ -98,12 +105,14 @@ const CHAPTERS = {
       changes: { coalSwamp: ['land', 'drought'], shelf3: null, crinoids: null, deepOcean: ['water', 'depth', 'stagnant'],
         coldSea: ['water', 'acid'], upland3: ['land', 'drought'], southForest: ['land', 'drought'] },
       pulses: [
-        { name: 'The forest breaks apart', days: { easy: 36, medium: 29, hard: 29 }, changes: { coalSwamp: ['land', 'drought'] },
-          banner: 'The swamp dries. The great forest breaks into islands.', show: 'dry', peatToCoal: true },
-        { name: 'The Great Dying', days: { easy: 64, medium: 50, hard: 50 },
+        { name: 'The forest breaks apart', icon: '🌳', days: { easy: 36, medium: 29, hard: 29 }, changes: { coalSwamp: ['land', 'drought'] },
+          banner: 'The swamp dries. The great forest breaks into islands.', show: 'dry', peatToCoal: true, garden: { coalSwamp: 0 }, wilds: true, from: { x: 27, y: 12 } },
+        { name: 'The Great Dying', icon: '🌋', days: { easy: 64, medium: 50, hard: 50 },
           changes: { shelf3: null, crinoids: null, deepOcean: ['water', 'depth', 'stagnant'], coldSea: ['water', 'acid'], southForest: ['land', 'drought'] },
-          banner: 'Volcanoes made the sea hot and sour.', show: 'volcano', co2: 8 }
+          banner: 'Volcanoes made the sea hot and sour.', show: 'volcano', co2: 8, from: { x: 37, y: 2 }, glow: true }
       ],
+      chainTitle: 'Why so much life died',
+      capitalTip: 'Your home in the swamp kept only creatures of wet places. Put {n} that lay eggs with shells, or plants with seeds, into its garrison.',
       chain: [{ pic: 'volcano', text: 'Volcanoes erupt' }, { pic: 'gas', text: 'CO₂ and SO₂ fill the air' }, { pic: 'heat', text: 'Hot climate, acid rain' },
         { pic: 'sourSea', text: 'The sea gets warm and sour' }, { pic: 'shell', text: 'Shells dissolve, the deep loses its oxygen' }, { pic: 'dying', text: 'Most life dies' }],
       chainNote: 'Many scientists think this is how it happened. Today CO₂ from burning coal and oil is making the sea a little more sour too.',

@@ -44,7 +44,8 @@
 // the first realm refusal, the quest "Found a colony on land" and a question of chapter 2, the atlas cards of chlorophyll and
 // haem side by side and of the water cycle (with an adult, See also); session 12a (a12-*, EN RU SV, 873 × 393 and
 // 740 × 360, by real taps): the Earth screen with chapter 3 open, its start card, its map, a walk to the Peat, the whole
-// map, the Coal Swamp's card; session 12b (b12-*, see b12 below): Flora's start card, battle and forest; session 12c (c12-*, see c12 below): the air and the carbon of chapter 3. A steps
+// map, the Coal Swamp's card; session 12b (b12-*, see b12 below): Flora's start card, battle and forest; session 12c (c12-*, see c12 below): the air and the carbon of chapter 3; session 12e (e12-*, see e12 below): the
+// two pulses of chapter 3. A steps
 // file for tools/cdp.js
 // (docs/testing.md); it starts from a clean save of this game only (kingdomsOfLife.* keys). Look at every PNG.
 //
@@ -67,6 +68,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   if (process.env.SHOTS_PART === 'c12') { await c12({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'e11') { await e11({ phone, ev0, sleep, log, tap, shot, want }); return; }
   if (process.env.SHOTS_PART === 'b12') { await b12({ phone, ev, ev0, sleep, log, tap, snap }); return; }
+  if (process.env.SHOTS_PART === 'e12') { await e12({ phone, ev0, sleep, log, tap, shot, want }); return; }
 
   for (const lang of ['en', 'ru']) {
     await ev(`I18N.set('${lang}'); Play.toStart && G && Play.toStart(); Start.show(); true`);
@@ -1263,6 +1265,81 @@ async function e11({ phone, ev0, sleep, log, tap, shot, want }) {
       await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
     }
   }
+}
+
+// session 12e (e12-*, EN RU SV, 873 × 393 and 740 × 360, by real taps; spec/chapter3.md › 10, "12e as built"): a chapter
+// 3 game of the Sea Dwellers on Medium, the capital with 12 Proterogyrinus (wet) and 9 Hylonomus (dry) and a Peat Bog, a
+// swamp settlement of Proterogyrinus, settlements on the Upland, the Deep Ocean and the Cold Sea, the Leader with a
+// water army in the swamp. The countdown chip (🌳) tapped → the threat card of pulse 1; the survival list by a tap on its
+// button; End day tapped on pulse 1's eve → the dry front's show (mid-way) → the pulse window → Continue → the map after
+// it (the dried swamp, the HUD's 🌋); End day tapped on the Great Dying's eve → the volcano's show → the catastrophe →
+// Result (a win, its chain). SHOTS_PART=e12 runs only this part.
+async function e12({ phone, ev0, sleep, log, tap, shot, want }) {
+  const ev = async (js) => { const r = await ev0(js); if (typeof r === 'string' && r.startsWith('EXC')) log('ERROR ' + r + ' in: ' + js.slice(0, 80)); return r; };
+  const snap = async (n) => { if (want(n)) { await sleep(350); await shot(n); log('shot ' + n); } };
+  const waitFor = async (js, ms) => { for (let t = 0; t < ms; t += 200) { if (await ev0(js) === true) return true; await sleep(200); } log('ERROR timeout: ' + js); return false; };
+  const tapBtn = async (sel) => {
+    const r = await ev0(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e || e.closest('[hidden]')) return null; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, b.height]; })()`);
+    if (!r) { log('ERROR no ' + sel); return false; }
+    if (r[2] < 40) log('ERROR ' + sel + ' is ' + Math.round(r[2]) + ' px high');
+    await tap(r[0], r[1]); await sleep(350); return true;
+  };
+  const game = (lang) => `(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); Settings.set('hints', false); I18N.set('${lang}');
+    Play.newGame('sea', 'medium', 3); UI.closeAll(); UI.clearToasts(); Cheats.revealMap(); G.stats.battles = 1;
+    const col = (id, x, y, gar) => G.colonies.push({ id, x, y, capital: false, b: {}, avail: {}, garrison: gar, builtDay: 0, day: 1 });
+    const find = (now, end) => { for (const u of Object.keys(UNITS)) for (const v of [null, 'env']) if (UNITS[u].kingdom === 'sea' && canLive(u, v, now) && canLive(u, v, end)) return [u, v]; };
+    const deep = find(['water', 'depth'], ['water', 'depth', 'stagnant']), cold = find(['water', 'cold'], ['water', 'acid']);
+    capital().garrison = [makeStack('proterogyrinus', 12), makeStack('hylonomus', 9)]; capital().b.peatBog = 1;
+    col('sSwamp', 25, 16, [makeStack('proterogyrinus', 10)]); col('sUp', 37, 3, [makeStack('hylonomus', 10)]);
+    col('sDeep', 3, 3, [makeStack(deep[0], 10, deep[1])]); col('sCold', 4, 23, [makeStack(cold[0], 10, cold[1])]);
+    const l = selLeader(); l.army = [makeStack('akmonistion', 10)]; l.x = 20; l.y = 3;
+    G.neutrals = G.neutrals.filter((n) => !n.hunter); G.day = pulseDay(0) - 5; Camera.centerOn(capital().x, capital().y, true); Render.reset(); HUD.update(); return true; })()`;
+  const eve = (i) => `(() => { G.day = pulseDay(${i}) - 1; UI.closeAll(); UI.clearToasts(); Camera.centerOn(capital().x, capital().y, true); Render.reset(); HUD.update(); return true; })()`;
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      await ev(game(lang));
+      await snap('e12-hud-' + t);
+      await tapBtn('#cCat');
+      await waitFor(`UI.name === 'threat'`, 2000);
+      await snap('e12-threat1-' + t);
+      await tapBtn('#win [data-act=surv]');
+      await waitFor(`UI.name === 'survival'`, 2000);
+      await ev(`(() => { const b = document.querySelector('#win .body'); if (b) b.scrollTop = 4000; return true; })()`);
+      await snap('e12-survival-' + t);
+      await ev(`UI.closeAll(); true`);
+      // pulse 1: a real tap on End day on its eve → the show (mid-way) → its window → Continue → the map after it
+      await ev(eve(0));
+      await tapBtn('#endDay');
+      await sleep(900);
+      if (await ev0(`ResultsUI.catShowing`)) await snap('e12-pulse-show-' + t); else log('ERROR no show of pulse 1');
+      await waitFor(`UI.name === 'pulse' && !ResultsUI.catShowing`, 6000);
+      if (!(await ev0(`G.pulse === 1 && !capital().dead && capital().coalSeam === 1 && !notBreathing(selLeader().army, selLeader().x, selLeader().y).length`))) log('ERROR ' + t + ': pulse 1 did not play as 10.1 says');
+      await snap('e12-pulse-win-' + t);
+      await tapBtn('#win [data-act=close]');
+      await ev(`(() => { UI.clearToasts(); Camera.zoom = ZOOM_MIN; Camera.centerOn(20, 12, true); Render.dirty(); HUD.update(); return true; })()`);
+      await snap('e12-pulse-map-' + t);
+      await ev(`(() => { Camera.zoom = 1; Render.dirty(); return true; })()`);
+      // the Great Dying: a real tap on End day on its eve → the show → the catastrophe window → the result
+      await ev(eve(1));
+      await tapBtn('#endDay');
+      await sleep(1500);
+      if (await ev0(`ResultsUI.catShowing`)) await snap('e12-end-show-' + t); else log('ERROR no show of the Great Dying');
+      await waitFor(`UI.name === 'catastrophe' && !ResultsUI.catShowing`, 9000);
+      await ev(`UI.clearToasts(); true`);
+      await snap('e12-cat-' + t);
+      await tapBtn('#win [data-act=result]');
+      await waitFor(`UI.name === 'result'`, 2000);
+      await sleep(1200);
+      if (!(await ev0(`G.result.passed && G.result.stars === 2 && G.co2 === 8`))) log('ERROR ' + t + ': the result is not ★★ with CO₂ 8: ' + await ev0('JSON.stringify({ s: G.result.stars, b: G.result.biomes, co2: G.co2 })'));
+      await snap('e12-win-' + t);
+      await ev(`(() => { const b = document.querySelector('#win .body'); const c = document.querySelector('#win .chain'); if (b && c) b.scrollTop = c.offsetTop - 40; return true; })()`);
+      await snap('e12-win-chain-' + t);
+      await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
+    }
+  }
+  await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
 }
 
 // session 12a (a12-*, EN RU SV, 873 × 393 and 740 × 360, by real taps): chapters 1 and 2 passed by the Sea Dwellers

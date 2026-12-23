@@ -196,7 +196,13 @@ function newbie(opt) {
     // are always there; the first realm refusal's button is the refusal's own way out (checked by realmRefusals)
     welcome2: () => (col.b.incubator ? null : followGo({ kind: 'build', key: 'incubator' }, 0, [])),
     capital2: () => null, firstRealm: () => null, firstMixed: () => null, firstFord: () => null, landWater: () => null, firstAmphibious: () => null,
-    pulseWarn: () => null, pulseRisk: () => null, pulse1: () => null
+    pulseWarn: () => null, pulseRisk: () => null, pulse1: () => null,
+    // session 12e, chapter 3: the home's way to creatures that live where it is dry (Mentor.airGo of the dried swamp);
+    // the threat map and the colony are always there
+    capital3: () => followGo(Mentor.airGo(condStage(biomeAt(col.x, col.y), 1)), 0, []),
+    homeDry3: () => followGo(Mentor.airGo(condStage(biomeAt(col.x, col.y), 1)), 0, []),
+    pulse1Dry: () => followGo(Mentor.airGo(condAfter(biomeAt(col.x, col.y))), 0, []),
+    pulseWarn3: () => null, pulseNear3: () => null, pulseRisk3: () => null
   };
   function hintsNow() {
     queued.length = 0;

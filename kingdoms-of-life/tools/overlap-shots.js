@@ -50,6 +50,9 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // session 12b screens: b12-start, b12-rooted, b12-nest, b12-standoff, b12-result (Flora)
 // session 12c screens: ch3-asm-coal, ch3-asm-pinene, ch3-bog, ch3-bog-bottom, ch3-bog-paused, ch3-air, ch3-air-bottom,
 // ch3-fire-warn, ch3-fire-map, ch3-burnt, ch3-charcoal (chapter 3's air and carbon)
+// session 12e screens: e12-hud, e12-warn, e12-home-dry, e12-threat1, e12-threat1-bottom, e12-survival, e12-survival-bottom,
+// e12-banner1, e12-pulse1, e12-pulse1-bottom, e12-hud2, e12-garden, e12-banner2, e12-cat, e12-cat-bottom, e12-result,
+// e12-result-chain, e12-loss, e12-loss-bottom, e12-boss, e12-start, e12-earth (chapter 3's two pulses)
 // session 11f screens: f11-start, f11-welcome, f11-goal, f11-realm, f11-goal-land, f11-quest, f11-quiz-wrong, f11-twins,
 // f11-water-end, f11-fossil, f11-pulse-warn (chapter 2's learning)
 // session 11g2 screens: g2-air-home, g2-no-land, g2-threat, g2-threat-bottom, g2-survival (chapter 2's two late warnings)
@@ -405,6 +408,63 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await snap('ch3-burnt', 500);
       await ev(`(() => { UI.open('object', { obj: G.objects.find((o) => o.t === 'charcoal') }); return true; })()`);
       await snap('ch3-charcoal');
+      // session 12e: chapter 3's two pulses — the HUD with the pulse counter (🌳), the mentor's warning a week before
+      // pulse 1 and the one about the home's wet creatures, the threat card's step of pulse 1 and the survival list with
+      // its second part, pulse 1's banner on the map (the dry front) and its window, the HUD after it (🌋), the dried
+      // capital's Algae Garden, the Great Dying's banner (the volcano's glow), the catastrophe window, the result (a win
+      // with its stars and the picture chain, a loss by the capital), the start card of chapter 3, the boss's cysteine
+      // and the Earth screen with chapter 3 passed
+      const e12game = (diff, home) => `(() => { UI.closeAll(); Settings.set('hints', false); Play.newGame('sea', '${diff}', 3); UI.closeAll(); UI.clearToasts(); Cheats.revealMap(); G.stats.battles = 1;
+        const col = (id, x, y, gar) => G.colonies.push({ id, x, y, capital: false, b: {}, avail: {}, garrison: gar, builtDay: 0, day: 1 });
+        const find = (now, end) => { for (const u of Object.keys(UNITS)) for (const v of [null, 'env']) if (UNITS[u].kingdom === 'sea' && canLive(u, v, now) && canLive(u, v, end)) return [u, v]; };
+        const deep = find(['water', 'depth'], ['water', 'depth', 'stagnant']), cold = find(['water', 'cold'], ['water', 'acid']);
+        capital().garrison = ${home ? "[makeStack('proterogyrinus', 12), makeStack('hylonomus', 9)]" : "[makeStack('proterogyrinus', 12)]"}; capital().b.peatBog = 1;
+        col('sSwamp', 25, 16, [makeStack('proterogyrinus', 10)]); col('sUp', 37, 3, [makeStack('hylonomus', 10)]);
+        col('sDeep', 3, 3, [makeStack(deep[0], 10, deep[1])]); ${home ? "col('sCold', 4, 23, [makeStack(cold[0], 10, cold[1])]);" : ''}
+        const l = selLeader(); l.army = [makeStack('akmonistion', 10)]; l.x = 20; l.y = 3;
+        G.neutrals = G.neutrals.filter((n) => !n.hunter); G.day = pulseDay(0) - 5; Camera.centerOn(capital().x, capital().y, true); Render.reset(); HUD.update(); return true; })()`;
+      await ev(e12game('medium', true));
+      await snap('e12-hud');
+      await ev(`(() => { Settings.set('hints', true); for (const h of Object.keys(HINTS)) G.hints[h] = true; delete G.hints.pulseWarn3; Mentor.check(); return true; })()`);
+      await snap('e12-warn', 900);
+      await ev(`(() => { UI.closeAll(); delete G.hints.homeDry3; Mentor.check(); return true; })()`);
+      await snap('e12-home-dry', 900);
+      await ev(`(() => { UI.closeAll(); Settings.set('hints', false); UI.open('threat'); return true; })()`);
+      await snap('e12-threat1');
+      await scroll(4000); await snap('e12-threat1-bottom');
+      await ev(`(() => { UI.open('survival'); return true; })()`);
+      await snap('e12-survival');
+      await scroll(4000); await snap('e12-survival-bottom');
+      await ev(`(() => { UI.closeAll(); G.day = pulseDay(0) - 1; HUD.update(); Play.endDay(); return true; })()`);
+      await snap('e12-banner1', 900);
+      await waitFor(`UI.name === 'pulse' && !ResultsUI.catShowing`, 8000);
+      await snap('e12-pulse1');
+      await scroll(4000); await snap('e12-pulse1-bottom');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); HUD.update(); return true; })()`);
+      await snap('e12-hud2');
+      await ev(`(() => { UI.open('colony', { col: capital(), card: 'garden' }); return true; })()`);
+      await snap('e12-garden');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); G.day = pulseDay(1) - 1; HUD.update(); Play.endDay(); return true; })()`);
+      await snap('e12-banner2', 1300);
+      await waitFor(`UI.name === 'catastrophe' && !ResultsUI.catShowing`, 9000);
+      await ev(`(() => { UI.clearToasts(); return true; })()`);
+      await snap('e12-cat');
+      await scroll(4000); await snap('e12-cat-bottom');
+      await ev(`UI.open('result'); true`);
+      await snap('e12-result', 900);
+      await toRow('.chain'); await snap('e12-result-chain');
+      await ev(e12game('easy', false));
+      await ev(`(() => { loseSettlement(colonyById('sDeep'), 'test'); G.day = pulseDay(0) - 1; endDay(); G.day = pulseDay(1) - 1; endDay(); Play.showEnd(); ResultsUI.skipCat(); UI.clearToasts(); UI.open('result'); return true; })()`);
+      await snap('e12-loss', 800);
+      await scroll(4000); await snap('e12-loss-bottom');
+      await ev(`(() => { UI.closeAll(); Play.newGame('sea', 'medium', 3); UI.closeAll(); UI.clearToasts(); bossReward(); return true; })()`);
+      await snap('e12-boss', 700);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); Play.toStart(); Progress.put({ v: 1, chapters: { 1: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea' }, 2: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea' },
+        3: { best: { medium: 3 }, passed: true, kingdoms: ['sea'], last: 'sea', bed: true } }, atlas: {} }); UI.open('chapterStart', { n: 3, back: 'earth' }); return true; })()`);
+      await snap('e12-start');
+      await ev(`(() => { UI.closeAll(); UI.open('earth'); return true; })()`);
+      await snap('e12-earth');
+      await ev(`(() => { UI.closeAll(); Progress.put({ v: 1, chapters: {}, atlas: {} }); return true; })()`);
       // session 11b: the realm refusal on the map (its one line and one button, the red mark), a mixed army's refusal,
       // the Leader card of a mixed army, two Leaders side by side, a Nest card with the creature's realm, the Lookout tree
       await ev(`(() => { UI.closeAll(); Play.newGame('arthropods', 'medium', 2); UI.closeAll(); UI.clearToasts(); Play.planTo(16, 15); return true; })()`);
