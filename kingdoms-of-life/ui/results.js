@@ -61,7 +61,7 @@ const ResultsUI = (() => {
     // (session 12e: a pulse's own `from`: chapter 3's dry front from the east of the swamp, the volcanoes' glow and haze
     // from the fissure in the north-east, `glow`)
     const from = multi ? (p.from || (cap ? { x: cap.x, y: cap.y } : null)) : null;
-    if (!list || !Render.catShow({ iceMs, flagMs, flags, follow: { x: l.x, y: l.y }, stage: k, from, tint: multi ? p.show : 'ice', glow: multi && !!p.glow })) { done(); return; }
+    if (!list || !Render.catShow({ iceMs, flagMs, flags, follow: { x: l.x, y: l.y }, stage: k, from, tint: multi ? p.show : 'ice', glow: multi && !!p.glow, haze: multi ? p.haze : null })) { done(); return; }
     Camera.zoom = ZOOM_MIN;   // the widest view: on a phone it holds the map's whole width
     document.body.classList.add('catShowOn');
     const c = chapterData().cat, el = document.createElement('div');
@@ -101,6 +101,9 @@ const ResultsUI = (() => {
   function fateLine(e) {
     const where = '<b>' + (e.capital ? tr('Capital') + ' · ' : '') + Txt.biome(e.biome) + '</b>';
     // session 11e: a dead biome that stays passable (chapter 2) lost its oxygen; chapter 1's sea retreated
+    // (session 13e: a biome with its own words, chapter 4's rift under lava and the sour Tethys)
+    const dw = e.cond === null && deadWords(e.biome);
+    if (dw) return '<li class="red">' + where + ': ' + (e.capital ? tr('{why}: the capital is lost.', { why: tr(dw.did) }) : tr('{why}: nobody survived.', { why: tr(dw.did) })) + '</li>';
     if (e.cond === null) return '<li class="red">' + where + ': ' + (chapterData().cat.deadPassable ? (e.capital ? tr('the water lost its oxygen, and the capital died with it.') : tr('the water lost its oxygen: nobody survived.'))
       : e.capital ? tr('the sea retreated, and the capital died with it.') : tr('the sea retreated: nobody survived.')) + '</li>';
     let t = '';
@@ -154,6 +157,9 @@ const ResultsUI = (() => {
     if (p.garden && typeof p.garden === 'object' && G.colonies.some((c) => !c.dead && c.b.garden && biomeAt(c.x, c.y) in p.garden))
       html += '<p class="warn">' + tr('The {biome} is dry: its Algae Gardens make nothing now. Plants on land carry on.', { biome: Txt.biome(Object.keys(p.garden)[0]) }) + '</p>';
     if (rec.seams && rec.seams.length) html += '<p class="ok">' + tr('Your Peat Bog became a Coal Seam: +{n} C a day.|Your Peat Bogs became Coal Seams: +{n} C a day.', { n: rec.seams.reduce((a, x) => a + x.n, 0) }) + '</p>';
+    // session 13e (chapter 4's Long Rain): the blueprint left on the salt flat is lost in the lake; the week is wet
+    if (rec.drowned && rec.drowned.length) html += '<p class="warn">' + tr('The {mol} blueprint was still on the salt flat: it is lost in the lake.', { mol: rec.drowned.map(Txt.mol).join(', ') }) + '</p>';
+    if (p.drowns) html += '<p>' + tr('Land creatures cannot live in the lake. Water creatures can settle it now.') + '</p>';
     if (rec.moved && rec.moved.length) html += '<p>' + tr('{n} Leader could not breathe where it stood and moved to the nearest tile it can.|{n} Leaders could not breathe where they stood and moved to the nearest tiles they can.', { n: rec.moved.length }) + '</p>';
     if (p.card && ATLAS[p.card]) html += '<div class="decide"><button class="btn" data-act="card">📖 ' + tr(ATLAS[p.card].title) + '</button></div>';
     return { html, cls: 'wide catWin pulseWin', actions: { threat: () => UI.open('threat'), card: () => UI.open('atlasCard', { id: p.card, back: { name: 'pulse', data: { k } } }) } };
@@ -241,6 +247,27 @@ const ResultsUI = (() => {
       for (const [x, y] of [[0.62, 0.3], [0.7, 0.42], [0.66, 0.56], [0.76, 0.5], [0.72, 0.66]]) { c.beginPath(); c.arc(s * x, s * y, s * 0.03, 0, Math.PI * 2); c.fill(); }
       c.fillStyle = 'rgba(30,40,36,0.5)'; c.beginPath(); c.arc(s * 0.82, s * 0.82, s * 0.12, 0, Math.PI * 2); c.fill();
     },
+    // session 13e: chapter 4's chain (the end-Triassic): forests burn, ferns come back first — charred trunks on grey
+    // ash and bright young fern fronds unrolling between them (the "fern spike" of the rocks)
+    fernSpike(c, s) {
+      c.fillStyle = '#b8b0a4'; c.fillRect(0, 0, s, s);
+      c.fillStyle = '#6e6660'; c.fillRect(0, s * 0.74, s, s * 0.26);
+      c.strokeStyle = '#2e2a28'; c.lineWidth = s * 0.07; c.lineCap = 'round';
+      for (const [x, h] of [[0.2, 0.42], [0.78, 0.34]]) { c.beginPath(); c.moveTo(s * x, s * 0.76); c.lineTo(s * x, s * (0.76 - h)); c.stroke(); }
+      c.lineWidth = s * 0.035; c.beginPath(); c.moveTo(s * 0.2, s * 0.5); c.lineTo(s * 0.3, s * 0.42); c.stroke();
+      // the fronds: a curved stem with leaflets on both sides, and a fiddlehead rolled at the tip
+      const frond = (x, h, lean) => {
+        c.strokeStyle = '#5cd04a'; c.lineWidth = s * 0.05;
+        c.beginPath(); c.moveTo(s * x, s * 0.76); c.quadraticCurveTo(s * (x + lean), s * (0.76 - h * 0.6), s * (x + lean * 1.4), s * (0.76 - h)); c.stroke();
+        c.lineWidth = s * 0.04;
+        for (let i = 1; i <= 3; i++) {
+          const t = i / 4, px = s * (x + lean * 1.4 * t * t), py = s * (0.76 - h * t), l = s * 0.13 * (1 - t * 0.45);
+          c.beginPath(); c.moveTo(px, py); c.lineTo(px - l, py - l * 0.55); c.moveTo(px, py); c.lineTo(px + l, py - l * 0.55); c.stroke();
+        }
+        c.beginPath(); c.arc(s * (x + lean * 1.4) + s * 0.035, s * (0.76 - h), s * 0.035, 0, Math.PI * 1.6); c.stroke();
+      };
+      frond(0.38, 0.5, 0.04); frond(0.64, 0.38, -0.05);
+    },
     dying(c, s) {
       c.fillStyle = '#6a6460'; c.fillRect(0, 0, s, s);
       c.fillStyle = '#8a7a64'; c.fillRect(0, s * 0.72, s, s * 0.28);
@@ -312,6 +339,10 @@ const ResultsUI = (() => {
     const card = w && ATLAS.adaptation ? 'adaptation' : (chapterData().cat.card || 'adaptation');
     const capE = capitalCounts() && R.list.find((e) => e.capital && !e.survives && e.cond), capTip = chapterData().cat.capitalTip;
     let tip = m ? missLine(m) : '';
+    // (session 13e: a home that a chapter loses at the end, chapter 4's rift under lava: the chapter's tip first — build
+    // homes far from it in time —, then the biome that stays without life)
+    const capLost = !capitalCounts() && capTip && R.list.some((e) => e.capital && e.cond === null);
+    if (capLost) tip = tr(capTip, { n: SETTLE_MIN }) + (m ? ' ' + missLine(m) : '');
     if (capE) tip = (capTip ? tr(capTip, { n: SETTLE_MIN }) : tr('Your home in the {biome} had too few creatures that live in {c}. Keep {n} of them in its garrison.', { biome: Txt.biome(capE.biome), c: Txt.cond(capE.cond), n: SETTLE_MIN })) + (m && m.biome !== capE.biome ? ' ' + missLine(m) : '');
     const land = R.landShort ? '<p class="warn">' + tr('Life held on only in the water. This chapter is "Onto Land": at least {l} of your biomes must be on land.', { l: R.needLand }) + '</p>' : '';
     return '<div class="lossScene">' + land + '<p>' + tr('Life always finds a way. One change can be enough:') + '</p>' +

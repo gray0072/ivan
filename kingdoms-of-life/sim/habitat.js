@@ -105,6 +105,14 @@ function pulseLoss(k) {
     return { colony: c.id, capital: !!c.capital, biome: f.biome, die: f.die, lost: !f.survives && !(c.capital && capitalSafe(k)) };
   }).filter((e) => e.lost || e.die.length);
 }
+// session 13e: does pulse k (1-based) flood the tile — land before it, water after it (chapter 4's Long Rain fills the
+// salt flat: the blueprints there are lost, `drowns`)
+function drownedAt(x, y, k) {
+  const b = biomeAt(x, y), before = condStage(b, k - 1), after = condStage(b, k);
+  return !!before && !!after && !before.includes('water') && after.includes('water');
+}
+// session 13e: the words of a biome that dies at the end (chapter 4's `cat.dead`: the rift's lava, the sour Tethys) or null
+function deadWords(biome) { const d = chapterData().cat.dead; return (d && d[biome]) || null; }
 // a biome on land for the goal (its final conditions have the land realm: the Tidal Coast, the First Forest, the Dry Upland)
 function landBiome(biome) { const c = condAfter(biome); return !!c && c.includes('land'); }
 // does the capital count for its biome in the goal (chapter 2: the capital on the coast; chapter 1's dies anyway)

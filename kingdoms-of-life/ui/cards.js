@@ -143,7 +143,8 @@ const Cards = (() => {
     } else if (obj.t === 'bed') {
       // session 10d, the Grail of HMM3: the fossil map marked it; the Leader standing on it digs (ui/fossils.js)
       const l = selLeader();
-      if (obj.dug) { body += line(tr('You dug here and found the fossil bed.'), 'ok'); decision = '<div class="decide"><button class="btn primary" data-act="bedCard">📖 ' + tr(ATLAS[obj.card].title) + '</button></div>'; }
+      // (session 13e: chapter 4's Ghost Ranch has no atlas card until session 13f: no button then)
+      if (obj.dug) { body += line(tr('You dug here and found the fossil bed.'), 'ok'); if (ATLAS[obj.card]) decision = '<div class="decide"><button class="btn primary" data-act="bedCard">📖 ' + tr(ATLAS[obj.card].title) + '</button></div>'; }
       else if (l.x === obj.x && l.y === obj.y) decision = FossilUI.digBlock(obj);
       else body += line(tr('Stand a Leader on it and dig: it takes the rest of that day. The fossil bed gives the chapter its third star.'));
       body += line(tr(T.what), 'fact') + '<div class="decide"><button class="btn" data-act="fosMap">🧩 ' + tr('Fossil map') + '</button></div>';
@@ -448,7 +449,8 @@ const Cards = (() => {
     for (const id in cat.changes) {
       const B = BIOMES[id], after = condStage(id, k);
       const kind = multi ? threatStep(id, k, true) : threatOf(id);
-      const what = kind === 'dead' ? tr('dead already') : after === null ? (cat.deadPassable ? tr('dies: the water loses its oxygen') : tr('vanishes: the sea retreats'))
+      // (session 13e: a biome with its own words: chapter 4's rift under lava, the sour Tethys)
+      const what = kind === 'dead' ? tr('dead already') : after === null && deadWords(id) ? tr(deadWords(id).will) : after === null ? (cat.deadPassable ? tr('dies: the water loses its oxygen') : tr('vanishes: the sea retreats'))
         : kind === 'green' ? tr('does not change') : tr('becomes {c}', { c: Txt.condWords(after) });
       html += '<li class="' + kind + '"><span class="sw" style="background:' + B.color + '"></span><b>' + Txt.biome(id) + '</b><span class="what">' + what + '</span></li>';
     }

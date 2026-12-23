@@ -154,23 +154,33 @@ const CHAPTERS = {
   // picture `fernSpike` (13e; until then the plain front and picture), `unitCosts` and `hunterCount` (13g, if the bot
   // asks). Session 13b: the Reptiles are the fifth kingdom of `kingdoms` (chapterKingdoms(4) offers all five). The capital stands in
   // the rift, a meeting place, so both realms of the start army stand there (no `harbour`).
+  // Session 13e (spec/chapter4.md › 10, decision 10): the capital is lost at the end with the rift, as chapter 1's was
+  // (`capitalCounts` off, and no `capitalSafeUntilEnd`: pulse 1 does not touch the rift, and chapter 3's rules of a home
+  // that stands — its hints, its quest — are not this chapter's); a town counts like any settlement. `dead` (new): the
+  // words of a biome that dies (the threat card's "dies: …", the fate's "… : nobody survived", the survival list's "At
+  // the end: your capital (lava)"). Pulse 1's sign is 🌊 (the flood), not the monsoon's 🌧 of the HUD's weather chip;
+  // `drowns` (new): the blueprints on the tiles it floods are lost (the salt); `haze` (new): the way the volcanoes' haze
+  // moves (east here; west by default, chapter 3). The shows `rain` and `volcano` with lava along the rift, the chain's
+  // `fernSpike` picture: render/adventure.js, ui/results.js.
   4: {
     name: 'Dawn of the Reptiles', era: [252, 201], eraName: 'Triassic', map: 'ch4', realms: true,
     monsoon: { easy: ['wet', 'dry', 'wet', 'dry', 'wet', 'wet', 'dry', 'wet', 'dry', 'wet'],
       medium: ['wet', 'dry', 'dry', 'wet', 'wet', 'dry', 'dry', 'dry'], hard: ['wet', 'dry', 'dry', 'dry', 'wet', 'dry', 'dry', 'dry'] },
     cat: {
-      name: 'Triassic extinction', icon: '🔥', deadPassable: true, capitalCounts: false, capitalSafeUntilEnd: true,
+      name: 'Triassic extinction', icon: '🔥', deadPassable: true, capitalCounts: false,
+      dead: { rift: { will: 'dies: lava covers it', did: 'Lava covered the valley', short: 'lava' },
+        tethys: { will: 'dies: the sea turns sour, its reefs dissolve', did: 'The sea turned sour and its reefs dissolved', short: 'sour sea' } },
       days: { easy: 64, medium: 50, hard: 50 },
       // (the final state of every biome where life can be at the end: the desert, the Polar Forest and the Boreal Sea
       // do not change, the refuges of 5.2)
       changes: { rift: null, lakeBasin: ['water', 'acid'], desert: ['land', 'drought'], upland4: ['land', 'drought'], polar4: ['land', 'cold'],
         tethys: null, boreal: ['water', 'cold'], panthalassa: ['water', 'depth', 'stagnant'] },
       pulses: [
-        { name: 'The Long Rain', icon: '🌧', days: { easy: 36, medium: 29, hard: 29 }, changes: { lakeBasin: ['water'] }, wilds: true,
+        { name: 'The Long Rain', icon: '🌊', days: { easy: 36, medium: 29, hard: 29 }, changes: { lakeBasin: ['water'] }, wilds: true, drowns: true,
           banner: 'It rains and rains. The salt flat becomes a lake.', show: 'rain', from: { x: 1, y: 14 } },
         { name: 'The volcanoes of the rift', icon: '🔥', days: { easy: 64, medium: 50, hard: 50 },
           changes: { rift: null, lakeBasin: ['water', 'acid'], tethys: null, upland4: ['land', 'drought'], panthalassa: ['water', 'depth', 'stagnant'] },
-          banner: 'The Earth cracked open. Lava, heat and acid rain!', show: 'volcano', glow: true, from: { x: 15, y: 20 }, co2: 10 }
+          banner: 'The Earth cracked open. Lava, heat and acid rain!', show: 'volcano', glow: true, haze: 'east', from: { x: 15, y: 20 }, co2: 10 }
       ],
       chainTitle: 'Why so much life died',
       chain: [{ pic: 'volcano', text: 'Volcanoes erupt in the rift' }, { pic: 'gas', text: 'CO₂ and SO₂ fill the air' },

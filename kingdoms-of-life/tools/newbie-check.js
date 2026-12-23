@@ -208,6 +208,9 @@ function newbie(opt) {
     homeDry3: () => followGo(Mentor.airGo(condStage(biomeAt(col.x, col.y), 1)), 0, []),
     pulse1Dry: () => followGo(Mentor.airGo(condAfter(biomeAt(col.x, col.y))), 0, []),
     pulseWarn3: () => null, pulseNear3: () => null, pulseRisk3: () => null,
+    // session 13e, chapter 4: the way to a second home (Mentor.homeGo; none once a town stands: the threat map)
+    rift4: () => { const g = Mentor.homeGo(); return g ? followGo(g, 0, []) : null; },
+    pulseWarn4: () => null, pulseNear4: () => null, pulseRisk4: () => null, pulse1Rain4: () => null,
     // session 12f, chapter 3: the air card, a colony, the Leader card and the map are always there
     welcome3: () => null, peatChoice: () => null, fireWeek3: () => null, firstFlyer: () => null, forestGrows: () => null, town3: () => null
   };

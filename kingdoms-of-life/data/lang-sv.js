@@ -2819,7 +2819,6 @@ const TEXT_SV = {
   "Scared by a boom: −{n} Attack until the end of round {r}.": "Skrämd av ett dån: −{n} Anfall till slutet av runda {r}.",
   "dropped its tail!": "tappade svansen!",
   "Attack −{n}": "Anfall −{n}",
-  "This chapter is still being built: you can explore its map and play it to the end with five kingdoms, but the monsoon and the balance come in the next versions.": "Det här kapitlet byggs fortfarande: du kan utforska kartan och spela kapitlet till slutet med fem riken, men monsunen och balansen kommer i nästa versioner.",
   "This chapter is still being built: you can explore its map and play it to the end, but the Reptiles, the monsoon and the balance come in the next versions.": "Det här kapitlet byggs fortfarande: du kan utforska kartan och spela det till slutet, men reptilerna, monsunen och balansen kommer i nästa versioner.",
   // ── session 13c, chapter 4: water (sim/water.js, ui/water.js, salt, trehalose, wax, vitamin D) ──
   "Sodium": "Natrium",
@@ -2890,4 +2889,23 @@ const TEXT_SV = {
   "A conifer of the Petrified Forest, about 60 m tall. Trunks like it turned to stone in Arizona. From its top your Leader sees {n} tiles around.": "Ett barrträd i den förstenade skogen, ungefär 60 m högt. Sådana stammar blev till sten i Arizona. Från toppen ser din Ledare {n} ruta runt omkring.|Ett barrträd i den förstenade skogen, ungefär 60 m högt. Sådana stammar blev till sten i Arizona. Från toppen ser din Ledare {n} rutor runt omkring.",
   "At the end, on day {d}, lava pours out of cracks like this one and covers the whole {biome}. Build homes far from it in time.": "I slutet, dag {d}, väller lava ut ur sprickor som den här och täcker hela biomet ({biome}). Bygg hem långt härifrån i tid.",
   "Its home, the {biome}, stays to the end: you can fight it until the last day.": "Dess hem, biomet {biome}, finns kvar till slutet: du kan slåss mot den ända till sista dagen.",
+  // ── session 13e: chapter 4's catastrophe in two pulses (the Long Rain, the volcanoes of the rift) ──
+  "dies: lava covers it": "dör: lava täcker den",
+  "Lava covered the valley": "Lava täckte dalen",
+  "lava": "lava", // context: the capital's fate at the end of chapter 4: "At the end: your capital (lava)."
+  "dies: the sea turns sour, its reefs dissolve": "dör: havet blir surt, reven löses upp",
+  "The sea turned sour and its reefs dissolved": "Havet blev surt och reven löstes upp",
+  "sour sea": "surt hav",
+  "{why}: the capital is lost.": "{why}: huvudstaden går förlorad.",
+  "{why}: nobody survived.": "{why}: ingen överlevde.",
+  "The {mol} blueprint was still on the salt flat: it is lost in the lake.": "Ritningen {mol} låg kvar på saltöknen: den försvann i sjön.",
+  "Land creatures cannot live in the lake. Water creatures can settle it now.": "Landvarelser kan inte leva i sjön. Nu kan vattenvarelser bosätta sig där.",
+  "At the end: your capital ({why}).": "Till slut: din huvudstad ({why}).",
+  "Raise a town far from the {biome}, in a biome that stays.": "Bygg en stad långt från {biome}, i ett biom som finns kvar.",
+  "Your town in a biome that stays is your new home.": "Din stad i ett biom som finns kvar är ditt nya hem.",
+  "This valley is where the Earth will crack open. Your home will not last: find a second home far from the rift.": "Det är i den här dalen som jorden kommer att spricka. Ditt hem håller inte: hitta ett andra hem långt från riften.",
+  "In {n} days the Long Rain comes: the salt flat becomes a lake. Land creatures there will die.": "Om {n} dagar kommer det långa regnet: saltöknen blir en sjö. Landvarelser där dör.",
+  "Tomorrow the salt flat floods! Land creatures on it will die.": "I morgon svämmar saltöknen över! Landvarelser på den dör.",
+  "Your colony in the {biome} will not live through the Long Rain. Bring creatures that can live in water, or settle somewhere else.": "Din koloni ({biome}) klarar inte det långa regnet. Ta dit varelser som kan leva i vatten, eller bosätt dig någon annanstans.",
+  "The salt flat is a lake now: water creatures can settle it. At the end acid rain makes it sour, so they will need Acid Resistance.": "Saltöknen är en sjö nu: vattenvarelser kan bosätta sig där. Till slut gör surt regn den sur, så då behöver de Syratålighet.",
 };

@@ -77,7 +77,8 @@ const Render = (() => {
     const ox = x * P, oy = y * P;
     // after the catastrophe (session 11e: or a pulse of it) a dead biome: dry land with ice, or dead water where it stays passable
     const k = pulsesDone();
-    if (k && !B.impassable && condStage(id, k) === null) return chapterData().cat.deadPassable ? drawDeadWater(g, x, y, P) : drawDry(g, x, y, P, id);
+    // (session 13e: a dead biome of land, chapter 4's rift, is cooled lava with glowing cracks)
+    if (k && !B.impassable && condStage(id, k) === null) return !chapterData().cat.deadPassable ? drawDry(g, x, y, P, id) : B.cond.includes('water') ? drawDeadWater(g, x, y, P) : drawLava(g, x, y, P);
     // (session 13c: a wadi is blue water in a wet week of the monsoon, pale sand in a dry one)
     const wet = B.byWeek && typeof weatherNow === 'function' ? weatherNow() : null;
     g.fillStyle = shade(wet === 'wet' ? WADI_WET : wet === 'dry' ? WADI_DRY : B.color, 0.94 + h * 0.1);
@@ -269,6 +270,18 @@ const Render = (() => {
     g.beginPath(); g.moveTo(ox + P * r(2), oy + P * 0.2); g.lineTo(ox + P * (0.3 + 0.4 * r(3)), oy + P * 0.55); g.lineTo(ox + P * r(4), oy + P * 0.9); g.stroke();
     if (r(5) < 0.35) { g.fillStyle = 'rgba(240,250,255,0.85)'; g.beginPath(); g.ellipse(ox + P * (0.3 + 0.4 * r(6)), oy + P * (0.3 + 0.4 * r(7)), P * 0.2, P * 0.12, r(8) * 3, 0, Math.PI * 2); g.fill(); }
   }
+  // session 13e (chapter 4): the rift under lava — dark grey basalt, cracks that still glow orange, a wisp of smoke
+  function drawLava(g, x, y, P) {
+    const ox = x * P, oy = y * P, r = (k) => hash2(x, y, k);
+    g.fillStyle = shade('#3b3533', 0.85 + r(1) * 0.25);
+    g.fillRect(ox, oy, P, P);
+    g.strokeStyle = 'rgba(255,255,255,0.05)'; g.lineWidth = 1; g.strokeRect(ox + 0.5, oy + 0.5, P - 1, P - 1);
+    g.strokeStyle = 'rgba(255,120,40,0.75)'; g.lineWidth = Math.max(1.5, P * 0.04); g.lineCap = 'round';
+    g.beginPath(); g.moveTo(ox + P * r(2), oy); g.lineTo(ox + P * (0.3 + 0.4 * r(3)), oy + P * 0.5); g.lineTo(ox + P * r(4), oy + P);
+    if (r(5) < 0.5) { g.moveTo(ox + P * (0.3 + 0.4 * r(3)), oy + P * 0.5); g.lineTo(ox + P, oy + P * (0.3 + 0.4 * r(6))); }
+    g.stroke(); g.lineCap = 'butt';
+    if (r(7) < 0.3) { g.fillStyle = 'rgba(200,195,190,0.22)'; g.beginPath(); g.ellipse(ox + P * (0.3 + 0.4 * r(8)), oy + P * (0.25 + 0.3 * r(9)), P * 0.2, P * 0.1, -0.5, 0, Math.PI * 2); g.fill(); }
+  }
   // session 11e (chapter 2): a dead sea — dark, still water with a few bubbles of foul gas
   function drawDeadWater(g, x, y, P) {
     const ox = x * P, oy = y * P, r = (k) => hash2(x, y, k);
@@ -289,12 +302,21 @@ const Render = (() => {
     const now = condStage(id, k);
     if (now === null || JSON.stringify(now) === JSON.stringify(B.cond)) return;
     const add = now.filter((c) => !B.cond.includes(c));
+    // session 13e (chapter 4): the salt flat the Long Rain filled is a lake, sour at the end
+    if (add.includes('water')) { flooded(g, x, y, P); if (add.includes('acid')) sour(g, x, y, P); return; }
     if (!chapterData().cat.pulses || add.includes('cold')) frost(g, x, y, P);
     else if (add.includes('stagnant')) murk(g, x, y, P);
     else if (add.includes('land')) { parched(g, x, y, P); if (add.includes('drought')) fallen(g, x, y, P); }
     // session 12e (chapter 3): the sour Cold Sea, the dried Southern Forest
     else if (add.includes('acid')) sour(g, x, y, P);
     else if (add.includes('drought')) parched(g, x, y, P);
+  }
+  // session 13e: the flooded salt flat — fresh lake water over the white crust, ripples, the crust's edge at the shore
+  function flooded(g, x, y, P) {
+    const ox = x * P, oy = y * P, r = (k) => hash2(x, y, k);
+    g.fillStyle = shade('#4f97c4', 0.93 + r(180) * 0.12); g.fillRect(ox, oy, P, P);
+    g.strokeStyle = 'rgba(255,255,255,0.28)'; g.lineWidth = 2;
+    for (let i = 0; i < 2; i++) { g.beginPath(); g.arc(ox + P * (0.2 + 0.6 * r(181 + i)), oy + P * (0.25 + 0.5 * r(183 + i)), P * 0.12, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); }
   }
   // session 12e: the dried Coal Swamp — a grey scale tree fallen across the cracked ground
   function fallen(g, x, y, P) {
@@ -705,7 +727,11 @@ const Render = (() => {
   // mouth), not from the south; o.tint — the colour of the front ('ice' white, 'bloom' green algae, 'dead' dark water).
   // (session 12e: 'dry' the brown front of the drying swamp, 'volcano' the grey haze of the Great Dying; o.glow — a red
   // glow at `from`, the volcanic fissure, and a grey haze that moves west from it while the tiles turn)
-  const SHOW_TINT = { ice: '235,248,255', bloom: '150,215,90', dead: '40,58,50', dry: '176,120,60', volcano: '96,90,86' };
+  // (session 13e, chapter 4: 'rain' — grey rain sweeps from the west over the whole map, then the salt flat fills from
+  // its shores inwards; o.haze 'east' — the volcanoes' haze moves east; a dying land biome, the rift, flashes the colour
+  // of lava as it turns, so the lava runs north and south along the rift from the fissure)
+  const SHOW_TINT = { ice: '235,248,255', bloom: '150,215,90', dead: '40,58,50', dry: '176,120,60', volcano: '96,90,86', rain: '150,175,200' };
+  const LAVA_TINT = '255,110,40', RAIN_SWEEP = 0.55;
   function catShow(o) {
     if (!G || !cv) return false;
     const P = GROUND_CACHE_PX, W = G.map.w, H = G.map.h;
@@ -719,21 +745,27 @@ const Render = (() => {
     // when each tile turns (a share of the ice's time): the south first (or the nearest to `from` first), a little ragged
     const thr = new Float32Array(W * H).fill(-1), from = o.from || null;
     const far = from ? Math.max(...[[0, 0], [W - 1, 0], [0, H - 1], [W - 1, H - 1]].map((c) => Math.hypot(c[0] - from.x, c[1] - from.y))) : 1;
+    const rain = o.tint === 'rain', lava = {};
+    // (the rain fills a basin from its shores: a tile's distance to the nearest tile of another biome)
+    const shore = (x, y) => { const b = biomeAt(x, y); for (let r = 1; r < 8; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && inMap(x + dx, y + dy) && biomeAt(x + dx, y + dy) !== b) return r; return 8; };
     let most = 0;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const id = biomeAt(x, y);
-      if (BIOMES[id].impassable || threatStep(id, k) === 'green' || threatStep(id, k) === 'dead') continue;
-      const d = from ? Math.hypot(x - from.x, y - from.y) / far : (H - 1 - y) / Math.max(1, H - 1);
+      const id = biomeAt(x, y), t = threatStep(id, k);
+      if (BIOMES[id].impassable || t === 'green' || t === 'dead') continue;
+      const d = rain ? shore(x, y) : from ? Math.hypot(x - from.x, y - from.y) / far : (H - 1 - y) / Math.max(1, H - 1);
       most = Math.max(most, d);
       thr[idx(x, y)] = d;
+      if (t === 'red' && chapterData().cat.deadPassable && !BIOMES[id].cond.includes('water')) lava[idx(x, y)] = LAVA_TINT;
     }
-    // a front from a point is stretched over the whole show (the changed tiles may lie near it)
+    // a front from a point is stretched over the whole show (the changed tiles may lie near it); the rain's tiles turn
+    // after the rain has swept over the map
     for (let i = 0; i < thr.length; i++) if (thr[i] >= 0) {
       const x = i % W, y = (i - x) / W;
-      thr[i] = clamp((from ? thr[i] / Math.max(0.05, most) : thr[i]) * 0.82 + hash2(x, y, 9) * 0.14, 0, 0.98);
+      thr[i] = rain ? clamp(RAIN_SWEEP * 0.8 + (thr[i] - 1) / Math.max(1, most - 1) * 0.3 + hash2(x, y, 9) * 0.06, 0, 0.98)
+        : clamp((from ? thr[i] / Math.max(0.05, most) : thr[i]) * 0.82 + hash2(x, y, 9) * 0.14, 0, 0.98);
     }
     show = { t0: performance.now(), iceMs: o.iceMs, flagMs: o.flagMs, flags: o.flags || [], follow: o.follow || null, from, tint: SHOW_TINT[o.tint] || SHOW_TINT.ice, glow: !!o.glow && !!from,
-      comp, cg: comp.getContext('2d'), thr, turned: new Uint8Array(W * H), sounded: 0 };
+      rain, lava, haze: o.haze || 'west', comp, cg: comp.getContext('2d'), thr, turned: new Uint8Array(W * H), sounded: 0 };
     dirty();
     return true;
   }
@@ -787,12 +819,13 @@ const Render = (() => {
       if (bottom > top + band) ctx.fillRect(0, top + band, Camera.W, bottom - top - band);
     }
     if (show.glow) showGlow(now, T, k, fade);
+    if (show.rain) showRain(now, T, k, fade);
     for (let i = 0; i < show.thr.length; i++) {
       const d = k - show.thr[i];
       if (show.thr[i] < 0 || d < 0 || d > 0.16) continue;
       const x = i % W, y = (i - x) / W, p = Camera.toScreen(x, y);
       if (p.x > Camera.W || p.y > Camera.H || p.x + T < 0 || p.y + T < 0) continue;
-      ctx.fillStyle = 'rgba(' + show.tint + ',' + (0.85 * (1 - d / 0.16)) + ')';
+      ctx.fillStyle = 'rgba(' + (show.lava[i] || show.tint) + ',' + (0.85 * (1 - d / 0.16)) + ')';
       ctx.fillRect(p.x, p.y, T, T);
     }
   }
@@ -800,7 +833,17 @@ const Render = (() => {
   // that spreads west from it over the map while the tiles turn
   function showGlow(now, T, k, fade) {
     const f = show.from, p = Camera.toScreen(f.x + 0.5, f.y + 0.5), W = G.map.w;
-    const hx = Camera.toScreen(f.x - clamp(k / 0.82, 0, 1) * (f.x + 2), 0).x, right = Camera.toScreen(W, 0).x;
+    // (session 13e: chapter 4's haze moves east from the rift)
+    if (show.haze === 'east') {
+      const ex = Camera.toScreen(f.x + clamp(k / 0.82, 0, 1) * (W - f.x + 2), 0).x, left = Camera.toScreen(0, 0).x;
+      if (ex > left) {
+        const g = ctx.createLinearGradient(ex - T * 4, 0, ex, 0);
+        g.addColorStop(0, 'rgba(96,90,86,' + (0.32 * fade) + ')'); g.addColorStop(1, 'rgba(96,90,86,0)');
+        ctx.fillStyle = g; ctx.fillRect(ex - T * 4, 0, T * 4, Camera.H);
+        if (ex - T * 4 > left) { ctx.fillStyle = 'rgba(96,90,86,' + (0.32 * fade) + ')'; ctx.fillRect(left, 0, ex - T * 4 - left, Camera.H); }
+      }
+    }
+    const hx = show.haze === 'east' ? Infinity : Camera.toScreen(f.x - clamp(k / 0.82, 0, 1) * (f.x + 2), 0).x, right = Camera.toScreen(W, 0).x;
     if (hx < right) {
       const g = ctx.createLinearGradient(hx, 0, hx + T * 4, 0);
       g.addColorStop(0, 'rgba(96,90,86,0)'); g.addColorStop(1, 'rgba(96,90,86,' + (0.32 * fade) + ')');
@@ -811,6 +854,22 @@ const Render = (() => {
     const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
     g.addColorStop(0, 'rgba(255,200,90,' + (0.95 * fade) + ')'); g.addColorStop(0.35, 'rgba(240,90,40,' + (0.7 * fade) + ')'); g.addColorStop(1, 'rgba(200,40,20,0)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
+  }
+  // session 13e: the Long Rain — a grey curtain of slanted rain sweeps from the west edge over the whole map (in the
+  // first RAIN_SWEEP of the show), then stays thin over it while the salt flat fills
+  function showRain(now, T, k, fade) {
+    const W = G.map.w, H = G.map.h, left = Camera.toScreen(0, 0).x, top = Camera.toScreen(0, 0).y, bottom = Camera.toScreen(0, H).y;
+    const fx = Camera.toScreen(clamp(k / RAIN_SWEEP, 0, 1) * (W + 2), 0).x;
+    if (fx <= left) return;
+    const a = fade * (k < RAIN_SWEEP ? 1 : 0.6);
+    ctx.fillStyle = 'rgba(110,125,140,' + (0.22 * a) + ')'; ctx.fillRect(left, top, fx - left, bottom - top);
+    ctx.strokeStyle = 'rgba(215,228,240,' + (0.55 * a) + ')'; ctx.lineWidth = Math.max(1, T * 0.04); ctx.lineCap = 'round';
+    const step = Math.max(10, T * 0.45), fall = ((now - show.t0) / 4) % step, len = T * 0.4;
+    ctx.beginPath();
+    for (let y = Math.max(top, 0) - step + fall; y < Math.min(bottom, Camera.H); y += step) {
+      for (let x = Math.max(left, 0) + ((Math.floor(y / step) * 37) % step); x < Math.min(fx, Camera.W); x += step) { ctx.moveTo(x, y); ctx.lineTo(x - len * 0.3, y + len); }
+    }
+    ctx.stroke(); ctx.lineCap = 'butt';
   }
   // the settlements: a gold ring for those that live on, a fading dome and a dark mark for those that died
   function showFlags(now, T, vis, centre) {

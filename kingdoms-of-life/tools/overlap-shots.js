@@ -58,6 +58,10 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // session 12e screens: e12-hud, e12-warn, e12-home-dry, e12-threat1, e12-threat1-bottom, e12-survival, e12-survival-bottom,
 // e12-banner1, e12-pulse1, e12-pulse1-bottom, e12-hud2, e12-garden, e12-banner2, e12-cat, e12-cat-bottom, e12-result,
 // e12-result-chain, e12-loss, e12-loss-bottom, e12-boss, e12-start, e12-earth (chapter 3's two pulses)
+// session 13e screens: e13-hud, e13-warn, e13-pulse-warn, e13-pulse-risk, e13-threat1, e13-threat1-bottom, e13-threat2-bottom,
+// e13-survival, e13-survival-bottom, e13-banner1, e13-pulse1, e13-pulse1-bottom, e13-hud2, e13-banner2, e13-banner2-flags,
+// e13-cat, e13-cat-bottom, e13-result, e13-result-chain, e13-map-after, e13-loss, e13-loss-bottom, e13-boss, e13-dug,
+// e13-fosmap, e13-start, e13-start-bottom (chapter 4's two pulses)
 // session 12d screens: d12-leader, d12-fly, d12-unit, d12-boss, d12-townhall, d12-townref, d12-town (chapter 3's creatures, the town)
 // session 11f screens: f11-start, f11-welcome, f11-goal, f11-realm, f11-goal-land, f11-quest, f11-quiz-wrong, f11-twins,
 // f11-water-end, f11-fossil, f11-pulse-warn (chapter 2's learning)
@@ -574,6 +578,72 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await snap('e12-start');
       await ev(`(() => { UI.closeAll(); UI.open('earth'); return true; })()`);
       await snap('e12-earth');
+      await ev(`(() => { UI.closeAll(); Progress.put({ v: 1, chapters: {}, atlas: {} }); return true; })()`);
+      // session 13e: chapter 4's two pulses — the HUD on a wet week with the weather chip (🌧) beside the countdown of the
+      // Long Rain (🌊), the mentor's warning on day 3 (the home in the rift will not last) and a week before the rain, the
+      // threat card and the survival list ("At the end: your capital (lava)"), the rain on the map and pulse 1's window,
+      // the HUD after it (🔥), the volcanoes' banner (lava along the rift), the catastrophe, the result with three stars
+      // and the picture chain (the fern spike), a loss with the capital's tip, the Master's vitamin D, the bed dug (no
+      // card yet) and the start card of chapter 4
+      const e13game = (diff, settle) => `(() => { UI.closeAll(); Settings.set('hints', false); Play.newGame('reptiles', '${diff}', 4); UI.closeAll(); UI.clearToasts(); Cheats.revealMap(); G.stats.battles = 1;
+        const col = (id, x, y, gar, b) => G.colonies.push({ id, x, y, capital: false, b: b || {}, avail: {}, garrison: gar, builtDay: 0, day: 1 });
+        const find = (now, end) => { for (const u of Object.keys(UNITS)) for (const v of [null, 'env']) if (UNITS[u].kingdom !== 'wild' && canLive(u, v, now) && canLive(u, v, end)) return [u, v]; };
+        const polar = find(['land', 'cold'], ['land', 'cold']), bor = find(['water', 'cold'], ['water', 'cold']);
+        capital().garrison = [makeStack('megachirella', 20)];
+        col('sFlat', 12, 8, [makeStack('megachirella', 10)]);
+        ${settle ? "col('sTown', 20, 10, [makeStack('megachirella', 12)], { townHall: 1 }); col('sPol', 25, 3, [makeStack(polar[0], 10, polar[1])]); col('sBor', 10, 2, [makeStack(bor[0], 10, bor[1])]); col('sUp', 25, 22, [makeStack('megachirella', 10)]);" : ''}
+        const l = selLeader(); l.army = [makeStack('megachirella', 10)]; l.x = 15; l.y = 11;
+        G.neutrals = G.neutrals.filter((n) => !n.hunter); G.day = 3; Camera.centerOn(capital().x, capital().y, true); Render.reset(); HUD.update(); return true; })()`;
+      await ev(e13game('medium', false));
+      await snap('e13-hud');
+      await ev(`(() => { Settings.set('hints', true); for (const h of Object.keys(HINTS)) G.hints[h] = true; delete G.hints.rift4; delete G.hints.capital3; delete G.hints.capital; Mentor.check(); return true; })()`);
+      await snap('e13-warn', 900);
+      await ev(`(() => { UI.closeAll(); G.day = pulseDay(0) - 5; HUD.update(); delete G.hints.pulseWarn4; Mentor.check(); return true; })()`);
+      await snap('e13-pulse-warn', 900);
+      await ev(`(() => { UI.closeAll(); delete G.hints.pulseRisk4; Mentor.check(); return true; })()`);
+      await snap('e13-pulse-risk', 900);
+      await ev(`(() => { UI.closeAll(); Settings.set('hints', false); UI.open('threat'); return true; })()`);
+      await snap('e13-threat1');
+      await scroll(4000); await snap('e13-threat1-bottom');
+      await ev(`(() => { UI.open('threat', { step: 2 }); return true; })()`);
+      await scroll(4000); await snap('e13-threat2-bottom');
+      await ev(`(() => { UI.open('survival'); return true; })()`);
+      await snap('e13-survival');
+      await scroll(4000); await snap('e13-survival-bottom');
+      await ev(`(() => { UI.closeAll(); G.day = pulseDay(0) - 1; HUD.update(); Play.endDay(); return true; })()`);
+      await snap('e13-banner1', 1200);
+      await waitFor(`UI.name === 'pulse' && !ResultsUI.catShowing`, 8000);
+      await snap('e13-pulse1');
+      await scroll(4000); await snap('e13-pulse1-bottom');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); HUD.update(); Camera.centerOn(14, 10, true); Render.reset(); return true; })()`);
+      await snap('e13-hud2');
+      await ev(e13game('medium', true));
+      await ev(`(() => { G.day = pulseDay(0) - 1; endDay(); G.bed.dug = G.day; UI.closeAll(); UI.clearToasts(); G.day = pulseDay(1) - 1; HUD.update(); Play.endDay(); return true; })()`);
+      await snap('e13-banner2', 1300);
+      await snap('e13-banner2-flags', 1800);
+      await waitFor(`UI.name === 'catastrophe' && !ResultsUI.catShowing`, 9000);
+      await ev(`(() => { UI.clearToasts(); return true; })()`);
+      await snap('e13-cat');
+      await scroll(4000); await snap('e13-cat-bottom');
+      await ev(`UI.open('result'); true`);
+      await snap('e13-result', 900);
+      await toRow('.chain'); await snap('e13-result-chain');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); Camera.centerOn(14, 14, true); Render.reset(); return true; })()`);
+      await snap('e13-map-after', 500);
+      await ev(e13game('easy', false));
+      await ev(`(() => { G.day = pulseDay(0) - 1; endDay(); G.day = pulseDay(1) - 1; endDay(); Play.showEnd(); ResultsUI.skipCat(); UI.clearToasts(); UI.open('result'); return true; })()`);
+      await snap('e13-loss', 800);
+      await scroll(4000); await snap('e13-loss-bottom');
+      await ev(`(() => { UI.closeAll(); Play.newGame('reptiles', 'medium', 4); UI.closeAll(); UI.clearToasts(); bossReward(); return true; })()`);
+      await snap('e13-boss', 700);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); const l = selLeader(), b = G.bed; b.shown = true; G.objects.push({ id: 'bed', t: 'bed', x: b.x, y: b.y, card: b.card, dug: false }); l.x = b.x; l.y = b.y; l.mp = 5; dig(l); return true; })()`);
+      await snap('e13-dug', 700);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); UI.open('fossilMap'); return true; })()`);
+      await snap('e13-fosmap');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); Play.toStart(); Progress.put({ v: 1, chapters: { 1: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea' }, 2: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea' },
+        3: { best: { medium: 3 }, passed: true, kingdoms: ['sea'], last: 'sea', survivor: { u: 'hylonomus', biome: 'upland3' } } }, atlas: {} }); UI.open('chapterStart', { n: 4, back: 'earth' }); return true; })()`);
+      await snap('e13-start');
+      await scroll(4000); await snap('e13-start-bottom');
       await ev(`(() => { UI.closeAll(); Progress.put({ v: 1, chapters: {}, atlas: {} }); return true; })()`);
       // session 12d: the Leader card of a flying army, a flyer's turn (its reach over the enemies), a griffinfly's card,
       // the Great Inostrancevia's card, the Town Hall's card in a settlement (first refused: the capital's Colony Centre 1),

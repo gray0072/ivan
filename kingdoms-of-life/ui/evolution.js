@@ -123,7 +123,7 @@ const EvoUI = (() => {
     const cap = capital(), capB = biomeAt(cap.x, cap.y);
     // session 11g2: no colony on land two weeks before the end of chapter 2 while too few biomes keep life — its way out
     if (Mentor.landLate()) html += '<div class="decide best warn"><span class="lead warn">' + tr('No colony on land yet: life stays in too few biomes. The land biomes that stay: {list}.', { list: biomesAfter().filter(landBiome).map(Txt.biome).join(', ') }) + '</span>' + ColonyUI.goBtn(Mentor.landGo()) + '</div>';
-    if (!G.after && threatOf(capB) === 'red') html += '<div class="row"><div class="rowMain"><b>' + tr('Capital') + ' · ' + Txt.biome(capB) + '</b><small><span class="warn">' + tr('vanishes: the capital dies with it') + '</span></small></div></div>';
+    if (!G.after && threatOf(capB) === 'red' && !deadWords(capB)) html += '<div class="row"><div class="rowMain"><b>' + tr('Capital') + ' · ' + Txt.biome(capB) + '</b><small><span class="warn">' + tr('vanishes: the capital dies with it') + '</span></small></div></div>';
     if (sc.list.length) {
       html += '<div class="survList">';
       for (const e of sc.list) {
@@ -147,6 +147,14 @@ const EvoUI = (() => {
     if (np && !np.last) {
       const t = Cards.pulseLossText(np.i + 1), home = capitalSafe(np.i + 1) && pulseLoss(np.i + 1).some((e) => e.capital);
       if (t) html += '<div class="decide best warn"><span class="lead warn">' + t + '</span>' + (home ? ColonyUI.goBtn(Mentor.airGo(condStage(capB, np.i + 1))) : '') + '</div>';
+    }
+    // session 13e (chapter 4, decision 10, Risk 4): from day 3 the home that the end takes ("At the end: your capital
+    // (lava)"), with the way to a second home: a town in a biome that stays (Mentor.homeGo), until one stands
+    const dw = !G.after && threatOf(capB) === 'red' && deadWords(capB);
+    if (dw && G.day >= 3) {
+      const g = Mentor.homeGo();
+      html += '<div class="decide best warn"><span class="lead warn">' + tr('At the end: your capital ({why}).', { why: tr(dw.short) }) + ' ' +
+        (g ? tr('Raise a town far from the {biome}, in a biome that stays.', { biome: Txt.biome(capB) }) : tr('Your town in a biome that stays is your new home.')) + '</span>' + (g ? ColonyUI.goBtn(g) : '') + '</div>';
     }
     html += '<h3>' + tr('Biomes that stay after the {cat}', { cat: catName }) + '</h3><p>' +
       biomesAfter().map((b) => Txt.biome(b) + (condAfter(b).length ? '&nbsp;' + Txt.cond(condAfter(b)) : '')).join(' · ') + '</p>';

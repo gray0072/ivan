@@ -130,7 +130,7 @@ const FossilUI = (() => {
     };
     if (b.dug) {
       decide = '<p class="lead ok">' + tr('You found the fossil bed! The third star is yours when life lives through the {cat}.', { cat: tr(chapterData().cat.name).toLowerCase() }) + '</p>' +
-        '<div class="decide"><button class="btn primary" data-act="card">📖 ' + tr(ATLAS[b.card].title) + '</button></div>';
+        (ATLAS[b.card] ? '<div class="decide"><button class="btn primary" data-act="card">📖 ' + tr(ATLAS[b.card].title) + '</button></div>' : '');
     } else if (obj) {
       const l = selLeader(), here = l.x === obj.x && l.y === obj.y;
       decide = '<p class="lead">' + (onLand() ? tr('The fossil bed is marked on the map: go there with a land army and dig!') : tr('The fossil bed is marked on the map: swim there and dig!')) + '</p>';
@@ -166,7 +166,7 @@ const FossilUI = (() => {
     });
     GameEvents.on('dug', () => {
       if (typeof document === 'undefined' || !G) return;
-      const card = G.bed.card;
+      const card = ATLAS[G.bed.card] ? G.bed.card : null;   // (session 13e: Ghost Ranch's card comes in 13f)
       UI.queue({ id: 'dug', html: '<h3>⛏ ' + tr('You found a fossil bed!') + '</h3>' + (card ? '<p class="lead">' + esc(tr(ATLAS[card].fact)) + '</p>' : '') +
         '<p class="ok">★★★ ' + tr('The third star is yours when life lives through the {cat}.', { cat: tr(chapterData().cat.name).toLowerCase() }) + '</p>',
         btns: card ? '<button class="btn" data-act="card">📖 ' + tr('Open the card') + '</button>' : '', actions: { card: () => UI.open('atlasCard', { id: card }) } });

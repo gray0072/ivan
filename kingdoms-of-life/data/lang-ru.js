@@ -2810,7 +2810,6 @@ const TEXT_RU = {
   "Scared by a boom: −{n} Attack until the end of round {r}.": "Напуган гулом: −{n} Атаки до конца раунда {r}.",
   "dropped its tail!": "сбросил хвост!",
   "Attack −{n}": "Атака −{n}",
-  "This chapter is still being built: you can explore its map and play it to the end with five kingdoms, but the monsoon and the balance come in the next versions.": "Эта глава ещё строится: её карту можно исследовать и пройти главу до конца любым из пяти царств, но муссон и баланс появятся в следующих версиях.",
   "This chapter is still being built: you can explore its map and play it to the end, but the Reptiles, the monsoon and the balance come in the next versions.": "Эта глава ещё строится: её карту можно исследовать и пройти главу до конца, но рептилии, муссон и баланс появятся в следующих версиях.",
   // ── session 13c, chapter 4: water (sim/water.js, ui/water.js, salt, trehalose, wax, vitamin D) ──
   "Sodium": "Натрий",
@@ -2881,4 +2880,23 @@ const TEXT_RU = {
   "A conifer of the Petrified Forest, about 60 m tall. Trunks like it turned to stone in Arizona. From its top your Leader sees {n} tiles around.": "Хвойное дерево Окаменелого леса высотой около 60 м. Такие стволы превратились в камень в Аризоне. С его верхушки Вожак видит на {n} клетку вокруг.|Хвойное дерево Окаменелого леса высотой около 60 м. Такие стволы превратились в камень в Аризоне. С его верхушки Вожак видит на {n} клетки вокруг.|Хвойное дерево Окаменелого леса высотой около 60 м. Такие стволы превратились в камень в Аризоне. С его верхушки Вожак видит на {n} клеток вокруг.",
   "At the end, on day {d}, lava pours out of cracks like this one and covers the whole {biome}. Build homes far from it in time.": "В конце, в день {d}, из таких трещин польётся лава и зальёт весь биом «{biome}». Вовремя построй дома подальше отсюда.",
   "Its home, the {biome}, stays to the end: you can fight it until the last day.": "Его дом, биом «{biome}», останется до конца: с ним можно сразиться до последнего дня.",
+  // ── session 13e: chapter 4's catastrophe in two pulses (the Long Rain, the volcanoes of the rift) ──
+  "dies: lava covers it": "погибнет: её зальёт лава",
+  "Lava covered the valley": "Лава залила долину",
+  "lava": "лава", // context: the capital's fate at the end of chapter 4: "At the end: your capital (lava)."
+  "dies: the sea turns sour, its reefs dissolve": "погибнет: море станет кислым, его рифы растворятся",
+  "The sea turned sour and its reefs dissolved": "Море стало кислым, и его рифы растворились",
+  "sour sea": "кислое море",
+  "{why}: the capital is lost.": "{why}: столица погибла.",
+  "{why}: nobody survived.": "{why}: никто не выжил.",
+  "The {mol} blueprint was still on the salt flat: it is lost in the lake.": "Чертёж «{mol}» так и остался на солончаке: он пропал в озере.",
+  "Land creatures cannot live in the lake. Water creatures can settle it now.": "Сухопутные существа не могут жить в озере. Теперь его могут заселить водные существа.",
+  "At the end: your capital ({why}).": "В конце: твоя столица ({why}).",
+  "Raise a town far from the {biome}, in a biome that stays.": "Построй город подальше отсюда (биом: {biome}), в биоме, который уцелеет.",
+  "Your town in a biome that stays is your new home.": "Твой город в биоме, который уцелеет, — твой новый дом.",
+  "This valley is where the Earth will crack open. Your home will not last: find a second home far from the rift.": "Именно здесь, в этой долине, Земля расколется. Твой дом не уцелеет: найди второй дом подальше от рифта.",
+  "In {n} days the Long Rain comes: the salt flat becomes a lake. Land creatures there will die.": "Через {n} дн. придёт Долгий дождь: солончак станет озером. Сухопутные существа там погибнут.",
+  "Tomorrow the salt flat floods! Land creatures on it will die.": "Завтра солончак затопит! Сухопутные существа на нём погибнут.",
+  "Your colony in the {biome} will not live through the Long Rain. Bring creatures that can live in water, or settle somewhere else.": "Твоя колония (биом: {biome}) не переживёт Долгий дождь. Приведи существ, которые могут жить в воде, или поселись в другом месте.",
+  "The salt flat is a lake now: water creatures can settle it. At the end acid rain makes it sour, so they will need Acid Resistance.": "Солончак теперь озеро: водные существа могут его заселить. В конце кислотные дожди сделают его кислым, и им понадобится Кислотостойкость.",
 };

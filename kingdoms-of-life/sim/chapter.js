@@ -139,6 +139,11 @@ function pulse(k) {
   const rec = { k, day: G.day, name: p.name, list, gone: gone.map((n) => ({ id: n.id, x: n.x, y: n.y, hunter: !!n.hunter, boss: !!n.boss, u: first.get(n.id) })),
     boss: gone.some((n) => n.boss) };
   if (applyFates.moved.length) rec.moved = applyFates.moved;
+  // session 13e: a pulse with `drowns` (chapter 4's Long Rain): a blueprint still lying on a tile it floods is lost
+  if (p.drowns) {
+    const lost = G.objects.filter((o) => o.t === 'blueprint' && drownedAt(o.x, o.y, k));
+    if (lost.length) { G.objects = G.objects.filter((o) => !lost.includes(o)); rec.drowned = lost.map((o) => o.mol); }
+  }
   // session 12e: the capital stands (`capitalSafeUntilEnd`) — its stacks that died are in `list` like any colony's
   if (!G.pulses) G.pulses = [];
   G.pulses.push(rec);

@@ -98,7 +98,8 @@ const Mentor = (() => {
     if (!G || G.result || G.battle || !on()) return;
     const cap = capital(), ch = chapterData(), left = daysLeft(), sc = survivalCount();
     if (G.day === 1 && !G.bp.assembled.includes('glucose')) say('welcome', {}, () => UI.open('blueprint', { mol: 'glucose' }));
-    if (G.day >= 3 && threatOf(biomeAt(cap.x, cap.y)) === 'red' && left > CAT_WARN_DAYS[0]) say('capital', {}, () => UI.open('threat'));
+    // (session 13e: not in a chapter whose dying biome has its own words — chapter 4's rift has its own hint, rift4)
+    if (G.day >= 3 && threatOf(biomeAt(cap.x, cap.y)) === 'red' && !deadWords(biomeAt(cap.x, cap.y)) && left > CAT_WARN_DAYS[0]) say('capital', {}, () => UI.open('threat'));
     // session 11f, chapter 2: the welcome (two worlds, two armies) and, from day 3, the main thing about the home
     if (G.chapter === 2 && G.day === 1) say('welcome2', {}, () => ColonyUI.go({ kind: 'build', key: 'incubator' }));
     // session 12f, chapter 3: the welcome (the rich air, the swamp that will dry), with the air card
@@ -106,7 +107,8 @@ const Mentor = (() => {
     if (G.chapter === 2 && G.day >= 3 && left > CAT_WARN_DAYS[0]) say('capital2', {}, () => UI.open('threat'));
     // session 12e, chapter 3 (a capital that stands until the end, spec/chapter3.md › 10.1): from day 3 the main thing
     // about the home, then 7 days and 1 day before the first pulse, what it takes from the colonies, and after it
-    const p3 = capitalSafe(1) && typeof nextPulse === 'function' ? nextPulse() : null;
+    // (session 13e: chapter 3 only — capital3 "The swamp will dry …" was said on day 3 of chapter 4 too)
+    const p3 = G.chapter === 3 && capitalSafe(1) && typeof nextPulse === 'function' ? nextPulse() : null;
     if (p3 && p3.i === 0 && !p3.last) {
       const capB = biomeAt(cap.x, cap.y), dry = condStage(capB, 1);
       if (G.day >= 3 && p3.left > CAT_WARN_DAYS[0]) say('capital3', {}, () => ColonyUI.go(airGo(dry)));
@@ -117,6 +119,18 @@ const Mentor = (() => {
         if (home) say('homeDry3', { have: home.die.reduce((a, s) => a + s.n, 0) }, () => ColonyUI.go(airGo(dry)));
         const col = bad && colonyById(bad.colony);
         if (col) say('pulseRisk3', { biome: Txt.biome(bad.biome) }, () => UI.open('colony', { col }));
+      }
+    }
+    // session 13e, chapter 4 (spec/chapter4.md › 10.1, decision 10, Risk 4): from day 3 the home that will not last (the
+    // way: a town in a biome that stays, homeGo), then 7 days and 1 day before the Long Rain and a colony it takes
+    if (G.chapter === 4) {
+      const capB = biomeAt(cap.x, cap.y), p4 = nextPulse();
+      if (G.day >= 3 && deadWords(capB) && left > CAT_WARN_DAYS[0]) say('rift4', {}, () => { const g = homeGo(); if (g) ColonyUI.go(g); else UI.open('threat'); });
+      if (p4 && p4.i === 0 && !p4.last) {
+        if (p4.left > CAT_WARN_DAYS[1] && p4.left <= CAT_WARN_DAYS[0]) say('pulseWarn4', { n: p4.left }, () => UI.open('threat'));
+        if (p4.left > 0 && p4.left <= CAT_WARN_DAYS[1]) say('pulseNear4', {}, () => UI.open('threat'));
+        const bad = p4.left > 0 && p4.left <= CAT_WARN_DAYS[0] ? pulseLoss(1).find((e) => !e.capital && e.lost) : null, col = bad && colonyById(bad.colony);
+        if (col) say('pulseRisk4', { biome: Txt.biome(bad.biome) }, () => UI.open('colony', { col }));
       }
     }
     // session 11f: a week before the first pulse of chapter 2, and a colony it kills
@@ -282,6 +296,17 @@ const Mentor = (() => {
   // the survival list show them as buttons too): the Nest whose creatures breathe air (hire them into the garrison), or
   // the Evolution that opens them; the Leader whose army walks on land sent to the nearest land site, or the Incubator
   // (session 12e: `cond` — the conditions the home's creatures need, chapter 3's dried swamp 🐾 ☀; else air: 🐾)
+  // session 13e: the way to a second home of a chapter whose capital is lost at the end (chapter 4's rift): the Town Hall
+  // of a settlement in a biome that stays, else the nearest seen site in such a biome; null once a town stands there
+  function homeGo() {
+    const stays = (o) => condAfter(biomeAt(o.x, o.y)) !== null;
+    if (towns().some(stays)) return null;
+    const set = G.colonies.find((c) => !c.capital && !c.dead && stays(c));
+    if (set) return { kind: 'colony', id: set.id, card: 'townHall' };
+    const cap = capital(), d = (o) => Math.max(Math.abs(o.x - cap.x), Math.abs(o.y - cap.y));
+    const site = G.objects.filter((o) => o.t === 'site' && stays(o) && isSeen(o.x, o.y) && !colonyAt(o.x, o.y)).sort((a, b) => d(a) - d(b))[0];
+    return site ? { kind: 'tile', x: site.x, y: site.y } : null;
+  }
   function airGo(cond) {
     const cap = capital(), c = cond || ['land'];
     for (let t = 1; t <= 5; t++) if (cap.b['nest' + t]) { const x = nestUnits(t).find((y) => canLive(y.u, y.v, c)); if (x) return { kind: 'build', key: 'nest' + t, unit: x.u }; }
@@ -612,9 +637,11 @@ const Mentor = (() => {
     if (G && G.chapter === 3 && f) say('forestGrows', {}, () => { UI.closeAll(); Camera.centerOn(f.x, f.y, true); Render.dirty(); });
   });
   // session 12e: after chapter 3's first pulse (the capital stands: what it needs at the end)
-  GameEvents.on('pulse', (rec) => { if (G && rec && rec.k === 1 && capitalSafe(1)) say('pulse1Dry', { n: SETTLE_MIN }, () => ColonyUI.go(airGo(condAfter(biomeAt(capital().x, capital().y))))); });
+  // session 13e: after chapter 4's Long Rain: the new lake, and what it needs at the end
+  GameEvents.on('pulse', (rec) => { if (G && G.chapter === 4 && rec && rec.k === 1) say('pulse1Rain4', {}, () => UI.open('threat')); });
+  GameEvents.on('pulse', (rec) => { if (G && G.chapter === 3 && rec && rec.k === 1 && capitalSafe(1)) say('pulse1Dry', { n: SETTLE_MIN }, () => ColonyUI.go(airGo(condAfter(biomeAt(capital().x, capital().y))))); });
 
   return { id, pick, faces, face, say, inline, catLine, check, shortage, bubble, updateTut, init, tutStep, tutTarget, skip, line, landWalker,
-    plan: () => (G && G.chapter === 2 ? landPlan() : settlers()), landPlan: () => landPlan(), landCol: () => landCol(), homeAir: () => homeAir(), airGo, landGo, landLate,
+    plan: () => (G && G.chapter === 2 ? landPlan() : settlers()), landPlan: () => landPlan(), landCol: () => landCol(), homeAir: () => homeAir(), airGo, landGo, landLate, homeGo,
     homeDry: () => homeDry(), dryWay, townCol: () => townCol(), get on() { return on(); } };
 })();

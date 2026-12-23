@@ -29,6 +29,10 @@
 //     a water Leader in the swamp moved where it breathes, the Peat Bog a Coal Seam, the swamp's Algae Garden stopped
 //     (`garden: { coalSwamp: 0 }`), a save between the pulses; the end — CO₂ 8, the dead shelf, the capital's fate both
 //     ways, the stars (K, K + 1, the bed); the Joggins bed reached by a land army, the Master of the Era's cysteine.
+//   - session 13e, chapter 4 (spec/chapter4.md › 10, decision 10): for each of the five kingdoms the Long Rain (its sign
+//     🌊, its wet week, the salt flat a lake: a land settlement lost, a both-realm one living, the flat's guards gone, the
+//     salt blueprint lost — `drowns` —, a Leader moved), the capital untouched at pulse 1 and lost under lava at the end
+//     however full, a town counting, the dead rift and Tethys passable, CO₂ 10, the stars; the Ghost Ranch bed, vitamin D.
 // Usage: node kingdoms-of-life/tools/chapter-check.js [--quiet]   — exits 1 on any failure.
 
 const load = require('./sim-load');
@@ -278,6 +282,106 @@ for (const kingdom of ['arthropods', 'sea', 'micro', 'flora']) {
   ok(run(`chapterData().cat.capitalTip`).includes('{n}') && run(`chapterData().cat.card`) === 'greatDying' && run(`chapterData().cat.pulses.map((p) => p.card).join()`) === 'rainforestCollapse,greatDying' &&
     run(`!!ATLAS.greatDying && !!ATLAS.rainforestCollapse && !!ATLAS.joggins`), 'chapter 3: the atlas cards of the catastrophe, its pulses or the bed are missing, or no capital tip');
   say(`chapter 3: the Joggins bed at ${b.x},${b.y} reached by a land army in ${reach} day(s); the Master of the Era beaten gives the cysteine blueprint`);
+}
+
+// ── session 13e: chapter 4, the Long Rain, then the volcanoes of the rift (spec/chapter4.md › 10, 5.3, decision 10) ──
+// For each of the five kingdoms on Medium: the days and the HUD's next pulse with its own sign (🌊, not the weather's 🌧);
+// the week of pulse 1 wet on every difficulty (the monsoon's calendar); every tile at each stage as the data says (the
+// wadis, which follow the week, aside); the wait stops on pulse 1; pulse 1 in play — the salt flat is a lake, a settlement
+// of land creatures there is lost and one of creatures of both realms lives on, the two guards of the flat die (`wilds`)
+// and the others stay, the salt blueprint is lost in the lake (`drowns`), a Leader with a land army on the flat is moved
+// where it breathes (a water one stays), the capital in the rift is untouched (no `capitalSafeUntilEnd`: pulse 1 does not
+// change the rift); a save after pulse 1 loads; the end — the capital is lost under lava however full its garrison (and
+// does not count), a town and the settlements in biomes that stay count, the dead rift is passable, CO₂ 10; a loss with
+// the capital only; K + 1 and the Ghost Ranch bed: ★★★; the bed on its slot reached by a land army; the boss's vitamin D.
+for (const kingdom of ['arthropods', 'sea', 'micro', 'flora', 'reptiles']) {
+  const ctx = load(), run = ctx.run;
+  run(`newGame({ kingdom: '${kingdom}', difficulty: 'medium', chapter: 4, seed: 13 }); for (let i = 0; i < G.map.seen.length; i++) G.map.seen[i] = 1;`);
+  const tilesMatch = (k) => run(`(() => { const bad = []; for (let y = 0; y < G.map.h; y++) for (let x = 0; x < G.map.w; x++) { const b = biomeAt(x, y); if (BIOMES[b].impassable || BIOMES[b].byWeek) continue;
+    let c = BIOMES[b].cond; const P = CHAPTERS[4].cat.pulses; for (let i = 0; i < ${k}; i++) if (b in P[i].changes) c = P[i].changes[b];
+    if (JSON.stringify(condAt(x, y)) !== JSON.stringify(c)) bad.push(b + '@' + x + ',' + y); } return bad.slice(0, 3); })()`);
+  const P1 = run('CHAPTERS[4].cat.pulses[0].days.medium'), PE = run('CHAPTERS[4].cat.days.medium');
+  ok(run('pulseDay(0)') === P1 + 1 && run('G.catDay') === PE + 1, `ch4 ${kingdom}: the pulses on Medium come on days ${run('pulseDay(0)')} and ${run('G.catDay')}`);
+  ok(J(run('nextPulse()')) === J({ i: 0, day: P1 + 1, left: P1, name: 'The Long Rain', last: false }) && run('pulseIcon(0)') === '🌊' && run('pulseIcon(1)') === '🔥',
+    `ch4 ${kingdom}: the next pulse on day 1 is ${J(run('nextPulse()'))}, its sign ${run('pulseIcon(0)')}`);
+  ok(!run('capitalSafe(1)') && !run('capitalCounts()'), `ch4 ${kingdom}: the capital is safe at pulse 1 or counts (decision 10)`);
+  ok(tilesMatch(0).length === 0, `ch4 ${kingdom}: before pulse 1 the tiles differ from the data: ${tilesMatch(0)}`);
+  ok(run(`threatStep('lakeBasin', 1)`) === 'yellow' && run(`threatStep('rift', 1)`) === 'green' && run(`threatStep('rift', 2)`) === 'red' && run(`threatStep('tethys', 2)`) === 'red' &&
+    run(`threatStep('lakeBasin', 2)`) === 'yellow' && run(`threatStep('upland4', 2)`) === 'yellow' && run(`threatStep('panthalassa', 2)`) === 'yellow' &&
+    ['desert', 'polar4', 'boreal'].every((b) => run(`threatStep('${b}', 1)`) === 'green' && run(`threatStep('${b}', 2)`) === 'green'), `ch4 ${kingdom}: the threat steps of pulse 1 and the end`);
+  // creatures (of any kingdom: the sim does not mind) that live in these conditions now and at the end
+  run(`var find = (now, end) => { for (const u of Object.keys(UNITS)) for (const v of [null, 'env']) if (UNITS[u].kingdom !== 'wild' && canLive(u, v, now) && canLive(u, v, end)) return [u, v]; return null; };
+    var col = (id, x, y, gar, b) => G.colonies.push({ id, x, y, capital: false, b: b || {}, avail: {}, garrison: gar, builtDay: 0, day: 1 });`);
+  const landOnly = run(`find(['land', 'drought'], ['land', 'drought'])`), both = run(`(() => { for (const u of Object.keys(UNITS)) for (const v of [null, 'env']) if (UNITS[u].kingdom !== 'wild' && canLive(u, v, ['land', 'drought']) && canLive(u, v, ['water'])) return [u, v]; return null; })()`);
+  const water = run(`find(['water', 'cold'], ['water', 'cold'])`);
+  ok(landOnly && both && water && !run(`canLive(${J(landOnly[0])}, ${J(landOnly[1])}, ['water'])`), `ch4 ${kingdom}: no test creatures (${J({ landOnly, both, water })})`);
+  // the capital full of creatures; a settlement of land creatures and one of both realms on the salt flat; a Leader with a
+  // land army on the flat, another with a water army in the Boreal Sea
+  run(`capital().garrison = [makeStack(${J(landOnly[0])}, 30, ${J(landOnly[1])})];
+    col('sFlat', 12, 8, [makeStack(${J(landOnly[0])}, 10, ${J(landOnly[1])})]); col('sBoth', 15, 9, [makeStack(${J(both[0])}, 10, ${J(both[1])})]);
+    G.neutrals = G.neutrals.filter((n) => !n.hunter);
+    var L1 = G.leaders[0]; L1.x = 15; L1.y = 11; L1.army = [makeStack(${J(landOnly[0])}, 10, ${J(landOnly[1])})];
+    G.leaders.push(Object.assign(JSON.parse(JSON.stringify(L1)), { id: 'L9', x: 10, y: 4, army: [makeStack(${J(water[0])}, 5, ${J(water[1])})] }));`);
+  const flatWild = run(`G.neutrals.filter((n) => biomeAt(n.x, n.y) === 'lakeBasin').map((n) => n.id)`);
+  const otherWild = run(`G.neutrals.filter((n) => biomeAt(n.x, n.y) !== 'lakeBasin').length`);
+  ok(J(flatWild.sort()) === J(['gLake', 'gSalt']) && run(`!!objectById('bpSalt') && biomeAt(objectById('bpSalt').x, objectById('bpSalt').y) === 'lakeBasin'`),
+    `ch4 ${kingdom}: the salt flat's guards ${J(flatWild)} or its salt blueprint`);
+  const stop = run(`(() => { let r; while (!G.result) { r = endDay(); if (r.pulse) return { day: G.day, k: r.pulse.k, gone: r.pulse.gone.map((n) => n.id), moved: (r.pulse.moved || []).map((m) => m.id), drowned: r.pulse.drowned || [] }; } return null; })()`);
+  ok(stop && stop.day === P1 + 1 && stop.k === 1, `ch4 ${kingdom}: the wait stops on pulse 1 on day ${P1 + 1}, not ${J(stop)}`);
+  ok(!run('G.result') && run('G.pulse') === 1 && !run('G.after') && run('weatherNow()') === 'wet', `ch4 ${kingdom}: after pulse 1 the game goes on in a wet week (${run('weatherNow()')})`);
+  ok(tilesMatch(1).length === 0 && J(run('condAt(13, 10)')) === J(['water']), `ch4 ${kingdom}: after pulse 1 the tiles differ from the data: ${tilesMatch(1)}`);
+  ok(!run(`!!colonyById('sFlat')`) && run(`!!colonyById('sBoth')`), `ch4 ${kingdom}: pulse 1 on the salt flat: the land settlement ${run(`!!colonyById('sFlat')`) ? 'lives' : 'lost'}, the both-realm one ${run(`!!colonyById('sBoth')`) ? 'lives' : 'lost'}`);
+  ok(!run('capital().dead') && run('capital().garrison.length') === 1 && !run('G.pulses[0]').list.some((e) => e.capital), `ch4 ${kingdom}: pulse 1 touched the capital in the rift`);
+  ok(J(stop.gone.filter((id) => flatWild.includes(id)).sort()) === J(['gLake', 'gSalt']) && run(`G.neutrals.length`) === otherWild, `ch4 ${kingdom}: the guards at pulse 1: gone ${J(stop.gone)}`);
+  ok(J(stop.drowned) === J(['salt']) && !run(`!!objectById('bpSalt')`), `ch4 ${kingdom}: the salt blueprint was not lost in the lake (${J(stop.drowned)})`);
+  ok(stop.moved.includes('L1') && !stop.moved.includes('L9') && !run(`notBreathing(G.leaders[0].army, G.leaders[0].x, G.leaders[0].y).length`) && run(`G.leaders[1].x === 10 && G.leaders[1].y === 4`),
+    `ch4 ${kingdom}: the Leaders at pulse 1: moved ${J(stop.moved)}`);
+  ok(J(run('nextPulse()')) === J({ i: 1, day: PE + 1, left: PE - P1, name: 'The volcanoes of the rift', last: true }), `ch4 ${kingdom}: after pulse 1 the next pulse is ${J(run('nextPulse()'))}`);
+  run(`loadGame(JSON.parse(${J(run('JSON.stringify(G)'))}))`);
+  ok(run('G.pulse') === 1 && J(run(`condAt(13, 10)`)) === J(['water']) && !run(`!!objectById('bpSalt')`), `ch4 ${kingdom}: a save after pulse 1 loads without it`);
+  // the end: a town in the Red Desert, settlements in the Polar Forest and the Boreal Sea (K = 3)
+  const polar = run(`find(['land', 'cold'], ['land', 'cold'])`);
+  const before = run(`(() => { col('sTown', 20, 10, [makeStack(${J(landOnly[0])}, 10, ${J(landOnly[1])})], { townHall: 1 }); col('sPol', 25, 3, [makeStack(${J(polar[0])}, 10, ${J(polar[1])})]);
+    col('sBor', 10, 2, [makeStack(${J(water[0])}, 10, ${J(water[1])})]); return JSON.stringify(G); })()`);
+  const sc = run('survivalCount()');
+  ok(sc.will === 3 && sc.needed === 3 && !sc.list.some((e) => e.capital) && run(`isTown(colonyById('sTown'))`), `ch4 ${kingdom}: the counter before the end: ${sc.will} of ${sc.needed}`);
+  run(`while (!G.result) endDay();`);
+  const W = run('G.result');
+  ok(W.day === PE + 1 && W.passed && W.stars === 1 && J(W.biomes.slice().sort()) === J(['boreal', 'desert', 'polar4']) && run('capital().dead'),
+    `ch4 ${kingdom}: the end with a town: ${J({ day: W.day, passed: W.passed, biomes: W.biomes, stars: W.stars, capDead: run('capital().dead') })}`);
+  ok(W.list.some((e) => e.capital && e.cond === null && !e.survives) && W.missing.every((m) => m.biome !== 'rift' && m.biome !== 'tethys'), `ch4 ${kingdom}: the capital's record at the end or the missing biomes`);
+  ok(run('G.co2') === 10, `ch4 ${kingdom}: the CO₂ bar after the end is ${run('G.co2')}, not 10`);
+  ok(tilesMatch(2).length === 0, `ch4 ${kingdom}: after the end the tiles differ from the data: ${tilesMatch(2)}`);
+  ok(run('passable(14, 16)') && run('deadAt(14, 16)') && run('passable(35, 10)') && run('deadAt(35, 10)'), `ch4 ${kingdom}: the dead rift or Tethys is not passable or not dead`);
+  // a loss: only the capital (full) — lava takes it
+  run(`loadGame(JSON.parse(${J(before)})); for (const id of ['sTown', 'sPol', 'sBor', 'sBoth']) { const c = colonyById(id); if (c) loseSettlement(c, 'test'); } while (!G.result) endDay();`);
+  const L = run('G.result');
+  ok(!L.passed && L.stars === 0 && L.biomes.length === 0 && run('capital().dead') && L.missing.length === 6, `ch4 ${kingdom}: the end with the capital only: ${J({ passed: L.passed, biomes: L.biomes, missing: L.missing.length })}`);
+  // K + 1 (the Upland with a dry creature) and the fossil bed: ★★★
+  run(`loadGame(JSON.parse(${J(before)})); col('sUp', 25, 22, [makeStack(${J(landOnly[0])}, 10, ${J(landOnly[1])})]); G.bed.dug = G.day; while (!G.result) endDay();`);
+  const S = run('G.result');
+  ok(S.passed && S.biomes.length === 4 && S.stars === 3 && S.bed && run('starsOf(G.result).every((s) => s.ok)'), `ch4 ${kingdom}: K + 1 biomes and the bed: ${J({ biomes: S.biomes, stars: S.stars })}`);
+  say(`ch4 ${kingdom}: pulse 1 on day ${stop.day} (the flat's settlement of ${landOnly[0]} lost, ${both[0]} lives, guards ${stop.gone.join(' ')} die, ${stop.drowned.join(' ')} lost, L1 moved), the end on day ${W.day}: ★${W.stars} with ${W.biomes.join('+')} (the capital lost under lava); the capital alone ${L.passed ? 'passed' : 'lost'}; with the Upland and the bed ★${S.stars}`);
+}
+// chapter 4: the Ghost Ranch bed, the boss's vitamin D, the data of the end
+{
+  const ctx = load(), run = ctx.run;
+  run(`newGame({ kingdom: 'reptiles', difficulty: 'easy', chapter: 4, seed: 3 }); for (let i = 0; i < G.map.seen.length; i++) G.map.seen[i] = 1;`);
+  const b = run('G.bed'), slots = run('MAPS.ch4.bedSlots');
+  ok(b && b.card === 'ghostRanch' && slots.some(([x, y]) => x === b.x && y === b.y) && !run(`objectAt(${b.x}, ${b.y})`), `chapter 4: the fossil bed is not Ghost Ranch on a slot (${J(b)})`);
+  const reach = run(`(() => { G.neutrals = G.neutrals.filter((n) => n.boss); const l = G.leaders[0]; l.army = [makeStack('megachirella', 5)]; l.x = capital().x; l.y = capital().y; const p = findPath(l, ${b.x}, ${b.y}); return p ? p.days : -1; })()`);
+  ok(reach > 0, 'chapter 4: a land army cannot reach the fossil bed from the capital');
+  ok(run(`bossMolecule()`) === 'vitaminD' && !run(`G.bp.known.includes('vitaminD')`), 'chapter 4: the Master of the Era\'s molecule is not vitamin D, or known from the start');
+  const won = run(`(() => { const n = G.neutrals.find((x) => x.boss), l = G.leaders[0]; l.army = [makeStack('plateosaurus', 400)]; l.x = n.x - 1; l.y = n.y;
+    const r = startBattle(l, n); if (!r.ok) return 'refused: ' + r.why; Cheats.winBattle(); return { known: G.bp.known.includes('vitaminD'), boss: !G.neutrals.some((x) => x.boss), mol: G.lastBattle.mol }; })()`);
+  ok(won && won.known && won.boss && won.mol === 'vitaminD', `chapter 4: the Master of the Era beaten does not give the vitamin D blueprint (${J(won)})`);
+  ok(run(`chapterData().cat.capitalTip`).includes('{n}') && !run('chapterData().cat.capitalSafeUntilEnd') && run(`deadWords('rift').short`) === 'lava' && run(`deadWords('desert')`) === null &&
+    run(`CHAPTERS[4].cat.pulses[0].icon !== '🌧'`), 'chapter 4: the capital tip, the dead words or the flood\'s sign');
+  for (const d of ['easy', 'medium', 'hard']) {
+    const P1 = run(`CHAPTERS[4].cat.pulses[0].days.${d}`), w = run(`CHAPTERS[4].monsoon.${d}[Math.floor(${P1} / DAYS_PER_WEEK)]`);
+    ok(w === 'wet', `chapter 4 ${d}: the week of the Long Rain (day ${P1 + 1}) is ${w} in the calendar`);
+  }
+  say(`chapter 4: the Ghost Ranch bed at ${b.x},${b.y} reached by a land army in ${reach} day(s); the Master of the Era beaten gives the vitamin D blueprint; the Long Rain's week is wet on every difficulty`);
 }
 
 // ── chapter 1 unchanged ──

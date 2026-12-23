@@ -99,6 +99,18 @@ const HINTS = {
     text: 'The forest grows! Each week a colony of Flora turns one tile round it into forest, and Flora moves fast there.' },
   town3: { kind: 'pop', btn: 'Open the town',
     text: 'Your settlement is a town now! Its Nests hire creatures too, so it can keep its own garrison when the swamp dries.' },
+  // session 13e: chapter 4 (spec/chapter4.md › 10.1, decision 10): from day 3 the home in the rift that lava covers at
+  // the end, a week and a day before the Long Rain, a colony it takes, and after it the new lake
+  rift4: { kind: 'pop', btn: 'Show the way',
+    text: 'This valley is where the Earth will crack open. Your home will not last: find a second home far from the rift.' },
+  pulseWarn4: { kind: 'pop', btn: 'Threat map',
+    text: 'In {n} days the Long Rain comes: the salt flat becomes a lake. Land creatures there will die.' },
+  pulseNear4: { kind: 'pop', btn: 'Threat map',
+    text: 'Tomorrow the salt flat floods! Land creatures on it will die.' },
+  pulseRisk4: { kind: 'pop', btn: 'Open the colony',
+    text: 'Your colony in the {biome} will not live through the Long Rain. Bring creatures that can live in water, or settle somewhere else.' },
+  pulse1Rain4: { kind: 'pop', btn: 'Threat map',
+    text: 'The salt flat is a lake now: water creatures can settle it. At the end acid rain makes it sour, so they will need Acid Resistance.' },
   // session 11g2 (tools/mistakes-check.js --ch 2): two mistakes that lost chapter 2 with no word before, said two weeks
   // before the end (LATE_WARN_LEFT); the button leads to the way out (ui/mentor.js airGo, landGo)
   airHome: { kind: 'pop', btn: 'Show the way',
