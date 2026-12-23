@@ -45,18 +45,33 @@ const AtlasUI = (() => {
   Object.assign(CHAIN_PIC, { greatDying: 'volcano', sourSea: 'sourSea' });
   Object.assign(FOSSIL_UNIT, { fossilMeganeura: 'meganeura', fossilArthropleura: 'arthropleura', fossilTully: 'tullimonstrum' });
   Object.assign(FOSSIL_PLANT, { fossilLepidodendron: 'bark', fossilGlossopteris: 'tongue' });
+  // session 13f, the cards of chapter 4: a creature, a molecule, a biome, an object or a picture of the chain for each; the
+  // three sugars of two glucoses side by side (TRIPLETS: starch, cellulose, trehalose)
+  Object.assign(CONCEPT_UNIT, { trias: 'ceratites', ourFamilyLost: 'lystrosaurus', reptilesDesert: 'megachirella', basking: 'clevosaurus', tailDrop: 'megachirella',
+    boomRoar: 'plateosaurus', crocsRuled: 'rutiodon', firstDinos: 'eoraptor', firstPterosaurs: 'eudimorphodon', fishingNeck: 'tanystropheus', backToSea: 'nothosaurus',
+    svalbardIchthy: 'mixosaurus', biggestSea: 'shonisaurus', lastAmphibians: 'mastodonsaurus', eggsWait: 'triops', beetleDung: 'triamyxa', crayfishCard: 'crayfish',
+    desertCrustCard: 'desertCrust', chalkAlgae: 'coccolith', fungiWater: 'rootWeb', petrifiedForest: 'petrifiedTree', skanePlants: 'bjuvia', coldNorthDinos: 'eoraptor',
+    thinAir: 'herrerasaurus' });
+  Object.assign(CONCEPT_MOL, { nitrogenWaste: 'uricAcid', waxCard: 'wax', dryAlive: 'trehalose', saltStays: 'salt', saltGlands: 'salt', sunSkin: 'vitaminD' });
+  Object.assign(CONCEPT_BIOME, { pangaeaDesert: 'desert', megamonsoon: 'wadi', coalGap: 'upland4', dolomites: 'tethys' });
+  Object.assign(CONCEPT_OBJ, { waterholeCard: 'waterhole' });
+  Object.assign(CHAIN_PIC, { longRain: 'river', endTriassic: 'volcano', sourLakes: 'sourSea' });
+  Object.assign(FOSSIL_UNIT, { fossilLystrosaurus: 'lystrosaurus', fossilMorganucodon: 'thrinaxodon', fossilChaohusaurus: 'mixosaurus', fossilFootprints: 'coelophysis' });
+  Object.assign(FOSSIL_PLANT, { fossilLog: 'log' });
   const TWINS = { twins: ['chlorophyll', 'haem', 'mol'], seedEgg: ['medullosa', 'hylonomus', 'unit'], starchCellulose: ['starch', 'cellulose', 'mol'] };
+  const TRIPLETS = { threeSugars: ['starch', 'cellulose', 'trehalose'] };
   function picture(id, size) {
     const c = ATLAS[id];
     if (ICON[id]) return '<span class="atIcon" style="width:' + size + 'px;height:' + size + 'px;font-size:' + Math.round(size * 0.6) + 'px">' + ICON[id] + '</span>';
     return Cards.pic((ctx, s) => {
+      if (TRIPLETS[id]) { TRIPLETS[id].forEach((m, i) => Art.molecule(m, ctx, s * (0.2 + 0.3 * i), s / 2, s * 0.34)); return; }
       if (TWINS[id]) { const [a, b, k] = TWINS[id], f = k === 'unit' ? Art.unit : Art.molecule; f(a, ctx, s * 0.28, s / 2, s * 0.52); f(b, ctx, s * 0.74, s / 2, s * 0.46); return; }
       if (c.unit || CONCEPT_UNIT[id]) Art.unit(c.unit || CONCEPT_UNIT[id], ctx, s / 2, s / 2, s * 0.9);
       else if (c.mol || CONCEPT_MOL[id]) Art.molecule(c.mol || CONCEPT_MOL[id], ctx, s / 2, s / 2, s * 0.92);
       else if (c.atom || CONCEPT_ATOM[id]) Art.atomBall(c.atom || CONCEPT_ATOM[id], ctx, s / 2, s / 2, s * 0.32);
       else if (c.biome || CONCEPT_BIOME[id]) { const b = c.biome || CONCEPT_BIOME[id]; ctx.fillStyle = BIOMES[b].color; ctx.fillRect(s * 0.1, s * 0.1, s * 0.8, s * 0.8); ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 2; ctx.strokeRect(s * 0.1, s * 0.1, s * 0.8, s * 0.8); }
       else if (id === 'rainforestCollapse') collapse(ctx, s);
-      else if (id === 'fossilBed' || id === 'rhynie' || id === 'joggins') Art.object({ t: 'bed', dug: true }, ctx, s / 2, s / 2, s * 1.15);
+      else if (id === 'fossilBed' || id === 'rhynie' || id === 'joggins' || id === 'ghostRanch') Art.object({ t: 'bed', dug: true }, ctx, s / 2, s / 2, s * 1.15);
       // session 11e: the catastrophe of chapter 2 shows a picture of its chain (ui/results.js)
       else if (CHAIN_PIC[id]) ResultsUI.chainArt[CHAIN_PIC[id]](ctx, s);
       else if (c.section === 'fossils') fossil(id, ctx, s);
@@ -100,6 +115,11 @@ const AtlasUI = (() => {
       }
       return;
     }
+    // session 13f: a petrified log — a round cut with its year rings
+    if (FOSSIL_PLANT[id] === 'log') {
+      for (const r of [0.26, 0.19, 0.12, 0.05]) { ctx.beginPath(); ctx.arc(s / 2, s / 2, s * r, 0, Math.PI * 2); ctx.stroke(); }
+      return;
+    }
     if (FOSSIL_PLANT[id] === 'tongue') {
       ctx.beginPath(); ctx.ellipse(s / 2, s / 2, s * 0.13, s * 0.3, 0.35, 0, Math.PI * 2); ctx.stroke();
       ctx.save(); ctx.translate(s / 2, s / 2); ctx.rotate(0.35); ctx.beginPath(); ctx.moveTo(0, -s * 0.28); ctx.lineTo(0, s * 0.3); ctx.stroke();
@@ -122,7 +142,7 @@ const AtlasUI = (() => {
   function params() {
     return { ph: fmtDec(PH_MULT), neutral: fmtDec(PH_NEUTRAL_MULT), food: fmtDec(FOOD_CHAIN_MULT, 2), week: FOOD_CHAIN_WEEK,
       regrow: Math.round(KINGDOMS.micro.trait.regrow * 100), virus: fmtDec(ANTI_MICRO_MULT), decomp: fmtDec(DECOMPOSER_SNOW_MULT), tide: TIDE_BONUS, fos: FOSSIL_MAP_SHOW, fire: FIRE_O2,
-      sail: SAIL_SPEED, fireRisk: FIRE_RISK_O2 };
+      sail: SAIL_SPEED, fireRisk: FIRE_RISK_O2, drink: WATERHOLE_DAYS[(G && G.difficulty) || 'medium'], wr: WATER_ROOTS, wrMin: WATER_ROOTS_MIN };
   }
 
   // the cards opened (this game and the progress) and those of the chapter

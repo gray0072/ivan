@@ -111,6 +111,18 @@ const HINTS = {
     text: 'Your colony in the {biome} will not live through the Long Rain. Bring creatures that can live in water, or settle somewhere else.' },
   pulse1Rain4: { kind: 'pop', btn: 'Threat map',
     text: 'The salt flat is a lake now: water creatures can settle it. At the end acid rain makes it sour, so they will need Acid Resistance.' },
+  // session 13f: chapter 4's welcome (with the calendar) and one hint at the first time of each new thing (spec/chapter4.md
+  // › 12.3; ui/mentor.js, the Reptiles' battle line in ui/battle.js)
+  welcome4: { kind: 'pop', btn: 'Calendar',
+    text: 'Pangaea is one huge, dry continent. Wet and dry weeks take turns: the calendar shows them all.' },
+  dryWeek: { kind: 'pop', btn: 'Calendar',
+    text: 'A dry week! Land Meadows make less Water, and armies on dry land are thirsty. Drink at a waterhole or wait for the rain.' },
+  waterhole1: { kind: 'pop', btn: 'Show on the map',
+    text: 'A waterhole! A Leader who drinks there is not thirsty for {n} days. Each Leader can drink once a week.' },
+  bask1: { kind: 'inline',
+    text: 'Reptiles warm up in the sun. Use Bask before a strike: +{att} Attack and +{speed} Speed.' },
+  town4: { kind: 'pop', btn: 'Open the town',
+    text: 'Your town stands far from the rift! It hires its own creatures, so life goes on when lava covers the capital.' },
   // session 11g2 (tools/mistakes-check.js --ch 2): two mistakes that lost chapter 2 with no word before, said two weeks
   // before the end (LATE_WARN_LEFT); the button leads to the way out (ui/mentor.js airGo, landGo)
   airHome: { kind: 'pop', btn: 'Show the way',
@@ -174,6 +186,27 @@ const TUTORIAL_CH3 = [
   { id: 'leader2', text: 'Hatch the second Leader: one for the sea, one for the land' },
   { id: 'second', text: 'Build a second home in the {biome}: it will not dry' },
   { id: 'townHall', text: 'Build the Town Hall in the {biome}: a second home' },
+  { id: 'acid', text: 'Your settlers in the {biome} need {unit}: the water turns sour' },
+  { id: 'more3', text: 'Now settle {k} biomes that stay: {will} of {k}' }
+];
+
+// session 13f: chapter 4's goal line (spec/chapter4.md › 12.3): the calendar of the monsoon, the Horsetail Reeds, the Gene
+// Vault, the Lake Mud's nitrogen, the settlers for a biome that stays, a drink at a waterhole on the way, the colony and
+// its Town Hall far from the rift — before the Long Rain (pulse 1), as the capital in the rift dies at the end — then the
+// second Leader, the lake's acid and the count of biomes. The ids shared with chapters 2 and 3 (genes, incubator,
+// leader2, acid, more3) are done the same way. (The wax blueprint and the Cycad Garden are not on the line: the town
+// comes first, Risk 4.)
+const TUTORIAL_CH4 = [
+  { id: 'calendar', text: 'Open the calendar: wet and dry weeks' },
+  { id: 'reeds', text: 'Capture the Horsetail Reeds: carbon next to your home' },
+  { id: 'genes', text: 'Build the Gene Vault' },
+  { id: 'mud', text: 'Capture the Lake Mud: nitrogen for DNA' },
+  { id: 'home4', text: 'Get {n} settlers for the {biome}: {unit}' },
+  { id: 'drink', text: 'Drink at a waterhole: no thirst for {n} days' },
+  { id: 'settle4', text: 'Found a colony in the {biome}: it stays when the rift opens' },
+  { id: 'town4', text: 'Build the Town Hall in the {biome}: your home in the rift will not last' },
+  { id: 'incubator', text: 'Build the Leader Incubator: one Leader for the sea, one for the land' },
+  { id: 'leader2', text: 'Hatch the second Leader: one for the sea, one for the land' },
   { id: 'acid', text: 'Your settlers in the {biome} need {unit}: the water turns sour' },
   { id: 'more3', text: 'Now settle {k} biomes that stay: {will} of {k}' }
 ];

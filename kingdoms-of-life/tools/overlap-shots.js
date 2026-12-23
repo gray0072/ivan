@@ -67,6 +67,8 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // f11-water-end, f11-fossil, f11-pulse-warn (chapter 2's learning)
 // session 12f screens: f12-welcome, f12-goal, f12-goal-dry, f12-flyer, f12-fight, f12-quest, f12-quiz-wrong, f12-starch,
 // f12-seedegg-end, f12-dying, f12-joggins (chapter 3's learning)
+// session 13f screens: f13-welcome, f13-goal, f13-goal-settle, f13-waterhole, f13-town, f13-bask, f13-quest, f13-quiz-wrong,
+// f13-desert, f13-sugars, f13-log, f13-ghost, f13-asm-salt, f13-asm-vitd (chapter 4's learning)
 // session 11g2 screens: g2-air-home, g2-no-land, g2-threat, g2-threat-bottom, g2-survival (chapter 2's two late warnings)
 // the measures, in the page → a list of problems
 const MEASURE = `(() => {
@@ -863,6 +865,42 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await snap('f12-dying');
       await ev(`(() => { UI.open('atlasCard', { id: 'joggins' }); return true; })()`);
       await snap('f12-joggins');
+      // session 13f: chapter 4's learning — the welcome with the calendar, the goal line at its first step and at the
+      // colony that stays, the first waterhole, the town's hint, the Reptiles' first fight card (Bask), the quest of the
+      // drink, a question of chapter 4 (answered wrong), the atlas cards: the red desert, the three sugars, the petrified
+      // log, Ghost Ranch; the salt crystal's header (NaCl, a small piece of the crystal) and vitamin D laid out again
+      await ev(`(() => { UI.closeAll(); Settings.set('hints', true); Play.newGame('reptiles', 'medium', 4); return true; })()`);
+      await snap('f13-welcome', 900);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); for (const h of Object.keys(HINTS)) G.hints[h] = true; Mentor.updateTut(); return Mentor.tutStep() && Mentor.tutStep().id; })()`);
+      await snap('f13-goal');
+      await ev(`(() => { G.tutDone = {}; for (const st of TUTORIAL_CH4) { if (st.id === 'settle4') break; G.tutDone[st.id] = true; } Mentor.updateTut(); return Mentor.tutStep() && Mentor.tutStep().id; })()`);
+      await snap('f13-goal-settle');
+      await ev(`(() => { delete G.hints.waterhole1; Mentor.say('waterhole1', { n: waterholeDays() }, () => {}); return true; })()`);
+      await snap('f13-waterhole', 700);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); delete G.hints.town4; Mentor.say('town4', {}, () => {}); return true; })()`);
+      await snap('f13-town', 700);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); G.stats.battles = 0; delete G.hints.bask1; const l = selLeader(); const n = G.neutrals.find((x) => !x.boss && !x.hunter && Math.max(Math.abs(x.x - l.x), Math.abs(x.y - l.y)) < 8);
+        const t = DIRS8.map(([dx, dy]) => ({ x: n.x + dx, y: n.y + dy })).find((p) => inMap(p.x, p.y) && passable(p.x, p.y) && !notBreathing(l.army, p.x, p.y).length && !neutralAt(p.x, p.y) && !objectTile(p.x, p.y)); l.x = t.x; l.y = t.y; reveal(l.x, l.y, 3); Camera.centerOn(l.x, l.y, true); Render.reset(); HUD.update(); UI.open('fight', { n }); return true; })()`);
+      await snap('f13-bask');
+      await ev(`(() => { UI.closeAll(); G.quest = { week: weekOf(G.day), kind: 'drink', target: null, name: null, n: 2, have: 1, done: false, reward: { exp: 60 } };
+        G.atlas.pangaeaDesert = 1; G.quiz = { week: weekOf(G.day), id: 'desert4', ans: null }; HUD.update(); UI.open('quest'); return true; })()`);
+      await snap('f13-quest');
+      await ev(`(() => { UI.open('quiz'); const i = quizChoices('desert4').findIndex((c) => !c.right); document.querySelector('#win [data-act=ans][data-i="' + i + '"]').click(); return true; })()`);
+      await snap('f13-quiz-wrong');
+      await ev(`(() => { UI.closeAll(); Settings.set('hints', false); Cheats.atlas(); UI.open('atlasCard', { id: 'pangaeaDesert' }); return true; })()`);
+      await snap('f13-desert');
+      await ev(`(() => { UI.open('atlasCard', { id: 'threeSugars' }); return true; })()`);
+      await snap('f13-sugars');
+      await ev(`(() => { UI.open('atlasCard', { id: 'fossilLog' }); return true; })()`);
+      await snap('f13-log');
+      await ev(`(() => { UI.open('atlasCard', { id: 'ghostRanch' }); return true; })()`);
+      await snap('f13-ghost');
+      await ev(`(() => { UI.closeAll(); Settings.set('science', 'advanced'); G.bp.known.push('salt', 'vitaminD'); G.stock.C = 300;
+        UI.open('blueprint', { mol: 'salt' }); const L = bpLayout('salt'); const p = L.slots.map(() => null); Assembly.set('salt', p);
+        L.slots.forEach((s, i) => { if (i < 3) Assembly.put(i, s.piece); }); UI.refresh(); return true; })()`);
+      await snap('f13-asm-salt');
+      await ev(`(() => { Settings.set('science', 'basic'); UI.open('blueprint', { mol: 'vitaminD' }); Assembly.set('vitaminD', asmSolve('vitaminD')); UI.refresh(); return true; })()`);
+      await snap('f13-asm-vitd');
       await ev(`(() => { UI.closeAll(); Play.toStart(); Progress.put({ v: 1, chapters: {}, atlas: {} }); return true; })()`);
     }
   }

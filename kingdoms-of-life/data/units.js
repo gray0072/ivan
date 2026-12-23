@@ -477,7 +477,7 @@ const UNITS = {
   clevosaurus: { chapter: 4, kingdom: 'reptiles', tier: 1, form: 'dev', base: 'megachirella', rel: 'relative', name: 'Clevosaurus', era: [210, 190], link: 2, body: 'neutral', tol: ['land', 'drought'], o2: 0,
     att: 5, def: 4, dmg: [1, 3], hp: 8, speed: 6, growth: 11, cost: { protein: 1.95, sugar: 1.3 }, shots: 0, traits: ['tough'], shape: 'lizard',
     variants: { env: 'coldTolerance', combat: 'camouflage' },
-    fact: 'A relative of the tuatara of New Zealand. The tuatara can still hunt at 5 °C, colder than any other reptile.' },
+    fact: 'A relative of the tuatara of New Zealand. The tuatara can stay active at about 5 °C, colder than almost any other reptile.' },
   icarosaurus: { chapter: 4, kingdom: 'reptiles', tier: 2, form: 'base', dev: 'eudimorphodon', name: 'Icarosaurus', era: [228, 215], link: 3, body: 'neutral', tol: ['land', 'drought'], o2: 0,
     att: 6, def: 5, dmg: [2, 4], hp: 13, speed: 7, growth: 8, cost: { protein: 2.5, sugar: 2.5 }, shots: 0, traits: ['fast'], shape: 'glider',
     fact: 'Skin wings on long ribs: it glided from tree to tree, like the flying lizards of Asia today.' },
@@ -579,7 +579,7 @@ const UNITS = {
   gigatitan: { chapter: 4, kingdom: 'arthropods', tier: 5, form: 'dev', base: 'mesotitan', rel: 'relative', name: 'Gigatitan', era: [235, 225], link: 4, body: 'neutral', tol: ['land', 'drought'], o2: 19,
     att: 20, def: 19, dmg: [22, 37], hp: 175, speed: 8, growth: 1, cost: { protein: 32.5, sugar: 19.5 }, shots: 0, traits: ['fly', 'spines'], shape: 'titanopteran',
     variants: { env: 'coldTolerance', combat: 'keenEyes' },
-    fact: 'A titan insect from Kyrgyzstan with wings about 30 cm across and spiny legs. It may have sung with its wings.' },
+    fact: 'A titan insect from Kyrgyzstan with wings up to about 40 cm across and spiny legs. Scientists think it signalled with its wings, maybe with sounds.' },
 
   // ───────────── Microworld, chapter 4: the developed forms (the bases are reused) ─────────────
   desertCrust: { chapter: 4, kingdom: 'micro', tier: 1, form: 'dev', base: 'bacterium', rel: 'group', name: 'Desert-crust cyanobacterium', era: [3000, 0], kinEra: true, link: 1, body: 'neutral', tol: ['land', 'drought'], o2: 0,

@@ -264,6 +264,21 @@ const out = ctx.run(`(() => {
   // session 13c: every blueprint of chapter 4 has at most ASM_MAX_SLOTS_CH2 places, the salt's are ions
   const ch4 = Object.keys(MOLECULES).filter((id) => MOLECULES[id].chapter === 4).map((id) => id + ' ' + asmSlotCount(id));
   if (!bpLayout('salt').slots.every((s) => s.kind === 'ion')) err('salt: its places are not all ions');
+  // session 13f: the atoms of a chapter 4 model do not crowd (vitamin D's C–D rings were hard to read): every two atoms
+  // of all its parts at least CROWD apart (bond lengths; H–H, H and another, two heavy atoms)
+  const CROWD = { HH: 0.5, H: 0.58, X: 0.75 };
+  let crowd = 9;
+  for (const id of Object.keys(MOLECULES).filter((k) => MOLECULES[k].chapter === 4)) {
+    const m = MOLECULES[id], all = [];
+    for (const b of m.blocks || [{ at: [0, 0], model: m.model }]) for (const [el, x, y] of b.model.atoms) all.push([el, x + b.at[0], y + b.at[1]]);
+    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+      const d = Math.hypot(all[i][1] - all[j][1], all[i][2] - all[j][2]), hs = (all[i][0] === 'H') + (all[j][0] === 'H');
+      const lim = hs === 2 ? CROWD.HH : hs === 1 ? CROWD.H : CROWD.X;
+      if (id === 'vitaminD') crowd = Math.min(crowd, d);
+      if (d < lim) err(id + ': atoms ' + i + ' (' + all[i][0] + ') and ' + j + ' (' + all[j][0] + ') only ' + d.toFixed(2) + ' apart (at least ' + lim + ')');
+    }
+  }
+  joinsSeen += '; vitamin D atoms at least ' + crowd.toFixed(2) + ' apart';
   return { errors, tried, mols: Object.keys(MOLECULES).length, joinsSeen, ch4 };
 })()`);
 
@@ -272,4 +287,4 @@ if (out.errors.length) {
   for (const e of out.errors) console.log('  - ' + e);
   process.exit(1);
 }
-console.log('blueprint-check: ok — ' + out.mols + ' blueprints assembled in both modes (tray, tapping the places, from the ready part), ' + out.tried + ' pieces tried on places, paying, artifacts and bonuses');
+console.log('blueprint-check: ok — ' + out.mols + ' blueprints assembled in both modes (tray, tapping the places, from the ready part), ' + out.tried + ' pieces tried on places, paying, artifacts and bonuses; ' + out.joinsSeen);

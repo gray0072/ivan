@@ -201,3 +201,68 @@ GameEvents.on('dayEnd', () => {
 });
 // the end of chapter 3: the sour sea, the survivors, the last trilobites, the steel of today
 GameEvents.on('chapterEnd', () => { if (ch3()) for (const id of ['greatDying', 'sourSea', 'survivors', 'lastTrilobites', 'steelNoCoal']) atlasOpen(id); });
+
+// ── session 13f: the cards of chapter 4 "Dawn of the Reptiles" (data/atlas.js, spec/chapter4.md › 12.2), each at its first
+// meeting; only in chapter 4 ──
+const CH4_MEET = {
+  ceratites: ['trias'], lystrosaurus: ['ourFamilyLost'], thrinaxodon: ['ourFamilyLost'], cynognathus: ['ourFamilyLost'], placerias: ['ourFamilyLost'],
+  rutiodon: ['crocsRuled'], mystriosuchus: ['crocsRuled'], desmatosuchus: ['crocsRuled'], greatPostosuchus: ['crocsRuled'],
+  eoraptor: ['firstDinos'], herrerasaurus: ['firstDinos'], plateosaurus: ['firstDinos'], coelophysis: ['firstDinos'], eudimorphodon: ['firstPterosaurs'],
+  tanystropheus: ['fishingNeck', 'backToSea'], nothosaurus: ['backToSea'], placodus: ['backToSea'], mixosaurus: ['backToSea'],
+  cymbospondylus: ['backToSea', 'biggestSea'], shonisaurus: ['backToSea', 'biggestSea'],
+  gerrothorax: ['lastAmphibians'], mastodonsaurus: ['lastAmphibians'], metoposaurus: ['lastAmphibians'],
+  euestheria: ['eggsWait'], triops: ['eggsWait'], triamyxa: ['beetleDung'], pemphix: ['crayfishCard'], crayfish: ['crayfishCard'],
+  desertCrust: ['desertCrustCard'], coccolith: ['chalkAlgae'], rootWeb: ['fungiWater'], voltzia: ['petrifiedForest'], petrifiedTree: ['petrifiedForest'],
+  dictyophyllum: ['skanePlants'], bjuvia: ['skanePlants']
+};
+const ch4 = () => G && G.chapter === 4;
+function atlasMeet4(u) {
+  if (!ch4() || !UNITS[u]) return;
+  for (const id of CH4_MEET[u] || []) atlasOpen(id);
+  // the first Reptile of the player's army: why reptiles win the desert, and the three ways to get rid of nitrogen
+  if (UNITS[u].kingdom === 'reptiles') { atlasOpen('reptilesDesert'); atlasOpen('nitrogenWaste'); }
+}
+GameEvents.on('battleStart', ({ battle }) => { for (const s of battle.stacks) atlasMeet4(s.u); });
+for (const ev of ['hired', 'joined', 'dwellingHired', 'evolved']) GameEvents.on(ev, ({ unit }) => atlasMeet4(unit));
+GameEvents.on('battleInstinct', (note) => {
+  if (!ch4() || !note) return;
+  const card = { bask: 'basking', tailDrop: 'tailDrop', boom: 'boomRoar' }[note.id];
+  if (card) atlasOpen(card);
+});
+GameEvents.on('assembled', ({ mol }) => {
+  if (!ch4()) return;
+  const card = { wax: 'waxCard', trehalose: 'dryAlive', salt: 'saltStays', vitaminD: 'sunSkin' }[mol];
+  if (card) atlasOpen(card);
+  // starch and cellulose are known from chapter 3: the third glucose + glucose makes the three
+  if (mol === 'trehalose' && ['starch', 'cellulose'].every((m) => G.bp.assembled.includes(m) || G.bp.known.includes(m))) atlasOpen('threeSugars');
+});
+GameEvents.on('built', ({ key, level }) => {
+  if (!ch4()) return;
+  if (key === 'meadow' && level >= 5) atlasOpen('waxCard');
+  if (key === 'nest4' || key === 'nest5') atlasOpen('thinAir');
+});
+// a drink at a waterhole; salt's drink next to the water: the salt glands
+GameEvents.on('drank', ({ how }) => { if (ch4()) { atlasOpen('waterholeCard'); if (how === 'sea') atlasOpen('saltGlands'); } });
+GameEvents.on('visited', ({ obj }) => { if (ch4() && obj && obj.t === 'lookout') atlasOpen('petrifiedForest'); });
+GameEvents.on('moved', ({ leader }) => {
+  if (!ch4() || !leader) return;
+  const b = biomeAt(leader.x, leader.y);
+  if (b === 'tethys') atlasOpen('dolomites');
+  if (b === 'boreal') atlasOpen('svalbardIchthy');
+  if (b === 'polar4') atlasOpen('coldNorthDinos');
+});
+// the calendar and the air card, first open
+GameEvents.on('uiOpen', ({ name }) => { if (ch4() && name === 'monsoon') atlasOpen('megamonsoon'); if (ch4() && name === 'air') atlasOpen('coalGap'); });
+// the days: the red desert after the first day (the Reptiles: their desert too), the first dry week, the coal gap on day
+// 3, the thin air in week 2; a colony on the lake after the Long Rain
+GameEvents.on('dayEnd', () => {
+  if (!ch4() || G.result) return;
+  atlasOpen('pangaeaDesert');
+  if (G.kingdom === 'reptiles') atlasOpen('reptilesDesert');
+  if (typeof weatherOf === 'function' && weatherOf(weekOf(G.day + 1)) === 'dry') atlasOpen('megamonsoon');
+  if (G.day >= 3) atlasOpen('coalGap');
+  if (G.day >= DAYS_PER_WEEK + 1) atlasOpen('thinAir');
+  if (G.colonies.some((c) => !c.dead && biomeAt(c.x, c.y) === 'lakeBasin' && (condAt(c.x, c.y) || []).includes('water'))) atlasOpen('sourLakes');
+});
+// the end of chapter 4: the sour lakes, the crocodile side, the dinosaurs in the cold
+GameEvents.on('chapterEnd', () => { if (ch4()) for (const id of ['endTriassic', 'sourLakes', 'crocsRuled', 'coldNorthDinos']) atlasOpen(id); });

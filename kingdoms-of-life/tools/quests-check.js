@@ -26,17 +26,22 @@
 //      offered that week) the doer finishes it within its week (the forest: by the next week's start, when it grows);
 //      the creatures of dry land, the Peat Bog and the flight also in a set scene; at least 15 questions about the cards
 //      of chapter 3.
+//   7. (session 13f, --ch4 or the whole run) chapter 4: its quest kinds (drink at a waterhole, raise a town far from the
+//      rift, the Cycad Garden) and the older ones — the simple player of 5 plays 6 weeks of each of the five kingdoms and
+//      difficulty; at each quest offered (and each of the three new kinds it could be offered that week) the doer
+//      finishes it within its week; the drink, the town and the Cycad Garden also in a set scene; at least 15 questions
+//      about the cards of chapter 4.
 // Prints "FAIL …" for each failure and the count of offers by kind; exits 1 on a failure.
 //
-//   node kingdoms-of-life/tools/quests-check.js [--seeds N] [--log] [--only arthropods:easy] [--ch1 | --ch2 | --ch3]
+//   node kingdoms-of-life/tools/quests-check.js [--seeds N] [--log] [--only arthropods:easy] [--ch1 | --ch2 | --ch3 | --ch4]
 
 const load = require('./sim-load');
 const { botGame } = require('./bot');
 
 const arg = (name, def) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : def; };
 const SEEDS = +arg('--seeds', 2), LOG = process.argv.includes('--log'), ONLY = arg('--only', null);
-const only = ['--ch1', '--ch2', '--ch3'].find((a) => process.argv.includes(a));
-const CH1 = !only || only === '--ch1', CH2 = !only || only === '--ch2', CH3 = !only || only === '--ch3';
+const only = ['--ch1', '--ch2', '--ch3', '--ch4'].find((a) => process.argv.includes(a));
+const CH1 = !only || only === '--ch1', CH2 = !only || only === '--ch2', CH3 = !only || only === '--ch3', CH4 = !only || only === '--ch4';
 let failures = 0;
 const fail = (m) => { failures++; console.log('FAIL ' + m); };
 
@@ -75,6 +80,11 @@ const fail = (m) => { failures++; console.log('FAIL ' + m); };
   if (ch3q.length < 15) fail('only ' + ch3q.length + ' questions about the cards of chapter 3 (at least 15)');
   for (const k in KINDS) if (KINDS[k].ch3 && !ctx.run('QUEST_ORDER_CH3').includes(k)) fail('the quest kind ' + k + ' is not in QUEST_ORDER_CH3');
   console.log('questions of chapter 3: ' + ch3q.length);
+  // session 13f: and chapter 4's
+  const ch4q = ids.filter((id) => ATLAS[QUIZ[id].card] && ATLAS[QUIZ[id].card].chapter === 4);
+  if (ch4q.length < 15) fail('only ' + ch4q.length + ' questions about the cards of chapter 4 (at least 15)');
+  for (const k in KINDS) if (KINDS[k].ch4 && !ctx.run('QUEST_ORDER_CH4').includes(k)) fail('the quest kind ' + k + ' is not in QUEST_ORDER_CH4');
+  console.log('questions of chapter 4: ' + ch4q.length);
   console.log('questions: ' + ids.length + ' (' + Object.keys(areas).map((a) => a + ' ' + areas[a]).join(', ') + ')');
 }
 
@@ -82,7 +92,9 @@ const fail = (m) => { failures++; console.log('FAIL ' + m); };
 // the doer: tries to do the quest q of the copied game in its week → true when done
 function questDo() {
   const q = G.quest, col = capital();
-  const leaderFor = (x, y) => G.leaders.slice().sort((a, b) => ((findPath(a, x, y) || { days: 99 }).days) - ((findPath(b, x, y) || { days: 99 }).days))[0];
+  // (session 13f: a Leader standing on the place is 0 days from it)
+  const daysTo = (l, x, y) => (l.x === x && l.y === y ? 0 : (findPath(l, x, y) || { days: 99 }).days);
+  const leaderFor = (x, y) => G.leaders.slice().sort((a, b) => daysTo(a, x, y) - daysTo(b, x, y))[0];
   const endWeek = G.day + 6;
   let why = '';
   // next to a neutral (or the guard of the object) at (x, y) counts as there: a battle starts from the next tile
@@ -116,8 +128,10 @@ function questDo() {
   }
   if (q.kind === 'capture') { const o = G.objects.find((x) => x.id === q.target); walk(o.x, o.y, leaderFor(o.x, o.y)); }
   if (q.kind === 'guard') {
-    const n = G.neutrals.find((x) => x.id === q.target), l = leaderFor(n.x, n.y);
-    if (walk(n.x, n.y, l)) { fight(l, n); if (G.neutrals.includes(n)) why = 'the battle with ' + n.id + ' on day ' + G.day + ' was not won'; }
+    const n = G.neutrals.find((x) => x.id === q.target);
+    // (session 13f: the nearest Leader that is sure to win it, as the quest was offered for)
+    const sure = G.leaders.filter((x) => { const e = battleEstimate(x, n); return e.wins === e.runs; }), l = sure.length ? sure.sort((a, b) => daysTo(a, n.x, n.y) - daysTo(b, n.x, n.y))[0] : leaderFor(n.x, n.y);
+    if (walk(n.x, n.y, l)) { const e = battleEstimate(l, n); fight(l, n); if (G.neutrals.includes(n)) why = 'the battle with ' + n.id + ' on day ' + G.day + ' was not won (estimate ' + e.wins + '/' + e.runs + ', ' + G.weather + ' ' + (typeof weatherNow === 'function' ? weatherNow() : '') + ', drink ' + (typeof drinkLeft === 'function' ? drinkLeft(l) : '') + ')'; }
     else why = n.id + ' at ' + n.x + ',' + n.y + ' not reached by day ' + G.day + ' (the Leader at ' + l.x + ',' + l.y + ', in the zone of ' + ((zoneAt(l.x, l.y) || {}).id || 'none') + ')';
   }
   // session 11f: the kinds of chapter 2
@@ -125,7 +139,8 @@ function questDo() {
     for (let i = 0; i < q.n && !q.done; i++) {
       const s = G.objects.filter((o) => o.t === 'humus').sort((a, b) => questDays(a.x, a.y) - questDays(b.x, b.y))[0];
       if (!s) break;
-      if (!walk(s.x, s.y, leaderFor(s.x, s.y))) why = 'humus at ' + s.x + ',' + s.y + ' not reached by day ' + G.day;
+      const hl = leaderFor(s.x, s.y);
+      if (!walk(s.x, s.y, hl)) why = 'humus at ' + s.x + ',' + s.y + ' not reached by day ' + G.day + ' (' + hl.id + ' at ' + hl.x + ',' + hl.y + ', ' + (findPath(hl, s.x, s.y) ? 'a path' : 'no path') + ', zone ' + ((zoneAt(hl.x, hl.y) || {}).id || 'none') + '; ' + G.leaders.map((x) => x.id + '@' + x.x + ',' + x.y + ' ' + x.army.map((st) => st.n + st.u).join('+') + ' path ' + !!findPath(x, s.x, s.y)).join('; ') + ', biome ' + biomeAt(s.x, s.y) + ' ' + JSON.stringify(condAt(s.x, s.y)) + ')';
     }
   }
   if (q.kind === 'ford') {
@@ -177,11 +192,33 @@ function questDo() {
     while (G.quest === q && !G.result) if (!endDay()) break;
     why = 'grown ' + q.have + ' of ' + q.n + ' (' + r.why + ')';
   }
+  // session 13f: the kinds of chapter 4
+  if (q.kind === 'drink') {
+    // (the Leaders walk side by side, day by day; a Leader that drank steps off the waterhole: two Leaders never stand on
+    // one tile)
+    const drank = new Set(), plan = drinkPlan();
+    GameEvents.on('drank', ({ leader }) => drank.add(leader));
+    while (!q.done && G.day <= endWeek && !G.result) {
+      for (const { l, o } of plan) {
+        if (drank.has(l) || q.done || !planPath(l, o.x, o.y)) continue;
+        for (let i = 0; i < 60 && l.plan; i++) { const r = moveStep(l); if (!r.ok) break; }
+      }
+      if (q.done || !endDay()) break;
+    }
+    why = 'drunk ' + q.have + ' of ' + q.n + ' by day ' + G.day + ' [' + G.leaders.map((x) => x.id + '@' + x.x + ',' + x.y + ' mp ' + x.mp + ' ' + x.army.map((st) => st.n + st.u).join('+') + (drank.has(x) ? ' drank' : '') + ' canDrink ' + canDrink(x)).join('; ') + ']';
+  }
+  if (q.kind === 'town' || q.kind === 'cycad') {
+    const c = colonyById(q.col), key = q.kind === 'town' ? 'townHall' : 'meadow';
+    const r = c ? build(c, key) : { ok: false, why: 'no colony' };
+    why = key + ' in ' + q.col + ': ' + (r.ok ? 'built' : r.why);
+  }
   if (q.kind === 'settle' || q.kind === 'landColony') {
     // the nearest site the quest's rule (sim/quests.js QUEST_TRY.settle) accepts
     const ok = G.objects.filter((o) => o.t === 'site').map((o) => ({ o, d: questDays(o.x, o.y) })).sort((a, b) => a.d - b.d)
       .map((e) => e.o).filter((o) => { const keep = G.objects; G.objects = [o]; const r = QUEST_TRY[q.kind](); G.objects = keep; return r; });
-    const o = ok[0], l = leaderFor(o.x, o.y);
+    // (session 13f: the nearest Leader with creatures that can live there)
+    const o = ok[0], fitL = G.leaders.filter((x) => x.army.some((st) => st.n > 0 && canLive(st, condAt(o.x, o.y)))).sort((a, b) => daysTo(a, o.x, o.y) - daysTo(b, o.x, o.y));
+    const l = fitL[0] || leaderFor(o.x, o.y);
     const g = guardOf(o);
     why = 'site ' + o.id + ' ' + questDays(o.x, o.y) + ' days' + (g ? ', guard ' + g.id : '') + ', day ' + G.day + '; ';
     if (g && walk(g.x, g.y, l)) { fight(l, g); why += 'fought: ' + (G.neutrals.includes(g) ? 'lost' : 'won') + '; '; }
@@ -323,33 +360,35 @@ if (CH2) for (const kingdom of ['arthropods', 'sea', 'micro']) {
   }
 }
 // ── 6. chapter 3 (session 12f): the simple player of 5 makes the weeks, the doer finishes each quest ──
-function ch3Try(kingdom, difficulty, seed) {
+function ch3Try(kingdom, difficulty, seed, ch) {
+  ch = ch || 3;
+  const NEW = ch === 4 ? "['drink', 'town', 'cycad']" : "['peat', 'fly', 'forest', 'dryHome']", tag = 'ch' + ch;
   const ctx = load();
-  ctx.run(`newGame({ kingdom: '${kingdom}', difficulty: '${difficulty}', seed: ${seed}, chapter: 3 });
+  ctx.run(`newGame({ kingdom: '${kingdom}', difficulty: '${difficulty}', seed: ${seed}, chapter: ${ch} });
     globalThis.QSNAP = []; globalThis.QWEEKS = [];
     GameEvents.on('weekStart', (o) => { if (o.week >= 2 && !G.result) QWEEKS.push({ week: o.week, quest: !!G.quest, quiz: G.quiz ? G.quiz.id : null,
       quizOpen: G.quiz ? !!G.atlas[QUIZ[G.quiz.id].card] : true }); });
     GameEvents.on('questOffered', () => QSNAP.push(JSON.stringify(G)));
     GameEvents.on('weekStart', (o) => { if (o.week < 2 || G.result || daysLeft() < 2) return; const keep = G.quest;
-      for (const kind of ['peat', 'fly', 'forest', 'dryHome']) { if (G.quest && G.quest.kind === kind) continue; const q = QUEST_TRY[kind]();
+      for (const kind of ${NEW}) { if (G.quest && G.quest.kind === kind) continue; const q = QUEST_TRY[kind]();
         if (q) { G.quest = Object.assign({ week: o.week, kind, target: null, name: null, have: 0, done: false, reward: questReward(kind) }, q); QSNAP.push(JSON.stringify(G)); } }
       G.quest = keep; });`);
   ctx.run('(' + ch2Player.toString() + ')({ days: 42 })');
   const weeks = ctx.run('QWEEKS'), snaps = ctx.run('QSNAP.length');
   for (const w of weeks) {
-    if (!w.quest) noQuest.push('ch3 ' + kingdom + ':' + difficulty + ':' + seed + ' week ' + w.week);
-    if (!w.quizOpen) fail('ch3 ' + kingdom + ':' + difficulty + ':' + seed + ' week ' + w.week + ': the question ' + w.quiz + ' is about a closed card');
+    if (!w.quest) noQuest.push(tag + ' ' + kingdom + ':' + difficulty + ':' + seed + ' week ' + w.week);
+    if (!w.quizOpen) fail(tag + ' ' + kingdom + ':' + difficulty + ':' + seed + ' week ' + w.week + ': the question ' + w.quiz + ' is about a closed card');
   }
   for (let i = 0; i < snaps; i++) {
     const r = ctx.run(`(() => { loadGame(JSON.parse(QSNAP[${i}])); return (${questDo.toString()})(); })()`);
-    const q = r.q, name = 'ch3 ' + kingdom + ':' + difficulty + ':' + seed + ' week ' + r.week + ' "' + q.kind + (q.name ? ' ' + q.name : '') + ' ×' + q.n + '"';
-    const key = 'ch3 ' + q.kind;
+    const q = r.q, name = tag + ' ' + kingdom + ':' + difficulty + ':' + seed + ' week ' + r.week + ' "' + q.kind + (q.name ? ' ' + q.name : '') + ' ×' + q.n + '"';
+    const key = tag + ' ' + q.kind;
     offers[key] = offers[key] || { n: 0, done: 0 };
     offers[key].n++;
     if (r.done) offers[key].done++; else fail(name + ': the doer could not finish it in its week (' + q.have + '/' + q.n + ') ' + r.why);
     if (LOG) console.log(name + (r.done ? ' done by day ' + r.day : ' NOT done'));
   }
-  console.log('  ch3 ' + kingdom + ':' + difficulty + ':' + seed + ': ' + snaps + ' quests tried, quiz ' + ctx.run('(G.quizDone || []).length') + ', cards ' + ctx.run('Object.keys(G.atlas).filter((id) => ATLAS[id].chapter === 3 && !ATLAS[id].unit && !ATLAS[id].biome).length'));
+  console.log('  ' + tag + ' ' + kingdom + ':' + difficulty + ':' + seed + ': ' + snaps + ' quests tried, quiz ' + ctx.run('(G.quizDone || []).length') + ', cards ' + ctx.run('Object.keys(G.atlas).filter((id) => ATLAS[id].chapter === ' + ch + ' && !ATLAS[id].unit && !ATLAS[id].biome).length'));
 }
 if (CH3) for (const kingdom of ['arthropods', 'sea', 'micro', 'flora']) for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= SEEDS; seed++) {
   if (ONLY && ONLY !== kingdom + ':' + difficulty) continue;
@@ -376,6 +415,38 @@ if (CH3) for (const [kingdom, kind, army] of [['sea', 'dryHome', "[makeStack('hy
   if (!r.offered) fail('ch3 ' + kingdom + ' scene: the quest ' + kind + ' was not offered');
   else if (r.done) offers[key].done++;
   else fail('ch3 ' + kingdom + ' scene: the quest ' + kind + ' was not done in its week (' + r.q.have + '/' + r.q.n + ') ' + r.why);
+}
+// ── 7. chapter 4 (session 13f): the simple player of 5 makes the weeks, the doer finishes each quest ──
+if (CH4) for (const kingdom of ['reptiles', 'flora', 'arthropods', 'sea', 'micro']) for (const difficulty of ['easy', 'medium', 'hard']) for (let seed = 1; seed <= SEEDS; seed++) {
+  if (ONLY && ONLY !== kingdom + ':' + difficulty) continue;
+  ch3Try(kingdom, difficulty, seed, 4);
+}
+// (chapter 4) the new kinds in a set scene: the Reptiles' Leader next to a waterhole; a settlement in the desert with the
+// Sugar and carbon of its Town Hall; a Meadow one level below the Cycad Garden with the wax assembled → offered and done
+if (CH4) for (const kind of ['drink', 'town', 'cycad']) {
+  if (ONLY && !ONLY.startsWith('reptiles:')) continue;
+  const ctx = load();
+  const r = ctx.run(`(() => { newGame({ kingdom: 'reptiles', difficulty: 'medium', seed: 1, chapter: 4 }); G.day = 8; G.stock.sugar += 120; G.stock.C += 400;
+    const cap = capital(), l = G.leaders[0], wh = objectById('wh1');
+    G.neutrals = G.neutrals.filter((n) => n.boss);
+    if ('${kind}' === 'drink') { l.x = wh.x - 2; l.y = wh.y + 1; reveal(l.x, l.y, 4); }
+    if ('${kind}' !== 'drink') {
+      const site = objectById('siteDes1'); l.x = site.x; l.y = site.y; reveal(l.x, l.y, 3);
+      const live = l.army.map((s, i) => i).filter((i) => canLive(l.army[i], condAt(l.x, l.y)));
+      settle(l, live.map((i) => ({ i, n: l.army[i].n - 1 })));
+      cap.b.centre = 2;
+    }
+    const col = G.colonies.find((c) => !c.capital);
+    if ('${kind}' === 'cycad') { G.bp.known.push('wax'); G.bp.assembled.push('wax'); col.b.meadow = CYCAD_LEVEL - 1; }
+    const q = QUEST_TRY.${kind}(); if (!q) return { offered: false, why: col ? JSON.stringify(canBuild(col, '${kind}' === 'town' ? 'townHall' : 'meadow')) : 'no colony' };
+    G.quest = Object.assign({ week: weekOf(G.day), kind: '${kind}', target: null, name: null, have: 0, done: false, reward: questReward('${kind}') }, q);
+    return Object.assign({ offered: true }, (${questDo.toString()})()); })()`);
+  const key = 'ch4 ' + kind + ' (scene)';
+  offers[key] = offers[key] || { n: 0, done: 0 };
+  offers[key].n++;
+  if (!r.offered) fail('ch4 scene: the quest ' + kind + ' was not offered ' + (r.why || ''));
+  else if (r.done) offers[key].done++;
+  else fail('ch4 scene: the quest ' + kind + ' was not done in its week (' + r.q.have + '/' + r.q.n + ') ' + r.why);
 }
 console.log('offers: ' + Object.keys(offers).map((k) => k + ' ' + offers[k].done + '/' + offers[k].n).join(', '));
 if (noQuest.length) console.log('weeks with no quest: ' + noQuest.length + (LOG ? ' (' + noQuest.join(', ') + ')' : ''));

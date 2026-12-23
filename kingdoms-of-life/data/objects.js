@@ -59,12 +59,13 @@ const DWELLING_KINDS = {
   fusulinid: { name: 'Fusulinid Shoal', divide: true, fact: 'The warm floor here is covered with fusulinids. Each one divides in two and grows a new limestone shell.' },
   glossopteris: { name: 'Glossopteris Grove', look: 'grove', fact: 'Young Glossopteris trees grow here from seeds that fell from the old ones.' },
   // chapter 4 (session 13a, spec/chapter4.md › 8.2): dwellings of the creatures of other kingdoms (session 13d draws
-  // them; they grow as every dwelling, DWELLING_GROWTH × the creature's growth); the Conodont Shoal holds the last conodonts
-  hyperodapedon: { name: 'Rhynchosaur Herd', look: 'herd', fact: 'Rhynchosaurs lived in big herds. Their beaks cut tough seed-fern leaves.' },
-  triassoblatta: { name: 'Coprolite Heap', look: 'heap', fact: 'Old dung of big animals lies here. Roaches and tiny beetles feed on it, and some of them got trapped inside.' },
-  bjuvia: { name: 'Cycad Grove', look: 'grove', fact: 'Young cycads grow here from big seeds that fell from the old ones.' },
-  coccolith: { name: 'Coccolith Bloom', divide: true, fact: 'The water here is milky with coccolithophores. Each one divides in two and grows new chalk plates.' },
-  conodont: { name: 'Conodont Shoal', look: 'shoal', fact: 'The last conodonts swim here. They lived for 300 million years and died out at the end of the Triassic.' }
+  // them; they grow as every dwelling, DWELLING_GROWTH × the creature's growth); the Conodont Shoal holds the last conodonts.
+  // Session 13f: each opens a card of chapter 4 when taken (not the polyps' card, sim/atlas.js)
+  hyperodapedon: { name: 'Rhynchosaur Herd', look: 'herd', card: 'u:hyperodapedon', fact: 'Rhynchosaurs lived in big herds. Their beaks cut tough seed-fern leaves.' },
+  triassoblatta: { name: 'Coprolite Heap', look: 'heap', card: 'beetleDung', fact: 'Old dung of big animals lies here. Roaches and tiny beetles feed on it, and some of them got trapped inside.' },
+  bjuvia: { name: 'Cycad Grove', look: 'grove', card: 'skanePlants', fact: 'Young cycads grow here from big seeds that fell from the old ones.' },
+  coccolith: { name: 'Coccolith Bloom', divide: true, card: 'chalkAlgae', fact: 'The water here is milky with coccolithophores. Each one divides in two and grows new chalk plates.' },
+  conodont: { name: 'Conodont Shoal', look: 'shoal', card: 'u:conodont', fact: 'The last conodonts swim here. They lived for 300 million years and died out at the end of the Triassic.' }
 };
 
 const SOURCE_KINDS = {

@@ -55,7 +55,7 @@ const Mentor = (() => {
     const H = HINTS[hid];
     let shownAt = 0;
     pending.add(hid);
-    const greet = hid === 'welcome' || hid === 'welcome2' || hid === 'welcome3' ? '<p>' + esc(tr(line('greeting'))) + '</p>' : '';
+    const greet = hid === 'welcome' || hid === 'welcome2' || hid === 'welcome3' || hid === 'welcome4' ? '<p>' + esc(tr(line('greeting'))) + '</p>' : '';
     UI.queue({
       id: 'hint:' + hid,
       html: bubble(greet + '<p>' + text(hid, extra) + '</p>'),
@@ -104,6 +104,12 @@ const Mentor = (() => {
     if (G.chapter === 2 && G.day === 1) say('welcome2', {}, () => ColonyUI.go({ kind: 'build', key: 'incubator' }));
     // session 12f, chapter 3: the welcome (the rich air, the swamp that will dry), with the air card
     if (G.chapter === 3 && G.day === 1) say('welcome3', {}, () => UI.open('air'));
+    // session 13f, chapter 4: the welcome (one dry continent, the monsoon) with the calendar, the first dry week, the first
+    // waterhole the Leaders see
+    if (G.chapter === 4 && G.day === 1) say('welcome4', {}, () => UI.open('monsoon'));
+    if (G.chapter === 4 && typeof weatherNow === 'function' && weatherNow() === 'dry') say('dryWeek', {}, () => UI.open('monsoon'));
+    const wh = G.chapter === 4 ? G.objects.find((o) => o.t === 'waterhole' && isSeen(o.x, o.y)) : null;
+    if (wh) say('waterhole1', { n: waterholeDays() }, () => { UI.closeAll(); Camera.centerOn(wh.x, wh.y, true); Render.dirty(); });
     if (G.chapter === 2 && G.day >= 3 && left > CAT_WARN_DAYS[0]) say('capital2', {}, () => UI.open('threat'));
     // session 12e, chapter 3 (a capital that stands until the end, spec/chapter3.md › 10.1): from day 3 the main thing
     // about the home, then 7 days and 1 day before the first pulse, what it takes from the colonies, and after it
@@ -343,6 +349,63 @@ const Mentor = (() => {
     return G.colonies.filter((c) => !c.capital && !c.dead && (condAfter(biomeAt(c.x, c.y)) || []).includes('acid') && !colonyFate(c, last).survives);
   }
   const townCol = () => G.colonies.find((c) => !c.capital && !c.dead && c.b.townHall) || null;
+  // ── session 13f: chapter 4's goal line (data/hints.js TUTORIAL_CH4) ──
+  // a biome that stays (not covered at the end: the rift's lava), the first colony in one, and its town
+  const stays = (o) => condAfter(biomeAt(o.x, o.y)) !== null;
+  const homeCol4 = () => G.colonies.find((c) => !c.capital && !c.dead && stays(c)) || null;
+  const homeTown4 = () => towns().find(stays) || null;
+  // every condition a tile's biome has from now to the end (the salt flat is dry land, then a lake, then a sour lake)
+  const condAll = (b) => { const c = new Set(BIOMES[b].cond); for (let k = 1; k <= catPulses().length; k++) for (const x of condStage(b, k) || []) c.add(x); return [...c]; };
+  // the plan of the home that stays: the free site in a biome that stays whose creatures come cheapest (the lowest Nest,
+  // a hire before a variant), the nearest of them; the realm its Leader walks in, and how many creatures that live there
+  // in every stage the selected Leader and the capital's garrison have → { site, biome, cond, tier, kind, u, v, realm,
+  // army, garrison, fit } or null
+  function homePlan() {
+    const cap = capital(), d = (o) => Math.max(Math.abs(o.x - cap.x), Math.abs(o.y - cap.y));
+    let best = null;
+    for (const site of G.objects) {
+      if (site.t !== 'site' || colonyAt(site.x, site.y) || !stays(site)) continue;
+      const b = biomeAt(site.x, site.y), cond = condAll(b), w = wayToLive(cond);
+      if (!w) continue;
+      const score = w.tier * 100 + (w.kind === 'evolve' ? 50 : 0) + d(site);
+      if (!best || score < best.score) best = { site, b, cond, w, score };
+    }
+    if (!best) return null;
+    const fit = (x) => x.n > 0 && canLive(x, best.cond), w = best.w;
+    return { site: best.site, biome: best.b, cond: best.cond, tier: w.tier, kind: w.kind, u: w.u, v: w.v, realm: best.cond.includes('land') ? 'land' : 'water',
+      army: countOf(selLeader().army, fit), garrison: countOf(cap.garrison, fit), fit };
+  }
+  // a stack that may walk with the plan's Leader: it can live in the plan's realm (the others wait in the capital)
+  const walker4 = (p) => (x) => x.n <= 0 || canLive(x, [p.realm]);
+  // the tile to walk to on the way to (tx, ty) when the seen map has no way there yet (the Sea's way to the Deep runs
+  // north through the rift, away from the goal at first): the shortest way over every passable tile the army can
+  // breathe on, fog or not, and the farthest tile of it the Leader can reach now → { x, y }; or, when the next tile
+  // of it lies in a neutral's zone, that neutral → { guard }; or null
+  function wayPoint(l, tx, ty) {
+    const w = G.map.w, prev = new Int32Array(w * G.map.h).fill(-2), q = [l.y * w + l.x];
+    prev[q[0]] = -1;
+    let end = -1;
+    for (let i = 0; i < q.length && end < 0; i++) {
+      const c = q[i], cx = c % w, cy = (c - cx) / w;
+      for (const [dx, dy] of DIRS8) {
+        const x = cx + dx, y = cy + dy, k = y * w + x;
+        if (!inMap(x, y) || prev[k] !== -2 || !passable(x, y) || notBreathing(l.army, x, y).length) continue;
+        prev[k] = c;
+        if (Math.max(Math.abs(x - tx), Math.abs(y - ty)) <= 1) { end = k; break; }
+        q.push(k);
+      }
+    }
+    const way = [];
+    for (let k = end; k >= 0 && prev[k] !== -1; k = prev[k]) way.push({ x: k % w, y: Math.floor(k / w) });
+    for (const t of way) if (!zoneAt(t.x, t.y) && !objectTile(t.x, t.y) && findPath(l, t.x, t.y)) return t;
+    for (let i = way.length - 1; i >= 0; i--) { const z = zoneAt(way[i].x, way[i].y); if (z) return { guard: z }; }
+    return null;
+  }
+  // the nearest waterhole the Leader can reach (or walk towards)
+  function waterhole4(l) {
+    const d = (o) => Math.max(Math.abs(o.x - l.x), Math.abs(o.y - l.y));
+    return G.objects.filter((o) => o.t === 'waterhole').sort((a, b) => d(a) - d(b))[0] || null;
+  }
   function landGo() {
     const p = landPlan();
     if (G.leaders.length < 2 && LEADERS_MAX > 1) return { kind: 'build', key: 'incubator', realm: 'land' };
@@ -390,14 +453,23 @@ const Mentor = (() => {
     second: () => !!landCol() || !landPlan(),
     townHall: () => !!townCol() || !landCol(),
     acid: () => !acidRisk().length,
-    more3: () => { const sc = survivalCount(); return sc.will >= sc.needed; }
+    more3: () => { const sc = survivalCount(); return sc.will >= sc.needed; },
+    // session 13f: chapter 4 (each step before the colony that stays is done once it stands; the drink is not asked of
+    // a Leader whose way is by water)
+    calendar: () => !!G.calSeen || !!homeTown4(),
+    reeds: () => !objectById('srcReeds') || objectById('srcReeds').owner === 'player' || !!homeCol4(),
+    mud: () => !objectById('srcMud') || objectById('srcMud').owner === 'player' || !!homeCol4(),
+    home4: () => { if (homeCol4()) return true; const p = homePlan(); return !p || p.army + p.garrison >= SETTLE_MIN + 1; },
+    drink: () => (G.stats.drinks || 0) > 0 || !!homeCol4() || !homePlan() || homePlan().realm === 'water',
+    settle4: () => !!homeCol4() || !homePlan(),
+    town4: () => !!homeTown4() || !homeCol4()
   };
   function tutStep() {
-    if (!G || !on() || G.result || G.battle || G.after || G.chapter > 3) return null;
+    if (!G || !on() || G.result || G.battle || G.after || G.chapter > 4) return null;
     const skip = G.tutSkip || {}, done = G.tutDone || (G.tutDone = {});
     // a step once done stays done (a source a hunter took back does not bring the line back to it); once a settlement
     // stands only the count of biomes is left
-    const list = G.chapter === 3 ? TUTORIAL_CH3 : G.chapter === 2 ? TUTORIAL_CH2 : settled() ? TUTORIAL.filter((st) => st.id === 'more') : TUTORIAL;
+    const list = G.chapter === 4 ? TUTORIAL_CH4 : G.chapter === 3 ? TUTORIAL_CH3 : G.chapter === 2 ? TUTORIAL_CH2 : settled() ? TUTORIAL.filter((st) => st.id === 'more') : TUTORIAL;
     for (const st of list) {
       if (skip[st.id] || done[st.id]) continue;
       // (the count of biomes and the Cold Sea's acid are checked anew: a later colony may need it)
@@ -425,7 +497,16 @@ const Mentor = (() => {
       if (l.mp < 1) return endDay;
       // session 11f: the realm refuses the way (a mixed army, a fish and a forest): the line offers the refusal's way out
       // that acts at once (leave or take creatures in a colony, give them to the Leader beside, send the other Leader)
-      const to = guardOf(obj) || obj, rb = twoRealms() && !findPath(l, to.x, to.y) ? realmBlock(l, to.x, to.y) : null;
+      const to = guardOf(obj) || obj;
+      // (session 13f: chapter 4 — no way on the seen map in the army's realm: the Leader walks to the way point that
+      // leads there, or beats the guard whose zone closes it; never "take other creatures" while that way exists)
+      if (G.chapter === 4 && !findPath(l, to.x, to.y)) {
+        const wp = wayPoint(l, to.x, to.y);
+        // (a guard the Leader stands next to already: its card, where the battle is chosen)
+        if (wp && wp.guard) return Object.assign({ text: tr('Beat the guard that blocks the way'), go: () => UI.open('neutral', { n: wp.guard }) }, findPath(l, wp.guard.x, wp.guard.y) ? { tile: tileOf(wp.guard) } : {});
+        if (wp) return { text: text || tr(st.text), tile: wp, go: () => Play.goTo(wp.x, wp.y) };
+      }
+      const rb = twoRealms() && !findPath(l, to.x, to.y) ? realmBlock(l, to.x, to.y) : null;
       if (rb && rb.go && ['leave', 'take', 'give', 'pick'].includes(rb.go.kind)) return { text: ColonyUI.goLabel(rb.go), go: () => ColonyUI.go(rb.go), fix: rb.go };
       // (a land army and a place behind the river: round by the ford, whose guard the Leader beats on the way)
       // (never back over the ford this Leader has just crossed: then guards' zones close the way, see below)
@@ -449,6 +530,8 @@ const Mentor = (() => {
       return town(tr(st.text), () => ColonyUI.go({ kind: 'build', key }));
     };
     if (st.id === 'incubator') return build('incubator');
+    // session 13f: chapter 4's line
+    if (G.chapter === 4) { const t4 = target4(st, l, cap, walk, asm, town, build); if (t4) return t4; }
     // session 12f: chapter 3's line
     if (G.chapter === 3) { const t3 = target3(st, l, cap, walk, asm, town, build); if (t3) return t3; }
     // session 11f: chapter 2's line after the second Leader
@@ -589,6 +672,53 @@ const Mentor = (() => {
     if (st.id === 'more3') { const sc = survivalCount(); return { text: tr(st.text, { k: sc.needed, will: sc.will }), go: () => UI.open('survival') }; }
     return null;
   }
+  // session 13f: where a step of chapter 4's line points (genes, incubator, leader2, acid and more3 as chapter 3's;
+  // `settle4` is chapter 2's land step for the realm of the plan: the settlers swapped at home, the guard, the site)
+  function target4(st, l, cap, walk, asm, town, build) {
+    const p = homePlan(), biome = Txt.biome(p ? p.biome : 'desert'), need = SETTLE_MIN + 1;
+    if (st.id === 'calendar') return { text: tr(st.text), dom: '#cWx', go: () => UI.open('monsoon') };
+    if (st.id === 'reeds') return walk(objectById('srcReeds'));
+    if (st.id === 'mud') return walk(objectById('srcMud'));
+    if (st.id === 'home4') {
+      if (!p) return { text: tr(st.text, { n: need, biome, unit: '—' }), go: () => UI.open('survival') };
+      const U = UNITS[p.u], vTol = p.v === 'env' && U.variants && U.variants.env ? ADAPTATIONS[U.variants.env].tol : null;
+      const unit = vTol && p.cond.includes(vTol) ? Txt.stack({ u: p.u, v: p.v }) : Txt.unit(p.u);
+      return nestWay(p, tr(st.text, { n: need, biome, unit }), undefined, need - p.army - p.garrison);
+    }
+    // the settlers wait in the capital, or the army has creatures that cannot go there: the Leader swaps at home first
+    // (before the drink too: a fish does not walk to a waterhole)
+    const swap = () => {
+      const walks = walker4(p), atHome = l.x === cap.x && l.y === cap.y;
+      const bad = l.army.some((x) => !walks(x));
+      if (!bad && p.army >= need) return null;
+      if (atHome && !bad && p.army + p.garrison < need) return nestWay(p, tr('Hire {n} settler for the {biome}: {unit}|Hire {n} settlers for the {biome}: {unit}', { n: need - p.army - p.garrison, biome, unit: Txt.stack({ u: p.u, v: p.v }) }), undefined, need - p.army - p.garrison);
+      if (atHome) return town(tr('Leave in the capital the creatures that cannot go to the {biome}, and take the settlers', { biome }), () => UI.open('colony', { col: cap }));
+      return walk(cap, tr('Go home: the settlers for the {biome} wait in the capital', { biome }));
+    };
+    if (st.id === 'drink') return (p && swap()) || walk(waterhole4(l), tr(st.text, { n: waterholeDays() }));
+    if (st.id === 'settle4') {
+      if (!p) return walk(null, tr(st.text, { biome }));
+      const sw = swap(), site = p.site, atHome = l.x === cap.x && l.y === cap.y;
+      if (sw) return sw;
+      // the site's guard is stronger than the army: more settlers first (hired at home: they join the Leader)
+      const g = guardOf(site), est = g && battleEstimate(l, g);
+      if (g && est.wins < est.runs && !fleesFrom(g, l)) {
+        if (atHome) return nestWay(Object.assign({}, p, { kind: 'hire' }), tr('Hire more settlers: the guard of the site is strong'));
+        return walk(cap, tr('Go home and hire more settlers: the guard of the site is strong'));
+      }
+      if (l.x === site.x && l.y === site.y) return { text: tr('Found the colony here'), tile: tileOf(site), go: () => UI.open('object', { obj: site }) };
+      return walk(site, tr(st.text, { biome }));
+    }
+    if (st.id === 'town4') {
+      const c = homeCol4(), text = tr(st.text, { biome: Txt.biome(biomeAt(c.x, c.y)) }), r = canBuild(c, 'townHall');
+      // (the capital's Colony Centre too low: raised from here, as the Town Hall's card does; one building a day: End day)
+      if (!r.ok && r.go && r.go.kind === 'build' && canBuild(cap, r.go.key).ok) return { text: text + ' — ' + Txt.why(r), dom: '#townBtn', go: () => ColonyUI.go(r.go), act: { build: r.go.key } };
+      if (!r.ok && r.go) return { text: text + ' — ' + Txt.why(r), go: () => ColonyUI.go(r.go) };
+      return { text, go: () => ColonyUI.go({ kind: 'colony', id: c.id, card: 'townHall' }), act: { build: 'townHall', col: c.id } };
+    }
+    if (st.id === 'acid' || st.id === 'more3') return target3(st, l, cap, walk, asm, town, build);
+    return null;
+  }
   let tutGo = null;
   function updateTut() {
     const bar = $('tutBar');
@@ -629,6 +759,9 @@ const Mentor = (() => {
     if (key === 'peatBog') say('peatChoice', {}, () => UI.open('colony', { col: colony }));
     if (key === 'townHall') say('town3', {}, () => UI.open('colony', { col: colony }));
   });
+  // session 13f: chapter 4's town, and the calendar seen (the goal line's first step)
+  GameEvents.on('built', ({ colony, key }) => { if (G && G.chapter === 4 && colony && key === 'townHall') say('town4', {}, () => UI.open('colony', { col: colony })); });
+  GameEvents.on('uiOpen', ({ name }) => { if (G && name === 'monsoon') G.calSeen = true; });
   GameEvents.on('fireWarn', (w) => { if (G && G.chapter === 3 && w) say('fireWeek3', {}, () => { UI.closeAll(); Camera.centerOn(w.x, w.y, true); Render.dirty(); }); });
   const flyer = ({ unit }) => { if (G && G.chapter === 3 && UNITS[unit] && (UNITS[unit].traits || []).includes('fly')) say('firstFlyer', { unit: Txt.unit(unit) }, () => UI.open('leader', { l: selLeader() })); };
   for (const ev of ['hired', 'evolved', 'joined', 'dwellingHired']) GameEvents.on(ev, flyer);
@@ -643,5 +776,5 @@ const Mentor = (() => {
 
   return { id, pick, faces, face, say, inline, catLine, check, shortage, bubble, updateTut, init, tutStep, tutTarget, skip, line, landWalker,
     plan: () => (G && G.chapter === 2 ? landPlan() : settlers()), landPlan: () => landPlan(), landCol: () => landCol(), homeAir: () => homeAir(), airGo, landGo, landLate, homeGo,
-    homeDry: () => homeDry(), dryWay, townCol: () => townCol(), get on() { return on(); } };
+    homeDry: () => homeDry(), dryWay, homePlan: () => homePlan(), walker4, homeCol4: () => homeCol4(), homeTown4: () => homeTown4(), townCol: () => townCol(), get on() { return on(); } };
 })();

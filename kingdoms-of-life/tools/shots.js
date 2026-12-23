@@ -76,6 +76,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   if (process.env.SHOTS_PART === 'e12') { await e12({ phone, ev0, sleep, log, tap, shot, want }); return; }
   if (process.env.SHOTS_PART === 'd12') { await d12({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'f12') { await f12({ phone, ev, ev0, sleep, log, tap, snap }); return; }
+  if (process.env.SHOTS_PART === 'f13') { await f13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
 
   for (const lang of ['en', 'ru']) {
     await ev(`I18N.set('${lang}'); Play.toStart && G && Play.toStart(); Start.show(); true`);
@@ -1086,6 +1087,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   await a13({ phone, ev, ev0, sleep, log, tap, snap });
   await b13({ phone, ev, ev0, sleep, log, tap, snap });
   await d13({ phone, ev, ev0, sleep, log, tap, snap });
+  await f13({ phone, ev, ev0, sleep, log, tap, snap });
   await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
 };
 
@@ -1743,6 +1745,74 @@ async function c12({ phone, ev, ev0, sleep, log, tap, snap }) {
 // into the capital's garrison" by a tap on the quest chip, a question of chapter 3 asked and answered by a tap; the atlas
 // cards: starch beside cellulose, the seed beside the egg (its bottom with "with an adult"), the rainforest collapse, the
 // Great Dying, the Joggins cliffs and a fossil of a scale tree
+// session 13f (f13-*, EN RU SV, 873 × 393 and 740 × 360, by real taps): chapter 4's learning. A new game of the Reptiles
+// in chapter 4 with the hints on → the mentor's welcome of chapter 4, its button "Calendar" tapped (the calendar); the
+// goal line at its first step (the calendar) and at the colony that stays, tapped (where it leads); the Reptiles' first
+// fight card (Bask); the quest "Drink at a waterhole" by a tap on the quest chip, a question of chapter 4 answered by a
+// tap; the atlas cards: the red desert, the three sugars, Ghost Ranch (its bottom); the salt crystal's header and
+// vitamin D's model. SHOTS_PART=f13 runs only this part.
+async function f13({ phone, ev, ev0, sleep, log, tap, snap }) {
+  const tapAt = async (sel) => {
+    const r = await ev(`(() => { const e = document.querySelector('${sel}'); if (!e || e.closest('[hidden]') || !e.getClientRects().length) return null; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()`);
+    if (r) { await tap(r[0], r[1]); await sleep(400); return true; }
+    log('ERROR no ' + sel); return false;
+  };
+  const hintOn = (hid) => `[...document.querySelectorAll('.mentor')].some((e) => !!e.offsetParent && e.textContent.includes(tr(HINTS.${hid}.text).split('{')[0].slice(0, 14)))`;
+  const card = async (id, n, end) => {
+    await ev(`(() => { UI.closeAll(); UI.open('atlasCard', { id: '${id}' }); return true; })()`);
+    if (!(await ev0(`UI.name === 'atlasCard' && document.querySelector('#win').textContent.includes(tr(ATLAS_CARDS.${id}.fact).slice(0, 20))`))) log('ERROR no fact on the card ' + id);
+    if (end) await ev(`(() => { const e = document.querySelector('#win .atSee') || document.querySelector('#win .atHome'); if (e) e.scrollIntoView(); return !!e; })()`);
+    await snap(n);
+  };
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      await ev(`(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); G = null; Settings.set('hints', true); I18N.set('${lang}');
+        Play.newGame('reptiles', 'medium', 4); return true; })()`);
+      await sleep(1200);
+      if (!(await ev0(hintOn('welcome4')))) log('ERROR ' + t + ': no welcome hint of chapter 4');
+      await snap('f13-welcome-' + t);
+      await tapAt('#pop [data-act=go]');
+      await sleep(300);
+      if (!(await ev0(`UI.name === 'monsoon' && G.calSeen === true`))) log('ERROR ' + t + ': the welcome button did not open the calendar');
+      await snap('f13-calendar-' + t);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); for (const k of Object.keys(HINTS)) G.hints[k] = true; G.calSeen = false; G.tutDone = {}; Mentor.updateTut(); return true; })()`);
+      await sleep(300);
+      if (!(await ev0(`Mentor.tutStep() && Mentor.tutStep().id === 'calendar'`))) log('ERROR ' + t + ': the goal line of chapter 4 does not start at the calendar');
+      await snap('f13-goal-' + t);
+      await ev(`(() => { G.tutDone = {}; for (const st of TUTORIAL_CH4) { if (st.id === 'settle4') break; G.tutDone[st.id] = true; } Mentor.updateTut(); return true; })()`);
+      await sleep(300);
+      await snap('f13-goal-settle-' + t);
+      await tapAt('#tutBar');
+      await sleep(500);
+      await snap('f13-goal-settle-go-' + t);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); G.stats.battles = 0; delete G.hints.bask1; const l = selLeader(); const n = G.neutrals.find((x) => !x.boss && !x.hunter && Math.max(Math.abs(x.x - l.x), Math.abs(x.y - l.y)) < 8);
+        const t = DIRS8.map(([dx, dy]) => ({ x: n.x + dx, y: n.y + dy })).find((p) => inMap(p.x, p.y) && passable(p.x, p.y) && !notBreathing(l.army, p.x, p.y).length && !neutralAt(p.x, p.y) && !objectTile(p.x, p.y)); l.x = t.x; l.y = t.y; reveal(l.x, l.y, 3); Camera.centerOn(l.x, l.y, true); Render.reset(); HUD.update(); UI.open('fight', { n }); return true; })()`);
+      await sleep(300);
+      if (!(await ev0(`!!document.querySelector('#win [data-hint=bask1]')`))) log('ERROR ' + t + ': no Bask line on the Reptiles\' first fight card');
+      await snap('f13-bask-' + t);
+      await ev(`(() => { UI.closeAll(); G.quest = { week: weekOf(G.day), kind: 'drink', target: null, name: null, n: 1, have: 0, done: false, reward: { exp: 60 } };
+        G.atlas.pangaeaDesert = 1; G.quiz = { week: weekOf(G.day), id: 'desert4', ans: null }; HUD.update(); return true; })()`);
+      await tapAt('#cQuest');
+      await snap('f13-quest-' + t);
+      await ev(`(() => { UI.open('quiz'); return true; })()`);
+      await sleep(300);
+      await tapAt('#win [data-act=ans][data-i="' + 0 + '"]');
+      await snap('f13-quiz-' + t);
+      await card('pangaeaDesert', 'f13-desert-' + t);
+      await card('threeSugars', 'f13-sugars-' + t);
+      await card('ghostRanch', 'f13-ghost-' + t, true);
+      await ev(`(() => { UI.closeAll(); Settings.set('science', 'advanced'); G.bp.known.push('salt', 'vitaminD'); G.stock.C = 300; UI.open('blueprint', { mol: 'salt' }); return true; })()`);
+      await sleep(300);
+      if (!(await ev0(`document.querySelector('#win').textContent.includes('NaCl') && !document.querySelector('#win').textContent.includes('Na4')`))) log('ERROR ' + t + ': the salt header is not NaCl');
+      await snap('f13-asm-salt-' + t);
+      await ev(`(() => { Settings.set('science', 'basic'); UI.open('blueprint', { mol: 'vitaminD' }); Assembly.set('vitaminD', asmSolve('vitaminD')); UI.refresh(); return true; })()`);
+      await sleep(300);
+      await snap('f13-asm-vitd-' + t);
+    }
+  }
+}
 async function f12({ phone, ev, ev0, sleep, log, tap, snap }) {
   const tapAt = async (sel) => {
     const r = await ev(`(() => { const e = document.querySelector('${sel}'); if (!e || e.closest('[hidden]') || !e.getClientRects().length) return null; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()`);

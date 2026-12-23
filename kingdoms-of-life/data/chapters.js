@@ -167,7 +167,8 @@ const CHAPTERS = {
     monsoon: { easy: ['wet', 'dry', 'wet', 'dry', 'wet', 'wet', 'dry', 'wet', 'dry', 'wet'],
       medium: ['wet', 'dry', 'dry', 'wet', 'wet', 'dry', 'dry', 'dry'], hard: ['wet', 'dry', 'dry', 'dry', 'wet', 'dry', 'dry', 'dry'] },
     cat: {
-      name: 'Triassic extinction', icon: '🔥', deadPassable: true, capitalCounts: false,
+      // (session 13f: the atlas cards of the catastrophe and its pulses, `card`: longRain, endTriassic — data/atlas.js)
+      name: 'Triassic extinction', icon: '🔥', deadPassable: true, capitalCounts: false, card: 'endTriassic',
       dead: { rift: { will: 'dies: lava covers it', did: 'Lava covered the valley', short: 'lava' },
         tethys: { will: 'dies: the sea turns sour, its reefs dissolve', did: 'The sea turned sour and its reefs dissolved', short: 'sour sea' } },
       days: { easy: 64, medium: 50, hard: 50 },
@@ -177,10 +178,10 @@ const CHAPTERS = {
         tethys: null, boreal: ['water', 'cold'], panthalassa: ['water', 'depth', 'stagnant'] },
       pulses: [
         { name: 'The Long Rain', icon: '🌊', days: { easy: 36, medium: 29, hard: 29 }, changes: { lakeBasin: ['water'] }, wilds: true, drowns: true,
-          banner: 'It rains and rains. The salt flat becomes a lake.', show: 'rain', from: { x: 1, y: 14 } },
+          banner: 'It rains and rains. The salt flat becomes a lake.', card: 'longRain', show: 'rain', from: { x: 1, y: 14 } },
         { name: 'The volcanoes of the rift', icon: '🔥', days: { easy: 64, medium: 50, hard: 50 },
           changes: { rift: null, lakeBasin: ['water', 'acid'], tethys: null, upland4: ['land', 'drought'], panthalassa: ['water', 'depth', 'stagnant'] },
-          banner: 'The Earth cracked open. Lava, heat and acid rain!', show: 'volcano', glow: true, haze: 'east', from: { x: 15, y: 20 }, co2: 10 }
+          banner: 'The Earth cracked open. Lava, heat and acid rain!', card: 'endTriassic', show: 'volcano', glow: true, haze: 'east', from: { x: 15, y: 20 }, co2: 10 }
       ],
       chainTitle: 'Why so much life died',
       chain: [{ pic: 'volcano', text: 'Volcanoes erupt in the rift' }, { pic: 'gas', text: 'CO₂ and SO₂ fill the air' },

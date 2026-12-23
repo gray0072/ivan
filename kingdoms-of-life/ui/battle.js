@@ -485,7 +485,8 @@ UI.views.fight = ({ n, forced }) => {
       '<button class="btn" data-act="quick">' + tr('Quick battle') + '</button>' +
       '<button class="btn" data-act="close" data-default>' + tr('Back') + '</button></div>';
     // (session 12f: Flora's first battle says how plants fight instead: slow and rooted stacks)
-    html += (G.kingdom === 'flora' ? Mentor.inline('floraBattle') : '') || Mentor.inline('firstBattle');
+    // (session 13f: the Reptiles' first fight card in chapter 4 says what Bask does)
+    html += (G.kingdom === 'flora' ? Mentor.inline('floraBattle') : G.kingdom === 'reptiles' ? Mentor.inline('bask1', { att: INSTINCTS.bask.att, speed: INSTINCTS.bask.speed }) : '') || Mentor.inline('firstBattle');
   }
   html += '<p>' + '<span class="phDot" style="background:' + BattleRender.PH_COLOR[u.body] + '"></span>' + Txt.body(u.body) +
     (typeof u.link === 'number' ? ' · ' + Txt.link(u.link) : '') + ' · ' + Txt.role(n.army[0].u) + '</p>';

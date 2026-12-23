@@ -35,12 +35,16 @@ const QuestUI = (() => {
   function placeOf(q) {
     if (q.target) return G.objects.find((o) => o.id === q.target) || G.neutrals.find((n) => n.id === q.target) || null;
     if (q.kind === 'snow') return G.objects.filter((o) => o.t === 'snow').sort((a, b) => questDays(a.x, a.y) - questDays(b.x, b.y))[0] || null;
+    // (session 13f: the nearest waterhole a Leader may drink at)
+    if (q.kind === 'drink') { const l = G.leaders.find((x) => waterholesFor(x).length); return l ? waterholesFor(l)[0].o : null; }
     return null;
   }
   // the way to do it (ui/colony.js ColonyUI.go): the path to the tile, or the screen it is done on
   function goOf(q) {
     const p = placeOf(q);
     if (p) return { kind: 'tile', x: p.x, y: p.y };
+    // (session 13f: the town's Town Hall, the colony's Meadow)
+    if ((q.kind === 'town' || q.kind === 'cycad') && colonyById(q.col)) return { kind: 'colony', id: q.col, card: q.kind === 'town' ? 'townHall' : 'meadow' };
     return { hire: { kind: 'colony' }, build: { kind: 'colony' }, evolve: { kind: 'colony' }, assemble: { kind: 'book' }, settle: { kind: 'survival' } }[q.kind] || null;
   }
 

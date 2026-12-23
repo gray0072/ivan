@@ -27,7 +27,27 @@ const QUEST_ORDER_CH2 = ['capture', 'landColony', 'humus', 'hire', 'airHome', 'a
 // creatures of dry land in the capital's garrison before the swamp dries; chapter 2's ford and Humus stay, its land
 // colony and air-breathers give way to them
 const QUEST_ORDER_CH3 = ['capture', 'dryHome', 'peat', 'hire', 'fly', 'assemble', 'forest', 'guard', 'evolve', 'humus', 'settle', 'ford', 'build', 'snow'];
-const questOrder = () => (G.chapter === 3 ? QUEST_ORDER_CH3 : twoRealms() ? QUEST_ORDER_CH2 : QUEST_ORDER);
+// session 13f, chapter 4 (spec/chapter4.md › 12.3): drink at a waterhole, raise a town in a biome that stays (the capital
+// in the rift dies at the end), the Cycad Garden (the Plant Meadow's top level); chapter 2's land colony and Humus stay
+const QUEST_ORDER_CH4 = ['capture', 'town', 'drink', 'hire', 'landColony', 'assemble', 'cycad', 'guard', 'evolve', 'humus', 'settle', 'ford', 'build', 'snow'];
+const questOrder = () => (G.chapter === 4 ? QUEST_ORDER_CH4 : G.chapter === 3 ? QUEST_ORDER_CH3 : twoRealms() ? QUEST_ORDER_CH2 : QUEST_ORDER);
+// session 13f: the waterholes a Leader that may drink this week reaches within the quest's days (nearest first), and
+// the settlement in a biome that stays that can raise its Town Hall today, or its Plant Meadow to the Cycad Garden
+const waterholesFor = (l) => (canDrink(l) ? G.objects.filter((o) => o.t === 'waterhole').map((o) => ({ o, p: l.x === o.x && l.y === o.y ? null : findPath(l, o.x, o.y) }))
+  .filter((e) => e.p && e.p.days <= questReach()).sort((a, b) => a.p.days - b.p.days) : []);
+// each Leader with an army and the waterhole it drinks at → [{ l, o }] (its nearest one no other Leader takes or stands on)
+function drinkPlan() {
+  const out = [];
+  for (const l of G.leaders) {
+    if (!armyCount(l.army)) continue;
+    const e = waterholesFor(l).find((x) => !out.some((y) => y.o === x.o) && !G.leaders.some((m) => m !== l && m.x === x.o.x && m.y === x.o.y));
+    if (e) out.push({ l, o: e.o });
+  }
+  return out;
+}
+const CYCAD_LEVEL = BUILDINGS.meadow.levels.length;
+const townCan = (c) => !c.capital && !c.dead && condAfter(biomeAt(c.x, c.y)) !== null && !c.b.townHall && canBuild(c, 'townHall').ok;
+const cycadCan = (c) => !c.dead && (c.b.meadow || 0) === CYCAD_LEVEL - 1 && canBuild(c, 'meadow').ok;
 // session 12f: the conditions of the capital's tile after pulse 1 (the dried swamp, 🐾 ☀), and how many creatures of
 // the garrison live in them
 const dryCond = () => { const c = capital(); return condStage(biomeAt(c.x, c.y), 1) || []; };
@@ -77,6 +97,9 @@ const QUEST_TRY = {
       const g = guardOf(o);
       // (session 10e: not a hunter that took the source: it roams and grows, so "sure" on Monday is not sure on Sunday)
       if (!g || g.boss || g.hunter || !g.active || questDays(g.x, g.y) > questReach() || !sureWin(g)) continue;
+      // (session 13f, chapter 4: the same Leader reaches it and is sure to win — a fish that would win does not walk to a rock
+      // in the desert; chapters 1–3 as before)
+      if (G.chapter === 4 && !G.leaders.some((l) => { const p = findPath(l, g.x, g.y), e = battleEstimate(l, g); return p && p.days <= questReach() && e.wins === e.runs; })) continue;
       return { target: g.id, name: o.name, n: 1 };
     }
     return null;
@@ -101,6 +124,8 @@ const QUEST_TRY = {
       const g = guardOf(o), cond = condAt(o.x, o.y);
       if (g && !sureWin(g)) return false;
       return G.leaders.some((l) => {
+        // (session 13f, chapter 4: the Leader with the settlers reaches the site itself — another Leader may stand on it)
+        if (G.chapter === 4 && !(l.x === o.x && l.y === o.y) && !((findPath(l, o.x, o.y) || { days: Infinity }).days <= questReach())) return false;
         const live = l.army.filter((s) => canLive(s, cond));
         let n = live.reduce((a, s) => a + s.n, 0);
         if (live.length && live.length === l.army.length) n -= 1;
@@ -115,7 +140,10 @@ const QUEST_TRY = {
   // ── session 11f: the kinds of chapter 2 ──
   landColony() { return QUEST_TRY.settle(true); },
   humus() {
-    const list = nearest(G.objects.filter((o) => o.t === 'humus'));
+    // (session 13f, chapter 4: not inside a neutral's zone — the walk stops at its edge —, nor on a biome the next pulse
+    // changes this week: the salt flat floods under a land army)
+    const np = G.chapter === 4 ? nextPulse() : null, turns = (o) => !!np && np.left <= DAYS_PER_WEEK && biomeAt(o.x, o.y) in catPulses()[np.i].changes;
+    const list = nearest(G.objects.filter((o) => o.t === 'humus' && (G.chapter !== 4 || (!zoneAt(o.x, o.y) && !turns(o)))));
     return list.length ? { n: Math.min(2, list.length) } : null;
   },
   // a ford some Leader's army reaches within the quest's days (a Leader already on a ford: not a quest)
@@ -184,6 +212,26 @@ const QUEST_TRY = {
     const grow = G.colonies.filter((c) => !c.dead).length;
     if (!QUEST_TRY.settle()) return null;
     return { n: Math.min(FOREST_QUEST_MAX, grow + 1) };
+  },
+  // ── session 13f: the kinds of chapter 4 ──
+  // a drink at a waterhole for each Leader with an army (at most two) that reaches one this week, each at its own
+  // waterhole (two Leaders never stand on one tile)
+  drink() {
+    if (G.chapter !== 4) return null;
+    const n = drinkPlan().length;
+    return n ? { n: Math.min(2, n) } : null;
+  },
+  // the Town Hall of a settlement in a biome that stays, that can be built today
+  town() {
+    if (G.chapter !== 4) return null;
+    const c = G.colonies.find(townCan);
+    return c ? { n: 1, col: c.id } : null;
+  },
+  // the Cycad Garden (the Plant Meadow's top level) in a colony whose Meadow stands one level below it, today
+  cycad() {
+    if (G.chapter !== 4) return null;
+    const c = G.colonies.find(cycadCan);
+    return c ? { n: 1, col: c.id } : null;
   },
   build() {
     const col = capital();
@@ -291,6 +339,13 @@ GameEvents.on('dayEnd', () => {
   if (n > q.have) questCount('peat', n - q.have);
 });
 GameEvents.on('moved', ({ leader }) => { if (G && leader && G.chapter === 3 && riverTile(leader.x, leader.y) && armyFlies(leader.army)) questCount('fly', 1); });
+// session 13f: the quests of chapter 4 — a drink at a waterhole, the Town Hall far from the rift, the Cycad Garden
+GameEvents.on('drank', ({ how }) => { if (how === 'waterhole') questCount('drink', 1); });
+GameEvents.on('built', ({ colony, key, level }) => {
+  if (!G || G.chapter !== 4 || !colony) return;
+  if (key === 'townHall' && condAfter(biomeAt(colony.x, colony.y)) !== null) questCount('town', 1);
+  if (key === 'meadow' && (level || colony.b.meadow) >= CYCAD_LEVEL) questCount('cycad', 1);
+});
 function dryHomeCheck() {
   const q = G && G.quest;
   if (!q || q.done || q.kind !== 'dryHome') return;

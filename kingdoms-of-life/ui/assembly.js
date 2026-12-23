@@ -68,6 +68,13 @@ const Assembly = (() => {
   function headInfo(state) {
     const m = MOLECULES[A.mol], st = asmState(A.mol, shown(state), mode());
     const total = Object.values(st.need).reduce((s, n) => s + n, 0), have = Object.values(st.atoms).reduce((s, n) => s + n, 0);
+    // (session 13f: a crystal shows its formula, NaCl — not the 8 places of the cube — and says the cube is a small piece
+    // of the crystal with its ions, 4 Na⁺ and 4 Cl⁻)
+    if (m.crystal) {
+      const need = formulaAtoms(m.formula), ions = Object.keys(need).map((a) => need[a] + ' ' + a + (ATOMS[a].ion > 0 ? '⁺' : '⁻')).join(' + ');
+      const f = Object.keys(need).map((a) => '<span class="' + ((st.atoms[a] || 0) >= need[a] ? 'full' : 'part') + '">' + a + '</span>').join('');
+      return '<span class="asmF">' + f + '</span><small class="asmCount">' + tr('a small piece of the crystal: {ions}', { ions }) + ' · ' + tr('{n} of {total}', { n: have, total }) + '</small>';
+    }
     return '<span class="asmF">' + Txt.formulaFill(m.formula, st.atoms) + '</span><small class="asmCount">' +
       tr('{n} of {total} atoms', { n: have, total }) + '</small>';
   }
