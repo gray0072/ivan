@@ -32,7 +32,12 @@ const QUEST_KINDS = {
   // session 13f, chapter 4 (spec/chapter4.md › 12.3): offered only in chapter 4 (sim/quests.js QUEST_ORDER_CH4)
   drink: { text: 'Drink at a waterhole with {n} Leader|Drink at a waterhole with {n} Leaders', icon: '💧', reward: { exp: 60 }, ch4: true },
   town: { text: 'Raise a town far from the rift', icon: '🌍', reward: { sugar: 10 }, ch4: true },
-  cycad: { text: 'Build the Cycad Garden', icon: '🌱', reward: { sugar: 8 }, ch4: true }
+  cycad: { text: 'Build the Cycad Garden', icon: '🌱', reward: { sugar: 8 }, ch4: true },
+  // session 14f, chapter 5 (spec/chapter5.md › 12.3): offered only in chapter 5 (sim/quests.js QUEST_ORDER_CH5). The raft
+  // ("Drift on a raft") waits for session 14d's drift rafts.
+  darkHome: { text: 'Put {n} creatures that live in the dark into the capital\'s garrison', icon: '🌑', reward: { sugar: 8 }, ch5: true },
+  cross: { text: 'Cross to Gondwana before the sea rises', icon: '🐾', reward: { exp: 80 }, ch5: true },
+  feather: { text: 'Find the fossil with feathers', icon: '🧩', reward: { exp: 60 }, ch5: true }
 };
 
 // the reward of a right answer: DNA once it matters, else Sugar
@@ -222,5 +227,58 @@ const QUIZ = {
   sourLake4: { card: 'sourLakes', q: 'What does Sweden spread on sour lakes?',
     right: 'Lime', wrong: ['Salt', 'Sugar'] },
   skane4: { card: 'fossilFootprints', q: 'What did dinosaurs leave in Skåne?',
-    right: 'Footprints', wrong: ['Feathers in ice', 'Their nests in trees'] }
+    right: 'Footprints', wrong: ['Feathers in ice', 'Their nests in trees'] },
+  // session 14f: chapter 5 (spec/chapter5.md › 12.2), one per card, in the card's words
+  light5: { card: 'lightNeeded', q: 'What do plants need to make sugar?',
+    right: 'Light', wrong: ['Darkness', 'Salt'] },
+  jura5: { card: 'jurassicName', q: 'Where does the name "Jurassic" come from?',
+    right: 'The Jura Mountains', wrong: ['A dinosaur called Jura', 'A river in Sweden'] },
+  creta5: { card: 'cretaChalk', q: 'What does "creta" mean?',
+    right: 'Chalk', wrong: ['Crab', 'Fire'] },
+  atlantic5: { card: 'atlanticBorn', q: 'What opened when Pangaea broke apart?',
+    right: 'The Atlantic Ocean', wrong: ['The Baltic Sea', 'A big desert'] },
+  raft5: { card: 'raftsCard', q: 'How did green iguanas reach a new island in 1995?',
+    right: 'On floating trees', wrong: ['They flew', 'On a ship'] },
+  sauro5: { card: 'sauropods', q: 'What made the bones of sauropods lighter?',
+    right: 'Air sacs', wrong: ['Water inside', 'Feathers'] },
+  dig5: { card: 'diggingDino', q: 'Where was Oryctodromeus found?',
+    right: 'In its burrow with two young', wrong: ['In a tree', 'In the sea'] },
+  birds5: { card: 'birdsDinos', q: 'Which dinosaurs live today?',
+    right: 'The birds', wrong: ['The crocodiles', 'None at all'] },
+  colour5: { card: 'dinoColours', q: 'What shows the colours of a fossil feather?',
+    right: 'Tiny bags of melanin', wrong: ['Paint left on the stone', 'The colour of the rock'] },
+  mosa5: { card: 'darkSeaLizards', q: 'What did scientists in Lund find out about mosasaurs?',
+    right: 'Their skin was dark', wrong: ['They had fur', 'They could fly'] },
+  skane5: { card: 'skaneSea', q: 'What was Skåne like 80 million years ago?',
+    right: 'A warm sea with islands', wrong: ['Covered by ice', 'A dry desert'] },
+  fern5: { card: 'fernChromosomes', q: 'What can still be seen in the Korsaröd fern?',
+    right: 'Its chromosomes', wrong: ['Its flowers', 'Its colour'] },
+  anning5: { card: 'maryAnning', q: 'What did Mary Anning find?',
+    right: 'The first whole plesiosaur', wrong: ['The first bird', 'Gold on the beach'] },
+  nautilus5: { card: 'nautilusCard', q: 'Which cousin of the ammonites lives today?',
+    right: 'The nautilus', wrong: ['The jellyfish', 'The crab'] },
+  flower5: { card: 'firstFlowers', q: 'What were the first flowers like?',
+    right: 'Small, maybe water plants', wrong: ['Big red roses', 'Trees as tall as houses'] },
+  pollen5: { card: 'pollinators', q: 'What do insects carry from flower to flower?',
+    right: 'Pollen', wrong: ['Water', 'Sand'] },
+  sugar5: { card: 'sugarsOfSugar', q: 'What is table sugar made of?',
+    right: 'Glucose and fructose', wrong: ['Salt and water', 'Two proteins'] },
+  mareld5: { card: 'mareld', q: 'What makes the sea glow blue in late summer?',
+    right: 'Dinoflagellates', wrong: ['The moon', 'Jellyfish eggs'] },
+  fungi5: { card: 'fungiDead', q: 'What grew everywhere after the asteroid?',
+    right: 'Fungi on the dead plants', wrong: ['Big forests', 'Grass'] },
+  energy5: { card: 'energyTenth', q: 'How much energy goes up each link of a food chain?',
+    right: 'About a tenth', wrong: ['All of it', 'Twice as much'] },
+  chain5: { card: 'chainBottom', q: 'Who starved first when the light was gone?',
+    right: 'The plant eaters', wrong: ['The decomposers', 'The seeds'] },
+  aster5: { card: 'asteroidCard', q: 'How wide was the asteroid?',
+    right: 'About 10 km', wrong: ['About 10 m', 'As big as the Moon'] },
+  iridium5: { card: 'iridium', q: 'What clue from space lies in a thin clay layer?',
+    right: 'The metal iridium', wrong: ['Gold', 'Ice'] },
+  lived5: { card: 'whoLived', q: 'Who lived through the dark winter?',
+    right: 'Eaters of the dead, seeds and burrowers', wrong: ['The biggest plant eaters', 'Only the dinosaurs'] },
+  tanis5: { card: 'fossilTanis', q: 'In which season did the asteroid fall?',
+    right: 'Spring', wrong: ['Winter', 'Autumn'] },
+  siljan5: { card: 'siljan', q: 'Where is Sweden\'s own big crater?',
+    right: 'At Siljan in Dalarna', wrong: ['In Stockholm', 'On Gotland'] }
 };

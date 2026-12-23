@@ -30,7 +30,11 @@ const QUEST_ORDER_CH3 = ['capture', 'dryHome', 'peat', 'hire', 'fly', 'assemble'
 // session 13f, chapter 4 (spec/chapter4.md › 12.3): drink at a waterhole, raise a town in a biome that stays (the capital
 // in the rift dies at the end), the Cycad Garden (the Plant Meadow's top level); chapter 2's land colony and Humus stay
 const QUEST_ORDER_CH4 = ['capture', 'town', 'drink', 'hire', 'landColony', 'assemble', 'cycad', 'guard', 'evolve', 'humus', 'settle', 'ford', 'build', 'snow'];
-const questOrder = () => (G.chapter === 4 ? QUEST_ORDER_CH4 : G.chapter === 3 ? QUEST_ORDER_CH3 : twoRealms() ? QUEST_ORDER_CH2 : QUEST_ORDER);
+// session 14f, chapter 5 (spec/chapter5.md › 12.3): creatures that live in the dark in the capital's garrison (the capital
+// counts at the end), cross to Gondwana before the High Sea, the fossil with feathers; chapter 4's town and drink are not
+// chapter 5's
+const QUEST_ORDER_CH5 = ['capture', 'darkHome', 'cross', 'hire', 'feather', 'assemble', 'guard', 'evolve', 'humus', 'settle', 'landColony', 'build', 'snow'];
+const questOrder = () => (G.chapter === 5 ? QUEST_ORDER_CH5 : G.chapter === 4 ? QUEST_ORDER_CH4 : G.chapter === 3 ? QUEST_ORDER_CH3 : twoRealms() ? QUEST_ORDER_CH2 : QUEST_ORDER);
 // session 13f: the waterholes a Leader that may drink this week reaches within the quest's days (nearest first), and
 // the settlement in a biome that stays that can raise its Town Hall today, or its Plant Meadow to the Cycad Garden
 const waterholesFor = (l) => (canDrink(l) ? G.objects.filter((o) => o.t === 'waterhole').map((o) => ({ o, p: l.x === o.x && l.y === o.y ? null : findPath(l, o.x, o.y) }))
@@ -54,6 +58,26 @@ const dryCond = () => { const c = capital(); return condStage(biomeAt(c.x, c.y),
 const dryLives = (s) => s.n > 0 && canLive(s, dryCond());
 const dryHomeCount = () => capital().garrison.filter(dryLives).reduce((a, s) => a + s.n, 0);
 const PEAT_QUEST_C = 30, FOREST_QUEST_MAX = 3;
+// session 14f: the creatures of the capital's garrison that live in the dark (chapter 5's end), and the nearest tile of
+// the Gondwana Plain a Leader reaches within the quest's days, out of every neutral's zone → { l, x, y, days } or null
+const darkLives = (s) => s.n > 0 && canLive(s, ['dark']);
+const darkHomeCount = () => capital().garrison.filter(darkLives).reduce((a, s) => a + s.n, 0);
+function crossTarget() {
+  let best = null;
+  for (const l of G.leaders) {
+    if (!armyCount(l.army)) continue;
+    // (the nearest few tiles by distance: a path search for each tile of the plain would be slow)
+    const cand = [];
+    for (let y = 0; y < G.map.h; y++) for (let x = 0; x < G.map.w; x++) {
+      if (biomeAt(x, y) === 'gondwana' && !zoneAt(x, y) && !objectAt(x, y)) cand.push({ x, y, d: Math.max(Math.abs(x - l.x), Math.abs(y - l.y)) });
+    }
+    for (const c of cand.sort((a, b) => a.d - b.d).slice(0, 6)) {
+      const p = findPath(l, c.x, c.y);
+      if (p && p.days <= questReach() && (!best || p.days < best.days)) best = { l, x: c.x, y: c.y, days: p.days };
+    }
+  }
+  return best;
+}
 // session 11f: the creatures that breathe air (the 🐾 realm), and how many of them stand in the capital's garrison
 const airBreathes = (s) => s.n > 0 && canLive(s, ['land']);
 const airHomeCount = () => capital().garrison.filter(airBreathes).reduce((a, s) => a + s.n, 0);
@@ -99,7 +123,7 @@ const QUEST_TRY = {
       if (!g || g.boss || g.hunter || !g.active || questDays(g.x, g.y) > questReach() || !sureWin(g)) continue;
       // (session 13f, chapter 4: the same Leader reaches it and is sure to win — a fish that would win does not walk to a rock
       // in the desert; chapters 1–3 as before)
-      if (G.chapter === 4 && !G.leaders.some((l) => { const p = findPath(l, g.x, g.y), e = battleEstimate(l, g); return p && p.days <= questReach() && e.wins === e.runs; })) continue;
+      if (G.chapter >= 4 && !G.leaders.some((l) => { const p = findPath(l, g.x, g.y), e = battleEstimate(l, g); return p && p.days <= questReach() && e.wins === e.runs; })) continue;
       return { target: g.id, name: o.name, n: 1 };
     }
     return null;
@@ -125,7 +149,7 @@ const QUEST_TRY = {
       if (g && !sureWin(g)) return false;
       return G.leaders.some((l) => {
         // (session 13f, chapter 4: the Leader with the settlers reaches the site itself — another Leader may stand on it)
-        if (G.chapter === 4 && !(l.x === o.x && l.y === o.y) && !((findPath(l, o.x, o.y) || { days: Infinity }).days <= questReach())) return false;
+        if (G.chapter >= 4 && !(l.x === o.x && l.y === o.y) && !((findPath(l, o.x, o.y) || { days: Infinity }).days <= questReach())) return false;
         const live = l.army.filter((s) => canLive(s, cond));
         let n = live.reduce((a, s) => a + s.n, 0);
         if (live.length && live.length === l.army.length) n -= 1;
@@ -142,8 +166,8 @@ const QUEST_TRY = {
   humus() {
     // (session 13f, chapter 4: not inside a neutral's zone — the walk stops at its edge —, nor on a biome the next pulse
     // changes this week: the salt flat floods under a land army)
-    const np = G.chapter === 4 ? nextPulse() : null, turns = (o) => !!np && np.left <= DAYS_PER_WEEK && biomeAt(o.x, o.y) in catPulses()[np.i].changes;
-    const list = nearest(G.objects.filter((o) => o.t === 'humus' && (G.chapter !== 4 || (!zoneAt(o.x, o.y) && !turns(o)))));
+    const np = G.chapter >= 4 ? nextPulse() : null, turns = (o) => !!np && np.left <= DAYS_PER_WEEK && biomeAt(o.x, o.y) in catPulses()[np.i].changes;
+    const list = nearest(G.objects.filter((o) => o.t === 'humus' && (G.chapter < 4 || (!zoneAt(o.x, o.y) && !turns(o)))));
     return list.length ? { n: Math.min(2, list.length) } : null;
   },
   // a ford some Leader's army reaches within the quest's days (a Leader already on a ford: not a quest)
@@ -232,6 +256,38 @@ const QUEST_TRY = {
     if (G.chapter !== 4) return null;
     const c = G.colonies.find(cycadCan);
     return c ? { n: 1, col: c.id } : null;
+  },
+  // ── session 14f: the kinds of chapter 5 ──
+  // SETTLE_MIN creatures that live in the dark in the capital's garrison, when the Nests and the Leaders have them now
+  darkHome() {
+    if (G.chapter !== 5) return null;
+    const have = darkHomeCount(), cap = capital();
+    if (have >= SETTLE_MIN) return null;
+    let hire = 0;
+    for (let t = 1; t <= 5; t++) if (cap.b['nest' + t]) for (const x of nestUnits(t)) if (darkLives({ u: x.u, v: x.v, n: 1 })) hire = Math.max(hire, maxHire(cap, t, x.v));
+    let can = have + hire;
+    for (const l of G.leaders) {
+      const p = l.x === cap.x && l.y === cap.y ? { days: 0 } : findPath(l, cap.x, cap.y);
+      if (!p || p.days > questReach()) continue;
+      const dark = l.army.filter(darkLives);
+      can += dark.reduce((a, s) => a + s.n, 0);
+      if (dark.length && dark.length === l.army.length && G.leaders.length === 1) can -= Math.min(...dark.map((s) => s.n));
+    }
+    return can >= SETTLE_MIN ? { n: SETTLE_MIN, have } : null;
+  },
+  // a Leader walks onto the Gondwana Plain before the High Sea floods the bridge (the pulse is more than the quest's days
+  // away, so it is reached before)
+  cross() {
+    if (G.chapter !== 5 || G.leaders.some((l) => biomeAt(l.x, l.y) === 'gondwana')) return null;
+    const p = nextPulse();
+    if (!p || p.i !== 0 || p.left <= questReach()) return null;
+    return crossTarget() ? { n: 1 } : null;
+  },
+  // the fossil with feathers (the map's fossil whose card is the Archaeopteryx feather), free of guards and in reach
+  feather() {
+    if (G.chapter !== 5) return null;
+    const e = nearest(G.objects.filter((o) => o.t === 'fossil' && o.card === 'fossilFeather' && !guardOf(o) && !zoneAt(o.x, o.y)))[0];
+    return e ? { target: e.o.id, n: 1 } : null;
   },
   build() {
     const col = capital();
@@ -353,3 +409,14 @@ function dryHomeCheck() {
   if (n > q.have) questCount('dryHome', n - q.have);
 }
 for (const ev of ['hired', 'transferred', 'rearranged', 'dayEnd']) GameEvents.on(ev, dryHomeCheck);
+// session 14f: the quests of chapter 5 — the creatures of the dark in the capital's garrison (counted again whenever
+// creatures move), a Leader on the Gondwana Plain, the fossil with feathers studied
+function darkHomeCheck() {
+  const q = G && G.quest;
+  if (!q || q.done || q.kind !== 'darkHome') return;
+  const n = darkHomeCount();
+  if (n > q.have) questCount('darkHome', n - q.have);
+}
+for (const ev of ['hired', 'transferred', 'rearranged', 'dayEnd']) GameEvents.on(ev, darkHomeCheck);
+GameEvents.on('moved', ({ leader }) => { if (G && G.chapter === 5 && leader && biomeAt(leader.x, leader.y) === 'gondwana') questCount('cross', 1); });
+GameEvents.on('visited', ({ obj, res }) => { if (G && G.chapter === 5 && obj && obj.card === 'fossilFeather' && res && res.kind === 'fossil') questCount('feather', 1, obj.id); });

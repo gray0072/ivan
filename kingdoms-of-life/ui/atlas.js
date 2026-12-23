@@ -58,6 +58,20 @@ const AtlasUI = (() => {
   Object.assign(CHAIN_PIC, { longRain: 'river', endTriassic: 'volcano', sourLakes: 'sourSea' });
   Object.assign(FOSSIL_UNIT, { fossilLystrosaurus: 'lystrosaurus', fossilMorganucodon: 'thrinaxodon', fossilChaohusaurus: 'mixosaurus', fossilFootprints: 'coelophysis' });
   Object.assign(FOSSIL_PLANT, { fossilLog: 'log' });
+  // session 14f, the cards of chapter 5: a creature, a molecule, a biome or a picture of the chain for each (the Jehol bed
+  // shows the dug fossil bed)
+  Object.assign(CONCEPT_UNIT, { jurassicName: 'stegosaurus', cretaChalk: 'coccolithBloom', sauropods: 'brachiosaurus', diggingDino: 'oryctodromeus',
+    feathersFirst: 'archaeopteryx', birdsDinos: 'asteriornis', dinoColours: 'compsognathus', darkSeaLizards: 'mosasaurus', skaneSea: 'tylosaurus',
+    swedenDinos: 'leptoceratops', fernChromosomes: 'osmundaPulchella', maryAnning: 'plesiosaurus', wrongEnd: 'elasmosaurus', nautilusCard: 'eutrephoceras',
+    firstFlowers: 'archaefructus', pollinators: 'stinglessBee', fakeButterfly: 'kalligramma', livingFossils: 'wollemia', coloniesCard: 'antColony',
+    mareld: 'dinoflagellate', glassHouses: 'diatom', fungiDead: 'mould', goodMothers: 'maiasaura', theKing: 'greatTyrannosaurus', energyTenth: 'velociraptor',
+    whoLived: 'mesodma', mammalsNight: 'repenomamus', smallHidden: 'mesodma' });
+  Object.assign(CONCEPT_MOL, { lightNeeded: 'chlorophyll', sugarsOfSugar: 'sucrose', oldProtein: 'collagen' });
+  Object.assign(CONCEPT_BIOME, { atlanticBorn: 'gondwana', clamReefs: 'shelf5', polarNight: 'polar5', highSea: 'chalkSea' });
+  Object.assign(CHAIN_PIC, { asteroidCard: 'asteroid', darkWinter: 'dust', iridium: 'dust', chainBottom: 'noSugar', deccan: 'volcano', fernSpike: 'fernSpike',
+    siljan: 'asteroid', raftsCard: 'river', vatteljus: 'shell' });
+  Object.assign(FOSSIL_UNIT, { fossilKorsarod: 'osmundaPulchella', fossilFeather: 'archaeopteryx', fossilAnning: 'plesiosaurus', fossilMaiaEgg: 'maiasaura',
+    fossilTanis: 'sturgeon' });
   const TWINS = { twins: ['chlorophyll', 'haem', 'mol'], seedEgg: ['medullosa', 'hylonomus', 'unit'], starchCellulose: ['starch', 'cellulose', 'mol'] };
   const TRIPLETS = { threeSugars: ['starch', 'cellulose', 'trehalose'] };
   function picture(id, size) {
@@ -71,7 +85,7 @@ const AtlasUI = (() => {
       else if (c.atom || CONCEPT_ATOM[id]) Art.atomBall(c.atom || CONCEPT_ATOM[id], ctx, s / 2, s / 2, s * 0.32);
       else if (c.biome || CONCEPT_BIOME[id]) { const b = c.biome || CONCEPT_BIOME[id]; ctx.fillStyle = BIOMES[b].color; ctx.fillRect(s * 0.1, s * 0.1, s * 0.8, s * 0.8); ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 2; ctx.strokeRect(s * 0.1, s * 0.1, s * 0.8, s * 0.8); }
       else if (id === 'rainforestCollapse') collapse(ctx, s);
-      else if (id === 'fossilBed' || id === 'rhynie' || id === 'joggins' || id === 'ghostRanch') Art.object({ t: 'bed', dug: true }, ctx, s / 2, s / 2, s * 1.15);
+      else if (id === 'fossilBed' || id === 'rhynie' || id === 'joggins' || id === 'ghostRanch' || id === 'jehol') Art.object({ t: 'bed', dug: true }, ctx, s / 2, s / 2, s * 1.15);
       // session 11e: the catastrophe of chapter 2 shows a picture of its chain (ui/results.js)
       else if (CHAIN_PIC[id]) ResultsUI.chainArt[CHAIN_PIC[id]](ctx, s);
       else if (c.section === 'fossils') fossil(id, ctx, s);

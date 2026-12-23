@@ -85,6 +85,8 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // session 15c screens: c15-built, c15-settop, c15-settop3, c15-hall, c15-list, c15-list-gar, c15-list-troops, c15-incard-list,
 // c15-stock, c15-stock-sugar (the owner's notes 4, 7, 10, 20: settlement levels, the build's celebration, the stock
 // card's makers and users, the colonies list with its tabs and names)
+// session 14f screens: f14-welcome, f14-light, f14-goal, f14-goal-card, f14-goal-capital, f14-capital, f14-starve, f14-quest,
+// f14-quiz-wrong, f14-light-card, f14-tanis, f14-jehol, f14-sugar, f14-lived, f14-loss0 (chapter 5's learning, a loss with no biome)
 // session 11g2 screens: g2-air-home, g2-no-land, g2-threat, g2-threat-bottom, g2-survival (chapter 2's two late warnings)
 // the measures, in the page → a list of problems
 const MEASURE = `(() => {
@@ -1138,6 +1140,43 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await snap('f13-asm-salt');
       await ev(`(() => { Settings.set('science', 'basic'); UI.open('blueprint', { mol: 'vitaminD' }); Assembly.set('vitaminD', asmSolve('vitaminD')); UI.refresh(); return true; })()`);
       await snap('f13-asm-vitd');
+      // session 14f: chapter 5's learning — the welcome (the Light chip), the Light card, the goal line at its first step,
+      // the 🌑 card step and the capital's garrison, the hints of the capital and of hunger, the quest of the dark home, a
+      // question of chapter 5 (answered wrong), the atlas cards: plants need light, spring in Tanis, Jehol, the sugar in your
+      // bowl, who lived; a loss of chapter 1 with no biome (not "Almost!")
+      await ev(`(() => { UI.closeAll(); Play.toStart(); Settings.set('hints', true); Settings.set('science', 'basic'); Play.newGame('reptiles', 'medium', 5); return true; })()`);
+      await snap('f14-welcome', 900);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); UI.open('light'); return true; })()`);
+      await snap('f14-light');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); for (const h of Object.keys(HINTS)) G.hints[h] = true; G.lightSeen = false; Mentor.updateTut(); return Mentor.tutStep() && Mentor.tutStep().id; })()`);
+      await snap('f14-goal');
+      const f14step = (id) => `(() => { UI.closeAll(); UI.clearToasts(); G.tutDone = {}; for (const st of TUTORIAL_CH5) { if (st.id === '${id}') break; G.tutDone[st.id] = true; } Mentor.updateTut(); return Mentor.tutStep() && Mentor.tutStep().id; })()`;
+      await ev(f14step('card5'));
+      await snap('f14-goal-card');
+      await ev(f14step('capital5'));
+      await snap('f14-goal-capital');
+      await ev(`(() => { delete G.hints.capital5; Mentor.say('capital5', { have: 3, n: SETTLE_MIN }, () => {}); return true; })()`);
+      await snap('f14-capital', 700);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); delete G.hints.starve5; Mentor.say('starve5', {}, () => {}); return true; })()`);
+      await snap('f14-starve', 700);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); G.quest = { week: weekOf(G.day), kind: 'darkHome', target: null, name: null, n: SETTLE_MIN, have: 3, done: false, reward: { sugar: 8 } };
+        G.atlas.whoLived = 1; G.quiz = { week: weekOf(G.day), id: 'lived5', ans: null }; HUD.update(); UI.open('quest'); return true; })()`);
+      await snap('f14-quest');
+      await ev(`(() => { UI.open('quiz'); const i = quizChoices('lived5').findIndex((c) => !c.right); document.querySelector('#win [data-act=ans][data-i="' + i + '"]').click(); return true; })()`);
+      await snap('f14-quiz-wrong');
+      await ev(`(() => { UI.closeAll(); Settings.set('hints', false); Cheats.atlas(); UI.open('atlasCard', { id: 'lightNeeded' }); return true; })()`);
+      await snap('f14-light-card');
+      await ev(`(() => { UI.open('atlasCard', { id: 'fossilTanis' }); return true; })()`);
+      await snap('f14-tanis');
+      await ev(`(() => { UI.open('atlasCard', { id: 'jehol' }); return true; })()`);
+      await snap('f14-jehol');
+      await ev(`(() => { UI.open('atlasCard', { id: 'sugarsOfSugar' }); return true; })()`);
+      await snap('f14-sugar');
+      await ev(`(() => { UI.open('atlasCard', { id: 'whoLived' }); return true; })()`);
+      await snap('f14-lived');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); Play.toStart(); Play.newGame('sea', 'medium', 1); UI.closeAll(); UI.clearToasts(); G.colonies = G.colonies.filter((c) => c.capital);
+        capital().garrison = []; G.catDay = G.day; catastrophe(); Play.showEnd(); ResultsUI.skipCat(); UI.clearToasts(); UI.open('result'); return !!G.result; })()`);
+      await snap('f14-loss0', 900);
       await ev(`(() => { UI.closeAll(); Play.toStart(); Progress.put({ v: 1, chapters: {}, atlas: {} }); return true; })()`);
       // session 15c (the owner's notes 4, 7, 10, 20): a building just raised (its "★ Level 2!" line), a settlement's
       // garden at its top and its hall, chapter 3's settlement with the Town Hall's way, the colonies list's three tabs

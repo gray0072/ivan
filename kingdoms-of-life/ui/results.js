@@ -446,6 +446,8 @@ const ResultsUI = (() => {
     let html = '<h2>' + (R.passed ? starsPop(R.stars) + ' ' + tr('Chapter passed!') : tr('Chapter not passed')) + '</h2>';
     if (R.passed) html += '<p class="lead ok">' + tr('Your life reached {n} biome!|Your life reached {n} biomes!', { n: R.biomes.length }) + ' <span class="grey">' +
       tr('Life survived in {n} biome: {k} were needed.|Life survived in {n} biomes: {k} were needed.', { n: R.biomes.length, k: R.K }) + '</span></p>' + biomeRow(R);
+    // (session 14f: a loss with no biome at all is not "Almost!")
+    else if (!R.biomes.length) html += '<p class="lead">' + tr('Life held on in no biome: {k} were needed.', { k: R.K }) + '</p>';
     else html += '<p class="lead">' + (R.landShort ? (R.land ? tr('Almost! Life held on in {n} biomes, {m} of them on land: {l} on land were needed.', { n: R.biomes.length, m: R.land, l: R.needLand })
       : tr('Almost! Life held on in {n} biomes, but none of them is on land.', { n: R.biomes.length }))
       : tr('Almost! Life held on in {n} of {k} biomes.', { n: R.biomes.length, k: R.K })) + '</p>';

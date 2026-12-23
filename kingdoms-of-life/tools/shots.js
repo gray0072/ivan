@@ -87,6 +87,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   if (process.env.SHOTS_PART === 'f13') { await f13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'c15') { await c15({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 's15b') { await s15b({ phone, ev, ev0, sleep, log, tap, snap }); return; }
+  if (process.env.SHOTS_PART === 'f14') { await f14({ phone, ev, ev0, sleep, log, tap, snap }); return; }
 
   for (const lang of ['en', 'ru']) {
     await ev(`I18N.set('${lang}'); Play.toStart && G && Play.toStart(); Start.show(); true`);
@@ -1101,6 +1102,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   await a14({ phone, ev, ev0, sleep, log, tap, snap });
   await b14({ phone, ev, ev0, sleep, log, tap, snap });
   await d14({ phone, ev, ev0, sleep, log, tap, snap });
+  await f14({ phone, ev, ev0, sleep, log, tap, snap });
   await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
 };
 
@@ -2043,6 +2045,73 @@ async function c12({ phone, ev, ev0, sleep, log, tap, snap }) {
 // fight card (Bask); the quest "Drink at a waterhole" by a tap on the quest chip, a question of chapter 4 answered by a
 // tap; the atlas cards: the red desert, the three sugars, Ghost Ranch (its bottom); the salt crystal's header and
 // vitamin D's model. SHOTS_PART=f13 runs only this part.
+// session 14f (f14-*, EN RU SV, 873 × 393 and 740 × 360, by real taps): chapter 5's learning. A new game of the Reptiles in
+// chapter 5 with the hints on → the mentor's welcome of chapter 5 (its greeting: the mentor's line of chapter 5), its
+// button "Light" tapped (the Light card); the goal line at its first step (the Light chip), at the 🌑 card step (tapped:
+// the creature's atlas card with its 🌑 chip), at the settlers for the home side and at the capital's garrison of the
+// dark; the quest "Put 8 creatures that live in the dark into the capital's garrison" by a tap on the quest chip, a
+// question of chapter 5 answered by a tap; the atlas cards: plants need light (its bottom, "with an adult"), the
+// asteroid, spring in Tanis. SHOTS_PART=f14 runs only this part.
+async function f14({ phone, ev, ev0, sleep, log, tap, snap }) {
+  const tapAt = async (sel) => {
+    const r = await ev(`(() => { const e = document.querySelector('${sel}'); if (!e || e.closest('[hidden]') || !e.getClientRects().length) return null; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()`);
+    if (r) { await tap(r[0], r[1]); await sleep(400); return true; }
+    log('ERROR no ' + sel); return false;
+  };
+  const hintOn = (hid) => `[...document.querySelectorAll('.mentor')].some((e) => !!e.offsetParent && e.textContent.includes(tr(HINTS.${hid}.text).split('{')[0].slice(0, 14)))`;
+  const card = async (id, n, end) => {
+    await ev(`(() => { UI.closeAll(); UI.open('atlasCard', { id: '${id}' }); return true; })()`);
+    if (!(await ev0(`UI.name === 'atlasCard' && document.querySelector('#win').textContent.includes(tr(ATLAS_CARDS.${id}.fact).slice(0, 20))`))) log('ERROR no fact on the card ' + id);
+    if (end) await ev(`(() => { const e = [...document.querySelectorAll('#win h3')].pop(); if (e) e.scrollIntoView(); return !!e; })()`);
+    await snap(n);
+  };
+  const step = (id) => `(() => { UI.closeAll(); UI.clearToasts(); G.tutDone = {}; G.tutSkip = {}; for (const st of TUTORIAL_CH5) { if (st.id === '${id}') break; G.tutDone[st.id] = true; } Mentor.updateTut(); return Mentor.tutStep() && Mentor.tutStep().id; })()`;
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      await ev(`(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); G = null; Settings.set('hints', true); I18N.set('${lang}');
+        Play.newGame('reptiles', 'medium', 5); return true; })()`);
+      await sleep(1200);
+      if (!(await ev0(hintOn('welcome5')))) log('ERROR ' + t + ': no welcome hint of chapter 5');
+      await snap('f14-welcome-' + t);
+      await tapAt('#pop [data-act=go]');
+      await sleep(300);
+      if (!(await ev0(`UI.name === 'light' && G.lightSeen === true`))) log('ERROR ' + t + ': the welcome button did not open the Light card');
+      await snap('f14-light-' + t);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); for (const k of Object.keys(HINTS)) G.hints[k] = true; G.lightSeen = false; G.tutDone = {}; Mentor.updateTut(); return true; })()`);
+      await sleep(300);
+      if (!(await ev0(`Mentor.tutStep() && Mentor.tutStep().id === 'light5'`))) log('ERROR ' + t + ': the goal line of chapter 5 does not start at the Light chip');
+      await snap('f14-goal-' + t);
+      if ((await ev0(step('card5'))) !== 'card5') log('ERROR ' + t + ': no 🌑 card step');
+      await sleep(300);
+      await snap('f14-goal-card-' + t);
+      await tapAt('#tutBar');
+      await sleep(500);
+      if (!(await ev0(`UI.name === 'atlasCard' && !!document.querySelector('#win .darkChip') && G.darkSeen === true`))) log('ERROR ' + t + ': the 🌑 step did not open a creature card with its chip');
+      await snap('f14-goal-card-go-' + t);
+      await ev(step('home5'));
+      await sleep(300);
+      await snap('f14-goal-home-' + t);
+      await ev(step('capital5'));
+      await sleep(300);
+      if (!(await ev0(`Mentor.tutStep() && Mentor.tutStep().id === 'capital5'`))) log('ERROR ' + t + ': no step of the capital\'s garrison');
+      await snap('f14-goal-capital-' + t);
+      await ev(`(() => { UI.closeAll(); G.quest = { week: weekOf(G.day), kind: 'darkHome', target: null, name: null, n: SETTLE_MIN, have: 3, done: false, reward: { sugar: 8 } };
+        G.atlas.whoLived = 1; G.quiz = { week: weekOf(G.day), id: 'lived5', ans: null }; HUD.update(); return true; })()`);
+      await tapAt('#cQuest');
+      await snap('f14-quest-' + t);
+      await ev(`(() => { UI.open('quiz'); return true; })()`);
+      await sleep(300);
+      await snap('f14-quiz-ask-' + t);
+      await tapAt('#win [data-act=ans][data-i="0"]');
+      await snap('f14-quiz-' + t);
+      await card('lightNeeded', 'f14-card-light-' + t, true);
+      await card('asteroidCard', 'f14-card-asteroid-' + t);
+      await card('fossilTanis', 'f14-card-tanis-' + t);
+    }
+  }
+}
 async function f13({ phone, ev, ev0, sleep, log, tap, snap }) {
   const tapAt = async (sel) => {
     const r = await ev(`(() => { const e = document.querySelector('${sel}'); if (!e || e.closest('[hidden]') || !e.getClientRects().length) return null; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()`);

@@ -211,8 +211,8 @@ const CHAPTERS = {
   // until their sessions: `light` (the planet's Light at the start, %; a pulse's `light` by difficulty — read from
   // session 14c), `starve` (the wild food chain starves link by link after the impact, never the player's stacks:
   // 14c/14e), the shows `impact` and `dark` (14e; until then the plain front) and the chain's pictures asteroid, dust,
-  // noSugar, starve, burrow (14e; until then the plain picture). Not yet, as 13a did: the atlas cards of the
-  // catastrophe and its pulses (`card`: highSea, asteroid, darkWinter — session 14f), `unitCosts` and `hunterCount`
+  // noSugar, starve, burrow (14e; until then the plain picture). The atlas cards of the catastrophe and its pulses
+  // (`card`: highSea, asteroidCard, darkWinter — session 14f, data/atlas.js). Not yet, as 13a did: `unitCosts` and `hunterCount`
   // (14g, if the bot asks). The capital stands in the Delta, a meeting place, so both realms of the start army stand
   // there (no `harbour`). `cat.changes` names every biome where life can be at the end, also the Deep that does not
   // change (data-check's reach table takes the biomes that stay from its keys).
@@ -223,17 +223,17 @@ const CHAPTERS = {
     // every kingdom to reach at least three of them, the 13g lesson)
     homeSide: ['delta', 'conifer5', 'polar5', 'chalkSea', 'polarSea'],
     cat: {
-      name: 'Cretaceous extinction', icon: '🌑', deadPassable: true, capitalCounts: true,
+      name: 'Cretaceous extinction', icon: '🌑', deadPassable: true, capitalCounts: true, card: 'darkWinter',
       dead: { shelf5: { will: 'dies: the asteroid falls here', did: 'The asteroid fell here', short: 'crater' } },
       days: { easy: 64, medium: 50, hard: 50 },
       // the final state of every biome where life can be at the end (the 12a / 13a rule): 🌑 on every lit one
       changes: { delta: ['dark'], conifer5: ['land', 'dark'], polar5: ['land', 'cold', 'dark'], gondwana: ['land', 'drought', 'dark'],
         lowland: ['water', 'dark'], chalkSea: ['water', 'dark'], polarSea: ['water', 'cold', 'dark'], shelf5: null, deep5: ['water', 'depth'] },
       pulses: [
-        { name: 'The High Sea', icon: '🌊', days: { easy: 36, medium: 29, hard: 29 }, changes: { lowland: ['water'] }, wilds: true, drowns: true,
+        { name: 'The High Sea', icon: '🌊', days: { easy: 36, medium: 29, hard: 29 }, changes: { lowland: ['water'] }, wilds: true, drowns: true, card: 'highSea',
           banner: 'The sea rises. The bridge between the continents is gone.', show: 'rain', from: { x: 18, y: 14 } },
         { name: 'The asteroid', icon: '💥', days: { easy: 57, medium: 43, hard: 43 }, changes: { shelf5: null }, wilds: true,
-          light: { easy: 10, medium: 5, hard: 0 }, co2: 5, starve: [{ after: 1, links: [1, 2] }, { after: 3, links: [3, 4] }],
+          light: { easy: 10, medium: 5, hard: 0 }, co2: 5, starve: [{ after: 1, links: [1, 2] }, { after: 3, links: [3, 4] }], card: 'asteroidCard',
           banner: 'A rock from space hit the sea. Dust and smoke hide the sun.', show: 'impact', glow: true, from: { x: 6, y: 25 } },
         { name: 'The dark winter', icon: '🌑', days: { easy: 64, medium: 50, hard: 50 },
           changes: { delta: ['dark'], conifer5: ['land', 'dark'], polar5: ['land', 'cold', 'dark'], gondwana: ['land', 'drought', 'dark'],

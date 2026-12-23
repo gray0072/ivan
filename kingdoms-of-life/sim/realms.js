@@ -164,6 +164,9 @@ function realmWayOut(leader, r) {
   if (w) return { kind: 'build', key: 'nest' + w.tier, unit: w.u, realm };
   // the capital stands where both realms meet: a way home is a way to change the army
   if (!col) return { kind: 'tile', x: cap.x, y: cap.y, home: 'capital', id: cap.id };
+  // session 14f: a kingdom with no creature of that realm in this chapter (chapter 5's Reptiles never swim): the survival
+  // list, which shows where its creatures can live
+  if (!w) return { kind: 'survival', realm };
   return null;
 }
 // session 14d: the way to a drift raft for a land army whose target is land on the far side of the sea → a 'tile' way

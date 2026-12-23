@@ -130,6 +130,14 @@ const HINTS = {
     text: 'Tomorrow the asteroid falls! The Reef Shelf dies, and the sky goes dark.' },
   impactRisk5: { kind: 'pop', btn: 'Open the colony',
     text: 'Your colony in the {biome} will not live through the asteroid: it falls there. Settle somewhere else.' },
+  // session 14f: chapter 5's welcome (with the Light card), the first starving of the dark week and the home short of 🌑
+  // creatures in week 5 (spec/chapter5.md › 12.3; the warnings dark5, bridge5, pulseNear5 and impact*5 are 14e's above)
+  welcome5: { kind: 'pop', btn: 'Light',
+    text: 'The dinosaurs rule a warm world. All food starts with light: plants make sugar in the sun. Watch the Light chip.' },
+  starve5: { kind: 'pop', btn: 'Will survive',
+    text: 'The food chain falls from the bottom: no light, no plants, no plant eaters. The wild groups that starve leave their places free.' },
+  capital5: { kind: 'pop', btn: 'Show the way',
+    text: 'Your home has only {have} of {n} creatures that live in the dark. In the dark winter it dies without them: look for 🌑.' },
   // session 13f: chapter 4's welcome (with the calendar) and one hint at the first time of each new thing (spec/chapter4.md
   // › 12.3; ui/mentor.js, the Reptiles' battle line in ui/battle.js)
   welcome4: { kind: 'pop', btn: 'Calendar',
@@ -227,5 +235,25 @@ const TUTORIAL_CH4 = [
   { id: 'incubator', text: 'Build the Leader Incubator: one Leader for the sea, one for the land' },
   { id: 'leader2', text: 'Hatch the second Leader: one for the sea, one for the land' },
   { id: 'acid', text: 'Your settlers in the {biome} need {unit}: the water turns sour' },
+  { id: 'more3', text: 'Now settle {k} biomes that stay: {will} of {k}' }
+];
+
+// session 14f: chapter 5's goal line (spec/chapter5.md › 12.3): the Light chip, the Delta Mud's nitrogen, the chlorophyll
+// blueprint, the Gene Vault, the creature card's 🌑 (who lives in the dark), settlers that live in the dark for a biome
+// of the home side and their colony, the second Leader, 8 creatures that live in the dark in the capital's garrison (the
+// capital counts at the end) and the count of biomes. The bridge and the asteroid are 14e's warnings, not steps. The ids
+// shared with chapters 1–4 (genes, incubator, leader2, more3) are done the same way; home5 and settle5 are chapter 4's
+// home4 and settle4 for a biome of the home side, with creatures that live in every stage of it, the dark too.
+const TUTORIAL_CH5 = [
+  { id: 'light5', text: 'Tap the Light chip: plants need light' },
+  { id: 'mud5', text: 'Capture the Delta Mud: nitrogen for DNA' },
+  { id: 'chloro5', text: 'Pick up the chlorophyll blueprint: Sugar from light for your Leader' },
+  { id: 'genes', text: 'Build the Gene Vault' },
+  { id: 'card5', text: 'Who lives in the dark? See 🌑 on the card of {unit}' },
+  { id: 'home5', text: 'Get {n} settlers that live in the dark for the {biome}: {unit}' },
+  { id: 'settle5', text: 'Found a colony in the {biome}: it lives through the dark' },
+  { id: 'incubator', text: 'Build the Leader Incubator: two Leaders settle two biomes at once' },
+  { id: 'leader2', text: 'Hatch the second Leader: two Leaders settle two biomes at once' },
+  { id: 'capital5', text: 'Put {n} creatures that live in the dark into the capital\'s garrison: {have} of {n}' },
   { id: 'more3', text: 'Now settle {k} biomes that stay: {will} of {k}' }
 ];

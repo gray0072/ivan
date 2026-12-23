@@ -84,6 +84,8 @@ git branch -D worktree-agent-<id>
 - Python on Windows prints `₂` only with `PYTHONIOENCODING=utf-8`.
 - A shell `cd` into a worktree can stay for the next command: use absolute paths.
 - `both.py` must keep line ends (an older version glued two `<script>` lines into one).
+- `both.py` keeps both sides even when both changed the same base line (two sessions each appended a file to one list line): the result has the old and the new line and does not parse. The run order's first step (`syntax`) prints `FAIL: syntax <file>` for this; keep only the newer line. Look at such hunks in `.md` files by eye.
+- A check that exits with an error prints only Node's last lines; the run order now adds `FAIL: exit N`, so grep its output for `FAIL`, not only for `ok`.
 - An agent can stop "waiting on its own background work"; its real report comes later — wait for it, do not start a second copy.
 - A mechanic that never decides a win teaches nothing (the bot shows it: chapter 4's "thirsty" profile won like the careful one); give the next spec agent such lessons in its task file.
 - Look at the screenshots yourself after each merge: small things (a double title, a lowercase name, a wrong gender form) are cheapest to fix in the next task file.

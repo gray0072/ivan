@@ -41,6 +41,11 @@
 //      (the calendar, the Reeds, the Gene Vault, the Mud, the settlers: a Nest, its Evolution, the hire; a drink at a
 //      waterhole, the walk, the colony), to a town (its Town Hall) in a biome that stays before pulse 1 (the capital in the
 //      rift dies at the end); the stage hints of chapter 4 lead somewhere.
+//  12. (session 14f) chapter 5's goal line starts at the Light chip and on Easy leads each of the five kingdoms, step by step
+//      (the Light, the Delta Mud, the chlorophyll blueprint, the Gene Vault, the 🌑 on a creature card, the settlers that
+//      live in the dark: a Nest, its Evolution, the hire; the walk, the colony; the second Leader; the capital's garrison),
+//      to a capital with SETTLE_MIN creatures that live in the dark and one more biome that lives through the dark, both
+//      before the asteroid (the capital counts at the end); the stage hints of chapter 5 lead somewhere.
 // Prints each failure ("FAIL …"), the newcomer's days with --log, a count; exits 1 on a failure.
 //
 //   node kingdoms-of-life/tools/newbie-check.js [--log] [--seed N]
@@ -55,7 +60,7 @@ const DAYS = 14, REFUSAL_DAYS = 7, DEAD_DAYS = 2, GOAL_DAYS = 35, FIRST_ASM_TAPS
 
 // the ui files that make the texts and the windows' HTML, over stubs of the DOM and the drawing (no browser)
 const UI_FILES = ['core/settings.js', 'ui/text.js', 'ui/windows.js', 'ui/mentor.js', 'ui/troops.js', 'ui/cards.js', 'ui/colony.js', 'ui/water.js', 'ui/evolution.js', 'ui/creature.js',
-  'ui/blueprints.js', 'ui/assembly.js', 'ui/atlas.js', 'ui/fossils.js', 'ui/results.js', 'ui/battle.js'];
+  'ui/blueprints.js', 'ui/assembly.js', 'ui/atlas.js', 'ui/fossils.js', 'ui/results.js', 'ui/battle.js', 'ui/light.js'];
 function withUi() {
   const ctx = load();
   vm.runInContext(`
@@ -218,6 +223,8 @@ function newbie(opt) {
     // session 14e, chapter 5: the survival list, the threat map, the Light card and the colony are always there
     dark5: () => null, bridge5: () => null, pulseNear5: () => null, pulseRisk5: () => null, pulse1Sea5: () => null,
     impactWarn5: () => null, impactNear5: () => null, impactRisk5: () => null,
+    // session 14f, chapter 5: the Light card and the survival list are always there; the home's way is the goal line's own
+    welcome5: () => null, starve5: () => null, capital5: () => null,
     // session 13f, chapter 4: the calendar, the map and the town are always there
     welcome4: () => null, dryWeek: () => null, waterhole1: () => null, town4: () => null,
     // session 12f, chapter 3: the air card, a colony, the Leader card and the map are always there
@@ -374,7 +381,20 @@ function newbie(opt) {
     // session 13f: chapter 4 — the calendar opened (its button); the settlers swapped at home and the colony founded, as
     // chapter 2's land colony, in the realm of the plan
     if (t.step === 'calendar') { UI.open('monsoon'); if (G.calSeen) say('opened the calendar'); return !!G.calSeen; }
-    if (t.step === 'settle4' || t.step === 'drink') {
+    // session 14f: chapter 5 — the Light card and a creature card with 🌑 looked at (their buttons); the capital's
+    // creatures of the dark given to the garrison at home; the settlers and the colony as chapter 4's
+    if (t.step === 'light5') { G.lightSeen = true; say('opened the Light card'); return true; }
+    if (t.step === 'card5') { G.darkSeen = true; say('looked at ' + t.text); return true; }
+    if (t.step === 'capital5' && l.x === col.x && l.y === col.y) {
+      const dark = (s) => s.n > 0 && canLive(s, ['dark']);
+      let moved = false;
+      for (let i = l.army.length - 1; i >= 0; i--) if (dark(l.army[i]) && (l.army.length > 1 || G.leaders.length > 1) && transfer(col, l, 'toGarrison', i).ok) moved = true;
+      const i0 = l.army.findIndex((s) => s.n > 1 && dark(s));
+      if (!moved && i0 >= 0 && moveTroops(col, l, { side: 'army', i: i0 }, { side: 'garrison', j: null }, l.army[i0].n - 1).ok) moved = true;
+      if (moved) say('the creatures of the dark stay home: ' + darkCount(col.garrison));
+      if (moved) return true;
+    }
+    if (t.step === 'settle4' || t.step === 'drink' || t.step === 'settle5' || t.step === 'home5') {
       const p = Mentor.homePlan();
       if (!p) return false;
       const walker = Mentor.walker4(p);
@@ -385,7 +405,7 @@ function newbie(opt) {
         if (moved) say('the settlers join the Leader: ' + l.army.map((s) => s.n + ' ' + s.u).join(', '));
         return moved;
       }
-      if (t.step === 'settle4' && l.x === p.site.x && l.y === p.site.y && !colonyAt(l.x, l.y)) {
+      if ((t.step === 'settle4' || t.step === 'settle5') && l.x === p.site.x && l.y === p.site.y && !colonyAt(l.x, l.y)) {
         const live = l.army.map((s, i) => i).filter((i) => p.fit(l.army[i])), big = live.slice().sort((a, b) => l.army[b].n - l.army[a].n)[0];
         const r = settle(l, live.map((i) => (i === big ? { i, n: l.army[i].n - 1 } : i)));
         if (r.ok) say('founded the colony at ' + p.site.id); else say('settle refused: ' + why(r));
@@ -425,6 +445,8 @@ function newbie(opt) {
   // (session 12f: chapter 3's goal line starts at the Peat next to the capital)
   else if (CH === 3) ok(t0 && t0.step === 'peat', K + ': chapter 3\'s goal line asks first for the Peat (' + (t0 && t0.step) + ')');
   // (session 13f: chapter 4's goal line starts at the calendar of the monsoon)
+  // (session 14f: chapter 5's goal line starts at the Light chip)
+  else if (CH === 5) ok(t0 && t0.step === 'light5', K + ': chapter 5\'s goal line asks first for the Light chip (' + (t0 && t0.step) + ')');
   else if (CH === 4) ok(t0 && t0.step === 'calendar', K + ': chapter 4\'s goal line asks first for the calendar (' + (t0 && t0.step) + ')');
   else if (CH === 1) ok(t0 && t0.step === 'glucose', K + ': the tutorial starts with glucose');
   ok(UI.views.blueprint && UI.views.book, K + ': the tutorial\'s windows exist');
@@ -553,6 +575,27 @@ function newbie(opt) {
     if (tc) ok(!t || ['incubator', 'leader2', 'acid', 'more3'].includes(t.step), K + ': after the town the goal line goes on to the second Leader and the count of biomes (' + (t && t.step) + ')');
     out.goal = (tc ? 'town in the ' + biomeAt(tc.x, tc.y) + ' on day ' + G.day : 'no town on day ' + G.day) + ' (pulse 1 on day ' + p1 + '), steps ' + stepsSeen.join(' ') + ', then "' + (t && t.text) + '"';
   }
+  // session 14f: on Easy chapter 5's goal line leads the newcomer to a capital with SETTLE_MIN creatures that live in the
+  // dark and one more biome that lives through the dark, before the asteroid
+  if (opt.difficulty === 'easy' && CH === 5) {
+    const imp = catPulses()[1].days[G.difficulty], done5 = () => Mentor.capitalDark() && !!Mentor.homeCol5();
+    for (let day = G.day; day < imp && !G.result && !done5(); day++) {
+      hintsNow();
+      for (let k = 0; k < 10; k++) {
+        const t = tutorialLine();
+        if (!t || t.dom === '#endDay') break;
+        if (k === 0) say('dark goal ' + t.step + ' "' + t.text + '" [' + G.leaders.map((x) => x.id + '@' + x.x + ',' + x.y + ' ' + x.army.map((s) => s.n + ' ' + s.u).join('+')).join('; ') + '] home ' + darkCount(col.garrison));
+        let done = hands(t);
+        if (!done && t.tile && L().mp >= 1) { const w = walkTo(t.tile.x, t.tile.y); done = w === 'there' || w === 'tired'; }
+        if (!done) break;
+      }
+      endDay();
+    }
+    const hc = Mentor.homeCol5(), t = Mentor.tutTarget();
+    ok(done5() && G.day < imp, K + ': the goal line led to a capital with ' + SETTLE_MIN + ' creatures of the dark (' + darkCount(col.garrison) + ') and one more biome (' + (hc ? biomeAt(hc.x, hc.y) : 'none') + ') before the asteroid (day ' + imp + '): day ' + G.day + ' (steps seen: ' + stepsSeen.join(' ') + '; now "' + (t && t.text) + '")');
+    if (done5()) ok(!t || ['incubator', 'leader2', 'capital5', 'more3'].includes(t.step), K + ': after the home and the colony the goal line goes on to the count of biomes (' + (t && t.step) + ')');
+    out.goal = 'capital ' + darkCount(col.garrison) + ' of the dark, colony ' + (hc ? 'in the ' + biomeAt(hc.x, hc.y) : 'none') + ' on day ' + G.day + ' (the asteroid on day ' + imp + '), steps ' + stepsSeen.join(' ') + ', then "' + (t && t.text) + '"';
+  }
   if (CH === 2) out.goal = 'realm refusals met ' + (out.realm || 0) + ', ways out ' + JSON.stringify(out.realmSeen || {}) + ', Leaders ' + G.leaders.length + land2;
   out.summary = K + ': day ' + G.day + ', built ' + Object.keys(col.b).filter((k) => col.b[k]).join(' ') + ', blueprints ' + G.bp.assembled.join(' ') +
     ', sources ' + G.objects.filter((o) => o.t === 'source' && o.owner === 'player').length + ', army ' + armyCount(L().army) + ', most days with nothing to do ' + deadMax + ', hints ' + [...hintsSeen].join(' ');
@@ -571,6 +614,8 @@ for (const kingdom of ['arthropods', 'sea', 'micro']) RUNS.push({ chapter: 3, di
 for (const difficulty of ['medium', 'easy', 'hard']) RUNS.push({ chapter: 4, difficulty, kingdom: 'reptiles' });
 // session 13f: chapter 4's goal line on Easy for the other four kingdoms too
 for (const kingdom of ['flora', 'micro', 'arthropods', 'sea']) RUNS.push({ chapter: 4, difficulty: 'easy', kingdom });
+// session 14f: chapter 5's goal line on Easy for the five kingdoms
+for (const kingdom of ['reptiles', 'flora', 'micro', 'arthropods', 'sea']) RUNS.push({ chapter: 5, difficulty: 'easy', kingdom });
 // --only 2:arthropods:easy runs one of them (a debug aid)
 const ONLY = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : null;
 for (const { chapter, difficulty, kingdom } of RUNS) {

@@ -55,7 +55,7 @@ const Mentor = (() => {
     const H = HINTS[hid];
     let shownAt = 0;
     pending.add(hid);
-    const greet = hid === 'welcome' || hid === 'welcome2' || hid === 'welcome3' || hid === 'welcome4' ? '<p>' + esc(tr(line('greeting'))) + '</p>' : '';
+    const greet = hid === 'welcome' || hid === 'welcome2' || hid === 'welcome3' || hid === 'welcome4' || hid === 'welcome5' ? '<p>' + esc(tr(line('greeting'))) + '</p>' : '';
     UI.queue({
       id: 'hint:' + hid,
       html: bubble(greet + '<p>' + text(hid, extra) + '</p>'),
@@ -145,6 +145,13 @@ const Mentor = (() => {
     // asteroid (the Light falls; the Reef Shelf dies where it falls)
     if (G.chapter === 5) {
       const p5 = nextPulse();
+      // session 14f: the welcome (all food starts with light) with the Light card; in week 5 a home short of creatures that
+      // live in the dark (the capital counts at the end), with the way to them
+      if (G.day === 1) say('welcome5', {}, () => UI.open('light'));
+      const have5 = darkCount(cap.garrison);
+      if (weekOf(G.day) >= 5 && left > CAT_WARN_DAYS[0] && have5 < SETTLE_MIN && !colonyFate(cap, catPulses().length).survives) {
+        say('capital5', { have: have5, n: SETTLE_MIN }, () => { const t = target(TUTORIAL_CH5.find((x) => x.id === 'capital5')); if (t && t.go) t.go(); else UI.open('survival'); });
+      }
       if (G.day >= 3 && left > CAT_WARN_DAYS[0] && darkChapter()) say('dark5', {}, () => UI.open('survival'));
       if (p5 && !p5.last) {
         const k5 = p5.i + 1, bad = p5.left > 0 && p5.left <= CAT_WARN_DAYS[0] ? pulseLoss(k5).find((e) => !e.capital && e.lost) : null, col = bad && colonyById(bad.colony);
@@ -369,6 +376,12 @@ const Mentor = (() => {
     return G.colonies.filter((c) => !c.capital && !c.dead && (condAfter(biomeAt(c.x, c.y)) || []).includes('acid') && !colonyFate(c, last).survives);
   }
   const townCol = () => G.colonies.find((c) => !c.capital && !c.dead && c.b.townHall) || null;
+  // ── session 14f: chapter 5's goal line (data/hints.js TUTORIAL_CH5) ──
+  // the first colony (not the capital) that lives through the dark winter; the capital's garrison that does (the capital
+  // counts at the end: SETTLE_MIN creatures that live in 🌑); a creature of the kingdom's line that lives in the dark
+  const homeCol5 = () => G.colonies.find((c) => !c.capital && !c.dead && colonyFate(c, catPulses().length).survives) || null;
+  const capitalDark = () => colonyFate(capital(), catPulses().length).survives;
+  const darkUnit5 = () => { const p = homePlan(); if (p) return p.u; const L = (KINGDOMS[G.kingdom].lines[5] || []).flat(); return L.find((u) => UNITS[u].tol.includes('dark')) || L[0]; };
   // ── session 13f: chapter 4's goal line (data/hints.js TUTORIAL_CH4) ──
   // a biome that stays (not covered at the end: the rift's lava), the first colony in one, and its town
   const stays = (o) => condAfter(biomeAt(o.x, o.y)) !== null;
@@ -388,6 +401,10 @@ const Mentor = (() => {
       if (site.t !== 'site' || colonyAt(site.x, site.y) || !stays(site)) continue;
       const b = biomeAt(site.x, site.y), cond = condAll(b);
       if (skip && skip.includes(b)) continue;
+      // (session 14f, chapter 5: a biome of the home side — reached without the raft after the High Sea — that is not the
+      // capital's own: the capital counts for its biome already)
+      const side = chapterData().homeSide;
+      if (side && (!side.includes(b) || b === biomeAt(cap.x, cap.y))) continue;
       const w = wayToLive(cond);
       if (!w) continue;
       // (session 13h: a site in another wild group's zone — two battles to found it — after the others of its tier)
@@ -510,18 +527,27 @@ const Mentor = (() => {
     drink: () => (G.stats.drinks || 0) > 0 || !!homeCol4() || !homePlan() || homePlan().realm === 'water' ||
       (!!selLeader() && selLeader().army.every((s) => s.n <= 0 || canLive(s, ['drought']))),
     settle4: () => !!homeCol4() || !homePlan(),
-    town4: () => !!homeTown4() || !homeCol4()
+    town4: () => !!homeTown4() || !homeCol4(),
+    // session 14f: chapter 5 (each step before the colony that lives through the dark is done once it stands)
+    light5: () => !!G.lightSeen || !!homeCol5(),
+    mud5: () => !objectById('srcMud') || objectById('srcMud').owner === 'player' || !!homeCol5(),
+    // (not asked of armies that cannot breathe on its tile: the blueprint lies in the Conifer Forest, on land)
+    chloro5: () => { const bp = objectById('bpChloro'); return G.bp.known.includes('chlorophyll') || !bp || !!homeCol5() || G.leaders.every((x) => notBreathing(x.army, bp.x, bp.y).length > 0); },
+    card5: () => !!G.darkSeen || !!homeCol5(),
+    home5: () => { if (homeCol5()) return true; const p = homePlan(); return !p || p.army + p.garrison >= SETTLE_MIN + 1; },
+    settle5: () => !!homeCol5() || !homePlan(),
+    capital5: () => capitalDark()
   };
   function tutStep() {
-    if (!G || !on() || G.result || G.battle || G.after || G.chapter > 4) return null;
+    if (!G || !on() || G.result || G.battle || G.after || G.chapter > 5) return null;
     const skip = G.tutSkip || {}, done = G.tutDone || (G.tutDone = {});
     // a step once done stays done (a source a hunter took back does not bring the line back to it); once a settlement
     // stands only the count of biomes is left
-    const list = G.chapter === 4 ? TUTORIAL_CH4 : G.chapter === 3 ? TUTORIAL_CH3 : G.chapter === 2 ? TUTORIAL_CH2 : settled() ? TUTORIAL.filter((st) => st.id === 'more') : TUTORIAL;
+    const list = G.chapter === 5 ? TUTORIAL_CH5 : G.chapter === 4 ? TUTORIAL_CH4 : G.chapter === 3 ? TUTORIAL_CH3 : G.chapter === 2 ? TUTORIAL_CH2 : settled() ? TUTORIAL.filter((st) => st.id === 'more') : TUTORIAL;
     for (const st of list) {
       if (skip[st.id] || done[st.id]) continue;
       // (the count of biomes and the Cold Sea's acid are checked anew: a later colony may need it)
-      if (DONE[st.id]()) { if (!['more', 'more2', 'more3', 'acid', 'dryHome'].includes(st.id)) done[st.id] = true; continue; }
+      if (DONE[st.id]()) { if (!['more', 'more2', 'more3', 'acid', 'dryHome', 'capital5'].includes(st.id)) done[st.id] = true; continue; }
       return st;
     }
     return null;
@@ -548,7 +574,7 @@ const Mentor = (() => {
       const to = guardOf(obj) || obj;
       // (session 13f: chapter 4 — no way on the seen map in the army's realm: the Leader walks to the way point that
       // leads there, or beats the guard whose zone closes it; never "take other creatures" while that way exists)
-      if (G.chapter === 4 && !findPath(l, to.x, to.y)) {
+      if (G.chapter >= 4 && !findPath(l, to.x, to.y)) {
         const wp = wayPoint(l, to.x, to.y);
         // (a guard the Leader stands next to already: its card, where the battle is chosen)
         // (session 13h: a guard the seen map has no way to yet — the playtest's Sea Dwellers were sent 8 days to a guard
@@ -585,6 +611,8 @@ const Mentor = (() => {
     const landOnly = G.chapter === 4 && (KINGDOMS[G.kingdom].lines[4] || []).slice(0, 3).every((t) => canLive({ u: t[0] }, ['land']));
     if (landOnly && (st.id === 'incubator' || st.id === 'leader2')) st = Object.assign({}, st, { text: st.id === 'incubator' ? 'Build the Leader Incubator: two Leaders settle two biomes at once' : 'Hatch the second Leader: two Leaders settle two biomes at once' });
     if (st.id === 'incubator') return build('incubator');
+    // session 14f: chapter 5's line
+    if (G.chapter === 5) { const t5 = target5(st, l, cap, walk, asm, town, build); if (t5) return t5; }
     // session 13f: chapter 4's line
     if (G.chapter === 4) { const t4 = target4(st, l, cap, walk, asm, town, build); if (t4) return t4; }
     // session 12f: chapter 3's line
@@ -727,6 +755,29 @@ const Mentor = (() => {
     if (st.id === 'more3') { const sc = survivalCount(); return { text: tr(st.text, { k: sc.needed, will: sc.will }), go: () => UI.open('survival') }; }
     return null;
   }
+  // session 14f: where a step of chapter 5's line points (genes, incubator, leader2 as before; home5 and settle5 are chapter
+  // 4's home4 and settle4 with the home side's plan; more3 as chapter 4's: the next biome planned the same way)
+  function target5(st, l, cap, walk, asm, town, build) {
+    if (st.id === 'light5') return { text: tr(st.text), dom: '#cLight', go: () => UI.open('light') };
+    if (st.id === 'mud5') return walk(objectById('srcMud'));
+    if (st.id === 'chloro5') return walk(objectById('bpChloro'));
+    if (st.id === 'card5') {
+      const u = darkUnit5();
+      return { text: tr(st.text, { unit: Txt.unit(u) }), go: () => { G.darkSeen = true; Save.save(); UI.open('atlasCard', { id: 'u:' + u }); updateTut(); } };
+    }
+    if (st.id === 'home5') return target4({ id: 'home4', text: st.text }, l, cap, walk, asm, town, build);
+    if (st.id === 'settle5') return target4({ id: 'settle4', text: st.text }, l, cap, walk, asm, town, build);
+    if (st.id === 'capital5') {
+      const have = darkCount(cap.garrison), text = tr(st.text, { n: SETTLE_MIN, have }), dark = (x) => x.n > 0 && canLive(x, ['dark']);
+      // the Leader at home with creatures of the dark gives them (a Leader whose whole army lives in the dark keeps one)
+      const give = countOf(l.army, dark) - (l.army.every((x) => x.n <= 0 || dark(x)) ? 1 : 0);
+      if (l.x === cap.x && l.y === cap.y && give > 0) return town(text, () => UI.open('colony', { col: cap }));
+      const w = dryWay(['dark']);
+      return w ? nestWay(w, text, 'garrison', SETTLE_MIN - have) : { text, go: () => UI.open('survival') };
+    }
+    if (st.id === 'more3') return target4(st, l, cap, walk, asm, town, build);
+    return null;
+  }
   // session 13f: where a step of chapter 4's line points (genes, incubator, leader2, acid and more3 as chapter 3's;
   // `settle4` is chapter 2's land step for the realm of the plan: the settlers swapped at home, the guard, the site)
   function target4(st, l, cap, walk, asm, town, build, plan) {
@@ -845,6 +896,9 @@ const Mentor = (() => {
   // session 13f: chapter 4's town, and the calendar seen (the goal line's first step)
   GameEvents.on('built', ({ colony, key }) => { if (G && G.chapter === 4 && colony && key === 'townHall') say('town4', {}, () => UI.open('colony', { col: colony })); });
   GameEvents.on('uiOpen', ({ name }) => { if (G && name === 'monsoon') G.calSeen = true; });
+  // session 14f: chapter 5 — the Light card seen (the goal line's first step); the first starving of the dark week
+  GameEvents.on('uiOpen', ({ name }) => { if (G && name === 'light') G.lightSeen = true; });
+  GameEvents.on('starve', () => { if (G && G.chapter === 5) say('starve5', {}, () => UI.open('survival')); });
   GameEvents.on('fireWarn', (w) => { if (G && G.chapter === 3 && w) say('fireWeek3', {}, () => { UI.closeAll(); Camera.centerOn(w.x, w.y, true); Render.dirty(); }); });
   const flyer = ({ unit }) => { if (G && G.chapter === 3 && UNITS[unit] && (UNITS[unit].traits || []).includes('fly')) say('firstFlyer', { unit: Txt.unit(unit) }, () => UI.open('leader', { l: selLeader() })); };
   for (const ev of ['hired', 'evolved', 'joined', 'dwellingHired']) GameEvents.on(ev, flyer);
@@ -861,5 +915,5 @@ const Mentor = (() => {
 
   return { id, pick, faces, face, say, inline, catLine, check, shortage, bubble, updateTut, init, tutStep, tutTarget, skip, line, landWalker,
     plan: () => (G && G.chapter === 2 ? landPlan() : settlers()), landPlan: () => landPlan(), landCol: () => landCol(), homeAir: () => homeAir(), airGo, landGo, landLate, homeGo,
-    homeDry: () => homeDry(), dryWay, homePlan: () => homePlan(), walker4, homeCol4: () => homeCol4(), homeTown4: () => homeTown4(), townCol: () => townCol(), get on() { return on(); } };
+    homeDry: () => homeDry(), dryWay, homePlan: () => homePlan(), walker4, homeCol4: () => homeCol4(), homeTown4: () => homeTown4(), townCol: () => townCol(), homeCol5: () => homeCol5(), capitalDark: () => capitalDark(), get on() { return on(); } };
 })();

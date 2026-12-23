@@ -65,7 +65,8 @@ GameEvents.on('hired', ({ unit }) => atlasMeet(unit));
 GameEvents.on('joined', ({ unit }) => atlasMeet(unit));
 GameEvents.on('dwellingHired', ({ unit }) => atlasMeet(unit));
 GameEvents.on('carcass', () => atlasOpen('foodFall'));
-GameEvents.on('dwellingTaken', ({ obj }) => atlasOpen((DWELLING_KINDS[obj.unit] || {}).card || 'jellyfishLife'));
+// (session 14f: chapter 5's dwellings open their cards by DWELLING_CARDS_5, below — data/objects.js is 14d's)
+GameEvents.on('dwellingTaken', ({ obj }) => atlasOpen((DWELLING_KINDS[obj.unit] || {}).card || DWELLING_CARDS_5[obj.unit] || 'jellyfishLife'));
 GameEvents.on('trained', () => atlasOpen('tides'));
 // session 10d: the first piece of the fossil map (the fossil bed's card opens when it is dug: sim/fossils.js)
 GameEvents.on('fossilPiece', () => atlasOpen('fossilHunt'));
@@ -266,3 +267,73 @@ GameEvents.on('dayEnd', () => {
 });
 // the end of chapter 4: the sour lakes, the crocodile side, the dinosaurs in the cold
 GameEvents.on('chapterEnd', () => { if (ch4()) for (const id of ['endTriassic', 'sourLakes', 'crocsRuled', 'coldNorthDinos']) atlasOpen(id); });
+
+// ── session 14f: the cards of chapter 5 "Age of Dinosaurs" (data/atlas.js, spec/chapter5.md › 12.2), each at its first
+// meeting; only in chapter 5 ──
+const CH5_MEET = {
+  brachiosaurus: ['sauropods'], argentinosaurus: ['sauropods'], oryctodromeus: ['diggingDino'], archaeopteryx: ['feathersFirst'], velociraptor: ['feathersFirst'],
+  asteriornis: ['birdsDinos'], confuciusornis: ['birdsDinos'], hesperornis: ['birdsDinos'], tylosaurus: ['skaneSea', 'darkSeaLizards'], mosasaurus: ['darkSeaLizards'],
+  leptoceratops: ['swedenDinos'], osmundaPulchella: ['fernChromosomes'], plesiosaurus: ['maryAnning'], elasmosaurus: ['wrongEnd'],
+  dactylioceras: ['nautilusCard'], eutrephoceras: ['nautilusCard'], hoploscaphites: ['nautilusCard'], archaefructus: ['firstFlowers'], archaeanthus: ['firstFlowers'],
+  magnolia: ['firstFlowers', 'pollinators'], stinglessBee: ['pollinators'], kalligramma: ['fakeButterfly'], wollemia: ['livingFossils'], metasequoia: ['livingFossils'],
+  sequoia: ['livingFossils'], antColony: ['coloniesCard'], termiteMound: ['coloniesCard'], dinoflagellate: ['mareld'], diatom: ['glassHouses'], mould: ['fungiDead'],
+  maiasaura: ['goodMothers'], greatTyrannosaurus: ['theKing'], mesodma: ['mammalsNight'], repenomamus: ['mammalsNight'], coccolithBloom: ['cretaChalk']
+};
+// the dwellings of chapter 5 (data/maps/ch5.js): the card each opens when it is taken
+const DWELLING_CARDS_5 = { hoploscaphites: 'nautilusCard', kalligramma: 'fakeButterfly', dinoflagellate: 'mareld', maiasaura: 'goodMothers', archaeanthus: 'firstFlowers' };
+const ch5 = () => G && G.chapter === 5;
+function atlasMeet5(u) { if (ch5() && UNITS[u]) for (const id of CH5_MEET[u] || []) atlasOpen(id); }
+GameEvents.on('battleStart', ({ battle }) => {
+  if (!ch5()) return;
+  for (const s of battle.stacks) atlasMeet5(s.u);
+  // the first battle after the Light card: a tenth of the energy at each link
+  if (G.atlas.lightNeeded) atlasOpen('energyTenth');
+});
+for (const ev of ['hired', 'joined', 'dwellingHired', 'evolved']) GameEvents.on(ev, ({ unit }) => atlasMeet5(unit));
+GameEvents.on('assembled', ({ mol }) => {
+  if (!ch5()) return;
+  const card = { melanin: 'dinoColours', sucrose: 'sugarsOfSugar', collagen: 'oldProtein' }[mol];
+  if (card) atlasOpen(card);
+  if (mol === 'sucrose') atlasOpen('pollinators');
+});
+GameEvents.on('captured', ({ obj }) => {
+  if (!ch5() || !obj) return;
+  if (obj.kind === 'chalkOoze') atlasOpen('cretaChalk');
+  if (obj.kind === 'rudistReef') { atlasOpen('vatteljus'); atlasOpen('clamReefs'); }
+});
+GameEvents.on('visited', ({ obj }) => {
+  if (!ch5() || !obj) return;
+  if (obj.t === 'raft') atlasOpen('raftsCard');
+  if (obj.t === 'crater') { atlasOpen('siljan'); atlasOpen('iridium'); }
+  if (obj.card === 'fossilKorsarod') atlasOpen('fernChromosomes');
+  if (obj.card === 'fossilFeather') atlasOpen('feathersFirst');
+  if (obj.card === 'fossilAnning') atlasOpen('maryAnning');
+  if (obj.card === 'fossilMaiaEgg') atlasOpen('goodMothers');
+});
+GameEvents.on('moved', ({ leader }) => {
+  if (!ch5() || !leader) return;
+  const b = biomeAt(leader.x, leader.y);
+  if (b === 'chalkSea') atlasOpen('cretaChalk');
+  if (b === 'polar5') atlasOpen('polarNight');
+  if (b === 'shelf5') atlasOpen('clamReefs');
+  if (b === 'lowland' || b === 'gondwana') atlasOpen('atlanticBorn');
+});
+// the Light card, first open: plants need light
+GameEvents.on('uiOpen', ({ name }) => { if (ch5() && name === 'light') atlasOpen('lightNeeded'); });
+// the pulses: the High Sea (the rafts with it), the asteroid (the iridium, the volcanoes of India); the first starving
+GameEvents.on('pulse', (rec) => {
+  if (!ch5() || !rec) return;
+  if (rec.k === 1) atlasOpen('raftsCard');
+  if (rec.k === 2) { atlasOpen('iridium'); atlasOpen('deccan'); }
+});
+GameEvents.on('starve', () => { if (ch5()) atlasOpen('chainBottom'); });
+// the days: why "Jurassic" after the first day, plants need light on day 2, the Atlantic once the bridge is seen
+GameEvents.on('dayEnd', () => {
+  if (!ch5() || G.result) return;
+  atlasOpen('jurassicName');
+  if (G.day >= 2) atlasOpen('lightNeeded');
+  const low = objectById('siteLow');
+  if (low && isSeen(low.x, low.y)) atlasOpen('atlanticBorn');
+});
+// the end of chapter 5: who lived through the dark, the fern spike, the small mammals after it, the volcanoes of India
+GameEvents.on('chapterEnd', () => { if (ch5()) for (const id of ['darkWinter', 'whoLived', 'chainBottom', 'fernSpike', 'smallHidden', 'deccan']) atlasOpen(id); });

@@ -18,7 +18,10 @@ const MENTORS = {
         catLine: 'Fossils show it: after the Great Dying the seas were almost empty, and it took millions of years to fill them again.' },
       // session 13f: chapter 4 (spec/chapter4.md › 12.3: Ghost Ranch, Lystrosaurus in Antarctica, the ichthyosaurs, Skåne)
       4: { greeting: 'Welcome back! The same Lystrosaurus lived in Africa and in Antarctica: the land is one. Look out for the first dinosaurs.',
-        catLine: 'Fossils show it: after the end of the Triassic the crocodiles\' cousins were gone, and the dinosaurs took the land.' } } },
+        catLine: 'Fossils show it: after the end of the Triassic the crocodiles\' cousins were gone, and the dinosaurs took the land.' },
+      // session 14f: chapter 5 (spec/chapter5.md › 12.3: the dinosaurs, Mary Anning, Jehol, Skåne's mosasaur and Sweden's dinosaurs)
+      5: { greeting: 'Welcome back! Dinosaurs everywhere, and the first birds among them. Even Skåne had a warm sea with mosasaurs.',
+        catLine: 'Fossils show it: only small dinosaurs lived on, the birds. Beside them small mammals, crocodiles and turtles got through.' } } },
   otto: { name: 'Professor Otto Oxy', science: 'chemist', color: '#e53935',
     look: { skin: '#f6d2b5', hair: '#cfd8dc', style: 'bald', glasses: true, coat: '#ffffff', sign: 'flask' },
     greeting: 'Hello! I am Professor Otto Oxy. I study atoms and how they join into molecules.',
@@ -30,7 +33,10 @@ const MENTORS = {
         catLine: 'Carbon dioxide makes water sour, and sour water dissolves limestone shells. That is what the volcanoes did to the sea.' },
       // session 13f: chapter 4 (thin air, the sun, basking and vitamin D)
       4: { greeting: 'Welcome back! The air has less oxygen now, and the sun is hot. Reptiles warm up in it, and sunlight makes vitamin D in skin.',
-        catLine: 'The volcanoes sent carbon dioxide and sulfur gas into the air. Sulfur gas and rain make acid rain.' } } },
+        catLine: 'The volcanoes sent carbon dioxide and sulfur gas into the air. Sulfur gas and rain make acid rain.' },
+      // session 14f: chapter 5 (light, photosynthesis, the food chain's energy, the dark)
+      5: { greeting: 'Welcome back! All food starts with light: plants join carbon dioxide and water into sugar. Watch the Light chip.',
+        catLine: 'Dust and soot stopped the light. With no photosynthesis no new sugar was made, and the food chain fell from the bottom.' } } },
   mira: { name: 'Dr. Mira Micro', science: 'microbiologist', color: '#7e57c2',
     look: { skin: '#c98e62', hair: '#1f1a24', style: 'long', glasses: true, coat: '#e3f2fd', sign: 'cell' },
     greeting: 'Hi! I am Dr. Mira Micro. I study cells and bacteria, the smallest living things.',
@@ -42,7 +48,10 @@ const MENTORS = {
         catLine: 'Microbes lived through the Great Dying. Their mats covered the empty sea floor again, as in the oldest times.' },
       // session 13f: chapter 4 (the desert crust, trehalose and tardigrades, coccolithophores, root fungi)
       4: { greeting: 'Welcome back! In the desert, bacteria glue the sand into a crust, and tiny animals dry up and wait for rain.',
-        catLine: 'Tiny algae with chalk plates lived through the acid sea. Fungi on the roots kept the plants alive on land.' } } },
+        catLine: 'Tiny algae with chalk plates lived through the acid sea. Fungi on the roots kept the plants alive on land.' },
+      // session 14f: chapter 5 (chalk, diatoms, mareld, the fungal spike, the fern spike)
+      5: { greeting: 'Welcome back! The warm seas are white with chalk made by tiny algae. On a summer night the sea glows: mareld.',
+        catLine: 'In the dark, decomposers ate the dead and spores waited. Fungi grew first, then ferns covered the land.' } } },
   leo: { name: 'Dr. Leo Lava', science: 'geologist', color: '#ff7043',
     look: { skin: '#8d5a3b', hair: '#2b2b2b', style: 'short', glasses: false, coat: '#ffe0b2', sign: 'volcano' },
     greeting: 'Hello! I am Dr. Leo Lava. I study rocks, volcanoes and the climate of the Earth.',
@@ -54,6 +63,9 @@ const MENTORS = {
         catLine: 'The volcanoes of Siberia erupted for a million years. Their carbon dioxide made the climate hot and the sea sour.' },
       // session 13f: chapter 4 (the rift, the CAMP volcanoes, acid rain and kalkning)
       4: { greeting: 'Welcome back! Pangaea is starting to crack in the middle. Your home stands in the crack, where lava will come out.',
-        catLine: 'Lava poured out where Pangaea split, and the Atlantic opened there later. Its acid rain made lakes sour, as Sweden\'s lakes once were.' } } }
+        catLine: 'Lava poured out where Pangaea split, and the Atlantic opened there later. Its acid rain made lakes sour, as Sweden\'s lakes once were.' },
+      // session 14f: chapter 5 (the drift, the High Sea, the asteroid, the Deccan Traps, Siljan)
+      5: { greeting: 'Welcome back! The continents drift apart and the sea is rising. Cross the land bridge while it is still there.',
+        catLine: 'A rock 10 km wide hit Mexico. Sweden has an older crater too: the lakes of Siljan in Dalarna lie in it.' } } }
 };
 const MENTOR_IDS = Object.keys(MENTORS);
