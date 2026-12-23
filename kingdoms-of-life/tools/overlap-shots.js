@@ -79,6 +79,9 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // f12-seedegg-end, f12-dying, f12-joggins (chapter 3's learning)
 // session 13f screens: f13-welcome, f13-goal, f13-goal-settle, f13-waterhole, f13-town, f13-bask, f13-quest, f13-quiz-wrong,
 // f13-desert, f13-sugars, f13-log, f13-ghost, f13-asm-salt, f13-asm-vitd (chapter 4's learning)
+// session 15c screens: c15-built, c15-settop, c15-settop3, c15-hall, c15-list, c15-list-gar, c15-list-troops, c15-incard-list,
+// c15-stock, c15-stock-sugar (the owner's notes 4, 7, 10, 20: settlement levels, the build's celebration, the stock
+// card's makers and users, the colonies list with its tabs and names)
 // session 11g2 screens: g2-air-home, g2-no-land, g2-threat, g2-threat-bottom, g2-survival (chapter 2's two late warnings)
 // the measures, in the page → a list of problems
 const MEASURE = `(() => {
@@ -1068,6 +1071,39 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await ev(`(() => { Settings.set('science', 'basic'); UI.open('blueprint', { mol: 'vitaminD' }); Assembly.set('vitaminD', asmSolve('vitaminD')); UI.refresh(); return true; })()`);
       await snap('f13-asm-vitd');
       await ev(`(() => { UI.closeAll(); Play.toStart(); Progress.put({ v: 1, chapters: {}, atlas: {} }); return true; })()`);
+      // session 15c (the owner's notes 4, 7, 10, 20): a building just raised (its "★ Level 2!" line), a settlement's
+      // garden at its top and its hall, chapter 3's settlement with the Town Hall's way, the colonies list's three tabs
+      // (a window of its own, and the card inside the town), the stock card with Carbon's and Sugar's lines opened
+      if (['c15-built', 'c15-settop', 'c15-settop3', 'c15-hall', 'c15-list', 'c15-list-gar', 'c15-list-troops', 'c15-incard-list', 'c15-stock', 'c15-stock-sugar'].some(want)) {
+        await ev(`(() => { UI.closeAll(); Settings.set('hints', false); Play.newGame('arthropods', 'medium'); UI.closeAll(); UI.clearToasts(); G.bp.known.push('glycine', 'nucleotide'); Cheats.assembleKnown();
+          G.stock.sugar = 200; G.stock.C = 900; G.stock.N = 100; G.stock.P = 40; objectById('srcUp').owner = 'player';
+          const col = capital(); build(col, 'garden'); endDay(); build(col, 'protein'); endDay(); build(col, 'centre'); endDay(); HUD.update();
+          UI.open('colony', { col, card: 'garden' }); document.querySelector('#win [data-act=build][data-key=garden]').click(); return true; })()`);
+        await snap('c15-built');
+        await ev(`(() => { UI.closeAll(); UI.clearToasts(); const s = objectById('siteCold1'), g = guardOf(s); if (g) G.neutrals.splice(G.neutrals.indexOf(g), 1); const l = selLeader(); l.army.push(makeStack('asaphus', 14, 'env')); l.x = s.x; l.y = s.y; reveal(l.x, l.y, 3);
+          settle(l, [l.army.length - 1]); endDay(); build(G.colonies[1], 'garden'); UI.open('colony', { col: G.colonies[1], card: 'garden' }); return true; })()`);
+        await snap('c15-settop');
+        await ev(`(() => { UI.open('colony', { col: G.colonies[1], card: 'centre' }); return true; })()`);
+        await snap('c15-hall');
+        await ev(`(() => { UI.closeAll(); Play.openTown(); return true; })()`);
+        await snap('c15-list');
+        await ev(`(() => { document.querySelector('#win [data-act=ltab][data-t=gar]').click(); return true; })()`);
+        await snap('c15-list-gar');
+        await ev(`(() => { document.querySelector('#win [data-act=ltab][data-t=troops]').click(); return true; })()`);
+        await snap('c15-list-troops');
+        await ev(`(() => { document.querySelector('#win [data-act=ltab][data-t=eco]').click(); UI.open('colony', { col: capital(), card: 'list' }); return true; })()`);
+        await snap('c15-incard-list');
+        await ev(`(() => { UI.open('stock'); document.querySelector('#win [data-act=flow][data-k=C]').click(); return true; })()`);
+        await snap('c15-stock');
+        await ev(`(() => { document.querySelector('#win [data-act=flow][data-k=sugar]').click(); document.querySelector('#win [data-row=flow-sugar]').scrollIntoView({ block: 'center' }); return true; })()`);
+        await snap('c15-stock-sugar');
+        await ev(`(() => { UI.closeAll(); Play.newGame('sea', 'medium', 3, { fixedMap: true }); UI.closeAll(); UI.clearToasts(); Cheats.resources(); const s = objectById('siteUp1');
+          const c = { id: 'setX', x: s.x, y: s.y, capital: false, site: s.id, b: { nest1: 1 }, avail: {}, garrison: [makeStack('ceratodus', 10)], builtDay: 0 };
+          G.colonies.push(c); const k = ['meadow', 'garden'].find((x) => canBuild(c, x).ok); if (k) c.b[k] = 1; HUD.update();
+          UI.open('colony', { col: c, card: 'centre' }); return k; })()`);
+        await snap('c15-settop3');
+        await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
+      }
     }
   }
   log('overlap-shots: ' + problems + ' PROBLEM line(s)');

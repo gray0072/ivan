@@ -82,6 +82,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   if (process.env.SHOTS_PART === 'd12') { await d12({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'f12') { await f12({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'f13') { await f13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
+  if (process.env.SHOTS_PART === 'c15') { await c15({ phone, ev, ev0, sleep, log, tap, snap }); return; }
 
   for (const lang of ['en', 'ru']) {
     await ev(`I18N.set('${lang}'); Play.toStart && G && Play.toStart(); Start.show(); true`);
@@ -2412,6 +2413,73 @@ async function b14({ phone, ev, ev0, sleep, log, tap, snap }) {
       await ev(`(() => { if (BattleUI.on) BattleUI.leave(); G.battle = null; UI.closeAll(); UI.clearToasts(); G.evo[1] = { env: true }; G.stock.sugar = 200; G.stock.protein = 200; HUD.update(); UI.open('colony', { col: capital(), card: 'nest1' }); return true; })()`);
       if (!(await ev0(`!!document.querySelector('#win .darkChip')`))) log('ERROR the Nest card has no 🌑 chip');
       await snap('b14-nest-' + t);
+      await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
+    }
+  }
+}
+
+// session 15c (c15-*, EN RU SV, 873 × 393 and 740 × 360, by real taps; docs/owner-notes-1.md notes 4, 7, 10, 20): the
+// capital by the Town button (one colony: its screen at once) → the Algae Garden's tile → its card → Build: "★ Level 2!"
+// glowing, no red refusal of level 3 (c15-built); a settlement founded, the Town button → the colonies list with its
+// tabs Economy, Garrisons, Troops (c15-list, c15-list-gar, c15-list-troops) → the settlement's row → its Algae Garden at
+// level 1: "Top level for a settlement." (c15-settop), never "Raise the Colony Centre"; the stock chip → the stock card
+// → Carbon's "i": who makes and who uses it (c15-stock); chapter 3: a settlement's top with the Town Hall's way (EN,
+// c15-settop3). SHOTS_PART=c15 runs only this part.
+async function c15({ phone, ev, ev0, sleep, log, tap, snap }) {
+  const tapAt = async (sel) => {
+    const r = await ev(`(() => { const e = document.querySelector('${sel}'); if (!e || e.closest('[hidden]')) return null; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, b.height]; })()`);
+    if (r) { if (r[2] < 40) log('ERROR ' + sel + ' is ' + Math.round(r[2]) + ' px high'); await tap(r[0], r[1]); await sleep(400); } else log('ERROR no ' + sel);
+  };
+  const text = () => ev0(`(document.querySelector('#win .body') || {}).textContent || ''`);
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      await ev(`(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); G = null; Settings.set('hints', false); I18N.set('${lang}');
+        Play.newGame('arthropods', 'medium'); UI.closeAll(); UI.clearToasts(); G.bp.known.push('glycine', 'nucleotide'); Cheats.assembleKnown();
+        G.stock.sugar = 200; G.stock.C = 900; G.stock.N = 100; G.stock.P = 40; objectById('srcUp').owner = 'player';
+        const col = capital(); build(col, 'garden'); endDay(); build(col, 'protein'); endDay(); build(col, 'centre'); endDay(); HUD.update(); return true; })()`);
+      await sleep(500);
+      await tapAt('#townBtn');
+      if (!(await ev0(`!!document.querySelector('#win .town')`))) log('ERROR the Town button with one colony did not open it');
+      await snap('c15-town-' + t);
+      await tapAt('#win [data-act=card][data-key=garden]');
+      await snap('c15-garden-' + t);
+      await tapAt('#win [data-act=build][data-key=garden]');
+      if (!(await ev0(`!!document.querySelector('#win .builtNow')`))) log('ERROR no celebration after Build');
+      if (await ev0(`!!document.querySelector('#win .tCard p.warn')`)) log('ERROR a red line right after Build: ' + (await ev0(`document.querySelector('#win .tCard p.warn').textContent`)));
+      await snap('c15-built-' + t);
+      // a settlement on the cold site, its Algae Garden at level 1
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); const s = objectById('siteCold1'), g = guardOf(s); if (g) G.neutrals.splice(G.neutrals.indexOf(g), 1); const l = selLeader(); l.army.push(makeStack('asaphus', 14, 'env')); l.x = s.x; l.y = s.y; reveal(l.x, l.y, 3);
+        settle(l, [l.army.length - 1]); endDay(); build(G.colonies[1], 'garden'); l.x = capital().x + 1; l.y = capital().y; Camera.centerOn(l.x, l.y); Render.reset(); HUD.update(); return true; })()`);
+      await sleep(400);
+      await tapAt('#townBtn');
+      if (!(await ev0(`!!document.querySelector('#win .colTabs')`))) log('ERROR the Town button with two colonies did not open the list');
+      await snap('c15-list-' + t);
+      await tapAt('#win [data-act=ltab][data-t=gar]');
+      await snap('c15-list-gar-' + t);
+      await tapAt('#win [data-act=ltab][data-t=troops]');
+      await snap('c15-list-troops-' + t);
+      await tapAt('#win [data-act=ltab][data-t=eco]');
+      await tapAt('#win [data-act=col][data-id=' + (await ev0('G.colonies[1].id')) + ']');
+      await tapAt('#win [data-act=card][data-key=garden]');
+      const st = await text();
+      if (!st.includes(await ev0(`tr('Top level for a settlement.')`))) log('ERROR the settlement garden does not say its top');
+      if (/Colony Centre to level|Центр колонии до уровня|Kolonicentrum till nivå/.test(st)) log('ERROR the settlement garden asks for the Colony Centre');
+      await snap('c15-settop-' + t);
+      await ev(`(() => { UI.closeAll(); return true; })()`);
+      await tapAt('#cStock');
+      if (!(await ev0(`document.querySelector('#win [data-act=flow][data-k=C]').getAttribute('aria-expanded') === 'true'`))) await tapAt('#win [data-act=flow][data-k=C]');
+      if (!(await ev0(`document.querySelectorAll('#win .flowList li').length >= 3`))) log('ERROR the Carbon line has no makers and users');
+      await snap('c15-stock-' + t);
+      if (lang === 'en') {
+        await ev(`(() => { UI.closeAll(); Play.newGame('sea', 'medium', 3, { fixedMap: true }); UI.closeAll(); UI.clearToasts(); Cheats.resources(); const s = objectById('siteUp1');
+          const c = { id: 'setX', x: s.x, y: s.y, capital: false, site: s.id, b: { protein: 0 }, avail: {}, garrison: [makeStack('ceratodus', 10)], builtDay: 0 };
+          G.colonies.push(c); const k = ['meadow', 'garden'].find((x) => canBuild(c, x).ok || c.b[x]); if (k) { c.b[k] = 1; } c.b.nest1 = 1; HUD.update();
+          UI.open('colony', { col: c, card: 'centre' }); return k; })()`);
+        await sleep(300);
+        await snap('c15-settop3-' + t);
+      }
       await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
     }
   }

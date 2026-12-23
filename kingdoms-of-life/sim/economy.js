@@ -113,3 +113,97 @@ function startWeek() {
   GameEvents.emit('weekStart', out);
   return out;
 }
+
+// ── session 15c (the owner's note 10): what makes and what uses each atom and molecule in a day ──
+// The stock card's "+N a day" is the net of the day (the income, the Sugar of the armies and the Nests, then the
+// night's processes and the Peat Bogs, as endDay runs them) and its "i" lists who makes how much and who uses how much
+// where. → { C: { make: [{ who, col, src, key, leader, n }], use: [...], net }, N, P, sugar, protein, dna }; `who` is an
+// English key for tr() (a building's name at its level, a source's name, 'Colony Centre', 'Soil bacteria' …), `col` a
+// colony id, `src` an object id, `leader` a Leader id; each list from the biggest. No change to G.
+// tools/economy-check.js checks that `net` is what endDay adds to the stock.
+function dayFlows() {
+  const out = {};
+  for (const k of ['C', 'N', 'P', 'sugar', 'protein', 'dna']) out[k] = { make: [], use: [], net: 0 };
+  const add = (k, side, e) => {
+    if (!out[k]) out[k] = { make: [], use: [], net: 0 };
+    if (!(e.n > 0)) return;
+    out[k][side].push(e);
+    out[k].net += side === 'make' ? e.n : -e.n;
+  };
+  const inc = { C: 0, N: 0, P: 0 };
+  for (const o of G.objects) {
+    if (o.t !== 'source' || o.owner !== 'player') continue;
+    const n = o.amount * (typeof rotMult === 'function' ? rotMult(o) : 1);
+    add(o.atom, 'make', { who: o.name, src: o.id, n });
+    inc[o.atom] += n;
+    for (const k in o.extra) { add(k, 'make', { who: o.name, src: o.id, n: o.extra[k] }); inc[k] += o.extra[k]; }
+  }
+  for (const c of G.colonies) {
+    const n = c.capital ? CENTRE_C[(c.b.centre || 1) - 1] : SETTLE_C;
+    add('C', 'make', { who: 'Colony Centre', col: c.id, n }); inc.C += n;
+    const fix = typeof colonyFixN === 'function' ? colonyFixN(c) : 0;
+    if (fix) { add('N', 'make', { who: 'Soil bacteria', col: c.id, n: fix }); inc.N += fix; }
+    const seam = typeof coalSeamC === 'function' ? coalSeamC(c) : 0;
+    if (seam) { add('C', 'make', { who: 'Coal Seam', col: c.id, n: seam }); inc.C += seam; }
+    for (const k in c.b) {
+      const B = BUILDINGS[k], P = B && B.process && PROCESSES[B.process];
+      const lit = P && P.litterC ? P.litterC[c.b[k] - 1] || 0 : 0;
+      if (lit) { add('C', 'make', { who: buildingName(k, c.b[k]), col: c.id, key: k, n: lit }); inc.C += lit; }
+    }
+  }
+  // the Sugar of the armies and of Flora's Nests (their totals as endDay adds them: the Light rounds the sum)
+  const parts = (list, total) => {
+    const sum = list.reduce((a, e) => a + e.n, 0);
+    if (!sum || sum === total) return list;
+    const out2 = list.map((e) => Object.assign({}, e, { n: Math.round(e.n * total / sum) }));
+    const d = total - out2.reduce((a, e) => a + e.n, 0);
+    if (d && out2.length) out2.sort((a, b) => b.n - a.n)[0].n += d;
+    return out2;
+  };
+  const army = [];
+  for (const l of G.leaders) {
+    let n = 0;
+    for (const s of l.army) if (UNITS[s.u].traits.includes('sugarDaily')) n += s.n * SUGAR_DAILY;
+    const night = leaderBonus(l, 'sugarNight');
+    if (night && armyCount(l.army) && photoOf(biomeAt(l.x, l.y)) > 0) n += night;
+    if (n) army.push({ who: l.name, leader: l.id, n });
+  }
+  for (const e of parts(army, armySugar())) add('sugar', 'make', e);
+  if (typeof colonyNestSugar === 'function') {
+    const nests = G.colonies.map((c) => ({ who: 'Nests', col: c.id, n: colonyNestSugar(c) })).filter((e) => e.n);
+    for (const e of parts(nests, typeof nestSugar === 'function' ? nestSugar() : 0)) add('sugar', 'make', e);
+  }
+  // the night: the processes on the stock with the day's income, then the Peat Bogs on what is left
+  const after = Object.assign({}, G.stock);
+  for (const a in inc) after[a] = (after[a] || 0) + inc[a];
+  const plan = planProcesses(after);
+  for (const e of plan.list) {
+    if (!e.made) continue;
+    const who = buildingName(e.key, e.col.b[e.key]);
+    add(e.makes, 'make', { who, col: e.col.id, key: e.key, n: e.made });
+    for (const a in e.from) add(a, 'use', { who, col: e.col.id, key: e.key, n: e.made * e.from[a] });
+  }
+  if (typeof bogWant === 'function') {
+    let left = (after.C || 0) - (plan.used.C || 0);
+    for (const c of G.colonies) {
+      const want = bogWant(c);
+      if (!want) continue;
+      const n = Math.max(0, Math.min(want, Math.floor(left)));
+      left -= n;
+      add('C', 'use', { who: buildingName('peatBog', c.b.peatBog), col: c.id, key: 'peatBog', n });
+    }
+  }
+  for (const k in out) { out[k].make.sort((a, b) => b.n - a.n); out[k].use.sort((a, b) => b.n - a.n); }
+  return out;
+}
+// one colony's part of the day → { C: net, …, sugar: net, … } (the colonies list's Economy tab); only what it has
+function colonyFlows(col, flows) {
+  const f = flows || dayFlows(), net = {};
+  for (const k in f) {
+    let n = 0;
+    for (const e of f[k].make) if (e.col === col.id) n += e.n;
+    for (const e of f[k].use) if (e.col === col.id) n -= e.n;
+    if (n) net[k] = n;
+  }
+  return net;
+}

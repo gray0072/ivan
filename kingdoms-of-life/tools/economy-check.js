@@ -54,6 +54,10 @@
 // by week O₂, the CO₂ bar, the Sugar the photosynthesis made and Light, and fails when O₂ 22 % comes after day O2_22_BY
 // (14) or 23 % after day O2_23_5_BY (28) — the gates of levels 4 and 5 —, when the impact does not cut the Sugar of light
 // to at most a tenth, or when O₂ does not fall in the dark week (photosynthesis stops, breathing goes on).
+// Session 15c (docs/owner-notes-1.md notes 4 and 10), every run: the stock card's net a day (sim/economy.js dayFlows) is
+// what endDay adds to each atom and molecule, day by day, in a game of each chapter 1–5; a settlement's building at level
+// 1 says "Top level for a settlement." and none asks for "the Colony Centre to level N"; a town's asks for the capital's
+// Centre; a settlement's Economy line (colonyFlows) is its SETTLE_C and it has a name of its own (colonyName).
 // Run: node kingdoms-of-life/tools/economy-check.js [--lime] [--quiet] [--ch1 | --ch2 | --ch3 | --ch4 | --ch5]
 
 const load = require('./sim-load');
@@ -398,5 +402,66 @@ if (!ONLY1 && !ONLY2 && !ONLY3 && !ONLY4) for (const k of load().run('CHAPTERS[5
 }
 function CHAPTERS3_KINGDOMS() { return load().run('CHAPTERS[3].kingdoms.slice()'); }
 var FIRE_RISK_O2;
+// ── session 15c (the owner's notes 4 and 10) ──
+// (a) the stock card's net a day (sim/economy.js dayFlows) is what endDay adds to the stock, every atom and molecule,
+// every day — chapter 1 with the chain built and sources owned, chapter 2 with a land colony, chapter 3 with a Peat Bog,
+// chapter 4 and 5 plain — and a colony's lines (colonyFlows) add up to the whole but the sources and the armies;
+// (b) a settlement's building at level 1 says its top ("Top level for a settlement.", top: true), never "Raise the
+// Colony Centre", and a town's says the capital's Centre.
+{
+  const ctx = load();
+  const res = JSON.parse(ctx.run(`(() => {
+    const bad = [], games = [];
+    const play = (name, setup, days) => {
+      setup();
+      let n = 0;
+      for (let d = 0; d < days && !G.result; d++) {
+        const f = dayFlows(), before = Object.assign({}, G.stock);
+        endDay();
+        for (const k of ['C', 'N', 'P', 'sugar', 'protein', 'dna']) {
+          const got = Math.round(((G.stock[k] || 0) - (before[k] || 0)) * 1000) / 1000, want = Math.round(f[k].net * 1000) / 1000;
+          if (got !== want) bad.push(name + ' day ' + G.day + ' ' + k + ': the card says ' + want + ', the stock moved ' + got);
+          else n++;
+        }
+      }
+      games.push(name + ' ' + n);
+    };
+    play('ch1', () => { newGame({ kingdom: 'sea', difficulty: 'medium', seed: 5 }); G.bp.known.push('glycine', 'nucleotide'); Cheats.assembleKnown(); G.stock.sugar = 300; G.stock.C = 400;
+      for (const id of ['srcUp', 'srcPhos']) { const o = objectById(id); if (o) o.owner = 'player'; }
+      const col = capital(); build(col, 'garden'); endDay(); build(col, 'protein'); endDay(); build(col, 'genes'); endDay(); }, 10);
+    play('ch2', () => { newGame({ kingdom: 'micro', difficulty: 'medium', chapter: 2, seed: 7 }); Cheats.allBlueprints(); Cheats.assembleKnown(); Cheats.resources(); Cheats.buildAll(); }, 8);
+    play('ch3', () => { newGame({ kingdom: 'flora', difficulty: 'medium', chapter: 3, seed: 9 }); Cheats.allBlueprints(); Cheats.assembleKnown(); Cheats.resources(); Cheats.buildAll(); }, 8);
+    play('ch4', () => { newGame({ kingdom: 'reptiles', difficulty: 'medium', chapter: 4, seed: 11 }); Cheats.allBlueprints(); Cheats.assembleKnown(); Cheats.resources(); Cheats.buildAll(); }, 8);
+    play('ch5', () => { newGame({ kingdom: 'sea', difficulty: 'medium', chapter: 5, seed: 13 }); Cheats.allBlueprints(); Cheats.assembleKnown(); Cheats.resources(); Cheats.buildAll(); }, 8);
+    // (b) a settlement on chapter 1's cold site, its Algae Garden at level 1
+    newGame({ kingdom: 'arthropods', difficulty: 'medium', seed: 3 }); Cheats.resources(); G.bp.known.push('glucose'); Cheats.assembleKnown();
+    const site = objectById('siteCold1'), g = guardOf(site); if (g) G.neutrals.splice(G.neutrals.indexOf(g), 1);
+    const l = selLeader(); l.army.push(makeStack('asaphus', 14, 'env')); l.x = site.x; l.y = site.y; settle(l, [l.army.length - 1]);
+    const set = G.colonies[1];
+    const tops = [];
+    if (!set) bad.push('no settlement founded');
+    else {
+      // its line in the colonies list before it builds: the settlement's own C
+      const cf = colonyFlows(set);
+      if (cf.C !== SETTLE_C) bad.push('the settlement’s Economy line: C ' + cf.C + ', wanted ' + SETTLE_C);
+      set.b.garden = 1;
+      const r = canBuild(set, 'garden');
+      if (r.ok || !r.top || !r.settlementTop || r.why !== 'Top level for a settlement.') bad.push('a settlement’s Algae Garden 1: ' + JSON.stringify({ ok: r.ok, why: r.why }));
+      for (const k in BUILDINGS) { const x = canBuild(set, k); if (!x.ok && /Colony Centre to level/.test(x.why)) bad.push('a settlement’s ' + k + ': ' + x.why); tops.push(k + ':' + (x.ok ? 'ok' : x.top ? 'top' : 'no')); }
+      if (!colonyName(set) || colonyName(set) === colonyName(capital())) bad.push('the settlement has no name of its own: ' + colonyName(set));
+    }
+    // a town (chapter 3): its levels follow the capital's Centre, said so
+    newGame({ kingdom: 'sea', difficulty: 'medium', chapter: 3, seed: 3, fixedMap: true }); Cheats.resources(); Cheats.allBlueprints(); Cheats.assembleKnown();
+    capital().b.centre = 2; const s3 = objectById('siteUp1');
+    const t = { id: 'setT', x: s3.x, y: s3.y, capital: false, site: s3.id, b: { townHall: 1, protein: 2 }, avail: {}, garrison: [], builtDay: 0 };
+    G.colonies.push(t);
+    const r3 = canBuild(t, 'protein');
+    if (r3.ok || !/capital's Colony Centre/.test(r3.why)) bad.push('a town’s Protein Factory 3: ' + JSON.stringify({ ok: r3.ok, why: r3.why }));
+    return JSON.stringify({ bad, games, tops });
+  })()`));
+  console.log('\n== session 15c: the stock card\'s net a day = the stock\'s move (' + res.games.join(', ') + ' lines checked); a settlement\'s buildings: ' + res.tops.join(' '));
+  for (const b of res.bad) { console.log('FAIL ' + b); failed = true; }
+}
+
 if (failed) process.exit(1);
 console.log('\neconomy-check: ok');

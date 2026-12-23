@@ -37,6 +37,8 @@ const ColonyUI = (() => {
   let hireTo = null;                         // where hired creatures go: null (the visiting Leader if it has room) or 'garrison'
   let maxArmed = null;                       // the Nest whose Max stopped at the settlement's Sugar: the next Max spends it (session 9a)
   let nestV = {};                            // a Nest card's picked variant, by tier
+  let fresh = null;                          // session 15c: the building just built { col, key, level, t } (its celebration)
+  let listTab = 'eco';                       // session 15c: the colonies list's tab: 'eco' | 'gar' | 'troops'
 
   // ── pictures: canvases drawn by art/ after the window opens ──
   let pics = [];
@@ -268,6 +270,20 @@ const ColonyUI = (() => {
 
   // session 12d: a colony's name — the capital, a town (a settlement with a Town Hall), a settlement
   const colName = (col) => (col.capital ? tr('Capital') : isTown(col) ? tr('Town') : tr('Settlement'));
+  // session 15c (the owner's note 20): its own name (sim/colony.js colonyName, data/colonynames.js)
+  const ownName = (col) => esc(tr(colonyName(col)));
+
+  // ── session 15c (the owner's note 7): a building just built or raised is celebrated, not refused ──
+  // (the owner: "right after building I see that the next level cannot be built"). For FRESH_MS after Build its card
+  // opens with a glowing "★ Built!" / "★ Level 2!" line and what it does now, its tile in the town glows, and the next
+  // level's refusal ("One building a day", a price short) waits: only a grey line says when it comes.
+  const FRESH_MS = 6000;
+  const freshOf = (col, key) => (fresh && fresh.col === col.id && fresh.key === key && Date.now() - fresh.t < FRESH_MS ? fresh : null);
+  function celebrate(col, key, fr) {
+    const what = BUILDINGS[key].tier ? '' : effect(col, key, fr.level);
+    return '<div class="decide best builtNow" data-row="builtNow"><span class="burst" aria-hidden="true"></span><span class="lead ok"><b>★ ' +
+      (fr.level > 1 ? tr('Level {n}!', { n: fr.level }) : tr('Built!')) + '</b>' + (what ? ' ' + what : '') + '</span></div>';
+  }
 
   // ── the buildings of the town and their states ──
   const AREAS = [
@@ -343,7 +359,7 @@ const ColonyUI = (() => {
     // (a Nest's tile under "Creatures": the creature's name, its level on the badge; its card says "Trilobite Nest")
     const name = key === 'centre' && !col.capital ? colName(col) : B.tier ? Txt.unit(nestUnitId(B.tier)) : Txt.building(key);
     const long = B.tier && name.length > 9 ? ' long' : '';
-    return '<button class="bld st-' + s.st + (s.up ? ' up' : '') + '" data-act="card" data-key="' + key + '" data-row="b-' + key + '">' +
+    return '<button class="bld st-' + s.st + (s.up ? ' up' : '') + (freshOf(col, key) ? ' fresh' : '') + '" data-act="card" data-key="' + key + '" data-row="b-' + key + '">' +
       bldPic(col, key, 40, s.st !== 'built') + lvlBadge + plus + '<span class="tbTxt"><span class="tbName' + long + '">' + Txt.syll(name) + '</span><span class="tbInfo">' + bInfo(col, key, s, plan) + '</span></span></button>';
   }
   function scene(col, plan) {
@@ -446,17 +462,28 @@ const ColonyUI = (() => {
     const name = key === 'centre' && !col.capital ? colName(col) : bName(key, s.lvl);
     // (session 11h: a building not built yet says what it does once, in its Build row, not also under its name)
     if (sub && !col.b[key] && key !== 'centre' && sub === effect(col, key, 1)) sub = '';
-    return '<div class="cHead"><button class="btn small back" data-act="town">← ' + tr('Colony') + '</button>' + bldPic(col, key, 48, s.st !== 'built') +
-      '<div><h2>' + name + '</h2>' + (sub ? '<p class="sub">' + sub + '</p>' : '') + '</div></div>';
+    const fr = freshOf(col, key);
+    return '<div class="cHead' + (fr ? ' fresh' : '') + '"><button class="btn small back" data-act="town">← ' + tr('Colony') + '</button>' + bldPic(col, key, 48, s.st !== 'built') +
+      '<div><h2>' + name + '</h2>' + (sub ? '<p class="sub">' + sub + '</p>' : '') + '</div></div>' + (fr ? celebrate(col, key, fr) : '');
   }
   // the build (or the next level) row: the price and Build, or why not and the way out
   function buildRow(col, key) {
     const B = BUILDINGS[key], r = canBuild(col, key), lvl = nextLevel(col, key);
-    if (r.top) return '<p class="grey">' + tr('Top level.') + '</p>';
+    if (r.top) return topRow(col, r);
     const what = (col.b[key] ? tr('Level {n}', { n: lvl }) + ': ' : '') + effect(col, key, lvl);
+    // session 15c: just built — the next level only as a grey line (tomorrow, or what it needs), never a red refusal
+    if (!r.ok && freshOf(col, key)) return r.today ? '<p class="grey">' + tr('Level {n}: tomorrow at the earliest.', { n: lvl }) + '</p>' : '<p class="grey">' + tr('Level {n}', { n: lvl }) + ': ' + Txt.why(r) + '</p>';
     if (r.ok) return '<div class="decide best"><span class="lead">' + what + '</span><span class="cost">' + costHtml(r.cost) + '</span><button class="btn primary" data-act="build" data-key="' + key + '">' + (col.b[key] ? tr('Raise to level {n}', { n: lvl }) : tr('Build')) + '</button></div>';
     const cost = buildCost(col, key);
     return '<div class="decide"><span class="lead">' + what + (cost && B.levels.length && !r.missing ? ' · ' + costHtml(cost) : '') + '</span></div><p class="warn">' + Txt.why(r) + '</p>' + (r.go ? '<div class="decide">' + goBtn(r.go) + '</div>' : '');
+  }
+
+  // session 15c (the owner's note 4): the top level — a settlement's says so, and (chapter 3 on) the way to a town
+  function topRow(col, r) {
+    if (!r.settlementTop) return '<p class="grey">' + tr('Top level.') + '</p>';
+    let html = '<p class="grey">' + tr('Top level for a settlement.') + '</p>';
+    if (hasSpot(col, 'townHall')) html += '<div class="decide"><span class="grey">' + tr('A Town Hall makes it a town: then its buildings rise with the capital\'s Colony Centre.') + '</span>' + goBtn({ kind: 'colony', id: col.id, card: 'townHall' }) + '</div>';
+    return html;
   }
 
   function processCard(col, key, plan) {
@@ -571,7 +598,7 @@ const ColonyUI = (() => {
     const sub = (col.capital ? tr('+{n} C a day', { n: CENTRE_C[s.lvl - 1] }) : tr('+{n} C a day', { n: SETTLE_C })) + ' · ' +
       (col.builtDay === G.day ? tr('built today: the next one tomorrow') : tr('one building a day'));
     let html = cardHead(col, 'centre', sub);
-    if (!col.capital) html += settlementTop(col, plan);
+    if (!col.capital) html += settlementTop(col, plan) + (isTown(col) ? '' : topRow(col, { settlementTop: true }));
     else html += buildRow(col, 'centre');
     html += '<div class="hall">';
     for (const a of AREAS) {
@@ -661,14 +688,36 @@ const ColonyUI = (() => {
   }
 
   // ── the colonies: the capital and the settlements (the town list of HMM3) ──
+  // session 15c (the owner's note 20): three tabs — Economy (what each colony brings a day after its own processes),
+  // Garrisons (its creatures), Troops (the creatures its Nests have ready to hire); each row its name, kind and biome
   function listCard(col) {
-    let html = '<div class="cHead"><button class="btn small back" data-act="town">← ' + tr('Colony') + '</button><div><h2>' + tr('Your colonies') + '</h2></div></div><div class="colList">';
+    return '<div class="cHead"><button class="btn small back" data-act="town">← ' + tr('Colony') + '</button><div><h2>' + tr('Your colonies') + '</h2></div></div>' + listBody(col);
+  }
+  function listBody(col) {
+    const tabs = [['eco', 'Economy'], ['gar', 'Garrisons'], ['troops', 'Troops']];
+    let html = '<div class="trade colTabs" role="group">' + tabs.map(([k, t]) => '<button class="pickBtn" data-act="ltab" data-t="' + k + '" aria-pressed="' + (listTab === k) + '">' + tr(t) + '</button>').join('') + '</div><div class="colList">';
+    const flows = dayFlows();
     for (const c of G.colonies) {
       const l = leadersIn(c)[0];
-      html += '<button class="hallCell' + (c === col ? ' st-built' : '') + '" data-act="col" data-id="' + c.id + '">' + domePic(c, 36) + '<span class="tbTxt"><b>' + colName(c) + ' · ' + Txt.biome(biomeAt(c.x, c.y)) + '</b><small>' +
-        (l ? tr('{name} is there', { name: esc(tr(l.name)) }) : tr('No Leader')) + '</small></span></button>';
+      html += '<button class="hallCell colRow' + (c === col ? ' st-built' : '') + '" data-act="col" data-id="' + c.id + '" data-row="col-' + c.id + '">' + domePic(c, 36) + '<span class="tbTxt"><b>' + ownName(c) + '</b><small>' +
+        colName(c) + ' · ' + Txt.biome(biomeAt(c.x, c.y)) + (l ? ' · ' + esc(tr(l.name)) : '') + '</small></span><span class="colInfo">' + listInfo(c, flows) + '</span></button>';
     }
-    return html + '</div>';
+    return html + '</div>' + '<p class="grey">' + tr({ eco: 'A day: what the colony gets, minus what its buildings use at night.', gar: 'The creatures that guard each colony.', troops: 'Creatures waiting in the Nests: hire them in the colony.' }[listTab]) + '</p>';
+  }
+  function listInfo(c, flows) {
+    if (listTab === 'eco') {
+      const net = colonyFlows(c, flows), keys = ['C', 'N', 'P', 'sugar', 'protein', 'dna'].filter((k) => net[k]);
+      if (!keys.length) return '<span class="grey">' + tr('nothing yet') + '</span>';
+      return keys.map((k) => '<span class="nowrap ' + (net[k] > 0 ? 'ok' : 'warn') + '">' + (ATOMS[k] ? Txt.atom(k) : Txt.molIcon(k)) + (net[k] > 0 ? '+' : '−') + fmtNum(Math.abs(net[k])) + '</span>').join(' ');
+    }
+    if (listTab === 'gar') {
+      const st = c.garrison.filter((s) => s.n > 0);
+      if (!st.length) return '<span class="grey">' + tr('Nobody yet.') + '</span>';
+      return st.slice(0, 4).map((s) => '<span class="nowrap cu">' + Troops.unitPic(s.u, 26) + '<b>' + s.n + '</b></span>').join('') + (st.length > 4 ? '<span class="grey">+' + (st.length - 4) + '</span>' : '');
+    }
+    const ready = [1, 2, 3, 4, 5].filter((t) => c.b['nest' + t] && (c.avail[t] || 0) > 0);
+    if (!ready.length) return '<span class="grey">' + tr('none ready') + '</span>';
+    return ready.map((t) => '<span class="nowrap cu">' + Troops.unitPic(nestUnitId(t), 26) + '<b>' + c.avail[t] + '</b></span>').join('');
   }
 
   // ── a settlement: will it live through the catastrophe (its advice line) ──
@@ -698,7 +747,7 @@ const ColonyUI = (() => {
     const nx = w && w.weather ? colonyWater(col, weekOf(G.day) + 1) : null;
     const water = w ? '<span class="st" title="' + esc(tr('Water a day')) + '"><span class="ico">💧</span><b>' + w.n + '</b>' +
       (nx && nx.n !== w.n ? '<small class="' + (nx.n < w.n ? 'down' : 'up') + '">→' + nx.n + '</small>' : '') + '</span>' : '';
-    return '<div class="tTop toastClear">' + domePic(col, 36) + '<div class="tName"><h2>' + colName(col) + '</h2><small>' + Txt.biome(biomeAt(col.x, col.y)) +
+    return '<div class="tTop toastClear">' + domePic(col, 36) + '<div class="tName"><h2>' + ownName(col) + '</h2><small>' + colName(col) + ' · ' + Txt.biome(biomeAt(col.x, col.y)) +
       (!col.capital && condAt(col.x, col.y) && condAt(col.x, col.y).length ? ' ' + Txt.cond(condAt(col.x, col.y)) : '') + '</small></div>' +
       '<div class="tStock">' + stock + water + '</div>' +
       (G.colonies.length > 1 ? '<button class="btn small" data-act="list">' + tr('Colonies: {n}', { n: G.colonies.length }) + '</button>' : '') + '</div>';
@@ -770,7 +819,14 @@ const ColonyUI = (() => {
       list: () => UI.open('colony', { col, card: 'list', back: here }),
       col: (btn) => UI.open('colony', { col: colonyById(btn.dataset.id) || capital() }),
       leaderCard: () => { const l = visitor(col); if (l) UI.open('leader', { l, back: here }); },
-      build: (btn) => { const r = build(col, btn.dataset.key); if (r.ok) UI.toast(tr('Built: {b}', { b: bName(btn.dataset.key, r.level) }), 'good'); else UI.toast(Txt.why(r), 'warn'); refresh(); },
+      // (session 15c: a build celebrates — its card's "★ Built!" line, its tile's glow; the toast only where no card says it)
+      build: (btn) => {
+        const r = build(col, btn.dataset.key);
+        if (r.ok) { fresh = { col: col.id, key: btn.dataset.key, level: r.level, t: Date.now() }; if (card !== btn.dataset.key) UI.toast(tr('Built: {b}', { b: bName(btn.dataset.key, r.level) }), 'good'); }
+        else UI.toast(Txt.why(r), 'warn');
+        refresh();
+      },
+      ltab: (btn) => { listTab = btn.dataset.t; UI.refresh(); },
       hire: (btn) => { maxArmed = null; const r = hire(col, +btn.dataset.tier, +btn.dataset.n, btn.dataset.v || null, btn.dataset.to || (card ? hireTo || undefined : undefined)); if (!r.ok) UI.toast(Txt.why(r), 'warn'); refresh(); },
       hDec: () => { maxArmed = null; const h = nestKey(); hireN[h.k] = Math.max(0, (hireN[h.k] || 0) - 1); UI.refresh(); },
       hInc: () => { maxArmed = null; const h = nestKey(); hireN[h.k] = Math.min(h.max, (hireN[h.k] || 0) + 1); UI.refresh(); },
@@ -822,6 +878,15 @@ const ColonyUI = (() => {
     };
   };
   UI.views.capital = UI.views.colony;
+
+  // session 15c (the owner's note 20): the colonies list as its own window — the Town button opens it when there are
+  // several colonies (one colony: its screen at once); a row opens that colony
+  UI.views.colonies = (data) => {
+    const cur = (data && data.col) || null;
+    const html = '<h2>' + tr('Your colonies') + '</h2>' + listBody(cur);
+    return { html, cls: 'colsWin', actions: { ltab: (b) => { listTab = b.dataset.t; UI.refresh(); }, col: (b) => UI.open('colony', { col: colonyById(b.dataset.id) || capital() }) },
+      onOpen: (win) => { drawPics(win); Troops.draw(win); } };
+  };
 
   // ── a Go: where the way out of a refusal is; `back` is the window to return to from the assembly screen ──
   function go(g, back) {

@@ -298,11 +298,14 @@ const Play = (() => {
   }
 
   // the Town button (key C): the screen of the colony the selected Leader stands in, else the capital (the town list of
-  // HMM3: a town is managed from anywhere; only a Leader standing in it trades creatures with its garrison)
+  // HMM3: a town is managed from anywhere; only a Leader standing in it trades creatures with its garrison).
+  // Session 15c (the owner's note 20): with several colonies it opens the colonies list (its tabs Economy, Garrisons,
+  // Troops; the colony the Leader stands in marked), one colony opens at once
   function openTown() {
     if (!G || G.battle || Start.visible) return;
     if (G.result) { UI.open('result'); return; }
     const l = selLeader(), c = colonyAt(l.x, l.y) || capital();
+    if (G.colonies.length > 1) { UI.open('colonies', { col: colonyAt(l.x, l.y) }); return; }
     UI.open('colony', { col: c });
   }
 

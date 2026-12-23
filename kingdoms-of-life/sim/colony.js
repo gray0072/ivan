@@ -145,6 +145,23 @@ function townHallBlock(col) {
   return null;
 }
 
+// ── session 15c (the owner's note 20): every colony has a name of its own, from its kingdom's list ──
+// (data/colonynames.js). Given the first time it is asked for and kept in the save (col.name, an English key for tr());
+// picked by a hash of the seed and the colony's place, never by G.rng, so the bot's games stay the same; a name already
+// worn by another colony is skipped while the list has a free one.
+function colonyName(col) {
+  if (!col) return '';
+  if (col.name) return col.name;
+  const list = (typeof COLONY_NAMES !== 'undefined' && (COLONY_NAMES[G.kingdom] || COLONY_NAMES.sea)) || [];
+  if (!list.length) return '';
+  const used = new Set(G.colonies.map((c) => c.name).filter(Boolean));
+  const start = Math.floor(hash2(col.x, col.y, (G.seed || 1) & 0xffff) * list.length);
+  let pick = list[start];
+  for (let i = 0; i < list.length; i++) { const n = list[(start + i) % list.length]; if (!used.has(n)) { pick = n; break; } }
+  col.name = pick;
+  return pick;
+}
+
 // the level a building would be built to next, and its price
 function nextLevel(col, key) { return (col.b[key] || 0) + 1; }
 // (session 11g2: a chapter's own price of a building, `prices` in data/chapters.js — chapter 2's Incubator)
@@ -187,6 +204,10 @@ function canBuild(col, key) {
     if (BUILDINGS[key].town && twoRealms() && (G.chapter || 1) >= BUILDINGS.townHall.fromChapter && !towns().length) return refuse('A settlement cannot build the {b}: build the Town Hall here to make it a town.', { b: key }, { go: { kind: 'colony', id: col.id, card: 'townHall' } });
     return refuse('A settlement cannot build the {b}.', { b: key });
   }
+  // session 15c (the owner's note 4): a settlement has no Colony Centre to raise, so its buildings stop at level 1 (but
+  // a `freeLevels` one): that is its top, said as the capital's "Top level" is — never "Raise the Colony Centre to
+  // level 2", which a settlement cannot do (chapter 3 on, a Town Hall makes it a town: ui/colony.js shows the way)
+  if (lvl > 1 && !col.capital && !isTown(col) && key !== 'centre' && !B.freeLevels) return refuse('Top level for a settlement.', { b: key }, { top: true, settlementTop: true });
   if (col.capital && B.onlySettlement) return B.process ? refuse('The {b} grows only in a settlement at the Black Smokers.', { b: key })
     : refuse('Only a settlement builds the {b}: hunters never attack the capital.', { b: key });
   const open = buildingOpen(col, key);
@@ -218,6 +239,8 @@ function canBuild(col, key) {
   //  session 12d: a town's buildings follow the capital's Colony Centre)
   const needC = Math.min(lvl, BUILDINGS.centre.levels.length);
   if (key !== 'centre' && B.levels.length > 1 && needC > ((isTown(col) ? capital() : col).b.centre || 1) && !(B.freeLevels && !col.capital)) {
+    // (session 15c: a town's levels follow the capital's Centre: said so, the way opens the capital's Centre)
+    if (isTown(col)) return refuse('Raise the capital\'s Colony Centre to level {n} first.', { n: needC }, { go: { kind: 'build', key: 'centre' }, lock: 'centre' });
     return refuse('Raise the Colony Centre to level {n} first.', { n: needC }, { go: { kind: 'build', key: 'centre' }, lock: 'centre' });
   }
   const cost = buildCost(col, key);

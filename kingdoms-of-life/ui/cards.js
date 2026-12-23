@@ -478,28 +478,47 @@ const Cards = (() => {
   };
 
   // ── the stock and the day's income ──
+  // session 15c (the owner's note 10): each line's number is the net of the day — what comes in minus what the
+  // buildings use at night (sim/economy.js dayFlows) — and its "i" opens the line: who makes how much and who uses how
+  // much where, each from the biggest
+  let flowOpen = null;
+  function flowWho(e) {
+    if (e.col) { const c = colonyById(e.col); return '<b>' + (c ? esc(tr(colonyName(c))) : '') + '</b> · ' + (e.who === 'Colony Centre' && c && !c.capital ? tr('Settlement') : esc(tr(e.who))); }
+    if (e.leader) return '<b>' + esc(tr(e.who)) + '</b> · ' + tr('army');
+    return '<b>' + esc(tr(e.who)) + '</b>';
+  }
+  function flowRow(k, f, mol) {
+    const li = (list, sign) => list.map((e) => '<li><span>' + flowWho(e) + '</span><span class="num ' + (sign === '+' ? 'ok' : 'warn') + '">' + sign + fmtNum(e.n) + '</span></li>').join('');
+    return '<tr class="flowRow"><td colspan="3"><div class="flows" data-row="flow-' + k + '"><div><h4>' + tr('Makes') + '</h4><ul class="flowList">' + (f.make.length ? li(f.make, '+') : '<li class="grey">' + tr('nothing yet') + '</li>') + '</ul></div>' +
+      '<div><h4>' + tr('Uses') + '</h4><ul class="flowList">' + (f.use.length ? li(f.use, '−') : '<li class="grey">' + (mol ? tr('Spent when you hire, build or evolve: not every night.') : tr('Nothing uses it tonight.')) + '</li>') + '</ul></div></div></td></tr>';
+  }
+  function flowCell(k, f, text) {
+    if (!f || (!f.make.length && !f.use.length)) return '<td class="num"></td>';
+    return '<td class="num"><button class="flowBtn ' + (f.net < 0 ? 'warn' : 'ok') + '" data-act="flow" data-k="' + k + '" aria-expanded="' + (flowOpen === k) + '">' + text + '<span class="iDot" aria-hidden="true">i</span></button></td>';
+  }
   UI.views.stock = () => {
-    const { inc } = dailyIncome();
+    const flows = dayFlows();
     let html = '<h2>' + tr('Atoms and molecules') + '</h2><table class="tbl"><tbody>';
     for (const a of STOCK_ATOMS) {
-      html += '<tr><td>' + Txt.atom(a) + ' ' + tr(ATOMS[a].name) + '</td><td class="num">' + fmtNum(G.stock[a]) + '</td><td class="num ok">' +
-        (inc[a] ? '+' + fmtNum(inc[a]) + ' ' + tr('a day') : '') + '</td></tr>';
+      const f = flows[a], n = f ? Math.round(f.net * 10) / 10 : 0;
+      html += '<tr><td>' + Txt.atom(a) + ' ' + tr(ATOMS[a].name) + '</td><td class="num">' + fmtNum(G.stock[a]) + '</td>' +
+        flowCell(a, f, (n < 0 ? '−' : '+') + fmtNum(Math.abs(n)) + ' ' + tr('a day')) + '</tr>';
+      if (flowOpen === a && f) html += flowRow(a, f, false);
     }
     html += '<tr><td>' + Txt.atom('H') + ' ' + Txt.atom('O') + ' ' + tr('Hydrogen and oxygen') + '</td><td class="num">∞</td><td class="grey">' + tr('from water') + '</td></tr>';
-    const after = Object.assign({}, G.stock);
-    for (const a in inc) after[a] = (after[a] || 0) + inc[a];
-    const made = planProcesses(after).made;
     for (const k in STOCK_MOLECULES) {
       if (!HUD.molMatters(k)) continue;
-      html += '<tr><td><button class="link" data-act="mol" data-k="' + k + '">' + Txt.molName(k) + '</button> <small class="grey">' + tr(STOCK_MOLECULES[k].role) + '</small></td><td class="num">' + fmtNum(G.stock[k]) + '</td><td class="num ok">' +
-        (made[k] ? tr('+{n} tonight', { n: made[k] }) : '') + '</td></tr>';
+      const f = flows[k];
+      html += '<tr><td><button class="link" data-act="mol" data-k="' + k + '">' + Txt.molName(k) + '</button> <small class="grey">' + tr(STOCK_MOLECULES[k].role) + '</small></td><td class="num">' + fmtNum(G.stock[k]) + '</td>' +
+        flowCell(k, f, tr('+{n} tonight', { n: fmtNum(f ? f.net : 0) })) + '</tr>';
+      if (flowOpen === k && f) html += flowRow(k, f, true);
     }
     html += '</tbody></table>';
     // session 11d, `fixNitrogen`: the colonies whose soil bacteria take nitrogen from the air (sim/traits.js)
     for (const c of G.colonies) { const n = typeof colonyFixN === 'function' ? colonyFixN(c) : 0; if (n) html += line(tr('Soil bacteria in a garrison ({name}) take nitrogen from the air: +{n} N a day.', { name: c.capital ? tr('Capital') : Txt.biome(biomeAt(c.x, c.y)), n }), 'ok'); }
     if (!G.objects.some((o) => o.t === 'source' && o.owner === 'player')) html += line(tr('Capture atom sources on the map: stand on a rock with an atom ball.'), 'lead');
     html += line(tr('Life is built from atoms: carbon makes the skeleton of every molecule, nitrogen is in proteins and DNA, phosphorus in DNA.'), 'fact');
-    return { html, actions: { mol: (b) => UI.open('molecule', { k: b.dataset.k }) } };
+    return { html, cls: 'stockWin', actions: { mol: (b) => UI.open('molecule', { k: b.dataset.k }), flow: (b) => { flowOpen = flowOpen === b.dataset.k ? null : b.dataset.k; UI.refresh(); } } };
   };
 
   // ── planet O₂: the air, the week's balance, what big creatures need ──

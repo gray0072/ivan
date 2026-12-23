@@ -898,3 +898,40 @@ body.catShowOn #hud, body.catShowOn #tools, body.catShowOn #toast, body.catShowO
 #hud.tightest .chip.light b { font-size: 12px; }
 /* session 14e: at full Light the sun alone (the quest chip and the Light chip did not fit at 740 × 360); its card says 100 % */
 #hud.tightest .chip.light:not(.dim) b { display: none; }
+/* session 15c (the owner's note 7): a building just built — its card's "★ Built!" line pops and glows with a burst of
+   light behind it, its picture and its tile in the town glow for a few seconds */
+.builtNow { position: relative; overflow: hidden; border-color: #ffd54a; background: rgba(255,213,74,0.14); animation: builtPop 0.7s ease-out both, builtGlow 1.6s ease-in-out 0.7s 2; }
+.builtNow .lead { position: relative; z-index: 1; }
+.builtNow .lead b { color: #ffe07a; font-size: 17px; margin-right: 4px; }
+.builtNow .burst { position: absolute; left: 0; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -20px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(255,224,122,0.85) 0 8%, rgba(255,224,122,0.35) 9% 30%, rgba(255,224,122,0) 62%); animation: builtBurst 1.1s ease-out both; }
+@keyframes builtPop { 0% { transform: scale(0.85); opacity: 0; } 60% { transform: scale(1.04); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes builtGlow { 0%, 100% { box-shadow: 0 0 0 rgba(255,213,74,0); } 50% { box-shadow: 0 0 16px rgba(255,213,74,0.75); } }
+@keyframes builtBurst { 0% { transform: scale(0.2); opacity: 1; } 100% { transform: scale(2.6); opacity: 0; } }
+.cHead.fresh .pic { animation: builtGlow 1.2s ease-in-out 3; border-radius: 10px; }
+.bld.fresh { border-color: #ffd54a; animation: builtGlow 1.2s ease-in-out 4; }
+@media (prefers-reduced-motion: reduce) { .builtNow, .builtNow .burst, .cHead.fresh .pic, .bld.fresh { animation: none; } }
+/* session 15c (the owner's note 10): the stock card's net a day with its "i", the line opened: who makes, who uses */
+.stockWin .tbl td:last-child { width: 1%; }
+.flowBtn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 2px 0 6px; border: 0; background: none; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; }
+.flowBtn.ok { color: #8ee69f; } .flowBtn.warn { color: #ffb4a8; }
+.flowBtn .iDot { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid #8fb6d9;
+  color: #cfe3f5; font: italic bold 13px Georgia, serif; line-height: 1; }
+.flowBtn[aria-expanded="true"] .iDot { background: #6ea6e6; border-color: #6ea6e6; color: #0c1c2c; }
+.flowRow td { padding: 2px 0 8px; border-bottom: 1px solid rgba(255,255,255,0.12); }
+.flows { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 6px 8px; border-radius: 10px; background: rgba(255,255,255,0.05); }
+.flows h4 { margin: 0 0 2px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: #8fa8bd; }
+.flowList { list-style: none; margin: 0; padding: 0; font-size: 13.5px; }
+.flowList li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
+.flowList li span:first-child { min-width: 0; }
+/* session 15c (the owner's note 20): the colonies list with its tabs and each colony's line of figures */
+.win.colsWin .panel { width: 640px; }
+.colTabs { margin-top: 4px; }
+.colList .colRow { min-height: 52px; }
+.colRow .tbTxt { flex: 0 1 auto; }
+.colRow .colInfo { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 2px 8px; font-size: 13.5px; text-align: right; }
+.colRow .colInfo .cu { display: inline-flex; align-items: center; gap: 1px; }
+.colRow .colInfo .cu .pic { background: none; }
+.colRow .colInfo .atomBall { width: 18px; height: 18px; font-size: 11px; }
+.colsWin .colList, .tCard .colList { grid-template-columns: 1fr; }
+.win.stockWin .panel { width: 620px; }

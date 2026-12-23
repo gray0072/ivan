@@ -27,6 +27,8 @@ The economy of the game is real metabolism. It has three floors: **atoms → mol
 - H and O are not counted in the sea: the HUD says "H, O — from water ∞". On land (chapter 2) water becomes a resource, and the child feels at once why moving onto land was hard. As built (session 11c): water is not a stock but a number of each land colony, "Water a day" (the biome, water nearby, the Roots); each Sugar of the Plant Meadow needs 1 Water, so a dry colony makes less until it grows Roots ([chapter2.md](chapter2.md) › 7.2).
 - The shortage is real, as in a living ocean: much carbon, less nitrogen, very little phosphorus.
 
+*Session 15c (the owner's note 10):* the stock card (a tap on the HUD's atoms) shows for each atom and molecule its **net a day** — what comes in (the sources, the Colony Centres, the soil bacteria, a Coal Seam, the litter; for Sugar the armies and Flora's Nests) minus what the buildings use at night (the processes, the Peat Bogs) — and its **i** opens the line: who makes how much and who uses how much, with the colony's name, each list from the biggest (`dayFlows()`, sim/economy.js; tools/economy-check.js checks that the net is what the night adds).
+
 ## Floor 2. Molecules of life and processes
 
 Three molecules, three roles. Each is made by its own **process** — a colony building. A process opens when the player once **assembles its key molecule by hand from a blueprint** (see [molecules.md](molecules.md)). After that the building makes it by itself.
