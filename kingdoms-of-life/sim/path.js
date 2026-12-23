@@ -21,6 +21,8 @@ function stepCost(leader, x, y, diag) {
   let c = BIOMES[biomeAt(x, y)].move, cond = condAt(x, y);
   // session 12b: Flora's native terrain (forest round its colonies, the swamp) costs NATIVE_MOVE (sim/traits.js)
   if (typeof nativeTile === 'function' && nativeTile(x, y)) c = Math.min(c, NATIVE_MOVE);
+  // session 12c: Burnt Ground after a fire week is open land (sim/air.js)
+  if (G.burnt && typeof burntAt === 'function' && burntAt(x, y)) c = 1;
   // session 11c: a condition the Leader's molecules forgive (haem ◌, urea ☀) does not slow it
   const tol = leaderTolerates(leader);
   if (tol.length && cond) cond = cond.filter((k) => !tol.includes(k));

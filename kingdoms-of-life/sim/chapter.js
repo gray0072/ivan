@@ -96,6 +96,8 @@ function pulse(k) {
   if (!G.pulses) G.pulses = [];
   G.pulses.push(rec);
   if (p.card && typeof atlasOpen === 'function') atlasOpen(p.card);
+  // session 12c: the Peat Bogs become Coal Seams (pulse 1 of chapter 3), the CO₂ bar's show (sim/air.js)
+  if (typeof pulseAir === 'function') { const a = pulseAir(p); if (a.seams.length) rec.seams = a.seams; }
   GameEvents.emit('pulse', rec);
   return rec;
 }

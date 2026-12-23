@@ -138,6 +138,23 @@ var Art = typeof Art !== 'undefined' ? Art : {};
     meadow(ctx, x, y, s, o) {
       mound(ctx, x, y, s, '#7a5c3e');
       ctx.lineCap = 'round';
+      // session 12c: level 4, the Seed Meadow — a seed fern with plum-sized seeds and a young conifer
+      if (o.lvl >= 4) {
+        ctx.fillStyle = '#6d4c2f'; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.03);
+        ctx.beginPath(); ctx.rect(x + s * 0.12, y + s * 0.02, s * 0.07, s * 0.3); ctx.fill(); ctx.stroke();
+        for (const [w, ty] of [[0.26, -0.02], [0.2, -0.17], [0.13, -0.3]]) {
+          ctx.fillStyle = '#2e7d32'; ctx.beginPath(); ctx.moveTo(x + s * 0.155 - w * s, y + (ty + 0.14) * s); ctx.lineTo(x + s * 0.155, y + (ty - 0.06) * s); ctx.lineTo(x + s * 0.155 + w * s, y + (ty + 0.14) * s); ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+        ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(3, s * 0.08);
+        ctx.beginPath(); ctx.moveTo(x - s * 0.18, y + s * 0.32); ctx.lineTo(x - s * 0.18, y - s * 0.12); ctx.stroke();
+        ctx.strokeStyle = '#7cb342'; ctx.lineWidth = Math.max(1.6, s * 0.05);
+        ctx.beginPath(); ctx.moveTo(x - s * 0.18, y + s * 0.32); ctx.lineTo(x - s * 0.18, y - s * 0.12); ctx.stroke();
+        for (const sg of [-1, 1]) for (const k of [0, 1, 2]) {
+          ctx.beginPath(); ctx.moveTo(x - s * 0.18, y - s * (0.1 - k * 0.12)); ctx.lineTo(x - s * 0.18 + sg * s * 0.17, y - s * (0.16 - k * 0.12)); ctx.stroke();
+        }
+        for (const [dx, dy] of [[-0.3, 0.06], [-0.06, 0.1]]) circle(ctx, x + dx * s, y + dy * s, s * 0.05, '#8e5a9b', OUT, Math.max(1, s * 0.02));
+        return;
+      }
       if (o.lvl >= 3) {
         ctx.fillStyle = '#6d4c2f'; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.03);
         ctx.beginPath(); ctx.moveTo(x - s * 0.06, y + s * 0.32); ctx.lineTo(x - s * 0.04, y - s * 0.1); ctx.lineTo(x + s * 0.04, y - s * 0.1); ctx.lineTo(x + s * 0.06, y + s * 0.32); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -152,6 +169,23 @@ var Art = typeof Art !== 'undefined' ? Art : {};
         }
         for (const sx of [-0.07, 0.07]) circle(ctx, bx + sx * s, top, s * 0.045, '#c0ca33', OUT, Math.max(1, s * 0.02));
       }
+    },
+    // session 12c: the Peat Bog — dark swamp water with fallen trunks and moss sinking into brown peat
+    peatBog(ctx, x, y, s) {
+      ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.03);
+      ctx.fillStyle = '#5d4632'; ctx.beginPath(); ctx.ellipse(x, y + s * 0.18, s * 0.44, s * 0.18, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#3e5a55'; ctx.beginPath(); ctx.ellipse(x, y + s * 0.1, s * 0.38, s * 0.12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // two fallen trunks with the scale-tree pattern
+      for (const [dx, dy, a] of [[-0.08, 0.06, -0.25], [0.12, 0.14, 0.3]]) {
+        ctx.save(); ctx.translate(x + dx * s, y + dy * s); ctx.rotate(a);
+        ctx.fillStyle = '#8d6e4c'; ctx.beginPath(); ctx.rect(-s * 0.26, -s * 0.045, s * 0.52, s * 0.09); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#6d5236'; for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.arc(k * s * 0.09, 0, s * 0.02, 0, Math.PI * 2); ctx.fill(); }
+        ctx.restore();
+      }
+      // moss tufts on the bank
+      for (const dx of [-0.36, 0.34]) circle(ctx, x + dx * s, y + s * 0.02, s * 0.07, '#7cb342', OUT, Math.max(1, s * 0.02));
+      // a bubble of the swamp
+      circle(ctx, x - s * 0.22, y + s * 0.12, s * 0.025, 'rgba(255,255,255,0.7)');
     },
     // session 11c: Roots — a small plant above the ground and its roots spreading down to a drop of water
     roots(ctx, x, y, s) {

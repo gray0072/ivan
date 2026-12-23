@@ -202,7 +202,7 @@ GameEvents.on('battleEnd', ({ result, won }) => { if (won && result) questCount(
 // a guard that swims away from a much stronger army, or joins it, is beaten too
 GameEvents.on('fled', ({ neutral }) => { if (neutral) questCount('guard', 1, neutral.id); });
 GameEvents.on('joined', ({ neutral }) => { if (neutral) questCount('guard', 1, neutral.id); });
-GameEvents.on('visited', ({ res }) => { if (res && res.kind === 'snow') questCount(res.humus ? 'humus' : 'snow', 1); });
+GameEvents.on('visited', ({ res }) => { if (res && res.kind === 'snow' && !res.charcoal) questCount(res.humus ? 'humus' : 'snow', 1); });
 GameEvents.on('hired', ({ n }) => questCount('hire', n));
 GameEvents.on('dwellingHired', ({ n }) => questCount('hire', n));
 GameEvents.on('assembled', () => questCount('assemble', 1));

@@ -63,7 +63,7 @@ function bpLayout(id) {
         // session 11c: an atom with a charge (ozone's O⁺ / O⁻) needs its valence: its bonds less the charge; a metal in
         // the centre of a ring (Mg, Fe) has a bigger place
         const ch = b.model.atoms[i][3] || 0;
-        slots.push({ kind: el === 'H' ? 'h' : 'atom', piece: el, x: x + ax, y: y + ay, r: el === 'H' ? 0.24 : ASM_BIG_ATOMS.includes(el) ? 0.6 : 0.36, bonds: deg[bi][i] - ch, charge: ch, part: bi, atoms: { [el]: 1 } });
+        slots.push({ kind: el === 'H' ? 'h' : 'atom', piece: el, x: x + ax, y: y + ay, r: el === 'H' ? 0.24 : ASM_BIG_ATOMS.includes(el) ? 0.6 : asmLarge(id, el) ? 0.48 : 0.36, big: asmBig(id, el), bonds: deg[bi][i] - ch, charge: ch, part: bi, atoms: { [el]: 1 } });
       });
       b.model.bonds.forEach(([i, j, o]) => lines.push({ a: map[i].slot, b: map[j].slot, order: o, x1: map[i].x, y1: map[i].y, x2: map[j].x, y2: map[j].y }));
     } else {
@@ -129,6 +129,12 @@ function hullOf(pts, pad) {
 function asmSlotCount(id) { return bpLayout(id).slots.filter((s) => s.kind !== 'h').length; }
 // session 11c: the atoms that get a bigger place (a metal in the centre of a ring)
 const ASM_BIG_ATOMS = ['Mg', 'Fe'];
+// session 12c: in chapter 3's molecules S and Ca are large atoms (they really are bigger than O): their places are bigger,
+// so the Advanced mode tells them from O, which makes as many bonds (cysteine's S, calcium carbonate's Ca)
+const ASM_LARGE_ATOMS = ['S', 'Ca'];
+function asmLarge(id, el) { return (MOLECULES[id].chapter || 1) >= 3 && ASM_LARGE_ATOMS.includes(el); }
+// a big place: a metal in a ring's centre, or a large atom of chapter 3
+function asmBig(id, el) { return ASM_BIG_ATOMS.includes(el) || asmLarge(id, el); }
 // the most places a blueprint may have: chapter 2's are short (spec/chapter2.md › 7.5)
 function asmMaxSlots(id) { return MOLECULES[id].chapter >= 2 ? ASM_MAX_SLOTS_CH2 : ASM_MAX_SLOTS; }
 // the blueprints of the game's chapter (the Blueprint Book, the cheats): chapter 1's (no `chapter`) in chapter 1; in a
@@ -202,6 +208,8 @@ function placeCheck(id, i, piece, mode) {
     return refuse('This place is shaped for the {block}.', { block: s.name });
   }
   if (mode === 'advanced') {
+    // (session 12c: a big place takes a big atom, a small place a small one — S and Ca beside O in chapter 3)
+    if (ATOMS[piece].valence === s.bonds && asmBig(id, piece) !== !!s.big) return refuse(s.big ? 'This place is for a big atom: {got} is small.' : 'This place is for a small atom: {got} is big.', { got: piece });
     if (ATOMS[piece].valence === s.bonds) return { ok: true };
     return refuse('{got} makes {v} bonds, but this place has {n}.', { got: piece, v: ATOMS[piece].valence, n: s.bonds });
   }

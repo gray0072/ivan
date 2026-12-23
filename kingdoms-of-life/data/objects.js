@@ -14,6 +14,8 @@ const OBJECT_TYPES = {
   snow: { name: 'Marine Snow', glyph: 'snow', once: true, what: 'The remains of dead creatures sink to the bottom. Their atoms can be gathered again.' },
   // session 11c, the Marine Snow of the land (chapter 2): on a land tile the remains of a battle become Humus
   humus: { name: 'Humus', glyph: 'humus', once: true, what: 'Dead plants and animals become dark, rich soil. Bacteria, fungi and millipedes do the work.' },
+  // session 12c, chapter 3: what a fire week leaves (sim/air.js), gathered like Humus
+  charcoal: { name: 'Charcoal', glyph: 'charcoal', once: true, what: 'Fire turned wood into charcoal: almost pure carbon. Charcoal in old rocks tells scientists how much oxygen the air had.' },
   fossil: { name: 'Fossil', glyph: 'fossil', what: 'An imprint of an extinct creature. Studying it gives the Leader experience.' },
   spring: { name: 'Gene Spring', glyph: 'spring', what: 'A warm spring rich in minerals: +{n} {stat}, once for each Leader.' },
   current: { name: 'Current', glyph: 'current', what: 'A fast current carries a Leader far in one direction.' },

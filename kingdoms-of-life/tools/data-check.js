@@ -115,8 +115,10 @@ for (const [id, m] of Object.entries(D.MOLECULES)) {
     if (s.kind !== 'atom') continue;
     const v = D.ATOMS[s.piece].valence;
     if (s.bonds !== v) err(id + ': place of ' + s.piece + ' shows ' + s.bonds + ' bonds, valence ' + v);
-    if (val[v] && val[v] !== s.piece) err(id + ': ' + val[v] + ' and ' + s.piece + ' both make ' + v + ' bonds: the Advanced mode cannot tell them apart');
-    val[v] = s.piece;
+    // (session 12c: a big place — S and Ca in chapter 3 — is told apart from a small one by its size)
+    const vk = v + (s.big ? 'big' : '');
+    if (val[vk] && val[vk] !== s.piece) err(id + ': ' + val[vk] + ' and ' + s.piece + ' both make ' + v + ' bonds: the Advanced mode cannot tell them apart');
+    val[vk] = s.piece;
   }
   layouts++;
 }

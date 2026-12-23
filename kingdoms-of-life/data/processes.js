@@ -13,8 +13,9 @@ const PROCESSES = {
     equation: '6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂', words: 'Light + carbon dioxide + water → sugar + oxygen' },
   // session 11c (spec/chapter2.md › 7.2–7.3): the same reaction on land, where water is not free: `water` per sugar
   // (a land colony's Water a day caps it), `o2Mult` and `litterC` by level (the Archaeopteris Grove)
-  landPhotosynthesis: { name: 'Photosynthesis on land', building: 'meadow', makes: 'sugar', from: { C: 6 }, perLevel: [4, 8, 12], light: true, o2: true, realm: 'land',
-    water: 1, o2Mult: [1, 1, 2], litterC: [0, 0, 5], recipeOf: 'glucose',
+  // (session 12c: level 4, the Seed Meadow of chapter 3 — 14 Sugar a day, half a Water each: `water` may be by level)
+  landPhotosynthesis: { name: 'Photosynthesis on land', building: 'meadow', makes: 'sugar', from: { C: 6 }, perLevel: [4, 8, 12, 14], light: true, o2: true, realm: 'land',
+    water: [1, 1, 1, 0.5], o2Mult: [1, 1, 2, 2], litterC: [0, 0, 5, 5], recipeOf: 'glucose',
     equation: '6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂', words: 'Light + carbon dioxide + water from the roots → sugar + oxygen' },
   chemosynthesis: { name: 'Chemosynthesis', building: 'ventBacteria', makes: 'sugar', from: { C: 6 }, perLevel: [4, 8, 12], biome: 'smokers', o2: false, recipeOf: 'glucose',
     equation: '6CO₂ + 24H₂S + 6O₂ → C₆H₁₂O₆ + 24S + 18H₂O', words: 'Hydrogen sulfide + carbon dioxide → sugar, without light' },

@@ -180,5 +180,55 @@ const MOLECULES = {
       { id: 'phosphate', name: 'Phosphate', formula: 'O4P', color: '#ff9800', at: [0, 0], model: { atoms: [['P',2,0], ['O',2,-1], ['O',2,1], ['O',1,0], ['O',3,0]],
         bonds: [[0,1,1], [0,2,1], [0,3,1], [0,4,2]] } }
     ],
-    links: [[1,0,0,4,1], [1,0,2,3,1], [1,1,0,1,1], [1,1,2,1,1], [1,2,0,2,1], [1,2,2,2,1]] }
+    links: [[1,0,0,4,1], [1,0,2,3,1], [1,1,0,1,1], [1,1,2,1,1], [1,2,0,2,1], [1,2,2,2,1]] },
+  // ───────────── chapter 3 "Forests and Giants" (session 12c, spec/chapter3.md › 7.5): `chapter: 3`, at most
+  // ASM_MAX_SLOTS_CH2 places, big parts ready as in chapter 2. S and Ca are big atoms (ASM_BIG_ATOMS): their places are
+  // bigger, so the Advanced mode tells them from O, which makes as many bonds. `licence: true`: the model is a
+  // simplification the card says (coal is not one molecule: one ring of it, checked as C₆H₆).
+  // ── building molecules ──
+  coal: { kind: 'building', chapter: 3, name: 'Coal', formula: 'C6H6', licence: true, cost: { C: 6 }, opens: 'peatBog', where: 'map',
+    does: 'Coal is plants buried in a swamp and pressed for millions of years: almost pure carbon. Here is one ring of it; real coal has many rings joined.',
+    model: { atoms: [['C',0,-1], ['C',0.87,-0.5], ['C',0.87,0.5], ['C',0,1], ['C',-0.87,0.5], ['C',-0.87,-0.5], ['H',0,-1.72], ['H',1.49,-0.86], ['H',1.49,0.86], ['H',0,1.72], ['H',-1.49,0.86], ['H',-1.49,-0.86]],
+      bonds: [[0,1,2], [1,2,1], [2,3,2], [3,4,1], [4,5,2], [5,0,1], [0,6,1], [1,7,1], [2,8,1], [3,9,1], [4,10,1], [5,11,1]] } },
+  starch: { kind: 'building', chapter: 3, name: 'Starch', formula: 'C12H20O10', cost: { C: 12 }, opens: 'meadow', openLevel: 4, where: 'map',
+    does: 'The twin of cellulose: the same glucose rings, joined another way. People can eat starch (bread, potatoes), but not cellulose. A seed packs starch as its lunch.',
+    blocks: [
+      // two glucose rings joined the starch way (the second one not turned over, as in cellulose) and the O between them
+      { id: 'glucoseRing', name: 'Glucose ring', formula: 'C6H10O4', color: '#f2c14e', at: [0, 0], model: { atoms: [['O',0.87,-0.5], ['C',0.87,0.5], ['C',0,1], ['C',-0.87,0.5], ['C',-0.87,-0.5], ['C',0,-1], ['O',0.62,1.79], ['O',-1.25,1.43], ['C',0.62,-1.79], ['O',1.36,-2.46], ['H',1.45,0.05], ['H',-0.48,1.54], ['H',-1.57,0.35], ['H',-1.09,-1.18], ['H',-0.48,-1.54], ['H',1.07,2.35], ['H',-1.51,2.1], ['H',0.08,-2.27], ['H',1.16,-1.31], ['H',1.9,-2.94]],
+        bonds: [[0,1,1], [1,2,1], [2,3,1], [3,4,1], [4,5,1], [5,0,1], [2,6,1], [3,7,1], [5,8,1], [8,9,1], [1,10,1], [2,11,1], [3,12,1], [4,13,1], [5,14,1], [6,15,1], [7,16,1], [8,17,1], [8,18,1], [9,19,1]] } },
+      { id: 'link', open: true, formula: 'O', at: [0, 0], model: { atoms: [['O',1.73,1]],
+        bonds: [] } },
+      { id: 'glucoseRing', name: 'Glucose ring', formula: 'C6H10O5', color: '#f2c14e', at: [0, 0], model: { atoms: [['O',4.47,0.9], ['C',4.47,1.9], ['C',3.6,2.4], ['C',2.73,1.9], ['C',2.73,0.9], ['C',3.6,0.4], ['O',4.22,3.19], ['O',2.35,2.83], ['C',4.22,-0.39], ['O',4.96,-1.06], ['H',5.05,1.45], ['H',3.12,2.94], ['H',2.03,1.75], ['H',2.51,0.22], ['H',3.12,-0.14], ['H',4.67,3.75], ['H',2.09,3.5], ['H',3.68,-0.87], ['H',4.76,0.09], ['H',5.5,-1.54], ['O',5.33,2.4]],
+        bonds: [[0,1,1], [1,2,1], [2,3,1], [3,4,1], [4,5,1], [5,0,1], [2,6,1], [3,7,1], [5,8,1], [8,9,1], [1,10,1], [2,11,1], [3,12,1], [4,13,1], [5,14,1], [6,15,1], [7,16,1], [8,17,1], [8,18,1], [9,19,1], [1,20,1]] } }
+    ],
+    links: [[0,1,1,0,1], [1,0,2,4,1]], ext: [[0,4], [2,20]] },
+  // ── artifact molecules ──
+  calciumCarbonate: { kind: 'artifact', chapter: 3, name: 'Calcium carbonate', formula: 'CaCO3', cost: { C: 1 }, where: 'map', bonus: { tolerate: 'acid' }, bonusText: 'no harm from acidic water',
+    does: 'Limestone, chalk, sea shells and eggshells are made of it. It neutralises acid: Sweden spreads lime on lakes made sour by acid rain.',
+    model: { atoms: [['C',0,-0.2], ['O',0,-1.2], ['O',-0.87,0.3], ['O',0.87,0.3], ['Ca',0,1.1]],
+      bonds: [[0,1,2], [0,2,1], [0,3,1], [2,4,1], [3,4,1]] } },
+  uricAcid: { kind: 'artifact', chapter: 3, name: 'Uric acid', formula: 'C5H4N4O3', cost: { C: 5, N: 4 }, where: 'map', bonus: { landMove: 1 }, bonusText: '+1 move point a day on land',
+    does: 'Insects and reptiles pack their waste nitrogen as a dry paste of uric acid, to save water. Inside an egg with a shell it is kept as crystals.',
+    blocks: [
+      // the two rings of carbon with their three O, ready; the four N (with their H) by hand
+      { id: 'rings', name: 'Rings', color: '#bcaaa4', ready: true, formula: 'C5O3', at: [0, 0], model: { atoms: [['C',-0.87,0.5], ['C',0.87,0.5], ['C',0.87,-0.5], ['C',0,-1], ['C',2.4,0], ['O',-1.73,1], ['O',0,-2], ['O',3.4,0]],
+        bonds: [[1,2,2], [2,3,1], [0,5,2], [3,6,2], [4,7,2]] } },
+      { id: 'nitrogen', open: true, formula: 'N4H4', at: [0, 0], model: { atoms: [['N',-0.87,-0.5], ['N',0,1], ['N',1.82,-0.81], ['N',1.82,0.81], ['H',-1.49,-0.86], ['H',0,1.72], ['H',2.05,-1.5], ['H',2.05,1.5]],
+        bonds: [[0,4,1], [1,5,1], [2,6,1], [3,7,1]] } }
+    ],
+    links: [[1,0,0,0,1], [0,0,1,1,1], [1,1,0,1,1], [0,3,1,0,1], [0,2,1,2,1], [1,2,0,4,1], [0,4,1,3,1], [1,3,0,1,1]] },
+  pinene: { kind: 'artifact', chapter: 3, name: 'Pinene', formula: 'C10H16', cost: { C: 10 }, where: 'map', bonus: { resin: 1 }, bonusText: 'enemy arthropods have −1 Speed in battle',
+    does: 'The smell of a pine forest. It is part of resin, which seals a tree\'s wounds and traps insects. Amber is old resin.',
+    blocks: [
+      // the ring of carbon, ready; the bridge of 3 C across it and the 1 C by hand
+      { id: 'ring', name: 'Carbon ring', color: '#7d8a96', ready: true, formula: 'C6H7', at: [0, 0], model: { atoms: [['C',0.87,-0.5], ['C',0.87,0.5], ['C',0,1], ['C',-0.87,0.5], ['C',-0.87,-0.5], ['C',0,-0.3], ['H',-0.25,0.4], ['H',0.25,0.4], ['H',1.55,-0.75], ['H',0,1.72], ['H',-1.49,0.86], ['H',-0.87,1.22], ['H',-1.55,-0.75]],
+        bonds: [[0,1,1], [1,2,2], [2,3,1], [3,4,1], [4,5,1], [5,0,1], [5,6,1], [5,7,1], [0,8,1], [2,9,1], [3,10,1], [3,11,1], [4,12,1]] } },
+      { id: 'bridge', open: true, formula: 'C4H9', at: [0, 0], model: { atoms: [['C',0,-1.5], ['C',-0.85,-2.1], ['C',0.85,-2.1], ['C',1.73,1], ['H',-1.44,-2.51], ['H',-0.44,-2.69], ['H',-1.31,-1.55], ['H',1.44,-2.51], ['H',0.44,-2.69], ['H',1.31,-1.55], ['H',2.35,1.36], ['H',1.37,1.62], ['H',2.09,0.38]],
+        bonds: [[0,1,1], [0,2,1], [1,4,1], [1,5,1], [1,6,1], [2,7,1], [2,8,1], [2,9,1], [3,10,1], [3,11,1], [3,12,1]] } }
+    ],
+    links: [[0,0,1,0,1], [0,4,1,0,1], [0,1,1,3,1]] },
+  cysteine: { kind: 'artifact', chapter: 3, name: 'Cysteine', formula: 'C3H7NO2S', cost: { C: 3, N: 1 }, where: 'boss', bonus: { att: 2, def: 2 }, bonusText: '+2 Attack, +2 Defence',
+    does: 'An amino acid with a sulfur atom. Sulfur atoms hold the chains of keratin together: scales, claws, hair and nails.',
+    model: { atoms: [['N',0,0], ['C',0.87,0.5], ['C',1.73,0], ['O',1.73,-1], ['O',2.6,0.5], ['C',0.87,1.5], ['S',0,2.05], ['H',-0.62,-0.36], ['H',-0.36,0.62], ['H',1.49,0.86], ['H',3.22,0.86], ['H',1.46,1.91], ['H',0.25,1.14], ['H',-0.62,2.41]],
+      bonds: [[0,1,1], [1,2,1], [2,3,2], [2,4,1], [1,5,1], [5,6,1], [0,7,1], [0,8,1], [1,9,1], [4,10,1], [5,11,1], [5,12,1], [6,13,1]] } }
 };

@@ -81,6 +81,17 @@ var Art = typeof Art !== 'undefined' ? Art : {};
       ctx.beginPath(); ctx.ellipse(x + s * 0.04, y - s * 0.08, s * 0.13, s * 0.05, -0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       for (const [dx, dy] of [[-0.17, 0.02], [-0.05, 0.05], [0.16, 0.03]]) circle(ctx, x + dx * s, y + dy * s, s * 0.03, '#c8a47e');
     },
+    // session 12c: Charcoal after a fire week — black lumps with a last glow
+    charcoal(o, ctx, x, y, s) {
+      ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.03);
+      for (const [dx, dy, r] of [[-0.12, 0.06, 0.13], [0.1, 0.08, 0.11], [0, -0.06, 0.12]]) {
+        ctx.fillStyle = '#26221f'; ctx.beginPath();
+        for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + dx * 7, rr = r * s * (k % 2 ? 0.8 : 1); ctx.lineTo(x + dx * s + Math.cos(a) * rr, y + dy * s + Math.sin(a) * rr); }
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      ctx.fillStyle = '#ff7043'; ctx.beginPath(); ctx.arc(x + s * 0.02, y - s * 0.05, s * 0.035, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffb74d'; ctx.beginPath(); ctx.arc(x - s * 0.13, y + s * 0.07, s * 0.025, 0, Math.PI * 2); ctx.fill();
+    },
     fossil(o, ctx, x, y, s) {
       // a stone disc with a trilobite imprint
       circle(ctx, x, y, s * 0.3, '#c9bfa8', OUT, Math.max(1, s * 0.04));

@@ -12,9 +12,11 @@ function dailyIncome() {
   const inc = { C: 0, N: 0, P: 0 }, from = [];
   for (const o of G.objects) {
     if (o.t !== 'source' || o.owner !== 'player') continue;
-    inc[o.atom] += o.amount;
+    // (session 12c, `rotWood`: the white-rot fungus near Peat or litter gives its carbon back × ROT_WOOD_MULT, sim/air.js)
+    const n = o.amount * (typeof rotMult === 'function' ? rotMult(o) : 1);
+    inc[o.atom] += n;
     for (const k in o.extra) inc[k] += o.extra[k];
-    from.push({ name: o.name, atom: o.atom, n: o.amount });
+    from.push({ name: o.name, atom: o.atom, n });
   }
   for (const c of G.colonies) {
     const n = c.capital ? CENTRE_C[(c.b.centre || 1) - 1] : SETTLE_C;
@@ -23,6 +25,9 @@ function dailyIncome() {
     // session 11d, `fixNitrogen`: soil bacteria in the garrison take N from the air (sim/traits.js)
     const fix = typeof colonyFixN === 'function' ? colonyFixN(c) : 0;
     if (fix) { inc.N += fix; from.push({ name: 'Soil bacteria', atom: 'N', n: fix }); }
+    // session 12c: a Coal Seam (a Peat Bog after the swamp dried, sim/air.js)
+    const seam = typeof coalSeamC === 'function' ? coalSeamC(c) : 0;
+    if (seam) { inc.C += seam; from.push({ name: 'Coal Seam', atom: 'C', n: seam }); }
     // session 11c: the litter of the Archaeopteris Grove (PROCESSES[…].litterC by the level)
     for (const k in c.b) {
       const B = BUILDINGS[k], P = B && B.process && PROCESSES[B.process];
@@ -54,6 +59,8 @@ function endDay() {
   const sugar = armySugar() + (typeof nestSugar === 'function' ? nestSugar() : 0);
   if (sugar) G.stock.sugar += sugar;
   const made = typeof runProcesses === 'function' ? runProcesses() : null;
+  // session 12c: the Peat Bogs bury what carbon they take after the night's molecules (sim/air.js)
+  const bog = typeof runBogs === 'function' ? runBogs() : null;
   const hunters = typeof moveHunters === 'function' ? moveHunters() : null;
   G.day++;
   for (const l of G.leaders) l.mp = leaderMaxMp(l);
@@ -65,6 +72,7 @@ function endDay() {
   if (!G.after && G.day >= G.catDay && typeof catastrophe === 'function') catastrophe();
   // made: runProcesses() → { made, o2, short }; hunters: moveHunters() → what they did ({ kind: 'source' | 'raid' | 'attack' … })
   const out = { day: G.day, inc, sugar, made, week, hunters, pulse };
+  if (bog) out.bog = bog;
   GameEvents.emit('dayEnd', out);
   return out;
 }
@@ -92,6 +100,9 @@ function startWeek() {
   const forest = typeof growForest === 'function' ? growForest() : [];
   const mutation = typeof mutationOfWeek === 'function' ? mutationOfWeek() : null;
   const out = { week, mutation, breath, polyps, forest };
+  // session 12c: a fire week (chapter 3, planet O₂ from FIRE_RISK_O2: sim/air.js)
+  const fire = typeof fireWeek === 'function' ? fireWeek() : null;
+  if (fire) out.fire = fire;
   GameEvents.emit('weekStart', out);
   return out;
 }

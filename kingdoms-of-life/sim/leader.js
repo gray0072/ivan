@@ -70,16 +70,19 @@ function visit(leader, obj) {
     G.stats.blueprints = (G.stats.blueprints || 0) + 1;
     res = { stop: true, kind: 'blueprint', mol: obj.mol };
     GameEvents.emit('blueprint', { mol: obj.mol, leader });
-  } else if (obj.t === 'snow' || obj.t === 'humus') {
+  } else if (obj.t === 'snow' || obj.t === 'humus' || obj.t === 'charcoal') {
     // session 11c: Humus, the Marine Snow of the land, is gathered the same way (`humus` says which);
     // session 11d: on land a pile near a Prototaxites in a land colony's garrison gives more (`humusDouble`, sim/traits.js)
-    const k = typeof humusMult === 'function' ? humusMult(obj.x, obj.y) : 1;
+    // (session 12c: Charcoal after a fire week is gathered the same way; the white-rot fungus doubles Humus and Charcoal)
+    const k = (typeof humusMult === 'function' ? humusMult(obj.x, obj.y) : 1) * (typeof rotMult === 'function' ? rotMult(obj) : 1);
     const gain = { C: (obj.C || 0) * k, N: (obj.N || 0) * k };
     for (const k in gain) G.stock[k] += gain[k];
     G.objects.splice(G.objects.indexOf(obj), 1);
     G.stats.snow = (G.stats.snow || 0) + 1;
     res = { stop: true, kind: 'snow', gain, mult: k };
     if (obj.t === 'humus') res.humus = true;
+    if (obj.t === 'charcoal') res.charcoal = true;
+    if (typeof rotMult === 'function' && rotMult(obj) > 1) res.rot = true;
   } else if (obj.t === 'fossil') {
     if (!obj.used.includes(leader.id)) {
       obj.used.push(leader.id);

@@ -90,6 +90,7 @@ const ColonyUI = (() => {
     if (key === 'centre') return tr(B.text, { c: CENTRE_C[lvl - 1] });
     if (key === 'wall') return tr(B.text, { n: WALL_DEF });
     if (key === 'roots') return tr(B.text, { n: ROOTS_WATER[lvl - 1] });
+    if (key === 'peatBog') return tr(B.text, { n: PEAT_C[lvl - 1], o: fmtDec(bogO2Week(lvl), 1) });
     if (B.process) {
       const save = col.b[key];
       col.b[key] = lvl;
@@ -259,7 +260,7 @@ const ColonyUI = (() => {
 
   // ── the buildings of the town and their states ──
   const AREAS = [
-    { id: 'res', title: 'Resources', keys: ['garden', 'meadow', 'ventBacteria', 'protein', 'genes', 'roots', 'exchange'] },
+    { id: 'res', title: 'Resources', keys: ['garden', 'meadow', 'ventBacteria', 'protein', 'genes', 'roots', 'peatBog', 'exchange'] },
     { id: 'ctr', title: 'Centre', keys: ['centre', 'incubator', 'wall'] },
     { id: 'crt', title: 'Creatures', keys: ['nest1', 'nest2', 'nest3', 'nest4', 'nest5'] }
   ];
@@ -272,6 +273,8 @@ const ColonyUI = (() => {
     // only in a land colony
     if (B.opens.mol && !bookMolecules().includes(B.opens.mol)) return false;
     if (B.land && !isLandColony(col)) return false;
+    // session 12c: the Peat Bog only in a colony in the Coal Swamp
+    if (B.biome && biomeAt(col.x, col.y) !== B.biome) return false;
     return !B.process || processFits(B.process, col);
   }
   // → { st: 'built' | 'can' | 'wait' | 'locked', lvl, r (canBuild), up (a next level can be built now) }
@@ -304,6 +307,7 @@ const ColonyUI = (() => {
       if (key === 'incubator') return G.leaders.length >= LEADERS_MAX ? '<span class="grey">' + tr('{n} Leaders', { n: G.leaders.length }) + '</span>' : tr('A Leader');
       if (key === 'wall') return tr('+{n} Defence', { n: WALL_DEF });
       if (key === 'roots') return '+' + ROOTS_WATER[s.lvl - 1] + '&nbsp;💧';
+      if (key === 'peatBog') return col.peatOff ? '<span class="grey">' + tr('paused') + '</span>' : '−' + PEAT_C[s.lvl - 1] + '&nbsp;' + Txt.atom('C');
       return '';
     }
     if (s.st === 'can' || s.st === 'wait') return costHtml(s.r.cost || buildCost(col, key));
@@ -357,6 +361,23 @@ const ColonyUI = (() => {
     html += '<p class="fact">' + tr('Roots and the fungus threads around them pull water out of the ground. Roots also break rock: that is how soil begins.') + '</p>';
     return html;
   }
+  // ── session 12c: the Peat Bog (sim/air.js): its choice in one line, the switch, what it buried ──
+  function peatCard(col) {
+    const s = bState(col, 'peatBog'), lvl = s.lvl;
+    let html = cardHead(col, 'peatBog', lvl ? (col.peatOff ? tr('Paused: the carbon stays in your stock.') : tr('Tonight: buries {n} C, +{o} % oxygen a week.', { n: PEAT_C[lvl - 1], o: fmtDec(bogO2Week(lvl), 1) })) : effect(col, 'peatBog', 1));
+    if (lvl) {
+      html += '<p class="lead">' + tr('Keep {n} C a day for molecules, or bury it: +{o} % oxygen a week.', { n: PEAT_C[lvl - 1], o: fmtDec(bogO2Week(lvl), 1) }) + '</p>';
+      html += '<div class="decide' + (col.peatOff ? ' best' : '') + '"><span class="lead">' + (col.peatOff ? tr('The bog is paused.') : tr('The bog buries carbon every night.')) + '</span>' +
+        '<button class="btn' + (col.peatOff ? ' primary' : '') + '" data-act="bog" data-off="' + (col.peatOff ? 0 : 1) + '">' + (col.peatOff ? tr('Bury again') : tr('Pause')) + '</button></div>';
+      html += '<p class="grey">' + tr('Buried here so far: {n} C. Oxygen now: {o} %.', { n: col.buried || 0, o: fmtDec(G.o2, 1) }) + '</p>';
+    }
+    html += buildRow(col, 'peatBog');
+    html += '<p class="fact">' + tr('Dead plants fall into the swamp water and do not rot: they pile up as peat. The oxygen the plants made stays in the air. Pressed for millions of years, peat becomes coal.') + '</p>';
+    html += '<p class="grey">' + tr('When the swamp dries, the bog becomes a Coal Seam: +{n} C a day for each of its levels.', { n: COAL_SEAM_C }) + '</p>';
+    if (G.o2 >= FIRE_WARN_O2) html += '<p class="warn">🔥 ' + tr('From {n} % oxygen fires come: pause the bog to stay below it.', { n: FIRE_RISK_O2 }) + '</p>';
+    return html;
+  }
+
   // "Water 8 a day: First Forest 4, water near +4"
   function waterParts(col, w) {
     const parts = [tr('{biome} {n}', { biome: Txt.biome(biomeAt(col.x, col.y)), n: w.biome })];
@@ -667,6 +688,7 @@ const ColonyUI = (() => {
       else if (card === 'incubator') html += incubatorCard(col);
       else if (card === 'wall') html += wallCard(col);
       else if (card === 'roots') html += rootsCard(col, plan);
+      else if (card === 'peatBog') html += peatCard(col);
       else if (BUILDINGS[card] && BUILDINGS[card].tier) html += nestCard(col, card);
       else if (BUILDINGS[card] && BUILDINGS[card].process) html += processCard(col, card, plan);
       html += '</div>';
@@ -684,6 +706,7 @@ const ColonyUI = (() => {
     const actions = Object.assign(troopActions(col), {
       card: (btn) => { Troops.reset(col.id); UI.open('colony', { col, card: btn.dataset.key, back: here }); },
       town: () => UI.open('colony', { col }),
+      bog: (btn) => { const r = setBog(col, btn.dataset.off === '1'); if (r.ok) UI.toast(r.off ? tr('The Peat Bog is paused.') : tr('The Peat Bog buries carbon again.'), 'good'); refresh(); },
       landSwap: () => { const sw = landSwap(col); if (sw) doLandSwap(col, sw); refresh(); },
       list: () => UI.open('colony', { col, card: 'list', back: here }),
       col: (btn) => UI.open('colony', { col: colonyById(btn.dataset.id) || capital() }),

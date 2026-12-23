@@ -101,6 +101,13 @@ function levelOpen(col, key, lvl) {
   return { ok: true };
 }
 function capital() { return G.colonies.find((c) => c.capital) || G.colonies[0]; }
+// session 12c: a building's top level in this chapter — a level that opens with a molecule of another chapter does not
+// exist here (the Meadow's level 4, the Seed Meadow, is chapter 3's: chapter 2's Meadow still tops at the Grove)
+function topLevel(key) {
+  const B = BUILDINGS[key], book = B.levelOpens && typeof bookMolecules === 'function' ? bookMolecules() : null;
+  for (let l = 2; l <= B.levels.length; l++) { const o = B.levelOpens && B.levelOpens[l]; if (o && o.mol && !book.includes(o.mol)) return l - 1; }
+  return B.levels.length;
+}
 
 // the level a building would be built to next, and its price
 function nextLevel(col, key) { return (col.b[key] || 0) + 1; }
@@ -132,7 +139,7 @@ function canBuild(col, key) {
   const B = BUILDINGS[key];
   if (!B) return refuse('Unknown building.');
   const lvl = nextLevel(col, key);
-  if (lvl > B.levels.length) return refuse('The {b} is at its top level.', { b: key }, { top: true });
+  if (lvl > topLevel(key)) return refuse('The {b} is at its top level.', { b: key }, { top: true });
   if (!col.capital && (!B.settlement || (B.tier && B.tier > 2))) return refuse('A settlement cannot build the {b}.', { b: key });
   if (col.capital && B.onlySettlement) return B.process ? refuse('The {b} grows only in a settlement at the Black Smokers.', { b: key })
     : refuse('Only a settlement builds the {b}: hunters never attack the capital.', { b: key });
@@ -150,14 +157,18 @@ function canBuild(col, key) {
       .sort((a, b) => Math.hypot(a.x - col.x, a.y - col.y) - Math.hypot(b.x - col.x, b.y - col.y))[0];
     return refuse('Roots grow only in a land colony: settle a site on land first.', {}, site ? { go: { kind: 'tile', x: site.x, y: site.y } } : {});
   }
+  // session 12c: the Peat Bog only in the wet Coal Swamp (after pulse 1 the swamp is dry: its bogs are Coal Seams)
+  if (B.biome && (biomeAt(col.x, col.y) !== B.biome || (condAt(col.x, col.y) || []).includes('drought'))) return refuse('A Peat Bog grows only in the wet Coal Swamp.', {});
   if (B.process && !processFits(B.process, col)) {
     const P = PROCESSES[B.process];
     return P.light ? refuse('Needs light: the {biome} is too dark.', { biome: biomeAt(col.x, col.y) })
       : refuse('Only in the {biome}.', { biome: P.biome });
   }
   if (lvl > 1) { const lo = levelOpen(col, key, lvl); if (!lo.ok) return Object.assign(lo, { level: lvl }); }
-  if (key !== 'centre' && B.levels.length > 1 && lvl > (col.b.centre || 1) && !(B.freeLevels && !col.capital)) {
-    return refuse('Raise the Colony Centre to level {n} first.', { n: lvl }, { go: { kind: 'build', key: 'centre' }, lock: 'centre' });
+  // (session 12c: a level above the Colony Centre's top — the Seed Meadow, level 4 — needs the Centre's top level)
+  const needC = Math.min(lvl, BUILDINGS.centre.levels.length);
+  if (key !== 'centre' && B.levels.length > 1 && needC > (col.b.centre || 1) && !(B.freeLevels && !col.capital)) {
+    return refuse('Raise the Colony Centre to level {n} first.', { n: needC }, { go: { kind: 'build', key: 'centre' }, lock: 'centre' });
   }
   const cost = buildCost(col, key);
   if (col.builtDay === G.day) return refuse('One building a day: you can build again tomorrow.', {}, { go: { kind: 'endDay' }, today: true, level: lvl, cost });
@@ -235,6 +246,9 @@ function canHire(col, tier, n, variant, to) {
     return refuse('Build the {b} first.', { b: key }, { go: o.ok || !o.lock ? { kind: 'build', key } : o.go, lock: 'nest' });
   }
   if (U.o2 && G.o2 < U.o2) {
+    // (session 12c: in chapter 3 the Peat Bog is the way to more oxygen, sim/air.js o2Way)
+    const w = typeof o2Way === 'function' ? o2Way(col) : null;
+    if (w) return refuse(w.why, { need: U.o2, now: Math.floor(G.o2 * 10) / 10 }, { go: w.go, o2: true });
     return refuse('Needs O₂ {need} %, now {now} %. Photosynthesis raises oxygen: grow the Algae Garden.', { need: U.o2, now: Math.floor(G.o2 * 10) / 10 }, { go: { kind: 'build', key: 'garden' }, o2: true });
   }
   // session 11b: a settlement raises only creatures that can breathe in its realm (the capital is where both meet)

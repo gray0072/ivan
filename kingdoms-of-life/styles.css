@@ -252,6 +252,13 @@ sub { font-size: 0.72em; line-height: 0; }
 .co2Bar { position: relative; height: 22px; border-radius: 8px; background: rgba(255,255,255,0.12); overflow: hidden; margin: 4px 0; }
 .co2Fill { display: block; height: 100%; background: linear-gradient(90deg, #8d6e63, #b0866a); }
 .co2Now { position: absolute; top: 0; bottom: 0; border-left: 2px solid #fff; padding-left: 5px; font-size: 12px; font-weight: 600; display: flex; align-items: center; white-space: nowrap; }
+/* session 12c: chapter 3's O₂ meter (15–35 %): the marks of levels 4 and 5, the giants and the fire risk */
+.o2Meter { position: relative; height: 22px; border-radius: 8px; background: rgba(255,255,255,0.12); margin: 6px 0 22px; }
+.o2Fill { display: block; height: 100%; border-radius: 8px; background: linear-gradient(90deg, #4fc3f7, #81c784); }
+.o2Fill.hot { background: linear-gradient(90deg, #81c784, #ff8a65); }
+.o2Fire { position: absolute; top: 0; bottom: 0; right: 0; border-radius: 0 8px 8px 0; background: repeating-linear-gradient(135deg, rgba(255,112,67,0.35) 0 5px, rgba(255,112,67,0.12) 5px 10px); }
+.o2Mark { position: absolute; top: 0; height: 100%; font-size: 11px; font-weight: 600; white-space: nowrap; transform: translateX(-50%); }
+.o2Mark i { display: block; width: 2px; height: 100%; margin: 0 auto; background: #fff; }
 .chip.stock .st.short b { color: #ffb74d; }
 .chip.o2 small.up { color: #8ee69f; } .chip.o2 small.down { color: #ff8a80; }
 .chip .st[data-mol] { padding: 4px 2px; }
@@ -841,4 +848,6 @@ body.catShowOn #hud, body.catShowOn #tools, body.catShowOn #toast, body.catShowO
 .fosRow canvas.fosMap { flex: 0 0 auto; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.45); }
 .fosSide { flex: 1 1 auto; min-width: 0; }
 .fosSide p { margin: 0 0 6px; }
-.eraBed { display: inline-flex; align-items: center; }
+.eraBed { display: inline-flex; align-items: center; }/* session 12c: the ways out of a fire week (ui/air.js) */
+.ways { margin: 4px 0 6px 18px; padding: 0; }
+.ways li { margin: 2px 0; }

@@ -387,7 +387,9 @@ GameEvents.on('blueprint', ({ mol, mentor }) => {
 });
 GameEvents.on('visited', ({ res }) => {
   if (!res) return;
-  if (res.kind === 'snow') UI.toast((res.humus ? tr('Humus gathered: {atoms}', { atoms: Txt.atoms(res.gain) }) : tr('Marine Snow gathered: {atoms}', { atoms: Txt.atoms(res.gain) })) + (res.mult > 1 ? ' · ' + tr('the Prototaxites of a land colony nearby: × {x}', { x: res.mult }) : ''), 'good');   // session 11c: Humus; 11d: humusDouble
+  // (session 12c: Charcoal after a fire week; the white-rot fungus near it)
+  if (res.kind === 'snow') UI.toast((res.charcoal ? tr('Charcoal gathered: {atoms}', { atoms: Txt.atoms(res.gain) }) : res.humus ? tr('Humus gathered: {atoms}', { atoms: Txt.atoms(res.gain) }) : tr('Marine Snow gathered: {atoms}', { atoms: Txt.atoms(res.gain) })) +
+    (res.mult > 1 ? ' · ' + (res.rot ? tr('the white-rot fungus of a colony nearby: × {x}', { x: res.mult }) : tr('the Prototaxites of a land colony nearby: × {x}', { x: res.mult })) : ''), 'good');   // session 11c: Humus; 11d: humusDouble
   // session 10d: a fossil new to the kingdom adds a piece of the fossil map (its toast opens the map)
   else if (res.kind === 'fossil' && res.piece) UI.toast(tr('Fossil studied: +{n} experience and a piece of the fossil map ({k} of {m})', { n: res.exp, k: res.piece.n, m: res.piece.total }), 'good', () => UI.open('fossilMap'));
   else if (res.kind === 'fossil') UI.toast(tr('Fossil studied: +{n} experience', { n: res.exp }), 'good');

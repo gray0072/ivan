@@ -357,6 +357,8 @@ const Render = (() => {
     const x1 = Math.min(G.map.w - 1, Camera.toTile(Camera.W, Camera.H).x + 1), y1 = Math.min(G.map.h - 1, Camera.toTile(Camera.W, Camera.H).y + 1);
     const vis = (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1 && G.map.seen[idx(x, y)];
     const centre = (x, y) => Camera.toScreen(x + 0.5, y + 0.5);
+    // session 12c: Burnt Ground and the patch a fire week will burn (sim/air.js) — always on the map, never a silent loss
+    if (!show && (G.fire || G.burnt)) drawFire(T, vis);
 
     // session 12b: the forest grown round Flora's colonies (sim/traits.js growForest): three small trees on the tile
     if (G.forest && G.forest.length) for (const i of G.forest) { const fx = i % G.map.w, fy = (i - fx) / G.map.w; if (vis(fx, fy)) drawForest(Camera.toScreen(fx, fy), T); }
@@ -408,6 +410,51 @@ const Render = (() => {
     }
   }
 
+  // ── session 12c: fire weeks on the map ──
+  function flame(x, y, r) {
+    const g = ctx.createLinearGradient(x, y - r, x, y + r);
+    g.addColorStop(0, '#ffeb3b'); g.addColorStop(0.5, '#ff9800'); g.addColorStop(1, '#e53935');
+    ctx.fillStyle = g; ctx.strokeStyle = 'rgba(60,20,10,0.85)'; ctx.lineWidth = Math.max(1, r * 0.12);
+    ctx.beginPath(); ctx.moveTo(x, y - r);
+    ctx.bezierCurveTo(x + r * 0.9, y - r * 0.1, x + r * 0.75, y + r, x, y + r);
+    ctx.bezierCurveTo(x - r * 0.75, y + r, x - r * 0.9, y - r * 0.1, x - r * 0.25, y - r * 0.35);
+    ctx.quadraticCurveTo(x - r * 0.1, y - r * 0.05, x, y - r); ctx.fill(); ctx.stroke();
+  }
+  function drawFire(T, vis) {
+    if (G.burnt) for (const k in G.burnt) {
+      if (G.day >= G.burnt[k]) continue;
+      const x = k % G.map.w, y = Math.floor(k / G.map.w);
+      if (!vis(x, y)) continue;
+      const p = Camera.toScreen(x, y);
+      ctx.fillStyle = 'rgba(38,30,26,0.62)'; ctx.fillRect(p.x, p.y, T, T);
+      ctx.fillStyle = '#ff7043';
+      for (let i = 0; i < 3; i++) { const h = (k * 7 + i * 13) % 10 / 10, v = (k * 3 + i * 17) % 10 / 10; ctx.beginPath(); ctx.arc(p.x + T * (0.15 + h * 0.7), p.y + T * (0.15 + v * 0.7), Math.max(1, T * 0.03), 0, Math.PI * 2); ctx.fill(); }
+    }
+    const f = G.fire;
+    if (!f) return;
+    const inP = (x, y) => f.tiles.some(([a, b]) => a === x && b === y);
+    ctx.fillStyle = 'rgba(255,87,34,0.3)';
+    for (const [x, y] of f.tiles) { const p = Camera.toScreen(x, y); ctx.fillRect(p.x, p.y, T, T); }
+    // the patch's edge, dashed
+    ctx.save(); ctx.strokeStyle = '#ff5722'; ctx.lineWidth = Math.max(2, T * 0.06); ctx.setLineDash([T * 0.16, T * 0.1]);
+    ctx.beginPath();
+    for (const [x, y] of f.tiles) {
+      const p = Camera.toScreen(x, y);
+      if (!inP(x, y - 1)) { ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + T, p.y); }
+      if (!inP(x, y + 1)) { ctx.moveTo(p.x, p.y + T); ctx.lineTo(p.x + T, p.y + T); }
+      if (!inP(x - 1, y)) { ctx.moveTo(p.x, p.y); ctx.lineTo(p.x, p.y + T); }
+      if (!inP(x + 1, y)) { ctx.moveTo(p.x + T, p.y); ctx.lineTo(p.x + T, p.y + T); }
+    }
+    ctx.stroke(); ctx.restore();
+    const c = Camera.toScreen(f.x + 0.5, f.y + 0.5);
+    flame(c.x, c.y, T * 0.32);
+    // the days left, in a bubble under the flame
+    const left = Math.max(0, f.day - G.day), txt = tr('{n} d', { n: left });
+    ctx.font = '600 ' + Math.max(11, Math.round(T * 0.26)) + 'px system-ui, sans-serif';
+    const w = ctx.measureText(txt).width + 10, h = Math.max(15, T * 0.34);
+    ctx.fillStyle = 'rgba(120,30,10,0.9)'; roundRect(c.x - w / 2, c.y + T * 0.36, w, h, h / 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, c.x, c.y + T * 0.36 + h / 2);
+  }
   // the path: dots, green for today and grey for later; at its end a ring with the cost
   function drawPath(p, T) {
     if (!p) return;

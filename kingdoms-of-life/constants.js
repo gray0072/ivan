@@ -108,6 +108,20 @@ const CO2_PER_SUGAR = 0.01;             // the CO₂ bar (× today's air, chapte
 const CO2_MIN = 2;                      // … but never below this
 const FIRE_O2 = 16;                     // % planet O₂ from which the air card tells the fire fact (the first charcoal)
 const ASM_MAX_SLOTS_CH2 = 8;            // places a chapter 2 blueprint may have (spec/chapter2.md › 7.5)
+// session 12c, chapter 3's air and carbon (spec/chapter3.md › 7.2–7.3; sim/air.js)
+const PEAT_C = [6, 12];                 // C a Peat Bog buries a day, by its level (taken from the stock after the night's molecules)
+const O2_PER_BURIED = 0.01;             // % planet O₂ for each C buried in a Peat Bog (the plants' oxygen stays in the air)
+const CO2_PER_BURIED = 0.001;           // the CO₂ bar falls this much for each C buried (chapter 3's bar: 2 → 1)
+const COAL_SEAM_C = 8;                  // C a day from a Coal Seam (a Peat Bog after pulse 1), per the bog's level
+const FIRE_RISK_O2 = 30;                // % planet O₂ from which a new week is a fire week (not on Explorer)
+const FIRE_WARN_O2 = 28;                // % from which the air card says "Fire risk"
+const FIRE_RADIUS = 2;                  // the patch that burns: tiles within this of its centre (a round patch)
+const FIRE_BURNT_DAYS = 14;             // Burnt Ground stays this long (move 1, no plants)
+const FIRE_NO_SUGAR_DAYS = 7;           // a colony in the patch makes no plant Sugar this long
+const FIRE_O2_COST = 1;                 // % planet O₂ each fire uses
+const CHARCOAL_PILES = 2, CHARCOAL_C = 10;   // Charcoal piles a fire leaves, and the C each gives once
+const ROT_WOOD_MULT = 2, ROT_WOOD_RANGE = 4; // `rotWood` (the white-rot fungus) in a garrison: Peat, litter, Humus and Charcoal within this many tiles × this
+const RESIN_SLOW = 1;                   // pinene (`resin`): enemy arthropods have − this Speed in battle (at least 1)
 
 // ── evolution (spec/evolution.md) ──
 const EVO_COST = { 1: [3, 5], 2: [5, 8], 3: [8, 12], 4: [14, 21], 5: [24, 36] };   // DNA: first and second variant

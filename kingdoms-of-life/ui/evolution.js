@@ -155,6 +155,8 @@ const EvoUI = (() => {
     const m = out.mutation;
     const acts = {};
     let btns = '';
+    // session 12c: a fire week first — what burnt, what will burn and the ways out (ui/air.js)
+    if (out.fire && typeof AirUI !== 'undefined') { const fw = AirUI.fireHtml(out.fire, acts); html += fw.html; btns += fw.btns; }
     if (m) {
       html += '<p><b>🎲 ' + tr('Mutation in the {b}: a gene for {a}.', { b: Txt.building('nest' + m.tier), a: Txt.vmark(m.u, m.kind) + ' ' + esc(tr(ADAPTATIONS[m.adaptation].name)) }) + '</b> ' +
         tr('This week {unit} costs {n} instead of {full}.', { unit: Txt.stack({ u: m.u, v: m.kind }), n: Txt.atoms({ dna: m.dna }), full: m.full }) + '</p>';

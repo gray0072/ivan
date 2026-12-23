@@ -55,6 +55,8 @@ function makeBattle(o) {
   B.comfort = armyComfort(B.lead, o.army);
   if (B.comfort) for (const s of B.stacks) if (s.side === 'p' && !s.notol) s.comfort = true;
   neutralGroups(o.enemy, o.boss, B).forEach((st, i) => B.stacks.push(battleStack(st, 'n', 'n' + i, null, [], i)));
+  // session 12c: pinene's resin slows the enemy's arthropods (sim/air.js)
+  if (typeof resinSlow === 'function') resinSlow(B);
   // session 11d: a battle with a root fungus (`web`) checks the threads in every stack's Speed (sim/combat.js speedOf)
   if (B.stacks.some((s) => hasTrait(s, 'web'))) B.web = true;
   if (o.shore) B.shore = o.shore;

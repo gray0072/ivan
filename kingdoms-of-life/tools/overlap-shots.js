@@ -48,6 +48,8 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // land-asm-lig, land-asm-ozone, land-air, land-humus (chapter 2)
 // session 12a screens: earth-ch3, ch3-start, ch3-map, ch3-swamp (chapter 3's frame)
 // session 12b screens: b12-start, b12-rooted, b12-nest, b12-standoff, b12-result (Flora)
+// session 12c screens: ch3-asm-coal, ch3-asm-pinene, ch3-bog, ch3-bog-bottom, ch3-bog-paused, ch3-air, ch3-air-bottom,
+// ch3-fire-warn, ch3-fire-map, ch3-burnt, ch3-charcoal (chapter 3's air and carbon)
 // session 11f screens: f11-start, f11-welcome, f11-goal, f11-realm, f11-goal-land, f11-quest, f11-quiz-wrong, f11-twins,
 // f11-water-end, f11-fossil, f11-pulse-warn (chapter 2's learning)
 // session 11g2 screens: g2-air-home, g2-no-land, g2-threat, g2-threat-bottom, g2-survival (chapter 2's two late warnings)
@@ -379,6 +381,30 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
         UI.open('battleResult', { res }); return true; })()`);
       await snap('b12-result');
       await ev(`(() => { UI.closeAll(); G.neutrals = G.neutrals.filter((n) => n.id !== 'gTree'); return true; })()`);
+      // session 12c: the coal and pinene blueprints (their "all" buttons, pinene's ready ring), the capital's Peat Bog
+      // (its card, its bottom, paused), the air card at 28.6 % (the meter, the fire risk; the CO₂ bar at its bottom), a
+      // fire week's pop-up (30.5 % O₂, the end of week 2) and its patch on the map, the Burnt Ground with the Charcoal
+      await ev(`(() => { UI.closeAll(); Settings.set('science', 'basic'); Play.newGame('arthropods', 'medium', 3); UI.closeAll(); UI.clearToasts(); Cheats.revealMap(); G.stats.battles = 1;
+        G.bp.known.push('coal', 'pinene'); G.stock.sugar = 200; G.stock.C = 300; HUD.update(); UI.open('blueprint', { mol: 'coal' }); return true; })()`);
+      await snap('ch3-asm-coal');
+      await ev(`(() => { assemble('coal', asmSolve('coal')); UI.open('blueprint', { mol: 'pinene' }); return true; })()`);
+      await snap('ch3-asm-pinene');
+      await ev(`(() => { UI.closeAll(); const r = build(capital(), 'peatBog'); if (!r.ok) return 'EXC peatBog: ' + r.why; capital().buried = 72; G.buried = 72; UI.open('colony', { col: capital(), card: 'peatBog' }); return true; })()`);
+      await snap('ch3-bog');
+      await scroll(4000); await snap('ch3-bog-bottom');
+      await ev(`(() => { setBog(capital(), true); UI.open('colony', { col: capital(), card: 'peatBog' }); return true; })()`);
+      await snap('ch3-bog-paused');
+      await ev(`(() => { setBog(capital(), false); UI.closeAll(); G.o2 = 28.6; G.co2 = 1.4; HUD.update(); UI.open('air'); return true; })()`);
+      await snap('ch3-air');
+      await scroll(4000); await snap('ch3-air-bottom');
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); G.o2 = 30.5; G.day = 2 * DAYS_PER_WEEK; Play.endDay(); return !!G.fire; })()`);
+      await snap('ch3-fire-warn', 600);
+      await ev(`(() => { const b = document.querySelector('#pop [data-act=fireMap]'); if (!b) return 'EXC no fireMap'; b.click(); return true; })()`);
+      await snap('ch3-fire-map', 500);
+      await ev(`(() => { const f = G.fire; G.day = f.day - 1; G.o2 = 30.5; endDay(); UI.closeAll(); UI.clearToasts(); Camera.centerOn(f.x, f.y, true); Render.reset(); HUD.update(); return !!G.lastFire; })()`);
+      await snap('ch3-burnt', 500);
+      await ev(`(() => { UI.open('object', { obj: G.objects.find((o) => o.t === 'charcoal') }); return true; })()`);
+      await snap('ch3-charcoal');
       // session 11b: the realm refusal on the map (its one line and one button, the red mark), a mixed army's refusal,
       // the Leader card of a mixed army, two Leaders side by side, a Nest card with the creature's realm, the Lookout tree
       await ev(`(() => { UI.closeAll(); Play.newGame('arthropods', 'medium', 2); UI.closeAll(); UI.clearToasts(); Play.planTo(16, 15); return true; })()`);

@@ -54,6 +54,8 @@ function processCap(col, key) {
   if (P.light) cap *= photoOf(biomeAt(col.x, col.y));
   // session 11e: after a pulse that makes the water murky the Algae Gardens make less (sim/habitat.js gardenMult)
   if (P.realm === 'water') cap *= gardenMult();
+  // session 12c: a fire burnt the colony's plants (sim/air.js fire weeks): no Sugar from light until they grow back
+  if (P.light && col.fireUntil && G.day < col.fireUntil) return 0;
   cap *= 1 + biochemOf(col);
   return Math.round(cap);
 }
@@ -70,9 +72,11 @@ function processList() {
       const proc = BUILDINGS[key].process, P = PROCESSES[proc], e = { col, key, proc, cap, from: P.from, makes: P.makes };
       if (P.water) {
         if (water === null) { const w = colonyWater(col); water = w ? w.n : Infinity; }
-        const most = Math.floor(water / P.water);
+        // (session 12c: the Water of one Sugar may be by level — the Seed Meadow needs half)
+        const per = Array.isArray(P.water) ? P.water[(col.b[key] || 1) - 1] : P.water;
+        const most = Math.floor(water / per);
         if (most < cap) { e.full = cap; e.dry = true; e.cap = cap = most; }
-        water -= cap * P.water;
+        water -= cap * per;
       }
       if (cap > 0 || e.dry) out.push(e);
     }
@@ -131,7 +135,8 @@ function runProcesses() {
   }
   addO2(o2, 'photo');
   // session 11c: the plants take CO₂ out of the air (a chapter with the CO₂ bar)
-  if (typeof G.co2 === 'number') G.co2 = Math.max(CO2_MIN, Math.round((G.co2 - photo * CO2_PER_SUGAR) * 1000) / 1000);
+  // (session 12c: a chapter's own floor, `co2Min` — chapter 3's 1, "about as low as before people burned coal")
+  if (typeof G.co2 === 'number') G.co2 = Math.max(co2Floor(), Math.round((G.co2 - photo * (CHAPTERS[G.chapter].co2PerSugar || CO2_PER_SUGAR)) * 1000) / 1000);
   const short = plan.list.filter((e) => e.short.length).map((e) => ({
     col: e.col.id, key: e.key, proc: e.proc, made: e.made, cap: e.cap, atoms: e.short.slice(), way: wayToAtom(e.short[0], e.col)
   }));
@@ -142,12 +147,16 @@ function runProcesses() {
   return dry.length ? { made: plan.made, o2, short, dry } : { made: plan.made, o2, short };
 }
 
-// changes planet O₂ within O2_MIN…O2_MAX and counts it in the week's balance (kind: 'photo' | 'breath')
+// the CO₂ bar's floor in this chapter
+function co2Floor() { const m = CHAPTERS[G.chapter] && CHAPTERS[G.chapter].co2Min; return m === undefined ? CO2_MIN : m; }
+
+// changes planet O₂ within O2_MIN…O2_MAX and counts it in the week's balance (kind: 'photo' | 'breath'; session 12c:
+// 'bog' — the Peat Bogs, 'fire' — a fire week, sim/air.js)
 function addO2(d, kind) {
   if (!G.o2Week) G.o2Week = { photo: 0, breath: 0 };
   const before = G.o2;
   G.o2 = Math.round(clamp(G.o2 + d, O2_MIN, O2_MAX) * 1000) / 1000;
-  G.o2Week[kind] = Math.round((G.o2Week[kind] + G.o2 - before) * 1000) / 1000;
+  G.o2Week[kind] = Math.round(((G.o2Week[kind] || 0) + G.o2 - before) * 1000) / 1000;
 }
 
 // the creatures of the kingdom that breathe noticeably (tier O2_BREATH_TIERS and up): in armies and garrisons

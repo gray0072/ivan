@@ -65,8 +65,9 @@ const Cheats = {
     for (const k in BUILDINGS) {
       const B = BUILDINGS[k];
       if (B.onlySettlement) continue;
+      if (B.biome && biomeAt(col.x, col.y) !== B.biome) continue;   // (session 12c: the Peat Bog only in the Coal Swamp)
       const had = col.b[k] || 0;
-      col.b[k] = B.levels.length;
+      col.b[k] = typeof topLevel === 'function' ? topLevel(k) : B.levels.length;
       if (B.opens.mol && !G.bp.assembled.includes(B.opens.mol)) G.bp.assembled.push(B.opens.mol);
       if (B.opens.mol && !G.bp.known.includes(B.opens.mol)) G.bp.known.push(B.opens.mol);
       if (B.tier && !had) col.avail[B.tier] = (col.avail[B.tier] || 0) + nestGrowth(col, B.tier);

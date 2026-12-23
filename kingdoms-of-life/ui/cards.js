@@ -81,8 +81,8 @@ const Cards = (() => {
       body += line(m.kind === 'building' ? tr('Assemble it to open the {b}.', { b: Txt.building(m.opens) }) : tr('An artifact for the Leader: {bonus}.', { bonus: tr(m.bonusText) }));
       body += line(tr('Assembly costs {atoms}.', { atoms: Txt.atoms(m.cost) }));
       body += line(tr(m.does), 'fact');
-    } else if (obj.t === 'snow' || obj.t === 'humus') {
-      body += line(tr('Gather it: {atoms}.', { atoms: Txt.atoms({ C: obj.C, N: obj.N }) }));
+    } else if (obj.t === 'snow' || obj.t === 'humus' || obj.t === 'charcoal') {
+      body += line(tr('Gather it: {atoms}.', { atoms: Txt.atoms(obj.t === 'charcoal' ? { C: obj.C } : { C: obj.C, N: obj.N }) }));
       body += line(tr(T.what), 'fact');
     } else if (obj.t === 'fossil') {
       const used = obj.used.includes(selLeader().id);
@@ -472,17 +472,40 @@ const Cards = (() => {
     html += '<table class="tbl"><tbody>' +
       '<tr><td>' + tr('Photosynthesis this week') + '</td><td class="num ok">+' + fmtDec(w.photo, 2) + '&nbsp;%</td></tr>' +
       '<tr><td>' + tr('Breathing at the end of the week') + ' <small class="grey">' + tr('{n} big creature|{n} big creatures', { n: breathers() }) + '</small></td><td class="num warn">' + (breath ? '−' : '') + fmtDec(breath, 2) + '&nbsp;%</td></tr>';
-    if (G.o2Last) html += '<tr><td class="grey">' + tr('Last week') + '</td><td class="num grey">' + o2Delta(G.o2Last.photo + G.o2Last.breath) + '&nbsp;%</td></tr>';
+    // session 12c, chapter 3: the Peat Bogs, the rotting of dead plants, a fire (sim/air.js)
+    const ch3 = !!chapterData().fire;
+    if (ch3) {
+      html += '<tr><td>' + tr('Peat Bogs this week') + '</td><td class="num ok">+' + fmtDec(w.bog || 0, 2) + '&nbsp;%</td></tr>';
+      const rot = typeof rotOfWeek === 'function' ? rotOfWeek() : 0;
+      if (rot > 0) html += '<tr><td>' + tr('Dead plants rot at the end of the week') + '</td><td class="num warn">−' + fmtDec(rot, 2) + '&nbsp;%</td></tr>';
+      if (w.fire) html += '<tr><td>🔥 ' + tr('Fire') + '</td><td class="num warn">' + o2Delta(w.fire) + '&nbsp;%</td></tr>';
+    }
+    if (G.o2Last) html += '<tr><td class="grey">' + tr('Last week') + '</td><td class="num grey">' + o2Delta(Object.values(G.o2Last).reduce((a, x) => a + (+x || 0), 0)) + '&nbsp;%</td></tr>';
     html += '</tbody></table>';
+    if (ch3) html += o2Meter();
     // (session 11c: the chapter's own needs — chapter 2: 16 % and 17 %)
     const NEED = chapterData().o2Need || O2_NEED;
     const need = Object.keys(NEED).map((t) => tr('level {t} — {n} %', { t, n: NEED[t] })).join(', ');
     html += line(tr('Big creatures need oxygen: {list}.', { list: need }), G.o2 < NEED[4] ? 'warn' : '');
+    if (ch3) {
+      // the giants of the line ask more (their own `o2`)
+      const giants = KINGDOMS[G.kingdom].lines && KINGDOMS[G.kingdom].lines[G.chapter] ? KINGDOMS[G.kingdom].lines[G.chapter].flat().filter((u) => UNITS[u] && UNITS[u].o2 > NEED[UNITS[u].tier]) : [];
+      if (giants.length) html += line(tr('The giant insects need more: {list}. They breathe through thin tubes, and oxygen moves in them slowly.', { list: giants.map((u) => Txt.unit(u) + ' ' + UNITS[u].o2 + ' %').join(', ') }), G.o2 < Math.min(...giants.map((u) => UNITS[u].o2)) ? 'warn' : '');
+      if (G.fire) html += line('🔥 ' + tr('A fire week: a patch of forest will burn in {n} days. It is marked on the map.', { n: Math.max(0, G.fire.day - G.day) }), 'warn');
+      else if (G.o2 >= FIRE_WARN_O2) html += line('🔥 ' + tr('Fire risk: from {n} % oxygen even wet plants burn. Pause your Peat Bogs to stay below it.', { n: FIRE_RISK_O2 }), 'warn');
+      else html += line(tr('From {n} % oxygen fires come: a week before, the map shows where.', { n: FIRE_RISK_O2 }), 'grey');
+    }
     html += '<h3>' + tr('What air is made of') + '</h3><div class="air">' +
       '<span class="airN" style="flex:78">' + tr('nitrogen 78 %') + '</span><span class="airO" style="flex:21">' + tr('oxygen 21 %') + '</span><span class="airR" style="flex:2"></span></div>';
     // session 11c: chapter 2 has the CO₂ bar (only shown: plants take carbon dioxide out of the air; its mark is today's level), its own era's fact
     // and, from FIRE_O2, the fire fact
-    if (typeof G.co2 === 'number' && chapterData().co2Start) {
+    if (ch3 && typeof G.co2 === 'number') {
+      const start = chapterData().co2Start, pct = Math.round(100 * G.co2 / start);
+      html += '<h3>' + tr('Carbon dioxide: {n} times more than today', { n: fmtDec(G.co2, 1) }) + '</h3>' +
+        '<div class="co2Bar"><span class="co2Fill" style="width:' + pct + '%"></span><span class="co2Now" style="left:' + Math.round(100 / start) + '%">' + tr('today') + '</span></div>' +
+        line(tr('Plants take carbon dioxide out of the air, and buried plants keep it. Little CO₂ means a cold climate: the South Pole is under ice.'), 'fact');
+      html += line(tr('In the Carboniferous, scientists think, the air had about 30 % oxygen at its peak. The game starts at {n} %, as today.', { n: fmtDec(chapterData().o2Start) }), 'fact');
+    } else if (typeof G.co2 === 'number' && chapterData().co2Start) {
       const start = chapterData().co2Start, pct = Math.round(100 * G.co2 / start);
       html += '<h3>' + tr('Carbon dioxide: {n} times more than today', { n: fmtDec(G.co2, 1) }) + '</h3>' +
         '<div class="co2Bar"><span class="co2Fill" style="width:' + pct + '%"></span><span class="co2Now" style="left:' + Math.round(100 / start) + '%">' + tr('today') + '</span></div>' +
@@ -493,6 +516,14 @@ const Cards = (() => {
     html += line(tr('Photosynthesis adds oxygen, breathing uses it. Big creatures need more oxygen.'), 'fact');
     return { html };
   };
+  // session 12c: the O₂ meter of chapter 3 — 15 to 35 %, the marks of levels 4 and 5, the giant insects and the fire
+  function o2Meter() {
+    const lo = 15, hi = 35, at = (v) => Math.round(100 * (v - lo) / (hi - lo)), NEED = chapterData().o2Need || O2_NEED;
+    const marks = [[NEED[4], NEED[4] + ' %'], [NEED[5], NEED[5] + ' %'], [28, '28 %'], [FIRE_RISK_O2, '🔥 ' + FIRE_RISK_O2 + ' %']];
+    return '<div class="o2Meter"><span class="o2Fill' + (G.o2 >= FIRE_RISK_O2 ? ' hot' : '') + '" style="width:' + at(clamp(G.o2, lo, hi)) + '%"></span>' +
+      '<span class="o2Fire" style="left:' + at(FIRE_RISK_O2) + '%"></span>' +
+      marks.map(([v, t]) => '<span class="o2Mark" style="left:' + at(v) + '%"><i></i>' + t + '</span>').join('') + '</div>';
+  }
   // a change of O₂ with its sign: "+0.53", "−0.10"
   function o2Delta(d) { return (d > 0 ? '+' : '') + fmtDec(d, 2); }
 

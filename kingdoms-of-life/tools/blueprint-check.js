@@ -45,10 +45,11 @@ const out = ctx.run(`(() => {
         if (mode === 'advanced' && p.kind === 'atom') {
           if (f.ok) err(id + ' advanced: a second tap on ' + p.piece + ' fills its places');
           ru(f);
-          // the player reads the bonds of each place and picks the atom with that valence
+          // the player reads the bonds of each place and picks the atom with that valence (session 12c: and its size —
+          // a big place for S and Ca of chapter 3, beside O)
           L.slots.forEach((s, i) => {
-            if (s.kind !== 'atom' || s.bonds !== ATOMS[p.piece].valence) return;
-            const fit = L.pieces.filter((q) => q.kind === 'atom' && ATOMS[q.piece].valence === s.bonds);
+            if (s.kind !== 'atom' || s.bonds !== ATOMS[p.piece].valence || !!s.big !== asmBig(id, p.piece)) return;
+            const fit = L.pieces.filter((q) => q.kind === 'atom' && ATOMS[q.piece].valence === s.bonds && asmBig(id, q.piece) === !!s.big);
             if (fit.length !== 1) err(id + ': ' + fit.length + ' atoms make ' + s.bonds + ' bonds');
             placed[i] = p.piece;
           });
@@ -122,7 +123,8 @@ const out = ctx.run(`(() => {
         for (const p of L.pieces) {
           const left = st.left[p.piece] || 0;
           if (mode === 'advanced' && p.kind === 'atom') {
-            L.slots.forEach((s, i) => { if (s.kind === 'atom' && placed[i] === null && L.pieces.filter((q) => q.kind === 'atom' && ATOMS[q.piece].valence === s.bonds).length === 1 && ATOMS[p.piece].valence === s.bonds) placed[i] = p.piece; });
+            const fits = (q, s) => ATOMS[q].valence === s.bonds && asmBig(id, q) === !!s.big;
+            L.slots.forEach((s, i) => { if (s.kind === 'atom' && placed[i] === null && L.pieces.filter((q) => q.kind === 'atom' && fits(q.piece, s)).length === 1 && fits(p.piece, s)) placed[i] = p.piece; });
             continue;
           }
           const f = asmFill(id, placed, p.piece, mode);

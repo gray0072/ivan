@@ -44,7 +44,7 @@
 // the first realm refusal, the quest "Found a colony on land" and a question of chapter 2, the atlas cards of chlorophyll and
 // haem side by side and of the water cycle (with an adult, See also); session 12a (a12-*, EN RU SV, 873 × 393 and
 // 740 × 360, by real taps): the Earth screen with chapter 3 open, its start card, its map, a walk to the Peat, the whole
-// map, the Coal Swamp's card; session 12b (b12-*, see b12 below): Flora's start card, battle and forest. A steps
+// map, the Coal Swamp's card; session 12b (b12-*, see b12 below): Flora's start card, battle and forest; session 12c (c12-*, see c12 below): the air and the carbon of chapter 3. A steps
 // file for tools/cdp.js
 // (docs/testing.md); it starts from a clean save of this game only (kingdomsOfLife.* keys). Look at every PNG.
 //
@@ -64,6 +64,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
     localStorage.setItem('kingdomsOfLife.settings.v1', JSON.stringify({ hints: false, mentor: 'ada' })); true`);   // the mentor's hints: only in the session 5b part
   await page('kingdoms-of-life', 2000);
   if (process.env.SHOTS_PART === 'a12') { await a12({ phone, ev, ev0, sleep, log, tap, snap }); return; }
+  if (process.env.SHOTS_PART === 'c12') { await c12({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'e11') { await e11({ phone, ev0, sleep, log, tap, shot, want }); return; }
   if (process.env.SHOTS_PART === 'b12') { await b12({ phone, ev, ev0, sleep, log, tap, snap }); return; }
 
@@ -1070,6 +1071,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   await snap('m10e-start-sv');
   await a12({ phone, ev, ev0, sleep, log, tap, snap });
   await b12({ phone, ev, ev0, sleep, log, tap, snap });
+  await c12({ phone, ev, ev0, sleep, log, tap, snap });
   await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
 };
 
@@ -1307,6 +1309,80 @@ async function a12({ phone, ev, ev0, sleep, log, tap, snap }) {
       await snap('a12-mapall-' + t);
       await ev(`(() => { Camera.zoom = 1; Camera.centerOn(16, 12); Render.dirty(); UI.open('biome', { x: 16, y: 12 }); return true; })()`);
       await snap('a12-swamp-' + t);
+      await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
+    }
+  }
+  await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
+}
+
+// session 12c (c12-*, EN RU SV, 873 × 393 and 740 × 360, by real taps; spec/chapter3.md › 7 "12c as built"): a chapter 3
+// game of the Arthropods on Medium. The coal blueprint (the mentor's way to the Peat Bog) filled by a real tap on "all"
+// (before, after); pinene with its ready ring, filled by real taps; the capital's Peat Bog card, built by a real tap,
+// paused by a real tap; the O₂ chip tapped at 28.6 % → the air card (the meter with its marks, the fire risk, the CO₂
+// bar) and its bottom; a real tap on End day at the end of week 2 with 30.5 % O₂ → the week's pop-up with the fire
+// warning and its ways out → a real tap on "Show on the map" → the patch with its days; the week after: the Burnt
+// Ground with the Charcoal. SHOTS_PART=c12 runs only this part.
+async function c12({ phone, ev, ev0, sleep, log, tap, snap }) {
+  const tapAt = async (sel) => {
+    const r = await ev0(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e || e.closest('[hidden]')) return null; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, b.height]; })()`);
+    if (!r) { log('ERROR no ' + sel); return false; }
+    if (r[2] < 40) log('ERROR ' + sel + ' is ' + Math.round(r[2]) + ' px high');
+    await tap(r[0], r[1]); await sleep(350); return true;
+  };
+  const waitFor = async (js, ms) => { for (let t = 0; t < ms; t += 200) { if (await ev0(js) === true) return true; await sleep(200); } log('ERROR timeout: ' + js); return false; };
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      await ev(`(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); Settings.set('hints', false); Settings.set('science', 'basic'); I18N.set('${lang}');
+        Play.newGame('arthropods', 'medium', 3); UI.closeAll(); UI.clearToasts(); Cheats.revealMap(); G.stats.battles = 1;
+        G.bp.known.push('coal', 'pinene'); G.stock.sugar = 200; G.stock.C = 300; G.stock.N = 40; HUD.update(); UI.open('blueprint', { mol: 'coal' }); return true; })()`);
+      await sleep(300);
+      await snap('c12-asm-coal-' + t);
+      for (let i = 0; i < 4 && !(await ev0('G.bp.assembled.includes("coal")')); i++) await tapAt('#win .fillAll');
+      if (!(await ev0('G.bp.assembled.includes("coal")'))) log('ERROR ' + t + ': coal was not finished by the taps');
+      await snap('c12-asm-coal-done-' + t);
+      await ev(`(() => { UI.open('blueprint', { mol: 'pinene' }); return true; })()`);
+      await sleep(300);
+      await snap('c12-asm-pinene-' + t);
+      for (let i = 0; i < 4 && !(await ev0('G.bp.assembled.includes("pinene")')); i++) await tapAt('#win .fillAll');
+      if (!(await ev0('G.bp.assembled.includes("pinene")'))) log('ERROR ' + t + ': pinene was not finished by the taps');
+      await snap('c12-asm-pinene-done-' + t);
+      // the capital's Peat Bog: built by a tap, paused by a tap
+      await ev(`(() => { UI.closeAll(); UI.open('colony', { col: capital(), card: 'peatBog' }); return true; })()`);
+      await snap('c12-bog-card-' + t);
+      await tapAt('#win [data-act=build]');
+      if (!(await ev0('capital().b.peatBog === 1'))) log('ERROR ' + t + ': the Peat Bog was not built by the tap: ' + await ev0('JSON.stringify(canBuild(capital(), "peatBog"))'));
+      await ev(`(() => { capital().buried = 72; G.buried = 72; UI.open('colony', { col: capital(), card: 'peatBog' }); return true; })()`);
+      await snap('c12-bog-built-' + t);
+      await tapAt('#win [data-act=bog]');
+      if (!(await ev0('capital().peatOff === true'))) log('ERROR ' + t + ': the Peat Bog was not paused by the tap');
+      await snap('c12-bog-paused-' + t);
+      await ev(`(() => { setBog(capital(), false); UI.closeAll(); UI.open('colony', { col: capital() }); return true; })()`);
+      await snap('c12-town-' + t);
+      // the air card at 28.6 %
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); G.o2 = 28.6; G.co2 = 1.4; HUD.update(); return true; })()`);
+      await tapAt('#cO2');
+      if (await ev0('UI.name') !== 'air') log('ERROR ' + t + ': the O2 chip did not open the air card: ' + await ev0('UI.name'));
+      await snap('c12-air-' + t);
+      await ev(`(() => { const b = document.querySelector('#win .tCard') || document.querySelector('#win .body'); if (b) b.scrollTop = 4000; return true; })()`);
+      await snap('c12-air-bottom-' + t);
+      // a fire week: End day at the end of week 2 with 30.5 % O₂, the Leader near the patch's place
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); G.o2 = 30.5; G.day = 2 * DAYS_PER_WEEK; Camera.centerOn(capital().x, capital().y, true); Render.dirty(); HUD.update(); return true; })()`);
+      await tapAt('#endDay');
+      await waitFor(`!!G.fire && !!document.querySelector('#pop [data-act=fireMap]')`, 6000);
+      await sleep(300);
+      await snap('c12-fire-warn-' + t);
+      await tapAt('#pop [data-act=fireMap]');
+      await sleep(400);
+      await snap('c12-fire-map-' + t);
+      // the week after: the patch burnt (the O₂ still above 30 %), the Charcoal on the Burnt Ground
+      await ev(`(() => { const f = G.fire; G.day = f.day - 1; G.o2 = 30.5; endDay(); UI.closeAll(); UI.clearToasts(); Camera.centerOn(f.x, f.y, true); Render.reset(); HUD.update(); return !!G.lastFire; })()`);
+      if (!(await ev0('!!G.lastFire && G.objects.some((o) => o.t === "charcoal")'))) log('ERROR ' + t + ': the fire did not burn');
+      await sleep(300);
+      await snap('c12-fire-burnt-' + t);
+      await ev(`(() => { UI.open('object', { obj: G.objects.find((o) => o.t === 'charcoal') }); return true; })()`);
+      await snap('c12-charcoal-' + t);
       await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
     }
   }

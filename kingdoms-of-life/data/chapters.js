@@ -112,6 +112,10 @@ const CHAPTERS = {
     },
     K: { easy: 2, medium: 3, hard: 3 },
     o2Start: 21, o2Need: { 4: 23, 5: 25 }, co2Start: 2,
+    // session 12c (spec/chapter3.md › 7.2): the CO₂ bar's floor and the fire weeks from FIRE_RISK_O2 (sim/air.js)
+    // `co2PerSugar`: the bar falls slower than chapter 2's (from 2 to the floor over the chapter); `o2Rot`: the share of
+    // the O₂ above o2Start that dead plants rot away each week (without a bog the air rises slower and levels off)
+    co2Min: 1, co2PerSugar: 0.0015, o2Rot: 0.05, fire: true,
     boss: 'greatInostrancevia',
     hunters: [{ u: 'orthacanthus', n: 6, notFor: ['flora'] }, { u: 'varanops', n: 8, notFor: ['flora'] },
       { u: 'meganeura', n: 4, notFor: ['micro', 'flora'] }, { u: 'edaphosaurus', n: 6, for: ['flora'] }],

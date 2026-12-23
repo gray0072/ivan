@@ -31,7 +31,8 @@ function neutralArmy(spec, kingdom, mult) {
 // the move points a Leader gets each day: LEADER_MOVE, the kingdom's trait (Swimmers), Ecology III
 function leaderMaxMp(l) {
   const k = KINGDOMS[G.kingdom];
-  return LEADER_MOVE + (k.trait.leaderMove || 0) + ((l.skills.ecology || 0) >= 3 ? ECOLOGY_MOVE_BONUS : 0) + (l.bonusMp || 0);
+  // (session 12c: uric acid, + move points a day on land: sim/air.js landMoveOf)
+  return LEADER_MOVE + (k.trait.leaderMove || 0) + ((l.skills.ecology || 0) >= 3 ? ECOLOGY_MOVE_BONUS : 0) + (l.bonusMp || 0) + (typeof landMoveOf === 'function' ? landMoveOf(l) : 0);
 }
 
 // a Leader's sight radius: LEADER_SIGHT and its molecules (Vitamin A; sim/blueprints.js leaderBonus)

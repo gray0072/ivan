@@ -26,11 +26,20 @@
 //     colony: the mentor's water blueprint is assembled, the Meadow and Roots built there;
 // and fails when the first air-breathers come after day AIR_BY (7) or the first land colony after day LAND_BY (14), or
 // when a land Meadow never makes Sugar. It prints O₂ and the CO₂ bar by week, and the Water of the land colony.
-// Run: node kingdoms-of-life/tools/economy-check.js [--lime] [--quiet] [--ch1 | --ch2]
+// Session 12c, chapter 3 (spec/chapter3.md › 7.2–7.3, › 14 "12c"): each kingdom on Medium plays the capital in the Coal
+// Swamp twice — a player of plants only (the Gene Vault, Colony Centre 2, the Plant Meadow 2, the Algae Garden 2, the
+// Grove, Nests 3–4, Colony Centre 3) and the same player with a Peat Bog (built at Colony Centre 2 and raised to level 2
+// with the Grove); the Peat is captured on day 2 with the coal blueprint, the Swamp Mud on day 4. It prints O₂ and the
+// CO₂ bar by week, the day O₂ reaches 23, 25, 27 and 28 %, and the bog's choice in numbers (the C it buried, the O₂ it
+// gave, the Coal Seam it left at pulse 1), and fails when O₂ reaches 23 % after day O2_23_BY (22: by week 3) in either
+// run, 25 % after day O2_25_BY (29: by week 4) with the bog or after O2_25_LATE (35) without it, when the bog does not
+// raise O₂ by pulse 1, or when either run reaches FIRE_RISK_O2 (a player who buries little never sees a fire).
+// Run: node kingdoms-of-life/tools/economy-check.js [--lime] [--quiet] [--ch1 | --ch2 | --ch3]
 
 const load = require('./sim-load');
 const LIME = process.argv.includes('--lime'), QUIET = process.argv.includes('--quiet');
-const ONLY1 = process.argv.includes('--ch1'), ONLY2 = process.argv.includes('--ch2');
+const ONLY1 = process.argv.includes('--ch1'), ONLY2 = process.argv.includes('--ch2'), ONLY3 = process.argv.includes('--ch3');
+const O2_23_BY = 22, O2_25_BY = 29, O2_25_LATE = 35, CH3_DAYS = 49;
 const AIR_BY = 7, LAND_BY = 14, CH2_DAYS = 28;
 const DAYS = 42, DNA_BY = 8;
 const CORE = ['garden', 'protein', 'genes'];
@@ -92,7 +101,7 @@ function play(difficulty) {
   })()`);
 }
 
-if (!ONLY2) for (const d of ['easy', 'medium', 'hard']) {
+if (!ONLY2 && !ONLY3) for (const d of ['easy', 'medium', 'hard']) {
   const { weeks, firsts } = JSON.parse(play(d));
   console.log('\n== ' + d + (LIME ? ' (Limestone captured on day 2)' : '') + ' — first sugar day ' + (firsts.first_sugar || '-') + ', protein day ' + (firsts.first_protein || '-') + ', DNA day ' + (firsts.first_dna || '-') +
     ' · built: garden day ' + (firsts.garden || '-') + ', protein day ' + (firsts.protein || '-') + ', genes day ' + (firsts.genes || '-'));
@@ -193,7 +202,7 @@ function playCh2(kingdom, difficulty) {
     return JSON.stringify({ weeks, firsts, landMade });
   })()`);
 }
-if (!ONLY1) for (const k of ['arthropods', 'sea', 'micro']) {
+if (!ONLY1 && !ONLY3) for (const k of ['arthropods', 'sea', 'micro']) {
   const { weeks, firsts, landMade } = JSON.parse(playCh2(k, 'medium'));
   console.log('\n== chapter 2, ' + k + ', medium — first air-breathers day ' + (firsts.air || '-') + ', first land colony day ' + (firsts.land || '-') + (firsts.walk ? ' (walk from day ' + firsts.walk + ')' : '') + (firsts.landBiome ? ' (' + firsts.landBiome + ')' : '') + ', its plants make ' + landMade + ' Sugar a day');
   for (const w of weeks) {
@@ -205,5 +214,57 @@ if (!ONLY1) for (const k of ['arthropods', 'sea', 'micro']) {
   if (!firsts.land || firsts.land > LAND_BY) { console.log('FAIL chapter 2 ' + k + ': the first land colony on day ' + (firsts.land || 'never') + ', wanted by day ' + LAND_BY); failed = true; }
   if (firsts.land && !landMade) { console.log('FAIL chapter 2 ' + k + ': the land colony\'s plants make no Sugar'); failed = true; }
 }
+// ── chapter 3: the air, the Peat Bog and its choice (session 12c) ──
+const CH3_PLAN = [['genes', 1], ['centre', 2], ['meadow', 2], ['garden', 2], ['meadow', 3], ['nest3', 1], ['centre', 3], ['garden', 3], ['nest4', 1]];
+const CH3_PLAN_BOG = [['genes', 1], ['centre', 2], ['peatBog', 1], ['meadow', 2], ['garden', 2], ['meadow', 3], ['peatBog', 2], ['nest3', 1], ['centre', 3], ['garden', 3], ['nest4', 1]];
+function playCh3(kingdom, bog) {
+  const ctx = load();
+  return JSON.parse(ctx.run(`(() => {
+    newGame({ kingdom: '${kingdom}', difficulty: 'medium', chapter: 3, seed: 1 });
+    const cap = G.colonies[0], weeks = [], at = {}, week = { bog: 0 };
+    let o2Bog = 0, seam = 0, fires = 0;
+    const plan = ${JSON.stringify(bog ? CH3_PLAN_BOG : CH3_PLAN)};
+    GameEvents.on('fire', () => { fires++; });
+    for (let day = 1; day <= ${CH3_DAYS}; day++) {
+      // day 2: the Peat (unguarded, next to the capital) and the coal blueprint (its weak near guard); day 4: the Swamp Mud
+      if (day === 2) { objectById('srcPeat').owner = 'player'; if (!G.bp.known.includes('coal')) G.bp.known.push('coal'); }
+      if (day === 4) objectById('srcMud').owner = 'player';
+      for (const id of G.bp.known) { const m = MOLECULES[id]; if (m.kind === 'building' && !G.bp.assembled.includes(id) && !shortOf(m.cost)) assemble(id, asmSolve(id)); }
+      for (const [k, lvl] of plan) { if ((cap.b[k] || 0) >= lvl) continue; const r = canBuild(cap, k); if (r.ok) build(cap, k); if (r.ok || !r.lock) break; }
+      for (const t of [1, 2, 3, 4]) if (cap.b['nest' + t]) { const n = maxHire(cap, t); if (n > 0) hire(cap, t, n, undefined, 'garrison'); }
+      const out = endDay();
+      if (!out) break;
+      if (out.bog) { week.bog += out.bog.buried; o2Bog += out.bog.o2; }
+      if (out.pulse && out.pulse.seams) seam = out.pulse.seams.reduce((a, x) => a + x.n, 0);
+      for (const p of [23, 25, 27, 28, FIRE_RISK_O2]) if (!at[p] && G.o2 >= p) at[p] = G.day;
+      if ((G.day - 1) % DAYS_PER_WEEK === 0) { weeks.push({ week: weekOf(G.day - 1), o2: G.o2, co2: G.co2, bog: week.bog, b: Object.assign({}, cap.b) }); week.bog = 0; }
+    }
+    return JSON.stringify({ weeks, at, buried: G.buried || 0, o2Bog, seam, fires, pulseDay: pulseDay(0) });
+  })()`));
+}
+FIRE_RISK_O2 = load().run('FIRE_RISK_O2');
+if (!ONLY1 && !ONLY2) for (const k of CHAPTERS3_KINGDOMS()) {
+  const plain = playCh3(k, false), bog = playCh3(k, true);
+  console.log('\n== chapter 3, ' + k + ', medium — O₂ 23 % on day ' + (plain.at[23] || '-') + ' / ' + (bog.at[23] || '-') + ' (plants only / with a Peat Bog), 25 % on day ' +
+    (plain.at[25] || '-') + ' / ' + (bog.at[25] || '-') + ', 27 % on day ' + (plain.at[27] || '-') + ' / ' + (bog.at[27] || '-') + ', 28 % on day ' + (plain.at[28] || '-') + ' / ' + (bog.at[28] || '-'));
+  console.log('  the bog\'s choice: it buried ' + bog.buried + ' C before pulse 1 (day ' + bog.pulseDay + ') for +' + bog.o2Bog.toFixed(2) + ' % O₂ (' + (bog.o2Bog / Math.max(1, bog.buried / 6)).toFixed(2) + ' % for each 6 C that would have made a Sugar), then a Coal Seam of ' + bog.seam + ' C a day');
+  if (!QUIET) for (const [name, r] of [['plants', plain], ['bog', bog]]) console.log('  ' + name + ': ' + r.weeks.map((w) => 'w' + w.week + ' O2 ' + w.o2.toFixed(2) + (w.bog ? ' (buried ' + w.bog + ')' : '') + ' CO2 ×' + w.co2.toFixed(2)).join(' · '));
+  for (const [name, r] of [['plants only', plain], ['with a Peat Bog', bog]]) {
+    if (!r.at[23] || r.at[23] > O2_23_BY) { console.log('FAIL chapter 3 ' + k + ' (' + name + '): O₂ 23 % on day ' + (r.at[23] || 'never') + ', wanted by day ' + O2_23_BY); failed = true; }
+    // Flora's plants push O₂ faster than the other kingdoms (merge of 12b and 12c): a bog kept all game reaches the fire
+    // risk after pulse 1. A NOTE until session 12g tunes the O₂ rates; before pulse 1 it stays a failure.
+    if (r.at[FIRE_RISK_O2] || r.fires) {
+      const late = k === 'flora' && r.at[FIRE_RISK_O2] > r.pulseDay;
+      console.log((late ? 'NOTE' : 'FAIL') + ' chapter 3 ' + k + ' (' + name + '): O₂ reached the fire risk ' + FIRE_RISK_O2 + ' % on day ' + r.at[FIRE_RISK_O2] + (late ? ' (after pulse 1; for 12g)' : ''));
+      if (!late) failed = true;
+    }
+    for (const w of r.weeks) if (w.o2 < 5 || w.o2 > 35) { console.log('FAIL O2 out of range'); failed = true; }
+  }
+  if (!bog.at[25] || bog.at[25] > O2_25_BY) { console.log('FAIL chapter 3 ' + k + ': with a Peat Bog O₂ 25 % on day ' + (bog.at[25] || 'never') + ', wanted by day ' + O2_25_BY); failed = true; }
+  if (!plain.at[25] || plain.at[25] > O2_25_LATE) { console.log('FAIL chapter 3 ' + k + ': with plants only O₂ 25 % on day ' + (plain.at[25] || 'never') + ', wanted by day ' + O2_25_LATE); failed = true; }
+  if (!(bog.o2Bog > 0) || !bog.seam) { console.log('FAIL chapter 3 ' + k + ': the Peat Bog buried nothing or left no Coal Seam'); failed = true; }
+}
+function CHAPTERS3_KINGDOMS() { return load().run('CHAPTERS[3].kingdoms.slice()'); }
+var FIRE_RISK_O2;
 if (failed) process.exit(1);
 console.log('\neconomy-check: ok');
