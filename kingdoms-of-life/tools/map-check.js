@@ -67,6 +67,13 @@ const TIERS = {
     middle: ['gFord1', 'gFord2', 'gMud', 'gSwamp2', 'gLime', 'gMeadow', 'gLimeBp', 'gShelf', 'gColdUp', 'gCold2', 'gSouth1', 'gLitter'],
     far: ['gDeep1', 'gPhos', 'gDeep2', 'gCold1', 'gFord3', 'gStarch', 'gRock', 'gUp1', 'gUp2', 'gUric', 'gSouth2', 'gPinene'],
     equator: ['boss']
+  },
+  // session 13a: chapter 4's (spec/chapter4.md › 8.3)
+  ch4: {
+    near: ['gWax', 'gRift', 'gRock', 'gSalt', 'gCoccoDw'],
+    middle: ['gLake', 'gHyperDw', 'gBeetleDw', 'gDes1', 'gDes2', 'gFord1', 'gFord2', 'gCold', 'gBor1', 'gConoDw', 'gDeep1'],
+    far: ['gTreh', 'gUp1', 'gUp2', 'gLitter', 'gCycadDw', 'gUpw', 'gReef', 'gTeth1', 'gTeth2', 'gBor2', 'gPhos', 'gDeep2', 'gPol1', 'gPol2', 'gDicro'],
+    equator: ['boss']
   }
 };
 let TIER_NOW = TIER;
@@ -74,7 +81,8 @@ const tierOf = (id) => Object.keys(TIER_NOW).find((t) => TIER_NOW[t].includes(id
 let STRONG = TIER.far.concat(TIER.equator);
 // session 10e: what the first days need (no fight but its own guard) and the tutorial's next steps (no strong guard);
 // session 12a: chapter 3's (the Peat by the capital, the Upwelling; then the Swamp Mud)
-const FIRSTS = { ch3: ['srcPeat', 'srcUp'] }, NEXTS = { ch3: ['srcMud'] };
+// session 13a: chapter 4's (the Horsetail Reeds and the wax blueprint by the capital; then the Lake Mud)
+const FIRSTS = { ch3: ['srcPeat', 'srcUp'], ch4: ['srcReeds', 'bpWax'] }, NEXTS = { ch3: ['srcMud'], ch4: ['srcMud'] };
 let FIRST = ['srcLime', 'bpGlycine', 'srcUp', 'srcVent'];
 let NEXT = ['bpDna', 'srcNitro'];
 const FIRST1 = FIRST, NEXT1 = NEXT;

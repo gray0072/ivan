@@ -21,7 +21,9 @@ const KINGDOMS = {
       1: [['trilobite', 'asaphus'], ['chasmataspis', 'lunataspis'], ['seaScorpion', 'megalograptus'], ['anomalocaris', 'aegirocassis'], ['pentecopterus', 'jaekelopterus']],
       2: [['phacops', 'gerastos'], ['pneumodesmus', 'eoarthropleura'], ['trigonotarbid', 'gondwanascorpio'], ['eurypterus', 'mixopterus'], ['pterygotus', 'jaekelopterus']],
       // chapter 3 (session 12a): the giants of the coal swamps
-      3: [['euproops', 'paleolimulus'], ['archimylacris', 'stenodictya'], ['eophrynus', 'pulmonoscorpius'], ['euphoberia', 'arthropleura'], ['meganeura', 'meganeuropsis']]
+      3: [['euproops', 'paleolimulus'], ['archimylacris', 'stenodictya'], ['eophrynus', 'pulmonoscorpius'], ['euphoberia', 'arthropleura'], ['meganeura', 'meganeuropsis']],
+      // chapter 4 (session 13a): the survivors of drought (spec/chapter4.md › 6.4)
+      4: [['euestheria', 'triops'], ['triassoblatta', 'triamyxa'], ['rosamygale', 'triassaraneus'], ['pemphix', 'crayfish'], ['mesotitan', 'gigatitan']]
     }
   },
   sea: {
@@ -34,7 +36,10 @@ const KINGDOMS = {
       1: [['pikaia', 'conodont'], ['urchin', 'starfish'], ['arandaspis', 'astraspis'], ['orthoceras', 'actinoceras'], ['endoceras', 'endocerasGiganteum']],
       2: [['climatius', 'cheirolepis'], ['bactrites', 'goniatite'], ['tiktaalik', 'ichthyostega'], ['coccosteus', 'dunkleosteus'], ['eusthenopteron', 'hyneria']],
       // chapter 3 "Sea Dwellers and four-legged" (session 12a): the shelled egg (Hylonomus) and the sail (Dimetrodon)
-      3: [['akmonistion', 'falcatus'], ['goniatites', 'metacoceras'], ['proterogyrinus', 'hylonomus'], ['ophiacodon', 'dimetrodon'], ['edestus', 'helicoprion']]
+      3: [['akmonistion', 'falcatus'], ['goniatites', 'metacoceras'], ['proterogyrinus', 'hylonomus'], ['ophiacodon', 'dimetrodon'], ['edestus', 'helicoprion']],
+      // chapter 4 (session 13a): back to the water — fish, nautiloids, the last giant amphibians and the sea reptiles
+      // (spec/chapter4.md › 6.3; the land reptiles are the Reptiles' own)
+      4: [['perleidus', 'ceratodus'], ['ceratites', 'germanonautilus'], ['gerrothorax', 'mastodonsaurus'], ['nothosaurus', 'tanystropheus'], ['cymbospondylus', 'shonisaurus']]
     }
   },
   micro: {
@@ -48,7 +53,9 @@ const KINGDOMS = {
       // chapter 2 "Microworld and fungi": the soil bacterium, the lichen, the root fungus, Prototaxites
       2: [['bacterium', 'soilBacterium'], ['chlamydomonas', 'lichen'], ['chytrid', 'rootFungus'], ['paramecium', 'stentor'], ['nematothallus', 'prototaxites']],
       // chapter 3 (session 12a): the green sulfur bacterium and the white-rot fungus (chapter 2's root fungus is the base)
-      3: [['bacterium', 'greenSulfur'], ['chlamydomonas', 'lichen'], ['rootFungus', 'whiteRot'], ['paramecium', 'stentor'], ['cyanoMat', 'stromatolite']]
+      3: [['bacterium', 'greenSulfur'], ['chlamydomonas', 'lichen'], ['rootFungus', 'whiteRot'], ['paramecium', 'stentor'], ['cyanoMat', 'stromatolite']],
+      // chapter 4 (session 13a): the desert crust, the first coccolithophore, the root-web fungus (spec/chapter4.md › 6.5)
+      4: [['bacterium', 'desertCrust'], ['chlamydomonas', 'coccolith'], ['rootFungus', 'rootWeb'], ['paramecium', 'stentor'], ['cyanoMat', 'stromatolite']]
     }
   },
   // later chapters: listed so the structure is built for them (spec/kingdoms.md)
@@ -61,9 +68,17 @@ const KINGDOMS = {
     style: 'Slow and tough: they make their own Sugar',
     instincts: ['thickBark', 'regrowRoots', 'seedRain'],
     leaderNames: ['Zephyr', 'Mistral', 'Monsoon', 'Sirocco', 'Bora', 'Foehn', 'Breeze', 'Passat'],
-    lines: { 3: [['chara', 'moss'], ['sphenophyllum', 'calamites'], ['psaronius', 'medullosa'], ['sigillaria', 'lepidodendron'], ['cordaites', 'walchia']] } },
+    lines: {
+      3: [['chara', 'moss'], ['sphenophyllum', 'calamites'], ['psaronius', 'medullosa'], ['sigillaria', 'lepidodendron'], ['cordaites', 'walchia']],
+      // chapter 4 (session 13a): the plants of the recovery and the desert (spec/chapter4.md › 6.6)
+      4: [['chara', 'moss'], ['pleuromeia', 'isoetites'], ['dictyophyllum', 'dicroidium'], ['voltzia', 'petrifiedTree'], ['ginkgoites', 'bjuvia']]
+    } },
   fungi: { name: 'Fungi', chapter: 2, color: '#a1887f', emblem: 'mushroom', trait: { name: 'Decay', text: 'Marine Snow gives twice as many atoms', snowMult: 2 }, instincts: [], leaderNames: [] },
-  reptiles: { name: 'Reptiles', chapter: 4, color: '#8bc34a', emblem: 'scale', trait: { name: 'Scales', text: 'tolerate drought', tol: ['drought'] }, instincts: [], leaderNames: [] },
+  // session 13a: the Reptiles' line of chapter 4 is data only (spec/chapter4.md › 6.2): not a kingdom of CHAPTERS[4]
+  // yet, so not on the start card; its Leader names, instincts and emblem come with session 13b. "Scales": every
+  // Reptile tolerates ☀ (`trait.tol`, tools/data-check.js)
+  reptiles: { name: 'Reptiles', chapter: 4, color: '#8bc34a', emblem: 'scale', trait: { name: 'Scales', text: 'tolerate drought', tol: ['drought'] }, instincts: [], leaderNames: [],
+    lines: { 4: [['megachirella', 'clevosaurus'], ['icarosaurus', 'eudimorphodon'], ['euparkeria', 'eoraptor'], ['rutiodon', 'mystriosuchus'], ['herrerasaurus', 'plateosaurus']] } },
   warm: { name: 'Warm-blooded', chapter: 6, color: '#ef5350', emblem: 'paw', trait: { name: 'Warm blood', text: 'tolerate severe cold', tol: ['severeCold'] }, instincts: [], leaderNames: [] }
 };
 

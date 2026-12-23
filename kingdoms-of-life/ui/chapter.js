@@ -15,16 +15,21 @@ const ChapterUI = (() => {
   const INTRO = {
     2: 'The ice went away. For 80 million years your kingdom has lived in the warm seas again. Now something new is happening at the shore: green.',
     // session 12a (spec/chapter3.md › 4)
-    3: 'The dead water is gone. For 20 million years forests have grown in warm swamps, and the air is richer than ever. Something huge is moving in the ferns.'
+    3: 'The dead water is gone. For 20 million years forests have grown in warm swamps, and the air is richer than ever. Something huge is moving in the ferns.',
+    // session 13a (spec/chapter4.md › 4)
+    4: 'The Great Dying is over. The land is one huge red desert, and the rain comes only in its season. Something with scales is waiting at the waterhole.'
   };
   // session 12a: what the known molecules let the capital have from day 1 (chapter 3: the Plant Meadow too)
   const KNOWN_LINE = {
     2: 'You know how to build {list}: the Algae Garden and the Protein Factory stand in your capital from day 1.',
     3: 'You know how to build {list}: the Algae Garden, the Plant Meadow and the Protein Factory stand in your capital from day 1, and Roots and the Grove need no new assembly.'
   };
+  KNOWN_LINE[4] = KNOWN_LINE[3];   // session 13a: chapter 4 starts with the same buildings
   // session 12a: what the chapter is still missing (spec/chapter3.md › 14: each session ends playable)
   const BUILDING = {
-    2: 'This chapter is still being built: it can be won and lost, but its balance comes in the next version.'
+    2: 'This chapter is still being built: it can be won and lost, but its balance comes in the next version.',
+    // session 13a: the map, the units and both pulses are in; the Reptiles, the monsoon and the balance are not
+    4: 'This chapter is still being built: you can explore its map and play it to the end, but the Reptiles, the monsoon and the balance come in the next versions.'
     // (session 12e: chapter 3 can be won and lost: its line "… it cannot be won yet" is gone)
   };
 

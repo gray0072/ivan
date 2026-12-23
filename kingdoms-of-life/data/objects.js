@@ -46,7 +46,14 @@ const DWELLING_KINDS = {
   // chapter 3 (session 12a, spec/chapter3.md › 8.2 and decision 13): dwellings of the creatures of other kingdoms
   archimylacris: { name: 'Roachoid Litter', fact: 'Roachoids crawl by the thousand in the dead leaves of the swamp. They eat what falls from the giant trees.' },
   fusulinid: { name: 'Fusulinid Shoal', divide: true, fact: 'The warm floor here is covered with fusulinids. Each one divides in two and grows a new limestone shell.' },
-  glossopteris: { name: 'Glossopteris Grove', fact: 'Young Glossopteris trees grow here from seeds that fell from the old ones.' }
+  glossopteris: { name: 'Glossopteris Grove', fact: 'Young Glossopteris trees grow here from seeds that fell from the old ones.' },
+  // chapter 4 (session 13a, spec/chapter4.md › 8.2): dwellings of the creatures of other kingdoms (13d draws them and
+  // sets their growth); the Conodont Shoal holds the last conodonts
+  hyperodapedon: { name: 'Rhynchosaur Herd', fact: 'Rhynchosaurs lived in big herds. Their beaks cut tough seed-fern leaves.' },
+  triassoblatta: { name: 'Coprolite Heap', fact: 'Old dung of big animals lies here. Roaches and tiny beetles feed on it, and some of them got trapped inside.' },
+  bjuvia: { name: 'Cycad Grove', fact: 'Young cycads grow here from big seeds that fell from the old ones.' },
+  coccolith: { name: 'Coccolith Bloom', divide: true, fact: 'The water here is milky with coccolithophores. Each one divides in two and grows new chalk plates.' },
+  conodont: { name: 'Conodont Shoal', fact: 'The last conodonts swim here. They lived for 300 million years and died out at the end of the Triassic.' }
 };
 
 const SOURCE_KINDS = {
@@ -67,7 +74,14 @@ const SOURCE_KINDS = {
   peat: { name: 'Peat', atom: 'C', amount: 15, extra: {}, fact: 'Dead plants in swamp water rot slowly and pile up as peat.' },
   crinoidLimestone: { name: 'Sea-lily Limestone', atom: 'C', amount: 15, extra: {}, fact: 'The stems of sea lilies make whole layers of limestone.' },
   coldUpwelling: { name: 'Cold Upwelling', atom: 'N', amount: 6, extra: { P: 1 }, fact: 'Cold water brings food up from the deep.' },
-  glossLitter: { name: 'Glossopteris Litter', atom: 'C', amount: 15, extra: {}, fact: 'Fallen tongue-shaped leaves of Glossopteris trees.' }
+  glossLitter: { name: 'Glossopteris Litter', atom: 'C', amount: 15, extra: {}, fact: 'Fallen tongue-shaped leaves of Glossopteris trees.' },
+  // chapter 4 (session 13a, spec/chapter4.md › 7.1); its Desert, Tethys, Boreal Sea and Deep use `weatheredRock`,
+  // `upwelling`, `coldUpwelling` and `phosphorite`
+  horsetailReeds: { name: 'Horsetail Reeds', atom: 'C', amount: 15, extra: {}, fact: 'Giant horsetails grew on the lake shores. Their stems are stiff with silica, like sand.' },
+  lakeMud: { name: 'Lake Mud', atom: 'N', amount: 6, extra: { P: 1 }, fact: 'Dead plants and animals sink to the bottom of a lake and make rich, dark mud.' },
+  coniferLitter: { name: 'Conifer Litter', atom: 'C', amount: 15, extra: {}, fact: 'Fallen needles and cones of tall conifers.' },
+  dicroLitter: { name: 'Dicroidium Litter', atom: 'C', amount: 15, extra: {}, fact: 'The forked leaves of the seed fern Dicroidium, fallen in the autumn.' },
+  reefLimestone: { name: 'Reef Limestone', atom: 'C', amount: 15, extra: {}, fact: 'The Triassic reefs of the Tethys are now the mountains of the Dolomites in Italy.' }
 };
 
 // the stats a Gene Spring can raise, by the field of a Leader

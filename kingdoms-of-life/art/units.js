@@ -16,7 +16,7 @@ var Art = typeof Art !== 'undefined' ? Art : {};
 
 (function () {
   const OUT = 'rgba(15,20,30,0.9)';
-  const FILL = { arthropods: '#e9a86a', sea: '#9fc9e8', micro: '#b7e39a', wild: '#d4a5d8', flora: '#8ccf7e' };
+  const FILL = { arthropods: '#e9a86a', sea: '#9fc9e8', micro: '#b7e39a', wild: '#d4a5d8', flora: '#8ccf7e', reptiles: '#d9cf7a' };
 
   function body(ctx, s) { ctx.lineWidth = Math.max(1.2, s * 0.05); ctx.strokeStyle = OUT; ctx.fill(); ctx.stroke(); }
   function legs(ctx, s, n, x0, x1, y, len) {
@@ -32,8 +32,16 @@ var Art = typeof Art !== 'undefined' ? Art : {};
   // session 11a mapped the shapes of chapter 2 to the nearest one of chapter 1; session 11d draws them all (CH2_SHAPES
   // below), so SHAPE_LIKE is only the fallback for a shape a later chapter names before it is drawn. Session 12a let
   // chapter 3's creatures borrow the nearest drawn shape; sessions 12b (CH3_PLANTS) and 12d (CH3_ANIMALS) draw them all,
-  // so it is empty now (tools/data-check.js: every unit's shape is drawn)
-  const SHAPE_LIKE = {};
+  // so it was empty. Session 13a: chapter 4's creatures borrow the nearest drawn shape again until sessions 13b (the
+  // Reptiles) and 13d (the others) draw them (tools/data-check.js: a shape is drawn or borrows a drawn one here)
+  const SHAPE_LIKE = {
+    glider: 'lizard', pterosaur: 'lizard', archosaur: 'lizard', theropod: 'gorgonopsian', phytosaur: 'tetrapod', prosauropod: 'dicynodont',
+    lungfish: 'fish', flatAmphibian: 'tetrapod', nothosaur: 'tetrapod', longNeck: 'tetrapod', ichthyosaur: 'shark', pikeFish: 'eel',
+    clamShrimp: 'shrimp', triops: 'horseshoe', beetle: 'roach', lobster: 'crab', titanopteran: 'griffinfly',
+    coccolith: 'foram', fungus: 'threads',
+    pleuromeia: 'scaletree', quillwort: 'horsetail', fern: 'treefern', seedFern: 'seedfern', ginkgo: 'cordaites', cycad: 'treefern',
+    cynodont: 'synapsid', turtle: 'horseshoe', placodont: 'tetrapod', rhynchosaur: 'dicynodont', aetosaur: 'dicynodont', rauisuchian: 'gorgonopsian'
+  };
   const SHAPES = {
     trilobite(ctx, s) {
       ctx.beginPath(); ctx.ellipse(0, 0, s * 0.36, s * 0.24, 0, 0, Math.PI * 2); body(ctx, s);

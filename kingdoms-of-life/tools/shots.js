@@ -44,7 +44,7 @@
 // the first realm refusal, the quest "Found a colony on land" and a question of chapter 2, the atlas cards of chlorophyll and
 // haem side by side and of the water cycle (with an adult, See also); session 12a (a12-*, EN RU SV, 873 × 393 and
 // 740 × 360, by real taps): the Earth screen with chapter 3 open, its start card, its map, a walk to the Peat, the whole
-// map, the Coal Swamp's card; session 12b (b12-*, see b12 below): Flora's start card, battle and forest; session 12c (c12-*, see c12 below): the air and the carbon of chapter 3; session 12d
+// map, the Coal Swamp's card; session 13a (a13-*, see a13 below): chapter 4's frame; session 12b (b12-*, see b12 below): Flora's start card, battle and forest; session 12c (c12-*, see c12 below): the air and the carbon of chapter 3; session 12d
 // (d12-*, see d12 below): flyers over the river and in battle, a creature's card, the Town Hall and the town; session 12e (e12-*, see e12 below): the
 // two pulses of chapter 3; session 12f (f12-*, see f12 below): chapter 3's learning (the goal line, hints, a quest, a question, atlas cards). A steps
 // file for tools/cdp.js
@@ -66,6 +66,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
     localStorage.setItem('kingdomsOfLife.settings.v1', JSON.stringify({ hints: false, mentor: 'ada' })); true`);   // the mentor's hints: only in the session 5b part
   await page('kingdoms-of-life', 2000);
   if (process.env.SHOTS_PART === 'a12') { await a12({ phone, ev, ev0, sleep, log, tap, snap }); return; }
+  if (process.env.SHOTS_PART === 'a13') { await a13({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'c12') { await c12({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'e11') { await e11({ phone, ev0, sleep, log, tap, shot, want }); return; }
   if (process.env.SHOTS_PART === 'b12') { await b12({ phone, ev, ev0, sleep, log, tap, snap }); return; }
@@ -1079,6 +1080,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   await c12({ phone, ev, ev0, sleep, log, tap, snap });
   await d12({ phone, ev, ev0, sleep, log, tap, snap });
   await f12({ phone, ev, ev0, sleep, log, tap, snap });
+  await a13({ phone, ev, ev0, sleep, log, tap, snap });
   await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
 };
 
@@ -1482,6 +1484,59 @@ async function a12({ phone, ev, ev0, sleep, log, tap, snap }) {
       await snap('a12-mapall-' + t);
       await ev(`(() => { Camera.zoom = 1; Camera.centerOn(16, 12); Render.dirty(); UI.open('biome', { x: 16, y: 12 }); return true; })()`);
       await snap('a12-swamp-' + t);
+      await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
+    }
+  }
+  await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
+}
+
+// session 13a (a13-*, EN RU SV, 873 × 393 and 740 × 360, by real taps): chapters 1–3 passed by the Sea Dwellers → the
+// start screen's Earth button → the Earth screen with chapter 4 open → its start card (the legacy of chapter 3, the
+// still-being-built line at its bottom) → Start → the map of chapter 4 at the capital in the Rift Valley; a tap on the
+// Horsetail Reeds and a second tap walk there; the whole map seen (the new biomes' patterns); the Rift Valley's card.
+// SHOTS_PART=a13 runs only this part.
+async function a13({ phone, ev, ev0, sleep, log, tap, snap }) {
+  const tapAt = async (sel) => {
+    const r = await ev(`(() => { const e = document.querySelector('${sel}'); if (!e || e.closest('[hidden]')) return null; const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()`);
+    if (r) { await tap(r[0], r[1]); await sleep(350); } else log('ERROR no ' + sel);
+  };
+  const tapTile = async (x, y) => { const p = await ev0(`(() => { const p = Camera.toScreen(${x} + 0.5, ${y} + 0.5); return [Math.round(p.x), Math.round(p.y)]; })()`); await tap(p[0], p[1]); await sleep(300); };
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      await ev(`(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); G = null; Settings.set('hints', false); I18N.set('${lang}');
+        Progress.put({ v: 1, chapters: { 1: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['glucose', 'chitin'] },
+          2: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['water', 'cellulose', 'chlorophyll'] },
+          3: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['cellulose', 'lignin', 'starch'], survivor: { u: 'hylonomus', biome: 'upland3' } } }, atlas: {} });
+        Start.show(); return true; })()`);
+      await sleep(400);
+      await tapAt('#earthBtn');
+      await snap('a13-earth-' + t);
+      await tapAt('#win [data-act=ch4]');
+      await snap('a13-start-' + t);
+      await ev(`(document.querySelector('#win .body')).scrollTop = 4000; true`);
+      await snap('a13-start-bottom-' + t);
+      await ev(`(document.querySelector('#win .body')).scrollTop = 0; true`);
+      await sleep(200);
+      await tapAt('#win [data-act=start]');
+      await sleep(900);
+      if (!(await ev0('!!G && G.chapter === 4 && G.kingdom === "sea" && G.leaders[0].level === 3 && G.bp.known.includes("starch")'))) log('ERROR chapter 4 did not start as the sea with a level-3 Leader and the legacy');
+      await snap('a13-map-' + t);
+      const reeds = await ev0(`(() => { const o = G.objects.find((o) => o.id === 'srcReeds'); Camera.centerOn(o.x, o.y - 1); Render.dirty(); return [o.x, o.y]; })()`);
+      await sleep(300);
+      await tapTile(reeds[0], reeds[1]);   // the path and the source's card
+      await ev(`UI.closeAll(); true`);
+      await tapTile(reeds[0], reeds[1]);   // the walk
+      await sleep(1500);
+      if (!(await ev0(`selLeader().x === ${reeds[0]} && selLeader().y === ${reeds[1]}`))) log('ERROR the Leader did not walk to the Horsetail Reeds');
+      await ev(`UI.closeAll(); true`);
+      await snap('a13-walk-' + t);
+      await ev(`(() => { UI.closeAll(); Cheats.revealMap(); Render.reset(); Camera.zoom = 0.32; Camera.centerOn(20, 14); Render.dirty(); return true; })()`);
+      await sleep(500);
+      await snap('a13-mapall-' + t);
+      await ev(`(() => { Camera.zoom = 1; Camera.centerOn(14, 16); Render.dirty(); UI.open('biome', { x: 14, y: 16 }); return true; })()`);
+      await snap('a13-rift-' + t);
       await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
     }
   }

@@ -344,16 +344,17 @@ const Play = (() => {
   }
 
   const CHEATS = { KeyR: 'resources', KeyW: 'nextWeek', KeyM: 'revealMap', KeyL: 'levelUp', KeyK: 'allBlueprints', KeyO: 'oxygen',
-    KeyY: 'assembleKnown', KeyB: 'buildAll', KeyC: 'catastrophe', KeyV: 'winBattle', KeyA: 'atlas', Digit1: 'chapter1', Digit2: 'chapter2', Digit3: 'chapter3', Digit4: 'later', Digit5: 'later', Digit6: 'later' };
+    KeyY: 'assembleKnown', KeyB: 'buildAll', KeyC: 'catastrophe', KeyV: 'winBattle', KeyA: 'atlas', Digit1: 'chapter1', Digit2: 'chapter2', Digit3: 'chapter3', Digit4: 'chapter4', Digit5: 'later', Digit6: 'later' };
   function cheat(code) {
     const f = CHEATS[code];
     if (!f) return;
     const was = !!G.result, pulsesSeen = (G.pulses || []).length;
     // Shift+1: chapter 1 from its start (the same kingdom and difficulty), marked as cheated
-    // Shift+2 (session 11a): chapter 2 from its start, the same way; Shift+3 (session 12a): chapter 3
+    // Shift+2 (session 11a): chapter 2 from its start, the same way; Shift+3 (session 12a): chapter 3; Shift+4 (session 13a): chapter 4
     const r = f === 'chapter1' ? (newGame(G.kingdom, G.difficulty, 1), Cheats.mark(), 'Cheat: chapter 1')
       : f === 'chapter2' ? (newGame(G.kingdom, G.difficulty, 2), Cheats.mark(), 'Cheat: chapter 2')
-      : f === 'chapter3' ? (newGame(G.kingdom, G.difficulty, 3), Cheats.mark(), 'Cheat: chapter 3') : Cheats[f]();
+      : f === 'chapter3' ? (newGame(G.kingdom, G.difficulty, 3), Cheats.mark(), 'Cheat: chapter 3')
+      : f === 'chapter4' ? (newGame(G.kingdom, G.difficulty, 4), Cheats.mark(), 'Cheat: chapter 4') : Cheats[f]();
     const b = $('banner');
     b.textContent = typeof r === 'string' ? tr(r) : tr(r.text, r.params);
     b.hidden = false;

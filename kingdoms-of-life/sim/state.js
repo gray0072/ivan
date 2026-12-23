@@ -152,6 +152,9 @@ function newGame({ kingdom, difficulty, chapter = 1, seed, fixedMap = false } = 
   for (const o of pm.objects) {
     // session 11a: a blueprint whose molecule is not in the data yet (chapter 2's land chemistry, session 11c) stays off
     if (o.t === 'blueprint' && !MOLECULES[o.mol]) continue;
+    // session 13a: so does an object of a kind not in the data yet (chapter 4's waterholes, session 13c; the volcanic
+    // fissure, 13d)
+    if (!OBJECT_TYPES[o.t]) continue;
     const obj = o;
     if (obj.t === 'source') {
       const k = SOURCE_KINDS[obj.kind];

@@ -47,6 +47,7 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // session 11c screens: land-meadow, land-capital, land-dry, land-roots, land-asm-water, land-town, land-asm-chl,
 // land-asm-lig, land-asm-ozone, land-air, land-humus (chapter 2)
 // session 12a screens: earth-ch3, ch3-start, ch3-map, ch3-swamp (chapter 3's frame)
+// session 13a screens: earth-ch4, ch4-start, ch4-start-bottom, ch4-map, ch4-rift, ch4-desert (chapter 4's frame)
 // session 12b screens: b12-start, b12-rooted, b12-nest, b12-standoff, b12-result (Flora)
 // session 12c screens: ch3-asm-coal, ch3-asm-pinene, ch3-bog, ch3-bog-bottom, ch3-bog-paused, ch3-air, ch3-air-bottom,
 // ch3-fire-warn, ch3-fire-map, ch3-burnt, ch3-charcoal (chapter 3's air and carbon)
@@ -361,6 +362,24 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await snap('ch3-map', 900);
       await ev(`(() => { UI.open('biome', { x: 16, y: 12 }); return true; })()`);
       await snap('ch3-swamp');
+      // session 13a: chapter 3 passed too → the Earth screen with chapter 4 open, its start card (the legacy of chapter 3,
+      // the line that the chapter is still being built), the map of chapter 4 (the capital in the Rift Valley), the Rift
+      // Valley's and the Red Desert's cards
+      await ev(`(() => { UI.closeAll(); Progress.put({ v: 1, chapters: { 1: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['glucose', 'chitin'] },
+        2: { best: { medium: 3 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['water', 'cellulose', 'chlorophyll'] },
+        3: { best: { medium: 3 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['cellulose', 'lignin', 'starch'], survivor: { u: 'hylonomus', biome: 'upland3' } } }, atlas: {} }); UI.open('earth'); return true; })()`);
+      await snap('earth-ch4');
+      await ev(`(() => { UI.closeAll(); UI.open('chapterStart', { n: 4, back: 'earth' }); return true; })()`);
+      await snap('ch4-start');
+      await scroll(4000); await snap('ch4-start-bottom');
+      await ev(`(() => { UI.closeAll(); Play.newGame('sea', 'medium', 4); UI.closeAll(); UI.clearToasts(); return true; })()`);
+      await snap('ch4-map', 900);
+      await ev(`(() => { UI.open('biome', { x: 14, y: 16 }); return true; })()`);
+      await snap('ch4-rift');
+      await ev(`(() => { UI.closeAll(); UI.open('biome', { x: 20, y: 10 }); return true; })()`);
+      await snap('ch4-desert');
+      await ev(`(() => { UI.closeAll(); Progress.put({ v: 1, chapters: { 1: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['glucose', 'chitin'] },
+        2: { best: { medium: 3 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['water', 'cellulose', 'chlorophyll'], survivor: { u: 'ichthyostega', biome: 'forest' } } }, atlas: {} }); UI.open('earth'); return true; })()`);
       // session 12b: Flora — the start card with four kingdoms and Flora's trait line, a rooted tree's turn in battle, the
       // Level 4 Nest with its photosynthesis and the scale tree's traits, the fight card that refuses rooted against
       // rooted, the result of a standoff

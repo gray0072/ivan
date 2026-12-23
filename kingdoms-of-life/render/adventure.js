@@ -98,7 +98,7 @@ const Render = (() => {
         g.beginPath(); g.arc(cx + P * 0.07, cy - P * 0.05, P * 0.04, 0, Math.PI * 2); g.fill();
       }
     } else if (B.pattern === 'dots') {
-      g.fillStyle = id === 'depths' || id === 'deepOcean' ? 'rgba(255,255,255,0.10)' : 'rgba(40,30,15,0.28)';
+      g.fillStyle = id === 'depths' || id === 'deepOcean' || id === 'panthalassa' ? 'rgba(255,255,255,0.10)' : 'rgba(40,30,15,0.28)';
       for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(ox + P * r(60 + i), oy + P * r(70 + i), P * 0.03, 0, Math.PI * 2); g.fill(); }
     } else if (B.pattern === 'chimney') {
       const cx = ox + P * (0.3 + 0.4 * r(80)), cy = oy + P * (0.55 + 0.2 * r(81));
@@ -187,6 +187,58 @@ const Render = (() => {
       g.strokeStyle = 'rgba(120,160,190,0.45)'; g.lineWidth = 1.5;
       g.beginPath(); g.moveTo(ox + P * r(420), oy + P * 0.15); g.lineTo(ox + P * (0.3 + 0.4 * r(421)), oy + P * 0.5); g.lineTo(ox + P * r(422), oy + P * 0.85); g.stroke();
       g.fillStyle = 'rgba(255,255,255,0.7)'; g.beginPath(); g.ellipse(ox + P * (0.3 + 0.4 * r(423)), oy + P * (0.3 + 0.4 * r(424)), P * 0.14, P * 0.07, r(425) * 3, 0, Math.PI * 2); g.fill();
+    } else drawLand4(g, pattern, ox, oy, P, r);
+  }
+
+  // session 13a, the schematic patterns of chapter 4's biomes: the rift's lakes with reeds, the salt flat's white
+  // cracks, the desert's dune lines (the wadi too, until 13c), the upland's conifer cones, the polar forest's forked
+  // leaves, the Tethys' small reefs, the Boreal Sea's floes
+  function drawLand4(g, pattern, ox, oy, P, r) {
+    if (pattern === 'riftLakes') {
+      g.fillStyle = 'rgba(70,140,170,0.55)';
+      g.beginPath(); g.ellipse(ox + P * (0.35 + 0.3 * r(500)), oy + P * (0.4 + 0.25 * r(501)), P * 0.22, P * 0.1, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(200,230,150,0.6)'; g.lineWidth = 2; g.lineCap = 'round';
+      const x = ox + P * (0.15 + 0.2 * r(502)), y = oy + P * 0.85;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - P * 0.28); g.moveTo(x + P * 0.08, y); g.lineTo(x + P * 0.08, y - P * 0.22); g.stroke();
+    } else if (pattern === 'saltFlat') {
+      g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 1.5;
+      g.beginPath();
+      const cx = ox + P * (0.4 + 0.2 * r(510)), cy = oy + P * (0.4 + 0.2 * r(511));
+      for (let i = 0; i < 3; i++) { const a = r(512 + i) * 2 + i * 2.1; g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * P * 0.35, cy + Math.sin(a) * P * 0.35); }
+      g.stroke();
+    } else if (pattern === 'dunes') {
+      g.strokeStyle = 'rgba(110,50,25,0.45)'; g.lineWidth = 2; g.lineCap = 'round';
+      for (let i = 0; i < 2; i++) {
+        const y = oy + P * (0.3 + 0.4 * i + 0.08 * r(520 + i)), x = ox + P * (0.1 + 0.15 * r(525 + i));
+        g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + P * 0.3, y - P * 0.14, x + P * 0.6, y); g.stroke();
+      }
+    } else if (pattern === 'conifers') {
+      for (let i = 0; i < 3; i++) {
+        const x = ox + P * (0.2 + 0.6 * r(530 + i)), y = oy + P * (0.3 + 0.5 * r(540 + i)), s = P * (0.1 + 0.04 * r(550 + i));
+        g.fillStyle = 'rgba(25,55,30,0.75)';
+        g.beginPath(); g.moveTo(x, y - s * 1.6); g.lineTo(x + s * 0.8, y + s * 0.6); g.lineTo(x - s * 0.8, y + s * 0.6); g.closePath(); g.fill();
+      }
+    } else if (pattern === 'forkLeaves') {
+      g.strokeStyle = 'rgba(170,210,140,0.6)'; g.lineWidth = 2; g.lineCap = 'round';
+      for (let i = 0; i < 2; i++) {
+        const x = ox + P * (0.25 + 0.5 * r(560 + i)), y = oy + P * (0.65 + 0.2 * r(570 + i)), t = y - P * 0.3;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x, t); g.moveTo(x, t); g.lineTo(x - P * 0.1, t - P * 0.12); g.moveTo(x, t); g.lineTo(x + P * 0.1, t - P * 0.12); g.stroke();
+      }
+    } else if (pattern === 'reefs') {
+      for (let i = 0; i < 2; i++) {
+        const cx = ox + P * (0.2 + 0.6 * r(580 + i)), cy = oy + P * (0.25 + 0.5 * r(590 + i));
+        g.fillStyle = ['rgba(240,150,120,0.6)', 'rgba(250,230,190,0.6)'][i];
+        g.beginPath(); g.arc(cx, cy, P * 0.07, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(cx + P * 0.08, cy + P * 0.03, P * 0.05, 0, Math.PI * 2); g.fill();
+      }
+      g.strokeStyle = 'rgba(255,255,255,0.22)'; g.lineWidth = 2;
+      g.beginPath(); g.arc(ox + P * (0.3 + 0.4 * r(595)), oy + P * 0.8, P * 0.12, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
+    } else if (pattern === 'floes') {
+      g.fillStyle = 'rgba(240,250,255,0.75)';
+      for (let i = 0; i < 2; i++) {
+        const cx = ox + P * (0.25 + 0.5 * r(600 + i)), cy = oy + P * (0.25 + 0.5 * r(610 + i)), s = P * (0.08 + 0.05 * r(620 + i));
+        g.beginPath(); g.moveTo(cx - s, cy); g.lineTo(cx - s * 0.3, cy - s * 0.7); g.lineTo(cx + s, cy - s * 0.4); g.lineTo(cx + s * 0.6, cy + s * 0.6); g.closePath(); g.fill();
+      }
     }
   }
 

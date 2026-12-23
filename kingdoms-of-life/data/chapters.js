@@ -144,11 +144,58 @@ const CHAPTERS = {
     // session 12g (docs/balance.md › Session 12g): the Incubator at chapter 2's price — at 120 C the second Leader hatched
     // on day 14–17 and the decent bot won no Medium game but Flora's
     prices: { incubator: [{ sugar: 20, C: 60 }] }
+  },
+  // session 13a (spec/chapter4.md › 10.3, the owner's decisions of section 2 as recommended): the data and the frame.
+  // Two pulses: "The Long Rain" (the Carnian Pluvial Episode: the salt flat of the Lake Basin becomes a lake) and "The
+  // volcanoes of the rift" (the end-Triassic: lava fills the Rift Valley and the capital is lost — `capitalCounts` off —,
+  // the Tethys dies, the lake turns sour, the Upland dries, the deep loses its oxygen). `monsoon` (new, read from
+  // session 13c): the weather of each week by difficulty, 'wet' or 'dry'. Not yet, as 12a did for chapter 3: the atlas
+  // cards of the catastrophe and its pulses (`card`: longRain, endTriassic, session 13f), the shows `rain` and the
+  // picture `fernSpike` (13e; until then the plain front and picture), the Reptiles in `kingdoms` (13b: their line is in
+  // the data, data-check checks its reach), `unitCosts` and `hunterCount` (13g, if the bot asks). The capital stands in
+  // the rift, a meeting place, so both realms of the start army stand there (no `harbour`).
+  4: {
+    name: 'Dawn of the Reptiles', era: [252, 201], eraName: 'Triassic', map: 'ch4', realms: true,
+    monsoon: { easy: ['wet', 'dry', 'wet', 'dry', 'wet', 'wet', 'dry', 'wet', 'dry', 'wet'],
+      medium: ['wet', 'dry', 'dry', 'wet', 'wet', 'dry', 'dry', 'dry'], hard: ['wet', 'dry', 'dry', 'dry', 'wet', 'dry', 'dry', 'dry'] },
+    cat: {
+      name: 'Triassic extinction', icon: '🔥', deadPassable: true, capitalCounts: false, capitalSafeUntilEnd: true,
+      days: { easy: 64, medium: 50, hard: 50 },
+      // (the final state of every biome where life can be at the end: the desert, the Polar Forest and the Boreal Sea
+      // do not change, the refuges of 5.2)
+      changes: { rift: null, lakeBasin: ['water', 'acid'], desert: ['land', 'drought'], upland4: ['land', 'drought'], polar4: ['land', 'cold'],
+        tethys: null, boreal: ['water', 'cold'], panthalassa: ['water', 'depth', 'stagnant'] },
+      pulses: [
+        { name: 'The Long Rain', icon: '🌧', days: { easy: 36, medium: 29, hard: 29 }, changes: { lakeBasin: ['water'] }, wilds: true,
+          banner: 'It rains and rains. The salt flat becomes a lake.', show: 'rain', from: { x: 1, y: 14 } },
+        { name: 'The volcanoes of the rift', icon: '🔥', days: { easy: 64, medium: 50, hard: 50 },
+          changes: { rift: null, lakeBasin: ['water', 'acid'], tethys: null, upland4: ['land', 'drought'], panthalassa: ['water', 'depth', 'stagnant'] },
+          banner: 'The Earth cracked open. Lava, heat and acid rain!', show: 'volcano', glow: true, from: { x: 15, y: 20 }, co2: 10 }
+      ],
+      chainTitle: 'Why so much life died',
+      chain: [{ pic: 'volcano', text: 'Volcanoes erupt in the rift' }, { pic: 'gas', text: 'CO₂ and SO₂ fill the air' },
+        { pic: 'heat', text: 'Short cold winters, then heat and acid rain' }, { pic: 'sourSea', text: 'Lakes and the shallow sea get sour' },
+        { pic: 'fernSpike', text: 'Forests burn, ferns come back first' }, { pic: 'dying', text: 'Most life dies; the dinosaurs take over' }],
+      chainNote: 'Many scientists think this is how it happened. Acid rain made Swedish lakes sour too, 50 years ago.',
+      capitalTip: 'Lava covered your home in the rift. Build homes far from the rift in time, with {n} creatures that can live there at the end.',
+      why: 'The end-Triassic extinction: huge volcanoes where Pangaea split made the world hot and the lakes and the sea sour.',
+      fact: 'About three of every four kinds of living things died out. The dinosaurs survived and took over the world.'
+    },
+    K: { easy: 2, medium: 3, hard: 3 },
+    o2Start: 17, o2Need: { 4: 18, 5: 19 }, o2Rot: 0.05, co2Start: 5, co2Min: 1, co2PerSugar: 0.0015,
+    boss: 'greatPostosuchus',
+    hunters: [{ u: 'hybodus', n: 6, notFor: ['flora'] }, { u: 'cynognathus', n: 6, notFor: ['flora'] },
+      { u: 'coelophysis', n: 8, notFor: ['reptiles', 'flora'] }, { u: 'placerias', n: 6, for: ['flora'] }],
+    kingdoms: ['arthropods', 'sea', 'micro', 'flora'],
+    start: { stock: { C: 90, N: 25, P: 6, sugar: 35, protein: 30, dna: 2 }, buildings: { centre: 1, garden: 1, meadow: 1, protein: 1, nest1: 1, nest2: 1 }, leaderLevel: 2 },
+    legacy: { from: 3, known: ['glucose', 'glycine', 'nucleotide', 'water', 'cellulose', 'lignin', 'starch'], mol: 'cysteine' },
+    opens: { incubator: { centre: 1 } },
+    prices: { incubator: [{ sugar: 20, C: 60 }] }
   }
 };
 
 // the hand-made maps by id (CHAPTERS[n].map)
-const MAPS = { ch1: MAP_CH1, ch2: MAP_CH2, ch3: MAP_CH3 };
+const MAPS = { ch1: MAP_CH1, ch2: MAP_CH2, ch3: MAP_CH3, ch4: MAP_CH4 };
 
 // the six eras of the campaign for the Earth screen (spec/world.md › Eras): the chapter, its name, the era, the
 // catastrophe at its end and its sign, and what life settles there (the globe fills with it). Only chapter 1 is in

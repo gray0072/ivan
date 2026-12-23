@@ -27,6 +27,10 @@
 //     realm (`water` or `land` in `tol`); a developed form that changes realm may drop its base's conditions;
 //     chapter 2's reach table (spec/chapter2.md › 5.2): every kingdom settles the Tidal Coast with a level 1–3 creature
 //     and reaches at least K + 1 of the biomes that stay;
+//   - session 13a: the reach table of every chapter with realms counts every kingdom with a line in it (chapter 4: the
+//     Reptiles too, before they are playable); a kingdom's trait tolerance (the Reptiles' Scales: ☀ drought) is in
+//     the `tol` of every creature of the kingdom; a creature's shape is drawn in art/units.js or borrowed from a
+//     drawn one (SHAPE_LIKE, until its own drawing comes);
 //   - every text of the data tables shown through tr(), and every refusal and way out written in sim/ (refuse('…'),
 //     why: '…', the directions), has an entry in data/lang-ru.js (--list prints the missing ones as lines to paste).
 // Usage: node kingdoms-of-life/tools/data-check.js [--list]   — exits 1 on any failure.
@@ -164,10 +168,16 @@ const chaptersOf = (id) => lineChapters[id] ? [...lineChapters[id]] : [D.UNITS[i
 const isRealm = (c) => D.CONDITIONS[c] && D.CONDITIONS[c].realm;
 const realmKey = (u) => u.tol.filter(isRealm).sort().join(',');
 // session 12d: every creature's shape has its own drawing in art/units.js (a method of SHAPES, CH2_SHAPES, CH3_PLANTS or
-// CH3_ANIMALS; SHAPE_LIKE, the borrowing of session 12a, is empty)
-const ART_SHAPES = new Set([...require('fs').readFileSync(require('path').join(__dirname, '..', 'art', 'units.js'), 'utf8').matchAll(/^ {4}(\w+)\(ctx, s\) \{/gm)].map((m) => m[1]));
+// CH3_ANIMALS). Session 13a: or it borrows a drawn shape through SHAPE_LIKE (chapter 4's new creatures until 13b / 13d)
+const ART_SRC = require('fs').readFileSync(require('path').join(__dirname, '..', 'art', 'units.js'), 'utf8');
+const ART_SHAPES = new Set([...ART_SRC.matchAll(/^ {4}(\w+)\(ctx, s\) \{/gm)].map((m) => m[1]));
+const LIKE_SRC = (ART_SRC.match(/const SHAPE_LIKE = \{([^}]*)\}/) || [])[1] || '';
+const SHAPE_LIKE = Object.fromEntries([...LIKE_SRC.matchAll(/(\w+): '(\w+)'/g)].map((m) => [m[1], m[2]]));
+for (const [k, v] of Object.entries(SHAPE_LIKE)) if (!ART_SHAPES.has(v)) err('art/units.js SHAPE_LIKE: ' + k + ' borrows "' + v + '", which has no drawing');
+const borrowed = new Set();
 for (const [id, u] of Object.entries(D.UNITS)) {
-  if (u.shape && !ART_SHAPES.has(u.shape)) err(id + ': its shape "' + u.shape + '" has no drawing in art/units.js');
+  if (u.shape && !ART_SHAPES.has(u.shape) && !ART_SHAPES.has(SHAPE_LIKE[u.shape])) err(id + ': its shape "' + u.shape + '" has no drawing in art/units.js');
+  if (u.shape && !ART_SHAPES.has(u.shape) && SHAPE_LIKE[u.shape]) borrowed.add(u.shape);
   for (const f of FIELDS) if (u[f] === undefined) err(id + ': no ' + f);
   if (u.kingdom !== 'wild' && !D.KINGDOMS[u.kingdom]) err(id + ': unknown kingdom ' + u.kingdom);
   for (const c of u.tol || []) if (!D.CONDITIONS[c]) err(id + ': tolerates unknown ' + c);
@@ -186,6 +196,9 @@ for (const [id, u] of Object.entries(D.UNITS)) {
     }
   }
   if (!realmKey(u)) err(id + ': no realm (water or land) in its tol');
+  // session 13a: a kingdom trait that tolerates a condition (the Reptiles' "Scales": ☀) is in every creature's `tol`
+  const KT = D.KINGDOMS[u.kingdom] && D.KINGDOMS[u.kingdom].trait.tol;
+  for (const c of KT || []) if (!u.tol.includes(c)) err(id + ': a creature of ' + u.kingdom + ' must tolerate ' + c + ' (the kingdom trait ' + D.KINGDOMS[u.kingdom].trait.name + ')');
   if ((u.form === 'base' || u.form === 'dev') && !lineChapters[id]) err(id + ': a ' + u.form + ' form in no kingdom line');
   if (u.form === 'dev') {
     if (!u.variants) err(id + ': developed form without variants');
@@ -283,8 +296,8 @@ for (const [n, ch] of Object.entries(D.CHAPTERS)) {
 // kingdom's line can live there (a base form, a developed form, the developed form with its environment variant).
 // Session 12a: every chapter with realms (chapter 3's table: spec/chapter3.md › 5.2). A biome counts when one form lives
 // in its final conditions and in its conditions at some stage before the end (now, or after a pulse: chapter 3's swamp
-// is settled with egg-layers once it is dry); a kingdom of the line that is not a kingdom of the chapter yet (Flora,
-// session 12b) is printed, not checked ──
+// is settled with egg-layers once it is dry). Session 13a: every kingdom with a line in the chapter is checked, also one
+// not playable there yet (chapter 4's Reptiles, session 13b); the biomes that stay are those of `cat.changes` that live ──
 const reach = {};
 for (const [cn, chX] of Object.entries(D.CHAPTERS)) {
   if (!chX.realms) continue;
@@ -309,7 +322,6 @@ for (const [cn, chX] of Object.entries(D.CHAPTERS)) {
       row[b] = hit ? hit.id : null;
     }
     tab[k] = row;
-    if (!chX.kingdoms.includes(k)) continue;
     const n = Object.values(row).filter(Boolean).length;
     if (n < Kmax + 1) err('chapter ' + cn + ': ' + k + ' reaches ' + n + ' of the biomes that stay, K + 1 = ' + (Kmax + 1) + ' needed');
     if (+cn === 2) {
@@ -368,7 +380,8 @@ if (!process.argv.includes('--quiet')) {
     const tab = reach[cn], stay = Object.keys(tab[Object.keys(tab)[0]] || {});
     console.log('chapter ' + cn + ' reach (spec/chapter' + cn + '.md › 5.2): ' + stay.join(' · '));
     for (const k in tab) console.log('  ' + k.padEnd(11) + stay.map((b) => (tab[k][b] || '—')).join(' · ') + '  → ' + Object.values(tab[k]).filter(Boolean).length +
-      (D.CHAPTERS[cn].kingdoms.includes(k) ? '' : '  (not a kingdom of the chapter yet: not checked)'));
+      (D.CHAPTERS[cn].kingdoms.includes(k) ? '' : '  (not playable in the chapter yet)'));
   }
+  if (borrowed.size) console.log('shapes borrowed until they are drawn (art/units.js SHAPE_LIKE): ' + [...borrowed].join(', '));
 }
 console.log('data-check: ok — ' + units + ' creatures, ' + mols + ' molecules (' + layouts + ' assembly layouts), ' + equations + ' balanced equations, ' + texts.size + ' texts translated');
