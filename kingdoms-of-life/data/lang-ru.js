@@ -2033,4 +2033,9 @@ const TEXT_RU = {
   "Almost! Life held on in {n} biomes, but none of them is on land.": "Почти! Жизнь удержалась в {n} биомах, но ни одного на суше.",
   "Life in {k} biomes, {l} of them on land: the chapter passed": "Жизнь в {k} биомах, из них на суше: {l} — глава пройдена",
   "Cheat: the next pulse now": "Чит: следующий удар сейчас",
+  // ── session 11g2: the two late warnings of chapter 2 (data/hints.js airHome, noLand; the threat card, the survival list) ──
+  "Your capital has only {have} of {n} air-breathers in its garrison. When the sea loses its oxygen, the capital dies without them!": "В гарнизоне столицы только {have} из {n} существ, дышащих воздухом. Когда море потеряет кислород, без них столица погибнет!",
+  "Life would stay in only {will} of {k} biomes, and you have no colony on land yet. Send a Leader with land creatures to the {land}.": "Жизнь осталась бы только в {will} из {k} биомов, а колонии на суше у тебя ещё нет. Отправь Лидера с сухопутными существами в биом «{land}».",
+  "At the end your capital in the {biome} lives on only with {n} creatures that live in {c} in its garrison: now {m}.": "В конце твоя столица (биом: {biome}) выживет, только если в её гарнизоне {n} существ, которые живут в {c}: сейчас {m}.",
+  "No colony on land yet: life stays in too few biomes. The land biomes that stay: {list}.": "Колонии на суше ещё нет, а жизнь остаётся в слишком немногих биомах. Биомы на суше, которые останутся: {list}.",
 };

@@ -153,7 +153,8 @@ function kidKit() {
   /* eslint-disable no-global-assign */
   globalThis.MK = { before: [], after: [], seen: {} };
   // the mentor's hints queued (ui/mentor.js say → UI.queue): those that explain a mistake are noted
-  const EXPLAIN = ['assembleBp', 'centre', 'sugarFloor', 'midCheck', 'firstShortage'];
+  // (session 11g2: and the two late warnings of chapter 2)
+  const EXPLAIN = ['assembleBp', 'centre', 'sugarFloor', 'midCheck', 'firstShortage', 'airHome', 'noLand'];
   UI.queue = (o) => { const id = String(o.id || '').replace(/^hint:/, ''); if (EXPLAIN.includes(id)) MK.after.push('hint ' + id); };
   globalThis.plain = (h) => String(h || '').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
   globalThis.adviceNow = () => 'advice: ' + plain(ColonyUI.best(capital()).text);
@@ -318,6 +319,8 @@ async function main() {
     for (const e of errs.slice(0, 1)) { fails++; console.log('FAIL ' + m.id + ' ' + e.kingdom + ' seed ' + e.seed + ' threw: ' + e.error); }
     const count = (list) => { const c = {}; for (const s of list) c[s] = (c[s] || 0) + 1; return Object.keys(c).sort((a, b) => c[b] - c[a]); };
     const before = count(games.flatMap((r) => r.MK.before)), after = count(games.flatMap((r) => r.MK.after));
+    // (session 11g2: in chapter 2 what the game says after this mistake only comes first, before the hints every game gets)
+    if (CH === 2 && m.id !== 'none') { const plainAfter = res.filter((r) => r.id === 'none').flatMap((r) => r.MK.after); after.sort((a, b) => plainAfter.includes(a) - plainAfter.includes(b)); }
     const cells = KINGDOMS.map((k) => m.id === 'none' ? pct(rate('none', k, 'medium')) + ' / ' + pct(rate('none', k, 'easy'))
       : pct(rate(m.id, k, 'medium')) + ' (' + pct(rate('none', k, 'medium')) + ') / ' + pct(rate(m.id, k, 'easy')));
     // a soft-lock: not even Easy is won after it while it is without; a big loss: Medium below half its rate without it

@@ -28,6 +28,8 @@ const Cards = (() => {
     return '<div class="cardHead">' + picHtml + '<div><h2>' + title + '</h2>' + (sub ? '<p class="sub">' + sub + '</p>' : '') + '</div></div>';
   }
   const line = (html, cls) => '<p class="' + (cls || '') + '">' + html + '</p>';
+  // session 11g2: a warning with its way out (a Go button, ui/colony.js), or a plain ok line when there is no way to give
+  const warnGo = (html, go) => (go ? '<div class="decide best warn"><span class="lead warn">' + html + '</span>' + ColonyUI.goBtn(go) + '</div>' : line(html, 'ok'));
   const grey = (html) => line(html, 'grey');
 
   // the decision for a tile: "Go · 6 move points" or why not; a place behind the fog: a way towards it, as far as the
@@ -395,7 +397,13 @@ const Cards = (() => {
       '<button class="btn" data-act="await">⏩ ' + (multi && np ? tr('Skip to day {d}', { d: np.day }) : tr('Await the {cat}', { cat: tr(cat.name).toLowerCase() })) + '</button></div>';
     if (typeof QuestUI !== 'undefined') html += QuestUI.threatLine();
     if (threatOf(capB) === 'red') html += line(tr('Your capital stands in the {biome}: it will die with it. Life goes on only in settlements in biomes that stay.', { biome: Txt.biome(capB) }), 'warn');
-    else if (capitalCounts() && threatStep(capB, k, true) === 'yellow') html += line(tr('After it your capital in the {biome} lives on only with {n} creatures that live in {c} in its garrison: now {m}.', { biome: Txt.biome(capB), n: SETTLE_MIN, c: Txt.cond(condStage(capB, k)), m: colonyFate(cap, k).n }), colonyFate(cap, k).survives ? 'ok' : 'warn');
+    else if (capitalCounts() && threatStep(capB, k, true) === 'yellow') html += warnGo(tr('After it your capital in the {biome} lives on only with {n} creatures that live in {c} in its garrison: now {m}.', { biome: Txt.biome(capB), n: SETTLE_MIN, c: Txt.cond(condStage(capB, k)), m: colonyFate(cap, k).n }), colonyFate(cap, k).survives ? null : Mentor.airGo());
+    // session 11g2: on a pulse's step too, the capital that would die at the end, and no colony on land two weeks before
+    // the end while too few biomes keep life — each with its way out (ui/mentor.js airGo, landGo)
+    else if (capitalCounts() && multi && k < P.length && threatStep(capB, P.length, true) === 'yellow' && !colonyFate(cap, P.length).survives) {
+      html += warnGo(tr('At the end your capital in the {biome} lives on only with {n} creatures that live in {c} in its garrison: now {m}.', { biome: Txt.biome(capB), n: SETTLE_MIN, c: Txt.cond(condStage(capB, P.length)), m: colonyFate(cap, P.length).n }), Mentor.airGo());
+    }
+    if (Mentor.landLate()) html += warnGo(tr('No colony on land yet: life stays in too few biomes. The land biomes that stay: {list}.', { list: biomesAfter().filter(landBiome).map(Txt.biome).join(', ') }), Mentor.landGo());
     // what this pulse takes from the colonies (a pulse before the end)
     if (k < P.length) {
       const lose = G.colonies.filter((c) => !c.dead && threatStep(biomeAt(c.x, c.y), k) !== 'green').map((c) => {
@@ -418,7 +426,7 @@ const Cards = (() => {
     }
     html += '</ul>' + line(tr(cat.why), 'fact');
     return { html, cls: 'wide', actions: { surv: () => UI.open('survival'), await: () => UI.open('awaitCat'), result: () => UI.open('result'),
-      step: (b) => UI.open('threat', { step: +b.dataset.k }) } };
+      step: (b) => UI.open('threat', { step: +b.dataset.k }), go: (b) => ColonyUI.go(JSON.parse(b.dataset.go), { name: 'threat' }) } };
   };
 
   // ── the stock and the day's income ──

@@ -69,7 +69,13 @@ const HINTS = {
   pulseRisk: { kind: 'pop', btn: 'Open the colony',
     text: 'Your colony in the {biome} will not live through the first pulse. Bring creatures that can live in stagnant water, or settle somewhere else.' },
   pulse1: { kind: 'pop', btn: 'Threat map',
-    text: 'The first pulse came: the reef is dead, and the Algae Gardens make half the Sugar. The Plant Meadow on land does not need the sea.' }
+    text: 'The first pulse came: the reef is dead, and the Algae Gardens make half the Sugar. The Plant Meadow on land does not need the sea.' },
+  // session 11g2 (tools/mistakes-check.js --ch 2): two mistakes that lost chapter 2 with no word before, said two weeks
+  // before the end (LATE_WARN_LEFT); the button leads to the way out (ui/mentor.js airGo, landGo)
+  airHome: { kind: 'pop', btn: 'Show the way',
+    text: 'Your capital has only {have} of {n} air-breathers in its garrison. When the sea loses its oxygen, the capital dies without them!' },
+  noLand: { kind: 'pop', btn: 'Show the way',
+    text: 'Life would stay in only {will} of {k} biomes, and you have no colony on land yet. Send a Leader with land creatures to the {land}.' }
 };
 
 // the tutorial's steps in order: the first one not done is the next step (ui/mentor.js knows how each is done and

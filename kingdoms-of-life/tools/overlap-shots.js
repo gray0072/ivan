@@ -47,6 +47,7 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // land-asm-lig, land-asm-ozone, land-air, land-humus (chapter 2)
 // session 11f screens: f11-start, f11-welcome, f11-goal, f11-realm, f11-goal-land, f11-quest, f11-quiz-wrong, f11-twins,
 // f11-water-end, f11-fossil, f11-pulse-warn (chapter 2's learning)
+// session 11g2 screens: g2-air-home, g2-no-land, g2-threat, g2-threat-bottom, g2-survival (chapter 2's two late warnings)
 // the measures, in the page → a list of problems
 const MEASURE = `(() => {
   const W = innerWidth, H = innerHeight, out = [];
@@ -477,6 +478,19 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       // the mentor's warning a week before the first pulse
       await ev(`(() => { UI.closeAll(); Settings.set('hints', true); G.hints.capital2 = true; G.hints.welcome2 = true; G.day = pulseDay(0) - 5; HUD.update(); Mentor.check(); return true; })()`);
       await snap('f11-pulse-warn', 900);
+      // session 11g2: the two late warnings of chapter 2 two weeks before the end (no air-breathers at home, no colony on
+      // land), then the threat card and the survival list with their ways out
+      await ev(`(() => { UI.closeAll(); Play.newGame('sea', 'medium', 2); UI.closeAll(); UI.clearToasts(); Settings.set('hints', true);
+        for (const h of Object.keys(HINTS)) G.hints[h] = true; delete G.hints.airHome; G.day = pulseDay(0); pulse(1); UI.closeAll(); UI.clearToasts();
+        G.day = chapterData().cat.days.medium - LATE_WARN_LEFT + 1; Render.dirty(); HUD.update(); Mentor.check(); return true; })()`);
+      await snap('g2-air-home', 900);
+      await ev(`(() => { UI.closeAll(); UI.clearToasts(); G.hints.airHome = true; delete G.hints.noLand; Mentor.check(); return true; })()`);
+      await snap('g2-no-land', 900);
+      await ev(`(() => { UI.closeAll(); G.hints.noLand = true; UI.open('threat'); return true; })()`);
+      await snap('g2-threat');
+      await scroll(4000); await snap('g2-threat-bottom');
+      await ev(`(() => { UI.open('survival'); return true; })()`);
+      await snap('g2-survival');
       await ev(`(() => { UI.closeAll(); Play.toStart(); Progress.put({ v: 1, chapters: {}, atlas: {} }); return true; })()`);
     }
   }

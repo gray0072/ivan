@@ -102,19 +102,22 @@ const MAP_CH2 = {
     // session 11b: the Lookout tree (spec/chapter2.md › 9.3): a land Leader on it sees far over the forest
     { id: 'look1', t: 'lookout', x: 26, y: 20 }
   ],
+  // session 11g2 (docs/balance.md › Session 11g2): `nFor` per kingdom (read by sim/state.js stackN) — the land guards of
+  // the Forest and the Upland weaker for the Arthropods (all three of their biomes are on land, one Leader for them), the
+  // first Swamp guard and the Limestone guard weaker for the Sea Dwellers, the Swamp guard stronger for the Microworld
   neutrals: [
     // near: weaker than the starting army
     { id: 'gUp', x: 10, y: 10, army: [{ u: 'cephalaspis', n: 8 }], guards: 'srcUp' },
     { id: 'gCell', x: 15, y: 18, army: [{ u: 'springtail', n: 10 }], guards: 'bpCellulose' },
     { id: 'gLitter', x: 21, y: 12, army: [{ u: 'springtail', n: 12 }], guards: 'srcLitter' },
     { id: 'gCoastN', x: 17, y: 5, army: [{ u: 'centipede', n: 6 }], guards: 'siteCoastN' },
-    { id: 'gLime', x: 9, y: 20, army: [{ u: 'jellyfish', n: 5 }, { u: 'seaCucumber', n: 3 }], guards: 'srcLime' },
+    { id: 'gLime', x: 9, y: 20, army: [{ u: 'jellyfish', n: 5, nFor: { sea: 3 } }, { u: 'seaCucumber', n: 3, nFor: { sea: 2 } }], guards: 'srcLime' },
     // the middle: hard for the starting army, easy after two weeks of Nests
     { id: 'gFord1', x: 21, y: 13, army: [{ u: 'centipede', n: 8 }] },
     { id: 'gUrea', x: 19, y: 9, army: [{ u: 'centipede', n: 6 }], guards: 'bpUrea' },
     { id: 'gSoil', x: 24, y: 19, army: [{ u: 'trigonotarbid', n: 6 }], alt: [{ u: 'centipede', n: 12 }], guards: 'srcSoil' },
-    { id: 'gForest1', x: 22, y: 7, army: [{ u: 'springtail', n: 14 }, { u: 'centipede', n: 4 }], guards: 'siteForest1' },
-    { id: 'gSwamp1', x: 26, y: 16, army: [{ u: 'bothriolepis', n: 8 }], guards: 'siteSwamp1' },
+    { id: 'gForest1', x: 22, y: 7, army: [{ u: 'springtail', n: 14, nFor: { arthropods: 11 } }, { u: 'centipede', n: 4, nFor: { arthropods: 3 } }], guards: 'siteForest1' },
+    { id: 'gSwamp1', x: 26, y: 16, army: [{ u: 'bothriolepis', n: 8, nFor: { sea: 6, micro: 10 } }], guards: 'siteSwamp1' },
     { id: 'gReef', x: 10, y: 23, army: [{ u: 'stromatoporoid', n: 3 }], guards: 'siteReef' },
     { id: 'gChloro', x: 11, y: 24, army: [{ u: 'seaLily', n: 3 }, { u: 'seaCucumber', n: 4 }], guards: 'bpChloro' },
     { id: 'gShelf', x: 6, y: 17, army: [{ u: 'climatius', n: 10 }], alt: [{ u: 'cephalaspis', n: 10 }], guards: 'siteShelf' },
@@ -126,13 +129,13 @@ const MAP_CH2 = {
     { id: 'gDeep1', x: 3, y: 6, army: [{ u: 'stethacanthus', n: 6 }], guards: 'siteDeep1' },
     { id: 'gDeep2', x: 2, y: 24, army: [{ u: 'coccosteus', n: 5 }], alt: [{ u: 'eurypterus', n: 5 }], guards: 'siteDeep2' },
     { id: 'gCoastS', x: 15, y: 24, army: [{ u: 'trigonotarbid', n: 10 }], alt: [{ u: 'centipede', n: 16 }], guards: 'siteCoastS' },
-    { id: 'gForest2', x: 23, y: 22, army: [{ u: 'eoarthropleura', n: 12 }], alt: [{ u: 'centipede', n: 14 }], guards: 'siteForest2' },
+    { id: 'gForest2', x: 23, y: 22, army: [{ u: 'eoarthropleura', n: 12 }], alt: [{ u: 'centipede', n: 14, nFor: { arthropods: 11 } }], guards: 'siteForest2' },
     { id: 'gHaem', x: 31, y: 19, army: [{ u: 'tiktaalik', n: 6 }], alt: [{ u: 'bothriolepis', n: 14 }], guards: 'bpHaem' },
     { id: 'gSwamp2', x: 33, y: 19, army: [{ u: 'eurypterus', n: 4 }], alt: [{ u: 'coccosteus', n: 5 }], guards: 'siteSwamp2' },
     { id: 'gFord2', x: 29, y: 10, army: [{ u: 'gondwanascorpio', n: 8 }], alt: [{ u: 'centipede', n: 16 }] },
     { id: 'gRock', x: 33, y: 7, army: [{ u: 'gondwanascorpio', n: 10 }], alt: [{ u: 'centipede', n: 20 }], guards: 'srcRock' },
     { id: 'gOzone', x: 29, y: 6, army: [{ u: 'prototaxites', n: 1 }], alt: [{ u: 'trigonotarbid', n: 12 }], guards: 'bpOzone' },
-    { id: 'gUpland1', x: 27, y: 4, army: [{ u: 'centipede', n: 16 }], guards: 'siteUpland1' },
+    { id: 'gUpland1', x: 27, y: 4, army: [{ u: 'centipede', n: 16, nFor: { arthropods: 13 } }], guards: 'siteUpland1' },
     { id: 'gUpland2', x: 36, y: 15, army: [{ u: 'prototaxites', n: 2 }], alt: [{ u: 'gondwanascorpio', n: 14 }], guards: 'siteUpland2' },
     { id: 'boss', x: 3, y: 16, army: [{ u: 'greatDunkleosteus', n: 1 }], guards: 'lair', boss: true }
   ],

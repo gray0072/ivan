@@ -67,9 +67,10 @@ for (const kingdom of ['arthropods', 'sea', 'micro']) {
   const tilesMatch = (k) => run(`(() => { const bad = []; for (let y = 0; y < G.map.h; y++) for (let x = 0; x < G.map.w; x++) { const b = biomeAt(x, y); if (BIOMES[b].impassable) continue;
     let c = BIOMES[b].cond; const P = CHAPTERS[2].cat.pulses; for (let i = 0; i < ${k}; i++) if (b in P[i].changes) c = P[i].changes[b];
     if (JSON.stringify(condAt(x, y)) !== JSON.stringify(c)) bad.push(b + '@' + x + ',' + y); } return bad.slice(0, 3); })()`);
-  const d1 = run('pulseDay(0)'), dEnd = run('G.catDay');
-  ok(d1 === 29 && dEnd === 50, `${kingdom}: the pulses on Medium come on days 29 and 50, not ${d1} and ${dEnd}`);
-  ok(J(run('nextPulse()')) === J({ i: 0, day: 29, left: 28, name: 'The reef dies', last: false }), `${kingdom}: the next pulse on day 1 is ${J(run('nextPulse()'))}`);
+  // (session 11g2: the days read from the data — they were 28 and 49, now 24 and 42 on Medium)
+  const d1 = run('pulseDay(0)'), dEnd = run('G.catDay'), P1 = run('CHAPTERS[2].cat.pulses[0].days.medium'), PE = run('CHAPTERS[2].cat.days.medium');
+  ok(d1 === P1 + 1 && dEnd === PE + 1, `${kingdom}: the pulses on Medium come on days ${P1 + 1} and ${PE + 1}, not ${d1} and ${dEnd}`);
+  ok(J(run('nextPulse()')) === J({ i: 0, day: P1 + 1, left: P1, name: 'The reef dies', last: false }), `${kingdom}: the next pulse on day 1 is ${J(run('nextPulse()'))}`);
   ok(tilesMatch(0).length === 0, `${kingdom}: before pulse 1 the tiles differ from the data: ${tilesMatch(0)}`);
   ok(run(`threatStep('greatReef', 1)`) === 'red' && run(`threatStep('shelf', 1)`) === 'yellow' && run(`threatStep('coast', 1)`) === 'green' &&
     run(`threatStep('shelf', 2, true)`) === 'red' && run(`threatStep('coast', 2, true)`) === 'yellow' && run(`threatStep('forest', 2, true)`) === 'yellow' && run(`threatStep('deepBasin', 2, true)`) === 'green',
@@ -86,7 +87,7 @@ for (const kingdom of ['arthropods', 'sea', 'micro']) {
   const reefGuards = run(`G.neutrals.filter((n) => biomeAt(n.x, n.y) === 'greatReef').length`);
   // the wait: day after day until a pulse comes (game.js Play.awaitCat)
   const stop = run(`(() => { let r; while (!G.result) { r = endDay(); if (r.pulse) return { day: G.day, k: r.pulse.k }; } return null; })()`);
-  ok(stop && stop.day === 29 && stop.k === 1, `${kingdom}: the wait stops on pulse 1 on day 29, not ${J(stop)}`);
+  ok(stop && stop.day === P1 + 1 && stop.k === 1, `${kingdom}: the wait stops on pulse 1 on day ${P1 + 1}, not ${J(stop)}`);
   ok(!run('G.result') && run('G.pulse') === 1 && !run('G.after'), `${kingdom}: after pulse 1 the game goes on (pulse ${run('G.pulse')}, after ${run('G.after')})`);
   ok(tilesMatch(1).length === 0, `${kingdom}: after pulse 1 the tiles differ from the data: ${tilesMatch(1)}`);
   ok(J(run('condAt(10, 22)')) === J(want('greatReef', 1)) && run('condAt(10, 22)') === null, `${kingdom}: the Reef is dead after pulse 1`);
@@ -98,8 +99,8 @@ for (const kingdom of ['arthropods', 'sea', 'micro']) {
   ok(run(`G.neutrals.filter((n) => biomeAt(n.x, n.y) === 'greatReef').length`) === 0 && reefGuards > 0, `${kingdom}: the Reef's guards are not gone after pulse 1`);
   if (hunterOnReef) ok(!run(`G.neutrals.some((n) => n.hunter && biomeAt(n.x, n.y) === 'greatReef')`), `${kingdom}: a hunter on the Reef outlives it`);
   ok(run(`G.neutrals.some((n) => n.boss)`), `${kingdom}: the Master of the Era died in pulse 1 (its Shelf Sea lives on)`);
-  ok(run(`(() => { const b = G.neutrals.find((n) => n.boss); return pulseDay(deathPulse(biomeAt(b.x, b.y))); })()`) === 50, `${kingdom}: the Master of the Era's day of death is not the Dead Water's`);
-  ok(run(`gardenMult()`) === 0.5 && J(run('nextPulse()')) === J({ i: 1, day: 50, left: 21, name: 'Dead Water', last: true }), `${kingdom}: after pulse 1 the next pulse is ${J(run('nextPulse()'))}`);
+  ok(run(`(() => { const b = G.neutrals.find((n) => n.boss); return pulseDay(deathPulse(biomeAt(b.x, b.y))); })()`) === PE + 1, `${kingdom}: the Master of the Era's day of death is not the Dead Water's`);
+  ok(run(`gardenMult()`) === 0.5 && J(run('nextPulse()')) === J({ i: 1, day: PE + 1, left: PE - P1, name: 'Dead Water', last: true }), `${kingdom}: after pulse 1 the next pulse is ${J(run('nextPulse()'))}`);
   ok(run(`G.pulses.length === 1 && G.pulses[0].list.some((e) => e.colony === 'sReef' && !e.survives) && !G.pulses[0].list.some((e) => e.capital)`), `${kingdom}: pulse 1's record`);
   // a dead biome is passable: a water army over the dead Reef, a land army not, no hunter swims into it
   ok(run('passable(10, 21)') && !run('vanished(10, 21)') && run('deadAt(10, 21)'), `${kingdom}: the dead Reef is not passable`);
@@ -125,7 +126,7 @@ for (const kingdom of ['arthropods', 'sea', 'micro']) {
   const before = run('JSON.stringify(G)');
   run(`while (!G.result) endDay();`);
   const R = run('G.result');
-  ok(R && R.day === 50 && !R.passed, `${kingdom}: K water biomes and no land pass the chapter (${R && J({ day: R.day, biomes: R.biomes, passed: R.passed })})`);
+  ok(R && R.day === PE + 1 && !R.passed, `${kingdom}: K water biomes and no land pass the chapter (${R && J({ day: R.day, biomes: R.biomes, passed: R.passed })})`);
   ok(R && R.land === 0 && R.needLand === 1 && R.biomes.length === 2, `${kingdom}: the result's land count ${R && R.land}`);
   ok(R && R.missing.length && R.missing[0].land, `${kingdom}: a loss by the land rule does not lead with a land biome`);
   ok(run(`capital().dead`) && !R.biomes.includes('coast'), `${kingdom}: a capital with only water-breathers lives on`);

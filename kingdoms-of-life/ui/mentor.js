@@ -109,6 +109,13 @@ const Mentor = (() => {
       const bad = fatesAt(1).find((e) => !e.capital && !e.survives), col = bad && G.colonies.find((c) => c.id === bad.colony);
       if (col) say('pulseRisk', { biome: Txt.biome(bad.biome) }, () => UI.open('colony', { col }));
     }
+    // session 11g2: two weeks before the end of chapter 2 (LATE_WARN_LEFT), the two mistakes that lost it with no word before: too few
+    // air-breathers in the capital's garrison, and no colony on land while too few biomes would keep life
+    if (G.chapter === 2 && capitalCounts() && left <= LATE_WARN_LEFT && left > CAT_WARN_DAYS[0]) {
+      if (!colonyFate(cap, catPulses().length).survives) say('airHome', { have: homeAir(), n: SETTLE_MIN }, () => ColonyUI.go(airGo()));
+      const lp = landPlan();
+      if (!landCol() && sc.will < sc.needed && lp) say('noLand', { land: Txt.biome(lp.biome) }, () => ColonyUI.go(landGo()));
+    }
     const mid = ch.cat.days[G.difficulty] * (1 - CAT_MID_SHARE);
     if (left <= mid && left > CAT_WARN_DAYS[0] && sc.will < sc.needed) say('midCheck', {}, () => UI.open('survival'));
     if (left <= CAT_WARN_DAYS[0] && left > CAT_WARN_DAYS[1]) say('catWarn7', {}, () => UI.open('survival'));
@@ -215,6 +222,25 @@ const Mentor = (() => {
     const w = wayToLive(['land']);
     return w ? nestWay(w, text, 'garrison') : { text, go: () => UI.open('survival') };
   }
+  // session 11g2: the ways out of the two late warnings of chapter 2, as a Go (ui/colony.js ColonyUI.go; the threat card and
+  // the survival list show them as buttons too): the Nest whose creatures breathe air (hire them into the garrison), or
+  // the Evolution that opens them; the Leader whose army walks on land sent to the nearest land site, or the Incubator
+  function airGo() {
+    const cap = capital();
+    for (let t = 1; t <= 5; t++) if (cap.b['nest' + t]) { const x = nestUnits(t).find((y) => breathesAir({ u: y.u, v: y.v, n: 1 })); if (x) return { kind: 'build', key: 'nest' + t, unit: x.u }; }
+    const w = wayToLive(['land']);
+    if (w && w.kind === 'evolve' && cap.b['nest' + w.tier]) return { kind: 'evolve', tier: w.tier, unit: w.u };
+    return w ? { kind: 'build', key: 'nest' + w.tier } : { kind: 'colony', id: cap.id };
+  }
+  function landGo() {
+    const p = landPlan();
+    if (G.leaders.length < 2 && LEADERS_MAX > 1) return { kind: 'build', key: 'incubator', realm: 'land' };
+    const walks = (x) => x.army.every(landWalker), ll = G.leaders.find((x) => armyCount(x.army) > 0 && walks(x)) || G.leaders.find(walks);
+    if (p && ll) return { kind: 'pick', l: ll.id, name: ll.name, tx: p.site.x, ty: p.site.y };
+    return p ? { kind: 'tile', x: p.site.x, y: p.site.y } : { kind: 'survival' };
+  }
+  // the land warning is due (the threat card and the survival list show its line from then on)
+  const landLate = () => G.chapter === 2 && !landCol() && !!landPlan() && daysLeft() <= LATE_WARN_LEFT && survivalCount().will < survivalCount().needed;
   const envOpen = () => Object.keys(G.evo || {}).some((t) => G.evo[t] && G.evo[t].env);
   const DONE = {
     glucose: () => G.bp.assembled.includes('glucose'),
@@ -425,5 +451,5 @@ const Mentor = (() => {
   GameEvents.on('pulse', (rec) => { if (G && G.chapter === 2 && rec && rec.k === 1) say('pulse1', {}, () => UI.open('threat')); });
 
   return { id, pick, faces, face, say, inline, catLine, check, shortage, bubble, updateTut, init, tutStep, tutTarget, skip, line, landWalker,
-    plan: () => (G && G.chapter === 2 ? landPlan() : settlers()), landPlan: () => landPlan(), landCol: () => landCol(), homeAir: () => homeAir(), get on() { return on(); } };
+    plan: () => (G && G.chapter === 2 ? landPlan() : settlers()), landPlan: () => landPlan(), landCol: () => landCol(), homeAir: () => homeAir(), airGo, landGo, landLate, get on() { return on(); } };
 })();

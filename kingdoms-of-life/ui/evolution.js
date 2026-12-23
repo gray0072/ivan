@@ -121,6 +121,8 @@ const EvoUI = (() => {
     };
     // the capital: in chapter 1 its biome vanishes, and it dies with it (sim/chapter.js) — said plainly, well ahead
     const cap = capital(), capB = biomeAt(cap.x, cap.y);
+    // session 11g2: no colony on land two weeks before the end of chapter 2 while too few biomes keep life — its way out
+    if (Mentor.landLate()) html += '<div class="decide best warn"><span class="lead warn">' + tr('No colony on land yet: life stays in too few biomes. The land biomes that stay: {list}.', { list: biomesAfter().filter(landBiome).map(Txt.biome).join(', ') }) + '</span>' + ColonyUI.goBtn(Mentor.landGo()) + '</div>';
     if (!G.after && threatOf(capB) === 'red') html += '<div class="row"><div class="rowMain"><b>' + tr('Capital') + ' · ' + Txt.biome(capB) + '</b><small><span class="warn">' + tr('vanishes: the capital dies with it') + '</span></small></div></div>';
     if (sc.list.length) {
       html += '<div class="survList">';

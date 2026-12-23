@@ -2042,4 +2042,9 @@ const TEXT_SV = {
   "Almost! Life held on in {n} biomes, but none of them is on land.": "Nästan! Livet höll sig kvar i {n} biom, men inget av dem är på land.",
   "Life in {k} biomes, {l} of them on land: the chapter passed": "Liv i {k} biom, varav {l} på land: kapitlet klarat",
   "Cheat: the next pulse now": "Fusk: nästa stöt nu",
+  // ── session 11g2: the two late warnings of chapter 2 (data/hints.js airHome, noLand; the threat card, the survival list) ──
+  "Your capital has only {have} of {n} air-breathers in its garrison. When the sea loses its oxygen, the capital dies without them!": "Din huvudstad har bara {have} av {n} luftandare i garnisonen. När havet förlorar sitt syre dör huvudstaden utan dem!",
+  "Life would stay in only {will} of {k} biomes, and you have no colony on land yet. Send a Leader with land creatures to the {land}.": "Livet skulle finnas kvar i bara {will} av {k} biom, och du har ingen koloni på land än. Skicka en Ledare med landvarelser till biomet {land}.",
+  "At the end your capital in the {biome} lives on only with {n} creatures that live in {c} in its garrison: now {m}.": "Till sist lever din huvudstad ({biome}) vidare bara med {n} varelser som lever i {c} i garnisonen: nu {m}.",
+  "No colony on land yet: life stays in too few biomes. The land biomes that stay: {list}.": "Ingen koloni på land än: livet finns kvar i för få biom. Biomen på land som finns kvar: {list}.",
 };

@@ -103,7 +103,8 @@ function capital() { return G.colonies.find((c) => c.capital) || G.colonies[0]; 
 
 // the level a building would be built to next, and its price
 function nextLevel(col, key) { return (col.b[key] || 0) + 1; }
-function buildCost(col, key) { const L = BUILDINGS[key].levels[nextLevel(col, key) - 1]; return L ? { sugar: L.sugar, C: L.C } : null; }
+// (session 11g2: a chapter's own price of a building, `prices` in data/chapters.js — chapter 2's Incubator)
+function buildCost(col, key) { const P = (G && chapterData().prices) || {}, L = (P[key] || BUILDINGS[key].levels)[nextLevel(col, key) - 1]; return L ? { sugar: L.sugar, C: L.C } : null; }
 
 // is a building open in this game at all (its molecule assembled, its Colony Centre level) — the refusal when not
 function buildingOpen(col, key) {

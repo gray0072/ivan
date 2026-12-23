@@ -47,12 +47,12 @@ const CHAPTERS = {
     name: 'Onto Land', era: [443, 359], eraName: 'Silurian – Devonian', map: 'ch2', realms: true,
     cat: {
       name: 'Dead Water', icon: '🌊', deadPassable: true, capitalCounts: true, card: 'devonianExtinction',
-      days: { easy: 63, medium: 49, hard: 49 },
+      days: { easy: 63, medium: 42, hard: 42 },
       changes: { shelf: null, greatReef: null, deepBasin: ['water', 'depth'], coast: ['land'], swamp: ['water', 'stagnant'], forest: ['land', 'cold'], upland: ['land', 'drought'] },
       pulses: [
-        { name: 'The reef dies', days: { easy: 35, medium: 28, hard: 28 }, changes: { greatReef: null, shelf: ['water', 'stagnant'] },
+        { name: 'The reef dies', days: { easy: 35, medium: 24, hard: 24 }, changes: { greatReef: null, shelf: ['water', 'stagnant'] },
           banner: 'The sea is short of oxygen.', card: 'algaeBloom', garden: 0.5, show: 'bloom' },
-        { name: 'Dead Water', days: { easy: 63, medium: 49, hard: 49 }, changes: { shelf: null, coast: ['land'], forest: ['land', 'cold'] },
+        { name: 'Dead Water', days: { easy: 63, medium: 42, hard: 42 }, changes: { shelf: null, coast: ['land'], forest: ['land', 'cold'] },
           banner: 'The sea has no oxygen left.', card: 'devonianExtinction', show: 'dead' }
       ],
       // the picture chain of the result (decision 8: the cause shown, never a rule): each picture and its words
@@ -68,12 +68,17 @@ const CHAPTERS = {
     // session 11c: the CO₂ bar of the air card, in times today's air (spec/chapter2.md › 7.4: only shown, no rule)
     co2Start: 10,
     boss: 'greatDunkleosteus',
-    hunters: [{ u: 'stethacanthus', n: 5 }, { u: 'centipede', n: 10 }, { u: 'climatius', n: 20 }, { u: 'trigonotarbid', n: 6, notFor: ['micro'] }],
+    // session 11g2: Medium and Hard 42 days (pulse 1 on day 25, was 49 and 29: the bot showed spare weeks, spec/chapter2.md
+    // › 11 "the days go down, not the map"); the shark hunter 4 for the Sea Dwellers (`nFor`; docs/balance.md › Session 11g2)
+    hunters: [{ u: 'stethacanthus', n: 5, nFor: { sea: 4 } }, { u: 'centipede', n: 10 }, { u: 'climatius', n: 20 }, { u: 'trigonotarbid', n: 6, notFor: ['micro'] }],
     kingdoms: ['arthropods', 'sea', 'micro'],
     start: { stock: { C: 80, N: 25, P: 6, sugar: 30, protein: 30, dna: 2 }, buildings: { centre: 1, garden: 1, protein: 1, nest1: 1, nest2: 1 }, leaderLevel: 2 },
     legacy: { from: 1, known: ['glucose', 'glycine', 'nucleotide'] },
     // session 11b (decision 14): the Leader Incubator opens at Colony Centre 1: one Leader for the sea, one for the land
-    opens: { incubator: { centre: 1 } }
+    opens: { incubator: { centre: 1 } },
+    // session 11g2 (the 11h playtest): `prices` — a building's levels at this chapter's price (sim/colony.js buildCost).
+    // The Incubator is the goal line's first step, and 120 C waited for days on a start of 80 C (56 on Hard)
+    prices: { incubator: [{ sugar: 20, C: 60 }] }
   }
 };
 

@@ -37,6 +37,7 @@ const FOOD_CHAIN_WEEK = 2;              // the food-chain rule switches on in ba
 const MUTATION_START_WEEK = 2;          // the mutation of the week comes from this week (spec/evolution.md)
 const CAT_WARN_DAYS = [7, 1];           // the mentor's warnings before the catastrophe: days left (spec/world.md)
 const CAT_MID_SHARE = 0.5;              // at this share of the days before the catastrophe the mentor checks the survival counter
+const LATE_WARN_LEFT = 14;              // session 11g2, chapter 2: days before the end (two weeks) when the mentor warns of no air-breathers at home and no land colony
 
 // ── the map and the Leader ──
 const LEADER_SIGHT = 4;                 // tiles of sight (fog of war)

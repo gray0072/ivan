@@ -52,6 +52,14 @@
 // built first; land colonies get the Plant Meadow and Roots when the Meadow is short of Water. A ford guard is fought
 // (good: when sure) when the only way seen on the map to a target crosses its zone (ch2Gate). The table adds the day the
 // capital had its air-breathers, the second Leader's day, the first land colony's day and the games lost by the land rule.
+// Session 11g2 (chapter 2: good ≥ decent, as a careful child plays): good's land Leader studies no fossil and runs no
+// errand (the fossil bed only on a short detour of its way); good fights a side goal and a site's guard when sure with a
+// margin (sureCh2: the forecast's losses under 0.8 — a near-draw is lost one time in three), and a side goal not sure yet
+// waits at the end of the list instead of being dropped; it keeps the second Leader's price while it waits to hatch; its
+// water Leader hires nothing while the land Leader waits for its settlers or is not yet sure of its site's guard, and the
+// strongest of the Nests are hired only of the Leader's own realm; the days a site's guard is too strong go to a side goal.
+// Both: a ford guard is walked to only when it will be fought (sure), and a Leader caught in a guard's zone with no way
+// home nor on fights it when it wins more often than not.
 // Balance is tuned in the data (constants.js, data/), never in the rules.
 //
 //   node kingdoms-of-life/tools/bot.js [--seeds N] [--quick] [--md] [--log] [--fights] [--l2] [--only arthropods:medium:good[,sea:hard:good]]
@@ -172,6 +180,9 @@ function botGame(opt) {
   const sure = (n) => { if (!hasArmy(L())) return false; const e = battleEstimate(L(), n); return e.wins === e.runs; };
   // a fight worth seeking: sure, and cheap (the army keeps most of its strength)
   const cheap = (n) => sure(n) && battleEstimate(L(), n).ratio < 0.6;
+  // (chapter 2, good, session 11g2: a sure fight it seeks — a side goal, a site's guard — leaves a margin: a forecast
+  // near a draw is lost one time in three)
+  const sureCh2 = (n) => sure(n) && battleEstimate(L(), n).ratio < 0.8;
   // good: a hunter is let near only when the estimate leaves a wide margin (a lost hunter battle costs the whole army)
   const safe = (n) => sure(n) && battleEstimate(L(), n).ratio < 0.45;
   // an unseen goal: the seen tile nearest to it that can be reached (exploring on the way)
@@ -268,7 +279,10 @@ function botGame(opt) {
   // lying on the bot's straight way)
   const fossilFinds = () => (!opt.nofos && G.bed ? G.objects.filter((o) => o.t === 'fossil' && !G.bed.shown && !G.fosMap.includes(o.id) && isSeen(o.x, o.y)).concat(bedToDig() ? [bedToDig()] : []) : []);
   const levelUp = (o) => LEADER_EXP[L().level] !== undefined && L().exp + o.exp >= LEADER_EXP[L().level];
-  const finds = () => (GOOD ? fossilFinds().concat(G.objects.filter((o) => o.t === 'carcass' && isSeen(o.x, o.y) && levelUp(o))).filter(zoneOk) : []);
+  // (chapter 2, session 11g2: the land Leader's days are the land colonies' — it studies no fossil and takes no
+  // carcass off its way; the fossil bed, in the Dry Upland, is dug only when it lies on a short detour of its way)
+  const finds = () => (!GOOD ? [] : CH2 && roleOf(L()) === 'land' ? (bedToDig() && !opt.nofos ? [bedToDig()] : []).filter(zoneOk)
+    : fossilFinds().concat(G.objects.filter((o) => o.t === 'carcass' && isSeen(o.x, o.y) && levelUp(o))).filter(zoneOk));
   function fossilDetour(x, y) {
     const l = L();
     if (l.x === x && l.y === y) return null;
@@ -285,6 +299,8 @@ function botGame(opt) {
   function errand() {
     if (!GOOD) return false;
     if (digHere()) return true;
+    // (chapter 2, session 11g2: no errand for the land Leader: it waits at home for its settlers)
+    if (CH2 && roleOf(L()) === 'land') return false;
     const l = L();
     let best = null, bc = ERRAND_DAYS * leaderMaxMp(l);
     for (const o of finds()) { const p = findPath(l, o.x, o.y); if (p && p.total <= bc) { bc = p.total; best = o; } }
@@ -308,13 +324,20 @@ function botGame(opt) {
   }
   const walkTo = (x, y) => {
     gate = null;
+    // (chapter 2, session 11g2: a Leader caught in a guard's zone with no way out — the river between two fords — fights it
+    // when it wins more often than not, as a child would; else it would stand there to the end)
+    if (CH2 && !(L().x === x && L().y === y)) {
+      const l = L(), z = zoneAt(l.x, l.y);
+      if (z && !z.hunter && hasArmy(l) && !(z.x === x && z.y === y) && !findPath(l, col.x, col.y) && !findPath(l, x, y)) { const e = battleEstimate(l, z); if (e.wins * 2 > e.runs) meet(z, 'trapped'); }
+    }
     for (let i = 0; i < 80; i++) {
       const l = L();
       if (l.x === x && l.y === y) return 'there';
       if (!l.plan || !findPath(l, l.plan.x, l.plan.y) || (l.plan.x !== x || l.plan.y !== y) && findPath(l, x, y)) {
         if (!planPath(l, x, y)) {
           const g = CH2 && ch2Gate(x, y);
-          if (g && planPath(l, g.x, g.y)) gate = g;
+          // (session 11g2: only towards a gate it will fight — sure — else the river between two zones traps the army)
+          if (g && sure(g) && planPath(l, g.x, g.y)) gate = g;
           else { const t = toward(x, y); if (!t || (t.x === l.x && t.y === l.y)) return 'noway'; planPath(l, t.x, t.y); }
         }
       }
@@ -431,7 +454,22 @@ function botGame(opt) {
   const isNeedOf = (need, s) => !!need && [...need.keep, ...need.found].some((k) => k.u === s.u && k.v === s.v);
   // hire: the capital's air-breathers first (into its garrison), then the settlers of the Leader's next site (those
   // that wait in the garrison count: the Leader takes them at home)
-  function ch2Hire(need, hireN, plan, keep) {
+  // (good, session 11g2: the second Leader's price is kept while it waits to hatch, and the water Leader hires nothing of
+  // its own while the land Leader waits at home for its settlers: the land colonies are what the goal needs)
+  const landWaits = () => {
+    const l2 = G.leaders.find((l) => roleOf(l) === 'land'), st = l2 && state[l2.id];
+    if (!l2 || l2 === L()) return false;
+    if (!hasArmy(l2)) return true;
+    if (!st || !st.target || !objectById(st.target)) return false;
+    const c0 = cur; cur = l2;
+    try {
+      const nd = needOf(st.target), grp = nd.two ? nd.found : nd.keep, gd = guardOf(objectById(st.target));
+      // (its settlers short, or its army not yet sure to beat the site's guard)
+      return inArmy(grp) + col.garrison.filter((s) => grp.some((g) => g.u === s.u && g.v === s.v)).reduce((a, s) => a + s.n, 0) < SETTLE_MIN + 4
+        || !!gd && hasArmy(l2) && !sureCh2(gd);
+    } finally { cur = c0; }
+  };
+  function ch2Hire(need, hireN, plan, keep, keepP) {
     // (opt.noAir, tools/mistakes-check.js: the child never keeps air-breathers at home)
     for (let t = 1; t <= 5 && !opt.noAir; t++) {
       if (!col.b['nest' + t]) continue;
@@ -443,13 +481,13 @@ function botGame(opt) {
       }
     }
     if (S.airDay === null && airOf(col.garrison) >= SETTLE_MIN) S.airDay = G.day;
-    if (!need) return;
+    if (!need || GOOD && roleOf(L()) === 'water' && hasArmy(L()) && landWaits()) return;
     const spare = (s) => (canLive(s, capAfter()) ? Math.max(0, Math.min(s.n, airOf(col.garrison) - SETTLE_MIN)) : s.n);
     for (const group of need.two ? [need.found, need.keep] : [need.keep]) {
       const k = group.find((g) => !g.had);
       if (!k || !col.b['nest' + k.tier]) continue;
       const have = inArmy(group) + col.garrison.filter((s) => group.some((g) => g.u === s.u && g.v === s.v)).reduce((a, s) => a + spare(s), 0);
-      hireN(k.tier, k.v, SETTLE_MIN + 4 + (GOOD ? guardLoss(plan) : 0) - have, keep);
+      hireN(k.tier, k.v, SETTLE_MIN + 4 + (GOOD ? guardLoss(plan) : 0) - have, keep, keepP);
     }
   }
   // at home the Leader takes the garrison's stacks of its realm (the water Leader a creature that also lives on land only
@@ -560,7 +598,7 @@ function botGame(opt) {
       if (n > 0) hire(col, tier, n, v, CH2 && !(leadersIn(col)[0] === L() && canLive(u, v, [roleOf(L())])) ? 'garrison' : undefined);
     };
     // (chapter 2: its own hiring, the realms kept apart)
-    if (CH2) ch2Hire(need, hireN, plan, GOOD ? reserve + (core ? Math.floor(nextCost / 2) : 0) : undefined);
+    if (CH2) ch2Hire(need, hireN, plan, GOOD ? reserve + (core ? Math.floor(nextCost / 2) : 0) + leaderKeep.sugar : undefined, GOOD ? leaderKeep.protein : 0);
     else if (need) {
       for (const group of need.two ? [need.found, need.keep] : [need.keep]) {
         const k = group[0];
@@ -583,9 +621,12 @@ function botGame(opt) {
         }
       }
     }
-    for (let tier = 5; tier >= 1; tier--) {
+    // (chapter 2, good: nothing for the water Leader while the land Leader waits for its settlers)
+    for (let tier = 5; tier >= 1 && !(CH2 && GOOD && roleOf(L()) === 'water' && hasArmy(L()) && landWaits()); tier--) {
       if (!col.b['nest' + tier]) continue;
       for (const nu of nestUnits(tier)) {
+        // (chapter 2, good: only the creatures of the Leader's own realm — the other realm's wait for their Leader's turn)
+        if (CH2 && GOOD && !canLive(nu.u, nu.v, [roleOf(L())])) continue;
         if (GOOD) hireN(tier, nu.v, Infinity, reserve + nextCost + leaderKeep.sugar, leaderKeep.protein);
         // (chapter 2: the core buildings keep their Sugar even then — the Incubator, the Meadow, the Exchange)
         else hireN(tier, nu.v, Infinity, reserve + (hard && !(CH2 && core) ? 0 : nextCost) + leaderKeep.sugar, leaderKeep.protein);
@@ -676,7 +717,12 @@ function botGame(opt) {
       // (good: a near goal the army cannot beat yet waits as a side goal instead of keeping the Leader at home; a side
       // goal is fought only when cheap, so the settlers in the army live)
       if (GOOD && t === GOALS[goal] && !sure(n)) { SIDE.push(t); goal++; return; }
-      if (!sure(n) || GOOD && t !== GOALS[goal] && !cheap(n)) { if (++waited > 8) { next(); waited = 0; } else home(); return; }
+      // (chapter 2, session 11g2: good fights a side goal when sure, as decent — the nitrogen sources are what the land
+      // chemistry lacks, and a cheap fight came too seldom)
+      // (chapter 2, good: a side goal not sure yet goes to the end of the list and is tried again later, not dropped —
+      // the army grows)
+      if (CH2 && GOOD && t !== GOALS[goal] && !sureCh2(n)) { SIDE.push(SIDE.splice(SIDE.indexOf(t), 1)[0]); home(); return; }
+      if (!sure(n) || GOOD && !CH2 && t !== GOALS[goal] && !cheap(n)) { if (++waited > 8) { next(); waited = 0; } else home(); return; }
       if (walk(n.x, n.y) === 'there' && zoneAt(L().x, L().y) === n && sure(n)) meet(n);
       return;
     }
@@ -696,8 +742,10 @@ function botGame(opt) {
     const gd = guardOf(s);
     if (gd) {
       // a site's guard is fought when the win is cheap (the settlers mostly live), or just sure when time runs out
-      const ok = cheap(gd) || sure(gd) && G.catDay - G.day < 10;
-      if (!ok) { if (++trying > 4) { skip[id] = G.day + 7; trying = 0; target = null; } home(); return; }
+      // (chapter 2, good, session 11g2: sure is enough — it brought the settlers the battle costs on top, `enough`)
+      const ok = cheap(gd) || sure(gd) && G.catDay - G.day < 10 || CH2 && GOOD && sureCh2(gd);
+      // (chapter 2, good: the days of waiting go to a side goal, a nitrogen or carbon source, when there is one)
+      if (!ok) { if (++trying > 4) { skip[id] = G.day + 7; trying = 0; target = null; } if (CH2 && GOOD && SIDE.length && G.day < G.catDay - 10) nearGoal(SIDE[0]); else home(); return; }
       if (walk(gd.x, gd.y) === 'there' && zoneAt(L().x, L().y) === gd && sure(gd)) meet(gd);
       return;
     }
