@@ -22,6 +22,7 @@ Top down. This file is the overall picture on one page. The files in `spec/` hol
 | 10 | [spec/code.md](spec/code.md) | code contracts: the state `G`, the data tables, module APIs, events, windows (for developers) |
 | 11 | [spec/chapter2.md](spec/chapter2.md) | chapter 2 "Onto Land" (Silurian – Devonian): a design draft with the decisions for the owner; nothing of it is built |
 | 12 | [spec/chapter3.md](spec/chapter3.md) | chapter 3 "Forests and Giants" (Carboniferous – Permian): a design draft with the decisions for the owner (Flora as the 4th kingdom, the Peat Bog and O₂, the Rainforest Collapse and the Great Dying); nothing of it is built |
+| 13 | [spec/chapter4.md](spec/chapter4.md) | chapter 4 "Dawn of the Reptiles" (Triassic): a design draft with the decisions for the owner (the Reptiles as the 5th kingdom, water and the monsoon, waterholes, the Long Rain and the end-Triassic volcanoes); nothing of it is built |
 
 ## The picture of the game
 
