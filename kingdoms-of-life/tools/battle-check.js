@@ -26,6 +26,10 @@
 //   5e. session 12b, Flora: regrow, resin, the falling trunk, rooted stacks and the standoff (never the round limit),
 //      Thick Bark, Regrow and Seed Rain, the Nests' Sugar, the forest and its native terrain; Flora against every guard
 //      ring of chapter 3; 2000 random battles of Flora armies that all end, none by the round limit; auto = quick;
+//   5f. session 12d, chapter 3's creatures: fly (over stacks and obstacles), sail (+Speed in round 1), the fields of
+//      chapter 3's biomes; 2000 random battles of chapter 3's creatures of the four kingdoms and the wild ones that all
+//      end, none by the round limit, nobody on a taken hex; auto = quick on its guards and the boss; the boss and the 29
+//      guards on the map;
 //   6. the balance of chapter 1: the starting army (Leader level 1, 20 tier-1 + 8 tier-2) against every neutral of
 //      the map on Medium, for the three kingdoms (wins, losses, rounds, the strength word), the weakest guard near the
 //      capital beaten without absurd losses, the guards getting stronger from near to middle to far, and the way to
@@ -849,6 +853,114 @@ ok(fuzz3.stalls === 0, `Flora random battles: ${fuzz3.stalls} ended by the round
 ok(fuzz3.trunks > 0, 'Flora random battles: no trunk ever fell');
 for (const d of fuzz3.diff.slice(0, 5)) fail('Flora auto ≠ quick: ' + d);
 say(`Flora random battles: ${N} ended, ${fuzz3.wins} won by Flora, ${fuzz3.standoffs} standoffs, ${fuzz3.stalls} by the round limit, a trunk fell in ${fuzz3.trunks}; auto = quick ${fuzz3.same} of ${fuzz3.same + fuzz3.diff.length}`);
+
+// ── 5f. session 12d: chapter 3's creatures (spec/chapter3.md › 6.6, 9.2) — `fly` (over stacks and obstacles, lands on a
+// free hex, the AI walks it there), `sail` (+SAIL_SPEED in round 1, either side), the field of every chapter 3 biome
+// (its obstacles never shut a side off); 2000 random battles of chapter 3's creatures of every kingdom and the wild
+// ones in its biomes that all end; auto = quick on its guards and the Great Inostrancevia ──
+const ch3 = run(`(() => {
+  const out = [];
+  const t = (name, a, b) => out.push([name, JSON.stringify(a), JSON.stringify(b)]);
+  newGame({ kingdom: 'arthropods', difficulty: 'medium', chapter: 3, seed: 8 });
+  const mk = (u, n, side, c, r) => { const s = battleStack({ u, v: null, n }, side, side + u + c + r, null, [], 0); s.c = c; s.r = r; return s; };
+  const field = (list, obs) => ({ rng: 99, round: 2, food: false, lead: null, silt: 0, stacks: list, obstacles: obs || [], learned: {}, silent: true, queue: [], waitQ: [], insUsed: [], insRound: 0 });
+  // fly: a wall of stacks and obstacles in column 3 — the griffinfly flies over it, the scorpion cannot pass
+  const wall = [0, 1, 2, 4, 5, 6].map((r) => hexIdx(3, r)), fl = mk('meganeura', 2, 'p', 1, 3), en = mk('varanops', 5, 'n', 3, 3);
+  let B = field([fl, en, mk('varanops', 5, 'n', 7, 3)], wall);
+  let re = reachOf(B, fl);
+  t('fly: over a wall of stacks and obstacles', [re.fly, re.dist[hexIdx(5, 3)] > 0], [true, true]);
+  t('fly: never lands on a taken hex', [re.dist[hexIdx(3, 3)], re.dist[hexIdx(3, 2)]], [-1, -1]);
+  const sc = mk('pulmonoscorpius', 2, 'p', 1, 3); B = field([sc, en, mk('varanops', 5, 'n', 7, 3)], wall);
+  t('a walker cannot pass the wall', reachOf(B, sc).dist[hexIdx(5, 3)], -1);
+  B = field([fl, en, mk('varanops', 5, 'n', 7, 3)], wall);
+  const act = chooseAction(B, fl);
+  t('the AI strikes from over the wall', [act.t, act.t === 'attack' ? 1 : 0], ['attack', 1]);
+  // Stenodictya flies too; a mixed path's draw uses the jump (one hex, no path)
+  const sd = mk('stenodictya', 4, 'p', 1, 3); B = field([sd, en], wall);
+  t('Stenodictya flies', reachOf(B, sd).fly, true);
+  t('a flight is one jump', pathTo(reachOf(B, sd), sd, hexIdx(5, 3)), [hexIdx(5, 3)]);
+  // sail: +SAIL_SPEED in round 1 on either side, then its own Speed
+  const dm = mk('dimetrodon', 3, 'p', 0, 0), ed = mk('edaphosaurus', 3, 'n', 8, 0);
+  B = field([dm, ed]); B.round = 1;
+  const r1 = [speedOf(B, dm), speedOf(B, ed)]; B.round = 2;
+  t('sail: + ' + SAIL_SPEED + ' Speed in round 1, both sides', [r1, [speedOf(B, dm), speedOf(B, ed)]], [[UNITS.dimetrodon.speed + SAIL_SPEED, UNITS.edaphosaurus.speed + SAIL_SPEED], [UNITS.dimetrodon.speed, UNITS.edaphosaurus.speed]]);
+  // the trait lines of the cards
+  t('the cards say fly and sail', [!!TRAIT_TEXT.fly, !!TRAIT_TEXT.sail], [true, true]);
+  // the fields of chapter 3's biomes: their obstacles, and both sides can always reach each other
+  const biomes = Object.keys(BIOMES).filter((b) => BIOMES[b].chapter === 3 && !BIOMES[b].impassable);
+  const fields = biomes.map((b) => { let n = 0, open = true; for (let k = 0; k < 30; k++) { const X = makeBattle({ army: [makeStack('hylonomus', 5)], lead: null, enemy: [{ u: 'varanops', n: 5 }], x: 1, y: 1, biome: b, cond: BIOMES[b].cond, seed: 7 + k, silent: true }); n += X.obstacles.length; open = open && fieldOpen(X); } return b + ':' + (n / 30 >= (BATTLE_OBSTACLES[b] || BATTLE_OBSTACLES.default)[0]) + ':' + open; });
+  t('every chapter 3 field has its obstacles and stays open', fields.every((x) => /:true:true$/.test(x)), true);
+  t('… with its own numbers', biomes.filter((b) => !BATTLE_OBSTACLES[b] && b !== 'river' && b !== 'ford'), []);
+  return out;
+})()`);
+for (const [name, got, want] of ch3) ok(got === want, `chapter 3 "${name}": got ${got}, want ${want}`);
+say(`session 12d (fly, sail, the fields of chapter 3): ${ch3.length} checks`);
+
+const fuzz4 = run(`(() => {
+  const ids = Object.keys(UNITS).filter((id) => !UNITS[id].boss && UNITS[id].chapter === 3);
+  const biomes = Object.keys(BIOMES).filter((b) => BIOMES[b].chapter === 3 && !BIOMES[b].impassable);
+  const r = (n) => Math.floor(Rng.next() * n);
+  let ended = 0, stalls = 0, bad = [], wins = 0, flights = 0, sails = 0;
+  const ks = ['arthropods', 'sea', 'micro', 'flora'];
+  for (let k = 0; k < ${N}; k++) {
+    const kingdom = ks[k % 4];
+    if (k % 250 === 0) newGame({ kingdom, difficulty: 'medium', chapter: 3, seed: 5 + k });
+    const mine = [].concat(...KINGDOMS[kingdom].lines[3]);
+    const army = [], enemy = [];
+    for (let i = 0, n = 1 + r(5); i < n; i++) { const u = r(4) ? mine[r(mine.length)] : ids[r(ids.length)], U = UNITS[u]; army.push({ u, v: U.variants && r(3) ? ['env', 'combat'][r(2)] : null, n: 1 + r(40) }); }
+    for (let i = 0, n = 1 + r(2); i < n; i++) enemy.push({ u: ids[r(ids.length)], v: null, n: 1 + r(50) });
+    if (r(25) === 0) enemy.push({ u: 'greatInostrancevia', v: null, n: 1 });
+    const l = { id: 'L', name: 'x', level: 1 + r(8), att: r(5), def: r(5), ins: r(4), skills: { anatomy: r(4), immunity: r(4) }, mol: [], kingdom };
+    const biome = biomes[r(biomes.length)];
+    const B = makeBattle({ army, lead: leaderBattle(l), enemy, x: 1, y: 1, biome, cond: BIOMES[biome].cond, food: !!r(2), seed: 1 + k, silent: true });
+    if (B.stacks.some((s) => hasTrait(s, 'fly'))) flights++;
+    if (B.stacks.some((s) => hasTrait(s, 'sail'))) sails++;
+    for (let i = 0; i < 3000 && !B.over; i++) {
+      const s = stackById(B, B.active);
+      if (!s) { bad.push('no active stack, battle ' + k); break; }
+      const a = chooseAction(B, s), res = bAct(B, a);
+      if (!res.ok) { bad.push('battle ' + k + ': ' + JSON.stringify(a) + ' refused: ' + res.why); break; }
+      for (const x of B.stacks) if (x.n < 0 || x.n > x.n0 || x.hurt < 0 || (x.n > 0 && x.hurt >= x.hp) || !Number.isFinite(x.n)) { bad.push('battle ' + k + ': bad stack ' + JSON.stringify(x)); break; }
+      // a flyer stands only on a free hex of the field
+      for (const x of B.stacks) if (x.n > 0 && (isObstacle(B, x.c, x.r) || B.stacks.some((y) => y !== x && y.n > 0 && y.c === x.c && y.r === x.r))) { bad.push('battle ' + k + ': two on one hex ' + x.id); break; }
+      if (bad.length > 5) break;
+    }
+    if (B.over) { ended++; if (B.over.stall) stalls++; if (B.over.won) wins++; } else bad.push('battle ' + k + ' did not end');
+    if (bad.length > 5) break;
+  }
+  // auto = quick on chapter 3's guards and the Master of the Era, an army of each old kingdom
+  const diff = []; let same = 0;
+  const armies = { arthropods: [['stenodictya', 20], ['pulmonoscorpius', 10], ['arthropleura', 4], ['meganeura', 2]], sea: [['falcatus', 20], ['hylonomus', 10], ['dimetrodon', 4], ['helicoprion', 1]], micro: [['greenSulfur', 40], ['lichen', 20], ['whiteRot', 8], ['stentor', 5]] };
+  for (const k of Object.keys(armies)) for (const id of ['gCoal', 'gFord1', 'gSwamp2', 'gRock', 'boss']) for (let seed = 1; seed <= 2; seed++) {
+    newGame({ kingdom: k, difficulty: 'medium', chapter: 3, seed });
+    const n = G.neutrals.find((x) => x.id === id); if (!n) continue;
+    const l = selLeader();
+    l.army = armies[k].map(([u, c]) => makeStack(u, c));
+    l.x = n.x; l.y = n.y;
+    const save0 = JSON.stringify(G);
+    startBattle(l, n); const q = quickResolve();
+    loadGame(JSON.parse(save0));
+    const l2 = selLeader(), n2 = G.neutrals.find((x) => x.id === id);
+    startBattle(l2, n2);
+    let res = null;
+    for (let i = 0; i < 3000 && G.battle; i++) { if (i % 7 === 3) loadGame(JSON.parse(JSON.stringify(G))); const rr = autoTurn(); if (rr.result) res = rr.result; }
+    const a = JSON.stringify([q.won, q.losses, q.exp, q.rounds]), b = res && JSON.stringify([res.won, res.losses, res.exp, res.rounds]);
+    if (a !== b) diff.push(k + ' ' + id + ' ' + seed + ': ' + a + ' / ' + b); else same++;
+  }
+  // the boss stands in its Lair with its guards (Medium numbers of 8.3)
+  newGame({ kingdom: 'sea', difficulty: 'medium', chapter: 3, seed: 1, fixedMap: true });
+  const boss = G.neutrals.find((x) => x.boss), lair = G.objects.find((o) => o.t === 'lair');
+  const guards = G.neutrals.filter((x) => !x.hunter && !x.boss).length;
+  return { ended, stalls, bad, wins, flights, sails, same, diff, boss: boss && [boss.army[0].u, boss.army[0].n, boss.guards === (lair && lair.id), boss.x, boss.y].join(), guards };
+})()`);
+ok(fuzz4.ended === N, `chapter 3 random battles: ${fuzz4.ended} of ${N} ended`);
+for (const b of fuzz4.bad) fail('chapter 3 ' + b);
+ok(fuzz4.stalls === 0, `chapter 3 random battles: ${fuzz4.stalls} ended by the round limit`);
+ok(fuzz4.flights > 0 && fuzz4.sails > 0, 'chapter 3 random battles: no flyer or no sail ever fought');
+for (const d of fuzz4.diff.slice(0, 5)) fail('chapter 3 auto ≠ quick: ' + d);
+ok(fuzz4.boss === 'greatInostrancevia,1,true,35,14', 'chapter 3: the Great Inostrancevia stands in its Lair at 35,14: ' + fuzz4.boss);
+ok(fuzz4.guards === 29, 'chapter 3: the 29 guards of 8.3 stand on the map: ' + fuzz4.guards);
+say(`chapter 3 random battles: ${N} ended (a flyer in ${fuzz4.flights}, a sail in ${fuzz4.sails}), ${fuzz4.wins} won by the player's side, ${fuzz4.stalls} by the round limit; auto = quick ${fuzz4.same} of ${fuzz4.same + fuzz4.diff.length}; the boss ${fuzz4.boss}, ${fuzz4.guards} guards`);
 
 // ── 6. chapter 1: the starting army against every neutral ──
 const RUNS = 60;

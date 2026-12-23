@@ -302,8 +302,8 @@ const UNITS = {
   // sea lily and Stethacanthus). The draft numbers of the spec (section 6.6), changed where data-check wants it: the
   // roachoid costs 2 (Stenodictya 2.6 = × DEV_COST_MULT), the white-rot fungus the root fungus × 1.3, Medullosa keeps
   // the tree fern's ◌. The giants ask more O₂ than the chapter's `o2Need` (Arthropleura 25, Meganeura 27,
-  // Meganeuropsis 28). New traits (fly, sail, regrow, fallingTrunk, resinHeal, rotWood) do nothing yet: sessions
-  // 12b–12d. Flora's creatures are data only until session 12b (not a kingdom of CHAPTERS[3] yet).
+  // Meganeuropsis 28). The new traits work from sessions 12b (regrow, fallingTrunk, resinHeal), 12c (rotWood) and 12d
+  // (fly, sail). Flora's creatures are data only until session 12b (not a kingdom of CHAPTERS[3] yet).
   // ───────────── Arthropods, chapter 3: the giants ─────────────
   euproops: { chapter: 3, kingdom: 'arthropods', tier: 1, form: 'base', dev: 'paleolimulus', name: 'Euproops', era: [315, 300], link: 2, body: 'neutral', tol: ['water', 'stagnant'], o2: 0,
     att: 3, def: 4, dmg: [1, 2], hp: 6, speed: 4, growth: 12, cost: { protein: 1, sugar: 1 }, shots: 0, traits: ['rollUp'], shape: 'horseshoe',
@@ -476,5 +476,8 @@ const TRAIT_TEXT = {
   immobile: { text: 'Rooted: it never moves. It strikes enemies next to it and strikes back.', params: () => ({}) },
   regrow: { text: 'Grows back from its roots: {p} % of the lost Health at the start of its turn.', params: () => ({ p: Math.round(REGROW_SHARE * 100) }) },
   fallingTrunk: { text: 'Falling trunk: when it dies, its trunk hits the next {n} hexes.', params: () => ({ n: TRUNK_HEXES }) },
-  resinHeal: { text: 'Resin heals the plants next to it by {p} % at the start of its turn.', params: () => ({ p: Math.round(RESIN_SHARE * 100) }) }
+  resinHeal: { text: 'Resin heals the plants next to it by {p} % at the start of its turn.', params: () => ({ p: Math.round(RESIN_SHARE * 100) }) },
+  // session 12d: the griffinflies and Stenodictya (spec/chapter3.md › 9.2), the sail of Dimetrodon and Edaphosaurus
+  fly: { text: 'Flies: it passes over stacks and obstacles in battle. An army of flyers crosses rivers on the map.', params: () => ({}) },
+  sail: { text: 'Sail on its back: +{n} Speed in the first round, warmed by the morning sun (scientists still argue what the sail was for).', params: () => ({ n: SAIL_SPEED }) }
 };

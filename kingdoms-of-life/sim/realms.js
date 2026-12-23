@@ -33,6 +33,14 @@ function isMeeting(x, y) { return realmsHard() && passable(x, y) && !tileRealm(x
 function breathes(s, x, y) { const r = tileRealm(x, y); return !r.length || canLive(s, r); }
 // the stacks of an army that cannot breathe on (x, y)
 function notBreathing(army, x, y) { const r = tileRealm(x, y); return r.length ? army.filter((s) => s.n > 0 && !canLive(s, r)) : []; }
+// session 12d, flyers (spec/chapter3.md › 9.2, decision 14): an army whose every stack has `fly` (the griffinflies,
+// Stenodictya) flies over the river (river tiles, also its gorge through the ridge) where its stacks could not breathe,
+// but never stops there: sim/path.js findPath ends a path before such a tile and splits the days so none ends on one.
+// A mixed army walks. Hunters fly the same way (sim/hunters.js).
+function armyFlies(army) { return army.some((s) => s.n > 0) && army.every((s) => s.n <= 0 || (UNITS[s.u].traits || []).includes('fly')); }
+function riverTile(x, y) { return inMap(x, y) && BIOMES[biomeAt(x, y)].pattern === 'flow'; }
+// is (x, y) a tile this army may only fly over (a river tile one of its stacks cannot breathe on)
+function flyOnly(army, x, y) { return riverTile(x, y) && notBreathing(army, x, y).length > 0 && armyFlies(army); }
 // the realms every stack of the army can enter: ['water'], ['land'], both (amphibious, or no army), [] (a mixed army)
 function armyRealms(army) { return REALM_IDS.filter((r) => army.every((s) => s.n <= 0 || canLive(s, [r]))); }
 // one word for the Leader card: 'water' | 'land' | 'both' | 'mixed' (null in a chapter with one realm)

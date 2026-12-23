@@ -44,7 +44,8 @@ function hunterTargets() {
 // can a hunter swim onto (x, y) on its way (the target tile is always allowed)
 function hunterFree(n, x, y, target) {
   // session 11e: nothing lives in a dead biome, so no hunter swims into one (a dead sea stays passable in chapter 2)
-  if (!passable(x, y) || deadAt(x, y) || notBreathing(n.army, x, y).length) return false;
+  // (session 12d: a flying hunter — the Meganeura — flies over the river, sim/realms.js flyOnly)
+  if (!passable(x, y) || deadAt(x, y) || (notBreathing(n.army, x, y).length && !flyOnly(n.army, x, y))) return false;
   if (target && x === target.x && y === target.y) return true;
   if (colonyAt(x, y) || objectAt(x, y)) return false;
   const o = neutralAt(x, y);
@@ -83,7 +84,10 @@ function hunterPlan(n) {
   const tiles = [];
   for (let i = idx(found.x, found.y); i !== start; i = prev.get(i)) tiles.push(i);
   tiles.reverse();
-  return { target: found, steps: tiles.slice(0, HUNTER_STEPS).map((i) => ({ x: i % w, y: (i - (i % w)) / w })), dist: tiles.length };
+  const steps = tiles.slice(0, HUNTER_STEPS).map((i) => ({ x: i % w, y: (i - (i % w)) / w }));
+  // a flyer never ends its night over the river: it stops on the bank before
+  while (steps.length && flyOnly(n.army, steps[steps.length - 1].x, steps[steps.length - 1].y)) steps.pop();
+  return { target: found, steps, dist: tiles.length };
 }
 
 // a hunter reaches a settlement: the battle with its garrison is resolved by itself → the result

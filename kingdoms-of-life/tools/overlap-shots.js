@@ -53,6 +53,7 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // session 12e screens: e12-hud, e12-warn, e12-home-dry, e12-threat1, e12-threat1-bottom, e12-survival, e12-survival-bottom,
 // e12-banner1, e12-pulse1, e12-pulse1-bottom, e12-hud2, e12-garden, e12-banner2, e12-cat, e12-cat-bottom, e12-result,
 // e12-result-chain, e12-loss, e12-loss-bottom, e12-boss, e12-start, e12-earth (chapter 3's two pulses)
+// session 12d screens: d12-leader, d12-fly, d12-unit, d12-boss, d12-townhall, d12-townref, d12-town (chapter 3's creatures, the town)
 // session 11f screens: f11-start, f11-welcome, f11-goal, f11-realm, f11-goal-land, f11-quest, f11-quiz-wrong, f11-twins,
 // f11-water-end, f11-fossil, f11-pulse-warn (chapter 2's learning)
 // session 11g2 screens: g2-air-home, g2-no-land, g2-threat, g2-threat-bottom, g2-survival (chapter 2's two late warnings)
@@ -465,6 +466,33 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await ev(`(() => { UI.closeAll(); UI.open('earth'); return true; })()`);
       await snap('e12-earth');
       await ev(`(() => { UI.closeAll(); Progress.put({ v: 1, chapters: {}, atlas: {} }); return true; })()`);
+      // session 12d: the Leader card of a flying army, a flyer's turn (its reach over the enemies), a griffinfly's card,
+      // the Great Inostrancevia's card, the Town Hall's card in a settlement (first refused: the capital's Colony Centre 1),
+      // the town
+      await ev(`(() => { UI.closeAll(); Play.newGame('arthropods', 'medium', 3, { fixedMap: true }); UI.closeAll(); UI.clearToasts(); G.stats.battles = 1;
+        const l = selLeader(); l.army = [makeStack('meganeura', 2), makeStack('stenodictya', 10)]; UI.open('leader', { l }); return true; })()`);
+      await snap('d12-leader');
+      await ev(`(() => { UI.closeAll(); const n = G.neutrals.find((x) => x.id === 'gCoal'), l = selLeader(); l.x = n.x - 1; l.y = n.y; reveal(l.x, l.y, 3); Camera.centerOn(l.x, l.y, true); Render.reset(); BattleUI.begin(n); return true; })()`);
+      for (let k = 0; k < 60; k++) {
+        const who = await ev0(`(() => { const B = G.battle; if (!B || B.over) return 'over'; const s = stackById(B, B.active); return BattleRender.busy() ? 'busy' : s.side === 'n' ? 'n' : s.u; })()`);
+        if (who === 'meganeura' || who === 'stenodictya' || who === 'over') break;
+        await sleep(400);
+      }
+      await snap('d12-fly', 600);
+      await ev(`(() => { if (BattleUI.on) BattleUI.leave(); G.battle = null; UI.closeAll(); UI.clearToasts(); UI.open('atlasCard', { id: 'u:meganeura' }); return true; })()`);
+      await snap('d12-unit');
+      await ev(`(() => { UI.closeAll(); UI.open('neutral', { n: G.neutrals.find((n) => n.boss) }); return true; })()`);
+      await snap('d12-boss');
+      await ev(`(() => { UI.closeAll(); const c = capital(); c.b.centre = 1; G.stock.sugar = 300; G.stock.C = 400; G.stock.protein = 100;
+        const site = G.objects.find((o) => o.id === 'siteUp1'), l = selLeader(); G.neutrals = G.neutrals.filter((n) => n.guards !== site.id);
+        l.x = site.x; l.y = site.y; l.army = [makeStack('pulmonoscorpius', 12), makeStack('meganeura', 1)]; settle(l, [0]);
+        UI.open('colony', { col: colonyAt(site.x, site.y), card: 'townHall' }); return true; })()`);
+      await snap('d12-townref');
+      await ev(`(() => { capital().b.centre = 2; UI.refresh(); return true; })()`);
+      await snap('d12-townhall');
+      await ev(`(() => { UI.closeAll(); const S = G.colonies.find((c) => !c.capital); build(S, 'townHall'); G.day++; UI.open('colony', { col: S }); return true; })()`);
+      await snap('d12-town');
+      await ev(`(() => { UI.closeAll(); return true; })()`);
       // session 11b: the realm refusal on the map (its one line and one button, the red mark), a mixed army's refusal,
       // the Leader card of a mixed army, two Leaders side by side, a Nest card with the creature's realm, the Lookout tree
       await ev(`(() => { UI.closeAll(); Play.newGame('arthropods', 'medium', 2); UI.closeAll(); UI.clearToasts(); Play.planTo(16, 15); return true; })()`);

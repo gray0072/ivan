@@ -26,7 +26,8 @@ function stepCost(leader, x, y, diag) {
   // session 11c: a condition the Leader's molecules forgive (haem ◌, urea ☀) does not slow it
   const tol = leaderTolerates(leader);
   if (tol.length && cond) cond = cond.filter((k) => !tol.includes(k));
-  if (!armyCanLive(leader.army, cond)) c *= ECOLOGY_MOVE_MULT[leader.skills.ecology || 0];
+  // (session 12d: a flying army over the river pays no travel penalty: it does not touch the water)
+  if (!armyCanLive(leader.army, cond) && !flyOnly(leader.army, x, y)) c *= ECOLOGY_MOVE_MULT[leader.skills.ecology || 0];
   return diag ? c * DIAG_COST : c;
 }
 
@@ -36,7 +37,7 @@ function walkable(leader, x, y, anyRealm) {
   if (!passable(x, y) || !isSeen(x, y) || neutralAt(x, y)) return false;
   const other = leaderAt(x, y);
   if (other && other !== leader) return false;
-  if (!anyRealm && notBreathing(leader.army, x, y).length) return false;
+  if (!anyRealm && notBreathing(leader.army, x, y).length && !flyOnly(leader.army, x, y)) return false;
   return !guardOf(objectAt(x, y));
 }
 
@@ -66,7 +67,7 @@ function findPath(leader, tx, ty, anyRealm) {
   const start = idx(leader.x, leader.y), startZone = zoneAt(leader.x, leader.y), blocked = blockedTiles();
   dist[start] = 0;
   const open = [start];
-  const isGoal = (x, y) => goalNeutral ? Math.abs(x - gx) <= 1 && Math.abs(y - gy) <= 1 && walkable(leader, x, y, anyRealm) && !blocked.has(idx(x, y)) : x === tx && y === ty;
+  const isGoal = (x, y) => goalNeutral ? Math.abs(x - gx) <= 1 && Math.abs(y - gy) <= 1 && walkable(leader, x, y, anyRealm) && !blocked.has(idx(x, y)) && !flyOnly(leader.army, x, y) : x === tx && y === ty;
   let found = -1;
   while (open.length) {
     // the open list is small (a 32 × 24 map): a linear pick of the nearest is enough
@@ -98,14 +99,29 @@ function findPath(leader, tx, ty, anyRealm) {
   const tiles = [];
   for (let i = found; i !== start; i = prev[i]) tiles.push(i);
   tiles.reverse();
+  // session 12d: a flying army never stops over the river — a path that would end there ends on the tile before
+  const over = (i) => flyOnly(leader.army, i % w, (i - (i % w)) / w);
+  while (tiles.length && over(tiles[tiles.length - 1])) tiles.pop();
+  if (!tiles.length) return null;
   // the day of each step: today's points first, then a full day's
   const steps = [];
   let left = leader.mp, day = 0, px = leader.x, py = leader.y, total = 0;
   const full = leaderMaxMp(leader);
-  for (const i of tiles) {
-    const x = i % w, y = (i - x) / w;
+  for (let k = 0; k < tiles.length; k++) {
+    const i = tiles[k], x = i % w, y = (i - x) / w;
     const cost = stepCost(leader, x, y, x !== px && y !== py);
     if (cost > left + 1e-9) { day++; left = full; }
+    // session 12d: a flyer starts a crossing only when today's points carry it over to the far bank (a day never ends
+    // over the river); a crossing longer than a day's points is flown on as far as it goes
+    else if (over(i) && (k === 0 || !over(tiles[k - 1]))) {
+      let run = 0, qx = px, qy = py;
+      for (let j = k; j < tiles.length; j++) {
+        const jx = tiles[j] % w, jy = (tiles[j] - jx) / w;
+        run += stepCost(leader, jx, jy, jx !== qx && jy !== qy); qx = jx; qy = jy;
+        if (!over(tiles[j])) break;
+      }
+      if (run > left + 1e-9 && run <= full + 1e-9) { day++; left = full; }
+    }
     left -= cost;
     total += cost;
     steps.push({ x, y, cost, day, today: day === 0 });
@@ -122,7 +138,7 @@ function pathToward(leader, tx, ty) {
   if (p) return { x: tx, y: ty, path: p, toward: false };
   const list = [];
   for (let y = 0; y < G.map.h; y++) for (let x = 0; x < G.map.w; x++) {
-    if ((x === leader.x && y === leader.y) || !walkable(leader, x, y) || zoneAt(x, y) || objectTile(x, y)) continue;
+    if ((x === leader.x && y === leader.y) || !walkable(leader, x, y) || zoneAt(x, y) || objectTile(x, y) || flyOnly(leader.army, x, y)) continue;
     list.push({ x, y, d: Math.max(Math.abs(x - tx), Math.abs(y - ty)) });
   }
   list.sort((a, b) => a.d - b.d);

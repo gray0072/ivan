@@ -77,14 +77,14 @@ function distToEnemies(B, s) {
     if (e.n <= 0 || e.side === s.side) continue;
     for (const h of hexAround(e.c, e.r)) {
       const i = hexIdx(h.c, h.r);
-      if (D[i] < 0 && (passable(h.c, h.r) || hasTrait(s, 'jet'))) { D[i] = 0; q.push(i); }
+      if (D[i] < 0 && (passable(h.c, h.r) || overFlies(s))) { D[i] = 0; q.push(i); }
     }
   }
   while (q.length) {
     const i = q.shift(), { c, r } = hexOf(i);
     for (const h of hexAround(c, r)) {
       const j = hexIdx(h.c, h.r);
-      if (D[j] >= 0 || !(passable(h.c, h.r) || hasTrait(s, 'jet'))) continue;
+      if (D[j] >= 0 || !(passable(h.c, h.r) || overFlies(s))) continue;
       D[j] = D[i] + 1; q.push(j);
     }
   }

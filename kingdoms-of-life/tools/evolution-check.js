@@ -26,6 +26,11 @@
 //     two Leaders side by side swap stacks, never onto a tile they cannot breathe on; amphibious armies go everywhere;
 //     settling only with creatures that breathe there (a mixed army on the coast); a land settlement hires no water
 //     creature; the hunters plan and stand only in their own realm; the Lookout tree.
+//   - session 12d, chapter 3 (spec/chapter3.md › 9.2, 9.4, 9.5): an army of flyers crosses the river and the gorge
+//     (never ending a path or a day over it), a mixed army walks round by the ford, the Meganeura hunter flies too; the
+//     capital harbour takes every army; the Town Hall's refusals and their ways out, the town's Nests 1–3 at full
+//     growth and its hiring, one town only, none before chapter 3; the dwellings of other kingdoms taken and hired, a
+//     stranger without comfort, a water army refused the land roachoids.
 // Usage: node kingdoms-of-life/tools/evolution-check.js [--quiet] [--seeds N]   — exits 1 on any failure.
 
 const load = require('./sim-load');
@@ -378,6 +383,130 @@ function TIDE() { return run('TIDE_BONUS'); }
     ok(o && res.kind === 'lookout' && res.stop && run(`isSeen(${o.x + 8}, ${o.y}) && isSeen(${o.x}, ${o.y - 7})`), 'the Lookout tree shows ' + run('LOOKOUT_SIGHT') + ' tiles around: ' + JSON.stringify(res));
   }
   say('session 11b: the realms — refusal, mixed army, amphibious, settling, hunters, the Lookout tree checked');
+}
+
+// ── session 12d (spec/chapter3.md › 9.2, 9.4, 9.5): flyers on the map, the capital harbour, the Town Hall and the
+// town's hiring, the dwellings of other kingdoms ──
+{
+  const res = run(`(() => {
+    const out = [];
+    const t = (name, a, b) => out.push([name, JSON.stringify(a), JSON.stringify(b)]);
+    newGame({ kingdom: 'arthropods', difficulty: 'medium', chapter: 3, seed: 5, fixedMap: true });
+    G.map.seen.fill(1);
+    G.neutrals = G.neutrals.filter((n) => Math.max(Math.abs(n.x - 16), Math.abs(n.y - 10)) > 4);
+    const l = selLeader(), steps = (p) => p ? p.steps.map((s) => s.x + ',' + s.y) : null;
+    // flyers: an army of flyers only crosses the river (16,10) where a walker goes round by the ford (18,10)
+    l.x = 16; l.y = 8; l.mp = 20; l.army = [makeStack('meganeura', 3), makeStack('stenodictya', 5)];
+    t('a flying army flies', armyFlies(l.army), true);
+    t('the flyers cross the river straight', steps(findPath(l, 16, 12)), ['16,9', '16,10', '16,11', '16,12']);
+    t('a path onto the river ends on the bank before it', steps(findPath(l, 16, 10)), ['16,9']);
+    l.army = [makeStack('meganeura', 3), makeStack('pulmonoscorpius', 5)];
+    t('a mixed army walks', armyFlies(l.army), false);
+    t('… round by the ford', steps(findPath(l, 16, 12)).includes('18,10'), true);
+    // the walk itself never stands on the river; a day never ends over it
+    l.army = [makeStack('meganeura', 3)]; l.x = 16; l.y = 8; l.mp = 20;
+    planPath(l, 16, 12); const trail = [];
+    for (let k = 0; k < 20 && l.plan; k++) { const r = moveStep(l); trail.push(l.x + ',' + l.y); if (r.stop) break; }
+    t('the walk across', trail, ['16,9', '16,10', '16,11', '16,12']);
+    l.x = 16; l.y = 9; l.mp = 0.8;
+    const p = findPath(l, 16, 12);
+    t('points for the river but not the far bank: the crossing waits for tomorrow', p.steps.map((s) => s.day), [1, 1, 1]);
+    const r0 = moveStep(l);
+    t('… so the Leader stays on the bank tonight', [r0.ok, l.x + ',' + l.y], [false, '16,9']);
+    // the gorge through the ridge (row 6, x 28–29): flyers take it, walkers go round
+    l.x = 30; l.y = 5; l.mp = 40; l.army = [makeStack('meganeura', 3)];
+    const gf = findPath(l, 26, 5); l.army = [makeStack('pulmonoscorpius', 3)]; const gw = findPath(l, 26, 5);
+    t('the flyers take the gorge, much shorter than the walkers', [!!gf && gf.steps.some((s) => s.y === 6 && (s.x === 28 || s.x === 29)), !!gf && (!gw || gf.total < gw.total / 2)], [true, true]);
+    // the Leader card's line comes with the flying army only (ui/cards.js reads armyFlies)
+    // the Meganeura hunter flies too (the third hunter: Hard only; here made by hand); the Varanops walks
+    newGame({ kingdom: 'sea', difficulty: 'medium', chapter: 3, seed: 5, fixedMap: true });
+    const vh = G.neutrals.find((n) => n.hunter && n.army[0].u === 'varanops');
+    const mh = Object.assign(deepCopy(vh), { id: 'hunterM', army: [{ u: 'meganeura', n: 4 }] });
+    G.neutrals.push(mh);
+    t('the Meganeura hunter may fly over the river, the Varanops may not', [!!mh && hunterFree(mh, 16, 10), !!vh && hunterFree(vh, 16, 10)], [true, false]);
+    // its night never ends over the river: a settlement across the river from it
+    mh.active = true; mh.x = 16; mh.y = 8; G.leaders.forEach((x) => { x.x = 2; x.y = 2; });
+    G.colonies.push({ id: 'setT', x: 16, y: 14, capital: false, site: null, b: {}, avail: {}, garrison: [makeStack('hylonomus', 9)], builtDay: 0, day: 0 });
+    const hp = hunterPlan(mh);
+    t('the hunter plans across the river and stops on a bank', [!!hp, hp && hp.steps.length > 0, hp && hp.steps.every((s, i) => i < hp.steps.length - 1 || !flyOnly(mh.army, s.x, s.y))], [true, true, true]);
+    G.colonies.pop();
+    // the capital harbour: both realms stand there all chapter, a water army, a land army and the flyers alike
+    const cap = capital(), L2 = selLeader();
+    L2.x = cap.x + 1; L2.y = cap.y;
+    const stand = (army) => { L2.army = army; return walkable(L2, cap.x, cap.y); };
+    t('the harbour takes a water, a land and a flying army', [stand([makeStack('falcatus', 5)]), stand([makeStack('hylonomus', 5)]), stand([makeStack('meganeura', 2)])], [true, true, true]);
+    // the Town Hall (decision 12): refusals with their ways out, then a town with Nests 1–3 that hires
+    newGame({ kingdom: 'sea', difficulty: 'medium', chapter: 3, seed: 5, fixedMap: true });
+    G.map.seen.fill(1);
+    const C = capital(); G.stock.sugar = 500; G.stock.C = 900; G.stock.protein = 300;
+    const a = canBuild(C, 'townHall');
+    t('in the capital: build it in a settlement (none yet: the way to a site)', [a.ok, a.go && a.go.kind], [false, 'tile']);
+    const site = G.objects.find((o) => o.id === 'siteUp1');
+    const L = selLeader(); L.x = site.x; L.y = site.y; L.army = [makeStack('hylonomus', 12), makeStack('hylonomus', 2, 'env')];
+    G.neutrals = G.neutrals.filter((n) => n.guards !== site.id);
+    const st = settle(L, [0]);
+    const S = colonyAt(site.x, site.y);
+    t('a settlement on the Upland', [st.ok, !!S, isTown(S)], [true, true, false]);
+    const b0 = canBuild(C, 'townHall');
+    t('in the capital again: the way to the settlement\\'s Town Hall', [b0.ok, b0.go && b0.go.kind, b0.go && b0.go.card], [false, 'colony', 'townHall']);
+    const n3 = canBuild(S, 'nest3');
+    t('a settlement cannot build Nest 3: its Town Hall is the way', [n3.ok, n3.go && n3.go.card], [false, 'townHall']);
+    const c1 = canBuild(S, 'townHall');
+    t('the Town Hall needs the capital\\'s Colony Centre 2', [c1.ok, c1.lock, c1.go && c1.go.key], [false, 'centre', 'centre']);
+    C.b.centre = 2;
+    const c2 = canBuild(S, 'townHall');
+    t('now it can be built, for 30 Sugar and 80 C', [c2.ok, c2.cost], [true, { sugar: 30, C: 80 }]);
+    build(S, 'townHall');
+    t('the settlement is a town', [isTown(S), towns().length], [true, 1]);
+    G.day++; const n4 = canBuild(S, 'nest4');
+    t('a town: Nest 4 stands only in the capital (the way: the capital)', [n4.ok, n4.go && n4.go.kind, n4.go && n4.go.id], [false, 'colony', C.id]);
+    t('… and the Incubator too', canBuild(S, 'incubator').ok, false);
+    const n3b = canBuild(S, 'nest3');
+    t('a town builds Nest 3', n3b.ok, true);
+    build(S, 'nest3'); G.day++; build(S, 'nest1'); G.day++; build(S, 'protein'); G.day++;
+    t('Nests 1 and 3 and the Protein Factory in the town', [S.b.nest1, S.b.nest3, S.b.protein], [1, 1, 1]);
+    t('its Nests grow as fast as the capital\\'s', [nestGrowth(S, 3), nestGrowth(C, 3)], [UNITS.proterogyrinus.growth, UNITS.proterogyrinus.growth]);
+    G.evo[3] = { env: true };   // the egg: Hylonomus lives on the Upland
+    S.avail[3] = 6;
+    const h = hire(S, 3, 4, 'env', 'garrison');
+    t('the town hires its level 3 creatures into its garrison', [h.ok, S.garrison.some((s) => s.u === 'hylonomus' && s.n >= 4)], [true, true]);
+    // a second town is refused with the way to the first
+    const site2 = G.objects.find((o) => o.id === 'siteUp2');
+    L.x = site2.x; L.y = site2.y; L.army = [makeStack('hylonomus', 12), makeStack('hylonomus', 2, 'env')];
+    G.neutrals = G.neutrals.filter((n) => n.guards !== site2.id);
+    settle(L, [0]);
+    const S2 = colonyAt(site2.x, site2.y), d2 = canBuild(S2, 'townHall');
+    t('one town only: the second settlement is led to the first town', [d2.ok, d2.go && d2.go.kind, d2.go && d2.go.id], [false, 'colony', S.id]);
+    t('… and its Nest 3 stays a settlement\\'s refusal', canBuild(S2, 'nest3').ok, false);
+    // chapters 1 and 2 have no Town Hall
+    newGame({ kingdom: 'sea', difficulty: 'medium', chapter: 2, seed: 5 });
+    t('chapter 2: no Town Hall', !!canBuild(capital(), 'townHall').later, true);
+    // the dwellings of other kingdoms: taken, hired, and the strangers fight without comfort
+    for (const [k, id, u, kin] of [['sea', 'dwRoach', 'archimylacris', false], ['arthropods', 'dwRoach', 'archimylacris', true], ['micro', 'dwFusu', 'fusulinid', true], ['flora', 'dwGloss', 'glossopteris', true], ['arthropods', 'dwGloss', 'glossopteris', false]]) {
+      newGame({ kingdom: k, difficulty: 'medium', chapter: 3, seed: 5, fixedMap: true });
+      G.map.seen.fill(1);
+      const o = G.objects.find((x) => x.id === id), M = selLeader();
+      G.neutrals = G.neutrals.filter((n) => n.guards !== o.id);
+      const own = M.army.filter((s) => breathes(s, o.x, o.y) && armyRealms([s]).length);
+      M.army = [makeStack(KINGDOMS[k].lines[3][UNITS[u].tol.includes('land') ? 2 : 0][1] || KINGDOMS[k].lines[3][0][0], 6)];
+      if (!breathes(M.army[0], o.x, o.y)) M.army = [makeStack(UNITS[u].tol.includes('land') ? 'hylonomus' : 'falcatus', 6)];
+      M.x = o.x; M.y = o.y; visit(M, o);
+      G.stock.sugar = 500; G.stock.protein = 500; o.avail = 10;
+      const hr = hireAt(M, o, 5);
+      const n0 = G.neutrals.find((n) => n.id === 'gCoal') || G.neutrals[0];
+      const B = makeBattle(battleOpts(M, n0, 3, true));
+      t(k + ' at ' + id + ': taken, hired, comfort ' + kin, [o.owner, hr.ok, B.comfort], ['player', true, kin]);
+    }
+    // a water army at the Roachoid Litter (a meeting tile of the swamp) cannot take the land roachoids along
+    newGame({ kingdom: 'sea', difficulty: 'medium', chapter: 3, seed: 5, fixedMap: true });
+    const o = G.objects.find((x) => x.id === 'dwRoach'), W = selLeader();
+    W.army = [makeStack('akmonistion', 10)]; W.x = o.x; W.y = o.y; G.neutrals = G.neutrals.filter((n) => n.guards !== o.id); visit(W, o); o.avail = 10; G.stock.sugar = 500; G.stock.protein = 500;
+    const wr = canHireAt(W, o, 5);
+    t('a water army: the roachoids refuse, with a way out', [wr.ok, !!wr.go], [false, true]);
+    return out;
+  })()`);
+  for (const [name, got, want] of res) ok(got === want, `session 12d "${name}": got ${got}, want ${want}`);
+  say(`session 12d: flyers over the river and the gorge, the Meganeura hunter, the harbour, the Town Hall and the town's hiring, the dwellings of other kingdoms — ${res.length} checks`);
 }
 
 // ── a careful player, weeks 1–6 on Medium ──

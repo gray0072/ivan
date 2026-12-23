@@ -79,7 +79,9 @@ function stackHealth0(s) { return s.n0 * s.hp; }
 function hasTrait(s, t) { return s.traits.includes(t); }
 // the stack's Speed now (Adrenaline: + in the first round)
 function speedOf(B, s) {
-  const sp = s.speed > 0 && B.round === 1 && s.side === 'p' && B.lead ? s.speed + (B.lead.speed1 || 0) : s.speed;
+  let sp = s.speed > 0 && B.round === 1 && s.side === 'p' && B.lead ? s.speed + (B.lead.speed1 || 0) : s.speed;
+  // session 12d, `sail` (Dimetrodon, Edaphosaurus; either side): warmed by the morning sun, faster in the first round
+  if (sp > 0 && B.round === 1 && hasTrait(s, 'sail')) sp += SAIL_SPEED;
   return sp > 0 && B.web && webbed(B, s) ? Math.max(1, sp - WEB_SLOW) : sp;
 }
 // session 11d, `web` (the root fungus): is an enemy of s with threads next to it (B.web: a battle that has one)

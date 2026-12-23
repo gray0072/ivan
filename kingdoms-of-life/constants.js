@@ -172,7 +172,10 @@ const DEPLOY_ROWS = { 1: [3], 2: [2, 4], 3: [1, 3, 5], 4: [0, 2, 4, 6], 5: [0, 1
 const BATTLE_OBSTACLES = { reef: [4, 6], smokers: [3, 5], equator: [1, 2], depths: [1, 3], default: [0, 2],
   // session 11d, chapter 2: trunks in the First Forest, rocks on the Dry Upland, tide pools on the coast, pools and reeds
   // in the swamp, corals on the Great Reef (render/battle.js draws each)
-  forest: [3, 5], upland: [2, 4], coast: [1, 3], swamp: [2, 4], river: [1, 2], ford: [1, 2], greatReef: [4, 6], deepBasin: [1, 3], shelf: [0, 2] };
+  forest: [3, 5], upland: [2, 4], coast: [1, 3], swamp: [2, 4], river: [1, 2], ford: [1, 2], greatReef: [4, 6], deepBasin: [1, 3], shelf: [0, 2],
+  // session 12d, chapter 3: scale-tree stumps and pools in the Coal Swamp, sea-lily stalks, rocks and young conifers on
+  // the Upland, Glossopteris trees in the south, ice floes in the Cold Sea
+  coalSwamp: [3, 5], shelf3: [0, 2], crinoids: [4, 6], deepOcean: [1, 3], coldSea: [1, 3], upland3: [2, 4], southForest: [3, 5] };
 // session 11d, the new traits of chapter 2 (spec/chapter2.md › 6)
 const CRUSH_DEF = 3;                    // `crush` (Dunkleosteus): its bite ignores this much of the target's Defence
 const WEB_SLOW = 1;                     // `web` (the root fungus): an enemy next to it has − this Speed (at least 1)
@@ -186,6 +189,9 @@ const TRUNK_HP_MULT = 1;                // … each enemy stack there for this �
 const RESIN_SHARE = 0.1;                // `resinHeal` (Walchia): heals each Flora stack next to it by this share of its Health
 const FOREST_RING = 2;                  // forest grows round a Flora colony, one tile a week, up to this ring
 const NATIVE_MOVE = 1;                  // a Flora army pays this on forest and swamp tiles (its native terrain)
+// session 12d, chapter 3's creatures and the second town (spec/chapter3.md › 6.6, 9.2, 9.4)
+const SAIL_SPEED = 1;                   // `sail` (Dimetrodon, Edaphosaurus): + this Speed in round 1 (warmed by the morning sun)
+const TOWNS_MAX = 1;                    // settlements a Town Hall may raise to a town (the capital not counted)
 const ESTIMATE_RUNS = 3;                // quick battles on other seeds behind the strength word and the confirm card
 const FIRST_BATTLE_NO_FLEE = true;      // the first battle of a game is fought even against a very weak neutral
 const BATTLE_STEP_MS = 260;             // a stack's glide from hex to hex

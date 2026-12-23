@@ -613,6 +613,10 @@ sub { font-size: 0.72em; line-height: 0; }
 .a-ctr .blds { grid-template-columns: 1fr; }
 .a-crt .blds { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .a-crt .blds.n2 { grid-template-columns: 1fr 1fr; }
+/* session 12d: a settlement of chapter 3 has its Town Hall beside the Nests (3 tiles), a town three Nests and the Town Hall
+   (4): wider tiles than five columns, so "бесплатно" fits at 740 × 360 */
+.a-crt .blds.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.a-crt .blds.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .bld { position: relative; display: flex; align-items: center; gap: 4px; min-height: 44px; min-width: 0; padding: 2px 4px; border-radius: 10px;
   border: 1px solid rgba(255,255,255,0.28); background: rgba(12,28,44,0.6); text-align: left; overflow: hidden; }
 .bld:hover { background: rgba(30,52,74,0.8); }

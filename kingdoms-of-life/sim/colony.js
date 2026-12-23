@@ -31,7 +31,12 @@
 //     Roots), which caps its plants' Sugar (sim/processes.js); the Algae Garden grows only where there is water, the
 //     Plant Meadow only where there is land (the capital on the Tidal Coast has both); Roots only in a land colony; a
 //     level may open with its own molecule (the Meadow's level 3, the Archaeopteris Grove: the lignin link) and a
-//     settlement raises a `freeLevels` building without a Colony Centre.
+//     settlement raises a `freeLevels` building without a Colony Centre;
+//   - session 12d, a second town (spec/chapter3.md › 9.4, decision 12): the Town Hall (chapter 3 on, the capital's
+//     Colony Centre 2) makes one settlement (TOWNS_MAX) a town: it builds Nests 1–3 and the Protein Factory (`town: true`)
+//     besides the settlement's buildings, its Nests grow as fast as the capital's, its buildings' levels follow the
+//     capital's Colony Centre; Nests 4–5 and the Incubator stay the capital's. Each refusal has its way out (the
+//     capital, the town there is, a settlement to raise).
 // Every can… returns { ok: true, … } or a refusal { ok: false, why, params, missing, go } (spec/code.md › Ground
 // rules); params hold ids, ui/text.js Txt.why renders them. No DOM: emits `built`, `hired`, `refused`.
 // Used by ui/colony.js, sim/cheats.js and tools/economy-check.js.
@@ -108,6 +113,28 @@ function topLevel(key) {
   for (let l = 2; l <= B.levels.length; l++) { const o = B.levelOpens && B.levelOpens[l]; if (o && o.mol && !book.includes(o.mol)) return l - 1; }
   return B.levels.length;
 }
+// session 12d: a town — a settlement with a Town Hall — and the towns there are
+function isTown(col) { return !!col && !col.capital && !!(col.b && col.b.townHall); }
+function towns() { return G.colonies.filter((c) => !c.dead && isTown(c)); }
+// can a settlement (or a town) ever have the building: the settlement's buildings (Nests 1–2), a town's too (`town`)
+function settlementBuilds(col, key) {
+  const B = BUILDINGS[key];
+  return (!!B.settlement && !(B.tier && B.tier > 2)) || (isTown(col) && !!B.town);
+}
+// the Town Hall's own refusals, in the order a child meets them → a refusal or null
+function townHallBlock(col) {
+  const B = BUILDINGS.townHall;
+  if ((G.chapter || 1) < B.fromChapter) return refuse('A settlement becomes a town from chapter {n} on.', { n: B.fromChapter }, { later: true });
+  if (col.capital) {
+    const near = (list) => list.sort((a, b) => Math.hypot(a.x - col.x, a.y - col.y) - Math.hypot(b.x - col.x, b.y - col.y))[0];
+    const set = near(G.colonies.filter((c) => !c.capital && !c.dead)), site = !set && near(G.objects.filter((o) => o.t === 'site' && !colonyAt(o.x, o.y)));
+    return refuse('The Town Hall stands in a settlement and makes it a town: found a settlement first.', {},
+      { go: set ? { kind: 'colony', id: set.id, card: 'townHall' } : site ? { kind: 'tile', x: site.x, y: site.y } : null, town: true });
+  }
+  const other = towns().find((c) => c !== col);
+  if (other) return refuse('You have a town already, in the {biome}: one town besides the capital.', { biome: biomeAt(other.x, other.y) }, { go: { kind: 'colony', id: other.id }, town: true });
+  return null;
+}
 
 // the level a building would be built to next, and its price
 function nextLevel(col, key) { return (col.b[key] || 0) + 1; }
@@ -123,7 +150,10 @@ function buildingOpen(col, key) {
     if (obj && isSeen(obj.x, obj.y)) return refuse('Find the {mol} blueprint on the map to open it.', { mol: o.mol }, { go: { kind: 'tile', x: obj.x, y: obj.y, id: obj.id }, lock: 'find' });
     return refuse('Opens with the {mol} blueprint: explore the map to find it.', { mol: o.mol }, { go: null, lock: 'find' });
   }
-  if (o.centre && (col.b.centre || 0) < o.centre) return refuse('Needs the Colony Centre at level {n}.', { n: o.centre }, { go: { kind: 'build', key: 'centre' }, lock: 'centre' });
+  // (session 12d: a town's Nest 3 follows the capital's Colony Centre)
+  if (o.centre && ((isTown(col) ? capital() : col).b.centre || 0) < o.centre) return refuse('Needs the Colony Centre at level {n}.', { n: o.centre }, { go: { kind: 'build', key: 'centre' }, lock: 'centre' });
+  // session 12d: the Town Hall needs the capital's Colony Centre (the way out opens the capital's Centre)
+  if (o.capitalCentre && (capital().b.centre || 0) < o.capitalCentre) return refuse('Needs the capital\'s Colony Centre at level {n}.', { n: o.capitalCentre }, { go: { kind: 'build', key: 'centre' }, lock: 'centre' });
   // session 8a: an atom source of a kind owned (the Shell Wall: limestone); the way out is the nearest such rock (the
   // tutorial's first goal: a way towards it when it is not seen yet, sim/path.js pathToward)
   if (o.source && !G.objects.some((x) => x.t === 'source' && x.kind === o.source && x.owner === 'player')) {
@@ -140,7 +170,14 @@ function canBuild(col, key) {
   if (!B) return refuse('Unknown building.');
   const lvl = nextLevel(col, key);
   if (lvl > topLevel(key)) return refuse('The {b} is at its top level.', { b: key }, { top: true });
-  if (!col.capital && (!B.settlement || (B.tier && B.tier > 2))) return refuse('A settlement cannot build the {b}.', { b: key });
+  if (key === 'townHall') { const t = townHallBlock(col); if (t) return t; }
+  if (!col.capital && !settlementBuilds(col, key)) {
+    // session 12d: a town says where the rest stands (Nests 4–5, the Incubator: the capital); a settlement that could
+    // raise level 3 creatures as a town is led to its Town Hall
+    if (isTown(col)) return refuse('A town builds Nests 1–3; the {b} stands only in the capital.', { b: key }, { go: { kind: 'colony', id: capital().id, card: key } });
+    if (BUILDINGS[key].town && twoRealms() && (G.chapter || 1) >= BUILDINGS.townHall.fromChapter && !towns().length) return refuse('A settlement cannot build the {b}: build the Town Hall here to make it a town.', { b: key }, { go: { kind: 'colony', id: col.id, card: 'townHall' } });
+    return refuse('A settlement cannot build the {b}.', { b: key });
+  }
   if (col.capital && B.onlySettlement) return B.process ? refuse('The {b} grows only in a settlement at the Black Smokers.', { b: key })
     : refuse('Only a settlement builds the {b}: hunters never attack the capital.', { b: key });
   const open = buildingOpen(col, key);
@@ -165,9 +202,10 @@ function canBuild(col, key) {
       : refuse('Only in the {biome}.', { biome: P.biome });
   }
   if (lvl > 1) { const lo = levelOpen(col, key, lvl); if (!lo.ok) return Object.assign(lo, { level: lvl }); }
-  // (session 12c: a level above the Colony Centre's top — the Seed Meadow, level 4 — needs the Centre's top level)
+  // (session 12c: a level above the Colony Centre's top — the Seed Meadow, level 4 — needs the Centre's top level;
+  //  session 12d: a town's buildings follow the capital's Colony Centre)
   const needC = Math.min(lvl, BUILDINGS.centre.levels.length);
-  if (key !== 'centre' && B.levels.length > 1 && needC > (col.b.centre || 1) && !(B.freeLevels && !col.capital)) {
+  if (key !== 'centre' && B.levels.length > 1 && needC > ((isTown(col) ? capital() : col).b.centre || 1) && !(B.freeLevels && !col.capital)) {
     return refuse('Raise the Colony Centre to level {n} first.', { n: needC }, { go: { kind: 'build', key: 'centre' }, lock: 'centre' });
   }
   const cost = buildCost(col, key);
@@ -228,7 +266,7 @@ function nestUnit(tier, v) {
 }
 function nestGrowth(col, tier) {
   const g = UNITS[nestUnit(tier).u].growth;
-  return col.capital ? g : Math.ceil(g / 2);
+  return col.capital || isTown(col) ? g : Math.ceil(g / 2);
 }
 function unitCost(u, n) { const c = UNITS[u].cost; return { protein: Math.ceil(c.protein * n - 1e-9), sugar: Math.ceil(c.sugar * n - 1e-9) }; }
 

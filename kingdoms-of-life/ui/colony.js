@@ -76,6 +76,10 @@ const ColonyUI = (() => {
     if (go.kind === 'build' && go.unit) return tr('Hire {unit}', { unit: Txt.unit(go.unit) });
     if (go.kind === 'build' && go.realm) return tr('Build the {b}', { b: Txt.building(go.key) });
     if (go.kind === 'evolve' && go.unit) return tr('Evolution: {unit}', { unit: Txt.unit(go.unit) });
+    // session 12d: the ways of the Town Hall's refusals
+    if (go.kind === 'colony' && go.card === 'townHall') return tr('To the Town Hall');
+    if (go.kind === 'colony' && go.card && colonyById(go.id) && colonyById(go.id).capital) return tr('Open the capital');
+    if (go.kind === 'colony' && go.card === undefined && colonyById(go.id) && isTown(colonyById(go.id))) return tr('Open the town');
     // (session 11i: the way names the building — the playtest: "To the building" was vague)
     if (go.kind === 'build' && BUILDINGS[go.key]) return tr(capital().b[go.key] ? 'Raise the {b}' : 'Build the {b}', { b: Txt.building(go.key) });
     return go.kind === 'tile' ? tr('Show on the map') : go.kind === 'build' ? tr('To the building') : go.kind === 'blueprint' ? tr('Assemble') :
@@ -258,17 +262,24 @@ const ColonyUI = (() => {
     return { inc, plan: planProcesses(after) };
   }
 
+  // session 12d: a colony's name — the capital, a town (a settlement with a Town Hall), a settlement
+  const colName = (col) => (col.capital ? tr('Capital') : isTown(col) ? tr('Town') : tr('Settlement'));
+
   // ── the buildings of the town and their states ──
   const AREAS = [
     { id: 'res', title: 'Resources', keys: ['garden', 'meadow', 'ventBacteria', 'protein', 'genes', 'roots', 'peatBog', 'exchange'] },
     { id: 'ctr', title: 'Centre', keys: ['centre', 'incubator', 'wall'] },
-    { id: 'crt', title: 'Creatures', keys: ['nest1', 'nest2', 'nest3', 'nest4', 'nest5'] }
+    // (session 12d: the Town Hall stands beside the Nests it opens — the Centre of a settlement has no room for a third tile)
+    { id: 'crt', title: 'Creatures', keys: ['nest1', 'nest2', 'nest3', 'nest4', 'nest5', 'townHall'] }
   ];
   // can this colony ever have the building (a spot in its picture)
   function hasSpot(col, key) {
     const B = BUILDINGS[key];
     if (key === 'centre') return true;
-    if (col.capital ? B.onlySettlement : (!B.settlement || (B.tier && B.tier > 2))) return false;
+    if (col.capital ? B.onlySettlement : !settlementBuilds(col, key)) return false;
+    // session 12d: the Town Hall from chapter 3 on, in one settlement only (the town there is keeps it)
+    if (B.fromChapter && (G.chapter || 1) < B.fromChapter) return false;
+    if (key === 'townHall' && towns().some((c) => c !== col)) return false;
     // session 11c: a building of another chapter's chemistry has no spot (the Meadow and Roots only in chapter 2), Roots
     // only in a land colony
     if (B.opens.mol && !bookMolecules().includes(B.opens.mol)) return false;
@@ -306,6 +317,7 @@ const ColonyUI = (() => {
       if (key === 'exchange') return tr('Trade');
       if (key === 'incubator') return G.leaders.length >= LEADERS_MAX ? '<span class="grey">' + tr('{n} Leaders', { n: G.leaders.length }) + '</span>' : tr('A Leader');
       if (key === 'wall') return tr('+{n} Defence', { n: WALL_DEF });
+      if (key === 'townHall') return tr('Nests 1–3');
       if (key === 'roots') return '+' + ROOTS_WATER[s.lvl - 1] + '&nbsp;💧';
       if (key === 'peatBog') return col.peatOff ? '<span class="grey">' + tr('paused') + '</span>' : '−' + PEAT_C[s.lvl - 1] + '&nbsp;' + Txt.atom('C');
       return '';
@@ -322,7 +334,7 @@ const ColonyUI = (() => {
     const lvlBadge = s.st === 'built' && (B.levels.length > 1 || (key === 'centre' && col.capital) || B.tier) ? '<span class="lvl">' + (B.tier || s.lvl) + '</span>' : '';
     const plus = s.st === 'can' || s.up ? '<span class="plus">+</span>' : '';
     // (a Nest's tile under "Creatures": the creature's name, its level on the badge; its card says "Trilobite Nest")
-    const name = key === 'centre' && !col.capital ? tr('Settlement') : B.tier ? Txt.unit(nestUnitId(B.tier)) : Txt.building(key);
+    const name = key === 'centre' && !col.capital ? colName(col) : B.tier ? Txt.unit(nestUnitId(B.tier)) : Txt.building(key);
     const long = B.tier && name.length > 9 ? ' long' : '';
     return '<button class="bld st-' + s.st + (s.up ? ' up' : '') + '" data-act="card" data-key="' + key + '" data-row="b-' + key + '">' +
       bldPic(col, key, 40, s.st !== 'built') + lvlBadge + plus + '<span class="tbTxt"><span class="tbName' + long + '">' + Txt.syll(name) + '</span><span class="tbInfo">' + bInfo(col, key, s, plan) + '</span></span></button>';
@@ -418,7 +430,7 @@ const ColonyUI = (() => {
   // ── a building's card ──
   function cardHead(col, key, sub) {
     const s = bState(col, key);
-    const name = key === 'centre' && !col.capital ? tr('Settlement') : bName(key, s.lvl);
+    const name = key === 'centre' && !col.capital ? colName(col) : bName(key, s.lvl);
     // (session 11h: a building not built yet says what it does once, in its Build row, not also under its name)
     if (sub && !col.b[key] && key !== 'centre' && sub === effect(col, key, 1)) sub = '';
     return '<div class="cHead"><button class="btn small back" data-act="town">← ' + tr('Colony') + '</button>' + bldPic(col, key, 48, s.st !== 'built') +
@@ -608,12 +620,26 @@ const ColonyUI = (() => {
     return html;
   }
 
+  // session 12d: the Town Hall's card — what a town is, the build row (its refusal and way out), the town's Nests once built
+  function townHallCard(col) {
+    let html = cardHead(col, 'townHall', tr('A second home'));
+    if (!isTown(col)) html += buildRow(col, 'townHall');
+    else {
+      html += '<p class="ok">' + tr('Built: this settlement is a town. Its Nests 1–3 grow as fast as the capital\'s.') + '</p>';
+      const next = [1, 2, 3].map((t) => 'nest' + t).find((k) => !col.b[k]);
+      if (next) html += '<div class="decide best"><span class="lead">' + tr('Next: the {b} of the town.', { b: Txt.building(next) }) + '</span><button class="btn primary" data-act="card" data-key="' + next + '">' + tr('Open') + '</button></div>';
+    }
+    html += '<p class="grey">' + tr('Level 4 and 5 creatures and new Leaders hatch only in the capital.') + '</p>';
+    html += '<p class="fact">' + tr('When the swamp dried, the animals that lived on in drier places were the ones that could lay eggs or seeds on dry ground. A second home far from the swamp is the same idea.') + '</p>';
+    return html;
+  }
+
   // ── the colonies: the capital and the settlements (the town list of HMM3) ──
   function listCard(col) {
     let html = '<div class="cHead"><button class="btn small back" data-act="town">← ' + tr('Colony') + '</button><div><h2>' + tr('Your colonies') + '</h2></div></div><div class="colList">';
     for (const c of G.colonies) {
       const l = leadersIn(c)[0];
-      html += '<button class="hallCell' + (c === col ? ' st-built' : '') + '" data-act="col" data-id="' + c.id + '">' + domePic(c, 36) + '<span class="tbTxt"><b>' + (c.capital ? tr('Capital') : tr('Settlement')) + ' · ' + Txt.biome(biomeAt(c.x, c.y)) + '</b><small>' +
+      html += '<button class="hallCell' + (c === col ? ' st-built' : '') + '" data-act="col" data-id="' + c.id + '">' + domePic(c, 36) + '<span class="tbTxt"><b>' + colName(c) + ' · ' + Txt.biome(biomeAt(c.x, c.y)) + '</b><small>' +
         (l ? tr('{name} is there', { name: esc(tr(l.name)) }) : tr('No Leader')) + '</small></span></button>';
     }
     return html + '</div>';
@@ -643,7 +669,7 @@ const ColonyUI = (() => {
     // session 11c: a land colony's Water a day
     const w = colonyWater(col);
     const water = w ? '<span class="st" title="' + esc(tr('Water a day')) + '"><span class="ico">💧</span><b>' + w.n + '</b></span>' : '';
-    return '<div class="tTop toastClear">' + domePic(col, 36) + '<div class="tName"><h2>' + (col.capital ? tr('Capital') : tr('Settlement')) + '</h2><small>' + Txt.biome(biomeAt(col.x, col.y)) +
+    return '<div class="tTop toastClear">' + domePic(col, 36) + '<div class="tName"><h2>' + colName(col) + '</h2><small>' + Txt.biome(biomeAt(col.x, col.y)) +
       (!col.capital && condAt(col.x, col.y) && condAt(col.x, col.y).length ? ' ' + Txt.cond(condAt(col.x, col.y)) : '') + '</small></div>' +
       '<div class="tStock">' + stock + water + '</div>' +
       (G.colonies.length > 1 ? '<button class="btn small" data-act="list">' + tr('Colonies: {n}', { n: G.colonies.length }) + '</button>' : '') + '</div>';
@@ -690,6 +716,7 @@ const ColonyUI = (() => {
       else if (card === 'exchange') html += exchangeCard(col);
       else if (card === 'incubator') html += incubatorCard(col);
       else if (card === 'wall') html += wallCard(col);
+      else if (card === 'townHall') html += townHallCard(col);
       else if (card === 'roots') html += rootsCard(col, plan);
       else if (card === 'peatBog') html += peatCard(col);
       else if (BUILDINGS[card] && BUILDINGS[card].tier) html += nestCard(col, card);
@@ -781,7 +808,8 @@ const ColonyUI = (() => {
       Render.invalidatePath();
       UI.toast(!t ? tr('No way there yet: explore the map to find a way.') : t.toward ? tr('The path is drawn towards it, as far as the map is explored: tap its end to go.') : tr('The path is drawn: tap the place again to go.'));
     } else if (g.kind === 'evolve') UI.open('evolve', { tier: g.tier, back });
-    else if (g.kind === 'colony') UI.open('colony', { col: colonyById(g.id) || capital() });
+    // (session 12d: a way out may open a building's card there — the Town Hall of a settlement, a Nest of the capital)
+    else if (g.kind === 'colony') { const c = colonyById(g.id) || capital(); UI.open('colony', g.card && BUILDINGS[g.card] ? { col: c, card: g.card, back: { name: 'colony', data: { col: c } } } : { col: c }); }
     else if (g.kind === 'survival') UI.open('survival');
     else if (g.kind === 'build' || g.kind === 'exchange') {
       const col = capital(), key = g.kind === 'exchange' ? 'exchange' : g.key;

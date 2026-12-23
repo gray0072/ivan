@@ -163,7 +163,11 @@ for (const [k, K] of Object.entries(D.KINGDOMS)) for (const c in K.lines || {}) 
 const chaptersOf = (id) => lineChapters[id] ? [...lineChapters[id]] : [D.UNITS[id].chapter || 1];
 const isRealm = (c) => D.CONDITIONS[c] && D.CONDITIONS[c].realm;
 const realmKey = (u) => u.tol.filter(isRealm).sort().join(',');
+// session 12d: every creature's shape has its own drawing in art/units.js (a method of SHAPES, CH2_SHAPES, CH3_PLANTS or
+// CH3_ANIMALS; SHAPE_LIKE, the borrowing of session 12a, is empty)
+const ART_SHAPES = new Set([...require('fs').readFileSync(require('path').join(__dirname, '..', 'art', 'units.js'), 'utf8').matchAll(/^ {4}(\w+)\(ctx, s\) \{/gm)].map((m) => m[1]));
 for (const [id, u] of Object.entries(D.UNITS)) {
+  if (u.shape && !ART_SHAPES.has(u.shape)) err(id + ': its shape "' + u.shape + '" has no drawing in art/units.js');
   for (const f of FIELDS) if (u[f] === undefined) err(id + ': no ' + f);
   if (u.kingdom !== 'wild' && !D.KINGDOMS[u.kingdom]) err(id + ': unknown kingdom ' + u.kingdom);
   for (const c of u.tol || []) if (!D.CONDITIONS[c]) err(id + ': tolerates unknown ' + c);

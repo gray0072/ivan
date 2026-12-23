@@ -10,12 +10,12 @@
 //     the one line of what to do or the forecast of a tapped enemy ("Damage 12–18, killed: 2–3 · Strikes back 4–6"
 //     with the reasons: acid dissolves limestone × 1.5, a predator and its prey × 1.25 — the learning moment), the
 //     instinct buttons with their Sugar (a refusal names the figure and the way out), Wait, Defend, Auto, Retreat;
-//     a tap on a green hex marks it and a second tap swims there, a tap on an enemy shows the forecast and a second tap
-//     (or Attack / Shoot) strikes; a melee attack draws an arrow on every hex it can strike from (the one nearest the
-//     tap chosen), a tap on another arrow switches the side (HMM3's attack direction, made for touch); who shoots and
-//     who fights in melee is said by the badges on the field (render/battle.js), the order bar, the line under who acts
-//     and the marks on the enemies (an aim with the shot's penalty, or a claw); neutrals and the auto battle act by
-//     themselves after a short pause (sim/battleai.js);
+//     a tap on a green hex marks it and a second tap swims there (a flyer's lines say "fly", session 12d), a tap on an
+//     enemy shows the forecast and a second tap (or Attack / Shoot) strikes; a melee attack draws an arrow on every hex
+//     it can strike from (the one nearest the tap chosen), a tap on another arrow switches the side (HMM3's attack
+//     direction, made for touch); who shoots and who fights in melee is said by the badges on the field
+//     (render/battle.js), the order bar, the line under who acts and the marks on the enemies (an aim with the shot's
+//     penalty, or a claw); neutrals and the auto battle act by themselves after a short pause (sim/battleai.js);
 //   - the result window `battleResult` ({ res }): Continue first, who died on both sides, experience, Marine Snow,
 //     the revived, one fact line when pH, the food chain or an instinct mattered; and the skill choice `skill`.
 // Keys: W wait, D defend, I the first instinct, Q auto battle, Esc cancels a choice; Space / Enter never act in battle.
@@ -168,8 +168,8 @@ const BattleUI = (() => {
     } else {
       preview = null;
       // session 12b: a rooted tree says why it does not go there (not "too far")
-      msg = rooted(s) ? { html: rootedLine(s), tone: 'warn' } : isObstacle(B, h.c, h.r) ? { html: tr('Nobody can swim through this.'), tone: 'warn' } :
-        { html: tr('Too far: {unit} swims {n} hexes a turn.', { unit: Txt.unit(s.u), n: speedOf(B, s) }), tone: 'warn' };
+      msg = rooted(s) ? { html: rootedLine(s), tone: 'warn' } : isObstacle(B, h.c, h.r) ? { html: flies(s) ? tr('A flyer passes over this, but cannot land on it.') : tr('Nobody can swim through this.'), tone: 'warn' } :
+        { html: flies(s) ? tr('Too far: {unit} flies {n} hexes a turn.', { unit: Txt.unit(s.u), n: speedOf(B, s) }) : tr('Too far: {unit} swims {n} hexes a turn.', { unit: Txt.unit(s.u), n: speedOf(B, s) }), tone: 'warn' };
     }
     refresh();
   }
@@ -185,7 +185,7 @@ const BattleUI = (() => {
       const reach = reachOf(B, s), hexes = attackHexes(B, s, t, reach);
       if (!hexes.length) {
         preview = null;
-        msg = { info: true, html: stackLine(t) + '<br><span class="warn">' + (speedOf(B, s) > 0 ? tr('Too far to attack: {unit} swims {n} hexes a turn.', { unit: Txt.unit(s.u), n: speedOf(B, s) }) :
+        msg = { info: true, html: stackLine(t) + '<br><span class="warn">' + (speedOf(B, s) > 0 ? (flies(s) ? tr('Too far to attack: {unit} flies {n} hexes a turn.', { unit: Txt.unit(s.u), n: speedOf(B, s) }) : tr('Too far to attack: {unit} swims {n} hexes a turn.', { unit: Txt.unit(s.u), n: speedOf(B, s) })) :
           rootedLine(s)) + '</span>', tone: '' };
         refresh();
         return;
@@ -273,8 +273,11 @@ const BattleUI = (() => {
     const shoot = ids.some((id) => marks[id].kind === 'shoot'), hit = ids.some((id) => marks[id].kind === 'hit');
     if (shoot) return tr('Tap an enemy with an aim to shoot it.') + (enemyNear(B, s) ? ' ' + tr('An enemy is next to it: its shots do less damage (× {x}).', { x: fmtDec(SHOOT_NEAR_MULT) }) : '');
     if (speedOf(B, s) <= 0) return rootedLine(s);
+    if (flies(s)) return hit ? tr('Tap an enemy with a claw mark to attack it, or a green hex to fly there over anything in the way.') : tr('Tap a green hex to fly closer to the enemy, over anything in the way.');
     return hit ? tr('Tap an enemy with a claw mark to attack it, or a green hex to swim.') : tr('Tap a green hex to swim closer to the enemy.');
   }
+  // session 12d: a flyer's lines say "fly" (it passes over stacks and obstacles), the others' "swim" as before
+  function flies(s) { return hasTrait(s, 'fly'); }
   // session 12b: a plant that never moves says why — it is rooted (Flora's scale trees, Glossopteris); others as before
   function rooted(s) { const u = UNITS[s.u]; return s.speed === 0 && (u.kingdom === 'flora' || u.kin === 'flora'); }
   function rootedLine(s) {
@@ -335,7 +338,7 @@ const BattleUI = (() => {
         '<div class="bRow"><button class="btn danger" data-act="retreatYes">' + tr('Retreat') + '</button><button class="btn" data-act="cancel">' + tr('Cancel') + '</button></div>';
     } else if (mine && preview && preview.kind === 'attack') html += forecastHtml(preview);
     else if (mine && preview && preview.kind === 'move') {
-      html += '<p>' + tr('Tap the marked hex again to swim there.') + '</p><div class="bRow"><button class="btn primary" data-act="swim">' + tr('Swim') + '</button><button class="btn" data-act="cancel">' + tr('Cancel') + '</button></div>';
+      html += '<p>' + (flies(s) ? tr('Tap the marked hex again to fly there.') : tr('Tap the marked hex again to swim there.')) + '</p><div class="bRow"><button class="btn primary" data-act="swim">' + (flies(s) ? tr('Fly') : tr('Swim')) + '</button><button class="btn" data-act="cancel">' + tr('Cancel') + '</button></div>';
     } else if (msg) {
       // a tapped stack's info is made again: its pictures belong to this drawing (Cards.pic), and its numbers may change
       const it = msg.stack && stackById(B, msg.stack);

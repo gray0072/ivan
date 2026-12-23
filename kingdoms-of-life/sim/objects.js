@@ -92,6 +92,13 @@ function canHireAt(leader, obj, n) {
     return refuse('One {unit} costs {cost}: short of {missing}.', { unit: u, cost: one, missing: m1 || missing }, { missing: m1 || missing, go: missing.protein ? proteinWay(capital()) : sugarWay(capital()) });
   }
   if (!hasRoom(leader.army, u, null)) return refuse('No free slot for {unit}: merge two stacks of the same kind first.', { unit: u }, { full: true, go: { kind: 'leader', id: leader.id } });
+  // session 12d: a dwelling of another realm's creatures on a meeting tile (the Roachoid Litter in the Coal Swamp) —
+  // they join only an army they can travel with (sim/colony.js realmJoins); the way out: a Leader whose army can
+  if (!realmJoins(leader.army, u, null, obj)) {
+    const other = G.leaders.find((m) => m !== leader && realmJoins(m.army, u, null, obj) && findPath(m, obj.x, obj.y));
+    return refuse('{unit} cannot travel with this army: they live in another realm, and together they could not leave this tile.', { unit: u },
+      { realm: true, go: other ? { kind: 'pick', l: other.id, name: other.name, tx: obj.x, ty: obj.y } : G.leaders.length < LEADERS_MAX ? { kind: 'build', key: 'incubator' } : null });
+  }
   return { ok: true, u, n, cost };
 }
 function hireAt(leader, obj, n) {

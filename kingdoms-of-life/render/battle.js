@@ -2,8 +2,9 @@
 
 // Kingdoms of Life — drawing a battle (spec/battle.md › Field, spec/tech.md › Prototype graphics) on the map's canvas
 // while ui/battle.js shows one: the hex field filling the screen's height left of the side panel (pointy-top hexes,
-// sim/hex.js), the biome's obstacles (corals on the reef, chimneys at the smokers, stones elsewhere), the stacks as the
-// creatures' silhouettes (art/units.js; the neutrals face left) with a count badge and a pH dot in the colours of the
+// sim/hex.js), the biome's obstacles (corals on the reef, chimneys at the smokers, stones elsewhere; session 12d: chapter
+// 3's stumps and pools in the Coal Swamp, sea lily stalks, conifers on the Upland, Glossopteris in the south, floes in
+// the cold sea), the stacks as the creatures' silhouettes (a flyer lifted over its shadow, session 12d; art/units.js; the neutrals face left) with a count badge and a pH dot in the colours of the
 // red cabbage indicator (acidic red, neutral purple, limestone white with purple, alkaline green), the active stack in
 // a yellow ring, the hexes it can reach, the chosen hex of a move, and the animations of the sim's events: a glide along the path, a strike (a nudge, a flash, the number killed rising), notes
 // (wait, defend, an instinct). The sim has already changed by the time an event is drawn, so a stack is shown where and
@@ -244,6 +245,14 @@ const BattleRender = (() => {
   }
 
   function drawObstacle(ctx, biome, x, y, R, rnd) {
+    // session 12d, the fields of chapter 3: scale-tree stumps and dark pools in the Coal Swamp, sea-lily stalks on their
+    // meadow, rocks and young conifers on the Dry Upland, tongue-leaf trees in the Southern Forest, ice floes in the Cold
+    // Sea (the Warm Shelf and the Deep Ocean keep the stones of the sea)
+    if (biome === 'coalSwamp') return rnd > 0.6 ? drawPool(ctx, x, y, R, rnd, true) : drawStump(ctx, x, y, R, rnd);
+    if (biome === 'crinoids') return drawStalk(ctx, x, y, R, rnd);
+    if (biome === 'upland3') return rnd > 0.6 ? drawConifer(ctx, x, y, R, rnd) : drawRock(ctx, x, y, R, rnd, true);
+    if (biome === 'southForest') return drawTongueTree(ctx, x, y, R, rnd);
+    if (biome === 'coldSea') return drawFloe(ctx, x, y, R, rnd);
     if (biome === 'forest') return drawTrunk(ctx, x, y, R, rnd);
     if (biome === 'upland' || biome === 'ford' || biome === 'river') return drawRock(ctx, x, y, R, rnd, biome === 'upland');
     if (biome === 'coast' || (biome === 'swamp' && rnd > 0.45)) return drawPool(ctx, x, y, R, rnd, biome === 'swamp');
@@ -270,6 +279,78 @@ const BattleRender = (() => {
       ctx.fillStyle = 'rgba(255,255,255,0.12)';
       ctx.beginPath(); ctx.ellipse(x - R * 0.15, y - R * 0.08, R * 0.22, R * 0.14, rnd, 0, Math.PI * 2); ctx.fill();
     }
+  }
+
+  // ── session 12d: the obstacles of chapter 3's fields ──
+  // a scale-tree stump (Lepidodendron): a thick trunk with rows of diamond leaf scars, broken at the top, roots spread
+  function drawStump(ctx, x, y, R, rnd) {
+    ctx.save();
+    ctx.strokeStyle = '#4a3a28'; ctx.lineWidth = Math.max(1.5, R * 0.06); ctx.lineCap = 'round';
+    for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x + d * R * 0.18, y + R * 0.4); ctx.quadraticCurveTo(x + d * R * 0.4, y + R * 0.45, x + d * R * 0.58, y + R * 0.52); ctx.stroke(); }
+    ctx.fillStyle = '#7a6448'; ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 1.5;
+    const w = R * 0.26, top = y - R * 0.5 - rnd * R * 0.1, bot = y + R * 0.48;
+    ctx.beginPath(); ctx.moveTo(x - w * 1.2, bot); ctx.lineTo(x - w, top + R * 0.06); ctx.lineTo(x - w * 0.3, top); ctx.lineTo(x + w * 0.2, top + R * 0.1); ctx.lineTo(x + w, top + R * 0.02);
+    ctx.lineTo(x + w * 1.2, bot); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(40,28,16,0.6)'; ctx.lineWidth = 1;
+    for (let yy = top + R * 0.16; yy < bot - R * 0.05; yy += R * 0.16) for (const dx of [-0.4, 0.35]) {
+      const cx = x + dx * w * 1.3 + ((yy / R * 6) % 2 ? w * 0.2 : 0);
+      ctx.beginPath(); ctx.moveTo(cx - R * 0.06, yy); ctx.lineTo(cx, yy - R * 0.05); ctx.lineTo(cx + R * 0.06, yy); ctx.lineTo(cx, yy + R * 0.05); ctx.closePath(); ctx.stroke();
+    }
+    // a fern at its foot
+    ctx.strokeStyle = '#4f8f3a'; ctx.lineWidth = Math.max(1.5, R * 0.05);
+    for (let k = 0; k < 3; k++) { const a = -Math.PI / 2 - 0.9 + k * 0.5; ctx.beginPath(); ctx.moveTo(x + w * 1.3, bot); ctx.quadraticCurveTo(x + w * 1.3 + Math.cos(a) * R * 0.25, bot + Math.sin(a) * R * 0.35, x + w * 1.3 + Math.cos(a) * R * 0.42, bot + Math.sin(a) * R * 0.22); ctx.stroke(); }
+    ctx.restore();
+  }
+  // a sea lily on the Sea-lily Meadow: a jointed stalk and a crown of feathery arms
+  function drawStalk(ctx, x, y, R, rnd) {
+    ctx.save();
+    const lean = (rnd - 0.5) * R * 0.3, top = { x: x + lean, y: y - R * 0.35 };
+    ctx.strokeStyle = '#b07a6a'; ctx.lineWidth = Math.max(2, R * 0.08); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x, y + R * 0.5); ctx.quadraticCurveTo(x - lean * 0.3, y, top.x, top.y); ctx.stroke();
+    ctx.strokeStyle = 'rgba(80,40,30,0.6)'; ctx.lineWidth = 1;
+    for (let k = 1; k < 6; k++) { const t = k / 6, px = x + (top.x - x) * t, py = y + R * 0.5 + (top.y - y - R * 0.5) * t; ctx.beginPath(); ctx.moveTo(px - R * 0.05, py); ctx.lineTo(px + R * 0.05, py); ctx.stroke(); }
+    ctx.strokeStyle = '#e8b4a0'; ctx.lineWidth = Math.max(1.5, R * 0.05);
+    for (let k = 0; k < 6; k++) {
+      const a = -Math.PI / 2 + (k - 2.5) * 0.42, len = R * 0.42;
+      ctx.beginPath(); ctx.moveTo(top.x, top.y); ctx.quadraticCurveTo(top.x + Math.cos(a) * len * 0.7, top.y + Math.sin(a) * len * 0.9, top.x + Math.cos(a) * len, top.y + Math.sin(a) * len * 0.5 + R * 0.1); ctx.stroke();
+    }
+    ctx.fillStyle = '#c98f7a'; ctx.beginPath(); ctx.arc(top.x, top.y, R * 0.09, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  // a young conifer of the Upland (Walchia): a thin trunk with tiers of level branches
+  function drawConifer(ctx, x, y, R, rnd) {
+    ctx.save();
+    ctx.fillStyle = '#6b4a2e'; ctx.fillRect(x - R * 0.04, y - R * 0.2, R * 0.08, R * 0.7);
+    ctx.fillStyle = '#3f6b3a'; ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 1;
+    for (let k = 0; k < 4; k++) {
+      const yy = y - R * 0.52 + k * R * 0.2, w = R * (0.14 + k * 0.1);
+      ctx.beginPath(); ctx.moveTo(x - w, yy + R * 0.08); ctx.quadraticCurveTo(x, yy - R * 0.1, x + w, yy + R * 0.08); ctx.quadraticCurveTo(x, yy + R * 0.02, x - w, yy + R * 0.08); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // a Glossopteris tree of the Southern Forest: a short trunk and a crown of tongue-shaped leaves
+  function drawTongueTree(ctx, x, y, R, rnd) {
+    ctx.save();
+    ctx.fillStyle = '#6b4a2e'; ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(x - R * 0.1, y + R * 0.5); ctx.lineTo(x - R * 0.05, y - R * 0.1); ctx.lineTo(x + R * 0.05, y - R * 0.1); ctx.lineTo(x + R * 0.1, y + R * 0.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+    const greens = ['#5f9a58', '#4b8550', '#79ad62'];
+    for (let k = 0; k < 7; k++) {
+      const a = -Math.PI / 2 + (k - 3) * 0.48 + (rnd - 0.5) * 0.2, d = R * 0.3;
+      ctx.fillStyle = greens[k % 3];
+      ctx.beginPath(); ctx.ellipse(x + Math.cos(a) * d, y - R * 0.18 + Math.sin(a) * d * 0.9, R * 0.1, R * 0.2, a + Math.PI / 2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // an ice floe drifting in the Cold Sea
+  function drawFloe(ctx, x, y, R, rnd) {
+    ctx.save();
+    ctx.fillStyle = '#eef6fb'; ctx.strokeStyle = 'rgba(60,100,140,0.7)'; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let k = 0; k < 7; k++) { const a = k * Math.PI * 2 / 7 + rnd, r = R * (0.42 + 0.14 * Math.sin(k * 2.3 + rnd * 9)); ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.75); }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(150,195,225,0.6)';
+    ctx.beginPath(); ctx.ellipse(x + R * 0.1, y + R * 0.12, R * 0.22, R * 0.1, rnd, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
   }
 
   // session 11d, the land fields: a trunk of an early tree (Archaeopteris) with a crown of fronds, seen from the side
@@ -366,7 +447,13 @@ const BattleRender = (() => {
       ctx.fillStyle = 'rgba(110,166,230,0.28)'; ctx.strokeStyle = 'rgba(160,200,255,0.8)'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.ellipse(p.x, p.y + R * 0.3, R * 0.62, R * 0.22, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
-    Art.unit(s.u, ctx, p.x, p.y - R * 0.05, R * 1.45, { flip: s.side === 'n' });
+    // session 12d: a flyer hovers a little higher over its own shadow on the ground
+    const lift = s.traits && s.traits.includes('fly') && s.n > 0 ? R * 0.2 : 0;
+    if (lift) {
+      ctx.fillStyle = 'rgba(0,0,0,0.32)';
+      ctx.beginPath(); ctx.ellipse(p.x, p.y + R * 0.34, R * 0.46, R * 0.13, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    Art.unit(s.u, ctx, p.x, p.y - R * 0.05 - lift, R * 1.45, { flip: s.side === 'n' });
     if (flash > 0) {
       ctx.globalAlpha = fade * flash * 0.55; ctx.fillStyle = '#ff3b30';
       ctx.beginPath(); ctx.arc(p.x, p.y, R * 0.62, 0, Math.PI * 2); ctx.fill();

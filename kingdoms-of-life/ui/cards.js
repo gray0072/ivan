@@ -373,6 +373,8 @@ const Cards = (() => {
     const rk = armyRealmKey(l.army);
     html += '<h3>' + tr('Army') + (rk && l.army.length ? ' <span class="realmTag">' + Txt.realm(rk) + '</span>' : '') + '</h3>';
     if (rk === 'mixed') html += line(tr('A mixed army moves only where water and land meet: the coast and the fords.'), 'warn');
+    // session 12d: an army of flyers only (spec/chapter3.md › 9.2) crosses the river anywhere
+    else if (twoRealms() && armyFlies(l.army) && rk !== 'both') html += line(tr('Flying army: crosses rivers. It never stops over the water.'), 'ok');
     html += (l.army.length || m ? '<div class="armySlots">' + Troops.row(at, 'army', l.army, { names: true }) +
       (m ? '<h3>' + esc(tr(m.name)) + (armyRealmKey(m.army) && m.army.length ? ' <span class="realmTag">' + Txt.realm(armyRealmKey(m.army)) + '</span>' : '') + '</h3>' + Troops.row(at, 'other', m.army, { names: true }) : '') +
       (Troops.dialog(at) ? Troops.dialogHtml(at, armyOf, { army: m ? esc(tr(l.name)) : tr('Stays'), other: m ? esc(tr(m.name)) : '' }) : '<div class="tActs">' + Troops.hint(at, armyOf) + '</div>') + '</div>'

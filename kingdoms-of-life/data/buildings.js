@@ -15,13 +15,13 @@ const BUILDINGS = {
     text: 'Photosynthesis: {n} Sugar a day. Only where there is light.' },
   ventBacteria: { name: 'Vent Bacteria', process: 'chemosynthesis', settlement: true, onlySettlement: true, levels: [{ sugar: 5, C: 30 }, { sugar: 15, C: 80 }, { sugar: 30, C: 150 }], opens: { mol: 'h2s' },
     text: 'Chemosynthesis: {n} Sugar a day without light. Only at the Black Smokers.' },
-  protein: { name: 'Protein Factory', process: 'proteinSynthesis', levels: [{ sugar: 10, C: 30 }, { sugar: 20, C: 80 }, { sugar: 35, C: 150 }], opens: { mol: 'glycine' },
+  protein: { name: 'Protein Factory', process: 'proteinSynthesis', town: true, levels: [{ sugar: 10, C: 30 }, { sugar: 20, C: 80 }, { sugar: 35, C: 150 }], opens: { mol: 'glycine' },
     text: 'Protein synthesis: {n} Protein a day.' },
   genes: { name: 'Gene Vault', process: 'dnaSynthesis', levels: [{ sugar: 15, C: 50 }, { sugar: 25, C: 100 }, { sugar: 40, C: 180 }], opens: { mol: 'nucleotide' },
     text: 'DNA synthesis: {n} DNA a day.' },
   nest1: { name: 'Level 1 Nest', tier: 1, settlement: true, levels: [{ sugar: 0, C: 0 }], opens: { start: true }, text: 'Hires level 1 creatures; they grow every week.' },
   nest2: { name: 'Level 2 Nest', tier: 2, settlement: true, levels: [{ sugar: 0, C: 0 }], opens: { start: true }, text: 'Hires level 2 creatures; they grow every week.' },
-  nest3: { name: 'Level 3 Nest', tier: 3, levels: [{ sugar: 15, C: 60 }], opens: { centre: 1 }, text: 'Hires level 3 creatures; they grow every week.' },
+  nest3: { name: 'Level 3 Nest', tier: 3, town: true, levels: [{ sugar: 15, C: 60 }], opens: { centre: 1 }, text: 'Hires level 3 creatures; they grow every week.' },
   nest4: { name: 'Level 4 Nest', tier: 4, levels: [{ sugar: 30, C: 120 }], opens: { centre: 2 }, text: 'Hires level 4 creatures; they grow every week.' },
   nest5: { name: 'Level 5 Nest', tier: 5, levels: [{ sugar: 50, C: 200 }], opens: { centre: 3 }, text: 'Hires level 5 creatures; they grow every week.' },
   exchange: { name: 'Metabolism Exchange', levels: [{ sugar: 15, C: 80 }], opens: { centre: 2 }, text: 'Trades atoms and molecules at a worse rate.' },
@@ -30,6 +30,12 @@ const BUILDINGS = {
   // hunters raid settlements, never the capital, so only a settlement builds it; it opens with a Limestone Rock owned
   wall: { name: 'Shell Wall', settlement: true, onlySettlement: true, levels: [{ sugar: 10, C: 50 }], opens: { source: 'limestone' },
     text: 'When a hunter attacks, the creatures here get +{n} Defence.' },
+  // session 12d, a second town (spec/chapter3.md › 9.4, decision 12; HMM3's several towns): built in one settlement, it
+  // makes it a town — its Nests 1–3 with full growth, the Protein Factory (`town: true`), hiring there; the capital stays
+  // the only place of Nests 4–5 and the Incubator. `capitalCentre`: the capital's Colony Centre level it needs;
+  // `fromChapter`: no spot for it in an earlier chapter (chapters 1–2 stay as they were)
+  townHall: { name: 'Town Hall', settlement: true, onlySettlement: true, fromChapter: 3, levels: [{ sugar: 30, C: 80 }], opens: { capitalCentre: 2 },
+    text: 'Makes this settlement a town: Nests 1–3 that grow as fast as the capital\'s, and the Protein Factory.' },
   // session 11c, chapter 2 (spec/chapter2.md › 7.2–7.3): plants on land and the water they need. `freeLevels`: a
   // settlement raises it without a Colony Centre (the capital still needs the Centre's level); `levelOpens` /
   // `levelNames` / `levelText`: a level that opens with its own molecule and has its own name (the Meadow's level 3 is the

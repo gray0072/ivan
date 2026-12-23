@@ -106,10 +106,11 @@ function isObstacle(B, c, r) { return B.obstacles.includes(hexIdx(c, r)); }
 function hexFree(B, c, r) { return hexIn(c, r) && !isObstacle(B, c, r) && !stackAt(B, c, r); }
 
 // where a stack can go this turn → { dist: [steps or −1 by hex index], prev, fly }; a jet swimmer jumps over stacks and
-// obstacles (it lands on a free hex)
+// obstacles (it lands on a free hex); session 12d: a flyer (`fly`, the griffinflies) flies over them the same way
+function overFlies(s) { return hasTrait(s, 'jet') || hasTrait(s, 'fly'); }
 function reachOf(B, s) {
   const N = BATTLE_W * BATTLE_H, dist = new Array(N).fill(-1), prev = new Array(N).fill(-1);
-  const start = hexIdx(s.c, s.r), sp = speedOf(B, s), fly = hasTrait(s, 'jet');
+  const start = hexIdx(s.c, s.r), sp = speedOf(B, s), fly = overFlies(s);
   dist[start] = 0;
   const q = [start];
   while (q.length) {

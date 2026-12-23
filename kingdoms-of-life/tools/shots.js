@@ -44,7 +44,8 @@
 // the first realm refusal, the quest "Found a colony on land" and a question of chapter 2, the atlas cards of chlorophyll and
 // haem side by side and of the water cycle (with an adult, See also); session 12a (a12-*, EN RU SV, 873 × 393 and
 // 740 × 360, by real taps): the Earth screen with chapter 3 open, its start card, its map, a walk to the Peat, the whole
-// map, the Coal Swamp's card; session 12b (b12-*, see b12 below): Flora's start card, battle and forest; session 12c (c12-*, see c12 below): the air and the carbon of chapter 3; session 12e (e12-*, see e12 below): the
+// map, the Coal Swamp's card; session 12b (b12-*, see b12 below): Flora's start card, battle and forest; session 12c (c12-*, see c12 below): the air and the carbon of chapter 3; session 12d
+// (d12-*, see d12 below): flyers over the river and in battle, a creature's card, the Town Hall and the town; session 12e (e12-*, see e12 below): the
 // two pulses of chapter 3. A steps
 // file for tools/cdp.js
 // (docs/testing.md); it starts from a clean save of this game only (kingdomsOfLife.* keys). Look at every PNG.
@@ -69,6 +70,7 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   if (process.env.SHOTS_PART === 'e11') { await e11({ phone, ev0, sleep, log, tap, shot, want }); return; }
   if (process.env.SHOTS_PART === 'b12') { await b12({ phone, ev, ev0, sleep, log, tap, snap }); return; }
   if (process.env.SHOTS_PART === 'e12') { await e12({ phone, ev0, sleep, log, tap, shot, want }); return; }
+  if (process.env.SHOTS_PART === 'd12') { await d12({ phone, ev, ev0, sleep, log, tap, snap }); return; }
 
   for (const lang of ['en', 'ru']) {
     await ev(`I18N.set('${lang}'); Play.toStart && G && Play.toStart(); Start.show(); true`);
@@ -1074,8 +1076,100 @@ module.exports = async ({ page, phone, ev: ev0, shot, sleep, log, send, tap }) =
   await a12({ phone, ev, ev0, sleep, log, tap, snap });
   await b12({ phone, ev, ev0, sleep, log, tap, snap });
   await c12({ phone, ev, ev0, sleep, log, tap, snap });
+  await d12({ phone, ev, ev0, sleep, log, tap, snap });
   await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
 };
+
+// session 12d (d12-*, EN RU SV, 873 × 393 and 740 × 360, by real taps; spec/chapter3.md › 14 "12d as built"): chapter 3's
+// creatures and the town. An army of griffinflies and Stenodictya north of the river by the capital → a tap on the
+// swamp across the river: the path flies straight over it (no ford) → a second tap walks it → a tap on the Leader: its
+// card's line "Flying army: crosses rivers" → a tap on the roachoids by the capital: the fight card → Fight → the first
+// flyer's turn (its reach goes over the stumps; the panel says "fly") → a tap on its farthest hex (the move's mark,
+// "Fly") → a second tap: the flight → a tap on the griffinfly: its card (Flies) → Auto battle; a settlement on the Upland: a tap on
+// its Town Hall (the card with its price) → Build → the card says built → back: the town's window (Town, its Nest 3).
+// SHOTS_PART=d12 runs only this part.
+async function d12({ phone, ev, ev0, sleep, log, tap, snap }) {
+  const tapAt = async (sel) => {
+    const r = await ev(`(() => { const e = document.querySelector('${sel}'); if (!e || e.closest('[hidden]')) return null; const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()`);
+    if (r) { await tap(r[0], r[1]); await sleep(350); } else log('ERROR no ' + sel);
+  };
+  const tapTile = async (x, y) => { const p = await ev0(`(() => { const p = Camera.toScreen(${x} + 0.5, ${y} + 0.5); return [Math.round(p.x), Math.round(p.y)]; })()`); await tap(p[0], p[1]); await sleep(350); };
+  const tapHex = async (c, r) => { const p = await ev0(`(() => { const p = BattleRender.centre(${c}, ${r}); return [Math.round(p.x), Math.round(p.y)]; })()`); await tap(p[0], p[1]); await sleep(350); };
+  for (const [w, h] of [[873, 393], [740, 360]]) {
+    await phone(w, h);
+    for (const lang of ['en', 'ru', 'sv']) {
+      const t = lang + '-' + w;
+      await ev(`(() => { if (typeof Play !== 'undefined' && G) Play.toStart(); UI.closeAll(); Save.clear(); G = null; Settings.set('hints', false); I18N.set('${lang}');
+        Play.newGame('arthropods', 'medium', 3, { fixedMap: true }); UI.closeAll(); UI.clearToasts(); G.stats.battles = 1;
+        const l = selLeader(); l.army = [makeStack('meganeura', 2), makeStack('stenodictya', 10)]; l.x = 16; l.y = 8; l.mp = 12;
+        reveal(16, 10, 5); Camera.centerOn(16, 11); Render.reset(); Render.dirty(); return true; })()`);
+      await sleep(600);
+      // a fresh page may still glide the camera to the Leader: centre again before the tap
+      await ev(`(() => { UI.closeAll(); Camera.centerOn(16, 11); Render.dirty(); return true; })()`);
+      await sleep(300);
+      await tapTile(16, 12);
+      await sleep(300);
+      if (!(await ev0(`(() => { const p = currentPath(selLeader()); return !!p && p.steps.some((s) => s.x === 16 && s.y === 10); })()`))) log('ERROR the flyers\' path does not cross the river at 16,10');
+      await snap('d12-flypath-' + t);
+      await tapTile(16, 12);
+      for (let k = 0; k < 20 && (await ev0(`(() => { const l = selLeader(); return l.x !== 16 || l.y !== 12; })()`)); k++) await sleep(300);
+      if (!(await ev0(`selLeader().x === 16 && selLeader().y === 12`))) log('ERROR the flyers did not cross the river');
+      await ev(`(() => { UI.clearToasts(); return true; })()`);
+      await sleep(400);
+      await snap('d12-flown-' + t);
+      await tapTile(16, 12); // a tap on the Leader: its card
+      await snap('d12-leader-' + t);
+      // the fight: the roachoids by the capital (gCoal)
+      const g = await ev0(`(() => { UI.closeAll(); const n = G.neutrals.find((x) => x.id === 'gCoal'), l = selLeader();
+        l.x = n.x - 1; l.y = n.y; l.mp = 10; reveal(l.x, l.y, 3); Camera.centerOn(n.x, n.y); Render.reset(); Render.dirty(); return [n.x, n.y]; })()`);
+      await sleep(400);
+      await tapTile(g[0], g[1]);
+      for (let k = 0; k < 4 && !(await ev0(`!!document.querySelector('#win [data-act=fight]')`)); k++) {
+        await ev(`(() => { Render.reset(); Render.dirty(); return true; })()`); await sleep(700); await tapTile(g[0], g[1]);
+      }
+      await tapAt('#win [data-act=fight]');
+      await sleep(800);
+      for (let k = 0; k < 40; k++) {
+        const who = await ev0(`(() => { const B = G.battle; if (!B || B.over) return 'over'; const s = stackById(B, B.active); return BattleRender.busy() ? 'busy' : s.side === 'n' ? 'n' : s.u; })()`);
+        if (who === 'meganeura' || who === 'stenodictya' || who === 'over') break;
+        await sleep(400);
+      }
+      await sleep(500);
+      await snap('d12-flyturn-' + t);
+      // the farthest free hex in the flyer's reach (over the stumps on the way): one tap marks it, a second flies there
+      const to = await ev0(`(() => { const B = G.battle, s = stackById(B, B.active), re = reachOf(B, s);
+        let best = null; for (let i = 0; i < re.dist.length; i++) if (re.dist[i] > 0) { const hh = hexOf(i); if (!best || hh.c > best[0]) best = [hh.c, hh.r]; }
+        return best; })()`);
+      if (to) {
+        await tapHex(to[0], to[1]);
+        await snap('d12-flymark-' + t);
+        await tapHex(to[0], to[1]);
+        for (let k = 0; k < 20 && (await ev0('BattleRender.busy()')); k++) await sleep(150);
+        await sleep(300);
+      } else log('ERROR no hex in the flyer\'s reach');
+      const me = await ev0(`(() => { const s = G.battle.stacks.find((x) => x.u === 'meganeura' && x.n > 0); return s ? [s.c, s.r] : null; })()`);
+      if (me) { await tapHex(me[0], me[1]); await snap('d12-unit-' + t); }
+      await tapAt('#battle [data-act=auto]');
+      for (let k = 0; k < 120 && !(await ev0(`UI.isOpen()`)); k++) await sleep(500);
+      await ev(`(() => { selLeader().picks = []; UI.closeAll(); return true; })()`);
+      // the Town Hall: a settlement on the Upland, the capital's Colony Centre at 2
+      await ev(`(() => { UI.closeAll(); const c = capital(); c.b.centre = 2; G.stock.sugar = 300; G.stock.C = 400; G.stock.protein = 100;
+        const site = G.objects.find((o) => o.id === 'siteUp1'), l = selLeader(); G.neutrals = G.neutrals.filter((n) => n.guards !== site.id);
+        l.x = site.x; l.y = site.y; l.army = [makeStack('pulmonoscorpius', 12), makeStack('meganeura', 1)]; settle(l, [0]);
+        UI.open('colony', { col: colonyAt(site.x, site.y) }); return true; })()`);
+      await sleep(400);
+      await tapAt('#win .bld[data-key=townHall]');
+      await snap('d12-townhall-' + t);
+      await tapAt('#win [data-act=build][data-key=townHall]');
+      await snap('d12-built-' + t);
+      await tapAt('#win [data-act=town]');
+      await snap('d12-town-' + t);
+      await ev(`(() => { UI.closeAll(); Play.toStart(); return true; })()`);
+    }
+  }
+  await ev(`(() => { I18N.set('en'); Settings.set('hints', true); return true; })()`);
+}
+
 
 // session 12b (b12-*, EN RU SV, 873 × 393 and 740 × 360, by real taps; spec/chapter3.md › 14 "12b as built"): Flora.
 // Chapter 2 passed → the Earth screen → chapter 3's start card with four kingdoms, Flora tapped (its trait line) →

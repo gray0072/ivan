@@ -203,6 +203,20 @@ var Art = typeof Art !== 'undefined' ? Art : {};
       const dx = x + s * 0.27, dy = y + s * 0.12;
       ctx.beginPath(); ctx.moveTo(dx, dy - s * 0.1); ctx.quadraticCurveTo(dx + s * 0.07, dy, dx, dy + s * 0.05); ctx.quadraticCurveTo(dx - s * 0.07, dy, dx, dy - s * 0.1); ctx.fill(); ctx.stroke();
     },
+    // session 12d: the Town Hall — a hall of bark and mud with two small towers and the kingdom's flag on its roof
+    townHall(ctx, x, y, s, o) {
+      mound(ctx, x, y, s, '#8d7a5a');
+      ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1.2, s * 0.035);
+      for (const dx of [-0.27, 0.27]) {
+        ctx.fillStyle = '#a5845c'; ctx.beginPath(); ctx.rect(x + dx * s - s * 0.07, y - s * 0.12, s * 0.14, s * 0.44); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#7a5c3e'; ctx.beginPath(); ctx.moveTo(x + dx * s - s * 0.1, y - s * 0.12); ctx.lineTo(x + dx * s, y - s * 0.26); ctx.lineTo(x + dx * s + s * 0.1, y - s * 0.12); ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      ctx.fillStyle = '#c9a877'; ctx.beginPath(); ctx.rect(x - s * 0.2, y - s * 0.02, s * 0.4, s * 0.34); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#8a6a4a'; ctx.beginPath(); ctx.moveTo(x - s * 0.25, y - s * 0.02); ctx.lineTo(x, y - s * 0.22); ctx.lineTo(x + s * 0.25, y - s * 0.02); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#3e2c1c'; ctx.beginPath(); ctx.moveTo(x - s * 0.07, y + s * 0.32); ctx.lineTo(x - s * 0.07, y + s * 0.16); ctx.quadraticCurveTo(x, y + s * 0.07, x + s * 0.07, y + s * 0.16); ctx.lineTo(x + s * 0.07, y + s * 0.32); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, y - s * 0.22); ctx.lineTo(x, y - s * 0.44); ctx.stroke();
+      ctx.fillStyle = o.color || '#ff8a50'; ctx.beginPath(); ctx.moveTo(x, y - s * 0.44); ctx.lineTo(x + s * 0.17, y - s * 0.38); ctx.lineTo(x, y - s * 0.31); ctx.closePath(); ctx.fill(); ctx.stroke();
+    },
     nest(ctx, x, y, s, o) {
       // a ring of eggs in a nest of sand, the creature it raises above it
       ctx.fillStyle = '#b8a27a'; ctx.strokeStyle = OUT; ctx.lineWidth = Math.max(1, s * 0.03);
