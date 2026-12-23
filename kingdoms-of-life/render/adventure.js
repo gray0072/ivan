@@ -101,7 +101,7 @@ const Render = (() => {
         g.beginPath(); g.arc(cx + P * 0.07, cy - P * 0.05, P * 0.04, 0, Math.PI * 2); g.fill();
       }
     } else if (B.pattern === 'dots') {
-      g.fillStyle = id === 'depths' || id === 'deepOcean' || id === 'panthalassa' ? 'rgba(255,255,255,0.10)' : 'rgba(40,30,15,0.28)';
+      g.fillStyle = id === 'depths' || id === 'deepOcean' || id === 'panthalassa' || id === 'deep5' ? 'rgba(255,255,255,0.10)' : 'rgba(40,30,15,0.28)';
       for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(ox + P * r(60 + i), oy + P * r(70 + i), P * 0.03, 0, Math.PI * 2); g.fill(); }
     } else if (B.pattern === 'chimney') {
       const cx = ox + P * (0.3 + 0.4 * r(80)), cy = oy + P * (0.55 + 0.2 * r(81));
@@ -257,6 +257,51 @@ const Render = (() => {
       for (let i = 0; i < 2; i++) {
         const cx = ox + P * (0.25 + 0.5 * r(600 + i)), cy = oy + P * (0.25 + 0.5 * r(610 + i)), s = P * (0.08 + 0.05 * r(620 + i));
         g.beginPath(); g.moveTo(cx - s, cy); g.lineTo(cx - s * 0.3, cy - s * 0.7); g.lineTo(cx + s, cy - s * 0.4); g.lineTo(cx + s * 0.6, cy + s * 0.6); g.closePath(); g.fill();
+      }
+    } else drawLand5(g, pattern, ox, oy, P, r);
+  }
+
+  // session 14a, the schematic patterns of chapter 5's biomes: the Delta's branching channels, the Polar Forest's
+  // tall trees with frost, the Gondwana Plain's dry grass tufts, the Lowland's small ferns, the Chalk Sea's white
+  // flecks of coccoliths, the Reef Shelf's rudist cones (the Conifer Forest, the Polar Sea and the Deep reuse
+  // conifers, floes and dots)
+  function drawLand5(g, pattern, ox, oy, P, r) {
+    if (pattern === 'deltaChannels') {
+      g.strokeStyle = 'rgba(80,150,200,0.7)'; g.lineWidth = Math.max(2, P * 0.06); g.lineCap = 'round';
+      const x = ox + P * (0.3 + 0.2 * r(700)), t = oy + P * 0.1, m = oy + P * (0.45 + 0.1 * r(701));
+      g.beginPath(); g.moveTo(x, t); g.lineTo(x, m); g.lineTo(x - P * 0.2, oy + P * 0.9); g.moveTo(x, m); g.lineTo(x + P * 0.25, oy + P * 0.88); g.stroke();
+      g.fillStyle = 'rgba(30,60,30,0.3)'; g.beginPath(); g.arc(ox + P * (0.7 + 0.15 * r(702)), oy + P * (0.25 + 0.15 * r(703)), P * 0.07, 0, Math.PI * 2); g.fill();
+    } else if (pattern === 'polarTrees') {
+      for (let i = 0; i < 2; i++) {
+        const x = ox + P * (0.25 + 0.5 * r(710 + i)), y = oy + P * (0.75 + 0.1 * r(715 + i)), h = P * (0.4 + 0.1 * r(718 + i));
+        g.fillStyle = 'rgba(20,45,40,0.7)';
+        g.beginPath(); g.moveTo(x, y - h); g.lineTo(x + P * 0.07, y); g.lineTo(x - P * 0.07, y); g.closePath(); g.fill();
+      }
+      g.fillStyle = 'rgba(240,250,255,0.6)';
+      for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(ox + P * r(720 + i), oy + P * r(725 + i), P * 0.025, 0, Math.PI * 2); g.fill(); }
+    } else if (pattern === 'dryPlain') {
+      g.strokeStyle = 'rgba(120,85,35,0.55)'; g.lineWidth = 1.5; g.lineCap = 'round';
+      for (let i = 0; i < 3; i++) {
+        const x = ox + P * (0.2 + 0.6 * r(730 + i)), y = oy + P * (0.3 + 0.55 * r(735 + i));
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x - P * 0.06, y - P * 0.12); g.moveTo(x, y); g.lineTo(x, y - P * 0.14); g.moveTo(x, y); g.lineTo(x + P * 0.06, y - P * 0.12); g.stroke();
+      }
+    } else if (pattern === 'lowFerns') {
+      g.strokeStyle = 'rgba(60,110,40,0.65)'; g.lineWidth = 1.5; g.lineCap = 'round';
+      for (let i = 0; i < 3; i++) {
+        const x = ox + P * (0.2 + 0.6 * r(740 + i)), y = oy + P * (0.45 + 0.4 * r(745 + i)), w = P * 0.12;
+        g.beginPath(); g.moveTo(x - w, y); g.quadraticCurveTo(x, y - P * 0.22, x + w, y); g.stroke();
+        g.beginPath(); g.moveTo(x - w * 0.5, y - P * 0.07); g.lineTo(x - w * 0.5, y - P * 0.02); g.moveTo(x + w * 0.5, y - P * 0.07); g.lineTo(x + w * 0.5, y - P * 0.02); g.stroke();
+      }
+    } else if (pattern === 'chalkFlecks') {
+      g.fillStyle = 'rgba(255,255,255,0.6)';
+      for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(ox + P * r(750 + i), oy + P * r(757 + i), P * (0.02 + 0.02 * r(764 + i)), 0, Math.PI * 2); g.fill(); }
+      g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 2;
+      g.beginPath(); g.arc(ox + P * (0.3 + 0.4 * r(770)), oy + P * 0.75, P * 0.12, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
+    } else if (pattern === 'rudists') {
+      g.fillStyle = 'rgba(240,225,190,0.75)';
+      for (let i = 0; i < 3; i++) {
+        const x = ox + P * (0.2 + 0.6 * r(780 + i)), y = oy + P * (0.45 + 0.4 * r(785 + i)), s = P * (0.05 + 0.03 * r(790 + i));
+        g.beginPath(); g.moveTo(x - s, y - s * 2); g.lineTo(x + s, y - s * 2); g.lineTo(x, y); g.closePath(); g.fill();
       }
     }
   }

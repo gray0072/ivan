@@ -48,6 +48,7 @@ const PICK = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
 // land-asm-lig, land-asm-ozone, land-air, land-humus (chapter 2)
 // session 12a screens: earth-ch3, ch3-start, ch3-map, ch3-swamp (chapter 3's frame)
 // session 13a screens: earth-ch4, ch4-start, ch4-start-bottom, ch4-map, ch4-rift, ch4-desert (chapter 4's frame)
+// session 14a screens: earth-ch5, ch5-start, ch5-start-bottom, ch5-map, ch5-delta, ch5-gondwana (chapter 5's frame)
 // session 13c screens: w13-hud, w13-cal, w13-cal-bottom, w13-waterhole, w13-leader, w13-week, w13-dry, w13-meadow,
 // w13-asm-salt, w13-asm-treh (chapter 4's water)
 // session 12b screens: b12-start, b12-rooted, b12-nest, b12-standoff, b12-result (Flora)
@@ -388,6 +389,23 @@ module.exports = async ({ page, phone, desktop, ev: ev0, shot, sleep, log }) => 
       await snap('ch4-rift');
       await ev(`(() => { UI.closeAll(); UI.open('biome', { x: 20, y: 10 }); return true; })()`);
       await snap('ch4-desert');
+      // session 14a: chapter 4 passed too → the Earth screen with chapter 5 open, its start card (the legacy of chapter 4,
+      // the line that the chapter is still being built), the map of chapter 5 (the capital in the Delta), the Delta's and
+      // the Gondwana Plain's cards
+      await ev(`(() => { UI.closeAll(); Progress.put({ v: 1, chapters: { 1: { best: { medium: 2 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['glucose', 'chitin'] },
+        2: { best: { medium: 3 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['water', 'cellulose', 'chlorophyll'] },
+        3: { best: { medium: 3 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['cellulose', 'lignin', 'starch'] },
+        4: { best: { medium: 3 }, passed: true, kingdoms: ['sea'], last: 'sea', mols: ['starch', 'wax'], survivor: { u: 'ceratodus', biome: 'boreal' } } }, atlas: {} }); UI.open('earth'); return true; })()`);
+      await snap('earth-ch5');
+      await ev(`(() => { UI.closeAll(); UI.open('chapterStart', { n: 5, back: 'earth' }); return true; })()`);
+      await snap('ch5-start');
+      await scroll(4000); await snap('ch5-start-bottom');
+      await ev(`(() => { UI.closeAll(); Play.newGame('sea', 'medium', 5); UI.closeAll(); UI.clearToasts(); return true; })()`);
+      await snap('ch5-map', 900);
+      await ev(`(() => { UI.open('biome', { x: capital().x, y: capital().y }); return true; })()`);
+      await snap('ch5-delta');
+      await ev(`(() => { UI.closeAll(); UI.open('biome', { x: 16, y: 19 }); return true; })()`);
+      await snap('ch5-gondwana');
       // session 13c: the monsoon — the HUD chip on a wet week with the wadi a river, the calendar (and its bottom), a
       // waterhole's card, the Leader card after a drink, the week's pop-up of the first dry week, the wadi dry, a desert
       // settlement's Meadow with this and next week's Water, the salt crystal in Advanced (its + and − corners, a wrong

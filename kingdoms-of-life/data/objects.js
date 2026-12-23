@@ -65,7 +65,14 @@ const DWELLING_KINDS = {
   triassoblatta: { name: 'Coprolite Heap', look: 'heap', card: 'beetleDung', fact: 'Old dung of big animals lies here. Roaches and tiny beetles feed on it, and some of them got trapped inside.' },
   bjuvia: { name: 'Cycad Grove', look: 'grove', card: 'skanePlants', fact: 'Young cycads grow here from big seeds that fell from the old ones.' },
   coccolith: { name: 'Coccolith Bloom', divide: true, card: 'chalkAlgae', fact: 'The water here is milky with coccolithophores. Each one divides in two and grows new chalk plates.' },
-  conodont: { name: 'Conodont Shoal', look: 'shoal', card: 'u:conodont', fact: 'The last conodonts swim here. They lived for 300 million years and died out at the end of the Triassic.' }
+  conodont: { name: 'Conodont Shoal', look: 'shoal', card: 'u:conodont', fact: 'The last conodonts swim here. They lived for 300 million years and died out at the end of the Triassic.' },
+  // chapter 5 (session 14a, spec/chapter5.md › 8.2): dwellings of the creatures of other kingdoms (session 14d draws
+  // them as their homes, `look`)
+  hoploscaphites: { name: 'Ammonite Shoal', fact: 'Ammonites with hook-shaped shells gather here to lay their eggs.' },
+  kalligramma: { name: 'Amber Tree', fact: 'Insects come to this old tree for its sweet drops. Some get stuck in its sticky resin and become amber.' },
+  dinoflagellate: { name: 'Mareld Bay', divide: true, fact: 'At night the water here glows blue when it moves: dinoflagellates. Each one divides in two.' },
+  maiasaura: { name: 'Maiasaura Nests', fact: 'Maiasaura built nests of mud in big colonies and fed their young in them.' },
+  archaeanthus: { name: 'Magnolia Grove', fact: 'Young trees with some of the first big flowers grow here. Beetles crawl inside the flowers.' }
 };
 
 const SOURCE_KINDS = {
@@ -93,7 +100,14 @@ const SOURCE_KINDS = {
   lakeMud: { name: 'Lake Mud', atom: 'N', amount: 6, extra: { P: 1 }, fact: 'Dead plants and animals sink to the bottom of a lake and make rich, dark mud.' },
   coniferLitter: { name: 'Conifer Litter', atom: 'C', amount: 15, extra: {}, fact: 'Fallen needles and cones of tall conifers.' },
   dicroLitter: { name: 'Dicroidium Litter', atom: 'C', amount: 15, extra: {}, fact: 'The forked leaves of the seed fern Dicroidium, fallen in the autumn.' },
-  reefLimestone: { name: 'Reef Limestone', atom: 'C', amount: 15, extra: {}, fact: 'The Triassic reefs of the Tethys are now the mountains of the Dolomites in Italy.' }
+  reefLimestone: { name: 'Reef Limestone', atom: 'C', amount: 15, extra: {}, fact: 'The Triassic reefs of the Tethys are now the mountains of the Dolomites in Italy.' },
+  // chapter 5 (session 14a, spec/chapter5.md › 7.1): two nitrogen sources in the near ring (the 13g lesson); its Conifer
+  // Forest, Polar Sea, Deep Ocean and Gondwana Plain use `coniferLitter`, `upwelling`, `phosphorite` and `weatheredRock`
+  deltaMud: { name: 'Delta Mud', atom: 'N', amount: 8, extra: { P: 2 }, fact: 'Rivers carry the nitrogen of the land down to the delta and drop it as mud.' },
+  cypressLitter: { name: 'Swamp Cypress Litter', atom: 'C', amount: 15, extra: {}, fact: 'Fallen needles of swamp cypresses. These trees grew at Hell Creek, where Tyrannosaurus lived.' },
+  dungField: { name: 'Dung Field', atom: 'N', amount: 6, extra: { P: 1 }, fact: 'A herd of giant plant eaters left tonnes of dung here. Dung beetles buried it in the soil.' },
+  chalkOoze: { name: 'Chalk Ooze', atom: 'C', amount: 15, extra: {}, fact: 'The chalk plates of tiny algae pile up on the sea floor. One day they will be white chalk cliffs.' },
+  rudistReef: { name: 'Rudist Reef', atom: 'C', amount: 15, extra: {}, fact: 'In the Cretaceous, reefs were built by clams shaped like cups, not by corals.' }
 };
 
 // the stats a Gene Spring can raise, by the field of a Leader

@@ -182,7 +182,11 @@ const BATTLE_OBSTACLES = { reef: [4, 6], smokers: [3, 5], equator: [1, 2], depth
   // session 13d, chapter 4: lake pools and horsetail reeds in the rift, salt crusts on the salt flat, dunes and red rocks
   // in the desert, stones in a wadi, fallen conifer logs and conifers on the Upland, Dicroidium trees in the Polar
   // Forest, reefs in the Tethys, floes in the Boreal Sea, stones in the deep
-  rift: [2, 4], lakeBasin: [1, 3], desert: [2, 4], wadi: [1, 2], upland4: [2, 4], polar4: [3, 5], tethys: [4, 6], boreal: [1, 3], panthalassa: [1, 3] };
+  rift: [2, 4], lakeBasin: [1, 3], desert: [2, 4], wadi: [1, 2], upland4: [2, 4], polar4: [3, 5], tethys: [4, 6], boreal: [1, 3], panthalassa: [1, 3],
+  // session 14a, chapter 5 (the drawings of chapter 4 until 14d): pools and reeds in the Delta, logs and conifers in the
+  // Conifer Forest, conifers in the Polar Forest, rocks and dunes on the Gondwana Plain, reeds in the Lowland, the
+  // rudists' reef on the Reef Shelf, floes in the Polar Sea, stones in the Chalk Sea and the deep
+  delta: [2, 4], conifer5: [2, 4], polar5: [3, 5], gondwana: [2, 4], lowland: [1, 3], shelf5: [4, 6], polarSea: [1, 3], chalkSea: [0, 2], deep5: [1, 3] };
 // session 11d, the new traits of chapter 2 (spec/chapter2.md › 6)
 const CRUSH_DEF = 3;                    // `crush` (Dunkleosteus): its bite ignores this much of the target's Defence
 const WEB_SLOW = 1;                     // `web` (the root fungus): an enemy next to it has − this Speed (at least 1)

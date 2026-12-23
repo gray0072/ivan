@@ -35,6 +35,10 @@
 //     pool, the dwelling), a guard's tile next to its object, a guarded item's slots with a guard tile; no tile in two
 //     groups nor on a fixed thing (the capital, an object or neutral not shuffled, a hunter spawn, a bed slot); a
 //     group's things of one guard tier (TIER, from battle-check's GROUPS).
+//   - session 14a: the realms at every stage before the end (chapter 5: before pulse 1 and after pulses 1 and 2); a map
+//     with `splitAt` (chapter 5) has the land as two areas from that pulse on, the capital's and the far one, and a pair
+//     of drift rafts (`raft`, one on each side: session 14c) joins them; a guard of an object whose kind is not in the
+//     data yet (the raft) is not a failure.
 // It prints the worst seed: the longest way (steps) from the capital to a first days' need, and its map.
 // Usage: node kingdoms-of-life/tools/map-check.js [--quiet] [--seeds N] [--seed N (print that seed's map)]
 //   — exits 1 on any failure.
@@ -51,7 +55,7 @@ const NEAR_C = 8;   // a C source this many tiles (Chebyshev) from the capital a
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 const KINGDOMS = ['arthropods', 'sea', 'micro'];
 
-const D = ctx.run('({ CONDITIONS, CHAPTERS, MAPS, BIOMES, BIOME_BY_LETTER, SOURCE_KINDS, MOLECULES, UNITS, STOCK_ATOMS, FOSSIL_MAP_SHOW })');
+const D = ctx.run('({ CONDITIONS, CHAPTERS, MAPS, BIOMES, BIOME_BY_LETTER, SOURCE_KINDS, MOLECULES, UNITS, STOCK_ATOMS, FOSSIL_MAP_SHOW, OBJECT_TYPES })');
 // the guards' tiers (tools/battle-check.js GROUPS; keep the lists alike); STRONG: the guards stronger than "middle"
 const TIER = {
   near: ['gLime', 'gUp', 'gCold1', 'gChitin', 'gMud2', 'gAdren'],
@@ -74,6 +78,13 @@ const TIERS = {
     middle: ['gLake', 'gHyperDw', 'gBeetleDw', 'gDes1', 'gDes2', 'gFord1', 'gFord2', 'gCold', 'gBor1', 'gConoDw', 'gDeep1'],
     far: ['gTreh', 'gUp1', 'gUp2', 'gLitter', 'gCycadDw', 'gUpw', 'gReef', 'gTeth1', 'gTeth2', 'gBor2', 'gPhos', 'gDeep2', 'gPol1', 'gPol2', 'gDicro'],
     equator: ['boss']
+  },
+  // session 14a: chapter 5's (spec/chapter5.md › 8.3)
+  ch5: {
+    near: ['gChalk', 'gDung', 'gChloro', 'gDelta', 'gAmmoDw'],
+    middle: ['gF1', 'gF2', 'gS1', 'gS2', 'gQ1', 'gLow', 'gLitter', 'gUp', 'gMelanin', 'gAmberDw', 'gMareldDw', 'gP1'],
+    far: ['gP2', 'gG1', 'gG2', 'gR1', 'gR2', 'gD1', 'gD2', 'gReef', 'gPhos', 'gRock', 'gSucrose', 'gMaiaDw', 'gMagnoliaDw', 'gRaft'],
+    equator: ['boss']
   }
 };
 let TIER_NOW = TIER;
@@ -82,7 +93,8 @@ let STRONG = TIER.far.concat(TIER.equator);
 // session 10e: what the first days need (no fight but its own guard) and the tutorial's next steps (no strong guard);
 // session 12a: chapter 3's (the Peat by the capital, the Upwelling; then the Swamp Mud)
 // session 13a: chapter 4's (the Horsetail Reeds and the wax blueprint by the capital; then the Lake Mud)
-const FIRSTS = { ch3: ['srcPeat', 'srcUp'], ch4: ['srcReeds', 'bpWax'] }, NEXTS = { ch3: ['srcMud'], ch4: ['srcMud'] };
+// session 14a: chapter 5's (the Delta Mud and the Cypress Litter by the capital; then the Dung Field and chlorophyll)
+const FIRSTS = { ch3: ['srcPeat', 'srcUp'], ch4: ['srcReeds', 'bpWax'], ch5: ['srcMud', 'srcCypress'] }, NEXTS = { ch3: ['srcMud'], ch4: ['srcMud'], ch5: ['srcDung', 'bpChloro'] };
 let FIRST = ['srcLime', 'bpGlycine', 'srcUp', 'srcVent'];
 let NEXT = ['bpDna', 'srcNitro'];
 const FIRST1 = FIRST, NEXT1 = NEXT;
@@ -334,7 +346,8 @@ function checkLayout(m, chapter, tag, lay, { biome, pass, cheb, warn }) {
   const stageConds = (k, w) => (b) => { if (w && D.BIOMES[b].byWeek) return D.BIOMES[b].byWeek[w]; let c = D.BIOMES[b].cond; for (const p of P.slice(0, k)) if (b in p.changes) c = p.changes[b] || c; return c; };
   const weathers = chapter.monsoon ? ['wet', 'dry'] : [null];
   const stages = [];
-  if (realms.length) for (const k of (P.length > 1 ? [0, 1] : [0])) for (const w of weathers) stages.push([k, stageConds(k, w), w]);
+  // (session 14a: every stage before the end — chapter 5 has two pulses before it, the High Sea and the asteroid)
+  if (realms.length) for (let k = 0; k < Math.max(1, P.length); k++) for (const w of weathers) stages.push([k, stageConds(k, w), w]);
   for (const [stage, condOf, weather] of stages) {
     const realmOf = (b) => condOf(b).filter((c) => D.CONDITIONS[c].realm);
     const harbour = (x, y) => !!m.capital.harbour && x === m.capital.x && y === m.capital.y;
@@ -344,11 +357,11 @@ function checkLayout(m, chapter, tag, lay, { biome, pass, cheb, warn }) {
     for (const [what, list] of [['object', objects], ['neutral', neutrals], ['capital', [Object.assign({ id: 'the capital' }, m.capital)]]]) {
       for (const o of list) if (narrow(o.x, o.y)) err(tag + ': ' + what + ' ' + o.id + ' stands on the ' + biome(o.x, o.y) + ' at ' + o.x + ',' + o.y + ' (it would close the road)');
     }
-    const floodRealm = (r) => {
-      const seen = new Set([m.capital.x + ',' + m.capital.y]), q = [[m.capital.x, m.capital.y]];
+    const floodRealm = (r, from) => {
+      const st = from || m.capital, seen = new Set([st.x + ',' + st.y]), q = [[st.x, st.y]];
       while (q.length) {
         const [x, y] = q.shift(), k0 = x + ',' + y, out = [];
-        if (objTile.has(k0) && !(x === m.capital.x && y === m.capital.y)) { const j = jumps[k0]; if (j) out.push([j.x, j.y]); }
+        if (objTile.has(k0) && !(x === st.x && y === st.y)) { const j = jumps[k0]; if (j) out.push([j.x, j.y]); }
         else {
           for (const [dx, dy] of DIRS) { if (dx && dy && (!pass(x + dx, y) || !pass(x, y + dy))) continue; out.push([x + dx, y + dy]); }
           if (jumps[k0]) out.push([jumps[k0].x, jumps[k0].y]);
@@ -362,6 +375,20 @@ function checkLayout(m, chapter, tag, lay, { biome, pass, cheb, warn }) {
       reachR[r] = floodRealm(r);
       let total = 0, miss = [];
       for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (inRealm(x, y, r)) { total++; if (!reachR[r].has(x + ',' + y)) miss.push(x + ',' + y); }
+      // session 14a: from pulse `splitAt` on (chapter 5's High Sea) the land is two areas, the capital's and the far
+      // one, joined only by the drift rafts (a pair, one on each side — they come in session 14c: until then the far
+      // side is reached by the land army before the pulse, or not at all)
+      if (r === 'land' && m.splitAt && stage >= m.splitAt) {
+        const [fx, fy] = (miss[0] || '').split(',').map(Number), far2 = miss.length ? floodRealm(r, { x: fx, y: fy }) : new Set();
+        const rest = miss.filter((k) => !far2.has(k));
+        if (!miss.length) err(tag + sTag + ': the land should be two areas (splitAt ' + m.splitAt + '), it is one');
+        if (rest.length) err(tag + sTag + ': the land is more than two areas: ' + rest.length + ' tiles in neither (' + rest.slice(0, 6).join(' ') + ')');
+        const rafts = m.objects.filter((o) => o.t === 'raft');
+        const joined = rafts.some((a) => { const b = rafts.find((o) => o.id === a.pair); return b && b.pair === a.id && reachR[r].has(a.x + ',' + a.y) && far2.has(b.x + ',' + b.y); });
+        if (!joined) err(tag + sTag + ': no pair of drift rafts joins the two land areas (one raft on each side)');
+        if (!quiet && warn) console.log(tag + sTag + ': realm land — two areas, ' + reachR[r].size + ' tiles with the capital and ' + far2.size + ' on the far side, joined only by the drift rafts (session 14c)');
+        continue;
+      }
       if (miss.length) err(tag + sTag + ': the realm ' + r + ' is not one area: ' + miss.length + ' of its ' + total + ' tiles cannot be reached from the capital (' + miss.slice(0, 6).join(' ') + ')');
       if (!quiet && warn) console.log(tag + sTag + ': realm ' + r + ' — ' + total + ' tiles, one area from the capital');
     }
@@ -384,6 +411,8 @@ function checkLayout(m, chapter, tag, lay, { biome, pass, cheb, warn }) {
     const o = byId[n.guards];
     // (a blueprint whose molecule is not in the data yet stays off a dealt map; its guard stands: sim/state.js)
     if (!o && m.objects.some((x) => x.id === n.guards && x.t === 'blueprint' && !D.MOLECULES[x.mol])) continue;
+    // (session 14a: nor an object of a kind not in the data yet — chapter 5's drift raft, session 14c)
+    if (!o && m.objects.some((x) => x.id === n.guards && !D.OBJECT_TYPES[x.t])) continue;
     if (!o) { err(tag + ': neutral ' + n.id + ' guards nothing (' + n.guards + ')'); continue; }
     if (cheb(o, n) !== 1) err(tag + ': neutral ' + n.id + ' does not stand next to ' + o.id);
   }
@@ -401,13 +430,13 @@ function checkLayout(m, chapter, tag, lay, { biome, pass, cheb, warn }) {
 // the map as letters, with the capital (@), objects (s source, b blueprint, * site, L lair, ~ current, o whirlpool,
 // + snow/fossil/spring) and neutrals (N) over the biome letters
 function printMap(m, tag, lay) {
-  const SYM = { source: 's', blueprint: 'b', site: '*', lair: 'L', current: '~', whirlpool: 'o', snow: '+', humus: '+', fossil: '+', spring: '+', carcass: 'c', dwelling: 'd', tidepool: 't', lookout: 'k', fissure: 'v' };
+  const SYM = { source: 's', blueprint: 'b', site: '*', lair: 'L', current: '~', whirlpool: 'o', snow: '+', humus: '+', fossil: '+', spring: '+', carcass: 'c', dwelling: 'd', tidepool: 't', lookout: 'k', fissure: 'v', raft: 'r', crater: 'x' };
   const grid = m.rows.map((r) => r.split(''));
   for (const o of lay.objects) grid[o.y][o.x] = SYM[o.t] || '?';
   for (const n of lay.neutrals) grid[n.y][n.x] = 'N';
   grid[m.capital.y][m.capital.x] = '@';
   if (lay.bed) grid[lay.bed.y][lay.bed.x] = 'X';
-  console.log(tag + ' ' + m.w + '×' + m.h + '   @ capital  N neutral  s source  b blueprint  * site  L lair  ~ current  o whirlpool  + snow/fossil/spring  c carcass  d dwelling  t tide pool  k lookout  v fissure  X the hidden fossil bed');
+  console.log(tag + ' ' + m.w + '×' + m.h + '   @ capital  N neutral  s source  b blueprint  * site  L lair  ~ current  o whirlpool  + snow/fossil/spring  c carcass  d dwelling  t tide pool  k lookout  v fissure  r raft  x crater  X the hidden fossil bed');
   console.log('    ' + Array.from({ length: m.w }, (_, x) => x % 10).join(''));
   grid.forEach((r, y) => console.log(String(y).padStart(3) + ' ' + r.join('')));
 }

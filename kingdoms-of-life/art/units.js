@@ -39,8 +39,18 @@ var Art = typeof Art !== 'undefined' ? Art : {};
   // so it was empty. Session 13a: chapter 4's creatures borrow the nearest drawn shape again until sessions 13b (the
   // Reptiles) and 13d (the others) draw them (tools/data-check.js: a shape is drawn or borrows a drawn one here)
   // (session 13b draws the Reptiles' shapes, CH4_REPTILES: glider, pterosaur, archosaur, theropod, phytosaur, prosauropod;
-  // session 13d all the others, CH4_ANIMALS and CH4_PLANTS, so it is empty again)
-  const SHAPE_LIKE = {};
+  // session 13d all the others, CH4_ANIMALS and CH4_PLANTS, so it is empty again). Session 14a: chapter 5's creatures
+  // borrow the nearest drawn shape until sessions 14b (the dinosaurs) and 14d (the others) draw them
+  const SHAPE_LIKE = {
+    smallOrnithopod: 'archosaur', archaeopteryx: 'pterosaur', groundBird: 'archosaur', stegosaur: 'aetosaur', ankylosaur: 'aetosaur',
+    sauropod: 'prosauropod', smallTheropod: 'theropod', raptor: 'theropod', spinosaur: 'theropod', tyrannosaur: 'theropod',
+    ceratopsian: 'dicynodont', hadrosaur: 'prosauropod', crocodile: 'phytosaur', azhdarchid: 'pterosaur', divingBird: 'archosaur',
+    multituberculate: 'cynodont', mammal: 'cynodont',
+    sturgeon: 'pikeFish', seaTurtle: 'turtle', plesiosaur: 'longNeck', mosasaur: 'nothosaur', pliosaur: 'nothosaur',
+    lacewing: 'griffinfly', bee: 'beetle', horseshoeCrab: 'horseshoe', waterBug: 'beetle', termiteMound: 'mound', antColony: 'mound',
+    nostoc: 'colony', diatom: 'radiolarian', mould: 'fungus', dinoflagellate: 'cell', bloom: 'mat',
+    bennettite: 'cycad', waterFlower: 'quillwort', araucaria: 'conifer', magnolia: 'ginkgo', redwood: 'conifer'
+  };
   const SHAPES = {
     trilobite(ctx, s) {
       ctx.beginPath(); ctx.ellipse(0, 0, s * 0.36, s * 0.24, 0, 0, Math.PI * 2); body(ctx, s);

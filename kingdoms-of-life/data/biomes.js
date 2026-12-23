@@ -20,7 +20,11 @@ const CONDITIONS = {
   drought: { name: 'Dry', icon: '☀', adaptation: 'waterSaving', what: 'far from water the body dries out' },
   // session 12a, chapter 3 (spec/chapter3.md › 5.1): Acidic water, soft like ❄ ⬇ ◌; only the Cold Sea gets it, at the
   // end (the Great Dying). A limestone body never gets Acid Resistance as its variant.
-  acid: { name: 'Acidic water', icon: '⚗', adaptation: 'acidResistance', what: 'the water is sour: shells of limestone dissolve' }
+  acid: { name: 'Acidic water', icon: '⚗', adaptation: 'acidResistance', what: 'the water is sour: shells of limestone dissolve' },
+  // session 14a, chapter 5 (spec/chapter5.md › 5.1, decisions 9–10): Dark, soft like ❄; only at the end of chapter 5 (the
+  // dark winter after the asteroid), on every biome with light. No adaptation gives it (`adaptation: null`): a creature
+  // tolerates it by its own way of life, `dark` in its `tol` with the reason in `darkWhy` (data/units.js)
+  dark: { name: 'Dark', icon: '🌑', adaptation: null, what: 'no light reaches the ground or the sea: nothing makes fresh food' }
 };
 
 const BIOMES = {
@@ -105,6 +109,29 @@ const BIOMES = {
     gives: 'The huge ocean round Pangaea: dark and deep. Phosphorite (P).' },
   wadi: { chapter: 4, name: 'Wadi', color: '#c47b4f', pattern: 'wadi', cond: ['land', 'drought'], condAfter: ['land', 'drought'], byWeek: { wet: ['water'], dry: ['land', 'drought'] },
     move: 1, light: 3, noSite: true, gives: 'A dry river bed. After heavy rain it fills with water for a while.' },
+  // ───── chapter 5 "Age of Dinosaurs" (session 14a, spec/chapter5.md › 5.2): no `letter` (data/maps/ch5.js `legend`);
+  // the River and the Ford of chapter 2 come again. The Delta has no realm condition (channels and banks: both realms
+  // meet there, and a colony there is near water); it is the capital's biome and turns 🌑 at the end, like every biome
+  // with light. The Lowland is the land bridge until pulse 1 floods it; the Reef Shelf dies at the impact; the Deep
+  // Ocean was dark already and does not change. `condAfter` is the state at the end (data/chapters.js `changes`).
+  delta: { chapter: 5, name: 'Delta', color: '#6f9a63', pattern: 'deltaChannels', cond: [], condAfter: ['dark'], move: 1.25, light: 3, nearWater: true,
+    gives: 'Rivers split into many channels by the sea: both realms meet here. Delta Mud (N, P) and Swamp Cypress Litter (C). The capital is here.' },
+  conifer5: { chapter: 5, name: 'Conifer Forest', color: '#4f7c48', pattern: 'conifers', cond: ['land'], condAfter: ['land', 'dark'], move: 1.25, light: 3, water: 4,
+    gives: 'Tall conifers where the giant plant eaters walk. The Dung Field (N, P) and Conifer Litter (C). The Lair of the Master of the Era.' },
+  polar5: { chapter: 5, name: 'Polar Forest', color: '#5a7f78', pattern: 'polarTrees', cond: ['land', 'cold'], condAfter: ['land', 'cold', 'dark'], move: 1.5, light: 2, water: 4,
+    gives: 'Forests near the North Pole: no ice, but months of winter night. Dinosaurs lived here too.' },
+  gondwana: { chapter: 5, name: 'Gondwana Plain', color: '#c8a466', pattern: 'dryPlain', cond: ['land', 'drought'], condAfter: ['land', 'drought', 'dark'], move: 1.5, light: 3, water: 2,
+    gives: 'The dry plain of the southern continent, where giant dinosaurs laid their eggs. Weathered Rock (P).' },
+  lowland: { chapter: 5, name: 'Lowland', color: '#94b26a', pattern: 'lowFerns', cond: ['land'], condAfter: ['water', 'dark'], move: 1, light: 3, water: 4,
+    gives: 'A low land bridge between the two continents. If the sea rises, it will be under water.' },
+  chalkSea: { chapter: 5, name: 'Chalk Sea', color: '#7fcfc8', pattern: 'chalkFlecks', cond: ['water'], condAfter: ['water', 'dark'], move: 1, light: 3,
+    gives: 'A warm, shallow sea, milky with tiny algae in chalk plates. Chalk Ooze (C).' },
+  polarSea: { chapter: 5, name: 'Polar Sea', color: '#7d9ec6', pattern: 'floes', cond: ['water', 'cold'], condAfter: ['water', 'cold', 'dark'], move: 1, light: 2,
+    gives: 'A cold sea in the far north. The Upwelling (N, P).' },
+  shelf5: { chapter: 5, name: 'Reef Shelf', color: '#33a9b6', pattern: 'rudists', cond: ['water'], condAfter: null, move: 1.25, light: 3,
+    gives: 'The richest sea: reefs built by clams shaped like cups. Rudist Reef (C).' },
+  deep5: { chapter: 5, name: 'Deep Ocean', color: '#22406e', pattern: 'dots', cond: ['water', 'depth'], condAfter: ['water', 'depth'], move: 1.5, light: 0,
+    gives: 'The young Atlantic: dark, cold and deep. Phosphorite (P).' },
   rock: { letter: '#', name: 'Rocks', color: '#5d5348', pattern: 'rock', cond: [], condAfter: [], move: 0, light: 0, impassable: true,
     gives: 'Nobody can swim through rock.' }
 };

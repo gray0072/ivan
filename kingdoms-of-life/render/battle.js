@@ -254,6 +254,13 @@ const BattleRender = (() => {
     // session 13d, the fields of chapter 4: lake pools and horsetail reeds in the rift, salt crusts on the salt flat,
     // dunes and red rocks in the desert, stones in a wadi, fallen conifer logs and conifers on the Upland, Dicroidium
     // trees in the Polar Forest, floes in the Boreal Sea (the Tethys has the reef's corals, the deep the sea's stones)
+    // session 14a, chapter 5 with chapter 4's drawings (its own come in 14d)
+    if (biome === 'delta') return rnd > 0.5 ? drawPool(ctx, x, y, R, rnd, true) : drawReeds(ctx, x, y, R, rnd);
+    if (biome === 'conifer5') return rnd > 0.5 ? drawLog(ctx, x, y, R, rnd) : drawConifer(ctx, x, y, R, rnd);
+    if (biome === 'polar5') return drawConifer(ctx, x, y, R, rnd);
+    if (biome === 'gondwana') return rnd > 0.55 ? drawRock(ctx, x, y, R, rnd, false, '#9a7a4e') : drawDune(ctx, x, y, R, rnd);
+    if (biome === 'lowland') return drawReeds(ctx, x, y, R, rnd);
+    if (biome === 'polarSea') return drawFloe(ctx, x, y, R, rnd);
     if (biome === 'rift') return rnd > 0.5 ? drawPool(ctx, x, y, R, rnd, false) : drawHorsetails(ctx, x, y, R, rnd);
     if (biome === 'lakeBasin') return drawSalt(ctx, x, y, R, rnd);
     if (biome === 'desert') return rnd > 0.55 ? drawRock(ctx, x, y, R, rnd, false, '#a65f3e') : drawDune(ctx, x, y, R, rnd);
@@ -270,7 +277,7 @@ const BattleRender = (() => {
     if (biome === 'upland' || biome === 'ford' || biome === 'river') return drawRock(ctx, x, y, R, rnd, biome === 'upland');
     if (biome === 'coast' || (biome === 'swamp' && rnd > 0.45)) return drawPool(ctx, x, y, R, rnd, biome === 'swamp');
     if (biome === 'swamp') return drawReeds(ctx, x, y, R, rnd);
-    if (biome === 'reef' || biome === 'greatReef' || biome === 'tethys') {
+    if (biome === 'reef' || biome === 'greatReef' || biome === 'tethys' || biome === 'shelf5') {
       // a coral: branches of round knobs
       const cols = ['#f0786e', '#ffc878', '#f5e6d0'];
       for (let k = 0; k < 7; k++) {

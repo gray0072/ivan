@@ -202,11 +202,68 @@ const CHAPTERS = {
     legacy: { from: 3, known: ['glucose', 'glycine', 'nucleotide', 'water', 'cellulose', 'lignin', 'starch'], mol: 'cysteine' },
     opens: { incubator: { centre: 1 } },
     prices: { incubator: [{ sugar: 20, C: 60 }] }
+  },
+  // session 14a (spec/chapter5.md › 10.3, the owner's decisions of section 2 as recommended): the data and the frame.
+  // Two events in three steps: pulse 1 "The High Sea" (the Lowland, the land bridge, becomes sea: the land splits in
+  // two), pulse 2 "The asteroid" (the impact: the Reef Shelf dies where it falls, Light falls) and the end "The dark
+  // winter" (🌑 Dark on every biome with light; the Deep was dark already). The capital counts (`capitalCounts`, as
+  // chapter 2): its Delta lives on with SETTLE_MIN creatures of its garrison that tolerate 🌑. New fields, data only
+  // until their sessions: `light` (the planet's Light at the start, %; a pulse's `light` by difficulty — read from
+  // session 14c), `starve` (the wild food chain starves link by link after the impact, never the player's stacks:
+  // 14c/14e), the shows `impact` and `dark` (14e; until then the plain front) and the chain's pictures asteroid, dust,
+  // noSugar, starve, burrow (14e; until then the plain picture). Not yet, as 13a did: the atlas cards of the
+  // catastrophe and its pulses (`card`: highSea, asteroid, darkWinter — session 14f), `unitCosts` and `hunterCount`
+  // (14g, if the bot asks). The capital stands in the Delta, a meeting place, so both realms of the start army stand
+  // there (no `harbour`). `cat.changes` names every biome where life can be at the end, also the Deep that does not
+  // change (data-check's reach table takes the biomes that stay from its keys).
+  5: {
+    name: 'Age of Dinosaurs', era: [201, 66], eraName: 'Jurassic – Cretaceous', map: 'ch5', realms: true,
+    light: 100,
+    // the biomes of the capital's side, reached without the drift rafts after pulse 1 (spec › 5.2; data-check asks
+    // every kingdom to reach at least three of them, the 13g lesson)
+    homeSide: ['delta', 'conifer5', 'polar5', 'chalkSea', 'polarSea'],
+    cat: {
+      name: 'Cretaceous extinction', icon: '🌑', deadPassable: true, capitalCounts: true,
+      dead: { shelf5: { will: 'dies: the asteroid falls here', did: 'The asteroid fell here', short: 'crater' } },
+      days: { easy: 64, medium: 50, hard: 50 },
+      // the final state of every biome where life can be at the end (the 12a / 13a rule): 🌑 on every lit one
+      changes: { delta: ['dark'], conifer5: ['land', 'dark'], polar5: ['land', 'cold', 'dark'], gondwana: ['land', 'drought', 'dark'],
+        lowland: ['water', 'dark'], chalkSea: ['water', 'dark'], polarSea: ['water', 'cold', 'dark'], shelf5: null, deep5: ['water', 'depth'] },
+      pulses: [
+        { name: 'The High Sea', icon: '🌊', days: { easy: 36, medium: 29, hard: 29 }, changes: { lowland: ['water'] }, wilds: true, drowns: true,
+          banner: 'The sea rises. The bridge between the continents is gone.', show: 'rain', from: { x: 18, y: 14 } },
+        { name: 'The asteroid', icon: '💥', days: { easy: 57, medium: 43, hard: 43 }, changes: { shelf5: null }, wilds: true,
+          light: { easy: 10, medium: 5, hard: 0 }, co2: 5, starve: [{ after: 1, links: [1, 2] }, { after: 3, links: [3, 4] }],
+          banner: 'The asteroid! Dust and smoke hide the sun.', show: 'impact', glow: true, from: { x: 6, y: 25 } },
+        { name: 'The dark winter', icon: '🌑', days: { easy: 64, medium: 50, hard: 50 },
+          changes: { delta: ['dark'], conifer5: ['land', 'dark'], polar5: ['land', 'cold', 'dark'], gondwana: ['land', 'drought', 'dark'],
+            lowland: ['water', 'dark'], chalkSea: ['water', 'dark'], polarSea: ['water', 'cold', 'dark'] },
+          banner: 'The dark winter. Nothing grows.', show: 'dark' }
+      ],
+      chainTitle: 'Why so much life died',
+      chain: [{ pic: 'asteroid', text: 'An asteroid hits the Earth' }, { pic: 'dust', text: 'Dust and smoke hide the sun' },
+        { pic: 'noSugar', text: 'Plants and plankton stop making sugar' }, { pic: 'starve', text: 'Plant eaters starve, then hunters' },
+        { pic: 'burrow', text: 'Eaters of the dead, seeds and the small in burrows live on' }, { pic: 'fernSpike', text: 'Ferns come back first; birds and mammals take the world' }],
+      chainNote: 'Most scientists think this is how it happened. Some think the volcanoes of India helped. Scientists from Uppsala found that the asteroid fell in spring.',
+      capitalTip: 'In the dark your home kept only creatures that need fresh food. Put {n} that eat dead things, sleep as seeds or eggs, or hide underground into its garrison.',
+      why: 'An asteroid hit the Earth. Dust and smoke hid the sun, and without light plants could not make food.',
+      fact: 'About three of every four kinds of living things died out, all the dinosaurs but the birds among them.'
+    },
+    K: { easy: 2, medium: 3, hard: 3 },
+    o2Start: 21, o2Need: { 4: 22, 5: 23 }, o2Rot: 0.05, co2Start: 4, co2Min: 1, co2PerSugar: 0.0015,
+    boss: 'greatTyrannosaurus',
+    hunters: [{ u: 'cretoxyrhina', n: 5, notFor: ['flora'] }, { u: 'velociraptor', n: 6, notFor: ['flora'] },
+      { u: 'quetzalcoatlus', n: 3, notFor: ['micro', 'flora'] }, { u: 'triceratops', n: 5, for: ['flora'] }],
+    kingdoms: ['arthropods', 'sea', 'micro', 'flora', 'reptiles'],
+    start: { stock: { C: 90, N: 30, P: 6, sugar: 35, protein: 30, dna: 2 }, buildings: { centre: 1, garden: 1, meadow: 1, protein: 1, nest1: 1, nest2: 1 }, leaderLevel: 2 },
+    legacy: { from: 4, known: ['glucose', 'glycine', 'nucleotide', 'water', 'cellulose', 'lignin', 'starch', 'wax'], mol: 'vitaminD' },
+    opens: { incubator: { centre: 1 } },
+    prices: { incubator: [{ sugar: 20, C: 60 }] }
   }
 };
 
 // the hand-made maps by id (CHAPTERS[n].map)
-const MAPS = { ch1: MAP_CH1, ch2: MAP_CH2, ch3: MAP_CH3, ch4: MAP_CH4 };
+const MAPS = { ch1: MAP_CH1, ch2: MAP_CH2, ch3: MAP_CH3, ch4: MAP_CH4, ch5: MAP_CH5 };
 
 // the six eras of the campaign for the Earth screen (spec/world.md › Eras): the chapter, its name, the era, the
 // catastrophe at its end and its sign, and what life settles there (the globe fills with it). Only chapter 1 is in

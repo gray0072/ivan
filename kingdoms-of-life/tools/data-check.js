@@ -31,6 +31,11 @@
 //     Reptiles too, before they are playable); a kingdom's trait tolerance (the Reptiles' Scales: ☀ drought) is in
 //     the `tol` of every creature of the kingdom; a creature's shape is drawn in art/units.js or borrowed from a
 //     drawn one (SHAPE_LIKE, until its own drawing comes); session 13d: every shape is drawn again (a borrowed one fails);
+//   - session 14a: 🌑 Dark — every creature with dark in its tol names its reason (darkWhy), none without; in a chapter
+//     with 🌑 (chapter 5) every link D creature of its lines and map has it, a level 3–5 animal of a line only as
+//     deadEater, nest or waits, every kingdom has a 🌑 form at level 1 or 2; a developed form may drop 🌑 in a chapter
+//     without it; chapter 5's reach table also asks three biomes of the home side (`homeSide`) per kingdom; chapter
+//     5's shapes may borrow again (SHAPE_LIKE) until 14b / 14d;
 //   - every text of the data tables shown through tr(), and every refusal and way out written in sim/ (refuse('…'),
 //     why: '…', the directions), has an entry in data/lang-ru.js (--list prints the missing ones as lines to paste).
 // Usage: node kingdoms-of-life/tools/data-check.js [--list]   — exits 1 on any failure.
@@ -181,8 +186,9 @@ const borrowed = new Set();
 for (const [id, u] of Object.entries(D.UNITS)) {
   if (u.shape && !ART_SHAPES.has(u.shape) && !ART_SHAPES.has(SHAPE_LIKE[u.shape])) err(id + ': its shape "' + u.shape + '" has no drawing in art/units.js');
   if (u.shape && !ART_SHAPES.has(u.shape) && SHAPE_LIKE[u.shape]) borrowed.add(u.shape);
-  // session 13d: chapter 4's shapes are all drawn, so a borrowed shape is a failure again (as after 12d)
-  if (u.shape && !ART_SHAPES.has(u.shape) && SHAPE_LIKE[u.shape]) err(id + ': its shape "' + u.shape + '" borrows "' + SHAPE_LIKE[u.shape] + '" (art/units.js SHAPE_LIKE): draw it');
+  // session 13d: chapter 4's shapes are all drawn, so a borrowed shape is a failure again (as after 12d). Session 14a:
+  // chapter 5's creatures borrow until 14b / 14d draw them (an earlier chapter's borrowed shape still fails)
+  if (u.shape && !ART_SHAPES.has(u.shape) && SHAPE_LIKE[u.shape] && !(u.chapter >= 5)) err(id + ': its shape "' + u.shape + '" borrows "' + SHAPE_LIKE[u.shape] + '" (art/units.js SHAPE_LIKE): draw it');
   for (const f of FIELDS) if (u[f] === undefined) err(id + ': no ' + f);
   if (u.kingdom !== 'wild' && !D.KINGDOMS[u.kingdom]) err(id + ': unknown kingdom ' + u.kingdom);
   for (const c of u.tol || []) if (!D.CONDITIONS[c]) err(id + ': tolerates unknown ' + c);
@@ -215,6 +221,33 @@ for (const [id, u] of Object.entries(D.UNITS)) {
     if (!['descendant', 'relative', 'group', 'partner'].includes(u.rel)) err(id + ': rel ' + u.rel);
   }
 }
+// ── session 14a: 🌑 Dark (spec/chapter5.md › 6.1, decision 10) — a creature that lives in the dark names its reason
+// (`darkWhy`); in a chapter with 🌑 (chapter 5) every link D creature of its lines and map has it, a level 3–5 animal
+// of a line only as an eater of dead things, a nest or a waiter (a big animal starves; a microbe's cyst or a plant's
+// seed does not: the dinoflagellate, level 4, sleeps as a cyst — decision 10), and every kingdom has a 🌑 form at
+// level 1 or 2 ──
+const DARK_WHY = ['deadEater', 'seed', 'spore', 'egg', 'cyst', 'burrow', 'nest', 'waits'];
+const darkChapter = (n) => !!D.CHAPTERS[n] && Object.values(D.CHAPTERS[n].cat.changes).some((c) => c && c.includes('dark'));
+for (const [id, u] of Object.entries(D.UNITS)) {
+  const dk = (u.tol || []).includes('dark');
+  if (dk && !DARK_WHY.includes(u.darkWhy)) err(id + ': tolerates 🌑 without a reason (darkWhy: ' + DARK_WHY.join(', ') + ')');
+  if (!dk && u.darkWhy) err(id + ': has a darkWhy but no dark in its tol');
+}
+for (const n of Object.keys(D.CHAPTERS).filter(darkChapter)) {
+  const ch = D.CHAPTERS[n], map = ctx.run('MAPS')[ch.map], ids = new Set([ch.boss, ...ch.hunters.map((h) => h.u)]);
+  for (const g of map.neutrals || []) { ids.add(g.u); if (g.alt) ids.add(g.alt.u); }
+  for (const k of ch.kingdoms) {
+    const line = D.KINGDOMS[k].lines[n] || [];
+    line.forEach((pair, i) => pair.forEach((id) => {
+      ids.add(id);
+      const u = D.UNITS[id];
+      if (u && i >= 2 && !['micro', 'flora'].includes(k) && u.tol.includes('dark') && !['deadEater', 'nest', 'waits'].includes(u.darkWhy)) err('chapter ' + n + ': ' + id + ' (level ' + (i + 1) + ') lives in the dark as "' + u.darkWhy + '"; levels 3–5 only as deadEater, nest or waits');
+    }));
+    if (!line.slice(0, 2).flat().some((id) => D.UNITS[id] && D.UNITS[id].tol.includes('dark'))) err('chapter ' + n + ': ' + k + ' has no 🌑 form at level 1 or 2');
+  }
+  for (const id of ids) if (D.UNITS[id] && D.UNITS[id].link === 'D' && !D.UNITS[id].tol.includes('dark')) err('chapter ' + n + ': ' + id + ' eats dead things (link D) but has no 🌑');
+}
+
 // ── session 11a: the lines of every kingdom in every chapter ──
 for (const [k, K] of Object.entries(D.KINGDOMS)) {
   for (const c in K.lines || {}) {
@@ -280,7 +313,8 @@ for (const k of ch1.kingdoms) {
         if (Math.abs((cc[dev][m] || 0) - want) > Math.max(0.06, want * 0.05)) err('chapter ' + chN + ' unitCosts: ' + dev + ' costs ' + cc[dev][m] + ' ' + m + ', not about ' + id + ' × ' + MULT + ' = ' + want);
       }
     }
-    if (realmKey(u) === realmKey(d)) for (const c of u.tol) if (!d.tol.includes(c)) err(dev + ': loses the tolerance ' + c + ' of ' + id);
+    // (session 14a: 🌑 counts only in a chapter that has it — chapter 1's sulphur bacterium may drop the bacterium's 🌑)
+    if (realmKey(u) === realmKey(d)) for (const c of u.tol) if (!d.tol.includes(c) && !(c === 'dark' && !darkChapter(chN))) err(dev + ': loses the tolerance ' + c + ' of ' + id);
     const e = d.variants && D.ADAPTATIONS[d.variants.env];
     if (e && d.tol.includes(e.tol)) err(dev + ': its environment variant adds ' + e.tol + ', which it tolerates already');
     if (e && !(d.later && d.later > chN) && e.chapter > chN) err(dev + ': its environment variant ' + d.variants.env + ' belongs to a later chapter than ' + chN);
@@ -329,6 +363,9 @@ for (const [cn, chX] of Object.entries(D.CHAPTERS)) {
     tab[k] = row;
     const n = Object.values(row).filter(Boolean).length;
     if (n < Kmax + 1) err('chapter ' + cn + ': ' + k + ' reaches ' + n + ' of the biomes that stay, K + 1 = ' + (Kmax + 1) + ' needed');
+    // (session 14a: a chapter whose land splits names the biomes of the capital's side, `homeSide`: three of them each)
+    const home = (chX.homeSide || []).filter((b) => row[b]).length;
+    if (chX.homeSide && home < 3) err('chapter ' + cn + ': ' + k + ' reaches ' + home + ' biomes of the home side (' + chX.homeSide.join(', ') + '), 3 needed');
     if (+cn === 2) {
       const coast = forms.filter((f) => f.tier <= 3).some((f) => tolsOf(f.id).some((t) => can(t, chX.cat.changes.coast)));
       if (!coast) err('chapter 2: ' + k + ' has no level 1–3 creature that can live on the Tidal Coast after the end');
@@ -386,6 +423,7 @@ if (!process.argv.includes('--quiet')) {
     const tab = reach[cn], stay = Object.keys(tab[Object.keys(tab)[0]] || {});
     console.log('chapter ' + cn + ' reach (spec/chapter' + cn + '.md › 5.2): ' + stay.join(' · '));
     for (const k in tab) console.log('  ' + k.padEnd(11) + stay.map((b) => (tab[k][b] || '—')).join(' · ') + '  → ' + Object.values(tab[k]).filter(Boolean).length +
+      (D.CHAPTERS[cn].homeSide ? ' (home side ' + D.CHAPTERS[cn].homeSide.filter((b) => tab[k][b]).length + ')' : '') +
       (D.CHAPTERS[cn].kingdoms.includes(k) ? '' : '  (not playable in the chapter yet)'));
   }
   if (borrowed.size) console.log('shapes borrowed until they are drawn (art/units.js SHAPE_LIKE): ' + [...borrowed].join(', '));

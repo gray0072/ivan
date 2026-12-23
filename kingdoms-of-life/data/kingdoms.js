@@ -23,7 +23,8 @@ const KINGDOMS = {
       // chapter 3 (session 12a): the giants of the coal swamps
       3: [['euproops', 'paleolimulus'], ['archimylacris', 'stenodictya'], ['eophrynus', 'pulmonoscorpius'], ['euphoberia', 'arthropleura'], ['meganeura', 'meganeuropsis']],
       // chapter 4 (session 13a): the survivors of drought (spec/chapter4.md › 6.4)
-      4: [['euestheria', 'triops'], ['triassoblatta', 'triamyxa'], ['rosamygale', 'triassaraneus'], ['pemphix', 'crayfish'], ['mesotitan', 'gigatitan']]
+      4: [['euestheria', 'triops'], ['triassoblatta', 'triamyxa'], ['rosamygale', 'triassaraneus'], ['pemphix', 'crayfish'], ['mesotitan', 'gigatitan']],
+      5: [['eosestheria', 'triops'], ['kalligramma', 'stinglessBee'], ['mesolimulus', 'callichimaera'], ['waterBug', 'lethocerus'], ['termiteMound', 'antColony']]
     }
   },
   sea: {
@@ -39,7 +40,8 @@ const KINGDOMS = {
       3: [['akmonistion', 'falcatus'], ['goniatites', 'metacoceras'], ['proterogyrinus', 'hylonomus'], ['ophiacodon', 'dimetrodon'], ['edestus', 'helicoprion']],
       // chapter 4 (session 13a): back to the water — fish, nautiloids, the last giant amphibians and the sea reptiles
       // (spec/chapter4.md › 6.3; the land reptiles are the Reptiles' own)
-      4: [['perleidus', 'ceratodus'], ['ceratites', 'germanonautilus'], ['gerrothorax', 'mastodonsaurus'], ['nothosaurus', 'tanystropheus'], ['cymbospondylus', 'shonisaurus']]
+      4: [['perleidus', 'ceratodus'], ['ceratites', 'germanonautilus'], ['gerrothorax', 'mastodonsaurus'], ['nothosaurus', 'tanystropheus'], ['cymbospondylus', 'shonisaurus']],
+      5: [['leptolepis', 'sturgeon'], ['dactylioceras', 'eutrephoceras'], ['santanachelys', 'archelon'], ['plesiosaurus', 'elasmosaurus'], ['tylosaurus', 'mosasaurus']]
     }
   },
   micro: {
@@ -50,6 +52,7 @@ const KINGDOMS = {
     leaderNames: ['Cilia', 'Flagella', 'Vacuola', 'Plasma', 'Spora', 'Nucleo', 'Mitto', 'Ribo'],
     lines: {
       1: [['bacterium', 'sulfurBacterium'], ['chlamydomonas', 'volvox'], ['amoeba', 'arcella'], ['paramecium', 'stentor'], ['cyanoMat', 'stromatolite']],
+      5: [['bacterium', 'nostoc'], ['coccolith', 'diatom'], ['rootWeb', 'mould'], ['paramecium', 'dinoflagellate'], ['cyanoMat', 'coccolithBloom']],
       // chapter 2 "Microworld and fungi": the soil bacterium, the lichen, the root fungus, Prototaxites
       2: [['bacterium', 'soilBacterium'], ['chlamydomonas', 'lichen'], ['chytrid', 'rootFungus'], ['paramecium', 'stentor'], ['nematothallus', 'prototaxites']],
       // chapter 3 (session 12a): the green sulfur bacterium and the white-rot fungus (chapter 2's root fungus is the base)
@@ -71,7 +74,8 @@ const KINGDOMS = {
     lines: {
       3: [['chara', 'moss'], ['sphenophyllum', 'calamites'], ['psaronius', 'medullosa'], ['sigillaria', 'lepidodendron'], ['cordaites', 'walchia']],
       // chapter 4 (session 13a): the plants of the recovery and the desert (spec/chapter4.md › 6.6)
-      4: [['chara', 'moss'], ['pleuromeia', 'isoetites'], ['dictyophyllum', 'dicroidium'], ['voltzia', 'petrifiedTree'], ['ginkgoites', 'bjuvia']]
+      4: [['chara', 'moss'], ['pleuromeia', 'isoetites'], ['dictyophyllum', 'dicroidium'], ['voltzia', 'petrifiedTree'], ['ginkgoites', 'bjuvia']],
+      5: [['osmundaPulchella', 'tempskya'], ['williamsonia', 'archaefructus'], ['araucaria', 'wollemia'], ['archaeanthus', 'magnolia'], ['metasequoia', 'sequoia']]
     } },
   fungi: { name: 'Fungi', chapter: 2, color: '#a1887f', emblem: 'mushroom', trait: { name: 'Decay', text: 'Marine Snow gives twice as many atoms', snowMult: 2 }, instincts: [], leaderNames: [] },
   // session 13a: the Reptiles' line of chapter 4 (spec/chapter4.md › 6.2); session 13b: the fifth kingdom, playable
@@ -84,7 +88,8 @@ const KINGDOMS = {
     style: 'Strong and expensive: few stacks, hard to kill',
     instincts: ['bask', 'tailDrop', 'boom'],
     leaderNames: ['Scute', 'Basker', 'Ember', 'Dune', 'Flint', 'Sunback', 'Sandy', 'Ochre'],
-    lines: { 4: [['megachirella', 'clevosaurus'], ['icarosaurus', 'eudimorphodon'], ['euparkeria', 'eoraptor'], ['rutiodon', 'mystriosuchus'], ['herrerasaurus', 'plateosaurus']] } },
+    lines: { 4: [['megachirella', 'clevosaurus'], ['icarosaurus', 'eudimorphodon'], ['euparkeria', 'eoraptor'], ['rutiodon', 'mystriosuchus'], ['herrerasaurus', 'plateosaurus']],
+      5: [['heterodontosaurus', 'oryctodromeus'], ['archaeopteryx', 'asteriornis'], ['stegosaurus', 'ankylosaurus'], ['allosaurus', 'giganotosaurus'], ['brachiosaurus', 'argentinosaurus']] } },
   warm: { name: 'Warm-blooded', chapter: 6, color: '#ef5350', emblem: 'paw', trait: { name: 'Warm blood', text: 'tolerate severe cold', tol: ['severeCold'] }, instincts: [], leaderNames: [] }
 };
 

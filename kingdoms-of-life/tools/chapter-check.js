@@ -33,6 +33,9 @@
 //     🌊, its wet week, the salt flat a lake: a land settlement lost, a both-realm one living, the flat's guards gone, the
 //     salt blueprint lost — `drowns` —, a Leader moved), the capital untouched at pulse 1 and lost under lava at the end
 //     however full, a town counting, the dead rift and Tethys passable, CO₂ 10, the stars; the Ghost Ranch bed, vitamin D.
+//   - session 14a, chapter 5 as a frame: for each of the five kingdoms its three steps on their days (the Lowland sea,
+//     the Reef Shelf dead with its settlement, 🌑 on every lit biome), the capital counting with SETTLE_MIN creatures
+//     of the dark and not without them, three biomes passing.
 // Usage: node kingdoms-of-life/tools/chapter-check.js [--quiet]   — exits 1 on any failure.
 
 const load = require('./sim-load');
@@ -382,6 +385,47 @@ for (const kingdom of ['arthropods', 'sea', 'micro', 'flora', 'reptiles']) {
     ok(w === 'wet', `chapter 4 ${d}: the week of the Long Rain (day ${P1 + 1}) is ${w} in the calendar`);
   }
   say(`chapter 4: the Ghost Ranch bed at ${b.x},${b.y} reached by a land army in ${reach} day(s); the Master of the Era beaten gives the vitamin D blueprint; the Long Rain's week is wet on every difficulty`);
+}
+
+// ── session 14a, chapter 5 as a frame (spec/chapter5.md › 10, 14): the three steps of the data on their days for each
+// kingdom — the High Sea floods the Lowland (water), the asteroid kills the Reef Shelf and a settlement there, the dark
+// winter puts 🌑 on every lit biome; the capital counts with SETTLE_MIN creatures that live in the dark and not without
+// them; three biomes pass on Medium (K 3). Light, the starving, the rafts and the impact come in 14c–14e ──
+for (const kingdom of ['arthropods', 'sea', 'micro', 'flora', 'reptiles']) {
+  const ctx = load(), run = ctx.run;
+  run(`newGame({ kingdom: '${kingdom}', difficulty: 'medium', chapter: 5, seed: 3 })`);
+  const tilesMatch = (k) => run(`(() => { const bad = []; for (let y = 0; y < G.map.h; y++) for (let x = 0; x < G.map.w; x++) { const b = biomeAt(x, y); if (BIOMES[b].impassable) continue;
+    let c = BIOMES[b].cond; const P = CHAPTERS[5].cat.pulses; for (let i = 0; i < ${k}; i++) if (b in P[i].changes) c = P[i].changes[b];
+    if (JSON.stringify(condAt(x, y)) !== JSON.stringify(c)) bad.push(b + '@' + x + ',' + y); } return bad.slice(0, 3); })()`);
+  const P = run('CHAPTERS[5].cat.pulses.map((p) => p.days.medium)');
+  ok(run('pulseDay(0)') === P[0] + 1 && run('pulseDay(1)') === P[1] + 1 && run('G.catDay') === P[2] + 1 && run('capitalCounts()'), `ch5 ${kingdom}: the pulses come on days ${run('pulseDay(0)')}, ${run('pulseDay(1)')}, ${run('G.catDay')}, or the capital does not count`);
+  ok(tilesMatch(0).length === 0, `ch5 ${kingdom}: before pulse 1 the tiles differ from the data: ${tilesMatch(0)}`);
+  run(`var find = (end) => { for (const v of [null, 'env']) for (const u of Object.keys(UNITS)) if (UNITS[u].kingdom === '${kingdom}' && canLive(u, v, end)) return [u, v]; return null; };
+    var col = (id, x, y, gar) => G.colonies.push({ id, x, y, capital: false, b: {}, avail: {}, garrison: gar, builtDay: 0, day: 1 });`);
+  const dark = (run(`find(['dark'])`) || [])[0], light = run(`Object.keys(UNITS).find((u) => UNITS[u].kingdom === '${kingdom}' && !UNITS[u].tol.includes('dark'))`);
+  const conif = run(`find(['land', 'dark'])`), chalk = run(`find(['water', 'dark'])`), polar = run(`find(['land', 'cold', 'dark'])`), polarSea = run(`find(['water', 'cold', 'dark'])`);
+  ok(dark && light, `ch5 ${kingdom}: no test creatures (${J({ dark, light })})`);
+  run(`capital().garrison = [makeStack(${J(dark)}, ${SETTLE_MIN})]; col('sShelf', 6, 22, [makeStack(${J((chalk || [dark])[0])}, 10, ${J((chalk || [])[1] || null)})]); G.neutrals = G.neutrals.filter((n) => !n.hunter);`);
+  const pulse = () => run(`(() => { let r; while (!G.result) { r = endDay(); if (r.pulse) return { day: G.day, k: r.pulse.k }; } return null; })()`);
+  const p1 = pulse();
+  ok(p1 && p1.day === P[0] + 1 && p1.k === 1 && J(run('condAt(18, 14)')) === J(['water']) && tilesMatch(1).length === 0, `ch5 ${kingdom}: pulse 1 ${J(p1)}, the Lowland ${J(run('condAt(18, 14)'))}`);
+  const p2 = pulse();
+  ok(p2 && p2.day === P[1] + 1 && p2.k === 2 && !run(`!!colonyById('sShelf')`) && run('deadAt(6, 22)') && run('passable(6, 22)') && !run('G.result') && tilesMatch(2).length === 0,
+    `ch5 ${kingdom}: pulse 2 ${J(p2)}: the Reef Shelf settlement ${run(`!!colonyById('sShelf')`) ? 'lives' : 'lost'}, the shelf dead ${run('deadAt(6, 22)')}`);
+  const before = run('JSON.stringify(G)');
+  run(`while (!G.result) endDay();`);
+  const E = run('G.result');
+  ok(E.day === P[2] + 1 && !E.passed && J(E.biomes) === J(['delta']) && !run('capital().dead') && J(run('condAt(18, 7)')) === J(['land', 'dark']), `ch5 ${kingdom}: the end with a dark capital only: ${J({ day: E.day, passed: E.passed, biomes: E.biomes })}`);
+  run(`loadGame(JSON.parse(${J(before)})); capital().garrison = [makeStack(${J(light)}, 30)]; while (!G.result) endDay();`);
+  ok(!run('G.result').biomes.includes('delta'), `ch5 ${kingdom}: a capital of ${light} (no 🌑) counted for the Delta`);
+  let win = null;
+  if (conif || chalk || polar || polarSea) {
+    run(`loadGame(JSON.parse(${J(before)})); ${conif ? `col('sF', 18, 7, [makeStack(${J(conif[0])}, 10, ${J(conif[1])})]);` : ''} ${chalk ? `col('sS', 4, 12, [makeStack(${J(chalk[0])}, 10, ${J(chalk[1])})]);` : ''} ${polar ? `col('sP', 16, 2, [makeStack(${J(polar[0])}, 10, ${J(polar[1])})]);` : ''} ${polarSea ? `col('sQ', 4, 3, [makeStack(${J(polarSea[0])}, 10, ${J(polarSea[1])})]);` : ''} while (!G.result) endDay();`);
+    win = run('G.result');
+    ok(win.passed && win.stars >= 1 && win.biomes.length >= 3, `ch5 ${kingdom}: the end with ${J({ conif, chalk, polar, polarSea })}: ${J({ passed: win.passed, biomes: win.biomes, stars: win.stars })}`);
+  }
+  say(`ch5 ${kingdom}: the High Sea on day ${p1.day} (the Lowland is sea), the asteroid on day ${p2.day} (the Reef Shelf settlement lost), the dark winter on day ${E.day}: the capital with ${SETTLE_MIN} ${dark} counts for the Delta, with ${light} it does not` +
+    (win ? `; ${win.biomes.join('+')} ★${win.stars}` : ''));
 }
 
 // ── chapter 1 unchanged ──

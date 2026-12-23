@@ -34,8 +34,11 @@ function whoCanLive(army, cond) { return army.filter((s) => canLive(s, cond)); }
 
 // session 11a: the chapter has both realms (💧 water and 🐾 land): only then a realm is shown on a card or a badge
 function twoRealms(ch) { const c = CHAPTERS[ch || (G && G.chapter) || 1]; return !!(c && c.realms); }
-// the conditions to show: a realm condition only in a chapter with both realms
-function shownConds(list) { return (list || []).filter((c) => !CONDITIONS[c] || !CONDITIONS[c].realm || twoRealms()); }
+// session 14a: the chapter has 🌑 Dark somewhere (chapter 5's dark winter): only then a creature's 🌑 is shown
+function darkChapter(ch) { const c = CHAPTERS[ch || (G && G.chapter) || 1]; return !!c && Object.values(c.cat.changes).some((x) => x && x.includes('dark')); }
+// the conditions to show: a realm condition only in a chapter with both realms, 🌑 only in a chapter with it (so the
+// bacterium's card in chapters 1–4 stays as it was)
+function shownConds(list) { const dk = darkChapter(); return (list || []).filter((c) => (!CONDITIONS[c] || !CONDITIONS[c].realm || twoRealms()) && (c !== 'dark' || dk)); }
 
 // the conditions a biome will have after the chapter's catastrophe (null: it vanishes)
 function condAfter(biome) {

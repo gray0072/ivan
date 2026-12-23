@@ -438,8 +438,13 @@ const ResultsUI = (() => {
     // session 13a: chapter 4 opens once chapter 3 is passed; once it is passed too, chapter 5 comes in a later version
     const ch4 = ch3done && !!CHAPTERS[4];
     const ch4done = ch4 && Progress.stars(4).stars > 0;
+    // session 14a: chapter 5 opens once chapter 4 is passed; once it is passed too, chapter 6 comes in a later version
+    const ch5 = ch4done && !!CHAPTERS[5];
+    const ch5done = ch5 && Progress.stars(5).stars > 0;
     let decide;
-    if (ch4done) decide = '<span class="lead ok">' + tr('Chapter 4 is passed: life lived through the volcanoes of the rift. Chapter 5 "Age of Dinosaurs" comes in a later version.') + '</span>';
+    if (ch5done) decide = '<span class="lead ok">' + tr('Chapter 5 is passed: life lived through the asteroid and the dark winter. Chapter 6 "Age of Mammals" comes in a later version.') + '</span>';
+    else if (ch5) decide = '<span class="lead ok">' + tr('Chapter 4 is passed: life lived through the volcanoes of the rift. Now lead it into the age of dinosaurs.') + '</span>';
+    else if (ch4done) decide = '<span class="lead ok">' + tr('Chapter 4 is passed: life lived through the volcanoes of the rift. Chapter 5 "Age of Dinosaurs" comes in a later version.') + '</span>';
     else if (ch4) decide = '<span class="lead ok">' + tr('Chapter 3 is passed: life lived through the Great Dying. Now lead it into the red desert of Pangaea.') + '</span>';
     else if (ch3done) decide = '<span class="lead ok">' + tr('Chapter 3 is passed: life lived through the Great Dying. Chapter 4 "Dawn of the Reptiles" comes in a later version.') + '</span>';
     else if (ch3) decide = '<span class="lead ok">' + tr('Chapter 2 is passed: life came onto land. Now lead it into the forests of giants.') + '</span>';
@@ -449,8 +454,9 @@ const ResultsUI = (() => {
     const ch2Btn = (primary) => '<button class="btn' + (primary ? ' primary' : '') + '" data-act="ch2"' + (primary ? ' data-default' : '') + '>' + tr('Play chapter 2') + '</button>';
     const ch3Btn = (primary) => '<button class="btn' + (primary ? ' primary' : '') + '" data-act="ch3"' + (primary ? ' data-default' : '') + '>' + tr('Play chapter 3') + '</button>';
     const ch4Btn = (primary) => '<button class="btn' + (primary ? ' primary' : '') + '" data-act="ch4"' + (primary ? ' data-default' : '') + '>' + tr('Play chapter 4') + '</button>';
-    const play = inGame ? '<button class="btn primary" data-act="close" data-default>' + tr('Back to the game') + '</button>' + (ch4 ? ch4Btn(false) : ch3 ? ch3Btn(false) : ch2 ? ch2Btn(false) : '')
-      : ch4 ? ch4Btn(true) + ch3Btn(false) : ch3 ? ch3Btn(true) + ch2Btn(false) : ch2 ? ch2Btn(true) : '<button class="btn primary" data-act="play" data-default>' + (passed ? tr('Play chapter 1 again') : tr('Play chapter 1')) + '</button>';
+    const ch5Btn = (primary) => '<button class="btn' + (primary ? ' primary' : '') + '" data-act="ch5"' + (primary ? ' data-default' : '') + '>' + tr('Play chapter 5') + '</button>';
+    const play = inGame ? '<button class="btn primary" data-act="close" data-default>' + tr('Back to the game') + '</button>' + (ch5 ? ch5Btn(false) : ch4 ? ch4Btn(false) : ch3 ? ch3Btn(false) : ch2 ? ch2Btn(false) : '')
+      : ch5 ? ch5Btn(true) + ch4Btn(false) : ch4 ? ch4Btn(true) + ch3Btn(false) : ch3 ? ch3Btn(true) + ch2Btn(false) : ch2 ? ch2Btn(true) : '<button class="btn primary" data-act="play" data-default>' + (passed ? tr('Play chapter 1 again') : tr('Play chapter 1')) + '</button>';
     html += '<div class="earth"><div class="globe">' + globe + '<small>' + AtlasUI.counter() + '</small></div><div class="eraCol">' +
       '<div class="decide">' + decide + play + '<button class="btn" data-act="atlas">📖 ' + tr('Atlas of Life') + '</button></div><ol class="eras">';
     for (const e of ERAS) {
@@ -477,6 +483,9 @@ const ResultsUI = (() => {
       } else if (e.n === 4 && CHAPTERS[4]) {
         // session 13a: chapter 4 is built but locked
         html += '<span class="eraLater teaserTxt"><b>' + tr('Triassic: the red desert and the first dinosaurs') + '</b><small>' + tr('Pass chapter {n} to open it.', { n: e.n - 1 }) + '</small></span>';
+      } else if (e.n === 5 && CHAPTERS[5]) {
+        // session 14a: chapter 5 is built but locked
+        html += '<span class="eraLater teaserTxt"><b>' + tr('Jurassic – Cretaceous: giants, feathers and the first flowers') + '</b><small>' + tr('Pass chapter {n} to open it.', { n: e.n - 1 }) + '</small></span>';
       } else html += '<span class="grey eraLater">' + tr('comes later') + '</span>';
       html += '</li>';
     }
@@ -488,6 +497,7 @@ const ResultsUI = (() => {
         ch2: () => UI.open('chapterStart', { n: 2, back: { name: 'earth', data } }),
         ch3: () => UI.open('chapterStart', { n: 3, back: { name: 'earth', data } }),
         ch4: () => UI.open('chapterStart', { n: 4, back: { name: 'earth', data } }),
+        ch5: () => UI.open('chapterStart', { n: 5, back: { name: 'earth', data } }),
         atlas: () => UI.open('atlas', { back: { name: 'earth', data } })
       }
     };
